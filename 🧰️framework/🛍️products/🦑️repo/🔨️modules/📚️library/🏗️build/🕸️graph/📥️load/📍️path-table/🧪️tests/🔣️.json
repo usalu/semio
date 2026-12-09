@@ -1,0 +1,131 @@
+[
+ {
+  "kind": "lstat",
+  "path": "/",
+  "fact": "directory"
+ },
+ {
+  "kind": "lstat",
+  "path": "/Users",
+  "fact": "directory"
+ },
+ {
+  "kind": "lstat",
+  "path": "/Users/ueli/.l/3f08/s/repo-4/✏️s/🔌️plugins/📕️norm",
+  "fact": "directory"
+ },
+ {
+  "kind": "lstat",
+  "path": "/Users/ueli/.l/3f08/s/repo-4/✏️s/🔌️plugins/📕️norm/📋️project.json",
+  "fact": "file"
+ },
+ {
+  "kind": "lstat",
+  "path": "/Users/ueli/.l/3f08/s/repo-4/gone.ts",
+  "fact": "!ENOENT"
+ },
+ {
+  "kind": "readdir",
+  "path": "/Users/ueli/.l/3f08/s/repo-4/✏️s",
+  "fact": "da8802ad23917b8abad0cc9af7a9e5fa2f6b118e5939d243e7b79ecafb001ef6"
+ },
+ {
+  "kind": "exists",
+  "path": "/Users/ueli/.l/3f08/s/repo-4/Cargo.toml",
+  "fact": false
+ },
+ {
+  "kind": "file",
+  "path": "/Users/ueli/.l/3f08/s/repo-4/package.json",
+  "fact": {
+   "size": 8234,
+   "mtimeMs": 1796420899896.6052,
+   "ctimeMs": 1796566086680.9294,
+   "ino": 134840725,
+   "sha256": "e76159af"
+  }
+ },
+ {
+  "kind": "global",
+  "path": "[\"owner-registry\",\"/Users/ueli/.l/3f08/s/repo-4\",[\"providers\"]]",
+  "fact": {
+   "a": [
+    1,
+    2,
+    {
+     "b": null
+    }
+   ]
+  }
+ },
+ {
+  "kind": "resolve",
+  "path": "@semio-tech/x",
+  "fact": null
+ },
+ {
+  "kind": "exists",
+  "path": "/top",
+  "fact": true
+ },
+ {
+  "kind": "exists",
+  "path": "/a/b/",
+  "fact": true
+ },
+ {
+  "kind": "exists",
+  "path": "/a//b",
+  "fact": true
+ },
+ {
+  "kind": "exists",
+  "path": "relative/path",
+  "fact": true
+ },
+ {
+  "kind": "exists",
+  "path": "C:\\Users\\x",
+  "fact": true
+ },
+ {
+  "kind": "exists",
+  "path": "/with space/and\"quote\\/é\u0000nul",
+  "fact": "x"
+ },
+ {
+  "kind": "exists",
+  "path": "/only-kind-path"
+ },
+ {
+  "kind": "exists",
+  "path": "/extra",
+  "fact": 1,
+  "more": 2
+ },
+ {
+  "fact": 1,
+  "kind": "exists",
+  "path": "/order"
+ },
+ {
+  "kind": "exists",
+  "path": "/null-fact",
+  "fact": null
+ },
+ {
+  "kind": "exists",
+  "path": "/a/b",
+  "fact": "after-trailing"
+ },
+ {
+  "kind": "exists",
+  "path": "/a",
+  "fact": "dir-and-file-name-equal"
+ },
+ {
+  "kind": "exists",
+  "path": "/a/a/a",
+  "fact": "deep"
+ }
+]

@@ -206,6 +206,37 @@ pub(crate) fn page_guide_at(page: &Page, index: usize) -> Option<(&'static str, 
     Some(("column", LayoutRect { x, y: page.margins.top, width, height }))
 }
 
+/// 🪟️ Which authoring chrome one Blueprint window draws; every layer is on unless the window's options switch it off.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CanvasChrome {
+    pub guides: bool,
+    pub margins: bool,
+    pub inherited_frames: bool,
+}
+
+impl Default for CanvasChrome {
+    fn default() -> Self {
+        Self { guides: true, margins: true, inherited_frames: true }
+    }
+}
+
+impl CanvasChrome {
+    /// 🔎️ Whether a page guide of `kind` (`margin`, `guide`, `column` or `baseline`) is drawn.
+    pub fn shows_guide(&self, kind: &str) -> bool {
+        if kind == "margin" { self.margins } else { self.guides }
+    }
+}
+
+/// 📏 The `index`-th page guide that `chrome` draws, in page paint order.
+pub(crate) fn visible_page_guide_at(page: &Page, chrome: CanvasChrome, index: usize) -> Option<(&'static str, LayoutRect)> {
+    (0..).map_while(|position| page_guide_at(page, position)).filter(|(kind, _)| chrome.shows_guide(kind)).nth(index)
+}
+
+/// 📏 How many page guides `chrome` draws.
+pub(crate) fn visible_page_guide_count(page: &Page, chrome: CanvasChrome) -> usize {
+    (0..).map_while(|position| page_guide_at(page, position)).filter(|(kind, _)| chrome.shows_guide(kind)).count()
+}
+
 pub fn bounds_to_display_rect(object_id: &str, bounds: &LayoutBounds, inherited: bool, selected: bool, hovered: bool, fill: Option<[f32; 4]>, stroke: Option<[f32; 4]>) -> DisplayRect {
     DisplayRect { object_id: object_id.into(), x: bounds.x as f32, y: bounds.y as f32, width: bounds.width as f32, height: bounds.height as f32, rotation: bounds.rotation as f32, fill: fill.map(DisplayColor), stroke: stroke.map(DisplayColor), inherited, selected, hovered, stack: 0 }
 }

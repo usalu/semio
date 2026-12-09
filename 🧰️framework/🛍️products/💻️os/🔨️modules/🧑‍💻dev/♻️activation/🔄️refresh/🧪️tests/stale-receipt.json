@@ -1,0 +1,16 @@
+{
+  "directories": [
+    "🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim",
+    "🧵️shard"
+  ],
+  "supportFiles": {
+    "🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/shim.js": "export {};\n"
+  },
+  "font": "fixture font",
+  "component": {
+    "pluginId": "raster",
+    "directoryName": "🖨️raster",
+    "bridge": "bridge-before",
+    "rebuiltBridge": "bridge-after"
+  }
+}

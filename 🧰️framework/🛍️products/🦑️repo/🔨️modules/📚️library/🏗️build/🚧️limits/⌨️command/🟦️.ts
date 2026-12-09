@@ -18,7 +18,7 @@ export type LimitsCommandPortsV1=Readonly<{directory?:string;check?:LimitsRunPor
 export async function runLimitsCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:LimitsCommandPortsV1={}):Promise<number>{
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language as "en"|"de";
  const json=args.includes("--json"),notice=json ? ports.notice??(line=>process.stderr.write(line+"\n")) : write;
- const rest=args.filter((argument,at,all)=>argument!=="--lang"&&!argument.startsWith("--lang=")&&all[at-1]!=="--lang"&&argument!=="--page"&&all[at-1]!=="--page"),pageAt=args.indexOf("--page"),page=pageAt<0?1:Number(args[pageAt+1]);
+ const rest=args.filter((argument,at,all)=>argument!=="--language"&&!argument.startsWith("--language=")&&all[at-1]!=="--language"&&argument!=="--page"&&all[at-1]!=="--page"),pageAt=args.indexOf("--page"),page=pageAt<0?1:Number(args[pageAt+1]);
  if(pageAt>=0&&!(Number.isInteger(page)&&page>=1)){notice(limitsTextV1(language,"usage"));return 2;}
  const flags=rest.filter(argument=>argument.startsWith("--")),paths=rest.filter(argument=>!argument.startsWith("--")),known=["--all","--strict","--json","--watch"];
  const settle=async():Promise<void>=>{const skipped=await journalSettleV1(root,environment);if(skipped!==undefined)notice(skipped[language]);};

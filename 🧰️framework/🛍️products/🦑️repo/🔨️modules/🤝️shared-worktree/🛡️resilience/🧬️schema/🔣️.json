@@ -271,6 +271,85 @@
      "items": {
       "$ref": "#/definitions/Sidecar"
      }
+    },
+    "findings": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/definitions/Finding"
+     }
+    }
+   }
+  },
+  "Finding": {
+   "description": "A bilingual finding the daemon holds back an action for until the operator decides (for example a paused mass delete): what, from which origin, how many, since when, a sample of paths and the sentence in both languages. The kinds and their texts belong to the module that raises them.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "count",
+    "de",
+    "en",
+    "kind",
+    "origin",
+    "reason",
+    "sample",
+    "sinceMs",
+    "version"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "kind": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{0,39}$"
+    },
+    "origin": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "reason": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1024
+    },
+    "count": {
+     "$ref": "#/definitions/Count"
+    },
+    "sinceMs": {
+     "$ref": "#/definitions/Count"
+    },
+    "sample": {
+     "type": "array",
+     "maxItems": 5,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+     }
+    },
+    "byte": {
+     "$ref": "#/definitions/Count"
+    },
+    "path": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1024
+    },
+    "event": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1024
+    },
+    "en": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1024
+    },
+    "de": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1024
     }
    }
   },
@@ -787,6 +866,10 @@
      "minLength": 1,
      "maxLength": 32
     },
+    "turns": {
+     "description": "How many turns of the daemon loop have completed since the process started (see `progressV1`). A fresh beat proves only that the watchdog thread lives; a changing `turns` proves that the daemon works. The boot stage ends a daemon in the run phase whose `turns` did not change for `Stall.stallMilliseconds`. / Wie viele Runden der Daemon-Schleife seit dem Prozessstart abgeschlossen sind. Ein frischer Beat belegt nur, dass der Wächter lebt; erst eine sich ändernde Zahl belegt Arbeit.",
+     "$ref": "#/definitions/Count"
+    },
     "longestMs": {
      "description": "The longest time in milliseconds that the event loop did not answer the watchdog since this process started (resolution: the beat interval).",
      "$ref": "#/definitions/Count"
@@ -796,8 +879,24 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 32
+    },
+    "memory": {
+     "description": "The last memory sample the main thread declared (see `memoryV1`): the footprint of the daemon process (the resident set where the footprint cannot be read), its JavaScript heap with the typed arrays, its resident set and the budget in megabytes that `MemoryBudget` of the replica schema allows it. Absent until the daemon has sampled once.",
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["footprintMegabytes", "heapMegabytes", "residentMegabytes", "budgetMegabytes"],
+     "properties": {
+      "footprintMegabytes": {"$ref": "#/definitions/Count"},
+      "heapMegabytes": {"$ref": "#/definitions/Count"},
+      "residentMegabytes": {"$ref": "#/definitions/Count"},
+      "budgetMegabytes": {"$ref": "#/definitions/Count"}
+     }
     }
    }
+  },
+  "Stall": {
+   "description": "The progress watchdog of the boot stage. A daemon in the run phase that completes no turn of its loop for `stallMilliseconds` (environment `SEMIO_FLEET_BOOT_STALL_MS`) is ended, even when its watchdog beat is fresh and its event loop answers: first the evidence is written to `.cache/f/diagnostics/stalled-<time>-<pid>/` (the declared activity, the threads of the process per platform, the last 200 log lines), then the process is killed so that the boot stage starts it again, and the next daemon reports the failure kinds `stalled-restart` and `stalled-restart-in-<activity>`. En: no turn completed for N seconds. De: seit N Sekunden keine Runde abgeschlossen.",
+   "const": {"stallMilliseconds": 300000, "evidenceDirectory": "diagnostics", "logLines": 200, "dumps": {"darwin": "sample", "linux": "proc-task", "win32": "powershell-threads"}}
   },
   "BlockedRestart": {
    "description": "loop-blocked-restart.json: written by the boot stage just before it ends a daemon whose event loop stayed blocked or whose last owned watchdog beat expired in the run phase, even when later reads return no beat or one from another process: how often this happened on the machine, the process, the lag, what the main thread declared it was doing, and the file with a stack sample of the process taken before it ended (null where the platform has no sampler).",
@@ -842,8 +941,20 @@
     "reason": {
      "enum": [
       "blocked",
-      "silent"
+      "silent",
+      "stalled"
      ]
+    },
+    "judge": {
+     "description": "The sha256 of the supervisor file that ended the daemon; absent in a record of an older boot stage. A code is blamed for an end (`watchdog ended this code while it was new`) only when this equals the digest of the supervisor file of the code that runs, so an older judge cannot refuse a new code on its cold start.",
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "diagnostics": {
+     "description": "For reason `stalled`: the name of the directory below `.cache/f/diagnostics` that holds the evidence taken before the end (`activity.json`, `threads.txt`, `log-tail.txt`).",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
     },
     "activity": {
      "anyOf": [
@@ -994,6 +1105,8 @@
     "objects-missing-timeout",
     "pack-incomplete",
     "pack-unpublished",
+    "disk-short",
+    "publish-lag",
     "other"
    ]
   },

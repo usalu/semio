@@ -4,7 +4,8 @@ import { accessSync, constants, statSync, fsyncSync, lstatSync, mkdirSync, mkdte
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { nativeRepoDigestV1 } from "../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
+import { checkoutLauncherVersionV1, launcherVerdictV1 } from "../🔖️current/🟦️.ts";
+import { launcherSeedV1, nativeRepoDigestV1 } from "../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
 import { validateJsonSchemaSubset } from "../../../../../🔨️modules/🧬️schema/✅️validator/🟦️.ts";
 import { provisionBootstrapRuntimeV1, readBootstrapFileV1 } from "./🧊️runtime.mjs";
 import { prepareBootstrapWorkspaceV1 } from "./🔗️workspace.mjs";
@@ -20,6 +21,32 @@ export function bootstrapSeedArgumentsV1(seed, output) {
     return ["--edition=2024","--crate-type=bin","--crate-name","repo_seed","-Copt-level=2","-Cstrip=symbols",seed,"-o",output];
 }
 
+const authorityText = text => '"' + [...text].map(character => character === '"' ? '\\"' : character === "\\" ? "\\\\" : character < " " ? "\\u" + character.charCodeAt(0).toString(16).padStart(4, "0") : character).join("") + '"';
+
+function authorityValue(value) {
+    if (value === null || typeof value === "boolean") return String(value);
+    if (typeof value === "number") {
+        if (!Number.isSafeInteger(value) || Object.is(value, -0)) throw Error("Integer registry authority required");
+        return String(value);
+    }
+    if (typeof value === "string") return authorityText(value);
+    if (Array.isArray(value)) return "[" + value.map(authorityValue).join(",") + "]";
+    if (typeof value === "object") {
+        return "{" + Object.keys(value).sort((left, right) => Buffer.compare(Buffer.from(left), Buffer.from(right)))
+            .map(key => authorityText(key) + ":" + authorityValue(value[key])).join(",") + "}";
+    }
+    throw Error("JSON registry authority required");
+}
+
+/** 🔐️ Digest of the registry slice a seed is built for (`contract`, `selected`, `runtimes`, `implementation.entries`): editing texts or policy never changes it. Same canonical form as the seed's `🤝️handoff/🔐️authority/🦀️.rs`. */
+export function registryAuthorityDigestV1(registry) {
+    const {contract, selected, runtimes, implementation} = registry;
+    if (!implementation?.entries || contract === undefined || selected === undefined || runtimes === undefined) throw Error("Registry authority required");
+    const text = "{" + [["contract", contract], ["entries", implementation.entries], ["runtimes", runtimes], ["selected", selected]]
+        .map(([key, value]) => authorityText(key) + ":" + authorityValue(value)).join(",") + "}";
+    return createHash("sha256").update(text).digest("hex");
+}
+
 function directory(path) {
     if (!bounded(path)) throw Error("Absolute bounded bootstrap directory required");
     mkdirSync(path, {recursive:true, mode:0o700});
@@ -33,15 +60,21 @@ function pinnedFile(file, maximum) {
     return facts;
 }
 
+/** 💾️ The access a file is opened with to flush it: Windows refuses to flush a handle without write access (EPERM), other platforms flush a read-only descriptor. */
+export function publicationAccessV1(platform) {
+    return platform === "win32" ? constants.O_RDWR : constants.O_RDONLY;
+}
+
 function publication(file) {
-    const descriptor = openSync(file, constants.O_RDONLY);
+    const descriptor = openSync(file, publicationAccessV1(process.platform));
     try { fsyncSync(descriptor); } finally { closeSync(descriptor); }
 }
 
-/** 📍️ Checks whether atomic rename may publish a seed over this installation entry. */
+/** 📍️ Checks whether atomic rename may publish a seed over this installation entry: it never replaces a native command or another installer's file, only a launcher seed. */
 export function replaceableBootstrapExecutableV1(file) {
     const existing = lstatSync(file, {throwIfNoEntry:false});
-    if (!existing || existing.isFile()) return true;
+    if (!existing) return true;
+    if (existing.isFile()) return launcherSeedV1(file, process.platform);
     if (!existing.isSymbolicLink()) return false;
     try {
         const target = realpathSync(file);
@@ -90,7 +123,7 @@ async function install(destination) {
     const registryFile=join(source,policy.registry), seed=join(dirname(fileURLToPath(import.meta.url)),policy.seed);
     const registryBytes=readBootstrapFileV1(registryFile,1 << 20,()=>{});
     if (!registryBytes || relative(realpathSync(registryFile),registryFile)) throw Error("Physical pinned bootstrap registry required");
-    const digest=createHash("sha256").update(registryBytes).digest("hex"), registry=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(registryBytes));
+    const parse=bytes=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)), registry=parse(registryBytes), authority=registryAuthorityDigestV1(registry);
     const schema=JSON.parse(readFileSync(new URL("../🗂️registry/🧬️schema/🔣️.json",import.meta.url),"utf8"));
     if (validateJsonSchemaSubset(schema,registry).length) throw Error("Malformed pinned bootstrap registry");
     pinnedFile(seed,65536);
@@ -99,6 +132,10 @@ async function install(destination) {
         typeof build.script!=="string" || build.script.split("/").some(part=>!part || [".",".."].includes(part) || /[\\:\0]/.test(part))) throw Error("Exact registered build entry required");
     const entry=join(source,build.script);
     pinnedFile(entry,1 << 20);
+    const workspace=registry.implementation.entries.workspace;
+    if (!workspace || workspace.runtime && workspace.runtime!==registry.selected || typeof workspace.script!=="string" || workspace.script.split("/").some(part=>!part || [".",".."].includes(part) || /[\\:\0]/.test(part))) throw Error("Exact registered workspace entry required");
+    const workspaceEntry=join(source,workspace.script);
+    pinnedFile(workspaceEntry,1 << 20);
     const channels = [...readFileSync(toolchain, "utf8").matchAll(/^channel\s*=\s*"(nightly-\d{4}-\d{2}-\d{2})"\s*$/gm)];
     if (channels.length !== 1) throw Error("Exact dated Rust toolchain required");
     const channel = channels[0][1];
@@ -149,16 +186,19 @@ async function install(destination) {
         });
         prepareBootstrapWorkspaceV1(source,check);
         say(`Building the native seed with ${channel}…`, `Nativer Starter wird mit ${channel} gebaut…`);
+        const launcherVersion=checkoutLauncherVersionV1(source);
         stage = mkdtempSync(join(destination, ".repo-stage-"));
         const candidate = join(stage, policy.binary + suffix);
-        await run(rustc,bootstrapSeedArgumentsV1(seed,candidate),{...env,SEMIO_SEED_ROOT:source,SEMIO_SEED_RUNTIME:runtime,SEMIO_SEED_BUILD:entry,SEMIO_SEED_REGISTRY:policy.registry,SEMIO_SEED_REGISTRY_SHA256:digest},destination);
+        await run(rustc,bootstrapSeedArgumentsV1(seed,candidate),{...env,SEMIO_SEED_ROOT:source,SEMIO_SEED_RUNTIME:runtime,SEMIO_SEED_LAUNCHER_VERSION:launcherVersion,SEMIO_SEED_BUILD:entry,SEMIO_SEED_WORKSPACE:workspaceEntry,SEMIO_SEED_REGISTRY:policy.registry,SEMIO_SEED_AUTHORITY_SHA256:authority},destination);
         chmodSync(candidate, 0o755);
         const expected=nativeRepoDigestV1(candidate,check,process.platform);
         if (await run(candidate,["--semio-seed-probe"],env,source,true)!==version || nativeRepoDigestV1(candidate,check,process.platform)!==expected) throw Error("Original native seed failed its probe");
+        const reported=await run(candidate,["--version"],env,source,true), verdict=launcherVerdictV1(reported);
+        if (!verdict.current || verdict.installed!==launcherVersion) throw Error(`Native seed reports launcher ${verdict.installed}, the checkout declares ${launcherVersion}`);
         publication(candidate);
         check();
         const currentRegistry=readBootstrapFileV1(registryFile,1 << 20,check);
-        if (!currentRegistry?.equals(registryBytes) || relative(realpathSync(registryFile),registryFile)) throw Error("Bootstrap registry changed during preparation");
+        if (!currentRegistry || relative(realpathSync(registryFile),registryFile) || registryAuthorityDigestV1(parse(currentRegistry))!==authority) throw Error("Bootstrap registry authority changed during preparation");
         if (!replaceableBootstrapExecutableV1(executable)) throw Error("Owned bootstrap executable required");
         if (sameBootstrapExecutableV1(executable,expected,check)) {
             say(`Verified repository command already prepared at ${executable}`, `Geprüfter Repo-Befehl liegt bereits unter ${executable}`);

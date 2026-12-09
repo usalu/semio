@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 /** 👷 One slice load in its own process (`🧵️process`): the body of the host service's `loadSlice` (the graph of one request's selection under the service's own birth) so that its synchronous phases never block the service's event loop. */
 import{endWithPoolV1,errorMessageV1,onSliceWorkerMessageV1,parentPort,workerData}from"./🧵️process/🟨️.mjs";
 import{exitIfStaleImplementationV1,isHalfEditedModuleLoadV1}from"../../../../🧷️format-stamps/🟨️.mjs";
@@ -14,7 +15,7 @@ delete process.env[graphQueueYieldPolicyV1().environment.ticket];
 endWithPoolV1();
 if(process.env.SEMIO_SLICE_NATIVE_CHANNEL==="1"){
  const{attachHostCapacityProcessV1}=await import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
- if(!attachHostCapacityProcessV1(process.env,process.pid))throw Error("Graph worker attachment refused. / Zuordnung des Graph-Workers abgelehnt.");
+ if(!attachHostCapacityProcessV1(process.env,process.pid))throw refuseBuildV1("failed","resident.graph-worker-attachment-refused");
  parentPort.postMessage({type:"started",pid:process.pid});
 }
 /** 🫀 The heap statistics walk every object of the heap, which cost an eighth of the time of a load (21 s of 173 s) when taken every heartbeat at gigabytes of heap: the next sample waits for `SAMPLE_SHARE` times the time the last one took, never less than a heartbeat. The opt-in heap summary (declared environment or control file) is checked by its own cheap timer on `process.memoryUsage()`, not by this walk, whose pace stretches with the heap and would miss a fast growth.
@@ -74,20 +75,22 @@ onPlanStopV1(event=>{report.noteSliceReportStopV1(event);reporter.now("plan-stop
 const{settleGraphMemoryV1}=await import("../../../../🧠️memory/🧽️settle/🟨️.mjs");
 const{useSliceCeilingGateV1}=await import("../../../../🧠️memory/🦶️footprint/🟨️.mjs");
 useSliceCeilingGateV1();
-const{storeGateV1}=await import("../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts");
+const{journalSettleV1}=await import("../../../../📜️change-journal/🟦️.ts");
 const{bindSliceWorkerModeV1,requireSliceWorkerDispatchV1,sliceWorkerReplyV1}=await import("./🛡️dispatch/🟦️.ts");
 onSliceWorkerMessageV1((message:{type?:string})=>{
  if(message?.type==="settle")void settleGraphMemoryV1({force:true,report:()=>undefined}).finally(()=>parentPort!.postMessage({type:"settled"}));
  if(message?.type==="slice-report"){const text=reporter.read();if(text!==undefined&&Buffer.byteLength(text)<=READY_SLICE_REPORT_POLICY_V1.fileBytes)parentPort!.postMessage({type:"slice-report",report:text});}
 });
 process.channel?.unref?.();
+const{preloadSliceWorkerModulesV1}=await import("./🧱️preload/🟨️.mjs");
+await preloadSliceWorkerModulesV1();
 leaveBoot();
 try{
   await withImplementationPinV1(()=>routing.receiveScriptProcessInvocation(process.env,async(original:any)=>{
     routing.checkScriptInvocation(original);
     const tool=workerData.tool??buildBackendDefaultIdV1(),code=hostImplementationV1(workerData.root,process.env),mode=bindSliceWorkerModeV1(workerData.readMode,{backend:tool,implementation:code});
     requireSliceWorkerDispatchV1(mode);
-    void storeGateV1.settle(process.env.SEMIO_FLEET_STORE_ROOT);
+    void journalSettleV1(workerData.root,process.env);
     const control=routing.createIssuedResourceControlV1(original,"graph:slice-worker",0);
     const plan=async():Promise<{graph:any;stats?:any}>=>({graph:await report.sliceReadWaitStepV1("slice-prepare",async(leave:()=>void)=>{
      const backend=await loadBuildBackendV1(tool);

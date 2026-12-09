@@ -32,5 +32,5 @@ pub fn bytes(relative: &str) -> &'static [u8] {
     leaked(relative)
 }
 
-#[path = "../🧬️chart-mutations/🦀️.rs"]
+#[path = "🔬️chart-mutation-laws/🦀️.rs"]
 mod tests;

@@ -9,7 +9,7 @@ test("Raster wire image frames retain normalized RGBA bytes", async () => {
   const protocol = await Bun.file(new URL("./📡️.protocol.semio", import.meta.url)).text();
   expect(protocol).toContain(`record add-layer-asset tag=${fixture.asset.tag}`);
   expect(frames.length).toBe(frameDelays.length);
-  expect(Buffer.from(fixture.asset.icc).toString("base64")).toBe(fixture.asset.iccBase64);
+  expect(Buffer.from(fixture.asset.icc, "base64").toString("base64")).toBe(fixture.asset.iccBase64);
   for (const [index, frame] of frames.entries()) {
     const bytes = Buffer.from(frame);
     expect(bytes.toString("base64")).toBe(fixture.asset.frameBase64[index]);

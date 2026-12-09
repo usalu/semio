@@ -28,6 +28,7 @@ pub(super) enum FieldKind {
     RequiredStatements(Box<Type>),
     RequiredInlineStatements(Box<Type>),
     Bytes64,
+    OptionBytes64,
     /// 📜️ `#[dsl(table)] Vec<T>` (`T: DslRecord`) — Structure-of-Arrays columnar `Shape::Table`.
     /// `to_value`/`from_value` are identical to `VecList` (both produce `FieldValue::List(Vec<
     /// FieldValue::Record>)`) — only the `Shape` differs, so every binder/diff path downstream
@@ -99,6 +100,7 @@ pub(super) fn classify_field(ty: &Type, attrs: &FieldAttrs) -> (FieldKind, Type)
         if attrs.statements {
             return (FieldKind::OptionStatements(Box::new(inner.clone())), inner);
         }
+                if attrs.base64 && is_vec_u8(&inner) && !attrs.required { return (FieldKind::OptionBytes64, inner); }
                 if attrs.required { return (FieldKind::Scalar,ty.clone()); }
 return (FieldKind::OptionScalar(Box::new(inner.clone())), inner);
     }

@@ -1,6 +1,7 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {readRunRequestV1,readRunManyRequestV1,readExecRequestV1} from "../🟦️.ts";
+import {isRepoErrorV1,renderRepoErrorV1,type RepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import exec from "./exec.json" with {type:"json"};
 import single from "./single.json" with {type:"json"};
@@ -20,7 +21,7 @@ test("Original task argv matches the neutral cases and recognized request schema
    expect(valid(actual),JSON.stringify(valid.errors)).toBe(true);
    expect(actual).toEqual(row.request);
   }
-  for(const row of fixture.refused)expect(()=>read([command,...row.arguments])).toThrow(row.error);
+  for(const row of fixture.refused){let thrown:unknown;try{read([command,...row.arguments]);}catch(error){thrown=error;}expect(isRepoErrorV1(thrown),row.error).toBe(true);expect(renderRepoErrorV1(thrown as RepoErrorV1,"en")).toContain(row.error);}
  }
 });
 

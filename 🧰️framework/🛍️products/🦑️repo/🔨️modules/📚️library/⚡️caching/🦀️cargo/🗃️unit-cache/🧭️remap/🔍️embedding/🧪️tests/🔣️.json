@@ -1,0 +1,128 @@
+{
+ "version": 1,
+ "contract": "A unit is keyed on the real paths of its checkout only when its compiled bytes can contain them: text of a token template, a cfg(test) module of a unit that is no test harness, and a file that is only read as data (include_str!) never embed a manifest directory into the unit.",
+ "cases": [
+  {
+   "name": "value in the root source",
+   "files": {
+    "src/lib.rs": "#[used] pub static D:&str=env!(\"CARGO_MANIFEST_DIR\");"
+   },
+   "tests": false,
+   "sensitive": true
+  },
+  {
+   "name": "value only inside quote!",
+   "files": {
+    "src/lib.rs": "macro_rules! quote{($($t:tt)*)=>{()}}\nmacro_rules! quote_spanned{($($t:tt)*)=>{()}}\npub fn f(){ let _=quote!{ let r=::std::path::Path::new(::core::env!(\"CARGO_MANIFEST_DIR\")); }; }"
+   },
+   "tests": false,
+   "sensitive": false
+  },
+  {
+   "name": "value inside quote_spanned! with braces in strings",
+   "files": {
+    "src/lib.rs": "macro_rules! quote{($($t:tt)*)=>{()}}\nmacro_rules! quote_spanned{($($t:tt)*)=>{()}}\npub fn f(){ let _=quote_spanned!{s=> let a=\"}\"; let b='}'; env!(\"CARGO_MANIFEST_DIR\") }; }"
+   },
+   "tests": false,
+   "sensitive": false
+  },
+  {
+   "name": "unclosed template stays sensitive",
+   "files": {
+    "src/lib.rs": "fn f(){ quote!{ env!(\"CARGO_MANIFEST_DIR\") "
+   },
+   "tests": false,
+   "sensitive": true,
+   "oracle": false
+  },
+  {
+   "name": "value in cfg(test) inline module, normal unit",
+   "files": {
+    "src/lib.rs": "pub fn a(){}\n#[cfg(test)]\nmod tests { #[used] static D:&str=env!(\"CARGO_MANIFEST_DIR\"); }"
+   },
+   "tests": false,
+   "sensitive": false
+  },
+  {
+   "name": "value in cfg(test) inline module, test harness",
+   "files": {
+    "src/lib.rs": "pub fn a(){}\n#[cfg(test)]\nmod tests { #[used] static D:&str=env!(\"CARGO_MANIFEST_DIR\"); }"
+   },
+   "tests": true,
+   "sensitive": true
+  },
+  {
+   "name": "cfg(test) path module, normal unit",
+   "files": {
+    "src/lib.rs": "#[cfg(test)]\n#[path = \"t.rs\"]\nmod t;",
+    "src/t.rs": "#[used] static D:&str=env!(\"CARGO_MANIFEST_DIR\");"
+   },
+   "tests": false,
+   "sensitive": false
+  },
+  {
+   "name": "cfg(test) path module, test harness",
+   "files": {
+    "src/lib.rs": "#[cfg(test)]\n#[path = \"t.rs\"]\nmod t;",
+    "src/t.rs": "#[used] static D:&str=env!(\"CARGO_MANIFEST_DIR\");"
+   },
+   "tests": true,
+   "sensitive": true
+  },
+  {
+   "name": "cfg(test) include, normal unit",
+   "files": {
+    "src/lib.rs": "#[cfg(test)]\ninclude!(\"t.rs\");",
+    "src/t.rs": "#[used] static D:&str=env!(\"CARGO_MANIFEST_DIR\");"
+   },
+   "tests": false,
+   "sensitive": false
+  },
+  {
+   "name": "file read as data only",
+   "files": {
+    "src/lib.rs": "pub const S:&str=include_str!(\"d.rs\");",
+    "src/d.rs": "#[used] static D:&str=env!(\"CARGO_MANIFEST_DIR\");"
+   },
+   "tests": false,
+   "sensitive": false
+  },
+  {
+   "name": "file included as code",
+   "files": {
+    "src/lib.rs": "include!(\"d.rs\");",
+    "src/d.rs": "#[used] static D:&str=env!(\"CARGO_MANIFEST_DIR\");"
+   },
+   "tests": false,
+   "sensitive": true
+  },
+  {
+   "name": "file read as data and declared as module",
+   "files": {
+    "src/lib.rs": "pub const S:&str=include_str!(\"d.rs\");\nmod d;",
+    "src/d.rs": "#[used] static D:&str=env!(\"CARGO_MANIFEST_DIR\");"
+   },
+   "tests": false,
+   "sensitive": true
+  },
+  {
+   "name": "large module tree without embedding",
+   "generated": {
+    "modules": 100,
+    "usedStatic": true
+   },
+   "tests": false,
+   "sensitive": false
+  },
+  {
+   "name": "large module tree with one embedding in the last module",
+   "generated": {
+    "modules": 100,
+    "embedInLast": true,
+    "usedStatic": true
+   },
+   "tests": false,
+   "sensitive": true
+  }
+ ]
+}

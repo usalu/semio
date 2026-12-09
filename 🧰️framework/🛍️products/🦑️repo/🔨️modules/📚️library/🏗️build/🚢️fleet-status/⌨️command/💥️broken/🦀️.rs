@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{mpsc, LazyLock};
 use std::time::{Duration, Instant};
 
-static RULES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../💥️broken/🔣️.json")).unwrap());
+pub(crate) static RULES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../💥️broken/🔣️.json")).unwrap());
 static MESSAGES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../💥️broken/📖️texts/🔣️.json")).unwrap());
 static BOARD: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     let mut schema: Value = serde_json::from_str(include_str!("../../../💥️broken/🧬️schema/🔣️.json")).unwrap();
@@ -21,7 +21,7 @@ static BOARD: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
 #[path = "../../../../../../../../🔨️modules/📁️filesystem/🛡️durability/📂️open/🦀️.rs"]
 mod physical;
 
-fn read_board(path: &Path) -> Option<Value> {
+pub(crate) fn read_board_text(path: &Path) -> Option<String> {
     let maximum = RULES["limits"]["maximumBoardBytes"].as_u64()?;
     if !fs::symlink_metadata(path).ok()?.is_file() {
         return None;
@@ -49,8 +49,10 @@ fn read_board(path: &Path) -> Option<Value> {
         return None;
     }
     BOARD.validate_json(&raw).ok()?;
-    serde_json::from_str(&raw).ok()
+    Some(raw)
 }
+
+fn read_board(path: &Path) -> Option<Value> { serde_json::from_str(&read_board_text(path)?).ok() }
 
 fn seconds(now: u64, past: u64) -> u64 {
     now.saturating_sub(past).saturating_add(500) / 1000
@@ -91,7 +93,7 @@ fn section(boards: impl IntoIterator<Item = Value>, now: u64) -> Option<Value> {
     Some(json!({"atMs":now,"origins":origins,"counts":counts,"rows":rows}))
 }
 
-pub(super) fn read(root: impl FnOnce() -> Option<PathBuf> + Send + 'static, language: &str) -> (Option<Value>, Option<String>) {
+pub(crate) fn read(root: impl FnOnce() -> Option<PathBuf> + Send + 'static, language: &str) -> (Option<Value>, Option<String>) {
     let duration = Duration::from_millis(policy()["readers"]["timeoutMilliseconds"].as_u64().unwrap());
     let deadline = Instant::now() + duration;
     let (writer, reader) = mpsc::sync_channel(1);
@@ -137,7 +139,7 @@ fn age(now: u64, time: &Value) -> String {
     }
 }
 
-pub(super) fn render(value: &Value, language: &str, limit: usize) -> String {
+pub(crate) fn render(value: &Value, language: &str, limit: usize) -> String {
     let say = |key: &str, args: &[(&str, String)]| {
         let template = MESSAGES["messages"][key][language].as_str().unwrap();
         super::format_template(template, &args.iter().map(|(k, v)| (*k, v.as_str())).collect::<Vec<_>>())

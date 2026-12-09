@@ -1,1 +1,1 @@
-{"version":1,"expectedMegabytes":4096,"grant":"fixture-grant","cases":["success","failure","cancel","preempt","already-cancelled"]}
+{"version":1,"expectedMegabytes":2048,"grant":"fixture-grant","cases":["success","failure","cancel","preempt","already-cancelled"]}

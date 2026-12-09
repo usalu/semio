@@ -12,6 +12,7 @@ use crate::schema::snapshot::SemioImageSnapshot;
 #[canonical_json(owner = semio_framework_pack_json)]
 #[mutation_leaf(contract = ::protocol)]
 pub struct SetIcc {
+    #[value(with = "semio_framework_value::bytes::optional", serialize_controlled_with = "semio_framework_value::bytes::optional::to_value_controlled")]
     pub icc: Option<Vec<u8>>,
 }
 

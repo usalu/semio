@@ -1,4 +1,4 @@
-import { isAbsolute, resolve } from "node:path";
+import { isAbsolute, relative, resolve } from "node:path";
 import { findWorkspaceRoot } from "./🏠️workspace/🟦️.ts";
 export { findWorkspaceRoot, type WorkspaceRootSearch } from "./🏠️workspace/🟦️.ts";
 import { advanceScriptInvocation, checkScriptInvocation, type ScriptInvocation } from "./📥️invocation/🟦️.ts";
@@ -17,6 +17,19 @@ export function invocationWorkspaceRootV1(capabilities: object, implementationRo
   return declared && [root, original].includes(resolve(declared)) ? root : implementationRoot;
 }
 
+/** 🧪️ The checkout a Cargo owner preparation runs, observes and writes in: the one its issuer names (`SEMIO_WORKSPACE_ROOT`), which must be the caller's root or its original checkout, whichever lane or snapshot the code was loaded from; the original checkout when nothing is named. A foreign path is refused, so the root a recipe reads is always the root its custody observer admits. */
+export function preparationWorkspaceRootV1(capabilities: object, repoRoot: string, environment: Readonly<Record<string, string | undefined>> = process.env): string {
+  const original = (capabilities as { originalRoot?: unknown }).originalRoot, held = typeof original === "string" && isAbsolute(original) ? resolve(original) : repoRoot, declared = environment.SEMIO_WORKSPACE_ROOT?.trim();
+  if (!declared) return held;
+  if (![resolve(repoRoot), held].includes(resolve(declared))) throw new Error("Actual Cargo preparation workspace required");
+  return resolve(declared);
+}
+
+/** 🏛️ Where a path of the code of a script lies inside the original checkout of its caller (the checkout a Cargo owner preparation runs, observes and writes in, whatever lane or snapshot the code was loaded from): the path below the implementation root, taken below the original root. */
+export function originalCheckoutPathV1(originalRoot: string, implementationRoot: string, path: string): string {
+  return resolve(originalRoot, relative(resolve(implementationRoot), resolve(path)));
+}
+
 /** 🧭️Bundle command; `run` receives argv segments after the subcommand (e.g. `dev mcp` → `["mcp"]`). */
 export abstract class Script<Capabilities extends object = object> {
   protected readonly root: string;
@@ -31,6 +44,18 @@ export abstract class Script<Capabilities extends object = object> {
     const original = (this.invocation.capabilities as { originalRoot?: unknown }).originalRoot;
     return typeof original === "string" && isAbsolute(original) && invocationWorkspaceRootV1(this.invocation.capabilities, this.repoRoot) === this.repoRoot ? resolve(original) : this.repoRoot;
   }
+
+  /** 🧱️ The root a Cargo owner preparation recipe reads and writes: the root its planner runs it in (`SEMIO_WORKSPACE_ROOT` while `SEMIO_CARGO_PREPARATION_ACTIVE` names the recipe: the live checkout, the original of a snapshot lane or the overlay of a captured cut), never the live original a cut was taken from, so the output follows the bytes the preparation holds and not the edits of peers; outside a preparation it is the original checkout. */
+  protected get preparationRoot(): string {
+    const named = process.env.SEMIO_CARGO_PREPARATION_ACTIVE ? process.env.SEMIO_WORKSPACE_ROOT?.trim() : undefined;
+    return named && isAbsolute(named) ? resolve(named) : this.originalRoot;
+  }
+
+  /** 🧪️ A path of this script's own code (its `root` by default) inside its preparation checkout. */
+  protected preparationCheckoutPath(path: string = this.root): string { return originalCheckoutPathV1(this.preparationRoot, this.implementationRoot, path); }
+
+  /** 🏛️ A path of this script's own code (its `root` by default) inside the original checkout of the caller, where a Cargo owner preparation runs, observes and writes. */
+  protected originalCheckoutPath(path: string = this.root): string { return originalCheckoutPathV1(this.originalRoot, this.implementationRoot, path); }
 
   constructor(root: string, repoRoot: string, invocation: ScriptInvocation<Capabilities>) {
     checkScriptInvocation(invocation);

@@ -474,7 +474,3 @@ pub fn paint_scroll_bar(buf: &mut CellBuffer, theme: &Theme, track: Rect, top: u
     true
 }
 //#endregion ↕️Scroll Bar
-
-#[cfg(test)]
-#[path = "../🧪️tests/📜️rows/🦀️.rs"]
-mod tests;

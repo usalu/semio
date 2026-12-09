@@ -82,7 +82,8 @@
         "lowWaterDivisor",
         "floorDivisor",
         "maximumDeferral",
-        "reserveDivisor"
+        "reserveDivisor",
+        "starvationTurns"
       ],
       "properties": {
         "version": {
@@ -104,6 +105,11 @@
           "maximum": 9007199254740991
         },
         "maximumDeferral": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "starvationTurns": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991

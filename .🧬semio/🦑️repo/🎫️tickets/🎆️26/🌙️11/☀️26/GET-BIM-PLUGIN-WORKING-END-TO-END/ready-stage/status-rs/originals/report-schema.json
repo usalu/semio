@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Repository Host Capacity Status",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["host", "grants", "waiters", "evaluation", "idleGrants", "warden", "disk", "sessions", "unitWaits", "estimates"],
+  "properties": {
+    "host": {"$ref": "https://semio.tech/framework/process/host-capacity/v1#/definitions/Host"},
+    "grants": {"type": "array", "items": {"type": "object", "required": ["id", "pid", "operation", "reservedMegabytes", "observedMegabytes"]}},
+    "waiters": {"type": "array", "items": {"$ref": "https://semio.tech/framework/process/host-capacity/v1#/definitions/Waiter"}},
+    "evaluation": {"$ref": "https://semio.tech/framework/process/host-capacity/v1#/definitions/Evaluation"},
+    "idleGrants": {"type": "array", "items": {"$ref": "#/definitions/IdleGrant"}},
+    "warden": {"anyOf": [{"type": "null"}, {"$ref": "semio:host-capacity:warden#/definitions/State"}]},
+    "disk": {"anyOf": [{"type": "null"}, {"$ref": "semio:build:disk-watermark:v1#/$defs/State"}]},
+    "sessions": {"type": "array", "items": {"$ref": "#/definitions/Session"}},
+    "unitWaits": {"type": "array", "items": {"$ref": "semio:build:unit-waits:v1"}},
+    "estimates": {"$ref": "https://semio.tech/framework/process/host-capacity/v1#/definitions/EstimateStore"}
+  },
+  "definitions": {
+    "IdleGrant": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "pid", "operation", "reservedMegabytes", "observedMegabytes", "ageSeconds", "kind", "idleMilliseconds", "chargedMegabytes"],
+      "properties": {
+        "id": {"type": "string"}, "operation": {"type": "string"}, "pid": {"type": "integer", "minimum": 0},
+        "reservedMegabytes": {"type": "integer", "minimum": 0}, "observedMegabytes": {"type": ["integer", "null"], "minimum": 0},
+        "ageSeconds": {"type": "integer"}, "kind": {"enum": ["idle", "orphaned"]},
+        "idleMilliseconds": {"type": "integer", "minimum": 0}, "chargedMegabytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Session": {
+      "type": "object", "additionalProperties": false,
+      "required": ["address", "agent", "grants", "reservedMegabytes", "waiters", "weight", "shareBasisPoints"],
+      "properties": {
+        "address": {"type": "string"}, "agent": {"type": "string"},
+        "grants": {"type": "integer", "minimum": 0}, "reservedMegabytes": {"type": "integer", "minimum": 0},
+        "waiters": {"type": "integer", "minimum": 0}, "weight": {"type": "integer", "minimum": 1}, "shareBasisPoints": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

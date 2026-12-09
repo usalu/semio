@@ -1,0 +1,427 @@
+@semio-tech/repo-events-rs test | repo ./📜️script.ts test
+@semio-tech/repo-events-go test | repo ./📜️script.ts test
+repo-next-inputs test | repo ./📜️script.ts test
+repo-next-inputs test-nx | repo ./📜️script.ts test nx
+repo-next-storage test | repo ./📜️script.ts test
+repo-next-storage test-nx-cache | repo ./📜️script.ts test nx-cache
+repo-next-storage test-execution | repo ./📜️script.ts test execution
+@semio-tech/repo-coordinator-rs test | repo ./📜️script.ts test
+@semio-tech/repo-coordinator test | repo ./📜️script.ts test
+@semio-tech/repo-coordinator test-next-rebuild | repo ./📜️script.ts test next-rebuild
+@semio-tech/repo-coordinator-go test | repo ./📜️script.ts test
+@semio-tech/repo-move-rs test | repo ./📜️script.ts test
+@semio-tech/repo-move-go test | repo ./📜️script.ts test
+@semio-tech/repo-tree-rs test | repo ./📜️script.ts test
+@semio-tech/repo-tree-go test | repo ./📜️script.ts test
+@semio-tech/repo-dashboard-rs test-ci-source | repo ./📜️script.ts test ci-source
+@semio-tech/repo-dashboard-rs test-dispatch | repo ./📜️script.ts test dispatch
+@semio-tech/repo-dashboard-rs test-language | repo ./📜️script.ts test language
+@semio-tech/repo-dashboard-rs test-source-freshness | repo ./📜️script.ts test source-freshness
+@semio-tech/repo-dashboard-rs test | repo ./📜️script.ts test
+@semio-tech/repo-dashboard-rs test-authority | repo ./📜️script.ts test authority
+@semio-tech/repo-dashboard-rs test-execution | repo ./📜️script.ts test execution
+@semio-tech/repo-dashboard-rs test-process-deadline | repo ./📜️script.ts test process-deadline
+@semio-tech/repo-dashboard-rs test-unit | repo ./📜️script.ts test unit
+@semio-tech/repo-dashboard-rs test-quick | repo ./📜️script.ts test quick
+@semio-tech/repo-dashboard-rs test-long | repo ./📜️script.ts test long
+@semio-tech/repo-dashboard-rs test-exhaustive | repo ./📜️script.ts test exhaustive
+@semio-tech/repo-dashboard-rs test-coverage | repo ./📜️script.ts test coverage
+@semio-tech/repo-dashboard-rs test-journeys | repo ./📜️script.ts test journeys
+@semio-tech/repo-dashboard-rs test-windows | repo ./📜️script.ts test windows
+@semio-tech/repo-dashboard-rs test-load | repo ./📜️script.ts test load
+@semio-tech/repo-dashboard-rs test-smoke | repo ./📜️script.ts test smoke
+@semio-tech/repo-dashboard-rs test-cold-start | repo ./📜️script.ts test cold-start
+@semio-tech/repo-providers-rs test | repo ./📜️script.ts test
+@semio-tech/repo-providers-go test | repo ./📜️script.ts test
+@semio-tech/repo-model-rs test | repo ./📜️script.ts test
+@semio-tech/repo-model-go test | repo ./📜️script.ts test
+@semio-tech/repo-mcp-rs test | repo ./📜️script.ts test
+@semio-tech/repo-identity-rs test | repo ./📜️script.ts test
+@semio-tech/repo-identity-go test | repo ./📜️script.ts test
+@semio-tech/repo-test-domain test-command-composition-source | repo ./📜️script.ts test command-composition-source
+@semio-tech/repo-test-domain test-discover | repo ./📜️script.ts discover
+@semio-tech/repo-test-domain test-contract | repo ./📜️script.ts contract
+@semio-tech/repo-test-domain test-oracle | repo ./📜️script.ts oracle
+@semio-tech/repo-test-domain test-subject | repo ./📜️script.ts subject
+@semio-tech/repo-test-domain test-parity | repo ./📜️script.ts parity
+@semio-tech/repo-test-domain test-report | repo ./📜️script.ts report
+@semio-tech/repo-test-domain test-clean | repo ./📜️script.ts clean
+@semio-tech/repo-test-domain test-dependency | repo ./📜️script.ts dependency
+@semio-tech/repo-test-domain test-doctor | repo ./📜️script.ts doctor
+@semio-tech/repo-test-domain test-inventory | repo ./📜️script.ts inventory
+@semio-tech/repo-test-domain test-schema | repo ./📜️script.ts test schema
+@semio-tech/repo-test-domain test-schema-mutation-inputs | repo ./📜️script.ts schema mutation-inputs
+@semio-tech/repo-test-domain test-schema-mutation-inputs-census | repo ./📜️script.ts schema mutation-inputs --census
+@semio-tech/repo-test-domain test-schema-mutation-payloads | repo ./📜️script.ts schema mutation-payloads
+@semio-tech/repo-test-domain test-schema-mutation-payloads-census | repo ./📜️script.ts schema mutation-payloads --census
+@semio-tech/repo-test-domain test-schema-mutation-labels | repo ./📜️script.ts schema mutation-labels
+@semio-tech/repo-test-domain test-schema-mutation-labels-census | repo ./📜️script.ts schema mutation-labels --census
+@semio-tech/repo-test-domain test-schema-fault-notices | repo ./📜️script.ts schema fault-notices
+@semio-tech/repo-test-domain test-schema-fault-notices-census | repo ./📜️script.ts schema fault-notices --census
+@semio-tech/repo-test-domain test-schema-mutation-editability | repo ./📜️script.ts schema mutation-editability
+@semio-tech/repo-test-domain test-schema-mutation-editability-census | repo ./📜️script.ts schema mutation-editability --census
+@semio-tech/repo-test-domain test-mutation-payload-parity | repo ./📜️script.ts test mutation-payload-parity
+@semio-tech/repo-test-domain test-fault-notices-gate | repo ./📜️script.ts test fault-notices-gate
+@semio-tech/repo-test-domain test-mutation-history-gates | repo ./📜️script.ts test mutation-history-gates
+@semio-tech/repo-test-domain test-fixture-verify | repo ./📜️script.ts fixture verify
+@semio-tech/repo-test-domain test-fixture-audit | repo ./📜️script.ts fixture audit
+@semio-tech/repo-test-domain test-fixture-reproduce | repo ./📜️script.ts fixture reproduce
+@semio-tech/repo-test-domain test-fixture-generate | repo ./📜️script.ts fixture generate
+@semio-tech/repo-test-domain test-probe | repo ./📜️script.ts probe
+@semio-tech/repo-test-domain test-matrix | repo ./📜️script.ts matrix
+@semio-tech/repo-test-domain test-gc | repo ./📜️script.ts gc
+@semio-tech/repo-test-domain test | repo ./📜️script.ts run
+@semio-tech/repo-test-domain test-artifact-root-source | repo ./📜️script.ts test artifact-root-source
+@semio-tech/repo-test-domain test-oracle-source-ownership | repo ./📜️script.ts test oracle-source-ownership
+semio-repo-test-host check | repo ./📜️script.ts check
+semio-repo-test-host test | repo ./📜️script.ts test
+@semio-tech/repo-test test-fixture-isolation | repo ./📜️script.ts test fixture-isolation
+@semio-tech/repo-test test-discovery-boundaries | repo ./📜️script.ts test discovery-boundaries
+@semio-tech/repo-test test-platform-discovery-contract | repo ./📜️script.ts test platform-discovery-contract
+@semio-tech/repo-test test-platform-comparison-profiles | repo ./📜️script.ts test platform-comparison-profiles
+@semio-tech/repo-test test-platform-oracle-governance | repo ./📜️script.ts test platform-oracle-governance
+@semio-tech/repo-test test-platform-mutation-catalogs | repo ./📜️script.ts test platform-mutation-catalogs
+@semio-tech/repo-test lint | repo ./📜️script.ts lint
+@semio-tech/repo-test test | repo ./📜️script.ts test
+@semio-tech/repo-workspace-rs test | repo ./📜️script.ts test
+@semio-tech/repo-workspace-go test | repo ./📜️script.ts test
+repo-mcp test-install | repo ./📜️script.ts test-install
+repo-mcp test | repo ./📜️script.ts test
+@semio-tech/repo-mcp-schema test | repo ./📜️script.ts test
+@semio-tech/repo-developer-tools test | repo ./📜️script.ts test
+@semio-tech/repo-sqlite test | repo ./📜️script.ts test
+@semio-tech/repo-client test | repo ./📜️script.ts test
+@semio-tech/repo-client test-entity-kinds | repo ./📜️script.ts test-entity-kinds
+@semio-tech/repo-statutes-rs test | repo ./📜️script.ts test
+@semio-tech/repo-statutes-go test | repo ./📜️script.ts test
+repo test | repo ./📜️script.ts test
+repo test-law-coverage | repo ./📜️script.ts test law-coverage
+repo test-law-coverage-fixes | repo ./📜️script.ts test law-coverage-fixes
+repo test-law-coverage-tests | repo ./📜️script.ts test law-coverage-tests
+repo test-cache-command-source | repo ./📜️script.ts test cache-command-source
+repo test-artifact-source | repo ./📜️script.ts test artifact-source
+repo test-cargo-provenance | repo ./📜️script.ts test cargo-provenance
+repo test-graph-revision | repo ./📜️script.ts test graph-revision
+repo test-cargo-build-lease | repo ./📜️script.ts test cargo-build-lease
+repo test-cache-policy | repo ./📜️script.ts test cache-policy
+repo test-native-input-vocabulary | repo ./📜️script.ts test native-input-vocabulary
+repo test-workspace-ownership | repo ./📜️script.ts test workspace-ownership
+repo test-build-mode | repo ./📜️script.ts test build-mode
+repo test-next-runtime | repo ./📜️script.ts test next-runtime
+repo test-web-build | repo ./📜️script.ts test web-build
+repo test-graph-seal | repo ./📜️script.ts test graph-seal
+repo test-next-dev-runtime | repo ./📜️script.ts test next-runtime dev
+repo test-graph-cache-waiter | repo ./📜️script.ts test graph-cache-waiter
+repo test-selected-graph | repo ./📜️script.ts test selected-graph
+repo test-authorizers | repo ./📜️script.ts test authorizers
+repo test-sdk-snapshot | repo ./📜️script.ts test sdk-snapshot
+repo test-toolkit-preflight | repo ./📜️script.ts test toolkit-preflight
+repo test-binaryen-partition | repo ./📜️script.ts test binaryen-partition
+repo test-bazel-storage-runtime | repo ./📜️script.ts test bazel-storage-runtime
+repo test-bazel-storage | repo ./📜️script.ts test bazel-storage
+repo test-tools-partition | repo ./📜️script.ts test tools-partition
+repo test-rustup-protocol | repo ./📜️script.ts test rustup-protocol
+repo test-rustup-generation | repo ./📜️script.ts test rustup-generation
+repo test-toolkit-use | repo ./📜️script.ts test toolkit-use
+repo test-project-admission | repo ./📜️script.ts test project-admission
+repo test-inference-observation | repo ./📜️script.ts test inference-observation
+repo test-pruning | repo ./📜️script.ts test pruning
+repo test-journal-source | repo ./📜️script.ts test journal-source
+repo test-daemon-journal | repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📜️script.ts test daemon-journal
+repo test-daemon-journal-workspace | repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📜️script.ts test daemon-journal workspace
+repo test-task-child | repo ./📜️script.ts test task-child
+repo test-import-edges | repo ./📜️script.ts test import-edges
+repo test-graph-publication | repo ./📜️script.ts test graph-publication
+repo test-toolkit-outputs | repo ./📜️script.ts test toolkit-outputs
+repo test-toolkit-retention | repo ./📜️script.ts test toolkit-retention
+repo test-caller-environment | repo ./📜️script.ts test caller-environment
+repo test-rust-units | repo ./📜️script.ts test rust-units
+repo test-repository-exact-cargo | repo ./📜️script.ts test repository-exact
+repo test-storage-budget | repo ./📜️script.ts test storage-budget
+repo test-graph-bounded | repo ./📜️script.ts test graph-bounded
+repo test-leases-partition | repo ./📜️script.ts test leases-partition
+repo test-lease-bootstrap | repo ./📜️script.ts test lease-bootstrap
+repo test-lease-queue | repo ./📜️script.ts test lease-queue
+repo test-javascript-partition | repo ./📜️script.ts test javascript-partition
+repo test-javascript-storage | repo ./📜️script.ts test javascript-storage
+repo test-javascript-concurrent-generations | repo ./📜️script.ts test javascript-concurrent-generations
+repo test-javascript-generation | repo ./📜️script.ts test javascript-generation
+repo test-javascript-generation-ingress | repo ./📜️script.ts test javascript-generation-ingress
+repo test-javascript-generation-followup | repo ./📜️script.ts test javascript-generation-followup
+repo test-javascript-adopt | repo ./📜️script.ts test javascript-adopt
+repo test-javascript-incremental-sync | repo ./📜️script.ts test javascript-incremental-sync
+repo test-package-manager-seam | repo ./📜️script.ts test package-manager-seam
+repo test-javascript-installed-paths | repo ./📜️script.ts test javascript-installed-paths
+repo test-javascript-endpoint-fence | repo ./📜️script.ts test javascript-endpoint-fence
+repo test-javascript-provider-walk | repo ./📜️script.ts test javascript-provider-walk
+repo test-cache-scope | repo ./📜️script.ts test cache-scope
+repo test-runtime-verification-storage | repo ./📜️script.ts test runtime-verification-storage
+repo test-runtime-verification-storage-runtime | repo ./📜️script.ts test runtime-verification-storage-runtime
+repo test-cargo-launcher | repo ./📜️script.ts test cargo-launcher
+repo test-cargo-ingress | repo ./📜️script.ts test cargo-ingress
+repo test-compiler-headroom | repo ./📜️script.ts test compiler-headroom
+repo test-rustup-toolchain | repo ./📜️script.ts test rustup-toolchain
+repo test-bootstrap-original-invocation-source | repo ./📜️script.ts test bootstrap-original-invocation
+repo test-playground-preparation-source | repo ./📜️script.ts test playground-preparation-source
+repo test-runtime-bootstrap | repo ./📜️script.ts test runtime-bootstrap
+repo test-cargo-retirement | repo ./📜️script.ts test cargo-retirement
+repo test-devcontainer-lifecycle | repo ./📜️script.ts test devcontainer-lifecycle
+repo test-cache-reset | repo ./📜️script.ts test cache-reset
+repo-vite-storage test | repo ./📜️script.ts test
+repo-nx-output-custody test | repo ./📜️script.ts test
+repo-artifact-reader test | repo ./📜️script.ts test
+repo-task-closure test | repo ./📜️script.ts test
+repo-build-file-membership test | repo ./📜️script.ts test
+repo-graph-maintenance test | repo ./📜️script.ts test
+repo-build-reports test | repo ./📜️script.ts test
+repo-storybook-storage test | repo ./📜️script.ts test
+repo-configured-source test | repo ./📜️script.ts test
+@semio-tech/repo-lib test-cargo-workspace-ownership | repo ./📜️script.ts test cargo-workspace-ownership
+@semio-tech/repo-lib test-build-caller-birth | repo ./📜️script.ts test build-caller-birth
+@semio-tech/repo-lib test-tool-run-policy-source | repo ./📜️script.ts test-tool-run-policy-source
+@semio-tech/repo-lib test-cargo-nextest-configuration | repo ./📜️script.ts test cargo-nextest-configuration
+@semio-tech/repo-lib test-general-execution-ownership | repo ./📜️script.ts test-general-execution-ownership
+@semio-tech/repo-lib test-fixture-ownership | repo ./📜️script.ts test-fixture-ownership
+@semio-tech/repo-lib test-locale-law-ownership | repo ./📜️script.ts test locale-law-ownership
+@semio-tech/repo-lib test-canonical-execution | repo ./📜️script.ts test canonical-execution
+@semio-tech/repo-lib test-mutation-case-pair | repo ./📜️script.ts test mutation-case-pair
+@semio-tech/repo-lib test-mutation-wire-witness | repo ./📜️script.ts test mutation-wire-witness
+@semio-tech/repo-lib test-mutation-leaf-identity | repo ./📜️script.ts test mutation-leaf-identity
+@semio-tech/repo-lib go-test | repo ./📜️script.ts go-test
+@semio-tech/repo-lib test-process-budgets | repo ./📜️script.ts test process-budgets
+@semio-tech/repo-lib test-exact-cargo-laws | repo ./📜️script.ts test exact-cargo-laws
+@semio-tech/repo-lib test-go-input-projection | repo ./📜️script.ts test go-input-projection
+@semio-tech/repo-lib test-runtime-corpus-behavior | repo ./📜️script.ts test runtime-corpus-behavior
+@semio-tech/repo-lib test-go-dispatch | repo ./📜️script.ts test go-test-dispatch
+@semio-tech/repo-lib test-generated-source-topology | repo ./📜️script.ts test generated-source-topology
+@semio-tech/repo-lib test-parser-projection | repo ./📜️script.ts test parser-projection
+@semio-tech/repo-lib test-collection-catalog | repo ./📜️script.ts test collection-catalog
+@semio-tech/repo-lib test-package-body-policy | repo ./📜️script.ts test package-body-policy
+@semio-tech/repo-lib test-cross-platform-bootstrap | repo ./📜️script.ts test cross-platform-bootstrap
+@semio-tech/repo-lib test-windows-command-paths | repo ./📜️script.ts test windows-command-paths
+@semio-tech/repo-lib test-kind-only-basename | repo ./📜️script.ts test kind-only-basename
+@semio-tech/repo-lib test-framework-source-topology | repo ./📜️script.ts test framework-source-topology
+@semio-tech/repo-lib test-framework-root-source-topology | repo ./📜️script.ts test framework-root-source-topology
+@semio-tech/repo-lib test-root-artifact-dependency-source | repo ./📜️script.ts test root-artifact-dependency-source
+@semio-tech/repo-lib test-root-taxonomy-workflow-source | repo ./📜️script.ts test root-taxonomy-workflow-source
+@semio-tech/repo-lib test-root-schema-field-source | repo ./📜️script.ts test root-schema-field-source
+@semio-tech/repo-lib test-root-clean-scaffold-source | repo ./📜️script.ts test root-clean-scaffold-source
+@semio-tech/repo-lib test-crate-tree | repo ./📜️script.ts test crate-tree
+@semio-tech/repo-lib test-norm-definition-ownership | repo ./📜️script.ts test norm-definition-ownership
+@semio-tech/repo-lib test-cad-presence-retirement | repo ./📜️script.ts test cad-presence-retirement
+@semio-tech/repo-lib test-lib-wiring-budget | repo ./📜️script.ts test lib-wiring-budget
+@semio-tech/repo-lib test-rust-mount-emitters | repo ./📜️script.ts test rust-mount-emitters
+@semio-tech/repo-lib test-mutation-family | repo ./📜️script.ts test mutation-family
+@semio-tech/repo-lib test-mutation-leaf-generics | repo ./📜️script.ts test mutation-leaf-generics
+@semio-tech/repo-lib test-package-asset-constants | repo ./📜️script.ts test package-asset-constants
+@semio-tech/repo-lib test-root-artifact-schema-law-source | repo ./📜️script.ts test root-artifact-schema-law-source
+@semio-tech/repo-lib test-root-surface-abstraction-law-source | repo ./📜️script.ts test root-surface-abstraction-law-source
+@semio-tech/repo-lib test-root-inference-law-source | repo ./📜️script.ts test root-inference-law-source
+@semio-tech/repo-lib test-cargo-transaction-command-source | repo ./📜️script.ts test cargo-transaction-command-source
+@semio-tech/repo-lib test-manifestless-source-closure | repo ./📜️script.ts test manifestless-source-closure
+@semio-tech/repo-lib test-plugin-publication-source-ownership | repo ./📜️script.ts test plugin-publication-source-ownership
+@semio-tech/repo-lib test-app-verification-source-ownership | repo ./📜️script.ts test app-verification-source-ownership
+@semio-tech/repo-lib test-vitest-configuration-ownership | repo ./📜️script.ts test vitest-configuration-ownership
+@semio-tech/repo-lib test-tool-configuration-ownership | repo ./📜️script.ts test tool-configuration-ownership
+@semio-tech/repo-lib test-repo-source-ownership | repo ./📜️script.ts test repo-source-ownership
+@semio-tech/repo-lib test-storybook-discovery | repo ./📜️script.ts test storybook-discovery
+@semio-tech/repo-lib test-os-source-topology | repo ./📜️script.ts test os-source-topology
+@semio-tech/repo-lib test-path-emoji-statutes | repo ./📜️script.ts test path-emoji-statutes
+@semio-tech/repo-lib test-mutation-ticket-role-routing | repo ./📜️script.ts test mutation-ticket-role-routing
+@semio-tech/repo-lib test-mutation-source-index-capture | repo ./📜️script.ts test mutation-source-index-capture
+@semio-tech/repo-lib test-mutation-source-roster-roles | repo ./📜️script.ts test mutation-source-roster-roles
+@semio-tech/repo-lib test-mutation-source-file-facts | repo ./📜️script.ts test mutation-source-file-facts
+@semio-tech/repo-lib test-typescript-declaration-facts | repo ./📜️script.ts test typescript-declaration-facts
+@semio-tech/repo-lib typecheck | repo ./📜️script.ts typecheck
+@semio-tech/repo-lib test | repo ./📜️script.ts test
+@semio-tech/repo-lib test-regeneration-commands | repo ./📜️script.ts test regeneration-commands
+@semio-tech/repo-lib test-transaction-v2 | repo ./📜️script.ts test transaction-v2
+@semio-tech/repo-lib test-artifact-support | repo ./📜️script.ts test artifact-support long
+@semio-tech/repo-lib test-historical-package-owner-identity | repo ./📜️script.ts test historical-package-owner-identity
+@semio-tech/repo-lib test-rust-physical-reference-context | repo ./📜️script.ts test rust-physical-reference-context long
+@semio-tech/repo-lib test-cargo-provider-binding-trace | repo ./📜️script.ts test cargo-provider-binding-trace
+@semio-tech/repo-lib test-metadata-source-provider | repo ./📜️script.ts test metadata-source-provider long
+@semio-tech/repo-lib test-taxonomy-cli-cancellation | repo ./📜️script.ts test taxonomy-cli-cancellation
+@semio-tech/repo-lib test-inventory-artifact-shards | repo ./📜️script.ts test inventory-artifact-shards
+@semio-tech/repo-lib test-root-script-compiler | repo ./📜️script.ts test root-script-compiler
+@semio-tech/repo-lib test-json-reference-owner-lookup | repo ./📜️script.ts test json-reference-owner-lookup
+@semio-tech/repo-lib test-cargo-discovery-exclusions | repo ./📜️script.ts test cargo-discovery-exclusions
+@semio-tech/repo-lib test-nested-cargo-collision-authority | repo ./📜️script.ts test nested-cargo-collision-authority
+@semio-tech/repo-lib test-registry-import-language | repo ./📜️script.ts test registry-import-language
+@semio-tech/repo-lib test-preflight-reference-basis | repo ./📜️script.ts test preflight-reference-basis
+@semio-tech/repo-lib test-typescript-path-collection | repo ./📜️script.ts test typescript-path-collection
+@semio-tech/repo-lib test-frozen-markdown-coordinates | repo ./📜️script.ts test frozen-markdown-coordinates
+@semio-tech/repo-lib test-historical-document-evidence | repo ./📜️script.ts test historical-document-evidence
+@semio-tech/repo-lib test-cargo-target-discovery-skip | repo ./📜️script.ts test cargo-target-discovery-skip
+@semio-tech/repo-lib test-registry-catalog-gitlink-boundary | repo ./📜️script.ts test registry-catalog-gitlink-boundary
+@semio-tech/repo-lib test-historical-json-source-encoding | repo ./📜️script.ts test historical-json-source-encoding
+@semio-tech/repo-lib test-transaction-recovery-authority | repo ./📜️script.ts test transaction-recovery-authority
+@semio-tech/repo-lib test-transaction-fixture-key-exactness | repo ./📜️script.ts test transaction-fixture-key-exactness
+@semio-tech/repo-lib test-testing-readme-coordinates | repo ./📜️script.ts test testing-readme-coordinates
+@semio-tech/repo-lib test-rust-finite-target-consumption | repo ./📜️script.ts test rust-finite-target-consumption
+@semio-tech/repo-lib test-readme-current-source-revision | repo ./📜️script.ts test readme-current-source-revision
+@semio-tech/repo-lib test-rust-writable-path-authority | repo ./📜️script.ts test rust-writable-path-authority
+@semio-tech/repo-lib test-readme-move-source-authority | repo ./📜️script.ts test readme-move-source-authority
+@semio-tech/repo-lib test-artifact-source-residue | repo ./📜️script.ts test artifact-source-residue
+@semio-tech/repo-lib test-artifact-source-commit | repo ./📜️script.ts test artifact-source-commit
+@semio-tech/repo-lib test-artifact-empty-facet-authority | repo ./📜️script.ts test artifact-empty-facet-authority
+@semio-tech/repo-lib test-rust-divergence-callback-source | repo ./📜️script.ts test rust-divergence-callback-source
+@semio-tech/repo-lib test-rust-divergence-callback-native | repo ./📜️script.ts test rust-divergence-callback-native
+@semio-tech/repo-lib test-rust-divergence-callback-syn | repo ./📜️script.ts test rust-divergence-callback-syn
+@semio-tech/repo-lib test-readme-current-source-activation | repo ./📜️script.ts test readme-current-source-activation
+@semio-tech/repo-lib test-artifact-io-ownership | repo ./📜️script.ts test artifact-io-ownership
+@semio-tech/repo-lib test-artifact-empty-facet-authoring | repo ./📜️script.ts test artifact-empty-facet-authoring
+@semio-tech/repo-lib test-readme-reviewed-fixture-inputs | repo ./📜️script.ts test readme-reviewed-fixture-inputs
+@semio-tech/repo-lib test-taxonomy-pattern-compiler-reuse | repo ./📜️script.ts test taxonomy-pattern-compiler-reuse
+@semio-tech/repo-lib test-reference-coverage-selection | repo ./📜️script.ts test reference-coverage-selection
+@semio-tech/repo-lib test-taxonomy-leading-grapheme | repo ./📜️script.ts test taxonomy-leading-grapheme
+@semio-tech/repo-lib test-reference-coordinate-progress | repo ./📜️script.ts test reference-coordinate-progress
+@semio-tech/repo-lib test-markdown-inline-references | repo ./📜️script.ts test markdown-inline-references
+@semio-tech/repo-lib test-gherkin-description-inline-code | repo ./📜️script.ts test gherkin-description-inline-code
+@semio-tech/repo-lib test-transaction-process-observer | repo ./📜️script.ts test transaction-process-observer
+@semio-tech/repo-lib test-nx-workspace-root-file-reference | repo ./📜️script.ts test nx-workspace-root-file-reference
+@semio-tech/repo-lib test-bare-reference-sibling-precedence | repo ./📜️script.ts test bare-reference-sibling-precedence
+@semio-tech/repo-lib test-run-vitest-config-argument-tokens | repo ./📜️script.ts test run-vitest-config-argument-tokens
+@semio-tech/repo-lib test-cargo-native-owner-discovery | repo ./📜️script.ts test cargo-native-owner-discovery
+@semio-tech/repo-lib test-workspace-publication-source | repo ./📜️script.ts test workspace-publication-source
+@semio-tech/repo-lib test-wasm-package-wrappers | repo ./📜️script.ts test wasm-package-wrappers
+@semio-tech/repo-lib test-composition-policy | repo ./📜️script.ts test composition-policy
+@semio-tech/repo-lib test-os-dev-composition-ownership | repo ./📜️script.ts test os-dev-composition-ownership
+@semio-tech/repo-lib test-cargo-dependency-direction | repo ./📜️script.ts test cargo-dependency-direction
+@semio-tech/repo-lib test-compute-constructor-owner | repo ./📜️script.ts test compute-constructor-owner
+@semio-tech/repo-lib test-dependency-direction | repo ./📜️script.ts test dependency-direction
+@semio-tech/repo-lib test-rust-source-direction | repo ./📜️script.ts test rust-source-direction
+@semio-tech/repo-lib test-rust-source-scopes | repo ./📜️script.ts test rust-source-direction scopes
+@semio-tech/repo-lib test-canonical-json | repo ./📜️script.ts test canonical-json
+@semio-tech/repo-lib test-mutation-authority-scaffolding | repo ./📜️script.ts test mutation-authority scaffolding
+@semio-tech/repo-lib test-mutation-authority-inventory | repo ./📜️script.ts test mutation-authority inventory
+@semio-tech/repo-lib test-mutation-authority-reachability | repo ./📜️script.ts test mutation-authority reachability
+@semio-tech/repo-lib test-mutation-authority-type-origin | repo ./📜️script.ts test mutation-authority type-origin
+@semio-tech/repo-lib test-rust-source-graph | repo ./📜️script.ts test rust-source-direction graph
+@semio-tech/repo-lib test-rust-source-attributes | repo ./📜️script.ts test rust-source-direction attributes
+@semio-tech/repo-lib test-native-dependencies | repo ./📜️script.ts test native-dependencies
+@semio-tech/repo-lib test-owned-script-routes | repo ./📜️script.ts test owned-script-routes
+@semio-tech/repo-lib test-native-source-ownership | repo ./📜️script.ts test native-source-ownership
+@semio-tech/repo-lib test-ui-router-ownership | repo ./📜️script.ts test ui-router-ownership
+@semio-tech/repo-lib test-fixture-law-ownership | repo ./📜️script.ts test fixture-law-ownership
+@semio-tech/repo-lib test-native-owner-command-policy | repo ./📜️script.ts test native-owner-command-policy
+@semio-tech/repo-lib test-dependency-policy-bootstrap | repo ./📜️script.ts test dependency-policy-bootstrap
+@semio-tech/repo-lib test-rust-binding | repo ./📜️script.ts test rust-binding
+@semio-tech/repo-lib test-rust-binding-native | repo ./📜️script.ts test rust-binding native
+@semio-tech/repo-lib test-build-discovery | repo "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📜️script.ts" test build-discovery
+@semio-tech/repo-lib test-nx-project-inference | repo "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📜️script.ts" test nx-project-inference
+@semio-tech/repo-lib test-nx-project-inference-revision | repo "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📜️script.ts" test nx-project-inference revision
+@semio-tech/repo-lib test-nx-project-inference-imports | repo "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📜️script.ts" test nx-project-inference imports
+@semio-tech/repo-lib test-nx-project-inference-facts | repo "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📜️script.ts" test nx-project-inference facts
+@semio-tech/repo-lib test-rust-source-participation | repo ./📜️script.ts test rust-source-direction participation
+@semio-tech/repo-lib test-source-services | repo ./📜️script.ts test source-services
+@semio-tech/repo-lib test-multi-scope-verification | repo ./📜️script.ts test multi-scope-verification
+@semio-tech/repo-lib test-rust-source-roots | repo ./📜️script.ts test rust-source-direction roots
+@semio-tech/repo-lib test-rust-fixture-ownership | repo ./📜️script.ts test rust-fixture-ownership
+@semio-tech/repo-lib test-pool-use-ownership | repo ./📜️script.ts test pool-use-ownership
+@semio-tech/repo-lib test-deferred-wake-ownership | repo ./📜️script.ts test deferred-wake-ownership
+@semio-tech/repo-lib test-rust-family-ownership | repo ./📜️script.ts test rust-family-ownership
+@semio-tech/repo-lib test-rust-family-ownership-native | repo ./📜️script.ts test rust-family-ownership native
+@semio-tech/repo-lib test-rust-runtime-path-direction | repo ./📜️script.ts test rust-runtime-path-direction
+@semio-tech/repo-lib test-cargo-library-search-path | repo ./📜️script.ts test cargo-library-search-path
+@semio-tech/repo-lib test-fixture-placement | repo ./📜️script.ts test fixture-placement
+@semio-tech/repo-lib test-mutation-fixture-placement | repo ./📜️script.ts test mutation-fixture-placement
+@semio-tech/repo-lib test-runtime-fixture-graph | repo ./📜️script.ts test runtime-fixture-graph
+@semio-tech/repo-lib test-artifact-command-extension | repo ./📜️script.ts test artifact-command-extension
+@semio-tech/repo-lib test-generator-preview-receiving | repo ./📜️script.ts test generator-preview-receiving
+@semio-tech/repo-lib test-selected-runtime-actor-port | repo ./📜️script.ts test selected-runtime-actor-port
+@semio-tech/repo-lib test-nx-owner-arguments | repo ./📜️script.ts test nx-owner-arguments
+@semio-tech/repo-lib test-schema-reads | repo ./📜️script.ts test schema-reads
+@semio-tech/repo-lib test-nx-native-child-issuance | repo ./📜️script.ts test nx-native-child-issuance
+@semio-tech/repo-lib test-original-command-control | repo ./📜️script.ts test original-command-control
+@semio-tech/repo-lib test-original-exact-preparation-control | repo ./📜️script.ts test original-exact-preparation-control
+@semio-tech/repo-lib test-decoder-absence | repo ./📜️script.ts test decoder-absence
+@semio-tech/repo-lib test-target-execution | repo ./📜️script.ts test target-execution
+@semio-tech/repo-lib test-original-default-preparation-control | repo ./📜️script.ts test original-default-preparation-control
+@semio-tech/repo-lib test-go-executable-acceptance | repo ./📜️script.ts test runtime
+@semio-tech/repo-lib test-go-executable-ownership | repo ./📜️script.ts test ownership
+@semio-tech/repo-lib test-build-source-demand | repo ./📜️script.ts test build-source-demand
+@semio-tech/repo-lib test-build-mode | repo ./📜️script.ts test build-mode
+@semio-tech/repo-lib test-build-surfaces | repo ./📜️script.ts test build-surfaces
+@semio-tech/repo-lib test-agent-clients | repo ./📜️script.ts test agent-clients
+@semio-tech/repo-lib test-derived-config | repo ./📜️script.ts test derived-config
+@semio-tech/repo-lib test-dashboard-control | repo ./📜️script.ts test dashboard-control
+@semio-tech/repo-codebase-rs test | repo ./📜️script.ts test
+@semio-tech/repo-codebase-go test | repo ./📜️script.ts test
+@semio-tech/repo-tickets-rs test | repo ./📜️script.ts test
+@semio-tech/repo-tickets-go test | repo ./📜️script.ts test
+@semio-tech/repo-launcher-go test | repo ./📜️script.ts test
+@semio-tech/repo-hooks-rs test | repo ./📜️script.ts test
+@semio-tech/repo-hooks-go test | repo ./📜️script.ts test
+@semio-tech/repo-search-rs test | repo ./📜️script.ts test
+@semio-tech/repo-search-go test | repo ./📜️script.ts test
+@semio-tech/repo-graphql-rs test | repo ./📜️script.ts test
+@semio-tech/repo-graphql-rs test-types-source | repo ./📜️script.ts test-types-source
+@semio-tech/repo-graphql-go test | repo ./📜️script.ts test
+@semio-tech/repo-cli-rs test | repo ./📜️script.ts test
+@semio-tech/repo-cli-go test | repo ./📜️script.ts test
+@semio-tech/repo-cli-go test-entrypoint-source | repo ./📜️script.ts test-entrypoint-source
+@semio-tech/repo-contributors-rs test | repo ./📜️script.ts test
+@semio-tech/repo-contributors-go test | repo ./📜️script.ts test
+@semio-tech/repo-goals-rs test | repo ./📜️script.ts test
+@semio-tech/repo-goals-go test | repo ./📜️script.ts test
+@semio-tech/repo-languages-rs test | repo ./📜️script.ts test
+@semio-tech/repo-languages-go test | repo ./📜️script.ts test
+@semio-tech/repo-todos-rs test | repo ./📜️script.ts test
+@semio-tech/repo-todos-go test | repo ./📜️script.ts test
+@semio-tech/repo-test-runner-rs test | repo ./📜️script.ts test
+@semio-tech/repo-test-runner-go test | repo ./📜️script.ts test
+@semio-tech/repo-metrics-rs test | repo ./📜️script.ts test
+@semio-tech/repo-metrics-go test | repo ./📜️script.ts test
+@semio-tech/repo-yaml-rs test | repo ./📜️script.ts test
+@semio-tech/framework-process test-build-mode | repo ./📜️script.ts test
+@semio-tech/framework-process test-descriptor-lifetime | repo ./📜️script.ts test descriptor-lifetime
+@semio-tech/framework-process test-process-progress | repo ./📜️script.ts test process-progress
+@semio-tech/framework-process test-routing | repo ./📜️script.ts test routing
+@semio-tech/framework-process test-artifact-files | repo ./📜️script.ts test artifact-files
+@semio-tech/framework-process test-owned-execution | repo ./📜️script.ts test owned-execution
+@semio-tech/framework-process test-process-tree-termination | repo ./📜️script.ts test process-tree-termination
+@semio-tech/framework-process test-budget | repo ./📜️script.ts test budget
+@semio-tech/framework-process test-execution-budget | repo ./📜️script.ts test execution-budget
+@semio-tech/framework-process test-test-command | repo ./📜️script.ts test test-command
+@semio-tech/framework-process test-cargo-profile | repo ./📜️script.ts test cargo-profile
+@semio-tech/framework-process test-cargo-driver | repo ./📜️script.ts test cargo-driver
+@semio-tech/framework-process test-resource-leases | repo ./📜️script.ts test resource-leases
+@semio-tech/framework-process test-vitest-driver | repo ./📜️script.ts test vitest-driver
+@semio-tech/framework-process test-artifact-publication | repo ./📜️script.ts test artifact-publication
+@semio-tech/framework-process test-owner-context | repo ./📜️script.ts test owner-context
+@semio-tech/framework-process test-capture | repo ./📜️script.ts test capture
+@semio-tech/framework-process test-exact-cargo-laws | repo ./📜️script.ts test exact-cargo-laws
+@semio-tech/framework-process test-native-artifacts | repo ./📜️script.ts test native-artifacts
+@semio-tech/framework-process test-native-storage-platform | repo ./📜️script.ts test native-storage-platform
+@semio-tech/framework-process test-wasm-build | repo ./📜️script.ts test
+@semio-tech/framework-process test-command-owner | repo ./🔨️modules/🏃️process/📜️script.ts command --config ./⚙️configuration/🏃️process/🔣️.json --cwd 🔨️modules/🏃️process -- repo ./📜️script.ts test comma
+@semio-tech/framework-process test-command-boundary | repo ./🔨️modules/🏃️process/📜️script.ts command --config ./⚙️configuration/🏃️process/🔣️.json --cwd 🔨️modules/🏃️process -- repo ./📜️script.ts test comma
+@semio-tech/framework-process test-command-cold | repo ./🔨️modules/🏃️process/📜️script.ts command --config ./⚙️configuration/🏃️process/🔣️.json --cwd 🔨️modules/🏃️process -- repo ./📜️script.ts test comma
+@semio-tech/framework-process test-cargo-test-leases | repo ./📜️script.ts test cargo-test-leases
+@semio-tech/framework-process test-native-build-mode | repo ./📜️script.ts test native-build-mode
+@semio-tech/framework-process test-managed-build-mode | repo ./📜️script.ts test managed-build-mode
+@semio-tech/framework-process test-go-build-mode | repo ./📜️script.ts test go-build-mode
+@semio-tech/framework-process test-cargo-source-admission | repo ./📜️script.ts test cargo-source-admission
+@semio-tech/framework-process test-native-cache-descriptors | repo ./📜️script.ts test native-cache-descriptors
+@semio-tech/framework-process test-native-image-observation | repo ./📜️script.ts test native-image-observation
+@semio-tech/framework-process test-runtime-environment | repo ./📜️script.ts test runtime-environment
+@semio-tech/framework-process test-compiler-state | repo ./📜️script.ts test compiler-state
+@semio-tech/framework-process test-cargo-build-lease | repo ./📜️script.ts test cargo-build-lease
+@semio-tech/framework-process test-native-artifact-publication | repo ./📜️script.ts test native-artifact-publication
+@semio-tech/framework-process test-native-queued-cancellation | repo ./📜️script.ts test native-queued-cancellation
+@semio-tech/framework-process test-compiler-capacity | repo ./📜️script.ts test compiler-capacity
+@semio-tech/framework-process test-compiler-capacity-inheritance | repo ./📜️script.ts test compiler-capacity-inheritance
+@semio-tech/framework-process test-compiler-capacity-custodian | repo ./📜️script.ts test compiler-capacity-custodian
+@semio-tech/framework-process test-cargo-profile-policy | repo ./📜️script.ts test cargo-profile-policy
+@semio-tech/framework-process test-workspace | repo ./📜️script.ts test workspace
+@semio-tech/framework-process test-exact-cargo-storage | repo ./📜️script.ts test exact-cargo-storage
+@semio-tech/framework-process test-resource-lease-waits | repo ./📜️script.ts test resource-lease-waits
+@semio-tech/framework-process test-resource-lease-fairness | repo ./📜️script.ts test resource-lease-fairness
+@semio-tech/framework-process test-resource-lease-order | repo ./📜️script.ts test resource-lease-order
+@semio-tech/framework-process test-resource-lease-order-processes | repo ./📜️script.ts test resource-lease-order-processes
+@semio-tech/framework-process test-agent-sessions | repo ./📜️script.ts test agent-sessions
+@semio-tech/framework-process test-agent-sessions-adapters | repo ./📜️script.ts test agent-sessions-adapters
+@semio-tech/framework-process test-resource-lease-admission | repo ./📜️script.ts test resource-lease-admission
+@semio-tech/framework-process test-resource-lease-writer | repo ./📜️script.ts test resource-lease-writer
+@semio-tech/framework-process test-windows-conditional-retirement | repo ./📜️script.ts test windows-conditional-retirement

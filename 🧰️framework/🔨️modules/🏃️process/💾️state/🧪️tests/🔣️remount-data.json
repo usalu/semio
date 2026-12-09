@@ -1,0 +1,7 @@
+[
+ {"name":"unchanged device","oldDev":1,"newDev":1,"oldIno":20,"newIno":20,"proof":false,"committed":true,"expected":true},
+ {"name":"proved cross-boot device","oldDev":1,"newDev":2,"oldIno":20,"newIno":20,"proof":true,"committed":true,"expected":true},
+ {"name":"missing proof","oldDev":1,"newDev":2,"oldIno":20,"newIno":20,"proof":false,"committed":true,"expected":false},
+ {"name":"changed directory","oldDev":1,"newDev":2,"oldIno":20,"newIno":21,"proof":true,"committed":true,"expected":false},
+ {"name":"uncommitted charge","oldDev":1,"newDev":2,"oldIno":20,"newIno":20,"proof":true,"committed":false,"expected":false}
+]

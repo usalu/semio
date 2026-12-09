@@ -9,7 +9,7 @@ import { resolveTestLevel, atTestLevel } from "../../../../../../🔨️modules/
 
 import { artifactFiles } from "../../../🔌️plugin/📦️packages/🦀️rust/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 
-import { ACTIVATION_RECEIPT_FILE, PLAYGROUND_SESSION_OUTPUT_ROOT_ENV, activationSourceFreshnessDirectory, developmentRuntimeRoot, healthyPreparedComponents, nextActivationReceipt, playgroundSessionOutputPath, builtPluginModulesRootIn, preparedComponentReportLines, preparedComponentVerdict, publishActivationReceipt, readActivationReceipt, stagedModuleReportLines, stagedModuleVerdict, type StagedModuleFacts, type StagedModuleVerdict } from "../🟦️.ts";
+import { ACTIVATION_RECEIPT_FILE, PLAYGROUND_SESSION_OUTPUT_ROOT_ENV, activationSourceFreshnessDirectory, developmentRuntimeRoot, healthyPreparedComponents, nextActivationReceipt, playgroundSessionOutputPath, builtPluginModulesRootIn, incompatibleServeNoticeV1, preparedComponentReportLines, preparedComponentVerdict, publishActivationReceipt, readActivationReceipt, stagedModuleReportLines, stagedModuleVerdict, type PreparedComponentFacts, type StagedModuleFacts, type StagedModuleVerdict } from "../🟦️.ts";
 
 import { FONT_ASSET, validateFontAsset } from "../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
 
@@ -87,7 +87,10 @@ class ActivationScript extends BundleScript {
       const support = new Map<string, string>();
       for (const directory of [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY]) for (const [name, path] of artifactFiles(join(moduleRoot, directory))) support.set(join(directory, name), path);
       const fontControl=createRequestedIssuedResourceControlV1(scriptCompilerAdmissionControlV1(this.invocation,"activation:font-digest",60000),0,controller.signal),supportDigest=await withInfiniteFontArtifactV1(repoRoot,profile,this.invocation,fontControl,async artifact=>{support.set(FONT_ASSET,join(artifact.path,FONT_ASSET));try{return await activationFilesDigest(support,fontControl.signal);}finally{support.delete(FONT_ASSET);}});
-      const verdicts = session.plugins.map((plugin: { readonly pluginId: string }) => preparedComponentVerdict(stagedComponentFacts(moduleRoot, plugin.pluginId, this.repoRoot), required?.has(plugin.pluginId) ? {} : process.env));
+      const environmentOf = (pluginId: string): Readonly<Record<string, string | undefined>> => required?.has(pluginId) ? {} : process.env;
+      const staged = session.plugins.map((plugin: { readonly pluginId: string }) => stagedComponentFacts(moduleRoot, plugin.pluginId, this.repoRoot));
+      const verdicts = staged.map((row: PreparedComponentFacts) => preparedComponentVerdict(row, environmentOf(row.pluginId)));
+      for (const row of staged) { const notice = incompatibleServeNoticeV1(row, environmentOf(row.pluginId)); if (notice) console.warn(`[rebuild-required] ${notice}`); }
       if (required) requireBootVerdictsV1(required, verdicts, id => join(moduleRoot, moduleDirectoryName(id, runtimeCatalogBuildInventoryV1().moduleDirectories)));
       const hostId = playgroundCatalog().find((row) => row.variant === variant)?.pluginId ?? variant;
       const healthy = healthyPreparedComponents(verdicts, hostId);

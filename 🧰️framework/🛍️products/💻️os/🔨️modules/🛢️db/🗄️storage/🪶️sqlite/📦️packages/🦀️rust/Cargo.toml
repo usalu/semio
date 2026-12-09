@@ -33,7 +33,7 @@ semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️h
 semio-os-kernel = { path = "../../../../../../📦️packages/🦀️rust" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rusqlite = { version = "0.38.0", features = ["blob", "bundled"] }
+semio-framework-event-log = { path = "../../../../../../../../🔨️modules/📁️filesystem/📜️event-log/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-os-kernel-db-actor = { path = "../../../../🎭️actor/📦️packages/🦀️rust" }

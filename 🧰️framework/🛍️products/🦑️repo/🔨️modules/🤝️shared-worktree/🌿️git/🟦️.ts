@@ -61,11 +61,11 @@ export const INDEX_PREFIX_V1=".cache/f/index/";
 /** 🧭 Tells whether a replica path belongs to the virtual index realm. */
 export const indexRealmV1=(path:string):boolean=>path===INDEX_BASE_V1||path.startsWith(INDEX_PREFIX_V1);
 
-const GIT_PROBE_MILLISECONDS=10_000,GIT_RUN_MILLISECONDS=600_000,SHA1_EMPTY="4b825dc642cb6eb9a060e54bf8d69288fbee4904",SHA256_EMPTY="6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321",NEGATIVE_MILLISECONDS=2000,RETRY_MILLISECONDS=1000,MAX_RETRY_MILLISECONDS=30_000,STALE_LOCK_MILLISECONDS=600_000;
+const {probeMilliseconds:GIT_PROBE_MILLISECONDS,runMilliseconds:GIT_RUN_MILLISECONDS,negativeMilliseconds:NEGATIVE_MILLISECONDS,retryMilliseconds:RETRY_MILLISECONDS,maximumRetryMilliseconds:MAX_RETRY_MILLISECONDS,staleLockMilliseconds:STALE_LOCK_MILLISECONDS}=schema.definitions.Timing.const,SHA1_EMPTY="4b825dc642cb6eb9a060e54bf8d69288fbee4904",SHA256_EMPTY="6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321";
 /** ⏱️ Delays the next Git stage retry by one second after the first failed attempt, doubling up to thirty seconds. */
 export const gitStageRetryDelayV1=(attempts:number):number=>Math.min(MAX_RETRY_MILLISECONDS,RETRY_MILLISECONDS*2**Math.max(0,attempts-1));
 
-const OBSERVED_KEEP_MILLISECONDS=86_400_000;
+const OBSERVED_KEEP_MILLISECONDS=schema.definitions.Timing.const.observedKeepMilliseconds;
 const windows=process.platform==="win32";
 const token=():string=>randomBytes(6).toString("hex");
 const zeros=(length:number):string=>"0".repeat(length);
@@ -121,13 +121,13 @@ export async function resolveGitV1(force:boolean=false):Promise<string|null>{
 type Run=Readonly<{index?:string;stdin?:string|Buffer;signal?:AbortSignal;hash?:number;env?:Readonly<Record<string,string>>;view?:boolean}>;
 
 /** 📌️ The `-c` pins of every git process the replica starts, so that no machine-local configuration changes a result: no excludes file and no attributes file, names printed as they are (`core.quotepath=false`) and composed (`core.precomposeunicode=true`), no line-ending conversion (`core.autocrlf=false`, `core.safecrlf=false`, `core.eol=lf`), long paths on Windows (`core.longpaths=true`, ignored elsewhere), the NTFS and HFS name protection on every system, no file-system monitor and no automatic maintenance. The pins are the same on every operating system, so `gitPinsHashV1` is one value for the fleet. */
-export const GIT_PINS_V1:readonly (readonly [string,string])[]=[["core.excludesFile",""],["core.attributesFile",""],["core.quotepath","false"],["core.precomposeunicode","true"],["core.autocrlf","false"],["core.safecrlf","false"],["core.eol","lf"],["core.longpaths","true"],["core.protectNTFS","true"],["core.protectHFS","true"],["core.fsmonitor","false"],["gc.auto","0"]];
+export const GIT_PINS_V1:readonly (readonly [string,string])[]=schema.definitions.Pins.const.pins as [string,string][];
 
 /** 🪟️ The additional pins of the attested working-tree view: `core.ignorecase=false` (the `.gitignore` match is case-sensitive on every operating system, like the replica's own matcher and like Linux), `core.filemode=false` (the view ignores the executable bit, which Windows cannot represent; `GitGuardsV1.modeMismatch` counts the disagreements between file and index instead) and `core.symlinks=true` (a tracked link that this volume cannot hold shows as deleted). */
-export const GIT_VIEW_PINS_V1:readonly (readonly [string,string])[]=[["core.ignorecase","false"],["core.filemode","false"],["core.symlinks","true"]];
+export const GIT_VIEW_PINS_V1:readonly (readonly [string,string])[]=schema.definitions.Pins.const.view as [string,string][];
 
 /** 🔖️ The first twelve hex digits of the sha256 over the pins, the environment pins (`GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL` and `XDG_CONFIG_HOME` pointing at empty places, `GIT_ATTR_NOSYSTEM`, no inherited `GIT_CONFIG_*`) and the oldest git that honours them (2.32): attested so that a fleet in which one machine pins differently is `diverged`. */
-export const gitPinsHashV1=():string=>createHash("sha256").update(JSON.stringify({pins:GIT_PINS_V1,view:GIT_VIEW_PINS_V1,environment:["GIT_CONFIG_NOSYSTEM","GIT_CONFIG_GLOBAL","XDG_CONFIG_HOME","GIT_ATTR_NOSYSTEM","-GIT_CONFIG_PARAMETERS","-GIT_CONFIG_COUNT"],minimum:"2.32"})).digest("hex").slice(0,12);
+export const gitPinsHashV1=():string=>{const {pins,view,environment,minimum}=schema.definitions.Pins.const;return createHash("sha256").update(JSON.stringify({pins,view,environment,minimum})).digest("hex").slice(0,12);};
 
 const pinned=new Map<string,string>();
 async function pinDirectory(worktree:string):Promise<string|undefined>{
@@ -1378,7 +1378,7 @@ async function discardStaleMultiPackIndex(directory:string,names:readonly string
 
 /** 🧹 Removes the dead temporary files of git writers from `.git/objects/pack` (`tmp_*` and `.tmp-*`) and the trees of the observed object directory that nothing has written again for a day (an observation writes a tree it needs again, which freshens it), whose modification and change time is older than `olderThanMilliseconds` (default one hour: a live `pack-objects` or `index-pack` writes continuously, so a file that was silent for an hour belongs to a process that died, like the 3.2 GB `tmp_pack_*` of the non-atomic repack of 2026-11-14); returns the files and bytes removed. Also discards a multi-pack index that names a retired pack. The names are local only (`gitSharedV1`), nothing is published for them. Never throws. */
 export async function sweepGitGarbageV1(worktree:string,options:Readonly<{olderThanMilliseconds?:number;now?:number}>={}):Promise<Readonly<{files:number;bytes:number}>>{
- const directory=join(worktree,".git","objects","pack"),limit=options.olderThanMilliseconds??3_600_000,now=options.now??Date.now();
+ const directory=join(worktree,".git","objects","pack"),limit=options.olderThanMilliseconds??schema.definitions.Timing.const.sweepMilliseconds,now=options.now??Date.now();
  const names=await readdir(directory).catch(()=>[] as string[]);
  let bytes=await discardStaleMultiPackIndex(directory,names),files=bytes===0?0:1;
  for(const name of names){

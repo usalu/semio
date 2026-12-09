@@ -138,7 +138,7 @@ fn fresh_cargo_requests_and_nominal_plans_match_the_public_gate() {
         let id=expected["base"]["id"].as_str().unwrap();
         let priority=row["environment"][Policy::priority_environment()].as_str().map(OsStr::new);
         let sized=policy.size_cargo(id,priority,total,jobs,expected["learned"]["ratioBasisPoints"].as_u64().unwrap(),
-            expected["learned"]["rampMilliseconds"].as_u64().unwrap(),expected["measured"]==true).unwrap();
+            expected["learned"]["rampMilliseconds"].as_u64().unwrap(),expected["measured"]==true,cargo::unit_megabytes(&cargo::lineage(&words).unwrap()),cargo::reduced_start(&cargo::lineage(&words).unwrap())).unwrap();
         assert_eq!(serde_json::from_str::<Value>(&sized.base.wire().unwrap()).unwrap(),expected["base"],"{}",row["id"]);
         assert_eq!(serde_json::from_str::<Value>(&sized.request.wire().unwrap()).unwrap(),expected["request"],"{}",row["id"]);
         for (key,jobs) in [("one",1),("preferred",sized.request.preferred_jobs)] {
@@ -146,6 +146,39 @@ fn fresh_cargo_requests_and_nominal_plans_match_the_public_gate() {
             assert_eq!(serde_json::from_str::<Value>(&plan.wire().unwrap()).unwrap(),expected[key],"{}",row["id"]);
         }
     }
+}
+
+#[test]
+fn a_cargo_request_carries_the_reduced_start_it_can_shrink_to() {
+    let policy=policy();
+    let cases:Value=serde_json::from_str(include_str!("../../../🧪️tests/🦀️cargo-grant/🧫️fixtures/reduced-start.json")).unwrap();
+    for row in cases["cases"].as_array().unwrap() {
+        let words:Vec<String>=vec![row["subcommand"].as_str().unwrap().to_owned(),"-p".into(),"demo".into(),"-j1".into()];
+        let lineage=cargo::lineage(&words).unwrap();
+        let unit=cargo::unit_megabytes(&lineage).max(row["peakHintMegabytes"].as_u64().unwrap());
+        let sized=policy.size_cargo("reduced-1234",None,16384,1,10000,60000,false,unit,cargo::reduced_start(&lineage)).unwrap();
+        let wire:Value=serde_json::from_str(&sized.request.wire().unwrap()).unwrap();
+        let expected=&row["expected"];
+        assert_eq!(wire["perJobMegabytes"],expected["perJobMegabytes"],"{}",row["name"]);
+        assert_eq!(wire["minimumMegabytes"],expected["minimumMegabytes"],"{}",row["name"]);
+        assert_eq!(wire["floorMegabytes"],expected["floorMegabytes"],"{}",row["name"]);
+        assert_eq!(sized.request.minimum_booking().unwrap(),expected["floorMegabytes"].as_u64().unwrap(),"{}",row["name"]);
+    }
+}
+
+#[test]
+fn a_check_unit_is_charged_the_learned_subcommand_unit_and_every_other_subcommand_the_typical_one() {
+    let policy=policy();
+    let price=|args:&[&str]|{
+        let words:Vec<String>=args.iter().map(|word|word.to_string()).collect();
+        let jobs=cargo::preferred_jobs(&words,None,10);
+        policy.size_cargo("unit-price-1",None,16384,jobs,3000,60000,false,cargo::unit_megabytes(&cargo::lineage(&words).unwrap()),cargo::reduced_start(&cargo::lineage(&words).unwrap())).unwrap().request.per_job_megabytes
+    };
+    let (check,typical)=(cargo::unit_megabytes(&["cargo".to_owned(),"cargo:check".to_owned()]),cargo::typical_megabytes());
+    assert!(check<typical);
+    assert_eq!(price(&["check","-p","demo","-j4"]),check);
+    for subcommand in ["build","test","clippy"] { assert_eq!(price(&[subcommand,"-p","demo","-j4"]),typical,"{subcommand}"); }
+    assert_eq!(cargo::unit_megabytes(&["cargo".to_owned()]),typical);
 }
 
 #[test]
@@ -208,4 +241,30 @@ fn graph_plan_bookings_accept_only_what_the_sizing_allows() {
         }).is_ok();
         assert_eq!(accepted, row["accepted"], "{name}");
     }
+}
+
+#[test]
+fn run_operations_carry_the_reduced_start_of_the_policy_and_only_below_their_booking() {
+    let policy = policy();
+    for operation in ["run", "run-many", "affected"] {
+        let request = policy.request("fixture-1234", operation, None, 1).unwrap();
+        assert_eq!(request.minimum_megabytes, Some(2304), "{operation}");
+        assert_eq!(request.booking(1).unwrap(), 3584, "{operation}");
+        let wire: Value = serde_json::from_str(&request.wire().unwrap()).unwrap();
+        assert_eq!(wire["minimumMegabytes"], 2304, "{operation}");
+    }
+    assert_eq!(policy.request("fixture-1234", "cargo", None, 1).unwrap().minimum_megabytes, None);
+}
+
+#[test]
+fn a_cargo_request_carries_the_duration_its_class_learned_so_the_head_of_the_line_can_name_a_shadow() {
+    let policy=policy();
+    let words:Vec<String>=vec!["check".into(),"-p".into(),"demo".into(),"-j1".into()];
+    let lineage=cargo::lineage(&words).unwrap();
+    let sized=policy.size_cargo("expected-1234",None,16384,1,10000,60000,false,cargo::unit_megabytes(&lineage),cargo::reduced_start(&lineage)).unwrap();
+    let plain:Value=serde_json::from_str(&sized.request.wire().unwrap()).unwrap();
+    assert!(plain.get("expectedMilliseconds").is_none(),"an unlearned class names no duration");
+    let learned:Value=serde_json::from_str(&sized.request.clone().expecting(Some(95_000)).wire().unwrap()).unwrap();
+    assert_eq!(learned["expectedMilliseconds"],95_000);
+    assert_eq!(learned["rampMilliseconds"],plain["rampMilliseconds"]);
 }

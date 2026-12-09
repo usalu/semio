@@ -47,8 +47,11 @@
         "wait": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["replicaMilliseconds", "pollMilliseconds", "passMilliseconds", "retryMilliseconds", "pauseMilliseconds"],
+          "required": ["replicaMilliseconds", "pollMilliseconds", "passMilliseconds", "retryMilliseconds", "pauseMilliseconds", "maximumRequeues", "saturatedSeconds", "saturatedFile"],
           "properties": {
+            "maximumRequeues": {"type": "integer", "minimum": 0, "description": "How often the scheduler may hand an unqueued test file from one machine back to the queue (the stage returns from EXECUTING to QUEUED: the machine declined or dropped it) before the file runs here: every bounce costs a full round trip and the unit deadline of a test file is its whole running budget, so a saturated fleet would otherwise keep a four second file waiting for minutes."},
+            "saturatedSeconds": {"type": "integer", "minimum": 0, "description": "How long after a remote attempt ended for lack of headroom (no-idle-machine, too many requeues) the machine keeps every test file of every command here without asking the fleet again."},
+            "saturatedFile": {"type": "string", "minLength": 1, "description": "The file of the memo root that remembers when the fleet last had no headroom."},
             "replicaMilliseconds": {"type": "integer", "minimum": 0},
             "pollMilliseconds": {"type": "integer", "minimum": 1},
             "passMilliseconds": {"type": "integer", "minimum": 1},
@@ -266,7 +269,7 @@
     "property": {"format": "semio-checkout-test", "formatValue": "1"},
     "environment": {"mode": "SEMIO_TEST_FILE_OFFLOAD", "modes": ["auto", "never", "always"], "default": "auto", "workerMode": "never", "forward": ["SEMIO_TEST_LEVEL", "SEMIO_TEST_SERVICE_ORIGIN"]},
     "request": {"path": "checkout-test/request.json"},
-    "wait": {"replicaMilliseconds": 8000, "pollMilliseconds": 1000, "passMilliseconds": 5000, "retryMilliseconds": 8000, "pauseMilliseconds": 3000},
+    "wait": {"replicaMilliseconds": 8000, "pollMilliseconds": 1000, "passMilliseconds": 5000, "retryMilliseconds": 8000, "pauseMilliseconds": 3000, "maximumRequeues": 1, "saturatedSeconds": 120, "saturatedFile": "offload-test-saturated.json"},
     "timeouts": {"marginSeconds": 120, "uploadMilliseconds": 60000, "downloadMilliseconds": 60000, "idleMilliseconds": 20000, "storeFullRetryMilliseconds": 5000},
     "limits": {"maximumRequestBytes": 524288, "maximumResultBytes": 8388608, "maximumTailCharacters": 6000, "maximumDetailCharacters": 2400, "maximumCandidates": 4, "maximumParallel": 4},
     "load": {"perCoreMeasured": 0.5, "remoteWorthRatio": 0.8, "maximumAgeSeconds": 3600, "maximumFiles": 256, "file": "offload-test-measure.json"},
@@ -284,6 +287,7 @@
       "refusal.behind": "the replica of this machine does not hold the revision of the requester: {detail}",
       "refusal.base": "the replica of this machine differs from the base of the changeset at: {detail}",
       "refusal.overlay": "this machine cannot build the overlay of the changeset: {detail}",
+      "refusal.implementation": "the sealed implementation of this machine is not the one of its replica and could not be promoted ({detail})",
       "refusal.file": "the test file of this machine differs from the one of the requester or is missing: {file}",
       "detail.no-fleet": "this machine is no member of a fleet",
       "detail.no-ready": "no other machine of this platform is Ready",
@@ -301,6 +305,7 @@
       "detail.exit": "the test run ended with status {code}: {tail}",
       "detail.no-row": "the result does not name the test file",
       "detail.claimed": "every Ready machine already runs another test file of this run",
+      "detail.bounced": "the fleet handed the file back to the queue {count} times without running it: no machine has headroom",
       "stage.queued": "Test file {file} waits for a machine.",
       "stage.executing": "Test file {file} is running on another machine."
     },
@@ -314,6 +319,7 @@
       "refusal.behind": "das Replikat dieses Rechners enthält die Revision des Anfragenden nicht: {detail}",
       "refusal.base": "das Replikat dieses Rechners weicht von der Basis des Änderungssatzes ab bei: {detail}",
       "refusal.overlay": "dieser Rechner kann das Overlay des Änderungssatzes nicht bauen: {detail}",
+      "refusal.implementation": "die versiegelte Implementierung dieses Rechners entspricht nicht der seines Replikats und konnte nicht befördert werden ({detail})",
       "refusal.file": "die Testdatei dieses Rechners weicht von der des Anfragenden ab oder fehlt: {file}",
       "detail.no-fleet": "dieser Rechner ist kein Mitglied einer Flotte",
       "detail.no-ready": "kein anderer Rechner dieser Plattform ist Ready",
@@ -331,6 +337,7 @@
       "detail.exit": "der Testlauf endete mit Status {code}: {tail}",
       "detail.no-row": "das Ergebnis nennt die Testdatei nicht",
       "detail.claimed": "jeder Ready-Rechner führt schon eine andere Testdatei dieses Laufs aus",
+      "detail.bounced": "die Flotte gab die Datei {count} Mal in die Warteschlange zurück, ohne sie auszuführen: kein Rechner hat Luft",
       "stage.queued": "Die Testdatei {file} wartet auf einen Rechner.",
       "stage.executing": "Die Testdatei {file} läuft auf einem anderen Rechner."
     }

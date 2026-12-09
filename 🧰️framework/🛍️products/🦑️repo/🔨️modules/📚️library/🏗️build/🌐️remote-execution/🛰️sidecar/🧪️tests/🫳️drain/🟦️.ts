@@ -45,11 +45,11 @@ test("a step that never ends is handed back at the drain bound and the restart g
  const work:SidecarWorkV1={busy:false,running:1,restartPending:false},world=rig(work);
  world.edit();for(let tick=0;tick<8;tick++)world.advance(30*SECOND);
  world.timers.shift()!.run();
- for(let polls=0;polls<Math.ceil(policy.drainMaximumMilliseconds!/policy.drainPollMilliseconds!)+2&&!world.events.includes("abort");polls++){world.advance(policy.drainPollMilliseconds!);world.timers.shift()?.run();}
+ for(let polls=0;polls<Math.ceil(policy.drainMilliseconds!/policy.drainPollMilliseconds!)+2&&!world.events.includes("abort");polls++){world.advance(policy.drainPollMilliseconds!);world.timers.shift()?.run();}
  expect(world.events).toEqual(["begin","drain","abort"]);
  expect(world.lines.some(line=>line.includes("handed back")&&line.includes("zurückgegeben"))).toBe(true);
 });
 
 test("the drain bound keeps the reload within the bound of the schema",()=>{
- expect(policy.maximumDeferralMilliseconds+policy.drainMaximumMilliseconds!).toBeLessThanOrEqual(900_000);
+ expect(policy.maximumDeferralMilliseconds+policy.drainMilliseconds!).toBeLessThanOrEqual(900_000);
 });

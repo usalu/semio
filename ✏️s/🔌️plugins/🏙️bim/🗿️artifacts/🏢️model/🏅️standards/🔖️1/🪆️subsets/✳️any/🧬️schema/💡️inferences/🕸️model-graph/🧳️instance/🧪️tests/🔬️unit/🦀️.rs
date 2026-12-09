@@ -366,3 +366,50 @@ fn a_session_that_did_not_fault_is_shown_as_it_is() {
     session.try_sync(&snapshot).expect("syncs");
     assert!(matches!(shown(&session, Ok(())), Cow::Borrowed(_)));
 }
+
+fn driven_turn(analysis: &mut Analysis, snapshot: &ModelSnapshot, caller: &mut OriginalJobFixtureCaller) -> Result<RunProgress, ()> {
+    caller.turn(OWNER_STOCK, |cx| Ok(analysis.advance(snapshot, cx))).expect("funded analysis turn").map_err(|_| ())
+}
+
+#[test]
+fn a_driving_analysis_steps_the_session_with_monotonic_progress_and_settles_it() {
+    let (snapshot, instance) = (demo(), mounted());
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), OWNER_STOCK, || Some(1), 1000, 1 << 24);
+    let mut analysis = Analysis::driving(&instance, [5; 32]);
+    let mut fractions = Vec::new();
+    for _ in 0..4096 {
+        let progress = driven_turn(&mut analysis, &snapshot, &mut caller).expect("a funded step");
+        fractions.push(progress.fraction);
+        if progress.done {
+            break;
+        }
+    }
+    assert!(analysis.is_done() && fractions.last() == Some(&1.0), "{fractions:?}");
+    assert!(fractions.windows(2).all(|pair| pair[0] <= pair[1]) && fractions.iter().any(|fraction| *fraction > 0.0 && *fraction < 1.0), "real intermediate progress: {fractions:?}");
+    assert_eq!(with_inference(Some(&instance), &snapshot, Clone::clone), fresh(&snapshot));
+    assert!(report(Some(&instance)).computed > 0 || report(Some(&instance)).nodes > 0);
+    instance.close_with(&mut caller);
+    caller.retire(OWNER_STOCK);
+}
+
+#[test]
+fn a_cancelled_driving_analysis_stops_stepping_and_the_next_one_reuses_what_it_finished() {
+    let (snapshot, instance) = (demo(), mounted());
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), OWNER_STOCK, || Some(1), 1000, 1 << 24);
+    let mut cancelled = Analysis::driving(&instance, [5; 32]);
+    while cancelled.fraction() == 0.0 {
+        driven_turn(&mut cancelled, &snapshot, &mut caller).expect("a funded step");
+    }
+    assert!(!cancelled.is_done(), "the analysis is under way");
+    cancelled.cancel(&snapshot);
+    assert!(driven_turn(&mut cancelled, &snapshot, &mut caller).is_err(), "a cancelled analysis refuses to step");
+    assert!(report(Some(&instance)).cancelled);
+    let mut next = Analysis::driving(&instance, [5; 32]);
+    while !next.is_done() {
+        driven_turn(&mut next, &snapshot, &mut caller).expect("a funded step");
+    }
+    assert!(report(Some(&instance)).reused > 0, "the finished nodes were not computed again");
+    assert_eq!(with_inference(Some(&instance), &snapshot, Clone::clone), fresh(&snapshot));
+    instance.close_with(&mut caller);
+    caller.retire(OWNER_STOCK);
+}

@@ -51,7 +51,18 @@ impl<W: RetireOwned> OriginalRenderWork<W> {
         }
     }
 
+    /// ♻️ Retires as many owner steps as the turn's grant, fuel and deadline fund; a step that spends no work ends the turn.
     pub fn close(&mut self, identity: &mut OriginalRenderTreeIdentity, cx: &mut StepContext<'_>) -> Result<Option<bool>, OriginalTurnFailure> {
+        loop {
+            let spent = cx.original_work_units_spent();
+            match self.close_step(identity, cx)? {
+                Some(false) if cx.original_work_units_spent() != spent => {}
+                step => return Ok(step),
+            }
+        }
+    }
+
+    fn close_step(&mut self, identity: &mut OriginalRenderTreeIdentity, cx: &mut StepContext<'_>) -> Result<Option<bool>, OriginalTurnFailure> {
         identity.validate(cx)?;
         let Some(owner) = self.owner.as_mut() else { return Ok(Some(true)); };
         let body = cx.retained_grant().maximum_copy_bytes;

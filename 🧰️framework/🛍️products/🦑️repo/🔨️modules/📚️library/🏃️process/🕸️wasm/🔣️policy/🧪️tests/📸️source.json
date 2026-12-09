@@ -1,0 +1,10 @@
+[
+ {"id":"live source","source":"live","component":"live","pinned":false,"accepted":true},
+ {"id":"held snapshot","source":"snapshot","component":"snapshot","pinned":true,"accepted":true},
+ {"id":"foreign source","source":"foreign","component":"snapshot","pinned":true,"accepted":false},
+ {"id":"foreign component","source":"snapshot","component":"foreign","pinned":true,"accepted":false},
+ {"id":"symlink escape","source":"snapshot","component":"snapshot","pinned":true,"symlink":true,"accepted":false},
+ {"id":"wrong digest","source":"snapshot","component":"snapshot","pinned":true,"wrongDigest":true,"accepted":false},
+ {"id":"unissued snapshot","source":"snapshot","component":"snapshot","pinned":false,"accepted":false},
+ {"id":"different owner","source":"other","component":"snapshot","pinned":true,"accepted":false}
+]

@@ -5,8 +5,8 @@ import{chmodSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{fileURLToPath}from"node:url";
 import{findBuildDoorRootV1}from"../../../🚪️door/🟦️.ts";
 import doorPolicy from"../../../🚪️door/🔣️.json";
-import{findSealedRootV1,implementationModeV1,type ImplementationModeV1,sealedLightCommandV1,readSealedPointerV1,sealedEntryOfV1}from"../../🟦️.ts";
-import{sealedDoorRoleV1}from"../../🚪️entry/🟦️.ts";
+import{findSealedRootV1,implementationModeV1,type ImplementationModeV1,sealedLightCommandV1,readSealedBlockedV1,readSealedPointerV1,sealedEntryOfV1}from"../../🟦️.ts";
+import{runCapturedBuildSourceV1,sealedDoorRoleV1}from"../../🚪️entry/🟦️.ts";
 import{resolveSealedImplementationV1}from"../../📤️promotion/🟦️.ts";
 import policyData from"../../🔣️.json";
 import kernelSchema from"../../../⌨️command/🧭️selection/🧬️schema/🔣️.json";
@@ -76,7 +76,7 @@ test("the sealed door runs long literal operands through the compact loader and 
  const env={SEMIO_REPO_SEAL:"sealed"};
  const args=["x",...loaderFixture.arguments,loaderFixture.longArgument.unit.repeat(loaderFixture.longArgument.repeat)];
  expect(await run(root,args,env)).toMatchObject({code:0,out:"DOOR A "+args.join(",")+"\n",err:""});
- const overflow=await run(root,["x","q".repeat(policyData.maximumCommandLineCharacters-4096)],env);
+ const overflow=await run(root,["x","q".repeat(policyData.maximumCommandLineCharacters)],env);
  expect(overflow).toMatchObject({code:2,out:""});
  expect(overflow.err).toContain(policyData.texts.commandPublicationBounded.en);
  expect(overflow.err).toContain(policyData.texts.commandPublicationBounded.de);
@@ -97,9 +97,8 @@ test("the entry's role, kernel table and root rule are the ones the trampoline a
  expect(sealedDoorRoleV1).toBe("--semio-role=door");
  expect(Object.keys(kernelFixture.kernels).sort()).toEqual(Object.keys(kernelSchema.properties.kernels.const).sort());
  for(const[kind,path]of Object.entries(kernelSchema.properties.kernels.const)){const row=[...kernelFixture.cases.map(value=>({args:value.args,kind:value.kind,environment:{}})),...pinnedFixture.pinnedQueries.map(value=>({args:value.args,kind:value.expected,environment:value.environment??{}}))].find(value=>value.kind===kind);expect(row,kind).toBeDefined();const selected=repositoryCommandKernelV1(row!.args,row!.environment);expect<unknown>(selected.kind).toBe(kind);expect(selected.entry.replaceAll("\\","/").endsWith(path)).toBe(true);expect(await Bun.file(selected.entry).exists()).toBe(true);}
- const source=await Bun.file(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url))).text();expect(source).toContain("Captured door requires its declared role");
- const trampoline=await Bun.file(fileURLToPath(new URL("../../🚦️trampoline/🟦️.ts",import.meta.url))).text();
- expect(trampoline.includes(`doorRoleV1="${sealedDoorRoleV1}"`)).toBe(true);
+ await expect(runCapturedBuildSourceV1(["repo","x"],{loaderSha256:"0".repeat(64)} as never),"a start without the declared role is refused").rejects.toThrow();
+ await expect(runCapturedBuildSourceV1([sealedDoorRoleV1.replace("door","other"),"x"],{loaderSha256:"0".repeat(64)} as never),"so is another role").rejects.toThrow();
  const here=fileURLToPath(new URL(".",import.meta.url));
  expect(findSealedRootV1(here)).toBe(findBuildDoorRootV1(here));
  expect(implementationModeV1({})).toBe(policyData.defaultMode as ImplementationModeV1);
@@ -187,6 +186,35 @@ test("explicit promotion: a light command whose aged self-healing promotion leav
  setFixtureTreeV1(root,"B");backdateV1(root,25*60);removeTrampolineFileV1(entry.blocked,{force:true});
  const broken=await run(root,["leases","status"],{...explicit,FIXTURE_PROMOTER:"broken"});
  expect(broken,"a promoter that fails").toMatchObject({code:0,out:"DOOR A leases,status\n"});expect(broken.err).toContain("the promoter does not load");
+},300_000);
+
+test("explicit promotion: a snapshot hours old (past the aged window, far short of a day) promotes a drifted tree, and a blocked marker of a tree that has since changed does not veto it, while a marker that still describes the live tree does",async()=>{
+ const root=await fresh(),explicit={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit"},entry=sealedEntryOfV1(root,fixtureEntryV1);
+ expect(await run(root,["x"],explicit)).toMatchObject({code:0,out:"DOOR A x\n"});
+ setFixtureTreeV1(root,"B");backdateV1(root,3*60);
+ expect(await run(root,["x"],explicit),"younger than the aged window").toMatchObject({code:0,out:"DOOR A x\n"});
+ setFixtureTreeV1(root,"S");backdateV1(root,5*60);removeTrampolineFileV1(entry.blocked,{force:true});
+ const blocked=await run(root,["x"],explicit);
+ expect(blocked,"a blocked tree").toMatchObject({code:0,out:"DOOR A x\n"});expect(blocked.err).toContain("tool/helper.ts:1:16");
+ removeTrampolineFileV1(entry.checked,{force:true});
+ const veto=await run(root,["x"],explicit);
+ expect(veto,"the marker still describes the live tree").toMatchObject({code:0,out:"DOOR A x\n"});expect(veto.err).not.toContain("Promoted the sealed snapshot");
+ setFixtureTreeV1(root,"B");removeTrampolineFileV1(entry.checked,{force:true});
+ expect(readSealedBlockedV1(entry),"the stale marker is still on disk").toBeDefined();
+ const healed=await run(root,["x"],explicit);
+ expect(healed,"the marker belongs to a tree that no longer exists").toMatchObject({code:0,out:"DOOR B x\n"});expect(healed.err).toContain("Promoted the sealed snapshot");
+},300_000);
+
+test("explicit promotion: a drifted tree that stayed quiet for the settle window is promoted by the next command, a tree still inside the window is not, and the check after a seen drift waits for the settle window instead of the notice window",async()=>{
+ const root=await fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),open={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"600000"},quiet={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1"};
+ expect(await run(root,["x"],open)).toMatchObject({code:0,out:"DOOR A x\n"});
+ setFixtureTreeV1(root,"B");
+ const young=await run(root,["x"],open);
+ expect(young,"the edit is younger than the window").toMatchObject({code:0,out:"DOOR A x\n"});expect(young.err).not.toContain("Promoted the sealed snapshot");
+ await new Promise(accept=>setTimeout(accept,50));
+ const settled=await run(root,["x"],quiet);
+ expect(settled,"the drift was seen and the window is over, so the check is not skipped by the notice window").toMatchObject({code:0,out:"DOOR B x\n"});expect(settled.err).toContain("Promoted the sealed snapshot");
+ expect(readSealedPointerV1(entry)).toBeDefined();
 },300_000);
 
 test("the spawned front door carries the declared memory cap only for commands that read the graph or keep a Cargo run alive: run, show, exec, cargo and the cache kernels are capped by the memory policy and the host purge policy, tools, help and light commands are not, and the table agrees with an independent SQLite model",async()=>{

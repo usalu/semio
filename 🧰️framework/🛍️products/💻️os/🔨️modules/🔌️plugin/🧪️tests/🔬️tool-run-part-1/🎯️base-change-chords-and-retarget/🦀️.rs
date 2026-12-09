@@ -11,7 +11,7 @@ async fn ingest_remote_count(app: &mut ToyApp, probe: &mut MemoryBackbone, chann
         probe.send(message).await.expect("forward remote edit");
     }
     let generation = app.stores.store.generation();
-    app.tick_backbone(&mut caller.identity).await.expect("ingest remote edit");
+    app.tick_backbone(&mut caller.identity,caller.context).await.expect("ingest remote edit");
     assert_eq!(app.stores.store.generation(), generation + 1, "the remote edit is ingested");
     drop(remote_probe);
     close(&mut remote, caller);
@@ -71,7 +71,7 @@ async fn tool_run_chord_actions_without_an_identity_resolve_the_live_run_and_sta
     let mut app = toy_app(number(&expected["target"]), &mut caller).await;
     start(&mut app, text(&fixture["toolId"]), &mut caller).await;
     pump_until(&mut app, "running", |app| app.tool_runs.state() == Some(ToolRunState::Running), &mut caller).await;
-    let output = app.handle_action("toolRunPause", None, &toy_meta(), &mut caller.identity).await.expect("chord pause").output;
+    let output = tool_run_action_with(&mut app, "toolRunPause", None, toy_meta(), &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("stopScheduling"), "a chord without arguments pauses the live run");
     let window_only = vec![("windowId".to_string(), DslValue::String(text(&expected["windowArgument"]).into()))];
     assert_eq!(tool_run_action(&mut app, "toolRunResume", window_only, &mut caller).await.get("toolRun").and_then(DslValue::as_str), Some("schedule"), "arguments that name no identity resolve the live run too");
@@ -81,10 +81,10 @@ async fn tool_run_chord_actions_without_an_identity_resolve_the_live_run_and_sta
     let generation_only = tool_run_action(&mut app, "toolRunPause", vec![("generation".into(), DslValue::String(slot.generation.to_string()))], &mut caller).await;
     assert_eq!(generation_only.get("rejected").and_then(DslValue::as_str), Some(text(&fixture["stale"]["code"])), "a partial identity is checked as named, never completed from the live run");
     assert_eq!(app.tool_runs.state(), Some(ToolRunState::Running));
-    let output = app.handle_action("toolRunAbort", None, &toy_meta(), &mut caller.identity).await.expect("chord abort").output;
+    let output = tool_run_action_with(&mut app, "toolRunAbort", None, toy_meta(), &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("closeJob"), "a chord abort aborts the live run");
     pump_until(&mut app, "abort settles", |app| app.tool_runs.state() == Some(ToolRunState::Aborted) && !app.tool_runs.has_pending_work(), &mut caller).await;
-    let output = app.handle_action("toolRunDismiss", None, &toy_meta(), &mut caller.identity).await.expect("chord dismiss").output;
+    let output = tool_run_action_with(&mut app, "toolRunDismiss", None, toy_meta(), &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("clearTrace"));
     assert!(app.tool_runs.slot().is_none());
     close(&mut app, &mut caller);

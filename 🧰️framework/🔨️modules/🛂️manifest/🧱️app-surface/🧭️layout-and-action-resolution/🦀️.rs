@@ -109,11 +109,22 @@ fn action_is_panel_eligible(action: &ActionDefinition) -> bool {
     action.kind != ActionKind::History && action.id != SET_ACTIVE_UTILITY_ACTION_ID && action.id != SET_ACTIVE_TOOL_ACTION_ID
 }
 
+/// 🎯️ Whether a window kind has selection: it declares at least one interaction domain. A window
+/// kind without one (a read-only rendering) is offered none of the six framework interaction verbs
+/// and refuses their dispatch. TypeScript twin: `windowKindHasSelection` (`🎯️action-bus/🟦️.ts`).
+pub fn window_kind_has_selection(window: &WindowKindDefinition) -> bool {
+    !window.interactions.is_empty()
+}
+
 /// 🕹️ THE window action predicate — every [`ActionDefinition`] dispatchable in `window`, in
 /// the order a shell must offer them: the window kind's OWN roster first, then every
 /// [`AppDefinition::actions`] row that no window kind of this app claims for itself. An id declared
 /// by ANY window kind is that window's authored declaration and is never re-offered from the app
-/// roster. The plugin builder used to bake this union into every window kind by cloning, which made
+/// roster. The six framework interaction verbs on that roster are the exception: a window kind
+/// that declares no [`WindowKindDefinition::interactions`] has no selection, so none of them is
+/// offered there ([`window_kind_has_selection`]).
+///
+/// The plugin builder used to bake this union into every window kind by cloning, which made
 /// a package descriptor grow as `apps × window kinds × actions` — see `AppDefinition::actions`. `app` is a
 /// RESOLVED app: the action sets of its plugin already belong to its roster (`PluginManifest::resolved_app`).
 /// TypeScript twin: `resolveWindowActions` (`🎯️action-bus/🟦️.ts`).
@@ -121,7 +132,8 @@ pub fn window_kind_actions<'a>(app: &'a AppDefinition, window: &'a WindowKindDef
     let claimed: std::collections::BTreeSet<&str> = app.window_kinds.iter().flat_map(|kind| kind.actions.iter().map(|action| action.id.as_str())).collect();
     let mut seen: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     let mut resolved: Vec<&'a ActionDefinition> = Vec::with_capacity(window.actions.len() + app.actions.len());
-    for action in window.actions.iter().chain(app.actions.iter().filter(|action| !claimed.contains(action.id.as_str()))) {
+    let selectable = window_kind_has_selection(window);
+    for action in window.actions.iter().chain(app.actions.iter().filter(|action| !claimed.contains(action.id.as_str()) && (selectable || semio_framework_manifest_actions::InteractionVerb::of_action(&action.id).is_none()))) {
         if seen.insert(action.id.as_str()) {
             resolved.push(action);
         }

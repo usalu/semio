@@ -56,6 +56,11 @@ fn word(name: &str, value: &Value, schema: &Schema, limit: usize) -> Result<Stri
 }
 
 impl BuildTool {
+    /// 📝️ Resolves one call from its JSON text, so a caller needs no JSON library.
+    pub fn plan_text(&self, arguments: &str, policy: &BuildPolicy) -> Result<BuildInvocation, String> {
+        self.plan(&serde_json::from_str::<Value>(arguments).map_err(|error| error.to_string())?, policy)
+    }
+
     /// 🧭️ Resolves one call using the same ordered inputs that describe the tool on the wire.
     pub fn plan(&self, arguments: &Value, policy: &BuildPolicy) -> Result<BuildInvocation, String> {
         let arguments = arguments.as_object().ok_or("arguments must be a JSON object")?;

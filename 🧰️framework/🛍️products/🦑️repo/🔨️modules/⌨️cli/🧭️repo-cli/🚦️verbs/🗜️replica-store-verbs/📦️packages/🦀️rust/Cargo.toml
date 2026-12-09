@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-replica-store-verbs"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native repo replica verbs snapshot, compact and compaction"
+
+[package.metadata.semio]
+role = "library"
+id = "replica-store-verbs"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cli-replica-verbs = { path = "../../../🔁️replica-verbs/📦️packages/🦀️rust" }
+semio-framework-repo-cli-command-framework = { path = "../../../../🎮️command-framework/📦️packages/🦀️rust" }
+semio-framework-replica-lock = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../../../🤝️shared-worktree/📒️journal/📦️packages/🦀️rust" }
+semio-framework-replica-operations = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🧮️operations/📦️packages/🦀️rust" }
+semio-framework-compaction = { path = "../../../../../../🤝️shared-worktree/🗜️compaction/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

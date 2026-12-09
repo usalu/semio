@@ -1,0 +1,10 @@
+{"roles":{"graph":"--semio-role=graph-farm-worker","slice":"--semio-role=slice-worker"},"cases":[
+{"name":"graph farm worker role alone","args":["--semio-role=graph-farm-worker"],"expect":"graph-farm-worker"},
+{"name":"slice worker role alone","args":["--semio-role=slice-worker"],"expect":"slice-worker"},
+{"name":"no arguments run the kernel","args":[],"expect":null},
+{"name":"a verb runs the kernel","args":["test-file"],"expect":null},
+{"name":"a role with a further argument runs the kernel","args":["--semio-role=slice-worker","x"],"expect":null},
+{"name":"a further argument before the role runs the kernel","args":["x","--semio-role=graph-farm-worker"],"expect":null},
+{"name":"an unknown role runs the kernel","args":["--semio-role=other"],"expect":null},
+{"name":"the role of a case-changed spelling runs the kernel","args":["--SEMIO-ROLE=slice-worker"],"expect":null}
+]}

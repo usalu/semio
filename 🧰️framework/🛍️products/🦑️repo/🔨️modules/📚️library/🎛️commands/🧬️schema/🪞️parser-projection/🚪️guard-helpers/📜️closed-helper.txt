@@ -1,0 +1,4 @@
+export const __HELPER__Closed = (row: Readonly<Record<string, unknown>>, at: string, keys: readonly string[]): Readonly<Record<string, unknown>> => {
+  for (const key of Object.keys(row)) if (!keys.includes(key)) __HELPER__Reject(`${at}.${key}`, "unknown property");
+  return row;
+};

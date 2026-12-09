@@ -1,3 +1,4 @@
+import {TEST_WARDEN_DOORS_V1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🎛️policy/🟦️.ts";
 /** 🛂️ Contract: every repo command that may spawn heavy work runs under a machine-wide capacity grant before it starts, chosen from one authored table beside the operations of the policy, so the warden finds every worker below a granted process; light commands stay ungated. The table is read like an independent Python implementation reads it, covers every catalogue command exactly once (a policy operation, a table row, a light door command or an ungated command with a reason), and a real command run under its admission holds a grant that the warden sees as the ancestor of the child it spawns.
  * @see ../🔣️.json
  * @see ./🐍️oracle/🐍️.py */
@@ -83,7 +84,9 @@ test("a maintenance command is a tiny prerequisite grant: admitted with memory s
  expect(verdict({...host(),totalMegabytes:16384,availableMegabytes:fast.memory.floorMinimumMegabytes-1,pressure:"critical"})).toMatchObject({verdict:"wait"});
  expect(verdict({...host(),totalMegabytes:16384,availableMegabytes:20000,swapOutMegabytesPerSecond:500})).toMatchObject({verdict:"wait"});
  const ordinary=sizeHostRequestV1(fast,{id:"ordinary001",operation:"command",host:{totalMegabytes:16384}})!;
- expect(evaluateHostCapacityV1(fast,{...host(),totalMegabytes:16384,availableMegabytes:fast.memory.floorMinimumMegabytes-1},[],[{...waiter,request:ordinary}],2000).decisions[0]).toMatchObject({verdict:"wait"});
+ const short={...host(),totalMegabytes:16384,availableMegabytes:fast.memory.floorMinimumMegabytes-1};
+ expect(evaluateHostCapacityV1(fast,short,[],[{...waiter,request:ordinary}],2000).decisions[0]).toMatchObject({verdict:"admit",reason:"light-lane",reservedMegabytes:ordinary.minimumMegabytes});
+ expect(evaluateHostCapacityV1(fast,short,[],[{...waiter,request:{...ordinary,minimumMegabytes:ordinary.fixedMegabytes}}],2000).decisions[0]).toMatchObject({verdict:"wait"});
 });
 
 test("the capacity ask of a tabled command reserves the estimate of its operation, a light subcommand asks for nothing and the help of a heavy one neither",()=>{
@@ -97,8 +100,8 @@ test("the capacity ask of a tabled command reserves the estimate of its operatio
 
 test("a tabled command runs under a grant that its environment carries and its disk admission follows the table",async()=>{
  const directory=join(fresh(),"gate"),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"},sample=async()=>({host:host(),swappedOutMegabytes:0});
- for(const [args,megabytes] of [[["cache","gc","--reclaim=40GiB"],768],[["remote-cache","gc"],768],[["bench","run"],2048],[["remote-cache","rotate"],2048]] as const)await withBuildCapacityV1(args,environment,async granted=>{
-  expect(granted.handle,args.join(" ")).toMatchObject({reservedMegabytes:megabytes,inherited:false});
+ for(const [args,reservedMegabytes,fixedMegabytes] of [[["cache","gc","--reclaim=40GiB"],768,768],[["remote-cache","gc"],768,768],[["bench","run"],1024,2048],[["remote-cache","rotate"],1024,2048]] as const)await withBuildCapacityV1(args,environment,async granted=>{
+  expect(granted.handle,args.join(" ")).toMatchObject({reservedMegabytes,inherited:false,plan:{fixedMegabytes}});
   expect(environment.SEMIO_HOST_CAPACITY_GRANT,"the grant id is carried in the environment of every child").toBe(granted.handle!.id);
  },{directory,policy:fast,strip,sample,write:()=>undefined});
  for(const args of [["cache","status"],["tools","list"]])await withBuildCapacityV1(args,environment,async granted=>{expect(granted,args.join(" ")).toMatchObject({handle:undefined});},{directory,policy:fast,strip,sample});
@@ -111,7 +114,7 @@ test("MOUNTED: the worker a repo command spawns is admitted by the grant of that
  const roots_=async(children:readonly number[],grants:ReturnType<typeof readHostWardenGrantsV1>)=>{
   const table=await ports.table(),subjects=classifyWardenSubjectsV1(table).filter(subject=>children.includes(subject.pid));
   expect(subjects.map(subject=>subject.kind),"the worker is a bun-eval subject the warden may cancel").toEqual(["bun-eval"]);
-  return unadmittedWardenRootsV1(table,subjects,grants).map(subject=>subject.pid);
+  return unadmittedWardenRootsV1(table,subjects,grants,undefined,TEST_WARDEN_DOORS_V1).map(subject=>subject.pid);
  };
  const bare=worker();
  try{

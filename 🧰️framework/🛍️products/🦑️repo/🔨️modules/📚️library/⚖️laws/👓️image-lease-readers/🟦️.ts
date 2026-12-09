@@ -1,3 +1,4 @@
+import { refuseLawsV1 } from "../📖️texts/🟦️.ts";
 import type*as TsTypes from"typescript";
 import{readdirSync,readFileSync}from"node:fs";
 import{join}from"node:path";
@@ -11,12 +12,12 @@ declare namespace ts{type Node=TsTypes.Node;type Expression=TsTypes.Expression;t
 export type ImageLeaseLawPolicyV1=Readonly<{version:1;roots:readonly string[];skipDirectories:readonly string[];extensions:readonly string[];skipSuffixes:readonly string[];mountPatterns:readonly string[];rootPatterns:readonly string[];rootTypes:readonly string[];openers:readonly string[];leaseCallees:readonly string[];leasedParameters:readonly string[];leasedArguments:readonly string[];carrierMethods:readonly string[];classes:readonly string[];entries:readonly Readonly<{path:string;site:string;class:string;reason:Readonly<{en:string;de:string}>}>[]}>;
 /** 📍️ One call that opens a path built by hand below the mount of a cache image: `text` is the call without whitespace, as a documented entry names it. */
 export type ImageLeaseSiteV1=Readonly<{path:string;line:number;opener:string;text:string}>;
-/** ✅️ Validates a policy document and answers it typed: the law says that every call that opens a path below the mount of the image of a cache partition but the leases (the lease directory has no lease of its own, its readers cannot take one) runs inside the callback of a shared read (`withNativeImageSharedReadV1`, `readUnderImageLeaseV1`, a reader's `run`, a repository store scope) or inside a function that takes a leased port parameter, or is a documented site. */
+/** ✅️ Validates a policy document and answers it typed: the law says that every call that opens a path below the mount of the image of a cache partition but the leases (the lease directory has no lease of its own, its readers cannot take one) runs inside the callback of a shared read (`withNativeImageSharedReadV1`, a reader's `run`, a repository store scope) or inside a function that takes a leased port parameter, or is a documented site. */
 export function readImageLeaseLawPolicyV1(value:unknown):ImageLeaseLawPolicyV1{
  const problems=validateJsonSchemaSubset(schema,value,schema);
- if(problems.length>0)throw Error("Valid image lease law policy required: "+problems.join("; "));
+ if(problems.length>0)throw refuseLawsV1("invalid","image-lease-readers.valid-image-lease-law-policy-required",{problems:problems.join("; ")});
  const policy=value as ImageLeaseLawPolicyV1;
- for(const row of policy.entries)if(!policy.classes.includes(row.class))throw Error("Declared allowlist class required: "+row.class);
+ for(const row of policy.entries)if(!policy.classes.includes(row.class))throw refuseLawsV1("invalid","image-lease-readers.declared-allowlist-class-required",{class:String(row.class)});
  return policy;
 }
 const compile=(patterns:readonly string[])=>patterns.map(pattern=>new RegExp(pattern,"u"));

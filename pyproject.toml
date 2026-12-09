@@ -52,6 +52,8 @@ test = [
     "blue-prints==0.8.0",
     "sympy==1.14.0",
     "groundhog==0.15.0",
+    "wcwidth>=0.7.0",
+    "pillow>=12.2.0",
 ]
 
 [tool.pytest.ini_options]

@@ -7,6 +7,7 @@ import { validateJsonSchemaSubset } from "../../../../🧬️schema/✅️valida
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { runtimeSupportsV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import { runtimeNativeSystemV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🧲️native/🟦️.ts";
+import { refuseNativeBuildV1 } from "../📖️texts/🟦️.ts";
 
 const protocol = schema.definitions.Protocol.const;
 const issuedJobservers=new WeakSet<JobserverV1>();
@@ -24,8 +25,11 @@ export type JobSlotV1 = Readonly<{ implicit: boolean; release: () => void }>;
 
 /** 🏊️ A GNU make compatible job-token pool. Cargo, rustc and every driver stage draw from it, so the machine runs exactly `tokens` jobs. */
 export interface JobserverV1 {
+  /** 📏️ The pool as it is sized now (`tokens` follows {@link JobserverV1.resize}). */
   readonly config: JobserverConfigV1;
   readonly endpoint: string;
+  /** 🔁️ Sizes the live pool to `tokens` (1 to {@link MAXIMUM_JOBSERVER_TOKENS_V1}) while clients run: published tokens are added at once, and tokens that clients hold are retired as they come back, so a build whose grant grows or shrinks sees its job count follow. */
+  resize(tokens: number): void;
   /** 🔗️ Keeps the published endpoint live until the callback joins the client and its owned descendants. */
   withClient<T>(run: (environment: Readonly<Record<string, string>>) => Promise<T>): Promise<T>;
   acquire(signal?: AbortSignal): Promise<JobSlotV1>;
@@ -72,11 +76,15 @@ export function withoutJobserverEnvironmentV1(environment: Readonly<Record<strin
   return unbound;
 }
 
+/** 🔝️ The most tokens one pool can ever hold (the maximum count of its Win32 semaphore). */
+export const MAXIMUM_JOBSERVER_TOKENS_V1 = 1024;
+
 /** 🔌️ Non-blocking access to the published tokens. */
 interface TokenChannelV1 {
   readonly endpoint: string;
   tryAcquire(): boolean;
   release(): void;
+  add(count: number): void;
   close(): void;
 }
 
@@ -97,6 +105,7 @@ function fifoChannel(directory: string, name: string, published: number): TokenC
       catch (error) { if ((error as NodeJS.ErrnoException).code === "EAGAIN") return false; throw error; }
     },
     release: () => { if (writeSync(descriptor, token) !== 1) throw Error("Jobserver fifo refused a returned token"); },
+    add: (count) => { if (count > 0 && writeSync(descriptor, Buffer.alloc(count, protocol.token)) !== count) throw Error("Jobserver fifo refused added tokens"); },
     close: () => { try { closeSync(descriptor); } finally { removeJobserverPathV1(endpoint, false); } },
   };
 }
@@ -118,6 +127,7 @@ function semaphoreChannel(published: number, maximum: number): TokenChannelV1 {
     endpoint,
     tryAcquire: () => kernel.symbols.WaitForSingleObject(handle, 0) === 0,
     release: () => { if (!kernel.symbols.ReleaseSemaphore(handle, 1, null)) throw Error("Jobserver semaphore refused a returned token"); },
+    add: (count) => { if (count > 0 && !kernel.symbols.ReleaseSemaphore(handle, count, null)) throw Error("Jobserver semaphore refused added tokens"); },
     close: () => { kernel.symbols.CloseHandle(handle); kernel.close(); },
   };
 }
@@ -154,12 +164,13 @@ export function retireJobserverV1(jobserver: JobserverV1, directory: string): re
  * Waiters are served first come, first served; a cancelled waiter leaves no token behind.
  * @see https://www.gnu.org/software/make/manual/html_node/POSIX-Jobserver.html */
 export async function createJobserverV1(value: unknown, directory: string): Promise<JobserverV1> {
-  const config = Object.freeze({...admitJobserverConfigV1(value)});
-  const published = config.tokens - 1;
-  const openChannel = (name: string, count: number): TokenChannelV1 => config.style === "fifo" ? fifoChannel(directory, name, count) : semaphoreChannel(count, published);
-  let channel = openChannel(protocol.fifoName, published), activeClients = 0;
+  const initial = Object.freeze({...admitJobserverConfigV1(value)});
+  let capacity = initial.tokens, debt = 0;
+  const published = (): number => capacity - 1;
+  const openChannel = (name: string, count: number): TokenChannelV1 => initial.style === "fifo" ? fifoChannel(directory, name, count) : semaphoreChannel(count, MAXIMUM_JOBSERVER_TOKENS_V1);
+  let channel = openChannel(protocol.fifoName, published()), activeClients = 0;
   const environment = (): Record<string, string> => {
-    const flags = jobserverMakeflagsV1(config.tokens, channel.endpoint, config.style);
+    const flags = jobserverMakeflagsV1(capacity, channel.endpoint, initial.style);
     return Object.fromEntries(protocol.clientEnvironment.map((name) => [name, flags]));
   };
   type Waiter = { count:number; accept:(slots:readonly JobSlotV1[])=>void; reject:(reason:unknown)=>void; signal?:AbortSignal; abort:()=>void };
@@ -173,7 +184,7 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
       released = true;
       held--;
       if (closed) return;
-      if (implicit) implicitFree = true; else channel.release();
+      if (implicit) implicitFree = true; else if (debt > 0) debt--; else channel.release();
       pump();
     } });
   };
@@ -182,7 +193,7 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     return channel.tryAcquire() ? slot(false) : null;
   };
   const reserve = (count: number): readonly JobSlotV1[] | undefined => {
-    if (count > config.tokens - held) return;
+    if (count > capacity - held) return;
     const slots: JobSlotV1[] = [];
     try {
       while (slots.length < count) {
@@ -215,7 +226,7 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     }finally{pumping=false;}
   };
   const reconcileChannel = (): void => {
-    const expected = published - (held - Number(!implicitFree)), previous = channel;
+    const expected = Math.max(0, published() + debt - (held - Number(!implicitFree))), previous = channel;
     let returned = 0;
     try {
       while (returned <= expected && previous.tryAcquire()) returned++;
@@ -229,7 +240,7 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     pump();
   };
   const withClient = async <T>(run: (environment: Readonly<Record<string, string>>) => Promise<T>): Promise<T> => {
-    if (closed) throw Error("Jobserver closed");
+    if (closed) throw refuseNativeBuildV1("failed","jobserver.jobserver-closed");
     activeClients++;
     let primary: { error: unknown } | undefined;
     try { return await run(Object.freeze(environment())); }
@@ -245,7 +256,7 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     }
   };
   const acquire = (count: number, signal?: AbortSignal,waiters=queue): Promise<readonly JobSlotV1[]> => {
-    if (closed) return Promise.reject(Error("Jobserver closed"));
+    if (closed) return Promise.reject(refuseNativeBuildV1("failed","jobserver.jobserver-closed"));
     if (signal?.aborted) return Promise.reject(signal.reason);
     return new Promise((accept,reject)=>{
       const waiter:Waiter={count,accept,reject,signal,abort:()=>{
@@ -260,9 +271,9 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     });
   };
   const acquireAvailable=async(count:number,waitMilliseconds:number,signal?:AbortSignal):Promise<readonly JobSlotV1[]>=>{
-    if(!Number.isSafeInteger(count)||count<1||count>config.tokens||!Number.isSafeInteger(waitMilliseconds)||waitMilliseconds<0||waitMilliseconds>2**31-1)throw Error("Finite jobserver opportunity required");
+    if(!Number.isSafeInteger(count)||count<1||count>capacity||!Number.isSafeInteger(waitMilliseconds)||waitMilliseconds<0||waitMilliseconds>2**31-1)throw refuseNativeBuildV1("invalid","jobserver.finite-jobserver-opportunity-required");
     if(count===1||waitMilliseconds===0)return acquire(1,signal);
-    const timeout=new AbortController(),elapsed=Error("Jobserver opportunity elapsed");
+    const timeout=new AbortController(),elapsed=refuseNativeBuildV1("failed","jobserver.jobserver-opportunity-elapsed");
     const link=signal?linkSignalsV1([signal,timeout.signal]):undefined,combined=link?link.signal:timeout.signal;
     const timer=setTimeout(()=>timeout.abort(elapsed),waitMilliseconds);
     try{return await acquire(count,combined,opportunities);}
@@ -273,13 +284,29 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     }finally{clearTimeout(timer);link?.release();}
   };
   const server:JobserverV1=Object.freeze({
-    config,
+    get config() { return Object.freeze({ ...initial, tokens: capacity }); },
+    resize: (tokens: number) => {
+      if (closed) throw refuseNativeBuildV1("failed","jobserver.jobserver-closed");
+      if (!Number.isSafeInteger(tokens) || tokens < 1 || tokens > MAXIMUM_JOBSERVER_TOKENS_V1) throw refuseNativeBuildV1("failed","jobserver.jobserver-size-out-of-range");
+      if (tokens > capacity) {
+        const delta = tokens - capacity, forgiven = Math.min(debt, delta);
+        debt -= forgiven;
+        channel.add(delta - forgiven);
+      } else if (tokens < capacity) {
+        const delta = capacity - tokens;
+        let removed = 0;
+        while (removed < delta && channel.tryAcquire()) removed++;
+        debt += delta - removed;
+      }
+      capacity = tokens;
+      pump();
+    },
     get endpoint() { return channel.endpoint; },
     withClient,
     acquire: async (signal?: AbortSignal) => (await acquire(1, signal))[0]!,
-    acquireAll: (signal?: AbortSignal) => acquire(config.tokens, signal),
+    acquireAll: (signal?: AbortSignal) => acquire(capacity, signal),
     acquireAvailable,
-    tryAcquire: () => closed || queue.length || held >= config.tokens ? null : take(),
+    tryAcquire: () => closed || queue.length || held >= capacity ? null : take(),
     held: () => held,
     waiting: () => queue.length,
     close: () => {
@@ -287,7 +314,7 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
       closed = true;
       issuedJobservers.delete(server);
       if (timer) clearInterval(timer);
-      for (const waiter of [...queue.splice(0),...opportunities.splice(0)]) { waiter.signal?.removeEventListener("abort", waiter.abort); waiter.reject(Error("Jobserver closed")); }
+      for (const waiter of [...queue.splice(0),...opportunities.splice(0)]) { waiter.signal?.removeEventListener("abort", waiter.abort); waiter.reject(refuseNativeBuildV1("failed","jobserver.jobserver-closed")); }
       channel.close();
     },
   });

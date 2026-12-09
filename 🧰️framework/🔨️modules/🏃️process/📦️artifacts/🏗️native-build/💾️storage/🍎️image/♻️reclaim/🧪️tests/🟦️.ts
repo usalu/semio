@@ -216,7 +216,7 @@ test("a latched volume is detached with force after a busy refusal and an honest
  for(const[volume,container,host,expected]of pure)expect(nativeImageVolumeLatchedV1(volume,container,host)).toBe(expected);
  const plist=`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>/i/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/d</string><key>mount-point</key><string>/m</string></dict></array></dict></array></dict></plist>`;
  for(const[latched,calls]of[[true,["detach /dev/d","detach -force /dev/d"]],[false,["detach /dev/d"]]] as const){
-  const seen:string[]=[],port=createNativeImageDarwinReclaimPortV1({image:"/i/fixed.dmg",cwd:"/",latched:()=>latched,run:async(_program,args)=>{
+  const seen:string[]=[],port=createNativeImageDarwinReclaimPortV1({image:"/i/fixed.dmg",cwd:"/",latched:()=>latched,holders:async()=>0,run:async(_program,args)=>{
    if(args[0]==="info")return plist;
    seen.push(args.join(" "));
    if(args.join(" ")==="detach /dev/d")throw Error("hdiutil exited with status 16 couldn't unmount disk15 - Resource busy");
@@ -237,7 +237,7 @@ test("the macOS cleanup waits for a late device after a failed attach and forces
  try{
   for(const failing of[true,false]){
    const seen:string[]=[],sleeps:number[]=[];let infos=0;
-   const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,sleep:async milliseconds=>{sleeps.push(milliseconds);},
+   const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,holders:async()=>0,sleep:async milliseconds=>{sleeps.push(milliseconds);},
     run:async(_program,args)=>{if(args[0]==="info")return empty;if(failing)throw Error("attach ended by its deadline");return "";},
     cleanupRun:async(_program,args)=>{
      if(args[0]==="info")return ++infos>=(failing?3:1)?attached:empty;
@@ -347,7 +347,7 @@ test("refresh mechanism: only macOS has a volume that can go stale",()=>{
 const ladderPlist=(attached:boolean)=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array>${attached?"<dict><key>image-path</key><string>/i/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/d</string><key>mount-point</key><string>/m</string></dict></array></dict>":""}</array></dict></plist>`;
 for(const row of fixture.ladder)test("refresh ladder corpus: "+row.name,async()=>{
  const seen:string[]=[],runs=new Map<string,number>(),failures=row.failures as Record<string,string>;let gone=false;
- const port=createNativeImageDarwinReclaimPortV1({image:"/i/fixed.dmg",cwd:"/",quiescent:row.quiescent,latched:()=>row.latched,run:async(_program,args)=>{
+ const port=createNativeImageDarwinReclaimPortV1({image:"/i/fixed.dmg",cwd:"/",quiescent:row.quiescent,latched:()=>row.latched,holders:async()=>(row as{holders?:number}).holders??0,run:async(_program,args)=>{
   const key=args.join(" ");
   if(args[0]==="info")return ladderPlist(!gone);
   seen.push(key);const count=(runs.get(key)??0)+1;runs.set(key,count);
@@ -386,7 +386,7 @@ test("a refresh of an image that is not attached has no stale figure and touches
 });
 test("a refresh refuses a port that does not mount canonically before any effect",async()=>{
  const log:string[]=[];
- await expect(refreshNativeImageV1(refreshPort(log,{canonical:false}),{check:()=>{}})).rejects.toThrow("Canonical image mount required");
+ await expect(refreshNativeImageV1(refreshPort(log,{canonical:false}),{check:()=>{}})).rejects.toThrow("canonical-image-mount-required-for-a-refresh");
  expect(log).toEqual([]);
 });
 test("a refused detach leaves the image attached and still restores the reserve",async()=>{
@@ -412,4 +412,18 @@ test("a detached image leaves a read-only mount point so a writer fails loudly, 
   guardDetachedNativeImageMountV1(undefined);guardDetachedNativeImageMountV1(join(base,"absent"));
   const file=join(base,"file");writeFileSync(file,"x");guardDetachedNativeImageMountV1(file);expect(lstatSync(file).mode&0o777).toBe(0o644);
  }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("a command that outlives its deadline or is cancelled is killed through the signal its runner receives, so its child never lives on",async()=>{
+ const{nativeImageBoundedRunnerV1,NativeImageCommandInterruptedV1}=await import("../🟦️.ts");
+ const signals:AbortSignal[]=[],hang=(_program:string,_args:readonly string[],signal?:AbortSignal)=>new Promise<string>(()=>{signals.push(signal!);});
+ const late=nativeImageBoundedRunnerV1(hang,{milliseconds:30});
+ await expect(late("/usr/sbin/diskutil",["image","attach"])).rejects.toBeInstanceOf(NativeImageCommandInterruptedV1);
+ expect(signals[0]!.aborted,"the deadline kills the child").toBe(true);
+ const outer=new AbortController(),cancelled=nativeImageBoundedRunnerV1(hang,{milliseconds:60000});
+ const waiting=cancelled("/usr/sbin/diskutil",["image","attach"],outer.signal);outer.abort();
+ await expect(waiting).rejects.toBeInstanceOf(NativeImageCommandInterruptedV1);
+ expect(signals[1]!.aborted,"a cancelled attach kills the child").toBe(true);
+ const quick=nativeImageBoundedRunnerV1(async()=>"ok",{milliseconds:60000});
+ expect(await quick("x",[])).toBe("ok");
 });

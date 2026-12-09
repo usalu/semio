@@ -1,0 +1,15 @@
+import{heapStats}from"bun:jsc";
+import{mkdtempSync,readFileSync,readdirSync,rmSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{join}from"node:path";
+const root=process.argv[2],mode=process.argv[3],suffix="🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🟨️.mjs";
+const base=import.meta.dirname.slice(0,import.meta.dirname.indexOf("/.🧬semio")),build=base+"/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/";
+const module=await import(mode==="staged"?import.meta.dirname+"/🗑️check/"+suffix:build+suffix);
+Bun.gc(true);const before=heapStats().heapSize;
+const graph=await module.loadClosureGraphV1(root);Bun.gc(true);const loaded=+((heapStats().heapSize-before)/1048576).toFixed(1);
+const out=mkdtempSync(join(tmpdir(),"equiv-"));
+await module.saveClosureGraphV1(graph,out);
+const head=readFileSync(join(out,"head.json"),"utf8");
+const chunks=readdirSync(join(out,"c")).length;
+console.log(JSON.stringify({mode,loadedMegabytes:loaded,heapMegabytes:+((heapStats().heapSize-before)/1048576).toFixed(1),headDigest:Bun.hash(head).toString(16),chunks}));
+rmSync(out,{recursive:true,force:true});

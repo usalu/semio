@@ -5,8 +5,21 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::Command;
 
-fn main() {
+fn main() -> std::process::ExitCode {
+    #[cfg(unix)]
+    {
+        let process: Vec<OsString> = std::env::args_os().collect();
+        if repo_cli::compiler_wrapper(&process) { return repo_cli::run_compiler_wrapper(); }
+    }
+    let process: Vec<String> = std::env::args_os().skip(1).map(|value| value.to_string_lossy().into_owned()).collect();
+    if let Some(code) = repo_cli::compiler_ingress::try_run(&process) { return std::process::ExitCode::from(code as u8); }
+    repository();
+    std::process::ExitCode::SUCCESS
+}
+
+fn repository() {
     let profile_mode = profile::initialize();
+    let _generation = finish_installation(repo_cli::installation::hold_running_generation());
     let _dispatch = profile::enter("cli.dispatch",None);
     let mut original: Vec<OsString> = profile::phase("boot.arguments",None,||std::env::args_os().skip(1).collect());
     match profile::phase("boot.installation",None,repo_cli::installation::dispatch_installed) {
@@ -32,10 +45,14 @@ fn main() {
         semio_framework_repo_workspace::select_repo_root(&cwd, Some(path)).unwrap_or_else(|error| refusal(&error))
     });
     if let Some(root) = &root {
-        entrypoint::bind_repository(root);
+        repo_cli::version::bind_repository(root);
         std::env::set_var("SEMIO_WORKSPACE_ROOT", root);
     }
     let argv: Vec<String> = arguments.iter().map(|value| value.to_string_lossy().into_owned()).collect();
+    if entrypoint::legacy_cache_lease_v1(&argv) {
+        eprintln!("The cache gc --lease route is not supported. / Der Pfad cache gc --lease wird nicht unterstützt.");
+        finish(2);
+    }
     let unicode_root = root.as_ref().is_none_or(|path| path.to_str().is_some());
     let fast = profile::phase("selection.fast",None,|| {
         unicode_root.then(|| repo_cli::version::show_fast_version(&argv)).flatten().map(|code|(code,"version"))
@@ -44,6 +61,14 @@ fn main() {
     if let Some((code,owner)) = fast {
         profile::mark("cli.fast.served",Some(owner));
         finish(code);
+    }
+    let gated = semio_framework_repo_consent_door::gate_root(root.clone(), || std::env::current_dir().ok().and_then(|cwd| semio_framework_repo_workspace::select_repo_root(&cwd, None).ok()));
+    if let Some(fault) = gated.as_ref().and_then(|root| semio_framework_repo_consent_door::gate(root, "cli")) {
+        eprintln!("{}", fault.line());
+        finish(4);
+    }
+    if arguments.iter().all(|value| value.to_str().is_some()) {
+        if let Some(code) = repo_cli::install_flight(&argv) { finish(code); }
     }
     let unicode_prefix = arguments.iter().take_while(|value| value.to_str().is_some()).count();
     let unicode = unicode_prefix == arguments.len();
@@ -88,13 +113,13 @@ fn main() {
         ("build" | "script" | "workspace", Some(runtime)) => {
             let mut binding = None;
             repo_cli::script_runtime::try_run(plan.kind, runtime, &mut binding)
-                .unwrap_or_else(|| handoff(backend().or_else(bootstrap_launcher), handoff_args, binding.as_ref()))
+                .unwrap_or_else(|| handoff(bootstrap_launcher(), handoff_args, binding.as_ref()))
         }
         ("build" | "script" | "workspace", None) => {
             let binding = if unicode_root {
                 repo_cli::script_runtime::verify_handoff().unwrap_or_else(|error| refusal(&error))
             } else { None };
-            handoff(backend().or_else(bootstrap_launcher), handoff_args, binding.as_ref())
+            handoff(bootstrap_launcher(), handoff_args, binding.as_ref())
         }
         _ if !unicode => {
             eprintln!("This command needs Unicode arguments. / Dieser Befehl benötigt Unicode-Argumente.");
@@ -105,7 +130,7 @@ fn main() {
             Ok(()) => 0,
             Err(error) => { eprintln!("{error}"); 1 }
         },
-        ("dashboard", _) => semio_framework_repo_dashboard::run_selected(&plan.arguments, root.as_deref()),
+        ("dashboard", _) => { repo_cli::fleet::install_ports(); semio_framework_repo_dashboard::run_selected(&plan.arguments, root.as_deref()) }
         _ => repo_cli::run_selected(&argv, root.as_deref()),
     };
     finish(code);
@@ -149,12 +174,12 @@ fn dispatch_private_worker(original: &[OsString]) {
         let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
         if let Some(code) = repo_cli::lease_status::worker::try_run(original, &stop) { std::process::exit(code); }
     }
-    if let Some(code) = repo_cli::typecheck::compiler::try_run(original) { std::process::exit(code); }
-    if let Some(code) = repo_cli::typecheck::local::try_run(original) { std::process::exit(code); }
+    if let Some(code) = semio_framework_repo_typecheck_command::compiler::try_run(original) { std::process::exit(code); }
+    if let Some(code) = semio_framework_repo_typecheck_command::local::try_run(original) { std::process::exit(code); }
     if let Some(code) = repo_cli::test_file_go::try_run(original) { std::process::exit(code); }
     if let Some(code) = repo_cli::run_test_file_cargo(original) { std::process::exit(code); }
     if let Some(code) = repo_cli::unit_plan::try_run(original) { std::process::exit(code); }
-    if let Some(code) = repo_cli::capacity_observation::try_worker(original) { finish(code); }
+    if let Some(code) = repo_cli::capacity_observation::try_worker(&repo_cli::script_runtime::CapacityRuntime, original) { finish(code); }
     if original.len() == 1 && original[0] == "--verify-graph-members-v1" {
         if let Some(stop) = repo_cli::observe_cache_verification_cancellation() {
             if let Some(code) = semio_framework_repo_graph_verify::try_run(original,&stop) { std::process::exit(code); }
@@ -189,16 +214,14 @@ fn refusal(text: &str) -> ! {
     finish(2)
 }
 
-fn finish_installation(result: std::io::Result<()>) {
-    if let Err(error) = result {
-        eprintln!("Repository installation unavailable / Repository-Installation nicht verfügbar: {error}");
-        finish(2);
+fn finish_installation<T>(result: std::io::Result<T>) -> T {
+    match result {
+        Ok(value) => value,
+        Err(error) => {
+            eprintln!("Repository installation unavailable / Repository-Installation nicht verfügbar: {error}");
+            finish(2);
+        }
     }
-}
-
-fn backend() -> Option<PathBuf> {
-    let file = std::env::current_exe().ok()?.canonicalize().ok()?.with_file_name(if cfg!(windows) { "repo-build.exe" } else { "repo-build" });
-    file.is_file().then_some(file)
 }
 
 #[cfg(unix)]

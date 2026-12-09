@@ -9,6 +9,7 @@ import { PARSER_REGION, PARSER_REGION_END, helpersBlock, refreshHelpers, withClo
 import { ParserFiles, appendParsers, identifiersOf, importStatements, ownsParser, parserFileText, pruneImports, specifierBetween, symbolTable, withoutModuleLines, type Binding, type ParserHomes } from "../📍️parser-files/🟦️.ts";
 import { parserKeyParts, type ParserKey } from "../🧾️parser-render/🟦️.ts";
 import { portable, type SourceStore } from "../🗂️documents/🟦️.ts";
+import { refuseSchemaV1 } from "../../📖️texts/🟦️.ts";
 
 //#region 🔖️Source
 
@@ -217,9 +218,9 @@ export class LeafWriter {
   private write(): void {
     let leafText = this.text(this.leaf);
     if (leafText.includes(PARSER_REGION)) {
-      if (existingHelper(leafText) !== this.helper) throw new Error(`the guard prefix of ${portable(this.root, this.leaf)} is not ${this.helper}`);
+      if (existingHelper(leafText) !== this.helper) throw refuseSchemaV1("invalid","parser-projection.the-guard-prefix-of-is-not",{portable:String(portable(this.root, this.leaf)),helper:String(this.helper)});
       const start = leafText.indexOf(PARSER_REGION), end = leafText.indexOf(PARSER_REGION_END, start);
-      if (end < 0) throw new Error(`the helper block of ${portable(this.root, this.leaf)} is unclosed`);
+      if (end < 0) throw refuseSchemaV1("failed","parser-projection.the-helper-block-of-is-unclosed",{portable:String(portable(this.root, this.leaf))});
       leafText = refreshHelpers(leafText, this.helper);
     } else if (this.leafBlocks.length > 0 || this.parsers.size > 0) this.leafBlocks.unshift(helpersBlock(this.helper));
     const table = symbolTable(this.sources, this.files.files);

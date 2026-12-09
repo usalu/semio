@@ -66,6 +66,7 @@
           "metadata": "lane.json",
           "size": "lane.size",
           "peaks": "lane.peaks",
+          "settled": "lane.settled",
           "builds": "lane.builds",
           "destination": "lane.ledger",
           "volumeMetadata": [
@@ -167,6 +168,7 @@
           "digestCharacters": 16,
           "attempts": 6,
           "settleMilliseconds": 250,
+          "lastGoodMaximumMilliseconds": 600000,
           "keepSnapshots": 4,
           "retainMilliseconds": 86400000,
           "maximumFiles": 4096,
@@ -281,6 +283,8 @@
           "liveMarkerStaleMilliseconds": 30000,
           "eventLogMaximumBytes": 4194304,
           "emergencyFreeBytes": 4294967296,
+          "collectAboveFreeBytes": 8589934592,
+          "watchMinimumGapBytes": 1073741824,
           "ballastFile": "ballast",
           "ballastBytes": 33554432,
           "watchClaim": "watch",
@@ -290,9 +294,7 @@
           "watchMaximumMilliseconds": 7200000,
           "watchStalledRounds": 10,
           "watchScanMilliseconds": 900000,
-          "recheckMilliseconds": 60000,
-          "unitStamp": "units.stamp",
-          "unitIntervalMilliseconds": 21600000
+          "recheckMilliseconds": 60000
         },
         "spill": {
           "description": "The bound of the spill folder (`w/spill`) that keeps the objects of a unit the host store refused until the fleet upload has read them. The folder lives on the image of the temporary directory, which the compilers and linkers need for their own scratch files, so it may hold at most `maximumBytes`, at most `sharePercent` of the volume, and never the last `keepFreePercent` of the volume; the least recently used entries beyond that go first. An entry younger than `protectMilliseconds`, or read within that time, belongs to a running build or upload and stays. A macOS image cannot be stretched while it is mounted and stays below 32 GiB, so the folder is bounded instead of grown.",
@@ -303,8 +305,8 @@
           "temporaryMilliseconds": 3600000
         },
         "laneUnits": {
-          "description": "The bound of the build units a lane keeps (`<profile>/build/<crate>/<hash>`). Peers edit sources constantly, so a crate collects several hash directories of one unit (same crate, same kind of target) and nothing else removes the ones no build uses any more while their lane is the lane of every build. The lane records when each of its last `recordedBuilds` builds started (`layout.builds`); a unit counts as referenced when a build since the start of the `referenceBuilds`-th most recent one used it (Cargo touches the fingerprint of every unit it plans, `-Z mtime-on-use`) or when anything used it within `graceMilliseconds`. A referenced unit of the same crate and kind that replaced it makes an unreferenced one superseded; before a build enters a lane that is at least `fillPercent` full, its superseded units are removed (oldest first), never those of a lane a build holds and never one a compiler locks or a build touched meanwhile. A lane without `referenceBuilds` recorded builds is not pruned, and a unit nothing replaced is never pruned here (it may be needed again). / Die Begrenzung der Build-Units einer Lane (`<Profil>/build/<Crate>/<Hash>`). Peers ändern Quellen laufend, daher sammelt ein Crate mehrere Hash-Verzeichnisse derselben Unit (gleiches Crate, gleiche Zielart), und nichts entfernt die, die kein Build mehr nutzt, solange ihre Lane die Lane jedes Builds ist. Die Lane vermerkt, wann ihre letzten `recordedBuilds` Builds begannen (`layout.builds`); eine Unit gilt als referenziert, wenn ein Build seit dem Beginn des `referenceBuilds`-letzten Builds sie nutzte (Cargo berührt den Fingerprint jeder geplanten Unit, `-Z mtime-on-use`) oder sie innerhalb von `graceMilliseconds` benutzt wurde. Eine referenzierte Unit desselben Crates und derselben Art, die sie ersetzt hat, macht eine unreferenzierte überholt; bevor ein Build eine Lane mit mindestens `fillPercent` Füllung betritt, werden ihre überholten Units entfernt (älteste zuerst), nie die einer Lane, die ein Build hält, und nie eine, die ein Compiler sperrt oder die ein Build zwischenzeitlich berührte. Eine Lane mit weniger als `referenceBuilds` vermerkten Builds wird nicht bereinigt, und eine Unit, die nichts ersetzt hat, wird hier nie entfernt (sie kann wieder gebraucht werden).",
-          "recordedBuilds": 8,
+          "description": "The bound of the build units a lane keeps (`<profile>/build/<crate>/<hash>`). Peers edit sources constantly, so a crate collects several hash directories of one unit (same crate, same kind of target) and nothing else removes the ones no build uses any more while their lane is the lane of every build. The lane records when each of its last `recordedBuilds` builds started (`layout.builds`); a unit counts as referenced when a build since the start of the `referenceBuilds`-th most recent one used it (Cargo touches the fingerprint of every unit it plans, `-Z mtime-on-use`) or when anything used it within `graceMilliseconds`. A referenced unit of the same crate and kind that replaced it makes an unreferenced one superseded; before a build enters a lane that is at least `fillPercent` full, its superseded units are removed (oldest first), never those of a lane a build holds and never one a compiler locks or a build touched meanwhile. A build that did not end on its own (its process died, the host killed its pass; `LaneBuilds.interruptedMs`) counts for no reference build, and a lane with a restart hold is not pruned, so the units a killed pass finished stay for the retry. A lane without `referenceBuilds` counted builds is not pruned, and a unit nothing replaced is never pruned here (it may be needed again). / Die Begrenzung der Build-Units einer Lane (`<Profil>/build/<Crate>/<Hash>`). Peers ändern Quellen laufend, daher sammelt ein Crate mehrere Hash-Verzeichnisse derselben Unit (gleiches Crate, gleiche Zielart), und nichts entfernt die, die kein Build mehr nutzt, solange ihre Lane die Lane jedes Builds ist. Die Lane vermerkt, wann ihre letzten `recordedBuilds` Builds begannen (`layout.builds`); eine Unit gilt als referenziert, wenn ein Build seit dem Beginn des `referenceBuilds`-letzten Builds sie nutzte (Cargo berührt den Fingerprint jeder geplanten Unit, `-Z mtime-on-use`) oder sie innerhalb von `graceMilliseconds` benutzt wurde. Eine referenzierte Unit desselben Crates und derselben Art, die sie ersetzt hat, macht eine unreferenzierte überholt; bevor ein Build eine Lane mit mindestens `fillPercent` Füllung betritt, werden ihre überholten Units entfernt (älteste zuerst), nie die einer Lane, die ein Build hält, und nie eine, die ein Compiler sperrt oder die ein Build zwischenzeitlich berührte. Ein Build, der nicht von selbst endete (sein Prozess starb, der Host beendete seinen Durchlauf; `LaneBuilds.interruptedMs`), zählt für keinen Referenzbuild, und eine Lane mit Neustart-Haltung wird nicht bereinigt, damit die von einem beendeten Durchlauf fertiggestellten Units für den Wiederholungsversuch bleiben. Eine Lane mit weniger als `referenceBuilds` gezählten Builds wird nicht bereinigt, und eine Unit, die nichts ersetzt hat, wird hier nie entfernt (sie kann wieder gebraucht werden).",
+          "recordedBuilds": 32,
           "referenceBuilds": 4,
           "fillPercent": 60,
           "graceMilliseconds": 900000
@@ -340,7 +342,6 @@
           "listedCrates": 16,
           "listedHolders": 4,
           "restartHoldMilliseconds": 1800000,
-          "twinWaitMilliseconds": 300000,
           "twinNoticeMilliseconds": 60000,
           "machineStore": "rust",
           "reserved": [
@@ -357,7 +358,34 @@
           },
           "recentMilliseconds": 43200000,
           "flavourPattern": "^[a-z0-9-]{1,16}$",
+          "orphanGraceMilliseconds": 900000,
+          "holder": {
+            "idleMilliseconds": 7200000
+          },
+          "maximumLanesPerWorkspace": 4,
           "catalogClaim": "pool-catalog"
+        },
+        "incremental": {
+          "variable": "CARGO_INCREMENTAL",
+          "default": "off",
+          "defaultPurpose": "verify",
+          "purposes": {
+            "verify": "off",
+            "dev": "on"
+          },
+          "subcommands": {
+            "run": "dev"
+          },
+          "values": {
+            "on": "1",
+            "off": "0"
+          }
+        },
+        "growth": {
+          "marginBasisPoints": 2500,
+          "reclaimRounds": 4,
+          "reclaimWaitMilliseconds": 120000,
+          "reclaimPollMilliseconds": 500
         },
         "retention": {
           "ledger": "semio-cargo-provenance",
@@ -398,6 +426,18 @@
           "en": "[repo cargo] lane pool trimmed to its bound ({count} lanes, {quotaMib} MiB): removed {removed} idle lane(s)",
           "de": "[repo cargo] Lane-Pool auf seine Grenze gekürzt ({count} Lanes, {quotaMib} MiB): {removed} ruhende Lane(s) entfernt"
         },
+        "orphanLanesReaped": {
+          "en": "[repo cargo] removed {count} orphaned lane(s) ({lanes}): no lane.json, no holder and unused for over {minutes} min (killed build leftovers), {freedMib} MiB freed",
+          "de": "[repo cargo] {count} verwaiste Lane(s) ({lanes}) entfernt: kein lane.json, kein Halter und seit über {minutes} Min. unbenutzt (Reste abgebrochener Builds), {freedMib} MiB frei"
+        },
+        "laneWorkspaceCapped": {
+          "en": "[repo cargo] workspace {workspace} holds more than {maximum} lanes: removed {count} idle lane(s) ({lanes}), oldest use first, {freedMib} MiB freed",
+          "de": "[repo cargo] Workspace {workspace} hält mehr als {maximum} Lanes: {count} ruhende Lane(s) ({lanes}) entfernt, zuletzt benutzte zuletzt, {freedMib} MiB frei"
+        },
+        "lanesEvictedForSpace": {
+          "en": "[repo cargo] the host volume has {freeGib} GiB free, below {gateGib} GiB: removed {count} idle lane(s) ({lanes}), oldest use first, never a lane a live process holds",
+          "de": "[repo cargo] Das Hostvolume hat {freeGib} GiB frei, weniger als {gateGib} GiB: {count} ruhende Lane(s) ({lanes}) entfernt, zuletzt benutzte zuletzt, nie eine Lane, die ein lebender Prozess hält"
+        },
         "poolCannotHold": {
           "en": "[repo cargo] the lanes of build flavour {flavour} need {needMib} MiB but the compiler image holds {imageMib} MiB below its high-water mark; no lane was removed, the build continues and refills from the shared unit cache (enlarge the image or build a smaller flavour)",
           "de": "[repo cargo] Die Lanes der Build-Variante {flavour} brauchen {needMib} MiB, das Compiler-Image fasst unterhalb seiner Hochwassermarke aber nur {imageMib} MiB; es wurde keine Lane entfernt, der Build läuft weiter und füllt sich aus dem gemeinsamen Unit-Cache (Image vergrößern oder eine kleinere Variante bauen)"
@@ -407,16 +447,12 @@
           "de": "[repo cargo] Alle {live} aktiven Lanes sind beansprucht (Maximum {maximum}); gehalten von {holders}; warte auf eine freie Lane"
         },
         "poolSameCrates": {
-          "en": "[repo cargo] lane {lane} already builds the same crates for you (held by {holders}); waiting for that running build (checked alive by pid and start time) for at most {bound} s instead of starting a second copy of the same build outputs",
-          "de": "[repo cargo] Lane {lane} baut bereits dieselben Crates für dich (gehalten von {holders}); warte höchstens {bound} s auf diesen laufenden Build (Lebendigkeit nach pid und Startzeit geprüft), statt eine zweite Kopie derselben Build-Ergebnisse zu beginnen"
+          "en": "[repo cargo] lane {lane} already builds the same crates for you (held by {holders}); waiting for that running build for as long as it lives (checked alive by pid and start time) instead of starting a second copy of the same build outputs; cancel to stop waiting",
+          "de": "[repo cargo] Lane {lane} baut bereits dieselben Crates für dich (gehalten von {holders}); warte auf diesen laufenden Build, solange er lebt (Lebendigkeit nach pid und Startzeit geprüft), statt eine zweite Kopie derselben Build-Ergebnisse zu beginnen; abbrechen beendet das Warten"
         },
         "poolSameCratesWaiting": {
-          "en": "[repo cargo] still waiting {seconds} s of at most {bound} s for the running build on lane {lane} (held by {holders}); this process holds its leases and capacity grant meanwhile and starts its own lane when the bound passes",
-          "de": "[repo cargo] warte seit {seconds} s von höchstens {bound} s auf den laufenden Build der Lane {lane} (gehalten von {holders}); dieser Prozess hält währenddessen seine Leases und Kapazitätszusage und beginnt nach Ablauf der Grenze eine eigene Lane"
-        },
-        "poolSameCratesGaveUp": {
-          "en": "[repo cargo] the build on lane {lane} (held by {holders}) did not finish within {bound} s: not waiting any longer, starting an own lane that fills from the shared unit cache",
-          "de": "[repo cargo] der Build der Lane {lane} (gehalten von {holders}) wurde nicht innerhalb von {bound} s fertig: warte nicht länger und beginne eine eigene Lane, die sich aus dem gemeinsamen Unit-Cache füllt"
+          "en": "[repo cargo] still waiting {seconds} s for the running build on lane {lane} (held by {holders}); this process holds its leases and capacity grant meanwhile and continues from the outputs of that build once it ends",
+          "de": "[repo cargo] warte seit {seconds} s auf den laufenden Build der Lane {lane} (gehalten von {holders}); dieser Prozess hält währenddessen seine Leases und Kapazitätszusage und macht mit den Ergebnissen dieses Builds weiter, sobald er endet"
         },
         "poolAdmitted": {
           "en": "[repo cargo] retired {count} idle lane(s) ({lanes}) to admit a new lane: the host volume or the lane image budget had no room (host free now {freeGib} GiB)",
@@ -439,8 +475,8 @@
           "de": "[repo cargo] Die Produkt-Lane {lane} ist exklusiv und gehalten von {holders} ({live} von höchstens {maximum} Lanes sind belegt, die Grenze ist also diese eine Lane und nicht der Pool); warte auf ihren Halter"
         },
         "collected": {
-          "en": "[repo cargo] unit cache cleanup removed {lanes} lane(s), {incremental} incremental set(s), {sessions} incremental session(s) and {units} build unit(s)",
-          "de": "[repo cargo] Unit-Cache-Bereinigung entfernte {lanes} Lane(s), {incremental} Inkrementsatz/-sätze, {sessions} Inkrementsitzung(en) und {units} Build-Einheit(en)"
+          "en": "[repo cargo] unit cache cleanup removed {lanes} lane(s), {incremental} incremental set(s), {sessions} incremental session(s) and {mebibytes} MiB of build output",
+          "de": "[repo cargo] Unit-Cache-Bereinigung entfernte {lanes} Lane(s), {incremental} Inkrementsatz/-sätze, {sessions} Inkrementsitzung(en) und {mebibytes} MiB Build-Ausgabe"
         },
         "collector": {
           "en": "[repo cargo] the compiler image is {usedPercent} % full (high-water mark {highPercent} %); a low-priority unit cache collector was started in the background",
@@ -491,8 +527,8 @@
           "de": "[repo cargo] Der in {variable} genannte Job-Token-Pool ist für diesen Prozess nicht erreichbar ({reason}); der Befehl läuft auf seinem eigenen einzelnen Job-Slot, statt mehr Jobs zu starten als zugelassen wurden"
         },
         "outOfSpace": {
-          "en": "[repo cargo] the compiler image ran out of space ({freeGib} GiB free of {volumeGib} GiB); cleaned up {lanes} lane(s), {incremental} incremental set(s), {sessions} incremental session(s) and {units} build unit(s) and retrying the command once",
-          "de": "[repo cargo] Im Compiler-Image ist der Platz ausgegangen ({freeGib} GiB frei von {volumeGib} GiB); {lanes} Lane(s), {incremental} Inkrementsatz/-sätze, {sessions} Inkrementsitzung(en) und {units} Build-Einheit(en) bereinigt, der Befehl wird einmal wiederholt"
+          "en": "[repo cargo] the compiler image ran out of space ({freeGib} GiB free of {volumeGib} GiB); cleaned up {lanes} lane(s), {incremental} incremental set(s), {sessions} incremental session(s) and {mebibytes} MiB of build output and retrying the command once",
+          "de": "[repo cargo] Im Compiler-Image ist der Platz ausgegangen ({freeGib} GiB frei von {volumeGib} GiB); {lanes} Lane(s), {incremental} Inkrementsatz/-sätze, {sessions} Inkrementsitzung(en) und {mebibytes} MiB Build-Ausgabe bereinigt, der Befehl wird einmal wiederholt"
         },
         "laneFullGrows": {
           "en": "[repo cargo] lane {lane} is full: its image holds {usedGib} GiB of {capacityGib} GiB and nothing in it was reclaimable; the observed peak is recorded and the image grows to {targetGib} GiB when no build holds it, so run the command again",
@@ -505,6 +541,18 @@
         "laneFullCapped": {
           "en": "[repo cargo] lane {lane} is full and cannot grow ({reason}): its image holds {usedGib} GiB of {capacityGib} GiB and nothing in it was reclaimable; the lane is kept with its compiled units, narrow the crate set or raise the rust share of the machine budget",
           "de": "[repo cargo] Lane {lane} ist voll und kann nicht wachsen ({reason}): ihr Image belegt {usedGib} GiB von {capacityGib} GiB und nichts darin war freigebbar; die Lane bleibt mit ihren kompilierten Einheiten erhalten, die Crate-Menge verkleinern oder den Rust-Anteil des Maschinenbudgets erhöhen"
+        },
+        "laneGrowthRefused": {
+          "en": "[repo cargo] lane {lane} was not started: its crate set grew to about {projectedGib} GiB in earlier runs (incremental compilation: {incremental}), it holds {laneGib} GiB now and needs about {growthGib} GiB more (the {marginPercent}% safety margin on the remaining growth included), but image {image} has only {freeGib} GiB free of {volumeGib} GiB (floor {floorGib} GiB) and {shortfallGib} GiB are still missing after reclaiming from idle lanes, stale incremental sets and targets; wait for the running lanes, narrow the crate set or raise the rust partition in the budget policy",
+          "de": "[repo cargo] Lane {lane} wurde nicht gestartet: ihre Crate-Menge wuchs in früheren Läufen auf etwa {projectedGib} GiB (inkrementelle Kompilierung: {incremental}), sie belegt jetzt {laneGib} GiB und braucht etwa {growthGib} GiB mehr (die Sicherheitsreserve von {marginPercent}% auf das verbleibende Wachstum eingerechnet), aber das Image {image} hat nur {freeGib} GiB frei von {volumeGib} GiB (Untergrenze {floorGib} GiB) und {shortfallGib} GiB fehlen weiterhin nach dem Freigeben untätiger Lanes, veralteter Inkrementsätze und Targets; auf die laufenden Lanes warten, die Crate-Menge verkleinern oder die Rust-Partition in der Budget-Richtlinie vergrößern"
+        },
+        "laneGrowthReclaimed": {
+          "en": "[repo cargo] lane {lane} needs about {growthGib} GiB more but image {image} has {freeGib} GiB free of {volumeGib} GiB: dropped {droppedGib} GiB of its own incremental state (incremental compilation: {incremental}) and reclaimed {reclaimedGib} GiB from idle lanes before compiling",
+          "de": "[repo cargo] Lane {lane} braucht etwa {growthGib} GiB mehr, das Image {image} hat aber {freeGib} GiB frei von {volumeGib} GiB: {droppedGib} GiB eigenen Inkrementzustand verworfen (inkrementelle Kompilierung: {incremental}) und {reclaimedGib} GiB aus untätigen Lanes freigegeben, bevor kompiliert wird"
+        },
+        "laneOutOfSpace": {
+          "en": "[repo cargo] compiling {crate} in lane {lane} ran out of space in image {image} (No space left on device, {freeGib} GiB free of {volumeGib} GiB, lane holds {laneGib} GiB); this is a full image, not a compiler fault: wait for the running lanes or run `repo cache gc`, then repeat the command",
+          "de": "[repo cargo] Beim Kompilieren von {crate} in Lane {lane} ging im Image {image} der Platz aus (No space left on device, {freeGib} GiB frei von {volumeGib} GiB, Lane belegt {laneGib} GiB); das ist ein volles Image, kein Compilerfehler: auf die laufenden Lanes warten oder `repo cache gc` ausführen und den Befehl wiederholen"
         },
         "stillFull": {
           "en": "[repo cargo] the compiler image is still full after the cleanup ({freeGib} GiB free of {volumeGib} GiB): the running lanes of other commands hold the space; wait for them or raise the rust partition in the budget policy",
@@ -566,7 +614,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
-          "not": { "enum": [".", ".."] },
+          "not": {
+            "enum": [
+              ".",
+              ".."
+            ]
+          },
           "pattern": "^[^/\\\\]+$"
         },
         "sha256": {
@@ -893,14 +946,53 @@
     "AttemptEvidenceV1": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["attempt", "outcomes", "eventOutcomes", "bypassReasons", "entryMissReasons", "unsharedReasons"],
+      "required": [
+        "attempt",
+        "outcomes",
+        "eventOutcomes",
+        "bypassReasons",
+        "entryMissReasons",
+        "unsharedReasons"
+      ],
       "properties": {
-        "attempt": {"$ref": "#/definitions/Digest"},
-        "outcomes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
-        "eventOutcomes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
-        "bypassReasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
-        "unsharedReasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
-        "entryMissReasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+        "attempt": {
+          "$ref": "#/definitions/Digest"
+        },
+        "outcomes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "eventOutcomes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "bypassReasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "unsharedReasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "entryMissReasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       }
     },
     "Event": {
@@ -998,7 +1090,16 @@
       }
     },
     "EntryMissReason": {
-      "enum": ["absent", "unreadable", "invalid-entry", "missing-output", "changed-dependency", "changed-environment", "missing-object", "restore-failed"]
+      "enum": [
+        "absent",
+        "unreadable",
+        "invalid-entry",
+        "missing-output",
+        "changed-dependency",
+        "changed-environment",
+        "missing-object",
+        "restore-failed"
+      ]
     },
     "Lookup": {
       "type": "object",
@@ -1051,7 +1152,9 @@
           "type": "array",
           "uniqueItems": true,
           "maxItems": 8,
-          "items": { "$ref": "#/definitions/EntryMissReason" }
+          "items": {
+            "$ref": "#/definitions/EntryMissReason"
+          }
         },
         "components": {
           "type": "object",
@@ -1298,7 +1401,7 @@
       }
     },
     "LaneBuilds": {
-      "description": "The builds file beside a lane (`lane.builds`): when each of its last builds started, newest first, at most `laneUnits.recordedBuilds`; the evidence of which units a build since then used. / Die Builddatei neben einer Lane (`lane.builds`): wann ihre letzten Builds begannen, neueste zuerst, höchstens `laneUnits.recordedBuilds`; der Beleg, welche Units ein Build seither nutzte.",
+      "description": "The builds file beside a lane (`lane.builds`): when each of its last builds started, newest first, at most `laneUnits.recordedBuilds`; the evidence of which units a build since then used, without the builds listed in `interruptedMs`. / Die Builddatei neben einer Lane (`lane.builds`): wann ihre letzten Builds begannen, neueste zuerst, höchstens `laneUnits.recordedBuilds`; der Beleg, welche Units ein Build seither nutzte, ohne die in `interruptedMs` genannten Builds.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1310,6 +1413,14 @@
           "const": 1
         },
         "startedMs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "interruptedMs": {
+          "description": "The starts among `startedMs` of builds that did not end on their own (their process died, the host killed their pass): they count for no reference build, so the units they finished stay referenced until `referenceBuilds` builds that did end have followed. / Die Starts unter `startedMs` von Builds, die nicht von selbst endeten (ihr Prozess starb, der Host beendete ihren Durchlauf): sie zählen für keinen Referenzbuild, die von ihnen fertiggestellten Units bleiben daher referenziert, bis `referenceBuilds` von selbst beendete Builds gefolgt sind.",
           "type": "array",
           "items": {
             "type": "integer",
@@ -1524,6 +1635,160 @@
         }
       }
     },
+    "HolderLeaseVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "activityAgeMs", "activeDescendants", "idleMilliseconds", "leased"],
+      "properties": {
+        "name": {"type": "string"},
+        "activityAgeMs": {"type": "integer", "minimum": 0},
+        "activeDescendants": {"type": "integer", "minimum": 0},
+        "idleMilliseconds": {"type": "integer", "minimum": 1},
+        "leased": {"type": "boolean"}
+      }
+    },
+    "HolderTableVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "table", "root", "activeDescendants"],
+      "properties": {
+        "name": {"type": "string"},
+        "table": {"type": "string"},
+        "root": {"type": "integer", "minimum": 1},
+        "activeDescendants": {"type": "integer", "minimum": 0}
+      }
+    },
+    "LaneGrowthVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "input",
+        "verdict",
+        "growthBytes",
+        "dropBytes",
+        "shortfallBytes"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "volumeBytes",
+            "freeBytes",
+            "floorBytes",
+            "laneBytes",
+            "laneIncrementalBytes",
+            "incremental",
+            "settledBytes",
+            "peakBytes"
+          ],
+          "properties": {
+            "volumeBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "freeBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "floorBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "laneBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "laneIncrementalBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "incremental": {
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "settledBytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "peakBytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "verdict": {
+          "enum": [
+            "admit",
+            "short"
+          ]
+        },
+        "growthBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dropBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "shortfallBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "IncrementalModeVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "subcommand",
+        "purpose",
+        "mode",
+        "value"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "subcommand": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "purpose": {
+          "enum": [
+            "verify",
+            "dev"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "on",
+            "off"
+          ]
+        },
+        "value": {
+          "enum": [
+            "0",
+            "1"
+          ]
+        }
+      }
+    },
     "OutOfSpaceVector": {
       "type": "object",
       "additionalProperties": false,
@@ -1715,6 +1980,7 @@
             "maxLength": 4096
           }
         },
+        "sourceCutDigest": {"$ref": "#/definitions/Digest"},
         "toolchain": {
           "$ref": "#/definitions/Digest"
         }

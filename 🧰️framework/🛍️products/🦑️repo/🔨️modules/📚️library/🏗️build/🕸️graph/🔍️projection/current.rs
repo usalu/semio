@@ -41,3 +41,84 @@ pub fn read_project(workspace:&Path, budget:&Path, backend:GraphStoreBackend, na
             .map_err(|code|match code {130=>HeadError::Cancelled,2=>HeadError::Corrupt,_=>HeadError::Unsupported})
     })
 }
+
+/// 🗓️ Plans the single task and its dependency closure from the verified project frames of the sealed generation; `execute` also answers each planned task's declaration. Each round reads only the frames it newly asks for and keeps the validated projects of the earlier rounds in a cache; each round of the demand adds the projects the plan reaches and does not yet hold, until the plan is closed.
+pub fn read_task_plan(workspace:&Path, budget:&Path, backend:GraphStoreBackend, plan:&semio_framework_repo_task_model::run_many_request::pinned_plan::Plan, execute:bool,
+    deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
+    let single=plan.single.as_ref().ok_or(HeadError::Unsupported)?;
+    let mut names=vec![single.project.clone()];
+    let cache=std::cell::RefCell::new(super::assembly::task_plan::Cache::default());
+    for _ in 0..64 {
+        let missing=std::cell::RefCell::new(Vec::new());
+        let loaded:Vec<&str>=names.iter().map(String::as_str).collect();
+        let read=current_assembly::read(workspace,budget,backend,current_assembly::OutputScope::Frames {names:&loaded},deadline,cancelled,progress,None,|frames,manifest,_,limit,stop|{
+            super::assembly::task_plan::render(frames,manifest,single,plan.request.clone(),execute,limit,&missing,&cache,stop)
+                .map_err(|code|match code {130=>HeadError::Cancelled,2=>HeadError::Corrupt,_=>HeadError::Unsupported})
+        });
+        let missing=missing.into_inner();
+        if !matches!(read,Err(HeadError::Unsupported)) || missing.is_empty() { return read; }
+        names=missing;
+    }
+    Err(HeadError::Unsupported)
+}
+
+/// 📥️ Projects the declared inputs of one task from the authenticated whole current graph.
+pub fn read_task_inputs(workspace:&Path, budget:&Path, backend:GraphStoreBackend, target:&str, deadline:Instant,
+    cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
+    let (project,task)=target.split_once(':').map(|(project,task)|(project.to_owned(),task.split(':').next().unwrap_or_default().to_owned())).ok_or(HeadError::Unsupported)?;
+    current_assembly::read(workspace, budget, backend, current_assembly::OutputScope::WholeStdout, deadline, cancelled, progress, None, |frames,manifest,registry,limit,cancelled| {
+        let mut output = Output { bytes:Vec::new(),limit };
+        super::assembly::reconstruct_current(frames, &mut output, manifest, registry, limit, cancelled)
+            .map_err(|status| match status { 130=>HeadError::Cancelled, 2=>HeadError::Corrupt, _=>HeadError::Unsupported })?;
+        let graph:serde_json::Value=serde_json::from_slice(&output.bytes).map_err(|_|HeadError::Corrupt)?;
+        let planning=planning_graph(&graph,&project,&task,cancelled)?;
+        let answer=semio_framework_repo_task_model::task_inputs(&planning.0,&serde_json::json!({"target":target,"projectOrder":planning.1,"targetOrder":planning.2}),75,cancelled)
+            .map_err(|status| if status==130 {HeadError::Cancelled} else {HeadError::Unsupported})?;
+        let answer:serde_json::Value=serde_json::from_slice(&answer).map_err(|_|HeadError::Corrupt)?;
+        answer["document"].as_str().map(str::to_owned).ok_or(HeadError::Unsupported)
+    })
+}
+
+fn planning_graph(graph:&serde_json::Value, project:&str, task:&str, cancelled:&dyn Fn()->bool) -> Result<(serde_json::Value,Vec<String>,Vec<String>),HeadError> {
+    use serde_json::{json,Map,Value};
+    let owners=graph["projects"].as_object().ok_or(HeadError::Corrupt)?;
+    let (mut projects,mut order,mut targets_order)=(Map::new(),Vec::new(),Vec::<String>::new());
+    for (name,owner) in owners {
+        if cancelled() { return Err(HeadError::Cancelled); }
+        projects.insert(name.clone(),planning_project(owner,&|key|name==project && key==task,&mut targets_order)?);
+        order.push(name.clone());
+    }
+    let dependencies:Vec<Value>=graph["dependencies"].as_array().ok_or(HeadError::Corrupt)?.iter().map(|edge|json!({"source":edge["source"],"target":edge["target"]})).collect();
+    let mut result=Map::new();
+    result.insert("version".into(),graph["version"].clone());
+    result.insert("projects".into(),Value::Object(projects));
+    result.insert("dependencies".into(),Value::Array(dependencies));
+    if let Some(inputs)=graph.get("namedInputs") { result.insert("namedInputs".into(),inputs.clone()); }
+    Ok((Value::Object(result),order,targets_order))
+}
+
+/// 🗓️ The planner's view of one project: its dependency, execution-kind and build-mode facts, with the declared inputs of the targets `inputs` selects.
+pub(crate) fn planning_project(owner:&serde_json::Value, inputs:&dyn Fn(&str)->bool, targets_order:&mut Vec<String>) -> Result<serde_json::Value,HeadError> {
+    use serde_json::{json,Map,Value};
+    let mut targets=Map::new();
+    for (key,target) in owner["targets"].as_object().ok_or(HeadError::Corrupt)? {
+        let mut row=Map::new();
+        for field in ["configurations","continuous","defaultConfiguration","dependsOn"] { if let Some(value)=target.get(field) { row.insert(field.into(),value.clone()); } }
+        if let Some(execution)=target.get("execution").and_then(Value::as_object) {
+            row.insert("execution".into(),Value::Object(["program","command","commands"].into_iter().filter(|key|execution.contains_key(*key)).map(|key|(key.to_owned(),Value::Null)).collect()));
+        }
+        if inputs(key) { if let Some(inputs)=target.get("inputs") { row.insert("inputs".into(),inputs.clone()); } }
+        if let Some(semio)=target["metadata"].get("semio") {
+            let mut exposed=json!({"semio":{"buildMode":{}}});
+            if let Some(arguments)=semio.get("arguments") { exposed["semio"]["arguments"]=arguments.clone(); }
+            if let Some(fixed)=semio["buildMode"].get("fixed") { exposed["semio"]["buildMode"]["fixed"]=fixed.clone(); }
+            row.insert("metadata".into(),exposed);
+        }
+        if !targets_order.contains(key) { targets_order.push(key.clone()); }
+        targets.insert(key.clone(),Value::Object(row));
+    }
+    let mut row=Map::new();
+    for field in ["root","tags","namedInputs"] { if let Some(value)=owner.get(field) { row.insert(field.into(),value.clone()); } }
+    row.insert("targets".into(),Value::Object(targets));
+    Ok(Value::Object(row))
+}

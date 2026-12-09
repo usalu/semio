@@ -50,7 +50,7 @@ test("each requested directory is visited once and a replaced directory is refus
   expect(oracle.status).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(fixture.refusedDirectories);
   for(const row of fixture.refusedDirectories){
    await expect(withArtifactRelativeDirectoryV1(base,()=>{},root=>visitProtectedArtifactInputDirectoriesV1(root,[row.path],async()=>{}))).rejects.toThrow(
-    `Actual same-device immutable input directory required at ${JSON.stringify(row.component)} (observed ${row.observed})`
+    "actual-same-device-immutable-input-directory-required"
    );
   }
  }finally{rmSync(base,{recursive:true,force:true});}

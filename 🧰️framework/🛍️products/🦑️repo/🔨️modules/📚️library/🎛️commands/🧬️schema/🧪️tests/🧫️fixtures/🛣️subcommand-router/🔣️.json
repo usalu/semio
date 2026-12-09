@@ -1,0 +1,86 @@
+{
+ "plans": [
+  {
+   "segments": [
+    "generate"
+   ],
+   "owner": [
+    "generate"
+   ]
+  },
+  {
+   "segments": [
+    "generate",
+    "--check"
+   ],
+   "owner": [
+    "generate",
+    "--check"
+   ]
+  },
+  {
+   "segments": [
+    "check",
+    "--report",
+    "out.json"
+   ],
+   "owner": [
+    "check",
+    "--report",
+    "out.json"
+   ]
+  },
+  {
+   "segments": [
+    "runtime-graph",
+    "x"
+   ],
+   "owner": [
+    "runtime-graph",
+    "x"
+   ]
+  },
+  {
+   "segments": [
+    "twins",
+    "check",
+    "--strict"
+   ],
+   "owner": [
+    "twins",
+    "check",
+    "--strict"
+   ]
+  },
+  {
+   "segments": [
+    "test"
+   ],
+   "owner": [
+    "test"
+   ]
+  },
+  {
+   "segments": [],
+   "refusal": "unknown schema subcommand: undefined (expected audit | check | compile | docs | entries | generate | oracle | parsers | test | twins | verify)."
+  },
+  {
+   "segments": [
+    "bogus"
+   ],
+   "refusal": "unknown schema subcommand: \"bogus\" (expected audit | check | compile | docs | entries | generate | oracle | parsers | test | twins | verify)."
+  },
+  {
+   "segments": [
+    "--help"
+   ],
+   "refusal": "unknown schema subcommand: \"--help\" (expected audit | check | compile | docs | entries | generate | oracle | parsers | test | twins | verify)."
+  },
+  {
+   "segments": [
+    "list"
+   ],
+   "refusal": "unknown schema subcommand: \"list\" (expected audit | check | compile | docs | entries | generate | oracle | parsers | test | twins | verify)."
+  }
+ ]
+}

@@ -1,0 +1,2607 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "name": "a valid rule",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "u/l",
+            "pattern": "^[a-z0-9]{1,12}$",
+            "needBytes": 8589934592
+          },
+          {
+            "prefix": "j",
+            "pattern": "^[0-9a-f]{20}$",
+            "needBytes": 2147483648
+          }
+        ]
+      },
+      "value": true
+    },
+    {
+      "name": "a rule with a maximum image",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "u/l",
+            "pattern": "^[a-z0-9]{1,12}$",
+            "needBytes": 8589934592
+          },
+          {
+            "prefix": "j",
+            "pattern": "^[0-9a-f]{20}$",
+            "needBytes": 2147483648
+          }
+        ],
+        "maximumImageBytes": 8589934592
+      },
+      "value": true
+    },
+    {
+      "name": "a root at the mount root",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "",
+            "pattern": "^[a-z]+$",
+            "needBytes": 1073741824
+          }
+        ]
+      },
+      "value": true
+    },
+    {
+      "name": "a missing field",
+      "rule": {
+        "enabled": true,
+        "roots": [
+          {
+            "prefix": "u/l",
+            "pattern": "^[a-z0-9]{1,12}$",
+            "needBytes": 8589934592
+          },
+          {
+            "prefix": "j",
+            "pattern": "^[0-9a-f]{20}$",
+            "needBytes": 2147483648
+          }
+        ]
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "an unknown field",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "u/l",
+            "pattern": "^[a-z0-9]{1,12}$",
+            "needBytes": 8589934592
+          },
+          {
+            "prefix": "j",
+            "pattern": "^[0-9a-f]{20}$",
+            "needBytes": 2147483648
+          }
+        ],
+        "extra": 1
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "a headroom above its maximum",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 1001,
+        "roots": [
+          {
+            "prefix": "u/l",
+            "pattern": "^[a-z0-9]{1,12}$",
+            "needBytes": 8589934592
+          },
+          {
+            "prefix": "j",
+            "pattern": "^[0-9a-f]{20}$",
+            "needBytes": 2147483648
+          }
+        ]
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "a reserve of zero",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "u/l",
+            "pattern": "^[a-z0-9]{1,12}$",
+            "needBytes": 8589934592
+          },
+          {
+            "prefix": "j",
+            "pattern": "^[0-9a-f]{20}$",
+            "needBytes": 2147483648
+          }
+        ]
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "a maximum image below one gibibyte",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "u/l",
+            "pattern": "^[a-z0-9]{1,12}$",
+            "needBytes": 8589934592
+          },
+          {
+            "prefix": "j",
+            "pattern": "^[0-9a-f]{20}$",
+            "needBytes": 2147483648
+          }
+        ],
+        "maximumImageBytes": 1073741823
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "no roots",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": []
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "nine roots",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "r0",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "r1",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "r2",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "r3",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "r4",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "r5",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "r6",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "r7",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "r8",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          }
+        ]
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "an unanchored pattern",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "a",
+            "pattern": "[a-z]+",
+            "needBytes": 1073741824
+          }
+        ]
+      },
+      "error": "Anchored shard key pattern required: [a-z]+"
+    },
+    {
+      "name": "a prefix with an empty segment",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "a//b",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          }
+        ]
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "a prefix that starts with a dot",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": ".a",
+            "pattern": "^[a-z]$",
+            "needBytes": 1073741824
+          }
+        ]
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "a need below one mebibyte",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "a",
+            "pattern": "^[a-z]$",
+            "needBytes": 1048575
+          }
+        ]
+      },
+      "error": "Closed image shard rule required"
+    },
+    {
+      "name": "equal prefixes overlap",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "a/b",
+            "pattern": "^[a-z]+$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "a/b",
+            "pattern": "^[0-9]+$",
+            "needBytes": 1073741824
+          }
+        ]
+      },
+      "error": "Disjoint shard roots required: a/b and a/b"
+    },
+    {
+      "name": "a root below a root whose pattern leads to it overlaps",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "a",
+            "pattern": "^[a-z]+$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "a/bc",
+            "pattern": "^[0-9]+$",
+            "needBytes": 1073741824
+          }
+        ]
+      },
+      "error": "Disjoint shard roots required: a and a/bc"
+    },
+    {
+      "name": "a root below a root whose pattern does not lead to it is fine",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "a",
+            "pattern": "^[0-9]+$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "a/bc",
+            "pattern": "^[0-9]+$",
+            "needBytes": 1073741824
+          }
+        ]
+      },
+      "value": true
+    },
+    {
+      "name": "a root above a root overlaps by its prefix",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "roots": [
+          {
+            "prefix": "a/bc",
+            "pattern": "^[0-9]+$",
+            "needBytes": 1073741824
+          },
+          {
+            "prefix": "a",
+            "pattern": "^[bc]+$",
+            "needBytes": 1073741824
+          }
+        ]
+      },
+      "error": "Disjoint shard roots required: a and a/bc"
+    }
+  ],
+  "folds": [
+    {
+      "name": "an empty log",
+      "events": [],
+      "live": []
+    },
+    {
+      "name": "births, growth, shrink and retirement",
+      "events": [
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 4294967296,
+          "atMs": 1
+        },
+        {
+          "type": "born",
+          "id": "pb",
+          "key": "pb",
+          "root": 0,
+          "path": "u/l/pb",
+          "capacityBytes": 8589934592,
+          "atMs": 1
+        },
+        {
+          "type": "grown",
+          "id": "pa",
+          "capacityBytes": 6442450944,
+          "atMs": 2
+        },
+        {
+          "type": "grown",
+          "id": "pa",
+          "capacityBytes": 5368709120,
+          "atMs": 3
+        },
+        {
+          "type": "shrunk",
+          "id": "pb",
+          "capacityBytes": 5368709120,
+          "atMs": 4
+        },
+        {
+          "type": "shrunk",
+          "id": "pb",
+          "capacityBytes": 7516192768,
+          "atMs": 5
+        },
+        {
+          "type": "retired",
+          "id": "pa",
+          "atMs": 6
+        }
+      ],
+      "live": [
+        {
+          "id": "pb",
+          "key": "pb",
+          "root": 0,
+          "path": "u/l/pb",
+          "capacityBytes": 5368709120
+        }
+      ]
+    },
+    {
+      "name": "a repeated birth of the same key is idempotent",
+      "events": [
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 4294967296,
+          "atMs": 1
+        },
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 9663676416,
+          "atMs": 1
+        }
+      ],
+      "live": [
+        {
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 4294967296
+        }
+      ]
+    },
+    {
+      "name": "a different key under a live id",
+      "events": [
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 4294967296,
+          "atMs": 1
+        },
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "other",
+          "root": 0,
+          "path": "u/l/other",
+          "capacityBytes": 4294967296,
+          "atMs": 1
+        }
+      ],
+      "error": "Image shard id pa belongs to pa"
+    },
+    {
+      "name": "growth of an unknown id",
+      "events": [
+        {
+          "type": "grown",
+          "id": "zz",
+          "capacityBytes": 4294967296,
+          "atMs": 1
+        }
+      ],
+      "error": "Live image shard required to grow zz"
+    },
+    {
+      "name": "shrink of an unknown id",
+      "events": [
+        {
+          "type": "shrunk",
+          "id": "zz",
+          "capacityBytes": 4294967296,
+          "atMs": 1
+        }
+      ],
+      "error": "Live image shard required to shrink zz"
+    },
+    {
+      "name": "retirement of an unknown id",
+      "events": [
+        {
+          "type": "retired",
+          "id": "zz",
+          "atMs": 1
+        }
+      ],
+      "error": "Live image shard required to retire zz"
+    },
+    {
+      "name": "an event outside its schema",
+      "events": [
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 4294967296,
+          "atMs": 1,
+          "extra": 1
+        }
+      ],
+      "error": "Closed image shard event required"
+    },
+    {
+      "name": "a capacity below the minimum",
+      "events": [
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 1073741823,
+          "atMs": 1
+        }
+      ],
+      "error": "Closed image shard event required"
+    },
+    {
+      "name": "an id outside its pattern",
+      "events": [
+        {
+          "type": "born",
+          "id": "PA",
+          "key": "PA",
+          "root": 0,
+          "path": "u/l/PA",
+          "capacityBytes": 4294967296,
+          "atMs": 1
+        }
+      ],
+      "error": "Closed image shard event required"
+    },
+    {
+      "name": "a root above seven",
+      "events": [
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "pa",
+          "root": 8,
+          "path": "u/l/pa",
+          "capacityBytes": 4294967296,
+          "atMs": 1
+        }
+      ],
+      "error": "Closed image shard event required"
+    },
+    {
+      "name": "a rebirth after retirement",
+      "events": [
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 4294967296,
+          "atMs": 1
+        },
+        {
+          "type": "retired",
+          "id": "pa",
+          "atMs": 2
+        },
+        {
+          "type": "born",
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 7516192768,
+          "atMs": 1
+        }
+      ],
+      "live": [
+        {
+          "id": "pa",
+          "key": "pa",
+          "root": 0,
+          "path": "u/l/pa",
+          "capacityBytes": 7516192768
+        }
+      ]
+    }
+  ],
+  "births": [
+    {
+      "name": "a plain birth",
+      "input": {
+        "key": "pnew1",
+        "root": 0,
+        "capacityBytes": 8589934592,
+        "live": []
+      },
+      "event": {
+        "type": "born",
+        "id": "pnew1",
+        "key": "pnew1",
+        "root": 0,
+        "path": "u/l/pnew1",
+        "capacityBytes": 8589934592,
+        "atMs": 7
+      },
+      "line": "{\"type\":\"born\",\"id\":\"pnew1\",\"key\":\"pnew1\",\"root\":0,\"path\":\"u/l/pnew1\",\"capacityBytes\":8589934592,\"atMs\":7}"
+    },
+    {
+      "name": "a hashed key",
+      "input": {
+        "key": "0123456789abcdef0123",
+        "root": 1,
+        "capacityBytes": 4294967296,
+        "live": []
+      },
+      "event": {
+        "type": "born",
+        "id": "x1bd8fd47297",
+        "key": "0123456789abcdef0123",
+        "root": 1,
+        "path": "j/0123456789abcdef0123",
+        "capacityBytes": 4294967296,
+        "atMs": 7
+      },
+      "line": "{\"type\":\"born\",\"id\":\"x1bd8fd47297\",\"key\":\"0123456789abcdef0123\",\"root\":1,\"path\":\"j/0123456789abcdef0123\",\"capacityBytes\":4294967296,\"atMs\":7}"
+    },
+    {
+      "name": "a key that does not match its root",
+      "input": {
+        "key": "UPPER",
+        "root": 0,
+        "capacityBytes": 8589934592,
+        "live": []
+      },
+      "error": "Shard key of a declared root required: UPPER"
+    },
+    {
+      "name": "an undeclared root",
+      "input": {
+        "key": "pnew1",
+        "root": 5,
+        "capacityBytes": 8589934592,
+        "live": []
+      },
+      "error": "Shard key of a declared root required: pnew1"
+    },
+    {
+      "name": "a live id",
+      "input": {
+        "key": "pnew1",
+        "root": 0,
+        "capacityBytes": 8589934592,
+        "live": [
+          {
+            "id": "pnew1",
+            "key": "pnew1",
+            "root": 0,
+            "capacityBytes": 4294967296
+          }
+        ]
+      },
+      "error": "Image shard pnew1 is live already"
+    },
+    {
+      "name": "an unaligned capacity",
+      "input": {
+        "key": "pnew1",
+        "root": 0,
+        "capacityBytes": 8589934593,
+        "live": []
+      },
+      "error": "Image shard capacity within the cap required: 8589934593"
+    },
+    {
+      "name": "a capacity below the minimum",
+      "input": {
+        "key": "pnew1",
+        "root": 0,
+        "capacityBytes": 0,
+        "live": []
+      },
+      "error": "Image shard capacity within the cap required: 0"
+    },
+    {
+      "name": "a capacity above the cap",
+      "input": {
+        "key": "pnew1",
+        "root": 0,
+        "capacityBytes": 35433480192,
+        "live": []
+      },
+      "error": "Image shard capacity within the cap required: 35433480192"
+    },
+    {
+      "name": "a capacity above the commitment budget",
+      "input": {
+        "key": "pnew1",
+        "root": 0,
+        "capacityBytes": 8589934592,
+        "budgetBytes": 12884901888,
+        "live": [
+          {
+            "id": "pa",
+            "key": "pa",
+            "root": 0,
+            "capacityBytes": 6442450944
+          }
+        ]
+      },
+      "error": "Image shard capacity within the commitment budget required: 8589934592"
+    },
+    {
+      "name": "a capacity within the commitment budget",
+      "input": {
+        "key": "pnew1",
+        "root": 0,
+        "capacityBytes": 6442450944,
+        "budgetBytes": 12884901888,
+        "live": [
+          {
+            "id": "pa",
+            "key": "pa",
+            "root": 0,
+            "capacityBytes": 6442450944
+          }
+        ]
+      },
+      "event": {
+        "type": "born",
+        "id": "pnew1",
+        "key": "pnew1",
+        "root": 0,
+        "path": "u/l/pnew1",
+        "capacityBytes": 6442450944,
+        "atMs": 7
+      },
+      "line": "{\"type\":\"born\",\"id\":\"pnew1\",\"key\":\"pnew1\",\"root\":0,\"path\":\"u/l/pnew1\",\"capacityBytes\":6442450944,\"atMs\":7}"
+    },
+    {
+      "name": "a capacity above the host room",
+      "input": {
+        "key": "pnew1",
+        "root": 0,
+        "capacityBytes": 8589934592,
+        "hostRoomBytes": 4294967296,
+        "live": []
+      },
+      "error": "Image shard capacity within the host commitment budget required: 8589934592"
+    }
+  ],
+  "ledger": {
+    "events": [
+      {
+        "type": "born",
+        "id": "pa",
+        "key": "pa",
+        "root": 0,
+        "path": "u/l/pa",
+        "capacityBytes": 4294967296,
+        "atMs": 1
+      },
+      {
+        "type": "grown",
+        "id": "pa",
+        "capacityBytes": 6442450944,
+        "atMs": 2
+      },
+      {
+        "type": "shrunk",
+        "id": "pa",
+        "capacityBytes": 5368709120,
+        "atMs": 3
+      },
+      {
+        "type": "retired",
+        "id": "pa",
+        "atMs": 4
+      },
+      {
+        "type": "born",
+        "id": "x1bd8fd47297",
+        "key": "ffffffffffffffffffff\"é",
+        "root": 1,
+        "path": "j/ffffffffffffffffffff\"é",
+        "capacityBytes": 4294967296,
+        "atMs": 1
+      }
+    ],
+    "text": "{\"type\":\"born\",\"id\":\"pa\",\"key\":\"pa\",\"root\":0,\"path\":\"u/l/pa\",\"capacityBytes\":4294967296,\"atMs\":1}\n{\"type\":\"grown\",\"id\":\"pa\",\"capacityBytes\":6442450944,\"atMs\":2}\n{\"type\":\"shrunk\",\"id\":\"pa\",\"capacityBytes\":5368709120,\"atMs\":3}\n{\"type\":\"retired\",\"id\":\"pa\",\"atMs\":4}\n{\"type\":\"born\",\"id\":\"x1bd8fd47297\",\"key\":\"ffffffffffffffffffff\\\"é\",\"root\":1,\"path\":\"j/ffffffffffffffffffff\\\"é\",\"capacityBytes\":4294967296,\"atMs\":1}\n"
+  },
+  "reliefRuns": [
+    {
+      "name": "a write that succeeds is untouched",
+      "writes": [
+        "ok"
+      ],
+      "outcome": {
+        "ok": true
+      },
+      "log": [
+        "write:ok"
+      ]
+    },
+    {
+      "name": "another error passes through untouched",
+      "writes": [
+        "other"
+      ],
+      "outcome": {
+        "error": "EACCES: permission denied"
+      },
+      "log": [
+        "write:other"
+      ]
+    },
+    {
+      "name": "one relief and the write succeeds",
+      "writes": [
+        "full",
+        "ok"
+      ],
+      "facts": {
+        "image": "sealed",
+        "partition": "/x",
+        "capacityBytes": 27917287424,
+        "availableBytes": 3221225473,
+        "innerFreeBytes": 21474836480,
+        "hostFreeBytes": 32212254720
+      },
+      "reclaim": [
+        5368709120
+      ],
+      "outcome": {
+        "ok": true
+      },
+      "log": [
+        "write:full",
+        "reclaim:10737418240",
+        "say:The cache image sealed is full (3.0 GiB usable): 5.0 GiB reclaimed, writing again (1 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 5.0 GiB freigegeben, es wird erneut geschrieben (1 von 3).",
+        "sleep:0",
+        "write:ok"
+      ]
+    },
+    {
+      "name": "the reserve file frees bytes, nothing is reclaimed",
+      "writes": [
+        "full",
+        "ok"
+      ],
+      "facts": {
+        "image": "sealed",
+        "partition": "/x",
+        "capacityBytes": 27917287424,
+        "availableBytes": 3221225473,
+        "innerFreeBytes": 21474836480,
+        "hostFreeBytes": 32212254720
+      },
+      "release": true,
+      "reclaim": [
+        0
+      ],
+      "outcome": {
+        "ok": true
+      },
+      "log": [
+        "write:full",
+        "release",
+        "reclaim:0",
+        "say:The cache image sealed is full (3.0 GiB usable): 0.0 GiB reclaimed, writing again (1 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 0.0 GiB freigegeben, es wird erneut geschrieben (1 von 3).",
+        "sleep:0",
+        "write:ok"
+      ]
+    },
+    {
+      "name": "every attempt fails and the image is reported full",
+      "writes": [
+        "full",
+        "full",
+        "full",
+        "full"
+      ],
+      "facts": {
+        "image": "sealed",
+        "partition": "/x",
+        "capacityBytes": 27917287424,
+        "availableBytes": 3221225473,
+        "innerFreeBytes": 21474836480,
+        "hostFreeBytes": 32212254720
+      },
+      "reclaim": [
+        1073741824,
+        1073741824,
+        1073741824
+      ],
+      "outcome": {
+        "full": {
+          "image": "sealed",
+          "partition": "/x",
+          "capacityBytes": 27917287424,
+          "availableBytes": 3221225473,
+          "innerFreeBytes": 21474836480,
+          "hostFreeBytes": 32212254720,
+          "reclaimedBytes": 3221225472,
+          "attempts": 3
+        },
+        "message": "The cache image sealed is full: 3.0 GiB usable of 26.0 GiB declared, 20.0 GiB free inside, 30.0 GiB free on the host volume. 3.0 GiB were reclaimed and the write was tried 3 times. Nothing was lost. Free space with `repo cache gc` or wait for other builds to finish, then run the command again. / Das Cache-Image sealed ist voll: 3.0 GiB nutzbar von 26.0 GiB deklariert, 20.0 GiB innen frei, 30.0 GiB frei auf dem Host-Volume. 3.0 GiB wurden freigegeben und das Schreiben wurde 3 Mal versucht. Es ging nichts verloren. Schaffe Platz mit `repo cache gc` oder warte, bis andere Builds enden, und führe den Befehl erneut aus.",
+        "code": "ENOSPC"
+      },
+      "log": [
+        "write:full",
+        "reclaim:10737418240",
+        "say:The cache image sealed is full (3.0 GiB usable): 1.0 GiB reclaimed, writing again (1 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 1.0 GiB freigegeben, es wird erneut geschrieben (1 von 3).",
+        "sleep:0",
+        "write:full",
+        "reclaim:10737418240",
+        "say:The cache image sealed is full (3.0 GiB usable): 2.0 GiB reclaimed, writing again (2 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 2.0 GiB freigegeben, es wird erneut geschrieben (2 von 3).",
+        "sleep:2000",
+        "write:full",
+        "reclaim:10737418240",
+        "say:The cache image sealed is full (3.0 GiB usable): 3.0 GiB reclaimed, writing again (3 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 3.0 GiB freigegeben, es wird erneut geschrieben (3 von 3).",
+        "sleep:8000",
+        "write:full"
+      ]
+    },
+    {
+      "name": "no facts at all",
+      "writes": [
+        "full",
+        "full",
+        "full",
+        "full"
+      ],
+      "reclaim": [
+        0,
+        0,
+        0
+      ],
+      "outcome": {
+        "full": {
+          "image": "sealed",
+          "partition": "",
+          "capacityBytes": 0,
+          "availableBytes": 0,
+          "innerFreeBytes": 0,
+          "hostFreeBytes": 0,
+          "reclaimedBytes": 0,
+          "attempts": 3
+        },
+        "message": "The cache image sealed is full: 0.0 GiB usable of 0.0 GiB declared, 0.0 GiB free inside, 0.0 GiB free on the host volume. 0.0 GiB were reclaimed and the write was tried 3 times. Nothing was lost. Free space with `repo cache gc` or wait for other builds to finish, then run the command again. / Das Cache-Image sealed ist voll: 0.0 GiB nutzbar von 0.0 GiB deklariert, 0.0 GiB innen frei, 0.0 GiB frei auf dem Host-Volume. 0.0 GiB wurden freigegeben und das Schreiben wurde 3 Mal versucht. Es ging nichts verloren. Schaffe Platz mit `repo cache gc` oder warte, bis andere Builds enden, und führe den Befehl erneut aus.",
+        "code": "ENOSPC"
+      },
+      "log": [
+        "write:full",
+        "reclaim:42949672960",
+        "say:The cache image sealed is full (0.0 GiB usable): 0.0 GiB reclaimed, writing again (1 of 3). | Das Cache-Image sealed ist voll (0.0 GiB nutzbar): 0.0 GiB freigegeben, es wird erneut geschrieben (1 von 3).",
+        "sleep:0",
+        "write:full",
+        "reclaim:42949672960",
+        "say:The cache image sealed is full (0.0 GiB usable): 0.0 GiB reclaimed, writing again (2 of 3). | Das Cache-Image sealed ist voll (0.0 GiB nutzbar): 0.0 GiB freigegeben, es wird erneut geschrieben (2 von 3).",
+        "sleep:2000",
+        "write:full",
+        "reclaim:42949672960",
+        "say:The cache image sealed is full (0.0 GiB usable): 0.0 GiB reclaimed, writing again (3 of 3). | Das Cache-Image sealed ist voll (0.0 GiB nutzbar): 0.0 GiB freigegeben, es wird erneut geschrieben (3 von 3).",
+        "sleep:8000",
+        "write:full"
+      ]
+    },
+    {
+      "name": "a reclaim that throws counts as nothing",
+      "writes": [
+        "full",
+        "full",
+        "ok"
+      ],
+      "facts": {
+        "image": "sealed",
+        "partition": "/x",
+        "capacityBytes": 27917287424,
+        "availableBytes": 3221225473,
+        "innerFreeBytes": 21474836480,
+        "hostFreeBytes": 32212254720
+      },
+      "reclaim": [
+        "throw",
+        1073741824
+      ],
+      "outcome": {
+        "ok": true
+      },
+      "log": [
+        "write:full",
+        "reclaim:10737418240",
+        "say:The cache image sealed is full (3.0 GiB usable): 0.0 GiB reclaimed, writing again (1 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 0.0 GiB freigegeben, es wird erneut geschrieben (1 von 3).",
+        "sleep:0",
+        "write:full",
+        "reclaim:10737418240",
+        "say:The cache image sealed is full (3.0 GiB usable): 1.0 GiB reclaimed, writing again (2 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 1.0 GiB freigegeben, es wird erneut geschrieben (2 von 3).",
+        "sleep:2000",
+        "write:ok"
+      ]
+    },
+    {
+      "name": "another error during a retry passes through",
+      "writes": [
+        "full",
+        "other"
+      ],
+      "facts": {
+        "image": "sealed",
+        "partition": "/x",
+        "capacityBytes": 27917287424,
+        "availableBytes": 3221225473,
+        "innerFreeBytes": 21474836480,
+        "hostFreeBytes": 32212254720
+      },
+      "reclaim": [
+        0
+      ],
+      "outcome": {
+        "error": "EACCES: permission denied"
+      },
+      "log": [
+        "write:full",
+        "reclaim:10737418240",
+        "say:The cache image sealed is full (3.0 GiB usable): 0.0 GiB reclaimed, writing again (1 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 0.0 GiB freigegeben, es wird erneut geschrieben (1 von 3).",
+        "sleep:0",
+        "write:other"
+      ]
+    },
+    {
+      "name": "a writer that refuses the retry",
+      "writes": [
+        "full"
+      ],
+      "facts": {
+        "image": "sealed",
+        "partition": "/x",
+        "capacityBytes": 27917287424,
+        "availableBytes": 3221225473,
+        "innerFreeBytes": 21474836480,
+        "hostFreeBytes": 32212254720
+      },
+      "reclaim": [],
+      "retryable": false,
+      "outcome": {
+        "error": "ENOSPC: no space left on device, open '/x/a.json'"
+      },
+      "log": [
+        "write:full"
+      ]
+    },
+    {
+      "name": "a cancellation before the second attempt",
+      "writes": [
+        "full",
+        "full",
+        "full"
+      ],
+      "facts": {
+        "image": "sealed",
+        "partition": "/x",
+        "capacityBytes": 27917287424,
+        "availableBytes": 3221225473,
+        "innerFreeBytes": 21474836480,
+        "hostFreeBytes": 32212254720
+      },
+      "reclaim": [
+        1073741824,
+        1073741824
+      ],
+      "cancelAt": 3,
+      "outcome": {
+        "error": "cancelled"
+      },
+      "log": [
+        "write:full",
+        "reclaim:10737418240",
+        "say:The cache image sealed is full (3.0 GiB usable): 1.0 GiB reclaimed, writing again (1 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 1.0 GiB freigegeben, es wird erneut geschrieben (1 von 3).",
+        "sleep:0",
+        "write:full"
+      ]
+    },
+    {
+      "name": "a host with plenty of room asks the floor",
+      "writes": [
+        "full",
+        "ok"
+      ],
+      "facts": {
+        "image": "sealed",
+        "partition": "/x",
+        "capacityBytes": 27917287424,
+        "availableBytes": 3221225473,
+        "innerFreeBytes": 21474836480,
+        "hostFreeBytes": 107374182400
+      },
+      "reclaim": [
+        0
+      ],
+      "outcome": {
+        "ok": true
+      },
+      "log": [
+        "write:full",
+        "reclaim:2147483648",
+        "say:The cache image sealed is full (3.0 GiB usable): 0.0 GiB reclaimed, writing again (1 of 3). | Das Cache-Image sealed ist voll (3.0 GiB nutzbar): 0.0 GiB freigegeben, es wird erneut geschrieben (1 von 3).",
+        "sleep:0",
+        "write:ok"
+      ]
+    }
+  ],
+  "critical": [
+    {
+      "name": "above the watermark",
+      "frees": [
+        10737418240
+      ],
+      "collects": true,
+      "collected": 0,
+      "result": {
+        "free": 10737418240
+      }
+    },
+    {
+      "name": "below, collected and above",
+      "frees": [
+        1073741824,
+        9663676416
+      ],
+      "collects": true,
+      "collected": 1,
+      "result": {
+        "free": 9663676416
+      }
+    },
+    {
+      "name": "below and still below",
+      "frees": [
+        1073741824,
+        2147483648
+      ],
+      "collects": true,
+      "collected": 1,
+      "result": {
+        "error": "The host volume /p has only 2.0 GiB free (critical below 8.0 GiB): no new lane or image growth is started until space is freed. Nothing was lost. Free space with `repo cache gc`, then run the command again. / Das Host-Volume /p hat nur noch 2.0 GiB frei (kritisch unter 8.0 GiB): bis Platz frei ist, wird keine neue Lane und kein Image-Wachstum begonnen. Es ging nichts verloren. Schaffe Platz mit `repo cache gc` und führe den Befehl erneut aus.",
+        "code": "ENOSPC",
+        "freeBytes": 2147483648
+      }
+    },
+    {
+      "name": "below and the collection throws",
+      "frees": [
+        1073741824,
+        9663676416
+      ],
+      "collects": false,
+      "collected": 1,
+      "result": {
+        "free": 9663676416
+      }
+    }
+  ],
+  "retries": [
+    {
+      "name": "a command that is not full",
+      "sequence": [
+        false
+      ],
+      "retries": null,
+      "log": [
+        "run:false"
+      ]
+    },
+    {
+      "name": "full once, then fine",
+      "sequence": [
+        true,
+        false
+      ],
+      "retries": null,
+      "log": [
+        "run:true",
+        "collect",
+        "run:false"
+      ]
+    },
+    {
+      "name": "full twice with one retry",
+      "sequence": [
+        true,
+        true
+      ],
+      "retries": null,
+      "log": [
+        "run:true",
+        "collect",
+        "run:true",
+        "still"
+      ]
+    },
+    {
+      "name": "full twice with two retries",
+      "sequence": [
+        true,
+        true,
+        false
+      ],
+      "retries": 2,
+      "log": [
+        "run:true",
+        "collect",
+        "run:true",
+        "still",
+        "collect",
+        "run:false"
+      ]
+    },
+    {
+      "name": "full always with three retries",
+      "sequence": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "retries": 3,
+      "log": [
+        "run:true",
+        "collect",
+        "run:true",
+        "still",
+        "collect",
+        "run:true",
+        "still",
+        "collect",
+        "run:true",
+        "still"
+      ]
+    },
+    {
+      "name": "no retries",
+      "sequence": [
+        true
+      ],
+      "retries": 0,
+      "log": [
+        "run:true"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "full": false,
+      "shared": false,
+      "fresh": false,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": false,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": false,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": false,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": false,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": false,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": false,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": false,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": true,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": true,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": true,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": true,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": true,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": true,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": true,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": false,
+      "fresh": true,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": false,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": false,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": false,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": false,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": false,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": false,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": false,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": false,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": true,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": true,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": true,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": true,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": true,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": true,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": true,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": false,
+      "shared": true,
+      "fresh": true,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": false,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": false,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": false,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": false,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": false,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": false,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": false,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": false,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": true,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": true,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": true,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": true,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": true,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": true,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": true,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": false,
+      "fresh": true,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": false,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": false,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": false,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": false,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": false,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": false,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": true
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": false,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": false,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": true,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": true,
+      "lane": false,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": true,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": true,
+      "lane": false,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": true,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": true,
+      "lane": true,
+      "verdict": "grows",
+      "remaining": true,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": true,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": false,
+      "decision": false
+    },
+    {
+      "full": true,
+      "shared": true,
+      "fresh": true,
+      "lane": true,
+      "verdict": "capped",
+      "remaining": true,
+      "decision": false
+    }
+  ],
+  "growthTraces": [
+    {
+      "attempts": 3,
+      "runs": 5,
+      "seen": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "attempts": 0,
+      "runs": 2,
+      "seen": [
+        false,
+        false
+      ]
+    },
+    {
+      "attempts": 1,
+      "runs": 3,
+      "seen": [
+        true,
+        false,
+        false
+      ]
+    }
+  ],
+  "passes": [
+    {
+      "name": "no drift",
+      "drifts": [
+        null
+      ],
+      "outcomes": [
+        {
+          "id": 0
+        }
+      ],
+      "refuse": false,
+      "result": {
+        "outcome": {
+          "id": 0
+        }
+      },
+      "log": [
+        "compile:\"\":retry",
+        "diagnose:none"
+      ]
+    },
+    {
+      "name": "one drift then clean",
+      "drifts": [
+        {
+          "path": "/d1",
+          "expected": "a1",
+          "observed": "b\"é1"
+        },
+        null
+      ],
+      "outcomes": [
+        {
+          "id": 0
+        },
+        {
+          "id": 1
+        }
+      ],
+      "refuse": false,
+      "result": {
+        "outcome": {
+          "id": 1
+        }
+      },
+      "log": [
+        "compile:\"\":retry:true",
+        "diagnose:/d1",
+        "admit:/d1:-retry",
+        "compile:\"-retry\":retry:false",
+        "diagnose:none"
+      ]
+    },
+    {
+      "name": "every retry drifts: the suffixes run out",
+      "drifts": [
+        {
+          "path": "/d1",
+          "expected": "a1",
+          "observed": "b\"é1"
+        },
+        {
+          "path": "/d2",
+          "expected": "a2",
+          "observed": "b\"é2"
+        },
+        {
+          "path": "/d3",
+          "expected": "a3",
+          "observed": "b\"é3"
+        },
+        {
+          "path": "/d4",
+          "expected": "a4",
+          "observed": "b\"é4"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": 0
+        },
+        {
+          "id": 1
+        },
+        {
+          "id": 2
+        },
+        {
+          "id": 3
+        }
+      ],
+      "refuse": false,
+      "result": {
+        "outcome": {
+          "id": 3
+        }
+      },
+      "log": [
+        "compile:\"\":retry:true",
+        "diagnose:/d1",
+        "admit:/d1:-retry",
+        "compile:\"-retry\":retry:false",
+        "diagnose:/d2",
+        "admit:/d2:-retry-2",
+        "compile:\"-retry-2\":retry:false",
+        "diagnose:/d3",
+        "admit:/d3:-retry-3",
+        "compile:\"-retry-3\":none"
+      ]
+    },
+    {
+      "name": "the same witness twice stops the retries",
+      "drifts": [
+        {
+          "path": "/d1",
+          "expected": "a1",
+          "observed": "b\"é1"
+        },
+        {
+          "path": "/d1",
+          "expected": "a1",
+          "observed": "b\"é1"
+        },
+        {
+          "path": "/d1",
+          "expected": "a1",
+          "observed": "b\"é1"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": 0
+        },
+        {
+          "id": 1
+        },
+        {
+          "id": 2
+        }
+      ],
+      "refuse": false,
+      "result": {
+        "outcome": {
+          "id": 1
+        }
+      },
+      "log": [
+        "compile:\"\":retry:true",
+        "diagnose:/d1",
+        "admit:/d1:-retry",
+        "compile:\"-retry\":retry:false",
+        "diagnose:/d1"
+      ]
+    },
+    {
+      "name": "a refused admission",
+      "drifts": [
+        {
+          "path": "/d1",
+          "expected": "a1",
+          "observed": "b\"é1"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": 0
+        }
+      ],
+      "refuse": true,
+      "result": {
+        "error": "refused"
+      },
+      "log": [
+        "compile:\"\":retry:true",
+        "diagnose:/d1",
+        "admit:/d1:-retry"
+      ]
+    }
+  ],
+  "verdicts": [
+    {
+      "platform": "darwin",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "maximumImageBytes": 17179869184
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 214748364800
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 10737418240
+      }
+    },
+    {
+      "platform": "linux",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 214748364800
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 10737418240
+      }
+    },
+    {
+      "platform": "win32",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 214748364800
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 10737418240
+      }
+    },
+    {
+      "platform": "darwin",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "maximumImageBytes": 17179869184
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 12884901888,
+        "hostFreeBytes": 214748364800
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 16106127360
+      }
+    },
+    {
+      "platform": "linux",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 12884901888,
+        "hostFreeBytes": 214748364800
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 16106127360
+      }
+    },
+    {
+      "platform": "win32",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 12884901888,
+        "hostFreeBytes": 214748364800
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 16106127360
+      }
+    },
+    {
+      "platform": "darwin",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "maximumImageBytes": 17179869184
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 3221225472
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "host-short"
+      }
+    },
+    {
+      "platform": "linux",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 3221225472
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "host-short"
+      }
+    },
+    {
+      "platform": "win32",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 3221225472
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "host-short"
+      }
+    },
+    {
+      "platform": "darwin",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "maximumImageBytes": 17179869184
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 214748364800,
+        "budgetRoomBytes": 0
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "budget"
+      }
+    },
+    {
+      "platform": "linux",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 214748364800,
+        "budgetRoomBytes": 0
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "budget"
+      }
+    },
+    {
+      "platform": "win32",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 214748364800,
+        "budgetRoomBytes": 0
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "budget"
+      }
+    },
+    {
+      "platform": "darwin",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "maximumImageBytes": 17179869184
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 214748364800,
+        "budgetRoomBytes": 3221225472
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 10737418240
+      }
+    },
+    {
+      "platform": "linux",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 214748364800,
+        "budgetRoomBytes": 3221225472
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 10737418240
+      }
+    },
+    {
+      "platform": "win32",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 214748364800,
+        "budgetRoomBytes": 3221225472
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 10737418240
+      }
+    },
+    {
+      "platform": "darwin",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "maximumImageBytes": 17179869184
+      },
+      "facts": {
+        "capacityBytes": 34359738368,
+        "usedBytes": 34359738368,
+        "peakBytes": 42949672960,
+        "hostFreeBytes": 536870912000
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "at-cap"
+      }
+    },
+    {
+      "platform": "linux",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 34359738368,
+        "usedBytes": 34359738368,
+        "peakBytes": 42949672960,
+        "hostFreeBytes": 536870912000
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 53687091200
+      }
+    },
+    {
+      "platform": "win32",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 34359738368,
+        "usedBytes": 34359738368,
+        "peakBytes": 42949672960,
+        "hostFreeBytes": 536870912000
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 53687091200
+      }
+    },
+    {
+      "platform": "darwin",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "maximumImageBytes": 17179869184
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 64424509440,
+        "hostKeepBytes": 53687091200
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 10737418240
+      }
+    },
+    {
+      "platform": "linux",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 64424509440,
+        "hostKeepBytes": 53687091200
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 10737418240
+      }
+    },
+    {
+      "platform": "win32",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 8589934592,
+        "peakBytes": 8589934592,
+        "hostFreeBytes": 64424509440,
+        "hostKeepBytes": 53687091200
+      },
+      "verdict": {
+        "kind": "grows",
+        "targetBytes": 10737418240
+      }
+    },
+    {
+      "platform": "darwin",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25,
+        "maximumImageBytes": 17179869184
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 1073741824,
+        "peakBytes": 1073741824,
+        "hostFreeBytes": 214748364800
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "below-threshold"
+      }
+    },
+    {
+      "platform": "linux",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 1073741824,
+        "peakBytes": 1073741824,
+        "hostFreeBytes": 214748364800
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "below-threshold"
+      }
+    },
+    {
+      "platform": "win32",
+      "rule": {
+        "enabled": true,
+        "headroomPercent": 25
+      },
+      "facts": {
+        "capacityBytes": 8589934592,
+        "usedBytes": 1073741824,
+        "peakBytes": 1073741824,
+        "hostFreeBytes": 214748364800
+      },
+      "verdict": {
+        "kind": "capped",
+        "reason": "below-threshold"
+      }
+    }
+  ],
+  "diskTexts": [
+    {
+      "text": "ENOSPC",
+      "full": true
+    },
+    {
+      "text": "write failed: No space left on device",
+      "full": true
+    },
+    {
+      "text": "database or disk is full",
+      "full": true
+    },
+    {
+      "text": "SQLITE_FULL",
+      "full": true
+    },
+    {
+      "text": "Disk quota exceeded",
+      "full": true
+    },
+    {
+      "text": "Not enough space on the disk",
+      "full": true
+    },
+    {
+      "text": "the disk is full",
+      "full": true
+    },
+    {
+      "text": "bathe disk is fullness",
+      "full": false
+    },
+    {
+      "text": "the disk is full.",
+      "full": true
+    },
+    {
+      "text": "Nicht genügend Speicherplatz auf dem Datenträger",
+      "full": true
+    },
+    {
+      "text": "EDQUOT",
+      "full": true
+    },
+    {
+      "text": "permission denied",
+      "full": false
+    },
+    {
+      "text": "",
+      "full": false
+    },
+    {
+      "text": "out of memory",
+      "full": false
+    },
+    {
+      "text": "the DISK is FULL!",
+      "full": true
+    }
+  ],
+  "texts": {
+    "full": [
+      {
+        "facts": {
+          "image": "sealed",
+          "partition": "/x",
+          "capacityBytes": 27917287424,
+          "availableBytes": 0,
+          "innerFreeBytes": 21743271936,
+          "hostFreeBytes": 268435456,
+          "reclaimedBytes": 1449551462,
+          "attempts": 3
+        },
+        "en": "The cache image sealed is full: 0.0 GiB usable of 26.0 GiB declared, 20.3 GiB free inside, 0.3 GiB free on the host volume. 1.3 GiB were reclaimed and the write was tried 3 times. Nothing was lost. Free space with `repo cache gc` or wait for other builds to finish, then run the command again.",
+        "de": "Das Cache-Image sealed ist voll: 0.0 GiB nutzbar von 26.0 GiB deklariert, 20.3 GiB innen frei, 0.3 GiB frei auf dem Host-Volume. 1.3 GiB wurden freigegeben und das Schreiben wurde 3 Mal versucht. Es ging nichts verloren. Schaffe Platz mit `repo cache gc` oder warte, bis andere Builds enden, und führe den Befehl erneut aus."
+      },
+      {
+        "facts": {
+          "image": "w",
+          "partition": "",
+          "capacityBytes": 0,
+          "availableBytes": 0,
+          "innerFreeBytes": 0,
+          "hostFreeBytes": 0,
+          "reclaimedBytes": 0,
+          "attempts": 3
+        },
+        "en": "The cache image w is full: 0.0 GiB usable of 0.0 GiB declared, 0.0 GiB free inside, 0.0 GiB free on the host volume. 0.0 GiB were reclaimed and the write was tried 3 times. Nothing was lost. Free space with `repo cache gc` or wait for other builds to finish, then run the command again.",
+        "de": "Das Cache-Image w ist voll: 0.0 GiB nutzbar von 0.0 GiB deklariert, 0.0 GiB innen frei, 0.0 GiB frei auf dem Host-Volume. 0.0 GiB wurden freigegeben und das Schreiben wurde 3 Mal versucht. Es ging nichts verloren. Schaffe Platz mit `repo cache gc` oder warte, bis andere Builds enden, und führe den Befehl erneut aus."
+      }
+    ],
+    "refused": {
+      "en": "No image can be born for k: the host volume of /p has 1.0 GiB free, a shard needs 2.0 GiB.",
+      "de": "Für k kann kein Image angelegt werden: das Hostvolume von /p hat 1.0 GiB frei, ein Shard braucht 2.0 GiB."
+    },
+    "overcommitted": {
+      "en": "No image can be born for k: the shards of /p already declare 3.0 GiB of the 4.0 GiB the machine budget allows, a shard needs 2.0 GiB.",
+      "de": "Für k kann kein Image angelegt werden: die Shards von /p deklarieren bereits 3.0 GiB der vom Maschinenbudget erlaubten 4.0 GiB, ein Shard braucht 2.0 GiB."
+    },
+    "partial": {
+      "en": "1 of 3 shards of /p failed (a, b); the others were served.",
+      "de": "1 von 3 Shards von /p sind fehlgeschlagen (a, b); die übrigen wurden bedient."
+    }
+  }
+}

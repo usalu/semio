@@ -81,15 +81,6 @@
       ]
     },
     {
-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🏭️generate/🟦️.ts",
-      "absent": [
-        "generateLaunch",
-        "writeLaunchCatalog",
-        "checkLaunchCatalog",
-        "launch [--check]"
-      ]
-    },
-    {
       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️authoring/🎮️command/🟦️.ts",
       "absent": [
         "registerCrateLaunchRoutes",

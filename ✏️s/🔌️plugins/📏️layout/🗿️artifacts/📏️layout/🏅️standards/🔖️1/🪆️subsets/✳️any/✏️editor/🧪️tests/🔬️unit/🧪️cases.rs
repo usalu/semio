@@ -77,6 +77,15 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "rotateSelection" => "rotate-selection",
             "scaleSelection" => "scale-selection",
             "patchDocument" => "patch-document",
+            "clearPageDrawing" => "clear-page-drawing",
+            "streamTranslateSelection" => "stream-translate-selection",
+            "streamRotateSelection" => "stream-rotate-selection",
+            "streamScaleSelection" => "stream-scale-selection",
+            "abortTransform" => "abort-transform",
+            "zoomToPage" => "zoom-to-page",
+            "zoomToSelection" => "zoom-to-selection",
+            "setWindowOption" => "set-window-option",
+            "setTransformHandle" => "set-transform-handle",
             other => panic!("every_command() row {other} missing from this test's expected-keyword table"),
         }
     };
@@ -119,7 +128,7 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::CanvasDragLeave(semio_s_artifact_layout_layout_editor_commands::canvas_drag_leave::CanvasDragLeave {}),
         LayoutCommand::SetCamera(semio_s_artifact_layout_layout_editor_commands::set_camera::SetCamera { surface_id: None, camera: LayoutCamera { x: 1.0, y: 2.0, zoom: 1.5 } }),
         LayoutCommand::AddFrame(semio_s_artifact_layout_layout_editor_commands::add_frame::AddFrame { kind: "rect".into(), x: Some(1.0), y: None, page_id: None }),
-        LayoutCommand::AddPage(semio_s_artifact_layout_layout_editor_commands::add_page::AddPage {}),
+        LayoutCommand::AddPage(semio_s_artifact_layout_layout_editor_commands::add_page::AddPage { after_page_id: None }),
         LayoutCommand::PatchPage(semio_s_artifact_layout_layout_editor_commands::patch_page::PatchPage { page_id: Some("page-1".into()), field: "width".into(), value: "300".into() }),
         LayoutCommand::PatchFrame(semio_s_artifact_layout_layout_editor_commands::patch_frame::PatchFrame { frame_id: "frame-1".into(), page_id: Some("page-1".into()), field: "fill".into(), value: "0.5, 0.4, 0.3, 1".into() }),
         LayoutCommand::CanvasDrop(semio_s_artifact_layout_layout_editor_commands::canvas_drop::CanvasDrop { surface_id: Some("layout.play.blueprint".into()), kind: "rect".into(), x: 1.0, y: 2.0, width: 800.0, height: 600.0, artifact_ref: String::new(), proxy_data_url: String::new(), source_document_id: None, source_link_id: None }),
@@ -134,6 +143,15 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::RotateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::RotateSelection { ids: vec!["frame-1".into()], angle: 0.25, phase: None, reason: None }),
         LayoutCommand::ScaleSelection(semio_s_artifact_layout_layout_editor_commands::gumball::ScaleSelection { ids: vec!["frame-1".into()], sx: 1.5, sy: 1.25, phase: Some("abort".into()), reason: Some("captureLost".into()) }),
         LayoutCommand::PatchDocument(semio_s_artifact_layout_layout_editor_commands::patch_document::PatchDocument { field: "name".into(), value: "Press sheet".into() }),
+        LayoutCommand::ClearPageDrawing(semio_s_artifact_layout_layout_editor_commands::clear_page_drawing::ClearPageDrawing { page_id: "page-1".into() }),
+        LayoutCommand::StreamTranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 3.0, dy: 4.0, phase: Some("stream".into()), reason: None }),
+        LayoutCommand::StreamRotateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::RotateSelection { ids: vec!["frame-1".into()], angle: 0.25, phase: Some("stream".into()), reason: None }),
+        LayoutCommand::StreamScaleSelection(semio_s_artifact_layout_layout_editor_commands::gumball::ScaleSelection { ids: vec!["frame-1".into()], sx: 1.5, sy: 1.25, phase: Some("stream".into()), reason: None }),
+        LayoutCommand::AbortTransform(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 0.0, dy: 0.0, phase: Some("abort".into()), reason: Some("captureLost".into()) }),
+        LayoutCommand::ZoomToPage(semio_s_artifact_layout_layout_editor_commands::zoom_to_page::ZoomToPage { surface_id: Some("layout.play.blueprint".into()) }),
+        LayoutCommand::ZoomToSelection(semio_s_artifact_layout_layout_editor_commands::zoom_to_selection::ZoomToSelection { surface_id: None }),
+        LayoutCommand::SetWindowOption(semio_s_artifact_layout_layout_editor_commands::set_window_option::SetWindowOption { surface_id: None, option: "guides".into(), enabled: false }),
+        LayoutCommand::SetTransformHandle(semio_s_artifact_layout_layout_editor_commands::set_transform_handle::SetTransformHandle { handle: "move".into(), enabled: true }),
     ]
 }
 
@@ -404,7 +422,7 @@ async fn context_menu_uses_live_interaction_when_surface_selection_empty() {
     let mut app = layout_app_with_registry().await;
     let frame_id = app.snapshot().expect("projection").pages[0].frames.first().expect("frame").id().to_string();
     let view = ViewModel { window_instances: vec![ViewWindowInstance { id: "layout-blueprint".into(), window_kind_id: LayoutBlueprintWindowConfigOwner::WINDOW_KIND_ID.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-    let meta = ActionMeta { view_state: Some(view.for_window_instance("layout-blueprint").expect("blueprint window instance")), ..artifact_app_laws::meta("local") };
+    let meta = ActionMeta { view_state: Some(std::sync::Arc::new(view.for_window_instance("layout-blueprint").expect("blueprint window instance"))), ..artifact_app_laws::meta("local") };
     app.bind_instance_id(meta.instance_id).await;
     semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &LayoutCommand::FocusPreflightIssue(FocusPreflightIssue { object_id: Some(frame_id.clone()), page_id: Some("page-1".into()) }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("select frame");
     artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("focus settles");
@@ -489,7 +507,7 @@ fn command_from_action_bridges_host_control_contracts() {
         LayoutCommand::AddFrame(semio_s_artifact_layout_layout_editor_commands::add_frame::AddFrame { kind: "text".into(), x: Some(12.0), y: Some(24.5), page_id: None })
     );
     assert_eq!(LayoutPlayApp::command_from_action("addFrame", &mut None, &mut None).expect("addFrame default kind"), LayoutCommand::AddFrame(semio_s_artifact_layout_layout_editor_commands::add_frame::AddFrame { kind: "rect".into(), x: None, y: None, page_id: None }));
-    assert_eq!(LayoutPlayApp::command_from_action("addPage", &mut Some((args(serde_json::json!({ "windowId": "layout-blueprint" }))).clone()), &mut None).expect("addPage ignores window keys"), LayoutCommand::AddPage(semio_s_artifact_layout_layout_editor_commands::add_page::AddPage {}));
+    assert_eq!(LayoutPlayApp::command_from_action("addPage", &mut Some((args(serde_json::json!({ "windowId": "layout-blueprint" }))).clone()), &mut None).expect("addPage ignores window keys"), LayoutCommand::AddPage(semio_s_artifact_layout_layout_editor_commands::add_page::AddPage { after_page_id: None }));
     assert_eq!(
         LayoutPlayApp::command_from_action("patchFrame", &mut Some((args(serde_json::json!({ "frameId": "frame-1", "field": "columns", "value": 2 }))).clone()), &mut None).expect("patchFrame bridge"),
         LayoutCommand::PatchFrame(semio_s_artifact_layout_layout_editor_commands::patch_frame::PatchFrame { frame_id: "frame-1".into(), page_id: None, field: "columns".into(), value: "2".into() })
@@ -542,6 +560,11 @@ async fn shared_authoring_uses_app_commands_and_gestures_use_blueprint_actions()
         assert!(blueprint_actions.iter().any(|id| id == action), "Blueprint must expose {action}");
         assert!(!preview_actions.iter().any(|id| id == action), "Preview excludes Blueprint gesture {action}");
     }
+    for action in fixture["inputActions"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()) {
+        assert!(blueprint_actions.iter().any(|id| id == action), "Blueprint must expose {action}");
+        assert!(!preview_actions.iter().any(|id| id == action), "Preview excludes Blueprint input {action}");
+        assert!(definition.commands.iter().all(|row| row.id != action), "{action} is a window action, never an app command");
+    }
     let commands = fixture["commands"].as_array().unwrap().iter().map(|id| id.as_str().unwrap());
     for command in commands.chain(["exportPng", "exportPdf"]) {
         assert!(definition.commands.iter().any(|row| row.id == command), "App must declare {command} as a command");
@@ -579,9 +602,149 @@ async fn window_engagements_cover_both_windows() {
         let engagement = engagements.get(window_id).unwrap_or_else(|| panic!("{window_id} engagement"));
         let status = engagement.status.as_ref().and_then(|rows| rows.first()).unwrap_or_else(|| panic!("{window_id} status"));
         assert!(status.text.contains("Page"), "{window_id} status must name the active page: {}", status.text);
+        let page = &app.snapshot().expect("projection").pages[0];
+        assert_eq!(status.text, page.name, "{window_id} status shows the page name once, never the raw id {}", page.id);
+        assert!(!status.text.starts_with("Page Page"), "{}", status.text);
         assert!(engagement.input.is_none());
         assert!(engagement.possible_engagements.is_none());
     }
+}
+
+#[test]
+fn the_active_page_text_is_the_name_else_the_one_based_number() {
+    let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let mut second = document.pages[0].clone();
+    second.id = "page-second".into();
+    second.name = "  ".into();
+    document.pages.push(second);
+    let number = document.pages.len();
+    let labels = |locale| semio_s_artifact_layout_layout_editor_panels::terminology::layout_labels(&semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native));
+    let text = |document: &semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot, id: &str| semio_s_artifact_layout_layout_editor::unit_tests::layout_active_page_text(document, id, labels(semio_ui_locale::Locale::En));
+    assert_eq!(text(&document, "page-second").as_deref(), Some(format!("Page {number}").as_str()));
+    assert_eq!(semio_s_artifact_layout_layout_editor::unit_tests::layout_active_page_text(&document, "page-second", labels(semio_ui_locale::Locale::De)).as_deref(), Some(format!("Seite {number}").as_str()));
+    assert_eq!(text(&document, &document.pages[0].id.clone()).as_deref(), Some(document.pages[0].name.as_str()));
+    assert_eq!(text(&document, "stale").as_deref(), Some(document.pages[0].name.as_str()));
+    document.pages.clear();
+    assert_eq!(text(&document, "page-second"), None);
+}
+
+#[test]
+fn a_canvas_verb_outside_a_blueprint_window_is_a_localized_fault() {
+    use semio_s_artifact_layout_layout_editor::unit_tests::blueprint_required_fault;
+    use semio_s_artifact_layout_layout_editor_commands::faults::BLUEPRINT_REQUIRED_FAULT;
+    let notices = LayoutPlayApp::fault_notices();
+    assert!(notices.iter().any(|(code, _)| *code == BLUEPRINT_REQUIRED_FAULT));
+    assert!(semio_framework::validate_fault_notices(&semio_framework::fault_notice_definitions(notices)).is_empty());
+    assert_eq!(blueprint_required_fault().code.as_str(), BLUEPRINT_REQUIRED_FAULT);
+}
+
+#[test]
+fn every_layout_fault_has_an_english_and_a_german_notice() {
+    let notices = LayoutPlayApp::fault_notices();
+    for fault in semio_s_artifact_layout_layout_editor_commands::faults::NOTICES {
+        let notice = notices.iter().find(|(code, _)| *code == fault.code).unwrap_or_else(|| panic!("{} has no registered notice", fault.code));
+        assert_eq!(notice.1.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), fault.en);
+        assert_eq!(notice.1.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De), fault.de);
+        assert_eq!(fault.fault().code.as_str(), fault.code);
+    }
+    assert!(semio_framework::validate_fault_notices(&semio_framework::fault_notice_definitions(notices)).is_empty());
+}
+
+#[test]
+fn the_verb_scope_fixture_lists_which_verbs_each_window_kind_admits() {
+    use semio_s_artifact_layout_layout_editor::unit_tests::{window_refuses, LAYOUT_RETAINED_TOOL_IDS};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("window-scope.json")).unwrap();
+    let kinds = fixture["windowKinds"].as_object().unwrap();
+    assert_eq!(kinds["blueprint"], LAYOUT_PLAY_WINDOW_BLUEPRINT);
+    assert_eq!(kinds["preview"], semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::preview::LAYOUT_PLAY_WINDOW_PREVIEW);
+    let rows = fixture["verbs"].as_array().unwrap();
+    for id in LAYOUT_RETAINED_TOOL_IDS {
+        assert!(rows.iter().any(|row| row["verb"] == *id), "{id} is missing from the window scope fixture");
+    }
+    for row in rows {
+        let verb = row["verb"].as_str().unwrap();
+        for (kind, window_kind) in kinds {
+            let expected = match row[kind.as_str()].as_str().unwrap() { "refused" => true, "accepted" => false, other => panic!("unknown outcome {other}") };
+            assert_eq!(window_refuses(verb, window_kind.as_str()), expected, "{verb} addressed to {kind}");
+        }
+    }
+}
+
+#[test]
+fn the_preview_window_offers_no_selection_action_and_blueprint_keeps_them_all() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("window-scope.json")).unwrap();
+    let definition = create_layout_app();
+    for (kind, window_kind) in fixture["windowKinds"].as_object().unwrap().iter().filter(|(_, id)| id.is_string()) {
+        let Some(expected) = fixture["windowActions"].get(kind.as_str()) else { continue };
+        let window = definition.window_kinds.iter().find(|window| window.id == window_kind.as_str().unwrap()).unwrap();
+        let offered: Vec<String> = semio_plugin::resolve_window_actions(&definition, window).into_iter().map(|action| action.id.clone()).collect();
+        for id in expected["present"].as_array().unwrap() {
+            assert!(offered.iter().any(|offered| offered == id.as_str().unwrap()), "{kind} must offer {id}");
+        }
+        for id in expected["absent"].as_array().unwrap() {
+            assert!(!offered.iter().any(|offered| offered == id.as_str().unwrap()), "{kind} must not offer {id}");
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn selection_dispatches_addressed_to_the_preview_window_refuse_with_a_coded_fault() {
+    use semio_plugin::artifact_app_laws::{dispatch_fixture_action, fixture_identity, settle_framework_reserved_admission, settle_registered_typed_operation};
+    use semio_s_artifact_layout_layout_editor::unit_tests::context::{window_meta, INSTANCE, PREVIEW_WINDOW, WINDOW};
+    use semio_s_artifact_layout_layout_editor_commands::{layout_hover_action_args, layout_select_action_args, LAYOUT_GRANULARITY_ELEMENT, LAYOUT_INTERACTION_ELEMENTS};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("window-scope.json")).unwrap();
+    let domain = serde_json::json!({ "domainId": LAYOUT_INTERACTION_ELEMENTS });
+    let with = |key: &str, value: &str| { let mut args = domain.clone(); args[key] = value.into(); DslValue::from(&args) };
+    let args = |verb: &str| match verb {
+        "interactionSelect" => Some(layout_select_action_args(&[], "replace")),
+        "interactionHover" => Some(layout_hover_action_args(None)),
+        "setSelectionMode" => Some(with("mode", "single")),
+        "setInteractionGranularity" => Some(with("granularityId", LAYOUT_GRANULARITY_ELEMENT)),
+        _ => None,
+    };
+    let mut app = layout_app_with_registry().await;
+    for verb in fixture["selectionVerbs"].as_array().unwrap().iter().map(|verb| verb.as_str().unwrap()) {
+        for (window, refused) in [(PREVIEW_WINDOW, true), (WINDOW, false)] {
+            let outcome = match dispatch_fixture_action(&mut app.0, verb, args(verb), &window_meta(window), &mut fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await {
+                Err(failure) => format!("{failure:?}"),
+                Ok(admitted) => match settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await {
+                    Err(failure) => format!("{failure:?}"),
+                    Ok(_) => {
+                        settle_registered_typed_operation(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut fixture_identity(), app.1.cx()).await.expect("settles");
+                        String::new()
+                    }
+                },
+            };
+            assert_eq!(outcome.contains("interaction.window-without-selection"), refused, "{verb} addressed to {window}: {outcome}");
+        }
+    }
+    app.close_fixture();
+}
+
+#[test]
+fn commands_without_their_window_or_selection_refuse_with_a_coded_fault() {
+    use semio_s_artifact_layout_layout_editor_commands::{canvas_drag_over::CanvasDragOver, delete_selection, set_active_page, set_camera, set_window_option};
+    let document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let history = semio_plugin::HistoryView::empty();
+    let doc = ArtifactView::new(&document, &history);
+    let config = semio_s_artifact_layout_layout_editor_commands::config::LayoutConfig::default();
+    let cfg = semio_plugin::ConfigView { snapshot: &config, window: None };
+    let code = |result: Result<semio_plugin::Emit<_, _>, semio_plugin::Fault>| result.err().expect("refused").code.as_str().to_owned();
+    assert_eq!(code(set_active_page::handle(&set_active_page::SetActivePage { page_id: "page-1".into() }, &doc, &cfg)), "layout.window.required");
+    assert_eq!(code(set_camera::handle(&set_camera::SetCamera { surface_id: None, camera: semio_s_artifact_layout_layout_model::LayoutCamera { x: 0.0, y: 0.0, zoom: 1.0 } }, &doc, &cfg)), "layout.window.required");
+    assert_eq!(code(set_window_option::handle(&set_window_option::SetWindowOption { surface_id: None, option: set_window_option::SHOW_GUIDES.into(), enabled: true }, &doc, &cfg)), "layout.window.required");
+    assert_eq!(code(delete_selection::handle(&delete_selection::DeleteSelection {}, &doc, &cfg)), "layout.selection.required");
+    let over = |surface: &str| CanvasDragOver { surface_id: Some(surface.into()), kind: "rect".into(), x: 1.0, y: 1.0, width: 100.0, height: 100.0 };
+    assert_eq!(code(semio_s_artifact_layout_layout_editor_commands::canvas_drag_over::handle(&over("layout.play.preview"), &doc, &cfg)), "layout.window.blueprint-required");
+    assert!(semio_s_artifact_layout_layout_editor_commands::canvas_drag_over::handle(&over("layout.play.blueprint"), &doc, &cfg).is_ok());
+}
+
+#[test]
+fn the_add_page_bridge_carries_the_page_it_follows() {
+    assert_eq!(
+        LayoutPlayApp::command_from_action("addPage", &mut Some(serde_json::json!({ "afterPageId": "page-1" }).into()), &mut None).expect("addPage names its page"),
+        LayoutCommand::AddPage(semio_s_artifact_layout_layout_editor_commands::add_page::AddPage { after_page_id: Some("page-1".into()) })
+    );
 }
 
 #[semio_framework_async_macros::async_test]
@@ -630,6 +793,7 @@ async fn import_media_fields_in_sets_typed_dictionary() {
     let mut app = layout_app().await;
     let media = Media { media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value }, payload: MediaPayload::Intrinsic { schema: "form.dictionary".into(), value: semio_framework_value::DslValue::Object(vec![("name".into(),semio_framework_value::DslValue::String("Ada".into()))]) } };
     semio_plugin::artifact_app_laws::import_media(&mut app.0, "fields:in", media, &artifact_app_laws::meta("local"), app.1.cx()).await.expect("import fields:in");
+    artifact_app_laws::settle_registered_typed_operation(&mut app.0, context::INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import fields:in settles");
     let document = app.snapshot().expect("projection");
     assert_eq!(document.data_fields,Some(semio_framework_value_dictionary::QuestionDictionary{entries:vec![semio_framework_value_dictionary::QuestionDictionaryEntry{question_id:"name".into(),value:semio_framework_value::DslValue::String("Ada".into())}]}));
 }
@@ -695,7 +859,7 @@ async fn canvas_catalogue_retained_actions_preview_and_create_in_the_addressed_w
     let right = view.for_window_instance("catalogue-right").unwrap();
     for kind in ["page", "rect", "text", "image"] {
         let mut app = Box::new(layout_app_with_registry().await);
-        let meta = ActionMeta { instance_id: 91, view_state: Some(left.clone()), ..artifact_app_laws::meta("catalogue") };
+        let meta = ActionMeta { instance_id: 91, view_state: Some(std::sync::Arc::new(left.clone())), ..artifact_app_laws::meta("catalogue") };
         app.bind_instance_id(meta.instance_id).await;
         let outcome: Result<(), String> = async {
             let before = app.snapshot().map_err(|error| format!("{error:?}"))?;
@@ -734,7 +898,7 @@ async fn canvas_catalogue_retained_actions_preview_and_create_in_the_addressed_w
 
 #[semio_framework_async_macros::async_test]
 async fn dropping_a_catalogue_link_reuses_the_durable_source_and_proxy() {
-    use semio_s_artifact_layout_layout_model::{Frame, LayoutCamera, io::text::snapshot::snapshot_wire_codec::{parse_dsl, print_dsl}};
+    use semio_s_artifact_layout_layout_model::{Frame, LayoutCamera, io::text::snapshot::{parse_dsl, print_dsl}};
     use serde_json::{Value, json};
 
     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️fixtures/🛍️canvas-catalogue/linked-asset.json")).unwrap();
@@ -765,7 +929,7 @@ async fn dropping_a_catalogue_link_reuses_the_durable_source_and_proxy() {
     assert!(catalogue.contains(&json!(raw).to_string()), "{catalogue}");
     assert!(!catalogue.contains(source.proxy_data_url.as_deref().unwrap()));
 
-    let camera: LayoutCamera = serde_json::from_value(fixture["camera"].clone()).unwrap();
+    let camera = LayoutCamera { x: fixture["camera"]["x"].as_f64().unwrap(), y: fixture["camera"]["y"].as_f64().unwrap(), zoom: fixture["camera"]["zoom"].as_f64().unwrap() };
     dispatch(&mut app, LayoutCommand::SetCamera(semio_s_artifact_layout_layout_editor_commands::set_camera::SetCamera {
         surface_id: Some(LAYOUT_PLAY_SURFACE_BLUEPRINT.into()),
         camera,
@@ -782,7 +946,7 @@ async fn dropping_a_catalogue_link_reuses_the_durable_source_and_proxy() {
         modes::edit::windows::blueprint::{config::LayoutWindowConfig, transient::LayoutWindowTransient},
     };
     let layers: Value = serde_json::from_str(&canvas_layers(
-        &after, &LayoutWindowConfig::default(), &LayoutWindowTransient::default(), &LayoutInteractionSnapshot::default(), true,
+        &after, &semio_s_artifact_layout_layout_editor_commands::config::LayoutConfig::default(), &LayoutWindowConfig::default().canvas(), Some(&LayoutWindowTransient::default()), &LayoutInteractionSnapshot::default(), semio_s_artifact_layout_layout_editor_commands::modes::edit::tools::select::TOOL_ID,
     )).unwrap();
     let id = format!("{}.image", after.pages[0].frames.last().unwrap().id());
     let layer = layers.as_array().unwrap().iter().find(|layer| layer["id"].as_str() == Some(id.as_str())).unwrap();
@@ -835,8 +999,19 @@ async fn nested_preflight_action_selects_and_switches_its_addressed_window_page(
     dispatch(&mut app, command).await;
     let selection = app.interaction_state().await;
     assert_eq!(selection.selection.get(semio_s_artifact_layout_layout_editor_commands::LAYOUT_INTERACTION_ELEMENTS).unwrap().ids, vec![case["expected"]["objectId"].as_str().unwrap().to_string()]);
-    let projection = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, LAYOUT_PLAY_BODY_INSPECTION, &context::windowed_view().for_window_instance(context::WINDOW).unwrap(), app.1.cx()).await.unwrap();
-    assert!(projection.contains(&format!("\"description\":\"{}\"", case["expected"]["pageId"].as_str().unwrap())), "the focused page must be the addressed window inspector summary: {projection}");
+    let object_id = case["expected"]["objectId"].as_str().unwrap();
+    let owner = app.snapshot().unwrap().pages.iter().find(|page| page.frames.iter().any(|frame| frame.id() == object_id)).map(|page| page.id.clone()).unwrap();
+    async fn summary(app: &mut LayoutApp) -> String {
+        let view = context::windowed_view().for_window_instance(context::WINDOW).unwrap();
+        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, LAYOUT_PLAY_BODY_INSPECTION, &view, app.1.cx()).await.unwrap()
+    }
+    let projection = summary(&mut app).await;
+    assert!(projection.contains(&format!("\"description\":\"{owner}\"")), "the focused frame's own page must be the addressed window inspector summary: {projection}");
+    let page_id = case["expected"]["pageId"].as_str().unwrap();
+    assert_ne!(owner, page_id, "the fixture's named page must differ from the frame's own page to prove the frame's page wins");
+    dispatch(&mut app, LayoutCommand::FocusPreflightIssue(FocusPreflightIssue { object_id: None, page_id: Some(page_id.into()) })).await;
+    let projection = summary(&mut app).await;
+    assert!(projection.contains(&format!("\"description\":\"{page_id}\"")), "a page-only issue must switch the addressed window to that page: {projection}");
 }
 
 #[test]
@@ -865,13 +1040,19 @@ async fn original_media_export_handoff_preserves_snapshot_and_closes_completed_o
         let before=app.snapshot().expect("original projection");
         let handle=submit_fixture_media_export(&mut app.0,fixture["port"].as_str().unwrap(),app.1.cx()).await.expect("real media request admission");
         let cancelled=row["cancel"].as_bool().unwrap();
-        if cancelled{app.0.cancel_media_export(&handle).await.expect("cancel actual media handle")}
+        if cancelled{
+            app.0.cancel_media_export(&handle).await.expect("cancel actual media handle");
+            assert!(poll_fixture_media_export(&mut app.0,&handle,app.1.cx()).await.is_err(),"a cancelled handle transfers to the bounded close lane");
+            println!("[media-handoff] {}",serde_json::json!({"name":row["name"],"cancelled":true,"unchanged":app.snapshot().unwrap()==before}));
+            assert_eq!(app.snapshot().unwrap(),before);app.close_fixture();continue
+        }
         let mut terminal=false;
         for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns(){
+            semio_framework_async::yield_once().await;
             match poll_fixture_media_export(&mut app.0,&handle,app.1.cx()).await.expect("actual media poll"){
                 ArtifactMediaExportPoll::Running{..}=>{},
-                ArtifactMediaExportPoll::Cancelled=>{assert!(cancelled);println!("[media-handoff] {}",serde_json::json!({"name":row["name"],"cancelled":true,"unchanged":app.snapshot().unwrap()==before}));terminal=true;break},
-                ArtifactMediaExportPoll::Complete(result)=>{assert!(!cancelled);assert_eq!(result.schema,fixture["schema"].as_str().unwrap());assert_eq!(result.mime_type,fixture["mime"].as_str().unwrap());let media=result.into_batch_media().expect("actual original chunks");let MediaPayload::Structured{schema,json}=media.payload else{panic!("real vector text payload")};let projection:serde_json::Value=serde_json::from_str(&json).expect("actual vector projection JSON");assert_eq!(projection["schema"],fixture["projectionSchema"]);assert_eq!(projection["source"]["documentId"],handle.parent_document_id);let revision=projection["source"]["frontierRevision"].as_str().unwrap();assert_eq!(revision.len(),64);assert!(revision.bytes().all(|byte|byte.is_ascii_hexdigit()&&!byte.is_ascii_uppercase()));assert!(projection["svg"].as_str().unwrap().contains("<svg"));println!("[media-handoff] {}",serde_json::json!({"name":row["name"],"schema":schema,"mime":fixture["mime"],"text":json,"cancelled":false,"unchanged":app.snapshot().unwrap()==before}));terminal=true;break},
+                ArtifactMediaExportPoll::Cancelled=>panic!("a live uncancelled export cannot answer cancelled"),
+                ArtifactMediaExportPoll::Complete(result)=>{assert_eq!(result.schema,fixture["schema"].as_str().unwrap());assert_eq!(result.mime_type,fixture["mime"].as_str().unwrap());let schema=result.schema.clone();let json=retained_media_json(&mut app.0,&handle,result,app.1.cx()).await;let projection:serde_json::Value=serde_json::from_str(&json).expect("actual vector projection JSON");assert_eq!(projection["schema"],fixture["projectionSchema"]);assert_eq!(projection["source"]["documentId"],handle.parent_document_id);let revision=projection["source"]["frontierRevision"].as_str().unwrap();assert_eq!(revision.len(),64);assert!(revision.bytes().all(|byte|byte.is_ascii_hexdigit()&&!byte.is_ascii_uppercase()));assert!(projection["svg"].as_str().unwrap().contains("<svg"));println!("[media-handoff] {}",serde_json::json!({"name":row["name"],"schema":schema,"mime":fixture["mime"],"text":json,"cancelled":false,"unchanged":app.snapshot().unwrap()==before}));terminal=true;break},
                 ArtifactMediaExportPoll::Failed(reason)=>panic!("original media export refused: {reason}"),
             }
         }
@@ -882,6 +1063,15 @@ async fn original_media_export_handoff_preserves_snapshot_and_closes_completed_o
 }
 
 use semio_s_artifact_layout_layout_host::LayoutDrawingMembers;
+
+async fn retained_media_json<P:semio_plugin::PluginApp>(app:&mut P,handle:&semio_plugin::ArtifactMediaExportHandle,result:semio_plugin::ArtifactMediaExportResult,cx:&mut semio_plugin::__job::StepContext<'_>)->String{
+    use semio_plugin::artifact_app_laws::{retain_fixture_media_export_result,take_fixture_media_export_chunk};
+    let status=retain_fixture_media_export_result(app,handle,result,cx).await.expect("retain exact media output");
+    let mut output=Vec::new();let mut terminal=false;
+    while !terminal{if let Some(chunk)=take_fixture_media_export_chunk(app,handle,&mut terminal,cx).await.expect("take exact media output page"){output.extend(chunk)}}
+    assert_eq!(output.len() as u64,status.total_bytes);
+    String::from_utf8(output).expect("actual vector projection JSON")
+}
 
 #[semio_framework_async_macros::async_test]
 async fn original_media_projection_reads_the_genuinely_registered_drawing_child() {
@@ -910,7 +1100,7 @@ async fn original_media_projection_reads_the_genuinely_registered_drawing_child(
     assert_eq!(child_id,child_law["childId"].as_str().unwrap());app.register_child(child_law["slot"].as_str().unwrap().to_string(),child_id.clone(),dialect,LayoutDrawingMembers::Drawing(Box::new(child)),&mut identity).await.unwrap_or_else(|_|panic!("real parent reference admits its actual child"));
     let before=app.snapshot().unwrap();
     let handle=submit_fixture_media_export(&mut app,"layout:out",caller.cx()).await.unwrap();let mut complete=false;let mut cancellation_bytes=None;
-    for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns(){match poll_fixture_media_export(&mut app,&handle,caller.cx()).await.unwrap(){semio_plugin::ArtifactMediaExportPoll::Running{..}=>{if cancel_after_output&&cancellation_bytes.is_none(){let bytes=app.media.media_exports.get(handle.operation_id.0).map_or(0,|active|active.output_credit.bytes());if bytes>=child_law["cancelAfterOutputBytes"].as_u64().unwrap()as usize{cancellation_bytes=Some(bytes);app.cancel_media_export(&handle).await.unwrap()}}},semio_plugin::ArtifactMediaExportPoll::Cancelled=>{assert!(cancel_after_output);let bytes=cancellation_bytes.expect("cancel only after actual child export output was credited");println!("[media-child-cancel] {}",serde_json::json!({"childId":child_id,"creditedBytes":bytes,"cancelled":true,"unchanged":app.snapshot().unwrap()==before}));complete=true;break},semio_plugin::ArtifactMediaExportPoll::Complete(result)=>{assert!(!cancel_after_output,"cancellation cut must occur after actual child source use and before completion");let media=result.into_batch_media().unwrap();let MediaPayload::Structured{json,..}=media.payload else{panic!("actual projection JSON")};let value:serde_json::Value=serde_json::from_str(&json).unwrap();assert_eq!(value["source"]["documentId"],handle.parent_document_id);assert!(value["svg"].as_str().unwrap().contains(child_law["expectedSvgCommand"].as_str().unwrap()),"genuine child quadratic marker must survive composition");println!("[media-child] {}",serde_json::json!({"childId":child_id,"documentId":handle.parent_document_id,"projection":value,"unchanged":app.snapshot().unwrap()==before}));complete=true;break},other=>panic!("actual Drawing media unexpectedly terminated: {other:?}")}}
+    for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns(){semio_framework_async::yield_once().await;match poll_fixture_media_export(&mut app,&handle,caller.cx()).await.unwrap(){semio_plugin::ArtifactMediaExportPoll::Running{..}=>{if cancel_after_output&&cancellation_bytes.is_none(){let bytes=app.media.media_exports.get(handle.operation_id.0).map_or(0,|active|active.output_credit.bytes());if bytes>=child_law["cancelAfterOutputBytes"].as_u64().unwrap()as usize{cancellation_bytes=Some(bytes);app.cancel_media_export(&handle).await.unwrap();assert!(poll_fixture_media_export(&mut app,&handle,caller.cx()).await.is_err(),"a cancelled handle transfers to the bounded close lane");let bytes=cancellation_bytes.expect("cancel only after actual child export output was credited");println!("[media-child-cancel] {}",serde_json::json!({"childId":child_id,"creditedBytes":bytes,"cancelled":true,"unchanged":app.snapshot().unwrap()==before}));complete=true;break}}},semio_plugin::ArtifactMediaExportPoll::Cancelled=>panic!("a live uncancelled export cannot answer cancelled"),semio_plugin::ArtifactMediaExportPoll::Complete(result)=>{assert!(!cancel_after_output,"cancellation cut must occur after actual child source use and before completion");let json=retained_media_json(&mut app,&handle,result,caller.cx()).await;let value:serde_json::Value=serde_json::from_str(&json).unwrap();assert_eq!(value["source"]["documentId"],handle.parent_document_id);assert!(value["svg"].as_str().unwrap().contains(child_law["expectedSvgCommand"].as_str().unwrap()),"genuine child quadratic marker must survive composition");println!("[media-child] {}",serde_json::json!({"childId":child_id,"documentId":handle.parent_document_id,"projection":value,"unchanged":app.snapshot().unwrap()==before}));complete=true;break},other=>panic!("actual Drawing media unexpectedly terminated: {other:?}")}}
     assert!(complete);assert_eq!(app.snapshot().unwrap(),before);
     close_registered_fixture_app(&mut app,policy,caller.cx()).unwrap();caller.retire();
     }
@@ -929,7 +1119,8 @@ async fn page_measure_is_scoped_to_the_addressed_canvas_window() {
         let rows=app.window_measures(&view).await;
         if kind=="other" {assert!(rows.is_empty());continue;}
         let measures=rows.get(window_id).expect("addressed window measures");
-        assert_eq!(measures.len(),1);
+        assert_eq!(measures.len(),if kind==LAYOUT_PLAY_WINDOW_BLUEPRINT{2}else{1});
+        if kind==LAYOUT_PLAY_WINDOW_BLUEPRINT{assert!(matches!(&measures[1],semio_plugin::WindowMeasure::Group{..}));}
         match &measures[0] {
             semio_plugin::WindowMeasure::Select{label,value,items,on_change,..}=>{
                 assert_eq!(label.as_deref(),law["labels"]["en"].as_str());
@@ -939,5 +1130,34 @@ async fn page_measure_is_scoped_to_the_addressed_canvas_window() {
             },
             _=>panic!("expected a page select"),
         }
+    }
+}
+
+/// 🌐️ The language-agnostic host corpus (`host-gumball-gestures.json`): every gumball gesture exactly as the canvas overlay dispatches
+/// it (camelCase host args with the unused `dz`/`ax`/`ay`/`az`/`sz` axes and the host's `surfaceId`) must decode through the real args
+/// bridge, stream into the window's one open transaction without touching the document, and the commit moves it (the one-row law is `transform-tool-transactions`).
+#[semio_framework_async_macros::async_test]
+async fn host_gumball_gestures_move_the_document_in_one_row_each() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("host-gumball-gestures.json")).expect("corpus");
+    let origin = |app: &context::LayoutApp| { let bounds = app.0.snapshot().expect("projection").pages[0].frames.iter().find(|frame| frame.id() == "frame-1").expect("frame-1").bounds().clone(); (bounds.x, bounds.y) };
+    let command = |step: &serde_json::Value| {
+        let mut args = step["args"].clone();
+        args["surfaceId"] = serde_json::Value::from("layout.play.blueprint");
+        LayoutPlayApp::command_from_action(step["action"].as_str().expect("action"), &mut Some(DslValue::from(&args)), &mut None).unwrap_or_else(|error| panic!("{} failed to bridge: {}", step["action"], error.message))
+    };
+    for case in corpus["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let mut app = layout_app_with_registry().await;
+        let (before, head) = (origin(&app), app.0.snapshot().expect("head"));
+        for tick in case["ticks"].as_array().expect("ticks") {
+            dispatch(&mut app, command(tick)).await;
+            assert_eq!(origin(&app), before, "{name}: a stream tick never moves the document");
+        }
+        dispatch(&mut app, command(&case["commit"])).await;
+        assert_ne!(app.0.snapshot().expect("moved head"), head, "{name}: the document changed");
+        if let Some(moved) = case["moved"].as_array() {
+            assert_eq!(origin(&app), (before.0 + moved[0].as_f64().expect("x"), before.1 + moved[1].as_f64().expect("y")), "{name}: the document moved");
+        }
+        app.close_fixture();
     }
 }

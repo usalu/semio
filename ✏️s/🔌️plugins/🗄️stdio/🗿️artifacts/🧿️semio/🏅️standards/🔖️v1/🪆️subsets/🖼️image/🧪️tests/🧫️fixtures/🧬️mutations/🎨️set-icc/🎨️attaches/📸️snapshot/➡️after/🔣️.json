@@ -7,24 +7,10 @@
   "frames": [
     {
       "delayMs": 40,
-      "rgba8": [
-        255,
-        0,
-        0,
-        255,
-        0,
-        255,
-        0,
-        255
-      ]
+      "rgba8": "/wAA/wD/AP8="
     }
   ],
-  "icc": [
-    0,
-    1,
-    2,
-    3
-  ],
+  "icc": "AAECAw==",
   "metadata": [
     {
       "key": "Author",

@@ -145,7 +145,6 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]{0,31}$"
     },
-    "cargoInspectionGrant": {"type":"string","pattern":"^[A-Za-z0-9_-]{8,32}$"},
     "parentGraph": {
       "type": "object",
       "additionalProperties": false,

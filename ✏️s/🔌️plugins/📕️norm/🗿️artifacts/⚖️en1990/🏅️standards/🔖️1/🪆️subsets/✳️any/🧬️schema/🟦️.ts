@@ -1,5 +1,5 @@
 /** 🧬️ `En1990Artifact` wire twin: the artifact document across its state lanes, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
- * by `repo ./📜️script.ts schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+ * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
 import { normWireArray, normWireInteger, normWireLiteral, normWireNumber, normWireObject, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
 import { type En1990InspectionLevel, parseEn1990InspectionLevel, type En1990StructureKind, parseEn1990StructureKind, type En1990SupervisionLevel, parseEn1990SupervisionLevel } from "./📸️snapshot/🟦️.ts";

@@ -9,93 +9,404 @@
       "$comment": "📍️ Where a todo lives: the file, the one based line and the one based column. A todo appended to a file has line 0 until the next scan reads it back.",
       "type": "object",
       "properties": {
-        "filePath": { "type": "string" },
-        "line": { "type": "integer" },
-        "column": { "type": "integer" }
+        "filePath": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "column": {
+          "type": "integer"
+        }
       },
-      "required": ["filePath", "line", "column"]
+      "required": [
+        "filePath",
+        "line",
+        "column"
+      ]
     },
     "Todo": {
       "$comment": "✅️ One todo. The identifier is the slug of the name, the parent is the directory whose `.todos.md` carries it or the file whose comment it is.",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "parentId": { "type": "string" },
-        "location": { "$ref": "#/$defs/Location" }
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "parentId": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/Location"
+        }
       },
-      "required": ["id", "name", "parentId"]
+      "required": [
+        "id",
+        "name",
+        "parentId"
+      ]
     },
     "Draft": {
       "$comment": "🎨️ One draft: a directory of copied files under the repository's notes tree, addressed by the slug of its title.",
       "type": "object",
-      "properties": { "id": { "type": "string" } },
-      "required": ["id"]
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
     },
     "TreeFile": {
       "$comment": "📄️ One file of a stated tree: a `/` separated path relative to the scan root and the exact text at that path.",
       "type": "object",
       "properties": {
-        "path": { "type": "string" },
-        "content": { "type": "string" }
+        "path": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        }
       },
-      "required": ["path", "content"]
+      "required": [
+        "path",
+        "content"
+      ]
     },
     "TodoStep": {
       "$comment": "🎬️ One step of the todo lifecycle script. `op` is `create`, `change`, `delete`, `to-ticket`, `find` or `list`; `input` carries whatever that operation reads.",
       "type": "object",
       "properties": {
-        "op": { "type": "string", "enum": ["create", "change", "delete", "to-ticket", "find", "list"] },
+        "op": {
+          "type": "string",
+          "enum": [
+            "create",
+            "change",
+            "delete",
+            "to-ticket",
+            "find",
+            "list"
+          ]
+        },
         "input": {
           "type": "object",
           "properties": {
-            "id": { "type": "string" },
-            "parentId": { "type": "string" },
-            "name": { "type": ["string", "null"] },
-            "description": { "type": ["string", "null"] },
-            "title": { "type": "string" },
-            "prompt": { "type": "string" }
+            "id": {
+              "type": "string"
+            },
+            "parentId": {
+              "type": "string"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "prompt": {
+              "type": "string"
+            }
           }
         }
       },
-      "required": ["op", "input"]
+      "required": [
+        "op",
+        "input"
+      ]
     },
     "TodoScript": {
       "$comment": "🎫️ 🧫️fixtures/🔓️lifecycle-script.json — one ordered history over an in-memory tree, ticket opener and emitter, including the refusals a caller has to get back.",
       "type": "object",
       "properties": {
-        "schema": { "type": "string" },
-        "author": { "type": "string" },
-        "files": { "type": "array", "items": { "$ref": "#/$defs/TreeFile" } },
-        "steps": { "type": "array", "items": { "$ref": "#/$defs/TodoStep" } }
+        "schema": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TreeFile"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TodoStep"
+          }
+        }
       },
-      "required": ["author", "files", "steps"]
+      "required": [
+        "author",
+        "files",
+        "steps"
+      ]
     },
     "DraftStep": {
       "$comment": "🎬️ One step of the draft script. `op` is `create`, `delete` or `list`.",
       "type": "object",
       "properties": {
-        "op": { "type": "string", "enum": ["create", "delete", "list"] },
+        "op": {
+          "type": "string",
+          "enum": [
+            "create",
+            "delete",
+            "list"
+          ]
+        },
         "input": {
           "type": "object",
           "properties": {
-            "id": { "type": "string" },
-            "title": { "type": "string" },
-            "files": { "type": "array", "items": { "$ref": "#/$defs/TreeFile" } }
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TreeFile"
+              }
+            }
           }
         }
       },
-      "required": ["op", "input"]
+      "required": [
+        "op",
+        "input"
+      ]
     },
     "DraftScript": {
       "$comment": "✏️ 🧫️fixtures/✏️draft-script.json — one ordered history over an in-memory draft store, including a title carrying no slug, a duplicate identifier and a removal of a draft that never existed.",
       "type": "object",
       "properties": {
-        "schema": { "type": "string" },
-        "steps": { "type": "array", "items": { "$ref": "#/$defs/DraftStep" } }
+        "schema": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DraftStep"
+          }
+        }
       },
-      "required": ["steps"]
+      "required": [
+        "steps"
+      ]
+    },
+    "TodoHit": {
+      "description": "🪝️ One todo of a file: its name, description and one based line (0 for an item of a `.todos.md`).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "line"
+      ]
+    },
+    "TodoIndex": {
+      "$comment": "📇️ The persisted read model of todo listing: per scanned file that carries todos, those todos keyed by repository path, in pre-order of the tree (a folder's `.todos.md` before everything it contains). `feed` is the point of the operating system's change journal the model is current to; without it a listing compares the stamp table. Written atomically, last writer wins, a file of another version is ignored.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "feed": {
+          "type": "object",
+          "properties": {
+            "volume": {
+              "type": "string"
+            },
+            "id": {
+              "type": "integer"
+            },
+            "at": {
+              "type": "integer",
+              "description": "Milliseconds since the epoch the point was recorded."
+            }
+          },
+          "required": [
+            "volume",
+            "id",
+            "at"
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "todos": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/TodoHit"
+                }
+              }
+            },
+            "required": [
+              "path",
+              "todos"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "files"
+      ]
+    },
+    "TodoStamps": {
+      "$comment": "⏱️ The stamp table behind todo validation without a journal, a binary file (little endian): `TST1`, `at` u64 (nanoseconds written), `verified` u64 (milliseconds of the last pass that stat-ed every file), `count` u32, `count` u32 record offsets, then records sorted by path bytes: path (u32 length, bytes), folder mtime u64 (0: too fresh to trust), folder count u32 and per folder (u16 length, name), file count u32 and per file (u16 length, name, mtime u64, size u64). A folder whose mtime is unchanged and settled is kept without stat-ing its files; an entry within two seconds of `at` is re-read like a racy entry of a version control index; the `verified` pass every 24 hours stats every file. A stale table is safe.",
+      "type": "object",
+      "properties": {
+        "magic": {
+          "const": "TST1"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "verified": {
+          "type": "integer"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "mtime": {
+                "type": "integer"
+              },
+              "folders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "path",
+              "mtime",
+              "folders",
+              "files"
+            ]
+          }
+        }
+      },
+      "required": [
+        "magic",
+        "at",
+        "verified",
+        "records"
+      ]
+    },
+    "TodoIndexScript": {
+      "$comment": "📇️ 🧫️fixtures/todo-index.json — one ordered history over a real folder: each step writes and removes files, then lists the todos through the index and states the todos, how the listing was answered and how many files it re-read. A step fixes the modification times of what it touched to a stable past instant unless it says `fresh`.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "write": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/TreeFile"
+                }
+              },
+              "remove": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fresh": {
+                "type": "boolean"
+              },
+              "mode": {
+                "enum": [
+                  "cold",
+                  "stamps"
+                ]
+              },
+              "extracted": {
+                "type": "integer"
+              },
+              "todos": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "mode",
+              "extracted",
+              "todos"
+            ]
+          }
+        }
+      },
+      "required": [
+        "steps"
+      ]
     }
   }
 }

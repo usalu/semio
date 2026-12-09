@@ -27,7 +27,7 @@ fn inspector_slider_control_rides_on_a_tree_row() {
     )
     .expect("law fixture parses");
     let labels = semio_s_artifact_procedural_3d_terminology::generation3d_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
-    let tree = render(&fixture, &["height".to_string()], labels, &semio_plugin::TreeWindows::unhosted(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, &[], "{}", "{}", true).expect("inspector builds");
+    let tree = render(&fixture, &["height".to_string()], labels, &semio_plugin::TreeWindows::unhosted(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, &|_| None, "{}", "{}", None, &|_| true).expect("inspector builds");
     fixture.retire_cold();
     let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).expect("inspector projects");
     let projection: serde_json::Value = serde_json::from_str(&projection).expect("inspector projection json");
@@ -53,7 +53,7 @@ fn inspector_exposes_typed_operator_fields_and_connected_sources() {
     let source = host.add_widget(r#"{"kind":"inputSlider","id":"width"}"#, 0.0, 0.0).unwrap();
     let shape = host.add_widget(r#"{"kind":"neuron","id":"shape","neuronKind":"brep.mesh.box"}"#, 200.0, 0.0).unwrap();
     let labels = semio_s_artifact_procedural_3d_terminology::generation3d_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
-    let tree = render(&host.host_snapshot, &[shape.clone()], labels, &semio_plugin::TreeWindows::unhosted(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, &[], "{}", "{}", true).unwrap();
+    let tree = render(&host.host_snapshot, &[shape.clone()], labels, &semio_plugin::TreeWindows::unhosted(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, &|_| None, "{}", "{}", None, &|_| true).unwrap();
     let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
     let projection: serde_json::Value = serde_json::from_str(&projection).unwrap();
     let rows = projection["children"][0]["children"].as_array().unwrap();
@@ -62,7 +62,7 @@ fn inspector_exposes_typed_operator_fields_and_connected_sources() {
     assert!(row["children"][0]["bindings"].to_string().contains("setWidgetInput"));
     assert!(row["children"][0]["bindings"].to_string().contains("commit"));
     host.connect_ports(&source, "number", &shape, "width").unwrap();
-    let tree = render(&host.host_snapshot, &[shape], labels, &semio_plugin::TreeWindows::unhosted(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, &[], "{}", "{}", true).unwrap();
+    let tree = render(&host.host_snapshot, &[shape], labels, &semio_plugin::TreeWindows::unhosted(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, &|_| None, "{}", "{}", None, &|_| true).unwrap();
     let connected = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
     assert!(connected.contains("Connected"));
     assert!(!connected.contains("procedural-play-inspector.input.width.input"));
@@ -107,7 +107,7 @@ fn inspector_brep_controls_keep_geometry_connected_and_numeric_commits_localized
         for (locale, locale_key, labels) in [(Locale::En, "en", &Generation3dLabels::NATIVE_EN), (Locale::De, "de", &Generation3dLabels::NATIVE_DE)] {
             for status in fixture["selectedBrepControls"]["statuses"].as_array().unwrap() {
                 let statuses = serde_json::json!({"selected":{"status":status}}).to_string();
-                let built = render(&snapshot.host_snapshot, &["selected".into()], labels, &semio_plugin::TreeWindows::unhosted(), locale, Terminology::Native, &[], &evaluation, &statuses, true).unwrap();
+                let built = render(&snapshot.host_snapshot, &["selected".into()], labels, &semio_plugin::TreeWindows::unhosted(), locale, Terminology::Native, &|_| None, &evaluation, &statuses, None, &|_| true).unwrap();
                 let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(built)).unwrap();
                 let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
                 for expected in case["controls"].as_array().unwrap() {
@@ -166,7 +166,7 @@ fn inspector_brep_controls_keep_geometry_connected_and_numeric_commits_localized
             let before = semio_framework_pack_json::to_json_string(&*snapshot);
             for (locale, labels) in [(Locale::En, &Generation3dLabels::NATIVE_EN), (Locale::De, &Generation3dLabels::NATIVE_DE)] {
                 let view = semio_plugin::ViewModel { tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: GENERATION_3D_PLAY_BODY_INSPECTION.into(), node_key: key.clone(), open: Some(true), offset: window["offset"].as_u64().unwrap() as u32, rows: window["rows"].as_u64().unwrap() as u32 }], ..semio_plugin::ViewModel::new(locale, Terminology::Native) };
-                let built = render(&snapshot.host_snapshot, &["selected".into()], labels, &semio_plugin::TreeWindows::for_body(&view, GENERATION_3D_PLAY_BODY_INSPECTION), locale, Terminology::Native, &[], &evaluation, "{}", true).unwrap();
+                let built = render(&snapshot.host_snapshot, &["selected".into()], labels, &semio_plugin::TreeWindows::for_body(&view, GENERATION_3D_PLAY_BODY_INSPECTION), locale, Terminology::Native, &|_| None, &evaluation, "{}", None, &|_| true).unwrap();
                 let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(built)).unwrap();
                 let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
                 for (index, expected) in window["expected"].as_array().unwrap().iter().enumerate() {

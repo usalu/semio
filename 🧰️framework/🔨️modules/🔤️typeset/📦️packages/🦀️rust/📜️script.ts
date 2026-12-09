@@ -1,8 +1,7 @@
 #!/usr/bin/env repo
-import{createIssuedResourceControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve } from "node:path";
-import { readCargoTestPolicyV1, runAdmittedCargoTestsV1 as runCargoTestsV1, runAdmittedCargoLintV1 as runCargoLintV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runNativeCargoTestsV1, runNativeCargoLintV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 /** 📜️ `@semio-tech/framework-typeset` — the one semio typesetting crate: cargo test and clippy gates. */
 
@@ -11,17 +10,15 @@ import { runScriptMain } from "../../../🏃️process/📦️packages/🟦️ty
 
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const { rest } = resolveTestLevel(segments);
-    await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-framework-typeset"], cwd: this.root, extraArgs: rest }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-framework-typeset"], cwd: this.root, extraArgs: rest });
   }
 }
 
 /** 🧹️Zero-warning clippy gate: `cargo clippy -p semio-framework-typeset --all-targets -- -D warnings`. */
 class LintScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
-    await runCargoLintV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-typeset"],cwd:this.root,extraArgs:segments},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoLintV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-typeset"],cwd:this.root,extraArgs:segments});
   }
 }
 

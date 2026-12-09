@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🔮️ Test-only references of the library build host capacity: numpy judges the quiet forecast, SQLite the planned grants.",
+  "oracles": [
+    {
+      "id": "host-capacity-numpy-quiet-forecast",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy.lexsort, numpy.cumsum and numpy.searchsorted picking the weighted quantile of the decayed peak ratios",
+        "version": "2.5.0"
+      },
+      "capabilities": [
+        "host-capacity-quiet-forecast"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://numpy.org/doc/stable/reference/",
+      "rationale": "🤫️ The quiet forecast of the build door is a pure fold over stored samples: decayed integer weights, a weighted quantile of the peak ratios plus a margin, a trust blend with the reference and the follow-up window after a busy run. numpy restates the quantile as lexsort, cumsum and searchsorted over the same integer weights in an independent implementation, so the learned outcomes and the forecast before every run of seeded replays, random stores and the live store of 14:50 are judged by a reference that shares no code with the TypeScript door."
+    },
+    {
+      "id": "host-capacity-sqlite-planned-grant",
+      "kind": "standards-reference-tool",
+      "ecosystem": "javascript",
+      "package": "bun:sqlite",
+      "version": "builtin",
+      "source": {
+        "repository": "https://sqlite.org",
+        "license": "blessing"
+      },
+      "engine": {
+        "family": "sqlite",
+        "implementation": "SQLite expression evaluation through bun:sqlite",
+        "version": "builtin"
+      },
+      "capabilities": [
+        "host-capacity-planned-grant"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "blessing",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://sqlite.org/lang_expr.html",
+      "rationale": "🛰️ A run the host service plans waits under a small quiet grant, grows into its full request only when it executes, holds a bounded projection grant for a verified graph reply and yields to the graph worker it waits for. SQLite evaluates the decisions as SQL expressions over the committed vectors (whether a dependency reader waits and whether it upgrades, the projection bound 512 MB plus twelve times the reply size per megabyte, which commands project, which grant is quiet while it waits and which is full while it executes), so the door's grants are judged by a reference that shares no code with it."
+    }
+  ],
+  "probes": [],
+  "noOracleDecisions": []
+}

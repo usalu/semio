@@ -4,7 +4,7 @@
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use crate::editor::bim::{BimCommand, BimModelApp};
-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{Analysis, MountedAnalysisAccess};
+use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Analysis;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
@@ -31,15 +31,15 @@ fn ended(error: protocol::InferenceError) -> Fault {
 /// 🧵️ The mounted analysis command borrows the current rendered revision under its own operation.
 pub struct AnalyseWork {
     tool_id: &'static str,
+    analysis: Option<Analysis>,
     owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
-    access: MountedAnalysisAccess,
     complete: bool,
 }
 
 impl AnalyseWork {
     /// 🏗️ The work of tool `tool_id`.
     pub fn new(tool_id: &'static str, owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
-        Self { tool_id, owner, access: Default::default(), complete: false }
+        Self { tool_id, analysis: None, owner, complete: false }
     }
 }
 
@@ -53,7 +53,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for AnalyseWork {
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.access.terminal_is_empty()
+        self.analysis.as_ref().is_none_or(Analysis::terminal_is_empty)
     }
 
     fn extent(&self, command: &BimCommand, _snapshot: &ModelSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<BimModelApp>>>) -> Option<usize> {
@@ -67,8 +67,15 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for AnalyseWork {
         if cx.is_cancelled() {
             return Err(Fault::from("bim.analyse.cancelled").into());
         }
-        let ready = Analysis::read_rendered(&self.owner, &mut self.access, input.operation.canonical_base_revision, cx, |_, cx| cx.charge_work_unit())?;
-        if ready == Some(true) {
+        let owner = &self.owner;
+        let analysis = self.analysis.get_or_insert_with(|| Analysis::driving(owner, input.operation.canonical_base_revision));
+        let progress = match analysis.advance(input.snapshot, cx) {
+            Ok(progress) => progress,
+            Err(protocol::InferenceWorkFailure::Original(failure)) => return Err(failure),
+            Err(protocol::InferenceWorkFailure::Driver(error)) => return Err(ended(error).into()),
+            Err(protocol::InferenceWorkFailure::Field(error)) => return Err(fault("bim.analyse.inference", format!("the model could not be analysed: {error:?}")).into()),
+        };
+        if progress.done {
             self.complete = true;
             return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));
         }

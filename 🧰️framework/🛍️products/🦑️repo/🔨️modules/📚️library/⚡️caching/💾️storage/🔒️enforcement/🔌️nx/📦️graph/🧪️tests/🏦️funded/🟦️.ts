@@ -41,7 +41,7 @@ test("a namespace native image left reserved by an aborted birth is protected fr
   const lease=await owner.acquireNxGraphNamespaceV1(store,value);
   try{await lease.recheck();const rows=await children(store);expect(rows).toHaveLength(1);id=rows[0]!.id;journal=join(store.root,"storage-events.jsonl");}finally{await lease.release();}
  });
- const text=readFileSync(journal,"utf8"),line=JSON.stringify({type:"committed",id})+"\n";expect(text.split(line)).toHaveLength(2);const rebound=(row:string)=>row.includes('"type":"namespace-created","id":"'+id+'"')?row.replace(/"dev":"(\d+)"/g,(_,dev)=>'"dev":"'+(Number(dev)+16)+'"'):row;writeFileSync(journal,text.replace(line,"").split("\n").map(rebound).join("\n"));
+ const text=readFileSync(journal,"utf8"),line=JSON.stringify({type:"committed",id})+"\n";expect(text.split(line)).toHaveLength(2);writeFileSync(journal,text.replace(line,""));
  await owner.withNxGraphCacheStoreV1(root,original,control,async store=>{
   expect((await children(store))[0]!.phase).toBe("reserved");
   expect(await owner.retireNxGraphNamespaceV1(store,value)).toBe(false);

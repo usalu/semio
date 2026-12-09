@@ -5,6 +5,7 @@ import { MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1, mcpStagingTargetV1 } from "
 import { readBuildMode, type BuildMode } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import stagingSchema from "../../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🧬️schema/🔣️.json" with { type: "json" };
 import { rootDevPlaygroundRequestV1 } from "./📨️playground-request/🟦️.ts";
+import { refuseDevV1 } from "../📖️texts/🟦️.ts";
 
 const protocol = schema.$defs.Protocol.const;
 const generatedOwners = stagingSchema.definitions.Producer.const.prerequisites.map(row => Object.freeze(["run", row.target, protocol.outputFlag]));
@@ -18,7 +19,7 @@ export function rootDevMcpBuildRequestsV1(argv: readonly string[], mode: BuildMo
   const targets = [MCP_BINARY_TARGET], at = argv.indexOf(protocol.catalogFlag, protocol.prefix.length);
   if (at >= 0) {
     const target = argv[at + 1];
-    if (argv.indexOf(protocol.catalogFlag, at + 1) >= 0 || validateJsonSchemaSubset(schema.$defs.Target, target).length) throw Error("--catalog-target requires one declared build target");
+    if (argv.indexOf(protocol.catalogFlag, at + 1) >= 0 || validateJsonSchemaSubset(schema.$defs.Target, target).length) throw refuseDevV1("failed","birth.catalog-target-requires-one-declared-build-target");
     targets.push(target!);
   }
   return Object.freeze([...new Set(targets)].map(target => Object.freeze(["run", mcpStagingTargetV1(target, mode), protocol.outputFlag])));
@@ -37,7 +38,7 @@ export async function rootDevMcpFreshCapabilitiesV1(root: string, argv: readonly
   const launches = new Map(original.launches.map(launch => [JSON.stringify(launch), launch]));
   for (const request of generatedOwners) launches.set(JSON.stringify(["repo", ...request]), ["repo", ...request]);
   for (const child of descendants) {
-    if (child.tool !== original.tool || child.buildMode !== original.buildMode || child.buildMode !== mode || JSON.stringify(child.native) !== JSON.stringify(original.native)) throw Error("Same original native gateway resources required");
+    if (child.tool !== original.tool || child.buildMode !== original.buildMode || child.buildMode !== mode || JSON.stringify(child.native) !== JSON.stringify(original.native)) throw refuseDevV1("invalid","birth.same-original-native-gateway-resources-required");
     for (const launch of child.launches) launches.set(JSON.stringify(launch), launch);
   }
   return Object.freeze({ ...original, launches: Object.freeze([...launches.values()]) });
@@ -48,7 +49,7 @@ export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: r
   const request = rootDevPlaygroundRequestV1(argv);
   if (!request) return null;
   if (environment.SEMIO_BUILD_MODE !== undefined && environment.SEMIO_BUILD_MODE !== request.profile) {
-    throw Error("Playground profile disagrees with the requested build mode");
+    throw refuseDevV1("invalid","birth.playground-profile-disagrees-with-the-requested-build");
   }
   const [{ createNativeBuildCallerCapabilitiesV1 }, { parseBuildInvocationV1 }] = await Promise.all([
     import("../../../🏗️build/📥️caller/🟦️.ts"),
@@ -95,7 +96,7 @@ export function rootDevHubRequestV1(argv: readonly string[]): Readonly<{url?: st
 export async function rootDevHubFreshCapabilitiesV1(root: string, argv: readonly string[], environment: NodeJS.ProcessEnv): Promise<NativeBuildCallerCapabilitiesV1 | null> {
   if (!rootDevHubRequestV1(argv)) return null;
   const profile = schema.$defs.HubProtocol.const.profile;
-  if (environment.SEMIO_BUILD_MODE !== undefined && environment.SEMIO_BUILD_MODE !== profile) throw Error("Hub profile disagrees with the requested build mode");
+  if (environment.SEMIO_BUILD_MODE !== undefined && environment.SEMIO_BUILD_MODE !== profile) throw refuseDevV1("invalid","birth.hub-profile-disagrees-with-the-requested-build");
   const [{createNativeBuildCallerCapabilitiesV1, readBuildAuthoringCapabilitiesV1}, {parseBuildInvocationV1}] = await Promise.all([
     import("../../../🏗️build/📥️caller/🟦️.ts"),
     import("../../../🏗️build/🧭️invocation/🟦️.ts"),
@@ -105,7 +106,7 @@ export async function rootDevHubFreshCapabilitiesV1(root: string, argv: readonly
   const capabilities = environment.SEMIO_SCRIPT_CAPABILITIES === undefined
     ? createNativeBuildCallerCapabilitiesV1(root, argv, tool, effective)
     : readBuildAuthoringCapabilitiesV1(root, argv, tool, JSON.parse(environment.SEMIO_SCRIPT_CAPABILITIES));
-  if (capabilities.buildMode !== profile) throw Error("Original authored Hub build mode changed");
+  if (capabilities.buildMode !== profile) throw refuseDevV1("failed","birth.original-authored-hub-build-mode-changed");
   return capabilities;
 }
 

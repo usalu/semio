@@ -5,10 +5,10 @@ use std::time::{Duration,Instant};
 const MAX_PROCESSES:usize=16_384;
 const MIB:u64=1024*1024;
 
-/// 🧮 Measures the union of owned process trees in MiB, counting a shared descendant once.
-pub fn trees(roots: &[u32], cancelled: &dyn Fn() -> bool) -> Option<u64> {
+/// 🧮 Measures the union of owned process trees in MiB, counting a shared descendant once; the read gives up after `deadline_milliseconds` (the capacity protocol's `footprintDeadlineMilliseconds`: a host that thrashes needs longer than a calm one, and a grant whose read gave up is charged as unmeasured, its whole reservation).
+pub fn trees(roots: &[u32], deadline_milliseconds: u64, cancelled: &dyn Fn() -> bool) -> Option<u64> {
     if roots.is_empty() || roots.contains(&0) || roots.len() > MAX_PROCESSES { return None; }
-    let deadline = Instant::now() + Duration::from_millis(120);
+    let deadline = Instant::now() + Duration::from_millis(deadline_milliseconds);
     let stopped = || cancelled() || Instant::now() >= deadline;
     if stopped() { return None; }
     #[cfg(windows)]
@@ -263,8 +263,8 @@ mod tests {
         let ready = leaves.iter_mut().all(|leaf| {
             std::io::BufReader::new(leaf.stdout.as_mut().unwrap()).lines().map_while(Result::ok).any(|line| line == "footprint-ready")
         });
-        let owner = ready.then(|| trees(&[std::process::id()], &|| false)).flatten();
-        let siblings = ready.then(|| trees(&[leaves[0].id(), leaves[1].id()], &|| false)).flatten();
+        let owner = ready.then(|| trees(&[std::process::id()], 600, &|| false)).flatten();
+        let siblings = ready.then(|| trees(&[leaves[0].id(), leaves[1].id()], 600, &|| false)).flatten();
         for mut leaf in leaves { drop(leaf.stdin.take()); assert!(leaf.wait().unwrap().success()); }
         assert!(owner.is_some_and(|mb| mb >= 64), "ready={ready}, owner={owner:?}, siblings={siblings:?}");
         assert!(siblings.is_some_and(|mb| mb >= 64), "{siblings:?}");

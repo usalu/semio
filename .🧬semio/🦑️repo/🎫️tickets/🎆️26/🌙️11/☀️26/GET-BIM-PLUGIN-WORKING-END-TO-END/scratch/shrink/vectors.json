@@ -1,0 +1,12 @@
+{
+ "levels": 6,
+ "headroomBasisPoints": 11500,
+ "cases": [
+  {"name": "run 11: 5491 MB growth against 6300 MB the host can ever give is a wait that cannot end well, but it fits", "need": 5491, "reachable": 6400, "level": 0, "shrink": false, "level_after": 0},
+  {"name": "a need above what the host can ever give shrinks one doubling", "need": 7000, "reachable": 6300, "level": 0, "shrink": true, "level_after": 1},
+  {"name": "far above the host shrinks several doublings at once", "need": 26000, "reachable": 6300, "level": 1, "shrink": true, "level_after": 4},
+  {"name": "nothing is left to cut at the last level", "need": 26000, "reachable": 6300, "level": 6, "shrink": false, "level_after": 6},
+  {"name": "an unknown host never shrinks", "need": 99999, "reachable": null, "level": 0, "shrink": false, "level_after": 0},
+  {"name": "headroom counts: 5600 needs 6440 and shrinks on a 6300 host", "need": 5600, "reachable": 6300, "level": 0, "shrink": true, "level_after": 1}
+ ]
+}

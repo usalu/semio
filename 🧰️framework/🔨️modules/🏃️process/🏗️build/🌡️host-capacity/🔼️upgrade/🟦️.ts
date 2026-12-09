@@ -2,7 +2,7 @@ import {existsSync,readFileSync,unlinkSync,utimesSync,writeFileSync} from "node:
 import {join} from "node:path";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
 import {beginAdmissionWaitV1,waitingDelayV1 as delay} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
-import {describeHostBlockersV1,describeHostReasonV1,evaluateHostCapacityV1,hostBlockersV1,formatHostCapacityV1,hostWaitDeadlineMillisecondsV1,isHostCapacityV1,requireHostCapacityV1,settleHostGrowthV1,type HostCapacityPolicyV1,type HostGrantV1,type HostGrowthSettleV1,type HostReasonV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
+import {hostCapacityRefusalV1,hostGrowthReachMegabytesV1,describeHostBlockersV1,describeHostReasonV1,evaluateHostCapacityV1,hostBlockersV1,formatHostCapacityV1,hostWaitDeadlineMillisecondsV1,isHostCapacityV1,requireHostCapacityV1,settleHostGrowthV1,type HostCapacityPolicyV1,type HostGrantV1,type HostGrowthSettleV1,type HostReasonV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
 import {hostCapacityDirectoryV1,hostUpgradePathV1,readHostCapacityPlanV1,readLiveHostCapacityPlanV1} from "../🎫️gate/🟦️.ts";
 import type {HostLedgerPrimitivesV1} from "../🎫️gate/📋️contract/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -119,6 +119,7 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
      if(!waiters.some(row=>row.request.id===request.id&&row.upgrade===true&&row.rebuild===record.rebuild)){writeJson(waiterPath,record);waiters.push(record);}
      const evaluation=evaluateHostCapacityV1(policy,host,grants,waiters,at),mine=evaluation.decisions.find(row=>row.id===request.id)!,state=context.state();
      if(rebuild&&mine.reason==="never")return{minimum:request.minimumMegabytes??request.fixedMegabytes,total:host.totalMegabytes,floor:evaluation.floorMegabytes,capacity:Math.floor(Math.max(0,host.totalMegabytes-evaluation.floorMegabytes)*policy.memory.budgetBasisPoints/10000)};
+     if(mine.verdict==="wait"&&mine.reason==="growth-exceeds-host")throw hostCapacityRefusalV1(language,"growthExceedsHost",{operation:request.operation,wanted:request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,reach:hostGrowthReachMegabytesV1(policy,host),total:host.totalMegabytes,floor:evaluation.floorMegabytes,unmanaged:host.unmanagedMegabytes??0});
      if(mine.verdict==="admit"){
       if(!ledger.holdsLock(directory,pid)||context.stopped()||!context.requested())continue;
       const{quiet:_,lentSinceMs,...rest}=state,reserved=asked!==request&&at-started<policy.wait.bypassMilliseconds?Math.min(mine.reservedMegabytes,request.fixedMegabytes+mine.jobs*request.perJobMegabytes):mine.reservedMegabytes;

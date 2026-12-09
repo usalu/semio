@@ -160,7 +160,7 @@ fn fatigue_limit(annex: AnnexChoice, fat: &FatigueDetail, report: &mut CheckRepo
             if !categories.is_empty() {
                 b = b.remedy(Remedy::one_of(subject("category"), categories.clone(), loc(&format!("Improve the detail category to one of: {}.", categories.join(", ")), &format!("Kerbfall verbessern auf eine von: {}.", categories.join(", ")))));
             }
-            b = b.remedy(Remedy::at_most(subject("spectrum"), stress_pa(peak), stress_pa(delta_d / gmf), loc(&format!("Or reduce the stress range to at most {:.1} MPa.", delta_d / gmf / 1e6), &format!("Oder die Schwingbreite auf höchstens {:.1} MPa verringern.", delta_d / gmf / 1e6))));
+            b = b.remedy(Remedy::at_most(subject(&format!("spectrum[id={}].deltaSigma", fat.spectrum[0].id)), stress_pa(peak), stress_pa(delta_d / gmf), loc(&format!("Or reduce the stress range to at most {:.1} MPa.", delta_d / gmf / 1e6), &format!("Oder die Schwingbreite auf höchstens {:.1} MPa verringern.", delta_d / gmf / 1e6))));
         }
         report.push(b.build());
     } else {
@@ -193,7 +193,10 @@ pub struct FireLtbSummary {
 
 /// 🔥 The fire LTB summary of `fire_id` for class 1 to 3 members with a bending moment; `None` otherwise.
 pub fn fire_ltb_summary(document: &En1993Snapshot, fire_id: &str) -> Option<FireLtbSummary> {
-    let fire: &FireExposure = document.fire_exposures.iter().find(|f| f.id == fire_id)?;
+    fire_summary_of(document, document.fire_exposures.iter().find(|f| f.id == fire_id)?)
+}
+
+fn fire_summary_of(document: &En1993Snapshot, fire: &FireExposure) -> Option<FireLtbSummary> {
     let member = document.members.iter().find(|m| m.id == fire.member_id)?;
     let section = find_section(document, &member.section_id)?;
     let material = find_material(document, &member.material_id)?;
@@ -226,6 +229,47 @@ pub fn fire_ltb_summary(document: &En1993Snapshot, fire_id: &str) -> Option<Fire
     Some(FireLtbSummary { theta_a, k_y, k_e, lambda_lt, chi_lt_fi: part_1_2::chi_fi(lambda_lt, theta_a, material.fy), m_fi_ed, m_b_fi_rd: m_b(theta_a), n_fi_ed, interaction, curve: (1..=50).map(|i| (20.0 * i as f64, m_b(20.0 * i as f64))).collect() })
 }
 
+/// 🔥 The cheapest lever that makes `passes` hold: the design temperature down to the heating of the protection, or else a thicker protection (bisection up to 80 mm); `None` when neither suffices.
+fn fire_remedy(document: &En1993Snapshot, fire: &FireExposure, passes: impl Fn(&FireLtbSummary) -> bool) -> Option<Remedy> {
+    let with = |design_temperature: f64, protection_thickness: f64| fire_summary_of(document, &FireExposure { design_temperature, protection_thickness, ..fire.clone() });
+    let holds = |design_temperature: f64, protection_thickness: f64| with(design_temperature, protection_thickness).is_some_and(|s| passes(&s));
+    let current = with(fire.design_temperature, fire.protection_thickness)?;
+    let heating = with(20.0, fire.protection_thickness)?.theta_a;
+    if fire.design_temperature > heating {
+        if !holds(heating, fire.protection_thickness) {
+            return None;
+        }
+        let (mut ok, mut bad) = (heating, fire.design_temperature);
+        for _ in 0..60 {
+            let mid = 0.5 * (ok + bad);
+            if holds(mid, fire.protection_thickness) { ok = mid } else { bad = mid }
+        }
+        let allowed = (ok * 10.0).floor() / 10.0;
+        return Some(Remedy::at_most(
+            SubjectRef::new(&fire.id, format!("fireExposures[id={}].designTemperature", fire.id), loc(&format!("Fire {}", fire.id), &format!("Brand {}", fire.id))),
+            temperature_c(current.theta_a),
+            temperature_c(allowed),
+            loc(&format!("Limit the design steel temperature to {allowed:.1} °C."), &format!("Bemessungstemperatur des Stahls auf {allowed:.1} °C begrenzen.")),
+        ));
+    }
+    const MAX_THICKNESS: f64 = 0.080;
+    if !holds(fire.design_temperature, MAX_THICKNESS) {
+        return None;
+    }
+    let (mut bad, mut ok) = (fire.protection_thickness, MAX_THICKNESS);
+    for _ in 0..60 {
+        let mid = 0.5 * (ok + bad);
+        if holds(fire.design_temperature, mid) { ok = mid } else { bad = mid }
+    }
+    let required = (ok * 1e5).ceil() / 1e5;
+    Some(Remedy::at_least(
+        SubjectRef::new(&fire.id, format!("fireExposures[id={}].protectionThickness", fire.id), loc("Fire protection thickness", "Brandschutzdicke")),
+        length_m(fire.protection_thickness),
+        length_m(required),
+        loc(&format!("Increase the fire protection to at least {:.1} mm.", required * 1e3), &format!("Brandschutz auf mindestens {:.1} mm verstärken.", required * 1e3)),
+    ))
+}
+
 /// 🔥 Appends the LTB and the bending with axial force checks in fire of every admitted fire exposure.
 pub(super) fn check_fire(document: &En1993Snapshot, annex: AnnexChoice, scope: Scope<'_>, report: &mut CheckReport) {
     for fire in document.fire_exposures.iter().filter(|f| scope.admits("vidFire", &f.id)) {
@@ -246,8 +290,9 @@ pub(super) fn check_fire(document: &En1993Snapshot, annex: AnnexChoice, scope: S
             &format!("M_fi,Ed=0,65·M_Ed={:.1} kNm, M_b,fi,t,Rd=χ_LT,fi·W_y·k_y,θ·f_y={:.1} kNm (θ_a={:.0} °C, k_y,θ={:.3}, k_E,θ={:.3}, λ̄_LT={:.3}, χ_LT,fi={:.3}).", s.m_fi_ed / 1e3, s.m_b_fi_rd / 1e3, s.theta_a, s.k_y, s.k_e, s.lambda_lt, s.chi_lt_fi),
         ));
         if s.m_fi_ed > s.m_b_fi_rd {
-            let allowed = s.curve.iter().filter(|(_, m)| *m >= s.m_fi_ed).map(|(t, _)| *t).fold(20.0, f64::max);
-            b = b.remedy(Remedy::at_most(subject(), temperature_c(s.theta_a), temperature_c(allowed), loc(&format!("Limit the steel temperature to {:.0} °C by thicker fire protection.", allowed), &format!("Stahltemperatur durch dickeren Brandschutz auf {:.0} °C begrenzen.", allowed))));
+            if let Some(remedy) = fire_remedy(document, fire, |s| s.m_fi_ed <= s.m_b_fi_rd) {
+                b = b.remedy(remedy);
+            }
         }
         report.push(b.build());
         let Some((eq_a, eq_b)) = s.interaction else { continue };
@@ -267,12 +312,9 @@ pub(super) fn check_fire(document: &En1993Snapshot, annex: AnnexChoice, scope: S
             &format!("Gl. 4.21a={eq_a:.3}, Gl. 4.21b={eq_b:.3} für N_fi,Ed={:.1} kN und M_fi,Ed={:.1} kNm bei θ_a={:.0} °C (β_M=1,3, Biegung um die starke Achse).", s.n_fi_ed / 1e3, s.m_fi_ed / 1e3, s.theta_a),
         ));
         if utilisation > 1.0 {
-            b = b.remedy(Remedy::at_most(
-                SubjectRef::new(&fire.id, format!("fireExposures[id={}].mu0", fire.id), loc("Load level μ0", "Ausnutzung μ0")),
-                dimensionless(fire.mu0),
-                dimensionless(fire.mu0 / utilisation),
-                loc(&format!("Reduce the fire load level μ₀ from {:.2} to at most {:.2}.", fire.mu0, fire.mu0 / utilisation), &format!("Brandlastniveau μ₀ von {:.2} auf höchstens {:.2} senken.", fire.mu0, fire.mu0 / utilisation)),
-            ));
+            if let Some(remedy) = fire_remedy(document, fire, |s| s.interaction.is_some_and(|(a, b)| a.max(b) <= 1.0)) {
+                b = b.remedy(remedy);
+            }
         }
         report.push(b.build());
     }

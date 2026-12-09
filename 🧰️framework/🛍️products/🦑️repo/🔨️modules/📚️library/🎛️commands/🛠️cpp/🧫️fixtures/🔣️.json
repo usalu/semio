@@ -1,0 +1,78 @@
+[
+ {
+  "args": [],
+  "mode": "prototype",
+  "result": "all"
+ },
+ {
+  "args": [
+   "all"
+  ],
+  "mode": "release",
+  "result": "all"
+ },
+ {
+  "args": [
+   "setup"
+  ],
+  "mode": "prototype",
+  "result": "setup"
+ },
+ {
+  "args": [
+   "configure"
+  ],
+  "mode": "release",
+  "result": "configure"
+ },
+ {
+  "args": [
+   "build"
+  ],
+  "mode": "prototype",
+  "result": "build"
+ },
+ {
+  "args": [
+   "test"
+  ],
+  "mode": "prototype",
+  "result": "test"
+ },
+ {
+  "args": [
+   "custody"
+  ],
+  "mode": "prototype",
+  "result": "custody"
+ },
+ {
+  "args": [
+   "test-toolchain"
+  ],
+  "mode": "release",
+  "result": "test-toolchain"
+ },
+ {
+  "args": [
+   "build",
+   "extra"
+  ],
+  "mode": "prototype",
+  "result": "refused"
+ },
+ {
+  "args": [
+   "unknown"
+  ],
+  "mode": "prototype",
+  "result": "refused"
+ },
+ {
+  "args": [
+   "build"
+  ],
+  "mode": "fast",
+  "result": "refused"
+ }
+]

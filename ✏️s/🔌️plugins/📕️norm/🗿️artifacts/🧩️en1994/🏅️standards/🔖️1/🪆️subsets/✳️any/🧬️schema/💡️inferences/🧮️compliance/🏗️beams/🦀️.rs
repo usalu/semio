@@ -57,7 +57,7 @@ fn bref(beam: &CompositeBeam, leaf: &str) -> SubjectRef {
 }
 
 fn heavier_clearing(beam: &CompositeBeam, ok: impl Fn(&CompositeBeam) -> bool) -> Vec<String> {
-    SteelSection::heavier_heb_options(&beam.steel.designation)
+    beam.steel.heavier_options()
         .into_iter()
         .filter(|d| {
             let Some(sec) = SteelSection::from_catalogue(d) else { return false };
@@ -253,7 +253,7 @@ fn flexure(r: &mut CheckReport, c: &BeamCtx) {
             let tc = BeamCtxTrial::of(c, t);
             tc.m_rd_full() >= m_ed
         });
-        let heavier = if clearing.is_empty() { SteelSection::heavier_heb_options(&b.steel.designation) } else { clearing };
+        let heavier = if clearing.is_empty() { b.steel.heavier_options() } else { clearing };
         if !heavier.is_empty() {
             bending = bending.remedy(Remedy::one_of(bref(b, "steel.designation"), heavier, lc("Select a heavier steel section.", "Schwereren Stahlquerschnitt wählen.")));
         }
@@ -365,6 +365,17 @@ impl BeamCtx<'_> {
     }
 }
 
+/// 📏️ Whether moving the stud that ends gap `g` into `[s_min, s_max]` lowers the worst spacing utilisation below `now`; the move lengthens or shortens the next gap by the same amount.
+fn spacing_move_helps(gaps: &[part_studs::Gap], g: &part_studs::Gap, hc: f64, s_min: f64, s_max: f64, now: f64) -> bool {
+    let Some(index) = gaps.iter().position(|x| x.after == g.after) else { return false };
+    let moved = g.gap_m.clamp(s_min, s_max);
+    let worst = gaps.iter().enumerate().map(|(i, x)| {
+        let gap = if i == index { moved } else if i == index + 1 { x.gap_m + g.gap_m - moved } else { x.gap_m };
+        cat::stud_spacing_rule(x.diameter_m, hc, gap).0
+    }).fold(0.0, f64::max);
+    worst < now - 1e-9
+}
+
 /// 🔩️ C-15..C-20 shear connection of one beam from its persisted studs: spacing and layout (6.6.5.5, 6.6.1.1), detailing (6.6.5), the resistance of the weaker half span (6.6.3.1, 6.6.4), the force of every stud (6.6.2) and the minimum degree of connection (6.6.1.2), then the longitudinal shear of the slab (6.6.6).
 fn connection(r: &mut CheckReport, c: &BeamCtx) {
     let (b, a) = (c.beam, c.annex);
@@ -380,7 +391,7 @@ fn connection(r: &mut CheckReport, c: &BeamCtx) {
             format!("{} gaps between stud stations, governing {:.0} mm between {} and {} within {:.0}–{:.0} mm required ({rule}); unverified: s_max = min(6·h_c, 800 mm) is the stricter reading, 6.6.5.5(3) may relate the limit to the total slab thickness (clause text not in the repo).", gaps.len(), g.gap_m * 1000.0, g.before, g.after, s_min * 1000.0, s_max * 1000.0),
             format!("{} Abstände zwischen den Bolzenstationen, maßgebend {:.0} mm zwischen {} und {} innerhalb {:.0}–{:.0} mm gefordert ({rule}); ungeprüft: s_max = min(6·h_c, 800 mm) ist die strengere Lesart, 6.6.5.5(3) kann den Grenzwert auf die gesamte Plattendicke beziehen (Klauseltext nicht im Repo).", gaps.len(), g.gap_m * 1000.0, g.before, g.after, s_min * 1000.0, s_max * 1000.0),
         ));
-        if u > 1.0 {
+        if u > 1.0 && spacing_move_helps(&gaps, g, c.hc, s_min, s_max, u) {
             ssp = ssp.remedy(Remedy::exactly(stud_ref(b, &g.after, "xM"), length(g.after_x_m), length(g.after_x_m - g.gap_m + g.gap_m.clamp(s_min, s_max)), lc(format!("Move stud {} to a gap within {:.0}–{:.0} mm.", g.after, s_min * 1000.0, s_max * 1000.0), format!("Bolzen {} auf einen Abstand von {:.0}–{:.0} mm verschieben.", g.after, s_min * 1000.0, s_max * 1000.0))));
         }
     } else {
@@ -415,7 +426,7 @@ fn connection(r: &mut CheckReport, c: &BeamCtx) {
                 dt.remedy(Remedy::at_most(stud_ref(b, id, "diameterM"), length(stud.diameter_m), length(0.025), lc("Use studs of at most 25 mm.", "Bolzen von höchstens 25 mm verwenden.")))
             } else if rule.starts_with("t <=") {
                 dt.remedy(Remedy::at_most(bref(b, "sheeting.thicknessM"), length(b.sheeting.thickness_m), length(0.00125), lc("Use sheeting of at most 1.25 mm.", "Profilblech von höchstens 1,25 mm verwenden.")))
-            } else if let Some((g, _)) = worst_gap {
+            } else if let Some((g, _)) = worst_gap.filter(|(g, _)| spacing_move_helps(&gaps, g, c.hc, part_1_1::stud_spacing_limits_m(b, g.diameter_m).0, s_max, det)) {
                 let (s_min, _) = part_1_1::stud_spacing_limits_m(b, g.diameter_m);
                 dt.remedy(Remedy::exactly(stud_ref(b, &g.after, "xM"), length(g.after_x_m), length(g.after_x_m - g.gap_m + g.gap_m.clamp(s_min, s_max)), lc("Bring the stud spacing into the allowed range.", "Bolzenabstand in den zulässigen Bereich bringen.")))
             } else {
@@ -545,7 +556,7 @@ fn sagging_interaction(r: &mut CheckReport, c: &BeamCtx, v_ed: f64, v_pl: f64) {
             (ratio(m, m_v), vec![moment(m), moment(m_v)])
         });
     if worst > 1.0 {
-        let heavier = SteelSection::heavier_heb_options(&b.steel.designation);
+        let heavier = b.steel.heavier_options();
         if !heavier.is_empty() {
             vm = vm.remedy(Remedy::one_of(bref(b, "steel.designation"), heavier, lc("Select a heavier steel section.", "Schwereren Stahlquerschnitt wählen.")));
         }
@@ -569,10 +580,12 @@ fn shear(r: &mut CheckReport, c: &BeamCtx) {
         let clearing = heavier_clearing(b, |t| v_ed <= part_1_1::vertical_shear_resistance_n(t, c.f_y, a) && part_1_1::shear_buckling_util(&t.steel, c.f_y) <= 1.0);
         if !clearing.is_empty() {
             v = v.remedy(Remedy::one_of(bref(b, "steel.designation"), clearing, lc("Select a catalogue section whose web covers V_Ed.", "Katalogquerschnitt wählen, dessen Steg V_Ed deckt.")));
-        } else if let Some(rem) = load_fix(b, v_pl / v_ed.max(1.0) * 0.98, "Reduce the area load so V_Ed ≤ V_pl,Rd.", "Flächenlast senken, damit V_Ed ≤ V_pl,Rd.") {
+        } else if let Some(rem) = (v_ed > v_pl).then(|| load_fix(b, v_pl / v_ed.max(1.0) * 0.98, "Reduce the area load so V_Ed ≤ V_pl,Rd.", "Flächenlast senken, damit V_Ed ≤ V_pl,Rd.")).flatten() {
             v = v.remedy(rem);
         }
-        v = v.remedy(Remedy::at_least(bref(b, "steel.twM"), length(b.steel.tw_m), length(b.steel.tw_m * (v_ed / v_pl.max(1.0)).max(sb).max(1.05)), lc("Increase web thickness t_w (custom sections).", "Stegdicke t_w erhöhen (Sonderprofile).")));
+        if SteelSection::from_catalogue(&b.steel.designation).is_none() {
+            v = v.remedy(Remedy::at_least(bref(b, "steel.twM"), length(b.steel.tw_m), length(b.steel.tw_m * (v_ed / v_pl.max(1.0)).max(sb).max(1.05)), lc("Increase web thickness t_w (custom sections).", "Stegdicke t_w erhöhen (Sonderprofile).")));
+        }
     }
     r.push(v.build());
     sagging_interaction(r, c, v_ed, v_pl);

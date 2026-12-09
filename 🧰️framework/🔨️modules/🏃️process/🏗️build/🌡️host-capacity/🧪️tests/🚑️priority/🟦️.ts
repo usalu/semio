@@ -4,7 +4,7 @@
 import {expect,test} from "bun:test";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {evaluateHostCapacityV1,hostEnvironmentPriorityV1,hostStageAncestryV1,lendIdleReservationsV1,promoteStageWaitersV1,readHostCapacityPolicyV1,sizeHostRequestV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
+import {evaluateHostCapacityV1,hostEnvironmentPriorityV1,hostStageAncestryV1,hostStageRequestV1,lendIdleReservationsV1,readHostCapacityPolicyV1,sizeHostRequestV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
 import base from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
@@ -16,7 +16,7 @@ type Case=(typeof fixture.cases)[number];
 const request=(id:string,priority:"batch"|"interactive",megabytes:number,minimum?:number)=>({id,operation:"command",priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...minimum===undefined?{}:{minimumMegabytes:minimum}});
 const world=(item:Case)=>{
  const ledger=item.lenders.map(([reserved,observed,age],at)=>({id:`lender${at}xx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:reserved,admittedAtMs:now-age,arrivedAtMs:now-age,observedMegabytes:observed,pid:1,bootAtMs:0,retainReservation:true,priority:"batch"}) as HostGrantV1);
- const queue:HostWaiterV1[]=[{request:request("headxxxx","batch",fixture.headMegabytes),arrivedAtMs:now-120000,pid:1},{request:request("stagexxx",item.stage as "batch"|"interactive",fixture.stage.fixedMegabytes,fixture.stage.minimumMegabytes),arrivedAtMs:now,pid:1},...item.small?[{request:request("smallxxx","batch",fixture.smallBatchMegabytes),arrivedAtMs:now,pid:1}]:[]];
+ const queue:HostWaiterV1[]=[{request:request("headxxxx","batch",fixture.headMegabytes),arrivedAtMs:now-120000,pid:1,startMs:1},{request:request("stagexxx",item.stage as "batch"|"interactive",fixture.stage.fixedMegabytes,fixture.stage.minimumMegabytes),arrivedAtMs:now,pid:1,startMs:1},...item.small?[{request:request("smallxxx","batch",fixture.smallBatchMegabytes),arrivedAtMs:now,pid:1,startMs:1}]:[]];
  const resident=item.lenders.reduce((sum,row)=>sum+row[1],0),host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-resident,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0} as never;
  return {ledger,queue,host};
 };
@@ -53,15 +53,19 @@ test("the environment names the class of the requests of a process, and sizing h
 
 const tree=new Map<number,readonly string[]>([[100,["bun 🚦️ready/🏃️wrapper/🟦️.ts tools","bash setup","repo tools setup all"]],[200,["zsh","claude","repo capacity run --memory=8000"]]]);
 
-test("a request whose process descends from a ready-supervisor stage is read as interactive without the environment, any other batch request is not, and the result equals the interactive case of the oracle",()=>{
+test("the class of a request is recorded once at enqueue from the ancestry of its own process: a stage descendant is recorded interactive, an explicit batch or any other process stays batch, no evaluator re-derives it, and the result equals the interactive case of the oracle",()=>{
  expect(hostStageAncestryV1(tree.get(100)!)).toBe(true);
  expect(hostStageAncestryV1(tree.get(200)!)).toBe(false);
  const item=fixture.cases.find(row=>row.name==="interactive-borrows-idle-reservation")!,{ledger,queue,host}=world({...item,stage:"batch",small:false}),pids=new Map<string,number>([["headxxxx",200],["stagexxx",100]]);
- const queued=queue.map(waiter=>({...waiter,pid:pids.get(waiter.request.id)!}));
- const promoted=promoteStageWaitersV1(queued,pid=>hostStageAncestryV1(tree.get(pid)!));
- expect(promoted.map(waiter=>[waiter.request.id,waiter.request.priority])).toEqual([["headxxxx","batch"],["stagexxx","interactive"]]);
- expect(queued[1]!.request.priority).toBe("batch");
- const stage=evaluateHostCapacityV1(policy,host,ledger,promoted,now).decisions.find(row=>row.id==="stagexxx")!,want=expected.cases[item.name]!;
+ const record=(explicit?:"batch"|"interactive")=>queue.map(waiter=>({...waiter,pid:pids.get(waiter.request.id)!,request:hostStageRequestV1(waiter.request,{descends:hostStageAncestryV1(tree.get(pids.get(waiter.request.id)!)!),explicit})}));
+ const recorded=record(),want=expected.cases[item.name]!,verdictOf=(rows:readonly HostWaiterV1[])=>evaluateHostCapacityV1(policy,host,ledger,rows,now).decisions.find(row=>row.id==="stagexxx")!;
+ expect(recorded.map(waiter=>[waiter.request.id,waiter.request.priority])).toEqual([["headxxxx","batch"],["stagexxx","interactive"]]);
+ expect(queue[1]!.request.priority).toBe("batch");
+ const stage=verdictOf(recorded);
  expect([stage.verdict,stage.reservedMegabytes]).toEqual([want.verdict,want.reserved]);
- expect(evaluateHostCapacityV1(policy,host,ledger,queued,now).decisions.find(row=>row.id==="stagexxx")!.verdict).toBe("wait");
+ const explicit=record("batch");
+ expect(explicit.map(waiter=>[waiter.request.id,waiter.request.priority])).toEqual([["headxxxx","batch"],["stagexxx","batch"]]);
+ expect(verdictOf(explicit).verdict).toBe("wait");
+ expect(verdictOf(explicit.map(waiter=>({...waiter,pid:200}))).verdict).toBe("wait");
+ expect(verdictOf(recorded.map(waiter=>({...waiter,pid:200}))).verdict).toBe(want.verdict);
 });

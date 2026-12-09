@@ -1,0 +1,4 @@
+[
+  {"name": "a repository root", "root": "/work/semio", "expected": "/work/semio/.cache/b/r/m/cargo/home"},
+  {"name": "a nested checkout", "root": "/home/dev/a/b", "expected": "/home/dev/a/b/.cache/b/r/m/cargo/home"}
+]

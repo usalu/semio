@@ -1,4 +1,4 @@
-//! 📈️ EN 1992 play app — the diagrams window: buckling curves, LTB, M–N interaction, classification, S–N and fire curves of the selected check's entity.
+//! 📈️ EN 1992 play app — the diagrams window: material laws, crack width over moment, shear, torsion interaction, second order, strut-and-tie, creep, prestress loss and limits, fatigue range and fire capacity of the selected check's entity.
 
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, WindowKindDefinition};
 use semio_ui_locale::{Locale, LocalizedLabel};

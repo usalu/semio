@@ -17,6 +17,7 @@ Two views of one document meet here:
 from __future__ import annotations
 
 # region 🔖️Imports
+import base64
 import json
 import struct
 import zlib
@@ -1193,7 +1194,7 @@ class Document:
         if kind in TEXT_SHAPES:
             return ("text", str(raw))
         if kind == "bytes64":
-            return ("bytes", bytes(raw))
+            return ("bytes", base64.b64decode(str(raw), validate=True))
         if kind == "enum":
             for ordinal, tag in shape["variants"]:
                 if normal(tag) == normal(str(raw)):
@@ -1253,7 +1254,7 @@ class Document:
         if kind == "float":
             return shortest_f32(payload) if self.narrow_f32 and at in self.float32 else payload
         if kind == "bytes":
-            return list(payload)
+            return base64.b64encode(payload).decode("ascii")
         if kind == "enum":
             return next(camel(tag) for ordinal, tag in shape["variants"] if ordinal == payload)
         if kind in ("tuple", "list"):

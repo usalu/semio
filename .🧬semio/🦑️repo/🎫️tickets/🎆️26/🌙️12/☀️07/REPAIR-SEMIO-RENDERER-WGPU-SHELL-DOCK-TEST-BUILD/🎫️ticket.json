@@ -1,0 +1,21 @@
+{
+  "title": "Repair Semio Renderer Wgpu Shell Dock Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-renderer-wgpu-shell-dock` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0599 no associated function or constant named `default` found for struct `ViewModel` in the current scope (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⚓️shell-dock/🧪️tests/🦀️.rs:13). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-history-record-decode-tests -p semio-os-history-testing-retirement -p semio-os-history-schema -p semio-os-spr -p semio-os-spr-laws-tests -p semio-os-channel-archive -p semio-os-channel-archive-ingress -p semio-os-channel -p semio-os-channel-tests -p semio-renderer-wgpu-native-runtime-modules -p semio-os-native-runtime-reader -p semio-renderer-wgpu-shell-history -p semio-renderer-wgpu-deadlines -p semio-renderer-wgpu-shell-async -p semio-renderer-wgpu-shell-dock -p semio-renderer-wgpu-engine-text -p semio-renderer-wgpu-scene-ink -p semio-renderer-wgpu-shell-tests-chrome-3 -p semio-renderer-wgpu-shell-tests-windows-2 -p semio-renderer-wgpu-shell-tests-chrome-1 -p semio-renderer-wgpu-shell-tests-chrome-2 -p semio-renderer-wgpu-browser-worker -p semio-renderer-wgpu-browser-output -p semio-renderer-wgpu-shell-tests-chrome-5`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "sessions": [
+    "10745ce6-e180-4e1c-bb05-d954dc5e223e"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-07 18:07:23",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-renderer-wgpu-shell-dock` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0599 no associated function or constant named `default` found for struct `ViewModel` in the current scope (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⚓️shell-dock/🧪️tests/🦀️.rs:13). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-history-record-decode-tests -p semio-os-history-testing-retirement -p semio-os-history-schema -p semio-os-spr -p semio-os-spr-laws-tests -p semio-os-channel-archive -p semio-os-channel-archive-ingress -p semio-os-channel -p semio-os-channel-tests -p semio-renderer-wgpu-native-runtime-modules -p semio-os-native-runtime-reader -p semio-renderer-wgpu-shell-history -p semio-renderer-wgpu-deadlines -p semio-renderer-wgpu-shell-async -p semio-renderer-wgpu-shell-dock -p semio-renderer-wgpu-engine-text -p semio-renderer-wgpu-scene-ink -p semio-renderer-wgpu-shell-tests-chrome-3 -p semio-renderer-wgpu-shell-tests-windows-2 -p semio-renderer-wgpu-shell-tests-chrome-1 -p semio-renderer-wgpu-shell-tests-chrome-2 -p semio-renderer-wgpu-browser-worker -p semio-renderer-wgpu-browser-output -p semio-renderer-wgpu-shell-tests-chrome-5`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

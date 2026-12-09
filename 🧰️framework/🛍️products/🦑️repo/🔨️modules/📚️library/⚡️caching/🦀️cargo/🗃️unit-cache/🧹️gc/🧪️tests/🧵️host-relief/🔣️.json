@@ -1,0 +1,514 @@
+{
+ "policy": {
+  "hardHostFreeBytes": 21474836480,
+  "criticalHostFreeBytes": 8589934592,
+  "floorFreeBytes": 2147483648
+ },
+ "hostNeed": [
+  {
+   "name": "5.5 GiB free is critical: up to the hard mark plus the floor",
+   "hostFreeBytes": 5905580032,
+   "expect": 17716740096
+  },
+  {
+   "name": "exactly critical is hard",
+   "hostFreeBytes": 8589934592,
+   "expect": 15032385536
+  },
+  {
+   "name": "15 GiB free is hard",
+   "hostFreeBytes": 16106127360,
+   "expect": 7516192768
+  },
+  {
+   "name": "exactly hard is soft: nothing",
+   "hostFreeBytes": 21474836480,
+   "expect": 0
+  },
+  {
+   "name": "25 GiB free is soft: nothing",
+   "hostFreeBytes": 26843545600,
+   "expect": 0
+  },
+  {
+   "name": "plenty free: nothing",
+   "hostFreeBytes": 107374182400,
+   "expect": 0
+  }
+ ],
+ "relief": [
+  {
+   "name": "oldest first, the non-retained before the retained, live and restart-held never",
+   "needBytes": 450,
+   "allowOwn": true,
+   "lanes": [
+    {
+     "id": "p5",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 50,
+     "live": false,
+     "retained": true
+    },
+    {
+     "id": "p1",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 10,
+     "live": false,
+     "retained": true
+    },
+    {
+     "id": "p4",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 40,
+     "live": false
+    },
+    {
+     "id": "p2",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 20,
+     "live": true
+    },
+    {
+     "id": "p3",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 30,
+     "live": false,
+     "held": true,
+     "retained": true
+    },
+    {
+     "id": "p6",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 5,
+     "live": false
+    }
+   ],
+   "expect": [
+    "p6",
+    "p4",
+    "p1",
+    "p5"
+   ]
+  },
+  {
+   "name": "a retained lane in its own image is a victim only when allowed",
+   "needBytes": 100,
+   "allowOwn": false,
+   "lanes": [
+    {
+     "id": "p1",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 10,
+     "live": false,
+     "retained": true,
+     "own": true
+    },
+    {
+     "id": "p2",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 20,
+     "live": false,
+     "retained": true
+    }
+   ],
+   "expect": [
+    "p2"
+   ]
+  },
+  {
+   "name": "allowed, the oldest own retained lane goes first of the retained",
+   "needBytes": 100,
+   "allowOwn": true,
+   "lanes": [
+    {
+     "id": "p1",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 10,
+     "live": false,
+     "retained": true,
+     "own": true
+    },
+    {
+     "id": "p2",
+     "bytes": 100,
+     "incrementalBytes": 0,
+     "lastUsedMs": 20,
+     "live": false,
+     "retained": true
+    }
+   ],
+   "expect": [
+    "p1"
+   ]
+  }
+ ],
+ "gc": [
+  {
+   "name": "six idle own retained lanes, host under its critical mark: oldest first until the demand is met",
+   "input": {
+    "capacityBytes": 1000000,
+    "volumeBytes": 1000,
+    "freeBytes": 900,
+    "nowMs": 2000,
+    "demandBytes": 350,
+    "hostNeedBytes": 350,
+    "lanes": [
+     {
+      "id": "l3",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 300,
+      "live": false,
+      "retained": true,
+      "own": true
+     },
+     {
+      "id": "l1",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 100,
+      "live": false,
+      "retained": true,
+      "own": true
+     },
+     {
+      "id": "l6",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 600,
+      "live": false,
+      "retained": true,
+      "own": true
+     },
+     {
+      "id": "l2",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 200,
+      "live": false,
+      "retained": true,
+      "own": true
+     },
+     {
+      "id": "l5",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 500,
+      "live": false,
+      "retained": true,
+      "own": true
+     },
+     {
+      "id": "l4",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 400,
+      "live": false,
+      "retained": true,
+      "own": true
+     }
+    ]
+   },
+   "expect": {
+    "removeLanes": [
+     "l1",
+     "l2",
+     "l3",
+     "l4"
+    ],
+    "removeIncremental": []
+   }
+  },
+  {
+   "name": "the same lanes without host pressure stay: an own retained lane is no victim of a plain demand",
+   "input": {
+    "capacityBytes": 1000000,
+    "volumeBytes": 1000,
+    "freeBytes": 900,
+    "nowMs": 2000,
+    "demandBytes": 350,
+    "lanes": [
+     {
+      "id": "l1",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 100,
+      "live": false,
+      "retained": true,
+      "own": true
+     },
+     {
+      "id": "l2",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 200,
+      "live": false,
+      "retained": true,
+      "own": true
+     }
+    ]
+   },
+   "expect": {
+    "removeLanes": [],
+    "removeIncremental": []
+   }
+  },
+  {
+   "name": "held and live lanes are kept, the rest goes oldest first and the plan ends when nothing is left",
+   "input": {
+    "capacityBytes": 1000000,
+    "volumeBytes": 1000,
+    "freeBytes": 900,
+    "nowMs": 2000,
+    "hostNeedBytes": 900,
+    "lanes": [
+     {
+      "id": "l1",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 100,
+      "live": false,
+      "retained": true,
+      "own": true,
+      "held": true
+     },
+     {
+      "id": "l2",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 200,
+      "live": true,
+      "retained": true,
+      "own": true
+     },
+     {
+      "id": "l3",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 300,
+      "live": false,
+      "retained": true,
+      "own": true
+     },
+     {
+      "id": "l4",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 400,
+      "live": false,
+      "own": true
+     }
+    ]
+   },
+   "expect": {
+    "removeLanes": [
+     "l3",
+     "l4"
+    ],
+    "removeIncremental": []
+   }
+  },
+  {
+   "name": "a host need already met by the first lane removes only that lane",
+   "input": {
+    "capacityBytes": 1000000,
+    "volumeBytes": 1000,
+    "freeBytes": 900,
+    "nowMs": 2000,
+    "hostNeedBytes": 100,
+    "lanes": [
+     {
+      "id": "l1",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 100,
+      "live": false,
+      "retained": true,
+      "own": true
+     },
+     {
+      "id": "l2",
+      "bytes": 100,
+      "incrementalBytes": 0,
+      "lastUsedMs": 200,
+      "live": false,
+      "retained": true,
+      "own": true
+     }
+    ]
+   },
+   "expect": {
+    "removeLanes": [
+     "l1"
+    ],
+    "removeIncremental": []
+   }
+  }
+ ],
+ "disk": [
+  {
+   "name": "six idle lanes of 10 KB, two held, the image under its critical mark: three oldest unheld lanes go",
+   "needBytes": 25000,
+   "lanes": [
+    {
+     "id": "pa",
+     "ageHours": 20,
+     "kind": "idle"
+    },
+    {
+     "id": "pb",
+     "ageHours": 30,
+     "kind": "idle"
+    },
+    {
+     "id": "pc",
+     "ageHours": 50,
+     "kind": "live"
+    },
+    {
+     "id": "pd",
+     "ageHours": 40,
+     "kind": "restart"
+    },
+    {
+     "id": "pe",
+     "ageHours": 10,
+     "kind": "recent"
+    },
+    {
+     "id": "pf",
+     "ageHours": 5,
+     "kind": "recent"
+    }
+   ],
+   "expect": [
+    "pb",
+    "pa",
+    "pe"
+   ]
+  },
+  {
+   "name": "no need frees nothing",
+   "needBytes": 0,
+   "lanes": [
+    {
+     "id": "pa",
+     "ageHours": 20,
+     "kind": "idle"
+    }
+   ],
+   "expect": []
+  }
+ ],
+ "deferral": [
+  {
+   "message": "busy",
+   "expect": "quiescent"
+  },
+  {
+   "message": "partial",
+   "expect": "quiescent"
+  },
+  {
+   "message": "held",
+   "expect": "quiescent"
+  },
+  {
+   "message": "journal",
+   "expect": "never"
+  },
+  {
+   "message": "linked",
+   "expect": "never"
+  }
+ ],
+ "image": [
+  {
+   "name": "nine lanes of 3 GiB, the host volume at 5.5 GiB free: the six oldest unheld lanes go, a live and a restart-held lane stay",
+   "hostFreeBytes": 5905580032,
+   "laneBytes": 3221225472,
+   "lanes": [
+    {
+     "id": "l1",
+     "ageHours": 80,
+     "kind": "idle"
+    },
+    {
+     "id": "l2",
+     "ageHours": 70,
+     "kind": "idle"
+    },
+    {
+     "id": "l3",
+     "ageHours": 60,
+     "kind": "idle"
+    },
+    {
+     "id": "l4",
+     "ageHours": 50,
+     "kind": "live"
+    },
+    {
+     "id": "l5",
+     "ageHours": 40,
+     "kind": "restart"
+    },
+    {
+     "id": "l6",
+     "ageHours": 30,
+     "kind": "idle"
+    },
+    {
+     "id": "l7",
+     "ageHours": 20,
+     "kind": "idle"
+    },
+    {
+     "id": "l8",
+     "ageHours": 10,
+     "kind": "idle"
+    },
+    {
+     "id": "l9",
+     "ageHours": 5,
+     "kind": "idle"
+    }
+   ],
+   "expect": [
+    "l1",
+    "l2",
+    "l3",
+    "l6",
+    "l7",
+    "l8"
+   ]
+  },
+  {
+   "name": "the host volume above its hard mark: no lane goes",
+   "hostFreeBytes": 26843545600,
+   "laneBytes": 3221225472,
+   "lanes": [
+    {
+     "id": "l1",
+     "ageHours": 80,
+     "kind": "idle"
+    },
+    {
+     "id": "l2",
+     "ageHours": 70,
+     "kind": "idle"
+    }
+   ],
+   "expect": []
+  }
+ ]
+}

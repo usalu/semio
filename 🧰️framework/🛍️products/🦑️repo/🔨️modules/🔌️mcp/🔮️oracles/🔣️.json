@@ -9,12 +9,28 @@
       "ecosystem": "javascript",
       "package": "@modelcontextprotocol/sdk",
       "version": "1.30.0",
-      "engine": { "family": "none", "implementation": "modelcontextprotocol-typescript-sdk", "version": "1.30.0" },
-      "capabilities": ["mcp-initialize-handshake", "mcp-capability-listing", "mcp-tool-call-roundtrip"],
-      "comparisonProfiles": ["ordered-json-v1"],
+      "engine": {
+        "family": "none",
+        "implementation": "modelcontextprotocol-typescript-sdk",
+        "version": "1.30.0"
+      },
+      "capabilities": [
+        "mcp-initialize-handshake",
+        "mcp-capability-listing",
+        "mcp-tool-call-roundtrip"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
       "license": "MIT",
       "testOnly": true,
-      "productionDebt": {"reachableFrom": ["🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/package.json"], "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp", "plan": "The os MCP server links the official SDK at runtime. This oracle judges the repository's own Rust MCP server, which never links it, so independence holds. The debt retires when the os server speaks the protocol through the repository's own implementation. No path may join."},
+      "productionDebt": {
+        "reachableFrom": [
+          "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/package.json"
+        ],
+        "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp",
+        "plan": "The os MCP server links the official SDK at runtime. This oracle judges the repository's own Rust MCP server, which never links it, so independence holds. The debt retires when the os server speaks the protocol through the repository's own implementation. No path may join."
+      },
       "productionReachable": false,
       "networkDuringExecution": false,
       "homepage": "https://github.com/modelcontextprotocol/typescript-sdk",
@@ -26,14 +42,71 @@
       "ecosystem": "javascript",
       "package": "node:crypto",
       "version": "24",
-      "engine": { "family": "openssl", "implementation": "node-crypto", "version": "24" },
-      "capabilities": ["mcp-event-log-chain"],
-      "comparisonProfiles": ["ordered-json-v1"],
+      "engine": {
+        "family": "openssl",
+        "implementation": "node-crypto",
+        "version": "24"
+      },
+      "capabilities": [
+        "mcp-event-log-chain"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
       "license": "MIT",
       "testOnly": true,
       "productionReachable": false,
       "networkDuringExecution": false,
       "rationale": "SHA-256 is hand-rolled inside every implementation of this module so the event chain carries no external runtime dependency. Node's `crypto` binding to OpenSSL is the FIPS 180-4 reference the hand-rolled digest is measured against."
+    },
+    {
+      "id": "ajv-repo-mcp",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "mcp-build-surface"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionDebt": {
+        "reachableFrom": [
+          "package.json",
+          "✏️s/🔌️plugins/➗️mathematical/📦️packages/🟦️typescript/package.json",
+          "✏️s/🔌️plugins/🎬️sequence/📦️packages/🟦️typescript/package.json",
+          "✏️s/🔌️plugins/💠️lowpoly/📦️packages/🟦️typescript/package.json",
+          "🌎️hub/📦️packages/🟦️typescript/package.json",
+          "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/package.json",
+          "🧰️framework/🛍️products/📓️print/📦️packages/🟦️typescript/package.json",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/package.json"
+        ],
+        "owner": "🧰️framework/🛍️products/💻️os",
+        "plan": "The same reach print's `ajv` oracle records: these packages declare ajv as a runtime dependency for verification code in scripts and helpers outside this module. This module's own production never imports ajv, so the oracle stays independent of the subject. The debt shrinks as those owners move validation behind the framework's own schema layer or onto the test platform. No path may join."
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "🔍️ The build tools are derived twice from the neutral catalogue and the authored exposure policy: by this repository's Rust server and by an independent TypeScript derivation. Whether an argument vector is valid is judged by a conforming JSON Schema validator over the derived input schemas, never by the derivation that produced them."
     }
   ],
   "noOracleDecisions": []

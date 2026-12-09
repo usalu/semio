@@ -52,12 +52,12 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
 /** 🔏️ Lends a retained materialization only through its verified publication operation. */
 export function withRetainedMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<void>)=>Promise<T>):Promise<T>{
   if(typeof consume!=="function")throw Error("Actual retained catalog publication consumer required");
-  return withRetainedMaterializedTrustedCatalogProductionV1(host,phaseControl,selection,(receipt,phase)=>withRetainedCatalogPublicationV1(host,phase,receipt,consume));
+  return withRetainedMaterializedTrustedCatalogProductionV1(host,phaseControl,selection,(receipt,phase,sourceRoot)=>withRetainedCatalogPublicationV1(host,phase,receipt,sourceRoot,consume));
 }
 
-async function withRetainedCatalogPublicationV1<T>(host:LocalHubHostV1,phase:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<void>)=>Promise<T>):Promise<T>{
+async function withRetainedCatalogPublicationV1<T>(host:LocalHubHostV1,phase:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,sourceRoot:string,consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<void>)=>Promise<T>):Promise<T>{
   let live=true,publication:Promise<void>|undefined;
-  const publish=()=>{if(!live||publication)throw Error("One live retained catalog publication required");publication=validateAndPublishTrustedStdioGisCandidate(host,phase,receipt).then(()=>{});return publication;};
+  const publish=()=>{if(!live||publication)throw Error("One live retained catalog publication required");publication=validateAndPublishTrustedStdioGisCandidate(host,phase,receipt,undefined,sourceRoot).then(()=>{});return publication;};
   try{const result=await consume(receipt,phase,publish);if(!publication)throw Error("Retained catalog publication was not requested");await publication;return result;}
   catch(error){if(publication)try{await publication;}catch(failure){if(failure!==error)throw new AggregateError([error,failure],"Retained catalog publication failed");}throw error;}
   finally{live=false;}
@@ -94,10 +94,10 @@ async function withVerifiedRetainedCatalogActorsV1<T>(host:LocalHubHostV1,contro
     });
   };return next(0,control);
 }
-async function withRetainedMaterializedTrustedCatalogProductionV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl)=>Promise<T>):Promise<T>{
+export async function withRetainedMaterializedTrustedCatalogProductionV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,sourceRoot:string)=>Promise<T>):Promise<T>{
   return withRetainedLocalHubSourceV1(host,phaseControl,source=>withRetainedHubPluginModuleAssetsV1(host,phaseControl,(module,assets)=>{
     if(assets.sourceDigest!==source.digest)throw Error("Exact retained catalog asset source required");
-    return withMaterializedTrustedCatalogStrategyV1(host,phaseControl,selection,consume,{sourceRoot:source.root,module,assets,withActor:(bytes,control,body)=>withRetainedHubClosedBrowserActorV1(host,control,bytes,body)});
+    return withMaterializedTrustedCatalogStrategyV1(host,phaseControl,selection,(receipt,phase)=>consume(receipt,phase,source.root),{sourceRoot:source.root,module,assets,withActor:(bytes,control,body)=>withRetainedHubClosedBrowserActorV1(host,control,bytes,body)});
   }));
 }
 async function withMaterializedTrustedCatalogStrategyV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl)=>Promise<T>,retained?:RetainedCatalogStrategyV1):Promise<T> {
@@ -432,7 +432,7 @@ async function withMaterializedTrustedCatalogStrategyV1<T>(host:LocalHubHostV1,p
     if(retained)await verifyRetained();
     for(const packet of packets)await packet.recheck();
     return result;
-    })};
+    },resolve(sourceRoot))};
     },{cancelled:()=>control.cancelled()||control.remainingMs()<=0,progress:(phase,completed,total,outcome)=>control.checkpoint(`phase-${outcome}-${phase}`,completed,total)});
     console.log(`trusted-catalog-resume: ${phaseRunSummaryV1("en",resume)} / ${phaseRunSummaryV1("de",resume)}`);
     if(!produced)throw Error("Actual trusted catalog consumer did not settle");

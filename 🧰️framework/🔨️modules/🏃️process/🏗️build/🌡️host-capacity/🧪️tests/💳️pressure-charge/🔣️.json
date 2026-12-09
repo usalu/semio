@@ -1,0 +1,71 @@
+{
+ "_comment": "Hosts as the sampler measured them. m08 is read from /Users/Shared/semio-store/v1/origins/g1-m08/memory.json: 16384 MB, 7017 available, 17330 swap used, 6210 compressed, 8519 foreign (unmanaged). A maintenance job (cache gc) reserves 2282 MB.",
+ "maintenanceMegabytes": 2282,
+ "hosts": [
+  {
+   "name": "m08 16 GB, swap parked",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 7017,
+    "swapUsedMegabytes": 17330,
+    "compressedMegabytes": 6210,
+    "pressure": "normal",
+    "unmanagedMegabytes": 8519,
+    "cores": 10,
+    "load": 3
+   }
+  },
+  {
+   "name": "16 GB, calm",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9000,
+    "swapUsedMegabytes": 500,
+    "compressedMegabytes": 800,
+    "pressure": "normal",
+    "unmanagedMegabytes": 3000,
+    "cores": 10,
+    "load": 1
+   }
+  },
+  {
+   "name": "32 GB, swap parked",
+   "host": {
+    "totalMegabytes": 32768,
+    "availableMegabytes": 12000,
+    "swapUsedMegabytes": 20000,
+    "compressedMegabytes": 9000,
+    "pressure": "normal",
+    "unmanagedMegabytes": 10000,
+    "cores": 12,
+    "load": 2
+   }
+  },
+  {
+   "name": "64 GB, pressure warn",
+   "host": {
+    "totalMegabytes": 65536,
+    "availableMegabytes": 20000,
+    "swapUsedMegabytes": 30000,
+    "compressedMegabytes": 15000,
+    "pressure": "warn",
+    "unmanagedMegabytes": 20000,
+    "cores": 16,
+    "load": 4
+   }
+  },
+  {
+   "name": "g1-server 32 GB, 19.2 GB swap parked, fseventsd footprint compressed",
+   "host": {
+    "totalMegabytes": 32768,
+    "availableMegabytes": 11400,
+    "swapUsedMegabytes": 19200,
+    "compressedMegabytes": 6800,
+    "pressure": "normal",
+    "unmanagedMegabytes": 15000,
+    "cores": 10,
+    "load": 4
+   }
+  }
+ ]
+}

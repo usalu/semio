@@ -1,0 +1,10 @@
+[
+  {
+    "cancelled": false,
+    "output": "image-inventory"
+  },
+  {
+    "cancelled": true,
+    "output": "must-not-run"
+  }
+]

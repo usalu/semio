@@ -1,0 +1,58 @@
+{
+  "title": "Fix Micro-Commit in New Infrastructure",
+  "emoji": "🛠️",
+  "status": "open",
+  "description": "Investigate and fix the micro-commit prepare/diff failure caused by the new Rust repo infrastructure. Preserve existing message behavior, add focused regression coverage, and verify through the canonical repo command.",
+  "summary": "Fixed the standalone Rust seed routing for micro-commit, including language-prefixed invocations, and added seed and shared-entrypoint regression vectors. The focused launcher install test passed (7 tests). Full native CLI installation could not be verified because the sealed build snapshot lacks a live Cargo workspace manifest; the limitation is recorded in the ticket report.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2821"
+  },
+  "goal": "🎯repobinary",
+  "sessions": [
+    "dfc985ea-813a-42d5-b228-45d7c64248ca",
+    "2f52f80a-3098-46bf-a16d-6729b852e8d7"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-08 03:02:11",
+      "author": "",
+      "system": "mac",
+      "client": "copilot-chat",
+      "checkpoint": "",
+      "prompt": "Investigate and fix the micro-commit prepare/diff failure caused by the new Rust repo infrastructure. Preserve existing message behavior, add focused regression coverage, and verify through the canonical repo command."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-08 04:58:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "copilot-chat",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "Fixed the standalone Rust seed routing for micro-commit, including language-prefixed invocations, and added seed and shared-entrypoint regression vectors. The focused launcher install test passed (7 tests). Full native CLI installation could not be verified because the sealed build snapshot lacks a live Cargo workspace manifest; the limitation is recorded in the ticket report.",
+      "files": [
+        {
+          "path": "🧰repo📚cli🗃️🧫️fixtures🗃️🚪️entrypoint⚙️🔣️"
+        },
+        {
+          "path": "🧰repo📚launcher🗃️📥️install🗃️🧪️tests⚙️🔣️"
+        },
+        {
+          "path": "🧰repo📚launcher🗃️📥️install🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🧰repo📚launcher🗃️📥️install💻🦀️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-08 16:33:38",
+      "author": "",
+      "system": "mac",
+      "client": "copilot-chat",
+      "checkpoint": "",
+      "prompt": "Resolve the micro-commit workflow stopping after the instruction to analyze the staged diff and supply bullets, and verify the full prepare path safely."
+    }
+  ]
+}

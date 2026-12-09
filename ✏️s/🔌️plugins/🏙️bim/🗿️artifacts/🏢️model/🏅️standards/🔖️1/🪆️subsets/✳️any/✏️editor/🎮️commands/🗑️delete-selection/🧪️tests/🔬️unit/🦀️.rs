@@ -58,7 +58,8 @@ fn crowded(count: usize) -> (ModelSnapshot, Vec<String>) {
     let mut snapshot = demo();
     for (kind, id, parent) in [("column-type", "ct-1", ""), ("column", "c-0", "st-ground")] {
         let create = semio_s_artifact_bim_model_entities::editor::bim::entities::kind_of(kind).and_then(|row| row.create).expect("a creatable kind");
-        snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&snapshot, &create(&snapshot, id, parent, "Sample").expect("creates")).expect("applies");
+        let mutation = create(&snapshot, id, parent, "Sample").expect("creates");
+        snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation_owned(snapshot, &mutation).expect("applies");
     }
     let column = snapshot.columns.cold_remove("c-0").expect("the column");
     let ids: Vec<String> = (0..count).map(|index| format!("c-{index:06}")).collect();
@@ -78,7 +79,7 @@ async fn any_number_of_elements_leave_as_parts_of_a_bounded_inverse() {
         assert!(protocol::Mutation::<ModelSnapshot>::inverse_rows(mutation) <= INVERSE_ROWS, "every part declares a bounded inverse");
         let inverse = protocol::ColdMutation::<ModelSnapshot>::inverse(mutation, &after).expect("the inverse");
         assert!(inverse.len() <= INVERSE_ROWS, "{} rows", inverse.len());
-        after = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&after, mutation).expect("the part leaves");
+        after = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation_owned(after, mutation).expect("the part leaves");
     }
     assert!(ids.iter().all(|id| !after.columns.contains_key(id)));
     assert!(store::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture::<ModelSnapshot, ModelMutation>(&mutations).is_ok(), "the gesture fits the store");
@@ -92,12 +93,12 @@ async fn a_selection_beyond_one_gesture_streams_and_the_rest_stays_selected() {
     assert!(store::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture::<ModelSnapshot, ModelMutation>(&first.mutations).is_ok());
     let mut after = snapshot.clone();
     for mutation in &first.mutations {
-        after = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&after, mutation).expect("the part leaves");
+        after = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation_owned(after, mutation).expect("the part leaves");
     }
     let second = plan(&after, &first.remaining);
     assert!(second.remaining.is_empty(), "the second press finishes the selection");
     for mutation in &second.mutations {
-        after = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&after, mutation).expect("the part leaves");
+        after = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation_owned(after, mutation).expect("the part leaves");
     }
     assert!(ids.iter().all(|id| !after.columns.contains_key(id)));
 }
@@ -109,7 +110,7 @@ async fn the_press_keeps_a_storey_selected_until_its_contents_are_gone() {
     assert_eq!(remaining, vec!["st-ground".to_string()], "the storey outgrows one removal, its contents go first");
     let mut after = snapshot.clone();
     for mutation in &mutations {
-        after = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&after, mutation).expect("the part leaves");
+        after = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation_owned(after, mutation).expect("the part leaves");
     }
     assert!(after.columns.is_empty() && after.storeys.contains_key("st-ground"));
     let last = plan(&after, &remaining);

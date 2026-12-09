@@ -1,7 +1,7 @@
 //! 📊️ Publishes a bounded report through the Original Diagnostics partition and exclusive resource.
 
-use crate::{GraphReservationError, GraphStoreBackend, GraphStoreRead, observation_error};
-use crate::reservation::Charge;
+use crate::{GraphStoreBackend, GraphStoreRead};
+use semio_framework_repo_cache_store::{observation_error, Charge, GraphReservationError};
 use semio_framework_filesystem_workspace::{Error, ErrorKind, IndexedRead, Workspace};
 use semio_framework_hash::{hex_lower, Sha256, sha256_hex};
 use semio_framework_process_lease_transaction::{LeaseTransactionError, LeaseWriteTransaction};
@@ -58,7 +58,7 @@ pub fn publish_existing_report_guarded(workspace:&Path, budget:&Path, backend:Gr
     };
     let result=(|| {
         contract()?;
-        let report=crate::budget::read_repository_charge(budget,backend,deadline,&stopped,progress,true,Charge::Diagnostics,|store|
+        let report=crate::budget::read_repository_charge(budget,backend,deadline,&stopped,progress,true,Charge::Diagnostics,crate::JournalCustody::Held,|store|
             publish(store,name,document,&stopped,progress,&changed,&contract))?;
         contract()?;
         Ok(report)
@@ -81,7 +81,7 @@ fn writer(store:&GraphStoreRead<'_>, resource:&str, cancelled:&dyn Fn()->bool, p
             }
             Err(LeaseTransactionError::Cancelled)=>return Err(Cancelled),
             Err(LeaseTransactionError::Invalid)=>return Err(Invalid),
-            Err(LeaseTransactionError::Unavailable)=>return Err(Unavailable),
+            Err(LeaseTransactionError::Unavailable)=>return Err(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::LeaseTransaction)),
         }
     }
 }
@@ -112,7 +112,7 @@ fn publish(store:&GraphStoreRead<'_>, name:&str, document:&[u8], cancelled:&dyn 
     let mut rows=Vec::new();
     let mut temporary_rows=Vec::new();
     let mut expected=None;
-    for (index,entry) in std::fs::read_dir(&path).map_err(|_|Unavailable)?.enumerate() {
+    for (index,entry) in std::fs::read_dir(&path).map_err(|_|Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ReportDirectory))?.enumerate() {
         if cancelled() { return Err(Cancelled); }
         if index>=maximum_entries { return Err(Unsupported); }
         let entry=entry.map_err(|_|Changed)?;

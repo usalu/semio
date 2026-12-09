@@ -1,0 +1,88 @@
+{
+  "norm": "din16798",
+  "defaultMode": "rooms",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "modes": [
+    {
+      "id": "rooms",
+      "windows": [
+        "room-table",
+        "viewport",
+        "checks"
+      ],
+      "signature": [
+        "room-table"
+      ]
+    },
+    {
+      "id": "comfort",
+      "windows": [
+        "comfort-chart",
+        "checks"
+      ],
+      "signature": [
+        "comfort-chart"
+      ]
+    },
+    {
+      "id": "ventilation",
+      "windows": [
+        "ventilation",
+        "diagrams",
+        "checks"
+      ],
+      "signature": [
+        "ventilation"
+      ]
+    }
+  ],
+  "signatureWindows": [
+    {
+      "role": "room-table",
+      "vocabulary": {
+        "en": [
+          "Rooms by comfort category",
+          "Category"
+        ],
+        "de": [
+          "Räume nach Komfortkategorie",
+          "Kategorie"
+        ]
+      }
+    },
+    {
+      "role": "comfort-chart",
+      "vocabulary": {
+        "en": [
+          "Adaptive comfort chart",
+          "Outdoor climate (Annex B.2)",
+          "Running-mean outdoor temperature"
+        ],
+        "de": [
+          "Adaptives Komfortdiagramm",
+          "Außenklima (Anhang B.2)",
+          "Gleitendes Außenluftmittel"
+        ]
+      }
+    },
+    {
+      "role": "ventilation",
+      "vocabulary": {
+        "en": [
+          "Ventilation rate calculator",
+          "Required outdoor air of",
+          "Inputs of the calculation"
+        ],
+        "de": [
+          "Lüftungsraten-Rechner",
+          "Erforderliche Außenluft von",
+          "Eingaben der Berechnung"
+        ]
+      }
+    }
+  ]
+}

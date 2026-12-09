@@ -1,0 +1,2734 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Resident repo service protocol, descriptor, watcher frames and policy (v1)",
+ "description": "Authority for every document the resident service exchanges: client frames, service frames, native watcher frames, the discovery descriptor, the capability token payload and the policy. During a reload drain, the stall window is measured from the last original work observation. Transport heartbeats and cached progress replays cannot renew the stall window. All documents are closed (additionalProperties false). Texts are always given per language; no language is a default.",
+ "definitions": {
+  "Language": {
+   "type": "string",
+   "enum": [
+    "en",
+    "de"
+   ]
+  },
+  "Text": {
+   "description": "Texts keyed by language, only the languages the client asked for; at least one.",
+   "type": "object",
+   "propertyNames": {
+    "enum": [
+     "en",
+     "de"
+    ]
+   },
+   "additionalProperties": {
+    "type": "string",
+    "maxLength": 2000
+   },
+   "minProperties": 1
+  },
+  "RequestId": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 4294967295
+  },
+  "Capability": {
+   "type": "string",
+   "pattern": "^v1\\.[A-Za-z0-9_-]{4,8192}\\.[A-Za-z0-9_-]{43}$"
+  },
+  "Hello": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "v",
+    "client",
+    "languages"
+   ],
+   "properties": {
+    "t": {
+     "const": "hello"
+    },
+    "v": {
+     "const": 1
+    },
+    "client": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "pid",
+      "lane"
+     ],
+     "properties": {
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64
+      },
+      "pid": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "lane": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64,
+       "description": "Fairness lane, one per agent or terminal."
+      }
+     }
+    },
+    "languages": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 2,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/definitions/Language"
+     }
+    },
+    "cap": {
+     "$ref": "#/definitions/Capability"
+    },
+    "implementation": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "Sealed implementation digest the client runs; a host service of another digest refuses with `stale`."
+    }
+   }
+  },
+  "WorkspaceId": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{12}$",
+   "description": "Twelve hex digits of the canonical worktree root (`worktreeIdV1`)."
+  },
+  "AgentId": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9._:-]{1,64}$"
+  },
+  "RevisionId": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$",
+   "description": "Id of a pinned input revision (`RevisionV1.id` of BUILD/🧊️revision; its sha256 content address). On a request it is the build's previous revision unless `parent` says otherwise; absent means the service pins the current inputs."
+  },
+  "CasRef": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "hash",
+    "size"
+   ],
+   "properties": {
+    "hash": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "size": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "description": "Same shape as `CasRef` of BUILD/🧊️revision."
+  },
+  "Dirty": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "paths"
+   ],
+   "properties": {
+    "paths": {
+     "type": "array",
+     "maxItems": 65536,
+     "items": {
+      "$ref": "#/definitions/RelativePath"
+     }
+    },
+    "overflow": {
+     "type": "boolean"
+    },
+    "cursor": {
+     "type": "string",
+     "maxLength": 128,
+     "description": "Journal cursor the dirty set is valid up to; stored as `journalCursor` of the new revision."
+    }
+   },
+   "description": "`DirtySetV1` of the journal: workspace-relative paths changed since `parent`; overflow restages everything."
+  },
+  "Pin": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "revision",
+    "holder",
+    "expiresMs"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "revision": {
+     "$ref": "#/definitions/RevisionId"
+    },
+    "holder": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9._-]{1,96}$"
+    },
+    "expiresMs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "description": "`PinV1` of BUILD/🧊️revision: the claim that keeps the revision in the store."
+  },
+  "TargetRef": {
+   "type": "string",
+   "pattern": "^[^\\s:]{1,256}:[^\\s:]{1,128}$",
+   "description": "project:target"
+  },
+  "PlanRequest": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id",
+    "workspace",
+    "root",
+    "targets",
+    "agent",
+    "priority",
+    "language"
+   ],
+   "properties": {
+    "t": {
+     "const": "plan"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    },
+    "workspace": {
+     "$ref": "#/definitions/WorkspaceId"
+    },
+    "root": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 4096,
+     "description": "Absolute canonical worktree root; the service opens the workspace lazily from it and checks it hashes to `workspace`."
+    },
+    "targets": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 152768,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/definitions/TargetRef"
+     }
+    },
+    "agent": {
+     "$ref": "#/definitions/AgentId"
+    },
+    "priority": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9,
+     "description": "0 is most urgent."
+    },
+    "revision": {
+     "$ref": "#/definitions/RevisionId"
+    },
+    "parent": {
+     "$ref": "#/definitions/RevisionId"
+    },
+    "dirty": {
+     "$ref": "#/definitions/Dirty"
+    },
+    "language": {
+     "$ref": "#/definitions/Language"
+    },
+    "cap": {
+     "$ref": "#/definitions/Capability"
+    },
+    "deadlineMs": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 86400000
+    },
+     "sliceReport": {
+      "const": true,
+      "description": "Subscribe this plan request to bounded slice snapshots."
+     },
+    "arguments": {
+     "type": "array",
+     "maxItems": 256,
+     "items": {
+      "type": "string",
+      "maxLength": 4096
+     },
+     "description": "The resolved arguments of the invocation (`run`, `run-many`, `exec`, ...): the service loads the graph slice that exactly this selection admits and returns it as `slice`."
+    },
+    "tool": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64,
+     "description": "Build tool of the invocation; selects the backend graph policy of the slice."
+    },
+    "graphPolicy": {
+     "enum": [
+      "fresh",
+      "current"
+     ]
+    },
+    "grant": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_-]{8,32}$",
+     "description": "The machine-wide capacity grant the requesting command runs under (its `SEMIO_HOST_CAPACITY_GRANT`): the slice load the plan needs is charged to that grant and never queues behind it."
+    },
+    "owner": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9:._-]{1,128}$",
+     "description": "The lease owner token the requesting command runs under (its `SEMIO_LEASE_OWNER`, for example the token of one try of a readiness stage): the script processes the service starts for this request carry it, so whoever reaps by that token stops its own work and never the work of another client. The service itself never carries a token, and a request without one starts processes without one. Requests with different owners never share a load."
+    },
+    "snapshot": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "digest",
+      "root"
+     ],
+     "properties": {
+      "digest": {
+       "type": "string",
+       "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "root": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 4096
+      }
+     },
+     "description": "The consistent source snapshot the requesting command captured at its start (the digest and the folder that holds it, kept leased by the command until it ends): the slice load reads the project from that folder, so edits of the live tree meanwhile neither restart the read nor change its result. Reads of different digests never share a load, a read or a plan; they share the content-addressed owner facts. A request without one reads the live tree."
+    },
+    "batch": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_-]{8,32}$",
+     "description": "The token of one command that asks for its targets as separate plans: plans with the same batch share the one read of their slice (capture, owner reads, owner table) and a plan the service queues behind its in-flight limit reuses it for a short while after it ended; plans without a batch share a read only while it runs. Requests of different batches never share a read. See `🕸️graph/🤝️read-share`."
+    }
+   }
+  },
+  "HostStatusRequest": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id"
+   ],
+   "properties": {
+    "t": {
+     "const": "host-status"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    }
+   }
+  },
+  "PlanTask": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "dependsOn",
+    "cacheable",
+    "outputs",
+    "stale"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/definitions/TargetRef"
+    },
+    "dependsOn": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/TargetRef"
+     }
+    },
+    "cacheable": {
+     "type": "boolean"
+    },
+    "outputs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/RelativePath"
+     }
+    },
+    "stale": {
+     "type": "boolean",
+     "description": "True when the task has to run for the pinned revision."
+    },
+    "key": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "The key of the task: the digest of its complete declaration, resolved inputs, environment and the keys of its dependencies. A client records it after the task succeeded; a task whose recorded key equals the key of the plan is not stale."
+    }
+   }
+  },
+  "Plan": {
+   "description": "The closure of the requested targets in topological order (dependencies first); every task depends only on tasks of the same plan.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "tasks"
+   ],
+   "properties": {
+    "tasks": {
+     "type": "array",
+     "maxItems": 152768,
+     "items": {
+      "$ref": "#/definitions/PlanTask"
+     }
+    }
+   }
+  },
+  "PlanPhase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "phase",
+    "ms"
+   ],
+   "properties": {
+    "phase": {
+     "type": "string",
+     "enum": [
+      "queued",
+      "load",
+      "plan"
+     ]
+    },
+    "ms": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "PlanReply": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id",
+    "revision",
+    "plan",
+    "progress",
+    "cacheHits"
+   ],
+   "properties": {
+    "t": {
+     "const": "plan-reply"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    },
+    "revision": {
+     "$ref": "#/definitions/RevisionId"
+    },
+    "manifest": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "Root tree digest of the pinned inputs (`InputManifestV1.digest`): equal inputs have an equal digest in every workspace."
+    },
+    "pin": {
+     "$ref": "#/definitions/Pin"
+    },
+    "plan": {
+     "oneOf": [
+      {
+       "$ref": "#/definitions/Plan"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "ref"
+       ],
+       "properties": {
+        "ref": {
+         "$ref": "#/definitions/CasRef"
+        }
+       }
+      }
+     ]
+    },
+    "progress": {
+     "type": "array",
+     "maxItems": 16,
+     "items": {
+      "$ref": "#/definitions/PlanPhase"
+     }
+    },
+    "cacheHits": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "1 when the workspace index and the plan came from memory, else 0."
+    },
+    "slice": {
+     "$ref": "#/definitions/CasRef",
+     "description": "Content-addressed document `{graph,generationPin?}` with the graph slice of the requested `arguments`; present exactly when the request carried them."
+    }
+   }
+  },
+  "HostOwner": {
+   "description": "HostOwnerV1: why a service lives. `launchd`: a launchd job keeps it; `foreground`: run by `repo service host run`; `direct`: started implicitly by a repo command (pid is that command) and ended after the short idle time.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["route", "pid", "idleSeconds"],
+   "properties": {
+    "route": {"enum": ["launchd", "direct", "foreground"]},
+    "pid": {"type": "integer", "minimum": 0},
+    "idleSeconds": {"type": "integer", "minimum": 0}
+   }
+  },
+  "HostIdentity": {
+   "description": "HostIdentityV1: what one graph service is keyed by (sealed implementation digest, checkout root, machine state root) and where it lives.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["implementation", "root", "state", "tag", "directory", "endpoint", "log"],
+   "properties": {
+    "implementation": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "root": {"type": "string"},
+    "state": {"type": "string"},
+    "tag": {"type": "string", "pattern": "^[0-9a-f]{12}$"},
+    "directory": {"type": "string"},
+    "endpoint": {"type": "string"},
+    "log": {"type": "string"}
+   }
+  },
+  "HostWorkspace": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "root",
+    "indexKey",
+    "lastUsedAt",
+    "plans"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/definitions/WorkspaceId"
+    },
+    "root": {
+     "type": "string"
+    },
+    "indexKey": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "lastUsedAt": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "plans": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "indexBytes": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "HostStatusObservation": {
+   "oneOf": [
+    {"$ref":"#/definitions/ServiceStatus"},
+    {"$ref":"#/definitions/UnavailableHostStatus"}
+   ]
+  },
+  "UnavailableHostStatus": {
+   "type":"object","additionalProperties":false,"required":["t","implementation","otherServices"],
+   "properties":{
+    "t":{"const":"host-unavailable"},
+    "implementation":{"type":"string"},
+    "otherServices":{"type":"array","items":{
+     "type":"object","additionalProperties":false,"required":["pid","implementation","busy","stopping"],
+     "properties":{"pid":{"type":"integer","minimum":2},"implementation":{"type":"string"},"busy":{"type":"integer","minimum":0},"stopping":{"type":"boolean"}}
+    }}
+   }
+  },
+  "SliceWorker": {
+   "description": "SliceWorkerV1: one running slice worker process of the service, the phase it reports and its progress (`done` of `total`), never more than 64.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["pid", "startedAt", "phase"],
+   "properties": {
+    "pid": {"type": "integer", "minimum": 1},
+    "startedAt": {"type": "integer", "minimum": 0},
+    "phase": {"type": "string", "maxLength": 128},
+    "done": {"type": "integer", "minimum": 0},
+    "total": {"type": "integer", "minimum": 0},
+    "inference": {"type": "object"}
+   }
+  },
+  "ServiceStatus": {
+   "description": "ServiceStatusV1: `indexBytes` counts every distinct index once, however many workspaces share it.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id",
+    "pid",
+    "instance",
+    "implementation",
+    "startedAt",
+    "rssMb",
+    "indexBytes",
+    "indexes",
+    "workspaces",
+    "clients",
+    "queue",
+    "inFlight"
+   ],
+   "properties": {
+    "t": {
+     "const": "service-status"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "instance": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{16}$"
+    },
+    "implementation": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "startedAt": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "identity": {
+     "$ref": "#/definitions/HostIdentity"
+    },
+    "owner": {
+     "$ref": "#/definitions/HostOwner"
+    },
+    "rssMb": {
+     "type": "number",
+     "minimum": 0
+    },
+    "indexBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "indexes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "workspaces": {
+     "type": "array",
+     "maxItems": 256,
+     "items": {
+      "$ref": "#/definitions/HostWorkspace"
+     }
+    },
+    "clients": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "queue": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "inFlight": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "sliceWorkers": {
+     "type": "array",
+     "maxItems": 64,
+     "items": {"$ref": "#/definitions/SliceWorker"}
+    },
+    "memory": {
+     "$ref": "#/definitions/MemoryStatus"
+    },
+    "plans": {
+     "$ref": "#/definitions/PlanStatus"
+    },
+    "reload": {
+     "$ref": "#/definitions/ReloadStatus"
+    }
+   }
+  },
+  "ReloadStatus": {
+   "description": "Whether the service is about to be replaced by a newer implementation: `current` (nothing newer), `pending` (newer code waits for its quiet period), `draining` (the replacement runs, the plans in flight finish), `blocked` (newer code is not sealable, this service keeps running) and `failed` (the replacement did not start, this service keeps running).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "state"
+   ],
+   "properties": {
+    "state": {
+     "enum": [
+      "current",
+      "pending",
+      "draining",
+      "blocked",
+      "failed"
+     ]
+    },
+    "next": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "reason": {
+     "type": "string",
+     "maxLength": 512
+    },
+    "sinceMs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "HostDescriptor": {
+   "description": "Discovery file of the per-host service, written atomically next to its endpoint.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "pid",
+    "instance",
+    "startedAt",
+    "endpoint",
+    "protocol",
+    "implementation"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "instance": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{16}$"
+    },
+    "startedAt": {
+     "type": "integer"
+    },
+    "endpoint": {
+     "type": "string",
+     "minLength": 1
+    },
+    "protocol": {
+     "const": 1
+    },
+    "implementation": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "stopping": {
+     "type": "boolean"
+    },
+    "owner": {
+     "$ref": "#/definitions/HostOwner"
+    }
+   }
+  },
+  "Request": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id",
+    "command",
+    "args",
+    "cwd"
+   ],
+   "properties": {
+    "t": {
+     "const": "request"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    },
+    "command": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{0,31}$"
+    },
+    "args": {
+     "type": "array",
+     "maxItems": 4096,
+     "items": {
+      "type": "string",
+      "maxLength": 65536
+     }
+    },
+    "cwd": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 4096
+    },
+    "env": {
+     "type": "object",
+     "maxProperties": 256,
+     "additionalProperties": {
+      "type": "string",
+      "maxLength": 32768
+     }
+    },
+    "cap": {
+     "$ref": "#/definitions/Capability"
+    },
+    "deadlineMs": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 86400000
+    },
+    "detach": {
+     "type": "boolean",
+     "description": "Keep running after the client disconnects (watch-like jobs); default false."
+    }
+   }
+  },
+  "Cancel": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id"
+   ],
+   "properties": {
+    "t": {
+     "const": "cancel"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    }
+   }
+  },
+  "Ping": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "n"
+   ],
+   "properties": {
+    "t": {
+     "const": "ping"
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "ClientFrame": {
+   "oneOf": [
+    {
+     "$ref": "#/definitions/Hello"
+    },
+    {
+     "$ref": "#/definitions/Request"
+    },
+    {
+     "$ref": "#/definitions/PlanRequest"
+    },
+    {
+     "$ref": "#/definitions/HostStatusRequest"
+    },
+    {
+     "$ref": "#/definitions/Cancel"
+    },
+    {
+     "$ref": "#/definitions/Ping"
+    }
+   ]
+  },
+  "WatcherState": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "backend",
+    "trust",
+    "cursor"
+   ],
+   "properties": {
+    "backend": {
+     "type": "string",
+     "enum": [
+      "fsevents",
+      "inotify",
+      "rdcw",
+      "portable",
+      "poll",
+      "none"
+     ]
+    },
+    "trust": {
+     "type": "string",
+     "enum": [
+      "exact",
+      "verify",
+      "none"
+     ],
+     "description": "exact: events plus fence prove freshness; verify: every request re-proves membership by stat; none: no memo answers."
+    },
+    "cursor": {
+     "type": "string",
+     "maxLength": 32
+    }
+   }
+  },
+  "Welcome": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "v",
+    "service",
+    "limits"
+   ],
+   "properties": {
+    "t": {
+     "const": "welcome"
+    },
+    "v": {
+     "const": 1
+    },
+    "features": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "enum": [
+       "plan",
+       "host-status"
+      ]
+     },
+     "description": "Frames beyond the base protocol this service answers; a client must not send one the welcome does not list."
+    },
+    "service": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "pid",
+      "instance",
+      "startedAt",
+      "implementation",
+      "generation",
+      "watcher"
+     ],
+     "properties": {
+      "pid": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "instance": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{16}$"
+      },
+      "startedAt": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "implementation": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      },
+      "generation": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "watcher": {
+       "$ref": "#/definitions/WatcherState"
+      }
+     }
+    },
+    "limits": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "maximumFrameBytes",
+      "maximumInFlight"
+     ],
+     "properties": {
+      "maximumFrameBytes": {
+       "type": "integer",
+       "minimum": 1024
+      },
+      "maximumInFlight": {
+       "type": "integer",
+       "minimum": 1
+      }
+     }
+    }
+   }
+  },
+  "Accepted": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id",
+    "queue"
+   ],
+   "properties": {
+    "t": {
+     "const": "accepted"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    },
+    "queue": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "Progress": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id",
+    "phase",
+    "done",
+    "total",
+    "message"
+   ],
+   "properties": {
+    "t": {
+     "const": "progress"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    },
+    "phase": {
+     "type": "string",
+     "enum": [
+      "queued",
+      "fence",
+      "plan",
+      "digest",
+      "execute",
+      "replay",
+      "resync",
+      "custody",
+      "idle",
+      "start",
+      "load",
+      "slice",
+      "alive"
+     ]
+    },
+    "done": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "total": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "observed": {
+     "const": true,
+     "description": "Present only on a slice frame whose read observed original work since the previous frame; a client counts a hand-over as progress only when it saw such a frame."
+    },
+    "message": {
+     "$ref": "#/definitions/Text"
+    }
+   }
+  },
+  "Output": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id",
+    "stream"
+   ],
+   "properties": {
+    "t": {
+     "const": "output"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    },
+    "stream": {
+     "type": "string",
+     "enum": [
+      "stdout",
+      "stderr"
+     ]
+    },
+    "text": {
+     "type": "string",
+     "maxLength": 524288
+    },
+    "b64": {
+     "type": "string",
+     "maxLength": 699052,
+     "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    }
+   },
+   "oneOf": [
+    {
+     "required": [
+      "text"
+     ],
+     "not": {
+      "required": [
+       "b64"
+      ]
+     }
+    },
+    {
+     "required": [
+      "b64"
+     ],
+     "not": {
+      "required": [
+       "text"
+      ]
+     }
+    }
+   ]
+  },
+  "Timing": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "queueMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "fenceMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "planMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "digestMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "admitMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "spawnMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "runMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "totalMs": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "Result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "id",
+    "exit",
+    "served",
+    "timing"
+   ],
+   "properties": {
+    "t": {
+     "const": "result"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    },
+    "exit": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    },
+    "signal": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "served": {
+     "type": "string",
+     "enum": [
+      "memo",
+      "executed",
+      "query",
+      "delegated"
+     ]
+    },
+    "timing": {
+     "$ref": "#/definitions/Timing"
+    },
+    "summary": {
+     "$ref": "#/definitions/Text"
+    }
+   }
+  },
+  "RefusalCode": {
+   "type": "string",
+   "enum": [
+    "capability",
+    "scope",
+    "language",
+    "busy",
+    "stale",
+    "shutdown",
+    "unknown-command",
+    "invalid",
+    "stalled",
+    "unserved",
+    "consent",
+    "deadline",
+    "environment",
+    "internal",
+    "disk",
+    "memory",
+    "handover",
+    "snapshot-stale"
+   ]
+  },
+  "Refused": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "code",
+    "message",
+    "retry"
+   ],
+   "properties": {
+    "t": {
+     "const": "refused"
+    },
+    "id": {
+     "$ref": "#/definitions/RequestId"
+    },
+    "code": {
+     "$ref": "#/definitions/RefusalCode"
+    },
+    "message": {
+     "description": "Refusals carry both languages: the client may have asked for none the service can render.",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "en",
+      "de"
+     ],
+     "properties": {
+      "en": {
+       "type": "string"
+      },
+      "de": {
+       "type": "string"
+      }
+     }
+    },
+    "retry": {
+     "type": "string",
+     "enum": [
+      "never",
+      "fallback",
+      "later"
+     ],
+     "description": "fallback: run the command in-process without the service."
+    },
+    "fields": {
+     "description": "The values of the message, for a client that acts on the refusal (snapshot-stale: the importing file and the missing module).",
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "Notice": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "kind",
+    "message"
+   ],
+   "properties": {
+    "t": {
+     "const": "notice"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "draining",
+      "stale",
+      "degraded",
+      "recovered"
+     ]
+    },
+    "message": {
+     "$ref": "#/definitions/Text"
+    }
+   }
+  },
+  "Pong": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "t",
+    "n"
+   ],
+   "properties": {
+    "t": {
+     "const": "pong"
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+   "SliceReport": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["t", "id", "report"],
+    "properties": {
+     "t": {"const": "slice-report"},
+     "id": {"$ref": "#/definitions/RequestId"},
+     "report": {"type": "string", "minLength": 1, "maxLength": 65536}
+    }
+   },
+   "ServiceFrame": {
+   "oneOf": [
+    {
+     "$ref": "#/definitions/Welcome"
+    },
+    {
+     "$ref": "#/definitions/Accepted"
+    },
+    {
+     "$ref": "#/definitions/Progress"
+    },
+     {
+      "$ref": "#/definitions/SliceReport"
+     },
+    {
+     "$ref": "#/definitions/Output"
+    },
+    {
+     "$ref": "#/definitions/Result"
+    },
+    {
+     "$ref": "#/definitions/PlanReply"
+    },
+    {
+     "$ref": "#/definitions/ServiceStatus"
+    },
+    {
+     "$ref": "#/definitions/Refused"
+    },
+    {
+     "$ref": "#/definitions/Notice"
+    },
+    {
+     "$ref": "#/definitions/Pong"
+    }
+   ]
+  },
+  "RelativePath": {
+   "type": "string",
+   "maxLength": 4096,
+   "not": {
+    "pattern": "^/|(^|/)\\.\\.(/|$)"
+   }
+  },
+  "ChangeRow": {
+   "type": "array",
+   "minItems": 3,
+   "maxItems": 3,
+   "items": [
+    {
+     "type": "string",
+     "enum": [
+      "a",
+      "m",
+      "r",
+      "n"
+     ]
+    },
+    {
+     "type": "integer",
+     "enum": [
+      0,
+      1
+     ]
+    },
+    {
+     "$ref": "#/definitions/RelativePath"
+    }
+   ],
+   "description": "[kind, isDirectory, path]: added, modified, removed, renamed. Kinds are advisory; every row means re-stat the path (a directory row means its subtree)."
+  },
+  "WatcherReady": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "t",
+    "backend",
+    "root",
+    "cursor",
+    "uuid",
+    "replay",
+    "latencyMs",
+    "native"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "t": {
+     "const": "ready"
+    },
+    "backend": {
+     "type": "string",
+     "enum": [
+      "fsevents",
+      "inotify",
+      "rdcw"
+     ]
+    },
+    "root": {
+     "type": "string"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "uuid": {
+     "type": "string"
+    },
+    "replay": {
+     "type": "boolean"
+    },
+    "latencyMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "native": {
+     "const": true
+    },
+    "watches": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "WatcherBatch": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "t",
+    "n",
+    "at",
+    "cursor",
+    "c"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "t": {
+     "const": "batch"
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "c": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/ChangeRow"
+     }
+    }
+   }
+  },
+  "WatcherLost": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "t",
+    "at",
+    "reason",
+    "scope"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "t": {
+     "const": "lost"
+    },
+    "at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "overflow",
+      "kernel-dropped",
+      "user-dropped",
+      "must-scan",
+      "root-changed",
+      "mount",
+      "watch-limit",
+      "read-error"
+     ]
+    },
+    "scope": {
+     "type": "string",
+     "description": "Relative directory whose events may be missing; empty means everything."
+    }
+   }
+  },
+  "WatcherHistoryDone": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "t",
+    "cursor"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "t": {
+     "const": "history-done"
+    },
+    "cursor": {
+     "type": "string"
+    }
+   }
+  },
+  "WatcherError": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "t",
+    "code",
+    "message"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "t": {
+     "const": "error"
+    },
+    "code": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    }
+   }
+  },
+  "WatcherBye": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "t"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "t": {
+     "const": "bye"
+    }
+   }
+  },
+  "WatcherVersion": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "t",
+    "name",
+    "protocol",
+    "os"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "t": {
+     "const": "version"
+    },
+    "name": {
+     "const": "semio-repo-watch"
+    },
+    "protocol": {
+     "const": 1
+    },
+    "os": {
+     "type": "string"
+    }
+   }
+  },
+  "WatcherFrame": {
+   "oneOf": [
+    {
+     "$ref": "#/definitions/WatcherReady"
+    },
+    {
+     "$ref": "#/definitions/WatcherBatch"
+    },
+    {
+     "$ref": "#/definitions/WatcherLost"
+    },
+    {
+     "$ref": "#/definitions/WatcherHistoryDone"
+    },
+    {
+     "$ref": "#/definitions/WatcherError"
+    },
+    {
+     "$ref": "#/definitions/WatcherBye"
+    },
+    {
+     "$ref": "#/definitions/WatcherVersion"
+    }
+   ]
+  },
+  "Descriptor": {
+   "description": "Discovery file the service writes atomically into its runtime directory; the native launcher reads it instead of probing blindly.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "v",
+    "pid",
+    "instance",
+    "startedAt",
+    "endpoint",
+    "protocol",
+    "implementation",
+    "root"
+   ],
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "instance": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{16}$"
+    },
+    "startedAt": {
+     "type": "integer"
+    },
+    "endpoint": {
+     "type": "string",
+     "minLength": 1
+    },
+    "protocol": {
+     "const": 1
+    },
+    "implementation": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "root": {
+     "type": "string"
+    },
+    "stopping": {
+     "type": "boolean"
+    }
+   }
+  },
+  "Caveat": {
+   "description": "Conjunctive restriction appended to a capability. Anyone holding a token can add caveats (narrow it) without the key; nobody can remove one.",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "k",
+      "v"
+     ],
+     "properties": {
+      "k": {
+       "const": "scope"
+      },
+      "v": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "type": "string",
+        "enum": [
+         "status",
+         "query",
+         "run",
+         "watch",
+         "admin"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "k",
+      "v"
+     ],
+     "properties": {
+      "k": {
+       "const": "projects"
+      },
+      "v": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "k",
+      "v"
+     ],
+     "properties": {
+      "k": {
+       "const": "notAfter"
+      },
+      "v": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "k",
+      "v"
+     ],
+     "properties": {
+      "k": {
+       "const": "cwd"
+      },
+      "v": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 4096
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "k",
+      "v"
+     ],
+     "properties": {
+      "k": {
+       "const": "worktree"
+      },
+      "v": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{12}$"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "k",
+      "v"
+     ],
+     "properties": {
+      "k": {
+       "const": "agent"
+      },
+      "v": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9._:-]{1,64}$"
+      }
+     }
+    }
+   ]
+  },
+  "CapabilityPayload": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "caveats"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{16}$"
+    },
+    "caveats": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/definitions/Caveat"
+     }
+    }
+   }
+  },
+  "HostPolicy": {
+   "description": "Authored bounds of the per-host graph service. Every number is an upper bound or a timer.",
+   "const": {
+    "version": 1,
+    "maximumFrameBytes": 4194304,
+    "maximumClients": 64,
+    "maximumInFlight": 4,
+    "maximumQueued": 256,
+    "maximumWorkspaces": 16,
+    "maximumIndexBytes": 2684354560,
+    "maximumResidentBytes": 2684354560,
+    "residentCheckMilliseconds": 5000,
+    "keyRefreshMilliseconds": 3600000,
+    "responsibilityCheckMilliseconds": 5000,
+    "cacheTickMilliseconds": 600000,
+    "workspaceIdleMilliseconds": 600000,
+    "idleShutdownMilliseconds": 1800000,
+    "supersededGraceMilliseconds": 60000,
+    "exitGraceMilliseconds": 60000,
+    "supersededIdleConnectionMilliseconds": 300000,
+    "predecessorWaitMilliseconds": 7200000,
+    "predecessorStaleMilliseconds": 60000,
+    "launchdBootMilliseconds": 90000,
+    "handoverFlushMilliseconds": 2000,
+    "reload": {
+     "checkMilliseconds": 30000,
+     "quietMilliseconds": 90000,
+     "maximumDeferralMilliseconds": 600000,
+     "replacementMilliseconds": 300000,
+     "drainStallMilliseconds": 1800000,
+    "maximumGenerations": 2,
+    "generationDeferralMilliseconds": 1800000,
+     "retryMilliseconds": 300000
+    },
+    "startTimeoutMilliseconds": 60000,
+    "statusReplyMilliseconds": 5000,
+    "startCeilingMilliseconds": 3600000,
+    "startStallMilliseconds": 600000,
+    "unavailableConnectErrors": ["ENOENT", "ECONNREFUSED", "ECONNRESET"],
+    "startLivenessMilliseconds": 3000,
+    "reattachMaximum": 5,
+    "requestKeepaliveMilliseconds": 10000,
+    "planSilenceMilliseconds": 120000,
+    "capabilityLifetimeMilliseconds": 600000,
+    "capabilityRetryMaximum": 4,
+    "quietProbeMilliseconds": 5000,
+    "quietHoldMilliseconds": 1800000,
+    "replacedQuietMilliseconds": 600000,
+    "workerQuietNoticeMilliseconds": 30000,
+    "generationFollowMaximum": 64,
+    "generationFollowMilliseconds": 2000,
+    "startPollMilliseconds": 50,
+    "takeoverMilliseconds": 15000,
+    "maximumInlinePlanTasks": 4096,
+    "planMemoEntries": 256,
+    "planRetainMilliseconds": 21600000,
+    "planMaximumAgeMilliseconds": 86400000,
+    "planMaximumBytes": 4294967296,
+    "planSweepMilliseconds": 600000,
+    "memoryPurge": {
+     "environmentVariable": "MIMALLOC_PURGE_DELAY",
+     "delayMilliseconds": 0,
+     "description": {
+      "en": "How long the allocator keeps freed memory before returning it to the operating system; 0 returns it at once (the service worker's resident size after a settle fell from about 1.5 GB to 1.1 GB). Set in the environment of the service, its slice workers and every child they start.",
+      "de": "Wie lange der Allokator freigegebenen Speicher behält, bevor er ihn dem Betriebssystem zurückgibt; 0 gibt ihn sofort zurück (die residente Größe des Dienst-Workers nach einem Settle sank von etwa 1,5 GB auf 1,1 GB). Wird in der Umgebung des Dienstes, seiner Slice-Worker und aller von ihnen gestarteten Kindprozesse gesetzt."
+     }
+    },
+    "memoryPressure": {
+     "fullAvg10Percent": 20,
+     "throttleEventsPerSecond": 50,
+     "freeFloorMegabytes": 256,
+     "sustainedSeconds": 30
+    },
+    "sliceSafetyMarginMegabytes": 256,
+    "sliceUnlearnedMegabytes": 2048,
+    "slicePlanGuard": {
+     "reserveMegabytes": 2048,
+     "ceilingBasisPoints": 6000,
+     "settleWaitMilliseconds": 5000,
+     "holdMilliseconds": 300000
+    },
+    "sliceRestartExitCode": 75,
+    "sliceRestartBackoffMilliseconds": [250, 1000, 4000, 12000, 30000],
+    "sliceRestartSettleMilliseconds": 900000,
+    "sliceRestartProgressMilliseconds": 60000,
+    "sliceRestartTotalMaximum": 120,
+    "sliceGrantGrowth": {"waitMilliseconds": 90000, "cooldownMilliseconds": 120000, "standingBasisPoints": 11500, "minimumMegabytes": 256, "headroomBasisPoints": 12500, "triggerBasisPoints": 9000, "overGrantBasisPoints": 11500, "maximum": 6, "patientDenials": 3, "cutsBeforeReadmit": 2},
+    "sliceRunAlone": {"reserveMegabytes": 2048, "ceilingBasisPoints": 9000, "headroomBasisPoints": 11500},
+    "sliceWatchdog": {"deadMilliseconds": 3000, "goneBoundMilliseconds": 15000, "exitDrainBoundMilliseconds": 2000},
+    "sliceCoalesce": {"gatherMilliseconds": 1500, "maximumTasks": 16},
+    "serviceStandingGrant": {"minimumMegabytes": 1536, "peakBasisPoints": 15000, "refreshMilliseconds": 60000},
+    "sliceRestartSameCauseMaximum": 3,
+    "sliceRestartQuietMilliseconds": 60000,
+    "sliceRestartQuietMaximumMilliseconds": 600000,
+    "sliceRestartQuietTotalMaximumMilliseconds": 600000,
+    "sliceRestartQuietFloorMilliseconds": 3000,
+    "serviceRevisionFiles": ["🏡️resident/🔌️ports/🧭️plan/🟨️.mjs", "🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs", "📸️snapshot/📌️read/🟦️.ts", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🌡️pressure/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🔕️quiet/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs", "🏡️resident/🔐️consent/🟨️.mjs", "🏡️resident/🔐️consent/🔎️sample/🟨️.mjs", "🏡️resident/🏛️service/🧯️failure/🟨️.mjs", "🏡️resident/🏛️service/🌐️host/🟨️.mjs", "🏡️resident/🔄️reload/🟨️.mjs", "🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts", "🧭️invocation/🔄️reload/🟦️.ts", "🏡️resident/🧬️schema/🔣️.json", "🧠️memory/🟨️.mjs", "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/", "🌡️host-capacity/", "🧠️memory/🦶️footprint/🟨️.mjs"],
+    "sliceHostElasticity": {
+     "maximumMegabytes": 8192,
+     "hostShareBasisPoints": 7500,
+     "hostFloorMegabytes": 1536,
+     "hostCapBasisPoints": 4000,
+     "minimumMegabytes": 2048,
+     "oneOwnerMegabytes": 768,
+     "learnedGrowthBasisPoints": 12500,
+     "unmeasuredMegabytes": 4096,
+     "closureBaseMegabytes": 512,
+     "megabytesPerProject": 4,
+     "measuredBookingBasisPoints": 11500,
+     "leanBasisPoints": 4000
+    }
+   }
+  },
+  "Policy": {
+   "description": "Authored defaults. Every number is an upper bound or a timer; none is a language or a path.",
+   "const": {
+    "version": 1,
+    "maximumFrameBytes": 1048576,
+    "maximumInFlight": 8,
+    "maximumQueued": 64,
+    "requestAcceptanceMilliseconds": 5000,
+    "cancelReplyMilliseconds": 1000,
+    "maximumClients": 64,
+    "idleShutdownMilliseconds": 900000,
+    "implicitIdleShutdownMilliseconds": 120000,
+    "pinReleaseMilliseconds": 20000,
+    "maximumResidentBytes": 536870912,
+    "residentCheckMilliseconds": 5000,
+    "keyRefreshMilliseconds": 3600000,
+    "fenceTimeoutMilliseconds": 1500,
+    "fenceRecheckAttempts": 2,
+    "fenceRecheckBackoffMilliseconds": 30000,
+    "racyWindowMilliseconds": 2000,
+    "watcherLatencyMilliseconds": 5,
+    "watcherRestartBackoffMilliseconds": [
+     200,
+     1000,
+     5000
+    ],
+    "watcherRestartsBeforePortable": 3,
+    "memoMaximumEntries": 262144,
+    "digestCacheMaximumFiles": 1048576,
+    "replayMaximumBytes": 1048576,
+    "frontierMaximumEntries": 64,
+    "journalMaximumEvents": 1048576,
+    "graphInputNames": [
+     "project.json",
+     "📋️project.json",
+     "Cargo.toml",
+     "package.json",
+     "go.mod",
+     "pyproject.toml",
+     "BUILD.bazel",
+     "MODULE.bazel"
+    ],
+    "bindEnvironment": [
+     "SEMIO_BUILD_TOOL",
+     "SEMIO_BUILD_MODE",
+     "SEMIO_BUILD_WORKERS",
+     "SEMIO_BUILD_GRAPH_POLICY"
+    ],
+    "eligibleFlags": [
+     "--service=",
+     "--lang=",
+     "--output=stream",
+     "--no-color"
+    ],
+    "forwardEnvironment": [
+     "SEMIO_LANGUAGE",
+     "SEMIO_BUILD_TOOL",
+     "SEMIO_BUILD_MODE",
+     "SEMIO_BUILD_WORKERS",
+     "SEMIO_BUILD_PARALLEL",
+     "SEMIO_BUILD_GRAPH_POLICY",
+     "NX_PARALLEL",
+     "CI",
+     "NO_COLOR",
+     "FORCE_COLOR",
+     "TERM",
+     "LANG",
+     "LC_ALL"
+    ],
+    "commands": {
+     "ping": {
+      "class": "status",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "status": {
+      "class": "status",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "dirty": {
+      "class": "query",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "affected": {
+      "class": "query",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "cursor": {
+      "class": "query",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "adopt": {
+      "class": "run",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "adopt-frontier": {
+      "class": "run",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "run": {
+      "class": "run",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "test": {
+      "class": "run",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "run-many": {
+      "class": "run",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "watch": {
+      "class": "watch",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "drop-caches": {
+      "class": "admin",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "issue": {
+      "class": "admin",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "revoke": {
+      "class": "admin",
+      "idempotent": true,
+      "tier": "service"
+     },
+     "stop": {
+      "class": "admin",
+      "idempotent": true,
+      "tier": "service"
+     }
+    },
+    "messages": {
+     "en": {
+      "graph": "Re-reading the project graph after a configuration change.",
+      "host-start": "Starting the repo graph service for this host.",
+      "host-wait": "Waiting for the repo graph service ({elapsed} ms).",
+      "host-wait-phase": "Waiting for the repo graph service ({elapsed} ms); it is in {phase}.",
+      "host-wait-done": "Waiting for the repo graph service ({elapsed} ms); it finished {phase} and has reported no phase since.",
+      "host-wait-activity": "Waiting for the repo graph service ({elapsed} ms); its latest report: {activity}.",
+      "host-alive-identify": "The graph service is identifying the workspace graph ({seconds} s).",
+      "host-alive-scope": "The graph service is checking which inputs this plan uses ({seconds} s).",
+      "host-alive": "The graph service holds this request and is working on it ({seconds} s).",
+      "host-slice-owners-worker-quiet": "Reading the project graph slice ({seconds} s): the slice worker has reported nothing for {limit} s (held by the host, waiting for host capacity or handing over); the graph service is alive and keeps this plan.",
+      "host-service-quiet": "The graph service process lives but answers nothing for {seconds} s (a host that swaps stalls it); it is not lost, so the client keeps waiting ({held} s of at most {limit} s).",
+      "host-service-ended-replaced": "The graph service was replaced by the settled implementation {next}; the client follows the successor and keeps what the read finished (follow {count} of {limit}).",
+      "host-service-ended-warden": "The host warden cancelled the graph service: {detail} The client starts it again and keeps what the read finished (restart {count} of {limit}).",
+      "host-service-ended-lost": "The graph service ended without a replacement and without a warden cancel ({detail}); the client asks again (try {count} of {limit}).",
+      "host-service-handover-follow": "The graph service of this code was replaced; the client follows the successor and keeps what the read finished (follow {count} of {limit}).",
+      "host-silent": "The graph service sent nothing for {seconds} s.",
+      "host-silent-before-welcome": "The client was still waiting for the service welcome.",
+      "host-silent-before-acceptance": "The service welcomed the connection. The client was still waiting for acknowledgment of this plan request.",
+      "host-silent-after-acceptance": "The service had acknowledged this plan request.",
+      "host-silent-progress": "The last reported phase for this plan was {phase}.",
+      "host-silent-decided": "Decided by: {branch} (service pid {pid}, {alive}; quiet for {quiet} s; generation {generation}; asked again {reattached} times, followed a successor {followed} times).",
+      "host-silent-branch-before-welcome": "the service accepted the connection but sent no welcome",
+      "host-silent-branch-hold-expired": "the hold for a service that answers nothing ran out",
+      "host-silent-branch-probe-answered": "a fresh connection was answered at once, so the service lives but no longer holds this plan",
+      "host-silent-branch-probe-dead": "a fresh connection was not answered and the service process is gone",
+      "host-silent-branch-replaced-quiet": "the service of this code was replaced and the worker of this plan has reported no original work for a long time, so the plan is asked again of the service that follows",
+      "host-silent-alive-yes": "process alive",
+      "host-silent-alive-no": "process gone",
+      "host-load": "Loading the project graph of {workspace}.",
+      "host-plan": "Planning {targets} targets.",
+      "host-plan-roster": "Planning the selected targets and what they need.",
+      "host-unknown-workspace": "The workspace {workspace} does not match its root.",
+      "host-unknown-snapshot": "The source snapshot {digest} of this command is not a folder the service can read ({root}).",
+      "host-unknown-target": "Unknown target {target}.",
+      "host-stale": "The repo graph service runs other code than this client and retires; a fresh one is started.",
+      "host-unavailable": "The repo graph service did not become ready: {reason}.",
+      "host-started": "The repo graph service is running (pid {pid}, {workspaces} workspaces, {megabytes} MB).",
+      "host-down": "No repo graph service is running on this host.",
+      "host-other": "Another repo graph service of this workspace runs: pid {pid}, implementation {code}, {state}.",
+      "host-other-busy": "holds {busy} plan(s)",
+      "host-other-stopping": "it is stopping",
+      "host-other-idle": "idle",
+      "host-stopping-pids": "Stopping {count} repo graph service process(es): {pids}.",
+       "host-status-timeout": "Timed out waiting for the local graph service to report its status.",
+      "host-owner-direct": "Owner: started implicitly by a repo command (pid {pid}); ends after {seconds} s without a client.",
+      "host-owner-launchd": "Owner: its launchd job keeps it; ends after {seconds} s idle.",
+      "host-owner-foreground": "Owner: run in the foreground (pid {pid}); ends after {seconds} s idle.",
+      "host-identity": "Identity: code {code}, checkout {root}, machine state {state}, since {started}; {inFlight} running, {queued} waiting; socket {endpoint}, log {log}.",
+      "host-reload-pending": "The repo graph service runs superseded code ({next}); it is replaced after a quiet period of {seconds} s at the latest.",
+      "host-reload-draining": "The repo graph service drains for its replacement ({next}): plans in flight run to completion (cut only after {seconds} s without progress).",
+      "host-reload-blocked": "The repo graph service keeps running its code: the newer code ({next}) cannot be sealed ({reason}).",
+      "host-reload-failed": "The repo graph service keeps running: its replacement ({next}) did not start ({reason}).",
+      "host-stopped": "The repo graph service has stopped.",
+      "host-usage": "Usage: repo service host start|status [--json|--output=json]|stop|run",
+      "queued": "Waiting for a free slot in the resident service ({position} ahead).",
+      "fence": "Synchronising with the file watcher.",
+      "plan": "Planning {tasks} tasks.",
+      "digest": "Hashing {files} changed files.",
+      "execute": "Running {task}.",
+      "replay": "Up to date, nothing changed since {since}.",
+      "resync": "Re-proving membership after a gap in the file events ({reason}).",
+      "stale-implementation": "The resident service runs outdated code and will restart; run the command again.",
+      "shutdown": "The resident service is stopping.",
+      "busy": "The resident service is busy ({inFlight} running, {queued} queued).",
+      "capability": "The capability token is missing, forged or expired.",
+      "capability-missing": "The service capability token of this plan request was missing (the client sent none); the client asks again with a fresh handshake.",
+      "capability-forged": "The service capability token of this plan request was signed with another key than service {tag} holds (a service of another generation, or its key file was replaced); the client reads the key of this service again and asks again.",
+      "capability-expired": "The service capability token of this plan request had expired when the service read it (the service was too busy to read it within its lifetime); the client asks again with a fresh token.",
+      "revoked": "This agent session was revoked.",
+      "issue-agent": "service issue needs --agent <id> (letters, digits and . _ : - only, at most 64): a token belongs to one agent session.",
+      "issue-ttl": "service issue needs --ttl between 1 and {maximum} seconds (default 3600).",
+      "scope": "The capability does not allow the command class {class}.",
+      "language": "None of the requested languages is available.",
+      "unknown-command": "The resident service does not know the command {command}.",
+      "invalid": "The request is invalid: {reason}.",
+      "deadline": "The request exceeded its deadline of {milliseconds} ms.",
+      "environment": "The request runs with {key}={value} but the resident service was started with {actual}; running in this process instead.",
+      "internal": "The resident service met an unexpected failure (reference {reference}): {message}{frames}; try again, the details under that reference are in the service log {log}.",
+      "internal-repeated": "The resident service met the same unexpected failure {count} times in a row (reference {reference}): {message}{frames}; it is deterministic and trying again does not help, the code or the install on this machine has to change first; the details under that reference are in the service log {log}.",
+      "access-denied": "macOS denied the resident service access to {place} (your {folder} folder) while it answered a request (reference {reference}; the service was started as route {route}, pid {pid}, parent pid {ppid}). The service has stopped itself and never serves without access. If the command started the service again under your own session and this message returns, send the line that starts with `where:` below reference {reference} in {log}. Otherwise switch on {folder} Folder for `repo` ({identity}) under System Settings, Privacy & Security, Files & Folders (or Full Disk Access), then run the command again, or keep the checkout outside Documents, Desktop and Downloads. Details: {log}.",
+      "consent-denied": "macOS does not let `repo` read your {folder} folder: {place} is refused, so {root} cannot be read. Open System Settings, Privacy & Security, Files & Folders, switch on {folder} Folder for `repo` ({identity}) (or give it Full Disk Access) or click \"Allow\" on the dialog \"repo would like to access files in your {folder} folder\", then run the command again. The consent is asked once per machine; a checkout outside Documents, Desktop and Downloads needs none.",
+      "consent-waiting": "A macOS dialog waits for your answer: \"repo would like to access files in your {folder} folder\" ({identity}). Click \"Allow\" in the session of the logged-in user (or switch on {folder} Folder for `repo` under System Settings, Privacy & Security, Files & Folders), then run the command again. {root} cannot be read before that.",
+      "consent-launcher-changed": "The launcher `repo` ({identity}) changed: macOS asks once more for the file access consent. Click \"Allow\" on the dialog \"repo would like to access files in your {folder} folder\" (or switch on {folder} Folder for `repo` under System Settings, Privacy & Security, Files & Folders), then run the command again. A service that is running keeps working until it stops; {root} cannot be served by a new one before that.",
+      "image-full": "The cache image {image} ({directory}) is full: {used} of {size} used, {free} free (the host disk still has {host} free), so the resident service could not finish writing. It is filled mostly by {filledBy}. Free it with `{command}`, then run the command again.",
+      "disk-full": "The disk is full: partition {partition} has {free} free, so the resident service could not finish writing. Free space with `{command}` (it works on a full disk), then run the command again.",
+      "disk-full-unmeasured": "The disk is full: partition {partition} cannot take the write of the resident service (its free space cannot be read). Free space with `{command}` (it works on a full disk), then run the command again.",
+      "degraded": "File events are unavailable ({reason}); every answer is re-proved by stat.",
+      "recovered": "File events are available again.",
+      "service-started": "The resident service is running (pid {pid}, {files} files watched, backend {backend}).",
+      "service-running": "The resident service is already running (pid {pid}).",
+      "service-down": "No resident service is running for this worktree.",
+      "service-stopped": "The resident service has stopped.",
+      "service-failed": "The resident service did not become ready: {reason}.",
+      "service-usage": "Usage: repo service status|start|stop|restart|issue|revoke|drop-caches|probe",
+      "host-memory": "Service memory: {rss} MB resident (peak {hwm} MB), heap {heap} MB, {objects} objects, {caches} bounded caches.",
+      "host-slice": "Reading the project graph slice ({seconds} s).",
+      "host-slice-detail": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}.",
+      "host-slice-step": "Reading the project graph slice ({seconds} s, expected {bound} s): {phase}.",
+      "host-slice-step-over": "Reading the project graph slice ({seconds} s, beyond the expected {bound} s): {phase}.",
+      "host-slice-owners": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}.",
+      "host-slice-owners-learning": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}; no memory peak learned for {kind} projects yet ({used} MB assumed, {budget} MB headroom), one at a time.",
+      "host-slice-owners-waiting": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}; waiting for memory headroom ({used} of {budget} MB reserved).",
+      "host-slice-reservation-pending": "Reading the project graph slice ({seconds} s): waiting for a host capacity decision on the {requested} MB request.",
+      "host-slice-reservation-wait": "Reading the project graph slice ({seconds} s): waiting for host capacity ({reason}); {active} active grants, {queued} queued requests; the gate reports {spare} MB available to this request above the {floor} MB floor; {requested} MB requested, minimum {minimum} MB, queued for {waited} s.",
+      "host-slice-reservation-granted": "Reading the project graph slice ({seconds} s): host capacity granted {granted} MB for this slice ({requested} MB requested).",
+      "host-slice-owners-restarted": "Reading the project graph slice ({seconds} s): the code on this machine changed under the slice worker (it ended with exit code {kind}), so it is started again with the current code in {limit} s; the replica has not settled for {used} of {budget} s (the wait ends the plan only when no worker lasts that long).",
+      "host-slice-owners-warden-held": "Waited {used} s to read the project graph slice. The host warden is holding the worker ({kind}, signal {cause}).",
+      "host-slice-owners-predecessor": "Reading the project graph slice ({seconds} s): waiting for the previous service generation (pid {kind}) to finish its {limit} running slice read of this machine; only one generation reads the graph at a time, and this read then continues from what that one stored.",
+      "host-slice-owners-killed": "Reading the project graph slice ({seconds} s): the slice worker was ended from outside (most likely the memory guard of the host) while it held {kind} MB, within the {limit} MB granted to it, so it is not too large; the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues from the owners already inferred and the owner checks already completed.",
+      "host-slice-owners-cut-grant": "Reading the project graph slice ({seconds} s): the slice worker needs {kind} MB, but the capacity grant it got is only {limit} MB (not the plan limit of this machine), so the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues; the next admission books at least the measured need. It reuses saved results when validation succeeds.",
+      "host-slice-owners-cut": "Reading the project graph slice ({seconds} s): the slice worker grew to {kind} MB, more than the {limit} MB a plan may take on this machine, so the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues. It reuses saved results when validation succeeds.",
+      "host-slice-owners-readmitted": "Reading the project graph slice ({seconds} s): the worker used {kind} MB against its {limit} MB reservation and requested a larger reservation (attempt {used} of {budget}).",
+      "host-slice-owners-recycled": "Reading the project graph slice ({seconds} s): the live heap of the slice worker reached {kind} MB, above the {limit} MB threshold, so the read continues in a fresh worker at the boundary between two passes (handover {used} of {budget}); what the read finished is kept on disk and is taken again from there.",
+      "host-slice-owners-round": "Reading the project graph slice ({seconds} s): a new pass over the owners starts (round {used}): {kind} path(s) changed under the read, {budget} owner(s) forgotten, live heap {limit} MB (0 when not measured).",
+      "host-slice-owners-alone": "Reading the project graph slice ({seconds} s): the slice load measured {kind} MB but the host capacity broker can give it at most {limit} MB and it is already minimal, so it runs alone, with nothing else of the plan beside it, and may grow up to {budget} MB with the machine's memory compression and swap; the memory warden still suspends or cancels it before the host runs short of memory.",
+      "host-slice-owners-alone-granting": "Reading the project graph slice: the minimal slice load runs alone but the host capacity broker has not granted memory yet (wait {used}, {seconds} s each); it keeps waiting until the broker grants what it can, then runs under the memory warden.",
+      "host-slice-owners-alone-waiting": "Reading the project graph slice ({seconds} s): the slice load is already minimal but the host capacity broker cannot fund it, so it waits until the {used} other load(s) of the plan have ended and then runs alone.",
+      "host-slice-owners-handoff": "Reading the project graph slice ({seconds} s): the owners {kind} are too heavy for this machine, so they are handed to the fleet (a wanted marker is published) and waited for, and the read starts again when another machine has inferred and published them (attempt {used} of {budget}); everything else already inferred is kept.",
+      "host-slice-owners-serial": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}; headroom of {budget} MB is below one project ({used} MB), one at a time.",
+      "host-slice-owners-resumed": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}; headroom of {budget} MB again ({used} MB taken), resuming.",
+      "host-slice-owners-queued-pool": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one).",
+      "host-slice-owners-queued-pool-predecessor": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is waiting for a previous generation).",
+      "host-slice-owners-queued-pool-warden": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is waiting for the host warden).",
+      "host-slice-owners-queued-pool-capacity": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is preparing or waiting for host capacity).",
+      "host-slice-owners-queued-pool-worker": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is running a slice worker).",
+      "host-slice-owners-queued-pool-mixed": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; occupied slots are in different phases).",
+      "host-slice-owners-queued-pool-starting": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is preparing).",
+      "host-lease-wait": "Reading the project graph slice ({seconds} s): waiting for {lock}, place {position} of {queued} in line, behind process {pid}{agent}, which has held it for {held}{holder}. Run repo leases status for the whole queue.",
+      "host-lease-lock-facts": "the graph fact writer lock (shard {number}; loads of other selections that hash to this shard share it)",
+      "host-lease-lock-publication": "the graph publication lock (shard {number})",
+      "host-lease-lock-scope": "the claim on this selection (bucket {number})",
+      "host-lease-lock-other": "the lock {resource}",
+      "host-lease-agent": " (agent {agent})",
+      "host-lease-held-minutes": "{minutes} min",
+      "host-lease-held-seconds": "{seconds} s",
+      "host-lease-state-progressing": "; the holder is progressing",
+      "host-lease-state-silent": "; the holder has been silent for a while",
+      "host-lease-state-stuck": "; the holder looks STUCK",
+      "host-lease-state-stale": "; the holder runs older code (STALE)",
+      "host-lease-state-unknown": "; the holder has no live registry entry",
+      "host-lease-progress": " at {phase} {done} of {total}",
+      "host-lease-phase": " at {phase}",
+      "host-lease-eta": ", about {minutes} min left",
+      "host-slice-owners-stopped": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}; a {kind} project was stopped because it took {used} MB and its limit is {budget} MB.",
+      "host-memory-pressure-psi": "The plan was cancelled: the service has been stalled by memory pressure for {seconds} s (processes waited {value}% of the time for memory, limit {limit}%); try again later or ask for a smaller selection.",
+      "host-memory-pressure-events": "The plan was cancelled: the service's memory limit has throttled it for {seconds} s ({value} events per second, limit {limit}); try again later or ask for a smaller selection.",
+      "host-memory-pressure-free": "The plan was cancelled: the host has had only {value} MB of free memory (floor {limit} MB) for {seconds} s; try again later or ask for a smaller selection.",
+      "host-memory-budget": "The plan cannot continue: the service holds {current} MB of its {limit} MB memory limit (safety margin {margin} MB), so it was cancelled to keep the service up; try again later or ask for a smaller selection.",
+      "host-slice-owners-restarted-resource": "Reading the project graph slice ({seconds} s): the previous slice worker stopped externally ({kind}). The slice was queued to retry.",
+      "host-slice-owners-restarted-cause": "Reading the project graph slice ({seconds} s): the slice worker ended with exit code {kind} and said: {cause}. It is started again in {limit} s (the replica has not settled for {used} of {budget} s).",
+      "host-slice-worker-failing": "The plan cannot continue: the slice worker ended {count} times in a row with exit code {exit} and the same text: {cause}",
+      "host-slice-run-alone": "The slice load measured {peak} MB but the host capacity broker can give it at most {cap} MB, and it is already minimal: it runs alone now, with nothing else of the plan beside it, and may grow up to {ceiling} MB with the machine's memory compression and swap so that the plan cannot stand still; the memory warden still suspends or cancels it before the host runs short of memory.",
+      "host-slice-worker-lost": "The slice worker (pid {pid}) is gone without a word after {seconds} s (killed from outside or crashed): its slot is free again and its load is queued once more with everything it had measured.",
+      "host-slice-grant-unfundable": "The plan cannot continue: the slice load measured {peak} MB but the host capacity broker can give it at most {cap} MB ({reason}), and a load that is already minimal cannot be cut smaller; free memory on this machine or run it where more memory is available, then try again.",
+      "host-slice-restarts": "The plan cannot continue: the slice worker ended {restarts} times in a row with exit code {exit} and the replica did not settle within the declared time because the code on this machine kept changing under it; try again once the replica has settled.",
+      "host-slice-import-missing": "The plan cannot continue: {importer} imports {missing}, which is still not there although the replica has settled (waited {waited} s). {importer} was last changed at {at} by {author}; ask them to land {missing}, or fix the import.",
+      "host-slice-import-missing-unattributed": "The plan cannot continue: {importer} imports {missing}, which is still not there although the replica has settled (waited {waited} s). {importer} was last changed at {at} (the author is not known on this machine); land {missing} or fix the import.",
+      "host-slice-snapshot-stale": "The graph read on the source snapshot cannot continue: {importer} imports {missing}, which the snapshot lacks although the working tree has it now (it landed after the snapshot was taken).",
+      "host-snapshot-refreshing": "The source snapshot is behind the working tree: {importer} imports {missing}, which landed after the snapshot was taken. Waiting {seconds} s for the tree to settle, then updating the snapshot and reading the project graph again (update {count} of {limit}).",
+      "host-snapshot-refreshed": "Source snapshot updated to {digest}; reading the project graph on it again.",
+      "host-stalled": "The plan was cancelled: the slice load made no progress for {minutes} minutes; the service keeps running, try again later.",
+      "host-graph-plan-too-heavy": "The project graph could not be read on this machine yet: the plan stage {stage} (during {operation}) grew to {megabytes} MB, more than the {limit} MB this machine gives a plan, and only {available} MB of memory were available (at least {reserve} MB are kept in reserve) after it gave back what it could. It was stopped before the host ran short of memory. Nothing is wrong with your tree; run the command again when a machine with free memory serves the graph, or read the graph on a larger machine.",
+      "host-graph-plan-settled": "graph: plan stage {stage} settled from {from} to {to} MB",
+      "host-graph-plan-held": "graph: the slice worker holds {megabytes} MB, over the {limit} MB a plan may take, and only {available} MB of memory is free (reserve {reserve} MB); it is paused, not restarted, and continues where it stopped as soon as the memory is back (at most {seconds} s)",
+      "host-graph-plan-resumed": "graph: the paused slice worker continues where it stopped after {seconds} s ({reason})",
+      "host-graph-memory-refused": "The project graph could not be read on this machine yet: {key} needs {need} MB, but one project is granted {granted} MB here and {free} MB were free after {seconds} s, so the read was refused before the host ran short of memory. Nothing is wrong with your tree; run the command again later, or let the fleet infer it.",
+      "host-lease-refused": "The project graph could not be read on this machine yet: it waited {seconds} s for {requested} ({mode}) while holding {held}, and the lease is held by process {holderPid} ({holderCommand}) for {holderSeconds} s. That process is a cache image operation of this machine (a maintenance, a retirement or a publication); nothing is wrong with the graph. Wait until it has ended and run the command again; the lease status names the holder.",
+      "host-lease-refused-unregistered": "The project graph could not be read on this machine yet: it waited {seconds} s for {requested} ({mode}) while holding {held}, and the lease is held by no process of the lease registry (a process of older code on this machine, or a claim queue ahead of this read). Nothing is wrong with the graph. Wait until the holder has ended and run the command again; the lease status names every holder it knows.",
+      "host-lease-timeout": "The request waited {seconds} s for {requested} ({mode}) and it did not become free: it is held by process {holderPid} ({holderCommand}) for {holderSeconds} s. Nothing is wrong with the repository. Wait until that process has ended and run the command again; the lease status names the holder.",
+      "host-lease-timeout-unregistered": "The request waited {seconds} s for {requested} ({mode}) and it did not become free: it is held by no process of the lease registry (a process of older code on this machine, or a claim queue ahead of this request). Nothing is wrong with the repository. Wait until the holder has ended and run the command again; the lease status names every holder it knows.",
+      "host-graph-owner-too-heavy": "The project graph could not be read on this machine yet: {named} need(s) more memory than this machine can give one project ({limit} MB); {producers} machine(s) of the fleet delivered records for this read. Even alone, with nothing else of the read running, it does not fit. The inference was stopped (or not started) before the host ran short of memory. Nothing is wrong with your tree; run the command again when a machine with free memory serves the graph, or read the graph on a larger machine.",
+      "host-graph-scope-budget": "The target {target} reaches {owners} projects, more than the {limit} its budget allows (over by {over}); edges by kind {kinds}; heaviest admitters {heavy}. Nothing is wrong with the service; narrow what the target reads or depends on, or declare a measured budget row for it in the admission budget schema. Trying again does not help.",
+      "host-relative-call-refused": "A filesystem call of the resident service was refused with EPERM for {place} ({reads} readings agreed), but the service itself reads the same place by path without a refusal ({found}), so this is not the proven missing macOS file access consent: the service keeps running and nothing was changed. Run the command again; if this message returns, send the line that starts with `where:` below reference {reference} in {log}.",
+      "host-graph-wanted-expired": "The project graph could not be read on this machine: it can infer only {local} of the stale projects, the fleet was asked for {wanted} and delivered {arrived} within {seconds} s, {missing} are still missing{heavy}. Nothing is wrong with your tree; run the command again when a machine with free memory serves the graph, or read the graph on a larger machine.",
+      "host-graph-registry-changed": "The build owner registry changed while the graph was read ({message}). A peer edited it; nothing is wrong with the service. Run the command again.",
+      "host-graph-replica-unsettled": "The replica has not settled: {source} was written a moment ago and imports a module that is not there yet ({message}). Nothing is wrong with the service; run the command again once the peer finished the edit.",
+      "host-graph-dependency-missing": "The project graph could not be read: the dependency {dependency} of {source} is missing and stayed missing after the owner was read again ({message}). Only the owners that need it are affected; they are read again as soon as the path appears or the importer changes.",
+      "host-graph-owner-source": "The project graph could not be read: the source {source} of its owner cannot be loaded ({message}). Only this owner is affected; it is read again as soon as the file changes.",
+      "host-graph-owner-failed": "The task you asked for needs the project {owners}, whose configuration cannot be assembled: {message}. Every other project was read and kept; only this one is affected, and it is read again as soon as one of the files it read changes.",
+      "host-graph-handover": "The graph read hands over so that it continues on current code; what it finished is kept ({message}).",
+      "host-service-handover": "The repo graph service ends ({reason}) before this graph read finished; the read is asked again of the service that follows it and continues from what was kept.",
+      "host-slice-owners-settling": "Reading the project graph slice ({seconds} s): the slice worker ended because the code of the build tool itself changed ({cause}, exit code {kind}); it is started again once that code has been unchanged for {budget} s (unchanged for {used} s so far, at most {limit} s of waiting), so a burst of edits restarts the read once instead of once per edit.",
+      "host-slice-owners-import-waiting": "Reading the project graph slice ({seconds} s): the slice worker stopped because {kind} imports {cause}, which is not there yet (a peer is probably still writing it); waiting for it to appear, {used} of at most {budget} s so far; the import counts as missing for good once nothing beside it changes for {limit} s.",
+      "host-plans": "Plans: {total} asked, {hits} from memory, {computed} computed (last {seconds} s, {budget} over budget); owners re-inferred {reinferred}, cut off {cutoff}; capture {files} files, {probes} probes."
+     },
+     "de": {
+      "graph": "Lese den Projektgraphen nach einer Konfigurationsänderung neu.",
+      "host-start": "Starte den Repo-Graphdienst dieses Rechners.",
+      "host-wait": "Warte auf den Repo-Graphdienst ({elapsed} ms).",
+      "host-wait-phase": "Warte auf den Repo-Graphdienst ({elapsed} ms); er befindet sich in {phase}.",
+      "host-wait-done": "Warte auf den Repo-Graphdienst ({elapsed} ms); er hat {phase} abgeschlossen und seither keine Phase gemeldet.",
+      "host-wait-activity": "Warte auf den Repo-Graphdienst ({elapsed} ms); seine letzte Meldung: {activity}.",
+      "host-alive-identify": "Der Graphdienst ermittelt die Identität des Workspace-Graphen ({seconds} s).",
+      "host-alive-scope": "Der Graphdienst prüft die Eingaben dieses Plans ({seconds} s).",
+      "host-alive": "Der Graphdienst hält diese Anfrage und arbeitet daran ({seconds} s).",
+      "host-slice-owners-worker-quiet": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker hat {limit} s lang nichts gemeldet (vom Host angehalten, wartet auf Host-Kapazität oder wird übergeben); der Graphdienst lebt und behält diesen Plan.",
+      "host-service-quiet": "Der Graphdienst-Prozess lebt, antwortet aber {seconds} s lang nichts (ein auslagernder Host hält ihn an); er ist nicht verloren, der Client wartet daher weiter ({held} s von höchstens {limit} s).",
+      "host-service-ended-replaced": "Der Graphdienst wurde durch die beruhigte Implementierung {next} ersetzt; der Client folgt dem Nachfolger und behält, was das Lesen fertigte (Folge {count} von {limit}).",
+      "host-service-ended-warden": "Der Host-Wächter hat den Graphdienst abgebrochen: {detail} Der Client startet ihn erneut und behält, was das Lesen fertigte (Neustart {count} von {limit}).",
+      "host-service-ended-lost": "Der Graphdienst endete ohne Ersatz und ohne Wächter-Abbruch ({detail}); der Client fragt erneut (Versuch {count} von {limit}).",
+      "host-service-handover-follow": "Der Graphdienst dieses Codes wurde ersetzt; der Client folgt dem Nachfolger und behält, was das Lesen fertigte (Folge {count} von {limit}).",
+      "host-silent": "Der Graphdienst hat {seconds} s lang nichts gesendet.",
+      "host-silent-before-welcome": "Der Client wartete noch auf die Begrüßung des Dienstes.",
+      "host-silent-before-acceptance": "Der Dienst hat die Verbindung begrüßt. Der Client wartete noch auf die Bestätigung dieser Plananfrage.",
+      "host-silent-after-acceptance": "Der Dienst hatte diese Plananfrage bestätigt.",
+      "host-silent-progress": "Die letzte für diesen Plan gemeldete Phase war {phase}.",
+      "host-silent-decided": "Entschieden durch: {branch} (Dienst-PID {pid}, {alive}; still seit {quiet} s; Generation {generation}; {reattached}-mal erneut gefragt, {followed}-mal einem Nachfolger gefolgt).",
+      "host-silent-branch-before-welcome": "der Dienst nahm die Verbindung an, sendete aber keine Begrüßung",
+      "host-silent-branch-hold-expired": "die Wartezeit für einen Dienst, der nichts antwortet, ist abgelaufen",
+      "host-silent-branch-probe-answered": "eine frische Verbindung wurde sofort beantwortet, der Dienst lebt also, hält diesen Plan aber nicht mehr",
+      "host-silent-branch-probe-dead": "eine frische Verbindung blieb unbeantwortet und der Dienstprozess ist weg",
+      "host-silent-branch-replaced-quiet": "der Dienst dieses Codes wurde ersetzt und der Worker dieses Plans meldet seit langem keine eigene Arbeit, der Plan wird daher beim nachfolgenden Dienst erneut angefragt",
+      "host-silent-alive-yes": "Prozess lebt",
+      "host-silent-alive-no": "Prozess weg",
+      "host-load": "Lese den Projektgraphen von {workspace}.",
+      "host-plan": "Plane {targets} Ziele.",
+      "host-plan-roster": "Plane die gewählten Ziele und was sie brauchen.",
+      "host-unknown-workspace": "Der Arbeitsbereich {workspace} passt nicht zu seinem Wurzelverzeichnis.",
+      "host-unknown-snapshot": "Die Quelltext-Momentaufnahme {digest} dieses Befehls ist kein Ordner, den der Dienst lesen kann ({root}).",
+      "host-unknown-target": "Unbekanntes Ziel {target}.",
+      "host-stale": "Der Repo-Graphdienst führt anderen Code als dieser Client aus und tritt ab; ein frischer wird gestartet.",
+      "host-unavailable": "Der Repo-Graphdienst ist nicht bereit geworden: {reason}.",
+      "host-started": "Der Repo-Graphdienst läuft (pid {pid}, {workspaces} Arbeitsbereiche, {megabytes} MB).",
+      "host-down": "Auf diesem Rechner läuft kein Repo-Graphdienst.",
+      "host-other": "Ein weiterer Repo-Graphdienst dieses Arbeitsbereichs läuft: pid {pid}, Implementierung {code}, {state}.",
+      "host-other-busy": "hält {busy} Plan/Pläne",
+      "host-other-stopping": "er beendet sich gerade",
+      "host-other-idle": "untätig",
+      "host-stopping-pids": "Beende {count} Repo-Graphdienst-Prozess(e): {pids}.",
+       "host-status-timeout": "Zeitüberschreitung beim Warten auf den Status des lokalen Graphdienstes.",
+      "host-owner-direct": "Besitzer: von einem repo-Befehl implizit gestartet (pid {pid}); endet nach {seconds} s ohne Client.",
+      "host-owner-launchd": "Besitzer: sein launchd-Job hält ihn; endet nach {seconds} s Leerlauf.",
+      "host-owner-foreground": "Besitzer: im Vordergrund ausgeführt (pid {pid}); endet nach {seconds} s Leerlauf.",
+      "host-identity": "Identität: Code {code}, Checkout {root}, Maschinenzustand {state}, seit {started}; {inFlight} laufen, {queued} warten; Socket {endpoint}, Log {log}.",
+      "host-reload-pending": "Der Repo-Graphdienst führt überholten Code aus ({next}); er wird spätestens nach einer Ruhezeit von {seconds} s ersetzt.",
+      "host-reload-draining": "Der Repo-Graphdienst läuft für seine Ablösung ({next}) aus: laufende Pläne laufen zu Ende (Abbruch erst nach {seconds} s ohne Fortschritt).",
+      "host-reload-blocked": "Der Repo-Graphdienst führt seinen Code weiter aus: der neuere Code ({next}) lässt sich nicht versiegeln ({reason}).",
+      "host-reload-failed": "Der Repo-Graphdienst läuft weiter: seine Ablösung ({next}) ist nicht gestartet ({reason}).",
+      "host-stopped": "Der Repo-Graphdienst wurde beendet.",
+      "host-usage": "Verwendung: repo service host start|status [--json|--output=json]|stop|run",
+      "queued": "Warte auf einen freien Platz im residenten Dienst ({position} davor).",
+      "fence": "Synchronisiere mit dem Dateibeobachter.",
+      "plan": "Plane {tasks} Tasks.",
+      "digest": "Berechne Prüfsummen für {files} geänderte Dateien.",
+      "execute": "Führe {task} aus.",
+      "replay": "Aktuell, seit {since} hat sich nichts geändert.",
+      "resync": "Weise die Mitgliedschaft nach einer Lücke in den Dateiereignissen neu nach ({reason}).",
+      "stale-implementation": "Der residente Dienst führt veralteten Code aus und startet neu; führe den Befehl erneut aus.",
+      "shutdown": "Der residente Dienst wird beendet.",
+      "busy": "Der residente Dienst ist ausgelastet ({inFlight} laufen, {queued} wartend).",
+      "capability": "Die Berechtigung fehlt, ist gefälscht oder abgelaufen.",
+      "capability-missing": "Das Dienst-Berechtigungstoken dieser Plananfrage fehlte (der Client sandte keines); der Client fragt mit einem neuen Handshake erneut.",
+      "capability-forged": "Das Dienst-Berechtigungstoken dieser Plananfrage war mit einem anderen Schlüssel signiert, als ihn Dienst {tag} hält (ein Dienst einer anderen Generation, oder seine Schlüsseldatei wurde ersetzt); der Client liest den Schlüssel dieses Dienstes neu und fragt erneut.",
+      "capability-expired": "Das Dienst-Berechtigungstoken dieser Plananfrage war abgelaufen, als der Dienst es las (der Dienst war zu beschäftigt, um es innerhalb seiner Lebensdauer zu lesen); der Client fragt mit einem neuen Token erneut.",
+      "revoked": "Diese Agenten-Sitzung wurde widerrufen.",
+      "issue-agent": "service issue braucht --agent <id> (nur Buchstaben, Ziffern und . _ : -, höchstens 64): eine Berechtigung gehört zu genau einer Agenten-Sitzung.",
+      "issue-ttl": "service issue braucht --ttl zwischen 1 und {maximum} Sekunden (Standard 3600).",
+      "scope": "Die Berechtigung erlaubt die Befehlsklasse {class} nicht.",
+      "language": "Keine der angeforderten Sprachen ist verfügbar.",
+      "unknown-command": "Der residente Dienst kennt den Befehl {command} nicht.",
+      "invalid": "Die Anfrage ist ungültig: {reason}.",
+      "deadline": "Die Anfrage hat ihre Frist von {milliseconds} ms überschritten.",
+      "environment": "Die Anfrage läuft mit {key}={value}, der residente Dienst wurde aber mit {actual} gestartet; der Befehl läuft stattdessen in diesem Prozess.",
+      "internal": "Der residente Dienst ist auf einen unerwarteten Fehler gestoßen (Referenz {reference}): {message}{frames}; versuche es erneut, die Einzelheiten zu dieser Referenz stehen im Dienstprotokoll {log}.",
+      "internal-repeated": "Der residente Dienst ist {count} Mal hintereinander auf denselben unerwarteten Fehler gestoßen (Referenz {reference}): {message}{frames}; er ist deterministisch und ein erneuter Versuch hilft nicht, zuerst muss sich der Code oder die Installation auf diesem Rechner ändern; die Einzelheiten zu dieser Referenz stehen im Dienstprotokoll {log}.",
+      "access-denied": "macOS hat dem residenten Dienst den Zugriff auf {place} (dein Ordner {folder}) verweigert, während er eine Anfrage beantwortete (Referenz {reference}; der Dienst wurde über die Route {route} gestartet, pid {pid}, Eltern-pid {ppid}). Der Dienst hat sich selbst beendet und bedient nie ohne Zugriff. Wenn der Befehl den Dienst unter deiner eigenen Sitzung erneut gestartet hat und diese Meldung wiederkehrt, sende die Zeile, die mit `where:` beginnt, unter der Referenz {reference} in {log}. Sonst schalte unter Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner den Ordner {folder} für `repo` ({identity}) ein (oder Voller Festplattenzugriff) und führe den Befehl erneut aus, oder halte das Verzeichnis außerhalb von Dokumente, Schreibtisch und Downloads. Einzelheiten: {log}.",
+      "consent-denied": "macOS erlaubt `repo` nicht, deinen Ordner {folder} zu lesen: {place} wird verweigert, daher kann {root} nicht gelesen werden. Öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner, schalte den Ordner {folder} für `repo` ({identity}) ein (oder gib ihm Voller Festplattenzugriff) oder klicke bei der Abfrage „repo möchte auf Dateien in deinem Ordner {folder} zugreifen“ auf „Erlauben“ und führe den Befehl dann erneut aus. Die Erlaubnis wird einmal pro Rechner gefragt; ein Verzeichnis außerhalb von Dokumente, Schreibtisch und Downloads braucht keine.",
+      "consent-waiting": "Eine macOS-Abfrage wartet auf deine Antwort: „repo möchte auf Dateien in deinem Ordner {folder} zugreifen“ ({identity}). Klicke in der Sitzung des angemeldeten Benutzers auf „Erlauben“ (oder schalte unter Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner den Ordner {folder} für `repo` ein) und führe den Befehl dann erneut aus. Davor kann {root} nicht gelesen werden.",
+      "consent-launcher-changed": "Der Launcher `repo` ({identity}) hat sich geändert: macOS fragt einmal erneut nach der Dateizugriffs-Erlaubnis. Klicke bei der Abfrage „repo möchte auf Dateien in deinem Ordner {folder} zugreifen“ auf „Erlauben“ (oder schalte unter Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner den Ordner {folder} für `repo` ein) und führe den Befehl dann erneut aus. Ein laufender Dienst arbeitet weiter, bis er endet; {root} kann davor von keinem neuen bedient werden.",
+      "image-full": "Das Cache-Image {image} ({directory}) ist voll: {used} von {size} belegt, {free} frei (der Host-Datenträger hat noch {host} frei), daher konnte der residente Dienst das Schreiben nicht beenden. Es ist vor allem gefüllt von {filledBy}. Schaffe Platz mit `{command}` und führe den Befehl dann erneut aus.",
+      "disk-full": "Der Datenträger ist voll: Partition {partition} hat noch {free} frei, daher konnte der residente Dienst das Schreiben nicht beenden. Schaffe Platz mit `{command}` (es arbeitet auch auf vollem Datenträger) und führe den Befehl erneut aus.",
+      "disk-full-unmeasured": "Der Datenträger ist voll: Partition {partition} kann das Schreiben des residenten Dienstes nicht aufnehmen (ihr freier Platz ist nicht lesbar). Schaffe Platz mit `{command}` (es arbeitet auch auf vollem Datenträger) und führe den Befehl erneut aus.",
+      "degraded": "Dateiereignisse sind nicht verfügbar ({reason}); jede Antwort wird per stat neu belegt.",
+      "recovered": "Dateiereignisse sind wieder verfügbar.",
+      "service-started": "Der residente Dienst läuft (pid {pid}, {files} Dateien beobachtet, Backend {backend}).",
+      "service-running": "Der residente Dienst läuft bereits (pid {pid}).",
+      "service-down": "Für diesen Arbeitsbaum läuft kein residenter Dienst.",
+      "service-stopped": "Der residente Dienst wurde beendet.",
+      "service-failed": "Der residente Dienst ist nicht bereit geworden: {reason}.",
+      "service-usage": "Verwendung: repo service status|start|stop|restart|issue|revoke|drop-caches|probe",
+      "host-memory": "Speicher des Dienstes: {rss} MB resident (Spitze {hwm} MB), Heap {heap} MB, {objects} Objekte, {caches} begrenzte Caches.",
+      "host-slice": "Lese den Projektgraph-Ausschnitt ({seconds} s).",
+      "host-slice-detail": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}.",
+      "host-slice-step": "Lese den Projektgraph-Ausschnitt ({seconds} s, erwartet {bound} s): {phase}.",
+      "host-slice-step-over": "Lese den Projektgraph-Ausschnitt ({seconds} s, über den erwarteten {bound} s): {phase}.",
+      "host-slice-owners": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}.",
+      "host-slice-owners-learning": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}; für {kind}-Projekte ist noch kein Speicherbedarf gelernt ({used} MB angenommen, {budget} MB Reserve), einzeln.",
+      "host-slice-owners-waiting": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}; wartet auf Speicherreserve ({used} von {budget} MB reserviert).",
+      "host-slice-reservation-pending": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf die Kapazitätsentscheidung des Rechners für die Anfrage über {requested} MB.",
+      "host-slice-reservation-wait": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf Rechnerkapazität ({reason}); {active} aktive Reservierungen, {queued} wartende Anfragen; laut Kapazitätsprüfung stehen für diese Anfrage {spare} MB über der Untergrenze von {floor} MB zur Verfügung; {requested} MB angefragt, mindestens {minimum} MB, seit {waited} s in der Warteschlange.",
+      "host-slice-reservation-granted": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Rechner hat {granted} MB für diesen Ausschnitt reserviert ({requested} MB angefragt).",
+      "host-slice-owners-restarted": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Code dieses Rechners hat sich unter dem Ausschnitt-Worker geändert (Exit-Code {kind}); er wird in {limit} s mit dem aktuellen Code neu gestartet; das Replikat ist seit {used} von {budget} s nicht zur Ruhe gekommen (das Warten beendet den Plan erst, wenn kein Worker so lange durchhält).",
+      "host-slice-owners-warden-held": "Warte seit {used} s auf das Lesen des Projektgraph-Ausschnitts. Der Host-Wächter hält den Worker zurück ({kind}, Signal {cause}).",
+      "host-slice-owners-predecessor": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte, bis die vorherige Dienstgeneration (pid {kind}) ihre {limit} laufenden Ausschnitt-Lesevorgänge dieses Rechners beendet hat; es liest immer nur eine Generation den Graphen, und dieses Lesen setzt danach mit dem fort, was jene gespeichert hat.",
+      "host-slice-owners-killed": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker wurde von außen beendet (vermutlich vom Speicherwächter des Rechners), als er {kind} MB hielt, innerhalb der ihm zugesagten {limit} MB, er ist also nicht zu groß; die Arbeit wird kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft mit den bereits abgeleiteten Projekten und den bereits abgeschlossenen Projektprüfungen weiter.",
+      "host-slice-owners-cut-grant": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker benötigt {kind} MB, aber die erhaltene Kapazitätszusage beträgt nur {limit} MB (nicht das Planlimit dieses Rechners); die Arbeit wird daher kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft weiter; die nächste Zulassung bucht mindestens den gemessenen Bedarf. Gespeicherte Ergebnisse werden nach erfolgreicher Prüfung wiederverwendet.",
+      "host-slice-owners-cut": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker ist auf {kind} MB gewachsen, mehr als die {limit} MB, die ein Plan auf diesem Rechner nehmen darf; die Arbeit wird daher kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft weiter. Gespeicherte Ergebnisse werden nach erfolgreicher Prüfung wiederverwendet.",
+      "host-slice-owners-readmitted": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker benötigte {kind} MB bei einer Reservierung von {limit} MB und hat eine größere Reservierung angefordert (Versuch {used} von {budget}).",
+      "host-slice-owners-recycled": "Lese den Projektgraph-Ausschnitt ({seconds} s): der lebende Heap des Ausschnitt-Workers erreichte {kind} MB, über der Schwelle von {limit} MB; das Lesen läuft daher an der Grenze zwischen zwei Durchgängen in einem frischen Worker weiter (Übergabe {used} von {budget}); was das Lesen fertigte, bleibt auf der Platte und wird von dort wieder genommen.",
+      "host-slice-owners-round": "Lese den Projektgraph-Ausschnitt ({seconds} s): ein neuer Durchgang über die Eigentümer beginnt (Runde {used}): {kind} Pfad(e) unter dem Lesen geändert, {budget} Eigentümer vergessen, lebender Heap {limit} MB (0, wenn nicht gemessen).",
+      "host-slice-owners-alone": "Lese den Projektgraph-Ausschnitt ({seconds} s): die Slice-Last maß {kind} MB, aber der Kapazitätsvermittler des Rechners kann ihr höchstens {limit} MB geben und sie ist bereits minimal; daher läuft sie allein, ohne dass etwas anderes des Plans daneben läuft, und darf mit Speicherkompression und Auslagerung des Rechners bis auf {budget} MB wachsen; der Speicherwächter hält sie weiterhin an oder bricht sie ab, bevor dem Rechner der Speicher ausgeht.",
+      "host-slice-owners-alone-granting": "Lese den Projektgraph-Ausschnitt: die minimale Slice-Last läuft allein, aber der Kapazitätsvermittler des Rechners hat noch keinen Speicher zugeteilt (Wartezeit {used}, je {seconds} s); sie wartet weiter, bis der Vermittler gibt, was er kann, und läuft dann unter dem Speicherwächter.",
+      "host-slice-owners-alone-waiting": "Lese den Projektgraph-Ausschnitt ({seconds} s): die Slice-Last ist bereits minimal, aber der Kapazitätsvermittler des Rechners kann sie nicht finanzieren; sie wartet, bis die {used} anderen Lasten des Plans beendet sind, und läuft dann allein.",
+      "host-slice-owners-handoff": "Lese den Projektgraph-Ausschnitt ({seconds} s): die Eigner {kind} sind für diesen Rechner zu schwer; sie werden an die Flotte übergeben (eine Anforderungsmarke wird veröffentlicht) und abgewartet, und das Lesen beginnt von neuem, sobald eine andere Maschine sie abgeleitet und veröffentlicht hat (Versuch {used} von {budget}); alles übrige bereits Abgeleitete bleibt erhalten.",
+      "host-slice-owners-serial": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}; Reserve von {budget} MB unter einem Projekt ({used} MB), einzeln.",
+      "host-slice-owners-resumed": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}; Reserve von {budget} MB wieder da ({used} MB belegt), es geht weiter.",
+      "host-slice-owners-queued-pool": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser).",
+      "host-slice-owners-queued-pool-predecessor": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz wartet auf eine vorherige Generation).",
+      "host-slice-owners-queued-pool-warden": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz wartet auf den Host-Wächter).",
+      "host-slice-owners-queued-pool-capacity": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz bereitet Host-Kapazität vor oder wartet darauf).",
+      "host-slice-owners-queued-pool-worker": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz führt einen Slice-Worker aus).",
+      "host-slice-owners-queued-pool-mixed": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; belegte Plätze befinden sich in verschiedenen Phasen).",
+      "host-slice-owners-queued-pool-starting": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz wird vorbereitet).",
+      "host-lease-wait": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf {lock}, Platz {position} von {queued} in der Schlange, hinter Prozess {pid}{agent}, der sie seit {held} hält{holder}. Mit repo leases status siehst du die ganze Schlange.",
+      "host-lease-lock-facts": "die Schreibsperre der Graph-Fakten (Shard {number}; Ladevorgänge anderer Auswahlen, die auf diesen Shard fallen, teilen sie)",
+      "host-lease-lock-publication": "die Veröffentlichungssperre des Graphen (Shard {number})",
+      "host-lease-lock-scope": "den Anspruch auf diese Auswahl (Eimer {number})",
+      "host-lease-lock-other": "die Sperre {resource}",
+      "host-lease-agent": " (Agent {agent})",
+      "host-lease-held-minutes": "{minutes} min",
+      "host-lease-held-seconds": "{seconds} s",
+      "host-lease-state-progressing": "; der Halter macht Fortschritt",
+      "host-lease-state-silent": "; der Halter ist seit einer Weile still",
+      "host-lease-state-stuck": "; der Halter wirkt FESTGEFAHREN",
+      "host-lease-state-stale": "; der Halter läuft mit älterem Code (VERALTET)",
+      "host-lease-state-unknown": "; der Halter hat keinen lebenden Registereintrag",
+      "host-lease-progress": " bei {phase} {done} von {total}",
+      "host-lease-phase": " bei {phase}",
+      "host-lease-eta": ", noch etwa {minutes} min",
+      "host-slice-owners-stopped": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}; ein {kind}-Projekt wurde angehalten, weil es {used} MB nahm und seine Grenze {budget} MB ist.",
+      "host-memory-pressure-psi": "Der Plan wurde abgebrochen: der Dienst steht seit {seconds} s unter Speicherdruck (Prozesse warteten {value}% der Zeit auf Speicher, Grenze {limit}%); versuche es später erneut oder frage eine kleinere Auswahl an.",
+      "host-memory-pressure-events": "Der Plan wurde abgebrochen: das Speicherlimit des Dienstes bremst ihn seit {seconds} s aus ({value} Ereignisse pro Sekunde, Grenze {limit}); versuche es später erneut oder frage eine kleinere Auswahl an.",
+      "host-memory-pressure-free": "Der Plan wurde abgebrochen: dem Rechner standen seit {seconds} s nur {value} MB freier Speicher zur Verfügung (Untergrenze {limit} MB); versuche es später erneut oder frage eine kleinere Auswahl an.",
+      "host-memory-budget": "Der Plan kann nicht fortgesetzt werden: der Dienst belegt {current} MB seines Speicherlimits von {limit} MB (Sicherheitsabstand {margin} MB); er wurde abgebrochen, damit der Dienst am Leben bleibt; später erneut versuchen oder eine kleinere Auswahl anfragen.",
+      "host-slice-owners-restarted-resource": "Lese den Projektgraph-Ausschnitt ({seconds} s): der vorherige Ausschnitt-Worker wurde von außen beendet ({kind}). Der Ausschnitt wurde für einen neuen Versuch eingereiht.",
+      "host-slice-owners-restarted-cause": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker endete mit Exit-Code {kind} und meldete: {cause}. Er wird in {limit} s neu gestartet (das Replikat ist seit {used} von {budget} s nicht zur Ruhe gekommen).",
+      "host-slice-worker-failing": "Der Plan kann nicht fortgesetzt werden: der Ausschnitt-Worker endete {count}-mal hintereinander mit Exit-Code {exit} und demselben Text: {cause}",
+      "host-slice-run-alone": "Die Slice-Last maß {peak} MB, aber der Kapazitätsvermittler des Rechners kann ihr höchstens {cap} MB geben, und sie ist bereits minimal: sie läuft jetzt allein, ohne dass etwas anderes des Plans daneben läuft, und darf mit Speicherkompression und Auslagerung des Rechners bis auf {ceiling} MB wachsen, damit der Plan nicht stehen bleibt; der Speicherwächter hält sie weiterhin an oder bricht sie ab, bevor dem Rechner der Speicher ausgeht.",
+      "host-slice-worker-lost": "Der Slice-Worker (pid {pid}) ist nach {seconds} s grußlos verschwunden (von außen beendet oder abgestürzt): sein Platz ist wieder frei und seine Last steht erneut an, mit allem, was sie gemessen hatte.",
+      "host-slice-grant-unfundable": "Der Plan kann nicht fortgesetzt werden: die Slice-Last maß {peak} MB, aber der Kapazitätsvermittler des Rechners kann ihr höchstens {cap} MB geben ({reason}), und eine bereits minimale Last lässt sich nicht weiter schneiden; Speicher auf diesem Rechner freigeben oder die Last dort ausführen, wo mehr Speicher vorhanden ist, und es erneut versuchen.",
+      "host-slice-restarts": "Der Plan kann nicht fortgesetzt werden: der Ausschnitt-Worker endete {restarts}-mal hintereinander mit Exit-Code {exit}, weil sich der Code dieses Rechners immer wieder unter ihm geändert hat; versuche es erneut, sobald das Replikat zur Ruhe gekommen ist.",
+      "host-slice-import-missing": "Der Plan kann nicht fortgesetzt werden: {importer} importiert {missing}, das trotz beruhigtem Replikat weiterhin fehlt ({waited} s gewartet). {importer} wurde zuletzt um {at} von {author} geändert; bitte {missing} einspielen lassen oder den Import korrigieren.",
+      "host-slice-import-missing-unattributed": "Der Plan kann nicht fortgesetzt werden: {importer} importiert {missing}, das trotz beruhigtem Replikat weiterhin fehlt ({waited} s gewartet). {importer} wurde zuletzt um {at} geändert (der Autor ist auf diesem Rechner nicht bekannt); {missing} einspielen oder den Import korrigieren.",
+      "host-slice-snapshot-stale": "Das Lesen des Graphen auf der Quelltext-Momentaufnahme kann nicht fortgesetzt werden: {importer} importiert {missing}, das der Momentaufnahme fehlt, obwohl der Arbeitsbaum es jetzt hat (es wurde nach der Momentaufnahme eingespielt).",
+      "host-snapshot-refreshing": "Die Quelltext-Momentaufnahme liegt hinter dem Arbeitsbaum zurück: {importer} importiert {missing}, das nach der Momentaufnahme eingespielt wurde. Warte {seconds} s, bis der Baum sich beruhigt, aktualisiere dann die Momentaufnahme und lese den Projektgraphen erneut (Aktualisierung {count} von {limit}).",
+      "host-snapshot-refreshed": "Quelltext-Momentaufnahme auf {digest} aktualisiert; lese den Projektgraphen darauf erneut.",
+      "host-stalled": "Der Plan wurde abgebrochen: das Laden des Ausschnitts machte {minutes} Minuten lang keinen Fortschritt; der Dienst läuft weiter, versuche es später erneut.",
+      "host-graph-plan-too-heavy": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: die Plan-Stufe {stage} (während {operation}) ist auf {megabytes} MB gewachsen, mehr als die {limit} MB, die diese Maschine einem Plan gibt, und nur {available} MB Speicher waren verfügbar (mindestens {reserve} MB bleiben in Reserve), nachdem er zurückgegeben hat, was er konnte. Sie wurde gestoppt, bevor dem Rechner der Speicher ausging. An deinem Baum ist nichts falsch; führe den Befehl erneut aus, sobald ein Rechner mit freiem Speicher den Graphen bereitstellt, oder lies den Graphen auf einem größeren Rechner.",
+      "host-graph-plan-settled": "Graph: Plan-Stufe {stage} beruhigt von {from} auf {to} MB",
+      "host-graph-plan-held": "Graph: Der Slice-Worker belegt {megabytes} MB, mehr als die {limit} MB eines Plans, und nur {available} MB Speicher sind frei (Reserve {reserve} MB); er wird angehalten, nicht neu gestartet, und setzt dort fort, wo er stand, sobald der Speicher wieder frei ist (höchstens {seconds} s)",
+      "host-graph-plan-resumed": "Graph: Der angehaltene Slice-Worker setzt nach {seconds} s dort fort, wo er stand ({reason})",
+      "host-graph-memory-refused": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: {key} braucht {need} MB, aber ein Projekt erhält hier {granted} MB und nach {seconds} s waren {free} MB frei; das Lesen wurde abgelehnt, bevor dem Rechner der Speicher ausging. An deinem Baum ist nichts falsch; führe den Befehl später erneut aus, oder lass die Flotte es ableiten.",
+      "host-lease-refused": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: er wartete {seconds} s auf {requested} ({mode}), während er {held} hielt, und die Lease wird von Prozess {holderPid} ({holderCommand}) seit {holderSeconds} s gehalten. Dieser Prozess ist eine Cache-Image-Operation dieses Rechners (eine Wartung, eine Stilllegung oder eine Veröffentlichung); am Graphen ist nichts falsch. Warten, bis sie beendet ist, und den Befehl erneut ausführen; der Lease-Status nennt den Halter.",
+      "host-lease-refused-unregistered": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: er wartete {seconds} s auf {requested} ({mode}), während er {held} hielt, und die Lease wird von keinem Prozess der Lease-Registrierung gehalten (ein Prozess mit älterem Code auf diesem Rechner oder eine Warteschlange vor dieser Leseanfrage). Am Graphen ist nichts falsch. Warten, bis der Halter beendet ist, und den Befehl erneut ausführen; der Lease-Status nennt jeden Halter, den er kennt.",
+      "host-lease-timeout": "Die Anfrage wartete {seconds} s auf {requested} ({mode}) und es wurde nicht frei: es wird von Prozess {holderPid} ({holderCommand}) seit {holderSeconds} s gehalten. Am Repository ist nichts falsch. Warten, bis dieser Prozess beendet ist, und den Befehl erneut ausführen; der Lease-Status nennt den Halter.",
+      "host-lease-timeout-unregistered": "Die Anfrage wartete {seconds} s auf {requested} ({mode}) und es wurde nicht frei: es wird von keinem Prozess der Lease-Registrierung gehalten (ein Prozess mit älterem Code auf diesem Rechner oder eine Warteschlange vor dieser Anfrage). Am Repository ist nichts falsch. Warten, bis der Halter beendet ist, und den Befehl erneut ausführen; der Lease-Status nennt jeden Halter, den er kennt.",
+      "host-graph-owner-too-heavy": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: {named} braucht/brauchen mehr Speicher, als dieser Rechner einem Projekt geben kann ({limit} MB); {producers} Rechner der Flotte haben für dieses Lesen Datensätze geliefert. Auch allein, wenn sonst nichts vom Lesen läuft, passt es nicht. Die Berechnung wurde gestoppt (oder gar nicht begonnen), bevor dem Rechner der Speicher ausging. An deinem Baum ist nichts falsch; führe den Befehl erneut aus, sobald ein Rechner mit freiem Speicher den Graphen bereitstellt, oder lies den Graphen auf einem größeren Rechner.",
+      "host-graph-scope-budget": "Das Target {target} erreicht {owners} Projekte, mehr als die {limit}, die sein Budget erlaubt (um {over} überschritten); Kanten nach Art {kinds}; grösste Zulasser {heavy}. Am Dienst ist nichts falsch; verkleinere, was das Target liest oder von dem es abhängt, oder deklariere im Budget-Schema der Zulassung eine gemessene Budgetzeile dafür. Erneutes Versuchen hilft nicht.",
+      "host-relative-call-refused": "Ein Dateisystemaufruf des residenten Dienstes wurde für {place} mit EPERM abgelehnt ({reads} Messungen stimmten überein), aber der Dienst selbst liest denselben Ort über den Pfad ohne Ablehnung ({found}); das ist daher nicht die belegte fehlende macOS-Dateizugriffserlaubnis: der Dienst läuft weiter und nichts wurde verändert. Führe den Befehl erneut aus; wenn diese Meldung wiederkehrt, sende die Zeile, die mit `where:` beginnt, unter der Referenz {reference} in {log}.",
+      "host-graph-wanted-expired": "Der Projektgraph konnte auf diesem Rechner nicht gelesen werden: er kann nur {local} der veralteten Projekte selbst ableiten, die Flotte wurde um {wanted} gebeten und lieferte innerhalb von {seconds} s {arrived}, {missing} fehlen noch{heavy}. An deinem Baum ist nichts falsch; führe den Befehl erneut aus, sobald ein Rechner mit freiem Speicher den Graphen bereitstellt, oder lies den Graphen auf einem größeren Rechner.",
+      "host-graph-registry-changed": "Das Eigentümerregister des Builds änderte sich, während der Graph gelesen wurde ({message}). Ein Peer hat es bearbeitet; am Dienst ist nichts defekt. Den Befehl erneut ausführen.",
+      "host-graph-replica-unsettled": "Die Replik ist nicht zur Ruhe gekommen: {source} wurde soeben geschrieben und importiert ein Modul, das noch nicht da ist ({message}). Am Dienst ist nichts defekt; den Befehl erneut ausführen, sobald der Peer die Änderung beendet hat.",
+      "host-graph-dependency-missing": "Der Projektgraph konnte nicht gelesen werden: die Abhängigkeit {dependency} von {source} fehlt und fehlte auch nach erneutem Lesen des Projekts ({message}). Nur die Projekte, die sie brauchen, sind betroffen; sie werden erneut gelesen, sobald der Pfad erscheint oder sich der Importeur ändert.",
+      "host-graph-owner-source": "Der Projektgraph konnte nicht gelesen werden: die Quelle {source} des zugehörigen Projekts lässt sich nicht laden ({message}). Nur dieses Projekt ist betroffen; es wird erneut gelesen, sobald sich die Datei ändert.",
+      "host-graph-owner-failed": "Die angeforderte Aufgabe braucht das Projekt {owners}, dessen Konfiguration sich nicht zusammensetzen lässt: {message}. Alle anderen Projekte wurden gelesen und behalten; nur dieses ist betroffen, und es wird erneut gelesen, sobald sich eine der von ihm gelesenen Dateien ändert.",
+      "host-graph-handover": "Das Lesen des Graphen wird übergeben und läuft auf aktuellem Code weiter; Fertiges bleibt erhalten ({message}).",
+      "host-service-handover": "Der Repo-Graphdienst endet ({reason}), bevor dieses Lesen des Graphen fertig war; das Lesen wird beim nachfolgenden Dienst erneut angefragt und setzt beim Erhaltenen fort.",
+      "host-slice-owners-settling": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker endete, weil sich der Code des Build-Werkzeugs selbst geändert hat ({cause}, Exit-Code {kind}); er wird neu gestartet, sobald dieser Code {budget} s unverändert ist (bisher {used} s unverändert, höchstens {limit} s Warten), damit eine Folge von Änderungen das Lesen einmal statt bei jeder Änderung neu startet.",
+      "host-slice-owners-import-waiting": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker ist gestoppt, weil {kind} die Datei {cause} importiert, die noch nicht da ist (vermutlich schreibt ein Peer sie gerade); warte auf ihr Erscheinen, bisher {used} von höchstens {budget} s; der Import gilt erst als dauerhaft fehlend, wenn sich daneben {limit} s lang nichts ändert.",
+      "host-plans": "Pläne: {total} angefragt, {hits} aus dem Speicher, {computed} berechnet (zuletzt {seconds} s, {budget} über dem Budget); Eigentümer neu abgeleitet {reinferred}, abgeschnitten {cutoff}; Erfassung {files} Dateien, {probes} Proben."
+     }
+    }
+   }
+  },
+  "CacheStats": {
+   "description": "CacheStatsV1 of one bounded cache (see 🧊️bounded).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "entries",
+    "bytes",
+    "maxEntries",
+    "maxBytes",
+    "hits",
+    "misses",
+    "evictions",
+    "rejected",
+    "loads"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "entries": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "maxEntries": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "maxBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "hits": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "misses": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "evictions": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "rejected": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "loads": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "MemoryStatus": {
+   "description": "MemoryStatusV1: what the service holds, so a status answers where its memory goes without attaching a debugger: resident and peak pages of the process, the collector's heap and external bytes, the most frequent object types and every bounded cache.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "rssMb",
+    "heapMb",
+    "extraMb",
+    "objectCount",
+    "objectTypes",
+    "caches",
+    "workers"
+   ],
+   "properties": {
+    "rssMb": {
+     "type": "number",
+     "minimum": 0
+    },
+    "hwmMb": {
+     "type": "number",
+     "minimum": 0
+    },
+    "heapMb": {
+     "type": "number",
+     "minimum": 0
+    },
+    "extraMb": {
+     "type": "number",
+     "minimum": 0
+    },
+    "objectCount": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "objectTypes": {
+     "type": "array",
+     "maxItems": 16,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "count"
+      ],
+      "properties": {
+       "type": {
+        "type": "string"
+       },
+       "count": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
+     }
+    },
+    "caches": {
+     "type": "array",
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/definitions/CacheStats"
+     }
+    },
+    "workers": {
+     "description": "The slice workers' own heaps (each worker thread has its own collector, invisible to the main heap figures): the last heartbeat sample of every running worker and its age. Empty while no slice loads.",
+     "type": "array",
+     "maxItems": 2,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "index",
+       "heapMb",
+       "extraMb",
+       "objectCount",
+       "objectTypes",
+       "ageMilliseconds",
+       "running"
+      ],
+      "properties": {
+       "index": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "heapMb": {
+        "type": "number",
+        "minimum": 0
+       },
+       "extraMb": {
+        "type": "number",
+        "minimum": 0
+       },
+       "objectCount": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "objectTypes": {
+        "type": "array",
+        "maxItems": 8,
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "type",
+          "count"
+         ],
+         "properties": {
+          "type": {
+           "type": "string"
+          },
+          "count": {
+           "type": "integer",
+           "minimum": 0
+          }
+         }
+        }
+       },
+       "ageMilliseconds": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "running": {
+        "type": "boolean",
+        "description": "False for the last sample of a load that has ended."
+       }
+      }
+     }
+    }
+   }
+  },
+  "PlanStatus": {
+   "description": "PlanStatusV1: what the plans of this service did: how many were asked and answered from the memo, how many were computed, the last computation and what its capture held (files staged, probes cached, files served live).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "total",
+    "hits",
+    "computed",
+    "lastMilliseconds",
+    "totalMilliseconds",
+    "captureFiles",
+    "captureProbes",
+    "unstaged",
+    "budgetRefusals"
+   ],
+   "properties": {
+    "total": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "hits": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "computed": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "lastMilliseconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "totalMilliseconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "captureFiles": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "captureProbes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "unstaged": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "budgetRefusals": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "load": {
+     "description": "LoadStatsV1 of the last computed slice load, as the generation loader reports them: stale facts, closures verified, owners re-inferred, owners cut off by an unchanged node value, and the milliseconds of the verification.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "staleFacts": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "closuresVerified": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "ownersReinferred": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "ownersCutOff": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "verifiedMilliseconds": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   }
+  }
+ }
+}

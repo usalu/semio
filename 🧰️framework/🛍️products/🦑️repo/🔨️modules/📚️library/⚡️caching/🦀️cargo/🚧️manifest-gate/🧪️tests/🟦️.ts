@@ -3,7 +3,8 @@ import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {cargoManifestGateV1,type CargoManifestPortV1} from "../🟦️.ts";
+import {CargoManifestRefusedV1,cargoManifestGateV1,type CargoManifestPortV1} from "../🟦️.ts";
+import {reportBoundaryErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
 import cases from "./🧫️fixtures/🔣️cases.json" with {type:"json"};
 
 /** 🚧️ Contract: for every language-agnostic fixture case the gate's verdict equals the verdict of real `cargo metadata --no-deps --offline` (the third-party oracle), a failure names the offending manifest and Cargo's message in en and de, an unchanged manifest set skips Cargo through the stamp, and a transient failure is re-checked once after the settle pause. */
@@ -69,6 +70,7 @@ test("a failed check leaves no stamp and a transient failure passes after one se
  expect([outcome.state,outcome.attempts,calls,pauses]).toEqual(["passed",2,2,[10000]]);
  const refused=await cargoManifestGateV1({root:make(cases[0]!.files).root,args:["run"],port:async()=>({status:101,stderr:"error: failed to parse manifest at `x/Cargo.toml`"}),sleep:noSleep,stateRoot:state+"b"});
  expect(refused.state).toBe("failed");scratch.push(state+"b");
+ for(const language of ["en","de"] as const){const lines:string[]=[],codes:number[]=[];reportBoundaryErrorV1(new CargoManifestRefusedV1(refused.texts!),{environment:{SEMIO_LANGUAGE:language},osLanguages:()=>[],write:line=>lines.push(line),setExitCode:code=>codes.push(code)});expect(lines).toEqual([refused.texts![language]]);expect(codes).toEqual([1]);expect(refused.texts![language]).toContain("x/Cargo.toml");}
  expect(existsSync(state+"b")).toBe(false);
 });
 
@@ -80,3 +82,12 @@ test("commands without Cargo work and cancellation",async()=>{
  const controller=new AbortController();controller.abort(new Error("cancelled"));
  await expect(cargoManifestGateV1({root,args:["run"],port,signal:controller.signal,stateRoot:state})).rejects.toThrow("cancelled");
 });
+
+/** 🧱️ Contract: the gate's default Cargo port loads no script provider, so its source closure carries no provider module and it runs inside the minimal pinned command closure. */
+test("the gate's source closure carries no script provider module",async()=>{
+ const{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1}=await import("../../../🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts");
+ const root=join(import.meta.dir,"../../../../../../../../.."),entry=join("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🚧️manifest-gate","🟦️.ts");
+ const paths=[...nxAuthorizerCapturedBytesV1(await captureNxAuthorizerSourcesV1(root,entry,new AbortController().signal,{installed:true})).keys()];
+ expect(paths).toContain(entry);
+ expect(paths.filter(path=>path.includes("🛠️repository-tooling")||path.includes("/🔌️provider/"))).toEqual([]);
+},120000);

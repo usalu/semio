@@ -1,0 +1,13 @@
+use super::*;
+
+#[test]
+fn every_device_class_has_its_own_layout_of_the_mode_windows() {
+    let workspace = crate::handcrafted::workspace(true);
+    let roles = workspace.modes.iter().find(|mode| mode.id == MODE).expect("mode").windows();
+    for device in [DeviceClass::Desktop, DeviceClass::Tablet, DeviceClass::Mobile] {
+        let json = format!("{:?}", layout_for(device));
+        for role in &roles {
+            assert!(json.contains(&semio_s_plugin_norm_app_surface::visual_window_id("en1996", role)), "{device:?} layout of {MODE} lacks {role}: {json}");
+        }
+    }
+}

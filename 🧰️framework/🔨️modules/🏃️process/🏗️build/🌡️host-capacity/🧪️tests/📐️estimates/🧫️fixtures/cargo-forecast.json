@@ -1,17 +1,779 @@
 [
-  {"name":"empty authored forecast","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{}},"expect":{"ratioBasisPoints":10000,"rampMilliseconds":300000,"measured":false}},
-  {"name":"pooled own peaks do not mark unseen child","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":6250,"rampMilliseconds":112500,"measured":false}},
-  {"name":"enough absolute peaks belong to this exact class","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]},"cargo:check":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":6250,"rampMilliseconds":112500,"measured":true}},
-  {"name":"only two own absolute peaks plus one relative sample","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000}]}}},"expect":{"ratioBasisPoints":6250,"rampMilliseconds":112500,"measured":false}},
-  {"name":"three decayed peaks fall below threshold","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":2999740800000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2999740800000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2999740800000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":8125,"rampMilliseconds":206250,"measured":false}},
-  {"name":"effective threshold includes decayed peaks","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":2999740800000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2999740800000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2999740800000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2999740800000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2999740800000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2999740800000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":6250,"rampMilliseconds":112500,"measured":true}},
-  {"name":"a single extreme ratio is ignored for sizing","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":3000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":3000},{"atMs":3000000000000,"ratioBasisPoints":3500,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":3000},{"atMs":3000000000000,"ratioBasisPoints":4000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":3000},{"atMs":3000000000000,"ratioBasisPoints":90000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":3000}]}}},"expect":{"ratioBasisPoints":5000,"rampMilliseconds":112500,"measured":true}},
-  {"name":"a class may still measure its own absolute peaks independently of ratio outliers","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":3000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":3000},{"atMs":3000000000000,"ratioBasisPoints":3500,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":3000},{"atMs":3000000000000,"ratioBasisPoints":90000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":3000}]}}},"expect":{"ratioBasisPoints":6250,"rampMilliseconds":175000,"measured":true}},
-  {"name":"stale low class trust retains savings","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{"staleTrustBasisPoints":7500},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":2998185600000,"ratioBasisPoints":2500,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2998185600000,"ratioBasisPoints":2500,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2998185600000,"ratioBasisPoints":2500,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2998185600000,"ratioBasisPoints":2500,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":4844,"rampMilliseconds":159375,"measured":false}},
-  {"name":"stale high class does not retain extra trust","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{"staleTrustBasisPoints":7500},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":2998185600000,"ratioBasisPoints":40000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2998185600000,"ratioBasisPoints":40000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2998185600000,"ratioBasisPoints":40000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":2998185600000,"ratioBasisPoints":40000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":10417,"rampMilliseconds":298047,"measured":false}},
-  {"name":"old missing time to peak uses active duration","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":3000,"activeMilliseconds":240000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":3000,"activeMilliseconds":240000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":3000,"activeMilliseconds":240000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":3750,"rampMilliseconds":300000,"measured":true}},
-  {"name":"declared downsize cannot infer own measured from an unrelated class","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo:build":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]},"cargo":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000000000000,"ratioBasisPoints":5000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":6250,"rampMilliseconds":112500,"measured":false}},
-  {"name":"zero-decayed history preserves default","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":2993520000000,"ratioBasisPoints":2500,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":10000,"rampMilliseconds":300000,"measured":false}},
-  {"name":"future sampled time is clamped without extrapolation","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo:check":{"samples":[{"atMs":3000259200000,"ratioBasisPoints":6000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000259200000,"ratioBasisPoints":6000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000259200000,"ratioBasisPoints":6000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536},{"atMs":3000259200000,"ratioBasisPoints":6000,"activeMilliseconds":240000,"peakAtMilliseconds":90000,"peakMegabytes":1536}]}}},"expect":{"ratioBasisPoints":7500,"rampMilliseconds":112500,"measured":true}},
-  {"name":"pooled heavy forecast cannot inflate unknown specialization","lineage":["cargo","cargo:check"],"nowMs":3000000000000,"policy":{},"store":{"version":1,"classes":{"cargo":{"samples":[{"atMs":3000000000000,"ratioBasisPoints":35000,"activeMilliseconds":240000,"peakAtMilliseconds":620000,"peakMegabytes":4096},{"atMs":3000000000000,"ratioBasisPoints":35000,"activeMilliseconds":240000,"peakAtMilliseconds":620000,"peakMegabytes":4096},{"atMs":3000000000000,"ratioBasisPoints":35000,"activeMilliseconds":240000,"peakAtMilliseconds":620000,"peakMegabytes":4096},{"atMs":3000000000000,"ratioBasisPoints":35000,"activeMilliseconds":240000,"peakAtMilliseconds":620000,"peakMegabytes":4096}]}}},"expect":{"ratioBasisPoints":10000,"rampMilliseconds":300000,"measured":false}}
+ {
+  "name": "empty authored forecast",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {}
+  },
+  "expect": {
+   "ratioBasisPoints": 10000,
+   "rampMilliseconds": 300000,
+   "measured": false
+  }
+ },
+ {
+  "name": "pooled own peaks do not mark unseen child",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 6250,
+   "rampMilliseconds": 112500,
+   "measured": false,
+   "expectedMilliseconds": 300000
+  }
+ },
+ {
+  "name": "enough absolute peaks belong to this exact class",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    },
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 6250,
+   "rampMilliseconds": 112500,
+   "measured": true,
+   "expectedMilliseconds": 300000
+  }
+ },
+ {
+  "name": "only two own absolute peaks plus one relative sample",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 6250,
+   "rampMilliseconds": 112500,
+   "measured": false,
+   "expectedMilliseconds": 300000
+  }
+ },
+ {
+  "name": "three decayed peaks fall below threshold",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 2999740800000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2999740800000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2999740800000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 8125,
+   "rampMilliseconds": 206250,
+   "measured": false
+  }
+ },
+ {
+  "name": "effective threshold includes decayed peaks",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 2999740800000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2999740800000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2999740800000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2999740800000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2999740800000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2999740800000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 6250,
+   "rampMilliseconds": 112500,
+   "measured": true,
+   "expectedMilliseconds": 300000
+  }
+ },
+ {
+  "name": "a single extreme ratio is ignored for sizing",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 3000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 3000
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 3500,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 3000
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 4000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 3000
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 90000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 3000
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 5000,
+   "rampMilliseconds": 112500,
+   "measured": true,
+   "expectedMilliseconds": 300000
+  }
+ },
+ {
+  "name": "a class may still measure its own absolute peaks independently of ratio outliers",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 3000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 3000
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 3500,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 3000
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 90000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 3000
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 6250,
+   "rampMilliseconds": 175000,
+   "measured": true
+  }
+ },
+ {
+  "name": "stale low class trust retains savings",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {
+   "staleTrustBasisPoints": 7500
+  },
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 2998185600000,
+       "ratioBasisPoints": 2500,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2998185600000,
+       "ratioBasisPoints": 2500,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2998185600000,
+       "ratioBasisPoints": 2500,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2998185600000,
+       "ratioBasisPoints": 2500,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 4844,
+   "rampMilliseconds": 159375,
+   "measured": false
+  }
+ },
+ {
+  "name": "stale high class does not retain extra trust",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {
+   "staleTrustBasisPoints": 7500
+  },
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 2998185600000,
+       "ratioBasisPoints": 40000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2998185600000,
+       "ratioBasisPoints": 40000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2998185600000,
+       "ratioBasisPoints": 40000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 2998185600000,
+       "ratioBasisPoints": 40000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 10417,
+   "rampMilliseconds": 298047,
+   "measured": false
+  }
+ },
+ {
+  "name": "old missing time to peak uses active duration",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 3000,
+       "activeMilliseconds": 240000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 3000,
+       "activeMilliseconds": 240000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 3000,
+       "activeMilliseconds": 240000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 3750,
+   "rampMilliseconds": 300000,
+   "measured": true,
+   "expectedMilliseconds": 300000
+  }
+ },
+ {
+  "name": "declared downsize cannot infer own measured from an unrelated class",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:build": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    },
+    "cargo": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 5000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 6250,
+   "rampMilliseconds": 112500,
+   "measured": false,
+   "expectedMilliseconds": 300000
+  }
+ },
+ {
+  "name": "zero-decayed history preserves default",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 2993520000000,
+       "ratioBasisPoints": 2500,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 10000,
+   "rampMilliseconds": 300000,
+   "measured": false
+  }
+ },
+ {
+  "name": "future sampled time is clamped without extrapolation",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo:check": {
+     "samples": [
+      {
+       "atMs": 3000259200000,
+       "ratioBasisPoints": 6000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000259200000,
+       "ratioBasisPoints": 6000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000259200000,
+       "ratioBasisPoints": 6000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      },
+      {
+       "atMs": 3000259200000,
+       "ratioBasisPoints": 6000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 90000,
+       "peakMegabytes": 1536
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 7500,
+   "rampMilliseconds": 112500,
+   "measured": true,
+   "expectedMilliseconds": 300000
+  }
+ },
+ {
+  "name": "pooled heavy forecast cannot inflate unknown specialization",
+  "lineage": [
+   "cargo",
+   "cargo:check"
+  ],
+  "nowMs": 3000000000000,
+  "policy": {},
+  "store": {
+   "version": 1,
+   "classes": {
+    "cargo": {
+     "samples": [
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 35000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 620000,
+       "peakMegabytes": 4096
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 35000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 620000,
+       "peakMegabytes": 4096
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 35000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 620000,
+       "peakMegabytes": 4096
+      },
+      {
+       "atMs": 3000000000000,
+       "ratioBasisPoints": 35000,
+       "activeMilliseconds": 240000,
+       "peakAtMilliseconds": 620000,
+       "peakMegabytes": 4096
+      }
+     ]
+    }
+   }
+  },
+  "expect": {
+   "ratioBasisPoints": 10000,
+   "rampMilliseconds": 300000,
+   "measured": false,
+   "expectedMilliseconds": 300000
+  }
+ }
 ]

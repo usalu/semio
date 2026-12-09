@@ -1,6 +1,12 @@
 use super::*;
 use semio_framework_test_fixtures::repo_text;
 
+/// 🪙️ Runs one closure inside one original effect funded by a fresh generous fixture wallet.
+fn cold_effect<R>(run: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> R) -> R {
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 4_096 };
+    semio_framework_value::AuthoringWallet::new(grant, 1 << 20).run_invoked(grant, 1 << 16, run).expect("the fixture wallet funds its own grant").expect("the fixture work quote is admitted").output
+}
+
 #[test]
 fn mesh_component_vertices_match_evaluated_topology_fixtures() {
     let fixture: serde_json::Value = serde_json::from_str(repo_text!("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🧪️tests/🧫️fixtures/🥽️topology/🔣️.json")).unwrap();
@@ -26,21 +32,21 @@ fn mesh_component_cached_validation_rejects_stale_indices_without_evaluation() {
     let session = &mut owned_session;
     {
         let ids = ["extrude@meshOut#0.face.0".into()];
-        assert!(validate_cached_components(&snapshot.host_snapshot, session, &ids, None).is_err());
+        assert!(validate_cached_components(&snapshot.host_snapshot, session, &ids, None, crate::preview_reply::TURN).is_err());
         semio_s_artifact_procedural_3d_model::with_host_session(&snapshot.host_snapshot, session, crate::preview_reply::TURN, |host, session| {
             host.evaluate().unwrap();
-            session.capture_baseline_from(host);
+            cold_effect(|effect| session.capture_baseline_from(host, effect)).expect("the original baseline turn is funded").expect("the baseline capture is admitted");
         }).expect("the evaluation host binds its snapshot");
-        validate_cached_components(&snapshot.host_snapshot, session, &ids, None).unwrap();
+        validate_cached_components(&snapshot.host_snapshot, session, &ids, None, crate::preview_reply::TURN).unwrap();
         for mode in ["face", "edge", "vertex"] {
-            assert!(validate_cached_components(&snapshot.host_snapshot, session, &[format!("extrude@meshOut#0.{mode}.999999")], None).is_err());
+            assert!(validate_cached_components(&snapshot.host_snapshot, session, &[format!("extrude@meshOut#0.{mode}.999999")], None, crate::preview_reply::TURN).is_err());
         }
         semio_s_artifact_procedural_3d_model::with_host_session(&snapshot.host_snapshot, session, crate::preview_reply::TURN, |host, session| {
-            let (id, _, _) = semio_s_artifact_procedural_3d_transforms::ensure_component_node(host, &ids, "translate").unwrap();
-            validate_cached_components(&host.host_snapshot, session, &[format!("{id}@meshOut#0.face.0")], None).unwrap();
+            let (id, _, _) = semio_s_artifact_procedural_3d_transforms::ensure_component_node(&mut semio_s_artifact_procedural_3d_mutations::GraphEditor::new(host), &ids, "translate").unwrap();
+            validate_cached_components(&host.host_snapshot, session, &[format!("{id}@meshOut#0.face.0")], None, crate::preview_reply::TURN).unwrap();
             host.set_neuron_params("extrude", r#"{"distance":{"$schema":"number","value":0.7}}"#).unwrap();
-            assert!(validate_cached_components(&host.host_snapshot, session, &ids, None).is_err());
-            assert!(validate_cached_components(&host.host_snapshot, session, &[format!("{id}@meshOut#0.face.0")], None).is_err());
+            assert!(validate_cached_components(&host.host_snapshot, session, &ids, None, crate::preview_reply::TURN).is_err());
+            assert!(validate_cached_components(&host.host_snapshot, session, &[format!("{id}@meshOut#0.face.0")], None, crate::preview_reply::TURN).is_err());
         }).expect("the evaluation host binds its snapshot");
     }
     crate::flow_operators::retire_flow_eval_session(owned_session);
@@ -86,7 +92,7 @@ fn mesh_component_targets_match_shared_contract() {
         let actual = ComponentTarget::parse(target["id"].as_str().unwrap()).unwrap();
         assert_eq!(actual.instance, target["instance"].as_str().unwrap());
         assert_eq!(actual.widget, target["widget"].as_str().unwrap());
-        assert_eq!(actual.channel, target["channel"].as_str().unwrap());
+        assert_eq!(actual.channel(), target["channel"].as_str().unwrap());
         assert_eq!(actual.index, target["index"].as_u64().unwrap() as usize);
         assert_eq!(actual.granularity, target["granularity"].as_str().unwrap());
         assert_eq!(actual.component, target["component"].as_u64().unwrap() as u32);
@@ -141,7 +147,7 @@ fn mesh_component_edit_context_is_scoped_to_the_addressed_editor_preview() {
             window_instances: vec![semio_plugin::ViewWindowInstance { id: "target".into(), window_kind_id: kind.into() }],
             ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
         };
-        assert_eq!(edits_components(Some(&view), case["granularity"].as_str()), case["components"].as_bool().unwrap(), "{case}");
+        assert_eq!(semio_s_artifact_procedural_3d_mode_edit::windows::preview::edits_components(Some(&view), case["granularity"].as_str()), case["components"].as_bool().unwrap(), "{case}");
     }
-    assert!(!edits_components(None, Some("face")));
+    assert!(!semio_s_artifact_procedural_3d_mode_edit::windows::preview::edits_components(None, Some("face")));
 }

@@ -27,9 +27,10 @@ test("dispatch uses the received cut only for the overlay child",()=>{
  const visit=(node:import("typescript").Node)=>{if(ts.isIfStatement(node)&&node.expression.getText(tree)==="request.sourceCut")branch=node;ts.forEachChild(node,visit);};visit(tree);
  expect(branch).toBeDefined();const text=branch!.getText(tree);
  expect(text.indexOf("withPreparedPlaygroundCutChildV1(")).toBeGreaterThan(-1);
+ expect(text).toContain("resolve(this.implementationRoot) === resolve(workspace)");
  expect(text.indexOf("rootReceivedPlaygroundV1(")).toBeGreaterThan(text.indexOf("withPreparedPlaygroundCutChildV1("));
- expect(text.indexOf("received.root !== resolve(this.repoRoot)")).toBeGreaterThan(text.indexOf("rootReceivedPlaygroundV1("));
- expect(text.indexOf("runWithReceivedPlaygroundV1(")).toBeGreaterThan(text.indexOf("received.root !== resolve(this.repoRoot)"));
+ expect(text.indexOf("received.root !== resolve(this.implementationRoot)")).toBeGreaterThan(text.indexOf("rootReceivedPlaygroundV1("));
+ expect(text.indexOf("runWithReceivedPlaygroundV1(")).toBeGreaterThan(text.indexOf("received.root !== resolve(this.implementationRoot)"));
  const db=new Database(":memory:");try{for(const row of [{cut:0,same:1,route:"live"},{cut:1,same:1,route:"parent"},{cut:1,same:0,route:"receiver"}])expect((db.query("select case when ?1=0 then 'live' when ?2=1 then 'parent' else 'receiver' end route").get(row.cut,row.same) as {route:string}).route).toBe(row.route);}finally{db.close();}
 });
 

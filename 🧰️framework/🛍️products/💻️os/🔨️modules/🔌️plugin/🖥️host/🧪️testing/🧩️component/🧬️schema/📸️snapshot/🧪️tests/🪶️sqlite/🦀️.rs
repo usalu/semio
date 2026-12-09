@@ -18,11 +18,12 @@ fn original_native_grant()->semio_framework_value::RetainedCloneGrant{
  let request:semio_plugin::sqlite_wire::SnapshotInput=serde_json::from_str(include_str!("../../../../../../../🧪️tests/🧫️fixtures/🪶️sqlite/🔣️.json")).unwrap();request.native.native().unwrap()
 }
 fn export_native(codec:&store::serialization::ArtifactSqliteSnapshotCodec,schema:&str,dialect:&semio_framework_artifact_reference::ArtifactDialect,payload:&store::io::IoPayload,sql:&mut SqliteSnapshotControl<'_>)->semio_framework::io_schema::IoResult<SqliteDatabase>{
- let grant=original_native_grant();let mut observe=|_|true;let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(grant.maximum_capacity_bytes,&mut observe);let mut owner=store::io::control::NativeSnapshotDecodeOwner::new(&mut native,grant);(codec.export)(schema,dialect,payload,sql,&mut owner)
+ let grant=original_native_grant();let mut observe=|_|true;let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(grant.maximum_capacity_bytes,&mut observe);let mut owner=store::io::control::NativeSnapshotDecodeOwner::new(&mut native,grant);let mut out=None;let turn=(codec.export)(schema,dialect,payload,&mut out,sql,&mut owner);published(turn.result,out)
 }
 fn import_native(codec:&store::serialization::ArtifactSqliteSnapshotCodec,schema:&str,dialect:&semio_framework_artifact_reference::ArtifactDialect,database:SqliteDatabase,encoding:SnapshotEncoding,sql:&mut SqliteSnapshotControl<'_>)->semio_framework::io_schema::IoResult<store::io::IoPayload>{
- let grant=original_native_grant();let mut observe=|_|true;let mut native=semio_framework_value::NativeEncodeControl::new(grant.maximum_capacity_bytes,&mut observe);let mut owner=store::io::control::NativeSnapshotEncodeOwner::new(&mut native,grant);(codec.import)(schema,dialect,&mut Some(database),encoding,sql,&mut owner)
+ let grant=original_native_grant();let mut observe=|_|true;let mut native=semio_framework_value::NativeEncodeControl::new(grant.maximum_capacity_bytes,&mut observe);let mut owner=store::io::control::NativeSnapshotEncodeOwner::new(&mut native,grant);let mut out=None;let turn=(codec.import)(schema,dialect,&mut Some(database),encoding,&mut out,sql,&mut owner);published(turn.result,out)
 }
+fn published<T>(turn:Result<(),store::io::control::NativeSnapshotFailure>,out:Option<semio_framework::io_schema::IoResult<T>>)->semio_framework::io_schema::IoResult<T>{match(turn,out){(_,Some(Err(error)))=>Err(error),(Err(failure),_)=>Err(semio_framework::io_schema::IoError::from(failure)),(Ok(()),Some(Ok(value)))=>Ok(value),(Ok(()),None)=>panic!("original codec published no output")}}
 fn database(count:i32)->SqliteDatabase{
  let mut database=SqliteDatabase::from_schema(SQL).unwrap();
  database.table_mut("fixture_counter").unwrap().rows.push(SqliteRow{rowid:1,values:vec![SqliteValue::Integer(1),SqliteValue::Integer(i64::from(count))]});

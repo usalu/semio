@@ -230,6 +230,63 @@
         "hold",
         "refuse"
       ]
+    },
+    "Fanout": {
+      "description": "How the crates under check are spread. The bound on groups is the declared fleet size times the rounds (`gate.fanout.workers` x `gate.fanout.rounds`), never a fixed number: a rename of a root crate legitimately reaches about 4.5k crates, 377 groups of 24, so 6 rounds of 75 workers (450 groups) is declared. Groups the fleet cannot take run natively, merged per Cargo workspace into shared builds of at most the memory-derived `native.crateMegabytes` bound. | Wie die zu prüfenden Crates verteilt werden. Die Grenze der Gruppen ist die erklärte Flottengröße mal die Runden (`gate.fanout.workers` x `gate.fanout.rounds`), keine feste Zahl: die Umbenennung eines Wurzel-Crates erreicht berechtigt etwa 4,5 Tausend Crates, 377 Gruppen zu 24, daher sind 6 Runden zu 75 Workern (450 Gruppen) erklärt. Gruppen, die die Flotte nicht übernimmt, laufen nativ, je Cargo-Workspace zu gemeinsamen Builds zusammengefasst, höchstens in der vom Speicher abgeleiteten Größe (`native.crateMegabytes`).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "crates",
+        "groups",
+        "cap",
+        "parallel",
+        "workers",
+        "rounds",
+        "maximumGroups",
+        "maximumCrates"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "inline",
+            "fanout",
+            "refused"
+          ]
+        },
+        "crates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "groups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cap": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parallel": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "workers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumGroups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumCrates": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     }
   }
 }

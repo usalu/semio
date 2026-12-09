@@ -38,6 +38,10 @@ semio-os-store-engine-owners = { path = "../../../../../../../🧰️framework/�
 semio-framework-value-snapshot-projection = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-job-testing-caller = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust" }
+semio-framework-job-context = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust" }
+semio-framework-trace = { path = "../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 serde_json = "1"
 semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 

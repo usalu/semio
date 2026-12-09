@@ -17,6 +17,7 @@ test("the case table satisfies the closed schema and names the 15 standards exac
  expect(check(table),JSON.stringify(check.errors)).toBe(true);
  expect(table.routes.map(row=>row.id).sort()).toEqual([...STANDARDS].sort());
  for(const row of table.routes)expect([...row.checks].sort(),row.id).toEqual([...policy.checks].sort());
+ expect(table.routes.find(row=>row.id===table.remedy.id)?.viewportMode).toBe(table.remedy.viewportMode);
 });
 
 test("every synthetic evidence row receives the verdict of the table",()=>{
@@ -40,23 +41,23 @@ test("route selection follows NORM_ROUTE_IDS and refuses unknown ids",()=>{
 
 const origin=normRouteBaseUrlV1(),served=origin===undefined?test.skip:test;
 const TIMEOUT=2*(policy.shellWaitMs+4*policy.pickerWaitMs+60_000);
+const selected=selectNormRoutesV1(table.routes);
 
-for(const row of selectNormRoutesV1(table.routes)){
+for(const row of selected){
  served(`the ${row.id} route loads, draws, round-trips its fixture picker, runs fault free, mounts its pane and shows no missing translation in ${table.locales.join(" and ")}`,async()=>{
   const english:{evidence?:NormRouteEvidenceV1}={};
-  for(const locale of table.locales){
-   const browser=await normRouteChromiumV1().launch({args:[...policy.launchArgs]});
-   try{
+  const browser=await normRouteChromiumV1().launch({args:[...policy.launchArgs]});
+  try{
+   for(const locale of table.locales){
     const evidence=await probeNormRouteV1({browser,origin:origin!,row,locale});
     if(locale==="en")english.evidence=evidence;
     expect(failedRouteChecksV1(evidence,row,policy,english.evidence),`${locale}: ${JSON.stringify({...evidence,texts:undefined,untranslated:untranslatedTextsV1(evidence,row,policy,english.evidence)})}`).toEqual([]);
-   }finally{await browser.close();}
-  }
+   }
+  }finally{await browser.close();}
  },TIMEOUT);
 }
 
-served("the EN 1992 remedy applies and undoes with exact utilization, status and geometry revisions",async()=>{
- if(process.env[policy.idsVariable]&&!process.env[policy.idsVariable]!.split(",").map(id=>id.trim()).includes(table.remedy.id))return;
+if(selected.some(row=>row.id===table.remedy.id))served("the EN 1992 remedy applies and undoes with exact utilization, status and geometry revisions",async()=>{
  const browser=await normRouteChromiumV1().launch({args:[...policy.launchArgs]});
  try{
   const evidence=await probeNormRemedyV1({browser,origin:origin!,remedy:table.remedy});

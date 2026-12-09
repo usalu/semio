@@ -6,16 +6,12 @@ fn product_claim_fault_retains_exact_request_cursor_checkpoint_and_generation() 
     let token = request.recovery.expect("pre-reserved claim handback");
     MountedProductReplayClaim { request: Some(request), actor: ActorId(97), record_cursor: 101, checkpoint: Some(MountedProductReplayCheckpoint { ordinal: 103, digest: 107, pages: 2, applied_progress: 109 }) }.retire();
     let mut registry = mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock");
-    assert_eq!(registry.slots[token.index].generation, token.generation);
-    assert!(matches!(
-        registry.slots[token.index].owner.as_ref(),
-        Some(MountedProductReplayRecoveryOwner::Claim {
-            request,
-            actor: ActorId(97),
-            record_cursor: 101,
-            checkpoint: Some(MountedProductReplayCheckpoint { ordinal: 103, digest: 107, pages: 2, applied_progress: 109 }),
-        }) if request.instance == 83 && request.raw.job == 89 && request.placement == JobPlacement::Exclusive
-    ));
+    assert_eq!(registry.slot_generation(token.index), token.generation);
+    let view = registry.slot_owner_view(token.index).expect("claim recovery owner");
+    assert_eq!(view.kind, ProductReplayRecoveryOwnerKind::Claim);
+    assert!(view.actor == Some(ActorId(97)));
+    assert_eq!((view.record_cursor, view.instance, view.job, view.placement), (Some(101), 83, 89, JobPlacement::Exclusive));
+    assert_eq!(view.checkpoint, Some(MountedProductReplayCheckpoint { ordinal: 103, digest: 107, pages: 2, applied_progress: 109 }));
     while registry.has_close_work() {
         assert!(registry.close_one());
     }
@@ -75,9 +71,9 @@ fn admitted_product_mount_refusal_returns_exact_raw_allocation_then_closes_one_b
     request.retire();
     {
         let registry = mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock");
-        assert!(
-            matches!(registry.slots[token.index].owner.as_ref(), Some(MountedProductReplayRecoveryOwner::Request(request)) if request.raw.kind().as_ptr() == kind_pointer && request.raw.input().as_ptr() == input_pointer && request.raw.disposition == RawSpawnJobDisposition::Rejected)
-        );
+        let view = registry.slot_owner_view(token.index).expect("request recovery owner");
+        assert_eq!(view.kind, ProductReplayRecoveryOwnerKind::Request);
+        assert_eq!((view.kind_address, view.input_address, view.disposition), (kind_pointer as usize, input_pointer as usize, RawSpawnJobDisposition::Rejected));
     }
     assert_eq!(drain_product_recovery(), 2, "raw input and kind backing close on separate grants");
 }
@@ -90,7 +86,9 @@ fn admitted_product_request_claim_and_authority_drop_preserve_raw_allocation_ide
     drop(request);
     {
         let registry = mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock");
-        assert!(matches!(registry.slots[request_token.index].owner.as_ref(), Some(MountedProductReplayRecoveryOwner::Request(request)) if (request.raw.kind().as_ptr(), request.raw.input().as_ptr()) == request_identity));
+        let view = registry.slot_owner_view(request_token.index).expect("recovery owner");
+        assert_eq!(view.kind, ProductReplayRecoveryOwnerKind::Request);
+        assert_eq!((view.kind_address, view.input_address), (request_identity.0 as usize, request_identity.1 as usize));
     }
     assert_eq!(drain_product_recovery(), 2);
 
@@ -101,7 +99,9 @@ fn admitted_product_request_claim_and_authority_drop_preserve_raw_allocation_ide
     drop(MountedProductReplayClaim { request: Some(request), actor: ActorId(107), record_cursor: 0, checkpoint: None });
     {
         let registry = mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock");
-        assert!(matches!(registry.slots[claim_token.index].owner.as_ref(), Some(MountedProductReplayRecoveryOwner::Claim { request, .. }) if (request.raw.kind().as_ptr(), request.raw.input().as_ptr()) == claim_identity));
+        let view = registry.slot_owner_view(claim_token.index).expect("recovery owner");
+        assert_eq!(view.kind, ProductReplayRecoveryOwnerKind::Claim);
+        assert_eq!((view.kind_address, view.input_address), (claim_identity.0 as usize, claim_identity.1 as usize));
     }
     assert_eq!(drain_product_recovery(), 2);
 
@@ -111,7 +111,9 @@ fn admitted_product_request_claim_and_authority_drop_preserve_raw_allocation_ide
     drop(authority);
     {
         let registry = mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock");
-        assert!(matches!(registry.slots[authority_token.index].owner.as_ref(), Some(MountedProductReplayRecoveryOwner::Authority { request, .. }) if (request.raw.kind().as_ptr(), request.raw.input().as_ptr()) == authority_identity));
+        let view = registry.slot_owner_view(authority_token.index).expect("recovery owner");
+        assert_eq!(view.kind, ProductReplayRecoveryOwnerKind::Authority);
+        assert_eq!((view.kind_address, view.input_address), (authority_identity.0 as usize, authority_identity.1 as usize));
     }
     assert_eq!(drain_product_recovery(), 2);
 }

@@ -5,7 +5,7 @@ import shardSchema from"../../../../../../../../../../🔨️modules/🏃️proc
 import{NATIVE_IMAGE_SHARD_V1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageShardKeyV1,nativeImageShardPathBudgetV1,requireNativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import budgetSchema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import policy from"../../🔣️policy.json"with{type:"json"};
-import{readRepositoryCacheBudgetV1}from"../../🟦️.ts";
+import{readRepositoryCacheBudgetV1,repositoryPartitionsOverImageCapV1}from"../../🟦️.ts";
 import{imageOversizeV1,imageShardPlanV1,readImageReceiptBytesV1,workingSetBytesV1}from"../../📐️elastic/🟦️.ts";
 import{nativeImageCommitmentLayoutFitsV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
 import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
@@ -23,7 +23,7 @@ test("the oversized partitions declare their shards, closed and equal to the sha
  expect(validateJsonSchemaSubset(shardSchema.definitions.Rule,bad,shardSchema).length).toBeGreaterThan(0);
 });
 test("every key image of the partitions fits the cap of every platform that can shard, and the partition capacity needs the shards the note names",()=>{
- const rust=declared[0]![1] as Parameters<typeof requireNativeImageShardRuleV1>[0]&{roots:{needBytes:number}[];headroomPercent:number;hostFreeReservePercent:number};
+ const rust=declared[0]![1] as Parameters<typeof requireNativeImageShardRuleV1>[0]&{roots:{needBytes:number}[];headroomPercent:number;};
  const born=nativeImageShardCapacityV1("darwin",rust as never,{needBytes:rust.roots[0]!.needBytes,hostFreeBytes:200*GiB});
  expect(born).toEqual({capacityBytes:32*GiB});expect(nativeImageShardCapBytesV1("darwin")).toBe(2**35);
  expect(Math.ceil(policy.partitions.rust.capacityBytes/nativeImageShardCapBytesV1("darwin"))).toBe(4);expect(policy.partitions.dependencies.capacityBytes).toBeLessThanOrEqual(nativeImageShardCapBytesV1("darwin"));
@@ -45,7 +45,7 @@ test("the shard directories and mount points of the partitions stay within the 2
 });
 
 test("the images of a measured working set equal the independent Python model on every measured worker, keep every image below its high-water mark within the cap and refuse a host that cannot hold the working set",()=>{
- const plan=fixture.imageShardPlan,input=(row:(typeof plan.cases)[number])=>({workingSetBytes:workingSetBytesV1(row),capBytes:plan.capBytes,alignBytes:plan.alignBytes,minimumBytes:plan.minimumBytes,highWaterBasisPoints:plan.highWaterBasisPoints,hostFreeBytes:row.hostFreeBytes,hostFreeReservePercent:plan.hostFreeReservePercent});
+ const plan=fixture.imageShardPlan,input=(row:(typeof plan.cases)[number])=>({workingSetBytes:workingSetBytesV1(row),capBytes:plan.capBytes,alignBytes:plan.alignBytes,minimumBytes:plan.minimumBytes,highWaterBasisPoints:plan.highWaterBasisPoints,hostFreeBytes:row.hostFreeBytes,hostFloorBytes:plan.hostFloorBytes});
  const model=`import json,sys
 plan=json.loads(sys.argv[1])
 out=[]
@@ -53,7 +53,7 @@ for row in plan["cases"]:
     ws=max(0,row["bytes"]-row["backingBytes"])
     cap=plan["capBytes"]//plan["alignBytes"]*plan["alignBytes"]
     usable=cap*plan["highWaterBasisPoints"]//10000
-    room=row["hostFreeBytes"]*plan["hostFreeReservePercent"]//100
+    room=max(0,row["hostFreeBytes"]-plan["hostFloorBytes"])
     if ws>room:
         out.append({"refused":"host-free"}); continue
     shards=max(1,-(-ws//usable))
@@ -95,4 +95,19 @@ test("layout invariant: an image born above the cap, as the 96 GiB compiler cont
   }
   expect(imageOversizeV1(readImageReceiptBytesV1(join(directory,"nobody")),"darwin")).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("law: no partition is one image above the platform and volume cap, so evicting inside an image always returns host blocks, as an independent model says",()=>{
+ const volumes=[undefined,64*GiB,100*GiB,228*GiB,256*GiB,512*GiB,2048*GiB];
+ const answers=volumes.map(volume=>repositoryPartitionsOverImageCapV1("darwin",volume));
+ const run=Bun.spawnSync(["python3","-I","-c",`import json,sys
+d=json.loads(sys.stdin.read());out=[]
+for volume in d["volumes"]:
+    cap=d["platform"]
+    if volume is not None and volume>0:
+        v=d["volume"];cap=min(cap,min(v["maximumBytes"],max(v["minimumBytes"],volume*v["basisPoints"]//10000)))
+    out.append(sorted(k for k,p in d["partitions"].items() if p["capacityBytes"]>cap and not p.get("imageShards",{}).get("enabled",False)))
+print(json.dumps(out))`],{stdin:new TextEncoder().encode(JSON.stringify({volumes,platform:2**35,volume:shardSchema.definitions.Protocol.const.volume.imageMaximum,partitions:policy.partitions}))});
+ expect(answers.map(row=>[...row].sort())).toEqual(JSON.parse(run.stdout.toString()));
+ expect(repositoryPartitionsOverImageCapV1("darwin",228*GiB)).toEqual(["dependencies"]);expect(repositoryPartitionsOverImageCapV1("darwin",2048*GiB)).toEqual([]);
 });

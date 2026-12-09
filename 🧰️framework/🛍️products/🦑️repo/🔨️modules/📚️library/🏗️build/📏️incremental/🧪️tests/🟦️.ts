@@ -373,9 +373,9 @@ test("a dry-run plan is read from the first line that opens the JSON object, wha
 
 test("the command arguments are closed, bilingual in their errors and default to both implementations and all phases",()=>{
  expect(incrementalArgumentsV1(["list"])).toMatchObject({operation:"list",scenarios:"all",tools:buildBackendIdsV1(),phases:["warm","edit","revert"],json:false,fresh:false});
- expect(incrementalArgumentsV1(["run","--scenario=a,b","--implementations","bazel","--phases=edit","--json","--root=/tmp/x","--file=r.json","--lang=de"])).toMatchObject({operation:"run",scenarios:["a","b"],tools:["bazel"],phases:["edit"],json:true,root:"/tmp/x",file:"r.json",language:"de"});
+ expect(incrementalArgumentsV1(["run","--scenario=a,b","--implementations","bazel","--phases=edit","--json","--root=/tmp/x","--file=r.json","--language=de"])).toMatchObject({operation:"run",scenarios:["a","b"],tools:["bazel"],phases:["edit"],json:true,root:"/tmp/x",file:"r.json",language:"de"});
  expect(incrementalArgumentsV1(["plan","--scenario=all"]).scenarios).toBe("all");
- for(const[bad,message]of [[[],"Expected repo incremental"],[["go"],"Expected repo incremental"],[["run","extra"],"Expected repo incremental"],[["run","--wat"],"Unknown incremental option"],[["run","--json","--json"],"Repeated option"],[["run","--scenario"],"needs a value"],[["run","--implementations=make"],"Unknown implementation"],[["run","--phases=cold"],"Unknown phase"],[["run","--lang=fr"],"Unknown language"],[["run","--json=1"],"Unknown incremental option"]] as const)
+ for(const[bad,message]of [[[],"Expected repo incremental"],[["go"],"Expected repo incremental"],[["run","extra"],"Expected repo incremental"],[["run","--wat"],"Unknown incremental option"],[["run","--json","--json"],"Repeated option"],[["run","--scenario"],"needs a value"],[["run","--implementations=make"],"Unknown implementation"],[["run","--phases=cold"],"Unknown phase"],[["run","--language=fr"],"Unknown language"],[["run","--json=1"],"Unknown incremental option"]] as const)
   expect(()=>incrementalArgumentsV1(bad as never),JSON.stringify(bad)).toThrow(message);
  expect(()=>incrementalArgumentsV1(["go"])).toThrow("Erwartet: repo incremental");
  expect(renderIncrementalPlanV1(set,[{scenario:"s",tool:"nx",expected:{direct:[],must:["a:b"],may:["a:b"],cutoff:[]}}],"de")).toBe("s / nx: muss 1, darf 1, abgeschnitten 0\n  a:b");
@@ -400,9 +400,9 @@ test("the command lists, prepares, plans, runs and discards through its ports wi
   const live=join(base,"live"),copy=join(base,"copy"),script="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts";mkdirSync(join(live,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build"),{recursive:true});writeFileSync(join(live,script),"// cli\n");writeFileSync(join(live,"a.ts"),"a\n");
   const out:string[]=[],stages:string[]=[],log:string[]=[],reports:unknown[]=[],single=slice({version:1,selected:["lib:generate"],tasks:{"lib:generate":{family:"bun-script",cache:true,outputs:true,dependsOn:[],consumes:[],inputs:[]}}});
   const ports=(over:Partial<IncrementalCommandPortsV1>={}):IncrementalCommandPortsV1=>({write:line=>out.push(line),progress:async stage=>{stages.push(stage);},check:()=>{},signal:new AbortController().signal,environment:{SEMIO_LANGUAGE:"en",SEMIO_X:"1",PATH:"/usr/bin"},platform:"linux",tmpdir:()=>"/tmp/t",home:()=>"/home/t",now:()=>Date.now(),run:stubCli({base},single,log),report:async(file,value)=>{reports.push([file,value]);},files:async()=>[script,"a.ts"],locks:()=>{},adapter:async()=>({...stubAdapter,planBazelTasksV1:()=>({selected:["lib:generate"],tasks:{"lib:generate":{id:"lib:generate",dependencies:[],definition:{outputs:["o"]}}}}),bazelTaskCoverageV1:()=>({family:"bun-script"}),bazelTaskInputsV1:()=>[]}),nxRecord:directory=>join(directory,"run.json"),exists:async path=>existsSync(path),scratch:async()=>mkdtempSync(join(base,"scratch-")),...over});
-  await runIncrementalCommandV1(live,["incremental","list","--lang=de"],ports());
+  await runIncrementalCommandV1(live,["incremental","list","--language=de"],ports());
   expect(out.at(-1)).toContain(set.scenarios[0]!.title.de);
-  await runIncrementalCommandV1(live,["incremental","list","--lang=de","--json"],ports());
+  await runIncrementalCommandV1(live,["incremental","list","--language=de","--json"],ports());
   expect(define("ScenarioListing")(JSON.parse(out.at(-1)!))).toBe(true);
   await expect(runIncrementalCommandV1(live,["incremental","run","--root="+copy],ports())).rejects.toThrow("Prepare the disposable root first");
   stages.length=0;
@@ -464,7 +464,7 @@ test("the neutral catalogue documents repo incremental in both languages with ex
  expect((row as {implementations?:unknown}).implementations).toBeUndefined();
  expect(row.progress&&row.cancellable).toBe(true);
  expect("subcommands" in row?row.subcommands!.map(sub=>sub.name):[]).toEqual(["list","plan","prepare","run","discard"]);
- const names=incrementalOptionNamesV1(),accepted=new Set([...names.valued,...names.plain].filter(name=>name!=="--lang"));
+ const names=incrementalOptionNamesV1(),accepted=new Set([...names.valued,...names.plain].filter(name=>name!=="--language"));
  expect(new Set(row.flags)).toEqual(accepted);
  for(const name of accepted){const flag=catalog.flags.find(entry=>entry.name===name)!;expect(flag,name).toBeDefined();expect(flag.operations,name).toContain("incremental");expect(flag.value,name).toBe(names.plain.includes(name)?"none":"required");}
  for(const text of [row.summary,...row.examples.map(example=>example.description),...row.subcommands!.map(sub=>sub.summary)]){expect(text.en).not.toBe("");expect(text.de).not.toBe(text.en);}

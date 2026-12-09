@@ -428,7 +428,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let lw=(0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|i|self.tools.latest_wins_commands.entry(i)).map(|(id,p)|format!(" lw{id}:ctx/lookup/accepted/closing/key={:?}",(p.context_ready,p.lookup_started,p.accepted,p.closing,p.key_copy.as_ref().map(|k|(k.part,k.prefix,k.offset))))).unwrap_or_default();
         let command = format!("command idle={} shared pending={} route cache={} route delivery={} action delivery={} original emission={} original typed command={}", self.original_command_scope.is_idle(), self.lifecycle_ref().shared_command_source_pending(), self.host_events.routes.cache_busy(), self.host_events.routes.delivering, !self.host_events.action_delivery.terminal_is_empty(), self.original_emission.pending(), self.original_typed_command.pending());
         let diagnostic = format!("{operations}{lw} | {command} | gates resumes={} delivering={} typing={} emission_host={} emission_input={} typed_input={} typed_receipt={} typed_meta={} typed_production={} action_source={} | lw={} ob={}/{}/{}/{} pr={} fa={} q={} ctor={} ext={} reserved={}/{} resumes_pending={} routes_pending={}", self.host_events.resumes.in_flight(), self.host_events.delivering, self.original_typing.pending(), self.original_emission.host_active(), self.original_emission.input.is_some(), self.original_typed_command.input_ready(), self.original_typed_command.receipt.is_some(), self.original_typed_command.metadata.is_some(), self.original_typed_command.production_pending(), self.ingress.action_source_pending(), self.tools.latest_wins_commands.len(), self.tools.typed_effect_outbox.len(), self.tools.typed_event_outbox.len(), self.tools.typed_ui_outbox.len(), self.tools.typed_completion_outbox.len(), self.tools.operation_progress_retired, self.child_composition.derivable_follow_awaits_retirement(&self.stores), self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()),self.constructor.store_constructor_is_pending(),InstanceExtensions::has_pending_work(&self.extension_ref()),self.pending.reserved_commits.len(),self.pending.reserved_commit_outcome.is_some(),self.host_events.resumes.pending(),self.host_events.routes.pending());
-        format!("{diagnostic} | close blockers: {}", self.lifecycle_ref().close_blockers_debug().replace('\n', "; "))
+        format!("{diagnostic} | {} {} | close blockers: {}", semio_framework_job::StepContext::silent_gate_text(), semio_framework_job::StepContext::silent_gate_detail_text(), self.lifecycle_ref().close_blockers_debug().replace('\n', "; "))
     }
 
     fn has_pending_typed_operations(&self) -> bool {
@@ -568,7 +568,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn handle_action(&mut self, action: &str, args: &mut Option<DslValue>, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>, OriginalTurnFailure> {
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
-        if !self.lifecycle_ctx().host_event_routing_ctx().capture_original_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
+        if !self.capture_command_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
         let log_generation_before = self.history.log_generation;
         let result = self.command_ctx().dispatch_action(action, args, &mut None, meta, identity, cx).await?;
         let Some(result)=result else{return Ok(None)};
@@ -593,7 +593,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
-        if !self.lifecycle_ctx().host_event_routing_ctx().capture_original_host_event_route(meta.as_ref(),cx)?{return Ok(None)}  self.members_ctx().handle_action_invocation(address, source_args, original_fault, active_mode_id, meta, identity, cx).await
+        if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-action-invocation#host-event-route-pending"),None);return Ok(None)}  self.members_ctx().handle_action_invocation(address, source_args, original_fault, active_mode_id, meta, identity, cx).await
         }.await;
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
         outcome
@@ -601,26 +601,26 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn handle_response_action(&mut self, action: &str, args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, meta:&mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx: &mut StepContext<'_>) -> Result<Option<InvocationResult>, OriginalTurnFailure> {
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
-        if !self.lifecycle_ctx().host_event_routing_ctx().capture_original_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
-        if self.original_typing.pending(){match self.command_ctx().capture_original_direct_tool_tag(action,args.as_ref(),meta,identity,cx).await?{None=>return Ok(None),Some(true)=>{self.command_ctx().original_emission.admit_empty(action,meta,cx)?;return Ok(None)},Some(false)=>{}}}
+        if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-response-action#host-event-route-pending"),None);return Ok(None)}
+        if self.original_typing.pending(){match self.command_ctx().capture_original_direct_tool_tag(action,args.as_ref(),meta,identity,cx).await?{None=>{cx.note_silent_gate("handle-response-action#pending-typing-direct-tag-pending",None);return Ok(None)},Some(true)=>{self.command_ctx().original_emission.admit_empty(action,meta,cx)?;cx.note_silent_gate("handle-response-action#pending-typing-tag-settled",None);return Ok(None)},Some(false)=>{}}}
         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){
-            if self.original_typed_command.pending()&&self.original_typed_command.tool_tag_dispatch==Some(true){cx.with_original_retirement(|cx|self.original_typed_command.close_step(cx))?;return Ok(None)}
+            if self.original_typed_command.pending()&&self.original_typed_command.tool_tag_dispatch==Some(true){cx.with_original_retirement(|cx|self.original_typed_command.close_step(cx))?;cx.note_silent_gate("handle-response-action#typed-command-closing",None);return Ok(None)}
             return self.command_ctx().drive_original_emission(cx).await
         }
-        if self.original_typed_command.tool_tag_dispatch==Some(true){self.command_ctx().original_emission.admit_empty(action,meta,cx)?;return Ok(None)}
+        if self.original_typed_command.tool_tag_dispatch==Some(true){self.command_ctx().original_emission.admit_empty(action,meta,cx)?;cx.note_silent_gate("handle-response-action#tool-tag-dispatch-settled",None);return Ok(None)}
         if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.command_ctx().drive_original_direct_typed_command(meta,identity,cx).await}
         let definition = self.tools.registry.app_command(action).await.ok_or_else(|| plugin_sdk_fault(format!("continuation command '{action}' is not owned by the receiving app")))?;
         validate_ui_dispatch_classification("receiving app", action, definition.semantics.execution.interactive_job)?;
         let kind = definition.kind;
-        match self.command_ctx().capture_original_direct_tool_tag(action,args.as_ref(),meta,identity,cx).await?{None=>return Ok(None),Some(true)=>{self.command_ctx().original_emission.admit_empty(action,meta,cx)?;return Ok(None)},Some(false)=>{}}
+        match self.command_ctx().capture_original_direct_tool_tag(action,args.as_ref(),meta,identity,cx).await?{None=>{cx.note_silent_gate("handle-response-action#direct-tag-pending",None);return Ok(None)},Some(true)=>{self.command_ctx().original_emission.admit_empty(action,meta,cx)?;cx.note_silent_gate("handle-response-action#direct-tag-settled",None);return Ok(None)},Some(false)=>{}}
 
-        if !self.command_ctx().prepare_original_typed_action(action,args,original_fault,cx).await?{return Ok(None)}
+        if !self.command_ctx().prepare_original_typed_action(action,args,original_fault,cx).await?{cx.note_silent_gate("handle-response-action#typed-action-pending",None);return Ok(None)}
         self.media.require_complete_tool_operation_pipeline(self.original_typed_command.admission.as_ref().unwrap())?;
         let log_generation_before = self.history.log_generation;
         let previous_kind = self.host_events.invocation_kind.replace(kind);
         let result=self.command_ctx().drive_original_direct_typed_command(meta,identity,cx).await;
         self.host_events.invocation_kind = previous_kind;
-        let Some(result)=result?else{return Ok(None)};
+        let Some(result)=result?else{cx.note_silent_gate("handle-response-action#typed-dispatch-pending",None);return Ok(None)};
         Ok(Some(self.render_ctx().finish_recorded(log_generation_before, action, result).await))
         }.await;
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
@@ -629,10 +629,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn handle_command(&mut self, address: &ManifestCommandAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
-        if !self.lifecycle_ctx().host_event_routing_ctx().capture_original_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
+        if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-command#host-event-route-pending"),None);return Ok(None)}
         let log_generation_before = self.history.log_generation;
         let result = self.command_ctx().dispatch_command(address, source_args, original_fault, active_mode_id, meta, identity, cx).await?;
-        let Some(result)=result else{return Ok(None)};
+        let Some(result)=result else{cx.note_silent_gate("handle-command#dispatch-pending",None);return Ok(None)};
         Ok(Some(self.render_ctx().finish_recorded(log_generation_before, &address.command_id, result).await))
         }.await;
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
@@ -643,10 +643,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn handle_command_frame(&mut self, command_bytes: &[u8], meta: &ActionMeta, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
-        if !self.lifecycle_ctx().host_event_routing_ctx().capture_original_host_event_route(Some(meta),cx)?{return Ok(None)}
+        if !self.capture_command_host_event_route(Some(meta),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-command-frame#host-event-route-pending"),None);return Ok(None)}
         let log_generation_before = self.history.log_generation;
         let result = self.command_ctx().dispatch_command_frame(command_bytes, meta, identity, cx).await?;
-        match result{Some(result)=>Ok(Some(self.render_ctx().finish_recorded(log_generation_before,"typed-command",result).await)),None=>Ok(None)}
+        match result{Some(result)=>Ok(Some(self.render_ctx().finish_recorded(log_generation_before,"typed-command",result).await)),None=>{cx.note_silent_gate("handle-command-frame#preview-pending",None);Ok(None)}}
         }.await;
         self.lifecycle_ctx().settle_command_lease(&outcome,cx);
         outcome
@@ -655,7 +655,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     /// 🎯️ The retained intent source donates its original converted arguments and selected metadata to the same declared native command ingress.
     async fn handle_intent_frame(&mut self,intent:&UiIntent,args:&mut Option<DslValue>,original_fault:&mut Option<Fault>,meta:&mut Option<ActionMeta>,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<InvocationResult>,OriginalTurnFailure>{
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
-        if !self.lifecycle_ctx().host_event_routing_ctx().capture_original_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
+        if !self.capture_command_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
         if intent.action.version!=1{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"intent action version must match the declared native command producer").into())}
         if self.host_events.resumes.in_flight(){return Ok(None)}
         let mut context=self.command_ctx();
@@ -854,11 +854,17 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let status = |app: &Self| app.ingest.document_archive_status(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "recursive document archive authority changed before status publication"));
         let seen = status(self)?;
         if matches!(seen.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
-            let stalled = self.maintenance.archive_stall.observe_poll(cx.now_us(), seen.completed);
+            let live = self.ladder_ref().document_archive_load_is_live();
+            let stalled = self.maintenance.archive_stall.observe_poll(cx.now_us(), seen.completed, live);
             self.lifecycle_ctx().expire_archive_stall(cx, stalled);
             return status(self);
         }
         self.maintenance.archive_stall.clear_poll();
+        if matches!(seen.state, protocol::DocumentArchiveLoadState::Ready)
+            && self.ingest.document_archive_loads.get(operation).is_some_and(|load| !load.merge)
+        {
+            self.render_ctx().initialize_document_interaction(identity).await?;
+        }
         Ok(seen)
     }
 

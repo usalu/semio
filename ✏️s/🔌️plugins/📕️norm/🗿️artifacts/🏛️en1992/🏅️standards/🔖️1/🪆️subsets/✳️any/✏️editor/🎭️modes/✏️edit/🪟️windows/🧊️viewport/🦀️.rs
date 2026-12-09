@@ -1,4 +1,4 @@
-//! 🧊️ EN 1992 play app — the 3D viewport window: the projected steel scene with utilisation colouring, supports, loads and joints.
+//! 🧊️ EN 1992 play app — the 3D viewport window: the projected concrete scene with reinforcement, tendons, crack lines, utilisation colouring, supports and loads.
 
 use semio_plugin::{BuiltNode, UiAssemblyResult, WindowKindDefinition};
 use semio_ui_locale::{Locale, LocalizedLabel};
@@ -38,20 +38,19 @@ pub fn full_scene_of(document: &En1992Snapshot, report: &CheckReport) -> Structu
 }
 
 /// 🕹️ The drag handles of the selected entities of `document`.
-pub fn handles_of(document: &En1992Snapshot, selection: &[EntityRef]) -> Vec<Handle> {
+pub fn handles_of(document: &En1992Snapshot, selection: &[EntityRef], report: &CheckReport) -> Vec<Handle> {
     let ids: Vec<&str> = selection.iter().map(|entity| entity.id.as_str()).collect();
-    let report = <crate::En1992Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(document);
     let placements = semio_s_plugin_norm_structural_scene::projection_kit::placements_of(document);
-    semio_s_artifact_norm_en1992_scene::handles(&SceneInput { document, report: &report, revision: revision_of(document, &placements, &report), placements: &placements }).into_iter().filter(|handle| ids.contains(&handle.entity.id.as_str())).collect()
+    semio_s_artifact_norm_en1992_scene::handles(&SceneInput { document, report, revision: revision_of(document, &placements, report), placements: &placements }).into_iter().filter(|handle| ids.contains(&handle.entity.id.as_str())).collect()
 }
 
 /// 🖐️ The grips the other users hold, resolved from the handles of every entity; empty while nobody drags.
-fn peer_handles_of(document: &En1992Snapshot, scene: &StructuralScene, frame: &LaneFrame) -> Vec<Handle> {
+fn peer_handles_of(document: &En1992Snapshot, report: &CheckReport, scene: &StructuralScene, frame: &LaneFrame) -> Vec<Handle> {
     if frame.transient.peers.is_empty() {
         return Vec::new();
     }
     let all: Vec<EntityRef> = scene.entities.iter().map(|entity| entity.entity.clone()).collect();
-    handles_of(document, &all).into_iter().filter(|handle| frame.transient.peers.iter().any(|peer| peer.drag.handle == handle.id)).collect()
+    handles_of(document, &all, report).into_iter().filter(|handle| frame.transient.peers.iter().any(|peer| peer.drag.handle == handle.id)).collect()
 }
 
 /// ➕ The insert palette: one tool per entity kind of this standard.
@@ -83,7 +82,7 @@ pub fn render_with(document: &En1992Snapshot, report: &CheckReport, selection: &
     let scene = scene_of(document, report);
     let selected = selection.highlights(scene.entities.iter().map(|e| (e.entity.kind, e.entity.id.as_str())));
     let picked: Vec<EntityRef> = scene.entities.iter().filter(|e| selection.contains(&e.entity.id)).map(|e| e.entity.clone()).collect();
-    let view = ViewportView { lanes: LaneOverlays { handles: handles_of(document, &picked), peer_handles: peer_handles_of(document, &scene, &view.lanes.frame), palette: insert_specs().into_iter().map(|spec| PaletteEntry { id: spec.id, label_en: spec.label_en, label_de: spec.label_de }).collect(), frame: view.lanes.frame.clone(), focused: view.lanes.focused.clone(), prefs: view.lanes.prefs }, ..view.clone() };
+    let view = ViewportView { lanes: LaneOverlays { handles: handles_of(document, &picked, report), peer_handles: peer_handles_of(document, report, &scene, &view.lanes.frame), palette: insert_specs().into_iter().map(|spec| PaletteEntry { id: spec.id, label_en: spec.label_en, label_de: spec.label_de }).collect(), frame: view.lanes.frame.clone(), focused: view.lanes.focused.clone(), prefs: view.lanes.prefs }, ..view.clone() };
     render_viewport_panel(BODY_VIEWPORT, &scene, &view, &selected, &interaction_domain_id(crate::VARIANT), crate::CONTROLLER_ID, locale)
 }
 //#endregion 🔖️Render

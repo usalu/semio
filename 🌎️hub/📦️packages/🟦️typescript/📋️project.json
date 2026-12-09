@@ -9,6 +9,17 @@
     ]
   },
   "targets": {
+    "cad-import-preflight": {
+      "executor": "repo:script",
+      "dependsOn": [],
+      "cache": false,
+      "options": {
+        "cwd": "🌎️hub/🧪️testing/🎛️run/🚪️preflight",
+        "command": "repo ./📜️script.ts preflight"
+      },
+      "outputs": [],
+      "metadata": {"semio": {"cache": {"version": 1, "class": "side-effecting", "reason": "mutates-host-store"}}}
+    },
     "test-authenticated-cad": {
       "executor": "repo:script",
       "dependsOn": [],

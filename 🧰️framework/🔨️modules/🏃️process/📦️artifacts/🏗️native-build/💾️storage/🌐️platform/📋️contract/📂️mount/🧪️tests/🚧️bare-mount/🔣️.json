@@ -1,0 +1,5 @@
+[
+  {"id": "missing-path-passes-the-attach-check", "entries": null, "attachRefused": false, "writeRefused": true},
+  {"id": "empty-bare-directory-passes-the-attach-check", "entries": [], "attachRefused": false, "writeRefused": true},
+  {"id": "stray-entries-refuse-the-attach-and-are-named", "entries": ["v1", "unit-spools", "remote-cache"], "attachRefused": true, "writeRefused": true}
+]

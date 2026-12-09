@@ -1,10 +1,12 @@
 import {chmodSync,copyFileSync,mkdirSync} from "node:fs";
 import {join} from "node:path";
-import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {UNIT_CEILING_POLICY_V1,workerClassOfPolicyV1} from "../🏔️ceiling/🟦️.ts";
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
-/** 🛠️ The post-link tool policy of the admission schema (`Policy.postLink`). */
-export const POST_LINK_POLICY_V1=schema.definitions.Policy.const.postLink;
+/** 🛠️ The post-link tool policy of the admission schema (`PostLinkPolicyV1`).
+ * @see ./🧬️schema/🔣️.json */
+export const POST_LINK_POLICY_V1=schema.definitions.PostLinkPolicyV1.const;
 
 /** 🧾️ One post-link tool as the schema declares it. */
 export type PostLinkToolV1=Readonly<{name:string;crate:string;baseMegabytes:number;megabytesPerInputMegabyte:number}>;
@@ -37,7 +39,7 @@ export function postLinkShimEnvironmentV1(directory:string,scheduler:string,tool
  mkdirSync(directory,{recursive:true});
  const out:Record<string,string>={},key=Object.keys(environment).find(name=>name.toUpperCase()==="PATH")??"PATH";
  for(const [name,real] of Object.entries(tools)){
-  if(!(name in POST_LINK_POLICY_V1.tools))throw Error(`Unknown post-link tool ${name}`);
+  if(!(name in POST_LINK_POLICY_V1.tools))throw refuseNativeBuildV1("invalid","admission.unknown-post-link-tool",{name:String(name)});
   const copy=join(directory,windows?`${name}.exe`:name);
   copyFileSync(scheduler,copy);
   chmodSync(copy,0o755);

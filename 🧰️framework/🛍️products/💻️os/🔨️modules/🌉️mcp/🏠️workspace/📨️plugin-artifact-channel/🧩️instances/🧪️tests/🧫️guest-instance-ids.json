@@ -1,0 +1,12 @@
+{
+  "schema": "mounted-owner instanceId minimum",
+  "minimum": 1,
+  "rows": [
+    {"instance": 0, "refused": true},
+    {"instance": 1, "refused": false},
+    {"instance": 2, "refused": false},
+    {"instance": 4096, "refused": false},
+    {"instance": 2147483648, "refused": false},
+    {"instance": 4294967295, "refused": false}
+  ]
+}

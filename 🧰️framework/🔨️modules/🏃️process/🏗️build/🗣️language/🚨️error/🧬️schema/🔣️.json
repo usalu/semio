@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Repo Error",
-  "description": "A refusal that carries data and no prose: a machine code, the qualified catalog key `<namespace>.<key>` and the values of its placeholders. The CLI boundary renders it in the language it resolved.",
+  "description": "A refusal that carries data and no prose: a machine code, the qualified catalog key `<namespace>.<key>` and the values of its placeholders. The CLI boundary renders it in the language it resolved. A key this process cannot render from its own catalogs (another process on newer code) renders as the qualified key followed by the values sorted by name as `{name=value, ...}`, each value cut at 120 characters, the same in every language.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "code", "key", "values"],

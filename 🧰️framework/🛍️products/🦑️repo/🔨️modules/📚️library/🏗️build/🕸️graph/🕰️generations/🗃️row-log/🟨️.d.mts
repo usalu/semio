@@ -13,3 +13,5 @@ export function rowLogCollectionsV1():{name:string;entries:number;bytes:number}[
 export function rowLogFileNameV1(pid:number,time:number,serial:number):string;
 /** 🗃️ Creates the log at `path` (a previous crashed build's logs next to it are swept). */
 export function createRowLogV1<Row=GenerationRowV1>(options:{path:string;policy?:typeof ROW_LOG_POLICY_V1}):RowLogV1<Row>;
+/** 🧵️ The lists of the owners of one log whose rows arrive in several batches: `add` keeps only the log ids of a batch, `lists` answers one deduplicated list per owner. */
+export function createOwnerListsV1<Row=GenerationRowV1>(log:RowLogV1<Row>):Readonly<{add(name:string,rows:Iterable<Row>):void;lists():Map<string,RowLogListV1<Row>>}>;

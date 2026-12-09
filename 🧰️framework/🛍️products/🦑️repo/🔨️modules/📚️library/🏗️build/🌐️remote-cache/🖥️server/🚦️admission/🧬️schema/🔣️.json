@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/repo/remote-cache/admission.json",
+  "title": "The admission of requests to the cache server: a ceiling of concurrent requests with a short fair queue behind it, a share per peer, a share for bulk bodies and a jittered retry-after",
+  "description": "Incident 12/05-12/06: the server answered about 9.9 million 503 in 9 hours, 770 per second at the worst, because one flat ceiling (a quarter of the file budget, 614 requests) refused every request above it at once and the same instant, with a fixed retry-after of 1 second that put every refused client back in the same second, three retries each with no jitter. One machine alone held 309 of the connections, so a single worker could take the whole ceiling, and uploads that were going to be refused (507) kept their slot while the server read their whole body. The admission has four rules, all numbers below. (1) Ceiling: at most `ceiling` requests run at once, the ceiling is the one the server derives from its file budget. (2) Queue: a request that does not fit waits in a first-in first-out queue of at most `queuePercentOfCeiling` of the ceiling for at most `waitMilliseconds` and runs as soon as a slot is free (the first waiting request that fits, so a capped peer never blocks others); only a full queue or an expired wait is refused with 503. (3) Peer: one peer (client address) holds at most `peerPercentOfCeiling` of the ceiling, never less than `peerFloor`, so one worker with hundreds of connections cannot take the server from the other fifteen. (4) Bulk: a request with a body of at least `bulkBytes` (or a body of unknown length) is bulk, and bulk requests hold at most `bulkPercentOfCeiling` of the ceiling, so uploads never starve reads and claims. (4b) Priority: a client says in the `priorityHeader` of its request whether its traffic is `background` (uploads of generations, receipts, fleet exchange); every other request, and every request without the header, is foreground. While a foreground request runs or waits, background requests hold at most `backgroundPercentOfCeiling` of the ceiling (alone they may use all of it), and a waiting foreground request is served before an older background one, so a land gate and an offload never wait behind a crowd of background uploads (RX2, 12/06: 14 machines held 1 300 to 2 000 connections, 936 from one, and the gates fell back to local on 503 busy). The status request has one slot of its own above the ceiling. A refusal names its reason (`ceiling`, `peer`, `bulk`, `queue`) and carries retry-after seconds: `retryAfterMinSeconds` plus a uniformly random whole number of seconds up to the share of `retryAfterMaxSeconds - retryAfterMinSeconds` that the queue is full; `retryAfterMaxSeconds` is the offload policy's `contentRetryAfterCapMilliseconds` (2 s): a hint above it is not honoured by the offload client, which then compiles locally, and one that is capped makes every client return at the cap in the same instant. The spread beyond whole seconds comes from the clients, which wait the hint plus up to half of it at random. A refused request that carries a body is answered only after its body was read and dropped (never buffered): the runtime's client reuses the connection when it gets an answer before it finished sending, and the rest of the body then arrives as the start of the next request and is answered 400 to an innocent request (measured: one in two PUTs of 4 MiB or more, one in twenty of 2 MiB, none of 1 MiB; none with a fresh connection per request); the refusal costs the slot of nobody, because it is answered before the request enters the admission queue's slots.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "queuePercentOfCeiling": 100,
+        "waitMilliseconds": 2000,
+        "peerPercentOfCeiling": 25,
+        "peerFloor": 8,
+        "bulkPercentOfCeiling": 40,
+        "bulkBytes": 262144,
+        "backgroundPercentOfCeiling": 50,
+        "priorityHeader": "x-semio-priority",
+        "retryAfterMinSeconds": 1,
+        "retryAfterMaxSeconds": 2
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "ceiling": "Busy: the server runs {ceiling} requests at once and {queued} are waiting, try again in {seconds} s",
+          "peer": "Busy: this machine already holds {peer} of the {ceiling} requests the server runs at once, try again in {seconds} s",
+          "bulk": "Busy: uploads already hold {bulk} of the {ceiling} requests the server runs at once, try again in {seconds} s",
+          "background": "Busy: background traffic already holds {background} of the {ceiling} requests the server runs at once while gate and offload traffic runs, try again in {seconds} s",
+          "queue": "Busy: the server runs {ceiling} requests at once and its queue of {queued} is full, try again in {seconds} s"
+        },
+        "de": {
+          "ceiling": "Ausgelastet: der Server bearbeitet {ceiling} Anfragen gleichzeitig und {queued} warten, bitte in {seconds} s erneut versuchen",
+          "peer": "Ausgelastet: dieser Rechner belegt schon {peer} der {ceiling} Anfragen, die der Server gleichzeitig bearbeitet, bitte in {seconds} s erneut versuchen",
+          "bulk": "Ausgelastet: Uploads belegen schon {bulk} der {ceiling} Anfragen, die der Server gleichzeitig bearbeitet, bitte in {seconds} s erneut versuchen",
+          "background": "Ausgelastet: Hintergrundverkehr belegt schon {background} der {ceiling} Anfragen, die der Server gleichzeitig bearbeitet, solange Gate- und Offload-Verkehr läuft, bitte in {seconds} s erneut versuchen",
+          "queue": "Ausgelastet: der Server bearbeitet {ceiling} Anfragen gleichzeitig und seine Warteschlange von {queued} ist voll, bitte in {seconds} s erneut versuchen"
+        }
+      }
+    },
+    "Scenario": {
+      "type": "object",
+      "required": [
+        "name",
+        "ceiling",
+        "events",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ceiling": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "policy": {
+          "type": "object"
+        },
+        "random": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "at",
+              "op"
+            ]
+          }
+        },
+        "expected": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

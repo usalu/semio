@@ -10,7 +10,7 @@ import { splitShellMediaSlots } from "@semio-tech/framework-os/modules/renderer/
 
 export function runFrameTurn(): boolean {
   if (!runtime || !frameInput || closed || closing || failed || quarantined) return false;
-  if (!originalFrameSource!.receiptReady) return false;
+  if (!originalFrameSource!.receiptReady("frame")) return false;
   const startedAt = performance.now();
   try {
     setFrameSequence(nextFrameSequence(frameSequence));
@@ -76,7 +76,7 @@ function publishWorld3dAcceptedFrameDiagnostic(generation: number): void {
 
 export function runAssetDecodeTurn(): boolean {
   if (!runtime || closed || closing || failed || quarantined) return false;
-  if (!originalFrameSource!.receiptReady) return false;
+  if (!originalFrameSource!.receiptReady("assetDecode")) return false;
   try {
     const result = ownedStep("asset-decode-step", () => originalFrameSource!.assetDecode());
     if (result === undefined) return true;

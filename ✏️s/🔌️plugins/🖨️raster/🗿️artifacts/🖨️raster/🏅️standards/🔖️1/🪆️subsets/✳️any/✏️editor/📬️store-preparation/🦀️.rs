@@ -60,12 +60,6 @@ struct RasterStorePreparation {
 /// clone, a page shift), so a two-layer document lands within a handful of grants.
 const RASTER_ONE_ITEM_APPLY_FUEL: u64 = 256;
 
-fn trace_preparation_block(bit:usize,stage:&str,grant:store::os_store::one_item::ArtifactStoreOneItemGrant,work:Option<u64>,demand:Option<RasterRetirementDemand>){
-    if !semio_framework_job::runtime_diagnostics_enabled(){return}
-    static REPORTED:[std::sync::atomic::AtomicUsize;4]=[const{std::sync::atomic::AtomicUsize::new(0)};4];
-    let count=REPORTED[bit.trailing_zeros() as usize].fetch_add(1,std::sync::atomic::Ordering::Relaxed)+1;
-    if count<=4096&&count.is_power_of_two(){eprintln!("raster preparation blocked: stage={stage} count={count} grant={grant:?} work={work:?} demand={demand:?}");}
-}
 
 
 impl RasterStorePreparation {
@@ -202,7 +196,7 @@ impl ArtifactStoreOneItemPreparation<RasterSnapshot, RasterMutation> for RasterS
                     (turn, stop_error)
                 })?;
                 if let Some(attempt) = attempt { break attempt; }
-                if budget == 1 { trace_preparation_block(1,"apply-work",grant,Some(budget),self.apply.as_ref().and_then(|apply|apply.advance_demands(base.get(),mutation,grant.maximum_copy_bytes).ok())); if semio_framework_job::runtime_diagnostics_enabled(){static REPORTED:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);let n=REPORTED.fetch_add(1,std::sync::atomic::Ordering::Relaxed)+1;if n<=4096&&n.is_power_of_two(){eprintln!("raster apply receiver: count={n} available={:?} pending={} quote_pending={} reserved={} actual={}",receiving.available_work_hint(),receiving.has_pending_work(),receiving.work_quote_pending(),receiving.pending_work(),receiving.actual_work());}} return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked); }
+                if budget == 1 { return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked); }
                 budget /= 2;
             };
             self.last_work = u64::try_from(work).map_err(|_| raster_preparation_fault("Raster apply work exceeds Store receipt"))?;
@@ -363,7 +357,7 @@ impl RasterStorePreparation {
         use store::os_store::one_item::ArtifactStoreOneItemPreparationStep as Step;
         if let Some(sealer)=self.assembly.sealer_mut(){
             let result=sealer.advance(grant,receiving);self.last_work=sealer.last_turn_work();
-            let step=result?;let (checkpoint,receipt,done)=match step{Step::Blocked=>{trace_preparation_block(2,"sealer",grant,sealer.native.as_ref().and_then(|owner|owner.next_work_demand().ok()),sealer.preparation_demands().ok());if semio_framework_job::runtime_diagnostics_enabled(){static REPORTED:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);let n=REPORTED.fetch_add(1,std::sync::atomic::Ordering::Relaxed)+1;if n<=4096&&n.is_power_of_two(){eprintln!("raster sealer blocked: count={n} phase={} turns={} completed_bytes={} native_ready={:?} native_empty={:?}",sealer.phase,sealer.turns,sealer.completed_bytes,sealer.native.as_ref().map(|owner|owner.ready()),sealer.native.as_ref().map(|owner|owner.terminal_is_empty()));}}return Ok(Step::Blocked)},Step::Progress(checkpoint,receipt)=>(checkpoint,receipt,false),Step::Prepared(checkpoint,receipt)=>(checkpoint,receipt,true)};
+            let step=result?;let (checkpoint,receipt,done)=match step{Step::Blocked=>{return Ok(Step::Blocked)},Step::Progress(checkpoint,receipt)=>(checkpoint,receipt,false),Step::Prepared(checkpoint,receipt)=>(checkpoint,receipt,true)};
             self.checkpoint=store::os_store::one_item::ArtifactStoreOneItemCheckpoint{cursor:self.seal_base.cursor.saturating_add(checkpoint.cursor),completed_bytes:self.seal_base.completed_bytes.saturating_add(checkpoint.completed_bytes),..checkpoint};
             return Ok(if done{Step::Prepared(self.checkpoint,receipt)}else{Step::Progress(self.checkpoint,receipt)});
         }
@@ -373,9 +367,9 @@ impl RasterStorePreparation {
                 forward: &mut self.mutation, post: &mut self.post, inverse: &mut self.inverse,
                 authority: &mut self.authority, mutations: &mut self.mutation_retirement, snapshots: &mut self.snapshot_retirement,
             }, effect)
-        })? else { trace_preparation_block(4,"assembly-work",grant,Some(work),self.assembly.advance_demands(self.authority.as_ref(),grant.maximum_copy_bytes).ok()); return Ok(Step::Blocked); };
+        })? else { return Ok(Step::Blocked); };
         self.last_work = u64::try_from(actual).map_err(|_| raster_preparation_fault("Raster assembly work exceeds Store receipt"))?;
-        let Some(receipt) = result? else { trace_preparation_block(8,"assembly-grant",grant,Some(work),self.assembly.advance_demands(self.authority.as_ref(),grant.maximum_copy_bytes).ok()); return Ok(Step::Blocked); };
+        let Some(receipt) = result? else { return Ok(Step::Blocked); };
         self.checkpoint.cursor=self.checkpoint.cursor.saturating_add(1);self.checkpoint.completed_bytes=self.checkpoint.completed_bytes.saturating_add(receipt.copied_bytes as u64);
         if self.assembly.sealer().is_some(){self.seal_base=self.checkpoint;}
         Ok(Step::Progress(self.checkpoint,receipt))

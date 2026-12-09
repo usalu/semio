@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-fleet-status-reader-replica"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The replica reader of repo fleet status: the backlog of the replication and the native collector of the replica events, lags and tails."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+context = { package = "semio-framework-repo-fleet-status-reader-context", path = "../../../🔌️context/📦️packages/🦀️rust" }
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-io-ordered-json = { path = "../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-repo-dashboard-fleet = { path = "../../../../../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }

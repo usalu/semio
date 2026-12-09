@@ -2,20 +2,30 @@ import {availableParallelism,setPriority} from "node:os";
 import {spawn,spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {physicalSourceOriginV1,type PhysicalSourceModuleMetaV1} from "../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
-import {appendFileSync,chmodSync,closeSync,existsSync,mkdirSync,openSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {appendFileSync,chmodSync,closeSync,existsSync,mkdirSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {createHash,randomBytes} from "node:crypto";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {leaseSealedV1,sealModulesV1,type SealedModulesV1} from "../🏛️seal/🟦️.ts";
 import {jobserverProbeShellV1,shellQuoteV1} from "../🎰️jobserver/🟦️.ts";
-import {collectGarbageSingleFlightV1,gcOutOfSpaceV1,gcPressureV1,measureVolumeV1,type GcPressureV1} from "../🧹️gc/🟦️.ts";
+import {gcOutOfSpaceV1,gcPressureV1,measureVolumeV1,type GcPressureV1} from "../🧹️gc/🟦️.ts";
+import {collectGarbageNativeV1} from "../🧹️gc/🚰️single-flight/🟦️.ts";
 import {retryOnImageFullV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import {releaseBallastV1} from "../🧹️gc/🛟️ballast/🟦️.ts";
+import {routeRegisteredCommandV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {fleetCacheRootV1,readLocalFleetCacheFactsV1,resolveRemoteCacheV1} from "../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1;
+/** 🏃️ The registered Bun that owns the sealed compiler and collector. */
+export function unitCacheRuntimeV1(environment:Readonly<Record<string,string|undefined>>=process.env):string{
+ if("bun" in process.versions)return process.execPath;
+ const route=routeRegisteredCommandV1("bun",[],process.cwd(),environment);
+ if(route?.tool!=="bun"||route.arguments.length!==0)throw Error("Registered Bun runtime required for unit cache");
+ return route.command;
+}
+/** 🔑️ Separates shims that embed different runtime paths for one sealed source. */
+export function unitCacheSealedShimIdV1(digest:string,runtime:string):string{return digest+"-"+createHash("sha256").update(runtime).digest("hex").slice(0,8);}
 /** 📍️ The wrapper script Cargo runs in place of rustc. */
 export const UNIT_CACHE_SCRIPT_V1=fileURLToPath(new URL("../📜️script.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)));
 /** 🏁️ The module a native compiler wrapper is built from. */
@@ -34,7 +44,7 @@ export function focusFromCargoArgumentsV1(args:readonly string[]):string[]{
 }
 
 /** 🏛️ Seals the module set the compiler wrapper runs (script and native entry, with every file they import) into the cache root and answers the sealed copies: every process of one build session runs this snapshot, which this process leases for as long as it lives ({@link leaseSealedV1}: the collector of a peer never retires a snapshot a running build uses), so a concurrent edit of the live tooling reaches the next session only, and a tree that is mid-edit is retried and never sealed (see {@link sealModulesV1}). */
-export function sealedUnitCacheV1(cacheRoot:string,runtime:string=process.execPath):SealedModulesV1{return sealModulesV1(cacheRoot,[UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1],{checked:[UNIT_CACHE_SCRIPT_V1],runtime,lease:{}});}
+export function sealedUnitCacheV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1()):SealedModulesV1{return sealModulesV1(cacheRoot,[UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1],{checked:[UNIT_CACHE_SCRIPT_V1],runtime,lease:{}});}
 
 /** 📜️ The executable compiler wrapper of a process that names it in its environment (`SEMIO_UNIT_CACHE_WRAPPER`, the one `RUSTC_WRAPPER` convention of {@link unitCacheEnvironmentV1}), or `undefined` after a bilingual notice when no wrapper could be made (the unit cache is then off for that process, never half-working). `RUSTC` is never the wrapper. */
 export function unitCacheWrapperV1(cacheRoot:string,report:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):string|undefined{
@@ -80,13 +90,16 @@ function ensureNativeWrapperV1(cacheRoot:string,runtime:string,entry:string,plat
 }
 
 /** 🛠️ Writes the stand-in once (atomically, executable) and returns its path. Unless the caller names `script` and `entry` itself, both are the sealed copies of this session ({@link sealedUnitCacheV1}), so neither the stand-in nor the native executable ever runs or embeds a live file that a peer is editing. POSIX: a `/bin/sh` script named by the snapshot digest. Windows: a native executable built from the sealed `🏁️entry.ts`; a build or seal that fails throws, and {@link unitCacheEnvironmentV1} turns that into a bilingual refusal. Build scripts that run `$RUSTC` reach the real compiler; only Cargo's own compiler calls go through the wrapper. */
-export function ensureUnitCacheShimV1(cacheRoot:string,runtime:string=process.execPath,script?:string,platform:NodeJS.Platform=process.platform,build:UnitCacheNativeBuildV1=UNIT_CACHE_NATIVE_BUILD_V1,entry?:string):string{
+export function ensureUnitCacheShimV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1(),script?:string,platform:NodeJS.Platform=process.platform,build:UnitCacheNativeBuildV1=UNIT_CACHE_NATIVE_BUILD_V1,entry?:string):string{
  cacheRoot=resolve(cacheRoot);
  const sealed=(platform==="win32"?entry:script)===undefined?sealedUnitCacheV1(cacheRoot,runtime):undefined;
  script??=sealed?.entries[0];entry??=sealed?.entries[1];
- for(const digest of sealed?.removed??[])rmSync(unitCacheShimPathV1(cacheRoot,platform,digest),{force:true});
+ for(const digest of sealed?.removed??[]){
+  rmSync(unitCacheShimPathV1(cacheRoot,platform,digest),{force:true});
+  if(platform!=="win32")try{for(const name of readdirSync(join(cacheRoot,"bin")))if(new RegExp("^rustc-wrapper-"+digest+"-[0-9a-f]{8}$","u").test(name))rmSync(join(cacheRoot,"bin",name),{force:true});}catch{}
+ }
  if(platform==="win32")return ensureNativeWrapperV1(cacheRoot,runtime,entry!,platform,build);
- const path=unitCacheShimPathV1(cacheRoot,platform,sealed?.digest??createHash("sha256").update(runtime+"\0"+script!).digest("hex").slice(0,UNIT_CACHE_POLICY_V1.seal.digestCharacters)),text=unitCacheShimSourceV1(runtime,script!);
+ const path=unitCacheShimPathV1(cacheRoot,platform,sealed===undefined?createHash("sha256").update(runtime+"\0"+script!).digest("hex").slice(0,UNIT_CACHE_POLICY_V1.seal.digestCharacters):unitCacheSealedShimIdV1(sealed.digest,runtime)),text=unitCacheShimSourceV1(runtime,script!);
  let current:string|undefined;try{current=readFileSync(path,"utf8");}catch{}
  if(current!==text){mkdirSync(dirname(path),{recursive:true});const temporary=path+"."+randomBytes(4).toString("hex");writeFileSync(temporary,text);chmodSync(temporary,0o755);renameSync(temporary,path);}
  return path;
@@ -132,7 +145,7 @@ export function unitCacheChainEnvironmentV1(input:Readonly<{wrapper:string;cache
 /** 🧩️ The environment block of a launcher that makes its own wrapper: it ensures the sealed stand-in, then {@link unitCacheChainEnvironmentV1} assembles the block. Cargo runs the stand-in as `<wrapper> <rustc> <arguments>`, which serves a unit from the cache or falls back to the memory-admitting scheduler for every miss. `RUSTC` stays the real compiler, so build scripts that exec it work whatever the file mode of the script or `PATH`. A launcher adds this after its storage admission and never before; without a `scheduler` a miss runs the compiler directly. */
 export function unitCacheEnvironmentV1(input:Readonly<{cacheRoot:string;lane:string;laneRoot:string;scheduler?:string;compiler:string;toolchain:string;focus:readonly string[];slots?:number;lightSlots?:number;workspaceRoot?:string;environment?:Readonly<Record<string,string|undefined>>;runtime?:string;platform?:NodeJS.Platform;build?:UnitCacheNativeBuildV1;features?:Readonly<{buildScripts?:boolean;brokerReplay?:boolean}>}>):Record<string,string>{
  let wrapper:string;
- try{wrapper=ensureUnitCacheShimV1(input.cacheRoot,input.runtime,undefined,input.platform,input.build);}
+ try{wrapper=ensureUnitCacheShimV1(input.cacheRoot,input.runtime??unitCacheRuntimeV1(input.environment??process.env),undefined,input.platform,input.build);}
  catch(error){return{RUSTC_WRAPPER:"",SEMIO_UNIT_CACHE:"off",SEMIO_UNIT_CACHE_REFUSAL:unitCacheWrapperRefusalV1(String((error as Error)?.message??error).split("\n")[0]!)};}
  return unitCacheChainEnvironmentV1({wrapper,cacheRoot:input.cacheRoot,lane:input.lane,laneRoot:input.laneRoot,inner:input.scheduler===undefined?[input.compiler]:[input.scheduler,input.compiler],toolchain:input.toolchain,focus:input.focus,slots:input.slots??(Number((input.environment??process.env).SEMIO_UNIT_CACHE_SLOTS)||availableParallelism()),...(input.lightSlots?{lightSlots:input.lightSlots}:{}),...(input.workspaceRoot===undefined?{}:{workspaceRoot:input.workspaceRoot}),...(input.environment===undefined?{}:{environment:input.environment}),...(input.features===undefined?{}:{features:input.features})});
 }
@@ -156,8 +169,8 @@ export const UNIT_CACHE_OUT_OF_SPACE_RETRIES_V1=policy.gc.outOfSpaceRetries;
 const GIB=1024**3,collectorEnvironmentKeys=Object.freeze(["PATH","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SystemRoot","ComSpec","LANG","LC_ALL","LC_MESSAGES","SEMIO_LANGUAGE"]);
 const gib=(bytes:number):string=>(bytes/GIB).toFixed(1);
 
-/** 🚀️ Starts the background collector: detached, one priority step below its caller, its output in `gc.log` of the cache root; a start that fails is returned, never thrown (on a full image the ballast is given back and the start is tried once more, so the collector that has to free space can still write its stamp and log). The throttle stamp is written first, so a storm of writers starts one process, not many. */
-export function startUnitCacheCollectorV1(options:Readonly<{root:string;capacityBytes:number;environment:Readonly<Record<string,string|undefined>>;runtime?:string;script?:string;watch?:boolean}>,fullImage:boolean=false):Readonly<{state:"started"}|{state:"failed";reason:string}>{
+/** 🚀️ Starts the background collector: detached, one priority step below its caller, its output in `gc.log` of the cache root; a start that fails is returned, never thrown (on a full image the native collection that the compile's out-of-space path runs gives its own ballast back). The throttle stamp is written first, so a storm of writers starts one process, not many. */
+export function startUnitCacheCollectorV1(options:Readonly<{root:string;capacityBytes:number;environment:Readonly<Record<string,string|undefined>>;runtime?:string;script?:string;watch?:boolean}>):Readonly<{state:"started"}|{state:"failed";reason:string}>{
  try{
   const stamp=join(options.root,"gc.stamp"),log=join(options.root,"gc.log"),env:Record<string,string>={SEMIO_CACHE_BACKGROUND:"1"};
   for(const key of collectorEnvironmentKeys){const value=options.environment[key];if(value!==undefined)env[key]=value;}
@@ -165,13 +178,13 @@ export function startUnitCacheCollectorV1(options:Readonly<{root:string;capacity
   try{if(statSync(log).size>UNIT_CACHE_POLICY_V1.gc.eventLogMaximumBytes)renameSync(log,log+".1");}catch{}
   const fd=openSync(log,"a");
   try{
-   const sealed=options.script===undefined?sealedUnitCacheV1(options.root,options.runtime):undefined,child=spawn(options.runtime??process.execPath,[options.script??sealed!.entries[0]!,"--semio-unit-cache","gc","--single-flight",...options.watch?["--watch"]:[],"--root",options.root,"--capacity",String(options.capacityBytes)],{env,detached:true,stdio:["ignore",fd,fd],windowsHide:true});
+   const runtime=options.runtime??unitCacheRuntimeV1(options.environment),sealed=options.script===undefined?sealedUnitCacheV1(options.root,runtime):undefined,child=spawn(runtime,[options.script??sealed!.entries[0]!,"--semio-unit-cache","gc","--single-flight",...options.watch?["--watch"]:[],"--root",options.root,"--capacity",String(options.capacityBytes)],{env,detached:true,stdio:["ignore",fd,fd],windowsHide:true});
    child.on("error",error=>{try{appendFileSync(log,"launch failed: "+error.message+"\n");}catch{}});child.unref();
    if(child.pid!==undefined&&sealed!==undefined)try{leaseSealedV1(options.root,sealed.digest,{pid:child.pid});}catch{}
    if(child.pid!==undefined)try{setPriority(child.pid,10);}catch(error){appendFileSync(log,"priority not lowered: "+String((error as Error).message)+"\n");}
   }finally{closeSync(fd);}
   return{state:"started"};
- }catch(error){if(!fullImage&&(error as NodeJS.ErrnoException).code==="ENOSPC"&&releaseBallastV1(options.root))return startUnitCacheCollectorV1(options,true);return{state:"failed",reason:String((error as Error).message)};}
+ }catch(error){return{state:"failed",reason:String((error as Error).message)};}
 }
 
 /** 🌊️ Looks at the image once and does what its pressure asks: nothing, the quiet periodic maintenance, the background collector, or (below what one compile must find free) a collection right here before the compile starts. Never throws: a cache that cannot be relieved only costs the next compile its headroom check. */
@@ -185,7 +198,7 @@ export async function relieveUnitCachePressureV1(options:Readonly<{root:string;c
    const started=start({...options,watch:true});
    options.report(started.state==="started"?laneMessageV1("collector",{usedPercent:Math.round(100*(volume.volumeBytes-volume.freeBytes)/volume.volumeBytes),highPercent:Math.round(100*policy.gc.highWaterShare)},options.language):laneMessageV1("collectorFailed",{reason:started.reason},options.language));
   }else if(decision==="collect-now"){
-   const result=await collectGarbageSingleFlightV1(options.root,options.capacityBytes,{nowMs});if(!result.running&&result.applied.lanes+result.applied.incremental+result.applied.sessions+result.applied.units>0)options.report(laneMessageV1("collected",result.applied,options.language));
+   const result=await collectGarbageNativeV1(options.root,options.capacityBytes);if(!result.running&&result.applied.lanes+result.applied.incremental+result.applied.sessions+result.applied.nativeBytes>0)options.report(laneMessageV1("collected",{...result.applied,mebibytes:Math.round(result.applied.nativeBytes/1048576)},options.language));
   }
   return decision;
  }catch{return "enough";}
@@ -206,20 +219,20 @@ export async function withUnitPressureRecheckV1<T>(recheck:()=>Promise<unknown>,
 export type UnitRecheckTimerV1=(tick:()=>void,milliseconds:number)=>()=>void;
 const realRecheckTimerV1:UnitRecheckTimerV1=(tick,milliseconds)=>{const timer=setInterval(tick,milliseconds);timer.unref?.();return()=>clearInterval(timer);};
 
-/** 🪐️ Runs a build again after it failed with the operating system's out-of-space error: the ballast of the cache root is given back, the unit cache of the store is collected right now (single-flight) and the build is retried with a backoff while the host recovers, `attempts` times; a failure that is no full disk is rethrown at once, and a build that stays refused ends in the typed refusal `NativeImageFullErrorV1` that names the image, its usable and inside free bytes and the host.
+/** 🪐️ Runs a build again after it failed with the operating system's out-of-space error: the unit cache of the store is collected right now (single-flight) and the build is retried with a backoff while the host recovers, `attempts` times; a failure that is no full disk is rethrown at once, and a build that stays refused ends in the typed refusal `NativeImageFullErrorV1` that names the image, its usable and inside free bytes and the host.
  * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts */
 export async function retryAfterOutOfSpaceV1<T>(options:Readonly<{store:string;language:"en"|"de";report:(line:string)=>void;sleep?:(milliseconds:number)=>Promise<void>;check?:()=>void;retryable?:(error:unknown)=>boolean}>,run:()=>Promise<T>):Promise<T>{
  const root=unitCacheRootV1(options.store),facts=()=>{const volume=measureVolumeV1(root,1),space=nativeFreeSpaceSyncV1(root);return{image:root,partition:options.store,capacityBytes:volume.volumeBytes,availableBytes:volume.freeBytes,innerFreeBytes:volume.freeBytes,hostFreeBytes:space?.availableBytes??0};};
-  return retryOnImageFullV1(run,{image:root,facts,release:()=>releaseBallastV1(root),reclaim:async()=>{const applied=await collectAfterOutOfSpaceV1({root,capacityBytes:measureVolumeV1(root,1).volumeBytes,language:options.language,report:options.report});return applied.units+applied.lanes+applied.sessions+applied.incremental;},sleep:options.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))),...options.check?{check:options.check}:{},...options.retryable?{retryable:options.retryable}:{}});
+  return retryOnImageFullV1(run,{image:root,facts,release:()=>false,reclaim:async()=>{const applied=await collectAfterOutOfSpaceV1({root,capacityBytes:measureVolumeV1(root,1).volumeBytes,language:options.language,report:options.report});return applied.nativeBytes+applied.lanes+applied.sessions+applied.incremental;},sleep:options.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))),...options.check?{check:options.check}:{},...options.retryable?{retryable:options.retryable}:{}});
 }
 
 /** 🛑️ After a compile ran out of space: collects once, right now, and says so in the selected language. The caller retries its command once and calls `reportUnitCacheStillFullV1` if that fails the same way. */
 export const outOfSpaceVolumePathV1=(root:string,writeRoot?:string):string=>writeRoot??root;
 
-export async function collectAfterOutOfSpaceV1(options:Readonly<{root:string;writeRoot?:string;capacityBytes:number;language:"en"|"de";report:(line:string)=>void;nowMs?:number}>):Promise<Readonly<{lanes:number;incremental:number;sessions:number;units:number}>>{
- const volume=measureVolumeV1(outOfSpaceVolumePathV1(options.root,options.writeRoot),options.capacityBytes);let applied={lanes:0,incremental:0,sessions:0,units:0};
- try{const result=await collectGarbageSingleFlightV1(options.root,options.capacityBytes,{nowMs:options.nowMs});if(!result.running)applied=result.applied;}catch{}
- options.report(laneMessageV1("outOfSpace",{freeGib:gib(volume.freeBytes),volumeGib:gib(volume.volumeBytes),...applied},options.language));
+export async function collectAfterOutOfSpaceV1(options:Readonly<{root:string;writeRoot?:string;capacityBytes:number;language:"en"|"de";report:(line:string)=>void;nowMs?:number}>):Promise<Readonly<{lanes:number;incremental:number;sessions:number;nativeBytes:number}>>{
+ const volume=measureVolumeV1(outOfSpaceVolumePathV1(options.root,options.writeRoot),options.capacityBytes);let applied={lanes:0,incremental:0,sessions:0,nativeBytes:0};
+ try{const result=await collectGarbageNativeV1(options.root,options.capacityBytes);if(!result.running)applied=result.applied;}catch{}
+ options.report(laneMessageV1("outOfSpace",{freeGib:gib(volume.freeBytes),volumeGib:gib(volume.volumeBytes),...applied,mebibytes:Math.round(applied.nativeBytes/1048576)},options.language));
  return applied;
 }
 

@@ -246,6 +246,8 @@ export function requireCargoCompilerPathEnvelopeV1(manifest:string,args:readonly
  * build dies with its diagnostics cut mid-line (ticket 26/09/23 W4, `wp-w4/w4-nonblock-probe.ts`). */
 import observationOutputSchema from "./📦️observation/🧬️schema/🔣️.json" with {type:"json"};
 import { runtimeParseTomlV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import {cargoJobserverInheritedV1,openCargoJobPoolV1} from "./🌱️growth/🟦️.ts";
+import { refuseNativeBuildV1 } from "./📖️texts/🟦️.ts";
 export type CargoObservationOutputV1=Readonly<{version:1;directory:string}>;
 
 /** 🔁️ Keeps the first issued observation and asks its owner for a fresh destination on every later capture. */
@@ -313,7 +315,7 @@ async function withCompletedCargoArtifactCaptureV1(owner:string,files:ReadonlyMa
  const limits=captureSourceSchema.properties;requireIssuedResourceControlV1(options.control);requireNativeStorageReservationV1(options.storage,options.control);if(!files.size||files.size>limits.maximumFiles.const)throw Error("Finite completed Cargo file count required");
  const observe=(maximum:number)=>({maxBytes:maximum,maxWork:Math.ceil(maximum/limits.chunkBytes.const)+16,chunkBytes:limits.chunkBytes.const,cancelled:()=>options.control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(options.control)??Number.MAX_SAFE_INTEGER,onProgress:()=>checkResourceLeaseControl(options.control)}),facts=new Map<string,{path:string;sha256:string;byteLength:number}>(),identities=new Map<string,readonly bigint[]>(),stamp=(row:{dev:bigint;ino:bigint;size:bigint;mode:bigint;mtimeNs:bigint;ctimeNs:bigint})=>[row.dev,row.ino,row.size,row.mode,row.mtimeNs,row.ctimeNs]as const;let total=0;
  for(const[name,path]of files){requireNativeStoragePathV1(options.storage.backing.root,path);const defect=await machOSignatureDefectV1(path);if(defect)throw Error(`Cargo produced an executable macOS refuses to run (${name}): ${defect}`);const stat=await lstat(path,{bigint:true}),extent=Number(stat.size);if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1n||!Number.isSafeInteger(extent)||extent>limits.maximumBytes.const-total)throw Error("Finite original Cargo capture file required");total+=extent;identities.set(name,stamp(stat));facts.set(name,await withArtifactDescriptorSlotV1(()=>observePhysicalFileV1(path,observe(extent))));}
- requireNativeStoragePathV1(options.storage.backing.root,receipt);const observed=await withArtifactDescriptorSlotV1(()=>readPhysicalFileV1(receipt,observe(options.maximumObservationBytes)));let observation:string;try{observation=new TextDecoder("utf-8",{fatal:true}).decode(observed.bytes);const parsed=decodeCargoProvenanceV1(observation);if(parsed.status!==0||parsed.cancelled)throw Error("Actual completed Cargo observation required");for(const[name,fact]of facts){if(name===options.sourcesRecord)continue;const originals=[...origins].filter(([,key])=>key===name).map(([path])=>path),matches=parsed.units.flatMap(unit=>unit.artifacts.filter(artifact=>originals.includes(artifact.path)));if(matches.length!==1||matches[0]!.sha256!==fact.sha256)throw Error("Captured bytes lack one exact actual compiler observation");}}finally{observed.bytes.fill(0);}
+ requireNativeStoragePathV1(options.storage.backing.root,receipt);const observed=await withArtifactDescriptorSlotV1(()=>readPhysicalFileV1(receipt,observe(options.maximumObservationBytes)));let observation:string;try{observation=new TextDecoder("utf-8",{fatal:true}).decode(observed.bytes);const parsed=decodeCargoProvenanceV1(observation);if(parsed.status!==0||parsed.cancelled)throw Error("Actual completed Cargo observation required");for(const[name,fact]of facts){if(name===options.sourcesRecord)continue;const originals=[...origins].filter(([,key])=>key===name).map(([path])=>path),matches=parsed.units.flatMap(unit=>unit.artifacts.filter(artifact=>originals.includes(artifact.path)));if(matches.length!==1||matches[0]!.sha256!==fact.sha256)throw refuseNativeBuildV1("failed","native-build.captured-bytes-lack-one-exact-actual-compiler");}}finally{observed.bytes.fill(0);}
  const metadata={version:1,owner,files:[...facts].map(([name,fact])=>({name,bytes:fact.byteLength,sha256:fact.sha256})),observation:{bytes:observed.claim.byteLength,sha256:observed.claim.sha256}};readCompletedCargoCaptureMetadataV1(metadata,options.maximumObservationBytes);
  if(liveOrigin&&cargoLiveOriginsV1.get(liveOrigin)?.receiptSha256!==observed.claim.sha256)throw Error("Completed Cargo receipt differs from live source proof");
  const recheck=async()=>{checkResourceLeaseControl(options.control);await options.storage.recheck();for(const[name,fact]of facts){const stat=await lstat(fact.path,{bigint:true});if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1n||stamp(stat).some((value,index)=>value!==identities.get(name)![index]))throw Error("Completed Cargo capture identity changed");const current=await withArtifactDescriptorSlotV1(()=>observePhysicalFileV1(fact.path,observe(fact.byteLength)));if(current.sha256!==fact.sha256||current.byteLength!==fact.byteLength)throw Error("Completed Cargo capture changed");}},token=Object.freeze({})as CapturedCargoArtifactsV1,scope:CargoCaptureScopeV1={compilation,live:true,accepting:true,options,view:Object.freeze({owner,files:new Map(files),observation,observationSha256:observed.claim.sha256,control:options.control,...liveOrigin?{liveOrigin}:{},recheck}),pending:new Set(),failures:[]};cargoCapturesV1.set(token,scope);let primaryFailed=false,primaryFailure:unknown;
@@ -461,8 +463,9 @@ async function withCargoArtifactPlanLedgeredV1<T>(manifest:string,args:string[],
           }
           await recheck(witness);
         };
+        const sized=policy.mode==="release"?{...options,control:renewableCompilerAdmissionControlV1(control,progressDeadlinePolicyV1("native-release",planning.units.length,options.environment??process.env),planning.units.length)}:options;
         const edit=await retryCargoArtifactAttemptV1(recheck,()=>
-          captureCargoArtifacts(manifest,args,policy,nextObservation?{...options,observationOutput:nextObservation()}:options,lease!.targetDirectory,actual.withWriter,sourceAdmissionStartedMs,function*(){
+          captureCargoArtifacts(manifest,args,policy,nextObservation?{...sized,observationOutput:nextObservation()}:sized,lease!.targetDirectory,actual.withWriter,sourceAdmissionStartedMs,function*(){
             for(const unit of planning.units)if(unit.provenance.kind==="workspace")yield* unit.sourceInputs;
           },planning.units,recheck,verifySources,recipe.recheck,workspaceRoot,resolverLock),{signal:control.signal,report:line=>writeCargoArtifactDiagnosticV1(options,line)});
         if(edit)return edit;
@@ -799,7 +802,7 @@ export class CargoProvenanceSessionV1 {
       if (known !== undefined) return known;
       return await this.once(`text:${file}`, async () => {
         const actual = await port.read(file);
-        if (actual === undefined) throw Error("Physical provenance input disappeared");
+        if (actual === undefined) throw refuseNativeBuildV1("failed","native-build.physical-provenance-input-disappeared");
         const body = typeof actual === "string" ? Buffer.from(actual) : actual;
         this.fileDigests.set(file, createHash("sha256").update(body).digest("hex"));
         this.lengths.set(file, body.byteLength);
@@ -838,7 +841,7 @@ export class CargoProvenanceSessionV1 {
         if (pendingText) { await pendingText; return this.fileDigests.get(file)!; }
         return await this.once(`digest:${file}`, async () => {
           const actual = await port.measure(file);
-          if (actual === undefined) throw Error("Physical provenance input disappeared");
+          if (actual === undefined) throw refuseNativeBuildV1("failed","native-build.physical-provenance-input-disappeared");
           this.fileDigests.set(file, actual.sha256);
           this.lengths.set(file, actual.byteLength);
           return actual.sha256;
@@ -890,7 +893,7 @@ export class CargoProvenanceSessionV1 {
    * A file last written before this session opened is a previous build's leftover that Cargo is about to replace in place (the uplifted `<artifact>.d` of a rebuilt
    * component): pinning its bytes here made the final recheck refuse the replacement as another process's edit, so it is skipped too and observed with the receipt. */
   async prefetch(message: Readonly<{ filenames?: readonly string[] }>): Promise<void> {
-    if (this.state !== "open") throw Error("Cargo provenance session is closed");
+    if (this.state !== "open") throw refuseNativeBuildV1("failed","native-build.cargo-provenance-session-is-closed");
     const observe = this.observer(this.custody.invocation().port), files = [...new Set<string>(message.filenames ?? [])].filter((file) => this.writtenThisSession(file));
     await mapBoundedV1(files, CURRENT_PHYSICAL_CONCURRENCY_V1, observe.artifact);
     for (const file of files) {
@@ -910,11 +913,11 @@ export class CargoProvenanceSessionV1 {
   /** 🔏️ Observes one completed invocation under the session's physical authority and stages its receipt (and its build-directory ledger copy) for publication
    * when the session closes. Resolves with the unit and build-resource records the receipt holds, the rows a caller derives provenance leaves from. */
   write(receiptPath: string, invocation: CargoInvocationSourceV1, stagedPaths: ReadonlyMap<string, CargoStagedArtifactPathV1>, cargoHome: string,control?:CompilerAdmissionControl,selection?:AdmittedCargoSelectionV1): Promise<CargoProvenanceStagedV1> {
-    if(this.state!=="open"||this.writing.size>=captureSourceSchema.properties.maximumPendingOperations.const)return Promise.reject(Error("Live finite Cargo provenance writes required"));const pending=this.writeInvocation(receiptPath,invocation,stagedPaths,cargoHome,control,selection);this.writing.add(pending);void pending.then(()=>this.writing.delete(pending),error=>{this.writing.delete(pending);if(!this.writeFailed){this.writeFailed=true;this.writeFailure=error;}});return pending;
+    if(this.state!=="open"||this.writing.size>=captureSourceSchema.properties.maximumPendingOperations.const)return Promise.reject(refuseNativeBuildV1("invalid","native-build.live-finite-cargo-provenance-writes-required"));const pending=this.writeInvocation(receiptPath,invocation,stagedPaths,cargoHome,control,selection);this.writing.add(pending);void pending.then(()=>this.writing.delete(pending),error=>{this.writing.delete(pending);if(!this.writeFailed){this.writeFailed=true;this.writeFailure=error;}});return pending;
   }
 
   private async writeInvocation(receiptPath: string, invocation: CargoInvocationSourceV1, stagedPaths: ReadonlyMap<string, CargoStagedArtifactPathV1>, cargoHome: string,control?:CompilerAdmissionControl,selection?:AdmittedCargoSelectionV1): Promise<CargoProvenanceStagedV1> {
-    if (this.state !== "open") throw Error("Cargo provenance session is closed");
+    if (this.state !== "open") throw refuseNativeBuildV1("failed","native-build.cargo-provenance-session-is-closed");
     const lease = this.custody.invocation(), observe = this.observer(lease.port), physical = lease.port, policy = physical.control, path = observe.path;
     path(receiptPath);
     path(cargoHome);
@@ -945,15 +948,15 @@ export class CargoProvenanceSessionV1 {
         let producerUnit: CargoUnitObservationV1 | null = null;
         if (evidence.kind === "received") {
           const source = await observe.text(evidence.producer.path);
-          if (source === null || (await observe.sha256(evidence.producer.path)) !== evidence.producer.sha256) throw Error("Compiler producer receipt changed");
+          if (source === null || (await observe.sha256(evidence.producer.path)) !== evidence.producer.sha256) throw refuseNativeBuildV1("failed","native-build.compiler-producer-receipt-changed");
           let producer = this.producers.get(evidence.producer.path);
           if (!producer) {
             producer = decodeCargoProvenanceV1(source);
             this.producers.set(evidence.producer.path, producer);
           }
-          for (const field of ["manifest", "cwd", "command", "args", "buildDirectory", "builtAtMs", "status", "cancelled"] as const) if (JSON.stringify(producer[field]) !== JSON.stringify(invocation[field])) throw Error("Compiler producer invocation differs");
+          for (const field of ["manifest", "cwd", "command", "args", "buildDirectory", "builtAtMs", "status", "cancelled"] as const) if (JSON.stringify(producer[field]) !== JSON.stringify(invocation[field])) throw refuseNativeBuildV1("invalid","native-build.compiler-producer-invocation-differs");
           producerUnit = producer.units[evidence.producer.unit] ?? null;
-          if (!producerUnit || JSON.stringify(producerUnit.message) !== JSON.stringify(message) || JSON.stringify(producerUnit.depInfo.map((row) => row.path)) !== JSON.stringify(evidence.paths)) throw Error("Compiler producer unit custody differs");
+          if (!producerUnit || JSON.stringify(producerUnit.message) !== JSON.stringify(message) || JSON.stringify(producerUnit.depInfo.map((row) => row.path)) !== JSON.stringify(evidence.paths)) throw refuseNativeBuildV1("invalid","native-build.compiler-producer-unit-custody-differs");
           candidates.splice(0, candidates.length, ...evidence.paths);
         }
         const sourceOwners = new Set<string>();
@@ -1017,11 +1020,11 @@ export class CargoProvenanceSessionV1 {
         for (const file of new Set(candidates)) {
           const depText = await observe.text(file);
           if (depText === null) {
-            if (evidence.kind === "received") throw Error("Compiler received candidate disappeared");
+            if (evidence.kind === "received") throw refuseNativeBuildV1("failed","native-build.compiler-received-candidate-disappeared");
             continue;
           }
           const depSha256 = observe.fileDigest(file)!;
-          if (evidence.kind === "received" && producerUnit!.depInfo.find((row) => row.path === file)?.sha256 !== depSha256) throw Error("Compiler received candidate bytes differ");
+          if (evidence.kind === "received" && producerUnit!.depInfo.find((row) => row.path === file)?.sha256 !== depSha256) throw refuseNativeBuildV1("invalid","native-build.compiler-received-candidate-bytes-differ");
           const sources = cargoDepInfoSourcesV1(depText), checksums = cargoDepInfoChecksumsV1(depText);
           const relativeSources = sources.filter((source) => !isAbsolute(source)).map((source) => normalize(source));
           const bases: string[] = [];
@@ -1064,7 +1067,7 @@ export class CargoProvenanceSessionV1 {
         const artifacts: CargoArtifactObservationV1[] = [];
         for (const file of message.filenames ?? []) {
           const staging = stagedPaths.get(file);
-          if(staging&&typeof staging!=="string"&&staging[cargoStagedCaptureV1]!==true)throw Error("Original private Cargo artifact capture required");
+          if(staging&&typeof staging!=="string"&&staging[cargoStagedCaptureV1]!==true)throw refuseNativeBuildV1("invalid","native-build.original-private-cargo-artifact-capture-required");
           const stagedPath = typeof staging==="string"?staging:staging?.publication;
           const capturedPath = typeof staging==="string"?staging:staging?.capture;
           const sha256 = await observe.artifact(file);
@@ -1073,7 +1076,7 @@ export class CargoProvenanceSessionV1 {
           artifacts.push({ path: file, sha256, ...(stagedPath ? { stagedPath, stagedSha256 } : {}) });
         }
         const unit: CargoUnitObservationV1 = { message, depInfo, inputs: rows, observedAtMs, artifacts };
-        if (producerUnit && (JSON.stringify(unit.depInfo) !== JSON.stringify(producerUnit.depInfo) || JSON.stringify(unit.inputs) !== JSON.stringify(producerUnit.inputs) || JSON.stringify(unit.artifacts.map((row) => [row.path, row.sha256])) !== JSON.stringify(producerUnit.artifacts.map((row) => [row.path, row.sha256])))) throw Error("Compiler received physical witnesses differ");
+        if (producerUnit && (JSON.stringify(unit.depInfo) !== JSON.stringify(producerUnit.depInfo) || JSON.stringify(unit.inputs) !== JSON.stringify(producerUnit.inputs) || JSON.stringify(unit.artifacts.map((row) => [row.path, row.sha256])) !== JSON.stringify(producerUnit.artifacts.map((row) => [row.path, row.sha256])))) throw refuseNativeBuildV1("invalid","native-build.compiler-received-physical-witnesses-differ");
         await stream.unit(unit);
         observedUnits.push(unit);
         witnessed.push({ message, rows, files: new Set(rows.filter((row) => row.kind === "file").map((row) => resolve(row.path))) });
@@ -1117,7 +1120,7 @@ export class CargoProvenanceSessionV1 {
       const inputPaths = new Set<string>(manifests);
       const ancestorInputs = ["Cargo.toml", ".cargo/config.toml", ".cargo/config", "rust-toolchain.toml", "rust-toolchain"];
       if (!this.resolverLock) {
-        if(selection){if(!control)throw Error("Actual Cargo selection control required");inputPaths.add(cargoSelectedWorkspaceLockV1(requireAdmittedCargoSelectionV1(selection,invocation.cwd,invocation.manifest,control)));}
+        if(selection){if(!control)throw refuseNativeBuildV1("invalid","native-build.actual-cargo-selection-control-required");inputPaths.add(cargoSelectedWorkspaceLockV1(requireAdmittedCargoSelectionV1(selection,invocation.cwd,invocation.manifest,control)));}
         else if(this.selectedWorkspace)inputPaths.add(join(this.selectedWorkspace.root,"Cargo.lock"));
         else ancestorInputs.push("Cargo.lock");
       }
@@ -1134,11 +1137,11 @@ export class CargoProvenanceSessionV1 {
       for (const name of ["config.toml", "config"]) inputPaths.add(join(cargoHome, name));
       const lockPath=cargoResolverLockPathV1(invocation.args);
       if(this.resolverLock){
-        if(!control)throw Error("Owned Cargo resolver lock provenance requires its original control");
+        if(!control)throw refuseNativeBuildV1("failed","native-build.owned-cargo-resolver-lock-provenance-requires-its");
         const selected=cargoResolverLockViewV1(this.resolverLock,control);
-        if(lockPath!==selected.path||await observe.sha256(selected.path)!==selected.digest)throw Error("Actual consumed Cargo resolver lock differs from its admitted snapshot");
+        if(lockPath!==selected.path||await observe.sha256(selected.path)!==selected.digest)throw refuseNativeBuildV1("invalid","native-build.actual-consumed-cargo-resolver-lock-differs-from");
         inputPaths.add(selected.path);
-      }else if(lockPath)throw Error("Cargo resolver lock provenance requires an original owned snapshot");
+      }else if(lockPath)throw refuseNativeBuildV1("failed","native-build.cargo-resolver-lock-provenance-requires-an-original");
       const invocationInputs: CargoInvocationInputV1[] = [];
       for (const file of [...inputPaths].sort()) invocationInputs.push({ path: file, sha256: await observe.sha256(file) });
       await stream.invocationInputs(invocationInputs);
@@ -1160,7 +1163,7 @@ export class CargoProvenanceSessionV1 {
 
   /** 🧊️ Seals all physical compiler claims while their pass inputs remain in custody. */
   async seal(): Promise<void> {
-    if (this.state !== "open") throw Error("Cargo provenance session is closed");
+    if (this.state !== "open") throw refuseNativeBuildV1("failed","native-build.cargo-provenance-session-is-closed");
     this.state = "sealing";
     try {
       while (this.writing.size) await Promise.allSettled([...this.writing]);
@@ -1168,7 +1171,7 @@ export class CargoProvenanceSessionV1 {
       await this.recheckCompletedFiles();
       if(this.sourceWitness){
         const shared=sharedProvenanceFilesV1.get(this.custody);
-        if(!shared)throw Error("Actual component provenance source witness custody required");
+        if(!shared)throw refuseNativeBuildV1("invalid","native-build.actual-component-provenance-source-witness-custody-requi");
         await this.sourceWitness.recheck(shared.control);
       }
       this.state = "sealed";
@@ -1194,7 +1197,7 @@ export class CargoProvenanceSessionV1 {
       const observed = [actual.dev, actual.ino, actual.size, actual.mtimeNs, actual.ctimeNs];
       if (identity?.every((value, index) => value === observed[index])) return;
       if (shared) {
-        if (!identity) throw Error("Actual sealed stage output claim required");
+        if (!identity) throw refuseNativeBuildV1("invalid","native-build.actual-sealed-stage-output-claim-required");
         dirty.add(path);
       } else if ((await observePhysicalFileV1(path, physical.control)).sha256 !== sha256) {
         throw concurrentEditV1("bytes", path, "Current physical bytes changed before transfer", "snapshot");
@@ -1213,7 +1216,7 @@ export class CargoProvenanceSessionV1 {
 
   /** 📪️ Publishes every sealed receipt and its ledger copies by atomic renames. */
   async close(): Promise<void> {
-    if (this.state !== "open" && this.state !== "sealed") throw Error("Cargo provenance session is closed");
+    if (this.state !== "open" && this.state !== "sealed") throw refuseNativeBuildV1("failed","native-build.cargo-provenance-session-is-closed");
     const copies: string[] = [];
     try {
       const sealed = this.state === "sealed";
@@ -1307,12 +1310,12 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   const commandPort = options.commandPort ?? { command: "cargo", args: [] };
   let status:Promise<number>|undefined;const captureOptions=options;
   try{
-  if(options.liveSourceOrigin){const rows=readFileSync(join(policy.cwd,checkoutSnapshotProtocolV1().rowsName)),receipt=await requireCheckoutSnapshotRootV1(policy.cwd,options.liveSourceOrigin.workspace,options.environment??process.env);if(createHash("sha256").update(rows).digest("hex")!==receipt.digest)throw Error("Authenticated checkout snapshot rows required");snapshotRows=new Map(rows.toString("utf8").split("\n").map(line=>line.split("\t")).filter(parts=>parts[0]==="f"&&parts[1]!==undefined&&parts[2]!==undefined).map(parts=>[parts[1]!,parts[2]!] as const));if(!options.retainConsumedSources)for(const {path,digest} of admittedSources()){const previous=admittedDigests.get(path);if(previous!==undefined&&previous!==digest)throw concurrentEditV1("bytes",path,"Admitted source digests disagree","build");admittedDigests.set(path,digest);}}
+  if(options.liveSourceOrigin){const rows=readFileSync(join(policy.cwd,checkoutSnapshotProtocolV1().rowsName)),receipt=await requireCheckoutSnapshotRootV1(policy.cwd,options.liveSourceOrigin.workspace,options.environment??process.env);if(createHash("sha256").update(rows).digest("hex")!==receipt.digest)throw refuseNativeBuildV1("invalid","native-build.authenticated-checkout-snapshot-rows-required");snapshotRows=new Map(rows.toString("utf8").split("\n").map(line=>line.split("\t")).filter(parts=>parts[0]==="f"&&parts[1]!==undefined&&parts[2]!==undefined).map(parts=>[parts[1]!,parts[2]!] as const));if(!options.retainConsumedSources)for(const {path,digest} of admittedSources()){const previous=admittedDigests.get(path);if(previous!==undefined&&previous!==digest)throw concurrentEditV1("bytes",path,"Admitted source digests disagree","build");admittedDigests.set(path,digest);}}
   if(options.retainConsumedSources)sourceWitness=new CargoSourceWitnessV1(policy.cwd,join(capture,"cs"),options.storage,options.control,Math.floor(options.retainCompilationBytes!/2));
   const endWait=phaseLedgerV1().begin("wait:capacity");
   const compilerFailure=await withWriter(async()=>{
-    const inherited=options.environment??process.env,jobserver=Boolean(inherited.MAKEFLAGS||inherited.CARGO_MAKEFLAGS),limit=localCargoJobserverTokensV1(1024,inherited);
-    const {request,decision,host}=await compileUnitsForHostV1({environment:options.environment,signal:options.control.signal,needed:!jobserver&&limit<1024?limit:undefined});
+    const inherited=options.environment??process.env,jobserver=cargoJobserverInheritedV1(inherited),limit=localCargoJobserverTokensV1(1024,inherited);
+    const {request,decision,host}=await compileUnitsForHostV1({environment:options.environment,signal:options.control.signal,needed:!jobserver&&limit<1024?limit:undefined,targets:admittedUnits});
     const operation="cargo "+(options.command??"build"),languages=nativeProgressLanguagesV1(options.environment??process.env);
     const report=(message:"planned"|"leased",values:Readonly<Record<string,string|number>>):void=>{
       try{for(const language of languages)process.stderr.write(describeCompileUnitsV1(language,message,{operation,cores:host.cores,...values})+"\n");}catch{}
@@ -1324,7 +1327,6 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   report("leased",{granted:facts.parallelism,seconds:Math.round((performance.now()-waitStarted)/1000)});
   const baseEnvironment:Record<string,string|undefined>={...inherited,SEMIO_COMPILER_PARALLELISM:String(facts.parallelism)};delete baseEnvironment.SEMIO_COMPILER_CAPACITY_HELD;
   const run=async(compilerEnvironment:Readonly<Record<string,string|undefined>>)=>{const environment={...compilerEnvironment},options={...captureOptions,control,environment};compilerAdmissionBudgetV1(control);
-  if(!jobserver)environment.CARGO_BUILD_JOBS=String(localCargoJobserverTokensV1(facts.parallelism,environment));
   await measureV1<unknown>("lock-current",()=>resolverLock?recheckCargoResolverLockV1(resolverLock,control):ensureCargoLockCurrentV1({ workspaceRoot: policy.cwd, cwd: policy.cwd, program: commandPort.command, prefix: commandPort.args, args: [options.command ?? "build", "--manifest-path", path], environment, control, force: false,lockCustody:{leaseDirectory:policy.leaseDirectory,receiptWorkspace:options.ledgerWorkspace??options.liveSourceOrigin?.workspace??policy.cwd,immutable:resolve(options.ledgerWorkspace??options.liveSourceOrigin?.workspace??policy.cwd)!==resolve(policy.cwd)} }));
   checkResourceLeaseControl(control);
   const physical=()=>cargoProvenancePhysicalControlV1({cancelled:()=>control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(control),onProgress:()=>checkResourceLeaseControl(control)});
@@ -1341,14 +1343,16 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
     throw error;
   }
   checkResourceLeaseControl(control);
+  const pool=jobserver?undefined:await openCargoJobPoolV1({environment:options.environment??process.env,granted:facts.parallelism,report:line=>{try{process.stderr.write(line+"\n");}catch{}}});
   const endCargo=phaseLedgerV1().begin("cargo"),cargoStartedMs=Date.now();const child = spawn(commandPort.command, [...commandPort.args, options.command ?? "build", "--locked", "--manifest-path", path, ...cargoArgs, ...cargoTimingsArgumentsV1(options.command,environment), "--message-format=json-render-diagnostics", ...compilerArgs], {windowsHide:true,
     cwd: policy.cwd,
-    env: { ...(options.environment ?? process.env), SEMIO_COMPILER_RESOURCE_ROOT: join(policy.buildDirectory, COMPILER_RESOURCE_DIRECTORY_V1), CARGO_TARGET_DIR:targetDirectory, CARGO_BUILD_BUILD_DIR: policy.buildDirectory },
+    env: { ...(pool?.environment ?? options.environment ?? process.env), SEMIO_COMPILER_RESOURCE_ROOT: join(policy.buildDirectory, COMPILER_RESOURCE_DIRECTORY_V1), CARGO_TARGET_DIR:targetDirectory, CARGO_BUILD_BUILD_DIR: policy.buildDirectory },
     detached: process.platform !== "win32",
     stdio: ["inherit", "pipe", "pipe"],
   });
   let launchFailed=false,exitCode:number|null=null,diagnostics:BoundedDiagnosticsV1=undefined as unknown as BoundedDiagnosticsV1,diagnosticsFailed=false,diagnosticsFailure:unknown;const builtUnits:string[][]=[];
   status=new Promise<number>(accept=>{child.once("error",error=>{launchFailed=true;console.error(error.message);});child.once("close",(code,signal)=>{exitCode=code;try{diagnostics?.processExit(code,signal);}catch(error){diagnosticsFailed=true;diagnosticsFailure=error;}finally{accept(code??1);}});});
+  if(pool)void status.finally(()=>pool.close());
   try{
   const diagnosticsPath = join(policy.buildDirectory, "semio-cargo-logs", `${basename(capture)}.log`);
   mkdirSync(dirname(diagnosticsPath), { recursive: true });
@@ -1455,7 +1459,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
             if (!primary) {
               continue;
             }
-            const extent=lstatSync(file);if(!extent.isFile()||extent.isSymbolicLink()||!Number.isSafeInteger(extent.size)||files.has(key)||files.size>=captureSourceSchema.properties.maximumFiles.const||extent.size>captureSourceSchema.properties.maximumBytes.const-capturedBytes)throw Error("Finite declared compiler capture extent required");capturedBytes+=extent.size;
+            const extent=lstatSync(file);if(!extent.isFile()||extent.isSymbolicLink()||!Number.isSafeInteger(extent.size)||files.has(key)||files.size>=captureSourceSchema.properties.maximumFiles.const||extent.size>captureSourceSchema.properties.maximumBytes.const-capturedBytes)throw refuseNativeBuildV1("invalid","native-build.finite-declared-compiler-capture-extent-required");capturedBytes+=extent.size;
             const captured = join(capture, key);
             mkdirSync(dirname(captured), { recursive: true });
             copyFileSync(file, captured);
@@ -1477,7 +1481,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
       if (compilerStatus !== 0 || cancelled) {
         const cancels=child.pid===undefined||launchFailed?[]:cargoWardenCancelsV1(child.pid,cargoStartedMs,compilerStatus,cancelled||options.control.signal.aborted,readHostWardenCancelsSinceV1(cargoStartedMs));
         if(cancels.length){observationAttempted=true;return new HostWardenCancelledErrorV1(cancels);}
-        const failure=new Error(`Cargo artifact build ${cancelled ? "cancelled" : "failed"}: ${owner}${diagnostics.failureReason ? "\n" + diagnostics.failureReason : ""}`);
+        const failure=refuseNativeBuildV1("failed","native-build.cargo-artifact-build",{value:String(cancelled ? "cancelled" : "failed"),owner:String(owner),value2:String(diagnostics.failureReason ? "\n" + diagnostics.failureReason : "")});
         if(!cancelled&&!launchFailed&&exitCode!==null)return failure;
         throw failure;
       }
@@ -1511,7 +1515,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
       if(failedPlanEdit)writeCargoArtifactDiagnosticV1(options,"[cargo-build-failure] "+JSON.stringify({manifest:path,compiler:compilerFailure.message,drift:failedPlanEdit.message}));
       throw compilerFailure;
     }
-    if (files.size === 0) throw new Error(`Cargo emitted no final artifacts for ${owner}`);
+    if (files.size === 0) throw refuseNativeBuildV1("failed","native-build.cargo-emitted-no-final-artifacts-for",{owner:String(owner)});
     const receipt=await measureV1("provenance",()=>observeCompleted(true));
     if(receipt instanceof ConcurrentEditErrorV1)completedPlanEdit=receipt;
     else{
@@ -1528,7 +1532,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   if(primaryFailed)throw primaryFailure;
   return completedPlanEdit;
   async function observeCompleted(publish=false):Promise<string|ConcurrentEditErrorV1>{
-    if(!status)throw Error("Actual Cargo compiler terminal observation required");
+    if(!status)throw refuseNativeBuildV1("invalid","native-build.actual-cargo-compiler-terminal-observation-required");
     observationAttempted=true;
     const physicalOwner=()=>new CurrentPhysicalOwnerV1(policy.cwd,cargoProvenancePhysicalControlV1({cancelled:()=>options.control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(options.control),onProgress:cargoProvenanceProgressSinkV1(cargoProvenanceConsoleSinkV1("provenance",options.environment??process.env,line=>writeCargoArtifactDiagnosticV1(options,line)))}));
     const receipt=join(provenanceRoot??join(policy.buildDirectory,"semio-cargo-provenance"),`cargo-unit-provenance-${basename(capture)}.json`);
@@ -1573,23 +1577,23 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
       if(edit)return edit;
       const observations=new Map<string,CargoArtifactObservationV1>();
       for(const unit of staged.units)for(const artifact of unit.artifacts)if(stagedPaths.has(artifact.path)){
-        if(observations.has(artifact.path))throw Error("Conflicting Cargo publication artifact observations");
+        if(observations.has(artifact.path))throw refuseNativeBuildV1("failed","native-build.conflicting-cargo-publication-artifact-observations");
         observations.set(artifact.path,artifact);
       }
       const expected=new Map<string,string>();
       for(const [origin,key] of targets){
         const artifact=observations.get(origin);
-        if(!artifact?.sha256||artifact.stagedSha256!==artifact.sha256)throw Error("Captured bytes lack one exact actual compiler observation");
+        if(!artifact?.sha256||artifact.stagedSha256!==artifact.sha256)throw refuseNativeBuildV1("failed","native-build.captured-bytes-lack-one-exact-actual-compiler");
         expected.set(key,artifact.sha256);
       }
       liveOrigin=session.liveOrigin(staged);
-      if(options.liveSourceOrigin&&!liveOrigin)throw Error("Completed Cargo live source proof required");
+      if(options.liveSourceOrigin&&!liveOrigin)throw refuseNativeBuildV1("invalid","native-build.completed-cargo-live-source-proof-required");
       const proof=liveOrigin,receiptSha256=proof?cargoLiveOriginsV1.get(proof)!.receiptSha256:undefined;
       if (options.sourcesRecord !== undefined) {
-        if (primaryExecutable === undefined) throw new Error(`Cargo emitted no executable to record the sources of: ${owner}`);
+        if (primaryExecutable === undefined) throw refuseNativeBuildV1("failed","native-build.cargo-emitted-no-executable-to-record-the",{owner:String(owner)});
         const record: CargoBinarySourcesV1 = { schema: CARGO_BINARY_SOURCES_SCHEMA_V1, builtAtMs, sources: proof ? cargoLiveRecordSourcesV1(cargoDepInfoSourcesV1(readFileSync(`${primaryExecutable.replace(/\.exe$/u, "")}.d`, "utf8")), cargoLiveOriginsV1.get(proof)!.source, cargoLiveOriginsV1.get(proof)!.origin, cargoLiveOriginsV1.get(proof)!.rows) : cargoDepInfoSourcesV1(readFileSync(`${primaryExecutable.replace(/\.exe$/u, "")}.d`, "utf8")) };
-        if (record.sources.length === 0) throw new Error(`Cargo dep-info names no sources for ${owner}`);
-        if(files.has(options.sourcesRecord))throw Error("Source record conflicts with a compiler deliverable");
+        if (record.sources.length === 0) throw refuseNativeBuildV1("failed","native-build.cargo-dep-info-names-no-sources-for",{owner:String(owner)});
+        if(files.has(options.sourcesRecord))throw refuseNativeBuildV1("failed","native-build.source-record-conflicts-with-a-compiler-deliverable");
         const captured = join(capture, options.sourcesRecord);
         const bytes = Buffer.from(JSON.stringify(record)+"\n","utf8");
         expected.set(options.sourcesRecord,createHash("sha256").update(bytes).digest("hex"));
@@ -1597,7 +1601,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
         files.set(options.sourcesRecord, captured);
       }
       for(const [name,text] of Object.entries(options.stagedRecords??{})){
-        if(files.has(name)||!/^[A-Za-z0-9._-]+$/u.test(name))throw Error("Staged record conflicts with a compiler deliverable or is not a plain file name");
+        if(files.has(name)||!/^[A-Za-z0-9._-]+$/u.test(name))throw refuseNativeBuildV1("invalid","native-build.staged-record-conflicts-with-a-compiler-deliverable");
         const captured=join(capture,name),bytes=Buffer.from(text,"utf8");
         expected.set(name,createHash("sha256").update(bytes).digest("hex"));
         writeFileSync(captured,bytes,{flag:"wx"});

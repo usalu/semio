@@ -10,6 +10,7 @@ import {landIncompleteTestLinesV1,landAffectedTestsV1,landCheckedScriptsV1,landD
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {refuseStageRunV1,stageRunReasonV1,stageRunTextV1,type StageRunTextKeyV1} from "./📖️texts/🟦️.ts";
+import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 
 /** 🏷️ The declared protocol of a stage overlay (`./🧬️schema/🔣️.json`). */
 export const STAGE_RUN_PROTOCOL_V1=Object.freeze({...schema.definitions.Protocol.const});
@@ -91,8 +92,8 @@ export async function withStageOverlayV1<T>(request:StageRunRequestV1,ports:Stag
  const policy=ports.policy??readLandPolicyV1(),notice=request.notice??(()=>{}),text=(key:StageRunTextKeyV1,values:Record<string,string|number>={})=>stageRunTextV1(request.language,key,values),now=ports.now??Date.now;
  if(!existsSync(request.directory)||!statSync(request.directory).isDirectory())throw refuseStageRunV1("missing","stage.missing",{directory:request.directory});
  const directory=realpathSync(request.directory),changeset=landChangesetV1(directory,policy),stage=readLandStageV1(directory);
- if(ports.overlayBase===undefined)machineStateUnindexedV1(landOverlayBaseV1(request.root,request.environment,policy));
- const overlay=stageOverlayPathV1(ports.overlayBase??landOverlayBaseV1(request.root,request.environment,policy),directory,stage.lane,ports.rule),release=stageOverlayLockV1(overlay);
+ if(ports.overlayBase===undefined)machineStateUnindexedV1(landOverlayBaseV1(request.root,request.environment));
+ const overlay=stageOverlayPathV1(ports.overlayBase??landOverlayBaseV1(request.root,request.environment),directory,stage.lane,ports.rule),release=stageOverlayLockV1(overlay);
  try{
   const stale=landBaseProblemsV1(request.root,changeset).length;
   if(stale>0)notice(text("progress.stale",{count:stale}));
@@ -144,7 +145,7 @@ export async function stageTestV1(request:StageRunRequestV1,ports:StageRunPortsV
    const all=[...declared,...affected];files=all.slice(0,policy.gates.maximumTests);
    if(all.length>files.length)notice(text("progress.truncated",{count:all.length,maximum:policy.gates.maximumTests}));
   }
-  const lines:string[]=[],run=ports.tests??landTestsV1,state=join(realpathSync(request.root),".cache");
+  const lines:string[]=[],run=ports.tests??landTestsV1,state=machinePathV1(realpathSync(request.root),".cache");
   if(!files.length)return {version:1,command:"test",stage:request.directory,overlay,status:"failed",seconds:seconds(begin,now),lines:[text("none.tests")]} as StageRunResultV1;
   notice(text("progress.tests",{count:files.length}));
   let failed=false,unverified=false;
@@ -152,7 +153,7 @@ export async function stageTestV1(request:StageRunRequestV1,ports:StageRunPortsV
    if(request.signal?.aborted)break;
    notice(text("progress.test",{index:index+1,count:files.length,file}));
    const outcome:LandTestOutcomeV1=await run({overlay,machineRoot:realpathSync(request.root),state,language:request.language,notice,files:[file],...request.signal?{signal:request.signal}:{}});
-   lines.push(...landIncompleteTestLinesV1(request.language,outcome.notVerified??[],[],outcome.expired??[],policy.gates.grantWait.deadlineMilliseconds),...outcome.lines);
+   lines.push(...landIncompleteTestLinesV1(request.language,outcome.notVerified??[],[],outcome.expired??[]),...outcome.lines);
    const incomplete=outcome.unverified===true||Boolean(outcome.notVerified?.length)||Boolean(outcome.expired?.length);
    unverified ||= incomplete;
    failed ||= Boolean(outcome.failures?.length)||(!outcome.passed&&!incomplete);

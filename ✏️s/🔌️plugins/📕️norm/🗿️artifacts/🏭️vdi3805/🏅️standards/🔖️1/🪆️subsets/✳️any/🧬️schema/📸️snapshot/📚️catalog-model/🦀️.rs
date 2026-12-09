@@ -177,11 +177,8 @@ impl CharacteristicCurve {
     }
 }
 
-/// 🔍️ Product index entry.
-#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+/// 🔍️ Product index entry: a derived view of one catalogue product, never stored.
+#[derive(Clone, Debug, PartialEq)]
 pub struct CatalogIndexEntry {
     pub product_id: String,
     pub sheet: SheetId,
@@ -189,13 +186,9 @@ pub struct CatalogIndexEntry {
     pub dn: Option<u16>,
 }
 
-/// 📚️ Searchable catalogue index.
-#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+/// 📚️ Searchable catalogue index, derived from the catalogue products by [`CatalogIndex::from_catalog`] and never stored or persisted.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct CatalogIndex {
-    #[dsl(table)]
     pub entries: Vec<CatalogIndexEntry>,
 }
 

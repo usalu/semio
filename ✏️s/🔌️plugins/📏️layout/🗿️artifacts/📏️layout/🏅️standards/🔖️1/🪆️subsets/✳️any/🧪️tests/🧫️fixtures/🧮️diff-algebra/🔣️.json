@@ -1967,7 +1967,46 @@
             "proxyDataUrl": null
           }
         ],
-        "parentPages": [],
+        "parentPages": [
+          {
+            "id": "parent-1",
+            "name": "Template",
+            "width": 200,
+            "height": 300,
+            "layerIds": [
+              "parent-layer"
+            ],
+            "layers": [
+              {
+                "id": "parent-layer",
+                "name": "Parent",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "parent-frame"
+                ]
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "parent-frame",
+                "layerId": "parent-layer",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 20,
+                  "h": 20,
+                  "rotation": 0
+                },
+                "visible": null,
+                "locked": null,
+                "fill": null,
+                "stroke": null
+              }
+            ]
+          }
+        ],
         "spreads": [
           {
             "id": "spread-1",
@@ -2181,7 +2220,46 @@
             "proxyDataUrl": null
           }
         ],
-        "parentPages": [],
+        "parentPages": [
+          {
+            "id": "parent-1",
+            "name": "Template",
+            "width": 200,
+            "height": 300,
+            "layerIds": [
+              "parent-layer"
+            ],
+            "layers": [
+              {
+                "id": "parent-layer",
+                "name": "Parent",
+                "visible": true,
+                "locked": false,
+                "objectIds": [
+                  "parent-frame"
+                ]
+              }
+            ],
+            "frames": [
+              {
+                "kind": "rect",
+                "id": "parent-frame",
+                "layerId": "parent-layer",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 20,
+                  "h": 20,
+                  "rotation": 0
+                },
+                "visible": null,
+                "locked": null,
+                "fill": null,
+                "stroke": null
+              }
+            ]
+          }
+        ],
         "spreads": [
           {
             "id": "spread-1",
@@ -2431,7 +2509,7 @@
                 },
                 "locked": null,
                 "visible": null,
-                "storyId": "story-1",
+                "storyId": "story-2",
                 "threadNext": null,
                 "columns": 1,
                 "inset": {
@@ -2652,7 +2730,7 @@
                 },
                 "locked": null,
                 "visible": null,
-                "storyId": "story-1",
+                "storyId": "story-2",
                 "threadNext": null,
                 "columns": 1,
                 "inset": {
@@ -2680,8 +2758,35 @@
           "baselineOffset": 0,
           "snapToBaseline": true
         },
-        "paragraphStyles": [],
-        "characterStyles": [],
+        "paragraphStyles": [
+          {
+            "id": "body",
+            "name": "Body",
+            "fontFamily": "sans-serif",
+            "fontSize": 12,
+            "fontWeight": 400,
+            "leading": 14,
+            "tracking": 0,
+            "alignment": "left"
+          }
+        ],
+        "characterStyles": [
+          {
+            "id": "emphasis",
+            "name": "Emphasis",
+            "fontFamily": "Sans",
+            "fontSize": 18,
+            "fontWeight": 700,
+            "italic": true,
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ],
+            "tracking": 0
+          }
+        ],
         "stories": [
           {
             "id": "story-1",
@@ -2889,8 +2994,35 @@
           "baselineOffset": 0,
           "snapToBaseline": true
         },
-        "paragraphStyles": [],
-        "characterStyles": [],
+        "paragraphStyles": [
+          {
+            "id": "body",
+            "name": "Body",
+            "fontFamily": "sans-serif",
+            "fontSize": 12,
+            "fontWeight": 400,
+            "leading": 14,
+            "tracking": 0,
+            "alignment": "left"
+          }
+        ],
+        "characterStyles": [
+          {
+            "id": "emphasis",
+            "name": "Emphasis",
+            "fontFamily": "Sans",
+            "fontSize": 18,
+            "fontWeight": 700,
+            "italic": true,
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ],
+            "tracking": 0
+          }
+        ],
         "stories": [
           {
             "id": "story-1",

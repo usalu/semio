@@ -9,6 +9,9 @@ pub mod layout;
 #[path = "../📐️flex/🦀️.rs"]
 pub mod flex;
 
+#[path = "../🗜️tree-value-controls/🦀️.rs"]
+pub mod tree_value_controls;
+
 #[path = "../📊️table-model/🦀️.rs"]
 pub mod table;
 

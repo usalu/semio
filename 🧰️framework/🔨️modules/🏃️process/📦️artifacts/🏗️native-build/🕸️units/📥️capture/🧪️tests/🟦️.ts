@@ -43,7 +43,7 @@ test("Cargo planning passes --unit-graph exactly once whether or not the caller 
 test("Cargo test and release build planning capture the whole resolved workspace metadata under the shared ceiling",()=>{
  expect(cargoPlanningOutputBytesV1).toBeGreaterThan(16777216);
  const modules=join(import.meta.dirname,"../../../../../");
- for(const path of ["🧪️testing/🦀️cargo/🟦️.ts","🧪️testing/🦀️cargo/🎯️exact/🟦️.ts","📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts"]){
+ for(const path of ["🧪️testing/🦀️cargo/🎯️exact/🟦️.ts","📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts"]){
   const source=readFileSync(join(modules,path),"utf8");
   expect(source,path).toContain("maximumOutputBytes:cargoPlanningOutputBytesV1");
   expect(source,path).not.toContain("maximumOutputBytes:16777216");
@@ -57,4 +57,9 @@ test("A stale private resolver lock is a concurrent edit that the build retry se
  expect(facts?.reason).toBe(law.expected.reason);expect(facts?.path).toBe(law.expected.path);
  let attempts=0;const value=await retryOnConcurrentEditV1("build",async()=>{if(++attempts===1)throw cargoOwnedLockStaleEditV1(failure,law.source);return attempts;},{});
  expect(value).toBe(2);
+});
+
+test("Projection refusal reports bounded facts without argument values",()=>{
+ const oracle=new Ajv({strict:true}).compile(fixture.projectionArgumentsSchema);expect(oracle(["build","--locked"])).toBe(true);
+ for(const row of fixture.projectionRefusals){const args:unknown[]=row.kind==="empty"?[]:row.kind==="count"?Array(513).fill("build"):row.kind==="length"?["build","x".repeat(4097)]:row.kind==="nul"?["build","a\0b"]:["build",null];expect(oracle(args),row.name).toBe(false);let message="";try{projectCargoCompilerPlanningArgumentsV1(args as string[],{});}catch(error){message=(error as Error).message;}expect(message,row.name).toContain(`reason=${row.kind}`);expect(message).toContain(`count=${row.count}`);expect(message).toContain(`maxLength=${row.max}`);expect(message).not.toContain("xxx");}
 });

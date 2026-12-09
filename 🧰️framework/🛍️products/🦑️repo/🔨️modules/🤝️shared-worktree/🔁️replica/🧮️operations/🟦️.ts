@@ -1,4 +1,5 @@
 import {INDEX_BASE_V1,INDEX_PREFIX_V1,gitStateV1,indexRealmV1,normaliseGitConfigV1,resolveGitV1,stageHealthV1,verifyIndexV1} from "../../🌿️git/🟦️.ts";
+import {tornVerdictV1,zeroFileV1} from "../⚓️durable/🟦️.ts";
 import {blobPathV1,foldEventsV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,readHeadV1,readNewestSnapshotV1,reclaimStagingV1,requireOriginIdV1,storePathsV1,streamMembersV1,type FleetCursorV1,type FleetHeadV1,winsV1,writeSnapshotV1} from "../../📒️journal/🟦️.ts";
 import {readAccessV1} from "../../🔐️access/🟦️.ts";
 import {cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,planRetirementV1,pruneSnapshotsV1,reclaimBlobsV1,reclaimLitterV1,requireCompactionShapeV1,retireSegmentsV1,scanSnapshotV1,storeReportV1,type CompactionSettingsV1,type ReclaimResultV1,type SnapshotRefV1,withCompactionLockV1,writeCompactionRecordV1} from "../../🗜️compaction/🟦️.ts";
@@ -14,6 +15,8 @@ import {createReadStream,type Stats} from "node:fs";
 import {copyFile,mkdir,mkdtemp,opendir,readFile,readdir,rm,stat,symlink,unlink,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join,relative,resolve,sep} from "node:path";
+import {judgeApplyV1,readApplySpaceV1} from "../🛑️apply-guard/🟦️.ts";
+import {trashHashesV1} from "../🧯️delete-breaker/🗑️ledger/🟦️.ts";
 import {Bits,ReplicaFoundV1,absolute,admit,applyQueue,closeReplicaV1,digest,enqueueId,filesKey,gone,guarded,indexes,linksWork,loadLocal,messageOf,noteOnce,openReplicaV1,paceEntries,pacer,packLocalOf,persist,pool,publishOnceV1,readIgnoreText,readLock,readMachine,requireReplicaShapeV1,runV1,segmentName,settle,skew,storeReachableV1,syncEnabledV1,tablesV1,type CompactResultV1,type Drift,type JoinResultV1,type Machine,type PublishResultV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1,type SnapshotResultV1,type Spans,type StatusReportV1,type StoreFoldV1,type VerifyReportV1} from "../🟦️.ts";
 
 const segmentPattern=/^[0-9]{12}\.jsonl$/u,hexPattern=/^[0-9a-f]{64}$/u,driftLimit=1000,staleStagingMilliseconds=6*3_600_000,collectBatch=2048;
@@ -154,7 +157,7 @@ async function referencesSinceV1(storeRoot:string,cursors:Record<string,FleetCur
    const before=cursors[origin]??{segment:0,bytes:0};
    let read:Spans;
    try{read=await readEventSpansV1(storeRoot,origin,before,1);}catch(error){if(gone(error))return false;throw error;}
-   for(const event of read.events)if(event.operation==="put")into.add(event.sha256!);
+   for(const event of read.events){if(event.operation==="put")into.add(event.sha256!);else if(event.operation==="delete"&&typeof event.base==="string")into.add(event.base);}
    cursors[origin]=read.cursor;
    if(read.cursor.segment===before.segment&&read.cursor.bytes===before.bytes)break;
   }
@@ -189,6 +192,7 @@ export async function compactV1(storeRoot:string,originId:string,retentionDays:n
  if(options.collectBlobs===true){
   const referenced=new Set<string>(),seen={...folded.cursors};
   for(const entry of folded.manifest.values())if(entry.operation==="put")referenced.add(entry.sha256!);
+  await trashHashesV1(storeRoot,now(),sha=>{referenced.add(sha);});
   const prefixes=(await readdir(store.blobs).catch(()=>[] as string[])).filter(name=>/^[0-9a-f]{2}$/u.test(name));
   let done=0,syncing:Promise<void>=Promise.resolve();
   const refresh=():Promise<void>=>syncing=syncing.then(async()=>{if(!await referencesSinceV1(storeRoot,seen,referenced))incomplete=true;});
@@ -286,9 +290,9 @@ export async function verifyV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink
  await pool(indexes(found.length),settings.concurrency,async index=>{
   pace();
   const entry=found.at(index),path=entry.path;
-  let sha:string|undefined;
+  let sha:string|undefined,bytes=0;
   if(entry.kind==="file"){
-   try{sha=(await hashFileV1(absolute(settings.worktree,path))).sha256;}catch(error){if(!gone(error))throw error;}
+   try{({sha256:sha,bytes}=await hashFileV1(absolute(settings.worktree,path)));}catch(error){if(!gone(error))throw error;}
    if(++hashed%500===0)sink({version:1,event:"progress",stage:"verify",done:hashed,total});
   }
   const id=book.find(path),operation=id===undefined?undefined:manifest.operationAt(id);
@@ -297,7 +301,10 @@ export async function verifyV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink
   if(operation===undefined||operation==="delete")drift.push({path,kind:"extra-local",expected:"absent"});
   else if(operation==="link"){
    if(entry.kind!=="link"||entry.target!==manifest.targets.get(id!))drift.push({path,kind:"target",expected:manifest.targets.get(id!),actual:entry.target??"file"});else bad=false;
-  }else if(entry.kind!=="file"||sha===undefined||!manifest.shaIs(id!,sha))drift.push({path,kind:"content",expected:manifest.shaAt(id!),actual:sha??"link"});
+  }else if(entry.kind!=="file"||sha===undefined||!manifest.shaIs(id!,sha)){
+   const torn=sha!==undefined&&tornVerdictV1({operation:"put",bytes:manifest.bytes[id!],sha256:manifest.shaAt(id!)},{bytes,sha256:sha,zero:await zeroFileV1(absolute(settings.worktree,path)).catch(()=>false)})==="restore";
+   drift.push({path,kind:torn?"torn":"content",expected:manifest.shaAt(id!),actual:sha??"link"});
+  }
   else bad=false;
   if(bad){if(id!==undefined)drifted.mark(id);return;}
   if(!files.live(id!)||queue.hasId(id!)||files.operationAt(id!)==="delete")return;
@@ -379,7 +386,8 @@ export async function statusV1(options:ReplicaOptionsV1,deep:boolean=false,signa
  }
  const stage=await gitStateV1(settings.worktree),health=await stageHealthV1(settings.worktree),git:StatusReportV1["git"]=await resolveGitV1()===null?{shared:false,reason:"no-git",indexTree:null}:!stage.present?{shared:false,reason:"no-repository",indexTree:null}:!tables.files.has(INDEX_BASE_V1)?{shared:false,reason:"waiting-for-base",indexTree:stage.indexTree}:health.reason!==null?{shared:false,reason:health.reason,indexTree:stage.indexTree,...health.waitingFor===undefined?{}:{waitingFor:health.waitingFor}}:{shared:true,reason:"shared",indexTree:stage.indexTree};
  const access=reachable?await readAccessV1(settings.storeRoot,settings.originId):undefined;
- const report:StatusReportV1={...access===undefined?{}:{access},version:1,originId:settings.originId,groupId:settings.groupId,storeRoot:settings.storeRoot,reachable,daemon:{running:held!==undefined&&!held.stale||pulse!==undefined,pid:held!==undefined&&!held.stale&&held.pid>0?held.pid:pulse?.pid??null,...pulse!==undefined&&pulse.lagMs>=5000?{busySeconds:Math.floor(pulse.lagMs/1000)}:{}},...pulse===undefined?{}:{code:{source:pulse.source,phase:pulse.phase}},sync,files:tables.files.size-tables.files.count("delete"),queue:{incoming:tables.queue.size,outgoing},lost:await countFiles(paths.lost),refused:refusedCount?.length??null,refusedPaths:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,git,origins,latency:reachable?(await readAttestationV1(settings.storeRoot,settings.originId))?.latency??null:null,retired:own?.retired===true?{by:own.by,reason:own.reason,wallMs:own.wallMs}:null,health:beat===undefined||!(held!==undefined&&!held.stale||pulse!==undefined)?null:{wallMs:beat.wallMs,store:beat.store,storeSinceMs:beat.storeSinceMs,code:beat.code,pending:beat.pending,failures:beat.failures,trust:beat.trust,...beat.sidecars===undefined?{}:{sidecars:beat.sidecars}},store:reachable?await storeReportV1(settings.storeRoot,settings.compaction,settings.now(),signal,deep).catch(()=>null):null,...await readBootstrapRecord(settings.worktree)};
+ const space=await (settings.space??readApplySpaceV1)(settings.worktree).catch(()=>undefined),verdict=space===undefined?undefined:judgeApplyV1(space),disk:StatusReportV1["disk"]=verdict===undefined||verdict.reserve===0?null:{freeBytes:Math.max(0,Math.floor(verdict.free)),reserveBytes:verdict.reserve,short:verdict.short};
+ const report:StatusReportV1={...access===undefined?{}:{access},version:1,originId:settings.originId,groupId:settings.groupId,storeRoot:settings.storeRoot,reachable,daemon:{running:held!==undefined&&!held.stale||pulse!==undefined,pid:held!==undefined&&!held.stale&&held.pid>0?held.pid:pulse?.pid??null,...pulse!==undefined&&pulse.lagMs>=5000?{busySeconds:Math.floor(pulse.lagMs/1000)}:{},...pulse?.memory===undefined?{}:{memory:pulse.memory}},...pulse===undefined?{}:{code:{source:pulse.source,phase:pulse.phase}},sync,files:tables.files.size-tables.files.count("delete"),queue:{incoming:tables.queue.size,outgoing},disk,lost:await countFiles(paths.lost),refused:refusedCount?.length??null,refusedPaths:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,git,origins,latency:reachable?(await readAttestationV1(settings.storeRoot,settings.originId))?.latency??null:null,retired:own?.retired===true?{by:own.by,reason:own.reason,wallMs:own.wallMs}:null,health:beat===undefined||!(held!==undefined&&!held.stale||pulse!==undefined)?null:{wallMs:beat.wallMs,store:beat.store,storeSinceMs:beat.storeSinceMs,code:beat.code,pending:beat.pending,failures:beat.failures,trust:beat.trust,...beat.sidecars===undefined?{}:{sidecars:beat.sidecars},...beat.findings===undefined?{}:{findings:beat.findings}},store:reachable?await storeReportV1(settings.storeRoot,settings.compaction,settings.now(),signal,deep).catch(()=>null):null,...await readBootstrapRecord(settings.worktree)};
  if(report.store!==null)requireCompactionShapeV1("Store",report.store,"Closed compaction store report required");
  requireReplicaShapeV1("Status",report,"Closed replica status required");
  return report;

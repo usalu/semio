@@ -5,7 +5,7 @@ import {readFreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️pro
 import {processTableSnapshot} from "../../../../🏃️process/📋️process-table/🟦️.ts";
 import {readConcurrentPointersV1,writeConcurrentPointerV1} from "../🚦️concurrent/💾️storage/🟦️.ts";
 import {sealConcurrentPointerV1} from "../🚦️concurrent/🟦️.ts";
-import {dependencyBindingsNeutralV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,type DependencyBindingV1} from "../🔗️consumers/🟦️.ts";
+import {dependencyBindingsNeutralV1,dependencyConsumerIdV1,dependencyGenerationProvidersV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,readDependencyConsumersV1,unbindDependencyLinksV1,type DependencyBindingV1} from "../🔗️consumers/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** ♻️ The closed rules of the collection: where holds and generations live, how long a superseded, retained or unfinished generation rests before it may go, the free fraction of the image below which the rest shrinks to nothing, and how many entries one removal batch deletes. */
@@ -158,6 +158,13 @@ export function dependencyGenerationsInUseV1(keys:readonly string[],commands:()=
  return new Set(keys.filter(key=>new RegExp(marker+key+"(?![a-f0-9])","u").test(text)));
 }
 
+/** 🤝️ Removes from the retirements every generation that a generation which stays links into, transitively (a link of a current, held, bound or not yet due generation, through scope folders too, must never be left dangling by the collection of its provider). */
+function keepProviderGenerationsV1(storeRoot:string,entries:readonly string[],retire:readonly DependencyGenerationRetirementV1[]):readonly DependencyGenerationRetirementV1[]{
+ const doomed=new Set(retire.map(row=>row.key)),pending=entries.filter(key=>!doomed.has(key));
+ while(pending.length)for(const provider of dependencyGenerationProvidersV1(storeRoot,pending.pop()!))if(doomed.delete(provider))pending.push(provider);
+ return retire.filter(row=>doomed.has(row.key));
+}
+
 /** 🗺️ Plans one collection, optionally preserving dead holds for a read-only observation. Refuses when pointers, bindings or the process table cannot prove a candidate unused. */
 export function planDependencyGenerationCollectionV1(storeRoot:string,options:DependencyGenerationPlanOptionsV1={}):DependencyGenerationCollectionPlanV1{
  const now=(options.now??Date.now)(),generations=join(storeRoot,policy.generationDirectory),pressure=(options.freeFraction??(()=>volumeFreeFraction(storeRoot)))()<policy.pressureFreeFraction;
@@ -174,7 +181,7 @@ export function planDependencyGenerationCollectionV1(storeRoot:string,options:De
  }
  const held=readHeldDependencyGenerationsV1(storeRoot,options.alive,options.readOnly===true),due=planDependencyGenerationRetirementV1({generations:facts,current:pointers.current.filter(key=>!deadKeys.has(key)),retained:pointers.retained.filter(row=>!deadKeys.has(row.key)),held,bound,pressure}),used=dependencyGenerationsInUseV1(due.map(row=>row.key),options.commands);
  if(used===undefined)return{retire:[],dead:[],tombstones,kept:facts.length,pressure,refused:"no readable process table"};
- const all=due.filter(row=>!used.has(row.key)),retire=all.filter(row=>options.only===undefined||options.only.has(row.key));
+ const all=keepProviderGenerationsV1(storeRoot,entries,due.filter(row=>!used.has(row.key))),retire=all.filter(row=>options.only===undefined||options.only.has(row.key));
  return{retire,dead:dead.filter(row=>retire.some(item=>item.key===row.key)),deadConsumers:facts0.dead,tombstones,kept:facts.length-retire.length,pressure};
 }
 
@@ -274,10 +281,24 @@ export async function collectUnpinnedDependencyGenerationsV1(storeRoot:string,op
  }finally{release();}
 }
 
-/** 🕳️ Names the first visible top-level entry of a bound `node_modules` directory that does not resolve (a link whose target is gone), or `undefined` when every one resolves: a cheap physical walk that no receipt or hash may replace. Hidden entries (`.bin`, `.cache`) are not part of the resolution contract. */
-export function danglingDependencyEntryV1(directory:string):string|undefined{
- for(const name of readdirSync(directory).sort()){if(name.startsWith("."))continue;try{statSync(join(directory,name));}catch{return name;}}
+/** 🕳️ Names the first visible entry of a bound `node_modules` directory that does not resolve (a link whose target is gone), or `undefined` when every one resolves: a cheap physical walk, bounded to `maximumEntries` entries, that looks at the top-level entries and at the children of scope folders (`@types/react-dom`) and that no receipt or hash may replace. Hidden entries (`.bin`, `.cache`) are not part of the resolution contract. */
+export function danglingDependencyEntryV1(directory:string,maximumEntries:number=1<<16):string|undefined{
+ let budget=maximumEntries;
+ const gone=(path:string):boolean=>{budget--;try{statSync(path);return false;}catch{return true;}};
+ for(const name of readdirSync(directory).sort()){
+  if(name.startsWith(".")||budget<=0)continue;
+  if(gone(join(directory,name)))return name;
+  if(!name.startsWith("@"))continue;
+  let children:string[]=[];try{children=readdirSync(join(directory,name)).sort();}catch{}
+  for(const child of children)if(!child.startsWith(".")&&budget>0&&gone(join(directory,name,child)))return join(name,child);
+ }
  return undefined;
+}
+
+/** 🩹️ Unbinds every recorded link of a checkout that resolves to a `node_modules` holding an entry that does not resolve (a provider generation that was reclaimed), so the next synchronization relinks it to a generation that is whole instead of reporting the binding ready. Returns the removed links. */
+export function unbindUnresolvedDependencyLinksV1(storeRoot:string,workspace:string):readonly string[]{
+ const root=resolve(workspace),id=dependencyConsumerIdV1(root),links=readDependencyConsumersV1(storeRoot).consumers.find(row=>row.id===id)?.value.rows.flatMap(row=>row.links)??[];
+ return unbindDependencyLinksV1(storeRoot,root,links.filter(link=>{try{return danglingDependencyEntryV1(realpathSync(join(root,...link.split("/"))))!==undefined;}catch{return false;}}));
 }
 
 export type DependencyGenerationDiscardV1=Readonly<{receipts:number;generations:number}>;

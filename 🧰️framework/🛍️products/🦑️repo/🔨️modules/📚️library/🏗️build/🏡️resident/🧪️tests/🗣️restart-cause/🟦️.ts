@@ -32,6 +32,13 @@ test("the cause of a worker is the line of its last words that names the error, 
  expect(workerCauseV1("error: "+"x".repeat(1000)).length).toBeLessThanOrEqual(300);
 });
 
+test("the runtime's version footer and stack frames never stand for the cause of a crashed worker",()=>{
+ expect(workerCauseV1("Bun v1.4.2 (macOS arm64)\n")).toBe("");
+ expect(workerCauseV1("  at run (/w/a.ts:1:2)\n  at main (/w/b.ts:3:4)\nBun v1.4.2 (macOS arm64)\n")).toBe("at main (/w/b.ts:3:4)");
+ expect(workerCauseV1("let me out\nat run (/w/a.ts:1:2)\nBun v1.4.2 (macOS arm64)\n")).toBe("let me out");
+ expect(workerCauseV1("panic(main thread): reached unreachable code\n  at x (/w/a.ts:1:1)\nBun v1.4.2 (macOS arm64)\n")).toBe("panic(main thread): reached unreachable code");
+});
+
 for(const vector of corpus)test("an ordinary slice exit preserves worker evidence "+(vector.cause||"when silent"),async()=>{
  const directory=mkdtempSync(join(tmpdir(),"slice-exit-")),logs:string[]=[],{pool,run,started}=harness([{exit:vector.exit,tail:vector.stderr}]);
  try{
@@ -40,7 +47,7 @@ for(const vector of corpus)test("an ordinary slice exit preserves worker evidenc
   await settleFailureMirrorV1(environment);
   const refusal=failureRefusalV1(error,{log:(_event:string,text?:string)=>{logs.push(String(text));},logPath:"/fixture/host.log",environment});
   const block=readFileSync(join(directory,"v1","origins","fixture","service-failure.txt"),"utf8");
-  expect(error.exit).toBe(vector.exit);expect(error.restart).toBe(false);expect(error.message).toBe("Slice worker exited with code "+vector.exit);
+  expect(error.exit).toBe(vector.exit);expect(error.restart).toBe(false);expect(error.message).toBe(`failed build.resident.slice-worker-exited-with-code {"code":"${vector.exit}","value":""}`);
   expect(started).toHaveLength(1);expect(refusal.key).toBe("internal");
   if(vector.cause){
    expect(refusal.fields.message).toContain(vector.cause);
@@ -48,7 +55,7 @@ for(const vector of corpus)test("an ordinary slice exit preserves worker evidenc
    expect(block).toContain("worker cause: "+vector.cause);
   }else{
    expect(block).not.toContain("worker cause:");
-   expect(refusal.fields.message).toBe("Error: Slice worker exited with code "+vector.exit);
+   expect(refusal.fields.message).toBe("RepoError: "+error.message);
   }
  }finally{await pool.close();rmSync(directory,{recursive:true,force:true});}
 });

@@ -48,10 +48,22 @@ impl RetainedValueCursor {
         let copy_bytes = if self.pending.is_some() { size_of::<(u64, u8)>() } else if !self.stack.is_empty() { size_of::<Expect>() } else { 0 };
         RetirementDemand { copy_bytes, release_bytes: if copy_bytes == 0 { self.stack_allocation_bytes() } else { 0 }, depth: 1, ..Default::default() }
     }
+    /// 🪣️ Stack frames one level of declared depth reserves: the whole stack is one backing, so its release is one indivisible step.
+    const FRAMES_PER_DEPTH: usize = 8;
+
+    /// 🥞️ Bytes of the one stack backing a parse bounded to `max_depth` reserves and, once retired, releases whole.
+    pub const fn stack_bytes_for_depth(max_depth: u16) -> usize { max_depth as usize * Self::FRAMES_PER_DEPTH * size_of::<Expect>() }
+
+    /// 🔻️ The deepest nesting whose [`Self::stack_bytes_for_depth`] backing a release grant of `release_bytes` retires in one step.
+    pub const fn depth_for_release(release_bytes: usize) -> u16 {
+        let depth = release_bytes / (Self::FRAMES_PER_DEPTH * size_of::<Expect>());
+        if depth > u16::MAX as usize { u16::MAX } else { depth as u16 }
+    }
+
     pub fn try_new(limits: PackLimits, maximum_allocation_bytes: usize) -> Result<Self, PackRefusal> {
         if limits.max_depth == 0{return Err(PackRefusal::LimitExceeded{kind:ValueRefusalKind::DepthLimit,limit:"retained value depth credits"});}
         if limits.max_items == 0{return Err(PackRefusal::LimitExceeded{kind:ValueRefusalKind::WorkLimit,limit:"retained value item credits"});}
-        let maximum_frames = usize::from(limits.max_depth).checked_mul(8).ok_or(PackRefusal::LimitExceeded{kind:ValueRefusalKind::OwnershipLimit,limit:"retained value stack"})?;
+        let maximum_frames = usize::from(limits.max_depth).checked_mul(Self::FRAMES_PER_DEPTH).ok_or(PackRefusal::LimitExceeded{kind:ValueRefusalKind::OwnershipLimit,limit:"retained value stack"})?;
         let requested = maximum_frames.checked_mul(size_of::<Expect>()).ok_or(PackRefusal::LimitExceeded{kind:ValueRefusalKind::OwnershipLimit,limit:"retained value stack allocation"})?;
         if maximum_allocation_bytes == 0 || maximum_allocation_bytes > isize::MAX as usize || requested > maximum_allocation_bytes {
             return Err(PackRefusal::LimitExceeded{kind:ValueRefusalKind::OwnershipLimit,limit:"retained value stack allocation credits"});

@@ -131,11 +131,33 @@ def container_handler(ctx):
     return Outcome(table)
 
 
+def standalone_handler(ctx):
+    """📥️ Reproduce standalone import losses from the XML contents."""
+    from semio_repo_test import Outcome
+
+    container = __import__("io").BytesIO(ctx.input_bytes(next(uri for uri in ctx.step_input_uris() if uri.endswith(".bcf"))))
+    return Outcome(standalone_report(container))
+
+
+def standalone_report(container):
+    """🔎️ Project the standalone import using only the archive XML."""
+    table, problems = report(container)
+    if problems:
+        raise AssertionError("; ".join(problems))
+    dropped = sum(len(row["selection"]) for row in table.values())
+    issues = {title: {"comments": sorted(comment["text"] for comment in row["comments"]), "selection": 0, "isolate": 0} for title, row in table.items()}
+    warnings = [f"{dropped} selected component(s) name no element of the model and were dropped."] if dropped else []
+    dropped_isolate = sum(len(row["isolate"]) for row in table.values())
+    if dropped_isolate:
+        warnings.append(f"{dropped_isolate} isolated component(s) name no element of the model and were dropped.")
+    return {"issues": issues, "warnings": warnings}
+
+
 def adapter():
     """🧭️ Registration in the ORACLE role only, by the feature's scenario id."""
     from semio_repo_test import Adapter
 
-    return Adapter("python").oracle("export-bcf-frame", container_handler)
+    return Adapter("python").oracle("export-bcf-frame", container_handler).oracle("import-bcf-standalone", standalone_handler)
 
 
 # endregion 🔖️Handlers
@@ -143,6 +165,13 @@ def adapter():
 
 def main(arguments):
     command, container = arguments[0], Path(arguments[1])
+    if command == "standalone":
+        result = standalone_report(container)
+        expected = json.loads(container.with_name("standalone.json").read_text(encoding="utf-8"))
+        if result != expected:
+            raise AssertionError((result, expected))
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
     table, problems = report(container)
     if command == "report":
         print(json.dumps(table, indent=2, ensure_ascii=False))

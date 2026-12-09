@@ -155,9 +155,9 @@ mod original_change_laws{
   let law:serde_json::Value=serde_json::from_str(include_str!("donor.json")).unwrap();
   for row in law["cases"].as_array().unwrap(){
    let mut source=protocol::FoldChange{id:row["id"].as_str().unwrap().into(),edit_ids:row["editIds"].as_array().unwrap().iter().map(|id|id.as_str().unwrap().into()).collect(),description:row["description"].as_str().map(str::to_owned),saved_at:row["savedAt"].as_str().unwrap().into()};
-   let id=source.id.as_ptr();let ids=source.edit_ids.as_ptr();let saved=source.saved_at.as_ptr();let description=source.description.as_ref().map(String::as_ptr);
+   let id=source.id.as_ptr();let ids=source.edit_ids.as_ptr();let saved=source.saved_at.as_ptr();let description=source.description.as_ref().map(|text|text.as_ptr());
    let value=take_change(&mut source);assert!(source.id.is_empty()&&source.edit_ids.is_empty()&&source.description.is_none()&&source.saved_at.is_empty());
-   assert_eq!(value.id.as_ptr(),id);assert_eq!(value.edit_ids.as_ptr(),ids);assert_eq!(value.saved_at.as_ptr(),saved);assert_eq!(value.description.as_ref().map(String::as_ptr),description);
+   assert_eq!(value.id.as_ptr(),id);assert_eq!(value.edit_ids.as_ptr(),ids);assert_eq!(value.saved_at.as_ptr(),saved);assert_eq!(value.description.as_ref().map(|text|text.as_ptr()),description);
    assert_eq!(serde_json::json!({"id":value.id,"editIds":value.edit_ids,"description":value.description,"savedAt":value.saved_at}),*row);
    restore_change(&mut source,value);assert_eq!(source.id.as_ptr(),id);assert_eq!(source.edit_ids.as_ptr(),ids);assert_eq!(source.saved_at.as_ptr(),saved);
   }

@@ -49,8 +49,10 @@
     "soft": {
       "areas": [
         "unit-cache",
-        "cargo-store"
+        "cargo-store",
+        "source-snapshots"
       ],
+      "runMaximumMilliseconds": 900000,
       "minimumReclaimBytes": 10737418240,
       "cooldownMilliseconds": 300000,
       "settleMilliseconds": 30000,
@@ -58,6 +60,7 @@
     },
     "hard": {
       "areas": [],
+      "runMaximumMilliseconds": 180000,
       "minimumReclaimBytes": 21474836480,
       "cooldownMilliseconds": 15000,
       "settleMilliseconds": 5000,
@@ -65,7 +68,6 @@
     }
   },
   "usefulBytes": 268435456,
-  "runMaximumMilliseconds": 3600000,
   "lineMaximumCharacters": 240,
   "state": {
     "file": "disk-watermark.json",
@@ -108,15 +110,42 @@
       "rust": [
         "unit-cache",
         "cargo-store"
+      ],
+      "dependencies": [
+        "remote-execution-worker"
+      ],
+      "graph": [
+        "graph-inference",
+        "graph-closures",
+        "graph-derived-nodes",
+        "graph-stat-index",
+        "graph-lock-closures",
+        "graph-generations"
+      ],
+      "products": [
+        "compile-cache-products",
+        "bazel-actions",
+        "bazel-workspaces",
+        "bazel-outputs",
+        "bazel-pool",
+        "semio-actions",
+        "fleet-cache-index"
+      ],
+      "tools": [
+        "nx-tooling"
+      ],
+      "diagnostics": [
+        "test-runs"
       ]
     },
-    "compactMinimumBytes": 8589934592,
-    "compactMinimumPercent": 20,
+    "compactMinimumBytes": 1073741824,
+    "compactMinimumPercent": 5,
     "compactArguments": [
       "cache",
       "gc",
       "--idle"
     ],
+    "compactRunMaximumMilliseconds": 600000,
     "growTargets": {
       "rust": "repo-cache-reset:cache-grow-rust"
     },
@@ -149,5 +178,31 @@
     ],
     "minimumReclaimFiles": 100000,
     "usefulFiles": 20000
+  },
+  "floor": {
+    "engageBelow": {
+      "basisPoints": 1000,
+      "minimumBytes": 17179869184,
+      "maximumBytes": 103079215104
+    },
+    "lookaheadSharePercent": 25,
+    "lookaheadMaximum": {
+      "basisPoints": 500,
+      "minimumBytes": 4294967296,
+      "maximumBytes": 25769803776
+    },
+    "compactBeforeEvict": true,
+    "sparseImages": [
+      {
+        "id": "overlay",
+        "backing": "{home}/.lv.asif",
+        "mount": "{home}/.lv"
+      },
+      {
+        "id": "cas",
+        "backing": "{home}/.cache/semio/cas.dmg",
+        "mount": "{home}/.cache/semio/cas"
+      }
+    ]
   }
 }

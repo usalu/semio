@@ -72,6 +72,6 @@ test("a staged entry resolves to the same authored owner inside the authorized w
  const canonical=join(workspace,...directory);
  expect(authoredTypeScriptPackageRootV1(join(implementation,...directory),implementation,workspace)).toBe(canonical);
  expect(authoredTypeScriptPackageRootV1(canonical,implementation,workspace)).toBe(canonical);
- expect(()=>authoredTypeScriptPackageRootV1(join(outside,...directory),implementation,workspace)).toThrow("escapes its authorized roots");
- expect(()=>authoredTypeScriptPackageRootV1("artifacts/bitmap",implementation,workspace)).toThrow("Absolute TypeScript package roots required");
+ expect(()=>authoredTypeScriptPackageRootV1(join(outside,...directory),implementation,workspace)).toThrow("typescript-package-entry-escapes-its-authorized-roots");
+ expect(()=>authoredTypeScriptPackageRootV1("artifacts/bitmap",implementation,workspace)).toThrow("absolute-typescript-package-roots-required");
 });

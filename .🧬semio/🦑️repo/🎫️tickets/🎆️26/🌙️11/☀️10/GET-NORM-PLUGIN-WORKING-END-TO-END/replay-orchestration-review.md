@@ -1,0 +1,9 @@
+# Signed Replay Orchestration Review
+
+The full release runner starts one five-component private server under a 768 MB service reservation before requesting a separate 2048 MB browser reservation. The server therefore remains resident while browser admission queues. It checks three five-route batches, retries each at most three times, requires five named route passes per batch and the EN 1992 remedy pass, and makes server cleanup failure fail the run.
+
+The grouped runner admits the server and browser together under one 1792 MB reservation. It validates the selected cohort and route IDs, waits for the server's own ready marker and an HTML response, observes either child exiting, propagates the browser exit, and closes both children. It does not itself enforce the full runner's named-pass counts or three-attempt retry policy. Those checks must wrap each grouped invocation before treating its zero exit as release evidence; the route union must cover all 15 exactly and the Structural group must include the EN 1992 remedy.
+
+Each scoped staging run checks the chosen signed component against the retained source and receipt; successful scoped runs may be reused as per-component route evidence only while their source cut, signed bytes, live host and test revision remain the same and their recorded outcomes and cleanup are intact. Scoped runs cannot demonstrate that all five coexist in a single private runtime. Keep a full-cohort server startup and receipt/closure check as a separate integration gate; retain the full all-route replay if single-origin coexistence throughout the browser journeys is part of the required release contract. Do not equate aggregate scoped successes with that stronger result.
+
+Neither runner was launched for this review. A change to grouped orchestration needs focused tests for skipped routes, exact pass counts, remedy presence, retries and cleanup failure before use as the full release gate.

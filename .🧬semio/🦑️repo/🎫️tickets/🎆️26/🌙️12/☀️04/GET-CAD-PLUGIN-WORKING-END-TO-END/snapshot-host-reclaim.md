@@ -1,0 +1,9 @@
+# Source Snapshot Host Reclaim
+
+The repository-owned snapshot collector is `snapshotPruneV1` in `🏗️build/📸️snapshot/🟦️.ts`. It excludes the persistent incremental lane, takes each candidate lane lease, rechecks identity and last activity, and skips mounted paths. Normal snapshot creation invokes age/surplus and retired-overlay orphan collection; policy is 8 hours and at most six lanes. Orphan pruning also preserves live roots, held leases, mounts and recently touched entries. These are owner protections, not a measured list of what is reclaimable.
+
+The explicit inode route is `repo cache gc --resource=inodes --reclaim=<positive-count> --area=source-snapshots`. It targets that many additional free inodes on the snapshot base volume and prunes quiet idle lanes oldest first, remeasuring after each. `repo cache gc --dry-run --resource=inodes --reclaim=<positive-count> --area=source-snapshots` previews ledger collection, but the command explicitly skips the extra snapshot-lane inode pruner in dry-run; it is not an exact preview of lanes subsequently removed. No collection was run.
+
+Byte-pressure pruning is invoked by the host-capacity disk-recovery owner, only when its pressure path and snapshot base are on the same device, the requested free-byte target is not met, and quiet-time and lease checks permit collection. No direct CLI flag for selecting this pressure path was established. Snapshot capture also runs age/surplus pruning automatically. These paths preserve live held snapshots; do not infer every retained source is protected merely by its name.
+
+The `.lv` snapshots occupy the host volume, so eligible removal can return physical host blocks and help the host-space admission for a future Rust image or shard. It does not directly free internal blocks on an already mounted separate Rust image. The reported aggregate is not an eligible-byte measurement, and the inode mode may remove fewer lanes than requested or none.

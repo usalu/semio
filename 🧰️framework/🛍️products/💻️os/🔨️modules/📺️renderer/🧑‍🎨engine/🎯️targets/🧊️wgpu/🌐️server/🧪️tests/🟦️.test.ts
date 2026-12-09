@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import fixture from "./🔣️.json";
 import { wgpuBrowserMounts } from "../🟦️.ts";
-import { createPreparedWgpuConfigurationV1 } from "../🎚️config/🟦️.ts";
+import { createCapturedWgpuConfigurationV1, createPreparedWgpuConfigurationV1 } from "../🎚️config/🟦️.ts";
 import { ServeScript } from "../📜️script.ts";
 
 test("held routes use the declared source and captured product roots", () => {
@@ -20,4 +20,15 @@ test("unissued cuts and mismatched overlay roots are refused", async () => {
   const script = Object.create(ServeScript.prototype) as ServeScript;
   await expect(script.runWithPreparedCutV1([], {} as never, {} as never)).rejects.toThrow();
   expect(() => createPreparedWgpuConfigurationV1({ rootFor: path => path, openFile: () => undefined }, "generation3d", { workspace: "/original", executionRoot: "/wrong", sourceDigest: "a".repeat(64), fontsRoot: "/fonts", rendererRoot: "/renderer" })).toThrow();
+});
+
+test("a run source asks for its digest-keyed renderer root and the live root otherwise", () => {
+  const asked: string[] = [];
+  const capture = { rootFor: (path: string) => { asked.push(path); return path; }, openFile: () => undefined };
+  expect(() => createCapturedWgpuConfigurationV1(capture, "generation3d")).toThrow("Missing prepared WGPU artifact");
+  const live = asked[0]!;
+  asked.length = 0;
+  expect(() => createCapturedWgpuConfigurationV1(capture, "generation3d", "/products/renderer/keyed/wasm")).toThrow("Missing prepared WGPU artifact");
+  expect(asked[0]).toBe("/products/renderer/keyed/wasm");
+  expect(live).not.toBe("/products/renderer/keyed/wasm");
 });

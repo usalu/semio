@@ -21,6 +21,9 @@
     },
     "readers": {
      "timeoutMilliseconds": 5000,
+     "interactiveMilliseconds": 400,
+     "observeMilliseconds": 50,
+     "interactiveReaders": ["backlog", "broken", "cas", "fleet", "generation", "health", "memory", "rates", "sealed", "storage", "workers"],
      "maximumBuildOwners": 64,
      "maximumMemoryRecordBytes": 262144,
      "mappingFreshSeconds": 600
@@ -266,9 +269,15 @@
       "maximumBuildOwners",
       "mappingFreshSeconds",
       "maximumMemoryRecordBytes",
-      "timeoutMilliseconds"
+      "timeoutMilliseconds",
+      "interactiveMilliseconds",
+      "interactiveReaders",
+      "observeMilliseconds"
      ],
      "properties": {
+      "interactiveMilliseconds": {"type": "integer", "minimum": 1},
+      "observeMilliseconds": {"type": "integer", "minimum": 1},
+      "interactiveReaders": {"type": "array", "items": {"type": "string"}},
       "mappingFreshSeconds": {"type": "integer", "minimum": 1},
       "maximumMemoryRecordBytes": {
        "type": "integer",
@@ -1147,6 +1156,10 @@
      "en": "The reader did not answer within {seconds} s",
      "de": "Der Leser antwortete nicht innerhalb von {seconds} s"
     },
+    "error.budget": {
+     "en": "The reader did not answer within {seconds} s, so it was skipped instead of awaited (the summary reads for at most that long; --detail or --section waits longer)",
+     "de": "Der Leser antwortete nicht innerhalb von {seconds} s, daher wurde er übersprungen statt abgewartet (die Zusammenfassung liest höchstens so lange; --detail oder --section wartet länger)"
+    },
     "error.limit": {
      "en": "--limit requires an integer from 1 to {maximum}",
      "de": "--limit verlangt eine ganze Zahl von 1 bis {maximum}"
@@ -1156,16 +1169,16 @@
      "de": "Der Flottenbericht verletzt sein eigenes Schema: {details}"
     },
     "scheduler": {
-     "en": "Scheduler: {running} running, {queued} queued, {reserved} of {budget} MB reserved, {shared} shared request(s){longest}",
-     "de": "Planer: {running} laufen, {queued} warten, {reserved} von {budget} MB reserviert, {shared} geteilte Anfrage(n){longest}"
+     "en": "Scheduler dispatch: {running} dispatched, {queued} in scheduler queue, {reserved} of {budget} MB dispatch budget reserved, {shared} shared request(s){longest}",
+     "de": "Planerzuweisung: {running} zugewiesen, {queued} in Planerwarteschlange, {reserved} von {budget} MB Planerbudget reserviert, {shared} geteilte Anfrage(n){longest}"
     },
     "scheduler.longest": {
-     "en": ", longest wait {waited}",
-     "de": ", längste Wartezeit {waited}"
+     "en": ", longest scheduler queue wait {waited}",
+     "de": ", längste Planerwartezeit {waited}"
     },
     "scheduler.run": {
-     "en": "  run {key} [{agents}] {reserve} MB, {run}{progress}{stopping}",
-     "de": "  läuft {key} [{agents}] {reserve} MB, {run}{progress}{stopping}"
+     "en": "  dispatched {key} [{agents}] {reserve} MB dispatch budget, {run} since dispatch{progress}{stopping}",
+     "de": "  zugewiesen {key} [{agents}] {reserve} MB Planerbudget, seit {run} zugewiesen{progress}{stopping}"
     },
     "scheduler.progress": {
      "en": " ({phase} {done}/{total})",
@@ -1176,8 +1189,8 @@
      "de": ", wird gestoppt"
     },
     "scheduler.queued": {
-     "en": "  #{position} {key} [{agents}] {reserve} MB, {priority}, depth {depth}, waiting {waited}",
-     "de": "  #{position} {key} [{agents}] {reserve} MB, {priority}, Tiefe {depth}, wartet {waited}"
+     "en": "  scheduler queue #{position} {key} [{agents}] {reserve} MB dispatch budget, {priority}, depth {depth}, waiting {waited}",
+     "de": "  Planerwarteschlange #{position} {key} [{agents}] {reserve} MB Planerbudget, {priority}, Tiefe {depth}, wartet {waited}"
     },
     "fleet": {
      "en": "Fleet of machines: {machines} reporting, {queued} queued and {executing} executing at the scheduler; {offloadedIn} units offloaded, {offloadedOut} requested, {refused} refused, {declined} declined, {retried} rescheduled",
@@ -1236,8 +1249,8 @@
      "de": "  Beanspruchungen: {active} aktiv, {waiting} wartend, älteste {oldest}"
     },
     "scheduler.agent": {
-     "en": "  agent {agent}: {running} running, {queued} queued, {served} served ({percent}%)",
-     "de": "  Agent {agent}: {running} laufen, {queued} warten, {served} bedient ({percent}%)"
+     "en": "  agent {agent}: {running} dispatched, {queued} in scheduler queue, {served} served ({percent}%)",
+     "de": "  Agent {agent}: {running} zugewiesen, {queued} in Planerwarteschlange, {served} bedient ({percent}%)"
     }
    }
   },
@@ -5510,7 +5523,19 @@
     "refused": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
    }
   },
-  "NativeBacklogReadPolicy": {"const":{"maximumEntries":2048,"maximumOrigins":512,"parallelism":4,"maximumSegmentsPerOrigin":16384,"maximumSegmentBytes":8388608,"segmentReadBlockBytes":131072,"maximumEventsPerOrigin":8192,"maximumEvents":65536,"maximumPathBytes":1024,"maximumCacheBytes":8388608,"maximumCachedSegments":512}},
+  "NativeBacklogReadPolicy": {"const":{"maximumEntries":2048,"maximumOrigins":512,"parallelism":16,"maximumSegmentsPerOrigin":16384,"maximumSegmentBytes":8388608,"segmentReadBlockBytes":131072,"maximumEventsPerOrigin":8192,"maximumEvents":65536,"maximumPathBytes":1024,"maximumCacheBytes":8388608,"maximumCachedSegments":512,"maximumModelBytes":67108864,"maximumStatusBytes":1048576,"statusFreshMilliseconds":60000}},
+  "ReplicaStatusRecord": {
+   "description": "The local status record of the replica backlog, `.cache/f/replica-status.json`: the facts of the last reading with the time it was made. `source` names the writer (the replica daemon, or the reader that walked the store because the record was missing or stale); `reason` is why the store was read to write it (`fresh` for a daemon record). A record older than `statusFreshMilliseconds` is stale.",
+   "type":"object","additionalProperties":false,"required":["version","source","origin","wallMs","reason","backlog"],
+   "properties":{
+    "version":{"const":1},
+    "source":{"enum":["daemon","reader"]},
+    "origin":{"type":"string","minLength":1,"maxLength":40},
+    "wallMs":{"type":"integer","minimum":0},
+    "reason":{"enum":["fresh","missing","stale","damaged"]},
+    "backlog":{"type":"object","additionalProperties":false,"required":["over","toolOutput"],"properties":{"over":{"type":"array","maxItems":512},"toolOutput":{"type":"array","maxItems":512}}}
+   }
+  },
   "NativeBacklogReading": {
    "oneOf":[
     {"type":"object","additionalProperties":false,"required":["type","origin","events"],"properties":{"type":{"const":"origin"},"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"scannedSegments":{"type":"integer","minimum":0},"reusedSegments":{"type":"integer","minimum":0},"events":{"type":"array","maxItems":8192,"items":{"type":"object","additionalProperties":false,"required":["path","at"],"properties":{"path":{"type":"string"},"at":{"type":"integer","minimum":0},"bytes":{"type":"integer","minimum":0}}}}}},
@@ -5549,7 +5574,7 @@
     {"$ref":"#/definitions/NativeReplicaTailReading"}
    ]
   },
-  "NativeReplicaTailPolicy": {"const":{"maximumInputBytes":131072,"batchPaths":128,"parallelOrigins":4,"maximumWitnessSlots":24,"maximumWitnessBytes":2097152,"maximumWitnessSegments":32}},
+  "NativeReplicaTailPolicy": {"const":{"maximumInputBytes":131072,"batchPaths":128,"parallelOrigins":16,"maximumWitnessSlots":24,"maximumWitnessBytes":2097152,"maximumWitnessSegments":32}},
   "NativeReplicaTailPosition": {"type":"object","additionalProperties":false,"required":["segment","bytes"],"properties":{"segment":{"type":"integer","minimum":0,"maximum":9007199254740991},"bytes":{"type":"integer","minimum":0,"maximum":9007199254740991}}},
   "NativeReplicaGapRequest": {
    "type":"object","additionalProperties":false,"required":["ranges"],

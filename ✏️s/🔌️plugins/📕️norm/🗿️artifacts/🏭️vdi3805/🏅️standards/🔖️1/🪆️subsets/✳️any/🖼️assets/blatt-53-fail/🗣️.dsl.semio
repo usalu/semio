@@ -15,10 +15,7 @@ products [id:TEXT identity:REC title:TABLE sheet:UINT records:TABLE configuratio
 }
 edition-profile={
 }
-correction-as-of=year=2024 month=9 index=
-entries [product-id:TEXT sheet:UINT tags:LIST dn:UINT] {
-  CAB-01 53 [ "Schaltschrank" "Control cabinet" ] _
-}
+correction-as-of=year=2024 month=9
 geometry={
 }
 curves={

@@ -27,8 +27,8 @@ test("the corpus is schema-valid and the sizing rule is closed",()=>{
 test("the growth plan of every corpus row equals the independent oracle, and the hand-checked rows say what the fleet needs",()=>{
  const ours=corpus.growth.map(plan);expect(ours).toEqual(answers.growth);
  const by=(name:string)=>ours[corpus.growth.findIndex(row=>row.name===name)]!;
- expect(by("m12 cargo shard full, host 15 GB")).toMatchObject({action:"grow",targetBytes:25*GiB,deltaBytes:9*GiB});
- expect(by("same but held by cargo")).toMatchObject({action:"wait",reason:"held",targetBytes:25*GiB});
+ expect(by("m12 cargo shard full, host 15 GB")).toMatchObject({action:"grow",targetBytes:27*GiB,deltaBytes:11*GiB});
+ expect(by("same but held by cargo")).toMatchObject({action:"wait",reason:"held",targetBytes:27*GiB});
  expect(by("host keeps 3 GiB")).toMatchObject({action:"refused",reason:"host-short",deltaBytes:0});
  expect(by("at cap")).toMatchObject({action:"none",reason:"at-cap"});expect(by("below threshold").action).toBe("none");
  expect(by("budget room only 2 GiB")).toMatchObject({action:"grow",deltaBytes:2*GiB});expect(by("budget exhausted")).toMatchObject({action:"refused",reason:"budget"});
@@ -53,9 +53,10 @@ test("the lane sizing equals the oracle, lowers the gate of a small host to the 
  expect(ours).toEqual(answers.lane);
  const sized=nativeImageLaneSizingV1(rule,0,[5*GiB,6*GiB,6*GiB,7*GiB]);requireNativeImageShardRuleV1(sized.rule);expect(sized.rule.roots[1]).toEqual(rule.roots[1]);expect(sized.needBytes).toBe(7*GiB);
  const choose=(given:NativeImageShardRuleV1,hostFreeBytes:number)=>nativeImageShardSelectV1({rule:given,platform:"darwin",live:new Map(),path:"u/l/lane1/x",hostFreeBytes});
- expect(choose(rule,21*GiB)).toMatchObject({kind:"refused",reason:"host-free"});
- const small=choose(sized.rule,21*GiB);expect(small).toMatchObject({kind:"birth",capacityBytes:13*GiB});
- const roomy=choose(sized.rule,200*GiB);expect(roomy).toMatchObject({kind:"birth",capacityBytes:32*GiB});
+ const scaled=(given:NativeImageShardRuleV1)=>({...given,volumeBytes:400e9});
+ expect(choose(scaled(rule),21*GiB)).toMatchObject({kind:"refused",reason:"host-free"});
+ const small=choose(scaled(sized.rule),40e9+13*GiB);expect(small).toMatchObject({kind:"birth",capacityBytes:13*GiB});
+ const roomy=choose(scaled(sized.rule),200*GiB);expect(roomy).toMatchObject({kind:"birth",capacityBytes:32*GiB});
  expect(nativeImageLaneSizingV1(rule,0,[]).rule).toBe(rule);
 });
 test("a lane need above what the cap holds with its headroom is cut to it, so the lane is born at the cap instead of being refused for a size it can never have",()=>{
@@ -70,8 +71,8 @@ test("an online stretch runs the closed Linux commands in order, truncates befor
  const calls:string[]=[],image="/x/fixed.img";
  await growNativeImageOnlineV1({image,currentBytes:16*GiB,targetBytes:24*GiB,run:async(program,args)=>{calls.push(program+" "+args.join(" "));return program.endsWith("losetup")&&args[0]==="--associated"?"/dev/loop7\n":"";},extend:(path,bytes)=>{calls.push("extend "+path+" "+bytes);}});
  expect(calls).toEqual(["/usr/sbin/losetup --associated /x/fixed.img --noheadings --output NAME","extend /x/fixed.img "+24*GiB,"/usr/sbin/losetup --set-capacity /dev/loop7","/usr/sbin/resize2fs /dev/loop7"]);
- await expect(growNativeImageOnlineV1({image,currentBytes:16*GiB,targetBytes:16*GiB,run:async()=>"",extend:()=>{}})).rejects.toThrow("Larger aligned");
- await expect(growNativeImageOnlineV1({image,currentBytes:16*GiB,targetBytes:24*GiB,run:async()=>"\n",extend:()=>{calls.push("never");}})).rejects.toThrow("Loop device");
+ await expect(growNativeImageOnlineV1({image,currentBytes:16*GiB,targetBytes:16*GiB,run:async()=>"",extend:()=>{}})).rejects.toThrow("larger-aligned-image-size-required");
+ await expect(growNativeImageOnlineV1({image,currentBytes:16*GiB,targetBytes:24*GiB,run:async()=>"\n",extend:()=>{calls.push("never");}})).rejects.toThrow("loop-device-of-the-image-required");
  expect(calls).not.toContain("never");
  expect(nativeImageGrowthTextV1("en","grown",{image:"a",from:1,to:2,free:3})).toContain("grew from 1 MiB to 2 MiB");expect(nativeImageGrowthTextV1("de","wait",{image:"a",to:2})).toContain("ruhigen Moment");
  for(const key of Object.keys(NATIVE_IMAGE_GROWTH_V1.messages)as(keyof typeof NATIVE_IMAGE_GROWTH_V1.messages)[]){expect(NATIVE_IMAGE_GROWTH_V1.messages[key].en.length).toBeGreaterThan(10);expect(NATIVE_IMAGE_GROWTH_V1.messages[key].de.length).toBeGreaterThan(10);}
@@ -107,7 +108,7 @@ test("an online platform grows without any lease while the image stays mounted a
 const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+": "+row.stderr+row.stdout);return row.stdout;};
 test.skipIf(process.platform!=="darwin")("on macOS a mounted image cannot be stretched (measured), a holder makes the planned growth wait with the image untouched and writable, and a quiet image grows to the planned size with its data and mount intact",async()=>{
  const directory=realpathSync(mkdtempSync(join(testScratchRootV1("growth"),"real-"))),home=nativeImageShardHomeLayoutV1(directory),lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>run(program,args)}),lock=serial();
- const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:2*GiB,headroomPercent:0,hostFreeReservePercent:90,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
+ const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:2*GiB,headroomPercent:0,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
  try{
   mkdirSync(home.mountPoint,{recursive:true});
   const seed=join(directory,"seed");mkdirSync(seed);run("/usr/bin/hdiutil",["create","-size","1280m","-format","UDRW","-nospotlight","-fs","Case-sensitive APFS","-volname","semio","-srcfolder",seed,home.image]);rmSync(seed,{recursive:true});
@@ -160,7 +161,7 @@ test("a planned shrink that fails for another reason raises and logs nothing",as
 });
 test.skipIf(process.platform!=="darwin")("on macOS a real image that declares more than it should is shrunk in place with its files and its mount, and the smaller capacity is logged",async()=>{
  const directory=realpathSync(mkdtempSync(join(testScratchRootV1("growth"),"shrink-real-"))),home=nativeImageShardHomeLayoutV1(directory),lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>run(program,args)}),lock=serial();
- const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:4*GiB,headroomPercent:0,hostFreeReservePercent:90,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
+ const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:4*GiB,headroomPercent:0,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
  try{
   mkdirSync(home.mountPoint,{recursive:true});
   const seed=join(directory,"seed");mkdirSync(seed);run("/usr/bin/hdiutil",["create","-size","1280m","-format","UDRW","-nospotlight","-fs","Case-sensitive APFS","-volname","semio","-srcfolder",seed,home.image]);rmSync(seed,{recursive:true});

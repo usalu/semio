@@ -26,3 +26,13 @@ fn primitive_fixed_array_batches_and_denies_without_moving(){
  }
  assert_eq!(counts,[16,16,1]);assert!(cursor.terminal_is_empty());let demand=OriginalEffectAuthority::<PlainArrayClose<33>>::producer_transfer_demand().unwrap();let grant=bank.loan(1,demand.copy_bytes);let mut producer=None;let(poll,marker)=bank.run(grant,1,|effect|RetainedWorkPoll::Complete(OriginalEffectAuthority::transfer_producer(&mut authority,&&mut cursor,&mut producer,effect)));assert_eq!(marker,None);let RetainedWorkPoll::Complete(turn)=poll else{panic!("producer handback pending")};assert_eq!(bank.take_admitted(),Some(true));bank.post(turn.result.unwrap().unwrap(),grant,(0,0));let copy=std::mem::size_of_val(&producer);let grant=bank.loan(1,copy);let(poll,marker)=bank.run(grant,1,|effect|{assert!(effect.performed(1).unwrap());drop(producer.take());RetainedWorkPoll::Complete(RetainedWorkOutcome::<_,ValueError>{result:Ok(RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}),work:1})});assert_eq!(marker,None);let RetainedWorkPoll::Complete(turn)=poll else{panic!("producer clear pending")};assert_eq!(bank.take_admitted(),Some(true));bank.post(turn.result.unwrap(),grant,(0,0));
 }
+
+/// ❄️ LAW: a fixed array of cold elements is cold itself, so a page of rows retires in one step instead of one per row: it quotes exactly the sum of its elements and releases exactly that.
+#[test]
+fn a_fixed_array_of_cold_elements_is_cold_and_releases_exactly_its_quote(){
+ let texts:[String;3]=[String::with_capacity(8),String::from("ab"),String::new()];let quote:usize=texts.iter().map(String::capacity).sum();
+ assert_eq!(texts.retirement_cold_bytes(),Some(quote));assert_eq!(texts.retirement_cold_release().ok(),Some(quote));
+ assert_eq!([7u8;16].retirement_cold_bytes(),Some(0),"a plain array stays free to drop");
+ let rows:[Option<Vec<String>>;2]=[Some(vec![String::from("row")]),None];let nested=rows.retirement_cold_bytes().expect("a nested cold array is cold");
+ assert_eq!(rows.retirement_cold_release().ok(),Some(nested));
+}

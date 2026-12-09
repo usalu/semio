@@ -1,6 +1,7 @@
 import {lstatSync} from "node:fs";
 import {join} from "node:path";
 import ledger from "../🧬️schema/ledger.json" with {type:"json"};
+import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🧭 Recognizes either reserved native marker, including an incomplete physical store. */
 export function hasPhysicalCapacityStoreV1(directory:string):boolean{
@@ -9,5 +10,5 @@ export function hasPhysicalCapacityStoreV1(directory:string):boolean{
 
 /** 🔐 Keeps the directory-lock publisher outside a store owned by native transactions. */
 export function requireDirectoryCapacityWriterV1(directory:string):void{
- if(hasPhysicalCapacityStoreV1(directory))throw Error("Native capacity ledger requires its physical writer. / Das native Kapazitätsverzeichnis benötigt seinen physischen Schreiber.");
+ if(hasPhysicalCapacityStoreV1(directory))throw refuseProcessV1("failed","build.native-capacity-ledger-requires-its-physical-writer");
 }

@@ -14,6 +14,9 @@ use semio_ui_wgpu_layout::layout::*;
 #[path = "../../../../../🧪️tests/🌳️tree-row-rects/🦀️.rs"]
 mod tree_row_rect_tests;
 
+#[path = "../../../../../🧪️tests/🗜️tree-value-controls/🦀️.rs"]
+mod tree_value_controls_tests;
+
 #[path = "../../../../../🧪️tests/📊️table-row-grid/🦀️.rs"]
 mod table_row_grid_tests;
 

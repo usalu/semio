@@ -3,7 +3,7 @@
 import { screen } from "@testing-library/react";
 import { type Challenge, type Hint, type Sheet, type SheetClassificationTask, type SheetMatchingTask, type SheetSortingTask, type SheetTask } from "@semio-tech/course";
 import { courseText, type CourseLocale } from "@semio-tech/course-react";
-import sheets from "../../🧫️fixtures/🃏️sheet-assembly/🔣️.json";
+import sheets from "../🧫️fixtures/🃏️sheet-assembly/🔣️.json";
 
 export const text = (en: string, de: string) => ({ en, de });
 export const en = courseText("en");

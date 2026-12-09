@@ -10,6 +10,14 @@
         "maxLength": 4096
       }
     },
+    "Invocation": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "string",
+        "maxLength": 4096
+      }
+    },
     "Selectors": {
       "type": "array",
       "maxItems": 256,
@@ -18,11 +26,14 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 4096,
-        "pattern": "^profile\\.(prototype|release)\\."
+        "pattern": "^profile\\.(prototype|dev|release)\\."
       }
     },
     "Protocol": {
       "const": {
+        "maximumDeclaredArguments": 512,
+        "maximumSelectors": 256,
+        "maximumInvocationArguments": 1024,
         "maximumArgumentBytes": 4096,
         "maximumSerializedBytes": 1048576
       }

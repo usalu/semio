@@ -1,6 +1,7 @@
 import {join} from "node:path";
 import {testFileNeedV1,validateTestFileDocumentV1,type TestFileResultV1} from "../🟦️.ts";
 import type {TestFileLanguageV1} from "../📖️texts/🟦️.ts";
+import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 
 /** 🏁️ How the remote attempt for one test file ended: it ran on another machine (`ran`: the machine's origin, the seconds, the structured result with every row of the file and the output of its run that was not already shown live, which this machine prints as a local run would have), it stays here (`local`: the reason, whether a remote run was attempted at all) or the run was cancelled. A test file that failed on the other machine is a `ran` result, never a reason to run it again. */
 export type TestFileRemoteOutcomeV1=Readonly<{kind:"ran";origin:string;seconds:number;result:TestFileResultV1;output:string}>|Readonly<{kind:"local";reason:string;detail:string;attempted:boolean}>|Readonly<{kind:"cancelled"}>;
@@ -34,12 +35,12 @@ function prefixerV1(tag:string):Readonly<{push:(origin:string,text:string)=>stri
 export async function createTestFileRemoteV1(root:string,environment:Readonly<Record<string,string|undefined>>,ports:TestFileRemotePortsV1={}):Promise<TestFileRemoteV1|undefined>{
  const {CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestModeV1,checkoutTestTextV1}=await import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts"),mode=checkoutTestModeV1(environment);
  if(mode==="never")return undefined;
- const snapshot:Readonly<Record<string,string|undefined>>={...environment,SEMIO_WORKSPACE_ROOT:environment.SEMIO_WORKSPACE_ROOT??root},memoRoot=ports.memoRoot??join(root,".cache","f","offload-test"),claim=new Set<string>();
+ const snapshot:Readonly<Record<string,string|undefined>>={...environment,SEMIO_WORKSPACE_ROOT:environment.SEMIO_WORKSPACE_ROOT??root},memoRoot=ports.memoRoot??machinePathV1(root,".cache","f","offload-test"),claim=new Set<string>();
  const remembered=rememberV1<"admit"|"wait">((ports.host??(async()=>(await (await import("../../🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts")).localUnitAdmissionV1()).verdict)),10000);
  const remote=async(file:string,budgetMs:number,input:TestFileRemoteInputV1):Promise<TestFileRemoteOutcomeV1>=>{
   const gates=await import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🚦️gate/🟦️.ts");
   const load=ports.load!==undefined?()=>ports.load!(file):ports.host!==undefined?undefined:async()=>gates.checkoutTestLoadVerdictV1({loadPerCore:gates.checkoutTestLoadPerCoreV1(),measure:gates.readCheckoutTestMeasuresV1(memoRoot).files[file]});
-  const gate=await gates.checkoutTestGateV1({mode,host:remembered,...load===undefined?{}:{load},idle:ports.idle??(async()=>{const replica=(await import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🧭️replica/🟦️.ts")).fleetCheckoutReplicaV1(root);return replica===undefined?null:(await replica.peers?.())?.length??null;})});
+  const gate=await gates.checkoutTestGateV1({mode,host:remembered,saturated:()=>gates.checkoutTestSaturatedV1(memoRoot),...load===undefined?{}:{load},idle:ports.idle??(async()=>{const replica=(await import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🧭️replica/🟦️.ts")).fleetCheckoutReplicaV1(root);return replica===undefined?null:(await replica.peers?.())?.length??null;})});
   if(!gate.offload)return{kind:"local",reason:gate.reason,detail:"",attempted:false};
   const refusal=await import("../../🌐️remote-execution/🚀️offload/🈵️store-refusal/🟦️.ts");
   const offload=ports.offload??(await import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts")).offloadCheckoutTestV1,controller=new AbortController(),abort=():void=>{controller.abort();},prefixer=prefixerV1(input.tag??"");
@@ -52,6 +53,7 @@ export async function createTestFileRemoteV1(root:string,environment:Readonly<Re
   }finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
   if(outcome.kind==="local"&&outcome.reason==="infrastructure"&&refusal.fleetStoreRefusalV1(outcome.detail))return{kind:"local",reason:refusal.FLEET_STORE_FULL_REASON_V1,detail:"",attempted:true};
   if(outcome.kind==="unmet")return{kind:"local",reason:"no-capable-worker",detail:outcome.detail,attempted:true};
+  if(outcome.kind==="local"&&outcome.reason==="no-idle-machine")gates.recordCheckoutTestSaturationV1(memoRoot);
   if(outcome.kind==="local")return outcome.reason==="cancelled"?{kind:"cancelled"}:{kind:"local",reason:outcome.reason,detail:outcome.detail,attempted:true};
   const problems=validateTestFileDocumentV1("Result",outcome.result);
   if(problems.length>0)return{kind:"local",reason:"remote-failed-local-redo",detail:problems[0]!.slice(0,200),attempted:true};

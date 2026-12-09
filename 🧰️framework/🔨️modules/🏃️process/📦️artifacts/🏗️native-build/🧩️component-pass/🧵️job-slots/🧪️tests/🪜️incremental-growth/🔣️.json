@@ -1,0 +1,7 @@
+[
+  {"name":"an ask above what the host can give shrinks to the minimal step and the pass starts on the fleet","allowance":768,"baseline":700,"peak":5798,"availableMegabytes":7453,"fleet":{"slots":1,"footprint":512},"result":{"asks":[444],"routes":["fleet"]}},
+  {"name":"without a reachable fleet the pass falls back to local with what it holds after one step","allowance":768,"baseline":700,"peak":5798,"availableMegabytes":7453,"fleet":null,"result":{"asks":[444],"routes":["local"]}},
+  {"name":"a grant that carries nothing grows by the minimal step only and never by the whole component","allowance":768,"baseline":1703,"peak":5798,"availableMegabytes":7453,"fleet":{"slots":1,"footprint":512},"result":{"asks":[1447],"routes":["fleet"]}},
+  {"name":"an ask within the free memory is still granted whole","allowance":768,"baseline":700,"peak":3000,"availableMegabytes":20000,"fleet":null,"result":{"asks":[2932],"routes":["local"]}},
+  {"name":"a minimal step above the free memory beside the floor is refused at once, not waited for","allowance":768,"baseline":1703,"peak":5798,"availableMegabytes":3500,"fleet":null,"result":{"asks":[],"routes":[],"refused":{"required":7501,"room":0}}}
+]

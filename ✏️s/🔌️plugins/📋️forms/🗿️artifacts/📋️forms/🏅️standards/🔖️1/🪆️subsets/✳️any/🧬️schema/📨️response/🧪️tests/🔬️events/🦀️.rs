@@ -43,6 +43,7 @@ fn submission_checks_every_step_and_keeps_visible_answers() {
                 Err(errors) => serde_json::json!({ "response": null, "errors": serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&errors)).unwrap() }),
             };
             assert_eq!(actual, case["expected"], "{}", case["name"]);
+            values.retire_cold();
         }
     }
 }

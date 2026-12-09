@@ -22,8 +22,8 @@ import { browserActorModuleSource } from "./🧩️actor-module/🟦️.ts";
 import { readStableBuildFile } from "../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/🟦️.ts";
 import { canonicalJson } from "../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️authoring/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
-import { runtimeCommandNameV1, runtimeDetectKeyV1, runtimeIdentityV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
-import { startToolV1, toolExitV1 } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
+import { runtimeCommandNameV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
+import { routeRegisteredCommandV1, startToolV1, toolExitV1 } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 
 export type BrowserComponentCore = Readonly<{ name: string; bytes: Uint8Array }>;
 export type BrowserComponentFactoryControl = Readonly<{ importInterfaces?: readonly string[]; cancelled?: () => boolean; progress?: (completedBytes: number, totalBytes: number) => void }>;
@@ -401,8 +401,31 @@ export async function buildBrowserCodegenModule(evidence: string, check: () => v
 
 export type BrowserActorProducerInputsV1 = Readonly<{policyCanonical:string;policySha256:string;runtime:Readonly<{path:string;sha256:string;byteLength:number}>;compiler:Readonly<{path:string;sha256:string;byteLength:number}>;inputs:readonly BrowserActorPhysicalInputV1[]}>;
 
+async function qualifyBrowserCodegenRuntime(directory:string,invocation:ScriptInvocation,phase:CompilerAdmissionControl,control:BrowserActorBuildControl){
+  const progress={cancelled:()=>{phase.signal.throwIfAborted();return control.cancelled?.()??false;},progress:(completed:number,total:number)=>control.progress?.("policy",completed,total)};
+  if(process.versions.bun!==undefined){
+    if(process.versions.bun!=="1.4.2")throw Error("browser actor artifact: unqualified build runtime");
+    return exactExecutableFingerprint(realpathSync(process.execPath),progress);
+  }
+  const route=routeRegisteredCommandV1("bun",[],browserActorRepoRoot);
+  if(route.tool!=="bun"||route.arguments.length!==0)throw Error("browser actor artifact: registered Bun executable required");
+  const executable=exactExecutableFingerprint(realpathSync(route.command),progress);
+  const version=await withIssuedResourceOperationV1(phase,()=>withScriptInvocationSignalV1(invocation,phase.signal,actual=>captureOwnedProcess(executable.path,["--version"],{
+    invocation:actual,cwd:browserActorRepoRoot,env:browserCodegenEnvironment(directory),budgetMs:0,deadline:phase,maxOutputBytes:4096,stdoutPath:join(directory,"runtime.stdout"),stderrPath:join(directory,"runtime.stderr"),
+  })));
+  phase.signal.throwIfAborted();
+  if(version.status!==0||version.stdout.trim()!=="1.4.2"||canonicalJson(exactExecutableFingerprint(executable.path,progress))!==canonicalJson(executable))throw Error("browser actor artifact: unqualified build runtime");
+  return executable;
+}
+
+function browserCodegenEnvironment(directory:string):Record<string,string>{
+  const environment:Record<string,string>={LANG:"C",LC_ALL:"C",TZ:"UTC",NO_COLOR:"1",TMPDIR:directory,TMP:directory,TEMP:directory};
+  if(process.platform==="win32"&&process.env.SystemRoot)environment.SystemRoot=process.env.SystemRoot;
+  return environment;
+}
+
 function observedBrowserCodegenPolicy(executable:{sha256:string;byteLength:number},compiler:Awaited<ReturnType<typeof buildBrowserCodegenModule>>,inputs:Omit<ReturnType<typeof captureBrowserCodegenPolicyInputs>,"physicalInputs">){
-  return sealBrowserCodegenPolicy({schema:"semio.os.browser-codegen-policy.v1",revision:1,runtime:{kind:runtimeIdentityV1().id,version:"1.4.2",executable:{sha256:executable.sha256,byteLength:executable.byteLength}},compiler:{module:{sha256:compiler.sha256,byteLength:compiler.byteLength},inputs:compiler.inputs,cores:compiler.cores},...inputs,options:{jco:browserActorToolchain.packages[0].version,entrypoint:"@bytecodealliance/jco/component",target:"browser",format:"esm",name:"browser-actor",instantiation:"async",asyncMode:"jspi",nodejsCompat:false,base64Cutoff:0,importInterfaces:browserActorInterfaces,asyncImports:browserActorAsyncImports}});
+  return sealBrowserCodegenPolicy({schema:"semio.os.browser-codegen-policy.v1",revision:1,runtime:{kind:"bun",version:"1.4.2",executable:{sha256:executable.sha256,byteLength:executable.byteLength}},compiler:{module:{sha256:compiler.sha256,byteLength:compiler.byteLength},inputs:compiler.inputs,cores:compiler.cores},...inputs,options:{jco:browserActorToolchain.packages[0].version,entrypoint:"@bytecodealliance/jco/component",target:"browser",format:"esm",name:"browser-actor",instantiation:"async",asyncMode:"jspi",nodejsCompat:false,base64Cutoff:0,importInterfaces:browserActorInterfaces,asyncImports:browserActorAsyncImports}});
 }
 
 /** 🔬️ Verifies surviving original compiler/policy evidence against the complete current factory-owned input roster. */
@@ -410,11 +433,11 @@ export async function verifyBrowserActorProducerInputsV1(observation:BrowserActo
   requireIssuedResourceControlInvocationV1(phase,invocation);const check=()=>{phase.signal.throwIfAborted();if(control.cancelled?.())throw new Error("browser actor producer: cancelled");},denied=():never=>{throw new Error("browser actor producer: original input evidence differs from current owned factory");};
   check();const [admit,admitPolicy]=await Promise.all([browserBundleValidator("BrowserActorProducerInputsV1"),browserBundleValidator("CodegenPolicyV1")]);if(!admit(observation))denied();
   const originalPolicy=JSON.parse(observation.policyCanonical);if(!admitPolicy(originalPolicy)||canonicalJson(originalPolicy)!==observation.policyCanonical||createHash("sha256").update(observation.policyCanonical).digest("hex")!==observation.policySha256)denied();
-  const executable=exactExecutableFingerprint(realpathSync(process.execPath),{cancelled:control.cancelled,progress:(completed,total)=>control.progress?.("policy",completed,total)});if(canonicalJson(executable)!==canonicalJson(observation.runtime))denied();
   const originalCompiler=readStableBuildFile(observation.compiler.path,browserActorMaximumBytes,{remaining:browserActorMaximumBytes},check);if(originalCompiler.byteLength!==observation.compiler.byteLength||createHash("sha256").update(originalCompiler).digest("hex")!==observation.compiler.sha256)denied();
-  const managerPath=join(browserActorRepoRoot,"package.json"),manager=readStableBuildFile(managerPath,1024*1024,{remaining:1024*1024},check);if(runtimeIdentityV1().version!=="1.4.2"||JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(manager)).packageManager!=="bun@1.4.2")denied();
+  const managerPath=join(browserActorRepoRoot,"package.json"),manager=readStableBuildFile(managerPath,1024*1024,{remaining:1024*1024},check);if(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(manager)).packageManager!=="bun@1.4.2")denied();
   const runtime=captureBrowserActorRuntime(browserBundleDirectory,check),{physicalInputs,...policyInputs}=captureBrowserCodegenPolicyInputs(runtime,check),scratchRoot=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();mkdirSync(scratchRoot,{recursive:true});const scratch=mkdtempSync(join(scratchRoot,"browser-producer-verification-"));
-  try{control.progress?.("closure",0,1);const compiler=await buildBrowserCodegenModule(scratch,check,invocation,phase),current=observedBrowserCodegenPolicy(executable,compiler,policyInputs),inputs=[{logicalPath:"toolchain/package.json",path:managerPath,sha256:createHash("sha256").update(manager).digest("hex"),byteLength:manager.byteLength},...physicalInputs,...compiler.physicalInputs];
+  try{const executable=await qualifyBrowserCodegenRuntime(scratch,invocation,phase,control);if(canonicalJson(executable)!==canonicalJson(observation.runtime))denied();
+    control.progress?.("closure",0,1);const compiler=await buildBrowserCodegenModule(scratch,check,invocation,phase),current=observedBrowserCodegenPolicy(executable,compiler,policyInputs),inputs=[{logicalPath:"toolchain/package.json",path:managerPath,sha256:createHash("sha256").update(manager).digest("hex"),byteLength:manager.byteLength},...physicalInputs,...compiler.physicalInputs];
     const ordered=(rows:readonly BrowserActorPhysicalInputV1[])=>rows.map(row=>({...row,path:resolve(row.path)})).sort((a,b)=>a.logicalPath.localeCompare(b.logicalPath)),keys=new Set(observation.inputs.map(row=>row.logicalPath));if(keys.size!==observation.inputs.length||canonicalJson(ordered(inputs))!==canonicalJson(ordered(observation.inputs))||current.canonical!==observation.policyCanonical||compiler.sha256!==observation.compiler.sha256||compiler.byteLength!==observation.compiler.byteLength)denied();
     for(const row of observation.inputs){const bytes=readStableBuildFile(row.path,browserActorMaximumBytes,{remaining:browserActorMaximumBytes},check);if(bytes.byteLength!==row.byteLength||createHash("sha256").update(bytes).digest("hex")!==row.sha256)denied();}if(createHash("sha256").update(readFileSync(observation.compiler.path)).digest("hex")!==observation.compiler.sha256)denied();check();control.progress?.("closure",1,1);return Object.freeze({inputs:Object.freeze(inputs),importInterfaces:browserActorInterfaces});
   }finally{rmSync(scratch,{recursive:true,force:true});}
@@ -438,7 +461,7 @@ export async function buildClosedBrowserActorArtifactOwned(component: Uint8Array
   let snapshot: Uint8Array | undefined, evidence: string | undefined;
   try {
     const packageManagerPath=join(browserActorRepoRoot,"package.json"),packageManagerBytes=readStableBuildFile(packageManagerPath,1024*1024,{remaining:1024*1024},check);
-    if (runtimeIdentityV1().version !== "1.4.2" || JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(packageManagerBytes)).packageManager !== "bun@1.4.2") throw new Error("browser actor artifact: unqualified build runtime");
+    if (JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(packageManagerBytes)).packageManager !== "bun@1.4.2") throw new Error("browser actor artifact: unqualified build runtime");
     if (!(component instanceof Uint8Array) || component.byteLength < 8 || component.byteLength > browserActorMaximumBytes || ![0, 97, 115, 109, 13, 0, 1, 0].every((value, index) => component[index] === value)) throw new Error("browser actor artifact: component header or byte bound");
     snapshot = Uint8Array.from(component);
     const componentByteLength=snapshot.byteLength;
@@ -448,7 +471,6 @@ export async function buildClosedBrowserActorArtifactOwned(component: Uint8Array
     check();
     const imports = browserActorImportAdmissionV1(snapshot);
     if (imports.refused.length > 0) throw new Error(`browser actor artifact: unsupported import interface ${imports.refused.join(", ")}`);
-    const executable = exactExecutableFingerprint(realpathSync(process.execPath), { cancelled: control.cancelled, progress: (completed, total) => control.progress?.("policy", completed, total) });
     const {physicalInputs: policyPhysicalInputs,...policyInputs} = captureBrowserCodegenPolicyInputs(actorRuntime, check);
     const scratchRoot = evidenceRoot ?? process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir();
     mkdirSync(scratchRoot, { recursive: true });
@@ -457,8 +479,8 @@ export async function buildClosedBrowserActorArtifactOwned(component: Uint8Array
     writeFileSync(componentPath, snapshot, { mode: 0o600 });
     const configPath = join(evidence, "codegen.bunfig.toml");
     writeFileSync(configPath, "", { mode: 0o600 });
-    const environment: Record<string, string> = { LANG: "C", LC_ALL: "C", TZ: "UTC", NO_COLOR: "1", TMPDIR: evidence, TMP: evidence, TEMP: evidence };
-    if (process.platform === "win32" && process.env.SystemRoot) environment.SystemRoot = process.env.SystemRoot;
+    const executable=await qualifyBrowserCodegenRuntime(evidence,invocation,phase,control);
+    const environment=browserCodegenEnvironment(evidence);
     control.progress?.("codegen", 0, snapshot.byteLength);
     check();
     const compiler = await buildBrowserCodegenModule(evidence, check, invocation,phase);
@@ -471,7 +493,7 @@ export async function buildClosedBrowserActorArtifactOwned(component: Uint8Array
       import { closeSync, fstatSync, lstatSync, openSync, readSync, writeFileSync } from "node:fs";
       import { createHash } from "node:crypto";
       import { join } from "node:path";
-      assert.equal(process.versions[${JSON.stringify(runtimeDetectKeyV1())}], "1.4.2", "browser actor artifact: unqualified codegen runtime");
+      assert.equal(process.versions.bun, "1.4.2", "browser actor artifact: unqualified codegen runtime");
       assert(["NODE_OPTIONS", "NODE_PATH", "BUN_OPTIONS", "BUN_PRELOAD", "PATH"].every(name => process.env[name] === undefined), "browser actor artifact: ambient codegen environment");
       const [componentPath, outputRoot, importsJson, asyncJson, maximum, compilerPath, compilerHash, compilerLength, componentHash, componentLength] = process.argv.slice(1);
       const readCaptured = ${readStableBuildFile.toString()};
@@ -503,7 +525,7 @@ export async function buildClosedBrowserActorArtifactOwned(component: Uint8Array
         assert(total <= Number(maximum), "browser actor artifact: generated byte bound");
         writeFileSync(join(outputRoot, name), bytes, { mode: 0o600 });
       }
-      process.stdout.write(JSON.stringify({ version, runtime: ${JSON.stringify(runtimeIdentityV1().id)} + "@" + process.versions[${JSON.stringify(runtimeDetectKeyV1())}], importInterfaces: result.imports.sort(), files: files.map(([name]) => name).sort() }));
+      process.stdout.write(JSON.stringify({ version, runtime: "bun@" + process.versions.bun, importInterfaces: result.imports.sort(), files: files.map(([name]) => name).sort() }));
     `, componentPath, codegenDirectory, JSON.stringify(browserActorInterfaces), JSON.stringify(browserActorAsyncImports), String(browserActorMaximumBytes), compiler.path, compiler.sha256, String(compiler.byteLength), componentSha256, String(componentByteLength)], { invocation:actual, cwd: browserActorRepoRoot, env: environment, budgetMs: 0, deadline: phase, maxOutputBytes: 64 * 1024, stdoutPath: join(codegenDirectory, "codegen.stdout.json"), stderrPath: join(codegenDirectory, "codegen.stderr") })));
     check();
     if (canonicalJson(exactExecutableFingerprint(executable.path, { cancelled: control.cancelled })) !== canonicalJson(executable)) throw new Error("browser actor artifact: build runtime changed");

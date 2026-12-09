@@ -285,13 +285,13 @@ test("the fleet status carries the section: facts to report, schema, `--section 
 
 test("the command: usage and a missing fleet identity are refused in the chosen language, one sweep publishes the board of this machine",scratch(async directory=>{
  const {runBrokenCliV1}=await import("../⌨️command/🟦️.ts"),root=mini(directory),store=join(directory,"store"),out:string[]=[];mkdirSync(store,{recursive:true});
- expect(await runBrokenCliV1(root,["sweep","--bogus","--lang","de"],{},line=>out.push(line))).toBe(2);
+ expect(await runBrokenCliV1(root,["sweep","--bogus","--language","de"],{},line=>out.push(line))).toBe(2);
  expect(out[0]).toContain("Erwartet: repo fleet broken sweep");
- expect(await runBrokenCliV1(root,["sweep","--lang","en"],{},line=>out.push(line))).toBe(1);
+ expect(await runBrokenCliV1(root,["sweep","--language","en"],{},line=>out.push(line))).toBe(1);
  expect(out.at(-1)).toContain("no fleet identity");
  write(root,".cache/f/machine.json",JSON.stringify({version:1,originId:"g1-m05",storeRoot:store}));
  const calls:string[][]=[];
- const code=await runBrokenCliV1(root,["sweep","--once","--lang","en"],{},line=>out.push(line),{sweep:{snapshot:async path=>({root:path,digest:"sha256:"+"ab".repeat(32)}),check:async request=>{calls.push([...request.argv]);return {code:0,stdout:"",stderr:""};}}});
+ const code=await runBrokenCliV1(root,["sweep","--once","--language","en"],{},line=>out.push(line),{sweep:{snapshot:async path=>({root:path,digest:"sha256:"+"ab".repeat(32)}),check:async request=>{calls.push([...request.argv]);return {code:0,stdout:"",stderr:""};}}});
  expect(code).toBe(0);
  expect(calls[0]!.slice(-1)).toEqual(["--workspace"]);
  expect((await brokenReadBoardsV1(store)).map(board=>board.origin)).toEqual(["g1-m05"]);
@@ -300,6 +300,6 @@ test("the command: usage and a missing fleet identity are refused in the chosen 
 
 test("`repo fleet broken sweep` is dispatched by the fleet command",scratch(async directory=>{
  const {runFleetCliV1}=await import("../../🚢️fleet-status/⌨️command/🟦️.ts"),out:string[]=[];
- expect(await runFleetCliV1(mini(directory),["broken","sweep","--bogus","--lang","en"],{},line=>out.push(line))).toBe(2);
+ expect(await runFleetCliV1(mini(directory),["broken","sweep","--bogus","--language","en"],{},line=>out.push(line))).toBe(2);
  expect(out[0]).toContain("Expected: repo fleet broken sweep");
 }));

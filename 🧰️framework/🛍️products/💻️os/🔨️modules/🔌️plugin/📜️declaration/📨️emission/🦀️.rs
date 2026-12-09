@@ -919,22 +919,25 @@ pub trait ToolCommandCatalog {
 /// 📨️ A host fact an app may answer with one of its own typed commands ([`ArtifactApp::host_event`]). Every event
 /// names the window it concerns: a host forwards a window's blur, pointer-capture loss and closing
 /// (`hostEvent{windowId, kind}`), and the runtime delivers a utility switch it sees in a dispatch's view, the start
-/// of a history edit and a remote edit moving the base to every open window.
+/// of a history edit and a remote edit moving the base to every open window. The app tool is app-wide: its switch,
+/// seen in a dispatch's view, is one [`Self::ToolChanged`] that names no window and ends every window's open gesture.
 #[derive(Clone, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
 pub enum HostEvent {
     WindowBlurred { window_id: String },
     PointerCaptureLost { window_id: String },
     UtilityChanged { window_id: String, from: Option<String>, to: Option<String> },
+    ToolChanged { from: Option<String>, to: Option<String> },
     TimeTravelFrozen { window_id: String },
     BaseMoved { window_id: String },
     Retiring { window_id: String },
 }
 
 impl HostEvent {
-    /// 🪟️ The window instance this event concerns.
-    pub fn window_id(&self) -> &str {
+    /// 🪟️ The window instance this event concerns; `None` for an app-wide event.
+    pub fn window_id(&self) -> Option<&str> {
         match self {
-            Self::WindowBlurred { window_id } | Self::PointerCaptureLost { window_id } | Self::UtilityChanged { window_id, .. } | Self::TimeTravelFrozen { window_id } | Self::BaseMoved { window_id } | Self::Retiring { window_id } => window_id,
+            Self::WindowBlurred { window_id } | Self::PointerCaptureLost { window_id } | Self::UtilityChanged { window_id, .. } | Self::TimeTravelFrozen { window_id } | Self::BaseMoved { window_id } | Self::Retiring { window_id } => Some(window_id),
+            Self::ToolChanged { .. } => None,
         }
     }
 

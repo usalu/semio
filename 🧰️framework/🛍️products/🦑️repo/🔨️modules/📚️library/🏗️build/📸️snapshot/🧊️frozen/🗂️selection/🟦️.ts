@@ -1,9 +1,10 @@
 import {snapshotWorkerReplyV1} from "../../🚪️worker/🟦️.ts";
 import {profileMarkV1} from "../../../⏱️profile/🟨️.mjs";
 import schema from "./🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 type SelectedV1=Readonly<{files:number;hashes:ReadonlyMap<string,string|null>;lockfiles:ReadonlyMap<string,string|null>;owned:readonly string[]}>;
-const invalid=()=>Error("Invalid snapshot selection / Ungültige Snapshot-Auswahl");
+const invalid=()=>refuseBuildV1("invalid","snapshot.invalid-snapshot-selection");
 
 function hashes(value:unknown):Map<string,string|null>{
  if(!value||typeof value!=="object"||Array.isArray(value))throw invalid();

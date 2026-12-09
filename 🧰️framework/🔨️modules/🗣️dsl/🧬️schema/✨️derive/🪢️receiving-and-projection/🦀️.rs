@@ -5,9 +5,10 @@ use super::*;
 fn receiving_fields(fields:&Fields,construct:proc_macro2::TokenStream,frame:syn::Ident)->proc_macro2::TokenStream{
  let plans=plan_fields(fields);let declared=plans.iter().filter(|plan|!plan.skip).map(|plan|plan.id);let required=plans.iter().filter(|plan|!plan.skip).map(|plan|!plan.optional);let members=plans.iter().map(|plan|{let ident=&plan.ident;let ty=&plan.field_ty;quote!{#ident:Option<#ty>}});let empty=plans.iter().map(|plan|{let ident=&plan.ident;quote!{#ident:None}});
  let bindings=plans.iter().map(|plan|{
-  let FieldPlan{ident,id,kind,field_ty,block,..}=plan;
+  let FieldPlan{ident,id,kind,field_ty,elem_ty,block,..}=plan;
   if plan.skip{return quote!{meter.take(original.receive_none(&mut slot.as_mut().unwrap().#ident))?;}}
   let receive=match kind{
+   FieldKind::OptionBytes64=>quote!{meter.take(original.receive_none(&mut slot.as_mut().unwrap().#ident))?;if !matches!(value,::semio_framework_dsl_record::FieldValue::Absent){meter.take(<#elem_ty as ::semio_framework_dsl_record::DslReceivingField>::receive_value(value,slot.as_mut().unwrap().#ident.as_mut().unwrap(),original))?;}},
    FieldKind::OptionScalar(inner)=>quote!{meter.take(original.receive_none(&mut slot.as_mut().unwrap().#ident))?;if !matches!(value,::semio_framework_dsl_record::FieldValue::Absent){meter.take(<#inner as ::semio_framework_dsl_record::DslReceivingField>::receive_value(value,slot.as_mut().unwrap().#ident.as_mut().unwrap(),original))?;}},
    _=>quote!{meter.take(<#field_ty as ::semio_framework_dsl_record::DslReceivingField>::receive_value(value,&mut slot.as_mut().unwrap().#ident,original))?;},
   };

@@ -20,6 +20,7 @@
   ],
   "keepPrevious": 2,
   "quietMilliseconds": 600000,
+  "stageLeaseMilliseconds": 7200000,
   "maximumBytes": 536870912,
   "maximumTextCharacters": 256,
   "maximumPathCharacters": 256,
@@ -37,8 +38,17 @@
   },
   "promotion": {
     "rule": "explicit",
-    "agedMilliseconds": 86400000,
-    "noticeMilliseconds": 300000
+    "agedMilliseconds": 14400000,
+    "settleMilliseconds": 120000,
+    "noticeMilliseconds": 300000,
+    "verify": {
+      "operations": [
+        "test-file",
+        "test-rust"
+      ],
+      "maximumMilliseconds": 3600000,
+      "restageAttempts": 2
+    }
   },
   "helpTokens": [
     "--help",
@@ -55,11 +65,17 @@
   "lock": {
     "pollMilliseconds": 250,
     "busyTimeoutMilliseconds": 25,
-    "waitMaximumMilliseconds": 90000
+    "waitMaximumMilliseconds": 90000,
+    "leaderMaximumMilliseconds": 1800000
   },
   "check": {
     "argument": "--semio-implementation-check=",
-    "maximumMilliseconds": 120000,
+    "floorMilliseconds": 120000,
+    "ceilingMilliseconds": 1200000,
+    "baselineMultiplierBasisPoints": 30000,
+    "loadStretchMaximumBasisPoints": 40000,
+    "loadAttempts": 3,
+    "loadRetryGrowthBasisPoints": 20000,
     "maximumOutputBytes": 262144,
     "commands": [
       [
@@ -127,6 +143,14 @@
       "en": "[implementation] Promoted the sealed snapshot {digest} of {entry}: {files} files, {seconds} s.",
       "de": "[implementation] Versiegelter Schnappschuss {digest} von {entry} befördert: {files} Dateien, {seconds} s."
     },
+    "treeInFlux": {
+      "en": "empty or partial file (the tree is in flux)",
+      "de": "leere oder unvollständige Datei (der Arbeitsbaum ist im Fluss)"
+    },
+    "partitionFallback": {
+      "en": "[implementation] No sealed group covers the kernels of this command ({missing} not promoted yet); running the last coherent sealed group promoted at {promoted}.",
+      "de": "[implementation] Keine versiegelte Gruppe deckt die Kerne dieses Befehls ab ({missing} noch nicht befördert); es läuft die letzte kohärente versiegelte Gruppe, befördert um {promoted}."
+    },
     "unstable": {
       "en": "[implementation] The live tree kept changing while it was captured ({files}); running the sealed snapshot {digest}.",
       "de": "[implementation] Der Arbeitsbaum änderte sich während der Erfassung weiter ({files}); es läuft der versiegelte Schnappschuss {digest}."
@@ -154,6 +178,10 @@
     "candidateNotLoaded": {
       "en": "the candidate did not load",
       "de": "der Kandidat wurde nicht geladen"
+    },
+    "candidateEnded": {
+      "en": "the candidate load ended with code {code} and signal {signal} and printed nothing",
+      "de": "das Laden des Kandidaten endete mit Code {code} und Signal {signal} ohne Ausgabe"
     },
     "candidateNotLoadedWithin": {
       "en": "the candidate did not load within {milliseconds} ms",
@@ -199,9 +227,89 @@
       "en": "[implementation] The pinned partition holds no complete snapshot and loader for {entry} (the kernel is not pinned or its files are gone). Start the command again.",
       "de": "[implementation] Die verankerte Partition enthält keinen vollständigen Schnappschuss samt Lader für {entry} (der Kern ist nicht verankert oder seine Dateien fehlen). Starte den Befehl erneut."
     },
+    "partitionKernelMissing": {
+      "en": "[implementation] The pinned partition of this command holds no kernel for {entry}: the command asks for a verb its front door did not pin. Start the command again.",
+      "de": "[implementation] Die verankerte Partition dieses Befehls enthält keinen Kern für {entry}: der Befehl verlangt ein Verb, das seine Vordertür nicht verankert hat. Starte den Befehl erneut."
+    },
     "pinDisagrees": {
       "en": "[implementation] The authenticated front door and the pinned partition of this command disagree. Start the command again.",
       "de": "[implementation] Die authentifizierte Vordertür und die verankerte Partition dieses Befehls widersprechen sich. Starte den Befehl erneut."
+    },
+    "rebased": {
+      "en": "[implementation] The pointer moved while the candidate {digest} was tested; the files the peer changed are already in it ({subsumed}) or outside what was tested ({outside}), so it is committed behind the peer's snapshot without running the suites again.",
+      "de": "[implementation] Der Zeiger wurde bewegt, während der Kandidat {digest} getestet wurde; die vom anderen Prozess geänderten Dateien sind schon darin ({subsumed}) oder außerhalb des Getesteten ({outside}), daher wird er hinter dessen Schnappschuss ohne neuen Testlauf übernommen."
+    },
+    "adopted": {
+      "en": "[implementation] The pointer moved while the candidate {digest} was tested, to the snapshot {current}, which was captured after it; that snapshot is the result and nothing is moved.",
+      "de": "[implementation] Der Zeiger wurde bewegt, während der Kandidat {digest} getestet wurde, auf den Schnappschuss {current}, der später erfasst wurde; dieser Schnappschuss ist das Ergebnis, nichts wird bewegt."
+    },
+    "superseded": {
+      "en": "[implementation] The pointer moved while the candidate {digest} was tested, to the snapshot {current}, which was captured before it; the tested candidate is newer and is committed behind it.",
+      "de": "[implementation] Der Zeiger wurde bewegt, während der Kandidat {digest} getestet wurde, auf den Schnappschuss {current}, der früher erfasst wurde; der getestete Kandidat ist neuer und wird dahinter übernommen."
+    },
+    "retired": {
+      "en": "[implementation] Retired the sealed entry {entry}: its source file is gone and no kernel names it.",
+      "de": "[implementation] Der versiegelte Eintrag {entry} wurde stillgelegt: seine Quelldatei ist verschwunden und kein Kernel nennt ihn."
+    },
+    "movedRefused": {
+      "en": "[implementation] The pointer moved while the candidate {digest} was tested ({reason}): {count} files the peer changed are in the tested tree with other content, first {path}; the candidate must be tested again.",
+      "de": "[implementation] Der Zeiger wurde bewegt, während der Kandidat {digest} getestet wurde ({reason}): {count} vom anderen Prozess geänderte Dateien liegen im getesteten Baum mit anderem Inhalt, zuerst {path}; der Kandidat muss erneut getestet werden."
+    },
+    "verifying": {
+      "en": "[implementation] Testing the candidate {digest} with `{command}` before it goes live.",
+      "de": "[implementation] Der Kandidat {digest} wird mit `{command}` getestet, bevor er in Betrieb geht."
+    },
+    "verifiedCommitted": {
+      "en": "[implementation] Sealed snapshot {digest} (promoted): `{command}` passed against the candidate in {seconds} s.",
+      "de": "[implementation] Versiegelter Schnappschuss {digest} (befördert): `{command}` hat den Kandidaten in {seconds} s bestanden."
+    },
+    "rolledBackBlocked": {
+      "en": "[implementation] Not promoted: the candidate is blocked; the sealed snapshot {digest} keeps running, no pointer moved.",
+      "de": "[implementation] Nicht befördert: der Kandidat ist blockiert; der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt."
+    },
+    "rolledBackUnstable": {
+      "en": "[implementation] Not promoted: the tree kept changing while it was captured; the sealed snapshot {digest} keeps running, no pointer moved.",
+      "de": "[implementation] Nicht befördert: der Baum änderte sich während der Erfassung; der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt."
+    },
+    "rolledBackLockTimeout": {
+      "en": "[implementation] Not promoted: the promotion lock of an entry was not obtained within the lock wait (another promotion holds it); the sealed snapshot {digest} keeps running, no pointer moved.",
+      "de": "[implementation] Nicht befördert: die Beförderungssperre eines Eintrags wurde nicht innerhalb der Wartezeit erhalten (eine andere Beförderung hält sie); der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt."
+    },
+    "rolledBackLoadTimeout": {
+      "en": "[implementation] Not promoted: the candidate was still loading when its deadline ended (a busy host, not a fault of any file); the sealed snapshot {digest} keeps running, no pointer moved and nothing is blocked, run it again.",
+      "de": "[implementation] Nicht befördert: der Kandidat lud noch, als seine Frist endete (ein ausgelasteter Rechner, kein Fehler einer Datei); der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt und nichts ist blockiert, erneut starten."
+    },
+    "loadTimeout": {
+      "en": "[implementation] The candidate did not finish loading within {milliseconds} ms in {attempts} attempt(s) (host load, not a file fault; nothing is blocked); the sealed snapshot {digest} keeps running, the promotion is tried again with a longer deadline.",
+      "de": "[implementation] Der Kandidat wurde in {attempts} Versuch(en) nicht innerhalb von {milliseconds} ms fertig geladen (Rechnerlast, kein Dateifehler; nichts ist blockiert); der versiegelte Schnappschuss {digest} läuft weiter, die Beförderung wird mit längerer Frist erneut versucht."
+    },
+    "rolledBackCommitLockMissing": {
+      "en": "[implementation] Not promoted: the commit found no promotion lock within the lock wait; the sealed snapshot {digest} keeps running, no pointer moved.",
+      "de": "[implementation] Nicht befördert: das Festschreiben fand innerhalb der Wartezeit keine Beförderungssperre; der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt."
+    },
+    "rolledBackStageMissing": {
+      "en": "[implementation] Not promoted: the staged candidate is gone from the store at the commit (its snapshot or loader was removed after the staging); the sealed snapshot {digest} keeps running, no pointer moved. Start the promotion again.",
+      "de": "[implementation] Nicht befördert: der bereitgestellte Kandidat ist beim Festschreiben nicht mehr im Speicher (sein Schnappschuss oder Lader wurde nach der Bereitstellung entfernt); der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt. Starte die Beförderung erneut."
+    },
+    "rolledBackMoved": {
+      "en": "[implementation] Not promoted: a peer moved the pointer after the candidate was staged and its tree is not the tested tree; the sealed snapshot {digest} keeps running, no pointer moved.",
+      "de": "[implementation] Nicht befördert: ein anderer Prozess hat den Zeiger nach der Bereitstellung bewegt und sein Baum ist nicht der getestete; der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt."
+    },
+    "rolledBackGroupFailed": {
+      "en": "[implementation] Not promoted: the partition group could not be admitted ({detail}); the sealed snapshot {digest} keeps running, no pointer moved.",
+      "de": "[implementation] Nicht befördert: die Partitionsgruppe konnte nicht zugelassen werden ({detail}); der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt."
+    },
+    "rolledBackCommitFailed": {
+      "en": "[implementation] Not promoted: the commit failed ({detail}); the sealed snapshot {digest} keeps running, no pointer moved.",
+      "de": "[implementation] Nicht befördert: das Festschreiben ist fehlgeschlagen ({detail}); der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt."
+    },
+    "rolledBackTestsFailed": {
+      "en": "[implementation] Not promoted: the suites `{command}` ended with status {status} against the candidate (the failing test is in the output above and the record `verifications.jsonl` of the entry); the sealed snapshot {digest} keeps running, no pointer moved.",
+      "de": "[implementation] Nicht befördert: die Suiten `{command}` endeten gegen den Kandidaten mit Status {status} (der fehlgeschlagene Test steht in der Ausgabe darüber und im Eintrag `verifications.jsonl` des Einstiegs); der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt."
+    },
+    "rolledBackTestsNotRun": {
+      "en": "[implementation] Not promoted: the suites could not run against the candidate ({stage}: {kind}; {line}); the sealed snapshot {digest} keeps running, no pointer moved.",
+      "de": "[implementation] Nicht befördert: die Suiten konnten nicht gegen den Kandidaten laufen ({stage}: {kind}; {line}); der versiegelte Schnappschuss {digest} läuft weiter, kein Zeiger wurde bewegt."
     }
   }
 }

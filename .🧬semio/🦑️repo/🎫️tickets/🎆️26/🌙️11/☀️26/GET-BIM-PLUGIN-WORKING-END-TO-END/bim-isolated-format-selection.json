@@ -1,0 +1,150 @@
+{
+  "formats": [
+    "ifc",
+    "glb",
+    "gbxml",
+    "svg",
+    "bcf",
+    "pdf"
+  ],
+  "cases": [
+    {
+      "selection": "all",
+      "expected": [
+        "ifc",
+        "glb",
+        "gbxml",
+        "svg",
+        "bcf",
+        "pdf"
+      ]
+    },
+    {
+      "selection": "gbxml,svg,bcf,pdf",
+      "expected": [
+        "gbxml",
+        "svg",
+        "bcf",
+        "pdf"
+      ]
+    },
+    {
+      "selection": "pdf,ifc",
+      "expected": [
+        "pdf",
+        "ifc"
+      ]
+    },
+    {
+      "selection": "svg",
+      "expected": [
+        "svg"
+      ]
+    },
+    {
+      "selection": "svg,svg",
+      "expected": null
+    },
+    {
+      "selection": "svg,",
+      "expected": null
+    },
+    {
+      "selection": "all,bcf",
+      "expected": null
+    },
+    {
+      "selection": "Glb",
+      "expected": null
+    }
+  ],
+  "diagnostics": [
+    {
+      "scenario": "house-gbxml",
+      "worldFormats": false,
+      "preference": "0"
+    },
+    {
+      "scenario": "house",
+      "worldFormats": true,
+      "preference": "0"
+    },
+    {
+      "scenario": "house",
+      "worldFormats": false,
+      "preference": null
+    },
+    {
+      "scenario": "house-svg",
+      "worldFormats": false,
+      "preference": null
+    },
+    {
+      "scenario": "office",
+      "worldFormats": true,
+      "preference": null
+    },
+    {
+      "scenario": "demo-edited",
+      "worldFormats": false,
+      "preference": null
+    }
+  ],
+  "observedDiagnostics": [
+    {
+      "scenario": "house-gbxml",
+      "worldFormats": false,
+      "mode": "observe",
+      "expected": [
+        "1",
+        "observe",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "scenario": "house-gbxml",
+      "worldFormats": false,
+      "mode": null,
+      "expected": [
+        "0",
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "scenario": "house-svg",
+      "worldFormats": false,
+      "mode": "observe",
+      "expected": [
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "scenario": "house",
+      "worldFormats": true,
+      "mode": "observe",
+      "expected": [
+        "0",
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "scenario": "office",
+      "worldFormats": false,
+      "mode": "observe",
+      "expected": [
+        null,
+        null,
+        null,
+        null
+      ]
+    }
+  ]
+}

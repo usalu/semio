@@ -21,20 +21,12 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
-semio-framework-capacity-run-request = { path = "../../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
 semio-framework-native-storage-contract = { path = "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust" }
-semio-framework-repo-cache-budget = { path = "../../../../📦️packages/🦀️rust" }
-semio-framework-hash = { workspace = true }
-semio-framework-process-lease-transaction = { path = "../../../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🗃️transaction/📦️packages/🦀️rust" }
 semio-framework-schema-validator = { workspace = true }
 semio-framework-filesystem-workspace = { path = "../../../../../../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-
-[[example]]
-name = "graph-store-custody-interop"
-path = "../../🔒️custody/🧪️tests/worker.rs"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "=0.2.190"

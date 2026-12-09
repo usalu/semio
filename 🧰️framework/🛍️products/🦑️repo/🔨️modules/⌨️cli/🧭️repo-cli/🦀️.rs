@@ -57,6 +57,21 @@ mod dependency_request;
 #[path = "../../📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs"]
 mod cargo_request;
 
+#[path = "../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/🦀️.rs"]
+pub mod compiler_ingress;
+
+
+/// 🎟️ Whether this process is the compiler wrapper of a native Cargo session: the marker is set and the first operand is a compiler program.
+#[cfg(unix)]
+pub fn compiler_wrapper(args: &[std::ffi::OsString]) -> bool {
+    std::env::var_os("SEMIO_CARGO_WRAPPER").is_some_and(|value| value == "1")
+        && args.get(1).and_then(|program| std::path::Path::new(program).file_stem()).is_some_and(|name| name == "rustc" || name == "clippy-driver")
+}
+
+/// 🎟️ Runs the compiler wrapper; its exit status is the compiler's.
+#[cfg(unix)]
+pub fn run_compiler_wrapper() -> std::process::ExitCode { semio_framework_repo_compiler_scheduler::scheduler::main() }
+
 /// 📡️ Runs a private graph worker with the native child cancellation observer.
 pub fn graph_projection_worker(args: &[std::ffi::OsString]) -> Option<i32> {
     let observe = script_runtime::observe_cancellation();
@@ -73,7 +88,7 @@ pub fn preflight_worker(args: &[std::ffi::OsString]) -> Option<i32> {
 /// 📋️ Refuses invalid public preflight operands before a kernel or tool scope is acquired.
 pub mod preflight {
     pub fn try_run(args: &[String]) -> Option<i32> {
-        use super::{entrypoint::build_operation_index, version};
+        use super::version::{self, build_operation_index};
         let mut tail = args;
         let mut at = build_operation_index(tail)?;
         if tail[at] == "build" { tail = &tail[at+1..];at = build_operation_index(tail)?; }
@@ -82,7 +97,7 @@ pub mod preflight {
         let mut words = tail[at+1..].iter();
         while let Some(word) = words.next() {
             let (flag, value) = word.split_once('=').map_or((word.as_str(),None),|(name,value)|(name,Some(value)));
-            if matches!(flag,"--lang"|"--workers"|"--graph-policy"|"--tool") {
+            if matches!(flag,"--language"|"--workers"|"--graph-policy"|"--tool") {
                 if value.is_none() { words.next()?; }
             } else {
                 filtered.push(word.clone());
@@ -119,8 +134,7 @@ pub use semio_framework_repo_limits_inventory as limits_inventory;
 
 pub use semio_framework_repo_source_inventory::source_digests;
 
-#[path = "../../📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs"]
-pub mod limits;
+pub use semio_framework_repo_limits_command as limits;
 
 #[path = "../../📚️library/🏗️build/📏️incremental/🏎️bench/⏲️latency/⌨️command/🦀️.rs"]
 pub mod latency;
@@ -128,16 +142,21 @@ pub mod latency;
 #[path = "../../📚️library/🏗️build/📏️incremental/🏎️bench/📊️compare/⌨️command/🦀️.rs"]
 mod bench_compare;
 
-#[path = "🔖️version/🦀️.rs"]
-pub mod version;
+pub use semio_framework_repo_cli_launcher_context as version;
+use version::store_gate;
 
 #[path = "🧰️tools/🦀️.rs"]
 pub mod tools;
 
-#[path = "🧰️tools/🚀️exec/🧒️process/🦀️.rs"]
-mod owned_child;
+use semio_framework_repo_tool_process as owned_child;
 
 /// 🛑️ Observes terminal cancellation in the internal graph verification reader.
+/// 🛫 Queues `repo run repo-mcp:install` in the machine-wide flight whoever starts it (launcher, bootstrap, sidecar, MCP, session hook, person); `None` for every other command line.
+pub fn install_flight(args: &[String]) -> Option<i32> {
+    let observed = script_runtime::observe_cancellation();
+    build_request::reinstall::guard(entrypoint::command_words(args), args, &|| observed.as_ref().is_some_and(|check| check()))
+}
+
 pub fn observe_cache_verification_cancellation() -> Option<impl Fn() -> bool+Sync> { script_runtime::observe_cancellation() }
 
 #[path = "🏃️script-runtime/🦀️.rs"]
@@ -145,31 +164,16 @@ pub mod script_runtime;
 
 use semio_framework_agent_sessions as session_store;
 
-#[path = "../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs"]
-mod run_record;
+use semio_framework_repo_run_record as run_record;
 
 use semio_framework_capacity_sampling::profile as host_profile;
 
-#[path = "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs"]
-mod host_capacity;
+use semio_framework_repo_fleet_status_readers::host_capacity;
 
-#[path = "../../📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs"]
-pub mod capacity_observation;
+pub use semio_framework_repo_capacity_command as capacity_observation;
 
 #[path = "🪪️session/🦀️.rs"]
 pub mod session;
-
-#[path = "../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🦀️.rs"]
-mod file_claims;
-
-mod store_gate {
-    pub(super) use semio_framework_store_gate::{deadline, probe, probe_observed, read_bounded, read_observed};
-
-    pub(super) fn skip(access: &str) -> serde_json::Value {
-        let text = |language| semio_framework_store_gate::skip_text(access, language);
-        serde_json::json!({"access":access,"en":text("en"),"de":text("de")})
-    }
-}
 
 #[path = "../../📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs"]
 mod cache_status;
@@ -177,8 +181,16 @@ mod cache_status;
 #[path = "../../📚️library/🏗️build/🚉️land/📋️status/⌨️command/🦀️.rs"]
 pub mod land_status;
 
-#[path = "../../📚️library/🏗️build/🏷️claims/⌨️command/🦀️.rs"]
-pub mod claim;
+#[path = "../../📚️library/🏗️build/🚉️land/🗃️staging/⌨️command/🦀️.rs"]
+pub mod land_stage;
+
+#[path = "../../📚️library/🏗️build/🩺️doctor/⌨️command/🦀️.rs"]
+pub mod doctor;
+
+use semio_framework_repo_claim_command as claim;
+
+#[path = "../../📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/🦀️.rs"]
+pub mod graph_reset;
 
 pub use semio_framework_repo_installation as installation;
 
@@ -188,26 +200,17 @@ pub mod resident;
 #[path = "../../📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs"]
 pub mod rust_change;
 
-#[path = "../../📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs"]
-pub mod scheduler;
-
-/// 🔬️ The explicit seams the companion tests crates reach the private domain internals through.
-#[doc(hidden)]
-pub mod test_seam {
-    pub use super::scheduler::seam as scheduler;
-}
+use semio_framework_repo_scheduler_command as scheduler;
 
 #[path = "../../📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs"]
 pub mod fleet;
 
-#[path = "../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/🦀️.rs"]
-pub mod lease_status;
+pub use semio_framework_process_lease_status as lease_status;
 
 #[path = "../../📚️library/🏗️build/🔒️leases/⌨️command/🦀️.rs"]
 pub mod leases;
 
-#[path = "../../📚️library/🏗️build/🔬️typecheck/⌨️command/🦀️.rs"]
-pub mod typecheck;
+use semio_framework_repo_typecheck_command as typecheck;
 
 #[path = "../../📚️library/🎛️commands/🧬️schema/🔏️atomic-write/🦀️.rs"]
 mod atomic_write;
@@ -263,7 +266,7 @@ mod remote_execution_status;
 
 /// 📊️ Binds native remote-cache presentation to the scoped credentialed observation process.
 mod remote_cache_status {
-    use super::{entrypoint::build_operation_index, owned_child, script_runtime, version};
+    use super::{owned_child, script_runtime, version::{self, build_operation_index}};
     use semio_framework_repo_remote_cache_status as status;
     use semio_framework_repo_profile as profile;
     use std::{io::{self, Write}, process::Command, time::{Duration, Instant}};

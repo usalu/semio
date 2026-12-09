@@ -1,4 +1,10 @@
 {
+  "cadExtensions": [
+    "semio-s-plugin-cad-aec-building-component",
+    "semio-s-plugin-cad-aec-energy-component",
+    "semio-s-plugin-cad-aec-structure-component",
+    "semio-s-plugin-cad-spatial-shape-component"
+  ],
   "selected": [
     "cad",
     "forms",
@@ -42,6 +48,7 @@
         "lto": "off",
         "packages": [
           "semio-hub-bim-component",
+          "semio-hub-cad-component",
           "semio-hub-stdio-pdf-1-4-component"
         ]
       },
@@ -49,7 +56,6 @@
         "id": "prototype-00",
         "lto": "thin",
         "packages": [
-          "semio-hub-cad-component",
           "semio-hub-forms-component"
         ]
       }

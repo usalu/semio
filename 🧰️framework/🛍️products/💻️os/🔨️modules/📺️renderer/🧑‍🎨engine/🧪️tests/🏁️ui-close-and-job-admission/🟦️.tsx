@@ -154,5 +154,21 @@ export async function registerUiCloseAndJobAdmissionTests(vitest: PluginRuntimeV
       expect(isolatedJobUiPollEverySteps(128)).toBe(true);
       expect(isolatedJobUiPollEverySteps(256)).toBe(true);
     });
+
+    it("fails-before job step batches out-rank the UI drain; passes-after they queue below commands and UI drains", () => {
+      const { ISOLATED_JOB_STEP_LANE } = dependencies;
+      const order = ["Interactive", "UserVisible", "Background", "Maintenance"];
+      expect(order.indexOf(ISOLATED_JOB_STEP_LANE), "a committed edit renders before the next re-solve batch").toBeGreaterThan(order.indexOf("UserVisible"));
+      expect(ISOLATED_JOB_STEP_LANE, "Maintenance would starve a running solve behind idle polls").toBe("Background");
+    });
+
+    it("fails-before a job holds its lane for a whole batch; passes-after it hands the lane back to a queued command or after its wall slice", () => {
+      const { isolatedJobYieldsLane, ISOLATED_JOB_ADMISSION_WALL_MS } = dependencies;
+      expect(isolatedJobYieldsLane(0, 0), "an idle lane lets the batch run on").toBe(false);
+      expect(isolatedJobYieldsLane(0, ISOLATED_JOB_ADMISSION_WALL_MS - 1)).toBe(false);
+      expect(isolatedJobYieldsLane(0, ISOLATED_JOB_ADMISSION_WALL_MS), "the wall slice ends the batch").toBe(true);
+      expect(isolatedJobYieldsLane(1, 0), "a queued command never waits for the batch").toBe(true);
+      expect(ISOLATED_JOB_ADMISSION_WALL_MS, "two 8 ms guest steps at most").toBeLessThanOrEqual(16);
+    });
   });
 }

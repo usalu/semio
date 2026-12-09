@@ -47,6 +47,45 @@
       "productionReachable": false,
       "networkDuringExecution": false,
       "rationale": "A gitignore-conformant matcher decides precedence, directory rules and negation for the vector set the owned matcher claims to agree with git on."
+    },
+    {
+      "id": "python-subprocess-hidden-console",
+      "kind": "standards-reference-tool",
+      "ecosystem": "native",
+      "package": "python",
+      "version": "3.13",
+      "source": {
+        "repository": "https://github.com/python/cpython",
+        "license": "PSF-2.0"
+      },
+      "engine": {
+        "family": "cpython",
+        "implementation": "CPython 3.13 standard library: subprocess.CREATE_NO_WINDOW, subprocess.STARTUPINFO, subprocess.SW_HIDE and the Popen defaults",
+        "version": "3.13"
+      },
+      "capabilities": [
+        "repo-workspace-hidden-console"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "PSF-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://www.python.org",
+      "rationale": "🫥️ The Python standard library names the Windows contract of a console-less child itself (CREATE_NO_WINDOW and a hidden window through STARTUPINFO) and keeps the default process attributes elsewhere, so the Go tool command is judged by a reference that shares no code with it.",
+      "hostImplementation": "python",
+      "executables": [
+        "python3"
+      ]
     }
   ],
   "noOracleDecisions": [

@@ -2,15 +2,745 @@
   "$schema": "../../../../../🔨️modules/🧪️test/🧬️schema/🔣️.json",
   "schemaVersion": 2,
   "_comment": "🎛️ Test-only references of the 🎛️dashboard owner. The dashboard ships no reference-able format: its command tree is a projection of this repository's own build manifests, its own taxonomy segment rule and its own repo domain, so the only entry here is a recorded no-oracle decision.",
-  "oracles": [],
+  "oracles": [
+    {
+      "id": "dashboard-ajv-daemon-protocol",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator (draft-07) with Node Buffer for frame bytes and Node's own number, JSON and child process semantics for the control plane references",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-ipc",
+        "dashboard-control-plane"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Ajv judges every message of the shared vectors against the daemon schema, so the Rust codec is held to a schema validator that shares no code with it; Node's Buffer lays out the length-prefixed frames from the frame description (u32 length, kind byte, payload) without the native frame builder, and cuts them into single bytes to reassemble them with its own reader."
+    },
+    {
+      "id": "dashboard-python-json-sqlite-journal",
+      "kind": "third-party-cli",
+      "ecosystem": "native",
+      "package": "python",
+      "version": "3.14",
+      "source": {
+        "repository": "https://github.com/python/cpython",
+        "license": "PSF-2.0"
+      },
+      "engine": {
+        "family": "cpython",
+        "implementation": "CPython json and sqlite3 (the SQLite library) evaluating the session journal as SQL",
+        "version": "3.14"
+      },
+      "capabilities": [
+        "dashboard-journal"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "PSF-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://www.python.org",
+      "rationale": "📜️ The session journal is one JSON message per line. CPython's `json` parses every line independently of the Rust crate, drops what does not parse, and an in-memory `sqlite3` database answers the last state per session, the bounded retention order and the interruption of live sessions as SQL, so the Rust projection, compaction and restart are judged by a reader that shares no code with the daemon.",
+      "hostImplementation": "python",
+      "executables": [
+        "python3"
+      ]
+    },
+    {
+      "id": "dashboard-node-child-process",
+      "kind": "third-party-cli",
+      "ecosystem": "native",
+      "package": "node",
+      "version": "24",
+      "source": {
+        "repository": "https://github.com/nodejs/node",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "node",
+        "implementation": "Node.js 24 child_process, net, http and os modules running the shared child program, with the number parsing of its JavaScript engine",
+        "version": "24"
+      },
+      "capabilities": [
+        "dashboard-supervisor",
+        "dashboard-control",
+        "dashboard-control-plane"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://nodejs.org/api/child_process.html",
+      "rationale": "The daemon supervises processes, so the reference is the operating system as Node's child_process module reports it: the same child program is run once by Node and once as a task of the daemon, and the exit code, the output, the signal death, the working directory, the environment, the printed address and the survival of a helper process must agree. The selected time limit of a process is a number in JavaScript's own text-to-number conversion, so the parse table is judged by Number() itself.",
+      "hostImplementation": "typescript",
+      "executables": [
+        "node"
+      ]
+    },
+    {
+      "id": "dashboard-node-process-groups",
+      "kind": "standards-reference-tool",
+      "ecosystem": "native",
+      "package": "node",
+      "version": "22",
+      "source": {
+        "repository": "https://github.com/nodejs/node",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "node",
+        "implementation": "Node.js child_process and net modules orchestrating the shared child programs",
+        "version": "22"
+      },
+      "capabilities": [
+        "dashboard-groups"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://nodejs.org",
+      "rationale": "An independent orchestrator written on Node's child_process and net modules starts the same child programs the daemon supervises and decides readiness by connecting to the declared port instead of reading the printed address, so the order in which the daemon starts services and members, who waits, who ends together and who never gets a process are judged by a second implementation of the launch rules that shares no code with the daemon.",
+      "hostImplementation": "typescript",
+      "executables": [
+        "node"
+      ]
+    },
+    {
+      "id": "dashboard-ajv-controls",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator (draft-07) with Node readline, Node and Bun built-ins for the keyboard, journal and width references",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-controls"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Node readline decodes the terminal bytes of the shared vectors on its own, Ajv validates the shipped keymap and the footer hint vectors against their schemas, and Bun's own string width measures every hint and notice, so the ANSI parser, the keymap spelling and the hint fitting of the dashboard are judged by readers that share no code with them."
+    },
+    {
+      "id": "dashboard-ajv-preferences",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator (draft-07) with Node readline, Node and Bun built-ins for the keyboard, journal and width references",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-preferences"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Ajv validates every preference change of the shared vectors against the preference schema, and an independent journal writer and reader and an independent language resolver, both written from the schema and the shared language protocol in the oracle adapter, fold the same events, so the preferences crate and its language chooser are judged by readers that share no code with them."
+    },
+    {
+      "id": "dashboard-python-catalogue",
+      "kind": "standards-reference-tool",
+      "ecosystem": "native",
+      "package": "python",
+      "version": "3.13",
+      "source": {
+        "repository": "https://github.com/python/cpython",
+        "license": "PSF-2.0"
+      },
+      "engine": {
+        "family": "cpython",
+        "implementation": "CPython 3.13 standard library (string.Formatter, unicodedata, re, ast, json)",
+        "version": "3.13"
+      },
+      "capabilities": [
+        "dashboard-labels"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "PSF-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://www.python.org",
+      "rationale": "The Python standard library reads the label catalogue straight from the Rust source of the labels crate: string.Formatter parses and fills the placeholders of every text, ast.literal_eval decodes the literals, json reads the shipped keymap and unicodedata measures the cells of a caption, so the compiled catalogue of the dashboard is judged by a reader that shares no code with it.",
+      "hostImplementation": "python"
+    },
+    {
+      "id": "dashboard-ajv-keymap",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator (draft-07) with Node readline, Node and Bun built-ins for the keyboard, journal and width references",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-keymap"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Ajv validates the shipped keymap against the keymap schema and Node readline decodes the terminal bytes of the shared vectors on its own, so the Rust keymap and the Rust terminal decoder are judged by two libraries that share no code with them; the spelling reader and the keymap builder are written from the keymap schema in the oracle adapter and agree with the Rust fold on every vector."
+    },
+    {
+      "id": "dashboard-ajv-registry-coverage",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator (2020-12) with an independent TypeScript resolver of the registry contract",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-coverage"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "🗺️ Ajv validates every dashboard declaration of the manifests and open tickets of the frozen workspace against the registry schema, and the independent resolver (written from the registry contract, sharing no code with the Rust registry) reads the published build graph, the manifests, the playground catalog and the tickets itself and states which commands exist, which references dangle, which launch every command resolves to and which ports commands claim, so the Rust registry's listing, check and resolution are judged by two references that never read its code."
+    },
+    {
+      "id": "dashboard-ajv-source-discovery",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator with the TypeScript compiler API (import parsing), fast-glob (physical source listing) and lodash (ownership and rebase folds)",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-source-discovery"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Ajv validates the shared vector against the owner schema and every suggestion declaration against the registry parameter schema, the TypeScript compiler API decides which sources import bun:test directly, fast-glob lists the physical source below the policy's excluded roots and directories without following links, and lodash folds the independent deepest-owner, search, working-directory and registry-rebase models, so the Rust registry and launcher are judged by readers that share no code with them."
+    },
+    {
+      "id": "dashboard-toml-dispatch",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "@iarna/toml",
+      "version": "2.2.5",
+      "source": {
+        "repository": "https://github.com/iarna/iarna-toml",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "iarna-toml",
+        "implementation": "@iarna/toml with Ajv, the TypeScript compiler API, esbuild and Bun's built-in SQLite",
+        "version": "2.2.5"
+      },
+      "capabilities": [
+        "dashboard-dispatch"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://github.com/iarna/iarna-toml",
+      "rationale": "@iarna/toml parses every Cargo manifest the dispatch routes select and is compared with Bun's own TOML reader, Ajv judges the shared vectors against the dispatch schema, the TypeScript compiler API and esbuild each compile the actual route classes so two compilers agree on the selected groups, and SQLite computes the expected call counts, text audits, JSON member checks and recursive module reachability, so the repository's own test routes are judged by readers that share no code with them."
+    },
+    {
+      "id": "dashboard-ajv-registry",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator with Bun's XXH3 and bun:sqlite (project aliases and catalogue publication models)",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-registry"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Ajv judges every declaration, launch and refusal against the registry schema, an independent resolver written from the fleet plan derives the commands and launches, Bun's XXH3 pins the graph-reuse hash and SQLite models the project aliases and the catalogue publication phases, so the Rust inventory and registry are compared with readers that share no code with them."
+    },
+    {
+      "id": "dashboard-ajv-authority",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator (draft-07 and 2020-12) with jsdom, fast-glob, lodash, string-width, Bun XXH3 and Python shlex as the independent readers",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-authority"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Ajv judges every command, target, manifest, instruction, devcontainer, path, action, opener and socket vector of the repository's command authority against the schemas, while jsdom replays the launcher input events, lodash clamps the viewport, fast-glob lists the inventory, string-width measures the cells, Bun's XXH3 names the socket digest and Python's shlex splits the aliases, so the owned decision tables are held to readers that share no code with them."
+    },
+    {
+      "id": "dashboard-ajv-windows",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator (2020-12) with lodash for the dominant axis of a body drop",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-windows"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Ajv judges every docking command of the shared vectors against the docking schema and rejects ambiguous placements, and lodash selects the dominant axis of a body drop independently, so the layout code that docks, previews and commits tabs is held to readers that share no code with it."
+    }
+  ],
   "probes": [],
   "noOracleDecisions": [
     {
       "id": "repo-dashboard-command-tree",
-      "capabilities": ["repo.dashboard.command-tree"],
+      "capabilities": [
+        "repo.dashboard.command-tree"
+      ],
       "rationale": "What the dashboard offers is derived from this repository alone: which build targets exist, which taxonomy segments are noise, which verbs sort first, which tickets and goals `.🧬semio/🦑️repo` carries, and which repo-domain operations the Rust crates answer in process. No task runner, no launcher and no third-party menu builder projects that tree, so there is nothing to compare against, and reaching the real repository would put a developer's own `.🧬semio` and every build manifest of the monorepo inside a test. Confidence comes from a frozen workspace vector materialised into the case's work directory, so the whole projection — every wizard path, every process leaf and every repo leaf with both its action key and its Go argv — is pinned rather than sampled, and from the metamorphic law that the order the workspace files were written in does not reach the projection. A differential half arrives when a second implementation of the discovery walk exists; until then this is conformance against those vectors, stated here rather than dressed up as differential evidence. This decision covers no runtime mutation capability: the scenarios only read the materialised workspace copy.",
-      "substitutes": ["specification-vectors", "metamorphic-laws"],
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
       "coversMutations": false
+    },
+    {
+      "id": "repo-dashboard-repo-domain",
+      "capabilities": [
+        "repo.dashboard.repo-domain"
+      ],
+      "rationale": "What a repo action answers (statute catalog, trees, goals, tickets) and which key identifies it is the repository's own domain: the statutes, goals and tickets are defined by `.🧬semio/🦑️repo` and the Rust domain crates, so no third-party library answers them, and the command identity grammar is this repository's registry schema. Confidence comes from the committed expectations of an empty workspace and from the law that every action key is distinct and parses as a repo command identity of the registry; both are asserted by the subject itself. This decision covers no runtime mutation capability: the scenarios run read-only actions and never open, close or reopen a ticket.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "dashboard-sessions-vectors",
+      "capabilities": [
+        "dashboard-sessions"
+      ],
+      "rationale": "The reconnect schedule of the dashboard link (a wait that doubles from half a second and stops at eight seconds, and starts over after a success) and the English and German wording of every daemon error are this dashboard's own policy and its own catalogue. No third-party library schedules these reconnects or words these notices, so there is nothing to compare against; confidence comes from committed vectors under the sessions fixtures that the subject must reproduce exactly, and from the white-box terminal unit tests that drive the same link through the whole dashboard.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "dashboard-journeys",
+      "capabilities": [
+        "dashboard-journeys"
+      ],
+      "rationale": "A journey is a person's session with this dashboard: which tasks the view lists, which footer hints and confirmations it shows in English and German, how a second view, a reconnect or a cut transport changes what the daemon runs, and how the real binary answers the non-interactive verbs. No library, terminal multiplexer or process supervisor in the locked environments offers the same commands, keymap and catalogue to be compared against; only this repository defines them. Confidence comes from running the real binary against a real workspace daemon, reading the screen through the independent vt100 screen model behind the portable-pty terminal driver, reading the task list and the logs through the daemon and the files, judging the committed vectors with Ajv, SQLite and Node, and from the committed vectors of the journeys fixtures that every handler throws on when the session deviates. This is conformance, stated here rather than dressed up as differential evidence. No scenario mutates anything outside its own isolated workspace.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "dashboard-panes-view",
+      "capabilities": [
+        "dashboard-panes"
+      ],
+      "rationale": "The panes of the dashboard view (the tasks list, the footer hints, the usage text, the confirmation, the context menu and the incremental repaint) are generated from this repository's own keymap and message catalogue and drawn by the repository's own terminal UI toolkit. No terminal multiplexer, menu library or terminal emulator in the locked environments builds these panes from that keymap and catalogue, and an emulator would only answer what is drawn, not which rows and hints the keymap demands. Confidence comes from driving the real dashboard view with real key and pointer events against a connected offline link in the work directory, from the committed launcher and workspace vectors, and from the facts the subject asserts and throws on when they differ: selection identity across updates, whole hints at eighty columns in both languages, no process before the confirmation click, an empty patch for an unchanged screen. A differential half can follow when a second implementation of the view exists; until then this is conformance, stated here rather than dressed up as differential evidence. The scenarios write only below the case work directory and open no daemon.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "repo-dashboard-replay",
+      "capabilities": [
+        "dashboard-replay"
+      ],
+      "rationale": "A replay is what the daemon sends a view that attaches late: the output from a line boundary, preceded by the escape sequences that re-establish the modes the earlier output had set. No installed library judges that. The one library that models a terminal screen, pyte, is not in the locked Python environment, and a terminal emulator would answer what is drawn rather than which bytes a replay must begin with. The expected bytes are therefore committed as vectors written down from the xterm control sequence reference, in the order the replay must write them, and the subject throws when its replay differs from them. Confidence comes from those vectors, from the laws that a replay starts at a line and ends at the present and that the modes after a replay equal the modes after the whole output, and from the daemon-level scenarios that drive real sessions over a real socket. When pyte joins the locked environment a differential half can be added; until then this is conformance against committed vectors, stated here rather than dressed up as differential evidence. The scenarios only write below the case work directory.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-dashboard-journey-driver",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/📦️packages/🦀️rust",
+      "rationale": "🤖️ The journey driver runs the real binary in a pseudo-terminal behind a third-party terminal driver and screen model, and holds the session of each journey."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-repo-domain",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🏛️repo-domain/📦️packages/🦀️rust",
+      "rationale": "🏛️ The repo-domain crate owns the repo actions the registry offers as commands; the dashboard cases drive it directly."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-daemon",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📦️packages/🦀️rust",
+      "rationale": "🌀️ The daemon crate: the supervisor, the control surface and the lifecycle that serves a workspace, which the live daemon cases serve on a thread."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-terminal-core",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧱️core/📦️packages/🦀️rust",
+      "features": [
+        "testkit"
+      ],
+      "rationale": "🧱️ The terminal core with its testkit: the daemon link whose reconnect schedule the sessions case reads."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-terminal",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📦️packages/🦀️rust",
+      "rationale": "🖥️ The dashboard view the panes scenarios drive through its testkit.",
+      "features": [
+        "testkit"
+      ]
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-registry",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/📦️packages/🦀️rust",
+      "rationale": "🎮️ The command registry built from the launcher vectors."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-inventory",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📚️inventory/📦️packages/🦀️rust",
+      "rationale": "📚️ The background discovery of the commands."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-engine",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/⚙️engine/📦️packages/🦀️rust",
+      "rationale": "⚙️ The terminal UI engine the dashboard paints with."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-value",
+      "path": "🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust",
+      "rationale": "🌱️ The JSON reader the registry facts are parsed with."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-terminal-keys",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/⌨️keys/📦️packages/🦀️rust",
+      "rationale": "⌨️ The keymap spelling of terminal key events is the subject of the keymap and controls cases."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-terminal",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/📺️terminal/📦️packages/🦀️rust",
+      "rationale": "📟️ The ANSI parser decodes the terminal bytes the keymap names."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-labels",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🌐️labels/📦️packages/🦀️rust",
+      "rationale": "🌐️ The compiled catalogue, the action texts and the caption fitting of the dashboard are the subject of the labels case."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-core",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧱️invocation-catalog/📦️packages/🦀️rust",
+      "rationale": "🧱️ The command line parser the daemon command messages are chosen from."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-locale",
+      "path": "🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust",
+      "rationale": "🌐️ The locale type that selects a catalogue."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-filesystem-workspace",
+      "path": "🧰️framework/🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust",
+      "rationale": "📝️ The workspace document whose caption is fitted."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-launch",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧾️launch/📦️packages/🦀️rust",
+      "rationale": "🧾️ The launch of processes and services the daemon starts as a group."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-language-choice",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🌐️language-choice/📦️packages/🦀️rust",
+      "rationale": "🌐️ The language chooser that requires an explicit selection before an unresolved dashboard renders."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-styling",
+      "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust",
+      "rationale": "🎨️ The appearance the chooser theme is built from."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-frame",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🏛️frame/📦️packages/🦀️rust",
+      "rationale": "🏛️ The footer key hint the hint fitting works on."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-core",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧱️cell-model/📦️packages/🦀️rust",
+      "rationale": "🧱️ The key events the ANSI parser emits."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-launcher",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🚀️launcher/📦️packages/🦀️rust",
+      "rationale": "🚀️ The launcher crate owns the form state machine that accepts source suggestions and adopts a replaced registry; the dashboard cases drive it directly."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-preferences",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⚙️preferences/📦️packages/🦀️rust",
+      "rationale": "⚙️ The preferences crate supplies the language and keymap the launcher state machine is constructed with; the dashboard cases construct it directly."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-widgets",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧩️widgets/📦️packages/🦀️rust",
+      "rationale": "🧩️ The widget crate owns the tree state the launcher state machine files commands in; the dashboard cases construct it directly."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard-wire",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧵️wire/📦️packages/🦀️rust",
+      "rationale": "🧵️ The journal and the replay of session output are modules of the daemon wire crate, which the case drives directly."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-repo-dashboard",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📦️packages/🦀️rust",
+      "rationale": "🎛️ The dashboard crate owns the verb dispatch and usage text the registry case drives in process."
     }
   ]
 }

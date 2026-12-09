@@ -267,6 +267,89 @@
           "reason": "pressure"
         }
       ]
+    },
+    {
+      "name": "a session superseded 11 minutes ago goes, the newest and the held one stay",
+      "input": {
+        "volumeBytes": 1073741824000,
+        "needBytes": 0,
+        "nowMs": 1000000000,
+        "sessions": [
+          {
+            "path": "/m/u/l/pa/debug/incremental/c/s-1-a",
+            "bytes": 1073741824,
+            "lastUsedMs": 999340000,
+            "held": false,
+            "newest": false
+          },
+          {
+            "path": "/m/u/l/pa/debug/incremental/c/s-2-b",
+            "bytes": 1073741824,
+            "lastUsedMs": 999940000,
+            "held": false,
+            "newest": true
+          },
+          {
+            "path": "/m/u/l/pa/debug/incremental/d/s-3-c",
+            "bytes": 1073741824,
+            "lastUsedMs": 998200000,
+            "held": true,
+            "newest": false
+          }
+        ]
+      },
+      "remove": [
+        {
+          "path": "/m/u/l/pa/debug/incremental/c/s-1-a",
+          "bytes": 1073741824,
+          "reason": "idle"
+        }
+      ]
+    },
+    {
+      "name": "a lane above its 4 GiB incremental cap loses its oldest sessions, another lane is untouched",
+      "input": {
+        "volumeBytes": 1073741824000,
+        "needBytes": 0,
+        "nowMs": 1000000000,
+        "sessions": [
+          {
+            "path": "/m/u/l/pa/debug/incremental/c/s-1-a",
+            "bytes": 3221225472,
+            "lastUsedMs": 999160000,
+            "held": false,
+            "newest": true
+          },
+          {
+            "path": "/m/u/l/pa/debug/incremental/d/s-2-b",
+            "bytes": 3221225472,
+            "lastUsedMs": 999220000,
+            "held": false,
+            "newest": true
+          },
+          {
+            "path": "/m/u/l/pa/debug/incremental/e/s-3-c",
+            "bytes": 1073741824,
+            "lastUsedMs": 999280000,
+            "held": false,
+            "newest": true
+          },
+          {
+            "path": "/m/u/l/pb/debug/incremental/c/s-4-d",
+            "bytes": 3221225472,
+            "lastUsedMs": 999160000,
+            "held": false,
+            "newest": true
+          }
+        ]
+      },
+      "remove": [
+        {
+          "path": "/m/u/l/pa/debug/incremental/c/s-1-a",
+          "bytes": 3221225472,
+          "reason": "budget"
+        }
+      ]
     }
   ],
   "discovery": {

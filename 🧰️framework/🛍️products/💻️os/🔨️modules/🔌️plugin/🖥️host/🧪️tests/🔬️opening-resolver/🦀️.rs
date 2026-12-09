@@ -11,7 +11,7 @@ async fn step1_explicit_default_still_in_router_wins() {
             "cad",
             &PluginManifest {
                 plugin_id: "cad".into(),
-                label: "cad".into(),
+                label: semio_ui_locale::LocalizedLabel::data("cad"),
                 version: "0.1.0".into(),
                 apps: vec![fixture_app("s.cad.cad@1/*#editor", editor_dialect.clone(), semio_framework::AppRole::Editor).await],
                 examples: Vec::new(),
@@ -31,7 +31,7 @@ async fn step1_explicit_default_still_in_router_wins() {
             "norm",
             &PluginManifest {
                 plugin_id: "norm".into(),
-                label: "norm".into(),
+                label: semio_ui_locale::LocalizedLabel::data("norm"),
                 version: "0.1.0".into(),
                 apps: vec![fixture_app("s.cad.cad@1/*#editor-alt", editor_dialect.clone(), semio_framework::AppRole::Editor).await],
                 examples: Vec::new(),
@@ -60,7 +60,7 @@ async fn step2_and_step3_collapse_to_the_owner_surface_when_default_is_stale() {
             "cad",
             &PluginManifest {
                 plugin_id: "cad".into(),
-                label: "cad".into(),
+                label: semio_ui_locale::LocalizedLabel::data("cad"),
                 version: "0.1.0".into(),
                 apps: vec![fixture_app("s.cad.cad@1/*#editor", editor_dialect.clone(), semio_framework::AppRole::Editor).await],
                 examples: Vec::new(),
@@ -89,7 +89,7 @@ async fn step3_first_entry_when_the_owner_has_no_surface_for_this_role() {
             "cad",
             &PluginManifest {
                 plugin_id: "cad".into(),
-                label: "cad".into(),
+                label: semio_ui_locale::LocalizedLabel::data("cad"),
                 version: "0.1.0".into(),
                 apps: Vec::new(),
                 examples: Vec::new(),
@@ -109,7 +109,7 @@ async fn step3_first_entry_when_the_owner_has_no_surface_for_this_role() {
             "norm",
             &PluginManifest {
                 plugin_id: "norm".into(),
-                label: "norm".into(),
+                label: semio_ui_locale::LocalizedLabel::data("norm"),
                 version: "0.1.0".into(),
                 apps: vec![fixture_app("s.cad.cad@1/*#viewer", editor_dialect.clone(), semio_framework::AppRole::Viewer).await],
                 examples: Vec::new(),

@@ -3,6 +3,23 @@
   "$id": "semio:build:disk-watermark:v1",
   "title": "Disk watermarks of the machine / Platten-Wasserstände der Maschine",
   "$comment": "EN: One authored policy, per platform, for the free space of the host volume: below the soft watermark the resident host warden starts `repo cache gc` of the cache areas itself, below the hard watermark it escalates to the whole machine and heavy admissions (cargo, wasm builds) wait for it instead of failing with ENOSPC. A watermark is the smaller of its bytes and its percent of the volume, like the free-space floors of the machine disk budget, and every number can be replaced per machine in the machine budget file (`diskWatermarks`). DE: Eine festgelegte Richtlinie je Plattform für den freien Platz des Host-Volumes: unter dem weichen Wasserstand startet der residente Host-Wächter `repo cache gc` der Cache-Bereiche selbst, unter dem harten Wasserstand eskaliert er auf die ganze Maschine und schwere Zulassungen (Cargo, Wasm-Builds) warten darauf, statt mit ENOSPC zu scheitern. Ein Wasserstand ist der kleinere Wert aus seinen Bytes und seinem Prozentanteil des Volumes, wie die Freiplatz-Untergrenzen des Plattenbudgets der Maschine, und jede Zahl lässt sich je Maschine in der Budgetdatei der Maschine (`diskWatermarks`) ersetzen.",
+  "x-contract": [
+    "/type",
+    "/additionalProperties",
+    "/required",
+    "/properties",
+    "/$defs/bytes",
+    "/$defs/percent",
+    "/$defs/files",
+    "/$defs/Rule",
+    "/$defs/Platform",
+    "/$defs/Level",
+    "/$defs/OverrideRule",
+    "/$defs/Override",
+    "/$defs/ReliefAuthority",
+    "/$defs/ReliefRequest",
+    "/$defs/State"
+  ],
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +28,6 @@
     "platforms",
     "levels",
     "usefulBytes",
-    "runMaximumMilliseconds",
     "lineMaximumCharacters",
     "state",
     "admission",
@@ -20,7 +36,8 @@
     "escalateStallMilliseconds",
     "unmanaged",
     "priorityEnvironment",
-    "inodes"
+    "inodes",
+    "floor"
   ],
   "properties": {
     "version": {
@@ -69,11 +86,6 @@
     },
     "usefulBytes": {
       "$ref": "#/$defs/bytes"
-    },
-    "runMaximumMilliseconds": {
-      "type": "integer",
-      "minimum": 60000,
-      "maximum": 86400000
     },
     "lineMaximumCharacters": {
       "type": "integer",
@@ -174,6 +186,7 @@
         "compactMinimumBytes",
         "compactMinimumPercent",
         "compactArguments",
+        "compactRunMaximumMilliseconds",
         "growTargets",
         "growEnvironment"
       ],
@@ -219,6 +232,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "compactRunMaximumMilliseconds": {
+          "type": "integer",
+          "minimum": 60000,
+          "maximum": 3600000,
+          "$comment": "EN: The longest an image compaction (the detach/attach cycle that returns freed host blocks) may run; the warden ends it with SIGTERM beyond, so a compaction never holds the cache lease longer than this. DE: Die längste Laufzeit einer Abbild-Verdichtung; danach beendet sie der Wächter mit SIGTERM."
         },
         "growTargets": {
           "type": "object",
@@ -343,9 +362,85 @@
           "$ref": "#/$defs/files"
         }
       }
+    },
+    "floor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engageBelow",
+        "lookaheadSharePercent",
+        "lookaheadMaximum",
+        "compactBeforeEvict",
+        "sparseImages"
+      ],
+      "properties": {
+        "engageBelow": {
+          "$ref": "#/$defs/volumeScaledBytes"
+        },
+        "lookaheadSharePercent": {
+          "$ref": "#/$defs/percent"
+        },
+        "lookaheadMaximum": {
+          "$ref": "#/$defs/volumeScaledBytes"
+        },
+        "compactBeforeEvict": {
+          "type": "boolean"
+        },
+        "sparseImages": {
+          "type": "array",
+          "uniqueItems": true,
+          "$comment": "EN: Sparse images outside the cache partitions (the snapshot overlay volume, the shared object store) whose unwritten capacity counts as outstanding host growth in the lookahead; `{home}` is the home directory. DE: Dünne Abbilder ausserhalb der Cache-Partitionen, deren ungeschriebene Kapazität im Vorlauf als ausstehendes Wachstum zählt.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "backing",
+              "mount"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "backing": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mount": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
+    "volumeScaledBytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basisPoints",
+        "minimumBytes",
+        "maximumBytes"
+      ],
+      "$comment": "EN: A size that scales with the volume: basisPoints of the volume's total bytes, clamped to minimumBytes..maximumBytes, so a small disk is not held to the floor of a large one. DE: Eine mit dem Volume skalierende Grösse: Basispunkte der Gesamtgrösse des Volumes, begrenzt auf minimumBytes..maximumBytes.",
+      "properties": {
+        "basisPoints": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "minimumBytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "maximumBytes": {
+          "$ref": "#/$defs/bytes"
+        }
+      }
+    },
     "bytes": {
       "type": "integer",
       "minimum": 0,
@@ -405,6 +500,7 @@
         "minimumReclaimBytes",
         "cooldownMilliseconds",
         "settleMilliseconds",
+        "runMaximumMilliseconds",
         "priority"
       ],
       "properties": {
@@ -428,6 +524,12 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 3600000
+        },
+        "runMaximumMilliseconds": {
+          "type": "integer",
+          "minimum": 60000,
+          "maximum": 3600000,
+          "$comment": "EN: The longest a reclaim of this level may run and so hold the exclusive `cache-gc-instance` lease; the warden ends it with SIGTERM beyond. DE: Die längste Laufzeit eines Reclaims dieser Stufe und damit der exklusiven Lease `cache-gc-instance`; danach beendet ihn der Wächter mit SIGTERM."
         },
         "priority": {
           "enum": [
@@ -488,24 +590,62 @@
     "ReliefAuthority": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "scope", "pid", "birthMs", "atMs", "targetBytes"],
+      "required": [
+        "version",
+        "scope",
+        "pid",
+        "birthMs",
+        "atMs",
+        "targetBytes"
+      ],
       "properties": {
-        "version": {"const": 1},
-        "scope": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "pid": {"type": "integer", "minimum": 1},
-        "birthMs": {"type": "integer", "minimum": 1},
-        "atMs": {"type": "integer", "minimum": 1},
-        "targetBytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+        "version": {
+          "const": 1
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "birthMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "targetBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
       }
     },
     "ReliefRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "scope", "targetFreeBytes"],
+      "required": [
+        "version",
+        "scope",
+        "targetFreeBytes"
+      ],
       "properties": {
-        "version": {"const": 1},
-        "scope": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "targetFreeBytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+        "version": {
+          "const": 1
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "targetFreeBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
       }
     },
     "State": {
@@ -831,6 +971,18 @@
               "bytes": {
                 "$ref": "#/$defs/bytes"
               }
+            }
+          }
+        },
+        "floor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lookaheadBytes"
+          ],
+          "properties": {
+            "lookaheadBytes": {
+              "$ref": "#/$defs/bytes"
             }
           }
         }

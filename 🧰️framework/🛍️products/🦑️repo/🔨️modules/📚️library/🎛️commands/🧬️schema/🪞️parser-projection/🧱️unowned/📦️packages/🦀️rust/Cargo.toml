@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-schema-parsers-unowned"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The registry of hand-written parsers that no schema can own yet"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-schema-parsers-unowned"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-schema-json-text = { path = "../../../🔡️json-text/📦️packages/🦀️rust" }

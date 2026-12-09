@@ -61,7 +61,7 @@ async fn tool_run_remote_ingest_rebases_and_a_revalidation_conflict_returns_to_c
         probe.send(message).await.expect("forward remote edit");
     }
     let generation = app.stores.store.generation();
-    app.tick_backbone(&mut caller.identity).await.expect("ingest remote edit");
+    app.tick_backbone(&mut caller.identity,caller.context).await.expect("ingest remote edit");
     assert_eq!(app.stores.store.generation(), generation + 1, "the remote edit is ingested");
     pump_until(&mut app, "rebase refold settles", |app| app.tool_runs.slot().is_some_and(|slot| u64::from(slot.generation) == number(&expected["generationAfterRebase"])) && !app.tool_runs.is_refolding(), &mut caller).await;
     assert_eq!(app.tool_runs.state(), Some(ToolRunState::Complete));

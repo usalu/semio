@@ -59,6 +59,12 @@ pub(super) fn record_codegen_to_value_from_bindings(fields: &Fields) -> Vec<proc
             let to_value_expr: proc_macro2::TokenStream = match kind {
                 FieldKind::Scalar => quote! { ::semio_framework_dsl_record::DslField::to_value(#ident) },
                 FieldKind::Bytes64 => quote! { ::semio_framework_dsl_record::FieldValue::Bytes64(::semio_framework_dsl_record::RecordBytes::try_from_slice(#ident).expect("declared Bytes64 field capacity")) },
+                FieldKind::OptionBytes64 => quote! {
+                    match #ident {
+                        Some(v) => ::semio_framework_dsl_record::FieldValue::Bytes64(::semio_framework_dsl_record::RecordBytes::try_from_slice(v).expect("declared Bytes64 field capacity")),
+                        None => ::semio_framework_dsl_record::FieldValue::Absent,
+                    }
+                },
                 FieldKind::OptionScalar(_) => quote! {
                     match #ident {
                         Some(v) => ::semio_framework_dsl_record::DslField::to_value(v),

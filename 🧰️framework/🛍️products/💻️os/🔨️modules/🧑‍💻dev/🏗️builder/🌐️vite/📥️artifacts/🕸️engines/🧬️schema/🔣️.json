@@ -26,6 +26,16 @@
     }
   },
   "definitions": {
+    "SelectedSourceEngines": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "mode", "variant"],
+      "properties": {
+        "version": {"const": 1},
+        "mode": {"enum": ["prototype", "release"]},
+        "variant": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 128}
+      }
+    },
     "Factories": {
       "type": "array",
       "maxItems": 4,

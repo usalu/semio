@@ -2,6 +2,7 @@ import type {BuildGraphV1} from "../../../🕸️graph/📋️model/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {writeResultLineV1,machineOutputV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🖼️ Projects an admitted graph using the shared native worker and output writer. */
 export async function renderAdmittedBuildGraphQueryV1(root:string,args:readonly string[],graph:BuildGraphV1,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<void>{
@@ -11,7 +12,7 @@ export async function renderAdmittedBuildGraphQueryV1(root:string,args:readonly 
   if(command==="show"){
     if(subject==="project"){
       const name=args[2];
-      if(!name)throw new Error("Build project name required");
+      if(!name)throw refuseBuildV1("invalid","command.build-project-name-required");
       const {buildOptionV1}=await import("../../../🧭️selection/📥️options/🟦️.ts");
       const render=!buildOptionV1(args,"file");
       const projection=render?await import("../../../🕸️graph/🔍️projection/👓️reader/🟦️.ts"):undefined;
@@ -37,7 +38,7 @@ export async function renderAdmittedBuildGraphQueryV1(root:string,args:readonly 
       invocation.control.signal.throwIfAborted();
       result=names??(subject==="projects"?projects.map(row=>row.name):[...new Set(projects.flatMap(row=>row.targets))]).sort();
     }
-    else throw new Error("Expected repo show projects|project <name>|targets");
+    else throw refuseBuildV1("invalid","command.expected-repo-show-projects-project-name-targets");
   }
   if(command==="graph"){
     const {buildOptionV1}=await import("../../../🧭️selection/📥️options/🟦️.ts");

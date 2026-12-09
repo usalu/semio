@@ -4,4 +4,5 @@
 
 export const EN1999_VIEWER_DIALECT = { artifactKind: "s.norm-eurocode-materials.en1999", standard: "1", subset: "*" } as const;
 
-export const EN1999_VIEW_MODE_ID = "view" as const;
+export const EN1999_MODE_IDS = ["members", "haz", "stability"] as const;
+export const EN1999_DEFAULT_MODE_ID = "members" as const;

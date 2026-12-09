@@ -1,0 +1,7 @@
+# Native Headroom Lease Ingress
+
+Run 20261208T225519467Z-757-adgd6z failed when the native headroom subprocess ended with status 0 before reporting admission. The client launches the native repo cache gc area cargo-unit-hashes lease protocol, discards non-JSON lines, and waits for admitted or refused. Its old selected generation 5cbe1286 returned ordinary GC text and status 0 for a malformed lease request. Profiling proved that cache_status::try_run was selected; its native handler behavior did not match the live protocol source. Three newer retained generations returned ordinary output; the oldest did not produce protocol output. The old-generation probes used dry-run and removed no files.
+
+The operations schema already registers cache_status::try_run, so no additional dispatch was added. The repository launcher registry names repo run repo-mcp:install as the full native installer. No installer was started by this investigation.
+
+A newly published generation 15de5e39848083be7aacc22d01461a2c5284bf0e77ed04b094cd76f2c0b27df1 appeared during the investigation. A fresh repo invocation selected it; malformed lease input returned JSON refused invalid-request and status 2. The retained lease.test.ts verifies ordinary dry-run output and the malformed lease response through the actual selected executable. It passes with the new generation. An already-running parent can retain the old binary in SEMIO_REPO_BINARY and requires a fresh outer launch to select the new one. The new binary is not proof of actual successful admission or the CAD build.

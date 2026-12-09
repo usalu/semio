@@ -37,7 +37,7 @@
     {"name": "--agent", "value": "required", "valueName": "id", "operations": ["session", "claim"], "description": {"en": "Identify the agent for the session or claim.", "de": "Gibt den Agenten für die Sitzung oder den Anspruch an."}},
     { "name": "--help", "aliases": ["-h"], "value": "none", "description": { "en": "Print the usage of the command and stop.", "de": "Gibt die Verwendung des Befehls aus und endet." } },
     {
-      "name": "--lang",
+      "name": "--language",
       "value": "required",
       "valueName": "en|de",
       "description": {
@@ -78,8 +78,8 @@
       "valueName": "prototype|release",
       "operations": ["run", "run-many", "affected", "cargo", "stage"],
       "description": {
-        "en": "Compiler configuration; disagreeing values (also a :<configuration> suffix or SEMIO_BUILD_MODE) are refused; cargo takes the full name only.",
-        "de": "Compiler-Konfiguration; widersprüchliche Werte (auch ein :<Konfiguration>-Suffix oder SEMIO_BUILD_MODE) werden abgelehnt; cargo nimmt nur den vollen Namen."
+        "en": "Compiler configuration; disagreeing values (also a :<configuration> suffix or SEMIO_BUILD_MODE) are refused; cargo takes the full name only; for cargo, prototype builds the dev profile and release builds the optimized release profile (--profile release), and a conflicting --release or --profile is refused.",
+        "de": "Compiler-Konfiguration; widersprüchliche Werte (auch ein :<Konfiguration>-Suffix oder SEMIO_BUILD_MODE) werden abgelehnt; cargo nimmt nur den vollen Namen; bei cargo baut prototype das Dev-Profil und release das optimierte Release-Profil (--profile release), und ein widersprechendes --release oder --profile wird abgelehnt."
       }
     },
     {
@@ -174,6 +174,13 @@
       "value": "none",
       "operations": ["test-rust"],
       "description": { "en": "Run alone: never merge this request into a queued run of the same group (one Cargo invocation for every concurrent request).", "de": "Allein ausführen: diese Anfrage nie mit einem wartenden Lauf derselben Gruppe zusammenlegen (ein Cargo-Aufruf für alle gleichzeitigen Anfragen)." }
+    },
+    {
+      "name": "--level",
+      "value": "required",
+      "valueName": "quick|long",
+      "operations": ["test-file"],
+      "description": { "en": "Run the feature cases of the given files at this level; quick (the default, or SEMIO_TEST_LEVEL) runs the quick scenarios only, long also runs the long ones.", "de": "Führt die Feature-Fälle der Dateien auf dieser Stufe aus; quick (Standard oder SEMIO_TEST_LEVEL) führt nur die schnellen Szenarien aus, long auch die langen." }
     },
     {
       "name": "--remote-only",
@@ -285,7 +292,7 @@
       "value": "required",
       "valueName": "id[,id]",
       "operations": ["cache"],
-      "description": { "en": "cache status|gc: limit the report or the collection to these ledger areas (or retired, undeclared); cache dedupe: limit the search to these places (bazel-outputs, bazel-workspaces, vite-products, tools).", "de": "cache status|gc: beschränkt Bericht oder Einsammeln auf diese Bereiche der Bilanz (oder retired, undeclared); cache dedupe: beschränkt die Suche auf diese Orte (bazel-outputs, bazel-workspaces, vite-products, tools)." }
+      "description": { "en": "cache status|gc: limit the report or the collection to these ledger areas (or retired, undeclared); cache dedupe: limit the search to these places (bazel-outputs, bazel-workspaces, vite-products, dependency-generations).", "de": "cache status|gc: beschränkt Bericht oder Einsammeln auf diese Bereiche der Bilanz (oder retired, undeclared); cache dedupe: beschränkt die Suche auf diese Orte (bazel-outputs, bazel-workspaces, vite-products, dependency-generations)." }
     },
     {
       "name": "--budget",
@@ -482,7 +489,7 @@
       "value": "required",
       "valueName": "ids|all",
       "operations": ["bench"],
-      "description": { "en": "bench latency: comma list of the budgeted developer commands (help, version, build-routes, missing-target, mcp-init, inputs, run, test-file, typecheck, fleet-status), or all.", "de": "bench latency: Kommaliste der budgetierten Entwicklerbefehle (help, version, build-routes, missing-target, mcp-init, inputs, run, test-file, typecheck, fleet-status) oder all." }
+      "description": { "en": "bench latency: comma list of the budgeted developer commands (help, version, build-routes, missing-target, ticket-list, goal-list, session-list, todo-list, interaction-list, show-projects, show-project, mcp-init, inputs, run, test-file, typecheck, fleet-status), or all.", "de": "bench latency: Kommaliste der budgetierten Entwicklerbefehle (help, version, build-routes, missing-target, ticket-list, goal-list, session-list, todo-list, interaction-list, show-projects, show-project, mcp-init, inputs, run, test-file, typecheck, fleet-status) oder all." }
     },
     {
       "name": "--scope",
@@ -510,6 +517,26 @@
       "value": "none",
       "operations": ["cargo"],
       "description": { "en": "cargo: run in a fresh, empty lane that exists for this call only (a cold Cargo target, nothing carried over from earlier calls) and is removed afterwards; units still come from the local unit cache and the fleet cache, so a probe tells cold, local hit and remote hit apart. Only with --store=shared (an isolated store is fresh by itself).", "de": "cargo: läuft in einer frischen, leeren Lane, die nur für diesen Aufruf besteht (kaltes Cargo-Target, nichts aus früheren Aufrufen) und danach entfernt wird; Einheiten kommen weiterhin aus dem lokalen Einheiten-Cache und dem Flotten-Cache, so dass eine Messung kalt, lokalen und entfernten Treffer trennt. Nur mit --store=shared (ein isolierter Speicher ist von sich aus frisch)." }
+    },
+    {
+      "name": "--capture",
+      "value": "required",
+      "valueName": "file",
+      "operations": ["cargo"],
+      "description": { "en": "cargo: write the finished Cargo run (status, store, target, lane, artifacts) as one JSON file to this path; compile commands only.", "de": "cargo: schreibt den beendeten Cargo-Lauf (Status, Speicher, Ziel, Lane, Artefakte) als eine JSON-Datei an diesen Pfad; nur Kompilierbefehle." }
+    },
+    {
+      "name": "--hold",
+      "value": "none",
+      "operations": ["cargo"],
+      "description": { "en": "cargo: after the Cargo child ends, print one JSON line and keep the lane and store held until standard input closes; compile commands only, standard input must not be a terminal.", "de": "cargo: gibt nach dem Ende des Cargo-Kindprozesses eine JSON-Zeile aus und hält Lane und Speicher, bis die Standardeingabe schliesst; nur Kompilierbefehle, die Standardeingabe darf kein Terminal sein." }
+    },
+    {
+      "name": "--offload",
+      "value": "required",
+      "valueName": "mode",
+      "operations": ["cargo"],
+      "description": { "en": "cargo test and lint: offload mode handed to the test runner.", "de": "cargo test und lint: Auslagerungsmodus, der an den Testläufer übergeben wird." }
     },
     {
       "name": "--port",
@@ -740,11 +767,11 @@
     {
       "name": "--what",
       "value": "required",
-      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|content-store-unreferenced",
+      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|cache-images|implementation|content-store-unreferenced",
       "operations": ["fleet"],
       "description": {
-        "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h.",
-        "de": "fleet collect: die Klassen der Bereinigung, die der Worker mit seinen eigenen Sammlern ausführt, kommagetrennt oder wiederholt (Standard: die regulären Klassen). content-store-unreferenced erfordert einen Cache-Host und --dry-run. Verwaiste Images sind Disk-Image-Dateien unter den Ticket-Ordnern und dem Scratch-Wurzelverzeichnis, die kein deklariertes Cache-Image sind, nicht angehängt, von keinem Prozess gehalten und deren Ersteller beendet ist oder die 6 Std. unverändert blieben."
+        "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h. Leaked processes are trees of repository work (the processes the memory warden manages, never a foreign process) whose owner is gone (reparented to init or a reaper), that no live capacity grant covers and that are at least 15 min old and 64 MB big; they get SIGTERM, then SIGKILL after 5 s.",
+        "de": "fleet collect: die Klassen der Bereinigung, die der Worker mit seinen eigenen Sammlern ausführt, kommagetrennt oder wiederholt (Standard: die regulären Klassen). content-store-unreferenced erfordert einen Cache-Host und --dry-run. Verwaiste Images sind Disk-Image-Dateien unter den Ticket-Ordnern und dem Scratch-Wurzelverzeichnis, die kein deklariertes Cache-Image sind, nicht angehängt, von keinem Prozess gehalten und deren Ersteller beendet ist oder die 6 Std. unverändert blieben. Verwaiste Prozesse sind Bäume von Repository-Arbeit (die Prozesse, die der Speicherwächter verwaltet, nie ein fremder Prozess), deren Eigner beendet ist (an init oder einen Reaper umgehängt), die keine lebende Kapazitätszusage abdeckt und die mindestens 15 Min. alt und 64 MB groß sind; sie erhalten SIGTERM, nach 5 s SIGKILL."
       }
     },
     {
@@ -1037,7 +1064,8 @@
   "operations": [
     {
       "name": "run",
-      "nativeGraphRequests": ["pinned-task-plan"],
+      "effect": "command",
+      "nativeGraphRequests": ["pinned-task-plan", "current-task-plan"],
       "kernel": "task",
       "requires": "dependencies",
       "nativeHandlers": ["run_many_request::try_run_single"],
@@ -1078,6 +1106,7 @@
     },
     {
       "name": "run-many",
+      "effect": "command",
       "nativeGraphRequests": ["pinned-task-plan"],
       "kernel": "runtime",
       "requires": "dependencies",
@@ -1112,6 +1141,7 @@
     },
     {
       "name": "affected",
+      "effect": "command",
       "nativeGraphRequests": ["pinned-task-plan"],
       "nativeHandlers": ["run_many_request::try_affected"],
       "kernel": "runtime",
@@ -1160,16 +1190,17 @@
     },
     {
       "name": "test-file",
+      "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["test_file_plan::try_run"],
-      "remote": {"mode": "allowed", "execution": "command", "capability": "test", "memoryMegabytes": 3072, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "bail", "kind": "flag", "flag": "--bail"}, {"name": "paths", "kind": "paths", "min": 1, "max": 64}]},
+      "remote": {"mode": "allowed", "execution": "command", "capability": "test", "memoryMegabytes": 3072, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "bail", "kind": "flag", "flag": "--bail"}, {"name": "level", "kind": "choice", "flag": "--level", "values": ["quick", "long"]}, {"name": "paths", "kind": "paths", "min": 1, "max": 64}]},
       "requires": "none",
-      "synopsis": "test-file [--json] [--bail] [--dry-run] [--affected] [--remote-only] [--] <path>...",
+      "synopsis": "test-file [--json] [--bail] [--dry-run] [--affected] [--level=quick|long] [--remote-only] [--] <path>...",
       "summary": { "en": "Run one or more test files exactly as their suite runner would, without reading the project graph.", "de": "Führt eine oder mehrere Testdateien genau so aus, wie ihr Suite-Runner es täte, ohne den Projektgraphen zu lesen." },
       "dryRun": true,
       "progress": true,
       "cancellable": true,
-      "flags": ["--json", "--bail", "--dry-run", "--affected", "--remote-only"],
+      "flags": ["--json", "--bail", "--dry-run", "--affected", "--level", "--remote-only"],
       "examples": [
         {
           "command": "repo test-file --affected path/to/changed-file.ts",
@@ -1201,6 +1232,7 @@
     },
     {
       "name": "test-rust",
+      "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["test_rust::try_run"],
       "requires": "none",
@@ -1221,6 +1253,7 @@
     },
     {
       "name": "typecheck",
+      "effect": "command",
       "nativeHandlers": ["typecheck::try_run"],
       "kernel": "runtime",
       "remote": {"mode": "allowed", "execution": "command", "capability": "typecheck", "memoryMegabytes": 3072, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "noImporters", "kind": "flag", "flag": "--no-importers"}, {"name": "allErrors", "kind": "flag", "flag": "--all-errors"}, {"name": "paths", "kind": "paths", "min": 1, "max": 512}]},
@@ -1262,6 +1295,7 @@
     },
     {
       "name": "land",
+      "effect": "command",
       "kernel": "runtime",
       "requires": "none",
       "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | batch <dir>... | rollback <id> | status | baseline [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
@@ -1270,7 +1304,7 @@
       "progress": true,
       "cancellable": true,
       "flags": ["--json", "--dry-run", "--outage", "--rebase", "--no-wait", "--bench", "--list", "--lane", "--title", "--wave"],
-      "nativeHandlers": ["land_status::try_run"],
+      "nativeHandlers": ["land_status::try_run", "land_stage::try_run"],
       "examples": [
         {
           "command": "repo land checkout ./stage path/to/file.ts",
@@ -1314,9 +1348,10 @@
     },
     {
       "name": "stage",
+      "effect": "command",
       "kernel": "runtime",
       "requires": "none",
-      "synopsis": "stage test <stage> [--json] [--lang <en|de>] [--] [<file>...] | stage typecheck <stage> [--json] [--lang <en|de>] [--] [<file>...] | stage lock <stage> [--json] [--lang <en|de>] | stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--lang <en|de>] -- <cargo args>",
+      "synopsis": "stage test <stage> [--json] [--language <en|de>] [--] [<file>...] | stage typecheck <stage> [--json] [--language <en|de>] [--] [<file>...] | stage lock <stage> [--json] [--language <en|de>] | stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language <en|de>] -- <cargo args>",
       "summary": { "en": "Test, type-check, re-lock or build a staged changeset in a warm scratch overlay of live plus stage at a short path (copy-on-write clone), with the markers, dependency links and harness environment of the land check, without touching the live tree.", "de": "Testet, prüft die Typen, erzeugt die Cargo-Locks neu oder baut einen vorbereiteten Änderungssatz in einem warmen Scratch-Overlay aus Live und Stage auf einem kurzen Pfad (Copy-on-Write-Klon), mit den Markern, Abhängigkeitslinks und der Test-Umgebung der Landungsprüfung, ohne den Live-Baum zu berühren." },
       "dryRun": false,
       "progress": true,
@@ -1337,6 +1372,7 @@
     },
     {
       "name": "limits",
+      "effect": "query",
       "kernel": "runtime",
       "nativeHandlers": ["limits::try_run"],
       "requires": "none",
@@ -1365,6 +1401,7 @@
     },
     {
       "name": "exec",
+      "effect": "command",
       "kernel": "task",
       "requires": "dependencies",
       "nativeHandlers": ["run_many_request::try_exec"],
@@ -1388,6 +1425,7 @@
     },
     {
       "name": "watch",
+      "effect": "command",
       "nativeHandlers": ["watch_request::try_run"],
       "kernel": "runtime",
       "requires": "dependencies",
@@ -1406,6 +1444,7 @@
     },
     {
       "name": "graph",
+      "effect": "query",
       "nativeGraphRequests": ["current-graph", "pinned-graph"],
       "kernel": "runtime",
       "remote": {"mode": "allowed", "execution": "command", "capability": "graph", "memoryMegabytes": 12288, "seconds": 28800, "adopts": "graph-generation", "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "policy", "kind": "choice", "flag": "--graph-policy", "values": ["fresh", "current"]}]},
@@ -1420,6 +1459,7 @@
     },
     {
       "name": "show",
+      "effect": "query",
       "nativeGraphRequests": ["current-graph", "current-catalogue", "pinned-catalogue"],
       "kernel": "runtime",
       "requires": "dependencies",
@@ -1441,7 +1481,8 @@
     },
     {
       "name": "inputs",
-      "nativeGraphRequests": ["pinned-inputs"],
+      "effect": "query",
+      "nativeGraphRequests": ["pinned-inputs", "current-graph"],
       "kernel": "runtime",
       "requires": "dependencies",
       "toolRequirements": { "semio": "none" },
@@ -1458,7 +1499,9 @@
     },
     {
       "name": "reset",
+      "effect": "command",
       "kernel": "runtime",
+      "nativeHandlers": ["graph_reset::try_run"],
       "requires": "none",
       "synopsis": "reset",
       "summary": { "en": "Invalidate the graph and reset the selected tool's local state.", "de": "Verwirft den Graphen und setzt den lokalen Zustand des gewählten Werkzeugs zurück." },
@@ -1470,6 +1513,7 @@
     },
     {
       "name": "tools",
+      "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["tools::show_fast_tools_list", "tools::try_light_exec"],
       "requires": "none",
@@ -1487,12 +1531,14 @@
         },
         {
           "name": "verify",
+          "effect": "query",
           "remote": {"mode": "allowed", "execution": "command", "capability": "tools", "memoryMegabytes": 1024, "seconds": 1800, "arguments": [{"name": "targets", "kind": "words", "min": 0, "max": 16}]},
           "synopsis": "tools verify [tool...]",
           "summary": { "en": "Compare every pinned tool, or the ones named, with its pin and exit 1 when one is missing or differs.", "de": "Vergleicht jedes gepinnte Werkzeug oder die genannten mit seinem Pin und endet mit 1, wenn eines fehlt oder abweicht." }
         },
         {
           "name": "list",
+          "effect": "query",
           "synopsis": "tools list [--json]", "flags": ["--json"],
           "summary": { "en": "Print every registered external tool with its pin, where it was found on this host and the command that runs it.", "de": "Gibt jedes registrierte externe Werkzeug mit seinem Pin, dem Fundort auf diesem Rechner und dem Befehl, der es startet, aus." }
         },
@@ -1518,6 +1564,7 @@
     },
     {
       "name": "preflight",
+      "effect": "query",
       "kernel": "preflight",
       "nativeHandlers": ["preflight::try_run"],
       "requires": "none",
@@ -1536,6 +1583,7 @@
     },
     {
       "name": "incremental",
+      "effect": "command",
       "kernel": "utility",
       "nativeHandlers": ["build_queries::show_fast_build_query"],
       "requires": "none",
@@ -1545,8 +1593,8 @@
       "progress": true,
       "cancellable": true,
       "subcommands": [
-        { "name": "list", "synopsis": "incremental list [--json]", "flags": ["--json"], "summary": { "en": "List the authored scenarios.", "de": "Listet die verfassten Szenarien auf." } },
-        { "name": "plan", "synopsis": "incremental plan [--scenario=<ids|all>]", "flags": ["--scenario", "--implementations", "--root", "--json"], "examples": [{"command": "repo incremental plan --scenario=fw-ts-comment", "description": {"en": "Print the tasks one scenario must and may re-execute.", "de": "Gibt die Tasks aus, die ein Szenario neu ausführen muss und darf."}}], "summary": { "en": "Print the tasks each scenario must and may re-execute, per implementation.", "de": "Gibt je Implementierung aus, welche Tasks ein Szenario neu ausführen muss und darf." } },
+        { "name": "list", "effect": "query", "synopsis": "incremental list [--json]", "flags": ["--json"], "summary": { "en": "List the authored scenarios.", "de": "Listet die verfassten Szenarien auf." } },
+        { "name": "plan", "effect": "query", "synopsis": "incremental plan [--scenario=<ids|all>]", "flags": ["--scenario", "--implementations", "--root", "--json"], "examples": [{"command": "repo incremental plan --scenario=fw-ts-comment", "description": {"en": "Print the tasks one scenario must and may re-execute.", "de": "Gibt die Tasks aus, die ein Szenario neu ausführen muss und darf."}}], "summary": { "en": "Print the tasks each scenario must and may re-execute, per implementation.", "de": "Gibt je Implementierung aus, welche Tasks ein Szenario neu ausführen muss und darf." } },
         { "name": "prepare", "synopsis": "incremental prepare [--fresh]", "flags": ["--root", "--fresh"], "examples": [{"command": "repo incremental prepare --fresh", "description": {"en": "Clone the checkout into the disposable root and bootstrap it.", "de": "Klont den Checkout in das Wegwerf-Verzeichnis und richtet es ein."}}], "summary": { "en": "Clone the checkout into the disposable root and provision it.", "de": "Klont den Checkout in das Wegwerf-Verzeichnis und richtet es ein." } },
         { "name": "run", "synopsis": "incremental run [--scenario=<ids|all>]", "flags": ["--scenario", "--implementations", "--root", "--phases", "--file", "--json"], "summary": { "en": "Run the scenarios warm, edited and reverted with every implementation and judge the executed tasks.", "de": "Führt die Szenarien warm, geändert und zurückgenommen mit jeder Implementierung aus und beurteilt die ausgeführten Tasks." } },
         { "name": "discard", "synopsis": "incremental discard", "flags": ["--root"], "examples": [{"command": "repo incremental discard", "description": {"en": "Remove the disposable root.", "de": "Entfernt das Wegwerf-Verzeichnis."}}], "summary": { "en": "Remove the disposable root.", "de": "Entfernt das Wegwerf-Verzeichnis." } }
@@ -1559,6 +1607,7 @@
     },
     {
       "name": "concurrency",
+      "effect": "command",
       "kernel": "utility",
       "nativeHandlers": ["build_queries::show_fast_build_query"],
       "requires": "none",
@@ -1572,8 +1621,8 @@
         {"en": "Waits are measured from the lease trace named by SEMIO_LEASE_TRACE; without it the progress rows only give lower bounds and the criteria stay unproven.", "de": "Wartezeiten werden aus der Lease-Spur gemessen, die SEMIO_LEASE_TRACE nennt; ohne sie liefern die Fortschrittszeilen nur Untergrenzen, und die Kriterien bleiben unbewiesen."}
       ],
       "subcommands": [
-        { "name": "list", "synopsis": "concurrency list", "flags": [], "summary": { "en": "List the authored workloads with their simulated agents.", "de": "Listet die verfassten Arbeitslasten mit ihren simulierten Agenten auf." } },
-        { "name": "plan", "synopsis": "concurrency plan [--workloads=<ids|all>] [--sessions=<n>]", "flags": ["--workloads", "--sessions", "--implementations", "--root", "--json"], "summary": { "en": "Print the closure of every target, the tasks that always execute and whether the agents are independent.", "de": "Gibt den Abschluss jedes Ziels, die immer ausgeführten Tasks und die Unabhängigkeit der Agenten aus." } },
+        { "name": "list", "effect": "query", "synopsis": "concurrency list", "flags": [], "summary": { "en": "List the authored workloads with their simulated agents.", "de": "Listet die verfassten Arbeitslasten mit ihren simulierten Agenten auf." } },
+        { "name": "plan", "effect": "query", "synopsis": "concurrency plan [--workloads=<ids|all>] [--sessions=<n>]", "flags": ["--workloads", "--sessions", "--implementations", "--root", "--json"], "summary": { "en": "Print the closure of every target, the tasks that always execute and whether the agents are independent.", "de": "Gibt den Abschluss jedes Ziels, die immer ausgeführten Tasks und die Unabhängigkeit der Agenten aus." } },
         { "name": "run", "synopsis": "concurrency run [--workloads=<ids|all>] [--sessions=<n>] [--criteria=<id>]", "summary": { "en": "Run the agents at the same time and once more in a row, measure waits per lock, cache hits and correctness, and judge the pass criteria.", "de": "Führt die Agenten gleichzeitig und danach nacheinander aus, misst Wartezeiten je Sperre, Cache-Treffer und Korrektheit und beurteilt die Abnahmekriterien." } }
       ],
       "flags": ["--workloads", "--sessions", "--criteria", "--implementations", "--root", "--file", "--json"],
@@ -1584,6 +1633,7 @@
     },
     {
       "name": "conformance",
+      "effect": "command",
       "kernel": "utility",
       "nativeHandlers": ["build_queries::show_fast_build_query"],
       "requires": "dependencies",
@@ -1593,8 +1643,8 @@
       "progress": true,
       "cancellable": true,
       "subcommands": [
-        { "name": "list", "synopsis": "conformance list [--json]", "summary": { "en": "List the scenarios and what each backend claims for them.", "de": "Listet die Szenarien und den Anspruch jedes Backends auf." } },
-        { "name": "plan", "synopsis": "conformance plan [--scenario=<ids|all>] [--json]", "summary": { "en": "Print the backend and scenario pairs a run would judge.", "de": "Gibt die Paare aus Backend und Szenario aus, die ein Lauf beurteilen würde." } },
+        { "name": "list", "effect": "query", "synopsis": "conformance list [--json]", "summary": { "en": "List the scenarios and what each backend claims for them.", "de": "Listet die Szenarien und den Anspruch jedes Backends auf." } },
+        { "name": "plan", "effect": "query", "synopsis": "conformance plan [--scenario=<ids|all>] [--json]", "summary": { "en": "Print the backend and scenario pairs a run would judge.", "de": "Gibt die Paare aus Backend und Szenario aus, die ein Lauf beurteilen würde." } },
         { "name": "run", "synopsis": "conformance run [--scenario=<ids|all>]", "summary": { "en": "Run the scenarios in isolated workspaces and judge each backend against its registry claim.", "de": "Führt die Szenarien in isolierten Arbeitsverzeichnissen aus und beurteilt jedes Backend an seinem Anspruch in der Registry." } }
       ],
       "flags": ["--scenario", "--implementations", "--keep", "--file", "--json"],
@@ -1608,6 +1658,7 @@
     },
     {
       "name": "units",
+      "effect": "command",
       "nativeHandlers": ["unit_plan::try_public"],
       "kernel": "utility",
       "requires": "none",
@@ -1632,6 +1683,7 @@
       "subcommands": [
         {
           "name": "plan",
+          "effect": "query",
           "synopsis": "units plan --for=<language>",
           "flags": [
             "--for",
@@ -1732,6 +1784,7 @@
     },
     {
       "name": "bench",
+      "effect": "command",
       "kernel": "utility",
       "nativeHandlers": ["build_queries::show_fast_build_query", "latency::try_run", "bench_compare::try_run"],
       "requires": "none",
@@ -1745,9 +1798,9 @@
         {"en": "Only blocking objectives make the exit code fail; advisory objectives, recorded values and everything unproven are reported.", "de": "Nur verbindliche Ziele lassen den Exit-Code fehlschlagen; beratende Ziele, erfasste Werte und alles Unbewiesene werden berichtet."}
       ],
       "subcommands": [
-        { "name": "list", "synopsis": "bench list", "flags": ["--json"], "summary": { "en": "List the objectives with their probe, goal, gate and enforcement.", "de": "Listet die Ziele mit Messung, Zielwert, Schwelle und Durchsetzung auf." } },
+        { "name": "list", "effect": "query", "synopsis": "bench list", "flags": ["--json"], "summary": { "en": "List the objectives with their probe, goal, gate and enforcement.", "de": "Listet die Ziele mit Messung, Zielwert, Schwelle und Durchsetzung auf." } },
         { "name": "run", "synopsis": "bench run [--slo=<ids|all>] [--runs=<n>] [--baseline=<report>] [--save-baseline=<report>] [--history=<folder>] [--prepare]", "flags": ["--slo", "--runs", "--baseline", "--save-baseline", "--history", "--markdown", "--max-load", "--prepare", "--implementations", "--root", "--file", "--json"], "summary": { "en": "Measure the selected objectives with every implementation, print percentiles, host load and verdicts, and compare with the baseline.", "de": "Misst die gewählten Ziele mit jeder Implementierung, gibt Perzentile, Rechnerlast und Urteile aus und vergleicht mit der Referenz." } },
-        { "name": "compare", "synopsis": "bench compare [--current=<report> --baseline=<report> | --history=<folder>]", "flags": ["--current", "--baseline", "--history", "--markdown", "--json"], "summary": { "en": "Compare two stored reports of the same host class, name every regression beyond the tolerance of its objective and every blocking objective over its budget.", "de": "Vergleicht zwei gespeicherte Berichte derselben Rechnerklasse und nennt jede Verschlechterung über die Toleranz ihres Ziels sowie jedes verbindliche Ziel über dem Budget." } },
+        { "name": "compare", "effect": "query", "synopsis": "bench compare [--current=<report> --baseline=<report> | --history=<folder>]", "flags": ["--current", "--baseline", "--history", "--markdown", "--json"], "summary": { "en": "Compare two stored reports of the same host class, name every regression beyond the tolerance of its objective and every blocking objective over its budget.", "de": "Vergleicht zwei gespeicherte Berichte derselben Rechnerklasse und nennt jede Verschlechterung über die Toleranz ihres Ziels sowie jedes verbindliche Ziel über dem Budget." } },
         { "name": "acceptance", "synopsis": "bench acceptance [--scenario=<ids|all>] [--in-place]", "flags": ["--scenario", "--in-place", "--markdown", "--file", "--json"], "summary": { "en": "Run the acceptance scenarios (hot no-op three times, peer edit, one-line edit with byte-exact revert) of the course, print and the dashboard through the official route on this checkout, with the exact wall clock and the physical footprint, judge them against the declared budgets and fail when a blocking budget is broken.", "de": "Führt die Abnahmeszenarien (heißer Leerlauf dreimal, fremde Änderung, einzeilige Änderung mit byteidentischer Rücknahme) von Kurs, Druck und Dashboard über den offiziellen Weg in diesem Checkout aus, mit exakter Laufzeit und physischem Speicherbedarf, beurteilt sie anhand der deklarierten Budgets und schlägt fehl, wenn ein verbindliches Budget verletzt ist." } },
         { "name": "latency", "synopsis": "bench latency [--commands=<ids|all>] [--runs=<n>] [--strict]", "flags": ["--commands", "--runs", "--strict", "--root", "--file", "--json"], "summary": { "en": "Run the developer commands (--help, --version, doctor --build-routes, run without a target, MCP workspace initialization (dry run), inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) on a fixed small target with the phase profile on, and judge the time per phase group and the round trips (graph service requests, child processes, cache lookups) against the declared budgets. The MCP dry run requires its timed workspace initialization phase on every sample. With --strict, exceeded budgets or missing required measurements fail.", "de": "Führt die Entwicklerbefehle (--help, --version, doctor --build-routes, run ohne Ziel, MCP-Arbeitsbereichsinitialisierung (Probelauf), inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) auf einem festen kleinen Ziel mit eingeschaltetem Phasenprofil aus und beurteilt die Zeit je Phasengruppe und die Rundreisen (Graphdienst-Anfragen, Kindprozesse, Cache-Abfragen) anhand der deklarierten Budgets. Der MCP-Probelauf erfordert bei jeder Messung die Zeit der Arbeitsbereichsinitialisierung. Mit --strict führen Budgetüberschreitungen oder fehlende Pflichtmessungen zu einem Fehler." } }
       ],
@@ -1761,6 +1814,7 @@
     },
     {
       "name": "dependencies",
+      "effect": "command",
       "nativeHandlers": ["dependency_request::try_run"],
       "kernel": "dependencies",
       "requires": "none",
@@ -1798,7 +1852,8 @@
     },
     {
       "name": "cargo",
-      "kernel": "cargo",
+      "effect": "command",
+      "kernel": "runtime",
       "nativeHandlers": ["cargo_request::try_run"],
       "requires": "none",
       "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args>",
@@ -1806,7 +1861,7 @@
       "dryRun": false,
       "progress": true,
       "cancellable": true,
-      "flags": ["--store", "--configuration", "--parallelism", "--fresh-lane"],
+      "flags": ["--store", "--configuration", "--parallelism", "--fresh-lane", "--capture", "--hold", "--offload"],
       "examples": [
         {
           "command": "repo cargo --store=shared --configuration=prototype -- check -p <crate> --lib",
@@ -1820,6 +1875,7 @@
     },
     {
       "name": "cache",
+      "effect": "command",
       "kernel": "cache",
       "requires": "none",
       "nativeHandlers": ["cache_status::try_run"],
@@ -1834,6 +1890,7 @@
       "subcommands": [
         {
           "name": "status",
+          "effect": "query",
           "synopsis": "cache status [--deep|--tasks] [--budget=<size>]", "flags": ["--area", "--budget", "--json", "--deep", "--tasks"],
           "summary": {
             "en": "Print the cache ledger without walking any tree (statfs of each partition plus the recorded sizes; --deep walks everything): every partition and area with its use against its budget, the retired roots and undeclared entries still on disk; with --tasks, a CacheStatus of the selected tool instead.",
@@ -1909,6 +1966,7 @@
     },
     {
       "name": "remote-cache",
+      "effect": "command",
       "nativeHandlers": ["remote_cache_status::try_run"],
       "kernel": "cache",
       "requires": "none",
@@ -1931,6 +1989,7 @@
         },
         {
           "name": "status",
+          "effect": "query",
           "synopsis": "remote-cache status [--directory <path>]", "flags": ["--directory"],
           "summary": {
             "en": "Print a RemoteCacheStatus: the remote cache contract, how Nx and Bazel render it, one read-only probe per protocol, what the running server reports and what the local store holds.",
@@ -1955,6 +2014,7 @@
         },
         {
           "name": "evidence",
+          "effect": "query",
           "synopsis": "remote-cache evidence [list|show <id>]", "flags": [],
           "summary": {
             "en": "Read what the running cache server keeps of the writes it refused because another machine had stored a different result for the same key: list the entries, or show one with both digests, the first differing byte and the differing lines of every output that differs.",
@@ -1991,13 +2051,14 @@
           "de": "serve spricht Bazels HTTP-Cache-Protokoll (GET, HEAD und PUT auf /ac/<sha256> und /cas/<sha256>) und die selbst gehostete Cache-API von Nx (GET und PUT auf /v1/cache/<hash>, 409 bei vorhandenem Eintrag), jeweils mit optionalem Präfix /<instance>. Ein Blob wird mit 400 abgelehnt, wenn sein Inhalt nicht den Digest seiner Adresse hat; ein Aktionsergebnis wird mit 400 abgelehnt, wenn es kein wohlgeformtes ActionResult mit bereits gespeicherten Ausgabe-Blobs ist (die Richtlinie kann das auf structure oder off lockern), und ein Ergebnis, dessen Blobs den Speicher verlassen haben, wird als Fehltreffer beantwortet. Bearer-Tokens stammen aus SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN und SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN; ohne Token lauscht er nur auf Loopback; --read-only (oder SEMIO_REMOTE_CACHE_SERVER_READ_ONLY=true) lehnt jedes Schreiben ab; --tls-certificate und --tls-key (oder SEMIO_REMOTE_CACHE_SERVER_TLS_CERTIFICATE und SEMIO_REMOTE_CACHE_SERVER_TLS_KEY) schalten auf HTTPS. Ein Server besitzt ein Verzeichnis."
         },
         {
-          "en": "The store is bounded and evicts the least recently used entries and entries idle for too long. It lives in the remote cache home of the cache ledger, so cache status reports it and cache gc collects it with the same bounds; gc here does the same from the command line, takes the collector lock, never blocks a running server and stops at the next checkpoint when the caller cancels. serve and gc publish progress while they scan the store; the output follows SEMIO_LANGUAGE or --lang and is printed in both languages when neither is set.",
-          "de": "Der Speicher ist begrenzt und entfernt die am längsten ungenutzten und die zu lange ungenutzten Einträge. Er liegt in der Remote-Cache-Heimat der Cache-Bilanz, sodass cache status ihn meldet und cache gc ihn mit denselben Grenzen einsammelt; gc hier tut dasselbe von der Befehlszeile aus, nimmt die Sammler-Sperre, blockiert nie einen laufenden Server und hält am nächsten Kontrollpunkt an, wenn der Aufrufer abbricht. serve und gc melden den Fortschritt beim Einlesen des Speichers; die Ausgabe folgt SEMIO_LANGUAGE oder --lang und erscheint in beiden Sprachen, wenn keins von beiden gesetzt ist."
+          "en": "The store is bounded and evicts the least recently used entries and entries idle for too long. It lives in the remote cache home of the cache ledger, so cache status reports it and cache gc collects it with the same bounds; gc here does the same from the command line, takes the collector lock, never blocks a running server and stops at the next checkpoint when the caller cancels. serve and gc publish progress while they scan the store; the output follows SEMIO_LANGUAGE or --language and is printed in both languages when neither is set.",
+          "de": "Der Speicher ist begrenzt und entfernt die am längsten ungenutzten und die zu lange ungenutzten Einträge. Er liegt in der Remote-Cache-Heimat der Cache-Bilanz, sodass cache status ihn meldet und cache gc ihn mit denselben Grenzen einsammelt; gc hier tut dasselbe von der Befehlszeile aus, nimmt die Sammler-Sperre, blockiert nie einen laufenden Server und hält am nächsten Kontrollpunkt an, wenn der Aufrufer abbricht. serve und gc melden den Fortschritt beim Einlesen des Speichers; die Ausgabe folgt SEMIO_LANGUAGE oder --language und erscheint in beiden Sprachen, wenn keins von beiden gesetzt ist."
         }
       ]
     },
     {
       "name": "capacity",
+      "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["capacity_observation::try_run"],
       "requires": "none",
@@ -2012,6 +2073,7 @@
       "subcommands": [
         {
           "name": "status",
+          "effect": "query",
           "synopsis": "capacity status [--json]", "flags": ["--json"],
           "summary": {
             "en": "Print the host sample, the free-memory floor, every running grant with what it reserved and what it holds, and every waiting request.",
@@ -2058,6 +2120,7 @@
     },
     {
       "name": "leases",
+      "effect": "query",
       "kernel": "runtime",
       "nativeHandlers": ["leases::try_run"],
       "requires": "none",
@@ -2109,6 +2172,7 @@
     },
     {
       "name": "fleet",
+      "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["rust_change::try_run", "fleet::try_run"],
       "remote": {"verb": "clean", "mode": "allowed", "execution": "command", "capability": "clean", "memoryMegabytes": 64, "seconds": 600, "arguments": [{"name": "names", "kind": "names", "min": 1, "max": 32}]},
@@ -2124,6 +2188,7 @@
       "subcommands": [
         {
           "name": "status",
+          "effect": "query",
           "flags": ["--json", "--detail", "--origin", "--section", "--limit"],
           "synopsis": "fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]",
           "summary": {
@@ -2229,6 +2294,7 @@
     },
     {
       "name": "scheduler",
+      "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["scheduler::try_run"],
       "requires": "none",
@@ -2243,6 +2309,7 @@
       "subcommands": [
         {
           "name": "status",
+          "effect": "query",
           "synopsis": "scheduler status [--json]",
           "summary": {
             "en": "Print running and queued jobs with reserved memory, queue position, waiting time, progress and each agent's share.",
@@ -2306,6 +2373,7 @@
     },
     {
       "name": "service",
+      "effect": "command",
       "kernel": "utility",
       "nativeHandlers": ["resident::run_status"],
       "requires": "none",
@@ -2346,6 +2414,7 @@
     },
     {
       "name": "remote-execution",
+      "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["remote_execution_status::try_run"],
       "requires": "none",
@@ -2368,6 +2437,7 @@
         },
         {
           "name": "status",
+          "effect": "query",
           "synopsis": "remote-execution status [--join <url>]", "flags": ["--join"],
           "summary": {
             "en": "Print a RemoteExecutionStatus: the client contract, whether the gRPC endpoint answers the protocol's capabilities call, and what the scheduler reports (workers, queues, counters).",
@@ -2376,6 +2446,7 @@
         },
         {
           "name": "workers",
+          "effect": "query",
           "synopsis": "remote-execution workers --join <url> [--name <name>] [--origin <id>] [--concurrency <n>] [--sandbox <strategy>] [--properties <name=value,...>] [--work-directory <path>] [--load-interval <seconds>]", "flags": ["--join", "--name", "--origin", "--concurrency", "--sandbox", "--properties", "--work-directory", "--load-interval"],
           "summary": {
             "en": "Run a worker of this machine (or devcontainer) that joins a scheduler, runs the hermetic actions it is handed in a sandbox and reports until stopped.",
@@ -2412,15 +2483,16 @@
           "de": "Worker holen Arbeit ab: Jeder fragt den HTTP-Listener des Schedulers (Standard-Port 8981) per Long Poll, bietet die Plattform-Eigenschaften seines Rechners an (OSFamily und Arch, dazu --properties) und führt die Aktionen aus, deren geforderte Eigenschaften er bietet, bis zu --concurrency gleichzeitig. Jede Aktion erhält ein privates Eingabeverzeichnis aus dem Speicher, genau ihre deklarierte Umgebung und die Sandbox der Hermetic-Tabelle für den Rechner: darwin-sandbox auf macOS (kein Netzwerk, Schreiben nur im Verzeichnis), linux-sandbox (bubblewrap) auf Linux, sonst isolated-root, das private Verzeichnis allein (unter Windows immer); --sandbox legt eine fest. Ein Worker, der keine Heartbeats mehr sendet, verliert seine Arbeit an einen anderen; Abbruch eines Aufrufs oder ein Zeitlimit beendet den ganzen Prozessbaum. --local-workers legt fest, wie viele Worker-Prozesse serve startet (Standard 1, 0 startet keinen)."
         },
         {
-          "en": "Tokens: the read and write tokens of repo remote-cache (SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN, SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN) also guard the gRPC listener (read: lookups and downloads; write: everything including execution), and SEMIO_REMOTE_EXECUTION_WORKER_TOKEN guards the worker API; beyond loopback --bind refuses to start without them. Workers read the cache token from SEMIO_REMOTE_CACHE_TOKEN. --tls-certificate and --tls-key switch both listeners to TLS (grpcs). serve, workers and status publish progress and stop at the next checkpoint when the caller cancels; the output follows SEMIO_LANGUAGE or --lang and is printed in both languages when neither is set.",
-          "de": "Tokens: Die Lese- und Schreib-Tokens von repo remote-cache (SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN, SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN) schützen auch den gRPC-Listener (lesen: Abfragen und Downloads; schreiben: alles einschließlich Ausführung), und SEMIO_REMOTE_EXECUTION_WORKER_TOKEN schützt die Worker-API; außerhalb von Loopback startet --bind nicht ohne sie. Worker lesen das Cache-Token aus SEMIO_REMOTE_CACHE_TOKEN. --tls-certificate und --tls-key schalten beide Listener auf TLS (grpcs). serve, workers und status melden Fortschritt und halten am nächsten Kontrollpunkt an, wenn der Aufrufer abbricht; die Ausgabe folgt SEMIO_LANGUAGE oder --lang und erscheint in beiden Sprachen, wenn keins gesetzt ist."
+          "en": "Tokens: the read and write tokens of repo remote-cache (SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN, SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN) also guard the gRPC listener (read: lookups and downloads; write: everything including execution), and SEMIO_REMOTE_EXECUTION_WORKER_TOKEN guards the worker API; beyond loopback --bind refuses to start without them. Workers read the cache token from SEMIO_REMOTE_CACHE_TOKEN. --tls-certificate and --tls-key switch both listeners to TLS (grpcs). serve, workers and status publish progress and stop at the next checkpoint when the caller cancels; the output follows SEMIO_LANGUAGE or --language and is printed in both languages when neither is set.",
+          "de": "Tokens: Die Lese- und Schreib-Tokens von repo remote-cache (SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN, SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN) schützen auch den gRPC-Listener (lesen: Abfragen und Downloads; schreiben: alles einschließlich Ausführung), und SEMIO_REMOTE_EXECUTION_WORKER_TOKEN schützt die Worker-API; außerhalb von Loopback startet --bind nicht ohne sie. Worker lesen das Cache-Token aus SEMIO_REMOTE_CACHE_TOKEN. --tls-certificate und --tls-key schalten beide Listener auf TLS (grpcs). serve, workers und status melden Fortschritt und halten am nächsten Kontrollpunkt an, wenn der Aufrufer abbricht; die Ausgabe folgt SEMIO_LANGUAGE oder --language und erscheint in beiden Sprachen, wenn keins gesetzt ist."
         }
       ]
     },
     {
       "name": "doctor",
+      "effect": "command",
       "kernel": "runtime",
-      "nativeHandlers": ["build_queries::show_fast_build_query"],
+      "nativeHandlers": ["doctor::try_run", "build_queries::show_fast_build_query"],
       "remote": {"mode": "allowed", "execution": "command", "capability": "doctor", "memoryMegabytes": 1024, "seconds": 1800, "arguments": [{"name": "buildRoutes", "kind": "flag", "flag": "--build-routes"}, {"name": "json", "kind": "flag", "flag": "--json"}, {"name": "fix", "kind": "flag", "flag": "--fix"}, {"name": "dryRun", "kind": "flag", "flag": "--dry-run"}, {"name": "strict", "kind": "flag", "flag": "--strict"}, {"name": "only", "kind": "token", "flag": "--only", "pattern": "^[a-z]+(,[a-z]+)*$"}]},
       "requires": "none",
       "synopsis": "doctor [--json] [--fix [--dry-run]] [--only=<area>[,<area>]] [--strict] [--facts | --build-routes]",
@@ -2444,6 +2516,7 @@
     },
     {
       "name": "session",
+      "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["session::try_run"],
       "requires": "none",
@@ -2466,6 +2539,7 @@
         },
         {
           "name": "status",
+          "effect": "query",
           "synopsis": "session status [<id>] [--json]",
           "summary": {
             "en": "Print one session (default: the current one): identity, state, owner process, every derived resource name, budget share, capability and what it holds right now (leases, capacity grants, test sandboxes).",
@@ -2482,6 +2556,7 @@
         },
         {
           "name": "list",
+          "effect": "query",
           "synopsis": "session list [--all] [--json]",
           "summary": {
             "en": "List the sessions of this worktree (every worktree with --all) with agent, client, state, budget share and last use.",
@@ -2537,6 +2612,7 @@
     },
     {
       "name": "claim",
+      "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["claim::try_run"],
       "requires": "none",
@@ -2567,6 +2643,7 @@
         },
         {
           "name": "list",
+          "effect": "query",
           "synopsis": "claim list [--json]",
           "summary": {
             "en": "List every live claim with path, holder, minutes, ticket and note.",
@@ -2575,6 +2652,7 @@
         },
         {
           "name": "who",
+          "effect": "query",
           "synopsis": "claim who <path>... [--agent=<name>] [--json]",
           "summary": {
             "en": "Say who edits each path (a claim on the path or on a folder around it) without claiming anything.",

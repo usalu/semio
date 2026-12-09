@@ -3,12 +3,15 @@
  * @see ../../🟦️.ts (`startAdmissionBrokerV1`) */
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
-import {readFileSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {createConnection} from "node:net";
 import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
+import {readCargoPeakHintV1} from "../../../../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import {ADMISSION_POLICY_V1,decideGrantGrowthV1,formatGrowthV1,hostHoldableMegabytesV1,localHoldableMegabytesV1,startAdmissionBrokerV1,unitBeyondHostV1,unitKeyV1,type AdmitRequestV1,type GrantGrowthPortV1,type GrowthHostV1,type UnitObservationV1} from "../../🟦️.ts";
+import {ADMISSION_POLICY_V1,decideGrantGrowthV1,formatGrowthV1,hostHoldableMegabytesV1,localHoldableMegabytesV1,startAdmissionBrokerV1,unitBeyondHostKindV1,unitBeyondHostV1,unitKeyV1,type AdmitRequestV1,type GrantGrowthPortV1,type GrowthHostV1,type UnitObservationV1} from "../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import corpus from "./🔣️.json";
@@ -34,17 +37,17 @@ const connect=(endpoint:string,request:AdmitRequestV1)=>{
 const eventually=async(check:()=>boolean)=>{const started=Date.now();while(!check()&&Date.now()-started<2000)await new Promise(done=>setTimeout(done,10));return check();};
 
 type Ask=Parameters<GrantGrowthPortV1["acquire"]>[0];
-const scenario=async(options:Readonly<{peakMiB:number;parentMiB:number;local:GrowthHostV1|undefined;fleet:readonly GrowthHostV1[]|undefined;growthPolicy?:Partial<typeof ADMISSION_POLICY_V1.growth>;onGrowthRevoked?:(reason:unknown)=>Promise<void>;acquire:(ask:Ask)=>ReturnType<GrantGrowthPortV1["acquire"]>}>,body:(context:Readonly<{broker:Awaited<ReturnType<typeof startAdmissionBrokerV1>>;client:ReturnType<typeof connect>;lines:string[];asks:Ask[]}>)=>Promise<void>)=>{
+const scenario=async(options:Readonly<{request?:AdmitRequestV1;peakMiB:number;parentMiB:number;local:GrowthHostV1|undefined;fleet:readonly GrowthHostV1[]|undefined;growthPolicy?:Partial<typeof ADMISSION_POLICY_V1.growth>;onGrowthRevoked?:(reason:unknown)=>Promise<void>;acquire:(ask:Ask)=>ReturnType<GrantGrowthPortV1["acquire"]>}>,body:(context:Readonly<{broker:Awaited<ReturnType<typeof startAdmissionBrokerV1>>;client:ReturnType<typeof connect>;lines:string[];asks:Ask[]}>)=>Promise<void>)=>{
  const lines:string[]=[],asks:Ask[]=[],port:GrantGrowthPortV1={local:()=>options.local,fleet:()=>options.fleet,acquire:ask=>{asks.push(ask);return options.acquire(ask);}};
  const broker=await startAdmissionBrokerV1({physicalBytes:32*1024*MiB,history:history({big:options.peakMiB}),parentMemoryAllowanceBytes:options.parentMiB*MiB,growth:port,onGrowthRevoked:options.onGrowthRevoked,available:()=>undefined,warden:()=>"calm",cancels:()=>[],log:line=>lines.push(line),...options.growthPolicy?{growthPolicy:options.growthPolicy}:{}});
  broker.registerPass(pass);
- const client=connect(broker.endpoint,unit("big"));
+ const client=connect(broker.endpoint,options.request??unit("big"));
  try{await body({broker,client,lines,asks});}finally{client.socket.destroy();await broker.close();}
 };
 
 test("the vectors are valid and every case equals the law and the independent Python oracle",()=>{
  expect(new Ajv({strict:true}).validate(corpusSchema,corpus),"corpus schema").toBe(true);
- const law=corpus.cases.map(row=>decideGrantGrowthV1({needMegabytes:row.need,grantMegabytes:row.grant,local:row.local as GrowthHostV1,fleet:(row.fleet as GrowthHostV1[]|null)??undefined}));
+ const law=corpus.cases.map(row=>decideGrantGrowthV1({needMegabytes:row.need,grantMegabytes:row.grant,local:row.local as GrowthHostV1,fleet:(row.fleet as GrowthHostV1[]|null)??undefined,offered:(row as {offered?:boolean}).offered,stepMegabytes:(row as {step?:number}).step}));
  for(const [index,row] of corpus.cases.entries())expect<string>(law[index]!.kind,row.name).toBe(row.expected.kind);
  const result=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});
  expect(result.status,result.stderr).toBe(0);
@@ -57,8 +60,9 @@ test("the holdable memory follows the host-capacity arithmetic and a unit above 
  const total=16384,holdable=localHoldableMegabytesV1(total),policy=ADMISSION_POLICY_V1.unitCeiling;
  expect(holdable).toBeGreaterThan(0);expect(holdable).toBeLessThan(total);
  const target={crate:"unlisted_unit",target:"host"};
- expect(unitBeyondHostV1(policy,target,holdable-1,total+1,holdable)).toBe(false);
- expect(unitBeyondHostV1(policy,target,holdable+1,total+1,holdable)).toBe(true);
+ const fits=Math.floor(holdable/ADMISSION_POLICY_V1.headroom);
+ expect(unitBeyondHostV1(policy,target,fits,total+1,holdable)).toBe(false);
+ expect(unitBeyondHostV1(policy,target,fits+1,total+1,holdable)).toBe(true);
  expect(unitBeyondHostV1(policy,target,holdable+1,total+1)).toBe(false);
 });
 
@@ -88,6 +92,45 @@ test("on a small host a unit it can never hold is queued beyond the host, never 
  });
 });
 
+test("a unit the host cannot hold beside its reserves, with no larger machine in the fleet, is admitted alone under the warden instead of refused",async()=>{
+ await scenario({peakMiB:7883,parentMiB:1536,local:{...host("g1-m01",16384,14000),budgetBasisPoints:8800},fleet:undefined,acquire:async()=>({granted:true,release:()=>{}})},async({client,lines,asks})=>{
+  let reply=await client.next();
+  while(reply.op==="verdict"&&reply.admitted===false)reply=await client.next();
+  expect(reply).toMatchObject({op:"verdict",admitted:true});
+  expect(asks).toHaveLength(0);
+  expect(lines.some(line=>line.includes("compiles here alone")&&line.includes("allein")&&line.includes("big"))).toBe(true);
+  expect(lines.some(line=>line.includes("never compiles here"))).toBe(false);
+ });
+});
+
+test("a unit whose fleet fallback is over (alone) is admitted under the warden although a larger machine is known and never claimed it",async()=>{
+ const local={...host("g1-m01",16384,14000),budgetBasisPoints:8800},fleet=[local,host("g1-server",32768)],validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/AdmitRequestV1"});
+ expect(validate({...unit("big"),alone:true})).toBe(true);
+ expect(validate({...unit("big"),alone:"yes"})).toBe(false);
+ await scenario({peakMiB:7883,parentMiB:1536,local,fleet,acquire:async()=>({granted:true,release:()=>{}})},async({client})=>{
+  expect(await client.next()).toMatchObject({op:"refused",reason:"beyond-host"});
+ });
+ await scenario({request:{...unit("big"),alone:true},peakMiB:7883,parentMiB:1536,local,fleet,acquire:async()=>({granted:true,release:()=>{}})},async({client,lines,asks})=>{
+  let reply=await client.next();
+  while(reply.op==="verdict"&&reply.admitted===false)reply=await client.next();
+  expect(reply).toMatchObject({op:"verdict",admitted:true});
+  expect(asks).toHaveLength(0);
+  expect(lines.some(line=>line.includes("compiles here alone")&&line.includes("allein"))).toBe(true);
+ });
+ await scenario({request:{...unit("big"),alone:true},peakMiB:30000,parentMiB:1536,local,fleet,acquire:async()=>({granted:true,release:()=>{}})},async({client})=>{
+  expect(await client.next()).toMatchObject({op:"refused"});
+ });
+});
+
+test("one carry ceiling: whenever the unit cache says this host carries a unit, the broker never refuses it as beyond the host, and the reverse",()=>{
+ const total=16384,local={...host("g1-m01",total,14000),budgetBasisPoints:8800},holdable=hostHoldableMegabytesV1(local),policy=ADMISSION_POLICY_V1.unitCeiling,target={crate:"unlisted_unit",target:"host"};
+ for(const fleet of [undefined,[local],[local,host("g1-server",32768)]])for(let peak=holdable-2000;peak<=total;peak+=37){
+  const need=Math.ceil(peak*ADMISSION_POLICY_V1.headroom),kind=unitBeyondHostKindV1(policy,target,peak,total,holdable),verdict=decideGrantGrowthV1({needMegabytes:need,grantMegabytes:1536,local,fleet}).kind;
+  if(kind!=="larger")expect(["beyond-host","refused"],`peak ${peak}`).not.toContain(verdict);
+  if(verdict==="beyond-host"||verdict==="refused")expect(kind,`peak ${peak}`).toBe("larger");
+ }
+});
+
 test("only a unit no machine of the fleet can hold is refused, with a bilingual reason naming the unit, its need and the largest host",async()=>{
  const validate=new Ajv({strict:true}).compile(schema.definitions.RefusalV1);
  await scenario({peakMiB:30000,parentMiB:1536,local:host("g1-m01",16384,14000),fleet:[host("g1-server",32768),host("g1-m01",16384)],acquire:async()=>({granted:true,release:()=>{}})},async({client,lines,asks})=>{
@@ -103,7 +146,8 @@ test("only a unit no machine of the fleet can hold is refused, with a bilingual 
 test("a growth that is not granted in time ends as the old refusal, and a vanished client cancels the wait",async()=>{
  await scenario({peakMiB:4894,parentMiB:1536,local:host("g1-server",32768,20000),fleet:[],acquire:async()=>({granted:false,reason:"timeout"})},async({client,lines})=>{
   expect(await client.next()).toMatchObject({op:"verdict",admitted:false});
-  expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});
+  const refusal=await client.next();
+  expect(refusal).toMatchObject({op:"refused",reason:"parent-memory"});expect(refusal,"a growth that timed out may succeed later: retryable").not.toHaveProperty("retryable");
   expect(lines.some(line=>line.includes("got no grant growth")&&line.includes("kein Zuteilungswachstum"))).toBe(true);
   expect(lines.some(line=>line.includes("alone")||line.includes("allein"))).toBe(false);
  });
@@ -153,10 +197,11 @@ test("a gate that answers cancelled while the client is still connected never cl
 });
 
 test("without a port, with unknown host facts or under a parent that grants nothing the broker keeps refusing as before",async()=>{
- const noPort=await startAdmissionBrokerV1({physicalBytes:32*1024*MiB,history:history({big:4894}),parentMemoryAllowanceBytes:1536*MiB,available:()=>undefined,warden:()=>"calm",cancels:()=>[]});
+ const hints=mkdtempSync(join(tmpdir(),"hints-"));
+ const noPort=await startAdmissionBrokerV1({hintDirectory:hints,physicalBytes:32*1024*MiB,history:history({big:4894}),parentMemoryAllowanceBytes:1536*MiB,available:()=>undefined,warden:()=>"calm",cancels:()=>[]});
  noPort.registerPass(pass);
  const first=connect(noPort.endpoint,unit("big"));
- try{expect(await first.next()).toMatchObject({op:"refused",reason:"parent-memory"});}finally{first.socket.destroy();await noPort.close();}
+ try{const refusal=await first.next();expect(refusal).toMatchObject({op:"refused",reason:"parent-memory",retryable:false});expect((refusal as {predictedBytes:number}).predictedBytes,"the refusal names the grant the unit needs").toBeGreaterThan(1536*MiB);expect(readCargoPeakHintV1(hints,"big"),"the refusal leaves the peak it needed for the next sizing").toBeGreaterThan(1536);}finally{first.socket.destroy();await noPort.close();rmSync(hints,{recursive:true,force:true});}
  await scenario({peakMiB:4894,parentMiB:1536,local:undefined,fleet:[],acquire:async()=>({granted:true,release:()=>{}})},async({client,asks})=>{expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});expect(asks).toHaveLength(0);});
  await scenario({peakMiB:4894,parentMiB:0,local:host("g1-server",32768,20000),fleet:[],acquire:async()=>({granted:true,release:()=>{}})},async({client,asks})=>{expect(await client.next()).toMatchObject({op:"refused",reason:"parent-memory"});expect(asks).toHaveLength(0);});
 });
@@ -181,7 +226,7 @@ test("a grant that shrank while a unit waited for its growth is grown again, nev
 });
 
 test("every site that starts a broker under a parent grant gives it a growth port",()=>{
- for(const site of ["../../../🧩️component-pass/🟦️.ts","../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts"]){
+ for(const site of ["../../../🧩️component-pass/🟦️.ts"]){
   const path=fileURLToPath(new URL(site,import.meta.url)),source=readFileSync(path,"utf8"),start=source.indexOf("startAdmissionBrokerV1({");
   expect(start,site).toBeGreaterThan(-1);
   expect(source.slice(start,start+2500),site).toMatch(/growth:\s*(\w+|await grantGrowthPortV1\(\w+\))/u);

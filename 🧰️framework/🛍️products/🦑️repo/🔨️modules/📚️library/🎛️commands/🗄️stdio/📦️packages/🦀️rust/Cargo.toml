@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-stdio"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native stdio command: schema-derived stdio artifact ledger and its structural gates"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-stdio"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-command-context = { path = "../../../🧰️context/📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+semio-framework-repo-discovery = { path = "../../../../🔍️discovery/📦️packages/🦀️rust" }

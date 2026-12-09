@@ -24,6 +24,7 @@ import projectSchema from "../🧬️schema/📋️project/🔣️.json" with { 
 import {readWorkerSwitchV1} from "../👷️workers/🟦️.ts";
 import {declaredCapabilitiesV1} from "../📥️caller/🛰️service/🟦️.ts";
 import {sameWorkspaceCheckoutV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 📖️ Admits public help before storage while preserving an opaque child argument tail. */
 export function buildInvocationRequestsHelpV1(args:readonly string[]):boolean {
@@ -230,7 +231,7 @@ export function readBuildGraphAncestorSelectionV1(root:string,value:unknown):Bui
  if(!sameWorkspaceCheckoutV1({...caller,workspaceRoot},root))throw Error("Original nested build caller authority required (checkout mismatch)");
  const namespace=caller.arguments![0];if(!["repo",...buildBackendNativeNamespacesV1()].includes(namespace!)||caller.selection![0]!==namespace||!caller.launches!.some(launch=>JSON.stringify(launch)===JSON.stringify(caller.selection)))throw Error("Original nested build launch authority required");
  const selection=(args:readonly string[])=>{if(args[0]!==namespace)throw Error("Original nested build namespace changed");const parsed=parseBuildInvocationV1(args.slice(1),{SEMIO_BUILD_TOOL:caller.tool??buildBackendDefaultIdV1()});return buildInvocationGraphSelectionV1(resolveBuildInvocationV1(root,parsed.args,{SEMIO_BUILD_MODE:caller.buildMode}).args);},ancestor=selection(caller.arguments!);
- if(!caller.launches!.some(launch=>launch[0]===namespace&&JSON.stringify(selection(launch))===JSON.stringify(ancestor)))throw Error("Original nested build request is undeclared");
+ if(!caller.launches!.some(launch=>launch[0]===namespace&&JSON.stringify(selection(launch))===JSON.stringify(ancestor)))throw refuseBuildV1("failed","invocation.original-nested-build-request-is-undeclared");
  return ancestor;
 }
 
@@ -243,6 +244,6 @@ export type BuildDependencyInvocationV1=Readonly<{mode:"sync"|"lock"|"ensure";se
 export function readBuildDependencyInvocationV1(args:readonly string[]):BuildDependencyInvocationV1 {
   const [command,mode,selection,owner]=args,owners=args.length>=4&&args.length%2===0&&args.slice(2).every((value,index)=>index%2===0?value==="--scope":true)?args.filter((_,index)=>index>=3&&index%2===1):[],
     value=mode==="ensure"?(args.length===2?{mode,selection:{kind:"all"}}:undefined):selection==="--all"&&args.length===3?{mode,selection:{kind:"all"}}:selection==="--scope"&&args.length===4?{mode,selection:{kind:"scope",owner}}:selection==="--scope"&&owners.length>=2&&mode==="sync"?{mode,selection:{kind:"scopes",owners}}:undefined;
-  if(command!=="dependencies"||value===undefined||validateJsonSchemaSubset(dependencySchema,value).length)throw Error("Expected repo dependencies sync|lock --all|--scope <owner>, sync with repeated --scope <owner>, or repo dependencies ensure");
+  if(command!=="dependencies"||value===undefined||validateJsonSchemaSubset(dependencySchema,value).length)throw refuseBuildV1("invalid","invocation.expected-repo-dependencies-sync-lock-all-scope");
   return value as BuildDependencyInvocationV1;
 }

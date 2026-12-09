@@ -260,24 +260,12 @@ describe("computeWorkspaces", () => {
     }
   });
 
-  test("a differently named nested package remains independent", () => {
+  test("a generated pkg output directory is never a workspace member, whatever manifest it carries", () => {
     const root = buildFixture();
     try {
       const result = computeWorkspaces(root);
-      expect(result).toContain("d/📦️packages/🦀️rust/pkg");
       expect(result).toContain("f/📦️packages/🦀️rust");
-      expect(result).toContain("f/📦️packages/🦀️rust/pkg");
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  test("a pkg directory has ordinary membership independently of Cargo", () => {
-    const root = buildFixture();
-    try {
-      const result = computeWorkspaces(root);
-      expect(result).toContain("e/strayroot/pkg");
-      expect(result).toContain("e/strayroot/pkg/junk");
+      for (const output of ["d/📦️packages/🦀️rust/pkg", "f/📦️packages/🦀️rust/pkg", "e/strayroot/pkg", "e/strayroot/pkg/junk"]) expect(result, output).not.toContain(output);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

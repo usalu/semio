@@ -907,7 +907,7 @@ class Cache(unittest.TestCase):
                 self.assertEqual(len(calls), 1)
                 self.assertEqual(calls[0][:6], ["repo", "tools", "exec", "--light", "bun", "--"])
                 self.assertEqual(calls[0][calls[0].index("--ids") + 1], ",".join(ids))
-                self.assertNotIn("--lang", calls[0])
+                self.assertNotIn("--language", calls[0])
                 self.assertTrue(all((folder / "🔣️.json").is_file() for folder in folders.values()))
                 S.ensure_casts(ids)
                 self.assertEqual(len(calls), 1)

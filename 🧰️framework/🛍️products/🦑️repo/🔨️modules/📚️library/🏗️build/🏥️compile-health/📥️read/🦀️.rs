@@ -70,6 +70,11 @@ enum Reading { Record(usize, Value), Failed(&'static str), Complete }
 /// 📑️ A merged compile health board.
 pub struct Board(Value);
 
+impl Board {
+    /// 📑️ A board of an already merged health section.
+    pub fn of(section: Value) -> Self { Self(section) }
+}
+
 impl From<Board> for Value {
     fn from(board: Board) -> Self { board.0 }
 }

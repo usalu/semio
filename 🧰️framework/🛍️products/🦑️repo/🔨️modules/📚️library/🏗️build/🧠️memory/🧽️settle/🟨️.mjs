@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{createMemoryPortsV1,selectGraphMemoryLanguagesV1,yieldGraphTurnV1}from"../🟨️.mjs";
 import{planStageLimitBytesV1}from"../🪜️plan-stage/🟨️.mjs";
 import{profileHeapV1}from"./🔭️heap-profile/🟨️.mjs";
@@ -18,7 +19,7 @@ const MEGABYTE=1048576,megabytes=bytes=>Math.round(bytes/MEGABYTE);
 export function renderSettleMessageV1(key,fields,environment=process.env){
  return selectGraphMemoryLanguagesV1(environment).map(language=>{
   const template=SETTLE_MESSAGES_V1[language][key];
-  if(template===undefined)throw Error("Closed settle message required: "+key);
+  if(template===undefined)throw refuseBuildV1("invalid","memory.closed-settle-message-required",{key:String(key)});
   return template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]));
  });
 }

@@ -26,6 +26,6 @@ test("a snapshot with a mutable part is never remembered: a change between two c
 });
 
 test("a snapshot outside the schema is refused before anything is serialized",()=>{
- expect(()=>buildSourceClosureTextV1(Object.freeze({...frozen(),files:Object.freeze([])}))).toThrow("Closed implementation Source snapshot required");
- expect(()=>buildSourceClosureIdentityV1({...frozen(),extra:true} as unknown as BuildSourceClosureV1)).toThrow("Closed implementation Source snapshot required");
+ expect(()=>buildSourceClosureTextV1(Object.freeze({...frozen(),files:Object.freeze([])}))).toThrow("closed-implementation-source-snapshot-required");
+ expect(()=>buildSourceClosureIdentityV1({...frozen(),extra:true} as unknown as BuildSourceClosureV1)).toThrow("closed-implementation-source-snapshot-required");
 });

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "policy": {"heartbeatMilliseconds": 5000, "maximumAgeMilliseconds": 15000},
+  "trust": [
+    {"name": "fresh record of a live running daemon", "record": {"state": "running", "wallMs": 100000}, "now": 104000, "alive": true, "trusted": true},
+    {"name": "record older than the maximum age", "record": {"state": "running", "wallMs": 100000}, "now": 115001, "alive": true, "trusted": false},
+    {"name": "exactly at the maximum age", "record": {"state": "running", "wallMs": 100000}, "now": 115000, "alive": true, "trusted": true},
+    {"name": "the daemon process is gone", "record": {"state": "running", "wallMs": 100000}, "now": 101000, "alive": false, "trusted": false},
+    {"name": "a cleanly stopped daemon", "record": {"state": "stopped", "wallMs": 100000}, "now": 100500, "alive": true, "trusted": false},
+    {"name": "a record from the future is not trusted", "record": {"state": "running", "wallMs": 200000}, "now": 100000, "alive": true, "trusted": false}
+  ],
+  "sequence": [
+    {"name": "a first start has epoch 1", "previous": null, "start": 1},
+    {"name": "a restart continues after the previous value", "previous": 41, "start": 42},
+    {"name": "a damaged previous file starts at 1", "previous": "damaged", "start": 1}
+  ]
+}

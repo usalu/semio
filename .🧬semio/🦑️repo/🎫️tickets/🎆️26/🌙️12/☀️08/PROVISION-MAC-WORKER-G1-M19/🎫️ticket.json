@@ -1,0 +1,115 @@
+{
+  "title": "Provision Mac Worker G1 M19",
+  "emoji": "🖥️",
+  "status": "closed",
+  "description": "Setup this machine as new worker. End to end.",
+  "summary": "Halted by the operator before setup finished: g1-m19 joined and synced, stages native, dependencies and tools passed, repo-mcp was rebuilding and workspace never passed, so the machine never reported ready. Fixed provisioning address passing, sealed capture of lazy-only packages, dependency link repair on a fresh store and the import gate refusing not yet generated sources. Details in enrollment.md.",
+  "goal": "aioptimizedrepo",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-08 16:50:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "Setup this machine as new worker. End to end.",
+      "llm": "sonnet-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-08 19:51:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "Halted by the operator before setup finished: g1-m19 joined and synced, stages native, dependencies and tools passed, repo-mcp was rebuilding and workspace never passed, so the machine never reported ready. Fixed provisioning address passing, sealed capture of lazy-only packages, dependency link repair on a fresh store and the import gate refusing not yet generated sources. Details in enrollment.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌱️eager-closure/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🌱️self-heal/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🌱️self-heal/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🧪️tests/🩹️link-repair/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🧪️tests/🩹️link-repair/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚧️import-gate/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚧️import-gate/🧪️tests/🧫️fixtures/🔣️cases.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PROVISION-MAC-WORKER-G1-M19/enrollment.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PROVISION-MAC-WORKER-G1-M19/worker-setup.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PROVISION-MAC-WORKER-G1-M19/overlay-fleet-code.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PROVISION-MAC-WORKER-G1-M19/confirm-delete.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PROVISION-MAC-WORKER-G1-M19/quarantine_audit.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PROVISION-MAC-WORKER-G1-M19/publish_audit.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PROVISION-MAC-WORKER-G1-M19/fleet_history.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PROVISION-MAC-WORKER-G1-M19/engine-import-chain.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PROVISION-MAC-WORKER-G1-M19/engine-closure-check.mjs"
+        }
+      ]
+    }
+  ]
+}

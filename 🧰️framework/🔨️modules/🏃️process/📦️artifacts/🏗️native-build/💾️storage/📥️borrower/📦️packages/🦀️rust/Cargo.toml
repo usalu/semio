@@ -1,0 +1,22 @@
+[package]
+name = "semio-framework-native-storage-borrower"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The borrower of a native image: one held guard, a finite ordered operation table, nested frames and a close that drains accepted work before it releases the guard."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-borrower"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+semio-framework-native-storage-cleanup-state = { path = "../../../🧹️cleanup/📋️state/📦️packages/🦀️rust" }
+semio-framework-native-storage-mapping = { path = "../../../🔒️mapping/📦️packages/🦀️rust" }

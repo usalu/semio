@@ -63,6 +63,6 @@ test("closure memo rejects malformed, duplicate and oversized cached data",async
  for(const body of malformed)expect(readClosureMemoV1(body).size).toBe(0);
  const reason=Error("cancelled"),signal=AbortSignal.abort(reason),memo=readClosureMemoV1(undefined);
  await expect(inventoryFragmentClosuresV1([name],async()=>bytes,signal,memo)).rejects.toBe(reason);
- await expect(inventoryFragmentClosuresV1([name],async()=>Buffer.from("wrong"),undefined,memo)).rejects.toThrow("Generation fragment unavailable");
+ await expect(inventoryFragmentClosuresV1([name],async()=>Buffer.from("wrong"),undefined,memo)).rejects.toThrow("generation-fragment-unavailable");
  expect(memo.size).toBe(0);
 });

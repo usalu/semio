@@ -478,7 +478,17 @@
         {
           "owner": "🧰️framework/🔨️modules/🏃️process/🔌️providers/🟦️.ts",
           "count": 2,
-          "roots": []
+          "roots": [
+            "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📦️packaging/🔌️provider/🟦️.ts",
+            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🔌️provider/🟦️.ts",
+            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎨️styling/🏗️builder/🐍️python/🔌️provider/🟦️.ts",
+            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🕸️wasm/🔌️provider/🟦️.ts",
+            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🛠️repository-tooling/🔌️provider/🟦️.ts",
+            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo-workspace/🔌️provider/🟦️.ts",
+            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🔌️provider/🟦️.ts",
+            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🧩️artifact-package/🔌️provider/🟦️.ts",
+            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟦️typescript/🔌️provider/🟦️.ts"
+          ]
         },
         {
           "owner": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts",
@@ -643,11 +653,6 @@
           "roots": []
         },
         {
-          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/🟦️.ts",
-          "count": 3,
-          "roots": []
-        },
-        {
           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🏗️builder/📥️inputs/🔌️nx/🟦️.ts",
           "count": 1,
           "roots": []
@@ -659,6 +664,56 @@
         },
         {
           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🟨️.mjs",
+          "count": 4,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🔨️modules/🏃️process/🏗️build/🟦️typescript/🟦️.ts",
+          "count": 1,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts",
+          "count": 1,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+          "count": 2,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🟦️.ts",
+          "count": 1,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🏭️producer/🟦️.ts",
+          "count": 1,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🍞️bun/🟦️.ts",
+          "count": 1,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️storybook/🏃️execution/🟦️.ts",
+          "count": 4,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️vitest/🧠️selection-cache/🟦️.ts",
+          "count": 2,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🚨️policy/🏃️runner/🟦️.ts",
+          "count": 1,
+          "roots": []
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts",
           "count": 4,
           "roots": []
         }

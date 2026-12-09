@@ -8,6 +8,7 @@ import {readFileSync} from "node:fs";
 import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import cacheStatusSchema from "../../🌐️remote-cache/🖥️server/🧬️schema/🔣️.json" with {type:"json"};
 import {readKeyComparisonV1,readKeySampleBodyV1,type KeyComparisonV1,type KeySamplesRefV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🔑️key-samples/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🚢️ One machine of the fleet as `repo fleet status` shows it. */
 export type RemoteExecutionFleetMachineV1=Readonly<{origin:string;platform:string;pressure:"normal"|"warn"|"critical";load:number|null;cores:number;running:number;queued:number;headroom:boolean;ageSeconds:number;code?:string;worker:"absent"|"idle"|"busy"|"refusing";why?:Readonly<{code:string;en:string;de:string}>;offloadedIn:number;offloadedOut:number;refused:number;cacheHit:number;cacheMiss:number;cacheSkipped?:number;cacheSkipReasons?:Readonly<Record<string,number>>;width?:Readonly<{count:number;limit:"memory"|"cpu"|"slots";perFileMegabytes:number;memory:number;cpu:number;slots:number}>;}>;
@@ -44,10 +45,10 @@ export async function readRemoteExecutionFleetLoadV1(context:Readonly<{root:stri
  const {remoteCacheFetchV1}=await import("../../🌐️remote-cache/🛰️fleet/🟦️.ts");
  const environment={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},workerToken=context.environment[policy.environment.workerToken];
  const scheduler=(await resolveRemoteExecutionSchedulerV1(context,endpoint))?.url,timeout=context.timeoutMilliseconds??3000;
- if(scheduler===undefined)throw Error(`The scheduler endpoint is not a URL: ${endpoint}`);
+ if(scheduler===undefined)throw refuseBuildV1("invalid","remote-execution.the-scheduler-endpoint-is-not-a-url",{endpoint:String(endpoint)});
  const signal=():AbortSignal=>AbortSignal.any([...context.signal?[context.signal]:[],AbortSignal.timeout(timeout)]),headers:Record<string,string>=workerToken?{authorization:`Bearer ${workerToken}`}:{},schedulerCall=remoteCacheFetchV1(environment,{root:context.root,base:fetcher,audience:"execution",roleOf:()=>"submit"});
  const response=await schedulerCall(`${scheduler.replace(/\/+$/u,"")}/v1/fleet/load`,{signal:signal(),headers});
- if(!response.ok){await response.body?.cancel();throw Error(`The scheduler answered ${response.status}`);}
+ if(!response.ok){await response.body?.cancel();throw refuseBuildV1("failed","remote-execution.the-scheduler-answered",{status:String(response.status)});}
  const table=await response.json() as {expireSeconds:number;machines:readonly {origin:string;platform:{key:string};capacity:{cores:number};pressure:RemoteExecutionFleetMachineV1["pressure"];freeMegabytes:number;availableMegabytes?:number;load:number|null;running:number;queued:number;headroom:boolean;ageSeconds:number;code?:string;claim?:{width?:NonNullable<RemoteExecutionFleetMachineV1["width"]>};worker:{state:RemoteExecutionFleetMachineV1["worker"];why?:{code:string;en:string;de:string}};offloadedIn:number;offloadedOut:number;refused:number;counters:{unit:{localHit:number;remoteHit:number;miss:number;skipped?:number};skipReasons?:Record<string,number>;keySamples?:{blob:string;count:number;atMs:number}}}[];queued:number;executing:number;refusals?:readonly {cause:string;count:number}[];counters:{offloadRejected:number;refused:number;retried:number}};
  requireRemoteExecutionShapeV1("FleetLoad",table,"Closed fleet load required");
  return {scheduler,table};

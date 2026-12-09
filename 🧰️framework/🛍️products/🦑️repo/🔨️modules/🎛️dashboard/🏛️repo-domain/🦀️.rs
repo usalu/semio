@@ -376,6 +376,63 @@ fn ticket_seeds(root: &Path) -> Vec<goals::TicketSeed> {
         .collect()
 }
 
+// #region 🔖️GoalForest
+/// 🎯️ One goal as the goal store keeps it, without any ticket.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GoalEntry {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    pub due: String,
+}
+
+/// 🌳️ One goal of the flattened goal forest, its tickets rolled up from itself and every subgoal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GoalRow {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    pub due: String,
+    pub depth: usize,
+    pub open_tickets: usize,
+    pub total_tickets: usize,
+}
+
+/// 🎯️ Every goal on disk, as the goal store lists them.
+pub fn goal_index(root: &Path) -> Vec<GoalEntry> {
+    goal_seeds(root).into_iter().map(|seed| GoalEntry { id: seed.id, title: seed.title, status: seed.status, due: seed.due_date }).collect()
+}
+
+fn ticket_counts(nodes: &[semio_framework_repo_goals::TicketNode]) -> (usize, usize) {
+    nodes.iter().fold((0, 0), |(open, total), node| {
+        let (inner_open, inner_total) = ticket_counts(node.children.as_deref().unwrap_or_default());
+        (open + inner_open + usize::from(node.status == "open"), total + inner_total + 1)
+    })
+}
+
+fn flatten_goal(node: &semio_framework_repo_goals::GoalNode, depth: usize, rows: &mut Vec<GoalRow>) -> (usize, usize) {
+    let at = rows.len();
+    rows.push(GoalRow { id: node.id.clone(), title: node.title.clone(), status: node.status.clone(), due: node.due_date.clone(), depth, open_tickets: 0, total_tickets: 0 });
+    let (mut open, mut total) = ticket_counts(node.tickets.as_deref().unwrap_or_default());
+    for child in node.children.as_deref().unwrap_or_default() {
+        let (child_open, child_total) = flatten_goal(child, depth + 1, rows);
+        open += child_open;
+        total += child_total;
+    }
+    (rows[at].open_tickets, rows[at].total_tickets) = (open, total);
+    (open, total)
+}
+
+/// 🌳️ The goal forest of the goal tree crate in display order, depth first, with rolled-up ticket counts; tickets without a known goal belong to no row.
+pub fn goal_forest_of(goals_found: &[GoalEntry], tickets_found: &[TicketEntry]) -> Vec<GoalRow> {
+    let seeds: Vec<goals::GoalSeed> = goals_found.iter().map(|goal| goals::GoalSeed { id: goal.id.clone(), title: goal.title.clone(), status: goal.status.clone(), due_date: goal.due.clone(), ..Default::default() }).collect();
+    let tickets: Vec<goals::TicketSeed> = tickets_found.iter().map(|entry| goals::TicketSeed { id: entry.id.clone(), slug: entry.id.clone(), status: entry.status.clone(), title: entry.title.clone(), goal: entry.goal.clone(), ..Default::default() }).collect();
+    let mut rows = Vec::new();
+    for root in goals::build_goal_tree(&seeds, &tickets).iter().filter(|root| !root.id.is_empty()) { flatten_goal(root, 0, &mut rows); }
+    rows
+}
+// #endregion 🔖️GoalForest
+
 /// 🎯️ Every goal, identifier ascending.
 pub fn goals_list(root: &Path) -> String {
     goal_seeds(root).iter().map(|seed| format!("{} [{}] {}\n", seed.id, seed.status, seed.title)).collect()

@@ -88,9 +88,6 @@
         "child": {
           "$ref": "#/definitions/ChildRequest"
         },
-        "namespace": {
-          "$ref": "#/definitions/NamespaceReceipt"
-        },
         "funding": {
           "$ref": "#/definitions/FundingReplacement"
         }
@@ -229,27 +226,6 @@
             },
             "state": {
               "$ref": "#/definitions/State"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "type",
-            "id",
-            "namespace"
-          ],
-          "properties": {
-            "type": {
-              "const": "namespace-created"
-            },
-            "id": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{32}$"
-            },
-            "namespace": {
-              "$ref": "#/definitions/NamespaceReceipt"
             }
           }
         },
@@ -424,6 +400,10 @@
         "informationMaximumLines": 32768,
         "informationAttempts": 8,
         "informationBackoffMilliseconds": 75,
+        "attachAttempts": 4,
+        "attachBackoffMilliseconds": [2000, 5000, 10000],
+        "attachBusyTexts": ["Resource busy", "resource busy", "is busy", "already attached", "Device busy"],
+        "attachRetryableCodes": ["attach-busy", "attach-timeout"],
         "recheckWindowMilliseconds": 500,
         "recheckWindowMaximumMilliseconds": 5000,
         "publicationDirectory": ".publication",
@@ -436,6 +416,9 @@
           "owners"
         ],
         "attachMountPointFlag": "--mountPoint",
+        "attachFallbackProgram": "/usr/bin/hdiutil",
+        "attachFallbackArguments": ["attach", "-nobrowse", "-owners", "on"],
+        "attachFallbackMountPointFlag": "-mountpoint",
         "reclaim": {
           "version": 1,
           "description": "Freed blocks reach the host only when the image is attached through an UNMAP-capable stack. macOS: `diskutil image attach` (diskimagesd) forwards the APFS trim of a mounted volume to the raw file as hole punching, so a detached idle image is reclaimed by one attach and detach cycle; the legacy `hdiutil attach` stack never unmaps, which is why every image attaches through diskutil. Linux: the backing is a sparse loop file mounted with `discard` (or `fstrim`), which punches holes with FALLOC_FL_PUNCH_HOLE. Windows: the backing is a dynamic VHDX compacted with Optimize-VHD -Mode Full after the volume trimmed.",
@@ -984,95 +967,6 @@
         "policySha256": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
-        }
-      }
-    },
-    "NamespaceIdentity": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "dev",
-        "ino",
-        "mode"
-      ],
-      "properties": {
-        "dev": {
-          "type": "string",
-          "pattern": "^[0-9]+$"
-        },
-        "ino": {
-          "type": "string",
-          "pattern": "^[0-9]+$"
-        },
-        "mode": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        }
-      }
-    },
-    "NamespaceReceipt": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "directory",
-        "bytes",
-        "parent",
-        "entry"
-      ],
-      "properties": {
-        "directory": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 256
-        },
-        "bytes": {
-          "const": 65536
-        },
-        "parent": {
-          "$ref": "#/definitions/NamespaceIdentity"
-        },
-        "entry": {
-          "$ref": "#/definitions/NamespaceIdentity"
-        }
-      }
-    },
-    "NamespaceProtocol": {
-      "const": {
-        "version": 1,
-        "bytes": 65536,
-        "minimumChildMetadataBytes": 65536,
-        "maximumDepth": 1
-      }
-    },
-    "NamespaceCase": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "name",
-        "retained",
-        "unowned"
-      ],
-      "properties": {
-        "name": {
-          "enum": [
-            "success",
-            "error",
-            "undefined",
-            "cancel",
-            "preexisting",
-            "symlink",
-            "replacement",
-            "unknown",
-            "partial",
-            "race"
-          ]
-        },
-        "retained": {
-          "type": "boolean"
-        },
-        "unowned": {
-          "type": "boolean"
         }
       }
     },

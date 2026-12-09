@@ -103,8 +103,8 @@ fn production_action_bus_product_authority_carries_complete_identity_and_returns
     rejected.retire();
     {
         let registry = mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock");
-        assert_eq!(registry.slots[token.index].generation, token.generation);
-        assert_eq!(registry.slots[token.index].owner.as_ref().map(recovery_job), Some(7));
+        assert_eq!(registry.slot_generation(token.index), token.generation);
+        assert_eq!(registry.slot_owner_view(token.index).map(|view| view.job), Some(7));
     }
     while mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock").has_close_work() {
         assert!(mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock").close_one());
@@ -119,7 +119,7 @@ fn assert_product_authority_field_rejected(mutate: fn(&mut MountedProductReplayA
     assert_eq!((rejected.instance(), rejected.job()), (59, 7));
     rejected.retire();
     let mut registry = mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock");
-    assert_eq!((registry.slots[token.index].generation, registry.slots[token.index].owner.as_ref().map(recovery_job)), (token.generation, Some(7)));
+    assert_eq!((registry.slot_generation(token.index), registry.slot_owner_view(token.index).map(|view| view.job)), (token.generation, Some(7)));
     while registry.has_close_work() {
         assert!(registry.close_one());
     }
@@ -157,7 +157,7 @@ fn product_authority_fault_abort_and_close_rediscover_exact_generation_once() {
     authorities[0] = Some(authority);
     authorities[0].take().expect("fault retains exact authority").retire();
     let mut registry = mounted_product_replay_recovery_registry().lock().expect("product replay recovery lock");
-    assert_eq!((registry.slots[token.index].generation, registry.slots[token.index].owner.as_ref().map(recovery_job)), (token.generation, Some(7)));
+    assert_eq!((registry.slot_generation(token.index), registry.slot_owner_view(token.index).map(|view| view.job)), (token.generation, Some(7)));
     while registry.has_close_work() {
         assert!(registry.close_one());
     }

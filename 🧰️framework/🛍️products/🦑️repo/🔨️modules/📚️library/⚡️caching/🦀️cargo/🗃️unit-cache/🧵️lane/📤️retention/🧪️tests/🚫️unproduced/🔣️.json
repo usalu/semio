@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {"id":"missing ledger","kind":"ledger-absent","ok":true},
+    {"id":"missing ledger with output","kind":"absent-output","ok":false},
+    {"id":"ledger symlink","kind":"ledger-link","ok":false},
+    {"id":"dangling ledger symlink","kind":"ledger-dangling","ok":false},
+    {
+      "id": "empty",
+      "kind": "empty",
+      "ok": true
+    },
+    {
+      "id": "timings",
+      "kind": "timings",
+      "ok": true
+    },
+    {
+      "id": "output",
+      "kind": "output",
+      "ok": false
+    },
+    {
+      "id": "unknown",
+      "kind": "unknown",
+      "ok": false
+    },
+    {
+      "id": "symlink",
+      "kind": "symlink",
+      "ok": false
+    },
+    {
+      "id": "nonempty ledger",
+      "kind": "ledger",
+      "ok": false
+    },
+    {
+      "id": "missing recipe",
+      "kind": "missing",
+      "ok": false
+    },
+    {
+      "id": "nonempty examples",
+      "kind": "examples",
+      "ok": false
+    },
+    {
+      "id": "marker symlink",
+      "kind": "marker-link",
+      "ok": false
+    }
+  ]
+}

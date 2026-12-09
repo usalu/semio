@@ -28,7 +28,7 @@ the renderer is one target among possible others. Two cores implement the model 
 | `🎯️targets/⚛️react/` | `@semio-tech/course-react`: the web renderer and proctor client. |
 | `🧪️tests/🎚️config/🟦️.ts` | Vitest configuration of the TypeScript core. |
 | `🧪️tests/<case>/` | Unit suites of the TypeScript core (`🟦️.ts` only) and the language-agnostic Protocol v2 cases (`🥒️.feature` with one adapter per language). |
-| `🧫️fixtures/<case>/🔣️.json` | Shared vectors — inputs with expected outputs — read by both cores and by the Protocol v2 cases. |
+| `🧪️tests/🧫️fixtures/<case>/🔣️.json` | Shared vectors — inputs with expected outputs — read by both cores and by the Protocol v2 cases. |
 | `🔮️oracles/🔣️.json` | The owner oracle registry: the third-party references the cases compare against. |
 
 ## Commands

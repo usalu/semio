@@ -1,0 +1,220 @@
+{
+ "nextest": [
+  {
+   "root": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n",
+   "scope": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n",
+   "expected": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n"
+  },
+  {
+   "root": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n",
+   "scope": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n\n[[profile.quick.overrides]]\nfilter = 'a'\n",
+   "expected": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n\n[[profile.quick.overrides]]\nfilter = 'a'\n"
+  },
+  {
+   "root": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n\n",
+   "scope": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n\n\n[[profile.quick.overrides]]\nfilter = 'a'\n\n[[profile.quick.overrides]]\nfilter = 'b'\n\n\n",
+   "expected": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n\n[[profile.quick.overrides]]\nfilter = 'a'\n\n[[profile.quick.overrides]]\nfilter = 'b'\n"
+  },
+  {
+   "root": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n",
+   "scope": "unrelated\n[[profile.quick.overrides]]\nx = 1\n",
+   "expected": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n\n[[profile.quick.overrides]]\nx = 1\n"
+  },
+  {
+   "root": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n",
+   "scope": "  [[profile.quick.overrides]]\nx = 1\n",
+   "expected": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n"
+  },
+  {
+   "root": "[profile.default]\r\nslow = 1\r\n\r\n[profile.quick]\r\nfast = true\r\n",
+   "scope": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n[[profile.quick.overrides]]\r\nx = 2\r\n",
+   "expected": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n\n[[profile.quick.overrides]]\nx = 2\n"
+  },
+  {
+   "root": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n",
+   "scope": "[profile.default]\r\nslow = 1\r\n\r\n[profile.quick]\r\nfast = true\r\n\r\n[[profile.quick.overrides]]\r\nx = 3\r\n",
+   "expected": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n\n[[profile.quick.overrides]]\nx = 3\n"
+  },
+  {
+   "root": "",
+   "scope": "[[profile.quick.overrides]]\nx = 4\n",
+   "expected": "\n\n[[profile.quick.overrides]]\nx = 4\n"
+  },
+  {
+   "root": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n",
+   "scope": "",
+   "expected": "[profile.default]\nslow = 1\n\n[profile.quick]\nfast = true\n"
+  }
+ ],
+ "dependabot": [
+  {
+   "id": "covered",
+   "yaml": "updates:\n  - package-ecosystem: \"cargo\"\n    directories:\n      - \"/\"\n      - \"/plug/*/bridge\"\n",
+   "go": "go 1.22\n",
+   "files": [
+    "Cargo.toml",
+    "plug/a/bridge/Cargo.toml",
+    "plug/b/bridge/Cargo.toml"
+   ],
+   "problems": []
+  },
+  {
+   "id": "missing-manifest-and-directory",
+   "yaml": "updates:\n  - package-ecosystem: \"cargo\"\n    directories:\n      - \"/nowhere\"\n      - \"/empty\"\n",
+   "go": "",
+   "files": [
+    "empty/keep.txt"
+   ],
+   "problems": [
+    ".github/dependabot.yml: cargo directory /nowhere does not exist",
+    ".github/dependabot.yml: cargo directory /empty holds no manifest"
+   ]
+  },
+  {
+   "id": "unknown-ecosystem",
+   "yaml": "updates:\n  - package-ecosystem: \"pip\"\n    directories:\n      - \"/\"\n",
+   "go": "",
+   "files": [],
+   "problems": [
+    ".github/dependabot.yml: ecosystem pip has no manifest rule"
+   ]
+  },
+  {
+   "id": "go-work-module-uncovered",
+   "yaml": "updates:\n  - package-ecosystem: \"gomod\"\n    directories:\n      - \"/a\"\n",
+   "go": "go 1.22\n\nuse (\n\t./a\n\t./b\n)\n",
+   "files": [
+    "a/go.mod",
+    "b/go.mod"
+   ],
+   "problems": [
+    ".github/dependabot.yml: go.work module b has no gomod entry"
+   ]
+  },
+  {
+   "id": "actions-root-and-nested",
+   "yaml": "updates:\n  - package-ecosystem: \"github-actions\"\n    directories:\n      - \"/\"\n      - \"/act\"\n",
+   "go": "",
+   "files": [
+    ".github/workflows/ci.yml",
+    "act/action.yml"
+   ],
+   "problems": []
+  },
+  {
+   "id": "actions-nested-needs-yaml",
+   "yaml": "updates:\n  - package-ecosystem: \"github-actions\"\n    directory: \"/act\"\n",
+   "go": "",
+   "files": [
+    "act/readme.md"
+   ],
+   "problems": [
+    ".github/dependabot.yml: github-actions directory /act holds no manifest"
+   ]
+  },
+  {
+   "id": "nuget-by-extension",
+   "yaml": "updates:\n  - package-ecosystem: \"nuget\"\n    directories:\n      - \"/n\"\n",
+   "go": "",
+   "files": [
+    "n/x.csproj"
+   ],
+   "problems": []
+  }
+ ],
+ "glue": {
+  "files": [
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/🔖️1/🪆️subsets/✳️base/x",
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/🔖️1/🪆️subsets/✳️any/x",
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/🔖️1/🪆️subsets/other/x",
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/plain/🪆️subsets/✳️skip/x",
+   "✏️s/🔌️plugins/p1/📦️packages/🦀️rust/🦀️.rs",
+   "✏️s/🔌️plugins/p2/🗿️artifacts/b/🏅️standards/🔖️2/🪆️subsets/✳️Upper/x",
+   "✏️s/🔌️plugins/p2/🗿️artifacts/b/🏅️standards/🔖️2/🪆️subsets/✳️ok.1/x"
+  ],
+  "subsets": [
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/🔖️1/🪆️subsets/✳️any",
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/🔖️1/🪆️subsets/✳️base",
+   "✏️s/🔌️plugins/p2/🗿️artifacts/b/🏅️standards/🔖️2/🪆️subsets/✳️ok.1"
+  ],
+  "dry": [
+   "[generate plugin-glue] dry p1: 2 subsets",
+   "[generate plugin-glue] dry-run inventory for 3 subset refs"
+  ],
+  "skipped": "[generate plugin-glue] skip p2: missing glue.rs"
+ },
+ "aggregate": {
+  "files": [
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📋️project.json",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🔣️.json",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🔣️.json"
+  ],
+  "cases": [
+   {
+    "id": "valid",
+    "edit": {
+     "kind": "none"
+    },
+    "problems": []
+   },
+   {
+    "id": "stale-dependencies",
+    "edit": {
+     "kind": "empty-dependencies"
+    },
+    "problems": [
+     "RepoError: invalid build.test.aggregate-stale {\"owner\":\"repo\"}"
+    ]
+   },
+   {
+    "id": "wrong-owner",
+    "edit": {
+     "kind": "rename-owner",
+     "value": "other"
+    },
+    "problems": [
+     "RepoError: invalid build.test.aggregate-refused {\"owner\":\"other\",\"reason\":\"owner\"}"
+    ]
+   },
+   {
+    "id": "missing-contracts",
+    "edit": {
+     "kind": "drop-target",
+     "value": "test-contracts"
+    },
+    "problems": [
+     "RepoError: invalid build.test.aggregate-refused {\"owner\":\"repo\",\"reason\":\"contracts-missing:test-contracts\"}"
+    ]
+   },
+   {
+    "id": "missing-target-route",
+    "edit": {
+     "kind": "drop-target",
+     "value": "test-artifact-source"
+    },
+    "problems": [
+     "RepoError: invalid build.test.aggregate-refused {\"owner\":\"repo\",\"reason\":\"route-targets:artifact-source:0\"}"
+    ]
+   },
+   {
+    "id": "not-json",
+    "edit": {
+     "kind": "replace-manifest",
+     "value": "not json"
+    },
+    "problems": [
+     "SyntaxError: Unexpected token 'o', \"not json\" is not valid JSON"
+    ]
+   },
+   {
+    "id": "missing-file",
+    "edit": {
+     "kind": "remove-manifest"
+    },
+    "problems": [
+     "Error: ENOENT: no such file or directory, open '<ROOT>/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📋️project.json'"
+    ]
+   }
+  ]
+ }
+}

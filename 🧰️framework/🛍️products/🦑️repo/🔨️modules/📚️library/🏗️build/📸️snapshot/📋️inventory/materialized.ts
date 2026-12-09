@@ -1,6 +1,7 @@
 import schema from "./materialized.json" with {type:"json"};
 import {snapshotWorkerReplyV1} from "../🚪️worker/🟦️.ts";
 import {snapshotFingerprintExecutableV1} from "./🪪️fingerprint/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const policy=schema.definitions.Protocol.const;
 type Entry=readonly [string,string|null];
@@ -25,10 +26,10 @@ export async function materializedBatchV1(directory:string, batch:readonly (read
   const reply=await snapshotWorkerReplyV1(policy,{version:1,root:directory,rows},signal);
   if(reply===undefined)return undefined;
   if(!reply||typeof reply!=="object"||!("version" in reply)||reply.version!==1||!("checked" in reply)||reply.checked!==rows.length||
-     !("missing" in reply)||!Array.isArray(reply.missing))throw Error("Invalid snapshot materialization reply");
+     !("missing" in reply)||!Array.isArray(reply.missing))throw refuseBuildV1("invalid","snapshot.invalid-snapshot-materialization-reply");
   let previous=-1;
   for(const index of reply.missing){
-   if(!Number.isInteger(index)||index<=previous||index>=positions.length)throw Error("Invalid snapshot materialization index");
+   if(!Number.isInteger(index)||index<=previous||index>=positions.length)throw refuseBuildV1("invalid","snapshot.invalid-snapshot-materialization-index");
    previous=index;missing.add(positions[index]!);
   }
  }

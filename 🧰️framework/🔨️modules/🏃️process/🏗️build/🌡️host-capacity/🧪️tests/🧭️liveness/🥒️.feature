@@ -1,22 +1,15 @@
+@capability-host-capacity-liveness
+@no-oracle-host-capacity-own-admission-law
+@comparison-ordered-json-v1
 Feature: Current Host Capacity Grant Inheritance
+  Stale grants and dead waiters are owned by the gate suite `🚪️gate` (status excludes a stale grant and leaves its file, a dead process's grant is reclaimed, a stale waiter cannot exhaust the queue, a Windows sharing violation is ignored).
 
+  @id-share-only-a-current-live-grant
+  @level-quick
+  @mode-conformance
   Scenario: Share Only a Current Live Grant
     Given a closed grant and the eleven authored liveness observations
     When inherited and ordinary admission inspect the same identity, PID, boot and heartbeat facts
     Then only current matching grants within the inclusive published bounds are inherited
     And a stale inherited grant enters ordinary admission without fast-path deletion
     And malformed path identifiers are refused before filesystem reads
-
-  Scenario: Reclaim Stale Grants Without Interrupting Admission
-    Given a grant recorded before the current boot
-    When a status reader lists current grants
-    Then it excludes the stale grant and preserves its file
-    When admission encounters the stale grant during a Windows sharing violation
-    Then the stale grant does not count toward the host reservation
-    And the next admission can reclaim the file after the reader closes it
-
-  Scenario: Count Only Live Waiters Against the Queue Limit
-    Given the waiter directory reaches its file limit with a dead waiter record
-    When a new request asks for admission
-    Then the dead waiter does not count against the queue limit
-    And admission reclaims it during the next ledger scan

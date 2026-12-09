@@ -1,3 +1,4 @@
+import {TEST_WARDEN_INPUT_V1} from "../🎛️policy/🟦️.ts";
 /** 🩻️ Contract: the warden loop watches the system daemons through its port: a runaway Spotlight store shows in the warden state (validated by the state schema) and in its bilingual lines with the restart command, a calm one leaves the state without `daemons`, and a machine without the port never reads them.
  * @see ../../../🩻️system-daemons/🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
@@ -15,7 +16,7 @@ const run=async(daemons:readonly SystemDaemonV1[]|undefined,mode:"observe"|"enfo
  const base=mkdtempSync(join(tmpdir(),"warden-daemons-")),directory=join(base,"warden"),lines:string[]=[];let clock=1_800_000_000_000,reads=0,restarts=0;
  mkdirSync(directory,{recursive:true});
  try{
-  await runHostWardenLoopV1({maxTicks:3,code:"daemons",workspaces:["/work/semio"],grants:()=>[],waiters:()=>[],policy:{...HOST_WARDEN_POLICY_V1,idleMilliseconds:3_600_000},
+  await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,maxTicks:3,code:"daemons",workspaces:["/work/semio"],grants:()=>[],waiters:()=>[],policy:{...HOST_WARDEN_POLICY_V1,idleMilliseconds:3_600_000},
    ports:{directory,now:()=>clock,write:line=>{lines.push(line);},mode:()=>mode,signal:()=>undefined,table:async()=>rows,sample:async()=>host,sleep:async milliseconds=>{clock+=milliseconds;await Bun.sleep(0);},
     ...daemons===undefined?{}:{daemons:{read:async()=>{reads++;return {rows:daemons};},restart:async()=>{restarts++;return false;}}}}});
   return {state:JSON.parse(readFileSync(join(directory,HOST_WARDEN_POLICY_V1.stateFile),"utf8")),lines,reads,restarts};
@@ -25,7 +26,7 @@ const run=async(daemons:readonly SystemDaemonV1[]|undefined,mode:"observe"|"enfo
 test("a runaway Spotlight store is in the warden state and its lines name the restart command in both languages",async()=>{
  const big:SystemDaemonV1={pid:34110,megabytes:279552,name:"mds_stores"},{state,lines,reads}=await run([big,{pid:31607,megabytes:6,name:"fseventsd"},{pid:77,megabytes:90000,name:"bun"}]);
  expect(isHostWardenV1("State",state)).toBe(true);
- expect(state.daemons).toEqual([big]);
+ expect(state.daemons).toEqual([{...big,restart:"refused"}]);
  expect(reads).toBe(1);
  expect(lines.filter(line=>line.includes("sudo killall mds_stores")).length).toBe(4);
  expect(lines.some(line=>line.startsWith("[warden] Systemdienst mds_stores"))).toBe(true);

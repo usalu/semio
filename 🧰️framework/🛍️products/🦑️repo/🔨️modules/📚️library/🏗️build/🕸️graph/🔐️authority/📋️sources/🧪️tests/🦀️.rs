@@ -101,7 +101,7 @@ fn native_derived_receipts_match_retained_current_source() {
         for (row,wanted) in authority.derived().iter().zip(expected["stamps"].as_array().unwrap()) {
             assert_eq!(row.id,wanted["id"].as_str().unwrap());
             assert_eq!(row.key,wanted["key"].as_str().unwrap());
-            assert_eq!(row.stamp,wanted["stamp"].as_str().unwrap());
+            assert_eq!(row.stamp.as_deref(),wanted["stamp"].as_str());
         }
         assert_eq!(authority.derived().len(),expected["stamps"].as_array().unwrap().len());
         assert_eq!(authority.recheck(&||true),Err(RegistryError::Cancelled));
@@ -115,9 +115,14 @@ fn native_derived_receipts_match_retained_current_source() {
     fs::write(&wrong,&bytes).unwrap();
     fs::rename(&wrong,&path).unwrap();
     assert_eq!(authority.recheck(&||false),Err(Changed));
-    let modified=String::from_utf8(bytes.clone()).unwrap().replace(&stamp.stamp,&"f".repeat(64));
+    let modified=String::from_utf8(bytes.clone()).unwrap().replace(stamp.stamp.as_deref().unwrap(),&"f".repeat(64));
     fs::write(&path,modified).unwrap();
     let refused=CurrentSourceAuthority::capture(&root,&directory,&||false);
     fs::write(&path,bytes).unwrap();
     assert!(matches!(refused,Err(RegistryError::Invalid)|Err(Changed)));
+    let empty=directory.with_file_name("missing-receipts");
+    fs::create_dir_all(&empty).unwrap();
+    let unproven=CurrentSourceAuthority::capture(&root,&empty,&||false).unwrap();
+    fs::remove_dir_all(&empty).unwrap();
+    assert!(unproven.derived().iter().all(|row|row.stamp.is_none()));
 }

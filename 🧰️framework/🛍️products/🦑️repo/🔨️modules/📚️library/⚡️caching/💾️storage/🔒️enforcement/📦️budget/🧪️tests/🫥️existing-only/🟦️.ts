@@ -11,7 +11,7 @@ import {openRepositoryCachePartitionV1} from "../../📥️opening/♻️reset/�
 import {withExistingBazelStorageV1} from "../../../../../../🏗️build/🔧️tools/🏗️bazel/💾️storage/🟦️.ts";
 import {collectBazelCacheV1} from "../../../../../../🏗️build/🔧️tools/🏗️bazel/📜️script.ts";
 
-declareLibraryBuildTestEnvelopeV1({suite:"storage-budget-existing-only"});
+declareLibraryBuildTestEnvelopeV1({suite:"storage-budgets-processes"});
 const repository=await privateRepositoryWorkspaceV1(),absent:readonly RepositoryCachePartitionIdV1[]=["tools","dependencies","products","graph"];
 const present=(id:RepositoryCachePartitionIdV1)=>existsSync(repositoryCacheBudgetV1(repository.root).partitions[id].directory);
 

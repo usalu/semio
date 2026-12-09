@@ -1,0 +1,5 @@
+# Native seed identity fixture review
+
+The storage seed now identifies a plan by a stable author-selected ID, kind, field count and next quoted part, independent of function address in every profile. The live storage fixture uses distinct IDs for different byte templates and subset/full field values, and the same ID for the equivalent twin. Its changed-count and changed-quote cases intentionally keep the original ID, so they exercise those independent guards. It unconditionally checks rejection and equivalent continuation rather than branching on debug assertions. These fixture changes appeared concurrently during this review and were preserved.
+
+The existing `template.json` is the neutral work/cancellation fixture, while the effect bank and separately observed allocator compare accounting. Live shared-receiver and record-machine subset/full paths use distinct plan IDs; the enum receiver rejects the subset plan. No compiler or test build was launched in this review, so passing native execution remains unverified.

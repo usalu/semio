@@ -1,7 +1,7 @@
 //! 🧩️ Sourcing slabs module — contributes the slabs typology and demo catalogue kinds to the sourcing app.
 
 use semio_plugin::{ExecutionMode, ExtensionBundle};
-use semio_s_artifact_sourcing_curation::schema::{slabs::SlabsModule, SourcingModule};
+use semio_s_artifact_sourcing_curation_catalog::{slabs::SlabsModule, SourcingModule};
 
 //#region 🔖️Bundle
 const EXTENSION_ID: &str = "sourcing-module-slabs";

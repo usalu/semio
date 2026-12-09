@@ -25,8 +25,13 @@
   "invocationCases": [
     {
       "mode": "ready",
-      "probes": 5,
+      "probes": 6,
       "published": true
+    },
+    {
+      "mode": "native-help-failure",
+      "probes": 3,
+      "published": false
     },
     {
       "mode": "wrong-tool-output",
@@ -201,30 +206,30 @@
       "rejected": true
     }
   ],
-  "receiptCases": [
+  "layoutCases": [
     {
       "platform": "linux",
       "home": "/home/deck",
       "localAppData": "",
-      "expected": "/home/deck/.local/share/semio/repo/installed.json"
+      "expected": "/home/deck/.local/share/semio/repo"
     },
     {
       "platform": "linux",
       "home": "/home/vscode",
       "localAppData": "",
-      "expected": "/home/vscode/.local/share/semio/repo/installed.json"
+      "expected": "/home/vscode/.local/share/semio/repo"
     },
     {
       "platform": "darwin",
       "home": "/Users/dev",
       "localAppData": "",
-      "expected": "/Users/dev/.local/share/semio/repo/installed.json"
+      "expected": "/Users/dev/.local/share/semio/repo"
     },
     {
       "platform": "win32",
       "home": "C:\\Users\\dev",
       "localAppData": "C:\\Users\\dev\\AppData\\Local",
-      "expected": "C:\\Users\\dev\\AppData\\Local\\Semio\\repo\\installed.json"
+      "expected": "C:\\Users\\dev\\AppData\\Local\\Semio\\repo"
     }
   ]
 }

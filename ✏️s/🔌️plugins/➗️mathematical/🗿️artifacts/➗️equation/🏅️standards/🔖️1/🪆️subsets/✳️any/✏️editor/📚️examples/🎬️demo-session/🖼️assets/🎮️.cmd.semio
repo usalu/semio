@@ -1,2 +1,12 @@
 semio mathematical.equation.cmd v1
+# Demo session: load the demo graph, add a node, then lay it out topologically
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addNode x=120 y=160
+  setDirected directed=true
+  setAlgorithm algorithm=topo
+]
+actor=example
+started="0"

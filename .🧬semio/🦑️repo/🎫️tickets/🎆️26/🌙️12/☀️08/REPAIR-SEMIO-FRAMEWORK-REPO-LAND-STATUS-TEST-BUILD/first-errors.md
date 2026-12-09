@@ -1,0 +1,21 @@
+# 🩹 First Errors of `semio-framework-repo-land-status` (tests)
+
+Workspace `Cargo.toml`, revision `OPS1c-20261208T120747-79edd9`, checked on g1-m04 at 2026-12-08T14:01:01Z.
+
+Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-framework-repo-typecheck-observations -p semio-framework-repo-typecheck-planner -p semio-framework-repo-graph-producer -p semio-framework-repo-graph-generation-reader -p semio-framework-repo-graph-custody -p semio-framework-repo-graph-registry -p semio-framework-repo-library-build-graph -p semio-framework-repo-build-query-catalogues -p semio-framework-repo-cas-status -p semio-framework-repo-scheduler-ticket -p semio-framework-repo-scheduler-tests -p semio-framework-repo-stage-lock -p semio-framework-repo-land-status -p semio-framework-repo-fleet-worker-report -p semio-framework-repo-fleet-status-reader-replica -p semio-framework-repo-fleet-status-reader-fleet-contract -p semio-framework-repo-fleet-status-reader-fleet -p semio-framework-repo-fleet-status-reader-build-state -p semio-framework-repo-fleet-status-reader-signals -p semio-framework-repo-fleet-status-readers -p semio-framework-repo-fleet-status-reader-context -p semio-framework-repo-fleet-status-reader-workers -p semio-framework-repo-fleet-status -p semio-framework-repo-fleet-worker-memory`
+
+## Error 1 (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📋️status/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs:11)
+
+```text
+error[E0603]: function `directory` is private
+  --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📋️status/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs:11:33
+   |
+11 |     let directory = door_board::directory(&root);
+   |                                 ^^^^^^^^^ private function
+   |
+note: the function `directory` is defined here
+  --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🪧️door-board/📦️packages/🦀️rust/../../🦀️.rs:18:1
+   |
+18 | fn directory(publication: &Path) -> PathBuf {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+```

@@ -272,10 +272,8 @@ use semio_hub_trusted_catalog_descriptor::{VerifiedTrustedPackage, decode_packag
             assert_eq!(native.schema, declared.schema);
             assert_eq!(native.extension, declared.extension);
             assert_eq!(native.pack_schema_hash, declared.pack_schema_hash);
-            assert!(std::ptr::fn_addr_eq(native.compile_dsl, declared.compile_dsl));
-            assert!(std::ptr::fn_addr_eq(native.print_mirror, declared.print_mirror));
-            assert!(std::ptr::fn_addr_eq(native.edit_text_from_envelope, declared.edit_text_from_envelope));
-            assert!(std::ptr::fn_addr_eq(native.apply_ops_binary, declared.apply_ops_binary));
+            assert_eq!(native.native_identity, declared.native_identity, "codec identity is the explicit native identity, never a function address");
+            assert_eq!(native.reference().is_some(), declared.reference().is_some());
         }
         let baseline = fixture.bundle.clone();
         let originals: Vec<_> = baseline["packages"]

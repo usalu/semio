@@ -218,6 +218,35 @@ async fn drive_test_archive_load(app: &mut VcsArtifactApp<TestApp, TestMembers>,
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 
+    /// 🪙️ Commit Checkpoint with nothing uncommitted is a typed refusal (`history.nothing-to-commit`), never a silent success; after an edit it commits, and right after that it refuses again.
+    #[semio_framework_async_macros::async_test]
+    async fn commit_checkpoint_without_an_uncommitted_edit_is_a_typed_refusal() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+
+        let mut app = contract_app(mounted_policy, &mut identity).await;
+        let refused = |error: &semio_framework_job::OriginalTurnFailure| error.primary_fault().map(|fault| fault.code.clone());
+        let error = try_reserved_action(&mut app, "commitCheckpoint", None, &mut identity, cx).await.expect_err("a clean document has nothing to commit");
+        assert_eq!(refused(&error), Some(semio_framework::FaultCode::new("history.nothing-to-commit")));
+        assert!(app.render_ctx().test_history().await.current_checkpoint_id.is_none(), "the refused commit wrote no checkpoint");
+        app.dispatch_typed(TestCommand::Increment, &meta(), &mut identity,cx).await.expect("increment");
+        reserved_action(&mut app, "commitCheckpoint", None, &mut identity, cx).await;
+        assert!(app.render_ctx().test_history().await.current_checkpoint_id.is_some(), "the commit after an edit wrote a checkpoint");
+        let error = try_reserved_action(&mut app, "commitCheckpoint", None, &mut identity, cx).await.expect_err("the checkpoint just written left nothing to commit");
+        assert_eq!(refused(&error), Some(semio_framework::FaultCode::new("history.nothing-to-commit")));
+
+        artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
+    
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
     /// 💤️ An edit undone by a checkpoint checkout keeps the localized mutation rows an applied edit shows (never its printed operation lines): its row differs from the applied one in its state only, in every locale.
     #[semio_framework_async_macros::async_test]
     async fn an_undone_edit_row_shows_the_same_localized_mutation_rows_as_the_applied_one() {

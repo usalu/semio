@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 
 const WORDS=5;
@@ -32,7 +33,7 @@ export function createKeyTableV1(capacity=1024){
  };
  const read=()=>{const stored=slots[find()+4];return stored===0?undefined:stored-1;};
  const write=value=>{
-   if(!Number.isSafeInteger(value)||value<0||value>=0xffffffff)throw Error("Unsigned 32 bit number below the maximum required");
+   if(!Number.isSafeInteger(value)||value<0||value>=0xffffffff)throw refuseBuildV1("invalid","graph.unsigned-32-bit-number-below-the-maximum");
    let base=find();
    if(slots[base+4]===0){
     if((count+1)*2>mask+1){grow();base=find();}

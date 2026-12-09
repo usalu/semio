@@ -112,7 +112,7 @@ impl ArtifactHistoryState {
 
     pub fn complete(&self, result: ArtifactHistoryOutcome, progress: HistoryProgress) {
         self.set_progress(progress);
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testkit"))]
         {
             let hook = self.controlled_completion_hook.lock().unwrap().take();
             if let Some(hook) = hook {

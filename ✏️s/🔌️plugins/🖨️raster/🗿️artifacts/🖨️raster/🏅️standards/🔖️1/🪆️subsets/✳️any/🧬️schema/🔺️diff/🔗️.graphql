@@ -59,7 +59,7 @@ type RasterPixelRegion {
   y: Int!
   width: Int!
   height: Int!
-  samples: [Int!]!
+  samples: String!
 }
 
 type RasterLayerModification {

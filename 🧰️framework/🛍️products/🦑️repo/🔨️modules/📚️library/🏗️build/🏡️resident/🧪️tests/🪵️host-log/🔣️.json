@@ -1,0 +1,9 @@
+{
+  "keep": 16,
+  "path": [
+    { "state": "/state", "directory": "/run/semio-repo/501", "tag": "0123456789ab", "log": "/state/f/host-log/host-0123456789ab.log" },
+    { "state": "", "directory": "/run/semio-repo/501", "tag": "0123456789ab", "log": "/run/semio-repo/501/host-0123456789ab.log" }
+  ],
+  "existing": 24,
+  "own": "host-ffffffffffff.log"
+}

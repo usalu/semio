@@ -1,0 +1,19 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-ecma-command-routes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The command router modules a TypeScript source declares, read from its ECMAScript syntax tree."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-ecma-syntax = { path = "../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🟨️ecma/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

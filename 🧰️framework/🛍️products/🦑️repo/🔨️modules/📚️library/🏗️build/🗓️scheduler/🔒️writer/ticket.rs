@@ -16,12 +16,12 @@ impl Ledger for Transactions<'_>{
     fn transact(&self,action:Action<'_>,check:&dyn Fn()->io::Result<()>)->io::Result<Reply>{
         let apply=|state:&mut Value,events:&mut Vec<Value>,at| {
             let reply=action.apply(state,events,at,Some(&self.process),
-                &super::super::snapshot::ticket_position,&mut |state,events,event|tick::record(policy(),state,events,event)).ok()?;
+                &super::super::snapshot::ticket_position,&mut |state,events,event|tick::record(policy(),state,events,event))?;
             if matches!(reply,Reply::Submitted {attached:true,..}) {(self.notice)(Notice::Attached);}
             if matches!(reply,Reply::Submitted {merged:true,..}) {
                 (self.notice)(Notice::Writer {key:"merged".into(),values:serde_json::json!({})});
             }
-            Some(reply)
+            Ok(reply)
         };
         if action.optimistic(){
             if let Some(reply)=optimistic(self.directory,self.environment,check,apply)? {return Ok(reply);}

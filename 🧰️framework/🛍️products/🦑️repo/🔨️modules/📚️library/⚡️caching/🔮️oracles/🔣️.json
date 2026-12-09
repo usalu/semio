@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../../../🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🔮️ Test-only references of the caching owner: the bootstrap library installs the native dashboard as immutable bytes and decides from a source digest whether the installation is current; case 🧊️dashboard-execution judges it with Ajv, SQLite, SHA-256 and a second TOML parser.",
+  "oracles": [
+    {
+      "id": "dashboard-ajv-sqlite-execution",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator with SQLite, SHA-256 and a second TOML parser deciding the installation questions",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "dashboard-execution"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "🧊️ Ajv validates the installation records and declarations against their schemas, an in-memory SQLite database decides freshness, cold launch, retained roots and recursive build descendants as SQL, the standard SHA-256 addresses immutable bytes and iarna TOML reads the Cargo workspaces, so the bootstrap library's installation decisions are judged by references that share no code with it."
+    }
+  ],
+  "probes": [],
+  "noOracleDecisions": []
+}

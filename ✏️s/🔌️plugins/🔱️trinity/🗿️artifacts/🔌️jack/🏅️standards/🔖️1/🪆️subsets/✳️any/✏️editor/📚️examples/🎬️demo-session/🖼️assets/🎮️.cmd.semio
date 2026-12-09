@@ -1,2 +1,11 @@
 semio trinity.jack.cmd v1
+# Demo session: load the demo graph, write the branch-chain query into the editor and format it
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  textEdit text="MATCH (a:Piece)-[r:Connection]->(b:Piece) RETURN a, r, b"
+  formatDocument
+]
+actor=example
+started="0"

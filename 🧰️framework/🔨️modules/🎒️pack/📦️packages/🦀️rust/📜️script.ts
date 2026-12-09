@@ -1,5 +1,4 @@
 #!/usr/bin/env repo
-import{createIssuedResourceControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {verifyCapturedCargoArtifactsV1} from "../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import {configuredExactCargoLawPolicyV1} from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
@@ -11,7 +10,7 @@ import { resolveTestLevel } from "../../../🏃️process/📦️packages/🟦�
 /** 🖥️ `semio-framework-pack` task router: `repo ./📜️script.ts test [quick|long|exhaustive] [args…]`. */
 import { resolve } from "node:path";
 import { runBudgetedTestCommand } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
-import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, runAdmittedCargoTestsV1 as runCargoTestsV1, buildAdmittedCargoArtifactsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runAdmittedExactCargoLawsV1 as runExactCargoLaws, buildAdmittedCargoArtifactsV1, runNativeCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { BundleScript, ScriptRouter,scriptInvocationBudget } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runtimeTypeEnvironmentV1 } from "../../../⚙️runtime/🏷️identity/🟦️.ts";
@@ -23,7 +22,6 @@ const PACK_PACKAGES = ["semio-framework-pack-format","semio-framework-pack-forma
 
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if (segments[0] === "original-owned-wire-source" || segments[0] === "original-owned-wire-native") {
       if (segments.length !== 1) throw new Error("Original owned wire gate requires one exact cohort");
       const remaining = this.invocation.control.remainingMilliseconds();
@@ -39,7 +37,7 @@ class TestScript extends BundleScript {
     const { rest } = resolveTestLevel(segments);
     await runRetainedIntrinsicSource(this.root,this.repoRoot);
     await runOccurrenceOrderSource(this.root,this.repoRoot);
-    await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: PACK_PACKAGES, cwd: this.root, extraArgs: rest }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: PACK_PACKAGES, cwd: this.root, extraArgs: rest });
   }
 }
 
@@ -56,9 +54,8 @@ class AbsoluteVarintSourceScript extends BundleScript {
 /** 🦀️ Selects the actual private absolute-source decoder regression law. */
 class AbsoluteVarintNativeScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if (segments.length) throw new Error("test-absolute-varint-native accepts no arguments");
-    await runCargoTestsV1({manifestPath: resolve(this.root, "Cargo.toml"), packages:["semio-framework-pack-format"], cwd: this.root, extraArgs: ["--lib", "pack_absolute_unsigned_varint_complete_boundaries", "--no-fail-fast"]}, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({manifestPath: resolve(this.root, "Cargo.toml"), packages:["semio-framework-pack-format"], cwd: this.root, extraArgs: ["--lib", "pack_absolute_unsigned_varint_complete_boundaries", "--no-fail-fast"]});
   }
 }
 
@@ -75,28 +72,25 @@ class BorrowedPreflightSourceScript extends BundleScript {
 /** 🧲️ Selects both actual canonical Record forecast ownership laws. */
 class BorrowedPreflightNativeScript extends BundleScript {
   async run(segments:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if(segments.length)throw new Error("test-borrowed-preflight-native accepts no arguments");
-    await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack-record-preflight"],cwd:this.root,extraArgs:["--lib","record_borrowed_preflight_","--no-fail-fast"]},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
-    await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack"],cwd:this.root,extraArgs:["--test","pack_record_laws","record_borrowed_preflight_","--no-fail-fast"]},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack-record-preflight"],cwd:this.root,extraArgs:["--lib","record_borrowed_preflight_","--no-fail-fast"]});
+    await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack"],cwd:this.root,extraArgs:["--test","pack_record_laws","record_borrowed_preflight_","--no-fail-fast"]});
   }
 }
 
 /** 🔑️ Selects the canonical graph laws with their independent BLAKE3 oracle. */
 class SchemaHashNativeScript extends BundleScript {
   async run(segments:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if(segments.length)throw new Error("test-schema-hash-native accepts no arguments");
-    await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack"],cwd:this.root,extraArgs:["--test","pack_schema_hash","--no-fail-fast"]},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack"],cwd:this.root,extraArgs:["--test","pack_schema_hash","--no-fail-fast"]});
   }
 }
 
 /** 💰️ Selects complete schema scratch accounting on both native controls. */
 class SchemaStorageNativeScript extends BundleScript {
   async run(segments:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if(segments.length)throw new Error("test-schema-storage-native accepts no arguments");
-    await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack"],cwd:this.root,extraArgs:["--test","pack_record_schema_laws","schema_hash_controlled_full_allocator_requests_and_same_caller_are_admitted","--no-fail-fast"]},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack"],cwd:this.root,extraArgs:["--test","pack_record_schema_laws","schema_hash_controlled_full_allocator_requests_and_same_caller_are_admitted","--no-fail-fast"]});
   }
 }
 
@@ -109,30 +103,27 @@ class BuildScript extends BundleScript {
 /** 🎟️ Verifies independent original Pack stack storage authority. */
 class OriginalStorageScript extends BundleScript {
  async run(segments:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
   const [kind]=segments;if(segments.length!==1||!['source','native'].includes(kind!))throw new Error('test-original-storage source|native');
   const test=resolve(this.root,'../../🌱️value/🎟️storage/🧪️tests/🟦️.ts');
   await runBudgetedTestCommand(process.execPath,[resolveTypescriptCompilerV1(this.root),'--noEmit','--strict','--skipLibCheck','--allowImportingTsExtensions','--resolveJsonModule','--target','ESNext','--module','ESNext','--moduleResolution','bundler','--types',runtimeTypeEnvironmentV1(),test],{cwd:this.repoRoot,budgetMs:30000,throwOnFailure:true});
   await runBudgetedTestCommand(process.execPath,['test',test],{cwd:this.repoRoot,budgetMs:15000,throwOnFailure:true});
-  if(kind==='native')await runCargoTestsV1({manifestPath:resolve(this.root,'Cargo.toml'),packages:['semio-framework-pack-record-retained'],cwd:this.root,extraArgs:['--lib','pack_original_value_stack_storage_','--','--nocapture']},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+  if(kind==='native')await runNativeCargoTestsV1({manifestPath:resolve(this.root,'Cargo.toml'),packages:['semio-framework-pack-record-retained'],cwd:this.root,extraArgs:['--lib','pack_original_value_stack_storage_','--','--nocapture']});
  }
 }
 
 /** 🎞️ Exercises bounded reconstruction and partial ownership of canonical intrinsic Body values. */
 class RetainedIntrinsicNativeScript extends BundleScript {
   async run(segments:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if(segments.length)throw new Error("test-retained-intrinsic-native accepts no arguments");
-    await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack-intrinsic"],cwd:this.root,extraArgs:["--lib","retained_intrinsic_","--no-fail-fast","--success-output","immediate"]},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack-intrinsic"],cwd:this.root,extraArgs:["--lib","retained_intrinsic_","--no-fail-fast","--success-output","immediate"]});
   }
 }
 
 /** 🧱️ Measures schema constructor admission at the defining intrinsic Document boundary. */
 class IntrinsicSchemaNativeScript extends BundleScript {
   async run(segments:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if(segments.length)throw new Error("test-intrinsic-schema-native accepts no arguments");
-    await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack-intrinsic"],cwd:this.root,extraArgs:["--lib","intrinsic_document_schema_refusal_","--no-fail-fast"]},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack-intrinsic"],cwd:this.root,extraArgs:["--lib","intrinsic_document_schema_refusal_","--no-fail-fast"]});
   }
 }
 
@@ -172,12 +163,11 @@ router.register("test-original-storage",OriginalStorageScript);
 /** 🫴️ Executes complete stored original Record receiving laws after their neutral source contract. */
 class OriginalRecordReceivingScript extends BundleScript{
  async run(segments:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
   const mode=segments[0];if(segments.length!==1||(mode!=="source"&&mode!=="native"))throw new Error("test-original-record-receiving requires source or native");
   const source=resolve(this.root,"../../🌱️value/🛬️decode/🫴️receiving/🧪️tests/🟦️.ts");
   await runBudgetedTestCommand(process.execPath,[resolveTypescriptCompilerV1(this.root),"--noEmit","--strict","--skipLibCheck","--allowImportingTsExtensions","--esModuleInterop","--target","ESNext","--module","ESNext","--moduleResolution","bundler","--types",runtimeTypeEnvironmentV1(),source],{cwd:this.repoRoot,budgetMs:scriptInvocationBudget(this.invocation,15000),signal:this.invocation.control.signal,throwOnFailure:true});
   await runBudgetedTestCommand(process.execPath,["test",source],{cwd:this.repoRoot,budgetMs:scriptInvocationBudget(this.invocation,15000),signal:this.invocation.control.signal,throwOnFailure:true});
-  if(mode==="native")await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack-record-retained"],cwd:this.root,extraArgs:["--offline","--lib","original_record_receiving_","--no-fail-fast","--success-output","immediate"],signal:this.invocation.control.signal,remainingMilliseconds:this.invocation.control.remainingMilliseconds},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+  if(mode==="native")await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-pack-record-retained"],cwd:this.root,extraArgs:["--offline","--lib","original_record_receiving_","--no-fail-fast","--success-output","immediate"],signal:this.invocation.control.signal,remainingMilliseconds:this.invocation.control.remainingMilliseconds});
  }
 }
 router.register("test-original-record-receiving",OriginalRecordReceivingScript);

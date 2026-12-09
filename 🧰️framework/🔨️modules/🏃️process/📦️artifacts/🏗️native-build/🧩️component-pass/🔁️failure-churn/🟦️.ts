@@ -7,6 +7,7 @@ import {watchCargoSourceDriftV1,type CargoSourceDriftV1} from "../../📥️sour
 import {cargoLockStaleFailureV1,cargoLockStaleOutputV1} from "../../../../🦀️cargo-workspace/🟦️.ts";
 import policy from "./🔣️.json" with {type:"json"};
 import {concurrentEditOfV1,concurrentEditV1,type ConcurrentEditErrorV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {machinePathV1} from "../../../../🏗️build/🏠️machine-state/🟦️.ts";
 
 /** 🧾️ What a failed Cargo pass depends on: when Cargo started, the files its failing units read (manifests, compiler targets and the sources of their error spans) and the provenance custody's own recheck of every file the build already hashed. */
 export type FailedPassInputsV1=Readonly<{startedMs:number;files:readonly string[];recheck:()=>Promise<void>;modifiedMs?:(path:string)=>number|undefined}>;
@@ -137,7 +138,7 @@ export async function failedCompilerArtifactDriftV1(input: Readonly<{
     for (const checksum of cargoDepInfoChecksumsV1(Buffer.from(info).toString("utf8"))) {
       if (!isAbsolute(checksum.path)) continue;
       const path = resolve(checksum.path), key = JSON.stringify([path, checksum.blake3]);
-      if (!inTree(input.workspace, path) || inTree(input.build, path) || inTree(input.target, path) || inTree(resolve(input.workspace, ".cache"), path) || seenChecksums.has(key)) continue;
+      if (!inTree(input.workspace, path) || inTree(input.build, path) || inTree(input.target, path) || inTree(machinePathV1(input.workspace,".cache"), path) || seenChecksums.has(key)) continue;
       seenChecksums.add(key);
       if (reads++ === policy.maximumChecks) return;
       const current = await input.read(path);

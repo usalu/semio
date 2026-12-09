@@ -94,23 +94,33 @@ pub trait NormFamily: Send + Sync + 'static {
     fn family_id() -> NormFamilyId;
     fn evaluate(document: &Self::Document) -> CheckReport;
 
-    /// 🛰️ Settled report of exactly `document` for the paint path, as one shared handle so no reader copies it; families with a retained `SharedEvaluation` (`live_report!`) override it so edits re-run only the affected units, the default is the full fold.
-    fn live_report(document: &Self::Document) -> Arc<CheckReport> {
+    /// 🛰️ Settled report of exactly `document` for the owner of `request`, as one shared handle so no reader copies it; families with a retained `SharedEvaluation` (`live_report!`) override it so edits re-run only the affected units, the default is the full fold. The request's token stops this call alone.
+    fn live_report(document: &Self::Document, request: &LiveRequest) -> Arc<CheckReport> {
+        let _ = request;
         Arc::new(Self::evaluate(document))
     }
 
     /// 🖼️ Paint path that never freezes: the report as it stands after waiting at most `budget`, plus whether it is the full evaluation (`live_report!` modules override it with `responsive`; the default settles synchronously).
-    fn live_responsive(document: &Self::Document, _budget: std::time::Duration) -> (Arc<CheckReport>, bool) {
-        (Self::live_report(document), true)
+    fn live_responsive(document: &Self::Document, budget: std::time::Duration, request: &LiveRequest) -> (Arc<CheckReport>, bool) {
+        let _ = budget;
+        (Self::live_report(document, request), true)
     }
 
-    /// 📊️ Progress of the latest live run, for the transient lane; idle for families without a retained session.
-    fn live_progress() -> incremental_evaluation::EvalProgress {
+    /// 📊️ Progress of the latest live run of `owner`, for the transient lane; idle for families without a retained session.
+    fn live_progress(owner: &str) -> incremental_evaluation::EvalProgress {
+        let _ = owner;
         incremental_evaluation::EvalProgress::default()
     }
 
-    /// 🛑️ Supersedes the live run in flight; a no-op for families without a retained session.
-    fn cancel_live() {}
+    /// 🛑️ Supersedes the live run in flight of `owner` alone; a no-op for families without a retained session.
+    fn cancel_live(owner: &str) {
+        let _ = owner;
+    }
+
+    /// 🚪️ Drops the retained session of a closed window `owner`; a no-op for families without a retained session.
+    fn retire_live(owner: &str) {
+        let _ = owner;
+    }
 }
 
 /// ⚡️ Norm family whose evaluation is a fold of independently re-runnable check units; adopting it enables retained incremental sessions.
@@ -123,11 +133,12 @@ pub trait IncrementalNormFamily: NormFamily + incremental_evaluation::UnitSource
     }
 }
 
-/// 🧠️ Retained headless session: document inputs plus the last computed compliance report, shared by handle with the live session and the lane clock (a host never owns a copy).
+/// 🧠️ Retained headless session: document inputs plus the last computed compliance report, shared by handle with the live session and the lane clock (a host never owns a copy). The host reads the retained session of its `owner`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NormHost<F: NormFamily> {
     pub document: F::Document,
     pub report: Arc<CheckReport>,
+    pub owner: Arc<str>,
 }
 
 impl<F: NormFamily> Default for NormHost<F>
@@ -135,21 +146,25 @@ where
     F::Document: Default,
 {
     fn default() -> Self {
-        Self { document: F::Document::default(), report: Arc::new(CheckReport::default()) }
+        Self { document: F::Document::default(), report: Arc::new(CheckReport::default()), owner: Arc::from(LiveRequest::instance(incremental_evaluation::CancelToken::never()).owner()) }
     }
 }
 
 impl<F: NormFamily> NormHost<F> {
-    /// 🎐 Host over `document` with its settled live report: every read is current after any edit, no evaluate command in between.
-    pub fn live(document: F::Document) -> Self {
-        let report = F::live_report(&document);
-        Self { document, report }
+    fn request(&self) -> LiveRequest {
+        LiveRequest::new(&*self.owner, incremental_evaluation::CancelToken::never())
+    }
+
+    /// 🎐 Host over `document` with its settled live report for the owner of `request`: every read is current after any edit, no evaluate command in between.
+    pub fn live(document: F::Document, request: &LiveRequest) -> Self {
+        let report = F::live_report(&document, request);
+        Self { document, report, owner: Arc::from(request.owner()) }
     }
 
     /// 🖼️ Like [`Self::live`] but bounded by `budget`: slow units keep running on the session worker and the flag tells whether the report is already complete.
-    pub fn live_within(document: F::Document, budget: std::time::Duration) -> (Self, bool) {
-        let (report, settled) = F::live_responsive(&document, budget);
-        (Self { document, report }, settled)
+    pub fn live_within(document: F::Document, budget: std::time::Duration, request: &LiveRequest) -> (Self, bool) {
+        let (report, settled) = F::live_responsive(&document, budget, request);
+        (Self { document, report, owner: Arc::from(request.owner()) }, settled)
     }
 
     pub fn document(&self) -> &F::Document {
@@ -171,18 +186,18 @@ impl<F: NormFamily> NormHost<F> {
     {
         let (document, _) = vcs::apply_mutation(&self.document, mutation)?;
         self.document = document;
-        self.report = F::live_report(&self.document);
+        self.report = F::live_report(&self.document, &self.request());
         Ok(())
     }
 
     pub fn replace_document(&mut self, document: F::Document) {
-        self.report = F::live_report(&document);
+        self.report = F::live_report(&document, &self.request());
         self.document = document;
     }
 
-    /// 🧮️ Re-evaluates the host's document through the live session.
+    /// 🧮️ Re-evaluates the host's document through the live session of its owner.
     pub fn evaluate(&mut self) {
-        self.report = F::live_report(&self.document);
+        self.report = F::live_report(&self.document, &self.request());
     }
 }
 // #endregion 🔖️Family

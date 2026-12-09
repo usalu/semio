@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 const isTable=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 const DEPENDENCY_TABLES_V1=Object.freeze(["dependencies","build-dependencies"]);
 
@@ -48,20 +49,20 @@ function sourcesV1(manifest,tests){
  * @returns {import("../🟨️.d.mts").CargoManifestV1 & {workspace?: Readonly<{dependencies?: Readonly<Record<string, Readonly<{path?: string; package?: string}>>>}>}}
  * @see ./🧪️tests/🟦️.ts */
 export function cargoManifestProjectionV1(manifest,role){
- if(!CARGO_MANIFEST_ROLES_V1.includes(role))throw Error("Cargo manifest role required: "+role);
- if(!isTable(manifest))throw Error("Cargo manifest table required");
+ if(!CARGO_MANIFEST_ROLES_V1.includes(role))throw refuseBuildV1("invalid","graph.cargo-manifest-role-required",{role:String(role)});
+ if(!isTable(manifest))throw refuseBuildV1("invalid","graph.cargo-manifest-table-required");
  return role==="graph"?graphV1(manifest,false):role==="graph-tests"?graphV1(manifest,true):sourcesV1(manifest,role==="sources-tests");
 }
 
 /** 🏛️ Whether a parsed Cargo manifest declares a workspace: the only part of an ancestor manifest that decides where the walk to the workspace of a crate stops. */
 export function cargoWorkspaceMarkerV1(manifest){
- if(!isTable(manifest))throw Error("Cargo manifest table required");
+ if(!isTable(manifest))throw refuseBuildV1("invalid","graph.cargo-manifest-table-required");
  return manifest.workspace?{workspace:true}:{};
 }
 
 /** 🔖️ The aliases a crate inherits from its workspace (`alias = { workspace = true }` in its dependency tables, also per target), sorted and without repeats: the keys of the workspace dependency table it reads. */
 export function cargoInheritedAliasesV1(manifest){
- if(!isTable(manifest))throw Error("Cargo manifest table required");
+ if(!isTable(manifest))throw refuseBuildV1("invalid","graph.cargo-manifest-table-required");
  const found=new Set(),collect=owner=>{if(isTable(owner))for(const kind of["dependencies","build-dependencies","dev-dependencies"])if(isTable(owner[kind]))for(const[alias,declaration]of Object.entries(owner[kind]))if(isTable(declaration)&&declaration.workspace===true)found.add(alias);};
  collect(manifest);
  if(isTable(manifest.target))for(const owner of Object.values(manifest.target))collect(owner);
@@ -73,8 +74,8 @@ export function cargoInheritedAliasesV1(manifest){
  * @param {readonly string[]} aliases
  * @returns {Record<string, {path: string; package?: string} | null>} */
 export function cargoWorkspaceDependenciesV1(manifest,aliases){
- if(!isTable(manifest))throw Error("Cargo manifest table required");
- if(!Array.isArray(aliases)||aliases.some(alias=>typeof alias!=="string"))throw Error("Alias list required");
+ if(!isTable(manifest))throw refuseBuildV1("invalid","graph.cargo-manifest-table-required");
+ if(!Array.isArray(aliases)||aliases.some(alias=>typeof alias!=="string"))throw refuseBuildV1("invalid","graph.alias-list-required");
  const table=isTable(manifest.workspace)&&isTable(manifest.workspace.dependencies)?manifest.workspace.dependencies:{},out={};
  for(const alias of aliases){const declaration=Object.hasOwn(table,alias)?table[alias]:undefined;out[alias]=isTable(declaration)&&declaration.path?{path:declaration.path,...declaration.package===undefined?{}:{package:declaration.package}}:null;}
  return out;

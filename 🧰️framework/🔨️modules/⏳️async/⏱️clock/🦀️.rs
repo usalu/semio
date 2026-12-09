@@ -9,6 +9,7 @@ thread_local! {
     static SOURCE: OnceCell<(JsValue, Function)> = const { OnceCell::new() };
 }
 
+#[inline(never)]
 fn browser_now_us() -> Option<u64> {
     SOURCE.with(|source| {
         let (performance, now) = source.get()?;

@@ -22,10 +22,19 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+dashboard_terminal_core = { path = "../../🧱️core/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-terminal-core" }
+semio-framework-repo-dashboard-plane-read = { path = "../../🗂️plane/📥️read/📦️packages/🦀️rust" }
+semio-framework-filesystem-file-claims = { path = "../../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/📦️packages/🦀️rust" }
+semio-framework-filesystem-folder-watch = { path = "../../../../../../../🔨️modules/📁️filesystem/👀️folder-watch/📦️packages/🦀️rust" }
 dashboard_source_view = { path = "../../../📂️workspace/🖥️view/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-source-view" }
+dashboard_terminal_fleet_view = { path = "../../👁️fleet-view/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-terminal-fleet-view" }
 dashboard_fleet = { path = "../../../📊️fleet/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-fleet" }
 dashboard_feedback = { path = "../../📣️feedback/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-feedback" }
 dashboard_keymap_editor = { path = "../../⚙️settings/⌨️keymap/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-keymap-editor" }
+semio-framework-agent-sessions = { path = "../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+machine_state = { path = "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust", package = "semio-framework-process-machine-state" }
+semio-framework-store-gate = { path = "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
 semio-framework-filesystem-workspace = { path = "../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
 dashboard_core = { path = "../../../🧱️invocation-catalog/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-core" }
 dashboard_cli = { path = "../../../🧭️cli/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-cli" }
@@ -36,6 +45,7 @@ dashboard_language_choice = { path = "../../🌐️language-choice/📦️packag
 dashboard_launcher = { path = "../../🚀️launcher/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-launcher" }
 dashboard_launch = { path = "../../../🧾️launch/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-launch" }
 dashboard_preferences = { path = "../../../⚙️preferences/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-preferences" }
+dashboard_repo_domain = { path = "../../../🏛️repo-domain/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-repo-domain" }
 dashboard_registry = { path = "../../../🎮️registry/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-registry" }
 dashboard_wire = { path = "../../../🌀️daemon/🧵️wire/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-wire" }
 ui_locale = { path = "../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust", package = "semio-ui-locale" }
@@ -47,6 +57,7 @@ semio-ui-tui-frame = { path = "../../../../../../../🔨️modules/🖱️ui/⌨
 semio-ui-tui-terminal = { path = "../../../../../../../🔨️modules/🖱️ui/⌨️tui/📺️terminal/📦️packages/🦀️rust", features = ["native"] }
 semio-ui-tui-vt = { path = "../../../../../../../🔨️modules/🖱️ui/⌨️tui/📟️vt/📦️packages/🦀️rust" }
 semio-ui-tui-widgets = { path = "../../../../../../../🔨️modules/🖱️ui/⌨️tui/🧩️widgets/📦️packages/🦀️rust" }
+dashboard_terminal_keys = { path = "../../⌨️keys/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-terminal-keys" }
 
 [features]
-testkit = []
+testkit = ["dashboard_terminal_core/testkit"]

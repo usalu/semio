@@ -52,6 +52,9 @@ impl pack::PackTransportPolicy for FaultCustodyTransportPolicy {
 
 #[semio_framework_async_macros::async_test]
 async fn db_io_fault_maintenance_serves_every_tier_while_retaining_unsupported_original() {
+    if !process_isolated_law("tests::db_io_fault_maintenance_serves_every_tier_while_retaining_unsupported_original") {
+        return;
+    }
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/⚠️fault-custody/🔣️.json")).unwrap();
     let context = pack::PackTransportContext::try_new(pack::TransportAdmission::new(4096, 0), FaultCustodyTransportPolicy).ok().unwrap();
     let original = context.reserve::<std::io::Error>(pack::PackTransportCategory::NativeIo, pack::PackRetryDisposition::Never).unwrap().publish(std::io::Error::from(std::io::ErrorKind::NotFound));
@@ -111,6 +114,12 @@ impl Drop for FaultCustodySource {
 
 #[semio_framework_async_macros::async_test]
 async fn db_io_fault_prebirth_custody_preserves_full_denied_cancelled_and_stale_originals() {
+    if !process_isolated_law("tests::db_io_fault_prebirth_custody_preserves_full_denied_cancelled_and_stale_originals") {
+        return;
+    }
+    for row in &db_io_core::WAL_WRITER_CONTROLLERS {
+        drop(row.lock().unwrap_or_else(std::sync::PoisonError::into_inner));
+    }
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/⚠️fault-custody/🔣️.json")).unwrap();
     let expected = &fixture["reservation"];
     let cancellation = db_io_fault_custody_reserve().unwrap();
@@ -192,6 +201,9 @@ async fn db_io_fault_prebirth_custody_preserves_full_denied_cancelled_and_stale_
 
 #[semio_framework_async_macros::async_test]
 async fn db_io_fault_refused_task_handback_retains_original_custody_after_cause_close_or_transfer() {
+    if !process_isolated_law("tests::db_io_fault_refused_task_handback_retains_original_custody_after_cause_close_or_transfer") {
+        return;
+    }
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/⚠️fault-custody/🔣️.json")).unwrap();
     for transfer in [false, true] {
         let custody = db_io_fault_custody_reserve().unwrap();
@@ -242,6 +254,9 @@ async fn db_io_fault_refused_task_handback_retains_original_custody_after_cause_
 
 #[semio_framework_async_macros::async_test]
 async fn db_io_fault_full_custody_refuses_actual_task_admission_before_backend_effects() {
+    if !process_isolated_law("tests::db_io_fault_full_custody_refuses_actual_task_admission_before_backend_effects") {
+        return;
+    }
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/⚠️fault-custody/🔣️.json")).unwrap();
     let expected = &fixture["task"];
     let storage = MemoryStorage::new(db_io_test_pool()).await.unwrap();
@@ -285,6 +300,9 @@ use db_io_core::DbIoFaultCause;
 use db_io_core::DbIoText;
 use db_io_core::DbIoTask;
 use db_io_core::DbIoFault;
+use db_io_core::testkit::{DB_IO_ADMISSION_EPOCH, DB_IO_FAULT_CUSTODY, DB_IO_FAULT_CUSTODY_SLOTS, DB_IO_LOST_OWNERS, DB_IO_LOST_OWNER_OVERFLOW, DB_IO_LOST_OWNER_OVERFLOW_SLOTS, DB_IO_LOST_OWNER_QUARANTINE, DB_IO_LOST_OWNER_SLOTS, DB_IO_STRUCTURED_FAULT_CLOSE_GRANT, DbIoResultHandback, DbIoTaskHandle, db_io_close_structured_fault, db_io_fault_custody_release, db_io_fault_custody_reserve, db_io_fault_custody_take, db_io_operation_add_result_lease, db_io_operation_ledger, db_io_operation_owner_slot, db_io_operation_reserve, db_io_task_arena};
+use db_io_driver::db_io_allocate_task;
+use db_io_registry::{DB_IO_LOST_OWNER_CURSOR, db_io_census, db_io_literal_fault, db_io_lost_owner_close_step, db_io_task_fault};
 
 fn pages(bytes: &[u8]) -> DbIoPages {
     let mut writer = DbIoPageWriter::try_reserve(bytes.len().div_ceil(DB_IO_PAGE_BYTES)).expect("test storage pages admitted");

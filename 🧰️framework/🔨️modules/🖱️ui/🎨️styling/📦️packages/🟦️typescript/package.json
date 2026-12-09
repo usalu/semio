@@ -3,6 +3,7 @@
   "projectType": "library",
   "name": "@semio-tech/ui-styling",
   "version": "0.1.0",
+  "private": true,
   "description": "ui · Tailwind/CSS surface; canonical tokens + codegen live in framework/ui/styling (@semio-tech/ui-styling-tokens)",
   "type": "module",
   "semio": {

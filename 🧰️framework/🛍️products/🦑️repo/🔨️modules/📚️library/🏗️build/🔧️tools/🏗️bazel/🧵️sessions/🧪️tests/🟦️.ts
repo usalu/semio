@@ -119,7 +119,7 @@ test("package paths are short, slot-scoped and refuse every shape outside the au
 test("messages render in English and German exactly like str.format and the language follows the environment",()=>{
  for(const row of fixture.messages){expect(bazelSessionMessageV1(row.id,row.values as Record<string,string|number>,"en")).toBe(row.en);expect(bazelSessionMessageV1(row.id,row.values as Record<string,string|number>,"de")).toBe(row.de);}
  expect(()=>bazelSessionMessageV1("nope",{},"en")).toThrow("Unknown");expect(()=>bazelSessionMessageV1("waiting",{slots:1,services:4},"en")).toThrow("Missing");
- for(const row of fixture.languages){const pick=()=>resolveLanguageV1(CATALOG_LANGUAGES_V1,[],row.environment,()=>[]).language as string;if(row.expected===null)expect(pick,JSON.stringify(row.environment)).toThrow("--lang=en|de");else expect(pick(),JSON.stringify(row.environment)).toBe(row.expected);}
+ for(const row of fixture.languages){const pick=()=>resolveLanguageV1(CATALOG_LANGUAGES_V1,[],row.environment,()=>[]).language as string;if(row.expected===null)expect(pick,JSON.stringify(row.environment)).toThrow("--language=en|de");else expect(pick(),JSON.stringify(row.environment)).toBe(row.expected);}
  expect(Object.keys(componentSchema.definitions.Messages.const.en).sort()).toEqual(Object.keys(componentSchema.definitions.Messages.const.de).sort());
 });
 

@@ -863,6 +863,16 @@
       "reason": "retired"
     },
     {
+      "event": "toolChanged",
+      "baseBound": true,
+      "reason": "retired"
+    },
+    {
+      "event": "toolChanged",
+      "baseBound": false,
+      "reason": "retired"
+    },
+    {
       "event": "retiring",
       "baseBound": true,
       "reason": "retired"

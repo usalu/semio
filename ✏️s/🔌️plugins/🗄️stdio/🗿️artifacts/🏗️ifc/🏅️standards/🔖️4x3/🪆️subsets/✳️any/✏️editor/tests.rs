@@ -363,7 +363,7 @@ fn model_and_details_windows_share_the_ifc4x3_editor() {
     let definition = create_ifc4x3_any_editor();
     let independent = serde_json::to_value(&definition).unwrap();
     let kinds = independent["windowKinds"].as_array().unwrap();
-    for kind in [MeshWindowKit::KIND_ID, editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID] {
+    for kind in [MeshWindowKit::KIND_ID, editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID] {
         assert!(kinds.iter().any(|entry| entry["id"] == kind));
         assert!(independent["defaultLayout"].to_string().contains(kind));
     }

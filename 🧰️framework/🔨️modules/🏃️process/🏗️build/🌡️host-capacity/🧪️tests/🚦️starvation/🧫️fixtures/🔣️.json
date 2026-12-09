@@ -2,8 +2,9 @@
   "_comment": "Inputs hand-authored (the foreign scenario: a 7680 MB request waits while foreign memory holds the room and only dips for one step per period, beside a stream of small requests); the expected admission second of the large request is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation.",
   "cappedHead": {"holding":4000,"request":5000,"competitor":2000,"available":7800,"age":50000,"headAfter":10000},
   "stepSeconds": 5,
-  "horizonSeconds": 1500,
+  "horizonSeconds": 2400,
   "agingSeconds": 300,
+  "headOfLineSeconds": 1800,
   "totalMegabytes": 16384,
   "foreignMegabytes": 1500,
   "memory": {

@@ -1,7 +1,7 @@
 syntax = "proto3";
 package semio.framework.shellhooks;
 
-enum ShellHookCause { SHELL_HOOK_CAUSE_START = 0; SHELL_HOOK_CAUSE_RESIZE = 1; SHELL_HOOK_CAUSE_INPUT_MODALITY = 2; SHELL_HOOK_CAUSE_SELECTION = 3; }
+enum ShellHookCause { SHELL_HOOK_CAUSE_START = 0; SHELL_HOOK_CAUSE_RESIZE = 1; SHELL_HOOK_CAUSE_INPUT_MODALITY = 2; SHELL_HOOK_CAUSE_SELECTION = 3; SHELL_HOOK_CAUSE_MODE = 4; }
 
 enum ShellSheetState { SHELL_SHEET_STATE_COLLAPSED = 0; SHELL_SHEET_STATE_HALF = 1; SHELL_SHEET_STATE_FULL = 2; }
 
@@ -11,6 +11,7 @@ message ShellPlatformPrefs { bool forced_colors = 1; bool prefers_contrast_more 
 
 message ShellLayoutRequest {
   string app_id = 6;
+  string mode_id = 7;
   ShellDeviceSignal signal = 1;
   ShellHookCause cause = 2;
   string prefs = 3;

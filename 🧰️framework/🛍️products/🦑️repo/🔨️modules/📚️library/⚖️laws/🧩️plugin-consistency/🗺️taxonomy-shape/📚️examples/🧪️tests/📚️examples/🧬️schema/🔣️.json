@@ -56,7 +56,8 @@
      "rule": {
       "enum": [
        "policySemioArtifactExamplesBreaches",
-       "policyComponentFileBreaches"
+       "policyComponentFileBreaches",
+       "policyCrateEntryBreaches"
       ]
      },
      "files": {
@@ -151,6 +152,12 @@
          "type": "string"
         },
         "pluginId": {
+         "type": "string"
+        },
+        "dir": {
+         "type": "string"
+        },
+        "libRelPath": {
          "type": "string"
         }
        }

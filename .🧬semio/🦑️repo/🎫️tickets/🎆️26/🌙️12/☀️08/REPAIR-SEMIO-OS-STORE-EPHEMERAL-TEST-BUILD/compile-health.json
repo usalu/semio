@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "crate": "semio-os-store-ephemeral",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "ok",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796759888728,
+ "digest": ""
+}

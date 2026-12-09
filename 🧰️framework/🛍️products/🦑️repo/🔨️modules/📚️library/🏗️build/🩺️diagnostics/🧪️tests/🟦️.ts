@@ -19,7 +19,7 @@ test("every environment of the corpus reads as the independent model says, and e
  corpus.environments.forEach((item,at)=>{
   const environment=item.value===null?{}:{SEMIO_DIAGNOSTICS:item.value};
   if(model[at]!.refused){
-   expect(()=>readDiagnosticAreasV1(environment),item.name).toThrow(/Unknown diagnostics area .* \/ Unbekannter Diagnosebereich/u);
+   expect(()=>readDiagnosticAreasV1(environment),item.name).toThrow(/unknown-diagnostics-area-in-known-all/u);
    for(const name of model[at]!.refused!)expect(()=>readDiagnosticAreasV1(environment),item.name).toThrow(name);
   }else expect([...readDiagnosticAreasV1(environment)],item.name).toEqual(model[at]!.areas! as never);
  });
@@ -34,7 +34,7 @@ test("a disabled area builds nothing, an enabled one prints one tagged JSON line
  expect(built).toBe(0);expect(written).toEqual([]);
  expect(channel.diagnose("graph",()=>{built++;return {event:"opened",count:3};})).toBe(true);
  expect(written).toEqual(['[diagnostic:graph] {"at":13,"event":"opened","count":3}\n']);
- expect(()=>channel.diagnose("nowhere" as never,()=>({}))).toThrow(/Unknown diagnostics area/u);
+ expect(()=>channel.diagnose("nowhere" as never,()=>({}))).toThrow(/unknown-diagnostics-area/u);
  const cyclic:Record<string,unknown>={};cyclic.self=cyclic;
  expect(renderDiagnosticLineV1("graph",cyclic,1)).toMatch(/^\[diagnostic:graph\] \{"at":1,"unserializable":".*"\}\n$/u);
  expect(renderDiagnosticLineV1("graph",{text:"x".repeat(DIAGNOSTICS_PROTOCOL_V1.maximumLineCharacters)},1)).toMatch(/"truncated":\d+/u);

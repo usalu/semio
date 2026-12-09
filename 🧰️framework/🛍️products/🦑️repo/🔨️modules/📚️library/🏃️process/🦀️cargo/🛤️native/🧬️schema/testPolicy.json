@@ -1,0 +1,798 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.cargo.test-policy/v1",
+  "description": "Test policy of `repo cargo test|lint`: request grammar, resolved request, policy, resolution and the constants of the TypeScript twin. The TypeScript output is the oracle (testPolicy vectors).",
+  "definitions": {
+    "Levels": {
+      "const": {
+        "names": [
+          "fundamental",
+          "quick",
+          "long",
+          "exhaustive"
+        ],
+        "budgetsMs": {
+          "fundamental": 15000,
+          "quick": 300000,
+          "long": 900000,
+          "exhaustive": 1800000
+        },
+        "default": "fundamental",
+        "exhaustiveCoverage": "exhaustive"
+      }
+    },
+    "PackageFloors": {
+      "const": {
+        "semio-hub-writer": {
+          "quick": 600000
+        },
+        "semio-hub-mathematical": {
+          "quick": 1800000
+        },
+        "semio-hub-wfc": {
+          "quick": 1800000
+        },
+        "semio-hub-procedural": {
+          "quick": 1200000
+        },
+        "semio-hub-flow": {
+          "quick": 1200000
+        },
+        "semio-hub-gis": {
+          "quick": 900000
+        },
+        "semio-hub-vcs": {
+          "quick": 600000
+        },
+        "semio-hub-animate": {
+          "quick": 900000
+        },
+        "semio-hub-shooting": {
+          "quick": 600000
+        },
+        "semio-hub-demonstrator": {
+          "quick": 1200000
+        },
+        "semio-hub-sequence": {
+          "quick": 600000
+        },
+        "semio-hub-fem": {
+          "quick": 1800000
+        },
+        "semio-hub-architect": {
+          "quick": 1800000
+        },
+        "semio-hub-bim": {
+          "quick": 1800000
+        },
+        "semio-hub-process": {
+          "quick": 1200000
+        },
+        "semio-hub-lowpoly": {
+          "quick": 900000
+        },
+        "semio-hub-reasoning": {
+          "quick": 600000
+        },
+        "semio-hub-forms": {
+          "quick": 600000
+        },
+        "semio-hub-layout": {
+          "quick": 600000
+        },
+        "semio-hub-cad": {
+          "quick": 1200000
+        },
+        "semio-hub-norm": {
+          "quick": 1800000
+        },
+        "semio-hub-norm-energy": {
+          "quick": 1800000
+        },
+        "semio-hub-norm-eurocode": {
+          "quick": 1800000
+        },
+        "semio-hub-norm-eurocode-structural": {
+          "quick": 1800000
+        },
+        "semio-hub-norm-eurocode-materials": {
+          "quick": 1800000
+        },
+        "semio-hub-playbook": {
+          "quick": 600000
+        },
+        "semio-hub-imperative": {
+          "quick": 600000
+        },
+        "semio-hub-remodel": {
+          "quick": 600000
+        },
+        "semio-hub-energy": {
+          "quick": 600000
+        },
+        "semio-hub-trinity": {
+          "quick": 600000
+        },
+        "semio-hub-dag": {
+          "quick": 600000
+        },
+        "semio-hub-draw": {
+          "quick": 900000
+        },
+        "semio-hub-raster": {
+          "quick": 600000
+        },
+        "semio-s-plugin-stdio": {
+          "quick": 1800000
+        },
+        "semio-hub-note": {
+          "quick": 600000
+        },
+        "semio-hub-puzzle": {
+          "quick": 1200000
+        },
+        "semio-hub-block": {
+          "quick": 1200000
+        },
+        "semio-hub-space": {
+          "quick": 1200000
+        },
+        "semio-hub-sourcing": {
+          "quick": 600000
+        },
+        "semio-s-plugin-cad-aec-building": {
+          "quick": 600000
+        },
+        "semio-s-plugin-cad-aec-energy": {
+          "quick": 600000
+        },
+        "semio-s-plugin-cad-aec-structure": {
+          "quick": 600000
+        },
+        "semio-s-plugin-cad-spatial-shape": {
+          "quick": 600000
+        },
+        "semio-s-plugin-imperative-control": {
+          "quick": 600000
+        },
+        "semio-s-plugin-imperative-effect": {
+          "quick": 600000
+        },
+        "semio-s-plugin-imperative-logic": {
+          "quick": 600000
+        },
+        "semio-s-plugin-imperative-math": {
+          "quick": 600000
+        },
+        "semio-s-plugin-imperative-text": {
+          "quick": 600000
+        },
+        "semio-s-plugin-playbook-procedural": {
+          "quick": 600000
+        },
+        "semio-s-plugin-sourcing-beams": {
+          "quick": 600000
+        },
+        "semio-s-plugin-sourcing-slabs": {
+          "quick": 600000
+        },
+        "semio-s-plugin-sourcing-windows": {
+          "quick": 600000
+        }
+      }
+    },
+    "Workers": {
+      "const": {
+        "hostShareBasisPoints": 5000,
+        "runner": {
+          "id": "cargo-test",
+          "override": "SEMIO_CARGO_TEST_THREADS",
+          "baseMegabytes": 256,
+          "workerMegabytes": 192,
+          "wanted": "cores",
+          "maximum": 32,
+          "oversubscription": 4
+        },
+        "declarations": {
+          "totalEnvironment": "SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES",
+          "coresEnvironment": "SEMIO_HOST_CAPACITY_CORES"
+        }
+      }
+    },
+    "Defaults": {
+      "const": {
+        "rustMinStack": "134217728",
+        "buildBudgetMs": 0,
+        "maximumMilliseconds": 9007199254740991,
+        "lockedFlags": [
+          "--locked",
+          "--offline"
+        ],
+        "environment": {
+          "level": "SEMIO_TEST_LEVEL",
+          "coverage": "SEMIO_COVERAGE",
+          "testBudget": "SEMIO_TEST_BUDGET_MS",
+          "buildBudget": "SEMIO_BUILD_BUDGET_MS",
+          "rustMinStack": "RUST_MIN_STACK",
+          "artifactDirectory": "SEMIO_TEST_ARTIFACT_DIR",
+          "buildMode": "SEMIO_BUILD_MODE",
+          "targetDirectory": "CARGO_TARGET_DIR",
+          "buildDirectory": "CARGO_BUILD_BUILD_DIR"
+        },
+        "leaseDirectory": [
+          ".cache",
+          "b",
+          "l",
+          "m",
+          "data"
+        ],
+        "nextestConfiguration": [
+          ".config",
+          "nextest.toml"
+        ],
+        "consumed": [
+          "SEMIO_TEST_LEVEL",
+          "SEMIO_COVERAGE",
+          "SEMIO_TEST_BUDGET_MS",
+          "SEMIO_BUILD_BUDGET_MS",
+          "RUST_MIN_STACK",
+          "SEMIO_TEST_ARTIFACT_DIR",
+          "SEMIO_BUILD_MODE",
+          "SEMIO_CARGO_TEST_THREADS",
+          "SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES",
+          "SEMIO_HOST_CAPACITY_CORES",
+          "PATH",
+          "Path"
+        ]
+      }
+    },
+    "Cli": {
+      "const": {
+        "version": 1,
+        "command": "cargo",
+        "verbs": [
+          "test",
+          "lint"
+        ],
+        "delimiter": "--",
+        "options": {
+          "packages": "--packages",
+          "manifestPath": "--manifest-path",
+          "cwd": "--cwd",
+          "level": "--level",
+          "minimumLevel": "--minimum-level",
+          "budgetMs": "--budget-ms",
+          "configuration": "--configuration",
+          "runner": "--runner",
+          "deadlineMs": "--deadline-ms"
+        },
+        "configurations": [
+          "prototype",
+          "release"
+        ],
+        "runners": [
+          "nextest",
+          "cargo"
+        ]
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "verb",
+        "packages",
+        "manifestPath",
+        "cwd",
+        "minimumLevel",
+        "runner",
+        "extraArgs",
+        "environment"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "verb": {
+          "enum": [
+            "test",
+            "lint"
+          ]
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^-]"
+          }
+        },
+        "manifestPath": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:/|[A-Za-z]:[\\\\/]|\\\\\\\\)"
+        },
+        "cwd": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:/|[A-Za-z]:[\\\\/]|\\\\\\\\)"
+        },
+        "level": {
+          "enum": [
+            "fundamental",
+            "quick",
+            "long",
+            "exhaustive"
+          ]
+        },
+        "minimumLevel": {
+          "enum": [
+            "fundamental",
+            "quick",
+            "long",
+            "exhaustive"
+          ]
+        },
+        "extraArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "testBudgetMs": {
+          "type": "string",
+          "pattern": "^[0-9]{1,16}$"
+        },
+        "runner": {
+          "enum": [
+            "nextest",
+            "cargo"
+          ]
+        },
+        "deadlineMs": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,15}$"
+        },
+        "configuration": {
+          "enum": [
+            "prototype",
+            "release"
+          ]
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "args",
+        "budgetMs",
+        "capture"
+      ],
+      "properties": {
+        "phase": {
+          "enum": [
+            "build",
+            "assert",
+            "report"
+          ]
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "budgetMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "capture": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "verb",
+        "level",
+        "environment",
+        "steps"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "verb": {
+          "enum": [
+            "test",
+            "lint"
+          ]
+        },
+        "level": {
+          "enum": [
+            "fundamental",
+            "quick",
+            "long",
+            "exhaustive"
+          ]
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Step"
+          }
+        }
+      }
+    },
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "nextest",
+        "configPath",
+        "level",
+        "buildBudgetMs",
+        "assertionThreads",
+        "artifactDirectory",
+        "retainArtifacts",
+        "coveragePath",
+        "rustMinStack",
+        "manifestPath",
+        "assertionBudgets",
+        "coverageEnabled",
+        "targetDirectory",
+        "buildDirectory",
+        "leaseDirectory",
+        "mode"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "nextest": {
+          "type": "boolean"
+        },
+        "configPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "level": {
+          "enum": [
+            "fundamental",
+            "quick",
+            "long",
+            "exhaustive"
+          ]
+        },
+        "buildBudgetMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "assertionThreads": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "artifactDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retainArtifacts": {
+          "type": "boolean"
+        },
+        "coveragePath": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "rustMinStack": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "manifestPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assertionBudgets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fundamental",
+            "quick",
+            "long",
+            "exhaustive"
+          ],
+          "properties": {
+            "fundamental": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "quick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "long": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "exhaustive": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "coverageEnabled": {
+          "type": "boolean"
+        },
+        "targetDirectory": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:/|[A-Za-z]:[\\\\/])"
+        },
+        "buildDirectory": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:/|[A-Za-z]:[\\\\/])"
+        },
+        "leaseDirectory": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:/|[A-Za-z]:[\\\\/])"
+        },
+        "mode": {
+          "enum": [
+            "prototype",
+            "release"
+          ]
+        }
+      }
+    },
+    "Shapes": {
+      "const": [
+        {
+          "id": "package-level",
+          "typescript": "resolveTestLevel(segments[, minimum]) then runAdmittedCargoTestsV1({manifestPath,packages,cwd,extraArgs:rest}, readCargoTestPolicyV1(env) | admittedCargoTestPolicyV1(manifest,cwd,env), ...)",
+          "callSites": 25,
+          "command": [
+            "repo",
+            "cargo",
+            "test",
+            "--packages",
+            "semio-example",
+            "--manifest-path",
+            "/work/crate/Cargo.toml",
+            "--level",
+            "quick",
+            "--",
+            "--lib"
+          ]
+        },
+        {
+          "id": "package-raw",
+          "typescript": "runAdmittedCargoTestsV1 with extraArgs: args | segments (no level resolution: SEMIO_TEST_LEVEL or fundamental)",
+          "callSites": 17,
+          "command": [
+            "repo",
+            "cargo",
+            "test",
+            "--packages",
+            "semio-example",
+            "--manifest-path",
+            "/work/crate/Cargo.toml",
+            "--",
+            "--lib",
+            "name"
+          ]
+        },
+        {
+          "id": "package-literal",
+          "typescript": "runAdmittedCargoTestsV1 with extraArgs: [literal ...] or [literal ..., ...rest]",
+          "callSites": 51,
+          "command": [
+            "repo",
+            "cargo",
+            "test",
+            "--packages",
+            "semio-example,semio-example-tests",
+            "--manifest-path",
+            "/work/crate/Cargo.toml",
+            "--",
+            "--lib",
+            "--no-fail-fast",
+            "--success-output",
+            "immediate"
+          ]
+        },
+        {
+          "id": "package-bare",
+          "typescript": "runAdmittedCargoTestsV1 without extraArgs",
+          "callSites": 4,
+          "command": [
+            "repo",
+            "cargo",
+            "test",
+            "--packages",
+            "semio-example",
+            "--manifest-path",
+            "/work/crate/Cargo.toml"
+          ]
+        },
+        {
+          "id": "package-other-directory",
+          "typescript": "runAdmittedCargoTestsV1 with cwd other than the manifest directory (resolve(this.root, ..))",
+          "callSites": 4,
+          "command": [
+            "repo",
+            "cargo",
+            "test",
+            "--packages",
+            "semio-example",
+            "--manifest-path",
+            "/work/crate/Cargo.toml",
+            "--cwd",
+            "/work/other",
+            "--",
+            "--lib"
+          ]
+        },
+        {
+          "id": "package-deadline",
+          "typescript": "runAdmittedCargoTestsV1 with signal and remainingMilliseconds: the script cancels the child with SIGINT and passes the remaining time",
+          "callSites": 10,
+          "command": [
+            "repo",
+            "cargo",
+            "test",
+            "--packages",
+            "semio-example",
+            "--manifest-path",
+            "/work/crate/Cargo.toml",
+            "--deadline-ms",
+            "600000",
+            "--",
+            "--lib"
+          ]
+        },
+        {
+          "id": "workspace-packages",
+          "typescript": "runAdmittedCargoPackageTestsV1(packages, cwd, invocation, extraArgs) and runArtifactRustTests / runArtifactRustPackagesTests / runArtifactRustPackageMain: one command per Cargo workspace scope, the manifest of the first package of the scope",
+          "callSites": 201,
+          "command": [
+            "repo",
+            "cargo",
+            "test",
+            "--packages",
+            "semio-example,semio-example-tests",
+            "--manifest-path",
+            "/work/crate/Cargo.toml",
+            "--cwd",
+            "/work",
+            "--level",
+            "long",
+            "--",
+            "--lib"
+          ]
+        },
+        {
+          "id": "workspace-default",
+          "typescript": "runAdmittedCargoPackageTestsV1([], cwd, ...): the manifest is <cwd>/Cargo.toml and no package is selected",
+          "callSites": 8,
+          "command": [
+            "repo",
+            "cargo",
+            "test",
+            "--cwd",
+            "/work/crate",
+            "--",
+            "--lib"
+          ]
+        },
+        {
+          "id": "lint",
+          "typescript": "runAdmittedCargoLintV1 | runCargoLintV1 with the same request and policy",
+          "callSites": 5,
+          "command": [
+            "repo",
+            "cargo",
+            "lint",
+            "--packages",
+            "semio-example",
+            "--manifest-path",
+            "/work/crate/Cargo.toml"
+          ]
+        }
+      ]
+    },
+    "Messages": {
+      "const": {
+        "en": {
+          "invalidPolicy": "Invalid Cargo test policy: {detail}",
+          "invalidRequest": "Invalid Cargo test request: {detail}",
+          "absolutePathsRequired": "Cargo tests require exact absolute manifest, working directory and metadata paths",
+          "compilerProfileOriginal": "Cargo compiler profile belongs to the original caller mode",
+          "compilerTargetOriginal": "Cargo compiler target belongs to the original caller storage",
+          "coverageReportPath": "Coverage requires an explicit owner report path",
+          "nextestReporterRepeated": "Nextest reporter {option} is repeated",
+          "nextestFilterValue": "Nextest filter {option} requires a value",
+          "nextestBuildValue": "Nextest build option {option} requires a value",
+          "nextestBuildValueNonEmpty": "Nextest build option {option} requires a non-empty value",
+          "invalidBudget": "Invalid budget {name}",
+          "invalidWorkerOverride": "{variable} must be an integer from 1 to {maximum}, not {value}",
+          "unknownOption": "Unknown option {option}",
+          "missingValue": "Option {option} requires a value",
+          "repeatedOption": "Option {option} is repeated",
+          "missingVerb": "Name the verb: {verbs}",
+          "unknownVerb": "Unknown verb {verb}; use {verbs}",
+          "invalidLevel": "Test level must be one of {levels}, not {value}",
+          "invalidPackage": "Package names must be non-empty and must not start with a dash: {value}",
+          "invalidConfiguration": "Build configuration must be one of {configurations}, not {value}; pass --configuration or set SEMIO_BUILD_MODE",
+          "manifestMissing": "Cargo manifest not found: {path}",
+          "packageManifestRequired": "Cargo test policy requires a package manifest: {path}",
+          "nextestRequired": "Prepared pinned Cargo test runner required",
+          "configurationMissing": "Selected Cargo test configuration is missing: {path}",
+          "conflictingConfiguration": "--configuration {value} conflicts with SEMIO_BUILD_MODE {mode}",
+          "invalidRunner": "Test runner must be one of {runners}, not {value}",
+          "budgetExceeded": "[budget] cargo {args} exceeded {budget}ms and was stopped. Trim it, or assign it to a higher level (quick/long/exhaustive).",
+          "progress": "Cargo {verb}: {phase} (level {level}, {runner})"
+        },
+        "de": {
+          "invalidPolicy": "Ungültige Cargo-Testrichtlinie: {detail}",
+          "invalidRequest": "Ungültige Cargo-Testanfrage: {detail}",
+          "absolutePathsRequired": "Cargo-Tests brauchen genaue absolute Pfade für Manifest, Arbeitsverzeichnis und Metadaten",
+          "compilerProfileOriginal": "Das Cargo-Compilerprofil gehört zum Modus des ursprünglichen Aufrufers",
+          "compilerTargetOriginal": "Das Cargo-Compilerziel gehört zum Speicher des ursprünglichen Aufrufers",
+          "coverageReportPath": "Abdeckung braucht einen ausdrücklichen Berichtspfad des Eigentümers",
+          "nextestReporterRepeated": "Nextest-Reporter {option} ist wiederholt",
+          "nextestFilterValue": "Nextest-Filter {option} braucht einen Wert",
+          "nextestBuildValue": "Nextest-Build-Option {option} braucht einen Wert",
+          "nextestBuildValueNonEmpty": "Nextest-Build-Option {option} braucht einen nicht leeren Wert",
+          "invalidBudget": "Ungültiges Budget {name}",
+          "invalidWorkerOverride": "{variable} muss eine ganze Zahl von 1 bis {maximum} sein, nicht {value}",
+          "unknownOption": "Unbekannte Option {option}",
+          "missingValue": "Option {option} braucht einen Wert",
+          "repeatedOption": "Option {option} ist wiederholt",
+          "missingVerb": "Verb nennen: {verbs}",
+          "unknownVerb": "Unbekanntes Verb {verb}; erlaubt sind {verbs}",
+          "invalidLevel": "Teststufe muss eine von {levels} sein, nicht {value}",
+          "invalidPackage": "Paketnamen müssen nicht leer sein und dürfen nicht mit einem Bindestrich beginnen: {value}",
+          "invalidConfiguration": "Build-Konfiguration muss eine von {configurations} sein, nicht {value}; --configuration übergeben oder SEMIO_BUILD_MODE setzen",
+          "manifestMissing": "Cargo-Manifest nicht gefunden: {path}",
+          "packageManifestRequired": "Die Cargo-Testrichtlinie braucht ein Paket-Manifest: {path}",
+          "nextestRequired": "Vorbereiteter, festgelegter Cargo-Testläufer erforderlich",
+          "configurationMissing": "Gewählte Cargo-Testkonfiguration fehlt: {path}",
+          "conflictingConfiguration": "--configuration {value} widerspricht SEMIO_BUILD_MODE {mode}",
+          "invalidRunner": "Testläufer muss einer von {runners} sein, nicht {value}",
+          "budgetExceeded": "[budget] cargo {args} hat {budget}ms überschritten und wurde gestoppt. Kürzen oder einer höheren Stufe (quick/long/exhaustive) zuweisen.",
+          "progress": "Cargo {verb}: {phase} (Stufe {level}, {runner})"
+        }
+      }
+    }
+  }
+}

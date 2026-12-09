@@ -27,7 +27,7 @@ export function lookBatchesV1(lanes, size, isolated = () => false) {
 }
 
 /** 🔭️ The line a read says when it queues its looks, in one language. */
-export const lookQueuedTextV1 = (language, fields) => fill(TEXTS[language === "de" ? "de" : "en"].queued, fields);
+export const lookQueuedTextV1 = (language, fields) => fill(TEXTS[language].queued, fields);
 
 /**
  * 🔭️ The queue of owner looks of a read: every look is a job of a farm child (the assembly authority, the verdict on the stored record and the closure references of up to `maximumOwnersPerJob` owners; `shared` is what every job carries, read in the flow of the caller of `start` or `ask` when it is a function), the parent only dispatches the jobs and hands each owner its answer. At most as many jobs run at once as children are ready (re-read at every settlement and whenever the farm grows through `kick`), a job is dispatched only while the answers nobody asked for yet stay below a lead of `leadJobsPerChild` jobs per child, and an owner that asks before its job was dispatched leaves its batch and goes to the front in a job of its own (exempt from the lead), so it never waits for the slowest owner of a batch. `ask(name)` answers the reply of the owner once (a second ask looks again, as does an answer older than `freshMilliseconds`), undefined when the farm is gone, and rejects with `refuse(name, reason)` when the farm could not look at it. A cancelled observer releases its wait immediately and leaves the queue in custody of the look and its answer.

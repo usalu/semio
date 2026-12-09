@@ -326,6 +326,26 @@ describe("tree helpers", () => {
         fireEvent.pointerUp(document);
       });
   
+      it.each(["released-outside", "window-blur"])("GhostProvider ends an automatic canvas drag session whose pointer release was missed (%s)", async (how) => {
+        const { fireEvent, render } = await import("@testing-library/react");
+        render(
+          <GhostProvider>
+            <GhostRegionShell>
+              <div data-dim id="open-panel">Panel</div>
+              <div id="canvas-surface" />
+            </GhostRegionShell>
+          </GhostProvider>,
+        );
+        const canvas = document.getElementById("canvas-surface")!;
+        const region = canvas.closest("[data-ghost-region]")!;
+        fireEvent.pointerDown(canvas, { button: 0, buttons: 1, clientX: 10, clientY: 10 });
+        fireEvent.pointerMove(document, { buttons: 1, clientX: 30, clientY: 10 });
+        expect(region.getAttribute("data-ghost")).toBe("true");
+        if (how === "window-blur") fireEvent.blur(window);
+        else fireEvent.pointerMove(document, { buttons: 0, clientX: 40, clientY: 10 });
+        expect(region.hasAttribute("data-ghost")).toBe(false);
+      });
+  
       it("GhostProvider dims navbar/footer PanelChromeTabBar toggles and open panels including borders on interaction", async () => {
         const { fireEvent, render } = await import("@testing-library/react");
         const StubIcon = (): null => null;

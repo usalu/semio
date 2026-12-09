@@ -16,7 +16,7 @@ trap interrupt INT TERM HUP
 trap finish EXIT
 echo "$(date +%H:%M:%S) GATE-BEFORE $id" >> $LOG/train.log
 echo "$(date +%H:%M:%S) START $id: repo land --rebase $stage --lang=en" >> $LOG/train.log
-SEMIO_LAND_CACHE=$HOME/.l-H403 SEMIO_WORKSPACE_ROOT=/Users/ueli/Documents/semio SEMIO_LAND_LANE=H403 SEMIO_LAND_WAVE="Wave 1206 H403" repo land --rebase "$stage" --lang=en > $LOG/land-$id.txt 2>&1 &
+SEMIO_LAND_CACHE=$HOME/.l-H403 SEMIO_WORKSPACE_ROOT=/Users/ueli/Documents/semio SEMIO_LAND_LANE=H403 SEMIO_LAND_WAVE="Wave 1206 H403" repo capacity run --memory=1024 --lang=en -- repo land --rebase "$stage" --lang=en > $LOG/land-$id.txt 2>&1 &
 child=$!
 wait $child
 rc=$?

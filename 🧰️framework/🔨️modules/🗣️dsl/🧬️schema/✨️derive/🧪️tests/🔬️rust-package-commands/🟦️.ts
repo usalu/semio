@@ -1,10 +1,9 @@
-import { createIssuedResourceControlV1 } from "../../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1 } from "../../../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { configuredExactCargoLawPolicyV1 } from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
 import { resolve } from "node:path";
 import { BundleScript, scriptInvocationBudget } from "../../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runBudgetedTestCommand } from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
-import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, runNativeCargoTestsV1 } from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel, testLevelBudgetMs } from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { resolveTypescriptCompilerV1 } from "../../../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 
@@ -22,9 +21,8 @@ export class OwnershipScript extends BundleScript {
 /** 🪆️ Runs every canonical generic emitter and composition law. */
 export class NativeScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const {rest} = resolveTestLevel(segments);
-    await runCargoTestsV1({manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-framework-dsl-record-derive"], cwd: this.root, extraArgs: rest, signal:this.invocation.control.signal, remainingMilliseconds:()=>this.invocation.control.remainingMilliseconds()}, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-framework-dsl-record-derive"], cwd: this.root, extraArgs: rest, signal:this.invocation.control.signal, remainingMilliseconds:()=>this.invocation.control.remainingMilliseconds()});
   }
 }
 

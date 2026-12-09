@@ -270,5 +270,52 @@
       "canvasAlive": false,
       "matched": false
     }
-  ]
+  ],
+  "chip": {
+    "label": "Source",
+    "chromeCells": 8,
+    "height": 1
+  },
+  "vectors": {
+    "cancel-keeps-layout": [
+      "preview-shown=true",
+      "dragging-after-escape=false",
+      "preview-after-escape=false",
+      "source-stack-size=Some(1)"
+    ],
+    "held-preview-refreshes": [
+      "title-set=true",
+      "preview-width-changed=true",
+      "still-dragging=true",
+      "dock-applied=true",
+      "rect-equals-committed=true",
+      "glyphs-equal=true"
+    ],
+    "repeated-ids-scope-to-canvas": [
+      "preview-inside-second-canvas=true",
+      "dock-applied=true",
+      "rect-equals-committed=true",
+      "glyphs-equal=true",
+      "first-canvas-rect-unchanged=true",
+      "first-stack-size=Some(1)",
+      "cross-canvas-dragging=true",
+      "cross-canvas-position-in-second=true",
+      "cross-canvas-preview=false",
+      "cross-canvas-docked=false",
+      "first-rect-after-cross=true"
+    ],
+    "removed-source-cancels-drag": [
+      "dragging-held=true",
+      "dragging-after-remove=false",
+      "preview-after-remove=false"
+    ],
+    "overflow-keeps-active-chip-and-controls": [
+      "active-controls=(true, true, true)",
+      "active-width=14",
+      "arrow-count=2",
+      "arrows-are-single-glyphs=true",
+      "narrow-arrow-count=1",
+      "narrow-active-controls=true"
+    ]
+  }
 }

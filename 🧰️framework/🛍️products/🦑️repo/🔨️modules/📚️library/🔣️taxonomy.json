@@ -26077,18 +26077,6 @@
       "verification": "go list -m",
       "expires": null
     },
-    "repo-mcp-go-module": {
-      "pathPattern": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/go.mod",
-      "authority": "Go",
-      "reason": "Repository MCP client module discovery",
-      "configurability": "unconfigurable",
-      "scope": {
-        "kind": "exact-path",
-        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/go.mod"
-      },
-      "verification": "go list -m",
-      "expires": null
-    },
     "repo-library-go-module": {
       "pathPattern": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/go.mod",
       "authority": "Go",
@@ -30184,23 +30172,20 @@
       "ownership": "owned",
       "ownerPath": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust",
       "target": "@semio-tech/framework-actor-rs:typegen",
+      "nativeConsumers": [
+        "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust"
+      ],
       "previewTarget": "@semio-tech/framework-actor-rs:preview-generated",
       "inputPatterns": [
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/Cargo.toml",
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/📋️project.json",
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/📜️script.ts",
-        "🧰️framework/🔨️modules/🎭️actor/🧪️tests/🧬️typegen/🦀️.rs",
         "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🏃️execution/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/📋️plan/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/📤️publication/🟦️.ts",
-        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🗂️files/🟦️.ts",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/**/*.ts",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎮️playground/**/*.ts",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/**/*.ts",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧊️stable-file/**/*.ts",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/📁️data-directories/**/*.ts",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🚨️policy/**/*.ts",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/**/*.ts"
+        "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🖨️render/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🧬️schema/🔣️.json",
+        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🗂️files/🟦️.ts"
       ],
       "outputRoots": [
         {
@@ -30208,7 +30193,7 @@
           "inclusion": "ignored"
         }
       ],
-      "reason": "The actor typegen owner isolates native export, bounded preview, exact output planning and publish-before-prune behavior from its package router",
+      "reason": "The actor typegen owner renders the mirror in process from its versioned wire schema table, isolating bounded preview, exact output planning and publish-before-prune behavior from its package router",
       "previewLimits": {
         "maxOutputBytes": 16777216,
         "timeoutMs": 600000
@@ -30761,6 +30746,9 @@
       "ownership": "owned",
       "ownerPath": "✏️s/🧑‍💻dev",
       "target": "@semio-tech/s-dev-composition:generate",
+      "nativeConsumers": [
+        "✏️s/🧑‍💻dev/💡️services/📦️packages/🦀️rust"
+      ],
       "previewTarget": "@semio-tech/s-dev-composition:preview-generated",
       "previewArguments": [
         "preview"
@@ -31038,7 +31026,9 @@
       "target": "@semio-tech/trinity-rewriting-rs:graph-generate",
       "previewTarget": "@semio-tech/trinity-rewriting-rs:preview-generated",
       "nativeConsumers": [
-        "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/📦️packages/🦀️rust"
+        "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🌳️typed/🗂️layout/📦️packages/🦀️rust"
       ],
       "inputPatterns": [
         "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/**/*manifest.json",
@@ -31162,7 +31152,9 @@
       "target": "@semio-tech/puzzle-2d-rs:graph-generate",
       "previewTarget": "@semio-tech/puzzle-2d-rs:preview-generated",
       "nativeConsumers": [
-        "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/📦️packages/🦀️rust"
+        "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️records/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🛂️manifest/📦️packages/🦀️rust"
       ],
       "inputPatterns": [
         "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/**/*manifest.json",
@@ -31210,7 +31202,9 @@
       "target": "@semio-tech/puzzle-5d-rs:graph-generate",
       "previewTarget": "@semio-tech/puzzle-5d-rs:preview-generated",
       "nativeConsumers": [
-        "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/📦️packages/🦀️rust"
+        "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗂️kind-catalogs/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️document-records/📦️packages/🦀️rust"
       ],
       "inputPatterns": [
         "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/**/*manifest.json",
@@ -31234,7 +31228,8 @@
       "target": "@semio-tech/reasoning-wires-rs:graph-generate",
       "previewTarget": "@semio-tech/reasoning-wires-rs:preview-generated",
       "nativeConsumers": [
-        "✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/📦️packages/🦀️rust"
+        "✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust"
       ],
       "inputPatterns": [
         "✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/**/*manifest.json",
@@ -31258,7 +31253,9 @@
       "target": "@semio-tech/trinity-jack-rs:graph-generate",
       "previewTarget": "@semio-tech/trinity-jack-rs:preview-generated",
       "nativeConsumers": [
-        "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/📦️packages/🦀️rust"
+        "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🔨️modules/⚠️errors/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🛂️manifest/🧪️tests/🔬️unit/📦️packages/🦀️rust"
       ],
       "inputPatterns": [
         "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/**/*manifest.json",
@@ -31282,7 +31279,8 @@
       "target": "@semio-tech/writer-writer-rs:graph-generate",
       "previewTarget": "@semio-tech/writer-writer-rs:preview-generated",
       "nativeConsumers": [
-        "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/📦️packages/🦀️rust"
+        "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/📦️packages/🦀️rust",
+        "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust"
       ],
       "inputPatterns": [
         "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/**/*manifest.json",
@@ -31334,16 +31332,19 @@
       ],
       "outputRoots": [
         {
-          "path": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/🕸️bindings",
+          "path": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/.🧾️store/wasm.json",
           "inclusion": "ignored"
         }
       ],
-      "reason": "The session wasm route runs wasm-bindgen into the package bindings that the browser session law imports"
+      "reason": "The session wasm route publishes its verified package through the owned Wasm store receipt"
     },
     "stdio-format-claims": {
       "ownership": "owned",
       "ownerPath": "✏️s/🧑‍💻dev",
       "target": "@semio-tech/s-dev-composition:generate-stdio-format-claims",
+      "nativeConsumers": [
+        "🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust"
+      ],
       "previewTarget": "@semio-tech/s-dev-composition:preview-stdio-format-claims",
       "previewArguments": [
         "stdio-format-claims",
@@ -31374,7 +31375,6 @@
       "nativeConsumers": [
         "🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust"
       ],
-      "ingressPreparation": true,
       "inputPatterns": [
         "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🌓️theme/🏛️model/🟦️.ts",
         "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🌓️theme/📐️geometry/🔣️.json",
@@ -31458,13 +31458,18 @@
       "ownership": "owned",
       "ownerPath": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust",
       "target": "@semio-tech/ui-contract-rs:generate",
+      "nativeConsumers": [
+        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧬️schema/🟦️projection/📦️packages/🦀️rust"
+      ],
       "previewTarget": "@semio-tech/ui-contract-rs:preview-generated",
       "checkTarget": "@semio-tech/ui-contract-rs:check",
       "inputPatterns": [
-        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/**/*.rs",
+        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🗂️files/🟦️.ts",
         "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/Cargo.toml",
         "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/📋️project.json",
-        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/📜️script.ts"
+        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/📜️script.ts",
+        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧬️schema/🟦️projection/🖨️render/🟦️.ts",
+        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧬️schema/🟦️projection/🧬️schema/🔣️.json"
       ],
       "outputRoots": [
         {
@@ -31472,7 +31477,7 @@
           "inclusion": "ignored"
         }
       ],
-      "reason": "The UI contract export test owns one byte-checked TypeScript projection"
+      "reason": "The UI contract owner renders its byte-checked TypeScript projection in process from its versioned schema table; the native typegen_export test checks the same table against the published mirror"
     },
     "wgpu-frame-worker": {
       "ownership": "owned",

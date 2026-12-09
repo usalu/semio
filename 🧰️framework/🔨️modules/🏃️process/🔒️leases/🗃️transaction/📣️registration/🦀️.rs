@@ -1,12 +1,11 @@
 //! 📣️ Publishes one live shared queue ticket while holding the canonical claim and catalog.
 
-use super::{database_error, database_path, named_identity, LeaseReadTransaction, LeaseTransactionError as Refusal, QueueTicket, POLICY, SCHEMA};
-use rusqlite::{Connection, OpenFlags, TransactionBehavior};
+use super::{database_path, lease_file, named_identity, LeaseReadTransaction, LeaseTransactionError as Refusal, QueueTicket, RangeLock, POLICY, SCHEMA};
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[path = "🚦️turn/🦀️.rs"]
 mod turn;
@@ -57,24 +56,27 @@ impl PublishedFile {
     }
 }
 
-fn bounded_catalog(connection: &Connection) -> Result<(), Refusal> {
+fn bounded_catalog(catalog: &LeaseReadTransaction) -> Result<(), Refusal> {
     let definitions = &SCHEMA["definitions"];
-    let catalog = &definitions["ClaimRetentionPolicy"]["properties"];
+    let policy = &definitions["ClaimRetentionPolicy"]["properties"];
     let rule = &CONTINUATION["definitions"]["Policy"]["const"];
-    let pages = catalog["maximumDatabaseBytes"]["const"].as_u64().unwrap() / 4096;
-    let pragma = |query: &str| connection.query_row(query, [], |row| row.get::<_, u32>(0)).map_err(database_error);
-    if pragma("PRAGMA page_size")? != 4096 || u64::from(pragma(&format!("PRAGMA max_page_count={pages}"))?) != pages ||
-        u64::from(pragma("PRAGMA page_count")?) > pages || pragma("SELECT count(*) FROM sqlite_schema")? != 2 {
+    let pages = policy["maximumDatabaseBytes"]["const"].as_u64().unwrap() / 4096;
+    let lock = &catalog.lock;
+    let header = lease_file::header(lock)?;
+    let objects = lease_file::schema(lock, &header)?;
+    let sql = |table: &str| objects.iter().find(|object| object.kind == "table" && object.name == table).map(|object| object.sql.as_str());
+    if header.page_size != 4096 || header.pages > pages || objects.len() != 2 ||
+        sql("semio_resource_lease") != definitions["RetirementPolicy"]["properties"]["tableSql"]["const"].as_str() ||
+        sql("semio_resource_retirement") != rule["tableSql"].as_str() {
         return Err(Refusal::Invalid);
     }
-    let sql = |table: &str| connection.query_row("SELECT sql FROM sqlite_schema WHERE name=?1", [table], |row| row.get::<_, String>(0)).map_err(database_error);
-    if sql("semio_resource_lease")? != definitions["RetirementPolicy"]["properties"]["tableSql"]["const"].as_str().unwrap() ||
-        sql("semio_resource_retirement")? != rule["tableSql"].as_str().unwrap() || pragma("SELECT count(*) FROM semio_resource_lease")? != 1 ||
-        u64::from(pragma("SELECT count(*) FROM semio_resource_retirement")?) != rule["rows"].as_u64().unwrap() {
+    if lease_file::table(lock, &header, "semio_resource_lease")?.len() != 1 ||
+        lease_file::table(lock, &header, "semio_resource_retirement")?.len() as u64 != rule["rows"].as_u64().unwrap() {
         return Err(Refusal::Invalid);
     }
+    let retirement = lease_file::table(lock, &header, "semio_resource_retirement")?;
     for id in [1, 2] {
-        let name: String = connection.query_row("SELECT after_name FROM semio_resource_retirement WHERE id=?1", [id], |r| r.get(0)).map_err(database_error)?;
+        let name = retirement.iter().find(|(rowid, _)| *rowid == id).and_then(|(_, row)| row.get(1)).and_then(|value| value.text()).ok_or(Refusal::Unavailable)?;
         if !name.is_empty() && !name.strip_suffix(".sqlite").is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))) {
             return Err(Refusal::Invalid);
         }
@@ -83,18 +85,10 @@ fn bounded_catalog(connection: &Connection) -> Result<(), Refusal> {
 }
 
 fn initialize_claim(path: &Path, resource: &str) -> Result<(), Refusal> {
-    let mut db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW | OpenFlags::SQLITE_OPEN_NO_MUTEX).map_err(database_error)?;
-    db.busy_timeout(Duration::ZERO).map_err(database_error)?;
-    let policy = &SCHEMA["definitions"];
-    let pages = policy["ClaimCustodyPolicy"]["properties"]["maximumDatabaseBytes"]["const"].as_u64().unwrap() / 4096;
-    db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA page_size=4096").map_err(database_error)?;
-    let cap: u32 = db.query_row(&format!("PRAGMA max_page_count={pages}"), [], |r| r.get(0)).map_err(database_error)?;
-    if u64::from(cap) != pages { return Err(Refusal::Invalid); }
-    let tx = db.transaction_with_behavior(TransactionBehavior::Exclusive).map_err(database_error)?;
-    tx.execute_batch(policy["RetirementPolicy"]["properties"]["tableSql"]["const"].as_str().unwrap()).map_err(database_error)?;
-    tx.pragma_update(None, "application_id", POLICY.application).map_err(database_error)?;
-    tx.execute("INSERT INTO semio_resource_lease VALUES(1,1,?1)", [resource]).map_err(database_error)?;
-    tx.commit().map_err(database_error)
+    let sql = SCHEMA["definitions"]["RetirementPolicy"]["properties"]["tableSql"]["const"].as_str().ok_or(Refusal::Invalid)?;
+    let lock = RangeLock::acquire(path, true)?;
+    if lock.len().map_err(|_| Refusal::Unavailable)? != 0 { return Err(Refusal::Invalid); }
+    lock.write_image(&lease_file::image(resource, POLICY.application as u32, sql)?).map_err(|_| Refusal::Unavailable)
 }
 
 /// 🎟️ The published queue ticket and its live SQLite claim, without a grant to read the resource.
@@ -120,7 +114,7 @@ impl QueueRegistration {
         if resource == POLICY.admission || resource == retention { return Err(Refusal::Invalid); }
         let _admission = LeaseReadTransaction::open(directory, &POLICY.admission, cancelled)?;
         let catalog = LeaseReadTransaction::open(directory, retention, cancelled)?;
-        bounded_catalog(&catalog.connection)?;
+        bounded_catalog(&catalog)?;
         named_identity(&database_path(directory, resource)?)?;
         physical_directory(&paths.directory)?;
         let claims_gate = LeaseReadTransaction::open(&paths.directory, &POLICY.admission, cancelled)?;

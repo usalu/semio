@@ -119,7 +119,7 @@ impl<const N:usize> RetainedDiagnosticPreparation<N>{
    *self.ledger=Some(MutationMessageLedgerRetirement::new(String::new(),self.rows.take().expect("original message rows")));self.phase+=1;return self.receipt(progress,grant,true).map_err(Into::into);
   }
   work=0;Ok(RetainedCloneStep::Complete(Default::default()))
- })();conclude(effect,base,result,work,|step|step.progress(),reply)}
+ })();if let Ok(step)=&result{let allocated=step.progress().retained_capacity_bytes;if allocated!=0&&effect.actual().is_none(){*effect.actual()=Some(allocated)}}conclude(effect,base,result,work,|step|step.progress(),reply)}
  /// 📤️ Transfers original semantic diagnostics once after the whole constructor receipt is admitted.
  pub fn take_work_demand(&self)->Result<u64,ValueError>{if self.phase!=N+4||self.closing||self.transferred{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"semantic diagnostics not ready for original transfer"))}Ok(1)}
  pub fn take(&mut self,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<Option<(Vec<MutationMessage>,RetainedCloneProgress)>,semio_framework_value::OriginalRetirementFailure>{let mut work=0;let result:Result<_,semio_framework_value::OriginalRetirementFailure>=(||{

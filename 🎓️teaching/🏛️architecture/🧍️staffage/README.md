@@ -133,7 +133,7 @@ Conditions (thermal view only; each flag is refused by name, in English and Germ
 | `--flow-spacing <mm>`, `--flow-streak <mm>`, `--flow-period <s>`, `--flow-exposure <s>`, `--flow-trail <s>`, `--flow-stroke <mm>` | the mark detail in paper millimetres at the drawing scale (`FlowMarkDetail`) |
 
 ```
-CLI="repo tools exec bun -- 🔨️modules/📤️export/🎬️cli/🟦️.ts --asset electric-kettle --pose boiling --view thermal --scale 20 --lang en --out <dir>"
+CLI="repo tools exec bun -- 🔨️modules/📤️export/🎬️cli/🟦️.ts --asset electric-kettle --pose boiling --view thermal --scale 20 --language en --out <dir>"
 $CLI --viewpoint elevation --format svg                                            # the default flow layers, the asset's reference or own environment
 $CLI --viewpoint elevation --format pdf --flow streams,fog --environment winter-clear-night
 $CLI --viewpoint elevation --format dxf --air-temp 15 --humidity 65 --wind 0.4 --wind-direction 90 --turbulence 20
@@ -295,7 +295,7 @@ The seven views are variants over the geometry of their mode: `dark-solid`, `lig
 Air flow in the files (`🔨️modules/🧊️volume/🌊️flow`, tags `glyph` and `flow`): the thermal scenes of every model of an asset with emitters carry the flow field of the static instant as geometry, so GLB, FBX, the model JSON, the ZIP and the batch ship it. The field is the one of the drawings: `developTransport` with `flow: true` in the environment of the thermal colours, developed for 14 s (whole periods of a looping clip, so its pose stays), generalised per scale scene by `flowMarks` with `flowDetailOf(scale)`. Every kept stream is a stream tube on its own world node `s<scale>-thermal-flow-stream-<index of the stream in the field>` below `s<scale>-thermal-flow`: one kernel `loft` per run of equal temperature-excess bin, its round sections on points of the stream (Ramer–Douglas–Peucker at 0.08 mm of paper, in the neutral frame `(x, y, z) → (z, y, x)`), the radius half the paper width of the local speed (0.09 to 0.3 mm of paper, at most 0.012 of the largest extent of the asset), ended and restarted like a pipe elbow where the stream bends tighter than the tube is wide; a `revolve` cone with its tip on the stream point is the arrow head of every arrow of the drawing. Vapour puffs and fog puffs are translucent `polyhedron` icospheres of their entrained radius (80 triangles, 320 from 2 mm of paper radius on) on `…-flow-vapour` and `…-flow-fog`. Materials are those of `flowPaint`: `flow-excess-<bin>` per temperature-excess bin (opaque, unlit; speed is the width), `flow-vapour-<bin>` and `flow-fog-<bin>` with the colour and opacity of the middle of their bin; all are transparent at rest and bound by the `thermal` variant alone, so the flow shows in the thermal view and in no other, its rim edges with it. The flow belongs to the static instant: every other pose of a document hides the flow node, and a clip carries the flow of its first instant as static geometry that does not follow the figure (a field per frame would be a mesh per frame, which neither glTF nor FBX animates). Developing reports progress and stops on cancellation through the `Operation` of the model build; `flowGeometry: false` builds none (the interactive stage, which animates the flow itself). Sample figure, pose `stand`: 31 000 flow triangles at 1:50, 2 600 at 1:500. Tests: `🧪️tests/🌊️flow-model` (numpy and trimesh oracle on a synthetic field, gltf-validator, three `GLTFLoader` and `Line3`).
 
 ```
-repo tools exec bun -- 🔨️modules/📤️export/🎬️cli/🟦️.ts --asset <slug> --style <realistic|goofy|aquarell|manga|futuristic|retro> --lang en --out <dir> --format glb --pose <slug> [--scale 100]
+repo tools exec bun -- 🔨️modules/📤️export/🎬️cli/🟦️.ts --asset <slug> --style <realistic|goofy|aquarell|manga|futuristic|retro> --language en --out <dir> --format glb --pose <slug> [--scale 100]
 … --format fbx --clip <slug> --scale 50 [--view <view>]     … --format model (--pose <slug> | --clip <slug>) [--scale 100]     … --format model-zip [--scale 100]
 ```
 
@@ -306,8 +306,8 @@ A GLB is one static pose with every authored scale and mode as glTF scenes (`sce
 The files of the catalog as a build artifact (not checked in):
 
 ```
-repo run @teaching/staffage:export-models [-- --lang en|de --style realistic|goofy|… --out <dir> --scale 50,100 --asset a,b --view light-solid,thermal --force]
-repo tools exec bun -- 🔨️modules/📤️export/📦️batch/🟦️.ts --lang en --style <style> [--out <dir>] …
+repo run @teaching/staffage:export-models [-- --language en|de --style realistic|goofy|… --out <dir> --scale 50,100 --asset a,b --view light-solid,thermal --force]
+repo tools exec bun -- 🔨️modules/📤️export/📦️batch/🟦️.ts --language en --style <style> [--out <dir>] …
 ```
 
 Default output `📦️packages/🟦️typescript/📤️dist/🧊️models`: `manifest.json` (settings of the last run, assets with the SHA-256 of their catalog document, every file with asset, pose or clip, scale, view, kind, relative path, bytes, SHA-256, triangle count and the content digest `key` it was written with) and per asset the files of the names above (ZIP members `glb/`, `fbx/`, `model/`, byte-identical to `writeModelBundle` for the files that exist). One run exports every authored scale of an asset (`--scale` and `--view` restrict only the FBX files of that run) and never deletes a file of another scale: the only files removed from an asset folder are those its complete plan no longer names; an asset without an authored scale is listed in the summary and not exported. Assets are streamed one at a time, bytes are deterministic, a run resumes where a file's `key` (digest of the asset document, the producing code, the schema and kernel, the environment presets and the thermal options) equals the current one and its bytes still hash to the manifest, and SIGINT, SIGTERM, SIGHUP (POSIX) or SIGBREAK (Windows) cancel between and inside files; every path stays under 256 characters. Tests: `🧪️tests/🧊️model-batch` (a temporary catalog of the four-scale sample figure; scale 50 then scale 100 into one directory keep both), `-scales`, `-scale-files`, `-catalog` (every catalog asset at all four digital scales).
@@ -332,7 +332,7 @@ repo tools exec bun -- 🔨️modules/📤️export/🎭️cast/🟦️.ts --man
 
 Progress goes to stderr (`[pid …]`, `[cast i/n] id`, `[done/total] …` every 50 frames). SIGINT, SIGTERM, SIGHUP (POSIX) or SIGBREAK (Windows)
 cancel the export between two frames with exit 130 and leave no partial cast (a cast is written to a temporary folder and renamed into place);
-`--parent <pid>` cancels the same way when the calling process disappears. Unknown flags (there is no `--lang`) are refused.
+`--parent <pid>` cancels the same way when the calling process disappears. Unknown flags (there is no `--language`) are refused.
 
 ### Cast row
 
@@ -426,7 +426,7 @@ The Python oracles (jsonschema, shapely, numpy, scipy, svgelements, PyMuPDF, pik
 ## Run
 
 ```
-repo run @teaching/staffage:test --lang=en
-repo run @teaching/staffage-site:dev --lang=en
-repo run @teaching/staffage-site:build --lang=en
+repo run @teaching/staffage:test --language=en
+repo run @teaching/staffage-site:dev --language=en
+repo run @teaching/staffage-site:build --language=en
 ```

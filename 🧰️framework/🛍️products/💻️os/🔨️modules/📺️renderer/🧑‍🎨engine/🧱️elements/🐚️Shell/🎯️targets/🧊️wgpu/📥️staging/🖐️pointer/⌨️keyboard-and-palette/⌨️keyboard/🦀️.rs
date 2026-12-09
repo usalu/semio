@@ -536,6 +536,19 @@ impl<'ctx> PointerCtx<'ctx> {
             }
         }
         if idle {
+            let shortcut = self.docs.session.as_ref().and_then(|session| {
+                let mode_id = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
+                let tools = semio_framework::resolve_mode_tools(&session.app, mode_id);
+                resolve_tool_shortcut_id_v1(tools.iter().map(|tool| (tool.id.as_str(), tool.keys.as_deref())), &action, modifiers, false).map(|tool_id| (session.app.controller_id.clone(), tool_id.to_owned()))
+            });
+            if let Some((controller_id, tool_id)) = shortcut {
+                self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool_id }) }).await?;
+                self.as_actions().drain_gesture_bound_work().await;
+                self.settle.owe_settle();
+                return Ok(());
+            }
+        }
+        if idle {
             if let Some(descriptor) = self.docs.match_app_keybinding(&action, modifiers, &self.chrome) {
                 if self.dispatch_app_keybinding(descriptor).await? {
                     self.as_actions().drain_gesture_bound_work().await;

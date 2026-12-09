@@ -10,6 +10,8 @@ mod mutations;
 pub mod config;
 #[path = "🎛️control.rs"]
 pub mod control;
+#[path = "🔁️lifecycle.rs"]
+pub mod lifecycle;
 #[path = "🪟️windows.rs"]
 pub mod windows;
 

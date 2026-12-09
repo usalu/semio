@@ -2,6 +2,9 @@
 
 use std::collections::HashSet;
 
+#[path = "🌳️program/🦀️.rs"]
+pub mod program;
+
 pub fn module_key(path: &str) -> &str {
     [".d.mts", ".mts", ".mjs", ".tsx", ".ts", ".js", ".jsx", ".cjs", ".cts"].iter()
         .find_map(|suffix| path.strip_suffix(suffix)).unwrap_or(path)

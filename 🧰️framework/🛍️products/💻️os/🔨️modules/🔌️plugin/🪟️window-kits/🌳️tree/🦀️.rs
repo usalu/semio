@@ -1054,6 +1054,27 @@ pub fn tree_window_indexed_item(windows: &TreeWindows<'_>, item: TreeItemBuilder
     builder.try_build().map_err(|_| ui_assembly_error("tree-window.item-build"))
 }
 
+/// 🔽️ Options a [`ui::select`] carries: the wire's `UiFixedList` capacity. A reference with more valid
+/// targets is a [`reference_picker_item`], never a truncated select.
+pub const REFERENCE_SELECT_ITEMS_MAX: usize = UI_FIXED_LIST_ITEMS;
+
+/// 🎯️ A reference field with more valid targets than a select can carry: a closed windowed group
+/// labelled `label`, described with the current choice, whose rows are every `(value, label)` target,
+/// each activating `choose(value)`. The host streams only the rows on screen, so a model of any size
+/// stays reachable and one render stays inside the node ledger. The current row is marked.
+pub fn reference_picker_item(windows: &TreeWindows<'_>, id: &str, label: Label, current: &str, options: &[(String, String)], mut choose: impl FnMut(&str) -> UiAssemblyResult<(ActionId, Option<UiValue>)>) -> UiAssemblyResult<BuiltNode> {
+    let shown = options.iter().find(|(value, _)| value == current).map_or(current, |(_, option_label)| option_label.as_str());
+    let mut item = ui::tree_item(label);
+    if !shown.is_empty() {
+        item = item.description(ui_text(shown, "reference-picker.description")?);
+    }
+    let item = item.try_id(id).map_err(|_| ui_assembly_error("reference-picker.id"))?;
+    tree_window_item(windows, item, id, false, options, |(value, option_label)| {
+        let mark = (value == current).then(|| "✓".to_owned());
+        tree_item_with_action(format!("{id}.option.{value}"), option_label.as_str(), mark, choose(value)?)
+    })
+}
+
 /// 🌳️ Admits fallibly assembled UI nodes into fixed child storage — the fleet's one copy, replacing
 /// the per-app duplicates. ⚠️ These rows are OUTSIDE the [`TreeWindows`] node ledger: they carry no
 /// window and no node key, so only [`TREE_WINDOW_FIXED_NODE_HEADROOM`] pays for them. Use it for the

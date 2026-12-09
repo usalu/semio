@@ -1,7 +1,7 @@
 //! 📥️ Opens one existing graph store through its image, mapping and journal queues.
 
-use crate::{GraphReservationError,GraphStoreLeaseKeys,GraphStoreRead};
-use crate::reservation::Charge;
+use crate::{GraphStoreLeaseKeys,GraphStoreRead};
+use semio_framework_repo_cache_store::{named_entry,observation_error,read_charge_record,Charge,GraphReservationError};
 use semio_framework_process_lease_transaction::{LeaseTransactionError,QueueRegistration,QueuedRead};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64,Ordering};
@@ -26,6 +26,10 @@ impl GraphStoreBackend {
     }
 }
 
+/// 📔️ How a read holds the storage journal: queued behind its writers, or lease-free through the append-only prefix of the committed lines.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum JournalCustody { Held, Snapshot }
+
 /// 🧭️ The original partition location, machine lease namespace and graph storage policy.
 pub struct GraphStoreRequest<'a> {
     pub backend: GraphStoreBackend,
@@ -40,8 +44,17 @@ fn refusal(error: LeaseTransactionError) -> GraphReservationError {
     match error {
         LeaseTransactionError::Invalid => GraphReservationError::Invalid,
         LeaseTransactionError::Cancelled => GraphReservationError::Cancelled,
-        LeaseTransactionError::Busy | LeaseTransactionError::Unavailable => GraphReservationError::Unavailable,
+        LeaseTransactionError::Busy => GraphReservationError::LeaseBusy,
+        LeaseTransactionError::Unavailable => GraphReservationError::Unavailable(semio_framework_repo_cache_store::UnavailableCheck::LeaseTransaction),
     }
+}
+
+/// ⏱️ The short class of a queued resource that a lease-wait span names: the fixed image, the storage mapping or the storage journal.
+fn resource_class(resource: &str) -> &'static str {
+    if resource.starts_with("native-fixed-image:") { "image" }
+    else if resource.starts_with(semio_framework_repo_cache_store::mapping_resource_prefix()) { "mapping" }
+    else if resource.starts_with("native-storage:") { "journal" }
+    else { "other" }
 }
 
 struct Queue<'a> {
@@ -68,14 +81,20 @@ impl Queue<'_> {
             }
         };
         let mut notice = Instant::now();
+        let profiled = std::env::var("SEMIO_REPO_PROFILE").is_ok_and(|value| !matches!(value.to_ascii_lowercase().as_str(), "" | "0" | "off" | "false"));
+        let mut waiting = false;
         let result = loop {
             match registration.try_grant(self.cancelled) {
-                Ok(Some(grant)) => break body(grant),
-                Ok(None) => {
-                    if notice.elapsed() >= Duration::from_secs(1) { (self.progress)(resource); notice = Instant::now(); }
-                    if let Err(error) = self.wait() { break Err(error); }
+                Ok(Some(grant)) => {
+                    if waiting { (self.progress)("profile:end:lease-wait"); }
+                    break body(grant)
                 }
-                Err(error) => break Err(refusal(error)),
+                Ok(None) => {
+                    if profiled && !waiting { waiting = true; (self.progress)(&format!("profile:begin:lease-wait.{}",resource_class(resource))); }
+                    if notice.elapsed() >= Duration::from_secs(1) { (self.progress)(resource); notice = Instant::now(); }
+                    if let Err(error) = self.wait() { if waiting { (self.progress)("profile:end:lease-wait"); } break Err(error); }
+                }
+                Err(error) => { if waiting { (self.progress)("profile:end:lease-wait"); } break Err(refusal(error)) }
             }
         };
         let closed = registration.close().map_err(refusal);
@@ -99,13 +118,13 @@ pub(crate) fn with_content_read<T>(directory: &Path, resource: &str, cancelled: 
 pub(crate) fn with_namespace_identity<R>(directory: &Path, cancelled: &dyn Fn() -> bool,
     body: impl FnOnce() -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
     let identity = || {
-        let entry = crate::named_entry(directory, cancelled)?;
-        if !entry.directory { return Err(GraphReservationError::Unavailable); }
+        let entry = named_entry(directory, cancelled)?;
+        if !entry.directory { return Err(GraphReservationError::Unavailable(semio_framework_repo_cache_store::UnavailableCheck::LeaseNamespaceDirectory)); }
         Ok(entry.physical_identity())
     };
     if cancelled() { return Err(GraphReservationError::Cancelled); }
-    let anchor = semio_framework_filesystem_workspace::ObservedDirectory::open(directory).map_err(crate::observation_error)?;
-    let before = anchor.identity().map_err(crate::observation_error)?;
+    let anchor = semio_framework_filesystem_workspace::ObservedDirectory::open(directory).map_err(observation_error)?;
+    let before = anchor.identity().map_err(observation_error)?;
     if identity()? != before { return Err(GraphReservationError::Changed); }
     let value = body()?;
     match identity() {
@@ -119,10 +138,10 @@ impl GraphStoreRequest<'_> {
     /// 🔏️ Runs a bounded observation with all three canonical queued reads alive through the callback.
     pub fn read<R>(&self, deadline: Instant, cancelled: &dyn Fn()->bool, progress: &dyn Fn(&str),
         body: impl FnOnce(&GraphStoreRead<'_>)->Result<R,GraphReservationError>) -> Result<R,GraphReservationError> {
-        self.read_charge(Charge::Graph,deadline,cancelled,progress,body)
+        self.read_charge(Charge::Graph,JournalCustody::Held,deadline,cancelled,progress,body)
     }
 
-    fn read_charge<R>(&self, charge:Charge, deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str),
+    pub(crate) fn read_charge<R>(&self, charge:Charge, journal:JournalCustody, deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str),
         body: impl FnOnce(&GraphStoreRead<'_>)->Result<R,GraphReservationError>) -> Result<R,GraphReservationError> {
         let cancelled = || cancelled() || Instant::now() >= deadline;
         if cancelled() { return Err(GraphReservationError::Cancelled); }
@@ -134,9 +153,15 @@ impl GraphStoreRequest<'_> {
         with_namespace_identity(self.namespace, &cancelled, || queue.with_read(keys.image(),|outer| queue.with_read(keys.mapping(),|inner| {
             let grants = keys.bind(self.namespace,outer,inner)?;
             let attachment = self.backend.observe(&grants, self.filesystem_bytes, self.capacity_bytes, deadline, &cancelled)?;
+            if journal == JournalCustody::Snapshot {
+                let read = grants.recover_charge(attachment,None,self.capacity_bytes,self.artifact_bytes,charge,&cancelled)?;
+                let value = body(&read)?;
+                read.recheck(&cancelled)?;
+                return Ok(value);
+            }
             let resource = attachment.journal_resource().to_owned();
-            queue.with_read(&resource,|journal| {
-                let read = grants.recover_charge(attachment,journal,self.capacity_bytes,self.artifact_bytes,charge,&cancelled)?;
+            queue.with_read(&resource,|held| {
+                let read = grants.recover_charge(attachment,Some(held),self.capacity_bytes,self.artifact_bytes,charge,&cancelled)?;
                 let value = body(&read)?;
                 read.recheck(&cancelled)?;
                 Ok(value)
@@ -185,7 +210,7 @@ impl LeaseNamespaceRequest<'_> {
 }
 
 /// 🗄️ Reads the existing graph using the partition sizes admitted by the repository ledger.
-pub(crate) fn read_budgeted_repository_charge<R>(budget: &semio_framework_repo_cache_budget::RepositoryBudget, charge:Charge,
+pub(crate) fn read_budgeted_repository_charge<R>(budget: &semio_framework_repo_cache_budget::RepositoryBudget, charge:Charge, journal:JournalCustody,
     budget_root: &Path, backend: GraphStoreBackend, deadline: Instant, cancelled: &dyn Fn() -> bool,
     progress: &dyn Fn(&str), settled_boot: bool, body: impl FnOnce(&GraphStoreRead<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
     let partition = |id| {
@@ -209,7 +234,7 @@ pub(crate) fn read_budgeted_repository_charge<R>(budget: &semio_framework_repo_c
         } else { graph.maximum_artifact_bytes };
         let store = GraphStoreRequest { backend, image: &graph_image, namespace, filesystem_bytes: graph.filesystem_bytes,
             capacity_bytes: graph.capacity_bytes, artifact_bytes };
-        let result = store.read_charge(charge, deadline, cancelled, progress, body)?;
+        let result = store.read_charge(charge, journal, deadline, cancelled, progress, body)?;
         if let Some(boot) = boot { boot.recheck(cancelled)?; }
         Ok(result)
     })
@@ -222,13 +247,13 @@ pub(crate) fn read_compiler_partition<R>(budget_root:&Path,backend:GraphStoreBac
     use GraphReservationError::{Cancelled,Changed,Invalid,Unavailable};
     use semio_framework_filesystem_workspace::Workspace;
     let cancelled=||cancelled()||Instant::now()>=deadline;
-    let budget=Workspace::new(budget_root).map_err(crate::observation_error)?;
+    let budget=Workspace::new(budget_root).map_err(observation_error)?;
     let partition=|selected:&str|{
         let (_,directory)=semio_framework_repo_cache_budget::RepositoryBudget::image_directories().find(|(id,_)|*id==selected).ok_or(Invalid)?;
         let relative=directory.strip_prefix(".cache/b/").ok_or(Invalid)?;
         let path=format!("{relative}/image.json");
-        let facts=budget.entry_facts(&path,&cancelled).map_err(crate::observation_error)?.ok_or(Unavailable)?;
-        let bytes=crate::reservation::read(&budget,&path,4096,&facts,&cancelled)?;
+        let facts=budget.entry_facts(&path,&cancelled).map_err(observation_error)?.ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::CompilerPartitionReceipt))?;
+        let bytes=read_charge_record(&budget,&path,4096,&facts,&cancelled)?;
         let text=std::str::from_utf8(&bytes).map_err(|_|Invalid)?;
         let receipt=semio_framework_schema_validator::parse_bounded_buffer(text,
             semio_framework_schema_validator::JsonBufferBounds::for_bytes(4096),&cancelled).map_err(|_|if cancelled(){Cancelled}else{Invalid})?;
@@ -242,7 +267,7 @@ pub(crate) fn read_compiler_partition<R>(budget_root:&Path,backend:GraphStoreBac
     let lease=LeaseNamespaceRequest{backend,image:&lease,control_directory:&control,filesystem_bytes:lease_size,capacity_bytes:lease_ceiling};
     let checked=||{
         for (path,expected) in [(&lease_receipt,&lease_facts),(&rust_receipt,&rust_facts)]{
-            if budget.entry_facts(path,&cancelled).map_err(crate::observation_error)?.as_ref()!=Some(expected){return Err(Changed);}
+            if budget.entry_facts(path,&cancelled).map_err(observation_error)?.as_ref()!=Some(expected){return Err(Changed);}
         }
         Ok(())
     };
@@ -255,7 +280,7 @@ pub(crate) fn read_compiler_partition<R>(budget_root:&Path,backend:GraphStoreBac
             let attachment=backend.observe(&grants,rust_size,rust_ceiling,deadline,&cancelled)?;
             progress("compiler-attached-volume");
             checked()?;
-            let anchor=Workspace::new(attachment.root()).map_err(crate::observation_error)?;
+            let anchor=Workspace::new(attachment.root()).map_err(observation_error)?;
             let value=body(&anchor,&cancelled)?;
             attachment.recheck(&cancelled)?;
             grants.recheck()?;

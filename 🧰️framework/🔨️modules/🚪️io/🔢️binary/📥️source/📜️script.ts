@@ -1,5 +1,4 @@
 #!/usr/bin/env repo
-import{createIssuedResourceControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {configuredExactCargoLawPolicyV1} from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🎯️exact/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -8,12 +7,11 @@ import {BundleScript,ScriptRouter} from "../../../🏃️process/📦️packages
 import {runScriptMain} from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {runOwnedCommand} from "../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {cmdBudgetMs} from "../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
-import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runAdmittedExactCargoLawsV1 as runExactCargoLaws, runNativeCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 
 /** 🧾️ Verifies portable encoded byte sources through the shared task runner. */
 class TestScript extends BundleScript{
  async run(segments:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
   const [language="typescript",...rest]=segments;
   if(language==="typescript"){
    await runOwnedCommand(process.execPath,["test",resolve(this.root,"🧪️tests/🟦️.ts"),...rest],this.repoRoot,"tool:owner",cmdBudgetMs(),{env:process.env});
@@ -21,7 +19,7 @@ class TestScript extends BundleScript{
   }else if(language==="funding-native"){
    if(rest.length||!process.env.SEMIO_TEST_ARTIFACT_DIR||!process.env.CARGO_TARGET_DIR)throw new Error("funding-native requires original caller artifact and target directories");
    const receipts=await runExactCargoLaws({control:exactCargoCallerControlV1(this.invocation,"exact-cargo:caller",0),policy:{...configuredExactCargoLawPolicyV1(),buildMilliseconds:3600000,listMilliseconds:60000,lawMilliseconds:120000},invocation:this.invocation,manifestPaths:{"semio-framework-io-binary-source":resolve(this.root,"📦️packages/🦀️rust/Cargo.toml")},cwd:this.repoRoot,groups:[{package:"semio-framework-io-binary-source",target:{kind:"lib"},laws:["tests::original_binary_source_funding_preserves_axes_and_allocator_receipts","tests::binary_sources_match_neutral_font_image_bytes_and_independent_oracles","tests::binary_sources_refuse_malformed_contracts_and_private_failures","tests::binary_sources_load_actual_bundled_font_resources"]}]});
-  }else if(language==="rust")await runCargoTestsV1({manifestPath:resolve(this.root,"📦️packages/🦀️rust/Cargo.toml"),packages:["semio-framework-io-binary-source"],cwd:this.root,extraArgs:rest},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+  }else if(language==="rust")await runNativeCargoTestsV1({manifestPath:resolve(this.root,"📦️packages/🦀️rust/Cargo.toml"),packages:["semio-framework-io-binary-source"],cwd:this.root,extraArgs:rest});
   else throw new Error("Expected typescript or rust");
  }
 }

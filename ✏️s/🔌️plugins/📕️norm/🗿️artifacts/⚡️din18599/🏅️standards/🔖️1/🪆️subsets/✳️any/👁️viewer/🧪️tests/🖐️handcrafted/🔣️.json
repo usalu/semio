@@ -1,0 +1,113 @@
+{
+  "norm": "din18599",
+  "defaultMode": "zones",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "modes": [
+    {
+      "id": "zones",
+      "windows": [
+        "zone-tree",
+        "viewport",
+        "checks"
+      ],
+      "signature": [
+        "zone-tree"
+      ]
+    },
+    {
+      "id": "balance",
+      "windows": [
+        "monthly-balance",
+        "diagrams",
+        "checks"
+      ],
+      "signature": [
+        "monthly-balance"
+      ]
+    },
+    {
+      "id": "systems",
+      "windows": [
+        "system-chain",
+        "energy-flow",
+        "checks"
+      ],
+      "signature": [
+        "system-chain",
+        "energy-flow"
+      ]
+    }
+  ],
+  "signatureWindows": [
+    {
+      "role": "zone-tree",
+      "vocabulary": {
+        "en": [
+          "Usage profile",
+          "Net floor area",
+          "Heating setpoint"
+        ],
+        "de": [
+          "Nutzungsprofil",
+          "Nettogrundfläche",
+          "Heizsolltemperatur"
+        ]
+      }
+    },
+    {
+      "role": "monthly-balance",
+      "vocabulary": {
+        "en": [
+          "Net heating demand Q_h,b",
+          "Net cooling demand Q_c,b",
+          "Jan",
+          "Dec"
+        ],
+        "de": [
+          "Nutzheizwärmebedarf Q_h,b",
+          "Nutzkältebedarf Q_c,b",
+          "Jan",
+          "Dez"
+        ]
+      }
+    },
+    {
+      "role": "system-chain",
+      "vocabulary": {
+        "en": [
+          "Generation",
+          "Storage",
+          "Distribution",
+          "Transfer",
+          "Energy carrier"
+        ],
+        "de": [
+          "Erzeugung",
+          "Speicherung",
+          "Verteilung",
+          "Übergabe",
+          "Energieträger"
+        ]
+      }
+    },
+    {
+      "role": "energy-flow",
+      "vocabulary": {
+        "en": [
+          "Useful energy",
+          "Final energy",
+          "Primary energy"
+        ],
+        "de": [
+          "Nutzenergie",
+          "Endenergie",
+          "Primärenergie"
+        ]
+      }
+    }
+  ]
+}

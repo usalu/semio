@@ -1,0 +1,91 @@
+{
+ "$comment": "Vectors of the host facts of a mounted image; the Python oracle 🐍️host.py (plistlib) derives every answer independently.",
+ "df": [
+  "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk5s1 33554432 5242880 27000000 16% /mnt/m\n",
+  "Filesystem 1024-blocks Used Available Capacity Mounted on\nmap auto_home 1000 200 800 20% /System/Volumes/Data/home\n",
+  "Filesystem 1024-blocks Used Available Capacity Mounted on\n",
+  "Filesystem 1024-blocks Used Available Capacity Mounted on\ngarbage\n",
+  "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk5s1 abc 1 2 3% /x\n"
+ ],
+ "info": [
+  {
+   "name": "matching apfs volume",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>5368709120</integer>\n\t<key>FilesystemType</key>\n\t<string>apfs</string>\n\t<key>MountPoint</key>\n\t<string>/mnt/m</string>\n</dict>\n</plist>\n",
+   "mount": "/mnt/m",
+   "realMount": "/mnt/m",
+   "capacityBytes": 34359738368
+  },
+  {
+   "name": "real path matches",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>5368709120</integer>\n\t<key>FilesystemType</key>\n\t<string>apfs</string>\n\t<key>MountPoint</key>\n\t<string>/private/mnt/m</string>\n</dict>\n</plist>\n",
+   "mount": "/mnt/m",
+   "realMount": "/private/mnt/m",
+   "capacityBytes": 34359738368
+  },
+  {
+   "name": "other mount point",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>5368709120</integer>\n\t<key>FilesystemType</key>\n\t<string>apfs</string>\n\t<key>MountPoint</key>\n\t<string>/other</string>\n</dict>\n</plist>\n",
+   "mount": "/mnt/m",
+   "realMount": "/mnt/m",
+   "capacityBytes": 34359738368
+  },
+  {
+   "name": "not apfs",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>5368709120</integer>\n\t<key>FilesystemType</key>\n\t<string>hfs</string>\n\t<key>MountPoint</key>\n\t<string>/mnt/m</string>\n</dict>\n</plist>\n",
+   "mount": "/mnt/m",
+   "realMount": "/mnt/m",
+   "capacityBytes": 34359738368
+  },
+  {
+   "name": "used beyond capacity",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>68719476736</integer>\n\t<key>FilesystemType</key>\n\t<string>apfs</string>\n\t<key>MountPoint</key>\n\t<string>/mnt/m</string>\n</dict>\n</plist>\n",
+   "mount": "/mnt/m",
+   "realMount": "/mnt/m",
+   "capacityBytes": 34359738368
+  },
+  {
+   "name": "zero used",
+   "plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>0</integer>\n\t<key>FilesystemType</key>\n\t<string>apfs</string>\n\t<key>MountPoint</key>\n\t<string>/mnt/m</string>\n</dict>\n</plist>\n",
+   "mount": "/mnt/m",
+   "realMount": "/mnt/m",
+   "capacityBytes": 34359738368
+  }
+ ],
+ "measure": [
+  {
+   "name": "darwin with diskutil",
+   "df": "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk5s1 33554432 5242880 27000000 16% /mnt/m\n",
+   "info": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>5368709120</integer>\n\t<key>FilesystemType</key>\n\t<string>apfs</string>\n\t<key>MountPoint</key>\n\t<string>/mnt/m</string>\n</dict>\n</plist>\n",
+   "darwin": true,
+   "mount": "/mnt/m"
+  },
+  {
+   "name": "darwin with a wedged diskutil keeps the df figures",
+   "df": "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk5s1 33554432 5242880 27000000 16% /mnt/m\n",
+   "info": null,
+   "darwin": true,
+   "mount": "/mnt/m"
+  },
+  {
+   "name": "darwin with a foreign plist keeps the df figures",
+   "df": "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk5s1 33554432 5242880 27000000 16% /mnt/m\n",
+   "info": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>5368709120</integer>\n\t<key>FilesystemType</key>\n\t<string>apfs</string>\n\t<key>MountPoint</key>\n\t<string>/other</string>\n</dict>\n</plist>\n",
+   "darwin": true,
+   "mount": "/mnt/m"
+  },
+  {
+   "name": "linux asks no diskutil",
+   "df": "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk5s1 33554432 5242880 27000000 16% /mnt/m\n",
+   "info": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>5368709120</integer>\n\t<key>FilesystemType</key>\n\t<string>apfs</string>\n\t<key>MountPoint</key>\n\t<string>/mnt/m</string>\n</dict>\n</plist>\n",
+   "darwin": false,
+   "mount": "/mnt/m"
+  },
+  {
+   "name": "no df answer",
+   "df": null,
+   "info": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>APFSContainerFree</key>\n\t<integer>21474836480</integer>\n\t<key>CapacityInUse</key>\n\t<integer>5368709120</integer>\n\t<key>FilesystemType</key>\n\t<string>apfs</string>\n\t<key>MountPoint</key>\n\t<string>/mnt/m</string>\n</dict>\n</plist>\n",
+   "darwin": true,
+   "mount": "/mnt/m"
+  }
+ ]
+}

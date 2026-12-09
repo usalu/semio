@@ -364,8 +364,7 @@
         "version",
         "state",
         "directory",
-        "childPresent",
-        "namespaceDirectoryPresent"
+        "childPresent"
       ],
       "properties": {
         "version": {
@@ -380,9 +379,6 @@
           "maxLength": 256
         },
         "childPresent": {
-          "type": "boolean"
-        },
-        "namespaceDirectoryPresent": {
           "type": "boolean"
         }
       }

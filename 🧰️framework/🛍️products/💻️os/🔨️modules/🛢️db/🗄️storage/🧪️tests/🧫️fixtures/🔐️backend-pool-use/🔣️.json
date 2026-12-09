@@ -57,7 +57,7 @@
       "reopens": true
     },
     {
-      "backend": "sqlite",
+      "backend": "log",
       "cause": "queued-drop",
       "closeRequestedBeforeRetry": true,
       "poolShutdownAfterDrain": true,
@@ -73,7 +73,7 @@
       "reopens": true
     },
     {
-      "backend": "sqlite",
+      "backend": "log",
       "cause": "path-type-conflict",
       "closeRequestedBeforeRetry": true,
       "poolShutdownAfterDrain": true,

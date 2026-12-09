@@ -1,18 +1,23 @@
+@capability-replication-unpublished-owner-application
+@oracle-unpublished-owner-sqlite
+@comparison-ordered-json-v1
 Feature: Central Unpublished Projection Ownership
-  Scenario: Applying to an unpublished owner preserves projection storage
-    Given an unpublished projection with fields 1 and 2
-    When the central applier changes them to 7 and 8
-    Then the projection contains 7 and 8 without cloning the complete projection
-    And both displaced fields retire through their typed owners
+  The central applier changes the fields of an unpublished projection in place, publishes nothing when a later field
+  refuses, and evaluates a cold application on exactly one scratch clone. SQLite transactions are the independent
+  reference: fields are rows, a refusal rolls the transaction back and a scratch projection is a table copy.
 
-  Scenario: A later field refusal cannot publish an earlier field
-    Given an unpublished projection with fields 1 and 2
-    When the first field is prepared as 7 and the second field refuses
-    Then the supplied owner remains exactly 1 and 2
-    And the abandoned prepared field retires through its typed owner
+  @id-owner-apply
+  @level-fundamental
+  @mode-differential
+  Scenario: Applying to an unpublished owner preserves projection storage and a later field refusal cannot publish an earlier field
+    Given the committed prepared field cases shared://📦️prepared-fields/🔣️.json
+    When the central applier changes the unpublished owner with each committed diff
+    Then the owner holds exactly the committed fields without cloning the complete projection, a refused diff leaves it unchanged, and every prepared field retires once through its typed owner
 
+  @id-cold-apply
+  @level-fundamental
+  @mode-differential
   Scenario: Cold evaluation owns and retires its scratch projection
-    Given an original projection with fields 1 and 2
-    When a cold application prepares the first field and then refuses
-    Then the original remains exactly 1 and 2
-    And the single scratch clone retires through its projection owner
+    Given the committed prepared field cases shared://📦️prepared-fields/🔣️.json
+    When a cold application applies each committed diff to an original projection
+    Then the original always keeps its fields, one scratch clone is made, and a refused scratch retires through its projection owner

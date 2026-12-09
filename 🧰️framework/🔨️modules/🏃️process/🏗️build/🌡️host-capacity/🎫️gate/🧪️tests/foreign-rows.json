@@ -1,0 +1,11 @@
+[
+  {"name": "a grant of the current format is held", "row": "valid", "marker": "current", "expect": "held"},
+  {"name": "a row without a format marker is isolated", "row": "valid", "marker": null, "expect": "isolated"},
+  {"name": "a row with another format marker is isolated", "row": "valid", "marker": "{\"format\":1}", "expect": "isolated"},
+  {"name": "a row with a marker that does not validate is isolated", "row": "valid", "marker": "{\"format\":\"six\"}", "expect": "isolated"},
+  {"name": "a row with an unparseable marker is isolated", "row": "valid", "marker": "{not json", "expect": "isolated"},
+  {"name": "a row that does not validate as a grant is isolated", "row": "{\"id\":\"test_job-1\",\"pid\":\"x\"}", "marker": "current", "expect": "isolated"},
+  {"name": "a row that does not parse is isolated", "row": "{not json", "marker": "current", "expect": "isolated"},
+  {"name": "a row of another id is isolated", "row": "other_id", "marker": "current", "expect": "isolated"},
+  {"name": "a marker without a row holds nothing", "row": null, "marker": "current", "expect": "absent"}
+]

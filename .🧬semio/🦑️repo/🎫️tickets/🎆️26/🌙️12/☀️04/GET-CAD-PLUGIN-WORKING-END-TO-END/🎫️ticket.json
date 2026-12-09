@@ -3,9 +3,14 @@
   "emoji": "📐️",
   "status": "open",
   "description": "Get the cad plugin (✏️s/🔌️plugins/📐️cad) working end to end: Rust crate builds and tests green, TS engine typechecks and tests green, dev cad react app serves and boots, interactions commit with previews, undo works. Fix any fundamental blockers found along the way. Prior work: 26/08/29/CAD-END-TO-END, 26/09/15/DEV-CAD-REACT-E2E.",
+  "summary": "repo launcher 1.1.0 active; repo-cli split (launcher-context, limits-command) with maxActiveLines restored to 18500; dashboard terminal maxSourceBytes 262144 via plane-read crate; targets.rs recreated; store-anchor defect fixed with test; TS and Go guard tests pass; Go test isolation fixed; restore doc updated.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2820"
+  },
   "goal": "🎯runningcad",
   "sessions": [
-    "c729b57a-b2a6-4f1c-b50d-528471a442d0"
+    "c729b57a-b2a6-4f1c-b50d-528471a442d0",
+    "d6c535a9-8b19-44ac-97d6-1df761be7cda"
   ],
   "interactions": [
     {
@@ -16,6 +21,37 @@
       "client": "claude-code",
       "checkpoint": "",
       "prompt": "Get the cad plugin (✏️s/🔌️plugins/📐️cad) working end to end: Rust crate builds and tests green, TS engine typechecks and tests green, dev cad react app serves and boots, interactions commit with previews, undo works. Fix any fundamental blockers found along the way. Prior work: 26/08/29/CAD-END-TO-END, 26/09/15/DEV-CAD-REACT-E2E.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-07 22:45:51",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "repo launcher 1.1.0 active; repo-cli split (launcher-context, limits-command) with maxActiveLines restored to 18500; dashboard terminal maxSourceBytes 262144 via plane-read crate; targets.rs recreated; store-anchor defect fixed with test; TS and Go guard tests pass; Go test isolation fixed; restore doc updated.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🚀️launcher🗃️🧪️tests🗃️🧰️harness💻🐹️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🚀️launcher🗃️🧪️tests🗃️🏠️machinestate💻🐹️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🚀️launcher🗃️🧪️tests🗃️📜️runrecord💻🐹️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-07 22:46:14",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "A sub-agent closed this ticket too early. The CAD end-to-end work is still in progress: live activation, serve and interaction battery, hub Rust laws, the Rust front-door exit code, and the warden type fix.",
       "llm": "opus-5-5",
       "effort": "medium"
     }

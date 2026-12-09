@@ -9,14 +9,170 @@
   ],
   "properties": {
     "page": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/artifact.json#/$defs/ParentPage"
+      "$ref": "#/$defs/ParentPage",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Parent page",
+          "de": "Musterseite"
+        },
+        "group": "record",
+        "order": 10
+      }
     },
     "index": {
       "type": [
         "integer",
         "null"
       ],
-      "minimum": 0
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Index",
+          "de": "Index"
+        },
+        "description": {
+          "en": "Position in the list; empty appends at the end.",
+          "de": "Position in der Liste; leer hängt am Ende an."
+        },
+        "step": 1,
+        "precision": 0,
+        "group": "order",
+        "order": 20
+      }
+    }
+  },
+  "$defs": {
+    "ParentPage": {
+      "title": "ParentPage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "width",
+        "height",
+        "layerIds",
+        "layers",
+        "frames"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "ID",
+              "de": "ID"
+            },
+            "description": {
+              "en": "Unique id of the parent page.",
+              "de": "Eindeutige ID der Musterseite."
+            },
+            "group": "identity",
+            "order": 10
+          }
+        },
+        "name": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Name",
+              "de": "Name"
+            },
+            "group": "identity",
+            "order": 20
+          }
+        },
+        "width": {
+          "type": "number",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Width",
+              "de": "Breite"
+            },
+            "unit": "mm",
+            "step": 1,
+            "precision": 1,
+            "group": "geometry",
+            "order": 30
+          }
+        },
+        "height": {
+          "type": "number",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Height",
+              "de": "Höhe"
+            },
+            "unit": "mm",
+            "step": 1,
+            "precision": 1,
+            "group": "geometry",
+            "order": 40
+          }
+        },
+        "layerIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Layer order",
+              "de": "Ebenenreihenfolge"
+            },
+            "ref": {
+              "kind": "layer"
+            },
+            "group": "content",
+            "order": 50
+          }
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/artifact.json#/$defs/Layer"
+          },
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Layers",
+              "de": "Ebenen"
+            },
+            "group": "content",
+            "order": 60
+          }
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/artifact.json#/$defs/Frame"
+          },
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Frames",
+              "de": "Rahmen"
+            },
+            "group": "content",
+            "order": 70
+          }
+        }
+      }
     }
   }
 }

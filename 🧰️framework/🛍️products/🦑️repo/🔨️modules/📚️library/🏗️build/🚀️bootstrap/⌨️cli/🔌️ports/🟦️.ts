@@ -10,6 +10,7 @@ export async function nativeRepoRecoveryPortsV1(plan:NativeRepoRecoveryPlanV1):P
   const owner=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts");
   if(target.operation==="reclaim")await owner.runRepositoryImageReclaimV1(context,target.profile);
   else if(target.operation==="reclaim-wait")await owner.runRepositoryRustImageReclaimWaitV1(context);
+  else if(target.operation==="grow"){const {profile,minimumFreeBytes}=owner.readElasticGrowArgumentsV1([target.profile]);await owner.runRepositoryElasticGrowV1(context,profile,minimumFreeBytes);}
   else await owner.runRepositoryElasticRegrowV1(context,target.profile,true);
  }};
  if(plan.kind==="cache-reset")return{reset:async(context,profile)=>(await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts")).runInactiveRepositoryCacheResetV1(context,profile)};

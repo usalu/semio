@@ -53,3 +53,5 @@ impl protocol::OpBinary for TxnMutation {
         }
     }
 }
+semio_os_kernel::original_decoded_operation_receiving!(TxnMutation);
+semio_os_kernel::artifact_persisted_encoded_binary_operation!(TxnMutation);

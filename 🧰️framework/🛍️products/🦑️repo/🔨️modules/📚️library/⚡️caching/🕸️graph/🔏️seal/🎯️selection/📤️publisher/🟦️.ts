@@ -52,7 +52,7 @@ async function publisherInputs(directory:string,receipt:SelectedGraphPublisherRe
 export async function writeSelectedGraphPublisherReceiptV1(root:string,directory:string,startedAt:number,ports:Pick<SelectedGraphReusePortsV1,"capture"|"toolingIdentity"|"environment">&Readonly<{control:ResourceLeaseControl;generationHolds:()=>boolean;publication?:GraphPublicationLeaseV1}>,signal?:AbortSignal):Promise<boolean>{
  const file=join(directory,destination),temporary=requireMaterializedPathV1(file+"."+randomUUID()+".tmp"),check=()=>{checkResourceLeaseControl(ports.control);if(!ports.generationHolds())throw Error("Original selected graph publisher generation changed");};
  if(await realpath(directory)!==directory)throw Error("Original selected graph namespace required");
- return withGraphPublicationLeaseV1(directory,ports.toolingIdentity,ports.control,async()=>{
+ return withGraphPublicationLeaseV1(root,directory,ports.toolingIdentity,ports.control,async()=>{
  try{check();
   signal?.throwIfAborted();if(!Number.isSafeInteger(startedAt)||startedAt<1||!/^[a-f0-9]{64}$/u.test(ports.toolingIdentity))throw Error("Original selected graph publisher identity required");
   const graph=await graphStamps(directory),journal=await ports.capture({roots:[],files:[]}),original=originalFiles(JSON.parse(await readFile(join(directory,"file-map.json"),"utf8")));

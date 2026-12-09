@@ -1,9 +1,10 @@
 /** 🧬️ Raster artifact schema — every field with its state class. */
 export type SemioColorspace = "rgb" | "rgba" | "grayscale" | "grayscaleAlpha" | "indexed";
-export interface SemioImageFrame { delayMs: number; rgba8: number[] }
+export interface SemioImageFrame { delayMs: number; rgba8: Uint8Array }
 export interface SemioImageMetadataEntry { key: string; value: string }
 /** 🖼️ Decoded raster asset: the shape parsed below; its conformance to the stored Semio image schema is checked where plugins may meet. */
-export interface SemioImageSnapshot { schema: string; width: number; height: number; colorspace: SemioColorspace; bitDepth: number; frames: SemioImageFrame[]; icc: number[] | null; metadata: SemioImageMetadataEntry[] }
+export interface SemioImageSnapshot { schema: string; width: number; height: number; colorspace: SemioColorspace; bitDepth: number; frames: SemioImageFrame[]; icc: Uint8Array | null; metadata: SemioImageMetadataEntry[] }
+import { base64StandardDecode } from "@semio-tech/framework/io/base64";
 import { parseIntrinsicValue, type IntrinsicValue } from "@semio-tech/framework/value/schema";
 import { parseArtifactChild, type ArtifactChild } from "@semio-tech/framework/schema/artifact-reference";
 
@@ -102,6 +103,16 @@ type rasterRasterArtifactGuardTextBounds = { readonly minLength?: number; readon
 type rasterRasterArtifactGuardRangeBounds = { readonly minimum?: number; readonly maximum?: number };
 type rasterRasterArtifactGuardSizeBounds = { readonly minItems?: number; readonly maxItems?: number };
 
+/** 🔤️ Octet fields travel as canonical padded base64; in-memory values are already octets. */
+export const rasterRasterArtifactGuardOctets = (value: unknown, at: string): Uint8Array => {
+  if (value instanceof Uint8Array) return value;
+  if (typeof value !== "string") return rasterRasterArtifactGuardReject(at, "value is not a base64 string");
+  try {
+    return base64StandardDecode(value);
+  } catch {
+    return rasterRasterArtifactGuardReject(at, "value is not canonical padded base64");
+  }
+};
 export const rasterRasterArtifactGuardObject = (value: unknown, at: string): Readonly<Record<string, unknown>> =>
   value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : rasterRasterArtifactGuardReject(at, "value is not an object");
 export const rasterRasterArtifactGuardClosed = (row: Readonly<Record<string, unknown>>, at: string, keys: readonly string[]): Readonly<Record<string, unknown>> => {
@@ -154,7 +165,6 @@ export function parseRasterArtifact(value: unknown, at = "$"): RasterArtifact {
 /** 🖼️ Validates decoded image state without opening any carrier. */
 export function parseSemioImageSnapshot(value: unknown, at = "$"): SemioImageSnapshot {
   const row = rasterRasterArtifactGuardObject(value, at);
-  const bytes = (value: unknown, path: string) => rasterRasterArtifactGuardArray(value, path).map((sample, index) => rasterRasterArtifactGuardInteger(sample, `${path}[${index}]`, { minimum: 0, maximum: 255 }));
   return {
     schema: rasterRasterArtifactGuardString(row["schema"], `${at}.schema`),
     width: rasterRasterArtifactGuardInteger(row["width"], `${at}.width`, { minimum: 0, maximum: 4294967295 }),
@@ -163,9 +173,9 @@ export function parseSemioImageSnapshot(value: unknown, at = "$"): SemioImageSna
     bitDepth: rasterRasterArtifactGuardInteger(row["bitDepth"] ?? 0, `${at}.bitDepth`, { minimum: 0, maximum: 255 }),
     frames: rasterRasterArtifactGuardArray(row["frames"] ?? [], `${at}.frames`).map((item, index) => {
       const frame = rasterRasterArtifactGuardObject(item, `${at}.frames[${index}]`);
-      return { delayMs: rasterRasterArtifactGuardInteger(frame["delayMs"], `${at}.frames[${index}].delayMs`, { minimum: 0, maximum: 4294967295 }), rgba8: bytes(frame["rgba8"] ?? [], `${at}.frames[${index}].rgba8`) };
+      return { delayMs: rasterRasterArtifactGuardInteger(frame["delayMs"], `${at}.frames[${index}].delayMs`, { minimum: 0, maximum: 4294967295 }), rgba8: rasterRasterArtifactGuardOctets(frame["rgba8"] ?? "", `${at}.frames[${index}].rgba8`) };
     }),
-    icc: row["icc"] == null ? null : bytes(row["icc"], `${at}.icc`),
+    icc: row["icc"] == null ? null : rasterRasterArtifactGuardOctets(row["icc"], `${at}.icc`),
     metadata: rasterRasterArtifactGuardArray(row["metadata"] ?? [], `${at}.metadata`).map((item, index) => {
       const entry = rasterRasterArtifactGuardObject(item, `${at}.metadata[${index}]`);
       return { key: rasterRasterArtifactGuardString(entry["key"], `${at}.metadata[${index}].key`), value: rasterRasterArtifactGuardString(entry["value"] ?? "", `${at}.metadata[${index}].value`) };

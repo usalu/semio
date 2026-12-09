@@ -614,6 +614,138 @@
         "🔣️jsonschema",
         "🟦️typescript"
       ]
+    },
+    "InteractionOwner": {
+      "description": "The one slot that owns an interaction domain's selection: an app-wide Tool (mode tool or ambient tool) or a window-specific Utility. `broadcast` on the selection spec is peer presence, not window scope.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "const": "tool"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "const": "utility"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "PanelSlot": {
+      "description": "The slot a custom panel tab fills: the UI of one app-wide Tool, or the app-wide shell status surface (operation progress and cancellation).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "const": "tool"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "status"
+            }
+          }
+        }
+      ]
+    },
+    "InteractionOwnerDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interactionId",
+        "owner"
+      ],
+      "properties": {
+        "interactionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "$ref": "#/$defs/InteractionOwner"
+        }
+      }
+    },
+    "PanelSlotDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "panelTabId",
+        "slot"
+      ],
+      "properties": {
+        "panelTabId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "$ref": "#/$defs/PanelSlot"
+        }
+      }
+    },
+    "AppScopes": {
+      "description": "Scope declarations of one app. Ambient tools are always-on app-wide Tools that no mode lists.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ambientTools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ToolDefinition"
+          }
+        },
+        "interactionOwners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InteractionOwnerDefinition"
+          }
+        },
+        "panelSlots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PanelSlotDefinition"
+          }
+        }
+      }
     }
   }
 }

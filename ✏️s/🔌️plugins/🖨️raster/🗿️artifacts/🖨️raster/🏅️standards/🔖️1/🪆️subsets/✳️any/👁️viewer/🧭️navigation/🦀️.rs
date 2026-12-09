@@ -1,10 +1,10 @@
 //! 🧭️ Per-window read-only Raster navigation.
 
-use semio_s_artifact_raster_raster_host::navigation::{RasterCompositeWindowConfig, RasterCompositeWindowConfigMutation, RasterCompositeWindowConfigSet};
+use semio_s_artifact_raster_raster_host_navigation::{RasterCompositeWindowConfig, RasterCompositeWindowConfigMutation, RasterCompositeWindowConfigSet};
 use crate::modes::view::windows::{composite, navigator};
 
-semio_s_artifact_raster_raster_host::raster_navigation_owner!(ImageWindowConfigOwner, composite::RASTER_VIEW_WINDOW_COMPOSITE);
-semio_s_artifact_raster_raster_host::raster_navigation_owner!(NavigatorWindowConfigOwner, navigator::RASTER_VIEW_WINDOW_NAVIGATOR);
+semio_s_artifact_raster_raster_host_navigation::raster_navigation_owner!(ImageWindowConfigOwner, composite::RASTER_VIEW_WINDOW_COMPOSITE);
+semio_s_artifact_raster_raster_host_navigation::raster_navigation_owner!(NavigatorWindowConfigOwner, navigator::RASTER_VIEW_WINDOW_NAVIGATOR);
 
 /// 🪟️ Registers a separate retained owner for each Viewer window kind.
 pub fn register(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), semio_plugin::Fault> {

@@ -1,0 +1,26 @@
+{
+ "_comment": "Language-agnostic vectors of slice read admission. Inputs are hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the implementation. A read may start beside the running ones when nothing runs, or when the reads stay below the maximum and what the running reads hold plus its own need fits the memory the host can give above the floor (available now plus what the running reads hold, capped at the host; the whole host where availability is unknown).",
+ "admits": [
+  {"name": "nothing runs: any read starts", "host": 16384, "floor": 2048, "running": [], "need": 100000, "maximum": 2},
+  {"name": "an unknown host runs one read", "host": 0, "floor": 2048, "running": [3000], "need": 100, "maximum": 4},
+  {"name": "the maximum bounds the reads whatever the memory", "host": 65536, "floor": 2048, "running": [500, 500], "need": 500, "maximum": 2},
+  {"name": "the 08:45 incident: a plan of 6357 MB runs, 3892 MB available, 3595 MB held, a read of 3000 MB waits", "host": 16384, "floor": 2048, "available": 3892, "held": 3595, "running": [6357], "need": 3000, "maximum": 2},
+  {"name": "a small read of 600 MB runs beside the big plan of the incident when memory is given back by it", "host": 16384, "floor": 2048, "available": 3000, "held": 6357, "running": [6357], "need": 600, "maximum": 4},
+  {"name": "the same read one megabyte above the room waits (7309 MB of room, 6357 + 953)", "host": 16384, "floor": 2048, "available": 3000, "held": 6357, "running": [6357], "need": 953, "maximum": 4},
+  {"name": "the same read exactly at the room runs (6357 + 952)", "host": 16384, "floor": 2048, "available": 3000, "held": 6357, "running": [6357], "need": 952, "maximum": 4},
+  {"name": "equal reads are counted like sliceConcurrency: the second of 5000 MB runs on a 16 GB host", "host": 16384, "floor": 2048, "running": [5000], "need": 5000, "maximum": 4},
+  {"name": "the third of 5000 MB waits (15000 above 14336)", "host": 16384, "floor": 2048, "running": [5000, 5000], "need": 5000, "maximum": 4},
+  {"name": "memory the host cannot give above the floor admits nothing beside a running read", "host": 16384, "floor": 2048, "available": 1000, "held": 500, "running": [800], "need": 1, "maximum": 4},
+  {"name": "a floor above the host gives no room", "host": 4096, "floor": 8192, "running": [100], "need": 1, "maximum": 4}
+ ],
+ "caps": [
+  {"name": "an unknown host runs one read", "host": 0, "cores": 8},
+  {"name": "16 GB, 10 cores: four reads", "host": 16384, "cores": 10},
+  {"name": "8 GB, 4 cores: the lowest", "host": 8192, "cores": 4},
+  {"name": "tiny host: the lowest", "host": 3000, "cores": 2},
+  {"name": "64 GB, 16 cores: eight reads", "host": 65536, "cores": 16},
+  {"name": "64 GB, 64 cores: the highest", "host": 65536, "cores": 64},
+  {"name": "64 GB, 6 cores: three reads, cores bound", "host": 65536, "cores": 6},
+  {"name": "cores unknown: memory decides", "host": 16384, "cores": 0}
+ ]
+}

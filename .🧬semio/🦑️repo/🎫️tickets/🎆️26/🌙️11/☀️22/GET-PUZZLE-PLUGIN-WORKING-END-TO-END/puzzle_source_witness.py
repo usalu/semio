@@ -29,8 +29,8 @@ def depfile_sources(root, depfile):
     return sources
 
 
-def source_identity(root, inputs=(), depfile=None):
-    """🔏 Hash selected authored inputs in a stable path order for a build receipt."""
+def source_identity(root, inputs=(), depfile=None, compiled_only=False):
+    """🔏 Hash selected authored inputs in a stable path order, with Rust sources limited to the Cargo closure when compiled_only."""
     watched = set(inputs)
     if depfile is not None:
         watched.update(depfile_sources(root, depfile))
@@ -43,7 +43,8 @@ def source_identity(root, inputs=(), depfile=None):
     ))
     os_modules = root / "🧰️framework/🛍️products/💻️os/🔨️modules"
     plugin = os_modules / "🔌️plugin"
-    watched.add(plugin / "🦀️.rs")
+    if not compiled_only:
+        watched.add(plugin / "🦀️.rs")
     trees = (
         root / "✏️s/🔌️plugins/🧩️puzzle",
         root / "🌎️hub/🧩️compositions/🧩️puzzle",
@@ -62,7 +63,8 @@ def source_identity(root, inputs=(), depfile=None):
         plugin / "🧵️instance/🏪️stores/📥️staging/🚪️ingress",
     )
     for tree in trees:
-        watched.update(tree.rglob("*.rs"))
+        if not compiled_only:
+            watched.update(tree.rglob("*.rs"))
         watched.update(tree.rglob("Cargo.toml"))
         watched.update(tree.rglob("*.wit"))
     return {
@@ -75,14 +77,20 @@ def capture_source_identity(root, inputs, depfile):
     """🧷 Capture the retained Cargo closure when available before a new link."""
     try:
         return source_identity(root, inputs, depfile)
-    except FileNotFoundError:
+    except (FileNotFoundError, ValueError):
         print(f"Retained Cargo inputs unavailable at {depfile}; a new link must refresh the closure.", flush=True)
         return source_identity(root, inputs)
 
 
-def require_source_identity(root, expected, inputs=(), depfile=None):
-    """📚 Require the same complete authored path set and contents recorded at build time."""
-    actual = source_identity(root, inputs, depfile)
+def require_source_identity(root, expected, inputs=(), depfile=None, baseline=None):
+    """📚 Require the recorded contents for every source Cargo compiled, ignoring live edits to files outside the closure.
+
+    A closure path missing from expected is checked against baseline, the snapshot digests taken before the build.
+    """
+    actual = source_identity(root, inputs, depfile, compiled_only=depfile is not None)
+    if depfile is not None:
+        expected = {**{name: baseline[name] for name in actual if name in (baseline or {})}, **expected}
+        expected = {name: digest for name, digest in expected.items() if name in actual or not (root / name).is_file()}
     changed = sorted(name for name in actual.keys() | expected.keys()
                      if actual.get(name) != expected.get(name))
     if changed:

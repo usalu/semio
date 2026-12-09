@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "first-cut",
+      "cut": "cut-a",
+      "claim": "valid",
+      "drift": false,
+      "accepted": true
+    },
+    {
+      "name": "second-cut-drifted-live",
+      "cut": "cut-b",
+      "claim": "valid",
+      "drift": true,
+      "accepted": true
+    },
+    {
+      "name": "forged",
+      "cut": "cut-a",
+      "claim": "forged",
+      "drift": false,
+      "accepted": false
+    },
+    {
+      "name": "missing",
+      "cut": "cut-a",
+      "claim": "missing",
+      "drift": false,
+      "accepted": false
+    },
+    {
+      "name": "wrong-root",
+      "cut": "cut-a",
+      "claim": "wrong-root",
+      "drift": false,
+      "accepted": false
+    }
+  ]
+}

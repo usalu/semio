@@ -1,0 +1,993 @@
+{
+  "buildVerbs": [
+    "run",
+    "run-many",
+    "affected",
+    "test-file",
+    "test-rust",
+    "typecheck",
+    "land",
+    "stage",
+    "limits",
+    "exec",
+    "watch",
+    "graph",
+    "show",
+    "inputs",
+    "reset",
+    "tools",
+    "preflight",
+    "incremental",
+    "concurrency",
+    "conformance",
+    "units",
+    "bench",
+    "dependencies",
+    "cargo",
+    "cache",
+    "remote-cache",
+    "capacity",
+    "leases",
+    "fleet",
+    "scheduler",
+    "service",
+    "remote-execution",
+    "doctor",
+    "session",
+    "claim"
+  ],
+  "dashboardArguments": [
+    "run",
+    "@semio-tech/repo-dashboard-rs:run",
+    "--output=stream",
+    "--"
+  ],
+  "dashboardChildExecutables": [
+    {"executable": "repo", "prefix": ["dashboard"]},
+    {"executable": "repo.exe", "prefix": ["dashboard"]},
+    {"executable": "REPO.EXE", "prefix": ["dashboard"]},
+    {"executable": "semio", "prefix": []},
+    {"executable": "semio.exe", "prefix": []},
+    {"executable": "repo-build", "prefix": []}
+  ],
+  "mcpBuildExecutables": [
+    {"executable": "repo-build", "frontend": "repo"},
+    {"executable": "repo-build.exe", "frontend": "repo.exe"},
+    {"executable": "REPO-BUILD.EXE", "frontend": "repo.exe"},
+    {"executable": "repo", "frontend": "repo"},
+    {"executable": "repo.exe", "frontend": "repo.exe"},
+    {"executable": "entry.test", "frontend": "entry.test"}
+  ],
+  "vectors": [
+    {"id":"test-operand-bare-file","argv":["test","src/index.ts"],"kind":"build","arguments":["test-file","--affected","src/index.ts"]},
+    {"id":"test-operand-windows-file","argv":["test","--json","--","spec\\test.go"],"kind":"build","arguments":["test-file","--affected","--json","--","spec\\test.go"]},
+    {"id":"test-operand-unicode-directory","argv":["--language=de","test","./Änderungen"],"kind":"build","arguments":["--language=de","test-file","--affected","./Änderungen"]},
+    {"id":"test-operand-hidden-file","argv":["test",".gitignore"],"kind":"build","arguments":["test-file","--affected",".gitignore"]},
+    {"id":"test-operand-entity-uri","argv":["test","repo://f/src%20index.ts"],"kind":"domain","arguments":["test","repo://f/src%20index.ts"]},
+    {"id":"test-operand-mixed-file-entity","argv":["test","src/index.ts","repo://f/x.go"],"kind":"domain","arguments":["test","src/index.ts","repo://f/x.go"]},
+    {"id":"test-operand-entity-with-format","argv":["test","--format","md","repo://p/u/tech"],"kind":"domain","arguments":["test","--format","md","repo://p/u/tech"]},
+    {"id":"test-operand-file-help","argv":["test","--help","file.rs"],"kind":"domain","arguments":["test","--help","file.rs"]},
+    {"id":"test-operand-workers-after-operation","argv":["test","--workers","off","--","--affected"],"kind":"build","arguments":["test-file","--affected","--workers","off","--","--affected"]},
+    {"id":"test-operand-backend-after-operation","argv":["test","--tool=semio","src/test.go"],"kind":"build","arguments":["test-file","--affected","--tool=semio","src/test.go"]},
+    {"id":"test-operand-graph-policy-after-operation","argv":["test","--graph-policy","current","--json","--","Makefile"],"kind":"build","arguments":["test-file","--affected","--graph-policy","current","--json","--","Makefile"]},
+    {"id":"test-operand-empty-list","argv":["test","--"],"kind":"build","arguments":["test-file","--affected","--"]},
+    {"id":"test-operand-empty-json-list","argv":["test","--json","--"],"kind":"build","arguments":["test-file","--affected","--json","--"]},
+    {"id":"test-operand-no-operand","argv":["test"],"kind":"domain","arguments":["test"]},
+    {"id":"test-operand-entity-delimiter","argv":["test","repo://p/u/name","--"],"kind":"domain","arguments":["test","repo://p/u/name","--"]},
+    {"id":"test-operand-delimited-extensionless","argv":["test","--","Makefile"],"kind":"build","arguments":["test-file","--affected","--","Makefile"]},
+    {"id":"test-operand-delimited-extensionless-unicode","argv":["test","--","Änderungen"],"kind":"build","arguments":["test-file","--affected","--","Änderungen"]},
+    {"id":"test-operand-delimited-extensionless-with-flags","argv":["test","--","Makefile","--affected"],"kind":"build","arguments":["test-file","--affected","--","Makefile","--affected"]},
+    {"id":"test-operand-leading-dashes-after-separator","argv":["test","--","--unknown.rs"],"kind":"build","arguments":["test-file","--affected","--","--unknown.rs"]},
+    {"id":"test-operand-leading-dashes-before-separator","argv":["test","--unknown.rs"],"kind":"domain","arguments":["test","--unknown.rs"]},
+    {"id":"test-operand-opaque-option-next-to-file","argv":["test","--","src/one.rs","--affected"],"kind":"build","arguments":["test-file","--affected","--","src/one.rs","--affected"]},
+    {"id":"test-operand-opaque-uri-next-to-file","argv":["test","--","src/one.rs","repo://f/x.go"],"kind":"domain","arguments":["test","--","src/one.rs","repo://f/x.go"]},
+    {"id":"test-alias-opaque-insert","argv":["--workers","off","test","--dry-run","case.ts","--","--affected"],"kind":"build","arguments":["--workers","off","test-file","--affected","--dry-run","case.ts","--","--affected"]},
+    {"id":"test-file-affected-execution","argv":["test","--json","--affected","--","file.ts"],"kind":"build","arguments":["test-file","--json","--affected","--","file.ts"]},
+    {"id":"test-operand-literal-affected","argv":["test","--","--affected"],"kind":"build","arguments":["test-file","--affected","--","--affected"]},
+    {"id":"test-file-dry-run-alias","argv":["test","--dry-run","example.ts"],"kind":"build","arguments":["test-file","--affected","--dry-run","example.ts"]},
+    {"id":"test-file-prefixed-dry-run-alias","argv":["--language=de","test","--affected","--dry-run","example.ts"],"kind":"build","arguments":["--language=de","test-file","--affected","--dry-run","example.ts"]},
+    {"id":"test-operand-literal-dry-run","argv":["test","--","--dry-run"],"kind":"build","arguments":["test-file","--affected","--","--dry-run"]},
+    {"id": "language-before-bench", "argv": ["--language=de", "bench", "list"], "kind": "build", "arguments": ["--language=de", "bench", "list"]},
+    {"id": "workers-before-conformance", "argv": ["--workers", "off", "conformance", "plan"], "kind": "build", "arguments": ["--workers", "off", "conformance", "plan"]},
+    {"id": "globals-before-run", "argv": ["--graph-policy=current", "--language", "en", "run", "repo:test"], "kind": "build", "arguments": ["--graph-policy=current", "--language", "en", "run", "repo:test"]},
+    {"id": "language-before-journeys", "argv": ["--language", "de", "journeys", "fixture.json", "--cases", "mount", "--", "--language=en"], "kind": "domain", "arguments": ["--language", "de", "journeys", "fixture.json", "--cases", "mount", "--", "--language=en"], "native": {"kind": "build", "arguments": ["--language", "de", "run", "@semio-tech/framework-os-dev:journeys", "--output=stream", "--", "fixture.json", "--cases", "mount", "--", "--language=en"]}},
+    {"id": "english-workspace-help", "argv": ["dev", "--help", "--language=en"], "kind": "domain", "arguments": ["dev", "--help", "--language=en"], "native": {"kind": "workspace", "arguments": ["dev", "--help", "--language=en"]}},
+    {"id": "german-workspace-help", "argv": ["dev", "--help", "--language=de"], "kind": "domain", "arguments": ["dev", "--help", "--language=de"], "native": {"kind": "workspace", "arguments": ["dev", "--help", "--language=de"]}, "workspaceHelp": "dev - Startet Browser- und native Playgrounds, Entwicklungsserver und die Zeitreise-Browserprüfung. Für die React-Prototypen von s, GIS2D, Generation3D und stdio-xlsx hält --source-cut einen Quellstand fest. In s wählt --source-cut=gis GIS und seine Abhängigkeiten aus. In Generation3D steht das optionale --published-emitter vor --source-cut. --fresh-lane baut die gewählte Playground-Komponente in einer frischen Compiler-Umgebung.\n\nVerwendung:\n  repo ./📜️script.ts dev hub [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]] | dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index>] [--source-cut[=gis|gis@<digest>|<digest>] | --fresh-lane] | dev storybook|time-travel|mcp …\n\nBenötigt: die gesperrten Abhängigkeiten, bei der ersten Nutzung automatisch installiert\n  dev hub: die gesperrten Abhängigkeiten, bei der ersten Nutzung automatisch installiert\n  dev mcp stdio os: die gesperrten Abhängigkeiten; antwortet sofort und hält sie während der Bereitstellung aktuell"},
+    {"id": "language-before-router", "argv": ["--language=de", "./📜️script.ts", "setup", "--help"], "kind": "domain", "arguments": ["--language=de", "./📜️script.ts", "setup", "--help"], "native": {"kind": "script", "arguments": ["--language=de", "./📜️script.ts", "setup", "--help"]}},
+    {"id": "language-before-script-options", "argv": ["--language", "en", "--watch", "main.js", "--", "--language=de"], "kind": "domain", "arguments": ["--language", "en", "--watch", "main.js", "--", "--language=de"], "native": {"kind": "script", "arguments": ["--language", "en", "--watch", "main.js", "--", "--language=de"]}},
+    {"id": "language-before-workspace-help", "argv": ["--language=de", "dev", "--help"], "kind": "domain", "arguments": ["--language=de", "dev", "--help"], "native": {"kind": "workspace", "arguments": ["--language=de", "dev", "--help"]}, "workspacePrefix": {"width": 1, "language": "de"}},
+    {"id": "language-before-workspace-tail", "argv": ["--language", "en", "dev", "--", "--language=de"], "kind": "domain", "arguments": ["--language", "en", "dev", "--", "--language=de"], "native": {"kind": "workspace", "arguments": ["--language", "en", "dev", "--", "--language=de"]}, "workspacePrefix": {"width": 2, "language": "en"}},
+    {"id": "language-before-workspace-nonhelp", "argv": ["--language=de", "verify", "list"], "kind": "domain", "arguments": ["--language=de", "verify", "list"], "native": {"kind": "workspace", "arguments": ["--language=de", "verify", "list"]}, "workspacePrefix": {"width": 1, "language": "de"}},
+    {"id": "lint-native", "argv": ["lint", "repo"], "kind": "domain", "arguments": ["lint", "repo"]},
+    {"id": "format-native", "argv": ["--language=de", "format"], "kind": "domain", "arguments": ["--language=de", "format"]},
+    {"id": "publish-native", "argv": ["publish", "os-hub", "--dry-run"], "kind": "domain", "arguments": ["publish", "os-hub", "--dry-run"]},
+    {"id": "components-native", "argv": ["--language=de", "components", "describe", "raster"], "kind": "domain", "arguments": ["--language=de", "components", "describe", "raster"]},
+    {"id": "release-native", "argv": ["release", "--dry-run"], "kind": "domain", "arguments": ["release", "--dry-run"]},
+    {"id": "schema-native", "argv": ["schema", "generate", "--check"], "kind": "domain", "arguments": ["schema", "generate", "--check"]},
+    {"id": "micro-commit-native", "argv": ["micro-commit", "diff"], "kind": "domain", "arguments": ["micro-commit", "diff"]},
+    {"id": "language-before-micro-commit", "argv": ["--language=de", "micro-commit", "diff"], "kind": "domain", "arguments": ["--language=de", "micro-commit", "diff"]},
+    {"id": "language-before-domain", "argv": ["--language=de", "ticket", "list"], "kind": "domain", "arguments": ["--language=de", "ticket", "list"]},
+    {"id": "language-before-help", "argv": ["--language", "de", "--help"], "kind": "build", "arguments": ["--language", "de", "--help"]},
+    {
+      "id": "run",
+      "argv": [
+        "run",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "run",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "run-many",
+      "argv": [
+        "run-many",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "run-many",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "affected",
+      "argv": [
+        "affected",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "affected",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "exec",
+      "argv": [
+        "exec",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "exec",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "watch",
+      "argv": [
+        "watch",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "watch",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "dependencies",
+      "argv": [
+        "dependencies",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "dependencies",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "cargo",
+      "argv": [
+        "cargo",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "cargo",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "tools",
+      "argv": [
+        "tools",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "tools",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "reset",
+      "argv": [
+        "reset",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "reset",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "cache",
+      "argv": [
+        "cache",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "cache",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "preflight",
+      "argv": [
+        "preflight",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "preflight",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "show",
+      "argv": [
+        "show",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "show",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "graph",
+      "argv": [
+        "graph",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "graph",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "inputs",
+      "argv": [
+        "inputs",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "inputs",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "incremental",
+      "argv": [
+        "incremental",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "incremental",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "concurrency",
+      "argv": [
+        "concurrency",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "concurrency",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "capacity",
+      "argv": [
+        "capacity",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "capacity",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "leases",
+      "argv": [
+        "leases",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "leases",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "fleet",
+      "argv": [
+        "fleet",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "fleet",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "remote-execution",
+      "argv": [
+        "remote-execution",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "remote-execution",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "session",
+      "argv": [
+        "session",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "session",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "conformance",
+      "argv": ["conformance", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["conformance", "--opaque=value"]
+    },
+    {
+      "id": "test-file",
+      "argv": ["test-file", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["test-file", "--opaque=value"]
+    },
+    {
+      "id": "units",
+      "argv": ["units", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["units", "--opaque=value"]
+    },
+    {
+      "id": "bench",
+      "argv": ["bench", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["bench", "--opaque=value"]
+    },
+    {
+      "id": "remote-cache",
+      "argv": ["remote-cache", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["remote-cache", "--opaque=value"]
+    },
+    {
+      "id": "service",
+      "argv": ["service", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["service", "--opaque=value"]
+    },
+    {
+      "id": "doctor",
+      "argv": ["doctor", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["doctor", "--opaque=value"]
+    },
+    {
+      "id": "service-status",
+      "argv": [
+        "service",
+        "status"
+      ],
+      "kind": "build",
+      "arguments": [
+        "service",
+        "status"
+      ]
+    },
+    {
+      "id": "service-leading-option",
+      "argv": [
+        "--service=off",
+        "run",
+        "a:b"
+      ],
+      "kind": "build",
+      "arguments": [
+        "--service=off",
+        "run",
+        "a:b"
+      ]
+    },
+    {
+      "id": "root",
+      "argv": [],
+      "kind": "build",
+      "arguments": []
+    },
+    {
+      "id": "help",
+      "argv": [
+        "--help"
+      ],
+      "kind": "build",
+      "arguments": [
+        "--help"
+      ]
+    },
+    {
+      "id": "help-short",
+      "argv": [
+        "-h"
+      ],
+      "kind": "build",
+      "arguments": [
+        "-h"
+      ]
+    },
+    {
+      "id": "help-language",
+      "argv": [
+        "--help",
+        "--language=de"
+      ],
+      "kind": "build",
+      "arguments": [
+        "--help",
+        "--language=de"
+      ]
+    },
+    {
+      "id": "domain-help",
+      "argv": [
+        "ticket",
+        "--help"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "ticket",
+        "--help"
+      ]
+    },
+    {
+      "id": "graphql",
+      "argv": [
+        "--json",
+        "graphql",
+        "--query",
+        "{}"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "--json",
+        "graphql",
+        "--query",
+        "{}"
+      ]
+    },
+    {
+      "id": "mcp",
+      "argv": [
+        "mcp"
+      ],
+      "kind": "mcp",
+      "arguments": []
+    },
+    {
+      "id": "mcp-extra",
+      "argv": [
+        "mcp",
+        "client"
+      ],
+      "kind": "mcp",
+      "arguments": [
+        "client"
+      ]
+    },
+    {
+      "id": "dashboard",
+      "argv": [
+        "dashboard",
+        "commands",
+        "--check"
+      ],
+      "kind": "build",
+      "arguments": [
+        "run",
+        "@semio-tech/repo-dashboard-rs:run",
+        "--output=stream",
+        "--",
+        "commands",
+        "--check"
+      ],
+      "native": {
+        "kind": "dashboard",
+        "arguments": [
+          "commands",
+          "--check"
+        ]
+      }
+    },
+    {
+      "id": "dashboard-empty",
+      "argv": [
+        "dashboard"
+      ],
+      "kind": "build",
+      "arguments": [
+        "run",
+        "@semio-tech/repo-dashboard-rs:run",
+        "--output=stream",
+        "--"
+      ],
+      "native": {
+        "kind": "dashboard",
+        "arguments": []
+      }
+    },
+    {
+      "id": "tool-first",
+      "argv": [
+        "--tool=bazel",
+        "run",
+        "x:y",
+        "--",
+        "--tool=child"
+      ],
+      "kind": "build",
+      "arguments": [
+        "--tool=bazel",
+        "run",
+        "x:y",
+        "--",
+        "--tool=child"
+      ]
+    },
+    {
+      "id": "tool-separated",
+      "argv": [
+        "--tool",
+        "nx",
+        "cargo",
+        "--",
+        "check"
+      ],
+      "kind": "build",
+      "arguments": [
+        "--tool",
+        "nx",
+        "cargo",
+        "--",
+        "check"
+      ]
+    },
+    {
+      "id": "unknown",
+      "argv": [
+        "wat"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "wat"
+      ]
+    },
+    {
+      "id": "opaque-tail",
+      "argv": [
+        "graphql",
+        "--",
+        "run"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "graphql",
+        "--",
+        "run"
+      ]
+    },
+    {
+      "id": "tool-help",
+      "argv": [
+        "--tool=bazel",
+        "--help"
+      ],
+      "kind": "build",
+      "arguments": [
+        "--tool=bazel",
+        "--help"
+      ]
+    },
+    {
+      "id": "tool-default-help",
+      "argv": [
+        "--tool",
+        "nx"
+      ],
+      "kind": "build",
+      "arguments": [
+        "--tool",
+        "nx"
+      ]
+    },
+    {
+      "id": "tool-missing-value",
+      "argv": [
+        "--tool"
+      ],
+      "kind": "build",
+      "arguments": [
+        "--tool"
+      ]
+    },
+    {
+      "id": "os-mcp",
+      "argv": [
+        "dev",
+        "mcp",
+        "stdio",
+        "os"
+      ],
+      "kind": "workspace",
+      "arguments": [
+        "dev",
+        "mcp",
+        "stdio",
+        "os"
+      ]
+    },
+    {
+      "id": "os-mcp-options",
+      "argv": [
+        "dev",
+        "mcp",
+        "stdio",
+        "os",
+        "--folder",
+        "space with 🦑",
+        "--scopes",
+        "workspace.read,ui.observe"
+      ],
+      "kind": "workspace",
+      "arguments": [
+        "dev",
+        "mcp",
+        "stdio",
+        "os",
+        "--folder",
+        "space with 🦑",
+        "--scopes",
+        "workspace.read,ui.observe"
+      ]
+    },
+    {
+      "id": "os-mcp-opaque-tail",
+      "argv": [
+        "dev",
+        "mcp",
+        "stdio",
+        "os",
+        "--",
+        "--tool=literal"
+      ],
+      "kind": "workspace",
+      "arguments": [
+        "dev",
+        "mcp",
+        "stdio",
+        "os",
+        "--",
+        "--tool=literal"
+      ]
+    },
+    {
+      "id": "not-os-mcp",
+      "argv": [
+        "dev",
+        "mcp",
+        "stdio",
+        "client"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "dev",
+        "mcp",
+        "stdio",
+        "client"
+      ],
+      "native": {"kind": "workspace", "arguments": ["dev", "mcp", "stdio", "client"]}
+    },
+    {
+      "id": "not-stdio",
+      "argv": [
+        "dev",
+        "mcp",
+        "http",
+        "os"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "dev",
+        "mcp",
+        "http",
+        "os"
+      ],
+      "native": {"kind": "workspace", "arguments": ["dev", "mcp", "http", "os"]}
+    },
+    {
+      "id": "incomplete-provider",
+      "argv": [
+        "dev",
+        "mcp",
+        "stdio"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "dev",
+        "mcp",
+        "stdio"
+      ],
+      "native": {"kind": "workspace", "arguments": ["dev", "mcp", "stdio"]}
+    },
+    {
+      "id": "mcp-explicit-root",
+      "argv": [
+        "mcp",
+        "--repo",
+        "chosen"
+      ],
+      "kind": "mcp",
+      "arguments": [
+        "--repo",
+        "chosen"
+      ]
+    },
+    {
+      "id": "mcp-prefix-root",
+      "argv": [
+        "--repo",
+        "chosen",
+        "mcp"
+      ],
+      "kind": "mcp",
+      "arguments": [
+        "--repo",
+        "chosen"
+      ]
+    },
+    {
+      "id": "mcp-prefix-root-equals",
+      "argv": [
+        "--repo=chosen",
+        "mcp"
+      ],
+      "kind": "mcp",
+      "arguments": [
+        "--repo=chosen"
+      ]
+    },
+    {
+      "id": "script-plain",
+      "argv": [
+        "./📜️script.ts",
+        "build"
+      ],
+      "kind": "script",
+      "arguments": [
+        "./📜️script.ts",
+        "build"
+      ]
+    },
+    {
+      "id": "script-watch",
+      "argv": [
+        "--watch",
+        "./x.ts",
+        "a"
+      ],
+      "kind": "script",
+      "arguments": [
+        "--watch",
+        "./x.ts",
+        "a"
+      ]
+    },
+    {
+      "id": "script-cwd-equals",
+      "argv": [
+        "--cwd=sub",
+        "x.mjs"
+      ],
+      "kind": "script",
+      "arguments": [
+        "--cwd=sub",
+        "x.mjs"
+      ]
+    },
+    {
+      "id": "script-cwd-separate",
+      "argv": [
+        "--cwd",
+        "sub dir",
+        "--watch",
+        "x.js",
+        "--",
+        "z"
+      ],
+      "kind": "script",
+      "arguments": [
+        "--cwd",
+        "sub dir",
+        "--watch",
+        "x.js",
+        "--",
+        "z"
+      ]
+    },
+    {
+      "id": "script-after-tool-is-build",
+      "argv": [
+        "--tool=nx",
+        "x.ts"
+      ],
+      "kind": "build",
+      "arguments": [
+        "--tool=nx",
+        "x.ts"
+      ]
+    },
+    {
+      "id": "script-argument-is-not-a-script",
+      "argv": [
+        "ticket",
+        "x.ts"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "ticket",
+        "x.ts"
+      ]
+    },
+    {
+      "id": "script-option-without-script",
+      "argv": [
+        "--watch",
+        "run"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "--watch",
+        "run"
+      ]
+    },
+    {
+      "id": "claim",
+      "argv": ["claim", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["claim", "--opaque=value"]
+    },
+    {
+      "id": "land",
+      "argv": ["land", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["land", "--opaque=value"]
+    },
+    {
+      "id": "stage",
+      "argv": ["stage", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["stage", "--opaque=value"]
+    },
+    {
+      "id": "limits",
+      "argv": ["limits", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["limits", "--opaque=value"]
+    },
+    {
+      "id": "scheduler",
+      "argv": [
+        "scheduler",
+        "--opaque=value"
+      ],
+      "kind": "build",
+      "arguments": [
+        "scheduler",
+        "--opaque=value"
+      ]
+    },
+    {
+      "id": "typecheck",
+      "argv": ["typecheck", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["typecheck", "--opaque=value"]
+    },
+    {
+      "id": "--version",
+      "argv": [
+        "--version"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "--version"
+      ],
+      "native": {
+        "kind": "build",
+        "arguments": [
+          "--version"
+        ]
+      }
+    },
+    {
+      "id": "-V",
+      "argv": [
+        "-V"
+      ],
+      "kind": "domain",
+      "arguments": [
+        "-V"
+      ],
+      "native": {
+        "kind": "build",
+        "arguments": [
+          "-V"
+        ]
+      }
+    },
+    {"id": "mcp-prefix-language", "argv": ["--language=en", "mcp", "codex"], "kind": "domain", "arguments": ["--language=en", "mcp", "codex"], "native": {"kind": "mcp", "arguments": ["--language=en", "codex"]}},
+    {"id": "mcp-mixed-repo-language", "argv": ["--repo", "root", "--language", "de", "mcp", "generic"], "kind": "domain", "arguments": ["--repo", "root", "--language", "de", "mcp", "generic"], "native": {"kind": "mcp", "arguments": ["--repo", "root", "--language", "de", "generic"]}},
+    {"id": "dashboard-prefix-language", "argv": ["--language", "de", "dashboard", "--help"], "kind": "domain", "arguments": ["--language", "de", "dashboard", "--help"], "native": {"kind": "dashboard", "arguments": ["--language", "de", "--help"]}},
+    {"id": "dashboard-mixed-language-root", "argv": ["--language=en", "--repo=root", "dashboard", "--help"], "kind": "domain", "arguments": ["--language=en", "--repo=root", "dashboard", "--help"], "native": {"kind": "dashboard", "arguments": ["--language=en", "--repo=root", "--help"]}},
+    {"id": "dev-help", "argv": ["dev", "--help"], "kind": "domain", "arguments": ["dev", "--help"], "native": {"kind": "workspace", "arguments": ["dev", "--help"]}},
+    {"id": "dev-journeys", "argv": ["dev", "journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "none-such"], "kind": "domain", "arguments": ["dev", "journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "none-such"], "native": {"kind": "workspace", "arguments": ["dev", "journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "none-such"]}},
+    {"id": "generate-help", "argv": ["generate", "--help"], "kind": "domain", "arguments": ["generate", "--help"]},
+    {"id": "journeys-native-owner", "argv": ["journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "mount", "--offload", "never"], "kind": "domain", "arguments": ["journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "mount", "--offload", "never"], "native": {"kind": "build", "arguments": ["run", "@semio-tech/framework-os-dev:journeys", "--output=stream", "--", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "mount", "--offload", "never"]}}
+  ],
+  "journeysArguments": ["run", "@semio-tech/framework-os-dev:journeys", "--output=stream", "--"],
+  "workspaceCommands": ["repo", "dev", "verify"],
+  "rootScriptPrefixes": [
+    [
+      "dev",
+      "mcp",
+      "stdio",
+      "os"
+    ]
+  ],
+  "scriptExtensions": [
+    ".ts",
+    ".mjs",
+    ".js"
+  ],
+  "scriptOptions": [
+    "watch",
+    "cwd"
+  ]
+}

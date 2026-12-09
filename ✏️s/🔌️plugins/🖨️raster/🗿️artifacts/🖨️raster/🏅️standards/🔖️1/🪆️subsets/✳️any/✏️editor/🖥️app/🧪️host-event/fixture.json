@@ -28,6 +28,10 @@
     {
       "kind": "retiring",
       "bodyBytes": 12
+    },
+    {
+      "kind": "toolChanged",
+      "bodyBytes": 12
     }
   ]
 }

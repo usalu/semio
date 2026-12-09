@@ -47,7 +47,7 @@
       "const": {
         "version": 1,
         "segmentBytes": 1048576,
-        "segmentsKept": 16,
+        "segmentsKept": 192,
         "maximumRowsPerRecord": 65536,
         "maximumRowsPerAnswer": 200000,
         "heartbeatMilliseconds": 1000,

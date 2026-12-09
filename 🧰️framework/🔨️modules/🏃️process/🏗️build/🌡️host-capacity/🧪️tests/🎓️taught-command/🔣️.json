@@ -1,0 +1,15 @@
+{
+  "taught": [
+    {"name": "unmeasured command keeps the flat default", "fixed": 768, "peaks": [], "expect": 768},
+    {"name": "two samples are too few", "fixed": 768, "peaks": [1500, 1500], "expect": 768},
+    {"name": "a measured peak above the default is admitted at its measure plus margin", "fixed": 768, "peaks": [1500, 1500, 1500], "expect": 1875},
+    {"name": "a measured peak below the default never shrinks it", "fixed": 768, "peaks": [300, 300, 300], "expect": 768}
+  ],
+  "outgrown": [
+    {"name": "no cancel", "cancels": [], "expect": 0},
+    {"name": "danger cancel above the grant", "cancels": [{"reason": "danger", "megabytes": 1502, "grantMegabytes": 768}], "expect": 1502},
+    {"name": "danger cancel within the grant is no evidence", "cancels": [{"reason": "danger", "megabytes": 700, "grantMegabytes": 768}], "expect": 0},
+    {"name": "unadmitted cancel is no evidence", "cancels": [{"reason": "unadmitted", "megabytes": 900}], "expect": 0},
+    {"name": "the largest of several counts", "cancels": [{"reason": "danger", "megabytes": 1100, "grantMegabytes": 768}, {"reason": "danger", "megabytes": 1502, "grantMegabytes": 768}], "expect": 1502}
+  ]
+}

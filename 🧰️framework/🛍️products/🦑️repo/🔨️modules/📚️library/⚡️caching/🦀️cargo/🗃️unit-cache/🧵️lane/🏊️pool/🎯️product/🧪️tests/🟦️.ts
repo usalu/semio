@@ -2,19 +2,30 @@ import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {planPoolAcquireV1} from "../../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
+import cuts from "./source-cuts.json" with {type:"json"};
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
-import {acquireProductLaneV1} from "../🟦️.ts";
+import {acquireProductLaneV1,ProductLaneBusyErrorV1,retryWhileProductLaneBusyV1} from "../🟦️.ts";
 import {acquirePooledLaneV1,trimPoolV1} from "../../🟦️.ts";
 import {activeScriptProcessWaitsV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {laneMessageV1} from "../../../../🚪️launch/🟦️.ts";
 import {readLaneV1,recordLaneSizeV1} from "../../../🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../../../🔏️key/🟦️.ts";
 import {compilerProductKeyV1,type CompilerProductIntentV1} from "../../../../../../💾️storage/🔒️enforcement/🏗️compiler/🎯️product/🟦️.ts";
-import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import {createIssuedResourceControlV1,createScriptProcessEnvelope,withIssuedResourceOperationV1,withScriptProcessEnvelope} from "../../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 
 const scratch=()=>{const base=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"product-"));},owner={session:"0123456789ab.p",agent:"product-tests"},key="a".repeat(64),request=(key:string)=>({key,crates:["same"],quotaBytes:Number.MAX_SAFE_INTEGER,owner});
+
+test("held source cuts select distinct product identities and retain same-cut reuse",()=>withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-product",maximumElapsedMilliseconds:30000},{workspaceRoot:process.cwd()},Date.now()),async original=>{
+ const control=createIssuedResourceControlV1(original,"test:cut-product",0),intent=fixture.intent as CompilerProductIntentV1,base="semio.cargo.product/v1\n"+[intent.version,intent.root,intent.manifest,intent.mode,intent.command,intent.producer,intent.toolchain,...intent.arguments].map(value=>JSON.stringify(value)+"\n").join(""),keys:string[]=[];
+ for(const sourceCutDigest of cuts.cuts){const actual=await compilerProductKeyV1({...intent,sourceCutDigest},control),oracle=new Bun.CryptoHasher("sha256").update(base+cuts.domain+sourceCutDigest+"\n").digest("hex");expect(actual).toBe(oracle);expect(await compilerProductKeyV1({...intent,sourceCutDigest},control)).toBe(actual);keys.push(actual);}expect(new Set(keys).size).toBe(2);expect(keys).not.toContain(await compilerProductKeyV1(intent,control));await expect(compilerProductKeyV1({...intent,sourceCutDigest:"bad"},control)).rejects.toThrow();
+}));
+
+test("product pre-wait refuses a forged source-cut capability",()=>withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-product-forgery",maximumElapsedMilliseconds:30000},{workspaceRoot:process.cwd()},Date.now()),async original=>{
+ const {awaitCompilerProductLaneV1}=await import("../../../../../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts"),control=createIssuedResourceControlV1(original,"test:cut-product-forgery",0);
+ await expect(awaitCompilerProductLaneV1(process.cwd(),"prototype",control,{manifest:"Cargo.toml",command:"build",producer:"artifact",arguments:[],sourceCut:{sourceDigest:cuts.cuts[0]},invocation:original},{signal:control.signal})).rejects.toThrow("actual-held-playground-source-cut-required");
+}));
 
 test("ordinary acquisitions never repurpose a managed product namespace",()=>{
  const database=new Database(":memory:");
@@ -61,7 +72,7 @@ test("short namespace collisions refuse the different full digest without rewrit
  const root=scratch(),signal=new AbortController().signal;
  try{
   const first=await acquireProductLaneV1(root,request(key),{signal}),receipt=join(first.paths.base,"product.json"),before=readFileSync(receipt,"utf8");first.release();
-  await expect(acquireProductLaneV1(root,request(key.slice(0,6)+"b".repeat(58)),{signal})).rejects.toThrow("identity collision");expect(readFileSync(receipt,"utf8")).toBe(before);
+  await expect(acquireProductLaneV1(root,request(key.slice(0,6)+"b".repeat(58)),{signal})).rejects.toThrow("cargo-product-namespace-identity-collision");expect(readFileSync(receipt,"utf8")).toBe(before);
   const again=await acquireProductLaneV1(root,request(key),{signal});again.release();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
@@ -109,3 +120,15 @@ test("retained product lanes, idle or held, never fill the live bound: the next 
   for(const lane of held)lane.release();
  }finally{rmSync(root,{recursive:true,force:true});}
 },60000);
+
+/** 🛎️ The install of 2026-12-08 failed with "Original process admission closed" because a busy product lane thrown through a tracked operation closed the process for its own retry; the busy refusal answers the caller and the retry in the same process then succeeds. */
+test("a busy product lane thrown through a tracked operation never closes the process for the retry of the same process",()=>withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:product-lane-busy-retry",maximumElapsedMilliseconds:30000},{workspaceRoot:process.cwd()},Date.now()),async original=>{
+ const root=scratch(),attempts:string[]=[];
+ try{
+  const result=await retryWhileProductLaneBusyV1(async()=>{
+   const control=createIssuedResourceControlV1(original,"test:product-lane-busy-retry",0);
+   return withIssuedResourceOperationV1(control,async()=>{attempts.push("attempt");if(attempts.length<3)throw new ProductLaneBusyErrorV1(root,key,"q"+key.slice(0,6),"nobody readable");return attempts.length;});
+  },{signal:new AbortController().signal,noticeMilliseconds:1000000});
+  expect(result).toBe(3);expect(attempts).toEqual(["attempt","attempt","attempt"]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+}),60000);

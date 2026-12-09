@@ -56,3 +56,22 @@ fn flatten_preparation_is_cancellable_and_validates_the_name(){
 fn flatten_refuses_a_protected_descendant_without_changing_the_document(){
     let fixture:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::repo_text!("🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let before=document.clone();let command=RasterCommand::FlattenLayers(FlattenLayers{name:Some("Flattened".into())});let error=funded::bake::<false>(&command,&document,None).err().expect("protected layers must refuse flatten");assert!(error.contains("locked"));assert_eq!(document,before);retire(document);retire(before);
 }
+#[test]
+fn merge_down_cancellation_settles_within_the_fixture_close_budget(){
+    let law=&fixture()["cancelSettlement"];let side=law["side"].as_u64().unwrap() as u32;let limit=law["maximumCloseTurns"].as_u64().unwrap() as usize;
+    for advance in law["advanceTurns"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()){
+        let mut caller=OriginalWorkFixture::new();let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+        let identity=r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
+        let layers=["lower","upper"].map(|id|format!(r#"{{"kind":"pixel","id":"{id}","name":"{id}","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":null,"width":{side},"height":{side},"imageKey":"{id}","locked":false}}"#)).join(",");
+        document.layers=semio_framework_pack_json::from_json_str(&format!("[{layers}]"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for(index,key)in ["lower","upper"].into_iter().enumerate(){let pixels:Vec<u8>=(0..side*side*4).map(|byte|(byte as usize*7+index*61) as u8).collect();let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(side,side,pixels);document.assets.insert(key.into(),semio_s_artifact_raster_raster_model::mint_raster_image_child(key,&image)).unwrap();}
+        let before=document.clone();let command=RasterCommand::MergeDown(semio_s_artifact_raster_raster_editor::commands::merge_down::MergeDown{layer_id:"upper".into()});
+        let mut owner=semio_s_artifact_raster_raster_editor::commands::flatten_layers::LayerBakeOwner::<true>::new(&command,&document,"").unwrap();
+        for _ in 0..advance{if owner.output_ready(){break}caller.turn(funded::loan(),|cx|{let grant=cx.retained_grant();let (turn,_)=cx.with_original_source_effect(grant,|_,effect|owner.advance(&command,&document,32768,effect))?.expect("original bake effect funded");semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(())}).unwrap();}
+        owner.cancel();let close=semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy().close;let mut turns=0usize;
+        while !owner.terminal_is_empty(){caller.turn(close,|cx|{let demand=owner.close_demands(32768)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.close_step(32768,effect))?;Ok(())}).unwrap();turns+=1;assert!(turns<=100_000);}
+        eprintln!("CANCEL advance={advance} close_turns={turns}");
+        assert!(turns<=limit,"cancelling after {advance} turns needed {turns} close turns");
+        assert_eq!(document,before);caller.finish();retire(document);retire(before);
+    }
+}

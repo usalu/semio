@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../../../.."
+name = "semio-framework-repo-fleet-status-reader-fleet-contract"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The closed fleet status contract: the validators that hold a fact of the fleet to the definitions of the fleet status schema."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

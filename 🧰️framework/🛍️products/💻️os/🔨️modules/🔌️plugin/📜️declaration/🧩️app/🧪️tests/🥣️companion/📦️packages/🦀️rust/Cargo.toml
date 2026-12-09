@@ -30,3 +30,5 @@ semio-framework-diagnostic = { path = "../../../../../../../../../../🔨️modu
 semio-framework-trace = { path = "../../../../../../../../../../🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+semio-framework-value-testing-admission = { path = "../../../../../../../../../../🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }

@@ -28,7 +28,7 @@ super::vacant_seed::vacant_seed! {
     WorksheetCaptureReceiver;
     nested ack: NativeResidentSuccessAck<ValueError> = NativeResidentSuccessAck::vacant();
     unsafe {
-        semio_framework_value_native_storage::NativeSeedTemplate::fields(
+        semio_framework_value_native_storage::NativeSeedTemplate::fields("xlsx.worksheet-capture-receiver",
             NativeResidentSuccessAck::<ValueError>::vacant_field_count(),
             NativeResidentSuccessAck::<ValueError>::vacant_field_size,
             NativeResidentSuccessAck::<ValueError>::write_vacant_field,

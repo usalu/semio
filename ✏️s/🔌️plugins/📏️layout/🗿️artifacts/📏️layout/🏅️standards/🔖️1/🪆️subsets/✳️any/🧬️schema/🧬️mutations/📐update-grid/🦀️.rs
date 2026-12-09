@@ -1,6 +1,5 @@
 //! 📐 `update-grid` — replaces the document baseline grid.
 
-#[cfg(test)] use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_diff::GridPatch;
 use semio_s_artifact_layout_layout_model::GridSettings;
 use semio_s_artifact_layout_layout_diff::LayoutDiff;
@@ -63,9 +62,6 @@ pub fn inverse_update_grid<Op: From<crate::update_grid::UpdateGrid>>(_payload: &
     })())
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
 
 
 impl PartialEq for UpdateGrid {

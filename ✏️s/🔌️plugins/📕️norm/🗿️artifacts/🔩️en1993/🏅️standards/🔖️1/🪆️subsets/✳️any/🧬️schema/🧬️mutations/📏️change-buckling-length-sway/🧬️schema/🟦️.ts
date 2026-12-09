@@ -1,5 +1,5 @@
 /** 📏️ `change-buckling-length-sway` wire twin: the leaf payload `ChangeBucklingLengthSway`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
- * by `repo ./📜️script.ts schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+ * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
 import { normWireObject, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
 import { type FrameSway, parseFrameSway } from "../../../📸️snapshot/🟦️.ts";

@@ -1,6 +1,6 @@
 //! 🧪️ Every original Flow error field survives its paid domain frame and cancellation without formatting.
 use super::*;
-use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation,StepContext,OriginalTurnFailure,OriginalDomainReservation,admit_original_domain_failure,close_original_retained_step};
+use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation,StepContext,OriginalTurnFailure,OriginalDomainReservation,admit_original_domain_failure};
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetirementDemand};
 use semio_framework_value::retirement::{RetireOwned,controlled::ControlledRetirement};
 fn make(row:&serde_json::Value)->FlowCoreError{
@@ -18,7 +18,7 @@ fn json(source:&dyn OriginalDomainProjection,path:&mut Vec<usize>)->serde_json::
  View::IntrinsicNumber(Number::UInt(value))=>serde_json::json!(value),
  _=>panic!("Flow error projection uses its declared object/text/unsigned scalar vocabulary")
 }}
-fn close_cold<T:RetireOwned>(source:T){let mut owner=ControlledRetirement::new(source).unwrap_or_else(|_|panic!("original Flow test owner retirement"));for _ in 0..10000{if owner.terminal_is_empty(){return}let d=owner.selected_demand(64).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.step(g).unwrap());let p=step.progress();assert!(p.fits(g));assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));}panic!("original Flow test owner close")}
+fn close_cold<T:RetireOwned>(source:T){let mut owner=ControlledRetirement::new(source).unwrap_or_else(|_|panic!("original Flow test owner retirement"));for _ in 0..10000{if owner.terminal_is_empty(){return}let d=owner.selected_demand(64).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let step=semio_framework_value_clone_source_testing::drive::drive(g,1<<20,|effect|owner.step(64,effect)).result.unwrap_or_else(|failure|panic!("original Flow test owner close: {}",failure.into_value_error()));assert!(step.progress().fits(g));}panic!("original Flow test owner close")}
 #[test]
 fn native_flow_core_error_projection_preserves_all_38_declared_payloads(){
  let corpus:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();assert_eq!(corpus["cases"].as_array().unwrap().len(),38);
@@ -36,7 +36,7 @@ fn delta(a:RetainedCloneProgress,b:RetainedCloneProgress)->RetainedCloneProgress
 struct Family{caller:OriginalJobFixtureCaller,decoder:OriginalJobDecodeOwner,loan:RetainedCloneGrant,calls:usize,born:usize,released:usize}
 impl Family{
  fn turn<R>(&mut self,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->R{self.calls+=1;assert!(self.calls<=200);let mut actual=(0,0);let result=self.caller.turn_with_decoder(self.loan,&mut self.decoder,|cx|{let before=cx.retained_progress();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||run(cx));assert!(!heap.overflowed);let p=delta(before,cx.retained_progress());assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));actual=(heap.requested_bytes,heap.released_bytes);result}).unwrap();self.born+=actual.0;self.released+=actual.1;result}
- fn close<T:RetireOwned>(&mut self,value:T){let mut owner=ControlledRetirement::new(value).unwrap_or_else(|_|panic!("original domain family close"));while !owner.terminal_is_empty(){self.turn(|cx|cx.with_original_retirement(|cx|{for _ in 0..512{if owner.terminal_is_empty()||cx.should_yield(){break}let d=owner.selected_demand(cx.retained_grant().maximum_copy_bytes)?;let step=close_original_retained_step(cx,d,|g|{let result=owner.step(g);semio_framework_value::RetainedWorkOutcome{result,work:owner.last_turn_work()}})?;if step.progress()==Default::default(){break}}Ok(())}));}}
+ fn close<T:RetireOwned>(&mut self,value:T){let mut owner=ControlledRetirement::new(value).unwrap_or_else(|_|panic!("original domain family close"));while !owner.terminal_is_empty(){self.turn(|cx|cx.with_original_retirement(|cx|{for _ in 0..512{if owner.terminal_is_empty()||cx.should_yield(){break}let body=cx.retained_grant().maximum_copy_bytes;let d=owner.selected_demand(body)?;let step=semio_os_flow_host_source::close_with_poll(cx,d,|body,effect|owner.step(body,effect))?;if step.progress()==Default::default(){break}}Ok(())}));}}
 }
 #[test]
 fn original_flow_core_failures_keep_one_caller_stock_and_fuel_through_publication_and_cancel(){

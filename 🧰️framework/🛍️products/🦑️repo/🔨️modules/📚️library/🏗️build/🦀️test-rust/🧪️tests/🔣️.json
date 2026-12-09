@@ -24,6 +24,12 @@
    "expected": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "semio-draw-scene", "--test", "scene_laws", "--no-fail-fast", "--", "a", "b", "--exact"]},
   {"id": "cross-package-integration-artifacts", "target": {"kind": "test", "name": "laws"}, "parts": [{"package": "fixture-left", "binary": "laws", "filters": ["check"]}, {"package": "fixture-right", "binary": "laws", "filters": ["check"]}], "expected": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "fixture-left", "-p", "fixture-right", "--test", "laws", "--no-fail-fast", "--message-format=json-render-diagnostics", "--", "check", "--exact"]}
  ],
+ "workspaces": [
+  {"id": "root-crate-needs-no-nested-workspace", "crates": [{"name": "semio-kernel", "workspace": "Cargo.toml"}, {"name": "semio-s-plugin-sourcing-windows", "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml"}], "known": [{"package": "semio-kernel", "lib": "semio_kernel", "tests": []}], "paths": ["semio_kernel::pump::budget"], "expected": []},
+  {"id": "nested-crate-by-package-or-crate-name", "crates": [{"name": "semio-kernel", "workspace": "Cargo.toml"}, {"name": "semio-s-plugin-sourcing-windows", "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml"}], "known": [{"package": "semio-kernel", "lib": "semio_kernel", "tests": []}], "paths": ["semio_s_plugin_sourcing_windows::a::b", "semio-s-plugin-sourcing-windows::c"], "expected": ["✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml"]},
+  {"id": "two-nested-workspaces-sorted-once", "crates": [{"name": "semio-s-plugin-sourcing-windows", "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml"}, {"name": "semio-s-plugin-sourcing-beams-component", "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.toml"}], "known": [], "paths": ["semio_s_plugin_sourcing_windows::a", "semio_s_plugin_sourcing_beams_component::b", "semio_s_plugin_sourcing_windows::c"], "expected": ["✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml", "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.toml"]},
+  {"id": "unknown-crate-is-left-to-the-selection", "crates": [{"name": "semio-s-plugin-sourcing-windows", "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml"}], "known": [], "paths": ["semio_unknown::a::b"], "expected": []}
+ ],
  "verdicts": [
   {"id": "merged-pass-fail-missing", "output": [
     "   Compiling semio-kernel v0.1.0",

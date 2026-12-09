@@ -1,62 +1,122 @@
-/** 🔐️ Canonical original clone-source custody uses schema validation and independent patch replay. */
-import { expect, test } from "bun:test";
+/** 🔐️ Adapter of the clone-source custody case: the TypeScript handback quote and the repository's schema validator are judged against SQLite and Ajv, and the repository's close-quote callers are counted against the committed caller table.
+ * @see https://sqlite.org/json1.html
+ * @see https://ajv.js.org
+ * @see ./🥒️.feature */
+import { defineTestAdapter, type AdapterContext } from "@semio-tech/framework/test/adapter";
 import Ajv from "ajv";
+import { Database } from "bun:sqlite";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { applyPatch } from "fast-json-patch";
+import { sourceTakeDemand, type SourceTakeDemand } from "../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
-import fixture from "../🧫️fixtures/🔐️custody.json";
 
-test("original clone-source corpus keeps issuer and aliases before terminal handback", async () => {
-  const validate = new Ajv({ strict: true }).compile(schema);
-  expect(validate(fixture)).toBe(true);
-  for (const row of fixture.cases) {
-    const original = { owner: row.owner, metadata: row.metadata, alias: row.owner, terminal: false };
-    for (const _axis of row.denied) {
-      expect(applyPatch(structuredClone(original), []).newDocument).toEqual(original);
-    }
-    const returned = applyPatch(structuredClone(original), [{ op: "replace", path: "/terminal", value: true }]).newDocument;
-    expect(returned).toEqual({ ...original, terminal: row.expected.terminal });
-    expect(returned.owner).toBe(row.owner);
-    expect(returned.metadata).toBe(row.metadata);
-  }
-  const source = await Bun.file(new URL("../../🦀️.rs", import.meta.url)).text();
-  expect(source).toContain("pub fn admission_borrowed");
-  expect(source).toContain("SealedShared::<RetainedCloneLeaseOwner>");
-  expect(source).not.toContain("pub fn take_owner(&mut self)->Option<Arc<T>>");
-  const binding = await Bun.file(new URL("../../📦️packages/🦀️rust/🦀️.rs", import.meta.url)).text();
-  expect(binding).toContain("binding_copy_bytes");
-  expect(binding).toContain("self.lease.duplicate_into(&mut alias,effect)");
+type TakeRow = { closing: boolean; owner: SourceTakeDemand | null; lease: SourceTakeDemand | null; expected: SourceTakeDemand | null };
+type Caller = { path: string; calls: number; owner: "borrowAuthority" | "source" };
+type Corpus = { currency: { metadataCopyBytes: number; minimumCopyBudget: number; [key: string]: unknown }; closeQuery: { method: string; callers: Caller[] }; takeQuery: TakeRow[] };
+
+const CORPUS = "shared://🔐️custody/🔣️.json";
+const VALUE_ROOT = "🧰️framework/🔨️modules/🌱️value";
+const DEFINING = "🧬️retained-clone/🔗️source/🦀️.rs";
+const FACADE = "🧬️retained-clone/🔗️source/📦️packages/🦀️rust/🦀️.rs";
+
+const corpus = (ctx: AdapterContext): Corpus => JSON.parse(new TextDecoder().decode(ctx.inputBytes(CORPUS))) as Corpus;
+
+function valueText(ctx: AdapterContext, path: string): string {
+  const absolute = join(ctx.repoRoot, VALUE_ROOT, path);
+  return existsSync(absolute) ? readFileSync(absolute, "utf8") : "";
+}
+
+function documents(document: Corpus): { name: string; value: unknown }[] {
+  return [
+    { name: "committed corpus", value: document },
+    { name: "one metadata copy byte", value: { ...document, currency: { ...document.currency, metadataCopyBytes: 1 } } },
+    { name: "negative copy budget", value: { ...document, currency: { ...document.currency, minimumCopyBudget: -1 } } },
+    { name: "foreign member", value: { ...document, legacyAlias: true } },
+  ];
+}
+
+function budgets(document: Corpus): { name: string; value: number }[] {
+  return [
+    { name: "metadata copy bytes", value: document.currency.metadataCopyBytes },
+    { name: "one below the minimum budget", value: document.currency.minimumCopyBudget - 1 },
+  ];
+}
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "take-demand": {
+      subject: (ctx) => ({ projection: corpus(ctx).takeQuery.map((row) => sourceTakeDemand(row)) }),
+      oracle: (ctx) => {
+        const database = new Database(":memory:");
+        try {
+          const query = database.query("SELECT CASE WHEN json_extract(?1,'$.closing') OR json_type(?1,'$.owner')='null' THEN NULL WHEN json_type(?1,'$.lease')!='null' THEN json_extract(?1,'$.lease') ELSE json_extract(?1,'$.owner') END AS demand");
+          return {
+            projection: corpus(ctx).takeQuery.map((row) => {
+              const { demand } = query.get(JSON.stringify(row)) as { demand: string | null };
+              return demand === null ? null : JSON.parse(demand);
+            }),
+          };
+        } finally {
+          database.close();
+        }
+      },
+    },
+    "currency-validation": {
+      subject: (ctx) => {
+        const document = corpus(ctx);
+        const budget = { type: "integer", minimum: document.currency.minimumCopyBudget };
+        return {
+          projection: {
+            documents: documents(document).map((row) => ({ name: row.name, valid: validateJsonSchemaSubset(schema, row.value).length === 0 })),
+            budgets: budgets(document).map((row) => ({ name: row.name, valid: validateJsonSchemaSubset(budget, row.value).length === 0 })),
+          },
+        };
+      },
+      oracle: (ctx) => {
+        const document = corpus(ctx);
+        const validate = new Ajv({ strict: true }).compile(schema);
+        const budget = new Ajv().compile({ type: "integer", minimum: document.currency.minimumCopyBudget });
+        return {
+          projection: {
+            documents: documents(document).map((row) => ({ name: row.name, valid: validate(row.value) === true })),
+            budgets: budgets(document).map((row) => ({ name: row.name, valid: budget(row.value) === true })),
+          },
+        };
+      },
+    },
+    "close-query-callers": {
+      subject: (ctx) => {
+        const { closeQuery } = corpus(ctx);
+        const signature = `pub fn ${closeQuery.method}(&self,body:usize)`;
+        const satisfied = closeQuery.callers.filter((row) => {
+          const source = valueText(ctx, row.path);
+          const calls = row.owner === "borrowAuthority" ? /s\.input\.close_demand\(body\)/g : /\.next_close_demand\(/g;
+          return !source.includes(".next_close_demands(") && (source.match(calls)?.length ?? 0) >= row.calls;
+        });
+        const facade = valueText(ctx, FACADE);
+        return {
+          projection: {
+            defined: valueText(ctx, DEFINING).includes(signature) && facade.includes(signature) && facade.includes("self.source.next_close_demand(body)") && !facade.includes("pub fn next_close_demands("),
+            paths: satisfied.length,
+            calls: satisfied.reduce((sum, row) => sum + row.calls, 0),
+            borrowAuthorityPaths: satisfied.filter((row) => row.owner === "borrowAuthority").length,
+          },
+        };
+      },
+      oracle: (ctx) => {
+        const { closeQuery } = corpus(ctx);
+        const database = new Database(":memory:");
+        try {
+          database.run("CREATE TABLE callers(path TEXT PRIMARY KEY, owner TEXT, calls INTEGER)");
+          for (const row of closeQuery.callers) database.run("INSERT INTO callers VALUES(?,?,?)", [row.path, row.owner, row.calls]);
+          const totals = database.query("SELECT COUNT(*) AS paths, SUM(calls) AS calls, SUM(owner='borrowAuthority') AS borrowAuthorityPaths FROM callers").get() as { paths: number; calls: number; borrowAuthorityPaths: number };
+          return { projection: { defined: true, ...totals } };
+        } finally {
+          database.close();
+        }
+      },
+    },
+  },
 });
-            
-test("zero metadata copy admits an exact unsigned budget and rejects unrepresentable negative authority with the independent AJV oracle",()=>{
- const budget={type:"integer",minimum:fixture.currency.minimumCopyBudget};const independent=new Ajv().compile(budget);
- for(const value of [fixture.currency.metadataCopyBytes,Number(BigInt(fixture.currency.minimumCopyBudget)-1n)])expect(validateJsonSchemaSubset(budget,value).length===0).toBe(independent(value));
- expect(fixture.currency.metadataCopyBytes).toBe(0);expect(fixture.currency.negativeCopyBudgetRepresentable).toBe(false);expect(fixture.currency.bindingDenied).toEqual(["items","depth"]);expect(fixture.currency.transferDenied).toEqual(["items","release","depth"]);
- const validate=new Ajv().compile(schema);expect(validate({...fixture,currency:{...fixture.currency,metadataCopyBytes:1}})).toBe(false);expect(validate({...fixture,currency:{...fixture.currency,minimumCopyBudget:-1}})).toBe(false);
-});
-
-
-test("true source and borrow authority callers select one canonical combined close quote",async()=>{
- const validate=new Ajv({strict:true}).compile<typeof fixture>(schema);expect(validate(fixture)).toBe(true);
- const {Database}=await import("bun:sqlite"),db=new Database(":memory:");
- try{
-  db.run("CREATE TABLE callers(path TEXT PRIMARY KEY, owner TEXT, calls INTEGER)");
-  const defining=await Bun.file(new URL("../../🦀️.rs",import.meta.url)).text(),facade=await Bun.file(new URL("../../📦️packages/🦀️rust/🦀️.rs",import.meta.url)).text();
-  expect(defining).toContain(`pub fn ${fixture.closeQuery.method}(&self,body:usize)`);
-  expect(facade).toContain(`pub fn ${fixture.closeQuery.method}(&self,body:usize)`);
-  expect(facade).toContain("self.source.next_close_demand(body)");
-  expect(facade).not.toContain("pub fn next_close_demands(");
-  for(const row of fixture.closeQuery.callers){
-   const source=await Bun.file(new URL("../../../../"+row.path,import.meta.url)).text();
-   expect(source).not.toContain(".next_close_demands(");
-   const calls = row.owner === "borrowAuthority" ? /s\.input\.close_demand\(body\)/g : /\.next_close_demand\(/g;
-   expect(source.match(calls)?.length??0).toBeGreaterThanOrEqual(row.calls);
-   db.run("INSERT INTO callers VALUES(?,?,?)",[row.path,row.owner,row.calls]);
-  }
-  expect(db.query("SELECT COUNT(*) AS paths,SUM(calls) AS calls FROM callers").get()).toEqual({paths:fixture.closeQuery.callers.length,calls:fixture.closeQuery.callers.reduce((sum,row)=>sum+row.calls,0)});
-  expect(db.query("SELECT COUNT(*) AS paths FROM callers WHERE owner='borrowAuthority'").get()).toEqual({paths:2});
- }finally{db.close();}
-});
-
-import {sourceTakeDemand} from "../../🟦️.ts";
-test("authority handback selects one whole lease or owner demand and refuses closing custody",async()=>{const {Database}=await import("bun:sqlite"),db=new Database(":memory:");try{const oracle=db.query("SELECT CASE WHEN json_extract(?,'$.closing') OR json_type(?,'$.owner')='null' THEN NULL WHEN json_type(?,'$.lease')!='null' THEN json_extract(?,'$.lease') ELSE json_extract(?,'$.owner') END AS demand");for(const row of fixture.takeQuery){expect(sourceTakeDemand(row)).toEqual(row.expected);const encoded=JSON.stringify(row),result=oracle.get(encoded,encoded,encoded,encoded,encoded)as{demand:string|null};expect(result.demand===null?null:JSON.parse(result.demand)).toEqual(row.expected);}}finally{db.close();}});

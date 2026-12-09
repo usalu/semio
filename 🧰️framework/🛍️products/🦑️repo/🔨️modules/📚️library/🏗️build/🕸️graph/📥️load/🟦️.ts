@@ -5,7 +5,7 @@ import {REVISION_POLICY_V1,captureBoundedSourceRevisionV1,clearPinnedAuthorityV1
 import * as observationV1 from "../../👁️observation/🟨️.mjs";
 import {decodeAuthorityObservationsV1,distinctObservationRowsV1,encodeAuthorityObservationsV1} from "../../👁️observation/🔢️row-table/🟨️.mjs";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {repositoryBuildGraphWriterDirectoryV1,withBuildGraphOptionalPublicationsV1,withBuildGraphProjectSourceV1,withRepositoryBuildGraphConsumerV1} from "../../📥️inputs/💾️storage/🟨️.mjs";
+import {repositoryBuildGraphWriterDirectoryV1,withBuildGraphProjectSourceV1,withRepositoryBuildGraphConsumerV1} from "../../📥️inputs/💾️storage/🟨️.mjs";
 import {settleOwnerRegistryV1,withOwnerRegistryCustodyV1,type RegistryCarryV1,type RoundBudgetV1} from "./🧭️registry-follow/🟦️.ts";
 import {staleOwnerManifestFailureV1} from "./🥀️stale-manifest/🟦️.ts";
 import {ownerRegistryDigestV1,askOwnerRegistryV1,registryAskV1} from "../🧾️registry-reads/🟨️.mjs";
@@ -13,7 +13,9 @@ import {scopeBudgetGuardV1} from "../🚪️admission/💰️budget/🟦️.ts";
 import {readBuildOwnerRegistryV1,readBuildGraphSelectionV1,closeBuildOwnerAdmissionV1,buildGraphScopeKeyV1,type BuildGraphSelectionV1,type OwnerObservationRequestV1,type BuildOwnerRegistryV1,type BuildOwnerAdmissionV1} from "../🚪️admission/🟦️.ts";
 import {selectLiteralBuildProjectsV1} from "../../🧭️selection/📥️options/🟦️.ts";
 import {readdir,readFile,open,mkdir,writeFile,rename,lstat,rm} from "node:fs/promises";
-import {constants,existsSync} from "node:fs";
+import {constants,existsSync,statfsSync} from "node:fs";
+/** 🧷️ Owner checkpoints are progress: they are written outside the optional cache quota and give way only when the disk would drop below this much free space. */
+const PROGRESS_MINIMUM_AVAILABLE_BYTES_V1=2*1024**3;
 import {withArtifactDescriptorV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import {join,dirname,isAbsolute} from "node:path";
 import {randomUUID,randomBytes,createHash} from "node:crypto";
@@ -27,7 +29,7 @@ import {decodeGraphRecordsV1} from "../../../⚡️caching/💾️storage/🔒�
 import {readGenerationExternalInputsV1,resolveGenerationExternalInputV1,canonicalJsonV1 as canonicalGenerationJsonV1} from "../🕰️generations/🟨️.mjs";
 import {loadGenerationGraphV1,type GenerationLoadStatsV1} from "../🕰️generations/🔌️load/🟨️.mjs";
 import {graphSnapshotPolicyV1,GRAPH_LIMITS_V1,graphDeclarationV1,graphPinSchemaV1,buildGraphProducerAuthorityV1,loadedGraphModuleAuthorityV1,loadedGraphAdmissionFormatV1,graphSelfUrlsV1} from "../🔐️authority/🟦️.ts";
-import {openSelectedOwnerCheckpointV1,openSiblingOwnerCheckpointsV1} from "./💾️owner-checkpoint/🟦️.ts";
+import {openProgressOwnerCheckpointV1,progressHeadroomVerdictV1} from "./💾️owner-checkpoint/🟦️.ts";
 import {createOwnerRecycleV1,inventoryHandoverV1} from "./♻️owner-recycle/🟦️.ts";
 import {pinInflightOptionalGroupV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
 import {openOwnerVouchV1,vouchedOwnerV1,immutableJournalFeedV1} from "./🪪️owner-vouch/🟦️.ts";
@@ -60,7 +62,9 @@ import {withCurrentBuildGraphV1} from "../🔎️queries/🟦️.ts";
 import {inventoryDirectoriesV1} from "../🕊️release/🟦️.ts";
 import {discoverBuildGraphV1} from "../🧭️discovery/🟦️.ts";
 import {generationHostV1,requireEqualBuildGraphsV1} from "../🕰️host/🟦️.ts";
+import {buildGraphAuthorityRootV1,buildGraphGenerationReadV1} from "./🚏️route/🟦️.ts";
 import {boundGenerationPinV1} from "../📍️pin/🟦️.ts";
+import {readSealedSelectionV1} from "../🔭️sealed-selection/🟦️.ts";
 import {withBuildGraphStateV1,type BuildGraphCriticalV1} from "../🛑️custody/🟦️.ts";
 const PLAN_PIN_ROOTS_V1=planPinRootsV1(dirname(fileURLToPath(physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),2);
 
@@ -162,7 +166,7 @@ export function withRepositoryBuildGraphPublicationV1<T>(root:string,control:Res
 
 type InventoryAwaitPhaseV1="registry-check"|"memo-read"|"memo-seed"|"memo-check"|"scoped-discovery"|"memo-publish"|"catalog"|"membership-hash";
 type AdmissionCutV1=Readonly<{admission:BuildOwnerAdmissionV1;observations:PackedRowListV1;storedAt:number}>;
-type InventoryAwaitCountsV1={observations?:number;completedOwners?:number;admittedOwners?:number;verifiedMemoRows?:number;checkpointRestoredOwners?:number;memoizedOwners?:number;discoveredOwners?:number;files?:number;directories?:number;reused?:boolean;published?:boolean};
+type InventoryAwaitCountsV1={observations?:number;completedOwners?:number;admittedOwners?:number;verifiedMemoRows?:number;checkpointRestoredOwners?:number;checkpointDeclinedFlushes?:number;checkpointWrittenFlushes?:number;checkpointPendingOwners?:number;memoizedOwners?:number;discoveredOwners?:number;files?:number;directories?:number;reused?:boolean;published?:boolean};
 type InventoryOwnerStageV1="lookup"|"memo-check"|"discovery";
 
 /** 🔍️ Samples active and completed inventory work, keeping verified memo progress across retries of the same lookup. */
@@ -172,12 +176,12 @@ function createGraphInventoryAwaitReportV1(clock=()=>performance.now()){
   let activeOwner:{owner:string;stage:InventoryOwnerStageV1;started:number;operation?:string}|undefined;
   const ownerLimit=sliceReportSchema.definitions.InventoryAwait.properties.activeOwner.properties.owner.maxLength;
   const memoHighWater=new Map<string,number>();
-  const outcomes={memo:0,checkpoint:0,discovery:0};
+  const outcomes={memo:0,checkpoint:0,discovery:0},held:InventoryAwaitCountsV1={};
   const fields={memo:"memoizedOwners",checkpoint:"checkpointRestoredOwners",discovery:"discoveredOwners"} as const;
   const elapsed=(started:number,at:number)=>Math.max(0,Math.round(at-started));
   const row=(value:NonNullable<typeof active>,at:number)=>({phase:value.phase,elapsedMilliseconds:elapsed(value.started,at),...value.counts});
   return{
-    begin(phase:InventoryAwaitPhaseV1,counts:InventoryAwaitCountsV1={}){const now=clock();if(active)completed.set(active.phase,row(active,now));activeOwner=undefined;active={phase,started:now,counts:phase==="scoped-discovery"?{checkpointRestoredOwners:outcomes.checkpoint,memoizedOwners:outcomes.memo,discoveredOwners:outcomes.discovery,...counts}:counts};},
+    begin(phase:InventoryAwaitPhaseV1,counts:InventoryAwaitCountsV1={}){const now=clock();if(active)completed.set(active.phase,row(active,now));activeOwner=undefined;active={phase,started:now,counts:phase==="scoped-discovery"?{checkpointRestoredOwners:outcomes.checkpoint,memoizedOwners:outcomes.memo,discoveredOwners:outcomes.discovery,...held,...counts}:{...held,...counts}};},
     ownerLookup(owner:string,key:string){
       if(owner.length>ownerLimit){let count=0,end=0;for(const point of owner){if(count++===ownerLimit)break;end+=point.length;}owner=owner.slice(0,end);}
       const lookup:NonNullable<typeof activeOwner>={owner,stage:"lookup",started:clock()};
@@ -195,7 +199,7 @@ function createGraphInventoryAwaitReportV1(clock=()=>performance.now()){
         end(){if(activeOwner===lookup)activeOwner=undefined;},
       };
     },
-    count(counts:InventoryAwaitCountsV1){if(active)Object.assign(active.counts,counts);},
+    count(counts:InventoryAwaitCountsV1){Object.assign(held,counts);if(active)Object.assign(active.counts,counts);},
     outcome(kind:keyof typeof outcomes){
      outcomes[kind]++;
      if(active?.phase==="scoped-discovery")active.counts[fields[kind]]=outcomes[kind];
@@ -223,15 +227,16 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
   const pinRoots=PLAN_PIN_ROOTS_V1,pin=createPlanPinV1(pinRoots);
   const observation=observationV1,[producer]=await sliceReadStepV1("module-load",()=>Promise.all([import("../📥️inference/🟨️.mjs"),import("../../../../🧪️test/📦️packages/🟦️typescript/🟨️.mjs"),import("../📥️inference/🛡️policy/🟨️.mjs")]));checkResourceLeaseControl(phaseControl);
   const memoPath=scope?join(dirname(path),scope+".admission.json"):"",forgottenFile=scope?join(dirname(path),scope+".forgotten.json"):"";
-  let recovery:Promise<Awaited<ReturnType<typeof openSelectedOwnerCheckpointV1>>|undefined>|undefined,journalFeed:Promise<JournalFeedV1|undefined>|undefined;
+  let troubleSeen="",recovery:Promise<Awaited<ReturnType<typeof openProgressOwnerCheckpointV1>>|undefined>|undefined,journalFeed:Promise<JournalFeedV1|undefined>|undefined;
   const attestationFile=scope?join(dirname(path),scope+".verified.json"):"",feedOf=()=>journalFeed??=import("../../🏡️resident/📜️journal/🟦️.ts").then(module=>module.connectChangeJournalV1(projectRoot) as unknown as JournalFeedV1).catch(()=>undefined);
   const checkpointForScope=()=>recovery??=(async()=>{
     if(!scope)return undefined;
     try{
       const writerDirectory=repositoryBuildGraphWriterDirectoryV1(root,"inference");pinInflightOptionalGroupV1(dirname(dirname(dirname(writerDirectory))),"selections/"+scope);
-      const checkpointPort={check,refused:(rows:readonly unknown[],storedAt:number)=>rowsForgottenV1(readForgottenPathsV1(forgottenFile),rows,storedAt),yieldContinuation:()=>phaseControl.yieldContinuation(),publish:(paths:readonly string[],plan:{peakBytes:number;retainedDeltaBytes:number},write:()=>void)=>withBuildGraphOptionalPublicationsV1(paths,plan,write,undefined)};
-      const own=await openSelectedOwnerCheckpointV1(writerDirectory,scope,loadedGraphAdmissionFormatV1,checkpointPort,projectRoot),siblings=openSiblingOwnerCheckpointsV1(dirname(writerDirectory),scope,loadedGraphAdmissionFormatV1,checkpointPort,projectRoot);
-      return {read:async(suffix:string)=>await own.read(suffix)??await siblings.read(suffix),save:own.save,flush:own.flush};
+      const checkpointPort={check,refused:(rows:readonly unknown[],storedAt:number)=>rowsForgottenV1(readForgottenPathsV1(forgottenFile),rows,storedAt),yieldContinuation:()=>phaseControl.yieldContinuation(),publish:(paths:readonly string[],plan:{peakBytes:number;retainedDeltaBytes:number},write:()=>void)=>{const free=statfsSync(dirname(paths[0]!)),verdict=progressHeadroomVerdictV1({availableBytes:free.bavail*free.bsize,capacityBytes:free.blocks*free.bsize,neededBytes:plan.peakBytes},PROGRESS_MINIMUM_AVAILABLE_BYTES_V1);if(verdict!==true)return verdict;write();return true;}};
+      const inferenceDirectory=dirname(dirname(writerDirectory));
+      const volume=statfsSync(inferenceDirectory);
+      return await openProgressOwnerCheckpointV1(inferenceDirectory,scope,loadedGraphAdmissionFormatV1,checkpointPort,projectRoot,{capacityBytes:volume.blocks*volume.bsize});
     }catch{check();return undefined;}
   })();
   const inventory=async(report:ReturnType<typeof createGraphInventoryAwaitReportV1>,followUp=false,trust:{current:WeakSet<object>;cut?:{value:AdmissionCutV1|undefined}}={current:new WeakSet()},volatile:ReadonlySet<string>=new Set(),vanished?:(path:string)=>void)=>{
@@ -320,7 +325,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
             hold:rows=>{lookup.stage("memo-check");return pin.hold(rows,checked=>vouched.hold(checked as never));},
             observation,
             recover:()=>checkpoint?.read(suffix)??Promise.resolve(undefined),
-            persist:entry=>checkpoint?.save(suffix,entry),
+            persist:entry=>{checkpoint?.save(suffix,entry);const stats=checkpoint?.stats();if(stats!==undefined){const trouble=stats.declined+stats.failed+stats.lost,seen=trouble+"/"+stats.written;report.count({checkpointWrittenFlushes:stats.written,checkpointPendingOwners:stats.pending,...trouble>0?{checkpointDeclinedFlushes:trouble}:{},...stats.failed>0?{checkpointFailedFlushes:stats.failed}:{}});if(seen!==troubleSeen){troubleSeen=seen;process.stderr.write("[owner-checkpoint] "+JSON.stringify({version:1,...stats})+"\n");}}},
             outcome:(kind,rows)=>{report.outcome(kind);vouched.outcome(rows as never);},
             trust:{has:entry=>trust.current.has(entry),add:entry=>trust.current.add(entry)},
             boundary:error=>staleOwnerManifestFailureV1(error,{root:projectRoot,registry:registry!,owner:owner.name})??producer.ownerBoundaryFailureV1(error,{workspaceRoot:projectRoot,fallback:join(projectRoot,owner.manifest)}),
@@ -546,7 +551,7 @@ async function readVerifiedBuildGraphSelectionV1(root:string,invocation:ScriptIn
   })));
   if(statuses.some(status=>!status?.isFile()||status.isSymbolicLink())||statuses.reduce((bytes,status)=>bytes+(status?.size??0),0)>graphSnapshotPolicyV1.maximumSnapshotBytes)return contain(async()=>undefined);
   await store.recheck();checkResourceLeaseControl(control);
-  const producer=await import("../📥️inference/🟨️.mjs"),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(sourceRoot??root)));
+  const producer=await import("../📥️inference/🟨️.mjs"),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(buildGraphAuthorityRootV1(root,sourceRoot))));
   return contain(async()=>{
    const graph=await loadBuildGraphAttemptV1(root,invocation,control,{selection,verifiedSelection:true,sourceRoot},registry,scope);
    await store.recheck();checkResourceLeaseControl(control);checkScriptInvocation(invocation);
@@ -614,7 +619,7 @@ async function loadBuildGraphOnceV1(root:string,invocation:ScriptInvocation,phas
   if(options.selection?.kind&&!options.baseline&&!options.reuse&&invocation){
     clearPinnedAuthorityV1();
     if(options.selection.kind==="all")return withImplementationPinV1(()=>loadBuildGraphFromSourceV1(root,invocation,phaseControl,options));
-    if(graphSliceReadSelectedV1())return withImplementationPinV1(()=>loadBuildGraphFromSourceV1(root,invocation,phaseControl,{...options,baseline:true}));
+    if(graphSliceReadSelectedV1()||!buildGraphGenerationReadV1(options))return withImplementationPinV1(async()=>(await readSealedSelectedGraphV1(root,invocation,phaseControl,options))??loadBuildGraphFromSourceV1(root,invocation,phaseControl,{...options,baseline:true}));
     return withImplementationPinV1(async()=>{
       const sliced=await loadBuildGraphSliceV1(root,invocation,phaseControl,options);
       if(process.env.SEMIO_BUILD_GRAPH_VERIFY==="1")requireSelectedSubgraphV1(sliced,await loadBuildGraphFromSourceV1(root,invocation,phaseControl,options));
@@ -625,9 +630,32 @@ async function loadBuildGraphOnceV1(root:string,invocation:ScriptInvocation,phas
 }
 
 
+/** 🔭️ Serves a selected scope from the newest sealed generation alone: the closure of the selected projects is read through a shared store reader, verified against the live owner registry, the source observations and the toolchain of that generation, and walked through the task prerequisites; no graph writer, no whole graph and no cache inventory take part. Any refusal (nothing sealed, a stale or retired cut, a moved registry, an unknown project, a nested pin) answers undefined and the caller builds or waits for a valid generation as before; a cancellation always propagates.
+ * @see ../🔭️sealed-selection/🟦️.ts */
+async function readSealedSelectedGraphV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:BuildGraphLoadOptionsV1):Promise<BuildGraphV1|undefined> {
+  const selection=readBuildGraphSelectionV1(options.selection);
+  if(selection.kind==="all"||options.reuse||options.baseline||!buildGraphGenerationReadV1(options)||options.graph?.overlayOnly||boundGenerationPinV1()!==undefined||process.env.SEMIO_BUILD_GRAPH_SEALED_SELECTION==="off")return undefined;
+  const readRegistry=async()=>{const producer=await import("../📥️inference/🟨️.mjs");return readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(buildGraphAuthorityRootV1(root,options.sourceRoot))));};
+  let roots:readonly string[]=[];
+  let answer:Awaited<ReturnType<typeof readSealedSelectionV1<BuildGraphV1>>>;
+  try{
+    const registry=await readRegistry();
+    roots=selection.kind==="tasks"?[...new Set(selection.tasks.map(task=>task.project))]:selectLiteralBuildProjectsV1(registry.owners,selection.projects,selection.exclude);
+    answer=await readSealedSelectionV1({selection,roots,registry,registryAgain:readRegistry,signal:invocation.control.signal,load:async()=>(await loadGenerationGraphV1(generationHostV1(root,invocation,phaseControl,registry,options.graph?.compact===true),{policy:"fresh",sealedOnly:true,selection,slice:{selection,roots,providers:registry.catalogProviders.map(({consumerRoots,sourcePath})=>({consumerRoots,sourcePath}))},externalInputs:options.graph?.externalInputs})).graph as BuildGraphV1,prerequisites:async(graph,mode)=>{const {selectedBuildPrerequisitesV1}=await import("../../🧭️selection/📥️closure/🟦️.ts");return selection.kind==="tasks"?(await selectedBuildPrerequisitesV1(graph,{version:1,tasks:selection.tasks.map(task=>task.project+":"+task.target),mode,excludeDependencies:false,maximumTasks:65536},invocation)).map(row=>row.project):[];}});}
+  catch(error){
+    checkScriptInvocation(invocation);checkResourceLeaseControl(phaseControl);
+    process.stderr.write("[graph-sealed-selection] "+JSON.stringify({version:1,fault:String((error as Error)?.message??error).slice(0,300)})+"\n");return undefined;
+  }
+  checkScriptInvocation(invocation);checkResourceLeaseControl(phaseControl);
+  if(answer.kind==="refused"){process.stderr.write("[graph-sealed-selection] "+JSON.stringify({version:1,refused:answer.reason,roots:roots.length})+"\n");return undefined;}
+  process.stderr.write("[graph-sealed-selection] "+JSON.stringify({version:1,served:true,roots:roots.length,projects:Object.keys(answer.graph.projects).length,prerequisites:answer.prerequisites})+"\n");
+  return answer.graph;
+}
+
+
 /** 🍰️ Derives the graph of a selected scope (tasks or literal owners) from the newest sealed generation: the closure of the selected projects is read, verified and, under a fresh policy, refreshed incrementally. The generation is the only source of a graph: when none is usable it is built first, and a selected project the generation does not know refuses. */
 async function loadBuildGraphSliceV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:BuildGraphLoadOptionsV1):Promise<BuildGraphV1> {
-  const producer=await import("../📥️inference/🟨️.mjs"),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(root))),selection=readBuildGraphSelectionV1(options.selection);
+  const producer=await import("../📥️inference/🟨️.mjs"),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(buildGraphAuthorityRootV1(root,options.sourceRoot)))),selection=readBuildGraphSelectionV1(options.selection);
   if(selection.kind==="all")throw Error("Selected build graph scope required");
   const roots=selection.kind==="tasks"?[...new Set(selection.tasks.map(task=>task.project))]:selectLiteralBuildProjectsV1(registry.owners,selection.projects,selection.exclude);
   const loaded=await loadGenerationGraphV1(generationHostV1(root,invocation,phaseControl,registry,options.graph?.compact===true),{policy:options.graph?.policy??"fresh",selection,slice:{selection,roots,providers:registry.catalogProviders.map(({consumerRoots,sourcePath})=>({consumerRoots,sourcePath}))},externalInputs:options.graph?.externalInputs,pin:options.graph?.overlayOnly?undefined:boundGenerationPinV1(),overlayOnly:options.graph?.overlayOnly});options.onStats?.(loaded.stats);return loaded.graph as BuildGraphV1;
@@ -661,8 +689,8 @@ async function loadBuildGraphUnpinnedV1(root:string,invocation:ScriptInvocation,
   options={...options,selection:readBuildGraphSelectionV1(options.selection),roundBudget:options.roundBudget??{used:0}};
   if(options.reuse)return withRepositoryBuildGraphPublicationV1(root,phaseControl,async graph=>{checkScriptInvocation(invocation);if(!graph.admission||JSON.stringify(readBuildGraphSelectionV1(graph.admission.selection))!==JSON.stringify(readBuildGraphSelectionV1(options.selection)))throw Error("Original selected build graph admission required");if(options.graph?.externalInputs!==undefined)requireBuildGraphExternalInputsV1(graph,options.graph.externalInputs);return graph;});
   if(!invocation)throw Error("Original build graph producer invocation required");
-  if(options.selection.kind==="all"&&!options.baseline){
-    const producer=await import("../📥️inference/🟨️.mjs"),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(root)));
+  if(options.selection.kind==="all"&&buildGraphGenerationReadV1(options)){
+    const producer=await import("../📥️inference/🟨️.mjs"),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(buildGraphAuthorityRootV1(root,options.sourceRoot))));
     const loadedAll=await loadGenerationGraphV1(generationHostV1(root,invocation,phaseControl,registry),{policy:options.graph?.policy??"fresh",closure:options.graph?.closure,sealedOnly:options.graph?.sealedOnly,lean:options.graph?.lean,externalInputs:options.graph?.externalInputs,pin:boundGenerationPinV1()});
     options.onStats?.(loadedAll.stats);const graph=loadedAll.graph as BuildGraphV1;
     if(process.env.SEMIO_BUILD_GRAPH_VERIFY==="1"&&!options.graph?.closure&&!options.graph?.lean)requireEqualBuildGraphsV1(graph,await loadBuildGraphV1(root,invocation,phaseControl,{selection:options.selection,baseline:true}));
@@ -674,7 +702,7 @@ async function loadBuildGraphUnpinnedV1(root:string,invocation:ScriptInvocation,
   }
   for(;;){
     checkScriptInvocation(invocation);checkResourceLeaseControl(phaseControl);
-    const registry=await sliceReadStepV1("registry-read",async()=>{const producer=await import("../📥️inference/🟨️.mjs");checkResourceLeaseControl(phaseControl);return readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(options.sourceRoot??root)));}),scope=options.selection.kind!=="all"?buildGraphScopeKeyV1(options.selection,options.sourceRoot):undefined;
+    const registry=await sliceReadStepV1("registry-read",async()=>{const producer=await import("../📥️inference/🟨️.mjs");checkResourceLeaseControl(phaseControl);return readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(buildGraphAuthorityRootV1(root,options.sourceRoot))));}),scope=options.selection.kind!=="all"?buildGraphScopeKeyV1(options.selection,options.sourceRoot):undefined;
     if(scope===undefined){const sealed=await readSealedBuildGraphV1(root,invocation,phaseControl,options,registry);if(sealed&&!isOwnerRegistryInvalidationV1(sealed)){checkScriptInvocation(invocation);return sealed;}}
     const graph=await sliceReadWaitStepV1("graph-state",leave=>withOwnerRegistryCustodyV1<BuildGraphV1|OwnerRegistryInvalidationV1|undefined>(phaseControl.signal,contain=>withBuildGraphStateV1(root,invocation,phaseControl,async(store,actualControl,critical)=>{
       const staging=scope?join(store.root,"selected"):store.root;await store.recheck();checkResourceLeaseControl(actualControl);requireNativeStoragePathV1(store.root,staging);await mkdir(staging,{recursive:true});checkResourceLeaseControl(actualControl);const selectedStage=scope?new RegExp("^"+scope+"(?:\\.authority)?\\.json\\.[a-f0-9-]{36}$","u"):undefined;

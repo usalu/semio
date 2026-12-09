@@ -124,14 +124,14 @@ impl DocumentState {
         Some(Self::activation_refresh_scope(session, None))
     }
 
-    /// 🪟️ Refreshes the bodies and chrome that read a changed activation.
+    /// 🪟️ Refreshes the bodies and chrome that read a changed activation: the engagement line of a window may offer itself only under one tool, exactly as its measures do.
     pub fn activation_refresh_scope(session: &ActiveSession, window_kind_id: Option<&str>) -> UiDirtyScope {
         UiDirtyScope::Partial {
             window_bodies: session.app.window_kinds.iter().filter(|kind| window_kind_id.is_none_or(|id| kind.id == id)).map(|kind| kind.body_key.clone()).collect(),
             panel_bodies: Vec::new(),
             utilities: true,
             tools: true,
-            engagements: false,
+            engagements: true,
             measures: true,
             labels: false,
         }

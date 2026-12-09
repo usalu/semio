@@ -1,54 +1,39 @@
+@capability-dashboard-controls
+@oracle-dashboard-ajv-controls
+@comparison-ordered-json-v1
 Feature: Native Dashboard Keyboard Controls
+  The terminal delivers bytes; the dashboard decodes them into keys and the keymap names the action of each key.
+  The prefix key is the only key a running terminal does not receive, and a long notice takes room from the footer
+  hints by cell width.
+
+  THE REFERENCE is Node readline for the decoding of terminal bytes, Ajv for the shipped keymap and the footer hint
+  fixture against their schemas, and Bun's own string width for the cells of every hint and notice. The subject is the
+  ANSI parser of the terminal UI crate with the keymap spelling of the dashboard keys and its hint fitting. The
+  vectors are committed data shared with the Rust unit tests: shared://⌨️controls/🔣️.json and
+  shared://⌨️footer-hints/🔣️.json (both).
+
+  @id-leader-key-opens-settings
+  @level-fundamental
+  @mode-differential
   Scenario: A portable control key opens optional settings
-    Given the shared native keyboard input vectors
+    Given the shared native keyboard input vectors shared://⌨️controls/🔣️.json
     When the terminal receives Ctrl B followed by p
     Then Ctrl B opens the controls and p opens optional settings
     And the input projection matches Node readline independently
 
+  @id-unicode-survives-decoding
+  @level-fundamental
+  @mode-differential
   Scenario: Unicode input survives terminal decoding
-    Given the same shared vectors contain UTF-8 Ü
+    Given the same shared vectors contain UTF-8 Ü shared://⌨️controls/🔣️.json
     When Rust and Node independently decode the input
     Then both project the same character without a control modifier
 
-  Scenario: Windows owns UTF-8 code pages only while attached
-    Given the native terminal acquires UTF-8 input and output code pages
-    When cleanup restores one page and temporarily fails to restore the other
-    Then only the remaining owned page is retried
-    And an actual native view renders box drawing and German labels correctly
-
-  Scenario: A running terminal keeps every key except the prefix
-    Given a focused task window that forwards keys to its program
-    When the developer presses Ctrl W, Tab, Esc, q and Enter
-    Then each key reaches the program as the bytes the program expects
-    And Ctrl B twice sends Ctrl B itself while Ctrl B followed by x closes the window
-
-  Scenario: Every action is reachable by keyboard and listed in the language of the developer
-    Given English and German as preferences
-    When the footer, the keyboard help and the usage text are generated
-    Then they are generated from the keymap and the text catalogue without a duplicated hint string
-    And every action id of the keymap has a text in both languages
-
-  Scenario: Searching, configuring and starting a command is one keyboard journey
-    Given a workspace registry with verbs, projects, parameters, a required service, a compound and a command that changes the repository
-    When the developer types words, opens a command, chooses values, adds extra arguments and environment and starts it
-    Then the view sends the resolved registry launch with its task label and the chosen values
-    And a command that changes the repository asks for confirmation first
-    And a required service and the members of a compound are shown before anything starts
-
-  Scenario: Terminals follow their windows
-    Given a task window and a split, a zoom, a closed tab and a resized terminal
-    When the layout changes
-    Then every terminal is exactly as large as the rectangle of its widget
-    And the daemon is told only the sizes that changed
-
-  Scenario: The right button offers the actions of the window under it
-    Given a task window
-    When the developer presses the right mouse button on its terminal
-    Then a menu lists the actions with the keys the keymap states for them
-    And choosing a row performs the action on that window
-
+  @id-notice-takes-room-from-hints
+  @level-fundamental
+  @mode-differential
   Scenario: A long notice takes room from the footer hints
-    Given a footer row with several key hints and a notice of the status
+    Given a footer row with several key hints and a notice of the status shared://⌨️footer-hints/🔣️.json
     When the notice grows from nothing to longer than the row
     Then the leading hints that still fit whole stay in order and the notice keeps up to two thirds of the row
     And every shared case is reproduced by an independent cell-width computation

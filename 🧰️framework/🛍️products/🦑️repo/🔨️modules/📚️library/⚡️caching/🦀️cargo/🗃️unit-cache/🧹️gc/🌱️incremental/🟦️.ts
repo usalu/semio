@@ -24,12 +24,15 @@ export type IncrementalLockPortV1=(lockPath:string)=>IncrementalLockV1|"held"|"m
 
 const byAge=(left:IncrementalSessionV1,right:IncrementalSessionV1)=>left.lastUsedMs-right.lastUsedMs||(left.path<right.path?-1:left.path>right.path?1:0);
 
-/** 🧮️ Plans which sessions to remove, oldest first and never a held or recent one: sessions idle past the limit that a newer session of their crate supersedes, then the oldest until the total fits its share of the image, then the oldest until the image has freed `needBytes`. Pure and deterministic. */
+/** 🧮️ Plans which sessions to remove, oldest first and never a held or recent one: sessions idle past the limit (ten minutes) that a newer session of their crate supersedes, then the oldest of every lane above its own `laneBudgetBytes`, then the oldest until the total fits its share of the image, then the oldest until the image has freed `needBytes`. Pure and deterministic. */
 export function planIncrementalV1(input:IncrementalInputV1,override:Partial<typeof policy>={}):IncrementalRemovalV1[]{
  const rules={...policy,...override},ordered=[...input.sessions].sort(byAge),removed=new Map<string,IncrementalRemovalV1>();
  const eligible=(row:IncrementalSessionV1)=>!row.held&&input.nowMs-row.lastUsedMs>=rules.minimumAgeMilliseconds;
  const take=(row:IncrementalSessionV1,reason:IncrementalReasonV1)=>{removed.set(row.path,{path:row.path,bytes:row.bytes,reason});};
  for(const row of ordered)if(eligible(row)&&!row.newest&&input.nowMs-row.lastUsedMs>rules.idleMilliseconds)take(row,"idle");
+ const laneOf=(path:string)=>new RegExp(rules.lanePattern,"u").exec(path)?.[1],lanes=new Map<string,number>();
+ for(const row of ordered){const lane=laneOf(row.path);if(lane!==undefined&&!removed.has(row.path))lanes.set(lane,(lanes.get(lane)??0)+row.bytes);}
+ for(const row of ordered){const lane=laneOf(row.path);if(lane===undefined||(lanes.get(lane)??0)<=rules.laneBudgetBytes)continue;if(eligible(row)&&!removed.has(row.path)){take(row,"budget");lanes.set(lane,lanes.get(lane)!-row.bytes);}}
  let total=ordered.reduce((sum,row)=>removed.has(row.path)?sum:sum+row.bytes,0);const budget=Math.floor(input.volumeBytes*rules.budgetShare);
  for(const row of ordered){if(total<=budget)break;if(eligible(row)&&!removed.has(row.path)){take(row,"budget");total-=row.bytes;}}
  let freed=[...removed.values()].reduce((sum,row)=>sum+row.bytes,0);
@@ -44,20 +47,22 @@ function openNative(){
 }
 
 /** 🔐️ Takes the compiler's own session lock without waiting: `flock` on macOS, a POSIX record lock on Linux (the primitives rustc itself locks with); Windows and runtimes without native binding report `unsupported`, so only the age rules apply there. */
-export const tryLockSessionV1:IncrementalLockPortV1=lockPath=>{
- if(!["darwin","linux"].includes(process.platform)||!runtimeSupportsV1("ffi"))return "unsupported";
- let fd:number;try{fd=openSync(lockPath,constants.O_RDWR);}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?"missing":"held";}
+export function tryLockSessionObservedV1(lockPath:string,report:(detail:string)=>void):ReturnType<IncrementalLockPortV1>{
+ if(!["darwin","linux"].includes(process.platform)||!runtimeSupportsV1("ffi")){report("unsupported");return "unsupported";}
+ let fd:number;try{fd=openSync(lockPath,constants.O_RDWR);}catch(error){const code=(error as NodeJS.ErrnoException).code;if(code==="ENOENT")return "missing";report("open-error:"+(code??"unknown"));return "held";}
  try{
   native??=openNative();const library=native.library as any;
   if(process.platform==="darwin"){
-   if(library.symbols.flock(fd,2|4)!==0){closeSync(fd);return "held";}
+   if(library.symbols.flock(fd,2|4)!==0){closeSync(fd);report("contended");return "held";}
    return {release:()=>{try{library.symbols.flock(fd,8);}finally{closeSync(fd);}}};
   }
   const record=Buffer.alloc(32);record.writeInt16LE(1,0);record.writeInt16LE(0,2);
-  if(library.symbols.fcntl(fd,6,native.system.ptr(record))!==0){closeSync(fd);return "held";}
+  if(library.symbols.fcntl(fd,6,native.system.ptr(record))!==0){closeSync(fd);report("contended");return "held";}
   return {release:()=>{const unlock=Buffer.alloc(32);unlock.writeInt16LE(2,0);try{library.symbols.fcntl(fd,6,native!.system.ptr(unlock));}finally{closeSync(fd);}}};
- }catch{try{closeSync(fd);}catch{}return "held";}
-};
+ }catch(error){try{closeSync(fd);}catch{}report("native-error:"+String((error as Error)?.message??error).slice(0,240));return "held";}
+}
+/** 🔐️ The ordinary lock port keeps every failure closed. */
+export const tryLockSessionV1:IncrementalLockPortV1=lockPath=>tryLockSessionObservedV1(lockPath,()=>{});
 
 const directoriesOf=(path:string):string[]=>{try{return readdirSync(path,{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>join(path,entry.name));}catch{return [];}};
 const isDirectory=(path:string):boolean=>{try{return lstatSync(path).isDirectory();}catch{return false;}};

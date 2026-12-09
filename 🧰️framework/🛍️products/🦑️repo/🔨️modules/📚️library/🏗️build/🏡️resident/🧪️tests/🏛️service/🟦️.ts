@@ -421,7 +421,7 @@ describe("lifecycle",()=>{
   if(process.platform!=="win32"){
    chmodSync(s.runtime.directory,0o755);
    const bad=createResidentServiceV1({environment:ambientV1,root:s.root,runtime:s.runtime,ports:s.ports,implementation:"1".repeat(64),backend:"none",exclude:{rooted:[],names:[]},fenceDirectory:".semio-fence",policy:POLICY_V1});
-   await expect(bad.start()).rejects.toThrow(/private directory/u);
+   await expect(bad.start()).rejects.toThrow(/private-directory/u);
    expect((await forwardCommandV1({root:s.root,command:"ping",args:[],cwd:s.root,languages:["en"],environment:{XDG_RUNTIME_DIR:s.base,SEMIO_AGENT_SESSION_DIRECTORY:process.env.SEMIO_AGENT_SESSION_DIRECTORY!},stdout:{write(){}},stderr:{write(){}}})).handled).toBe(false);
   }
  });

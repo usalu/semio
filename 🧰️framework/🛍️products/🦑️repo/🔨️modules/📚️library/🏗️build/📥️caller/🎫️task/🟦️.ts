@@ -10,7 +10,8 @@ import { readIssuedScriptProcessEnvelopeV1, scriptProcessEnvironment, type Scrip
 import type { BuildExecutionV1 } from "../../🕸️graph/📋️model/🟦️.ts";
 import { resolve } from "node:path";
 import {createRequire} from "node:module";
-import {sameWorkspaceCheckoutV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
+import {machineRootOfV1,sameWorkspaceCheckoutV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🪶️ Loads the Cargo execution contract only when a native owner command asks for it, so no other command pays for the Cargo test harness, its sandbox and the native build storage. */
 const issueCargoExecutionBackendV1=(...call:Parameters<typeof import("../../../🏃️process/🦀️cargo/🏃️execution/🟦️.ts").issueRepositoryCargoExecutionBackendV1>)=>(createRequire(import.meta.url)("../../../🏃️process/🦀️cargo/🏃️execution/🟦️.ts") as typeof import("../../../🏃️process/🦀️cargo/🏃️execution/🟦️.ts")).issueRepositoryCargoExecutionBackendV1(...call);
@@ -19,7 +20,7 @@ const issueCargoExecutionBackendV1=(...call:Parameters<typeof import("../../../�
 export function buildExecutionArgumentsV1(execution:BuildExecutionV1,args:readonly string[]):string[] {
   if(execution.forwardAllArgs===false)return [];
   const defaults=execution.args??[];
-  if(!Array.isArray(defaults)||defaults.some(argument=>typeof argument!=="string"))throw Error("Build execution arguments must be literal strings");
+  if(!Array.isArray(defaults)||defaults.some(argument=>typeof argument!=="string"))throw refuseBuildV1("invalid","caller.build-execution-arguments-must-be-literal-strings");
   return [...defaults,...args];
 }
 
@@ -31,14 +32,14 @@ export function issueBuildTaskEnvironmentV1(root:string,invocation:ScriptInvocat
 export function buildTaskEnvironmentV1(root:string,invocation:ScriptInvocation,execution:BuildExecutionV1,args:readonly string[],environment:NodeJS.ProcessEnv,orchestration?:object):NodeJS.ProcessEnv {
   readIssuedScriptProcessEnvelopeV1(invocation);
   const capabilities=declaredCapabilitiesV1(invocation.capabilities as NativeBuildCallerCapabilitiesV1);
-  if(validateJsonSchemaSubset(schema,capabilities).length||!sameWorkspaceCheckoutV1(capabilities,root))throw Error("Original build caller authority required");
-  const canonical=canonicalArchitectureEnvironment(root,{...environment,SEMIO_BUILD_MODE:capabilities.buildMode,CARGO_NET_OFFLINE:String(capabilities.native.network.offline)});
-  if(resolve(capabilities.native.artifactDirectory)!==canonical.CARGO_TARGET_DIR)throw Error("Build native artifact authority changed");
+  if(validateJsonSchemaSubset(schema,capabilities).length||!sameWorkspaceCheckoutV1(capabilities,root))throw refuseBuildV1("invalid","caller.original-build-caller-authority-required");
+  const canonical=canonicalArchitectureEnvironment(machineRootOfV1(capabilities),{...environment,SEMIO_BUILD_MODE:capabilities.buildMode,CARGO_NET_OFFLINE:String(capabilities.native.network.offline)});
+  if(resolve(capabilities.native.artifactDirectory)!==canonical.CARGO_TARGET_DIR)throw refuseBuildV1("failed","caller.build-native-artifact-authority-changed");
   const request=execution.nativeOwnerCommand,effective=buildExecutionArgumentsV1(execution,args);
   let selected:object=capabilities;
-  if(orchestration!==undefined){if(request!==undefined)throw Error("Native commands cannot receive orchestration authority");selected=orchestration;}
+  if(orchestration!==undefined){if(request!==undefined)throw refuseBuildV1("invalid","caller.native-commands-cannot-receive-orchestration-authority");selected=orchestration;}
   if(request!==undefined){
-    if(validateJsonSchemaSubset(nativeSchema.properties.command,request).length)throw Error("Discovered native build command required");
+    if(validateJsonSchemaSubset(nativeSchema.properties.command,request).length)throw refuseBuildV1("invalid","caller.discovered-native-build-command-required");
     const declared=request as NativeOwnerCapabilities["command"],command={...declared,arguments:[...declared.arguments,...effective]},cargoExecutionBackend=issueCargoExecutionBackendV1(root,command,capabilities.native.transport);
     selected=readNativeOwnerCapabilities({version:1,buildMode:capabilities.buildMode,repositoryRoot:root,...capabilities.originalRoot===undefined||capabilities.originalRoot===root?{}:{originalRoot:capabilities.originalRoot},codeRoot:capabilities.codeRoot,artifactDirectory:capabilities.native.artifactDirectory,command,transport:capabilities.native.transport,child:capabilities.native.child,network:capabilities.native.network,...(cargoExecutionBackend?{cargoExecutionBackend}:{})});
   }

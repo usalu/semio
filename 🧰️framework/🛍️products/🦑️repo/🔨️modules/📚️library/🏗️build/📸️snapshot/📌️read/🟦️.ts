@@ -1,6 +1,7 @@
 import {lstatSync,readdirSync,realpathSync,statSync} from "node:fs";
 import {basename,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {MACHINE_STATE_PROTOCOL_V1,machineStateDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
 
 /** 📌️ The source snapshot a graph read is bound to: the content digest of the cut (`sha256:` and 64 hex digits) and the folder that holds it, which the command keeps leased until it ends. */
@@ -10,9 +11,10 @@ type EnvironmentV1=Readonly<Record<string,string|undefined>>;
 
 const names=policy.environment,DIGEST=/^sha256:[0-9a-f]{64}$/u,physical=(path:string):string=>{try{return realpathSync(path);}catch{return resolve(path);}};
 
-/** 📌️ Uses the original workspace for graph authority and an independently named held cut for project source.
+/** 📌️ Names the original workspace, which keeps the implementation, the stores, the caches, the publication and the native image, and the independently named held cut, from which a graph read takes the project source and every authority of the project (owner registry, membership, source authority, lock state): the read opens the cut's folder through `buildGraphAuthorityRootV1`, never the workspace.
  * A root-mode command runs inside its lane, so the lane is the held cut whether or not the capture was consistent (an inconsistent capture only means the files may mix two moments of the live tree, never that the lane moves): its read is bound and immutable, and no live observation can ever mark it changed. Only a digest-mode receipt (the command runs on the live tree) needs a consistent cut to bind.
- * @see ../🟦️.ts `snapshotRunV1` */
+ * @see ../🟦️.ts `snapshotRunV1`
+ * @see ../../🕸️graph/📥️load/🚏️route/🟦️.ts `buildGraphAuthorityRootV1` */
 export async function snapshotPlanRootsV1(environment:EnvironmentV1,root:string):Promise<Readonly<{root:string;snapshot?:SnapshotReadV1}>>{
  if(environment[names.receipt]===undefined)return {root};
  const receipt=(await import("../🟦️.ts")).snapshotReceiptOfV1(environment as NodeJS.ProcessEnv);
@@ -38,14 +40,17 @@ export function snapshotWorkerV1<R extends Readonly<{root:string;snapshot?:Snaps
  for(const name of [names.marker,names.liveRoot,names.receipt,names.used])delete next[name];
  const {snapshot,...rest}=request;
  if(snapshot===undefined)return {data:rest,environment:next};
- const state=machineStateDirectoryV1(environment as NodeJS.ProcessEnv)??join(request.root,".cache");
+ const state=machineStateDirectoryV1(environment as NodeJS.ProcessEnv)??machinePathV1(request.root,".cache");
  return {data:{...rest,sourceRoot:snapshot.root,snapshot:snapshot.digest},environment:{...next,[MACHINE_STATE_PROTOCOL_V1.environment]:state}};
 }
 
 /** 🔗️ Binds the workspace packages of the snapshot's dependency folders to the snapshot itself, as the capture does when it cuts the snapshot: a package that resolves through `node_modules` then names a file of the cut and never one of another checkout, so the project source of a read is closed under its own folder. A link that already names the snapshot stays untouched, and so does any resolving `node_modules` link of the snapshot, whichever generation it names (generations are shared by every root of a store, so the live checkout's generation is as much the lane's own as another one, and replacing the link by a real folder would make its dependency receipt stale on every restart): the run binds once and keeps that generation, so every graph read and restart meets the generation its receipt was sealed for.
  * @see ../../🚉️land/🪟️overlay/🟦️.ts `landBindDependenciesV1` */
 export async function snapshotBindDependenciesV1(liveRoot:string,sourceRoot:string):Promise<void>{
- const {landBindDependenciesV1}=await import("../../🚉️land/🪟️overlay/🟦️.ts");
+ const {landBindDependenciesV1,landDependencyFoldersV1,landRelinkDependenciesV1}=await import("../../🚉️land/🪟️overlay/🟦️.ts");
+ let known:readonly string[]|undefined;
+ try{const held=Object.keys((await import("../🟦️.ts")).snapshotReadManifestV1(sourceRoot+"."+policy.storage.manifestFile).entries);if(held.length>0)known=landDependencyFoldersV1(held);}catch{}
+ landRelinkDependenciesV1(liveRoot,sourceRoot,()=>{},known);
  const holds=(folder:string):boolean=>{
   const own=lstatSync(join(sourceRoot,folder,"node_modules"),{throwIfNoEntry:false});
   if(!own?.isSymbolicLink())return false;

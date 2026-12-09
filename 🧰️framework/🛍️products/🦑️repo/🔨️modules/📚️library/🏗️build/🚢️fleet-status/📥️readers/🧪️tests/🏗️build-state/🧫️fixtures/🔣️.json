@@ -1,0 +1,129 @@
+{
+ "version": 1,
+ "note": "files are materialised below a temporary workspace; publishedAtMs and spool.bound are zeroed",
+ "files": {
+  ".cache/b/g/m/generations/current.json": "{\"version\":1,\"generation\":7,\"manifest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"parent\":null,\"verified\":{\"atMs\":123456,\"count\":3,\"owners\":\"/wE=\"}}",
+  ".cache/b/g/m/generations/m/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": "{\"version\":1,\"generation\":7,\"parent\":null,\"identity\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"implementation\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"env\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"membership\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"frontier\":null,\"factIndex\":\"4444444444444444444444444444444444444444444444444444444444444444\",\"global\":\"5555555555555555555555555555555555555555555555555555555555555555\",\"owners\":{\"a\":{},\"b\":{},\"c\":{}},\"built\":{\"kind\":\"delta\",\"base\":6,\"dirty\":[\"a\",\"b\"]}}",
+  ".cache/b/p/m/bazel/outputs/server/s1/server/server.pid.txt": "not a pid\n",
+  ".cache/b/p/m/bazel/outputs/server/s1.session.json": "{\"version\":1,\"slot\":\"s1\",\"key\":\"0123456789abcdef\",\"keys\":[\"0123456789abcdef\"],\"usedAt\":1700000000000,\"session\":\"0123456789ab.claude\",\"agent\":\"agent-1\"}",
+  ".cache/b/p/m/bazel/outputs/server/s2/placeholder": "",
+  ".cache/b/p/m/bazel/outputs/server/d10.session.json": "{\"version\":1,\"slot\":\"d10\",\"key\":\"0123456789abcdef\",\"keys\":[],\"usedAt\":1}",
+  ".cache/b/p/m/bazel/outputs/server/d10/placeholder": "",
+  ".cache/b/p/m/bazel/outputs/server/other/placeholder": "",
+  ".cache/b/r/m/u/s/1.lock": "{\"pid\":1,\"startMs\":0,\"token\":\"t\",\"atMs\":1}",
+  ".cache/b/r/m/u/s/light-2.lock": "{\"pid\":1,\"startMs\":0,\"token\":\"t\",\"atMs\":1}",
+  ".cache/b/r/m/u/s/3.lock": "garbage",
+  ".cache/b/r/m/u/s/readme.txt": "x",
+  ".cache/b/r/m/u/fl/up/a.json": "{\"localKey\":\"a\"}",
+  ".cache/b/r/m/u/fl/up/b.json": "{\"localKey\":\"b\"}",
+  ".cache/b/r/m/u/fl/up/c.tmp": "",
+  ".cache/f/offload-counters/out": "111",
+  ".cache/f/offload-counters/refused": "1",
+  ".cache/f/offload-counters/fellBack": "22",
+  ".cache/f/offload-counters/reason/no-idle-machine": "11",
+  ".cache/f/offload-counters/reason/worker-policy": "1",
+  ".🧬semio/🦑️repo/⚡️cache/implementation/a7ae03855ae56110/current.json": "{\"version\":1,\"entry\":\"🧰️framework/🛍️products/🦑️repo/🚪️entry/🟦️.ts\",\"digest\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"loader\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"bytes\":100,\"files\":5,\"promotedAtMs\":1700000000123,\"previous\":[]}",
+  ".🧬semio/🦑️repo/⚡️cache/implementation/a7ae03855ae56110/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.seal.json": "{\"version\":1,\"entry\":\"🧰️framework/🛍️products/🦑️repo/🚪️entry/🟦️.ts\",\"digest\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"loader\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"createdAtMs\":5,\"changes\":{\"previous\":null,\"added\":1,\"removed\":0,\"changed\":0,\"paths\":[\"a\"]},\"validation\":{\"syntaxFiles\":1,\"syntaxMilliseconds\":2,\"loadMilliseconds\":null},\"tree\":null}",
+  ".🧬semio/🦑️repo/⚡️cache/implementation/a7ae03855ae56110/blocked.json": "{\"version\":1,\"entry\":\"🧰️framework/🛍️products/🦑️repo/🚪️entry/🟦️.ts\",\"atMs\":99,\"rows\":[{\"path\":\"x/y/z.ts\",\"line\":3,\"column\":4,\"message\":\"boom\"},{\"path\":\"w.ts\",\"line\":1,\"column\":1,\"message\":\"two\"}],\"tree\":null,\"transient\":false}",
+  ".🧬semio/🦑️repo/⚡️cache/implementation/a7ae03855ae56110/promotions.jsonl": "{\"atMs\":1,\"added\":1,\"removed\":2,\"changed\":3}\n{\"atMs\":9,\"added\":4,\"removed\":5,\"changed\":6}\n",
+  ".🧬semio/🦑️repo/⚡️cache/implementation/stray/current.json": "{\"version\":1,\"entry\":\"x\"}"
+ },
+ "expected": {
+  "generation": {
+   "generation": {
+    "number": 7,
+    "built": {
+     "kind": "delta",
+     "dirty": 2
+    },
+    "owners": 3,
+    "implementation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "publishedAtMs": 0,
+    "verified": {
+     "atMs": 123456,
+     "covered": 9,
+     "count": 3
+    }
+   }
+  },
+  "bazel": {
+   "bazel": {
+    "slotPrefix": "bazel-slot-",
+    "slots": [
+     {
+      "slot": "d10",
+      "pid": null,
+      "treeMegabytes": null,
+      "key": "0123456789abcdef",
+      "usedAt": 1
+     },
+     {
+      "slot": "s1",
+      "pid": null,
+      "treeMegabytes": null,
+      "key": "0123456789abcdef",
+      "usedAt": 1700000000000,
+      "session": "0123456789ab.claude",
+      "agent": "agent-1"
+     },
+     {
+      "slot": "s2",
+      "pid": null,
+      "treeMegabytes": null
+     }
+    ]
+   }
+  },
+  "offload": {
+   "offload": {
+    "local": 1,
+    "fleet": 1,
+    "builds": [
+     {
+      "pid": 1,
+      "local": 1,
+      "fleet": 1
+     }
+    ],
+    "out": 3,
+    "refused": 1,
+    "fellBack": 2,
+    "reasons": {
+     "worker-policy": 1,
+     "no-idle-machine": 2
+    },
+    "spool": {
+     "depth": 2,
+     "bound": 0
+    }
+   }
+  },
+  "sealed": {
+   "sealed": {
+    "mode": "sealed",
+    "entries": [
+     {
+      "entry": "🦑️repo/🚪️entry",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "files": 5,
+      "bytes": 100,
+      "promotedAtMs": 1700000000123,
+      "fresh": null,
+      "changed": 0,
+      "blocked": {
+       "atMs": 99,
+       "rows": 2,
+       "first": "y/z.ts:3:4 boom"
+      },
+      "last": {
+       "atMs": 9,
+       "added": 4,
+       "removed": 5,
+       "changed": 6
+      }
+     }
+    ]
+   }
+  }
+ }
+}

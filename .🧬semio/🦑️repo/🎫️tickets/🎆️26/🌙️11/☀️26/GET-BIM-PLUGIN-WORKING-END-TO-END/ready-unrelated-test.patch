@@ -1,0 +1,35 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🔣️.json
+@@ -3,6 +3,12 @@
+     "name": "matching physical success",
+     "exit": 0,
+     "change": "none",
++    "result": "applied"
++  },
++  {
++    "name": "unrelated workspace drift",
++    "exit": 0,
++    "change": "unrelated",
+     "result": "applied"
+   },
+   {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🟦️.ts
+@@ -60,6 +60,7 @@
+     f.original.state.write({...state,stages:{...state.stages,tools:{...state.stages.tools!,doneMs:999}}});
+    }
+    if(row.change==="digest")writeFileSync(f.input,"changed");
++   if(row.change==="unrelated")writeFileSync(join(f.root,"unrelated-input"),"changed");
+    const result=await f.launch(await f.ports(plan),plan[0]!);
+    const physical=f.original.state.read().stages.workspace;
+    observations.push([row.name,result.attribution??null,physical!==undefined]);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🐍️.py
+@@ -2,6 +2,6 @@
+ import sys
+ 
+ for case in json.load(sys.stdin):
+-    proven = case["exit"] == 0 and case["change"] == "none"
++    proven = case["exit"] == 0 and case["change"] in ("none", "unrelated")
+     result = "applied" if proven else "unproven" if case["exit"] == 0 else None
+     print(json.dumps([case["name"], result, proven]))

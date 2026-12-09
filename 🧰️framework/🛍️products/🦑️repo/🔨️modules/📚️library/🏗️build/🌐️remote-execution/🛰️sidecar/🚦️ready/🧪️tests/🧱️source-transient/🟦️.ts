@@ -47,6 +47,8 @@ const cases:{lines:string[];root:string;want:boolean}[]=[
  {lines:["error[E0308]: mismatched types"],root,want:false},
  {lines:["the ReferenceError: x is not defined was logged by a user script"],root,want:false},
  {lines:["Internal error: Authorizer sources changed while the authorizer bundle was built, it is not published: 🧰️framework/x/🟦️.ts"],root,want:true},
+ {lines:["SyntaxError: Export named 'isSqliteBusyV1' not found in module 'C:\\semio\\🧰️framework\\📦️packages\\🟦️typescript\\⚙️runtime\\🗃️sqlite\\🟦️.ts'."],root:"C:\\semio",want:true},
+ {lines:["SyntaxError: Export named 'x' not found in module 'D:\\elsewhere\\x.ts'."],root:"C:\\semio",want:false},
 ];
 test("the source-transient classification equals an independent Python implementation",()=>{
  const expected=oracle("classify",cases.map(row=>({lines:row.lines,root:row.root,patterns:P.sourceTransientPatterns})));

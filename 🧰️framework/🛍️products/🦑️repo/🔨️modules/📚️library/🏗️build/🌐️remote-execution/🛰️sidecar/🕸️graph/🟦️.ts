@@ -59,11 +59,11 @@ export async function runGraph(context:RemoteExecutionSidecarContextV1):Promise<
  if(settings===undefined)return;
  const client=graphFleetClientV1(settings,{fetch:remoteCacheFetchV1(environment,{root:context.root})}),store=environment.SEMIO_FLEET_STORE_ROOT,steerDirectory=machinePathV1(context.root,".cache","f","graph-server"),costPath=ownerCostPathV1(context.root);
  const readInput=(reason:"request"|"refresh",signal:AbortSignal|undefined):GraphReadInputV1=>({command:graphServerCommandV1(environment),cwd:context.root,environment,reason,signal,language,steerDirectory,costPath,capacityWait:graphReadCapacityProbeV1(environment),say:context.write,onWave:row=>uploader?.wave(row),diagnose:async input=>describeGraphReadStallV1({rootPid:input.pid,entries:readGraphLeaseEntriesV1(environment),view:await readRemoteExecutionHostViewV1(environment).catch(()=>undefined),nowMs:Date.now(),silentMilliseconds:input.silentMilliseconds,lastOutput:input.lastOutput,language,tree:await measureReadTreeV1(input.pid).catch(()=>undefined)}),measure:async pid=>readMemorySampleV1(await measureReadTreeV1(pid),pid,await readRemoteExecutionHostViewV1(environment).catch(()=>undefined)),directory:steerDirectory});
- const infer=async(reason:"request"|"refresh",signal:AbortSignal|undefined,published:readonly string[]=[]):Promise<WantedInferV1>=>{
+ const infer=async(reason:"request"|"refresh",signal:AbortSignal|undefined,published:readonly string[]=[],megabytes?:number):Promise<WantedInferV1>=>{
   if(published.length>0)context.write(wantedTextV1("continuing",language,{count:published.length}));
   await awaitGraphReadLeasesV1({blockers:()=>graphReadBlockersV1({entries:readGraphLeaseEntriesV1(environment),prefixes:policy.leaseResourcePrefixes,ownPid:process.pid,nowMs:Date.now()}),language,say:context.write,signal});
   if(signal?.aborted)return{ok:false,status:1,seconds:0,generation:null,detail:"stopped"};
-  return inferGraphReadV1(readInput(reason,signal));
+  return inferGraphReadV1({...readInput(reason,signal),...megabytes===undefined?{}:{memoryMegabytes:megabytes}});
  };
  const adopt=(signal:AbortSignal|undefined)=>adoptGraphReadV1(readInput("refresh",signal));
  const serving=(await readRemoteExecutionHostViewV1(environment)).host.totalMegabytes>=policy.serveTotalMegabytes;

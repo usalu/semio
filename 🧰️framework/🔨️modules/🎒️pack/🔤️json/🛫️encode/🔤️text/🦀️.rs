@@ -5,12 +5,30 @@ use semio_framework_value::paged::Utf8Text;
 pub enum ArtifactCanonicalJsonText<'a> {
     Contiguous(&'a str),
     Native(&'a (dyn Utf8Text + Sync)),
+    Octets(ArtifactCanonicalOctetSource<'a>),
+}
+
+/// 🫳️ Octets lent to the canonical text cursor, which presents them as one padded base64 literal.
+#[derive(Clone, Copy)]
+pub enum ArtifactCanonicalOctetSource<'a> {
+    Slice(&'a [u8]),
+    Source(&'a dyn semio_framework_value::ByteReadSource),
+}
+
+impl ArtifactCanonicalOctetSource<'_> {
+    pub fn byte_len(self) -> usize {
+        match self { Self::Slice(bytes) => bytes.len(), Self::Source(source) => source.byte_len() }
+    }
+    pub fn read_bytes(self, offset: usize, output: &mut [u8]) -> usize {
+        match self { Self::Slice(bytes) => semio_framework_value::ByteReadSource::read_bytes(bytes, offset, output), Self::Source(source) => source.read_bytes(offset, output) }
+    }
 }
 
 impl std::fmt::Debug for ArtifactCanonicalJsonText<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Contiguous(text) => formatter.debug_tuple("Contiguous").field(text).finish(),
+            Self::Octets(source) => formatter.debug_struct("Octets").field("bytes", &source.byte_len()).finish(),
             Self::Native(text) => formatter.debug_struct("Native").field("bytes", &text.text_bytes()).field("chunks", &text.text_chunk_count()).finish(),
         }
     }
@@ -24,6 +42,15 @@ impl ArtifactCanonicalJsonText<'_> {
     pub fn next_byte(self, chunk: &mut usize, offset: &mut usize) -> Result<Option<u8>, &'static str> {
         match self {
             Self::Contiguous(text) => { let Some(byte) = text.as_bytes().get(*offset) else { return Ok(None); }; *offset += 1; Ok(Some(*byte)) }
+            Self::Octets(source) => {
+                let group = *offset / 4;
+                let mut raw = [0u8; 3];
+                let count = source.read_bytes(group * 3, &mut raw);
+                if count == 0 { return Ok(None); }
+                let word = semio_framework_value::bytes::base64_word(&raw[..count]);
+                *offset += 1;
+                Ok(Some(word[(*offset - 1) % 4]))
+            }
             Self::Native(text) => {
                 if text.text_bytes() == 0 || *chunk >= text.text_chunk_count() { return Ok(None); }
                 let body = text.text_chunk(*chunk).ok_or("canonical-edit.native-text-chunk-missing")?;

@@ -326,7 +326,7 @@ pub fn render_component_scene_step(
                 return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
             }
             let progress = advance_raster_composite(scene);
-            if cursor.observe_external_progress(progress.completed).is_err() {
+            if cursor.observe_external_sample(progress.stage, progress.generation, progress.completed, progress.total, progress.done).is_err() {
                 return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
             }
             if !progress.done {

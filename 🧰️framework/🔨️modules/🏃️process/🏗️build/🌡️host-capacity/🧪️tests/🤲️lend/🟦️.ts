@@ -7,7 +7,9 @@ import {sqliteHostOracleV1} from "../🔮️sqlite/🟦️.ts";
 
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,maximumQuiet:fixture.policy.maximumQuiet}});
 type World=(typeof fixture.worlds)[number];
-const plain=<T>(value:T):T=>JSON.parse(JSON.stringify(value));
+/** 🧹️ The decision without its `trace`, which has its own vectors: the Python oracles of these worlds decide the verdict, the reason and the megabytes.
+ * @see ../🔼️upgrade/🟦️.ts */
+const plain=<T>(value:T):T=>JSON.parse(JSON.stringify(value,(key,each)=>key==="trace"?undefined:each)) as T;
 const view=(world:World)=>{const lent=lendHostHoldersV1(policy,world.ledger as HostGrantV1[],world.queue as HostWaiterV1[],world.nowMs);return plain({ledger:lent.ledger,waiters:lent.waiters,lentWaiters:lent.lentWaiters,lent:Object.fromEntries(lent.lent)});};
 const named=(prefix:string)=>fixture.worlds.find(world=>world.name.startsWith(prefix))!;
 const evaluate=(world:World)=>plain(evaluateHostCapacityV1(policy,world.host as HostSampleV1,world.ledger as HostGrantV1[],world.queue as HostWaiterV1[],world.nowMs));
@@ -28,7 +30,7 @@ test("The decision on the view equals the recursive SQLite oracle: the lent requ
   if(lent.lentWaiters.length===0)continue;
   const free={...world.host,availableMegabytes:world.host.totalMegabytes},unpriced=lent.ledger.map(grant=>({...grant,reservedMegabytes:0,observedMegabytes:0}));
   const first=sqliteHostOracleV1(policy,{name:world.name,host:free as HostSampleV1,ledger:unpriced as HostGrantV1[],queue:lent.lentWaiters.map(waiter=>({...waiter,request:Object.fromEntries(Object.entries(waiter.request).filter(([key])=>key!=="elastic"))})) as HostWaiterV1[],nowMs:world.nowMs});
-  expect(first.decisions,world.name).toEqual(plain(decideHostCapacityV1(policy,free as HostSampleV1,unpriced as HostGrantV1[],lent.lentWaiters as HostWaiterV1[],world.nowMs).decisions));
+  expect(plain(first.decisions),world.name).toEqual(plain(decideHostCapacityV1(policy,free as HostSampleV1,unpriced as HostGrantV1[],lent.lentWaiters as HostWaiterV1[],world.nowMs).decisions));
   compared++;
  }
  expect(compared).toBeGreaterThan(30);

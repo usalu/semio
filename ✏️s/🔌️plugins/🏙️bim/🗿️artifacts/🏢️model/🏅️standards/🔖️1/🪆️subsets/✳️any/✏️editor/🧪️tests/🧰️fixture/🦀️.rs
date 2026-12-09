@@ -62,6 +62,25 @@ pub fn room() -> ModelSnapshot {
     snapshot
 }
 
+/// 🧱️ [`room`] with its walls replaced by `columns` times `rows` walls on the ground storey, a cell of four metres each: three metres of horizontal wall where `row + column` divides by three, else a three metre vertical one one metre in, so
+/// the walls cross their neighbours and a storey of five thousand walls is as dense as one of fifty.
+pub fn lattice(columns: usize, rows: usize) -> ModelSnapshot {
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis;
+    let mut snapshot = room();
+    let template = snapshot.walls.values().next().cloned().expect("the room has walls");
+    snapshot.walls.cold_clear();
+    for row in 0..rows {
+        for column in 0..columns {
+            let (x, y) = (column as f64 * 4.0, row as f64 * 4.0);
+            let mut wall = template.clone();
+            wall.storey = "st-ground".into();
+            wall.axis = if (row + column) % 3 == 0 { Axis::Line { start: Point2 { x, y }, end: Point2 { x: x + 3.0, y } } } else { Axis::Line { start: Point2 { x: x + 1.0, y: y - 1.0 }, end: Point2 { x: x + 1.0, y: y + 2.0 } } };
+            snapshot.walls.cold_insert(format!("w-{row:03}-{column:03}"), wall);
+        }
+    }
+    snapshot
+}
+
 const TABLE: &str = include_str!("../../../🧪️tests/🧫️fixtures/💡️inferences/🧬️families/🪑️table/📸️snapshot/🔣️.json");
 
 /// 🛋️ The demo room (walls, storeys) with the families of the table fixture (a table, three profiles, a broken generic one) and a basin (plumbing, one parameter `width`, one cuboid).
@@ -176,6 +195,12 @@ impl Rig {
 
     pub fn mv(&mut self, x: f64, y: f64) -> Step {
         self.send(ToolEvent::Move(self.pointer(x, y, Modifiers::default())))
+    }
+
+    /// 🧵️ Sends one coalesced batch of pointer moves in order, as `canvasPointerMove` carries them; every mutation of the answer is applied to the rig's model.
+    pub fn trail(&mut self, samples: &[[f64; 2]]) -> Step {
+        let events: Vec<ToolEvent> = samples.iter().map(|[x, y]| ToolEvent::Move(self.pointer(*x, *y, Modifiers::default()))).collect();
+        self.drive(|session, context| session.advance_path(context, &events))
     }
 
     pub fn up(&mut self, x: f64, y: f64) -> Step {

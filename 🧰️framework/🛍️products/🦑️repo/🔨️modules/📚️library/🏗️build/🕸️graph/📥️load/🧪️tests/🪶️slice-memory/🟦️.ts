@@ -149,3 +149,19 @@ test("a slice worker holds the declared memory after its first owner, and after 
  expect(result.releasedMegabytes,"megabytes after the host released the caches").toBeLessThan(maximumReleasedMegabytes);
  expect(result.firstOwnerObjects,"heap objects after the first owner").toBeLessThan(maximumObjects);
 },280_000);
+
+test("a slice worker stays within the declared heap after one owner and after four owners, so a regression of the bounded slice read fails here",()=>{
+ const{owner,stride,owners,maximumFirstMegabytes,maximumLastMegabytes,maximumGrowthAfterSecondMegabytesPerOwner,maximumReleasedMegabytes}=budget.ownerSeries;
+ const run=spawnSync(process.execPath,[fileURLToPath(new URL("./🔭️owners/🟨️.mjs",import.meta.url)),String(owner),String(stride)],{encoding:"utf8",timeout:540_000,env:{...process.env,PROBE_OWNERS:String(owners),SEMIO_TEST_ARTIFACT_DIR:process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()}});
+ expect(run.status,run.stderr.slice(-400)).toBe(0);
+ const result=JSON.parse(run.stdout.trim().split("\n").at(-1)!) as {skipped?:string;series:{rows:number;megabytes:number}[];releasedMegabytes:number};
+ if(result.skipped!==undefined)return;
+ report("ownerSeries",result);
+ expect(result.series.length,"owners read").toBe(owners);
+ expect(result.series[0]!.rows,"rows of the first owner").toBeGreaterThan(0);
+ expect(result.series[0]!.megabytes,"megabytes after the first owner").toBeLessThan(maximumFirstMegabytes);
+ expect(result.series.at(-1)!.megabytes,"megabytes after the last owner").toBeLessThan(maximumLastMegabytes);
+ const growth=(result.series.at(-1)!.megabytes-result.series[1]!.megabytes)/(owners-2);
+ expect(growth,"megabytes each owner after the second adds").toBeLessThan(maximumGrowthAfterSecondMegabytesPerOwner);
+ expect(result.releasedMegabytes,"megabytes after the host released the caches").toBeLessThan(maximumReleasedMegabytes);
+},560_000);

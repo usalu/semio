@@ -8,6 +8,8 @@ export type LocalHubStartDataV1=Readonly<{port?:number;capture?:boolean;credenti
 export type LocalHubHostEventV1="run-start"|"run-close"|"accept"|"settle"|"stop"|"close";
 export type LocalHubHostStateV1=Readonly<{phase:"open"|"closing"|"closed";runs:number;pending:number;births:number}>;
 export type LocalHubRetainedSourceV1=Readonly<{root:string;digest:string}>;
+/** 🗃️ Restricts a private Host to its schema-declared SQLite backend. */
+export function isolatedLocalHubEnvironmentV1(backend:unknown,environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{if(validateJsonSchemaSubset(schema.definitions.IsolatedBackend,backend,schema).length)throw Error("Closed isolated Hub backend required");const policy=schema.definitions.IsolatedSqliteEnvironment.const,result={...environment};for(const key of Object.keys(result))if(policy.removed.includes(key)||policy.prefixes.some(prefix=>key.startsWith(prefix)))delete result[key];result.OS_HUB_STORAGE_BACKEND=policy.storage;result.OS_HUB_DIRECTORY_BACKEND=policy.directory;return result;}
 /** 🧾️ Captures source identity DATA without issuing Host or snapshot authority. */
 export function captureLocalHubRetainedSourceV1(value:unknown):LocalHubRetainedSourceV1{if(validateJsonSchemaSubset(schema.definitions.RetainedSource,value,schema).length)throw Error("Finite retained Hub source identity required");const source=value as LocalHubRetainedSourceV1;return Object.freeze({root:source.root,digest:source.digest});}
 /** 📏️ Returns finite immutable lifecycle policy DATA without issuing a Host. */

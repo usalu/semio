@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {P,aborted} from "../../🧱️guards/🟨️.mjs";
 
 /** 🧾️ Adds finite whole-graph projection rows to the same generation the writer is publishing. */
@@ -10,7 +11,7 @@ export async function publishGenerationAssemblyV1({stream,authority,owners,proje
   bytes+=chunk.length;
   if(bytes>P.maximumAssemblyBytes)return false;
   chunks.push(chunk);
-  return true;
+  return createHash("sha256").update(chunk).digest("hex");
  };
  const expand=projects=>{
   for(const reference of authority.references(projects)){
@@ -24,16 +25,18 @@ export async function publishGenerationAssemblyV1({stream,authority,owners,proje
    for(const [name,project] of Object.entries(projects)){
     aborted(signal);
     const offset=bytes;
-    if(!record({kind:"member",name,fragment:owners[name].fragment,project}))throw unavailableAssembly;
-    projectFrames?.member(name,offset,bytes-offset);
+    const digest=record({kind:"member",name,fragment:owners[name].fragment,project});
+    if(!digest)throw unavailableAssembly;
+    projectFrames?.member(name,offset,bytes-offset,digest);
    }
   });
  }catch(error){aborted(signal);if(error===unavailableAssembly||error?.code==="closure-missing")return;throw error;}
  const {dependencies,externalNodes,unavailable}=await stream.finish();
- if(!record({kind:"end",dependencies,namedInputs:authority.namedInputs,externalNodes,unavailable}))return;
+ const endOffset=bytes,endDigest=record({kind:"end",dependencies,namedInputs:authority.namedInputs,externalNodes,unavailable});
+ if(!endDigest)return;
  aborted(signal);
  const current=await authority.registry();
  if(current?.registry!==witness.registry||current?.registrySource!==witness.registrySource)return;
  const retained=await keep(Buffer.concat(chunks,bytes));
- return{sha256:retained.digest,bytes:retained.bytes,...witness,...projectFrames?.value?{projectFrames:projectFrames.value}:{},...inventories.size?{inventories:[...inventories.keys()].sort().map(key=>inventories.get(key))}:{}};
+ return{sha256:retained.digest,bytes:retained.bytes,end:{offset:endOffset,length:bytes-endOffset,sha256:endDigest},...witness,...projectFrames?.value?{projectFrames:projectFrames.value}:{},...inventories.size?{inventories:[...inventories.keys()].sort().map(key=>inventories.get(key))}:{}};
 }

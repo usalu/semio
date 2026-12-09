@@ -574,6 +574,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     async fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
     }
+    /// 🌱️ Chooses the initial local selection after a document opens.
+    fn document_open_selection() -> Option<fn(&Self::Snapshot) -> Option<semio_plugin_decl_emission::InteractionWrite>> {
+        None
+    }
     async fn paste_operations(_doc: &ArtifactView<'_, Self::Snapshot>, _fragment: &ClipboardFragment, _placement: &PastePlacement) -> Result<Vec<Self::Mutation>, ClipboardError> {
         Ok(Vec::new())
     }

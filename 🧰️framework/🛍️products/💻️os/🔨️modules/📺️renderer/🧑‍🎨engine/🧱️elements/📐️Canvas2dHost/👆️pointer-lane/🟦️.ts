@@ -52,6 +52,8 @@ export type CanvasPointerGestureLane = GestureSampleLaneV1<CanvasPointerSample, 
  *     `samples` (`[x, y][]`, oldest first) carry the whole batch and whose `x`/`y` stay the LAST sample,
  *     so a guest that ignores `samples` keeps today's semantics with fewer calls;
  *   - `begin` / `end` are discrete and ordered behind every owed sample — an `end` never overtakes a move;
+ *   - a stalled batch never queues stale moves: it holds the newest `GESTURE_LANE_MAX_BATCH_V1` samples (latest wins), so the
+ *     guest sees where the pointer is, not where it was seconds ago;
  *   - a cancel (pointer left the canvas, capture lost) is `canvasPointerUp { cancelled: true }`, never a
  *     forged release;
  *   - every command carries `worldX`/`worldY` (its sample's world position) and a move its `worldSamples`
@@ -82,6 +84,7 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
         }
       }
     },
+    overflow: "newest",
     onFault: (error) => console.warn(`canvas2d gesture lane: ${error instanceof Error ? error.message : String(error)}`),
   });
 }

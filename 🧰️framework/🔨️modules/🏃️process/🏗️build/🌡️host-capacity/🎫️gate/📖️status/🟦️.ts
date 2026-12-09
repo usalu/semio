@@ -2,7 +2,7 @@ import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "
 import {processIdentityForPidV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
-import {readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
+import {readDarwinBootTimeV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
 import {closeSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {homedir,uptime} from "node:os";
 import {isAbsolute,join} from "node:path";
@@ -14,6 +14,7 @@ import {currentHostProbeV1,readHostSampleV1,type HostSampleRecordV1} from "../..
 import {hostDeclarationKeyV1} from "../../🪞️profile/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import type {HostCapacityPortsV1} from "../📋️contract/🟦️.ts";
+import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const;
 
@@ -26,22 +27,31 @@ export function hostCapacityDirectoryV1(environment:Readonly<Record<string,strin
 }
 
 
-const bootAnchors=new Map<string,HostBootAnchorV1>();
+const bootAnchors=new Map<string,Readonly<{anchor:HostBootAnchorV1;stamp:number}>>();
 const readBootAnchor=(value:unknown):HostBootAnchorV1|undefined=>{const row=value as Partial<HostBootAnchorV1>|undefined;return Number.isSafeInteger(row?.bootAtMs)&&Number.isSafeInteger(row?.uptimeMs)?{bootAtMs:row!.bootAtMs!,uptimeMs:row!.uptimeMs!}:undefined;};
-/** ⚓️ The boot instant of the grants in `directory`: read from the anchor of the boot (see `hostBootAnchorV1`), written when this is the first process of the boot, and kept for the life of this process, so the wall clock is read once and never moves it. */
+/** ⚓️ The boot instant of the grants in `directory`: read from the anchor of the boot (see `hostBootAnchorV1`), written when this is the first process of the boot, and kept while the anchor file is the one this process saw (its modification stamp), so the wall clock is read once and never moves it, yet a long-lived process follows a repair by the native gate (`LedgerTransaction::reconcile_boot`) instead of reclaiming live native grants against a boot that no longer exists. */
 export function hostBootAtV1(directory:string,nowMs:number,uptimeMs:number=Math.floor(uptime()*1000),persist=true):number{
- let anchor=bootAnchors.get(directory);
- if(anchor===undefined){
-  const path=join(directory,protocol.bootFile),stored=readBootAnchor(readJson(path));
-  anchor=hostBootAnchorV1(stored,nowMs,uptimeMs);
-  if(persist&&anchor!==stored)try{writeJson(path,anchor);}catch{}
-  if(persist)bootAnchors.set(directory,anchor);
- }
+ const path=join(directory,protocol.bootFile),known=bootAnchors.get(directory);
+ if(known!==undefined&&known.stamp===modified(path))return known.anchor.bootAtMs;
+ const stored=readBootAnchor(readJson(path)),anchor=hostBootAnchorV1(stored,nowMs,uptimeMs);
+ if(persist&&anchor!==stored)try{writeJson(path,anchor);}catch{}
+ if(persist)bootAnchors.set(directory,{anchor,stamp:modified(path)});
  return anchor.bootAtMs;
 }
 
+/** 🥾️ Uses the native physical boot epoch for new Darwin grants while retaining the shared anchor for ledger liveness. */
+export function hostGrantBootAtV1(directory:string,nowMs:number):number{return readDarwinBootTimeV1()??hostBootAtV1(directory,nowMs);}
+
 /** 🫀️ Whether the holder of a grant, waiter or lock lives: pid and, for records that carry it (every grant and waiter), creation time. */
 export const alive=(pid:number,startMs?:number):boolean=>processRecordAliveV1(pid,startMs);
+
+/** 🧍️ Reads the exact identity of the process requesting a capacity lease. */
+export function requesterOfV1(environment:Readonly<Record<string,string|undefined>>):HostWaiterV1["requester"]{
+ const match=/^([1-9][0-9]{0,15}):([1-9][0-9]{0,15})$/u.exec(environment[protocol.requesterEnvironment]??"");
+ if(!match)return undefined;
+ const requester={pid:Number(match[1]),startMs:Number(match[2])};
+ return isHostCapacityV1("Requester",requester)?requester:undefined;
+}
 
 /** 🪪️ The `startMs` a record written on behalf of `pid` carries: its creation time, read from the process table for another process (throws when that process is gone). */
 export const holderStartV1=(pid:number):Readonly<{startMs:number}>=>({startMs:processIdentityForPidV1(pid).startMs});
@@ -128,6 +138,7 @@ export function liftPreviousFormatGrantV1(value:unknown,format:number|undefined,
  return isHostCapacityV1("Grant",row)?row as HostGrantV1:undefined;
 }
 
+/** 📋️ Reads the active ledger and charges a warden-adopted process through its exact explicit grant while that grant remains active. */
 export function readGrants(directory:string,now:number,policy:HostCapacityPolicyV1,startOf:(pid:number)=>number|undefined=processStartMillisecondsV1,signal?:AbortSignal,reclaim=true):HostGrantV1[]{
  const rows:HostGrantV1[]=[],boot=hostBootAtV1(directory,now,undefined,reclaim);
  for(const name of names(directory,"grants",{retry:{signal}})){
@@ -150,7 +161,9 @@ export function readGrants(directory:string,now:number,policy:HostCapacityPolicy
   if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:currentOwner(grant),nowMs:now,bootAtMs:boot,modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant));
   else if(reclaim)reclaimStale(path,modifiedAtMs);
  }
- return rows;
+ const owner=(grant:HostGrantV1)=>`${grant.bootAtMs}:${grant.pid}:${grant.startMs}`;
+ const explicit=new Set(rows.filter(grant=>grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined).map(owner));
+ return rows.filter(grant=>grant.operation!=="unadmitted-run"||grant.foreign!==undefined||!explicit.has(owner(grant)));
 }
 
 export type HostTopMarkV1=Readonly<{target:string;atMs:number}>;
@@ -167,7 +180,7 @@ async function updateTopMarksV1<T>(directory:string,now:number,plan:(live:readon
  const {preparePersistentPhysicalLockV1}=await import("../../../../🔒️leases/📁️physical/🟦️.ts"),writer=preparePersistentPhysicalLockV1(join(directory,protocol.topMarksLockFile)),deadline=performance.now()+protocol.topMarksLockWaitMilliseconds;
  try{
   while(!writer.tryLock()){
-   signal?.throwIfAborted();if(performance.now()>=deadline)throw Error("Host priority writer is busy / Die Host-Priorisierung ist belegt");
+   signal?.throwIfAborted();if(performance.now()>=deadline)throw refuseProcessV1("failed","build.host-priority-writer-is-busy");
    await new Promise(resolve=>setTimeout(resolve,12));
   }
   signal?.throwIfAborted();writer.verify();
@@ -200,7 +213,7 @@ export function readWaiters(directory:string,now:number,policy:HostCapacityPolic
   const path=join(directory,"queue",name),modifiedAtMs=modified(path),value=readJson(path);
   if(!isHostCapacityV1("Waiter",value)){if(reclaim&&now-modifiedAtMs>policy.wait.lockStaleMilliseconds)reclaimStale(path,modifiedAtMs);continue;}
   const waiter=value as HostWaiterV1;
-  if(alive(waiter.pid,waiter.startMs)&&now-modifiedAtMs<=stale)rows.push(waiter);
+  if(alive(waiter.pid,waiter.startMs)&&now-modifiedAtMs<=stale&&(!waiter.requester||alive(waiter.requester.pid,waiter.requester.startMs)))rows.push(waiter);
   else if(reclaim)reclaimStale(path,modifiedAtMs);
  }
  return applyHostTopMarksV1(rows,readHostTopMarksV1(directory,now).map(row=>row.target));
@@ -217,9 +230,12 @@ export async function currentSample(directory:string,policy:HostCapacityPolicyV1
  return record.host;
 }
 
+/** ⏱️ How old a cached host sample a status read accepts (and the sample it takes is kept for the next reader): the probes of the host (open files, attached images, process table) take minutes on a loaded machine, and a status is information, not an admission, so every reader within this age shares one probe instead of each paying for its own. */
+export const statusSampleMaximumAgeMillisecondsV1=15000;
+
 /** 🚥️ Reads the gate without joining its queue: the sample, the live grants, the waiters and what the next request would get. */
 export async function readHostCapacityStatusV1(options:HostCapacityPortsV1&Readonly<{directory:string;policy:HostCapacityPolicyV1;control:ResourceLeaseControl;environment?:Readonly<Record<string,string|undefined>>}>):Promise<HostCapacityStatusV1>{
- const now=options.now??Date.now,directory=requireMaterializedPathV1(options.directory),host=await currentSample(directory,options.policy,options.control,options,options.environment,false);
+ const now=options.now??Date.now,directory=requireMaterializedPathV1(options.directory),host=await currentSample(directory,{...options.policy,wait:{...options.policy.wait,sampleMaximumAgeMilliseconds:Math.max(options.policy.wait.sampleMaximumAgeMilliseconds,statusSampleMaximumAgeMillisecondsV1)}},options.control,options,options.environment,true);
  const missing=<T>(read:()=>T[]):T[]=>{try{return read();}catch(error){if(absentV1(error))return[];throw error;}};
  const grants=missing(()=>readGrants(directory,now(),options.policy,undefined,options.control.signal,false)),waiters=missing(()=>readWaiters(directory,now(),options.policy,options.control.signal,false));
  return Object.freeze({host,grants,waiters,evaluation:evaluateHostCapacityV1(options.policy,withUnmanagedHostV1(host,grants),grants,waiters,now())});

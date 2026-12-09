@@ -769,27 +769,7 @@ impl<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'st
             return Err((DurableOwnedGroupDecisionError::InvalidOutcome,self));
         }
         let decision_pack = self.decision_pack.take().expect("decision admission retains its exact pack");
-        let decision_sha256 = self.decision.decision_sha256.clone();
-        let visibility_owner = semio_os_vcs::ArtifactGroupVisibilityOwner::new();
-        let visibility = visibility_owner.view();
-        Ok(DurableOwnedThreeStoreCommitV1 {
-            parent: Some(self.parent),
-            drawing: Some(self.drawing),
-            value: Some(self.value),
-            decision: Some(self.decision),
-                        decision_retirement:None,output_retirement:None,journal_birth_effect:Default::default(),journal_birth_demand:None,journal_birth_work:None,journal_birth_failure:None,journal_birth_refused:false,lease_publication_settling:false,receipt_handoff:None,journal_receipt_started:false,journal_commit_started:false,journal_commit_settling:false,invalid_receipt_retirement:None,journal_receipt_invalid:false,invalid_receipt_turn_started:false,journal_absence_started:false,abort_transition_settling:false,abort_transition_started:false,
-decision_pack: Some(decision_pack),
-            decision_sha256,
-            visibility_owner: Some(visibility_owner),
-            visibility: Some(visibility),
-            journal: None,
-            receipt: None,
-            phase: DurableOwnedThreeStoreCommitPhaseV1::StagingParent,
-            recovery_committed: false,
-            cancel_requested: false,
-            cancel_forwarded: false,
-            journal_close_started: false,
-        })
+        Ok(DurableOwnedThreeStoreCommitV1::begin(self.parent, self.drawing, self.value, self.decision, Some(decision_pack), None))
     }
 
     pub(super) fn begin_retained_recovery(self, receipt: DurableOwnedGroupJournalReceiptV1) -> Result<DurableOwnedThreeStoreCommitV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>, DurableOwnedGroupDecisionError> {
@@ -797,26 +777,6 @@ decision_pack: Some(decision_pack),
         if receipt.decision_sha256 != self.decision.decision_sha256 || receipt.anchor_sha256 != self.decision.anchor_sha256 || receipt.transaction_id == 0 {
             return Err(DurableOwnedGroupDecisionError::InvalidHash);
         }
-        let decision_sha256 = self.decision.decision_sha256.clone();
-        let visibility_owner = semio_os_vcs::ArtifactGroupVisibilityOwner::new();
-        let visibility = visibility_owner.view();
-        Ok(DurableOwnedThreeStoreCommitV1 {
-            parent: Some(self.parent),
-            drawing: Some(self.drawing),
-            value: Some(self.value),
-            decision: Some(self.decision),
-                        decision_retirement:None,output_retirement:None,journal_birth_effect:Default::default(),journal_birth_demand:None,journal_birth_work:None,journal_birth_failure:None,journal_birth_refused:false,lease_publication_settling:false,receipt_handoff:None,journal_receipt_started:false,journal_commit_started:false,journal_commit_settling:false,invalid_receipt_retirement:None,journal_receipt_invalid:false,invalid_receipt_turn_started:false,journal_absence_started:false,abort_transition_settling:false,abort_transition_started:false,
-decision_pack: None,
-            decision_sha256,
-            visibility_owner: Some(visibility_owner),
-            visibility: Some(visibility),
-            journal: None,
-            receipt: Some(receipt),
-            phase: DurableOwnedThreeStoreCommitPhaseV1::StagingParent,
-            recovery_committed: true,
-            cancel_requested: false,
-            cancel_forwarded: false,
-            journal_close_started: false,
-        })
+        Ok(DurableOwnedThreeStoreCommitV1::begin(self.parent, self.drawing, self.value, self.decision, None, Some(receipt)))
     }
 }

@@ -105,3 +105,30 @@ Deleted tests: none. Deleted helpers: `fixture_issued_turn`, `decode_outcomes`, 
 - The default test authority is the native frame-root grant (`NativeFrameRootPolicyV1::initiating_event`: 33554432 items, 512 MiB copy, 67108864 fuel). The earlier 32 KiB copy grant is smaller than the mock slot's context copy, so admission never became ready and the Kernel would continue forever.
 - `shard_original_identity_loans_...`: the identity tests also now expect the 65536-byte first chunk to be released when the second chunk grows the buffer (`released + birth.released == requested`), since `append_bytes` reserves before it asks the observer.
 - Executor suspend/resume/cancel inputs are one-envelope grants: a bare `Envelope` frame has no issued budget and is never executed.
+
+## 6. Final verification (2026-12-06)
+Host: 16 GB, one gate run at a time. Logs under `🗑️generated/relay-final-*.log`.
+
+### Fixes made for compile and test rot (not part of crossing batching)
+- `semio-plugin-host-test-component-refusal` and `semio-plugin-host-test-component`: sqlite snapshot impls ported to the current `ArtifactSqliteSnapshotHost` (extra `output` slot, record/raw helpers; Count keeps plain `{"count":N}` text and unwrapped binary); both empty `Mutation` types gained `original_decoded_operation_receiving!` and `artifact_persisted_encoded_binary_operation!` (`semio_os_kernel::`).
+- Shard `ShardOutcome::OriginalCall` decoder read a hard-coded 136-byte fixed call; `OriginalActorFixedReceipt` is 144. It now uses the receipt's own length.
+- `semio-framework-actor-job-publication` dev-dependency: `semio-framework-async` with feature `entrypoint` (the crossing-codec test needs `block_on`).
+- post-turn-relay `original_unit_flow` tests: caller turns use `refreshed_turn`; the per-turn grant is `4096 + SourceJsonEncoder::minimum_birth_metadata_copy_bytes()` and the fixture stock is `grant * FIXTURE_TURN_BOUND + birth_copy_bytes()` (`FIXTURE_TURN_BOUND = 2*4096`, defined in `🎟️unit/🌱️canonical.rs`, the module mounted as `original_unit_flow`). Cause of the original four failures: the finite fixture stock was drained after the first slice (slice 1 spends ~6.7 KB), so the encoder saw a per-turn shortfall and answered `Ok(false)` forever. That `Ok(false)` is correct for a reissuing Kernel; `assert!(ready)` already fails loudly.
+- Decision (one line): no stock-refusal inside `OriginalJobFixtureCaller::refreshed_turn`; seven workspace tests pass `..stock` as the per-turn grant and rely on clamping.
+
+### Results
+| Set | Result |
+|---|---|
+| (a) shard lib | 4 passed, 0 failed (a13) |
+| (a) post-turn-relay `original_unit_flow` | a18: 5 of 7 pass, both input tests pass; borrowed `flow.phase == Begin` and job `terminal_is_empty` still failing (probes prepared, rerun blocked by the sealed-tool partition bug) |
+| (a) shard-laws | 62 passed, 27 failed (a13); pre-existing drift, owned by the shard test driver agent |
+| (a) shard-executor | 10 passed, 5 failed (a13); pre-existing drift, owned by the shard test driver agent |
+| (a) guest-laws | not run: the `semio-plugin-host-test-component` wasm fixture build needs about 3.7 GB and the memory guard kills it (exit 143) on this 16 GB host; not our code |
+| (b) publication | green, incl. `a_publication_turn_codec_round_trips_its_crossing_count` (b2) |
+| (b) vocabulary | green (b2) |
+| (b) actor | 10 failures (2 lib wire-turn diagnostics, 6 park `original-owned-async-turn`, 2 `original-retained-receiving`); delegated to `actor-crate-test-repair.md` |
+| (c) wgpu kernel-runtime `check --tests` | not yet run |
+
+### Pre-existing drift versus ours
+- Shard-laws and shard-executor failures: the shard now emits `ShardOutcome::OriginalCall { continuation: true }` per stage (admission, dispatch, retirement) and waits for a Kernel-issued next input (`epoch + 1`, grant = previous remaining, fuel = previous remaining fuel, via `ContinueOriginalCall`); the tests assume one `Turn` per input and empty `Grant` frames (the one-envelope check dates from 2026-10-18). Not caused by `crossings`. Our crossing-batching tests pass except `a_live_pump_records_its_crossing_count_in_the_publication_turn`, which is blocked by the same spawn/replay-seed helper drift.
+- No test was deleted.

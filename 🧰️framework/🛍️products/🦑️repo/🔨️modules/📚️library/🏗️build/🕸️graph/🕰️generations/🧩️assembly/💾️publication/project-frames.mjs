@@ -19,9 +19,9 @@ export function projectFrameIndexV1(owners,budget,signal){
    const neighbors=[...new Set(owner.edges.map(edge=>edge.target).filter(target=>target==="*"||Object.hasOwn(owners,target)))].sort();
    put(owner.name,{neighbors});
   },
-  member(name,offset,length){
+  member(name,offset,length,sha256){
    aborted(signal);
-   if(frames&&Object.hasOwn(frames,name))put(name,{...frames[name],offset,length});
+   if(frames&&Object.hasOwn(frames,name))put(name,{...frames[name],offset,length,sha256});
   },
   get value(){return frames;}
  };

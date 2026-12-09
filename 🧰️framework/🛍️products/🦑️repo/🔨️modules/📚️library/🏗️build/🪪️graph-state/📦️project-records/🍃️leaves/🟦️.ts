@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{createHash,randomBytes}from"node:crypto";
 import{mkdirSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{availableParallelism}from"node:os";
@@ -57,7 +58,7 @@ export async function adoptLeavesV1(input:Readonly<{client:GraphFleetClientV1;po
 export function leafPortWithDirectPutV1(port:ClosurePortV1):ClosurePortV1{
  return{...port,async put(namespace,key,bytes){
   try{await port.put(namespace,key,bytes);if(port.size(namespace,key)!==undefined)return;}catch{}
-  if(createHash("sha256").update(bytes).digest("hex")!==key)throw Error("Leaf content differs from its name: "+key);
+  if(createHash("sha256").update(bytes).digest("hex")!==key)throw refuseBuildV1("invalid","graph-state.leaf-content-differs-from-its-name",{key:String(key)});
   const directory=port.directory(namespace),temporary=join(directory,"~"+randomBytes(8).toString("hex"));
   mkdirSync(directory,{recursive:true});
   try{writeFileSync(temporary,bytes,{flag:"wx"});renameSync(temporary,join(directory,key+".json"));}finally{rmSync(temporary,{force:true});}
@@ -71,6 +72,6 @@ export function stagedLeafPortV1(staging:string,base:ClosurePortV1|undefined):Cl
   directory:namespace=>base?.directory(namespace)??join(staging,namespace),
   size:(namespace,key)=>{try{const row=statSync(staged(namespace,key));if(row.isFile())return row.size;}catch{}return base?.size(namespace,key);},
   read:async(namespace,key)=>{try{return await readFile(staged(namespace,key));}catch{}return base?.read(namespace,key);},
-  put:async(namespace,key,bytes)=>{if(base===undefined)throw Error("No store to put a leaf into");await base.put(namespace,key,bytes);}
+  put:async(namespace,key,bytes)=>{if(base===undefined)throw refuseBuildV1("failed","graph-state.no-store-to-put-a-leaf-into");await base.put(namespace,key,bytes);}
  };
 }

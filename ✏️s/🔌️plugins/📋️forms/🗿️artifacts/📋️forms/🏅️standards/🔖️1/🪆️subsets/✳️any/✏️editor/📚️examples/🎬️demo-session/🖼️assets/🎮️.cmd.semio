@@ -1,2 +1,13 @@
 semio forms.forms.cmd v1
+# Demo session: load the demo form, retitle it, then add a step with two questions
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  updateForm title="Building Component"
+  addStep
+  addQuestion kind=text
+  addQuestion kind=boolean
+]
+actor=example
+started="0"

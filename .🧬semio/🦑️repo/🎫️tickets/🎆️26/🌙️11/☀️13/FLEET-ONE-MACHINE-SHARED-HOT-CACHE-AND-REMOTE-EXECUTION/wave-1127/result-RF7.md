@@ -1,0 +1,23 @@
+ready to land: RX3f, FX2a, FX2b, FX2c, TH3a, RB5a, SC2s1b (queue head in this order, precheck OK in the real queue at 03:3x; AP1d2 follows)
+
+# RF7 result (12/08): refusals of B234149 restaged
+
+Cause of the "stale" refusals: B234149 ran on the sealed OLD tool (AP4: land read snapshot bytes), plus live moved (peer landings and in-flight B021526/B021830). Every stage was rebased 3-way onto the **simulated pre-landing state** (`precheck/conflicts.py --tip <id>`: live + in-flight + earlier queued stages), bases = that state's sha256, `base/` blobs refreshed, atomic writes. Scripts: `T/🧰️scripts/RF7/` (`rebase.py`, `rebase_tip.py`, `resolve.py`, `proofrun.sh`, `queuewrite.py`).
+
+| Stage | Cause | Resolution | Proof |
+|---|---|---|---|
+| RX3f | stale schema, ready, land json (partly AP1a2's apply) + `chain-conflict:agent@CS2d` | rebased (ready schema/ts, land json + schema, agent, replica, client; clean 3-way). Order vs CS2d: RX3f goes FIRST, no dep on CS2d. CS2d itself now has its own `conflict:agent` against live (a landing at 02:07 changed the agent file), so it needs a restage by its owner anyway; restaging CS2d onto RX3f is cheaper than the reverse. A first attempt (RX3f on CS2d's tree + dep CS2d) was undone | typecheck 0 own errors; 4 test files 30 pass (8+4+3+15) |
+| FX2a/b/c | `ready`, `schema`, `worker` chain conflicts | FX2a re-based on RX3f's new tree and on the tip (replica, worker); FX2b on the tip (policy json, checkout-test tests/worker; the sidecar `scheduler` line was a real conflict: tip's `machinePathV1(...)` kept, the stage's `pinsPath` added); FX2c unchanged vs the tip; chain FX2a -> FX2b -> FX2c kept | typecheck 0 own errors; tests green except the known live-red "fleet load exposes only the optional physical available memory" (cooldown, fails on live too, see result-FX2.md) |
+| TH3a | `texts`, `gates` chain-conflict@TH1a | rebased onto RX3f's tree and the tip (land json, texts, gates, schema); order: TH3a BEFORE TH1a (TH1a is itself stale on live: gates/texts/batch, owner must restage onto TH3a after this) | typecheck passed; fleet-circuit test 7 pass |
+| RB5a | real `conflict:tests` (death-note tests) | death-note source 3-way clean; death-note test file hand-merged (imports unioned with live's `stopRequestDirectoryV1`, both tests kept, shared closing); baseline rebased on tip | typecheck passed (4 files); tests 17 + 3 pass |
+| SC2s1b | red: not the stage's own fault on the typecheck side; two real causes | (1) its `graph/load` copy was written against an older loader; rebasing onto live gives the new `openProgressOwnerCheckpointV1` loader without the stale `openSelectedOwnerCheckpointV1` import (typecheck TS2724 and the build laws test import error gone); (2) the live loader gained `readSealedSelectedGraphV1`, which reads the registry with the bare `root`: the stage's own test "every registry read ... never the bare workspace" fails. Fixed at the root: the sealed selected read returns undefined when the read is bound to a cut (`!buildGraphGenerationReadV1(options)`) and reads the registry through `buildGraphAuthorityRootV1(root,options.sourceRoot)`. The `pending-save` test of the cumulative run belongs to M2c, not to SC2s1b | typecheck: only the 40 live-red ledger errors (owner-checkpoint 35, forgotten-paths 3, owner-isolation 1, snapshot read test 1); route test 3 pass, build tests 5 pass. Re-queued as `SC2s1b` (line existed no more; SC2s2 depends on it) |
+
+## Queue (03:3x)
+`RX3f FX2a FX2b FX2c TH3a RB5a SC2s1b` at head, then AP1d2. Deps kept: FX2a RX3f; FX2b FX2a; FX2c FX2b,FX2a; TH3a TP1c,TH2a,RX3f.
+
+## Findings / knock-on
+- Live `ready/🧪️tests/🟦️.ts` has a broken region (lines ~466-478, `});writeFileSync(...)` spliced after a test), written 00:56 right after B234149; it fixed itself later (the later typecheck no longer reports TS1128). Probably a bad `--rebase` merge from the old tool (AP4 root cause); worth the AP4 audit of "Rebased ... (3-way merge)" landings.
+- Newly chain-conflicting because RX3f/TH3a move to the head: FQ2a/FQ3b/FQ3d (agent file, chain already blocked on FQ1a2/PN1d), RX1e (`remote@PS1a`), TG5 (`gates@TH3a`), TG4 (`baseline@RB5a`, already conflicting with AP5b). Owners restage onto the new trees.
+- CS2d: own `conflict:agent` since the 02:07 live change; not restaged here.
+- Typecheck of the union shows 60 errors in files none of the seven stages touch (graph owner-checkpoint tests, ready test files TS2769 expect typing, `agent/🎟️lease` vs the worker's `RemoteExecutionReserveV1`: type moved by an in-flight stage); zero in staged files.
+- Host at load 70-80: one stage overlay took 15-30 min; the `--tip` run sometimes returned no `bases.json` under load (retry / `--tipdir` worked).

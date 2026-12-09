@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "id": "library-process",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "cargo.actual-qualified-cargo-reader-handoff-required": {
+      "en": "Actual qualified Cargo reader handoff required",
+      "de": "Tatsächliche qualifizierte Cargo-Reader-Übergabe erforderlich"
+    },
+    "cargo.compiler-lane-must-settle-before-artifact-consumption": {
+      "en": "Compiler lane must settle before artifact consumption",
+      "de": "Compiler-Lane muss vor der Artefaktnutzung abgeschlossen sein"
+    },
+    "cargo.published-cargo-artifact-differs-from-its-actual": {
+      "en": "Published Cargo artifact differs from its actual producer",
+      "de": "Veröffentlichtes Cargo-Artefakt weicht von seinem tatsächlichen Erzeuger ab"
+    },
+    "cargo.produced-cargo-artifact-source-plan-changed-before": {
+      "en": "Produced Cargo artifact Source plan changed before handoff",
+      "de": "Source-Plan des erzeugten Cargo-Artefakts vor der Übergabe geändert"
+    },
+    "cargo.actual-produced-cargo-artifact-identity-required": {
+      "en": "Actual produced Cargo artifact identity required",
+      "de": "Tatsächliche Identität des erzeugten Cargo-Artefakts erforderlich"
+    },
+    "cargo.declared-cargo-artifact-storereceipt-output-required": {
+      "en": "Declared Cargo artifact StoreReceipt output required",
+      "de": "Deklarierte StoreReceipt-Ausgabe des Cargo-Artefakts erforderlich"
+    },
+    "cargo.actual-declared-cargo-artifact-target-required": {
+      "en": "Actual declared Cargo artifact target required",
+      "de": "Tatsächliches deklariertes Cargo-Artefaktziel erforderlich"
+    },
+    "cargo.closed-declared-cargo-acquisition-arguments-required": {
+      "en": "Closed declared Cargo acquisition arguments required",
+      "de": "Geschlossene deklarierte Cargo-Beschaffungsargumente erforderlich"
+    },
+    "cargo.original-declared-cargo-acquisition-selection-required": {
+      "en": "Original declared Cargo acquisition selection required",
+      "de": "Ursprüngliche deklarierte Cargo-Beschaffungsauswahl erforderlich"
+    },
+    "cargo.original-declared-cargo-acquisition-caller-required": {
+      "en": "Original declared Cargo acquisition caller required",
+      "de": "Ursprünglicher deklarierter Cargo-Beschaffungsaufrufer erforderlich"
+    },
+    "cargo.canonical-cargo-artifact-owner-escaped-its-project": {
+      "en": "Canonical Cargo artifact owner escaped its project",
+      "de": "Kanonischer Eigentümer des Cargo-Artefakts hat sein Projekt verlassen"
+    },
+    "cargo.actual-owned-cargo-artifact-manifest-required": {
+      "en": "Actual owned Cargo artifact manifest required",
+      "de": "Tatsächliches eigenes Cargo-Artefaktmanifest erforderlich"
+    },
+    "cargo.project-relative-cargo-artifact-manifest-required": {
+      "en": "Project-relative Cargo artifact manifest required",
+      "de": "Projektrelatives Cargo-Artefaktmanifest erforderlich"
+    },
+    "cargo.closed-declared-cargo-artifact-product-required": {
+      "en": "Closed declared Cargo artifact product required",
+      "de": "Geschlossenes deklariertes Cargo-Artefaktprodukt erforderlich"
+    },
+    "cargo.closed-declared-cargo-artifact-selection-required": {
+      "en": "Closed declared Cargo artifact selection required",
+      "de": "Geschlossene deklarierte Cargo-Artefaktauswahl erforderlich"
+    },
+    "cargo.produced-executable-changed-during-observation": {
+      "en": "Produced executable changed during observation",
+      "de": "Erzeugte ausführbare Datei hat sich während der Beobachtung geändert"
+    },
+    "cargo.produced-executable-grew-during-observation": {
+      "en": "Produced executable grew during observation",
+      "de": "Erzeugte ausführbare Datei ist während der Beobachtung gewachsen"
+    },
+    "cargo.actual-produced-executable-extent-required": {
+      "en": "Actual produced executable extent required",
+      "de": "Tatsächliche Ausdehnung der erzeugten ausführbaren Datei erforderlich"
+    },
+    "cargo.declared-executable-absent-from-actual-cargo-capture": {
+      "en": "Declared executable absent from actual Cargo capture",
+      "de": "Deklarierte ausführbare Datei fehlt in der tatsächlichen Cargo-Erfassung"
+    },
+    "cargo.owned-cargo-provenance-roots-required": {
+      "en": "Owned Cargo provenance roots required",
+      "de": "Eigene Cargo-Herkunftswurzeln erforderlich"
+    },
+    "cargo.actual-consumed-cargo-profile-required-for-broker": {
+      "en": "Actual consumed Cargo profile required for broker history",
+      "de": "Tatsächlich verwendetes Cargo-Profil für den Broker-Verlauf erforderlich"
+    },
+    "cargo.cargo-inspection-output-disagrees-with-its-isolated": {
+      "en": "Cargo inspection output disagrees with its isolated request",
+      "de": "Ausgabe der Cargo-Inspektion widerspricht ihrer isolierten Anfrage"
+    },
+    "cargo.cargo-inspection-child-ended-from": {
+      "en": "Cargo inspection child ended from {signal}",
+      "de": "Cargo-Inspektions-Kindprozess endete durch {signal}"
+    },
+    "cargo.cargo-inspection-configuration-source-changed": {
+      "en": "Cargo inspection configuration Source changed",
+      "de": "Source der Cargo-Inspektionskonfiguration geändert"
+    },
+    "cargo.cargo-inspection-requires-a-contained-configuration": {
+      "en": "Cargo inspection requires a contained configuration",
+      "de": "Cargo-Inspektion erfordert eine eingeschlossene Konfiguration"
+    },
+    "cargo.cargo-inspection-configuration-source-required": {
+      "en": "Cargo inspection configuration Source required",
+      "de": "Source der Cargo-Inspektionskonfiguration erforderlich"
+    },
+    "cargo.cargo-inspection-original-build-mode-changed": {
+      "en": "Cargo inspection Original build mode changed",
+      "de": "Original-Build-Modus der Cargo-Inspektion geändert"
+    },
+    "cargo.exact-cargo-inspection-original-grant-required": {
+      "en": "Exact Cargo inspection Original grant required",
+      "de": "Exakte Original-Zusage der Cargo-Inspektion erforderlich"
+    },
+    "cargo.exact-live-cargo-inspection-grant-and-physical": {
+      "en": "Exact live Cargo inspection grant and physical request required",
+      "de": "Exakte aktive Cargo-Inspektionszusage und physische Anfrage erforderlich"
+    },
+    "cargo.cargo-inspection-changed-since-its-physical-disk": {
+      "en": "Cargo inspection changed since its physical disk admission",
+      "de": "Cargo-Inspektion seit ihrer physischen Datenträgerzulassung geändert"
+    },
+    "cargo.cargo-inspection-disk-admission-retired": {
+      "en": "Cargo inspection disk admission retired",
+      "de": "Datenträgerzulassung der Cargo-Inspektion zurückgezogen"
+    },
+    "cargo.actual-cargo-inspection-observation-required": {
+      "en": "Actual Cargo inspection observation required",
+      "de": "Tatsächliche Cargo-Inspektionsbeobachtung erforderlich"
+    },
+    "cargo.provisional-cargo-receipt-digest-differs": {
+      "en": "Provisional Cargo receipt digest differs",
+      "de": "Digest des vorläufigen Cargo-Belegs weicht ab"
+    },
+    "cargo.original-cargo-child-receipt-owner-required": {
+      "en": "Original Cargo child receipt owner required",
+      "de": "Ursprünglicher Eigentümer des Cargo-Kindprozess-Belegs erforderlich"
+    },
+    "cargo.cargo-receipt-transport-digest-differs": {
+      "en": "Cargo receipt transport digest differs",
+      "de": "Transport-Digest des Cargo-Belegs weicht ab"
+    },
+    "cargo.bounded-private-cargo-reply-required": {
+      "en": "Bounded private Cargo reply required",
+      "de": "Begrenzte private Cargo-Antwort erforderlich"
+    },
+    "cargo.successful-cargo-child-required": {
+      "en": "Successful Cargo child required",
+      "de": "Erfolgreicher Cargo-Kindprozess erforderlich"
+    },
+    "cargo.cargo-receipt-object-required": {
+      "en": "Cargo receipt object required",
+      "de": "Cargo-Beleg-Objekt erforderlich"
+    },
+    "cargo.bounded-physical-cargo-receipt-required": {
+      "en": "Bounded physical Cargo receipt required",
+      "de": "Begrenzter physischer Cargo-Beleg erforderlich"
+    },
+    "cargo.physical-cargo-receipt-directory-required": {
+      "en": "Physical Cargo receipt directory required",
+      "de": "Physisches Cargo-Beleg-Verzeichnis erforderlich"
+    },
+    "cargo.absolute-cargo-receipt-directory-required": {
+      "en": "Absolute Cargo receipt directory required",
+      "de": "Absolutes Cargo-Beleg-Verzeichnis erforderlich"
+    },
+    "cargo.matching-successful-cargo-receipt-required": {
+      "en": "Matching successful Cargo receipt required",
+      "de": "Passender erfolgreicher Cargo-Beleg erforderlich"
+    },
+    "cargo.closed-cargo-receipt-request-required": {
+      "en": "Closed Cargo receipt request required",
+      "de": "Geschlossene Cargo-Beleganfrage erforderlich"
+    },
+    "cargo.complete-successful-cargo-invocation-observation-require": {
+      "en": "Complete successful Cargo invocation observation required",
+      "de": "Vollständige Beobachtung eines erfolgreichen Cargo-Aufrufs erforderlich"
+    },
+    "cargo.cargo-invocation-observation-closed": {
+      "en": "Cargo invocation observation closed",
+      "de": "Beobachtung des Cargo-Aufrufs geschlossen"
+    },
+    "cargo.shared-scheduler-source-proof-changed-or-executable": {
+      "en": "Shared scheduler source proof changed or executable is stale",
+      "de": "Gemeinsamer Scheduler-Quellnachweis geändert oder ausführbare Datei veraltet"
+    },
+    "cargo.invalid-repository-cargo-launch": {
+      "en": "Invalid repository Cargo launch {definition}: {errors}",
+      "de": "Ungültiger Cargo-Start des Repositorys {definition}: {errors}"
+    },
+    "cargo.cargo-packages-belong-to-different-workspaces-run": {
+      "en": "Cargo packages {value} belong to different workspaces ({value2}); run each workspace separately",
+      "de": "Die Cargo-Pakete {value} gehören zu verschiedenen Workspaces ({value2}); jeden Workspace einzeln ausführen"
+    },
+    "cargo.cargo-package-is-defined-in-workspaces-select": {
+      "en": "Cargo package {ambiguous} is defined in {size} workspaces ({value}); select one with --manifest-path",
+      "de": "Das Cargo-Paket {ambiguous} ist in {size} Workspaces definiert ({value}); eines mit --manifest-path wählen"
+    },
+    "cargo.one-issued-exact-cargo-manifest-selection-required": {
+      "en": "One issued exact Cargo manifest selection required",
+      "de": "Eine ausgestellte exakte Cargo-Manifest-Auswahl erforderlich"
+    },
+    "cargo.original-exact-cargo-dependency-manifest-required": {
+      "en": "Original exact Cargo dependency manifest required",
+      "de": "Ursprüngliches exaktes Cargo-Abhängigkeitsmanifest erforderlich"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+ "en": {
+  "never": "graph: this machine holds no sealed generation of the whole workspace, and a question about every project never starts the hours of inference it would need. Ask about one project (repo show project <name>), or start the whole read on purpose (repo graph --graph-policy fresh).",
+  "project": "graph: this machine holds no sealed generation of the workspace to answer @semio/x from, and a question about one project under graph policy current never starts the inference that would seal one. Start the whole read on purpose (repo graph --graph-policy fresh)."
+ },
+ "de": {
+  "never": "Graph: Diese Maschine hat keine versiegelte Generation des ganzen Arbeitsbereichs, und eine Frage über alle Projekte startet nie die stundenlange Ableitung, die sie bräuchte. Frage nach einem Projekt (repo show project <Name>) oder starte das ganze Lesen absichtlich (repo graph --graph-policy fresh).",
+  "project": "Graph: Diese Maschine hat keine versiegelte Generation des Arbeitsbereichs, aus der @semio/x beantwortet werden könnte, und eine Frage nach einem Projekt unter der Graph-Richtlinie current startet nie die Ableitung, die eine versiegelte Generation erzeugen würde. Starte das ganze Lesen absichtlich (repo graph --graph-policy fresh)."
+ }
+}

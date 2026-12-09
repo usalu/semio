@@ -67,7 +67,10 @@
     {
       "sourceOwner": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",
       "packageName": "@semio-tech/s-spatial-kernel-semio-session",
-      "wasmBaseName": "semio_session"
+      "wasmBaseName": "semio_session",
+      "id": "spatial-session",
+      "delivery": "published",
+      "variants": ["cad"]
     },
     {
       "sourceOwner": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🔨️modules/🧠️lsp/📦️packages/🦀️rust",

@@ -10,7 +10,7 @@
      "arguments": [
       "run",
       "a:dev",
-      "--lang=en"
+      "--language=en"
      ],
      "grant": "g1"
     },
@@ -82,7 +82,7 @@
      "arguments": [
       "run",
       "a:test",
-      "--lang=en"
+      "--language=en"
      ],
      "grant": "g1"
     },
@@ -91,7 +91,7 @@
      "arguments": [
       "run",
       "a:test",
-      "--lang=de",
+      "--language=de",
       "--dry-run"
      ],
      "grant": "g2"

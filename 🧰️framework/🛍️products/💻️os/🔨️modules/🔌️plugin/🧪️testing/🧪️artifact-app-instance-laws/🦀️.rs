@@ -104,7 +104,7 @@ pub use paired_apps_history_and_convergence_laws::{
     assert_transaction_rollback_leaves_state_untouched, assert_two_instances_converge,
     assert_two_registered_instances_converge, assert_two_registered_instances_converge_with_members,
     assert_undo_redo_round_trip, paired_apps, paired_registered_apps,
-    paired_registered_apps_boxed_with_members, paired_registered_apps_with_members, settle_history_verb, settle_history_verb_as, settle_reserved_action_as,
+    paired_registered_apps_boxed_with_members, paired_registered_apps_with_members, settle_history_verb, settle_history_verb_as, settle_reserved_action_as, try_settle_history_verb,
 };
 
 #[path = "🪧️pane-smoke-law/🦀️.rs"]
@@ -115,7 +115,7 @@ pub use pane_smoke_law::{assert_pane_smoke_by_example, PaneSmokeLanguage, PANE_S
 mod declared_verb_probing;
 pub use declared_verb_probing::{
     agent_preview, assert_declared_verbs_honour_their_declarations,
-    dispatch_addressed_fixture_on_original, probe_agent_lane, probe_declared_verbs,
+    dispatch_addressed_fixture_on_original, dispatch_command_fixture_on_original, probe_agent_lane, probe_declared_verbs,
     observe_registered_fixture_app, render_registered_fixture_app, render_registered_fixture_app_over, DeclaredVerbBoot, DeclaredVerbOwner,
 };
 

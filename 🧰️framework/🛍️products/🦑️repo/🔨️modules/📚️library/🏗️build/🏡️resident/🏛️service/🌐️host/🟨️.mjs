@@ -25,6 +25,7 @@ import {describeHostReasonV1} from "../../../../../../../../🔨️modules/🏃�
 import {createHostReloadV1} from "../../🔄️reload/🟨️.mjs";
 import {claimHostWardenSubjectV1,releaseHostWardenClaimV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {READY_SLICE_REPORT_POLICY_V1} from "../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 /** 🏃 Whether a build or test run of this service's own checkout (`root`) still holds a live capacity grant (its row is touched by the run's heartbeat and names a working directory inside the checkout): the service hosts the cache endpoint of that run, so a silent run, a long test suite that prints nothing, is not idle time, and the service must outlive it. A run of another checkout of the machine never keeps it: a fleet worker always holds some grant, and counting those kept every idle lane service alive for days. `directory` replaces the grant directory in tests.
  * @see ../../🧪️tests/🏃️run-in-flight/🟦️.ts */
 export async function runInFlightV1(root,{directory,at=Date.now()}={}){
@@ -68,6 +69,14 @@ const validateReply=validatorV1("PlanReply");
  * @see ../../🧪️tests/🔀️supersession-drain/🟦️.ts */
 export const supersededDrainDueV1=({supersededSinceMs,nowMs,lastProgressMs,lastActivityMs=nowMs,connections,inFlight,graceMilliseconds,stallMilliseconds,idleConnectionMilliseconds=Infinity})=>supersededSinceMs!==undefined&&nowMs-supersededSinceMs>=graceMilliseconds&&(connections===0&&inFlight===0||connections>0&&inFlight===0&&nowMs-Math.max(supersededSinceMs,lastActivityMs)>=idleConnectionMilliseconds||inFlight>0&&nowMs-Math.max(supersededSinceMs,lastProgressMs)>=stallMilliseconds);
 
+/** 💓 Whether the descriptor of a service is stamped again: when its busy count changed, or while it is busy and its newest progress tick is more than `heartbeatMilliseconds` newer than the last stamp. A draining service stamps like a running one, because a younger generation ends a busy predecessor whose stamp is stale (`olderBusyServiceV1`).
+ * @see ../../🧪️tests/🔀️supersession-drain/🟦️.ts */
+export const descriptorStampDueV1=({busy,lastBusy,lastTickAt,stampedAt,heartbeatMilliseconds})=>busy!==lastBusy||busy>0&&lastTickAt>stampedAt+heartbeatMilliseconds;
+
+/** 🚰️ Whether a draining service cuts its plans in flight now and hands them over: at once when no connection awaits an answer (the plans have no consumer, the service that follows continues from the persisted checkpoints and memo rows, so nothing is lost by cutting and a stuck read would otherwise hold its memory until the stall bound), otherwise a reload only after `stallMilliseconds` without an original work observation and anything else after `graceMilliseconds`.
+ * @see ../../🧪️tests/🚰️drain-consumers/🟦️.ts */
+export const drainCutDueV1=({reload,nowMs,beganMs,lastProgressMs,consumers,stallMilliseconds,graceMilliseconds=5000})=>consumers===0||(reload?nowMs-Math.max(beganMs,lastProgressMs)>=stallMilliseconds:nowMs-beganMs>=graceMilliseconds);
+
 /** 🚨 Another live host service already owns the endpoint. */
 export class HostRunningErrorV1 extends Error{constructor(endpoint){super("A host graph service already listens on "+endpoint);this.name="HostRunningErrorV1";this.code="running";}}
 
@@ -109,14 +118,27 @@ const ownStartMsV1=()=>{try{return ownProcessIdentityV1().startMs;}catch{return 
  * @see ../../🧪️tests/🔀️supersession-drain/🟦️.ts */
 export const sameCheckoutV1=(left,right)=>left?.root!==undefined&&left.root===right?.root&&left.state===right.state;
 
+/** 🧹️ The one sweep where service descriptors are listed: every descriptor `host-<tag>.json` of the runtime directory whose process lives with the start time it recorded, as `{name,other}`; a descriptor whose process is gone (or whose pid a newer process reuses) is removed here, so no reader or starter leaves one behind. An unreadable descriptor is left alone (a service may be writing it), and `keep` names a descriptor never removed.
+ * @see ../../🧪️tests/🧹️descriptor-sweep/🟦️.ts */
+export function liveDescriptorsV1({directory,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory),remove=file=>rmSync(file,{force:true}),keep=undefined}){
+ const found=[];
+ let names=[];try{names=list();}catch{return found;}
+ for(const name of names){
+  if(!/^host-[0-9a-f]{12}\.json$/u.test(name))continue;
+  let other;try{other=read(name);}catch{continue;}
+  let live=false;try{live=Number.isSafeInteger(other?.pid)&&other.pid>1&&exists(other.pid,other.startMs);}catch{}
+  if(live)found.push({name,other});else if(name!==keep)try{remove(join(directory,name));}catch{}
+ }
+ return found;
+}
+
 /** 🥇️ The older service generation of this checkout that is still reading slices (its descriptor says `busy` and its process lives), `undefined` when there is none: a younger generation waits for it before it starts a worker, so one generation at a time works on the graph and no parallel queue forms.
  * @see ../../🧪️tests/🥇️generation-handover/🟦️.ts */
 export function olderBusyServiceV1({directory,tag,since,identity,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory),nowMs=Date.now(),staleMilliseconds=HOST_POLICY_V1.predecessorStaleMilliseconds,reap=undefined}){
  try{
-  for(const name of list()){
-   if(!/^host-[0-9a-f]{12}\.json$/u.test(name)||name==="host-"+tag+".json")continue;
-   const other=read(name);
-   if(sameCheckoutV1(identity,other.identity)&&other.startedAt<since&&other.busy>0&&exists(other.pid,other.startMs)){
+  for(const{name,other}of liveDescriptorsV1({directory,alive:exists,read,list,keep:"host-"+tag+".json"})){
+   if(name==="host-"+tag+".json")continue;
+   if(sameCheckoutV1(identity,other.identity)&&other.startedAt<since&&other.busy>0){
     if(nowMs-Math.max(Number(other.progressAt)||0,Number(other.startedAt)||0)>staleMilliseconds){reap?.(other,name);continue;}
     return{pid:other.pid,busy:other.busy};
    }
@@ -135,13 +157,9 @@ export function reapStalePredecessorV1(other,name,{directory,alive:exists=alive,
  * @see ../../⌨️command/🌐️host/🟨️.mjs */
 export function liveServicesV1({directory,root,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory)}){
  const found=[];
- try{
-  for(const name of list()){
-   if(!/^host-[0-9a-f]{12}\.json$/u.test(name))continue;
-   let other;try{other=read(name);}catch{continue;}
-   if(other?.identity?.root===root&&Number.isSafeInteger(other.pid)&&other.pid>1&&exists(other.pid,other.startMs))found.push({pid:other.pid,implementation:String(other.implementation??""),startedAt:Number(other.startedAt)||0,busy:Number(other.busy)||0,stopping:other.stopping===true,endpoint:String(other.endpoint??"")});
-  }
- }catch{}
+ for(const{other}of liveDescriptorsV1({directory,alive:exists,read,list})){
+  if(other?.identity?.root===root)found.push({pid:other.pid,implementation:String(other.implementation??""),startedAt:Number(other.startedAt)||0,busy:Number(other.busy)||0,stopping:other.stopping===true,endpoint:String(other.endpoint??"")});
+ }
  return found.sort((left,right)=>right.startedAt-left.startedAt);
 }
 
@@ -149,13 +167,9 @@ export function liveServicesV1({directory,root,alive:exists=alive,read=name=>JSO
  * @see ../../🧪️tests/🧬️generation-cap/🟦️.ts */
 export function liveGenerationsV1({directory,identity,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory)}){
  const found=[];
- try{
-  for(const name of list()){
-   if(!/^host-[0-9a-f]{12}\.json$/u.test(name))continue;
-   let other;try{other=read(name);}catch{continue;}
-   if(sameCheckoutV1(identity,other.identity)&&other.stopping!==true&&typeof other.implementation==="string"&&exists(other.pid,other.startMs))found.push({implementation:other.implementation,pid:other.pid,startedAt:Number(other.startedAt)||0,busy:Number(other.busy)||0});
-  }
- }catch{}
+ for(const{other}of liveDescriptorsV1({directory,alive:exists,read,list})){
+  if(sameCheckoutV1(identity,other.identity)&&other.stopping!==true&&typeof other.implementation==="string")found.push({implementation:other.implementation,pid:other.pid,startedAt:Number(other.startedAt)||0,busy:Number(other.busy)||0});
+ }
  return found.sort((left,right)=>right.startedAt-left.startedAt);
 }
 
@@ -176,7 +190,7 @@ function atomicWrite(path,text,mode=0o600){
 
 /** 💽 Frees spilled slices, oldest first and never the one about to be written, until the directory's device has room for the next slice body; leftover temporary files of failed writes go first. The room comes from the device's own free-space quote, so a small runtime filesystem never fails a write that evicting a stale slice would have admitted. */
 export function makeRoomV1(directory,keep,bytes){
- const entries=readdirSync(directory),free=()=>{const quote=freeSpaceSyncV1(directory);if(quote===undefined)throw Error("Resident slice free space could not be measured");return quote.availableBytes;};
+ const entries=readdirSync(directory),free=()=>{const quote=freeSpaceSyncV1(directory);if(quote===undefined)throw refuseBuildV1("invalid","resident.resident-slice-free-space-could-not-be");return quote.availableBytes;};
  for(const name of entries)if(name.endsWith(".tmp"))rmSync(join(directory,name),{force:true});
  const spilled=entries.filter(name=>name.endsWith(".json")&&name!==keep).map(name=>({name,at:statSync(join(directory,name)).mtimeMs})).sort((a,b)=>a.at-b.at);
  for(const stale of spilled){if(free()>=bytes)break;rmSync(join(directory,stale.name),{force:true});}
@@ -382,7 +396,7 @@ export function createHostServiceV1(options){
    const row={phase,done,total,key:messageKey,fields};job.progress.set(phase,row);
    return Promise.all([...job.clients].map(client=>sendProgress(client,row,observed===true&&phase==="slice")));
   };
-  const finish=outcome=>{for(const client of[...job.clients])client.resolve?.(outcome.error===undefined&&!job.answered.has(client)?{error:Object.assign(new Error("The graph job ended without an answer for this client"),{code:"unanswered"})}:outcome);job.clients.clear();if(jobs.get(key)===job)jobs.delete(key);};
+  const finish=outcome=>{for(const client of[...job.clients])client.resolve?.(outcome.error===undefined&&!job.answered.has(client)?{error:Object.assign(refuseBuildV1("failed","resident.the-graph-job-ended-without-an-answer"),{code:"unanswered"})}:outcome);job.clients.clear();if(jobs.get(key)===job)jobs.delete(key);};
   job.settled=run(job,workspace,frame,progress,indexKey).then(()=>finish({}),error=>finish({error})).then(settleAfterJobV1);
   return job;
  }
@@ -422,6 +436,7 @@ export function createHostServiceV1(options){
       return progress("slice",milliseconds,0,detail===undefined?"host-slice":detail.step===true?(detail.done>detail.total?"host-slice-step-over":"host-slice-step"):"host-slice-detail",{seconds:detail?.step===true?detail.done:Math.round(milliseconds/1000),...detail?{bound:detail.total,phase:detail.phase,done:detail.done,total:detail.total,...detail.reservation===undefined?{}:{reservation:detail.reservation},...detail.leaseWait===undefined?{}:{leaseWait:detail.leaseWait},...detail.running===undefined?{}:{running:detail.running,...detail.decision===undefined?{}:{decision:detail.decision}}}:{},...job.quietNotice!==undefined?{notice:job.quietNotice}:detail?.decision===undefined&&job.notice!==undefined&&Date.now()-job.notice.atMs<NOTICE_MILLISECONDS_V1?{notice:job.notice.decision}:{}},observed);
      };
      const answer=await ports.planner.plan({index:workspace.handle,targets:frame.targets,revision:frame.revision,parent:frame.parent,dirty:frame.dirty,cursor,agent:frame.agent,priority:frame.priority,workspace:workspace.id,root:workspace.root,arguments:frame.arguments,tool:frame.tool,graphPolicy:frame.graphPolicy,grant:frame.grant,owner:frame.owner,snapshot:frame.snapshot,batch:frame.batch,signal:job.controller.signal,progress:reportProgress,wantsReport:()=>subscribers().length>0});
+    if(answer.stats?.seal?.line)log("plan-seal",answer.stats.seal.line);
     planned.computed++;planned.lastMilliseconds=Math.round(performance.now()-started);planned.milliseconds+=planned.lastMilliseconds;planned.captureFiles=answer.stats?.captureFiles??0;planned.captureProbes=answer.stats?.captureProbes??0;planned.unstaged=answer.stats?.unstaged??0;planned.load=answer.stats?.load;
     plan={revision:answer.revision,tasks:answer.tasks,...answer.slice?{slice:spill(answer.slice).ref}:{},...answer.manifest?{manifest:answer.manifest}:{},...answer.pin?{pin:answer.pin}:{}};
     if(!live&&!answer.pin){memo.set(memoKey,plan);while(memo.size>policy.planMemoEntries)memo.delete(memo.keys().next().value);}
@@ -429,12 +444,12 @@ export function createHostServiceV1(options){
    phases.push({phase:"plan",ms:Math.round((performance.now()-started)*1000)/1000});
    workspace.plans++;if(hit&&planHit)counters.hits++;
    const reply={t:"plan-reply",revision:plan.revision,...plan.manifest?{manifest:plan.manifest}:{},...plan.pin?{pin:plan.pin}:{},...plan.slice?{slice:plan.slice}:{},plan:plan.tasks.length>policy.maximumInlinePlanTasks?spill({tasks:plan.tasks}):{tasks:plan.tasks},progress:phases,cacheHits:hit&&planHit?1:0};
-   if(validateReply({...reply,id:1}).length)throw new Error("planner produced an invalid reply: "+validateReply({...reply,id:1})[0]);
+   if(validateReply({...reply,id:1}).length)throw refuseBuildV1("invalid","resident.planner-produced-an-invalid-reply",{validateReply:String(validateReply({...reply,id:1})[0])});
    const bound=client=>ports.planner.bind?ports.planner.bind({root:client.workspace.root,workspace:client.workspace.id,agent:client.frame.agent,reply,signal:job.controller.signal}):undefined;
    for(let pending=[...job.clients];pending.length>0;pending=[...job.clients].filter(client=>!job.answered.has(client)))await Promise.all(pending.map(async client=>{
     job.answered.add(client);
     const own=await bound(client),full={...reply,...own,id:client.frame.id};
-    if(own&&validateReply(full).length)throw new Error("planner bound an invalid reply: "+validateReply(full)[0]);
+    if(own&&validateReply(full).length)throw refuseBuildV1("invalid","resident.planner-bound-an-invalid-reply",{validateReply:String(validateReply(full)[0])});
     return send(client.connection,full);
    }));
   }finally{try{release?.();}finally{releaseWorkspace();}}
@@ -521,8 +536,21 @@ export function createHostServiceV1(options){
 
  const plansInFlight=()=>Math.max(governor.inFlight,[...connections].reduce((count,connection)=>count+connection.requests.size,0));
 
+ let restoring=false;
+ const restoreSocket=()=>{
+  if(restoring||!posix||!listening||closing||existsSync(runtime.endpoint))return;
+  restoring=true;
+  try{preparePrivateDirectoryV1(runtime.directory);const old=server;old.close();server=createServer({allowHalfOpen:false},handleConnection);server.once("error",error=>{restoring=false;log("socket-restore-failed",String(error?.message??error));});server.listen(runtime.endpoint,()=>{try{chmodSync(runtime.endpoint,0o600);}catch{}restoring=false;log("socket-restored",runtime.endpoint);writeDescriptor();});}
+  catch(error){restoring=false;log("socket-restore-failed",String(error?.message??error));}
+ };
+ /** 💓 Keeps the busy count and the progress stamp of the descriptor current: the services that follow read it to tell a working predecessor from a stuck one, so it is stamped by the sweep and, while this service drains, by its own heartbeat. */
+ const stampDescriptor=()=>{
+  const busy=ports.workers?.active?.()??0;
+  if(listening&&descriptorStampDueV1({busy,lastBusy,lastTickAt,stampedAt,heartbeatMilliseconds:5000})){lastBusy=busy;stampedAt=lastTickAt;writeDescriptor(closing);}
+ };
  const sweep=()=>{
   const at=now();
+  restoreSocket();
   if(keeper!==undefined&&!closing){const kept=keeper.tick();if(kept==="restored")log("key-restored",runtime.key);if(listening&&!existsSync(runtime.descriptor))writeDescriptor();}
   for(const workspace of[...workspaces.values()])if(workspace.active===0&&at-workspace.lastUsedAt>policy.workspaceIdleMilliseconds)closeWorkspace(workspace.id);
   const rss=(ports.resident?.rss??(()=>process.memoryUsage().rss))(),governed=(ports.workers?.active?.()??0)>0||governor.inFlight>0||[...workspaces.values()].some(workspace=>workspace.active>0)||[...connections].some(connection=>connection.requests.size>0);
@@ -532,8 +560,7 @@ export function createHostServiceV1(options){
    pool.clear();memo.clear();globalThis.Bun?.gc?.(true);
    if((ports.resident?.rss??(()=>process.memoryUsage().rss))()>idleLimit*1.25)void drainAndExit("memory");
   }
-  const busy=ports.workers?.active?.()??0;
-  if(listening&&(busy!==lastBusy||busy>0&&lastTickAt>stampedAt+5000)){lastBusy=busy;stampedAt=lastTickAt;writeDescriptor(closing);}
+  stampDescriptor();
   supersededSince=newerSibling()?supersededSince??at:undefined;
   if(supersededDrainDueV1({supersededSinceMs:supersededSince,nowMs:at,lastProgressMs:lastProgressAt,lastActivityMs:lastActivity,connections:connections.size,inFlight:plansInFlight(),graceMilliseconds:policy.supersededGraceMilliseconds,stallMilliseconds:policy.reload.drainStallMilliseconds,idleConnectionMilliseconds:policy.supersededIdleConnectionMilliseconds}))void drainAndExit("superseded");
  };
@@ -560,20 +587,23 @@ export function createHostServiceV1(options){
  async function drainAndExit(reason){
   if(closing)return;
   closing=true;log("shutdown",reason);
-  clearInterval(standingTimer);standing?.release();clearInterval(idleTimer);clearInterval(residentTimer);clearInterval(cacheTimer);clearInterval(sweepTimer);clearInterval(reloadTimer);cacheStop.abort(new Error("shutdown"));
+  clearInterval(idleTimer);clearInterval(residentTimer);clearInterval(cacheTimer);clearInterval(reloadTimer);cacheStop.abort(new Error("shutdown"));
+  const heartbeat=setInterval(stampDescriptor,Math.max(50,policy.residentCheckMilliseconds));heartbeat.unref?.();
   if(listening)writeDescriptor(true);
   for(const connection of connections)void send(connection,{t:"notice",kind:"draining",message:text(connection,"shutdown",{})});
   server?.close();
-  const began=now(),cut=()=>reason==="reload"?now()-Math.max(began,lastProgressAt)>=policy.reload.drainStallMilliseconds:now()-began>=5000;
+  const began=now(),awaiting=()=>[...connections].filter(c=>c.requests.size>0).length,cut=()=>drainCutDueV1({reload:reason==="reload",nowMs:now(),beganMs:began,lastProgressMs:lastProgressAt,consumers:awaiting(),stallMilliseconds:policy.reload.drainStallMilliseconds});
   while((governor.inFlight>0||[...connections].some(c=>c.requests.size>0))&&!cut())await new Promise(resolve=>setTimeout(resolve,20));
   const handover=Object.assign(new Error("handover"),{code:"handover",reason}),flushed=performance.now();
   handOverQueued(reason);
   for(const connection of connections)for(const controller of connection.requests.values())controller.abort(reason==="access-denied"?new Error("shutdown"):handover);
   while([...connections].some(connection=>connection.requests.size>0)&&performance.now()-flushed<policy.handoverFlushMilliseconds)await new Promise(resolve=>setTimeout(resolve,10));
+  clearInterval(heartbeat);
   for(const connection of connections)connection.socket.destroy();
   for(const id of[...workspaces.keys()])closeWorkspace(id);
   pool.clear();memo.clear();
   if(listening){if(posix)rmSync(runtime.endpoint,{force:true});rmSync(runtime.descriptor,{force:true});rmSync(runtime.key,{force:true});}
+  clearInterval(standingTimer);standing?.release();clearInterval(sweepTimer);
   closeResolve(reason);onExit(reason);
  }
 

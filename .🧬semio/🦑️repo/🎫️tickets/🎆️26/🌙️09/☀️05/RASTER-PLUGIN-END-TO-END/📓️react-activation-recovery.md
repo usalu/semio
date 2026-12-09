@@ -1,0 +1,7 @@
+# React Activation Recovery
+
+Normal React serve compares every receipt component digest with the current shared module, vendor, shard, and font bytes. A mismatch triggers exactly one reactivation; a remaining mismatch is refused (`🧑‍💻dev/♻️activation/🔄️refresh/🟦️.ts`). A common vendor, shard, or font change can mark every component; changed module bytes can mark an individual component. The mismatch alone does not establish source churn as its cause.
+
+The refresh first checks the entire boot closure for unprepared source or contract verdicts and rebuilds those components, then activates (`🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts:111-119,148`). The standard activation target delegates fresh component reuse to the build cache (`🧑‍💻dev/♻️activation/🚀️launch/🟦️.ts`). Source-cut products are isolated by digest; their completion records require an exact cut and selected roster (`🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts`). Do not copy normal outputs or forge receipts to claim retained proof.
+
+Search of `.cache/f/runs/*/output.log` did not find the runtime refresh message, so its stale IDs and the changed artifact were not independently established. Preserve the active process log and inspect the reported IDs before assigning a root cause. A fresh supported `repo dev playground raster react prototype --source-cut` is an independent pinned-source attempt if the normal path cannot converge; cache reuse is subject to its own cut identity and proof.

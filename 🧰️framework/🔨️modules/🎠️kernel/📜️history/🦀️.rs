@@ -397,7 +397,7 @@ pub struct HistoryPatch {
 }
 
 /// 📢️ Framework-owned EN/DE notices of the store and runtime refusals a dispatch answers outside a history-edit session [Design notes](README.md#source-notes-406).
-pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 13] = [
+pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 14] = [
     ("toolTransaction.open", "A tool is still recording — finish or cancel it first.", "Ein Werkzeug zeichnet noch auf — zuerst abschließen oder abbrechen."),
     ("toolTransaction.unknown", "The tool's recording has already ended.", "Die Aufzeichnung des Werkzeugs ist bereits beendet."),
     ("history.full", "This document's history is full ({n} edits).", "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)."),
@@ -411,6 +411,7 @@ pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 13] = [
     ("history.checkout-waits-for-transaction", "Checkout waits for the running tool to finish recording — try again in a moment.", "Der Checkout wartet, bis das laufende Werkzeug die Aufzeichnung beendet hat — gleich erneut versuchen."),
     ("history.checkout-waits-for-writer", "Checkout waits for the running analysis to finish — try again in a moment.", "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen."),
     ("history.checkout-unchanged", "The document already shows this checkpoint — there is nothing to check out.", "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken."),
+    ("history.nothing-to-commit", "There is nothing to commit — make an edit first.", "Es gibt nichts festzuschreiben — zuerst etwas ändern."),
 ];
 
 /// 🔔️ The `(en, de)` notice of a history-lane refusal `code` ([`HISTORY_NOTICE_LABELS`]); `None` for any other code.
@@ -432,7 +433,7 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 112] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 113] = [
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -537,6 +538,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 112] = [
     ("interaction.domain-undeclared", "This window does not offer the selection domain \"{domain}\".", "Dieses Fenster bietet die Auswahldomäne \"{domain}\" nicht an."),
     ("interaction.granularity-undeclared", "The selection domain does not offer the granularity \"{granularity}\".", "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an."),
     ("interaction.mode-undeclared", "The selection domain does not offer the selection mode \"{mode}\".", "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an."),
+    ("interaction.window-without-selection", "This window has no selection.", "Dieses Fenster hat keine Auswahl."),
     ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),

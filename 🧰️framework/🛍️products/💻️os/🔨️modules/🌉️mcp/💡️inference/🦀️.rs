@@ -21,6 +21,7 @@ use semio_os_mcp_wire::job_registry::job_registry;
 use semio_os_mcp_wire::tool_paging::page_window;
 use semio_os_mcp_wire::protocol::{CallToolResult, ContentBlock, GatewayBackend, InMemoryToolRegistry, Resource, ResourceContent};
 use semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace;
+use semio_os_mcp_routing::routing_and_shell_routed::FIRST_ROUTE_SLOT;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_routing::routing_and_shell_routed::capability_instance_slot;
 

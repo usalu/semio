@@ -1,7 +1,7 @@
 //! 📇️ Projects the exact sealed catalogue supplied by the owning graph reader.
 
 use semio_framework_hash::{hex_lower,Sha256};
-use semio_framework_schema_validator::{JsonValue,OwnedJsonSchemaValidator,SchemaError,ValidationControl};
+use semio_framework_schema_validator::{parse_bounded_buffer,JsonBufferBounds,JsonValue,OwnedJsonSchemaValidator,SchemaError,ValidationControl};
 use serde_json::Value;
 use std::sync::LazyLock;
 
@@ -12,6 +12,20 @@ pub(super) fn validated_document(schema: &OwnedJsonSchemaValidator, source: &str
         SchemaError::Cancelled => 130,
         _ => 2,
     })
+}
+
+/// 🧭️ Where a document comes from: `Sealed` rows the generation reader checked against the digest of the sealed manifest (validated when the generation was sealed), or `Unsealed` input that enters without a sealed digest and is schema-validated.
+#[derive(Clone, Copy)]
+pub(super) enum Origin { Sealed, Unsealed }
+
+/// 🔎️ The one door to the document of a row: schema validation only for input that enters without a sealed digest.
+pub(super) fn checked_document(schema: &OwnedJsonSchemaValidator, source: &str, origin: Origin, cancelled: &dyn Fn() -> bool) -> Result<JsonValue, i32> {
+    match origin { Origin::Sealed => authenticated_document(source, cancelled), Origin::Unsealed => validated_document(schema, source, cancelled) }
+}
+
+/// 🔏️ Parses a document the generation reader has already authenticated against the sealed manifest: its digest was checked and its schema was validated when the generation was sealed, so only the bounded parse remains (the schema validation of a whole closure costs seconds).
+pub(super) fn authenticated_document(source: &str, cancelled: &dyn Fn() -> bool) -> Result<JsonValue, i32> {
+    parse_bounded_buffer(source, JsonBufferBounds::for_bytes(source.len().max(1)), cancelled).map_err(|_| if cancelled() { 130 } else { 2 })
 }
 
 pub(super) fn verify(document: &str, digest: &str, identity: &str, generation: u64, cancelled: &dyn Fn() -> bool) -> Result<JsonValue, i32> {

@@ -1,5 +1,5 @@
 //! 📐️ Evaluates exact admission against the shared host queue, warden, and lanes.
-use super::{Error, GatePolicy, Pending, Wait};
+use super::{notice, Error, GatePolicy, Pending, Wait};
 use semio_framework_capacity_decision as decision;
 use semio_framework_capacity_lanes as lanes;
 use semio_framework_capacity_ledger::{Roster, Value};
@@ -22,6 +22,16 @@ pub(super) fn lanes_policy() -> lanes::Policy {
         alone_milliseconds: integer(rules, "aloneMilliseconds"),
         poll_milliseconds: integer(rules, "pollMilliseconds"),
     }
+}
+
+/// 🛑️ The host sample with the subjects the fresh warden state holds (suspended plus flapped) counted into it, so the decision starts nothing new while the host sheds memory (reason `warden-held`); unchanged for no state, a stale state or none held.
+pub(super) fn with_warden_held(host: &Value, state: Option<&Value>, now: u64) -> Value {
+    let rules = &WARDEN["definitions"]["Policy"]["const"];
+    let held = state.filter(|state| state["atMs"].as_u64().is_some_and(|at| now.saturating_sub(at) <= integer(rules, "staleMilliseconds")))
+        .map_or(0, |state| state["suspended"].as_array().map_or(0, Vec::len) as u64 + state["flapped"].as_u64().unwrap_or(0));
+    let mut host = host.clone();
+    if held > 0 { host["wardenHeldSubjects"] = held.into(); }
+    host
 }
 
 pub(super) fn warden_holds(state: Option<&Value>, memory: u64, operation: &str, now: u64) -> Result<bool, Error> {
@@ -51,7 +61,7 @@ fn lane(policy: &GatePolicy, pending: &Pending<'_>, roster: &Roster, now: u64, b
         lent: row.get("lentSinceMs").is_some(), foreign: row.get("foreign").is_some(),
     });
     let waiters = roster.waiters.iter().map(|row| lanes::Waiting { work: work(&row["request"]), arrived_at_ms: integer(row,"arrivedAtMs") });
-    let request = lanes::Request { work: work(&pending.waiter["request"]), need_megabytes: pending.prepared.request.minimum_megabytes.unwrap_or_default().max(integer(&policy.plan.document()["estimates"],"minimumMegabytes")), wanted_megabytes: wanted,
+    let request = lanes::Request { work: work(&pending.waiter["request"]), need_megabytes: if pending.prepared.request.minimum_megabytes.is_some() { pending.minimum_memory } else { 0 }.max(integer(&policy.plan.document()["estimates"],"minimumMegabytes")), wanted_megabytes: wanted,
         waited_milliseconds: now.saturating_sub(pending.arrived_at) };
     let ask = request.ask(&policy.lanes, holders, waiters, now, budget);
     if ask.running_total == 0 { return None; }
@@ -66,15 +76,30 @@ fn selection<'a>(evaluated: &'a Value, id: &str) -> Result<&'a Value, Error> {
         .ok_or(Error::InvalidObservation("own capacity decision"))
 }
 
-pub(super) enum Choice { Wait(Wait), Admit { jobs: u64, memory: u64 } }
+pub(super) enum Choice { Wait(Wait), Unreachable { capacity: notice::Capacity, facts: notice::Unreachable }, Admit { jobs: u64, memory: u64, reason: &'static str } }
 
-pub(super) fn competing_ownership(roster: &Roster) -> bool {
+/// 🪦 Removes the rows whose owner process is gone and returns the vanished grants so the caller reclaims them in the same pass.
+pub(super) fn without_vanished(roster: &mut Roster, absent: &dyn Fn(u64) -> bool) -> Vec<Value> {
+    let gone = |row: &Value| row["pid"].as_u64().is_some_and(absent);
+    roster.waiters.retain(|row| !gone(row));
+    let (dead, live) = std::mem::take(&mut roster.grants).into_iter().partition(gone);
+    roster.grants = live;
+    dead
+}
+
+/// ⏳️ Whether a queued transition (upgrade, growth, rebuild, holder, inheritance or lent request) is served in this very round (`evaluated` admits it): it is served before any new request, so a new request waits for it even when both would fit. A transition that cannot fit holds no one back: the queue decision already reserves its room against later requests, bounded by bypass counts and aging.
+pub(super) fn transition_ahead(roster: &Roster, evaluated: Option<&Value>) -> bool {
+    let waits = |row: &Value| evaluated.and_then(|full| selection(full, row["request"]["id"].as_str()?).ok()).is_some_and(|own| own["verdict"] != "admit");
+    roster.waiters.iter().any(|row| (row["upgrade"] == true || row["grow"] == true || row.get("rebuild").is_some()
+        || row["request"].get("holder").is_some() || row["request"].get("inherit").is_some() || row["request"]["priority"] == "lent") && !waits(row))
+}
+
+pub(super) fn competing_ownership(roster: &Roster, evaluated: Option<&Value>) -> bool {
      roster.grants.iter().any(|row| row.get("holder").is_some() || row.get("lentSinceMs").is_some()
         || row.get("handover").is_some() || row["quiet"] == true
         || (row.get("rebuildBookedAtMs").is_some() || row.get("rebuildScopeMode").is_some())
             && !semio_framework_capacity_ledger::fixed_rebuild_scope(row))
-        || roster.waiters.iter().any(|row| row["upgrade"] == true || row["grow"] == true || row.get("rebuild").is_some()
-            || row["request"].get("holder").is_some() || row["request"].get("inherit").is_some() || row["request"]["priority"] == "lent")
+        || transition_ahead(roster, evaluated)
 }
 
 pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, roster: &Roster, now: u64, cancelled: &dyn Fn() -> bool) -> Result<Choice, Error> {
@@ -82,14 +107,23 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
     let at = now as f64;
     let graph_plan=matches!(pending.ownership, super::Ownership::GraphPlan);
     let evaluate=if graph_plan { decision::evaluate_paid_graph } else { decision::evaluate };
-    let full = evaluate(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at, cancelled)
+    let local = || evaluate(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at, cancelled);
+    let full = if graph_plan { local() } else { super::current::evaluate(policy.current.as_ref(), &|| super::current::inputs(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at), &local) }
         .ok_or_else(|| if cancelled() { Error::Cancelled } else { Error::InvalidObservation("capacity decision") })?;
     let own = selection(&full, &pending.prepared.request.id)?;
     let reason = own["reason"].as_str().ok_or(Error::InvalidObservation("capacity decision reason"))?;
     if own["verdict"] != "admit" {
         return match reason {
             "never" | "starved" => Err(Error::Refused(reason.into())),
-            _ => Ok(Choice::Wait(Wait::Capacity(reason.into()))),
+            _ => {
+                let capacity = notice::Capacity { reason: reason.into(), facts: notice::facts(policy, pending, host, roster, &full, now) };
+                let ordinary = matches!(pending.ownership, super::Ownership::Ordinary) && pending.prepared.request.operation != "cargo-growth";
+                let least = pending.minimum_memory.max(integer(&policy.plan.document()["estimates"], "minimumMegabytes"));
+                match notice::unreachable(&full, host, least).filter(|_| ordinary && reason == "memory") {
+                    Some(facts) => Ok(Choice::Unreachable { capacity, facts }),
+                    None => Ok(Choice::Wait(Wait::Capacity(capacity))),
+                }
+            }
         };
     }
     let jobs = integer(own, "jobs");
@@ -101,11 +135,12 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
     if !(request.minimum_jobs..=request.preferred_jobs).contains(&jobs) || memory<pending.minimum_memory || !(normal||shrunk) {
         return Ok(Choice::Wait(Wait::ExactReservation));
     }
-    if !graph_plan && pending.prepared.request.priority == Priority::Interactive && !roster.grants.is_empty() {
+    let loaned = pending.prepared.request.priority == Priority::Interactive && !roster.grants.is_empty() || competing_ownership(roster, Some(&full));
+    if !graph_plan && loaned {
         let without = decision::evaluate_unloaned(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at, cancelled)
             .ok_or_else(|| if cancelled() { Error::Cancelled } else { Error::InvalidObservation("unloaned capacity decision") })?;
         let physical = selection(&without, &pending.prepared.request.id)?;
-        if physical["verdict"] != "admit" || integer(physical, "jobs") != jobs || integer(physical, "reservedMegabytes") != memory {
+        if transition_ahead(roster, Some(&full)) || physical["verdict"] != "admit" || integer(physical, "jobs") != jobs || integer(physical, "reservedMegabytes") != memory {
             return Ok(Choice::Wait(Wait::Loan));
         }
     }
@@ -116,5 +151,5 @@ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, ros
         let budget = ((total-floor).max(0.0)*share/10_000.0).floor() as u64;
         if let Some(wait) = lane(policy,pending,roster,now,budget,memory) { return Ok(Choice::Wait(wait)); }
     }
-    Ok(Choice::Admit { jobs, memory })
+    Ok(Choice::Admit { jobs, memory, reason: match reason { "reduced" => "reduced", "override" => "override", "shrunk" => "shrunk", _ => "fits" } })
 }

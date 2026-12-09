@@ -1,0 +1,24 @@
+[package]
+name = "semio-framework-repo-cache-elastic"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The pure sizing laws of the elastic and host-shared cache images: platform cap, growth ceiling, grown size and host share."
+workspace = "../../../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-cache-elastic"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+
+[[test]]
+name = "oracle"
+path = "../../🧪️tests/🦀️.rs"

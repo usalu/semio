@@ -23,7 +23,11 @@ export class PhysicalLockErrorV1 extends Error{
  constructor(key:PhysicalLockMessageKeyV1,code?:number){const fill=(text:string)=>text.replace("{code}",String(code));const texts=Object.freeze({en:fill(messages[key].en),de:fill(messages[key].de)});super(texts.en);this.name="PhysicalLockError";this.key=key;this.texts=texts;}
 }
 
-function retainPhysicalDescriptorV1(path:string,held:{fd:number;path:string;dev:number;ino:number}[]):number{
+const DESCRIPTOR_PORTS_V1={constants,openSync,closeSync,fstatSync,lstatSync,PhysicalLockErrorV1};
+export type PhysicalDescriptorPortsV1=Partial<typeof DESCRIPTOR_PORTS_V1>;
+/** 🔌️ Opens one lock file without following links, checks that the descriptor and the name are the same file and keeps the descriptor in `held`; a refused descriptor is closed. A test replaces the file system calls through `ports`. */
+export function retainPhysicalDescriptorV1(path:string,held:{fd:number;path:string;dev:number;ino:number}[],ports:PhysicalDescriptorPortsV1={}):number{
+ const {constants,openSync,closeSync,fstatSync,lstatSync,PhysicalLockErrorV1}={...DESCRIPTOR_PORTS_V1,...ports};
  const fd=openSync(path,constants.O_RDWR|constants.O_NOFOLLOW);let retained=false;
  try{const actual=fstatSync(fd),named=lstatSync(path);if(!actual.isFile()||named.isSymbolicLink()||actual.dev!==named.dev||actual.ino!==named.ino)throw new PhysicalLockErrorV1("identity");held.push({fd,path,dev:actual.dev,ino:actual.ino});retained=true;return fd;}finally{if(!retained)closeSync(fd);}
 }

@@ -6,12 +6,14 @@
 import { createHash } from "node:crypto";
 import { lstat, readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { canonicalPhaseJsonV1, phaseReceiptRejectionV1, sealPhaseReceiptV1, type PhaseKeyInputV1, type PhaseStoreV1 } from "../🟦️.ts";
+import { canonicalPhaseJsonV1, phaseKeySha256V1, phaseReceiptRejectionV1, sealPhaseReceiptV1, type PhaseKeyInputV1, type PhaseStoreV1 } from "../🟦️.ts";
 
 export type PhaseNodeV1 = Readonly<{ id: string; after: readonly string[]; inputHashes: readonly string[]; recipe: string; lockfileSha256: string; toolchain: string; target: string; features: readonly string[] }>;
 export type NodeMeasureV1 = (id: string) => Promise<Uint8Array | null>;
 export type NodeDecisionV1 = Readonly<{ reused: true; receiptId: string }> | Readonly<{ reused: false; settle(): Promise<string> }>;
 export type NodeGateReportV1 = Readonly<{ reused: readonly string[]; rebuilt: readonly string[]; rejected: readonly Readonly<{ phase: string; reason: string }>[] }>;
+/** 🛰️ Where the output members of a node may come from and go to besides this machine: `restore` places the members recorded for a phase key digest (and nothing else), `offer` publishes the members the node just built. Both answer `false` when the fleet has nothing or refuses; neither may fail a build. */
+export type NodeShareV1 = Readonly<{ restore(id: string, keySha256: string): Promise<boolean>; offer(id: string, keySha256: string): Promise<boolean> }>;
 export type NodeGateV1 = Readonly<{ begin(id: string): Promise<NodeDecisionV1>; report(): NodeGateReportV1 }>;
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -56,7 +58,7 @@ export async function measureOutputMembersV1(root: string, members: readonly str
 /** 🚪️ Gate over declared nodes for one generation. `begin` answers reuse (a valid receipt for the exact key, its prerequisites' current receipt ids and
  * the measured output) or hands back `settle`, which seals the freshly measured output after the job succeeded. Corrupt, missing, stale, tampered and
  * mixed-generation receipts are rejected and reported, then rebuilt. Nodes whose prerequisites were rebuilt to another output change key and rebuild too. */
-export function nodeGateV1(store: PhaseStoreV1, generationId: string, declared: readonly PhaseNodeV1[], measure: NodeMeasureV1, control: Readonly<{ cancelled(): boolean }> = { cancelled: () => false }): NodeGateV1 {
+export function nodeGateV1(store: PhaseStoreV1, generationId: string, declared: readonly PhaseNodeV1[], measure: NodeMeasureV1, control: Readonly<{ cancelled(): boolean }> = { cancelled: () => false }, share?: NodeShareV1): NodeGateV1 {
   const nodes = new Map(orderPhaseNodesV1(declared).map(node => [node.id, node] as const));
   const ids = new Map<string, string>(), reused: string[] = [], rebuilt: string[] = [], rejected: { phase: string; reason: string }[] = [];
   return {
@@ -76,6 +78,15 @@ export function nodeGateV1(store: PhaseStoreV1, generationId: string, declared: 
         ids.set(id, receiptId); reused.push(id);
         return { reused: true, receiptId };
       }
+      if (share !== undefined && await share.restore(id, phaseKeySha256V1(key)).catch(() => false)) {
+        const restored = await measure(id);
+        if (restored !== null) {
+          const receipt = sealPhaseReceiptV1(key, restored);
+          await store.writeReceipt(id, canonicalPhaseJsonV1(receipt), restored);
+          ids.set(id, receipt.receiptId); reused.push(id);
+          return { reused: true, receiptId: receipt.receiptId };
+        }
+      }
       if (reason !== "missing-receipt") rejected.push({ phase: id, reason });
       return {
         reused: false,
@@ -85,6 +96,7 @@ export function nodeGateV1(store: PhaseStoreV1, generationId: string, declared: 
           const receipt = sealPhaseReceiptV1(key, output);
           await store.writeReceipt(id, canonicalPhaseJsonV1(receipt), output);
           ids.set(id, receipt.receiptId); rebuilt.push(id);
+          await share?.offer(id, receipt.keySha256).catch(() => false);
           return receipt.receiptId;
         },
       };
@@ -94,8 +106,8 @@ export function nodeGateV1(store: PhaseStoreV1, generationId: string, declared: 
 }
 
 /** 🔒️ Runs `work` under the store lease so two owners never interleave receipts of one generation. */
-export function withNodeGateV1<T>(store: PhaseStoreV1, generationId: string, declared: readonly PhaseNodeV1[], measure: NodeMeasureV1, work: (gate: NodeGateV1) => Promise<T>, control?: Readonly<{ cancelled(): boolean }>): Promise<T> {
-  return store.withLease(() => work(nodeGateV1(store, generationId, declared, measure, control)));
+export function withNodeGateV1<T>(store: PhaseStoreV1, generationId: string, declared: readonly PhaseNodeV1[], measure: NodeMeasureV1, work: (gate: NodeGateV1) => Promise<T>, control?: Readonly<{ cancelled(): boolean }>, share?: NodeShareV1): Promise<T> {
+  return store.withLease(() => work(nodeGateV1(store, generationId, declared, measure, control, share)));
 }
 
 /** 🏷️ Release job references (`job:<id>`) as node ids; references to anything else are not nodes and are dropped. */

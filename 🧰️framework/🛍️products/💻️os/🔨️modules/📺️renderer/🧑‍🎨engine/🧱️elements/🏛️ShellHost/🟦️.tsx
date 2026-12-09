@@ -34,7 +34,7 @@ import { BootstrapStatusNotice, ExecutionTargetStatusNotice, InstalledServicePan
 import { ArtifactCreationCatalogNotice, ArtifactCreationProgressNotice } from "./🌱️artifact-creation/🟦️.tsx";
 import { DirectoryBootstrapStatusNotice } from "./📇️directory-bootstrap/🟦️.tsx";
 import { commandStallWatch } from "../🔌️PluginRuntime/🟦️.tsx";
-import { commandStallCancelTextV1 } from "../🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
+import { commandStallCancelTextV1, commandStallProgressTextV1 } from "../🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
 import { UIFind, UIFindProvider, UISearch } from "../🔎️ShellSearch/🟦️.tsx";
 import { SetWindowIconContext, SetWindowTitleContext, TRANSIENT_NOTICE_TONE_CLASS } from "./🎚️shell-model/🟦️.tsx";
 import { AppCatalogueContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
@@ -314,7 +314,14 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
                       text={commandStallLineV1(stall, loadedPlugins, panel?.spawnedApps ?? [], session ?? null, uiTerminology, uiLocale, commandStallClockMs)}
                       action={{ label: commandStallCancelTextV1(uiLocale), onPress: () => commandStallWatch.cancel(stall.id) }}
                       actionProps={{ "data-semio-command-stall-cancel": "" }}
-                    />
+                    >
+                      {(() => {
+                        const progress = stall.progress?.();
+                        if (progress === undefined) return null;
+                        const label = commandStallProgressTextV1(progress, uiLocale);
+                        return <progress className="ml-single align-middle" data-semio-command-stall-progress="" value={progress.total === undefined ? undefined : progress.done} max={progress.total} aria-label={label} title={label} />;
+                      })()}
+                    </NoticeActionRow>
                   ))}
                 </SharedBorderRow>
               )}

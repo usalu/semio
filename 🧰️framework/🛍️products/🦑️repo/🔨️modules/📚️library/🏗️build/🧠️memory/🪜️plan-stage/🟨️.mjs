@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{GRAPH_MEMORY_POLICY_V1,createMemoryGovernorV1,createMemoryPortsV1,hostMemoryMegabytesV1,selectGraphMemoryLanguagesV1}from"../🟨️.mjs";
 import{graphCutConcurrencyV1}from"../✂️cut/🟨️.mjs";
 import{availableParallelism}from"node:os";
@@ -34,7 +35,7 @@ export function onPlanStageV1(listener){sinks.add(listener);return()=>sinks.dele
 export function renderPlanStageMessageV1(key,fields,environment){
  return selectGraphMemoryLanguagesV1(environment).map(language=>{
   const template=PLAN_STAGE_MESSAGES_V1[language][key];
-  if(template===undefined)throw Error("Closed plan stage message required: "+key);
+  if(template===undefined)throw refuseBuildV1("invalid","memory.closed-plan-stage-message-required",{key:String(key)});
   return template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]));
  });
 }

@@ -1,0 +1,6 @@
+# Forms read-only paged answer test
+
+- Root cause: the test asserted `json.contains("readOnly")` on the projected tree JSON. A `TextEditorScene` is packed into binary `surface.doc.bytes` (a number array in JSON), so `settingsJson` and `readOnly` never appear as text. The projection is correct, since `answer_row` still sets `settings_json = {"readOnly":true,...}`, and the contract (`TextEditorScene.settings_json`) is unchanged. The test asserted an outdated contract.
+- Fix: in `submitted_long_answer_retains_a_read_only_paged_view`, decode the `long-answer.answer` surface bytes with `SceneDoc::decode_pack` and assert on `settings_json` containing `readOnly`.
+- File: `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🦀️.rs`
+- Verification: not run to green. The `semio-s-artifact-forms-forms-forms` lib-test target currently fails to compile with 19 errors in other agents' in-flight test files (`Arc<ViewModel>` vs `ViewModel` in `ActionMeta.view_state`, `FormsPlayApp::command_from_action` taking `&mut Option<DslValue>`, `OwnedFormsApp` vs `VcsArtifactApp`, `OriginalTurnFailure.code`, `Arc<FormsConfig>`). None are in this test file.

@@ -10,7 +10,10 @@ use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::{CELLS_DOMAIN, CELL_GRANULARITY};
-use semio_plugin::app::{editable_table_window_row_picking, TablePicks, TableWindowKit, WindowKit, WindowedEditableTableCell};
+use crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::ARRAY_FORMULA_TOOL_ID;
+use semio_plugin::app::{editable_table_window_row_picking, EditorBuilder, TablePicks, TableWindowKit, WindowKit, WindowedEditableTableCell};
+use semio_plugin::{ActionArgDef, ActionKind, CommandDefinition, InteractiveJobClassification};
+use semio_s_artifact_stdio_contract::stable_addressed_cell_args;
 use semio_plugin::plugin_app_close_prelude as ui;
 use semio_plugin::plugin_app_close_prelude::HasBase;
 use semio_plugin::{Buildable, BuiltNode, PluginAssemblyError, TreeWindows, UiLabel, UiMapBuilder, UiText, UiValue, WindowKindDefinition};
@@ -21,23 +24,34 @@ pub use crate::worksheet_pin::windows::{BODY_KEY, WINDOW_KIND_ID};
 use crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY;
 pub const BASE_CONTROLLER_ID: &str = "s.stdio.xlsx@ecma-376/*#editor";
 
+pub const SET_CELL: &str = "set-cell";
+pub const SET_ARRAY_FORMULA: &str = "set-array-formula";
+pub const CREATE_ARRAY_FORMULA: &str = "create-array-formula";
+
+/// 🪟️ The worksheet grid declares no actions of its own: every cell edit is an app command, bound from the cell that was edited.
 pub fn definition() -> WindowKindDefinition {
-    let mut definition = semio_s_artifact_stdio_contract::stable_addressed_table_window_kind();
-    let mut array = definition.actions.iter().find(|action| action.id == "set-cell").expect("table window declares set-cell").clone();
-    array.id = "set-array-formula".into();
-    array.label = LocalizedLabel::native("Edit array formula", "Matrixformel bearbeiten");
-    array.keys = None;
-    array.args.push(semio_plugin::ActionArgDef::text("range", LocalizedLabel::native("Array range", "Matrixbereich")).required());
-    definition.actions.push(array);
-    let mut create = semio_plugin::ActionDefinition::bounded_catalog("create-array-formula", LocalizedLabel::native("Create array formula", "Matrixformel erstellen"), semio_plugin::ActionKind::Mutation)
-        .with_args([
-            semio_plugin::ActionArgDef::text("sheetName", LocalizedLabel::native("Worksheet", "Arbeitsblatt")).required(),
-            semio_plugin::ActionArgDef::text("value", LocalizedLabel::native("Range and formula", "Bereich und Formel")).required(),
-        ])
-        .in_palette(false);
-    create.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
-    definition.actions.push(create);
-    WindowKindDefinition { label: LocalizedLabel::native("Worksheet", "Arbeitsblatt"), icon_id: "table-2".into(), ..definition }
+    WindowKindDefinition { label: LocalizedLabel::native("Worksheet", "Arbeitsblatt"), icon_id: "table-2".into(), ..TableWindowKit::window_kind() }
+}
+
+/// ✏️ Declares the cell edits as app commands outside the palette: each changes the workbook every window shows, and a grid cell or the array input names it.
+pub fn with_cell_commands(builder: EditorBuilder) -> EditorBuilder {
+    let range = || ActionArgDef::text("range", LocalizedLabel::native("Array range", "Matrixbereich")).required();
+    let command = |id: &str, en: &str, de: &str, args: Vec<ActionArgDef>| CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args).with_in_palette(false);
+    let mut array_cell = stable_addressed_cell_args();
+    array_cell.push(range());
+    let create = [
+        ActionArgDef::text("sheetName", LocalizedLabel::native("Worksheet", "Arbeitsblatt")).required(),
+        range(),
+        ActionArgDef::text("value", LocalizedLabel::native("Formula", "Formel")).required(),
+    ];
+    [
+        command(SET_CELL, "Set cell", "Zelle setzen", stable_addressed_cell_args()),
+        command(SET_ARRAY_FORMULA, "Edit array formula", "Matrixformel bearbeiten", array_cell),
+        command(CREATE_ARRAY_FORMULA, "Create array formula", "Matrixformel erstellen", create.into()),
+    ].into_iter().fold(builder, |builder, command| {
+        let id = command.id.clone();
+        builder.command(command).action_interactive_job(id, InteractiveJobClassification::Migrated)
+    })
 }
 
 /// 📐️ Vacant rows and columns stay reachable past the used range by a bounded margin, so the grid grows as edits land further out while every turn renders within its budgets.
@@ -126,8 +140,8 @@ fn render_sheet_grid(
                 cell_ids.push(format!("{sheet_id}!{label}"));
                 let range = array_anchors.get(&(row, column)).map(String::as_str);
                 let (action, label) = match range {
-                    Some(range) => ("set-array-formula", if locale == Locale::De { format!("{label} Matrixformel {range}") } else { format!("{label} array formula {range}") }),
-                    None => ("set-cell", label),
+                    Some(range) => (SET_ARRAY_FORMULA, match locale { Locale::En => format!("{label} array formula {range}"), Locale::De => format!("{label} Matrixformel {range}") }),
+                    None => (SET_CELL, label),
                 };
                 projected.push(WindowedEditableTableCell::new(value, label, action, cell_arguments(&sheet.name, row, column, revision, locale, range)?).publication_revision(publication_revision));
             }
@@ -138,29 +152,44 @@ fn render_sheet_grid(
     Ok(grid)
 }
 
-/// ⌨️ Binds the array creation line to the exact worksheet shown by one grid window.
+/// ⌨️ Offers the array formula line in the grid window while the `arrayFormula` tool is active; it targets the cells picked in the sheet that window displays.
 pub fn engagements<C>(document: &XlsxSnapshot, cfg: &semio_plugin::ConfigView<'_, C>, view: &semio_plugin::ViewModel, interaction: &semio_plugin::app::InteractionView<'_>, controller: &str) -> std::collections::HashMap<String, semio_plugin::WindowEngagement> {
     let Some(window) = view.window_id.as_ref().and_then(|id| view.window_instances.iter().find(|window| &window.id == id && window.window_kind_id == WINDOW_KIND_ID)) else { return Default::default() };
     let Ok(sheets) = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(document) else { return Default::default() };
     let Some((id, name)) = crate::worksheet_pin::displayed_index(&sheets, crate::worksheet_pin::config::current(cfg), interaction).and_then(|index| sheets.get(index)) else { return Default::default() };
-    std::collections::HashMap::from([(window.id.clone(), array_engagement(&window.id, id, name, view.locale, controller))])
+    let range = crate::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::selected_range(id, &interaction.selection(CELLS_DOMAIN).ids);
+    array_engagement(view.active_tool_id.as_deref(), &window.id, id, name, range.as_deref(), view.locale, controller).map(|engagement| std::collections::HashMap::from([(window.id.clone(), engagement)])).unwrap_or_default()
 }
 
-fn array_engagement(window: &str, id: &str, name: &str, locale: Locale, controller: &str) -> semio_plugin::WindowEngagement {
-    let placeholder = if locale == Locale::De { "Matrixformel erstellen (z. B. B2:B4 =A2:A4*2)" } else { "Create array formula (e.g. B2:B4 =A2:A4*2)" };
-    let action = semio_plugin::ActionDescriptor { controller_id: controller.into(), action: "create-array-formula".into(), args: Some(semio_plugin::DslValue::object([("sheetName".into(), semio_plugin::DslValue::String(name.into())), ("windowId".into(), semio_plugin::DslValue::String(window.into()))])) };
-    semio_plugin::WindowEngagement {
+/// 🧮️ The array line for the picked `range` while the `arrayFormula` tool is `active_tool`: only the formula is typed; without a pick it asks for one, and under any other tool there is none.
+fn array_engagement(active_tool: Option<&str>, window: &str, id: &str, name: &str, range: Option<&str>, locale: Locale, controller: &str) -> Option<semio_plugin::WindowEngagement> {
+    if active_tool != Some(ARRAY_FORMULA_TOOL_ID) { return None; }
+    let Some(range) = range else {
+        let text = match locale { Locale::En => "Select a cell range first.", Locale::De => "Wählen Sie zuerst einen Zellbereich aus." };
+        return Some(semio_plugin::WindowEngagement {
+            session_active: Some(false), options: None, input: None, control: None, controls: None,
+            status: Some(vec![semio_plugin::WindowEngagementStatus { id: format!("xlsx-array/{window}/{id}/select-range"), text: text.into() }]),
+            possible_engagements: None, requested_utility: None,
+        });
+    };
+    let placeholder = match locale { Locale::En => format!("Array formula for {range} (e.g. =A2:A4*2)"), Locale::De => format!("Matrixformel für {range} (z. B. =A2:A4*2)") };
+    let action = semio_plugin::ActionDescriptor { controller_id: controller.into(), action: CREATE_ARRAY_FORMULA.into(), args: Some(semio_plugin::DslValue::object([("sheetName".into(), semio_plugin::DslValue::String(name.into())), ("range".into(), semio_plugin::DslValue::String(range.into()))])) };
+    Some(semio_plugin::WindowEngagement {
         session_active: Some(false), options: None,
-        input: Some(semio_plugin::WindowEngagementInput { id: Some(format!("xlsx-array/{window}/{id}")), value: None, placeholder: Some(placeholder.into()), disabled: None, on_change: None, on_submit: Some(action), on_repeat_last: None, on_abort: None }),
+        input: Some(semio_plugin::WindowEngagementInput { id: Some(format!("xlsx-array/{window}/{id}")), value: None, placeholder: Some(placeholder), disabled: None, on_change: None, on_submit: Some(action), on_repeat_last: None, on_abort: None }),
         control: None, controls: None, status: None, possible_engagements: None, requested_utility: None,
-    }
+    })
 }
 
-/// 🧭️ Refreshes the grid and its action line when the navigator changes the displayed sheet.
+/// 🧭️ Refreshes the array line when the cell pick changes, and the grid and its line when the navigator changes the displayed sheet.
 pub fn worksheet_interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::kernel::UiDirtyScope> {
-    if !domains.contains(&crate::worksheet_pin::SHEETS_DOMAIN) || !matches!(verb, semio_plugin::InteractionVerb::Select | semio_plugin::InteractionVerb::ClearSelection | semio_plugin::InteractionVerb::SelectAll) { return None; }
-    if domains.iter().any(|domain| *domain != crate::worksheet_pin::SHEETS_DOMAIN) { return Some(semio_plugin::kernel::UiDirtyScope::Full); }
-    Some(semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: vec![BODY_KEY.into(), NAVIGATOR_BODY_KEY.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: true, measures: false, labels: false })
+    if !matches!(verb, semio_plugin::InteractionVerb::Select | semio_plugin::InteractionVerb::ClearSelection | semio_plugin::InteractionVerb::SelectAll) { return None; }
+    let partial = |window_bodies: Vec<String>| semio_plugin::kernel::UiDirtyScope::Partial { window_bodies, panel_bodies: Vec::new(), utilities: false, tools: false, engagements: true, measures: false, labels: false };
+    if domains.contains(&crate::worksheet_pin::SHEETS_DOMAIN) {
+        if domains.iter().any(|domain| *domain != crate::worksheet_pin::SHEETS_DOMAIN) { return Some(semio_plugin::kernel::UiDirtyScope::Full); }
+        return Some(partial(vec![BODY_KEY.into(), NAVIGATOR_BODY_KEY.into()]));
+    }
+    domains.contains(&CELLS_DOMAIN).then(|| partial(Vec::new()))
 }
 
 pub fn render_indexed(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, controller_id: &str, publication_revision: semio_plugin::UiPublicationRevision, index: &[(String, String)], selected: Option<usize>) -> semio_plugin::UiAssemblyResult<BuiltNode> {

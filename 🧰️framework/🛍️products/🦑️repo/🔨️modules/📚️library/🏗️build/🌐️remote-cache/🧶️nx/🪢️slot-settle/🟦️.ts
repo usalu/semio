@@ -1,3 +1,4 @@
+import {openSqliteSharedV1,withSqliteWriteV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {readdirSync,readFileSync} from "node:fs";
 import {isAbsolute,join,resolve} from "node:path";
@@ -37,8 +38,8 @@ export async function settleNxSlotsV1(options:Readonly<{root:string;environment:
   const rows=await(options.reader??readNxTaskRowsV1)(database),touched=rows.filter(row=>Math.max(row.createdAt??0,row.accessedAt??0)>=options.sinceMs-2000);
   const registered=options.flight&&touched.length?await options.flight.registerSlots(touched):undefined;
   const local=await supersedeNxCacheV1({cacheDirectory:nxCacheDirectoryV1(options.root),rows,...(options.graceMilliseconds===undefined?{}:{graceMilliseconds:options.graceMilliseconds}),...(options.platform===undefined?{}:{platform:options.platform}),...(options.nowMs===undefined?{}:{nowMs:options.nowMs}),forget:async hashes=>{
-   const {Database}=await import("bun:sqlite"),writable=new Database(database,{readwrite:true});
-   try{const mark=hashes.map(()=>"?").join(",");writable.query(`DELETE FROM cache_outputs WHERE hash IN (${mark})`).run(...hashes);}finally{writable.close();}
+   const writable=openSqliteSharedV1(database,{readwrite:true});
+   try{const mark=hashes.map(()=>"?").join(",");withSqliteWriteV1(writable,()=>writable.query(`DELETE FROM cache_outputs WHERE hash IN (${mark})`).run(...hashes));}finally{writable.close();}
   }});
   return {registered,local,tasks:nxTaskLedgerV1(rows,options.sinceMs)};
  }catch{return {registered:undefined,local:undefined};}

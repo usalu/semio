@@ -7,6 +7,7 @@ import Ajv from "ajv";
 import cases from "../🧫️fixtures/🧱️production-preparation/🔣️.json";
 import mounted from "../🧫️fixtures/🧱️production-preparation/mounted-apps.json";
 import ownerSchema from "../../🧬️schema/🔣️.json";
+import { runStdioPreparationV1 } from "../../🛠️prepare/🟦️.ts";
 import { BRIDGE_MANIFEST, CATALOG_MANIFEST, COMPONENT_MANIFEST, prepareStdioCatalogDefinition, prepareStdioComposition, readStdioCompositionInputs } from "../../🟦️.ts";
 
 const root = resolve(import.meta.dir, "../../../../../..");
@@ -123,6 +124,10 @@ for (const row of cases.cases) test(`production preparation isolates examples: $
     expect(() => prepareStdioCatalogDefinition(root, scratch, { validateComposition: true })).toThrow("Stdio catalog Rust is stale");
     expect(readFileSync(definitionOutput)).toEqual(definitionBefore);
     writeFileSync(catalogRust, catalogExpected);
+    rmSync(join(scratch, "🤖️generated"), { recursive: true, force: true });
+    expect(runStdioPreparationV1(["prepare-catalog-definition"], root, join(scratch, "x", "y"))).toBe(true);
+    expect(readFileSync(catalogRust, "utf8")).toBe(catalogExpected);
+    expect(readFileSync(definitionOutput)).toEqual(definitionBefore);
     const selectedRoot = join(scratch, owners.find(entry => entry.id === "stdio-text")!.root), otherRoot = join(scratch, owners.find(entry => entry.id === "stdio-cad")!.root), selectedBefore = readFileSync(selectedRoot,"utf8"), otherBefore = readFileSync(otherRoot,"utf8");
     writeFileSync(selectedRoot,"selected sentinel");writeFileSync(otherRoot,"other sentinel");
     expect(()=>prepareStdioComposition(root,scratch,"unknown-owner")).toThrow("Unknown Stdio composition owner");

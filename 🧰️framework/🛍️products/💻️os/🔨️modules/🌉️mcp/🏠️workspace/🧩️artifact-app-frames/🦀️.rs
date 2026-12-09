@@ -417,6 +417,7 @@ impl PluginArtifactChannel {
         scope.enter(ActivationPhase::LoadingDocument)?;
         self.load_archive_carrier(instance, store::DocumentArchivePack { parent_pack: document, parent_spr: document_spr, members: Vec::new() }, scope)?;
         scope.enter(ActivationPhase::ReadingDocument)?;
+        self.drive_headless_evaluation(instance, &port, scope)?;
         let frame = self.exchange_one_real_scoped(instance, store::AppCommand::MediaOut { seq: 0, port, request: Vec::new() }, scope)?;
         scope.checkpoint()?;
         match frame {

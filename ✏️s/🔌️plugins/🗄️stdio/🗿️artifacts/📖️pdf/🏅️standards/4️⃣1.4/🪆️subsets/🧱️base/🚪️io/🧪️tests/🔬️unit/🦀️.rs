@@ -197,5 +197,23 @@ mod conformance_laws {
         assert_eq!(decoded, demo, "shipped .pack.semio fixture does not decode back to demo_pdf_snapshot()");
         assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&demo), (*FIXTURE_PACK), "encode_pack(demo_pdf_snapshot()) drifted from the shipped .pack.semio fixture");
     }
+
+    /// ✅️ The bachelor-thesis example's `.pack.semio` is the genuine `encode_pack` of the 1.4 snapshot decoded from the committed 65-page thesis:
+    /// it decodes back to that snapshot and the snapshot encodes back to the identical bytes. `SEMIO_UPDATE_GOLDEN=1` rewrites the shipped file first.
+    #[semio_framework_async_macros::async_test]
+    async fn bachelor_thesis_pack_is_the_genuine_twin_of_the_decoded_thesis() {
+        let path = super::fixture_path!("../../../../../../../4️⃣1.4/🪆️subsets/🧱️base/📚️examples/🎓️bachelor-thesis/🖼️assets/🎒️.pack.semio");
+        let thesis = decode_pdf(*super::THESIS).expect("the committed thesis decodes");
+        let encoded = <PdfSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&thesis);
+        if std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some() {
+            std::fs::write(&path, &encoded).expect("write the golden thesis pack");
+        }
+        let shipped = std::fs::read(&path).expect("the shipped thesis pack is readable");
+        assert!(shipped.len() > 64, "the shipped thesis pack must carry real content, got {} bytes", shipped.len());
+        assert_eq!(thesis.pages.len(), 65);
+        let decoded = <PdfSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&shipped).expect("decode the shipped thesis pack");
+        assert_eq!(decoded, thesis, "the shipped thesis pack does not decode back to the decoded thesis");
+        assert_eq!(shipped, encoded, "encode_pack(decoded thesis) drifted from the shipped thesis pack");
+    }
 }
 //#endregion 🔖️ConformanceLaws

@@ -1,0 +1,218 @@
+{
+ "note": "keys come from taskKeysV1 of the TypeScript derived-nodes task state, with the own keys of the task-key nodes given",
+ "cases": [
+  {
+   "name": "single",
+   "order": [
+    "a:build"
+   ],
+   "tasks": {
+    "a:build": {
+     "own": "a100000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": []
+    }
+   },
+   "forwarded": [],
+   "keys": {
+    "a:build": "665e03b3ab94638256ff1eceb0c18d7aef5223e4743e017c1760b4795b1d94eb"
+   }
+  },
+  {
+   "name": "chain",
+   "order": [
+    "c:t",
+    "b:t",
+    "a:t"
+   ],
+   "tasks": {
+    "a:t": {
+     "own": "a000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": [
+      "b:t"
+     ]
+    },
+    "b:t": {
+     "own": "b000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": [
+      "c:t"
+     ]
+    },
+    "c:t": {
+     "own": "c000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": []
+    }
+   },
+   "forwarded": [],
+   "keys": {
+    "c:t": "fe74e2eb50f2916980ea00674b24df3edc116e42e9fbfe6906dbf2699ee26f4b",
+    "b:t": "31f54234b8b9ecffbcbe2c606db890fc4a0196e6c02a035ac1f755dbd6403077",
+    "a:t": "ac42c143ed53d94a35bafb4770bf9eb708d7c2f082c731904ed17be7b861c3fe"
+   }
+  },
+  {
+   "name": "diamond-with-unsorted-dependencies",
+   "order": [
+    "d:t",
+    "c:t",
+    "b:t",
+    "a:t"
+   ],
+   "tasks": {
+    "a:t": {
+     "own": "a000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": [
+      "c:t",
+      "b:t"
+     ]
+    },
+    "b:t": {
+     "own": "b000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": [
+      "d:t"
+     ]
+    },
+    "c:t": {
+     "own": "c000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": [
+      "d:t"
+     ]
+    },
+    "d:t": {
+     "own": "d000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": []
+    }
+   },
+   "forwarded": [],
+   "keys": {
+    "d:t": "caa0f55bf585db5a2f675c5a3698318e1e9a8e5a4e5578cf68478e6f1d834576",
+    "c:t": "4c38dd2a1be5a499bf9a2c95c770232aabcc6e8f3c84c62af30093957dc013c2",
+    "b:t": "3c50c543caaceb1380146f890fe3bd8c2f49d978542e0771dd12263f2bd0396b",
+    "a:t": "099452d0adafb42682fa22dfd0d4e8a681d8f31a23f7350161cc70902c6336a8"
+   }
+  },
+  {
+   "name": "null-own-poisons-the-dependents",
+   "order": [
+    "b:t",
+    "a:t",
+    "z:t"
+   ],
+   "tasks": {
+    "a:t": {
+     "own": "a000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": [
+      "b:t"
+     ]
+    },
+    "b:t": {
+     "own": null,
+     "dependsOn": []
+    },
+    "z:t": {
+     "own": "z000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": []
+    }
+   },
+   "forwarded": [],
+   "keys": {
+    "b:t": null,
+    "a:t": null,
+    "z:t": "a514bf641cdafd486b9735e5db1bcf5c2e86555dd955649ddfe0946a5db73443"
+   }
+  },
+  {
+   "name": "dependency-outside-the-order-is-ignored",
+   "order": [
+    "a:t"
+   ],
+   "tasks": {
+    "a:t": {
+     "own": "a000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": [
+      "gone:t"
+     ]
+    }
+   },
+   "forwarded": [],
+   "keys": {
+    "a:t": "637c5aa1c5be8932876ff2d63dbc0ea256b4c54a0475305d6e1b323d3f270222"
+   }
+  },
+  {
+   "name": "forwarded-arguments",
+   "order": [
+    "a:t"
+   ],
+   "tasks": {
+    "a:t": {
+     "own": "a000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": []
+    }
+   },
+   "forwarded": [
+    "--x",
+    "y z"
+   ],
+   "keys": {
+    "a:t": "b7b65e6830d72797b1c6a1852dc6d972463fdc55c63e0e4b23714d292b5319c4"
+   }
+  },
+  {
+   "name": "forwarded-objects-sort-their-keys",
+   "order": [
+    "a:t"
+   ],
+   "tasks": {
+    "a:t": {
+     "own": "a000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": []
+    }
+   },
+   "forwarded": [
+    {
+     "b": 1,
+     "a": {
+      "d": 2,
+      "c": "é \"\\\n"
+     },
+     "😀": true,
+     "～": null
+    }
+   ],
+   "keys": {
+    "a:t": "abd6dec6526210884a780a823cd08ffaa08440952955d6d4daea03ce188819e5"
+   }
+  },
+  {
+   "name": "ids-order-by-utf16-units-not-code-points",
+   "order": [
+    "～:t",
+    "😀:t",
+    "a:t"
+   ],
+   "tasks": {
+    "a:t": {
+     "own": "a000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": [
+      "～:t",
+      "😀:t"
+     ]
+    },
+    "～:t": {
+     "own": "f000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": []
+    },
+    "😀:t": {
+     "own": "e000000000000000000000000000000000000000000000000000000000000000",
+     "dependsOn": []
+    }
+   },
+   "forwarded": [],
+   "keys": {
+    "～:t": "faf597cc4291585dd4bbc29d85bcd257738ad6bddfaff1165f9899c60fc4dceb",
+    "😀:t": "2ef348a1161911246931b5b29a65587c1d07a623e97c92b52c6291aa31e36a62",
+    "a:t": "049cc680896ab0a963ff3b99cb9298dab8765d3a99c9758bdf970967d6941932"
+   }
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../.."
+name = "semio-framework-io-ordered-json"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Insertion-ordered JSON value and a writer byte-identical to JavaScript JSON.stringify for reports that fix their key order."
+
+[package.metadata.semio]
+role = "framework"
+id = "io-ordered-json"
+
+[lints]
+workspace = true
+
+[lib]
+name = "semio_framework_io_ordered_json"
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

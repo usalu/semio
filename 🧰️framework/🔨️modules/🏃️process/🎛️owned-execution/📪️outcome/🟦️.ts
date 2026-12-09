@@ -1,5 +1,9 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { constants } from "node:os";
+import { stripVTControlCharacters } from "node:util";
+
+/** 🧵️ The most output a failed child hands on, so the cause survives bounded diagnostics that keep only the head of an error. */
+export const OWNED_FAILURE_TAIL_LIMIT = 1200;
 
 /** 📪️ Preserves the actual operating-system terminal status and signal. */
 export type OwnedCommandOutcome = Readonly<{ version: 1; status: number | null; signal: string | null }>;
@@ -17,16 +21,19 @@ export function ownedCommandExitCodeV1(outcome: OwnedCommandOutcome): number {
   return outcome.status ?? 128 + (constants.signals[(outcome.signal ?? "") as keyof typeof constants.signals] ?? 0);
 }
 
-/** 🛑️ Retains exact child failure evidence through the receiving boundary. */
+/** 🛑️ Retains exact child failure evidence, with the bounded tail of the child's stderr, through the receiving boundary. */
 export class OwnedCommandFailure extends Error {
   readonly label: string;
   readonly outcome: OwnedCommandOutcome;
-  constructor(label: string, outcome: OwnedCommandOutcome) {
+  readonly tail?: string;
+  constructor(label: string, outcome: OwnedCommandOutcome, tail = "") {
     const original = readOwnedCommandOutcome(outcome);
     super(original.signal !== null ? `${label} was killed by ${original.signal}` : `${label} failed (${original.status})`);
     this.name = "OwnedCommandFailure";
     this.label = label;
     this.outcome = original;
+    const bounded = stripVTControlCharacters(tail).trim().slice(-OWNED_FAILURE_TAIL_LIMIT);
+    if (bounded.length > 0) this.tail = bounded;
   }
 }
 

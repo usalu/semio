@@ -135,6 +135,14 @@
    "kind": "bun-eval"
   },
   {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun /work/semio/.cache/implementation/1890b1fdaf4975e9/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb --semio-role=door",
+   "kind": "bun-eval"
+  },
+  {
+   "command": "bun /work/semio/script.ts /tmp/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js.txt",
+   "kind": null
+  },
+  {
    "command": "/work/semio/.cache/b/t/m/bun/h0/bun --import /work/semio/node_modules/vite/bin/vite.js /work/semio/script.ts",
    "kind": null
   },

@@ -86,8 +86,8 @@ pub(crate) fn beam_extensions(report: &mut CheckReport, doc: &En1994Snapshot, be
                 format!("F_Ed = {:.1} kN, F_Rd = χ_F·ℓ_y·t_w·f_yw/γ_M1 = {:.1} kN (χ_F = {chi:.3}, ℓ_y = {ly:.3} m, λ_F = {lam:.3}); Lasteinleitungslänge {:.0} mm und Steifenabstand = Abstand der seitlichen Halterungen angenommen.", f_ed / 1e3, f_rd / 1e3, bearing * 1e3),
             ));
         if f_ed > f_rd {
-            let clearing: Vec<String> = SteelSection::heavier_heb_options(&b.steel.designation).into_iter().filter(|d| SteelSection::from_catalogue(d).is_some_and(|s| patch(&s).0 >= f_ed)).collect();
-            let options = if clearing.is_empty() { SteelSection::heavier_heb_options(&b.steel.designation) } else { clearing };
+            let clearing: Vec<String> = b.steel.heavier_options().into_iter().filter(|d| SteelSection::from_catalogue(d).is_some_and(|s| patch(&s).0 >= f_ed)).collect();
+            let options = if clearing.is_empty() { b.steel.heavier_options() } else { clearing };
             if !options.is_empty() {
                 pl = pl.remedy(Remedy::one_of(bref(b, "steel.designation"), options, lc("Select a heavier steel section or add web stiffeners.", "Schwereren Stahlquerschnitt wählen oder Stegsteifen anordnen.")));
             }
@@ -119,7 +119,7 @@ pub(crate) fn beam_extensions(report: &mut CheckReport, doc: &En1994Snapshot, be
                 format!("{lanes} rechnerische Fahrstreifen à {:.0} m: M_LM1 = {:.1} kNm, V_LM1 = {:.1} kN (Doppelachse + Gleichlast, Einfeldträger); mit ständigen Einwirkungen M = {:.1} kNm ≤ M_pl,Rd = {:.1} kNm, V = {:.1} kN ≤ V_pl,Rd = {:.1} kN.", cat::LANE_WIDTH_M, m_lm / 1e3, v_lm / 1e3, m_demand / 1e3, m_rd / 1e3, v_demand / 1e3, v_rd / 1e3),
             ));
         if util > 1.0 {
-            let heavier = SteelSection::heavier_heb_options(&b.steel.designation);
+            let heavier = b.steel.heavier_options();
             if !heavier.is_empty() {
                 lm = lm.remedy(Remedy::one_of(bref(b, "steel.designation"), heavier, lc("Select a heavier steel section.", "Schwereren Stahlquerschnitt wählen.")));
             }

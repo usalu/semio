@@ -1,0 +1,29 @@
+syntax = "proto3";
+package semio.layout.previewwindowconfig.v1;
+
+message LayoutPreviewWindowCamera {
+  double x = 1;
+  double y = 2;
+  double zoom = 3;
+}
+
+message LayoutPreviewWindowFraming {
+  uint32 revision = 1;
+  double min_x = 2;
+  double min_y = 3;
+  double max_x = 4;
+  double max_y = 5;
+  double padding = 6;
+}
+
+message LayoutPreviewWindowConfig {
+  string active_page_id = 1;
+  LayoutPreviewWindowCamera camera = 2;
+  LayoutPreviewWindowFraming framing = 3;
+}
+
+message LayoutPreviewWindowConfigPatch {
+  optional string active_page_id = 1;
+  LayoutPreviewWindowCamera camera = 2;
+  LayoutPreviewWindowFraming framing = 3;
+}

@@ -100,7 +100,8 @@
         "🪪️agent-sessions",
         "📐️conformance",
         "🪞️parity",
-        "🧾️store-receipt"
+        "🧾️store-receipt",
+        "🧭️implementation-drift"
       ],
       "platforms": [
         "darwin",
@@ -322,8 +323,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
       ]
     },
     {
@@ -512,7 +515,8 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "trees": [
-        "🧹️cache-gc"
+        "🧹️cache-gc",
+        "⚡️concurrent-stat"
       ],
       "platforms": [
         "darwin",
@@ -831,7 +835,8 @@
         "linux"
       ],
       "platformCauses": [
-        "python3-command"
+        "python3-command",
+        "symlink"
       ]
     },
     {
@@ -1314,6 +1319,8 @@
         "linux"
       ],
       "platformCauses": [
+        "python3-command",
+        "symlink",
         "permission-bits"
       ]
     },

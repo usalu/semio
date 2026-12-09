@@ -14,7 +14,7 @@ test("the stall decision agrees with the closed schema and an independent SQLite
  finally{database.close();}
 });
 test("a process without progress and without a live child reports once and is stopped, while a live child or fresh progress keeps it alive",async()=>{
- const sleep=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));let alive=1,stalls=0;const stop=startScriptProcessWatchdogV1({children:()=>alive?[4242]:[],cpu:()=>1000+Date.now()%7*0+(alive?Math.floor(Date.now()/50):0),stallMilliseconds:120,idleTreeMilliseconds:100000,checkMilliseconds:10,onStall:()=>{stalls++;}});
+ const sleep=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));let alive=1,stalls=0;const stop=startScriptProcessWatchdogV1({children:()=>alive?[4242]:[],cpu:()=>1000+Date.now()%7*0+(alive?Math.floor(Date.now()/50):0),treeWorkMinimumMilliseconds:1,stallMilliseconds:120,idleTreeMilliseconds:100000,checkMilliseconds:10,onStall:()=>{stalls++;}});
  try{await sleep(250);expect(stalls).toBe(0);alive=0;for(let round=0;round<5;round++){noteScriptProcessProgressV1();await sleep(40);}expect(stalls).toBe(0);await sleep(400);expect(stalls).toBe(1);await sleep(100);expect(stalls).toBe(1);}
  finally{stop();}
 });
@@ -32,7 +32,7 @@ test("notices are rendered in the selected languages with every placeholder fill
 });
 test("children that are alive but whose whole tree used no CPU time are stopped after the idle-tree period, a busy tree never",async()=>{
  const sleep=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));let busy=true,ticks=0;const seen:string[]=[];
- const stop=startScriptProcessWatchdogV1({children:()=>[4242,4243],cpu:()=>busy?++ticks:7,stallMilliseconds:60,idleTreeMilliseconds:150,checkMilliseconds:10,onStall:(_idle,decision,children)=>{seen.push(decision+":"+children.length);}});
+ const stop=startScriptProcessWatchdogV1({children:()=>[4242,4243],cpu:()=>busy?++ticks:7,treeWorkMinimumMilliseconds:1,stallMilliseconds:60,idleTreeMilliseconds:150,checkMilliseconds:10,onStall:(_idle,decision,children)=>{seen.push(decision+":"+children.length);}});
  try{await sleep(400);expect(seen).toEqual([]);busy=false;await sleep(500);expect(seen).toEqual(["tree-stalled:2"]);}finally{stop();}
 });
 test.skipIf(process.platform==="win32")("the CPU time reader agrees with the system's ps for a sleeping child",async()=>{
@@ -105,7 +105,7 @@ test("a stalled worker is refused with the typed stalled code, retry later, in b
 
 test("a completed child gives its parent a full interval to finish",async()=>{
  let clock=0,children:number[]=[],stalls=0;
- const stop=startScriptProcessWatchdogV1({now:()=>clock,children:()=>children,cpu:()=>clock,
+ const stop=startScriptProcessWatchdogV1({now:()=>clock,children:()=>children,cpu:()=>clock,treeWorkMinimumMilliseconds:1,
   stallMilliseconds:completion.stall,checkMilliseconds:2,onStall:()=>{stalls++;}});
  try{
   for(const sample of completion.samples){
@@ -114,4 +114,10 @@ test("a completed child gives its parent a full interval to finish",async()=>{
    expect(stalls).toBe(sample.stalls);
   }
  }finally{stop();}
+});
+
+test("a tree whose only child ticks a few milliseconds of CPU (an idle sentinel) is stopped after the idle-tree period, while real work above the minimum keeps it alive",async()=>{
+ const sleep=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));let used=0,work=false;const seen:string[]=[];
+ const stop=startScriptProcessWatchdogV1({children:()=>[4242],cpu:()=>{used+=work?50:1;return used;},treeWorkMinimumMilliseconds:200,stallMilliseconds:60,idleTreeMilliseconds:150,checkMilliseconds:10,onStall:(_idle,decision)=>{seen.push(decision);}});
+ try{work=true;await sleep(300);expect(seen).toEqual([]);work=false;await sleep(700);expect(seen).toEqual(["tree-stalled"]);}finally{stop();}
 });

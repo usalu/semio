@@ -22,6 +22,7 @@ const labels = {
     error: "Image edit failed",
     strokeNearing: "This stroke is nearing its segment length; painting continues in segments within one undo step",
     strokeLimit: "Selection path limit reached; release to apply",
+    noLayer: "Select a pixel layer to edit",
   },
   de: {
     imageEditor: "Bildeditor",
@@ -35,6 +36,7 @@ const labels = {
     error: "Bildbearbeitung fehlgeschlagen",
     strokeNearing: "Dieser Strich erreicht bald seine Segmentlänge; das Malen läuft in Segmenten innerhalb eines Rückgängig-Schritts weiter",
     strokeLimit: "Pfadgrenze der Auswahl erreicht; zum Anwenden loslassen",
+    noLayer: "Eine Pixelebene zum Bearbeiten auswählen",
   },
 } as const;
 type Tool = "layers"|"hand"|"brush"|"eraser"|"rectangle"|"ellipse"|"lasso"|"wand"|"bucket"|"eyedropper";
@@ -93,6 +95,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   const [restoreProgress,setRestoreProgress]=useState<number|null>(null);
   const [maskCanvas,setMaskCanvas]=useState<HTMLCanvasElement|null>(null);
   const [message,setMessage]=useState("");
+  const [hint,setHint]=useState("");
   const [error,setError]=useState("");
   const [progress,setProgress]=useState<number|null>(null);
   const [gesture,setGesture]=useState<readonly PixelPoint[]>([]);
@@ -302,6 +305,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     if(verdict.kind==="pinchBegin") {cancel();gestureGeneration.current=utilityVersion();pan.current=null;return;}
     if(verdict.kind!=="single") return;
     if(event.button===1 || tool==="hand" || space.current) {cancel();gestureGeneration.current=utilityVersion();pan.current=[event.clientX,event.clientY];return;}
+    setHint(active?"":text?.noLayer??"");
     if(!ready || !active || (active.locked&&["brush","eraser","bucket"].includes(tool))) return;
     if(pointer.current!==null) {cancel();return;}
     pointer.current=event.pointerId;
@@ -402,6 +406,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
       <progress aria-label={text.busy} className="pointer-events-none absolute bottom-0 left-0 z-40" max={1} value={progress??restoreProgress??0} />
     )}
     {message && <p role="status" className="sr-only">{message}</p>}
+    {hint && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{hint}</p>}
     {error && <p role="alert" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs text-destructive">{text.error}: {error}</p>}
   </>;
 }

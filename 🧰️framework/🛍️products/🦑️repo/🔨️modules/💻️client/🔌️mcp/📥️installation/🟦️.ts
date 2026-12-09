@@ -5,7 +5,8 @@ import { compilerAdmissionBudgetV1 } from "../../../../../../🔨️modules/🏃
 import { captureOwnedCommandResultV1, runOwnedCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {nativeRepoPublicationV1} from "../🔨️build/📍️publication/🟦️.ts";
 import { repositoryLeaseDirectoryV1 } from "../../../📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { nativeRepoLayoutV1 } from "./✅️verification/🟨️.mjs";
@@ -17,15 +18,19 @@ import generationSchema from "./🧬️schema/🧬️generation.json" with { typ
 const generationPolicy = generationSchema.$defs.Protocol.const;
 const installationPolicy = installationSchema.$defs.Protocol.const;
 
-/** 🐹️ Keeps the Go compiler output in its own artifact directory. */
-export function nativeRepoGoArtifactPathV1(executable:string):string {
- return join(dirname(executable)+".go",basename(executable));
-}
-
 /** 📍️Selects the real native executable's user installation without a shell alias or wrapper. */
 export function nativeRepoInstallationPlanV1(platform:string,home:string,localAppData:string,digest:string):Readonly<{platform:string;home:string;localAppData:string;digest:string;directory:string;executable:string;root:string}> {
  if(!/^([a-f0-9]{64})$/u.test(digest))throw Error("Exact executable digest required");
  return Object.freeze({platform,home,localAppData,digest,...nativeRepoLayoutV1(platform,home,localAppData)});
+}
+
+/** 🎯️ The generation that the stable public entry dispatches to and the digest of its frontend file as it lies on disk. The public entry itself is a frozen dispatcher: a new build is delivered as a new active generation below the receipt root, never by replacing the entry, so only this file says which native code runs. Refuses when the pointer, the receipt or the frontend is missing or does not hold the expected digest. */
+export function nativeRepoActiveFrontendV1(platform:string,root:string,expected:string):Readonly<{generation:string;frontend:string;path:string}>{
+ const read=(file:string):any=>JSON.parse(readFileSync(file,"utf8")),generation=read(join(root,generationPolicy.pointer)).generation;
+ if(typeof generation!=="string"||!/^[a-f0-9]{64}$/u.test(generation))throw Error("Active installation generation required / Aktive Installationsgeneration erforderlich");
+ const directory=join(root,generationPolicy.directory,generation),path=join(directory,platform==="win32"?"repo.exe":"repo"),frontend=createHash("sha256").update(readFileSync(path)).digest("hex");
+ if(read(join(directory,generationPolicy.receipt)).frontend!==frontend||frontend!==expected)throw Error(`The active generation ${generation} holds ${frontend}, not the built ${expected} / Die aktive Generation ${generation} enthält ${frontend}, nicht das gebaute ${expected}`);
+ return Object.freeze({generation,frontend,path});
 }
 
 /** 🧭️ Proves that an installation can launch a registered tool under its caller's control. */
@@ -55,6 +60,7 @@ export class InstallScript extends BundleScript {
   const check=()=>{checkScriptInvocation(this.invocation);checkResourceLeaseControl(control);};
   check();
   const {binary:source,mode}=nativeRepoPublicationV1(this.repoRoot,this.invocation,control);
+  if(mode!=="release")throw Error("The installed repo command is always the optimized release build; run repo run repo-mcp:install, which selects release itself / Der installierte repo-Befehl ist immer der optimierte Release-Build; repo run repo-mcp:install wählt Release selbst");
   const run=async(program:string,args:string[],env:NodeJS.ProcessEnv)=>{
    check();
    await runOwnedCommand(program,args,this.repoRoot,"repo:install",scriptInvocationBudget(this.invocation,compilerAdmissionBudgetV1(control)),{control,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(this.invocation,env)),signal:control.signal});
@@ -64,12 +70,14 @@ export class InstallScript extends BundleScript {
    const candidate=nativeRepoInstallationPlanV1(process.platform,homedir(),process.env.LOCALAPPDATA??"",digest);
    await run(source,["--help"],process.env);
    await probeNativeRepoToolDispatchV1(source,this.repoRoot,process.env,this.invocation,control);
+   await run(source,[...installationPolicy.nativeProbe],process.env);
    return candidate;
   },(digest,receiptDigest)=>run(source,[generationPolicy.publishFlag,digest,mode,...receiptDigest?[receiptDigest]:[],generationPolicy.userPathFlag],process.env));
   const pathKey=Object.keys(process.env).find(key=>key.toLowerCase()==="path")??"PATH",environment={...process.env,[pathKey]:plan.directory+(process.platform==="win32"?";":":")+(process.env[pathKey]??"")};
   await run("repo",["--help"],environment);
   await probeNativeRepoToolDispatchV1("repo",this.repoRoot,environment,this.invocation,control);
-  console.log("[repo] Installed native repository command: "+plan.executable);
+  const active=nativeRepoActiveFrontendV1(process.platform,plan.root,plan.digest);
+  console.log(`[repo] Installed native repository command: ${plan.executable} dispatching to generation ${active.generation} (${active.frontend}) at ${active.path}`);
  }
 }
 

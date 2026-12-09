@@ -3295,12 +3295,12 @@
    },
    "expect": {
     "findings": [
-    [
-     "caches.remote-retention-low",
-     "warn",
-     "cache"
-    ]
-   ],
+     [
+      "caches.remote-retention-low",
+      "warn",
+      "cache"
+     ]
+    ],
     "waits": [],
     "processes": [],
     "verdict": "degraded",
@@ -3338,12 +3338,12 @@
    },
    "expect": {
     "findings": [
-    [
-     "caches.remote-retention-unfunded",
-     "warn",
-     "cache"
-    ]
-   ],
+     [
+      "caches.remote-retention-unfunded",
+      "warn",
+      "cache"
+     ]
+    ],
     "waits": [],
     "processes": [],
     "verdict": "degraded",
@@ -3403,15 +3403,29 @@
      "retired": [],
      "undeclared": [],
      "sidecarCode": [
-      {"role": "cache", "staleMinutes": 83},
-      {"role": "agent", "staleMinutes": 16}
+      {
+       "role": "cache",
+       "staleMinutes": 83
+      },
+      {
+       "role": "agent",
+       "staleMinutes": 16
+      }
      ]
     }
    },
    "expect": {
     "findings": [
-     ["caches.sidecar-code-stale", "warn", "agent"],
-     ["caches.sidecar-code-stale", "warn", "cache"]
+     [
+      "caches.sidecar-code-stale",
+      "warn",
+      "agent"
+     ],
+     [
+      "caches.sidecar-code-stale",
+      "warn",
+      "cache"
+     ]
     ],
     "waits": [],
     "processes": [],
@@ -5042,6 +5056,182 @@
     "counts": {
      "error": 0,
      "warn": 1,
+     "info": 0
+    }
+   }
+  },
+  {
+   "name": "replica status: a run that had to walk the store because the local record was stale is an info finding",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "replica": {
+     "over": [],
+     "toolOutput": [],
+     "status": {
+      "reason": "stale"
+     }
+    }
+   },
+   "expect": {
+    "findings": [
+     [
+      "replica.status",
+      "info",
+      "status"
+     ]
+    ],
+    "waits": [],
+    "processes": [],
+    "verdict": "ok",
+    "counts": {
+     "error": 0,
+     "warn": 0,
+     "info": 1
+    }
+   }
+  },
+  {
+   "name": "disk arbitration: a diskutil list that does not answer is an error that names the recovery",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "diskArbitration": {
+     "probe": "timedOut",
+     "probeSeconds": 10,
+     "hungProcesses": 2,
+     "orphanImageHelpers": 3
+    }
+   },
+   "expect": {
+    "findings": [
+     [
+      "host.disk-arbitration-wedged",
+      "error",
+      "diskarbitrationd"
+     ]
+    ],
+    "waits": [],
+    "processes": [],
+    "verdict": "blocked",
+    "counts": {
+     "error": 1,
+     "warn": 0,
+     "info": 0
+    }
+   }
+  },
+  {
+   "name": "disk arbitration: hung diskutil and hdiutil processes behind an answering probe are a warning",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "diskArbitration": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 1,
+     "orphanImageHelpers": null
+    }
+   },
+   "expect": {
+    "findings": [
+     [
+      "host.disk-arbitration-hung-processes",
+      "warn",
+      "diskarbitrationd"
+     ]
+    ],
+    "waits": [],
+    "processes": [],
+    "verdict": "degraded",
+    "counts": {
+     "error": 0,
+     "warn": 1,
+     "info": 0
+    }
+   }
+  },
+  {
+   "name": "event daemons: a fseventsd above the memory bound is a warning that names the restart",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "eventDaemons": [
+     {
+      "program": "fseventsd",
+      "pid": 31607,
+      "rssMegabytes": 3072,
+      "cpuPercent": 2.5
+     }
+    ]
+   },
+   "expect": {
+    "findings": [
+     [
+      "host.event-daemon-heavy",
+      "warn",
+      "fseventsd"
+     ]
+    ],
+    "waits": [],
+    "processes": [],
+    "verdict": "degraded",
+    "counts": {
+     "error": 0,
+     "warn": 1,
+     "info": 0
+    }
+   }
+  },
+  {
+   "name": "event daemons: mds_stores far above the error bound blocks and an idle mds stays silent",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "eventDaemons": [
+     {
+      "program": "mds_stores",
+      "pid": 34110,
+      "rssMegabytes": 279552,
+      "cpuPercent": 40
+     },
+     {
+      "program": "mds",
+      "pid": 300,
+      "rssMegabytes": 300,
+      "cpuPercent": 1
+     }
+    ]
+   },
+   "expect": {
+    "findings": [
+     [
+      "host.event-daemon-heavy",
+      "error",
+      "mds_stores"
+     ]
+    ],
+    "waits": [],
+    "processes": [],
+    "verdict": "blocked",
+    "counts": {
+     "error": 1,
+     "warn": 0,
      "info": 0
     }
    }

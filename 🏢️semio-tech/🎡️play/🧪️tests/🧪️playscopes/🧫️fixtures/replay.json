@@ -1,0 +1,10 @@
+[
+  { "components": ["norm"], "variants": ["din4108", "din16798", "iso16757", "vdi3805"] },
+  { "components": ["norm-energy"], "variants": ["din18599"] },
+  { "components": ["norm-eurocode"], "variants": ["en1990", "en1991", "en1997", "en1998"] },
+  { "components": ["norm-eurocode-structural"], "variants": ["en1992", "en1993", "en1994"] },
+  { "components": ["norm-eurocode-materials"], "variants": ["en1995", "en1996", "en1999"] },
+  { "components": [] },
+  { "components": ["norm-eurocode-structural", "forms"] },
+  { "components": ["norm-eurocode-structural", "norm-eurocode-structural"] }
+]

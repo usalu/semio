@@ -62,6 +62,12 @@ pub mod editor {
                 pub mod tests;
             }
             #[path = "."]
+            pub mod structure {
+                #[cfg(test)]
+                #[path = "../../../../../🦴️structure/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
             pub mod sweep {
                 #[cfg(test)]
                 #[path = "../../../../../🧷️sweep/🧪️tests/🔬️unit/🦀️.rs"]

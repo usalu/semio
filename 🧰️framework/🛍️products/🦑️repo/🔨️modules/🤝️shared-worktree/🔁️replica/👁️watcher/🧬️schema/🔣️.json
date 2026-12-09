@@ -1,0 +1,118 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/shared-worktree/replica/watcher/v1",
+ "title": "Replica watcher: the language-agnostic event vectors every backend (FSEvents, inotify, ReadDirectoryChangesW, polling) and the TypeScript watch set must deliver",
+ "definitions": {
+  "Op": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "do"
+   ],
+   "properties": {
+    "do": {
+     "enum": [
+      "mkdir",
+      "write",
+      "remove",
+      "rename",
+      "symlink",
+      "wait"
+     ]
+    },
+    "path": {
+     "type": "string",
+     "minLength": 1
+    },
+    "to": {
+     "type": "string",
+     "minLength": 1
+    },
+    "text": {
+     "type": "string"
+    },
+    "ms": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "dirs",
+    "name",
+    "never",
+    "ops",
+    "seen"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "dirs": {
+     "description": "EN: directories that exist before the watcher opens. DE: Verzeichnisse, die vor dem Öffnen des Watchers existieren.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "ops": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Op"
+     }
+    },
+    "seen": {
+     "description": "EN: paths the watcher must report at least once. DE: Pfade, die der Watcher mindestens einmal melden muss.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "never": {
+     "description": "EN: path prefixes the watcher must never report. DE: Pfadpräfixe, die der Watcher nie melden darf.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "cases",
+    "expanded",
+    "version"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "expanded": {
+     "description": "EN: the replica layout expands these directories to the listed children. DE: Das Replica-Layout beschränkt diese Verzeichnisse auf die genannten Unterverzeichnisse.",
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "cases": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Case"
+     }
+    }
+   }
+  }
+ }
+}

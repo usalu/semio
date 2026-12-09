@@ -12,5 +12,6 @@
   "longArgument": {
     "unit": "a\"",
     "repeat": 1500
-  }
+  },
+  "evaluatedTransportLoader": "if(process.execArgv.length!==2)throw Error('Actual single evaluated immutable loader required');"
 }

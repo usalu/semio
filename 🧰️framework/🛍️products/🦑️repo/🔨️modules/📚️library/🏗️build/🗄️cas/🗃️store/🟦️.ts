@@ -1,5 +1,7 @@
 import {createHash,randomUUID} from "node:crypto";
-import {constants} from "node:fs";
+import {constants,existsSync} from "node:fs";
+import {requireNativeImageMountedV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts";
+import {casVolumeImageV1} from "../🧊️volume/🟦️.ts";
 import {chmod,copyFile,link,lstat,mkdir,open,readFile,rename,rm,unlink} from "node:fs/promises";
 import {homedir} from "node:os";
 import {dirname,join} from "node:path";
@@ -10,6 +12,7 @@ import type {CasSlicerV1} from "../⏳️slices/🟦️.ts";
 import {leaseCasTransientV1,pinCasV1,releaseCasPinsV1,releaseCasTransientV1} from "../📌️pins/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import {casRootV1} from "../📍️root/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧾️ A content address: lowercase sha256 hex and the byte length. */
 export type CasDigestV1=Readonly<{hash:string;size:number}>;
@@ -42,7 +45,7 @@ export type CasPutOutcomeV1=Readonly<{outcome:"created"|"exists"|"too-large"|"le
 export type CasStoreOptionsV1=Readonly<{root?:string;policy?:CasPolicyV1;now?():number;pid?:number;writer?:string;guard?:CasGuardV1;refuseOverCap?:boolean;evicting?(line:string):void}>;
 
 const HASH=/^[0-9a-f]{64}$/u;
-const sha=(hash:string):void=>{if(!HASH.test(hash))throw Error("Valid sha256 digest required / Gültiger sha256-Digest erforderlich");};
+const sha=(hash:string):void=>{if(!HASH.test(hash))throw refuseBuildV1("invalid","cas.valid-sha256-digest-required");};
 
 export {casRootV1};
 
@@ -60,7 +63,9 @@ const allocated=(info:{size:number;blocks?:number}):number=>info.size;
 
 /** 🗄️ Opens a store; no state is held beyond the throttle of access events, so any number of processes and workspaces share one root. */
 export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
- const root=options.root??casRootV1(),policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,writer=options.writer??`${pid}-${randomUUID().slice(0,8)}`;
+ const root=options.root??casRootV1();
+ if(process.platform==="darwin"&&existsSync(casVolumeImageV1(root)))requireNativeImageMountedV1(root);
+ const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,writer=options.writer??`${pid}-${randomUUID().slice(0,8)}`;
  const guard=options.guard??createCasGuardV1({root,policy,now,...options.refuseOverCap?{refuseOverCap:true}:{},...options.evicting?{evicting:options.evicting}:{}});
  const fan=policy.fanOutHexLength,objectPath=(hash:string):string=>casObjectPathV1(root,hash,fan),shard=(hash:string):string=>hash.slice(0,fan),touched=new Map<string,number>(),counted=casCounterDirectoryV1(root),hit=():void=>countEventBatchedV1(counted,"localHit"),miss=():void=>countEventBatchedV1(counted,"localMiss");
  const touch=async(hash:string):Promise<void>=>{
@@ -106,7 +111,7 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
   root,policy,objectPath,
   async put(source,signal){
    const result=await ingest(source,{},signal);
-   if(!result.digest)throw Error("Cache store write failed / Cache-Speicher-Schreiben fehlgeschlagen: "+result.outcome);
+   if(!result.digest)throw refuseBuildV1("failed","cas.cache-store-write-failed",{outcome:String(result.outcome)});
    return result.digest;
   },
   putChecked:(source,expect,signal)=>ingest(source,expect,signal),

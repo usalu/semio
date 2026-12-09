@@ -22,20 +22,20 @@ pub fn definition() -> WindowKindDefinition {
 
 //#region 🔖️Render
 /// 🧊️ Pure `En1994Snapshot -> world-3d surface` read.
-pub fn render(document: &En1994Snapshot, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    render_with(document, &ViewportView::default(), locale)
+pub fn render(document: &En1994Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    render_with(document, request, &ViewportView::default(), locale)
 }
 
 /// 🎞️ The same window at an explicit view: the persisted local-only configuration and the ephemeral playback state, with the field picker and playback toolbar above the surface.
-pub fn render_with(document: &En1994Snapshot, view: &ViewportView, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    let report = semio_s_artifact_norm_en1994_inferences::live::report(document);
+pub fn render_with(document: &En1994Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest, view: &ViewportView, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let report = semio_s_artifact_norm_en1994_inferences::live::report(document, request);
     let scene = live_scene_of(document, &report);
     render_viewport_panel(BODY_VIEWPORT, &scene, view, &[], &interaction_domain_id("en1994"), CONTROLLER, locale)
 }
 
 /// 🎞️ The same window at the ephemeral local view lane of the viewer (colour field, track, value, playback).
-pub fn render_lane(document: &En1994Snapshot, lane: &semio_s_plugin_norm_app_surface::ViewLane, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    render_with(document, &ViewportView { lane: lane.clone(), ..ViewportView::default() }, locale)
+pub fn render_lane(document: &En1994Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest, lane: &semio_s_plugin_norm_app_surface::ViewLane, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    render_with(document, request, &ViewportView { lane: lane.clone(), ..ViewportView::default() }, locale)
 }
 //#endregion 🔖️Render
 

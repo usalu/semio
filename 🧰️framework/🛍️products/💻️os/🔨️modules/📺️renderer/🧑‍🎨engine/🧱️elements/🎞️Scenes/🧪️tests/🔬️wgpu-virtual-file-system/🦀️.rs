@@ -269,7 +269,7 @@ fn vfs_visible_time_cells_form_one_generic_host_temporal_batch() {
     })];
     let visible = build_vfs_visible_rows(&rows, &BTreeSet::new());
     let now_ms = 1_772_953_259_000;
-    let request = vfs_temporal_request(&schema, &visible, &schema.descriptor_column_ids, Rect::new(0.0, 0.0, 400.0, 200.0), 24.0, 0.0, now_ms).expect("temporal request");
+    let request = vfs_temporal_request(&schema, &visible, schema.descriptor_column_ids(), Rect::new(0.0, 0.0, 400.0, 200.0), 24.0, 0.0, now_ms).expect("temporal request");
     assert_eq!(request.now_ms, now_ms, "relative formatting keeps the host clock's exact millisecond domain");
     assert_eq!(request.values.len(), 3);
     assert_eq!(request.values.iter().map(|value| value.format).collect::<Vec<_>>(), vec![ui_contract::HostTemporalFormatV1::Date, ui_contract::HostTemporalFormatV1::DateTime, ui_contract::HostTemporalFormatV1::Relative]);

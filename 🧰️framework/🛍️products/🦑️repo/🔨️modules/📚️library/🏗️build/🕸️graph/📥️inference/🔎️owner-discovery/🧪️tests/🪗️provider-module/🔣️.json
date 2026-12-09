@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "uncaptured run imports from the project source", "path": "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts", "workspaceRoot": "/work/repo", "capturedRoot": null, "expected": "/work/repo/✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts" },
+    { "name": "captured run imports from the image root, not from a snapshot source root", "path": "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts", "workspaceRoot": "/home/u/.l/3f08/s/repo-5", "capturedRoot": "/work/repo", "expected": "/work/repo/✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts" },
+    { "name": "captured run with equal roots", "path": "🧰️framework/provider/🟦️.ts", "workspaceRoot": "/work/repo", "capturedRoot": "/work/repo", "expected": "/work/repo/🧰️framework/provider/🟦️.ts" }
+  ]
+}

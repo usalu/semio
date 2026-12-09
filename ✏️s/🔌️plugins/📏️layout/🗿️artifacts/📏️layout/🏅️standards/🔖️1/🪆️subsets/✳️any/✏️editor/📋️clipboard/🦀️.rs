@@ -7,7 +7,7 @@ use semio_s_artifact_layout_layout_model::{CharacterStyle, Frame, ImageLink, Par
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_mutations_content::{create_character_style::CreateCharacterStyle, update_character_style::UpdateCharacterStyle, create_paragraph_style::CreateParagraphStyle, create_story::CreateStory, create_link::CreateLink};
-use semio_s_artifact_layout_layout_mutations_frames::{create_frame::CreateFrame, create_layer::CreateLayer, update_text_frame::UpdateTextFrame};
+use semio_s_artifact_layout_layout_mutations_frames::{create_frame::CreateFrame, update_text_frame::UpdateTextFrame};
 
 use semio_s_artifact_layout_layout_clipboard_wire::row_wire;
 mod packet_bytes {
@@ -20,19 +20,15 @@ const SCHEMA: &str = "layout.clipboard.v1";
 
 pub use semio_s_artifact_layout_layout_clipboard_core::packet::LayoutClipboard;
 
-/// 🪟️ Resolves the page displayed by the command's exact typed window owner.
-pub fn window_page<'a>(
-    document: &'a LayoutSnapshot,
-    window: Option<&semio_plugin::WindowConfigSnapshot>,
-) -> Result<&'a semio_s_artifact_layout_layout_model::Page, ClipboardError> {
-    use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint, preview};
+/// 🪟️ The active page id of the command's exact typed window owner.
+pub fn window_page_id(window: Option<&semio_plugin::WindowConfigSnapshot>) -> Result<&str, ClipboardError> {
     let window = window.ok_or_else(|| invalid("Clipboard requires the originating window"))?;
-    let config = match window.window_kind_id() {
-        blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT => window.get::<blueprint::config::LayoutBlueprintWindowConfigOwner>(),
-        preview::LAYOUT_PLAY_WINDOW_PREVIEW => window.get::<blueprint::config::LayoutPreviewWindowConfigOwner>(),
-        _ => None,
-    }.ok_or_else(|| invalid("Clipboard window configuration is unavailable"))?;
-    crate::canvas::active_page(document, config).ok_or_else(|| invalid("Clipboard window has no visible page"))
+    semio_s_artifact_layout_layout_editor_commands::canvas::window_active_page_id(window).ok_or_else(|| invalid("Clipboard window configuration is unavailable"))
+}
+
+/// 🪟️ Resolves the page displayed by the command's exact typed window owner.
+pub fn window_page<'a>(document: &'a LayoutSnapshot, window: Option<&semio_plugin::WindowConfigSnapshot>) -> Result<&'a semio_s_artifact_layout_layout_model::Page, ClipboardError> {
+    semio_s_artifact_layout_layout_editor_commands::canvas::page_or_first(document, window_page_id(window)?).ok_or_else(|| invalid("Clipboard window has no visible page"))
 }
 
 /// 🎨️ Layout selection media accepted by this editor.
@@ -505,7 +501,8 @@ pub fn paste(
 ) -> Result<Vec<LayoutMutation>, ClipboardError> {
     let mut packet = decode(fragment)?;
     let page = document.pages.iter().find(|page| page.id == page_id).ok_or_else(|| invalid("Clipboard target page is missing"))?;
-    let layer = match page.layers.iter().find(|layer| !layer.locked) { Some(layer) => layer.id.clone(), None if page.layers.is_empty() => "layer-1".into(), None => return Err(invalid("Clipboard target page has no unlocked layer")) };
+    let mut operations = Vec::new();
+    let layer = semio_s_artifact_layout_layout_editor_commands::canvas::owning_layer(page, &mut operations).ok_or_else(|| invalid("Clipboard target page has no unlocked layer"))?;
     let frame_ids = paste_ids(operation, "frame", packet.frames.iter().map(Frame::id))?;
     let story_ids = paste_ids(operation, "story", packet.stories.iter().map(|row| row.id.as_str()))?;
     let link_ids = paste_ids(operation, "link", packet.links.iter().map(|row| row.id.as_str()))?;
@@ -516,8 +513,6 @@ pub fn paste(
     let anchor = match placement.anchor { PasteAnchor::Original => [0.0,0.0], PasteAnchor::Middle | PasteAnchor::Centroid => [(l+r)/2.0,(t+b)/2.0], PasteAnchor::TopLeft => [l,t], PasteAnchor::TopRight => [r,t], PasteAnchor::BottomLeft => [l,b], PasteAnchor::BottomRight => [r,b] };
     let offset = placement.position.map(|point| [point[0]-anchor[0],point[1]-anchor[1]]).unwrap_or([0.0,0.0]);
     if !offset.iter().all(|value| value.is_finite()) { return Err(invalid("Clipboard placement must be finite")); }
-    let mut operations = Vec::new();
-    if page.layers.is_empty() { operations.push(LayoutMutation::CreateLayer(CreateLayer { page_id: page.id.clone(), id: layer.clone(), name: "Layer".into(), index: None, remove: false })); }
     for mut style in packet.paragraph_styles.drain(..) { style.id = paragraph_ids[&style.id].clone(); operations.push(LayoutMutation::CreateParagraphStyle(CreateParagraphStyle { style, index: None })); }
     for style in packet.character_styles.drain(..) { let id = character_ids[&style.id].clone(); operations.push(LayoutMutation::CreateCharacterStyle(CreateCharacterStyle { id: id.clone(), name: style.name.clone(), index: None })); operations.push(LayoutMutation::UpdateCharacterStyle(UpdateCharacterStyle { id, name: style.name, font_family: style.font_family, font_size: style.font_size, font_weight: style.font_weight, italic: style.italic, color: style.color, tracking: style.tracking })); }
     for mut story in packet.stories.drain(..) { story.id = story_ids[&story.id].clone(); for run in &mut story.style_runs { if let Some(id) = &mut run.paragraph_style_id { *id = paragraph_ids[id].clone(); } if let Some(id) = &mut run.character_style_id { *id = character_ids[id].clone(); } } operations.push(LayoutMutation::CreateStory(CreateStory { story, index: None })); }

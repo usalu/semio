@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../../🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🪡️ The list-delta owner's contribution to the repository test platform: python-jsonpatch is the RFC 6902 reference for the positional replay of identified rows; it is imported only from 🧪️tests/**/🐍️.py and never reachable from the crate.",
+  "oracles": [
+    {
+      "id": "os-list-delta-jsonpatch",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonpatch",
+      "version": "1.33",
+      "source": {
+        "repository": "https://github.com/stefankoegl/python-json-patch",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "python-json-patch",
+        "implementation": "jsonpatch.apply_patch and jsonpatch.make_patch (RFC 6902)",
+        "version": "1.33"
+      },
+      "capabilities": [
+        "os-list-delta-stable-identity"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://python-json-patch.readthedocs.io/",
+      "rationale": "The crate replays positional list deltas over identified rows: whole-row replacements keep their identity, a refusal leaves the base untouched, the inverse restores the base and nested patches compose. python-jsonpatch applies the same replacements as RFC 6902 test and replace operations on a copy, so atomicity and immutable identities are decided by a standard patch engine, derives the inverse with make_patch from the result back to the base, and replays the nested removals highest-first and insertions lowest-first in the base and after coordinates the delta states."
+    }
+  ],
+  "noOracleDecisions": [],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-framework-value",
+      "path": "🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust",
+      "rationale": "🌱️ The row types of the subject adapter are declared with the value derives the crate's macros expand to, which name this crate."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-dsl-record",
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust",
+      "rationale": "🗣️ The record derive of the crate's list_delta macro expands to paths of this crate."
+    }
+  ]
+}

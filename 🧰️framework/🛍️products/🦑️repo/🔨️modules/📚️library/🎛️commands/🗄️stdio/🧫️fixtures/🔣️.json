@@ -1,0 +1,1176 @@
+{
+ "template": {
+  "definition_version": 1,
+  "id": "s.stdio.ARTIFACT",
+  "artifact": "ARTIFACT",
+  "directory": "ARTIFACT",
+  "dependencies": [],
+  "standards": [
+   {
+    "id": "s.stdio.ARTIFACT.standard.r1",
+    "revision": "r1",
+    "normative_source": null,
+    "publication_date": null,
+    "source_checksum": null,
+    "redistribution_status": "unknown",
+    "clauses_or_features": [],
+    "status": "draft"
+   }
+  ],
+  "profiles": [
+   {
+    "id": "s.stdio.ARTIFACT.standard.r1.profile.p",
+    "standard": "s.stdio.ARTIFACT.standard.r1",
+    "profile": "p",
+    "status": "x"
+   }
+  ],
+  "source_dialects": [
+   {
+    "id": "s.stdio.ARTIFACT.standard.r1.dialect.d",
+    "standard": "s.stdio.ARTIFACT.standard.r1",
+    "dialect": "d",
+    "registered_code_points": [
+     "cp1"
+    ],
+    "status": "x"
+   }
+  ],
+  "representations": [
+   {
+    "id": "s.stdio.ARTIFACT.standard.r1.representation.rep",
+    "standard": "s.stdio.ARTIFACT.standard.r1",
+    "representation": "rep",
+    "mimes": [
+     "application/x-ARTIFACT"
+    ],
+    "extensions": [
+     ".ARTIFACT"
+    ],
+    "is_binary": false,
+    "aliases": [],
+    "neutral": false,
+    "status": "x"
+   }
+  ],
+  "codecs": [
+   {
+    "id": "s.stdio.ARTIFACT.standard.r1.codec.c.v1",
+    "status": "unimplemented",
+    "from": "s.stdio.ARTIFACT.standard.r1.dialect.d",
+    "to": "s.stdio.ARTIFACT.standard.r1.dialect.d",
+    "executable_registration": false
+   }
+  ],
+  "mutations": [
+   {
+    "id": "s.stdio.ARTIFACT.mutation.m.v1",
+    "status": "unimplemented",
+    "executable_registration": false
+   }
+  ],
+  "inferences": [
+   {
+    "id": "s.stdio.ARTIFACT.inference.i.v1",
+    "status": "unimplemented",
+    "executable_registration": false
+   }
+  ],
+  "resources": [
+   {
+    "id": "s.stdio.ARTIFACT.resource.r",
+    "external_reference_policy": "deny",
+    "status": "x"
+   }
+  ],
+  "localized_descriptors": [
+   {
+    "id": "s.stdio.ARTIFACT.localization.en",
+    "locale": "en",
+    "name": "n",
+    "description": "d",
+    "status": "x"
+   },
+   {
+    "id": "s.stdio.ARTIFACT.localization.de",
+    "locale": "de",
+    "name": "n",
+    "description": "d",
+    "status": "x"
+   }
+  ],
+  "conformance_suites": [
+   {
+    "id": "s.stdio.ARTIFACT.suite.s",
+    "status": "x",
+    "fixtures": [
+     "s.stdio.ARTIFACT.fixture.f"
+    ]
+   }
+  ],
+  "runtime_capabilities": [
+   {
+    "id": "s.stdio.ARTIFACT.standard.r1.representation.r",
+    "category": "representation",
+    "descriptor": "d",
+    "claims": [
+     {
+      "namespace": "mime",
+      "value": "application/x-ARTIFACT"
+     },
+     {
+      "namespace": "extension",
+      "value": ".ARTIFACT"
+     }
+    ]
+   }
+  ],
+  "support_ledger": {
+   "normative_source": null,
+   "publication_date": null,
+   "source_checksum": null,
+   "redistribution_status": "unknown",
+   "clauses_or_features": [],
+   "profiles": [
+    "s.stdio.ARTIFACT.standard.r1.profile.p"
+   ],
+   "registered_code_points": [
+    "cp1"
+   ],
+   "read": "unimplemented",
+   "write": "unimplemented",
+   "lossless": "unimplemented",
+   "canonical": "unimplemented",
+   "validators": [],
+   "mutations": [
+    "s.stdio.ARTIFACT.mutation.m.v1"
+   ],
+   "inferences": [
+    "s.stdio.ARTIFACT.inference.i.v1"
+   ],
+   "fixtures": [
+    "s.stdio.ARTIFACT.fixture.f"
+   ]
+  }
+ },
+ "names": [
+  "epw",
+  "txt",
+  "art00",
+  "art01",
+  "art02",
+  "art03",
+  "art04",
+  "art05",
+  "art06",
+  "art07",
+  "art08",
+  "art09",
+  "art10",
+  "art11",
+  "art12",
+  "art13",
+  "art14",
+  "art15",
+  "art16",
+  "art17",
+  "art18",
+  "art19",
+  "art20",
+  "art21",
+  "art22",
+  "art23",
+  "art24",
+  "art25",
+  "art26",
+  "art27",
+  "art28",
+  "art29",
+  "art30",
+  "art31",
+  "art32",
+  "art33"
+ ],
+ "baseEdits": {
+  "epw": [
+   {
+    "pointer": [
+     "representations",
+     0,
+     "mimes"
+    ],
+    "set": []
+   },
+   {
+    "pointer": [
+     "runtime_capabilities",
+     0,
+     "claims"
+    ],
+    "set": [
+     {
+      "namespace": "extension",
+      "value": ".epw"
+     }
+    ]
+   }
+  ],
+  "txt": [
+   {
+    "pointer": [
+     "representations",
+     0,
+     "mimes"
+    ],
+    "set": [
+     "text/plain"
+    ]
+   },
+   {
+    "pointer": [
+     "runtime_capabilities",
+     0,
+     "claims",
+     0,
+     "value"
+    ],
+    "set": "text/plain"
+   }
+  ]
+ },
+ "mutations": [
+  {
+   "id": "baseline",
+   "artifact": "art00",
+   "edits": [],
+   "more": [],
+   "ledger": {
+    "ok": "{\n  \"artifacts\": [\n    {\n      \"id\": \"epw\",\n      \"kind\": \"s.stdio.epw\",\n      \"directory\": \"epw\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/epw/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.epw.standard.r1.dialect.d\",\n          \"artifact\": \"epw\",\n          \"standard\": \"s.stdio.epw.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.epw.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.epw.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [],\n          \"extensions\": [\n            \".epw\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.epw.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.epw.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.epw.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.epw.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.epw.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.epw.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.epw.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"txt\",\n      \"kind\": \"s.stdio.txt\",\n      \"directory\": \"txt\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/txt/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.txt.standard.r1.dialect.d\",\n          \"artifact\": \"txt\",\n          \"standard\": \"s.stdio.txt.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.txt.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.txt.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"text/plain\"\n          ],\n          \"extensions\": [\n            \".txt\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.txt.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.txt.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.txt.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.txt.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.txt.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.txt.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.txt.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art00\",\n      \"kind\": \"s.stdio.art00\",\n      \"directory\": \"art00\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art00/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art00.standard.r1.dialect.d\",\n          \"artifact\": \"art00\",\n          \"standard\": \"s.stdio.art00.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art00.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art00.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art00\"\n          ],\n          \"extensions\": [\n            \".art00\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art00.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art00.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art00.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art00.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art00.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art00.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art00.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art01\",\n      \"kind\": \"s.stdio.art01\",\n      \"directory\": \"art01\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art01/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art01.standard.r1.dialect.d\",\n          \"artifact\": \"art01\",\n          \"standard\": \"s.stdio.art01.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art01.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art01.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art01\"\n          ],\n          \"extensions\": [\n            \".art01\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art01.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art01.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art01.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art01.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art01.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art01.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art01.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art02\",\n      \"kind\": \"s.stdio.art02\",\n      \"directory\": \"art02\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art02/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art02.standard.r1.dialect.d\",\n          \"artifact\": \"art02\",\n          \"standard\": \"s.stdio.art02.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art02.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art02.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art02\"\n          ],\n          \"extensions\": [\n            \".art02\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art02.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art02.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art02.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art02.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art02.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art02.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art02.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art03\",\n      \"kind\": \"s.stdio.art03\",\n      \"directory\": \"art03\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art03/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art03.standard.r1.dialect.d\",\n          \"artifact\": \"art03\",\n          \"standard\": \"s.stdio.art03.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art03.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art03.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art03\"\n          ],\n          \"extensions\": [\n            \".art03\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art03.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art03.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art03.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art03.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art03.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art03.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art03.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art04\",\n      \"kind\": \"s.stdio.art04\",\n      \"directory\": \"art04\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art04/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art04.standard.r1.dialect.d\",\n          \"artifact\": \"art04\",\n          \"standard\": \"s.stdio.art04.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art04.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art04.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art04\"\n          ],\n          \"extensions\": [\n            \".art04\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art04.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art04.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art04.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art04.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art04.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art04.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art04.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art05\",\n      \"kind\": \"s.stdio.art05\",\n      \"directory\": \"art05\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art05/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art05.standard.r1.dialect.d\",\n          \"artifact\": \"art05\",\n          \"standard\": \"s.stdio.art05.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art05.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art05.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art05\"\n          ],\n          \"extensions\": [\n            \".art05\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art05.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art05.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art05.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art05.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art05.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art05.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art05.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art06\",\n      \"kind\": \"s.stdio.art06\",\n      \"directory\": \"art06\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art06/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art06.standard.r1.dialect.d\",\n          \"artifact\": \"art06\",\n          \"standard\": \"s.stdio.art06.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art06.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art06.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art06\"\n          ],\n          \"extensions\": [\n            \".art06\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art06.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art06.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art06.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art06.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art06.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art06.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art06.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art07\",\n      \"kind\": \"s.stdio.art07\",\n      \"directory\": \"art07\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art07/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art07.standard.r1.dialect.d\",\n          \"artifact\": \"art07\",\n          \"standard\": \"s.stdio.art07.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art07.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art07.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art07\"\n          ],\n          \"extensions\": [\n            \".art07\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art07.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art07.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art07.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art07.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art07.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art07.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art07.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art08\",\n      \"kind\": \"s.stdio.art08\",\n      \"directory\": \"art08\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art08/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art08.standard.r1.dialect.d\",\n          \"artifact\": \"art08\",\n          \"standard\": \"s.stdio.art08.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art08.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art08.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art08\"\n          ],\n          \"extensions\": [\n            \".art08\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art08.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art08.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art08.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art08.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art08.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art08.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art08.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art09\",\n      \"kind\": \"s.stdio.art09\",\n      \"directory\": \"art09\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art09/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art09.standard.r1.dialect.d\",\n          \"artifact\": \"art09\",\n          \"standard\": \"s.stdio.art09.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art09.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art09.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art09\"\n          ],\n          \"extensions\": [\n            \".art09\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art09.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art09.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art09.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art09.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art09.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art09.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art09.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art10\",\n      \"kind\": \"s.stdio.art10\",\n      \"directory\": \"art10\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art10/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art10.standard.r1.dialect.d\",\n          \"artifact\": \"art10\",\n          \"standard\": \"s.stdio.art10.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art10.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art10.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art10\"\n          ],\n          \"extensions\": [\n            \".art10\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art10.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art10.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art10.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art10.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art10.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art10.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art10.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art11\",\n      \"kind\": \"s.stdio.art11\",\n      \"directory\": \"art11\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art11/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art11.standard.r1.dialect.d\",\n          \"artifact\": \"art11\",\n          \"standard\": \"s.stdio.art11.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art11.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art11.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art11\"\n          ],\n          \"extensions\": [\n            \".art11\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art11.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art11.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art11.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art11.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art11.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art11.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art11.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art12\",\n      \"kind\": \"s.stdio.art12\",\n      \"directory\": \"art12\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art12/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art12.standard.r1.dialect.d\",\n          \"artifact\": \"art12\",\n          \"standard\": \"s.stdio.art12.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art12.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art12.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art12\"\n          ],\n          \"extensions\": [\n            \".art12\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art12.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art12.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art12.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art12.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art12.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art12.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art12.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art13\",\n      \"kind\": \"s.stdio.art13\",\n      \"directory\": \"art13\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art13/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art13.standard.r1.dialect.d\",\n          \"artifact\": \"art13\",\n          \"standard\": \"s.stdio.art13.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art13.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art13.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art13\"\n          ],\n          \"extensions\": [\n            \".art13\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art13.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art13.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art13.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art13.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art13.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art13.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art13.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art14\",\n      \"kind\": \"s.stdio.art14\",\n      \"directory\": \"art14\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art14/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art14.standard.r1.dialect.d\",\n          \"artifact\": \"art14\",\n          \"standard\": \"s.stdio.art14.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art14.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art14.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art14\"\n          ],\n          \"extensions\": [\n            \".art14\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art14.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art14.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art14.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art14.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art14.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art14.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art14.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art15\",\n      \"kind\": \"s.stdio.art15\",\n      \"directory\": \"art15\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art15/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art15.standard.r1.dialect.d\",\n          \"artifact\": \"art15\",\n          \"standard\": \"s.stdio.art15.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art15.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art15.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art15\"\n          ],\n          \"extensions\": [\n            \".art15\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art15.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art15.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art15.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art15.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art15.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art15.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art15.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art16\",\n      \"kind\": \"s.stdio.art16\",\n      \"directory\": \"art16\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art16/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art16.standard.r1.dialect.d\",\n          \"artifact\": \"art16\",\n          \"standard\": \"s.stdio.art16.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art16.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art16.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art16\"\n          ],\n          \"extensions\": [\n            \".art16\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art16.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art16.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art16.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art16.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art16.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art16.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art16.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art17\",\n      \"kind\": \"s.stdio.art17\",\n      \"directory\": \"art17\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art17/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art17.standard.r1.dialect.d\",\n          \"artifact\": \"art17\",\n          \"standard\": \"s.stdio.art17.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art17.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art17.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art17\"\n          ],\n          \"extensions\": [\n            \".art17\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art17.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art17.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art17.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art17.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art17.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art17.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art17.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art18\",\n      \"kind\": \"s.stdio.art18\",\n      \"directory\": \"art18\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art18/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art18.standard.r1.dialect.d\",\n          \"artifact\": \"art18\",\n          \"standard\": \"s.stdio.art18.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art18.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art18.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art18\"\n          ],\n          \"extensions\": [\n            \".art18\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art18.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art18.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art18.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art18.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art18.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art18.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art18.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art19\",\n      \"kind\": \"s.stdio.art19\",\n      \"directory\": \"art19\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art19/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art19.standard.r1.dialect.d\",\n          \"artifact\": \"art19\",\n          \"standard\": \"s.stdio.art19.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art19.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art19.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art19\"\n          ],\n          \"extensions\": [\n            \".art19\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art19.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art19.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art19.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art19.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art19.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art19.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art19.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art20\",\n      \"kind\": \"s.stdio.art20\",\n      \"directory\": \"art20\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art20/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art20.standard.r1.dialect.d\",\n          \"artifact\": \"art20\",\n          \"standard\": \"s.stdio.art20.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art20.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art20.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art20\"\n          ],\n          \"extensions\": [\n            \".art20\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art20.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art20.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art20.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art20.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art20.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art20.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art20.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art21\",\n      \"kind\": \"s.stdio.art21\",\n      \"directory\": \"art21\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art21/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art21.standard.r1.dialect.d\",\n          \"artifact\": \"art21\",\n          \"standard\": \"s.stdio.art21.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art21.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art21.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art21\"\n          ],\n          \"extensions\": [\n            \".art21\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art21.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art21.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art21.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art21.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art21.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art21.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art21.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art22\",\n      \"kind\": \"s.stdio.art22\",\n      \"directory\": \"art22\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art22/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art22.standard.r1.dialect.d\",\n          \"artifact\": \"art22\",\n          \"standard\": \"s.stdio.art22.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art22.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art22.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art22\"\n          ],\n          \"extensions\": [\n            \".art22\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art22.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art22.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art22.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art22.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art22.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art22.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art22.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art23\",\n      \"kind\": \"s.stdio.art23\",\n      \"directory\": \"art23\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art23/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art23.standard.r1.dialect.d\",\n          \"artifact\": \"art23\",\n          \"standard\": \"s.stdio.art23.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art23.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art23.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art23\"\n          ],\n          \"extensions\": [\n            \".art23\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art23.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art23.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art23.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art23.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art23.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art23.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art23.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art24\",\n      \"kind\": \"s.stdio.art24\",\n      \"directory\": \"art24\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art24/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art24.standard.r1.dialect.d\",\n          \"artifact\": \"art24\",\n          \"standard\": \"s.stdio.art24.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art24.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art24.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art24\"\n          ],\n          \"extensions\": [\n            \".art24\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art24.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art24.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art24.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art24.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art24.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art24.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art24.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art25\",\n      \"kind\": \"s.stdio.art25\",\n      \"directory\": \"art25\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art25/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art25.standard.r1.dialect.d\",\n          \"artifact\": \"art25\",\n          \"standard\": \"s.stdio.art25.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art25.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art25.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art25\"\n          ],\n          \"extensions\": [\n            \".art25\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art25.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art25.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art25.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art25.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art25.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art25.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art25.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art26\",\n      \"kind\": \"s.stdio.art26\",\n      \"directory\": \"art26\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art26/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art26.standard.r1.dialect.d\",\n          \"artifact\": \"art26\",\n          \"standard\": \"s.stdio.art26.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art26.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art26.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art26\"\n          ],\n          \"extensions\": [\n            \".art26\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art26.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art26.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art26.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art26.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art26.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art26.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art26.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art27\",\n      \"kind\": \"s.stdio.art27\",\n      \"directory\": \"art27\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art27/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art27.standard.r1.dialect.d\",\n          \"artifact\": \"art27\",\n          \"standard\": \"s.stdio.art27.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art27.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art27.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art27\"\n          ],\n          \"extensions\": [\n            \".art27\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art27.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art27.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art27.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art27.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art27.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art27.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art27.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art28\",\n      \"kind\": \"s.stdio.art28\",\n      \"directory\": \"art28\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art28/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art28.standard.r1.dialect.d\",\n          \"artifact\": \"art28\",\n          \"standard\": \"s.stdio.art28.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art28.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art28.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art28\"\n          ],\n          \"extensions\": [\n            \".art28\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art28.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art28.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art28.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art28.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art28.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art28.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art28.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art29\",\n      \"kind\": \"s.stdio.art29\",\n      \"directory\": \"art29\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art29/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art29.standard.r1.dialect.d\",\n          \"artifact\": \"art29\",\n          \"standard\": \"s.stdio.art29.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art29.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art29.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art29\"\n          ],\n          \"extensions\": [\n            \".art29\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art29.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art29.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art29.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art29.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art29.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art29.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art29.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art30\",\n      \"kind\": \"s.stdio.art30\",\n      \"directory\": \"art30\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art30/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art30.standard.r1.dialect.d\",\n          \"artifact\": \"art30\",\n          \"standard\": \"s.stdio.art30.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art30.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art30.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art30\"\n          ],\n          \"extensions\": [\n            \".art30\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art30.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art30.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art30.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art30.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art30.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art30.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art30.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art31\",\n      \"kind\": \"s.stdio.art31\",\n      \"directory\": \"art31\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art31/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art31.standard.r1.dialect.d\",\n          \"artifact\": \"art31\",\n          \"standard\": \"s.stdio.art31.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art31.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art31.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art31\"\n          ],\n          \"extensions\": [\n            \".art31\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art31.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art31.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art31.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art31.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art31.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art31.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art31.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art32\",\n      \"kind\": \"s.stdio.art32\",\n      \"directory\": \"art32\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art32/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art32.standard.r1.dialect.d\",\n          \"artifact\": \"art32\",\n          \"standard\": \"s.stdio.art32.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art32.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art32.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art32\"\n          ],\n          \"extensions\": [\n            \".art32\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art32.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art32.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art32.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art32.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art32.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art32.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art32.fixture.f\"\n        ]\n      }\n    },\n    {\n      \"id\": \"art33\",\n      \"kind\": \"s.stdio.art33\",\n      \"directory\": \"art33\",\n      \"depends\": [],\n      \"component\": \"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/art33/🟦️.ts\",\n      \"dialects\": [\n        {\n          \"id\": \"s.stdio.art33.standard.r1.dialect.d\",\n          \"artifact\": \"art33\",\n          \"standard\": \"s.stdio.art33.standard.r1\",\n          \"subset\": \"d\",\n          \"schema\": \"\",\n          \"io\": \"\",\n          \"mutations\": null,\n          \"inferences\": null\n        }\n      ],\n      \"representations\": [\n        {\n          \"id\": \"s.stdio.art33.standard.r1.representation.rep\",\n          \"standard\": \"s.stdio.art33.standard.r1\",\n          \"representation\": \"rep\",\n          \"mimes\": [\n            \"application/x-art33\"\n          ],\n          \"extensions\": [\n            \".art33\"\n          ],\n          \"is_binary\": false,\n          \"aliases\": [],\n          \"neutral\": false,\n          \"status\": \"x\"\n        }\n      ],\n      \"codecs\": [\n        {\n          \"id\": \"s.stdio.art33.standard.r1.codec.c.v1\",\n          \"status\": \"unimplemented\",\n          \"from\": \"s.stdio.art33.standard.r1.dialect.d\",\n          \"to\": \"s.stdio.art33.standard.r1.dialect.d\",\n          \"executable_registration\": false\n        }\n      ],\n      \"support\": {\n        \"normative_source\": null,\n        \"publication_date\": null,\n        \"source_checksum\": null,\n        \"redistribution_status\": \"unknown\",\n        \"clauses_or_features\": [],\n        \"profiles\": [\n          \"s.stdio.art33.standard.r1.profile.p\"\n        ],\n        \"registered_code_points\": [\n          \"cp1\"\n        ],\n        \"read\": \"unimplemented\",\n        \"write\": \"unimplemented\",\n        \"lossless\": \"unimplemented\",\n        \"canonical\": \"unimplemented\",\n        \"validators\": [],\n        \"mutations\": [\n          \"s.stdio.art33.mutation.m.v1\"\n        ],\n        \"inferences\": [\n          \"s.stdio.art33.inference.i.v1\"\n        ],\n        \"fixtures\": [\n          \"s.stdio.art33.fixture.f\"\n        ]\n      }\n    }\n  ],\n  \"counts\": {\n    \"artifacts\": 36,\n    \"registeredMimes\": 35,\n    \"standards\": 36,\n    \"profiles\": 36,\n    \"dialects\": 36,\n    \"representations\": 36,\n    \"codecs\": 36,\n    \"mutations\": 36,\n    \"inferences\": 36,\n    \"conformanceSuites\": 36,\n    \"runtimeCapabilities\": 36,\n    \"capabilities\": {\n      \"declared\": 108,\n      \"registered\": 0,\n      \"implemented\": 0,\n      \"verified\": 0\n    }\n  }\n}"
+   },
+   "quick": {
+    "ok": true
+   },
+   "codec": {
+    "error": "[stdio] codec is not closed: 36 schema-owned support ledgers remain unimplemented; no runtime, fuzz, or cross-platform support is claimed."
+   }
+  },
+  {
+   "id": "bad-version",
+   "artifact": "art00",
+   "edits": [
+    {
+     "pointer": [
+      "definition_version"
+     ],
+     "set": 2
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] artifact definition_version must equal 1."
+   },
+   "quick": {
+    "error": "[stdio] artifact definition_version must equal 1."
+   },
+   "codec": {
+    "error": "[stdio] artifact definition_version must equal 1."
+   }
+  },
+  {
+   "id": "unknown-field",
+   "artifact": "art01",
+   "edits": [
+    {
+     "pointer": [
+      "extra"
+     ],
+     "set": 1
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] artifact definition has unknown fields extra."
+   },
+   "quick": {
+    "error": "[stdio] artifact definition has unknown fields extra."
+   },
+   "codec": {
+    "error": "[stdio] artifact definition has unknown fields extra."
+   }
+  },
+  {
+   "id": "missing-field",
+   "artifact": "art01",
+   "edits": [
+    {
+     "pointer": [
+      "codecs"
+     ],
+     "delete": true
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] artifact definition has missing fields codecs."
+   },
+   "quick": {
+    "error": "[stdio] artifact definition has missing fields codecs."
+   },
+   "codec": {
+    "error": "[stdio] artifact definition has missing fields codecs."
+   }
+  },
+  {
+   "id": "missing-and-unknown",
+   "artifact": "art02",
+   "edits": [
+    {
+     "pointer": [
+      "codecs"
+     ],
+     "delete": true
+    },
+    {
+     "pointer": [
+      "extra"
+     ],
+     "set": 1
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] artifact definition has missing fields codecs; unknown fields extra."
+   },
+   "quick": {
+    "error": "[stdio] artifact definition has missing fields codecs; unknown fields extra."
+   },
+   "codec": {
+    "error": "[stdio] artifact definition has missing fields codecs; unknown fields extra."
+   }
+  },
+  {
+   "id": "bad-id",
+   "artifact": "art03",
+   "edits": [
+    {
+     "pointer": [
+      "id"
+     ],
+     "set": "s.stdio.Wrong"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] definition s.stdio.Wrong does not own s.stdio.art03."
+   },
+   "quick": {
+    "error": "[stdio] definition s.stdio.Wrong does not own s.stdio.art03."
+   },
+   "codec": {
+    "error": "[stdio] definition s.stdio.Wrong does not own s.stdio.art03."
+   }
+  },
+  {
+   "id": "bad-ledger-state",
+   "artifact": "art04",
+   "edits": [
+    {
+     "pointer": [
+      "support_ledger",
+      "read"
+     ],
+     "set": "bogus"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art04 has an invalid support ledger."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art04 has an invalid support ledger."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art04 has an invalid support ledger."
+   }
+  },
+  {
+   "id": "implemented-without-evidence",
+   "artifact": "art04",
+   "edits": [
+    {
+     "pointer": [
+      "support_ledger",
+      "read"
+     ],
+     "set": "implemented"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art04 claims implemented support without normative, validator, and fixture evidence."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art04 claims implemented support without normative, validator, and fixture evidence."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art04 claims implemented support without normative, validator, and fixture evidence."
+   }
+  },
+  {
+   "id": "bad-ledger-profiles",
+   "artifact": "art05",
+   "edits": [
+    {
+     "pointer": [
+      "support_ledger",
+      "profiles"
+     ],
+     "set": [
+      "s.stdio.art05.standard.r1.profile.zz"
+     ]
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art05 support ledger profiles diverge from schema profiles."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art05 support ledger profiles diverge from schema profiles."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art05 support ledger profiles diverge from schema profiles."
+   }
+  },
+  {
+   "id": "empty-standards",
+   "artifact": "art06",
+   "edits": [
+    {
+     "pointer": [
+      "standards"
+     ],
+     "set": []
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art06 has no standards."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art06 has no standards."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art06 has no standards."
+   }
+  },
+  {
+   "id": "bad-revision",
+   "artifact": "art06",
+   "edits": [
+    {
+     "pointer": [
+      "standards",
+      0,
+      "revision"
+     ],
+     "set": "R 1"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art06 standard revision \"R 1\" is not a canonical identity fragment."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art06 standard revision \"R 1\" is not a canonical identity fragment."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art06 standard revision \"R 1\" is not a canonical identity fragment."
+   }
+  },
+  {
+   "id": "bad-locale",
+   "artifact": "art07",
+   "edits": [
+    {
+     "pointer": [
+      "localized_descriptors",
+      0,
+      "locale"
+     ],
+     "set": "fr"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art07 has unsupported locale fr."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art07 has unsupported locale fr."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art07 has unsupported locale fr."
+   }
+  },
+  {
+   "id": "bad-dependency",
+   "artifact": "art08",
+   "edits": [
+    {
+     "pointer": [
+      "dependencies"
+     ],
+     "set": [
+      "s.stdio.unknown-artifact"
+     ]
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art08 has an invalid dependency s.stdio.unknown-artifact."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art08 has an invalid dependency s.stdio.unknown-artifact."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art08 has an invalid dependency s.stdio.unknown-artifact."
+   }
+  },
+  {
+   "id": "self-dependency",
+   "artifact": "art09",
+   "edits": [
+    {
+     "pointer": [
+      "dependencies"
+     ],
+     "set": [
+      "s.stdio.art09"
+     ]
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art09 has an invalid dependency s.stdio.art09."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art09 has an invalid dependency s.stdio.art09."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art09 has an invalid dependency s.stdio.art09."
+   }
+  },
+  {
+   "id": "dependency-cycle",
+   "artifact": "art10",
+   "edits": [
+    {
+     "pointer": [
+      "dependencies"
+     ],
+     "set": [
+      "s.stdio.art11"
+     ]
+    }
+   ],
+   "more": [
+    {
+     "artifact": "art11",
+     "edits": [
+      {
+       "pointer": [
+        "dependencies"
+       ],
+       "set": [
+        "s.stdio.art10"
+       ]
+      }
+     ]
+    }
+   ],
+   "ledger": {
+    "error": "[stdio] cyclic definition dependency at s.stdio.art10."
+   },
+   "quick": {
+    "error": "[stdio] cyclic definition dependency at s.stdio.art10."
+   },
+   "codec": {
+    "error": "[stdio] cyclic definition dependency at s.stdio.art10."
+   }
+  },
+  {
+   "id": "valid-dependency",
+   "artifact": "art12",
+   "edits": [
+    {
+     "pointer": [
+      "dependencies"
+     ],
+     "set": [
+      "s.stdio.art13"
+     ]
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "ok": true
+   },
+   "quick": {
+    "ok": true
+   },
+   "codec": {
+    "error": "[stdio] codec is not closed: 36 schema-owned support ledgers remain unimplemented; no runtime, fuzz, or cross-platform support is claimed."
+   }
+  },
+  {
+   "id": "bad-dialect-id",
+   "artifact": "art14",
+   "edits": [
+    {
+     "pointer": [
+      "source_dialects",
+      0,
+      "id"
+     ],
+     "set": "s.stdio.art14.standard.r1.dialect.z"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] invalid source dialect identity s.stdio.art14.standard.r1.dialect.z."
+   },
+   "quick": {
+    "error": "[stdio] invalid source dialect identity s.stdio.art14.standard.r1.dialect.z."
+   },
+   "codec": {
+    "error": "[stdio] invalid source dialect identity s.stdio.art14.standard.r1.dialect.z."
+   }
+  },
+  {
+   "id": "no-extension",
+   "artifact": "art15",
+   "edits": [
+    {
+     "pointer": [
+      "representations",
+      0,
+      "extensions"
+     ],
+     "set": []
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art15.standard.r1.representation.rep has no file extension."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art15.standard.r1.representation.rep has no file extension."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art15.standard.r1.representation.rep has no file extension."
+   }
+  },
+  {
+   "id": "extension-without-dot",
+   "artifact": "art15",
+   "edits": [
+    {
+     "pointer": [
+      "representations",
+      0,
+      "extensions"
+     ],
+     "set": [
+      "x"
+     ]
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art15.standard.r1.representation.rep has no file extension."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art15.standard.r1.representation.rep has no file extension."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art15.standard.r1.representation.rep has no file extension."
+   }
+  },
+  {
+   "id": "dup-mime",
+   "artifact": "art16",
+   "edits": [
+    {
+     "pointer": [
+      "representations",
+      0,
+      "mimes"
+     ],
+     "set": [
+      "a/b",
+      "a/b"
+     ]
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] duplicate MIME claim for s.stdio.art16.standard.r1.representation.rep: a/b"
+   },
+   "quick": {
+    "error": "[stdio] duplicate MIME claim for s.stdio.art16.standard.r1.representation.rep: a/b"
+   },
+   "codec": {
+    "error": "[stdio] duplicate MIME claim for s.stdio.art16.standard.r1.representation.rep: a/b"
+   }
+  },
+  {
+   "id": "mime-claimed-twice",
+   "artifact": "art17",
+   "edits": [
+    {
+     "pointer": [
+      "representations",
+      0,
+      "mimes"
+     ],
+     "set": [
+      "application/x-art18"
+     ]
+    },
+    {
+     "pointer": [
+      "runtime_capabilities",
+      0,
+      "claims"
+     ],
+     "set": [
+      {
+       "namespace": "mime",
+       "value": "application/x-art18"
+      },
+      {
+       "namespace": "extension",
+       "value": ".art17"
+      }
+     ]
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] registered MIME application/x-art18 is claimed by both s.stdio.art17 and s.stdio.art18."
+   },
+   "quick": {
+    "error": "[stdio] registered MIME application/x-art18 is claimed by both s.stdio.art17 and s.stdio.art18."
+   },
+   "codec": {
+    "error": "[stdio] registered MIME application/x-art18 is claimed by both s.stdio.art17 and s.stdio.art18."
+   }
+  },
+  {
+   "id": "bad-codec-status",
+   "artifact": "art18",
+   "edits": [
+    {
+     "pointer": [
+      "codecs",
+      0,
+      "status"
+     ],
+     "set": "weird"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] codec s.stdio.art18.standard.r1.codec.c.v1 has an invalid implementation status."
+   },
+   "quick": {
+    "error": "[stdio] codec s.stdio.art18.standard.r1.codec.c.v1 has an invalid implementation status."
+   },
+   "codec": {
+    "error": "[stdio] codec s.stdio.art18.standard.r1.codec.c.v1 has an invalid implementation status."
+   }
+  },
+  {
+   "id": "bad-codec-from",
+   "artifact": "art19",
+   "edits": [
+    {
+     "pointer": [
+      "codecs",
+      0,
+      "from"
+     ],
+     "set": "s.stdio.nowhere"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art19 codec s.stdio.art19.standard.r1.codec.c.v1 references an unknown source dialect."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art19 codec s.stdio.art19.standard.r1.codec.c.v1 references an unknown source dialect."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art19 codec s.stdio.art19.standard.r1.codec.c.v1 references an unknown source dialect."
+   }
+  },
+  {
+   "id": "codec-native-factory",
+   "artifact": "art20",
+   "edits": [
+    {
+     "pointer": [
+      "codecs",
+      0,
+      "native_factory"
+     ],
+     "set": {
+      "factory_id": "a"
+     }
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art20.codecs[0].native_factory has missing fields artifact_kind, artifact_schema, extension, pack_schema_hash, runtime_capability_id."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art20.codecs[0].native_factory has missing fields artifact_kind, artifact_schema, extension, pack_schema_hash, runtime_capability_id."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art20.codecs[0].native_factory has missing fields artifact_kind, artifact_schema, extension, pack_schema_hash, runtime_capability_id."
+   }
+  },
+  {
+   "id": "codec-native-factory-ok",
+   "artifact": "art20",
+   "edits": [
+    {
+     "pointer": [
+      "codecs",
+      0,
+      "native_factory"
+     ],
+     "set": {
+      "factory_id": "a",
+      "artifact_kind": "b",
+      "artifact_schema": "c",
+      "extension": "d",
+      "pack_schema_hash": "e",
+      "runtime_capability_id": "f"
+     }
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "ok": true
+   },
+   "quick": {
+    "ok": true
+   },
+   "codec": {
+    "error": "[stdio] codec is not closed: 36 schema-owned support ledgers remain unimplemented; no runtime, fuzz, or cross-platform support is claimed."
+   }
+  },
+  {
+   "id": "empty-claims",
+   "artifact": "art21",
+   "edits": [
+    {
+     "pointer": [
+      "runtime_capabilities",
+      0,
+      "claims"
+     ],
+     "set": []
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] runtime capability s.stdio.art21.standard.r1.representation.r has no claims."
+   },
+   "quick": {
+    "error": "[stdio] runtime capability s.stdio.art21.standard.r1.representation.r has no claims."
+   },
+   "codec": {
+    "error": "[stdio] runtime capability s.stdio.art21.standard.r1.representation.r has no claims."
+   }
+  },
+  {
+   "id": "bad-claim-namespace",
+   "artifact": "art21",
+   "edits": [
+    {
+     "pointer": [
+      "runtime_capabilities",
+      0,
+      "claims",
+      0,
+      "namespace"
+     ],
+     "set": "zzz"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art21.runtime_capabilities[0].claims[0].namespace must be one of schema, schema-export, codec, codec-extension, extension, mime, dialect, validated-dialect, composition-route, grammar."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art21.runtime_capabilities[0].claims[0].namespace must be one of schema, schema-export, codec, codec-extension, extension, mime, dialect, validated-dialect, composition-route, grammar."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art21.runtime_capabilities[0].claims[0].namespace must be one of schema, schema-export, codec, codec-extension, extension, mime, dialect, validated-dialect, composition-route, grammar."
+   }
+  },
+  {
+   "id": "bad-category",
+   "artifact": "art22",
+   "edits": [
+    {
+     "pointer": [
+      "runtime_capabilities",
+      0,
+      "category"
+     ],
+     "set": "zzz"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] invalid runtime capability category zzz."
+   },
+   "quick": {
+    "error": "[stdio] invalid runtime capability category zzz."
+   },
+   "codec": {
+    "error": "[stdio] invalid runtime capability category zzz."
+   }
+  },
+  {
+   "id": "unclaimed-representation",
+   "artifact": "art22",
+   "edits": [
+    {
+     "pointer": [
+      "runtime_capabilities",
+      0,
+      "claims",
+      0,
+      "value"
+     ],
+     "set": "application/x-other"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] runtime representation s.stdio.art22.standard.r1.representation.r does not claim a representation leaf."
+   },
+   "quick": {
+    "error": "[stdio] runtime representation s.stdio.art22.standard.r1.representation.r does not claim a representation leaf."
+   },
+   "codec": {
+    "error": "[stdio] runtime representation s.stdio.art22.standard.r1.representation.r does not claim a representation leaf."
+   }
+  },
+  {
+   "id": "empty-resources",
+   "artifact": "art23",
+   "edits": [
+    {
+     "pointer": [
+      "resources"
+     ],
+     "set": []
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art23 must own resources and conformance suites."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art23 must own resources and conformance suites."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art23 must own resources and conformance suites."
+   }
+  },
+  {
+   "id": "bad-nullable",
+   "artifact": "art24",
+   "edits": [
+    {
+     "pointer": [
+      "support_ledger",
+      "normative_source"
+     ],
+     "set": 5
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art24.support_ledger.normative_source must be a string or null."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art24.support_ledger.normative_source must be a string or null."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art24.support_ledger.normative_source must be a string or null."
+   }
+  },
+  {
+   "id": "bad-fixture",
+   "artifact": "art25",
+   "edits": [
+    {
+     "pointer": [
+      "conformance_suites",
+      0,
+      "fixtures"
+     ],
+     "set": [
+      "s.stdio.art25.fixture.zz"
+     ]
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art25 support ledger fixtures diverge from conformance suites."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art25 support ledger fixtures diverge from conformance suites."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art25 support ledger fixtures diverge from conformance suites."
+   }
+  },
+  {
+   "id": "bad-bool",
+   "artifact": "art26",
+   "edits": [
+    {
+     "pointer": [
+      "codecs",
+      0,
+      "executable_registration"
+     ],
+     "set": "yes"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] s.stdio.art26.codecs[0].executable_registration must be boolean."
+   },
+   "quick": {
+    "error": "[stdio] s.stdio.art26.codecs[0].executable_registration must be boolean."
+   },
+   "codec": {
+    "error": "[stdio] s.stdio.art26.codecs[0].executable_registration must be boolean."
+   }
+  },
+  {
+   "id": "gltf-mutation",
+   "artifact": "art27",
+   "edits": [
+    {
+     "pointer": [
+      "artifact"
+     ],
+     "set": "gltf"
+    },
+    {
+     "pointer": [
+      "id"
+     ],
+     "set": "s.stdio.gltf"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] standard s.stdio.art27.standard.r1 must be s.stdio.gltf.standard.r1."
+   },
+   "quick": {
+    "error": "[stdio] standard s.stdio.art27.standard.r1 must be s.stdio.gltf.standard.r1."
+   },
+   "codec": {
+    "error": "[stdio] standard s.stdio.art27.standard.r1 must be s.stdio.gltf.standard.r1."
+   }
+  },
+  {
+   "id": "epw-with-mime",
+   "artifact": "epw",
+   "edits": [
+    {
+     "pointer": [
+      "representations",
+      0,
+      "mimes"
+     ],
+     "set": [
+      "x/y"
+     ]
+    },
+    {
+     "pointer": [
+      "runtime_capabilities",
+      0,
+      "claims"
+     ],
+     "set": [
+      {
+       "namespace": "mime",
+       "value": "x/y"
+      },
+      {
+       "namespace": "extension",
+       "value": ".epw"
+      }
+     ]
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] EPW must remain MIME-unregistered."
+   },
+   "quick": {
+    "error": "[stdio] EPW must remain MIME-unregistered."
+   },
+   "codec": {
+    "error": "[stdio] EPW must remain MIME-unregistered."
+   }
+  },
+  {
+   "id": "txt-without-plain",
+   "artifact": "txt",
+   "edits": [
+    {
+     "pointer": [
+      "representations",
+      0,
+      "mimes"
+     ],
+     "set": [
+      "x/y"
+     ]
+    },
+    {
+     "pointer": [
+      "runtime_capabilities",
+      0,
+      "claims",
+      0,
+      "value"
+     ],
+     "set": "x/y"
+    }
+   ],
+   "more": [],
+   "ledger": {
+    "error": "[stdio] TXT must own text/plain."
+   },
+   "quick": {
+    "error": "[stdio] TXT must own text/plain."
+   },
+   "codec": {
+    "error": "[stdio] TXT must own text/plain."
+   }
+  }
+ ]
+}

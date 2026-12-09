@@ -17,7 +17,7 @@ const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,
 type Ask={signal?:AbortSignal;megabytes:number;minimumMegabytes?:number;floorMegabytes?:number};
 type Fake={emit:(event:string,...values:unknown[])=>void;calls:string[]};
 
-const harness=(options:{footprint:number|(()=>number);grant:number|((ask:Ask,index:number)=>number|Promise<number>);disableGrowth?:boolean;retention?:Record<string,number>|null;held?:()=>typeof retry.wardenHold|undefined;withShrink?:boolean}) => {
+const harness=(options:{footprint:number|(()=>number);grant:number|((ask:Ask,index:number)=>number|Promise<number>);disableGrowth?:boolean;retention?:Record<string,number>|null;held?:()=>{level:string;trigger:string}|undefined;withShrink?:boolean}) => {
  const workers:Fake[]=[],asks:Ask[]=[],cuts:number[]=[],claimed:{grantMegabytes?:number;stopped:boolean}[]=[],progress:string[]=[];
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:20,hostMegabytes:65536,elasticity,unlearnedMegabytes:2048,
   planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",report:()=>undefined,retention:options.retention===undefined?{...RETENTION_POLICY_V1,afterMilliseconds:60}:options.retention,wardenHold:options.held??(()=>undefined),awaitCalm:async()=>0,
@@ -135,4 +135,15 @@ test("a warden hold or predecessor wait clears the silent-worker clock",()=>{
   }
   expect(sliceQuietSinceV1(undefined,37,{phase:"loading"},false)).toBe(37);
  }finally{db.close();}
+});
+
+test("a guard hold never delays a worker of an existing grant, a danger hold waits, a guard hold without a grant waits for the gate",async()=>{
+ const granted=harness({footprint:600,grant:4096,held:()=>({level:"guard",trigger:"pressure"})}),run=granted.pool.run({root:"/tmp/guard-granted",grant:"plan-grant"},{});
+ const first=await granted.next(1);expect(first).toBeDefined();
+ first!.emit("message",{type:"done",graph:{}});await run;await granted.pool.close();
+ for(const [name,level,grant] of [["danger-granted","danger","plan-grant"],["guard-new","guard",undefined]] as const){
+  const held=harness({footprint:600,grant:4096,held:()=>({level,trigger:"pressure"})}),stuck=held.pool.run({root:"/tmp/"+name,...grant===undefined?{}:{grant}},{signal:AbortSignal.timeout(600)});
+  await wait(400);expect(held.workers).toHaveLength(0);
+  await expect(stuck).rejects.toThrow();await held.pool.close();
+ }
 });

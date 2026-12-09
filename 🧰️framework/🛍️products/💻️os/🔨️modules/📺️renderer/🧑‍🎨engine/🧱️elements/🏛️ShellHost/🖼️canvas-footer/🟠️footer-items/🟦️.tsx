@@ -47,6 +47,7 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
       size: panels[anchor].size,
       onSizeChange: (value: number) => dispatch({ type: "SET_PANEL_SIZE", anchor, value }),
       tabBarHost: (PANEL_TAB_BAR_HOSTS[anchor] ? "chrome" : "panel") as "panel" | "chrome",
+      transient: anchor === "bottom-middle",
       treeOpenStates,
       onTreeOpenStateChange: (id: string, open: boolean) => dispatch({ type: "SET_TREE_OPEN_STATE", id, open }),
       treeContentRevision: toolPanelTreeContentRevision(activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey),

@@ -1,3 +1,5 @@
+import type { Anchor } from "../⚓️panel-anchor/🟦️.ts";
+
 /** 🪟️ Narrow windows show one chrome pane body at a time: the chips stay a row of tabs, panes never overlap. */
 export type WindowPaneId = "engagement" | "search" | "measures" | "utility";
 
@@ -5,8 +7,23 @@ export type WindowPaneOpen = Readonly<Record<WindowPaneId, boolean>>;
 
 export const windowPanePriority: readonly WindowPaneId[] = ["engagement", "search", "measures", "utility"];
 
+/** 📐️ The horizontal span one open pane or panel covers, in pixels from a shared left edge. */
+export type SpanPxV1 = { readonly leftPx: number; readonly rightPx: number };
+
+/** 🧮️ Whether two spans share any width: the one geometric rule behind every exclusivity decision, for window panes and app panels alike. Touching edges do not overlap. */
+export function spansOverlapV1(a: SpanPxV1, b: SpanPxV1): boolean {
+  return a.leftPx < b.rightPx && b.leftPx < a.rightPx;
+}
+
 /** 📏️ A window body narrower than this cannot hold two pane bodies side by side. */
 export const windowPaneExclusiveMaxWidthPx = 480;
+
+/** 🚦️ Whether the open pane bodies must take turns: a window body narrower than {@link windowPaneExclusiveMaxWidthPx} always does, and Actions plus Window Options do as soon as their widths together exceed the body, so the two corner panes never overlap. */
+export function windowPanesExclusive(bodyWidthPx: number, open: WindowPaneOpen, widthsPx: { readonly engagement: number; readonly measures: number }): boolean {
+  if (bodyWidthPx <= 0) return false;
+  if (bodyWidthPx < windowPaneExclusiveMaxWidthPx) return true;
+  return open.engagement && open.measures && spansOverlapV1({ leftPx: 0, rightPx: widthsPx.engagement }, { leftPx: bodyWidthPx - widthsPx.measures, rightPx: bodyWidthPx });
+}
 
 /** 🔎️ The pane bodies that are actually shown: everything open, or in an exclusive (narrow) window only the pane opened last, falling back to the highest priority open pane. */
 export function resolveWindowPaneExpansion(open: WindowPaneOpen, last: WindowPaneId | null, exclusive: boolean): WindowPaneOpen {
@@ -57,4 +74,71 @@ export type WindowRectV1 = { readonly left: number; readonly right: number; read
 export function windowBottomDockReservePx(body: WindowRectV1, docks: readonly WindowRectV1[]): number {
   const middle = body.top + (body.bottom - body.top) * windowViewportCoverMinShare;
   return Math.round(docks.reduce((reserve, dock) => dock.right > body.left && dock.left < body.right && dock.bottom > dock.top && dock.top >= middle && dock.top < body.bottom ? Math.max(reserve, body.bottom - dock.top) : reserve, 0));
+}
+
+/** 🧱️ The shell edge an {@link Anchor} grows from. */
+export type AppPanelEdgeV1 = "top" | "bottom" | "left" | "right";
+
+/** 🧭️ The edge an anchor grows from: the top and bottom rows hold three anchors each, the side edges one. */
+export function appPanelEdgeV1(anchor: Anchor): AppPanelEdgeV1 {
+  if (anchor.startsWith("top")) return "top";
+  if (anchor.startsWith("bottom")) return "bottom";
+  return anchor.startsWith("left") ? "left" : "right";
+}
+
+/** 🛰️ One open app panel: the anchor it grows from and the horizontal span it covers. */
+export type AppPanelSpanV1 = SpanPxV1 & { readonly anchor: Anchor };
+
+/** 📍️ Where a panel of the given width sits on a host row that starts at `hostLeftPx`: flush left, flush right or centred, never wider than the host. */
+export function appPanelSpanV1(anchor: Anchor, widthPx: number, hostLeftPx: number, hostWidthPx: number): AppPanelSpanV1 {
+  const width = Math.max(0, Math.min(widthPx, hostWidthPx));
+  const leftPx = anchor.endsWith("left") || anchor === "left-middle" ? hostLeftPx : anchor.endsWith("right") || anchor === "right-middle" ? hostLeftPx + hostWidthPx - width : hostLeftPx + (hostWidthPx - width) / 2;
+  return { anchor, leftPx, rightPx: leftPx + width };
+}
+
+/** 🚪️ The open app panels that must close when `opening` opens: those on its edge whose span overlaps it, so panels that sit side by side stay open together. */
+export function appPanelsToCloseV1(opening: AppPanelSpanV1, open: readonly AppPanelSpanV1[]): readonly Anchor[] {
+  const edge = appPanelEdgeV1(opening.anchor);
+  return open.filter((panel) => panel.anchor !== opening.anchor && appPanelEdgeV1(panel.anchor) === edge && spansOverlapV1(panel, opening)).map((panel) => panel.anchor);
+}
+
+/** ⎋️ The panel Escape closes: the one opened last among those still open. */
+export function appPanelEscapeTargetV1(openOrder: readonly Anchor[], isOpen: (anchor: Anchor) => boolean): Anchor | null {
+  for (let index = openOrder.length - 1; index >= 0; index--) if (isOpen(openOrder[index]!)) return openOrder[index]!;
+  return null;
+}
+
+/** 🎚️ Escape closes the innermost open surface: a popover first (it owns its Escape), then a window pane, then an app panel; a lower rank is innermost. */
+export const ESCAPE_RANK_PANE_V1 = 0;
+export const ESCAPE_RANK_PANEL_V1 = 1;
+
+/** 🧩️ One surface that may close on Escape: `handle` closes it and answers whether it did. */
+export type EscapeSurfaceV1 = { readonly rank: number; readonly handle: (event: KeyboardEvent) => boolean };
+
+/** ⎋️ The innermost surface that takes this Escape: surfaces are tried in rank order (registration order within a rank) and the first whose `handle` answers true wins, so a surface with nothing to close, or an inline edit that keeps its own Escape, lets it pass outward. */
+export function escapeSurfaceClaimV1(surfaces: readonly EscapeSurfaceV1[], event: KeyboardEvent): EscapeSurfaceV1 | null {
+  return [...surfaces].sort((a, b) => a.rank - b.rank).find((surface) => surface.handle(event)) ?? null;
+}
+
+const escapeSurfaces = new Set<EscapeSurfaceV1>();
+
+/** 🫧️ The open popup layers that own their Escape: a popover, the content of an open select and an open context menu. While one is in the document the arbiter lets the key reach it, so Escape closes only that layer and never the pane or panel behind it. */
+export const ESCAPE_OWNING_POPUPS_V1 = '[data-popover-boundary],[data-select-boundary],[role="menu"]';
+
+const onEscapeKeyDown = (event: KeyboardEvent): void => {
+  if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || document.querySelector(ESCAPE_OWNING_POPUPS_V1) !== null) return;
+  if (escapeSurfaceClaimV1([...escapeSurfaces], event) === null) return;
+  event.preventDefault();
+  event.stopPropagation();
+};
+
+/** 📌️ Registers a surface with the one document-level Escape arbiter, which runs in the capture phase so no focused control or global key binding swallows the key first. Returns the unregister function. */
+export function registerEscapeSurfaceV1(rank: number, handle: (event: KeyboardEvent) => boolean): () => void {
+  const surface: EscapeSurfaceV1 = { rank, handle };
+  if (escapeSurfaces.size === 0) document.addEventListener("keydown", onEscapeKeyDown, true);
+  escapeSurfaces.add(surface);
+  return () => {
+    escapeSurfaces.delete(surface);
+    if (escapeSurfaces.size === 0) document.removeEventListener("keydown", onEscapeKeyDown, true);
+  };
 }

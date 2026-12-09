@@ -2,6 +2,7 @@
   "source":{"width":1024,"height":1024,"pixel":[0,0,0,0]},
   "grant":{"fuel":256,"maximumCopyBytes":32768,"maximumCapacityBytes":16777216,"maximumReleaseBytes":16777216,"maximumDepth":64},
   "minimumTurns":128,
+  "routeMinimumTurns":{"paint-stroke":128,"fill-region":128,"apply-filter":128,"transform-image":128,"fill-selection":128,"write-pixel-region":128},
   "strokePreparation":{"points":2048,"pointBytes":16,"maximumPageBytes":16384,"minimumCopyPages":2},
   "inverseCases":[{"name":"exclusive","assets":1,"shared":false,"filter":"invert","rows":3},{"name":"shared","assets":1,"shared":true,"filter":"invert","rows":2},{"name":"full-pool","assets":64,"shared":false,"filter":"invert","rows":4},{"name":"unchanged","assets":1,"shared":false,"filter":"clear","rows":0}],
   "routes":["paint-stroke","fill-region","apply-filter","transform-image","fill-selection","write-pixel-region"],

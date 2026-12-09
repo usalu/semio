@@ -97,15 +97,20 @@ async fn envelope(id: &str, deps: &[&str], actor: &str, document: &protocol::Art
     for (path, value) in entries {
         payload.insert((*path).to_string(), value.clone());
     }
+    let (schema, diff_payload, inverse_payload) = if entries.is_empty() {
+        ("fixture.empty.v1", protocol::CausalPayload::default(), protocol::CausalPayload::default())
+    } else {
+        (db_artifact_contract::DB_PATHMAP_SCHEMA, db_artifact_contract::encode_pathmap_json(&serde_json::Value::Object(payload)).await.unwrap(), db_artifact_contract::encode_pathmap_json(&serde_json::Value::Object(serde_json::Map::new())).await.unwrap())
+    };
     protocol::MutationEnvelope {
         mutation_id: protocol::MutationId(id.to_string()),
         document_id: document.clone(),
-        actor: protocol::ActorId(actor.to_string()),
+        actor: protocol::ActorId(actor.to_string().into()),
         dependencies: deps.iter().map(|dep| protocol::MutationId((*dep).to_string())).collect(),
         observed: None,
         target: Vec::new(),
-        diff: protocol::ArtifactDiff { schema: protocol::SchemaId(db_artifact_contract::DB_PATHMAP_SCHEMA.to_string()), payload: db_artifact_contract::encode_pathmap_json(&serde_json::Value::Object(payload)).await.unwrap() },
-        inverse: protocol::InverseMutation { schema: protocol::SchemaId(db_artifact_contract::DB_PATHMAP_SCHEMA.to_string()), payload: db_artifact_contract::encode_pathmap_json(&serde_json::Value::Object(serde_json::Map::new())).await.unwrap() },
+        diff: protocol::ArtifactDiff { schema: protocol::SchemaId(schema.to_string()), payload: diff_payload },
+        inverse: protocol::InverseMutation { schema: protocol::SchemaId(schema.to_string()), payload: inverse_payload },
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
     }

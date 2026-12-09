@@ -45,3 +45,11 @@ test("Bootstrap publishes missing parser receipts from proven material without r
  for(const value of[undefined,null,false,{},[],"ready-ish"])expect(()=>readBuildParserInspectionV1(value)).toThrow("Closed parser bootstrap inspection");
  }finally{db.close();}
 });
+
+test("Bootstrap binds a snapshot lane and its original to the live machine checkout and refuses every other root",async()=>{
+ const {buildBootstrapRootV1}=await import("../../🟦️.ts");
+ for(const row of fixture.bootstrapRoots as readonly {id:string;workspaceRoot?:string;originalRoot?:unknown;requested:string;expected:string|null}[]){
+  const invocation={capabilities:{...row.workspaceRoot===undefined?{}:{workspaceRoot:row.workspaceRoot},...row.originalRoot===undefined?{}:{originalRoot:row.originalRoot}}} as never;
+  if(row.expected===null)expect(()=>buildBootstrapRootV1(row.requested,invocation),row.id).toThrow("Original build bootstrap repository required");else expect(buildBootstrapRootV1(row.requested,invocation),row.id).toBe(row.expected);
+ }
+});

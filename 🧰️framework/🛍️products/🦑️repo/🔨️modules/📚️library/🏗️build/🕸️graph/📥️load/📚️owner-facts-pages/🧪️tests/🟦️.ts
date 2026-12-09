@@ -8,7 +8,8 @@ import{join}from"node:path";
 import{createOwnerFactsPagesV1,ownerFactsResidentCharactersV1,type PagedOwnerEntryV1}from"../🟦️.ts";
 import{scratchHomeV1}from"../../../../../../../../../🔨️modules/🏃️process/🧹️scratch/🟦️.ts";
 import scratchFixture from"./🔣️scratch.json" with {type:"json"};
-import{packAdmissionMemoV1,writeAdmissionMemoV1}from"../../🧠️admission-memo/🟦️.ts";
+import{ownersOfAdmissionMemoV1,packAdmissionMemoV1,readAdmissionMemoV1,writeAdmissionMemoV1}from"../../🧠️admission-memo/🟦️.ts";
+import{statSync}from"node:fs";
 
 const entry=(index:number):PagedOwnerEntryV1=>({facts:{project:{name:"owner-"+index},text:"é😀\"\\".repeat(200+index),list:Array.from({length:50},(_,at)=>({at,index}))},rows:[{kind:"file",path:"/w/"+index,fact:{version:index}}]});
 const directory=()=>mkdtempSync(join(tmpdir(),"owner-facts-pages-"));
@@ -86,4 +87,24 @@ test("default pages create owned managed scratch lazily and close removes only t
 test("caller-owned directories and their other files survive close",()=>{
  const root=directory(),sentinel=join(root,"keep.txt"),pages=createOwnerFactsPagesV1({...scratchFixture,directory:root});
  try{writeFileSync(sentinel,"keep");pages.admit(entry(1));pages.close();expect(readFileSync(sentinel,"utf8")).toBe("keep");expect(readdirSync(root)).toEqual(["keep.txt"]);}finally{pages.close();rmSync(root,{recursive:true,force:true});}
+});
+
+test("owner facts whose targets repeat nearly one input list page and persist in the size of one list and read back equal",async()=>{
+ const root=directory(),pages=createOwnerFactsPagesV1({residentCharacters:1,maximumPageBytes:1<<30,directory:root});
+ try{
+  const base=Array.from({length:3000},(_,at)=>"{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/file-"+at+".ts");
+  const facts=()=>({project:{name:"print",targets:Object.fromEntries(Array.from({length:60},(_,at)=>["build-"+at,{inputs:[...base.slice(0,50+at),"{workspaceRoot}/extra-"+at+".md",...base.slice(50+at)]}]))},files:[],dependencies:[]});
+  const first:PagedOwnerEntryV1={facts:facts(),rows:[{kind:"file",path:"/w/print",fact:{version:1}}]},expected=JSON.parse(JSON.stringify(first.facts));
+  pages.admit(first);pages.admit(entry(2));
+  expect(first.facts).toBeUndefined();expect(pages.stats().pageBytes).toBeLessThan(JSON.stringify(expected).length/10+JSON.stringify(entry(2).facts).length);
+  expect(pages.facts(first)).toEqual(expected);
+  first.facts=undefined;
+  const admission={owners:[],files:[],targets:{},inputs:{},catalogProviders:[]},format="a".repeat(64),scope="s".repeat(8),path=join(root,"memo.json");
+  await writeAdmissionMemoV1(path,packAdmissionMemoV1({format,scope,admission,observations:[],owners:[{suffix:"print\0[[],[]]",get facts(){return pages.facts(first);},rows:first.rows,factsText:()=>pages.text(first)}]}),1<<30);
+  expect(statSync(path).size).toBeLessThan(JSON.stringify(expected).length/10);
+  const stored=await readAdmissionMemoV1(path,scope,()=>true);
+  expect(stored).toBeDefined();
+  const seen:unknown[]=[];for await(const owner of ownersOfAdmissionMemoV1(stored!))seen.push(owner.facts);
+  expect(seen).toEqual([expected]);
+ }finally{pages.close();rmSync(root,{recursive:true,force:true});}
 });

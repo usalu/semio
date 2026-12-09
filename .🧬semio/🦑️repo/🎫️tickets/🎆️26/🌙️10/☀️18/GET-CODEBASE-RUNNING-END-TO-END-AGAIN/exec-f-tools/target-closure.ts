@@ -1,0 +1,12 @@
+import {resolve} from "node:path";
+const root=process.cwd();
+const I=resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference");
+const inference=await import(I+"/🟨️.mjs");await inference.libraryBootstrap;
+const scripts=await import(I+"/🧭️script-inputs/🟨️.mjs");
+const cache=inference.createScriptInputCache({workspaceRoot:root});
+const [projectRoot,command,...rest]=process.argv.slice(2);
+const target={options:{command,cwd:projectRoot,...(rest.length?{args:rest}:{})}};
+const r=await scripts.targetScriptSources(target,root,cache as never,projectRoot);
+const files:string[]=r.closure??[];
+console.log(String(files.length).padStart(5),"files, tests",files.filter(x=>x.includes("🧪️tests/")).length,"fallback",r.fallback,command);
+if(process.env.OUT)await Bun.write(process.env.OUT,JSON.stringify(files.map(f=>f.replace("{workspaceRoot}/","")).sort()));

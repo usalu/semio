@@ -47,6 +47,15 @@ test("a build fits its reservation: the compile units follow the memory the gran
  expect(lowBuild(7168-1536,10),"the 16 GB host: 7.1 GB share").toMatchObject({preferred:3,reason:"reservation"});
  expect(lowBuild(64000,64),"a large reservation limits nothing: the half of the cores does").toMatchObject({preferred:32,reason:"share"});
 });
+test("a component build under a four-job grant plans its granted jobs, not the worst-case fit of the grant memory",async()=>{
+ const directory=mkdtempSync(join(output,"component-grant-")),grants=join(directory,"grants");mkdirSync(grants,{recursive:true});
+ const plan={version:1,id:"abcdefgh",jobs:4,cpu:4,memoryMegabytes:4679,fixedMegabytes:1536,floorMegabytes:4096},environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_GRANT:"abcdefgh",SEMIO_HOST_CAPACITY_PLAN:JSON.stringify(plan)};
+ writeFileSync(join(grants,"abcdefgh.json"),JSON.stringify({id:"abcdefgh",operation:"run",jobs:4,cpu:4,reservedMegabytes:4679,admittedAtMs:1,observedMegabytes:3000,pid:process.pid,startMs:1,bootAtMs:1,grownAtMs:2}));
+ const probe={platform:"linux",signal:new AbortController().signal,run:async()=>"MemAvailable: 16777216 kB\n"} as unknown as HostProbeV1;
+ const capped=await compileUnitsForHostV1({environment,cores:10,probe}),open=await compileUnitsForHostV1({environment,cores:10,probe,reservation:false});
+ expect([capped.host.reservedJobMegabytes,capped.decision.preferred,capped.decision.reason],"the worst-case fit of the 3143 MB above the fixed block is one unit").toEqual([3143,1,"reservation"]);
+ expect([open.host.reservedJobMegabytes,open.decision.preferred],"the broker-admitted build plans the half of the cores the grant carries").toEqual([null,5]);
+});
 test("the plan never exceeds half of the host, never starts below one core and keeps minimum within preferred",()=>{
  for(const cores of[1,2,3,4,5,7,10,33]){const plan=planCompileUnitsV1({cores,availableMegabytes:null,pressure:null,grantedJobs:null,grantedMegabytes:null,unitMegabytes:2048});expect(plan.preferred).toBeLessThanOrEqual(Math.max(1,Math.floor(cores/2)));expect(plan.minimum).toBeGreaterThanOrEqual(1);expect(plan.minimum).toBeLessThanOrEqual(plan.preferred);if(cores>=2)expect(plan.preferred*2).toBeLessThanOrEqual(cores);}
 });

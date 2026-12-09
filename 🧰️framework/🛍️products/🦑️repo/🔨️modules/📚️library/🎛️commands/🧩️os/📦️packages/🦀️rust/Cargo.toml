@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-os"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native os and semio workspace commands: argument laws, cargo ingress gate and watch supervision"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-os"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cargo-request = { path = "../../../../🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust" }
+semio-framework-tool-registry = { path = "../../../../../../../../🔨️modules/🏃️process/🧰️tools/📖️registry/📦️packages/🦀️rust", features = ["resolve"] }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[dev-dependencies]

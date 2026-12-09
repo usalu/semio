@@ -11,6 +11,7 @@
         "semio-framework-replication"
       ],
       "forbiddenDependencies": [
+        "semio-framework-replication-hub",
         "semio-os-kernel-db",
         "semio-os-kernel-db-actor",
         "semio-os-kernel-db-artifact",
@@ -45,15 +46,14 @@
         "semio-os-kernel-db-storage",
         "semio-os-kernel-db-storage-driver-runtime",
         "semio-os-kernel-db-storage-fs",
+        "semio-os-kernel-db-storage-log",
         "semio-os-kernel-db-storage-memory",
         "semio-os-kernel-db-storage-neo4j",
         "semio-os-kernel-db-storage-postgres",
-        "semio-os-kernel-db-storage-sqlite",
         "semio-os-kernel-db-sync",
         "semio-os-kernel-db-wal",
         "semio-os-kernel-db-wal-log",
         "semio-plugin",
-        "semio-framework-replication-hub",
         "semio-ui"
       ]
     },
@@ -66,6 +66,7 @@
         "semio-os-kernel-db-ids"
       ],
       "forbiddenDependencies": [
+        "semio-framework-replication-hub",
         "semio-os-kernel-db",
         "semio-os-kernel-db-actor",
         "semio-os-kernel-db-artifact",
@@ -97,15 +98,14 @@
         "semio-os-kernel-db-storage",
         "semio-os-kernel-db-storage-driver-runtime",
         "semio-os-kernel-db-storage-fs",
+        "semio-os-kernel-db-storage-log",
         "semio-os-kernel-db-storage-memory",
         "semio-os-kernel-db-storage-neo4j",
         "semio-os-kernel-db-storage-postgres",
-        "semio-os-kernel-db-storage-sqlite",
         "semio-os-kernel-db-sync",
         "semio-os-kernel-db-wal",
         "semio-os-kernel-db-wal-log",
         "semio-plugin",
-        "semio-framework-replication-hub",
         "semio-ui"
       ]
     },
@@ -119,6 +119,7 @@
         "semio-os-kernel-db-ids"
       ],
       "forbiddenDependencies": [
+        "semio-framework-replication-hub",
         "semio-os-kernel-db",
         "semio-os-kernel-db-actor",
         "semio-os-kernel-db-artifact",
@@ -149,15 +150,14 @@
         "semio-os-kernel-db-storage",
         "semio-os-kernel-db-storage-driver-runtime",
         "semio-os-kernel-db-storage-fs",
+        "semio-os-kernel-db-storage-log",
         "semio-os-kernel-db-storage-memory",
         "semio-os-kernel-db-storage-neo4j",
         "semio-os-kernel-db-storage-postgres",
-        "semio-os-kernel-db-storage-sqlite",
         "semio-os-kernel-db-sync",
         "semio-os-kernel-db-wal",
         "semio-os-kernel-db-wal-log",
         "semio-plugin",
-        "semio-framework-replication-hub",
         "semio-ui"
       ]
     },
@@ -569,12 +569,12 @@
       ]
     },
     {
-      "package": "semio-os-kernel-db-storage-sqlite",
-      "manifest": "🗄️storage/🪶️sqlite/📦️packages/🦀️rust/Cargo.toml",
-      "entry": "🗄️storage/🪶️sqlite/🦀️.rs",
+      "package": "semio-os-kernel-db-storage-log",
+      "manifest": "🗄️storage/📜️log/📦️packages/🦀️rust/Cargo.toml",
+      "entry": "🗄️storage/📜️log/🦀️.rs",
       "dependencies": [
-        "rusqlite",
         "semio-framework-async",
+        "semio-framework-event-log",
         "semio-framework-hash",
         "semio-os-kernel",
         "semio-os-kernel-db-durability",
@@ -584,6 +584,7 @@
         "semio-os-kernel-db-io-registry"
       ],
       "forbiddenDependencies": [
+        "semio-framework-replication-hub",
         "semio-os-kernel-db",
         "semio-os-kernel-db-artifact",
         "semio-os-kernel-db-artifact-contract",
@@ -603,7 +604,6 @@
         "semio-os-kernel-db-storage",
         "semio-os-kernel-db-sync",
         "semio-plugin",
-        "semio-framework-replication-hub",
         "semio-ui"
       ]
     },
@@ -1142,6 +1142,7 @@
         "serde_json"
       ],
       "forbiddenDependencies": [
+        "semio-framework-replication-hub",
         "semio-os-kernel-db",
         "semio-os-kernel-db-artifact",
         "semio-os-kernel-db-artifact-contract",
@@ -1170,15 +1171,14 @@
         "semio-os-kernel-db-storage",
         "semio-os-kernel-db-storage-driver-runtime",
         "semio-os-kernel-db-storage-fs",
+        "semio-os-kernel-db-storage-log",
         "semio-os-kernel-db-storage-memory",
         "semio-os-kernel-db-storage-neo4j",
         "semio-os-kernel-db-storage-postgres",
-        "semio-os-kernel-db-storage-sqlite",
         "semio-os-kernel-db-sync",
         "semio-os-kernel-db-wal",
         "semio-os-kernel-db-wal-log",
         "semio-plugin",
-        "semio-framework-replication-hub",
         "semio-ui"
       ]
     },
@@ -1195,6 +1195,7 @@
         "semio-framework-pack"
       ],
       "forbiddenDependencies": [
+        "semio-framework-replication-hub",
         "semio-os-kernel-db",
         "semio-os-kernel-db-artifact",
         "semio-os-kernel-db-artifact-contract",
@@ -1221,15 +1222,14 @@
         "semio-os-kernel-db-state",
         "semio-os-kernel-db-storage",
         "semio-os-kernel-db-storage-fs",
+        "semio-os-kernel-db-storage-log",
         "semio-os-kernel-db-storage-memory",
         "semio-os-kernel-db-storage-neo4j",
         "semio-os-kernel-db-storage-postgres",
-        "semio-os-kernel-db-storage-sqlite",
         "semio-os-kernel-db-sync",
         "semio-os-kernel-db-wal",
         "semio-os-kernel-db-wal-log",
         "semio-plugin",
-        "semio-framework-replication-hub",
         "semio-ui"
       ]
     },
@@ -1249,6 +1249,7 @@
         "semio-framework-pack"
       ],
       "forbiddenDependencies": [
+        "semio-framework-replication-hub",
         "semio-os-kernel-db",
         "semio-os-kernel-db-artifact",
         "semio-os-kernel-db-artifact-contract",
@@ -1267,14 +1268,13 @@
         "semio-os-kernel-db-fault-testing",
         "semio-os-kernel-db-storage",
         "semio-os-kernel-db-storage-fs",
+        "semio-os-kernel-db-storage-log",
         "semio-os-kernel-db-storage-memory",
         "semio-os-kernel-db-storage-neo4j",
         "semio-os-kernel-db-storage-postgres",
-        "semio-os-kernel-db-storage-sqlite",
         "semio-os-kernel-db-sync",
         "semio-os-kernel-db-wal",
         "semio-plugin",
-        "semio-framework-replication-hub",
         "semio-ui"
       ]
     },
@@ -1369,10 +1369,10 @@
         "semio-os-kernel-db-io-driver",
         "semio-os-kernel-db-io-registry",
         "semio-os-kernel-db-storage-fs",
+        "semio-os-kernel-db-storage-log",
         "semio-os-kernel-db-storage-memory",
         "semio-os-kernel-db-storage-neo4j",
-        "semio-os-kernel-db-storage-postgres",
-        "semio-os-kernel-db-storage-sqlite"
+        "semio-os-kernel-db-storage-postgres"
       ],
       "forbiddenDependencies": [
         "semio-os-kernel-db",
@@ -1451,10 +1451,10 @@
         "semio-os-kernel-db-policy",
         "semio-os-kernel-db-security",
         "semio-os-kernel-db-storage",
+        "semio-os-kernel-db-storage-log",
         "semio-os-kernel-db-storage-memory",
         "semio-os-kernel-db-storage-neo4j",
         "semio-os-kernel-db-storage-postgres",
-        "semio-os-kernel-db-storage-sqlite",
         "semio-os-kernel-db-sync",
         "semio-os-kernel-db-wal-log"
       ],

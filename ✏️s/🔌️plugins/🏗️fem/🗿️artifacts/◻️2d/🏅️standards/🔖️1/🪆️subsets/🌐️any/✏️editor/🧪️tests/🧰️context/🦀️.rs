@@ -6,7 +6,7 @@ use semio_framework_value::DslValue;
 use semio_plugin::artifact_app_laws::{
     FixtureUiArena, OriginalFixtureScope, close_registered_fixture_app, dispatch_fixture_action,
     dispatch_original_fixture_command, fixture_identity, fixture_mounted_policy, load_document, meta,
-    new_app_with_registry_boxed, render_registered_fixture_app, settle_history_verb,
+    new_app_with_registry_boxed, render_registered_fixture_app, settle_history_verb, try_settle_history_verb,
     settle_registered_typed_operation,
 };
 use semio_plugin::EditorApp;
@@ -218,6 +218,14 @@ pub fn history_verb<'a>(app: &'a mut Fem2dApp, verb: &'a str) -> Pin<Box<dyn Fut
     Box::pin(async move {
         let mut identity = fixture_identity();
         settle_history_verb(&mut app.0, verb, FEM2D_TEST_INSTANCE, fixture_mounted_policy(), &mut identity, app.1.cx()).await;
+    })
+}
+
+/// 🚫️ Runs a framework-reserved history verb and answers the fault code its commit refused with, if any.
+pub fn try_history_verb<'a>(app: &'a mut Fem2dApp, verb: &'a str) -> Pin<Box<dyn Future<Output = Result<(), semio_framework::FaultCode>> + 'a>> {
+    Box::pin(async move {
+        let mut identity = fixture_identity();
+        try_settle_history_verb(&mut app.0, verb, FEM2D_TEST_INSTANCE, fixture_mounted_policy(), &mut identity, app.1.cx()).await
     })
 }
 

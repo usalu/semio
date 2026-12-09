@@ -93,6 +93,9 @@ impl<'a, T: RetireOwned> HistoryFoldJob<'a, T> {
         self.next_step_grant(1,body).and_then(|grant|Ok(RetirementDemand{copy_bytes:grant.maximum_copy_bytes.checked_add(ready_copy).ok_or_else(||invalid("original history output copy overflow"))?,capacity_bytes:grant.maximum_capacity_bytes,release_bytes:grant.maximum_release_bytes,depth:grant.maximum_depth}))
     }
 
+    /// 🔢️ Retained items one original step must hold at once: every waiting coroutine frame when the coroutine is polled, one for each cleanup step.
+    pub fn original_step_items(&self)->usize{if self.control_closed||self.future_finished||self.future.is_none()||!self.control.empty(){1}else{self.next_local_admission_item_demand().max(1)}}
+
     /// 👁️ Observes whether the same original native output is ready for its funded handoff.
     pub fn original_output_ready(&self)->bool{self.original_output.is_some()}
     /// 🧯️ Observes an original refusal only after all producer cleanup has completed.

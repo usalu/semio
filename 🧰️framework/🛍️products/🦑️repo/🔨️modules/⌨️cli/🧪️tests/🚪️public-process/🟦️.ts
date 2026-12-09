@@ -1,11 +1,13 @@
 import mcpPort from "./mcp-port.json" with {type:"json"};
 import dryRun from "./mcp-dry-run.json" with {type:"json"};
+import microCommitFixture from "../../../📚️library/🎛️commands/📝️commit/🔀️run-commit/🧪️tests/🔣️.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {spawn} from "node:child_process";
 import {createInterface} from "node:readline";
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
 
 const delivered=join(dirname(import.meta.path),"native-repo-probe.exe");
 const program=existsSync(delivered)?delivered:Bun.which("repo");
@@ -21,10 +23,26 @@ function launch(args:readonly string[],input?:string):string{
 
 test("the public native launcher handles help, version and a child process",()=>{
  expect(launch(["mcp","--dry-run"])).toBe("");
- expect(launch(["--help","--lang=en"])).toContain("Usage:");
- expect(launch(["--version","--lang=de"])).toContain("Launcher");
+ expect(launch(["--help","--language=en"])).toContain("Usage:");
+ expect(launch(["--version","--language=de"])).toContain("Launcher");
  expect(launch(["tools","exec","--light","bun","--","-e","process.stdout.write('native child')"])).toBe("native child");
 });
+
+test("the public native launcher routes micro-commit to its workflow",()=>{
+ if(program===null)throw Error("Repo launcher not found");
+ const child=Bun.spawnSync([program,"micro-commit","prepare-commit-msg"],{cwd:root,env:environment,stdin:"ignore",stdout:"pipe",stderr:"pipe",timeout:15_000});
+ expect(child.exitCode,child.stderr.toString()).toBe(1);
+ expect(child.stdout.toString()).toBe("");
+ expect(child.stderr.toString()).toBe("");
+});
+
+test.skipIf(process.platform==="win32")("micro-commit reads piped bullets when stdout is a terminal",()=>{
+ if(program===null)throw Error("Repo launcher not found");
+ const python=Bun.which("python3")??Bun.which("python");
+ if(python===null)throw Error("Python is required for the terminal oracle");
+ const child=Bun.spawnSync([python,fileURLToPath(new URL("./micro-commit-pty.py",import.meta.url)),program,root],{cwd:root,env:environment,stdin:Buffer.from(JSON.stringify(microCommitFixture)),stdout:"pipe",stderr:"pipe",timeout:90_000});
+ expect(child.exitCode,child.stderr.toString()).toBe(0);
+},100_000);
 
 test("MCP dry-run initializes the workspace before exiting without protocol output",()=>{
  if(program===null)throw Error("Repo launcher not found");

@@ -1,2 +1,13 @@
 semio fem.3d.cmd v1
+# Demo session: load the house model, add a steel material, a section and a load case, then tune the analysis
 action=demo
+exampleId=house
+steps=[
+  setActiveExample exampleId=house
+  addMaterial name=Steel e=210000000000 g=80769000000
+  addSection name=IPE200 area=0.00285 iy=0.0000194 iz=0.00000142 j=0.00000007
+  addLoadCase name=Wind selfWeight=false
+  setAnalysisSettings modalCount=6 deformationScale=50
+]
+actor=example
+started="0"

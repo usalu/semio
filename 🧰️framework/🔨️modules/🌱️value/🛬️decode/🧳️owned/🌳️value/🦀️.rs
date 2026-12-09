@@ -2,7 +2,8 @@
 use crate::OriginalReceivingPrimary;
 use crate::RetainedWorkOutcome;
 use crate::{DslValue,Number,NativeDecodeControl,RetirementDemand,ValueError,ValueRefusalKind,retirement::RetireOwned,retained_clone::{RetainedCloneBinding,RetainedCloneClose,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneRef,RetainedCloneStep,RetainedFieldCursor,RetainedCloneCursor,retained_clone_grant_admits}};
-use super::{NativeReceive,NativeReceiver};
+use super::{NativeReceive,NativeReceiver,NativeReceiveTryMap,NativeTryMappedReceiver};
+use crate::retirement::NativeOctets;
 pub use semio_framework_value_native_receiving_contract::{native_work_limit,work_sum,selected_native_work};
 use crate::native_decoding::NativeReceivingEffect;
 use crate::OriginalRetirementFailure;
@@ -155,13 +156,30 @@ impl<I:NativeValueSource+?Sized> NativeStringReceiver<I>{
 impl<I:NativeValueSource+?Sized> Drop for NativeStringReceiver<I>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"native text receiving requires funded closure");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.bytes);ManuallyDrop::drop(&mut self.output)}}}}
 
 
+/// 🧱️ Octets are received as one base64 text through the paged string receiver, validated allocation-free and decoded in place.
+impl NativeReceiveTryMap<String> for NativeOctets{
+ fn validate_native(text:&String)->Result<(),ValueError>{
+  let bytes=text.as_bytes();let refused=||ValueError::literal(ValueRefusalKind::InvalidValue,"expected padded canonical base64 octets");
+  if bytes.len()%4!=0{return Err(refused())}
+  for(group,quad)in bytes.as_chunks::<4>().0.iter().enumerate(){semio_framework_io_base64::decode_standard_quad(*quad,group*4,(group+1)*4==bytes.len()).map_err(|_|refused())?;}
+  Ok(())
+ }
+ fn from_valid_native(text:String)->Self{
+  let mut bytes=text.into_bytes();let total=bytes.len();let mut written=0;
+  for group in 0..total/4{let quad=[bytes[group*4],bytes[group*4+1],bytes[group*4+2],bytes[group*4+3]];let(word,count)=semio_framework_io_base64::decode_standard_quad(quad,group*4,(group+1)*4==total).expect("validated base64 octets");bytes[written..written+count].copy_from_slice(&word[..count]);written+=count}
+  bytes.truncate(written);Self(bytes)
+ }
+}
+impl<I:NativeValueSource+?Sized> NativeReceive<I> for NativeOctets{type Receiver=NativeTryMappedReceiver<I,String,Self>;fn receiver()->Self::Receiver{Self::Receiver::new()}}
+
+
 pub struct NativeOptionReceiver<I:NativeValueSource+?Sized,T:NativeReceive<I>>{binding:Option<RetainedCloneBinding>,child:NativeReceiveSlot<I,T,semio_framework_value_native_receiver_protocol::SharedFrame>,frame:semio_framework_value_native_receiver_protocol::NativeReceivingChild<OriginalReceivingPrimary>,staged:ManuallyDrop<Option<T>>,retirement:RetainedCloneClose,phase:u8,closing:bool}
 impl<I:NativeValueSource+?Sized,T:NativeReceive<I>> NativeOptionReceiver<I,T>{
  fn born()->Self{let mut receiver=Self{binding:None,child:Default::default(),frame:Default::default(),staged:ManuallyDrop::new(None),retirement:Default::default(),phase:0,closing:false};let frame=::std::ptr::addr_of_mut!(receiver.frame);receiver.child.anchor_frame(frame);receiver}
  unsafe fn seed_size(_:*mut ::std::mem::MaybeUninit<Self>,index:usize)->Option<usize>{(index==0).then_some(size_of::<Self>().min(semio_framework_value_native_record_machine::machine::SEED_WRITE_BYTES))}
  unsafe fn seed_write(target:*mut ::std::mem::MaybeUninit<Self>,index:usize)->bool{if index!=0{return false}unsafe{target.cast::<Self>().write(Self::born())}true}
  /// 🌱️ One funded part writes the whole vacant receiver, which carries no custody.
- fn template()->semio_framework_value_native_storage::NativeSeedTemplate<Self>{unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields(1,Self::seed_size,Self::seed_write)}}
+ fn template()->semio_framework_value_native_storage::NativeSeedTemplate<Self>{unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields("decode.value.option-receiver",1,Self::seed_size,Self::seed_write)}}
 }
 impl<I:NativeValueSource+?Sized,T:NativeReceive<I>> NativeReceive<I> for Option<T>{type Receiver=NativeOptionReceiver<I,T>;fn receiver()->Self::Receiver{Self::Receiver::born()}fn receiver_template(subset:bool)->Option<semio_framework_value_native_storage::NativeSeedTemplate<Self::Receiver>>{(!subset).then(Self::Receiver::template)}}
 impl<I:NativeValueSource+?Sized,T:NativeReceive<I>> NativeReceiver<I,Option<T>> for NativeOptionReceiver<I,T>{
@@ -195,7 +213,7 @@ impl<I:NativeValueSource+?Sized,T:NativeReceive<dyn NativeValueSource>,C:NativeS
  unsafe fn seed_size(_:*mut ::std::mem::MaybeUninit<Self>,index:usize)->Option<usize>{(index==0).then_some(size_of::<Self>().min(semio_framework_value_native_record_machine::machine::SEED_WRITE_BYTES))}
  unsafe fn seed_write(target:*mut ::std::mem::MaybeUninit<Self>,index:usize)->bool{if index!=0{return false}unsafe{target.cast::<Self>().write(Self::new())}true}
  /// 🌱️ One funded part writes the whole vacant receiver, which carries no custody.
- pub fn template()->semio_framework_value_native_storage::NativeSeedTemplate<Self>{unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields(1,Self::seed_size,Self::seed_write)}}
+ pub fn template()->semio_framework_value_native_storage::NativeSeedTemplate<Self>{unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields("decode.value.sequence-receiver",1,Self::seed_size,Self::seed_write)}}
 }
 impl<I:NativeValueSource+?Sized,T:NativeReceive<dyn NativeValueSource>,C:NativeSequenceCollection<T>,S:NativeSequenceInput<I>> NativeSequenceReceiver<I,T,C,S>{pub fn new()->Self{Self{binding:None,child:Default::default(),pending:ManuallyDrop::new(None),storage:ManuallyDrop::new(None),output:ManuallyDrop::new(None),retirement:Default::default(),frame:Default::default(),reservation:Default::default(),count:0,index:0,phase:0,closing:false,input:std::marker::PhantomData}}fn source<'a>(&self,input:RetainedCloneRef<'a,I>)->Result<RetainedCloneRef<'a,dyn NativeValueSource>,ValueError>{S::child(input.get(),self.index)?;let index=self.index;Ok(input.project(index,move|v|S::child(v,index).expect("validated original sequence child")))}}
 impl<I:NativeValueSource+?Sized,T:NativeReceive<dyn NativeValueSource>,C:NativeSequenceCollection<T>,S:NativeSequenceInput<I>> NativeSequenceReceiver<I,T,C,S>{

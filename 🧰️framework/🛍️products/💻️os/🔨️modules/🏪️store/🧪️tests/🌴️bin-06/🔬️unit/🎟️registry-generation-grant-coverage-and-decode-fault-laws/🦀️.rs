@@ -15,21 +15,21 @@ fn live_read_factory_admission_preserves_exact_registry_generation_on_refusal() 
     let birth = ReturnedSnapshotReadRetirement::<i32>::constructor_capacity_bytes();
     assert!(birth<=grant.maximum_capacity_bytes);
     for denied in [RetainedCloneGrant { maximum_items: 0,..grant },RetainedCloneGrant { maximum_capacity_bytes: birth-1,..grant },RetainedCloneGrant { maximum_depth: 0,..grant }] {
-        let (result,allocated,released) = semio_framework_trace_memory_testing::observe_backing(||read.admit_retirement::<i32>(registry.as_ref().unwrap(),&factory,denied));
-        assert!(result.is_err());assert_eq!((allocated,released),(0,0));
+        let (result,allocated,released) = semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::testing::fx(denied,|effect|read.admit_retirement::<i32>(registry.as_ref().unwrap(),&factory,effect)).result);
+        assert!(result.map_or(true,|owner|owner.is_none()));assert_eq!((allocated,released),(0,0));
         assert_eq!(read.get::<i32>().unwrap() as *const i32,pointer);
         assert!(registry.as_ref().unwrap().contains(index,generation));
         assert_eq!(registry.as_ref().unwrap().occupied_count(),1);
     }
-    let (result,allocated,released) = semio_framework_trace_memory_testing::observe_backing(||read.admit_retirement::<i32>(registry.as_ref().unwrap(),&factory,grant));
-    let(owner,progress)=result.unwrap();assert_eq!((allocated,released),(birth,0));assert_eq!(progress,RetainedCloneProgress { copied_items: 1,retained_capacity_bytes: birth,..Default::default() });
+    let (result,allocated,released) = semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::testing::fx(grant,|effect|read.admit_retirement::<i32>(registry.as_ref().unwrap(),&factory,effect)).result);
+    let(owner,progress)=result.unwrap().unwrap();assert_eq!((allocated,released),(birth,0));assert_eq!(progress,RetainedCloneProgress { copied_items: 1,retained_capacity_bytes: birth,..Default::default() });
     assert!(read.terminal_is_empty());assert!(!registry.as_ref().unwrap().contains(index,generation));assert_eq!(registry.as_ref().unwrap().occupied_count(),0);assert_eq!(Arc::as_ptr(&original),pointer);
     let mut owner=Some(owner);
-    for _ in 0..32 {if owner.is_none(){break;}let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||artifact_retirement_box_close_step(&mut owner,grant).result.unwrap());assert!(step.progress().fits(grant));assert_eq!((allocated,released),(step.progress().retained_capacity_bytes,step.progress().released_bytes));}
+    for _ in 0..32 {if owner.is_none(){break;}let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::poll_fn!(artifact_retirement_box_close_step,&mut owner,grant).result.unwrap());assert!(step.progress().fits(grant));assert_eq!((allocated,released),(step.progress().retained_capacity_bytes,step.progress().released_bytes));}
     assert!(owner.is_none());
     let cleanup = RetainedCloneGrant { maximum_release_bytes: fixture["census"]["maximumCloseBytes"].as_u64().unwrap() as usize,..grant };
     let mut registry=registry.take().map(SnapshotReadRegistryAliasRetirement::new);
-    for _ in 0..32 {if registry.is_none(){break;}snapshot_registry_alias_close_step(&mut registry,cleanup).unwrap();}
+    for _ in 0..32 {if registry.is_none(){break;}semio_framework_value::testing::settled(semio_framework_value::testing::fx(cleanup,|effect|snapshot_registry_alias_close_step(&mut registry,effect))).result.unwrap();}
     assert!(registry.is_none());
 }
 
@@ -61,7 +61,7 @@ fn field_close_failure_preserves_real_receipts_through_the_original_decode_job()
         fn next_close_release_byte_demand(&self)->Result<usize,OwnedSchemaDecodeDiagnostic> { Ok(self.owner.next_release_byte_demand().unwrap()) }
         fn next_close_depth_demand(&self)->Result<usize,OwnedSchemaDecodeDiagnostic> { Ok(self.owner.next_depth_demand().unwrap()) }
         fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->ArtifactEnvelopeClosePoll {
-            let RetainedWorkPoll::Complete(turn)=self.owner.step(effect) else { return RetainedWorkPoll::Pending { work: effect.performed_work() } };
+            let RetainedWorkPoll::Complete(turn)=self.owner.step(effect.grant().maximum_copy_bytes,effect) else { return RetainedWorkPoll::Pending { work: effect.performed_work() } };
             let step=turn.result.unwrap();
             let result=if std::mem::take(&mut self.fail_once) { Err(OwnedSchemaDecodeDiagnostic { code:"field.close-after-original-birth",offset:0,line:0,column:0,path:OwnedSchemaPath::ROOT,retained_progress:step.progress(), refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated }) } else { Ok(step) };
             RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: turn.work })
@@ -105,7 +105,7 @@ fn normal_decode_release_records_original_wallet_even_after_child_fault(){
   fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->ArtifactEnvelopeClosePoll{
    let grant=effect.grant();
    let result=(||->Result<RetainedCloneStep,ArtifactEnvelopeCloseExit>{
-   if !self.first{return artifact_envelope_close_resume_with(self.owned.as_mut().unwrap().step(effect),|e|OwnedSchemaDecodeDiagnostic::before("wallet.cleanup",OwnedSchemaPath::ROOT).with_native(artifact_envelope_failure_error(e)))}
+   if !self.first{return artifact_envelope_close_resume_with({let body=effect.grant().maximum_copy_bytes;self.owned.as_mut().unwrap().step(body,effect)},|e|OwnedSchemaDecodeDiagnostic::before("wallet.cleanup",OwnedSchemaPath::ROOT).with_native(artifact_envelope_failure_error(e)))}
    if !artifact_retirement_grant_covers(grant,self.demand(grant.maximum_copy_bytes).unwrap()){return Ok(RetainedCloneStep::Progress(Default::default()))}
    let mut original=Vec::new();original.try_reserve_exact(64).unwrap();original.extend_from_slice(b"original field payload!");let freed=self.old.capacity();drop(std::mem::take(&mut self.old));let born=original.capacity();self.owned=Some(ControlledRetirement::new(original).unwrap());self.first=false;
    Err(OwnedSchemaDecodeDiagnostic::before("field.wallet-after-real-turn",OwnedSchemaPath::ROOT).with_progress(RetainedCloneProgress{copied_items:1,copied_bytes:23,retained_capacity_bytes:born,released_bytes:freed}).into())

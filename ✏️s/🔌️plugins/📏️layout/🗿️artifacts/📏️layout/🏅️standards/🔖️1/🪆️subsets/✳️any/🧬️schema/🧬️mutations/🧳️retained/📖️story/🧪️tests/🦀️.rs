@@ -23,7 +23,7 @@ fn grant()->RetainedCloneGrant{
 }
 fn turn(call:impl for<'r> FnMut(&mut RetainedAllocationEffect<'_>,Reply<'r>,bool)->Result<Done<'r>,ValueError>)->RetainedCloneStep{
     drive_reply::<RetainedCloneStep,OriginalRetirementFailure>(grant(),UNITS,
-        |answer|answer.as_ref().map_or_else(OriginalRetirementFailure::retained_progress,RetainedCloneStep::progress),call
+        |answer|answer.as_ref().map_or_else(OriginalRetirementFailure::retained_progress,|step|step.progress()),call
     ).result.unwrap_or_else(|error|panic!("Story preparation refused: {:?}",error.primary()))
 }
 fn decode(value:&serde_json::Value)->TextStory{

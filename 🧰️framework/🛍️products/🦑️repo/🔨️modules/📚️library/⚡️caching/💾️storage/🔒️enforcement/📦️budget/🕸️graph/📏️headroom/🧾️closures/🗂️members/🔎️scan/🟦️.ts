@@ -1,6 +1,10 @@
 import {processPidExistsV1} from "../../../../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
+import { refuseCachingV1 } from "../../../../../../../../📖️texts/🟦️.ts";
 import{closeSync,fstatSync,lstatSync,openSync,readFileSync,readSync,readdirSync,renameSync,unlinkSync,mkdirSync,writeFileSync,writeSync,type BigIntStats}from"node:fs";
 import{join,relative,sep}from"node:path";
+import{rmdirSync}from"node:fs";
+import{selectionRole}from"../../🏷️names/🟦️.ts";
+import{planBuildGraphSelectionRetirementV1}from"../../🪟️policy/🟦️.ts";
 import{createHash}from"node:crypto";
 import{fileURLToPath}from"node:url";
 import{runClosureReadCohortsV1}from"../../📡️session/🟦️.ts";
@@ -497,9 +501,113 @@ export function closureReadChildPortV1(root:string,control:import("../../../../.
   let remainingBytes:number=P.maximumProofBytes;
   await runClosureReadCohortsV1(requests.map(request=>[request]),worker,root,control,async rows=>packet(root,rows,remainingBytes),async(text,rows)=>{
    const answer=JSON.parse(text) as MemberReadAnswerV1,request=rows[0]!;
-   if(!answer||answer.version!==1||!Array.isArray(answer.rows)||answer.rows.length!==1||answer.rows[0]!.path!==request.path||!Array.isArray(answer.references)||!Array.isArray(answer.links))throw Error("Closed closure read result required");
+   if(!answer||answer.version!==1||!Array.isArray(answer.rows)||answer.rows.length!==1||answer.rows[0]!.path!==request.path||!Array.isArray(answer.references)||!Array.isArray(answer.links))throw refuseCachingV1("invalid","storage.closed-closure-read-result-required");
    accept(request,answer);
    remainingBytes=P.maximumProofBytes;
   },async deferred=>{remainingBytes-=deferred.readBytes;});
  };
 }
+
+const S=P.retirementSelection,selectionRemovalOrderV1=["other","analysis","progress","receipt","publication","index"];
+/** 🗓️ One selection as a retirement unit: its bytes (the whole directory of the selection and the owner checkpoint scope of the same identity), its newest write, what references it (`plan` a live retirement intent, `pin` an in-flight or generation pin, `lease` its namespace writer or the caller's own namespace, `idle` a write within the protected idle time, `foreign` an entry that is no ordinary file or directory) and the bytes per member role. */
+export type SelectionUnitV1=Readonly<{identity:string;bytes:number;files:number;newestMs:number;references:readonly ("plan"|"pin"|"lease"|"idle"|"foreign")[];roles:Readonly<Record<string,number>>}>;
+/** 📉️ What one retirement pass over the selections did: the bytes of all selections before, against the pass's target, how many units were retired (whole selections), busy (their writer is taken), referenced (plan, pin, idle or foreign) and the bytes freed per member role. */
+export type SelectionRetirementReportV1=Readonly<{usedBytes:number;targetBytes:number;remainingBytes:number;units:number;retiredUnits:number;retiredFiles:number;retiredBytes:number;roles:Readonly<Record<string,number>>;busy:number;referenced:number;cancelled:boolean}>;
+/** 🔌️ What the retirement of selections needs from the repository: the non-blocking writer of one selection namespace, run around one body (a taken writer answers `held:false`, never waits). */
+export type SelectionHoldPortV1=Readonly<{hold<T>(kind:"selection",identity:string,body:()=>Promise<T>):Promise<Readonly<{held:false}>|Readonly<{held:true;value:T}>>}>;
+type SelectionFilesV1=Readonly<{files:readonly Readonly<{path:string;rel:string;bytes:number;role:string}>[];directories:readonly string[];newest:number;foreign:boolean}>;
+const selectionIdentityV1=/^[a-f0-9]{64}$/u;
+
+/** 🧺️ Lists every file of one selection (its directory and its owner checkpoint scope) with the member role of the closure schema (`other` for leaves of the optional classes), the newest write and whether an entry is no ordinary file or directory. */
+async function selectionFilesV1(root:string,identity:string,control:MemberScanControlV1):Promise<SelectionFilesV1|undefined>{
+ const files:{path:string;rel:string;bytes:number;role:string}[]=[],directories:string[]=[];let newest=0,foreign=false,scanned=0;
+ for(const base of[join(root,...S.selections.split("/"),identity),join(root,...S.progress.split("/"),identity)]){
+  const pending=[base];
+  while(pending.length){
+   if(control.cancelled())return undefined;
+   const at=pending.pop()!;let entries;try{entries=readdirSync(at,{withFileTypes:true});}catch(error){if(absent(error))continue;throw error;}
+   directories.push(at);
+   for(const entry of entries){
+    if(++scanned%256===0){await turn();if(control.cancelled())return undefined;}
+    const path=join(at,entry.name);
+    if(entry.isDirectory()){pending.push(path);continue;}
+    let row;try{row=lstatSync(path);}catch(error){if(absent(error))continue;throw error;}
+    if(!row.isFile()){foreign=true;continue;}
+    if(files.length>=P.retirementSelection.maximumUnitFiles)throw refuseCachingV1("invalid","storage.bounded-selection-retirement-files-required");
+    const rel=relative(root,path).split(sep).join("/");files.push({path,rel,bytes:row.size,role:selectionRole(rel)??(rel.endsWith("/"+MEMBER_INDEX_FILE_V1)?"index":"other")});newest=Math.max(newest,row.mtimeMs);
+   }
+  }
+ }
+ return{files,directories,newest,foreign};
+}
+
+/** 📌️ The source of every retirement intent of the catalog, or undefined when one cannot be read (then every selection counts as planned). */
+function retirementPlanSourcesV1(root:string):readonly string[]|undefined{
+ const catalog=join(root,P.retirementCatalog),sources:string[]=[];let names:string[];
+ try{names=readdirSync(catalog);}catch(error){if(absent(error))return sources;throw error;}
+ for(const name of names){
+  if(!/^[a-f0-9]{64}\.json$/u.test(name))continue;
+  try{const value=JSON.parse(readFileSync(join(catalog,name),"utf8")) as {plan?:{source?:unknown}};if(typeof value?.plan?.source!=="string")return undefined;sources.push(value.plan.source);}catch(error){if(absent(error))continue;return undefined;}
+ }
+ return sources;
+}
+
+/** 🗓️ Inventories the selections of an image root as retirement units. */
+async function selectionUnitsV1(root:string,control:MemberScanControlV1,pins:OptionalPinsV1,exclude:readonly string[],now:number,protectedMilliseconds:number):Promise<readonly SelectionUnitV1[]|undefined>{
+ const identities=new Set<string>();
+ for(const directory of[S.selections,S.progress])try{for(const name of readdirSync(join(root,...directory.split("/"))))if(selectionIdentityV1.test(name))identities.add(name);}catch(error){if(!absent(error))throw error;}
+ if(identities.size>S.maximumUnits)throw refuseCachingV1("invalid","storage.bounded-selection-retirement-units-required");
+ const sources=retirementPlanSourcesV1(root),units:SelectionUnitV1[]=[];
+ for(const identity of[...identities].sort()){
+  const listing=await selectionFilesV1(root,identity,control);if(!listing)return undefined;
+  const prefix=S.selections+"/"+identity+"/",references=new Set<"plan"|"pin"|"lease"|"idle"|"foreign">(),roles:Record<string,number>={};let bytes=0;
+  for(const file of listing.files){bytes+=file.bytes;roles[file.role]=(roles[file.role]??0)+file.bytes;}
+  if(sources===undefined||sources.some(source=>source===S.selections+"/"+identity||source.startsWith(S.selections+"/"+identity+"/")))references.add("plan");
+  if(pins.groups.has("selections/"+identity)||pins.sinceMs!==undefined&&listing.newest>=pins.sinceMs||listing.files.some(file=>file.rel.startsWith(prefix)&&pins.keys.has(file.rel.slice(prefix.length))))references.add("pin");
+  if(exclude.includes("selections/"+identity))references.add("lease");
+  if(memberGroupProtectedV1(listing.newest,now,protectedMilliseconds))references.add("idle");
+  if(listing.foreign)references.add("foreign");
+  units.push(Object.freeze({identity,bytes,files:listing.files.length,newestMs:Math.floor(listing.newest),references:Object.freeze([...references]),roles:Object.freeze(roles)}));
+ }
+ return units;
+}
+
+/** 🗑️ Removes one selection under its writer: the leaves of the optional classes first, then the source analysis store, the owner checkpoint packs, the receipt, the publication and the index last, so every state a cut leaves is one a later pass retires on; the emptied directories go bottom up. A selection written within the protected idle time since the inventory stays. */
+async function retireSelectionUnitV1(root:string,identity:string,control:MemberScanControlV1,protectedMilliseconds:number):Promise<Readonly<{state:"retired"|"protected"|"cancelled";files:number;bytes:number;roles:Readonly<Record<string,number>>}>>{
+ const listing=await selectionFilesV1(root,identity,control),none={files:0,bytes:0,roles:{}};
+ if(!listing)return{state:"cancelled",...none};
+ if(listing.foreign||memberGroupProtectedV1(listing.newest,Date.now(),protectedMilliseconds))return{state:"protected",...none};
+ const roles:Record<string,number>={};let files=0,bytes=0;
+ for(const file of[...listing.files].sort((left,right)=>selectionRemovalOrderV1.indexOf(left.role)-selectionRemovalOrderV1.indexOf(right.role)||(left.path<right.path?-1:left.path>right.path?1:0))){
+  if(files%256===255){await turn();if(control.cancelled()){compactGroupIndexV1(root,"selections/"+identity);return{state:"cancelled",files,bytes,roles};}}
+  try{unlinkSync(file.path);}catch(error){if(absent(error))continue;throw error;}
+  files++;bytes+=file.bytes;roles[file.role]=(roles[file.role]??0)+file.bytes;
+ }
+ for(const directory of[...listing.directories].sort((left,right)=>right.length-left.length))try{rmdirSync(directory);}catch(error){const code=(error as NodeJS.ErrnoException)?.code;if(code!=="ENOENT"&&code!=="ENOTEMPTY")throw error;}
+ return{state:"retired",files,bytes,roles};
+}
+
+/** ♻️ Retires whole selections (their publications, receipts, source analysis store, owner checkpoint packs and optional leaves) least recently written first until the bytes of all selections are at most `targetBytes` (the low-water mark of the closure schema unless given), so the image holding them stays bounded. A selection that a live retirement plan, a pin (in-flight or generation) or a writer lease references, the caller's own (`exclude`) and one written within the protected idle time is never retired; a busy writer is skipped, never waited for. A dry run only plans.
+ * @see ./🧪️tests/♻️selections/🟦️.ts */
+export async function retireBuildGraphSelectionsLruV1(root:string,port:SelectionHoldPortV1,control:MemberScanControlV1,{targetBytes=S.lowWaterBytes,dryRun=false,exclude=[],protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now(),pins=pinnedOptionalUnitsV1(root)}:Readonly<{targetBytes?:number;dryRun?:boolean;exclude?:readonly string[];protectedMilliseconds?:number;now?:number;pins?:OptionalPinsV1}>={}):Promise<SelectionRetirementReportV1>{
+ if(!Number.isSafeInteger(targetBytes)||targetBytes<0)throw Error("exact-selection-target-bytes-required");
+ const inventory=await selectionUnitsV1(root,control,pins,exclude,now,protectedMilliseconds),usedBytes=inventory?.reduce((sum,unit)=>sum+unit.bytes,0)??0,roles:Record<string,number>={};
+ const report=(more:Partial<Mutable<SelectionRetirementReportV1>>):SelectionRetirementReportV1=>Object.freeze({usedBytes,targetBytes,remainingBytes:usedBytes,units:inventory?.length??0,retiredUnits:0,retiredFiles:0,retiredBytes:0,roles:Object.freeze({...roles}),busy:0,referenced:0,cancelled:false,...more});
+ if(!inventory)return report({cancelled:true});
+ const retired=new Set<string>(),busy=new Set<string>(),idle=new Set<string>();let retiredFiles=0,retiredBytes=0,remaining=usedBytes,cancelled=false;
+ for(;;){
+  if(control.cancelled()){cancelled=true;break;}
+  const view=inventory.filter(unit=>!retired.has(unit.identity)).map(unit=>({identity:unit.identity,bytes:unit.bytes,newestMs:unit.newestMs,references:[...new Set([...unit.references,...(busy.has(unit.identity)?["lease"]:[]),...(idle.has(unit.identity)?["idle"]:[])])]})),next=planBuildGraphSelectionRetirementV1({targetBytes,units:view})[0];
+  if(next===undefined)break;
+  const unit=inventory.find(row=>row.identity===next)!;await control.progress(next,retired.size,inventory.length);await turn();
+  if(dryRun){retired.add(next);retiredBytes+=unit.bytes;remaining-=unit.bytes;for(const[role,size]of Object.entries(unit.roles))roles[role]=(roles[role]??0)+size;continue;}
+  const held=await port.hold("selection",next,()=>retireSelectionUnitV1(root,next,control,protectedMilliseconds));
+  if(!held.held){busy.add(next);continue;}
+  const outcome=held.value;retiredFiles+=outcome.files;retiredBytes+=outcome.bytes;for(const[role,size]of Object.entries(outcome.roles))roles[role]=(roles[role]??0)+size;
+  if(outcome.state==="cancelled"){cancelled=true;break;}
+  if(outcome.state==="protected"){idle.add(next);continue;}
+  retired.add(next);remaining-=unit.bytes;
+ }
+ return report({remainingBytes:Math.max(0,remaining),retiredUnits:retired.size,retiredFiles,retiredBytes,busy:busy.size,referenced:inventory.filter(unit=>!retired.has(unit.identity)&&(unit.references.length>0||idle.has(unit.identity))).length,cancelled});
+}
+type Mutable<T>={-readonly[K in keyof T]:T[K]};

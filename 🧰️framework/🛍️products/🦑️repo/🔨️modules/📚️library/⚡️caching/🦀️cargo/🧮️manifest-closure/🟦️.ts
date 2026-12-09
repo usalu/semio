@@ -4,6 +4,7 @@ import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseCachingV1 } from "../../📖️texts/🟦️.ts";
 
 const policy=schema.definitions.Policy.const;
 type Table=Record<string,any>;
@@ -23,7 +24,7 @@ const parsed=new Map<string,Table>();
 
 /** 🔎️ Reads one manifest with a parse memoized by content digest; `undefined` when the file is absent. */
 function readManifestV1(path:string,inputs:Map<string,string|null>):Readonly<{table:Table;digest:string}>|undefined{
- let bytes:Buffer;try{if(lstatSync(path).size>policy.maximumManifestBytes)throw Error("Bounded Cargo manifest required: "+path);bytes=readFileSync(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"||(error as NodeJS.ErrnoException).code==="ENOTDIR"){inputs.set(path,null);return undefined;}throw error;}
+ let bytes:Buffer;try{if(lstatSync(path).size>policy.maximumManifestBytes)throw refuseCachingV1("invalid","cargo.bounded-cargo-manifest-required",{path:String(path)});bytes=readFileSync(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"||(error as NodeJS.ErrnoException).code==="ENOTDIR"){inputs.set(path,null);return undefined;}throw error;}
  const digest=sha256(bytes);inputs.set(path,digest);let table=parsed.get(digest);if(!table){table=runtimeParseTomlV1(bytes.toString("utf8")) as Table;if(parsed.size>8192)parsed.clear();parsed.set(digest,table);}
  return Object.freeze({table,digest});
 }
@@ -123,7 +124,7 @@ export function manifestClosureV1(workspaceRoot:string,roots:readonly string[],o
  for(let grown=true;grown;){grown=false;for(const member of [...members])for(const child of edges.get(member)??[]){const root=owners.get(member);if(!members.has(child)&&root!==undefined&&owners.get(child)===root&&inside(child,root)){members.add(child);grown=true;}}}
  const ordered=[...crates.values()].map(row=>Object.freeze({...row,member:members.has(resolve(base,row.directory))})).sort((a,b)=>Buffer.compare(Buffer.from(a.directory),Buffer.from(b.directory)));
  const closure:ManifestClosureV1=Object.freeze({version:1,scope,tests,crates:Object.freeze(ordered),inputs:Object.freeze([...inputs].sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b))).map(([path,digest])=>{const listed=path.startsWith(policy.listing),name=listed?path.slice(policy.listing.length):path;return Object.freeze({path:(listed?policy.listing:"")+(posix(relative(base,name))||"."),digest});})),unsupported:Object.freeze([...unsupported].sort())});
- if(validateJsonSchemaSubset(schema.definitions.Closure,closure,schema).length)throw Error("Closed Cargo manifest closure required");
+ if(validateJsonSchemaSubset(schema.definitions.Closure,closure,schema).length)throw refuseCachingV1("invalid","cargo.closed-cargo-manifest-closure-required");
  if(key!==undefined)options.memo!.remember(key,closure);
  return closure;
 }

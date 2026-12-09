@@ -146,12 +146,12 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   const hoveredFaceId = componentPickable && hoveredComponent?.mode === "face" && hoveredComponent.objectId === instance.id ? hoveredComponent.id : undefined;
   const hoveredVertexId = componentPickable && hoveredComponent?.mode === "vertex" && hoveredComponent.objectId === instance.id ? hoveredComponent.id : undefined;
   const hoveredEdgeId = componentPickable && hoveredComponent?.mode === "edge" && hoveredComponent.objectId === instance.id ? hoveredComponent.id : undefined;
-  const selectedFaceIds = componentPickable && selectionMode === "face" ? selectedComponentIds : new Set<number>();
-  const selectedVertexIds = componentPickable && selectionMode === "vertex" ? selectedComponentIds : new Set<number>();
-  const selectedEdgeIds = componentPickable && selectionMode === "edge" ? selectedComponentIds : new Set<number>();
-  const previewFaceIds = isActiveObject && selectionMode === "face" ? previewComponentIds : new Set<number>();
-  const previewVertexIds = isActiveObject && selectionMode === "vertex" ? previewComponentIds : new Set<number>();
-  const previewEdgeIds = isActiveObject && selectionMode === "edge" ? previewComponentIds : new Set<number>();
+  const selectedFaceIds = componentPickable && selectionMode === "face" ? selectedComponentIds : WORLD_NO_COMPONENT_IDS;
+  const selectedVertexIds = componentPickable && selectionMode === "vertex" ? selectedComponentIds : WORLD_NO_COMPONENT_IDS;
+  const selectedEdgeIds = componentPickable && selectionMode === "edge" ? selectedComponentIds : WORLD_NO_COMPONENT_IDS;
+  const previewFaceIds = isActiveObject && selectionMode === "face" ? previewComponentIds : WORLD_NO_COMPONENT_IDS;
+  const previewVertexIds = isActiveObject && selectionMode === "vertex" ? previewComponentIds : WORLD_NO_COMPONENT_IDS;
+  const previewEdgeIds = isActiveObject && selectionMode === "edge" ? previewComponentIds : WORLD_NO_COMPONENT_IDS;
   const facePreviewOverlay = meshData && previewFaceIds.size > 0 ? buildFaceOverlayGeometry(meshData, previewFaceIds) : null;
   const edgePreviewOverlay = meshData && previewEdgeIds.size > 0 ? buildEdgeOverlayGeometry(meshData, previewEdgeIds) : null;
   const vertexPreviewOverlay = meshData && previewVertexIds.size > 0 ? buildVertexOverlayGeometry(meshData, previewVertexIds) : null;
@@ -466,6 +466,22 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
 //#endregion WorldSceneParsing
 //#region WorldInstancesLayer
 export const WORLD_INSTANCE_UNIT_SCALE: readonly [number, number, number] = [1, 1, 1];
+
+/** 🧩️ Shared empty selection for instances without selected components. */
+export const WORLD_NO_COMPONENT_IDS: ReadonlySet<number> = new Set<number>();
+const WORLD_INSTANCE_POSITIONS = new WeakMap<WorldInstanceRecord, readonly [number, number, number]>();
+
+/** 📍️ The authored position, or a stable fallback that follows the instance index. */
+export function worldInstancePosition(instance: WorldInstanceRecord, index: number): readonly [number, number, number] {
+  if (instance.position) return instance.position;
+  const x = instance.x ?? index, y = instance.y ?? 0, z = instance.z ?? 0;
+  const previous = WORLD_INSTANCE_POSITIONS.get(instance);
+  if (previous && previous[0] === x && previous[1] === y && previous[2] === z) return previous;
+  const position: readonly [number, number, number] = [x, y, z];
+  WORLD_INSTANCE_POSITIONS.set(instance, position);
+  return position;
+}
+
 /** ✂️ Marks an instance root: the section plane clips the materials under these groups and nothing else. */
 const WORLD_INSTANCE_ROOT_USER_DATA = { world3dInstanceRoot: true } as const;
 const WORLD_INSTANCE_QUATERNION = new WeakMap<WorldInstanceRecord, Quaternion>();

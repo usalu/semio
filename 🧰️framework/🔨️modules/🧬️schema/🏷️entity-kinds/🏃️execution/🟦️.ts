@@ -24,7 +24,7 @@ export class PreviewGeneratedScript extends BundleScript {
 //#region 🔖️generate
 export class GenerateScript extends BundleScript {
   run(_segments: string[]): void {
-    const repoRoot = this.repoRoot;
+    const repoRoot = this.preparationRoot;
     const source = readEntityCatalog(repoRoot, (path, bytes) => observeCargoPreparationInputV1(path, "file", bytes));
     for (const target of generatedTargets(source)) {
       writeGeneratedFileIfChanged(target.path, target.content);

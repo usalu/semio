@@ -3,6 +3,7 @@ import {chmodSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "n
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {consentBlockedFaultV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {awaitWorktreeAccessV1,clearAccessV1,listAccessV1,probeWorktreeAccessV1,readAccessV1,writeAccessV1,type AccessRecordV1,type AccessStateV1} from "../🟦️.ts";
@@ -78,4 +79,18 @@ test("a worktree that is readable from the start never writes a record, and an a
  const controller=new AbortController(),waiting=awaitWorktreeAccessV1({worktree:folder,storeRoot:root,originId:"g1-m01",probeMilliseconds:20,pollMilliseconds:20,list:refusal("EPERM")},controller.signal,()=>{});
  await Bun.sleep(60);controller.abort();
  await expect(waiting).rejects.toThrow();
+});
+
+test("a worktree that lists but whose read or write the consent blocks is reported like a refused one, with the cause of the fault, and the record goes when the door passes",async()=>{
+ const root=store(),folder=temp("tree"),reports:string[]=[];
+ const fault=(cause:"denied"|"timeout")=>consentBlockedFaultV1({state:cause==="denied"?"denied":"waiting",folder:"Documents",cause,step:cause==="denied"?"read":"write",place:join(folder,"package.json"),error:cause==="denied"?"EPERM":"no answer"},{root:folder,binary:"/Users/w/.local/bin/repo",door:"sidecar"});
+ let blocked:ReturnType<typeof fault>|undefined=fault("denied");
+ const finished=awaitWorktreeAccessV1({worktree:folder,storeRoot:root,originId:"g1-m01",platform:"darwin",probeMilliseconds:40,pollMilliseconds:20,list:()=>Promise.resolve([]),blocked:async()=>blocked},new AbortController().signal,(reached,error)=>{reports.push(`${reached} ${error}`);});
+ await Bun.sleep(120);
+ expect((await readAccessV1(root,"g1-m01"))?.state).toBe("denied");
+ blocked=fault("timeout");await Bun.sleep(200);
+ expect((await readAccessV1(root,"g1-m01"))?.state).toBe("waiting-for-consent");
+ blocked=undefined;await finished;
+ expect(await readAccessV1(root,"g1-m01")).toBeUndefined();
+ expect(reports).toEqual(["denied EPERM","waiting-for-consent no answer"]);
 });

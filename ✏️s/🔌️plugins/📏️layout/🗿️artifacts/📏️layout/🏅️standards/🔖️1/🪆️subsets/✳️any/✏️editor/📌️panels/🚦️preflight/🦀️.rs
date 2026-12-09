@@ -7,7 +7,8 @@
 //! 🪟️ The issue list is unbounded — it grows with every page × every frame — so it is a windowed
 //! section: it stamps its FULL extent through `TreeWindow { total, offset }` and materialises only
 //! the host's slice (`ViewModel::tree_windows`). No truncation, no `+N` row. Each issue row keeps its
-//! own `focusPreflightIssue` action; this tree binds no interaction domain.
+//! own `focusPreflightIssue` action, an app-wide command that selects the offending frame and frames it in every
+//! mounted Blueprint window; this tree binds no interaction domain.
 
 use crate::terminology::preflight_msg;
 use crate::terminology::LayoutLabels;
@@ -67,11 +68,40 @@ fn resolve_link_state(link: &semio_s_artifact_layout_layout_model::ImageLink) ->
     "ok"
 }
 
-fn resolve_run_style(doc: &LayoutSnapshot, paragraph_style_id: Option<&str>, character_style_id: Option<&str>) -> (String, f64) {
-    let paragraph = paragraph_style_id.and_then(|id| doc.paragraph_styles.iter().find(|style| style.id == id)).or_else(|| doc.paragraph_styles.first());
-    let (mut family, mut size) = paragraph.map_or_else(|| ("Layout Sans".into(), 12.0), |style| (style.font_family.clone(), style.font_size));
-    if let Some(character_id) = character_style_id {
-        if let Some(character) = doc.character_styles.iter().find(|style| style.id == character_id) {
+/// 🗂️ First-wins id indexes of one document, built once per preflight run so every frame check is a hash lookup and the run stays linear in the document size.
+struct PreflightIndex<'a> {
+    links: std::collections::HashMap<&'a str, &'a semio_s_artifact_layout_layout_model::ImageLink>,
+    stories: std::collections::HashMap<&'a str, &'a semio_s_artifact_layout_layout_model::TextStory>,
+    paragraphs: std::collections::HashMap<&'a str, &'a semio_s_artifact_layout_layout_model::ParagraphStyle>,
+    characters: std::collections::HashMap<&'a str, &'a semio_s_artifact_layout_layout_model::CharacterStyle>,
+    families: std::collections::HashSet<&'a str>,
+    default_paragraph: Option<&'a semio_s_artifact_layout_layout_model::ParagraphStyle>,
+}
+
+fn first_wins<'a, T>(rows: &'a [T], id: impl Fn(&'a T) -> &'a str) -> std::collections::HashMap<&'a str, &'a T> {
+    let mut index = std::collections::HashMap::with_capacity(rows.len());
+    for row in rows {
+        index.entry(id(row)).or_insert(row);
+    }
+    index
+}
+
+impl<'a> PreflightIndex<'a> {
+    fn new(doc: &'a LayoutSnapshot) -> Self {
+        Self {
+            links: first_wins(&doc.links, |link| link.id.as_str()),
+            stories: first_wins(&doc.stories, |story| story.id.as_str()),
+            paragraphs: first_wins(&doc.paragraph_styles, |style| style.id.as_str()),
+            characters: first_wins(&doc.character_styles, |style| style.id.as_str()),
+            families: doc.paragraph_styles.iter().map(|style| style.font_family.as_str()).collect(),
+            default_paragraph: doc.paragraph_styles.first(),
+        }
+    }
+
+    fn run_style(&self, paragraph_style_id: Option<&str>, character_style_id: Option<&str>) -> (String, f64) {
+        let paragraph = paragraph_style_id.and_then(|id| self.paragraphs.get(id).copied()).or(self.default_paragraph);
+        let (mut family, mut size) = paragraph.map_or_else(|| ("Layout Sans".into(), 12.0), |style| (style.font_family.clone(), style.font_size));
+        if let Some(character) = character_style_id.and_then(|id| self.characters.get(id)) {
             if let Some(font_family) = &character.font_family {
                 family = font_family.clone();
             }
@@ -79,13 +109,14 @@ fn resolve_run_style(doc: &LayoutSnapshot, paragraph_style_id: Option<&str>, cha
                 size = font_size;
             }
         }
+        (family, size)
     }
-    (family, size)
 }
 
 /// 🚦️ Runs every preflight check over the document, returning the flat issue list — shared by this
 /// panel's tree and the export package's zip manifest.
 pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<PreflightIssue> {
+    let index = PreflightIndex::new(doc);
     let mut issues = Vec::new();
     for page in &doc.pages {
         let resolved = semio_s_artifact_layout_layout_model::resolve_page(doc, page);
@@ -106,7 +137,7 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
             }
             match frame {
                 Frame::Image { link_id, .. } => {
-                    let link = doc.links.iter().find(|entry| entry.id == *link_id);
+                    let link = index.links.get(link_id.as_str()).copied();
                     match link.map(resolve_link_state) {
                         Some("missing") | None => issues.push(PreflightIssue {
                             severity: "error".into(),
@@ -142,7 +173,7 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
                     }
                 }
                 Frame::Text { story_id, thread_next, .. } => {
-                    let Some(story) = doc.stories.iter().find(|story| story.id == *story_id) else {
+                    let Some(story) = index.stories.get(story_id.as_str()) else {
                         issues.push(PreflightIssue {
                             severity: "error".into(),
                             code: "text.missing_story".into(),
@@ -153,7 +184,7 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
                         continue;
                     };
                     let styles: Vec<(String, f64)> =
-                        if story.style_runs.is_empty() { vec![resolve_run_style(doc, None, None)] } else { story.style_runs.iter().map(|run| resolve_run_style(doc, run.paragraph_style_id.as_deref(), run.character_style_id.as_deref())).collect() };
+                        if story.style_runs.is_empty() { vec![index.run_style(None, None)] } else { story.style_runs.iter().map(|run| index.run_style(run.paragraph_style_id.as_deref(), run.character_style_id.as_deref())).collect() };
                     for (family, size) in &styles {
                         if *size < 8.0 {
                             issues.push(PreflightIssue {
@@ -164,7 +195,7 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
                                 page_id: Some(page.id.clone()),
                             });
                         }
-                        let known_family = family == "Layout Sans" || doc.paragraph_styles.iter().any(|style| style.font_family == *family);
+                        let known_family = family == "Layout Sans" || index.families.contains(family.as_str());
                         if !known_family {
                             issues.push(PreflightIssue {
                                 severity: "error".into(),

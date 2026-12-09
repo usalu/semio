@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build/format-stamps/reexec/v1",
+  "title": "Restart resilience of long-running commands",
+  "description": "Schema-first policy of the restart wrapper beyond the stamp table: a replacement process is supervised by the process that started it (one worker at a time, never a growing chain), a command that captured a resumable source cut names it so the replacement continues from the same digest, and the load failure of a module a peer is still editing waits for that module to settle instead of spending the bounded restart budget.",
+  "$defs": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "supervisorEnvironment": "SEMIO_STALE_REEXEC_SUPERVISOR",
+        "channelEnvironment": "SEMIO_STALE_REEXEC_CHANNEL",
+        "replacementUnset": [
+          "SEMIO_SEALED_PARTITION_PIN",
+          "SEMIO_SEALED_PARTITION_ROOT",
+          "SEMIO_SEALED_PARTITION_DIGEST",
+          "SEMIO_SEALED_DOOR_DIGEST"
+        ],
+        "channelPrefix": "semio-stale-reexec-",
+        "channelSuffix": ".json",
+        "nonceBytes": 16,
+        "maximumRequestBytes": 262144,
+        "resumptionRegistry": "semio.restartResumption.v1",
+        "settle": {
+          "patienceMilliseconds": 300000,
+          "minimumPollMilliseconds": 250,
+          "maximumPollMilliseconds": 2000,
+          "maximumFreeRestarts": 20,
+          "environment": "SEMIO_STALE_REEXEC_SETTLED",
+          "recentMilliseconds": 120000
+        },
+        "texts": {
+          "en": {
+            "loadsettled": "A source file was being edited by another process while this command loaded it ({reason}). It has been quiet for the declared window now: starting again without using up a restart ({settled} of {maximum} free restarts)."
+          },
+          "de": {
+            "loadsettled": "Eine Quelldatei wurde von einem anderen Prozess bearbeitet, während dieser Befehl sie lud ({reason}). Sie ist jetzt für das deklarierte Fenster ruhig: Neustart, ohne einen Neustart zu verbrauchen ({settled} von {maximum} freien Neustarts)."
+          }
+        }
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "nonce",
+        "pid",
+        "argv",
+        "environment"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "argv": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          }
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ReplacementEnvironmentCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "environment",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "expected": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ResumptionCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "argv",
+        "digest",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "argv": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "expected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

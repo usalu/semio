@@ -19,8 +19,8 @@
       "de": "Initialisierung aus versiegelter Lane {donor}"
     },
     "capture.clone.reason.pin-invalid": {
-      "en": "lane pin missing or invalid",
-      "de": "Lane-Markierung fehlt oder ist ungültig"
+      "en": "the lane has no valid pin yet (new, pruned or interrupted clone), so it is cloned once and pinned",
+      "de": "die Lane hat noch keine gültige Markierung (neu, bereinigt oder abgebrochener Klon), sie wird einmal geklont und markiert"
     },
     "capture.clone.reason.directory-missing": {
       "en": "lane directory missing",
@@ -170,6 +170,10 @@
       "en": "Could not verify the command result against the live checkout ({reason}).",
       "de": "Das Befehlsergebnis konnte nicht mit dem aktuellen Arbeitsbaum abgeglichen werden ({reason})."
     },
+    "verdict.cancelled": {
+      "en": "The command was cancelled: its result is not compared with the live tree.",
+      "de": "Der Befehl wurde abgebrochen: sein Ergebnis wird nicht mit dem lebenden Baum abgeglichen."
+    },
     "verdict.valid": {
       "en": "The {used} files this command used are unchanged on the live tree: the result holds for it.",
       "de": "Die {used} Dateien, die dieser Befehl benutzt hat, sind im lebenden Baum unverändert: das Ergebnis gilt auch dort."
@@ -225,6 +229,18 @@
     "pin.recorded": {
       "en": "Source snapshot {digest} is recorded for {task}; a retry reuses it with --snapshot=last or --snapshot={digest}.",
       "de": "Die Quelltext-Momentaufnahme {digest} ist für {task} festgehalten; ein neuer Versuch verwendet sie mit --snapshot=last oder --snapshot={digest} wieder."
+    },
+    "cancelled.signal": {
+      "en": "The command was cancelled before it finished: this process received {signal}, nothing else ended it.",
+      "de": "Der Befehl wurde vor seinem Ende abgebrochen: dieser Prozess erhielt {signal}, nichts anderes hat ihn beendet."
+    },
+    "cancelled.warden": {
+      "en": "The command was cancelled by the host memory guard: {line}. Run it again when the host is calm (repo capacity status).",
+      "de": "Der Befehl wurde vom Speicherwächter des Rechners abgebrochen: {line}. Führe ihn erneut aus, sobald der Rechner ruhig ist (repo capacity status)."
+    },
+    "cancelled.gate": {
+      "en": "The command was cancelled while it waited for admission or a healthy tree; no signal was received and nothing started.",
+      "de": "Der Befehl wurde abgebrochen, während er auf Zulassung oder einen gesunden Baum wartete; es kam kein Signal an und nichts wurde gestartet."
     }
   }
 }

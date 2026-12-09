@@ -59,3 +59,10 @@ export function createNativeImageDetachPortV1(given:Readonly<{cwd:string;run:(pr
 export function nativeImageDetachSleepV1(check:()=>void,pollMilliseconds:number=250):(milliseconds:number)=>Promise<void>{
  return async milliseconds=>{for(let left=milliseconds;left>0;left-=pollMilliseconds){check();await new Promise<void>(resolve=>{const timer=setTimeout(resolve,Math.min(pollMilliseconds,left));timer.unref?.();});}check();};
 }
+/** 🔭️ Counts the processes other than `ownPid` that keep files open on the image mounted at `mountPoint` (`lsof -F pc +f -- <mount>`; status 1 is lsof's answer for none). It fails closed: any other failure of the census rejects, so a caller that must not touch a used image never takes an unknown census for an empty one. See https://man7.org/linux/man-pages/man8/lsof.8.html */
+export async function nativeImageHolderCountV1(run:(program:string,args:readonly string[])=>Promise<string>,mountPoint:string,ownPid:number=process.pid):Promise<number>{
+ let text="";
+ try{text=await run(policy.holderProgram,policy.holderArguments.map(part=>fill(part,{mountPoint})));}
+ catch(error){if((error instanceof Error?error.message:String(error)).includes(" exited with status 1 signal null"))return 0;throw error;}
+ return parseNativeImageHoldersV1(text).filter(row=>row.pid!==ownPid).length;
+}

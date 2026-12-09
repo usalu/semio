@@ -2,7 +2,8 @@
 
 1. grants that reached their end release their memory; a preempted grant is gone `preemptLatencySeconds` after its marker and queues again with the arrival it had;
 2. growths of running grants are served before every request that starts new work, in the order they asked; the other requests by class (interactive before batch; a batch request that waited the aging time is interactive and, like every request past it, heads its class), then by arrival; a request is admitted when its need fits the room (the smaller of the memory the host holds free above its floor and the budget share left after the interactive reserve); a growth that declared a floor starts reduced (what the room carries, at least the floor) once it waited sixty seconds;
-3. a request that does not fit and waited the bypass time reserves the line: when everything of ours that ended would carry it, no later request that starts new work is admitted this round; when other applications hold the memory (it could not fit even then), later requests are admitted only while nothing of ours runs;
+3. a request that does not fit and waited the bypass time, until it has waited `agingMilliseconds` (a stuck head stops holding the line then, so smaller requests that fit backfill), reserves the line: when everything of ours that ended would carry it, no later request that starts new work is admitted this round; when other applications hold the memory (it could not fit even then), later requests are admitted only while nothing of ours runs;
+3b. a request that waited `headOfLineMilliseconds` (when the scenario sets it) is the head of the line while it can be served once everything ended or has not aged: a later request starts only if it fits beside what the head needs, so a stream drains behind it;
 4. when nothing was admitted and every running grant has waited `deadlockMilliseconds` for its growth, grants are preempted, batch before interactive, youngest first, as many as it takes for a waiting request of a grant that stays to fit what is spare plus what they release;
 5. a request whose least need exceeds everything this host could give out even if all of ours ended is refused after `unreachableMilliseconds` of that.
 
@@ -88,11 +89,23 @@ def simulate(sc):
         blocked = reserved = False
         admitted = 0
         waiting = []
+        started = set()
+        line_after = wait.get("headOfLineMilliseconds")
+        head = None
+        if line_after is not None:
+            old = [w for w in queue if w["kind"] != "growth" and (t - w["arrive"]) * 1000 >= line_after]
+            head = min(old, key=lambda w: (w["arrive"], w["id"])) if old else None
+            if head is not None and not (min(head["need"], cap) <= min(drained_room, budget) or (t - head["arrive"]) * 1000 < wait["agingMilliseconds"]):
+                head = None
         for w in queue:
             growth = w["kind"] == "growth"
             need = min(w["need"], cap)
             waited = (t - w["arrive"]) * 1000
             if not growth and (blocked or (reserved and (rows > 0 or admitted > 0))):
+                waiting.append(w)
+                continue
+            beside = head is not None and w is not head and not growth and w["arrive"] >= head["arrive"] and head["id"] not in started
+            if beside and not (need + min(head["need"], cap) <= room_a and need + min(head["need"], cap) <= room_b):
                 waiting.append(w)
                 continue
             fits = need <= room_a and need <= room_b
@@ -104,6 +117,7 @@ def simulate(sc):
                 room_a -= mb
                 room_b -= mb
                 admitted += 1
+                started.add(w["id"])
                 if growth:
                     j = jobs[w["id"]]
                     j.update(state="grown", grown=mb, end=t + j["workSeconds"])
@@ -118,7 +132,7 @@ def simulate(sc):
                     emit(t, "admit", p["id"], mb)
                 continue
             waiting.append(w)
-            if waited >= wait["bypassMilliseconds"]:
+            if wait["bypassMilliseconds"] <= waited < wait["agingMilliseconds"]:
                 if need <= min(drained_room, budget):
                     blocked = True
                 else:

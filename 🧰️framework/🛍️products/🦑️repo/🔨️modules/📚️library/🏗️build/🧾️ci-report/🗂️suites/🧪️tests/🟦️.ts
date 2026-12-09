@@ -251,7 +251,7 @@ test("the command line plans and refuses what it cannot run, in English and Germ
  const output:string[]=[],write=(text:string)=>{output.push(text);};
  expect(await runCiSuitesCommandV1(["plan","--shard","process:1/3","--host","linux"],{SEMIO_LANGUAGE:"en"},write,undefined)).toBe(0);
  const plan=JSON.parse(output.join(""));check("Plan",plan);expect(plan.label).toBe("process-1of3");
- for(const [argv,language,expected] of [[["plan"],"en","Name either"],[["plan","--shard","process:1/3","--must-run"],"en","Name either"],[["plan","--shard","bogus"],"en","Shard"],[["plan","--bogus"],"en","Unknown or incomplete option"],[["plan","--shard","process:1/3","--lang","de","--bogus"],"de","Unbekannte"],[["run","--shard","process:1/3"],"en","--tool"],[["plan","--must-run","--host","plan9"],"en","--host"]] as const){
+ for(const [argv,language,expected] of [[["plan"],"en","Name either"],[["plan","--shard","process:1/3","--must-run"],"en","Name either"],[["plan","--shard","bogus"],"en","Shard"],[["plan","--bogus"],"en","Unknown or incomplete option"],[["plan","--shard","process:1/3","--language","de","--bogus"],"de","Unbekannte"],[["run","--shard","process:1/3"],"en","--tool"],[["plan","--must-run","--host","plan9"],"en","--host"]] as const){
   output.length=0;
   expect(await runCiSuitesCommandV1(argv,{SEMIO_LANGUAGE:language},write,undefined),argv.join(" ")).toBe(2);
   expect(output.join(""),argv.join(" ")).toContain(expected);
@@ -260,7 +260,7 @@ test("the command line plans and refuses what it cannot run, in English and Germ
  output.length=0;expect(await runCiSuitesCommandV1(["bogus"],{SEMIO_LANGUAGE:"de"},write,undefined)).toBe(2);expect(output.join("")).toContain("Aufruf");
  output.length=0;
  const out=directory("command"),seen:string[]=[],wanted=planCiMustRunV1(tables,CI_SUITE_POLICY_V1,"linux");
- const code=await runCiSuitesCommandV1(["run","--must-run","--host","linux","--tool","bazel","--out",out,"--lang","de"],{SEMIO_LANGUAGE:"en",GITHUB_ACTIONS:"true"},write,ports(Object.fromEntries(wanted.rows.map(item=>[item.suite,{lines:[" 2 pass"]}])),seen,clock(),observing));
+ const code=await runCiSuitesCommandV1(["run","--must-run","--host","linux","--tool","bazel","--out",out,"--language","de"],{SEMIO_LANGUAGE:"en",GITHUB_ACTIONS:"true"},write,ports(Object.fromEntries(wanted.rows.map(item=>[item.suite,{lines:[" 2 pass"]}])),seen,clock(),observing));
  expect(code).toBe(0);expect(seen.length).toBe(wanted.rows.length);expect(output.join("")).toContain("Urteil: Jede ausgewählte Suite lief");
  output.length=0;
  const failed=await runCiSuitesCommandV1(["run","--must-run","--host","linux","--tool","bazel","--out",directory("command-bad")],{SEMIO_LANGUAGE:"en",GITHUB_ACTIONS:"true"},write,ports(Object.fromEntries(wanted.rows.map(item=>[item.suite,{lines:[],exitCode:1}])),[]));

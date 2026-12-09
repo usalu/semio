@@ -1,0 +1,25 @@
+[package]
+name = "semio-framework-repo-cargo-broker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+description = "Memory broker of the native Cargo session: admission laws, unit history and socket service."
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-cargo-broker"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cargo-growth = { path = "../../../🌱️growth/📦️packages/🦀️rust" }
+semio-framework-capacity-run-request = { path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true

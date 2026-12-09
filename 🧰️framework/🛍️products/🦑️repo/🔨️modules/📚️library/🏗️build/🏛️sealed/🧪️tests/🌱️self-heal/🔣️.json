@@ -1,0 +1,71 @@
+{
+ "description": {
+  "en": "Language-agnostic cases of the self-heal closure law: which installed-package imports an entry set loads eagerly (static imports and requires) and which only lazily (literal import() and everything behind it). Members are private workspace packages and never count as installed.",
+  "de": "Sprachunabhängige Fälle des Selbstheilungs-Hüllengesetzes: welche Importe installierter Pakete eine Einstiegsmenge sofort lädt (statische Importe und require) und welche nur träge (literales import() und alles dahinter). Mitglieder sind private Workspace-Pakete und zählen nie als installiert."
+ },
+ "frontDoor": {
+  "description": {
+   "en": "Every module the repo launcher runs before and while `repo dependencies ensure` works: the door script and its unconditional steps, the sealed trampoline, the sealed door entry with the door main, the dependencies kernel and the dependency bootstrap. None of them may import an installed package eagerly.",
+   "de": "Jedes Modul, das der repo-Starter vor und während `repo dependencies ensure` ausführt: das Türskript und seine unbedingten Schritte, das versiegelte Trampolin, der versiegelte Türeinstieg mit dem Türkern, der Abhängigkeits-Kern und der Abhängigkeits-Bootstrap. Keines darf ein installiertes Paket sofort importieren."
+  },
+  "entries": [
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🏃️main/🟦️.ts",
+   "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts",
+   "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧵️tee/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧷️origin/🟨️.mjs",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🔭️status/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🔭️status/🟨️.mjs",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚪️entry/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/📜️script.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts"
+  ],
+  "captured": [
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚪️entry/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🟦️.ts"
+  ]
+ },
+ "cases": [
+  {"id":"static-bare-import","entries":["a.ts"],"files":{"a.ts":"import left from \"left-pad\";export default left;"},"eager":["left-pad"],"lazy":["left-pad"]},
+  {"id":"dynamic-import-is-lazy","entries":["a.ts"],"files":{"a.ts":"export const load=()=>import(\"left-pad\");"},"eager":[],"lazy":["left-pad"]},
+  {"id":"lazy-file-with-static-import","entries":["a.ts"],"files":{"a.ts":"export const load=()=>import(\"./b.ts\");","b.ts":"import ts from \"typescript\";export default ts;"},"eager":[],"lazy":["typescript"]},
+  {"id":"eager-chain-reaches-installed","entries":["a.ts"],"files":{"a.ts":"import \"./b.ts\";","b.ts":"import \"./c.ts\";","c.ts":"import yargs from \"yargs/yargs\";export default yargs;"},"eager":["yargs"],"lazy":["yargs"]},
+  {"id":"workspace-member-is-not-installed","entries":["a.ts"],"members":[{"name":"@semio-tech/lib","directory":"pkgs/lib","exports":{".":"./index.ts"}}],"files":{"a.ts":"import lib from \"@semio-tech/lib\";export default lib;","pkgs/lib/index.ts":"import zod from \"zod/v4\";export default zod;"},"eager":["zod"],"lazy":["zod"]},
+  {"id":"scoped-package-with-subpath","entries":["a.ts"],"files":{"a.ts":"import toml from \"@iarna/toml/lib/parser.js\";export default toml;"},"eager":["@iarna/toml"],"lazy":["@iarna/toml"]},
+  {"id":"builtins-never-count","entries":["a.ts"],"files":{"a.ts":"import fs from \"node:fs\";import path from \"path\";import {test} from \"bun:test\";export default [fs,path,test];"},"eager":[],"lazy":[]},
+  {"id":"type-only-imports-are-erased","entries":["a.ts"],"files":{"a.ts":"import type {A} from \"types-one\";import {type B} from \"types-two\";export type {C} from \"types-three\";export type D=A|B;"},"eager":[],"lazy":[]},
+  {"id":"require-call-is-eager","entries":["a.cjs"],"files":{"a.cjs":"const legacy=require(\"legacy-pkg\");module.exports=legacy;"},"eager":["legacy-pkg"],"lazy":["legacy-pkg"]},
+  {"id":"re-export-is-eager","entries":["a.ts"],"files":{"a.ts":"export * from \"re-exported\";"},"eager":["re-exported"],"lazy":["re-exported"]},
+  {"id":"static-after-dynamic-is-eager","entries":["a.ts"],"files":{"a.ts":"export const load=()=>import(\"left-pad\");import left from \"left-pad\";export default left;"},"eager":["left-pad"],"lazy":["left-pad"]},
+  {"id":"eager-and-lazy-mix","entries":["a.ts"],"files":{"a.ts":"import \"./b.ts\";export const load=()=>import(\"./c.ts\");","b.ts":"import \"node:fs\";","c.ts":"import ts from \"typescript\";export default ts;"},"eager":[],"lazy":["typescript"]}
+ ],
+ "capture": {
+  "description": {
+   "en": "Captures of a fixture without any installed package: a lazily loaded module that imports a missing package (a name no resolver can find, with an empty node_modules so no global cache answers) is admitted as absent, an eagerly loaded one still refuses with its importer chain.",
+   "de": "Erfassungen eines Prüfstands ganz ohne installierte Pakete: ein träge geladenes Modul, das ein fehlendes Paket importiert, wird als fehlend zugelassen, ein sofort geladenes verweigert weiterhin mit seiner Importer-Kette."
+  },
+  "cases": [
+   {"id":"lazy-miss-is-admitted","entries":["a.ts"],"files":{"a.ts":"export const load=()=>import(\"./b.ts\");","b.ts":"import ts from \"semio-absent-package-fixture\";export default ts;"},"admitted":{"b.ts":{"semio-absent-package-fixture":"installed:semio-absent-package-fixture@absent"}}},
+   {"id":"lazy-site-of-an-eager-module-is-admitted","entries":["a.ts"],"files":{"a.ts":"export const load=()=>import(\"semio-absent-package\");"},"admitted":{"a.ts":{"semio-absent-package":"installed:semio-absent-package@absent"}}},
+   {"id":"static-after-dynamic-refuses","entries":["a.ts"],"files":{"a.ts":"export const load=()=>import(\"semio-absent-package\");import left from \"semio-absent-package\";export default left;"},"refusal":"importer chain"},
+   {"id":"static-edge-from-lazy-module-makes-absent-package-eager","entries":["a.ts"],"files":{"a.ts":"export const load=()=>import(\"./b.ts\");import \"./c.ts\";","b.ts":"import \"./c.ts\";","c.ts":"import missing from \"semio-absent-package-fixture\";export default missing;"},"refusal":"importer chain"},
+   {"id":"eager-miss-refuses","entries":["a.ts"],"files":{"a.ts":"import \"./b.ts\";","b.ts":"import ts from \"semio-absent-package-fixture\";export default ts;"},"refusal":"importer chain"}
+  ]
+ },
+ "loader": {
+  "description": {
+   "en": "Snapshots captured without a package, run by the immutable loader: they start, they use the package once it is installed later in the same process, and a start that finds it installed reports drift so the tree is captured again.",
+   "de": "Ohne ein Paket erfasste Schnappschüsse im unveränderlichen Lader: sie starten, sie nutzen das Paket, sobald es später im selben Prozess installiert ist, und ein Start, der es installiert vorfindet, meldet eine Abweichung, damit der Baum neu erfasst wird."
+  },
+  "package": "semio-absent-package",
+  "cases": [
+   {"id":"unused-lazy-module-is-no-obstacle","files":{"a.ts":"export async function runCapturedBuildSourceV1(){if(process.env.SEMIO_NEVER)await import(\"./b.ts\");console.log(\"ran\");}","b.ts":"import left from \"semio-absent-package\";export default left;"},"installedAtStart":false,"out":"ran"},
+   {"id":"unused-lazy-site-is-no-obstacle","files":{"a.ts":"export async function runCapturedBuildSourceV1(){if(process.env.SEMIO_NEVER)await import(\"semio-absent-package\");console.log(\"ran\");}"},"installedAtStart":false,"out":"ran"},
+   {"id":"installed-while-running-is-used","files":{"a.ts":"import{mkdirSync,writeFileSync}from\"node:fs\";export async function runCapturedBuildSourceV1(){const at=\"node_modules/semio-absent-package\";mkdirSync(at,{recursive:true});writeFileSync(at+\"/package.json\",JSON.stringify({name:\"semio-absent-package\",version:\"1.0.0\",main:\"index.js\"}));writeFileSync(at+\"/index.js\",\"module.exports='late';\");console.log((await import(\"semio-absent-package\")).default);}"},"installedAtStart":false,"out":"late"},
+   {"id":"installed-before-start-is-drift","files":{"a.ts":"export async function runCapturedBuildSourceV1(){if(process.env.SEMIO_NEVER)await import(\"semio-absent-package\");console.log(\"ran\");}"},"installedAtStart":true,"refusal":"semio-absent-package"}
+  ]
+ }
+}

@@ -1,5 +1,5 @@
 /** 📖️ Readers of the TypeScript already on disk: the declared interface and alias types a parser must satisfy, and the parsers a file already declares, imports or promises.
- * @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🟦️.ts
+ * @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🦀️.rs
  */
 import { declaresSchemaExport } from "../../../../../🧪️test/📐️schema-contracts/📤️export-completeness/🟦️.ts";
 import { escapeRegExp } from "../🔡️json-text/🟦️.ts";

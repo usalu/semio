@@ -1,26 +1,46 @@
-not ready: TS1 stages nothing. The structural fix (check only the named files, per-file results shared through a content-addressed store) already exists in the queued stage TY1f. The blocker is queue order: TY1f waits behind TC1l, which is held (HOLD-PV2) and whose own previous land (TC1k) was refused by this very typecheck timeout.
+ready to land: /Users/ueli/semio-wave-sp/1207/TS1/a (TS1a, precheck OK, dep TY1i; queued right after TG5, TG6, TY1i)
 
-# TS1 (12/05): where the typecheck time goes, and why the fix is not landing
 
-## Measurements (live checkout, library project, 4 files from TG1's stage, config built as `typecheckConfigurationV1` does, nice 15, load 36-72)
-| run | wall | CPU (user+sys) | Check time | notes |
-|---|---|---|---|---|
-| `tsc -p --extendedDiagnostics`, cold | 371 s | not captured | 306 s | 3177 files loaded, 0 errors |
-| same again with the `.tsbuildinfo` the first run wrote (1 MB) | 380 s | 77 s | 321 s | warm == cold: no reuse |
-| per-file driver (program + `getSemanticDiagnostics` of the 4 roots only), through proof-slot | 156 s | 19.5 s | about 30 s | 0 errors, same as tsc |
-- Program size: 4 stage files load 3177 files: 53k lines of libs, 176k lines of `.d.ts` (`@types/bun`, `@types/node`, DOM), 192k lines of TypeScript, **191k lines of JSON** (`resolveJsonModule` imports). Parse 21-26 s, resolve 9 s, bind 16-17 s, check 306-321 s, 2.1 GB, 800k instantiations.
-- `skipLibCheck` is already true (root `tsconfig.json`), so libs are not the cost. Libs and `@types` cost parse and bind only (about 40 s CPU).
-- **The cost is the check phase**: `tsc -p` checks every file of the program, not the 4 roots. The gate then discards the errors outside the plan (`checked=false`).
-- Incremental is on but useless here: the `.tsbuildinfo` lives under a cache dir keyed by a hash of the root (every land overlay is cold), is keyed by the file list (every stage differs) and stores relative paths (cannot be shared); the warm run above shows no gain even for the identical root and file list.
-- Spawning: one `tsc` process per project (not per file) through `typecheckCompileV1` or the native `repo` port; flat `budgetMs` 600 s for every program regardless of size.
-- CPU is 19% of wall at load 50-70: a run of 77 s CPU needs 380 s wall, which is why 30 files at load 70 exceed 600 s. Cutting CPU 4x cuts the exposure more than 4x.
+## Follow-up 12/08: restage on live's learned sizing (supersedes the design below)
+Live now sizes the gate with `sizeGateRequestV1` (learned ratio of one class `gate-typecheck`, quantile and margin from `policy.estimates`, learned from completed runs). That already covers "learn from earlier runs with a declared quantile/margin", so the typecheck `capacity` rules, `typecheckBookingV1`, the schema/policy keys and the booking oracle of the first TS1a were DROPPED as duplicates. What live does not cover stays in TS1a (9 -> 8 files, no schema/policy edit, no dep on PS1a/CM4k):
+- the held grant of the caller (`repo capacity run --memory=1024` of the land) still wins: a smaller one is now left and the tree gets its own grant under it (parentGrant), a sufficient one is reused;
+- one class for all closures learns small runs and undersizes big ones: lineage `gate-typecheck` > `:<project>` > `:<project>:r<2^k files>` (`sizing.lineage`), the local compile passes the closure;
+- a tree the warden ended above its grant (`overdue`, `danger`, `limit`; `HOST_OUTGROWN_REASONS_V1`) teaches what it held; completed trees teach their peak; pressured or failed ones nothing.
+Dropped on purpose: the schema key for the reasons (CM4k edits the same host schema and would conflict; the list is a documented constant next to `hostOutgrownPeakV1`).
 
-## Why I did not queue a stage
-- TY1f (`/Users/ueli/semio-wave-sp/1203/TY1/final`, result-TY1.md) already contains exactly the fix my measurements point to: `🧐️checker` (program once, syntactic and semantic diagnostics of the named files only), `🔭️closure` (import closure and root-independent program digest), `🗃️store` (one content-addressed store per machine, shared across overlays: the shared incremental state), `🧮️forecast` (memory sized from the closure), and it is the default engine of `runTypecheckV1`. Its own numbers (3 files: 115-172 s to 18.6 s checker, memory 4096 MB to 896 MB) agree with my driver prototype (19.5 s CPU).
-- I built a second driver (root-file check behind the `compiler.script` seam, tested against stock `tsc` on a fixture where an imported file has errors: same lines for roots, the imported file's errors omitted, same exit code 2, same `--listFilesOnly`). It would only replace the legacy `--all-errors` whole-program path, duplicate `🧐️checker` and conflict in `🟦️.ts`, the policy and its schema with TY1f/TY2e. Dropped; the prototype is in `/Users/ueli/semio-wave-sp/1205/TS1/` (`work/driver.mjs`, `stage/`), not queued.
+### TY1i restaged (in place, backup in the scratchpad)
+- capacity: bases = TG5's tree; `megabytes?:number` (the closure forecast) overrides `fixedMegabytes` of the learned sizing request, without forecast the learned size applies; its test adds the forecast case (temp directory, so the learned store never leaks in). Proof: capacity test 4/4.
+- Re-merged (3-way on the chain state before TY1i): typecheck/🟦️.ts, command/🟦️.ts, operations catalog.json, help fixture (live's `--strict` without `check`, TY1i's `--root=typecheck:` sentence kept in en and de). Precheck TY1i OK.
 
-## Actual blocker and recommendation
-- Queue: `TC1l after LP1b,HOLD-PV2` (held); `TY1f after TC1l`; `TY2e after TY1f,GI1g,HOLD-RS52`. TC1l's land TC1k was refused on 12:53 by this typecheck timeout, and TY1f, which removes the timeout, is queued behind it. Deadlock by order.
-- result-TY1.md states TY1f carries the three-way merge of TC1b's hunks and "lands before or after TC1b with identical hunks". So `TC1l` can be dropped from TY1f's `after` (keep U1c/U3f as in its original line), then run the precheck. That lets the engine land first, and TC1l's 30-file typecheck then runs in about the time of its checker. Owner: the lane holding `HOLD-PV2` / the queue maintainer.
-- Not covered by TY1f and left for a follow-up lane: the flat `budgetMs` (600 s) is still the timer of the checker child; it starts after the capacity grant, so waits do not count, but a forecast-sized deadline would be better; the overlay walk of `repo stage chain` (35 min) is outside this module and was not measured; `--all-errors`/`elsewhere` still run whole-program `tsc` (cold every time).
-- Heavy runs used proof-slot (waited about 7 min for a slot once). No live file touched, no hard links; overlay `~/.l/ts1ov` deleted, no mounts.
+### PS1a
+Merged its own drift (help fixture, typecheck/🟦️.ts, stage-run texts; backup in the scratchpad). Its remaining `chain-conflict` (operations@SA1j, help@A1n, remote@CB1c) comes from those predecessors, which are themselves conflicted (CB1c: client@FO1e, remote@H445A0q; SA1j: operations@RP1c; A1n: gate@G1o): restage them first, then PS1a. TS1a no longer depends on PS1a.
+
+### Proof of the new TS1a
+- Oracle `🛂️capacity/🧪️tests/🐍️.py` (json/math): `ok buckets 7 lineages 2`.
+- Green: proof stage on live (capacity files in the TY1i state): capacity test 8 pass 0 fail ("stage test passed in 1250 s"); taught-command overdue/limit rows from the warden log pass in the earlier run.
+- Red: not rerun for the new tests (the overlay build costs ~20 min); the tests import `typecheckLineageV1`/`typecheckClosureBucketV1`, which live lacks. The first design's red run (a0) stands for the outgrown rows.
+- The full simulated landing state (stage `--proof-stage`) fails to load for an unrelated reason: duplicate exports (`evaluateHostCapacityV1`, `decideHostCapacityV1`, ...) among queued host-capacity stages.
+
+
+# TS1 (first design, partly superseded): the type check books the peak its compiler really held
+
+## Evidence (warden log of 2026-12-07)
+Three tsc kills of the land gate: 3243 MB vs grant 1024 (danger), 3776 MB vs 1024 (danger), 3387 MB vs 2560 (suspended too long, reason `overdue`). The real peaks are 3.2-3.8 GB; grants were 1-2.5 GB.
+
+## Root causes
+1. The compiler wrapper (`withTypecheckCompilerCapacityV1`) asked a fixed `kinds.check.megabytes` (4096) and, when a grant was held by the caller (`repo capacity run --memory=1024`, the land process), it silently inherited that smaller grant: the request was never admitted. So the 4096 never applied in the land gate.
+2. No class existed for the compiler: nothing recorded the tree peak, so nothing could be learned.
+3. `hostOutgrownPeakV1` taught only `danger` cancels; the `overdue` kill (suspended too long, 827 MB above grant) taught nothing.
+
+## Fix
+- Schema first: typecheck policy `compiler.capacity {quantileBasisPoints 9500, marginBasisPoints 1500, minimumSamples 2}`; host-capacity schema `Protocol.outgrownReasons [danger, overdue, limit]`.
+- `typecheckBookingV1`: quantile+margin of the absolute peaks of the most specific measured class (lineage `typecheck`, `typecheck:<project>`, `typecheck:<project>:r<2^k files>`; one outlier left out; leaf-first borrowing), never below the declared/forecast size, never above the machine share.
+- Wrapper: a held grant that covers the booking is reused; a smaller one is left (parentGrant set) and the tree gets its own grant sized to the booking; the tree peak of completed runs, and the megabytes the warden saw above the grant at a cancel (`overdue`, `danger`, `limit`), teach the class (pressured, failed runs teach nothing).
+- Rebased on TY1i (forecast `megabytes` param, priority) and PS1a: the forecast is the floor, the learned class raises it.
+
+## Proof
+- Red: stage 1207/TS1/a0 (tests only): capacity test "Export named typecheckBookingV1 not found", taught-command fails.
+- Oracle: `🛂️capacity/🧪️tests/🐍️.py` (json/math only): `ok booking 9 buckets 7 lineages 2`; incident peaks 3243/3776/3387 book 4342 MB (before: 1024/2560).
+- Green on live (stage a before rebase): host-capacity 31 and capacity 10/8 tests pass; proof stage `p` on live: same pass. Remaining failures of the typecheck suite file are pre-existing (declaration drift scanner x2, verified failing on HEAD without my change).
+- Typecheck: no error in changed files; 2 errors in remote-execution lease file are a peer's.
+- Not run: the rebased `a` itself as stage (needs TY1i/PS1a landed); live code untouched.

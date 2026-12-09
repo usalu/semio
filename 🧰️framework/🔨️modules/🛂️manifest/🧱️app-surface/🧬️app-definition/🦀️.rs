@@ -153,6 +153,10 @@ pub struct AppDefinition {
     #[serde(default)]
     #[value(default)]
     pub fault_notices: Vec<FaultNoticeDefinition>,
+    /// 🧭️ Which app-wide Tool owns each interaction domain, which slot each custom panel tab fills, and the always-on Tools — see `AppScopes`.
+    #[serde(default, skip_serializing_if = "AppScopes::is_empty")]
+    #[value(default, skip_serializing_if = "AppScopes::is_empty")]
+    pub scopes: AppScopes,
 }
 //#endregion 🔖️Manifest
 // #endregion 🛂️Manifest

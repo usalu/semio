@@ -12,6 +12,16 @@
         "maximumRecords": 32
       }
     },
+    "Retention": {
+      "const": {
+        "reserveBytes": 2147483648,
+        "minimumBudgetBytes": 67108864,
+        "maximumBudgetBytes": 4294967296,
+        "budgetBasisPoints": 1000,
+        "maximumAgeMilliseconds": 604800000,
+        "quietMilliseconds": 600000
+      }
+    },
     "Digest": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"

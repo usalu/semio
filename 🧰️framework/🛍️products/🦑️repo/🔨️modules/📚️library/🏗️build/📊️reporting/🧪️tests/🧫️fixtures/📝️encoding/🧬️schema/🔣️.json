@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/build-reporting/encoding-vectors.json",
+  "description": "Vectors recorded from `JSON.stringify(JSON.parse(text), null, 2) + newline` of the TypeScript build report publisher: each row is report text and either the exact bytes or an error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "encoding"],
+  "properties": {
+    "version": { "const": 1 },
+    "encoding": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "oneOf": [{ "required": ["ok"] }, { "required": ["error"] }],
+        "properties": { "text": { "type": "string" }, "ok": { "type": "string" }, "error": { "type": "string" } }
+      }
+    }
+  }
+}

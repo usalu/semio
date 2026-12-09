@@ -13,7 +13,7 @@ import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️proc
 /** 🧭️ The closed argument grammar of `verify build-parity`. */
 export type ParityArgumentsV1=Readonly<{help:boolean;samples?:string;only:readonly string[];plansOnly:boolean;out?:string;keep:boolean;json:boolean;recover?:string}>;
 
-const valued=new Set(["--samples","--only","--out","--recover","--lang"]),flags=new Set(["--plans-only","--keep","--json","--help"]);
+const valued=new Set(["--samples","--only","--out","--recover","--language"]),flags=new Set(["--plans-only","--keep","--json","--help"]);
 
 /** 🔎️ Reads the arguments; anything outside the grammar is refused with the usage hint. */
 export function readParityArgumentsV1(args:readonly string[]):ParityArgumentsV1{

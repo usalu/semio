@@ -517,4 +517,43 @@ func (q ProvisionRequest) probe(ctx context.Context, executable string) error {
 	return nil
 }
 
+// 🧪️PipeReport is what the platform answers about a dialled service pipe: whether the dial kept it, whether its server runs as the caller, whether a second dial against the busy only instance was refused, and how long that dial waited.
+type PipeReport struct {
+	OwnerKept     bool
+	OwnerIsCaller bool
+	BusyRefused   bool
+	BusyWaited    time.Duration
+}
+
+// 🧾️Verified answers whether the directory holds a complete install of this request's pinned runtime: a regular executable within the extraction ceiling and a receipt of the pinned archive.
+func (q ProvisionRequest) Verified(directory string) bool {
+	row, err := q.row()
+	return err == nil && q.verifyInstalled(directory, q.Runtime.ExecutableName(), row)
+}
+
+// 🔁️RenameRetrying publishes by rename and repeats a refusal the host calls transient after 10, 20, 40 … 1280 ms.
+func RenameRetrying(rename func(string, string) error, transient func(error) bool, sleep func(time.Duration), from, to string) error {
+	return renameRetrying(rename, transient, sleep, from, to)
+}
+
+// 🔁️RenameTransient answers whether the host treats the rename refusal as a moment's hold of a scanner.
+func RenameTransient(err error) bool { return renameTransient(err) }
+
+// 🧭️CanonicalRoot answers the name the host gives a directory, as the service names the worktree.
+func CanonicalRoot(path string) string { return canonicalRoot(path) }
+
+// 🫥️HideChild prepares a helper whose output the launcher captures, or a runtime that shares the console of the launcher.
+func HideChild(command *exec.Cmd, shareConsole bool) { hideChild(command, shareConsole) }
+
+// 🪟️ChildWindowFlags answers whether the command carries process attributes, whether its window is hidden and its creation flags; a Unix host never carries any.
+func ChildWindowFlags(command *exec.Cmd) (attributes bool, hidden bool, creationFlags uint32) {
+	return childWindowFlags(command)
+}
+
+// 📐️JobLayout answers the size and the offsets of the limit block of the job object the launcher passes to Windows (size, limit flags, I/O counters, process memory limit); a Unix host has no job and answers nothing.
+func JobLayout() []uintptr { return jobLayout() }
+
+// 🔐️ResidentPipeProbe dials the service pipe twice as the launcher does and reports the account check and the busy wait; a Unix host has no pipes and answers an error.
+func ResidentPipeProbe(endpoint string) (PipeReport, error) { return residentPipeProbe(endpoint) }
+
 // #endregion 📥️Provision

@@ -138,6 +138,7 @@
       "accepted": false
     }
   ],
+  "undeclaredManifest": "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\n[package.metadata.semio]\n",
   "source": {
     "files": {
       "wrapper/📜️script.ts": "import './outer.ts'; export const wrapper=true;",

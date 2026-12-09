@@ -1,7 +1,131 @@
-//! ⏱️ Bounds native fixture work independently from the exact issued currencies.
-const LIMITS:(usize,usize,usize,usize,usize)=(16778496,16,256,1024,65537);
-pub struct Work{turns:usize,idle:usize,maximum:usize}
-impl Work{pub fn new()->Self{Self::for_rows(LIMITS.4)}pub fn for_rows(rows:usize)->Self{#[cfg(test)]validate_limits();let(_,_,per_row,fixed,maximum_rows)=LIMITS;assert!(rows<=maximum_rows,"native fixture row count exceeds its authored maximum");Self{turns:0,idle:0,maximum:work_limit(rows,per_row,fixed)}}pub fn observe(&mut self,unchanged:bool){self.turns=self.turns.checked_add(1).unwrap();self.idle=if unchanged{self.idle.checked_add(1).unwrap()}else{0};assert!(self.turns<self.maximum,"native fixture exceeded its checked row-scaled work");assert!(self.idle<LIMITS.1,"native fixture repeated an unchanged selected quote and empty receipt");}}
-#[cfg(test)]
-fn validate_limits()->(usize,usize,usize,usize,usize){static VALIDATED:std::sync::OnceLock<(usize,usize,usize,usize,usize)>=std::sync::OnceLock::new();*VALIDATED.get_or_init(||{let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let rows=fixture["maximumRows"].as_u64().unwrap()as usize;let per_row=fixture["turnsPerRow"].as_u64().unwrap()as usize;let fixed=fixture["fixedTurns"].as_u64().unwrap()as usize;let idle=fixture["maximumIdleTurns"].as_u64().unwrap()as usize;for row in fixture["cases"].as_array().unwrap(){let maximum=work_limit(row["rows"].as_u64().unwrap()as usize,per_row,fixed);let accepted=(row["turns"].as_u64().unwrap()as usize)<maximum&&(row["idle"].as_u64().unwrap()as usize)<idle;assert_eq!(accepted,row["accepted"].as_bool().unwrap());}for row in fixture["rowLimits"].as_array().unwrap(){let count=row["rows"].as_u64().unwrap()as usize;let actual=(count<=rows).then(||work_limit(count,per_row,fixed));assert_eq!(actual,row["maximum"].as_u64().map(|n|n as usize));}let actual=(work_limit(rows,per_row,fixed),idle,per_row,fixed,rows);assert_eq!(actual,LIMITS);actual})}
-fn work_limit(rows:usize,per_row:usize,fixed:usize)->usize{rows.checked_mul(per_row).and_then(|n|n.checked_add(fixed)).unwrap()}
+//! ⏱️ Subject adapter of the fixture-work case: the native close-work policy and the retained clone grant admission answer the committed neutral limits, scenario for scenario and in the projection shapes of the SQLite oracle in `🟦️.ts`.
+//!
+//! @see ./🥒️.feature
+//! @see ./🟦️.ts — the oracle adapter, whose projections these are
+//! @see ../🔬️unit/⏱️work/🦀️.rs
+
+use semio_repo_test_host::Adapter;
+
+#[cfg(feature = "sut")]
+#[path = "../🔬️unit/⏱️work/🦀️.rs"]
+mod work;
+
+#[cfg(feature = "sut")]
+mod subject {
+    use semio_framework_value_control_contract::{retained_clone_grant_admits, RetainedCloneGrant, RetirementDemand};
+    use semio_repo_test_host::{Context, Json, Outcome};
+    use std::panic::{catch_unwind, set_hook, take_hook, AssertUnwindSafe};
+
+    use super::work;
+
+    const LIMITS: &str = "shared://⏱️work/🔣️.json";
+
+    fn limits(ctx: &Context<'_>) -> Result<Json, String> {
+        ctx.input_json(LIMITS)
+    }
+
+    fn number(value: &Json, key: &str) -> Result<usize, String> {
+        match value.get(key) {
+            Some(Json::Number(found)) => Ok(*found as usize),
+            _ => Err(format!("{LIMITS} carries no number {key}")),
+        }
+    }
+
+    fn quiet<T>(run: impl FnOnce() -> T) -> Option<T> {
+        let previous = take_hook();
+        set_hook(Box::new(|_| {}));
+        let outcome = catch_unwind(AssertUnwindSafe(run)).ok();
+        set_hook(previous);
+        outcome
+    }
+
+    fn accepts(rows: usize, turns: usize, idle: usize) -> bool {
+        quiet(|| {
+            let mut policy = work::Work::for_rows(rows);
+            for _ in 0..turns.saturating_sub(idle) {
+                policy.observe(false);
+            }
+            for _ in 0..idle {
+                policy.observe(true);
+            }
+        })
+        .is_some()
+    }
+
+    fn maximum(rows: usize) -> Option<usize> {
+        let mut policy = quiet(|| work::Work::for_rows(rows))?;
+        let mut accepted = 0usize;
+        quiet(AssertUnwindSafe(|| loop {
+            policy.observe(false);
+            accepted += 1;
+        }));
+        Some(accepted + 1)
+    }
+
+    fn object(entries: Vec<(&str, Json)>) -> Json {
+        Json::Object(entries.into_iter().map(|(key, value)| (key.to_string(), value)).collect())
+    }
+
+    fn count(value: usize) -> Json {
+        Json::Number(value as f64)
+    }
+
+    pub fn turn_limits(ctx: &Context<'_>) -> Result<Outcome, String> {
+        let document = limits(ctx)?;
+        let rows = document.array("cases");
+        let projected = rows
+            .iter()
+            .map(|row| {
+                let (count_of_rows, turns, idle) = (number(row, "rows")?, number(row, "turns")?, number(row, "idle")?);
+                Ok(object(vec![("rows", count(count_of_rows)), ("turns", count(turns)), ("idle", count(idle)), ("accepted", Json::Bool(accepts(count_of_rows, turns, idle)))]))
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+        Ok(Outcome::projection(Json::Array(projected)))
+    }
+
+    pub fn row_limits(ctx: &Context<'_>) -> Result<Outcome, String> {
+        let document = limits(ctx)?;
+        let projected = document
+            .array("rowLimits")
+            .iter()
+            .map(|row| {
+                let rows = number(row, "rows")?;
+                Ok(object(vec![("rows", count(rows)), ("maximum", maximum(rows).map_or(Json::Null, count))]))
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+        Ok(Outcome::projection(Json::Array(projected)))
+    }
+
+    pub fn selected_close(ctx: &Context<'_>) -> Result<Outcome, String> {
+        let document = limits(ctx)?;
+        let projected = document
+            .array("selectedClose")
+            .iter()
+            .map(|row| {
+                let (copy, capacity, release, depth) = (number(row, "copyBytes")?, number(row, "capacityBytes")?, number(row, "releaseBytes")?, number(row, "depth")?);
+                let demand = RetirementDemand { copy_bytes: copy, capacity_bytes: capacity, release_bytes: release, depth };
+                let exact = [1, copy, capacity, release, depth];
+                let grants = std::iter::once(exact).chain((0..5).map(|axis| {
+                    let mut reduced = exact;
+                    reduced[axis] = 0;
+                    reduced
+                }));
+                let admitted = grants
+                    .map(|[items, copy_bytes, capacity_bytes, release_bytes, depth]| {
+                        Json::Bool(retained_clone_grant_admits(RetainedCloneGrant { maximum_items: items, maximum_copy_bytes: copy_bytes, maximum_capacity_bytes: capacity_bytes, maximum_release_bytes: release_bytes, maximum_depth: depth }, demand))
+                    })
+                    .collect();
+                Ok(object(vec![("copyBytes", count(copy)), ("capacityBytes", count(capacity)), ("releaseBytes", count(release)), ("depth", count(depth)), ("admitted", Json::Array(admitted))]))
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+        Ok(Outcome::projection(Json::Array(projected)))
+    }
+}
+
+/// 🧪️ Subject role only — the oracle is SQLite in `🟦️.ts`.
+pub fn adapter() -> Adapter {
+    let built = Adapter::new("rust");
+    #[cfg(feature = "sut")]
+    let built = built.subject("turn-limits", subject::turn_limits).subject("row-limits", subject::row_limits).subject("selected-close", subject::selected_close);
+    built
+}

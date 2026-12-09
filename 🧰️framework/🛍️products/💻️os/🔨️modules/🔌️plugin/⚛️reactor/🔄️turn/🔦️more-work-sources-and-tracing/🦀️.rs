@@ -204,12 +204,15 @@ pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime:
         }
         if more_work {
             trace_guest_line(&format!(
-                "[TRACE] reactor more-work streak={streak} seen={seen} sources={:?} contended={typed_operation_contended} effects={} patches=[{}] pending=[{}]",
+                "[TRACE] reactor more-work streak={streak} seen={seen} sources={:?} contended={typed_operation_contended} effects={} patches=[{}] pending=[{}] {} {}",
                 LAST_MORE_WORK_SOURCES.get().names(),
                 effects.len(),
                 PATCHES.with(patches::PatchTracker::debug_state),
-                with_pending_patches(|pending| pending.borrow().debug_state())
+                with_pending_patches(|pending| pending.borrow().debug_state()),
+                semio_framework_job::StepContext::silent_gate_text(),
+                semio_framework_job::StepContext::silent_gate_detail_text()
             ));
+            semio_framework_job::StepContext::clear_silent_gate();
         } else if trace.0 > 0 {
             trace_guest_line(&format!("[TRACE] reactor more-work streak ended after {} turns (seen={seen})", trace.0));
         }

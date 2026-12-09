@@ -4,6 +4,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {nxAuthorizerBundleIdentityV1} from "../../📦️sdk/🪪️identity/🟦️.ts";
 import {nxAuthorizerDigestManifestPolicyV1,nxAuthorizerReceiptHoldsV1,type NxAuthorizerReceiptV1} from "../📤️receipt/🟦️.ts";
 import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ Names where compiled authorizer bundles live below the tools image and how long and how many of them retirement keeps. @see ./🧬️schema/🔣️.json */
 export const nxAuthorizerBundlePolicyV1=schema.$defs.Policy.const;
@@ -12,9 +13,9 @@ export interface NxAuthorizerBundleMarkerV1{readonly version:1;readonly digest:s
 const markerPlan=compileJsonSchemaSubset({$ref:"#/$defs/Marker"},schema);
 const readExact=(directory:string,name:string,maximumBytes:number):Buffer=>{
  const path=join(directory,name),before=lstatSync(path,{bigint:true});
- if(!before.isFile()||before.isSymbolicLink()||before.size>BigInt(maximumBytes))throw Error("Bounded original authorizer bundle file required");
+ if(!before.isFile()||before.isSymbolicLink()||before.size>BigInt(maximumBytes))throw refuseCachingV1("invalid","bootstrap.bounded-original-authorizer-bundle-file-required");
  const bytes=readFileSync(path),after=lstatSync(path,{bigint:true});
- if(before.dev!==after.dev||before.ino!==after.ino||before.size!==after.size||before.mtimeNs!==after.mtimeNs||before.ctimeNs!==after.ctimeNs)throw Error("Authorizer bundle file changed while read");
+ if(before.dev!==after.dev||before.ino!==after.ino||before.size!==after.size||before.mtimeNs!==after.mtimeNs||before.ctimeNs!==after.ctimeNs)throw refuseCachingV1("failed","bootstrap.authorizer-bundle-file-changed-while-read");
  return bytes;
 };
 /** 📍️ The directory of one bundle below a tools image root. */
@@ -22,7 +23,7 @@ export const nxAuthorizerBundleDirectoryV1=(toolsRoot:string,identity:string):st
 /** 📜️ Reads the closed marker of one bundle directory whose name must be the key it declares. */
 export function readNxAuthorizerBundleMarkerV1(directory:string):NxAuthorizerBundleMarkerV1{
  const marker=JSON.parse(readExact(directory,nxAuthorizerBundlePolicyV1.marker,nxAuthorizerBundlePolicyV1.maximumMarkerBytes).toString("utf8"));
- if(markerPlan.validate(marker).length||basename(directory)!==marker.digest)throw Error("Exact authorizer bundle marker required");
+ if(markerPlan.validate(marker).length||basename(directory)!==marker.digest)throw refuseCachingV1("invalid","bootstrap.exact-authorizer-bundle-marker-required");
  return marker;
 }
 /** ✅️ Holds only when the marker, the key recomputed from both manifests, the receipt and the compiled bytes all agree and the bundle belongs to the named dependency generation. */
@@ -37,7 +38,7 @@ export function nxAuthorizerBundleHoldsV1(directory:string,dependencies:string):
 /** 🧭️ Derives from a loaded bundle directory the dependency generation it runs beside: the lease identity and the toolkit root every later use hangs on. */
 export function nxAuthorizerBundleToolkitV1(bundleRoot:string):Readonly<{authorizer:string;identity:string;toolkitRoot:string;bundle:string}>{
  const root=resolve(bundleRoot),parent=dirname(root);
- if(!isAbsolute(root)||basename(parent)!==nxAuthorizerBundlePolicyV1.directory)throw Error("Exact loaded authorizer bundle directory required");
+ if(!isAbsolute(root)||basename(parent)!==nxAuthorizerBundlePolicyV1.directory)throw refuseCachingV1("invalid","bootstrap.exact-loaded-authorizer-bundle-directory-required");
  const marker=readNxAuthorizerBundleMarkerV1(root);
  return Object.freeze({authorizer:marker.digest,identity:marker.deps,toolkitRoot:join(dirname(parent),"nx",marker.deps),bundle:join(root,nxAuthorizerBundlePolicyV1.bundle)});
 }

@@ -104,6 +104,23 @@ async fn host_media_contributions_are_idempotent_and_execute_only_at_runtime() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn host_media_identity_is_the_explicit_id_never_a_function_address() {
+    let kind = host_media_kind().await;
+    let first = HostMediaHandlerDeclaration::mesh_import("builder-test.media.twin", kind.clone(), kind.schema.clone(), counting_mesh_importer).expect("first twin");
+    let twin = HostMediaHandlerDeclaration::mesh_import("builder-test.media.twin", kind.clone(), kind.schema.clone(), alternate_mesh_importer).expect("second twin");
+    let plugin = PluginBuilder::<_, semio_plugin_reactor_app::NoPluginApp>::new("builder-test-media-twin")
+        .label(semio_plugin_builder::LocalizedLabel::native("Builder Test Media Twin", "Builder-Test Medienzwilling"))
+        .version("0.1.0")
+        .package_id("semio:builder-test-media-twin")
+        .artifact_kind(kind)
+        .host_media_handler(first)
+        .host_media_handler(twin)
+        .try_build()
+        .expect("the same explicit id and kind with another function address is one registration in every profile");
+    assert_eq!(plugin.host_media_handlers().len(), 1);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn host_media_conflicts_reject_the_whole_candidate_before_execution() {
     let _guard = MESH_IMPORT_GUARD.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     MESH_IMPORT_EXECUTIONS.store(0, Ordering::SeqCst);

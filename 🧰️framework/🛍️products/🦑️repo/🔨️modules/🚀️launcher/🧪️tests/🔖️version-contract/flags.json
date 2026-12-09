@@ -7,14 +7,14 @@
   },
   {
     "args": [
-      "--lang=de",
+      "--language=de",
       "--version"
     ],
     "version": true
   },
   {
     "args": [
-      "--lang",
+      "--language",
       "en",
       "-V"
     ],
@@ -38,7 +38,7 @@
   },
   {
     "args": [
-      "--lang",
+      "--language",
       "--version"
     ],
     "version": false
@@ -52,7 +52,7 @@
   },
   {
     "args": [
-      "--lang=en",
+      "--language=en",
       "--",
       "-V"
     ],

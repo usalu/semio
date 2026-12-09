@@ -37,7 +37,7 @@ use semio_os_mcp_port::channel_port::{AGENT_LANE_UNCARRIED_FAULT_CODE, PreparedO
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_routing::hub_relay::{commits_with_nothing_relayed, hub_edit_refusal};
 #[cfg(not(target_arch = "wasm32"))]
-use semio_os_mcp_routing::routing_and_shell_routed::{AppRoute, PluginComponentSource, RoutingArtifactChannel, app_instance_slot, capability_instance_slot, distinct_plugin_ids, distinct_routes, plugin_instance_slot, route_for_slot};
+use semio_os_mcp_routing::routing_and_shell_routed::{AppRoute, PluginComponentSource, RoutingArtifactChannel, app_instance_slot, capability_instance_slot, distinct_plugin_ids, distinct_routes, plugin_instance_slot, route_for_slot, FIRST_ROUTE_SLOT};
 #[cfg(test)]
 use semio_os_mcp_plugin_runtime::compiled_components::{ISOLATED_COMPILE_TEST_BYTES, ISOLATED_COMPILE_TEST_ENGINE, ISOLATED_COMPILE_TEST_OUT};
 #[cfg(test)]

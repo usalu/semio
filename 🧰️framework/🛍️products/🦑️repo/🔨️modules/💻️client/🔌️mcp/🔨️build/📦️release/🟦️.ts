@@ -22,6 +22,10 @@ import type {NativeReleaseReceiptV1} from "../../📥️installation/✅️verif
 import {captureFrozenRepoReleaseSourceV1,priorRepoReleaseForSourceVerificationV1} from "./checkout.ts";
 import {selectNativeSourceFileReaderV1,SOURCE_DIGEST_WORKER_V1} from "../../../../📚️library/🏗️build/📥️source/🔬️observation/🟦️.ts";
 import {profileMarkV1} from "../../../../📚️library/🏗️build/⏱️profile/🟨️.mjs";
+import {builtArtifactsIdentityV1,shareBuiltArtifactsV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts";
+import {fleetFetchContextV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
+import {GREEN_GENERATION_POLICY_V1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
+import {homedir} from "node:os";
 import schema from "./🔣️.json" with {type:"json"};
 
 export {priorRepoReleaseForSourceVerificationV1} from "./checkout.ts";
@@ -108,7 +112,7 @@ export function repoReleasePlacementV1(workspace:string,invocation:ScriptInvocat
  const {mode,binary}=nativeRepoPublicationV1(workspace,invocation,control);
  if(mode!=="release")throw Error("Release build requires the held original checkout");
  const tail="🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml";
- return {tail,binary,name:basename(binary),owner:join(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp")+":go:release"};
+ return {tail,binary,name:basename(binary),owner:join(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp")+":native:release"};
 }
 
 /** 🏭️ Produces a release through Cargo's admitted immutable source and retains its exact publication. */
@@ -118,27 +122,34 @@ export async function buildFrozenRepoReleaseV1(options:Readonly<{workspace:strin
  const prior=priorRepoReleaseForSourceVerificationV1();
  const leaseDirectory=repositoryLeaseDirectoryV1(workspace);
  const check=()=>checkResourceLeaseControl(control);
+ if([GREEN_GENERATION_POLICY_V1.sourceGreen,GREEN_GENERATION_POLICY_V1.sourceHeal].includes(process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"")){
+  const {adoptGreenRepoReleaseV1}=await import("../🟢️green/🟦️.ts");
+  if((await adoptGreenRepoReleaseV1({binary,context:fleetFetchContextV1(process.env,workspace),home:homedir(),check,stale:process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]===GREEN_GENERATION_POLICY_V1.sourceHeal})).state!=="build")return;
+ }
  publishRepoUiRustInputsV1(workspace,projectRepoUiRustInputsV1(workspace),check);
  const cut=await captureFrozenRepoReleaseSourceV1(workspace,tail,invocation,control,prior);
  const sourceManifest=join(cut.root,tail);
  if(relative(await realpath(cut.root),await realpath(sourceManifest))!==normalize(tail))throw Error("Release Cargo manifest must be physically contained in the frozen checkout");
- let result:Readonly<{receipt:PublishedCargoExecutableReceiptV1;facts:ReleaseFacts}>|undefined;
- let consume:((capture:CapturedCargoArtifactsV1)=>Promise<void>)|undefined;
- await withRepositoryCargoArtifactPlanV1(sourceManifest,["--bin","repo"],workspace,{producer:"artifact",sourceRoot:cut.root,invocation,control,network:repositoryCargoNetworkV1(invocation,workspace),deliverables:[name],consume(capture){if(!consume)throw Error("Live frozen release plan required");return consume(capture);}},"produce",async plan=>{
-  if(plan.facts.mode!=="release"||resolve(plan.facts.root)!==cut.root||plan.execution.manifest!==sourceManifest)throw Error("Release compilation must use the frozen checkout");
-  consume=async capture=>{
-   const receipt=await capturedCargoExecutableReceiptV1(capture,name);
-   result=await withCapturedCargoArtifactsTaskV1(capture,async view=>{
-    const [lock,configuration,toolchain]=await repoReleaseInputsV1(cut,sourceManifest,decodeCargoProvenanceV1(view.observation));
-    return {receipt,facts:{version:1,source:cut.digest,lock,configuration,toolchain,toolchainIdentity:sha256(plan.facts.toolchain),recipe:plan.facts.configuration,plan:plan.identity,observation:view.observationSha256,binary:{name:basename(binary),sha256:receipt.digest,bytes:receipt.bytes}}};
-   });
-  };
-  await plan.produce();
- });
- const held=result;
- if(!held)throw Error("Actual frozen release compiler publication required");
- await withRepositoryPublishedCargoExecutableV1(sourceManifest,name,workspace,"release",invocation,control,async(artifact,reader)=>{
-  if(artifact.receipt.digest!==held.receipt.digest||artifact.receipt.bytes!==held.receipt.bytes||artifact.receipt.permissions!==held.receipt.permissions)throw Error("Frozen release binary differs from the compiler capture");
-  await stageFrozenRepoReleaseV1({cut,facts:held.facts,source:artifact.path,destination:dirname(binary),owner,leaseDirectory,control:reader,...prior?{verification:{invocation,prior}}:{}});
- },{sourceRoot:cut.root});
+ const compile=async():Promise<void>=>{
+  let result:Readonly<{receipt:PublishedCargoExecutableReceiptV1;facts:ReleaseFacts}>|undefined;
+  let consume:((capture:CapturedCargoArtifactsV1)=>Promise<void>)|undefined;
+  await withRepositoryCargoArtifactPlanV1(sourceManifest,["--bin","repo"],workspace,{producer:"artifact",sourceRoot:cut.root,invocation,control,network:repositoryCargoNetworkV1(invocation,workspace),deliverables:[name],consume(capture){if(!consume)throw Error("Live frozen release plan required");return consume(capture);}},"produce",async plan=>{
+   if(plan.facts.mode!=="release"||resolve(plan.facts.root)!==cut.root||plan.execution.manifest!==sourceManifest)throw Error("Release compilation must use the frozen checkout");
+   consume=async capture=>{
+    const receipt=await capturedCargoExecutableReceiptV1(capture,name);
+    result=await withCapturedCargoArtifactsTaskV1(capture,async view=>{
+     const [lock,configuration,toolchain]=await repoReleaseInputsV1(cut,sourceManifest,decodeCargoProvenanceV1(view.observation));
+     return {receipt,facts:{version:1,source:cut.digest,lock,configuration,toolchain,toolchainIdentity:sha256(plan.facts.toolchain),recipe:plan.facts.configuration,plan:plan.identity,observation:view.observationSha256,binary:{name:basename(binary),sha256:receipt.digest,bytes:receipt.bytes}}};
+    });
+   };
+   await plan.produce();
+  });
+  const held=result;
+  if(!held)throw Error("Actual frozen release compiler publication required");
+  await withRepositoryPublishedCargoExecutableV1(sourceManifest,name,workspace,"release",invocation,control,async(artifact,reader)=>{
+   if(artifact.receipt.digest!==held.receipt.digest||artifact.receipt.bytes!==held.receipt.bytes||artifact.receipt.permissions!==held.receipt.permissions)throw Error("Frozen release binary differs from the compiler capture");
+   await stageFrozenRepoReleaseV1({cut,facts:held.facts,source:artifact.path,destination:dirname(binary),owner,leaseDirectory,control:reader,...prior?{verification:{invocation,prior}}:{}});
+  },{sourceRoot:cut.root});
+ };
+ await shareBuiltArtifactsV1({kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity:builtArtifactsIdentityV1(cut.root,["rust-toolchain.toml",".cargo/config.toml"]),base:dirname(binary),artifacts:[name,receiptName],executables:[name],context:fleetFetchContextV1(process.env,workspace),say:line=>console.log(line)},compile);
 }

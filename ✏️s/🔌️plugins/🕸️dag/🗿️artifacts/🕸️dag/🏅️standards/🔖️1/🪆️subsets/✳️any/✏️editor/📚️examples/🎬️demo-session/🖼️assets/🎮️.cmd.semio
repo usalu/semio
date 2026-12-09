@@ -1,2 +1,10 @@
 semio dag.dag.cmd v1
+# Demo session: load the demo graph, then rename its scale node
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  renameDagNode oldId=scale value=Scaler
+]
+actor=example
+started="0"

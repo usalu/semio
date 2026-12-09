@@ -1,0 +1,9 @@
+[
+ {"name":"running stage is adopted during yield","server":false,"stale":true,"repo":true,"marker":true,"yielding":true,"human":false,"lease":"free","inflight":"native","expected":"run"},
+ {"name":"queued refresh yields","server":false,"stale":true,"repo":true,"marker":true,"yielding":true,"human":false,"lease":"free","inflight":null,"expected":"idle"},
+ {"name":"initial bootstrap does not yield","server":false,"stale":true,"repo":false,"marker":false,"yielding":true,"human":false,"lease":"free","inflight":null,"expected":"run"},
+ {"name":"external lease remains observed","server":false,"stale":true,"repo":true,"marker":true,"yielding":true,"human":false,"lease":"other","inflight":"native","expected":"observe"},
+ {"name":"human setup remains observed","server":false,"stale":true,"repo":true,"marker":true,"yielding":true,"human":true,"lease":"free","inflight":null,"expected":"observe"},
+ {"name":"current generation remains idle","server":false,"stale":false,"repo":true,"marker":true,"yielding":true,"human":false,"lease":"free","inflight":null,"expected":"idle"},
+ {"name":"server remains server","server":true,"stale":true,"repo":true,"marker":true,"yielding":true,"human":false,"lease":"free","inflight":"native","expected":"server"}
+]

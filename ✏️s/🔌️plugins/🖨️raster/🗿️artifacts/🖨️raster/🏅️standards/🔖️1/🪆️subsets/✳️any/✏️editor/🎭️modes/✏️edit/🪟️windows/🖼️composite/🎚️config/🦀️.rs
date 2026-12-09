@@ -1,9 +1,9 @@
 //! 🎚️ Persisted local navigation for each Raster window.
 
-pub use semio_s_artifact_raster_raster_host::navigation::{RasterCompositeWindowConfig, RasterCompositeWindowConfigMutation, RasterCompositeWindowConfigSet};
+pub use semio_s_artifact_raster_raster_host_navigation::{RasterCompositeWindowConfig, RasterCompositeWindowConfigMutation, RasterCompositeWindowConfigSet};
 
-semio_s_artifact_raster_raster_host::raster_navigation_owner!(RasterCompositeWindowConfigOwner, super::RASTER_PLAY_WINDOW_COMPOSITE);
-semio_s_artifact_raster_raster_host::raster_navigation_owner!(RasterNavigatorWindowConfigOwner, crate::modes::edit::windows::navigator::RASTER_PLAY_WINDOW_NAVIGATOR);
+semio_s_artifact_raster_raster_host_navigation::raster_navigation_owner!(RasterCompositeWindowConfigOwner, super::RASTER_PLAY_WINDOW_COMPOSITE);
+semio_s_artifact_raster_raster_host_navigation::raster_navigation_owner!(RasterNavigatorWindowConfigOwner, crate::modes::edit::windows::navigator::RASTER_PLAY_WINDOW_NAVIGATOR);
 
 pub fn register(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), semio_plugin::Fault> {
     registry.register::<RasterCompositeWindowConfigOwner>()?;

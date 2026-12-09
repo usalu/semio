@@ -1,0 +1,28 @@
+{
+  "norm": "din4108",
+  "defaultMode": "buildup",
+  "devices": ["desktop", "tablet", "mobile"],
+  "windowKindPattern": "norm-din4108-<role>",
+  "editor": {
+    "modes": [
+      { "id": "buildup", "label": { "en": "Component build-up", "de": "Bauteilaufbau" }, "windows": ["layer-stack", "viewport", "properties", "outliner", "checks"], "signature": ["layer-stack"] },
+      { "id": "moisture", "label": { "en": "Moisture protection", "de": "Feuchteschutz" }, "windows": ["moisture", "outliner", "properties", "checks"], "signature": ["moisture"] },
+      { "id": "summer", "label": { "en": "Summer heat protection", "de": "Sommerlicher Wärmeschutz" }, "windows": ["solar-input", "viewport", "properties", "outliner", "checks"], "signature": ["solar-input"] },
+      { "id": "bridges", "label": { "en": "Thermal bridges", "de": "Wärmebrücken" }, "windows": ["thermal-bridges", "diagrams", "properties", "checks"], "signature": ["thermal-bridges"] }
+    ]
+  },
+  "viewer": {
+    "modes": [
+      { "id": "buildup", "label": { "en": "Component build-up", "de": "Bauteilaufbau" }, "windows": ["layer-stack", "viewport", "checks"], "signature": ["layer-stack"] },
+      { "id": "moisture", "label": { "en": "Moisture protection", "de": "Feuchteschutz" }, "windows": ["moisture", "checks"], "signature": ["moisture"] },
+      { "id": "summer", "label": { "en": "Summer heat protection", "de": "Sommerlicher Wärmeschutz" }, "windows": ["solar-input", "viewport", "checks"], "signature": ["solar-input"] },
+      { "id": "bridges", "label": { "en": "Thermal bridges", "de": "Wärmebrücken" }, "windows": ["thermal-bridges", "diagrams", "checks"], "signature": ["thermal-bridges"] }
+    ]
+  },
+  "signatureWindows": [
+    { "role": "layer-stack", "title": { "en": "Layer build-up with U-value", "de": "Bauteilaufbau mit U-Wert" }, "vocabulary": { "en": ["Layer build-up with U-value", "Design thermal conductivity λ", "Add layer"], "de": ["Bauteilaufbau mit U-Wert", "Bemessungswärmeleitfähigkeit λ", "Schicht hinzufügen"] }, "commands": ["setField", "insertItem", "removeItem"] },
+    { "role": "moisture", "title": { "en": "Moisture protection (Glaser)", "de": "Feuchteschutz (Glaser-Verfahren)" }, "vocabulary": { "en": ["Moisture protection (Glaser)", "Indoor climate (DIN 4108-3)", "Vapour resistance of the layers"], "de": ["Feuchteschutz (Glaser-Verfahren)", "Raumklima (DIN 4108-3)", "Dampfdiffusionswiderstand der Schichten"] }, "commands": ["setField"] },
+    { "role": "solar-input", "title": { "en": "Solar input value S", "de": "Sonneneintragskennwert S" }, "vocabulary": { "en": ["Solar input value S", "Summer climate region (DIN 4108-2, figure 1)", "Add window"], "de": ["Sonneneintragskennwert S", "Sommerklimaregion (DIN 4108-2, Bild 1)", "Fenster hinzufügen"] }, "commands": ["setField", "insertItem", "removeItem"] },
+    { "role": "thermal-bridges", "title": { "en": "Thermal bridges ψ", "de": "Wärmebrücken ψ" }, "vocabulary": { "en": ["Thermal bridges ψ", "Surcharge ΔU_WB (Beiblatt 2)", "Add thermal bridge"], "de": ["Wärmebrücken ψ", "Zuschlag ΔU_WB (Beiblatt 2)", "Wärmebrücke hinzufügen"] }, "commands": ["setField", "insertItem", "removeItem"] }
+  ]
+}

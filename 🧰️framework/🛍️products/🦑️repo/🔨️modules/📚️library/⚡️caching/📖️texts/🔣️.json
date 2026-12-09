@@ -229,6 +229,2794 @@
     "wasm-bindgen.lock-drift": {
       "en": "wasm-bindgen lock drift:\n{mismatches}",
       "de": "wasm-bindgen-Lock weicht ab:\n{mismatches}"
+    },
+    "stage-fleet.blob-refused": {
+      "en": "blob refused",
+      "de": "Blob abgelehnt"
+    },
+    "stage-fleet.fleet-cache-unreachable": {
+      "en": "fleet cache unreachable",
+      "de": "Fleet-Cache nicht erreichbar"
+    },
+    "stage-fleet.blob-absent": {
+      "en": "blob absent",
+      "de": "Blob nicht vorhanden"
+    },
+    "stage-fleet.entry-too-large": {
+      "en": "entry too large",
+      "de": "Eintrag zu groß"
+    },
+    "stage-fleet.file-row-invalid": {
+      "en": "file row invalid",
+      "de": "Dateizeile ungültig"
+    },
+    "stage-fleet.file-path-unsafe": {
+      "en": "file path unsafe",
+      "de": "Dateipfad unsicher"
+    },
+    "stage-fleet.manifest-names-another-key": {
+      "en": "manifest names another key",
+      "de": "Manifest nennt einen anderen Schlüssel"
+    },
+    "stage-fleet.manifest-header-invalid": {
+      "en": "manifest header invalid",
+      "de": "Manifest-Header ungültig"
+    },
+    "stage-fleet.manifest-too-large": {
+      "en": "manifest too large",
+      "de": "Manifest zu groß"
+    },
+    "stage-fleet.stage-output-must-hold-regular-files-only": {
+      "en": "Stage output must hold regular files only: {path}",
+      "de": "Stage-Ausgabe darf nur reguläre Dateien enthalten: {path}"
+    },
+    "vite.projected-vite-compiler-policy-requires-disabled-optimiz": {
+      "en": "Projected Vite compiler policy requires disabled optimization and warmup in every environment",
+      "de": "Projizierte Vite-Compiler-Richtlinie erfordert deaktivierte Optimierung und Aufwärmung in jeder Umgebung"
+    },
+    "vite.projected-vite-compiler-policy-requires-no-config": {
+      "en": "Projected Vite compiler policy requires no config loader or file watcher",
+      "de": "Projizierte Vite-Compiler-Richtlinie erfordert keinen Konfigurationslader und keinen Dateiwächter"
+    },
+    "vite.vite-compiler-policy-requires-private-projected-inputs": {
+      "en": "Vite compiler policy requires private projected inputs",
+      "de": "Vite-Compiler-Richtlinie erfordert private projizierte Eingaben"
+    },
+    "vite.private-vite-artifact-bytes-or-identity-changed": {
+      "en": "Private Vite artifact bytes or identity changed",
+      "de": "Bytes oder Identität des privaten Vite-Artefakts haben sich geändert"
+    },
+    "vite.private-vite-artifact-manifest-changed": {
+      "en": "Private Vite artifact manifest changed",
+      "de": "Manifest des privaten Vite-Artefakts hat sich geändert"
+    },
+    "vite.vite-configuration-did-not-consume-every-declared": {
+      "en": "Vite configuration did not consume every declared artifact input",
+      "de": "Vite-Konfiguration hat nicht jede deklarierte Artefakteingabe verbraucht"
+    },
+    "vite.vite-configuration-requested-an-undeclared-artifact-inpu": {
+      "en": "Vite configuration requested an undeclared artifact input",
+      "de": "Vite-Konfiguration hat eine nicht deklarierte Artefakteingabe angefordert"
+    },
+    "vite.private-vite-artifact-file-changed": {
+      "en": "Private Vite artifact file changed",
+      "de": "Datei des privaten Vite-Artefakts hat sich geändert"
+    },
+    "vite.private-vite-artifact-differs-from-admitted-publication": {
+      "en": "Private Vite artifact differs from admitted publication",
+      "de": "Privates Vite-Artefakt weicht von der zugelassenen Veröffentlichung ab"
+    },
+    "vite.vite-artifact-file-has-no-admitted-content": {
+      "en": "Vite artifact file has no admitted content digest",
+      "de": "Vite-Artefaktdatei hat keinen zugelassenen Inhalts-Digest"
+    },
+    "vite.vite-artifact-has-no-admitted-file-identities": {
+      "en": "Vite artifact has no admitted file identities",
+      "de": "Vite-Artefakt hat keine zugelassenen Dateiidentitäten"
+    },
+    "vite.vite-capture-order-changed": {
+      "en": "Vite capture order changed",
+      "de": "Vite-Erfassungsreihenfolge hat sich geändert"
+    },
+    "vite.private-vite-artifact-root-changed": {
+      "en": "Private Vite artifact root changed",
+      "de": "Wurzel des privaten Vite-Artefakts hat sich geändert"
+    },
+    "vite.captured-vite-configuration-requires-declared-artifact-i": {
+      "en": "Captured Vite configuration requires declared artifact inputs",
+      "de": "Erfasste Vite-Konfiguration erfordert deklarierte Artefakteingaben"
+    },
+    "vite.actual-vite-capture-owner-required": {
+      "en": "Actual Vite capture owner required",
+      "de": "Tatsächlicher Vite-Erfassungseigentümer erforderlich"
+    },
+    "vite.vite-did-not-bind-a-tcp-listener": {
+      "en": "Vite did not bind a TCP listener",
+      "de": "Vite hat keinen TCP-Listener gebunden"
+    },
+    "output.diagnostic-output-requires-a-physical-output-directory": {
+      "en": "Diagnostic output requires a physical output directory within the ticket",
+      "de": "Diagnoseausgabe erfordert ein physisches Ausgabeverzeichnis innerhalb des Tickets"
+    },
+    "output.diagnostic-output-requires-a-physical-generated-director": {
+      "en": "Diagnostic output requires a physical generated directory within the ticket",
+      "de": "Diagnoseausgabe erfordert ein physisches generiertes Verzeichnis innerhalb des Tickets"
+    },
+    "storage.actual-bounded-compiler-product-intent-required": {
+      "en": "Actual bounded compiler product intent required",
+      "de": "Tatsächliche begrenzte Compiler-Produktabsicht erforderlich"
+    },
+    "storage.exact-live-compiler-workspace-owner-required": {
+      "en": "Exact live compiler workspace owner required",
+      "de": "Exakter aktiver Compiler-Workspace-Eigentümer erforderlich"
+    },
+    "storage.cargo-compiler-forwarding-belongs-to-original-repository": {
+      "en": "Cargo compiler forwarding belongs to original repository admission",
+      "de": "Cargo-Compiler-Weiterleitung gehört zur ursprünglichen Repository-Zulassung"
+    },
+    "storage.one-original-native-compiler-scope-required": {
+      "en": "One original native compiler scope required",
+      "de": "Ein ursprünglicher nativer Compiler-Geltungsbereich erforderlich"
+    },
+    "storage.original-native-compiler-source-changed": {
+      "en": "Original native compiler source changed",
+      "de": "Ursprüngliche native Compiler-Quelle hat sich geändert"
+    },
+    "storage.original-native-compiler-driver-changed": {
+      "en": "Original native compiler driver changed",
+      "de": "Ursprünglicher nativer Compiler-Treiber hat sich geändert"
+    },
+    "storage.original-native-compiler-scope-required": {
+      "en": "Original native compiler scope required",
+      "de": "Ursprünglicher nativer Compiler-Geltungsbereich erforderlich"
+    },
+    "storage.original-native-compiler-driver-differs-from-its": {
+      "en": "Original native compiler driver differs from its source identity",
+      "de": "Ursprünglicher nativer Compiler-Treiber weicht von seiner Quellidentität ab"
+    },
+    "storage.windows-compiler-identity-changed-during-custody": {
+      "en": "Windows compiler identity changed during custody",
+      "de": "Windows-Compiler-Identität hat sich während der Verwahrung geändert"
+    },
+    "storage.pinned-windows-compiler-inventory-differs": {
+      "en": "Pinned Windows compiler inventory differs",
+      "de": "Fixiertes Windows-Compiler-Inventar weicht ab"
+    },
+    "storage.pinned-windows-compiler-inventory-is-absent": {
+      "en": "Pinned Windows compiler inventory is absent",
+      "de": "Fixiertes Windows-Compiler-Inventar fehlt"
+    },
+    "storage.windows-compiler-publication-identity-changed": {
+      "en": "Windows compiler publication identity changed",
+      "de": "Identität der Windows-Compiler-Veröffentlichung hat sich geändert"
+    },
+    "storage.original-windows-compiler-publication-disagrees": {
+      "en": "Original Windows compiler publication disagrees",
+      "de": "Ursprüngliche Windows-Compiler-Veröffentlichung stimmt nicht überein"
+    },
+    "storage.original-windows-compiler-publication-absent": {
+      "en": "Original Windows compiler publication absent",
+      "de": "Ursprüngliche Windows-Compiler-Veröffentlichung fehlt"
+    },
+    "storage.original-tools-generation-custody-required": {
+      "en": "Original tools generation custody required",
+      "de": "Ursprüngliche Verwahrung der Tools-Generation erforderlich"
+    },
+    "storage.native-compiler-staging-ownership-changed": {
+      "en": "Native compiler staging ownership changed",
+      "de": "Eigentum an der nativen Compiler-Bereitstellung hat sich geändert"
+    },
+    "storage.compiler-publication-intent-identity-changed": {
+      "en": "Compiler publication intent identity changed",
+      "de": "Identität der Compiler-Veröffentlichungsabsicht hat sich geändert"
+    },
+    "storage.closed-windows-compiler-publication-intent-required": {
+      "en": "Closed Windows compiler publication intent required",
+      "de": "Geschlossene Windows-Compiler-Veröffentlichungsabsicht erforderlich"
+    },
+    "storage.native-compiler-inventory-differs": {
+      "en": "Native compiler inventory differs",
+      "de": "Natives Compiler-Inventar weicht ab"
+    },
+    "storage.native-compiler-inventory-absent": {
+      "en": "Native compiler inventory absent",
+      "de": "Natives Compiler-Inventar fehlt"
+    },
+    "storage.bounded-native-compiler-staging-capacity-required": {
+      "en": "Bounded native compiler staging capacity required",
+      "de": "Begrenzte Kapazität für die native Compiler-Bereitstellung erforderlich"
+    },
+    "storage.original-native-compiler-helper-changed": {
+      "en": "Original native compiler helper changed",
+      "de": "Ursprünglicher nativer Compiler-Helfer hat sich geändert"
+    },
+    "storage.original-native-compiler-helper-required": {
+      "en": "Original native compiler helper required",
+      "de": "Ursprünglicher nativer Compiler-Helfer erforderlich"
+    },
+    "storage.native-compiler-source-changed-during-build": {
+      "en": "Native compiler Source changed during build",
+      "de": "Native Compiler-Quelle hat sich während des Builds geändert"
+    },
+    "storage.pinned-native-compiler-recipe-differs": {
+      "en": "Pinned native compiler recipe differs",
+      "de": "Fixiertes natives Compiler-Rezept weicht ab"
+    },
+    "storage.native-compiler-source-roster-changed": {
+      "en": "Native compiler Source roster changed",
+      "de": "Native Compiler-Quellliste hat sich geändert"
+    },
+    "storage.standard-library-only-native-compiler-module-required": {
+      "en": "Standard-library-only native compiler module required",
+      "de": "Natives Compiler-Modul nur mit Standardbibliothek erforderlich"
+    },
+    "storage.original-native-compiler-source-required": {
+      "en": "Original native compiler Source required",
+      "de": "Ursprüngliche native Compiler-Quelle erforderlich"
+    },
+    "storage.closed-native-compiler-go-sources-required": {
+      "en": "Closed native compiler Go sources required",
+      "de": "Geschlossene native Compiler-Go-Quellen erforderlich"
+    },
+    "storage.unpublished-windows-compiler-tree-cannot-be-adopted": {
+      "en": "Unpublished Windows compiler tree cannot be adopted",
+      "de": "Unveröffentlichter Windows-Compiler-Baum kann nicht übernommen werden"
+    },
+    "storage.pending-compiler-publication-identity-changed": {
+      "en": "Pending compiler publication identity changed",
+      "de": "Identität der ausstehenden Compiler-Veröffentlichung hat sich geändert"
+    },
+    "storage.existing-compiler-receipt-disagrees-with-pending-intent": {
+      "en": "Existing compiler receipt disagrees with pending intent",
+      "de": "Vorhandener Compiler-Beleg stimmt nicht mit der ausstehenden Absicht überein"
+    },
+    "storage.pending-windows-compiler-inventory-disagrees": {
+      "en": "Pending Windows compiler inventory disagrees",
+      "de": "Ausstehendes Windows-Compiler-Inventar stimmt nicht überein"
+    },
+    "storage.original-pending-windows-compiler-inventory-required": {
+      "en": "Original pending Windows compiler inventory required",
+      "de": "Ursprüngliches ausstehendes Windows-Compiler-Inventar erforderlich"
+    },
+    "storage.original-pending-windows-compiler-publication-disagrees": {
+      "en": "Original pending Windows compiler publication disagrees",
+      "de": "Ursprüngliche ausstehende Windows-Compiler-Veröffentlichung stimmt nicht überein"
+    },
+    "storage.unambiguous-pending-compiler-publication-required": {
+      "en": "Unambiguous pending compiler publication required",
+      "de": "Eindeutige ausstehende Compiler-Veröffentlichung erforderlich"
+    },
+    "storage.original-compiler-staging-directory-required": {
+      "en": "Original compiler staging directory required",
+      "de": "Ursprüngliches Compiler-Bereitstellungsverzeichnis erforderlich"
+    },
+    "storage.closed-pending-windows-compiler-intent-required": {
+      "en": "Closed pending Windows compiler intent required",
+      "de": "Geschlossene ausstehende Windows-Compiler-Absicht erforderlich"
+    },
+    "storage.pinned-windows-compiler-catalog-disagrees": {
+      "en": "Pinned Windows compiler catalog disagrees",
+      "de": "Fixierter Windows-Compiler-Katalog stimmt nicht überein"
+    },
+    "storage.source-pinned-native-windows-compiler-inventory-and": {
+      "en": "Source-pinned native Windows compiler inventory and recipe required",
+      "de": "Quellfixiertes natives Windows-Compiler-Inventar und -Rezept erforderlich"
+    },
+    "storage.compiler-metadata-staging-identity-changed": {
+      "en": "Compiler metadata staging identity changed",
+      "de": "Identität der Compiler-Metadatenbereitstellung hat sich geändert"
+    },
+    "storage.original-compiler-metadata-staging-file-required": {
+      "en": "Original compiler metadata staging file required",
+      "de": "Ursprüngliche Compiler-Metadaten-Bereitstellungsdatei erforderlich"
+    },
+    "storage.live-bounded-windows-compiler-custody-required": {
+      "en": "Live bounded Windows compiler custody required",
+      "de": "Aktive begrenzte Windows-Compiler-Verwahrung erforderlich"
+    },
+    "storage.original-native-toolchain-scope-required": {
+      "en": "Original native toolchain scope required",
+      "de": "Ursprünglicher nativer Toolchain-Geltungsbereich erforderlich"
+    },
+    "storage.incoming-compiler-toolchain-disagrees-with-source-pin": {
+      "en": "Incoming compiler toolchain disagrees with Source pin",
+      "de": "Eingehende Compiler-Toolchain weicht vom Quell-Pin ab"
+    },
+    "storage.exact-live-compiler-store-reader-required": {
+      "en": "Exact live compiler store reader required",
+      "de": "Exakter aktiver Compiler-Store-Leser erforderlich"
+    },
+    "storage.exact-live-compiler-store-factory-required": {
+      "en": "Exact live compiler store factory required",
+      "de": "Exakte aktive Compiler-Store-Factory erforderlich"
+    },
+    "storage.finite-mounted-partition-path-required": {
+      "en": "Finite mounted partition path required",
+      "de": "Endlicher gemounteter Partitionspfad erforderlich"
+    },
+    "storage.positive-pinned-host-free-bytes-required": {
+      "en": "Positive pinned host free bytes required",
+      "de": "Positive fixierte freie Host-Bytes erforderlich"
+    },
+    "storage.exact-operator-rust-reclaim-owner-required": {
+      "en": "Exact operator Rust reclaim owner required",
+      "de": "Exakter Operator-Eigentümer für Rust-Reclaim erforderlich"
+    },
+    "storage.exactly-the-rust-partition-is-admitted-for": {
+      "en": "Exactly the Rust partition is admitted for a reclaim wait",
+      "de": "Für ein Reclaim-Warten ist genau die Rust-Partition zugelassen"
+    },
+    "storage.exact-repository-cache-relayout-owner-required": {
+      "en": "Exact repository cache relayout owner required",
+      "de": "Exakter Eigentümer für Repository-Cache-Relayout erforderlich"
+    },
+    "storage.exact-repository-cache-reclaim-owner-required": {
+      "en": "Exact repository cache reclaim owner required",
+      "de": "Exakter Eigentümer für Repository-Cache-Reclaim erforderlich"
+    },
+    "storage.exactly-one-declared-repository-cache-partition-required": {
+      "en": "Exactly one declared repository cache partition required",
+      "de": "Genau eine deklarierte Repository-Cache-Partition erforderlich"
+    },
+    "storage.exact-repository-cache-grow-owner-required": {
+      "en": "Exact repository cache grow owner required",
+      "de": "Exakter Eigentümer für Repository-Cache-Vergrößerung erforderlich"
+    },
+    "storage.the-rust-profile-and-semio-image-grow": {
+      "en": "The rust profile and SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES (a positive integer) required",
+      "de": "Das Profil rust und SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES (eine positive ganze Zahl) erforderlich"
+    },
+    "storage.exact-repository-cache-regrow-owner-required": {
+      "en": "Exact repository cache regrow owner required",
+      "de": "Exakter Eigentümer für erneute Repository-Cache-Vergrößerung erforderlich"
+    },
+    "storage.one-elastic-repository-cache-profile-and-optionally": {
+      "en": "One elastic repository cache profile and optionally --pressed required",
+      "de": "Ein elastisches Repository-Cache-Profil und optional --pressed erforderlich"
+    },
+    "storage.closed-image-recovery-volume-required": {
+      "en": "Closed image recovery volume required",
+      "de": "Geschlossenes Image-Wiederherstellungsvolume erforderlich"
+    },
+    "storage.bounded-image-recovery-volume-required": {
+      "en": "Bounded image recovery volume required",
+      "de": "Begrenztes Image-Wiederherstellungsvolume erforderlich"
+    },
+    "storage.native-rust-reclaim-port-unavailable": {
+      "en": "Native Rust reclaim port unavailable",
+      "de": "Native Rust-Reclaim-Schnittstelle nicht verfügbar"
+    },
+    "storage.rust-image-device-must-be-observed-before": {
+      "en": "Rust image device must be observed before reclaim",
+      "de": "Rust-Image-Gerät muss vor dem Reclaim beobachtet werden"
+    },
+    "storage.rust-reclaim-partition-must-match-the-receipt": {
+      "en": "Rust reclaim partition must match the receipt",
+      "de": "Rust-Reclaim-Partition muss mit dem Beleg übereinstimmen"
+    },
+    "storage.rust-reclaim-opportunity-ended": {
+      "en": "Rust reclaim opportunity ended",
+      "de": "Rust-Reclaim-Gelegenheit beendet"
+    },
+    "storage.exact-original-rust-image-mapping-required": {
+      "en": "Exact original Rust image mapping required",
+      "de": "Exaktes ursprüngliches Rust-Image-Mapping erforderlich"
+    },
+    "storage.complete-bounded-rust-image-inventory-required": {
+      "en": "Complete bounded Rust image inventory required",
+      "de": "Vollständiges begrenztes Rust-Image-Inventar erforderlich"
+    },
+    "storage.original-rust-backing-or-publication-changed": {
+      "en": "Original Rust backing or publication changed",
+      "de": "Ursprüngliches Rust-Backing oder ursprüngliche Veröffentlichung hat sich geändert"
+    },
+    "storage.original-mounted-rust-image-required": {
+      "en": "Original mounted Rust image required",
+      "de": "Ursprüngliches gemountetes Rust-Image erforderlich"
+    },
+    "storage.pressed-darwin-image-recovery-required": {
+      "en": "Pressed Darwin image recovery required",
+      "de": "Darwin-Image-Wiederherstellung unter Druck erforderlich"
+    },
+    "storage.original-cache-charge-disagrees-with-durable-allocation": {
+      "en": "Original cache charge disagrees with durable allocation",
+      "de": "Ursprüngliche Cache-Belastung stimmt nicht mit der dauerhaften Zuweisung überein"
+    },
+    "storage.original-cache-allocation-refused": {
+      "en": "Original cache allocation refused",
+      "de": "Ursprüngliche Cache-Zuweisung abgelehnt"
+    },
+    "storage.original-existing-cache-charge-receipt-required": {
+      "en": "Original existing cache charge receipt required",
+      "de": "Ursprünglicher vorhandener Cache-Belastungsbeleg erforderlich"
+    },
+    "storage.original-cache-charge-disagrees-with-global-policy": {
+      "en": "Original cache charge disagrees with global policy",
+      "de": "Ursprüngliche Cache-Belastung stimmt nicht mit der globalen Richtlinie überein"
+    },
+    "storage.original-cache-charge-receipt-required": {
+      "en": "Original cache charge receipt required",
+      "de": "Ursprünglicher Cache-Belastungsbeleg erforderlich"
+    },
+    "storage.cache-charge-re-quote-did-not-settle": {
+      "en": "Cache charge re-quote did not settle",
+      "de": "Erneute Cache-Belastungsangebot hat sich nicht eingependelt"
+    },
+    "storage.queued-cache-charge-re-quote-must-acquire": {
+      "en": "Queued cache charge re-quote must acquire whole image custody",
+      "de": "Eine in die Warteschlange gestellte erneute Cache-Belastungsangebot muss die gesamte Image-Verwahrung erlangen"
+    },
+    "storage.queued-cache-maintenance-must-begin-outside-its": {
+      "en": "Queued cache maintenance must begin outside its reader scope",
+      "de": "In die Warteschlange gestellte Cache-Wartung muss außerhalb ihres Leserbereichs beginnen"
+    },
+    "storage.closed-queued-cache-maintenance-request-required": {
+      "en": "Closed queued cache maintenance request required",
+      "de": "Geschlossene Anfrage zur Cache-Wartung in der Warteschlange erforderlich"
+    },
+    "storage.quiescent-pre-pin-cache-storage-admission-required": {
+      "en": "Quiescent pre-pin cache storage admission required",
+      "de": "Ruhende Cache-Speicherzulassung vor dem Pinnen erforderlich"
+    },
+    "storage.original-cache-maintenance-owner-released": {
+      "en": "Original cache maintenance owner released",
+      "de": "Ursprünglicher Eigentümer der Cache-Wartung freigegeben"
+    },
+    "storage.pending-dependencies-funding-publication-requires-canoni": {
+      "en": "Pending Dependencies funding publication requires canonical setup all recovery",
+      "de": "Ausstehende Veröffentlichung der Dependencies-Finanzierung erfordert kanonische Setup-all-Wiederherstellung"
+    },
+    "storage.bounded-dependency-funding-metadata-path-required": {
+      "en": "Bounded dependency funding metadata path required",
+      "de": "Begrenzter Metadatenpfad der Abhängigkeitsfinanzierung erforderlich"
+    },
+    "storage.exact-unchanged-funding-dependency-retirement-settlement": {
+      "en": "Exact unchanged-funding dependency retirement settlement required",
+      "de": "Exakte Abwicklung der Abhängigkeitsausmusterung bei unveränderter Finanzierung erforderlich"
+    },
+    "storage.retained-obsolete-dependency-reference-cycle-requires-a": {
+      "en": "Retained obsolete dependency reference cycle requires a closed cohort owner",
+      "de": "Beibehaltener Referenzzyklus veralteter Abhängigkeiten erfordert einen geschlossenen Kohorten-Eigentümer"
+    },
+    "storage.unknown-or-obsolete-live-dependency-reference-retained": {
+      "en": "Unknown or obsolete live dependency reference retained",
+      "de": "Unbekannte oder veraltete aktive Abhängigkeitsreferenz beibehalten"
+    },
+    "storage.exact-qualified-dependency-graph-status-required": {
+      "en": "Exact qualified dependency graph status required",
+      "de": "Exakter qualifizierter Status des Abhängigkeitsgraphen erforderlich"
+    },
+    "storage.unknown-or-unqualified-dependency-artifact-retained": {
+      "en": "Unknown or unqualified dependency artifact retained",
+      "de": "Unbekanntes oder unqualifiziertes Abhängigkeitsartefakt beibehalten"
+    },
+    "storage.exact-never-ready-generation-data-required": {
+      "en": "Exact never-ready generation DATA required",
+      "de": "Exakte nie-bereite Generation DATA erforderlich"
+    },
+    "storage.fixed-metadata-only-capsule-data-required": {
+      "en": "Fixed metadata-only capsule DATA required",
+      "de": "Feste reine Metadaten-Kapsel DATA erforderlich"
+    },
+    "storage.current-intent-bearing-capsule-data-required": {
+      "en": "Current intent-bearing capsule DATA required",
+      "de": "Aktuelle absichtstragende Kapsel DATA erforderlich"
+    },
+    "storage.fixed-capsule-namespace-required": {
+      "en": "Fixed capsule namespace required",
+      "de": "Fester Kapsel-Namensraum erforderlich"
+    },
+    "storage.never-ready-roles-cannot-issue-artifact-references": {
+      "en": "Never-ready roles cannot issue artifact references",
+      "de": "Nie-bereite Rollen können keine Artefaktreferenzen ausstellen"
+    },
+    "storage.complete-unique-current-dependency-graph-required": {
+      "en": "Complete unique current dependency graph required",
+      "de": "Vollständiger eindeutiger aktueller Abhängigkeitsgraph erforderlich"
+    },
+    "storage.dependency-obsolete-retirement-count-exhausted": {
+      "en": "Dependency obsolete retirement count exhausted",
+      "de": "Anzahl der Ausmusterungen veralteter Abhängigkeiten erschöpft"
+    },
+    "storage.retired-dependency-generation-reappeared": {
+      "en": "Retired dependency generation reappeared",
+      "de": "Ausgemusterte Abhängigkeitsgeneration ist wieder aufgetaucht"
+    },
+    "storage.funding-marker-journal-remains-unresolved": {
+      "en": "Funding marker journal remains unresolved",
+      "de": "Journal der Finanzierungsmarker ist weiterhin ungelöst"
+    },
+    "storage.exact-original-funding-marker-journal-required-before": {
+      "en": "Exact original funding marker journal required before retirement",
+      "de": "Exaktes ursprüngliches Journal der Finanzierungsmarker vor der Ausmusterung erforderlich"
+    },
+    "storage.exact-durable-funding-marker-prepared-event-required": {
+      "en": "Exact durable funding marker prepared event required",
+      "de": "Exaktes dauerhaftes Ereignis „Finanzierungsmarker vorbereitet“ erforderlich"
+    },
+    "storage.original-unchanged-funding-marker-reservation-required": {
+      "en": "Original unchanged funding marker reservation required",
+      "de": "Ursprüngliche unveränderte Reservierung des Finanzierungsmarkers erforderlich"
+    },
+    "storage.original-funding-marker-reservation-file-required": {
+      "en": "Original funding marker reservation file required",
+      "de": "Ursprüngliche Reservierungsdatei des Finanzierungsmarkers erforderlich"
+    },
+    "storage.one-original-durable-funding-marker-reservation-required": {
+      "en": "One original durable funding marker reservation required",
+      "de": "Eine ursprüngliche dauerhafte Reservierung des Finanzierungsmarkers erforderlich"
+    },
+    "storage.exact-durable-funding-marker-reservation-required": {
+      "en": "Exact durable funding marker reservation required",
+      "de": "Exakte dauerhafte Reservierung des Finanzierungsmarkers erforderlich"
+    },
+    "storage.funding-baseline-write-made-no-progress": {
+      "en": "Funding baseline write made no progress",
+      "de": "Schreiben der Finanzierungsbasis ohne Fortschritt"
+    },
+    "storage.existing-funding-marker-journal-must-recover-first": {
+      "en": "Existing funding marker journal must recover first",
+      "de": "Vorhandenes Journal der Finanzierungsmarker muss zuerst wiederhergestellt werden"
+    },
+    "storage.exact-reserved-funding-marker-prepared-event-required": {
+      "en": "Exact reserved funding marker prepared event required",
+      "de": "Exaktes Ereignis „Finanzierungsmarker reserviert und vorbereitet“ erforderlich"
+    },
+    "storage.complete-ordered-funding-marker-journal-required": {
+      "en": "Complete ordered funding marker journal required",
+      "de": "Vollständiges geordnetes Journal der Finanzierungsmarker erforderlich"
+    },
+    "storage.bounded-funding-marker-journal-required": {
+      "en": "Bounded funding marker journal required",
+      "de": "Begrenztes Journal der Finanzierungsmarker erforderlich"
+    },
+    "storage.fresh-actual-settled-funding-and-original-marker": {
+      "en": "Fresh actual settled funding and original marker publication root required",
+      "de": "Frische tatsächliche abgewickelte Finanzierung und ursprüngliche Veröffentlichungswurzel des Markers erforderlich"
+    },
+    "storage.exact-unsigned-windows-marker-volume-identity-required": {
+      "en": "Exact unsigned Windows marker volume identity required",
+      "de": "Exakte vorzeichenlose Windows-Marker-Volume-Identität erforderlich"
+    },
+    "storage.exact-original-windows-prior-metadata-required": {
+      "en": "Exact original Windows prior metadata required",
+      "de": "Exakte ursprüngliche vorherige Windows-Metadaten erforderlich"
+    },
+    "storage.exact-current-platform-marker-metadata-required": {
+      "en": "Exact current platform marker metadata required",
+      "de": "Exakte aktuelle plattformspezifische Marker-Metadaten erforderlich"
+    },
+    "storage.exact-regular-prepared-marker-extent-and-parent": {
+      "en": "Exact regular prepared marker extent and parent required",
+      "de": "Exakter regulärer vorbereiteter Marker-Umfang samt Elternelement erforderlich"
+    },
+    "storage.actual-settled-funding-and-exact-prepared-marker": {
+      "en": "Actual settled funding and exact prepared marker content required",
+      "de": "Tatsächliche abgewickelte Finanzierung und exakter vorbereiteter Marker-Inhalt erforderlich"
+    },
+    "storage.exact-canonical-dependency-marker-publication-names-requ": {
+      "en": "Exact canonical dependency marker publication names required",
+      "de": "Exakte kanonische Namen der Veröffentlichung des Abhängigkeitsmarkers erforderlich"
+    },
+    "storage.closed-dependency-marker-publication-event-required": {
+      "en": "Closed dependency marker publication event required",
+      "de": "Geschlossenes Ereignis der Veröffentlichung des Abhängigkeitsmarkers erforderlich"
+    },
+    "storage.bounded-dependency-marker-publication-event-required": {
+      "en": "Bounded dependency marker publication event required",
+      "de": "Begrenztes Ereignis der Veröffentlichung des Abhängigkeitsmarkers erforderlich"
+    },
+    "storage.exact-current-dependencies-marker-final-readback-require": {
+      "en": "Exact current Dependencies marker final readback required",
+      "de": "Exaktes abschließendes Zurücklesen des aktuellen Dependencies-Markers erforderlich"
+    },
+    "storage.exact-issued-retained-predecessor-marker-required": {
+      "en": "Exact issued retained predecessor marker required",
+      "de": "Exakter ausgestellter beibehaltener Vorgängermarker erforderlich"
+    },
+    "storage.actual-durable-current-dependencies-marker-required": {
+      "en": "Actual durable current Dependencies marker required",
+      "de": "Tatsächlicher dauerhafter aktueller Dependencies-Marker erforderlich"
+    },
+    "storage.one-actual-marker-publication-reserved-event-required": {
+      "en": "One actual marker publication reserved event required",
+      "de": "Ein tatsächliches Ereignis „Markerveröffentlichung reserviert“ erforderlich"
+    },
+    "storage.actual-predecessor-marker-reservation-required": {
+      "en": "Actual predecessor marker reservation required",
+      "de": "Tatsächliche Reservierung des Vorgängermarkers erforderlich"
+    },
+    "storage.exact-predecessor-dependencies-marker-cas-required": {
+      "en": "Exact predecessor Dependencies marker CAS required",
+      "de": "Exaktes CAS des Vorgänger-Dependencies-Markers erforderlich"
+    },
+    "storage.unprepared-marker-publication-stage-remains-retained": {
+      "en": "Unprepared marker publication stage remains retained",
+      "de": "Nicht vorbereitete Stage der Markerveröffentlichung bleibt beibehalten"
+    },
+    "storage.actual-issued-current-dependencies-funding-required": {
+      "en": "Actual issued current Dependencies funding required",
+      "de": "Tatsächlich ausgestellte aktuelle Dependencies-Finanzierung erforderlich"
+    },
+    "storage.actual-smaller-committed-dependencies-funding-required": {
+      "en": "Actual smaller committed Dependencies funding required",
+      "de": "Tatsächlich kleinere festgeschriebene Dependencies-Finanzierung erforderlich"
+    },
+    "storage.exact-interrupted-dependencies-funding-predecessor-requi": {
+      "en": "Exact interrupted Dependencies funding predecessor required",
+      "de": "Exakter unterbrochener Vorgänger der Dependencies-Finanzierung erforderlich"
+    },
+    "storage.exact-original-dependencies-marker-context-required": {
+      "en": "Exact original Dependencies marker context required",
+      "de": "Exakter ursprünglicher Kontext des Dependencies-Markers erforderlich"
+    },
+    "storage.exact-bounded-dependencies-funding-association-required": {
+      "en": "Exact bounded Dependencies funding association required",
+      "de": "Exakte begrenzte Zuordnung der Dependencies-Finanzierung erforderlich"
+    },
+    "storage.initial-empty-funding-must-use-the-existing": {
+      "en": "Initial empty funding must use the existing canonical allocator",
+      "de": "Initiale leere Finanzierung muss den vorhandenen kanonischen Allokator verwenden"
+    },
+    "storage.dependencies-funding-marker-changed": {
+      "en": "Dependencies funding marker changed",
+      "de": "Dependencies-Finanzierungsmarker hat sich geändert"
+    },
+    "storage.exact-leaf-dependencies-funding-parent-required": {
+      "en": "Exact leaf Dependencies funding parent required",
+      "de": "Exaktes Blatt-Elternelement der Dependencies-Finanzierung erforderlich"
+    },
+    "storage.closed-dependencies-allocation-marker-required": {
+      "en": "Closed Dependencies allocation marker required",
+      "de": "Geschlossener Dependencies-Allokationsmarker erforderlich"
+    },
+    "storage.bounded-dependencies-allocation-marker-required": {
+      "en": "Bounded Dependencies allocation marker required",
+      "de": "Begrenzter Dependencies-Allokationsmarker erforderlich"
+    },
+    "storage.closed-distinct-bootstrap-preparation-request-required": {
+      "en": "Closed distinct bootstrap preparation request required",
+      "de": "Geschlossene eigenständige Bootstrap-Vorbereitungsanfrage erforderlich"
+    },
+    "storage.own-primitive-bootstrap-preparation-fields-required": {
+      "en": "Own primitive bootstrap preparation fields required",
+      "de": "Eigene primitive Bootstrap-Vorbereitungsfelder erforderlich"
+    },
+    "storage.own-closed-bootstrap-preparation-data-required": {
+      "en": "Own closed bootstrap preparation DATA required",
+      "de": "Eigene geschlossene Bootstrap-Vorbereitung DATA erforderlich"
+    },
+    "storage.genuine-dependency-bootstrap-producer-result-required": {
+      "en": "Genuine dependency bootstrap producer result required",
+      "de": "Echtes Ergebnis des Abhängigkeits-Bootstrap-Erzeugers erforderlich"
+    },
+    "storage.current-dependencies-reservation-did-not-reach-its": {
+      "en": "Current Dependencies reservation did not reach its published envelope",
+      "de": "Aktuelle Dependencies-Reservierung hat ihren veröffentlichten Umschlag nicht erreicht"
+    },
+    "storage.actual-retained-dependencies-funding-required-before-pro": {
+      "en": "Actual retained Dependencies funding required before producer preparation",
+      "de": "Tatsächlich beibehaltene Dependencies-Finanzierung vor der Produzentenvorbereitung erforderlich"
+    },
+    "storage.interrupted-funding-lost-its-actual-committed-associatio": {
+      "en": "Interrupted funding lost its actual committed association",
+      "de": "Unterbrochene Finanzierung hat ihre tatsächlich festgeschriebene Zuordnung verloren"
+    },
+    "storage.interrupted-funding-requires-its-exact-current-published": {
+      "en": "Interrupted funding requires its exact current published declaration",
+      "de": "Unterbrochene Finanzierung erfordert ihre exakte aktuelle veröffentlichte Deklaration"
+    },
+    "storage.only-genuine-current-empty-initialization-may-reach": {
+      "en": "Only genuine current empty initialization may reach the existing allocator",
+      "de": "Nur echte aktuelle leere Initialisierung darf den vorhandenen Allokator erreichen"
+    },
+    "storage.dependency-root-or-receipt-changed": {
+      "en": "Dependency root or receipt changed",
+      "de": "Dependency-Root oder -Beleg geändert"
+    },
+    "storage.dependency-backing-roster-changed": {
+      "en": "Dependency backing roster changed",
+      "de": "Dependency-Backing-Roster geändert"
+    },
+    "storage.dependency-parent-ancestry-changed": {
+      "en": "Dependency parent ancestry changed",
+      "de": "Dependency-Eltern-Abstammung geändert"
+    },
+    "storage.current-dependency-backing-selection-changed": {
+      "en": "Current dependency backing selection changed",
+      "de": "Aktuelle Dependency-Backing-Auswahl geändert"
+    },
+    "storage.ordinary-bounded-dependency-parent-ancestry-required": {
+      "en": "Ordinary bounded dependency parent ancestry required",
+      "de": "Gewöhnliche begrenzte Dependency-Eltern-Abstammung erforderlich"
+    },
+    "storage.bounded-dependency-parent-observation-paths-required": {
+      "en": "Bounded dependency parent observation paths required",
+      "de": "Begrenzte Dependency-Eltern-Beobachtungspfade erforderlich"
+    },
+    "storage.dependency-receipt-grew-during-observation": {
+      "en": "Dependency receipt grew during observation",
+      "de": "Dependency-Beleg ist während der Beobachtung gewachsen"
+    },
+    "storage.bounded-single-owner-dependency-receipt-required": {
+      "en": "Bounded single-owner dependency receipt required",
+      "de": "Begrenzter Dependency-Beleg mit einem einzigen Eigentümer erforderlich"
+    },
+    "storage.exact-safe-dependency-physical-identity-required": {
+      "en": "Exact safe dependency physical identity required",
+      "de": "Exakte sichere physische Dependency-Identität erforderlich"
+    },
+    "storage.actual-dependency-backing-exceeds-declared-ceiling": {
+      "en": "Actual dependency backing exceeds declared ceiling",
+      "de": "Tatsächliches Dependency-Backing überschreitet die deklarierte Obergrenze"
+    },
+    "storage.closed-bounded-dependency-parent-observation-required": {
+      "en": "Closed bounded dependency parent observation required",
+      "de": "Geschlossene begrenzte Dependency-Eltern-Beobachtung erforderlich"
+    },
+    "storage.unambiguous-actual-dependency-backing-required": {
+      "en": "Unambiguous actual dependency backing required",
+      "de": "Eindeutiges tatsächliches Dependency-Backing erforderlich"
+    },
+    "storage.exact-known-existing-dependency-backing-required": {
+      "en": "Exact known existing dependency backing required",
+      "de": "Exaktes bekanntes vorhandenes Dependency-Backing erforderlich"
+    },
+    "storage.dependency-maintenance-parent-observation-changed": {
+      "en": "Dependency maintenance parent observation changed",
+      "de": "Dependency-Wartungs-Eltern-Beobachtung geändert"
+    },
+    "storage.closed-actual-funded-bootstrap-preparation-required": {
+      "en": "Closed actual-funded bootstrap preparation required",
+      "de": "Geschlossene tatsächlich finanzierte Bootstrap-Vorbereitung erforderlich"
+    },
+    "storage.closed-current-unready-rebuild-required": {
+      "en": "Closed current unready rebuild required",
+      "de": "Geschlossener aktueller nicht bereiter Neuaufbau erforderlich"
+    },
+    "storage.actual-fresh-canonical-absence-required-immediately-befo": {
+      "en": "Actual fresh canonical absence required immediately before staging",
+      "de": "Tatsächliche frische kanonische Abwesenheit unmittelbar vor dem Staging erforderlich"
+    },
+    "storage.data-dependency-unready-rebuild-incomplete": {
+      "en": "[DATA] Dependency unready rebuild incomplete {detail}",
+      "de": "[DATA] Dependency-Neuaufbau (nicht bereit) unvollständig {detail}"
+    },
+    "storage.fresh-canonical-generation-absence-required": {
+      "en": "Fresh canonical generation absence required",
+      "de": "Frische kanonische Generationsabwesenheit erforderlich"
+    },
+    "storage.exact-retained-capsule-descriptor-required": {
+      "en": "Exact retained capsule descriptor required",
+      "de": "Exakter beibehaltener Capsule-Deskriptor erforderlich"
+    },
+    "storage.exact-owned-unready-record-changed": {
+      "en": "Exact owned unready record changed",
+      "de": "Exakter eigener Eintrag (nicht bereit) geändert"
+    },
+    "storage.bounded-owned-unready-record-required": {
+      "en": "Bounded owned unready record required",
+      "de": "Begrenzter eigener Eintrag (nicht bereit) erforderlich"
+    },
+    "storage.exact-retained-unready-direct-metadata-required": {
+      "en": "Exact retained unready direct metadata required",
+      "de": "Exakte beibehaltene direkte Metadaten (nicht bereit) erforderlich"
+    },
+    "storage.exact-retained-unready-payload-required": {
+      "en": "Exact retained unready payload required",
+      "de": "Exakte beibehaltene Nutzdaten (nicht bereit) erforderlich"
+    },
+    "storage.closed-current-unready-capsule-required": {
+      "en": "Closed current unready capsule required",
+      "de": "Geschlossene aktuelle Capsule (nicht bereit) erforderlich"
+    },
+    "storage.exact-owned-unready-parent-transition-required": {
+      "en": "Exact owned unready parent transition required",
+      "de": "Exakter eigener Eltern-Übergang (nicht bereit) erforderlich"
+    },
+    "storage.exclusive-current-unready-capsule-required": {
+      "en": "Exclusive current unready capsule required",
+      "de": "Exklusive aktuelle Capsule (nicht bereit) erforderlich"
+    },
+    "storage.exact-privately-retained-unready-result-required": {
+      "en": "Exact privately retained unready result required",
+      "de": "Exaktes privat beibehaltenes Ergebnis (nicht bereit) erforderlich"
+    },
+    "storage.exact-issued-unready-preservation-required": {
+      "en": "Exact issued unready preservation required",
+      "de": "Exakte ausgestellte Erhaltung (nicht bereit) erforderlich"
+    },
+    "storage.current-unready-root-changed-before-retention": {
+      "en": "Current unready root changed before retention",
+      "de": "Aktueller Root (nicht bereit) vor der Beibehaltung geändert"
+    },
+    "storage.exact-selected-unready-root-required": {
+      "en": "Exact selected unready root required",
+      "de": "Exakter ausgewählter Root (nicht bereit) erforderlich"
+    },
+    "storage.exact-remaining-unready-selection-required": {
+      "en": "Exact remaining unready selection required",
+      "de": "Exakte verbleibende Auswahl (nicht bereit) erforderlich"
+    },
+    "storage.exact-current-unready-parent-cas-required": {
+      "en": "Exact current unready parent CAS required",
+      "de": "Exaktes aktuelles Eltern-CAS (nicht bereit) erforderlich"
+    },
+    "storage.current-selected-unready-name-changed-after-preflight": {
+      "en": "Current selected unready name changed after preflight",
+      "de": "Aktueller ausgewählter Name (nicht bereit) nach dem Preflight geändert"
+    },
+    "storage.exact-current-unready-parent-roster-changed": {
+      "en": "Exact current unready parent roster changed",
+      "de": "Exakter aktueller Eltern-Roster (nicht bereit) geändert"
+    },
+    "storage.current-unready-direct-roster-changed": {
+      "en": "Current unready direct roster changed",
+      "de": "Aktueller direkter Roster (nicht bereit) geändert"
+    },
+    "storage.any-existing-ready-entry-prevents-current-unready": {
+      "en": "Any existing ready entry prevents current unready retention",
+      "de": "Jeder vorhandene bereite Eintrag verhindert die aktuelle Beibehaltung (nicht bereit)"
+    },
+    "storage.exact-selected-current-root-descriptor-required": {
+      "en": "Exact selected current root descriptor required",
+      "de": "Exakter ausgewählter aktueller Root-Deskriptor erforderlich"
+    },
+    "storage.actual-same-volume-current-unready-directory-required": {
+      "en": "Actual same-volume current unready directory required",
+      "de": "Tatsächliches aktuelles Verzeichnis (nicht bereit) auf demselben Volume erforderlich"
+    },
+    "storage.current-unready-metadata-capacity-exceeded": {
+      "en": "Current unready metadata capacity exceeded",
+      "de": "Aktuelle Metadatenkapazität (nicht bereit) überschritten"
+    },
+    "storage.disjoint-exact-current-unready-namespaces-required": {
+      "en": "Disjoint exact current unready namespaces required",
+      "de": "Disjunkte exakte aktuelle Namensräume (nicht bereit) erforderlich"
+    },
+    "storage.bounded-complete-current-unready-selection-required": {
+      "en": "Bounded complete current unready selection required",
+      "de": "Begrenzte vollständige aktuelle Auswahl (nicht bereit) erforderlich"
+    },
+    "storage.closed-preserving-producer-completion-required": {
+      "en": "Closed preserving producer completion required",
+      "de": "Geschlossener erhaltender Produzentenabschluss erforderlich"
+    },
+    "storage.closed-strict-producer-completion-required": {
+      "en": "Closed strict producer completion required",
+      "de": "Geschlossener strikter Produzentenabschluss erforderlich"
+    },
+    "storage.exact-privately-observed-preservation-parent-delta-requi": {
+      "en": "Exact privately observed preservation parent delta required",
+      "de": "Exaktes privat beobachtetes Erhaltungs-Eltern-Delta erforderlich"
+    },
+    "storage.exact-privately-issued-current-binding-delta-required": {
+      "en": "Exact privately issued current binding delta required",
+      "de": "Exaktes privat ausgestelltes aktuelles Bindungs-Delta erforderlich"
+    },
+    "storage.actual-captured-preservation-source-required": {
+      "en": "Actual captured preservation Source required",
+      "de": "Tatsächlich erfasste Erhaltungs-Source erforderlich"
+    },
+    "storage.exact-current-whole-funded-producer-receipt-required": {
+      "en": "Exact current whole funded producer receipt required",
+      "de": "Exakter aktueller vollständiger finanzierter Produzentenbeleg erforderlich"
+    },
+    "storage.funded-producer-callback-closed": {
+      "en": "Funded producer callback closed",
+      "de": "Finanzierter Produzenten-Callback geschlossen"
+    },
+    "storage.exact-whole-committed-dependencies-funding-required": {
+      "en": "Exact whole committed Dependencies funding required",
+      "de": "Exakte vollständig festgeschriebene Dependencies-Finanzierung erforderlich"
+    },
+    "storage.funded-producer-journal-absent-no-funding-inferred": {
+      "en": "Funded producer journal absent; no funding inferred",
+      "de": "Finanzierungsjournal des Produzenten fehlt; keine Finanzierung abgeleitet"
+    },
+    "storage.actual-issued-setup-all-funded-producer-required": {
+      "en": "Actual issued setup-all funded producer required",
+      "de": "Tatsächlich ausgestellter finanzierter Setup-all-Produzent erforderlich"
+    },
+    "storage.closed-fixed-current-producer-completion-required": {
+      "en": "Closed fixed current producer completion required",
+      "de": "Geschlossener fester aktueller Produzentenabschluss erforderlich"
+    },
+    "storage.single-current-desired-ready-entry-required": {
+      "en": "Single current desired ready entry required",
+      "de": "Einzelner aktueller gewünschter bereiter Eintrag erforderlich"
+    },
+    "storage.exact-current-desired-generation-directory-required": {
+      "en": "Exact current desired generation directory required",
+      "de": "Exaktes aktuelles gewünschtes Generationsverzeichnis erforderlich"
+    },
+    "storage.exact-dependency-generation-parent-required": {
+      "en": "Exact dependency generation parent required",
+      "de": "Exaktes Dependency-Generations-Elternverzeichnis erforderlich"
+    },
+    "storage.completed-bootstrap-input-changed": {
+      "en": "Completed bootstrap input changed",
+      "de": "Abgeschlossene Bootstrap-Eingabe geändert"
+    },
+    "storage.exact-current-immutable-bootstrap-input-required": {
+      "en": "Exact current immutable bootstrap input required",
+      "de": "Exakte aktuelle unveränderliche Bootstrap-Eingabe erforderlich"
+    },
+    "storage.completed-bootstrap-input-made-no-progress": {
+      "en": "Completed bootstrap input made no progress",
+      "de": "Abgeschlossene Bootstrap-Eingabe hat keinen Fortschritt erzielt"
+    },
+    "storage.exact-completed-bootstrap-input-extent-required": {
+      "en": "Exact completed bootstrap input extent required",
+      "de": "Exakter abgeschlossener Bootstrap-Eingabeumfang erforderlich"
+    },
+    "storage.exact-current-bootstrap-readiness-required": {
+      "en": "Exact current bootstrap readiness required",
+      "de": "Exakte aktuelle Bootstrap-Bereitschaft erforderlich"
+    },
+    "storage.current-bootstrap-provider-execution-changed": {
+      "en": "Current bootstrap provider execution changed",
+      "de": "Aktuelle Bootstrap-Provider-Ausführung geändert"
+    },
+    "storage.data-dependency-sync-incomplete": {
+      "en": "[DATA] Dependency sync incomplete {detail}",
+      "de": "[DATA] Dependency-Synchronisierung unvollständig {detail}"
+    },
+    "storage.closed-current-unready-completion-required": {
+      "en": "Closed current unready completion required",
+      "de": "Geschlossener aktueller Abschluss (nicht bereit) erforderlich"
+    },
+    "storage.closed-bounded-current-dependency-completion-required": {
+      "en": "Closed bounded current dependency completion required",
+      "de": "Geschlossener begrenzter aktueller Dependency-Abschluss erforderlich"
+    },
+    "storage.closed-actual-current-bootstrap-resume-output-required": {
+      "en": "Closed actual current bootstrap resume output required",
+      "de": "Geschlossene tatsächliche aktuelle Bootstrap-Fortsetzungsausgabe erforderlich"
+    },
+    "storage.exact-qualified-installed-scope-required": {
+      "en": "Exact qualified installed scope required",
+      "de": "Exakter qualifizierter installierter Scope erforderlich"
+    },
+    "storage.exact-qualified-source-binding-target-directory-changed": {
+      "en": "Exact qualified Source binding target directory changed",
+      "de": "Exaktes qualifiziertes Source-Binding-Zielverzeichnis geändert"
+    },
+    "storage.original-selected-publication-directory-changed": {
+      "en": "Original selected publication directory changed",
+      "de": "Ursprünglich ausgewähltes Veröffentlichungsverzeichnis geändert"
+    },
+    "storage.closed-streamed-authority-data-required": {
+      "en": "Closed streamed authority DATA required",
+      "de": "Geschlossene gestreamte Authority-DATA erforderlich"
+    },
+    "storage.unknown-closure-reference-publication": {
+      "en": "Unknown closure reference publication: {name}",
+      "de": "Unbekannte Closure-Referenzveröffentlichung: {name}"
+    },
+    "storage.closed-closure-failure-frame-required": {
+      "en": "Closed closure failure frame required",
+      "de": "Geschlossener Closure-Fehler-Frame erforderlich"
+    },
+    "storage.explicit-terminal-closure-frame-required": {
+      "en": "Explicit terminal closure frame required",
+      "de": "Expliziter terminaler Closure-Frame erforderlich"
+    },
+    "storage.bounded-closure-session-frame-required": {
+      "en": "Bounded closure session frame required",
+      "de": "Begrenzter Closure-Session-Frame erforderlich"
+    },
+    "storage.bounded-closed-closure-defer-required": {
+      "en": "Bounded closed closure defer required",
+      "de": "Begrenztes geschlossenes Closure-Defer erforderlich"
+    },
+    "storage.deferred-closure-reply-must-terminate-the-session": {
+      "en": "Deferred closure reply must terminate the session",
+      "de": "Zurückgestellte Closure-Antwort muss die Session beenden"
+    },
+    "storage.closed-closure-reply-credit-required": {
+      "en": "Closed closure reply credit required",
+      "de": "Geschlossenes Closure-Antwortguthaben erforderlich"
+    },
+    "storage.terminal-closure-frame-must-be-final-between": {
+      "en": "Terminal closure frame must be final between requests",
+      "de": "Terminaler Closure-Frame muss zwischen Anfragen final sein"
+    },
+    "storage.bounded-selection-retirement-units-required": {
+      "en": "Bounded selection retirement units required",
+      "de": "Begrenzte Auswahl-Stilllegungseinheiten erforderlich"
+    },
+    "storage.bounded-selection-retirement-files-required": {
+      "en": "Bounded selection retirement files required",
+      "de": "Begrenzte Auswahl-Stilllegungsdateien erforderlich"
+    },
+    "storage.closed-closure-read-result-required": {
+      "en": "Closed closure read result required",
+      "de": "Geschlossenes Closure-Leseergebnis erforderlich"
+    },
+    "storage.unique-selection-identity-required": {
+      "en": "Unique selection identity required",
+      "de": "Eindeutige Auswahlidentität erforderlich"
+    },
+    "storage.closed-selection-retirement-plan-required": {
+      "en": "Closed selection retirement plan required",
+      "de": "Geschlossener Auswahl-Stilllegungsplan erforderlich"
+    },
+    "storage.closed-graph-retirement-state-required": {
+      "en": "Closed graph retirement state required",
+      "de": "Geschlossener Graph-Stilllegungszustand erforderlich"
+    },
+    "storage.unique-closure-inventory-identity-required": {
+      "en": "Unique closure inventory identity required",
+      "de": "Eindeutige Closure-Inventaridentität erforderlich"
+    },
+    "storage.closed-closure-retirement-plan-required": {
+      "en": "Closed closure retirement plan required",
+      "de": "Geschlossener Closure-Stilllegungsplan erforderlich"
+    },
+    "storage.unsupported-cache-relayout-entry": {
+      "en": "Unsupported cache relayout entry: {from}",
+      "de": "Nicht unterstützter Cache-Relayout-Eintrag: {from}"
+    },
+    "storage.unknown-or-foreign-current-native-namespace-payload": {
+      "en": "Unknown or foreign current native namespace payload retained",
+      "de": "Unbekannte oder fremde aktuelle Native-Namensraum-Nutzdaten beibehalten"
+    },
+    "storage.exact-zero-or-absent-journal-namespace-payload": {
+      "en": "Exact zero or absent journal namespace payload required",
+      "de": "Exakt null oder fehlende Journal-Namensraum-Nutzdaten erforderlich"
+    },
+    "storage.distinct-current-native-payload-observation-required": {
+      "en": "Distinct current native payload observation required",
+      "de": "Eindeutige aktuelle Native-Nutzdatenbeobachtung erforderlich"
+    },
+    "storage.actual-nx-native-funding-capacity-required": {
+      "en": "Actual Nx native funding capacity required",
+      "de": "Tatsächliche Nx-Native-Finanzierungskapazität erforderlich"
+    },
+    "storage.closed-nx-native-funding-observation-required": {
+      "en": "Closed Nx native funding observation required",
+      "de": "Geschlossene Nx-Native-Finanzierungsbeobachtung erforderlich"
+    },
+    "storage.output-membership-watcher-closed-unexpectedly": {
+      "en": "Output membership watcher closed unexpectedly",
+      "de": "Output-Mitgliedschafts-Watcher unerwartet geschlossen"
+    },
+    "storage.output-subscription-identity-changed-before-start": {
+      "en": "Output subscription identity changed before start",
+      "de": "Identität des Output-Abonnements vor dem Start geändert"
+    },
+    "storage.ordinary-physical-output-observation-required": {
+      "en": "Ordinary physical output observation required",
+      "de": "Gewöhnliche physische Output-Beobachtung erforderlich"
+    },
+    "storage.bounded-system-output-path-required": {
+      "en": "Bounded system output path required",
+      "de": "Begrenzter System-Output-Pfad erforderlich"
+    },
+    "storage.canonical-system-output-workspace-required": {
+      "en": "Canonical system output workspace required",
+      "de": "Kanonischer System-Output-Workspace erforderlich"
+    },
+    "storage.output-observer-callback-cannot-await-its-own": {
+      "en": "Output observer callback cannot await its own settlement",
+      "de": "Output-Observer-Callback kann nicht auf seine eigene Abwicklung warten"
+    },
+    "storage.output-observation-did-not-settle-before-response": {
+      "en": "Output observation did not settle before response",
+      "de": "Output-Beobachtung wurde vor der Antwort nicht abgewickelt"
+    },
+    "storage.output-observation-expression-capacity-exhausted": {
+      "en": "Output observation expression capacity exhausted",
+      "de": "Kapazität der Output-Beobachtungsausdrücke erschöpft"
+    },
+    "storage.output-observation-changed-during-subscription": {
+      "en": "Output observation changed during subscription",
+      "de": "Output-Beobachtung während des Abonnements geändert"
+    },
+    "storage.output-observation-pending-event-capacity-exhausted": {
+      "en": "Output observation pending event capacity exhausted",
+      "de": "Kapazität ausstehender Output-Beobachtungsereignisse erschöpft"
+    },
+    "storage.output-observation-event-capacity-exhausted": {
+      "en": "Output observation event capacity exhausted",
+      "de": "Kapazität der Output-Beobachtungsereignisse erschöpft"
+    },
+    "storage.closed-output-observation-event-required": {
+      "en": "Closed output observation event required",
+      "de": "Geschlossenes Output-Beobachtungsereignis erforderlich"
+    },
+    "storage.output-observer-callback-cannot-await-its-own-18484e": {
+      "en": "Output observer callback cannot await its own admission",
+      "de": "Output-Observer-Callback kann nicht auf seine eigene Zulassung warten"
+    },
+    "storage.output-observer-admission-closed": {
+      "en": "Output observer admission closed",
+      "de": "Output-Observer-Zulassung geschlossen"
+    },
+    "storage.output-observation-watcher-capacity-exhausted": {
+      "en": "Output observation watcher capacity exhausted",
+      "de": "Kapazität der Output-Beobachtungs-Watcher erschöpft"
+    },
+    "storage.whole-workspace-output-observation-refused": {
+      "en": "Whole workspace output observation refused",
+      "de": "Output-Beobachtung des gesamten Workspace abgelehnt"
+    },
+    "storage.bounded-output-observation-path-required": {
+      "en": "Bounded output observation path required",
+      "de": "Begrenzter Output-Beobachtungspfad erforderlich"
+    },
+    "storage.output-link-selects-workspace-root": {
+      "en": "Output link selects workspace root",
+      "de": "Output-Link wählt Workspace-Root"
+    },
+    "storage.output-link-leaves-workspace": {
+      "en": "Output link leaves workspace",
+      "de": "Output-Link verlässt den Workspace"
+    },
+    "storage.canonical-output-link-target-required": {
+      "en": "Canonical output link target required",
+      "de": "Kanonisches Output-Link-Ziel erforderlich"
+    },
+    "storage.ordinary-output-workspace-required": {
+      "en": "Ordinary output workspace required",
+      "de": "Gewöhnlicher Output-Workspace erforderlich"
+    },
+    "storage.output-observation-link-depth-exhausted": {
+      "en": "Output observation link depth exhausted",
+      "de": "Link-Tiefe der Output-Beobachtung erschöpft"
+    },
+    "storage.closed-physical-output-observation-required": {
+      "en": "Closed physical output observation required",
+      "de": "Geschlossene physische Output-Beobachtung erforderlich"
+    },
+    "storage.output-observation-alias-capacity-exhausted": {
+      "en": "Output observation alias capacity exhausted",
+      "de": "Alias-Kapazität der Output-Beobachtung erschöpft"
+    },
+    "storage.canonical-output-workspace-required": {
+      "en": "Canonical output workspace required",
+      "de": "Kanonischer Output-Workspace erforderlich"
+    },
+    "storage.bounded-output-coordinate-required": {
+      "en": "Bounded output coordinate required",
+      "de": "Begrenzte Output-Koordinate erforderlich"
+    },
+    "storage.exact-interpolated-output-coordinate-required": {
+      "en": "Exact interpolated output coordinate required",
+      "de": "Exakte interpolierte Output-Koordinate erforderlich"
+    },
+    "storage.closed-nx-output-custody-required": {
+      "en": "Closed Nx output custody required",
+      "de": "Geschlossene Nx-Output-Verwahrung erforderlich"
+    },
+    "storage.repository-strict-storage-envelope-exceeds-physical-capa": {
+      "en": "Repository strict storage envelope exceeds physical capacity",
+      "de": "Strikter Speicherumschlag des Repositorys überschreitet die physische Kapazität"
+    },
+    "storage.cache-message-variable-missing": {
+      "en": "Cache message variable missing: {name}",
+      "de": "Cache-Nachrichtenvariable fehlt: {name}"
+    },
+    "storage.declared-cache-message-required": {
+      "en": "Declared cache message required: {key}",
+      "de": "Deklarierte Cache-Nachricht erforderlich: {key}"
+    },
+    "storage.the-partition-is-not-attached-so-the": {
+      "en": "The partition {partition} is not attached, so the area {id} has no home yet",
+      "de": "Die Partition {partition} ist nicht angehängt, der Bereich {id} hat noch kein Zuhause"
+    },
+    "artifacts.published-cargo-executable-changed-during-consumption": {
+      "en": "Published Cargo executable changed during consumption",
+      "de": "Veröffentlichte Cargo-Executable während der Verwendung geändert"
+    },
+    "artifacts.published-cargo-executable-identity-changed": {
+      "en": "Published Cargo executable identity changed",
+      "de": "Identität der veröffentlichten Cargo-Executable geändert"
+    },
+    "artifacts.cargo-artifact-production-requires-a-declared-producing": {
+      "en": "Cargo artifact production requires a declared producing plan",
+      "de": "Cargo-Artefakt-Erzeugung erfordert einen deklarierten erzeugenden Plan"
+    },
+    "artifacts.exact-live-cargo-manifest-mapping-required": {
+      "en": "Exact live Cargo manifest mapping required",
+      "de": "Exaktes aktives Cargo-Manifest-Mapping erforderlich"
+    },
+    "artifacts.exact-held-descriptor-lane-cut-required": {
+      "en": "Exact held descriptor lane cut of the descriptor emitter required",
+      "de": "Exakter gehaltener Deskriptor-Lane-Schnitt des Deskriptor-Emitters erforderlich"
+    },
+    "artifacts.physically-contained-snapshot-cargo-manifest-required": {
+      "en": "Physically contained snapshot Cargo manifest required",
+      "de": "Physisch eingeschlossenes Snapshot-Cargo-Manifest erforderlich"
+    },
+    "artifacts.distinct-managed-cargo-source-and-original-live": {
+      "en": "Distinct managed Cargo source and original live workspace required",
+      "de": "Distinkte verwaltete Cargo-Source und ursprünglicher aktiver Workspace erforderlich"
+    },
+    "artifacts.actual-cargo-producer-workspace-and-mode-required": {
+      "en": "Actual Cargo producer workspace and mode required",
+      "de": "Tatsächlicher Cargo-Produzenten-Workspace und -Modus erforderlich"
+    },
+    "artifacts.original-native-caller-workspace-required": {
+      "en": "Original native caller workspace required",
+      "de": "Ursprünglicher Native-Aufrufer-Workspace erforderlich"
+    },
+    "artifacts.nested-cargo-tool-installation-refused": {
+      "en": "Nested Cargo tool installation refused",
+      "de": "Verschachtelte Cargo-Tool-Installation abgelehnt"
+    },
+    "artifacts.original-cargo-preparation-scope-retired": {
+      "en": "Original Cargo preparation scope retired",
+      "de": "Ursprünglicher Cargo-Vorbereitungs-Scope stillgelegt"
+    },
+    "artifacts.original-workspace-root-required": {
+      "en": "Original workspace root required",
+      "de": "Ursprünglicher Workspace-Root erforderlich"
+    },
+    "artifacts.checked-file-consumer-did-not-settle": {
+      "en": "Checked file consumer did not settle",
+      "de": "Geprüfter Dateikonsument wurde nicht abgewickelt"
+    },
+    "artifacts.live-checked-file-consumer-required": {
+      "en": "Live checked file consumer required",
+      "de": "Aktiver geprüfter Dateikonsument erforderlich"
+    },
+    "artifacts.checked-file-identity-changed": {
+      "en": "Checked file identity changed",
+      "de": "Identität der geprüften Datei geändert"
+    },
+    "artifacts.checked-file-descriptor-changed": {
+      "en": "Checked file descriptor changed",
+      "de": "Deskriptor der geprüften Datei geändert"
+    },
+    "artifacts.bounded-regular-checked-file-required": {
+      "en": "Bounded regular checked file required",
+      "de": "Begrenzte reguläre geprüfte Datei erforderlich"
+    },
+    "artifacts.actual-checked-file-scope-required": {
+      "en": "Actual checked file scope required",
+      "de": "Tatsächlicher Scope der geprüften Datei erforderlich"
+    },
+    "artifacts.checked-file-chunk-changed": {
+      "en": "Checked file chunk changed",
+      "de": "Chunk der geprüften Datei geändert"
+    },
+    "artifacts.actual-checked-file-reader-required": {
+      "en": "Actual checked file reader required",
+      "de": "Tatsächlicher Leser der geprüften Datei erforderlich"
+    },
+    "artifacts.checked-file-digest-mismatch": {
+      "en": "Checked file digest mismatch",
+      "de": "Digest der geprüften Datei stimmt nicht überein"
+    },
+    "artifacts.checked-file-chunk-capacity-exceeded": {
+      "en": "Checked file chunk capacity exceeded",
+      "de": "Chunk-Kapazität der geprüften Datei überschritten"
+    },
+    "artifacts.closed-checked-file-request-required": {
+      "en": "Closed checked file request required",
+      "de": "Geschlossene Anfrage für geprüfte Datei erforderlich"
+    },
+    "artifacts.checked-file-extra-bytes": {
+      "en": "Checked file extra bytes",
+      "de": "Zusätzliche Bytes in geprüfter Datei"
+    },
+    "artifacts.checked-file-short-read": {
+      "en": "Checked file short read",
+      "de": "Zu kurzer Lesevorgang der geprüften Datei"
+    },
+    "artifacts.invalid-checked-file-read": {
+      "en": "Invalid checked file read",
+      "de": "Ungültiger Lesevorgang der geprüften Datei"
+    },
+    "artifacts.wasm-package-manifest-extent-changed": {
+      "en": "WASM package manifest extent changed",
+      "de": "Umfang des WASM-Paketmanifests geändert"
+    },
+    "artifacts.wasm-package-manifest-shrank": {
+      "en": "WASM package manifest shrank",
+      "de": "WASM-Paketmanifest geschrumpft"
+    },
+    "artifacts.wasm-package-manifest-descriptor-changed": {
+      "en": "WASM package manifest descriptor changed",
+      "de": "Deskriptor des WASM-Paketmanifests geändert"
+    },
+    "artifacts.bounded-single-link-wasm-package-manifest-required": {
+      "en": "Bounded single-link WASM package manifest required",
+      "de": "Begrenztes WASM-Paketmanifest mit einem einzigen Link erforderlich"
+    },
+    "artifacts.typescript-artifact-source-escapes-workspace": {
+      "en": "TypeScript artifact Source escapes workspace",
+      "de": "TypeScript-Artefakt-Source verlässt den Workspace"
+    },
+    "artifacts.typescript-artifact-package-escapes-workspace": {
+      "en": "TypeScript artifact package escapes workspace",
+      "de": "TypeScript-Artefakt-Paket verlässt den Workspace"
+    },
+    "artifacts.physical-typescript-artifact-source-required": {
+      "en": "Physical TypeScript artifact Source required",
+      "de": "Physische TypeScript-Artefakt-Source erforderlich"
+    },
+    "artifacts.actual-workspace-typescript-artifact-source-required": {
+      "en": "Actual workspace TypeScript artifact Source required",
+      "de": "Tatsächliche Workspace-TypeScript-Artefakt-Source erforderlich"
+    },
+    "artifacts.relative-typescript-artifact-source-required": {
+      "en": "Relative TypeScript artifact Source required",
+      "de": "Relative TypeScript-Artefakt-Source erforderlich"
+    },
+    "artifacts.authored-typescript-artifact-producer-required": {
+      "en": "Authored TypeScript artifact producer required",
+      "de": "Authored TypeScript-Artefakt-Produzent erforderlich"
+    },
+    "artifacts.actual-workspace-typescript-artifact-package-required": {
+      "en": "Actual workspace TypeScript artifact package required",
+      "de": "Tatsächliches Workspace-TypeScript-Artefakt-Paket erforderlich"
+    },
+    "artifacts.typescript-package-entry-escapes-its-authorized-roots": {
+      "en": "TypeScript package entry escapes its authorized roots",
+      "de": "TypeScript-Paketeintrag verlässt seine autorisierten Roots"
+    },
+    "artifacts.absolute-typescript-package-roots-required": {
+      "en": "Absolute TypeScript package roots required",
+      "de": "Absolute TypeScript-Paket-Roots erforderlich"
+    },
+    "artifacts.original-declaration-transport-capacity-exceeded": {
+      "en": "Original declaration transport capacity exceeded",
+      "de": "Kapazität des ursprünglichen Deklarationstransports überschritten"
+    },
+    "artifacts.expected-emit-declarations-entry-actual-workspace": {
+      "en": "Expected emit-declarations <entry> <actual-workspace>",
+      "de": "Erwartet: emit-declarations <entry> <actual-workspace>"
+    },
+    "artifacts.registers-the-missing-suite": {
+      "en": "{packageName} registers the missing suite {suite}",
+      "de": "{packageName} registriert die fehlende Suite {suite}"
+    },
+    "bundle.exact-bounded-captured-bun-worker-source-required": {
+      "en": "Exact bounded captured Bun worker source required",
+      "de": "Exakte begrenzte erfasste Bun-Worker-Source erforderlich"
+    },
+    "bundle.actual-adopted-captured-bun-worker-required": {
+      "en": "Actual adopted captured Bun worker required",
+      "de": "Tatsächlich übernommener erfasster Bun-Worker erforderlich"
+    },
+    "graph.one-workspace-observation-receiver-required": {
+      "en": "One workspace observation receiver required",
+      "de": "Ein Workspace-Beobachtungsempfänger erforderlich"
+    },
+    "graph.workspace-observation-event-capacity-exceeded": {
+      "en": "Workspace observation event capacity exceeded",
+      "de": "Kapazität der Workspace-Beobachtungsereignisse überschritten"
+    },
+    "graph.workspace-journal-state-required": {
+      "en": "Workspace journal state required",
+      "de": "Workspace-Journal-Zustand erforderlich"
+    },
+    "graph.workspace-journal-cannot-vouch": {
+      "en": "Workspace journal cannot vouch: {renderChangeRefusalV1}",
+      "de": "Workspace-Journal kann nicht bürgen: {renderChangeRefusalV1}"
+    },
+    "graph.finite-live-workspace-startup-phase-required": {
+      "en": "Finite live workspace startup phase required",
+      "de": "Endliche aktive Workspace-Startphase erforderlich"
+    },
+    "graph.no-follow-workspace-observation-root-required": {
+      "en": "No-follow workspace observation root required",
+      "de": "No-Follow-Workspace-Beobachtungs-Root erforderlich"
+    },
+    "graph.original-workspace-observation-deadline-exhausted": {
+      "en": "Original workspace observation deadline exhausted",
+      "de": "Ursprüngliche Frist der Workspace-Beobachtung erschöpft"
+    },
+    "graph.original-workspace-startup-deadline-exhausted": {
+      "en": "Original workspace startup deadline exhausted",
+      "de": "Ursprüngliche Frist des Workspace-Starts erschöpft"
+    },
+    "graph.live-workspace-startup-funding-required": {
+      "en": "Live workspace startup funding required",
+      "de": "Aktive Workspace-Startfinanzierung erforderlich"
+    },
+    "graph.exact-daemon-marker-needs-only-directory-membership": {
+      "en": "Exact daemon marker needs only directory membership",
+      "de": "Exakte Daemon-Markierung benötigt nur Verzeichnismitgliedschaft"
+    },
+    "graph.original-funded-daemon-process-marker-required": {
+      "en": "Original funded daemon process marker required",
+      "de": "Ursprüngliche finanzierte Daemon-Prozessmarkierung erforderlich"
+    },
+    "graph.original-funded-daemon-journal-socket-required": {
+      "en": "Original funded daemon journal socket required",
+      "de": "Ursprünglicher finanzierter Daemon-Journal-Socket erforderlich"
+    },
+    "graph.original-finite-daemon-worker-namespace-required": {
+      "en": "Original finite daemon worker namespace required",
+      "de": "Ursprünglicher endlicher Daemon-Worker-Namensraum erforderlich"
+    },
+    "graph.positive-selected-sdk-admission-limit-required": {
+      "en": "Positive selected SDK admission limit required",
+      "de": "Positives ausgewähltes SDK-Zulassungslimit erforderlich"
+    },
+    "records.record-key-must-be-64-lowercase-hex": {
+      "en": "Record key must be 64 lowercase hex digits: {key}",
+      "de": "Record-Schlüssel muss aus 64 hexadezimalen Kleinbuchstaben bestehen: {key}"
+    },
+    "records.record-retirement-snapshot-did-not-stabilize": {
+      "en": "Record retirement snapshot did not stabilize",
+      "de": "Snapshot der Record-Stilllegung hat sich nicht stabilisiert"
+    },
+    "bootstrap.original-dashboard-launch-deadline-exhausted": {
+      "en": "Original dashboard launch deadline exhausted",
+      "de": "Ursprüngliche Frist des Dashboard-Starts erschöpft"
+    },
+    "bootstrap.exact-dashboard-compile-owner-required": {
+      "en": "Exact dashboard compile owner required",
+      "de": "Exakter Dashboard-Compile-Eigentümer erforderlich"
+    },
+    "bootstrap.dependency-lock-accepts-all-or-one-scope": {
+      "en": "Dependency lock accepts --all or one --scope <owner>",
+      "de": "Dependency-Lock akzeptiert --all oder einen --scope <owner>"
+    },
+    "bootstrap.playwright-cli-required": {
+      "en": "Playwright CLI required",
+      "de": "Playwright-CLI erforderlich"
+    },
+    "bootstrap.system-env-executable-required": {
+      "en": "System env executable required",
+      "de": "Ausführbare System-env-Datei erforderlich"
+    },
+    "bootstrap.noninteractive-sudo-required": {
+      "en": "Noninteractive sudo required",
+      "de": "Nicht interaktives sudo erforderlich"
+    },
+    "bootstrap.supported-linux-package-manager-required": {
+      "en": "Supported Linux package manager required",
+      "de": "Unterstützter Linux-Paketmanager erforderlich"
+    },
+    "bootstrap.browser-provisioning-requires-online-authority": {
+      "en": "Browser provisioning requires online authority",
+      "de": "Browser-Bereitstellung erfordert Online-Authority"
+    },
+    "bootstrap.native-dependency-synchronization-requires-one-environme": {
+      "en": "Native dependency synchronization requires one environment and accepts no installer overrides",
+      "de": "Native Dependency-Synchronisierung erfordert genau eine Umgebung und akzeptiert keine Installer-Überschreibungen"
+    },
+    "bootstrap.unknown-dependency-environment": {
+      "en": "Unknown dependency environment: {kind}",
+      "de": "Unbekannte Dependency-Umgebung: {kind}"
+    },
+    "bootstrap.original-dependencies-partition-required": {
+      "en": "Original dependencies partition required",
+      "de": "Ursprüngliche Dependencies-Partition erforderlich"
+    },
+    "bootstrap.original-javascript-repository-required": {
+      "en": "Original JavaScript repository required",
+      "de": "Ursprüngliches JavaScript-Repository erforderlich"
+    },
+    "bootstrap.actual-shared-preservation-presence-custody-required": {
+      "en": "Actual shared preservation presence custody required",
+      "de": "Tatsächliche gemeinsame Erhaltungs-Präsenzverwahrung erforderlich"
+    },
+    "bootstrap.original-dependency-preservation-workspace-required": {
+      "en": "Original dependency preservation workspace required",
+      "de": "Ursprünglicher Dependency-Erhaltungs-Workspace erforderlich"
+    },
+    "bootstrap.current-source-alias-replay-changed": {
+      "en": "Current Source alias replay changed",
+      "de": "Wiedergabe des aktuellen Source-Alias geändert"
+    },
+    "bootstrap.source-alias-observation-capacity-exceeded": {
+      "en": "Source alias observation capacity exceeded",
+      "de": "Kapazität der Source-Alias-Beobachtung überschritten"
+    },
+    "bootstrap.source-alias-changed-while-reading-target": {
+      "en": "Source alias changed while reading target",
+      "de": "Source-Alias hat sich beim Lesen des Ziels geändert"
+    },
+    "bootstrap.bounded-raw-source-alias-target-required": {
+      "en": "Bounded raw Source alias target required",
+      "de": "Begrenztes rohes Source-Alias-Ziel erforderlich"
+    },
+    "bootstrap.unknown-source-endpoint-kind-retained": {
+      "en": "Unknown Source endpoint kind retained",
+      "de": "Unbekannte Source-Endpunktart beibehalten"
+    },
+    "bootstrap.current-source-alias-parent-changed": {
+      "en": "Current Source alias parent changed",
+      "de": "Aktueller Source-Alias-Elternteil geändert"
+    },
+    "bootstrap.current-source-alias-ancestor-changed": {
+      "en": "Current Source alias ancestor changed",
+      "de": "Aktueller Source-Alias-Vorfahre geändert"
+    },
+    "bootstrap.ordinary-nofollow-source-alias-ancestor-required": {
+      "en": "Ordinary nofollow Source alias ancestor required",
+      "de": "Gewöhnlicher No-Follow-Source-Alias-Vorfahre erforderlich"
+    },
+    "bootstrap.bounded-source-alias-endpoint-required": {
+      "en": "Bounded Source alias endpoint required",
+      "de": "Begrenzter Source-Alias-Endpunkt erforderlich"
+    },
+    "bootstrap.source-alias-observation-work-capacity-exceeded": {
+      "en": "Source alias observation work capacity exceeded",
+      "de": "Arbeitskapazität der Source-Alias-Beobachtung überschritten"
+    },
+    "bootstrap.distinct-declared-source-aliases-required": {
+      "en": "Distinct declared Source aliases required",
+      "de": "Distinkte deklarierte Source-Aliasse erforderlich"
+    },
+    "bootstrap.lexical-declared-source-alias-path-required": {
+      "en": "Lexical declared Source alias path required",
+      "de": "Lexikalischer deklarierter Source-Alias-Pfad erforderlich"
+    },
+    "bootstrap.plain-source-alias-path-required": {
+      "en": "Plain Source alias path required",
+      "de": "Einfacher Source-Alias-Pfad erforderlich"
+    },
+    "bootstrap.closed-source-alias-path-array-required": {
+      "en": "Closed Source alias path array required",
+      "de": "Geschlossenes Source-Alias-Pfad-Array erforderlich"
+    },
+    "bootstrap.closed-declared-source-alias-selection-required": {
+      "en": "Closed declared Source alias selection required",
+      "de": "Geschlossene deklarierte Source-Alias-Auswahl erforderlich"
+    },
+    "bootstrap.data-store-dependency-lock-incomplete": {
+      "en": "[DATA] Store dependency lock incomplete {detail}",
+      "de": "[DATA] Store-Dependency-Lock unvollständig {detail}"
+    },
+    "bootstrap.data-store-dependency-lock-complete": {
+      "en": "[DATA] Store dependency lock complete {detail}",
+      "de": "[DATA] Store-Dependency-Lock vollständig {detail}"
+    },
+    "bootstrap.exact-published-source-lock-result-required": {
+      "en": "Exact published Source lock result required",
+      "de": "Exaktes veröffentlichtes Source-Lock-Ergebnis erforderlich"
+    },
+    "bootstrap.exact-original-source-lock-expectation-changed": {
+      "en": "Exact original Source lock expectation changed",
+      "de": "Exakte ursprüngliche Source-Lock-Erwartung geändert"
+    },
+    "bootstrap.exact-current-source-lock-parent-required": {
+      "en": "Exact current Source lock parent required",
+      "de": "Exakter aktueller Source-Lock-Elternteil erforderlich"
+    },
+    "bootstrap.prospective-source-lock-output-changed": {
+      "en": "Prospective Source lock output changed",
+      "de": "Prospektive Source-Lock-Ausgabe geändert"
+    },
+    "bootstrap.complete-produced-lock-group-required": {
+      "en": "Complete produced lock group required",
+      "de": "Vollständige erzeugte Lock-Gruppe erforderlich"
+    },
+    "bootstrap.complete-prospective-source-lock-byte-capacity-exceeded": {
+      "en": "Complete prospective Source lock byte capacity exceeded",
+      "de": "Vollständige prospektive Source-Lock-Bytekapazität überschritten"
+    },
+    "bootstrap.current-lock-only-installer-failed": {
+      "en": "Current lock-only installer failed",
+      "de": "Aktueller reiner Lock-Installer fehlgeschlagen"
+    },
+    "bootstrap.declared-provider-manifest-missing": {
+      "en": "A declared provider has no package.json: {directory}",
+      "de": "Ein deklarierter Provider hat keine package.json: {directory}"
+    },
+    "bootstrap.declared-provider-manifest-not-a-file": {
+      "en": "The package.json of a declared provider is not a regular file: {directory}",
+      "de": "Die package.json eines deklarierten Providers ist keine reguläre Datei: {directory}"
+    },
+    "bootstrap.declared-provider-manifest-too-large": {
+      "en": "The package.json of a declared provider exceeds {bytes} bytes: {directory}",
+      "de": "Die package.json eines deklarierten Providers überschreitet {bytes} Bytes: {directory}"
+    },
+    "bootstrap.exact-created-lock-root-roster-required": {
+      "en": "Exact created lock root roster required",
+      "de": "Exakter Roster des erstellten Lock-Roots erforderlich"
+    },
+    "bootstrap.fresh-absent-canonical-lock-root-required": {
+      "en": "Fresh absent canonical lock root required",
+      "de": "Frischer fehlender kanonischer Lock-Root erforderlich"
+    },
+    "bootstrap.never-ready-payload-cannot-contain-ready-admission": {
+      "en": "Never-ready payload cannot contain ready admission",
+      "de": "Nie-bereite Nutzdaten dürfen keine Ready-Zulassung enthalten"
+    },
+    "bootstrap.capsule-payload-directory-required": {
+      "en": "Capsule payload directory required",
+      "de": "Capsule-Nutzdatenverzeichnis erforderlich"
+    },
+    "bootstrap.unknown-capsule-role-retained": {
+      "en": "Unknown capsule role retained",
+      "de": "Unbekannte Capsule-Rolle beibehalten"
+    },
+    "bootstrap.exact-capsule-metadata-role-required": {
+      "en": "Exact capsule metadata role required",
+      "de": "Exakte Capsule-Metadatenrolle erforderlich"
+    },
+    "bootstrap.closed-never-ready-role-required": {
+      "en": "Closed never-ready role required",
+      "de": "Geschlossene Nie-bereit-Rolle erforderlich"
+    },
+    "bootstrap.current-never-ready-container-required": {
+      "en": "Current never-ready container required",
+      "de": "Aktueller Nie-bereit-Container erforderlich"
+    },
+    "bootstrap.exact-bounded-selected-role-basename-required": {
+      "en": "Exact bounded selected role basename required",
+      "de": "Exakter begrenzter Basisname der ausgewählten Rolle erforderlich"
+    },
+    "bootstrap.own-selected-role-names-required": {
+      "en": "Own selected role names required",
+      "de": "Eigene ausgewählte Rollennamen erforderlich"
+    },
+    "bootstrap.bounded-dense-selected-role-path-required": {
+      "en": "Bounded dense selected role path required",
+      "de": "Begrenzter dichter ausgewählter Rollenpfad erforderlich"
+    },
+    "bootstrap.closed-selected-dependency-role-path-required": {
+      "en": "Closed selected dependency role path required",
+      "de": "Geschlossener ausgewählter Dependency-Rollenpfad erforderlich"
+    },
+    "bootstrap.unknown-selected-dependency-payload-role-retained": {
+      "en": "Unknown selected dependency payload role retained",
+      "de": "Unbekannte ausgewählte Dependency-Nutzdatenrolle beibehalten"
+    },
+    "bootstrap.closed-selected-dependency-role-required": {
+      "en": "Closed selected dependency role required",
+      "de": "Geschlossene ausgewählte Dependency-Rolle erforderlich"
+    },
+    "bootstrap.own-selected-dependency-values-required": {
+      "en": "Own selected dependency values required",
+      "de": "Eigene ausgewählte Dependency-Werte erforderlich"
+    },
+    "bootstrap.named-selected-dependency-fields-required": {
+      "en": "Named selected dependency fields required",
+      "de": "Benannte ausgewählte Dependency-Felder erforderlich"
+    },
+    "bootstrap.exact-selected-dependency-fields-required-missing-unexpe": {
+      "en": "Exact selected dependency fields required: missing {detail}, unexpected {detail2}, found {count} of {value} allowed",
+      "de": "Exakte ausgewählte Dependency-Felder erforderlich: fehlend {detail}, unerwartet {detail2}, {count} von {value} zulässigen gefunden"
+    },
+    "bootstrap.closed-selected-dependency-data-required": {
+      "en": "Closed selected dependency DATA required",
+      "de": "Geschlossene ausgewählte Dependency-DATA erforderlich"
+    },
+    "bootstrap.exact-retained-dependency-funding-within-current-ceiling": {
+      "en": "Exact retained dependency funding within current ceiling required",
+      "de": "Exakte beibehaltene Dependency-Finanzierung innerhalb der aktuellen Obergrenze erforderlich"
+    },
+    "bootstrap.closed-actual-dependency-retirement-funding-data-require": {
+      "en": "Closed actual dependency retirement funding DATA required",
+      "de": "Geschlossene tatsächliche Dependency-Stilllegungsfinanzierungs-DATA erforderlich"
+    },
+    "bootstrap.dense-retained-reference-array-required": {
+      "en": "Dense retained reference array required",
+      "de": "Dichtes beibehaltenes Referenz-Array erforderlich"
+    },
+    "bootstrap.closed-retained-reference-array-required": {
+      "en": "Closed retained reference array required",
+      "de": "Geschlossenes beibehaltenes Referenz-Array erforderlich"
+    },
+    "bootstrap.own-retained-reference-data-fields-required": {
+      "en": "Own retained reference data fields required",
+      "de": "Eigene beibehaltene Referenzdatenfelder erforderlich"
+    },
+    "bootstrap.ordinary-retained-reference-data-required": {
+      "en": "Ordinary retained reference DATA required",
+      "de": "Gewöhnliche beibehaltene Referenz-DATA erforderlich"
+    },
+    "bootstrap.plain-retained-reference-data-required": {
+      "en": "Plain retained reference DATA required",
+      "de": "Einfache beibehaltene Referenz-DATA erforderlich"
+    },
+    "bootstrap.retained-reference-byte-capacity-exceeded": {
+      "en": "Retained reference byte capacity exceeded",
+      "de": "Bytekapazität der beibehaltenen Referenz überschritten"
+    },
+    "bootstrap.retained-reference-data-capacity-exceeded": {
+      "en": "Retained reference DATA capacity exceeded",
+      "de": "DATA-Kapazität der beibehaltenen Referenz überschritten"
+    },
+    "bootstrap.historical-source-alias-remains-old-or-unknown": {
+      "en": "Historical Source alias remains old or unknown",
+      "de": "Historischer Source-Alias bleibt alt oder unbekannt"
+    },
+    "bootstrap.complete-qualified-current-generation-closure-required": {
+      "en": "Complete qualified current generation closure required",
+      "de": "Vollständige qualifizierte aktuelle Generations-Closure erforderlich"
+    },
+    "bootstrap.retained-dependency-artifact-still-references-selected-g": {
+      "en": "Retained dependency artifact still references selected generation",
+      "de": "Beibehaltenes Dependency-Artefakt referenziert weiterhin die ausgewählte Generation"
+    },
+    "bootstrap.complete-retained-artifact-reference-graph-required": {
+      "en": "Complete retained artifact reference graph required",
+      "de": "Vollständiger beibehaltener Artefakt-Referenzgraph erforderlich"
+    },
+    "bootstrap.unique-inactive-retained-generation-required": {
+      "en": "Unique inactive retained generation required",
+      "de": "Eindeutige inaktive beibehaltene Generation erforderlich"
+    },
+    "bootstrap.complete-closed-retained-reference-data-required": {
+      "en": "Complete closed retained reference DATA required",
+      "de": "Vollständige geschlossene beibehaltene Referenz-DATA erforderlich"
+    },
+    "bootstrap.closed-retained-generation-data-required": {
+      "en": "Closed retained generation DATA required",
+      "de": "Geschlossene beibehaltene Generations-DATA erforderlich"
+    },
+    "bootstrap.exact-retained-generation-workspace-and-store-required": {
+      "en": "Exact retained generation workspace and store required",
+      "de": "Exakter beibehaltener Generations-Workspace und -Store erforderlich"
+    },
+    "bootstrap.canonical-retained-generation-anchors-required": {
+      "en": "Canonical retained generation anchors required",
+      "de": "Kanonische beibehaltene Generationsanker erforderlich"
+    },
+    "bootstrap.bounded-retained-generation-anchors-required": {
+      "en": "Bounded retained generation anchors required",
+      "de": "Begrenzte beibehaltene Generationsanker erforderlich"
+    },
+    "bootstrap.bounded-retained-generation-reference-anchors-required": {
+      "en": "Bounded retained generation reference anchors required",
+      "de": "Begrenzte beibehaltene Generations-Referenzanker erforderlich"
+    },
+    "bootstrap.capsule-metadata-grew-during-observation": {
+      "en": "Capsule metadata grew during observation",
+      "de": "Capsule-Metadaten sind während der Beobachtung gewachsen"
+    },
+    "bootstrap.complete-bounded-capsule-metadata-bytes-required": {
+      "en": "Complete bounded capsule metadata bytes required",
+      "de": "Vollständige begrenzte Capsule-Metadatenbytes erforderlich"
+    },
+    "bootstrap.exact-unchanged-capsule-metadata-entry-required": {
+      "en": "Exact unchanged capsule metadata entry required",
+      "de": "Exakter unveränderter Capsule-Metadateneintrag erforderlich"
+    },
+    "bootstrap.capsule-metadata-byte-bound-exceeded": {
+      "en": "Capsule metadata byte bound exceeded",
+      "de": "Bytegrenze der Capsule-Metadaten überschritten"
+    },
+    "bootstrap.actual-nofollow-capsule-metadata-file-required": {
+      "en": "Actual nofollow capsule metadata file required",
+      "de": "Tatsächliche No-Follow-Capsule-Metadatendatei erforderlich"
+    },
+    "bootstrap.capsule-metadata-ancestor-changed": {
+      "en": "Capsule metadata ancestor changed",
+      "de": "Capsule-Metadaten-Vorfahre geändert"
+    },
+    "bootstrap.ordinary-current-capsule-metadata-ancestor-required": {
+      "en": "Ordinary current capsule metadata ancestor required",
+      "de": "Gewöhnlicher aktueller Capsule-Metadaten-Vorfahre erforderlich"
+    },
+    "bootstrap.synchronous-capsule-metadata-checkpoint-required": {
+      "en": "Synchronous capsule metadata checkpoint required",
+      "de": "Synchroner Capsule-Metadaten-Checkpoint erforderlich"
+    },
+    "bootstrap.exact-bounded-synchronous-capsule-metadata-request-requi": {
+      "en": "Exact bounded synchronous capsule metadata request required",
+      "de": "Exakte begrenzte synchrone Capsule-Metadatenanfrage erforderlich"
+    },
+    "bootstrap.bounded-ordinary-single-link-capsule-metadata-required": {
+      "en": "Bounded ordinary single-link capsule metadata required",
+      "de": "Begrenzte gewöhnliche Capsule-Metadaten mit einem einzigen Link erforderlich"
+    },
+    "bootstrap.closed-retained-unready-output-data-required": {
+      "en": "Closed retained unready output DATA required",
+      "de": "Geschlossene beibehaltene Ausgabe-DATA (nicht bereit) erforderlich"
+    },
+    "bootstrap.consistent-historical-retained-directory-transition-requ": {
+      "en": "Consistent historical retained directory transition required",
+      "de": "Konsistenter historischer beibehaltener Verzeichnisübergang erforderlich"
+    },
+    "bootstrap.canonical-historical-retained-identity-data-required": {
+      "en": "Canonical historical retained identity DATA required",
+      "de": "Kanonische historische beibehaltene Identitäts-DATA erforderlich"
+    },
+    "bootstrap.exact-retained-unready-capsule-and-generation-required": {
+      "en": "Exact retained unready capsule and generation required",
+      "de": "Exakte beibehaltene Capsule und Generation (nicht bereit) erforderlich"
+    },
+    "bootstrap.exact-canonical-retained-unready-wire-required": {
+      "en": "Exact canonical retained unready wire required",
+      "de": "Exakte kanonische beibehaltene Wire (nicht bereit) erforderlich"
+    },
+    "bootstrap.canonical-retained-unready-anchors-required": {
+      "en": "Canonical retained unready anchors required",
+      "de": "Kanonische beibehaltene Anker (nicht bereit) erforderlich"
+    },
+    "bootstrap.bounded-retained-unready-capsule-data-required": {
+      "en": "Bounded retained unready capsule DATA required",
+      "de": "Begrenzte beibehaltene Capsule-DATA (nicht bereit) erforderlich"
+    },
+    "bootstrap.primitive-retained-unready-capsule-data-required": {
+      "en": "Primitive retained unready capsule DATA required",
+      "de": "Primitive beibehaltene Capsule-DATA (nicht bereit) erforderlich"
+    },
+    "bootstrap.preservation-presence-parent-changed": {
+      "en": "Preservation presence parent changed",
+      "de": "Erhaltungs-Präsenz-Elternteil geändert"
+    },
+    "bootstrap.complete-bounded-preservation-parent-roster-required": {
+      "en": "Complete bounded preservation parent roster required",
+      "de": "Vollständiger begrenzter Erhaltungs-Eltern-Roster erforderlich"
+    },
+    "bootstrap.dependency-preservation-presence-work-capacity-exceeded": {
+      "en": "Dependency preservation presence work capacity exceeded",
+      "de": "Arbeitskapazität der Dependency-Erhaltungspräsenz überschritten"
+    },
+    "bootstrap.disjoint-canonical-preservation-source-endpoint-required": {
+      "en": "Disjoint canonical preservation Source endpoint required",
+      "de": "Disjunkter kanonischer Erhaltungs-Source-Endpunkt erforderlich"
+    },
+    "bootstrap.complete-bounded-preservation-source-directories-require": {
+      "en": "Complete bounded preservation Source directories required",
+      "de": "Vollständige begrenzte Erhaltungs-Source-Verzeichnisse erforderlich"
+    },
+    "bootstrap.original-terminal-journal-required": {
+      "en": "Original terminal journal required",
+      "de": "Ursprüngliches terminales Journal erforderlich"
+    },
+    "bootstrap.original-empty-capsule-required": {
+      "en": "Original empty capsule required",
+      "de": "Ursprüngliche leere Capsule erforderlich"
+    },
+    "bootstrap.exact-durable-retirement-journal-required": {
+      "en": "Exact durable retirement journal required",
+      "de": "Exaktes dauerhaftes Stilllegungsjournal erforderlich"
+    },
+    "bootstrap.complete-retirement-journal-write-required": {
+      "en": "Complete retirement journal write required",
+      "de": "Vollständiger Schreibvorgang des Stilllegungsjournals erforderlich"
+    },
+    "bootstrap.empty-completed-capsule-required": {
+      "en": "Empty completed capsule required",
+      "de": "Leere abgeschlossene Capsule erforderlich"
+    },
+    "bootstrap.original-capsule-retirement-metadata-changed": {
+      "en": "Original capsule retirement metadata changed",
+      "de": "Ursprüngliche Capsule-Stilllegungsmetadaten geändert"
+    },
+    "bootstrap.original-capsule-record-required": {
+      "en": "Original capsule record required",
+      "de": "Ursprünglicher Capsule-Record erforderlich"
+    },
+    "bootstrap.original-emptied-generated-payload-required": {
+      "en": "Original emptied generated payload required",
+      "de": "Ursprüngliche geleerte erzeugte Nutzdaten erforderlich"
+    },
+    "bootstrap.closed-qualified-capsule-retirement-authorization-requir": {
+      "en": "Closed qualified capsule retirement authorization required",
+      "de": "Geschlossene qualifizierte Capsule-Stilllegungsautorisierung erforderlich"
+    },
+    "bootstrap.original-journal-metadata-required": {
+      "en": "Original journal metadata required",
+      "de": "Ursprüngliche Journal-Metadaten erforderlich"
+    },
+    "bootstrap.exact-terminal-retirement-journal-required": {
+      "en": "Exact terminal retirement journal required",
+      "de": "Exaktes terminales Stilllegungsjournal erforderlich"
+    },
+    "bootstrap.dependency-capsule-retirement-capacity-exceeded": {
+      "en": "Dependency capsule retirement capacity exceeded",
+      "de": "Kapazität für die Stilllegung von Abhängigkeitskapseln überschritten"
+    },
+    "bootstrap.current-completed-source-binding-changed": {
+      "en": "Current completed Source binding changed",
+      "de": "Aktuelle abgeschlossene Source-Bindung geändert"
+    },
+    "bootstrap.current-qualified-source-binding-required-for-capsule": {
+      "en": "Current qualified Source binding required for capsule retirement",
+      "de": "Aktuelle qualifizierte Source-Bindung für die Kapselstilllegung erforderlich"
+    },
+    "bootstrap.exact-owned-generated-retirement-entry-changed": {
+      "en": "Exact owned generated retirement entry changed",
+      "de": "Exakter eigener generierter Stilllegungseintrag geändert"
+    },
+    "bootstrap.same-filesystem-ordinary-generated-payload-required": {
+      "en": "Same-filesystem ordinary generated payload required",
+      "de": "Gewöhnliche generierte Nutzlast auf demselben Dateisystem erforderlich"
+    },
+    "bootstrap.dependency-capsule-retirement-depth-exceeded": {
+      "en": "Dependency capsule retirement depth exceeded",
+      "de": "Tiefe der Stilllegung von Abhängigkeitskapseln überschritten"
+    },
+    "bootstrap.stable-complete-capsule-record-required": {
+      "en": "Stable complete capsule record required",
+      "de": "Stabiler vollständiger Kapseldatensatz erforderlich"
+    },
+    "bootstrap.bounded-single-link-capsule-record-required": {
+      "en": "Bounded single-link capsule record required",
+      "de": "Begrenzter Kapseldatensatz mit einfacher Verknüpfung erforderlich"
+    },
+    "bootstrap.dependency-preservation-retirement-entry-capacity-exceed": {
+      "en": "Dependency preservation retirement entry capacity exceeded",
+      "de": "Kapazität für Stilllegungseinträge der Abhängigkeitserhaltung überschritten"
+    },
+    "bootstrap.dependency-scope-manifest-escapes-the-workspace": {
+      "en": "Dependency scope manifest escapes the workspace: {path}",
+      "de": "Manifest des Abhängigkeitsbereichs verlässt den Arbeitsbereich: {path}"
+    },
+    "bootstrap.bounded-dependency-consumer-record-required": {
+      "en": "Bounded dependency consumer record required",
+      "de": "Begrenzter Datensatz des Abhängigkeitsverbrauchers erforderlich"
+    },
+    "bootstrap.closed-dependency-consumer-record-required": {
+      "en": "Closed dependency consumer record required",
+      "de": "Geschlossener Datensatz des Abhängigkeitsverbrauchers erforderlich"
+    },
+    "bootstrap.canonical-scope-required": {
+      "en": "Canonical scope required",
+      "de": "Kanonischer Bereich erforderlich"
+    },
+    "bootstrap.source-binding-inside-its-checkout-required": {
+      "en": "Source binding inside its checkout required",
+      "de": "Source-Bindung innerhalb ihres Checkouts erforderlich"
+    },
+    "bootstrap.bounded-absolute-consumer-root-required": {
+      "en": "Bounded absolute consumer root required",
+      "de": "Begrenztes absolutes Verbraucher-Stammverzeichnis erforderlich"
+    },
+    "bootstrap.declared-machine-role-required": {
+      "en": "Declared machine role required",
+      "de": "Deklarierte Maschinenrolle erforderlich"
+    },
+    "bootstrap.original-native-tool-signal-required": {
+      "en": "Original native tool signal required",
+      "de": "Originales Signal des nativen Werkzeugs erforderlich"
+    },
+    "bootstrap.complete-native-dependency-ownership-closure-required": {
+      "en": "Complete native dependency ownership closure required",
+      "de": "Vollständiger Besitzabschluss der nativen Abhängigkeiten erforderlich"
+    },
+    "bootstrap.closed-native-dependency-ownership-required": {
+      "en": "Closed native dependency ownership required",
+      "de": "Geschlossener Besitz der nativen Abhängigkeiten erforderlich"
+    },
+    "bootstrap.source-owner-request-byte-capacity-exceeded": {
+      "en": "Source owner request byte capacity exceeded",
+      "de": "Byte-Kapazität der Source-Eigentümeranfrage überschritten"
+    },
+    "bootstrap.exact-sealed-generation-frontier-response-required": {
+      "en": "Exact sealed generation frontier response required",
+      "de": "Exakte Antwort der versiegelten Generationsgrenze erforderlich"
+    },
+    "bootstrap.native-dependency-membership-verification-failed": {
+      "en": "Native dependency membership verification failed",
+      "de": "Überprüfung der Mitgliedschaft nativer Abhängigkeiten fehlgeschlagen"
+    },
+    "bootstrap.sealed-generation-evidence-required": {
+      "en": "Sealed generation evidence required",
+      "de": "Nachweis der versiegelten Generation erforderlich"
+    },
+    "bootstrap.complete-ready-rows-required": {
+      "en": "Complete ready rows required",
+      "de": "Vollständige bereite Zeilen erforderlich"
+    },
+    "bootstrap.data-store-dependency-installed-paths-evidence-repaired": {
+      "en": "[DATA] Store dependency installed-paths evidence repaired {detail}",
+      "de": "[DATA] Nachweis der installierten Pfade der Store-Abhängigkeiten repariert {detail}"
+    },
+    "bootstrap.original-physical-installed-dependency-entry-required": {
+      "en": "Original physical installed dependency entry required",
+      "de": "Originaler physischer installierter Abhängigkeitseintrag erforderlich"
+    },
+    "bootstrap.original-installed-dependency-volume-required": {
+      "en": "Original installed dependency volume required",
+      "de": "Originales installiertes Abhängigkeitsvolume erforderlich"
+    },
+    "bootstrap.installed-dependency-path-capacity-exceeded": {
+      "en": "Installed dependency path capacity exceeded",
+      "de": "Kapazität für installierte Abhängigkeitspfade überschritten"
+    },
+    "bootstrap.projection-probe-answered-no-identity": {
+      "en": "Projection probe answered no identity",
+      "de": "Projektionsprüfung lieferte keine Identität"
+    },
+    "bootstrap.projection-probe-ended-with-status": {
+      "en": "Projection probe ended with status {status}{value}",
+      "de": "Projektionsprüfung endete mit Status {status}{value}"
+    },
+    "bootstrap.live-private-nx-dependency-source-revisions-required": {
+      "en": "Live private Nx dependency Source revisions required",
+      "de": "Aktive private Nx-Abhängigkeits-Source-Revisionen erforderlich"
+    },
+    "bootstrap.finite-toolkit-witness-directory-must-be-physical": {
+      "en": "Finite toolkit witness directory must be physical",
+      "de": "Endliches Toolkit-Zeugenverzeichnis muss physisch sein"
+    },
+    "bootstrap.original-finite-toolkit-witness-refused": {
+      "en": "Original finite toolkit witness refused",
+      "de": "Originaler endlicher Toolkit-Zeuge abgelehnt"
+    },
+    "bootstrap.original-finite-toolkit-endpoint-required": {
+      "en": "Original finite toolkit endpoint required",
+      "de": "Originaler endlicher Toolkit-Endpunkt erforderlich"
+    },
+    "bootstrap.exact-loaded-immutable-toolkit-receipt-required": {
+      "en": "Exact loaded immutable toolkit receipt required",
+      "de": "Exakter geladener unveränderlicher Toolkit-Beleg erforderlich"
+    },
+    "bootstrap.nx-graph-toolkit-binding-changed-during-read": {
+      "en": "Nx graph toolkit binding changed during read",
+      "de": "Nx-Graph-Toolkit-Bindung während des Lesens geändert"
+    },
+    "bootstrap.nx-graph-toolkit-binding-changed": {
+      "en": "Nx graph toolkit binding changed",
+      "de": "Nx-Graph-Toolkit-Bindung geändert"
+    },
+    "bootstrap.closed-nx-graph-toolkit-binding-required": {
+      "en": "Closed Nx graph toolkit binding required",
+      "de": "Geschlossene Nx-Graph-Toolkit-Bindung erforderlich"
+    },
+    "bootstrap.original-live-nx-toolkit-witness-required": {
+      "en": "Original live Nx toolkit witness required",
+      "de": "Originaler aktiver Nx-Toolkit-Zeuge erforderlich"
+    },
+    "bootstrap.nx-patch-authority-changed-during-verification": {
+      "en": "Nx patch authority changed during verification",
+      "de": "Nx-Patch-Autorität während der Überprüfung geändert"
+    },
+    "bootstrap.nx-patched-image-changed-during-verification": {
+      "en": "Nx patched image changed during verification",
+      "de": "Nx-gepatchtes Image während der Überprüfung geändert"
+    },
+    "bootstrap.indexed-pristine-nx-patch-image-required": {
+      "en": "Indexed pristine Nx patch image required",
+      "de": "Indiziertes unverändertes Nx-Patch-Image erforderlich"
+    },
+    "bootstrap.exact-pristine-sdk-source-index-required": {
+      "en": "Exact pristine SDK source index required",
+      "de": "Exakter unveränderter SDK-Source-Index erforderlich"
+    },
+    "bootstrap.exact-shared-sdk-source-index-required": {
+      "en": "Exact shared SDK source index required",
+      "de": "Exakter gemeinsamer SDK-Source-Index erforderlich"
+    },
+    "bootstrap.bounded-nx-patch-images-required": {
+      "en": "Bounded Nx patch images required",
+      "de": "Begrenzte Nx-Patch-Images erforderlich"
+    },
+    "bootstrap.exact-nx-patch-input-required": {
+      "en": "Exact Nx patch input required",
+      "de": "Exakte Nx-Patch-Eingabe erforderlich"
+    },
+    "bootstrap.bounded-nx-toolkit-binding-operations-required": {
+      "en": "Bounded Nx toolkit binding operations required",
+      "de": "Begrenzte Nx-Toolkit-Bindungsoperationen erforderlich"
+    },
+    "bootstrap.exact-indexed-nx-bytes-required": {
+      "en": "Exact indexed Nx bytes required",
+      "de": "Exakte indizierte Nx-Bytes erforderlich"
+    },
+    "bootstrap.exact-planned-sealed-sdk-index-required": {
+      "en": "Exact planned sealed SDK index required",
+      "de": "Exakter geplanter versiegelter SDK-Index erforderlich"
+    },
+    "bootstrap.authenticated-referenced-sdk-snapshot-required": {
+      "en": "Authenticated referenced SDK snapshot required",
+      "de": "Authentifizierter referenzierter SDK-Snapshot erforderlich"
+    },
+    "bootstrap.closed-sdk-verification-metric-required": {
+      "en": "Closed SDK verification metric required",
+      "de": "Geschlossene SDK-Verifikationsmetrik erforderlich"
+    },
+    "bootstrap.original-sdk-binary-regular-file-required": {
+      "en": "Original SDK binary regular file required",
+      "de": "Originale reguläre SDK-Binärdatei erforderlich"
+    },
+    "bootstrap.original-canonical-sdk-binary-manifest-changed": {
+      "en": "Original canonical SDK binary manifest changed",
+      "de": "Originales kanonisches SDK-Binärmanifest geändert"
+    },
+    "bootstrap.original-sdk-binary-manifest-required": {
+      "en": "Original SDK binary manifest required",
+      "de": "Originales SDK-Binärmanifest erforderlich"
+    },
+    "bootstrap.bounded-sdk-object-catalog-required": {
+      "en": "Bounded SDK object catalog required",
+      "de": "Begrenzter SDK-Objektkatalog erforderlich"
+    },
+    "bootstrap.exact-dependency-generation-identity-required": {
+      "en": "Exact dependency generation identity required",
+      "de": "Exakte Identität der Abhängigkeitsgeneration erforderlich"
+    },
+    "bootstrap.original-authorizer-descriptor-required": {
+      "en": "Original authorizer descriptor required",
+      "de": "Originaler Autorisierer-Deskriptor erforderlich"
+    },
+    "bootstrap.original-bounded-authorizer-module-required": {
+      "en": "Original bounded authorizer module required",
+      "de": "Originales begrenztes Autorisierer-Modul erforderlich"
+    },
+    "bootstrap.exact-loaded-authorizer-bundle-directory-required": {
+      "en": "Exact loaded authorizer bundle directory required",
+      "de": "Exaktes Verzeichnis des geladenen Autorisierer-Bundles erforderlich"
+    },
+    "bootstrap.exact-authorizer-bundle-marker-required": {
+      "en": "Exact authorizer bundle marker required",
+      "de": "Exakte Marke des Autorisierer-Bundles erforderlich"
+    },
+    "bootstrap.authorizer-bundle-file-changed-while-read": {
+      "en": "Authorizer bundle file changed while read",
+      "de": "Datei des Autorisierer-Bundles während des Lesens geändert"
+    },
+    "bootstrap.bounded-original-authorizer-bundle-file-required": {
+      "en": "Bounded original authorizer bundle file required",
+      "de": "Begrenzte originale Datei des Autorisierer-Bundles erforderlich"
+    },
+    "bootstrap.bounded-original-authorizer-bundle-census-required": {
+      "en": "Bounded original authorizer bundle census required",
+      "de": "Begrenzte originale Bestandsaufnahme des Autorisierer-Bundles erforderlich"
+    },
+    "bootstrap.complete-immutable-compiler-import-required": {
+      "en": "Complete immutable compiler import required: {specifier}",
+      "de": "Vollständiger unveränderlicher Compiler-Import erforderlich: {specifier}"
+    },
+    "bootstrap.catalogue-source-candidate-is-not-ordinary": {
+      "en": "Catalogue Source candidate is not ordinary",
+      "de": "Katalog-Source-Kandidat ist nicht gewöhnlich"
+    },
+    "bootstrap.catalogue-source-data-exceeds-admitted-extent": {
+      "en": "Catalogue Source data exceeds admitted extent",
+      "de": "Katalog-Source-Daten überschreiten den zugelassenen Umfang"
+    },
+    "bootstrap.located-package-differs-from-its-captured-exact": {
+      "en": "Located package differs from its captured exact export",
+      "de": "Lokalisiertes Paket weicht von seinem erfassten exakten Export ab"
+    },
+    "bootstrap.authorizer-source-census-capacity-exceeded": {
+      "en": "Authorizer source census capacity exceeded",
+      "de": "Kapazität der Bestandsaufnahme der Autorisierer-Sources überschritten"
+    },
+    "bootstrap.workspace-source-admission-cannot-use-an-ordinary": {
+      "en": "Workspace source admission cannot use an ordinary memo",
+      "de": "Zulassung von Arbeitsbereich-Sources kann kein gewöhnliches Memo verwenden"
+    },
+    "bootstrap.bounded-installed-package-manifest-required": {
+      "en": "Bounded installed package manifest required: {directory}",
+      "de": "Begrenztes Manifest des installierten Pakets erforderlich: {directory}"
+    },
+    "bootstrap.no-follow-authorizer-data-root-required": {
+      "en": "No-follow authorizer DATA root required",
+      "de": "Autorisierer-DATA-Stammverzeichnis ohne Link-Verfolgung erforderlich"
+    },
+    "bootstrap.ordinary-authorizer-data-entry-required": {
+      "en": "Ordinary authorizer DATA entry required",
+      "de": "Gewöhnlicher Autorisierer-DATA-Eintrag erforderlich"
+    },
+    "bootstrap.same-suite-artifact-directory-required": {
+      "en": "Same suite artifact directory required",
+      "de": "Dasselbe Suite-Artefaktverzeichnis erforderlich"
+    },
+    "bootstrap.actual-suite-artifact-directory-required": {
+      "en": "Actual suite artifact directory required",
+      "de": "Tatsächliches Suite-Artefaktverzeichnis erforderlich"
+    },
+    "bootstrap.exact-suite-issued-artifact-path-required": {
+      "en": "Exact suite-issued artifact path required",
+      "de": "Exakter von der Suite ausgestellter Artefaktpfad erforderlich"
+    },
+    "bootstrap.exact-authored-authorizer-suite-required": {
+      "en": "Exact authored authorizer suite required",
+      "de": "Exakte originale Autorisierer-Suite erforderlich"
+    },
+    "bootstrap.exact-canonical-managed-nx-generation-target-required": {
+      "en": "Exact canonical managed Nx generation target required",
+      "de": "Exaktes kanonisches verwaltetes Nx-Generationsziel erforderlich"
+    },
+    "bootstrap.closed-managed-nx-activation-target-required": {
+      "en": "Closed managed Nx activation target required",
+      "de": "Geschlossenes verwaltetes Nx-Aktivierungsziel erforderlich"
+    },
+    "bootstrap.planned-sdk-dependency-images-changed": {
+      "en": "Planned SDK dependency images changed",
+      "de": "Geplante SDK-Abhängigkeits-Images geändert"
+    },
+    "bootstrap.planned-sealed-sdk-metadata-changed": {
+      "en": "Planned sealed SDK metadata changed",
+      "de": "Geplante versiegelte SDK-Metadaten geändert"
+    },
+    "bootstrap.original-sealed-rustup-generation-reader-required": {
+      "en": "Original sealed Rustup generation reader required",
+      "de": "Originaler versiegelter Rustup-Generationsleser erforderlich"
+    },
+    "bootstrap.closed-observed-rustup-publication-required": {
+      "en": "Closed observed Rustup publication required",
+      "de": "Geschlossene beobachtete Rustup-Veröffentlichung erforderlich"
+    },
+    "bootstrap.complete-rustup-manifest-exceeds-finite-publication-capa": {
+      "en": "Complete Rustup manifest exceeds finite publication capacity",
+      "de": "Vollständiges Rustup-Manifest überschreitet die endliche Veröffentlichungskapazität"
+    },
+    "bootstrap.actual-sealed-rust-compiler-host-required": {
+      "en": "Actual sealed Rust compiler host required",
+      "de": "Tatsächlicher versiegelter Rust-Compiler-Host erforderlich"
+    },
+    "bootstrap.exact-installed-rustup-targets-required": {
+      "en": "Exact installed Rustup targets required",
+      "de": "Exakte installierte Rustup-Targets erforderlich"
+    },
+    "bootstrap.exact-minimal-installed-rustup-components-required": {
+      "en": "Exact minimal installed Rustup components required: {detail}",
+      "de": "Exakte minimal installierte Rustup-Komponenten erforderlich: {detail}"
+    },
+    "bootstrap.foreign-rustup-generation-cannot-be-adopted": {
+      "en": "Foreign Rustup generation cannot be adopted",
+      "de": "Fremde Rustup-Generation kann nicht übernommen werden"
+    },
+    "bootstrap.supported-rustup-native-platform-required": {
+      "en": "Supported Rustup native platform required",
+      "de": "Unterstützte native Rustup-Plattform erforderlich"
+    },
+    "bootstrap.supported-rustup-native-libc-required": {
+      "en": "Supported Rustup native libc required",
+      "de": "Unterstützte native Rustup-libc erforderlich"
+    },
+    "bootstrap.supported-rustup-native-architecture-required": {
+      "en": "Supported Rustup native architecture required",
+      "de": "Unterstützte native Rustup-Architektur erforderlich"
+    },
+    "bootstrap.bounded-adopted-rust-generation-intent-required": {
+      "en": "Bounded adopted Rust generation intent required",
+      "de": "Begrenzte Absicht der übernommenen Rust-Generation erforderlich"
+    },
+    "bootstrap.unknown-language-en-de": {
+      "en": "Unknown language: {String} (en|de)",
+      "de": "Unbekannte Sprache: {String} (en|de)"
+    },
+    "bootstrap.offline-original-native-tool-network-refused": {
+      "en": "Offline Original native tool network refused",
+      "de": "Netzwerk des originalen nativen Werkzeugs offline abgelehnt"
+    },
+    "bootstrap.exact-original-native-tool-signal-required": {
+      "en": "Exact Original native tool signal required",
+      "de": "Exaktes originales Signal des nativen Werkzeugs erforderlich"
+    },
+    "bootstrap.current-physical-binding-changed-before-selected-mainten": {
+      "en": "Current physical binding changed before selected maintenance",
+      "de": "Aktuelle physische Bindung vor der ausgewählten Wartung geändert"
+    },
+    "bootstrap.exact-pristine-derived-sdk-patch-image-required": {
+      "en": "Exact pristine-derived SDK patch image required: {path}",
+      "de": "Exaktes aus dem Original abgeleitetes SDK-Patch-Image erforderlich: {path}"
+    },
+    "bootstrap.exact-sdk-patched-image-set-required": {
+      "en": "Exact SDK patched image set required",
+      "de": "Exakter Satz gepatchter SDK-Images erforderlich"
+    },
+    "bootstrap.known-work-kind-required": {
+      "en": "Known work kind required",
+      "de": "Bekannte Arbeitsart erforderlich"
+    },
+    "bootstrap.closed-required": {
+      "en": "Closed {definition} required: {errors}",
+      "de": "Geschlossene {definition} erforderlich: {errors}"
+    },
+    "bootstrap.install-hard-link-did-not-preserve-the": {
+      "en": "Install hard link did not preserve the authenticated file",
+      "de": "Install-Hardlink hat die authentifizierte Datei nicht erhalten"
+    },
+    "bootstrap.install-hard-link-target-changed-before-linking": {
+      "en": "Install hard link target changed before linking",
+      "de": "Ziel des Install-Hardlinks vor dem Verknüpfen geändert"
+    },
+    "bootstrap.install-hard-link-target-differs-from-its": {
+      "en": "Install hard link target differs from its authenticated file",
+      "de": "Ziel des Install-Hardlinks weicht von seiner authentifizierten Datei ab"
+    },
+    "bootstrap.conflicting-install-hard-link-proofs": {
+      "en": "Conflicting install hard link proofs",
+      "de": "Widersprüchliche Nachweise für Install-Hardlinks"
+    },
+    "bootstrap.install-hard-link-target-has-no-authenticated": {
+      "en": "Install hard link target has no authenticated archive unit",
+      "de": "Ziel des Install-Hardlinks hat keine authentifizierte Archiveinheit"
+    },
+    "bootstrap.install-hard-link-lies-outside-its-owned": {
+      "en": "Install hard link lies outside its owned files",
+      "de": "Install-Hardlink liegt außerhalb seiner eigenen Dateien"
+    },
+    "bootstrap.install-index-lies-outside-its-requested-roots": {
+      "en": "Install index lies outside its requested roots or path budget",
+      "de": "Install-Index liegt außerhalb seiner angeforderten Wurzeln oder des Pfadbudgets"
+    },
+    "bootstrap.published-install-hard-link-identity-changed": {
+      "en": "Published install hard link identity changed",
+      "de": "Identität des veröffentlichten Install-Hardlinks geändert"
+    },
+    "bootstrap.install-hard-link-observation-changed-or-exceeded": {
+      "en": "Install hard link observation changed or exceeded its bound",
+      "de": "Beobachtung des Install-Hardlinks geändert oder Grenze überschritten"
+    },
+    "bootstrap.install-hard-link-observation-exceeds-its-bound": {
+      "en": "Install hard link observation exceeds its bound",
+      "de": "Beobachtung des Install-Hardlinks überschreitet ihre Grenze"
+    },
+    "bootstrap.install-hard-link-target-changed-during-read": {
+      "en": "Install hard link target changed during read",
+      "de": "Ziel des Install-Hardlinks während des Lesens geändert"
+    },
+    "bootstrap.install-hard-link-target-grew-during-read": {
+      "en": "Install hard link target grew during read",
+      "de": "Ziel des Install-Hardlinks während des Lesens gewachsen"
+    },
+    "bootstrap.install-hard-link-target-changed-during-open": {
+      "en": "Install hard link target changed during open",
+      "de": "Ziel des Install-Hardlinks während des Öffnens geändert"
+    },
+    "bootstrap.install-hard-link-requires-its-exact-regular": {
+      "en": "Install hard link requires its exact regular target",
+      "de": "Install-Hardlink erfordert sein exaktes reguläres Ziel"
+    },
+    "bootstrap.install-hard-link-parent-changed": {
+      "en": "Install hard link parent changed",
+      "de": "Übergeordnetes Verzeichnis des Install-Hardlinks geändert"
+    },
+    "bootstrap.expected-a-same-device-physical-install-path": {
+      "en": "Expected a same-device physical install path",
+      "de": "Physischer Install-Pfad auf demselben Gerät erwartet"
+    },
+    "bootstrap.expected-a-physical-install-scope-directory": {
+      "en": "Expected a physical install scope directory",
+      "de": "Physisches Install-Bereichsverzeichnis erwartet"
+    },
+    "bootstrap.expected-a-bounded-relative-install-path": {
+      "en": "Expected a bounded relative install path",
+      "de": "Begrenzter relativer Install-Pfad erwartet"
+    },
+    "bootstrap.restored-tree-differs-from-its-publisher": {
+      "en": "Restored tree differs from its publisher",
+      "de": "Wiederhergestellter Baum weicht von seinem Herausgeber ab"
+    },
+    "bootstrap.install-link-lies-outside-its-authenticated-checkout": {
+      "en": "Install link lies outside its authenticated checkout: {path}",
+      "de": "Install-Link liegt außerhalb seines authentifizierten Checkouts: {path}"
+    },
+    "bootstrap.a-pack-blob-does-not-match-its": {
+      "en": "A pack blob does not match its digest",
+      "de": "Ein Pack-Blob stimmt nicht mit seinem Digest überein"
+    },
+    "bootstrap.a-pack-blob-is-missing-or-has": {
+      "en": "A pack blob is missing or has the wrong size",
+      "de": "Ein Pack-Blob fehlt oder hat die falsche Größe"
+    },
+    "bootstrap.packed-install-index-exceeds-its-bound": {
+      "en": "Packed install index exceeds its bound",
+      "de": "Gepackter Install-Index überschreitet seine Grenze"
+    },
+    "bootstrap.install-index-exceeds-its-bound": {
+      "en": "Install index exceeds its bound",
+      "de": "Install-Index überschreitet seine Grenze"
+    },
+    "bootstrap.install-pack-past-its-bound": {
+      "en": "Install pack past its bound",
+      "de": "Install-Pack überschreitet seine Grenze"
+    },
+    "bootstrap.pack-links-changed-after-ownership-verification": {
+      "en": "Pack links changed after ownership verification",
+      "de": "Pack-Links nach der Besitzprüfung geändert"
+    },
+    "bootstrap.tar-refused-a-unit-of-the-install": {
+      "en": "tar refused a unit of the install roots",
+      "de": "tar hat eine Einheit der Install-Wurzeln abgelehnt"
+    },
+    "bootstrap.tar-exited-but-its-stream-never-drained": {
+      "en": "tar exited but its stream never drained, so the pack stopped instead of waiting for ever",
+      "de": "tar ist beendet, aber sein Datenstrom wurde nie leer, deshalb brach das Packen ab, statt ewig zu warten"
+    },
+    "bootstrap.install-path-exceeds-its-portable-budget": {
+      "en": "Install path exceeds its portable budget",
+      "de": "Install-Pfad überschreitet sein portables Budget"
+    },
+    "bootstrap.physical-fleet-install-directory-required": {
+      "en": "Physical fleet install directory required: {path}",
+      "de": "Physisches Fleet-Install-Verzeichnis erforderlich: {path}"
+    },
+    "bootstrap.closed-install-index-required": {
+      "en": "Closed install index required: {errors}",
+      "de": "Geschlossener Install-Index erforderlich: {errors}"
+    },
+    "bootstrap.lowercase-sha256-required": {
+      "en": "Lowercase sha256 required",
+      "de": "Kleingeschriebenes sha256 erforderlich"
+    },
+    "bootstrap.restored-record-lacks": {
+      "en": "restored record lacks {root}",
+      "de": "Wiederhergestellter Datensatz enthält {root} nicht"
+    },
+    "bootstrap.missing": {
+      "en": "missing {root}",
+      "de": "{root} fehlt"
+    },
+    "cargo.finite-wasm-bindgen-executable-path-required": {
+      "en": "Finite wasm-bindgen executable path required",
+      "de": "Endlicher wasm-bindgen-Ausführungspfad erforderlich"
+    },
+    "cargo.original-cargo-home-required-for-wasm-bindgen": {
+      "en": "Original Cargo home required for wasm-bindgen",
+      "de": "Originales Cargo-Home für wasm-bindgen erforderlich"
+    },
+    "cargo.run-environment-invalid": {
+      "en": "run environment invalid",
+      "de": "Ausführungsumgebung ungültig"
+    },
+    "cargo.run-fact-invalid": {
+      "en": "run fact invalid",
+      "de": "Ausführungsfakt ungültig"
+    },
+    "cargo.run-facts-invalid": {
+      "en": "run facts invalid",
+      "de": "Ausführungsfakten ungültig"
+    },
+    "cargo.run-facts-missing": {
+      "en": "run facts missing",
+      "de": "Ausführungsfakten fehlen"
+    },
+    "cargo.one-sealed-wrapper-entry-required": {
+      "en": "One sealed wrapper entry required",
+      "de": "Ein versiegelter Wrapper-Eintrag erforderlich"
+    },
+    "cargo.no-sealed-snapshot-of-the-tooling-could": {
+      "en": "no sealed snapshot of the tooling could be made after {attempts} attempt(s): {value}{message}",
+      "de": "Nach {attempts} Versuch(en) konnte kein versiegelter Snapshot des Tooling erstellt werden: {value}{message}"
+    },
+    "cargo.seal-root-is-no-cache-directory": {
+      "en": "the sealed snapshot root {root} is no cache directory ({refusal}): a snapshot there would land in the source tree",
+      "de": "Die Wurzel {root} der versiegelten Snapshots ist kein Cache-Verzeichnis ({refusal}): ein Snapshot dort läge im Quellbaum"
+    },
+    "cargo.does-not-load": {
+      "en": "{relative} does not load: {failure}",
+      "de": "{relative} lässt sich nicht laden: {failure}"
+    },
+    "cargo.the-module-set-exceeds-files-or-bytes": {
+      "en": "the module set exceeds {maximumFiles} files or {maximumBytes} bytes",
+      "de": "Der Modulsatz überschreitet {maximumFiles} Dateien oder {maximumBytes} Bytes"
+    },
+    "cargo.replayed-link-search-path-absent": {
+      "en": "Replayed link search path absent: {missing}",
+      "de": "Wiedergegebener Link-Suchpfad fehlt: {missing}"
+    },
+    "cargo.replayed-output-names-the-directory-of-another": {
+      "en": "Replayed output names the directory of another lane",
+      "de": "Wiedergegebene Ausgabe benennt das Verzeichnis einer anderen Lane"
+    },
+    "cargo.restored-out-dir-file-absent": {
+      "en": "Restored OUT_DIR file absent: {path}",
+      "de": "Wiederhergestellte OUT_DIR-Datei fehlt: {path}"
+    },
+    "cargo.crate-name-required": {
+      "en": "Crate name required",
+      "de": "Crate-Name erforderlich"
+    },
+    "cargo.invalid-restored-unit-output-name": {
+      "en": "Invalid restored unit output name",
+      "de": "Ungültiger Ausgabename der wiederhergestellten Einheit"
+    },
+    "cargo.unknown-unit-cache-command": {
+      "en": "Unknown unit-cache command",
+      "de": "Unbekannter Unit-Cache-Befehl"
+    },
+    "cargo.alone-claim-not-granted": {
+      "en": "alone claim not granted",
+      "de": "Alone-Anspruch nicht gewährt"
+    },
+    "cargo.positive-compile-slot-count-required": {
+      "en": "Positive compile slot count required",
+      "de": "Positive Anzahl der Compile-Slots erforderlich"
+    },
+    "cargo.the-broker-closed-the-connection-before-it": {
+      "en": "the broker closed the connection before it answered",
+      "de": "Der Broker hat die Verbindung geschlossen, bevor er geantwortet hat"
+    },
+    "cargo.stream-bytes-missing": {
+      "en": "stream bytes missing",
+      "de": "Stream-Bytes fehlen"
+    },
+    "cargo.output-bytes-missing": {
+      "en": "output bytes missing",
+      "de": "Ausgabe-Bytes fehlen"
+    },
+    "cargo.retention-invalid": {
+      "en": "retention invalid",
+      "de": "Aufbewahrung ungültig"
+    },
+    "cargo.key-components-invalid": {
+      "en": "key components invalid",
+      "de": "Schlüsselkomponenten ungültig"
+    },
+    "cargo.stream-invalid": {
+      "en": "stream invalid",
+      "de": "Stream ungültig"
+    },
+    "cargo.output-invalid": {
+      "en": "output invalid",
+      "de": "Ausgabe ungültig"
+    },
+    "cargo.environment-invalid": {
+      "en": "environment invalid",
+      "de": "Umgebung ungültig"
+    },
+    "cargo.dependency-invalid": {
+      "en": "dependency invalid",
+      "de": "Abhängigkeit ungültig"
+    },
+    "cargo.manifest-lists-invalid": {
+      "en": "manifest lists invalid",
+      "de": "Manifestlisten ungültig"
+    },
+    "cargo.output-file-invalid": {
+      "en": "output file invalid",
+      "de": "Ausgabedatei ungültig"
+    },
+    "cargo.digest-invalid": {
+      "en": "digest invalid",
+      "de": "Digest ungültig"
+    },
+    "cargo.unsupported-wire-type": {
+      "en": "unsupported wire type",
+      "de": "Nicht unterstützter Wire-Typ"
+    },
+    "cargo.truncated-fixed-field": {
+      "en": "truncated fixed field",
+      "de": "Abgeschnittenes Feld fester Länge"
+    },
+    "cargo.field-exceeds-the-message": {
+      "en": "field exceeds the message",
+      "de": "Feld überschreitet die Nachricht"
+    },
+    "cargo.varint-too-long": {
+      "en": "varint too long",
+      "de": "Varint zu lang"
+    },
+    "cargo.truncated-varint": {
+      "en": "truncated varint",
+      "de": "Abgeschnittener Varint"
+    },
+    "cargo.compiler-identity-probe-failed": {
+      "en": "Compiler identity probe failed",
+      "de": "Identitätsprüfung des Compilers fehlgeschlagen"
+    },
+    "cargo.host-memory-facts-unknown": {
+      "en": "host memory facts unknown",
+      "de": "Fakten zum Hostspeicher unbekannt"
+    },
+    "cargo.known-worker-class-required": {
+      "en": "Known worker class required",
+      "de": "Bekannte Worker-Klasse erforderlich"
+    },
+    "cargo.cargo-product-namespace-identity-collision": {
+      "en": "Cargo product namespace identity collision",
+      "de": "Kollision der Identität des Cargo-Produkt-Namensraums"
+    },
+    "cargo.changed-cargo-product-namespace-receipt": {
+      "en": "Changed Cargo product namespace receipt",
+      "de": "Beleg des Cargo-Produkt-Namensraums geändert"
+    },
+    "cargo.actual-cargo-product-namespace-receipt-required": {
+      "en": "Actual Cargo product namespace receipt required",
+      "de": "Tatsächlicher Beleg des Cargo-Produkt-Namensraums erforderlich"
+    },
+    "cargo.actual-cargo-product-namespace-directory-required": {
+      "en": "Actual Cargo product namespace directory required",
+      "de": "Tatsächliches Verzeichnis des Cargo-Produkt-Namensraums erforderlich"
+    },
+    "cargo.lane-image-of-lane": {
+      "en": "[lane] image of lane {id}: {kind}{value}",
+      "de": "Image der Spur {id}: {kind}{value}"
+    },
+    "cargo.full-cargo-product-namespace-identity-required": {
+      "en": "Full Cargo product namespace identity required",
+      "de": "Vollständige Identität des Cargo-Produkt-Namensraums erforderlich"
+    },
+    "cargo.positive-bounded-recovery-headroom-required": {
+      "en": "Positive bounded recovery headroom required",
+      "de": "Positive begrenzte Wiederherstellungsreserve erforderlich"
+    },
+    "cargo.an-open-idle-lane-is-required-for": {
+      "en": "An open idle lane is required for recovery",
+      "de": "Für die Wiederherstellung ist eine offene Lane im Leerlauf erforderlich"
+    },
+    "cargo.compiler-lane-has-mib-free-and-requires": {
+      "en": "Compiler lane {id} has {floor} MiB free and requires {ceil} MiB",
+      "de": "Compiler-Lane {id} hat {floor} MiB frei und benötigt {ceil} MiB"
+    },
+    "cargo.the-original-compiler-lane-was-not-remounted": {
+      "en": "The original compiler lane was not remounted after recovery",
+      "de": "Die originale Compiler-Lane wurde nach der Wiederherstellung nicht erneut eingehängt"
+    },
+    "cargo.a-bounded-compiler-lane-free-space-minimum": {
+      "en": "A bounded compiler lane free-space minimum is required",
+      "de": "Begrenzter Mindestwert für freien Speicher der Compiler-Lane erforderlich"
+    },
+    "cargo.lane-receipt-custody-remains-unresolved": {
+      "en": "Lane receipt custody remains unresolved",
+      "de": "Verwahrung des Lane-Belegs bleibt ungeklärt"
+    },
+    "cargo.lane-ledger-lacks-its-original-target-destination": {
+      "en": "Lane ledger lacks its original target destination",
+      "de": "Lane-Ledger enthält sein ursprüngliches Zielverzeichnis nicht"
+    },
+    "cargo.previous-lane-custody-is-unresolved": {
+      "en": "Previous lane custody is unresolved",
+      "de": "Vorherige Lane-Verwahrung ist ungeklärt"
+    },
+    "cargo.lane-receipt-publication-incomplete": {
+      "en": "Lane receipt publication incomplete",
+      "de": "Veröffentlichung des Lane-Belegs unvollständig"
+    },
+    "cargo.lane-receipt-publication-refused": {
+      "en": "Lane receipt publication refused",
+      "de": "Veröffentlichung des Lane-Belegs abgelehnt"
+    },
+    "cargo.changed-target-binding-before-retirement": {
+      "en": "Changed target binding before retirement",
+      "de": "Zielbindung vor der Stilllegung geändert"
+    },
+    "cargo.target-destination-evidence-conflict": {
+      "en": "Target destination evidence conflict",
+      "de": "Widerspruch im Nachweis des Zielverzeichnisses"
+    },
+    "cargo.target-binding-evidence-conflict": {
+      "en": "Target binding evidence conflict",
+      "de": "Widerspruch im Nachweis der Zielbindung"
+    },
+    "cargo.ambiguous-lane-ledger-destination": {
+      "en": "Ambiguous lane ledger destination",
+      "de": "Mehrdeutiges Ziel des Lane-Ledgers"
+    },
+    "cargo.unbound-lane-ledger": {
+      "en": "Unbound lane ledger",
+      "de": "Ungebundenes Lane-Ledger"
+    },
+    "cargo.changed-target-destination": {
+      "en": "Changed target destination",
+      "de": "Zielverzeichnis geändert"
+    },
+    "cargo.physical-shared-compiler-destination-required": {
+      "en": "Physical shared compiler destination required",
+      "de": "Physisches gemeinsames Compiler-Zielverzeichnis erforderlich"
+    },
+    "cargo.canonical-shared-compiler-destination-required": {
+      "en": "Canonical shared compiler destination required",
+      "de": "Kanonisches gemeinsames Compiler-Zielverzeichnis erforderlich"
+    },
+    "cargo.absolute-target-destination-required": {
+      "en": "Absolute target destination required",
+      "de": "Absolutes Zielverzeichnis erforderlich"
+    },
+    "cargo.canonical-target-destination-required": {
+      "en": "Canonical target destination required",
+      "de": "Kanonisches Zielverzeichnis erforderlich"
+    },
+    "cargo.physical-target-destination-required": {
+      "en": "Physical target destination required",
+      "de": "Physisches Zielverzeichnis erforderlich"
+    },
+    "cargo.unresolved-lane-receipt-required": {
+      "en": "Unresolved lane receipt required",
+      "de": "Ungeklärter Lane-Beleg erforderlich"
+    },
+    "cargo.bounded-lane-ledger-required": {
+      "en": "Bounded lane ledger required",
+      "de": "Begrenztes Lane-Ledger erforderlich"
+    },
+    "cargo.physical-lane-ledger-required": {
+      "en": "Physical lane ledger required",
+      "de": "Physisches Lane-Ledger erforderlich"
+    },
+    "cargo.in-lane-physical-target-binding-required": {
+      "en": "In-lane physical target binding required",
+      "de": "Physische Zielbindung innerhalb der Lane erforderlich"
+    },
+    "cargo.canonical-target-binding-required": {
+      "en": "Canonical target binding required",
+      "de": "Kanonische Zielbindung erforderlich"
+    },
+    "cargo.changed-target-binding": {
+      "en": "Changed target binding",
+      "de": "Zielbindung geändert"
+    },
+    "cargo.bounded-target-binding-required": {
+      "en": "Bounded target binding required",
+      "de": "Begrenzte Zielbindung erforderlich"
+    },
+    "cargo.physical-target-binding-required": {
+      "en": "Physical target binding required",
+      "de": "Physische Zielbindung erforderlich"
+    },
+    "cargo.bounded-lane-entry-scan-required": {
+      "en": "Bounded lane entry scan required",
+      "de": "Begrenzter Scan der Lane-Einträge erforderlich"
+    },
+    "cargo.bounded-lane-evidence-required": {
+      "en": "Bounded lane evidence required",
+      "de": "Begrenzter Lane-Nachweis erforderlich"
+    },
+    "cargo.changed-lane-receipt-before-retirement": {
+      "en": "Changed lane receipt before retirement: {file} differs in {changed}",
+      "de": "Lane-Beleg vor der Stilllegung geändert: {file} weicht ab in {changed}"
+    },
+    "cargo.changed-receipt": {
+      "en": "Changed receipt",
+      "de": "Beleg geändert"
+    },
+    "cargo.physical-receipt-required": {
+      "en": "Physical receipt required",
+      "de": "Physischer Beleg erforderlich"
+    },
+    "cargo.rust-image-reclaim-rule-required-in-the": {
+      "en": "Rust image reclaim rule required in the cache ledger",
+      "de": "Regel zur Rückgewinnung von Rust-Images im Cache-Ledger erforderlich"
+    },
+    "cargo.plain-rust-image-reclaim-control-directory-required": {
+      "en": "Plain Rust image reclaim control directory required",
+      "de": "Einfaches Steuerverzeichnis zur Rückgewinnung von Rust-Images erforderlich"
+    },
+    "cargo.measured-headroom-required-for-a-minimum-reservation": {
+      "en": "Measured headroom required for a minimum reservation",
+      "de": "Gemessene Reserve für eine Mindestreservierung erforderlich"
+    },
+    "cargo.native-lease-invalid-request": {
+      "en": "The native headroom lease received a malformed admit request",
+      "de": "Die native Reserve-Zusage hat eine fehlerhafte Zulassungsanfrage erhalten"
+    },
+    "cargo.native-lease-cancelled": {
+      "en": "The native headroom lease was cancelled before it admitted",
+      "de": "Die native Reserve-Zusage wurde abgebrochen, bevor sie zugelassen hat"
+    },
+    "cargo.native-lease-no-space-for-record": {
+      "en": "No space is left to record the headroom reservation",
+      "de": "Es ist kein Platz mehr, um die Reserve-Reservierung zu vermerken"
+    },
+    "cargo.native-lease-unavailable": {
+      "en": "The native headroom lease could not start: the repository, its registry or the language could not be resolved",
+      "de": "Die native Reserve-Zusage konnte nicht starten: Repository, Registry oder Sprache liessen sich nicht auflösen"
+    },
+    "cargo.native-lease-ended-before-admission": {
+      "en": "The native headroom lease ended with exit code {code} without admitting or refusing; the installed repo binary does not speak the lease protocol",
+      "de": "Die native Reserve-Zusage endete mit Exit-Code {code}, ohne zuzulassen oder abzulehnen; das installierte repo-Programm spricht das Lease-Protokoll nicht"
+    },
+    "cargo.native-lease-refused": {
+      "en": "The native headroom lease refused: {reason}",
+      "de": "Die native Reserve-Zusage hat abgelehnt: {reason}"
+    },
+    "cargo.positive-bounded-headroom-minimum-required": {
+      "en": "Positive bounded headroom minimum required",
+      "de": "Positiver begrenzter Mindestwert der Reserve erforderlich"
+    },
+    "cargo.invalid-or-duplicate-primary-group-member": {
+      "en": "Invalid or duplicate primary group member: {name}",
+      "de": "Ungültiges oder doppeltes Mitglied der Primärgruppe: {name}"
+    },
+    "cargo.primary-group-requires-a-discovered-workspace": {
+      "en": "Primary group requires a discovered workspace: {workspace}",
+      "de": "Primärgruppe erfordert einen erkannten Arbeitsbereich: {workspace}"
+    },
+    "cargo.closed-cargo-manifest-closure-required": {
+      "en": "Closed Cargo manifest closure required",
+      "de": "Geschlossener Cargo-Manifestabschluss erforderlich"
+    },
+    "cargo.bounded-cargo-manifest-required": {
+      "en": "Bounded Cargo manifest required: {path}",
+      "de": "Begrenztes Cargo-Manifest erforderlich: {path}"
+    },
+    "artifacts.original-nx-daemon-service-capabilities-required": {
+      "en": "Original Nx daemon service capabilities required: {refusals}",
+      "de": "Ursprüngliche Fähigkeiten des Nx-Daemon-Dienstes erforderlich: {refusals}"
+    },
+    "graph.the-host-journal-never-reports-regions-the": {
+      "en": "The host journal never reports regions the Source policy observes: {hidden}",
+      "de": "Das Host-Journal meldet nie Bereiche, die die Source-Richtlinie beobachtet: {hidden}"
+    },
+    "cargo.sealed-wrapper-bundle-refused": {
+      "en": "Sealed wrapper bundle refused: {logs}",
+      "de": "Versiegeltes Wrapper-Bundle abgelehnt: {logs}"
+    },
+    "fleet-fetch.tar-refused-a-pack-blob": {
+      "en": "tar refused a pack blob {said}",
+      "de": "tar hat einen Pack-Blob abgelehnt {said}"
     }
   }
 }

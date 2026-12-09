@@ -9,7 +9,10 @@ use semio_ui_wgpu_light::tree_window::{served_requests, TreeWindowRequest, TreeW
 
 /// 🚚️ Advertises the native scene page receiver only for its projected mounted window body.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn advertise_native_scene_resources(view: &mut semio_framework::ViewModel, window: &str, body: &str) -> bool {
+pub fn advertise_native_scene_resources(view: &mut semio_framework::ViewModel, window: &str, body: &str, kind: semio_ui_declaration::ui::SurfaceKind) -> bool {
+    if kind != semio_ui_declaration::ui::SurfaceKind::World3d {
+        return false;
+    }
     use ui_contract::window_resource::{WindowResource, WINDOW_RESOURCE_SCENE_SUPPORT_KEY};
     if view.window_id.as_deref() != Some(window) || window.is_empty() || body.is_empty() || view.tree_windows.len() > semio_framework::VIEW_CONTEXT_TREE_WINDOWS { return false; }
     view.tree_windows.retain(|row| row.node_key != WINDOW_RESOURCE_SCENE_SUPPORT_KEY);

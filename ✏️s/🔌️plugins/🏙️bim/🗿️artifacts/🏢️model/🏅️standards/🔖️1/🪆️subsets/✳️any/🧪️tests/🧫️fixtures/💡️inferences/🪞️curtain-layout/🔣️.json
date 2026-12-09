@@ -1,0 +1,155 @@
+{
+  "curtain-grid": {
+    "cw-1": {
+      "base_z": 0.0,
+      "top_z": 3.0,
+      "height": 3.0,
+      "length": 6.0,
+      "area": 18.0,
+      "u_panels": 4,
+      "v_panels": 3,
+      "u_edges": [
+        0.0,
+        1.5,
+        3.0,
+        4.5,
+        6.0
+      ],
+      "v_edges": [
+        0.0,
+        1.0,
+        2.0,
+        3.0
+      ],
+      "overrides": [],
+      "stray": [],
+      "repeated": [],
+      "ignored_u": [],
+      "ignored_v": []
+    }
+  },
+  "curtain-overrides": {
+    "cw-border": {
+      "base_z": 0.0,
+      "top_z": 3.0,
+      "height": 3.0,
+      "length": 2.5,
+      "area": 7.5,
+      "u_panels": 2,
+      "v_panels": 2,
+      "u_edges": [
+        0.0,
+        1.25,
+        2.5
+      ],
+      "v_edges": [
+        0.0,
+        1.5,
+        3.0
+      ],
+      "overrides": [],
+      "stray": [],
+      "repeated": [],
+      "ignored_u": [],
+      "ignored_v": []
+    },
+    "cw-lines": {
+      "base_z": 0.0,
+      "top_z": 3.0,
+      "height": 3.0,
+      "length": 6.0,
+      "area": 18.0,
+      "u_panels": 4,
+      "v_panels": 2,
+      "u_edges": [
+        0.0,
+        1.0,
+        2.5,
+        4.75,
+        6.0
+      ],
+      "v_edges": [
+        0.0,
+        1.0,
+        3.0
+      ],
+      "overrides": [],
+      "stray": [],
+      "repeated": [],
+      "ignored_u": [
+        9.0
+      ],
+      "ignored_v": []
+    },
+    "cw-panels": {
+      "base_z": 0.0,
+      "top_z": 3.0,
+      "height": 3.0,
+      "length": 6.0,
+      "area": 18.0,
+      "u_panels": 3,
+      "v_panels": 2,
+      "u_edges": [
+        0.0,
+        2.0,
+        4.0,
+        6.0
+      ],
+      "v_edges": [
+        0.0,
+        1.5,
+        3.0
+      ],
+      "overrides": [
+        {
+          "u": 1,
+          "v": 0,
+          "id": "cpo-open"
+        },
+        {
+          "u": 0,
+          "v": 1,
+          "id": "cpo-glass"
+        },
+        {
+          "u": 2,
+          "v": 1,
+          "id": "cpo-spandrel"
+        }
+      ],
+      "stray": [
+        "cpo-stray"
+      ],
+      "repeated": [],
+      "ignored_u": [],
+      "ignored_v": []
+    },
+    "cw-type": {
+      "base_z": 0.0,
+      "top_z": 3.0,
+      "height": 3.0,
+      "length": 6.0,
+      "area": 18.0,
+      "u_panels": 4,
+      "v_panels": 3,
+      "u_edges": [
+        0.0,
+        1.5,
+        3.0,
+        4.5,
+        6.0
+      ],
+      "v_edges": [
+        0.0,
+        1.0,
+        2.0,
+        3.0
+      ],
+      "overrides": [],
+      "stray": [],
+      "repeated": [],
+      "ignored_u": [],
+      "ignored_v": []
+    }
+  }
+}

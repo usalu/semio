@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-new"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native new workspace command: artifact and standard scaffolds, owner validation and delegation of the heavier scaffolds"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-new"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

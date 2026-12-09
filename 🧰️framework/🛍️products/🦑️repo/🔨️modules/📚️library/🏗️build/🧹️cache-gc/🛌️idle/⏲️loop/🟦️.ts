@@ -1,6 +1,7 @@
 import {setPriority} from "node:os";
 import {spawn} from "node:child_process";
 import {CACHE_GC_LIMITS_V1} from "../../🧬️schema/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** ⏲️ What the maintenance loop needs from the world, replaceable by a fake clock: a one-shot timer, the pass itself (it receives the cancellation of the loop) and what to do with its failure. */
 export type IdleCompactionLoopPortsV1=Readonly<{setTimer(callback:()=>void,milliseconds:number):Readonly<{cancel():void}>;run(signal:AbortSignal):Promise<void>;failed?(error:unknown):void}>;
@@ -28,7 +29,7 @@ export async function runIdleCompactionChildV1(workspace:string,environment:Read
  await new Promise<void>((accept,reject)=>{
   const child=spawn(command,args,{cwd:workspace,env,stdio:"ignore",windowsHide:true,signal});
   if(child.pid!==undefined)try{setPriority(child.pid,19);}catch{}
-  child.on("error",reject);child.on("exit",code=>code===0?accept():reject(Error("repo cache gc --idle exited with "+code)));
+  child.on("error",reject);child.on("exit",code=>code===0?accept():reject(refuseBuildV1("failed","cache-gc.repo-cache-gc-idle-exited-with",{code:String(code)})));
  });
 }
 

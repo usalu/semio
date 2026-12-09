@@ -1,4 +1,4 @@
-import { CATALOG_LANGUAGES_V1, handleTextV1, qualifiedKeyV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
+import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, handleTextV1, qualifiedKeyV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 🔢️ The closed set of refusal classes; the class, not the text, decides the exit status. */
@@ -56,10 +56,32 @@ export function repoErrorDataV1(error: RepoErrorV1): RepoErrorDataV1 {
   return readRepoErrorDataV1({ version: 1, code: error.code, key: error.key, values: error.values });
 }
 
-/** 🖨️ Renders a refusal in one language from the catalog its key names; this is the CLI boundary's job and nobody else's. */
+/** 🧩️ The text of a refusal this process cannot render from its own catalogs (a key from a process on newer code, or from an unregistered namespace): the qualified key, then the values sorted by name as `{name=value, …}`, each value cut at 120 characters; the same in every language. Rendering must never hide the refusal it renders.
+ * @see ./🧬️schema/🔣️.json the schema that defines this format */
+export function foreignRepoErrorTextV1(error: Pick<RepoErrorV1, "key" | "values">): string {
+  const names = Object.keys(error.values).sort();
+  return names.length === 0 ? error.key : `${error.key} {${names.map((name) => `${name}=${String(error.values[name]).slice(0, 120)}`).join(", ")}}`;
+}
+
+/** 🖨️ Renders a refusal in one language from the catalog its key names; this is the CLI boundary's job and nobody else's. A key, a namespace or a placeholder set this process does not know renders as `foreignRepoErrorTextV1` instead of throwing; an absent language still throws, because that is the caller's mistake. */
 export function renderRepoErrorV1(error: Pick<RepoErrorV1, "key" | "values">, language: string): string {
-  const { handle, key } = qualifiedKeyV1(error.key);
-  return handleTextV1(handle, key, language, error.values);
+  try {
+    const { handle, key } = qualifiedKeyV1(error.key);
+    return handleTextV1(handle, key, language, error.values);
+  } catch (caught) {
+    if (caught instanceof LanguageTextErrorV1 && ["unknown-key", "unknown-catalog", "unknown-placeholder", "missing-placeholder"].includes(caught.reason)) return foreignRepoErrorTextV1(error);
+    throw caught;
+  }
+}
+
+/** 🗨️ The text of any caught value for a person: a refusal renders from its catalog in `language`, anything else is its own `message`. Never the machine line of a refusal. */
+export function errorTextV1(error: unknown, language: string): string {
+  return isRepoErrorV1(error) ? renderRepoErrorV1(error, language) : String((error as Error | undefined)?.message ?? error);
+}
+
+/** 🗨️ {@link errorTextV1} in every catalog language, joined by ` / `, for a value that carries no language of its own (a row of a report). */
+export function errorTextsV1(error: unknown): string {
+  return isRepoErrorV1(error) ? CATALOG_LANGUAGES_V1.map((language) => renderRepoErrorV1(error, language)).join(" / ") : String((error as Error | undefined)?.message ?? error);
 }
 
 /** 🚪️ The exit status of a refusal class: usage mistakes are 2, a request the fleet did not serve in time is 75 (temporary failure, try again later), a machine that has not given the file access consent is 4 (the consent code of the fleet provision script), an interrupt is 130, a termination 143, a timeout 124 (as in the read oracle), everything else 1. */

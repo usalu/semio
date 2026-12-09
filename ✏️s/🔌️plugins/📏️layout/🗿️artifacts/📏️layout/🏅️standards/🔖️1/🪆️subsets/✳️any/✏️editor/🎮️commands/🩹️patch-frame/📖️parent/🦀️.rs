@@ -5,7 +5,7 @@ use semio_s_artifact_layout_layout_mutations_content::set_parent_page_content::S
 
 fn numeric(value: &str) -> Option<f64> { value.parse::<f64>().ok().filter(|number| number.is_finite()) }
 
-pub(super) fn handle(payload: &PatchFrame, document: &LayoutSnapshot, page: &Page) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub(super) fn handle(payload: &PatchFrame, document: &LayoutSnapshot, page: &Page) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     let Some(field) = payload.field.strip_prefix("parent.") else { return Ok(Emit::default()) };
     let Some(parent) = page.parent_page_id.as_ref().and_then(|id| document.parent_pages.iter().find(|parent| parent.id == *id)) else { return Ok(Emit::default()) };
     let Some(source)=parent.frames.iter().find(|frame|frame.id()==payload.frame_id)else{return Ok(Emit::default())};

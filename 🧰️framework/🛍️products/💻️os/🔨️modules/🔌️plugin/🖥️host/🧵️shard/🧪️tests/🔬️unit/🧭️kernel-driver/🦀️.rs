@@ -132,6 +132,17 @@ impl KernelRun {
         self.outcomes.iter().filter(|outcome| Self::is_continuation(outcome)).count()
     }
 
+    /// 🚪️ The `ready` flag of each admission crossing the run continued, in order.
+    pub fn admissions(&self) -> Vec<bool> {
+        self.outcomes.iter().filter_map(|outcome| match outcome {
+            ShardOutcome::OriginalCall { call: Some(call), .. } => match &call.kind {
+                semio_plugin_guest_contract::original_actor_context::OriginalActorFixedKind::Admission { ready, .. } => Some(*ready),
+                _ => None,
+            },
+            _ => None,
+        }).collect()
+    }
+
     /// 🏁️ Every outcome that is not a continuation request.
     pub fn terminals(&self) -> impl Iterator<Item = &ShardOutcome> {
         self.outcomes.iter().filter(|outcome| !Self::is_continuation(outcome))

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "note": "Which command starts a plugin's evaluation chain before an export port is read. Read by the Rust law beside the table; any language reading headless-evaluation.json must agree.",
+  "rows": [
+    { "name": "procedural geometry:obj starts the preview tick", "pluginId": "procedural", "port": "geometry:obj", "kick": { "commandId": "flowEvalTick", "arguments": { "windowId": "procedural-preview", "windowKindId": "procedural-preview" } } },
+    { "name": "procedural geometry:out starts the preview tick", "pluginId": "procedural", "port": "geometry:out", "kick": { "commandId": "flowEvalTick", "arguments": { "windowId": "procedural-preview", "windowKindId": "procedural-preview" } } },
+    { "name": "the document port needs no evaluation", "pluginId": "procedural", "port": "artifact:out", "kick": null },
+    { "name": "a plugin without a kick is left alone", "pluginId": "note", "port": "geometry:obj", "kick": null }
+  ]
+}

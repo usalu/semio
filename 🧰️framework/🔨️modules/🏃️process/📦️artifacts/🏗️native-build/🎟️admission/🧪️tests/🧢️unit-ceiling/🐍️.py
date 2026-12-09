@@ -88,6 +88,7 @@ def ceiling(policy, command):
 
 
 if __name__ == "__main__":
-    policy_all = json.load(open(sys.argv[1], encoding="utf-8"))["definitions"]["Policy"]["const"]
-    corpus = json.load(open(sys.argv[2], encoding="utf-8"))
-    print(json.dumps({"verdicts": [verdict({**policy_all["unitCeiling"], "carving": policy_all["unitCeiling"]["carving"] + c.get("carving", [])}, c["observations"]) for c in corpus["cases"]], "fresh": [fresh(policy_all["forecastSizeToleranceBasisPoints"], c["rows"]) for c in corpus["freshCases"]], "ceilings": [ceiling(policy_all["unitCeiling"], c["command"]) for c in corpus["commands"]]}, ensure_ascii=False))
+    ceiling_policy = json.load(open(sys.argv[1], encoding="utf-8"))["definitions"]["UnitCeilingPolicyV1"]["const"]
+    tolerance = json.load(open(sys.argv[2], encoding="utf-8"))["definitions"]["LearnedPeaksPolicyV1"]["const"]["forecastSizeToleranceBasisPoints"]
+    corpus = json.load(open(sys.argv[3], encoding="utf-8"))
+    print(json.dumps({"verdicts": [verdict({**ceiling_policy, "carving": ceiling_policy["carving"] + c.get("carving", [])}, c["observations"]) for c in corpus["cases"]], "fresh": [fresh(tolerance, c["rows"]) for c in corpus["freshCases"]], "ceilings": [ceiling(ceiling_policy, c["command"]) for c in corpus["commands"]]}, ensure_ascii=False))

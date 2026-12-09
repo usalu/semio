@@ -30,7 +30,7 @@ export type CanvasSceneNode = {
     readonly r?: number;
     readonly stops?: readonly CanvasGradientStop[];
   };
-  readonly stroke?: { readonly color?: readonly number[]; readonly width?: number; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number; readonly cap?: string; readonly join?: string };
+  readonly stroke?: { readonly color?: readonly number[]; readonly width?: number; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number; readonly cap?: string; readonly join?: string; readonly screenSpace?: boolean };
   readonly opacity?: number;
   readonly blendMode?: string;
   readonly fillRule?: string;
@@ -111,7 +111,14 @@ export function isDecodedImage(image: HTMLImageElement | undefined): image is HT
   return Boolean(image?.complete) && (image?.naturalWidth ?? 0) > 0;
 }
 
-export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>): void {
+/** 📏️ The factor a local stroke length is divided by so it spans `stroke.width` CSS px whatever the camera and node transform: `√|det|` of the current matrix over the pixel ratio. */
+function screenSpaceStrokeScale(ctx: CanvasRenderingContext2D, pixelRatio: number): number {
+  const { a, b, c, d } = ctx.getTransform();
+  const scale = Math.sqrt(Math.abs(a * d - b * c)) / pixelRatio;
+  return scale > 0 && Number.isFinite(scale) ? scale : 1;
+}
+
+export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1): void {
   if (layer.visible === false) return;
   const clipRect = layer.clipRect;
   if (clipRect && (!clipRect.every(Number.isFinite) || clipRect[2] <= 0 || clipRect[3] <= 0)) return;
@@ -151,11 +158,12 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
   if (fillPaint) ctx.fillStyle = fillPaint;
   if (hasStroke) {
     ctx.strokeStyle = rgbaToCss(layer.stroke!.color, opacity);
-    ctx.lineWidth = strokeWidth;
+    const unit = layer.stroke!.screenSpace === true ? 1 / screenSpaceStrokeScale(ctx, pixelRatio) : 1;
+    ctx.lineWidth = strokeWidth * unit;
     ctx.lineCap = (layer.stroke!.cap as CanvasLineCap) ?? "butt";
     ctx.lineJoin = (layer.stroke!.join as CanvasLineJoin) ?? "miter";
-    ctx.setLineDash(layer.stroke!.dash ? [...layer.stroke!.dash] : []);
-    ctx.lineDashOffset = layer.stroke!.dashOffset ?? 0;
+    ctx.setLineDash(layer.stroke!.dash ? layer.stroke!.dash.map((length) => length * unit) : []);
+    ctx.lineDashOffset = (layer.stroke!.dashOffset ?? 0) * unit;
     ctx.miterLimit = layer.stroke!.miterLimit ?? 10;
   }
   if (path) {

@@ -1,0 +1,26 @@
+[package]
+name = "semio-framework-native-image-shard-growth"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Growing the shard images of a partition between stages: the growth plan, the shard ledger and the macOS detach, stretch and attach cycle behind a replaceable world."
+workspace = "../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-image-shard-growth"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../../../../../🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-native-image-attach = { path = "../../../🔗️attach/📦️packages/🦀️rust" }
+semio-framework-native-image-grow = { path = "../../../📈️grow/📦️packages/🦀️rust" }
+
+[[test]]
+name = "oracle"
+path = "../../🧪️tests/🦀️.rs"

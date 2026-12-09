@@ -20,6 +20,7 @@ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typ
 import {CATALOG_LANGUAGES_V1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {buildGraphPathV1,planBuildGraphInvalidationV1} from "../📜️contract/🟦️.ts";
 import {graphReadCodeIdentityV1} from "../🪪️read-identity/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 
 /** 🔐️ Runs the part of a graph state change that must not interleave with another publisher or reader of the same publication (the staging cleanup and the rename of a published selected graph); a canonical state holds its publication lock for the whole change, so there it runs in place. */
@@ -69,6 +70,7 @@ export async function withGenerationOverlayV1<T>(root:string,invocation:ScriptIn
 /** ♻️ Invalidates current graph authority while retaining charged storage, immutable pins and source facts. */
 export async function invalidateBuildGraphV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,beforeInvalidation?:(actualControl:ResourceLeaseControl)=>Promise<void>):Promise<void> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);checkScriptInvocation(invocation);await advanceScriptInvocation(invocation,"build:reset","running");
+  if(process.env.SEMIO_GRAPH_RESET_DONE==="1")return;
   await withBuildGraphStateV1(root,invocation,phaseControl,async(store,actualControl)=>{
     await store.recheck();if(store.root!==dirname(buildGraphPathV1(root)))throw Error("Original graph publication store required");
     const device=(await lstat(store.root)).dev,entries:BuildGraphInvalidationInventoryV1["entries"]=[];
@@ -82,7 +84,7 @@ export async function invalidateBuildGraphV1(root:string,invocation:ScriptInvoca
     if(plan)await advanceScriptInvocation(invocation,"build:reset-native-plan","running");
     const selected=plan?.selected??planBuildGraphInvalidationV1({device,entries});checkScriptInvocation(invocation);checkResourceLeaseControl(actualControl);if(beforeInvalidation)await beforeInvalidation(actualControl);checkResourceLeaseControl(actualControl);checkScriptInvocation(invocation);
     for(const name of selected){
-      checkScriptInvocation(invocation);await store.recheck();const path=requireNativeStoragePathV1(store.root,join(store.root,name)),status=await lstat(path);const admitted=planBuildGraphInvalidationV1({device,entries:[{name,kind:status.isSymbolicLink()?"symlink":status.isFile()?"file":status.isDirectory()?"directory":"other",links:status.nlink,bytes:status.size,device:status.dev}]});if(admitted[0]!==name)throw Error("Owned graph publication required");await rm(path);await advanceScriptInvocation(invocation,"build:reset-publication","running");
+      checkScriptInvocation(invocation);await store.recheck();const path=requireNativeStoragePathV1(store.root,join(store.root,name)),status=await lstat(path);const admitted=planBuildGraphInvalidationV1({device,entries:[{name,kind:status.isSymbolicLink()?"symlink":status.isFile()?"file":status.isDirectory()?"directory":"other",links:status.nlink,bytes:status.size,device:status.dev}]});if(admitted[0]!==name)throw refuseBuildV1("invalid","graph.owned-graph-publication-required");await rm(path);await advanceScriptInvocation(invocation,"build:reset-publication","running");
     }
     const generation=createGenerationStoreV1({root:generations,fs:files,holds:async()=>true,resources:{facts:"repository-graph-facts:"+resolve(root)}});
     if(!plan||!await generation.invalidate({reason:"reset",expected:plan.expected,signal:invocation.control.signal})){

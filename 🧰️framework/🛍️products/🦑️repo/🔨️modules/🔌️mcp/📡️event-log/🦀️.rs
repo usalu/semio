@@ -94,13 +94,13 @@ impl EventInput {
 /// 📚️ The append-only, hash-chained, bounded event log.
 #[derive(Debug, Default)]
 pub struct EventLog {
-    pub(super) state: Mutex<EventLogState>,
+    pub state: Mutex<EventLogState>,
     max_bytes: usize,
     max_count: usize,
 }
 
 #[derive(Debug, Default)]
-pub(super) struct EventLogState {
+pub struct EventLogState {
     events: Vec<Event>,
     bytes: usize,
 }
@@ -116,7 +116,7 @@ impl EventLog {
     }
 
     /// 🧾️ Commits wire payloads already normalized by the router, with ordinary event validation.
-    pub(super) fn commit_compacted(&self, inputs: &[EventInput]) -> Result<(), Error> {
+    pub fn commit_compacted(&self, inputs: &[EventInput]) -> Result<(), Error> {
         self.commit_payloads(inputs, str::to_owned)
     }
 

@@ -1,0 +1,14 @@
+import {mkdtempSync,mkdirSync,writeFileSync,utimesSync,readFileSync,chmodSync,rmSync,statSync,readdirSync} from "node:fs";
+import {tmpdir} from "node:os";import {join} from "node:path";
+import {followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts";
+const store=mkdtempSync(join(tmpdir(),"p-")),fast={pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0,restartJitterMilliseconds:0,minimumUptimeMilliseconds:0,logFiles:[] as string[]};
+const mk=(n:string)=>({worktree:mkdtempSync(join(tmpdir(),n+"-")),storeRoot:store,originId:n,groupId:"g1",...fast});
+const a=mk("a"),c=mk("c");await seedV1(a);await joinV1(c);const ra=await openReplicaV1(a),rc=await openReplicaV1(c);
+const w=(o:any,t:string,m:number,x:boolean)=>{const f=join(o.worktree,"f");writeFileSync(f,t);chmodSync(f,x?0o755:0o644);utimesSync(f,m,m);};
+const mode=(o:any)=>(statSync(join(o.worktree,"f")).mode&0o777).toString(8);
+w(c,"1\n",1700000001,true);console.log(await publishOnceV1(rc,undefined,["f"]));
+await followOnceV1(ra);console.log("a after follow",mode(a));
+rmSync(join(a.worktree,"f"));w(a,"2\n",1700000002,false);console.log("a before publish",mode(a));
+console.log(await publishOnceV1(ra,undefined,["f"]));console.log("a after publish",mode(a));
+await followOnceV1(ra);await followOnceV1(rc);console.log("a",mode(a),"c",mode(c),readFileSync(join(a.worktree,"f"),"utf8"),readFileSync(join(c.worktree,"f"),"utf8"));
+process.exit(0);

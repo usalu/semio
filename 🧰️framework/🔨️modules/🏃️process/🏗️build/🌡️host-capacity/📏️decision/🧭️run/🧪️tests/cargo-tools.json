@@ -62,35 +62,38 @@
           "rampSlot": false
         },
         "request": {
-          "id": "cargo-test-identity",
-          "operation": "cargo",
-          "priority": "batch",
-          "minimumJobs": 1,
-          "preferredJobs": 3,
-          "fixedMegabytes": 1536,
-          "perJobMegabytes": 2048,
           "cpuPerJob": 1,
           "envelopePerJobMegabytes": 2048,
+          "fixedMegabytes": 1536,
+          "id": "cargo-test-identity",
+          "minimumJobs": 1,
+          "operation": "cargo",
+          "perJobMegabytes": 2048,
+          "preferredJobs": 2,
+          "priority": "batch",
           "rampMilliseconds": 300000,
-          "rampSlot": false
+          "rampSlot": false,
+          "minimumMegabytes": 3584,
+          "floorMegabytes": 2112,
+          "unitPeakMegabytes": 1088
         },
         "one": {
-          "version": 1,
+          "cpu": 1,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 1,
-          "cpu": 1,
           "memoryMegabytes": 2048,
-          "fixedMegabytes": 1536,
-          "floorMegabytes": 2048
+          "version": 1
         },
         "preferred": {
-          "version": 1,
-          "id": "cargo-test-identity",
-          "jobs": 3,
-          "cpu": 3,
-          "memoryMegabytes": 6144,
+          "cpu": 2,
           "fixedMegabytes": 1536,
-          "floorMegabytes": 2048
+          "floorMegabytes": 3276,
+          "id": "cargo-test-identity",
+          "jobs": 2,
+          "memoryMegabytes": 4096,
+          "version": 1
         }
       }
     },
@@ -157,35 +160,36 @@
           "rampSlot": true
         },
         "request": {
-          "id": "cargo-test-identity",
-          "operation": "cargo",
-          "priority": "batch",
-          "minimumJobs": 1,
-          "preferredJobs": 1,
-          "fixedMegabytes": 914,
-          "perJobMegabytes": 1088,
-          "envelopePerJobMegabytes": 512,
           "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 512,
+          "fixedMegabytes": 914,
+          "id": "cargo-test-identity",
+          "minimumJobs": 1,
+          "operation": "cargo",
+          "perJobMegabytes": 1088,
+          "preferredJobs": 1,
+          "priority": "batch",
           "rampMilliseconds": 300000,
-          "rampSlot": true
+          "rampSlot": true,
+          "unitPeakMegabytes": 1088
         },
         "one": {
-          "version": 1,
+          "cpu": 1,
+          "fixedMegabytes": 914,
+          "floorMegabytes": 1536,
           "id": "cargo-test-identity",
           "jobs": 1,
-          "cpu": 1,
           "memoryMegabytes": 512,
-          "fixedMegabytes": 914,
-          "floorMegabytes": 1536
+          "version": 1
         },
         "preferred": {
-          "version": 1,
+          "cpu": 1,
+          "fixedMegabytes": 914,
+          "floorMegabytes": 1536,
           "id": "cargo-test-identity",
           "jobs": 1,
-          "cpu": 1,
           "memoryMegabytes": 512,
-          "fixedMegabytes": 914,
-          "floorMegabytes": 1536
+          "version": 1
         }
       }
     },
@@ -253,35 +257,38 @@
           "rampSlot": false
         },
         "request": {
-          "id": "cargo-test-identity",
-          "operation": "cargo",
-          "priority": "batch",
-          "minimumJobs": 1,
-          "preferredJobs": 3,
-          "fixedMegabytes": 1536,
-          "perJobMegabytes": 2048,
           "cpuPerJob": 1,
           "envelopePerJobMegabytes": 2048,
+          "fixedMegabytes": 1536,
+          "id": "cargo-test-identity",
+          "minimumJobs": 1,
+          "operation": "cargo",
+          "perJobMegabytes": 2048,
+          "preferredJobs": 2,
+          "priority": "batch",
           "rampMilliseconds": 300000,
-          "rampSlot": false
+          "rampSlot": false,
+          "minimumMegabytes": 3584,
+          "floorMegabytes": 2112,
+          "unitPeakMegabytes": 1088
         },
         "one": {
-          "version": 1,
+          "cpu": 1,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 1,
-          "cpu": 1,
           "memoryMegabytes": 2048,
-          "fixedMegabytes": 1536,
-          "floorMegabytes": 2048
+          "version": 1
         },
         "preferred": {
-          "version": 1,
-          "id": "cargo-test-identity",
-          "jobs": 3,
-          "cpu": 3,
-          "memoryMegabytes": 6144,
+          "cpu": 2,
           "fixedMegabytes": 1536,
-          "floorMegabytes": 2048
+          "floorMegabytes": 3276,
+          "id": "cargo-test-identity",
+          "jobs": 2,
+          "memoryMegabytes": 4096,
+          "version": 1
         }
       }
     },
@@ -348,35 +355,38 @@
           "rampSlot": false
         },
         "request": {
-          "id": "cargo-test-identity",
-          "operation": "cargo",
-          "priority": "batch",
-          "minimumJobs": 1,
-          "preferredJobs": 2,
-          "fixedMegabytes": 1536,
-          "perJobMegabytes": 2048,
           "cpuPerJob": 1,
           "envelopePerJobMegabytes": 2048,
+          "fixedMegabytes": 1536,
+          "id": "cargo-test-identity",
+          "minimumJobs": 1,
+          "operation": "cargo",
+          "perJobMegabytes": 2048,
+          "preferredJobs": 2,
+          "priority": "batch",
           "rampMilliseconds": 300000,
-          "rampSlot": false
+          "rampSlot": false,
+          "minimumMegabytes": 3584,
+          "floorMegabytes": 1664,
+          "unitPeakMegabytes": 640
         },
         "one": {
-          "version": 1,
+          "cpu": 1,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 1,
-          "cpu": 1,
           "memoryMegabytes": 2048,
-          "fixedMegabytes": 1536,
-          "floorMegabytes": 2048
+          "version": 1
         },
         "preferred": {
-          "version": 1,
+          "cpu": 2,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 2,
-          "cpu": 2,
           "memoryMegabytes": 4096,
-          "fixedMegabytes": 1536,
-          "floorMegabytes": 2048
+          "version": 1
         }
       }
     },
@@ -444,35 +454,38 @@
           "rampSlot": false
         },
         "request": {
-          "id": "cargo-test-identity",
-          "operation": "cargo",
-          "priority": "batch",
-          "minimumJobs": 1,
-          "preferredJobs": 3,
-          "fixedMegabytes": 1536,
-          "perJobMegabytes": 2048,
           "cpuPerJob": 1,
           "envelopePerJobMegabytes": 2048,
+          "fixedMegabytes": 1536,
+          "id": "cargo-test-identity",
+          "minimumJobs": 1,
+          "operation": "cargo",
+          "perJobMegabytes": 2048,
+          "preferredJobs": 2,
+          "priority": "batch",
           "rampMilliseconds": 300000,
-          "rampSlot": false
+          "rampSlot": false,
+          "minimumMegabytes": 3584,
+          "floorMegabytes": 2112,
+          "unitPeakMegabytes": 1088
         },
         "one": {
-          "version": 1,
+          "cpu": 1,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 1,
-          "cpu": 1,
           "memoryMegabytes": 2048,
-          "fixedMegabytes": 1536,
-          "floorMegabytes": 2048
+          "version": 1
         },
         "preferred": {
-          "version": 1,
-          "id": "cargo-test-identity",
-          "jobs": 3,
-          "cpu": 3,
-          "memoryMegabytes": 6144,
+          "cpu": 2,
           "fixedMegabytes": 1536,
-          "floorMegabytes": 2048
+          "floorMegabytes": 3276,
+          "id": "cargo-test-identity",
+          "jobs": 2,
+          "memoryMegabytes": 4096,
+          "version": 1
         }
       }
     },
@@ -639,36 +652,37 @@
           "curveMegabytes": 1568
         },
         "request": {
-          "id": "cargo-test-identity",
-          "operation": "cargo",
-          "priority": "batch",
-          "minimumJobs": 1,
-          "preferredJobs": 3,
-          "fixedMegabytes": 672,
-          "perJobMegabytes": 1088,
           "cpuPerJob": 1,
+          "curveMegabytes": 1568,
           "envelopePerJobMegabytes": 2048,
+          "fixedMegabytes": 672,
+          "id": "cargo-test-identity",
+          "minimumJobs": 1,
+          "operation": "cargo",
+          "perJobMegabytes": 1088,
+          "preferredJobs": 3,
+          "priority": "batch",
           "rampMilliseconds": 60000,
           "rampSlot": false,
-          "curveMegabytes": 1568
+          "unitPeakMegabytes": 1088
         },
         "one": {
-          "version": 1,
+          "cpu": 1,
+          "fixedMegabytes": 672,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 1,
-          "cpu": 1,
           "memoryMegabytes": 2048,
-          "fixedMegabytes": 672,
-          "floorMegabytes": 2048
+          "version": 1
         },
         "preferred": {
-          "version": 1,
+          "cpu": 3,
+          "fixedMegabytes": 672,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 3,
-          "cpu": 3,
           "memoryMegabytes": 6144,
-          "fixedMegabytes": 672,
-          "floorMegabytes": 2048
+          "version": 1
         }
       }
     },
@@ -835,36 +849,39 @@
           "curveMegabytes": 7168
         },
         "request": {
-          "id": "cargo-test-identity",
-          "operation": "cargo",
-          "priority": "batch",
-          "minimumJobs": 1,
-          "preferredJobs": 2,
-          "fixedMegabytes": 3072,
-          "perJobMegabytes": 4096,
           "cpuPerJob": 1,
+          "curveMegabytes": 6553,
           "envelopePerJobMegabytes": 2048,
+          "fixedMegabytes": 2808,
+          "id": "cargo-test-identity",
+          "minimumJobs": 1,
+          "operation": "cargo",
+          "perJobMegabytes": 3745,
+          "preferredJobs": 2,
+          "priority": "batch",
           "rampMilliseconds": 60000,
           "rampSlot": false,
-          "curveMegabytes": 7168
+          "minimumMegabytes": 6553,
+          "floorMegabytes": 2112,
+          "unitPeakMegabytes": 1088
         },
         "one": {
-          "version": 1,
+          "cpu": 1,
+          "fixedMegabytes": 2808,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 1,
-          "cpu": 1,
           "memoryMegabytes": 2048,
-          "fixedMegabytes": 3072,
-          "floorMegabytes": 2048
+          "version": 1
         },
         "preferred": {
-          "version": 1,
+          "cpu": 2,
+          "fixedMegabytes": 2808,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 2,
-          "cpu": 2,
           "memoryMegabytes": 4096,
-          "fixedMegabytes": 3072,
-          "floorMegabytes": 2048
+          "version": 1
         }
       }
     },
@@ -951,35 +968,38 @@
           "rampSlot": true
         },
         "request": {
-          "id": "cargo-test-identity",
-          "operation": "cargo",
-          "priority": "batch",
-          "minimumJobs": 1,
-          "preferredJobs": 3,
-          "fixedMegabytes": 1109,
-          "perJobMegabytes": 1479,
           "cpuPerJob": 1,
           "envelopePerJobMegabytes": 2048,
+          "fixedMegabytes": 1109,
+          "id": "cargo-test-identity",
+          "minimumJobs": 1,
+          "operation": "cargo",
+          "perJobMegabytes": 1479,
+          "preferredJobs": 3,
+          "priority": "batch",
           "rampMilliseconds": 154167,
-          "rampSlot": true
+          "rampSlot": true,
+          "minimumMegabytes": 2588,
+          "floorMegabytes": 2112,
+          "unitPeakMegabytes": 1088
         },
         "one": {
-          "version": 1,
+          "cpu": 1,
+          "fixedMegabytes": 1109,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 1,
-          "cpu": 1,
           "memoryMegabytes": 2048,
-          "fixedMegabytes": 1109,
-          "floorMegabytes": 2048
+          "version": 1
         },
         "preferred": {
-          "version": 1,
+          "cpu": 3,
+          "fixedMegabytes": 1109,
+          "floorMegabytes": 3276,
           "id": "cargo-test-identity",
           "jobs": 3,
-          "cpu": 3,
           "memoryMegabytes": 6144,
-          "fixedMegabytes": 1109,
-          "floorMegabytes": 2048
+          "version": 1
         }
       }
     }

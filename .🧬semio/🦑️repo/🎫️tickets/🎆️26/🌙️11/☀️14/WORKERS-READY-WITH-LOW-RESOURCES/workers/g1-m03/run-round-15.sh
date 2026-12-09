@@ -26,7 +26,7 @@ while [ "$k" -le 12 ]; do
         fp=$(footprint -p "$p" 2>/dev/null | grep -m1 -i 'footprint' | sed 's/^ *//' | cut -c1-120)
         last=$(tail -n 600 "$slog" 2>/dev/null | grep -E 'Reading the project graph slice|graph: plan stage|Graph: Plan-Stufe|^graph: ' | tail -1 | cut -c1-220)
         echo "$ts pid=$p rss=${rssmb}MB footprint=[$fp] last=[$last]" >> "$out"
-        if [ "$rssmb" -gt 4096 ] && [ "$sampled" = 0 ]; then sampled=1; sample "$p" 5 -file "$out.sample-$ts.txt" >/dev/null 2>&1 & fi
+        if [ "$rssmb" -gt 4096 ] && [ "$sampled" = 0 ]; then sampled=1; sample "$p" 5 -file "$out.sample-$(printf %s "$ts" | tr -d :).txt" >/dev/null 2>&1 & fi
       else echo "$ts no slice worker" >> "$out"; fi
       sleep 5
     done

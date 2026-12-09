@@ -168,17 +168,24 @@
           "required": [
             "lane",
             "fullVerifySeconds",
+            "materializationBudget",
             "maximumRounds",
             "changelogKeep",
             "fullChangelogThreshold",
             "lockWaitSeconds",
-            "pendingSeconds"
+            "queueSuffix",
+            "queueStaleSeconds",
+            "queuePollMilliseconds"
           ],
           "properties": {
             "lane": {
               "type": "string"
             },
             "fullVerifySeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "materializationBudget": {
               "type": "integer",
               "minimum": 1
             },
@@ -198,7 +205,15 @@
               "type": "integer",
               "minimum": 1
             },
-            "pendingSeconds": {
+            "queueSuffix": {
+              "type": "string",
+              "minLength": 1
+            },
+            "queueStaleSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "queuePollMilliseconds": {
               "type": "integer",
               "minimum": 1
             }

@@ -64,6 +64,11 @@ export function inputActionWithWindowV1(action: ShellInputActionV1, windowId: st
   return { ...action, provenance: { ...action.provenance, windowId, origin: action.provenance?.origin ?? "user", causedBy: action.provenance?.causedBy ?? null } };
 }
 
+/** 🔏️ The one dispatcher every control inside a window's body or chrome (rail, utility bar, engagement, measures, media transport) emits through: each input is stamped with that window's own id, so the focused window never claims it. Window-less global commands keep the bare dispatcher. */
+export function windowOwnedDispatchV1<Rest extends readonly unknown[], Out>(dispatch: (action: ShellInputActionV1, ...rest: Rest) => Out, windowId: string): (action: ShellInputActionV1, ...rest: Rest) => Out {
+  return (action, ...rest) => dispatch(inputActionWithWindowV1(action, windowId), ...rest);
+}
+
 /** 🧭️ Control ownership precedes explicit chrome targets and the currently focused window. */
 export function inputActionWindowV1(action: ShellInputActionV1, focusedWindowId: string | null): string | null {
   const args = action.args as { windowId?: unknown } | null | undefined;
@@ -98,6 +103,7 @@ export type InputRefusalReasonV1 =
   | "mutation-rejected"
   | "dispatch-failed"
   | "not-applied"
+  | "completion-unconfirmed"
   | "catching-up";
 
 /** 🧾️ Exact native terminal identity for one committed document mutation. Decimal strings preserve
@@ -136,6 +142,7 @@ export const INPUT_REFUSAL_RETRYABLE_V1: Readonly<Record<InputRefusalReasonV1, b
   "mutation-rejected": false,
   "dispatch-failed": true,
   "not-applied": true,
+  "completion-unconfirmed": false,
   "catching-up": true,
 };
 
@@ -154,6 +161,7 @@ export const INPUT_REFUSAL_NOTIFIED_V1: Readonly<Record<InputRefusalReasonV1, bo
   "mutation-rejected": true,
   "dispatch-failed": true,
   "not-applied": true,
+  "completion-unconfirmed": true,
   "catching-up": true,
 };
 
@@ -203,6 +211,11 @@ export function inputRefusedV1(inputSeq: number, reason: InputRefusalReasonV1, d
     ...(diagnostic === undefined ? {} : { diagnostic }),
     ...(draftDisposition === undefined ? {} : { draftDisposition }),
   };
+}
+
+/** 🧾️ A refusal detail that keeps the fault's own message next to its code, so a ledger line says what the operation waited on instead of only the code. */
+export function faultRefusalDetailV1(code: string, message: string | undefined): string {
+  return message === undefined || message.length === 0 || message === code ? code : `${code}: ${message}`;
 }
 
 /** 🗣️ One plain console line per refusal — never `[TRACE]`-gated, so a swallowed click is greppable. */
@@ -282,6 +295,7 @@ function freshRefusalCounts(): Record<InputRefusalReasonV1, number> {
     "mutation-rejected": 0,
     "dispatch-failed": 0,
     "not-applied": 0,
+    "completion-unconfirmed": 0,
     "catching-up": 0,
   };
 }
@@ -426,6 +440,7 @@ export const INPUT_REFUSAL_LABELS_V1: Readonly<Record<InputRefusalReasonV1, Inpu
   "view-state-unresolved": { en: "That window is no longer open.", de: "Dieses Fenster ist nicht mehr geöffnet." },
   "mutation-rejected": { en: "The change was rejected.", de: "Die Änderung wurde abgelehnt." },
   "dispatch-failed": { en: "The input could not be delivered.", de: "Die Eingabe konnte nicht zugestellt werden." },
+  "completion-unconfirmed": { en: "The app has not confirmed completion. Check the result before trying again.", de: "Die App hat den Abschluss noch nicht bestätigt. Bitte prüfe das Ergebnis vor einem erneuten Versuch." },
   "not-applied": { en: "Not applied — the document is reopening. Try again.", de: "Nicht angewendet — das Dokument wird neu geöffnet. Bitte erneut versuchen." },
   "catching-up": { en: "Not applied — the document is still catching up with the hub. Try again in a moment.", de: "Nicht angewendet — das Dokument gleicht sich noch mit dem Hub ab. Bitte gleich erneut versuchen." },
 };

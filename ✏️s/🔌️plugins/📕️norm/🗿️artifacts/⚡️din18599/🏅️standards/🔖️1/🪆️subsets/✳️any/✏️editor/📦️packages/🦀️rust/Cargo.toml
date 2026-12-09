@@ -44,14 +44,6 @@ name = "mode"
 path = "../../🧪️tests/🎭️mode/🦀️.rs"
 
 [[test]]
-name = "checks"
-path = "../../🧪️tests/✅️checks/🦀️.rs"
-
-[[test]]
-name = "outliner"
-path = "../../🧪️tests/🌲️outliner/🦀️.rs"
-
-[[test]]
 name = "diagrams"
 path = "../../🧪️tests/📈️diagrams/🦀️.rs"
 
@@ -60,12 +52,16 @@ name = "viewport"
 path = "../../🧪️tests/🧊️viewport/🦀️.rs"
 
 [[test]]
-name = "properties"
-path = "../../🧪️tests/🧾️properties/🦀️.rs"
+name = "standard"
+path = "../../🧪️tests/🧰️standard/🦀️.rs"
 
 [[test]]
 name = "panels"
 path = "../../🧪️tests/📌️panels/🦀️.rs"
+
+[[test]]
+name = "handcrafted"
+path = "../../🧪️tests/🖐️handcrafted/🦀️.rs"
 
 [[test]]
 name = "history-law"

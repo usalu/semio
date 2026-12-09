@@ -6,6 +6,7 @@
  "peakMiB": 668,
  "secondPeakMiB": 567,
  "blockerMiB": 1200,
+ "earlyGrowth": { "grantMiB": 2048, "peakMiB": 3000, "overheadMiB": 912, "progressMilliseconds": 38000 },
  "cases": [
   { "name": "the host grants growth that still leaves the unit short", "growth": "short" },
   { "name": "the host never answers the growth", "growth": "silent" },

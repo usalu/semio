@@ -22,7 +22,7 @@ best (a first submission of a quiz raises it); ``lastActivity`` is the last subm
 badges are those the counted runs earned.
 
 @see ../../🧬️schema/🔣️.json
-@see ../../🧫️fixtures/🏆️leaderboard/🔣️.json
+@see ../🧫️fixtures/🏆️leaderboard/🔣️.json
 """
 
 # region 🔖️Imports

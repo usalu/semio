@@ -1,4 +1,4 @@
-//! 🔺️ `remove-product` — sparse diff construction; the derived `catalog.index` follows in `Vdi3805Diff::apply`.
+//! 🔺️ `remove-product` — sparse diff construction.
 
 use crate::remove_product::RemoveProduct;
 use semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot;

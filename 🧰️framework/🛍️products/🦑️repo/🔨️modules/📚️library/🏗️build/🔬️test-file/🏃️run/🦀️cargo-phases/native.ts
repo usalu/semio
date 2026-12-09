@@ -7,6 +7,7 @@ import {checkScriptInvocation,type ScriptInvocation} from "../../../../../../../
 import {runRepositoryCommand} from "../../../../🏃️process/🎛️owned-execution/🟦️.ts";
 import {observeCargoTestStartV1} from "./🟦️.ts";
 import wire from "./🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const port=wire.definitions.Port.const,verdictPort=wire.definitions.VerdictPort.const;
 export const CARGO_PHASE_REQUEST_ENVIRONMENT_V1=port.request;
@@ -18,13 +19,13 @@ async function readVerdict(file:string):Promise<NativeCargoVerdictV1>{
  const handle=await open(file,"r");
  try{
   const maximum=verdictPort.maximumBytes,buffer=Buffer.alloc(maximum+1),facts=await handle.stat();
-  if(!facts.isFile()||facts.size===0||facts.size>maximum)throw Error("Invalid native Cargo test verdict");
+  if(!facts.isFile()||facts.size===0||facts.size>maximum)throw refuseBuildV1("invalid","test-file.invalid-native-cargo-test-verdict");
   const {bytesRead}=await handle.read(buffer,0,buffer.length,0);
-  if(bytesRead!==facts.size)throw Error("Invalid native Cargo test verdict");
+  if(bytesRead!==facts.size)throw refuseBuildV1("invalid","test-file.invalid-native-cargo-test-verdict");
   const document=JSON.parse(buffer.toString("utf8",0,bytesRead)) as Partial<NativeCargoVerdictV1>|null;
   const counts=document?.counts,validCount=(value:unknown):value is number=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
   if(document?.version!==1||Object.keys(document).length!==2
-    ||counts!==null&&(!counts||Object.keys(counts).length!==2||!validCount(counts.pass)||!validCount(counts.fail)))throw Error("Invalid native Cargo test verdict");
+    ||counts!==null&&(!counts||Object.keys(counts).length!==2||!validCount(counts.pass)||!validCount(counts.fail)))throw refuseBuildV1("invalid","test-file.invalid-native-cargo-test-verdict");
   return {version:1,counts};
  }finally{await handle.close();}
 }

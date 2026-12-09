@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 🗜️ The authored numbers of the packed row form: its version, the length from which a repeated string is pooled and the key of a pool reference.
@@ -62,7 +63,7 @@ export function packRowListsV1(lists:readonly (readonly PackedRowV1[])[],extras:
  const packer=createRowPackerV1(policy);for(const list of lists)packer.add(list);return packer.finish(extras);
 }
 
-const refused=(reason:string):never=>{throw new Error("Packed rows refused: "+reason);};
+const refused=(reason:string):never=>{throw refuseBuildV1("failed","graph-state.packed-rows-refused",{reason:String(reason)});};
 const expand=(value:unknown,pool:readonly string[],key:string):unknown=>{
  if(Array.isArray(value))return value.map(item=>expand(item,pool,key));
  if(!isObject(value))return value;

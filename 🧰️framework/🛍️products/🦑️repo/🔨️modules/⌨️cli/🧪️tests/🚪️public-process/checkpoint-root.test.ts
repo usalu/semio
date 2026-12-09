@@ -38,7 +38,7 @@ test("a workspace reads only checkpoints from its own history", () => {
         writeFileSync(join(root, "📋️project.json"), "{}");
         history(parent, fixture.ancestorTitle);
         const checkpoints = () => {
-            const result = Bun.spawnSync([program, "--lang=en", "--repo", root, "--json", "tree", "monorepo", "--only-checkpoint"], { cwd: root, timeout: 10000 });
+            const result = Bun.spawnSync([program, "--language=en", "--repo", root, "--json", "tree", "monorepo", "--only-checkpoint"], { cwd: root, timeout: 10000 });
             expect(result.exitCode).toBe(0);
             const ids: string[] = [];
             function visit(node: TreeNode) {

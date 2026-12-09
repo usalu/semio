@@ -35,7 +35,7 @@ mod tests {
     #[test]
     fn exact_replacement_and_cancellation_preserve_the_verdict() {
         let data: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/verdict.json")).unwrap();
-        let parent = std::path::PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").unwrap());
+        let parent = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
         fs::create_dir_all(&parent).unwrap();
         let root = parent.join(format!("atomic-verdict-{}", std::process::id()));
         fs::create_dir(&root).unwrap();

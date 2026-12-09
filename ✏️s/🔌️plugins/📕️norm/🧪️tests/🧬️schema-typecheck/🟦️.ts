@@ -1,12 +1,12 @@
 /** 🧬️ Every norm artifact schema, mutation aggregate and SQLite projection compiles with its actual TypeScript dependency closure. */
 import { expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 import vectors from "../🧫️fixtures/🧬️schema-typecheck/🔣️.json" with { type: "json" };
 
 const artifacts = join(import.meta.dir, "../../🗿️artifacts");
-const owners = readdirSync(artifacts, { withFileTypes: true }).filter(row => row.isDirectory());
+const owners = readdirSync(artifacts, { withFileTypes: true }).filter(row => row.isDirectory() && existsSync(join(artifacts, row.name, "🏅️standards")));
 const roots = owners.flatMap(row => {
   const root = join(artifacts, row.name, "🏅️standards/🔖️1/🪆️subsets/✳️any");
   return [...vectors.facets.map(facet => join(root, "🧬️schema", facet, "🟦️.ts")), ...vectors.sourceFacets.map(facet => join(root, facet))];
@@ -25,7 +25,7 @@ function assertDiagnostics(rows: readonly ts.Diagnostic[]): void {
 }
 
 test("all norm schema and SQLite roots enter the compiler", () => {
-  expect(owners).toHaveLength(vectors.expectedArtifacts);
+  expect(owners.map(owner => owner.name).sort()).toEqual([...vectors.expectedArtifacts].sort());
   expect(roots).toHaveLength(vectors.expectedRoots);
   assertDiagnostics([...program.getConfigFileParsingDiagnostics(), ...program.getOptionsDiagnostics(), ...program.getGlobalDiagnostics()]);
 }, 120000);

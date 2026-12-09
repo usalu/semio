@@ -7,7 +7,8 @@
 import { type Implementation, IMPLEMENTATIONS } from "../../../../../📦️packages/🟦️typescript/🧪️test/🔌️adapter/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { getSemioRoot, type Taxonomy } from "../../📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
+import { getSemioRoot } from "../../📚️library/🗂️workspaces/🧬️metadata/🟦️.ts";
+import type { Taxonomy } from "../../📚️library/🔍️discovery/📑️taxonomy-document/🟦️.ts";
 //#endregion 🔌️Adapters
 
 //#region 🔣️Contract

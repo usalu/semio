@@ -33,5 +33,15 @@
     "flag": "--source-cut=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
     "variant": "gis2d",
     "accepted": false
+  },
+  {
+    "flag": "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "variant": "bim",
+    "accepted": true
+  },
+  {
+    "flag": "--source-cut=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "variant": "bim",
+    "accepted": false
   }
 ]

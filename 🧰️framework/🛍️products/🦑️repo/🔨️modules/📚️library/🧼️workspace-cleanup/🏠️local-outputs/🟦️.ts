@@ -33,18 +33,6 @@ export function decideLocalOutputRemovalV1(input:LocalOutputDecisionInputV1,poli
  return input.idleMs>=limit?{allow:true,reason}:{allow:false,reason:"recent"};
 }
 
-export type LocalOutputTrimInputV1=Readonly<{status:LocalOutputStatusV1;holders:readonly number[]|null;idleMs:number;folderBytes:number;pressure:boolean}>;
-
-/** ✂️ The trim table, pure: an entry of a ticket's output folder (a lane folder or a file) may go while the whole folder is over `openCapBytes`, the ticket is readable, nothing holds the entry (a holder that cannot be determined holds it) and the entry rested for `openEntryIdleMilliseconds` (`pressureIdleMilliseconds` on a short volume). The folder itself never goes as a whole while its ticket is open: that stays `decideLocalOutputRemovalV1`.
- * @see ./🧪️tests/🟦️.ts */
-export function decideLocalOutputTrimV1(input:LocalOutputTrimInputV1,policy:typeof LOCAL_OUTPUT_POLICY_V1=LOCAL_OUTPUT_POLICY_V1):LocalOutputDecisionV1{
- if(input.status==="unknown")return{allow:false,reason:"unknown-ticket"};
- if(input.folderBytes<=policy.openCapBytes)return{allow:false,reason:"under-cap"};
- if(input.holders===null)return{allow:false,reason:"holders-unknown"};
- if(input.holders.length>0)return{allow:false,reason:"held"};
- return input.idleMs>=(input.pressure?policy.pressureIdleMilliseconds:policy.openEntryIdleMilliseconds)?{allow:true,reason:"trim"}:{allow:false,reason:"recent"};
-}
-
 /** 🗣️ One text of the catalog in one language or both joined by ` / `. */
 export function localOutputTextV1(key:string,values:Record<string,string|number>,language:LocalOutputLanguageV1="both"):string{
  const one=(lang:"en"|"de")=>handleTextV1(LOCAL_OUTPUT_TEXTS_V1,key,lang,values);

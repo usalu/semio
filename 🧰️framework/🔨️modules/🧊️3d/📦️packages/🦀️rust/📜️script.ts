@@ -1,8 +1,7 @@
 
-import{createIssuedResourceControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve } from "node:path";
-import { readCargoTestPolicyV1, runAdmittedCargoLintV1 as runCargoLintV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runNativeCargoLintV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 
 import { BundleScript, ScriptRouter } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -32,8 +31,7 @@ class BenchScript extends BundleScript {
 /** 🧹️Zero-warning clippy gate: `cargo clippy -p <each 3d package> --all-targets -- -D warnings`. */
 class LintScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
-    await runCargoLintV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:SEMIO_FRAMEWORK_3D_PACKAGES,cwd:this.root,extraArgs:segments},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoLintV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:SEMIO_FRAMEWORK_3D_PACKAGES,cwd:this.root,extraArgs:segments});
   }
 }
 

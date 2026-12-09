@@ -12,6 +12,26 @@ use std::rc::Rc;
 use std::sync::{Arc,atomic::{AtomicBool,Ordering}};
 use std::task::{Context, Poll, RawWaker, RawWakerVTable, Waker};
 
+thread_local! {
+    static EXECUTOR_STRIDE: std::cell::Cell<semio_framework_job::ClockStride> = const { std::cell::Cell::new(semio_framework_job::ClockStride::new()) };
+}
+
+/// 🪜️ One executor pass's deadline: the pass checks it per unit, but the clock is read for real only about once per [`semio_framework_job::ClockStride::TARGET_READ_INTERVAL_US`] of work (a WASI clock host call per unit was 28% of a shard worker), so the pass overshoots its deadline by at most that plus one unit. The calibrated stride is carried to the next pass through the thread.
+struct PassDeadline(semio_framework_job::InstantDeadline);
+impl PassDeadline {
+    fn new(deadline: std::time::Instant) -> Self {
+        Self(semio_framework_job::InstantDeadline::new(deadline, EXECUTOR_STRIDE.with(std::cell::Cell::get)))
+    }
+    fn reached(&mut self) -> bool {
+        self.0.reached()
+    }
+}
+impl Drop for PassDeadline {
+    fn drop(&mut self) {
+        EXECUTOR_STRIDE.with(|stride| stride.set(self.0.stride()));
+    }
+}
+
 /// 🪪️ Stable slot index — reused across `poll` calls for as long as the task stays parked, so a
 /// `RequestRegistry` completion or a fired timer can `wake()` it by id without walking a list.
 pub type TaskId = u64;
@@ -171,7 +191,8 @@ impl ReactorExecutor {
     pub fn run_until_deadline(&self, maximum_units: usize, maximum_bytes: usize, deadline: std::time::Instant) -> bool {
         let mut remaining_units = maximum_units;
         let mut remaining_bytes = maximum_bytes;
-        while remaining_units != 0 && std::time::Instant::now() < deadline {
+        let mut pass = PassDeadline::new(deadline);
+        while remaining_units != 0 && !pass.reached() {
             let (index, generation, authority, closing, mut task) = {
                 let mut inner = self.inner.borrow_mut();
                 if inner.live == 0 || inner.slots.is_empty() {
@@ -611,8 +632,9 @@ impl ColdFutureExecutor {
     /// `turn-status::more-work`, not `idle`). Returns whether any task is still alive (ready or
     /// parked) when it returns.
     pub fn run_until_deadline(&self, maximum_fuel: u32, deadline: std::time::Instant) -> bool {
+        let mut pass = PassDeadline::new(deadline);
         for _ in 0..maximum_fuel {
-            if std::time::Instant::now() >= deadline {
+            if pass.reached() {
                 break;
             }
             let Some(ticket) = self.inner.borrow_mut().pop_ready() else {

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { refuseBuildV1 } from "../🏗️build/📖️texts/🟦️.ts";
 
 /** 🤖️ The headless agent clients whose MCP configuration file is derived from the root dashboard declaration.
  * @see ../../🎛️dashboard/🧬️schema/🎮️registry/🔣️.json `#/$defs/AgentClientId` */
@@ -83,7 +84,7 @@ export function mcpServersOf(tools: readonly DeclaredTool[]): Readonly<Record<Ag
       }
       const { words, env } = toolProcess(tool, options.parameters ?? {});
       const [command, ...args] = words;
-      if (!command) throw new Error(`[agents] tool ${tool.id}: empty command`);
+      if (!command) throw refuseBuildV1("failed","clients.agents-tool-empty-command",{id:String(tool.id)});
       servers[client as AgentClient].push({ name: tool.mcp.server, command, args, ...(Object.keys(env).length > 0 ? { env } : {}), ...(defaultToolsApprovalMode ? { defaultToolsApprovalMode } : {}) });
     }
   }

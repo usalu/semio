@@ -1,0 +1,81 @@
+import{fleetCollectBothV1,FLEET_COLLECT_POLICY_V1,type FleetCollectClassOutcomeV1,type FleetCollectItemV1,type FleetCollectKeptV1}from"../🟦️.ts";
+import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+import{nativeImageHostFloorBytesV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import{machineHostReserveV1,machinePolicyV1}from"../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
+
+const I=FLEET_COLLECT_POLICY_V1.cacheImages;
+
+/** 🖼️ The declared rule of the cache-image class: the arguments of the repository's own cache collection, the partitions whose image can be oversize, the image file and the longest run. */
+export const CACHE_IMAGE_POLICY_V1=I;
+/** 🖼️ One image that is larger than its platform returns freed blocks from: its partition and the host bytes its backing file holds; retiring it whole gives all of them back, evicting inside it gives none. */
+export type CacheImageOversizeV1=Readonly<{partition:string;bytes:number}>;
+/** 🖼️ What the class asks of the machine: the host volume (`null` = unreadable), the oversize images, the worker's `repo` and the start of one child that ends with its exit code and the tail of its output. */
+/** 🔬️ One retired image that still holds host blocks: attached (its device and image path) or deleted while a process holds it open (the command and its process id). */
+export type CacheImageHolderV1=Readonly<{partition:string;kind:"attached"|"held";detail:string}>;
+/** 🔬️ The attached images whose image path lies under one of the directories (`hdiutil info` text: an `image-path` line opens a block that lists its `/dev/disk` devices until the next separator). Pure.
+ * @see ../🧪️tests/🖼️cache-images/🟦️.ts */
+export function cacheImageAttachedV1(text:string,directories:Readonly<Record<string,string>>):readonly CacheImageHolderV1[]{
+ const rows:CacheImageHolderV1[]=[];let path:string|undefined,devices:string[]=[];
+ const close=()=>{if(path!==undefined){const hit=Object.entries(directories).find(([,directory])=>path!.startsWith(directory.endsWith("/")?directory:directory+"/"));if(hit)rows.push({partition:hit[0],kind:"attached",detail:`${path} (${devices.join(", ")||"no device"})`});}path=undefined;devices=[];};
+ for(const line of text.split("\n")){
+  if(line.startsWith("====")){close();continue;}
+  const image=/^image-path\s*:\s*(.+)$/.exec(line);if(image){path=image[1]!.trim();continue;}
+  const device=/^(\/dev\/disk\d+)\b/.exec(line);if(device&&path!==undefined&&!devices.includes(device[1]!))devices.push(device[1]!);
+ }
+ close();return rows;
+}
+/** 🔬️ The processes that hold an image file open after it was deleted (`lsof -nP +L1` text: command, process id and the name of a row whose name has the image file and its deleted mark). Pure. */
+export function cacheImageHeldV1(text:string,directories:Readonly<Record<string,string>>,imageName:string):readonly CacheImageHolderV1[]{
+ const rows:CacheImageHolderV1[]=[];
+ for(const line of text.split("\n")){
+  const cells=line.trim().split(/\s+/);if(cells.length<10||!/^\d+$/.test(cells[1]!))continue;
+  const name=cells.slice(9).join(" "),hit=Object.entries(directories).find(([,directory])=>name.startsWith(directory.endsWith("/")?directory:directory+"/")&&name.includes("/"+imageName));
+  if(hit)rows.push({partition:hit[0],kind:"held",detail:`${cells[0]} ${cells[1]} ${name}`});
+ }
+ return rows;
+}
+export interface CacheImagePortsV1{
+ volume():Readonly<{freeBytes:number;totalBytes:number}>|null;
+ oversize():readonly CacheImageOversizeV1[];
+ repo():string|undefined;
+ holders?(partitions:readonly string[]):readonly CacheImageHolderV1[];
+ exists?(path:string):boolean;
+ start(program:string,args:readonly string[],environment:NodeJS.ProcessEnv,signal:AbortSignal):Promise<Readonly<{code:number|null;tail:string}>>;
+}
+
+/** 🖼️ The free bytes the host volume must keep, derived from the volume itself (the larger of the machine budget's reserve and the volume-scaled host floor of the image shard protocol, so the collection starts at the same free space at which a lane image is refused), so a 256 GB worker is judged by its disk and never by a number made for a larger one. Pure.
+ * @see ../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts */
+export const cacheImageReserveBytesV1=(totalBytes:number):number=>Math.max(machineHostReserveV1(machinePolicyV1(),totalBytes),nativeImageHostFloorBytesV1(totalBytes));
+
+/** 🖼️ How many host bytes the host volume lacks to its reserve: nothing at or above it. Pure. */
+export const cacheImageMissingBytesV1=(volume:Readonly<{freeBytes:number;totalBytes:number}>):number=>Math.max(0,cacheImageReserveBytesV1(volume.totalBytes)-volume.freeBytes);
+
+/** 🖼️ The collector of the class `cache-images`: the one thing the other classes cannot do, giving host blocks of the cache images back. The classes `unit-cache` and `content-store` evict inside an image; a fixed image larger than the limit its platform returns freed blocks from never gives them to the host, so a full disk stays full. While the host volume has at least its reserve this class keeps everything (`host-free-enough`). Below it, a run starts the worker's own `repo cache gc` (whole collection: the retirement of every oversize image with the bounded wait for a quiet moment, the eviction of stale lanes, targets and incremental sessions, the return of freed blocks), bounded and cancelled with the request, and answers the bytes the host volume gained; a dry run starts nothing and answers the host bytes of the oversize images that a run would give back.
+ * @see ../🧪️tests/🖼️cache-images/🟦️.ts */
+export async function collectCacheImagesV1(root:string,ports:CacheImagePortsV1,input:Readonly<{dryRun:boolean;signal:AbortSignal;report(line:string):void;environment:NodeJS.ProcessEnv}>):Promise<FleetCollectClassOutcomeV1>{
+ const before=ports.volume();
+ if(before===null)throw Error("the host volume cannot be read / das Hostvolume ist nicht lesbar");
+ const missing=cacheImageMissingBytesV1(before),reserve=cacheImageReserveBytesV1(before.totalBytes);
+ if(missing===0)return{bytes:0,kept:[{reason:"host-free-enough",count:1,bytes:0}]};
+ input.report(fleetCollectBothV1("item.cache-images-pressure",{free:formatDiskBytesV1(before.freeBytes),missing:formatDiskBytesV1(missing),reserve:formatDiskBytesV1(reserve)}));
+ const oversize=ports.oversize(),items:FleetCollectItemV1[]=oversize.map(row=>({path:row.partition,bytes:row.bytes,reason:"oversize-image"})).sort((first,second)=>second.bytes-first.bytes||(first.path<second.path?-1:1));
+ if(input.dryRun)return{bytes:oversize.reduce((sum,row)=>sum+row.bytes,0),items};
+ const repo=ports.repo();
+ if(repo===undefined)throw Error("no repo binary on this worker / kein repo-Programm auf diesem Worker");
+ const startedAt=Date.now(),done=await ports.start(repo,I.arguments,{...input.environment,SEMIO_WORKSPACE_ROOT:root,SEMIO_LANGUAGE:"en"},input.signal);
+ input.report(done.tail);
+ if(done.code!==0)throw Error(`cache collection ended with ${done.code}: ${done.tail.slice(-300)}`);
+ const after=ports.volume(),gained=after===null?0:Math.max(0,after.freeBytes-before.freeBytes);
+ input.report(fleetCollectBothV1("item.cache-images-done",{bytes:formatDiskBytesV1(gained)}));
+ const holders=oversize.length>0?ports.holders?.(oversize.map(row=>row.partition))??[]:[];
+ const remaining=new Map(ports.oversize().map(row=>[row.partition,row.bytes] as const)),retired=oversize.filter(row=>(remaining.get(row.partition)??0)<row.bytes);
+ input.report(fleetCollectBothV1("item.cache-images-evidence",{before:formatDiskBytesV1(before.freeBytes),after:after===null?"?":formatDiskBytesV1(after.freeBytes),retired:retired.map(row=>`${row.partition} ${formatDiskBytesV1(row.bytes)}`).join(", ")||"-",held:String(holders.length)}));
+ const heldItems:FleetCollectItemV1[]=holders.filter(row=>row.kind!=="attached"||ports.exists===undefined||!ports.exists(row.detail.split(" (")[0]!)).map(row=>({path:`${row.partition}: ${row.detail}`,bytes:oversize.find(item=>item.partition===row.partition)?.bytes??0,reason:row.kind==="attached"?"retired-image-attached":"retired-image-held"}));
+ const stillItems:FleetCollectItemV1[]=oversize.filter(row=>(remaining.get(row.partition)??0)>=row.bytes).map(row=>({path:row.partition,bytes:remaining.get(row.partition)??row.bytes,reason:"oversize-image-remains"}));
+ const factItem:FleetCollectItemV1={path:`host free ${before.freeBytes} -> ${after===null?"unreadable":after.freeBytes} bytes; retired ${retired.map(row=>row.partition).join(",")||"-"}; collection exit ${done.code}, ${Date.now()-startedAt} ms, ${done.tail.length} output characters`,bytes:gained,reason:"host-free-measured"};
+ const whys:FleetCollectItemV1[]=done.tail.split("\n").map(line=>line.split(" / ")[0]!.trim()).filter(line=>/^(Oversize image \S+ kept|Image \S+ not refreshed)/.test(line)).slice(0,8).map(line=>({path:line,bytes:0,reason:"retirement-deferred"}));
+ const orphans:FleetCollectItemV1[]=done.tail.split("\n").map(line=>line.split(" / ")[0]!.trim()).filter(line=>/^(Detached the orphan image|Orphan image \S+ .*kept|Removed the orphan state root|Orphan state root \S+ kept)/.test(line)).slice(0,24).map(line=>({path:line,bytes:0,reason:line.startsWith("Detached")?"orphan-image-detached":line.startsWith("Removed")?"orphan-state-root-removed":line.startsWith("Orphan state")?"orphan-state-root-kept":"orphan-image-kept"}));
+ const spoken:FleetCollectItemV1[]=done.tail.split("\n").map(line=>line.split(" / ")[0]!.trim()).filter(line=>line!==""&&!whys.some(row=>row.path===line)&&!orphans.some(row=>row.path===line)).slice(-6).map(line=>({path:line,bytes:0,reason:"retirement-deferred"}));
+ const keptItems=[factItem,...stillItems,...orphans,...whys,...spoken,...heldItems],kept:FleetCollectKeptV1[]=[...new Set(keptItems.map(row=>row.reason))].filter(reason=>reason!=="host-free-measured"&&reason!=="retirement-deferred").map(reason=>({reason,count:keptItems.filter(row=>row.reason===reason).length,bytes:keptItems.filter(row=>row.reason===reason).reduce((sum,row)=>sum+row.bytes,0)}));
+ return{bytes:gained,kept,keptItems,items:retired.map(row=>({path:row.partition,bytes:row.bytes,reason:"oversize-image"}))};
+}

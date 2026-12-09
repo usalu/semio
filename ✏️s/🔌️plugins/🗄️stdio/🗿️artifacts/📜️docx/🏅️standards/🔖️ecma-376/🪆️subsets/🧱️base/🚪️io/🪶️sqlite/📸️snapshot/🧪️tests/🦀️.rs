@@ -59,6 +59,14 @@ fn fixture()->DocxSnapshot{
  <DocxSnapshot as semio_framework_value::FromValue>::from_value(value).expect("complete authored native DOCX fixture")
 }
 #[test]
+fn sqlite_snapshot_docx_standalone_pack_decode_needs_no_caller_work_loan(){
+ let snapshot=fixture();
+ let bytes=<DocxSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&snapshot);
+ let restored=<DocxSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&bytes).expect("standalone DOCX pack decode");
+ assert_eq!(restored,snapshot);assert_eq!(<DocxSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&restored),bytes);
+ restored.retire_sqlite_snapshot();snapshot.retire_sqlite_snapshot();
+}
+#[test]
 fn sqlite_snapshot_docx_closed_fixture_position_preserves_exact_unsigned_domain(){
  assert_eq!(fixture_position_u64("0"),Some(0));
  assert_eq!(fixture_position_u64("18446744073709551615"),Some(u64::MAX));

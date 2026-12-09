@@ -6,7 +6,9 @@ import {fileURLToPath} from "node:url";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import fixture from "./🔣️.json" with {type:"json"};
-import {breakRetryV1,cargoFingerprintV1,cargoSelectionV1,commandFingerprintV1,planFingerprintV1,runScheduledInvocationV1,runThroughBreaksV1,scheduledKeyV1} from "../../../🧭️invocation/🗓️schedule/🟦️.ts";
+import {breakRetryV1,cargoFingerprintV1,cargoSelectionV1,commandFingerprintV1,planFingerprintV1,runScheduledInvocationV1,FollowerRerunsExhaustedV1,runThroughBreaksV1,machineWideFollowV1,scheduledKeyV1} from "../../../🧭️invocation/🗓️schedule/🟦️.ts";
+import {staleImplementationV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {staleImplementationOfV1} from "../../../🧷️format-stamps/🟨️.mjs";
 import {SCHEDULER_POLICY_V1,schedulerTextV1,type SchedulerPolicyV1} from "../../🟦️.ts";
 import {createFileSchedulerStoreV1} from "../../💾️store/🟦️.ts";
 import {runRepoInvocationV1} from "../../../🧭️invocation/🏃️run/🟦️.ts";
@@ -65,9 +67,9 @@ test("two launchers of one build with different languages and tree revisions run
  try{
   const store=createFileSchedulerStoreV1(directory,policyOf,{host:()=>({budgetMegabytes:100000})}),environment={HOME:directory,SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,first:string[]=[],second:string[]=[];let runs=0;
   const work=async(context:{progress:(p:{phase:string;done:number;total:number})=>void})=>{runs++;context.progress({phase:"compile",done:1,total:3});await new Promise(resolve=>setTimeout(resolve,300));};
-  const a=runScheduledInvocationV1({args:["run","core:build","--lang=en"],fingerprint:"f".repeat(64),workspace:"w",environment:{...environment},write:line=>first.push(line),work,store});
+  const a=runScheduledInvocationV1({args:["run","core:build","--language=en"],fingerprint:"f".repeat(64),workspace:"w",environment:{...environment},write:line=>first.push(line),work,store});
   await new Promise(resolve=>setTimeout(resolve,30));
-  const b=runScheduledInvocationV1({args:["run","core:build","--lang","en","--json"],fingerprint:"f".repeat(64),workspace:"w",environment:{...environment},write:line=>second.push(line),work,store});
+  const b=runScheduledInvocationV1({args:["run","core:build","--language","en","--json"],fingerprint:"f".repeat(64),workspace:"w",environment:{...environment},write:line=>second.push(line),work,store});
   expect(await Promise.all([a,b])).toMatchObject([{exit:"ok",shared:false,ticket:expect.any(String)},{exit:"ok",shared:true,ticket:expect.any(String)}]);
   expect(runs).toBe(1);
   expect(second[0]).toBe(schedulerTextV1("en","joined"));expect(second.join("\n")).toContain(schedulerTextV1("en","watchProgress",{phase:"compile",done:1,total:3}));expect(first).toEqual([]);
@@ -80,7 +82,7 @@ test("a joined launcher takes the numeric exit code and the output location the 
   const store=createFileSchedulerStoreV1(directory,policyOf,{host:()=>({budgetMegabytes:100000})}),environment={HOME:directory,SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv;
   const ask=(work:()=>Promise<{code:number;output:string}>,extra:readonly string[])=>runScheduledInvocationV1({args:["run","core:build",...extra],fingerprint:"e".repeat(64),workspace:"w",environment:{...environment},write:()=>undefined,work,store});
   const slow=async()=>{await new Promise(resolve=>setTimeout(resolve,200));return{code:2,output:"/tmp/run-out"};};
-  const [first,second]=await Promise.all([ask(slow,["--lang=en"]),(async()=>{await new Promise(resolve=>setTimeout(resolve,30));return ask(slow,["--lang=en","--json"]);})()]);
+  const [first,second]=await Promise.all([ask(slow,["--language=en"]),(async()=>{await new Promise(resolve=>setTimeout(resolve,30));return ask(slow,["--language=en","--json"]);})()]);
   expect(first).toMatchObject({shared:false,code:2,output:"/tmp/run-out"});
   expect(second).toMatchObject({shared:true,exit:"ok",code:2,output:"/tmp/run-out"});
   const joined={kind:"joined" as const,exit:second.exit,code:second.code,output:second.output,jobId:second.jobId};
@@ -89,9 +91,21 @@ test("a joined launcher takes the numeric exit code and the output location the 
   expect(reportBuildCapacityJoinedV1(joined,line=>lines.push(line))).toBe(2);
   expect(lines.join("\n")).toContain("/tmp/run-out");expect(lines.join("\n")).toContain(schedulerTextV1("de","sharedOutput",{code:2,output:"/tmp/run-out"}));
   const failing=async()=>{await new Promise(resolve=>setTimeout(resolve,200));throw Object.assign(Error("exit 3"),{code:3});};
-  const [lost,watcher]=await Promise.allSettled([ask(failing as never,["--lang=en","--x"]),(async()=>{await new Promise(resolve=>setTimeout(resolve,30));return ask(failing as never,["--lang=en","--x","--json"]);})()]);
+  const [lost,watcher]=await Promise.allSettled([ask(failing as never,["--language=en","--x"]),(async()=>{await new Promise(resolve=>setTimeout(resolve,30));return ask(failing as never,["--language=en","--x","--json"]);})()]);
   expect(lost.status).toBe("rejected");expect(watcher.status).toBe("fulfilled");
   expect((watcher as PromiseFulfilledResult<{exit:string;code?:number}>).value).toMatchObject({exit:"failed",code:3});
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a joined launcher follows a readmitted leader: it restarts with the current implementation instead of failing with exit 1",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"single-flight-readmit-")),policyOf:SchedulerPolicyV1={...SCHEDULER_POLICY_V1,pollMs:5,heartbeatTimeoutMs:60000};
+ try{
+  const store=createFileSchedulerStoreV1(directory,policyOf,{host:()=>({budgetMegabytes:100000})}),environment={HOME:directory,SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,lines:string[]=[];
+  const ask=(write:(line:string)=>void,extra:readonly string[])=>runScheduledInvocationV1({args:["run","core:build",...extra],fingerprint:"d".repeat(64),workspace:"w",environment:{...environment},write,work:async()=>{await new Promise(resolve=>setTimeout(resolve,200));throw staleImplementationV1("fresh process admission");},store});
+  const [leader,follower]=await Promise.allSettled([ask(()=>undefined,["--language=en"]),(async()=>{await new Promise(resolve=>setTimeout(resolve,30));return ask(line=>lines.push(line),["--language=en","--json"]);})()]);
+  expect(leader.status).toBe("rejected");expect(staleImplementationOfV1((leader as PromiseRejectedResult).reason)).toBeDefined();
+  expect(follower.status).toBe("rejected");expect(staleImplementationOfV1((follower as PromiseRejectedResult).reason)).toBeDefined();
+  expect(lines).toContain(schedulerTextV1("en","leaderReadmitted"));
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
@@ -108,9 +122,9 @@ test("two launchers of repo run app:build at different tree revisions and in dif
   const store=createFileSchedulerStoreV1(join(directory,"queue"),policyOf,{host:()=>({budgetMegabytes:100000})}),environment=(language:string)=>({HOME:directory,SEMIO_BUILD_TOOL:"nx",SEMIO_LANGUAGE:language} as NodeJS.ProcessEnv);
   let revision=0,executed=0;const first=wired(directory,()=>"a".repeat(64),()=>String(++revision).padStart(64,"0")),lines:string[]=[];
   const execute=async()=>{executed++;await new Promise(resolve=>setTimeout(resolve,300));};
-  const a=runRepoInvocationV1({root:repository.root,args:["run","app:build","--lang=en"],environment:environment("en"),ports:first.ports,store,write:()=>undefined,execute});
+  const a=runRepoInvocationV1({root:repository.root,args:["run","app:build","--language=en"],environment:environment("en"),ports:first.ports,store,write:()=>undefined,execute});
   await new Promise(resolve=>setTimeout(resolve,40));
-  const b=runRepoInvocationV1({root:repository.root,args:["run","app:build","--lang=de","--agent=other"],environment:environment("de"),ports:first.ports,store,write:line=>lines.push(line),execute});
+  const b=runRepoInvocationV1({root:repository.root,args:["run","app:build","--language=de","--agent=other"],environment:environment("de"),ports:first.ports,store,write:line=>lines.push(line),execute});
   await Promise.all([a,b]);
   expect(executed).toBe(1);expect(lines.some(line=>line===schedulerTextV1("de","joined"))).toBe(true);
  }finally{rmSync(directory,{recursive:true,force:true});}
@@ -121,10 +135,10 @@ test("a build run through repo that fails while its inputs change is planned and
  try{
   const store=createFileSchedulerStoreV1(join(directory,"queue"),policyOf,{host:()=>({budgetMegabytes:100000})}),environment=()=>({HOME:directory,SEMIO_BUILD_TOOL:"nx",SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv),lines:string[]=[];
   let key=0,executed=0;const changing=wired(directory,()=>String(++key).repeat(64).slice(0,64),()=>"r".repeat(64));
-  await runRepoInvocationV1({root:repository.root,args:["run","app:build","--lang=en"],environment:environment(),ports:changing.ports,store,write:line=>lines.push(line),execute:async()=>{if(++executed===1)throw new Error("half edited file");}});
+  await runRepoInvocationV1({root:repository.root,args:["run","app:build","--language=en"],environment:environment(),ports:changing.ports,store,write:line=>lines.push(line),execute:async()=>{if(++executed===1)throw new Error("half edited file");}});
   expect(executed).toBe(2);expect(lines).toContain(schedulerTextV1("en","breakRetry",{seconds:0,attempt:1,max:policyOf.breakRetries}));
   executed=0;const stable=wired(directory,()=>"c".repeat(64),()=>"r".repeat(64));
-  await expect(runRepoInvocationV1({root:repository.root,args:["run","app:build","--lang=en"],environment:environment(),ports:stable.ports,store,write:()=>undefined,execute:async()=>{executed++;throw new Error("real failure");}})).rejects.toThrow("real failure");
+  await expect(runRepoInvocationV1({root:repository.root,args:["run","app:build","--language=en"],environment:environment(),ports:stable.ports,store,write:()=>undefined,execute:async()=>{executed++;throw new Error("real failure");}})).rejects.toThrow("real failure");
   expect(executed).toBe(1);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
@@ -273,4 +287,41 @@ test("the package selection of a cargo command line reads -p, --package, --works
  expect(cargoSelectionV1(["test","--workspace","--exclude","x","--exclude=y"])).toEqual({packages:[],workspace:true,excluded:["x","y"]});
  expect(cargoSelectionV1(["build","--all"]).workspace).toBe(true);
  expect(cargoSelectionV1(["check"])).toEqual({packages:[],workspace:false,excluded:[]});
+});
+
+test("a waiter reuses the machine-wide run only when the inputs it installed equal the current ones, else exactly one waiter runs again and the others join it",async()=>{
+ const expected=python() as unknown as {follows:Record<string,string>};
+ for(const row of fixture.follows)expect(machineWideFollowV1(row.installed??undefined,row.current),row.id).toBe(expected.follows[row.id]!);
+ const directory=mkdtempSync(join(tmpdir(),"single-flight-wide-")),policyOf:SchedulerPolicyV1={...SCHEDULER_POLICY_V1,pollMs:5,heartbeatTimeoutMs:60000};
+ try{
+  const store=createFileSchedulerStoreV1(directory,policyOf,{host:()=>({budgetMegabytes:100000})}),environment={HOME:directory,SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv;
+  const digests:string[]=[];let inputs="d1";
+  const ask=(extra:string)=>runScheduledInvocationV1({args:["run","repo-mcp:install",extra],fingerprint:()=>inputs,workspace:"w",environment:{...environment},write:()=>undefined,work:async()=>{digests.push(inputs);await new Promise(resolve=>setTimeout(resolve,200));},store});
+  const holder=ask("--language=en"),waiters=(async()=>{await new Promise(resolve=>setTimeout(resolve,40));const one=ask("--language=de"),two=ask("--language=en");await new Promise(resolve=>setTimeout(resolve,40));inputs="d2";return Promise.all([one,two]);})();
+  const results=[await holder,...await waiters];
+  expect(digests).toEqual(["d1","d2"]);
+  expect(results.filter(row=>!row.shared)).toHaveLength(2);
+  expect(results.every(row=>row.exit==="ok")).toBe(true);
+  const reused=await ask("--language=en");expect(reused.shared).toBe(false);expect(digests).toEqual(["d1","d2","d2"]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a machine-wide follower whose inputs changed after every run it waited for fails with a typed refusal after the declared maximum instead of re-running forever",async()=>{
+ expect(SCHEDULER_POLICY_V1.maximumFollowerReruns).toBeGreaterThanOrEqual(0);
+ const directory=mkdtempSync(join(tmpdir(),"single-flight-wide-bound-")),policyOf:SchedulerPolicyV1={...SCHEDULER_POLICY_V1,pollMs:5,heartbeatTimeoutMs:60000,maximumFollowerReruns:0};
+ try{
+  const store=createFileSchedulerStoreV1(directory,policyOf,{host:()=>({budgetMegabytes:100000})}),environment={HOME:directory,SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv;
+  let inputs="d1";const ran:string[]=[];
+  const ask=(extra:string)=>runScheduledInvocationV1({args:["run","repo-mcp:install",extra],fingerprint:()=>inputs,workspace:"w",environment:{...environment},write:()=>undefined,work:async()=>{ran.push(inputs);await new Promise(resolve=>setTimeout(resolve,200));},store});
+  const holder=ask("--language=en"),follower=(async()=>{await new Promise(resolve=>setTimeout(resolve,40));const waiting=ask("--language=de");await new Promise(resolve=>setTimeout(resolve,40));inputs="d2";return waiting;})();
+  await holder;
+  const refusal=await follower.then(()=>undefined,error=>error);
+  expect(refusal).toBeInstanceOf(FollowerRerunsExhaustedV1);
+  expect((refusal as FollowerRerunsExhaustedV1).code).toBe("follower-reruns-exhausted");
+  expect((refusal as Error).message).toContain(schedulerTextV1("en","followerRerunsExhausted",{max:0}));expect((refusal as Error).message).toContain(schedulerTextV1("de","followerRerunsExhausted",{max:0}));
+  expect(ran).toEqual(["d1"]);
+  inputs="d2";const solo=await ask("--language=en");expect(solo.shared).toBe(false);
+  const calm=ask("--language=en"),joiner=(async()=>{await new Promise(resolve=>setTimeout(resolve,40));return ask("--language=de");})();
+  await calm;expect((await joiner).shared).toBe(true);expect(ran).toEqual(["d1","d2","d2"]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

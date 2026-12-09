@@ -4,7 +4,7 @@ use crate::mutations::change_block_field::mutation::{BlockField, ChangeBlockFiel
 use crate::mutations::{change_form_title, change_step_description, create_block, create_step, delete_block, delete_step, move_block_to_step, rename_step, reorder_step, replace_block};
 use crate::{FormQuestion, FormStep, FORMS_DOCUMENT_SCHEMA};
 use protocol::os_spr::protocol_laws::{assert_fatal_never_applies, assert_missing_target_is_error};
-use protocol::SemanticMutation;
+use protocol::{ColdMutation, SemanticMutation};
 use crate::mutations::apply::{apply_form_edit_mutation};
 use semio_framework_test_fixtures::fixture_text;
 

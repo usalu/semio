@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "providers": {
+  "cargo-admission": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🔌️provider/🟦️.ts",
+  "wasm-build": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🕸️wasm/🔌️provider/🟦️.ts",
+  "typescript-check": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟦️typescript/🔌️provider/🟦️.ts",
+  "artifact-staging": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🔌️provider/🟦️.ts",
+  "extension-package": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📦️packaging/🔌️provider/🟦️.ts",
+  "styling-python": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎨️styling/🏗️builder/🐍️python/🔌️provider/🟦️.ts",
+  "repository-tooling": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🛠️repository-tooling/🔌️provider/🟦️.ts",
+  "artifact-package": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🧩️artifact-package/🔌️provider/🟦️.ts",
+  "cargo-workspace": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo-workspace/🔌️provider/🟦️.ts"
+ }
+}

@@ -1,0 +1,10 @@
+import{appendFileSync}from"node:fs";
+const log=(m:string)=>appendFileSync(process.env.TRACE_LOG!,`[${process.pid}<${process.ppid}] `+m+"\n");
+const abort=AbortController.prototype.abort;
+AbortController.prototype.abort=function(this:AbortController,reason?:unknown){log(`${new Date().toISOString()} abort ${String(reason)}\n${new Error().stack}`);return abort.call(this,reason);};
+for(const s of["SIGINT","SIGTERM","SIGHUP"]as const)process.on(s,()=>log(`${new Date().toISOString()} signal ${s}`));
+process.on("exit",c=>log(`exit ${c}`));
+const exit=process.exit.bind(process);
+(process as any).exit=(c?:number)=>{log(`process.exit(${c}) ${new Error().stack}`);exit(c);};
+const cp=require("node:child_process"),spawn=cp.spawn;
+cp.spawn=(...a:any[])=>{const c=spawn(...a);log(`spawn pid ${c.pid} ${String(a[0]).slice(-60)} ${JSON.stringify(a[1]).slice(0,160)}`);c.on("close",(s:any,g:any)=>log(`child ${c.pid} close ${s} ${g}`));return c;};

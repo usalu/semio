@@ -50,7 +50,7 @@ fn populated_mounted_replay_drop_publishes_exact_generation_and_drains_increment
     });
     {
         let registry = mounted_replay_recovery_registry().lock().expect("replay recovery lock");
-        let owner = registry.slots[recovery.index].owner.as_ref().expect("drop published recovery owner");
+        let owner = registry.slot_owner_view(recovery.index).expect("drop published recovery owner");
         assert_eq!((owner.generation, owner.actor, owner.job), (31, ActorId(41), 19));
     }
     let mut opportunities = 0;
@@ -90,11 +90,11 @@ fn panic_after_mounted_capture_transfers_the_exact_generation_to_incremental_rec
     assert!(caught.is_err());
     {
         let registry = mounted_replay_recovery_registry().lock().expect("replay recovery lock");
-        let owner = registry.slots[recovery.index].owner.as_ref().expect("panic published exact owner");
+        let owner = registry.slot_owner_view(recovery.index).expect("panic published exact owner");
         assert_eq!((owner.generation, owner.actor, owner.job), (59, ActorId(67), 43));
     }
     let mut opportunities = 0;
-    while mounted_replay_recovery_registry().lock().expect("replay recovery lock").slots[recovery.index].reserved {
+    while mounted_replay_recovery_registry().lock().expect("replay recovery lock").slot_reserved(recovery.index) {
         assert!(mounted_replay_recovery_registry().lock().expect("replay recovery lock").close_one());
         opportunities += 1;
         assert!(opportunities <= JOB_PROGRESS_ACTIVE_CAPACITY * 4);

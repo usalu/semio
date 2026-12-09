@@ -1,9 +1,12 @@
-import {existsSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {existsSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {ownedDeathNoteSignalV1} from "../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts";
 import {detectVerdictToolchainV1,verdictReuseKeyV1} from "../../🔁️verdict-reuse/🟦️.ts";
 import type {LandChangesetV1} from "../🟦️.ts";
+import {landLiveBytesV1} from "../📖️live-read/🟦️.ts";
 import type {LandTestFailureV1,LandTestOutcomeV1} from "../🔬️gates/🟦️.ts";
 import type {LandRemotePortV1} from "../🛰️remote/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -21,12 +24,14 @@ export type LandBaselineHostV1=Readonly<{load:number;cpus:number}>;
 export type LandBaselineTimeoutVerdictV1="failure"|"live-red"|"quiet"|"again"|"load-timeout";
 export type LandBaselineLedgerV1=LedgerV1;
 export type LandBaselineTypecheckRedV1=TypecheckRedV1;
-export type LandBaselineSetupV1=Readonly<{root:string;tests:(request:Readonly<{overlay:string;files:readonly string[];state?:string;signal?:AbortSignal}>)=>Promise<LandTestOutcomeV1>;remote?:LandRemotePortV1;now?:()=>number;policy?:LandBaselinePolicyV1}>;
-type RowV1=Readonly<{file:string;key:string;status:"passed"|"failed";names:readonly string[];at:number}>;
+export type LandBaselineSetupV1=Readonly<{root:string;tests:(request:Readonly<{overlay:string;files:readonly string[];state?:string;signal?:AbortSignal}>)=>Promise<LandTestOutcomeV1>;remote?:LandRemotePortV1;scope?:()=>string|undefined;now?:()=>number;policy?:LandBaselinePolicyV1}>;
+export type LandBaselineStoredV1=Readonly<{file:string;key:string;status:"passed"|"failed";names:readonly string[];at:number;scope?:string;volatile?:true}>;
+export type LandBaselineScopeRuleV1=Readonly<{paths:readonly string[];testSegment:string;testExtension:string}>;
+type RowV1=LandBaselineStoredV1;
 type RedV1=Readonly<{file:string;key:string;names:readonly string[];since:number;checkedAt:number}>;
 type TypecheckRedV1=Readonly<{file:string;key:string;diagnostics:readonly Readonly<{code:string;message:string}>[];since:number;checkedAt:number}>;
 type LedgerV1=Readonly<{version:1;at:number;reds:readonly RedV1[];typecheck?:readonly TypecheckRedV1[]}>;
-type MeasureV1=Readonly<{status:LandBaselineStatusV1;names:readonly string[];reason?:string}>;
+type MeasureV1=Readonly<{status:LandBaselineStatusV1;names:readonly string[];reason?:string;volatile?:true}>;
 
 /** 📒️ The declared numbers: where the live verdicts and the ledger of live reds are kept, how long a verdict holds and the bounds; the schema file is the single source.
  * @see ./🧬️schema/🔣️.json */
@@ -54,15 +59,20 @@ export function landBaselineClassifyV1(input:Readonly<{names:readonly string[];l
  return {verdict:stage.length===0?"live-red":"stage-caused",stage,preexisting};
 }
 
+/** 🪦️ The signal that ended a test run from outside, read from the death note in the detail of its failure (a warden cancel, a kill by the host or by a peer: the run left no verdict on the file, the host took it), `undefined` for a run that failed or crashed on its own (a signal outside `externalSignals`, no death note). A run ended from outside is never evidence against the stage and never a pass: the gate counts it unverified and the train retries it without a restage.
+ * @see ./🧬️schema/🔣️.json */
+export const landBaselineKilledV1=(detail:string,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):string|undefined=>{const signal=ownedDeathNoteSignalV1(detail);return signal!==undefined&&(policy.externalSignals as readonly string[]).includes(signal)?signal:undefined;};
+
 /** ⏱️ Whether every failing test of a file failed by its per-test timeout: at least one failing test, each of them a timeout. */
 export const landBaselineTimedOutOnlyV1=(names:readonly string[],timedOut:readonly string[]):boolean=>names.length>0&&names.every(name=>timedOut.includes(name));
 
 /** 🌡️ Whether the measured host is contended: the runnable load per CPU reaches the declared minimum. */
 export const landBaselineLoadedV1=(host:LandBaselineHostV1,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):boolean=>host.cpus>0&&host.load/host.cpus>=policy.loadTimeoutPerCpuMinimum;
 
-/** ⚖️ The verdict on a red whose tests may all have timed out: `failure` when some failing test did not time out, `live-red` when the live tree fails the same way, `quiet` when the host was not contended (a timeout nobody can blame on load), `again` when the second run against the same stage timed out or failed again, `load-timeout` when it passed (green, reported as a load timeout). */
+/** ⚖️ The verdict on a red whose tests may all have timed out: `failure` when some failing test did not time out or the live tree has no verdict (a timeout is never waved through without knowing whether the live tree fails the same way), `live-red` when the live tree fails the same way, `quiet` when the host was not contended (a timeout nobody can blame on load), `again` when the second run against the same stage timed out or failed again, `load-timeout` when it passed (green, reported as a load timeout). */
 export function landBaselineTimeoutVerdictV1(input:Readonly<{names:readonly string[];timedOut:readonly string[];live:Readonly<{status:LandBaselineStatusV1;names:readonly string[]}>;host:LandBaselineHostV1;rerunPassed:boolean}>,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):LandBaselineTimeoutVerdictV1{
  if(!landBaselineTimedOutOnlyV1(input.names,input.timedOut))return "failure";
+ if(input.live.status==="unknown")return "failure";
  if(landBaselineClassifyV1({names:input.names,live:input.live}).verdict==="live-red")return "live-red";
  if(!landBaselineLoadedV1(input.host,policy))return "quiet";
  return input.rerunPassed?"load-timeout":"again";
@@ -81,7 +91,7 @@ export async function landBaselineAgainV1<Row extends Readonly<{status:string}>>
  return answers;
 }
 
-/** ✂️ Splits the red test files of a run on the overlay into the reds the stage causes (refused, with the names the stage caused) and the reds that fail the same way on the live tree (warned, one bilingual line each, never refused). The live verdicts come from `port` once per file and live revision (a file named in `fresh` is measured on every run: its verdict depends on the whole tree). A red whose live measurement did not complete is neither: it is `unverified` (its own list, never refused, never counted as a pass), so the gate can report an unverified outcome the train retries without a restage. Every refused or unverified file carries a bilingual suffix naming why. */
+/** ✂️ Splits the red test files of a run on the overlay into the reds the stage causes (refused, with the names the stage caused) and the reds that fail the same way on the live tree (warned, one bilingual line each, never refused). The live verdicts come from `port` once per file and live revision (a file named in `fresh` depends on the whole tree: its verdict is reused only under the scope digest of the port). A red whose live measurement did not complete is neither: it is `unverified` (its own list, never refused, never counted as a pass), so the gate can report an unverified outcome the train retries without a restage. Every refused or unverified file carries a bilingual suffix naming why. */
 export async function landBaselineSplitV1(input:Readonly<{failures:readonly LandTestFailureV1[];fresh?:readonly string[];port:LandBaselinePortV1;language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal;retry?:(files:readonly string[])=>Promise<ReadonlySet<string>>;host?:()=>LandBaselineHostV1}>):Promise<LandBaselineSplitV1>{
  const text=(key:string,values:Readonly<Record<string,string|number>>={})=>landBaselineTextV1(input.language,key,values),asked=input.failures;
  let rows:readonly LandBaselineRowV1[]=[];
@@ -89,6 +99,8 @@ export async function landBaselineSplitV1(input:Readonly<{failures:readonly Land
  catch(error){if(input.signal?.aborted)throw error;rows=asked.map(row=>({file:row.file,status:"unverified" as const,names:[],reason:text("unknown.fault",{detail:String((error as Error)?.message??error).slice(0,200)}),cached:false}));}
  const refused:LandTestFailureV1[]=[],unverified:LandTestFailureV1[]=[],suffix=new Map<string,string>(),warnings:string[]=[],preexisting:string[]=[],flaky:string[]=[],ledger=landBaselineLedgerNameV1(),crashed:string[]=[],timeouts:string[]=[],loadTimeouts:string[]=[],host=input.host?.()??{load:0,cpus:1},hostValues={load:Math.round(host.load*10)/10,cpus:host.cpus};
  for(const row of input.failures){
+  const killed=landBaselineKilledV1(row.detail);
+  if(killed!==undefined){unverified.push(row);suffix.set(row.file,text("refused.unverified",{reason:text("unknown.killed",{signal:killed})}));continue;}
   const live=rows.find(found=>found.file===row.file)??{file:row.file,status:"unverified" as const,names:[],reason:text("unknown.no-verdict"),cached:false},verdict=landBaselineClassifyV1({names:row.names,live});
   if(verdict.verdict==="live-red"){
    preexisting.push(row.file);
@@ -98,7 +110,7 @@ export async function landBaselineSplitV1(input:Readonly<{failures:readonly Land
   if(verdict.verdict==="unverified")unverified.push(row);else refused.push({...row,names:verdict.stage});
   if(verdict.verdict==="stage-caused"&&row.names.length===0&&live.status==="passed")crashed.push(row.file);
   suffix.set(row.file,verdict.verdict==="unverified"?text("refused.unverified",{reason:live.reason??""}):verdict.verdict==="unknown"?text("refused.unknown",{reason:live.reason??""}):text("refused.stage"));
-  if(landBaselineTimedOutOnlyV1(row.names,row.timedOut??[]))timeouts.push(row.file);
+  if(verdict.verdict!=="unknown"&&landBaselineTimedOutOnlyV1(row.names,row.timedOut??[]))timeouts.push(row.file);
  }
  const loaded=landBaselineLoadedV1(host),again=[...crashed,...loaded?timeouts:[]],green=again.length&&input.retry!==undefined?await input.retry(again).catch((error:unknown)=>{if(input.signal?.aborted)throw error;return new Set<string>();}):new Set<string>();
  for(const file of crashed)if(green.has(file)){flaky.push(file);warnings.push(text("flaky",{file}));suffix.delete(file);}
@@ -123,7 +135,8 @@ function interpret(files:readonly string[],outcome:Readonly<{passed:boolean;fail
   const unmet=outcome.notVerified.find(row=>row.file===file),failed=outcome.failures.find(row=>row.file===file);
   if(unmet!==undefined)found.set(file,{status:"unverified",names:[],reason:text("unknown.not-verified",{detail:unmet.missing})});
   else if(outcome.expired.some(row=>row.file===file))found.set(file,{status:"unverified",names:[],reason:text("unknown.expired")});
-  else if(failed!==undefined)found.set(file,{status:"failed",names:[...new Set(failed.names)].sort()});
+  else if(failed!==undefined&&landBaselineKilledV1(failed.detail)!==undefined)found.set(file,{status:"unverified",names:[],reason:text("unknown.killed",{signal:landBaselineKilledV1(failed.detail)!})});
+  else if(failed!==undefined)found.set(file,{status:"failed",names:[...new Set(failed.names)].sort(),...landBaselineVolatileV1(failed)?{volatile:true as const}:{}});
   else found.set(file,silent?{status:"unverified",names:[],reason:text("unknown.no-verdict")}:{status:"passed",names:[]});
  }
  return found;
@@ -133,7 +146,7 @@ async function measure(setup:LandBaselineSetupV1,request:LandBaselineRequestV1,f
  try{
   const answer=setup.remote===undefined?undefined:await setup.remote({gate:{kind:"tests",paths:files},changeset:EMPTY,language:request.language,...request.notice?{notice:request.notice}:{},...request.signal?{signal:request.signal}:{}});
   if(answer?.kind==="verdict")return interpret(files,{passed:answer.passed,failures:answer.failures??[],notVerified:answer.notVerified??[],expired:[]},request.language);
-  const local=await setup.tests({overlay:setup.root,state:join(realpathSync(setup.root),".cache"),files,...request.signal?{signal:request.signal}:{}});
+  const local=await setup.tests({overlay:setup.root,state:machinePathV1(realpathSync(setup.root),".cache"),files,...request.signal?{signal:request.signal}:{}});
   return interpret(files,{passed:local.passed,failures:local.failures??[],notVerified:local.notVerified??[],expired:local.expired??[]},request.language);
  }catch(error){
   if(request.signal?.aborted)throw error;
@@ -151,10 +164,39 @@ export function landBaselineLedgerV1(root:string,now:number,policy:LandBaselineP
  return ledger;
 }
 
-/** 🔎️ The fresh stored verdicts of files on the live tree: the key of each file (`undefined` when its inputs are too large to digest) and the stored row whose key equals it and whose age is within the maximum of its status. */
-export function landBaselineLookupV1(root:string,files:readonly string[],at:number,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1,fresh:ReadonlySet<string>=new Set()):Readonly<{keys:ReadonlyMap<string,string|undefined>;hits:ReadonlyMap<string,RowV1>}>{
+/** ♻️ The stored verdict a request reuses: the row of the file whose key equals the key of the file on the live tree, that is not volatile and whose scope is the scope digest asked (a scoped file needs a digest and takes only a row stored under it, a plain file takes only a row stored without a scope). There is no clock: a verdict holds exactly as long as its inputs are unchanged. */
+export function landBaselineHitV1(rows:readonly LandBaselineStoredV1[],file:string,key:string|undefined,scope:Readonly<{scoped:boolean;digest?:string}>):LandBaselineStoredV1|undefined{
+ if(key===undefined||scope.scoped&&scope.digest===undefined)return undefined;
+ return rows.find(row=>row.file===file&&row.key===key&&row.volatile!==true&&(scope.scoped?row.scope===scope.digest:row.scope===undefined));
+}
+
+/** 🌊️ Whether a failed verdict says more about the host than about the file: no test is named (a crash, possibly of a broken dependency cache), every failing test hit its timeout, or the failure is bound to the workspace of the run. Such a verdict is stored for the ledger and never reused, so it can never excuse a failure of a stage. */
+export const landBaselineVolatileV1=(failure:Readonly<{names:readonly string[];timedOut?:readonly string[];bound?:boolean}>):boolean=>failure.names.length===0||failure.bound===true||landBaselineTimedOutOnlyV1(failure.names,failure.timedOut??[]);
+
+const digestOf=(value:string|Uint8Array):string=>createHash("sha256").update(value).digest("hex");
+
+/** 🔭️ The digest of what the suite laws read on a checkout: every route table, project file and platform rule the rule names, every declared extra input and every test source, found by walking the checkout without links, hidden folders and the skipped folders; the SHA-256 of the sorted `path NUL content digest LF` lines. A change in any of them moves it, a change elsewhere never does. */
+export function landBaselineScopeV1(root:string,rule:LandBaselineScopeRuleV1,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):string{
+ const suffixes=[...rule.paths,...policy.scopeInputs],lines:string[]=[],skipped=new Set(policy.scopeSkippedDirectories);
+ const walk=(directory:string,prefix:string):void=>{
+  let entries:import("node:fs").Dirent[];
+  try{entries=readdirSync(directory,{withFileTypes:true});}catch{return;}
+  for(const entry of entries){
+   const relative=prefix+entry.name;
+   if(entry.isDirectory()){if(!skipped.has(entry.name)&&!entry.name.startsWith(policy.scopeSkippedPrefix))walk(join(directory,entry.name),relative+"/");continue;}
+   if(!entry.isFile())continue;
+   const slashed="/"+relative;
+   if(suffixes.some(suffix=>slashed.endsWith(suffix))||slashed.includes(rule.testSegment)&&slashed.endsWith(rule.testExtension))try{lines.push(relative+"\0"+digestOf(landLiveBytesV1(join(directory,entry.name)))+"\n");}catch{lines.push(relative+"\0\n");}
+  }
+ };
+ walk(root,"");
+ return digestOf(lines.sort((left,right)=>Buffer.compare(Buffer.from(left),Buffer.from(right))).join(""));
+}
+
+/** 🔎️ The stored verdicts files of the live tree reuse: the key of each file (`undefined` when its inputs are too large to digest) and the stored row that `landBaselineHitV1` takes for it; `scopes` names the files whose verdict depends on the whole tree and the digest of what they read (`undefined`: it cannot be digested, so no verdict is reused). */
+export function landBaselineLookupV1(root:string,files:readonly string[],policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1,scopes:ReadonlyMap<string,string|undefined>=new Map()):Readonly<{keys:ReadonlyMap<string,string|undefined>;hits:ReadonlyMap<string,RowV1>}>{
  const toolchain=detectVerdictToolchainV1(root),known=landBaselineReadV1<{rows:readonly RowV1[]}>(join(machinePathV1(root,...policy.directory),policy.verdictsFile),"Verdicts")?.rows??[],keys=new Map(files.map(file=>[file,keyOf(root,file,toolchain)] as const)),hits=new Map<string,RowV1>();
- for(const file of files){const key=keys.get(file),row=key===undefined||fresh.has(file)?undefined:known.find(found=>found.file===file&&found.key===key&&at-found.at<=(found.status==="passed"?policy.passedMaximumAgeMs:policy.failedMaximumAgeMs));if(row!==undefined)hits.set(file,row);}
+ for(const file of files){const row=landBaselineHitV1(known,file,keys.get(file),{scoped:scopes.has(file),...scopes.get(file)===undefined?{}:{digest:scopes.get(file)!}});if(row!==undefined)hits.set(file,row);}
  return {keys,hits};
 }
 
@@ -164,17 +206,17 @@ export function landBaselineCurrentV1(root:string,policy:LandBaselinePolicyV1=LA
  return ledger===undefined?{version:1,at:0,reds:[]}:{...ledger,reds:ledger.reds.filter(red=>keyOf(root,red.file,toolchain)===red.key)};
 }
 
-/** ⚙️ The default live baseline: for each red test file the verdict of the file on the live tree without the stage, cached by the verdict-reuse key of the file on the live checkout (its content, import closure, member folder and toolchain), so a verdict is computed once per live revision of the file. A file without a known verdict runs once on an idle fleet worker (`remote` with no delta, the plain checkout test of the live replica), else here on the live tree; a failed verdict is asked again after `failedMaximumAgeMs` (a flake never excuses for long), a passed one after `passedMaximumAgeMs`. A run that gave no result (a timeout, a lost worker, a refused capacity grant) is `unverified`: it is measured once more within the declared budget (`landBaselineAgainV1`), never cached, and never evidence that the stage caused a red; a file that is not on the live tree is `unknown` (every red in it is the stage's). Every definite verdict is stored beside the ledger of the live reds, which is rewritten (`landBaselineLedgerV1`). */
+/** ⚙️ The default live baseline: for each red test file the verdict of the file on the live tree without the stage, cached by the verdict-reuse key of the file on the live checkout (its content, import closure, member folder and toolchain), so a verdict is computed once per live revision of the file and reused for as long as those inputs are unchanged, with no expiry by the clock; a file named in `fresh` (a suite law, whose verdict depends on the whole tree) is keyed by `setup.scope` too, the digest of what the laws read, and never reused without one; a verdict that depends on the host (`landBaselineVolatileV1`) is stored for the ledger and never reused. A file without a known verdict runs once on an idle fleet worker (`remote` with no delta, the plain checkout test of the live replica), else here on the live tree; A run that gave no result (a timeout, a lost worker, a refused capacity grant) is `unverified`: it is measured once more within the declared budget (`landBaselineAgainV1`), never cached, and never evidence that the stage caused a red; a file that is not on the live tree is `unknown` (every red in it is the stage's). Every definite verdict is stored beside the ledger of the live reds, which is rewritten (`landBaselineLedgerV1`). */
 export function landBaselineV1(setup:LandBaselineSetupV1):LandBaselinePortV1{
  const policy=setup.policy??LAND_BASELINE_POLICY_V1,now=setup.now??Date.now,root=setup.root,verdicts=join(machinePathV1(root,...policy.directory),policy.verdictsFile);
  return async request=>{
-  const at=now(),{keys,hits}=landBaselineLookupV1(root,request.files,at,policy,new Set(request.fresh)),hit=(file:string):RowV1|undefined=>hits.get(file);
+  const at=now(),scoped=request.fresh?.filter(file=>request.files.includes(file))??[],digest=scoped.length?setup.scope?.():undefined,scopes=new Map(scoped.map(file=>[file,digest] as const)),{keys,hits}=landBaselineLookupV1(root,request.files,policy,scopes),hit=(file:string):RowV1|undefined=>hits.get(file);
   const absent=(file:string):boolean=>!existsSync(join(root,file)),missing=request.files.filter(file=>hit(file)===undefined&&!absent(file));
   if(missing.length)request.notice?.(landBaselineTextV1(request.language,"progress.run",{count:missing.length,cached:request.files.length-missing.length}));
   const measured=missing.length?await landBaselineAgainV1({files:missing,measure:files=>measure(setup,request,files),now,policy,...request.signal?{signal:request.signal}:{},...request.notice?{notice:count=>request.notice!(landBaselineTextV1(request.language,"unverified.again",{count}))}:{}}):new Map<string,MeasureV1>(),fresh:RowV1[]=[];
-  for(const [file,row] of measured){const key=keys.get(file);if(key!==undefined&&(row.status==="passed"||row.status==="failed")&&storable(row.names,policy))fresh.push({file,key,status:row.status,names:row.names,at});}
+  for(const [file,row] of measured){const key=keys.get(file);if(key!==undefined&&(row.status==="passed"||row.status==="failed")&&storable(row.names,policy))fresh.push({file,key,status:row.status,names:row.names,at,...scopes.get(file)===undefined?{}:{scope:scopes.get(file)!},...row.volatile===true||scopes.has(file)&&scopes.get(file)===undefined?{volatile:true as const}:{}});}
   if(fresh.length){
-   const current=landBaselineReadV1<{rows:readonly RowV1[]}>(verdicts,"Verdicts")?.rows??[],replaced=new Set(fresh.map(row=>row.file)),kept=current.filter(row=>!replaced.has(row.file)&&at-row.at<=(row.status==="passed"?policy.passedMaximumAgeMs:Number.MAX_SAFE_INTEGER));
+   const current=landBaselineReadV1<{rows:readonly RowV1[]}>(verdicts,"Verdicts")?.rows??[],replaced=new Set(fresh.map(row=>row.file)),kept=current.filter(row=>!replaced.has(row.file));
    landBaselineWriteV1(verdicts,{version:1,rows:[...kept,...fresh].sort((left,right)=>right.at-left.at).slice(0,policy.maximumRows)});
    landBaselineLedgerV1(root,at,policy);
   }

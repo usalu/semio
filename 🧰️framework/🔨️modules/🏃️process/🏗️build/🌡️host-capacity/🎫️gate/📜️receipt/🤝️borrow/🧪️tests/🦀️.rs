@@ -11,3 +11,25 @@ fn carried_plan_requires_physical_authority() {
         assert_eq!(resolve_plan(&row,carried.as_deref()).is_ok(),case["expected"]==true,"{}",case["name"]);
     }
 }
+
+#[test]
+fn only_plain_or_fixed_native_parents_with_plan_authority_are_borrowable() {
+    let corpus:Value=serde_json::from_str(include_str!("borrowable-parent.json")).unwrap();
+    for case in corpus["cases"].as_array().unwrap() {
+        let mut grant=corpus["base"].clone();
+        for (field,value) in case["patch"].as_object().unwrap() {
+            if value.is_null() { grant.as_object_mut().unwrap().remove(field); } else { grant[field]=value.clone(); }
+        }
+        assert_eq!(borrowable_parent(&grant),case["borrowable"]==true,"{}",case["name"]);
+    }
+}
+
+#[test]
+fn refusals_name_their_cause() {
+    let rows=[(json!({"id":"parent-1234","retainReservation":false,"jobs":1,"cpu":1,"reservedMegabytes":8}),"no authority to borrow")];
+    for (row,text) in rows {
+        let error=resolve_plan(&row,None).unwrap_err();
+        assert_eq!(error.kind(),io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains(text),"{error}");
+    }
+}

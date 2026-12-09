@@ -601,10 +601,13 @@
       }
     },
     "../✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/s-spatial-kernel-semio-session-ts"
+      "name": "@semio-tech/s-spatial-kernel-semio-session-ts",
+      "dependencies": {
+        "@semio-tech/s-spatial-kernel-semio-session": "workspace:*"
+      }
     },
-    "../✏️s/🔨️modules/🏗️fem/⚙️engine/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/s-fem-engine-ts"
+    "../✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust": {
+      "name": "@semio-tech/s-spatial-kernel-semio-session"
     },
     "../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/📦️packages/🦀️rust": {
       "name": "@semio-tech/procedural-generation3d-rs",
@@ -612,6 +615,9 @@
       "devDependencies": {
         "@semio-tech/framework": "workspace:*"
       }
+    },
+    "../✏️s/🔨️modules/🏗️fem/⚙️engine/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/s-fem-engine-ts"
     },
     "../✏️s/🧑‍💻dev/🏗️fem/📦️packages/🟦️typescript": {
       "name": "@semio-tech/s-fem-composition-tests",
@@ -765,13 +771,6 @@
         "@semio-tech/block-5d": "workspace:*"
       }
     },
-    "../✏️s/🧑‍💻dev/🪐️space/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/s-space-composition-tests",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@semio-tech/process": "workspace:*"
-      }
-    },
     "../✏️s/🔌️plugins/🌊️flow/📦️packages/🟦️typescript": {
       "name": "@semio-tech/flow-js",
       "version": "0.1.0",
@@ -782,6 +781,13 @@
       "devDependencies": {
         "typescript": "^5.9.3",
         "vitest": "^4.0.17"
+      }
+    },
+    "../✏️s/🧑‍💻dev/🪐️space/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/s-space-composition-tests",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@semio-tech/process": "workspace:*"
       }
     },
     "../🧰️framework/📦️packages/🟦️typescript": {
@@ -904,17 +910,17 @@
         "@semio-tech/process": "workspace:*"
       }
     },
-    "../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust": {
-      "name": "semio-framework-2d",
-      "devDependencies": {
-        "@semio-tech/process": "workspace:*"
-      }
-    },
     "../✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🟦️typescript": {
       "name": "@semio-tech/flow-flow",
       "version": "0.1.0",
       "dependencies": {
         "@semio-tech/framework-os": "workspace:*"
+      }
+    },
+    "../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust": {
+      "name": "semio-framework-2d",
+      "devDependencies": {
+        "@semio-tech/process": "workspace:*"
       }
     },
     "../🧰️framework/🔨️modules/◻️2d/🧮️compute": {
@@ -1010,6 +1016,13 @@
     "../🧰️framework/🔨️modules/🎒️pack/⚠️error/📦️packages/🟦️typescript": {
       "name": "@semio-tech/framework-pack-error-ts"
     },
+    "../✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust": {
+      "name": "@semio-tech/flow-flow-rs",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@semio-tech/framework": "workspace:*"
+      }
+    },
     "../🧰️framework/🔨️modules/🎒️pack/⚠️error/📦️packages/🦀️rust": {
       "name": "@semio-tech/framework-pack-error-rs",
       "version": "0.1.0",
@@ -1018,13 +1031,6 @@
       },
       "devDependencies": {
         "@semio-tech/process": "workspace:*"
-      }
-    },
-    "../✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust": {
-      "name": "@semio-tech/flow-flow-rs",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@semio-tech/framework": "workspace:*"
       }
     },
     "../🧰️framework/🔨️modules/🎒️pack/🌱️value/📦️packages/🟦️typescript": {
@@ -1099,6 +1105,31 @@
       "name": "@semio-tech/framework-effect",
       "version": "0.1.0"
     },
+    "../✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/writer-writer",
+      "version": "0.1.0",
+      "dependencies": {
+        "@semio-tech/framework-os": "workspace:*"
+      },
+      "devDependencies": {
+        "@semio-tech/framework": "workspace:*"
+      }
+    },
+    "../✏️s/🔌️plugins/🌍️gis/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/gis-js",
+      "version": "0.1.0",
+      "dependencies": {
+        "@semio-tech/framework": "workspace:*",
+        "@semio-tech/framework-3d-js": "workspace:*",
+        "@semio-tech/infinite-world-r3f": "workspace:*",
+        "@semio-tech/ui-react": "workspace:*",
+        "@semio-tech/ui-styling": "workspace:*"
+      },
+      "devDependencies": {
+        "@semio-tech/framework-manifest": "workspace:*",
+        "typescript": "^5.9.3"
+      }
+    },
     "../🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript": {
       "name": "@semio-tech/framework-kernel",
       "version": "0.1.0",
@@ -1126,31 +1157,6 @@
         "semver": "7.8.5",
         "typescript": "^5.9.3",
         "vitest": "^4.0.17"
-      }
-    },
-    "../✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/writer-writer",
-      "version": "0.1.0",
-      "dependencies": {
-        "@semio-tech/framework-os": "workspace:*"
-      },
-      "devDependencies": {
-        "@semio-tech/framework": "workspace:*"
-      }
-    },
-    "../✏️s/🔌️plugins/🌍️gis/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/gis-js",
-      "version": "0.1.0",
-      "dependencies": {
-        "@semio-tech/framework": "workspace:*",
-        "@semio-tech/framework-3d-js": "workspace:*",
-        "@semio-tech/infinite-world-r3f": "workspace:*",
-        "@semio-tech/ui-react": "workspace:*",
-        "@semio-tech/ui-styling": "workspace:*"
-      },
-      "devDependencies": {
-        "@semio-tech/framework-manifest": "workspace:*",
-        "typescript": "^5.9.3"
       }
     },
     "../🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript": {
@@ -1238,15 +1244,15 @@
         "@semio-tech/process": "workspace:*"
       }
     },
-    "../🧰️framework/🔨️modules/📚️compiler/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/framework-compiler-ts"
-    },
     "../✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/📦️packages/🟦️typescript": {
       "name": "@semio-tech/gis-gisterrain",
       "version": "0.1.0",
       "dependencies": {
         "@semio-tech/framework-os": "workspace:*"
       }
+    },
+    "../🧰️framework/🔨️modules/📚️compiler/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/framework-compiler-ts"
     },
     "../🧰️framework/🔨️modules/📚️compiler/📦️packages/🦀️rust": {
       "name": "@semio-tech/framework-compiler-rs",
@@ -1332,6 +1338,13 @@
         "three": "^0.182.0"
       }
     },
+    "../✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/📦️packages/🦀️rust": {
+      "name": "@semio-tech/gis-gisterrain-rs",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@semio-tech/framework": "workspace:*"
+      }
+    },
     "../🧰️framework/🔨️modules/🖱️ui": {
       "name": "@semio-tech/ui",
       "version": "0.1.0",
@@ -1391,13 +1404,6 @@
         "vite": "^7.3.1",
         "vitest": "^4.0.17",
         "web-tree-sitter": "0.20.8"
-      }
-    },
-    "../✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/📦️packages/🦀️rust": {
-      "name": "@semio-tech/gis-gisterrain-rs",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@semio-tech/framework": "workspace:*"
       }
     },
     "../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust": {
@@ -1542,12 +1548,6 @@
         "vite": "^7.3.1"
       }
     },
-    "../🧰️framework/🔨️modules/🖼️canvas/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/framework-canvas-ts",
-      "devDependencies": {
-        "@semio-tech/framework": "workspace:*"
-      }
-    },
     "../✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🟦️typescript": {
       "name": "@semio-tech/gis-gismap-js",
       "version": "0.1.0",
@@ -1559,6 +1559,12 @@
         "@semio-tech/process": "workspace:*",
         "d3-geo": "3.1.1",
         "fast-deep-equal": "^3.1.3"
+      }
+    },
+    "../🧰️framework/🔨️modules/🖼️canvas/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/framework-canvas-ts",
+      "devDependencies": {
+        "@semio-tech/framework": "workspace:*"
       }
     },
     "../🧰️framework/🔨️modules/🖼️canvas/📦️packages/🦀️rust": {
@@ -1623,17 +1629,17 @@
         "@semio-tech/process": "workspace:*"
       }
     },
-    "../🧰️framework/🔨️modules/🗺️surface/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/framework-surface-ts",
-      "devDependencies": {
-        "@semio-tech/ui": "workspace:*"
-      }
-    },
     "../✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🦀️rust": {
       "name": "@semio-tech/gis-gismap-rs",
       "version": "0.1.0",
       "devDependencies": {
         "@semio-tech/framework": "workspace:*"
+      }
+    },
+    "../🧰️framework/🔨️modules/🗺️surface/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/framework-surface-ts",
+      "devDependencies": {
+        "@semio-tech/ui": "workspace:*"
       }
     },
     "../🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust": {
@@ -1701,9 +1707,6 @@
         "@semio-tech/process": "workspace:*"
       }
     },
-    "../🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/framework-sqlite-snapshot-ts"
-    },
     "../✏️s/🔌️plugins/🌿️vcs/📦️packages/🟦️typescript": {
       "name": "@semio-tech/vcs-js",
       "version": "0.1.0",
@@ -1717,6 +1720,9 @@
       "devDependencies": {
         "typescript": "^5.9.3"
       }
+    },
+    "../🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/framework-sqlite-snapshot-ts"
     },
     "../🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🦀️rust": {
       "name": "@semio-tech/framework-sqlite-snapshot-rs",
@@ -1798,12 +1804,6 @@
         "@semio-tech/process": "workspace:*"
       }
     },
-    "../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust": {
-      "name": "@semio-tech/schema-registry-rs",
-      "devDependencies": {
-        "@semio-tech/process": "workspace:*"
-      }
-    },
     "../✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/📦️packages/🦀️rust": {
       "name": "@semio-tech/animate-presentation-rs",
       "version": "0.1.0",
@@ -1812,6 +1812,12 @@
       },
       "devDependencies": {
         "@semio-tech/framework": "workspace:*"
+      }
+    },
+    "../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust": {
+      "name": "@semio-tech/schema-registry-rs",
+      "devDependencies": {
+        "@semio-tech/process": "workspace:*"
       }
     },
     "../🧰️framework/🔨️modules/🧬️schema/📦️packages/🟦️typescript": {
@@ -1932,12 +1938,6 @@
         "vitest": "^4.0.17"
       }
     },
-    "../🧰️framework/🛍️products/💻️os/🏛️ownership/🧮️compute": {
-      "name": "@semio-tech/framework-os-compute-ownership",
-      "devDependencies": {
-        "@semio-tech/process": "workspace:*"
-      }
-    },
     "../✏️s/🔌️plugins/🎥️shooting/📦️packages/🟦️typescript": {
       "name": "@semio-tech/shooting-js",
       "version": "0.1.0",
@@ -1951,6 +1951,12 @@
       },
       "devDependencies": {
         "typescript": "^5.9.3"
+      }
+    },
+    "../🧰️framework/🛍️products/💻️os/🏛️ownership/🧮️compute": {
+      "name": "@semio-tech/framework-os-compute-ownership",
+      "devDependencies": {
+        "@semio-tech/process": "workspace:*"
       }
     },
     "../🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript": {
@@ -2109,20 +2115,6 @@
         "@semio-tech/process": "workspace:*"
       }
     },
-    "../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store": {
-      "name": "@semio-tech/plugin-extension-store",
-      "version": "0.1.0",
-      "dependencies": {
-        "@semio-tech/framework-os": "workspace:*"
-      },
-      "devDependencies": {
-        "@semio-tech/framework-os-dev": "workspace:*",
-        "@semio-tech/plugin-registry": "workspace:*",
-        "@semio-tech/process": "workspace:*",
-        "@semio-tech/repo-lib": "workspace:*",
-        "ajv": "8.20.0"
-      }
-    },
     "../✏️s/🔌️plugins/🎪️demonstrator/📦️packages/🟦️typescript": {
       "name": "@semio-tech/demonstrator-js",
       "version": "0.1.0",
@@ -2135,6 +2127,20 @@
       },
       "devDependencies": {
         "typescript": "^5.9.3"
+      }
+    },
+    "../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store": {
+      "name": "@semio-tech/plugin-extension-store",
+      "version": "0.1.0",
+      "dependencies": {
+        "@semio-tech/framework-os": "workspace:*"
+      },
+      "devDependencies": {
+        "@semio-tech/framework-os-dev": "workspace:*",
+        "@semio-tech/plugin-registry": "workspace:*",
+        "@semio-tech/process": "workspace:*",
+        "@semio-tech/repo-lib": "workspace:*",
+        "ajv": "8.20.0"
       }
     },
     "../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry": {
@@ -2266,19 +2272,19 @@
     "../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🟦️typescript": {
       "name": "@semio-tech/neural-engine-ts"
     },
+    "../✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/demonstrator-playground",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@semio-tech/framework": "workspace:*"
+      }
+    },
     "../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust": {
       "name": "@semio-tech/neural-engine-rs",
       "devDependencies": {
         "@semio-tech/process": "workspace:*",
         "@semio-tech/schema-ts": "workspace:*",
         "@semio-tech/value-ts": "workspace:*"
-      }
-    },
-    "../✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/demonstrator-playground",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@semio-tech/framework": "workspace:*"
       }
     },
     "../🧰️framework/🛍️products/📓️print/📦️packages/🟦️typescript": {
@@ -2511,14 +2517,6 @@
         "tree-sitter-wasms": "0.1.13"
       }
     },
-    "../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/📦️parsers": {
-      "name": "@semio-tech/build-parsers",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@iarna/toml": "2.2.5",
-        "typescript": "5.9.3"
-      }
-    },
     "../✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/📦️packages/🦀️rust": {
       "name": "@semio-tech/writer-writer-rs",
       "version": "0.1.0",
@@ -2533,6 +2531,14 @@
         "@semio-tech/framework": "workspace:*",
         "@semio-tech/sequence-sequence": "workspace:*",
         "ajv": "8.20.0"
+      }
+    },
+    "../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/📦️parsers": {
+      "name": "@semio-tech/build-parsers",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@iarna/toml": "2.2.5",
+        "typescript": "5.9.3"
       }
     },
     "../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript": {
@@ -2572,7 +2578,7 @@
         "@semio-tech/framework-transient": "workspace:*",
         "@semio-tech/repo-server-library": "workspace:*",
         "@semio-tech/schema-validator-ts": "workspace:*",
-        "next": "^15.3.3",
+        "next": "15.5.28",
         "pg": "^8.16.0",
         "pg-boss": "^10.3.2",
         "react": "^19.1.0",
@@ -2594,7 +2600,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@semio-tech/framework-transient": "workspace:*",
-        "next": "^15.3.3",
+        "next": "15.5.28",
         "pg": "^8.16.0",
         "pg-boss": "^10.3.2"
       }
@@ -2698,18 +2704,18 @@
         "@semio-tech/process": "workspace:*"
       }
     },
-    "🧩️compositions/🪐️space/🏛️ownership/🧮️compute": {
-      "name": "@semio-tech/space-plugin-compute-ownership",
-      "devDependencies": {
-        "@semio-tech/framework": "workspace:*",
-        "@semio-tech/process": "workspace:*"
-      }
-    },
     "../✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/📦️packages/🟦️typescript": {
       "name": "@semio-tech/sequence-sequence",
       "version": "0.1.0",
       "dependencies": {
         "@semio-tech/framework-os": "workspace:*"
+      }
+    },
+    "🧩️compositions/🪐️space/🏛️ownership/🧮️compute": {
+      "name": "@semio-tech/space-plugin-compute-ownership",
+      "devDependencies": {
+        "@semio-tech/framework": "workspace:*",
+        "@semio-tech/process": "workspace:*"
       }
     },
     "🧩️compositions/🪐️space/📦️packages/🦀️rust": {
@@ -8614,6 +8620,9 @@
     ],
     "@semio-tech/s-space-composition-tests": [
       "@semio-tech/s-space-composition-tests@workspace:../✏️s/🧑‍💻dev/🪐️space/📦️packages/🟦️typescript"
+    ],
+    "@semio-tech/s-spatial-kernel-semio-session": [
+      "@semio-tech/s-spatial-kernel-semio-session@workspace:../✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust"
     ],
     "@semio-tech/s-spatial-kernel-semio-session-ts": [
       "@semio-tech/s-spatial-kernel-semio-session-ts@workspace:../✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🟦️typescript"

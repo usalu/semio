@@ -77,8 +77,9 @@ impl Ui {
         let frame = window.paint_frame.as_ref();
         let paint_key = frame.and_then(|frame| frame.paint_node).and_then(|(node, _, _)| window.tree.node(node)).map(|node| format!("{:?}", node.key)).unwrap_or_else(|| "none".to_string());
         let paint_cursor = frame.map(|frame| frame.node_paint.census()).unwrap_or_else(|| "none".to_string());
+        let scene_cursor = frame.map(|frame| frame.scene_paint.progress_witness());
         format!(
-            "root=present dirty-layout={dirty_layout} subtree-dirty={subtree_dirty} frame={} revision={}/{} theme={}/{} viewport={}/{} phase={:?} fault-site={:?} paint-key={paint_key} cursor=[{paint_cursor}]",
+            "root=present dirty-layout={dirty_layout} subtree-dirty={subtree_dirty} frame={} revision={}/{} theme={}/{} viewport={}/{} phase={:?} fault-site={:?} paint-key={paint_key} cursor=[{paint_cursor}] scene-cursor={scene_cursor:?}",
             frame.is_some(),
             frame.map_or(0, |frame| frame.revision),
             window.revision,

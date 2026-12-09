@@ -9,7 +9,6 @@
     "editionProfile",
     "correctionAsOf",
     "strictMode",
-    "index",
     "geometry",
     "curves",
     "limits"
@@ -36,10 +35,6 @@
     },
     "strictMode": {
       "type": "boolean",
-      "x-semio-state": "artifact"
-    },
-    "index": {
-      "$ref": "#/$defs/CatalogIndex",
       "x-semio-state": "artifact"
     },
     "geometry": {
@@ -481,54 +476,6 @@
           "type": "integer",
           "maximum": 255,
           "minimum": 0
-        }
-      }
-    },
-    "CatalogIndexEntry": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "productId",
-        "sheet",
-        "tags"
-      ],
-      "properties": {
-        "productId": {
-          "type": "string"
-        },
-        "sheet": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 65535
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "dn": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0,
-          "maximum": 65535
-        }
-      }
-    },
-    "CatalogIndex": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "entries"
-      ],
-      "properties": {
-        "entries": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/CatalogIndexEntry"
-          }
         }
       }
     },

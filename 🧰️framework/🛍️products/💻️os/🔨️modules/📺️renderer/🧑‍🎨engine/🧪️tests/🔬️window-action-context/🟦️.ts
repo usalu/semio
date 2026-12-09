@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { applyPatch } from "fast-json-patch";
 import { describe, expect, it } from "vitest";
-import { inputActionWindowV1, inputActionWithWindowV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { inputActionWindowV1, inputActionWithWindowV1, windowOwnedDispatchV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import fixture from "../🧫️fixtures/🔬️window-action-context/🔣️.json";
 
 /** 🎯️ RFC 6902 independently projects the host target onto the shared native action fixtures. */
@@ -31,5 +31,29 @@ describe("window action context", () => {
     expect(inputActionWindowV1({ controllerId: "c", action: "a", args: { windowId: fixture.clickedWindowId } }, fixture.activeWindowId)).toBe(fixture.clickedWindowId);
     expect(inputActionWindowV1({ controllerId: "c", action: "a" }, fixture.activeWindowId)).toBe(fixture.activeWindowId);
     expect(inputActionWindowV1({ controllerId: "c", action: "a" }, null)).toBeNull();
+  });
+
+  it("attributes every window-owned emitter to its own window while another window has focus; bare dispatch keeps focus", () => {
+    expect(fixture.emitters.length).toBeGreaterThan(0);
+    const seen: Array<{ readonly windowId: string | null; readonly origin: unknown }> = [];
+    const send = (action: Parameters<typeof inputActionWindowV1>[0], lifecycle?: string) => {
+      seen.push({ windowId: inputActionWindowV1(action, fixture.activeWindowId), origin: lifecycle ?? action.provenance?.origin });
+    };
+    const owned = windowOwnedDispatchV1(send, fixture.clickedWindowId);
+    for (const test of fixture.emitters) {
+      owned({ controllerId: "c", action: test.action, args: test.args ?? undefined });
+      send({ controllerId: "c", action: test.action, args: test.args && "windowId" in test.args ? undefined : (test.args ?? undefined) });
+    }
+    expect(seen.filter((_, i) => i % 2 === 0).every((entry) => entry.windowId === fixture.clickedWindowId)).toBe(true);
+    expect(seen.filter((_, i) => i % 2 === 1).every((entry) => entry.windowId === fixture.activeWindowId)).toBe(true);
+  });
+
+  it("attributes a window-less emitter (the docked command panel) to the focused window, so a journey must focus the window it means", () => {
+    expect(fixture.windowless.length).toBeGreaterThan(0);
+    for (const test of fixture.windowless) {
+      const action = { controllerId: "c", action: test.action, args: test.args };
+      expect(inputActionWindowV1(action, fixture.activeWindowId), test.emitter).toBe(fixture.activeWindowId);
+      expect(inputActionWindowV1(inputActionWithWindowV1(action, fixture.clickedWindowId), fixture.activeWindowId), test.emitter).toBe(fixture.clickedWindowId);
+    }
   });
 });

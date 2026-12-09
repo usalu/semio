@@ -1,5 +1,5 @@
 // #region 🔌️Adapters
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it } from "vitest";
 import { liveTreePanelDefinition, PanelTreeUnitsPane } from "@semio-tech/ui-react";
@@ -85,3 +85,38 @@ describe("📏️ panel occupancy", () => {
   });
 });
 // #endregion 📏️PanelOccupancy
+
+// #region 🫧️TransientStrip
+describe("🫧️ strip-only chrome-hosted panel", () => {
+  const strip = [{ kind: "leaf", id: "tool.brush", icon: "layers", name: "Brush", order: 0 }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
+  const mount = (onVisibleChange: (visible: boolean) => void, tabList: React.ComponentProps<typeof Panel>["tabs"] = strip, transient = true) =>
+    render(
+      <div>
+        <button type="button" data-testid="outside">outside</button>
+        <Panel anchor="bottom-middle" tabBarHost="chrome" transient={transient} visible tabs={tabList} activeTabPath={[tabList[0]!.id]} onVisibleChange={onVisibleChange} />
+      </div>,
+    );
+
+  it("does not clip its upward-growing rows and folds on Escape and on an outside press, not on an inside press", () => {
+    const calls: boolean[] = [];
+    const view = mount((visible) => calls.push(visible));
+    const stack = view.container.querySelector<HTMLElement>('[data-slot="window-chrome-stack"]')!;
+    expect(stack.className).toMatch(/(?:^|\s)overflow-visible(?:\s|$)/);
+    expect(stack.className).not.toContain("overflow-clip");
+    fireEvent.pointerDown(stack);
+    expect(calls).toEqual([]);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(calls).toEqual([false]);
+    fireEvent.pointerDown(view.getByTestId("outside"));
+    expect(calls).toEqual([false, false]);
+  });
+
+  it("stays pinned unless it is transient", () => {
+    const calls: boolean[] = [];
+    mount((visible) => calls.push(visible), strip, false);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    fireEvent.pointerDown(document.body);
+    expect(calls).toEqual([]);
+  });
+});
+// #endregion 🫧️TransientStrip

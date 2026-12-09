@@ -61,7 +61,7 @@ test("publishing writes the facts without any secret, once, keeps the execution 
  const again=await publishFleetCacheFactsV1(publication(store,cache,6090,4000));expect(again.changed).toBe(false);expect(again.facts.execution).toEqual(executed.execution);
  const moved=await publishFleetCacheFactsV1(publication(store,cache,6092,5000));expect(moved.changed).toBe(true);expect(moved.facts.execution).toEqual(executed.execution);expect(moved.facts.generation).toBeGreaterThan(first.facts.generation);
  expect((await setFleetExecutionV1(store,null,6000)).execution).toBeUndefined();
- await expect(setFleetExecutionV1(directory("empty"),null)).rejects.toThrow("Published fleet cache facts required");
+ await expect(setFleetExecutionV1(directory("empty"),null)).rejects.toThrow("published-fleet-cache-facts-required-before-the");
  const theirs=await publishFleetCacheFactsV1({admin:ADMIN,storeRoot:store,directory:directory("other"),group:"g1",instance:"semio",port:6091,now:Date.now()+11*60000});
  expect(theirs.facts.generation,"a stale publisher of another identity takes over above the generation in place").toBeGreaterThan(moved.facts.generation);
  const back=await publishFleetCacheFactsV1({...publication(store,cache,6090),now:Date.now()+1000});expect(back.facts.generation,"the admin key takes over at once").toBeGreaterThan(theirs.facts.generation);
@@ -189,7 +189,7 @@ test("the serve command never publishes the facts; it trusts only the registered
  const root=directory("server-root"),real=directory("real-store"),cache=directory("cache");machine(root,real,"g1-server");
  const member=directory("member-root");machine(member,real,"g1-m05");
  const written:string[]=[],controller=new AbortController(),context=(signal:AbortSignal=controller.signal,at:string=root):RemoteCacheCommandContextV1=>({root:at,environment:{SEMIO_FLEET_NETWORK:"10.77.0.0/16"},signal,progress:async()=>{},write:line=>written.push(line),tools:async()=>[]});
- const running=serveRemoteCacheV1(["--host","127.0.0.1","--port","0","--directory",cache,"--lang","en"],context());
+ const running=serveRemoteCacheV1(["--host","127.0.0.1","--port","0","--directory",cache,"--language","en"],context());
  for(let wait=0;wait<100&&!written.some(line=>line.startsWith("[remote-cache] listening "));wait++)await Bun.sleep(50);
  const url=written.find(line=>line.startsWith("[remote-cache] listening "))!.slice("[remote-cache] listening ".length);
  expect(existsSync(fleetCacheFactsPathV1(real)),"a served cache publishes nothing: only the supervised sidecar does").toBe(false);
@@ -201,11 +201,11 @@ test("the serve command never publishes the facts; it trusts only the registered
  writeFileSync(fleetCacheLocalPathV1(member),JSON.stringify({version:1,fetchedAtMs:Date.now(),checkedAtMs:Date.now(),selectedEndpoint:url,candidates:[url],selectedExecution:null,facts:published.facts}));
  expect((await signed(`${url}/status`)).status,"a member of the group store").toBe(200);
  const before=readFileSync(join(member,".cache","f","identity","cache-read.key"),"utf8");
- const rotate=await rotateRemoteCacheV1(["--lang","en"],context(controller.signal,member));expect(rotate.exitCode).toBe(0);
+ const rotate=await rotateRemoteCacheV1(["--language","en"],context(controller.signal,member));expect(rotate.exitCode).toBe(0);
  expect(readFileSync(join(member,".cache","f","identity","cache-read.key"),"utf8")).not.toBe(before);expect(written.join("\n")).toContain("rotated to sequence 2");
  let accepted=0;for(let wait=0;wait<140&&accepted!==200;wait++){accepted=(await signed(`${url}/status`)).status;if(accepted!==200)await Bun.sleep(50);}
  expect(accepted,"the new keys are accepted once the server has re-read the store (within its 5 s window)").toBe(200);
- expect((await rotateRemoteCacheV1(["--lang","en"],{...context(),root:directory("not-joined")})).exitCode,"a directory that is no joined machine").toBe(1);
+ expect((await rotateRemoteCacheV1(["--language","en"],{...context(),root:directory("not-joined")})).exitCode,"a directory that is no joined machine").toBe(1);
  controller.abort();expect((await running).exitCode).toBe(0);
 },20000);
 
@@ -266,7 +266,7 @@ test("round trip: facts written by the publisher are read by the cache resolver,
  const resolved=resolveRemoteCacheV1(stale,{root})!;
  expect(resolved,"a leftover pointer on the same machine is superseded by the facts").toMatchObject({endpointFrom:"fleet-facts",tokenFrom:"fleet-identity"});expect(resolved.contract.endpoint).toBe(endpoint);
  const lines:string[]=[],context:RemoteCacheCommandContextV1={root,environment:{...stale},signal:new AbortController().signal,progress:async()=>{},write:line=>lines.push(line),tools:async()=>[bazelRemoteCacheToolV1()]};
- const status=await remoteCacheStatusV1(["--lang","en"],context) as {remote:{authorised:boolean;entries:number|null;bytes:number|null;maximumBytes:number|null;hits:number|null;misses:number|null};server:{fleet:{transport:{inGroup:string}}}|null;serverFault:null;resolution:{tokenFrom:string};renderings:{bazel:{applied:string[]}}};
+ const status=await remoteCacheStatusV1(["--language","en"],context) as {remote:{authorised:boolean;entries:number|null;bytes:number|null;maximumBytes:number|null;hits:number|null;misses:number|null};server:{fleet:{transport:{inGroup:string}}}|null;serverFault:null;resolution:{tokenFrom:string};renderings:{bazel:{applied:string[]}}};
  expect(status.remote.authorised).toBe(true);expect(status.resolution.tokenFrom).toBe("fleet-identity");
  expect(statusValidator(status),JSON.stringify(statusValidator.errors)).toBe(true);
  expect(status.serverFault).toBeNull();expect(status.server,"the signed /status request is answered").not.toBeNull();expect(status.server!.fleet.transport.inGroup).toBeDefined();

@@ -7,6 +7,7 @@ import type { FileObservationControlV1, FileObservationProgressV1 } from "../../
 import budgetSchema from "../../../⏱️budget/🧬️schema/🔣️.json" with { type: "json" };
 import { progressDeadlinePolicyV1, progressDeadlineRemainingV1 } from "../../../⏱️budget/🟦️.ts";
 import { noteScriptProcessActivityV1 } from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+import { refuseNativeBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 🧾️ Schema id of a completed Cargo invocation provenance receipt document.
  * @see ./🧬️schema/🔣️.json
@@ -255,14 +256,14 @@ export type CargoProvenanceV1 = Readonly<{
 
 /** 🪵️ The absolute source paths a dep-info record names, resolved against its base directory. */
 export function cargoDepInfoResolvedSourcesV1(dep: Pick<CargoDepInfoV1, "baseDirectory" | "sources">): readonly string[] {
-  if (dep.baseDirectory === null) throw Error("Cargo dep-info has no base directory");
+  if (dep.baseDirectory === null) throw refuseNativeBuildV1("failed","receipt.cargo-dep-info-has-no-base-directory");
   const base = dep.baseDirectory;
   return [...new Set(dep.sources.map((source) => resolve(base, source)))].sort();
 }
 
 /** 🔏️ The consumed-byte checksums a dep-info record carries, with their paths resolved against its base directory. */
 export function cargoDepInfoResolvedChecksumsV1(dep: Pick<CargoDepInfoV1, "baseDirectory" | "checksums">): readonly CargoDepInfoChecksumV1[] {
-  if (dep.baseDirectory === null) throw Error("Cargo dep-info has no base directory");
+  if (dep.baseDirectory === null) throw refuseNativeBuildV1("failed","receipt.cargo-dep-info-has-no-base-directory");
   const base = dep.baseDirectory;
   return dep.checksums.map((row) => ({ path: resolve(base, row.path), blake3: row.blake3, length: row.length }));
 }
@@ -289,7 +290,7 @@ const COMPILER_RESOURCES = 3;
 const INVOCATION_INPUTS = 4;
 const FINISHED = 5;
 const refused = (detail: string): never => {
-  throw Error("Cargo provenance receipt " + detail);
+  throw refuseNativeBuildV1("failed","receipt.cargo-provenance-receipt",{detail:String(detail)});
 };
 
 /** 🌊️ Writes one receipt document in bounded memory: every record is serialized and handed to the sink as soon as it is

@@ -1,0 +1,5 @@
+# Hub Test Output Capture
+
+The authenticated test runner now streams the actual owned child through the existing cancellable channel. Complete stdout is bounded and passed unchanged to the strict one-marker completion check; stderr retains a bounded tail with an elision notice. Nonzero child status and signals remain failures with the retained output. At a 1 MiB transport allowance stdout may use 786,304 bytes, while the stderr tail is at most 65,536 UTF-16 code units; an unusually verbose stdout still fails closed.
+
+The regression fixture produces 1,200,000 bytes of stderr and checks the final diagnostic plus zero, one and two completion markers against an independent SQLite count. `repo test-file` passed this test (12 assertions), and the existing completion tests passed 2/2. The owned channel tests separately cover cancellation and sink failure. The first regression attempt failed as expected before the helper existed; a later attempt exposed and led to correction of the public channel import path.

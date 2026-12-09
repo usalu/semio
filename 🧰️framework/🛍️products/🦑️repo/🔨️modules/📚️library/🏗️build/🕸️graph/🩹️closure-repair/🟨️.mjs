@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 import{readInventoryRecordLeanV1}from"../../📥️inputs/🪶️lean-inventory/🟨️.mjs";
 import{mkdir,mkdtemp,readFile,readdir,rm,writeFile}from"node:fs/promises";
@@ -22,7 +23,7 @@ const mentions=async(path,key)=>{
 
 /** 🩹️ Repairs the stale references to a build input closure leaf that no longer exists: removes every project inference record (`inference/selections/<id>/np`, with its fleet marker) and derived node record (`derived-nodes/n`) of the graph image `root` whose text names the leaf key, so the next build recomputes them and republishes the leaf. A removed record is only a miss; nothing else is touched. Answers the number of records removed. */
 export async function purgeClosureReferencesV1({root,key,dryRun=false,cancelled=()=>false}){
- if(typeof key!=="string"||!KEY.test(key))throw Error("Closed closure key required");
+ if(typeof key!=="string"||!KEY.test(key))throw refuseBuildV1("invalid","graph.closed-closure-key-required");
  let removed=0;
  for(const folder of await recordsOf(root)){
   const names=(await readdir(folder).catch(()=>[])).filter(name=>!name.endsWith(".fleet")&&!name.endsWith(".tmp"));
@@ -59,7 +60,7 @@ export function mergeMissingClosuresV1(rows){
 /** 🚫️ The one failure of every absent closure leaf one pass found: not an ENOENT (the code is `closure-missing`), it carries all the leaves (`missingClosures`: namespace, key and the projects that name each), the first one again as `missingClosure`, `missingNamespace` and `missingProjects`, and the load answers it by obtaining the leaves or re-deriving those projects, all in one round; `texts` (English and German) is the sentence the CLI boundary renders as a typed refusal. */
 export function closureMissingSetErrorV1(missing,cause,texts){
  const rows=mergeMissingClosuresV1(missing),[first]=rows;
- if(!first)throw Error("At least one missing closure leaf required");
+ if(!first)throw refuseBuildV1("invalid","graph.at-least-one-missing-closure-leaf-required");
  return Object.assign(new Error("closure-missing:"+first.key+" "+first.namespace+" leaf is not on this machine"+(rows.length>1?" (and "+(rows.length-1)+" more)":""),cause===undefined?undefined:{cause}),{code:"closure-missing",missingClosure:first.key,missingNamespace:first.namespace,missingProjects:first.projects,missingClosures:rows,...texts?{texts:Object.freeze({en:texts.en,de:texts.de})}:{}});
 }
 
@@ -73,7 +74,7 @@ export function closureLeafPresentV1(directory,key,maximumBytes=CLOSURE_POLICY_V
 
 /** 🧲️ Obtains one closure leaf, the only way a leaf that is not on this machine comes back: on this machine already (`present`), else fetched from the fleet cache, verified against its name (the key is the sha256 of its bytes) and bounded, and written by `put` (`refetched`), else `missing`. A fetch that fails, times out or returns other bytes is `missing`. A strict caller may verify held bytes before and after writing. */
 export async function obtainClosureLeafV1({directory,namespace,key,fetch,put,signal,verify,maximumBytes=CLOSURE_POLICY_V1.maximumLeafBytes}){
- if(typeof key!=="string"||!KEY.test(key))throw Error("Closed closure key required");
+ if(typeof key!=="string"||!KEY.test(key))throw refuseBuildV1("invalid","graph.closed-closure-key-required");
  if(verify?await verify(namespace,key):closureLeafPresentV1(directory(namespace),key,maximumBytes))return"present";
  if(!fetch||!put||signal?.aborted)return"missing";
  try{

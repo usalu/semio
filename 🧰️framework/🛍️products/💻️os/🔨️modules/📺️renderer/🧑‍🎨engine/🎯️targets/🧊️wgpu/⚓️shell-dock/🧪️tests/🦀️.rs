@@ -10,7 +10,7 @@ fn native_scene_support_respects_window_and_active_pages() {
         let selected = case["selected"].as_str().unwrap();
         let body = "bim.world";
         let fill = case["fill"].as_str().unwrap();
-        let mut view = ViewModel::default();
+        let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
         view.window_id = Some(window.into());
         let resource = WindowResource::new(window, "surface/meshes/0", "scene").unwrap().request_key();
         if fill != "none" {
@@ -19,12 +19,13 @@ fn native_scene_support_respects_window_and_active_pages() {
             }
         }
         let before = view.tree_windows.clone();
-        let enabled = super::advertise_native_scene_resources(&mut view, selected, body);
+        let kind = match case["kind"].as_str().unwrap() { "world-3d" => semio_ui_declaration::ui::SurfaceKind::World3d, "canvas-2d" => semio_ui_declaration::ui::SurfaceKind::Canvas2d, _ => panic!("unknown scene kind") };
+        let enabled = super::advertise_native_scene_resources(&mut view, selected, body, kind);
         assert_eq!(enabled, case["enabled"].as_bool().unwrap(), "{}", case["name"]);
         assert!(view.tree_windows.len() <= VIEW_CONTEXT_TREE_WINDOWS);
         let markers: Vec<_> = view.tree_windows.iter().filter(|row| row.node_key == WINDOW_RESOURCE_SCENE_SUPPORT_KEY).collect();
         assert_eq!(markers.len(), usize::from(enabled));
         if enabled { assert_eq!((&*markers[0].body_key, markers[0].open, markers[0].offset, markers[0].rows), (body, None, 0, 0)); }
-        if fill == "resources" || window != selected { assert_eq!(view.tree_windows, before); }
+        if fill == "resources" || window != selected || kind != semio_ui_declaration::ui::SurfaceKind::World3d { assert_eq!(view.tree_windows, before); }
     }
 }

@@ -71,7 +71,14 @@ impl neural::Operator for FaultingOperator {
  fn next_retire_capacity_byte_demand(&self,_:usize)->Result<usize,ValueError>{Ok(0)}
  fn next_retire_release_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
  fn next_retire_depth_demand(&self)->Result<usize,ValueError>{Ok(1)}
- fn retire_step(&mut self,grant:RetainedCloneGrant,values:&mut neural::ValueRetirement)->Result<RetainedCloneStep,ValueError>{match values.text(std::mem::take(&mut self.text),grant){Ok(progress)=>Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original fixture typed refusal").with_retained_progress(progress)),Err((error,text))=>{self.text=text;Err(error)}}}
+ fn retire_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,values:&mut neural::ValueRetirement)->Result<RetainedCloneStep,semio_framework_value::RetirementPollExit>{
+  let mut text=Some(std::mem::take(&mut self.text));let turn=values.text(&mut text,effect);semio_framework_value::RetirementPollExit::pay(effect,turn.work)?;
+  match turn.result{
+   Ok(Some(progress))=>Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original fixture typed refusal").with_retained_progress(progress).into()),
+   Ok(None)=>{self.text=text.unwrap_or_default();Ok(RetainedCloneStep::Progress(Default::default()))}
+   Err(error)=>{self.text=text.unwrap_or_default();Err(error.into())}
+  }
+ }
 }
 
 #[test]

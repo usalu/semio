@@ -337,7 +337,7 @@ async fn run_async(args: &Args, captured: Option<semio_os_run::StudioWatchInputs
     } else {
     let (space_pack, space_spr) = bundle.read_space_document()?;
     let parsed: protocol::os_store::text_format::ParsedDocumentText<workflow::WorkflowSnapshot, workflow::WorkflowMutation> = protocol::os_store::text_format::parse_document_pack(&space_pack, &space_spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| error.to_string())?;
-    let snapshot = parsed.snapshot;
+    let snapshot = (*parsed.snapshot).clone();
 
     let mut graph = snapshot.graph.clone();
     if let Some(node_id) = &args.only_node {

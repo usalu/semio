@@ -1,2 +1,5 @@
 semio norm.en1999.op v1
-edit reuse started="0" actor=example
+# aluminium-roof-purlin: raise the dead load, add a bending moment and stretch the pass-through sheet
+{"mutation":"changeActionGKLine","memberId":"purlin-1","actionId":"G","newGKLine":800.0}
+{"mutation":"changeMemberMYEd","memberId":"purlin-1","actionId":"G","newMYK":5000.0}
+{"mutation":"changeSheetSpan","coldFormedId":"sheet-pass","newSpan":2.0}

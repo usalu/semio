@@ -3,7 +3,7 @@ export type SemioColorspace = "rgb" | "rgba" | "grayscale" | "grayscaleAlpha" | 
 
 export interface SemioImageFrame {
   delayMs: number;
-  rgba8: number[];
+  rgba8: Uint8Array;
 }
 
 export interface SemioImageMetadataEntry {
@@ -18,6 +18,6 @@ export interface SemioImageSnapshot {
   /** 📜️ @state artifact */ colorspace: SemioColorspace;
   /** 📏️ @state artifact */ bitDepth: number;
   /** 🎞️ @state artifact */ frames: SemioImageFrame[];
-  /** 🧱️ @state artifact */ icc: number[] | null;
+  /** 🧱️ @state artifact */ icc: Uint8Array | null;
   /** 📇️ @state artifact */ metadata: SemioImageMetadataEntry[];
 }

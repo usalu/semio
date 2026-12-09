@@ -1,0 +1,78 @@
+{
+  "kinds": [
+    {
+      "id": "plan",
+      "bodyKey": "plan-body",
+      "surfaceKind": "canvas-2d"
+    },
+    {
+      "id": "world",
+      "bodyKey": "world-body",
+      "surfaceKind": "world-3d"
+    },
+    {
+      "id": "table",
+      "bodyKey": "table-body",
+      "surfaceKind": "table"
+    },
+    {
+      "id": "unmounted",
+      "bodyKey": "unmounted-body",
+      "surfaceKind": "canvas-2d"
+    }
+  ],
+  "cases": [
+    {
+      "id": "none",
+      "mounted": [],
+      "expected": []
+    },
+    {
+      "id": "canvas",
+      "mounted": [
+        "plan"
+      ],
+      "expected": [
+        "plan-body"
+      ]
+    },
+    {
+      "id": "world",
+      "mounted": [
+        "world"
+      ],
+      "expected": [
+        "world-body"
+      ]
+    },
+    {
+      "id": "both",
+      "mounted": [
+        "plan",
+        "world",
+        "table"
+      ],
+      "expected": [
+        "plan-body",
+        "world-body"
+      ]
+    },
+    {
+      "id": "unsupported",
+      "mounted": [
+        "table"
+      ],
+      "expected": []
+    },
+    {
+      "id": "duplicates",
+      "mounted": [
+        "plan",
+        "plan"
+      ],
+      "expected": [
+        "plan-body"
+      ]
+    }
+  ]
+}

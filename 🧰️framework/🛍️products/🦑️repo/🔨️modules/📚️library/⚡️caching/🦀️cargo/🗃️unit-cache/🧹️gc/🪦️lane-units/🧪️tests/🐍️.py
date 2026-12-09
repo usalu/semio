@@ -21,4 +21,11 @@ def plan(state):
     paths=[unit["path"] for unit in gone]
     return {"kind":"plan" if paths else "clean","fillPercent":percent,"builds":len(builds),"superseded":paths}
 
-print(json.dumps([plan(state) for state in json.load(sys.stdin)]))
+def counted(row):
+    skipped=set(row["interruptedMs"])
+    return sorted((value for value in row["startedMs"] if value not in skipped),reverse=True)
+
+if len(sys.argv)>2 and sys.argv[2]=="counted":
+    print(json.dumps([counted(row) for row in json.load(sys.stdin)]))
+else:
+    print(json.dumps([plan(state) for state in json.load(sys.stdin)]))

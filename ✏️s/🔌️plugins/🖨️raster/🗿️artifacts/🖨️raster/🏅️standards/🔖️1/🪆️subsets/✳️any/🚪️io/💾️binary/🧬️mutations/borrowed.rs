@@ -53,7 +53,7 @@ fn image<'a>(value: &'a semio_s_artifact_stdio_semio_image::schema::snapshot::Se
 
 impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for RasterBorrowedMutation {
     fn projection_view(&self, path: &[usize]) -> Result<FieldProjectionView<'_>, ValueError> {
-        let result = (|| match (&self.0, path) {
+        (|| match (&self.0, path) {
             (RasterMutation::PaintStroke(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])),
             (RasterMutation::PaintStroke(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
             (RasterMutation::PaintStroke(value), [1]) => Ok(FieldProjectionView::Text(&value.target)),
@@ -152,14 +152,11 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Rast
             (RasterMutation::MoveLayer(value), [1]) => Ok(FieldProjectionView::Float(value.new_x)),
             (RasterMutation::MoveLayer(value), [2]) => Ok(FieldProjectionView::Float(value.new_y)),
             _ => Err(projection_path_error()),
-        })();
-        #[cfg(test)]
-        if result.is_err() { eprintln!("raster borrowed view variant={:?} path={path:?}", std::mem::discriminant(&self.0)); }
-        result
+        })()
     }
 
     fn projection_key(&self, path: &[usize], index: usize) -> Result<&str, ValueError> {
-        let result = (|| match (&self.0, path) {
+        (|| match (&self.0, path) {
             (RasterMutation::CreateLayer(value), [2]) if index == 0 => Ok(value.layer.projected_variant_identity().0),
             (RasterMutation::CreateLayer(value), [2, 0, rest @ ..]) => value.layer.projected_variant_key(rest, index),
             (RasterMutation::ChangeLayerAdjustmentParameter(value), [2, rest @ ..]) => DslField::projection_key(value.expected.as_ref().ok_or_else(projection_path_error)?, rest, index),
@@ -171,10 +168,7 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Rast
             (RasterMutation::ChangeLayerPixels(value), [2, 0, rest @ ..]) => DslField::projection_key(&value.content, rest, index),
             (RasterMutation::ChangeLayerPixels(value), [3, 0, rest @ ..]) => DslField::projection_key(value.transform.as_ref().ok_or_else(projection_path_error)?, rest, index),
             _ => Err(projection_path_error()),
-        })();
-        #[cfg(test)]
-        if result.is_err() { eprintln!("raster borrowed key variant={:?} path={path:?} index={index}", std::mem::discriminant(&self.0)); }
-        result
+        })()
     }
 }
 

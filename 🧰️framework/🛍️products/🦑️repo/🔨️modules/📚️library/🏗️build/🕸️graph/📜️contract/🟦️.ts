@@ -4,6 +4,7 @@ import {join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {repositoryCachePartitionRootV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {graphDeclarationV1} from "../🔐️authority/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 
 /** ✅️ Admits the language-neutral graph contract and cross-project identities. */
@@ -69,12 +70,12 @@ export function planBuildGraphInvalidationV1(inventory:BuildGraphInvalidationInv
 /** 🚧️ Validates withheld records against the same schema as the lean graph. */
 export function requireBuildCatalogueNoticesV1(rows:unknown):void {
   const errors=validateJsonSchemaSubset(graphDeclarationV1("../🧬️schema/🪶️lean.json").properties.unavailable,rows);
-  if(errors.length)throw Error(`Invalid lean build graph: ${JSON.stringify(errors.slice(0,4))}`);
+  if(errors.length)throw refuseBuildV1("invalid","graph.invalid-lean-build-graph",{detail:JSON.stringify(errors.slice(0,4))});
 }
 
 /** 🪶️ Admits the lean graph of `show projects|targets`: project and target names, unavailable projects, no inputs. */
 export function readBuildGraphLeanV1(value:unknown):BuildGraphV1 {
   const errors=validateJsonSchemaSubset(graphDeclarationV1("../🧬️schema/🪶️lean.json"),value);
-  if(errors.length)throw Error(`Invalid lean build graph: ${JSON.stringify(errors.slice(0,4))}`);
+  if(errors.length)throw refuseBuildV1("invalid","graph.invalid-lean-build-graph",{detail:JSON.stringify(errors.slice(0,4))});
   return value as BuildGraphV1;
 }

@@ -1,12 +1,15 @@
 /** 🕰️ Contract: the boot instant a grant carries does not move when the wall clock is stepped. A grant written before a step and read after it is still a grant of this boot; a grant of an earlier boot (the uptime has run backwards since the anchor was taken) is not. The instant is anchored once per boot in the gate directory, so every process of the boot agrees on it; the old formula `now - uptime` follows the wall clock and judges every running grant foreign after a step, which removed them from the ledger. The oracle is the old formula's drift and a second process reading the anchor. */
 import {expect,test} from "bun:test";
-import {mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {mkdtempSync,readFileSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {hostBootAnchorV1,isCurrentHostGrantV1} from "../../📏️decision/🟦️.ts";
 import {hostBootAtV1} from "../../🎫️gate/🟦️.ts";
+import {hostGrantBootAtV1} from "../../🎫️gate/📖️status/🟦️.ts";
+import {readDarwinBootTimeV1} from "../../../../🔖️identity/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
+import reconcile from "./reconcile.json";
 
 const protocol=schema.definitions.Protocol.const,HOUR=3600000;
 const wallFormula=(wall:number,uptime:number)=>Math.round((wall-uptime)/1000)*1000;
@@ -46,4 +49,36 @@ test("a second process of the same boot reads the anchor of the first, however f
   expect(Math.abs(Number(fresh.stdout.toString())-first)).toBeLessThanOrEqual(2000);
   expect(JSON.parse(readFileSync(join(directory,protocol.bootFile),"utf8")).uptimeMs).toBeLessThan(stored.uptimeMs+HOUR);
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("the shared reconciliation vector: a grant of the physical boot is current under the anchor the native gate publishes and not under an earlier boot's anchor",()=>{
+ const policy={wait:{staleMilliseconds:60_000}} as never,id="a".repeat(22);
+ expect(reconcile.toleranceMilliseconds).toBe(protocol.bootToleranceMilliseconds);
+ for(const row of reconcile.current){
+  const facts={grant:{id,operation:"run",jobs:1,cpu:1,reservedMegabytes:1,admittedAtMs:1,observedMegabytes:null,pid:1,startMs:1,bootAtMs:row.grantBootAtMs},expectedId:id,pidAlive:true,nowMs:1000,bootAtMs:row.anchorBootAtMs,modifiedAtMs:900};
+  expect(isCurrentHostGrantV1(facts,policy),row.name).toBe(row.current);
+ }
+ for(const row of reconcile.reconcile){
+  if(row.expected===null)continue;
+  expect(Math.abs(row.expected.bootAtMs-row.bootAtMs),row.name).toBeLessThanOrEqual(500);
+  expect(row.expected.bootAtMs%1000,row.name).toBe(0);
+ }
+});
+
+test("a long-lived process follows a repaired anchor file instead of keeping the boot it first read",()=>{
+ const directory=realpathSync(mkdtempSync(join(tmpdir(),"boot-anchor-follow-")));
+ try{
+  const path=join(directory,protocol.bootFile),now=Date.now();
+  writeFileSync(path,JSON.stringify({bootAtMs:1_795_358_027_000,uptimeMs:115_000}));
+  expect(hostBootAtV1(directory,now,1_000_000)).toBe(1_795_358_027_000);
+  const later=new Date(Date.now()+5000);
+  writeFileSync(path,JSON.stringify({bootAtMs:1_796_345_071_000,uptimeMs:239_841_000}));utimesSync(path,later,later);
+  expect(hostBootAtV1(directory,now,300_000_000)).toBe(1_796_345_071_000);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test.skipIf(process.platform!=="darwin"||!process.versions.bun)("new Darwin grants use the exact physical boot rather than the rounded ledger anchor",()=>{
+ const directory=realpathSync(mkdtempSync(join(tmpdir(),"boot-grant-")));
+ try{const exact=readDarwinBootTimeV1();expect(exact).toBeDefined();expect(hostGrantBootAtV1(directory,Date.now())).toBe(exact);}
+ finally{rmSync(directory,{recursive:true,force:true});}
 });

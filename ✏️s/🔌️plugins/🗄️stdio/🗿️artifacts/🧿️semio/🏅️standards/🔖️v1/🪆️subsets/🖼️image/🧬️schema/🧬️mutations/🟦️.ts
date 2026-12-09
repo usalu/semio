@@ -7,11 +7,11 @@ export type SemioImageMutation =
   | { mutation: "setDimensions"; width: number; height: number }
   | { mutation: "setColorspace"; colorspace: SemioColorspace }
   | { mutation: "setBitDepth"; bitDepth: number }
-  | { mutation: "setIcc"; icc: string | null }
+  | { mutation: "setIcc"; icc: Uint8Array | null }
   | { mutation: "insertFrame"; index: number; frame: SemioImageFrame }
   | { mutation: "removeFrame"; index: number }
   | { mutation: "moveFrame"; from: number; to: number }
   | { mutation: "setFrameDelay"; index: number; delayMs: number }
-  | { mutation: "setFramePixels"; index: number; rgba8: number[] }
+  | { mutation: "setFramePixels"; index: number; rgba8: Uint8Array }
   | { mutation: "setMetadataEntry"; key: string; value: string }
   | { mutation: "removeMetadataEntry"; key: string };

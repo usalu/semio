@@ -1,11 +1,13 @@
 use super::*;
+use semio_framework_kernel::Effect;
 use semio_framework_pack_json::{JsonBorrowedSinkCursor,JsonBorrowNoContext,JsonNativeSource};
 use semio_framework_value::{RetainedCloneGrant,RetirementDemand,NativeEncodeControl};
 fn grant(d:RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth}}
+fn funded<R>(grant:RetainedCloneGrant,operation:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->R{semio_framework_value::AuthoringWallet::new(grant,1<<24).run_invoked(grant,1<<12,operation).expect("authoring effect").expect("work quote admitted").output}
 fn write(source:&impl JsonWriteSource)->String{
  let mut cursor=JsonBorrowedSinkCursor::empty(64).unwrap();let mut observer=|_|true;let mut control=NativeEncodeControl::new(100000,&mut observer);let mut output=Vec::new();
  for _ in 0..100000{if cursor.is_complete(){break}let mut bytes=[0;7];let g=grant(cursor.next_demands(bytes.len(),4096).unwrap());let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.step(source,&mut bytes,g,1,&mut control));let step=step.result.unwrap();assert!(step.progress.fits(g));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress.retained_capacity_bytes,step.progress.released_bytes));output.extend_from_slice(&bytes[..step.written_bytes]);}
- assert!(cursor.is_complete());for _ in 0..100000{if cursor.terminal_is_empty(){break}let g=grant(cursor.close_demands(4096).unwrap());let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.close_step(g));let p=step.result.unwrap().progress();assert!(p.fits(g));assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));}assert!(cursor.terminal_is_empty());String::from_utf8(output).unwrap()
+ assert!(cursor.is_complete());for _ in 0..100000{if cursor.terminal_is_empty(){break}let g=grant(cursor.close_demands(4096).unwrap());let(step,heap)=funded(g,|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.close_step(effect)));let p=match step{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),_=>panic!("sink close pending")};assert!(p.fits(g));assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));}assert!(cursor.terminal_is_empty());String::from_utf8(output).unwrap()
 }
 struct Root<'a,T:KernelJson>(&'a T);
 impl<T:KernelJson> JsonNativeBorrow for Root<'_,T>{

@@ -25,10 +25,10 @@ test("the land gate hands the Rust gate the roots, the changeset, the language a
 
 test("repo fleet broken dependents and held answer from the Rust change command, and the usage names them",scratch(async directory=>{
  const root=join(directory,"live");crate(root);const out:string[]=[];
- expect(await runBrokenCliV1(root,["dependents","base","--lang=en"],{},line=>out.push(line))).toBe(0);
+ expect(await runBrokenCliV1(root,["dependents","base","--language=en"],{},line=>out.push(line))).toBe(0);
  expect(out[0]).toMatch(/^base: 1 direct dependents, 1 in total, interface digest [0-9a-f]{16}$/u);expect(out[1]).toBe("  1 user (✏️s/user)");
  out.length=0;
- expect(await runBrokenCliV1(root,["unknown","--lang=en"],{},line=>out.push(line))).toBe(2);expect(out[0]).toContain("dependents <crate|file>");
+ expect(await runBrokenCliV1(root,["unknown","--language=en"],{},line=>out.push(line))).toBe(2);expect(out[0]).toContain("dependents <crate|file>");
 }));
 
 test("a Rust input of any workspace puts its owning crates under the Rust gate and is never skipped, equal to the independent Python oracle (a module mounted from outside the manifest directory with an emoji path, a lock file, a workspace manifest, a deletion)",scratch(async directory=>{

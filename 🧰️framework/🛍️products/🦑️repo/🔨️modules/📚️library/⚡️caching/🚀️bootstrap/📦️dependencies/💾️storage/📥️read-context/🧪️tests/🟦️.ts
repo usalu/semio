@@ -7,7 +7,7 @@ import {withBuildTestInvocationV1} from "@semio-tech/process/testing/invocation"
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
 import{createIssuedResourceControlV1}from"@semio-tech/process/routing";
 import{checkResourceLeaseControl}from"@semio-tech/process/leases";
-import{javascriptDependencyBindingDiagnosticV1,observeJavascriptDependencyBindingsReadV1,observeJavascriptDependencyOwnerBindingsReadV1,type JavascriptDependencyReadContextV1}from"../🟦️.ts";
+import{javascriptDependencyBindingDiagnosticV1,javascriptDependencyBindingMismatchV1,observeJavascriptDependencyBindingsReadV1,observeJavascriptDependencyOwnerBindingsReadV1,type JavascriptDependencyReadContextV1}from"../🟦️.ts";
 import schema from"../📋️binding-diagnostic.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
 declareLibraryBuildTestEnvelopeV1({suite:"bootstrap-dependencies",maximumElapsedMilliseconds:30000});
@@ -31,4 +31,15 @@ test("missing external owner retains its exact identity and original refusal",()
  const fixture=JSON.parse(await readFile(new URL("./🔣️owner.json",import.meta.url),"utf8"));expect(new Ajv().validate({type:"object",required:["scope","generation","causeCode"],properties:{scope:{type:"string"},generation:{type:"string",pattern:"^[a-f0-9]{64}$"},causeCode:{const:"ENOENT"}},additionalProperties:false},fixture)).toBe(true);
  const control=createIssuedResourceControlV1(original,"test:owner-observation",0),root=await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"bo-")),context:JavascriptDependencyReadContextV1=Object.freeze<JavascriptDependencyReadContextV1>({root,invocation:original,control,check:actual=>checkResourceLeaseControl(actual),recheck:async actual=>{checkResourceLeaseControl(actual);}}),db=new Database(":memory:");
  try{await mkdir(join(root,"j"));let failure:Error|undefined;try{observeJavascriptDependencyOwnerBindingsReadV1(context,fixture.scope,fixture.generation,[{sourceDirectory:join(root,"source"),targetDirectory:join(root,"j",fixture.generation.slice(0,20),"node_modules")}],control);}catch(error){failure=error as Error;}expect(failure).toBeDefined();expect(failure!.message).toContain(fixture.scope);expect(failure!.message).toContain(fixture.generation);expect((failure!.cause as NodeJS.ErrnoException).code).toBe(fixture.causeCode);expect(db.query<{prefix:string},[string]>("select substr(?,1,20) prefix").get(fixture.generation)!.prefix).toBe("b".repeat(20));}finally{db.close();await rm(root,{recursive:true,force:true});}
+}));
+
+test("a generation holding a dangling entry is a recognised binding mismatch (rebound by the producer), any other fault is not",()=>withBuildTestInvocationV1(async original=>{
+ const control=createIssuedResourceControlV1(original,"test:binding-dangling-entry",0),root=await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"bd-")),context:JavascriptDependencyReadContextV1=Object.freeze<JavascriptDependencyReadContextV1>({root,invocation:original,control,check:actual=>checkResourceLeaseControl(actual),recheck:async actual=>{checkResourceLeaseControl(actual);}});
+ try{
+  const target=join(root,"j","a".repeat(20),"node_modules"),source=join(root,"checkout");await mkdir(target,{recursive:true});await symlink(target,source,process.platform==="win32"?"junction":"dir");
+  await symlink(join(root,"j","retired","node_modules","react"),join(target,"react"));
+  let error:unknown;try{observeJavascriptDependencyBindingsReadV1(context,[{sourceDirectory:source,targetDirectory:target}],control);}catch(cause){error=cause;}
+  expect(javascriptDependencyBindingMismatchV1(error)).toBe(true);
+  expect(javascriptDependencyBindingMismatchV1(Error("ENOENT: no such file"))).toBe(false);expect(javascriptDependencyBindingMismatchV1("text")).toBe(false);
+ }finally{await rm(root,{recursive:true,force:true});}
 }));

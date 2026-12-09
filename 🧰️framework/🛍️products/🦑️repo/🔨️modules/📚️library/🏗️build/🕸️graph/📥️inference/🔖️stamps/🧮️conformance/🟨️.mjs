@@ -3,6 +3,7 @@ import { closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readF
 import { dirname, join, relative, resolve } from "node:path";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "./🔣️.json" with { type: "json" };
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🗣️ The texts of the conformance stamps in every language: `{name}` placeholders, English first, German second. */
 export const CONFORMANCE_TEXTS_V1 = schema.definitions.TextCatalogue.const;
@@ -26,7 +27,7 @@ export const sha256V1 = (data) => createHash("sha256").update(data).digest("hex"
 /** 🧮️ Renders a text of the catalogue in one language. */
 export function conformanceTextV1(key, language, fields = {}) {
   const row = CONFORMANCE_TEXTS_V1.texts[key]?.[language];
-  if (row === undefined) throw Error("Conformance text required: " + key + " " + language);
+  if (row === undefined) throw refuseBuildV1("invalid","graph.conformance-text-required",{key:String(key),language:String(language)});
   return row.replace(/\{(\w+)\}/gu, (_, name) => String(fields[name] ?? ""));
 }
 
@@ -47,7 +48,7 @@ export function* conformanceSourceProbesV1(entries, root) {
     seen.add(file);
     if (file.endsWith(".json")) continue;
     const text=yield {kind:"text",path:file};
-    if(typeof text!=="string")throw Error("Conformance source text required");
+    if(typeof text!=="string")throw refuseBuildV1("invalid","graph.conformance-source-text-required");
     for (const specifier of directImportsV1(text)) {
       if (!specifier.startsWith(".")) continue;
       const base = resolve(dirname(file), specifier);
@@ -91,7 +92,7 @@ export function importsDigestV1(entries, root, read = (path) => readFileSync(pat
 /** 🧪️ Evaluates the corpus of one provider with its runner: one digest per case, the schema and import digests, and what the cases covered. */
 export async function evaluateProviderV1({ id, root, runners, provider = CONFORMANCE_CORPUS_V1.providers[id], read = (path) => readFileSync(path, "utf8") }) {
   const run = runners[provider.runner];
-  if (typeof run !== "function") throw Error("Corpus runner required: " + provider.runner);
+  if (typeof run !== "function") throw refuseBuildV1("invalid","graph.corpus-runner-required",{runner:String(provider.runner)});
   const fixtures = Object.fromEntries(Object.entries(provider.fixtures).map(([name, path]) => [name, JSON.parse(read(resolve(root, path)))]));
   const result = await run(fixtures);
   return { cases: Object.fromEntries(Object.entries(result.cases).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([name, output]) => [name, sha256V1(canonicalJsonV1(output === undefined ? null : output))])), covered: result.covered, schema: schemaDigestV1(provider.schemas, root, read), imports: importsDigestV1(provider.entries, root, read) };
@@ -137,15 +138,15 @@ function boundedRecord(path,maximumBytes){
  try{
   const stable=()=>fstatSync(file,{bigint:true});
   const first=stable();
-  if(!first.isFile()||first.nlink!==1n||first.size>BigInt(maximumBytes))throw Error("Bounded conformance receipt required");
+  if(!first.isFile()||first.nlink!==1n||first.size>BigInt(maximumBytes))throw refuseBuildV1("invalid","graph.bounded-conformance-receipt-required");
   const content=Buffer.alloc(Number(first.size));
   for(let offset=0;offset<content.length;){
    const count=readSync(file,content,offset,content.length-offset,offset);
-   if(count===0)throw Error("Conformance receipt shortened");
+   if(count===0)throw refuseBuildV1("failed","graph.conformance-receipt-shortened");
    offset+=count;
   }
   const last=stable();
-  if(first.size!==last.size||first.ctimeNs!==last.ctimeNs||first.mtimeNs!==last.mtimeNs)throw Error("Conformance receipt changed");
+  if(first.size!==last.size||first.ctimeNs!==last.ctimeNs||first.mtimeNs!==last.mtimeNs)throw refuseBuildV1("failed","graph.conformance-receipt-changed");
   return content.toString("utf8");
  }finally{closeSync(file);}
 }
@@ -166,7 +167,7 @@ export async function resolveStampV1({ id, declared, root, directory, runners, f
     if (shared && recordHoldsV1(shared, { id, key, declared })) { writeRecordV1(directory, shared); return { status: "fleet", id, key, stamp: shared.stamp, record: shared }; }
     const started = now();
     let timer;
-    const guard = new Promise((_, reject) => { timer = setTimeout(() => reject(Error("evaluation exceeded " + timeoutMilliseconds + " ms")), timeoutMilliseconds); if (signal?.aborted) reject(Error("cancelled")); else signal?.addEventListener("abort", () => reject(Error("cancelled")), { once: true }); });
+    const guard = new Promise((_, reject) => { timer = setTimeout(() => reject(refuseBuildV1("invalid","graph.evaluation-exceeded-ms",{timeoutMilliseconds:String(timeoutMilliseconds)})), timeoutMilliseconds); if (signal?.aborted) reject(Error("cancelled")); else signal?.addEventListener("abort", () => reject(Error("cancelled")), { once: true }); });
     const parts = await Promise.race([evaluateProviderV1({ id, root, runners, provider, read }), guard]).finally(() => clearTimeout(timer));
     const record = { version: 1, id, key, stamp: stampOfV1(declared, { cases: parts.cases, schema: parts.schema, imports: parts.imports }), parts: { cases: parts.cases, schema: parts.schema, imports: parts.imports }, covered: parts.covered, milliseconds: now() - started };
     writeRecordV1(directory, record);

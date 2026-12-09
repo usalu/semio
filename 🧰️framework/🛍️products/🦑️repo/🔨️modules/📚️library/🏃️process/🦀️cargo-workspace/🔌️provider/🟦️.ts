@@ -1,7 +1,7 @@
 import type { CargoWorkspaceProviderV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import { cargoRepositoryPackages, cargoWorkspaceForManifest, prepareCargoWorkspaceInvocation } from "../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import { prepareCargoCapabilityLinksV1 } from "../../../🗂️workspaces/🦀️cargo/🧩️capabilities/🟦️.ts";
-import { runCargoCapabilityContributionChecks } from "../../../🗂️workspaces/🦀️cargo/🧩️capabilities/🧪️tests/🟦️.ts";
+import { runCargoCapabilityContributionChecks } from "../../../🗂️workspaces/🦀️cargo/🧩️capabilities/✅️contribution/🟦️.ts";
 import { completeCargoPreparationObservationV1, observeCargoPreparationInputV1, observeCargoPreparationOutputV1, observeCargoPreparationSourceV1 } from "../../../🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
 import { repositoryCargoPreparationStorageV1 } from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 

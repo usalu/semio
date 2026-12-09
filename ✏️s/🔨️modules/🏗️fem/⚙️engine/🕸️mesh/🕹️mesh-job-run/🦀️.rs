@@ -394,6 +394,18 @@ impl MeshJob {
     pub fn fault_code(&self) -> &[u8] { self.fault_code.as_bytes() }
 }
 
+impl MeshJob {
+    /// 📤️ Whether the next run waits on a funded action (a backing reservation or a payload publication step), the mesh phases whose idle runs (a refused grant, a page or writer handshake only the next turn completes) are told apart from real compute by their lack of fuel and retained progress: refinement runs spend one fuel each and no retained progress while they work, so only these stages may end a turn on idleness.
+    fn is_funded_wait(&self) -> bool {
+        match self.stage {
+            MeshJobStage::ReservePreparation | MeshJobStage::ReservePreparationIndex | MeshJobStage::ReservePreparationConstraints | MeshJobStage::ReserveEdgeAuthorities | MeshJobStage::ReservePointIndex | MeshJobStage::ReserveMeshPoints | MeshJobStage::ReserveMeshTriangles => true,
+            MeshJobStage::ConstrainBoundary => self.constraint_stage == ConstraintRecoveryStage::ReserveConstraintWorkspace,
+            MeshJobStage::PublishPreview | MeshJobStage::PublishCheckpoint | MeshJobStage::Complete => self.publishes,
+            _ => false,
+        }
+    }
+}
+
 impl NumericalStep for MeshJob {
     fn step_plain<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure> {
         if self.lent_delivered && !cx.is_cancelled() && cx.operation() == self.operation.operation && cx.generation() == self.operation.generation {
@@ -403,9 +415,13 @@ impl NumericalStep for MeshJob {
             Some(run) => run,
             None => self.run(cx),
         };
+        let mut idle = semio_s_fem_payload_turns::NumericalIdle::default();
         for _ in 1..self.units_per_turn {
             if !matches!(run, MeshRun::Yield) || cx.should_yield() || cx.is_cancelled() { break; }
+            if idle.spent() && self.is_funded_wait() { cx.note_blocked(); break; }
+            idle.begin(cx);
             run = self.run(cx);
+            idle.end(cx);
         }
         let admitted = match run {
             MeshRun::Yield => return Ok(None),

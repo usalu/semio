@@ -1,10 +1,14 @@
-ready to land: /Users/ueli/semio-wave-sp/1203/LR1/stage
+# LR1 result
 
-LR1 (wave 1203/12), queued `LR1 ... U1c,LR1tc2`.
-- Item 1 (nx graph): fence reach fixed in production (admitPool/acquireNamespace and publication lease directory now use repositoryOfStoreDirectoryV1, SQL-oracle test added); fixture and tests remapped to private-repo budgets; stale extracted-function tests moved to loadProductFunctionsSyncV1. 41 of 44 pass in overlay. REMAINING RED (owner decision): 3 isolated tests fail with "Foreign native image mounted inside the parent, not funded by it" - the private-repo products image (4 GiB) cannot fund the nested graph (3 GiB) + nx + leases images; budget sizing mismatch. The cascade (one rejected op closes the file's Original) is deliberate fail-closed design; in this file it was triggered by real stale tests, not an isolation defect.
-- Item 2 (build inputs cold-workspace): real cause was a ReferenceError from missing module-level bindings, not P1's diagnosis; 4 pass.
-- Item 3 (caller birth): yield turn needs >=50 ms elapsed; test waits turnMilliseconds+10. Not re-run in overlay.
-- Item 4 (isToolsSetupAllV1): ports added; 85 pass.
-- Item 5 sample: literal-deadlines and capped-files ratchets red because peers added files (not LR1).
-- Incident: graph-purpose fixture under the ticket was briefly edited live via the overlay symlink and restored byte-identically (sha verified); the staged change holds the intended edit.
-- LR1tc2 (typecheck fixes, 10 files) staged separately; live still carried the 3 test-file type errors when checked.
+- Floor: policy 2000 bp is intended (a 2048 MB grant gets SIGKILLed); the tests are stale. LR1e derives every expectation from hostFloorMegabytesV1 (shrink, unsatisfiable, memory-fit, stage-completion run log). Precheck OK; depends on TC3b,QD2c. Not yet proven.
+- LR1q: registers import-gate, cargo manifest-gate, concurrent-stat, capture/lines, windows storage-compiler, existing-only and new stdio-input suite in the route tables and project.json targets. Precheck OK. Platform-law corrections still missing; not proven.
+- LR1c: admission row for doctor. Precheck OK; not proven.
+- LR1d: latency help text and help snapshot (17 ids). Precheck still reports chain-conflict at CM4l (operations, help). Not proven.
+- Incident: while repairing phantom node_modules entries on .cache/b/d/m I damaged the shared node_modules; restored with bun install --frozen-lockfile, leftovers removed, repo show projects works.
+- Queue: LR1q, LR1c, LR1d, LR1e at the tail; none moved to head.
+
+## Final (16:35)
+- LR1q: platform-law fixes (graph-publication all hosts; build-scheduler python3-command; build-nx-tool, build-sealed, owned-execution, build-checkout-snapshot causes) and captured-worker test routed to bootstrap-processes. 64 + 19 pass, 0 fail.
+- LR1c: 8 pass. LR1e: stage-completion 10, host-capacity 10, memory-fit 4, shrink 6, unsatisfiable 13 pass; memory-fit negativeBefore bound 4 -> 3 (simulation recalibrated to the 3276 MB floor).
+- LR1d: on the union of CM4l and LR1d 20 pass, 2 fail (catalogue schema-valid, noteCount 58 vs 61); CM4l alone shows the same 2 fails plus the latency help fail that LR1d fixes. Precheck flags chain-conflict only because CM4l itself is red upstream (chain-no-base PS1a, MM1h3e).
+- Queue: GP1a WD3a CS2a JW1a OV2a RD1a LR1q LR1c LR1d LR1e.

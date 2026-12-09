@@ -195,7 +195,7 @@ fn an_exact_chunk_budget_parent_omits_unbindable_derived_insert_controls_without
     let rendered = render_snapshot_details_provider_revisioned(&provider, semio_ui_contract::UiPublicationRevision(1), Locale::En, "test.boundary-path#editor", &TreeWindows::unhosted()).expect("derived path is safely omitted");
     let id = path_id(&[SnapshotDetailPathSegment::Key(provider.key.clone())]);
     assert!(!contains_key(&rendered, &format!("{id}-add-0")));
-    assert!(contains_key(&rendered, SOURCE_ID));
+    assert!(!contains_key(&rendered, SOURCE_DRAFT_ID), "the details window never shows the source draft");
 }
 
 fn contains_key(node: &BuiltNode, key: &str) -> bool {
@@ -323,6 +323,16 @@ fn a_workbook_sheet_name_is_editable_and_a_sheet_can_be_inserted_and_removed() {
     let copy = find_key(&rendered, &format!("{add_window}-3")).expect("add a copy of the last sheet element");
     assert_eq!(input_action(copy).as_deref(), Some(INSERT_SNAPSHOT_VALUE_ACTION_ID));
     assert!(find_key(&rendered, &format!("{add_window}-1")).is_some(), "add an empty element");
+    for (index, encoding) in [(0, "xml-attribute-name"), (1, "xml-element-name"), (2, "xml-text")] {
+        let entry = find_key(&rendered, &format!("{add_window}-{index}")).expect("an inline name input replaces the placeholder insert");
+        let semio_ui_contract::Component::Input(props) = &entry.component else { panic!("add input {index}") };
+        assert_eq!(props.value.as_str(), "", "no placeholder name is inserted");
+        assert_eq!(props.commit.as_ref().map(|commit| commit.as_str()), Some("enter"), "the typed name commits on Enter");
+        assert_eq!(input_action(entry).as_deref(), Some(INSERT_SNAPSHOT_VALUE_ACTION_ID));
+        let binding = entry.bindings.iter().find(|binding| binding.trigger == semio_ui_contract::Trigger::Commit).expect("commit binding");
+        let Some(semio_ui_contract::UiValue::Map(arguments)) = &binding.args else { panic!("static arguments") };
+        assert!(arguments.iter().any(|(key, value)| key.as_str() == "valueEncoding" && matches!(value, semio_ui_contract::UiValue::Text(value) if value.as_str() == encoding)), "{encoding}");
+    }
 }
 
 /// 🧮️ A worksheet shaped like an edited workbook: `rows` rows of `cells` formula cells, each carrying `f` and `v`, under a root that holds only `sheetData`.

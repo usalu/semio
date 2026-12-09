@@ -1,6 +1,6 @@
 /** 🪜️ Contract: Cargo preparation plans, hashes and confirms its receipt under the shared lease, so independent runs overlap; the exclusive lease is held only to renew a receipt (update and locked fetch), a peer that renewed the same receipt meanwhile is accepted without a second update, and a shared holder never blocks the planning of another run. */
 import {registerBuildTestLawV1}from"@semio-tech/process/testing/invocation";
-import {expect}from"bun:test";
+import {expect,test}from"bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,writeFileSync}from"node:fs";
 import {join}from"node:path";
 import {setTimeout as delay}from"node:timers/promises";
@@ -9,7 +9,7 @@ import {acquireQueuedResourceLease}from"../../../../../../../../../🔨️module
 import {nativeCallerPhaseV1}from"../../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {cargoPreparationControlV1,repositoryCargoPreparationStorageV1}from"../../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import {privateRepositoryWorkspaceV1,testCheckoutRootV1}from"../../../../../🧪️testing/🧫️private-repository/🟦️.ts";
-import {withPreparedCargoDependencyPairV1}from"../../🟦️.ts";
+import {cargoPreparationResourceV1,withPreparedCargoDependencyPairV1}from"../../🟦️.ts";
 const repository=await privateRepositoryWorkspaceV1();await repository.prepare("leases","rust","tools");
 
 registerBuildTestLawV1("Cargo preparation overlaps its planning under the shared lease and renews the receipt once under the exclusive lease","caller-birth",async original=>{
@@ -17,7 +17,7 @@ registerBuildTestLawV1("Cargo preparation overlaps its planning under the shared
  const base=mkdtempSync(join(output,"cargo-escalation-")),root=join(base,"workspace");mkdirSync(join(root,"kernel"),{recursive:true});
  writeFileSync(join(root,"Cargo.toml"),'[workspace]\nresolver="2"\nmembers=["kernel"]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nowner-manifests=["*/Cargo.toml"]\nmember-manifests=["kernel/Cargo.toml"]\n[workspace.package]\nedition="2021"\n');
  const member=join(root,"kernel/Cargo.toml");writeFileSync(member,'[package]\nname="escalation-kernel"\nversion="0.1.0"\nedition.workspace=true\n[lib]\npath="🦀️.rs"\n');writeFileSync(join(root,"kernel/🦀️.rs"),"pub fn kernel() {}\n");
- const storage=repositoryCargoPreparationStorageV1(repository.root,testCheckoutRootV1()),resource=`cargo-preparation:${root}`;
+ const storage=repositoryCargoPreparationStorageV1(repository.root,testCheckoutRootV1()),resource=cargoPreparationResourceV1(root,"Cargo.toml","workspace");
  const commands:string[]=[];let active=0,peak=0,identityCalls=0;
  const runner=async(args:string[])=>{commands.push(args[0]!);await delay(250);if(args[0]==="update")writeFileSync(join(root,"Cargo.lock"),"# escalation\nversion = 4\n");};
  const identity=async()=>{identityCalls++;active++;peak=Math.max(peak,active);await delay(700);active--;return"cargo escalation 1.0";};

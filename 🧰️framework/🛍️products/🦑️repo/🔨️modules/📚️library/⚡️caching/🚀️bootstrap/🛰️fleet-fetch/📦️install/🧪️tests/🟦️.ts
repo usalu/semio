@@ -479,8 +479,7 @@ test("a signed restore over the whole retained Native allocation ends without fa
   });}catch(failure){error=failure;}
   expect(db.query("select ?1>?2 exceeds").get(bytes,maximumBytes)).toEqual({exceeds:1});
   expect(error).toBe(primary);
-  expect(error).toMatchObject({code:"NATIVE_ARTIFACT_FUNDING_EXCEEDED",cause:{bytes,maximumBytes}});
-  expect((error as Error).message).toContain(`${bytes} bytes allocated, ${maximumBytes} bytes reserved`);
+  expect({code:(error as any).code,key:(error as any).key,values:(error as any).values}).toEqual({code:"NATIVE_ARTIFACT_FUNDING_EXCEEDED",key:"native-build.storage.actual-whole-artifact-exceeds-its-retained-native",values:{bytes:String(bytes),maximumBytes:String(maximumBytes)}});
   expect([installed,removed]).toEqual([0,0]);
   const allocated=(root:string)=>{
    const [a,b]=linked.map(path=>lstatSync(join(root,path)));
@@ -505,8 +504,8 @@ test("publication compares exact hard link identities before signing",async()=>{
  const read=observe(),proved=await read.prove();
  expect(proved.rows).toHaveLength(1);await proved.recheck();
  rmSync(path[1]!);writeFileSync(path[1]!,body);
- await expect(proved.recheck()).rejects.toThrow("Published install hard link identity changed");
- await expect(read.prove()).rejects.toThrow("Published install hard link identity changed");
+ await expect(proved.recheck()).rejects.toThrow("published-install-hard-link-identity-changed");
+ await expect(read.prove()).rejects.toThrow("published-install-hard-link-identity-changed");
 });
 
 test("linked archive paths reach the installed path boundary before any receiving effects",async()=>{

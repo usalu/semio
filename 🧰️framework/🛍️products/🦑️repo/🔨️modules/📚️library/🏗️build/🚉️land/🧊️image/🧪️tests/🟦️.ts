@@ -104,7 +104,7 @@ test("a module that does not parse is waited for, bounded, then the landing goes
 test("the tool root of a module is the nearest ancestor that holds the first root of the policy",()=>{
  const root=materialize({"🧰️framework/x/y/z.ts":"export {};\n"});
  expect(landImageToolRootV1(join(root,"🧰️framework/x/y/z.ts"))).toBe(root);
- expect(()=>landImageToolRootV1(join(parse(root).root,"semio-nowhere-"+process.pid,"f.ts"))).toThrow("Tool root not found");
+ expect(()=>landImageToolRootV1(join(parse(root).root,"semio-nowhere-"+process.pid,"f.ts"))).toThrow("tool-root-not-found-for");
 });
 
 const lazyCommand=`export const lazy={late:()=>import("./late.ts"),policy:()=>import("./policy.json",{with:{type:"json"}}),gone:()=>import("./gone.ts")};

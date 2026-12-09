@@ -15,11 +15,11 @@ function setViewport(width: number): void {
 afterEach(() => cleanup());
 
 describe("panel fold", () => {
-  it("clamps the open width to the viewport fraction through its style", () => {
+  it("floors the open width at the viewport-fraction-clamped request through its style", () => {
     setViewport(1280);
     const view = render(<Panel anchor="top-right" visible size={600} tabs={tabs} onVisibleChange={() => {}} />);
-    const styled = [...view.container.querySelectorAll<HTMLElement>("*")].find((element) => element.style.width.includes("45vw"));
-    expect(styled?.style.width).toBe("min(600px, 45vw)");
+    const styled = [...view.container.querySelectorAll<HTMLElement>("*")].find((element) => element.style.minWidth.includes("45vw"));
+    expect(styled?.style.minWidth).toBe("min(600px, 45vw)");
   });
 
   it("stays open at 1280 and 800 and folds once the viewport is too narrow", () => {

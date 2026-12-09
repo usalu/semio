@@ -479,17 +479,24 @@ pub struct Todos<'a> {
     emitter: &'a dyn semio_framework_repo_events::Emitter,
     author: String,
     observe: &'a dyn Fn(&str) -> bool,
+    locator: Option<&'a dyn TodoLocator>,
 }
 
 impl<'a> Todos<'a> {
     /// 🖊️ Binds the aggregate to a tree, an emitter and an author alias.
     pub fn new(tree: &'a dyn TodoTree, emitter: &'a dyn semio_framework_repo_events::Emitter, author: &str) -> Self {
-        Self { tree, emitter, author: author.to_string(), observe: &|_| true }
+        Self { tree, emitter, author: author.to_string(), observe: &|_| true, locator: None }
     }
 
     /// 📈️ Reports the current repository path and stops when the observer requests cancellation.
     pub fn with_observer(mut self, observe: &'a dyn Fn(&str) -> bool) -> Self {
         self.observe = observe;
+        self
+    }
+
+    /// 🧭️ Finds the target of `find`, `change` and `delete` through a read model: one file is read and parsed, and a scan of the tree is only the fallback when that file no longer holds the todo.
+    pub fn with_locator(mut self, locator: &'a dyn TodoLocator) -> Self {
+        self.locator = Some(locator);
         self
     }
 
@@ -520,6 +527,17 @@ impl<'a> Todos<'a> {
     }
 
     fn find_document(&self, id: &str) -> Result<(Todo, String), TodoError> {
+        if let Some(locator) = self.locator {
+            let Some(path) = locator.locate(id)? else { return Err(TodoError::NotFound) };
+            if let Some(document) = self.tree.read(&path) {
+                let todos = if path.rsplit('/').next() == Some(TODO_MARKDOWN_NAME) {
+                    parse_todo_markdown(&document, path.strip_suffix(TODO_MARKDOWN_NAME).map_or("", |folder| folder.trim_end_matches('/')))
+                } else {
+                    parse_todo_comments(&document, &path)
+                };
+                if let Some(todo) = todos.into_iter().find(|todo| todo.id == id) { return Ok((todo, document)); }
+            }
+        }
         self.visit_documents(|document, todos| {
             todos.into_iter().find(|todo| todo.id == id).map(|todo| (todo, document))
         })?.ok_or(TodoError::NotFound)
@@ -804,10 +822,29 @@ impl semio_framework_repo_events::Emitter for MemoryEmitter {
 
 //#endregion 🧾️Recording
 
+//#region 📇️Index
+
+#[path = "📇️index/🦀️.rs"]
+mod index;
+
+pub use index::{record_changes, IndexFiles, Mode as IndexMode, Report as IndexReport, TodoIndex};
+
+/// 🧭️ Where the document of a todo lives, answered from a read model instead of a scan of the tree.
+pub trait TodoLocator {
+    /// 📍️ The path of the file holding the first todo with the identifier, `None` when no todo has it.
+    fn locate(&self, id: &str) -> Result<Option<String>, TodoError>;
+}
+
+//#endregion 📇️Index
+
 //#region 🧪️Tests
 
 #[cfg(test)]
 #[path = "./🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "./🧪️tests/📇️todo-index/🦀️.rs"]
+mod todo_index_tests;
 
 //#endregion 🧪️Tests

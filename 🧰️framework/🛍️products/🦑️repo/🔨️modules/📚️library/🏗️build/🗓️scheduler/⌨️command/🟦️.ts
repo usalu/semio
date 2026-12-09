@@ -25,15 +25,16 @@ const flag=(args:readonly string[],name:string):string|undefined=>args.find(argu
 /** ▶️ Runs one CLI invocation and returns its exit code. */
 export async function runSchedulerCliV1(_root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:SchedulerCommandPortsV1={}):Promise<number>{
  const language:SchedulerLanguageV1=resolveLanguageV1(["en","de"] as const,args,environment).language,store=ports.store??openHostSchedulerStoreV1(environment,Date.now,wait=>write(wait.line[language]));
- if(args[0]==="status"&&args.slice(1).every(argument=>argument==="--json"||argument.startsWith("--lang="))){
+ if(args[0]==="status"&&args.slice(1).every(argument=>argument==="--json"||argument.startsWith("--language="))){
   const snapshot=await store.snapshot();
   if(args.includes("--json"))write(JSON.stringify(snapshot,null,2));else for(const line of formatSchedulerSnapshotV1(language,snapshot))write(line);
   return 0;
  }
  if(args[0]==="cancel"&&args[1]!==undefined&&!args[1].startsWith("-")){
   const ticket=args[1],found=await store.transact((state,at)=>{
-   const id=state.ticketJob[ticket];if(id===undefined)return{events:[],result:false};
-   return{events:state.jobs[id]?.tickets[ticket]?.state==="live"?[{type:"cancelled",at,ticket}]:[],result:true};
+   const id=state.ticketJob[ticket]??(state.jobs[ticket]?ticket:state.keyJob[ticket]);if(id===undefined)return{events:[],result:false};
+   const tickets=state.ticketJob[ticket]===id&&state.jobs[id]?.tickets[ticket]!==undefined?[ticket]:Object.keys(state.jobs[id]?.tickets??{});
+   return{events:tickets.filter(name=>state.jobs[id]?.tickets[name]?.state==="live").map(name=>({type:"cancelled" as const,at,ticket:name})),result:true};
   });
   write(schedulerTextV1(language,found?"cancelled":"cancelUnknown",{ticket}));
   return found?0:1;

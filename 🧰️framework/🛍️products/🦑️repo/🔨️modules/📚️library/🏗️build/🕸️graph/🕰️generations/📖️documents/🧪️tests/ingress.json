@@ -1,12 +1,13 @@
 [
   {"argv":["show","projects"],"environment":{},"default":"nx","expected":"projects:text"},
-  {"argv":["--graph-policy","current","--tool=semio","show","targets","--lang=de","--json"],"environment":{},"default":"nx","expected":"targets:json"},
+  {"argv":["--graph-policy","current","--tool=semio","show","targets","--language=de","--json"],"environment":{},"default":"nx","expected":"targets:json"},
   {"argv":["show","targets","--workers","off","--json"],"environment":{"SEMIO_BUILD_GRAPH_POLICY":"current"},"default":"nx","expected":"targets:json"},
   {"argv":["show","project","alpha"],"environment":{},"default":"nx","expected":null},
   {"argv":["show","projects","--file=projects.json"],"environment":{},"default":"nx","file":"projects.json","expected":"projects:json"},
   {"argv":["show","projects","--graph-policy=fresh"],"environment":{},"default":"nx","expected":null},
   {"argv":["show","projects"],"environment":{"SEMIO_BUILD_GENERATION_PIN":"declared"},"default":"nx","expected":null},
   {"argv":["show","projects"],"environment":{"SEMIO_SCRIPT_PROCESS_INVOCATION":"parent"},"default":"nx","expected":null},
-  {"argv":["show","targets","--tool=bazel"],"environment":{},"default":"nx","expected":null},
+  {"argv":["show","targets","--tool=bazel"],"environment":{},"default":"nx","expected":"targets:text"},
+  {"argv":["show","targets","--tool=unknown"],"environment":{},"default":"nx","expected":null},
   {"argv":["show","targets","--","--json"],"environment":{},"default":"nx","expected":null}
 ]

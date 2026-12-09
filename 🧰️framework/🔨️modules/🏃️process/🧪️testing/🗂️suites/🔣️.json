@@ -19,7 +19,8 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "files": [
-        "🔒️leases/📁️physical/🧪️tests/📂️descriptors/🟦️.ts"
+        "🔒️leases/📁️physical/🧪️tests/🔐️descriptors/🟦️.ts",
+        "🔒️leases/📁️physical/🧪️tests/🔒️kernel-lock/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -330,7 +331,8 @@
       "typecheck": "strict",
       "files": [
         "📥️capture/🧪️tests/🟦️.ts",
-        "📥️capture/📥️invocation/🧪️tests/🟦️.ts"
+        "📥️capture/📥️invocation/🧪️tests/🟦️.ts",
+        "📥️capture/📄️lines/🧪️tests/🟦️.test.ts"
       ],
       "platforms": [
         "darwin",
@@ -671,7 +673,6 @@
       "files": [
         "📦️artifacts/🏗️native-build/🧪️tests/🟦️.ts",
         "📦️artifacts/🏗️native-build/🧾️receipt/🧪️tests/🟦️.ts",
-        "📦️artifacts/🏗️native-build/🎰️jobserver/🧪️tests/🟦️.ts",
         "📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🟦️.ts",
         "📦️artifacts/🏗️native-build/📈️telemetry/🧪️tests/🟦️.ts",
         "📦️artifacts/🏗️native-build/🗃️stage-cache/🧪️tests/🟦️.ts",
@@ -714,6 +715,53 @@
             "build",
             "--bins",
             "--examples",
+            "--message-format=json",
+            "--manifest-path"
+          ],
+          "paths": [
+            "📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "native-jobserver",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "📦️artifacts/🏗️native-build/🎰️jobserver/🧪️tests/🟦️.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ],
+      "launches": [
+        {
+          "command": "cargo",
+          "arguments": [
+            "--store=shared",
+            "--configuration=prototype",
+            "--",
+            "build",
+            "--example",
+            "jobserver-oracle",
+            "--message-format=json",
+            "--manifest-path"
+          ],
+          "paths": [
+            "📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml"
+          ]
+        },
+        {
+          "command": "cargo",
+          "arguments": [
+            "--store=shared",
+            "--configuration=release",
+            "--",
+            "build",
+            "--example",
+            "jobserver-oracle",
             "--message-format=json",
             "--manifest-path"
           ],
@@ -1112,58 +1160,12 @@
       ]
     },
     {
-      "id": "cargo-test-leases",
-      "budgetMs": 300000,
-      "typecheck": "none",
-      "files": [
-        "🧪️testing/🦀️cargo/🔒️lease/🧪️tests/🟦️.ts"
-      ],
-      "platforms": [
-        "darwin",
-        "linux",
-        "win32"
-      ]
-    },
-    {
-      "id": "cargo-profile",
+      "id": "cargo-test-policy",
       "budgetMs": 300000,
       "typecheck": "strict",
       "files": [
-        "🧪️testing/🦀️cargo/🧪️tests/🎚️mode/🟦️.ts"
+        "🧪️testing/🦀️cargo/🔣️policy/🧪️tests/🟦️.ts"
       ],
-      "testNamePattern": "original Cargo policy preserves compiler mode",
-      "typecheckFiles": [
-        "🧪️testing/🦀️cargo/🧪️tests/🟦️.ts",
-        "🧪️testing/🦀️cargo/🧪️tests/🎚️mode/🟦️.ts"
-      ],
-      "platforms": [
-        "darwin",
-        "linux",
-        "win32"
-      ]
-    },
-    {
-      "id": "cargo-driver",
-      "budgetMs": 300000,
-      "typecheck": "strict",
-      "files": [
-        "🧪️testing/🦀️cargo/🧪️tests/🟦️.ts",
-        "🧪️testing/🦀️cargo/🧪️tests/🎚️mode/🟦️.ts"
-      ],
-      "platforms": [
-        "darwin",
-        "linux",
-        "win32"
-      ]
-    },
-    {
-      "id": "cargo-assertion-custody",
-      "budgetMs": 300000,
-      "typecheck": "strict",
-      "files": [
-        "🧪️testing/🦀️cargo/🧪️tests/🟦️.ts"
-      ],
-      "testNamePattern": "Cargo assertion retains its artifact",
       "platforms": [
         "darwin",
         "linux",
@@ -1208,7 +1210,8 @@
       "typecheck": "strict",
       "files": [
         "🧭️routing/🧪️tests/🟦️.ts",
-        "🔌️providers/🧪️tests/🟦️.ts"
+        "🔌️providers/🧪️tests/🟦️.ts",
+        "🔌️providers/🧪️tests/port-declaration.test.ts"
       ],
       "platforms": [
         "darwin",
@@ -1257,7 +1260,8 @@
       ],
       "platformCauses": [
         "posix-program",
-        "posix-shell-script"
+        "posix-shell-script",
+        "posix-process-control"
       ]
     },
     {
@@ -1283,7 +1287,8 @@
         "🪓️termination/🧹️reaper/🪟️job/🧪️tests/🟦️.ts",
         "🪓️termination/🧹️reaper/🧪️tests/🟦️.ts",
         "🪓️termination/🧪️tests/🛡️identity/🟦️.ts",
-        "🪓️termination/🤝️shared-child/🧪️tests/🟦️.ts"
+        "🪓️termination/🤝️shared-child/🧪️tests/🟦️.ts",
+        "🪓️termination/🧪️tests/🔭️raw-senders/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1321,6 +1326,7 @@
         "linux"
       ],
       "platformCauses": [
+        "python3-command",
         "symlink",
         "permission-bits"
       ]
@@ -1620,6 +1626,19 @@
       ],
       "platformCauses": [
         "python3-command"
+      ]
+    },
+    {
+      "id": "stdio-input",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "🔌️stdio/🧪️tests/input.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
       ]
     }
   ],

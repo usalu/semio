@@ -1,0 +1,15 @@
+# Native Assets Task Failure
+
+Native release `20261208T231604302Z-71307-iy3y22` reported `@semio-tech/assets:build:release` failed at task 1 after `build:semio:native-cache-inputs`. The release kept running other tasks. The source-lane task log created at the relevant time was empty and its fault directory contained no matching new assets fault. The later `Original native caller command refused` belongs to the separate DSL task.
+
+The scheduler stores per-task status, optional `reason` and exit code only in an in-memory `records` array; its live `end` event currently carries the task name and status but not those details. `semioFailureDetailsV1` prints failure reasons only after the entire scheduler completes. Thus the current output cannot distinguish an input observation failure, launch exception, nonzero child exit, or missing declared output. The cache-input progress event alone is not evidence that hashing caused the failure.
+
+The assets target is `repo ./📜️script.ts build`, with six declared output paths. Once the full schedule settles, inspect its `[semio] @semio-tech/assets:build:release: ...` failure detail or the final structured record; a nonzero child without a `reason` may still lack its own printed output. A durable observability change would carry the sanitized reason and exit code through the existing end event as soon as the task ends, preserving the existing final record and original error semantics. No native-backend source changes or additional builds were made for this diagnosis.
+
+## Directory Symlinks in Cache Inputs
+
+After the schedule settled it reported `EISDIR: illegal operation on a directory, read` for both assets and UI generation. The snapshot has a linked `node_modules` within the assets input tree and multiple such links in the UI `reads` tree. Filesystem inventory previously skipped excluded names only when the directory entry itself was a directory; a symlink named `node_modules` was included as a file. The native source digest reader declines symlinks, and the fallback stream follows the link into a directory and reports EISDIR. The failure messages did not include paths, so the exact failing entry remains unobserved, but the reproduced code path matches both task inputs.
+
+Filesystem inventory now skips excluded names before examining entry type, matching the Git inventory's component filter. The schema-checked fixture creates actual directory links named `node_modules`, `.cache` and `target`; before the change it reproduced the wrong inventory (`20261208T232441389Z-87185-xs2a4h`). Afterward the inventory and subsequent wildcard selection and digest match the independent Python oracle (`20261208T232534746Z-88411-9fc7i1`, one test, six assertions). Windows junction behavior is represented in the fixture but has not been run on a Windows host.
+
+`--skip-cache` bypasses input inventory and cache-key hashing, but still walks and digests declared outputs with copying disabled, so it avoids this input path but is not a blanket proof against output-side EISDIR. The full release was not rerun here.

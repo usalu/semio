@@ -4,7 +4,7 @@
 //!
 //! @see 🧰️framework/🔨️modules/🖱️ui/⌨️tui/🖥️chrome/🦀️.rs
 
-use super::launcher::{LauncherCatalogue, LauncherState};
+use super::launcher::{Input, LauncherCatalogue, LauncherState, Outcome};
 use super::panes::Pane;
 use super::sessions::{Link, Sessions};
 use dashboard_inventory::{Job, Phase};
@@ -28,7 +28,7 @@ use semio_ui_tui_core::theme::{GlyphSet, Status};
 use semio_ui_tui_widgets::widget::{Align, InputState, LabelState, ListState, WidgetState};
 use semio_ui_tui_vt::pane::TerminalState;
 
-const SCROLLBACK: usize = 8000;
+pub const SCROLLBACK: usize = 8000;
 
 // #region 🔖️Window
 /// 🧩️ What a window shows.
@@ -41,13 +41,17 @@ pub enum Body {
     KeymapEditor(Box<dashboard_keymap_editor::Editor>),
     Help,
     Fleet(super::fleet::FleetView),
+    Tickets(super::plane::TicketsView),
+    Goals(super::plane::GoalsView),
+    Claims(super::plane::ClaimsView),
+    Agents,
     Launcher(Box<LauncherState>),
     Output { session: Option<Box<SessionInfo>>, sent: Size },
 }
 
 /// 🧱️ Which body to build.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Kind { Files, Document, Overview, Settings, Diagnostics, KeymapEditor, Help, Fleet, Launcher, Output }
+pub enum Kind { Files, Document, Overview, Settings, Diagnostics, KeymapEditor, Help, Fleet, Tickets, Goals, Claims, Agents, Launcher, Output }
 
 /// 📍️ Where a new window goes among the others.
 #[derive(Clone, Copy)]
@@ -88,7 +92,7 @@ impl DashboardWindow {
 pub enum LinkState { Connecting, Connected, Reconnecting, Stopped, Failed(String) }
 
 /// 📋️ The context menu that is open: its overlay, the window it was opened for and what each row does.
-pub struct ContextMenu { pub node: NodeId, pub window: usize, pub actions: Vec<Option<super::controls::Action>> }
+pub struct ContextMenu { pub node: NodeId, pub window: usize, pub actions: Vec<Option<dashboard_terminal_keys::Action>> }
 
 /// 🌬️ Something the view asks of the terminal it runs in, collected so tests need no terminal.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,6 +146,8 @@ pub struct Dashboard {
     pub glyphs: GlyphSet,
     pub waker: Option<semio_ui_tui_terminal::backend::Waker>,
     pub fleet: super::fleet::FleetState,
+    pub plane: super::plane::Plane,
+    pub signal_sink: fn(&mut Dashboard, &mut Tui, Vec<(NodeId, semio_ui_tui_core::signal::WidgetSignal)>),
 }
 
 pub fn node_constraint() -> Constraint { Constraint { width: Dimension::Weight(1), height: Dimension::Weight(1), direction: Direction::Column, ..Default::default() } }
@@ -159,7 +165,7 @@ impl Dashboard {
         let light = preferences.appearance == "light";
         let mut dashboard = Self {
             agent_scope: dashboard_wire::ipc::workspace_key(&root), root, source: Default::default(), source_effects: Vec::new(), registry: None, catalogue: None, inventory: None, pending_worker_test: None, phase: None, last_progress: 0, preferences, preference_path, shared_preferences, saving_preferences: None, opening_url: None, keymap, locale, light, layout, shell, windows: Vec::new(), next_serial: 2, armed: false, armed_at: None, input_mode: false, restore_focus: false,
-            link: Link::default(), state: LinkState::Connecting, notice: None, diagnostics: Default::default(), sessions: Sessions::default(), agent_jobs: Vec::new(), agent_jobs_current: false, agent_jobs_revision: 0, agent_jobs_aged: 0, hidden: HashSet::new(), shutdown_since: None, effects: Vec::new(), quit_requested: false, last_focus: std::cell::Cell::new(0), menu: None, glyphs: GlyphSet::Unicode, waker: None, fleet: Default::default(),
+            link: Link::default(), state: LinkState::Connecting, notice: None, diagnostics: Default::default(), sessions: Sessions::default(), agent_jobs: Vec::new(), agent_jobs_current: false, agent_jobs_revision: 0, agent_jobs_aged: 0, hidden: HashSet::new(), shutdown_since: None, effects: Vec::new(), quit_requested: false, last_focus: std::cell::Cell::new(0), menu: None, glyphs: GlyphSet::Unicode, waker: None, fleet: Default::default(), plane: Default::default(), signal_sink: |_, _, _| {},
         };
         let (id, chrome) = dashboard.shell.windows[0].clone();
         let window = dashboard.build_window(tui, id, chrome, Kind::Overview, None);
@@ -207,13 +213,13 @@ impl Dashboard {
 // #endregion 🔖️Dashboard
 
 // #region 🔖️Bodies
-fn add_box(tui: &mut Tui, parent: NodeId) -> NodeId {
+pub fn add_box(tui: &mut Tui, parent: NodeId) -> NodeId {
     let id = tui.scene.add(parent, Node::new(NodeContent::Box));
     tui.scene.node_mut(id).set_constraint(node_constraint());
     id
 }
 
-fn add_widget(tui: &mut Tui, parent: NodeId, widget: WidgetState, height: Dimension) -> NodeId {
+pub fn add_widget(tui: &mut Tui, parent: NodeId, widget: WidgetState, height: Dimension) -> NodeId {
     let id = tui.scene.add(parent, Node::new(NodeContent::Widget(widget)));
     tui.scene.node_mut(id).set_constraint(Constraint { width: Dimension::Weight(1), height, ..Default::default() });
     id
@@ -250,10 +256,10 @@ impl Dashboard {
                 tree_node = Some(tree);
                 (list, Some(input), Some(caption), Body::Launcher(Box::new(launcher)))
             }
-            Kind::Overview | Kind::Fleet => {
+            Kind::Overview | Kind::Fleet | Kind::Tickets | Kind::Goals | Kind::Claims | Kind::Agents => {
                 let input = add_widget(tui, root, WidgetState::Input(InputState::new("")), Dimension::Cells(1));
                 tui.scene.node_mut(input).set_visible(false);
-                (add_widget(tui, root, list_state(), Dimension::Weight(1)), Some(input), None, if kind == Kind::Overview { Body::Overview } else { Body::Fleet(Default::default()) })
+                (add_widget(tui, root, list_state(), Dimension::Weight(1)), Some(input), None, match kind { Kind::Overview => Body::Overview, Kind::Fleet => Body::Fleet(Default::default()), Kind::Tickets => Body::Tickets(Default::default()), Kind::Goals => Body::Goals(Default::default()), Kind::Claims => Body::Claims(Default::default()), _ => Body::Agents })
             }
             Kind::Settings | Kind::Diagnostics | Kind::KeymapEditor | Kind::Help => (add_widget(tui, root, list_state(), Dimension::Weight(1)), None, None, match kind { Kind::Settings => Body::Settings, Kind::Diagnostics => Body::Diagnostics, Kind::KeymapEditor => Body::KeymapEditor(Box::new(dashboard_keymap_editor::Editor::new(&self.preferences))), _ => Body::Help }),
         };
@@ -393,6 +399,10 @@ impl Dashboard {
             Body::Settings => text.title_settings.as_str().into(),
             Body::Help => text.title_keyboard.as_str().into(),
             Body::Fleet(_) => text.title_fleet.as_str().into(),
+            Body::Tickets(_) => text.title_tickets.as_str().into(),
+            Body::Goals(_) => text.title_goals.as_str().into(),
+            Body::Claims(_) => text.title_claims.as_str().into(),
+            Body::Agents => text.title_agents.as_str().into(),
             Body::Diagnostics => text.diagnostics_title.as_str().into(),
             Body::KeymapEditor(_) => text.keymap_title.as_str().into(),
             Body::Launcher(_) => text.title_commands.as_str().into(),
@@ -481,3 +491,91 @@ impl Dashboard {
     }
 }
 // #endregion 🔖️Geometry
+
+// #region 🔖️Launcher
+impl Dashboard {
+    /// 🚀️ Applies an input to the launcher of a window and carries out what it asks.
+    pub fn launcher_input(&mut self, tui: &mut Tui, index: usize, input: Input) {
+        let outcome = self.with_launcher(tui, index, |launcher, widget| launcher.apply(widget, input));
+        self.carry_out(tui, index, outcome);
+    }
+
+    /// 🌳️ Runs something on the launcher model of a window together with its tree widget.
+    pub fn with_launcher(&mut self, tui: &mut Tui, index: usize, act: impl FnOnce(&mut LauncherState, &mut WidgetState) -> Outcome) -> Outcome {
+        let Some(tree) = self.windows[index].tree else { return Outcome::Idle };
+        let mut node = tui.scene.node_mut(tree);
+        match (node.widget(), &mut self.windows[index].body) {
+            (Some(widget), Body::Launcher(launcher)) => act(launcher, widget),
+            _ => Outcome::Idle,
+        }
+    }
+
+    pub fn carry_out(&mut self, tui: &mut Tui, index: usize, outcome: Outcome) {
+        match outcome {
+            Outcome::Idle => {}
+            Outcome::Leave => self.set_body(tui, index, Kind::Overview, None),
+            Outcome::Start(request) => { if let Err(error) = self.start(tui, index, &request) { self.notice = Some(self.text().form_problem.fill(&[("problem", &error)]).into_string()); } }
+        }
+        self.paint_launcher(tui, index);
+        self.follow_stage(tui, self.focused_index(tui));
+    }
+
+    /// 👆️ Applies a launcher row click and its resulting action.
+    pub fn click_launcher(&mut self, tui: &mut Tui, index: usize, row: usize) {
+        let outcome = self.with_launcher(tui, index, |launcher, widget| launcher.click(widget, row));
+        self.carry_out(tui, index, outcome);
+    }
+
+    /// 👆️ Applies a launcher tree activation and follows its focused input.
+    pub fn activate_launcher_item(&mut self, tui: &mut Tui, index: usize, item: usize) {
+        if let Body::Launcher(launcher) = &mut self.windows[index].body { launcher.activated(item); }
+        self.paint_launcher(tui, index);
+        tui.set_focus(Some(self.windows[index].focus()));
+    }
+
+    /// 🖼️ Refreshes launcher views and aligns focus with the active stage.
+    pub fn sync_launchers(&mut self, tui: &mut Tui, focused: usize) {
+        for index in 0..self.windows.len() { self.paint_launcher(tui, index); }
+        self.follow_stage(tui, focused);
+    }
+
+    fn paint_launcher(&mut self, tui: &mut Tui, index: usize) {
+        let window = &mut self.windows[index];
+        let (Body::Launcher(launcher), Some(tree)) = (&mut window.body, window.tree) else { return };
+        let browse = launcher.stage() == super::launcher::Stage::Browse;
+        let editor_slot = launcher.editor_slot();
+        let (list, input, caption) = (window.list, window.input, window.caption);
+        for (node, shown) in [(Some(tree), browse), (Some(list), !browse), (input, !browse)] {
+            if let Some(node) = node { if tui.scene.node(node).visible != shown { tui.scene.node_mut(node).set_visible(shown); } }
+        }
+        let caption_text = if browse {
+            match &tui.scene.node(tree).content { semio_ui_tui_frame::scene::NodeContent::Widget(WidgetState::Tree(state)) => launcher.caption(state), _ => String::new() }
+        } else {
+            launcher.set_page(usize::from(tui.scene.rect(list).height).max(1));
+            let screen = launcher.screen();
+            if let Some(WidgetState::List(state)) = tui.scene.node_mut(list).widget() { state.marks = vec![false; screen.items.len()]; state.items = screen.items; state.selected = screen.selected; state.offset = 0; }
+            if let Some(node) = input { if let Some(WidgetState::Input(state)) = tui.scene.node_mut(node).widget() { if window.editor_slot != editor_slot || state.value != screen.input { state.set_value(screen.input); } state.placeholder = screen.placeholder; } }
+            screen.caption
+        };
+        window.editor_slot = editor_slot;
+        if let Some(node) = caption {
+            let changed = matches!(&tui.scene.node(node).content, semio_ui_tui_frame::scene::NodeContent::Widget(WidgetState::Label(label)) if label.text != caption_text);
+            if changed { if let Some(WidgetState::Label(label)) = tui.scene.node_mut(node).widget() { label.text = caption_text; } }
+        }
+    }
+
+    /// 🎯️ Keeps the engine's focus on the node of the focused window that takes the keys now, as the launcher moves between its stages.
+    fn follow_stage(&mut self, tui: &mut Tui, index: usize) {
+        if !tui.overlays().is_empty() { return; }
+        let Some(window) = self.windows.get(index) else { return };
+        let want = window.focus();
+        if tui.focus() != Some(want) && tui.focus().is_none_or(|node| self.window_of(tui, node) == Some(index)) { tui.set_focus(Some(want)); }
+    }
+
+    pub fn show(&mut self, tui: &mut Tui, kind: Kind) {
+        let existing = self.windows.iter().position(|window| matches!((&window.body, kind), (Body::Overview, Kind::Overview) | (Body::Settings, Kind::Settings) | (Body::Help, Kind::Help) | (Body::Diagnostics, Kind::Diagnostics) | (Body::Fleet(_), Kind::Fleet) | (Body::Tickets(_), Kind::Tickets) | (Body::Goals(_), Kind::Goals) | (Body::Claims(_), Kind::Claims) | (Body::Agents, Kind::Agents)));
+        let index = existing.unwrap_or_else(|| self.create_window(tui, kind, Place::Preference));
+        self.focus_window(tui, index);
+    }
+}
+// #endregion 🔖️Launcher

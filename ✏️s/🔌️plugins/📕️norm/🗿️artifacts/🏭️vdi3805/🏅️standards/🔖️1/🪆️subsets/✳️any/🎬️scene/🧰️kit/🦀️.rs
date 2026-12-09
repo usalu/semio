@@ -15,7 +15,7 @@ const LAYERS: [(&str, &str, &str); 3] = [
     (LAYER_ANNOTATIONS, "Annotations", "Beschriftungen"),
 ];
 
-/// 🏷️ One entity kind of the VDI 3805 outliner, interaction domain and insert palette.
+/// 🏷️ One entity kind of the VDI 3805 outliner, interaction domain and insert palette; `palette` is set for kinds whose collection is an id-bearing row list that one insert row extends (the id-keyed map `geometry` is created by `add-geometry` instead).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EntityKindSpec {
     pub id: &'static str,
@@ -24,10 +24,11 @@ pub struct EntityKindSpec {
     pub label_de: &'static str,
     pub icon: &'static str,
     pub scene_kind: EntityKind,
+    pub palette: bool,
 }
 
-const fn kind(id: &'static str, collection: &'static str, label_en: &'static str, label_de: &'static str, icon: &'static str, scene_kind: EntityKind) -> EntityKindSpec {
-    EntityKindSpec { id, collection, label_en, label_de, icon, scene_kind }
+const fn kind(id: &'static str, collection: &'static str, label_en: &'static str, label_de: &'static str, icon: &'static str, scene_kind: EntityKind, palette: bool) -> EntityKindSpec {
+    EntityKindSpec { id, collection, label_en, label_de, icon, scene_kind, palette }
 }
 
 /// 🏷️ The document path of the catalogue products.
@@ -39,8 +40,8 @@ pub const CURVES: &str = "curves";
 
 /// 🏷️ The single registry of VDI 3805 entity kinds, in outliner order.
 pub const ENTITY_KINDS: &[EntityKindSpec] = &[
-    kind("product", PRODUCTS, "Catalogue product", "Katalogprodukt", "package", EntityKind::Solid),
-    kind("geometry", GEOMETRY, "Parametric geometry", "Parametrische Geometrie", "box", EntityKind::Solid),
+    kind("product", PRODUCTS, "Catalogue product", "Katalogprodukt", "package", EntityKind::Solid, true),
+    kind("geometry", GEOMETRY, "Parametric geometry", "Parametrische Geometrie", "box", EntityKind::Solid, false),
 ];
 
 fn rows_of(d: &model::Vdi3805Snapshot) -> [(&'static str, Vec<&str>); 2] {

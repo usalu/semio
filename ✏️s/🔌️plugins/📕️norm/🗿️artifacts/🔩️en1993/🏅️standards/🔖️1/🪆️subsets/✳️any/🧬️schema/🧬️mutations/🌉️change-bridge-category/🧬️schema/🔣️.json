@@ -38,7 +38,9 @@
           "en": "Detail category Δσ_C",
           "de": "Kerbfall Δσ_C"
         },
-        "widget": "text",
+        "widget": "stepper",
+        "step": 1,
+        "precision": 0,
         "role": "value",
         "group": "value",
         "order": 20

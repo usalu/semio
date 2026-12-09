@@ -41,6 +41,7 @@ tune away.
 from __future__ import annotations
 
 # region 🔖️Imports
+import base64
 import importlib.util
 import json
 import os
@@ -120,6 +121,16 @@ def strip_brackets(text: str, what: str) -> str:
     return text[1:-1]
 
 
+def wire_of(octets: bytes) -> str:
+    """🔤️ The canonical JSON form of octets is one padded base64 text."""
+    return base64.b64encode(octets).decode("ascii")
+
+
+def octets_of(wire: str) -> bytes:
+    """🔠️ Octets come back from their strict padded base64 text."""
+    return base64.b64decode(wire, validate=True)
+
+
 def parse_option_hex(text: str, what: str):
     """🔘️ `option-hex = "[" "0" "]" | "[" "1" "," hex "]"` — absent, or present with a payload."""
     inner = strip_brackets(text, what)
@@ -127,13 +138,13 @@ def parse_option_hex(text: str, what: str):
     if parts == ["0"]:
         return None
     if len(parts) == 2 and parts[0] == "1":
-        return list(bytes.fromhex(parts[1]))
+        return wire_of(bytes.fromhex(parts[1]))
     raise AssertionError("%s is not a well-formed option-hex: %r" % (what, text[:40]))
 
 
 def print_option_hex(value) -> str:
     """🌀️ `option-hex` in the writing direction."""
-    return "[0]" if value is None else "[1,%s]" % bytes(value).hex()
+    return "[0]" if value is None else "[1,%s]" % octets_of(value).hex()
 
 
 def parse_dsl(text: str) -> dict:
@@ -168,7 +179,7 @@ def parse_frame(text: str) -> dict:
     parts = split_top_level(strip_brackets(text, "frame"))
     if len(parts) != 2:
         raise AssertionError("a frame must carry a delay and a plane, found %r" % text[:40])
-    return {"delayMs": int(parts[0]), "rgba8": list(bytes.fromhex(parts[1]))}
+    return {"delayMs": int(parts[0]), "rgba8": wire_of(bytes.fromhex(parts[1]))}
 
 
 def parse_metadata_entry(text: str) -> dict:
@@ -181,7 +192,7 @@ def parse_metadata_entry(text: str) -> dict:
 
 def print_dsl(document: dict) -> str:
     """🌁️ The committed DSL grammar in the writing direction, line for line in its declared order."""
-    frames = ",".join("[%d,%s]" % (frame["delayMs"], bytes(frame["rgba8"]).hex()) for frame in document["frames"])
+    frames = ",".join("[%d,%s]" % (frame["delayMs"], octets_of(frame["rgba8"]).hex()) for frame in document["frames"])
     metadata = ",".join("[%s,%s]" % (hex_of_text(entry["key"]), hex_of_text(entry["value"])) for entry in document["metadata"])
     return "\n".join(
         [
@@ -301,7 +312,7 @@ def apply_mutation(document: dict, mutation: dict) -> dict:
         result["bitDepth"] = int(mutation["bit_depth"])
         return result
     if kind == "set-icc":
-        result["icc"] = None if mutation["icc"] is None else list(mutation["icc"])
+        result["icc"] = mutation["icc"]
         return result
     if kind == "insert-frame":
         index = int(mutation["index"])
@@ -328,7 +339,7 @@ def apply_mutation(document: dict, mutation: dict) -> dict:
         return result
     if kind == "set-frame-pixels":
         index = int(mutation["index"])
-        frame_at(result, index, "set-frame-pixels")["rgba8"] = list(mutation["rgba8"])
+        frame_at(result, index, "set-frame-pixels")["rgba8"] = mutation["rgba8"]
         return result
     if kind == "set-metadata-entry":
         for entry in result["metadata"]:
@@ -359,7 +370,7 @@ def inverse_mutation(document: dict, mutation: dict) -> dict:
     if kind == "set-bit-depth":
         return {"mutation": "setBitDepth", "bit_depth": document["bitDepth"]}
     if kind == "set-icc":
-        return {"mutation": "setIcc", "icc": None if document["icc"] is None else list(document["icc"])}
+        return {"mutation": "setIcc", "icc": document["icc"]}
     if kind == "insert-frame":
         return {"mutation": "removeFrame", "index": int(mutation["index"])}
     if kind == "remove-frame":
@@ -372,7 +383,7 @@ def inverse_mutation(document: dict, mutation: dict) -> dict:
         return {"mutation": "setFrameDelay", "index": index, "delay_ms": frame_at(document, index, "set-frame-delay")["delayMs"]}
     if kind == "set-frame-pixels":
         index = int(mutation["index"])
-        return {"mutation": "setFramePixels", "index": index, "rgba8": list(frame_at(document, index, "set-frame-pixels")["rgba8"])}
+        return {"mutation": "setFramePixels", "index": index, "rgba8": frame_at(document, index, "set-frame-pixels")["rgba8"]}
     previous = value_of(document, mutation["key"])
     if kind == "set-metadata-entry":
         if previous is None:
@@ -401,7 +412,7 @@ def pillow_report(document: dict) -> dict:
     frames = []
     for index, frame in enumerate(document["frames"]):
         expected = document["width"] * document["height"] * 4
-        plane = bytes(frame["rgba8"])
+        plane = octets_of(frame["rgba8"])
         if expected == 0 or len(plane) != expected:
             frames.append({"index": index, "planeBytes": len(plane), "declaredBytes": expected, "reconstructable": False})
             continue
@@ -464,8 +475,8 @@ def projection_of(document: dict) -> dict:
         "height": document["height"],
         "colorspace": document["colorspace"],
         "bitDepth": document["bitDepth"],
-        "frames": [{"delayMs": frame["delayMs"], "rgba8": list(frame["rgba8"])} for frame in document["frames"]],
-        "icc": None if document["icc"] is None else list(document["icc"]),
+        "frames": [{"delayMs": frame["delayMs"], "rgba8": frame["rgba8"]} for frame in document["frames"]],
+        "icc": document["icc"],
         "metadata": [{"key": entry["key"], "value": entry["value"]} for entry in document["metadata"]],
     }
 

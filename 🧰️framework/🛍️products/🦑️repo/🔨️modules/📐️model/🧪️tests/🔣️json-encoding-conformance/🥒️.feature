@@ -1,5 +1,5 @@
 @capability-repo.model.json-encoding
-@oracle-ajv-model-schema
+@oracle-ajv-repo-model-json-encoding
 @comparison-ordered-json-v1
 Feature: A domain document decodes and re-encodes to the same bytes in every implementation
   The model is what every repo module exchanges, so its wire shape is the contract: a member name,

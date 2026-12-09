@@ -1,0 +1,987 @@
+{
+ "buildMegabytes": 2048,
+ "cases": [
+  {
+   "class": null,
+   "declared": 0,
+   "learned": null,
+   "megabytes": 2048,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 0,
+   "learned": 900,
+   "megabytes": 2048,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 0,
+   "learned": 1,
+   "megabytes": 2048,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 0,
+   "learned": 8193,
+   "megabytes": 2048,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 1,
+   "learned": null,
+   "megabytes": 1,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 1,
+   "learned": 900,
+   "megabytes": 1,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 1,
+   "learned": 1,
+   "megabytes": 1,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 1,
+   "learned": 8193,
+   "megabytes": 1,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 512,
+   "learned": null,
+   "megabytes": 512,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 512,
+   "learned": 900,
+   "megabytes": 512,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 512,
+   "learned": 1,
+   "megabytes": 512,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 512,
+   "learned": 8193,
+   "megabytes": 512,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 700,
+   "learned": null,
+   "megabytes": 700,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 700,
+   "learned": 900,
+   "megabytes": 700,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 700,
+   "learned": 1,
+   "megabytes": 700,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 700,
+   "learned": 8193,
+   "megabytes": 700,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 8192,
+   "learned": null,
+   "megabytes": 8192,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 8192,
+   "learned": 900,
+   "megabytes": 8192,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 8192,
+   "learned": 1,
+   "megabytes": 8192,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 8192,
+   "learned": 8193,
+   "megabytes": 8192,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 8193,
+   "learned": null,
+   "megabytes": 8193,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 8193,
+   "learned": 900,
+   "megabytes": 8193,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 8193,
+   "learned": 1,
+   "megabytes": 8193,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 8193,
+   "learned": 8193,
+   "megabytes": 8193,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 3000,
+   "learned": null,
+   "megabytes": 3000,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 3000,
+   "learned": 900,
+   "megabytes": 3000,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 3000,
+   "learned": 1,
+   "megabytes": 3000,
+   "label": "fleet:action"
+  },
+  {
+   "class": null,
+   "declared": 3000,
+   "learned": 8193,
+   "megabytes": 3000,
+   "label": "fleet:action"
+  },
+  {
+   "class": "cargo",
+   "declared": 0,
+   "learned": null,
+   "megabytes": 6144,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 0,
+   "learned": 900,
+   "megabytes": 900,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 0,
+   "learned": 1,
+   "megabytes": 6144,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 0,
+   "learned": 8193,
+   "megabytes": 6144,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 1,
+   "learned": null,
+   "megabytes": 6144,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 1,
+   "learned": 900,
+   "megabytes": 900,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 1,
+   "learned": 1,
+   "megabytes": 6144,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 1,
+   "learned": 8193,
+   "megabytes": 6144,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 512,
+   "learned": null,
+   "megabytes": 512,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 512,
+   "learned": 900,
+   "megabytes": 512,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 512,
+   "learned": 1,
+   "megabytes": 512,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 512,
+   "learned": 8193,
+   "megabytes": 512,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 700,
+   "learned": null,
+   "megabytes": 700,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 700,
+   "learned": 900,
+   "megabytes": 700,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 700,
+   "learned": 1,
+   "megabytes": 700,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 700,
+   "learned": 8193,
+   "megabytes": 700,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 8192,
+   "learned": null,
+   "megabytes": 8192,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 8192,
+   "learned": 900,
+   "megabytes": 8192,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 8192,
+   "learned": 1,
+   "megabytes": 8192,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 8192,
+   "learned": 8193,
+   "megabytes": 8192,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 8193,
+   "learned": null,
+   "megabytes": 6144,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 8193,
+   "learned": 900,
+   "megabytes": 900,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 8193,
+   "learned": 1,
+   "megabytes": 6144,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 8193,
+   "learned": 8193,
+   "megabytes": 6144,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 3000,
+   "learned": null,
+   "megabytes": 3000,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 3000,
+   "learned": 900,
+   "megabytes": 3000,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 3000,
+   "learned": 1,
+   "megabytes": 3000,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "cargo",
+   "declared": 3000,
+   "learned": 8193,
+   "megabytes": 3000,
+   "label": "fleet:cargo"
+  },
+  {
+   "class": "test-file",
+   "declared": 0,
+   "learned": null,
+   "megabytes": 2304,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 0,
+   "learned": 900,
+   "megabytes": 900,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 0,
+   "learned": 1,
+   "megabytes": 2304,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 0,
+   "learned": 8193,
+   "megabytes": 2304,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 1,
+   "learned": null,
+   "megabytes": 2304,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 1,
+   "learned": 900,
+   "megabytes": 900,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 1,
+   "learned": 1,
+   "megabytes": 2304,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 1,
+   "learned": 8193,
+   "megabytes": 2304,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 512,
+   "learned": null,
+   "megabytes": 512,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 512,
+   "learned": 900,
+   "megabytes": 512,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 512,
+   "learned": 1,
+   "megabytes": 512,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 512,
+   "learned": 8193,
+   "megabytes": 512,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 700,
+   "learned": null,
+   "megabytes": 700,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 700,
+   "learned": 900,
+   "megabytes": 700,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 700,
+   "learned": 1,
+   "megabytes": 700,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 700,
+   "learned": 8193,
+   "megabytes": 700,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 8192,
+   "learned": null,
+   "megabytes": 8192,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 8192,
+   "learned": 900,
+   "megabytes": 8192,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 8192,
+   "learned": 1,
+   "megabytes": 8192,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 8192,
+   "learned": 8193,
+   "megabytes": 8192,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 8193,
+   "learned": null,
+   "megabytes": 2304,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 8193,
+   "learned": 900,
+   "megabytes": 900,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 8193,
+   "learned": 1,
+   "megabytes": 2304,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 8193,
+   "learned": 8193,
+   "megabytes": 2304,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 3000,
+   "learned": null,
+   "megabytes": 3000,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 3000,
+   "learned": 900,
+   "megabytes": 3000,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 3000,
+   "learned": 1,
+   "megabytes": 3000,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "test-file",
+   "declared": 3000,
+   "learned": 8193,
+   "megabytes": 3000,
+   "label": "fleet:test-file"
+  },
+  {
+   "class": "typecheck",
+   "declared": 0,
+   "learned": null,
+   "megabytes": 3600,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 0,
+   "learned": 900,
+   "megabytes": 900,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 0,
+   "learned": 1,
+   "megabytes": 3600,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 0,
+   "learned": 8193,
+   "megabytes": 3600,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 1,
+   "learned": null,
+   "megabytes": 3600,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 1,
+   "learned": 900,
+   "megabytes": 900,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 1,
+   "learned": 1,
+   "megabytes": 3600,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 1,
+   "learned": 8193,
+   "megabytes": 3600,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 512,
+   "learned": null,
+   "megabytes": 512,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 512,
+   "learned": 900,
+   "megabytes": 512,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 512,
+   "learned": 1,
+   "megabytes": 512,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 512,
+   "learned": 8193,
+   "megabytes": 512,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 700,
+   "learned": null,
+   "megabytes": 700,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 700,
+   "learned": 900,
+   "megabytes": 700,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 700,
+   "learned": 1,
+   "megabytes": 700,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 700,
+   "learned": 8193,
+   "megabytes": 700,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 8192,
+   "learned": null,
+   "megabytes": 8192,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 8192,
+   "learned": 900,
+   "megabytes": 8192,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 8192,
+   "learned": 1,
+   "megabytes": 8192,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 8192,
+   "learned": 8193,
+   "megabytes": 8192,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 8193,
+   "learned": null,
+   "megabytes": 3600,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 8193,
+   "learned": 900,
+   "megabytes": 900,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 8193,
+   "learned": 1,
+   "megabytes": 3600,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 8193,
+   "learned": 8193,
+   "megabytes": 3600,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 3000,
+   "learned": null,
+   "megabytes": 3000,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 3000,
+   "learned": 900,
+   "megabytes": 3000,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 3000,
+   "learned": 1,
+   "megabytes": 3000,
+   "label": "fleet:typecheck"
+  },
+  {
+   "class": "typecheck",
+   "declared": 3000,
+   "learned": 8193,
+   "megabytes": 3000,
+   "label": "fleet:typecheck"
+  }
+ ],
+ "refusals": [
+  {
+   "reason": "fits",
+   "refusal": "memory"
+  },
+  {
+   "reason": "reduced",
+   "refusal": "memory"
+  },
+  {
+   "reason": "override",
+   "refusal": "memory"
+  },
+  {
+   "reason": "shrunk",
+   "refusal": "memory"
+  },
+  {
+   "reason": "never",
+   "refusal": "memory"
+  },
+  {
+   "reason": "starved",
+   "refusal": "memory"
+  },
+  {
+   "reason": "lent",
+   "refusal": "memory"
+  },
+  {
+   "reason": "session-cap",
+   "refusal": "memory"
+  },
+  {
+   "reason": "load",
+   "refusal": "load"
+  },
+  {
+   "reason": "pressure-warn",
+   "refusal": "pressure-warn"
+  },
+  {
+   "reason": "pressure-critical",
+   "refusal": "pressure-critical"
+  },
+  {
+   "reason": "queue-order",
+   "refusal": "queue-order"
+  },
+  {
+   "reason": "slots",
+   "refusal": "slots"
+  },
+  {
+   "reason": "disk",
+   "refusal": "disk"
+  },
+  {
+   "reason": "not-ready",
+   "refusal": "not-ready"
+  },
+  {
+   "reason": "draining",
+   "refusal": "draining"
+  },
+  {
+   "reason": "memory",
+   "refusal": "memory"
+  }
+ ],
+ "admissions": [
+  {
+   "class": "cargo",
+   "learned": null,
+   "room": 700,
+   "need": 6144,
+   "verdict": "refuse"
+  },
+  {
+   "class": "cargo",
+   "learned": null,
+   "room": 1500,
+   "need": 6144,
+   "verdict": "refuse"
+  },
+  {
+   "class": "cargo",
+   "learned": null,
+   "room": 6144,
+   "need": 6144,
+   "verdict": "admit"
+  },
+  {
+   "class": "cargo",
+   "learned": 700,
+   "room": 700,
+   "need": 700,
+   "verdict": "admit"
+  },
+  {
+   "class": "cargo",
+   "learned": 700,
+   "room": 1500,
+   "need": 700,
+   "verdict": "admit"
+  },
+  {
+   "class": "cargo",
+   "learned": 700,
+   "room": 6144,
+   "need": 700,
+   "verdict": "admit"
+  },
+  {
+   "class": "test-file",
+   "learned": null,
+   "room": 700,
+   "need": 2304,
+   "verdict": "refuse"
+  },
+  {
+   "class": "test-file",
+   "learned": null,
+   "room": 1500,
+   "need": 2304,
+   "verdict": "refuse"
+  },
+  {
+   "class": "test-file",
+   "learned": null,
+   "room": 2304,
+   "need": 2304,
+   "verdict": "admit"
+  },
+  {
+   "class": "test-file",
+   "learned": 700,
+   "room": 700,
+   "need": 700,
+   "verdict": "admit"
+  },
+  {
+   "class": "test-file",
+   "learned": 700,
+   "room": 1500,
+   "need": 700,
+   "verdict": "admit"
+  },
+  {
+   "class": "test-file",
+   "learned": 700,
+   "room": 2304,
+   "need": 700,
+   "verdict": "admit"
+  },
+  {
+   "class": "typecheck",
+   "learned": null,
+   "room": 700,
+   "need": 3600,
+   "verdict": "refuse"
+  },
+  {
+   "class": "typecheck",
+   "learned": null,
+   "room": 1500,
+   "need": 3600,
+   "verdict": "refuse"
+  },
+  {
+   "class": "typecheck",
+   "learned": null,
+   "room": 3600,
+   "need": 3600,
+   "verdict": "admit"
+  },
+  {
+   "class": "typecheck",
+   "learned": 700,
+   "room": 700,
+   "need": 700,
+   "verdict": "admit"
+  },
+  {
+   "class": "typecheck",
+   "learned": 700,
+   "room": 1500,
+   "need": 700,
+   "verdict": "admit"
+  },
+  {
+   "class": "typecheck",
+   "learned": 700,
+   "room": 3600,
+   "need": 700,
+   "verdict": "admit"
+  }
+ ]
+}

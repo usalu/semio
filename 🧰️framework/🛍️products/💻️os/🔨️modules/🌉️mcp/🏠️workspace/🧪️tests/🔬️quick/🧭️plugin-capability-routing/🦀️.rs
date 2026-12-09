@@ -87,6 +87,8 @@ fn every_app_of_a_multi_app_plugin_routes_to_its_own_instance_slot() {
     assert_eq!(distinct_routes(&catalog).len(), 4, "three apps plus the plugin's default route");
     let slots: Vec<u32> = ["block.s.block.block2d@1/*#editor.addHandle", "block.s.block.block3d@1/*#editor.addVortex", "block.s.block.block5d@1/*#editor.addGrip", "block.importLibrary"].iter().map(|id| capability_instance_slot(&catalog, id).expect("a plugin capability has a slot")).collect();
     assert_eq!(slots.iter().collect::<std::collections::BTreeSet<_>>().len(), 4, "every app and the plugin scope own a distinct slot: {slots:?}");
+    assert_eq!(slots.iter().copied().min(), Some(FIRST_ROUTE_SLOT), "slots count from the first guest instance id, never 0, which a guest's live cleanup refuses: {slots:?}");
+    assert_eq!(route_for_slot(&catalog, 0), None, "instance 0 names no route");
     assert_eq!(route_for_slot(&catalog, slots[1]), Some(AppRoute { plugin_id: "block".to_string(), app_id: Some("s.block.block3d@1/*#editor".to_string()) }));
     assert_eq!(route_for_slot(&catalog, slots[3]), Some(AppRoute { plugin_id: "block".to_string(), app_id: None }), "a plugin-scope verb runs on the plugin's default route");
     assert_eq!(plugin_instance_slot(&catalog, "block"), Some(slots[3]));

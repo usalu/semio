@@ -10,7 +10,7 @@ use semio_ui_scene_pack::{from_bytes, to_bytes, PackError};
 use serde::{Deserialize, Serialize};
 #[path = "../../📷️framing/🦀️.rs"]
 mod framing;
-pub use framing::{Canvas2dFrameCamera, Canvas2dFraming};
+pub use framing::{Canvas2dFrameCamera, Canvas2dFrameInsets, Canvas2dFraming};
 #[path = "../../🖼️canvas2d-snapshot/🦀️.rs"]
 mod canvas2d_snapshot;
 pub use canvas2d_snapshot::{

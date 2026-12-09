@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "id": "success", "outcome": "success", "events": ["capture", "run-held", "release"] },
+    { "id": "failure", "outcome": "failure", "events": ["capture", "run-held", "release"] },
+    { "id": "cancelled", "outcome": "cancelled", "events": [] }
+  ]
+}

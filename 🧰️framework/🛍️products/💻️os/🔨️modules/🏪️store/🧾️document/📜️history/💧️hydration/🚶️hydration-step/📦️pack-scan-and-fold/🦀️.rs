@@ -116,6 +116,11 @@ where
         let mut child = match hydration_child_grant(grant, cx.fuel_remaining()) { Ok(child) => child, Err(diagnostic) => return self.reject(diagnostic) };
         let envelope_copy = 2 * std::mem::size_of::<ArtifactEnvelope<P, M>>();
         if self.envelope.is_some() {
+            let need = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: envelope_copy, maximum_depth: 1, ..Default::default() };
+            if let FoldQuoteVerdict::Unfundable(axis) = turn_quote_verdict(cx, need, envelope_copy as u64 + 1, 1) {
+                *self.original_failure = Some(axis.error().into());
+                return self.reject(MemberOpenDiagnostic::Capacity);
+            }
             if child.maximum_items == 0 || child.maximum_depth == 0 || grant.maximum_copy_bytes < envelope_copy || cx.fuel_remaining() <= envelope_copy as u64 {
                 return PersistedDocumentHydrationStep::Pending(self.progress());
             }

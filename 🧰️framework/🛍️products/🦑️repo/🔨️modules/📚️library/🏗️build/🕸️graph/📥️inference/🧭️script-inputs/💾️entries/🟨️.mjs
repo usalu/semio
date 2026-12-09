@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{brotliCompressSync,brotliDecompressSync,createBrotliCompress,constants}from"node:zlib";
 import{createHash}from"node:crypto";
 import{mkdir,readFile,readdir,rename,rm,stat,utimes,writeFile}from"node:fs/promises";
@@ -155,7 +156,7 @@ export function createClosureStoreV1({directory,limits=INFERENCE_LIMITS_V1,readO
   },
   /** 🌊️ The rows of the shared layer `digest` in batches of `size`, read, verified and parsed once per call by the native parser (a byte scan in JavaScript to cut batches costs several times more than parsing the whole layer) and held by nobody afterwards; throws while the layer is missing or damaged, so a caller never mistakes a lost layer for an empty one. */
   *layerBatchesSync(digest,size){
-   const bytes=layerBytesSync(digest);if(bytes===undefined)throw Object.assign(Error("Intact closure layer required: "+digest),{code:"CLOSURE_LAYER_LOST"});
+   const bytes=layerBytesSync(digest);if(bytes===undefined)throw Object.assign(refuseBuildV1("invalid","graph.intact-closure-layer-required",{digest:String(digest)}),{code:"CLOSURE_LAYER_LOST"});
    const rows=JSON.parse(bytes.toString("utf8"));
    layerIndex.indexSync(digest,rows);
    for(let at=0;at<rows.length;at+=size)yield rows.slice(at,at+size);
@@ -186,7 +187,7 @@ export function createClosureStoreV1({directory,limits=INFERENCE_LIMITS_V1,readO
   layerIndexStats(){return layerIndex.stats();},
   /** 🌊️ The layers named by `digests` one after the other, each read, verified and parsed when it is asked for and held by nobody afterwards, so an entry of thousands of layers travels one layer at a time; throws while a layer is missing or damaged. */
   *layersSync(digests){
-   for(const digest of digests){const held=recalledLayer(digest);if(held!==undefined&&existsSync(layerPath(digest))){yield held;continue;}const bytes=layerBytesSync(digest);if(bytes===undefined)throw Object.assign(Error("Intact closure layer required: "+digest),{code:"CLOSURE_LAYER_LOST"});yield shareObservationRowsV1(JSON.parse(bytes.toString("utf8")));}
+   for(const digest of digests){const held=recalledLayer(digest);if(held!==undefined&&existsSync(layerPath(digest))){yield held;continue;}const bytes=layerBytesSync(digest);if(bytes===undefined)throw Object.assign(refuseBuildV1("invalid","graph.intact-closure-layer-required",{digest:String(digest)}),{code:"CLOSURE_LAYER_LOST"});yield shareObservationRowsV1(JSON.parse(bytes.toString("utf8")));}
   },
   /** 🔖️ The size and modification time of the stored entry of `id` (what changes when it is written again), or undefined while it is absent: the key under which a caller may remember the bundle of an unchanged entry. */
   async stamp(id){const info=await stat(entryPath(id)).catch(()=>undefined);return info===undefined?undefined:`${info.size}:${Math.floor(info.mtimeMs)}`;},
@@ -199,7 +200,7 @@ export function createClosureStoreV1({directory,limits=INFERENCE_LIMITS_V1,readO
   },
   /** 📥️ Stores a bundle of another machine as the entry of `id`; the digests are computed here from the rows, and every consumer checks the rows against its own tree before it uses the entry, so a wrong bundle costs a derivation and never a wrong graph. Refuses anything that is not a closed bundle. */
   async adopt(id,bundle){
-   if(bundle===null||typeof bundle!=="object"||bundle.version!==1||bundle.recipe===null||typeof bundle.recipe!=="object"||!Array.isArray(bundle.rows)||!Array.isArray(bundle.layers)||!bundle.layers.every(Array.isArray))throw Error("Closed closure bundle required");
+   if(bundle===null||typeof bundle!=="object"||bundle.version!==1||bundle.recipe===null||typeof bundle.recipe!=="object"||!Array.isArray(bundle.rows)||!Array.isArray(bundle.layers)||!bundle.layers.every(Array.isArray))throw refuseBuildV1("invalid","graph.closed-closure-bundle-required");
    return this.save(id,{recipe:bundle.recipe,value:bundle.value,rows:bundle.rows,layers:bundle.layers,sidecar:bundle.sidecar??null});
   },
   /** 🧷️ Remembers that the entry stored under the recipe key `key` of this store was taken from the fleet document of digest `source`, so a later record that names the same document does not download it again. */

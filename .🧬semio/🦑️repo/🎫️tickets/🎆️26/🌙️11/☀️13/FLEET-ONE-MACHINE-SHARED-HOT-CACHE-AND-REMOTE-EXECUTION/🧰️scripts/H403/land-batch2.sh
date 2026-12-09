@@ -17,7 +17,7 @@ trap finish EXIT
 stages=(); for m in "$@"; do r=${m#*=}; stages+=(${r%%:*}); done
 echo "$(date +%H:%M:%S) GATE-BEFORE $bid" >> $LOG/train.log
 echo "$(date +%H:%M:%S) START $bid: repo land batch --rebase $stages --lang=en" >> $LOG/train.log
-SEMIO_LAND_RESULT=$LOG/land-$bid.json SEMIO_LAND_CACHE=$HOME/.l-H403 SEMIO_WORKSPACE_ROOT=/Users/ueli/Documents/semio SEMIO_LAND_LANE=H403 SEMIO_LAND_WAVE="Wave 1206 H403 batch" repo land batch --rebase --json --lang=en $stages > $LOG/land-$bid.out 2> $LOG/land-$bid.txt &
+SEMIO_LAND_RESULT=$LOG/land-$bid.json SEMIO_LAND_CACHE=$HOME/.l-H403 SEMIO_WORKSPACE_ROOT=/Users/ueli/Documents/semio SEMIO_LAND_LANE=H403 SEMIO_LAND_WAVE="Wave 1206 H403 batch" repo capacity run --memory=1024 --lang=en -- repo land batch --rebase --json --lang=en $stages > $LOG/land-$bid.out 2> $LOG/land-$bid.txt &
 child=$!
 wait $child
 rc=$?

@@ -1,0 +1,18 @@
+{
+ "floors": [
+  {"name": "an unknown graph reserves the declared floor", "fixed": 1536, "units": null, "floor": 1024},
+  {"name": "a small graph reserves the declared floor", "fixed": 1536, "units": 100, "floor": 1024},
+  {"name": "an operation reserving less than the floor keeps its flat reservation", "fixed": 512, "units": null, "floor": 512},
+  {"name": "762 units: the grant a door admitted in the 2026-12-07 incident", "fixed": 1536, "units": 762, "floor": 1222},
+  {"name": "772 units: the floor the nested door computed after other runs moved the hint", "fixed": 1536, "units": 772, "floor": 1233},
+  {"name": "1660 units: the graph the warden killed at 1960 MB", "fixed": 1536, "units": 1660, "floor": 2254}
+ ],
+ "admitted": [
+  {"name": "the floor the inherited grant was admitted for wins over a grown hint", "grant": "g-1", "carried": "g-1:1222", "current": 1233, "fixed": 1536, "check": 1222},
+  {"name": "a carried floor of another grant is ignored", "grant": "g-1", "carried": "g-2:1222", "current": 1233, "fixed": 1536, "check": 1233},
+  {"name": "no carried floor uses the floor of the moment", "grant": "g-1", "carried": null, "current": 1233, "fixed": 1536, "check": 1233},
+  {"name": "no grant uses the floor of the moment", "grant": null, "carried": "g-1:1222", "current": 1233, "fixed": 1536, "check": 1233},
+  {"name": "a malformed carried floor is ignored", "grant": "g-1", "carried": "g-1:lots", "current": 1233, "fixed": 1536, "check": 1233},
+  {"name": "a carried floor never undercuts the declared floor", "grant": "g-1", "carried": "g-1:10", "current": 1233, "fixed": 1536, "check": 1024}
+ ]
+}

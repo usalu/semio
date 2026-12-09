@@ -375,8 +375,8 @@ function policyCollectGluePathTargets(glueAbs: string): Set<string> {
 }
 
 /**
- * ☠️ Any `.rs` under `📚️examples` must be reachable via `#[path]` from a `🦀️.rs` — dead definition
- * or test shims are forbidden.
+ * ☠️ Any `.rs` under `📚️examples` must be a crate entry or reachable via `#[path]` from a `🦀️.rs` — dead
+ * definition or test shims are forbidden.
  */
 export function policyDeadExampleLeafBreaches(repoRoot: string, crates: readonly PolicyCrateRef[]): BreachRecord[] {
   const breaches: BreachRecord[] = [];
@@ -384,7 +384,10 @@ export function policyDeadExampleLeafBreaches(repoRoot: string, crates: readonly
   const owners = [...new Set(crates.map((crate) => crate.ownerRel).filter(Boolean))];
   const glueRoots = owners.length > 0 ? owners : ["✏️s/🔌️plugins"];
   for (const crate of crates) {
-    for (const target of policyCollectGluePathTargets(join(repoRoot, crate.libRelPath))) reachable.add(target);
+    for (const entry of [crate.libRelPath, ...(crate.targetRelPaths ?? [])]) {
+      if (entry) reachable.add(resolve(join(repoRoot, entry)));
+      for (const target of policyCollectGluePathTargets(join(repoRoot, entry))) reachable.add(target);
+    }
   }
   for (const glueRel of policyWalkRelFiles(repoRoot, glueRoots, (_p, name) => name === "🦀️.rs")) {
     for (const target of policyCollectGluePathTargets(join(repoRoot, glueRel))) reachable.add(target);

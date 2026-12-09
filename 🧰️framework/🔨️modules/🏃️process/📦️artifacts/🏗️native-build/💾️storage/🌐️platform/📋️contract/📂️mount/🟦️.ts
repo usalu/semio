@@ -1,4 +1,5 @@
-import{lstatSync,opendirSync}from"node:fs";
+import { refuseNativeBuildV1 } from "../../../../📖️texts/🟦️.ts";
+import{lstatSync,opendirSync,readdirSync}from"node:fs";
 import{dirname,resolve}from"node:path";
 import{validateJsonSchemaSubset}from"../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import exportedSchema from"./🧬️schema/🔣️.json" with{type:"json"};
@@ -24,4 +25,17 @@ export function requireEmptyNativeImageMountDirectoryV1(path:string,expected:Nat
 export function bindPublishedNativeImageMountDirectoryV1(value:unknown):NativeImageMountDirectoryV1{if(validateJsonSchemaSubset(schema.definitions.PublishedBinding,value,schema).length)throw Error("Closed published Native directory binding required");const input=value as Readonly<{published:NativeImageMountDirectoryV1;publishedBackingDevice:string;currentBackingDevice:string}>;if(input.published.dev!==input.publishedBackingDevice)throw Error("Original published backing device namespace required");return readNativeImageMountDirectoryV1({dev:input.currentBackingDevice,ino:input.published.ino,mode:input.published.mode});}
 
 /** 🧭️ Captures fresh bounded no-link backing ancestry as observations without retirement authority. */
-export function captureNativeImageBackingAncestryV1(directory:string):()=>void{const held:Readonly<{path:string;identity:NativeImageMountDirectoryV1}>[]=[];for(let path=directory;;path=dirname(path)){if(held.length>=schema.definitions.LiveAncestryProtocol.const.maximumEntries)throw Error("Bounded live Native backing ancestry required");held.push(Object.freeze({path,identity:observeNativeImageMountDirectoryV1(path)}));if(dirname(path)===path)break;}return()=>{for(const row of held)requireNativeImageMountDirectoryV1(row.path,row.identity);};}
+export function captureNativeImageBackingAncestryV1(directory:string):()=>void{const held:Readonly<{path:string;identity:NativeImageMountDirectoryV1}>[]=[];for(let path=directory;;path=dirname(path)){if(held.length>=schema.definitions.LiveAncestryProtocol.const.maximumEntries)throw refuseNativeBuildV1("invalid","storage.bounded-live-native-backing-ancestry-required");held.push(Object.freeze({path,identity:observeNativeImageMountDirectoryV1(path)}));if(dirname(path)===path)break;}return()=>{for(const row of held)requireNativeImageMountDirectoryV1(row.path,row.identity);};}
+
+/** 🧲️ Whether an image is mounted at the path: a directory whose device differs from its parent's. A missing or other-typed path is not a mount. Pure over the file system and language-agnostic. */
+export function nativeImageMountPointMountedV1(path:string):boolean{try{const row=lstatSync(path);return row.isDirectory()&&!row.isSymbolicLink()&&row.dev!==lstatSync(dirname(path)).dev;}catch{return false;}}
+
+/** 🚧️ Refuses an attach over a bare mount point that holds entries (the mount would hide them and they would keep their host blocks): a typed bilingual refusal that names up to eight of them. A mounted or missing path passes. */
+export function requireNativeImageMountPointBareV1(path:string):void{
+ if(nativeImageMountPointMountedV1(path))return;
+ let names:string[];try{names=readdirSync(path);}catch{return;}
+ if(names.length>0)throw refuseNativeBuildV1("invalid","storage.mount-point-holds-stray-entries",{mountPoint:path,count:names.length,entries:names.slice(0,8).join(", ")});
+}
+
+/** 🛑️ Refuses a write below a path that is declared as an image mount point while no image is mounted there, so nothing lands on the host volume under a bare mount point. */
+export function requireNativeImageMountedV1(path:string):void{if(!nativeImageMountPointMountedV1(path))throw refuseNativeBuildV1("invalid","storage.image-not-mounted-writer-refused",{mountPoint:path});}

@@ -1,0 +1,51 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🧱️containment/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🧱️containment/🟦️.test.ts
+@@ -118,14 +118,14 @@
+ test("MOUNTED: a warden whose sources changed starts its successor before it ends, and a successor waits for the lock instead of giving up",async()=>{
+  const base=mkdtempSync(join(tmpdir(),"warden-handover-")),directory=join(base,"warden");
+  mkdirSync(directory,{recursive:true});
+- let successors=0,digest="old";
++ let successors=0,digest="old",committed=false;
+  const ports=portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>calm,[],[]);
+  writeFileSync(join(base,"grants.keep"),"");mkdirSync(join(base,"grants"),{recursive:true});writeFileSync(join(base,"grants","a.json"),JSON.stringify({id:"a",pid:60,reservedMegabytes:100}));
+- const old=await runHostWardenLoopV1({ports,policy:{...policy,codeCheckMilliseconds:1},tables,code:"old",sources:()=>{digest="new";return digest;},successor:()=>{successors++;expect(readFileSync(join(directory,"lock.json"),"utf8"),"the lock is still held when the successor starts").toContain(String(process.pid));}});
++ const old=await runHostWardenLoopV1({ports,policy:{...policy,codeCheckMilliseconds:1},tables,code:"old",sources:()=>{digest="new";return digest;},successor:()=>{successors++;expect(readFileSync(join(directory,"lock.json"),"utf8"),"the lock is still held when the successor starts").toContain(String(process.pid));return {fence:(parentPid:number,parentStart:string)=>({version:1 as const,parentPid,parentStart,childPid:60,childStart:"fake",nonce:"a".repeat(32),digest:"b".repeat(16),expiresMs:Date.now()+10000}),poll:()=>committed?"committed":"ready",commit:()=>{committed=true;return true;},cancel:()=>{}};}});
+  expect(old.reason).toBe("code");expect(successors).toBe(1);
+- const spawned:string[][]=[];
+- spawnHostWardenSuccessorV1({directory:base,spawn:(_command,args)=>{spawned.push([...args]);}});
+- expect(spawned[0]!.slice(1,3),"the successor names the pid it takes over from").toEqual(["--handover",String(process.pid)]);
+  writeFileSync(join(directory,"lock.json"),JSON.stringify({pid:process.pid,start:""}));
+- const waiting=runHostWardenLoopV1({ports,policy,tables,maxTicks:2,code:"new",handover:process.pid});
++ const helpers=await import("../../🔁️loop/🟦️.ts"),start=helpers.wardenProcessStartV1(process.pid),actual=helpers.hostWardenCodeDigestV1();
++ const handoverFence={version:1 as const,parentPid:process.pid,parentStart:start,childPid:process.pid,childStart:start,nonce:"a".repeat(32),digest:actual,expiresMs:Date.now()+10000};
++ writeFileSync(join(directory,"handover.json"),JSON.stringify(handoverFence));
++ const waiting=runHostWardenLoopV1({ports,policy,tables,maxTicks:2,code:"new",handover:process.pid,handoverFence});
+  await Bun.sleep(150);
+@@ -157,3 +154,11 @@
+  const incident={...healthy,availableMegabytes:2980,swapUsedMegabytes:3060,swapFreeMegabytes:160,swapOutMegabytesPerSecond:705,compressedMegabytes:8260,compressedGrowthMegabytesPerMinute:2000,compressedOwnedMegabytes:8000,pressure:"warn"} as HostWardenHostV1;
+  expect(decideHostWardenV1(HOST_WARDEN_POLICY_V1,incident,[worker({})],{level:"calm",calmTicks:0}).level,"the 17:30:20 counters still fire").toBe("danger");
+ });
++
++
++test("a refused successor leaves the old Warden ticking",async()=>{
++ const base=mkdtempSync(join(tmpdir(),"warden-refused-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});
++ let attempts=0;const ports=portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>calm,[],[]);
++ const result=await runHostWardenLoopV1({ports,policy:{...policy,codeCheckMilliseconds:1},tables,code:"old",sources:()=>"new",maxTicks:4,successor:()=>{attempts++;return undefined;}});
++ expect(result.reason).toBe("limit");expect(result.ticks).toBe(4);expect(attempts).toBeGreaterThan(0);
++});
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🟦️.ts
+@@ -411,10 +411,11 @@
+ test("MOUNTED: the loop ends by itself when no subject was seen for the idle time and when its sources changed",async()=>{
+  const idle=await runHostWardenLoopV1({ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,idleMilliseconds:50,foreignHeavyMegabytes:Number.MAX_SAFE_INTEGER},tables:{roots:["nothing-matches-this"],never:[],kinds:[]},maxTicks:50,code:"idle"});
+  expect(idle.reason).toBe("idle");
+- const digest="two",changed=await runHostWardenLoopV1({ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
++ let sent=false;const successor=()=>({fence:(parentPid:number,parentStart:string)=>({version:1 as const,parentPid,parentStart,childPid:60,childStart:"fake",nonce:"a".repeat(32),digest:"b".repeat(16),expiresMs:Date.now()+10000}),poll:()=>sent?"committed" as const:"ready" as const,commit:()=>{sent=true;return true;},cancel:()=>{}});
++ const digest="two",changed=await runHostWardenLoopV1({ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest,successor});
+  expect(changed.reason).toBe("code");
+  const failing={...scripted(fresh(),[host(3000)],[]),sample:async():Promise<HostWardenHostV1>=>{throw Error("a tick that always fails");}};
+- const replaced=await runHostWardenLoopV1({ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
++ sent=false;const replaced=await runHostWardenLoopV1({ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest,successor});
+  expect(replaced.reason).toBe("code");
+  const unreadable=await runHostWardenLoopV1({ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:3,code:"one",sources:()=>{throw Error("the sources are unreadable");}});
+  expect(unreadable.reason).toBe("limit");

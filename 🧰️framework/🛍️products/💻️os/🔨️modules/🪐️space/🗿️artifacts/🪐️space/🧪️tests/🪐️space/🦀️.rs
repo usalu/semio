@@ -30,7 +30,7 @@ fn package_declaration_matches_serde_json_oracle() {
 
 #[test]
 fn space_document_example_matches_codec_and_pack_contract() {
-    let parsed = SpaceSnapshot::parse_dsl(include_str!("../../📚️examples/🪐️demo.space")).expect("parse space example");
+    let parsed = SpaceSnapshot::parse_dsl(include_str!("../../📚️examples/🪐️demo/🖼️assets/🪐️.space")).expect("parse space example");
     assert_eq!(SpaceSnapshot::envelope_id(), S_SPACE_SCHEMA);
     assert_eq!(parsed.schema, "s.space");
     semio_os_store_test_support::assert_dsl_round_trip(&parsed);

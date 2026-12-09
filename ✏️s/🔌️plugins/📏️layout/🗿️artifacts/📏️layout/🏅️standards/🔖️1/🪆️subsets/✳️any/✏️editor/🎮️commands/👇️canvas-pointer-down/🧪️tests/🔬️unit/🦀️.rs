@@ -1,4 +1,4 @@
-#[allow(unused_imports)] use semio_plugin::NoConfig;
+#[allow(unused_imports)] use semio_s_artifact_layout_layout_editor_commands::config::LayoutConfig;
 #[allow(unused_imports)] #[cfg(test)] #[cfg(test)] use semio_s_artifact_layout_layout_model::LayoutCamera;
 #[allow(unused_imports)] use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 #[allow(unused_imports)] use semio_framework_value_derive::{FromValue, ToValue};
@@ -35,7 +35,7 @@ async fn registered_layout_app() -> LayoutApp {
 
 fn blueprint_meta() -> ActionMeta {
     let view = ViewModel { window_instances: vec![ViewWindowInstance { id: "layout-blueprint".into(), window_kind_id: LayoutBlueprintWindowConfigOwner::WINDOW_KIND_ID.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-    ActionMeta { view_state: Some(view.for_window_instance("layout-blueprint").expect("blueprint window instance")), ..artifact_app_laws::meta("local") }
+    ActionMeta { view_state: view.for_window_instance("layout-blueprint").map(std::sync::Arc::new), ..artifact_app_laws::meta("local") }
 }
 
 fn close_registered(mut app: LayoutApp) {
@@ -135,7 +135,7 @@ fn hover_targets(payload: &canvas_pointer_move::CanvasPointerMove) -> String {
     let document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     let history = semio_plugin::HistoryView::empty();
     let view = ArtifactView::new(&document, &history);
-    let config = NoConfig::default();
+    let config = LayoutConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let emit = canvas_pointer_move::handle(payload, &view, &cfg).expect("hover");
     assert!(emit.artifact_mutations.is_empty(), "hover never mutates the document directly");
@@ -171,7 +171,7 @@ async fn a_cancelled_release_is_inert_and_the_wire_defaults_hold() {
     let document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     let history = semio_plugin::HistoryView::empty();
     let view = ArtifactView::new(&document, &history);
-    let config = NoConfig::default();
+    let config = LayoutConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let emit = semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::handle(&semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::CanvasPointerUp { cancelled: true }, &view, &cfg).expect("cancel");
     assert!(emit.artifact_mutations.is_empty() && emit.effects.is_empty(), "a cancel never selects or commits");

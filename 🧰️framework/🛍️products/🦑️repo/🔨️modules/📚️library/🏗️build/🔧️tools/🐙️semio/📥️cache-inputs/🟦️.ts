@@ -10,14 +10,14 @@ import {semioFileDigestV1} from "../🗄️store/🟦️.ts";
 export type SemioCacheInputPortV1=(paths:readonly string[],signal:AbortSignal)=>Promise<readonly (string|null)[]|undefined>;
 
 /** 🔬️ Prepares the finite physical worker belonging to the original build process. */
-export async function nativeSemioCacheInputsV1(root:string,original:ScriptInvocation,phase:ResourceLeaseControl):Promise<SemioCacheInputPortV1|undefined>{
+export async function nativeSemioCacheInputsV1(root:string,original:ScriptInvocation,phase:ResourceLeaseControl,sourceRoot:string=root):Promise<SemioCacheInputPortV1|undefined>{
  if(process.env[worker.environment]!=="1")return undefined;
  const executable=await projectionExecutableV1(root);
  if(!executable)return undefined;
  const observe=createNativeSourceDigestReaderV1(executable,original,phase);
  return async(paths,signal)=>{
   if(paths.length<SEMIO_POLICY_V1.minimumNativeInputDigests)return undefined;
-  const digests=await observe(root,paths,signal);
+  const digests=await observe(sourceRoot,paths,signal);
   if(digests?.some(value=>value!==null))await advanceScriptInvocation(original,"build:semio:native-cache-inputs","running");
   return digests;
  };

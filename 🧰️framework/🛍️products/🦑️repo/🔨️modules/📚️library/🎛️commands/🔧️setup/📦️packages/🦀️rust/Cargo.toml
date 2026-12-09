@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-setup"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native setup workspace command: provisioning router for git, native bootstrap and the MCP binary"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-setup"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-commit = { path = "../../../📝️commit/📦️packages/🦀️rust" }
+semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

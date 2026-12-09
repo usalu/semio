@@ -337,3 +337,61 @@ async fn the_body_key_routes_to_this_panel_on_the_live_app_3d() {
     assert!(json.contains("fem3d-play-inspection.summary.nodes"), "{json}");
     assert!(json.contains("16"), "the demo's sixteen nodes are counted");
 }
+
+/// 🏠️ The bundled House: 63 nodes and supports, far past what a select can carry.
+fn house() -> crate::context::Retiring<Fem3dSnapshot> {
+    crate::context::Retiring::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(semio_s_artifact_fem_3d_io::examples::house::PRIMARY_TEXT).expect("house snapshot"))
+}
+
+fn windowed_panel(doc: &Fem3dSnapshot, id: &str, requests: Vec<semio_plugin::TreeWindowRequest>) -> serde_json::Value {
+    let view = ViewModel { tree_windows: requests, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let windows = TreeWindows::for_body(&view, BODY_KEY);
+    let built = render(doc, &selecting(doc, &[id]), fem3d_labels(&view), &windows).expect("fem3d inspector assembly");
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(ComponentTree::new(built)).expect("fem3d inspector projection");
+    serde_json::from_str(&json).expect("the inspector projection is JSON")
+}
+
+fn open_window(node_key: &str, offset: u32, rows: u32) -> semio_plugin::TreeWindowRequest {
+    semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: node_key.into(), open: Some(true), offset, rows }
+}
+
+/// 🎯️ LAW: a reference whose targets exceed the select capacity is never truncated — it is a windowed
+/// picker whose extent is every node, and scrolling it reaches each one with a bound patch action.
+#[semio_framework_async_macros::async_test]
+async fn a_support_node_reference_over_the_select_capacity_reaches_every_node_3d() {
+    let doc = house();
+    let nodes: Vec<String> = doc.nodes.iter().map(|node| node.id.as_str().to_owned()).collect();
+    assert!(nodes.len() > semio_plugin::REFERENCE_SELECT_ITEMS_MAX, "the fixture must overflow a select: {}", nodes.len());
+    let support = doc.supports.first().expect("house has supports").id.clone();
+    let key = "fem3d-play-inspection.support.node";
+    let closed = windowed_panel(&doc, &support, Vec::new());
+    let picker = node_at(&closed, key).expect("the node reference row");
+    assert_eq!(picker["component"]["type"].as_str(), Some("treeItem"), "an overflowing reference is a picker, not a select: {picker}");
+    assert_eq!(picker["component"]["window"]["total"].as_u64(), Some(nodes.len() as u64), "the window spans every node");
+    assert!(node_at(&closed, &format!("{key}.select")).is_none(), "no truncated select is rendered");
+    let mut reached = std::collections::BTreeSet::new();
+    for offset in (0..nodes.len() as u32).step_by(16) {
+        let page = windowed_panel(&doc, &support, vec![open_window(key, offset, 16)]);
+        let picker = node_at(&page, key).expect("the open picker");
+        for row in picker["children"].as_array().expect("open picker rows") {
+            let target = row["component"]["target"]["args"].to_string();
+            assert!(target.contains("patchSupport") || target.contains("nodeId"), "{target}");
+            let option = row["key"].as_str().and_then(|row_key| row_key.strip_prefix(&format!("{key}.option."))).expect("option row key");
+            assert!(target.contains(&format!("\"value\":\"{option}\"")), "the row carries its own id as the value: {target}");
+            reached.insert(option.to_owned());
+        }
+    }
+    assert_eq!(reached, nodes.iter().cloned().collect(), "every node is reachable");
+}
+
+/// 🔽️ LAW: a reference that fits stays a plain select with every target as an option.
+#[semio_framework_async_macros::async_test]
+async fn a_support_node_reference_within_the_select_capacity_stays_a_select_3d() {
+    let doc = demo();
+    assert!(doc.nodes.len() <= semio_plugin::REFERENCE_SELECT_ITEMS_MAX);
+    let support = doc.supports.first().expect("demo has supports").id.clone();
+    let tree = windowed_panel(&doc, &support, Vec::new());
+    let select = node_at(&tree, "fem3d-play-inspection.support.node.select").expect("the node select");
+    assert_eq!(select["component"]["type"].as_str(), Some("select"));
+    assert_eq!(select["component"]["items"].as_array().map(Vec::len), Some(doc.nodes.len()), "every node is an option");
+}

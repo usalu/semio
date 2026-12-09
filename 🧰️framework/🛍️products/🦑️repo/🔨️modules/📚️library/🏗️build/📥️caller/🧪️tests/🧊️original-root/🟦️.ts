@@ -10,7 +10,7 @@ import {cargoExecutionSchemaV1} from "../../../../../../../../🔨️modules/�
 import {BundleScript,ScriptRouter,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {renderRepoErrorV1,isRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {createNativeBuildCallerCapabilitiesV1,issueBuildTaskEnvironmentV1} from "../../🟦️.ts";
-import {readNativeCallerAuthorityV1,requireNativeCallerCheckoutV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {callerSourceCommandArgumentsV1,callerSourcePathV1,readNativeCallerAuthorityV1,requireNativeCallerCheckoutV1,sameCallerCheckoutV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {nativeOwnerWorkspaceEnvironmentV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/🌱️environment/🟦️.ts";
 
 const base=realpathSync(mkdtempSync(join(tmpdir(),"owner-original-root-"))),roots:Record<string,string>={live:join(base,"live"),snapshot:join(base,"lane"),other:join(base,"other")};
@@ -53,7 +53,7 @@ test("an issued live owner command routed from a pinned implementation uses its 
   });
   const childEnvironment=nativeOwnerWorkspaceEnvironmentV1(envelope.capabilities,root,{SEMIO_WORKSPACE_ROOT:lane,EXAMPLE:"kept"});
   expect(childEnvironment).toEqual({SEMIO_WORKSPACE_ROOT:root,EXAMPLE:"kept"});
-  expect(()=>nativeOwnerWorkspaceEnvironmentV1(envelope.capabilities,roots.other!,{})).toThrow("Original native caller workspace required");
+  expect(()=>nativeOwnerWorkspaceEnvironmentV1(envelope.capabilities,roots.other!,{})).toThrow("original-native-caller-workspace-required");
   process.env.SEMIO_WORKSPACE_ROOT=childEnvironment.SEMIO_WORKSPACE_ROOT;
   await withScriptProcessEnvelope(envelope,async child=>{
    let observed="";
@@ -62,4 +62,16 @@ test("an issued live owner command routed from a pinned implementation uses its 
    expect(observed).toBe(root);
   });
  }finally{if(saved===undefined)delete process.env.SEMIO_WORKSPACE_ROOT;else process.env.SEMIO_WORKSPACE_ROOT=saved;}
+});
+
+/** 🧊️ A native owner retains the snapshot caller while the compiler artifact remains in its machine checkout. */
+test("a semio task issues its native owner from the caller source and retains its exact command and machine target",async()=>{
+ const live=roots.live!,snapshot=roots.snapshot!,file=join(base,"source-receipt.json"),environment:Record<string,string>={SEMIO_BUILD_MODE:"prototype",SEMIO_SOURCE_SNAPSHOT:fixture.digest,SEMIO_SOURCE_SNAPSHOT_RECEIPT:file};
+ writeFileSync(file,JSON.stringify({version:1,digest:fixture.digest,liveRoot:live,snapshotRoot:snapshot}));
+ const caller=createNativeBuildCallerCapabilitiesV1(snapshot,["run","a:b"],"semio",environment),parent=createScriptProcessEnvelope({version:1,owner:"semio-owner-source",maximumElapsedMilliseconds:60000},caller,Date.now());
+ await withScriptProcessEnvelope(parent,async invocation=>{
+  const source=callerSourcePathV1(invocation.capabilities,live),command={...fixture.command,arguments:[join(live,"owner","📜️script.ts"),"test"]},issued=issueBuildTaskEnvironmentV1(source,invocation,{nativeOwnerCommand:command} as never,[],environment),owner=JSON.parse(issued.SEMIO_SCRIPT_PROCESS_INVOCATION!).capabilities;
+  expect(source).toBe(snapshot);expect(owner.repositoryRoot).toBe(snapshot);expect(owner.originalRoot).toBe(live);expect(owner.command).toEqual(command);expect(sameCallerCheckoutV1(owner,snapshot)).toBe(true);expect(sameCallerCheckoutV1(owner,roots.other!)).toBe(false);expect(owner.artifactDirectory).toBe(caller.native.artifactDirectory);expect(issued.CARGO_TARGET_DIR).toBe(caller.native.artifactDirectory);expect(owner.artifactDirectory.startsWith(live+"/")).toBe(true);
+  const mapped=callerSourceCommandArgumentsV1(owner,command.program,command.arguments);expect(mapped).toEqual([join(snapshot,"owner","📜️script.ts"),"test"]);expect(owner.command).toEqual(command);expect(callerSourceCommandArgumentsV1(owner,command.program,[join(roots.other!,"📜️script.ts"),owner.artifactDirectory])).toEqual([join(roots.other!,"📜️script.ts"),owner.artifactDirectory]);
+ });
 });

@@ -1,11 +1,10 @@
 #!/usr/bin/env repo
 import{scriptCompilerAdmissionControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import{createIssuedResourceControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runOwnedCommand } from "../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { resolve } from "node:path";
 import { scriptInvocationBudget } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { readCargoTestPolicyV1, runAdmittedCargoCommandV1, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runAdmittedCargoCommandV1, runNativeCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel, testLevelBudgetMs } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { runBudgetedTestCommand } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import { buildBudgetMs, cmdBudgetMs } from "../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
@@ -29,20 +28,19 @@ import { OwnedVerifyScript } from "../../🧪️tests/🔬️owned-verify/🟦�
 
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if (segments[0] === "tui") {
       const { rest } = resolveTestLevel(segments.slice(1), "quick");
-      await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:UI_TUI_PACKAGES,cwd:this.root,signal:this.invocation.control.signal,remainingMilliseconds:()=>scriptInvocationBudget(this.invocation,0),extraArgs:["--features",UI_TEST_FEATURES,...rest]},readCargoTestPolicyV1(process.env),this.repoRoot,this.invocation,cargoPhase);
+      await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:UI_TUI_PACKAGES,cwd:this.root,signal:this.invocation.control.signal,remainingMilliseconds:()=>scriptInvocationBudget(this.invocation,0),extraArgs:["--features",UI_TEST_FEATURES,...rest]});
       return;
     }
     if(segments[0]==="original-presented-source-native"){
       if(segments.length!==1)throw new Error("original presented source accepts no arguments");
-      await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-ui-wgpu-engine-scene-laws"],cwd:this.root,signal:this.invocation.control.signal,remainingMilliseconds:()=>scriptInvocationBudget(this.invocation,0),extraArgs:["--offline","--lib","-E","test(original_presented_tree_alias_same_caller_denials_no_owner_copy_and_paid_return)","--","--nocapture"]},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);return;
+      await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-ui-wgpu-engine-scene-laws"],cwd:this.root,signal:this.invocation.control.signal,remainingMilliseconds:()=>scriptInvocationBudget(this.invocation,0),extraArgs:["--offline","--lib","-E","test(original_presented_tree_alias_same_caller_denials_no_owner_copy_and_paid_return)","--","--nocapture"]});return;
     }
     if (segments[0] === "mounted-admission-native") {
       if (segments.length !== 1) throw new Error("Expected test mounted-admission-native");
       if (!process.env.SEMIO_TEST_ARTIFACT_DIR) throw new Error("SEMIO_TEST_ARTIFACT_DIR must name caller-owned ticket output");
-      await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-wgpu-engine-laws"], cwd: this.root, extraArgs: ["--lib", "--offline", "-E", "test(original_layout_admission_params_cancel_and_full_error_close_with_system_receipts) | test(original_ui_worker_close_)", "--success-output", "immediate"] }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+      await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-wgpu-engine-laws"], cwd: this.root, extraArgs: ["--lib", "--offline", "-E", "test(original_layout_admission_params_cancel_and_full_error_close_with_system_receipts) | test(original_ui_worker_close_)", "--success-output", "immediate"] });
       return;
     }
     if (segments[0] === "text-editor") {
@@ -86,7 +84,7 @@ class TestScript extends BundleScript {
     if (segments[0] === "physical-close-native") {
       if (segments.length !== 1) throw new Error("Expected test physical-close-native");
       if (!process.env.SEMIO_TEST_ARTIFACT_DIR) throw new Error("SEMIO_TEST_ARTIFACT_DIR must name caller-owned ticket output");
-      await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-wgpu-engine-scene-laws"], cwd: this.root, extraArgs: ["--lib", "--offline", "-E", "test(physical_job_close)", "--success-output", "immediate"] }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+      await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-wgpu-engine-scene-laws"], cwd: this.root, extraArgs: ["--lib", "--offline", "-E", "test(physical_job_close)", "--success-output", "immediate"] });
       return;
     }
     if (segments[0] === "prepared-close") {
@@ -102,7 +100,7 @@ class TestScript extends BundleScript {
       return;
     }
     const { rest } = resolveTestLevel(segments);
-    await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: UI_TEST_PACKAGES, cwd: this.root, extraArgs: ["--features", UI_TEST_FEATURES, ...rest] }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: UI_TEST_PACKAGES, cwd: this.root, extraArgs: ["--features", UI_TEST_FEATURES, ...rest] });
   }
 }
 
@@ -114,9 +112,8 @@ class TestScript extends BundleScript {
  */
 class TestWgpuEngineScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const { rest } = resolveTestLevel(segments);
-    await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: UI_WGPU_PACKAGES, cwd: this.root, extraArgs: ["--lib", ...rest] }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: UI_WGPU_PACKAGES, cwd: this.root, extraArgs: ["--lib", ...rest] });
   }
 }
 

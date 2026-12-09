@@ -1,0 +1,20 @@
+[package]
+name = "semio-framework-native-storage-measurement"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded physical measurement of an owned artifact tree and its conservative copy admission."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-measurement"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

@@ -57,6 +57,34 @@
       "en": "store writable",
       "de": "Speicher beschreibbar"
     },
+    "preflight.name.store.stray": {
+      "en": "store contents",
+      "de": "Inhalt des Speichers"
+    },
+    "preflight.name.updates": {
+      "en": "Windows updates",
+      "de": "Windows-Updates"
+    },
+    "preflight.name.crashdump": {
+      "en": "crash dump capture",
+      "de": "Absturzabbild"
+    },
+    "preflight.name.sleep": {
+      "en": "sleep on AC power",
+      "de": "Energiesparen am Netz"
+    },
+    "preflight.name.bugchecks": {
+      "en": "kernel crashes",
+      "de": "Kernel-Abstürze"
+    },
+    "preflight.name.firmware": {
+      "en": "firmware",
+      "de": "Firmware"
+    },
+    "preflight.name.isolation": {
+      "en": "memory integrity",
+      "de": "Speicherintegrität"
+    },
     "preflight.name.cache": {
       "en": "cache endpoint",
       "de": "Cache-Endpunkt"
@@ -232,6 +260,94 @@
     "preflight.write.failed": {
       "en": "cannot write in {path}: {error}",
       "de": "in {path} kann nicht geschrieben werden: {error}"
+    },
+    "preflight.stray.ok": {
+      "en": "{path} holds only the journal v1",
+      "de": "{path} enthält nur das Journal v1"
+    },
+    "preflight.stray.found": {
+      "en": "{path} holds {count} entries besides the journal v1 ({entries}): the store is the journal only; build directories, temporary files and caches on it drive the network file client under build load (a Windows worker bugchecked twice in rdbss.sys that way); keep them on a local disk and delete these entries",
+      "de": "{path} enthält neben dem Journal v1 {count} Einträge ({entries}): der Speicher ist nur das Journal; Build-Verzeichnisse, temporäre Dateien und Caches darauf belasten den Netzwerk-Dateiclient unter Build-Last (ein Windows-Worker stürzte so zweimal in rdbss.sys ab); sie auf einer lokalen Platte halten und diese Einträge löschen"
+    },
+    "preflight.stray.skip": {
+      "en": "{path} cannot be listed",
+      "de": "{path} kann nicht aufgelistet werden"
+    },
+    "preflight.updates.ok": {
+      "en": "the newest installed update is from {date} ({days} days ago)",
+      "de": "das neueste installierte Update ist vom {date} (vor {days} Tagen)"
+    },
+    "preflight.updates.stale": {
+      "en": "the newest installed update is from {date}, {days} days ago (more than {limit}): kernel bugs such as one in the network redirector that serves the store mount stay unfixed; install the current Windows feature update and cumulative update",
+      "de": "das neueste installierte Update ist vom {date}, vor {days} Tagen (mehr als {limit}): Kernel-Fehler wie einer im Netzwerk-Redirector, der den Speicher verbindet, bleiben unbehoben; das aktuelle Windows-Funktionsupdate und kumulative Update installieren"
+    },
+    "preflight.updates.unknown": {
+      "en": "the installed updates cannot be read (Get-HotFix)",
+      "de": "die installierten Updates können nicht gelesen werden (Get-HotFix)"
+    },
+    "preflight.crashdump.ok": {
+      "en": "kernel memory dumps are written (CrashDumpEnabled={value}), so a crash names the whole driver stack",
+      "de": "Kernel-Speicherabbilder werden geschrieben (CrashDumpEnabled={value}), ein Absturz nennt also den ganzen Treiberstapel"
+    },
+    "preflight.crashdump.small": {
+      "en": "only small dumps are written (CrashDumpEnabled={value}): they lack the stack and pool that name the driver behind a crash; run the provisioning script again elevated (it sets CrashDumpEnabled=7, the automatic memory dump) and restart",
+      "de": "es werden nur kleine Abbilder geschrieben (CrashDumpEnabled={value}): ihnen fehlen Stapel und Pool, die den Treiber hinter einem Absturz nennen; das Provisionierungsskript erneut mit Administratorrechten ausführen (es setzt CrashDumpEnabled=7, das automatische Speicherabbild) und neu starten"
+    },
+    "preflight.crashdump.off": {
+      "en": "no crash dump is written (CrashDumpEnabled={value}): a kernel crash leaves no evidence; run the provisioning script again elevated (it sets CrashDumpEnabled=7, the automatic memory dump) and restart",
+      "de": "es wird kein Absturzabbild geschrieben (CrashDumpEnabled={value}): ein Kernel-Absturz hinterlässt keine Spur; das Provisionierungsskript erneut mit Administratorrechten ausführen (es setzt CrashDumpEnabled=7, das automatische Speicherabbild) und neu starten"
+    },
+    "preflight.crashdump.unknown": {
+      "en": "the crash dump setting cannot be read (CrashControl)",
+      "de": "die Einstellung des Absturzabbilds kann nicht gelesen werden (CrashControl)"
+    },
+    "preflight.sleep.ok": {
+      "en": "this worker never sleeps or hibernates on AC power",
+      "de": "dieser Worker wechselt am Netz nie in den Energiespar- oder Ruhezustand"
+    },
+    "preflight.sleep.on": {
+      "en": "this worker sleeps after {standby} min and hibernates after {hibernate} min without input on AC power (0 = never): sleep stops its builds and the replica, and the kernel crashes 0x9F and 0xA0 of the fleet happened in such power transitions; run the provisioning script again, or powercfg /change standby-timeout-ac 0 and powercfg /change hibernate-timeout-ac 0",
+      "de": "dieser Worker wechselt am Netz nach {standby} min ohne Eingabe in den Energiesparmodus und nach {hibernate} min in den Ruhezustand (0 = nie): das hält seine Builds und die Replica an, und die Kernel-Abstürze 0x9F und 0xA0 des Fleets geschahen bei solchen Übergängen; das Provisionierungsskript erneut ausführen oder powercfg /change standby-timeout-ac 0 und powercfg /change hibernate-timeout-ac 0"
+    },
+    "preflight.sleep.unknown": {
+      "en": "the sleep timeouts cannot be read (powercfg)",
+      "de": "die Zeiten bis zum Energiesparmodus können nicht gelesen werden (powercfg)"
+    },
+    "preflight.bugchecks.ok": {
+      "en": "no kernel crash in the last {days} days",
+      "de": "kein Kernel-Absturz in den letzten {days} Tagen"
+    },
+    "preflight.bugchecks.found": {
+      "en": "{count} kernel crashes in the last {days} days ({list}): name the driver from C:\\Windows\\Minidump (elevated, WinDbg !analyze -v), then update that driver, the firmware or Windows; until then this worker can drop builds and leave half-written files",
+      "de": "{count} Kernel-Abstürze in den letzten {days} Tagen ({list}): den Treiber aus C:\\Windows\\Minidump bestimmen (mit Administratorrechten, WinDbg !analyze -v), dann diesen Treiber, die Firmware oder Windows aktualisieren; bis dahin kann dieser Worker Builds abbrechen und halb geschriebene Dateien hinterlassen"
+    },
+    "preflight.bugchecks.unknown": {
+      "en": "the System log cannot be read (Get-WinEvent)",
+      "de": "das Systemprotokoll kann nicht gelesen werden (Get-WinEvent)"
+    },
+    "preflight.firmware.ok": {
+      "en": "firmware {version} from {date} ({days} days old)",
+      "de": "Firmware {version} vom {date} ({days} Tage alt)"
+    },
+    "preflight.firmware.stale": {
+      "en": "firmware {version} is from {date}, {days} days ago (more than {limit}): processor, memory controller and power fixes ship in firmware; install the current firmware of the mainboard vendor",
+      "de": "Firmware {version} ist vom {date}, vor {days} Tagen (mehr als {limit}): Korrekturen für Prozessor, Speichercontroller und Energieverwaltung kommen mit der Firmware; die aktuelle Firmware des Mainboard-Herstellers installieren"
+    },
+    "preflight.firmware.unknown": {
+      "en": "the firmware cannot be read (Win32_BIOS)",
+      "de": "die Firmware kann nicht gelesen werden (Win32_BIOS)"
+    },
+    "preflight.isolation.ok": {
+      "en": "memory integrity runs (hypervisor-enforced code integrity)",
+      "de": "die Speicherintegrität läuft (hypervisorgeschützte Codeintegrität)"
+    },
+    "preflight.isolation.off": {
+      "en": "memory integrity is off: kernel drivers run unisolated and vulnerable third-party drivers stay loadable; turn on Windows Security > Device security > Core isolation > Memory integrity (it names incompatible drivers to remove first) and restart",
+      "de": "die Speicherintegrität ist aus: Kernel-Treiber laufen ungeschützt und anfällige Treiber von Drittherstellern bleiben ladbar; Windows-Sicherheit > Gerätesicherheit > Kernisolierung > Speicherintegrität einschalten (sie nennt zuerst zu entfernende inkompatible Treiber) und neu starten"
+    },
+    "preflight.isolation.unknown": {
+      "en": "the state of memory integrity cannot be read (Win32_DeviceGuard)",
+      "de": "der Zustand der Speicherintegrität kann nicht gelesen werden (Win32_DeviceGuard)"
     },
     "preflight.cache.ok": {
       "en": "{endpoint}/healthz answered ok in {milliseconds} ms",

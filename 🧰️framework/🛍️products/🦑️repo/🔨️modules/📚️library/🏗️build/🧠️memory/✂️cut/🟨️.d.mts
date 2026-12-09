@@ -1,5 +1,5 @@
 /** ✂️ The declared ladder of the graph work cut. */
-export interface GraphCutPolicyV1{readonly version:1;readonly levels:number;readonly maximumConcurrency:number;readonly minimumWaveBasisPoints:number;readonly unboundedMegabytes:number;readonly relaxBasisPoints:number;readonly heavyHandoffs:number;readonly concurrencyEnvironment:string;readonly waveEnvironment:string}
+export interface GraphCutPolicyV1{readonly version:1;readonly levels:number;readonly maximumConcurrency:number;readonly minimumWaveBasisPoints:number;readonly unboundedMegabytes:number;readonly relaxBasisPoints:number;readonly heavyHandoffs:number;readonly killsBeforeCut:number;readonly concurrencyEnvironment:string;readonly waveEnvironment:string}
 export declare const GRAPH_CUT_POLICY_V1:GraphCutPolicyV1;
 /** 🪜 One level of the ladder. */
 export interface GraphCutV1{readonly level:number;readonly concurrency?:number;readonly waveBasisPoints:number}

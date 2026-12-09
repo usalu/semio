@@ -1,0 +1,183 @@
+{
+  "norm": "en1998",
+  "defaultMode": "site",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "windowKindPattern": "norm-en1998-<role>",
+  "editor": {
+    "modes": [
+      {
+        "id": "site",
+        "label": {
+          "en": "Site and spectrum",
+          "de": "Standort und Spektrum"
+        },
+        "windows": [
+          "design-spectrum",
+          "viewport",
+          "checks",
+          "properties",
+          "outliner"
+        ],
+        "signature": [
+          "design-spectrum"
+        ]
+      },
+      {
+        "id": "building",
+        "label": {
+          "en": "Building",
+          "de": "Gebäude"
+        },
+        "windows": [
+          "storey-stack",
+          "viewport",
+          "diagrams",
+          "checks",
+          "properties",
+          "outliner"
+        ],
+        "signature": [
+          "storey-stack"
+        ]
+      },
+      {
+        "id": "elements",
+        "label": {
+          "en": "Elements",
+          "de": "Bauteile"
+        },
+        "windows": [
+          "elements",
+          "viewport",
+          "checks",
+          "properties",
+          "outliner"
+        ],
+        "signature": [
+          "elements"
+        ]
+      }
+    ]
+  },
+  "viewer": {
+    "modes": [
+      {
+        "id": "site",
+        "label": {
+          "en": "Site and spectrum",
+          "de": "Standort und Spektrum"
+        },
+        "windows": [
+          "design-spectrum",
+          "viewport",
+          "checks",
+          "diagrams"
+        ],
+        "signature": [
+          "design-spectrum"
+        ]
+      },
+      {
+        "id": "building",
+        "label": {
+          "en": "Building",
+          "de": "Gebäude"
+        },
+        "windows": [
+          "storey-stack",
+          "viewport",
+          "diagrams",
+          "checks"
+        ],
+        "signature": [
+          "storey-stack"
+        ]
+      },
+      {
+        "id": "elements",
+        "label": {
+          "en": "Elements",
+          "de": "Bauteile"
+        },
+        "windows": [
+          "elements",
+          "viewport",
+          "checks"
+        ],
+        "signature": [
+          "elements"
+        ]
+      }
+    ]
+  },
+  "signatureWindows": [
+    {
+      "role": "design-spectrum",
+      "title": {
+        "en": "Design spectrum",
+        "de": "Bemessungsspektrum"
+      },
+      "vocabulary": {
+        "en": [
+          "Spectrum parameters",
+          "Behaviour factor q and base shear",
+          "Importance class"
+        ],
+        "de": [
+          "Spektrumparameter",
+          "Verhaltensbeiwert q und Basisschub",
+          "Bedeutungskategorie"
+        ]
+      },
+      "commands": [
+        "setField"
+      ]
+    },
+    {
+      "role": "storey-stack",
+      "title": {
+        "en": "Storey stack",
+        "de": "Geschossstapel"
+      },
+      "vocabulary": {
+        "en": [
+          "Storey stack",
+          "Seismic mass"
+        ],
+        "de": [
+          "Geschossstapel",
+          "Seismische Masse"
+        ]
+      },
+      "commands": [
+        "setField",
+        "insertItem",
+        "removeItem"
+      ]
+    },
+    {
+      "role": "elements",
+      "title": {
+        "en": "Elements",
+        "de": "Bauteile"
+      },
+      "vocabulary": {
+        "en": [
+          "Members of building"
+        ],
+        "de": [
+          "Bauteile des Gebäudes"
+        ]
+      },
+      "commands": [
+        "setField",
+        "insertItem",
+        "removeItem"
+      ]
+    }
+  ]
+}

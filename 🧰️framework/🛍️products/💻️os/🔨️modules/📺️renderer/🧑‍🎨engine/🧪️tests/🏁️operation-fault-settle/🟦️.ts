@@ -4,14 +4,14 @@ import { syncShellLabelLocale } from "../../🧱️elements/🛠️ShellHelpers/
 import Ajv from "ajv";
 import noticeFixture from "./🔣️.json" with { type: "json" };
 import { SemioFaultError } from "@semio-tech/framework";
-import { createInputLedgerV1, type InputOriginV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { createInputLedgerV1, inputRefusedV1, type InputOriginV1, type InputRefusalReasonV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { dispatchDirectBrowserActorAction, dispatchProgramAction } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
 
 const stale = new SemioFaultError({ origin: "framework", code: "interactive-job.stale", severity: "error", message: "stale", scope: {}, retryable: true });
 
-function harness() {
+function harness(currentOwner = true) {
   const ledger = createInputLedgerV1();
-  type Settler = (completion: { readonly operation: bigint; readonly revision: bigint; readonly fault?: SemioFaultError }) => void;
+  type Settler = (completion: { readonly operation: bigint; readonly revision: bigint; readonly fault?: SemioFaultError } | null) => void;
   const pending = new Map<string, Settler[]>();
   const settlers = { get: (id: string): Settler | undefined => pending.get(id)?.shift() };
   const notices: string[] = [];
@@ -28,7 +28,7 @@ function harness() {
     const outcomeOf = (outcome: Parameters<typeof ledger.settle>[0]) => { ledger.settle(outcome); return outcome; };
     return dispatchProgramAction({
       sessionWorkRef: { current: { begin: () => () => {} } },
-      isCurrentEffectOwner: () => true,
+      isCurrentEffectOwner: () => currentOwner,
       applyHistoryPatch: () => {},
       applyLeftoverInteractionView: () => {},
       historyStore: { get: () => ({ entries: {} }) },
@@ -55,7 +55,7 @@ function harness() {
       passiveLoadCancellation,
       core: { localSourceOwnerRef: { current: null }, showTransientNotice: (text: string) => notices.push(text), isViewerReadOnlyFault: () => false, isMutationRejectedFault: () => false },
       applied: () => outcomeOf({ kind: "applied", inputSeq: entry.provenance.inputSeq }),
-      refuse: (reason: string, detail?: string, _notified?: boolean, diagnostic?: unknown, _draft?: unknown, level?: string) => { refusalLevels.push(level ?? "warning"); return outcomeOf({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: true, detail, ...(diagnostic ? { diagnostic } : {}) } as never); },
+      refuse: (reason: InputRefusalReasonV1, detail?: string, _notified?: boolean, diagnostic?: Parameters<typeof inputRefusedV1>[3], _draft?: unknown, level?: string) => { refusalLevels.push(level ?? "warning"); return outcomeOf(inputRefusedV1(entry.provenance.inputSeq, reason, detail, diagnostic)); },
       refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
       propagateFailure: false,
     } as never);
@@ -110,6 +110,22 @@ describe("program route settlement", () => {
     settlers.get("1")!({ operation: 1n, revision: 6n });
     expect((await Promise.all([first, second])).map(outcome => outcome.kind)).toEqual(["applied", "applied"]);
   });
+});
+
+for (const row of noticeFixture.unconfirmed) test(`an admitted operation without terminal confirmation settles as uncertain (current owner: ${row.currentOwner})`, async () => {
+  const { dispatch, settlers, ledger } = harness(row.currentOwner);
+  const input = dispatch(row.operation);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  settlers.get(row.operation)!(null);
+  const outcome = await input;
+  const validate = new Ajv().compile({
+    type: "object",
+    required: ["kind", "reason", "retryable"],
+    properties: { kind: { const: row.outcome.kind }, reason: { const: row.outcome.reason }, retryable: { const: row.outcome.retryable } },
+    not: { required: ["commit"] },
+  });
+  expect(validate(outcome)).toBe(true);
+  expect(ledger.outcome(1)).toMatchObject(row.outcome);
 });
 
 describe("program route admission staleness", () => {

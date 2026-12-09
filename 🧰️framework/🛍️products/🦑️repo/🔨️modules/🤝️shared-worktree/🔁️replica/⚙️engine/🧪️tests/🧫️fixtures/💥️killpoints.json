@@ -1,0 +1,68 @@
+{
+ "version": 1,
+ "world": {
+  "files": {
+   ".gitignore": "ignored\n",
+   "keep.txt": "keep\n",
+   "edit.txt": "edit v1\n",
+   "gone.txt": "gone\n"
+  },
+  "mtime": 1700000000
+ },
+ "sweeps": [
+  {
+   "name": "publish",
+   "prepare": [
+    {
+     "who": "a",
+     "write": {
+      "new/added.txt": "added\n",
+      "edit.txt": "edit v2\n"
+     },
+     "delete": [
+      "gone.txt"
+     ]
+    }
+   ],
+   "act": {
+    "do": "publish",
+    "who": "a"
+   },
+   "expected": {
+    ".gitignore": "ignored\n",
+    "keep.txt": "keep\n",
+    "edit.txt": "edit v2\n",
+    "new/added.txt": "added\n"
+   },
+   "minimumKills": 3
+  },
+  {
+   "name": "follow",
+   "prepare": [
+    {
+     "who": "a",
+     "write": {
+      "remote/new.txt": "from a\n",
+      "edit.txt": "edit v3\n"
+     },
+     "delete": [
+      "gone.txt"
+     ],
+     "publish": true
+    }
+   ],
+   "act": {
+    "do": "follow",
+    "who": "b"
+   },
+   "expected": {
+    ".gitignore": "ignored\n",
+    "keep.txt": "keep\n",
+    "edit.txt": "edit v3\n",
+    "remote/new.txt": "from a\n"
+   },
+   "minimumKills": 3
+  }
+ ],
+ "settleRounds": 4
+}

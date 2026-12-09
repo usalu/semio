@@ -229,8 +229,9 @@
   "hostCapacity": {
     "version": 1,
     "enabled": true,
+    "lightLane": { "megabytes": 2048, "maximumRequestMegabytes": 1024 },
     "memory": {
-      "floorBasisPoints": 1250,
+      "floorBasisPoints": 2000,
       "floorMinimumMegabytes": 1536,
       "floorMaximumMegabytes": 4096,
       "budgetBasisPoints": 10000,
@@ -247,8 +248,9 @@
       "retainedKeepMegabytes": 256,
       "retainedKeepBasisPoints": 12500,
       "elastic": {"warmupMilliseconds": 60000, "convergeMilliseconds": 60000, "minimumObservations": 3, "marginMinimumMegabytes": 256, "riseFactor": 2, "riseWindowMilliseconds": 300000, "curveKeepBasisPoints": 2500, "regrowBasisPoints": 10000, "classKeepBasisPoints": 1500, "planPeakKeepBasisPoints": 8000},
-      "idle": {"afterMilliseconds": 600000, "childlessAfterMilliseconds": 120000, "observedBasisPoints": 1500, "releaseBasisPoints": 3000, "keepMegabytes": 512, "keepBasisPoints": 20000},
-      "childStartMegabytes": 512, "rampLookaheadMilliseconds": 30000, "compressedReclaimBasisPoints": 5000, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192, "sessionCapBasisPoints": 4000
+      "unobserved": {"afterMilliseconds": 900000, "keepMegabytes": 1024, "keepBasisPoints": 2500},
+      "idle": {"afterMilliseconds": 600000, "childlessAfterMilliseconds": 120000, "observedBasisPoints": 1500, "releaseBasisPoints": 3000, "keepMegabytes": 512, "keepBasisPoints": 20000, "serviceKeepMegabytes": 64},
+      "childStartMegabytes": 512, "rampLookaheadMilliseconds": 30000, "compressedReclaimBasisPoints": 5000, "pressureCharge": {"compressedBasisPoints": 10000, "swapBasisPoints": 5000, "swapToleratedBasisPoints": 2500, "maximumBasisPoints": 750}, "unitPeak": {"marginBasisPoints": 1000}, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192, "sessionCapBasisPoints": 4000
     },
     "swap": {
       "ceilingBasisPoints": 2500,
@@ -262,7 +264,11 @@
       "availableWarnBasisPoints": 1500,
       "availableCriticalBasisPoints": 600,
       "compressedWarnBasisPoints": 3500,
-      "compressedCriticalBasisPoints": 5500
+      "compressedCriticalBasisPoints": 5500,
+      "swapWarnBasisPoints": 2500,
+      "swapCriticalBasisPoints": 3500,
+      "backingWarnBasisPoints": 6000,
+      "backingCriticalBasisPoints": 8000
     },
     "load": {
       "perCoreCeiling": 2,
@@ -280,10 +286,13 @@
       "heartbeatMilliseconds": 15000,
       "staleMilliseconds": 21600000,
       "lockStaleMilliseconds": 10000,
+      "custodyLostMilliseconds": 120000,
       "sampleMaximumAgeMilliseconds": 1000,
       "maximumWaiters": 256,
+      "maximumWaitersPerSession": 12,
+      "maximumSpawnedWaiters": 8,
       "bypassMilliseconds": 30000,
-      "headOfLineMilliseconds": 60000,
+      "headOfLineMilliseconds": 1800000,
       "interactiveAhead": true,
       "maximumBypasses": 6,
       "agingMilliseconds": 300000,
@@ -293,10 +302,20 @@
       "deadlineBatchMilliseconds": 300000,
       "deadlockMilliseconds": 120000,
       "unreachableMilliseconds": 180000,
+      "nestedLeaseBasisPoints": 10000,
       "starvedMilliseconds": 1800000,
       "strayGrantMilliseconds": 3600000,
       "farHeadBasisPoints": 7500,
-      "farHeadMilliseconds": 300000
+      "farHeadMilliseconds": 300000,
+      "backfillMarginBasisPoints": 5000,
+      "backfillAllowanceMilliseconds": 600000,
+      "backfillAssumedMilliseconds": 300000,
+      "backfillFreezeMilliseconds": 900000
+    },
+    "gates": {
+      "typecheck": {"cpu": 1, "megabytes": 2048},
+      "tests": {"cpu": 1, "megabytes": 1536},
+      "cargo": {"cpu": 1, "megabytes": 4096}
     },
     "kinds": {
       "test": {
@@ -331,6 +350,8 @@
         "fixedMegabytes": 1536,
         "cpu": 1,
         "priority": "batch",
+        "minimumMegabytes": 2304,
+        "slotMegabytes": 6144,
         "forecast": true
       },
       {
@@ -339,6 +360,8 @@
         "fixedMegabytes": 1536,
         "cpu": 1,
         "priority": "batch",
+        "minimumMegabytes": 2304,
+        "slotMegabytes": 6144,
         "forecast": true
       },
       {
@@ -347,6 +370,8 @@
         "fixedMegabytes": 1536,
         "cpu": 1,
         "priority": "batch",
+        "minimumMegabytes": 2304,
+        "slotMegabytes": 6144,
         "forecast": true
       },
       {

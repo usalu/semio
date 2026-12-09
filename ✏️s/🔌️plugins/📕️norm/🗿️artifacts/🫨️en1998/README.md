@@ -39,6 +39,16 @@ Spectra (S_e, S_d, T_B, T_C, T_D, 2T_C, 4T_C, T1 marker with S_d, F_b; the marke
 
 Plan width and length, storey height, storey permanent action (mass), centre of mass x and y, centre of stiffness x and y, tower height, silo and tank height and radius, wall height. Placement is not stored. 93 leaves have edit rules.
 
+### Workspace
+
+The editor and the read-only viewer open on three handcrafted modes instead of the generic five-window shell: Site and spectrum, Building and Elements. Each mode has its own window tree for desktop, tablet and mobile, led by the signature window of the mode.
+
+- Design spectrum: the elastic and design spectra of the site with their table twin, the ground type, spectrum type and importance class (EN annex) or the subsoil combination (DE annex) as choice rows, the reference ground acceleration, the corner parameters a_g, S, T_B, T_C, T_D and gamma_I, and per building T1 and per system the behaviour factor q (editable), S_d(T1) and the base shear.
+- Storey stack: the storeys from the top down with the seismic mass, the storey shear per direction against the shear resistance and the interstorey drift against its limit (EN 1998-1, 4.4.3.2), each status a glyph and a word, the editable height, mass, drift and resistance rows and the rows that add and remove storeys, and the shear and drift drawings of the scene.
+- Elements: the members of each building with role, material, minimum dimension and the detailing compatible with q, the status of their checks, the editable section, reinforcement and stiffness rows and the rows that add and remove members.
+
+Every drawing has a text alternative and a table twin, every row is keyboard operable and no status is carried by colour alone. The viewer shows the same windows read-only, without the inspector and outliner. The mode and window list is fixed by the language-agnostic fixture `✏️editor/🧪️tests/🖐️handcrafted/🔣️.json`.
+
 ### Worked examples
 
 Shipped examples: seismic RC frame, seismic multi-part, and a failing variant of each.
@@ -80,6 +90,16 @@ Spektren (S_e, S_d, T_B, T_C, T_D, 2T_C, 4T_C, T1-Marker mit S_d, F_b; der Marke
 ### Editierbare Griffe
 
 Grundrissbreite und -länge, Geschosshöhe, ständige Geschosseinwirkung (Masse), Massenmittelpunkt x und y, Steifigkeitsmittelpunkt x und y, Turmhöhe, Silo- und Tankhöhe und -radius, Wandhöhe. Die Platzierung wird nicht gespeichert. 93 Blätter haben Bearbeitungsregeln.
+
+### Arbeitsbereich
+
+Editor und Viewer öffnen drei handgefertigte Modi statt der generischen Fünf-Fenster-Oberfläche: Standort und Spektrum, Gebäude und Bauteile. Jeder Modus hat einen eigenen Fensterbaum für Desktop, Tablet und Mobilgerät, angeführt vom Signaturfenster des Modus.
+
+- Bemessungsspektrum: die elastischen und Bemessungsspektren des Standorts mit Tabellenzwilling, Baugrundtyp, Spektrumtyp und Bedeutungskategorie (EN-Anhang) oder die Untergrundkombination (DE-Anhang) als Auswahlzeilen, die Referenz-Bodenbeschleunigung, die Eckwerte a_g, S, T_B, T_C, T_D und gamma_I sowie je Gebäude T1 und je System der Verhaltensbeiwert q (editierbar), S_d(T1) und der Basisschub.
+- Geschossstapel: die Geschosse von oben nach unten mit seismischer Masse, Stockwerksquerkraft je Richtung gegen den Schubwiderstand und Stockwerksverschiebung gegen ihren Grenzwert (EN 1998-1, 4.4.3.2), jeder Status als Symbol und Wort, die editierbaren Zeilen für Höhe, Masse, Verschiebung und Widerstand, die Zeilen zum Hinzufügen und Entfernen von Geschossen und die Schub- und Verschiebungszeichnungen der Szene.
+- Bauteile: die Bauteile jedes Gebäudes mit Rolle, Werkstoff, Mindestabmessung und der mit q verträglichen Konstruktion, der Stand ihrer Nachweise, die editierbaren Zeilen für Querschnitt, Bewehrung und Steifigkeit und die Zeilen zum Hinzufügen und Entfernen von Bauteilen.
+
+Jede Zeichnung hat eine Textalternative und einen Tabellenzwilling, jede Zeile ist per Tastatur bedienbar und kein Status wird allein durch Farbe vermittelt. Der Viewer zeigt dieselben Fenster schreibgeschützt, ohne Inspektor und Gliederung. Modi und Fenster legt die sprachunabhängige Fixture `✏️editor/🧪️tests/🖐️handcrafted/🔣️.json` fest.
 
 ### Durchgerechnete Beispiele
 

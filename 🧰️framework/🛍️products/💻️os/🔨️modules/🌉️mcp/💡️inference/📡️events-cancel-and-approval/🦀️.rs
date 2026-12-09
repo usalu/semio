@@ -125,12 +125,12 @@ fn commit_guest_proposal(context: &InferenceToolContext<'_>, workspace: &Arc<Hea
 
 #[cfg(not(target_arch = "wasm32"))]
 fn commit_instance_slot(catalog: &Catalog, capability_id: &str) -> u32 {
-    capability_instance_slot(catalog, capability_id).unwrap_or(0)
+    capability_instance_slot(catalog, capability_id).unwrap_or(FIRST_ROUTE_SLOT)
 }
 
 #[cfg(target_arch = "wasm32")]
 fn commit_instance_slot(_catalog: &Catalog, _capability_id: &str) -> u32 {
-    0
+    FIRST_ROUTE_SLOT
 }
 
 /// ✅️ Relays one approval to the hub that executed the job; the hub rebuilds and commits the typed

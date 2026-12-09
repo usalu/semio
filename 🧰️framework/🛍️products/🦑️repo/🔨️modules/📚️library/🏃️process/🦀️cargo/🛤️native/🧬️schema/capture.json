@@ -1,0 +1,1352 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/cargo/native/capture/v1",
+  "title": "Native repo cargo capture",
+  "description": "The JSON contract of `repo cargo --capture <path>`: the exit of one Cargo invocation, its compilation graph, the units its JSON stream announced and its diagnostics. Every definition mirrors the TypeScript launcher: the graph is `readCargoCompilationGraphV1`, the observation is `createCargoInvocationObservationV1`, the policies are `CapturePolicy` and `GeneratedCapturePolicy`.",
+  "definitions": {
+    "PlanningLimits": {
+      "const": {
+        "maximumBytes": 134217728,
+        "maximumLines": 65536,
+        "diagnosticMaximumBytes": 65536
+      }
+    },
+    "ObservationLimits": {
+      "const": {
+        "maximumLineBytes": 1048576,
+        "maximumMessages": 100000,
+        "maximumMessageBytes": 67108864
+      }
+    },
+    "Projection": {
+      "const": {
+        "version": 1,
+        "execution": "run",
+        "planning": "build",
+        "forwardedArguments": "exclude",
+        "defaultBinary": "metadata"
+      }
+    },
+    "ProjectionSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "execution",
+        "planning",
+        "forwardedArguments",
+        "defaultBinary"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "execution": {
+          "const": "run"
+        },
+        "planning": {
+          "const": "build"
+        },
+        "forwardedArguments": {
+          "const": "exclude"
+        },
+        "defaultBinary": {
+          "const": "metadata"
+        }
+      }
+    },
+    "CapacityRefusal": {
+      "type": "object",
+      "const": {
+        "notRunExit": 3,
+        "refusedExit": 75,
+        "refusedPattern": "^\\s*process didn't exit successfully: .*\\(exit status: 75\\)\\s*$",
+        "compileFailurePattern": "^error: could not compile ",
+        "otherFailurePattern": "^error(?:\\[[A-Z0-9]+\\])?: (?!could not compile )"
+      }
+    },
+    "CapturePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maximumBytes",
+        "maximumLines"
+      ],
+      "properties": {
+        "maximumBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "maximumLines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        }
+      }
+    },
+    "GeneratedCapturePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "maximumBytes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "maximumBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        }
+      }
+    },
+    "Messages": {
+      "type": "object",
+      "const": {
+        "en": {
+          "captureWritten": "Cargo capture written to {path}: {units} unit(s), exit {status}",
+          "captureUnavailable": "Cannot write the Cargo capture {path}: {reason}",
+          "captureOption": "--capture needs a file path",
+          "captureUnsupported": "--capture needs a compiling Cargo command (build, check, test, doc, ...)",
+          "planUnavailable": "The Cargo compilation graph is unavailable: {reason}",
+          "observationRefused": "The Cargo invocation is not a complete successful observation: {reason}",
+          "needsJson": "--message-format={format} cannot attest generated sources; use json or json-render-diagnostics",
+          "notRun": "NOT RUN (capacity, retry later)  cargo {command}: {units} unit(s) were refused for lack of memory and not compiled; this is not a compile error, no code was judged wrong; retry when the host is calm or use a fleet worker"
+        },
+        "de": {
+          "captureWritten": "Cargo-Erfassung nach {path} geschrieben: {units} Einheit(en), Exit {status}",
+          "captureUnavailable": "Cargo-Erfassung {path} nicht schreibbar: {reason}",
+          "captureOption": "--capture braucht einen Dateipfad",
+          "captureUnsupported": "--capture braucht einen kompilierenden Cargo-Befehl (build, check, test, doc, ...)",
+          "planUnavailable": "Der Cargo-Kompilationsgraph ist nicht verfügbar: {reason}",
+          "observationRefused": "Der Cargo-Aufruf ist keine vollständige erfolgreiche Beobachtung: {reason}",
+          "needsJson": "--message-format={format} kann generierte Quellen nicht belegen; json oder json-render-diagnostics verwenden",
+          "notRun": "NICHT AUSGEFÜHRT (Kapazität, später erneut versuchen)  cargo {command}: {units} Einheit(en) wegen fehlenden Speichers abgelehnt und nicht kompiliert; das ist kein Kompilierfehler, kein Code wurde als falsch beurteilt; erneut versuchen, wenn der Host ruhig ist, oder einen Flotten-Worker nutzen"
+        }
+      }
+    },
+    "Profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "opt_level",
+        "lto",
+        "codegen_backend",
+        "codegen_units",
+        "debuginfo",
+        "split_debuginfo",
+        "debug_assertions",
+        "overflow_checks",
+        "rpath",
+        "incremental",
+        "panic",
+        "strip"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "opt_level": {
+          "enum": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "s",
+            "z"
+          ]
+        },
+        "lto": {
+          "enum": [
+            "false",
+            "off",
+            "thin",
+            "fat",
+            "true"
+          ]
+        },
+        "codegen_backend": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "codegen_units": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 256
+        },
+        "debuginfo": {
+          "enum": [
+            null,
+            0,
+            1,
+            2,
+            "none",
+            "limited",
+            "full",
+            "line-tables-only",
+            "line-directives-only"
+          ]
+        },
+        "split_debuginfo": {
+          "enum": [
+            null,
+            "off",
+            "packed",
+            "unpacked"
+          ]
+        },
+        "debug_assertions": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "overflow_checks": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "rpath": {
+          "type": "boolean"
+        },
+        "incremental": {
+          "type": "boolean"
+        },
+        "panic": {
+          "enum": [
+            "abort",
+            "unwind"
+          ]
+        },
+        "strip": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "resolved"
+              ],
+              "properties": {
+                "resolved": {
+                  "oneOf": [
+                    {
+                      "const": "None"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "Named"
+                      ],
+                      "properties": {
+                        "Named": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "deferred"
+              ],
+              "properties": {
+                "deferred": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            }
+          ]
+        },
+        "trim_paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 3,
+          "items": {
+            "enum": [
+              "diagnostics",
+              "macro",
+              "object"
+            ]
+          }
+        }
+      }
+    },
+    "CompileEnvironment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "CARGO",
+        "CARGO_MANIFEST_DIR",
+        "CARGO_MANIFEST_PATH",
+        "CARGO_PKG_VERSION",
+        "CARGO_PKG_VERSION_MAJOR",
+        "CARGO_PKG_VERSION_MINOR",
+        "CARGO_PKG_VERSION_PATCH",
+        "CARGO_PKG_VERSION_PRE",
+        "CARGO_PKG_AUTHORS",
+        "CARGO_PKG_NAME",
+        "CARGO_PKG_DESCRIPTION",
+        "CARGO_PKG_HOMEPAGE",
+        "CARGO_PKG_REPOSITORY",
+        "CARGO_PKG_LICENSE",
+        "CARGO_PKG_LICENSE_FILE",
+        "CARGO_PKG_RUST_VERSION",
+        "CARGO_PKG_README",
+        "CARGO_CRATE_NAME",
+        "CARGO_BIN_NAME",
+        "OUT_DIR",
+        "CARGO_PRIMARY_PACKAGE",
+        "CARGO_TARGET_TMPDIR"
+      ],
+      "properties": {
+        "CARGO": {
+          "type": "string"
+        },
+        "CARGO_MANIFEST_DIR": {
+          "type": "string"
+        },
+        "CARGO_MANIFEST_PATH": {
+          "type": "string"
+        },
+        "CARGO_PKG_VERSION": {
+          "type": "string"
+        },
+        "CARGO_PKG_VERSION_MAJOR": {
+          "type": "string"
+        },
+        "CARGO_PKG_VERSION_MINOR": {
+          "type": "string"
+        },
+        "CARGO_PKG_VERSION_PATCH": {
+          "type": "string"
+        },
+        "CARGO_PKG_VERSION_PRE": {
+          "type": "string"
+        },
+        "CARGO_PKG_AUTHORS": {
+          "type": "string"
+        },
+        "CARGO_PKG_NAME": {
+          "type": "string"
+        },
+        "CARGO_PKG_DESCRIPTION": {
+          "type": "string"
+        },
+        "CARGO_PKG_HOMEPAGE": {
+          "type": "string"
+        },
+        "CARGO_PKG_REPOSITORY": {
+          "type": "string"
+        },
+        "CARGO_PKG_LICENSE": {
+          "type": "string"
+        },
+        "CARGO_PKG_LICENSE_FILE": {
+          "type": "string"
+        },
+        "CARGO_PKG_RUST_VERSION": {
+          "type": "string"
+        },
+        "CARGO_PKG_README": {
+          "type": "string"
+        },
+        "CARGO_CRATE_NAME": {
+          "type": "string"
+        },
+        "CARGO_BIN_NAME": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "OUT_DIR": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "CARGO_PRIMARY_PACKAGE": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "CARGO_TARGET_TMPDIR": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "PATH": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "SystemRoot": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "WINDIR": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "PATHEXT": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "RUSTUP_HOME": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "RUSTC_BOOTSTRAP": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "RUST_MIN_STACK": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "SEMIO_BUILD_MODE": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "units",
+        "roots",
+        "workspaceRoot"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "packageId",
+              "packageName",
+              "manifest",
+              "sourceRoot",
+              "entry",
+              "name",
+              "kind",
+              "operation",
+              "platform",
+              "roles",
+              "profileName",
+              "profileDigest",
+              "compilerArguments",
+              "features",
+              "dependencies",
+              "boundary",
+              "support",
+              "provenance",
+              "sourceInputs",
+              "compiler",
+              "compilerCfg",
+              "compilationDigest",
+              "configurationDigest",
+              "compilerFlags",
+              "planningDigest",
+              "compilerEnvironment",
+              "compilerProfile",
+              "packageVersion",
+              "edition"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "packageId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "packageName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "manifest": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sourceRoot": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "entry": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "library",
+                  "binary",
+                  "proc-macro",
+                  "build-script",
+                  "build-script-run",
+                  "test",
+                  "documentation"
+                ]
+              },
+              "operation": {
+                "enum": [
+                  "build",
+                  "check",
+                  "test",
+                  "doc",
+                  "doctest",
+                  "run-custom-build"
+                ]
+              },
+              "platform": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "host",
+                    "target"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "profileName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "profileDigest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "compilerArguments": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "features": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "dependencies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "unit",
+                    "externName",
+                    "public",
+                    "noprelude"
+                  ],
+                  "properties": {
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "externName": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "public": {
+                      "type": "boolean"
+                    },
+                    "noprelude": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "uniqueItems": true
+              },
+              "boundary": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "maxSourceBytes",
+                      "maxSourceFiles",
+                      "maxActiveLines"
+                    ],
+                    "properties": {
+                      "maxSourceBytes": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "maxSourceFiles": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "maxActiveLines": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "support": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "reason"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "supported",
+                      "unsupported"
+                    ]
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "provenance": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "identity"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "workspace",
+                      "registry",
+                      "git",
+                      "external-path"
+                    ]
+                  },
+                  "identity": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "sourceInputs": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "digest",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "compiler": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "program",
+                      "digest",
+                      "hostTriple"
+                    ],
+                    "properties": {
+                      "program": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "hostTriple": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_-]+$"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "compilerCfg": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "compilationDigest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "configurationDigest": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "compilerFlags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "planningDigest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "compilerEnvironment": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "title": "Cargo Crate Compile Environment",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "CARGO",
+                      "CARGO_MANIFEST_DIR",
+                      "CARGO_MANIFEST_PATH",
+                      "CARGO_PKG_VERSION",
+                      "CARGO_PKG_VERSION_MAJOR",
+                      "CARGO_PKG_VERSION_MINOR",
+                      "CARGO_PKG_VERSION_PATCH",
+                      "CARGO_PKG_VERSION_PRE",
+                      "CARGO_PKG_AUTHORS",
+                      "CARGO_PKG_NAME",
+                      "CARGO_PKG_DESCRIPTION",
+                      "CARGO_PKG_HOMEPAGE",
+                      "CARGO_PKG_REPOSITORY",
+                      "CARGO_PKG_LICENSE",
+                      "CARGO_PKG_LICENSE_FILE",
+                      "CARGO_PKG_RUST_VERSION",
+                      "CARGO_PKG_README",
+                      "CARGO_CRATE_NAME",
+                      "CARGO_BIN_NAME",
+                      "OUT_DIR",
+                      "CARGO_PRIMARY_PACKAGE",
+                      "CARGO_TARGET_TMPDIR"
+                    ],
+                    "properties": {
+                      "CARGO": {
+                        "type": "string"
+                      },
+                      "CARGO_MANIFEST_DIR": {
+                        "type": "string"
+                      },
+                      "CARGO_MANIFEST_PATH": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_VERSION": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_VERSION_MAJOR": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_VERSION_MINOR": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_VERSION_PATCH": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_VERSION_PRE": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_AUTHORS": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_NAME": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_DESCRIPTION": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_HOMEPAGE": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_REPOSITORY": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_LICENSE": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_LICENSE_FILE": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_RUST_VERSION": {
+                        "type": "string"
+                      },
+                      "CARGO_PKG_README": {
+                        "type": "string"
+                      },
+                      "CARGO_CRATE_NAME": {
+                        "type": "string"
+                      },
+                      "CARGO_BIN_NAME": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "OUT_DIR": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "CARGO_PRIMARY_PACKAGE": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "CARGO_TARGET_TMPDIR": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "PATH": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "SystemRoot": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "WINDIR": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "PATHEXT": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "RUSTUP_HOME": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "RUSTC_BOOTSTRAP": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "RUST_MIN_STACK": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "SEMIO_BUILD_MODE": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "compilerProfile": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "opt_level",
+                  "lto",
+                  "codegen_backend",
+                  "codegen_units",
+                  "debuginfo",
+                  "split_debuginfo",
+                  "debug_assertions",
+                  "overflow_checks",
+                  "rpath",
+                  "incremental",
+                  "panic",
+                  "strip"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "opt_level": {
+                    "enum": [
+                      "0",
+                      "1",
+                      "2",
+                      "3",
+                      "s",
+                      "z"
+                    ]
+                  },
+                  "lto": {
+                    "enum": [
+                      "false",
+                      "off",
+                      "thin",
+                      "fat",
+                      "true"
+                    ]
+                  },
+                  "codegen_backend": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 128
+                  },
+                  "codegen_units": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 256
+                  },
+                  "debuginfo": {
+                    "enum": [
+                      null,
+                      0,
+                      1,
+                      2,
+                      "none",
+                      "limited",
+                      "full",
+                      "line-tables-only",
+                      "line-directives-only"
+                    ]
+                  },
+                  "split_debuginfo": {
+                    "enum": [
+                      null,
+                      "off",
+                      "packed",
+                      "unpacked"
+                    ]
+                  },
+                  "debug_assertions": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "overflow_checks": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "rpath": {
+                    "type": "boolean"
+                  },
+                  "incremental": {
+                    "type": "boolean"
+                  },
+                  "panic": {
+                    "enum": [
+                      "abort",
+                      "unwind"
+                    ]
+                  },
+                  "strip": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "resolved"
+                        ],
+                        "properties": {
+                          "resolved": {
+                            "oneOf": [
+                              {
+                                "const": "None"
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "Named"
+                                ],
+                                "properties": {
+                                  "Named": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "deferred"
+                        ],
+                        "properties": {
+                          "deferred": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "trim_paths": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "maxItems": 3,
+                    "items": {
+                      "enum": [
+                        "diagnostics",
+                        "macro",
+                        "object"
+                      ]
+                    }
+                  }
+                },
+                "definitions": {
+                  "SchedulerSuffix": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "items": {
+                      "const": "-Zthreads=1"
+                    }
+                  }
+                }
+              },
+              "packageVersion": {
+                "type": "string",
+                "minLength": 1
+              },
+              "edition": {
+                "enum": [
+                  "2015",
+                  "2018",
+                  "2021",
+                  "2024"
+                ]
+              }
+            }
+          },
+          "uniqueItems": true
+        },
+        "roots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "workspaceRoot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "units",
+        "buildScripts"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "buildScripts": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Exit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "signal",
+        "capacity"
+      ],
+      "properties": {
+        "status": {
+          "type": "integer"
+        },
+        "signal": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "capacity": {
+          "enum": [
+            "none",
+            "not-run"
+          ]
+        }
+      }
+    },
+    "Diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "level": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "Diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "errors",
+        "warnings",
+        "refusedUnits",
+        "rows",
+        "truncated"
+      ],
+      "properties": {
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refusedUnits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/definitions/Diagnostic"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ReceiptRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "version",
+        "command",
+        "exit",
+        "observation",
+        "graph",
+        "diagnostics",
+        "receipt"
+      ],
+      "properties": {
+        "schema": {
+          "const": "semio.cargo.capture/v1"
+        },
+        "version": {
+          "const": 1
+        },
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "exit": {
+          "$ref": "#/definitions/Exit"
+        },
+        "observation": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Observation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "graph": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Graph"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "diagnostics": {
+          "$ref": "#/definitions/Diagnostics"
+        },
+        "receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ReceiptRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

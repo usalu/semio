@@ -25,6 +25,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
     let original_progress=cx.original_call_start_progress().unwrap_or_else(||cx.retained_progress());let original_work=if cx.original_call_start_progress().is_some(){0}else{cx.original_work_units_spent()};
     let reserved_progress=cx.reserved_return_progress();let reserved_work=cx.reserved_return_work();
     let retryable_lifecycle = command_page.is_none() && cold_pair_page.is_none() && events.iter().all(|event| matches!(event, Event::InstanceOpen { .. } | Event::InstanceClose(_) | Event::InstanceLifecycleAck(_)));
+    let continuation_reserve = cx.reserve_turn_floor(semio_plugin_runtime_ops::ops_typed_operations::plugin_typed_operation_turn_reserve(runtime)?);
     let mut dirty = DirtyPollOwners::new();
     let (prior_port_retired, offer_atomic_outbound) =
         semio_plugin_runtime_ops::ops_document::prepare_atomic_document_turn(runtime, events.as_ref(), cx)?;
@@ -91,6 +92,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
 
     trace_turn_phase_retention("ingress");
     let picker_runnable = semio_plugin_runtime_ops::ops_raw_media::continue_original_picker_effects(runtime, cx)?;
+    cx.release_turn_reserve(continuation_reserve);
     let mut typed_units=0u32;let items_at_entry=cx.retained_grant().maximum_items;
     let (mut continuation, mut typed_operation_scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await?;
     while let Some((instance, output)) = continuation.take() {
@@ -100,7 +102,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
         (continuation, typed_operation_scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await?;
     }
     let typed_operation_contended = typed_operation_scan.contended;
-    if typed_units!=0{semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation continuation units={typed_units} items_at_entry={items_at_entry} items_left={}",cx.retained_grant().maximum_items))}
+    if typed_units!=0{semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation continuation units={typed_units} items_at_entry={items_at_entry} items_left={} grant={:?} {} {}",cx.retained_grant().maximum_items,cx.retained_grant(),semio_framework_job::StepContext::silent_gate_text(),semio_framework_job::StepContext::silent_gate_detail_text()))}
 
     trace_turn_phase_retention("continuation");
     let result_page_work=semio_plugin_reactor_lifecycle::result_publication::plugin_drive_result_pages(runtime,&mut effects,budget.max_effects as usize,cx)?;

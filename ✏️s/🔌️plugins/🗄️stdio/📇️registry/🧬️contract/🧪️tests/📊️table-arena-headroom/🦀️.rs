@@ -4,7 +4,8 @@
 //! windowed body, so a body that exhausts the arena never takes them down. Measured before (S18 served matrix, stdio
 //! csv/tsv undo, 2026-09-28): `stdio.table.cell-arguments: cell argument map capacity` refused the render after the verb.
 //! Cases: `🧫️fixtures/📊️table-arena-headroom` (schema beside it). Headroom is a share of what a case's complete render
-//! measurably holds beyond its structure controls, so the law follows the table's own cost as it evolves.
+//! measurably holds beyond its structure controls, so the law follows the table's own cost as it evolves; the complete share adds one
+//! row's worth of collections because the window kit starts a row only while the arena still prices a whole row (`UI_VALUE_ROW_COLLECTIONS`).
 //! Oracle: every materialised cell binds an address `(row, column)` that serde_json's RFC 6901 `pointer` resolves in the
 //! case's document, so a shortened window never binds a cell that is not there.
 
@@ -27,7 +28,7 @@ const CONTROLLER: &str = "s.stdio.csv@rfc4180/*#editor";
 fn renderer_store_revision_projects_to_the_exact_completion_lane() {
     let mut canonical = [0_u8; 32];
     canonical[..8].copy_from_slice(&0xfedc_ba98_7654_3210_u64.to_be_bytes());
-    let operation = semio_plugin::AppRenderOperationContext { app_instance_id: 7, base_revision: semio_framework_job::RevisionId(0xfedc_ba98_7654_3210), generation: semio_framework_job::Generation(11), canonical_base_revision: canonical };
+    let operation = semio_plugin::AppRenderOperationContext { app_instance_id: 7, base_revision: semio_framework_job::RevisionId(0xfedc_ba98_7654_3210), generation: semio_framework_job::Generation(11), canonical_base_revision: canonical, mounted_policy: semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
     let revision = window_kit_render_publication_revision(&semio_framework_value::DslValue::Null, Some(operation)).expect("store publication revision");
     assert_eq!(revision, ui::UiPublicationRevision(0xfedc_ba98_7654_3210));
     assert_eq!(serde_json::to_value(revision).expect("third-party decimal oracle"), serde_json::Value::String("18364758544493064720".into()));
@@ -134,6 +135,7 @@ fn cost(render: impl FnOnce() -> UiAssemblyResult<BuiltNode>) -> usize {
 
 #[test]
 fn every_table_argument_the_arena_refuses_is_a_capacity_refusal() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📊️table-arena-headroom/🔣️.json")).expect("neutral table arena fixture");
     let revision = fixture["revision"].as_str().expect("revision");
     drain();
@@ -148,6 +150,7 @@ fn every_table_argument_the_arena_refuses_is_a_capacity_refusal() {
 
 #[test]
 fn a_short_arena_shortens_the_table_window_keeps_the_structure_controls_and_recovers() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📊️table-arena-headroom/🔣️.json")).expect("neutral table arena fixture");
     let revision = fixture["revision"].as_str().expect("revision");
     let locales = [(Locale::En, "en"), (Locale::De, "de")];
@@ -174,7 +177,7 @@ fn a_short_arena_shortens_the_table_window_keeps_the_structure_controls_and_reco
                         "controls" => 0,
                         "third" => body / 3,
                         "half" => body / 2,
-                        "complete" => body,
+                        "complete" => body + ui::UI_VALUE_ROW_COLLECTIONS,
                         other => panic!("{id}: unknown headroom share {other}"),
                     };
                 drain();
@@ -195,6 +198,8 @@ fn a_short_arena_shortens_the_table_window_keeps_the_structure_controls_and_reco
             drain();
             let recovered = render().unwrap_or_else(|error| panic!("{id}/{tag}: the returned credit renders again: {} {}", error.code, error.message));
             assert_eq!(census(&recovered).0, complete_rows, "{id}/{tag}: the complete window returns with the credit");
+            drop(recovered);
+            drain();
         }
     }
 }

@@ -1,4 +1,4 @@
-import {concurrentEditV1,retryOnConcurrentEditV1,type ChurnOptionsV1,type ConcurrentEditErrorV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {concurrentEditErrorOfV1,concurrentEditV1,retryOnConcurrentEditV1,type ChurnOptionsV1,type ConcurrentEditErrorV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const hosts=new WeakMap<ConcurrentEditErrorV1,string>();
@@ -9,6 +9,12 @@ export function hostStaleActivationV1(verdict:Readonly<{pluginId:string;kind:str
   const error=concurrentEditV1("input",path,`Host component ${host} is ${verdict.kind}${verdict.detail?` — ${verdict.detail}`:""}`,"build");
   hosts.set(error,host);
   return error;
+}
+
+/** 📣️ Reports a stale existing host directly when this command has no publication producer. */
+export function serveExistingHostActivationErrorV1(error:unknown):unknown{
+  const observed=concurrentEditErrorOfV1(error);
+  return observed&&hosts.has(observed)?new Error(observed.detail??observed.message):error;
 }
 
 /** 🔁️ Refreshes only the original stale host under the existing bounded build retry policy. */

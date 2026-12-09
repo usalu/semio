@@ -1,0 +1,65 @@
+[
+  {
+    "reason": "compiler-message",
+    "message": {
+      "level": "warning",
+      "message": "warning"
+    }
+  },
+  {
+    "reason": "compiler-message",
+    "package_id": "fixture#example@1",
+    "target": {
+      "name": "example"
+    },
+    "message": {
+      "level": "error",
+      "code": {
+        "code": "E1234"
+      },
+      "message": "broken source",
+      "spans": [
+        {
+          "is_primary": true,
+          "file_name": "example.rs",
+          "line_start": 7,
+          "column_start": 3
+        }
+      ]
+    }
+  },
+  {
+    "reason": "compiler-message",
+    "message": {
+      "level": "error",
+      "message": "later error"
+    }
+  },
+  {
+    "reason": "compiler-message",
+    "target": {
+      "name": {
+        "toString": 0
+      }
+    },
+    "message": {
+      "level": "error",
+      "code": {
+        "code": {
+          "toString": 0
+        }
+      },
+      "message": {
+        "toString": 0
+      },
+      "spans": [
+        {
+          "is_primary": true,
+          "file_name": "evil\u001b[31m\u0007file.rs",
+          "line_start": 7,
+          "column_start": 3
+        }
+      ]
+    }
+  }
+]

@@ -32,7 +32,7 @@ pub fn accepts() -> Vec<MediaType> {
     vec![media_type(), MediaType { class: MediaClass::Text, form: MediaForm::Document }]
 }
 
-/// 🕹️ Declares the `cells` domain and binds the worksheet grid window kind to it.
+/// 🕹️ Declares the `cells` domain, owned by the app-wide `selectCells` Tool whose pick every grid on the same sheet shares (cell ids carry the relationship id), and binds the worksheet grid window kind to it. `broadcast: true` only mirrors the pick to peers as presence.
 pub fn install_interaction(definition: &mut semio_plugin::AppDefinition, window_kind_id: &str) {
     definition.interactions.push(semio_plugin::InteractionDefinition {
         id: CELLS_DOMAIN.into(),
@@ -48,6 +48,7 @@ pub fn install_interaction(definition: &mut semio_plugin::AppDefinition, window_
             broadcast: true,
         },
     });
+    definition.scopes.interaction_owners.push(semio_plugin::InteractionOwnerDefinition { interaction_id: CELLS_DOMAIN.into(), owner: semio_plugin::InteractionOwner::Tool(crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::SELECT_CELLS_TOOL_ID.into()) });
     for window in definition.window_kinds.iter_mut().filter(|window| window.id == window_kind_id) {
         window.interactions.push(semio_plugin::InteractionRef::new(CELLS_DOMAIN));
     }
@@ -108,6 +109,15 @@ fn range(ids: &[String]) -> Result<Range<'_>, ClipboardError> {
         return Err(invalid(format!("the selection exceeds {MAX_CELLS} cells")));
     }
     Ok(range)
+}
+
+/// 🔲️ The A1 rectangle that bounds the `ids` picked in the worksheet `sheet_id` (`B2:B4`, one cell alone `B2`); none while that worksheet holds no pick or the pick is too large to author as one array.
+pub fn selected_range(sheet_id: &str, ids: &[String]) -> Option<String> {
+    let picked: Vec<String> = ids.iter().filter(|id| parse_id(id).is_some_and(|(sheet, _, _)| sheet == sheet_id)).cloned().collect();
+    let bounds = range(&picked).ok()?;
+    let corner = |column, row| format!("{}{row}", column_letter(column));
+    let (first, last) = (corner(bounds.left, bounds.top), corner(bounds.right, bounds.bottom));
+    Some(if first == last { first } else { format!("{first}:{last}") })
 }
 
 fn source_text(value: &XlsxCellValue, shared: &[String]) -> String {

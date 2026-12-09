@@ -20,7 +20,7 @@ export async function reclaimFullDiskFirstV1(args:readonly string[],ports:CasFul
  if(!casReclaimCommandV1(args))return false;
  const home=ports.home??casHomeOfV1(ports.environment)??homedir(),root=casRootV1(ports.environment,process.platform,home),partition=(ports.partition??measureCasPartitionV1)(root);
  if(partition===undefined||partition.freeBytes>=(ports.reserveBytes??CAS_FULL_DISK_RESERVE_BYTES_V1))return false;
- const controller=new AbortController(),stop=()=>controller.abort(),language=args.find(flag=>flag.startsWith("--lang="));
+ const controller=new AbortController(),stop=()=>controller.abort(),language=args.find(flag=>flag.startsWith("--language="));
  process.once("SIGINT",stop);process.once("SIGTERM",stop);
  try{
   await(ports.collect??runCasCommandV1)(["gc",...language===undefined?[]:[language]],{workspace:ports.workspace,environment:ports.environment,write:ports.write,home,partition:()=>partition},{signal:controller.signal,progress:async()=>undefined});

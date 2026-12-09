@@ -41,7 +41,7 @@ export async function installFleetUnitV1(unit:InstallTargetV1):Promise<"hit"|"mi
   for(const output of manifest.outputs){const file=declared.get("out/"+output.name);if(file?.hash!==output.sha256||file.size!==output.bytes)return "miss";}
   for(const [sha,stream] of [[manifest.stdout,result.stdout],[manifest.stderr,result.stderr]] as const){if(sha!==null&&stream?.hash!==sha)return "miss";}
   if(unit.run===true){
-   writeBuildRunV1(unit.root,unpackRunV1({localKey:unit.localKey,roots:unit.roots,manifest,blobs:bytes,put:blob=>putCasObjectSyncV1(casRootV1(),blob)}));
+   writeBuildRunV1(unit.root,unpackRunV1({localKey:unit.localKey,manifest,blobs:bytes,put:blob=>putCasObjectSyncV1(casRootV1(),blob)}));
    return "hit";
   }
   const root=unit.root,cas=casRootV1(),held=(sha:string,text:boolean):Readonly<{sha:string;bytes:number}>=>{

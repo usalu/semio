@@ -46,7 +46,7 @@ import { SITE_MEDIA_TYPES, awaitReady, courseFiles, httpAnswers, launchOwned, re
 import { cargoPackageClosure } from "../../../../🛂️proctor/🏗️bootstrap/🕸️manifest-closure/🟦️.ts";
 import { DevelopmentDataRefused, PROCTOR_DATABASE_FILE, PROCTOR_DEV_DATA_DIRECTORY, PROCTOR_STORAGE_FORMAT, developmentDataSettled, proctorDevelopmentEnvironment, proctorSourceChanged, proctorSourceDirectories, settleDevelopmentData, storedProctorFormat } from "../../../../🛂️proctor/🏗️bootstrap/🟦️.ts";
 import { proctorCargoArguments } from "../../../../🛂️proctor/🏗️bootstrap/🧾️product/🟦️.ts";
-import { readRepositoryCargoLaunchV1 } from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts";
+import cargoRequestCorpus from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🧪️tests/🔣️.json" with { type: "json" };
 import { capacityWorkDirectory, hallViolations, type PhaseReport } from "../../../../🛂️proctor/🧪️tests/🏋️capacity/🟦️.ts";
 import { CapacityWire } from "../../../../🛂️proctor/🧪️tests/🏋️capacity/🎭️abusive-script/🟦️.ts";
 
@@ -414,19 +414,23 @@ describe("the crates the proctor is built from", () => {
 describe("the build of the proctor", () => {
   const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
-  it("runs through the repository's issued Cargo launcher of the shared store and never through a bare cargo, whose compiler the ingress gate of `.cargo/config.toml` refuses", () => {
+  it("runs through the native Cargo verb of the shared store and never through a bare cargo, whose compiler the ingress gate of `.cargo/config.toml` refuses: the words are the request vectors the Rust parser of the verb admits", () => {
     for (const mode of ["prototype", "release"] as const) {
-      const request = readRepositoryCargoLaunchV1(proctorCargoArguments(mode), { PATH: "bin", SEMIO_BUILD_MODE: mode });
-      expect(request).toMatchObject({ store: "shared", configuration: mode, kind: "compile" });
-      expect(request.cargo).toEqual(["build", "--locked", "--package", "teaching-proctor", "--bin", "proctor", "--message-format=json-render-diagnostics"]);
+      const row = cargoRequestCorpus.arguments.find(candidate => candidate.name === `proctor-${mode}`);
+      expect(row?.argv).toEqual(proctorCargoArguments(mode));
+      expect(row?.request).toMatchObject({ store: "shared", configuration: mode, kind: "compile" });
+      expect(row?.request?.cargo).toEqual(["build", "--locked", "--package", "teaching-proctor", "--bin", "proctor", "--message-format=json-render-diagnostics"]);
     }
     expect(existsSync(join(repository, "🎓️teaching", "Cargo.toml"))).toBe(true);
   });
 
-  it("selects the release configuration explicitly and refuses a mode that disagrees with the environment", () => {
+  it("selects the release configuration explicitly and the Rust parser refuses a mode that disagrees with the environment", () => {
     expect(proctorCargoArguments("release")).toContain("--configuration=release");
     expect(proctorCargoArguments("release")).not.toContain("--release");
-    expect(() => readRepositoryCargoLaunchV1(proctorCargoArguments("release"), { SEMIO_BUILD_MODE: "prototype" })).toThrow("conflicts with SEMIO_BUILD_MODE");
+    const conflict = cargoRequestCorpus.arguments.find(candidate => candidate.name === "proctor-release-against-prototype-environment");
+    expect(conflict?.argv).toEqual(proctorCargoArguments("release"));
+    expect(conflict?.environment).toEqual({ SEMIO_BUILD_MODE: "prototype" });
+    expect(conflict?.request).toBeNull();
   });
 });
 

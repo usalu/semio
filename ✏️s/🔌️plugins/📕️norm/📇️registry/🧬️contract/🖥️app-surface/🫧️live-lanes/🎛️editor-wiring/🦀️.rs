@@ -4,6 +4,8 @@ use crate::{PAINT_BUDGET, with_clock, now_ms, view_write_events, DragPreview, Fi
 use crate::direct_manipulation::{complete_preview, derived_yaw, standing_pose, handle_placed_fields, is_placement_write, insert_edit, snap_point, InsertSpec, key_intent, DragEffect, DragEvent, DragPhase, DragState, HandleDragTool, Key, KeyIntent, Modifiers};
 use crate::{dispatch_live_command, resolve_view_steps, LiveCommand, LiveOutcome, NormEdit, NormRetainedEditor};
 use semio_plugin::{ArtifactView, Emit, Fault, NoConfigMutation, PresenceView, TransientView};
+use semio_s_plugin_norm_compliance::incremental_evaluation::{CancelToken, EvalProgress};
+use semio_s_plugin_norm_compliance::{CheckReport, LiveRequest, NormFamily};
 use semio_framework_value::{DslValue, FromValue};
 use semio_s_plugin_norm_structural_scene::projection::ViewOptions;
 use semio_s_plugin_norm_structural_scene::projection_kit::{placements_of, Placement as PlacedRow};
@@ -215,27 +217,32 @@ impl LiveInvocation {
 //#endregion 🔖️Invocation
 
 //#region 🔖️Editor
-/// 🎛️ What a norm editor adds to be live: its handles, its entities, its insert palette, its edit resolution and the reading of its five live command rows.
+/// 🎛️ What a norm editor adds to be live: its handles, its entities, its insert palette, its edit resolution and the reading of its five live command rows. Every hook that reads the retained evaluation takes the [`LiveRequest`] of its caller: the owner (window) whose session it reads and the token that stops it.
 pub trait NormLiveEditor: NormRetainedEditor {
     fn live_invocation(command: &Self::Command) -> Option<Result<LiveInvocation, String>>;
     fn view_event(command: &Self::Command) -> Option<LaneEvent>;
-    fn live_handles(document: &Self::Snapshot, selection: &[EntityRef]) -> Vec<Handle>;
-    fn live_entities(document: &Self::Snapshot) -> Vec<EntityRef>;
+    fn live_handles(document: &Self::Snapshot, selection: &[EntityRef], request: &LiveRequest) -> Vec<Handle>;
+    fn live_entities(document: &Self::Snapshot, request: &LiveRequest) -> Vec<EntityRef>;
     fn live_palette() -> Vec<InsertSpec>;
     fn live_resolve(document: &Self::Snapshot, edit: &NormEdit) -> Result<Vec<Self::Mutation>, String>;
-    fn live_scene(document: &Self::Snapshot, view: &ViewOptions) -> StructuralScene;
+    fn live_scene(document: &Self::Snapshot, view: &ViewOptions, request: &LiveRequest) -> StructuralScene;
 
     /// 📈️ Every diagram of the document, the set whose marker rows can be typed into; an editor without diagrams keeps the empty default.
-    fn live_diagrams(document: &Self::Snapshot) -> Vec<Diagram2d> {
-        let _ = document;
+    fn live_diagrams(document: &Self::Snapshot, request: &LiveRequest) -> Vec<Diagram2d> {
+        let _ = (document, request);
         Vec::new()
     }
 }
 
+/// 🧷️ The request of work that belongs to no window (the command and ephemeral lanes, history, tools): one instance-scoped owner, never cancelled by a token.
+pub fn instance_request() -> LiveRequest {
+    LiveRequest::instance(CancelToken::never())
+}
+
 /// 🧍️ The pose an entity without a row stands in: the grips' origin and the yaw of the derived scene, which is projected only when a pose is asked and only once per committed document ([`committed_scene`]).
-pub fn standing_of<'a, A: NormLiveEditor>(document: &'a A::Snapshot, handles: &'a [Handle]) -> impl Fn(&str) -> Option<PlacedRow> + 'a {
+pub fn standing_of<'a, A: NormLiveEditor>(document: &'a A::Snapshot, handles: &'a [Handle], request: &'a LiveRequest) -> impl Fn(&str) -> Option<PlacedRow> + 'a {
     let scene = std::cell::OnceCell::new();
-    move |id| standing_pose(handles, id, &|id| derived_yaw(scene.get_or_init(|| committed_scene::<A>(document)), id))
+    move |id| standing_pose(handles, id, &|id| derived_yaw(scene.get_or_init(|| committed_scene::<A>(document, request)), id))
 }
 
 struct CommittedScene {
@@ -244,7 +251,7 @@ struct CommittedScene {
 }
 
 /// 🎬️ The scene of the committed `document` without view choices, retained for the document it was projected from: a drag asks for it on every pointer tick (derived yaw, snap targets) while the committed document stays the same, and every projection would also switch the retained evaluation away from the preview document the viewport paints.
-pub fn committed_scene<A: NormLiveEditor>(document: &A::Snapshot) -> std::sync::Arc<StructuralScene> {
+pub fn committed_scene<A: NormLiveEditor>(document: &A::Snapshot, request: &LiveRequest) -> std::sync::Arc<StructuralScene> {
     static MEMO: std::sync::Mutex<std::collections::BTreeMap<&'static str, CommittedScene>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
     let editor = std::any::type_name::<A>();
     let document: &<A::Family as semio_s_plugin_norm_compliance::NormFamily>::Document = document;
@@ -252,7 +259,7 @@ pub fn committed_scene<A: NormLiveEditor>(document: &A::Snapshot) -> std::sync::
     if let Some(scene) = known {
         return scene;
     }
-    let scene = std::sync::Arc::new(A::live_scene(document, ViewOptions::none()));
+    let scene = std::sync::Arc::new(A::live_scene(document, ViewOptions::none(), request));
     MEMO.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(editor, CommittedScene { document: Box::new(document.clone()), scene: std::sync::Arc::clone(&scene) });
     scene
 }
@@ -271,12 +278,12 @@ pub fn marker_row_writes_in(diagrams: &[Diagram2d], gesture: &Gesture) -> Option
 }
 
 /// 📈️ [`marker_row_writes_in`] over the diagrams of the editor's document; the diagrams are only built for a gesture that addresses a marker.
-pub fn marker_row_writes<A: NormLiveEditor>(document: &A::Snapshot, gesture: &Gesture) -> Option<Option<Vec<FieldWrite>>> {
-    gesture.handle.starts_with(crate::diagrams2d::MARKER_GRIP_PREFIX).then(|| marker_row_writes_in(&A::live_diagrams(document), gesture)).flatten()
+pub fn marker_row_writes<A: NormLiveEditor>(document: &A::Snapshot, gesture: &Gesture, request: &LiveRequest) -> Option<Option<Vec<FieldWrite>>> {
+    gesture.handle.starts_with(crate::diagrams2d::MARKER_GRIP_PREFIX).then(|| marker_row_writes_in(&A::live_diagrams(document, request), gesture)).flatten()
 }
 
 /// 🕹️ The handles a gesture can address: those of its entity, else those of every entity filtered by the handle id. The dragged handle also snaps to the geometry of the scene (member ends and midpoints along its axis), so the preview and the commit agree. Resolved once per (committed document, entity, handle): every further tick of the same drag is answered from the retained entry, so the scene is not projected and the retained evaluation is not switched to the committed document on every pointer move.
-pub fn gesture_handles<A: NormLiveEditor>(document: &A::Snapshot, gesture: &Gesture) -> Vec<Handle> {
+pub fn gesture_handles<A: NormLiveEditor>(document: &A::Snapshot, gesture: &Gesture, request: &LiveRequest) -> Vec<Handle> {
     static MEMO: std::sync::Mutex<std::collections::BTreeMap<&'static str, GestureHandles>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
     let editor = std::any::type_name::<A>();
     let document: &<A::Family as semio_s_plugin_norm_compliance::NormFamily>::Document = document;
@@ -284,7 +291,7 @@ pub fn gesture_handles<A: NormLiveEditor>(document: &A::Snapshot, gesture: &Gest
     if let Some(handles) = known {
         return handles;
     }
-    let handles = gesture_handles_uncached::<A>(document, gesture);
+    let handles = gesture_handles_uncached::<A>(document, gesture, request);
     MEMO.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(editor, GestureHandles { document: Box::new(document.clone()), entity: gesture.entity.clone(), handle: gesture.handle.clone(), handles: handles.clone() });
     handles
 }
@@ -301,15 +308,15 @@ struct GestureHandles {
 }
 
 /// 🕹️ [`gesture_handles`] resolved from scratch: the oracle of the retained entry.
-pub fn gesture_handles_uncached<A: NormLiveEditor>(document: &A::Snapshot, gesture: &Gesture) -> Vec<Handle> {
+pub fn gesture_handles_uncached<A: NormLiveEditor>(document: &A::Snapshot, gesture: &Gesture, request: &LiveRequest) -> Vec<Handle> {
     let handles = match &gesture.entity {
-        Some(entity) => A::live_handles(document, std::slice::from_ref(entity)),
-        None => A::live_handles(document, &A::live_entities(document)).into_iter().filter(|handle| handle.id == gesture.handle).collect(),
+        Some(entity) => A::live_handles(document, std::slice::from_ref(entity), request),
+        None => A::live_handles(document, &A::live_entities(document, request), request).into_iter().filter(|handle| handle.id == gesture.handle).collect(),
     };
     if !handles.iter().any(|handle| handle.id == gesture.handle) {
         return handles;
     }
-    let scene = committed_scene::<A>(document);
+    let scene = committed_scene::<A>(document, request);
     handles.into_iter().map(|handle| if handle.id == gesture.handle { crate::entity_editing::with_scene_targets(handle, &scene) } else { handle }).collect()
 }
 
@@ -334,16 +341,16 @@ where
 }
 
 /// 📤️ The document lane of `setFields`: a plain bundle commits all its writes as one edit, its placement leaves through the shared `PlacementCommit` (an entity without a row is ONE insert of its standing pose with the dragged leaves); a gesture commits only on release (or Enter) with the writes the statechart releases; a placement commits one `insertItem` edit at the snapped cursor; every other gesture step leaves the document alone.
-pub fn live_set_fields<A: NormLiveEditor>(document: &A::Snapshot, writes_json: &str, gesture_json: Option<&str>, insert_json: Option<&str>) -> Result<Emit<A::Mutation, NoConfigMutation>, Fault> {
+pub fn live_set_fields<A: NormLiveEditor>(document: &A::Snapshot, writes_json: &str, gesture_json: Option<&str>, insert_json: Option<&str>, request: &LiveRequest) -> Result<Emit<A::Mutation, NoConfigMutation>, Fault> {
     let invocation = LiveInvocation::set_fields(writes_json, gesture_json, insert_json).map_err(|message| fault("norm.editor.set-fields-args", message))?;
     if let Some(placement) = &invocation.placement {
         let edit = placement_edit::<A>(document, placement).map_err(|message| fault("norm.editor.insert-placement", message))?;
         let mutations = A::live_resolve(document, &edit).map_err(|message| fault("norm.editor.insert-placement", message))?;
         return crate::commit_snapshot_fields(mutations).map(|emit| Emit { artifact_mutations: emit.artifact_mutations, ..Emit::default() });
     }
-    let dragged = invocation.gesture.as_ref().map(|gesture| gesture_handles::<A>(document, gesture));
+    let dragged = invocation.gesture.as_ref().map(|gesture| gesture_handles::<A>(document, gesture, request));
     let writes = match (&invocation.gesture, &dragged, &invocation.command) {
-        (Some(gesture), Some(handles), _) => match marker_row_writes::<A>(document, gesture) {
+        (Some(gesture), Some(handles), _) => match marker_row_writes::<A>(document, gesture, request) {
             Some(Some(writes)) => writes,
             Some(None) => return Ok(Emit::default()),
             None => match commit_writes(handles, gesture) {
@@ -356,10 +363,10 @@ pub fn live_set_fields<A: NormLiveEditor>(document: &A::Snapshot, writes_json: &
     };
     let handles = match dragged {
         Some(handles) => handles,
-        None if writes.iter().any(is_placement_write) => A::live_handles(document, &A::live_entities(document)),
+        None if writes.iter().any(is_placement_write) => A::live_handles(document, &A::live_entities(document, request), request),
         None => Vec::new(),
     };
-    let standing = standing_of::<A>(document, &handles);
+    let standing = standing_of::<A>(document, &handles, request);
     let emit = handle_placed_fields(document, &writes, &standing, |d, e| A::live_resolve(d, e));
     emit
 }
@@ -392,26 +399,56 @@ where
     Ok(Emit::default())
 }
 
-/// 🖼️ The report a paint reads: the settled one when the retained session answers within [`PAINT_BUDGET`], else the partial one while slow units keep running on the session worker; the next paint picks up what finished, so a slow unit never blocks a frame.
-pub fn paint_report<F: semio_s_plugin_norm_compliance::NormFamily>(document: &F::Document) -> std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport> {
-    paint_report_of(|budget| F::live_responsive(document, budget))
+/// 🚦️ The report a paint reads together with the state of the evaluation behind it: a `settled` report is the full evaluation of the document, an unsettled one is partial (its unfinished checks are pending) and `progress` tells how far the owner's worker is. It reads as a [`CheckReport`] through `Deref`, so a window that only needs the checks passes it as one and one that must not present a partial report as final reads [`PaintedReport::pending`].
+#[derive(Clone, Debug)]
+pub struct PaintedReport {
+    pub report: std::sync::Arc<CheckReport>,
+    pub settled: bool,
+    pub progress: EvalProgress,
 }
 
-/// 🧷️ The settled report of a document, waiting for every unit; only for work that must see all checks (never a paint path, which uses [`paint_report`]).
-/// @see [`paint_report`]
-pub fn settled_report<F: semio_s_plugin_norm_compliance::NormFamily>(document: &F::Document) -> std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport> { F::live_report(document) }
+impl std::ops::Deref for PaintedReport {
+    type Target = CheckReport;
 
-/// 🖼️ Family-free [`paint_report`] for viewers, which have no `NormFamily`: `responsive` is the `live::responsive(document, budget)` of the snapshot's `live_report!` module, called with [`PAINT_BUDGET`].
-pub fn paint_report_of(responsive: impl FnOnce(std::time::Duration) -> (std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport>, bool)) -> std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport> {
-    responsive(PAINT_BUDGET).0
+    fn deref(&self) -> &CheckReport {
+        &self.report
+    }
+}
+
+impl PaintedReport {
+    /// ✅️ A report that is the full evaluation (a synchronous settle, an export, a test).
+    pub fn settled(report: std::sync::Arc<CheckReport>) -> Self {
+        Self { report, settled: true, progress: EvalProgress::default() }
+    }
+
+    /// ⏳️ The pending state of the checks window while the evaluation runs; `None` once settled.
+    pub fn pending(&self) -> Option<crate::ChecksPending> {
+        crate::pending_of(self.settled, &self.progress)
+    }
+}
+
+/// 🖼️ The report a paint reads: the settled one when the retained session of the request's owner answers within [`PAINT_BUDGET`], else the partial one (flagged unsettled, with the progress of the owner's worker) while slow units keep running on the session worker; the next paint picks up what finished, so a slow unit never blocks a frame.
+pub fn paint_report<F: NormFamily>(document: &F::Document, request: &LiveRequest) -> PaintedReport {
+    paint_report_of(F::live_responsive(document, PAINT_BUDGET, request), || F::live_progress(request.owner()))
+}
+
+/// 🧷️ The settled report of a document for the owner of `request`, waiting for every unit; only for work that must see all checks (never a paint path, which uses [`paint_report`]).
+/// @see [`paint_report`]
+pub fn settled_report<F: NormFamily>(document: &F::Document, request: &LiveRequest) -> std::sync::Arc<CheckReport> { F::live_report(document, request) }
+
+/// 🖼️ Family-free [`paint_report`] for viewers, which have no `NormFamily`: `responsive` is the `live::responsive(document, PAINT_BUDGET, request)` of the snapshot's `live_report!` module and `progress` its `live::progress(owner)`, read only while the report is unsettled.
+pub fn paint_report_of(responsive: (std::sync::Arc<CheckReport>, bool), progress: impl FnOnce() -> EvalProgress) -> PaintedReport {
+    let (report, settled) = responsive;
+    let progress = if settled { EvalProgress::default() } else { progress() };
+    PaintedReport { report, settled, progress }
 }
 
 /// 🍽️ The context menu of a norm editor for a request: the pure rows of [`context_menu_items`] over the document tree, the published host context and the governing check of the report; `german` is the language of the viewer.
-pub fn live_context_menu<A: NormRetainedEditor>(request: &semio_plugin::ContextMenuRequest, document: &A::Snapshot, german: bool) -> Vec<semio_plugin::ContextMenuItemSpec>
+pub fn live_context_menu<A: NormRetainedEditor>(request: &semio_plugin::ContextMenuRequest, document: &A::Snapshot, german: bool, live: &LiveRequest) -> Vec<semio_plugin::ContextMenuItemSpec>
 where
     A::Snapshot: semio_framework_value::ToValue,
 {
-    let report = paint_report::<A::Family>(document);
+    let report = paint_report::<A::Family>(document, live);
     crate::context_menu_items(&semio_framework_value::ToValue::to_value(document), &crate::request_probe(request), &crate::host_context(), &|id| crate::governing_check_id(&report, id), &|index| report.checks.get(index).map(|check| check.id.clone()), german)
 }
 
@@ -426,13 +463,13 @@ fn armed_ghost(spec: &InsertSpec, at: [f64; 3]) -> LaneEvent {
 }
 
 /// 🎬️ The lane events of one live invocation over the open transient.
-pub fn lane_events<A: NormLiveEditor>(invocation: &LiveInvocation, document: &A::Snapshot, transient: &NormTransient) -> Vec<LaneEvent>
+pub fn lane_events<A: NormLiveEditor>(invocation: &LiveInvocation, document: &A::Snapshot, transient: &NormTransient, request: &LiveRequest) -> Vec<LaneEvent>
 where
     A::Snapshot: Clone + semio_framework_value::ToValue,
 {
     if let Some(gesture) = &invocation.gesture {
-        let handles = gesture_handles::<A>(document, gesture);
-        let standing = standing_of::<A>(document, &handles);
+        let handles = gesture_handles::<A>(document, gesture, request);
+        let standing = standing_of::<A>(document, &handles, request);
         return gesture_step(&handles, transient, gesture, 0)
             .events
             .into_iter()
@@ -459,8 +496,8 @@ where
         let position = at.or_else(|| current.map(|(_, at)| at)).unwrap_or([0.0; 3]);
         return tool.map_or_else(|| vec![LaneEvent::GhostCleared], |tool| vec![armed_ghost(&tool, snap_point(position, *free))]);
     }
-    let handles = if matches!(&invocation.command, LiveCommand::SetFields { writes } if writes.iter().any(is_placement_write)) { A::live_handles(document, &A::live_entities(document)) } else { Vec::new() };
-    let standing = standing_of::<A>(document, &handles);
+    let handles = if matches!(&invocation.command, LiveCommand::SetFields { writes } if writes.iter().any(is_placement_write)) { A::live_handles(document, &A::live_entities(document, request), request) } else { Vec::new() };
+    let standing = standing_of::<A>(document, &handles, request);
     let events = match dispatch_live_command::<A::Family, _>(document, &invocation.command, &standing, |d, e| A::live_resolve(d, e)) {
         Ok(LiveOutcome::Lanes(events)) => events,
         Ok(LiveOutcome::Mutations(_)) => {
@@ -476,9 +513,9 @@ where
 }
 
 /// 🔖️ The lane event of a selection command: the check its id names in the report of the document, none when the report no longer holds it.
-fn selected_check_event<A: NormLiveEditor>(command: &A::Command, document: &A::Snapshot) -> Option<LaneEvent> {
+fn selected_check_event<A: NormLiveEditor>(command: &A::Command, document: &A::Snapshot, request: &LiveRequest) -> Option<LaneEvent> {
     let semio_s_plugin_norm_results_config::mutations::NormResultsWindowConfigMutation::ChangeSelectedCheckId(selected) = A::selected_check_window_mutation(command)?;
-    Some(LaneEvent::ViewCheck(crate::check_position(&paint_report::<A::Family>(document), selected.id.as_deref())))
+    Some(LaneEvent::ViewCheck(crate::check_position(&paint_report::<A::Family>(document, request), selected.id.as_deref())))
 }
 
 /// 🫧️ The ephemeral reducer of the live commands (an open touch Edit menu closes on any command but its own open and close, so an action ends the menu): folds the lane events of the command into the transient (and mirrors the open drags of the peers into it), publishes the open drag on the presence through the 30 Hz gate and drives the evaluation debounce; nothing here touches the document.
@@ -489,11 +526,12 @@ where
     A::Presence: LanePresence<Mutation = A::PresenceMutation>,
 {
     let current = transient.snapshot.lane();
-    let view_event = A::view_event(command).or_else(|| selected_check_event::<A>(command, doc.snapshot));
+    let request = instance_request();
+    let view_event = A::view_event(command).or_else(|| selected_check_event::<A>(command, doc.snapshot, &request));
     let closes_menu = crate::menu_closes(current.view.menu, view_event.as_ref());
     let mut events = match (view_event, A::live_invocation(command)) {
         (Some(event), _) => vec![event],
-        (None, Some(Ok(invocation))) => lane_events::<A>(&invocation, doc.snapshot, &current),
+        (None, Some(Ok(invocation))) => lane_events::<A>(&invocation, doc.snapshot, &current, &request),
         _ if closes_menu => Vec::new(),
         _ => return (Vec::new(), Vec::new()),
     };
@@ -501,8 +539,8 @@ where
         events.push(LaneEvent::ViewMenu(false));
     }
     if events.iter().any(|event| matches!(event, LaneEvent::ViewStep { .. })) {
-        let report = paint_report::<A::Family>(doc.snapshot);
-        events = resolve_view_steps(events, &report, || A::live_scene(doc.snapshot, &crate::view_options_of(&current.view)), &current.view);
+        let report = paint_report::<A::Family>(doc.snapshot, &request);
+        events = resolve_view_steps(events, &report, || A::live_scene(doc.snapshot, &crate::view_options_of(&current.view), &request), &current.view);
     }
     let peers: Vec<PeerDrag> = presence.peers.iter().filter_map(|(user, peer)| peer.lane().drag.map(|drag| PeerDrag { user: user.to_string(), drag })).collect();
     events.push(LaneEvent::PeersSeen(peers));
@@ -529,8 +567,9 @@ pub fn live_interaction_topology<A: NormLiveEditor>(document: &A::Snapshot, doma
 where
     A::Snapshot: semio_framework_value::ToValue,
 {
-    let report = paint_report::<A::Family>(document);
-    let scene = A::live_scene(document, ViewOptions::none());
+    let request = instance_request();
+    let report = paint_report::<A::Family>(document, &request);
+    let scene = A::live_scene(document, ViewOptions::none(), &request);
     Ok(crate::norm_interaction_topology(domain, &semio_framework_value::ToValue::to_value(document), &scene, &report))
 }
 
@@ -539,14 +578,15 @@ pub fn live_interaction_topology_unfiltered<A: NormLiveEditor>(document: &A::Sna
 where
     A::Snapshot: semio_framework_value::ToValue,
 {
-    let report = settled_report::<A::Family>(document);
-    let scene = A::live_scene(document, ViewOptions::none());
+    let request = instance_request();
+    let report = settled_report::<A::Family>(document, &request);
+    let scene = A::live_scene(document, ViewOptions::none(), &request);
     Ok(crate::norm_interaction_topology_filtered(domain, &semio_framework_value::ToValue::to_value(document), &scene, &report, None))
 }
 
 /// 🔗️ The view effects of the click on the check row with id `check`: the framework selection of its owner entity in the interaction `domain` (the viewport then frames it, the lane carries the check); none for a document-level check or an unknown id.
 pub fn live_check_focus_effects<A: NormLiveEditor>(document: &A::Snapshot, check: Option<&str>, domain: &str) -> Vec<semio_plugin::Effect> {
-    let report = paint_report::<A::Family>(document);
+    let report = paint_report::<A::Family>(document, &instance_request());
     let Some(index) = crate::check_position(&report, check) else { return Vec::new() };
     crate::check_selection_effect(domain, &report, index as usize).into_iter().collect()
 }
@@ -557,10 +597,11 @@ where
     A::Transient: LaneTransient<Mutation = A::TransientMutation>,
 {
     let Some(event @ LaneEvent::ViewStep { step: crate::ViewStep::Check | crate::ViewStep::Governing, .. }) = A::view_event(command) else { return Vec::new() };
-    let report = paint_report::<A::Family>(document);
+    let request = instance_request();
+    let report = paint_report::<A::Family>(document, &request);
     let lane = transient.lane().view;
     let picked = interaction.selection.get(domain).map(|selection| selection.ids.as_slice()).unwrap_or_default();
-    crate::check_step_selection_effect(domain, &report, &lane, picked, event, || A::live_scene(document, &crate::view_options_of(&lane))).into_iter().collect()
+    crate::check_step_selection_effect(domain, &report, &lane, picked, event, || A::live_scene(document, &crate::view_options_of(&lane), &request)).into_iter().collect()
 }
 //#endregion 🔖️Editor
 
@@ -577,7 +618,7 @@ macro_rules! norm_live_commands {
                 pub insert_json: Option<String>,
             }
             pub fn handle(payload: &SetFields, doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
-                $crate::live_set_fields::<$app>(doc.snapshot, &payload.writes_json, payload.gesture_json.as_deref(), payload.insert_json.as_deref())
+                $crate::live_set_fields::<$app>(doc.snapshot, &payload.writes_json, payload.gesture_json.as_deref(), payload.insert_json.as_deref(), &$crate::instance_request())
             }
         }
         pub mod preview_remedy {
@@ -606,7 +647,7 @@ macro_rules! norm_live_commands {
             #[dsl(keyword = "cancel-evaluation")]
             pub struct CancelEvaluation {}
             pub fn handle(_payload: &CancelEvaluation, _doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
-                <<$app as $crate::NormRetainedEditor>::Family as semio_s_plugin_norm_compliance::NormFamily>::cancel_live();
+                <<$app as $crate::NormRetainedEditor>::Family as semio_s_plugin_norm_compliance::NormFamily>::cancel_live($crate::instance_request().owner());
                 Ok(semio_plugin::Emit::default())
             }
         }
@@ -691,7 +732,7 @@ macro_rules! norm_live_commands {
                 pub reason: String,
             }
             pub fn handle(_payload: &EvaluateUnits, doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
-                let _ = $crate::paint_report::<<$app as $crate::NormRetainedEditor>::Family>(doc.snapshot);
+                let _ = $crate::paint_report::<<$app as $crate::NormRetainedEditor>::Family>(doc.snapshot, &$crate::instance_request());
                 Ok(semio_plugin::Emit::default())
             }
         }
@@ -721,12 +762,12 @@ macro_rules! norm_live_editor {
                 }
             }
 
-            fn live_handles(document: &<$app as semio_plugin::ArtifactEditor>::Snapshot, selection: &[semio_s_plugin_norm_structural_scene::EntityRef]) -> Vec<semio_s_plugin_norm_structural_scene::Handle> {
-                $handles(document, selection)
+            fn live_handles(document: &<$app as semio_plugin::ArtifactEditor>::Snapshot, selection: &[semio_s_plugin_norm_structural_scene::EntityRef], request: &semio_s_plugin_norm_compliance::LiveRequest) -> Vec<semio_s_plugin_norm_structural_scene::Handle> {
+                $handles(document, selection, request)
             }
 
-            fn live_entities(document: &<$app as semio_plugin::ArtifactEditor>::Snapshot) -> Vec<semio_s_plugin_norm_structural_scene::EntityRef> {
-                $entities(document)
+            fn live_entities(document: &<$app as semio_plugin::ArtifactEditor>::Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest) -> Vec<semio_s_plugin_norm_structural_scene::EntityRef> {
+                $entities(document, request)
             }
 
             fn live_palette() -> Vec<$crate::direct_manipulation::InsertSpec> {
@@ -737,13 +778,13 @@ macro_rules! norm_live_editor {
                 $resolve(document, edit)
             }
 
-            fn live_scene(document: &<$app as semio_plugin::ArtifactEditor>::Snapshot, view: &semio_s_plugin_norm_structural_scene::projection::ViewOptions) -> semio_s_plugin_norm_structural_scene::StructuralScene {
-                let report = $crate::paint_report::<<$app as $crate::NormRetainedEditor>::Family>(document);
+            fn live_scene(document: &<$app as semio_plugin::ArtifactEditor>::Snapshot, view: &semio_s_plugin_norm_structural_scene::projection::ViewOptions, request: &semio_s_plugin_norm_compliance::LiveRequest) -> semio_s_plugin_norm_structural_scene::StructuralScene {
+                let report = $crate::paint_report::<<$app as $crate::NormRetainedEditor>::Family>(document, request);
                 ($scene)(document, &*report, view)
             }
             $(
-                fn live_diagrams(document: &<$app as semio_plugin::ArtifactEditor>::Snapshot) -> Vec<semio_s_plugin_norm_structural_scene::Diagram2d> {
-                    let report = $crate::paint_report::<<$app as $crate::NormRetainedEditor>::Family>(document);
+                fn live_diagrams(document: &<$app as semio_plugin::ArtifactEditor>::Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest) -> Vec<semio_s_plugin_norm_structural_scene::Diagram2d> {
+                    let report = $crate::paint_report::<<$app as $crate::NormRetainedEditor>::Family>(document, request);
                     ($diagrams)(document, &*report)
                 }
             )?

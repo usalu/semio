@@ -104,7 +104,12 @@
       "capacityBytes": 1610612736,
       "maximumArtifactBytes": 536870912,
       "maximumLogicalBytes": 1609564160,
-      "hostSharePercent": 3
+      "hostSharePercent": 3,
+      "needBytes": {
+        "darwin": 705691648,
+        "linux": 705691648,
+        "win32": 705691648
+      }
     },
     "childPhysicalBytes": 67108864,
     "childMetadataBytes": 131072,
@@ -392,7 +397,7 @@
     "alignBytes": 1073741824,
     "minimumBytes": 6442450944,
     "highWaterBasisPoints": 8750,
-    "hostFreeReservePercent": 66,
+    "hostFloorBytes": 17179869184,
     "cases": [
       {
         "origin": "g1-m01",

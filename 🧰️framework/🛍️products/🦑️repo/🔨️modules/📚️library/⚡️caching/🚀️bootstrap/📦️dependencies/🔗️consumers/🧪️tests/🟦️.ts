@@ -1,12 +1,12 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🔣️.json";
-import {dependencyBindingRootsV1,dependencyBindingsNeutralV1,dependencyConsumerIdV1,dependencyConsumerNeutralRootV1,dependencyConsumerProtocolV1 as protocol,neutralizeDependencyBindingsV1,observeDependencyConsumerV1,planDependencyConsumerPinsV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,readDependencyConsumersV1,registerDependencyConsumerV1,resolveDependencyBindingsV1,type DependencyConsumerObservationV1} from "../🟦️.ts";
+import {dependencyBindingRootsV1,dependencyBindingsNeutralV1,dependencyConsumerIdV1,dependencyConsumerNeutralRootV1,dependencyConsumerProtocolV1 as protocol,dependencyConsumerSweepV1 as sweep,neutralizeDependencyBindingsV1,observeDependencyConsumerV1,planDependencyConsumerPinsV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,readDependencyConsumersV1,registerDependencyConsumerV1,resolveDependencyBindingsV1,findDanglingDependencyLinksV1,dependencyGenerationProvidersV1,repairDanglingDependencyLinksV1,unbindDependencyLinksV1,type DependencyConsumerObservationV1} from "../🟦️.ts";
 
 const ajv=new Ajv({strict:false}).addSchema(schema),validate=(name:string,value:unknown)=>ajv.getSchema(schema.$id+"#/$defs/"+name)!(value),K=(c:string)=>c.repeat(20),G=(c:string)=>c.repeat(64);
 
@@ -35,7 +35,7 @@ test("a registration is a closed record, replaces the row of its scope only, and
  try{
   expect(readDependencyConsumersV1(root).status).toBe("absent");
   const first=registerDependencyConsumerV1(root,workspace,[{scope:".",generation:G("a"),links:["node_modules","x/node_modules"]}],1000);
-  expect(first).toEqual({id:dependencyConsumerIdV1(workspace),changed:true});
+  expect(first).toEqual({id:dependencyConsumerIdV1(workspace),changed:true,dropped:[]});
   const file=join(root,protocol.directory,first.id+protocol.suffix),text=readFileSync(file,"utf8");expect(validate("Consumer",JSON.parse(text))).toBe(true);
   expect(registerDependencyConsumerV1(root,workspace,[{scope:".",generation:G("a"),links:["x/node_modules","node_modules"]}],2000).changed).toBe(false);expect(readFileSync(file,"utf8")).toBe(text);
   expect(registerDependencyConsumerV1(root,workspace,[{scope:"hub",generation:G("b"),links:["hub/node_modules"]}],3000).changed).toBe(true);
@@ -70,5 +70,57 @@ test("a record that does not belong to the name of its file, or exceeds its boun
   writeFileSync(file,JSON.stringify({...value,root:workspace+"x"}));expect(readDependencyConsumersV1(root).status).toBe("unreadable");
   writeFileSync(file,JSON.stringify({...value,rows:[{scope:".",generation:"short",links:[]}]}));expect(readDependencyConsumersV1(root).status).toBe("unreadable");
   expect(()=>dependencyConsumerIdV1("relative/root")).toThrow();
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});}
+});
+
+test("a replaced row names the links no row binds any more, and unbinding removes only store links, so no dropped link outlives the pin of its generation",()=>{
+ if(process.platform==="win32")return;
+ const root=store(),workspace=mkdtempSync(join(tmpdir(),"dgw-")),foreign=mkdtempSync(join(tmpdir(),"dgf-"));
+ try{
+  mkdirSync(join(workspace,"a"),{recursive:true});mkdirSync(join(workspace,"b"),{recursive:true});mkdirSync(join(workspace,"c"),{recursive:true});
+  symlinkSync(join(root,"j",K("a"),"node_modules"),join(workspace,"a","node_modules"));symlinkSync(join(root,"j",K("a"),"node_modules"),join(workspace,"b","node_modules"));symlinkSync(foreign,join(workspace,"c","node_modules"));
+  registerDependencyConsumerV1(root,workspace,[{scope:".",generation:G("a"),links:["a/node_modules","b/node_modules","c/node_modules"]}]);
+  const next=registerDependencyConsumerV1(root,workspace,[{scope:".",generation:G("b"),links:["b/node_modules"]}]);
+  expect(next.dropped).toEqual(["a/node_modules","c/node_modules"]);
+  expect(unbindDependencyLinksV1(root,workspace,next.dropped)).toEqual(["a/node_modules"]);
+  expect(existsSync(join(workspace,"a","node_modules"))).toBe(false);expect(lstatSync(join(workspace,"c","node_modules")).isSymbolicLink()).toBe(true);expect(lstatSync(join(workspace,"b","node_modules")).isSymbolicLink()).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});rmSync(foreign,{recursive:true,force:true});}
+});
+
+test("a dangling store link is found, unbound and swept once per interval without a person, while live links, foreign links and node_modules contents stay",()=>{
+ if(process.platform==="win32")return;
+ const root=store(),workspace=mkdtempSync(join(tmpdir(),"dgw-")),T=1e12;
+ try{
+  for(const directory of ["live","retired","foreign","deep/inside/node_modules/pkg","target/x"])mkdirSync(join(workspace,directory),{recursive:true});
+  const retired=join(root,"j",K("c"),"w","7","node_modules");
+  symlinkSync(join(root,"j",K("a"),"node_modules"),join(workspace,"live","node_modules"));symlinkSync(retired,join(workspace,"retired","node_modules"));symlinkSync(join(workspace,"nowhere"),join(workspace,"foreign","node_modules"));
+  symlinkSync(retired,join(workspace,"deep/inside/node_modules/pkg/node_modules"));symlinkSync(retired,join(workspace,"target/x/node_modules"));symlinkSync(retired,join(workspace,"retired",".66bae2bd1d8"));symlinkSync(join(workspace,"nowhere"),join(workspace,"retired","other-link"));symlinkSync(join(root,"j",K("a"),"node_modules"),join(workspace,"live",".aaaa11112222"));
+  expect(findDanglingDependencyLinksV1(root,workspace)).toEqual(["retired/.66bae2bd1d8","retired/node_modules"]);
+  expect(repairDanglingDependencyLinksV1(root,workspace,()=>{},T)).toEqual(["retired/.66bae2bd1d8","retired/node_modules"]);expect(lstatSync(join(workspace,"retired","other-link")).isSymbolicLink()).toBe(true);expect(lstatSync(join(workspace,"live",".aaaa11112222")).isSymbolicLink()).toBe(true);
+  expect(existsSync(join(root,protocol.directory,dependencyConsumerIdV1(workspace)+sweep.suffix))).toBe(true);
+  expect(findDanglingDependencyLinksV1(root,workspace)).toEqual([]);expect(lstatSync(join(workspace,"live","node_modules")).isSymbolicLink()).toBe(true);expect(lstatSync(join(workspace,"foreign","node_modules")).isSymbolicLink()).toBe(true);
+  symlinkSync(retired,join(workspace,"retired","node_modules"));
+  expect(repairDanglingDependencyLinksV1(root,workspace,()=>{},T+1)).toEqual([]);expect(lstatSync(join(workspace,"retired","node_modules")).isSymbolicLink()).toBe(true);
+  expect(repairDanglingDependencyLinksV1(root,workspace,()=>{},T+sweep.intervalMs)).toEqual(["retired/node_modules"]);
+  symlinkSync(retired,join(workspace,"retired","node_modules"));writeFileSync(join(root,protocol.directory,dependencyConsumerIdV1(workspace)+sweep.suffix),JSON.stringify({version:1,rules:sweep.rules-1,atMs:T+sweep.intervalMs+1}));
+  expect(repairDanglingDependencyLinksV1(root,workspace,()=>{},T+sweep.intervalMs+2)).toEqual(["retired/node_modules"]);
+  symlinkSync(retired,join(workspace,"retired","node_modules"));registerDependencyConsumerV1(root,workspace,[{scope:".",generation:G("c"),links:["retired/node_modules"]}]);
+  expect(repairDanglingDependencyLinksV1(root,workspace,()=>{},T+sweep.intervalMs+1)).toEqual(["retired/node_modules"]);
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});}
+});
+
+test("a provider generation that a pinned generation aliases into stays pinned, transitively, so the collector never retires it",()=>{
+ if(process.platform==="win32")return;
+ const root=store(),workspace=mkdtempSync(join(tmpdir(),"dgw-"));
+ try{
+  mkdirSync(join(root,"j",K("c"),"node_modules","react"),{recursive:true});mkdirSync(join(root,"j",K("d"),"node_modules","@s"),{recursive:true});mkdirSync(join(root,"j",K("e"),"node_modules"),{recursive:true});
+  symlinkSync(join(root,"j",K("c"),"node_modules","react"),join(root,"j",K("b"),"node_modules","react"));
+  symlinkSync(join(root,"j",K("d"),"node_modules","@s"),join(root,"j",K("c"),"node_modules","@alias"));
+  mkdirSync(join(root,"j",K("c"),"node_modules","@alias2"),{recursive:true});symlinkSync(join(root,"j",K("d"),"node_modules","@s"),join(root,"j",K("c"),"node_modules","@alias2","s"));
+  symlinkSync(join(root,"j",K("b"),"node_modules"),join(workspace,"node_modules"));
+  registerDependencyConsumerV1(root,workspace,[{scope:".",generation:G("b"),links:["node_modules"]}]);
+  expect(dependencyGenerationProvidersV1(root,K("b"))).toEqual([K("c")]);
+  const pins=readDependencyConsumerPinsV1(root)!;
+  expect(pins.bound).toEqual([K("b"),K("c"),K("d")]);expect(pins.bound).not.toContain(K("a"));expect(pins.bound).not.toContain(K("e"));
  }finally{rmSync(root,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});}
 });

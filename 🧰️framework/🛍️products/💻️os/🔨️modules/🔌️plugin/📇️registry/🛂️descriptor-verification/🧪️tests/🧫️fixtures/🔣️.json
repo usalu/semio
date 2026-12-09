@@ -8,7 +8,16 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -30,7 +39,16 @@
       "role": "extension",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -52,7 +70,16 @@
       "role": "extension",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -74,7 +101,16 @@
       "role": "extension",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -96,7 +132,16 @@
       "role": "extension",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -118,7 +163,16 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -148,7 +202,16 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -170,7 +233,16 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -192,7 +264,16 @@
       "packageId": "semio:alpha",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -214,7 +295,16 @@
       "role": "library",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -236,7 +326,16 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -258,7 +357,16 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -281,7 +389,16 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -308,7 +425,16 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []
@@ -335,7 +461,16 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "alpha",
-        "label": "Alpha",
+        "label": {
+          "native": {
+            "en": "Alpha",
+            "de": "Alpha"
+          },
+          "reuse": {
+            "en": "Alpha",
+            "de": "Alpha"
+          }
+        },
         "version": "1.0.0",
         "apps": [],
         "examples": []

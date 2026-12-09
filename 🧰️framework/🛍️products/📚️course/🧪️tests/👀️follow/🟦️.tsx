@@ -16,7 +16,7 @@ import { RunScreen } from "@semio-tech/course-react/modules/run/.tsx";
 import { DEFAULT_BOARD, boardKey } from "@semio-tech/course-react";
 import type { Leaderboard, LeaderboardRow, Place, PresencePresentation, RunView, Sheet } from "@semio-tech/course";
 import vectors from "../../🧫️fixtures/👀️follow/🔣️.json";
-import sheets from "../../🧫️fixtures/🃏️sheet-assembly/🔣️.json";
+import sheets from "../🧫️fixtures/🃏️sheet-assembly/🔣️.json";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 const callbacks = { onCamera: () => undefined, onRevealed: () => undefined, onSubmission: () => undefined, onSort: () => undefined, onTaskPage: () => undefined };

@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { CATALOG_LANGUAGES_V1, handleTextV1, qualifiedKeyV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
 import { isRepoErrorV1, renderRepoErrorV1, repoErrorExitCodeV1, type RepoErrorV1 } from "../🚨️error/🟦️.ts";
 import { resolveLanguageV1, type LanguageEnvironmentV1, type OsLanguageListV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
@@ -7,7 +9,7 @@ import { refuseDiskFullV1 } from "../../💽️disk/🟦️.ts";
 import { writeDiagnosticLineV1 } from "../../📤️output/🟦️.ts";
 import { isOwnedCommandFailureV1, ownedCommandExitCodeV1, type OwnedCommandFailure } from "../../../🎛️owned-execution/📪️outcome/🟦️.ts";
 import { refuseProcessV1 } from "../../../📖️texts/🟦️.ts";
-import { SCRIPT_INTERRUPTED_EXIT_CODE_V1, isScriptProcessInterruptedV1 } from "../../../🛑️interruption/🟦️.ts";
+import { SCRIPT_INTERRUPTED_EXIT_CODE_V1, isScriptProcessInterruptedV1, scriptProcessTerminatedExitCodeV1 } from "../../../🛑️interruption/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 🏷️ The severity of one progress event; every level goes to the diagnostic stream, because the result stream carries only the command result. */
@@ -74,7 +76,7 @@ export const refuseChildFailureV1 = (failure: OwnedCommandFailure): RepoErrorV1 
   ? refuseProcessV1("failed", "execution.child-failed", { label: failure.label, status: failure.outcome.status }, { cause: failure })
   : refuseProcessV1("failed", "execution.child-killed", { label: failure.label, signal: failure.outcome.signal ?? "" }, { cause: failure });
 
-type RefusalOptionsV1 = Readonly<{ environment?: LanguageEnvironmentV1; args?: readonly string[]; osLanguages?: OsLanguageListV1; write?: ProgressWriteV1; setExitCode?: (code: number) => void }>;
+type RefusalOptionsV1 = Readonly<{ environment?: LanguageEnvironmentV1; args?: readonly string[]; osLanguages?: OsLanguageListV1; write?: ProgressWriteV1; setExitCode?: (code: number) => void; faultDirectory?: string }>;
 
 /** 🏷️ One typed refusal class of the boundary: a fault matched by `name` or `code` whose text is in `texts` (both languages) or is its `message`. @see ./🧬️schema/🔣️.json */
 export type TypedRefusalClassV1 = Readonly<{ id: string; name?: string; code?: string; text: "texts" | "message"; exit: number }>;
@@ -82,7 +84,7 @@ export type TypedRefusalClassV1 = Readonly<{ id: string; name?: string; code?: s
 /** 📋️ The closed list of typed refusal classes the boundary renders as themselves; the law over this list is the proof that no typed refusal reaches the internal-error text. */
 export const TYPED_REFUSAL_CLASSES_V1: readonly TypedRefusalClassV1[] = Object.freeze(schema.definitions.TypedRefusals.const as readonly TypedRefusalClassV1[]);
 
-type TypedRefusalV1 = Readonly<{ kind: TypedRefusalClassV1; error: Error & { texts?: Readonly<Record<string, string>>; diagnostic?: Readonly<{ stderr?: string }> } }>;
+type TypedRefusalV1 = Readonly<{ kind: TypedRefusalClassV1; error: Error & { texts?: Readonly<Record<string, string>>; diagnostic?: Readonly<{ stderr?: string }>; exitCode?: unknown } }>;
 
 const typedRefusalClassV1 = (error: Error & { code?: unknown; texts?: unknown }): TypedRefusalClassV1 | undefined => TYPED_REFUSAL_CLASSES_V1.find((kind) => (kind.name !== undefined && error.name === kind.name || kind.code !== undefined && error.code === kind.code) && (kind.text === "message" || typeof error.texts === "object" && error.texts !== null));
 
@@ -118,19 +120,30 @@ export const faultDetailLineV1 = (error: unknown): string => {
   return `${policy.prefix}${faultReferenceV1(error)} ${JSON.stringify(chain)}`.slice(0, policy.maximumCharacters);
 };
 
+/** 🗄️ Writes the unredacted cause chain of an unexpected fault to the local-only file `<directory>/<reference><extension>` (`FaultStore`: the directory of the variable or the default beneath the working folder), so the reference of an internal-error line names a record on this machine; never throws and never shares the file. Returns the path, or `undefined` when the store is not writable. */
+export const recordFaultV1 = (error: unknown, environment: LanguageEnvironmentV1 = process.env, directory?: string): string | undefined => {
+  const store = schema.definitions.FaultStore.const;
+  try {
+    const folder = directory ?? environment[store.environment] ?? join(process.cwd(), store.directory), path = join(folder, faultReferenceV1(error) + store.extension);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path, faultDetailLineV1(error).slice(0, store.maximumCharacters) + "\n");
+    return path;
+  } catch { return undefined; }
+};
+
 /** 🧯️ Turns anything that is not a typed refusal into a refusal that keeps the original message and never the stack: an expired resource loan is classified as such, a full disk (`ENOSPC`, `database or disk is full`) becomes the typed disk refusal that names the partition, its free bytes and the command that frees space, and only the rest is an internal fault with its reference. */
 export const refuseInternalV1 = (error: unknown): RepoErrorV1 => error instanceof Error && error.name === "ResourceLoanDeadlineExhausted"
   ? refuseProcessV1("failed", "execution.loan-expired", { label: "repo", message: error.message }, { cause: error })
   : refuseDiskFullV1(error) ?? refuseProcessV1("failed", "error.internal", { message: faultMessageV1(error), reference: faultReferenceV1(error) }, { cause: error });
 
-/** 🚪️ Reports a refusal at the CLI boundary: a typed refusal of `TYPED_REFUSAL_CLASSES_V1` or a `RepoErrorV1` is rendered in the resolved language to the standard error and sets the exit status of its class; a failed child command is rendered as a refusal and passes on its own exit status; anything else is not handled and answers `false`. */
+/** 🚪️ Reports a refusal at the CLI boundary: a typed refusal of `TYPED_REFUSAL_CLASSES_V1` or a `RepoErrorV1` is rendered in the resolved language to the standard error and sets its own numeric `exitCode` when it carries one (a retryable capacity refusal), else the exit status of its class; a failed child command is rendered as a refusal and passes on its own exit status; anything else is not handled and answers `false`. */
 export function reportRepoErrorV1(error: unknown, options: RefusalOptionsV1 = {}): boolean {
   const typed = firstTypedRefusalV1(error);
   if (typed) {
     const language = resolveLanguageV1(CATALOG_LANGUAGES_V1, options.args ?? [], options.environment ?? process.env, options.osLanguages).language, write = options.write ?? processWriteV1;
     write(typed.kind.text === "texts" ? typed.error.texts?.[language] ?? "" : typed.error.message);
     if (typed.error.diagnostic?.stderr) write(typed.error.diagnostic.stderr.trimEnd());
-    (options.setExitCode ?? ((code) => { process.exitCode = code; }))(typed.kind.exit);
+    (options.setExitCode ?? ((code) => { process.exitCode = code; }))(typeof typed.error.exitCode === "number" ? typed.error.exitCode : typed.kind.exit);
     return true;
   }
   const child = isOwnedCommandFailureV1(error) ? error : undefined, refusal = child ? refuseChildFailureV1(child) : isRepoErrorV1(error) ? error : undefined;
@@ -147,8 +160,14 @@ export function reportBoundaryErrorV1(error: unknown, options: RefusalOptionsV1 
     (options.setExitCode ?? ((code) => { process.exitCode = code; }))(SCRIPT_INTERRUPTED_EXIT_CODE_V1);
     return;
   }
+  const stopped = scriptProcessTerminatedExitCodeV1(error);
+  if (stopped !== undefined) {
+    (options.setExitCode ?? ((code) => { process.exitCode = code; }))(stopped);
+    return;
+  }
   if (reportRepoErrorV1(error, options)) return;
   const detail = schema.definitions.FaultDetail.const;
   if ((options.environment ?? process.env)[detail.environment] === detail.enabled) (options.write ?? processWriteV1)(faultDetailLineV1(error));
+  recordFaultV1(error, options.environment ?? process.env, options.faultDirectory);
   reportRepoErrorV1(refuseInternalV1(error), options);
 }

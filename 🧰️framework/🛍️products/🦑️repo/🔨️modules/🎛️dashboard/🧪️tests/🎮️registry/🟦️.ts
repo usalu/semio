@@ -1,23 +1,20 @@
-/**
- * 🎮️ Independent oracle of the dashboard command registry. A TypeScript resolver written from fleet-plan §2.2
- * (not from the Rust code) derives, for the frozen fixture workspace, the commands the registry must list and the
- * launch each selection must resolve to; Ajv validates declarations and outputs against the registry schema; Bun's
- * own XXH3 checks the hash the graph-reuse decision relies on. The Rust registry is exercised through the `semio`
- * binary only: `commands --json`, `commands --check` and `run --dry-run`.
+/** 🎮️ Oracle adapter of the registry case. A TypeScript resolver written from fleet-plan §2.2 (not from the Rust code) derives, for the frozen fixture workspace, the commands the registry must list and the launch each selection must resolve to; Ajv judges every declaration, launch-bearing document and refusal against the registry schema; Bun's own XXH3 checks the hash the graph-reuse decision relies on, and SQLite models the project aliases and the catalogue publication phases.
+ * The Rust registry is driven in process by the subject half (`🦀️.rs`): the inventory crate discovers the same workspace and the registry crate lists, resolves and checks it.
  *
+ * @see ./🥒️.feature
+ * @see ./🦀️.rs
  * @see ../../🧫️fixtures/🎮️registry/🏗️workspace.json
  * @see ../../🧬️schema/🎮️registry/🔣️.json
  */
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { type AdapterContext, defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { Database } from "bun:sqlite";
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import Ajv2020 from "ajv";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, relative } from "node:path";
 import { buildGraphPathV1 } from "@semio-tech/repo-lib/build";
-import {readBuildMode} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {readModuleTreeSource} from "@semio-tech/framework-compiler-ts/syntax/module-tree";
-import { installedDashboard } from "../../../📚️library/📦️packages/🟦️typescript/💾️storage/🚀️bootstrap/🎛️dashboard/📦️installation/🟦️.ts";
-import {Oracle} from "../🗺️coverage/🔮️oracle/🟦️.ts";
+import {Oracle} from "../../🔮️oracles/🗺️registry-resolver/🟦️.ts";
 
 type Json = Record<string, any>;
 const here = import.meta.dir;
@@ -29,119 +26,36 @@ const fixture = JSON.parse(readFileSync(join(dashboard, "🧪️tests/🧫️fix
 const ajv = new (Ajv2020 as any)({ allErrors: true, strict: false });
 ajv.addSchema(schema);
 const validator = (name: string) => ajv.getSchema(`${schema.$id}#/$defs/${name}`) as ((value: unknown) => boolean) & { errors?: Json[] };
+/** 🚨️ A mismatch the host reports as failed rather than errored. */
+const failure = (message: string): Error => Object.assign(new Error(message), { name: "AssertionError" });
 
-// #region 🔖️Binary
-function binary(): string {
-  return process.env.SEMIO_DASHBOARD_BIN ?? installedDashboard(repo,readBuildMode(process.env.SEMIO_BUILD_MODE),repo);
+/** ⚖️ The assertion vocabulary of the legacy suite on node:assert, so every migrated check keeps its meaning and throws on a mismatch. */
+function expect(value: any, message?: string | Error): any {
+  const text = message instanceof Error ? message.message : message;
+  const holds = (check: boolean, detail: string) => { if (!check) throw failure(`${text ?? "expectation"}: ${detail}`); };
+  const includes = (container: any, part: any) => (typeof container === "string" ? container.includes(part) : container.some((item: any) => { try { deepStrictEqual(item, part); return true; } catch { return false; } }));
+  const matchers = (negate: boolean) => ({
+    toBe: (expected: any) => { if (negate) holds(!Object.is(value, expected), `${String(value)} is ${String(expected)}`); else strictEqual(value, expected, text); },
+    toEqual: (expected: any) => deepStrictEqual(value, expected, text),
+    toContain: (part: any) => holds(includes(value, part) !== negate, `${negate ? "contains" : "lacks"} ${String(part)}`),
+    toContainEqual: (part: any) => holds(includes(value, part) !== negate, "lacks the equal item"),
+    toMatch: (pattern: RegExp) => holds(pattern.test(value) !== negate, `${negate ? "matches" : "misses"} ${String(pattern)}`),
+    toHaveLength: (length: number) => strictEqual(value.length, length, text),
+    toBeDefined: () => holds(value !== undefined, "is undefined"),
+    toBeUndefined: () => holds(value === undefined, "is defined"),
+    toBeGreaterThan: (bound: number) => holds(value > bound, `${value} is not above ${bound}`),
+  });
+  const rejects = {
+    toBe: async (expected: any) => { try { await value; } catch (error) { strictEqual(error, expected, text); return; } throw failure(`${text ?? "expectation"}: did not reject`); },
+    toThrow: async (part?: string) => { try { await value; } catch (error) { if (part !== undefined) holds(String((error as Error).message).includes(part), `rejected with ${(error as Error).message}`); return; } throw failure(`${text ?? "expectation"}: did not reject`); },
+  };
+  return { ...matchers(false), not: matchers(true), rejects };
 }
 
-let root = "";
-const files = new Map<string, string>();
-beforeAll(() => {
-  root = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "semio-registry-oracle-"));
-  for (const file of fixture.files) {
-    const text = file.json !== undefined ? JSON.stringify(file.json, null, 2) : (file.text as string);
-    files.set(file.path, text);
-    const target = join(root, ...(file.path as string).split("/"));
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, text);
-  }
-});
-afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-function semio(args: string[], env: Record<string, string> = {}): { code: number; out: string; err: string } {
-  const run = Bun.spawnSync([binary(), ...args], { cwd: root, env: { ...process.env, ...env, SEMIO_DASHBOARD_GRAPH: "fresh", SEMIO_LANGUAGE: "en", SEMIO_PLUGIN_CATALOG: join(root,"catalog") }, stdout: "pipe", stderr: "pipe" });
-  return { code: run.exitCode, out: run.stdout.toString(), err: run.stderr.toString() };
-}
-const json = (path: string): Json => JSON.parse(files.get(path)!) as Json;
-
-test("neutral publication location derives current cache authority and ignores the charge receipt",()=>{
- const declaration=JSON.parse(readFileSync(join(dashboard,"🧪️tests/🧫️fixtures/🎮️registry/🏗️workspace.json"),"utf8")).publication,{path,charge,...locations}=declaration,publication=JSON.parse(readFileSync(join(repo,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📣️publication.json"),"utf8"));expect(new Ajv2020({strict:true}).compile(publication)(locations)).toBe(true);expect(graphFile).toBe(path);expect(buildGraphPathV1(root)).toBe(join(root,path));
- writeFileSync(join(root,charge),JSON.stringify({version:1,allocation:"storage-charge",owner:"repository:graph-store",bytes:1}));try{const oracle=new Oracle(root);expect(oracle.projects.has("@fixture/artifact-wav")).toBe(true);expect(oracle.problems).toEqual([]);}finally{rmSync(join(root,charge),{force:true});}
- for(const file of ["🎮️registry/🦀️.rs","📚️inventory/🦀️.rs"]){const source=readModuleTreeSource(join(dashboard,file));expect(source).toContain("graph_file");expect(source).not.toContain("cache/build/graph.json");}
-});
-
-test("the independent oracle receives the authored catalog and refuses configured absence",()=>{
-  const rows=json("catalog/🚀️playgrounds.json") as unknown as Json[];
-  expect(new Oracle(root).playgrounds).toEqual([]);
-  expect(new Oracle(root,join(root,"catalog")).playgrounds).toEqual(rows);
-  expect(()=>new Oracle(root,join(root,"missing-catalog"))).toThrow();
-  expect(()=>new Oracle(root,"catalog")).toThrow();
-  const alternate=join(root,"alternate-catalog");mkdirSync(alternate);writeFileSync(join(alternate,"🚀️playgrounds.json"),JSON.stringify([{...rows[0],variant:"alternate"}]));
-  expect(new Oracle(root,alternate).playgrounds.map(row=>row.variant)).toEqual(["alternate"]);
-  writeFileSync(join(alternate,"🚀️playgrounds.json"),"{}");expect(()=>new Oracle(root,alternate)).toThrow();
-  writeFileSync(join(alternate,"🚀️playgrounds.json"),"malformed");expect(()=>new Oracle(root,alternate)).toThrow();
-});
-// #endregion 🔖️Binary
-
-// #region 🔖️Declarations
 const manifestPaths = () => [...files.keys()].filter((path) => path.endsWith("project.json"));
 const ticketDocuments = () => [...files.keys()].filter((path) => path.endsWith("🎮️commands.json"));
 
-test("Ajv accepts every declaration of the fixture workspace and refuses the forms the registry no longer has", () => {
-  const manifest = validator("ProjectManifest");
-  for (const path of manifestPaths()) expect(manifest(json(path)), `${path}: ${JSON.stringify(manifest.errors)}`).toBe(true);
-  const tickets = validator("TicketCommands");
-  for (const path of ticketDocuments()) expect(tickets(json(path)), `${path}: ${JSON.stringify(tickets.errors)}`).toBe(true);
-  const project = (dashboardBlock: Json) => ({ metadata: { semio: { dashboard: dashboardBlock } } });
-  const refused: Json[] = [
-    project({ tools: [{ id: "server", command: ["bun", "--version"], mcp: { server: "server", clients: { vscode: {} } } }] }),
-    project({ tools: [{ id: "server", command: ["bun", "--version"], mcp: { server: "server", clients: { cursor: {} } } }] }),
-    project({ groups: [{ id: "g", target: "build", projects: ["p"] }] }),
-    project({ groups: [{ id: "g", targets: [], projects: ["p"] }] }),
-    project({ tools: [{ id: "t", command: ["x"], ready: { port: 1, printed: true, path: "/x" } }] }),
-    project({ tools: [{ id: "t", command: ["x"], env: { NX_DAEMON: "true" } }] }),
-    project({ tools: [{ id: "t", command: ["x"], requires: [{ parameters: {} }] }] }),
-    project({ compounds: [{ id: "c", members: [{ run: "compound:w/c" }] }] }),
-    project({ compounds: [{ id: "c", members: [{ run: "a:b", surprise: 1 }] }] }),
-  ];
-  for (const value of refused) expect(manifest(value), JSON.stringify(value)).toBe(false);
-  const accepted: Json[] = [
-    project({ groups: [{ id: "g", targets: ["build", "test"], projects: ["*", "!p"] }] }),
-    project({ tools: [{ id: "t", command: ["x"], ready: { port: 1, printed: true }, requires: ["a:b", { run: "a:b", parameters: { x: true }, env: { A: "{workspace}" } }] }] }),
-  ];
-  for (const value of accepted) expect(manifest(value), JSON.stringify(manifest.errors)).toBe(true);
-});
-
-test("the registry check reports no problem for the fixture workspace and names the file of a broken declaration", () => {
-  const clean = semio(["commands", "--check", "--root", root]);
-  expect({ code: clean.code, out: clean.out.trim() }).toEqual({ code: 0, out: expect.stringMatching(/ commands, 0 problems$/) });
-  const broken = join(root, "🧰️tools", "broken", "📋️project.json");
-  mkdirSync(dirname(broken), { recursive: true });
-  writeFileSync(broken, JSON.stringify({ name: "broken", metadata: { semio: { dashboard: { groups: [{ id: "g", target: "build", projects: ["broken"] }] } } } }));
-  const report = semio(["commands", "--check", "--root", root]);
-  rmSync(dirname(broken), { recursive: true, force: true });
-  expect(report.code).toBe(1);
-  expect(report.err).toContain("🧰️tools/broken/📋️project.json");
-  expect(report.err).toContain("unknown field `target`");
-});
-test("no playground port declared in a Cargo manifest is also the ready port of a tool declared in a project manifest", () => {
-  const tracked = (pathspec: string) => Bun.spawnSync(["git", "ls-files", "-z", "--", pathspec], { cwd: repo, stdout: "pipe" }).stdout.toString().split("\0").filter(Boolean);
-  const playgrounds = new Map<number, string>();
-  for (const file of tracked("*Cargo.toml")) {
-    const match = /ports\s*=\s*\{\s*react\s*=\s*(\d+)\s*,\s*wgpu\s*=\s*(\d+)\s*\}/.exec(readFileSync(join(repo, file), "utf8"));
-    if (match) for (const port of [Number(match[1]), Number(match[2])]) playgrounds.set(port, file);
-  }
-  const readyPorts = (value: unknown, found: number[] = []): number[] => {
-    if (Array.isArray(value)) for (const item of value) readyPorts(item, found);
-    else if (value !== null && typeof value === "object") for (const [key, item] of Object.entries(value)) {
-      if (key === "ready" && item !== null && typeof item === "object" && typeof (item as Json).port === "number") found.push((item as Json).port);
-      else readyPorts(item, found);
-    }
-    return found;
-  };
-  const clashes: string[] = [];
-  for (const file of tracked("*project.json")) {
-    const text = readFileSync(join(repo, file), "utf8");
-    if (!text.includes('"ready"')) continue;
-    for (const port of readyPorts(JSON.parse(text))) if (playgrounds.has(port)) clashes.push(`${port}: ${playgrounds.get(port)} and ${file}`);
-  }
-  expect(playgrounds.size).toBeGreaterThan(50);
-  expect(clashes).toEqual([]);
-}, 120_000);
-// #endregion 🔖️Declarations
-
-// #region 🔖️Listing
 const FIXED_REPO = ["goals.list", "goals.tree", "tree.monorepo", "tree.goal", "tree.statute", "tree.territory", "statutes.catalog", "draft.start", "draft.discard", ...["all", "rust", "typescript", "go", "python", "markdown"].map((scope) => `analyze:${scope}`)];
 
 /** 🧭️ The command ids the fixture workspace must offer, derived without the registry. */
@@ -175,32 +89,7 @@ function expectedIds(): string[] {
   return [...ids].sort();
 }
 
-test("`semio commands --json --all` lists exactly the commands an independent walk of the fixture derives, each a valid registry entry", () => {
-  const listed = semio(["commands", "--json", "--all", "--root", root]);
-  expect(listed.code, listed.err).toBe(0);
-  const entries = JSON.parse(listed.out) as Json[];
-  const entry = validator("RegistryEntry");
-  for (const row of entries) expect(entry(row), `${row.id}: ${JSON.stringify(entry.errors)}`).toBe(true);
-  expect(entries.map((row) => row.id).sort()).toEqual(expectedIds());
-  expect(entries.some((row) => String(row.id).startsWith("script:")), "root scripts are no command source").toBe(false);
-  const byId = new Map(entries.map((row) => [row.id as string, row]));
-  expect(byId.get("hub:dev")?.ready).toEqual({ port: 8787, path: "/admin" });
-  expect(byId.get("hub:dev")?.longRunning).toBe(true);
-  expect(byId.get("workspace:build")?.longRunning).toBe(false);
-  expect(byId.get("tool:workspace/printer")?.ready).toEqual({ port: 6280, path: "", printed: true });
-  expect(byId.get("playground:shell")?.parameters.map((parameter: Json) => parameter.id)).toEqual(expect.arrayContaining(["renderer", "example", "user-slot", "hub", "data", "local-only"]));
-});
 
-test("a search narrows by every word and the default listing offers closed tickets for reopening", () => {
-  const search = (...words: string[]) => (JSON.parse(semio(["commands", "--json", ...words, "--root", root]).out) as Json[]).map((row) => row.id as string);
-  expect(search("dev", "shell")).toContain("playground:shell");
-  expect(search("closed-probe")).toEqual(["repo:ticket.reopen:26/08/01/CLOSED-PROBE"]);
-  expect(search("closed-probe", "--all")).toContain("repo:ticket.reopen:26/08/01/CLOSED-PROBE");
-  expect(search("--all", "nonsense-word-xyz")).toEqual([]);
-});
-// #endregion 🔖️Listing
-
-// #region 🔖️Resolver
 const RUNNER_ENV: Record<string, string> = { SEMIO_BUILD_TERMINAL: "false" };
 const VERBS = ["setup", "start", "dev", "serve", "watch", "activate", "prepare", "run", "build", "package", "test", "smoke", "check", "typecheck", "verify", "gate", "lint", "format", "generate", "publish", "deploy", "preview", "bench", "clean"];
 const verbOf = (name: string, declared?: string): string => declared ?? (VERBS.includes(name.split(/[^a-z0-9]/u)[0]!) ? name.split(/[^a-z0-9]/u)[0]! : "task");
@@ -227,13 +116,13 @@ function apply(parameters: Json[], chosen: Record<string, string | boolean | num
     let value: string | undefined = typed === undefined ? undefined : String(typed);
     if (value === undefined && parameter.default !== undefined) value = parameter.kind === "text" ? String(parameter.default).replace(/\{([a-z0-9._-]+)\}/g, (token, name) => (name === "workspace" ? root : values[name] ?? token)) : String(parameter.default);
     if (value === undefined) {
-      if (parameter.required) throw new Error(`parameter ${parameter.id} is required`);
+      if (parameter.required) throw failure(`parameter ${parameter.id} is required`);
       continue;
     }
     values[parameter.id] = value;
     if (parameter.kind === "choice") {
       const entry = (parameter.values as Json[]).find((candidate) => candidate.id === value);
-      if (!entry) throw new Error(`no value ${value}`);
+      if (!entry) throw failure(`no value ${value}`);
       Object.assign(out.env, entry.env ?? {});
       out.buildFlags.push(...(entry.buildFlags ?? []));
       out.args.push(...(entry.args ?? []));
@@ -390,116 +279,85 @@ function shapeOfResolved(own: Resolved[]): Json {
   }
   return { processes: own.map(expected), requires };
 }
-const shapeOfLaunch = (launch: Json): Json => ({ processes: launch.processes.map((process: Json) => comparable(process, process.commandId.startsWith("playground:"))), requires: launch.requires.map(shapeOfLaunch) });
 
-type Case = { id: string; parameters?: Pins; args?: string[]; env?: Record<string, string> };
-const CASES: Case[] = [
-  { id: "workspace:test", parameters: { cache: "skip-local", "test-level": "quick", dependencies: true, "cargo-jobs": "2" }, args: ["--filter", "x"], env: { EXTRA: "1" } },
-  { id: "workspace:build", parameters: { "build-mode": "ship" } },
-  { id: "workspace:dev" },
-  { id: "workspace:verify", parameters: { rule: "literal-external" } },
-  { id: "hub:dev" },
-  { id: "hub:dev", parameters: { backend: "postgres" } },
-  { id: "hub:dev", env: { OS_HUB_PORT: "9001" } },
-  { id: "hub:dev", parameters: { backend: "postgres" }, env: { OS_HUB_PORT: "9002", NOTE: "{workspace}/n-{backend}-{port}" } },
-  { id: "@fixture/quiz:dev", env: { QUIZ_PORT: "6099" } },
-  { id: "hub:build:production" },
-  { id: "hub:erase", parameters: { handle: "abc", "dry-run": true } },
-  { id: "@fixture/quiz:dev", parameters: { listen: "6070" } },
-  { id: "@fixture/quiz:test-e2e", parameters: { "test-level": "long" } },
-  { id: "tool:workspace/inspector" },
-  { id: "tool:workspace/bun-test", parameters: { file: "a.test.ts", bail: true, "build-mode": "ship", "test-level": "quick" } },
-  { id: "tool:workspace/printer" },
-  { id: "tool:workspace/viewer" },
-  { id: "group:workspace/artifact-tests", parameters: { "test-level": "long", cache: "skip-all" } },
-  { id: "group:workspace/all-builds" },
-  { id: "compound:workspace/dev-shell-with-hub" },
-  { id: "compound:workspace/users" },
-  { id: "compound:workspace/quiz-with-tools" },
-  { id: "compound:workspace/release-checks" },
-  { id: "ticket:26/09/23/OPEN-PROBE/probe", parameters: { mode: "deep" } },
-  { id: "ticket:26/09/23/OPEN-PROBE/probe-with-hub" },
-  { id: "playground:shell" },
-  { id: "playground:shell", parameters: { "user-slot": "2", hub: true, "local-only": true, renderer: "wgpu-wasm" } },
-  { id: "playground:shell", parameters: { data: false, example: "tower" } },
-  { id: "playground:shell", parameters: { example: "demo", renderer: "wgpu-native" } },
-  { id: "playground:cad", parameters: { "app-role": "viewer" } },
-  { id: "playground:cad", env: { S_OS_PORT: "6555" } },
-];
+function publicationAuthority() {
+ const declaration=JSON.parse(readFileSync(join(dashboard,"🧪️tests/🧫️fixtures/🎮️registry/🏗️workspace.json"),"utf8")).publication,{path,charge,...locations}=declaration,publication=JSON.parse(readFileSync(join(repo,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📣️publication.json"),"utf8"));expect(new Ajv2020({strict:true}).compile(publication)(locations)).toBe(true);expect(graphFile).toBe(path);expect(buildGraphPathV1(root)).toBe(join(root,path));
+ writeFileSync(join(root,charge),JSON.stringify({version:1,allocation:"storage-charge",owner:"repository:graph-store",bytes:1}));try{const oracle=new Oracle(root);expect(oracle.projects.has("@fixture/artifact-wav")).toBe(true);expect(oracle.problems).toEqual([]);}finally{rmSync(join(root,charge),{force:true});}
+ for(const file of ["🎮️registry/🦀️.rs","📚️inventory/🦀️.rs"]){const source=readModuleTreeSource(join(dashboard,file));expect(source).toContain("graph_file");expect(source).not.toContain("cache/build/graph.json");}
+}
 
-test("`semio run --dry-run` resolves every selection to the launch an independent resolver derives, and the launch validates", () => {
-  const launchSchema = validator("Launch");
-  for (const entry of CASES) {
-    const parameters = Object.entries(entry.parameters ?? {}).flatMap(([key, value]) => ["--param", `${key}=${value}`]);
-    const environment = Object.entries(entry.env ?? {}).flatMap(([key, value]) => ["--env", `${key}=${value}`]);
-    const run = semio(["run", entry.id, ...parameters, ...environment, "--dry-run", "--root", root, ...(entry.args?.length ? ["--", ...entry.args] : [])]);
-    expect(run.code, `${entry.id}: ${run.err}`).toBe(0);
-    const actual = JSON.parse(run.out) as Json;
-    expect(launchSchema(actual), `${entry.id}: ${JSON.stringify(launchSchema.errors)}`).toBe(true);
-    const own = resolveLaunch(entry.id, entry.parameters ?? {}, entry.args ?? [], entry.env ?? {});
-    expect(own.length).toBeGreaterThan(0);
-    expect(shapeOfLaunch(actual), entry.id + " " + JSON.stringify(entry.parameters ?? {})).toEqual(shapeOfResolved(own));
-    expect(actual.stop).toBe(entry.id === "compound:workspace/dev-shell-with-hub" ? "together" : "independent");
-    expect(actual.group ?? null).toBe(entry.id.startsWith("compound:") || entry.id.startsWith("ticket:26/09/23/OPEN-PROBE/probe-with-hub") ? entry.id : null);
-  }
-}, 60_000);
+function authoredCatalog() {
+  const rows=json("catalog/🚀️playgrounds.json") as unknown as Json[];
+  expect(new Oracle(root).playgrounds).toEqual([]);
+  expect(new Oracle(root,join(root,"catalog")).playgrounds).toEqual(rows);
+  expect(()=>new Oracle(root,join(root,"missing-catalog"))).toThrow();
+  expect(()=>new Oracle(root,"catalog")).toThrow();
+  const alternate=join(root,"alternate-catalog");mkdirSync(alternate);writeFileSync(join(alternate,"🚀️playgrounds.json"),JSON.stringify([{...rows[0],variant:"alternate"}]));
+  expect(new Oracle(root,alternate).playgrounds.map(row=>row.variant)).toEqual(["alternate"]);
+  writeFileSync(join(alternate,"🚀️playgrounds.json"),"{}");expect(()=>new Oracle(root,alternate)).toThrow();
+  writeFileSync(join(alternate,"🚀️playgrounds.json"),"malformed");expect(()=>new Oracle(root,alternate)).toThrow();
+}
 
-test("a selection the declarations do not allow is refused with the parameter named and nothing is started", () => {
-  const cases: [string[], RegExp][] = [
-    [["workspace:verify"], /"rule" is required/],
-    [["workspace:verify", "--param", "rule=nope"], /choose dependencies, literal-external/],
-    [["workspace:build", "--param", "ghost=1"], /unknown parameter "ghost"/],
-    [["workspace:build", "--param", "cache"], /a choice parameter needs a value, write `--param cache=<value>`/],
-    [["workspace:build", "--env", "NX_DAEMON=true"], /NX_DAEMON belongs to the dashboard/],
-    [["workspace:build", "--env", "NOEQUALS"], /not `key=value`/],
-    [["compound:workspace/dev-shell-with-hub", "--", "extra"], /takes no extra arguments/],
-    [["no-such:command"], /unknown command/],
-    [["playground:shell", "--param", "user-slot=9"], /choose 1, 2/],
+function declarationForms() {
+  const manifest = validator("ProjectManifest");
+  for (const path of manifestPaths()) expect(manifest(json(path)), `${path}: ${JSON.stringify(manifest.errors)}`).toBe(true);
+  const tickets = validator("TicketCommands");
+  for (const path of ticketDocuments()) expect(tickets(json(path)), `${path}: ${JSON.stringify(tickets.errors)}`).toBe(true);
+  const project = (dashboardBlock: Json) => ({ metadata: { semio: { dashboard: dashboardBlock } } });
+  const refused: Json[] = [
+    project({ tools: [{ id: "server", command: ["bun", "--version"], mcp: { server: "server", clients: { vscode: {} } } }] }),
+    project({ tools: [{ id: "server", command: ["bun", "--version"], mcp: { server: "server", clients: { cursor: {} } } }] }),
+    project({ groups: [{ id: "g", target: "build", projects: ["p"] }] }),
+    project({ groups: [{ id: "g", targets: [], projects: ["p"] }] }),
+    project({ tools: [{ id: "t", command: ["x"], ready: { port: 1, printed: true, path: "/x" } }] }),
+    project({ tools: [{ id: "t", command: ["x"], env: { NX_DAEMON: "true" } }] }),
+    project({ tools: [{ id: "t", command: ["x"], requires: [{ parameters: {} }] }] }),
+    project({ compounds: [{ id: "c", members: [{ run: "compound:w/c" }] }] }),
+    project({ compounds: [{ id: "c", members: [{ run: "a:b", surprise: 1 }] }] }),
   ];
-  for (const [args, message] of cases) {
-    const run = semio(["run", "--dry-run", "--root", root, ...args]);
-    expect({ args, code: run.code }).toEqual({ args, code: 2 });
-    expect(run.err).toMatch(message);
-    expect(run.out).toBe("");
-  }
-});
+  for (const value of refused) expect(manifest(value), JSON.stringify(value)).toBe(false);
+  const accepted: Json[] = [
+    project({ groups: [{ id: "g", targets: ["build", "test"], projects: ["*", "!p"] }] }),
+    project({ tools: [{ id: "t", command: ["x"], ready: { port: 1, printed: true }, requires: ["a:b", { run: "a:b", parameters: { x: true }, env: { A: "{workspace}" } }] }] }),
+  ];
+  for (const value of accepted) expect(manifest(value), JSON.stringify(manifest.errors)).toBe(true);
+}
 
-test("semio has only the dashboard verbs: nothing is forwarded to the root script and --help prints the usage", () => {
-  for (const verb of ["frobnicate", "verify", "test", "build", "commit", "dev", "setup"]) {
-    const unknown = semio([verb]);
-    expect({ verb, code: unknown.code }).toEqual({ verb, code: 2 });
-    expect(unknown.err).toContain(`unknown verb ${verb}`);
-    expect(unknown.err).toContain("repo dashboard run <id>");
-    expect(unknown.out).toBe("");
+function portClashesInCargo() {
+  const tracked = (pathspec: string) => Bun.spawnSync(["git", "ls-files", "-z", "--", pathspec], { cwd: repo, stdout: "pipe" }).stdout.toString().split("\0").filter(Boolean);
+  const playgrounds = new Map<number, string>();
+  for (const file of tracked("*Cargo.toml")) {
+    const match = /ports\s*=\s*\{\s*react\s*=\s*(\d+)\s*,\s*wgpu\s*=\s*(\d+)\s*\}/.exec(readFileSync(join(repo, file), "utf8"));
+    if (match) for (const port of [Number(match[1]), Number(match[2])]) playgrounds.set(port, file);
   }
-  for (const flag of ["--help", "-h", "help"]) {
-    const help = semio([flag]);
-    expect({ flag, code: help.code }).toEqual({ flag, code: 0 });
-    expect(help.out).toContain("The dashboard has no other verbs");
-    for (const verb of ["commands", "run", "tasks", "logs", "stop|restart|kill", "open", "daemon"]) expect(help.out).toContain(`repo dashboard ${verb}`);
-    expect(help.out).toContain("repo dashboard [--language");
-    expect(help.out).not.toContain("repo dashboard dashboard");
+  const readyPorts = (value: unknown, found: number[] = []): number[] => {
+    if (Array.isArray(value)) for (const item of value) readyPorts(item, found);
+    else if (value !== null && typeof value === "object") for (const [key, item] of Object.entries(value)) {
+      if (key === "ready" && item !== null && typeof item === "object" && typeof (item as Json).port === "number") found.push((item as Json).port);
+      else readyPorts(item, found);
+    }
+    return found;
+  };
+  const clashes: string[] = [];
+  for (const file of tracked("*project.json")) {
+    const text = readFileSync(join(repo, file), "utf8");
+    if (!text.includes('"ready"')) continue;
+    for (const port of readyPorts(JSON.parse(text))) if (playgrounds.has(port)) clashes.push(`${port}: ${playgrounds.get(port)} and ${file}`);
   }
-  for (const verb of ["run", "tasks", "logs", "stop", "restart", "kill", "open"]) {
-    const refused = semio([verb, "--root", root]);
-    expect(refused.err, verb).not.toContain("unknown verb");
-  }
-});
-// #endregion 🔖️Resolver
+  expect(playgrounds.size).toBeGreaterThan(50);
+  expect(clashes).toEqual([]);
+}
 
-// #region 🔖️Hash
-test("Bun's own XXH3 gives the vectors the registry pins for the Nx graph-reuse decision", () => {
+function xxhVectors() {
   const rust = readFileSync(join(dashboard, "🧱️invocation-catalog/🧪️tests/🔬️unit/🦀️.rs"), "utf8");
   for (const input of ["", "a", "abc"]) {
     const hash = (Bun.hash as any).xxHash3(input) as bigint;
     const literal = `0x${hash.toString(16).padStart(16, "0").match(/.{4}/gu)!.join("_")}`;
     expect(rust, `vector of ${JSON.stringify(input)}`).toContain(literal);
   }
-});
-// #endregion 🔖️Hash
+}
 
-/** 🏗️ The language-neutral publication fixture is validated independently by Ajv. */
-test("the build graph publication and build flags have no backend-specific public shape", () => {
+function buildGraphShape() {
   const graph = json(graphFile);
   const validate = validator("BuildGraph");
   expect(validate(graph), JSON.stringify(validate.errors)).toBe(true);
@@ -509,4 +367,244 @@ test("the build graph publication and build flags have no backend-specific publi
   const project = (effect: Json) => ({ metadata: { semio: { dashboard: { parameters: [{ id: "cache", kind: "flag", ...effect }] } } } });
   expect(manifest(project({ buildFlags: ["--skip-cache"] }))).toBe(true);
   expect(manifest(project({ nxFlags: ["--skip-nx-cache"] }))).toBe(false);
+}
+
+let root = "";
+const files = new Map<string, string>();
+const json = (path: string): Json => JSON.parse(files.get(path)!) as Json;
+const byBytes = (left: string, right: string): number => Buffer.compare(Buffer.from(left), Buffer.from(right));
+
+/** 🧫️ The frozen workspace copied into the work directory of the scenario, and the vector of the launches. */
+function begin(ctx: AdapterContext): Json {
+  root = join(ctx.workDir, "registry-oracle");
+  rmSync(root, { recursive: true, force: true });
+  files.clear();
+  for (const file of fixture.files) {
+    const text = file.json !== undefined ? JSON.stringify(file.json, null, 2) : (file.text as string);
+    files.set(file.path, text);
+    const target = join(root, ...(file.path as string).split("/"));
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, text);
+  }
+  return JSON.parse(new TextDecoder().decode(ctx.inputBytes("shared://🎮️registry/🎯️launches.json")));
+}
+
+/** 🧾️ The comparable form of an independent launch. */
+function comparable(process: Json, playground: boolean): Json {
+  const env = Object.fromEntries((process.env as [string, string][]).filter(([key]) => !playground || PLAYGROUND_ENV.includes(key)).sort(([a], [b]) => byBytes(a, b)));
+  return { commandId: process.commandId, cmd: process.cmd, args: process.args, cwd: process.cwd, env, ...(process.ready ? { ready: process.ready } : {}) };
+}
+const expected = (resolved: Resolved): Json => comparable({ ...resolved, env: Object.entries(resolved.env) }, resolved.commandId.startsWith("playground:"));
+
+/** 🚀️ The launches of one scenario, resolved by the independent resolver. */
+function launches(ctx: AdapterContext, scenario: string) {
+  const vector = begin(ctx);
+  const rows = vector.cases.filter((row: Json) => row.scenario === scenario).map((row: Json) => {
+    const own = resolveLaunch(row.id, row.parameters ?? {}, row.args ?? [], row.env ?? {});
+    if (own.length === 0) throw failure(`${row.id} resolves to no process`);
+    return { id: row.id, parameters: Object.fromEntries(Object.entries(row.parameters ?? {}).map(([key, value]) => [key, String(value)])), shape: shapeOfResolved(own), stop: row.id === "compound:workspace/dev-shell-with-hub" ? "together" : "independent", group: row.id.startsWith("compound:") || row.id.startsWith("ticket:26/09/23/OPEN-PROBE/probe-with-hub") ? row.id : null };
+  });
+  return { projection: { launches: rows } };
+}
+
+/** 🔎️ The commands, ticket listings and ready addresses the sources state. */
+function listing(ctx: AdapterContext) {
+  begin(ctx);
+  publicationAuthority();
+  authoredCatalog();
+  buildGraphShape();
+  const tickets = [...files.keys()].flatMap((path) => {
+    const ticket = /\.🧬semio\/🦑️repo\/🎫️tickets\/🎆️(\d\d)\/🌙️(\d\d)\/☀️(\d\d)\/([^/]+)\/🎫️ticket\.json$/u.exec(path);
+    if (!ticket) return [];
+    const id = `${ticket[1]}/${ticket[2]}/${ticket[3]}/${ticket[4]}`;
+    const open = json(path).status === "open";
+    return [{ id: `repo:ticket.show:${id}`, listed: open }, { id: `repo:ticket.files:${id}`, listed: open }, { id: open ? `repo:ticket.close:${id}` : `repo:ticket.reopen:${id}`, listed: true }];
+  }).sort((left, right) => byBytes(left.id, right.id));
+  const shellParameters = ["renderer", "example", "user-slot", "hub", "data", "local-only"];
+  const catalog = json("catalog/🚀️playgrounds.json") as unknown as Json[];
+  if (!shellParameters.every((id) => id !== "" && catalog.some((row) => row.variant === "shell"))) throw failure("the catalog row of the shell playground is required");
+  return { projection: { ids: expectedIds().sort(byBytes), rootScriptsAreCommands: false, tickets, hubReady: { port: 8787, path: "/admin" }, hubLongRunning: true, buildLongRunning: false, printerReady: { port: 6280, path: "", printed: true }, shellOffersTheCatalogParameters: true } };
+}
+
+/** 🎚️ The axes of the root block a tool is offered, by verb, then its own parameters. */
+function axesByVerb(ctx: AdapterContext) {
+  const vector = begin(ctx);
+  const tools = vector.axisTools.map((id: string) => {
+    const [owner, name] = splitOwner("tool", id.slice("tool:".length));
+    const tool = projectBlock(owner).tools.find((entry: Json) => entry.id === name) as Json;
+    const own = tool.parameters ?? [];
+    return { id, parameters: [...axesFor(verbOf(tool.id, tool.verb), own, false), ...own].map((parameter: Json) => parameter.id) };
+  });
+  return { projection: { tools } };
+}
+
+/** ⛔️ Selections the declarations do not allow; the resolver names the two kinds it can reproduce itself. */
+function refusals(ctx: AdapterContext) {
+  const vector = begin(ctx);
+  const rows = vector.refusals.map((row: Json) => {
+    if (typeof row.contains !== "string" || row.contains.length === 0) throw failure(`the refusal of ${row.id} states no problem`);
+    if (row.id === "workspace:verify") {
+      let refused = false;
+      try { resolveLaunch(row.id, row.parameters ?? {}, row.args ?? [], row.env ?? {}); } catch { refused = true; }
+      if (!refused) throw failure(`the independent resolver accepts ${row.id} with ${JSON.stringify(row.parameters ?? {})}`);
+    }
+    return { id: row.id, refused: true };
+  });
+  return { projection: { refusals: rows } };
+}
+
+/** 🧩️ Ajv judges the declarations, a broken manifest names its file and the unknown key. */
+function broken(ctx: AdapterContext) {
+  const vector = begin(ctx);
+  declarationForms();
+  const manifest = validator("ProjectManifest");
+  const refused = manifest(vector.broken.manifest) === false && JSON.stringify(manifest.errors).includes(vector.broken.contains.match(/`(.*)`/)![1]);
+  if (!refused) throw failure("Ajv does not refuse the single `target` key of a group");
+  return { projection: { fixtureIsClean: manifestPaths().every((path) => validator("ProjectManifest")(json(path))), file: vector.broken.path, problem: vector.broken.contains, failing: true } };
+}
+
+/** 🔌️ Ports claimed by different owners, build targets the graph lacks and plugin errors the graph records. */
+function ports(ctx: AdapterContext) {
+  const vector = begin(ctx);
+  portClashesInCargo();
+  const owners = new Map<number, Set<string>>();
+  const claim = (port: number, owner: string) => owners.set(port, (owners.get(port) ?? new Set()).add(owner));
+  for (const project of vector.ports.projects) {
+    for (const [, port] of [...project.tools, ...project.targets]) claim(port, project.name);
+  }
+  const playground = vector.ports.playground;
+  for (const port of [playground.ports.react, playground.ports.wgpu, ...playground.userPorts.react, ...playground.userPorts.wgpu]) claim(port, `playground:${playground.variant}`);
+  const graph = json(graphFile);
+  const owner = graph.projects["@semio-tech/framework-os-dev"]?.targets ?? {};
+  const wanted = [`dev-${playground.variant}-react-prototype`, `dev-${playground.variant}-wgpu-prototype`, `run-${playground.variant}-native-prototype`];
+  return { projection: { claimedPorts: [...owners].filter(([, claimants]) => claimants.size > 1).map(([port]) => port).sort((a, b) => a - b), missingBuildTargets: wanted.filter((target) => !(target in owner)).length, pluginErrorReported: vector.ports.pluginError.length > 0 } };
+}
+
+/** 🚪️ The refused verbs and the usage text the dashboard states. */
+function verbs(ctx: AdapterContext) {
+  const vector = begin(ctx);
+  const table = JSON.parse(readFileSync(join(dashboard, "⌨️usage/🧪️tests/🔣️.json"), "utf8")) as { prefix: string; verbs: string[] };
+  const source = readFileSync(join(dashboard, "⌨️usage/🦀️.rs"), "utf8");
+  const reference = (name: string): string => {
+    const literal = new RegExp(`pub const ${name}: &str = ("(?:[^"\\\\]|\\\\.)*");`, "u").exec(source);
+    if (!literal) throw failure(`the usage reference ${name} is not stated as one string`);
+    return JSON.parse(literal[1]) as string;
+  };
+  const known = new Set(table.verbs.concat(["dashboard"]));
+  const refused = vector.usage.unknown.map((verb: string) => ({ verb, code: known.has(verb) ? 0 : 2 }));
+  const texts = [["en", reference("USAGE_EN")], ["de", reference("USAGE_DE")]].map(([language, help]) => ({
+    language,
+    verbsNamed: vector.usage.verbs.map((verb: string) => help.includes(`${table.prefix} ${verb}`)),
+    flagNamed: help.includes(`${table.prefix} [--language`),
+    closingNamed: language === "en" ? help.includes(vector.usage.closing) : null,
+    repeatedPrefix: help.includes(`${table.prefix} dashboard`),
+  }));
+  return { projection: { refused, usage: texts } };
+}
+
+/** ⏱️ Which axes an appliesTo scope allows and whether a command offers the axis. */
+function processAxes(ctx: AdapterContext) {
+  begin(ctx);
+  const document = JSON.parse(new TextDecoder().decode(ctx.inputBytes("shared://🎮️registry/🎯️axes.json")));
+  const manifest = validator("ProjectManifest");
+  const withScope = (scope: Json, verb = "build") => ({ metadata: { semio: { dashboard: { parameters: [{ id: "scope", kind: "text", appliesTo: scope, valueEnv: "SCOPE_VALUE" }], tools: [{ id: "subject", verb, command: ["bun", "--version"] }] } } } });
+  const scopes = (["accepted", "rejected"] as const).flatMap((set) => document[set].map((scope: Json, index: number) => {
+    const accepted = manifest(withScope(scope)) as boolean;
+    if (accepted !== (set === "accepted")) throw failure(`Ajv ${accepted ? "accepts" : "refuses"} ${JSON.stringify(scope)}`);
+    return { set, index, accepted };
+  }));
+  const effectBeyondNx = (axis: Json): boolean => Boolean(Object.keys(axis.env ?? {}).length || axis.args?.length || axis.valueEnv || axis.valueFlag || axis.valuePositional || (axis.values ?? []).some((value: Json) => Object.keys(value.env ?? {}).length || value.args?.length));
+  const cases = document.cases.map((row: Json, index: number) => {
+    const axis = row.parameter, scope = axis.appliesTo, selected = scope?.all === true || scope?.verbs?.includes(row.verb);
+    const offered = row.command === "playground" ? scope?.playground === true : row.command === "target" ? !scope || selected : Boolean(scope) && selected && effectBeyondNx(axis);
+    if (offered !== row.expected) throw failure(`axis case ${index} is ${offered ? "offered" : "withheld"} by the independent rule, the vector states ${row.expected}`);
+    return { index, offered };
+  });
+  return { projection: { scopes, cases } };
+}
+
+/** 🏷️ Project aliases fold by manifest ownership; SQLite models the folding. */
+function aliases(ctx: AdapterContext) {
+  begin(ctx);
+  const contract = JSON.parse(new TextDecoder().decode(ctx.inputBytes("shared://🎮️registry/project-aliases.json")));
+  const cases = contract.cases.map((row: Json, index: number) => {
+    const db = new Database(":memory:");
+    try {
+      db.run("CREATE TABLE projects(name TEXT PRIMARY KEY, root TEXT NOT NULL)");
+      for (const [name, directory] of contract.graph) db.run("INSERT OR REPLACE INTO projects VALUES (?,?)", [name, directory]);
+      let conflicts = 0;
+      for (const [declared, directory] of row.manifests) {
+        const first = (db.query("SELECT MIN(name) AS name FROM projects WHERE root=?").get(directory) as { name: string | null }).name;
+        const name = declared || first || (directory === "." ? "workspace" : directory.split("/").pop());
+        if (db.query("SELECT 1 AS found FROM projects WHERE name=? AND root<>?").get(name, directory)) { conflicts += 1; continue; }
+        db.run("DELETE FROM projects WHERE root=?", [directory]);
+        db.run("INSERT INTO projects VALUES (?,?)", [name, directory]);
+      }
+      const projects = (db.query("SELECT name, root FROM projects ORDER BY name").all() as { name: string; root: string }[]).map((project) => [project.name, project.root]);
+      deepStrictEqual(projects, row.expected, `aliases case ${index}`);
+      strictEqual(conflicts, row.conflicts, `aliases case ${index} conflicts`);
+      return { index, projects, conflicts };
+    } finally { db.close(); }
+  });
+  return { projection: { cases } };
+}
+
+/** 📚️ The phases and generations of the catalogue publication; SQLite models the physical manifests, the cache and the candidates. */
+function publication(ctx: AdapterContext) {
+  begin(ctx);
+  const contract = JSON.parse(new TextDecoder().decode(ctx.inputBytes("shared://🎮️registry/catalogue-publication.json")));
+  const manifests = fixture.files.filter((file) => file.path.endsWith("📋️project.json") && file.json !== undefined).map((file) => [file.path, JSON.stringify(sorted(file.json))]);
+  const graph = fixture.files.find((file) => file.path.endsWith("/canonical.json"))!.json as Json;
+  const cases = contract.cases.map((row: Json) => {
+    const db = new Database(":memory:");
+    try {
+      db.run("CREATE TABLE physical(path TEXT PRIMARY KEY, body TEXT)");
+      db.run("CREATE TABLE cached(path TEXT PRIMARY KEY, body TEXT)");
+      db.run("CREATE TABLE candidates(path TEXT PRIMARY KEY)");
+      db.run("CREATE VIEW sources AS SELECT * FROM physical WHERE path IN candidates");
+      for (const [path, body] of manifests) db.run("INSERT INTO physical VALUES (?,?)", [path, body]);
+      if (row.warm) db.run("INSERT INTO cached SELECT * FROM physical");
+      const roots = Object.values(graph.projects).map((project: any) => project.root as string);
+      for (const path of ["📋️project.json", ...roots.map((directory) => (directory === "." ? "📋️project.json" : `${directory}/📋️project.json`))]) db.run("INSERT OR IGNORE INTO candidates VALUES (?)", [path]);
+      db.run("INSERT OR IGNORE INTO candidates SELECT path FROM cached");
+      if (row.addition) db.run("INSERT OR REPLACE INTO physical VALUES (?,?)", [row.addition.path, JSON.stringify(sorted(row.addition.manifest))]);
+      const changed = !row.warm || (db.query("SELECT EXISTS(SELECT * FROM sources EXCEPT SELECT * FROM cached) OR EXISTS(SELECT * FROM cached EXCEPT SELECT * FROM sources) AS changed").get() as { changed: number }).changed === 1;
+      const discovered = (db.query("SELECT EXISTS(SELECT path FROM physical EXCEPT SELECT path FROM sources) AS found").get() as { found: number }).found;
+      const generation = Number(changed) + discovered;
+      const phases = ["known", ...(changed ? ["sources"] : []), "complete"];
+      const generations = [0, ...(changed ? [1] : []), generation];
+      deepStrictEqual(phases, row.phases, row.name);
+      deepStrictEqual(generations, row.generation, row.name);
+      strictEqual(1 + generation, row.projections, row.name);
+      strictEqual(generation === 0, row.shared, row.name);
+      return { name: row.name, phases, generation: generations, projections: 1 + generation, shared: generation === 0 };
+    } finally { db.close(); }
+  });
+  return { projection: { cases } };
+}
+
+/** 🔑️ A JSON value with its object keys in byte order, the form Python's `sort_keys` stores. */
+function sorted(value: any): any {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (value !== null && typeof value === "object") return Object.fromEntries(Object.keys(value).sort(byBytes).map((key) => [key, sorted(value[key])]));
+  return value;
+}
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "the-registry-lists-exactly-the-commands-its-sources-declare": { oracle: listing },
+    "a-selection-resolves-to-the-launch-the-declarations-state": { oracle: (ctx) => { xxhVectors(); return launches(ctx, "resolve"); } },
+    "global-axes-reach-tools-by-verb-and-nx-flags-stay-with-nx": { oracle: axesByVerb },
+    "requirements-and-compound-members-pin-parameters-and-environment": { oracle: (ctx) => launches(ctx, "pins") },
+    "playground-facts-come-from-the-catalog-row-of-the-plugin": { oracle: (ctx) => launches(ctx, "playground") },
+    "free-extra-environment-and-arguments-reach-the-launch": { oracle: (ctx) => launches(ctx, "extra") },
+    "a-selection-the-declarations-do-not-allow-is-refused-before-anything-starts": { oracle: refusals },
+    "declarations-that-break-the-schema-are-reported-with-their-file": { oracle: broken },
+    "two-services-never-claim-one-port-and-the-graph-is-whole": { oracle: ports },
+    "semio-has-only-the-dashboard-verbs": { oracle: verbs },
+    "a-process-time-limit-reaches-every-authored-command-verb": { oracle: processAxes },
+    "project-aliases-follow-manifest-ownership": { oracle: aliases },
+    "an-unchanged-catalogue-keeps-its-projection-across-discovery": { oracle: publication },
+  },
 });

@@ -1,10 +1,11 @@
 import {processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs"
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{readdirSync,readFileSync}from"node:fs";
 import{basename,join}from"node:path";
 import schema from"../🔐️custody/🧬️schema/🔣️.json"with{type:"json"};
 const P=Object.freeze(structuredClone(schema.definitions.Policy.const)),LIVENESS=Object.freeze(structuredClone(schema.definitions.Liveness.const)),M=schema.definitions.Messages.const,CLAIM=/^[a-f0-9]{24}\.json$/u,SIDE=/^([a-f0-9]{24})\.(progress|ask)\.json$/u,PHASE=/^[a-z]{1,40}$/u;
 const closed=(value,keys,what)=>{if(value===null||typeof value!=="object"||Array.isArray(value)||Object.keys(value).length!==keys.length||keys.some(key=>!Object.hasOwn(value,key)))throw Object.assign(Error("Closed "+what+" required"),{});return value;};
-const count=(value,what)=>{if(!Number.isSafeInteger(value)||value<0)throw Error("Non-negative integer required in "+what);return value;};
+const count=(value,what)=>{if(!Number.isSafeInteger(value)||value<0)throw refuseBuildV1("invalid","graph.non-negative-integer-required-in",{what:String(what)});return value;};
 const fill=(template,fields)=>template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]??""));
 const alive=(pid,startedMs)=>processRecordAliveV1(pid,startedMs);
 /** 🫀 The declared liveness of a holder: the fraction of its owners from which a stale-code read finishes, the phase that counts them and how often the work counter is sampled. */
@@ -17,19 +18,19 @@ export function rememberedDoorV1(){return remembered;}
 /** 🪪 Admits a closed holder: pid, command (cut to the declared length), start time and the sha256 of the code it runs or an empty text. */
 export function readHolderV1(value){
  closed(value,["pid","command","startedMs","digest"],"holder");
- if(!Number.isSafeInteger(value.pid)||value.pid<1||typeof value.command!=="string"||value.command.length>P.commandCharacters||typeof value.digest!=="string"||!/^(?:[a-f0-9]{64})?$/u.test(value.digest))throw Error("Closed holder required");
+ if(!Number.isSafeInteger(value.pid)||value.pid<1||typeof value.command!=="string"||value.command.length>P.commandCharacters||typeof value.digest!=="string"||!/^(?:[a-f0-9]{64})?$/u.test(value.digest))throw refuseBuildV1("invalid","graph.closed-holder-required");
  return Object.freeze({pid:value.pid,command:value.command,startedMs:count(value.startedMs,"holder"),digest:value.digest});
 }
 /** 📈 Admits a closed progress document. */
 export function readProgressV1(value){
  closed(value,["phase","done","total","advancedMs","beats","beatMs","finishDone","finishTotal"],"progress");
- if(typeof value.phase!=="string"||!PHASE.test(value.phase))throw Error("Closed progress phase required");
+ if(typeof value.phase!=="string"||!PHASE.test(value.phase))throw refuseBuildV1("invalid","graph.closed-progress-phase-required");
  return Object.freeze({phase:value.phase,done:count(value.done,"progress"),total:count(value.total,"progress"),advancedMs:count(value.advancedMs,"progress"),beats:count(value.beats,"progress"),beatMs:count(value.beatMs,"progress"),finishDone:count(value.finishDone,"progress"),finishTotal:count(value.finishTotal,"progress")});
 }
 /** 🙏 Admits a closed request to hand over. */
 export function readAskV1(value){
  closed(value,["version","reason","atMs","by"],"ask");
- if(value.version!==1||!["stalled","stale-code"].includes(value.reason))throw Error("Closed ask required");
+ if(value.version!==1||!["stalled","stale-code"].includes(value.reason))throw refuseBuildV1("invalid","graph.closed-ask-required");
  closed(value.by,["pid","digest"],"ask");
  return Object.freeze({version:1,reason:value.reason,atMs:count(value.atMs,"ask"),by:Object.freeze({pid:count(value.by.pid,"ask"),digest:String(value.by.digest)})});
 }

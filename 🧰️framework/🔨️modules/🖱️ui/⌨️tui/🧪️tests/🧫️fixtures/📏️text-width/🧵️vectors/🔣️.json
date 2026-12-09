@@ -1,0 +1,596 @@
+{
+ "truncate": [
+  {
+   "id": "cut-before-wide",
+   "text": "a\u4e16b",
+   "budget": 2,
+   "cut": "a",
+   "used": 1
+  },
+  {
+   "id": "wide-fits",
+   "text": "\u4e16",
+   "budget": 2,
+   "cut": "\u4e16",
+   "used": 2
+  },
+  {
+   "id": "emoji-vs16",
+   "text": "\ud83e\uddf0\ufe0fframework",
+   "budget": 3,
+   "cut": "\ud83e\uddf0\ufe0ff",
+   "used": 3
+  },
+  {
+   "id": "two-cell-cluster-in-one",
+   "text": "\ud83d\udda5\ufe0fx",
+   "budget": 1,
+   "cut": "",
+   "used": 0
+  },
+  {
+   "id": "combining-mark-stays",
+   "text": "e\u0301x",
+   "budget": 1,
+   "cut": "e\u0301",
+   "used": 1
+  }
+ ],
+ "elide": [
+  {
+   "id": "end-fits",
+   "text": "short",
+   "budget": 10,
+   "kind": "end",
+   "tail": 0,
+   "ellipsis": "\u2026",
+   "result": "short"
+  },
+  {
+   "id": "end-cut",
+   "text": "abcdefghij",
+   "budget": 6,
+   "kind": "end",
+   "tail": 0,
+   "ellipsis": "\u2026",
+   "result": "abcde\u2026"
+  },
+  {
+   "id": "end-one",
+   "text": "abcdefghij",
+   "budget": 1,
+   "kind": "end",
+   "tail": 0,
+   "ellipsis": "\u2026",
+   "result": "\u2026"
+  },
+  {
+   "id": "end-zero",
+   "text": "abcdefghij",
+   "budget": 0,
+   "kind": "end",
+   "tail": 0,
+   "ellipsis": "\u2026",
+   "result": ""
+  },
+  {
+   "id": "end-wide-gap",
+   "text": "\u4e16\u754c\u4e16\u754c",
+   "budget": 4,
+   "kind": "end",
+   "tail": 0,
+   "ellipsis": "\u2026",
+   "result": "\u4e16\u2026"
+  },
+  {
+   "id": "end-emoji",
+   "text": "\ud83e\uddf0\ufe0fframework",
+   "budget": 5,
+   "kind": "end",
+   "tail": 0,
+   "ellipsis": "\u2026",
+   "result": "\ud83e\uddf0\ufe0ffr\u2026"
+  },
+  {
+   "id": "start-keeps-end",
+   "text": "abcdefghij",
+   "budget": 6,
+   "kind": "start",
+   "tail": 0,
+   "ellipsis": "\u2026",
+   "result": "\u2026fghij"
+  },
+  {
+   "id": "start-emoji",
+   "text": "\ud83e\uddf0\ufe0fframework",
+   "budget": 5,
+   "kind": "start",
+   "tail": 0,
+   "ellipsis": "\u2026",
+   "result": "\u2026work"
+  },
+  {
+   "id": "middle-tail",
+   "text": "puzzle3d-react-wide",
+   "budget": 12,
+   "kind": "middle",
+   "tail": 6,
+   "ellipsis": "\u2026",
+   "result": "puzzl\u2026t-wide"
+  },
+  {
+   "id": "middle-fits",
+   "text": "short",
+   "budget": 12,
+   "kind": "middle",
+   "tail": 6,
+   "ellipsis": "\u2026",
+   "result": "short"
+  },
+  {
+   "id": "middle-long-name",
+   "text": "framework-os-dev:dev-puzzle3d-react-dev",
+   "budget": 24,
+   "kind": "middle",
+   "tail": 6,
+   "ellipsis": "\u2026",
+   "result": "framework-os-dev:\u2026ct-dev"
+  },
+  {
+   "id": "middle-tiny",
+   "text": "abcdefghij",
+   "budget": 3,
+   "kind": "middle",
+   "tail": 6,
+   "ellipsis": "\u2026",
+   "result": "a\u2026j"
+  },
+  {
+   "id": "wide-ellipsis-end",
+   "text": "abcdefghij",
+   "budget": 6,
+   "kind": "end",
+   "tail": 0,
+   "ellipsis": "...",
+   "result": "abc..."
+  },
+  {
+   "id": "wide-ellipsis-narrow",
+   "text": "abcdefghij",
+   "budget": 2,
+   "kind": "end",
+   "tail": 0,
+   "ellipsis": "...",
+   "result": ".."
+  }
+ ],
+ "window": [
+  {
+   "id": "from-start",
+   "text": "abcdef",
+   "start": 0,
+   "width": 3,
+   "visible": "abc",
+   "lead": 0
+  },
+  {
+   "id": "scrolled",
+   "text": "abcdef",
+   "start": 2,
+   "width": 3,
+   "visible": "cde",
+   "lead": 0
+  },
+  {
+   "id": "past-end",
+   "text": "abcdef",
+   "start": 9,
+   "width": 3,
+   "visible": "",
+   "lead": 0
+  },
+  {
+   "id": "two-wide",
+   "text": "a\u4e16\u754cb",
+   "start": 1,
+   "width": 4,
+   "visible": "\u4e16\u754c",
+   "lead": 0
+  },
+  {
+   "id": "half-wide-lead",
+   "text": "a\u4e16\u754cb",
+   "start": 2,
+   "width": 4,
+   "visible": "\u754cb",
+   "lead": 1
+  },
+  {
+   "id": "stops-before-wide",
+   "text": "a\u4e16\u754cb",
+   "start": 0,
+   "width": 4,
+   "visible": "a\u4e16",
+   "lead": 0
+  },
+  {
+   "id": "selector-after-emoji",
+   "text": "\ud83e\uddf0\ufe0fx",
+   "start": 1,
+   "width": 3,
+   "visible": "x",
+   "lead": 1
+  },
+  {
+   "id": "narrow-view-half",
+   "text": "a\u4e16\u754cb",
+   "start": 2,
+   "width": 3,
+   "visible": "\u754c",
+   "lead": 1
+  }
+ ],
+ "modes": [
+  {
+   "id": "platform",
+   "text": "\ud83d\udda5\ufe0fplatform",
+   "cluster": 10,
+   "scalar": 9
+  },
+  {
+   "id": "toolbox",
+   "text": "\ud83e\uddf0\ufe0fframework",
+   "cluster": 11,
+   "scalar": 11
+  },
+  {
+   "id": "repository-path",
+   "text": "\ud83e\uddf0\ufe0fframework/\ud83d\udd28\ufe0fmodules/\ud83d\udda5\ufe0fplatform/\u2328\ufe0ftui",
+   "cluster": 38,
+   "scalar": 36
+  }
+ ],
+ "boundaries": [
+  {
+   "id": "mixed",
+   "text": "a\ud83e\uddf0\ufe0fe\u0301b"
+  }
+ ],
+ "cells": [
+  {
+   "id": "column-of-clusters",
+   "width": 14,
+   "writes": [
+    {
+     "x": 0,
+     "text": "a\ud83e\uddf0\ufe0fb\ud83e\uddd1\u200d\ud83d\udcbbc\ud83c\udde8\ud83c\udded"
+    }
+   ],
+   "puts": [],
+   "row": "a\ud83e\uddf0\ufe0fb\ud83e\uddd1\u200d\ud83d\udcbbc\ud83c\udde8\ud83c\udded",
+   "widths": [
+    1,
+    2,
+    0,
+    1,
+    2,
+    0,
+    1,
+    2,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "consumed": 9
+  },
+  {
+   "id": "narrow-over-continuation",
+   "width": 6,
+   "writes": [
+    {
+     "x": 0,
+     "text": "a\u4e16b"
+    }
+   ],
+   "puts": [
+    {
+     "x": 2,
+     "ch": "x",
+     "width": 1
+    }
+   ],
+   "row": "a xb",
+   "widths": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "consumed": 4
+  },
+  {
+   "id": "narrow-over-lead",
+   "width": 6,
+   "writes": [
+    {
+     "x": 0,
+     "text": "a\u4e16b"
+    }
+   ],
+   "puts": [
+    {
+     "x": 1,
+     "ch": "y",
+     "width": 1
+    }
+   ],
+   "row": "ay b",
+   "widths": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "consumed": 4
+  },
+  {
+   "id": "wide-over-two-wide",
+   "width": 8,
+   "writes": [
+    {
+     "x": 0,
+     "text": "\u4e16\u754c"
+    },
+    {
+     "x": 1,
+     "text": "\ud83d\ude42"
+    }
+   ],
+   "puts": [],
+   "row": " \ud83d\ude42",
+   "widths": [
+    1,
+    2,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "consumed": 2
+  },
+  {
+   "id": "wide-at-last-column",
+   "width": 3,
+   "writes": [
+    {
+     "x": 2,
+     "text": "\u4e16"
+    }
+   ],
+   "puts": [
+    {
+     "x": 2,
+     "ch": "\u4e16",
+     "width": 2
+    }
+   ],
+   "row": "",
+   "widths": [
+    1,
+    1,
+    1
+   ],
+   "consumed": 0
+  },
+  {
+   "id": "clip-rect",
+   "width": 8,
+   "clip": [
+    1,
+    0,
+    5,
+    1
+   ],
+   "writes": [
+    {
+     "x": 1,
+     "text": "\ud83e\uddf0\ufe0fframework"
+    }
+   ],
+   "puts": [],
+   "row": " \ud83e\uddf0\ufe0ffra",
+   "widths": [
+    1,
+    2,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "consumed": 5
+  },
+  {
+   "id": "scalar-mode",
+   "width": 8,
+   "scalar": true,
+   "writes": [
+    {
+     "x": 0,
+     "text": "\ud83d\udda5\ufe0fx"
+    }
+   ],
+   "puts": [],
+   "row": "\ud83d\udda5x",
+   "widths": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "consumed": 2
+  }
+ ],
+ "selectors": [
+  "\ud83d\udda5",
+  "\ud83d\udda5\ufe0f",
+  "\ud83d\udda5\ufe0e",
+  "\ud83e\uddf0",
+  "\ud83e\uddf0\ufe0f",
+  "\ud83e\uddf0\ufe0e",
+  "\u2328",
+  "\u2328\ufe0f",
+  "\ud83d\udd28\ufe0f",
+  "\u2764",
+  "\u2764\ufe0f",
+  "\u261d\ufe0f",
+  "1",
+  "1\ufe0f"
+ ],
+ "boundaryTexts": [
+  "",
+  "\n",
+  "a\nb",
+  "a\r\nb\r\n",
+  "\n\n\n",
+  "\ud83d\udc69\u200d\ud83d\udcbb\nx\u0301\ny",
+  "line one\n\ud83e\uddf0\ufe0fframework\r\n\ud83c\udde8\ud83c\udded\ud83c\udde9\ud83c\uddea\ne\u0301\u0301\n",
+  "\u00e4\n\ud55c\uad6d\uc5b4\n\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\n"
+ ],
+ "atCell": [
+  {
+   "id": "cell-0",
+   "text": "a\ud83e\uddf0\ufe0fb",
+   "cell": 0,
+   "byte": 0
+  },
+  {
+   "id": "cell-1",
+   "text": "a\ud83e\uddf0\ufe0fb",
+   "cell": 1,
+   "byte": 1
+  },
+  {
+   "id": "cell-2",
+   "text": "a\ud83e\uddf0\ufe0fb",
+   "cell": 2,
+   "byte": 1
+  },
+  {
+   "id": "cell-3",
+   "text": "a\ud83e\uddf0\ufe0fb",
+   "cell": 3,
+   "byte": 8
+  },
+  {
+   "id": "cell-4",
+   "text": "a\ud83e\uddf0\ufe0fb",
+   "cell": 4,
+   "byte": 9
+  }
+ ],
+ "lengths": [
+  {
+   "id": "ascii",
+   "unit": "x",
+   "times": 4000,
+   "cells": 4000
+  },
+  {
+   "id": "emoji",
+   "unit": "\ud83e\uddf0\ufe0fframework/",
+   "times": 400,
+   "cells": 4800
+  }
+ ],
+ "diffs": [
+  {
+   "id": "vs16-widens",
+   "width": 6,
+   "height": 1,
+   "before": [
+    {
+     "x": 0,
+     "text": "\ud83d\udda5"
+    }
+   ],
+   "after": [
+    {
+     "x": 0,
+     "text": "\ud83d\udda5\ufe0f"
+    }
+   ],
+   "runs": [
+    [
+     0,
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "combining-mark",
+   "width": 6,
+   "height": 1,
+   "before": [
+    {
+     "x": 0,
+     "text": "e"
+    }
+   ],
+   "after": [
+    {
+     "x": 0,
+     "text": "e\u0301"
+    }
+   ],
+   "runs": [
+    [
+     0,
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "resized",
+   "width": 3,
+   "height": 2,
+   "afterWidth": 4,
+   "afterHeight": 3,
+   "before": [],
+   "after": [],
+   "runs": [
+    [
+     0,
+     0,
+     4
+    ],
+    [
+     1,
+     0,
+     4
+    ],
+    [
+     2,
+     0,
+     4
+    ]
+   ]
+  }
+ ]
+}

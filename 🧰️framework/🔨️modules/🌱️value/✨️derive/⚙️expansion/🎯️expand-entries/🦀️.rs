@@ -553,6 +553,8 @@ pub fn expand_from_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenS
         let path: syn::Path = syn::parse_str(path)?;
         let body = controlled_semantic_admission(quote! { #path(control) }, &container, &value_crate, true)?;
         quote! { fn default_value_controlled(control: &mut #value_crate::NativeDecodeControl<'_>) -> Result<Self, #value_crate::ValueError> { #body } }
+    } else if container.default && matches!(&input.data, Data::Struct(data) if matches!(data.fields, Fields::Named(_))) && !container.grouped && !container.transparent {
+        quote! { fn default_value_controlled(control: &mut #value_crate::NativeDecodeControl<'_>) -> Result<Self, #value_crate::ValueError> { <Self as #value_crate::FromValue>::from_value_controlled(&#value_crate::DslValue::Object(Vec::new()), control) } }
     } else { quote! {} };
     let edit_body = match &input.data {
         Data::Struct(data) if container.transparent => match &data.fields {

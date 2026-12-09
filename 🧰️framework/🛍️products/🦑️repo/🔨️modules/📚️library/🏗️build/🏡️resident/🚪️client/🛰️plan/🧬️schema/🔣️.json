@@ -19,6 +19,7 @@
     "Diagnostic": {"const": {"tailBytes": 4096, "tailCharacters": 180, "lostTailCharacters": 600, "lostExplanationCharacters": 300, "maximumCandidates": 4}},
     "TimeoutCases": {"const": [
       {"mode": "live-ceiling", "pid": 4242, "implementationCount": 2},
+      {"mode": "phase-stall", "pid": 4242, "implementationCount": 2},
       {"mode": "log-silence", "pid": null, "implementationCount": 1}
     ]},
     "Texts": {
@@ -27,6 +28,7 @@
         "en": {
           "moved": "The code on this machine changed while the graph service started; also waiting for the service of the current code ({seen} implementations seen).",
           "ceiling": "The graph service did not answer within {seconds} s on any of the {seen} implementation(s) seen while waiting.",
+          "stall": "The graph service made no progress in phase {phase} for {seconds} s while checking {seen} implementation(s).",
           "live": "The started process was still alive (PID {pid}).",
           "silence": "The graph service had no confirmed process and no startup log progress for {seconds} s while checking {seen} implementation(s).",
           "candidates": "Candidates {candidates}."
@@ -34,6 +36,7 @@
         "de": {
           "moved": "Der Code dieses Rechners hat sich beim Start des Graphdienstes geändert; es wird auch auf den Dienst des aktuellen Codes gewartet ({seen} Implementierungen gesehen).",
           "ceiling": "Der Graphdienst hat innerhalb von {seconds} s auf keiner der {seen} beim Warten gesehenen Implementierung geantwortet.",
+          "stall": "Der Graphdienst machte {seconds} s lang keinen Fortschritt in der Phase {phase} für die {seen} geprüften Implementierung(en).",
           "live": "Der gestartete Prozess lief noch (PID {pid}).",
           "silence": "Für den Graphdienst war kein laufender Prozess bestätigt. Das Startprotokoll zeigte {seconds} s lang keinen Fortschritt für die {seen} geprüften Implementierung(en).",
           "candidates": "Kandidaten {candidates}."

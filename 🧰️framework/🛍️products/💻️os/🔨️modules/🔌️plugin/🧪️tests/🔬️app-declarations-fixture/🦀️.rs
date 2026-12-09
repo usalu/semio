@@ -2,9 +2,7 @@
 use semio_plugin_decl_surface::SnapshotBuilder;
 #[cfg(test)]
 use semio_plugin_abi::ArtifactBuilder;
-#[cfg(test)]
 use semio_plugin_window_transient::built_text_to_component_tree;
-#[cfg(test)]
 use semio_plugin_decl_emission::ArtifactMutationOutcome;
 #[doc(hidden)]
 pub mod fixture {
@@ -75,7 +73,7 @@ pub const STD1_ANY_DIALECT: Dialect = Dialect { artifact_kind: "s.testkit.w1c-fi
     macro_rules! fixture_channel {
         ($snapshot:ident, $diff:ident, $mutation:ident, $leaf_owner:ident, $command:ident, $dialect:expr, $schema:literal) => {
             #[derive(::semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, Serialize, Deserialize, ::semio_framework_value_derive::ToValue, ::semio_framework_value_derive::FromValue)]
-            pub(crate) struct $snapshot {
+            pub struct $snapshot {
                 pub value: i32,
             }
             impl semio_framework_schema_composition::ArtifactCompositionFields for $snapshot {
@@ -137,27 +135,6 @@ fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSql
     }
 }
 
-            impl pack::snapshot::ArtifactNativeSnapshot for $snapshot {
-                fn decode_native_snapshot(payload: pack::snapshot::NativeSnapshotInput<'_>, control: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<Self, semio_framework_value::ValueError> {
-                    control.checkpoint()?;
-                    let text = match payload {
-                        pack::snapshot::NativeSnapshotInput::Binary(bytes) => control.borrow_text(bytes)?,
-                        pack::snapshot::NativeSnapshotInput::Text(text) => text,
-                    };
-                    if text.trim().is_empty() {
-                        return Ok(Self::default());
-                    }
-                    serde_json::from_str(text).map_err(|error| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string()))
-                }
-                fn encode_native_snapshot(&self, encoding: pack::snapshot::NativeSnapshotEncoding, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<semio_framework::io_schema::IoPayload, semio_framework_value::ValueError> {
-                    let text = serde_json::to_string(self).map_err(|error| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string()))?;
-                    match encoding {
-                        pack::snapshot::NativeSnapshotEncoding::Binary => control.copy_bytes(text.as_bytes()).map(semio_framework::io_schema::IoPayload::Binary),
-                        pack::snapshot::NativeSnapshotEncoding::Text => control.copy_text(&text).map(semio_framework::io_schema::IoPayload::Text),
-                    }
-                }
-            }
-
             impl store::os_store::serialization::ArtifactSqliteSnapshotHost for $snapshot {
                 
                 fn preflight_sqlite_snapshot_encoding(&self, _: store::sqlite_snapshot::SnapshotEncoding, control: &mut store::sqlite_snapshot::SqliteSnapshotControl<'_>) -> Result<(), semio_framework_value::ValueError> {
@@ -203,7 +180,7 @@ fn from_sqlite_database(database: &store::sqlite_snapshot::SqliteDatabase, contr
 }
 
             #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ::semio_framework_value_derive::ToValue, ::semio_framework_value_derive::FromValue)]
-            pub(crate) struct $diff {
+            pub struct $diff {
                 pub value: Option<i32>,
             }
             impl protocol::DiffAlgebra<$snapshot> for $diff {
@@ -254,7 +231,7 @@ fn from_sqlite_database(database: &store::sqlite_snapshot::SqliteDatabase, contr
             }
 
             #[derive(::semio_framework_value::RetireOwned, Clone, Copy, Debug, Default, PartialEq)]
-            pub(crate) enum $command {
+            pub enum $command {
                 #[default]
                 Noop,
             }
@@ -427,7 +404,7 @@ fn from_sqlite_database(database: &store::sqlite_snapshot::SqliteDatabase, contr
     /// fixture's stand-in "profile" rule), proving §3's payload-law hop AND the W1-C
     /// conformance decision (`Deserializer::CONFORMANCE`, not `IoDeclaration.conformance`) in
     /// one exercise.
-    pub(crate) struct StrictFromAny;
+    pub struct StrictFromAny;
     impl semio_os_kernel::io::io_mechanism::Deserializer<Std1StrictSnapshot> for StrictFromAny {
         const FROM: Dialect = STD1_ANY_DIALECT;
         const FIDELITY: semio_framework::io_schema::IoFidelity = semio_framework::io_schema::IoFidelity::Semantic;
@@ -476,7 +453,7 @@ pub fn schema_descriptor(id: &'static str) -> ::semio_framework_schema_registry:
     fn native_codecs<S, M>(schema: &str) -> NativeCodecs
     where
         S: Clone + PartialEq + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + semio_framework_value::retirement::RetireOwned + pack::snapshot::ArtifactDsl + ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + store::os_store::serialization::ArtifactSqliteSnapshotHost + 'static,
-        M: Mutation<S> + PartialEq + semio_framework_value::ToValue + semio_framework_value::FromValue + semio_framework_value::retirement::RetireOwned + Send + Sync + OpText + OpBinary + store::ArtifactCanonicalJsonTree + 'static,
+        M: Clone + protocol::ColdMutation<S> + pack::OpBinaryReceiving + Mutation<S> + PartialEq + semio_framework_value::ToValue + semio_framework_value::FromValue + semio_framework_value::retirement::RetireOwned + Send + Sync + OpText + OpBinary + store::ArtifactCanonicalJsonTree + 'static,
     {
         NativeCodecs {
             snapshot: LanguagePair { text: None, binary: None },
@@ -520,6 +497,7 @@ use semio_plugin_decl_app::MediaArtifactError;
 use semio_plugin_decl_app::MediaConsumption;
 use std::collections::HashMap;
 use super::*;
+use semio_plugin::plugin_app_close_prelude::*;
         use semio_plugin_abi::{ArtifactAnalysis, ArtifactAnalyzer, ArtifactChildren, ArtifactComposer, ArtifactComposition, ArtifactDecomposer, ArtifactDeserializer, ArtifactSerializer, Confidence, DerivedArtifactSpec, sqlite_wire};
 use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwner;
 use semio_plugin_decl_app::tool_contract::{ArtifactOwnedToolJobFactory, ArtifactReservedJob};
@@ -547,7 +525,7 @@ use semio_framework::*;
 use semio_framework::kernel::*;
         semio_framework_dispatch_macros::dyn_enum_close! {
             /// 🗃️ Closed fixture app set for every declared editor and viewer surface.
-            pub(crate) enum FixtureApps: PluginApp {
+            pub enum FixtureApps: PluginApp {
                 Std1AnyEditorApp(VcsArtifactApp<EditorApp<Std1AnyEditor>>),
                 Std1AnyViewerApp(VcsArtifactApp<ViewerApp<Std1AnyViewer>>),
                 Std1StrictEditorApp(VcsArtifactApp<EditorApp<Std1StrictEditor>>),
@@ -608,6 +586,9 @@ pub fn build_declaration() -> ArtifactDeclaration<FixtureApps> {
     //#endregion 🔖️Builders
 
     //#region 🔖️Tests
+    #[cfg(test)]
+    mod tests {
+    use super::*;
     #[semio_framework_async_macros::async_test]
     async fn ids_are_derived_from_the_dialect() {
         semio_plugin_testing_laws::artifact_app_laws::assert_subset_declaration_ids_are_derived(&build_declaration()).await;
@@ -654,7 +635,7 @@ pub fn build_declaration() -> ArtifactDeclaration<FixtureApps> {
     /// every owned schema; a schema nobody owns is refused.
     #[semio_framework_async_macros::async_test]
     async fn codec_calls_construct_no_app() {
-        fn refuse_construction(_definition: &AppDefinition, _actor: protocol::ActorId, _policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, _identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> FixtureApps {
+        fn refuse_construction(_definition: &AppDefinition, _actor: protocol::ActorId, _policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, _identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<FixtureApps, semio_framework::Fault> {
             panic!("a codec call constructed an app")
         }
         let projected = project_artifact_declarations(&[build_declaration()]).unwrap();
@@ -883,12 +864,12 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         let mut decode_callback = |_| true;
         let mut decode = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1 << 20, &mut decode_callback);
         let mut decode_owner = semio_os_kernel::io::control::NativeSnapshotDecodeOwner::new(&mut decode, owner_grant);
-        assert!((provider.export)("fixture.foreign/v1", &foreign_strict, &IoPayload::Binary(snapshot.encode_pack()), &mut control, &mut decode_owner).is_err());
+        assert!((provider.export)("fixture.foreign/v1", &foreign_strict, &IoPayload::Binary(snapshot.encode_pack()), &mut None, &mut control, &mut decode_owner).result.is_err());
         let mut encode_callback = |_| true;
         let mut encode = semio_framework_value::NativeEncodeControl::new(1 << 20, &mut encode_callback);
         let mut encode_owner = semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(&mut encode, owner_grant);
         let mut database = Some(database);
-        assert!((provider.import)("fixture.foreign/v1", &foreign_strict, &mut database, semio_framework::sqlite_snapshot::SnapshotEncoding::Binary, &mut control, &mut encode_owner).is_err());
+        assert!((provider.import)("fixture.foreign/v1", &foreign_strict, &mut database, semio_framework::sqlite_snapshot::SnapshotEncoding::Binary, &mut None, &mut control, &mut encode_owner).result.is_err());
 
         let mut missing_provider = store::artifact_codec::<Std1AnySnapshot, Std1AnyMutation>("semio.testkit.w1c-fixture.std1-any/v1");
         missing_provider.snapshot_sqlite = None;
@@ -1057,5 +1038,6 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
 }
 
     include!("⚠️refusal/🦀️.rs");
+    }
     //#endregion 🔖️Tests
 }

@@ -1,35 +1,73 @@
-/** ⚓️ Neutral text placement vectors compared with Chromium's native canvas. */
-import { launchChromium } from "../../../../🖱️ui/🧪️tests/🌐️chromium-launch/🟦️.ts";
-import { expect, test } from "vitest";
+/** ⚓️ Adapter of the text alignment case: the scene painter is the subject, the native 2D canvas of Chromium driven through Playwright is the oracle; both project a digest of the pixels they paint.
+ * @see ./🥒️.feature
+ * @see https://playwright.dev/docs/api/class-browsertype#browser-type-launch */
+import { type AdapterContext, defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { build } from "esbuild";
 import { resolve } from "node:path";
-import fixture from "../🧫️fixtures/⚓️alignment/🔣️.json";
 
-test("scene text placement matches native canvas pixels", async () => {
-  const bundle = await build({ entryPoints: [resolve(import.meta.dirname, "../../../🟦️.ts")], bundle: true, write: false, format: "iife", globalName: "drawing", platform: "browser", define: { "import.meta.vitest": "false" } });
-  const browser = await launchChromium();
+type Vector = { anchor: string; baseline: string; text: string; font?: string };
+
+const VECTORS = "shared://⚓️alignment/🔣️.json";
+const WIDTH = 180;
+const HEIGHT = 100;
+
+const vectorOf = (ctx: AdapterContext, index: number): Vector => (JSON.parse(new TextDecoder().decode(ctx.inputBytes(VECTORS))) as { cases: Vector[] }).cases[index]!;
+
+async function painted(vector: Vector, role: "subject" | "oracle"): Promise<{ digest: string; inked: number }> {
+  const { chromium } = await import("playwright");
+  const bundle = role === "subject" ? await build({ entryPoints: [resolve(import.meta.dirname, "../../../🟦️.ts")], bundle: true, write: false, format: "iife", globalName: "drawing", platform: "browser", define: { "import.meta.vitest": "false" } }) : null;
+  const browser = await chromium.launch({ headless: true, channel: "chromium" });
   try {
     const page = await browser.newPage();
-    await page.addScriptTag({ content: bundle.outputFiles![0]!.text });
-    const matches = await page.evaluate((cases) => {
-      const draw = (globalThis as unknown as { drawing: { paintDrawingScene: (context: CanvasRenderingContext2D, scene: unknown) => void } }).drawing;
-      return cases.map((entry) => {
-        const canvases = [document.createElement("canvas"), document.createElement("canvas")];
-        for (const canvas of canvases) { canvas.width = 180; canvas.height = 100; }
-        const actual = canvases[0]!.getContext("2d")!, reference = canvases[1]!.getContext("2d")!;
-        draw.paintDrawingScene(actual, { width: 180, height: 100, nodes: [{ transform: [1, 0, 0, 1, 4, 3], node: { kind: "text", x: 90, y: 45, content: entry.text, size: 16, anchor: entry.anchor, baseline: entry.baseline, ...("font" in entry ? { font: entry.font } : {}) }, fill: { kind: "solid", color: [0.2, 0.4, 0.6, 1] } }] });
-        reference.translate(4, 3);
-        reference.font = `16px ${"font" in entry ? entry.font : "sans-serif"}`;
-        reference.textAlign = entry.anchor === "middle" ? "center" : entry.anchor === "end" ? "right" : "left";
-        reference.textBaseline = entry.baseline as CanvasTextBaseline;
-        reference.fillStyle = "rgba(51,102,153,1)";
-        entry.text.split("\n").forEach((line, index) => reference.fillText(line, 90, 45 + index * 16 * 1.2));
-        const a = actual.getImageData(0, 0, 180, 100).data, b = reference.getImageData(0, 0, 180, 100).data;
-        return a.every((value, index) => value === b[index]);
-      });
-    }, fixture.cases);
-    expect(matches).toEqual(fixture.cases.map(() => true));
+    if (bundle !== null) await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+    return await page.evaluate(
+      ({ entry, mode, width, height }) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d")!;
+        if (mode === "subject") {
+          const draw = (globalThis as unknown as { drawing: { paintDrawingScene: (context: CanvasRenderingContext2D, scene: unknown) => void } }).drawing;
+          draw.paintDrawingScene(context, { width, height, nodes: [{ transform: [1, 0, 0, 1, 4, 3], node: { kind: "text", x: 90, y: 45, content: entry.text, size: 16, anchor: entry.anchor, baseline: entry.baseline, ...(entry.font === undefined ? {} : { font: entry.font }) }, fill: { kind: "solid", color: [0.2, 0.4, 0.6, 1] } }] });
+        } else {
+          context.translate(4, 3);
+          context.font = `16px ${entry.font ?? "sans-serif"}`;
+          context.textAlign = entry.anchor === "middle" ? "center" : entry.anchor === "end" ? "right" : "left";
+          context.textBaseline = entry.baseline as CanvasTextBaseline;
+          context.fillStyle = "rgba(51,102,153,1)";
+          entry.text.split("\n").forEach((line, index) => context.fillText(line, 90, 45 + index * 16 * 1.2));
+        }
+        const data = context.getImageData(0, 0, width, height).data;
+        let high = 0xdeadbeef;
+        let low = 0x41c6ce57;
+        let inked = 0;
+        for (let index = 0; index < data.length; index += 1) {
+          high = Math.imul(high ^ data[index]!, 2654435761);
+          low = Math.imul(low ^ data[index]!, 1597334677);
+          if (index % 4 === 3 && data[index]! > 0) inked += 1;
+        }
+        high = Math.imul(high ^ (high >>> 16), 2246822507) ^ Math.imul(low ^ (low >>> 13), 3266489909);
+        low = Math.imul(low ^ (low >>> 16), 2246822507) ^ Math.imul(high ^ (high >>> 13), 3266489909);
+        return { digest: `${(high >>> 0).toString(16).padStart(8, "0")}${(low >>> 0).toString(16).padStart(8, "0")}`, inked };
+      },
+      { entry: vector, mode: role, width: WIDTH, height: HEIGHT },
+    );
   } finally {
     await browser.close();
   }
-}, 30000);
+}
+
+const rows: Readonly<Record<string, number>> = { "placement-start-alphabetic": 0, "placement-middle-middle": 1, "placement-end-top": 2, "placement-middle-bottom": 3, "authored-fonts-monospace": 4, "authored-fonts-serif": 5 };
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: Object.fromEntries(
+    Object.entries(rows).map(([id, index]) => [
+      id,
+      {
+        subject: async (ctx: AdapterContext) => ({ projection: await painted(vectorOf(ctx, index), "subject") }),
+        oracle: async (ctx: AdapterContext) => ({ projection: await painted(vectorOf(ctx, index), "oracle") }),
+      },
+    ]),
+  ),
+});

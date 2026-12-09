@@ -8,6 +8,8 @@
   "exact": "--exact"
  },
  "discovery": ["tools", "exec", "--light", "cargo", "--", "metadata", "--format-version=1", "--no-deps", "--offline", "--locked"],
+ "rootManifest": "Cargo.toml",
+ "manifestArgument": "--manifest-path",
  "estimate": { "class": "test-rust", "floorMegabytes": 1024, "limitMegabytes": 1536 },
  "merged": { "directory": "test-rust", "retainMinutes": 120 },
  "patterns": {

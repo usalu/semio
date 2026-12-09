@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "code": "unknown_session", "message": "x", "en": "that task no longer exists", "de": "Diese Aufgabe gibt es nicht mehr" },
+    { "code": "not_running", "message": "x", "en": "that task is not running", "de": "Diese Aufgabe läuft nicht" },
+    { "code": "hello_required", "message": "x", "en": "the daemon expects a greeting first", "de": "Der Dienst erwartet zuerst eine Begrüßung" },
+    { "code": "decode", "message": "x", "en": "the daemon could not read a request", "de": "Der Dienst konnte eine Anfrage nicht lesen" },
+    { "code": "invalid", "message": "bad", "en": "the daemon refused an invalid request: bad", "de": "Der Dienst lehnt eine ungültige Anfrage ab: bad" }
+  ]
+}

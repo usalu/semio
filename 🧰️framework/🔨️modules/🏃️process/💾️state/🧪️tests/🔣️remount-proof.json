@@ -1,0 +1,8 @@
+[
+ {"name":"verified earlier boot","boot":"new","state":"mounted","receipt":true,"backing":true,"parent":true,"accepted":true},
+ {"name":"same boot refuses","boot":"old","state":"mounted","receipt":true,"backing":true,"parent":true,"accepted":false},
+ {"name":"inactive child refuses","boot":"new","state":"inactive","receipt":true,"backing":true,"parent":true,"accepted":false},
+ {"name":"receipt change refuses","boot":"new","state":"mounted","receipt":false,"backing":true,"parent":true,"accepted":false},
+ {"name":"backing substitution refuses","boot":"new","state":"mounted","receipt":true,"backing":false,"parent":true,"accepted":false},
+ {"name":"foreign parent refuses","boot":"new","state":"mounted","receipt":true,"backing":true,"parent":false,"accepted":false}
+]

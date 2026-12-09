@@ -10,6 +10,14 @@
     { "name": "yield signal", "hostBoundGrew": false, "yielding": true, "executingUs": 0, "open": false },
     { "name": "clock lost", "hostBoundGrew": false, "yielding": false, "executingUs": null, "open": false }
   ],
+  "intentRepeat": [
+    { "name": "progressed inside the slice", "progressed": true, "outputCollected": false, "yielding": false, "executingUs": 100, "repeats": true },
+    { "name": "no progress parks the turn", "progressed": false, "outputCollected": false, "yielding": false, "executingUs": 100, "repeats": false },
+    { "name": "collected output goes to the host", "progressed": true, "outputCollected": true, "yielding": false, "executingUs": 100, "repeats": false },
+    { "name": "yield signal", "progressed": true, "outputCollected": false, "yielding": true, "executingUs": 100, "repeats": false },
+    { "name": "slice over", "progressed": true, "outputCollected": false, "yielding": false, "executingUs": 8000, "repeats": false },
+    { "name": "clock lost", "progressed": true, "outputCollected": false, "yielding": false, "executingUs": null, "repeats": false }
+  ],
   "opening": [
     {"name":"advanced twice and captured once","steps":[
       {"paid":1,"ready":false,"cancelled":false,"yielding":false,"elapsedUs":1},

@@ -250,7 +250,6 @@ fn flow_operation_fields(operation: u16) -> &'static [(&'static str, FlowArgumen
 pub trait FlowActionState {
     fn retained_receipt(&self)->Option<RetainedCloneProgress>{None}
     fn work_receipt(&self)->Option<usize>{None}
-    #[cfg(test)]
     fn operation(&self) -> u16;
     fn advance(&mut self, domain: &mut FlowDomainAdapter, arguments: &FlowArguments, budget: AbiWorkBudget) -> FlowFeatureStep;
     fn advance_on_original_caller(&mut self,_:&mut FlowDomainAdapter,_:&FlowArguments,_:&mut semio_framework_job::StepContext<'_>)->FlowFeatureStep{FlowFeatureStep::Failed(FlowFailure::from_value(AbiErrorCode::NoCredit,semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"Flow action has no original caller producer")))}

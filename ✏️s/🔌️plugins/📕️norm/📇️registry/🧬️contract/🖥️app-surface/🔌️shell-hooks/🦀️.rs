@@ -141,13 +141,13 @@ fn shell_node(key: String, node: AriaNode, depth: usize) -> ShellAccessibleNode 
 }
 
 fn variant_of(app_id: &str) -> Option<&'static str> {
-    VARIANTS.into_iter().find(|variant| app_id.contains(variant))
+    VARIANTS.into_iter().find(|variant| app_id.contains(variant)).or_else(|| crate::registered_workspace_variant(app_id))
 }
 
 /// 🪟️ The artifact variant a window id belongs to (`norm-en1993-viewport-2` is `en1993`).
 pub fn variant_of_window(window_id: &str) -> Option<&'static str> {
     let mut parts = window_id.split('-');
-    (parts.next() == Some("norm")).then(|| parts.next()).flatten().and_then(|variant| VARIANTS.into_iter().find(|candidate| *candidate == variant))
+    (parts.next() == Some("norm")).then(|| parts.next()).flatten().and_then(|variant| VARIANTS.into_iter().find(|candidate| *candidate == variant)).or_else(|| crate::registered_workspace_variant_of_window(window_id))
 }
 
 /// 🎯️ The window kind id of `region` for the open artifact: the variant comes from the window `scope` the key or the menu happened in, else from the app of the last layout choice.
@@ -202,7 +202,8 @@ impl PluginShellHooks for NormShellHooks {
         let german = request.lang == "de";
         let sheet = view.sheet.filter(|_| !viewer).map(|spec| ShellBottomSheet { label: (if german { "Eigenschaften" } else { "Properties" }).to_owned(), state: sheet_state(spec.state), height: spec.height, min_handle_px: spec.min_handle_px });
         *CURRENT_SHEET.lock().unwrap_or_else(PoisonError::into_inner) = sheet.clone();
-        Some(ShellLayoutChoice { layout_id: view.layout_id, layout, sheet })
+        let (layout_id, layout) = crate::workspace_layout_choice(variant, viewer, &request.mode_id, view.class).unwrap_or((view.layout_id, layout));
+        Some(ShellLayoutChoice { layout_id, layout, sheet })
     }
 
     fn prefs_key(&self) -> Option<String> {

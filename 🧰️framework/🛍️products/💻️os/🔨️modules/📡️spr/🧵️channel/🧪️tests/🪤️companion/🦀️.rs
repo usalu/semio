@@ -8,6 +8,10 @@ use semio_framework_value_testing_allocator as _;
 pub use semio_os_channel::*;
 use protocol::wire::command_ingress::{FixedCommandPage, CommandPageSet, PagedCommand, COMMAND_PAGE_MAXIMUM_BYTES, INVOCATION_RESULT_PACK_MAXIMUM_BYTES};
 
+#[allow(dead_code)]
+#[path = "../../../../🏪️store/📜️space-history/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🪙️close/🦀️.rs"]
+pub(crate) mod original_close;
+
 #[path = "../🔬️unit/🦀️.rs"]
 mod tests;
 

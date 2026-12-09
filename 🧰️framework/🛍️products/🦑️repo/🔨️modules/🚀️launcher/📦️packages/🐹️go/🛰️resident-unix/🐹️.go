@@ -11,6 +11,7 @@
 package launcher
 
 import (
+	"errors"
 	"io"
 	"net"
 	"os"
@@ -53,6 +54,11 @@ func openProtectedAuthorityFile(path string) (*os.File, error) {
 		return nil, err
 	}
 	return os.NewFile(uintptr(fd), path), nil
+}
+
+// 🔐️residentPipeProbe has no pipe to dial on a Unix host.
+func residentPipeProbe(string) (PipeReport, error) {
+	return PipeReport{}, errors.New("the service pipe is a Windows endpoint")
 }
 
 // #endregion 🛰️ResidentUnix

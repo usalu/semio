@@ -41,7 +41,7 @@ test("a verified move on the volume re-binds the original image and nothing else
    expect({...written,ancestry:authored.ancestry},row.name).toEqual(authored);expect(lstatSync(receipt).mode&0o777,row.name).toBe(0o600);expect(lstatSync(image).ino,row.name).toBe(backing.ino);expect(readdirSync(directory).sort(),row.name).toEqual(["fixed.dmg","image.json","m"]);
    boot.requireNativeImageAncestryBindingV1({published:written.ancestry,current:boot.readNativeImageAncestryV1(directory)});
    const again=call();expect(again.status,row.name).toBe("current");expect(readFileSync(receipt,"utf8"),row.name).toBe(JSON.stringify(written)+"\n");
-   if(row.fault==="none"){copyFileSync(image,image+".copy");renameSync(image+".copy",image);expect(call,row.name).toThrow("Original Native image backing required");}
+   if(row.fault==="none"){copyFileSync(image,image+".copy");renameSync(image+".copy",image);expect(call,row.name).toThrow("original-native-image-backing-required");}
   }finally{rmSync(area,{recursive:true,force:true});}}}
  finally{database.close();}
 });
@@ -63,7 +63,7 @@ test("an inspected image binds again only through a relocation hint of its own m
    boot.admitNativeImageRelocationV1(directory);
    if(mode==="hint"){bound();expect({...JSON.parse(readFileSync(receipt,"utf8")),ancestry:authored.ancestry},label).toEqual(authored);boot.admitNativeImageRelocationV1(directory);bound();}
    else{expect(bound,label).toThrow("Original Native image ancestry changed");expect(readFileSync(receipt,"utf8"),label).toBe(JSON.stringify(authored)+"\n");}
-   expect(()=>boot.recordNativeImageRelocationV1({directory:home,movedFrom:newWork,movedTo:newWork}),label).toThrow("Exact Native ancestry relocation scope required");
-   expect(()=>boot.recordNativeImageRelocationV1({directory:area,movedFrom:oldWork,movedTo:newWork}),label).toThrow("Exact Native ancestry relocation scope required");
+   expect(()=>boot.recordNativeImageRelocationV1({directory:home,movedFrom:newWork,movedTo:newWork}),label).toThrow("exact-native-ancestry-relocation-scope-required");
+   expect(()=>boot.recordNativeImageRelocationV1({directory:area,movedFrom:oldWork,movedTo:newWork}),label).toThrow("exact-native-ancestry-relocation-scope-required");
   }finally{rmSync(area,{recursive:true,force:true});}}
 });

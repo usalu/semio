@@ -21,8 +21,8 @@ pub fn definition() -> WindowKindDefinition {
 
 //#region 🔖️Render
 /// 📈️ Every diagram of the document.
-pub fn render(document: &En1994Snapshot, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    let report = semio_s_artifact_norm_en1994_inferences::live::report(document);
+pub fn render(document: &En1994Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let report = semio_s_artifact_norm_en1994_inferences::live::report(document, request);
     let shown = memo_diagrams("en1994", document, &report, "\u{0}", || diagrams(document, &report, None));
     render_diagrams(BODY_DIAGRAMS, &shown, &DiagramsWindowSpec::default(), windows, locale)
 }

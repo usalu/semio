@@ -47,9 +47,9 @@ export function registerResidentNativeMetadataRouterTests(): void {
       let router: ScriptRouter | undefined, active = 0, refuse = false;
       const calls: unknown[][] = [], events: string[] = [];
       const dependencies = {
-        BundleScript, ScriptRouter, resolve, readCargoTestPolicyV1: (environment:unknown) => {expect(environment).toBe(process.env);return {version:1};}, buildBudgetMs: buildBudgetMs,
+        BundleScript, ScriptRouter, resolve, buildBudgetMs: buildBudgetMs,
         runScriptMain: async (value: ScriptRouter, ...rest: unknown[]) => { expect(rest).toEqual([]); router = value; },
-        runCargoTestsV1: async (...args: unknown[]) => { calls.push(args); },
+        runNativeCargoTestsV1: async (...args: unknown[]) => { calls.push(args); },
         runBudgetedTestCommand: async (command: string, args: string[], options: { cwd: string; budgetMs: number; env?: NodeJS.ProcessEnv }) => {
           expect(++active).toBe(1); calls.push([command, args, options]); events.push("start:" + args.at(-1));
           await Promise.resolve(); active--; events.push("end:" + args.at(-1));

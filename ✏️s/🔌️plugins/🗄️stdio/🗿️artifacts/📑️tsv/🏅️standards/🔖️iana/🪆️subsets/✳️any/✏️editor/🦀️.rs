@@ -583,6 +583,11 @@ impl ArtifactEditor for TsvEditor {
                 &semio_plugin::TreeWindows::for_body(view_state, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY),
             )
             .map(semio_plugin::built_to_component_tree),
+            semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_source(
+                doc,
+                view_state.locale
+            )
+            .map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -631,7 +636,7 @@ pub fn create_tsv_editor() -> semio_plugin::AppDefinition {
         .mode_def(edit::definition())
         .default_mode_id(edit::TSV_EDIT_MODE_ID)
         .window_kind_def(main::definition())
-        .window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition())
+        .window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition()).window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_source_window_definition())
         .default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID))
         .command(semio_s_artifact_stdio_contract::set_active_example_command())
         .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))

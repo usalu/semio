@@ -4,27 +4,47 @@
     "originalMaximum": 86400000,
     "expectedMaximum": 21600000,
     "ancestorMaximum": 86400000,
-    "effectiveMaximum": 21600000
+    "effectiveMaximum": 21600000,
+    "mode": "prototype"
   },
   {
     "scope": "production",
     "originalMaximum": 86400000,
     "expectedMaximum": 86400000,
     "ancestorMaximum": 86400000,
-    "effectiveMaximum": 86400000
+    "effectiveMaximum": 86400000,
+    "mode": "prototype"
   },
   {
     "scope": "production",
     "originalMaximum": 14400000,
     "expectedMaximum": 14400000,
     "ancestorMaximum": 86400000,
-    "effectiveMaximum": 14400000
+    "effectiveMaximum": 14400000,
+    "mode": "prototype"
   },
   {
     "scope": "production",
     "originalMaximum": 86400000,
     "expectedMaximum": 86400000,
     "ancestorMaximum": 10800000,
-    "effectiveMaximum": 10800000
+    "effectiveMaximum": 10800000,
+    "mode": "prototype"
+  },
+  {
+    "scope": "production",
+    "mode": "release",
+    "originalMaximum": 14400000,
+    "expectedMaximum": 86400000,
+    "ancestorMaximum": 86400000,
+    "effectiveMaximum": 86400000
+  },
+  {
+    "scope": "preparation",
+    "mode": "release",
+    "originalMaximum": 14400000,
+    "expectedMaximum": 21600000,
+    "ancestorMaximum": 86400000,
+    "effectiveMaximum": 21600000
   }
 ]

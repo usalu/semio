@@ -57,7 +57,7 @@ export interface TransformImage { layerId: string; operation: "rotateClockwise" 
  * straight-alpha sRGB colour (four channels 0..1). */
 export interface FillSelection { layerId: string; target: "pixels" | "mask"; color: [number, number, number, number]; selection: RasterSelectionSpan[] | null }
 /** 🔲 One rectangle of RGBA8 samples (`width × height × 4` bytes, row-major) written at `(x, y)` of a layer's pixels or mask image. */
-export interface WritePixelRegion { layerId: string; target: "pixels" | "mask"; x: number; y: number; width: number; height: number; samples: number[] }
+export interface WritePixelRegion { layerId: string; target: "pixels" | "mask"; x: number; y: number; width: number; height: number; samples: Uint8Array }
 /** 🧮️ The longest side a transformed image may have, as the Rust leaf and the payload schema bound it. */
 export const RASTER_IMAGE_MAXIMUM_SIDE = 16384;
 /** 🧮️ The most points one stroke carries, as the Rust leaf and the payload schema bound it. */

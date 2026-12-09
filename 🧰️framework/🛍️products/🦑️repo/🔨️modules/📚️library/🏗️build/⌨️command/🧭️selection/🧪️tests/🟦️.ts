@@ -1,6 +1,7 @@
 import{test,expect}from"bun:test";
 import{Database}from"bun:sqlite";
-import{defaultBuildRoutesV1,repositoryCommandKernelV1,repositoryCommandMemoryCappedV1}from"../🟦️.ts";
+import{tmpdir}from"node:os";
+import{defaultBuildRoutesV1,repositoryCommandReadsGraphV1,repositoryCommandKernelV1,repositoryCommandKernelKeyV1,repositoryCommandMemoryCappedV1}from"../🟦️.ts";
 import operations from "../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import fixture from"./🔣️.json";
 
@@ -8,7 +9,7 @@ test("the memory cap of a command process follows the fixture table and an indep
  const db=new Database(":memory:");
  try{
   for(const row of fixture.cases){
-   const kind=repositoryCommandKernelV1(row.args,{}).kind,verb=row.args[0]!,model=db.query("select ((?1 in ('runtime','task','graph-current','graph-pinned') and ?2 not in ('tools','reset','remote-execution','leases','doctor','capacity','fleet','scheduler','test-file','typecheck','land','limits')) or ?1 in ('cargo','cache','cache-ledger')) as capped").get(kind,verb)as{capped:number};
+   const kind=repositoryCommandKernelV1(row.args,{}).kind,verb=row.args[0]!,model=db.query("select ((?1 in ('runtime','task','graph-current','graph-pinned') and ?2 not in ('tools','reset','remote-execution','leases','doctor','capacity','fleet','scheduler','test-file','typecheck','land','limits')) or ?1 in ('cache','cache-ledger')) as capped").get(kind,verb)as{capped:number};
    expect(repositoryCommandMemoryCappedV1(row.args,{}),row.args.join(" ")).toBe(row.capped);
    expect(Boolean(model.capped),row.args.join(" ")).toBe(row.capped);
   }
@@ -74,4 +75,18 @@ test("the public inventory exposes the bootstrap each backend requires",()=>{
    expect(row.toolRequirements,row.operation).toEqual(model.overrides===null?undefined:JSON.parse(model.overrides));
   }
  }finally{db.close();}
+});
+
+test("a kernel is keyed by one repository-relative path that the pinning door and the looking-up command share, whatever the working directory of the process",()=>{
+ const kernel=repositoryCommandKernelV1(["cache","status"],{}),key=repositoryCommandKernelKeyV1(kernel.entry),root=kernel.entry.slice(0,kernel.entry.length-key.length);
+ expect(key.startsWith("..")).toBe(false);expect(key.endsWith("/💾️cache/📋️ledger/🟦️.ts")).toBe(true);expect(root.endsWith("/")).toBe(true);
+ const cwd=process.cwd();try{process.chdir(tmpdir());expect(repositoryCommandKernelKeyV1(repositoryCommandKernelV1(["cache","status"],{}).entry)).toBe(key);}finally{process.chdir(cwd);}
+ for(const row of fixture.cases)expect(repositoryCommandKernelKeyV1(repositoryCommandKernelV1(row.args,{}).entry).startsWith(".."),row.args.join(" ")).toBe(false);
+});
+
+test("doctor is a native runtime verb that needs no dependencies and plans no graph, so the runtime kernel refuses it instead of loading a planned graph",()=>{
+ const row=operations.operations.find(row=>row.name==="doctor")!;
+ expect([row.kernel,row.requires,row.nativeHandlers]).toEqual(["runtime","none",["doctor::try_run","build_queries::show_fast_build_query"]]);
+ for(const args of [["doctor"],["doctor","--only=dependencies"],["doctor","--facts"]])expect(repositoryCommandReadsGraphV1(args,{}),args.join(" ")).toBe(false);
+ expect(repositoryCommandReadsGraphV1(["run","repo-task-scope:test"],{})).toBe(true);
 });

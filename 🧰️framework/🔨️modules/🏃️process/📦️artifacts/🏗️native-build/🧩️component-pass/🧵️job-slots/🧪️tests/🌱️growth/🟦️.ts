@@ -35,6 +35,31 @@ test("Law: the wait for a growing grant is bounded and then the pass runs alone 
  expect(jobs.describeLocalComponentJobsV1("alone",{pass:"p",peak:1638,required:3757,reason:"local-alone"})).toMatch(/runs alone now.*Wächter/su);
 });
 
+test("Law: a grant that cannot carry its own controller keeps polling for a wider one past the bound instead of running alone and refusing",async()=>{
+ let reads=0;const events:jobs.LocalJobEventV1[]=[],routes:jobs.PassJobSlotV1[]=[];let clock=0;
+ const memory=new jobs.ParentComponentMemoryV1(768,1703,{ceilingMegabytes:16000,waitMilliseconds:5000,refresh:()=>++reads>=30?9000:768,declare:()=>undefined});
+ await jobs.runPassesInJobSlotsV1([pass],{jobs:1,check:()=>undefined,parentMemory:memory,local:{maximum:1,peak:()=>3757,floorMegabytes:0,sample,pollMilliseconds:1,now:()=>clock+=1000,progressMilliseconds:1000,report:(_pass,event)=>events.push(event)},run:async(_pass,slot)=>{routes.push(slot);}});
+ expect(routes).toEqual(["local"]);
+ expect(events.filter(event=>event.kind==="alone")).toEqual([]);
+ expect(events.filter(event=>event.kind==="waiting").length).toBeGreaterThan(5);
+ expect(memory.allowanceMegabytes).toBe(9000);
+});
+
+test("Law: a grant that cannot carry its own controller queues a wider one past every timed out wait and runs once it is booked",async()=>{
+ let asked=0;const routes:jobs.PassJobSlotV1[]=[];
+ const memory=new jobs.ParentComponentMemoryV1(768,1703,{ceilingMegabytes:16000,waitMilliseconds:5000,refresh:()=>undefined,declare:()=>undefined,acquire:async extra=>++asked<4?{reason:"timeout" as const}:{release:()=>undefined,megabytes:extra}});
+ await jobs.runPassesInJobSlotsV1([pass],{jobs:1,check:()=>undefined,parentMemory:memory,local:{maximum:1,peak:()=>3757,floorMegabytes:0,sample,pollMilliseconds:1},run:async(_pass,slot)=>{routes.push(slot);}});
+ expect(asked).toBe(4);
+ expect(routes).toEqual(["local"]);
+});
+
+test("Law: a grant that cannot carry its own controller is refused when no wider grant is queued at all",async()=>{
+ let asked=0;
+ const memory=new jobs.ParentComponentMemoryV1(768,1703,{ceilingMegabytes:16000,waitMilliseconds:5000,refresh:()=>undefined,declare:()=>undefined,acquire:async()=>{asked++;return undefined;}});
+ await expect(run(memory).work).rejects.toMatchObject({name:"ParentComponentMemoryRequiredErrorV1",allowanceMegabytes:768});
+ expect(asked).toBe(1);
+});
+
 test("Law: cancelling retires the wait for a growing grant",async()=>{
  const controller=new AbortController(),reason=new Error("cancel the grant wait"),memory=new jobs.ParentComponentMemoryV1(1638,0,{ceilingMegabytes:8190,waitMilliseconds:600000,refresh:()=>1638,declare:()=>undefined});
  let checks=0;
@@ -74,6 +99,6 @@ test("a parent rebook changes only the supplementary grant actually needed",asyn
 test("an underfunded supplementary answer is retired and refused",async()=>{
  let retired=0;
  const memory=new jobs.ParentComponentMemoryV1(768,544,{ceilingMegabytes:10000,waitMilliseconds:1000,refresh:()=>768,declare:()=>{},acquire:async()=>({megabytes:1,release:()=>{retired++;}})});
- await expect(memory.acquire(3584)).rejects.toThrow("does not cover");
+ await expect(memory.acquire(3584)).rejects.toThrow("does-not-cover");
  expect(retired).toBe(1);expect(memory.allowanceMegabytes).toBe(768);
 });

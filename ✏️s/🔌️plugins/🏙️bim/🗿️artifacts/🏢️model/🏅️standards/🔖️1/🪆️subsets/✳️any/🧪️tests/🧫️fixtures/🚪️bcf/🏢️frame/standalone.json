@@ -1,0 +1,26 @@
+{
+  "issues": {
+    "Already a UUID": {
+      "comments": [],
+      "selection": 0,
+      "isolate": 0
+    },
+    "Beam through the wall": {
+      "comments": [
+        "Thanks.",
+        "Will check."
+      ],
+      "selection": 0,
+      "isolate": 0
+    },
+    "Duct needs a sleeve": {
+      "comments": [],
+      "selection": 0,
+      "isolate": 0
+    }
+  },
+  "warnings": [
+    "3 selected component(s) name no element of the model and were dropped.",
+    "1 isolated component(s) name no element of the model and were dropped."
+  ]
+}

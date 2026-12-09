@@ -13,7 +13,7 @@ fn render_root(catalogue: &Value, alternatives: &str, language: &str) -> String 
     let mut lines = vec![
         format!("repo - {}", label("tagline")), String::new(), format!("{}:", label("usage")),
         format!("  repo [--tool={alternatives}] <command> [{}] [-- <arguments>]", label("options").to_lowercase()),
-        format!("  repo <command> --help [--lang={languages}]"), String::new(), format!("{}:", label("commands"))
+        format!("  repo <command> --help [--language={languages}]"), String::new(), format!("{}:", label("commands"))
     ];
     let operations = rows(&catalogue["operations"]);
     summary_table(&mut lines, operations, language);
@@ -81,7 +81,7 @@ fn write_flag_dispatch(pages: &mut String, flags: &[Value]) {
 
 /// 🧾️ Writes localized root pages, request metadata and one descriptor per operation.
 pub fn write(out: &Path, command_tree: &str, launcher_registry: &str) {
-    const CATALOGUE: &str = include_str!("../../../../📚️library/🏗️build/⚙️operations/🔣️catalog.json");
+    const CATALOGUE: &str = include_str!("../../../../📚️library/🏗️build/⚙️operations/📖️help/🗜️runtime/🔣️.json");
     const BACKENDS: &str = include_str!("../../../../📚️library/🏗️build/🔌️backends/📋️registry/🔣️.json");
     let backends: Value = serde_json::from_str(BACKENDS).expect("parse backend registry");
     let alternatives = rows(&backends["backends"]).iter().map(|row| string(&row["id"])).collect::<Vec<_>>().join("|");
@@ -99,11 +99,7 @@ pub fn write(out: &Path, command_tree: &str, launcher_registry: &str) {
     pages.push_str("fn operation_help(name: &str) -> Option<&'static str> {\n    match name {\n");
     for operation in operations {
         let name = string(&operation["name"]);
-        let mut page = serde_json::Map::new();
-        for field in ["name","synopsis","flags","examples","summary","subcommands","notes"] {
-            if let Some(value) = operation.get(field) { page.insert(field.into(), value.clone()); }
-        }
-        let text = Value::Object(page).to_string();
+        let text = operation.to_string();
         writeln!(pages, "        {name:?} => Some({text:?}),").unwrap();
     }
     pages.push_str("        _ => None,\n    }\n}\n");

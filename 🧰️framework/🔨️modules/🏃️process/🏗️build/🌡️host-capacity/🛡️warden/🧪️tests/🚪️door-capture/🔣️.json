@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "front door of a light command without a grant",
+      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo typecheck --language=en",
+      "unadmitted": false
+    },
+    {
+      "name": "a bare role without a repo command is no light door",
+      "command": "/x/bun --eval source --semio-role=door",
+      "unadmitted": true
+    },
+    {
+      "name": "any other bun eval without a grant",
+      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=worker repo typecheck",
+      "unadmitted": true
+    },
+    {
+      "name": "a word that only contains the role",
+      "command": "/x/bun --eval x --semio-role=doorway",
+      "unadmitted": true
+    },
+    {
+      "name": "front door of a heavy command (cargo) is admitted first and stays subject to the claim",
+      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo cargo --store=shared -- test -p x",
+      "unadmitted": true
+    },
+    {
+      "name": "front door of the test alias",
+      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo test --dry-run",
+      "unadmitted": false
+    },
+    {
+      "name": "front door of test-file",
+      "command": "/x/bun --eval const a=1; -- fee35635 --semio-role=door repo test-file a.ts",
+      "unadmitted": false
+    }
+  ]
+}

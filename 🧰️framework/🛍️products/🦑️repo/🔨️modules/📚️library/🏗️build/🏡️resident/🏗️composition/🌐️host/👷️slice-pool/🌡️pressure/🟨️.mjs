@@ -6,6 +6,7 @@ import {platform as osPlatform} from "node:os";
 import {hostAvailableBytesV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import {join} from "node:path";
 import {HOST_POLICY_V1} from "../../../../📨️protocol/🎚️policy/🟨️.mjs";
+import { refuseBuildV1 } from "../../../../../📖️texts/🟦️.ts";
 
 const MiB=1048576;
 
@@ -44,7 +45,7 @@ export function createPressureWatchV1({measures=cgroupMeasuresV1(),policy=HOST_P
  * 🌡 The raised-pressure signal of the host as `normal`, `warn` or `critical`, `undefined` where no source reads: macOS asks the kernel (`kern.memorystatus_vm_pressure_level`: 1 normal, 2 warn, 4 critical), Linux reads the memory PSI `full avg10` against the schema's `memoryPressure.fullAvg10Percent` (`warn` at or above it, `critical` at twice it).
  * @see https://developer.apple.com/documentation/dispatch/dispatch_source_memorypressure_flags_t
  */
-export function hostPressureLevelV1({platform=osPlatform(),run=()=>{const result=spawnSync("sysctl",["-n","kern.memorystatus_vm_pressure_level"],{encoding:"utf8",timeout:2000});if(result.error!==undefined||result.status!==0)throw result.error??Error("sysctl exited with "+result.status);return result.stdout;},read=path=>readFileSync(path,"utf8"),policy=HOST_POLICY_V1.memoryPressure}={}){
+export function hostPressureLevelV1({platform=osPlatform(),run=()=>{const result=spawnSync("sysctl",["-n","kern.memorystatus_vm_pressure_level"],{encoding:"utf8",timeout:2000});if(result.error!==undefined||result.status!==0)throw result.error??refuseBuildV1("failed","resident.sysctl-exited-with",{status:String(result.status)});return result.stdout;},read=path=>readFileSync(path,"utf8"),policy=HOST_POLICY_V1.memoryPressure}={}){
  try{
   if(platform==="darwin"){const level=Number(run().trim());return level===4?"critical":level===2?"warn":level===1?"normal":undefined;}
   if(platform==="linux"){const match=/^full avg10=([0-9.]+)/mu.exec(read("/proc/pressure/memory"));if(match===null)return undefined;const value=Number(match[1]);return value>=policy.fullAvg10Percent*2?"critical":value>=policy.fullAvg10Percent?"warn":"normal";}

@@ -1,8 +1,10 @@
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { declareBuildTestEnvelopeV1, registerBuildTestGrantIssuerV1, type BuildTestGrantIssuerV1, type BuildTestGrantV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
-import { processTestScratchParentV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
+import { processTestScratchParentV1, processTestSuiteLaunchesV1, processTestSuiteNativeLaunchesV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
 import { testSandboxEnvironmentV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
+import { readBuildTestTableV1 } from "../../🏗️build/🗂️suites/🟦️.ts";
+import { readCachingTestTableV1 } from "../../⚡️caching/🗂️suites/🟦️.ts";
 import { createBuildBootstrapCapabilitiesV1 } from "../../🏗️build/📥️caller/📤️child/🟦️.ts";
 import { issueRepositoryScriptProvidersV1 } from "../../🏃️process/🔌️providers/🟦️.ts";
 import { repoTestArtifactEnvironment } from "../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts";
@@ -30,6 +32,18 @@ function nativeBirthEnvironmentV1(grant: BuildTestGrantV1, base: NodeJS.ProcessE
   return { environment, release };
 }
 
+/** 🚀️ The nested launches the suite row of a grant declares (its own and its native builds), appended after the bootstrap launches exactly as the suite runner appends them. @see ../../🏗️build/🗂️suites/🔣️.json */
+function suiteLaunchesV1(grant: BuildTestGrantV1, root: string): readonly (readonly string[])[] {
+  const target = grant.arguments.at(-1) ?? "", suite = [...readBuildTestTableV1().suites, ...readCachingTestTableV1().suites].find(row => target === "@semio-tech/repo-lib:test-" + row.id);
+  return suite === undefined ? [] : [...processTestSuiteLaunchesV1(suite, root), ...processTestSuiteNativeLaunchesV1(suite)];
+}
+/** 🔗️ Adds the launches of the suite row that the bootstrap capabilities of a bare run lack. */
+function withSuiteLaunchesV1<T extends { launches: unknown }>(grant: BuildTestGrantV1, root: string, capabilities: T): T {
+  const launches = [...(capabilities.launches as (readonly string[])[])];
+  for (const launch of suiteLaunchesV1(grant, root)) if (!launches.some(owned => JSON.stringify(owned) === JSON.stringify(launch))) launches.push([...launch]);
+  return { ...capabilities, launches };
+}
+
 /** 🏭️ Issues the native build caller grant of a library test: the bootstrap capabilities of the declared build command, derived exactly as the official runner derives them for the target that runs the file. */
 const nativeBuildCallerIssuerV1: BuildTestGrantIssuerV1 = {
   prepare(grant, base) {
@@ -37,14 +51,17 @@ const nativeBuildCallerIssuerV1: BuildTestGrantIssuerV1 = {
     for (const name of new Set([...Object.keys(base), ...Object.keys(environment)])) if (environment[name] !== base[name]) changed[name] = environment[name];
     return { environment: changed, release };
   },
-  capabilities: (grant, environment) => createBuildBootstrapCapabilitiesV1(environment.SEMIO_WORKSPACE_ROOT ?? nativeBirthCheckoutV1(), grant.arguments, environment),
+  async capabilities(grant, environment) {
+    const root = environment.SEMIO_WORKSPACE_ROOT ?? nativeBirthCheckoutV1();
+    return withSuiteLaunchesV1(grant, root, await createBuildBootstrapCapabilitiesV1(root, grant.arguments, environment));
+  },
   async matches(grant, inherited, environment) {
     const actual = inherited as { arguments?: unknown; buildMode?: unknown; tool?: unknown; workspaceRoot?: unknown };
     if (!Array.isArray(actual.arguments) || actual.arguments.some(argument => typeof argument !== "string") || typeof actual.workspaceRoot !== "string") return false;
     const root = realpathSync(actual.workspaceRoot);
     try {
       const expected = await createBuildBootstrapCapabilitiesV1(root, actual.arguments as string[], { ...environment, SEMIO_WORKSPACE_ROOT: root, ...(typeof actual.buildMode === "string" ? { SEMIO_BUILD_MODE: actual.buildMode } : {}), ...(typeof actual.tool === "string" ? { SEMIO_BUILD_TOOL: actual.tool } : {}) });
-      return JSON.stringify(expected) === JSON.stringify(inherited) && grant.kind === "native-build-caller";
+      return JSON.stringify(withSuiteLaunchesV1(grant, root, expected)) === JSON.stringify(inherited) && grant.kind === "native-build-caller";
     } catch { return false; }
   },
 };

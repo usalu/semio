@@ -5,19 +5,24 @@ import {bindCatalogV1,handleTextV1} from "../../../../../../../🔨️modules/�
 import {formatDiskBytesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import policyDocument from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📏️ One watermark rule: the free bytes below which it fires and the percent of the volume that bounds it on a small volume. */
 export type DiskWatermarkRuleV1=Readonly<{bytes:number;percent:number}>;
 /** 🖥️ The three rules of one platform: the soft watermark, the hard watermark and the hysteresis a level needs to be left again. */
 export type DiskWatermarkPlatformV1=Readonly<{soft:DiskWatermarkRuleV1;hard:DiskWatermarkRuleV1;hysteresis:DiskWatermarkRuleV1}>;
 /** 🪜️ How one level reclaims: the ledger areas its `repo cache gc` is limited to (none: the whole machine), the least it asks to free, and the pauses after a run that freed little (`cooldown`) or enough (`settle`). */
-export type DiskWatermarkLevelPolicyV1=Readonly<{areas:readonly string[];priority:"batch"|"interactive";minimumReclaimBytes:number;cooldownMilliseconds:number;settleMilliseconds:number}>;
+export type DiskWatermarkLevelPolicyV1=Readonly<{areas:readonly string[];priority:"batch"|"interactive";minimumReclaimBytes:number;cooldownMilliseconds:number;settleMilliseconds:number;runMaximumMilliseconds:number}>;
 /** 📐️ The authored policy of the disk watermarks. @see ./🧬️schema/🔣️.json */
-export type DiskWatermarkPolicyV1=Readonly<{version:1;reclaimMode:"observe"|"enforce";priorityEnvironment:string;escalateStallMilliseconds:number;unmanaged:Readonly<{roots:readonly string[];refreshMilliseconds:number;maximum:number;minimumBytes:number}>;alignBytes:number;platforms:Readonly<Record<"darwin"|"linux"|"win32",DiskWatermarkPlatformV1>>;levels:Readonly<Record<"soft"|"hard",DiskWatermarkLevelPolicyV1>>;usefulBytes:number;runMaximumMilliseconds:number;lineMaximumCharacters:number;images:DiskImagePolicyV1;state:Readonly<{file:string;leaseFile:string;staleMilliseconds:number;overrideReadMilliseconds:number}>;admission:Readonly<{heavyOperations:readonly string[];heavyTargetPattern:string;pollMilliseconds:number;progressMilliseconds:number;startGraceMilliseconds:number;maximumWaitMilliseconds:number;hostEmergencyBytes:number}>;inodes:DiskInodePolicyV1}>;
+export type DiskWatermarkPolicyV1=Readonly<{version:1;reclaimMode:"observe"|"enforce";priorityEnvironment:string;escalateStallMilliseconds:number;unmanaged:Readonly<{roots:readonly string[];refreshMilliseconds:number;maximum:number;minimumBytes:number}>;alignBytes:number;platforms:Readonly<Record<"darwin"|"linux"|"win32",DiskWatermarkPlatformV1>>;levels:Readonly<Record<"soft"|"hard",DiskWatermarkLevelPolicyV1>>;usefulBytes:number;lineMaximumCharacters:number;images:DiskImagePolicyV1;state:Readonly<{file:string;leaseFile:string;staleMilliseconds:number;overrideReadMilliseconds:number}>;admission:Readonly<{heavyOperations:readonly string[];heavyTargetPattern:string;pollMilliseconds:number;progressMilliseconds:number;startGraceMilliseconds:number;maximumWaitMilliseconds:number;hostEmergencyBytes:number}>;inodes:DiskInodePolicyV1;floor:DiskFloorPolicyV1}>;
 /** 📇️ The inode (file slot) watermarks: the hard mark is the larger of `hard.files` and `hard.percent` of the volume, capped at `maximumPercent`; the soft mark is `softMultiplier` times it; a level is left again `hysteresisPercentOfHard` percent of the hard mark above its mark; a heavy command needs `heavyNeedFiles` more; an inode-driven reclaim runs `repo cache gc --resource=inodes --reclaim=<files>` on `areas` for at least `minimumReclaimFiles` file slots, and counts as useful when it freed `usefulFiles`. */
+/** 🛟️ The floor policy: below `engageBelow` (a share of the volume, clamped) of free host space the share `lookaheadSharePercent` of the host blocks the cache images may still claim (capped at `lookaheadMaximum`, also a clamped share of the volume) is counted as already spent, and a compaction runs before any eviction when `compactBeforeEvict`. */
+export type DiskVolumeScaledBytesV1=Readonly<{basisPoints:number;minimumBytes:number;maximumBytes:number}>;
+export type DiskFloorPolicyV1=Readonly<{engageBelow:DiskVolumeScaledBytesV1;lookaheadSharePercent:number;lookaheadMaximum:DiskVolumeScaledBytesV1;compactBeforeEvict:boolean;sparseImages:readonly Readonly<{id:string;backing:string;mount:string}>[]}>;
+
 export type DiskInodePolicyV1=Readonly<{hard:Readonly<{files:number;percent:number}>;maximumPercent:number;softMultiplier:number;hysteresisPercentOfHard:number;heavyNeedFiles:number;areas:readonly string[];minimumReclaimFiles:number;usefulFiles:number}>;
 /** 🖼️ The watermarks of the cache images (fixed-size containers the build writes into), as shares of an image's capacity, which images are watched, which ledger areas reclaim inside one, when a compaction gives host bytes back, and the compaction command. */
-export type DiskImagePolicyV1=Readonly<{partitions:readonly string[];soft:DiskWatermarkRuleV1;hard:DiskWatermarkRuleV1;hysteresis:DiskWatermarkRuleV1;areas:Readonly<Record<string,readonly string[]>>;compactMinimumBytes:number;compactMinimumPercent:number;compactArguments:readonly string[];growTargets:Readonly<Record<string,string>>;growEnvironment:string}>;
+export type DiskImagePolicyV1=Readonly<{partitions:readonly string[];soft:DiskWatermarkRuleV1;hard:DiskWatermarkRuleV1;hysteresis:DiskWatermarkRuleV1;areas:Readonly<Record<string,readonly string[]>>;compactMinimumBytes:number;compactMinimumPercent:number;compactArguments:readonly string[];compactRunMaximumMilliseconds:number;growTargets:Readonly<Record<string,string>>;growEnvironment:string}>;
 /** 🖼️ What one cache image says: its capacity, the bytes free inside it and the bytes the host holds for it (a sparse image keeps blocks the files inside no longer use). */
 export type DiskImageFactsV1=Readonly<{id:string;partition?:string;capacityBytes:number;freeBytes:number;allocatedBytes?:number}>;
 /** 🎯️ What a reclaim works on: the host volume, the inside of one image, a compaction that gives an image's unused host blocks back, or a growth of the image in place. */
@@ -46,7 +51,7 @@ export type DiskReliefRequestV1=Readonly<{version:1;scope:string;targetFreeBytes
 export type DiskReliefAuthorityV1=Readonly<{version:1;scope:string;pid:number;birthMs:number;atMs:number;targetBytes:number}>;
 
 /** 📋️ The state the warden publishes for `repo capacity status` and the heavy admissions (schema `State`). */
-export type DiskWatermarkStateV1=Readonly<{version:1;atMs:number;pid:number;mode:"observe"|"enforce";enabled:boolean;platform:string;source:"default"|"machine-file";level:DiskWatermarkLevelV1;driver?:DiskWatermarkDriverV1;volume?:DiskWatermarkFactsV1;thresholds?:Readonly<{softBytes:number;hardBytes:number;targetBytes:number;softFiles?:number;hardFiles?:number}>;gc:Readonly<{state:"idle"|"running"|"cooling";level?:"soft"|"hard";scope?:DiskWatermarkScopeV1;image?:string;startedMs?:number;startFreeBytes?:number;reclaimBytes?:number;arguments?:readonly string[];progress?:string;nextMs?:number}>;last?:Readonly<{level:"soft"|"hard";scope?:DiskWatermarkScopeV1;image?:string;startedMs:number;endedMs:number;outcome:DiskWatermarkOutcomeV1;exitCode?:number|null;freedBytes:number;freedFiles?:number}>;images?:readonly Readonly<{id:string;partition?:string;capacityBytes:number;freeBytes:number;allocatedBytes?:number;reclaimableBytes?:number;level:DiskWatermarkLevelV1;softBytes?:number;hardBytes?:number}>[];unmanaged?:readonly Readonly<{path:string;bytes:number}>[];counters:Readonly<{started:number;escalated:number;cancelled:number;failed:number;futile:number}>}>;
+export type DiskWatermarkStateV1=Readonly<{version:1;atMs:number;pid:number;mode:"observe"|"enforce";enabled:boolean;platform:string;source:"default"|"machine-file";level:DiskWatermarkLevelV1;driver?:DiskWatermarkDriverV1;volume?:DiskWatermarkFactsV1;thresholds?:Readonly<{softBytes:number;hardBytes:number;targetBytes:number;softFiles?:number;hardFiles?:number}>;gc:Readonly<{state:"idle"|"running"|"cooling";level?:"soft"|"hard";scope?:DiskWatermarkScopeV1;image?:string;startedMs?:number;startFreeBytes?:number;reclaimBytes?:number;arguments?:readonly string[];progress?:string;nextMs?:number}>;last?:Readonly<{level:"soft"|"hard";scope?:DiskWatermarkScopeV1;image?:string;startedMs:number;endedMs:number;outcome:DiskWatermarkOutcomeV1;exitCode?:number|null;freedBytes:number;freedFiles?:number}>;images?:readonly Readonly<{id:string;partition?:string;capacityBytes:number;freeBytes:number;allocatedBytes?:number;reclaimableBytes?:number;level:DiskWatermarkLevelV1;softBytes?:number;hardBytes?:number}>[];unmanaged?:readonly Readonly<{path:string;bytes:number}>[];floor?:Readonly<{lookaheadBytes:number}>;counters:Readonly<{started:number;escalated:number;cancelled:number;failed:number;futile:number}>}>;
 /** 🌐️ The language of a line: one of the two, or both for a log that whoever opens it reads. */
 export type DiskWatermarkLanguageV1="en"|"de"|"both";
 
@@ -68,9 +73,9 @@ export function diskWatermarkTextV1(key:string,language:DiskWatermarkLanguageV1,
 
 /** ✅️ Validates the policy: closed schema and, on every platform, a hard watermark strictly below the soft one in bytes and in percent. */
 export function readDiskWatermarkPolicyV1(value:unknown):DiskWatermarkPolicyV1{
- if(!valid(document,value))throw Error("Disk watermark policy invalid / Platten-Wasserstand-Richtlinie ungültig: "+JSON.stringify(validateJsonSchemaSubset(document as never,value,document as never)[0]));
+ if(!valid(document,value))throw refuseBuildV1("invalid","host-capacity.disk-watermark-policy-invalid",{detail:JSON.stringify(validateJsonSchemaSubset(document as never,value,document as never)[0])});
  const policy=value as DiskWatermarkPolicyV1;
- for(const [name,platform] of Object.entries(policy.platforms))if(platform.hard.bytes>=platform.soft.bytes||platform.hard.percent>=platform.soft.percent)throw Error("Disk watermark order invalid / Platten-Wasserstand-Reihenfolge ungültig: "+name);
+ for(const [name,platform] of Object.entries(policy.platforms))if(platform.hard.bytes>=platform.soft.bytes||platform.hard.percent>=platform.soft.percent)throw refuseBuildV1("invalid","host-capacity.disk-watermark-order-invalid",{name:String(name)});
  return Object.freeze(policy);
 }
 /** 📐️ The authored policy, validated. */
@@ -128,17 +133,17 @@ export function diskWatermarkLevelV1(freeBytes:number,marks:DiskWatermarkMarksV1
 }
 
 /** ⏳️ Until when a level waits after its last host reclaim, `undefined` when it may start now: after a run it waits `settleMilliseconds` when it freed at least `usefulBytes`, else `cooldownMilliseconds` of its level; a hard reclaim after a soft one or after an escalation never waits. */
-export function diskWatermarkCoolUntilV1(level:"soft"|"hard",last:DiskWatermarkMemoryV1["last"],nowMs:number,policy:DiskWatermarkPolicyV1=DISK_WATERMARK_POLICY_V1):number|undefined{
+export function diskWatermarkCoolUntilV1(level:"soft"|"hard",last:DiskWatermarkMemoryV1["last"],nowMs:number,policy:DiskWatermarkPolicyV1=DISK_WATERMARK_POLICY_V1,additionalCooldownMilliseconds=0):number|undefined{
  if(last===undefined||last.outcome==="escalated"||level==="hard"&&last.level==="soft")return undefined;
- const rule=policy.levels[level],until=last.endedMs+(last.freedBytes>=policy.usefulBytes?rule.settleMilliseconds:rule.cooldownMilliseconds);
+ const rule=policy.levels[level],until=last.endedMs+(last.freedBytes>=policy.usefulBytes?rule.settleMilliseconds:rule.cooldownMilliseconds+(last.outcome==="futile"?additionalCooldownMilliseconds:0));
  return nowMs<until?until:undefined;
 }
 
 /** ⚖️ Decides one tick, pure: the level, then at most one reclaim at a time. A running reclaim is never cancelled merely to start an equivalent one: a running soft or compaction reclaim is replaced by a hard one only when it cannot reach its goal (its goal free space stays below the hard watermark plus the hysteresis, or it ran `escalateStallMilliseconds` and the volume is still hard) and the hard reclaim could start now (it is not cooling down); a reclaim inside an image frees no host space, so it is replaced the same way, and a hard host reclaim is never replaced. After a run the next waits `settleMilliseconds` when it freed at least `usefulBytes`, else `cooldownMilliseconds` of its level; a hard reclaim that follows a soft one starts at once. Observe mode names the reclaim but starts nothing. */
-export function decideDiskWatermarkV1(input:Readonly<{freeBytes:number;marks:DiskWatermarkMarksV1;memory:DiskWatermarkMemoryV1;nowMs:number;mode:"observe"|"enforce";inodes?:Readonly<{freeFiles:number;marks:DiskInodeMarksV1}>;policy?:DiskWatermarkPolicyV1}>):DiskWatermarkDecisionV1{
+export function decideDiskWatermarkV1(input:Readonly<{freeBytes:number;marks:DiskWatermarkMarksV1;memory:DiskWatermarkMemoryV1;nowMs:number;mode:"observe"|"enforce";inodes?:Readonly<{freeFiles:number;marks:DiskInodeMarksV1}>;policy?:DiskWatermarkPolicyV1;hostAdditionalCooldownMilliseconds?:number}>):DiskWatermarkDecisionV1{
  const policy=input.policy??DISK_WATERMARK_POLICY_V1,byteLevel=diskWatermarkLevelV1(input.freeBytes,input.marks,input.memory.level),inodeLevel=diskInodeLevelV1(input.inodes?.freeFiles,input.inodes?.marks,input.memory.level),rank={ok:0,soft:1,hard:2},level=rank[inodeLevel]>rank[byteLevel]?inodeLevel:byteLevel,driver:DiskWatermarkDriverV1=rank[inodeLevel]>rank[byteLevel]?"inodes":"bytes";
  if(level==="ok")return{level,driver,action:"none"};
- const running=input.memory.running,until=diskWatermarkCoolUntilV1(level,input.memory.last,input.nowMs,policy);
+ const running=input.memory.running,until=diskWatermarkCoolUntilV1(level,input.memory.last,input.nowMs,policy,input.hostAdditionalCooldownMilliseconds);
  if(running!==undefined){
   if(level!=="hard"||input.mode!=="enforce"||running.scope==="host"&&running.level==="hard"||until!==undefined)return{level,driver,action:"none"};
   const frees=running.scope==="host"||running.scope==="compact",reaches=frees&&running.startFreeBytes+running.reclaimBytes>=input.marks.hardBytes+input.marks.hysteresisBytes&&input.nowMs-running.startedMs<policy.escalateStallMilliseconds;
@@ -176,9 +181,9 @@ export function diskImageReclaimV1(image:DiskImageFactsV1,marks:DiskWatermarkMar
 }
 
 /** 🖼️ The verdict on the images, pure: each image has its own level with hysteresis. The lowest hard image, then the lowest soft one, gets a reclaim (never while another reclaim runs, in observe mode, or while its partition cools down after a run that freed little); a hard image of a partition that can grow in place (`growTargets`) is grown first when the host would still keep its soft watermark after the growth (a full image is a capacity problem, not a garbage problem, and growing deletes nothing); when the host volume is itself below a watermark and an image holds at least `compactMinimumBytes` (and the percent) of host blocks it no longer uses, a compaction is asked instead. Reclaims and compactions are asked once per partition, however many shard images it has. @see ./🧬️schema/🔣️.json */
-export function decideDiskImagesV1(input:Readonly<{images:readonly DiskImageFactsV1[];marks:(image:DiskImageFactsV1)=>DiskWatermarkMarksV1;levels:Readonly<Record<string,DiskWatermarkLevelV1>>;last:Readonly<Record<string,Readonly<{endedMs:number;freedBytes:number;outcome:DiskWatermarkOutcomeV1}>>>;hostLevel:DiskWatermarkLevelV1;host:Readonly<{freeBytes:number;softBytes:number}>;running:boolean;nowMs:number;mode:"observe"|"enforce";policy?:DiskWatermarkPolicyV1}>):Readonly<{levels:Readonly<Record<string,DiskWatermarkLevelV1>>;want?:Readonly<{scope:"image"|"compact"|"grow";image:string;level:"soft"|"hard"}>}>{
+export function decideDiskImagesV1(input:Readonly<{images:readonly DiskImageFactsV1[];marks:(image:DiskImageFactsV1)=>DiskWatermarkMarksV1;levels:Readonly<Record<string,DiskWatermarkLevelV1>>;last:Readonly<Record<string,Readonly<{endedMs:number;freedBytes:number;outcome:DiskWatermarkOutcomeV1}>>>;compactAdditionalCooldownMilliseconds?:Readonly<Record<string,number>>;hostLevel:DiskWatermarkLevelV1;host:Readonly<{freeBytes:number;softBytes:number}>;running:boolean;nowMs:number;mode:"observe"|"enforce";policy?:DiskWatermarkPolicyV1}>):Readonly<{levels:Readonly<Record<string,DiskWatermarkLevelV1>>;want?:Readonly<{scope:"image"|"compact"|"grow";image:string;level:"soft"|"hard"}>}>{
  const policy=input.policy??DISK_WATERMARK_POLICY_V1,levels:Record<string,DiskWatermarkLevelV1>={},pressed:{image:DiskImageFactsV1;level:"soft"|"hard"}[]=[],partitionOf=(image:DiskImageFactsV1)=>image.partition??image.id;
- const cooling=(key:string,level:"soft"|"hard"):boolean=>{const last=input.last[key];return last!==undefined&&last.outcome!=="escalated"&&input.nowMs<last.endedMs+(last.freedBytes>=policy.usefulBytes?policy.levels[level].settleMilliseconds:policy.levels[level].cooldownMilliseconds);};
+ const cooling=(key:string,level:"soft"|"hard"):boolean=>{const last=input.last[key];return last!==undefined&&last.outcome!=="escalated"&&input.nowMs<last.endedMs+(last.freedBytes>=policy.usefulBytes?policy.levels[level].settleMilliseconds:policy.levels[level].cooldownMilliseconds)+(input.compactAdditionalCooldownMilliseconds?.[key]??0);};
  for(const image of input.images){
   const level=diskWatermarkLevelV1(image.freeBytes,input.marks(image),input.levels[image.id]??"ok");
   levels[image.id]=level;
@@ -197,6 +202,20 @@ export function decideDiskImagesV1(input:Readonly<{images:readonly DiskImageFact
   if(due.length>0)return{levels,want:{scope:"compact",image:due[0]!.id,level}};
  }
  return{levels};
+}
+
+/** 🛟️ The host bytes a worker counts as already spent although no image has written them yet: the share of the blocks the images may still claim (declared capacity minus host allocation, or minus what is in use when the allocation is unknown), capped, and zero while the host keeps at least `engageBelowBytes` free. A sparse image fills the host without any other tenant, so the floor must see it coming. @see ./🧬️schema/🔣️.json */
+export function diskFloorLookaheadBytesV1(hostFreeBytes:number,images:readonly DiskImageFactsV1[],policy:DiskWatermarkPolicyV1=DISK_WATERMARK_POLICY_V1,totalBytes?:number):number{
+ const rule=policy.floor,engage=diskVolumeScaledBytesV1(rule.engageBelow,totalBytes);
+ if(hostFreeBytes>=engage)return 0;
+ const outstanding=images.reduce((sum,image)=>sum+Math.max(0,image.capacityBytes-(image.allocatedBytes??image.capacityBytes-image.freeBytes)),0);
+ return Math.min(diskVolumeScaledBytesV1(rule.lookaheadMaximum,totalBytes),Math.floor(outstanding*rule.lookaheadSharePercent/100));
+}
+
+/** 📐️ A size that scales with the volume: `basisPoints` of its total bytes, clamped to the rule's minimum and maximum; the maximum when the total is unknown. Pure and language-agnostic. @see ./🧬️schema/🔣️.json */
+export function diskVolumeScaledBytesV1(rule:DiskVolumeScaledBytesV1,totalBytes?:number):number{
+ if(totalBytes===undefined||!(totalBytes>0))return rule.maximumBytes;
+ return Math.min(rule.maximumBytes,Math.max(rule.minimumBytes,Math.floor(totalBytes*rule.basisPoints/10000)));
 }
 
 /** 🗂️ The file of the published state below the warden directory. */

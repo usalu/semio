@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-watcher"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The file system watcher tier of a shared-worktree replica: FSEvents, inotify and ReadDirectoryChangesW through system calls only, and a polling fallback"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-watcher"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-watch-policy = { path = "../../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

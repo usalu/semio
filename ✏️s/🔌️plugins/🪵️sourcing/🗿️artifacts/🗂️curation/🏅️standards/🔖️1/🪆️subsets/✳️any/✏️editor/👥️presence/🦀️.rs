@@ -248,73 +248,15 @@ pub const SOURCING_CURATION_SCHEMA: &str = "sourcing.curation/v1";
 //#region 🧩️ArtifactItems3
 pub mod artifact_items_3 {
 //#region 🔖️Geometry
-/// 📦️ A parametric geometry recipe an object kind is composed of — data describing shape, not a subclass.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[value(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
-pub enum GeometryRecipe {
-    Box {
-        #[dsl(unit = "m")]
-        width: f64,
-        #[dsl(unit = "m")]
-        height: f64,
-        #[dsl(unit = "m")]
-        depth: f64,
-    },
-    Frame {
-        #[dsl(unit = "m")]
-        width: f64,
-        #[dsl(unit = "m")]
-        height: f64,
-        #[dsl(unit = "m")]
-        depth: f64,
-        #[dsl(unit = "m")]
-        profile: f64,
-    },
-    Slab {
-        #[dsl(unit = "m")]
-        width: f64,
-        #[dsl(unit = "m")]
-        depth: f64,
-        #[dsl(unit = "m")]
-        thickness: f64,
-    },
-    Mesh {
-        positions: Vec<f32>,
-        normals: Vec<f32>,
-        indices: Vec<u32>,
-    },
-    Glb {
-        url: String,
-        #[dsl(unit = "m")]
-        extent: f64,
-    },
-}
+pub use semio_s_artifact_sourcing_curation_catalog::GeometryRecipe;
 //#endregion 🔖️Geometry
 }
 //#endregion 🧩️ArtifactItems3
 
 //#region 🧩️ArtifactItems4
 pub mod artifact_items_4 {
-use crate::{GeometryRecipe};
-
 //#region 🔖️ObjectKind
-/// 🧱️ A catalogue object KIND: identity ∘ typology reference ∘ availability ∘ geometry (composition, not subclassing).
-///
-/// `geometry` is `Box<GeometryRecipe>` (not a bare `GeometryRecipe`) because `#[dsl(statements)]`'s
-/// `RequiredStatements` shape — the "exactly one required tagged value" slot a `DslEnum` sum type
-/// needs to occupy a plain (non-`Option`, non-`Vec`) field — only recognizes a `Box<T>` inner type.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord)]
-#[value(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ObjectKind {
-    #[dsl(defines = "object")]
-    pub id: String,
-    pub name: String,
-    pub module_id: String,
-    pub typology_path: Vec<String>,
-    pub availability: u32,
-    #[dsl(statements)]
-    pub geometry: Box<GeometryRecipe>,
-}
+pub use semio_s_artifact_sourcing_curation_catalog::ObjectKind;
 //#endregion 🔖️ObjectKind
 }
 //#endregion 🧩️ArtifactItems4

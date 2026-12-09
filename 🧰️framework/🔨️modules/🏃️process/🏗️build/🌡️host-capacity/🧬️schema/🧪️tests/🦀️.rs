@@ -17,3 +17,42 @@ fn selected_schemas_match_the_full_contract_on_shared_inputs() {
         }
     }
 }
+
+fn patched(base:&Value,patch:&[Value])->Value {
+    let mut document=base.clone();
+    for step in patch {
+        let pointer=step["pointer"].as_str().unwrap();
+        let (parent,key)=pointer.rsplit_once('/').unwrap();
+        let target=document.pointer_mut(parent).unwrap();
+        if step.get("remove").is_some() {
+            if let Some(fields)=target.as_object_mut() {fields.remove(key);}
+        } else if let Some(fields)=target.as_object_mut() {
+            fields.insert(key.to_owned(),step["set"].clone());
+        } else {
+            *target.pointer_mut(&format!("/{key}")).unwrap()=step["set"].clone();
+        }
+    }
+    document
+}
+
+#[test]
+fn contract_vectors_accept_prose_edits_and_refuse_protocol_edits() {
+    let vectors:Value=serde_json::from_str(include_str!("🔏️contract-vectors.json")).unwrap();
+    let expected=contract(&vectors["base"]).unwrap();
+    for case in vectors["cases"].as_array().unwrap() {
+        let edited=patched(&vectors["base"],case["patch"].as_array().unwrap());
+        assert_eq!(contract(&edited).as_ref()==Some(&expected),case["same"].as_bool().unwrap(),"{}",case["name"]);
+    }
+}
+
+#[test]
+fn authored_schema_declares_its_contract() {
+    let declared=DOCUMENT["x-contract"].as_array().unwrap();
+    assert!(contract(&DOCUMENT).is_some());
+    for pointer in ["/definitions/Protocol","/definitions/Grant","/definitions/Policy","/definitions/Limits"] {
+        assert!(declared.iter().any(|entry|entry==pointer),"{pointer}");
+    }
+    for pointer in ["/definitions/Messages","/definitions/LimitsDescriptions"] {
+        assert!(!declared.iter().any(|entry|entry==pointer),"{pointer}");
+    }
+}

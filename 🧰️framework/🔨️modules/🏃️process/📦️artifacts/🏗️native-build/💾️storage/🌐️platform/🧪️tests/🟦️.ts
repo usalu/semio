@@ -17,12 +17,12 @@ if(!owner)throw Error("Actual platform child retirement function required");
 test("neutral current platform stops the accepted physical body before child settlement",async()=>{
  expect(new Ajv({strict:true,allowUnionTypes:true}).compile(schema)(fixture)).toBe(true);
  for(const row of fixture.cases){
-  const root=mkdtempSync(join(artifacts!,"child-stop-")),namespace=join(root,"namespace"),directory=join(namespace,"child"),events:string[]=[],captureFailure=Error("capture failed"),physicalFailure=Error("physical retirement failed"),db=new Database(":memory:");
+  const root=mkdtempSync(join(artifacts!,"child-stop-")),directory=join(root,"child"),events:string[]=[],captureFailure=Error("capture failed"),physicalFailure=Error("physical retirement failed"),db=new Database(":memory:");
   let settlement="none",held=1,bodyStopped=false,bodyGateRefused=false,caught:unknown;
-  if(row.mode!=="absent"&&row.mode!=="reappeared"){mkdirSync(namespace);mkdirSync(directory);}
+  if(row.mode!=="absent"&&row.mode!=="reappeared"){mkdirSync(directory);}
   try{
    await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"fixture:child-stop",maximumElapsedMilliseconds:0},{fixture:"child-stop"},Date.now()),async invocation=>{
-    const control=routing.createIssuedResourceControlV1(invocation,"fixture:child-stop",0),parent={root},request={directory},reservation={allocation:{phase:"committed",kind:"compiler-state",child:request,namespace:{directory:namespace}},backing:{root}},cleanup=Object.freeze({}),writer=Object.freeze({});
+    const control=routing.createIssuedResourceControlV1(invocation,"fixture:child-stop",0),parent={root},request={directory},reservation={allocation:{phase:"committed",kind:"compiler-state",child:request},backing:{root}},cleanup=Object.freeze({}),writer=Object.freeze({});
     const authorize=(enrollment:Parameters<typeof routing.checkAcceptedPhysicalCleanupV1>[0])=>{routing.checkAcceptedPhysicalCleanupV1(enrollment);expect(bodyStopped).toBe(true);};
     const ports={
      requireNativePlatformImageV1:(image:unknown,actual:unknown)=>{expect(image).toBe(parent);expect(actual).toBe(control);},
@@ -38,7 +38,7 @@ test("neutral current platform stops the accepted physical body before child set
       events.push("capture");
       expect(()=>routing.checkAcceptedPhysicalCleanupV1(enrollment)).toThrow("Accepted physical body must stop before cleanup");bodyGateRefused=true;
       if(row.mode==="capture-failed")throw captureFailure;
-      if(row.mode==="reappeared"){mkdirSync(namespace);mkdirSync(directory);events.push("namespace-reappeared");}
+      if(row.mode==="reappeared"){mkdirSync(directory);events.push("child-reappeared");}
       void routing.withIssuedResourceOperationV1(actual,async()=>{await new Promise<void>(resolve=>setTimeout(resolve,20));bodyStopped=true;events.push("body-child-stopped");});
       return cleanup;
      },
@@ -48,8 +48,8 @@ test("neutral current platform stops the accepted physical body before child set
      nativeStorageOperationsV1:()=>({retireFundedChild:async()=>{if(row.mode==="retirement-failed"){events.push("physical-refused");throw physicalFailure;}rmdirSync(directory);events.push("physical-retired");}}),
      settleAbsentNativeStorageChildV1:async(actual:unknown,enrollment:Parameters<typeof routing.checkAcceptedPhysicalCleanupV1>[0])=>{
       expect(actual).toBe(cleanup);authorize(enrollment);
-      if(existsSync(namespace)){events.push("absence-refused");throw Error("namespace is still present");}
-      expect(()=>lstatSync(namespace)).toThrow();events.push("absent-settled");settlement="absent";held=0;
+      if(existsSync(directory)){events.push("absence-refused");throw Error("child is still present");}
+      expect(()=>lstatSync(directory)).toThrow();events.push("absent-settled");settlement="absent";held=0;
      },
      settleSuccessfulNativeStorageChildV1:async(actual:unknown,enrollment:Parameters<typeof routing.checkAcceptedPhysicalCleanupV1>[0],custody:unknown)=>{
       expect(actual).toBe(cleanup);expect(custody).toBe(writer);authorize(enrollment);
@@ -76,7 +76,7 @@ test("neutral current platform stops the accepted physical body before child set
  }
 },10000);
 
-test("actual platform awaits body stop before either namespace settlement branch",()=>{
+test("actual platform awaits body stop before either settlement branch",()=>{
  const calls:ts.CallExpression[]=[];function visit(node:ts.Node){if(ts.isCallExpression(node))calls.push(node);ts.forEachChild(node,visit);}visit(owner!);
  const begin=calls.find(node=>node.expression.getText(tree)==="beginAcceptedPhysicalCleanupV1")!;
  expect(begin).toBeDefined();expect(ts.isAwaitExpression(begin.parent)).toBe(true);

@@ -33,14 +33,14 @@ async fn patch(app: &mut OwnedFormsApp, id: &str, field: &str, value: f64, press
     if let Some((gesture, commit)) = press {
         args.extend([("gesture", DslValue::String(gesture.into())), ("commit", DslValue::Bool(commit))]);
     }
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "patchQuestions", Some(object(args)), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("the field dispatch is admitted");
+    crate::editor::forms::unit_tests::context::dispatch_command_verb(app, "patchQuestions", Some(object(args)), &meta("local")).await.expect("the field dispatch is admitted");
     settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the field dispatch settles");
 }
 
 /// 🧯️ The host cancel of a press (`blur`): it carries no value and is settled by the runtime itself.
 async fn cancel(app: &mut OwnedFormsApp, gesture: &str) {
     let args = object(vec![("questionIds", DslValue::Array(Vec::new())), ("field", DslValue::String("max".into())), ("gesture", DslValue::String(gesture.into())), ("abort", DslValue::String("blur".into()))]);
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "patchQuestions", Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("the cancel is admitted");
+    crate::editor::forms::unit_tests::context::dispatch_command_verb(app, "patchQuestions", Some(args.clone()), &meta("local")).await.expect("the cancel is admitted");
 }
 
 /// 🧾️ The history rows that carry a document edit, oldest first.
@@ -64,12 +64,19 @@ async fn time_travel_stage(app: &mut OwnedFormsApp) -> Option<HistoryTimeTravelS
 }
 
 async fn pump_time_travel(app: &mut OwnedFormsApp, done: impl Fn(Option<HistoryTimeTravelStage>) -> bool) {
+    let grant = app.1.cx().original_turn_ceiling().0;
+    let fuel = semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel();
     for _ in 0..10_000 {
+        if let Some((issued, progress)) = app.take_history_command_receipt() {
+            assert!(progress.fits(issued), "history receipt exceeds its original grant");
+        }
         if done(time_travel_stage(app).await) {
             return;
         }
+        semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), fuel, grant).expect("renew original history turn");
         app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("a driver turn");
         while app.take_typed_operation_ui_progress().is_some() {}
+        semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut Vec::new()).expect("settle original history ownership receipts");
     }
     panic!("the history edit never settled: {:?}", time_travel_stage(app).await);
 }
@@ -120,8 +127,8 @@ async fn a_history_edit_freezes_an_open_press_with_zero_trace() {
     patch(&mut app, &id, "max", 90.0, Some(("q.max:6", false))).await;
     accepted(&mut app, "historyEditBegin", vec![("mutationId", DslValue::String(target))]).await;
     let args = object(vec![("questionIds", DslValue::Array(vec![DslValue::String(id.clone())])), ("field", DslValue::String("max".into())), ("value", DslValue::float(80.0)), ("gesture", DslValue::String("q.max:6".into())), ("commit", DslValue::Bool(false))]);
-    let Err(refused) = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "patchQuestions", Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await else { panic!("the frozen press keeps moving: its ticks are refused") };
-    assert_eq!(refused.code.0.as_str(), "timeTravel.frozen");
+    let Err(refused) = crate::editor::forms::unit_tests::context::dispatch_command_verb(&mut app, "patchQuestions", Some(args.clone()), &meta("local")).await else { panic!("the frozen press keeps moving: its ticks are refused") };
+    assert_eq!(refused.primary_fault().expect("a fault primary").code.0.as_str(), "timeTravel.frozen");
     accepted(&mut app, "historyEditExit", Vec::new()).await;
     pump_time_travel(&mut app, |stage| stage.is_none()).await;
     patch(&mut app, &id, "max", 70.0, Some(("q.max:6", true))).await;

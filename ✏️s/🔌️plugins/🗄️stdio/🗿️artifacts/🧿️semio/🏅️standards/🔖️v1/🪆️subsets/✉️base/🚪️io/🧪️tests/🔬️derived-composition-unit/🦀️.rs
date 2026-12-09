@@ -132,18 +132,24 @@ mod tests {
         /// pack twin — so the fixtures can never silently drift back to a fake.
         #[semio_framework_async_macros::async_test]
         async fn fixture_honesty_law() {
-            const FIXTURE_DSL: &str = include_str!("../../../🖼️assets/🌐️envelope/🗣️.dsl.semio");
-            const FIXTURE_PACK: &[u8] = include_bytes!("../../../🖼️assets/🌐️envelope/🎒️.pack.semio");
+            const FIXTURES: [(&str, &str, &[u8]); 2] = [
+                ("envelope", include_str!("../../../🖼️assets/🌐️envelope/🗣️.dsl.semio"), &include_bytes!("../../../🖼️assets/🌐️envelope/🎒️.pack.semio")[..]),
+                ("demo", include_str!("../../../📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio"), &include_bytes!("../../../📚️examples/🎬️demo/🖼️assets/🎒️.pack.semio")[..]),
+            ];
 
             let demo = snapshot::demo_semio_snapshot();
 
-            let parsed = <snapshot::SemioSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(FIXTURE_DSL).expect("parse shipped .dsl.semio fixture");
-            assert_eq!(parsed, demo, "shipped .dsl.semio fixture does not parse back to demo_semio_snapshot()");
-            assert_eq!(pack::snapshot::ArtifactDsl::print_dsl(&demo), FIXTURE_DSL, "print_dsl(demo_semio_snapshot()) drifted from the shipped .dsl.semio fixture");
+            for (example, fixture_dsl, fixture_pack) in FIXTURES {
+                assert!(fixture_dsl.len() > 64 && fixture_pack.len() > 64, "{example}: the shipped fixtures must carry real content");
 
-            let decoded = <snapshot::SemioSnapshot as pack::snapshot::ArtifactPack>::decode_pack(FIXTURE_PACK).expect("decode shipped .pack.semio fixture");
-            assert_eq!(decoded, demo, "shipped .pack.semio fixture does not decode back to demo_semio_snapshot()");
-            assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&demo), FIXTURE_PACK, "encode_pack(demo_semio_snapshot()) drifted from the shipped .pack.semio fixture");
+                let parsed = <snapshot::SemioSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(fixture_dsl).expect("parse shipped .dsl.semio fixture");
+                assert_eq!(parsed, demo, "{example}: shipped .dsl.semio fixture does not parse back to demo_semio_snapshot()");
+                assert_eq!(pack::snapshot::ArtifactDsl::print_dsl(&demo), fixture_dsl, "{example}: print_dsl(demo_semio_snapshot()) drifted from the shipped .dsl.semio fixture");
+
+                let decoded = <snapshot::SemioSnapshot as pack::snapshot::ArtifactPack>::decode_pack(fixture_pack).expect("decode shipped .pack.semio fixture");
+                assert_eq!(decoded, demo, "{example}: shipped .pack.semio fixture does not decode back to demo_semio_snapshot()");
+                assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&demo), fixture_pack, "{example}: encode_pack(demo_semio_snapshot()) drifted from the shipped .pack.semio fixture");
+            }
         }
     }
     //#endregion 🔖️ConformanceLaws

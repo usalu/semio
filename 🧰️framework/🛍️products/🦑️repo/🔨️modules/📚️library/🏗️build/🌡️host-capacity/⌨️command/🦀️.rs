@@ -1,53 +1,61 @@
 //! 🧭️ Connects the public reports to the machine's read-only admission observation.
 
-use crate::repo_cli::{host_capacity,lease_status,owned_child,session_store};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_process_lease_status as lease_status;
+use semio_framework_repo_cli_launcher_context as version;
+use semio_framework_repo_fleet_status_readers::host_capacity;
+use semio_framework_repo_tool_process as owned_child;
+use semio_framework_capacity_sampling::profile as host_profile;
+use semio_framework_repo_run_record as run_record;
+use semio_framework_repo_scheduler_command as scheduler;
 use serde_json::{Value,json};
-use std::{collections::HashMap,ffi::OsString,io::{self,Write},path::Path,process::Command,sync::LazyLock,time::{Duration,Instant}};
+use std::{collections::HashMap,ffi::OsString,io::{self,Write},path::{Path,PathBuf},process::Command,time::{Duration,Instant}};
 
-#[path = "../💽️disk/🦀️.rs"]
-pub(crate) mod disk_admission;
+/// 🧳️ The launcher input one capacity run is admitted from: the launcher arguments, the options before the operands and the operating-system operands after them.
+pub struct Invocation<'a> {
+    pub arguments: &'a [String],
+    pub options: &'a [String],
+    pub tail: &'a [OsString],
+}
 
-const POLICY_SOURCE:&str=include_str!("../../🔣️policy.json");
-static POLICY:LazyLock<Value>=LazyLock::new(||serde_json::from_str(POLICY_SOURCE).unwrap());
-const POLICY_PATH:&str="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
-const SCHEMA_PATH:&str="🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json";
+/// 🛤️ The runtime preparation the owning command line supplies to the capacity commands, so that this crate never reaches back into the script runtime that dispatches to it.
+pub trait Runtime {
+    fn executable(&self, root: &Path, registry: &Value, name: &str, env: version::Environment<'_>) -> Option<PathBuf>;
+    fn prepare_workspace(&self, root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>) -> Option<Result<(), i32>>;
+    fn configure_build_executable(&self, command: &mut Command, executable: &Path);
+    fn configure_capacity_program(&self, command: &mut Command, root: &Path, registry: &Value, launcher: &Path, args: &[String], env: version::Environment<'_>) -> Option<Result<(), i32>>;
+}
+
+use semio_framework_repo_disk_admission as disk_admission;
+
+#[path="📜️contract/🦀️.rs"]
+pub mod checkout;
 
 fn contract()->&'static Value{&host_capacity::SCHEMA["definitions"]["StatusReader"]["const"]}
 fn text(value:&Value)->&str{value.as_str().unwrap_or_default()}
 
-fn policy_holds(root:&Path)->bool{
-    use lease_status::snapshot::matches_document;
-    matches_document(&root.join(POLICY_PATH),POLICY_SOURCE.as_bytes(),|policy|policy["hostCapacity"]==POLICY["hostCapacity"])
-        && matches_document(&root.join(SCHEMA_PATH),host_capacity::SCHEMA_SOURCE.as_bytes(),|schema|schema==&*host_capacity::SCHEMA)
-}
-
-use semio_framework_repo_cache_store::compiler_registry_holds as unit_registry_holds;
-
-fn unit_policy_holds(root:&Path,prepared:&semio_framework_capacity_run_request::Prepared)->bool{
-    !prepared.unit_sized || unit_registry_holds(root)
-}
-
 /// 🔍️ Keeps a current Graph reader under its verified physical ancestor's issued booking.
-pub(crate) fn inherited_graph_read<T>(root:&Path,env:crate::repo_cli::version::Environment<'_>,grant:&str,plan:&str,
+pub fn inherited_graph_read<T>(root:&Path,env:version::Environment<'_>,grant:&str,plan:&str,
     cancelled:&(dyn Fn()->bool+Sync),body:impl FnOnce(&dyn Fn()->bool,&dyn Fn()->bool)->T,
 )->Option<Result<semio_framework_capacity_run_admission::ScopedOutcome<T>,semio_framework_capacity_run_admission::InheritedError>>{
     use semio_framework_capacity_run_admission::{with_inherited_observation,GatePolicy};
     use semio_framework_capacity_ledger::Stop;
     let protocol=&host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
     let setting=|key:&str|protocol[key].as_str().and_then(env);
-    if !policy_holds(root) || setting("switchEnvironment").as_deref()==Some("off")
+    let host=checkout::of(root)?;
+    if setting("switchEnvironment").as_deref()==Some("off")
         || setting("handoverEnvironment").is_some_and(|value|!value.is_empty()){return None;}
     let directory=host_capacity::directory(env)?;
-    let policy=GatePolicy::from_document(POLICY["hostCapacity"].clone()).ok()?;
+    let policy=GatePolicy::from_document(host.as_ref().clone()).ok()?;
     Some(with_inherited_observation(&directory,&policy,grant,plan,&||cancelled().then_some(Stop::Interrupt),|scope|{
-        body(&||scope.stop().is_some(),&||policy_holds(root)&&scope.reserved_megabytes().is_ok())
+        body(&||scope.stop().is_some(),&||checkout::of(root).is_some()&&scope.reserved_megabytes().is_ok())
     }))
 }
 
 /// 🐹️ Holds the exact native reader's proof for a registered Go test child.
-pub(crate) fn verify_test_file_parent(root:&Path)->Option<()> {
-    if !policy_holds(root){return None;}
-    host_capacity::parent_test_file_grant(&POLICY["hostCapacity"],&|name|std::env::var(name).ok(),session_store::now())
+pub fn verify_test_file_parent(root:&Path)->Option<()> {
+    let policy=checkout::of(root).or_else(||scheduled_run::deny("contractChanged",root,"capacity policy"))?;
+    host_capacity::parent_test_file_grant(&*policy,&|name|std::env::var(name).ok(),session_store::now()).or_else(||scheduled_run::deny("testFileParentUnverified",root,"parent test-file grant"))
 }
 
 fn platform_query(binary:&str,args:&[&str],interrupted:&dyn Fn(i32))->Option<String>{
@@ -61,14 +69,17 @@ fn platform_query(binary:&str,args:&[&str],interrupted:&dyn Fn(i32))->Option<Str
     (result.exit==Some(0)&&!result.overflow).then(||String::from_utf8_lossy(&result.stdout).into_owned())
 }
 
-fn observe(root:&Path,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
-    if !policy_holds(root){return Ok(None);}
+pub fn idle(root:&Path,grant:&Value,now:u64)->Option<Value>{host_capacity::idle_report(&*checkout::of(root)?,grant,now)}
+
+/// 🩺️ Reads the machine admission snapshot for the doctor.
+pub fn observe(root:&Path,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
+    let Some(policy)=checkout::of(root) else{return Ok(None)};
     let Some(directory)=host_capacity::directory(env) else{return Ok(None)};
     let limits=&host_capacity::SCHEMA["definitions"]["Limits"]["const"];
     let deadline=Instant::now()+Duration::from_millis(limits["commandTimeoutMilliseconds"].as_u64().unwrap());
     let interrupted=std::cell::Cell::new(None);
     let query=|binary:&str,args:&[&str]|platform_query(binary,args,&|sig|interrupted.set(Some(sig)));
-    let observation=host_capacity::read(&directory,&POLICY["hostCapacity"],env,&session_store::now,&query,&||cancelled()||interrupted.get().is_some()||Instant::now()>=deadline);
+    let observation=host_capacity::read(&directory,&policy,env,&session_store::now,&query,&||cancelled()||interrupted.get().is_some()||Instant::now()>=deadline);
     if let Some(signal)=interrupted.get(){return Err(128+signal);}
     if cancelled()||Instant::now()>=deadline{return Err(1);}
     Ok(observation)
@@ -88,7 +99,8 @@ fn publish_grant_event(event:GrantEvent<'_>)->i32{
     let protocol=&host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
     let Some(id)=protocol["grantEnvironment"].as_str().and_then(env) else{return 2;};
     if matches!(event,GrantEvent::Phase(..)) && protocol["marksEnvironment"].as_str().and_then(env).as_deref()==Some("off"){return 1;}
-    let Some(cancelled)=crate::repo_cli::script_runtime::observe_cancellation() else{return 2;};
+    let Some(policy)=checkout::bound() else{return 2;};
+    let Some(cancelled)=version::observe_cancellation() else{return 2;};
     let limit=host_capacity::SCHEMA["definitions"]["Limits"]["const"]["commandTimeoutMilliseconds"].as_u64().expect("capacity command timeout");
     let deadline=Instant::now()+Duration::from_millis(limit);
     let acquire=||loop{
@@ -109,8 +121,8 @@ fn publish_grant_event(event:GrantEvent<'_>)->i32{
         let tolerance = protocol["bootToleranceMilliseconds"].as_u64().expect("grant boot tolerance");
         if ancestor.start_ms != identity.start_ms || ancestor.boot_at_ms.abs_diff(identity.boot_at_ms) > tolerance { return Err(1); }
         let attachment = |OwnerObservation { pid, start_ms, boot_at_ms, .. }| GrantProcessAttachment { pid, start_ms, boot_at_ms };
-        let maximum_age = || Duration::from_millis(
-            POLICY["hostCapacity"]["wait"]["staleMilliseconds"].as_u64().expect("grant stale interval"));
+        let stale = policy["wait"]["staleMilliseconds"].as_u64().ok_or(1)?;
+        let maximum_age = || Duration::from_millis(stale);
         let target = |pid| observe(pid).map(attachment).ok_or(1);
         let published=match event{
             GrantEvent::Need(value)=>transaction.declare_need(&id,value),
@@ -134,7 +146,7 @@ fn publish_grant_event(event:GrantEvent<'_>)->i32{
 }
 
 /// 📬️ Returns a bounded snapshot to the existing public capacity status presentation.
-pub fn try_worker(argv:&[OsString])->Option<i32>{
+pub fn try_worker(runtime:&dyn Runtime,argv:&[OsString])->Option<i32>{
     use semio_framework_capacity_ledger::LedgerTransaction;
     let option=argv.first().and_then(|arg|arg.to_str()).unwrap_or_default();
     if option.starts_with("--declare-capacity-") && option==LedgerTransaction::need_worker(){
@@ -157,7 +169,7 @@ pub fn try_worker(argv:&[OsString])->Option<i32>{
             publish_grant_event(GrantEvent::VerifyAttachment(pid, minimum))
         }));
     }
-    if let Some(code)=scheduled_run::dispatch(argv){return Some(code);}
+    if let Some(code)=scheduled_run::dispatch(runtime,argv){return Some(code);}
     let [route,root]=argv else{return None};
     if route!=text(&contract()["argument"]){return None;}
     let root=Path::new(root);
@@ -170,7 +182,7 @@ pub fn try_worker(argv:&[OsString])->Option<i32>{
 }
 
 /// 🚪️ Projects the machine snapshot into the lease status admission section.
-pub(crate) fn admission(root:&Path,language:&str)->Result<Option<Value>,i32>{
+pub fn admission(root:&Path,language:&str)->Result<Option<Value>,i32>{
     let at=session_store::now();
     let env=|name:&str|std::env::var(name).ok();
     let Some(observation)=observe(root,&env,&||false)? else{return Ok(None)};
@@ -206,8 +218,8 @@ fn status_arguments(args:&[String])->Option<bool> {
     let mut positional=Vec::new();
     while let Some(word)=args.next() {
         match word {
-            "--lang" if matches!(args.next(),Some("en"|"de"))=>{},
-            "--lang=en"|"--lang=de"=>{},
+            "--language" if matches!(args.next(),Some("en"|"de"))=>{},
+            "--language=en"|"--language=de"=>{},
             word=>positional.push(word),
         }
     }
@@ -216,7 +228,6 @@ fn status_arguments(args:&[String])->Option<bool> {
 
 /// 📋️ Renders the public, read-only host capacity report directly from Rust.
 pub fn try_run(args:&[String])->Option<i32> {
-    use crate::repo_cli::version;
     let json=status_arguments(args)?;
     let env=|name:&str|std::env::var(name).ok();
     let start=version::start_directory(&env).ok()?;
@@ -238,7 +249,7 @@ pub fn try_run(args:&[String])->Option<i32> {
     let source=match observe(root,&env,&cancelled){Ok(source)=>source?,Err(code)=>return Some(code)};
     let now=session_store::now();
     let render=||->Option<Vec<u8>>{
-        let report=status::model(source,&directory,&POLICY["hostCapacity"],&env,now,&cancelled)?;
+        let report=status::model(source,&directory,root,&*checkout::of(root)?,&env,now,&cancelled)?;
         let mut bytes=if json{serde_json::to_vec_pretty(&report).ok()?}else{status::lines(&report,language,now,&cancelled)?.join("\n").into_bytes()};
         if bytes.len()>=contract()["maximumResponseBytes"].as_u64()? as usize||cancelled(){return None;}
         bytes.push(b'\n');
@@ -253,16 +264,16 @@ pub fn try_run(args:&[String])->Option<i32> {
 
 #[path="🏃️run/🦀️.rs"]
 mod scheduled_run;
-pub(crate) use scheduled_run::{tool_admission,ToolAdmission};
+pub use scheduled_run::{clear_refusal,deny as refuse,deny_stale_binary_contract,policy_admitted,refusal_is_stale_binary_contract,stale_binary_contract_marker,take_refusal,unrecorded_refusal,tool_admission,ToolAdmission};
 
 #[path="🏃️run/inherited.rs"]
 mod inherited;
 
-pub(crate) fn scheduler_environment()->&'static str { scheduled_run::protocol("schedulerEnvironment") }
+pub fn scheduler_environment()->&'static str { scheduled_run::protocol("schedulerEnvironment") }
 
 #[path="🏃️run/supervisor.rs"]
 mod supervisor;
-pub(crate) use supervisor::try_run as try_capacity_run;
+pub use supervisor::try_run as try_capacity_run;
 
 #[cfg(test)]
 mod authority_tests{

@@ -396,7 +396,7 @@ test("the command entry finds the typed refusal behind wrappers and ends the com
  const refused=new memory.GraphMemoryRefusedErrorV1({key:"k",needBytes:2*MEGABYTE,availableBytes:MEGABYTE,freeBytes:0,seconds:61,message:"refused"});
  expect(memory.graphMemoryRefusalOfV1(Object.assign(Error("wrapped"),{cause:Object.assign(Error("again"),{cause:refused})}))).toBe(refused);
  expect(memory.graphMemoryRefusalOfV1(Error("other"))).toBeUndefined();expect(memory.graphMemoryRefusalOfV1(undefined)).toBeUndefined();
- const source=await Bun.file(new URL("../../⌨️command/📥️entry/🟦️.ts",import.meta.url)).text();
+ const source=await Bun.file(new URL("../../⌨️command/📥️entry/🪪️original/🟦️.ts",import.meta.url)).text();
  expect(source).toContain("graphMemoryRefusalOfV1");expect(source).toContain("process.exitCode=refused.exitCode");
  const probe=Bun.spawnSync([process.execPath,"-e",`process.exitCode=75;`]);expect(probe.exitCode).toBe(refused.exitCode);
 });

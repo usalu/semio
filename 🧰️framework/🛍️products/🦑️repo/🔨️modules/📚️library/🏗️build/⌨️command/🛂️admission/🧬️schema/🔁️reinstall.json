@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.contract-reinstall/v1",
+  "description": "How a `repo` that the checkout outgrew (its contract or schema version no longer matches) leaves that state without ever making a caller wait: the call refuses at once, names the mismatch, and starts at most one background flight, one `repo run repo-mcp:install` of the installed binary (hand-off count at `maximumHandoffs` so it never heals itself, output appended to `logFile` in the installation root). The install uses its declared build mode independently of the caller's `callerBuildMode` environment. The flight does not start while another process holds the machine-wide advisory lock (`lockFile`), and never again for a source snapshot (a bounded stat walk of the checkout that skips `snapshotSkips` and `snapshotSkipPrefixes`, the lists of the scheduler policy) whose install already ran (`recordFile`: snapshot, ok or failed, output): a failed install on an unchanged snapshot waits for a change of the sources, however long ago it ran. A call that finds the installation already activated another generation hands off to it with the same arguments and environment. The opt-out variable set to `off` restores the plain refusal without starting anything; the hand-off variable counts hand-offs and a call that reached `maximumHandoffs` never starts a flight. An explicit `repo run repo-mcp:install` (a person, the launcher, the MCP, the sidecar) is the one caller that queues on the lock for up to `maximumWaitSeconds`, is released as soon as the installation activates another generation, and observes the record of the install that ran instead of installing again; a failed install is not retried by it within `failureBackoffSeconds` on an unchanged snapshot.",
+  "version": 1,
+  "optOut": "SEMIO_REPO_SELF_REINSTALL",
+  "optOutValue": "off",
+  "attempted": "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED",
+  "installSource": "SEMIO_REPO_INSTALL_SOURCE",
+  "installSourceHeal": "heal",
+  "callerBuildEnvironment": ["SEMIO_BUILD_MODE", "SEMIO_TASK_CONFIGURATION"],
+  "install": [
+    "run",
+    "repo-mcp:install"
+  ],
+  "progressSeconds": 10,
+  "pollMilliseconds": 200,
+  "maximumWaitSeconds": 3600,
+  "maximumHandoffs": 2,
+  "timedOutExitCode": 75,
+  "lockFile": "reinstall.lock",
+  "logFile": "reinstall.log",
+  "recordFile": "reinstall-last.json",
+  "failureBackoffSeconds": 900,
+  "quietWindowSeconds": 180,
+  "quietPollSeconds": 20,
+  "quietMaximumSeconds": 300,
+  "recaptureMaximum": 3,
+  "closureManifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "closureExtra": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client"
+  ],
+  "outputKeptBytes": 262144,
+  "snapshotMaximumEntries": 50000,
+  "snapshotSkips": [
+    "node_modules",
+    ".git",
+    ".cache",
+    "dist",
+    "out",
+    "📤️dist",
+    "🗑️generated",
+    "🤖️generated"
+  ],
+  "snapshotSkipPrefixes": [
+    "target"
+  ]
+}

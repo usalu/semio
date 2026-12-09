@@ -1,2 +1,14 @@
 semio generation.2d.cmd v1
+# Demo session: load the bundled demo generator, lay out its graph, then open the generate view
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  setShowMode value=wire
+  addWidget kind=inputSlider x=40 y=40
+  reorganize
+  addGeneration
+  generate
+]
+actor=example
+started="0"

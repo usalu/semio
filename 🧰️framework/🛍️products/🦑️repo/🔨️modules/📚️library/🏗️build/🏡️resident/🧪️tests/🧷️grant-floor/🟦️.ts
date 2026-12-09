@@ -91,6 +91,18 @@ test("the managed browser graph can wait for the measured nested shortfall throu
  }finally{await pool.close();}
 },20000);
 
+test("headroom above the cap does not cut a measured load that fits the cap",async()=>{
+ for(const row of fixture.headroomOnly){
+  const {pool,workers,asks}=harness({footprint:row.usedMegabytes,grant:row.reservedMegabytes,partial:0,growthMaximum:0}),run=pool.run({root:"/tmp/grant-floor-cap-"+row.usedMegabytes},{});
+  try{
+   for(let tries=0;workers.length<2&&tries<300;tries++)await wait(10);
+   expect(workers.length).toBeGreaterThanOrEqual(2);
+   expect(asks[1]!.minimumMegabytes).toBe(row.minimumMegabytes);
+   workers[1]!.emit("message",{type:"done",graph:{ok:true}});expect(await run).toEqual({graph:{ok:true}});
+  }finally{await pool.close();}
+ }
+},20000);
+
 test("the cut caused by a grant below the need names the grant, the cut caused by the plan limit names the plan limit, in English and German, with every placeholder",()=>{
  const values={seconds:12,phase:"inference",done:3,total:78,owners:"",used:2,budget:6,kind:"4490",minimum:0,floor:0,limit:1871};
  const grant=renderBothV1("host-slice-owners-cut-grant",values)!,plan=renderBothV1("host-slice-owners-cut",{...values,limit:6553})!;

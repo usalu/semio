@@ -1,2 +1,10 @@
 semio norm.en1991.cmd v1
+# Demo session: load the compliant German office, then re-run every check unit
 action=demo
+exampleId=de-office-compliant
+steps=[
+  setActiveExample exampleId=de-office-compliant
+  evaluateUnits reason=manual
+]
+actor=example
+started="0"

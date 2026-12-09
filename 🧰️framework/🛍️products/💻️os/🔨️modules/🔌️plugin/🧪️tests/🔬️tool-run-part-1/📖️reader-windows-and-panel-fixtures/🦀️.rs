@@ -46,8 +46,8 @@ async fn tool_run_reader_windows_refresh_every_tick_and_read_progress_steps_and_
 /// ▶️ Starts `tool_id` from window `window_id` and answers the dispatch output.
 async fn start_in_window(app: &mut ToyApp, tool_id: &str, window_id: &str, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> DslValue {
     let mut meta = toy_meta();
-    meta.view_state = Some(window_view(window_id, None));
-    app.handle_action("toolRunStart", Some(&DslValue::Object(vec![("toolId".into(), DslValue::String(tool_id.into()))])), &meta, &mut caller.identity).await.unwrap_or_else(|fault| panic!("start {tool_id}: {fault:?}")).output
+    meta.view_state = Some(std::sync::Arc::new(window_view(window_id, None)));
+    tool_run_action_with(app, "toolRunStart", Some(DslValue::Object(vec![("toolId".into(), DslValue::String(tool_id.into()))])), meta, caller).await
 }
 
 /// ⚖️ LAW: read-only runs run concurrently, one per (tool, window), each with its own run id, trace and panel group; a
@@ -147,8 +147,7 @@ async fn tool_run_panel_of_a_running_run_is_the_shell_fixture() {
     start(&mut app, text(&fixture["port"]["toolId"]), &mut caller).await;
     pump_until(&mut app, "the run waits on its first hop", |app| app.tool_runs.state() == Some(ToolRunState::Running) && app.tool_runs.port().is_some_and(ToolRunJobPort::is_waiting), &mut caller).await;
     while app.take_typed_operation_effect().is_some() {}
-    let tree = app.render(FRAMEWORK_TOOL_RUN_BODY_KEY, None, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).await.expect("render the panel");
-    let panel = artifact_app_laws::observe_and_retire_fixture_tree(tree, built_node_wire);
+    let panel = semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app, FRAMEWORK_TOOL_RUN_BODY_KEY, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), caller.context, built_node_wire).await.expect("render observed body");
     if let Some(path) = std::env::var_os("SEMIO_TOOL_RUN_PANEL_OUT") {
         std::fs::write(path, format!("{}\n", serde_json::to_string_pretty(&panel).expect("pretty panel"))).expect("write the panel fixture");
     }
@@ -195,8 +194,7 @@ async fn tool_run_panel_lists_a_re_upserted_trace_key_once_at_its_newest_positio
         writer.upsert(key, ToolRunVerdict::parse(text(&upsert[1])).expect("verdict"), 1, ToolRunTraceSubject::Entity { entity: key });
         app.tool_runs.apply_tick(writer.finish().expect("an upsert tick")).expect("the upsert tick applies");
     }
-    let tree = app.render(FRAMEWORK_TOOL_RUN_BODY_KEY, None, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).await.expect("render the panel");
-    let panel = artifact_app_laws::observe_and_retire_fixture_tree(tree, built_node_wire);
+    let panel = semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app, FRAMEWORK_TOOL_RUN_BODY_KEY, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), caller.context, built_node_wire).await.expect("render observed body");
     assert_unique_sibling_keys(&panel);
     let scope = semio_framework_tool_run::tool_run_panel_group_id(identity.id.run);
     let rows: Vec<&str> = find_node(&panel, &format!("{scope}.trace")).expect("the attempts tree")["children"].as_array().expect("rows").iter().filter_map(|row| row["key"].as_str()).collect();
@@ -223,8 +221,7 @@ async fn tool_run_panel_offers_start_for_the_active_run_tool_until_its_run_exist
     let expected = &fixture["readyGroup"];
     let mut app = toy_app(1, &mut caller).await;
     let view = ViewModel { active_tool_id: Some(text(&expected["toolId"]).to_string()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-    let tree = app.render(FRAMEWORK_TOOL_RUN_BODY_KEY, None, &view).await.expect("render the idle panel");
-    let panel = artifact_app_laws::observe_and_retire_fixture_tree(tree, built_node_wire);
+    let panel = semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app, FRAMEWORK_TOOL_RUN_BODY_KEY, &view, caller.context, built_node_wire).await.expect("render observed body");
     assert_unique_sibling_keys(&panel);
     let group = find_node(&panel, text(&expected["groupId"])).expect("the ready group");
     assert_eq!(group["children"][0]["component"]["value"], expected["status"], "the ready status");
@@ -236,8 +233,7 @@ async fn tool_run_panel_offers_start_for_the_active_run_tool_until_its_run_exist
     start(&mut app, text(&expected["toolId"]), &mut caller).await;
     pump_until(&mut app, "the run waits on its first hop", |app| app.tool_runs.port().is_some_and(ToolRunJobPort::is_waiting), &mut caller).await;
     while app.take_typed_operation_effect().is_some() {}
-    let tree = app.render(FRAMEWORK_TOOL_RUN_BODY_KEY, None, &view).await.expect("render the running panel");
-    let panel = artifact_app_laws::observe_and_retire_fixture_tree(tree, built_node_wire);
+    let panel = semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app, FRAMEWORK_TOOL_RUN_BODY_KEY, &view, caller.context, built_node_wire).await.expect("render observed body");
     assert!(find_node(&panel, text(&expected["groupId"])).is_none(), "the run's group replaces the ready group");
     app.tool_runs.port().expect("the run's port").wake();
     abort_and_close(&mut app, &mut caller).await;

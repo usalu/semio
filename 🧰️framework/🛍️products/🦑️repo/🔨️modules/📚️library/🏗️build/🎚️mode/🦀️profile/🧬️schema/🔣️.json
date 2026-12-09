@@ -432,6 +432,7 @@
             "default": "thin",
             "lean": [
               "semio-hub-bim-component",
+              "semio-hub-cad-component",
               "semio-hub-draw-component",
               "semio-hub-flow-component",
               "semio-hub-gis-component",
@@ -453,6 +454,10 @@
               "semio-hub-stdio-pdf-1-7-editors-component",
               "semio-hub-stdio-pdf-1-7-viewers-component",
               "semio-hub-stdio-text-component",
+              "semio-s-plugin-cad-aec-building-component",
+              "semio-s-plugin-cad-aec-energy-component",
+              "semio-s-plugin-cad-aec-structure-component",
+              "semio-s-plugin-cad-spatial-shape-component",
               "semio-s-plugin-sourcing-beams-component",
               "semio-s-plugin-sourcing-slabs-component",
               "semio-s-plugin-sourcing-windows-component"
@@ -581,6 +586,9 @@
             "nextest"
           ]
         ],
+        "nativeReleaseLtoOffOwners": [
+          "🌎️hub/Cargo.toml"
+        ],
         "nativeReleaseCodegenOverrides": [
           {
             "owner": "🌎️hub/Cargo.toml",
@@ -595,6 +603,31 @@
           {
             "owner": "🌎️hub/Cargo.toml",
             "package": "semio-hub-gis-gismap-editor",
+            "codegenUnits": 8
+          },
+          {
+            "owner": "🌎️hub/Cargo.toml",
+            "package": "semio-hub-vcs",
+            "codegenUnits": 8
+          },
+          {
+            "owner": "🌎️hub/Cargo.toml",
+            "package": "semio-hub-gis-gismap-viewer",
+            "codegenUnits": 8
+          },
+          {
+            "owner": "🌎️hub/Cargo.toml",
+            "package": "semio-s-artifact-stdio-binary-editor",
+            "codegenUnits": 8
+          },
+          {
+            "owner": "🌎️hub/Cargo.toml",
+            "package": "semio-s-artifact-stdio-binary-io-registry",
+            "codegenUnits": 8
+          },
+          {
+            "owner": "🌎️hub/Cargo.toml",
+            "package": "semio-s-artifact-stdio-semio-presentation-member",
             "codegenUnits": 8
           },
           {

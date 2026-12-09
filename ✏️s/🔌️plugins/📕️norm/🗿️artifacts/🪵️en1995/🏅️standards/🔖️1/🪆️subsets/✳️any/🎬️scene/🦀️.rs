@@ -38,6 +38,9 @@ pub use diagrams::diagrams;
 pub mod handles;
 pub use handles::handles;
 
+#[path = "../🖐️handcrafted/📐️drawings/🦀️.rs"]
+pub mod handcrafted;
+
 use kit::Out;
 use model::En1995Snapshot;
 use norm::CheckReport;

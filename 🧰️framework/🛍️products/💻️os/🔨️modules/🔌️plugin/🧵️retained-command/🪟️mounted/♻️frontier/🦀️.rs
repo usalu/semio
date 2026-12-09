@@ -39,7 +39,8 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
 fn retained_fault_reason(context:&str,original:&Fault)->String{format!("{context}: [{}] {}{}",original.code.0,original.message,original.causes.iter().map(|cause|format!(" <- {cause:?}")).collect::<String>())}
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-pub(crate) enum PendingPublicationOutcomePhase{Uncaptured,Captured,Released}
+/// 🔭️ Where a pending publication outcome stands: not yet captured, captured, or released.
+pub enum PendingPublicationOutcomePhase{Uncaptured,Captured,Released}
 #[derive(Clone,Copy,PartialEq,Eq)]
 enum PendingPublicationDisposition{Accepted,Rejected,Lenient}
 #[doc(hidden)]

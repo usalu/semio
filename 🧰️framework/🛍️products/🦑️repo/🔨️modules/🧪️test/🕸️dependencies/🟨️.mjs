@@ -33,6 +33,25 @@ export function rustSubjectPackage(workspaceRoot, owner) {
   return null;
 }
 
+/** 🔗️ The crate identifiers a Rust source mentions: every identifier token, so a package a case never names is never linked into its host. */
+export function rustIdentifiersOf(sources) {
+  const identifiers = new Set();
+  for (const source of sources) for (const match of source.matchAll(/[A-Za-z_][A-Za-z0-9_]*/gu)) identifiers.add(match[0]);
+  return identifiers;
+}
+
+/** 🔗️ The library identifier a Cargo package is named by in Rust source: its `[lib] name`, else the package name with dashes as underscores. */
+export function cargoLibraryIdentifier(workspaceRoot, path, packageName) {
+  const manifest = join(workspaceRoot, path, "Cargo.toml");
+  const declared = existsSync(manifest) ? createRequire(import.meta.url)("@iarna/toml").parse(readFileSync(manifest, "utf8")).lib?.name : undefined;
+  return typeof declared === "string" && declared.length > 0 ? declared : packageName.replaceAll("-", "_");
+}
+
+/** 🔗️ Whether the identifiers of a case name a package through its library identifier. */
+export function rustPackageReferenced(libraryIdentifier, identifiers) {
+  return identifiers.has(libraryIdentifier);
+}
+
 /** 🔖️ Whether an oracle pin names an installable release: a bare version or a PEP 440 / npm range, never a lock marker such as `locked`, `*` or `builtin`. */
 export function isInstallablePin(version) {
   return typeof version === "string" && /^(?:[<>=!~]=?\s*)?\d/.test(version);

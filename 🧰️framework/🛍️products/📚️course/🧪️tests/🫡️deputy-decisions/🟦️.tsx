@@ -10,7 +10,7 @@
  * so the deputy opens tasks and keeps the clock like the proctor, and it tells an easy run's hints as the proctor's view
  * does.
  *
- * @see ../../🧫️fixtures/🧾️learner-lifecycle/🔣️.json — the vectors
+ * @see ../🧫️fixtures/🧾️learner-lifecycle/🔣️.json — the vectors
  * @see ../../🎯️targets/⚛️react/🔨️modules/🫡️deputy/🟦️.ts
  */
 
@@ -34,7 +34,7 @@ import {
   type RunView,
 } from "@semio-tech/course";
 import { Deputy, REVISED, materialRevision, type HeldLearner } from "@semio-tech/course-react";
-import vectors from "../../🧫️fixtures/🧾️learner-lifecycle/🔣️.json";
+import vectors from "../🧫️fixtures/🧾️learner-lifecycle/🔣️.json";
 
 interface Step {
   readonly command: Command;

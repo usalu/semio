@@ -12,7 +12,7 @@ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true})
 
 const machine=(store:string,origin:string):string=>{const worktree=temp(origin);mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({version:1,originId:origin,groupId:"g1",storeRoot:store,key:"0123456789abcdef0123456789abcdef"}));return worktree;};
 async function run(command:string,store:string,worktree:string,language:"en"|"de",flags:readonly string[]=[]):Promise<Readonly<{lines:string[];code:number}>>{
- const lines:string[]=[],result=await runReplicaCommandV1([command,"--worktree",worktree,"--store",store,"--lang",language,...flags],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
+ const lines:string[]=[],result=await runReplicaCommandV1([command,"--worktree",worktree,"--store",store,"--language",language,...flags],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
  return {lines,code:result.exitCode};
 }
 
@@ -39,7 +39,7 @@ test("the relay tells the operator once per outage which peer store is missing a
  for(const language of["en","de"] as const){
   const store=temp("relay-store"),server=machine(store,"g1-server"),peers=temp("peers"),peer=join(peers,"g2"),lines:string[]=[],controller=new AbortController();
   mkdirSync(join(store,"v1"),{recursive:true});
-  const running=runReplicaCommandV1(["relay","--worktree",server,"--store",store,"--peers",`g2=${peer}`,"--poll","50","--consolidate-minutes","0","--lang",language],{root:server,environment:{},signal:controller.signal,write:()=>{},notice:line=>{lines.push(line);}});
+  const running=runReplicaCommandV1(["relay","--worktree",server,"--store",store,"--peers",`g2=${peer}`,"--poll","50","--consolidate-minutes","0","--language",language],{root:server,environment:{},signal:controller.signal,write:()=>{},notice:line=>{lines.push(line);}});
   await Bun.sleep(700);
   mkdirSync(join(peer,"v1"),{recursive:true});
   await Bun.sleep(700);

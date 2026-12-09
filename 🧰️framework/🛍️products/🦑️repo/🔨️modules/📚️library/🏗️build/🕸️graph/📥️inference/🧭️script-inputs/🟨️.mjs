@@ -2,6 +2,8 @@ import {readTypeScriptPackageProducerV1,typeScriptPackagePublicDirectoryV1} from
 import {projectSourcePathV1} from "../../../📥️inputs/💾️storage/🟨️.mjs";
 import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs";
 import { AsyncLocalStorage } from "node:async_hooks";
+/** 🫥️ Whether an observed field read failed because the field is absent: the stable refusal key of the observation. */
+export const fieldAbsentV1=error=>String(error?.key).endsWith("observation.field-absent");
 import { assertNotReadParentV1, readParentV1 } from "../../../👁️observation/🚧️read-parent/🟨️.mjs";
 import { closeSync as vCloseV1, fstatSync as vFstatV1, lstatSync as vLstatV1, mkdirSync as vMkdirV1, openSync as vOpenV1, readFileSync as vReadV1, writeFileSync as vWriteV1, renameSync as vRenameV1, rmSync as vRmV1 } from "node:fs";
 import { tmpdir as vTmpV1 } from "node:os";
@@ -28,7 +30,7 @@ import { createHash } from "node:crypto";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { activeTypeScriptProgramReuseV1, sharedSourceFilesV1 } from "./♨️reuse/🟨️.mjs";
-import { memoizedObservedAsyncComputationV1, memoizedObservedComputationV1, observedSourceAnalysisV1, observedRequireResolve, observedTypeScriptHost, observedFs, observeDetachedV1, shareObservationRowsV1, detachedFailureV1, retainDetachedFailureV1, observationLayerHoldsV1, observationRoundV1, observationRowsHoldV1, recordClosureFactV1, registerClosureProviderV1, observedFieldV1, registerFieldExtractorV1, observeDetachedSyncV1, retainObservedRowsV1, withObservationPassRoundV1 , registerProjectClosureTravelV1, observeGlobalFactV1, registerGlobalFactV1, prepareGlobalFactsV1, observationWitnessHoldsSyncV1, observationLayerHoldsAsyncV1, observationRowsHoldAsyncV1, observationRowFreshV1, observationWitnessV1, observationWitnessHoldsV1, OBSERVATION_LIMITS_V1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
+import { createRoundTableV1, releaseObservationRoundV1, memoizedObservedAsyncComputationV1, memoizedObservedComputationV1, observedSourceAnalysisV1, observedRequireResolve, observedTypeScriptHost, observedFs, observeDetachedV1, shareObservationRowsV1, detachedFailureV1, retainDetachedFailureV1, observationLayerHoldsV1, observationRoundV1, observationRowsHoldV1, recordClosureFactV1, registerClosureProviderV1, observedFieldV1, registerFieldExtractorV1, observeDetachedSyncV1, retainObservedRowsV1, withObservationPassRoundV1 , registerProjectClosureTravelV1, observeGlobalFactV1, registerGlobalFactV1, prepareGlobalFactsV1, observationWitnessHoldsSyncV1, observationLayerHoldsAsyncV1, observationRowsHoldAsyncV1, observationRowFreshV1, observationWitnessV1, observationWitnessHoldsV1, OBSERVATION_LIMITS_V1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { sourceTreeFilterV1 } from "../../../../🏗️build/👁️observation/📂️source-names/🟨️.mjs";
 import { readCargoExecutionContractV1, selectCargoExecutionOperationV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️execution/🟦️.ts";
 import { REVISION_POLICY_V1 } from "../../../📥️inputs/🔏️revision/🟨️.mjs";
@@ -138,7 +140,7 @@ function providerProjectV1(cache) {
 
 /** 🪪️ The name of the providers project read as two fields of its configuration (its name and the designation it declares), so an edit of any other line of the configuration moves no walk of any project. */
 export function providerProjectOfConfigV1(config, designation) {
-  const key = PROVIDER_CLOSURE_POLICY_V1.project.metadata, field = (pointer) => { try { return observedFieldV1(config, "json", pointer); } catch (error) { if (String(error?.message).startsWith("Field absent")) return undefined; throw error; } };
+  const key = PROVIDER_CLOSURE_POLICY_V1.project.metadata, field = (pointer) => { try { return observedFieldV1(config, "json", pointer); } catch (error) { if (fieldAbsentV1(error)) return undefined; throw error; } };
   return providerProjectNameV1({ name: field("/name"), metadata: { semio: { [key]: field("/metadata/semio/" + key) } } }, designation);
 }
 
@@ -776,7 +778,7 @@ const roundTableV1 = (tables, make) => { const round = closureRoundV1(); if (rou
 let turnAnswersV1;
 /** 🗃️ The answers a judge of `closure-graph` rows may take without a pass: those of the running round, and those of the running turn of the event loop (an asynchronous judge prepares and then judges in one turn); `ready` makes the tables, otherwise an absent table is undefined. */
 const judgeAnswerTablesV1 = ready => [roundTableV1(graphAnswersV1, () => new Map()), ready ? turnAnswersV1 ??= (setImmediate(() => { turnAnswersV1 = undefined; }), new Map()) : turnAnswersV1].filter(table => table !== undefined);
-const graphAnswersV1 = new WeakMap(), passAnswersV1 = new WeakMap(), graphTrustV1 = new WeakMap(), storedGraphsV1 = createBoundedCacheV1({ name: "inference:closure-graphs", maxEntries: 4, maxBytes: 4 }), latestGraphsV1 = createBoundedCacheV1({ name: "inference:closure-graphs-latest", maxEntries: 8, maxBytes: 8 }), closureGraphSavesV1 = new Set();
+const graphAnswersV1 = createRoundTableV1(), passAnswersV1 = createRoundTableV1(), graphTrustV1 = createRoundTableV1(), storedGraphsV1 = createBoundedCacheV1({ name: "inference:closure-graphs", maxEntries: 4, maxBytes: 4 }), latestGraphsV1 = createBoundedCacheV1({ name: "inference:closure-graphs-latest", maxEntries: 8, maxBytes: 8 }), closureGraphSavesV1 = new Set();
 
 /** 🧭️ The pass the walks and the module graph of a cache share in the running validation round: `cache.pass` when a caller set one (a generation deriver), else one per round, so a node is checked once per round and an answer of the round stays its answer; outside a round every walk has its own. */
 function closureWalkPassV1(cache) {
@@ -942,11 +944,14 @@ async function closureGraphRowsHoldV1(rows) {
   return { holds: observationRowsHoldV1(graph), rest: rows.filter(row => !graph.includes(row)) };
 }
 
-/** 💾️ Saves the module graph of a cache walking under the repository's own designation into the machine's directory `saveDelayMilliseconds` after it changed, one save at a time and again when it changed meanwhile, and at the latest before the process exits ({@link flushClosureGraphsV1}); a process that only reads the store (a worker child) never writes it, nor does a walk under another designation. */
+/** 💾️ Saves the module graph of a cache walking under the repository's own designation into the machine's directory `saveDelayMilliseconds` after it changed, one save at a time and again when it changed meanwhile, and at the latest before the process exits ({@link flushClosureGraphsV1}). The pending save belongs to the graph (one per graph, shared by every cache that walks it) and holds nothing but the graph: a save that held the cache that scheduled it kept that owner's walk nodes and source rows alive for the whole delay and for every save queued behind it, about 80 MB for every owner finished inside the delay; a process that only reads the store (a worker child) never writes it, nor does a walk under another designation. */
+const closureGraphSaveStatesV1 = new WeakMap();
 function scheduleClosureGraphSaveV1(cache, workspaceRoot) {
   const bound = closureStoreBindingsV1.get(workspaceRoot), directory = closureGraphDirectoryV1(workspaceRoot);
   if (directory === undefined || cache.providerDesignation !== undefined || bound !== undefined && !bound.writable) return;
-  const state = cache.closureGraphSave ??= { directory, cache, dirty: false, timer: undefined, running: undefined };
+  const graph = cache.closureGraph;
+  let state = closureGraphSaveStatesV1.get(graph);
+  if (state === undefined) closureGraphSaveStatesV1.set(graph, state = { directory, graph, dirty: false, timer: undefined, running: undefined });
   state.dirty = true;
   closureGraphSavesV1.add(state);
   if (!closureGraphSavesV1.registered) { closureGraphSavesV1.registered = true; process.once("beforeExit", () => { void flushClosureGraphsV1(); }); }
@@ -959,7 +964,7 @@ function saveClosureGraphStateV1(state, signal) {
     while (state.dirty) {
       signal?.throwIfAborted();
       state.dirty = false;
-      await saveClosureGraphV1(state.cache.closureGraph, state.directory, { signal }).catch(() => {
+      await saveClosureGraphV1(state.graph, state.directory, { signal }).catch(() => {
         if (signal?.aborted) state.dirty = true;
         signal?.throwIfAborted();
       });
@@ -1097,7 +1102,7 @@ export async function targetScriptEntriesV1(target, workspaceRoot, projectRoot =
    const ownerWrap=ownerCommandChildV1(options,bound),ownerChild=ownerWrap&&bindBuildCommandV1(ownerWrap.command,workspaceRoot,ownerWrap.cwd,projectRoot,[]);if(ownerChild?.script)retain(ownerChild);
    const owner=options.nativeOwnerCommand,selected=owner?bindBuildCommandV1([owner.program,...owner.arguments].map(value=>JSON.stringify(value)).join(" "),workspaceRoot,owner.workingDirectory,projectRoot,arguments_):bound;if(owner)retain(selected);
    const explicitManifest=owner?.manifest??nativeManifest,manifest=resolve(workspaceRoot,explicitManifest??join(projectRoot,"Cargo.toml"));local(manifest);if(explicitManifest===undefined&&!existsSync(manifest))continue;
-   let reference;try{reference=observedFieldV1(manifest,"toml","/package/metadata/semio/cargo-execution");}catch(error){if(!String(error?.message).startsWith("Field absent"))throw error;}if(reference===undefined)continue;if(typeof reference!=="string"||!reference||isAbsolute(reference))throw Error("Relative Cargo execution declaration required");
+   let reference;try{reference=observedFieldV1(manifest,"toml","/package/metadata/semio/cargo-execution");}catch(error){if(!fieldAbsentV1(error))throw error;}if(reference===undefined)continue;if(typeof reference!=="string"||!reference||isAbsolute(reference))throw Error("Relative Cargo execution declaration required");
    const declarationPath=resolve(dirname(manifest),reference);local(declarationPath);requirePhysicalSourceV1(manifest);const declaration=readCargoExecutionContractV1("declaration",JSON.parse(readPhysicalSource(declarationPath).toString("utf8")));entries.add(manifest);entries.add(declarationPath);
    const selectedOperation=selectCargoExecutionOperationV1(declaration,{program:selected.program,cwd:owner?.workingDirectory??options.cwd??".",arguments:selected.arguments},workspaceRoot);if(!selectedOperation?.continuation)continue;
    const child=selectedOperation.continuation,childBound=bindBuildCommandV1([child.program,...child.arguments].map(value=>JSON.stringify(value)).join(" "),workspaceRoot,child.cwd,projectRoot,[]);if(!childBound.script)throw Error("Declared Cargo continuation requires an explicit script Source");retain(childBound);
@@ -1214,7 +1219,7 @@ export async function targetScriptSources(target, workspaceRoot, scripts, projec
  const commands=new Map([...words].filter(([,known])=>known).map(([script,known])=>[script,[...known]])),baseSize=entries.size,base=baseSize?await boundedScriptInputsV1([...entries],workspaceRoot,scripts,true,resources,commands,stops):undefined;
  if(buildInputSourceRoleV1(true,false,[target.metadata?.semio?.sourceInputObservation])==="compile")for(const declared of declaredModuleInputsV1(target.inputs,workspaceRoot,projectRoot,scripts,base&&scripts.compiledNames.get(base)))entries.add(declared);
  for(const declared of declaredModuleGlobEntriesV1(target.metadata?.semio?.closure?.modules,workspaceRoot,projectRoot,scripts))entries.add(declared);
- for(const input of readBuildRuntimeSourceEntriesV1(target.metadata?.semio?.runtimeSourceEntries)){const path=resolve(workspaceRoot,input.replace("{projectRoot}",projectRoot).replace("{workspaceRoot}","."));if(path.length>REVISION_POLICY_V1.maximumPathUnits)throw Error("Bounded physical runtime Source entry required");const entry=declaredModuleInputV1(input,workspaceRoot,projectRoot);if(!entry)throw Error("Bounded physical runtime Source entry required");entries.add(entry);}
+ for(const input of readBuildRuntimeSourceEntriesV1(target.metadata?.semio?.runtimeSourceEntries)){const path=resolve(workspaceRoot,input.replace("{projectRoot}",projectRoot).replace("{workspaceRoot}","."));if(path.length>REVISION_POLICY_V1.maximumPathUnits)throw refuseBuildV1("invalid","graph.bounded-physical-runtime-source-entry-required");const entry=declaredModuleInputV1(input,workspaceRoot,projectRoot);if(!entry)throw refuseBuildV1("invalid","graph.bounded-physical-runtime-source-entry-required");entries.add(entry);}
  if(cover!==undefined)toolCoverDeclaredV1(scripts,entries,commandEntries,tools,cover==="generic");
  let closure=entries.size===baseSize?base:entries.size?await boundedScriptInputsV1([...entries],workspaceRoot,scripts,true,resources,commands,stops):undefined,generatedDependencies=scripts.generatedImports.size&&closure?generatedTargetsV1(scripts,closure,workspaceRoot):[];const walked=closure,project=closure?declaredProjectClosureV1(target.metadata?.semio?.closure?.typescript,workspaceRoot,projectRoot,scripts,closure):undefined;
  if(project){closure=project.closure;generatedDependencies=[...new Set([...(scripts.generatedImports.size?generatedTargetsV1(scripts,closure,workspaceRoot):[]),...project.generatedDependencies])].sort();}
@@ -1616,9 +1621,10 @@ async function produceClosureRecipeV1(recipe, workspaceRoot, scripts) {
 let closurePassV1;
 /** 🧭️ Runs one inference pass during which a shared closure entry is verified once, however many projects ask for it: the files do not change inside a pass, and a pass that nests another shares its token. */
 export async function withClosurePassV1(compute, { verdicts } = {}) {
-  const outer = closurePassV1;
-  closurePassV1 = outer ?? observationRoundV1() ?? new Map();
-  try { return await verdictOverrideV1.run(verdicts ?? verdictOverrideV1.getStore(), () => withObservationPassRoundV1(closurePassV1, compute)); } finally { closurePassV1 = outer; }
+  const outer = closurePassV1, ambient = observationRoundV1();
+  closurePassV1 = outer ?? ambient ?? new Map();
+  const created = outer === undefined && ambient === undefined ? closurePassV1 : undefined;
+  try { return await verdictOverrideV1.run(verdicts ?? verdictOverrideV1.getStore(), () => withObservationPassRoundV1(closurePassV1, compute)); } finally { closurePassV1 = outer; if (created !== undefined) releaseObservationRoundV1(created); }
 }
 
 /** 🫧️ One cooperative step of a long loop: every `yieldMilliseconds` it gives the event loop one turn, reports through the inference checkpoint (`phase`) and stops at cancellation. */
@@ -1642,7 +1648,7 @@ export function closureCollectionsV1() { let entries = 0, alive = 0, largest; fo
   return [...real, { name: "closure:verdictSeen (verdict files of finished rounds)", entries: verdictSeenV1.size, bytes: verdictSeenV1.size * 240 }, { name: "typescript:sharedSourceFiles (parsed trees, estimated 32 B per text character)", entries: sharedSourceFilesV1.size(), bytes: sharedSourceFilesV1.textBytes() * 32 }, ...alive === 0 ? [] : [{ name: "closure:layerVerdicts (" + alive + " rounds)", entries, bytes: entries * 96 }]]; }
 /** 🗂️ The verdicts of one read, shared by every process of it: the first process that verifies a stored closure layer or entry writes a small verdict file named by its digest into a directory of the validation round it ran in, every other look of that round (the parent, farm children, pool children) reads the file instead of probing the rows again; a round is one snapshot of the tree, so a new round has a new directory and sees an edit at once. Without a round there is no directory and nothing is shared. A child joins the round of its parent with \`withClosurePassV1(compute, { verdicts })\`.
  * @see ./🧪️tests/🧬️read-verdicts */
-const verdictOverrideV1 = new AsyncLocalStorage(), verdictDirsV1 = new WeakMap(), verdictSeenV1 = new Map(), verdictOwnedV1 = new Set(), verdictCountsV1 = { read: 0, written: 0, waited: 0 };
+const verdictOverrideV1 = new AsyncLocalStorage(), verdictDirsV1 = createRoundTableV1(), verdictSeenV1 = new Map(), verdictOwnedV1 = new Set(), verdictCountsV1 = { read: 0, written: 0, waited: 0 };
 let verdictSerialV1 = 0;
 export function closureVerdictScopeV1() {
   const given = verdictOverrideV1.getStore(); if (given !== undefined) return given;
@@ -1707,8 +1713,8 @@ async function sharedVerdictV1(file, compute, signal) {
 }
 /** 📊️ How the verdict files went in this process: read from another look, written, and waited for while another process verified. */
 export function closureVerdictCountsV1() { return { ...verdictCountsV1 }; }
-const layerVerdictsV1 = new WeakMap(), layerFlightsV1 = new WeakMap(), layerCountsV1 = { hits: 0, joined: 0, checked: 0, indexed: 0, milliseconds: 0 };
-const rowVerdictsV1 = new WeakMap();
+const layerVerdictsV1 = createRoundTableV1(), layerFlightsV1 = createRoundTableV1(), layerCountsV1 = { hits: 0, joined: 0, checked: 0, indexed: 0, milliseconds: 0 };
+const rowVerdictsV1 = createRoundTableV1();
 function dictionaryVerdictsV1(round, dictionary) {
   if (!round) return new Map();
   let dictionaries = rowVerdictsV1.get(round);
@@ -1784,7 +1790,7 @@ function storedLayerComputeV1(entry, digest) {
 /** 🔌️ Registers the structural parsers of this process before any stored row is judged: an `analysis` row names the parser that made it, and a process that has not prepared its parsers yet (a fresh pool child, whose first look at a stored entry comes before its first derivation) finds the parser of every row unregistered, so every entry that rests on a parsed file reads as stale and is walked again although nothing moved. */
 function preparedAnalysesV1() { try { if (typeof prepareSourceAnalysesV1 === "function") prepareSourceAnalysesV1(); } catch {} }
 /** 🪪️ The stamps and live verdicts of one validation round, shared by every entry the round verifies: a path is stamped once and a live row probed once per round. */
-const stampMemosV1 = new WeakMap();
+const stampMemosV1 = createRoundTableV1();
 const stampsOnV1 = () => process.env.SEMIO_VERIFICATION_STAMPS !== "off";
 /** 🪪️ Whether the verification stamp the store holds for an entry still matches the disk (see `observationWitnessV1`): a process that finds every row of an entry holding leaves the stamp for every later process of the machine, so the layers of an unchanged entry are verified once per machine and not once per child; false (verify in full) while there is no stamp or any stamped path moved. */
 async function entryStampHoldsV1(entry, round, step) {
@@ -1933,13 +1939,13 @@ export function closureFailureWhyV1(error, key) {
 }
 
 /** 🗂️ The first moved row of the stale entries a take judged, per round and entry id, beside {@link staleTakesV1}: bounded by the entries of one round. */
-const movedTakesV1 = new WeakMap();
+const movedTakesV1 = createRoundTableV1();
 
 /** 📖️ The stored entry of one recipe for a take: loaded and checked like a derivation's first step, never derived; the miss of a stale entry carries the first moved row of the entry (`movedRow`). */
 async function takenClosureEntryV1(workspaceRoot, id, recipe) {
   const scripts = closureScriptsV1.get(workspaceRoot), store = closureStoreOfV1(workspaceRoot);
   if (!scripts) throw refuseBuildV1("missing", "closure.scripts-unbound", { workspace: String(workspaceRoot) });
-  const miss = (movedRow, absent = false, storeWhy = undefined) => Object.assign(new Error("A closure entry is not stored here or no longer holds: the owner is inferred by the owner loop, not taken"), { code: "BUILD_TAKE_MISS", movedRow, absent, storeWhy });
+  const miss = (movedRow, absent = false, storeWhy = undefined) => Object.assign(refuseBuildV1("invalid","graph.a-closure-entry-is-not-stored-here"), { code: "BUILD_TAKE_MISS", movedRow, absent, storeWhy });
   const round = closurePassV1 ?? observationRoundV1(), stamp = round !== null && typeof round === "object" && store ? await store.stamp(id) : undefined, judged = stamp === undefined ? undefined : staleTakesV1.get(round) ?? staleTakesV1.set(round, new Map()).get(round), moves = stamp === undefined ? undefined : movedTakesV1.get(round) ?? movedTakesV1.set(round, new Map()).get(round);
   if (stamp !== undefined && judged?.get(id) === stamp) throw miss(moves?.get(id));
   const stored = store ? await store.load(id) : undefined, entry = stored && { ...stored, layers: undefined, store, answers: new Map(), checked: null };
@@ -1957,7 +1963,7 @@ async function takenClosureEntryV1(workspaceRoot, id, recipe) {
 const closureReasksV1 = createBoundedCacheV1({ name: "inference:closure-reasks", maxEntries: 4096, maxBytes: 4096 });
 
 /** 🪦️ The entries whose re-derivation failed, per round: the next look of the round meets the miss at once. */
-const reaskFailedV1 = new WeakMap();
+const reaskFailedV1 = createRoundTableV1();
 
 /** 🔁️ Re-asks the closure question of a stale or absent entry in a walk child (never on this thread, never in a read parent that has a farm), keeps the answer as the stored entry and answers it, so that an owner record is judged on the answer its closure rows recorded and not on the bytes of every file of the closure; undefined (the miss stands, as before) when no walk child answers, the walk fails, takes longer than `closureReaskMilliseconds` or `SEMIO_CLOSURE_REASK=off`. One walk serves every owner that asks for the entry while it runs, and the stored entry serves every later one.
  * @see ./🧪️tests/🔁️answer-validity */
@@ -1991,7 +1997,7 @@ async function reaskClosureEntryV1(workspaceRoot, id, recipe, scripts, store, { 
 
 /** 🪦️ The entries a take found stale, per round, with the stamp of the stored entry that was judged: the next look of the same round that meets the same stored entry is a miss at once, without loading and verifying it again (a take pass met the same stale shared entries in every owner: 13 084 stale verdicts over 582 looks, each a load of the entry file and a check of its layers). A round is one snapshot of the tree, so the verdict cannot change within it; a stored entry of another stamp is judged anew.
  * @see ./🧪️tests/🪦️stale-take */
-const staleTakesV1 = new WeakMap();
+const staleTakesV1 = createRoundTableV1();
 
 /** ♻️ The entry of one recipe from the cache, a flight in progress, or a new detached computation; an unparseable source is remembered as a failure for as long as the facts it rests on hold. */
 const closureFleetLanesV1 = new Map(), closureOffersFlushV1 = { registered: false };

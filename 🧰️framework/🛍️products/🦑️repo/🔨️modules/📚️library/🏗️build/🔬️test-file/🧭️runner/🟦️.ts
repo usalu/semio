@@ -4,6 +4,7 @@ import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️ty
 import {cfgImpliesTest,parseRustSourceTree} from "../../../🏗️authoring/📦️crate-tree/🌳️module-tree/🟦️.ts";
 import {refuseTestFileV1} from "../📖️texts/🟦️.ts";
 import type {TestFilePolicyV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🏷️ The runners a test file can be declared under.
  * @see ../🧬️schema/🔣️.json */
@@ -249,7 +250,7 @@ const cargoModuleResolver=(read:(path:string)=>string|null)=>{
   const visitFile=(file:string,inTest:boolean,uncertain:boolean,depth:number,ancestors:ReadonlySet<string>,moduleBase=unix.dirname(file))=>{
    if(ancestors.has(file))return;
    const key=file+"\0"+inTest+"\0"+uncertain+"\0"+moduleBase;if(visited.has(key))return;
-   if(depth>32||visited.size>=256)throw Error("Rust test module traversal limit exceeded: "+root);
+   if(depth>32||visited.size>=256)throw refuseBuildV1("invalid","test-file.rust-test-module-traversal-limit-exceeded",{root:String(root)});
    visited.add(key);
    const observed=depth===0?rootSource:undefined,selected=file===requested;
    const source=selected?(observed??read(file)):undefined;
@@ -267,7 +268,7 @@ const cargoModuleResolver=(read:(path:string)=>string|null)=>{
    const next=new Set(ancestors);next.add(file);visitBody(parsed.modules,parsed.items,parsed.source,unix.dirname(file),unix.dirname(file),moduleBase,inTest,uncertain,depth,next);
   };
   const visitBody=(modules:RustTree["modules"],items:RustTree["items"],source:string,base:string,sourceDir:string,moduleBase:string,inTest:boolean,uncertain:boolean,depth:number,ancestors:ReadonlySet<string>)=>{
-   if(depth>32)throw Error("Rust test module traversal limit exceeded: "+root);
+   if(depth>32)throw refuseBuildV1("invalid","test-file.rust-test-module-traversal-limit-exceeded",{root:String(root)});
    for(const module of modules){
     const condition=certainty(module.attributeTexts);if(condition===false)continue;
     const testing=inTest||module.conditionalTest,maybe=uncertain||condition===null,path=module.pathAttribute;
@@ -335,11 +336,11 @@ export function testFileCargoSelectionV1(file:string,read:(path:string)=>string|
   if(seen.has(manifest))return;
   seen.add(manifest);
   const candidate=unix.dirname(manifest);
-  const library=libraryTestModules(manifest,doc,read,resolve,file),lib:TestFileCargoSelectionV1=Object.freeze({crate,kind:"lib",target:null,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--lib"])});
+  const library=libraryTestModules(manifest,doc,read,resolve,file),lib:TestFileCargoSelectionV1=Object.freeze({crate,kind:"lib",target:null,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","--manifest-path",manifest,"-p",crate,"--lib"])});
   if(library.certain.includes(file))included.push(lib);
   if(library.uncertain.includes(file))uncertain.push(lib);
   for(const {root,name,conditional} of cargoTestRoots(candidate,doc,read,file)){
-   const selection:TestFileCargoSelectionV1=Object.freeze({crate,kind:"test",target:name,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--test",name])});
+   const selection:TestFileCargoSelectionV1=Object.freeze({crate,kind:"test",target:name,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","--manifest-path",manifest,"-p",crate,"--test",name])});
    if(root===file){(conditional?uncertain:direct).push(selection);continue;}
    const paths=resolve(root,true,file);if(paths.uncertain.includes(file)||conditional&&paths.certain.includes(file))uncertain.push(selection);else if(paths.certain.includes(file))included.push(selection);
   }

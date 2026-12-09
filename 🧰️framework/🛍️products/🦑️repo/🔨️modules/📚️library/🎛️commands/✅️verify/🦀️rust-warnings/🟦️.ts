@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GlobV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
-import {refuseVerifyV1} from "../📖️texts/🟦️.ts";
+import { refuseVerifyV1, sayVerifyV1 } from "../📖️texts/🟦️.ts";
 
 /** 🦀️ Shipping plugins, extensions, and their artifact libraries from the repository's package catalog. */
 function pluginCrateNames(root: string, includeSupport = false): string[] {
@@ -43,23 +43,23 @@ export function rustWarningScopeChecks(root: string): number {
   };
   for (const row of fixture.cases) {
     const scope = rustWarningTargetScope(root, row.target);
-    for (const pkg of row.requiredPackages) if (!scope.packages.includes(pkg)) throw new Error(`[verify rust-warnings] ${row.target} misses ${pkg}.`);
+    for (const pkg of row.requiredPackages) if (!scope.packages.includes(pkg)) throw refuseVerifyV1("failed","rust-warnings.verify-rust-warnings-misses",{target:String(row.target),pkg:String(pkg)});
     for (const [actual, expected] of [[scope.scopeArgs, row.scopeArgs], [scope.targetArgs, row.targetArgs], [scope.packageArgs["semio-renderer-wgpu"] ?? [], row.rendererFeatures]]) {
-      if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`[verify rust-warnings] target arguments differ for ${row.target}.`);
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) throw refuseVerifyV1("invalid","rust-warnings.verify-rust-warnings-target-arguments-differ-for",{target:String(row.target)});
     }
-    if (new Set(scope.packages).size !== scope.packages.length) throw new Error(`[verify rust-warnings] duplicate package in ${row.target}.`);
+    if (new Set(scope.packages).size !== scope.packages.length) throw refuseVerifyV1("invalid","rust-warnings.verify-rust-warnings-duplicate-package-in",{target:String(row.target)});
   }
   for (const target of fixture.rejectedTargets) {
     let rejected = false;
     try { rustWarningTargetScope(root, target); } catch { rejected = true; }
-    if (!rejected) throw new Error(`[verify rust-warnings] unsupported target ${target} was accepted.`);
+    if (!rejected) throw refuseVerifyV1("invalid","rust-warnings.verify-rust-warnings-unsupported-target-was-accepted",{target:String(target)});
   }
   const cargo = Bun.spawnSync(["cargo", "metadata", "--no-deps", "--format-version=1"], { cwd: root });
-  if (cargo.exitCode !== 0) throw new Error(`[verify rust-warnings] Cargo metadata failed: ${cargo.stderr.toString()}`);
+  if (cargo.exitCode !== 0) throw refuseVerifyV1("failed","rust-warnings.verify-rust-warnings-cargo-metadata-failed",{stderr:cargo.stderr.toString()});
   const metadata = JSON.parse(cargo.stdout.toString()) as { packages: { name: string; metadata?: { semio?: { role?: string } } | null }[] };
   const oracle = metadata.packages.filter((pkg) => ["plugin", "extension"].includes(pkg.metadata?.semio?.role ?? "") || (pkg.name.startsWith("semio-s-artifact-") || pkg.name.startsWith("semio-framework-artifact-"))).map((pkg) => pkg.name).sort();
   const components = rustWarningTargetScope(root, "wasm32-wasip2").packages;
-  if (JSON.stringify(components) !== JSON.stringify(oracle)) throw new Error(`[verify rust-warnings] repository discovery differs from Cargo's shipping package catalog.`);
-  console.log(`[verify rust-warnings] ${fixture.cases.length} target vectors, ${fixture.rejectedTargets.length} rejection vectors, ${oracle.length} Cargo-verified component crates.`);
+  if (JSON.stringify(components) !== JSON.stringify(oracle)) throw refuseVerifyV1("invalid","rust-warnings.verify-rust-warnings-repository-discovery-differs-from");
+  sayVerifyV1("rust-warnings.verify-rust-warnings-target-vectors-rejection-vectors",{count:fixture.cases.length,count2:fixture.rejectedTargets.length,count3:oracle.length});
   return fixture.cases.length + fixture.rejectedTargets.length + 1;
 }

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-artifact-flow-flow-document",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m01",
+ "atMs": 1796721292960,
+ "digest": "cae09c5ff06f19c7",
+ "firstError": {
+  "code": "E0308",
+  "target": "lib:semio_framework_artifact_flow_flow_document",
+  "message": "mismatched types",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧾️document/📦️packages/🦀️rust/../../../🧬️schema/📸️snapshot/🧪️tests/🧬️retained-clone/🦀️.rs",
+  "line": 14
+ }
+}

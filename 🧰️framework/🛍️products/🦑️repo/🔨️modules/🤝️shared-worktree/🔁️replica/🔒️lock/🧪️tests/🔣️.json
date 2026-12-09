@@ -1,0 +1,15 @@
+{
+ "reads": [
+  {"name": "absent", "file": null, "ageMs": 0, "beat": false, "held": null},
+  {"name": "garbage, fresh", "file": "not json", "ageMs": 0, "beat": false, "held": {"pid": 0, "stale": false}},
+  {"name": "garbage, old", "file": "not json", "ageMs": 10000, "beat": false, "held": {"pid": 0, "stale": true}},
+  {"name": "dead holder", "file": {"pid": "$dead", "startMs": 1, "hb": false, "bootOffsetMs": 0}, "ageMs": 0, "beat": false, "held": {"pid": "$dead", "stale": true}},
+  {"name": "live foreign holder without heartbeat flag", "file": {"pid": "$other", "startMs": 0, "hb": false, "bootOffsetMs": 0}, "ageMs": 600000, "beat": false, "held": {"pid": "$other", "stale": false}},
+  {"name": "heartbeat holder, fresh file", "file": {"pid": "$other", "startMs": 0, "hb": true, "bootOffsetMs": 0}, "ageMs": 1000, "beat": false, "held": {"pid": "$other", "stale": false}},
+  {"name": "heartbeat holder, old file, no beat", "file": {"pid": "$other", "startMs": 0, "hb": true, "bootOffsetMs": 0}, "ageMs": 120000, "beat": false, "held": {"pid": "$other", "stale": true}},
+  {"name": "heartbeat holder, old file, live beat", "file": {"pid": "$other", "startMs": 0, "hb": true, "bootOffsetMs": 0}, "ageMs": 120000, "beat": true, "held": {"pid": "$other", "stale": false}},
+  {"name": "holder of another boot, old file", "file": {"pid": "$other", "startMs": 0, "hb": false, "bootOffsetMs": 500000}, "ageMs": 40000, "beat": false, "held": {"pid": "$other", "stale": true}},
+  {"name": "holder of another boot, young file", "file": {"pid": "$other", "startMs": 0, "hb": false, "bootOffsetMs": 500000}, "ageMs": 10000, "beat": false, "held": {"pid": "$other", "stale": false}},
+  {"name": "own lock", "file": {"pid": "$self", "startMs": 0, "hb": true, "bootOffsetMs": 0}, "ageMs": 600000, "beat": false, "held": {"pid": "$self", "stale": false}}
+ ]
+}

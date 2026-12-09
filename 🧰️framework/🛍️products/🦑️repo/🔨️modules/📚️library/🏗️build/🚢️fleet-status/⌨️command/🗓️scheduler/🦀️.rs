@@ -23,7 +23,7 @@ fn index(name: &str) -> Option<u32> {
     name.parse::<u32>().ok().filter(|n| *n < u32::MAX && n.to_string() == name)
 }
 
-pub(super) fn project(snapshot: &Value) -> Option<Value> {
+pub(crate) fn project(snapshot: &Value) -> Option<Value> {
     let running = snapshot["running"].as_array()?;
     let queued = snapshot["queued"].as_array()?;
     let limit = policy()["runs"]["maximumRows"].as_u64()? as usize;
@@ -51,7 +51,7 @@ fn message(language: &str, key: &str, values: &Value) -> Option<String> {
     Some(text(language, key, &fields.iter().map(|(k, v)| (*k, v.as_str())).collect::<Vec<_>>()))
 }
 
-pub(super) fn render(value: &Value, language: &str) -> Option<String> {
+pub(crate) fn render(value: &Value, language: &str) -> Option<String> {
     let say = |key: &str, values: &Value| message(language, key, values);
     let waited = value["longestWaitSeconds"].as_u64()?;
     let longest = if waited > 0 { say("scheduler.longest", &json!({"waited":duration(language,waited)}))? } else { String::new() };
@@ -101,6 +101,9 @@ mod tests {
         for language in ["en", "de"] {
             let display = render(&data, language).unwrap();
             assert!(display.contains("link") && display.contains("build") && display.contains("test"));
+            for prefix in case["expected"]["prefixes"][language].as_array().unwrap() {
+                assert!(display.lines().any(|line| line.starts_with(prefix.as_str().unwrap())), "{display}");
+            }
         }
     }
 }

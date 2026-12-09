@@ -1,6 +1,6 @@
 use semio_plugin_interaction::{UiAssemblyResult, ui_assembly_error};
 use semio_framework::{IconName, ViewModel, WindowKindDefinition};
-use semio_ui_contract::BuiltNode;
+use semio_ui_contract::{BuiltNode, Component, Label, RowActionPlacement, SurfaceKind, Trigger, UiMapBuilder, UiText, UiValue, UI_TEXT_MAX_BYTES};
 use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
 use serde_json::Value;
 #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -132,7 +132,7 @@ mod window_kits_tests {
             let Component::Surface(props) = node.component else { panic!("expected Surface") };
             let mut scene: semio_ui_scene::TextEditorScene = semio_ui_scene::decode(&props).expect("text editor scene");
             for carrier in &node.children {
-                assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), artifact_app_laws::built_carrier_text(carrier)));
+                assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), semio_plugin_testing_instance_laws::built_carrier_text(carrier)));
             }
             assert_eq!((scene.buffer.as_str(), scene.language.as_deref()), ("hello world", Some("markdown")));
             let settings: serde_json::Value = serde_json::from_str(scene.settings_json.as_deref().expect("draft settings")).expect("settings json");
@@ -152,7 +152,7 @@ mod window_kits_tests {
         let Component::Surface(props) = node.component else { panic!("expected Surface") };
         let mut scene: semio_ui_scene::TextEditorScene = semio_ui_scene::decode(&props).expect("text editor scene");
         for carrier in &node.children {
-            assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), artifact_app_laws::built_carrier_text(carrier)));
+            assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), semio_plugin_testing_instance_laws::built_carrier_text(carrier)));
         }
         let settings: serde_json::Value = serde_json::from_str(scene.settings_json.as_deref().expect("draft settings")).expect("settings json");
         assert!(settings.get("editArguments").is_none(), "no revision, no arguments");
@@ -194,7 +194,7 @@ mod window_kits_tests {
         let Component::Surface(props) = &node.component else { panic!("expected Surface") };
         let mut scene: semio_ui_scene::TableScene = semio_ui_scene::decode(props).expect("table scene");
         for carrier in &node.children {
-            assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), artifact_app_laws::built_carrier_text(carrier)));
+            assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), semio_plugin_testing_instance_laws::built_carrier_text(carrier)));
         }
         assert_eq!(scene.columns_json, r#"[{"id":"0","label":"a"},{"id":"1","label":"b"}]"#);
         assert_eq!(scene.rows_json, r#"[{"0":"1","1":"2","id":"0"}]"#);
@@ -213,7 +213,7 @@ mod window_kits_tests {
         let Component::Surface(props) = &node.component else { panic!("expected Surface") };
         let mut scene: semio_ui_scene::TableScene = semio_ui_scene::decode(props).expect("table scene");
         for carrier in &node.children {
-            assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), artifact_app_laws::built_carrier_text(carrier)));
+            assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), semio_plugin_testing_instance_laws::built_carrier_text(carrier)));
         }
         assert_eq!((scene.domain_id.as_deref(), scene.domain_granularity_id.as_deref()), (Some("rows"), Some("object")));
         assert_eq!(scene.rows_json, r#"[{"0":"1","id":"kind-a"},{"0":"2","id":"kind-b"}]"#);
@@ -233,7 +233,7 @@ mod window_kits_tests {
         let Component::Surface(props) = &node.component else { panic!("expected Surface") };
         let mut scene: semio_ui_scene::TableScene = semio_ui_scene::decode(props).expect("table scene");
         for carrier in &node.children {
-            assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), artifact_app_laws::built_carrier_text(carrier)));
+            assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), semio_plugin_testing_instance_laws::built_carrier_text(carrier)));
         }
         let rows: serde_json::Value = serde_json::from_str(&scene.rows_json).expect("rows json");
         assert_eq!(rows[0]["1"]["kind"], "editableText");
@@ -251,7 +251,7 @@ mod window_kits_tests {
         let view = TableView { columns: vec!["Name".into()], rows: (0..count).map(|_| vec![value.into()]).collect() };
         let node = TableWindowKit::render(&view, Locale::En).expect("large table assembles");
         let rows = node.children.iter().find(|child| child.key.as_str() == semio_ui_scene::TABLE_ROWS_LANE_KEY).expect("paged row carrier");
-        let decoded: serde_json::Value = serde_json::from_str(&artifact_app_laws::built_carrier_text(rows)).unwrap();
+        let decoded: serde_json::Value = serde_json::from_str(&semio_plugin_testing_instance_laws::built_carrier_text(rows)).unwrap();
         assert_eq!(decoded.as_array().unwrap().len(), count);
         assert_eq!(decoded[count - 1]["0"], value);
         assert!(rows.children.len() > 1);
@@ -652,7 +652,7 @@ pub fn requested(rows: u32) -> ViewModel {
         let carrier = node.children.get(0).expect("payload carrier");
         assert_eq!(carrier.key.as_str(), image.src.as_str());
         assert!(carrier.children.len() > 1, "the composite really is paged: one packed leaf holds UI_TEXT_MAX_BYTES * (1 + UI_FIXED_LIST_ITEMS) bytes, this fixture needs several");
-        assert_eq!(artifact_app_laws::built_carrier_text(carrier), expected, "the exact data URI reassembles out of the carrier's pages");
+        assert_eq!(semio_plugin_testing_instance_laws::built_carrier_text(carrier), expected, "the exact data URI reassembles out of the carrier's pages");
     }
 
     #[semio_framework_async_macros::async_test]
@@ -710,7 +710,7 @@ pub fn requested(rows: u32) -> ViewModel {
             let Component::Surface(props) = &surface.component else { unreachable!() };
             let mut scene: semio_ui_scene::TextEditorScene = semio_ui_scene::decode(props).expect("text scene");
             for carrier in &surface.children {
-                assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), artifact_app_laws::built_carrier_text(carrier)));
+                assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), semio_plugin_testing_instance_laws::built_carrier_text(carrier)));
             }
             assert_eq!(scene.buffer, text);
             let settings: serde_json::Value = serde_json::from_str(scene.settings_json.as_deref().expect("draft settings")).expect("settings json");

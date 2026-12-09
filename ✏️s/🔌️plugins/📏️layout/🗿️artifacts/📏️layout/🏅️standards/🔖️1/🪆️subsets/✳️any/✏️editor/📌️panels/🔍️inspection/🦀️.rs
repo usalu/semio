@@ -1,4 +1,5 @@
-//! 🔍️ Layout inspector: document summary, then editable document, page, and frame fields.
+//! 🔍️ Layout inspector: a pure form of the document summary, then editable document, page, and frame fields. It draws and reads no Drawing:
+//! a page Drawing is a child artifact whose artboard is edited in its own Drawing source, so the inspector runs no render work.
 
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::LayoutWindowConfig;
 use crate::terminology::LayoutLabels;
@@ -431,6 +432,13 @@ fn page_button(page_id: &str, field: &str, label: LabelText) -> UiAssemblyResult
     page_button_value(page_id, field, "true", label)
 }
 
+/// 🧹️ The destructive `clearPageDrawing` command of one page, addressed by its explicit page id.
+fn clear_page_drawing_button(page_id: &str, label: LabelText) -> UiAssemblyResult<BuiltNode> {
+    let (action, args) = layout_action("clearPageDrawing", Some(ui_value_map([("pageId", ui_value_text(page_id)?)])?))?;
+    let control = ui::button(ui::Label(text(label.as_str())?)).try_id("layout-play-inspector.clearPageDrawing.input").map_err(|_| admit())?.try_on_with(Trigger::Activate, action, args.ok_or_else(admit)?).map_err(|_| admit())?.try_build().map_err(|_| admit())?;
+    ui::tree_item(ui::Label(text(label.as_str())?)).try_id("layout-play-inspector.clearPageDrawing").map_err(|_| admit())?.try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
+}
+
 fn page_button_value(page_id: &str, field: &str, value: &str, label: LabelText) -> UiAssemblyResult<BuiltNode> {
     let args = ui_value_map([("field", ui_value_text(field)?), ("pageId", ui_value_text(page_id)?), ("value", ui_value_text(value)?)])?;
     let (action, args) = layout_action("patchPage", Some(args))?;
@@ -438,14 +446,22 @@ fn page_button_value(page_id: &str, field: &str, value: &str, label: LabelText) 
     ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!("layout-play-inspector.patchPage.{field}")).map_err(|_| admit())?.try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
 }
 
-fn rows(fields: &[Field], command: &str, frame_id: Option<&str>, page_id: Option<&str>) -> UiAssemblyResult<semio_plugin::UiFixedList<BuiltNode>> {
-    ui_node_list(fields.iter().map(|field| field_row(command, field, frame_id, page_id)))
+type Row<'a> = Box<dyn Fn() -> UiAssemblyResult<BuiltNode> + 'a>;
+
+fn lazy<'a>(build: impl Fn() -> UiAssemblyResult<BuiltNode> + 'a) -> Row<'a> {
+    Box::new(build)
+}
+
+fn field_rows<'a>(fields: &'a [Field], command: &'a str, frame_id: Option<&'a str>, page_id: Option<&'a str>) -> Vec<Row<'a>> {
+    fields.iter().map(|field| lazy(move || field_row(command, field, frame_id, page_id))).collect()
+}
+
+fn row_section(builder: PanelTreeBuilder, windows: &semio_plugin::TreeWindows<'_>, id: &str, label: LabelText, rows: &[Row<'_>]) -> UiAssemblyResult<PanelTreeBuilder> {
+    builder.window_section(windows, id, Some(ui_label(label.as_str())?), true, rows, |build| build())
 }
 
 /// 🕹️ Summary stays a read-only tree. Document, active page, and the selected frame are inputs bound to `patchDocument`, `patchPage`, and `patchFrame`.
-pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interaction: &LayoutInteractionSnapshot, labels: &LayoutLabels, windows: &semio_plugin::TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {render_qualified(document,config,interaction,labels,windows,None)}
-
-fn render_qualified(document:&LayoutSnapshot,config:&LayoutWindowConfig,interaction:&LayoutInteractionSnapshot,labels:&LayoutLabels,windows:&semio_plugin::TreeWindows<'_>,drawing:Option<&semio_s_artifact_layout_layout_engine::scene::drawing_planning::source::OriginalPageDrawingSource>)->UiAssemblyResult<BuiltNode>{
+pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interaction: &LayoutInteractionSnapshot, labels: &LayoutLabels, windows: &semio_plugin::TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let dictionary_stamp = text_chunks::dictionary_stamp(document);
     let items = ui_node_list([
         tree_item_desc("layout-play-inspector.schema", ui_label(labels.schema.as_str())?, Some(LAYOUT_DOCUMENT_SCHEMA.into())),
@@ -455,16 +471,17 @@ fn render_qualified(document:&LayoutSnapshot,config:&LayoutWindowConfig,interact
         tree_item_desc("layout-play-inspector.selected-count", ui_label(labels.selected.as_str())?, Some(interaction.ids.len().to_string())),
     ])?;
     let mut builder = PanelTreeBuilder::new("layout-play-inspector")?.section("layout-play-inspector.summary", Some(ui_label(labels.inspection.as_str())?), true, items)?;
-    builder = builder.section("layout-play-inspector.document", Some(ui_label(labels.group_document.as_str())?), true, rows(&document_fields(document, labels), "patchDocument", None, None)?)?;
-    builder = builder.section("layout-play-inspector.create", Some(ui_label(labels.create.as_str())?), true, ui_node_list([
-        document_button("addStory", "true", labels.add_story),
-        document_button("addDataField", "true", labels.add_data_member),
-        document_button_at("layout-play-inspector.patchDocument.clearDataFields", &format!("clearDataFields.at.{dictionary_stamp}"), "true", labels.clear_data_fields),
-        document_button("addParagraphStyle", labels.paragraph_style.as_str(), labels.add_paragraph_style),
-        document_button("addCharacterStyle", labels.character_style.as_str(), labels.add_character_style),
-        document_button("addParentPage", labels.parent_page.as_str(), labels.add_parent_page),
-        document_button("addSpread", labels.spread.as_str(), labels.add_spread),
-    ])?)?;
+    let document_values = document_fields(document, labels);
+    builder = row_section(builder, windows, "layout-play-inspector.document", labels.group_document, &field_rows(&document_values, "patchDocument", None, None))?;
+    builder = row_section(builder, windows, "layout-play-inspector.create", labels.create, &[
+        lazy(|| document_button("addStory", "true", labels.add_story)),
+        lazy(|| document_button("addDataField", "true", labels.add_data_member)),
+        lazy(|| document_button_at("layout-play-inspector.patchDocument.clearDataFields", &format!("clearDataFields.at.{dictionary_stamp}"), "true", labels.clear_data_fields)),
+        lazy(|| document_button("addParagraphStyle", labels.paragraph_style.as_str(), labels.add_paragraph_style)),
+        lazy(|| document_button("addCharacterStyle", labels.character_style.as_str(), labels.add_character_style)),
+        lazy(|| document_button("addParentPage", labels.parent_page.as_str(), labels.add_parent_page)),
+        lazy(|| document_button("addSpread", labels.spread.as_str(), labels.add_spread)),
+    ])?;
     builder = builder.window_section(windows, "layout-play-inspector.stories", Some(ui_label(labels.stories.as_str())?), true, &document.stories, |story| {
         let id = format!("story.{}", story.id);
         let mut nodes = vec![chunked_text(windows, &format!("layout-play-inspector.global.story.{}.content", story.id), &format!("{id}.content"), &story.content, labels.story, &text_chunks::fingerprint(story.content.as_bytes()))?];
@@ -487,31 +504,24 @@ fn render_qualified(document:&LayoutSnapshot,config:&LayoutWindowConfig,interact
         document_button(&format!("{}.capture", parent.id), &config.active_page_id, labels.capture_parent)?,
         document_button(&format!("{}.delete", parent.id), "true", labels.delete_parent_page)?,
     ]))?;
-    if let Some((page_index,page)) = document.pages.iter().enumerate().find(|(_,page)| page.id == config.active_page_id) {
-        let mut page_rows = rows(&page_fields(page, labels), "patchPage", None, Some(&page.id))?;
-        page_rows.try_push(choice_row(windows, "patchPage", "spreadId", labels.spread, &page.spread_id, document.spreads.iter().map(|spread| (spread.id.as_str(), spread.name.as_str())), None, Some(&page.id))?).map_err(|_| admit())?;
-        page_rows.try_push(parent_select(windows, &page.id, &page.parent_page_id, document, labels)?).map_err(|_| admit())?;
-        if document.background_drawing.is_some(){let control=ui::button(ui::Label(text(labels.copy_document_drawing.as_str())?)).disabled(true).try_id("layout-play-inspector.patchPage.copyDocumentDrawing.input").map_err(|_|admit())?.try_build().map_err(|_|admit())?;let row=ui::tree_item(ui::Label(text(labels.copy_document_drawing.as_str())?)).try_id("layout-play-inspector.patchPage.copyDocumentDrawing").map_err(|_|admit())?.description(text(labels.drawing_copy_unavailable.as_str())?).try_child(control).map_err(|_|admit())?.try_build().map_err(|_|admit())?;page_rows.try_push(row).map_err(|_|admit())?;}
-        if page.background_drawing.is_some(){page_rows.try_push(page_button(&page.id,"clearPageDrawing",labels.clear_page_drawing)?).map_err(|_|admit())?;}
-        page_rows.try_push(page_button(&page.id, "addGuide", labels.add_guide)?).map_err(|_| admit())?;
-        page_rows.try_push(page_button(&page.id, "moveEarlier", labels.move_earlier)?).map_err(|_| admit())?;
-        page_rows.try_push(page_button(&page.id, "moveLater", labels.move_later)?).map_err(|_| admit())?;
-        if document.pages.len() > 1 {
-            page_rows.try_push(page_button(&page.id, "delete", labels.delete_page)?).map_err(|_| admit())?;
+    if let Some(page) = document.pages.iter().find(|page| page.id == config.active_page_id) {
+        let page_values = page_fields(page, labels);
+        let mut page_rows = field_rows(&page_values, "patchPage", None, Some(&page.id));
+        page_rows.push(lazy(|| choice_row(windows, "patchPage", "spreadId", labels.spread, &page.spread_id, document.spreads.iter().map(|spread| (spread.id.as_str(), spread.name.as_str())), None, Some(&page.id))));
+        page_rows.push(lazy(|| parent_select(windows, &page.id, &page.parent_page_id, document, labels)));
+        if document.background_drawing.is_some() {
+            page_rows.push(lazy(|| {
+                let control = ui::button(ui::Label(text(labels.copy_document_drawing.as_str())?)).disabled(true).try_id("layout-play-inspector.patchPage.copyDocumentDrawing.input").map_err(|_| admit())?.try_build().map_err(|_| admit())?;
+                ui::tree_item(ui::Label(text(labels.copy_document_drawing.as_str())?)).try_id("layout-play-inspector.patchPage.copyDocumentDrawing").map_err(|_| admit())?.description(text(labels.drawing_copy_unavailable.as_str())?).try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
+            }));
         }
-        page_rows.try_push(page_button_value(&page.id, "addLayer", labels.group_layer.as_str(), labels.add_layer)?).map_err(|_| admit())?;
-        builder = builder.section("layout-play-inspector.page", Some(ui_label(labels.group_page.as_str())?), true, page_rows)?;
-        if page.background_drawing.is_some(){
-            let canvas=drawing.map(|drawing|drawing.canvas_at(document,semio_s_artifact_layout_layout_model::DrawingSourceAddress::Page(page_index))).transpose().map_err(|_|admit())?.flatten();
-            let mut controls=Vec::new();
-            for(key,label,value)in[("width",labels.width,canvas.map(|canvas|canvas.width)),("height",labels.height,canvas.map(|canvas|canvas.height))]{
-                let id=format!("layout-play-inspector.page-drawing.{key}");
-                if let Some(value)=value{controls.push(field_row("patchPage",&Field{key:if key=="width"{"pageDrawingWidth".into()}else{"pageDrawingHeight".into()},label,value:number(value),kind:InputKind::Number},None,Some(&page.id))?);continue}
-                let control=ui::input(InputKind::Number).value(text("")?).disabled(true).try_id(format!("{id}.input")).map_err(|_|admit())?.try_label(label.as_str()).map_err(|_|admit())?.try_build().map_err(|_|admit())?;
-                controls.push(ui::tree_item(ui::Label(text(label.as_str())?)).try_id(&id).map_err(|_|admit())?.description(text(labels.drawing_canvas_unavailable.as_str())?).try_child(control).map_err(|_|admit())?.try_build().map_err(|_|admit())?);
-            }
-            builder=builder.section("layout-play-inspector.page-drawing",Some(ui_label(labels.page_drawing.as_str())?),true,ui_node_list(controls.into_iter().map(Ok))?)?;
-        }
+        if page.background_drawing.is_some() { page_rows.push(lazy(|| clear_page_drawing_button(&page.id, labels.clear_page_drawing))); }
+        page_rows.push(lazy(|| page_button(&page.id, "addGuide", labels.add_guide)));
+        page_rows.push(lazy(|| page_button(&page.id, "moveEarlier", labels.move_earlier)));
+        page_rows.push(lazy(|| page_button(&page.id, "moveLater", labels.move_later)));
+        if document.pages.len() > 1 { page_rows.push(lazy(|| page_button(&page.id, "delete", labels.delete_page))); }
+        page_rows.push(lazy(|| page_button_value(&page.id, "addLayer", labels.group_layer.as_str(), labels.add_layer)));
+        builder = row_section(builder, windows, "layout-play-inspector.page", labels.group_page, &page_rows)?;
         let guides: Vec<_> = page.guides.iter().enumerate().collect();
         builder = builder.window_section(windows, "layout-play-inspector.guides", Some(ui_label(labels.guide.as_str())?), true, &guides, |(index, guide)| grouped(&format!("layout-play-inspector.guide.{index}"), &format!("{} {}", labels.guide.as_str(), index + 1), [
             guide_input(&page.id, *index, "x", labels.x, guide.x)?,
@@ -538,38 +548,40 @@ fn render_qualified(document:&LayoutSnapshot,config:&LayoutWindowConfig,interact
     let local = document.pages.iter().any(|page| page.id == page_id && page.frames.iter().any(|item| item.id() == frame.id()));
     let mut fields = frame_fields(&frame, document, labels);
     if !local { fields.retain(|field| matches!(field.key.as_str(), "x" | "y" | "width" | "height" | "rotation" | "locked" | "visible" | "linkPath" | "linkWidth" | "linkHeight" | "dpi" | "colorProfile") || field.key.starts_with("drawingText")); }
-    let mut frame_rows = rows(&fields, "patchFrame", Some(frame_id), Some(page_id))?;
+    let mut frame_rows = field_rows(&fields, "patchFrame", Some(frame_id), Some(page_id));
     if !local {
-        frame_rows.try_push(tree_item_desc("layout-play-inspector.parent-frame.scope", ui_label(labels.parent_frame_scope.as_str())?, None)?).map_err(|_| admit())?;
-        frame_rows.try_push(parent_frame_fields(windows, document, page_id, source, labels)?).map_err(|_| admit())?;
+        frame_rows.push(lazy(|| tree_item_desc("layout-play-inspector.parent-frame.scope", ui_label(labels.parent_frame_scope.as_str())?, None)));
+        frame_rows.push(lazy(|| parent_frame_fields(windows, document, page_id, source, labels)));
     }
     if local {
-        frame_rows.try_push(layer_select(windows, frame_id, page_id, frame.layer_id(), document, labels)?).map_err(|_| admit())?;
-        frame_rows.try_push(frame_button(frame_id, page_id, "forward", labels.bring_forward)?).map_err(|_| admit())?;
-        frame_rows.try_push(frame_button(frame_id, page_id, "backward", labels.send_backward)?).map_err(|_| admit())?;
+        frame_rows.push(lazy(|| layer_select(windows, frame_id, page_id, frame.layer_id(), document, labels)));
+        frame_rows.push(lazy(|| frame_button(frame_id, page_id, "forward", labels.bring_forward)));
+        frame_rows.push(lazy(|| frame_button(frame_id, page_id, "backward", labels.send_backward)));
     }
-    frame_rows.try_push(tree_item_desc("layout-play-inspector.frame.kind", ui_label(labels.kind.as_str())?, Some(frame_kind_label(&frame, labels).to_string()))?).map_err(|_| admit())?;
+    frame_rows.push(lazy(|| tree_item_desc("layout-play-inspector.frame.kind", ui_label(labels.kind.as_str())?, Some(frame_kind_label(&frame, labels).to_string()))));
     if let Frame::Text { wrap_mode, story_id, thread_next, .. } = &frame {
-        if let Some(story) = document.stories.iter().find(|story| story.id == *story_id) { frame_rows.try_push(chunked_text(windows, &format!("layout-play-inspector.selected.story.{}.content", story.id), &format!("story.{}.content", story.id), &story.content, labels.story, &text_chunks::fingerprint(story.content.as_bytes()))?).map_err(|_| admit())?; }
-        if local {
-            frame_rows.try_push(wrap_row(frame_id, page_id, wrap_mode, labels)?).map_err(|_| admit())?;
-            frame_rows.try_push(story_select(windows, frame_id, page_id, story_id, document, labels)?).map_err(|_| admit())?;
+        if let Some(story) = document.stories.iter().find(|story| story.id == *story_id) {
+            frame_rows.push(lazy(|| chunked_text(windows, &format!("layout-play-inspector.selected.story.{}.content", story.id), &format!("story.{}.content", story.id), &story.content, labels.story, &text_chunks::fingerprint(story.content.as_bytes()))));
         }
-        frame_rows.try_push(frame_button(frame_id, page_id, "addStyleRun", labels.add_style_run)?).map_err(|_| admit())?;
-        frame_rows.try_push(frame_button(frame_id, page_id, "clearStyleRuns", labels.clear_style_runs)?).map_err(|_| admit())?;
-        if local { frame_rows.try_push(thread_select(windows, frame_id, page_id, thread_next, document, labels)?).map_err(|_| admit())?; }
+        if local {
+            frame_rows.push(lazy(|| wrap_row(frame_id, page_id, wrap_mode, labels)));
+            frame_rows.push(lazy(|| story_select(windows, frame_id, page_id, story_id, document, labels)));
+        }
+        frame_rows.push(lazy(|| frame_button(frame_id, page_id, "addStyleRun", labels.add_style_run)));
+        frame_rows.push(lazy(|| frame_button(frame_id, page_id, "clearStyleRuns", labels.clear_style_runs)));
+        if local { frame_rows.push(lazy(|| thread_select(windows, frame_id, page_id, thread_next, document, labels))); }
     }
     if let Frame::Image { link_id, .. } = &frame {
         if let Some(link) = document.links.iter().find(|link| link.id == *link_id) {
             if !link.artifact_kind.is_empty() {
-                frame_rows.try_push(tree_item_desc("layout-play-inspector.frame.artifact", ui_label(labels.artifact.as_str())?, Some(format!("{} {}", link.artifact_kind, link.artifact_ref)))?).map_err(|_| admit())?;
+                frame_rows.push(lazy(|| tree_item_desc("layout-play-inspector.frame.artifact", ui_label(labels.artifact.as_str())?, Some(format!("{} {}", link.artifact_kind, link.artifact_ref)))));
             }
             if semio_s_artifact_layout_layout_editor_commands::native_open(&link.artifact_kind).is_some() && !link.artifact_ref.trim().is_empty() {
-                frame_rows.try_push(frame_button(frame_id, page_id, "open", labels.open_source)?).map_err(|_| admit())?;
+                frame_rows.push(lazy(|| frame_button(frame_id, page_id, "open", labels.open_source)));
             }
         }
     }
-    builder = builder.section("layout-play-inspector.frame", Some(ui_label(labels.group_frame.as_str())?), true, frame_rows)?;
+    builder = row_section(builder, windows, "layout-play-inspector.frame", labels.group_frame, &frame_rows)?;
     if let Frame::Text { story_id, .. } = &frame {
         if let Some(story) = document.stories.iter().find(|story| story.id == *story_id) {
             let runs: Vec<_> = story.style_runs.iter().enumerate().collect();
@@ -588,5 +600,3 @@ mod tests;
 mod semantic_contract;
 
 #[cfg(test)]#[path="🧪️tests/📄️drawing/🦀️.rs"]mod page_drawing_control_tests;
-
-#[path="🖼️drawing-work/🦀️.rs"]pub mod drawing_work;

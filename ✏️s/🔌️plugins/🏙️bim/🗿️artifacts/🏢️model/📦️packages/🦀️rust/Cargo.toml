@@ -268,6 +268,7 @@ semio-s-artifact-bim-model-gestures = { path = "../../🏅️standards/🔖️1/
 semio-s-artifact-bim-model-bim = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-v1 = { path = "../../🏅️standards/🔖️1/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-gestures-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-gestures-latency-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/⏱️latency/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-families-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🪑️families/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-coordinate-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🤝️coordinate/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-gltf-model-snapshot = { path = "../../../../../🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
@@ -546,6 +547,7 @@ semio-s-artifact-bim-model-gestures = { path = "../../🏅️standards/🔖️1/
 semio-s-artifact-bim-model-bim = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-v1 = { path = "../../🏅️standards/🔖️1/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-gestures-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-bim-model-gestures-latency-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/⏱️latency/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-families-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🪑️families/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-coordinate-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🤝️coordinate/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
 semio-plugin = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }

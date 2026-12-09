@@ -1,6 +1,7 @@
 /** 🛠️ Contract: a post-link wasm tool is admitted like a compile unit. Its grant is sized from the peaks recorded for a comparable input size, else from the schema default scaled by its input, never above the post-link budget of the worker class when cold; the 16 GB class carries that budget.
  * @see ../🟦️.ts
- * @see ../../🧬️schema/🔣️.json (`Policy.postLink`, `Policy.unitCeiling.classes.16g.postLinkMegabytes`) */
+ * @see ../🧬️schema/🔣️.json (`PostLinkPolicyV1`)
+ * @see ../../🏔️ceiling/🧬️schema/🔣️.json (`UnitCeilingPolicyV1.classes.16g.postLinkMegabytes`) */
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
@@ -63,7 +64,7 @@ test("a scheduler copy named like each tool is placed first on the path and carr
   expect(existsSync(join(directory,"wasm-tools"))).toBe(false);
   expect(postLinkShimEnvironmentV1(directory,scheduler,{"wasm-tools":"C:/t/wasm-tools.exe"},{Path:"C:/bin"},true)).toMatchObject({Path:`${directory};C:/bin`});
   expect(existsSync(join(directory,"wasm-tools.exe"))).toBe(true);
-  expect(()=>postLinkShimEnvironmentV1(directory,scheduler,{"cargo":"/x"},{})).toThrow("Unknown post-link tool");
+  expect(()=>postLinkShimEnvironmentV1(directory,scheduler,{"cargo":"/x"},{})).toThrow("unknown-post-link-tool");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

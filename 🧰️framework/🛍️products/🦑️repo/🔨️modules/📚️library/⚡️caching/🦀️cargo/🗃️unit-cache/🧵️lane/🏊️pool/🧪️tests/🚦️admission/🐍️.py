@@ -23,7 +23,7 @@ def acquire(case):
     warm = sorted([l for l in free if focus(l) == focus(req)], key=newest)
     if warm:
         return {"kind": "warm", "id": warm[0]["id"]}
-    if req.get("owner") is not None and req["crateKey"] != "" and not req.get("twinExpired"):
+    if req.get("owner") is not None and req["crateKey"] != "":
         for l in lanes:
             if l["claimed"] and not l.get("product") and l.get("owner") == req["owner"] and focus(l) == focus(req) and l.get("flavour") == req.get("flavour"):
                 return {"kind": "busy", "id": l["id"]}

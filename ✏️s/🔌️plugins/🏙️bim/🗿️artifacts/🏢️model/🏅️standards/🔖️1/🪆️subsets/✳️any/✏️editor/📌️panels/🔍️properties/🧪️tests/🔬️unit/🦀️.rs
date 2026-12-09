@@ -200,3 +200,41 @@ async fn the_wall_depth_rows_are_labelled_in_both_languages() {
     let german = text(&snapshot, &inference, &["w-south"], &[], Locale::De);
     assert!(german.contains("Oberkante angebunden an") && german.contains("Fuß folgt Decke"), "{german}");
 }
+
+/// 🎯️ LAW: a reference field whose library outgrows a select (33 storeys) is a windowed picker spanning
+/// every choice; each row names the same `setField` action with the choice as its `value`.
+#[semio_framework_async_macros::async_test]
+async fn a_storey_reference_beyond_the_select_capacity_is_a_picker_reaching_every_storey() {
+    let extra: String = (0..40).map(|index| format!(" st-x{index}={{ building=bldg-1 name=Extra{index} level={} height=3 }}", index + 2)).collect();
+    let text = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::BIM_EXAMPLE_TEXT.replacen("st-ground={ building=bldg-1 name=Ground level=0 height=3 }", &format!("st-ground={{ building=bldg-1 name=Ground level=0 height=3 }}{extra}"), 1);
+    let snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::parse_dsl(&text).expect("the widened demo parses");
+    let inference = ModelInference::default();
+    let key = format!("{ROOT}.storey");
+    let total = 1 + snapshot.storeys.len();
+    let mut reached = std::collections::BTreeSet::new();
+    for offset in (0..total as u32).step_by(16) {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let mut view = semio_plugin::ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
+        view.tree_windows = vec![semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: key.clone(), open: Some(true), offset, rows: 16 }];
+        let windows = semio_plugin::TreeWindows::for_body(&view, BODY_KEY);
+        let node = render(&snapshot, &inference, &["w-south".to_string()], &[], semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &windows).expect("the properties panel renders");
+        let tree: serde_json::Value = serde_json::from_str(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")).expect("JSON");
+        fn find<'a>(node: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
+            if node["key"].as_str() == Some(key) { return Some(node); }
+            node["children"].as_array()?.iter().find_map(|child| find(child, key))
+        }
+        let picker = find(&tree, &key).expect("the storey picker");
+        assert_eq!(picker["component"]["type"].as_str(), Some("treeItem"), "{picker}");
+        assert_eq!(picker["component"]["window"]["total"].as_u64(), Some(total as u64));
+        for row in picker["children"].as_array().expect("open picker rows") {
+            let target = &row["component"]["target"];
+            assert_eq!(target["activation"].as_str(), Some("setField"), "{target}");
+            let option = row["key"].as_str().and_then(|row_key| row_key.strip_prefix(&format!("{key}.option."))).expect("option row key");
+            assert_eq!(target["args"]["value"].as_str(), Some(option), "{target}");
+            assert_eq!(target["args"]["field"].as_str(), Some("storey"));
+            reached.insert(option.to_owned());
+        }
+    }
+    assert!(reached.contains("") && reached.contains("st-x39") && reached.contains("st-ground"), "{reached:?}");
+    assert_eq!(reached.len(), total, "every storey and the empty choice are reachable");
+}

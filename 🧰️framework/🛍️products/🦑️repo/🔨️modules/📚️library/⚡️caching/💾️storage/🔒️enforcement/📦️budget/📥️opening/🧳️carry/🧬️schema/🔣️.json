@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Carried paths of a whole image retirement / Mitgenommene Pfade einer vollständigen Image-Entfernung",
+  "definitions": {
+    "Policy": {
+      "description": "EN: A cache image whose ledger area is `carried` keeps its carried paths across a whole retirement: they are copied, in the order the ledger names them, to a stash beside the partition directory until `maximumBytes` is reached, and put back by the opener that births the image again. DE: Ein Cache-Image, dessen Ledger-Bereich `carried` ist, behält seine mitgenommenen Pfade über eine vollständige Entfernung: sie werden in der Reihenfolge des Ledgers bis `maximumBytes` in einen Zwischenspeicher neben dem Partitionsordner kopiert und vom Öffner, der das Image neu anlegt, zurückgelegt.",
+      "const": {
+        "stashSuffix": ".carry",
+        "partialSuffix": ".carry-partial",
+        "maximumBytes": 8589934592
+      }
+    }
+  }
+}

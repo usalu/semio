@@ -1,0 +1,663 @@
+{
+  "version": 1,
+  "name": "Admission vectors: events in, outcomes out (language-agnostic)",
+  "scenarios": [
+    {
+      "name": "a waiting request runs when a slot frees; one that waits out its time is refused with a jittered retry-after",
+      "ceiling": 4,
+      "random": [
+        0.5
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "b",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "c",
+          "peer": "p2"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "d",
+          "peer": "p2"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "e",
+          "peer": "p3"
+        },
+        {
+          "at": 100,
+          "op": "release",
+          "id": "a"
+        },
+        {
+          "at": 100,
+          "op": "enter",
+          "id": "f",
+          "peer": "p3"
+        },
+        {
+          "at": 3000,
+          "op": "advance"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "b",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "c",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "d",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "e",
+          "at": 100,
+          "admitted": true,
+          "waited": 100
+        },
+        {
+          "id": "f",
+          "at": 2100,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 2
+        }
+      ]
+    },
+    {
+      "name": "bulk bodies hold at most their share, a small request is still admitted at once and a freed bulk slot goes to the waiting bulk request",
+      "ceiling": 10,
+      "random": [],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "u1",
+          "peer": "p1",
+          "bulk": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "u2",
+          "peer": "p2",
+          "bulk": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "u3",
+          "peer": "p3",
+          "bulk": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "u4",
+          "peer": "p4",
+          "bulk": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "u5",
+          "peer": "p5",
+          "bulk": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r1",
+          "peer": "p5"
+        },
+        {
+          "at": 50,
+          "op": "release",
+          "id": "u1"
+        }
+      ],
+      "expected": [
+        {
+          "id": "u1",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "u2",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "u3",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "u4",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "r1",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "u5",
+          "at": 50,
+          "admitted": true,
+          "waited": 50
+        }
+      ]
+    },
+    {
+      "name": "a full queue refuses at once with the whole retry-after span (the cap of two seconds)",
+      "ceiling": 2,
+      "random": [
+        0.99
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "b",
+          "peer": "p2"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "c",
+          "peer": "p3"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "d",
+          "peer": "p4"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "e",
+          "peer": "p5"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "b",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "e",
+          "at": 0,
+          "admitted": false,
+          "reason": "queue",
+          "retryAfterSeconds": 2
+        }
+      ]
+    },
+    {
+      "name": "one peer with many connections holds its share only: the next peer is admitted at once and the capped request runs when its own peer frees a slot",
+      "ceiling": 20,
+      "random": [],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "h1",
+          "peer": "hog"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "h2",
+          "peer": "hog"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "h3",
+          "peer": "hog"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "h4",
+          "peer": "hog"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "h5",
+          "peer": "hog"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "h6",
+          "peer": "hog"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "h7",
+          "peer": "hog"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "h8",
+          "peer": "hog"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "h9",
+          "peer": "hog"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "o1",
+          "peer": "other"
+        },
+        {
+          "at": 10,
+          "op": "release",
+          "id": "h1"
+        }
+      ],
+      "expected": [
+        {
+          "id": "h1",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "h2",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "h3",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "h4",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "h5",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "h6",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "h7",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "h8",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "o1",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "h9",
+          "at": 10,
+          "admitted": true,
+          "waited": 10
+        }
+      ]
+    },
+    {
+      "name": "the status request has one slot above the ceiling, a second one is refused",
+      "ceiling": 1,
+      "random": [
+        0.99
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "s1",
+          "peer": "p2",
+          "status": true
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "s2",
+          "peer": "p3",
+          "status": true
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "s1",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "s2",
+          "at": 0,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 2
+        }
+      ]
+    },
+    {
+      "name": "background requests hold their share only while foreground runs: the third is queued and runs when one of the two background slots frees",
+      "ceiling": 4,
+      "random": [
+        0.5
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a",
+          "peer": "p1",
+          "priority": "foreground"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "b",
+          "peer": "p2",
+          "priority": "background"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "c",
+          "peer": "p3",
+          "priority": "background"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "d",
+          "peer": "p4",
+          "priority": "background"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "e",
+          "peer": "p5",
+          "priority": "foreground"
+        },
+        {
+          "at": 100,
+          "op": "release",
+          "id": "b"
+        },
+        {
+          "at": 3000,
+          "op": "advance"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "b",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "c",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "e",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "d",
+          "at": 100,
+          "admitted": true,
+          "waited": 100
+        }
+      ]
+    },
+    {
+      "name": "a waiting foreground request goes before an older background one when a slot frees",
+      "ceiling": 2,
+      "random": [
+        0.5
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a",
+          "peer": "p1",
+          "priority": "foreground"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "b",
+          "peer": "p2",
+          "priority": "background"
+        },
+        {
+          "at": 10,
+          "op": "enter",
+          "id": "c",
+          "peer": "p3",
+          "priority": "background"
+        },
+        {
+          "at": 20,
+          "op": "enter",
+          "id": "d",
+          "peer": "p4",
+          "priority": "foreground"
+        },
+        {
+          "at": 100,
+          "op": "release",
+          "id": "a"
+        },
+        {
+          "at": 200,
+          "op": "release",
+          "id": "b"
+        },
+        {
+          "at": 3000,
+          "op": "advance"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "b",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "d",
+          "at": 100,
+          "admitted": true,
+          "waited": 80
+        },
+        {
+          "id": "c",
+          "at": 200,
+          "admitted": true,
+          "waited": 190
+        }
+      ]
+    },
+    {
+      "name": "background alone may use every slot",
+      "ceiling": 4,
+      "random": [
+        0.5
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a",
+          "peer": "p1",
+          "priority": "background"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "b",
+          "peer": "p2",
+          "priority": "background"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "c",
+          "peer": "p3",
+          "priority": "background"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "d",
+          "peer": "p4",
+          "priority": "background"
+        },
+        {
+          "at": 3000,
+          "op": "advance"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "b",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "c",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "d",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        }
+      ]
+    }
+  ]
+}

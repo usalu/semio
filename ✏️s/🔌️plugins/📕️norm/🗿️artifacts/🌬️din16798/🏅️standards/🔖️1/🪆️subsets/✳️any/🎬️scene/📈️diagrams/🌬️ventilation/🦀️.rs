@@ -9,6 +9,14 @@ pub fn ventilation_components(zone: &ZoneDocument, category: ComfortCategory) ->
     (persons, building)
 }
 
+/// 🧮️ The ventilation calculator of a room: for each comfort category I to IV its category number, the outdoor-air flow of the persons `n · q_p` and of the building `A · q_a` in m³/h.
+pub fn ventilation_table(zone: &ZoneDocument) -> Vec<(u8, f64, f64)> {
+    super::CATEGORIES.iter().map(|category| {
+        let (persons, building) = ventilation_components(zone, *category);
+        (super::category_number(*category) as u8, persons, building)
+    }).collect()
+}
+
 pub(super) fn rates(document: &Din16798Snapshot, report: &CheckReport, zone: &ZoneDocument) -> Diagram2d {
     let check = format!("din16798-1.vent.{}", zone.id);
     let own = category_number(category_of(zone));

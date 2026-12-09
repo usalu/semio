@@ -1,0 +1,1684 @@
+{
+ "version": 1,
+ "classify": [
+  {
+   "text": "error: cannot update the lock file /x/Cargo.lock because --locked was passed to prevent this",
+   "stale": true,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "error: cannot create the lock file /x/Cargo.lock because --locked was passed",
+   "stale": true,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "error: the lock file /w/Cargo.lock needs to be updated but --locked was passed",
+   "stale": true,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "the lock file\n/w needs to be updated",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "lock file  needs to be updated",
+   "stale": true,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "lock file needs to be updated",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "lock file x needs to be updatedd",
+   "stale": true,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "error: no matching package named `axum` found\nlocation searched: crates.io index",
+   "stale": false,
+   "crate": "axum",
+   "pathManifest": null
+  },
+  {
+   "text": "error: no matching package named `` found",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "error: no matching package named `a` b` found\nno matching package named `c` found",
+   "stale": false,
+   "crate": "c",
+   "pathManifest": null
+  },
+  {
+   "text": "error: no matching package named `multi\nline` found",
+   "stale": false,
+   "crate": "multi\nline",
+   "pathManifest": null
+  },
+  {
+   "text": "error: failed to select a version for the requirement `tokio = \"^9\"`",
+   "stale": false,
+   "crate": "tokio",
+   "pathManifest": null
+  },
+  {
+   "text": "error: failed to select a version for the requirement `serde-1.0 x`",
+   "stale": false,
+   "crate": "serde-1.0",
+   "pathManifest": null
+  },
+  {
+   "text": "error: failed to select a version for the requirement ``",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "error: failed to select a version for `foo`\n  candidate versions",
+   "stale": false,
+   "crate": "foo",
+   "pathManifest": null
+  },
+  {
+   "text": "error: failed to select a version for `foo",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "searched package name: `bar`\nperhaps a crate was updated",
+   "stale": false,
+   "crate": "bar",
+   "pathManifest": null
+  },
+  {
+   "text": "error: failed to get `baz` as a dependency of package `a`",
+   "stale": false,
+   "crate": "baz",
+   "pathManifest": null
+  },
+  {
+   "text": "error: failed to get `baz` as a dependency\nerror: no matching package named `late` found",
+   "stale": false,
+   "crate": "late",
+   "pathManifest": null
+  },
+  {
+   "text": "error: something else",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "error: failed to get `x` as a dependency\n\nCaused by:\n  failed to read `/w/x/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n",
+   "stale": false,
+   "crate": "x",
+   "pathManifest": "/w/x/Cargo.toml"
+  },
+  {
+   "text": "failed to read `C:\\w\\x\\Cargo.toml`\n\nCaused by:\n  The system cannot find the path specified. (os error 3)",
+   "stale": false,
+   "crate": null,
+   "pathManifest": "C:\\w\\x\\Cargo.toml"
+  },
+  {
+   "text": "failed to read `/w/x/Cargo.toml`\n\nCaused by:\n  Permission denied (os error 13)",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "failed to read `/w/x/Cargo.toml`\nCaused by:\n  nothing (os error 2)",
+   "stale": false,
+   "crate": null,
+   "pathManifest": "/w/x/Cargo.toml"
+  },
+  {
+   "text": "failed to read `/w/x/Cargo.toml`Caused by: gone (os error 2)",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "failed to read `Cargo.toml`\n\nCaused by:\n  gone (os error 2)",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "failed to read `/w/x/Cargo.lock`\n\nCaused by:\n  gone (os error 2)",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  },
+  {
+   "text": "failed to read `/w/a/Cargo.toml`\n\nCaused by:\n  Permission denied (os error 13)\nfailed to read `/w/b/Cargo.toml`\n\nCaused by:\n  gone (os error 2)",
+   "stale": false,
+   "crate": null,
+   "pathManifest": "/w/b/Cargo.toml"
+  },
+  {
+   "text": "failed to read `/w/x/Cargo.toml`\n\nCaused by:\n\n  gone (os error 2)",
+   "stale": false,
+   "crate": null,
+   "pathManifest": "/w/x/Cargo.toml"
+  },
+  {
+   "text": "failed to read `/w/x/Cargo.toml`\n\nCaused by:\n  gone\n(os error 2)",
+   "stale": false,
+   "crate": null,
+   "pathManifest": null
+  }
+ ],
+ "dedup": [
+  {
+   "input": "version = 3\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"serde\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n",
+   "text": null,
+   "dropped": []
+  },
+  {
+   "input": "version = 3\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"serde\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\ndependencies = []\n\n[[package]]\nname = \"serde\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"0.1.0\"\n\n",
+   "text": "version = 3\n\n[[package]]\nname = \"serde\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"b\"\nversion = \"0.1.0\"\n\n",
+   "dropped": [
+    "a",
+    "serde"
+   ]
+  },
+  {
+   "input": "version = 3\n\n[[package]]\nname = \"z\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"z\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"é\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"é\"\nversion = \"0.1.0\"\n\n",
+   "text": "version = 3\n\n",
+   "dropped": [
+    "z",
+    "é"
+   ]
+  },
+  {
+   "input": "# comment\nversion = 3\n\n[[package]]\nname = \"a\"\nversion = \"1\"\n\n[[package]]\nname = \"a\"\nversion = \"1\"\n",
+   "text": "# comment\nversion = 3\n\n",
+   "dropped": [
+    "a"
+   ]
+  },
+  {
+   "input": "[[package]]\r\nname = \"a\"\r\nversion = \"1\"\r\n\r\n[[package]]\r\nname = \"a\"\r\nversion = \"1\"\r\n",
+   "text": "",
+   "dropped": [
+    "a"
+   ]
+  },
+  {
+   "input": "",
+   "text": null,
+   "dropped": []
+  },
+  {
+   "input": "version = 3\n",
+   "text": null,
+   "dropped": []
+  },
+  {
+   "input": "version = 3\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n",
+   "text": "version = 3\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n",
+   "dropped": [
+    "a"
+   ]
+  },
+  {
+   "input": "version = 3\n\n[[package]]\nname = \"n\"\nversion = \"0.1.0\"\n\n[[package]]x\nname = \"n\"\n",
+   "text": null,
+   "dropped": []
+  }
+ ],
+ "receipts": [
+  {
+   "root": "/w",
+   "manifest": "/w/Cargo.toml",
+   "path": "/r/b3a030e4b4ba9c2ff27e114162b01f7cfb3929d5330cc91e0eaa640ea18b2555.lock.json"
+  },
+  {
+   "root": "/w/./x/",
+   "manifest": "/w/a/../b/Cargo.toml",
+   "path": "/r/0a36001e50a05e3b5431963db2928250937cb1288b0a63ed761079c01602b135.lock.json"
+  },
+  {
+   "root": "/w/🧰️x",
+   "manifest": "/w/🧰️x/y/Cargo.toml",
+   "path": "/r/d191cb58229db3b816c06647231b38f2677b6c28b25b7be3f4ca95a74514c81b.lock.json"
+  },
+  {
+   "root": "/a\"b\\c",
+   "manifest": "/a/\u0001",
+   "path": "/r/2a10163df33197c052848d6be47a34d850ccbcac5debaf48a17a44a847c0bdb3.lock.json"
+  }
+ ],
+ "manifests": [
+  {
+   "name": "workspace with members, path dependencies outside, target tables, patch and configuration",
+   "files": {
+    "ws/Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\"]\n[workspace.dependencies]\nfar = { path = \"../far\" }\n[patch.crates-io]\nplug = { path = \"plug\" }\n",
+    "ws/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nb = { path = \"../b\" }\n[dev-dependencies]\nd = { path = \"../d\" }\n[target.'cfg(unix)'.build-dependencies]\nt = { path = \"../t\" }\n[target.'cfg(windows)'.dependencies]\nw = { path = \"../w\" }\n",
+    "ws/b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.1.0\"\n",
+    "ws/d/Cargo.toml": "[package]\nname = \"d\"\nversion = \"0.1.0\"\n",
+    "ws/t/Cargo.toml": "[package]\nname = \"t\"\nversion = \"0.1.0\"\n",
+    "ws/plug/Cargo.toml": "[package]\nname = \"plug\"\nversion = \"0.1.0\"\n",
+    "far/Cargo.toml": "[package]\nname = \"far\"\nversion = \"0.1.0\"\n[dependencies]\nfarther = { path = \"farther\" }\n",
+    "far/farther/Cargo.toml": "[package]\nname = \"farther\"\nversion = \"0.1.0\"\n",
+    "ws/.cargo/config.toml": "[build]\njobs = 2\n",
+    "ws/rust-toolchain.toml": "[toolchain]\nchannel = \"stable\"\n",
+    "ws/rust-toolchain": "stable\n"
+   },
+   "root": "ws",
+   "members": [
+    "ws/a/Cargo.toml"
+   ],
+   "manifests": [
+    "far/Cargo.toml",
+    "far/farther/Cargo.toml",
+    "ws/.cargo/config.toml",
+    "ws/Cargo.toml",
+    "ws/a/Cargo.toml",
+    "ws/b/Cargo.toml",
+    "ws/d/Cargo.toml",
+    "ws/plug/Cargo.toml",
+    "ws/rust-toolchain",
+    "ws/rust-toolchain.toml",
+    "ws/t/Cargo.toml"
+   ]
+  },
+  {
+   "name": "a standalone crate below a workspace root is owned by it and a broken manifest reads as empty",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"m\"]\n",
+    "m/Cargo.toml": "[package]\nname = \"m\"\n[dependencies]\nbroken = { path = \"../x\" }\n",
+    "x/Cargo.toml": "this is [not toml",
+    "m/n/Cargo.toml": "[package]\nname = \"n\"\n"
+   },
+   "root": ".",
+   "members": [
+    "m/Cargo.toml",
+    "m/n/Cargo.toml",
+    "missing/Cargo.toml"
+   ],
+   "manifests": [
+    "Cargo.toml",
+    "m/Cargo.toml",
+    "m/n/Cargo.toml",
+    "x/Cargo.toml"
+   ]
+  }
+ ],
+ "ensure": [
+  {
+   "name": "the locate step is interrupted",
+   "offline": true,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": null
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "refused": {
+     "crate": null,
+     "en": "The Cargo.lock check for /original was interrupted. ",
+     "de": "Die Prüfung der Cargo.lock von /original wurde unterbrochen. ",
+     "diagnostic": {
+      "version": 1,
+      "status": null,
+      "truncated": false,
+      "stderrChars": 0,
+      "stderrSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "refused": {
+     "crate": null,
+     "en": "The Cargo.lock check for /original was interrupted. ",
+     "de": "Die Prüfung der Cargo.lock von /original wurde unterbrochen. ",
+     "diagnostic": {
+      "version": 1,
+      "status": null,
+      "truncated": false,
+      "stderrChars": 0,
+      "stderrSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   }
+  },
+  {
+   "name": "a current lock is proven by the first probe",
+   "offline": true,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 0
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "outcome": "current"
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "outcome": "current"
+   }
+  },
+  {
+   "name": "a stale lock is refreshed offline",
+   "offline": true,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 101,
+     "stderr": "error: cannot update the lock file /original/Cargo.lock because --locked was passed"
+    },
+    {
+     "status": 0
+    },
+    {
+     "status": 0
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "The Cargo.lock of /original is behind its manifests; refreshing it from the shared registry.",
+     "The Cargo.lock of /original is current again."
+    ],
+    "outcome": "refreshed"
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "Die Cargo.lock von /original ist gegenüber ihren Manifesten veraltet; sie wird aus der gemeinsamen Registry aktualisiert.",
+     "Die Cargo.lock von /original ist wieder aktuell."
+    ],
+    "outcome": "refreshed"
+   }
+  },
+  {
+   "name": "a first probe killed by a signal is refused as interrupted",
+   "offline": true,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": null,
+     "stderr": "error: killed"
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "refused": {
+     "crate": null,
+     "en": "The Cargo.lock check for /original was interrupted. error: killed",
+     "de": "Die Prüfung der Cargo.lock von /original wurde unterbrochen. error: killed",
+     "diagnostic": {
+      "version": 1,
+      "status": null,
+      "truncated": false,
+      "stderrChars": 13,
+      "stderrSha": "3b024e2c1ad7db1fe8543c00fb742c7b6945347d78d1786dab17b56826f3d0c8",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "refused": {
+     "crate": null,
+     "en": "The Cargo.lock check for /original was interrupted. error: killed",
+     "de": "Die Prüfung der Cargo.lock von /original wurde unterbrochen. error: killed",
+     "diagnostic": {
+      "version": 1,
+      "status": null,
+      "truncated": false,
+      "stderrChars": 13,
+      "stderrSha": "3b024e2c1ad7db1fe8543c00fb742c7b6945347d78d1786dab17b56826f3d0c8",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   }
+  },
+  {
+   "name": "a crate missing offline is refused naming it",
+   "offline": true,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 101,
+     "stderr": "error: cannot update the lock file"
+    },
+    {
+     "status": 101,
+     "stderr": "error: no matching package named `nosuchcrate-xyz` found"
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "The Cargo.lock of /original is behind its manifests; refreshing it from the shared registry."
+    ],
+    "refused": {
+     "crate": "nosuchcrate-xyz",
+     "en": "The Cargo.lock of /original cannot be refreshed: crate nosuchcrate-xyz is not in the shared registry and this build has no network grant. Run `repo run workspace:deps-cargo` once with network access. error: no matching package named `nosuchcrate-xyz` found",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden: Die Crate nosuchcrate-xyz fehlt in der gemeinsamen Registry und dieser Build hat keine Netzfreigabe. Führe einmal `repo run workspace:deps-cargo` mit Netzzugang aus. error: no matching package named `nosuchcrate-xyz` found",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 56,
+      "stderrSha": "770a8ba3f4139f7db1f76068f52966bf47481a0c6c36c28f89a3e7ffa0920dff",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "Die Cargo.lock von /original ist gegenüber ihren Manifesten veraltet; sie wird aus der gemeinsamen Registry aktualisiert."
+    ],
+    "refused": {
+     "crate": "nosuchcrate-xyz",
+     "en": "The Cargo.lock of /original cannot be refreshed: crate nosuchcrate-xyz is not in the shared registry and this build has no network grant. Run `repo run workspace:deps-cargo` once with network access. error: no matching package named `nosuchcrate-xyz` found",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden: Die Crate nosuchcrate-xyz fehlt in der gemeinsamen Registry und dieser Build hat keine Netzfreigabe. Führe einmal `repo run workspace:deps-cargo` mit Netzzugang aus. error: no matching package named `nosuchcrate-xyz` found",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 56,
+      "stderrSha": "770a8ba3f4139f7db1f76068f52966bf47481a0c6c36c28f89a3e7ffa0920dff",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   }
+  },
+  {
+   "name": "a crate missing with a network grant is fetched online once",
+   "offline": false,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 101,
+     "stderr": "error: cannot update the lock file"
+    },
+    {
+     "status": 101,
+     "stderr": "error: no matching package named `fetch-me` found"
+    },
+    {
+     "status": 0
+    },
+    {
+     "status": 0
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "The Cargo.lock of /original is behind its manifests; refreshing it from the shared registry.",
+     "Crate fetch-me is missing from the shared registry; fetching it online for /original.",
+     "The Cargo.lock of /original is current again."
+    ],
+    "outcome": "refreshed"
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "Die Cargo.lock von /original ist gegenüber ihren Manifesten veraltet; sie wird aus der gemeinsamen Registry aktualisiert.",
+     "Die Crate fetch-me fehlt in der gemeinsamen Registry; sie wird für /original online geholt.",
+     "Die Cargo.lock von /original ist wieder aktuell."
+    ],
+    "outcome": "refreshed"
+   }
+  },
+  {
+   "name": "an online update that fails is refused naming the crate",
+   "offline": false,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 101,
+     "stderr": "error: cannot update the lock file"
+    },
+    {
+     "status": 101,
+     "stderr": "error: no matching package named `fetch-me` found"
+    },
+    {
+     "status": 101,
+     "stderr": "error: failed to get `other` as a dependency"
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "The Cargo.lock of /original is behind its manifests; refreshing it from the shared registry.",
+     "Crate fetch-me is missing from the shared registry; fetching it online for /original."
+    ],
+    "refused": {
+     "crate": "other",
+     "en": "The Cargo.lock of /original cannot be refreshed: crate other cannot be resolved. error: failed to get `other` as a dependency",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden: Die Crate other lässt sich nicht auflösen. error: failed to get `other` as a dependency",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 44,
+      "stderrSha": "5490baec2ebe549f2ce25c1ef5a703f15ad33f47cfc26999041479bd34a943e0",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "Die Cargo.lock von /original ist gegenüber ihren Manifesten veraltet; sie wird aus der gemeinsamen Registry aktualisiert.",
+     "Die Crate fetch-me fehlt in der gemeinsamen Registry; sie wird für /original online geholt."
+    ],
+    "refused": {
+     "crate": "other",
+     "en": "The Cargo.lock of /original cannot be refreshed: crate other cannot be resolved. error: failed to get `other` as a dependency",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden: Die Crate other lässt sich nicht auflösen. error: failed to get `other` as a dependency",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 44,
+      "stderrSha": "5490baec2ebe549f2ce25c1ef5a703f15ad33f47cfc26999041479bd34a943e0",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   }
+  },
+  {
+   "name": "a missing path manifest never goes online",
+   "offline": false,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 101,
+     "stderr": "error: cannot update the lock file"
+    },
+    {
+     "status": 101,
+     "stderr": "error: failed to get `x` as a dependency\n\nCaused by:\n  failed to read `/w/x/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n"
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "The Cargo.lock of /original is behind its manifests; refreshing it from the shared registry."
+    ],
+    "refused": {
+     "crate": "x",
+     "en": "The Cargo.lock of /original cannot be refreshed: a path dependency points at /w/x/Cargo.toml, whose manifest does not exist. Going online cannot help; create the crate or fix the path in the manifest that names it. error: failed to get `x` as a dependency",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden: Eine Pfadabhängigkeit zeigt auf /w/x/Cargo.toml, dessen Manifest nicht existiert. Online zu gehen hilft nicht; die Crate anlegen oder den Pfad im nennenden Manifest korrigieren. error: failed to get `x` as a dependency",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 141,
+      "stderrSha": "2af121aeb673f42f93060d9231d5a54b97a38a3b33a94849aceeef09d8935ee2",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "Die Cargo.lock von /original ist gegenüber ihren Manifesten veraltet; sie wird aus der gemeinsamen Registry aktualisiert."
+    ],
+    "refused": {
+     "crate": "x",
+     "en": "The Cargo.lock of /original cannot be refreshed: a path dependency points at /w/x/Cargo.toml, whose manifest does not exist. Going online cannot help; create the crate or fix the path in the manifest that names it. error: failed to get `x` as a dependency",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden: Eine Pfadabhängigkeit zeigt auf /w/x/Cargo.toml, dessen Manifest nicht existiert. Online zu gehen hilft nicht; die Crate anlegen oder den Pfad im nennenden Manifest korrigieren. error: failed to get `x` as a dependency",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 141,
+      "stderrSha": "2af121aeb673f42f93060d9231d5a54b97a38a3b33a94849aceeef09d8935ee2",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   }
+  },
+  {
+   "name": "an update that fails without naming a crate is refused as failed",
+   "offline": false,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 101,
+     "stderr": "error: cannot update the lock file"
+    },
+    {
+     "status": 101,
+     "stderr": "error: weird\n"
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "The Cargo.lock of /original is behind its manifests; refreshing it from the shared registry."
+    ],
+    "refused": {
+     "crate": null,
+     "en": "The Cargo.lock of /original cannot be refreshed. error: weird",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden. error: weird",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 13,
+      "stderrSha": "7e9acc2e85822204f71c4c6a7c4dee2be1963ede8b839ddce417bf34f765cbb5",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "Die Cargo.lock von /original ist gegenüber ihren Manifesten veraltet; sie wird aus der gemeinsamen Registry aktualisiert."
+    ],
+    "refused": {
+     "crate": null,
+     "en": "The Cargo.lock of /original cannot be refreshed. error: weird",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden. error: weird",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 13,
+      "stderrSha": "7e9acc2e85822204f71c4c6a7c4dee2be1963ede8b839ddce417bf34f765cbb5",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   }
+  },
+  {
+   "name": "the verification after an update fails",
+   "offline": true,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 101,
+     "stderr": "error: cannot update the lock file"
+    },
+    {
+     "status": 0
+    },
+    {
+     "status": 101,
+     "stderr": "error: failed to select a version for `late`\n"
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "The Cargo.lock of /original is behind its manifests; refreshing it from the shared registry."
+    ],
+    "refused": {
+     "crate": "late",
+     "en": "The Cargo.lock of /original cannot be refreshed: crate late is not in the shared registry and this build has no network grant. Run `repo run workspace:deps-cargo` once with network access. error: failed to select a version for `late`",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden: Die Crate late fehlt in der gemeinsamen Registry und dieser Build hat keine Netzfreigabe. Führe einmal `repo run workspace:deps-cargo` mit Netzzugang aus. error: failed to select a version for `late`",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 45,
+      "stderrSha": "cc7865c7e2fbb9c828a5b2bd4acbb241d71dd461957d9e296fcee2c897789328",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [
+     "Die Cargo.lock von /original ist gegenüber ihren Manifesten veraltet; sie wird aus der gemeinsamen Registry aktualisiert."
+    ],
+    "refused": {
+     "crate": "late",
+     "en": "The Cargo.lock of /original cannot be refreshed: crate late is not in the shared registry and this build has no network grant. Run `repo run workspace:deps-cargo` once with network access. error: failed to select a version for `late`",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden: Die Crate late fehlt in der gemeinsamen Registry und dieser Build hat keine Netzfreigabe. Führe einmal `repo run workspace:deps-cargo` mit Netzzugang aus. error: failed to select a version for `late`",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 45,
+      "stderrSha": "cc7865c7e2fbb9c828a5b2bd4acbb241d71dd461957d9e296fcee2c897789328",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   }
+  },
+  {
+   "name": "an immutable lock only probes",
+   "offline": true,
+   "force": true,
+   "immutable": true,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 0
+    },
+    {
+     "status": 0,
+     "stdout": "{\"packages\":[]}"
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "outcome": "current"
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "outcome": "current"
+   }
+  },
+  {
+   "name": "an immutable lock that lags is refused",
+   "offline": true,
+   "force": true,
+   "immutable": true,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "/original/Cargo.toml\n"
+    },
+    {
+     "status": 101,
+     "stderr": "error: cannot update the lock file"
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "refused": {
+     "crate": null,
+     "en": "The Cargo.lock of /original cannot be refreshed. error: cannot update the lock file",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden. error: cannot update the lock file",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 34,
+      "stderrSha": "2048e433ca499e8af77b58bee2571522a58c3ce02b0da41bd2d6dfb1625b4222",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "refused": {
+     "crate": null,
+     "en": "The Cargo.lock of /original cannot be refreshed. error: cannot update the lock file",
+     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden. error: cannot update the lock file",
+     "diagnostic": {
+      "version": 1,
+      "status": 101,
+      "truncated": false,
+      "stderrChars": 34,
+      "stderrSha": "2048e433ca499e8af77b58bee2571522a58c3ce02b0da41bd2d6dfb1625b4222",
+      "stdoutChars": 0,
+      "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     }
+    }
+   }
+  },
+  {
+   "name": "a locate without output falls back to the manifest",
+   "offline": true,
+   "force": true,
+   "immutable": false,
+   "steps": [
+    {
+     "status": 0,
+     "stdout": "  \n"
+    },
+    {
+     "status": 0
+    }
+   ],
+   "en": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "outcome": "current"
+   },
+   "de": {
+    "calls": [
+     [
+      "locate-project",
+      "--workspace",
+      "--message-format",
+      "plain",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ],
+     [
+      "update",
+      "--workspace",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/original/Cargo.toml"
+     ]
+    ],
+    "lines": [],
+    "outcome": "current"
+   }
+  }
+ ],
+ "receipt": {
+  "files": {
+   "Cargo.toml": "[workspace]\nmembers = [\"a\"]\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nb = { path = \"../b\" }\n",
+   "b/Cargo.toml": "[package]\nname = \"b\"\n",
+   "Cargo.lock": "version = 3\n",
+   ".cargo/config.toml": "[build]\n"
+  },
+  "first": "current",
+  "second": "current",
+  "calls": [
+   [
+    "locate-project",
+    "--workspace",
+    "--message-format",
+    "plain",
+    "--manifest-path",
+    "<root>/a/Cargo.toml"
+   ],
+   [
+    "update",
+    "--workspace",
+    "--locked",
+    "--offline",
+    "--manifest-path",
+    "<root>/a/Cargo.toml"
+   ],
+   [
+    "metadata",
+    "--no-deps",
+    "--format-version=1",
+    "--offline",
+    "--manifest-path",
+    "<root>/a/Cargo.toml"
+   ]
+  ],
+  "receipt": {
+   "version": 1,
+   "lock": {
+    "path": "<root>/Cargo.lock",
+    "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+   },
+   "manifests": [
+    {
+     "path": "<root>/.cargo/config.toml",
+     "sha256": "705d5240368d84bd0d9c0221af0fc86ba2093dbfe12a747a6af36fd8d0dd6261"
+    },
+    {
+     "path": "<root>/Cargo.toml",
+     "sha256": "714c98f1024660e4a91d7676700fb5e559cb32a696a78b35763f1a9af7ac779b"
+    },
+    {
+     "path": "<root>/a/Cargo.toml",
+     "sha256": "3377e8eb62aa45c69b9874ee4b8cac25fa3dca9dd2de71115a4160948ebea4e9"
+    },
+    {
+     "path": "<root>/b/Cargo.toml",
+     "sha256": "1df12d3dd70dc38823a43342f6110378af652c313a7aa6638d2056853c21a5d2"
+    }
+   ]
+  },
+  "current": true,
+  "afterEdit": false,
+  "secondCalls": 3
+ },
+ "diagnostics": [
+  {
+   "name": "nested-manifest-cause",
+   "diagnostic": {
+    "version": 1,
+    "status": 101,
+    "truncated": false,
+    "stderrChars": 279,
+    "stderrSha": "818472ca3628fb418b86e51d6294e2d92218de612d89d2ddd7a56083fab5fd10",
+    "stdoutChars": 25,
+    "stdoutSha": "0c1d4ffca7e701bd6e7f3ac800ac0e39cb53b976b31f485e7ce27acb59f5a938"
+   },
+   "enSha": "98d52da4d266088872311a43ad395ea4675787427140cc8042ee3d44a84d8170",
+   "deSha": "a63985f8cbbf9ec414ef57391436acdea34e17af8359bb074374fd18366e1cd6"
+  },
+  {
+   "name": "bounded-lines",
+   "diagnostic": {
+    "version": 1,
+    "status": 101,
+    "truncated": true,
+    "stderrChars": 2560,
+    "stderrSha": "78ad8fb8bfa38b43e4601da9d8a082d0223b4d2b4da64cfd4a059010dcae4fe1",
+    "stdoutChars": 0,
+    "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "enSha": "7c92b7a2a22680f0a52974d16f2a9c2dff9085ddfe203587eefb8b4fcb6c7e15",
+   "deSha": "d924ce532f640453e08a62173db9f3a78d525a178d0551a1de139bcc9cc904f3"
+  },
+  {
+   "name": "bounded-characters",
+   "diagnostic": {
+    "version": 1,
+    "status": null,
+    "truncated": true,
+    "stderrChars": 8192,
+    "stderrSha": "68ac79d4340d62b1a9ed4d9f79d60322840df742f65d835b9a93ffc6c1132ff4",
+    "stdoutChars": 8192,
+    "stdoutSha": "54a45eeb3a871d9d585ef2ca4cf643a7e17d5e1f20db51d12210786f98648600"
+   },
+   "enSha": "13f8ddcdee1d64b4d3b6806f61293b0e20fe744553a480001a3fcfb34e7870fc",
+   "deSha": "ff25c004feeff13e77bcc78dac66ac7bac58be8e333b778a2651b3a32f2f93dc"
+  },
+  {
+   "name": "unicode-path-boundary",
+   "diagnostic": {
+    "version": 1,
+    "status": 101,
+    "truncated": true,
+    "stderrChars": 8192,
+    "stderrSha": "6cfd984f97f6c67af392665de5bd0b37b30f022d4a1240de20e3e82d537234d1",
+    "stdoutChars": 8192,
+    "stdoutSha": "318c0f81e8d3909301445f7d0fded0f4bb4bf058315043811c856c6756c640d3"
+   },
+   "enSha": "7c92b7a2a22680f0a52974d16f2a9c2dff9085ddfe203587eefb8b4fcb6c7e15",
+   "deSha": "d924ce532f640453e08a62173db9f3a78d525a178d0551a1de139bcc9cc904f3"
+  },
+  {
+   "name": "unicode-summary-boundary",
+   "diagnostic": {
+    "version": 1,
+    "status": 101,
+    "truncated": false,
+    "stderrChars": 537,
+    "stderrSha": "3379065b7d1657b195afd091d12a5adfbb8052abc42b942ac0588a8ba7aa7622",
+    "stdoutChars": 0,
+    "stdoutSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "enSha": "1deb5b4912f346de8977316c30f45cc39e1a8a0c848f0848b09f4053abc3315f",
+   "deSha": "b91659349ff9f119ccee652df5adf6029270aa4caae5bf3cf7ee01be88b3102b"
+  }
+ ]
+}

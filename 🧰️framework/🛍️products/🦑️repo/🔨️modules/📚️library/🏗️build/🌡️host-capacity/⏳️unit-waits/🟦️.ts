@@ -5,8 +5,9 @@ import {join} from "node:path";
 import {randomUUID} from "node:crypto";
 import {ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {alive,hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
-import {formatWaitV1,waitNameV1,waitValuesV1,type UnitWaitV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
+import {formatWaitV1,waitNameV1,waitValuesV1,type UnitWaitV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/⏳️waits/🟦️.ts";
 import admission from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const WAITS_V1=admission.definitions.Policy.const.waits,FOLDER_V1="unit-waits",BROKER_ID_V1=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
@@ -15,7 +16,7 @@ export type UnitWaitRecordV1=Readonly<{v:1;pid:number;brokerId:string;startMs?:n
 
 /** ✍️ Publishes the waiting units of this process atomically below the gate directory (`unit-waits/<pid>-<brokerId>.json`); no rows removes the file. */
 export function writeUnitWaitsV1(directory:string,brokerId:string,rows:readonly UnitWaitV1[],nowMs:number=Date.now(),pid:number=process.pid):void{
- if(!BROKER_ID_V1.test(brokerId))throw new Error("Invalid broker identity");
+ if(!BROKER_ID_V1.test(brokerId))throw refuseBuildV1("invalid","host-capacity.invalid-broker-identity");
  const folder=join(directory,FOLDER_V1),path=join(folder,`${pid}-${brokerId}.json`);
  if(rows.length===0){rmSync(path,{force:true});return;}
  mkdirSync(folder,{recursive:true});

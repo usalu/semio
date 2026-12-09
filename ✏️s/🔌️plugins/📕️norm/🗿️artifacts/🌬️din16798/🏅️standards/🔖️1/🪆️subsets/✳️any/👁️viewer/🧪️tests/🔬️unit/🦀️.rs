@@ -51,3 +51,16 @@ fn the_viewer_maps_the_stepping_shortcuts_to_its_view_action() {
     assert!(<Din16798Viewer as ArtifactViewer>::command_from_action("norm.unknown", &mut None, &mut None).is_err());
     assert!(Din16798Viewer::READ_ONLY);
 }
+
+#[test]
+fn the_viewer_declares_the_three_handcrafted_modes_with_their_signature_windows_and_nine_layouts() {
+    let definition = create_din16798_viewer();
+    let modes: Vec<&str> = definition.modes.iter().map(|mode| mode.id.as_str()).collect();
+    assert_eq!(modes, ["rooms", "comfort", "ventilation"]);
+    let declared: Vec<&str> = definition.window_kinds.iter().map(|kind| kind.id.as_str()).collect();
+    for role in ["room-table", "comfort-chart", "ventilation", "checks"] {
+        assert!(declared.contains(&handcrafted::workspace(false).window_id(role).as_str()), "{role} is declared");
+    }
+    assert_eq!(definition.named_layouts.len(), 9);
+    assert_eq!(handcrafted::workspace(false).app_disagreement(true, &definition.default_mode_id, definition.modes.iter(), &definition.named_layouts), None);
+}

@@ -1,0 +1,339 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "origin": "worker-1",
+   "nowMs": 1800000000000,
+   "mirror": {
+    "version": 1,
+    "atMs": 1799999992500,
+    "mode": "enforce",
+    "level": "calm",
+    "hold": false,
+    "guardMegabytes": 2048,
+    "dangerMegabytes": 1024,
+    "host": {
+     "availableMegabytes": 6000,
+     "totalMegabytes": 16384,
+     "swapUsedMegabytes": 10,
+     "swapOutMegabytesPerSecond": 0,
+     "compressedMegabytes": 100,
+     "pressure": "normal"
+    },
+    "subjects": {
+     "count": 3,
+     "megabytes": 900
+    },
+    "suspended": [
+     1,
+     2
+    ],
+    "counters": {
+     "suspended": 4,
+     "resumed": 3,
+     "cancelled": 1
+    },
+    "lastAlarms": [
+     {
+      "atMs": 1799999987500,
+      "action": "suspend",
+      "kind": "guard",
+      "pid": 11,
+      "owner": "a",
+      "megabytes": 300,
+      "text": {
+       "en": "first",
+       "de": "erste"
+      }
+     },
+     {
+      "atMs": 1799999991500,
+      "action": "cancel",
+      "kind": "danger",
+      "pid": 12,
+      "owner": "b",
+      "megabytes": 500,
+      "text": {
+       "en": "second",
+       "de": "zweite"
+      }
+     },
+     {
+      "atMs": 1799999991500,
+      "action": "resume",
+      "kind": "guard",
+      "pid": 13,
+      "owner": "c",
+      "megabytes": 1,
+      "text": {
+       "en": "tie",
+       "de": "gleich"
+      }
+     }
+    ],
+    "overhead": {
+     "tickMillisecondsP95": 2.5,
+     "cpuBasisPoints": 12,
+     "residentMegabytes": 40
+    }
+   },
+   "expected": {
+    "origin": "worker-1",
+    "ageSeconds": 7,
+    "absent": false,
+    "mode": "enforce",
+    "level": "calm",
+    "hold": false,
+    "guardMegabytes": 2048,
+    "dangerMegabytes": 1024,
+    "availableMegabytes": 6000,
+    "totalMegabytes": 16384,
+    "swapUsedMegabytes": 10,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 100,
+    "pressure": "normal",
+    "subjects": 3,
+    "subjectMegabytes": 900,
+    "suspended": 2,
+    "counters": {
+     "suspended": 4,
+     "resumed": 3,
+     "cancelled": 1
+    },
+    "lastAlarm": {
+     "atMs": 1799999991500,
+     "action": "resume",
+     "kind": "guard",
+     "pid": 13,
+     "owner": "c",
+     "megabytes": 1,
+     "text": {
+      "en": "tie",
+      "de": "gleich"
+     }
+    },
+    "overhead": {
+     "tickMillisecondsP95": 2.5,
+     "cpuBasisPoints": 12,
+     "residentMegabytes": 40
+    }
+   }
+  },
+  {
+   "origin": "worker-2",
+   "nowMs": 1800000000000,
+   "mirror": {
+    "version": 1,
+    "atMs": 1799999910000,
+    "mode": "enforce",
+    "level": "danger",
+    "hold": true,
+    "guardMegabytes": 2048,
+    "dangerMegabytes": 1024,
+    "host": {
+     "availableMegabytes": 6000,
+     "totalMegabytes": 16384,
+     "swapUsedMegabytes": 10,
+     "swapOutMegabytesPerSecond": 0,
+     "compressedMegabytes": 100,
+     "pressure": "normal"
+    },
+    "subjects": {
+     "count": 3,
+     "megabytes": 900
+    },
+    "suspended": [],
+    "counters": {
+     "suspended": 4,
+     "resumed": 3,
+     "cancelled": 1
+    },
+    "lastAlarms": [],
+    "overhead": {
+     "tickMillisecondsP95": 2.5,
+     "cpuBasisPoints": 12,
+     "residentMegabytes": 40
+    }
+   },
+   "expected": {
+    "origin": "worker-2",
+    "ageSeconds": 90,
+    "absent": false,
+    "mode": "enforce",
+    "level": "danger",
+    "hold": true,
+    "guardMegabytes": 2048,
+    "dangerMegabytes": 1024,
+    "availableMegabytes": 6000,
+    "totalMegabytes": 16384,
+    "swapUsedMegabytes": 10,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 100,
+    "pressure": "normal",
+    "subjects": 3,
+    "subjectMegabytes": 900,
+    "suspended": 0,
+    "counters": {
+     "suspended": 4,
+     "resumed": 3,
+     "cancelled": 1
+    },
+    "lastAlarm": null,
+    "overhead": {
+     "tickMillisecondsP95": 2.5,
+     "cpuBasisPoints": 12,
+     "residentMegabytes": 40
+    }
+   }
+  },
+  {
+   "origin": "worker-3",
+   "nowMs": 1800000000000,
+   "mirror": {
+    "version": 1,
+    "atMs": 1799999999000,
+    "absent": true
+   },
+   "expected": {
+    "origin": "worker-3",
+    "ageSeconds": 1,
+    "absent": true,
+    "mode": null,
+    "level": null,
+    "hold": null,
+    "guardMegabytes": null,
+    "dangerMegabytes": null,
+    "availableMegabytes": null,
+    "totalMegabytes": null,
+    "swapUsedMegabytes": null,
+    "swapOutMegabytesPerSecond": null,
+    "compressedMegabytes": null,
+    "pressure": null,
+    "subjects": null,
+    "subjectMegabytes": null,
+    "suspended": null,
+    "counters": null,
+    "lastAlarm": null,
+    "overhead": null
+   }
+  },
+  {
+   "origin": "worker-4",
+   "nowMs": 1800000000000,
+   "mirror": {
+    "version": 1,
+    "atMs": 1800000004000,
+    "mode": "enforce",
+    "level": "calm",
+    "hold": false,
+    "guardMegabytes": 2048,
+    "dangerMegabytes": 1024,
+    "host": {
+     "availableMegabytes": 6000,
+     "totalMegabytes": 16384,
+     "swapUsedMegabytes": 10,
+     "swapOutMegabytesPerSecond": 0,
+     "compressedMegabytes": 100,
+     "pressure": "normal"
+    },
+    "subjects": {
+     "count": 3,
+     "megabytes": 900
+    },
+    "suspended": [
+     1,
+     2
+    ],
+    "counters": {
+     "suspended": 4,
+     "resumed": 3,
+     "cancelled": 1
+    },
+    "lastAlarms": [
+     {
+      "atMs": 1799999999000,
+      "action": "suspend",
+      "kind": "guard",
+      "pid": 11,
+      "owner": "a",
+      "megabytes": 300,
+      "text": {
+       "en": "first",
+       "de": "erste"
+      }
+     },
+     {
+      "atMs": 1800000003000,
+      "action": "cancel",
+      "kind": "danger",
+      "pid": 12,
+      "owner": "b",
+      "megabytes": 500,
+      "text": {
+       "en": "second",
+       "de": "zweite"
+      }
+     },
+     {
+      "atMs": 1800000003000,
+      "action": "resume",
+      "kind": "guard",
+      "pid": 13,
+      "owner": "c",
+      "megabytes": 1,
+      "text": {
+       "en": "tie",
+       "de": "gleich"
+      }
+     }
+    ],
+    "overhead": {
+     "tickMillisecondsP95": 2.5,
+     "cpuBasisPoints": 12,
+     "residentMegabytes": 40
+    }
+   },
+   "expected": {
+    "origin": "worker-4",
+    "ageSeconds": 0,
+    "absent": false,
+    "mode": "enforce",
+    "level": "calm",
+    "hold": false,
+    "guardMegabytes": 2048,
+    "dangerMegabytes": 1024,
+    "availableMegabytes": 6000,
+    "totalMegabytes": 16384,
+    "swapUsedMegabytes": 10,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 100,
+    "pressure": "normal",
+    "subjects": 3,
+    "subjectMegabytes": 900,
+    "suspended": 2,
+    "counters": {
+     "suspended": 4,
+     "resumed": 3,
+     "cancelled": 1
+    },
+    "lastAlarm": {
+     "atMs": 1800000003000,
+     "action": "resume",
+     "kind": "guard",
+     "pid": 13,
+     "owner": "c",
+     "megabytes": 1,
+     "text": {
+      "en": "tie",
+      "de": "gleich"
+     }
+    },
+    "overhead": {
+     "tickMillisecondsP95": 2.5,
+     "cpuBasisPoints": 12,
+     "residentMegabytes": 40
+    }
+   }
+  }
+ ]
+}

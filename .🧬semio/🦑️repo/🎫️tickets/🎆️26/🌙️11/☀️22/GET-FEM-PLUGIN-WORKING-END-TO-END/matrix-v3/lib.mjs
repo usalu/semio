@@ -3,10 +3,17 @@ import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { VIEWPORT } from "./apps.mjs";
 import { activateGuestTrace } from "./guest-trace.mjs";
+import { CAMERA_JANK_MS, CAMERA_LONG_TASK_MS } from "./budgets.mjs";
+import { camLatency, installCamProbe, zoomEffect, zoomReturn } from "./cam-probe.mjs";
 
 const SIDE = ["Results", "History", "Settings", "Command", "Display", "Marketplace", "Tasks", "Chat"];
 export class BootHang extends Error {}
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+export const HOVER_MS = Number(process.env.MATRIX_HOVER_MS ?? 400);
+export const FIRST_MOVE_GAP_MS = 24;
+export const CAM_IDLE_MS = 160;
+export { zoomEffect, zoomReturn };
+export const STRUCTURE_RULE = { 2: "Math.abs(r-148)<14&&Math.abs(g-163)<14&&Math.abs(b-184)<14", 3: "r>95&&r<175&&g>105&&g<180&&b>90&&b<170&&g>=r-8&&Math.max(r,g,b)-Math.min(r,g,b)<45" };
 export const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const words = id => id.replace(/([A-Z])/g, " $1").replace(/^./, c => c.toUpperCase()).replace(/\bUdl\b/, "UDL").trim();
 export const same = (a, b) => {
@@ -16,10 +23,12 @@ export const same = (a, b) => {
 };
 
 export class Ctx {
-  constructor(app, browser, dirs) { this.app = app; this.browser = browser; this.dirs = dirs; this.logs = []; this.t0 = Date.now(); this.dialogs = []; mkdirSync(dirs.shots, { recursive: true }); }
+  constructor(app, browser, dirs) { this.app = app; this.browser = browser; this.dirs = dirs; this.logs = []; this.t0 = Date.now(); this.dialogs = []; this.effects = []; this.imgProbeMs = 0; mkdirSync(dirs.shots, { recursive: true }); }
   async init() {
     await this.context?.close().catch(() => {});
     this.context = await this.browser.newContext({ locale: "en-US", viewport: VIEWPORT, acceptDownloads: true });
+    await this.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(this.app.url).origin }).catch(() => {});
+    await this.context.addInitScript(installCamProbe);
     const page = this.page = await this.context.newPage();
     if (process.env.FEM_GUEST_TRACE === "1") await activateGuestTrace(page);
     page.on("console", m => this.logs.push({ t: Date.now(), type: m.type(), text: m.text().slice(0, 600) }));
@@ -28,6 +37,15 @@ export class Ctx {
     page.on("dialog", d => { this.dialogs.push(d.message()); d.dismiss().catch(() => {}); });
   }
   mark() { return this.logs.length; }
+  resetEffects() { this.effects = []; }
+  lat(ms) { if (ms >= 0) this.effects.push(ms); return ms; }
+  fx(ms) { if (ms >= 0) this.effects.push(Math.max(0, ms - this.imgProbeMs)); return ms; }
+  effectMs() { return this.effects.length ? Math.max(...this.effects) : null; }
+  async timed(action, cond, { ms = 30000, step = 40 } = {}) {
+    const t = Date.now(); await action();
+    const r = await this.until(cond, ms, step), e = r < 0 ? -1 : Date.now() - t;
+    return this.lat(e);
+  }
   consoleSince(mark) {
     const rows = this.logs.slice(mark);
     const noise = /\[DEBUG\]|React DevTools|\[vite\]|follow unit|semio dev ·/;
@@ -40,7 +58,7 @@ export class Ctx {
   async stallBand() { const band = this.page.getByText(/has not answered ["“”„].*["“”] for \d+ s/).first(); return (await this.visible(band)) ? band.textContent().catch(() => undefined) : undefined; }
   async text() { return this.page.locator("body").innerText().catch(() => ""); }
   async aria() { return this.page.locator("body").ariaSnapshot().catch(() => ""); }
-  async until(fn, ms = 30000, step = 400) {
+  async until(fn, ms = 30000, step = 100) {
     const t = Date.now();
     while (Date.now() - t < ms) { try { const r = await fn(); if (r) return Date.now() - t; } catch {} await sleep(step); }
     return -1;
@@ -66,7 +84,8 @@ export class Ctx {
   }
 
   async calibrate() {
-    await this.canvasLayout(); await this.page.waitForTimeout(1800);
+    await this.canvasLayout(); await this.stable(this.app.modelClip, 8000, 150);
+    this.imgProbeMs = await this.probeCost();
     const clip = { ...this.app.modelClip, y: 100, height: 660 }, png = (await this.screenshotBytes(clip)).toString("base64"), dim = this.app.dim;
     const f = await this.page.evaluate(async ({ png, dim }) => {
       const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
@@ -105,6 +124,7 @@ export class Ctx {
     this.calibration = { ok: true, A: a.nodeA.at, B: a.nodeB.at, C: a.nodeC.at, marquee: a.marquee, bbox: f.bbox, lineCount: f.lineCount };
     return this.calibration;
   }
+  async probeCost(n = 3) { const t = Date.now(); for (let i = 0; i < n; i++) await this.hash(); return Math.round((Date.now() - t) / n); }
   async healthy() {
     const t = await this.text();
     if (/Loading plugins/.test(t) || await this.stallBand()) return false;
@@ -114,10 +134,10 @@ export class Ctx {
     const t = Date.now(); let last = { detail: "no state" };
     await this.page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(e => { last = { detail: `goto failed ${e.message.slice(0, 120)}` }; });
     while (Date.now() - t < maxMs) {
-      await this.page.waitForTimeout(3000);
+      await this.page.waitForTimeout(1500);
       if (this.app.kind === "editor") await this.openWorkbench().catch(() => {});
       last = await this.bootState().catch(e => ({ ready: false, detail: String(e).slice(0, 100) }));
-      if (last.ready) { await this.page.waitForTimeout(1500); if (this.app.kind === "editor") await this.calibrate().catch(e => { this.calibration = { ok: false, err: String(e).slice(0, 120) }; }); return Date.now() - t; }
+      if (last.ready) { await this.stable(this.app.modelClip, 8000, 200); if (this.app.kind === "editor") await this.calibrate().catch(e => { this.calibration = { ok: false, err: String(e).slice(0, 120) }; }); return Date.now() - t; }
     }
     const err = new BootHang(`boot-hang after ${Math.round((Date.now() - t) / 1000)} s: ${last.detail}`);
     err.detail = last.detail; throw err;
@@ -133,16 +153,20 @@ export class Ctx {
     const v = await b.getAttribute("aria-pressed"); const e = await b.getAttribute("aria-expanded");
     return v === "true" || (v === null && e === "true");
   }
-  async settled(name, want, ms = 8000) { return this.until(async () => (await this.isPressed(name)) === want, ms, 250); }
+  async settled(name, want, ms = 8000) { return this.until(async () => (await this.isPressed(name)) === want, ms, 40); }
   async panel(name, want = true) {
     if (want && SIDE.includes(name)) for (const o of SIDE) if (o !== name && (await this.isPressed(o)) === true) { await this.btn(o).first().click({ timeout: 8000 }); await this.settled(o, false); }
     const st = await this.isPressed(name);
     if (st === null) return false;
-    if (st !== want) { await this.btn(name).first().click({ timeout: 8000 }); await this.settled(name, want); await this.page.waitForTimeout(600); }
+    if (st !== want) {
+      const t = Date.now(); await this.btn(name).first().click({ timeout: 8000 }); await this.settled(name, want);
+      if (want && name === "Artifact") await this.until(async () => (await this.artTree().count()) > 0, 4000, 40);
+      this.panelMs = Date.now() - t;
+    }
     return true;
   }
   async openWorkbench() {
-    for (const o of SIDE) if ((await this.isPressed(o)) === true) { await this.btn(o).first().click({ timeout: 8000 }); await this.page.waitForTimeout(600); }
+    for (const o of SIDE) if ((await this.isPressed(o)) === true) { await this.btn(o).first().click({ timeout: 8000 }); await this.settled(o, false); }
     await this.panel("Artifact", true); await this.panel("Inspection", true);
   }
   artTree() { return this.page.getByRole("tree").first(); }
@@ -152,14 +176,24 @@ export class Ctx {
   async inspOnly() { for (const o of SIDE) if ((await this.isPressed(o)) === true) { await this.btn(o).first().click({ timeout: 8000 }); await this.settled(o, false); } await this.panel("Inspection", true); }
   async optionsLayout() {
     await this.ensureInsp();
-    if ((await this.isPressed("Artifact")) === true) { await this.btn("Artifact").first().click({ timeout: 8000 }); await this.page.waitForTimeout(2500); }
+    if ((await this.isPressed("Artifact")) === true) { await this.btn("Artifact").first().click({ timeout: 8000 }); await this.settled("Artifact", false); await this.layoutSettled(); }
     this.freeLayout = true;
   }
   async canvasLayout() {
     if (this.app.kind !== "editor" || this.freeLayout) return;
     await this.ensureInsp();
-    if ((await this.isPressed("Artifact")) !== true) { await this.btn("Artifact").first().click({ timeout: 8000 }); await this.page.waitForTimeout(1500); }
-    if (await this.paletteOpen().catch(() => false)) { await this.tap(this.modelPanel().getByRole("button", { name: /^Actions/ }).first()); await this.page.waitForTimeout(1200); }
+    if ((await this.isPressed("Artifact")) !== true) { await this.btn("Artifact").first().click({ timeout: 8000 }); await this.settled("Artifact", true); await this.layoutSettled(); }
+    if (await this.paletteOpen().catch(() => false)) { await this.tap(this.modelPanel().getByRole("button", { name: /^Actions/ }).first()); await this.until(async () => !(await this.paletteOpen()), 3000, 40); await this.layoutSettled(); }
+  }
+  async layoutSettled(ms = 4000) {
+    const box = async () => JSON.stringify(await this.page.locator(`[aria-label="${this.app.viewLabel}"]`).first().boundingBox().catch(() => null));
+    let last = await box(), same2 = 0; const t = Date.now();
+    while (Date.now() - t < ms && same2 < 2) { await sleep(80); const b = await box(); same2 = b === last ? same2 + 1 : 0; last = b; }
+  }
+  async viewCenter() {
+    const b = await this.page.locator(`[aria-label="${this.app.viewLabel}"]`).first().boundingBox().catch(() => null);
+    const c = this.app.modelClip, w = b?.width ?? c.width, h = b?.height ?? c.height, x0 = b?.x ?? c.x, y0 = b?.y ?? c.y;
+    return { cx: x0 + w / 2, cy: y0 + h / 2, width: w, height: h };
   }
   async insp() { await this.ensureInsp(); return (await this.inspTree().innerText({ timeout: 4000 }).catch(() => "")).replace(/\n+/g, " | "); }
   async selIds() {
@@ -182,7 +216,7 @@ export class Ctx {
   async toSummary() {
     await this.ensureInsp();
     if ((await this.selection()).summary) return true;
-    const [x, y] = this.app.empty; await this.hoverClick(x, y, { hover: 1800 });
+    const [x, y] = this.app.empty; await this.hoverClick(x, y, { hover: 150 });
     return (await this.until(async () => (await this.selection()).summary, 30000)) >= 0;
   }
   async counts() {
@@ -203,7 +237,12 @@ export class Ctx {
   }
   async workbench() { await this.openWorkbench(); }
 
-  async scrollTree(d) { const t = this.artTree(); const b = await t.boundingBox().catch(() => null); await this.page.mouse.move(b ? b.x + 60 : 150, b ? b.y + Math.min(b.height / 2, 400) : 500); await this.page.mouse.wheel(0, d); await this.page.waitForTimeout(600); }
+  async scrollTree(d) { const t = this.artTree(); const b = await t.boundingBox().catch(() => null); await this.page.mouse.move(b ? b.x + 60 : 150, b ? b.y + Math.min(b.height / 2, 400) : 500); await this.page.mouse.wheel(0, d); await this.treeSettled(); }
+  async treeSettled(ms = 900) {
+    const snap = async () => (await this.artTree().innerText({ timeout: 1500 }).catch(() => "")).length;
+    let last = await snap(), quiet = 0; const t = Date.now();
+    while (Date.now() - t < ms && quiet < 2) { await sleep(60); const n = await snap(); quiet = n === last ? quiet + 1 : 0; last = n; }
+  }
   rowLoc(re) { const t = this.artTree(); return t.getByRole("button", { name: re }).or(t.getByRole("treeitem", { name: re })); }
   async findRow(re) {
     let loc = this.rowLoc(re);
@@ -216,16 +255,17 @@ export class Ctx {
     if (!(await hdr.count())) { await this.findRow(new RegExp(`^${esc(name)}( \\(\\d+\\))?$`)); }
     if (!(await hdr.count())) return false;
     if ((await hdr.getAttribute("aria-expanded")) === "true") return true;
-    await hdr.scrollIntoViewIfNeeded().catch(() => {}); await hdr.click({ timeout: 5000 }); await this.page.waitForTimeout(900);
-    if ((await hdr.getAttribute("aria-expanded")) !== "true") { const b = await hdr.boundingBox(); if (b) { await this.page.mouse.click(9, b.y + b.height / 2); await this.page.waitForTimeout(900); } }
+    const open = async () => (await hdr.getAttribute("aria-expanded")) === "true";
+    await hdr.scrollIntoViewIfNeeded().catch(() => {}); await hdr.click({ timeout: 5000 }); await this.until(open, 2000, 40);
+    if (!(await open())) { const b = await hdr.boundingBox(); if (b) { await this.page.mouse.click(9, b.y + b.height / 2); await this.until(open, 2000, 40); } }
     return (await hdr.getAttribute("aria-expanded")) === "true";
   }
   async openCases() {
     const cases = this.artTree().getByRole("treeitem", { name: / Load Case$/ }); let n = 0;
-    for (let i = 0, c = await cases.count(); i < c; i++) { const it = cases.nth(i); if ((await it.getAttribute("aria-expanded")) === "false") { await it.click({ timeout: 6000 }); await this.page.waitForTimeout(700); n++; } }
+    for (let i = 0, c = await cases.count(); i < c; i++) { const it = cases.nth(i); if ((await it.getAttribute("aria-expanded")) === "false") { await it.click({ timeout: 6000 }); await this.until(async () => (await it.getAttribute("aria-expanded")) === "true", 2000, 40); n++; } }
     return n > 0;
   }
-  async selectRow(re, { group } = {}) {
+  async selectRow(re, { group, lat = false } = {}) {
     await this.workbench();
     if (group) await this.expandGroup(group);
     let row = await this.findRow(re);
@@ -247,14 +287,16 @@ export class Ctx {
     for (let attempt = 0; attempt < 3 && ms < 0; attempt++) {
       await row.scrollIntoViewIfNeeded({ timeout: 8000 });
       await row.click({ timeout: 8000 });
-      ms = await this.until(accepts, 15000, 300);
+      ms = await this.until(accepts, 15000, 40);
     }
     ms = ms < 0 ? ms : Date.now() - t0;
-    await this.page.waitForTimeout(900);
+    await this.until(async () => (await this.inspTree().locator("input,button,[role=combobox],[role=switch],[role=slider]").count()) > 0, 3000, 40);
+    if (lat) this.lat(ms);
     return { ok: ms >= 0, ms, sel: await this.selection() };
   }
   async entityIds(group) {
     await this.panel("Artifact", true); await this.expandGroup(group);
+    await this.artTree().getByRole("button", { name: new RegExp(`^${esc(group)}( \\(\\d+\\))?$`) }).first().evaluate(e => e.scrollIntoView({ block: "start" })).catch(() => {}); await this.treeSettled();
     const lines = (await this.artTree().innerText().catch(() => "")).split("\n").map(l => l.trim());
     const i = lines.findIndex(l => new RegExp(`^${esc(group.toUpperCase())} \\(\\d+\\)$`).test(l));
     const out = [];
@@ -265,11 +307,12 @@ export class Ctx {
     const ids = await this.entityIds(group); if (ids[n]) return ids[n];
     const re = { Materials: / Material$/, Sections: / Section$/, "Load Cases": / Load Case$/ }[group]; if (!re) return undefined;
     await this.expandGroup(group);
+    if (!(await this.rowLoc(re).count())) await this.findRow(re);
     const keyed = [...new Set(await this.rowLoc(re).evaluateAll(es => es.map(e => e.id.split(":").pop()).filter(Boolean)))]; if (keyed[n]) return keyed[n];
     const texts = [...new Set((await this.rowLoc(re).allInnerTexts()).map(t => t.split("\n")[0].trim()).filter(Boolean))];
     if (!texts[n]) return undefined;
     const row = this.rowLoc(re).filter({ hasText: texts[n] }).first();
-    await this.press(row); const head = { Materials: /MATERIAL/, Sections: /SECTION/, "Load Cases": /LOAD CASE/ }[group]; await this.until(async () => head.test(await this.insp()), 30000, 400); await this.page.waitForTimeout(600);
+    await this.press(row); const head = { Materials: /MATERIAL/, Sections: /SECTION/, "Load Cases": /LOAD CASE/ }[group]; await this.until(async () => head.test(await this.insp()), 30000, 100);
     return (await this.selection()).id ?? undefined;
   }
   async caseIds() {
@@ -300,52 +343,84 @@ export class Ctx {
   }
   async idle(max = 150000) { const ms = await this.solved(max); return ms >= 0; }
 
-  async hover(x, y, ms = 1500) { await this.canvasLayout(); await this.page.mouse.move(x, y); await this.page.waitForTimeout(ms); }
+  async hover(x, y, ms = 1500) {
+    await this.canvasLayout(); await this.page.mouse.move(x, y);
+    const floor = Math.min(ms, HOVER_MS); await this.page.waitForTimeout(floor);
+    if (ms > floor) await this.stable(this.app.modelClip, ms - floor, 100);
+  }
   async hoverClick(x, y, { mod, button = "left", hover = 1500 } = {}) {
     await this.hover(x, y, hover);
     for (const m of [mod].flat().filter(Boolean)) await this.page.keyboard.down(m);
-    await this.page.mouse.down({ button }); await this.page.mouse.up({ button });
+    const t = Date.now(); await this.page.mouse.down({ button }); await this.page.mouse.up({ button });
     for (const m of [mod].flat().filter(Boolean).reverse()) await this.page.keyboard.up(m);
+    return t;
   }
-  async drag(a, b, c, d, { n = 8, dt = 150, button = "left", mod, hover = 800 } = {}) {
+  async camArm() { await this.page.evaluate(() => window.__cam.arm()); }
+  async camRead(ms = 2500) {
+    let cam = null; const found = await this.until(async () => { cam = camLatency(await this.page.evaluate(() => window.__cam.read())); return cam; }, ms, 8);
+    return found < 0 ? null : cam;
+  }
+  async camWatch(on) { await this.page.evaluate(on => window.__cam.watch(on), on); }
+  async camStats() { return this.page.evaluate(() => window.__cam.stats()); }
+  async wheelZoom(dy, clip = this.app.modelClip) {
+    const h0 = await this.hash(clip); await this.page.waitForTimeout(CAM_IDLE_MS); await this.camArm(); await this.page.mouse.wheel(0, dy);
+    const cam = await this.camRead(), changed = await this.changed(h0, null, 8000, clip);
+    return { cam, changed: changed >= 0, ms: changed < 0 ? -1 : cam ? Math.round(cam.submitMs) : changed };
+  }
+  async drag(a, b, c, d, { n = 8, dt = 150, button = "left", mod, hover = 800, fx = null } = {}) {
     await this.hover(a, b, hover);
+    const clip = fx && fx !== true ? fx : this.app.modelClip, base = fx ? await this.hash(clip) : null; this.dragFx = -1; this.dragCam = null; this.dragSmooth = null;
     for (const m of [mod].flat().filter(Boolean)) await this.page.keyboard.down(m);
-    await this.page.mouse.down({ button }); await this.page.waitForTimeout(300);
-    for (let i = 1; i <= n; i++) { await this.page.mouse.move(a + (c - a) * i / n, b + (d - b) * i / n); await this.page.waitForTimeout(dt); }
-    await this.page.waitForTimeout(500); await this.page.mouse.up({ button });
+    await this.page.mouse.down({ button }); await this.page.waitForTimeout(fx ? FIRST_MOVE_GAP_MS : 100);
+    if (fx) await this.camWatch(true);
+    for (let i = 1; i <= n; i++) {
+      const t = Date.now();
+      if (fx && i === 1) await this.camArm();
+      await this.page.mouse.move(a + (c - a) * i / n, b + (d - b) * i / n);
+      if (fx && i === 1) {
+        const cam = await this.camRead(), ms = await this.changed(base, null, 4000, clip);
+        this.dragCam = cam; this.dragFx = ms < 0 ? -1 : cam ? Math.round(cam.submitMs) : Date.now() - t;
+        if (cam && ms >= 0) this.lat(this.dragFx); else this.fx(this.dragFx);
+      }
+      else await this.page.waitForTimeout(dt);
+    }
+    if (fx) { this.dragSmooth = await this.camStats(); await this.camWatch(false); }
+    await this.stable(clip, 2500, 120); await this.page.mouse.up({ button }); this.dragUp = Date.now();
     for (const m of [mod].flat().filter(Boolean).reverse()) await this.page.keyboard.up(m);
-    await this.page.waitForTimeout(400);
+    return this.dragFx;
   }
   async rawDrag(a, b, c, d, { n = 10, dt = 100 } = {}) {
-    const m = this.page.mouse; await m.move(a, b); await this.page.waitForTimeout(400); await m.down(); await this.page.waitForTimeout(300);
+    const m = this.page.mouse; await m.move(a, b); await this.page.waitForTimeout(HOVER_MS); await m.down(); await this.page.waitForTimeout(100);
     for (let i = 1; i <= n; i++) { await m.move(a + (c - a) * i / n, b + (d - b) * i / n); await this.page.waitForTimeout(dt); }
-    await this.page.waitForTimeout(600); await m.up(); await this.page.waitForTimeout(400);
+    await this.stable(this.app.modelClip, 2500, 120); await m.up();
   }
   async lasso(pts) {
-    await this.hover(pts[0][0], pts[0][1], 800); await this.page.mouse.down(); await this.page.waitForTimeout(400);
-    for (const p of pts.slice(1)) { await this.page.mouse.move(p[0], p[1], { steps: 3 }); await this.page.waitForTimeout(200); }
-    await this.page.waitForTimeout(800); await this.page.mouse.up();
+    await this.hover(pts[0][0], pts[0][1], 800); await this.page.mouse.down(); await this.page.waitForTimeout(100);
+    for (const p of pts.slice(1)) { await this.page.mouse.move(p[0], p[1], { steps: 3 }); await this.page.waitForTimeout(80); }
+    await this.stable(this.app.modelClip, 2500, 120); await this.page.mouse.up(); this.dragUp = Date.now();
   }
-  async pickAt(spec, { mod, re = spec.re, differs = false } = {}) {
+  async pickAt(spec, { mod, re = spec.re, differs = false, lat = false } = {}) {
     const [x, y] = spec.at; const was = differs ? (await this.selIds()).join(",") : null;
     for (const [dx, dy] of [[0, 0], [3, 0], [-3, 0], [0, 3], [6, 6]]) {
-      await this.hoverClick(x + dx, y + dy, { mod });
-      const ms = await this.until(async () => { const s = await this.selection(); return !s.summary && (!re || (s.id ? re.test(s.id) : true)) && s.n >= 1 && (await this.selIds()).length >= 1 && (was === null || (await this.selIds()).join(",") !== was); }, 16000, 400);
-      if (ms >= 0) { await this.page.waitForTimeout(600); return { ok: true, ms, at: [x + dx, y + dy] }; }
+      const tc = await this.hoverClick(x + dx, y + dy, { mod });
+      const ok = async () => { const ids = await this.selIds(); const s = await this.selection(); return !s.summary && (!re || (s.id ? re.test(s.id) : true)) && s.n >= 1 && ids.length >= 1 && (was === null || ids.join(",") !== was); };
+      const ms = await this.until(ok, 16000, 40);
+      if (ms >= 0) { const e = Date.now() - tc; if (lat) this.lat(e); return { ok: true, ms, effectMs: e, at: [x + dx, y + dy] }; }
     }
     return { ok: false, at: [x, y] };
   }
   async util(name) {
     const b = this.btn(name).first();
-    if (!(await b.isVisible().catch(() => false))) { await this.tap(this.btn(/^Utilities/, false).first()); await this.page.waitForTimeout(900); }
-    if ((await b.getAttribute("aria-pressed").catch(() => null)) === "true") return;
-    await this.tap(b); await this.until(async () => (await b.getAttribute("aria-pressed")) === "true", 6000, 200); await this.page.waitForTimeout(2500);
+    if (!(await b.isVisible().catch(() => false))) { await this.tap(this.btn(/^Utilities/, false).first()); await this.until(async () => b.isVisible().catch(() => false), 3000, 40); }
+    if ((await b.getAttribute("aria-pressed").catch(() => null)) === "true") return 0;
+    const t = Date.now(); await this.tap(b); const ms = await this.until(async () => (await b.getAttribute("aria-pressed")) === "true", 6000, 40);
+    const e = ms < 0 ? -1 : Date.now() - t; await this.stable(this.app.modelClip, 4000, 150); return e;
   }
   async utilsOpen() {
-    if (!(await this.btn("Marquee Select").first().isVisible().catch(() => false)) && !(await this.btn("Transform").first().isVisible().catch(() => false))) { await this.tap(this.btn(/^Utilities/, false).first()); await this.page.waitForTimeout(900); }
+    if (!(await this.btn("Marquee Select").first().isVisible().catch(() => false)) && !(await this.btn("Transform").first().isVisible().catch(() => false))) { await this.tap(this.btn(/^Utilities/, false).first()); await this.until(async () => this.btn("Marquee Select").first().isVisible().catch(() => false), 3000, 40); }
   }
   async pressedTools() { return ((await this.aria()).match(/button "[A-Za-z ]+" \[pressed\]/g) ?? []).map(s => /"(.*)"/.exec(s)[1]); }
-  async radio(name) { await this.utilsOpen(); const r = this.page.getByRole("radio", { name, exact: true }); await this.tap(r.first()); await this.page.waitForTimeout(500); }
+  async radio(name) { await this.utilsOpen(); const r = this.page.getByRole("radio", { name, exact: true }).first(); const t = Date.now(); await this.tap(r); const ms = await this.until(async () => this.isOn(r), 4000, 40); return ms < 0 ? -1 : Date.now() - t; }
   async radioChecked() { return this.page.evaluate(() => [...document.querySelectorAll("[role=radio]")].filter(r => r.getAttribute("aria-checked") === "true" || r.checked).map(r => r.getAttribute("aria-label") ?? r.textContent.trim())); }
 
   modelPanel() { return this.page.getByRole("tabpanel", { name: "Model" }); }
@@ -355,8 +430,33 @@ export class Ctx {
 
   async screenshotBytes(clip) { return this.page.screenshot(clip ? { clip } : {}); }
   async hash(clip = this.app.modelClip) { return createHash("md5").update(await this.screenshotBytes(clip)).digest("hex").slice(0, 10); }
-  async stable(clip = this.app.modelClip, ms = 25000) { const t = Date.now(); let h = await this.hash(clip); while (Date.now() - t < ms) { await this.page.waitForTimeout(1300); const n = await this.hash(clip); if (n === h) return h; h = n; } return h; }
-  async changed(h0, fn, ms = 15000, clip) { const t = Date.now(); while (Date.now() - t < ms) { if ((await this.hash(clip)) !== h0) return Date.now() - t; await this.page.waitForTimeout(300); } return -1; }
+  async stable(clip = this.app.modelClip, ms = 25000, step = 250) { const t = Date.now(); let h = await this.hash(clip); while (Date.now() - t < ms) { await this.page.waitForTimeout(step); const n = await this.hash(clip); if (n === h) return h; h = n; } return h; }
+  async changed(h0, fn, ms = 15000, clip, step = 30) { const t = Date.now(); while (Date.now() - t < ms) { if ((await this.hash(clip)) !== h0) return Date.now() - t; await this.page.waitForTimeout(step); } return -1; }
+  async equals(h0, ms = 15000, clip, step = 30) { const t = Date.now(); while (Date.now() - t < ms) { if ((await this.hash(clip)) === h0) return Date.now() - t; await this.page.waitForTimeout(step); } return -1; }
+  async structure(clip = this.app.modelClip) { return this.analyze(clip, STRUCTURE_RULE[this.app.dim]); }
+  async b64(clip = this.app.modelClip) { return (await this.screenshotBytes(clip)).toString("base64"); }
+  async gesture(from, vec, { button = "left", mod, n = 8, dt = 100, hover = 800, clip = this.app.modelClip } = {}) {
+    const to = [from[0] + vec[0], from[1] + vec[1]];
+    await this.solved(30000); await this.stable(clip, 6000, 150); const s0 = await this.structure(clip), i0 = await this.b64(clip);
+    const fx = await this.drag(...from, ...to, { n, dt, button, mod, hover, fx: clip }), cam = this.dragCam, smooth = this.dragSmooth; await this.stable(clip, 6000, 150); const s1 = await this.structure(clip), i1 = await this.b64(clip);
+    await this.drag(...to, ...from, { n, dt, button, mod, hover }); await this.stable(clip, 6000, 150); const s2 = await this.structure(clip), i2 = await this.b64(clip);
+    const fwd = (await this.diffShots(i0, i1)).n, back = (await this.diffShots(i0, i2)).n;
+    return { fx, cam, smooth, fwd, back, s0, s1, s2, shift: [s1.cx - s0.cx, s1.cy - s0.cy], backShift: Math.hypot(s2.cx - s0.cx, s2.cy - s0.cy) };
+  }
+  smoothEnough(m) { return !m.smooth || (m.smooth.max <= CAMERA_JANK_MS && m.smooth.longest <= CAMERA_LONG_TASK_MS); }
+  async turnsDuring(fn) { const read = () => this.page.evaluate(() => window.__cam.turns), before = await read(); await fn(); return (await read()) - before; }
+  camText(m) {
+    const c = m.cam, k = m.smooth;
+    return `first change after ${m.fx} ms${c ? ` (in page: draw submitted after ${c.submitMs.toFixed(0)} ms, next frame at ${c.frameMs.toFixed(0)} ms)` : " (image probe)"}${k ? `; frames p50 ${k.p50.toFixed(0)} p95 ${k.p95.toFixed(0)} max ${k.max.toFixed(0)} ms, ${k.longTasks} long tasks` : ""}`;
+  }
+  orbitVerdict(m) {
+    return { pass: m.fx >= 0 && this.smoothEnough(m) && m.fwd >= 500 && m.back <= m.fwd * 0.35, text: `${this.camText(m)}; image changed ${m.fwd} px, reversing leaves ${m.back} px (${m.fwd ? Math.round(100 * m.back / m.fwd) : "-"}%)` };
+  }
+  panVerdict(m, vec) {
+    if (m.s0.n < 50 || m.s1.n < 50) { const o = this.orbitVerdict(m); return { pass: o.pass, text: `${o.text}; structure pixels ${m.s0.n}/${m.s1.n} too few, image-diff only` }; }
+    const len = Math.hypot(...m.shift), vlen = Math.hypot(...vec), cos = len ? (m.shift[0] * vec[0] + m.shift[1] * vec[1]) / (len * vlen) : 0, ratio = len / vlen;
+    return { pass: m.fx >= 0 && this.smoothEnough(m) && Math.abs(cos) > 0.85 && ratio >= 0.3 && ratio <= 3 && m.backShift <= 0.25 * len + 6, text: `${this.camText(m)}; centroid shift (${m.shift.map(v => v.toFixed(1))}) cos=${cos.toFixed(2)} (${cos > 0 ? "follows" : "opposes"} the pointer) length ratio=${ratio.toFixed(2)}; ${m.backShift.toFixed(1)} px from the start after dragging back` };
+  }
   async analyze(clip, rule) {
     const png = (await this.screenshotBytes(clip)).toString("base64");
     return this.page.evaluate(async ({ png, rule }) => {
@@ -364,9 +464,10 @@ export class Ctx {
       const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext("2d"); cx.drawImage(bmp, 0, 0);
       const { data, width, height } = cx.getImageData(0, 0, bmp.width, bmp.height);
       const f = new Function("r", "g", "b", "a", `return (${rule});`);
-      let n = 0, sx = 0, sy = 0, run = 0, best = 0; const colors = new Set();
-      for (let y = 0; y < height; y++) { run = 0; for (let x = 0; x < width; x++) { const i = (y * width + x) * 4; const r = data[i], g = data[i + 1], b = data[i + 2]; colors.add((r >> 4) << 8 | (g >> 4) << 4 | (b >> 4)); if (f(r, g, b, data[i + 3])) { n++; sx += x; sy += y; run++; if (run > best) best = run; } else run = 0; } }
-      return { n, cx: n ? sx / n : null, cy: n ? sy / n : null, run: best, colors: colors.size, width, height };
+      let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, run = 0, best = 0, minx = width, maxx = -1, miny = height, maxy = -1; const colors = new Set();
+      for (let y = 0; y < height; y++) { run = 0; for (let x = 0; x < width; x++) { const i = (y * width + x) * 4; const r = data[i], g = data[i + 1], b = data[i + 2]; colors.add((r >> 4) << 8 | (g >> 4) << 4 | (b >> 4)); if (x >= 6 && y >= 6 && x < width - 6 && y < height - 6 && f(r, g, b, data[i + 3])) { n++; sx += x; sy += y; sxx += x * x; syy += y * y; run++; if (run > best) best = run; if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; } else run = 0; } }
+      const mx = n ? sx / n : 0, my = n ? sy / n : 0;
+      return { n, cx: n ? mx : null, cy: n ? my : null, rms: n ? Math.sqrt(Math.max(0, sxx / n - mx * mx) + Math.max(0, syy / n - my * my)) : null, bbox: n ? [minx, miny, maxx, maxy] : null, run: best, colors: colors.size, width, height };
     }, { png, rule });
   }
   async diffShots(a64, b64) {
@@ -395,7 +496,7 @@ export class Ctx {
     return d.n ? { ...d, clip } : null;
   }
   async soloOption(option, all) {
-    for (const o of all) { const b = this.page.getByRole("checkbox", { name: o, exact: true }).first(); if (!(await b.count())) continue; const on = await this.isOn(b); if (on !== (o === option)) { await this.tap(b); await this.page.waitForTimeout(3000); } }
+    for (const o of all) { const b = this.page.getByRole("checkbox", { name: o, exact: true }).first(); if (!(await b.count())) continue; const on = await this.isOn(b); if (on !== (o === option)) { const h = await this.hash(this.app.gumClip ?? this.app.modelClip); await this.tap(b); await this.changed(h, null, 4000, this.app.gumClip ?? this.app.modelClip); await this.stable(this.app.gumClip ?? this.app.modelClip, 4000, 150); } }
   }
   async drawn(clip = this.app.modelClip) { return (await this.analyze(clip, "false")).colors; }
   async shot(id) { const file = `${this.dirs.shots}/${id.replace(/[^\w.-]+/g, "_")}.png`; await this.page.screenshot({ path: file }).catch(() => {}); return file; }
@@ -420,7 +521,7 @@ export class Ctx {
     if (f.role === "button") return (await l.getAttribute("aria-pressed")) ?? "";
     return String(await l.isChecked().catch(async () => (await l.getAttribute("aria-checked")) ?? ""));
   }
-  async options(loc) { await loc.click({ timeout: 6000 }); await this.page.waitForTimeout(600); const o = (await this.page.getByRole("option").allTextContents()).map(s => s.trim()).filter(Boolean); return o; }
+  async options(loc) { await loc.click({ timeout: 6000 }); await this.until(async () => (await this.page.getByRole("option").count()) > 0, 3000, 40); const o = (await this.page.getByRole("option").allTextContents()).map(s => s.trim()).filter(Boolean); return o; }
   async importFile(path) {
     const surf = await this.verbSurface("importDocument", "model");
     if (!surf) return { ok: false, why: "no Import Document verb in the Actions palette or the Command panel" };
@@ -436,9 +537,9 @@ export class Ctx {
     else if (other !== undefined) pick = o.find(x => x && x !== other && !/^no example$/i.test(x)) ?? o[0];
     else if (want instanceof RegExp) pick = o.filter(x => want.test(x)).sort((l, r) => l.length - r.length)[0];
     if (!pick) { await this.page.keyboard.press("Escape"); return { ok: false, options: o }; }
-    await this.page.getByRole("option", { name: pick, exact: true }).first().click({ timeout: 6000 });
-    await this.page.waitForTimeout(500);
-    return { ok: true, picked: pick, options: o };
+    const t = Date.now(); await this.page.getByRole("option", { name: pick, exact: true }).first().click({ timeout: 6000 });
+    await this.until(async () => (await this.page.getByRole("option").count()) === 0, 3000, 40);
+    return { ok: true, picked: pick, options: o, ms: Date.now() - t };
   }
   async setField(f, v) {
     if (["spinbutton", "textbox"].includes(f.role)) { await f.loc.fill(String(v)); await f.loc.press("Enter"); return v; }
@@ -464,19 +565,40 @@ export class Ctx {
     if (f.role === "combobox") { const r = await this.chooseOption(f.loc, typeof v === "string" && v ? new RegExp(esc(v)) : undefined, v === undefined ? { other: await this.readField(f) } : {}); return r.picked; }
     const cur = (await this.readField(f)) === "true"; if (v === undefined || v !== cur) await f.loc.click({ timeout: 6000 }); return !cur;
   }
-  async editField(rowRe, label, { keys = [], value, group, role, stay = false } = {}) {
+  async docRead(rowRe, label, { keys = [], group } = {}) {
+    await this.toSummary(); const s = await this.selectRow(rowRe, { group });
+    if (!s.ok) return { ok: false, why: s.why ?? "row not selectable" };
+    const f = await this.field(label, keys); return f ? { ok: true, value: await this.readField(f), f } : { ok: false, why: `field "${label}" missing after reselect` };
+  }
+  async editField(rowRe, label, { keys = [], value, group, stay = false, witness = null, refuse = false, max = 90000, rowAfter = null } = {}) {
     const s = stay ? { ok: true } : await this.selectRow(rowRe, { group });
     if (!s.ok) return { pass: false, observed: s.why ?? `row ${rowRe} not selectable` };
     let f = await this.field(label, keys);
     if (!f) return { pass: false, observed: `inspection field "${label}" missing; inspection="${(await this.insp()).slice(0, 160)}"` };
     const before = await this.readField(f);
-    const want = await this.setField(f, value);
-    const exp = typeof want === "boolean" ? String(want) : String(want);
-    const ms = await this.until(async () => { const g = (await this.field(label, keys)) ?? f; return same(await this.readField(g), exp) || (f.role === "button" && (await this.readField(g)) !== before); }, 90000, 500);
-    f = (await this.field(label, keys)) ?? f;
-    const after = await this.readField(f);
-    return { pass: ms >= 0, observed: `"${label}" ${JSON.stringify(before)} -> ${JSON.stringify(after)} (wanted ${JSON.stringify(exp)}) in ${ms} ms` };
+    const usable = witness && !refuse ? !(await witness().catch(() => true)) : false;
+    let baseline = 0;
+    if (!usable) { const tb = Date.now(); const probe = await this.docRead(rowRe, label, { keys, group }); baseline = Date.now() - tb; if (probe.ok) f = probe.f; }
+    const want = await this.setField(f, value), t1 = Date.now(), exp = String(want);
+    const witnessAt = usable ? await this.until(witness, Math.min(max, 5000), 40) : -1;
+    const inputMs = refuse ? 0 : await this.until(async () => { const g = (await this.field(label, keys)) ?? f; return same(await this.readField(g), exp) || (f.role === "button" && (await this.readField(g)) !== before); }, max, 40);
+    let docVal = null, docWhy = "", docAt = -1;
+    if (inputMs >= 0) {
+      const ms = await this.until(async () => {
+        const r = await this.docRead(rowAfter && !refuse ? rowAfter(exp) : rowRe, label, { keys, group }); docWhy = r.why ?? ""; docVal = r.ok ? r.value : null;
+        return r.ok && (refuse ? same(r.value, before) : same(r.value, exp) || (f.role === "button" && r.value !== before));
+      }, max, 100);
+      docAt = ms < 0 ? -1 : Date.now() - t1;
+    }
+    const effect = docAt < 0 ? -1 : witnessAt >= 0 ? witnessAt : usable ? -1 : Math.max(0, docAt - baseline);
+    if (effect >= 0) this.lat(effect);
+    const how = witnessAt >= 0 ? `document witness after ${witnessAt} ms` : usable ? "witness never matched, latency unmeasured" : `reselect baseline ${baseline} ms`;
+    return { pass: docAt >= 0, effectMs: effect >= 0 ? effect : undefined, observed: `"${label}" ${JSON.stringify(before)} -> ${JSON.stringify(docVal)} (wanted ${JSON.stringify(exp)}; input box after ${inputMs} ms; document re-read equal after ${docAt} ms; ${how})${docWhy ? ` ${docWhy}` : ""}` };
   }
+  async alternatives() {
+    return this.page.evaluate(() => [...document.querySelectorAll("[id*='framework.history.alternative.']")].map(e => ({ id: e.id.split("alternative.")[1], current: /^Current\b/.test(e.querySelector("[data-slot='tree-description']")?.textContent ?? "") })));
+  }
+  async clipboardText() { return this.page.evaluate(async () => { try { return await navigator.clipboard.readText(); } catch (e) { return `unreadable: ${String(e.message ?? e)}`; } }); }
 
   actionLabel(id) {
     const label = id === "setInteractionGranularity" ? "Set Granularity" : words(id);
@@ -548,7 +670,7 @@ export class Ctx {
   async runAction(id, args = {}, opts = {}) {
     try { return await this.performVerb(id, args, opts); } finally { if (this.surf?.kind === "command") await this.panel("Command", false).catch(() => {}); this.surf = null; }
   }
-  async performVerb(id, given, { verify, timeout = 70000, after = 0, win = "model" }) {
+  async performVerb(id, given, { verify, timeout = 70000, win = "model" }) {
     const note = []; this.pfxNow = null; this.surf = null;
     const args = {}; for (const [wants, source] of Object.entries(given)) args[wants] = typeof source === "function" ? await source(this) : source;
     const pre = verify?.pre ? await verify.pre() : null;
@@ -558,7 +680,7 @@ export class Ctx {
     this.surf = surf; const item = surf.item; note.push(`via ${surf.kind}`);
     if (await this.isDisabledControl(item, surf.kind === "history")) return { pass: false, observed: `${words(id)} is disabled on its ${surf.kind} surface; a disabled control cannot run; ${note.join("; ")}` };
     if (surf.kind === "history") await item.click({ timeout: 8000 });
-    else if (!(await this.execLoc(id).count())) { await item.click({ timeout: 8000 }); await this.until(async () => (await this.execLoc(id).count()) > 0, 1500, 150); }
+    else if (!(await this.execLoc(id).count())) { await item.click({ timeout: 8000 }); await this.until(async () => (await this.execLoc(id).count()) > 0, 1500, 40); }
     if (surf.kind === "palette") this.pfxNow = await this.actionPfx(id);
     const found = await this.argIds(id); note.push(`args=[${found.map(a => a.k).join(",")}]`);
     const hasForm = surf.kind !== "history" && (await this.execLoc(id).count()) > 0;
@@ -579,25 +701,25 @@ export class Ctx {
       const txt = ((await this.argLoc(id, a.k).textContent().catch(() => "")) ?? "").trim();
       if (!txt || /select|choose|^$/i.test(txt)) { const r = await this.chooseOption(this.argLoc(id, a.k), undefined, { other: "" }); note.push(`auto ${a.k}=${r.picked}`); }
     }
-    const mark = this.mark(); const t = Date.now();
+    const mark = this.mark(); const t = Date.now(); let closeMs = 0;
     if (hasForm) {
       const ex = this.execLoc(id); const dis = await ex.getAttribute("aria-disabled");
-      if (dis === "true") { note.push("execute disabled"); await this.until(async () => (await ex.getAttribute("aria-disabled")) !== "true", 8000, 300); }
+      if (dis === "true") { note.push("execute disabled"); await this.until(async () => (await ex.getAttribute("aria-disabled")) !== "true", 8000, 60); }
       await ex.click({ timeout: 8000 });
     }
-    if (surf.kind === "command") { await this.panel("Command", false).catch(() => {}); if (restore) await this.panel(restore, true).catch(() => {}); }
-    let ok = true, why = "";
-    if (verify) { const ms = await this.until(async () => verify.post(pre), timeout, 600); ok = ms >= 0; why = ok ? `effect after ${ms} ms` : "no effect before timeout"; }
-    else await this.page.waitForTimeout(1500 + after);
+    if (surf.kind === "command") { const tc = Date.now(); await this.panel("Command", false).catch(() => {}); if (restore) await this.panel(restore, true).catch(() => {}); closeMs = Date.now() - tc; }
+    let ok = true, why = "", effectMs;
+    if (verify) { const ms = await this.until(async () => verify.post(pre), timeout, 50); ok = ms >= 0; effectMs = ok ? Math.max(0, Date.now() - t - closeMs) : undefined; why = ok ? `effect after ${effectMs} ms` : "no effect before timeout"; if (ok) this.lat(effectMs); }
+    else why = "unverified (caller waits for the effect)";
     const con = this.consoleSince(mark);
     if (hasForm && surf.kind === "palette" && (await this.execLoc(id).count())) await item.click({ timeout: 3000 }).catch(() => {});
-    return { pass: ok && con.fatal === 0, observed: `${why}; ${note.join("; ")}; execute ${Date.now() - t} ms; console errors ${con.errors}${con.fatal ? ` fatal ${con.fatalFirst.join(" || ")}` : ""}`, pre };
+    return { pass: ok && con.fatal === 0, effectMs, observed: `${why}; ${note.join("; ")}; execute ${Date.now() - t} ms; console errors ${con.errors}${con.fatal ? ` fatal ${con.fatalFirst.join(" || ")}` : ""}`, pre };
   }
 
   async commands() {
     await this.panel("History", true);
     const tree = this.historyPanel().getByRole("tree").filter({ hasText: /Commit Checkpoint/ }).last();
-    await this.until(async () => (await tree.count()) > 0 && /Commands/i.test(await tree.innerText()), 8000, 300);
+    await this.until(async () => (await tree.count()) > 0 && /Commands/i.test(await tree.innerText()), 8000, 60);
     const t = (await tree.innerText().catch(() => ""));
     const i = t.search(/Commands/i);
     return i >= 0 ? t.slice(i).split("\n").map(s => s.trim()).filter(s => s && !/^Commands$/i.test(s)) : [];
@@ -605,12 +727,16 @@ export class Ctx {
   settingsPanel() { return this.page.locator("body"); }
   async setLanguage(name) {
     const cbs = () => this.page.getByRole("combobox", { name: /^(Language|Sprache)$/ }).first();
-    if (!(await cbs().count())) { await this.btn(/^(Settings|Einstellungen)$/, false).first().click({ timeout: 8000 }); await this.page.waitForTimeout(2000); }
-    await cbs().click({ timeout: 8000 }); await this.page.waitForTimeout(700);
-    await this.page.getByRole("option", { name: new RegExp(name) }).first().click({ timeout: 8000 }); await this.page.waitForTimeout(3500);
+    if (!(await cbs().count())) { await this.btn(/^(Settings|Einstellungen)$/, false).first().click({ timeout: 8000 }); await this.until(async () => (await cbs().count()) > 0, 6000, 40); }
+    await cbs().click({ timeout: 8000 }); const opt = this.page.getByRole("option", { name: new RegExp(name) }).first();
+    await this.until(async () => (await opt.count()) > 0, 4000, 40);
+    const want = /Deutsch|German/.test(name) ? /^Sprache$/ : /^Language$/, t = Date.now();
+    await opt.click({ timeout: 8000 });
+    const ms = await this.until(async () => (await this.page.getByRole("combobox", { name: want }).count()) > 0, 15000, 40);
+    return ms < 0 ? -1 : Date.now() - t;
   }
   async alerts() { return this.page.evaluate(() => [...document.querySelectorAll("[role=alert]")].map(e => (e.textContent ?? "").trim()).filter(Boolean)); }
-  async waitAlert(re, ms = 20000) { let hit = null; await this.until(async () => { hit = (await this.alerts()).find(t => re.test(t)) ?? null; return hit; }, ms, 150); return hit; }
+  async waitAlert(re, ms = 20000) { let hit = null; await this.until(async () => { hit = (await this.alerts()).find(t => re.test(t)) ?? null; return hit; }, ms, 40); return hit; }
   async dispatchKey(key, mods = []) { for (const m of mods) await this.page.keyboard.down(m); await this.page.keyboard.press(key); for (const m of mods.reverse()) await this.page.keyboard.up(m); }
 }
 

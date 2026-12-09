@@ -49,7 +49,7 @@ test("packed exhaustive progress stops at the first stale row while later rows a
  const scenario=(fixture.scenarios as Scenario[])[0]!,expected=model([scenario])[0]!,base=build(scenario.entries);
  const rows=scenario.rows.map(row=>({kind:"exists",path:join(base,row.name),fact:row.fact}));
  const progress:number[]=[],stale:number[]=[];
- const ok=await observationsHold(packRowListV1(createPackedRowStoreV1(),rows),1,new Set(),new Set(),undefined,row=>stale.push(rows.findIndex(each=>each.path===row.path)),count=>progress.push(count),true,undefined,1);
+ const ok=await observationsHold(packRowListV1(createPackedRowStoreV1(),rows)!,1,new Set(),new Set(),undefined,row=>stale.push(rows.findIndex(each=>each.path===row.path)),count=>progress.push(count),true,undefined,1);
  expect(ok).toBe(expected.holds);expect(stale).toEqual(expected.stale);
  expect(progress).toEqual(Array.from({length:expected.stale[0]!},(_,index)=>index+1));
 });

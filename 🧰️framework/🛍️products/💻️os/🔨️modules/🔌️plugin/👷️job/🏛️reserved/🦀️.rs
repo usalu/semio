@@ -79,6 +79,12 @@ macro_rules! framework_reserved_job {
                 }
             }
 
+            /// 🔍️ The retained raw command bytes, borrowed so a law witnesses their allocation identity through paid close.
+            #[doc(hidden)]
+            pub fn raw(&self) -> &Vec<u8> {
+                &self.raw
+            }
+
             fn write_state(&mut self) {
                 self.state[0] = $route_index;
                 self.state[1] = self.stage as u8;

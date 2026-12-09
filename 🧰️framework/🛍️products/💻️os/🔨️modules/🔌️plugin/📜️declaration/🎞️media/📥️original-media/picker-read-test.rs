@@ -2,7 +2,7 @@
 use super::*;
 use super::super::OriginalMediaFormatInput;
 use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
-use semio_framework_value::{RetainedCloneGrant, retirement::controlled::ControlledRetirement};
+use semio_framework_value::{RetainedCloneGrant, paged::PagedBytes, retirement::controlled::ControlledRetirement};
 
 fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:128,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64}}
 

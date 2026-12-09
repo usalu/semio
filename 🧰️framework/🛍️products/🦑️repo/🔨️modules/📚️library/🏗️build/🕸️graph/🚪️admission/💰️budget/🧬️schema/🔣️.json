@@ -8,6 +8,8 @@
     {"project": "@semio-tech/framework-os-dev", "target": "activate-layout-react-prototype", "owners": 1200, "observedAtRefusal": 1010},
     {"project": "@semio-tech/framework-os-dev", "target": "activate-cad-react-prototype", "owners": 1450, "observedAtRefusal": 1110},
     {"project": "@semio-tech/framework-os-dev", "target": "dev-cad-react-prototype", "owners": 1450, "observedAtRefusal": 1109},
+    {"project": "@semio-tech/framework-os-dev", "target": "activate-draw-react-prototype", "owners": 1450},
+    {"project": "@semio-tech/framework-os-dev", "target": "dev-draw-react-prototype", "owners": 1450},
     {"project": "@semio-tech/framework-os-dev", "target": "activate-puzzle2d-react-prototype", "owners": 1450, "observedAtRefusal": 1284},
     {"project": "@semio-tech/framework-os-dev", "target": "dev-puzzle2d-react-prototype", "owners": 1450},
     {"project": "@semio-tech/framework-os-dev", "target": "activate-puzzle3d-react-prototype", "owners": 1450},
@@ -17,8 +19,14 @@
     {"project": "@semio-tech/framework-os-dev", "target": "activate-puzzle5d-react-prototype", "owners": 1450},
     {"project": "@semio-tech/framework-os-dev", "target": "dev-puzzle5d-react-prototype", "owners": 1450},
     {"project": "@semio-tech/framework-os-dev", "target": "run-bim-native-prototype", "owners": 1450, "observedAtRefusal": 1304},
+    {"project": "@semio-tech/framework-os-dev", "target": "activate-bim-react-prototype", "owners": 1450, "observedAtRefusal": 1143},
+    {"project": "@semio-tech/framework-os-dev", "target": "dev-bim-react-prototype", "owners": 1450},
+    {"project": "@semio-tech/framework-os-dev", "target": "activate-generation3d-react-prototype", "owners": 1450, "observedAtRefusal": 1347},
+    {"project": "os-hub", "target": "dev", "owners": 2000, "observedAtRefusal": 1556},
     {"project": "semio-hub-stdio-component", "target": "component", "owners": 1450, "measured": 1351},
-    {"project": "semio-hub-procedural-component", "target": "component", "owners": 1250, "observedAtRefusal": 1097}
+    {"project": "semio-hub-procedural-component", "target": "component", "owners": 1250, "observedAtRefusal": 1097},
+    {"project": "@semio-tech/stdio-plugin", "target": "composition-prepare", "owners": 1500, "observedAtRefusal": 1443},
+    {"project": "workspace", "target": "components", "aggregate": ["@semio-tech/os-plugin-describe-rs:build", "@semio-tech/os-plugin-native-transpile-rs:build", "@semio-tech/framework-plugin-web:support", "@semio-tech/flow-plugin:graph-generate", "@semio-tech/stdio-plugin:composition-prepare", "@semio-tech/stdio-plugin:composition-prepare-catalog-definition"]}
   ],
   "texts": {
     "over": {"en": "{target} admits {owners} owners, budget {limit} (over by {over}); edges by kind {kinds}; heaviest admitters {heavy}", "de": "{target} lässt {owners} Owner zu, Budget {limit} (um {over} überschritten); Kanten nach Art {kinds}; grösste Zulasser {heavy}"},

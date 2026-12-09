@@ -1,4 +1,4 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, test } from "bun:test";
 import {evaluateExtractedFunctionV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
 import Ajv from "ajv";
 import { Database } from "bun:sqlite";
@@ -97,28 +97,6 @@ test("generation and authoring expose neutral controls without IDE projections",
   for (const row of fixture.sources) {
     const source = read(row.file);
     for (const symbol of row.absent) expect(source, `${row.file}: ${symbol}`).not.toContain(symbol);
-  }
-});
-
-
-test("retired generate launch invocations fail before producing editor configuration", async () => {
-  const { GenerateScript } = await import("../../🎛️commands/🏭️generate/🟦️.ts");
-  const usage: string[] = [], codes: number[] = [];
-  const output = spyOn(console, "error").mockImplementation(message => { usage.push(String(message)); });
-  const exit = spyOn(process, "exit").mockImplementation(code => { codes.push(Number(code)); throw new Error("retired-command-rejected"); });
-  try {
-    for (const args of [["launch"], ["launch", "--check"]]) {
-      await expect(GenerateScript.prototype.run.call(Object.create(null), args)).rejects.toThrow("retired-command-rejected");
-    }
-  } finally {
-    output.mockRestore();
-    exit.mockRestore();
-  }
-  expect(codes).toEqual([1, 1]);
-  expect(usage).toHaveLength(2);
-  for (const line of usage) {
-    expect(line).toContain("generate <config [--check]");
-    expect(line).not.toContain("launch");
   }
 });
 

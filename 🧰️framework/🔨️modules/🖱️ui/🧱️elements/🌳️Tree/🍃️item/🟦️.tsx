@@ -13,9 +13,10 @@ import { type TreeDragRole, deriveTreeDragRoles, mergeTreeRowContextMenu, render
 import { assertNoNestedTreeSections, hasNonEmptyChildren, useTreeOpenState } from "../🌿️state/🟦️.tsx";
 import { SortableTreeItem } from "../↕️sortable-item/🟦️.tsx";
 import { TreeItemRowContextMenu, shouldDispatchTreeRowPointerLeave } from "../🌱️section/🟦️.tsx";
-import { renderTreeRowIcon, treeFoldChevronIcon, treeItemContentPaddingTopPx, treeItemControlClassName, treeItemLabelSlotClassName, treeItemSecondaryTextClassName, treePresentationLabelStyle, treePropertyHeaderGridClassName, treePropertyHeaderGridStyle, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
+import { renderTreeRowIcon, treeFoldChevronIcon, treeItemContentPaddingTopPx, treeItemControlClassName, treeItemLabelSlotClassName, TreeValueText, treePresentationLabelStyle, treePropertyHeaderGridClassName, treePropertyHeaderGridStyle, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
 import { treeWindowRowAriaAttributes, treeWindowRowExtentPx } from "../🔭️virtual-window/🟦️.tsx";
 import { TreeBranchContent } from "../🌲️branch/🟦️.tsx";
+import { useTreeValueControlsFit } from "../🗜️value-controls/🪝️fit/🟦️.ts";
 import { sharedBorderlessBoxProps } from "../../🗂️WindowChrome/shared-border.ts";
 
 /**
@@ -92,6 +93,8 @@ export const TreeItem: React.FC<TreeItemProps> = ({
   const disclosureLabelId = id !== undefined && isElementId(id) ? childElementId(id, "disclosureLabel") : childElementId("ui.tree.disclosureLabel", elementIdSegment(generatedLabelId));
   const descriptionId = description ? (id !== undefined && isElementId(id) ? childElementId(id, "description") : childElementId("ui.tree.description", elementIdSegment(generatedLabelId))) : undefined;
   const valueSlotRef = reactHostPort.useRef<HTMLDivElement | null>(null);
+  const valueColumnRef = reactHostPort.useRef<HTMLDivElement | null>(null);
+  useTreeValueControlsFit(valueColumnRef);
   useTreeRowDescribedControls(valueSlotRef, descriptionId);
   const localizedLabel = useIdLabel(id);
   const resolvedLabel = label !== undefined ? label : localizedLabel;
@@ -284,12 +287,10 @@ export const TreeItem: React.FC<TreeItemProps> = ({
                 {resolvedLabel as React.ReactNode}
               </LeafLabel>
               {description ? (
-                <span id={descriptionId} data-slot="tree-description" className={cn(treeItemSecondaryTextClassName, "min-w-0 truncate")}>
-                  {description}
-                </span>
+                <TreeValueText id={descriptionId} secondary>{description}</TreeValueText>
               ) : null}
             </div>
-            <div data-slot="tree-item-control" data-shared-border-group="" data-shared-border-cells="" className={treeItemControlClassName} onClick={(event) => event.stopPropagation()}>
+            <div ref={valueColumnRef} data-slot="tree-item-control" data-shared-border-group="" data-shared-border-cells="" className={treeItemControlClassName} onClick={(event) => event.stopPropagation()}>
               <div ref={valueSlotRef} data-slot="tree-item-value" className="contents">
                 {!isExpandable ? (
                   <PropertyValueColumnContext.Provider value={true}>{children}</PropertyValueColumnContext.Provider>
@@ -526,9 +527,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
                 {resolvedLabel as React.ReactNode}
               </LeafLabel>
               {description ? (
-                <span id={descriptionId} data-slot="tree-description" className={cn(treeItemSecondaryTextClassName, "min-w-0 truncate")}>
-                  {description}
-                </span>
+                <TreeValueText id={descriptionId} secondary>{description}</TreeValueText>
               ) : null}
             </div>
             {actions.length > 0 ? renderTreeHeaderActions(actions) : null}

@@ -1,0 +1,21 @@
+[package]
+name = "semio-framework-native-storage-mount-directory"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The identity of the underlying mount directory of a native image: observation, detached-guard mode admission, published binding across device renumbering and bare mount point refusal."
+workspace = "../../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-mount-directory"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+serde = { workspace = true }

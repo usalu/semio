@@ -1,0 +1,2856 @@
+{
+ "recordedFrom": "TypeScript 🖨️describe/🛠️emitter (contract, freshness, prerequisite, release-handoff, sealed) via components-port-stage-1-6-oracle.ts",
+ "limits": {
+  "maximumFiles": 16384,
+  "maximumBytes": 8589934592
+ },
+ "intent": [
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin"
+    }
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "release",
+    "platform": "linux"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "release",
+     "platform": "linux"
+    }
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "release",
+     "platform": "win32"
+    }
+   }
+  },
+  {
+   "input": {
+    "version": 2,
+    "mode": "release",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "debug",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "release",
+    "platform": "freebsd"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "release"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "release",
+    "platform": "linux",
+    "extra": true
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "input": null,
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "input": [],
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "input": "release",
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "input": 1,
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "input": {},
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  }
+ ],
+ "pin": [
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "linux",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "linux",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "win32",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "win32",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "release",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "CA978112CA1BBDCAFAC231B39A23DC4DA786EFF8147C4E72B9807785AFEE48BB",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "a978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\n",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": 7
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+    "extra": 1
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": {
+    "version": 2,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "sunos",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": null,
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "input": "x",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  }
+ ],
+ "pinArguments": [
+  {
+   "value": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "value": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "mode": "prototype",
+   "platform": "win32",
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "win32",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "value": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "Expected published emitter selection binarySha256:receiptSha256:indexSha256"
+   }
+  },
+  {
+   "value": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "Expected published emitter selection binarySha256:receiptSha256:indexSha256"
+   }
+  },
+  {
+   "value": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "value": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "mode": "prototype",
+   "platform": "plan9",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "value": "a:b:c",
+   "mode": "prototype",
+   "platform": "linux",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "value": "",
+   "mode": "prototype",
+   "platform": "linux",
+   "result": {
+    "error": "Expected published emitter selection binarySha256:receiptSha256:indexSha256"
+   }
+  },
+  {
+   "value": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb::2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "mode": "prototype",
+   "platform": "linux",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  }
+ ],
+ "binding": [
+  {
+   "value": {
+    "version": 1,
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "emitter": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "actual": {
+    "mode": "prototype",
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "emitter": {
+      "version": 1,
+      "mode": "prototype",
+      "platform": "darwin",
+      "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+      "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+      "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+     }
+    }
+   }
+  },
+  {
+   "value": {
+    "version": 1,
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "emitter": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "actual": {
+    "mode": "release",
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+   },
+   "result": {
+    "error": "Descriptor emitter binding differs from the actual component and descriptor"
+   }
+  },
+  {
+   "value": {
+    "version": 1,
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "emitter": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "actual": {
+    "mode": "prototype",
+    "componentSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+   },
+   "result": {
+    "error": "Descriptor emitter binding differs from the actual component and descriptor"
+   }
+  },
+  {
+   "value": {
+    "version": 1,
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "emitter": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "actual": {
+    "mode": "prototype",
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Descriptor emitter binding differs from the actual component and descriptor"
+   }
+  },
+  {
+   "value": {
+    "version": 1,
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "emitter": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    },
+    "extra": 1
+   },
+   "actual": {
+    "mode": "prototype",
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+   },
+   "result": {
+    "error": "Closed descriptor emitter binding required"
+   }
+  },
+  {
+   "value": {
+    "version": 1,
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "emitter": {
+     "version": 1,
+     "mode": "release",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "actual": {
+    "mode": "prototype",
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+   },
+   "result": {
+    "error": "Closed descriptor emitter binding required"
+   }
+  },
+  {
+   "value": {
+    "version": 2,
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "emitter": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "actual": {
+    "mode": "prototype",
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+   },
+   "result": {
+    "error": "Closed descriptor emitter binding required"
+   }
+  },
+  {
+   "value": null,
+   "actual": {
+    "mode": "prototype",
+    "componentSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "semanticSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+   },
+   "result": {
+    "error": "Closed descriptor emitter binding required"
+   }
+  }
+ ],
+ "request": [
+  {
+   "root": "/p",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/p/browser/prototype/tools/descriptor-emitter/darwin",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/p",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/p/browser/release/tools/descriptor-emitter/win32",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/p",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "/p/",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "/p/",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "/p/",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "/p/../q",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "/p/../q",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "/p/../q",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "relative/p",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "relative/p",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "relative/p",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "/p//q",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "/p//q",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "/p//q",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "/",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/browser/prototype/tools/descriptor-emitter/darwin",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/browser/release/tools/descriptor-emitter/win32",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/browser/prototype/tools/descriptor-emitter/darwin",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/browser/release/tools/descriptor-emitter/win32",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/browser/prototype/tools/descriptor-emitter/darwin",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/browser/release/tools/descriptor-emitter/win32",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀/browser/prototype/tools/descriptor-emitter/darwin",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀/browser/release/tools/descriptor-emitter/win32",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀/browser/prototype/tools/descriptor-emitter/darwin",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀/browser/release/tools/descriptor-emitter/win32",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  },
+  {
+   "root": "/a/./b",
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "/a/./b",
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "/a/./b",
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  }
+ ],
+ "pinnedRequest": [
+  {
+   "root": "/p",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/p/ep/darwin/794cda2fd43807b51d904b4d01c43202e82258bc3247c7eab98fe6ce22d072cc",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/p",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "win32",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/p/ep/win32/fdf1373150ba68c089bddcb148870a579c8eced7a81177e29825b01e83211320",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/p",
+   "pin": {
+    "version": 1,
+    "mode": "release",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "root": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical pinned emitter product required"
+   }
+  },
+  {
+   "root": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "win32",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical pinned emitter product required"
+   }
+  },
+  {
+   "root": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "pin": {
+    "version": 1,
+    "mode": "release",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "root": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical pinned emitter product required"
+   }
+  },
+  {
+   "root": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "win32",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical pinned emitter product required"
+   }
+  },
+  {
+   "root": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "pin": {
+    "version": 1,
+    "mode": "release",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "root": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical pinned emitter product required"
+   }
+  },
+  {
+   "root": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "win32",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical pinned emitter product required"
+   }
+  },
+  {
+   "root": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "pin": {
+    "version": 1,
+    "mode": "release",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "root": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical pinned emitter product required"
+   }
+  },
+  {
+   "root": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "win32",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical pinned emitter product required"
+   }
+  },
+  {
+   "root": "/🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀",
+   "pin": {
+    "version": 1,
+    "mode": "release",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "root": "relative",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "relative",
+   "pin": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "win32",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "relative",
+   "pin": {
+    "version": 1,
+    "mode": "release",
+    "platform": "darwin",
+    "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  }
+ ],
+ "binaryName": [
+  {
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": "semio-plugin-describe"
+   }
+  },
+  {
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": "semio-plugin-describe.exe"
+   }
+  },
+  {
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  }
+ ],
+ "publicationFiles": [
+  {
+   "intent": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": [
+     ".semio-artifact.json",
+     "semio-plugin-describe",
+     "compilation/receipt.json",
+     "compilation/index.json"
+    ]
+   }
+  },
+  {
+   "intent": {
+    "version": 1,
+    "mode": "release",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": [
+     ".semio-artifact.json",
+     "semio-plugin-describe.exe",
+     "compilation/receipt.json",
+     "compilation/index.json"
+    ]
+   }
+  },
+  {
+   "intent": {
+    "version": 1,
+    "mode": "bad",
+    "platform": "linux"
+   },
+   "result": {
+    "error": "Closed descriptor emitter intent required"
+   }
+  }
+ ],
+ "cargoArguments": [
+  {
+   "mode": "prototype",
+   "result": {
+    "ok": [
+     "--profile",
+     "prototype",
+     "--bin",
+     "semio-plugin-describe"
+    ]
+   }
+  },
+  {
+   "mode": "release",
+   "result": {
+    "ok": [
+     "--profile",
+     "release",
+     "--bin",
+     "semio-plugin-describe"
+    ]
+   }
+  },
+  {
+   "mode": "debug",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "mode": "",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  }
+ ],
+ "preparedSelection": [
+  {
+   "mode": "prototype",
+   "pinned": true,
+   "variant": "generation3d",
+   "result": null
+  },
+  {
+   "mode": "prototype",
+   "pinned": true,
+   "variant": "stdio-xlsx",
+   "result": null
+  },
+  {
+   "mode": "prototype",
+   "pinned": true,
+   "variant": "raster",
+   "result": null
+  },
+  {
+   "mode": "prototype",
+   "pinned": false,
+   "variant": "generation3d",
+   "result": {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml",
+    "packages": [
+     "semio-plugin-describe"
+    ]
+   }
+  },
+  {
+   "mode": "prototype",
+   "pinned": false,
+   "variant": "stdio-xlsx",
+   "result": {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml",
+    "packages": [
+     "semio-plugin-describe"
+    ]
+   }
+  },
+  {
+   "mode": "prototype",
+   "pinned": false,
+   "variant": "raster",
+   "result": null
+  },
+  {
+   "mode": "release",
+   "pinned": true,
+   "variant": "generation3d",
+   "result": null
+  },
+  {
+   "mode": "release",
+   "pinned": true,
+   "variant": "stdio-xlsx",
+   "result": null
+  },
+  {
+   "mode": "release",
+   "pinned": true,
+   "variant": "raster",
+   "result": null
+  },
+  {
+   "mode": "release",
+   "pinned": false,
+   "variant": "generation3d",
+   "result": null
+  },
+  {
+   "mode": "release",
+   "pinned": false,
+   "variant": "stdio-xlsx",
+   "result": null
+  },
+  {
+   "mode": "release",
+   "pinned": false,
+   "variant": "raster",
+   "result": null
+  }
+ ],
+ "capabilities": [
+  {
+   "stdout": "{\"version\":1,\"prepareActor\":true}",
+   "result": {
+    "ok": null
+   }
+  },
+  {
+   "stdout": "{\"prepareActor\":true,\"version\":1}",
+   "result": {
+    "ok": null
+   }
+  },
+  {
+   "stdout": "{\"version\":1.0,\"prepareActor\":true}",
+   "result": {
+    "ok": null
+   }
+  },
+  {
+   "stdout": "{\"version\":1,\"prepareActor\":false}",
+   "result": {
+    "error": "Descriptor emitter does not support the required actor preparation protocol"
+   }
+  },
+  {
+   "stdout": "{\"version\":1}",
+   "result": {
+    "error": "Descriptor emitter does not support the required actor preparation protocol"
+   }
+  },
+  {
+   "stdout": "{\"version\":1,\"prepareActor\":true,\"extra\":1}",
+   "result": {
+    "error": "Descriptor emitter does not support the required actor preparation protocol"
+   }
+  },
+  {
+   "stdout": "",
+   "result": {
+    "error": "Descriptor emitter did not report JSON capabilities"
+   }
+  },
+  {
+   "stdout": "not json",
+   "result": {
+    "error": "Descriptor emitter did not report JSON capabilities"
+   }
+  },
+  {
+   "stdout": "[]",
+   "result": {
+    "error": "Descriptor emitter does not support the required actor preparation protocol"
+   }
+  },
+  {
+   "stdout": "null",
+   "result": {
+    "error": "Descriptor emitter does not support the required actor preparation protocol"
+   }
+  },
+  {
+   "stdout": "{\"version\":2,\"prepareActor\":true}",
+   "result": {
+    "error": "Descriptor emitter does not support the required actor preparation protocol"
+   }
+  }
+ ],
+ "checkoutProtocol": {
+  "directory": "c",
+  "idCharacters": 12
+ },
+ "recordedPath": [
+  {
+   "root": "/w",
+   "path": "/w/a/b.rs",
+   "origin": null,
+   "result": "/w/a/b.rs"
+  },
+  {
+   "root": "/w",
+   "path": "/other/a/b.rs",
+   "origin": null,
+   "result": "/other/a/b.rs"
+  },
+  {
+   "root": "/w",
+   "path": "/other/a/b.rs",
+   "origin": "/other",
+   "result": "/w/a/b.rs"
+  },
+  {
+   "root": "/w",
+   "path": "/other/a/b.rs",
+   "origin": "/w",
+   "result": "/other/a/b.rs"
+  },
+  {
+   "root": "/w",
+   "path": "/other/.cache/x",
+   "origin": "/other",
+   "result": "/other/.cache/x"
+  },
+  {
+   "root": "/w",
+   "path": "/other",
+   "origin": "/other",
+   "result": "/other"
+  },
+  {
+   "root": "/w",
+   "path": "/elsewhere/a",
+   "origin": "/other",
+   "result": "/elsewhere/a"
+  },
+  {
+   "root": "/w",
+   "path": "/state/c/0123456789ab/a/b.rs",
+   "origin": null,
+   "result": "/w/a/b.rs"
+  },
+  {
+   "root": "/w",
+   "path": "/state/c/0123456789ab",
+   "origin": null,
+   "result": "/state/c/0123456789ab"
+  },
+  {
+   "root": "/w",
+   "path": "/state/c/0123456789ab/",
+   "origin": null,
+   "result": "/state/c/0123456789ab/"
+  },
+  {
+   "root": "/w",
+   "path": "/state/c/123456789ab/a",
+   "origin": null,
+   "result": "/state/c/123456789ab/a"
+  },
+  {
+   "root": "/w",
+   "path": "/state/c/0123456789AB/a",
+   "origin": null,
+   "result": "/state/c/0123456789AB/a"
+  },
+  {
+   "root": "/w",
+   "path": "/w/c/0123456789ab/z",
+   "origin": null,
+   "result": "/w/z"
+  },
+  {
+   "root": "/w",
+   "path": "/s/x/c/0123456789ab/p/q",
+   "origin": "/o",
+   "result": "/w/p/q"
+  },
+  {
+   "root": "/w",
+   "path": "/state/c/0123456789abc/a",
+   "origin": null,
+   "result": "/state/c/0123456789abc/a"
+  },
+  {
+   "root": "/w",
+   "path": "/state/c/0123456789abx/a",
+   "origin": null,
+   "result": "/state/c/0123456789abx/a"
+  },
+  {
+   "root": "/w",
+   "path": "/a/c/0123456789ab/b/c/0123456789ab/d",
+   "origin": null,
+   "result": "/w/b/c/0123456789ab/d"
+  },
+  {
+   "root": "/w",
+   "path": "relative/x",
+   "origin": "/o",
+   "result": "relative/x"
+  },
+  {
+   "root": "/w",
+   "path": "/o/dir/../x",
+   "origin": "/o",
+   "result": "/w/x"
+  },
+  {
+   "root": "/w",
+   "path": "/o/x/",
+   "origin": "/o",
+   "result": "/w/x"
+  },
+  {
+   "root": "/w/",
+   "path": "/o/x",
+   "origin": "/o",
+   "result": "/w/x"
+  }
+ ],
+ "stale": [
+  {
+   "name": "all fresh",
+   "origin": null,
+   "inputs": [
+    {
+     "path": "{workspace}/a/x.rs",
+     "recorded": "one",
+     "disk": "one"
+    },
+    {
+     "path": "{workspace}/b.rs",
+     "recorded": "two",
+     "disk": "two"
+    }
+   ],
+   "result": {
+    "checked": 2,
+    "stale": []
+   }
+  },
+  {
+   "name": "changed and missing sorted",
+   "origin": null,
+   "inputs": [
+    {
+     "path": "{workspace}/z.rs",
+     "recorded": "1",
+     "disk": "2"
+    },
+    {
+     "path": "{workspace}/a/b.rs",
+     "recorded": "1",
+     "disk": null
+    },
+    {
+     "path": "{workspace}/a/a.rs",
+     "recorded": "1",
+     "disk": "1"
+    }
+   ],
+   "result": {
+    "checked": 3,
+    "stale": [
+     "a/b.rs",
+     "z.rs"
+    ]
+   }
+  },
+  {
+   "name": "cache and outside ignored",
+   "origin": null,
+   "inputs": [
+    {
+     "path": "{workspace}/.cache/dep.rs",
+     "recorded": "1",
+     "disk": "2"
+    },
+    {
+     "path": "{outside}/x.rs",
+     "recorded": "1",
+     "disk": "2"
+    },
+    {
+     "path": "{workspace}/ok.rs",
+     "recorded": "1",
+     "disk": "1"
+    }
+   ],
+   "result": {
+    "checked": 1,
+    "stale": []
+   }
+  },
+  {
+   "name": "non files ignored",
+   "origin": null,
+   "inputs": [
+    {
+     "path": "{workspace}/dir",
+     "kind": "directory",
+     "recorded": "1",
+     "disk": "2"
+    },
+    {
+     "path": "{workspace}/f.rs",
+     "recorded": "1",
+     "disk": "1"
+    }
+   ],
+   "result": {
+    "checked": 1,
+    "stale": []
+   }
+  },
+  {
+   "name": "bad digests ignored",
+   "origin": null,
+   "inputs": [
+    {
+     "path": "{workspace}/a.rs",
+     "recorded": "1",
+     "disk": "2",
+     "hashOverride": "xyz"
+    },
+    {
+     "path": "{workspace}/b.rs",
+     "recorded": "1",
+     "disk": "2",
+     "hashOverride": 7
+    },
+    {
+     "path": "{workspace}/c.rs",
+     "recorded": "1",
+     "disk": "2",
+     "hashOverride": "6B86B273FF34FCE19D6B804EFF5A3F5747ADA4EAA22F1D49C01E52DDB7875B4B"
+    }
+   ],
+   "result": {
+    "checked": 0,
+    "stale": []
+   }
+  },
+  {
+   "name": "relative recorded ignored",
+   "origin": null,
+   "inputs": [
+    {
+     "path": "rel/x.rs",
+     "recorded": "1",
+     "disk": "2"
+    }
+   ],
+   "result": {
+    "checked": 0,
+    "stale": []
+   }
+  },
+  {
+   "name": "bad index ignored",
+   "origin": null,
+   "inputs": [
+    {
+     "path": "{workspace}/a.rs",
+     "recorded": "1",
+     "disk": "2",
+     "indexOverride": 99
+    },
+    {
+     "path": "{workspace}/b.rs",
+     "recorded": "1",
+     "disk": "2",
+     "indexOverride": "0"
+    },
+    {
+     "path": "{workspace}/c.rs",
+     "recorded": "1",
+     "disk": "2",
+     "indexOverride": -1
+    },
+    {
+     "path": "{workspace}/d.rs",
+     "recorded": "1",
+     "disk": "2",
+     "indexOverride": 0.5
+    }
+   ],
+   "result": {
+    "checked": 0,
+    "stale": []
+   }
+  },
+  {
+   "name": "origin rebased",
+   "origin": "{origin}",
+   "inputs": [
+    {
+     "path": "{origin}/a/b.rs",
+     "recorded": "1",
+     "disk": "2"
+    },
+    {
+     "path": "{origin}/.cache/skip.rs",
+     "recorded": "1",
+     "disk": "2"
+    },
+    {
+     "path": "{origin}/c.rs",
+     "recorded": "1",
+     "disk": "1"
+    }
+   ],
+   "result": {
+    "checked": 2,
+    "stale": [
+     "a/b.rs",
+     "c.rs"
+    ]
+   }
+  },
+  {
+   "name": "snapshot rebased",
+   "origin": null,
+   "inputs": [
+    {
+     "path": "{state}/c/0123456789ab/a/b.rs",
+     "recorded": "1",
+     "disk": "2"
+    },
+    {
+     "path": "{state}/c/0123456789ab/c.rs",
+     "recorded": "1",
+     "disk": "1"
+    }
+   ],
+   "result": {
+    "checked": 2,
+    "stale": [
+     "a/b.rs",
+     "c.rs"
+    ]
+   }
+  },
+  {
+   "name": "empty receipt",
+   "origin": null,
+   "inputs": [],
+   "result": {
+    "checked": 0,
+    "stale": []
+   }
+  },
+  {
+   "name": "not a receipt",
+   "malformed": "[]",
+   "origin": null,
+   "inputs": [],
+   "result": {
+    "error": "Descriptor emitter compiler receipt without hashed inputs"
+   }
+  },
+  {
+   "name": "missing strings",
+   "malformed": "{\"inputs\":[]}",
+   "origin": null,
+   "inputs": [],
+   "result": {
+    "error": "Descriptor emitter compiler receipt without hashed inputs"
+   }
+  },
+  {
+   "name": "missing inputs",
+   "malformed": "{\"strings\":[]}",
+   "origin": null,
+   "inputs": [],
+   "result": {
+    "error": "Descriptor emitter compiler receipt without hashed inputs"
+   }
+  },
+  {
+   "name": "invalid json",
+   "malformed": "{",
+   "origin": null,
+   "inputs": [],
+   "result": {
+    "error": "JSON Parse error: Expected '}'"
+   }
+  }
+ ],
+ "rebuildReason": [
+  {
+   "state": {
+    "kind": "missing"
+   },
+   "result": "Descriptor emitter is not published; building it first. / Der Deskriptor-Emitter ist nicht veröffentlicht; er wird zuerst gebaut."
+  },
+  {
+   "state": {
+    "kind": "stale",
+    "changed": 2,
+    "first": "x.rs"
+   },
+   "result": "Descriptor emitter is stale (2 changed source file(s), first: x.rs); rebuilding it first. / Der Deskriptor-Emitter ist veraltet (2 geänderte Quelldatei(en), erste: x.rs); er wird zuerst neu gebaut."
+  },
+  {
+   "state": {
+    "kind": "unreadable",
+    "reason": "gone"
+   },
+   "result": "Descriptor emitter publication is unusable (gone); rebuilding it first. / Die Veröffentlichung des Deskriptor-Emitters ist unbrauchbar (gone); er wird zuerst neu gebaut."
+  }
+ ],
+ "prerequisiteResource": [
+  {
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": "tools:descriptor-emitter:prototype:darwin"
+  },
+  {
+   "mode": "release",
+   "platform": "win32",
+   "result": "tools:descriptor-emitter:release:win32"
+  }
+ ],
+ "failureDetail": [
+  {
+   "spec": {
+    "message": "plain"
+   },
+   "result": "plain",
+   "build": "Descriptor emitter prerequisite build failed: plain. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: plain. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "message": "outer",
+    "cause": {
+     "message": "inner"
+    }
+   },
+   "result": "outer <- inner",
+   "build": "Descriptor emitter prerequisite build failed: outer <- inner. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: outer <- inner. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "message": "outer inner",
+    "cause": {
+     "message": "inner"
+    }
+   },
+   "result": "outer inner",
+   "build": "Descriptor emitter prerequisite build failed: outer inner. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: outer inner. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "message": "a",
+    "cause": {
+     "value": "text cause"
+    }
+   },
+   "result": "a <- text cause",
+   "build": "Descriptor emitter prerequisite build failed: a <- text cause. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: a <- text cause. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "message": "a",
+    "cause": {
+     "value": 42
+    }
+   },
+   "result": "a <- 42",
+   "build": "Descriptor emitter prerequisite build failed: a <- 42. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: a <- 42. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "message": "agg",
+    "aggregate": [
+     {
+      "message": "one"
+     },
+     {
+      "message": "two"
+     }
+    ]
+   },
+   "result": "agg ([1] one; [2] two)",
+   "build": "Descriptor emitter prerequisite build failed: agg ([1] one; [2] two). Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: agg ([1] one; [2] two). \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "message": "agg one",
+    "aggregate": [
+     {
+      "message": "one"
+     },
+     {
+      "message": "two"
+     }
+    ]
+   },
+   "result": "agg one ([1] one; [2] two)",
+   "build": "Descriptor emitter prerequisite build failed: agg one ([1] one; [2] two). Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: agg one ([1] one; [2] two). \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "message": "deep",
+    "cause": {
+     "message": "l1",
+     "cause": {
+      "message": "l2",
+      "cause": {
+       "message": "l3",
+       "cause": {
+        "message": "l4",
+        "cause": {
+         "message": "l5"
+        }
+       }
+      }
+     }
+    }
+   },
+   "result": "deep <- l1 <- l2 <- l3 <- l4",
+   "build": "Descriptor emitter prerequisite build failed: deep <- l1 <- l2 <- l3 <- l4. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: deep <- l1 <- l2 <- l3 <- l4. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "value": "just a string"
+   },
+   "result": "just a string",
+   "build": "Descriptor emitter prerequisite build failed: just a string. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: just a string. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "value": null
+   },
+   "result": "null",
+   "build": "Descriptor emitter prerequisite build failed: null. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: null. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "value": 7
+   },
+   "result": "7",
+   "build": "Descriptor emitter prerequisite build failed: 7. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: 7. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "message": "agg",
+    "aggregate": [
+     {
+      "message": "x",
+      "cause": {
+       "message": "y"
+      }
+     },
+     {
+      "value": "z"
+     }
+    ],
+    "cause": {
+     "message": "root"
+    }
+   },
+   "result": "agg ([1] x <- y; [2] z) <- root",
+   "build": "Descriptor emitter prerequisite build failed: agg ([1] x <- y; [2] z) <- root. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: agg ([1] x <- y; [2] z) <- root. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  },
+  {
+   "spec": {
+    "message": "",
+    "cause": {
+     "message": "empty outer"
+    }
+   },
+   "result": " <- empty outer",
+   "build": "Descriptor emitter prerequisite build failed:  <- empty outer. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen:  <- empty outer. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+  }
+ ],
+ "ensure": [
+  {
+   "name": "fresh",
+   "inspect": [
+    {
+     "kind": "fresh"
+    }
+   ],
+   "result": {
+    "ok": "fresh"
+   },
+   "log": [
+    "inspect"
+   ]
+  },
+  {
+   "name": "missing builds",
+   "inspect": [
+    {
+     "kind": "missing"
+    },
+    {
+     "kind": "missing"
+    },
+    {
+     "kind": "fresh"
+    }
+   ],
+   "result": {
+    "ok": "built"
+   },
+   "log": [
+    "inspect",
+    "report:Descriptor emitter is not published; building it first. / Der Deskriptor-Emitter ist nicht veröffentlicht; er wird zuerst gebaut.",
+    "build",
+    "serialize",
+    "inspect",
+    "publish"
+   ]
+  },
+  {
+   "name": "stale builds",
+   "inspect": [
+    {
+     "kind": "stale",
+     "changed": 3,
+     "first": "a/b.rs"
+    },
+    {
+     "kind": "stale",
+     "changed": 3,
+     "first": "a/b.rs"
+    }
+   ],
+   "result": {
+    "ok": "built"
+   },
+   "log": [
+    "inspect",
+    "report:Descriptor emitter is stale (3 changed source file(s), first: a/b.rs); rebuilding it first. / Der Deskriptor-Emitter ist veraltet (3 geänderte Quelldatei(en), erste: a/b.rs); er wird zuerst neu gebaut.",
+    "build",
+    "serialize",
+    "inspect",
+    "publish"
+   ]
+  },
+  {
+   "name": "unreadable builds",
+   "inspect": [
+    {
+     "kind": "unreadable",
+     "reason": "bad index"
+    },
+    {
+     "kind": "unreadable",
+     "reason": "bad index"
+    }
+   ],
+   "result": {
+    "ok": "built"
+   },
+   "log": [
+    "inspect",
+    "report:Descriptor emitter publication is unusable (bad index); rebuilding it first. / Die Veröffentlichung des Deskriptor-Emitters ist unbrauchbar (bad index); er wird zuerst neu gebaut.",
+    "build",
+    "serialize",
+    "inspect",
+    "publish"
+   ]
+  },
+  {
+   "name": "fresh by peer",
+   "inspect": [
+    {
+     "kind": "missing"
+    },
+    {
+     "kind": "fresh"
+    }
+   ],
+   "result": {
+    "ok": "fresh"
+   },
+   "log": [
+    "inspect",
+    "report:Descriptor emitter is not published; building it first. / Der Deskriptor-Emitter ist nicht veröffentlicht; er wird zuerst gebaut.",
+    "build",
+    "serialize",
+    "inspect"
+   ]
+  },
+  {
+   "name": "build fails",
+   "inspect": [
+    {
+     "kind": "missing"
+    }
+   ],
+   "publishThrows": {
+    "message": "cargo failed"
+   },
+   "result": {
+    "error": "Descriptor emitter prerequisite build failed: cargo failed. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: cargo failed. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+   },
+   "log": [
+    "inspect",
+    "report:Descriptor emitter is not published; building it first. / Der Deskriptor-Emitter ist nicht veröffentlicht; er wird zuerst gebaut.",
+    "build"
+   ]
+  },
+  {
+   "name": "body fails",
+   "inspect": [
+    {
+     "kind": "missing"
+    },
+    {
+     "kind": "missing"
+    }
+   ],
+   "bodyThrows": {
+    "message": "stage failed",
+    "cause": {
+     "message": "disk full"
+    }
+   },
+   "result": {
+    "error": "Descriptor emitter prerequisite build failed: stage failed <- disk full. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: stage failed <- disk full. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+   },
+   "log": [
+    "inspect",
+    "report:Descriptor emitter is not published; building it first. / Der Deskriptor-Emitter ist nicht veröffentlicht; er wird zuerst gebaut.",
+    "build",
+    "serialize",
+    "inspect",
+    "publish"
+   ]
+  },
+  {
+   "name": "aggregate fails",
+   "inspect": [
+    {
+     "kind": "missing"
+    }
+   ],
+   "publishThrows": {
+    "message": "many",
+    "aggregate": [
+     {
+      "message": "one"
+     },
+     {
+      "message": "two"
+     }
+    ]
+   },
+   "result": {
+    "error": "Descriptor emitter prerequisite build failed: many ([1] one; [2] two). Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: many ([1] one; [2] two). \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+   },
+   "log": [
+    "inspect",
+    "report:Descriptor emitter is not published; building it first. / Der Deskriptor-Emitter ist nicht veröffentlicht; er wird zuerst gebaut.",
+    "build"
+   ]
+  },
+  {
+   "name": "aborted build",
+   "inspect": [
+    {
+     "kind": "missing"
+    }
+   ],
+   "publishThrows": {
+    "message": "stopped"
+   },
+   "aborted": true,
+   "result": {
+    "error": "aborted"
+   },
+   "log": [
+    "inspect",
+    "report:Descriptor emitter is not published; building it first. / Der Deskriptor-Emitter ist nicht veröffentlicht; er wird zuerst gebaut.",
+    "build"
+   ]
+  },
+  {
+   "name": "string failure",
+   "inspect": [
+    {
+     "kind": "missing"
+    }
+   ],
+   "publishThrows": {
+    "value": "raw text"
+   },
+   "result": {
+    "error": "Descriptor emitter prerequisite build failed: raw text. Run \"repo run @semio-tech/os-plugin-describe-rs:build\" for the full output. / Der Voraussetzungs-Build des Deskriptor-Emitters ist fehlgeschlagen: raw text. \"repo run @semio-tech/os-plugin-describe-rs:build\" zeigt die vollständige Ausgabe."
+   },
+   "log": [
+    "inspect",
+    "report:Descriptor emitter is not published; building it first. / Der Deskriptor-Emitter ist nicht veröffentlicht; er wird zuerst gebaut.",
+    "build"
+   ]
+  }
+ ],
+ "attempt": [
+  {
+   "outcome": "fresh",
+   "result": {
+    "ok": "fresh"
+   },
+   "lines": [
+    "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"attempt-1\",\"mode\":\"prototype\",\"platform\":\"linux\",\"stage\":\"started\"}",
+    "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"attempt-1\",\"mode\":\"prototype\",\"platform\":\"linux\",\"stage\":\"complete\",\"result\":\"fresh\"}"
+   ]
+  },
+  {
+   "outcome": "built",
+   "result": {
+    "ok": "built"
+   },
+   "lines": [
+    "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"attempt-1\",\"mode\":\"prototype\",\"platform\":\"linux\",\"stage\":\"started\"}",
+    "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"attempt-1\",\"mode\":\"prototype\",\"platform\":\"linux\",\"stage\":\"complete\",\"result\":\"built\"}"
+   ]
+  },
+  {
+   "outcome": "throw",
+   "result": {
+    "error": "boom"
+   },
+   "lines": [
+    "{\"version\":1,\"kind\":\"descriptor-emitter-prerequisite\",\"attempt\":\"attempt-1\",\"mode\":\"prototype\",\"platform\":\"linux\",\"stage\":\"started\"}"
+   ]
+  }
+ ],
+ "releaseAccepts": [
+  {
+   "exit": 0,
+   "restart": 75,
+   "sealed": true,
+   "result": true
+  },
+  {
+   "exit": 0,
+   "restart": 75,
+   "sealed": false,
+   "result": false
+  },
+  {
+   "exit": 75,
+   "restart": 75,
+   "sealed": true,
+   "result": true
+  },
+  {
+   "exit": 75,
+   "restart": 75,
+   "sealed": false,
+   "result": false
+  },
+  {
+   "exit": 1,
+   "restart": 75,
+   "sealed": true,
+   "result": false
+  },
+  {
+   "exit": 1,
+   "restart": 75,
+   "sealed": false,
+   "result": false
+  },
+  {
+   "exit": 3,
+   "restart": 3,
+   "sealed": true,
+   "result": true
+  }
+ ],
+ "releaseReply": [
+  {
+   "value": {
+    "request": {
+     "version": 1,
+     "id": "0123456789abcdef0123456789abcdef",
+     "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "platform": "darwin"
+    },
+    "evidence": {
+     "version": 1,
+     "mode": "release",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "expected": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "release",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "value": {
+    "request": {
+     "version": 1,
+     "id": "0123456789abcdef0123456789abcdef",
+     "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "platform": "darwin"
+    },
+    "evidence": {
+     "version": 1,
+     "mode": "release",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "expected": {
+    "version": 1,
+    "id": "ffffffffffffffffffffffffffffffff",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Descriptor emitter reply differs from the exact admitted release request"
+   }
+  },
+  {
+   "value": {
+    "request": {
+     "version": 1,
+     "id": "0123456789abcdef0123456789abcdef",
+     "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "platform": "darwin"
+    },
+    "evidence": {
+     "version": 1,
+     "mode": "release",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "expected": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Descriptor emitter reply differs from the exact admitted release request"
+   }
+  },
+  {
+   "value": {
+    "request": {
+     "version": 1,
+     "id": "0123456789abcdef0123456789abcdef",
+     "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "platform": "darwin"
+    },
+    "evidence": {
+     "version": 1,
+     "mode": "release",
+     "platform": "linux",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "expected": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Descriptor emitter reply differs from the exact admitted release request"
+   }
+  },
+  {
+   "value": {
+    "request": {
+     "version": 1,
+     "id": "0123456789abcdef0123456789abcdef",
+     "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "platform": "darwin"
+    },
+    "evidence": {
+     "version": 1,
+     "mode": "prototype",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "expected": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Closed sealed descriptor emitter release reply required"
+   }
+  },
+  {
+   "value": {
+    "request": {
+     "version": 1,
+     "id": "short",
+     "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "platform": "darwin"
+    },
+    "evidence": {
+     "version": 1,
+     "mode": "release",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "expected": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Closed sealed descriptor emitter release reply required"
+   }
+  },
+  {
+   "value": {
+    "request": {
+     "version": 1,
+     "id": "0123456789abcdef0123456789abcdef",
+     "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "platform": "darwin"
+    },
+    "evidence": {
+     "version": 1,
+     "mode": "release",
+     "platform": "darwin",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    },
+    "extra": 1
+   },
+   "expected": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Closed sealed descriptor emitter release reply required"
+   }
+  },
+  {
+   "value": {
+    "request": {
+     "version": 1,
+     "id": "0123456789abcdef0123456789abcdef",
+     "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "platform": "darwin"
+    }
+   },
+   "expected": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Closed sealed descriptor emitter release reply required"
+   }
+  },
+  {
+   "value": null,
+   "expected": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Closed sealed descriptor emitter release reply required"
+   }
+  },
+  {
+   "value": {
+    "request": {
+     "version": 1,
+     "id": "0123456789abcdef0123456789abcdef",
+     "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "platform": "linux"
+    },
+    "evidence": {
+     "version": 1,
+     "mode": "release",
+     "platform": "linux",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   },
+   "expected": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "linux"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "mode": "release",
+     "platform": "linux",
+     "binarySha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+     "receiptSha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+     "indexSha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  }
+ ],
+ "releaseArtifactRequest": [
+  {
+   "root": "/p",
+   "value": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/p/eh/0123456789abcdef0123456789abcdef",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter:0123456789abcdef0123456789abcdef",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/p",
+   "value": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "win32"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/p/eh/0123456789abcdef0123456789abcdef",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter:0123456789abcdef0123456789abcdef",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  },
+  {
+   "root": "/p",
+   "value": {
+    "version": 1,
+    "id": "XYZ",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Closed descriptor emitter release request required"
+   }
+  },
+  {
+   "root": "relative",
+   "value": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "error": "Bounded canonical emitter product required"
+   }
+  },
+  {
+   "root": "/p",
+   "value": null,
+   "result": {
+    "error": "Closed descriptor emitter release request required"
+   }
+  },
+  {
+   "root": "/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+   "value": {
+    "version": 1,
+    "id": "0123456789abcdef0123456789abcdef",
+    "callerSha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "platform": "darwin"
+   },
+   "result": {
+    "ok": {
+     "version": 1,
+     "path": "/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz/eh/0123456789abcdef0123456789abcdef",
+     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml:descriptor-emitter:0123456789abcdef0123456789abcdef",
+     "maximumFiles": 16384,
+     "maximumBytes": 8589934592
+    }
+   }
+  }
+ ],
+ "sealed": [
+  {
+   "name": "all match",
+   "files": [
+    {
+     "path": "/a",
+     "sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+    },
+    {
+     "path": "/b",
+     "sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+    }
+   ],
+   "digests": {
+    "/a": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "/b": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+   },
+   "result": {
+    "ok": null
+   }
+  },
+  {
+   "name": "drift and absent",
+   "files": [
+    {
+     "path": "/a",
+     "sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+    },
+    {
+     "path": "/b",
+     "sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+    },
+    {
+     "path": "/c",
+     "sha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   ],
+   "digests": {
+    "/a": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+    "/c": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   },
+   "result": {
+    "error": "Sealed descriptor compiler file changed: /a expected ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb actual 2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881; /b expected 3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d actual absent"
+   }
+  },
+  {
+   "name": "empty",
+   "files": [],
+   "digests": {},
+   "result": {
+    "ok": null
+   }
+  }
+ ]
+}

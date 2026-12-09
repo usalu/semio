@@ -1,2 +1,14 @@
 semio sequence.sequence.cmd v1
+# Demo session: load the demo sequence, add a value and an import step, lay the graph out top to bottom and run it
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addStep kind=computation.value x=40 y=40
+  addStep kind=computation.import x=240 y=40
+  setOrientation value=topBottom
+  reorganize
+  run
+]
+actor=example
+started="0"

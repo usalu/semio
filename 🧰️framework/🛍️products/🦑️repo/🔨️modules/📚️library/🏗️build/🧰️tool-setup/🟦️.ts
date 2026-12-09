@@ -11,6 +11,7 @@ import document from "./🔣️.json" with {type: "json"};
 import {toolSetupRefusalLinesV1} from "./🛑️refusal/🟦️.ts";
 import {toolReceiptCurrentV1, toolReceiptKeptLineV1, type ToolReceiptStoreV1} from "./🧾️receipts/🟦️.ts";
 import {ToolStepStalledV1, retryToolStepV1, runToolStepV1, toolStepAttemptsV1, type ToolStepPortsV1, type ToolStepReporterV1} from "./📈️step-progress/🟦️.ts";
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 if (validateJsonSchemaSubset(schema, document, schema).length) throw new Error("Closed pinned tool table required / Geschlossene Tabelle der gepinnten Werkzeuge erforderlich");
 
@@ -220,7 +221,7 @@ export function finishToolProbeV1(row:ToolRowV1,observed:ToolReportV1|ToolProbeO
   if (!("output" in observed)) return observed;
   const {pin,location,output}=observed;
   try {
-    if (row.probe.mode === "hook") throw new Error("Verification hook has no tool output");
+    if (row.probe.mode === "hook") throw refuseBuildV1("failed","tool-setup.verification-hook-has-no-tool-output");
     if (row.probe.mode === "listed") {
       const listed = new RegExp(row.probe.pattern.replace("{pin}", pin.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")), "mu").exec(output)?.[1] ?? null;
       return Object.freeze({id: row.id, pin, found: listed, location, status: listed === null ? "differs" : "ok"});
@@ -356,7 +357,7 @@ export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolCont
 }
 
 /** 🧊️ Reads the closed readiness warm scope; an absent scope keeps manual setup warm. */
-export function toolWarmScopeV1(environment:Readonly<Record<string,string|undefined>>):"all"|"required"{const policy=schema.definitions.WarmScope.const,value=environment[policy.environment];if(value===undefined)return "all";if(value===policy.required)return "required";throw Error("Closed tool setup warm scope required");}
+export function toolWarmScopeV1(environment:Readonly<Record<string,string|undefined>>):"all"|"required"{const policy=schema.definitions.WarmScope.const,value=environment[policy.environment];if(value===undefined)return "all";if(value===policy.required)return "required";throw refuseBuildV1("invalid","tool-setup.closed-tool-setup-warm-scope-required");}
 
 /** 🪜️ Selects required steps for cold readiness and every step for manual setup. */
 export function toolWarmStepsForScopeV1(steps:readonly ToolStepV1[],scope:"all"|"required"):readonly ToolStepV1[]{return scope==="all"?steps:steps.filter(step=>!step.optional);}

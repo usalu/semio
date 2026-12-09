@@ -20,8 +20,9 @@
   },
   "type": "object",
   "additionalProperties": false,
-  "required": ["messages"],
+  "required": ["messages", "retry"],
   "properties": {
+    "retry": {"type": "object", "additionalProperties": false, "required": ["attempts", "pauseMilliseconds"], "properties": {"attempts": {"type": "integer", "minimum": 1}, "pauseMilliseconds": {"type": "integer", "minimum": 0}}},
     "messages": {
       "type": "object",
       "additionalProperties": false,
@@ -29,6 +30,7 @@
       "properties": {"en": {"$ref": "#/definitions/Messages"}, "de": {"$ref": "#/definitions/Messages"}}
     }
   },
+  "retry": {"attempts": 3, "pauseMilliseconds": 400},
   "messages": {
     "en": {
       "incomplete": "Incomplete fleet observation: {part} could not be read from {source} ({cause})",

@@ -1,10 +1,13 @@
 {
   "version": 1,
-  "sites": 188,
+  "sites": 199,
   "unclassified": {
     "names": [
       "[\"semio.build-telemetry/v1\"",
+      "base:",
+      "checkout-snapshot:",
       "graph:head-adoption",
+      "lane:",
       "native-cache-producer:",
       "repository-nx-tooling-collector:",
       "repository-storybook:"
@@ -30,7 +33,8 @@
       "🔨️modules/🏃️process/🔒️leases/🟦️.ts": 11,
       "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/🟦️.ts": 1,
       "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts": 3,
-      "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts": 7,
+      "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts": 1,
+      "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts": 6,
       "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🔒️bindings/🟦️.ts": 1,
       "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🟦️.ts": 9,
       "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🔄️refresh/🟦️.ts": 1,
@@ -45,15 +49,16 @@
       "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🧱️units/🟦️.ts": 1,
       "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟢️ready/💾️storage/🟦️.ts": 3,
       "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟦️.ts": 2,
-      "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts": 1,
       "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧱️native-shards/🔒️hold/🟦️.ts": 1,
+      "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📊️reporting/🟦️.ts": 1,
       "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🔧️custody/🟨️.mjs": 1,
       "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🟨️.mjs": 4,
       "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🧵️sessions/🔌️port/🟦️.ts": 2,
       "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts": 3,
       "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🛑️custody/🟦️.ts": 1,
       "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts": 5,
-      "🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🔒️lock/🟦️.ts": 1
+      "🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🔒️lock/🟦️.ts": 1,
+      "🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts": 5
     },
     "reason": {
       "en": "The resource name of these sites is a parameter, a record field or a helper result that only the caller knows, so the census cannot rank them; the order guard classifies each at run time and refuses an inversion with a typed reason. A site added to or removed from a file changes its count and fails the law until this table is updated by hand.",

@@ -104,7 +104,7 @@ test("dry-run only records what it would retire: counts, the first examples and 
  expect(readFileSync(join(store.root,".retention","sweeps.jsonl"),"utf8")).toContain('"mode":"dry-run"');
  await store.close();
  const off=await open(directory("off"),tree,"off");await publishGenerationA(off);await sleep(200);await off.collect();
- for(const key of["core","mid","old"])expect(await live(off,key),key).toBe(true);expect(off.stalenessStatus()).toBeUndefined();expect(existsSync(join(off.root,".retention"))).toBe(false);await off.close();
+ for(const key of["core","mid","old"])expect(await live(off,key),key).toBe(true);expect(off.stalenessStatus()).toBeUndefined();for(const name of["sweeps.jsonl","retired.json"])expect(existsSync(join(off.root,".retention",name)),`${name}: off keeps no staleness state (the folder holds the index snapshot of any store)`).toBe(false);await off.close();
 });
 
 test("a claim keeps what an entry declared; an active claim protects a stale entry; entries that declared nothing age out while live ones never do",async()=>{

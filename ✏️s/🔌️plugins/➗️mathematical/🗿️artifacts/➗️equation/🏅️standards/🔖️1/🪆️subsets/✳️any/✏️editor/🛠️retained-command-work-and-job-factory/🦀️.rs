@@ -195,7 +195,7 @@ impl ArtifactCommandWork<EditorApp<EquationPlayApp>> for EquationRetainedCommand
     /// which made each microturn cost O(document) and the operation quadratic.
     fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<EquationPlayApp>>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<EquationPlayApp>>, semio_framework_job::OriginalTurnFailure> {
         let original: Result<_, Fault> = (|| {
-        let semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: _, command, snapshot, config: _config, history: _history, interaction: _interaction, hover: _hover, context, operation } = *input;
+        let semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: _, snapshot_read: _, command, snapshot, config: _config, history: _history, interaction: _interaction, hover: _hover, context, operation } = *input;
         if self.cursor > self.extent {
             return Err(Fault::from("equation-command-extent-overflow"));
         }
@@ -350,19 +350,20 @@ impl ArtifactCommandWork<EditorApp<EquationPlayApp>> for EquationRetainedCommand
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
-        semio_framework_job::close_original_granted_step(cx,|grant|{
+        semio_framework_job::close_original_granted_step(cx, |grant| {
+            let idle = |result| semio_framework_value::RetainedWorkOutcome { result, work: 0 };
             if !self.closing {
-                return Ok(InteractiveJobCloseStep::Blocked);
+                return idle(Ok(InteractiveJobCloseStep::Blocked));
             }
-            let Some((unit, bytes)) = self.next_close_unit() else { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() })};
+            let Some((unit, bytes)) = self.next_close_unit() else { return idle(Ok(InteractiveJobCloseStep::Complete { progress: Default::default() })) };
             if grant.maximum_items == 0 || grant.maximum_release_bytes < bytes {
-                return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
+                return idle(Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }));
             }
             if grant.maximum_depth == 0 {
-                return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "interactive job close exceeds its admitted depth"));
+                return idle(Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "interactive job close exceeds its admitted depth")));
             }
             self.close_unit(unit);
-            Ok(InteractiveJobCloseStep::Pending { progress: semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..Default::default() } })
+            semio_framework_value::RetainedWorkOutcome { result: Ok(InteractiveJobCloseStep::Pending { progress: semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..Default::default() } }), work: 1 }
         })
     }
 

@@ -96,7 +96,7 @@ impl ArtifactSqliteSnapshot for IdmlSnapshot {
             let bytes = octets.remove(&row.rowid).unwrap_or_default().into_iter().map(|byte| u8::try_from(byte.integer(3)?).map_err(|error| refusal(error.to_string()))).collect::<Result<Vec<_>, _>>()?;
             result.push(IdmlPart { path: reconstruct_text(control, row.text(3)?)?, bytes });
         }
-        let snapshot = IdmlSnapshot { dom_version, parts: result };
+        let snapshot = IdmlSnapshot { schema: DOCUMENT_SCHEMA.into(), dom_version, parts: result };
         snapshot.package()?;
         Ok(snapshot)
     }

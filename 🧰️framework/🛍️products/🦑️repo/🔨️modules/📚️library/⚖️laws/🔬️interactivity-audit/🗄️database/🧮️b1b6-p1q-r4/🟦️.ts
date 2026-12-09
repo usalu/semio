@@ -1,8 +1,8 @@
 import { interactivityProductionSource } from "../🟦️.ts";
 
-export function interactivityDbIoB1B6Failures(storageSource: string, sqliteSource: string, postgresSource: string, neo4jSource: string, hubSource: string): string[] {
+export function interactivityDbIoB1B6Failures(storageSource: string, logSource: string, postgresSource: string, neo4jSource: string, hubSource: string): string[] {
   const storage = interactivityProductionSource(storageSource);
-  const sqlite = interactivityProductionSource(sqliteSource);
+  const log = interactivityProductionSource(logSource);
   const postgres = interactivityProductionSource(postgresSource);
   const neo4j = interactivityProductionSource(neo4jSource);
   const hub = interactivityProductionSource(hubSource);
@@ -148,7 +148,7 @@ export function interactivityDbIoB1B6Failures(storageSource: string, sqliteSourc
   const writerTransition = rustItem(storage.slice(0, storage.indexOf("impl Future for DbIoPageWriterSeal")), "fn transition(&self, expected: DbIoPagePhase, next: DbIoPagePhase)");
   if (!ordered(writerTransition, ["for page in self.pages.iter().take(self.reserved as usize).flatten()", "page.validate_phase(slot, expected)?", "for page in self.pages.iter().take(self.reserved as usize).flatten()", ".phase = next"])) failures.push("DB writer seal transition is not one bounded validate-all-then-commit phase change over its fixed page array");
   if (!writerSeal.includes("writer.seal_retained_step()") || writerSeal.includes("writer.finish()") || /while\b|\bloop\b/.test(writerSealStep)) failures.push("DB writer publication is not a persisted one-page transition cursor");
-  for (const [name, source] of [["storage", storage], ["SQLite", sqlite], ["PostgreSQL", postgres], ["Neo4j", neo4j]] as const)
+  for (const [name, source] of [["storage", storage], ["log", log], ["PostgreSQL", postgres], ["Neo4j", neo4j]] as const)
     if (/\b(?:writer|output)\.(?:finish|seal)\(\)/.test(source)) failures.push(`${name} production bypasses retained DbIoPageWriterSeal completion`);
 
   const memoryStart = storage.indexOf("struct MemoryDbIoExecutor");
@@ -188,8 +188,8 @@ export function interactivityDbIoB1B6Failures(storageSource: string, sqliteSourc
   if (!ordered(taskClose, ["owner.phase == DbIoTaskPhase::Executing", "db_io_rotate_close_head(handle)?"])) failures.push("mounted close does not rotate a detached/executing exact owner");
 
   for (const required of ["backend_close_cursor", "backend_terminal", "fn close_backend_step(&mut self,", "fn backend_terminal_is_empty(&self)", "close_db_io_backend(self.control).await"])
-    if (!sqlite.includes(required)) failures.push(`SQLite backend close witness missing: ${required}`);
-  if (!sqlite.includes("output.seal_retained_step()?")) failures.push("SQLite staged read bypasses retained one-opportunity page sealing");
+    if (!log.includes(required)) failures.push(`log backend close witness missing: ${required}`);
+  if (!log.includes("output.seal_retained_step()?")) failures.push("log staged read bypasses retained one-opportunity page sealing");
   for (const [name, source, executor] of [
     ["PostgreSQL", postgres, "PostgresDbIoExecutor"],
     ["Neo4j", neo4j, "Neo4jDbIoExecutor"],
@@ -238,7 +238,7 @@ export function interactivityDbIoB1B6Failures(storageSource: string, sqliteSourc
     "db_io_platform_fixed_ring_max_plus_one_returns_exact_capacity",
     "db_io_lost_owner_fixed_ring_max_plus_one_returns_the_exact_candidate",
     "db_io_storage_ready_and_pending_close_interruption_recover_the_same_owner_and_ledger",
-    "db_io_page_writer_seal_memory_sqlite_neo_state_wal_index_max_cancel_fault_drop_is_one_opportunity",
+    "db_io_page_writer_seal_memory_log_neo_state_wal_index_max_cancel_fault_drop_is_one_opportunity",
     "db_io_real_queued_callback_rejects_a_reused_task_slot_aba",
     "db_io_retry_generation_max_publishes_a_lossless_terminal_fault",
     "db_io_postgres_and_neo4j_mock_drivers_use_supplied_writer_and_observed_capacity",
@@ -259,7 +259,7 @@ export function interactivityDbIoB1B6Failures(storageSource: string, sqliteSourc
   const closeInterruptionLaw = rustItem(storageSource, "async fn db_io_storage_ready_and_pending_close_interruption_recover_the_same_owner_and_ledger");
   for (const evidence of ["db_io_close_platform", "Poll::Pending", "Poll::Ready(Ok(()))", "Poll::Ready(Err(DbError::LimitExceeded(", "drop(close)", "ledger_witness"])
     if (!closeInterruptionLaw.includes(evidence)) failures.push(`DB Ready/Pending/fault close-interruption law lacks production-path evidence: ${evidence}`);
-  const pageSealLaw = rustItem(storageSource, "fn db_io_page_writer_seal_memory_sqlite_neo_state_wal_index_max_cancel_fault_drop_is_one_opportunity");
+  const pageSealLaw = rustItem(storageSource, "fn db_io_page_writer_seal_memory_log_neo_state_wal_index_max_cancel_fault_drop_is_one_opportunity");
   for (const evidence of ["seal_retained()", "Future::poll", "Poll::Pending", "drop(seal)", "DB_IO_OPERATION_PAGES + 1", "DbIoPagePhase::Queued", "Poll::Ready(Err(rejected))", "rejected.into_writer()", "ledger_witness()"])
     if (!pageSealLaw.includes(evidence)) failures.push(`DB page-seal hostile law lacks exact interrupted/max/fault owner evidence: ${evidence}`);
   if (!postgresSource.includes("lost_postgres_facade_drives_the_real_lazy_pool_to_closed") || !postgres.includes("self.pool.is_closed()") || !postgres.includes("db_storage_driver_runtime::detach_unit(Box::pin(async move { pool.close().await }))") || !postgres.includes("std::future::Future::poll(std::pin::Pin::new(receiver), context)")) failures.push("PostgreSQL lost-facade path lacks a real Lane::Io-polled async pool-close terminal witness");

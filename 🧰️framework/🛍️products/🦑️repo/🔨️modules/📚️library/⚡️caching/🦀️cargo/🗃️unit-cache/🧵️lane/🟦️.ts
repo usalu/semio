@@ -3,6 +3,7 @@ import {closeSync,lstatSync,mkdirSync,openSync,readFileSync,readdirSync,renameSy
 import {basename,join,relative,resolve,sep} from "node:path";
 import {processAliveV1,tryClaimV1} from "../🔒️lock/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
+import {activeDescendantsV1,readProcessTableSyncV1,type ProcessRowV1} from "../🧯️stall/🟦️.ts";
 import {ownProcessIdentityV1,parseProcessIdentityV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1,layout=policy.layout,idPattern=/^[a-z0-9]{1,12}$/u;
@@ -67,29 +68,57 @@ const writeAtomicV1=(path:string,text:string):void=>{
 };
 
 /** 🧮️ Records the measured size of a lane and the part its incremental sessions hold next to its metadata (a file of its own, so a measurement never overwrites a concurrent acquisition's record). */
-export function recordLaneSizeV1(root:string,id:string,bytes:number,incrementalBytes:number,nowMs:number,temporariesBytes?:number):void{try{writeAtomicV1(lanePathsV1(root,id).size,JSON.stringify({bytes,incrementalBytes,measuredMs:nowMs,...temporariesBytes===undefined?{}:{temporariesBytes}}));}catch{}const record=readLaneV1(root,id),key=laneAffinityV1(record?.workspace,record?.crateKey);if(key!==undefined)recordLanePeakV1(root,key,bytes);}
+export function recordLaneSizeV1(root:string,id:string,bytes:number,incrementalBytes:number,nowMs:number,temporariesBytes?:number):void{try{writeAtomicV1(lanePathsV1(root,id).size,JSON.stringify({bytes,incrementalBytes,measuredMs:nowMs,...temporariesBytes===undefined?{}:{temporariesBytes}}));}catch{}const record=readLaneV1(root,id),key=laneAffinityV1(record?.workspace,record?.crateKey);if(key!==undefined){recordLanePeakV1(root,key,bytes);recordLaneSettledV1(root,key,bytes-incrementalBytes);}}
 
 /** 📈️ The most bytes a lane of each crate set has held, by lane affinity (see `laneAffinityV1`): evidence that outlives the lanes, so a lane born after its predecessor was retired is sized for what its crate set has needed instead of a flat guess. */
 export type LanePeaksV1=Readonly<Record<string,number>>;
-const peaksPath=(root:string):string=>join(root,layout.peaks);
+const peaksPath=(root:string):string=>join(root,layout.peaks),settledPath=(root:string):string=>join(root,layout.settled);
+const readBytesByAffinityV1=(path:string):LanePeaksV1=>{
+ try{const row=JSON.parse(readFileSync(path,"utf8"));return Object.freeze(Object.fromEntries(Object.entries(row as Record<string,unknown>).filter(([key,value])=>Number.isSafeInteger(value)&&(value as number)>0&&key.length>0).map(([key,value])=>[key,value as number])));}catch{return Object.freeze({});}
+};
+const raiseBytesByAffinityV1=(path:string,affinity:string,bytes:number):void=>{
+ try{if(!Number.isSafeInteger(bytes)||bytes<=0)return;const rows=readBytesByAffinityV1(path);if((rows[affinity]??0)>=bytes)return;writeAtomicV1(path,JSON.stringify({...rows,[affinity]:bytes}));}catch{}
+};
 
 /** 📖️ Reads the peaks of a cache root; absent or unreadable evidence is empty. */
-export function readLanePeaksV1(root:string):LanePeaksV1{
- try{const row=JSON.parse(readFileSync(peaksPath(root),"utf8"));return Object.freeze(Object.fromEntries(Object.entries(row as Record<string,unknown>).filter(([key,value])=>Number.isSafeInteger(value)&&(value as number)>0&&key.length>0).map(([key,value])=>[key,value as number])));}catch{return Object.freeze({});}
-}
+export function readLanePeaksV1(root:string):LanePeaksV1{return readBytesByAffinityV1(peaksPath(root));}
 
 /** ✍️ Raises the recorded peak of a crate set to `bytes` (never lowers it, a smaller observation changes nothing); best effort, a write that fails loses only the evidence. */
-export function recordLanePeakV1(root:string,affinity:string,bytes:number):void{
- try{if(!Number.isSafeInteger(bytes)||bytes<=0)return;const peaks=readLanePeaksV1(root);if((peaks[affinity]??0)>=bytes)return;writeAtomicV1(peaksPath(root),JSON.stringify({...peaks,[affinity]:bytes}));}catch{}
+export function recordLanePeakV1(root:string,affinity:string,bytes:number):void{raiseBytesByAffinityV1(peaksPath(root),affinity,bytes);}
+
+/** 🧱️ The most bytes a lane of each crate set has held without its Cargo incremental sessions (what a lane with incremental compilation switched off grows to), by lane affinity; evidence that outlives the lanes like the peaks. */
+export function readLaneSettledV1(root:string):LanePeaksV1{return readBytesByAffinityV1(settledPath(root));}
+
+/** ✍️ Raises the recorded settled size of a crate set to `bytes` (never lowers it); best effort. */
+export function recordLaneSettledV1(root:string,affinity:string,bytes:number):void{raiseBytesByAffinityV1(settledPath(root),affinity,bytes);}
+
+type LaneBuildsRowV1=Readonly<{startedMs:readonly number[];interruptedMs:readonly number[]}>;
+const integersV1=(value:unknown):number[]=>Array.isArray(value)?value.filter((item:unknown)=>Number.isSafeInteger(item)&&(item as number)>=0) as number[]:[];
+const newestFirstV1=(left:number,right:number):number=>right-left;
+const readBuildsRowV1=(file:string):LaneBuildsRowV1=>{
+ try{const row=JSON.parse(readFileSync(file,"utf8"));if(row?.version!==1)return {startedMs:[],interruptedMs:[]};const startedMs=integersV1(row.startedMs).sort(newestFirstV1).slice(0,policy.laneUnits.recordedBuilds);return {startedMs,interruptedMs:integersV1(row.interruptedMs).filter(value=>startedMs.includes(value))};}catch{return {startedMs:[],interruptedMs:[]};}
+};
+const writeBuildsRowV1=(file:string,row:LaneBuildsRowV1):void=>{writeAtomicV1(file,JSON.stringify({version:1,startedMs:row.startedMs,...row.interruptedMs.length===0?{}:{interruptedMs:row.interruptedMs}}));};
+const interruptBuildV1=(file:string,startedMs:number|undefined):void=>{try{const row=readBuildsRowV1(file);if(startedMs===undefined||!row.startedMs.includes(startedMs)||row.interruptedMs.includes(startedMs))return;writeBuildsRowV1(file,{startedMs:row.startedMs,interruptedMs:[...row.interruptedMs,startedMs]});}catch{}};
+
+/** 🧮️ The builds that count as evidence of which units a build used: the recorded starts without the interrupted ones, newest first. A build that did not end on its own (its process died, the host killed its pass) finished some units and never got to use the rest, so it neither proves a unit unused nor ages the units it finished. Pure, deterministic and language-agnostic.
+ * @see ../🧹️gc/🪦️lane-units/🧪️tests/🐍️.py */
+export function countedLaneBuildsV1(startedMs:readonly number[],interruptedMs:readonly number[]):readonly number[]{
+ const skipped=new Set(interruptedMs);return Object.freeze([...startedMs].filter(value=>!skipped.has(value)).sort(newestFirstV1));
 }
 
-/** 🧾️ When the last builds of a lane started, newest first (`lane.builds`, schema `LaneBuilds`): evidence of which units a build since then used. Absent or unreadable evidence is empty. */
+/** 🧾️ When the last builds of a lane that ended on their own started, newest first (`lane.builds`, schema `LaneBuilds`): evidence of which units a build since then used; interrupted builds are not counted (see `countedLaneBuildsV1`). Absent or unreadable evidence is empty. */
 export function readLaneBuildsV1(root:string,id:string):readonly number[]{
- try{const row=JSON.parse(readFileSync(lanePathsV1(root,id).builds,"utf8"));return Object.freeze(row?.version===1&&Array.isArray(row.startedMs)?row.startedMs.filter((value:unknown)=>Number.isSafeInteger(value)&&(value as number)>=0).sort((left:number,right:number)=>right-left).slice(0,policy.laneUnits.recordedBuilds):[]);}catch{return Object.freeze([]);}
+ const row=readBuildsRowV1(lanePathsV1(root,id).builds);return countedLaneBuildsV1(row.startedMs,row.interruptedMs);
 }
 
 /** 🧾️ Records that a build entered the lane at `startedMs`; only the last `laneUnits.recordedBuilds` starts are kept. Never throws. */
-export function recordLaneBuildV1(root:string,id:string,startedMs:number):void{try{writeAtomicV1(lanePathsV1(root,id).builds,JSON.stringify({version:1,startedMs:[startedMs,...readLaneBuildsV1(root,id)].slice(0,policy.laneUnits.recordedBuilds)}));}catch{}}
+export function recordLaneBuildV1(root:string,id:string,startedMs:number):void{
+ try{const file=lanePathsV1(root,id).builds,row=readBuildsRowV1(file);writeBuildsRowV1(file,{startedMs:[startedMs,...row.startedMs].sort(newestFirstV1).slice(0,policy.laneUnits.recordedBuilds),interruptedMs:row.interruptedMs});}catch{}
+}
+
+/** 🪦️ Records that the build of the lane that started at `startedMs` did not end on its own (schema `LaneBuilds.interruptedMs`): the units it finished stay referenced until enough builds that did end have followed. Idempotent, never throws. */
+export function recordLaneInterruptionV1(root:string,id:string,startedMs:number):void{try{interruptBuildV1(lanePathsV1(root,id).builds,startedMs);}catch{}}
 
 /** 🛡️ Names the external claim that keeps a quiescing lane visible to collectors. */
 export const laneRecoveryClaimNameV1=(id:string):string=>"lane-recovery-"+id;
@@ -101,21 +130,37 @@ export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:rea
  const before=readLaneV1(root,id),names=crates===undefined?before?.crates:[...new Set(crates)].sort(),who=owner??(before?.session===undefined?undefined:{session:before.session,agent:before.agent!});
  const kept=flavour??before?.flavour,place=workspace===undefined?before?.workspace:workspaceKeyV1(workspace);
  writeAtomicV1(paths.metadata,JSON.stringify({version:1,id,createdMs:before?.createdMs??Date.now(),usedMs:Date.now(),...kept===undefined?{}:{flavour:kept},...who===undefined?{}:{session:who.session,agent:who.agent},...place===undefined?{}:{workspace:place},...names===undefined?{}:{crateKey:crateKeyV1(names),crates:names.slice(0,policy.pool.listedCrates)}}));
- recordLaneBuildV1(root,id,Date.now());
+ const startedMs=Date.now();recordLaneBuildV1(root,id,startedMs);
  const touch=()=>{try{const now=new Date(),record=readLaneV1(root,id);if(record!==undefined)writeAtomicV1(paths.metadata,JSON.stringify({...record,usedMs:now.getTime()}));utimesSync(paths.metadata,now,now);}catch{}};
- const marker=join(paths.live,process.pid+"-"+randomBytes(3).toString("hex")),write=()=>writeAtomicV1(marker,JSON.stringify({...ownProcessIdentityV1(),startedMs:Date.now()}));write();
+ const marker=join(paths.live,process.pid+"-"+randomBytes(3).toString("hex")),write=()=>writeAtomicV1(marker,JSON.stringify({...ownProcessIdentityV1(),startedMs}));write();
  const beat=setInterval(()=>{try{const now=new Date();utimesSync(marker,now,now);}catch{}},policy.slot.heartbeatMilliseconds);beat.unref?.();
  let released=false;
  return Object.freeze({paths,release(){if(released)return;released=true;clearInterval(beat);removeInImageV1(()=>rmSync(marker,{force:true}));touch();}});
 }
 
-/** 🫀️ Whether any marker of the lane belongs to a live process, however old its heartbeat: a holder whose event loop is busy for long (a provenance snapshot) is still a holder; only a dead one frees the lane. */
-export function laneLiveV1(paths:ReturnType<typeof lanePathsV1>,nowMs:number):boolean{
+/** 🫀️ The lease rule of a lane holder, pure: a holder keeps its lane while the lane saw work within `idleMilliseconds` or a descendant of the holder (its cargo or rustc child) still runs; a holder that is alive and has neither (a wedged command, an idle server) pins nothing. The Python oracle and the Rust twin of the tests agree with it. */
+export function laneHolderLeasedV1(input:Readonly<{activityAgeMs:number;activeDescendants:number}>,idleMilliseconds:number=policy.pool.holder.idleMilliseconds):boolean{return input.activityAgeMs<idleMilliseconds||input.activeDescendants>0;}
+
+/** 🕰️ When the lane last saw work, in milliseconds: the newest of its use stamp, its holders' start and the modification times of its base, target, temporaries and the `deps` directories of the profiles below the target (compilers create files there); the heartbeat of a holder is no work. */
+export function laneActivityMsV1(paths:ReturnType<typeof lanePathsV1>,startedMs:readonly number[]=[]):number{
+ const stamp=(path:string):number=>{try{return Math.floor(statSync(path).mtimeMs);}catch{return 0;}},below=(path:string):string[]=>{try{return readdirSync(path,{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>join(path,entry.name));}catch{return[];}};
+ let used=0;try{const value=JSON.parse(readFileSync(paths.metadata,"utf8")).usedMs;if(Number.isSafeInteger(value))used=value;}catch{}
+ const profiles=below(paths.target).flatMap(directory=>[directory,...below(directory)]);
+ return Math.max(used,...startedMs,stamp(paths.metadata),stamp(paths.base),stamp(paths.target),stamp(paths.temporaries),...profiles.flatMap(directory=>[stamp(directory),stamp(join(directory,"deps"))]));
+}
+
+/** 🫀️ Whether the lane is leased: a marker of the lane belongs to a live process that still holds it (see {@link laneHolderLeasedV1}; the process table is read only for a lane without recent work, an unreadable table counts as running work). A holder whose event loop is busy for long (a provenance snapshot) is still a holder however old its heartbeat; a dead one frees the lane. */
+export function laneLiveV1(paths:ReturnType<typeof lanePathsV1>,nowMs:number,table:()=>readonly ProcessRowV1[]=readProcessTableSyncV1):boolean{
  let names:string[];try{names=readdirSync(paths.live);}catch{return false;}
+ const holders:number[]=[],starts:number[]=[];
  for(const name of names){
-  try{const holder=parseProcessIdentityV1(JSON.parse(readFileSync(join(paths.live,name),"utf8")));if(holder!==undefined&&processAliveV1(holder))return true;rmSync(join(paths.live,name),{force:true});}catch{}
+  try{const row=JSON.parse(readFileSync(join(paths.live,name),"utf8")),holder=parseProcessIdentityV1(row);if(holder!==undefined&&processAliveV1(holder)){holders.push(holder.pid);if(Number.isSafeInteger(row?.startedMs))starts.push(row.startedMs);continue;}interruptBuildV1(paths.builds,Number.isSafeInteger(row?.startedMs)?row.startedMs:undefined);rmSync(join(paths.live,name),{force:true});}catch{}
  }
- return false;
+ if(holders.length===0)return false;
+ const age=nowMs-laneActivityMsV1(paths,starts);
+ if(laneHolderLeasedV1({activityAgeMs:age,activeDescendants:0}))return true;
+ const rows=table();
+ return rows.length===0||holders.some(pid=>laneHolderLeasedV1({activityAgeMs:age,activeDescendants:activeDescendantsV1(rows,pid)}));
 }
 
 function treeBytes(path:string,limit:{files:number},skip?:string):number{
@@ -157,7 +202,7 @@ export function holdLaneV1(root:string,id:string,nowMs:number):boolean{
   if(!claim&&!laneLiveV1(paths,nowMs))return false;
   try{
    const before=readLaneV1(root,id);if(before===undefined)return false;
-   writeAtomicV1(paths.metadata,JSON.stringify({...before,holdUntilMs:Math.max(before.holdUntilMs??0,nowMs+policy.pool.restartHoldMilliseconds)}));return true;
+   writeAtomicV1(paths.metadata,JSON.stringify({...before,holdUntilMs:Math.max(before.holdUntilMs??0,nowMs+policy.pool.restartHoldMilliseconds)}));interruptBuildV1(paths.builds,readBuildsRowV1(paths.builds).startedMs[0]);return true;
   }finally{claim?.release();}
  }catch{return false;}
 }
@@ -171,13 +216,19 @@ export function holdLaneOfBuildDirectoryV1(cacheRoot:string,buildDirectory:strin
 /** 🧬️ The identifiers of the lanes that exist in a cache root. */
 export function laneIdsV1(root:string):string[]{try{return readdirSync(join(root,layout.lanes)).filter(name=>idPattern.test(name)).sort();}catch{return[];}}
 
-/** 🔭️ Measures every lane of a cache root for the garbage collector (logical bytes; reflinked files count in full, which only makes collection earlier) and records each size beside the lane, where the pool reads it. */
+/** 🔭️ Measures every lane of a cache root for the garbage collector (logical bytes; reflinked files count in full, which only makes collection earlier) and records each size beside the lane of a recorded lane (a write into an orphan would refresh the directory stamp its age is read from), where the pool reads it. */
 export function listLanesV1(root:string,nowMs:number):{id:string;bytes:number;incrementalBytes:number;temporariesBytes:number;lastUsedMs:number;live:boolean;retained:boolean;held?:true}[]{
  const base=join(root,layout.lanes);let ids:string[];try{ids=readdirSync(base).filter(name=>idPattern.test(name)&&!policy.pool.reserved.includes(name));}catch{return[];}
  return ids.map(id=>{const paths=lanePathsV1(root,id),limit={files:2_000_000},lastUsedMs=laneUsedMsV1(root,id);
-  const incrementalBytes=incrementalDirectoriesV1(paths.build).reduce((sum,path)=>sum+treeBytes(path,limit),0),temporariesBytes=treeBytes(paths.temporaries,limit),bytes=temporariesBytes+treeBytes(paths.base,limit,paths.temporaries);recordLaneSizeV1(root,id,bytes,incrementalBytes,nowMs,temporariesBytes);
-  const record=readLaneV1(root,id),held=(record?.holdUntilMs??0)>nowMs;
+  const{bytes,incrementalBytes,temporariesBytes}=measureLaneSizeV1(root,id),record=readLaneV1(root,id),held=(record?.holdUntilMs??0)>nowMs;
+  if(record!==undefined)recordLaneSizeV1(root,id,bytes,incrementalBytes,nowMs,temporariesBytes);
   return{id,bytes,incrementalBytes,temporariesBytes,lastUsedMs,live:laneLiveV1(paths,nowMs),retained:laneRetainedV1(id,lastUsedMs,nowMs,record?.holdUntilMs)||laneRecentV1(record?.flavour,lastUsedMs,nowMs),...held?{held:true as const}:{}};});
+}
+
+/** 📏️ What a lane holds right now: its logical bytes, the part its Cargo incremental sessions hold and the part its compiler temporaries hold (counted in the bytes), measured with the bound of the collector's measurement; zeros for a lane that does not exist. */
+export function measureLaneSizeV1(root:string,id:string):Readonly<{bytes:number;incrementalBytes:number;temporariesBytes:number}>{
+ const paths=lanePathsV1(root,id),limit={files:2_000_000},incrementalBytes=incrementalDirectoriesV1(paths.build).reduce((sum,path)=>sum+treeBytes(path,limit),0),temporariesBytes=treeBytes(paths.temporaries,limit);
+ return Object.freeze({bytes:temporariesBytes+treeBytes(paths.base,limit,paths.temporaries),incrementalBytes,temporariesBytes});
 }
 
 /** 📐️ The logical bytes a lane holds right now, measured with the same bound as the collector's measurement; `0` for a lane that does not exist. */

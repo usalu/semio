@@ -31,7 +31,7 @@ test("drift and physical path refusals retain bounded input context",()=>{
   const script=join(live,"recipe"),input=cargoPreparationInputV1(live,join(live,"data"),"file"),row={version:1,root:live,sourceRoot:cargoPreparationSourceRootV1(),script,command:["run"],sources:[cargoPreparationInputV1(live,script,"file")],resolverInputs:[],inputs:[input],outputs:[],resolutions:[]};
   let failure:unknown;try{assertCargoPreparationCutBytesV1(live,cut,[row]);}catch(error){failure=error;}
   expect(String(failure)).toContain('"kind":"file"');expect(String(failure)).toContain('"path":"data"');expect(String(failure)).toContain('"recipe":"recipe"');expect(String(failure)).toContain('"expected":"sha256:');
-  rmSync(join(cut,"data"));symlinkSync(join(live,"data"),join(cut,"data"));expect(()=>assertCargoPreparationCutBytesV1(live,cut,[row])).toThrow("Preparation cut input refused");
+  rmSync(join(cut,"data"));symlinkSync(join(live,"data"),join(cut,"data"));expect(()=>assertCargoPreparationCutBytesV1(live,cut,[row])).toThrow("preparation-cut-input-refused");
   const outside={...row,inputs:[{...input,path:join(box,"outside")}]};expect(()=>assertCargoPreparationCutBytesV1(live,cut,[outside])).toThrow();
   const invalid={...row,sources:[{...row.sources[0],kind:"presence"}]};expect(()=>assertCargoPreparationCutBytesV1(live,cut,[invalid])).toThrow("source/output");
  }finally{rmSync(box,{recursive:true,force:true});}

@@ -96,26 +96,28 @@ pub fn drive_gesture<T: GestureTool>(persisted: Option<&T::Gesture>, verb: &str,
 }
 
 /// 📡️ A host fact that may end a window's open gesture (law table `hostEvents` of `🧫️fixtures/🧫️gesture-drive-law`): the
-/// window lost focus or its pointer capture, its utility switched, it is closing, a history edit froze the document, or a
+/// window lost focus or its pointer capture, its utility switched, the app tool switched, it is closing, a history edit froze the document, or a
 /// remote edit moved the base.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum GestureHostEvent {
     Blur,
     CaptureLost,
     UtilityChanged,
+    ToolChanged,
     Retiring,
     TimeTravelFrozen,
     BaseMoved,
 }
 
 impl GestureHostEvent {
-    pub const ALL: [Self; 6] = [Self::Blur, Self::CaptureLost, Self::UtilityChanged, Self::Retiring, Self::TimeTravelFrozen, Self::BaseMoved];
+    pub const ALL: [Self; 7] = [Self::Blur, Self::CaptureLost, Self::UtilityChanged, Self::ToolChanged, Self::Retiring, Self::TimeTravelFrozen, Self::BaseMoved];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Blur => "blur",
             Self::CaptureLost => "captureLost",
             Self::UtilityChanged => "utilityChanged",
+            Self::ToolChanged => "toolChanged",
             Self::Retiring => "retiring",
             Self::TimeTravelFrozen => "timeTravelFrozen",
             Self::BaseMoved => "baseMoved",
@@ -132,7 +134,7 @@ impl GestureHostEvent {
         match self {
             Self::Blur => Some(ToolAbortReason::Blur),
             Self::CaptureLost => Some(ToolAbortReason::CaptureLost),
-            Self::UtilityChanged | Self::Retiring => Some(ToolAbortReason::Retired),
+            Self::UtilityChanged | Self::ToolChanged | Self::Retiring => Some(ToolAbortReason::Retired),
             Self::TimeTravelFrozen => Some(ToolAbortReason::Frozen),
             Self::BaseMoved => base_bound.then_some(ToolAbortReason::BaseMoved),
         }

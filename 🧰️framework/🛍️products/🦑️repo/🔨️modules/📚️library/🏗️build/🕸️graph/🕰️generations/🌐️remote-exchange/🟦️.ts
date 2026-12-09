@@ -18,6 +18,7 @@ import {repositoryCacheBudgetV1} from "../../../../⚡️caching/💾️storage/
 import {CLOSURE_POLICY_V1,closureLeafPutterV1,obtainClosureLeafV1,type ClosureNamespaceV1} from "../../🩹️closure-repair/🟨️.mjs";
 import {closureEntryV1,encodeClosureMemoV1,inventoryFragmentClosuresV1,packClosureShardsV1,readClosureMemoV1,readClosureShardsV1,type ClosureLeafV1,type ClosureShardV1,type PackedClosureShardV1} from "./🧲️closure-shards/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🏷️ The inline description of one uploaded generation: what a client compares before it downloads anything. `manifest` names the neutral manifest; `signature` is the root independent state; `stateMs` is the time of the tree state it describes and `stale` the owners its producer knew stale in it, which together rank the heads of different machines (`publishedMs` only dates the upload). */
 export type GenerationNoteV1=Readonly<{version:1;generation:number;owners:number;identity:string;manifest:string;signature:string;platform:string;publishedMs:number;origin:string;stateMs:number;implementation:string;stale?:number;snapshot?:string;scope?:string}>;
@@ -176,7 +177,7 @@ function completeAheadHeadV1(location:Location&Readonly<{identity:string;marginM
 
 /** 🆔️ The registry identity of the generation a store holds, for a process that has no registry of its own (the agent that uploads the waves of a read it does not run). */
 export async function localGenerationIdentityV1(root:string,files:Files):Promise<string>{
- const local=await localState(root,files);if(!local)throw Error("no sealed generation in "+root);
+ const local=await localState(root,files);if(!local)throw refuseBuildV1("failed","graph.no-sealed-generation-in",{root:String(root)});
  return local.manifest.identity;
 }
 
@@ -244,7 +245,7 @@ async function writeGenerationHeadV1(location:Location,result:Uint8Array,uploade
    unchecked.delete(digest);
   });
   signal?.throwIfAborted();
-  if(unchecked.size)throw Error("Generation closure no longer available: "+unchecked.values().next().value);
+  if(unchecked.size)throw refuseBuildV1("failed","graph.generation-closure-no-longer-available",{value:String(unchecked.values().next().value)});
   await content.writeActionResult(instance,key,result,signal);
   return repaired;
  }catch(error){
@@ -376,7 +377,7 @@ export async function publishGenerationV1(location:Location&Readonly<{ifAbsent?:
  const memoFile=root+".neutral.json",memoKey=neutralKeyV1(location.workspace);
  const neutral=async(known:NeutralKnownV1)=>{
   const wanted=paths.filter(path=>path.startsWith(P.manifests+"/")||!known.has(documentNameV1(path))),bytes=new Map<string,Uint8Array>();
-  await profilePhaseV1("graph.upload.read",()=>each(wanted,async path=>{const data=await files.read(join(root,path));if(!data||data.length>policy.maximumDocumentBytes)throw Error("generation document unavailable: "+path);if(!path.includes(sha(data)))throw Error("generation document differs from its name: "+path);bytes.set(path,data);}));
+  await profilePhaseV1("graph.upload.read",()=>each(wanted,async path=>{const data=await files.read(join(root,path));if(!data||data.length>policy.maximumDocumentBytes)throw refuseBuildV1("failed","graph.generation-document-unavailable",{path:String(path)});if(!path.includes(sha(data)))throw refuseBuildV1("invalid","graph.generation-document-differs-from-its-name",{path:String(path)});bytes.set(path,data);}));
   const moved=profilePhaseV1("graph.upload.transform",()=>neutralizeGenerationFromMemoryV1({paths,bytes,root:location.workspace,known})),rows:NeutralRowV1[]=[...moved.rows].sort((a,b)=>a.path<b.path?-1:1);
   if(shipped)rows.push({path:`s/${shipped.instance}.snapshot.br`,hash:sha(shipped.bytes),size:shipped.bytes.length,bytes:shipped.bytes});
   const missing=new Set((await profilePhaseV1("graph.upload.missing",()=>content.missing(instance,rows.map(row=>({hash:row.hash,size:row.size})),signal))).map(digest=>digest.hash)),sending=new Map<string,Uint8Array>();
@@ -511,7 +512,7 @@ export async function restoreGenerationV1(location:Location&Readonly<{identity:s
  const naming=new Set((closures?.missing??[]).flatMap(row=>row.projects)).size,bytes=stagedBytes+moved.bytes.length,manifestName=documentNameV1(moved.path);
  if(await files.write(join(root,moved.path),moved.bytes,{ifAbsent:true})===false){
   const held=await files.read(join(root,moved.path));
-  if(!held||sha(held)!==manifestName)throw Error("stored generation manifest differs from its name: "+moved.path);
+  if(!held||sha(held)!==manifestName)throw refuseBuildV1("invalid","graph.stored-generation-manifest-differs-from-its-name",{path:String(moved.path)});
  }
  signal?.throwIfAborted();
  await files.write(join(root,P.pointer),Buffer.from(JSON.stringify({version:1,generation:manifest.generation,manifest:manifestName,parent:null,reason:restoredReason})));

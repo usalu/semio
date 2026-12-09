@@ -4,10 +4,12 @@ import {dirname,join,resolve} from "node:path";
 import {acquireResourceLease,ResourceLeaseTimeoutErrorV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
 
 import {processIdentityForPidV1,processPidExistsV1,processRecordAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🫀️ Whether a process of this machine is alive (a process we may not signal still is). */
 export function snapshotAliveV1(pid:number):boolean{return Number.isSafeInteger(pid)&&pid>0&&processPidExistsV1(pid);}
 
+const holderAlive=(pid:number,startMs:number|undefined):boolean=>snapshotAliveV1(pid)&&processRecordAliveV1(pid,startMs);
 const ownerOf=(lock:string):number=>{try{return Number(readFileSync(join(lock,"owner"),"utf8"));}catch{return NaN;}};
 const startedAtOf=(lock:string):number|undefined=>{try{return Number(readFileSync(join(lock,"started-at"),"utf8"));}catch{return undefined;}};
 const generationOf=(lock:string):string|undefined=>{try{return readFileSync(join(lock,"generation"),"utf8");}catch{return undefined;}};
@@ -19,7 +21,7 @@ const leaseProofs=new WeakMap<()=>void,{lock:string;lease:LocalLease;start:numbe
 /** 🔐️ Requires the exact unreleased private lane lease, not an observed PID or copied release. */
 export function snapshotRequireLeaseV1(release:()=>void,base:string,name:string,suffix:string):void{
  const proof=leaseProofs.get(release);
- if(!proof?.live||proof.lock!==resolve(base,name+suffix)||localLeases.get(proof.lock)!==proof.lease||ownerOf(proof.lock)!==proof.lease.pid||generationOf(proof.lock)!==proof.lease.generation||startedAtOf(proof.lock)!==proof.start||!processRecordAliveV1(proof.lease.pid,proof.start))throw Error("Actual held snapshot lease required");
+ if(!proof?.live||proof.lock!==resolve(base,name+suffix)||localLeases.get(proof.lock)!==proof.lease||ownerOf(proof.lock)!==proof.lease.pid||generationOf(proof.lock)!==proof.lease.generation||startedAtOf(proof.lock)!==proof.start||!processRecordAliveV1(proof.lease.pid,proof.start))throw refuseBuildV1("invalid","snapshot.actual-held-snapshot-lease-required");
 }
 
 /** 🔐️ Serializes lane admission and base retirement through crash-recoverable external custody. */
@@ -46,7 +48,7 @@ function releaseOf(lock:string,lease:LocalLease):()=>void{
  * @see snapshotLeaseTakeV1 */
 export function snapshotLeaseOwnerV1(base:string,name:string,suffix:string):number|undefined{
  const lock=join(base,name+suffix),owner=ownerOf(lock);
- return processRecordAliveV1(owner,startedAtOf(lock))?owner:undefined;
+ return holderAlive(owner,startedAtOf(lock))?owner:undefined;
 }
 
 /** 📌️ Publishes one owner and generation together. Reentrant holders share a generation until all their releases have completed.
@@ -75,7 +77,7 @@ export async function snapshotLeaseTakeV1(base:string,name:string,suffix:string,
      return releaseOf(lock,lease);
     }catch{rmSync(staging,{recursive:true,force:true});}
     const owner=ownerOf(lock),startMs=startedAtOf(lock);
-    if(processRecordAliveV1(owner,startMs))return owner===pid&&reentrant?()=>{}:undefined;
+    if(holderAlive(owner,startMs))return owner===pid&&reentrant?()=>{}:undefined;
     const grave=join(base,"."+name+"."+unique(pid)+".dead");
     try{renameSync(lock,grave);}catch{continue;}
     rmSync(grave,{recursive:true,force:true});

@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build/sealed/orphan/v1",
+  "title": "Orphan watch of the sealed front door",
+  "description": "Schema-first policy of the watch that ends a sealed front door whose trampoline (its parent) is gone, so a killed start never leaves a command running unattended beside the single-flight run that replaced it. / Schema-first-Richtlinie der Überwachung, die eine versiegelte Eingangstür beendet, deren Trampolin (ihr Elternprozess) verschwunden ist, damit ein getöteter Start nie unbeaufsichtigt neben dem Einzellauf weiterläuft, der ihn ersetzt hat.",
+  "$defs": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "pollMilliseconds": 2000,
+        "graceMilliseconds": 10000,
+        "stopExitCode": 143,
+        "texts": {
+          "en": "The process that started this command ended, so the command stops instead of running on unattended.",
+          "de": "Der Prozess, der diesen Befehl gestartet hat, ist beendet; der Befehl hält an, statt unbeaufsichtigt weiterzulaufen."
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "parent", "current", "alive", "expected"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "parent": {"type": "integer", "minimum": 1},
+        "current": {"type": "integer", "minimum": 0},
+        "alive": {"type": "boolean"},
+        "expected": {"type": "boolean"}
+      }
+    }
+  }
+}

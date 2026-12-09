@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "messages": {
+    "resident.consent-blocked-denied": {
+      "en": "macOS blocks `{binary}` from your {folder} folder: the {step} of {place} is refused (EPERM), so the checkout {root} cannot be used ({door}). The one step: open System Settings, Privacy & Security, Files & Folders (or Full Disk Access) and switch on {folder} Folder for {binary}, then run the command again.",
+      "de": "macOS sperrt `{binary}` für deinen Ordner {folder}: {step} von {place} wird verweigert (EPERM), daher kann der Checkout {root} nicht verwendet werden ({door}). Der eine Schritt: Öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff) und schalte den Ordner {folder} für {binary} ein, dann führe den Befehl erneut aus."
+    },
+    "resident.consent-blocked-timeout": {
+      "en": "macOS holds `{binary}` at your {folder} folder: the {step} of {place} gave no answer within {seconds} s, so a consent dialog probably waits for you and the checkout {root} cannot be used ({door}). The one step: click Allow on the dialog, or open System Settings, Privacy & Security, Files & Folders (or Full Disk Access) and switch on {folder} Folder for {binary}, then run the command again.",
+      "de": "macOS hält `{binary}` an deinem Ordner {folder} an: {step} von {place} antwortete nicht innerhalb von {seconds} s, wahrscheinlich wartet eine Zustimmungsabfrage auf dich, daher kann der Checkout {root} nicht verwendet werden ({door}). Der eine Schritt: Klicke in der Abfrage auf Erlauben oder öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff) und schalte den Ordner {folder} für {binary} ein, dann führe den Befehl erneut aus."
+    },
+    "resident.consent-blocked-step": {
+      "en": "System Settings, Privacy & Security, Files & Folders (or Full Disk Access): switch on {folder} Folder for {binary}.",
+      "de": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff): schalte den Ordner {folder} für {binary} ein."
+    },
+    "resident.consent-blocked-part-start": {
+      "en": "start",
+      "de": "Start"
+    },
+    "resident.consent-blocked-part-read": {
+      "en": "read",
+      "de": "Lesen"
+    },
+    "resident.consent-blocked-part-write": {
+      "en": "write",
+      "de": "Schreiben"
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+ "encoded": "{\"schema\":\"semio.cargo.provenance-receipt/v1\",\"manifest\":\"/w/Cargo.toml\",\"cwd\":\"/w\",\"command\":\"check\",\"args\":[\"check\",\"-p\",\"a\",\"--\",\"-Dwarnings\"],\"buildDirectory\":\"/w/target\",\"builtAtMs\":1700000000000.5,\"status\":0,\"cancelled\":false,\"units\":[{\"message\":{\"reason\":\"compiler-artifact\",\"package_id\":\"path+file:///w/a#0.1.0\",\"manifest_path\":\"/w/a/Cargo.toml\",\"target\":{\"name\":\"a\",\"src_path\":\"/w/a/src/lib.rs\",\"kind\":[\"lib\"]},\"filenames\":[\"/w/target/debug/liba.rlib\"],\"fresh\":false},\"observedAtMs\":1700000000001,\"depInfo\":[{\"path\":0,\"sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"baseDirectory\":1,\"sources\":[2,3],\"checksums\":[[2,\"2222222222222222222222222222222222222222222222222222222222222222\",12]]}],\"inputs\":[0,1,2],\"artifacts\":[{\"path\":4,\"sha256\":\"6666666666666666666666666666666666666666666666666666666666666666\"},{\"path\":5,\"sha256\":null,\"stagedPath\":6,\"stagedSha256\":\"7777777777777777777777777777777777777777777777777777777777777777\"}]},{\"message\":{\"reason\":\"compiler-artifact\",\"package_id\":\"path+file:///w/b#0.1.0\",\"manifest_path\":\"/w/b/Cargo.toml\",\"target\":{\"name\":\"b\",\"src_path\":\"/w/b/src/lib.rs\",\"kind\":[\"lib\"]},\"filenames\":[\"/w/target/debug/libb.rlib\"],\"fresh\":false},\"observedAtMs\":1700000000002,\"depInfo\":[],\"inputs\":[0],\"artifacts\":[{\"path\":10,\"sha256\":\"8888888888888888888888888888888888888888888888888888888888888888\"}]}],\"buildScripts\":[{\"reason\":\"build-script-executed\",\"package_id\":\"path+file:///w/a#0.1.0\",\"out_dir\":\"/w/target/debug/build/a/out\",\"cfgs\":[],\"env\":[[\"X\",\"ü\"]]}],\"buildResources\":[{\"package_id\":\"path+file:///w/a#0.1.0\",\"out_dir\":\"/w/target/debug/build/a/out\",\"path\":\"/w/target/debug/build/a/out/resources.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"observedAtMs\":1700000000004,\"resources\":[0,0]}],\"compilerResourceRoot\":\"/w/target/debug/resources\",\"compilerResources\":[{\"path\":13,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"observedAtMs\":1700000000005,\"producer\":{\"manifest\":14,\"source\":7},\"caller\":{\"manifest\":15,\"crate\":\"b\",\"source\":16},\"producerUnit\":0,\"callerUnit\":1,\"resources\":[0]}],\"invocationInputs\":[[17,\"9999999999999999999999999999999999999999999999999999999999999999\"],[18,null]],\"observedAtMs\":1700000000003,\"strings\":[\"/w/target/debug/liba.d\",\"/w\",\"a/src/lib.rs\",\"/home/u/.cargo/registry/x y.rs\",\"/w/target/debug/liba.rlib\",\"/w/target/debug/liba.rmeta\",\"/w/stage/liba.rmeta\",\"/w/a/src/lib.rs\",\"/w/a/src\",\"/w/missing.rs\",\"/w/target/debug/libb.rlib\",\"/w/target/debug/build/a/out/gen.rs\",\"/w/a/build.rs\",\"/w/target/debug/resources/p.json\",\"/w/a/Cargo.toml\",\"/w/b/Cargo.toml\",\"/w/b/src/lib.rs\",\"/w/Cargo.toml\",\"/w/Cargo.lock\"],\"inputs\":[[7,\"file\",\"3333333333333333333333333333333333333333333333333333333333333333\"],[8,\"directory\",\"5555555555555555555555555555555555555555555555555555555555555555\"],[9,null,null]],\"witnesses\":[{\"input\":{\"path\":11,\"kind\":\"file\",\"sha256\":\"4444444444444444444444444444444444444444444444444444444444444444\"},\"symlinkTarget\":null,\"source\":12,\"flag\":true}]}\n",
+ "unitLeaves": [
+  "19f5b91bda9499889e91d7b97ff6913361887a181cb47ea35935a692b2b4ea3f",
+  "5ddf984604a64967ac475d759518f3041e5d0f842cb3ecfd12e1be7859569107"
+ ],
+ "invocationLeaf": "a42f233cbe1ee5f2f7b2fd4f285d43cbb5e5c8e884a348deb410f20aeeafbcf8",
+ "roots": {
+  "repository": "/w",
+  "build": "/w/target",
+  "cargoHome": "/home/u/.cargo",
+  "home": "/home/u"
+ },
+ "merkle": [
+  {
+   "leaves": [],
+   "root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "leaves": [
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   ],
+   "root": "2e3aa189e1f666b2c3e864e21d978388020b89a6725e31ff2657bad5840a7f02"
+  },
+  {
+   "leaves": [
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "root": "8a878f1704a2b5948ce2c4bfee2e147f57fa2988799cd37cbe9b85f3137300d2"
+  },
+  {
+   "leaves": [
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+   ],
+   "root": "dad1df64144a13b2f883444a4ece1f14214b1c47eec083cb5d82b03a07ca0f8e"
+  },
+  {
+   "leaves": [
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ],
+   "root": "ffff4036575d45d080d92233ac4a2e54f5df02c431d1512bcd496797aff093aa"
+  },
+  {
+   "leaves": [
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   ],
+   "root": "a5e070bf48b86aa2def5cc621d5b0a0abe9b3ef968ae1fca076c0e62bc0507c8"
+  }
+ ],
+ "rowsDigest": {
+  "rows": [
+   [
+    "input",
+    "$REPO/a",
+    "file",
+    "1111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   [
+    "artifact",
+    "$BUILD/x",
+    ""
+   ],
+   [
+    "input",
+    "é",
+    null
+   ]
+  ],
+  "digest": "8b70e269497ac761d226daecaafa0ce9125a7f19937bc179d2dbafb2cd978a87"
+ },
+ "paths": [
+  {
+   "path": "/w/target/debug/x",
+   "normalized": "$BUILD/debug/x"
+  },
+  {
+   "path": "/w/a/b",
+   "normalized": "$REPO/a/b"
+  },
+  {
+   "path": "/home/u/.cargo/registry/c",
+   "normalized": "$CARGO_HOME/registry/c"
+  },
+  {
+   "path": "/home/u/z",
+   "normalized": "$HOME/z"
+  },
+  {
+   "path": "/etc/hosts",
+   "normalized": "/etc/hosts"
+  },
+  {
+   "path": "/w/target",
+   "normalized": "$REPO/target"
+  },
+  {
+   "path": "/w",
+   "normalized": "/w"
+  }
+ ],
+ "depInfo": {
+  "text": "target/debug/liba.rlib: a/src/lib.rs /home/u/x\\ y.rs b.rs\nother: z.rs\n# checksum:blake3=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa file_len:12 a/src/lib.rs\n# checksum:blake3=zz file_len:1 bad.rs\n",
+  "sources": [
+   "a/src/lib.rs",
+   "/home/u/x y.rs",
+   "b.rs"
+  ],
+  "checksums": [
+   {
+    "path": "a/src/lib.rs",
+    "blake3": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "length": 12
+   }
+  ]
+ }
+}

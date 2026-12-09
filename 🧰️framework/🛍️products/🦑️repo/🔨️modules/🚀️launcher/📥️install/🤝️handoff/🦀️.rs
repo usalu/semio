@@ -10,9 +10,12 @@ use std::path::{Path, PathBuf};
 #[path = "../../../../../../🔨️modules/🔏️hash/🦀️.rs"]
 mod hash;
 
+#[path = "🔐️authority/🦀️.rs"]
+mod authority;
+
 const FLAG: &str = "--semio-repo-registry-handoff";
 const REGISTRY: &str = env!("SEMIO_SEED_REGISTRY");
-const DIGEST: &str = env!("SEMIO_SEED_REGISTRY_SHA256");
+const AUTHORITY: &str = env!("SEMIO_SEED_AUTHORITY_SHA256");
 const MAXIMUM_BYTES: u64 = 1 << 20;
 
 fn reserved(argument: &OsStr) -> bool {
@@ -105,7 +108,7 @@ fn identity(facts: &Metadata) -> Option<(u64, u64)> {
     Some((u64::from(facts.volume_serial_number()?), facts.file_index()?))
 }
 
-fn verified_registry(root: &Path) -> Option<()> {
+fn verified_registry(root: &Path, proof: &str) -> Option<()> {
     let path = root.join(REGISTRY);
     if fs::canonicalize(&path).ok()? != path { return None; }
     let file = physical_file(&path)?;
@@ -116,13 +119,20 @@ fn verified_registry(root: &Path) -> Option<()> {
     let current = physical_file(&path)?.metadata().ok()?;
     if fs::canonicalize(&path).ok()? != path || !current.is_file() || identity(&before)? != identity(&current)?
         || before.len() != bytes.len() as u64 || before.len() != current.len()
-        || before.modified().ok()? != current.modified().ok()? || hash::sha256_hex(&bytes) != DIGEST {
+        || before.modified().ok()? != current.modified().ok()? || hash::sha256_hex(&bytes) != proof
+        || hash::sha256_hex(authority::canonical(&bytes)?.as_bytes()) != AUTHORITY {
         return None;
     }
     Some(())
 }
 
-pub(super) fn bind<'a>(args: &'a [OsString], root: &Path) -> Option<(&'a [OsString], Option<PathBuf>)> {
+/// 🤝️ A checkout and the registry digest the native frontend vouched for.
+pub(super) struct Binding {
+    root: PathBuf,
+    proof: String,
+}
+
+pub(super) fn bind<'a>(args: &'a [OsString], root: &Path) -> Option<(&'a [OsString], Option<Binding>)> {
     let Some(first) = args.first().filter(|word| reserved(word)) else {
         return (!args.iter().take_while(|word| *word != "--").any(|word| reserved(word))).then_some((args, None));
     };
@@ -131,12 +141,13 @@ pub(super) fn bind<'a>(args: &'a [OsString], root: &Path) -> Option<(&'a [OsStri
     let root = root.canonicalize().ok()?;
     let spelling = ordinary_spelling(&root)?;
     if spelling.encode_utf16().count() > 256 { return None; }
-    let expected = format!("{FLAG}={{\"root\":{},\"sha256\":\"{DIGEST}\"}}", json_string(&spelling));
-    if first.as_os_str() != OsStr::new(&expected) { return None; }
+    let head = format!("{FLAG}={{\"root\":{},\"sha256\":\"", json_string(&spelling));
+    let proof = first.to_str()?.strip_prefix(head.as_str())?.strip_suffix("\"}")?;
+    if proof.len() != 64 || !proof.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) { return None; }
     checkout(selected, &root)?;
-    Some((rest, Some(root)))
+    Some((rest, Some(Binding { root, proof: proof.to_owned() })))
 }
 
-pub(super) fn verify(root: Option<&Path>) -> bool {
-    root.is_none_or(|root| verified_registry(root).is_some())
+pub(super) fn verify(binding: Option<&Binding>) -> bool {
+    binding.is_none_or(|binding| verified_registry(&binding.root, &binding.proof).is_some())
 }

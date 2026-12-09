@@ -1,0 +1,193 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/cargo-native/v1/lanes",
+  "title": "Native repository Cargo lanes: pool protocol and lane record.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "lanes": {
+          "claimDirectory": "k",
+          "claimExtension": ".lock",
+          "newPrefix": "p",
+          "freshPrefix": "p",
+          "temporariesDirectory": "z",
+          "waitMilliseconds": 50,
+          "waitMaximumMilliseconds": 1000,
+          "waitBackoffBasisPoints": 15000,
+          "capacityBytes": 68719476736,
+          "capacityEnvironment": "SEMIO_CARGO_LANE_CAPACITY_BYTES",
+          "hostShare": 0.6
+        }
+      }
+    },
+    "LaneRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "id",
+        "createdMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{1,12}$"
+        },
+        "createdMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usedMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flavour": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string"
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "crateKey": {
+          "type": "string"
+        },
+        "crates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "holdUntilMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "UnitCache": {
+      "description": "Subset of the unit cache policy this crate reads; a test compares it with the full schema.",
+      "const": {
+        "layout": {
+          "objects": "o",
+          "entries": "e",
+          "locks": "k",
+          "slots": "s",
+          "tickets": "q",
+          "events": "x",
+          "lanes": "l",
+          "stamps": "m",
+          "headroom": "h",
+          "admissions": "a",
+          "foreign": "f",
+          "plans": "p",
+          "runs": "r",
+          "temporary": "w",
+          "target": "t",
+          "live": "v",
+          "lookups": "y",
+          "compilerTemporaries": "z",
+          "metadata": "lane.json",
+          "size": "lane.size",
+          "peaks": "lane.peaks",
+          "builds": "lane.builds",
+          "destination": "lane.ledger",
+          "volumeMetadata": [
+            ".fseventsd",
+            ".Spotlight-V100",
+            ".Trashes",
+            ".TemporaryItems",
+            ".DocumentRevisions-V100"
+          ],
+          "targetIdentityVersion": 1
+        },
+        "pool": {
+          "maximumLanes": 16,
+          "maximumLiveLanes": 32,
+          "pollMilliseconds": 50,
+          "pollMaximumMilliseconds": 1000,
+          "pollBackoffBasisPoints": 15000,
+          "listedCrates": 16,
+          "listedHolders": 4,
+          "restartHoldMilliseconds": 1800000,
+          "twinNoticeMilliseconds": 60000,
+          "machineStore": "rust",
+          "reserved": [
+            "d"
+          ],
+          "product": {
+            "prefix": "q",
+            "digestDigits": 6,
+            "receipt": "product.json",
+            "maximumReceiptBytes": 512,
+            "retainMilliseconds": 43200000,
+            "waitBoundMilliseconds": 1800000,
+            "waitNoticeMilliseconds": 60000
+          },
+          "recentMilliseconds": 43200000,
+          "flavourPattern": "^[a-z0-9-]{1,16}$",
+          "orphanGraceMilliseconds": 900000,
+          "holder": {
+            "idleMilliseconds": 7200000
+          },
+          "maximumLanesPerWorkspace": 4,
+          "catalogClaim": "pool-catalog"
+        },
+        "lock": {
+          "heartbeatMilliseconds": 2000,
+          "staleMilliseconds": 20000,
+          "pollMinimumMilliseconds": 10,
+          "pollMaximumMilliseconds": 200,
+          "pollBackoffBasisPoints": 15000,
+          "watchlessPollMilliseconds": 100,
+          "maximumWaitMilliseconds": 1800000
+        },
+        "slot": {
+          "heartbeatMilliseconds": 2000
+        },
+        "gc": {
+          "laneShare": 0.234375,
+          "highWaterShare": 0.875
+        },
+        "laneUnits": {
+          "recordedBuilds": 32
+        }
+      }
+    },
+    "Messages": {
+      "const": {
+              "poolTrimmed": {
+                      "en": "[repo cargo] lane pool made room: removed {removed} idle lane(s) ({freedMib} MiB), {count} lane(s) remain within {quotaMib} MiB",
+                      "de": "[repo cargo] Lane-Pool hat Platz geschaffen: {removed} ruhende Lane(s) entfernt ({freedMib} MiB), {count} Lane(s) bleiben innerhalb von {quotaMib} MiB"
+              },
+              "orphanLanesReaped": {
+                "en": "[repo cargo] removed {count} orphaned lane(s) ({lanes}): no lane.json, no holder and unused for over {minutes} min (killed build leftovers), {freedMib} MiB freed",
+                "de": "[repo cargo] {count} verwaiste Lane(s) ({lanes}) entfernt: kein lane.json, kein Halter und seit über {minutes} Min. unbenutzt (Reste abgebrochener Builds), {freedMib} MiB frei"
+              },
+              "laneWorkspaceCapped": {
+                "en": "[repo cargo] workspace {workspace} holds more than {maximum} lanes: removed {count} idle lane(s) ({lanes}), oldest use first, {freedMib} MiB freed",
+                "de": "[repo cargo] Workspace {workspace} hält mehr als {maximum} Lanes: {count} ruhende Lane(s) ({lanes}) entfernt, zuletzt benutzte zuletzt, {freedMib} MiB frei"
+              },
+              "lanesEvictedForSpace": {
+                "en": "[repo cargo] the host volume has {freeGib} GiB free, below {gateGib} GiB: removed {count} idle lane(s) ({lanes}), oldest use first, never a lane a live process holds",
+                "de": "[repo cargo] Das Hostvolume hat {freeGib} GiB frei, weniger als {gateGib} GiB: {count} ruhende Lane(s) ({lanes}) entfernt, zuletzt benutzte zuletzt, nie eine Lane, die ein lebender Prozess hält"
+              },
+              "poolCannotHold": {
+                      "en": "[repo cargo] the lanes of build flavour {flavour} need {needMib} MiB but the compiler image holds {imageMib} MiB below its high-water mark; no lane was removed, the build continues and refills from the shared unit cache (enlarge the image or build a smaller flavour)",
+                      "de": "[repo cargo] Die Lanes der Build-Variante {flavour} brauchen {needMib} MiB, das Compiler-Image fasst unterhalb seiner Hochwassermarke aber nur {imageMib} MiB; es wurde keine Lane entfernt, der Build läuft weiter und füllt sich aus dem gemeinsamen Unit-Cache (Image vergrößern oder eine kleinere Variante bauen)"
+              },
+              "poolRefused": {
+                      "en": "[repo cargo] the lane pool cannot hold a new lane even when every idle lane is removed: it needs about {wantedMib} MiB, {keptMib} MiB belong to running or requested lanes, the image holds {capacityMib} MiB and {freeMib} MiB are free on the volume ({reclaimableMib} MiB of idle lanes could be removed); no lane was removed (end a running build, enlarge the capacity or build a smaller flavour)",
+                      "de": "[repo cargo] Der Lane-Pool kann keine neue Lane halten, auch wenn jede ruhende Lane entfernt wird: sie braucht etwa {wantedMib} MiB, {keptMib} MiB gehören laufenden oder angeforderten Lanes, das Image fasst {capacityMib} MiB und {freeMib} MiB sind auf dem Volume frei ({reclaimableMib} MiB ruhender Lanes ließen sich entfernen); es wurde keine Lane entfernt (einen laufenden Build beenden, die Kapazität vergrößern oder eine kleinere Variante bauen)"
+              }
+      }
+    }
+  }
+}

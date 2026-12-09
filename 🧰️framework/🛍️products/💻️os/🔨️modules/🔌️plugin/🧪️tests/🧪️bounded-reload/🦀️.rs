@@ -47,7 +47,7 @@ impl ArtifactStoreInitializationAuthority<TestSnapshot, TestMutation> for Physic
         self.begin_close();
         if self.terminal_is_empty(){return Ok(semio_framework_value::retained_clone::RetainedCloneStep::Complete(Default::default()))}
         let demand=self.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;
-        let step=semio_framework_job::close_original_retained_step(cx,demand,|grant|{let empty=Default::default();let Some(buffer)=self.buffer.as_ref()else{return Ok(RetainedCloneStep::Complete(empty))};let copied_bytes=std::mem::size_of_val(&self.buffer);let released_bytes=buffer.capacity();if grant.maximum_items==0||grant.maximum_copy_bytes<copied_bytes||grant.maximum_release_bytes<released_bytes||grant.maximum_depth==0{return Ok(RetainedCloneStep::Progress(empty));}drop(self.buffer.take());Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes,released_bytes,..empty}))
+        let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|{let grant=effect.grant();let result=(||->Result<RetainedCloneStep,semio_framework_value::RetirementPollExit>{let empty=Default::default();let Some(buffer)=self.buffer.as_ref()else{return Ok(RetainedCloneStep::Complete(empty))};let copied_bytes=std::mem::size_of_val(&self.buffer);let released_bytes=buffer.capacity();if grant.maximum_items==0||grant.maximum_copy_bytes<copied_bytes||grant.maximum_release_bytes<released_bytes||grant.maximum_depth==0{return Ok(RetainedCloneStep::Progress(empty));}drop(self.buffer.take());Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes,released_bytes,..empty}))})();semio_framework_value::RetirementPollExit::settle(effect,result)
         })?;
         Ok(if self.terminal_is_empty(){semio_framework_value::retained_clone::RetainedCloneStep::Complete(step.progress())}else{semio_framework_value::retained_clone::RetainedCloneStep::Progress(step.progress())})
     }
@@ -76,12 +76,12 @@ fn initializer_job_retains_terminal_authority_until_its_physical_box_is_funded()
         let first = original.turn(original_grant(row["callerBytes"].as_u64().unwrap()as usize), |cx| job.close_step(cx)).expect("original fixture close turn");
         if row["releasedBytes"].as_u64().unwrap() == 0 { original.turn(original_grant(admission), |cx| job.close_step(cx)).expect("original fixture close turn"); }
         assert!(job.accept_terminal_failure());
-        assert!(job.authority.is_some());
+        assert!(job.authority_is_retained());
         assert!(!job.terminal_is_empty());
         let box_bytes = std::mem::size_of::<PhysicalInitializerAuthority>();
         let terminal_demand = job.next_close_release_byte_demand().unwrap();
         let denied = original.turn(original_grant(box_bytes-1), |cx| job.close_step(cx)).expect("original fixture close turn");
-        let retained = job.authority.is_some();
+        let retained = job.authority_is_retained();
         let released = original.turn(original_grant(box_bytes), |cx| job.close_step(cx)).expect("original fixture close turn");
         for _ in 0..8 { if job.terminal_is_empty() { break; } original.turn(original_grant(admission), |cx| job.close_step(cx)).expect("original fixture close turn"); }
         assert!(job.terminal_is_empty());
@@ -103,6 +103,7 @@ std::thread_local! {
 #[derive(Clone, Debug, PartialEq,semio_framework_value::RetireOwned,semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 struct ReloadCountedOp(TestMutation);
+::store::original_mirrored_operation_receiving!(ReloadCountedOp, TestMutation, ReloadCountedOp);
 
 impl semio_framework_value::ToValue for ReloadCountedOp {
     fn to_value_controlled(&self, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<semio_framework_value::DslValue, semio_framework_value::ValueError> {
@@ -209,18 +210,16 @@ async fn a_long_history_reloads_one_operation_per_initializer_step() {
     store::install_unscheduled_catalog(&mut whole, store::os_store::document_store_owners::funded_bounded_artifact_store_owners::<TestSnapshot, ReloadCountedOp>()).expect("whole owners");
     let (operation, generation) = (semio_framework_job::OperationId(97), semio_framework_job::Generation(0));
     let mut job = bounded_document_store_initialization_job::<_,_,::semio_os_kernel::os_store::document_store_owners::BoundedDocumentStoreOwnerProducer>(envelope, RELOAD_DOCUMENT_SCHEMA, operation, generation, source.local_actor_id().clone());
-    let mut original_caller=semio_plugin_testing_laws::OriginalWorkFixture::with_identity(operation,generation);
+    let mut probe=semio_framework_job::cancel_probe::CancelProbe::new(operation,generation);
     let mut steps = 0usize;
     let mut folded = 0;
     loop {
         let before = RELOAD_FOLDS.with(std::cell::Cell::get);
-        let finished=original_caller.work_turn(original,1,|cx|{
-            Ok(match semio_framework_job::InteractiveJob::step(&mut job,cx)?{
-                None|Some(semio_framework_job::JobOutcomeBorrow::Yield{..})=>false,
-                Some(semio_framework_job::JobOutcomeBorrow::Complete{..})=>true,
-                _=>panic!("the reload stopped at initializer step {steps}"),
-            })
-        }).expect("same original bounded reload turn");
+        let finished=match probe.step(&mut job,1){
+            semio_framework_job::cancel_probe::ProbeTurn::Pending|semio_framework_job::cancel_probe::ProbeTurn::Yield=>false,
+            semio_framework_job::cancel_probe::ProbeTurn::Other=>true,
+            semio_framework_job::cancel_probe::ProbeTurn::Cancelled=>panic!("the reload stopped at initializer step {steps}"),
+        };
         assert!(RELOAD_FOLDS.with(std::cell::Cell::get) - before <= 1, "initializer step {steps} folded more than one operation");
         let progress = job.progress();
         assert!(progress.1 <= 1 || progress.1 == 240, "initializer phases total one unit or the applied operations: {progress:?} at step {steps}");
@@ -240,16 +239,16 @@ async fn a_long_history_reloads_one_operation_per_initializer_step() {
     let mut reloaded = job.take_candidate().expect("the reloaded store");
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/🧵️job/🧪️tests/🧫️fixtures/📏️close-demand/🔣️.json")).unwrap();
     let admission = fixture["admissionBytes"].as_u64().unwrap() as usize;
-    let authority_bytes=std::mem::size_of_val(job.authority.as_ref().unwrap().as_ref());
+    let authority_bytes=job.authority_inline_bytes().unwrap();
     let handoff_demand=semio_framework_job::InteractiveJob::next_close_release_byte_demand(&job).unwrap();
-    assert!(job.authority.is_some());
-    assert_eq!(original_caller.turn(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:authority_bytes-1,maximum_depth:4096}, |cx| semio_framework_job::InteractiveJob::close_step(&mut job, cx)).expect("original fixture close turn"), semio_framework_job::InteractiveJobCloseStep::Pending{progress:Default::default()});
+    assert!(job.authority_is_retained());
+    assert_eq!(probe.turn_granted(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:authority_bytes-1,maximum_depth:4096}, |cx| semio_framework_job::InteractiveJob::close_step(&mut job, cx)).expect("original fixture close turn"), semio_framework_job::InteractiveJobCloseStep::Pending{progress:Default::default()});
     for _ in 0..65_536 {
         if job.terminal_is_empty() {
             break;
         }
         let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:admission,maximum_depth:4096};
-        let step=original_caller.turn(grant, |cx| semio_framework_job::InteractiveJob::close_step(&mut job, cx)).expect("original fixture close turn");
+        let step=probe.turn_granted(grant, |cx| semio_framework_job::InteractiveJob::close_step(&mut job, cx)).expect("original fixture close turn");
         assert!(step.progress().fits(grant));
         if let semio_framework_job::InteractiveJobCloseStep::Pending{progress}=step{assert!(progress.copied_items<=1&&progress.released_bytes<=admission);}
     }
@@ -262,7 +261,7 @@ async fn a_long_history_reloads_one_operation_per_initializer_step() {
     assert_eq!(reloaded.mutation_outcomes().expect("reloaded outcomes"), source.mutation_outcomes().expect("source outcomes"));
     assert_eq!(reloaded.content_revision_now(), whole.content_revision_now(), "the retained reload names the revision a whole load names");
     drop(job);
-    original_caller.finish();
+    probe.release();
     close_reload_counted_store(&mut reloaded);
     close_reload_counted_store(&mut whole);
     close_reload_counted_store(&mut source);

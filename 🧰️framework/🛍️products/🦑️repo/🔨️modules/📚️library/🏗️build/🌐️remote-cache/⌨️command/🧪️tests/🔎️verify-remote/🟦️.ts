@@ -57,10 +57,10 @@ test("the report reads in English and German, with the damaged examples and the 
 test("the command exits 1 on damage without --repair, 0 with it and when clean, 130 when cancelled, and prints the JSON report with --json",async()=>{
  const {directory,context}=await world(),lines:string[]=[];
  const run=(args:readonly string[],cancelled=false)=>runCacheLedgerCommandV1(["verify","--remote",...args],{workspace:"/w",environment:{SEMIO_LANGUAGE:"en"},write:line=>lines.push(line),verifyRemote:async control=>{const report=await verifyRemoteCacheV1({...context,signal:cancelled?AbortSignal.abort():context.signal},{repair:control.repair,directory});return {report,text:language=>remoteCacheVerifyTextV1(language,report)};}},ports());
- expect(await run(["--lang=en"])).toBe(1);expect(lines.at(-1)).toMatch(/^damaged: /u);expect(lines.some(line=>line.startsWith("intact 1, partial 1, dangling 1, repaired 0"))).toBe(true);
- lines.length=0;expect(await run(["--lang=de"])).toBe(1);expect(lines[1]).toBe("intakt 1, teilweise 1, hängend 1, repariert 0.");
+ expect(await run(["--language=en"])).toBe(1);expect(lines.at(-1)).toMatch(/^damaged: /u);expect(lines.some(line=>line.startsWith("intact 1, partial 1, dangling 1, repaired 0"))).toBe(true);
+ lines.length=0;expect(await run(["--language=de"])).toBe(1);expect(lines[1]).toBe("intakt 1, teilweise 1, hängend 1, repariert 0.");
  lines.length=0;expect(await run(["--json"])).toBe(1);expect(JSON.parse(lines.join("\n"))).toMatchObject({version:1,checked:3,partial:1,dangling:1});
- lines.length=0;expect(await run(["--repair","--lang=en"])).toBe(0);expect(lines.some(line=>line.startsWith("intact 1, partial 1, dangling 1, repaired 2"))).toBe(true);
- lines.length=0;expect(await run(["--lang=en"])).toBe(0);expect(lines.some(line=>line.startsWith("intact 1, partial 0, dangling 0, repaired 0"))).toBe(true);
- expect(await run(["--lang=en"],true)).toBe(130);
+ lines.length=0;expect(await run(["--repair","--language=en"])).toBe(0);expect(lines.some(line=>line.startsWith("intact 1, partial 1, dangling 1, repaired 2"))).toBe(true);
+ lines.length=0;expect(await run(["--language=en"])).toBe(0);expect(lines.some(line=>line.startsWith("intact 1, partial 0, dangling 0, repaired 0"))).toBe(true);
+ expect(await run(["--language=en"],true)).toBe(130);
 });

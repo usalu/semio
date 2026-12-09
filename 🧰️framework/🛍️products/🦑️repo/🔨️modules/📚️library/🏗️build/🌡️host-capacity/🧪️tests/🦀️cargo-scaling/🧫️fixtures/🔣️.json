@@ -1,7 +1,7 @@
 {
  "host": {"totalMegabytes": 16384, "availableMegabytes": 7000, "cores": 10},
  "fleetControlMegabytes": 1024,
- "fleetAvailableMegabytes": 3800,
+ "fleetAvailableMegabytes": 4400,
  "fleetParentGrants": [
   {"megabytes":1024,"retained":true,"admitted":true,"inherited":true},
   {"megabytes":1024,"retained":false,"admitted":true,"inherited":false},
@@ -25,10 +25,11 @@
   {"name": "admits a pinned fleet command with only orchestration room", "parallelismArgs": ["--offload=pin:test-worker", "--parallelism", "1"], "localParallelism": 1}
  ],
  "queuedFleetRuns": [
-  {"name": "hands a queued Cargo command to the fleet once the door refuses and the fleet has headroom", "hostAvailableMegabytes": 3800, "outcome": "fleet", "probeQueueLengths": [0]},
-  {"name": "explicit distribution overrides the ambient never mode", "hostAvailableMegabytes": 3800, "outcome": "fleet", "probeQueueLengths": [0], "offloadMode": "distribute", "ambientOffloadMode": "never"},
+  {"name": "hands a queued Cargo command to the fleet once the door refuses and the fleet has headroom", "hostAvailableMegabytes": 4400, "outcome": "fleet", "probeQueueLengths": [0]},
+  {"name": "explicit distribution overrides the ambient never mode", "hostAvailableMegabytes": 4400, "outcome": "fleet", "probeQueueLengths": [0], "offloadMode": "distribute", "ambientOffloadMode": "never"},
   {"name": "retains cancellation while the fleet table is being read", "hostAvailableMegabytes": 2400, "outcome": "cancelled", "probeQueueLengths": [0]},
   {"name": "keeps an admitted local grant even when the fleet becomes eligible", "hostAvailableMegabytes": 2400, "outcome": "local", "probeQueueLengths": [0]},
   {"name": "keeps the explicit never mode local without probing fleet eligibility", "hostAvailableMegabytes": 2400, "outcome": "local", "probeQueueLengths": [], "offloadMode": "never", "ambientOffloadMode": "distribute"}
- ]
+ ],
+ "grantFloor": {"admittedUnits": 762, "admittedMegabytes": 1222, "grownUnits": 772, "grownMegabytes": 1233, "declaredFloorMegabytes": 1024, "refusedExit": 1, "refusalWhy": "small"}
 }

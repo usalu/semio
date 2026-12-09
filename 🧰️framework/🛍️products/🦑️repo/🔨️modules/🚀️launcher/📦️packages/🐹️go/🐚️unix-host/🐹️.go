@@ -84,4 +84,12 @@ func systemLanguages(locale OsLocale) []string {
 	return tags
 }
 
+// 🫥️childWindowFlags reads the process attributes of a prepared command; Unix children never carry any.
+func childWindowFlags(command *exec.Cmd) (bool, bool, uint32) {
+	return command.SysProcAttr != nil, false, 0
+}
+
+// 📐️jobLayout is empty: a POSIX launcher needs no job object.
+func jobLayout() []uintptr { return nil }
+
 // #endregion 🐚️Host

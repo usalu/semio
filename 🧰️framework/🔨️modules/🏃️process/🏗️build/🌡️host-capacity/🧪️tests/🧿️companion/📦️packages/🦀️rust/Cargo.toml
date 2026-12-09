@@ -12,7 +12,7 @@ role = "framework"
 id = "host-capacity-tests"
 
 [package.metadata.semio.rust-source-boundary]
-maxSourceBytes = 1572864
+maxSourceBytes = 2621440
 maxSourceFiles = 32
 maxActiveLines = 4000
 

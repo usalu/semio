@@ -1,11 +1,13 @@
 import {spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
-import {dirname,extname,join,relative,resolve} from "node:path";
+import {dirname,extname,isAbsolute,join,relative,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {TranspilerV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🔬️source/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {requireNativeStorageRootCapabilityV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
+import { errorTextsV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1.seal,digestPattern=new RegExp(`^[0-9a-f]{${policy.digestCharacters}}$`,"u");
 const loaders:Readonly<Record<string,"ts"|"tsx"|"js"|"jsx">>=Object.freeze({".ts":"ts",".mts":"ts",".cts":"ts",".tsx":"tsx",".js":"js",".mjs":"js",".cjs":"js",".jsx":"jsx"});
@@ -34,7 +36,7 @@ function captureV1(entries:readonly string[]):Map<string,Buffer>{
  while(pending.length){
   const path=pending.pop()!;if(files.has(path))continue;
   const data=readFileSync(path);files.set(path,data);bytes+=data.length;
-  if(files.size>policy.maximumFiles||bytes>policy.maximumBytes)throw Error(`the module set exceeds ${policy.maximumFiles} files or ${policy.maximumBytes} bytes`);
+  if(files.size>policy.maximumFiles||bytes>policy.maximumBytes)throw refuseCachingV1("invalid","cargo.the-module-set-exceeds-files-or-bytes",{maximumFiles:String(policy.maximumFiles),maximumBytes:String(policy.maximumBytes)});
   const loader=loaders[extname(path)];if(!loader)continue;
   const text=data.toString("utf8");
   let scanner=scanners.get(loader);
@@ -43,7 +45,7 @@ function captureV1(entries:readonly string[]):Map<string,Buffer>{
   try{imports=scanner.scanImports(text.replace(/^#![^\r\n]*/u,""));}
   catch(error){
    const rows=sealSyntaxRowsV1(new Map([[path,data]]));
-   throw new SealScanErrorV1(rows.length?rows:[{path,line:0,column:0,message:String((error as Error).message)}]);
+   throw new SealScanErrorV1(rows.length?rows:[{path,line:0,column:0,message:errorTextsV1(error)}]);
   }
   for(const record of imports){
    if(record.kind==="import-statement"&&(record.path.startsWith("./")||record.path.startsWith("../")))pending.push(resolve(dirname(path),record.path));
@@ -93,9 +95,15 @@ function readLeasesV1(store:string,digest:string):LeaseRowV1[]{
  }
  return rows;
 }
+/** 🧷️ The store of sealed snapshots below a cache root. A root that is relative (it would resolve against whatever the working directory is) or a source checkout (marked by `.git` or `.cargo/config.toml`) is a programming error and throws, so a launcher with an empty or unset cache root never litters the shared source tree with `units/sealed`. */
+export function sealStoreV1(root:string):string{
+ const refusal=!isAbsolute(root)?"relative":existsSync(join(root,".git"))||existsSync(join(root,".cargo","config.toml"))?"checkout":undefined;
+ if(refusal!==undefined)throw refuseCachingV1("failed","cargo.seal-root-is-no-cache-directory",{root:JSON.stringify(root),refusal});
+ return join(root,policy.directory);
+}
 /** 🔒️ A sealed snapshot a running build uses: a lease file of the process (`<store>/.leases/<digest>/<pid>.json`) that {@link sealModulesV1} never lets the collector retire while the process lives and the lease is younger than `leaseMaximumMilliseconds`. A process keeps the newest `leasesPerOwner` of its leases (a resident launcher starts many builds over days). Answers the release. */
 export function leaseSealedV1(root:string,digest:string,options:Readonly<{pid?:number;nowMs?:number}>={}):Readonly<{digest:string;release:()=>void}>{
- const store=join(resolve(root),policy.directory),pid=options.pid??process.pid,nowMs=options.nowMs??Date.now(),directory=join(leasesOf(store),digest),file=join(directory,`${pid}.json`);
+ const store=sealStoreV1(root),pid=options.pid??process.pid,nowMs=options.nowMs??Date.now(),directory=join(leasesOf(store),digest),file=join(directory,`${pid}.json`);
  mkdirSync(directory,{recursive:true});
  const temporary=file+"."+randomBytes(4).toString("hex");writeFileSync(temporary,JSON.stringify({version:1,pid,atMs:nowMs}));renameSync(temporary,file);
  try{
@@ -146,7 +154,7 @@ function publishV1(store:string,pointer:string,files:ReadonlyMap<string,Buffer>,
   try{
    for(const row of rows){const target=join(stage,...row.path.split("/"));mkdirSync(dirname(target),{recursive:true});writeFileSync(target,row.bytes,{mode:0o444});}
    writeFileSync(join(stage,policy.marker),JSON.stringify({version:1,digest,entries:relativeEntries,files:rows.length}));
-   for(const entry of options.checked??[]){const failure=(options.boot??bootV1)(options.runtime??process.execPath,join(stage,...slashed(relative(root,entry)).split("/")));if(failure!==undefined)throw Error(`${relative(root,entry)} does not load: ${failure}`);}
+   for(const entry of options.checked??[]){const failure=(options.boot??bootV1)(options.runtime??process.execPath,join(stage,...slashed(relative(root,entry)).split("/")));if(failure!==undefined)throw refuseCachingV1("invalid","cargo.does-not-load",{relative:String(relative(root,entry)),failure:String(failure)});}
    try{renameSync(stage,directory);fresh=true;}catch(error){if(!completeV1(directory))throw error;}
   }finally{rmSync(stage,{recursive:true,force:true});}
  }
@@ -155,11 +163,12 @@ function publishV1(store:string,pointer:string,files:ReadonlyMap<string,Buffer>,
  return Object.freeze({digest,directory,entries:Object.freeze(relativeEntries.map(entry=>join(directory,...entry.split("/")))),files:rows.length,fresh,stale:Object.freeze([]),removed:Object.freeze(collectV1(store,digest,nowMs,options.alive??processAliveV1))});
 }
 
+/** 🕰️ The last good snapshot serves a half-finished edit only while it was sealed within `lastGoodMaximumMilliseconds` (judged by its marker, which no later use touches): an older one would pin every build, and the compiler wrapper and target recipe named after it, to tooling that a long-finished edit has replaced. */
 function lastGoodV1(store:string,pointer:string,stale:readonly SealBlockV1[],nowMs:number):SealedModulesV1|undefined{
  try{
   const value=JSON.parse(readFileSync(pointer,"utf8")) as{digest?:unknown;entries?:unknown};
   if(typeof value.digest!=="string"||!digestPattern.test(value.digest)||!Array.isArray(value.entries)||!value.entries.every(entry=>typeof entry==="string"))return undefined;
-  const directory=join(store,value.digest);if(!completeV1(directory))return undefined;
+  const directory=join(store,value.digest);if(!completeV1(directory)||nowMs-statSync(join(directory,policy.marker)).mtimeMs>policy.lastGoodMaximumMilliseconds)return undefined;
   touch(directory,nowMs);
   return Object.freeze({digest:value.digest,directory,entries:Object.freeze((value.entries as string[]).map(entry=>join(directory,...entry.split("/")))),files:0,fresh:false,stale:Object.freeze([...stale]),removed:Object.freeze([])});
  }catch{return undefined;}
@@ -167,7 +176,7 @@ function lastGoodV1(store:string,pointer:string,stale:readonly SealBlockV1[],now
 
 /** 🏛️ Seals the module set the entries can run into `<root>/sealed/<digest>` and answers the sealed copies of the entries: a session that runs them never sees a later edit of the live files. A capture is accepted only when every file parses, the entries named by `checked` load from the staged copy and a second read finds the same bytes, so a half-finished edit is retried after `settleMilliseconds` (up to `attempts`) and never sealed; when no attempt succeeds the last good snapshot of these entries is served (`stale` names what blocked), and without one this throws with the first blocking place. Snapshots are published by one atomic rename; peers sealing the same bytes share one directory. @see ../🧬️schema/🔣️.json */
 function sealUnleasedV1(root:string,entries:readonly string[],options:SealOptionsV1):SealedModulesV1{
- const store=join(resolve(root),policy.directory),live=entries.map(entry=>resolve(entry)),pointer=join(store,policy.pointerPrefix+hash(live.join("\n")).slice(0,policy.digestCharacters)+".json"),nowMs=options.nowMs??Date.now();
+ const store=sealStoreV1(root),live=entries.map(entry=>resolve(entry)),pointer=join(store,policy.pointerPrefix+hash(live.join("\n")).slice(0,policy.digestCharacters)+".json"),nowMs=options.nowMs??Date.now();
  const attempts=options.attempts??policy.attempts,sleep=options.sleep??sleepSyncV1,parse=options.parse??sealSyntaxRowsV1;
  let blocked:readonly SealBlockV1[]=[];
  mkdirSync(store,{recursive:true});
@@ -178,10 +187,24 @@ function sealUnleasedV1(root:string,entries:readonly string[],options:SealOption
    if(rows.length){blocked=rows;continue;}
    if(!same(first,captureV1(live))){blocked=[{path:"",line:0,column:0,message:"the files changed while they were read"}];continue;}
    return publishV1(store,pointer,first,live,options,nowMs);
-  }catch(error){blocked=error instanceof SealScanErrorV1?error.rows:[{path:"",line:0,column:0,message:String((error as Error).message).replace(/\s+/gu," ").trim().slice(0,300)}];}
+  }catch(error){blocked=error instanceof SealScanErrorV1?error.rows:[{path:"",line:0,column:0,message:errorTextsV1(error).replace(/\s+/gu," ").trim().slice(0,300)}];}
  }
  const last=lastGoodV1(store,pointer,blocked,nowMs);if(last)return last;
- const first=blocked[0]!;throw Error(`no sealed snapshot of the tooling could be made after ${attempts} attempt(s): ${first.path?`${first.path}:${first.line}:${first.column} `:""}${first.message}`);
+ const first=blocked[0]!;throw refuseCachingV1("failed","cargo.no-sealed-snapshot-of-the-tooling-could",{attempts:String(attempts),value:String(first.path?`${first.path}:${first.line}:${first.column} `:""),message:String(first.message)});
+}
+
+/** 🪢️ The digest that has replaced the sealed snapshot `own` for the same entries, or `undefined` while `own` is still the newest: a long-lived process that runs from a snapshot (the garbage-collection watcher) ends when this answers, so a fresh process starts on the current tooling and no old code keeps serving beside it. */
+export function supersedingSealV1(root:string,own:string):string|undefined{
+ const store=sealStoreV1(root);
+ try{
+  const read=(digest:string)=>{const marker=join(store,digest,policy.marker);return{entries:JSON.stringify((JSON.parse(readFileSync(marker,"utf8")) as{entries:unknown}).entries),at:statSync(marker).mtimeMs};};
+  const mine=read(own);let best:{digest:string;at:number}|undefined;
+  for(const name of readdirSync(store)){
+   if(name===own||!digestPattern.test(name))continue;
+   try{const row=read(name);if(row.entries===mine.entries&&row.at>mine.at&&(!best||row.at>best.at))best={digest:name,at:row.at};}catch{}
+  }
+  return best?.digest;
+ }catch{return undefined;}
 }
 
 /** 🏛️ {@link sealUnleasedV1} plus the lease of a build that uses the snapshot: with `options.lease` the sealed directory is leased for that process (default: this one) before it is returned, so the collector of a peer never retires it while the build runs, and a directory a peer retired between the publish and the lease is sealed once more. */

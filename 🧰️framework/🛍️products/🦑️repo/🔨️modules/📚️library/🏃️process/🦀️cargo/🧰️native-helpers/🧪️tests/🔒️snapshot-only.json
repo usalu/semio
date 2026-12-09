@@ -1,0 +1,30 @@
+{
+ "version":1,
+ "files":{
+  "origin":{"🧰️framework/Cargo.toml":"[workspace]\nmembers=[\"live\"]\n"},
+  "snapshot":{"🧰️framework/Cargo.toml":"[workspace]\nmembers=[\"cut\"]\n"}
+ },
+ "arguments":["build","--manifest-path","🧰️framework/Cargo.toml"],
+ "options":{
+  "snapshot-only":{"sourceRoot":"snapshot"},
+  "live-origin":{"sourceRoot":"snapshot","liveSourceOrigin":true},
+  "plain":{},
+  "same-root":{"sourceRoot":"origin"}
+ },
+ "binding":["snapshot-only"],
+ "unbound":["live-origin","plain","same-root"],
+ "refusals":[
+  {"kind":"scheduler-cwd","root":"origin","path":"","name":"scheduler cwd in the origin"},
+  {"kind":"scheduler-manifest","root":"origin","path":"🧰️framework/Cargo.toml","name":"scheduler manifest of the origin"},
+  {"kind":"preparation-root","root":"origin","path":"","name":"preparation root in the origin"},
+  {"kind":"preparation-manifest","root":"origin","path":"🧰️framework/Cargo.toml","name":"preparation manifest of the origin"},
+  {"kind":"observation-anchor","root":"origin","path":"🧰️framework/Cargo.toml","name":"observation anchor in the origin"},
+  {"kind":"observation-anchor","root":"snapshot","path":"../escape/Cargo.toml","name":"observation anchor escaping the snapshot"}
+ ],
+ "admissions":[
+  {"kind":"scheduler-cwd","root":"snapshot","path":""},
+  {"kind":"scheduler-manifest","root":"snapshot","path":"🧰️framework/Cargo.toml"},
+  {"kind":"preparation-manifest","root":"snapshot","path":"🧰️framework/Cargo.toml"},
+  {"kind":"observation-anchor","root":"snapshot","path":"🧰️framework/Cargo.toml"}
+ ]
+}

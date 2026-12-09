@@ -6,7 +6,7 @@ import { isMainModuleV1 } from "../../../../../../📦️packages/🟦️typescr
 import {resolveLanguageV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {CATALOG_LANGUAGES_V1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
-const usage=`Usage: bun script.ts <command> [--lang en|de] ...
+const usage=`Usage: bun script.ts <command> [--language en|de] ...
   cache-directory --status <file>
   cache-delta  --tool ${buildBackendAlternationV1()} --before <file> --after <file> [--label <text>]
   proof        --tool ${buildBackendAlternationV1()} --status0 <file> --status1 <file> --status2 <file> --log1 <file> --log2 <file>
@@ -53,7 +53,7 @@ function xmlFiles(directory:string):string[]{
 }
 
 function run(command:string,values:Map<string,string>,environment:Readonly<Record<string,string|undefined>>):{text:string;ok:boolean}{
- const flag=values.get("lang"),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,flag===undefined?[]:["--lang",flag],environment).language;
+ const flag=values.get("lang"),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,flag===undefined?[]:["--language",flag],environment).language;
  if(command==="cache-directory"){
   const status=readCiCacheStatusV1(read(need(values,"status")));
   return {text:`${status.available&&status.directory!==null?status.directory:""}\n`,ok:true};

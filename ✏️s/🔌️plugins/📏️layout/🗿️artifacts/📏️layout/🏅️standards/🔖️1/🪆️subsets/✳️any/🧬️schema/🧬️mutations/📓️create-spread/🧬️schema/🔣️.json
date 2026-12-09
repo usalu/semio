@@ -9,14 +9,102 @@
   ],
   "properties": {
     "spread": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/artifact.json#/$defs/Spread"
+      "$ref": "#/$defs/Spread",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Spread",
+          "de": "Druckbogen"
+        },
+        "group": "record",
+        "order": 10
+      }
     },
     "index": {
       "type": [
         "integer",
         "null"
       ],
-      "minimum": 0
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Index",
+          "de": "Index"
+        },
+        "description": {
+          "en": "Position in the list; empty appends at the end.",
+          "de": "Position in der Liste; leer hängt am Ende an."
+        },
+        "step": 1,
+        "precision": 0,
+        "group": "order",
+        "order": 20
+      }
+    }
+  },
+  "$defs": {
+    "Spread": {
+      "title": "Spread",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "pageIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "ID",
+              "de": "ID"
+            },
+            "description": {
+              "en": "Unique id of the spread.",
+              "de": "Eindeutige ID des Druckbogens."
+            },
+            "group": "identity",
+            "order": 10
+          }
+        },
+        "name": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Name",
+              "de": "Name"
+            },
+            "group": "identity",
+            "order": 20
+          }
+        },
+        "pageIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Pages",
+              "de": "Seiten"
+            },
+            "ref": {
+              "kind": "page"
+            },
+            "group": "content",
+            "order": 30
+          }
+        }
+      }
     }
   }
 }

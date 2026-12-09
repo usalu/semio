@@ -96,6 +96,7 @@ pub struct EvaluationSession<S: UnitSource> {
     graph: EntityGraph,
     memo: HashMap<UnitId, (u64, Vec<CheckResult>)>,
     stale: HashSet<UnitId>,
+    foreign_baseline: bool,
     handle: CancelHandle,
     report: Arc<CheckReport>,
     merged: u64,
@@ -116,6 +117,7 @@ impl<S: UnitSource> EvaluationSession<S> {
             graph: EntityGraph::default(),
             memo: HashMap::new(),
             stale: HashSet::new(),
+            foreign_baseline: false,
             handle: CancelHandle::default(),
             report: Arc::new(CheckReport::default()),
             merged: 0,
@@ -189,22 +191,29 @@ impl<S: UnitSource> EvaluationSession<S> {
         self.stale.contains(id)
     }
 
-    /// 📥️ Adopts the mutated document, supersedes any in-flight run (latest wins) and returns the plan for the changed set.
+    /// 📥️ Adopts the mutated document, supersedes any in-flight run (latest wins) and returns the plan for the changed set. `changed` is relative to the session's last-settled document and is trusted (only the planned units are hash-checked, so a keystroke costs the changed units, not all of them); after `mark_foreign_baseline` the one next update sweeps every unit by read hash instead, so a changed set relative to another caller's previous document never serves a stale unit.
     pub fn update(&mut self, document: S::Document, changed: &ChangedSet, focus: &[EntityRef]) -> Plan {
         let token = self.handle.supersede();
         self.serial += 1;
         self.in_flight = false;
         self.document = document;
         self.rebuild();
-        let plan = self.plan(changed, focus, token);
-        for planned in &plan.units {
-            let unit = &self.units[planned.index];
+        let plan = self.plan(changed, focus, token.clone());
+        let sweep = std::mem::take(&mut self.foreign_baseline);
+        let indexes: Vec<usize> = if sweep { (0..self.units.len()).collect() } else { plan.units.iter().map(|planned| planned.index).collect() };
+        for index in indexes {
+            let unit = &self.units[index];
             let hash = self.hashes.of(&self.value, &unit.reads);
             if self.memo.get(&unit.id).is_none_or(|(known, _)| *known != hash) {
                 self.stale.insert(unit.id.clone());
             }
         }
-        plan
+        if sweep { self.plan(changed, focus, token) } else { plan }
+    }
+
+    /// 🏷️ Records that the session document was swapped for one the caller's next changed set is not relative to (a `report_for` of another document): the next `update` rehashes every unit instead of trusting `changed`.
+    pub fn mark_foreign_baseline(&mut self) {
+        self.foreign_baseline = true;
     }
 
     /// 🗺️ Plans without adopting a new document (initial full run: `ChangedSet::all()`).
@@ -385,7 +394,7 @@ impl Worker {
 }
 
 /// 🪢️ Single evaluation path shared by editor and viewer: every read of a document goes through `report_for`, which re-evaluates incrementally when the retained session is behind, so no manual evaluate step exists.
-pub struct SharedEvaluation<S: UnitSource>(std::sync::Mutex<EvaluationSession<S>>, std::sync::Mutex<Option<Stepping>>);
+pub struct SharedEvaluation<S: UnitSource>(std::sync::Mutex<EvaluationSession<S>>, std::sync::Mutex<Option<Stepping>>, CancelHandle);
 
 /// 🪜️ The retained plan and cursor of a cooperative background run on a thread-less target.
 struct Stepping {
@@ -399,7 +408,9 @@ where
     S::Document: PartialEq,
 {
     pub fn new(document: S::Document) -> Self {
-        Self(std::sync::Mutex::new(EvaluationSession::open(document)), std::sync::Mutex::new(None))
+        let session = EvaluationSession::open(document);
+        let handle = session.cancel_handle();
+        Self(std::sync::Mutex::new(session), std::sync::Mutex::new(None), handle)
     }
 
     fn settle(session: &mut EvaluationSession<S>, plan: &Plan) -> Arc<CheckReport> {
@@ -407,22 +418,25 @@ where
         session.shared_report()
     }
 
-    /// ✍️ Committed edit: supersedes in-flight work, re-runs only the affected units and returns the settled report.
-    pub fn commit(&self, document: S::Document, changed: &ChangedSet, focus: &[EntityRef]) -> Arc<CheckReport> {
+    /// ✍️ Committed edit: supersedes in-flight work, re-runs only the affected units under the caller's own `token` (the shared cancel handle cannot truncate it; cancelling `token` stops it and leaves the unfinished units stale) and returns the report.
+    pub fn commit(&self, document: S::Document, changed: &ChangedSet, focus: &[EntityRef], token: &CancelToken) -> Arc<CheckReport> {
         let mut session = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let plan = session.update(document, changed, focus);
+        let mut plan = session.update(document, changed, focus);
+        plan.token = token.clone();
         Self::settle(&mut session, &plan)
     }
 
-    /// 🖼️ Report for exactly `document`: served from the memo when the session is current, otherwise caught up with a full-change plan whose unchanged units are skipped by read hash.
-    pub fn report_for(&self, document: &S::Document) -> Arc<CheckReport> {
+    /// 🖼️ Report for exactly `document`: served from the memo when the session is current, otherwise caught up with a full-change plan whose unchanged units are skipped by read hash. It runs under the caller's own `token` (`CancelToken::never()` only where nothing can cancel, such as a test), so cancelling that token stops it and leaves the unfinished units stale, while a `cancel` of the shared handle (the live paint, another window) never reaches it.
+    pub fn report_for(&self, document: &S::Document, token: &CancelToken) -> Arc<CheckReport> {
         let mut session = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let plan = if session.document() == document {
-            let token = session.token();
-            session.plan(&ChangedSet::default(), &[], token)
+        let mut plan = if session.document() == document {
+            session.plan(&ChangedSet::default(), &[], token.clone())
         } else {
-            session.update(document.clone(), &ChangedSet::all(), &[])
+            let plan = session.update(document.clone(), &ChangedSet::all(), &[]);
+            session.mark_foreign_baseline();
+            plan
         };
+        plan.token = token.clone();
         Self::settle(&mut session, &plan)
     }
 
@@ -549,8 +563,14 @@ where
         self.lock().is_settled()
     }
 
+    /// 💤️ Whether no evaluation holds the session right now.
+    pub fn is_idle(&self) -> bool {
+        self.0.try_lock().is_ok()
+    }
+
+    /// 🛑️ The cancel handle of the session, read without the session lock: a cancel never waits behind the evaluation it is meant to stop.
     pub fn cancel_handle(&self) -> CancelHandle {
-        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_handle()
+        self.2.clone()
     }
 
     /// 📊️ Progress of the latest run, for the transient lane.
@@ -561,5 +581,143 @@ where
     /// 🔢️ Number of unit runs the session has finished.
     pub fn revision(&self) -> u64 {
         self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).revision()
+    }
+}
+
+
+/// 🪪️ Who asks for a live evaluation and how it can be stopped: the `owner` (the framework window id of a paint, a reserved `instance:` key where no window exists) leases its own retained session, and `token` stops that request alone.
+#[derive(Clone, Debug)]
+pub struct LiveRequest {
+    owner: Arc<str>,
+    token: CancelToken,
+}
+
+impl LiveRequest {
+    /// 🔑️ Prefix of the owner of work that belongs to no window (history, tools, commands).
+    pub const INSTANCE_PREFIX: &'static str = "instance:";
+
+    pub fn new(owner: impl AsRef<str>, token: CancelToken) -> Self {
+        Self { owner: Arc::from(owner.as_ref()), token }
+    }
+
+    /// 🪟️ The request of a paint of the window `window_id` (the panel when it has none); a paint is bounded by its budget and superseded through [`LiveRequest::owner`], so its token never cancels.
+    pub fn painting(window_id: Option<&str>) -> Self {
+        Self::new(window_id.map_or_else(|| "panel".to_owned(), |id| format!("window:{id}")), CancelToken::never())
+    }
+
+    /// 🧵️ The label of the calling thread (its name, else its id): the window id of a headless caller, such as a test, that owns its evaluation by thread.
+    pub fn thread_label() -> String {
+        let thread = std::thread::current();
+        thread.name().map_or_else(|| format!("{:?}", thread.id()), str::to_owned)
+    }
+
+    /// 🧵️ The request of a paint owned by the calling thread (see [`LiveRequest::thread_label`]), so headless callers running in parallel never share a session.
+    pub fn of_thread(token: CancelToken) -> Self {
+        Self::new(format!("window:{}", Self::thread_label()), token)
+    }
+
+    /// 🧷️ The request of work that belongs to no window.
+    pub fn instance(token: CancelToken) -> Self {
+        Self::new(format!("{}main", Self::INSTANCE_PREFIX), token)
+    }
+
+    pub fn owner(&self) -> &str {
+        &self.owner
+    }
+
+    pub fn token(&self) -> &CancelToken {
+        &self.token
+    }
+
+    /// 🪞️ The same owner under another token.
+    pub fn with_token(&self, token: CancelToken) -> Self {
+        Self { owner: self.owner.clone(), token }
+    }
+}
+
+struct OwnedSession<S: UnitSource> {
+    owner: Arc<str>,
+    session: Arc<SharedEvaluation<S>>,
+    used: u64,
+}
+
+/// 🏊️ The retained sessions of one family, one per owner: a window leases its own session by its owner key, never by comparing documents, so two windows never evict each other and a long evaluation of one holds only its own session. The pool is bounded by [`SessionPool::MAX_OWNERS`]: past it the least recently used idle owner is dropped (a closing window drops its own through [`SessionPool::retire`]).
+pub struct SessionPool<S: UnitSource> {
+    owners: std::sync::Mutex<Vec<OwnedSession<S>>>,
+    clock: AtomicU64,
+}
+
+impl<S: UnitSource> SessionPool<S>
+where
+    S::Document: PartialEq,
+{
+    /// 🔢️ Owners kept at once.
+    pub const MAX_OWNERS: usize = 16;
+
+    pub fn new() -> Self {
+        Self { owners: std::sync::Mutex::new(Vec::new()), clock: AtomicU64::new(0) }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Vec<OwnedSession<S>>> {
+        self.owners.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// 🎫️ The session of `owner`, opened on `fresh` when the owner is new.
+    pub fn session_of(&self, owner: &str, fresh: impl FnOnce() -> S::Document) -> Arc<SharedEvaluation<S>> {
+        let used = self.clock.fetch_add(1, Ordering::Relaxed);
+        let mut owners = self.lock();
+        if let Some(known) = owners.iter_mut().find(|known| &*known.owner == owner) {
+            known.used = used;
+            return known.session.clone();
+        }
+        if owners.len() >= Self::MAX_OWNERS {
+            if let Some(oldest) = owners.iter().enumerate().filter(|(_, known)| known.session.is_idle()).min_by_key(|(_, known)| known.used).map(|(index, _)| index) {
+                owners.swap_remove(oldest).session.cancel_handle().cancel();
+            }
+        }
+        let session = Arc::new(SharedEvaluation::new(fresh()));
+        owners.push(OwnedSession { owner: Arc::from(owner), session: session.clone(), used });
+        session
+    }
+
+    /// 👀️ The session of `owner` if it has one; the document-less reads (`report_now`, `settled`, `progress`) never open a session.
+    pub fn peek(&self, owner: &str) -> Option<Arc<SharedEvaluation<S>>> {
+        self.lock().iter().find(|known| &*known.owner == owner).map(|known| known.session.clone())
+    }
+
+    /// 🛑️ Cancels the background work of `owner` alone.
+    pub fn cancel(&self, owner: &str) {
+        if let Some(session) = self.peek(owner) {
+            session.cancel_handle().cancel();
+        }
+    }
+
+    /// 🚪️ Drops the session of a closed window and stops its work.
+    pub fn retire(&self, owner: &str) {
+        let dropped = {
+            let mut owners = self.lock();
+            owners.iter().position(|known| &*known.owner == owner).map(|index| owners.swap_remove(index))
+        };
+        if let Some(known) = dropped {
+            known.session.cancel_handle().cancel();
+        }
+    }
+
+    /// 🔢️ Owners holding a session.
+    pub fn len(&self) -> usize {
+        self.lock().len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.lock().is_empty()
+    }
+}
+
+impl<S: UnitSource> Default for SessionPool<S>
+where
+    S::Document: PartialEq,
+{
+    fn default() -> Self {
+        Self::new()
     }
 }

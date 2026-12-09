@@ -17,13 +17,13 @@ test("the managed Nx generation store follows the declared machine state directo
  expect(withState(state,()=>classifyManagedNxActivationLinkV1(root,join(generations,digest),"posix"))).toBe("owned");
  expect(withState(state,()=>readManagedNxActivationTargetV1(root,join(generations,digest),"posix"))).toBe(join(generations,digest));
  expect(withState(state,()=>classifyManagedNxActivationLinkV1(root,join(inCheckout,digest),"posix"))).toBe("relocated");
- expect(()=>withState(state,()=>readManagedNxActivationTargetV1(root,join(inCheckout,digest),"posix"))).toThrow("Exact canonical managed Nx generation target");
- expect(()=>withState(state,()=>classifyManagedNxActivationLinkV1(root,join("/elsewhere","nx",digest),"posix"))).toThrow("Exact canonical managed Nx generation target");
+ expect(()=>withState(state,()=>readManagedNxActivationTargetV1(root,join(inCheckout,digest),"posix"))).toThrow("exact-canonical-managed-nx-generation-target-required");
+ expect(()=>withState(state,()=>classifyManagedNxActivationLinkV1(root,join("/elsewhere","nx",digest),"posix"))).toThrow("exact-canonical-managed-nx-generation-target-required");
 });
 
 test("without a declared state the store is the checkout's, as before, and the windows spelling ignores the declaration",()=>{
  expect(withState(undefined,()=>classifyManagedNxActivationLinkV1(root,join(inCheckout,digest),"posix"))).toBe("owned");
- expect(()=>withState(undefined,()=>classifyManagedNxActivationLinkV1(root,join(generations,digest),"posix"))).toThrow("Exact canonical managed Nx generation target");
+ expect(()=>withState(undefined,()=>classifyManagedNxActivationLinkV1(root,join(generations,digest),"posix"))).toThrow("exact-canonical-managed-nx-generation-target-required");
  const windows=`C:\\work\\checkout\\.cache\\b\\t\\m\\nx\\${digest}`;
  expect(withState("/work/state",()=>classifyManagedNxActivationLinkV1("C:\\work\\checkout",windows,"windows"))).toBe("owned");
 });

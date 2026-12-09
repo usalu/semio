@@ -28,15 +28,15 @@
             let demand = app.ladder_ref().retained_fields_close_demand(page).expect("quoted retained field demand");
             let grant = fixture_close_grant(demand);
             let starved = store::RetainedCloneGrant { maximum_items: 0, ..grant };
-            assert_eq!(app.ladder_ctx().retained_fields_close_step(starved).expect("unfunded retained field turn yields").progress(), store::RetainedCloneProgress::default());
-            let progress = app.ladder_ctx().retained_fields_close_step(grant).expect("retained field turn").progress();
+            assert_eq!(closed(starved, |effect| app.ladder_ctx().retained_fields_close_step(effect)).expect("unfunded retained field turn yields").progress(), store::RetainedCloneProgress::default());
+            let progress = closed(grant, |effect| app.ladder_ctx().retained_fields_close_step(effect)).expect("retained field turn").progress();
             assert!(progress.fits(grant), "retained field receipt {progress:?} exceeds its exact grant {grant:?}");
             assert_ne!(progress, store::RetainedCloneProgress::default(), "a funded retained field turn must move one owner");
             turns += 1;
         }
         assert!(turns != 0, "the warmed projection cache and history view are retained fields the rung must release");
         assert!(app.ladder_ref().retained_fields_own_terminal_is_empty());
-        assert!(matches!(app.ladder_ctx().retained_fields_close_step(semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close).expect("repeated terminal turn"), store::RetainedCloneStep::Complete(progress) if progress == store::RetainedCloneProgress::default()));
+        assert!(matches!(closed(semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close, |effect| app.ladder_ctx().retained_fields_close_step(effect)).expect("repeated terminal turn"), store::RetainedCloneStep::Complete(progress) if progress == store::RetainedCloneProgress::default()));
         artifact_app_laws::close_registered_fixture_app(&mut app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),cx).expect("original contract fixture paid terminal close");
     
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
@@ -48,18 +48,18 @@
         for (letter, length) in [("x", ARTIFACT_OUTPUT_CHUNK_BYTES), ("y", ARTIFACT_OUTPUT_CHUNK_BYTES + 1)] {
             let mut registry = AppActionRegistry::test_with_controller_id(letter.repeat(length));
             let detach = fixture_close_grant(registry.retirement_demands());
-            assert_eq!(registry.close_step(detach).expect("row detaches"), RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, ..Default::default() }), "the row detaches whole");
+            assert_eq!(closed(detach, |effect| registry.close_step(effect)).expect("row detaches"), RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, ..Default::default() }), "the row detaches whole");
             let quote = registry.retirement_demands();
             assert!(quote.release_bytes >= length, "the detached identifier is quoted as one whole release");
             let exact = fixture_close_grant(quote);
             let starved = RetainedCloneGrant { maximum_release_bytes: quote.release_bytes - 1, ..exact };
-            assert_eq!(registry.close_step(starved).expect("starved release yields"), RetainedCloneStep::Progress(RetainedCloneProgress::default()), "a release grant below the quote yields instead of refusing");
+            assert_eq!(closed(starved, |effect| registry.close_step(effect)).expect("starved release yields"), RetainedCloneStep::Progress(RetainedCloneProgress::default()), "a release grant below the quote yields instead of refusing");
             assert!(!registry.terminal_is_empty(), "the unreleased allocation stays retained until its own whole grant");
-            assert_eq!(registry.close_step(exact).expect("exact release"), RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: quote.release_bytes, ..Default::default() }), "a grant at the quote retires the identifier in one whole release");
+            assert_eq!(closed(exact, |effect| registry.close_step(effect)).expect("exact release"), RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: quote.release_bytes, ..Default::default() }), "a grant at the quote retires the identifier in one whole release");
             assert!(registry.terminal_is_empty());
             let terminal = fixture_close_grant(registry.retirement_demands());
-            assert_eq!(registry.close_step(terminal).expect("terminal"), RetainedCloneStep::Complete(RetainedCloneProgress::default()));
-            assert_eq!(registry.close_step(terminal).expect("repeated terminal"), RetainedCloneStep::Complete(RetainedCloneProgress::default()), "repeated close is idempotent after interruption and resume");
+            assert_eq!(closed(terminal, |effect| registry.close_step(effect)).expect("terminal"), RetainedCloneStep::Complete(RetainedCloneProgress::default()));
+            assert_eq!(closed(terminal, |effect| registry.close_step(effect)).expect("repeated terminal"), RetainedCloneStep::Complete(RetainedCloneProgress::default()), "repeated close is idempotent after interruption and resume");
         }
     }
 
@@ -77,8 +77,8 @@
 
         let mut app = unproved_contract_app(mounted_policy, &mut identity).await;
         assert!(!app.tools.test_registered_tool_keys().iter().any(|key| key.1 == "watchdogOverrun"), "the unproved fixture registers no owned factory for this verb");
-        let error = app.dispatch_typed(TestCommand::WatchdogOverrun, &meta(), &mut identity, cx).await.expect_err("an unproved operation must fail before an over-budget reducer starts");
-        assert_eq!(error.code.0, "interactive-job.not-ui-safe", "a verb with no proof is a verb that was never migrated, and the backstop names the cause");
+        let error = artifact_app_laws::dispatch_fixture_action(&mut app, "watchdogOverrun", None, &meta(), &mut identity, cx, mounted_policy.maintenance).await.expect_err("an unproved operation must fail before an over-budget reducer starts");
+        assert!(error.diagnostic().starts_with("interactive-job.not-ui-safe"), "{}: a verb with no proof is a verb that was never migrated, and the backstop names the cause", error.diagnostic());
         assert_eq!(app.stores.test_snapshot().await.count, 0, "the over-budget reducer never started");
         artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy,cx).expect("original contract fixture paid terminal close");
 
@@ -116,18 +116,18 @@
         assert_eq!(app.app_id().await, TestApp::<false>::APP_ID);
         let TestRuntimeApps::Test(owner) = &mut app;
         semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(owner, mounted_policy);
-        assert_eq!(owner.store.local_actor_id(), &actor);
-        assert_eq!(owner.config_store.local_actor_id(), &actor);
-        assert_eq!(owner.draft_store.local_actor_id(), &actor);
-        assert_eq!(owner.interaction_store.local_actor_id(), &actor);
-        let roots = [owner.store.local_actor_id(), owner.config_store.local_actor_id(), owner.draft_store.local_actor_id(), owner.interaction_store.local_actor_id()];
+        assert_eq!(owner.stores.store.local_actor_id(), &actor);
+        assert_eq!(owner.stores.config_store.local_actor_id(), &actor);
+        assert_eq!(owner.stores.draft_store.local_actor_id(), &actor);
+        assert_eq!(owner.stores.interaction_store.local_actor_id(), &actor);
+        let roots = [owner.stores.store.local_actor_id(), owner.stores.config_store.local_actor_id(), owner.stores.draft_store.local_actor_id(), owner.stores.interaction_store.local_actor_id()];
         assert_eq!(serde_json::to_value(roots.map(|actor| actor.0.as_str())).expect("independent actor projection"), serde_json::json!([fixture["actors"]["opened"], fixture["actors"]["opened"], fixture["actors"]["opened"], fixture["actors"]["opened"]]));
-        let parent_id = owner.store.envelope().id.clone();
+        let parent_id = owner.stores.store.envelope().id.clone();
         let mut sibling = bundle.create_app(TestApp::<false>::APP_ID, actor.clone(), mounted_policy, &mut identity).expect("second registered app factory births").expect("second registered app");
         assert_eq!(sibling.app_id().await, TestApp::<false>::APP_ID);
         let TestRuntimeApps::Test(sibling_owner) = &mut sibling;
         semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(sibling_owner, mounted_policy);
-        let sibling_id = sibling_owner.store.envelope().id.clone();
+        let sibling_id = sibling_owner.stores.store.envelope().id.clone();
         let identity_law: serde_json::Value = serde_json::from_str(include_str!("🔣️identity.json")).expect("neutral parent identity law");
         assert_eq!(parent_id != sibling_id, identity_law["expectation"]["distinctParents"].as_bool().unwrap());
         assert_ne!(parent_id, TestApp::<false>::APP_ID);
@@ -135,9 +135,9 @@
         let independent_projection = serde_json::to_value((parent_id != sibling_id, sibling_owner.app.instance_id().await == TestApp::<false>::APP_ID, parent_id.len(), sibling_id.len())).expect("independent identity output projection");
         assert_eq!(independent_projection, identity_law["output"]);
         let pack = owner.document_pack().await.expect("stored document");
-        artifact_app_laws::load_document(owner, &pack, &mut identity).await.expect("production reload");
-        assert_eq!(owner.store.local_actor_id(), &actor, "reload retains the opened actor");
-        assert_eq!(owner.store.envelope().id, parent_id, "reload retains actual parent identity");
+        artifact_app_laws::load_document(owner, &pack, &mut identity, cx).await.expect("production reload");
+        assert_eq!(owner.stores.store.local_actor_id(), &actor, "reload retains the opened actor");
+        assert_eq!(owner.stores.store.envelope().id, parent_id, "reload retains actual parent identity");
         artifact_app_laws::close_registered_fixture_app(&mut sibling, mounted_policy,cx).expect("second fixture paid terminal close");
         assert!(bundle.create_app("unknown-app", actor, mounted_policy, &mut identity).expect("unknown app is not a fault").is_none());
         artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy,cx).expect("original contract fixture paid terminal close");

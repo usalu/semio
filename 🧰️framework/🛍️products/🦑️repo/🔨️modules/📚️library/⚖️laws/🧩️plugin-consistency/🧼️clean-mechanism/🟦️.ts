@@ -4,10 +4,10 @@
 import { canonicalPrimaryFilenameForKind, loadTaxonomy } from "../../../🔍️discovery/🔐️taxonomy-authority/🟦️.ts";
 import { discoverPackageProblems } from "../../../🔍️discovery/🔭️repository-scan/🟦️.ts";
 import { type BreachRecord } from "../../../🚨️policy/🔖️breach/🟦️.ts";
-import { checkDerivedConfig } from "../../../⚡️caching/📦️artifacts/📝️derived-config/🟦️.ts";
 import { policyReadFileSafe, policyReaddirSafe } from "../../../🔍️discovery/📖️source-access/🟦️.ts";
 import { policyWalkRelFiles } from "../../../🔍️discovery/🚶️file-walk/🟦️.ts";
 import { POLICY_RS_COMPONENT_LEAF_NAME, POLICY_TS_COMPONENT_LEAF, policyStripEmoji } from "../../../🧹️normalization/🧬️mutation/🪪️identity/🟦️.ts";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { POLICY_RS_COMPONENT_LEAF } from "../✍️handcrafted-mutation/🟦️.ts";
@@ -657,10 +657,19 @@ export function policyPackageLanguagePurityBreaches(repoRoot: string): BreachRec
 }
 
 //#region 🔧️PolicyRuleDerivedConfig
+/** 🦀️ Every drift the native `repo generate config --check` verb reports, one problem per stderr line. */
+function nativeDerivedConfigProblems(repoRoot: string): string[] {
+  const run = spawnSync(process.env.SEMIO_REPO_BINARY ?? "repo", ["--language=en", "generate", "config", "--check"], { cwd: repoRoot, encoding: "utf8", maxBuffer: 1 << 26 });
+  if (run.status === 0) return [];
+  const prefix = "[generate config] ";
+  const lines = String(run.stderr ?? "").split("\n").filter((line) => line.startsWith(prefix)).map((line) => line.slice(prefix.length));
+  return lines.length > 0 ? lines : [run.error ? String(run.error) : `repo generate config --check exited with ${run.status}`];
+}
+
 /** 📝️ Derived-config rule: nextest scopes and dependency update directories equal their derivation.
  * @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📝️derived-config/🟦️.ts */
 export function policyDerivedConfigBreaches(repoRoot: string): BreachRecord[] {
-  return checkDerivedConfig(repoRoot).map((problem) => ({
+  return nativeDerivedConfigProblems(repoRoot).map((problem) => ({
     id: `derived-config-${problem}`,
     summary: problem,
     kind: "config/derived-drift",

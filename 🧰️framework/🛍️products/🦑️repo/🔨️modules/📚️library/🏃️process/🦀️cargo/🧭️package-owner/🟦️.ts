@@ -1,5 +1,6 @@
 import {join} from "node:path";
 import {rustReadCratesV1,type RustCrateRowV1} from "../../../🏗️build/🦀️rust-change/🧭️ownership/🟦️.ts";
+import { refuseLibraryProcessV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧲️ The package names a Cargo request selects (`-p x`, `-px`, `--package x`, `--package=x`, up to `--`); a version suffix (`name@1.2.3`) is dropped and a glob selector is left to Cargo. */
 export function cargoSelectedPackagesV1(cargo:readonly string[]):readonly string[]{
@@ -22,7 +23,7 @@ export function cargoOwnedRequestV1(root:string,cargo:readonly string[],crates?:
  const owners=new Set([...workspaces.values()].flatMap(set=>[...set]));
  if(owners.size===0)return cargo;
  const ambiguous=[...workspaces].find(([,set])=>set.size>1);
- if(ambiguous)throw Error(`Cargo package ${ambiguous[0]} is defined in ${ambiguous[1].size} workspaces (${[...ambiguous[1]].sort().join(", ")}); select one with --manifest-path / Das Cargo-Paket ${ambiguous[0]} ist in ${ambiguous[1].size} Workspaces definiert (${[...ambiguous[1]].sort().join(", ")}); eines mit --manifest-path wählen`);
- if(owners.size>1)throw Error(`Cargo packages ${[...names].join(", ")} belong to different workspaces (${[...owners].sort().join(", ")}); run each workspace separately / Die Cargo-Pakete ${[...names].join(", ")} gehören zu verschiedenen Workspaces (${[...owners].sort().join(", ")}); jeden Workspace einzeln ausführen`);
+ if(ambiguous)throw refuseLibraryProcessV1("failed","cargo.cargo-package-is-defined-in-workspaces-select",{ambiguous:String(ambiguous[0]),size:String(ambiguous[1].size),value:[...ambiguous[1]].sort().join(", ")});
+ if(owners.size>1)throw refuseLibraryProcessV1("invalid","cargo.cargo-packages-belong-to-different-workspaces-run",{value:[...names].join(", "),value2:[...owners].sort().join(", ")});
  return [cargo[0]!,"--manifest-path",join(root,[...owners][0]!),...cargo.slice(1)];
 }

@@ -1,0 +1,28 @@
+{
+  "resumption": [
+    {"name": "plain-flag-names-the-digest", "argv": ["bun", "script.ts", "dev", "playground", "sourcing", "react", "prototype", "--source-cut"], "digest": "3f08aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "expected": ["bun", "script.ts", "dev", "playground", "sourcing", "react", "prototype", "--source-cut=3f08aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]},
+    {"name": "gis-flag-names-the-digest", "argv": ["bun", "script.ts", "dev", "playground", "gis", "react", "prototype", "--source-cut=gis"], "digest": "00000000000000000000000000000000000000000000000000000000000000ff", "expected": ["bun", "script.ts", "dev", "playground", "gis", "react", "prototype", "--source-cut=gis@00000000000000000000000000000000000000000000000000000000000000ff"]},
+    {"name": "named-digest-is-kept", "argv": ["bun", "script.ts", "dev", "playground", "sourcing", "react", "prototype", "--source-cut=1111111111111111111111111111111111111111111111111111111111111111"], "digest": "2222222222222222222222222222222222222222222222222222222222222222", "expected": ["bun", "script.ts", "dev", "playground", "sourcing", "react", "prototype", "--source-cut=1111111111111111111111111111111111111111111111111111111111111111"]},
+    {"name": "no-cut-option-is-kept", "argv": ["bun", "script.ts", "dev", "storybook"], "digest": "2222222222222222222222222222222222222222222222222222222222222222", "expected": ["bun", "script.ts", "dev", "storybook"]},
+    {"name": "spaces-and-unicode-survive", "argv": ["bun", "/a b/📜️script.ts", "dev", "playground", "x y", "react", "prototype", "--source-cut"], "digest": "abababababababababababababababababababababababababababababababab", "expected": ["bun", "/a b/📜️script.ts", "dev", "playground", "x y", "react", "prototype", "--source-cut=abababababababababababababababababababababababababababababababab"]}
+  ],
+  "settle": [
+    {"name": "edit-in-flight-settles-for-free", "path": "/a/b.ts", "quiet": [800, 300, 0], "ageMilliseconds": 1500, "freeRestarts": 0, "free": true, "sleeps": [800, 300]},
+    {"name": "tiny-waits-use-the-minimum-poll", "path": "/a/b.ts", "quiet": [10, 0], "ageMilliseconds": 2500, "freeRestarts": 0, "free": true, "sleeps": [250]},
+    {"name": "long-waits-use-the-maximum-poll", "path": "/a/b.ts", "quiet": [9000, 0], "ageMilliseconds": 2500, "freeRestarts": 0, "free": true, "sleeps": [2000]},
+    {"name": "module-edited-long-ago-is-a-real-failure", "path": "/a/b.ts", "quiet": [0], "ageMilliseconds": 600000, "freeRestarts": 0, "free": false, "sleeps": []},
+    {"name": "unknown-module-is-a-real-failure", "path": null, "quiet": [0], "ageMilliseconds": 1000, "freeRestarts": 0, "free": false, "sleeps": []},
+    {"name": "vanished-module-is-a-real-failure", "path": "/a/b.ts", "quiet": [0], "ageMilliseconds": null, "freeRestarts": 0, "free": false, "sleeps": []},
+    {"name": "free-restarts-are-bounded", "path": "/a/b.ts", "quiet": [0], "ageMilliseconds": 1000, "freeRestarts": 20, "free": false, "sleeps": []}
+  ],
+  "replacementEnvironment": [
+    {"name": "the-pinned-sealed-door-does-not-follow-the-replacement", "environment": {"SEMIO_SEALED_PARTITION_PIN": "pin", "SEMIO_SEALED_PARTITION_ROOT": "/work", "SEMIO_SEALED_PARTITION_DIGEST": "a", "SEMIO_SEALED_DOOR_DIGEST": "b", "SEMIO_LANGUAGE": "en", "PATH": "/bin"}, "expected": {"SEMIO_LANGUAGE": "en", "PATH": "/bin"}},
+    {"name": "an-unpinned-environment-is-unchanged", "environment": {"SEMIO_LANGUAGE": "de", "SEMIO_STALE_REEXEC": "2"}, "expected": {"SEMIO_LANGUAGE": "de", "SEMIO_STALE_REEXEC": "2"}}
+  ],
+  "chain": {
+    "causes": ["edit", "load", "stamp", "edit", "stamp"],
+    "digest": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00",
+    "maximumWorkers": 1,
+    "launches": 6
+  }
+}

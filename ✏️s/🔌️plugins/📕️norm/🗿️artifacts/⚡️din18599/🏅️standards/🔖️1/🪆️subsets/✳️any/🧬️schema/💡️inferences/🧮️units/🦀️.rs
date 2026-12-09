@@ -1,4 +1,4 @@
-//! 🧮️ DIN V 18599 check units in exactly the order of `evaluate_scoped`: the integrity part, the volume, climate and area part, one linkage unit per envelope element, the envelope part, one lighting unit per zone, the systems part, one cooling-setpoint unit per zone, the cooling-demand part and the energy part.
+//! 🧮️ DIN V 18599 check units in exactly the order of `evaluate_scoped`: the integrity part (the `global:document` unit), the volume, climate and area part, one linkage unit per envelope element, the envelope part, one lighting unit per zone, the systems part, one cooling-setpoint unit per zone, the cooling-demand part and the energy part.
 
 use semio_s_artifact_norm_din18599_checks::evaluate_scoped;
 use semio_s_artifact_norm_din18599_model::Din18599Snapshot;
@@ -46,7 +46,7 @@ impl UnitSource for Din18599Units {
     const OWNERS: Owners = Owners::new(&["zones", "elements"], DOCUMENT_LEVEL);
 
     fn units(document: &Din18599Snapshot) -> Vec<CheckUnit<Din18599Snapshot>> {
-        let r = Rows::except(document, &["zones", "elements"]).part_reading("integrity", &["zones.*.id", "elements.*.id"], run(Scope::Part("integrity")));
+        let r = Rows::except(document, &["zones", "elements"]).global_reading(&["zones.*.id", "elements.*.id"], run(Scope::Part("integrity")));
         let r = r.part("volume-climate-area", run(Scope::Part("volume-climate-area")));
         let r = rows(r, &document.elements, "linkage", "elements", |e| e.id.as_str(), &["zones.*.id"]);
         let r = r.part("envelope", run(Scope::Part("envelope")));

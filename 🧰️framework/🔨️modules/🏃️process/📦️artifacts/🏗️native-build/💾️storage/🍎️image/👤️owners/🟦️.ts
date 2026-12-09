@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{realpathSync}from"node:fs";
 import imageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
 const protocol=imageSchema.definitions.ImageProtocol.const;
@@ -5,6 +6,14 @@ const protocol=imageSchema.definitions.ImageProtocol.const;
 export const nativeImageAttachProgramV1:string=protocol.attachProgram;
 /** 🔗️ Builds the closed `diskutil image attach` argument list; owners stay on so nested images can attach inside persistent parents. */
 export function nativeImageAttachArgumentsV1(root:string,image:string):readonly string[]{return Object.freeze([...protocol.attachArguments,protocol.attachMountPointFlag,root,image]);}
+/** 🔗️ The one attach command of the codebase: `diskutil image attach` (the UNMAP-capable stack) or, while StorageKit does not answer, `hdiutil attach` with the same mount point, hiding and owners. */
+export function nativeImageAttachCommandV1(root:string,image:string,fallback:boolean):Readonly<{program:string;args:readonly string[]}>{return Object.freeze(fallback?{program:protocol.attachFallbackProgram as string,args:Object.freeze([...protocol.attachFallbackArguments as string[],protocol.attachFallbackMountPointFlag as string,root,image])}:{program:protocol.attachProgram as string,args:nativeImageAttachArgumentsV1(root,image)});}
+/** 🔁️ The `hdiutil` form of a `diskutil image attach ... --mountPoint <root> <image>` argument list (`undefined` for any other list). */
+export function nativeImageAttachFallbackOfV1(args:readonly string[]):Readonly<{program:string;args:readonly string[];image:string}>|undefined{
+ const flag=args.indexOf(protocol.attachMountPointFlag);
+ if(args[0]!=="image"||args[1]!=="attach"||flag<0||args.length!==flag+3)return undefined;
+ const command=nativeImageAttachCommandV1(args[flag+1]!,args[flag+2]!,true);return Object.freeze({...command,image:args[flag+2]!});
+}
 /** 🔍️ Resolves the innermost mount that hosts `directory` from `mount` output, without a runtime library. */
 export function nativeImageHostMountV1(mountOutput:string,directory:string):Readonly<{mountPoint:string;flags:readonly string[];owners:boolean}>{return nativeImageHostMountOfV1(mountOutput,realpathSync(directory));}
 /** 🖼️ Resolves the innermost mount of an already canonical absolute path from `mount` output. */
@@ -19,5 +28,5 @@ export function requireNativeImageHostOwnersV1(mountOutput:string,directory:stri
  const host=nativeImageHostMountV1(mountOutput,directory);
  if(host.owners)return;
  if(host.mountPoint===modeledParentMount)throw Error("Nested Native image cannot attach inside the parent mounted without owners at "+host.mountPoint+"; once, while no process uses it, run `/usr/bin/hdiutil detach "+host.mountPoint+"` and rerun `repo`, which re-attaches the parent canonically with owners on");
- throw Error("Native image cannot attach on the volume mounted without owners at "+host.mountPoint+". Enable ownership on the hosting volume before rerunning repo.");
+ throw refuseNativeBuildV1("invalid","storage.native-image-cannot-attach-on-the-volume",{mountPoint:String(host.mountPoint)});
 }

@@ -1,0 +1,7 @@
+[
+ {"passes":1,"ended":1000,"same":true,"emergency":false,"until":16000},
+ {"passes":2,"ended":1000,"same":true,"emergency":false,"until":31000},
+ {"passes":9,"ended":1000,"same":true,"emergency":false,"until":301000},
+ {"passes":3,"ended":1000,"same":false,"emergency":false,"until":16000},
+ {"passes":3,"ended":1000,"same":true,"emergency":true,"until":16000}
+]

@@ -38,7 +38,7 @@ test("a receipt over the node bound of one record streams with bounded memory",(
 },120000);
 
 test("a malformed, truncated, oversized-record or trailing receipt is refused",()=>{
- const good=receipt(rows),message="Closed streamed authority DATA required";
+ const good=receipt(rows),message="closed-streamed-authority-data-required";
  for(const bad of[good.slice(0,-1),good+"x","[]","{\"observations\":[{\"a\":1},]}","{\"version\":3}","{\"observations\":{}}","{\"observations\":[1 2]}",good.replace("\"module\"","\"mod\\u0075le\"").replace("\"version\":3","\"version\":3,\"observations\":[]")])expect(()=>collect(bad,[5]),bad.slice(0,40)).toThrow();
  expect(()=>collect(receipt([{kind:"file",path:"x".repeat(100),fact:1}]),[9],50)).toThrow(message);
 });
@@ -48,5 +48,5 @@ test("authority streams ordered root indexes and refuses an oversized record wit
  const indexed=[{kind:"file",path:"/w/source",fact:"digest"},0,0],image=receipt(indexed);
  expect(collect(image,[1,7,19],P.chunkBytes).observations).toEqual(JSON.parse(image).observations);
  const oversized=receipt([{kind:"file",path:"x".repeat(10000),fact:0},0]);
- expect(()=>collect(oversized,[oversized.length],2048)).toThrow("Closed streamed authority DATA required");
+ expect(()=>collect(oversized,[oversized.length],2048)).toThrow("closed-streamed-authority-data-required");
 });

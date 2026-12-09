@@ -5,16 +5,17 @@ import {landOverlayBaseV1,readLandPolicyV1,type LandChangesetV1,type LandPolicyV
 import {snapshotRetireBaseV1} from "../../📸️snapshot/🟦️.ts";
 import {landBuildOverlayV1,landOverlayRootV1} from "../🪟️overlay/🟦️.ts";
 import {cleanRemoteRootsV1,remoteOverlayClaimV1,remoteOverlayMarkV1,remoteOverlayUnmarkV1} from "../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 👷️ The overlay port of a worker: builds the overlay of the delta on this checkout (`landBuildOverlayV1`, the same one a local check builds) below the overlay base, one folder per request, and sweeps the folders of earlier requests older than an hour. */
 export function landWorkerOverlayV1(root:string,environment:NodeJS.ProcessEnv,limits:LandPolicyV1=readLandPolicyV1(),now:()=>number=Date.now):CheckoutTestOverlayPortV1{
  return async request=>{
-  const base=landOverlayBaseV1(root,environment,limits);
+  const base=landOverlayBaseV1(root,environment);
   mkdirSync(base,{recursive:true});
   const aged:string[]=[];for(const name of readdirSync(base))if(name.startsWith("w-"))try{if(now()-statSync(join(base,name)).mtimeMs>3600000)aged.push(name);}catch{}
   await cleanRemoteRootsV1({base,checkout:root,stores:[],names:aged});
   const bytes=new Map<string,Uint8Array>();
-  for(const row of request.entries)if(row.op==="write"){if(row.after===undefined)throw Error("write without digest: "+row.path);bytes.set(row.path,await request.read(row.after));}
+  for(const row of request.entries)if(row.op==="write"){if(row.after===undefined)throw refuseBuildV1("failed","land.write-without-digest",{path:String(row.path)});bytes.set(row.path,await request.read(row.after));}
   const changeset:LandChangesetV1={stage:{version:1,id:"remote",lane:"remote",title:"",bases:Object.fromEntries(request.entries.map(row=>[row.path,row.base??null])),deletes:request.entries.filter(row=>row.op==="delete").map(row=>row.path)},entries:request.entries.map(row=>({path:row.path,op:row.op,base:row.base??null,after:row.after??null,area:"remote"})),bytes};
   const directory=landOverlayRootV1(base,"w-"+request.nonce.slice(0,12));
   const name=directory.slice(base.length+1),release=await remoteOverlayClaimV1(base,name);if(release===undefined)throw Error("remote-overlay-busy: "+name);

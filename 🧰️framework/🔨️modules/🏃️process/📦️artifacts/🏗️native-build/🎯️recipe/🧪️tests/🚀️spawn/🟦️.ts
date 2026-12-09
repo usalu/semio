@@ -7,6 +7,7 @@ import {ConcurrentEditErrorV1,concurrentEditV1} from "../../../../../../📁️f
 import {planCompileUnitsV1,describeCompileUnitsV1} from "../../../../../🏗️build/🎟️capacity/🟦️.ts";
 import {nativeProgressLanguagesV1} from "../../../../../🎛️owned-execution/🟦️.ts";
 import {localCargoJobserverTokensV1} from "../../../🎰️jobserver/🟦️.ts";
+import {cargoJobserverInheritedV1} from "../../../🌱️growth/🟦️.ts";
 import corpus from "./🔣️.json" with {type:"json"};
 
 test("actual Cargo capture checks the retained recipe after capacity and lock reconciliation",async()=>{
@@ -27,7 +28,7 @@ test("actual Cargo capture checks the retained recipe after capacity and lock re
    expect(oracle.get(row.mutation,row.package)?.outcome,row.id).toBe(row.outcome);
    const events:string[]=[],diagnostics:string[]=[],abort=new AbortController(),control={signal:abort.signal},capture=join(root,"capture"),spawned=Error("fake spawn"),cancelled=Error("stop");
    const usesSource=row.mutation==="source"||row.mutation==="cancel-source",sourceEdit=concurrentEditV1("bytes",source,"Admitted compiler source changed before capture","build");
-   let hostReads=0,now=0;
+   let hostReads=0,now=0;const pools:number[]=[];
    let changed:string|null=null;
    const witness=await cargoRecipeInputsV1([lock],["descriptor"],{async digest(){throw Error("expected projection");},async recheck(){}},undefined,{async read(){
     const entry=(name:string)=>'[[package]]\nname = "'+name+'"\nversion = "'+(name===changed?"2":"1")+'"\n';
@@ -45,7 +46,8 @@ test("actual Cargo capture checks the retained recipe after capacity and lock re
      expect(input.needed,row.id).toBe(row.jobserver||!row.jobs?undefined:Number(row.jobs));
      return {request,host:{cores:capacity.cores},decision:capacity};
     },
-    compilerAdmissionBudgetV1(){},describeCompileUnitsV1,nativeProgressLanguagesV1,localCargoJobserverTokensV1,
+    compilerAdmissionBudgetV1(){},describeCompileUnitsV1,nativeProgressLanguagesV1,localCargoJobserverTokensV1,cargoJobserverInheritedV1,
+    async openCargoJobPoolV1(input:{environment:Record<string,string|undefined>;granted:number}){pools.push(input.granted);return {environment:{...input.environment,CARGO_MAKEFLAGS:"-j pool --jobserver-auth=fifo:/gate-pool",MAKEFLAGS:"-j pool --jobserver-auth=fifo:/gate-pool",CARGO_BUILD_JOBS:undefined},async close(){return[];}};},
     cargoProvenancePhysicalControlV1:()=>({}),
     CargoSourceWitnessV1:class {
      async captureAdmitted(){events.push("source");if(row.mutation==="cancel-source")abort.abort(cancelled);throw sourceEdit;}
@@ -64,15 +66,14 @@ test("actual Cargo capture checks the retained recipe after capacity and lock re
     async ensureCargoLockCurrentV1({environment}: {environment: Record<string,string|undefined>}){
      expect(diagnostics).toEqual([capacity.planned,capacity.leased]);
      expect(environment.CARGO_MAKEFLAGS,row.id).toBe(row.jobserver);
-     const expectedJobs=db.query<{jobs:number},[number,number]>("select min(?1, ?2) as jobs").get(capacity.granted,Number(row.jobs??capacity.granted))!.jobs;
-     expect(environment.CARGO_BUILD_JOBS,row.id).toBe(row.jobserver?row.jobs:String(expectedJobs));
+     expect(environment.CARGO_BUILD_JOBS,row.id).toBe(row.jobs);
      events.push("lock");
      if(row.mutation==="lock")changed=row.package;
      if(row.mutation==="cancel")abort.abort(cancelled);
     },
     checkResourceLeaseControl:()=>control.signal.throwIfAborted(),
     cargoTimingsArgumentsV1:()=>[],COMPILER_RESOURCE_DIRECTORY_V1:"resource",
-    spawn(_command:string,_args:string[],options:{env:Record<string,string|undefined>}){const expected=db.query<{jobs:number},[number,number]>("select min(?1, ?2) as jobs").get(capacity.granted,Number(row.jobs??capacity.granted))!.jobs;expect(options.env.CARGO_BUILD_JOBS,row.id).toBe(row.jobserver?row.jobs:String(expected));events.push("spawn");throw spawned;},
+    spawn(_command:string,_args:string[],options:{env:Record<string,string|undefined>}){expect(pools,row.id).toEqual(row.jobserver?[]:[capacity.granted]);expect(options.env.CARGO_MAKEFLAGS,row.id).toBe(row.jobserver??"-j pool --jobserver-auth=fifo:/gate-pool");if(!row.jobserver)expect(options.env.CARGO_BUILD_JOBS,row.id).toBeUndefined();events.push("spawn");throw spawned;},
    };
    const run=(await loadProductFunctionsV1(new URL("../../../🟦️.ts",import.meta.url),["captureCargoArtifacts"],ports)).captureCargoArtifacts;
    const recheckRecipe=async()=>{events.push("recipe");await witness.recheck();};

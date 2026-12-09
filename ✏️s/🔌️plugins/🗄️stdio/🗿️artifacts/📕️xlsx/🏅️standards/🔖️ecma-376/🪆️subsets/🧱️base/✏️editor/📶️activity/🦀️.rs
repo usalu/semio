@@ -6,6 +6,9 @@ use semio_ui_locale::{Locale, LocalizedLabel};
 
 pub const BODY_KEY: &str = "s.stdio.xlsx.activity";
 
+/// 📶️ Operation progress and cancellation are app-wide shell status, so the tab fills the status slot and no Tool.
+pub const SLOT: semio_plugin::PanelSlot = semio_plugin::PanelSlot::Status;
+
 /// 📋️ Declares one activity surface for the entire workbook editor.
 pub fn panel() -> PanelTabDefinition {
     PanelTabDefinition {

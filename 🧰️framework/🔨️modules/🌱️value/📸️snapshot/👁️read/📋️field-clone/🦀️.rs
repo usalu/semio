@@ -10,16 +10,18 @@ fn pending_refused(exit:RetirementPollExit)->OriginalRetirementFailure{match exi
 impl<T:RetireOwned+Sync,U:RetainedClone> SnapshotReadFieldClone<T,U>{
  /// 🪪️ Creates the clone of one actual native field; the accessor invariant (bounded, callback-free, nonallocating, nonunwinding) is carried by the unsafely constructed witness.
  pub fn new(read:SnapshotRead<T>,witness:RetainedNativeFieldProjection<T,U>,revision:[u8;32],generation:u64)->Self{Self{read:ManuallyDrop::new(Some(read)),admission:None,frame:None,action:None,source:None,projection:ManuallyDrop::new(Default::default()),cursor:ManuallyDrop::new(Default::default()),output:ManuallyDrop::new(None),read_close:None,output_close:None,witness,revision,generation,phase:0,closing:false,pending:false,progress:Default::default(),work:0}}
- pub fn original(&self)->Option<&SnapshotRead<T>>{self.read.as_ref().or_else(||self.admission.as_ref().and_then(RetainedCloneSourceAdmission::original_authority)).or_else(||self.source.as_ref().and_then(RetainedCloneSource::original_authority))}
+ /// 🧭️ Reports a published source only once its admission has settled, so its original owner is borrowable.
+ pub fn source_ready(&self)->bool{self.phase>=2&&self.source.is_some()}
+ pub fn original(&self)->Option<&SnapshotRead<T>>{self.read.as_ref().or_else(||self.admission.as_ref().and_then(RetainedCloneSourceAdmission::original_authority)).or_else(||self.frame.as_ref().and_then(OriginalProjectionFrame::original_authority)).or_else(||self.source.as_ref().and_then(RetainedCloneSource::original_authority))}
  pub fn validate_current(&self)->Result<(),ValueError>{if self.original().is_some_and(|read|read.commit_authority_matches(self.generation,self.revision)){Ok(())}else{Err(ValueError::literal(ValueRefusalKind::Canceled,"original native field read changed at its issuer"))}}
 
  pub fn next_source_demands(&self,maximum_work_units:u64)->Result<RetirementDemand,ValueError>{
   if self.closing{return Err(ValueError::literal(ValueRefusalKind::Canceled,"original native field source is closing"))}self.validate_current()?;
-  if self.source.is_some(){return Ok(Default::default())}if self.phase<=1{return self.next_demands(0,maximum_work_units)}Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original native field source is absent after admission"))
+  if self.source_ready(){return Ok(Default::default())}if self.phase<=1{return self.next_demands(0,maximum_work_units)}Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original native field source is absent after admission"))
  }
  pub fn prepare_source(&mut self,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<bool,OriginalRetirementFailure>{
-  self.progress=Default::default();self.work=0;if let Err(error)=self.next_source_demands(effect.maximum_work_units()){return RetainedWorkOutcome{result:Err(error.into()),work:0}}if self.source.is_some(){return RetainedWorkOutcome{result:Ok(true),work:0}}
-  let turn=self.advance(effect);let result=match turn.result{Ok(None)=>Ok(self.source.is_some()),Ok(Some(output))=>{self.restore_output(output);Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"source admission unexpectedly transferred its native field").into())},Err(error)=>Err(error)};
+  self.progress=Default::default();self.work=0;if let Err(error)=self.next_source_demands(effect.maximum_work_units()){return RetainedWorkOutcome{result:Err(error.into()),work:0}}if self.source_ready(){return RetainedWorkOutcome{result:Ok(true),work:0}}
+  let turn=self.advance(effect);let result=match turn.result{Ok(None)=>Ok(self.source_ready()),Ok(Some(output))=>{self.restore_output(output);Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"source admission unexpectedly transferred its native field").into())},Err(error)=>Err(error)};
   RetainedWorkOutcome{result,work:turn.work}
  }
  /// 📥️ Projects another native field of the original source into the caller's admission slot.
@@ -37,7 +39,7 @@ impl<T:RetireOwned+Sync,U:RetainedClone> SnapshotReadFieldClone<T,U>{
  pub fn next_demands(&self,copy:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>{
   if self.closing{return self.next_close_demands(copy)}self.validate_current()?;
   match self.phase{
-   1=>{let admission=self.admission.as_ref().unwrap();if let Some(stage)=admission.projection_stage(&self.frame)?{admission.projection_stage_quote(&self.frame,stage).map(|(demand,_)|demand)}else if admission.projection_result()==Some(false){Ok(admission.take_projection_failure_demand())}else if admission.phase()=="ready"{Ok(RetirementDemand{depth:1,..Default::default()})}else{admission.next_demand()}},
+   1=>{let admission=self.admission.as_ref().unwrap();if let Some(stage)=admission.projection_stage(&self.frame)?{admission.projection_stage_quote(&self.frame,stage).map(|(demand,_)|demand)}else if admission.projection_result()==Some(false){Ok(admission.take_projection_failure_demand())}else if admission.phase()=="ready"{Ok(admission.take_output_demand())}else{admission.next_demand()}},
    2=>self.witness.demand(self.source.as_ref().unwrap().try_borrow()?,&self.projection),
    3=>self.cursor.advance_demands(self.projection.borrow()?,copy,maximum_work_units),
    4=>self.cursor.take_demand(),

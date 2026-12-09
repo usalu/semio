@@ -1,0 +1,44 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-kernel-db-storage-log"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Db log storage backend"
+
+[package.metadata.semio]
+role = "product"
+id = "os-db-storage-log"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+name = "db_storage_log"
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-kernel-db-durability = { path = "../../../../💾️durability/📦️packages/🦀️rust" }
+semio-os-kernel-db-ids = { path = "../../../../🆔️ids/📦️packages/🦀️rust" }
+semio-os-kernel-db-io-core = { path = "../../../🧱️io-core/📦️packages/🦀️rust" }
+semio-os-kernel-db-io-driver = { path = "../../../🚦️io-driver/📦️packages/🦀️rust" }
+semio-os-kernel-db-io-registry = { path = "../../../📇️io-registry/📦️packages/🦀️rust" }
+semio-framework-async = { workspace = true }
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../📦️packages/🦀️rust" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-framework-event-log = { path = "../../../../../../../../🔨️modules/📁️filesystem/📜️event-log/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-os-kernel-db-actor = { path = "../../../../🎭️actor/📦️packages/🦀️rust" }
+semio-os-kernel-db-io-core = { path = "../../../🧱️io-core/📦️packages/🦀️rust", features = ["testkit"] }
+semio-os-kernel-db-io-driver = { path = "../../../🚦️io-driver/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-async-macros = { path = "../../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../📦️packages/🦀️rust", features = ["durable-group-testing", "mutation-testing"] }
+serde_json = { workspace = true }

@@ -34,7 +34,7 @@ where
         let spec = design_case::declared::<C>(&entry).into_iter().filter(|spec| spec.kind == InputKind::Number).min_by_key(|spec| spec.example.is_none())?;
         Some((entry, *spec))
     }).min_by_key(|(_, spec)| spec.example.is_none()).expect("a catalogue entry with a numeric input");
-    let mut host = NormHost::<F>::live(document);
+    let mut host = NormHost::<F>::live(document, &semio_s_plugin_norm_compliance::LiveRequest::instance(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never()));
     let before = cases(host.document());
 
     let add = insert_case_edit::<C>(&before, entry.id, before.len()).expect("add case");

@@ -13,6 +13,7 @@ import {ownerPoolChildLimitsV1} from "../../🏗️build/🕸️graph/📥️inf
 import {graphEntryKeyV1} from "../../🏗️build/🪪️graph-state/🛰️exchange/🟦️.ts";
 import type {GraphStateV1} from "../../🏗️build/🪪️graph-state/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseTestingV1 } from "../📖️texts/🟦️.ts";
 
 /** 📐️ The authored numbers of the rehearsal. @see ./🧬️schema/🔣️.json */
 export const REHEARSAL_POLICY_V1=schema.definitions.Policy.const;
@@ -24,7 +25,7 @@ export type RehearsalOptionsV1=Readonly<{machines:number;memoryMegabytes:16384|8
 export function readRehearsalOptionsV1(value:unknown):RehearsalOptionsV1{
  const{sampleMilliseconds:_ignored,...declared}=(value??{}) as Record<string,unknown>;
  const problems=validateJsonSchemaSubset(schema.definitions.Options,declared,schema);
- if(problems.length>0)throw Error("Closed rehearsal options required: "+JSON.stringify(problems).slice(0,300));
+ if(problems.length>0)throw refuseTestingV1("invalid","fleet-rehearsal.closed-rehearsal-options-required",{detail:String(JSON.stringify(problems).slice(0,300))});
  return Object.freeze(value as RehearsalOptionsV1);
 }
 
@@ -109,9 +110,9 @@ const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milli
 
 /** 🏟️ Runs the rehearsal: starts the shared cache server (the real claim table) and one logging proxy per machine, starts the machines as separate process trees, samples them, judges the run, stops every process it started and removes its directories. */
 export async function runRehearsalV1(options:RehearsalOptionsV1,io:Readonly<{say?(line:string):void;keep?:boolean;signal?:AbortSignal}>={}):Promise<Readonly<{workDirectory:string;timeline:readonly RehearsalSampleV1[];verdict:RehearsalVerdictV1;events:Readonly<{puts:readonly Put[];claims:readonly Claim[]}>}>>{
- if(process.platform==="win32")throw Error("The rehearsal lists processes with ps and runs on macOS and Linux / Die Probe listet Prozesse mit ps und läuft auf macOS und Linux");
+ if(process.platform==="win32")throw refuseTestingV1("failed","fleet-rehearsal.the-rehearsal-lists-processes-with-ps-and");
  const say=io.say??(()=>{}),started=Date.now(),id=randomBytes(3).toString("hex"),temporary=realpathSync(safeTemporaryDirectoryV1()??tmpdir()),work=realpathSync(mkdtempSync(join(temporary,P.temporaryPrefix)));
- if(!work.startsWith(temporary+sep)||managedNativeParentOfV1(work)!==undefined)throw Error("A temporary work directory outside the checkout is required");
+ if(!work.startsWith(temporary+sep)||managedNativeParentOfV1(work)!==undefined)throw refuseTestingV1("invalid","fleet-rehearsal.a-temporary-work-directory-outside-the-checkout");
  const plans=rehearsalMachinePlansV1(options,id,work),limits=rehearsalLimitsV1(options.memoryMegabytes),step=options.sampleMilliseconds??P.sampleMilliseconds,controller=new AbortController();
  for(const plan of plans)for(const path of[plan.state,plan.temporary,plan.runtime,plan.capacity,plan.registry,plan.store])mkdirSync(path,{recursive:true});
  const puts:Put[]=[],claims:Claim[]=[],timeline:RehearsalSampleV1[]=[],ready:Record<string,number>={},drivers=new Map<string,ReturnType<typeof Bun.spawn>>();
@@ -152,7 +153,7 @@ export async function runRehearsalV1(options:RehearsalOptionsV1,io:Readonly<{say
     const ledger=readJson<{sources?:{owners?:{ledger?:RehearsalSampleV1["ledger"]}}}>(join(plan.state,"slice-memory.json"))?.sources?.owners?.ledger??{total:options.owners,present:0,fetched:0,here:0,wanted:options.owners,done:0},pool=readJson<RehearsalSampleV1["pool"]>(join(plan.state,"pool.json"))??{state:"starting",reason:null,running:0,open:options.owners},rows=table.filter(row=>row.machine===plan.origin);
     timeline.push({atSeconds:at,machine:plan.origin,ledger,pool,footprintMegabytes:Math.round(rows.reduce((sum,row)=>sum+row.rssMegabytes,0)),cpu:Math.round(rows.reduce((sum,row)=>sum+row.cpu,0)*10)/10});
     if(ready[plan.origin]===undefined&&existsSync(join(plan.state,"ready.json"))&&(landing===undefined||at>landing.atSeconds+1))ready[plan.origin]=at;
-    const child=drivers.get(plan.origin);if(child!==undefined&&child.exitCode!==null&&ready[plan.origin]===undefined)throw Error(`${plan.origin} ended with ${child.exitCode}: ${readFileSync(join(plan.state,"driver.log"),"utf8").slice(-600)}`);
+    const child=drivers.get(plan.origin);if(child!==undefined&&child.exitCode!==null&&ready[plan.origin]===undefined)throw refuseTestingV1("failed","fleet-rehearsal.ended-with",{origin:String(plan.origin),exitCode:String(child.exitCode),value:String(readFileSync(join(plan.state,"driver.log"),"utf8").slice(-600))});
    }
    if(options.scenario==="landing"&&landing===undefined&&at>=(options.landingAfterSeconds??30)){
     landing={atSeconds:at,storedBefore:new Set(puts.map(put=>put.key)).size,movedRevision:options.landingMovesRevision??true};

@@ -56,7 +56,7 @@ fn equation_graph_window_config_retained_publications_isolate_and_reload_two_win
                     for row in fixture["cases"].as_array().unwrap() {
                         let context = view.for_window_instance(row["windowId"].as_str().unwrap()).unwrap();
                         let camera: EquationCamera = serde_json::from_value(row["mutation"]["camera"].clone()).map_err(|error| error.to_string())?;
-                        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &EquationCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d { x: camera.x, y: camera.y, zoom: camera.zoom } }), &ActionMeta { view_state: Some(context), ..artifact_app_laws::meta("equation-window-config") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx())
+                        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &EquationCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d { x: camera.x, y: camera.y, zoom: camera.zoom } }), &ActionMeta { view_state: Some(std::sync::Arc::new(context)), instance_id: 1, ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx())
                             .await
                             .map_err(|error| format!("{error:?}"))?;
                     }
@@ -77,17 +77,16 @@ fn equation_graph_window_config_retained_publications_isolate_and_reload_two_win
                             return Err(format!("Equation exact window rendered the wrong viewport: {viewport:?}"));
                         }
                     }
-                    for context in [&left, &right] {
-                        if app.window_config_generation(context).await.map_err(|error| format!("{error:?}"))? != Some(1) {
-                            return Err(format!("Equation window {:?} did not own generation one", context.window_id));
-                        }
+                    let generations = [app.window_config_generation(&left).await.map_err(|error| format!("{error:?}"))?, app.window_config_generation(&right).await.map_err(|error| format!("{error:?}"))?];
+                    if generations[0].is_none() || generations[0] != generations[1] {
+                        return Err(format!("Equation windows did not each own one equal config generation after one mutation each: {generations:?}"));
                     }
                     let packs = app.window_config_packs().await.map_err(|error| format!("{error:?}"))?;
                     if packs.len() != 2 {
                         return Err(format!("expected two Equation window packs, got {}", packs.len()));
                     }
                     for pack in packs {
-                        reopened.load_window_config_pack(pack).await.map_err(|error| format!("{error:?}"))?;
+                        semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await.map_err(|error| format!("{error:?}"))?;
                     }
                     let reopened_left = render(&mut reopened, &left, scope.cx()).await?;
                     let reopened_right = render(&mut reopened, &right, scope.cx()).await?;

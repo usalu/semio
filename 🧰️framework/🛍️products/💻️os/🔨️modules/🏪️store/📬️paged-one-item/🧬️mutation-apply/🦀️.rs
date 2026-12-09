@@ -19,7 +19,8 @@ fn fault(reason:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::
 fn scalar(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1,..Default::default()}}
 fn perform(effect:&mut RetainedAllocationEffect<'_>,units:u64)->Result<(),ValueError>{if effect.performed(units)?{Ok(())}else{Err(ValueError::literal(ValueRefusalKind::WorkLimit,"retained mutation action exceeds its work ceiling"))}}
 fn once<R>(last_work:&mut u64,receiving:&mut NativeDecodeControl<'_>,grant:RetainedCloneGrant,quote:u64,run:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>)->R)->Result<Option<R>,ValueError>{
- Ok(receiving.with_effect_reported(grant,quote,run)?.map(|(result,work)|{*last_work=last_work.saturating_add(u64::try_from(work).unwrap_or(u64::MAX));result}))
+ let reported=receiving.with_effect_reported(grant,quote,run)?;
+ Ok(reported.map(|(result,work)|{*last_work=last_work.saturating_add(u64::try_from(work).unwrap_or(u64::MAX));result}))
 }
 fn framed<E:NativeReceivingEffectError>(last_work:&mut u64,poll:NativeReceivingEffectPoll<E>,primary:impl FnOnce(semio_framework_value::native_decoding::NativeReceivingEffectFailure<E>)->semio_framework_value::OriginalReceivingPrimary)->Result<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
  match poll{
@@ -221,8 +222,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
   }};demand.copy_bytes=demand.copy_bytes.checked_add(parent).ok_or_else(||fault("retained semantic header quote overflow"))?;demand.depth=demand.depth.checked_add(1).ok_or_else(||fault("retained semantic depth quote overflow"))?.max(2);Ok(demand)
  }
  fn advance(&mut self,before:RetainedCloneRef<'_,S>,mutation:RetainedCloneRef<'_,M>,post:PagedOneItemPost<'_,S>,body:usize,grant:RetainedCloneGrant,receiving:&mut NativeDecodeControl<'_>)->Result<PagedOneItemEditStep<M>,semio_framework_value::OriginalReceivingPrimary>{
-  let entered=self.stage;let outcome=self.advance_impl(before,mutation,post,body,grant,receiving);
-  outcome
+  self.advance_impl(before,mutation,post,body,grant,receiving)
  }
  fn last_turn_work(&self)->u64{self.last_work}
 

@@ -340,6 +340,19 @@ pub(super) fn template_control(id: &str, title: &str, path: &str, template: DslV
     action_text_draft(id, source, Some("json".into()), action_id, Some(json_encoded_path_args(path)?), labels, publication_revision)
 }
 
+/// ⌨️ One inline input whose Enter commit inserts the typed name or text, encoded by `encoding`, at `path`; an unbounded address falls back to the shared draft surface.
+pub(super) fn insert_input(id: &str, title: &str, path: &str, encoding: &str, labels: Labels, controller_id: &str, publication_revision: Option<ui_contract::UiPublicationRevision>) -> UiAssemblyResult<BuiltNode> {
+    let args = ui_args([pointer_argument(path, "path", "pathChunks")?, ("valueEncoding", ui_text_value(encoding)?)])?;
+    let Some(draft_target) = input_draft_target(controller_id, INSERT_SNAPSHOT_VALUE_ACTION_ID, &format!("{path}#{encoding}")) else {
+        return action_text_draft(id, String::new(), None, INSERT_SNAPSHOT_VALUE_ACTION_ID, Some(args), labels, publication_revision);
+    };
+    let mut builder = ui::input(ui::InputKind::Text).value(text("")?).commit(text("enter")?).draft_target(draft_target).try_label(title).map_err(|_| error("ui.snapshot-details.insert-label"))?.try_id(id).map_err(|_| error("ui.snapshot-details.insert-id"))?;
+    if let Some(publication_revision) = publication_revision {
+        builder = builder.publication_revision(publication_revision);
+    }
+    bind(builder, ui::Trigger::Commit, controller_id, INSERT_SNAPSHOT_VALUE_ACTION_ID, args)?.try_build().map_err(|_| error("ui.snapshot-details.insert-input"))
+}
+
 pub(super) fn variant_control(id: &str, title: &str, path: &str, template: DslValue, labels: Labels, controller_id: &str, publication_revision: Option<ui_contract::UiPublicationRevision>) -> UiAssemblyResult<BuiltNode> {
     let source = snapshot_edit_source(&template);
     if let Some(source) = UiText::try_from_str(&source) {

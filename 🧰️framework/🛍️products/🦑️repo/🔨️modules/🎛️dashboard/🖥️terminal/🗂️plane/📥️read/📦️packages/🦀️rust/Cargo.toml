@@ -1,0 +1,27 @@
+[package]
+name = "semio-framework-repo-dashboard-plane-read"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+workspace = "../../../../../../../../../.."
+description = "Dashboard control plane readers: tickets and goals, file claims and agent sessions, read off the UI thread and watched for changes."
+publish = false
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-dashboard-plane-read"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[dependencies]
+dashboard_repo_domain = { path = "../../../../../🏛️repo-domain/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-repo-domain" }
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-filesystem-file-claims = { path = "../../../../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/📦️packages/🦀️rust" }
+semio-framework-filesystem-folder-watch = { path = "../../../../../../../../../🔨️modules/📁️filesystem/👀️folder-watch/📦️packages/🦀️rust" }
+semio-framework-store-gate = { path = "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

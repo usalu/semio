@@ -1,0 +1,10 @@
+import {summarizeTypecheckLibraryV1,typecheckAreaOfV1,typecheckCacheDirectoryV1,readTypecheckPolicyV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🟦️.ts";
+import {writeFileSync} from "node:fs";
+const policy=readTypecheckPolicyV1(),build=policy.report.areaRoots.find(row=>row.label==="build")!.prefix,proc=policy.report.areaRoots.find(row=>row.label==="process")!.prefix,lib=policy.report.areaRoots.find(row=>row.label==="library")!.prefix;
+const files=[build+"/🕸️graph/🟦️.ts",build+"/🕸️graph/🧪️tests/🟦️.ts",build+"/🕸️graph/🧪️tests/🟦️.ts",proc+"/🎛️owned-execution/🟦️.ts","elsewhere/🟦️.ts",lib+"/x.ts",lib+"/📦️a/b.ts",build+"/🟦️.ts","nowhere/x.ts"];
+const rows=files.map(file=>({file,line:1,column:1,code:"TS1",message:"m",checked:true}));
+const many=Array.from({length:70},(_,i)=>({file:build+"/area"+String(i).padStart(2,"0")+"/a.ts",line:1,column:1,code:"TS1",message:"m",checked:true}));
+const cases=[{atMs:1000,seconds:0.001,files},{atMs:5,seconds:12.3456,files:[]},{atMs:7,seconds:1,files:many.map(row=>row.file)}].map(c=>({...c,report:summarizeTypecheckLibraryV1(c.files.map(file=>({file,line:1,column:1,code:"TS1",message:"m",checked:true})),c.atMs,c.seconds)}));
+const areas=files.map(file=>({file,area:typecheckAreaOfV1(file)}));
+const caches=[{root:"/a",env:{SEMIO_TYPECHECK_CACHE:"/c"},platform:"linux",home:"/h"},{root:"/a",env:{},platform:"linux",home:"/h"},{root:"/a",env:{XDG_CACHE_HOME:"/x"},platform:"linux",home:"/h"},{root:"/b",env:{},platform:"darwin",home:"/h"}].map(c=>({...c,directory:typecheckCacheDirectoryV1(c.root,c.env,policy,c.platform,c.home)}));
+writeFileSync(process.argv[2],JSON.stringify({cases,areas,caches},null,1)+"\n");

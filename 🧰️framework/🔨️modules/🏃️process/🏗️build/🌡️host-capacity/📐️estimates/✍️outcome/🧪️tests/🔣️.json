@@ -413,5 +413,72 @@
       ]
     },
     "samples": {}
+  },
+  {
+    "name": "a pressured run that overran its booking still teaches its class",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 700,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "ok",
+      "pressured": true,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "overran": true
+    },
+    "samples": {
+      "test": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 13672,
+          "activeMilliseconds": 2000,
+          "peakAtMilliseconds": 755,
+          "peakMegabytes": 700
+        }
+      ]
+    }
+  },
+  {
+    "name": "a pressured run within its booking teaches nothing",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "ok",
+      "pressured": true,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "overran": false
+    },
+    "samples": {}
+  },
+  {
+    "name": "a failed run that overran under pressure teaches nothing",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 700,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "failed",
+      "pressured": true,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "overran": true
+    },
+    "samples": {}
   }
 ]

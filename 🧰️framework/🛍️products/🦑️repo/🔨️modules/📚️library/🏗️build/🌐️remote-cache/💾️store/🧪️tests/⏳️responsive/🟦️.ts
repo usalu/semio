@@ -52,6 +52,17 @@ test("a collection and a pin over 150 000 entries yield to the event loop at eve
  await store.close();
 },120000);
 
+test("a collection announces work: one event per yield of its loops and one at the start and the end of every phase, so the launcher that watches the index read sees progress between the scan and the ready of a collection that takes minutes",async()=>{
+ const slicers:CasSlicerV1[]=[],events:{stage:string;phase?:string}[]=[],{store}=await open(slicers,{onEvent:(event:{stage:string;phase?:string})=>{events.push(event);}});
+ fill(store,ENTRIES);slicers.length=0;events.length=0;
+ await store.collect();
+ const turns=slicers.reduce((sum,slicer)=>sum+slicer.turns(),0),work=events.filter(event=>event.stage==="work");
+ expect(work.filter(event=>event.phase===undefined).length,"one work event per yield of the loops").toBe(turns);
+ for(const name of ["judge","dangling","blobBound","pins"])expect(work.filter(event=>event.phase===name).length,`start and end of ${name}`).toBe(2);
+ expect(turns).toBeGreaterThan(ENTRIES/(BUDGET*EVERY));
+ await store.close();
+},120000);
+
 test("keysOfSlot answers from the slot index, newest first and at most sixteen, and follows an entry that moves to another slot or leaves",async()=>{
  const slicers:CasSlicerV1[]=[],{store}=await open(slicers),index=internalsOf(store).index;
  const key=(name:string)=>hex(name),at=(name:string)=>`main/ac/${key(name).slice(0,2)}/${key(name)}`;

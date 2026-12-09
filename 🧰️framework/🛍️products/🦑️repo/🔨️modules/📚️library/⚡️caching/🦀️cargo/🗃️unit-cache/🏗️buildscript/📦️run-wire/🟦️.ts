@@ -1,7 +1,8 @@
 import {createHash} from "node:crypto";
-import {FLEET_POLICY_V1,localTextV1,portableTextV1,type PlatformV1,type PortableRootV1} from "../../🛰️fleet/🪪️identity/🟦️.ts";
+import {FLEET_POLICY_V1,portableTextV1,type PlatformV1,type PortableRootV1} from "../../🛰️fleet/🪪️identity/🟦️.ts";
 import type {RemoteUnitV1} from "../../🛰️fleet/📦️wire/🟦️.ts";
 import type {BuildEntryV1} from "../../💾️store/🟦️.ts";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 const fleet=FLEET_POLICY_V1,limits=fleet.limits,encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true}),HEX=/^[a-f0-9]{64}$/u;
 
@@ -15,6 +16,7 @@ export const runFileNameV1=(path:string):string=>FILE_PREFIX+path.replaceAll("%"
 /** 🏷️ The OUT_DIR path of a manifest name made by {@link runFileNameV1}. */
 export const runFilePathV1=(name:string):string=>name.slice(FILE_PREFIX.length).replaceAll("%2F","/").replaceAll("%25","%");
 
+const textBytes=(bytes:Uint8Array):Uint8Array=>{decoder.decode(bytes);return bytes;};
 const sha=(bytes:Uint8Array):string=>createHash("sha256").update(bytes).digest("hex");
 const textOf=(bytes:Uint8Array):string|undefined=>{if(bytes.includes(0))return undefined;try{return decoder.decode(bytes);}catch{return undefined;}};
 
@@ -65,19 +67,18 @@ export function packRunV1(entry:BuildEntryV1,header:Readonly<{key:string;localKe
  }catch(error){return String((error as Error).message);}
 }
 
-/** 📥️ Turns a manifest and its verified blobs into the run the local store records: tokens become this machine's roots again, the run is keyed by `localKey`. Throws on a manifest that is no run (no `run.json`, a facts document of another shape). `put` stores a blob in the local object store and answers its digest. */
-export function unpackRunV1(input:Readonly<{localKey:string;roots:readonly PortableRootV1[];manifest:RemoteUnitV1;blobs:ReadonlyMap<string,Uint8Array>;put:(bytes:Uint8Array)=>string}>):BuildEntryV1{
- const {manifest,blobs,roots}=input,row=manifest.outputs.find(output=>output.name===RUN_FACTS_NAME_V1);
- if(row===undefined)throw Error("run facts missing");
+/** 📥️ Turns a manifest and its verified blobs into the run the local store records: the store keeps a run with the roots as tokens, exactly as the wire carries it, so nothing is rewritten and the run is keyed by `localKey`. Throws on a manifest that is no run (no `run.json`, a facts document of another shape). `put` stores a blob in the local object store and answers its digest. */
+export function unpackRunV1(input:Readonly<{localKey:string;manifest:RemoteUnitV1;blobs:ReadonlyMap<string,Uint8Array>;put:(bytes:Uint8Array)=>string}>):BuildEntryV1{
+ const {manifest,blobs}=input,row=manifest.outputs.find(output=>output.name===RUN_FACTS_NAME_V1);
+ if(row===undefined)throw refuseCachingV1("failed","cargo.run-facts-missing");
  const document=JSON.parse(decoder.decode(blobs.get(row.sha256)!)) as RunFactsV1;
- if(document.version!==1||typeof document.package!=="string"||!Array.isArray(document.facts)||!Array.isArray(document.environment))throw Error("run facts invalid");
- for(const fact of document.facts)if(typeof fact.path!=="string"||!["file","tree","package"].includes(fact.kind)||!HEX.test(fact.sha256))throw Error("run fact invalid");
- for(const variable of document.environment)if(typeof variable.name!=="string"||!(variable.value===null||typeof variable.value==="string"))throw Error("run environment invalid");
- const local=(text:string)=>localTextV1(text,roots);
+ if(document.version!==1||typeof document.package!=="string"||!Array.isArray(document.facts)||!Array.isArray(document.environment))throw refuseCachingV1("invalid","cargo.run-facts-invalid");
+ for(const fact of document.facts)if(typeof fact.path!=="string"||!["file","tree","package"].includes(fact.kind)||!HEX.test(fact.sha256))throw refuseCachingV1("invalid","cargo.run-fact-invalid");
+ for(const variable of document.environment)if(typeof variable.name!=="string"||!(variable.value===null||typeof variable.value==="string"))throw refuseCachingV1("invalid","cargo.run-environment-invalid");
  const outputs=manifest.outputs.filter(output=>output.name.startsWith(FILE_PREFIX)).map(output=>{
-  const blob=blobs.get(output.sha256)!,stored=output.template===true?encoder.encode(local(decoder.decode(blob))):blob;
+  const stored=blobs.get(output.sha256)!;if(output.template===true)decoder.decode(stored);
   return{path:runFilePathV1(output.name),sha256:input.put(stored),bytes:stored.length,executable:output.executable,template:output.template===true};
  });
- const stream=(digest:string|null):string|null=>digest===null?null:input.put(encoder.encode(local(decoder.decode(blobs.get(digest)!))));
- return{version:1,key:input.localKey,...(manifest.retention===undefined?{}:{retention:manifest.retention}),package:document.package,facts:document.facts.map(fact=>({...fact,path:local(fact.path)})),environment:document.environment.map(variable=>({name:variable.name,value:variable.value===null?null:local(variable.value)})),outputs,stdout:stream(manifest.stdout),stderr:stream(manifest.stderr),createdMs:Date.now()};
+ const stream=(digest:string|null):string|null=>digest===null?null:input.put(textBytes(blobs.get(digest)!));
+ return{version:1,key:input.localKey,...(manifest.retention===undefined?{}:{retention:manifest.retention}),package:document.package,facts:document.facts,environment:document.environment,outputs,stdout:stream(manifest.stdout),stderr:stream(manifest.stderr),createdMs:Date.now()};
 }

@@ -23,7 +23,7 @@ test("records that name the missing leaf are removed with their fleet marker, ot
   expect(await purgeClosureReferencesV1({root,key:KEY})).toBe(3);
   expect(readdirSync(np).sort()).toEqual(["p2.json"]);expect(readdirSync(nodes)).toEqual(["n2"]);expect(existsSync(join(np,"p1.json.fleet"))).toBe(false);
   expect(await purgeClosureReferencesV1({root,key:KEY})).toBe(0);
-  await expect(purgeClosureReferencesV1({root,key:"nope"})).rejects.toThrow("closure key");
+  await expect(purgeClosureReferencesV1({root,key:"nope"})).rejects.toThrow("closed-closure-key-required");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -47,7 +47,7 @@ test("a leaf on this machine is present, an absent one is fetched from the fleet
  expect(await call(LEAF,fetch(leafBytes))).toBe("refetched");
  expect(readdirSync(directory(NS))).toEqual([LEAF+".json"]);
  asks.length=0;expect(await call(LEAF,fetch(leafBytes))).toBe("present");expect(asks).toEqual([]);
- await expect(call("nope")).rejects.toThrow("closure key");
+ await expect(call("nope")).rejects.toThrow("closed-closure-key-required");
 }));
 
 test("a corrupt or torn leaf on this machine is not present: it is fetched again and replaced, its bytes then match its name (python sha256 oracle)",withDirectory(async directory=>{
@@ -118,7 +118,7 @@ test("every absent leaf of one pass is one typed failure: one row per leaf with 
  expect(one.missingClosures).toEqual([{namespace:"build-lock-closures",key:OTHER,projects:["z"]}]);expect(one.message).toBe("closure-missing:"+OTHER+" build-lock-closures leaf is not on this machine");
  const many=Array.from({length:4100},(_,at)=>({namespace:"build-input-closures",key:at.toString(16).padStart(64,"0"),projects:["p"+at]}));
  expect(mergeMissingClosuresV1(many)).toEqual(mergedByPython(many,4096));expect(mergeMissingClosuresV1(many).length).toBe(4096);
- expect(()=>closureMissingSetErrorV1([])).toThrow("At least one missing closure leaf");
+ expect(()=>closureMissingSetErrorV1([])).toThrow("at-least-one-missing-closure-leaf-required");
 });
 
 test("a pass over many leaves notes each absent one and reads on, stops at any other failure, and ends with one typed failure of every absent leaf equal to the files the Python walk finds absent",async()=>{

@@ -67,3 +67,12 @@ async fn demo_subset_integrated_roundtrip() {
     let asset = ExampleAsset { bytes: NATIVE_BYTES, text: Some(std::str::from_utf8(NATIVE_BYTES).expect("utf-8 csv")), provenance: "✳️any/📚️examples/🎬️demo/🖼️assets/🧪️example/📊️.csv" };
     test_support::assert_subset_roundtrip::<CsvAnyRoundtrip>(&asset, None).await;
 }
+
+#[test]
+fn the_shipped_op_decodes_to_the_record_insertion() {
+    let mutation = <CsvMutation as protocol::OpBinary>::decode_op(SPR_BYTES).expect("decode shipped op");
+    let CsvMutation::InsertRecord(insert) = mutation else { panic!("expected an insert-record op") };
+    assert_eq!(insert.index, 1);
+    assert_eq!(insert.record.fields.iter().map(|field| field.value.as_str()).collect::<Vec<_>>(), ["gamma", "a longer note that rides along with the freshly inserted record", "kept-quoted"]);
+    assert_eq!(<CsvMutation as protocol::OpBinary>::encode_op(&CsvMutation::InsertRecord(insert)).expect("encode op"), SPR_BYTES);
+}

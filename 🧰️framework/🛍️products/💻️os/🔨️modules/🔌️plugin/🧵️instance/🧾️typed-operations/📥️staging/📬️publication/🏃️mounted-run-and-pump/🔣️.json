@@ -1,0 +1,10 @@
+{
+  "description": "Turn starvation law: a pending command page (re-offered each turn before the typed-operation continuation, spending what it is offered) and an admitted continuation must both progress. Language-neutral model: per turn the interactive grant is split by the continuation reserve (one receiving step: scope headroom + 1), the page spends from its share, the continuation then funds one step per `step_items` while its phase items exceed the receiving scope headroom.",
+  "unitsOfAccount": "retained items; scope_headroom is the framework's declared receiving scope headroom, never a literal here",
+  "cases": [
+    { "name": "page spends all but the scope headroom (the xlsx MediaIn signature, 54 of 64)", "grant_items": 64, "page_items_per_turn": "all_but_scope_headroom", "page_turns": 40, "steps": 6, "step_items": 1, "reserve": true,  "within_turns": 60, "every_pending_turn_progresses": true },
+    { "name": "page spends everything it is offered",                                           "grant_items": 64, "page_items_per_turn": "everything",             "page_turns": 40, "steps": 6, "step_items": 1, "reserve": true,  "within_turns": 60, "every_pending_turn_progresses": true },
+    { "name": "page needs less than the turn holds back",                                        "grant_items": 64, "page_items_per_turn": 3,                        "page_turns": 5,  "steps": 6, "step_items": 1, "reserve": true,  "within_turns": 6,  "every_pending_turn_progresses": true },
+    { "name": "without the reserve the continuation never funds a step (the defect)",           "grant_items": 64, "page_items_per_turn": "all_but_scope_headroom", "page_turns": 40, "steps": 6, "step_items": 1, "reserve": false, "within_turns": 40, "every_pending_turn_progresses": false, "continuation_completes": false }
+  ]
+}

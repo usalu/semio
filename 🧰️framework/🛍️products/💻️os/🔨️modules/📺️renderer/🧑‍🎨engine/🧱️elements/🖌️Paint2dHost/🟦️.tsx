@@ -222,12 +222,16 @@ function Paint2dCanvasSurface({
   const windowInstanceId = useContext(WindowInstanceIdContext);
   const utilityRegister = useContext(WindowActiveUtilityContext);
   const readUtility = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.read : undefined;
+  const readTool = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.readTool : undefined;
   const gestureGeneration = useRef<string | null>(null);
-  const utilityVersion = () => { const current = readUtility?.(); return current ? `${current.generation}:${current.revision ?? 0}` : null; };
+  const isViewer = scene.viewMode === "viewer";
+  const utilityVersion = () => { const current = readUtility?.(), tool = scene.viewMode !== "navigator" && !isViewer && current?.value == null ? readTool?.() : undefined; return current || tool ? `${current?.generation ?? ""}:${current?.revision ?? 0}:${tool?.generation ?? ""}:${tool?.revision ?? 0}` : null; };
   const isNavigator = scene.viewMode === "navigator";
   const { i18n } = useTranslation();
   const navigatorLanguage = i18n.resolvedLanguage?.split("-")[0];
   const navigatorLabel = navigatorLanguage === "de" ? "Rasternavigator" : navigatorLanguage === "en" ? "Raster navigator" : undefined;
+  const viewerLabel = navigatorLanguage === "de" ? "Rasterbild" : navigatorLanguage === "en" ? "Raster image" : undefined;
+  const viewerInstructions = navigatorLanguage === "de" ? "Pfeiltasten verschieben die Ansicht; Plus und Minus ändern den Zoom." : navigatorLanguage === "en" ? "Arrow keys move the view; plus and minus change zoom." : undefined;
   const containerRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<RasterWasmSession | null>(null);
   const cameraRef = useRef<CanvasCamera>(parsePaint2dCameraJson(scene.cameraJson));
@@ -253,7 +257,6 @@ function Paint2dCanvasSurface({
 
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
-      if (action === "selectPixels" && containerRef.current) containerRef.current.dataset.selectionIntent = JSON.stringify(args);
       return onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
     },
     [node.controllerId, node.surfaceId, onAction],
@@ -281,7 +284,7 @@ function Paint2dCanvasSurface({
 
   const onNavigatorKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === "Enter" && scene.compositeWindowId) {
+    if (isNavigator && event.key === "Enter" && scene.compositeWindowId) {
       event.preventDefault();
       event.stopPropagation();
       if (!event.repeat) {
@@ -296,7 +299,7 @@ function Paint2dCanvasSurface({
     event.stopPropagation();
     previewCamera(camera);
     dispatch("setCamera", { camera });
-  }, [dispatch, previewCamera, scene.compositeWindowId]);
+  }, [dispatch, isNavigator, previewCamera, scene.compositeWindowId]);
 
   const mapContextMenu = useMapContextMenuSpecs(dispatch);
   const shellContextMenuFallback = useShellContextMenuFallback();
@@ -511,7 +514,7 @@ function Paint2dCanvasSurface({
   const commitMarqueeSelection = useCallback(
     (point: { readonly x: number; readonly y: number }, mergeMode: MergeMode) => {
       const session = sessionRef.current;
-      if (!session) return;
+      if (isViewer || !session) return;
       const marquee = marqueeRef.current;
       const points = selectionMethod === "lasso" ? [...marquee.points, point] : [marquee.start, point];
       const coverage = marqueeCoverageFromGesture({ method: selectionMethod ?? "rectangle", startX: marquee.start.x, endX: point.x, path: points });
@@ -520,7 +523,7 @@ function Paint2dCanvasSurface({
         dispatch("interactionSelect", world3dSelectionActionArgs(PAINT2D_INTERACTION_DOMAIN, PAINT2D_LAYER_GRANULARITY, selectionMergeIds(mergeMode, parsePaint2dSelection(scene.selectionJson), hits), mergeMode));
       } catch {}
     },
-    [dispatch, scene.selectionJson, selectionMethod],
+    [dispatch, isViewer, scene.selectionJson, selectionMethod],
   );
   //#endregion Marquee
 
@@ -542,7 +545,7 @@ function Paint2dCanvasSurface({
         recenterPointerRef.current = null;
         marqueeRef.current = { tracking: false, active: false, start: point, points: [] };
         setMarqueeOverlay(null);
-        pickInteraction.onCanvasPointerCancel();
+        if (!isNavigator && !isViewer) pickInteraction.onCanvasPointerCancel();
         for (const tracked of gestureRecognizer.pointers) event.currentTarget.setPointerCapture(tracked.pointerId);
         if (!isNavigator && session) {
           session.pointerCancelScreen();
@@ -551,8 +554,8 @@ function Paint2dCanvasSurface({
         return;
       }
       if (verdict.kind !== "single") return;
-      if (event.button === 1 || (isNavigator && event.button === 0 && scene.activeUtility === "panCanvas")) {
-        if (isNavigator) panRef.current = { last: point };
+      if (event.button === 1 || ((isNavigator || isViewer) && event.button === 0 && scene.activeUtility === "panCanvas")) {
+        if (isNavigator || isViewer) panRef.current = { last: point };
         else session?.pointerDownScreen(point.x, point.y, event.button);
         event.currentTarget.setPointerCapture(event.pointerId);
         return;
@@ -564,7 +567,7 @@ function Paint2dCanvasSurface({
         }
         return;
       }
-      if (!session) return;
+      if (isViewer || !session) return;
       if (isPaint2dSelectionUtility(scene.activeUtility)) {
         pickInteraction.onCanvasPointerDown({ x: event.clientX, y: event.clientY });
         if (selectionMethod) marqueeRef.current = { tracking: true, active: false, start: point, points: [point] };
@@ -573,7 +576,7 @@ function Paint2dCanvasSurface({
       session.pointerDownScreen(point.x, point.y, event.button);
       session.renderFrame();
     },
-    [clientPoint, gestureRecognizer, isNavigator, pickInteraction, readUtility, scene.activeUtility, scene.compositeWindowId, selectionMethod],
+    [clientPoint, gestureRecognizer, isNavigator, isViewer, pickInteraction, readUtility, readTool, scene.activeUtility, scene.compositeWindowId, selectionMethod],
   );
 
   const staleGesture = () => gestureGeneration.current !== null && utilityVersion() !== gestureGeneration.current;
@@ -584,7 +587,7 @@ function Paint2dCanvasSurface({
     recenterPointerRef.current = null;
     marqueeRef.current = { tracking: false, active: false, start: { x: 0, y: 0 }, points: [] };
     setMarqueeOverlay(null);
-    pickInteraction.onCanvasPointerCancel();
+    if (!isNavigator && !isViewer) pickInteraction.onCanvasPointerCancel();
     sessionRef.current?.pointerCancelScreen();
     sessionRef.current?.renderFrame();
   };
@@ -613,7 +616,7 @@ function Paint2dCanvasSurface({
         });
         return;
       }
-      if (isNavigator || !session) return;
+      if (isNavigator || isViewer || !session) return;
       const marquee = marqueeRef.current;
       if (marquee.tracking) {
         const distance = Math.hypot(point.x - marquee.start.x, point.y - marquee.start.y);
@@ -635,7 +638,7 @@ function Paint2dCanvasSurface({
       }
       session.renderFrame();
     },
-    [clientPoint, containerSize, dispatch, gestureRecognizer, isNavigator, pickInteraction, previewCamera, readUtility, scene.activeUtility, selectionMethod, updateMarqueeOverlay],
+    [clientPoint, containerSize, dispatch, gestureRecognizer, isNavigator, isViewer, pickInteraction, previewCamera, readUtility, readTool, scene.activeUtility, selectionMethod, updateMarqueeOverlay],
   );
 
   const onPointerUp = useCallback(
@@ -681,7 +684,7 @@ function Paint2dCanvasSurface({
       session.pointerUpScreen(point.x, point.y);
       session.renderFrame();
     },
-    [clientPoint, commitMarqueeSelection, containerSize, dispatch, gestureRecognizer, isNavigator, pickInteraction, readUtility, scene.activeUtility],
+    [clientPoint, commitMarqueeSelection, containerSize, dispatch, gestureRecognizer, isNavigator, isViewer, pickInteraction, readUtility, readTool, scene.activeUtility],
   );
 
   const onPointerCancel = useCallback(
@@ -696,12 +699,12 @@ function Paint2dCanvasSurface({
       recenterPointerRef.current = null;
       marqueeRef.current = { tracking: false, active: false, start: { x: 0, y: 0 }, points: [] };
       setMarqueeOverlay(null);
-      pickInteraction.onCanvasPointerCancel();
-      if (isNavigator || !session) return;
+      if (!isNavigator && !isViewer) pickInteraction.onCanvasPointerCancel();
+      if (isNavigator || isViewer || !session) return;
       session.pointerCancelScreen();
       session.renderFrame();
     },
-    [dispatch, gestureRecognizer, isNavigator, pickInteraction],
+    [dispatch, gestureRecognizer, isNavigator, isViewer, pickInteraction],
   );
 
   const onWheel = useCallback(
@@ -709,7 +712,7 @@ function Paint2dCanvasSurface({
       event.preventDefault();
       const point = clientPoint(event);
       const session = sessionRef.current;
-      if (isNavigator) {
+      if (isNavigator || isViewer) {
         const size = containerSize();
         const next = wheelCameraAtScreen(cameraRef.current, point.x, point.y, event.deltaY, size.width, size.height);
         previewCamera(next);
@@ -723,14 +726,14 @@ function Paint2dCanvasSurface({
       session.renderFrame();
       dispatch("setCamera", { camera: nextCamera });
     },
-    [clientPoint, containerSize, dispatch, isNavigator, previewCamera],
+    [clientPoint, containerSize, dispatch, isNavigator, isViewer, previewCamera],
   );
 
   /** 🖱️ Pick targets fresh at the click point via the raster wasm session (mirrors `pickInteraction.resolveTargetsAtClient`) — raster layers have no live pick/hover state cached in React, so hits are recomputed here rather than reused. */
   const onContextMenu = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
       event.preventDefault();
-      if (isNavigator || !requestContextMenu) return;
+      if (isNavigator || isViewer || !requestContextMenu) return;
       event.stopPropagation();
       const session = sessionRef.current;
       const point = clientPoint(event);
@@ -764,12 +767,12 @@ function Paint2dCanvasSurface({
         setContextMenu({ x: event.clientX, y: event.clientY, ...menu });
       })();
     },
-    [clientPoint, isNavigator, mapContextMenu, node.surfaceId, requestContextMenu, scene.selectionJson, shellContextMenuFallback, windowInstanceId],
+    [clientPoint, isNavigator, isViewer, mapContextMenu, node.surfaceId, requestContextMenu, scene.selectionJson, shellContextMenuFallback, windowInstanceId],
   );
   //#endregion Pointer
 
   return (
-    <Surface ref={containerRef} data-utility-context-surface={utilityRegister?.surfaceId} data-utility-reader={readUtility ? "available" : "unavailable"} data-scene-utility={scene.activeUtility} onPointerDownCapture={event => { const current = readUtility?.(); const blocked = !!current && (current.pending || (current.value === "panCanvas") !== (scene.activeUtility === "panCanvas")); event.currentTarget.dataset.utilityInput = JSON.stringify({ value: current?.value, generation: current?.generation, pending: current?.pending, blocked }); if (blocked) { event.preventDefault(); event.stopPropagation(); } }} className={PAINT_2D_HOST_CLASS} data-controller-id={node.controllerId} data-surface-id={node.surfaceId} data-view-mode={scene.viewMode} data-layers-json={paintWitness.layersJson} data-assets-json={paintWitness.assetsJson}>
+    <Surface ref={containerRef} data-utility-context-surface={utilityRegister?.surfaceId} data-utility-reader={readUtility ? "available" : "unavailable"} data-scene-utility={scene.activeUtility} onPointerDownCapture={event => { const current = readUtility?.(), tool = readTool?.(); const blocked = !!current && (current.pending || (current.value === "panCanvas") !== (scene.activeUtility === "panCanvas")) || !isNavigator && !isViewer && current?.value == null && !!tool && (tool.pending || (tool.value ?? "selectLayers") !== scene.activeUtility); event.currentTarget.dataset.utilityInput = JSON.stringify({ value: current?.value, generation: current?.generation, pending: current?.pending, tool: tool?.value, toolGeneration: tool?.generation, toolPending: tool?.pending, blocked: !!blocked }); if (blocked) { event.preventDefault(); event.stopPropagation(); } }} className={PAINT_2D_HOST_CLASS} data-controller-id={node.controllerId} data-surface-id={node.surfaceId} data-view-mode={scene.viewMode} data-layers-json={paintWitness.layersJson} data-assets-json={paintWitness.assetsJson}>
       <Paint2dWasmCanvas sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
       {attachError ? (
         <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
@@ -781,23 +784,24 @@ function Paint2dCanvasSurface({
       {isNavigator && overlayRect ? <div className="pointer-events-none absolute z-20 border-2 border-accent" style={{ left: overlayRect.x, top: overlayRect.y, width: overlayRect.width, height: overlayRect.height }} /> : null}
       <div
         data-paint2d-input=""
-        tabIndex={isNavigator ? 0 : undefined}
-        role={isNavigator ? "application" : undefined}
-        aria-label={isNavigator ? navigatorLabel : undefined}
-        onKeyDown={isNavigator ? onNavigatorKeyDown : undefined}
+        tabIndex={isNavigator || isViewer ? 0 : undefined}
+        role={isNavigator || isViewer ? "application" : undefined}
+        aria-label={isNavigator ? navigatorLabel : isViewer ? viewerLabel : undefined}
+        aria-description={isViewer ? viewerInstructions : undefined}
+        onKeyDown={isNavigator || isViewer ? onNavigatorKeyDown : undefined}
         className="absolute inset-0 z-30 touch-none"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
-        onPointerLeave={() => pickInteraction.onCanvasPointerLeave()}
+        onPointerLeave={isNavigator || isViewer ? undefined : () => pickInteraction.onCanvasPointerLeave()}
         onWheel={onWheel}
         onContextMenu={onContextMenu}
       />
-      {!isNavigator ? (
+      {!isNavigator && !isViewer ? (
         <CanvasPickMenu request={pickInteraction.pickMenu} hoveredKey={pickInteraction.menuHoveredKey} onHoverKey={pickInteraction.onMenuHoverKey} onPick={pickInteraction.onMenuPick} onDismiss={pickInteraction.dismissPickMenu} />
       ) : null}
-      {!isNavigator && <PixelEditingOverlay documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={next=>{cameraRef.current=next;sessionRef.current?.setCamera(next.x,next.y,next.zoom);sessionRef.current?.renderFrame();dispatch("setCamera",{camera:next});}} />}
+      {!isNavigator && !isViewer && <PixelEditingOverlay documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={next=>{cameraRef.current=next;sessionRef.current?.setCamera(next.x,next.y,next.zoom);sessionRef.current?.renderFrame();dispatch("setCamera",{camera:next});}} />}
       <ContextMenuController
         title={contextMenuTitleLabel}
         open={contextMenu != null}

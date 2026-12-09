@@ -21,11 +21,7 @@ semio-hub-sourcing-viewer-app = { workspace = true }
 semio-framework-pack = { path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-s-artifact-sourcing-curation = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
-semio-s-artifact-stdio-obj = { workspace = true }
-semio-s-artifact-stdio-png = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
-semio-s-artifact-stdio-stl = { workspace = true }
-semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
 semio-os-kernel = { path = "../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../🧰️framework/📦️packages/🦀️rust" }

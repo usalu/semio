@@ -1583,21 +1583,386 @@
    "kept": [
     "rust"
    ]
+  },
+  {
+   "id": "cargo-typescript-lane-ignores-the-sealed-door-and-tool-tests",
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "m/c"
+      ],
+      "above": false
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "m/c"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "📜️script.ts",
+      "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📍️establish/🧪️tests/🟦️.ts"
+     ]
+    }
+   ],
+   "kept": []
+  },
+  {
+   "id": "cargo-typescript-file-inside-a-crate-still-waits",
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "m/c"
+      ],
+      "above": false
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "m/c"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "📜️script.ts",
+      "m/c/build.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "cargo-rust-lane-keeps-the-manifest-above-the-crates",
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "m/c"
+      ],
+      "above": false
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "m/c"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "rust",
+     "files": [
+      "m/Cargo.toml"
+     ]
+    }
+   ],
+   "kept": [
+    "rust"
+   ]
+  },
+  {
+   "id": "test-file-typescript-lane-keeps-a-barrel-above-the-members",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "m/index.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
   }
  ],
  "resolutions": [
-  {"id": "cargo-workspace-offline-update", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--store=shared", "--configuration=prototype", "--", "update", "--offline", "--workspace", "--manifest-path", "Cargo.toml"], "scope": {"version": 1, "proof": "cargo-workspace-lock", "lanes": {"typescript": {"files": [], "directories": []}}}},
-  {"id": "cargo-package-offline-update", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--store=shared", "--configuration=prototype", "--", "update", "--offline", "--manifest-path", "Cargo.toml", "-p", "semio-hub-sourcing-component"], "scope": {"version": 1, "proof": "cargo-workspace-lock", "lanes": {"typescript": {"files": [], "directories": []}}}},
-  {"id": "cargo-long-package-offline-update", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--package", "example", "--offline", "--manifest-path", "Cargo.toml"], "scope": {"version": 1, "proof": "cargo-workspace-lock", "lanes": {"typescript": {"files": [], "directories": []}}}},
-  {"id": "cargo-package-update-online-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "-p", "example", "--manifest-path", "Cargo.toml"], "scope": null},
-  {"id": "cargo-package-update-duplicate-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--offline", "--manifest-path", "Cargo.toml", "-p", "one", "--package", "two"], "scope": null},
-  {"id": "cargo-package-update-workspace-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--offline", "--workspace", "--manifest-path", "Cargo.toml", "-p", "example"], "scope": null},
-  {"id": "cargo-package-update-missing-value-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--offline", "--manifest-path", "Cargo.toml", "--package"], "scope": null},
-  {"id": "cargo-package-update-unknown-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--offline", "--manifest-path", "Cargo.toml", "-p", "example", "--precise", "1.0"], "scope": null},
-  {"id": "cargo-package-update-duplicate-offline-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--offline", "--offline", "--manifest-path", "Cargo.toml", "-p", "example"], "scope": null},
-  {"id": "cargo-package-update-duplicate-manifest-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--offline", "--manifest-path", "Cargo.toml", "--manifest-path", "Cargo.toml", "-p", "example"], "scope": null},
-  {"id": "cargo-workspace-update-online-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--workspace", "--manifest-path", "Cargo.toml"], "scope": null},
-  {"id": "cargo-workspace-update-unknown-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--offline", "--workspace", "--manifest-path", "Cargo.toml", "--unknown"], "scope": null},
+  {
+   "id": "cargo-workspace-offline-update",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "update",
+    "--offline",
+    "--workspace",
+    "--manifest-path",
+    "Cargo.toml"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "cargo-workspace-lock",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": []
+     }
+    }
+   }
+  },
+  {
+   "id": "cargo-package-offline-update",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "update",
+    "--offline",
+    "--manifest-path",
+    "Cargo.toml",
+    "-p",
+    "semio-hub-sourcing-component"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "cargo-workspace-lock",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": []
+     }
+    }
+   }
+  },
+  {
+   "id": "cargo-long-package-offline-update",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "--package",
+    "example",
+    "--offline",
+    "--manifest-path",
+    "Cargo.toml"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "cargo-workspace-lock",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": []
+     }
+    }
+   }
+  },
+  {
+   "id": "cargo-package-update-online-is-unproven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "-p",
+    "example",
+    "--manifest-path",
+    "Cargo.toml"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-package-update-duplicate-is-unproven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "--offline",
+    "--manifest-path",
+    "Cargo.toml",
+    "-p",
+    "one",
+    "--package",
+    "two"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-package-update-workspace-is-unproven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "--offline",
+    "--workspace",
+    "--manifest-path",
+    "Cargo.toml",
+    "-p",
+    "example"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-package-update-missing-value-is-unproven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "--offline",
+    "--manifest-path",
+    "Cargo.toml",
+    "--package"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-package-update-unknown-is-unproven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "--offline",
+    "--manifest-path",
+    "Cargo.toml",
+    "-p",
+    "example",
+    "--precise",
+    "1.0"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-package-update-duplicate-offline-is-unproven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "--offline",
+    "--offline",
+    "--manifest-path",
+    "Cargo.toml",
+    "-p",
+    "example"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-package-update-duplicate-manifest-is-unproven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "--offline",
+    "--manifest-path",
+    "Cargo.toml",
+    "--manifest-path",
+    "Cargo.toml",
+    "-p",
+    "example"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-workspace-update-online-is-unproven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "--workspace",
+    "--manifest-path",
+    "Cargo.toml"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-workspace-update-unknown-is-unproven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[]\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--",
+    "update",
+    "--offline",
+    "--workspace",
+    "--manifest-path",
+    "Cargo.toml",
+    "--unknown"
+   ],
+   "scope": null
+  },
   {
    "id": "exact-test-closure-and-member",
    "files": {
@@ -1641,7 +2006,7 @@
     "test-file",
     "--json",
     "--bail",
-    "--lang=en",
+    "--language=en",
     "--",
     "m/x/🧪️tests/🟦️.ts"
    ],
@@ -1874,7 +2239,8 @@
       "directories": [
        "crates/a",
        "crates/b"
-      ]
+      ],
+      "above": false
      },
      "rust": {
       "files": [],
@@ -1912,7 +2278,8 @@
       "files": [],
       "directories": [
        "crates/c"
-      ]
+      ],
+      "above": false
      },
      "rust": {
       "files": [],
@@ -1945,7 +2312,8 @@
       "files": [],
       "directories": [
        "crates/c"
-      ]
+      ],
+      "above": false
      },
      "rust": {
       "files": [],
@@ -1981,7 +2349,8 @@
       "directories": [
        "crates/a",
        "crates/b"
-      ]
+      ],
+      "above": false
      },
      "rust": {
       "files": [],
@@ -2110,6 +2479,170 @@
     "a"
    ],
    "scope": null
+  }
+ ],
+ "stalenesses": [
+  {
+   "id": "same-bytes-keep-the-report",
+   "lane": "typescript",
+   "reported": {
+    "a.ts": "x"
+   },
+   "local": {
+    "a.ts": "x"
+   },
+   "kept": [
+    "a.ts"
+   ]
+  },
+  {
+   "id": "changed-bytes-drop-the-report",
+   "lane": "typescript",
+   "reported": {
+    "a.ts": "x"
+   },
+   "local": {
+    "a.ts": "y"
+   },
+   "kept": null
+  },
+  {
+   "id": "file-deleted-here-after-the-report-is-dropped",
+   "lane": "typescript",
+   "reported": {
+    "a.ts": "x"
+   },
+   "local": {},
+   "kept": null
+  },
+  {
+   "id": "file-present-but-never-bound-is-dropped",
+   "lane": "typescript",
+   "listed": [
+    "a.ts"
+   ],
+   "reported": {},
+   "local": {
+    "a.ts": "x"
+   },
+   "kept": null
+  },
+  {
+   "id": "only-the-unchanged-file-of-a-lane-stays",
+   "lane": "typescript",
+   "reported": {
+    "a.ts": "x",
+    "b.ts": "y"
+   },
+   "local": {
+    "a.ts": "x",
+    "b.ts": "z"
+   },
+   "kept": [
+    "a.ts"
+   ]
+  },
+  {
+   "id": "file-absent-in-both-keeps-its-importers-broken",
+   "lane": "rust",
+   "listed": [
+    "gone.rs"
+   ],
+   "reported": {},
+   "local": {},
+   "kept": [
+    "gone.rs"
+   ]
+  },
+  {
+   "id": "unreadable-path-stays",
+   "lane": "typescript",
+   "listed": [
+    "../x.ts"
+   ],
+   "reported": {},
+   "local": {},
+   "kept": [
+    "../x.ts"
+   ]
+  },
+  {
+   "id": "empty-list-stays-as-it-may-be-truncated",
+   "lane": "typescript",
+   "listed": [],
+   "reported": {},
+   "local": {},
+   "kept": []
+  },
+  {
+   "id": "list-at-the-cap-stays-whole",
+   "lane": "typescript",
+   "reported": {
+    "f00.ts": "x",
+    "f01.ts": "x",
+    "f02.ts": "x",
+    "f03.ts": "x",
+    "f04.ts": "x",
+    "f05.ts": "x",
+    "f06.ts": "x",
+    "f07.ts": "x",
+    "f08.ts": "x",
+    "f09.ts": "x",
+    "f10.ts": "x",
+    "f11.ts": "x",
+    "f12.ts": "x",
+    "f13.ts": "x",
+    "f14.ts": "x",
+    "f15.ts": "x",
+    "f16.ts": "x",
+    "f17.ts": "x",
+    "f18.ts": "x",
+    "f19.ts": "x"
+   },
+   "local": {
+    "f00.ts": "y",
+    "f01.ts": "y",
+    "f02.ts": "y",
+    "f03.ts": "y",
+    "f04.ts": "y",
+    "f05.ts": "y",
+    "f06.ts": "y",
+    "f07.ts": "y",
+    "f08.ts": "y",
+    "f09.ts": "y",
+    "f10.ts": "y",
+    "f11.ts": "y",
+    "f12.ts": "y",
+    "f13.ts": "y",
+    "f14.ts": "y",
+    "f15.ts": "y",
+    "f16.ts": "y",
+    "f17.ts": "y",
+    "f18.ts": "y",
+    "f19.ts": "y"
+   },
+   "kept": [
+    "f00.ts",
+    "f01.ts",
+    "f02.ts",
+    "f03.ts",
+    "f04.ts",
+    "f05.ts",
+    "f06.ts",
+    "f07.ts",
+    "f08.ts",
+    "f09.ts",
+    "f10.ts",
+    "f11.ts",
+    "f12.ts",
+    "f13.ts",
+    "f14.ts",
+    "f15.ts",
+    "f16.ts",
+    "f17.ts",
+    "f18.ts",
+    "f19.ts"
+   ]
   }
  ]
 }

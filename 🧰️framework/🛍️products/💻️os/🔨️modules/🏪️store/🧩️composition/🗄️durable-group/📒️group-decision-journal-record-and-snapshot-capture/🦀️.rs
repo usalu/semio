@@ -236,59 +236,6 @@ impl DurableOwnedGroupJournalRecordV1 {
     }
 }
 
-fn captured_store_snapshot<P, Mutation>(store: &ArtifactStore<P, Mutation>, visibility: Option<&Arc<semio_os_vcs::ArtifactGroupVisibility>>, committed: bool) -> Result<(Arc<P>, u64, [u8; 32]), DurableOwnedGroupDecisionError>
-where
-    P: semio_os_spr::StoreState,
-    Mutation: Clone + StoreMutation<P> + ValueToValue + ValueFromValue + semio_os_spr::ColdMutation<P> + semio_os_spr::OpBinary + semio_os_spr::OpText + Send + 'static + semio_os_spr::StoreMutationFor<P>,
-{
-    match store.wire.durable_group_root.as_ref() {
-        Some(root) => {
-            let expected = visibility.ok_or(DurableOwnedGroupDecisionError::InvalidFrontier)?;
-            if !Arc::ptr_eq(&root.visibility, expected) {
-                return Err(DurableOwnedGroupDecisionError::InvalidFrontier);
-            }
-            if committed {
-                if root.adopted {
-                    validate_adopted_store_member(&store.parts_ref(), expected)?;
-                } else {
-                    return Ok((Arc::clone(root.current.as_ref().ok_or(DurableOwnedGroupDecisionError::InvalidOutcome)?), root.generation, root.content_revision));
-                }
-            }
-        }
-        None if committed && visibility.is_some() => return Err(DurableOwnedGroupDecisionError::InvalidFrontier),
-        None => {}
-    }
-    Ok((Arc::clone(&*store.live.current), store.cursor.generation, store.cursor.content_revision))
-}
-
-pub fn capture_store_owned_three_snapshot<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation>(
-    parent_store: &ArtifactStore<ParentP, ParentMutation>,
-    drawing_store: &ArtifactStore<DrawingP, DrawingMutation>,
-    value_store: &ArtifactStore<ValueP, ValueMutation>,
-) -> Result<DurableOwnedThreeStoreSnapshotV1<ParentP, DrawingP, ValueP>, DurableOwnedGroupDecisionError>
-where
-    ParentP: DurableStoreSnapshot,
-    ParentMutation: DurableStoreMutation<ParentP>,
-    DrawingP: DurableStoreSnapshot,
-    DrawingMutation: DurableStoreMutation<DrawingP>,
-    ValueP: DurableStoreSnapshot,
-    ValueMutation: DurableStoreMutation<ValueP>,
-{
-    let roots = [parent_store.wire.durable_group_root.as_ref().map(|root| &root.visibility), drawing_store.wire.durable_group_root.as_ref().map(|root| &root.visibility), value_store.wire.durable_group_root.as_ref().map(|root| &root.visibility)];
-    let visibility = roots.iter().flatten().next().copied();
-    if visibility.is_some_and(|visibility| roots.iter().flatten().any(|candidate| !Arc::ptr_eq(visibility, candidate))) {
-        return Err(DurableOwnedGroupDecisionError::InvalidFrontier);
-    }
-    let committed = visibility.is_some_and(|visibility| visibility.capture().committed_for(visibility) == Ok(true));
-    if committed && roots.iter().any(Option::is_none) {
-        return Err(DurableOwnedGroupDecisionError::InvalidFrontier);
-    }
-    let parent = captured_store_snapshot(parent_store, visibility, committed)?;
-    let drawing = captured_store_snapshot(drawing_store, visibility, committed)?;
-    let value = captured_store_snapshot(value_store, visibility, committed)?;
-    Ok(DurableOwnedThreeStoreSnapshotV1 { parent: parent.0, drawing: drawing.0, value: value.0, generations: [parent.1, drawing.1, value.1], revisions: [parent.2, drawing.2, value.2] })
-}
-
 impl<ParentP: Send + Sync + 'static, ParentMutation, DrawingP: Send + Sync + 'static, DrawingMutation, ValueP: Send + Sync + 'static, ValueMutation> DurableOwnedThreeStorePreparedV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation> {
     pub fn originals_empty(&self) -> bool { self.parent.originals_empty() && self.drawing.originals_empty() && self.value.originals_empty() }
     /// 🚦️ Reports the planner's immutable progress frontier.

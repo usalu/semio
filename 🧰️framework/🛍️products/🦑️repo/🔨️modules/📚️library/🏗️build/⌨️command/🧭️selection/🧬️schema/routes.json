@@ -22,7 +22,7 @@
         "dryRun":{"type":"boolean"},
         "progress":{"type":"boolean"},
         "cancellable":{"type":"boolean"},
-        "nativeGraphRequests": {"type": "array", "uniqueItems": true, "items": {"enum": ["current-graph", "current-catalogue", "pinned-inputs", "pinned-task-plan", "pinned-catalogue", "pinned-graph"]}},
+        "nativeGraphRequests": {"type": "array", "uniqueItems": true, "items": {"enum": ["current-graph", "current-catalogue", "pinned-inputs", "pinned-task-plan", "current-task-plan", "pinned-catalogue", "pinned-graph"]}},
         "nativeHandlers": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*::[a-z][a-z0-9_]*$"}},
         "readsGraph": {"type": "boolean"},
         "memoryCapped": {"type": "boolean"}

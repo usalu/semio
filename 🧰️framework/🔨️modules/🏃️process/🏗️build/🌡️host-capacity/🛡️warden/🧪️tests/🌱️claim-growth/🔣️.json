@@ -1,0 +1,13 @@
+{
+ "policy": {"claimGrowthMinimumMegabytes": 128, "claimGrowthMarginBasisPoints": 500, "claimGrowthHeadroomBasisPoints": 1000, "claimGrowthStepMegabytes": 256},
+ "rows": [[1, 0], [10, 1], [11, 10], [12, 11], [20, 1]],
+ "cases": [
+  {"name": "the reported worker: 2426 MB held, 1024 MB admitted, claims the difference plus a tenth, in whole steps", "subjects": [{"pid": 20, "megabytes": 2426, "grantMegabytes": 1024}], "claims": [{"pid": 20, "megabytes": 1792}]},
+  {"name": "within the margin nothing is claimed", "subjects": [{"pid": 20, "megabytes": 1070, "grantMegabytes": 1024}], "claims": []},
+  {"name": "below the minimum growth nothing is claimed", "subjects": [{"pid": 20, "megabytes": 150, "grantMegabytes": 40}], "claims": []},
+  {"name": "no grant means the unadmitted path, not growth", "subjects": [{"pid": 20, "megabytes": 4000}], "claims": []},
+  {"name": "a suspended subject is not grown", "subjects": [{"pid": 20, "megabytes": 4000, "grantMegabytes": 1024, "suspended": true}], "claims": []},
+  {"name": "the topmost grower claims for its tree", "subjects": [{"pid": 10, "megabytes": 3000, "grantMegabytes": 1024}, {"pid": 12, "megabytes": 2000, "grantMegabytes": 1024}], "claims": [{"pid": 10, "megabytes": 2304}]},
+  {"name": "siblings claim separately, by pid", "subjects": [{"pid": 20, "megabytes": 2000, "grantMegabytes": 1024}, {"pid": 11, "megabytes": 1500, "grantMegabytes": 1024}], "claims": [{"pid": 11, "megabytes": 768}, {"pid": 20, "megabytes": 1280}]}
+ ]
+}

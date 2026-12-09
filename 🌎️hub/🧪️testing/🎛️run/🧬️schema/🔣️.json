@@ -48,7 +48,12 @@
   "definitions": {
     "Policy": {
       "const": {
-        "cadRoot": {"selector": "authenticated CAD root", "testMilliseconds": 2400000, "phaseMilliseconds": 3000000},
+        "cadRoot": {"selector": "authenticated CAD root", "testMilliseconds": 28800000, "phaseMilliseconds": 29700000, "execution": "owned"},
+        "otherExecution": "vitest",
+        "cadDependencyOwner": "🌎️hub",
+        "otherDependencyOwner": ".",
+        "importPreflightMilliseconds": 900000,
+        "privateCadSource": {"buildMode": "release", "selectionPrefix": ["repo", "run", "os-hub-ts:two-client-e2e"], "scope": "private-snapshot", "fallback": "live"},
         "maximumArgumentBytes": 16384,
         "maximumOutputBytes": 1048576,
         "maximumOutputLines": 65536

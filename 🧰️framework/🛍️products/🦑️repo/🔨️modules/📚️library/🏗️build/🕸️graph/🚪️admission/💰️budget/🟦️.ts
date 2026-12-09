@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {BuildGraphSelectionV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 📇️ One owner as its manifest declares it: project dependencies, task prerequisites, generated producers. */
 export interface DeclaredOwnerV1{name:string;dependencies:string[];targets:Record<string,unknown[]>;generated?:Record<string,string[]>}
@@ -50,7 +51,7 @@ export function producerIndexV1(index:{owners:Map<string,DeclaredOwnerV1>}):Reco
 export function issueScopeAuthorityV1(index:{digest:string;owners:Map<string,DeclaredOwnerV1>},tasks:readonly string[]):ScopeAuthorityV1{
  const owners=new Set<string>(),seen=new Set<string>(),edges:ScopeEdgeV1[]=[],queue:string[]=[];
  const reach=(task:string,from:string,kind:ScopeEdgeV1["kind"])=>{
-  const[name]=split(task);if(!index.owners.has(name))throw Error("Unknown canonical build owner: "+name);
+  const[name]=split(task);if(!index.owners.has(name))throw refuseBuildV1("invalid","graph.unknown-canonical-build-owner",{name:String(name)});
   edges.push({from,to:task,kind});owners.add(name);
   if(!seen.has(task)){seen.add(task);queue.push(task);}
  };
@@ -76,8 +77,14 @@ export function judgeScopeBudgetV1(target:string,scope:ScopeAuthorityV1,limit:nu
  return{target,owners:scope.owners.length,limit,over:Math.max(0,scope.owners.length-limit),kinds,heavy};
 }
 
-/** 📖️ The budget declared for a named target, undefined when it has none. */
-export const declaredBudgetV1=(target:string,rows:readonly {project:string;target:string;owners:number}[]=schema.budgets as any):number|undefined=>rows.find(row=>row.project+":"+row.target===target)?.owners;
+/** 📖️ The budget declared for a named target, undefined when it has none. A row with `aggregate` (the `project:target` names it orders) derives its limit as the sum of the limits of those names, each its own declared row or the default ceiling, so an aggregate can never drift from its prerequisites; a cycle of aggregates is refused. */
+export function declaredBudgetV1(target:string,rows:readonly {project:string;target:string;owners?:number;aggregate?:readonly string[]}[]=schema.budgets as any,fallback:number=schema.defaultOwners,path:readonly string[]=[]):number|undefined{
+ const row=rows.find(row=>row.project+":"+row.target===target);
+ if(row===undefined)return undefined;
+ if(row.aggregate===undefined)return row.owners;
+ if(path.includes(target))throw Error("Acyclic aggregate budget rows required: "+[...path,target].join(" > "));
+ return row.aggregate.reduce((total,name)=>total+(declaredBudgetV1(name,rows,fallback,[...path,target])??fallback),0);
+}
 
 /** 🗣️ Renders the declared text of the schema in both languages. */
 export function sayBudgetV1(key:keyof typeof schema.texts,values:Record<string,string|number>):{en:string;de:string}{
@@ -107,15 +114,15 @@ export function sourceBoundaryPreflightV1(rows:readonly SourceRowV1[],limits:{by
 export const verdictFromTraceV1=(target:string,trace:{owners:number;kinds:Record<string,number>;top:{owner:string;admitted:number}[]},limit:number):ScopeBudgetVerdictV1=>({target,owners:trace.owners,limit,over:Math.max(0,trace.owners-limit),kinds:trace.kinds,heavy:trace.top.map(row=>({...row,via:[]}))});
 
 /** 🎯️ The budget of a selection: undefined for the whole graph; otherwise the declared rows of its `project:target` names summed, and the schema default as the one shared ceiling when any name has no row. Owner selections without targets are named `project:*`. */
-export function budgetOfSelectionV1(selection:BuildGraphSelectionV1,rows:readonly {project:string;target:string;owners:number}[]=schema.budgets as any,fallback:number=schema.defaultOwners):{target:string;limit:number}|undefined{
+export function budgetOfSelectionV1(selection:BuildGraphSelectionV1,rows:readonly {project:string;target:string;owners?:number;aggregate?:readonly string[]}[]=schema.budgets as any,fallback:number=schema.defaultOwners):{target:string;limit:number}|undefined{
  if(selection.kind==="all")return undefined;
  const names=selection.kind==="tasks"?selection.tasks.map(task=>task.project+":"+task.target):selection.projects.flatMap(project=>(selection.targets??["*"]).map(target=>project+":"+target));
- const declared=names.map(name=>declaredBudgetV1(name,rows)),sum=declared.reduce<number>((total,value)=>total+(value??0),0);
+ const declared=names.map(name=>declaredBudgetV1(name,rows,fallback)),sum=declared.reduce<number>((total,value)=>total+(value??0),0);
  return{target:names.join(" "),limit:Math.max(sum,declared.includes(undefined)?fallback:0)};
 }
 
 /** 🛡️ The `budget` argument of `closeBuildOwnerAdmissionV1` for a selection: refuses at the pass that crosses the limit with the typed bilingual verdict of the walk's own trace. */
-export function scopeBudgetGuardV1(selection:BuildGraphSelectionV1,rows?:readonly {project:string;target:string;owners:number}[],fallback?:number):{limit:number;refuse:(trace:{owners:number;kinds:Record<string,number>;top:{owner:string;admitted:number}[]})=>never}|undefined{
+export function scopeBudgetGuardV1(selection:BuildGraphSelectionV1,rows?:readonly {project:string;target:string;owners?:number;aggregate?:readonly string[]}[],fallback?:number):{limit:number;refuse:(trace:{owners:number;kinds:Record<string,number>;top:{owner:string;admitted:number}[]})=>never}|undefined{
  const budget=budgetOfSelectionV1(selection,rows,fallback);
  return budget===undefined?undefined:{limit:budget.limit,refuse:trace=>{throw refuseOverBudgetV1(verdictFromTraceV1(budget.target,trace,budget.limit));}};
 }

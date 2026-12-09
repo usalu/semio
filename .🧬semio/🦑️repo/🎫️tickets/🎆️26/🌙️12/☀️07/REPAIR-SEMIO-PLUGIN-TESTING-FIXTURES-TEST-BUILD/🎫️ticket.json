@@ -1,0 +1,21 @@
+{
+  "title": "Repair Semio Plugin Testing Fixtures Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-plugin-testing-fixtures` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0599 no method named `is_ready` found for struct `store::original_receiving::OriginalOperationReceiving\u003cM\u003e` in the current scope (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧰️fixtures/../../🧪️tests/🖥️test-app-mutations/../🖥️test-app-mutations-config/../../🧪️testing/🖥️test-app-mutations/🎚️config/🧬️mutations/📝️change-test-config/../../../../../🧪️tests/🎚️test-app-config-selection-unit/🦀️.rs:77). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-plugin-abi -p semio-plugin-typing-edit -p semio-plugin-tool-machine -p semio-plugin-scrub-host -p semio-plugin-interpreter-runtime -p semio-plugin-interpreter-instance -p semio-plugin-interpreter -p semio-plugin-interpreter-imports -p semio-plugin-interpreter-fixtures -p semio-plugin-interpreter-core-laws -p semio-plugin-composition-emission -p semio-plugin-composition-publication -p semio-plugin-publication-mounted -p semio-plugin-publication-mounted-tests -p semio-plugin-extension -p semio-plugin-declared-verdict -p semio-plugin-testing-caller -p semio-plugin-testing-laws -p semio-plugin-testing-instance-laws -p semio-plugin-testing-fixtures-publication -p semio-plugin-testing-fixtures -p semio-plugin-child-group-source-retention-laws -p semio-plugin-child-group-authored-laws -p semio-plugin-child-group-wire-laws`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "sessions": [
+    "2d315aa4-fea8-4885-a770-fa8e0440dc96"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-07 19:54:44",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-plugin-testing-fixtures` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0599 no method named `is_ready` found for struct `store::original_receiving::OriginalOperationReceiving\u003cM\u003e` in the current scope (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧰️fixtures/../../🧪️tests/🖥️test-app-mutations/../🖥️test-app-mutations-config/../../🧪️testing/🖥️test-app-mutations/🎚️config/🧬️mutations/📝️change-test-config/../../../../../🧪️tests/🎚️test-app-config-selection-unit/🦀️.rs:77). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-plugin-abi -p semio-plugin-typing-edit -p semio-plugin-tool-machine -p semio-plugin-scrub-host -p semio-plugin-interpreter-runtime -p semio-plugin-interpreter-instance -p semio-plugin-interpreter -p semio-plugin-interpreter-imports -p semio-plugin-interpreter-fixtures -p semio-plugin-interpreter-core-laws -p semio-plugin-composition-emission -p semio-plugin-composition-publication -p semio-plugin-publication-mounted -p semio-plugin-publication-mounted-tests -p semio-plugin-extension -p semio-plugin-declared-verdict -p semio-plugin-testing-caller -p semio-plugin-testing-laws -p semio-plugin-testing-instance-laws -p semio-plugin-testing-fixtures-publication -p semio-plugin-testing-fixtures -p semio-plugin-child-group-source-retention-laws -p semio-plugin-child-group-authored-laws -p semio-plugin-child-group-wire-laws`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

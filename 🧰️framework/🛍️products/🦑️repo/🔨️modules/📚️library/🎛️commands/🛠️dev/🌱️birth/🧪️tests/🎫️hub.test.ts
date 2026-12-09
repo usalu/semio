@@ -56,7 +56,7 @@ test("the neutral registry locates the lazy Hub command in its physical package"
   expect(loaded.packageRoot).toBe(packageRoot);
   expect(loaded.Owner.name).toBe("TestPackageCommand");
   expect<unknown>(new loaded.Owner(packageRoot,box,{} as never).run(["one","two"])).toBe("one|two");
-  await expect(loadRootCommandOwnerV1(box,"dev",["storybook"])).rejects.toThrow("Declared root route package owner required");
+  await expect(loadRootCommandOwnerV1(box,"dev",["storybook"])).rejects.toThrow("declared-root-route-package-owner-required");
  }finally{rmSync(box,{recursive:true,force:true});}
  const coordinator=readFileSync(resolve("📜️script.ts"),"utf8");
  expect(coordinator).not.toContain("🌎️hub/");

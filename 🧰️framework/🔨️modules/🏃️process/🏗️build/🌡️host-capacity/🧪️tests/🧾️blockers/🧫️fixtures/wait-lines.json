@@ -1,0 +1,410 @@
+{
+ "oracle": "hostWaitingLineV1 of the TypeScript client",
+ "rows": [
+  {
+   "world": "upgrade-1",
+   "id": "2izkdrrgwgqs",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 400s for run: not enough free memory (need 9728 MB; 6032 MB spare = 12585 MB available - 6553 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead, short by 3696 MB; the request exceeds the 7532 MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most 7532 MB, smaller requests run meanwhile; load 1; 3 running, 0 ahead); behind run a6dhwl (running, 4 job(s), 1500 MB), run 4x3vmd (quiet, 1 job(s), 1200 MB)",
+     "again": "[capacity] waiting 400s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 400 s auf run: nicht genug freier Speicher (benötigt 9728 MB; 6032 MB frei = 12585 MB verfügbar - 6553 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen, es fehlen 3696 MB; die Anfrage übersteigt die 7532 MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens 7532 MB senken, kleinere Anfragen laufen derweil; Last 1; 3 laufen, 0 davor); hinter run a6dhwl (läuft, 4 Job(s), 1500 MB), run 4x3vmd (ruhig, 1 Job(s), 1200 MB)",
+     "again": "[capacity] wartet seit 400 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-2",
+   "id": "10w4yev5p59y",
+   "reason": "pressure-critical",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 1s for run: memory pressure is critical (need 5888 MB; 10926 MB spare = 23479 MB available - 6553 MB floor - 6000 MB reserved but not yet resident - 0 MB admitted ahead; load 3; 3 running, 0 ahead); behind the host itself (nothing of ours)",
+     "again": "[capacity] waiting 1s for run: memory pressure is critical, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 1 s auf run: der Speicherdruck ist kritisch (benötigt 5888 MB; 10926 MB frei = 23479 MB verfügbar - 6553 MB Untergrenze - 6000 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last 3; 3 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)",
+     "again": "[capacity] wartet seit 1 s auf run: der Speicherdruck ist kritisch, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-3",
+   "id": "4mw9e9suvds5",
+   "reason": "pressure-warn",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 2003s for run: memory pressure is raised (need 5120 MB; 15215 MB spare = 27768 MB available - 6553 MB floor - 6000 MB reserved but not yet resident - 0 MB admitted ahead; load n/a; 3 running, 0 ahead); behind the host itself (nothing of ours)",
+     "again": "[capacity] waiting 2003s for run: memory pressure is raised, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 2003 s auf run: der Speicherdruck ist erhöht (benötigt 5120 MB; 15215 MB frei = 27768 MB verfügbar - 6553 MB Untergrenze - 6000 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last n/a; 3 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)",
+     "again": "[capacity] wartet seit 2003 s auf run: der Speicherdruck ist erhöht, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-4",
+   "id": "fu5g0kf6uw0k",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 5s for run: not enough free memory (need 2500 MB; 809 MB spare = 6505 MB available - 4096 MB floor - 0 MB reserved but not yet resident - 1600 MB admitted ahead, short by 1691 MB; load 1; 2 running, 1 ahead); behind run lz6xpi (running, 1 job(s), 9000 MB), run rj3s32 (running, 1 job(s), 1600 MB), run 9c8fc8 (quiet, 1 job(s), 400 MB)",
+     "again": "[capacity] waiting 5s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 5 s auf run: nicht genug freier Speicher (benötigt 2500 MB; 809 MB frei = 6505 MB verfügbar - 4096 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 1600 MB davor zugelassen, es fehlen 1691 MB; Last 1; 2 laufen, 1 davor); hinter run lz6xpi (läuft, 1 Job(s), 9000 MB), run rj3s32 (läuft, 1 Job(s), 1600 MB), run 9c8fc8 (ruhig, 1 Job(s), 400 MB)",
+     "again": "[capacity] wartet seit 5 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-6",
+   "id": "ha3dopc8j0cq",
+   "reason": "quiet-limit",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 31s for run: enough quiet reservations are already held (need 512 MB; 6162 MB spare = 20235 MB available - 6553 MB floor - 1500 MB reserved but not yet resident - 6020 MB admitted ahead; load 3; 4 running, 2 ahead); behind run w0ewtn (quiet, 1 job(s), 1200 MB)",
+     "again": "[capacity] waiting 31s for run: enough quiet reservations are already held, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 31 s auf run: es werden schon genug ruhige Reservierungen gehalten (benötigt 512 MB; 6162 MB frei = 20235 MB verfügbar - 6553 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 6020 MB davor zugelassen; Last 3; 4 laufen, 2 davor); hinter run w0ewtn (ruhig, 1 Job(s), 1200 MB)",
+     "again": "[capacity] wartet seit 31 s auf run: es werden schon genug ruhige Reservierungen gehalten, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-7",
+   "id": "qjm7l0vwadqs",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 400s for run: not enough free memory (need 5120 MB; -20712 MB spare = 11311 MB available - 4096 MB floor - 1500 MB reserved but not yet resident - 0 MB admitted ahead - 26427 MB unavailable under the managed budget, short by 25832 MB; load 8; 5 running, 0 ahead); behind run ewf4za (running, 1 job(s), 18000 MB), run w9dn6r (running, 1 job(s), 9000 MB), run 74tldh (running, 1 job(s), 3000 MB)",
+     "again": "[capacity] waiting 400s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 400 s auf run: nicht genug freier Speicher (benötigt 5120 MB; -20712 MB frei = 11311 MB verfügbar - 4096 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 26427 MB im verwalteten Budget nicht verfügbar, es fehlen 25832 MB; Last 8; 5 laufen, 0 davor); hinter run ewf4za (läuft, 1 Job(s), 18000 MB), run w9dn6r (läuft, 1 Job(s), 9000 MB), run 74tldh (läuft, 1 Job(s), 3000 MB)",
+     "again": "[capacity] wartet seit 400 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-7",
+   "id": "b8cg2fxiat8t",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 100s for run: not enough free memory (need 5120 MB; -20712 MB spare = 11311 MB available - 4096 MB floor - 1500 MB reserved but not yet resident - 0 MB admitted ahead - 26427 MB unavailable under the managed budget, short by 25832 MB; load 8; 5 running, 1 ahead); behind run ewf4za (running, 1 job(s), 18000 MB), run w9dn6r (running, 1 job(s), 9000 MB), run 74tldh (running, 1 job(s), 3000 MB)",
+     "again": "[capacity] waiting 100s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 100 s auf run: nicht genug freier Speicher (benötigt 5120 MB; -20712 MB frei = 11311 MB verfügbar - 4096 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 26427 MB im verwalteten Budget nicht verfügbar, es fehlen 25832 MB; Last 8; 5 laufen, 1 davor); hinter run ewf4za (läuft, 1 Job(s), 18000 MB), run w9dn6r (läuft, 1 Job(s), 9000 MB), run 74tldh (läuft, 1 Job(s), 3000 MB)",
+     "again": "[capacity] wartet seit 100 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-7",
+   "id": "exaizj4zqriv",
+   "reason": "queue-order",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 1s for run: an earlier request has priority for the next reservation (need 5120 MB; -20712 MB spare = 11311 MB available - 4096 MB floor - 1500 MB reserved but not yet resident - 0 MB admitted ahead - 26427 MB unavailable under the managed budget; load 8; 5 running, 3 ahead); behind run b8cg2f (waiting ahead, 1 job(s), 5120 MB), run qjm7l0 (waiting ahead, 1 job(s), 5120 MB), run 7p9uyy (waiting ahead, 1 job(s), 900 MB)",
+     "again": "[capacity] waiting 1s for run: an earlier request has priority for the next reservation, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 1 s auf run: eine frühere Anfrage hat Vorrang bei der nächsten Reservierung (benötigt 5120 MB; -20712 MB frei = 11311 MB verfügbar - 4096 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 26427 MB im verwalteten Budget nicht verfügbar; Last 8; 5 laufen, 3 davor); hinter run b8cg2f (wartet davor, 1 Job(s), 5120 MB), run qjm7l0 (wartet davor, 1 Job(s), 5120 MB), run 7p9uyy (wartet davor, 1 Job(s), 900 MB)",
+     "again": "[capacity] wartet seit 1 s auf run: eine frühere Anfrage hat Vorrang bei der nächsten Reservierung, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-8",
+   "id": "0q0esiu6oeww",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 400s for run: not enough free memory (need 5888 MB; -3092 MB spare = 3004 MB available - 4096 MB floor - 2000 MB reserved but not yet resident - 0 MB admitted ahead, short by 8980 MB; the request exceeds the 208 MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most 208 MB, smaller requests run meanwhile; load 1; 2 running, 0 ahead); behind run 9a6liy (running, 2 job(s), 3000 MB)",
+     "again": "[capacity] waiting 400s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 400 s auf run: nicht genug freier Speicher (benötigt 5888 MB; -3092 MB frei = 3004 MB verfügbar - 4096 MB Untergrenze - 2000 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen, es fehlen 8980 MB; die Anfrage übersteigt die 208 MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens 208 MB senken, kleinere Anfragen laufen derweil; Last 1; 2 laufen, 0 davor); hinter run 9a6liy (läuft, 2 Job(s), 3000 MB)",
+     "again": "[capacity] wartet seit 400 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-12",
+   "id": "m6cvjc8lidf6",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 0s for run: not enough free memory (need 1280 MB; -5002 MB spare = 9707 MB available - 6553 MB floor - 1500 MB reserved but not yet resident - 6656 MB admitted ahead, short by 6282 MB; load n/a; 4 running, 2 ahead); behind run ggzzlm (running, 1 job(s), 9000 MB), run 2k0zny (running, 4 job(s), 6000 MB), run yzt57y (running, 2 job(s), 1500 MB)",
+     "again": "[capacity] waiting 0s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 0 s auf run: nicht genug freier Speicher (benötigt 1280 MB; -5002 MB frei = 9707 MB verfügbar - 6553 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 6656 MB davor zugelassen, es fehlen 6282 MB; Last n/a; 4 laufen, 2 davor); hinter run ggzzlm (läuft, 1 Job(s), 9000 MB), run 2k0zny (läuft, 4 Job(s), 6000 MB), run yzt57y (läuft, 2 Job(s), 1500 MB)",
+     "again": "[capacity] wartet seit 0 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-13",
+   "id": "g1eaqgrghb56",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 31s for run: not enough free memory (need 1600 MB; -1046 MB spare = 3050 MB available - 4096 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead, short by 2646 MB; the request exceeds the 0 MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most 0 MB, smaller requests run meanwhile; load 8; 0 running, 0 ahead); behind the host itself (nothing of ours)",
+     "again": "[capacity] waiting 31s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 31 s auf run: nicht genug freier Speicher (benötigt 1600 MB; -1046 MB frei = 3050 MB verfügbar - 4096 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen, es fehlen 2646 MB; die Anfrage übersteigt die 0 MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens 0 MB senken, kleinere Anfragen laufen derweil; Last 8; 0 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)",
+     "again": "[capacity] wartet seit 31 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-14",
+   "id": "3jiesnv6anoi",
+   "reason": "ramp",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 100s for run: too many learned reservations are still growing to their peak (need 2304 MB; 1313 MB spare = 13422 MB available - 4096 MB floor - 1500 MB reserved but not yet resident - 6513 MB admitted ahead; load 8; 5 running, 3 ahead); behind run nfupxh (running, 1 job(s), 512 MB)",
+     "again": "[capacity] waiting 100s for run: too many learned reservations are still growing to their peak, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 100 s auf run: zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an (benötigt 2304 MB; 1313 MB frei = 13422 MB verfügbar - 4096 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 6513 MB davor zugelassen; Last 8; 5 laufen, 3 davor); hinter run nfupxh (läuft, 1 Job(s), 512 MB)",
+     "again": "[capacity] wartet seit 100 s auf run: zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-17",
+   "id": "2tcdiiw29tvw",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 2s for run: not enough free memory (need 9728 MB; 6288 MB spare = 12961 MB available - 4096 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead - 2577 MB unavailable under the managed budget, short by 3440 MB; load 20; 3 running, 0 ahead); behind run e3cyhs (running, 1 job(s), 6000 MB)",
+     "again": "[capacity] waiting 2s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 2 s auf run: nicht genug freier Speicher (benötigt 9728 MB; 6288 MB frei = 12961 MB verfügbar - 4096 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 2577 MB im verwalteten Budget nicht verfügbar, es fehlen 3440 MB; Last 20; 3 laufen, 0 davor); hinter run e3cyhs (läuft, 1 Job(s), 6000 MB)",
+     "again": "[capacity] wartet seit 2 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-19",
+   "id": "7ft7bbiobhub",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 20s for run: not enough free memory (need 6656 MB; 1104 MB spare = 12600 MB available - 4096 MB floor - 2000 MB reserved but not yet resident - 5184 MB admitted ahead - 216 MB unavailable under the managed budget, short by 5552 MB; load 20; 2 running, 3 ahead); behind run igf1fx (running, 1 job(s), 3584 MB), run 2wmy31 (running, 4 job(s), 3000 MB), run retjns (running, 1 job(s), 1600 MB)",
+     "again": "[capacity] waiting 20s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 20 s auf run: nicht genug freier Speicher (benötigt 6656 MB; 1104 MB frei = 12600 MB verfügbar - 4096 MB Untergrenze - 2000 MB reserviert, aber noch nicht belegt - 5184 MB davor zugelassen - 216 MB im verwalteten Budget nicht verfügbar, es fehlen 5552 MB; Last 20; 2 laufen, 3 davor); hinter run igf1fx (läuft, 1 Job(s), 3584 MB), run 2wmy31 (läuft, 4 Job(s), 3000 MB), run retjns (läuft, 1 Job(s), 1600 MB)",
+     "again": "[capacity] wartet seit 20 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-25",
+   "id": "l8ob8h0luf8b",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 100s for run: not enough free memory (need 7168 MB; 888 MB spare = 5124 MB available - 4096 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead - 140 MB unavailable under the managed budget, short by 6280 MB; load 8; 3 running, 0 ahead); behind run log69t (running, 4 job(s), 9000 MB), run agsolh (waiting to grow, 1 job(s), 2400 MB)",
+     "again": "[capacity] waiting 100s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 100 s auf run: nicht genug freier Speicher (benötigt 7168 MB; 888 MB frei = 5124 MB verfügbar - 4096 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 140 MB im verwalteten Budget nicht verfügbar, es fehlen 6280 MB; Last 8; 3 laufen, 0 davor); hinter run log69t (läuft, 4 Job(s), 9000 MB), run agsolh (wartet aufs Wachsen, 1 Job(s), 2400 MB)",
+     "again": "[capacity] wartet seit 100 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-30",
+   "id": "jjea3frzpj8t",
+   "reason": "load",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 2000s for run: the cores are fully booked by our own running jobs (need 2304 MB; 12715 MB spare = 29741 MB available - 6553 MB floor - 1500 MB reserved but not yet resident - 0 MB admitted ahead - 8973 MB unavailable under the managed budget; load 20; 4 running, 0 ahead); behind run 0wlyks (running, 4 job(s), 3000 MB), run i83epr (running, 4 job(s), 1500 MB), run zyf8dy (running, 2 job(s), 9000 MB)",
+     "again": "[capacity] waiting 2000s for run: the cores are fully booked by our own running jobs, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 2000 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt (benötigt 2304 MB; 12715 MB frei = 29741 MB verfügbar - 6553 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 8973 MB im verwalteten Budget nicht verfügbar; Last 20; 4 laufen, 0 davor); hinter run 0wlyks (läuft, 4 Job(s), 3000 MB), run i83epr (läuft, 4 Job(s), 1500 MB), run zyf8dy (läuft, 2 Job(s), 9000 MB)",
+     "again": "[capacity] wartet seit 2000 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-32",
+   "id": "jt4vsn1icwcc",
+   "reason": "quiet-limit",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 31s for run: enough quiet reservations are already held (need 2500 MB; 4173 MB spare = 9269 MB available - 4096 MB floor - 1000 MB reserved but not yet resident - 0 MB admitted ahead; load 3; 5 running, 0 ahead); behind run 4ngeiw (quiet, 1 job(s), 300 MB), run x3wi1a (quiet, 1 job(s), 300 MB)",
+     "again": "[capacity] waiting 31s for run: enough quiet reservations are already held, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 31 s auf run: es werden schon genug ruhige Reservierungen gehalten (benötigt 2500 MB; 4173 MB frei = 9269 MB verfügbar - 4096 MB Untergrenze - 1000 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last 3; 5 laufen, 0 davor); hinter run 4ngeiw (ruhig, 1 Job(s), 300 MB), run x3wi1a (ruhig, 1 Job(s), 300 MB)",
+     "again": "[capacity] wartet seit 31 s auf run: es werden schon genug ruhige Reservierungen gehalten, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-55",
+   "id": "ui7lf2seb3hs",
+   "reason": "queue-order",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 31s for run: an earlier request has priority for the next reservation (need 2304 MB; -1858 MB spare = 7695 MB available - 6553 MB floor - 3000 MB reserved but not yet resident - 0 MB admitted ahead; load n/a; 3 running, 3 ahead); behind run kgjzi4 (waiting ahead, 1 job(s), 7168 MB), run zdsd5j (waiting ahead, 1 job(s), 2304 MB), run 8133d8 (waiting ahead, 1 job(s), 1536 MB)",
+     "again": "[capacity] waiting 31s for run: an earlier request has priority for the next reservation, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 31 s auf run: eine frühere Anfrage hat Vorrang bei der nächsten Reservierung (benötigt 2304 MB; -1858 MB frei = 7695 MB verfügbar - 6553 MB Untergrenze - 3000 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last n/a; 3 laufen, 3 davor); hinter run kgjzi4 (wartet davor, 1 Job(s), 7168 MB), run zdsd5j (wartet davor, 1 Job(s), 2304 MB), run 8133d8 (wartet davor, 1 Job(s), 1536 MB)",
+     "again": "[capacity] wartet seit 31 s auf run: eine frühere Anfrage hat Vorrang bei der nächsten Reservierung, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-61",
+   "id": "d32bwhut2gpw",
+   "reason": "pressure-warn",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 1s for run: memory pressure is raised (need 3673 MB; 19615 MB spare = 30724 MB available - 6553 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead - 4556 MB unavailable under the managed budget; load 1; 3 running, 0 ahead); behind the host itself (nothing of ours)",
+     "again": "[capacity] waiting 1s for run: memory pressure is raised, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 1 s auf run: der Speicherdruck ist erhöht (benötigt 3673 MB; 19615 MB frei = 30724 MB verfügbar - 6553 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 4556 MB im verwalteten Budget nicht verfügbar; Last 1; 3 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)",
+     "again": "[capacity] wartet seit 1 s auf run: der Speicherdruck ist erhöht, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-62",
+   "id": "vkcjdoib10yb",
+   "reason": "pressure-critical",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 2003s for run: memory pressure is critical (need 5120 MB; 3188 MB spare = 13972 MB available - 4096 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead - 6688 MB unavailable under the managed budget; load 3; 3 running, 0 ahead); behind the host itself (nothing of ours)",
+     "again": "[capacity] waiting 2003s for run: memory pressure is critical, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 2003 s auf run: der Speicherdruck ist kritisch (benötigt 5120 MB; 3188 MB frei = 13972 MB verfügbar - 4096 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 6688 MB im verwalteten Budget nicht verfügbar; Last 3; 3 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)",
+     "again": "[capacity] wartet seit 2003 s auf run: der Speicherdruck ist kritisch, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-105",
+   "id": "o8w7m8uekme8",
+   "reason": "quiet-limit",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 5s for run: enough quiet reservations are already held (need 2500 MB; -931 MB spare = 5622 MB available - 6553 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead; load 20; 5 running, 0 ahead); behind run 7p6x4r (quiet, 1 job(s), 1200 MB), run q0wd2c (quiet, 1 job(s), 200 MB), run yoqe12 (quiet, 1 job(s), 0 MB)",
+     "again": "[capacity] waiting 5s for run: enough quiet reservations are already held, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 5 s auf run: es werden schon genug ruhige Reservierungen gehalten (benötigt 2500 MB; -931 MB frei = 5622 MB verfügbar - 6553 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last 20; 5 laufen, 0 davor); hinter run 7p6x4r (ruhig, 1 Job(s), 1200 MB), run q0wd2c (ruhig, 1 Job(s), 200 MB), run yoqe12 (ruhig, 1 Job(s), 0 MB)",
+     "again": "[capacity] wartet seit 5 s auf run: es werden schon genug ruhige Reservierungen gehalten, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-109",
+   "id": "erumjdee9pys",
+   "reason": "quiet-limit",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 1s for run: enough quiet reservations are already held (need 900 MB; -640 MB spare = 13607 MB available - 4096 MB floor - 0 MB reserved but not yet resident - 9728 MB admitted ahead - 423 MB unavailable under the managed budget; load 8; 4 running, 1 ahead); behind run m3377k (waiting to grow, 1 job(s), 2400 MB), run 5ub8iv (quiet, 1 job(s), 600 MB), run 0kfq8k (quiet, 1 job(s), 200 MB)",
+     "again": "[capacity] waiting 1s for run: enough quiet reservations are already held, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 1 s auf run: es werden schon genug ruhige Reservierungen gehalten (benötigt 900 MB; -640 MB frei = 13607 MB verfügbar - 4096 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 9728 MB davor zugelassen - 423 MB im verwalteten Budget nicht verfügbar; Last 8; 4 laufen, 1 davor); hinter run m3377k (wartet aufs Wachsen, 1 Job(s), 2400 MB), run 5ub8iv (ruhig, 1 Job(s), 600 MB), run 0kfq8k (ruhig, 1 Job(s), 200 MB)",
+     "again": "[capacity] wartet seit 1 s auf run: es werden schon genug ruhige Reservierungen gehalten, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-113",
+   "id": "vzc89lxqp5ly",
+   "reason": "quiet-limit",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 31s for run: enough quiet reservations are already held (need 512 MB; 10615 MB spare = 23988 MB available - 6553 MB floor - 1500 MB reserved but not yet resident - 900 MB admitted ahead - 4420 MB unavailable under the managed budget; load 20; 3 running, 1 ahead); behind run cjaxgw (quiet, 1 job(s), 1200 MB)",
+     "again": "[capacity] waiting 31s for run: enough quiet reservations are already held, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 31 s auf run: es werden schon genug ruhige Reservierungen gehalten (benötigt 512 MB; 10615 MB frei = 23988 MB verfügbar - 6553 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 900 MB davor zugelassen - 4420 MB im verwalteten Budget nicht verfügbar; Last 20; 3 laufen, 1 davor); hinter run cjaxgw (ruhig, 1 Job(s), 1200 MB)",
+     "again": "[capacity] wartet seit 31 s auf run: es werden schon genug ruhige Reservierungen gehalten, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-124",
+   "id": "94r519jaq6vk",
+   "reason": "load",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 2s for run: the cores are fully booked by our own running jobs (need 7168 MB; 11358 MB spare = 28911 MB available - 6553 MB floor - 11000 MB reserved but not yet resident - 0 MB admitted ahead; load 8; 5 running, 0 ahead); behind run 3m009z (running, 4 job(s), 3000 MB), run y92g0v (running, 4 job(s), 9000 MB), run 0qcp9o (quiet, 1 job(s), 1200 MB)",
+     "again": "[capacity] waiting 2s for run: the cores are fully booked by our own running jobs, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 2 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt (benötigt 7168 MB; 11358 MB frei = 28911 MB verfügbar - 6553 MB Untergrenze - 11000 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last 8; 5 laufen, 0 davor); hinter run 3m009z (läuft, 4 Job(s), 3000 MB), run y92g0v (läuft, 4 Job(s), 9000 MB), run 0qcp9o (ruhig, 1 Job(s), 1200 MB)",
+     "again": "[capacity] wartet seit 2 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-148",
+   "id": "rtjp03wgttox",
+   "reason": "load",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 5s for run: the cores are fully booked by our own running jobs (need 1280 MB; 1011 MB spare = 17804 MB available - 6553 MB floor - 0 MB reserved but not yet resident - 10240 MB admitted ahead; load 1; 1 running, 2 ahead); behind run 5hpaph (running, 4 job(s), 3000 MB), run v55h7x (running, 4 job(s), 3584 MB)",
+     "again": "[capacity] waiting 5s for run: the cores are fully booked by our own running jobs, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 5 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt (benötigt 1280 MB; 1011 MB frei = 17804 MB verfügbar - 6553 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 10240 MB davor zugelassen; Last 1; 1 laufen, 2 davor); hinter run 5hpaph (läuft, 4 Job(s), 3000 MB), run v55h7x (läuft, 4 Job(s), 3584 MB)",
+     "again": "[capacity] wartet seit 5 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "upgrade-233",
+   "id": "6qg1j57ltyio",
+   "reason": "quiet-limit",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 400s for run: enough quiet reservations are already held (need 2500 MB; -12 MB spare = 13462 MB available - 4096 MB floor - 3000 MB reserved but not yet resident - 0 MB admitted ahead - 6378 MB unavailable under the managed budget; load 3; 5 running, 0 ahead); behind run flzq4q (quiet, 1 job(s), 300 MB), run iabege (quiet, 1 job(s), 0 MB)",
+     "again": "[capacity] waiting 400s for run: enough quiet reservations are already held, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 400 s auf run: es werden schon genug ruhige Reservierungen gehalten (benötigt 2500 MB; -12 MB frei = 13462 MB verfügbar - 4096 MB Untergrenze - 3000 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 6378 MB im verwalteten Budget nicht verfügbar; Last 3; 5 laufen, 0 davor); hinter run flzq4q (ruhig, 1 Job(s), 300 MB), run iabege (ruhig, 1 Job(s), 0 MB)",
+     "again": "[capacity] wartet seit 400 s auf run: es werden schon genug ruhige Reservierungen gehalten, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "barrier-1",
+   "id": "s163zeedjpwy",
+   "reason": "quiet-limit",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 1s for run: enough quiet reservations are already held (need 900 MB; 2728 MB spare = 7724 MB available - 4096 MB floor - 0 MB reserved but not yet resident - 900 MB admitted ahead; load 1; 1 running, 1 ahead); behind the host itself (nothing of ours)",
+     "again": "[capacity] waiting 1s for run: enough quiet reservations are already held, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 1 s auf run: es werden schon genug ruhige Reservierungen gehalten (benötigt 900 MB; 2728 MB frei = 7724 MB verfügbar - 4096 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 900 MB davor zugelassen; Last 1; 1 laufen, 1 davor); hinter dem Rechner selbst (nichts von uns)",
+     "again": "[capacity] wartet seit 1 s auf run: es werden schon genug ruhige Reservierungen gehalten, seit der letzten Zeile unverändert"
+    }
+   }
+  }
+ ]
+}

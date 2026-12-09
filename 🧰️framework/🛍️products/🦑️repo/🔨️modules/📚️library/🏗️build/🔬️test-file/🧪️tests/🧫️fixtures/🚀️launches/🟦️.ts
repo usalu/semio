@@ -5,7 +5,7 @@ import {readOwnedBuildInvocationV1} from "../../../../📥️caller/🟦️.ts";
 
 const root=process.env.SEMIO_WORKSPACE_ROOT!,manifest=join(import.meta.dir,"Cargo.toml"),declared=["cargo","--store=shared","--configuration=release","--","check","--manifest-path",manifest],expectation=process.env.SEMIO_FIXTURE_LAUNCH;
 const attempt=(args:readonly string[])=>withBuildTestInvocationV1(async original=>{try{readOwnedBuildInvocationV1(root,original,args);return undefined;}catch(error){return String((error as Error).message);}});
-const refused=async(args:readonly string[])=>bun.expect(await attempt(args)).toContain("Undeclared original Repo build selection");
+const refused=async(args:readonly string[])=>bun.expect(await attempt(args)).toContain("undeclared-original-repo-build-selection");
 
 bun.test("the declared nested launch is admitted exactly when the suite row declares it", async()=>{
   if(expectation==="declared")bun.expect(await attempt(declared)).toBeUndefined();else await refused(declared);

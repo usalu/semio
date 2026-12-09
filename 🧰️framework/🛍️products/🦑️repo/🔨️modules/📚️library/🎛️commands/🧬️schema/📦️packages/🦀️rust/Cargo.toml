@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-schema"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native schema workspace command: closed subcommand router that runs the schema owner with progress and cancellation"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-schema"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-command-context = { path = "../../../🧰️context/📦️packages/🦀️rust" }
+semio-framework-repo-schema-catalog = { path = "../../../../🔍️discovery/🧾️schema-scope-catalog/📦️packages/🦀️rust" }
+semio-framework-repo-schema-twins = { path = "../../🧬️twin-projection/📦️packages/🦀️rust" }
+semio-framework-repo-schema-parsers = { path = "../../🪞️parser-projection/📦️packages/🦀️rust" }
+semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
+semio-framework-repo-build-reporting = { path = "../../../../🏗️build/📊️reporting/📦️packages/🦀️rust" }
+semio-framework-repo-discovery = { path = "../../../../🔍️discovery/📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-process-owned-child = { path = "../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

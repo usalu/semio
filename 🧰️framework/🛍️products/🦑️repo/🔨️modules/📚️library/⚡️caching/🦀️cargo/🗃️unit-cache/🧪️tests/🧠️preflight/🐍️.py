@@ -1,5 +1,5 @@
 """🧠️ Independent Python oracle of the early memory check (standard library only; the lock is read with `tomllib` when the interpreter has it, else with a block regex; neither is the parser of the implementation): reads the corpus and the texts of the policy file and prints the plans, peaks, closures and lines as one JSON document."""
-import json, math, re, sys
+import json, math, os, re, sys
 
 try:
     import tomllib
@@ -9,6 +9,10 @@ except ModuleNotFoundError:
 corpus = json.load(open(sys.argv[1], encoding="utf-8"))
 policy = json.load(open(sys.argv[2], encoding="utf-8"))["definitions"]["Policy"]["const"]
 MEBI = 1048576
+root = os.path.dirname(os.path.abspath(__file__))
+while not os.path.isdir(os.path.join(root, "🔨️modules", "🏃️process")):
+    root = os.path.dirname(root)
+HEADROOM = json.load(open(os.path.join(root, "🔨️modules", "🏃️process", "📦️artifacts", "🏗️native-build", "🎟️admission", "🧬️schema", "🔣️.json"), encoding="utf-8"))["definitions"]["Policy"]["const"]["headroom"]
 
 def holdable(host):
     return math.floor(max(0, host["totalMegabytes"] - host["floorMegabytes"] - host["interactiveReserveMegabytes"]) * host["budgetBasisPoints"] / 10000)
@@ -25,6 +29,8 @@ def growth(need, grant, local, fleet):
     for host in fleet or []:
         if host["origin"] != local["origin"] and holdable(host) > best[0]:
             best = (holdable(host), host["origin"])
+    if best[0] < need and need <= local["totalMegabytes"] - local["floorMegabytes"]:
+        return {"kind": "alone"}
     if fleet is None or best[0] >= need:
         return {"kind": "beyond-host", "largest": best[0], "origin": best[1]}
     return {"kind": "refused", "largest": best[0], "origin": best[1]}
@@ -38,7 +44,7 @@ def plan(case, pol):
         budget = cls["finalMegabytes"] if peak["kind"] == "final" else cls["libraryMegabytes"]
         if peak["peakMegabytes"] <= budget:
             continue
-        verdict = growth(peak["peakMegabytes"], budget, case["local"], case["fleet"])
+        verdict = growth(math.ceil(peak["peakMegabytes"] * HEADROOM), budget, case["local"], case["fleet"])
         if verdict["kind"] == "fits":
             continue
         name = {"beyond-host": "beyond-host", "refused": "unbuildable"}.get(verdict["kind"]) or ("serial-backend" if peak["kind"] == "final" else "constrained-threads")

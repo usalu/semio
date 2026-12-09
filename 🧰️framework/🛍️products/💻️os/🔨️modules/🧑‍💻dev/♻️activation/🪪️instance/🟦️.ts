@@ -13,11 +13,7 @@ import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬�
 import { processPidExistsV1 } from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, nextActivationReceipt, publishActivationReceipt, readActivationReceipt, type ActivationReceipt } from "../🟦️.ts";
 import { browserProductRootsV1, type BrowserProductModeV1 } from "../📂️paths/🟦️.ts";
-import { activationArtifactDigestV1, activationComponentDigestV1, activationFilesDigest } from "../🔖️identity/🟦️.ts";
-import { artifactFiles } from "../../../🔌️plugin/📦️packages/🦀️rust/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
-import { PREVIEW2_VENDOR_RELATIVE } from "../../../🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
-import { MODULE_SHARD_DIRECTORY } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
-import { FONT_ASSET } from "../../../../../../🔨️modules/🖼️canvas/🔤️fonts/🟦️.ts";
+import { activationArtifactDigestV1, activationComponentDigestV1, activationSupportDigestV1 } from "../🔖️identity/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 📐️ The closed layout policy of every instance. */
@@ -204,10 +200,7 @@ export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLa
 export async function seedServeInstanceV1(layout: ServeInstanceLayoutV1, input: Readonly<{ sourceModuleRoot: string; sourceExtensionsRoot?: string; sourceReceipt: ActivationReceipt; directoryName: (pluginId: string) => string; fontAsset: string; now?: number; signal?: AbortSignal }>): Promise<readonly ServeInstanceStageV1[]> {
   if (input.sourceReceipt.variant !== layout.variant || input.sourceReceipt.profile !== layout.profile) throw Error("Serve instance seed identity mismatch");
   input.signal?.throwIfAborted();
-  const support = new Map<string, string>();
-  for (const directory of [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY]) for (const [name, path] of artifactFiles(join(input.sourceModuleRoot, directory))) support.set(join(directory, name), path);
-  support.set(FONT_ASSET, input.fontAsset);
-  const supportDigest = await activationFilesDigest(support, input.signal);
+  const supportDigest = await activationSupportDigestV1(input.sourceModuleRoot, input.fontAsset, input.signal);
   const digests=new Map<string,string>();
   for(const row of input.sourceReceipt.plugins){const digest=await activationComponentDigestV1(join(input.sourceModuleRoot,input.directoryName(row.pluginId)),input.signal);if(activationArtifactDigestV1(supportDigest,digest)!==row.artifactSha256)throw Error(`Activation artifact differs: ${row.pluginId}`);digests.set(row.pluginId,digest);}
   if (input.sourceExtensionsRoot !== undefined && existsSync(input.sourceExtensionsRoot)) swapIn(input.sourceExtensionsRoot, layout.extensions); else mkdirSync(layout.extensions, { recursive: true });

@@ -4,15 +4,25 @@
 mod mcp;
 pub use mcp::serve_native_mcp;
 pub(crate) use mcp::domain_mcp;
+use super::version::{build_operation_index, build_value_option};
 
 /// 🔎 Selects private worker discovery only for a possible internal option.
 pub fn may_select_private_worker(first: Option<&std::ffi::OsStr>) -> bool {
     let Some(argument) = first else { return false };
     let bytes = argument.as_encoded_bytes();
     bytes.starts_with(b"--")
-        && !matches!(bytes, b"--help" | b"--version" | b"--lang" | b"--repo" | b"--json")
-        && !bytes.starts_with(b"--lang=")
+        && !matches!(bytes, b"--help" | b"--version" | b"--language" | b"--repo" | b"--json")
+        && !bytes.starts_with(b"--language=")
         && !bytes.starts_with(b"--repo=")
+}
+
+/// 🚫️ Refuses the former lease spelling before any native or script selection.
+pub fn legacy_cache_lease_v1(args: &[String]) -> bool {
+    let Some(mut at) = build_operation_index(args) else { return false; };
+    if args[at] == "build" { let Some(next) = build_operation_index(&args[at+1..]) else { return false; }; at += next+1; }
+    if args[at] != "cache" { return false; }
+    let tail = &args[at+1..];
+    build_operation_index(tail).is_some_and(|command| tail[command] == "gc" && tail[command+1..].iter().any(|word| word == "--lease" || word.starts_with("--lease=")))
 }
 
 /// 🚪 Replaces the frontend with its selected executable on Unix.
@@ -33,25 +43,21 @@ pub fn execute_handoff(mut command: std::process::Command) -> std::io::Result<i3
     semio_framework_repo_profile::phase("spawn.repo",None,||child.wait().map(exit_code))
 }
 
-static SELECTED_REPOSITORY: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
-
-/// 🪢️ Binds the canonical repository selected at process startup.
-pub fn bind_repository(path: &std::path::Path) {
-    SELECTED_REPOSITORY.set(path.to_path_buf()).expect("one public repository selector");
-}
-
-pub(super) fn selected_repository() -> Option<&'static std::path::Path> {
-    SELECTED_REPOSITORY.get().map(std::path::PathBuf::as_path)
-}
-
 fn port_prefix_option<T: AsRef<std::ffi::OsStr>>(argv: &[T]) -> Option<(bool, usize)> {
     let first = argv.first()?.as_ref().as_encoded_bytes();
     match first {
-        b"--repo" | b"--lang" if argv.len() >= 2 => Some((first == b"--repo", 2)),
+        b"--repo" | b"--language" if argv.len() >= 2 => Some((first == b"--repo", 2)),
         value if value.starts_with(b"--repo=") => Some((true, 1)),
-        value if value.starts_with(b"--lang=") => Some((false, 1)),
+        value if value.starts_with(b"--language=") => Some((false, 1)),
         _ => None,
     }
+}
+
+/// 🧾️ The command words after the global prefix options (`--repo`, `--language`), by the same grammar the parser uses.
+pub fn command_words(argv: &[String]) -> &[String] {
+    let mut prefix = 0;
+    while let Some((_, width)) = port_prefix_option(&argv[prefix..]) { prefix += width; }
+    &argv[prefix..]
 }
 
 /// 🧭️ Places the workspace selector first while retaining operating-system paths and the command tail.
@@ -86,9 +92,9 @@ pub fn port_arguments(argv: &[String]) -> Result<(Option<&'static str>, Vec<Stri
             arguments.extend(words.next().cloned());
             continue;
         }
-        if word == "--lang" {
+        if word == "--language" {
             selected = Some(words.next().map_or("", String::as_str));
-        } else if let Some(value) = word.strip_prefix("--lang=") {
+        } else if let Some(value) = word.strip_prefix("--language=") {
             selected = Some(value);
         } else {
             arguments.push(word.clone());
@@ -281,23 +287,6 @@ pub fn native_build_owner(argv: &[String]) -> Option<&str> {
     (!command.starts_with('-')).then_some(command)
 }
 
-fn build_value_option(flag: &str) -> bool {
-    matches!(flag, "--lang" | "--workers" | "--graph-policy" | "--tool")
-}
-
-pub(super) fn build_operation_index(argv: &[String]) -> Option<usize> {
-    let mut args = argv.iter().enumerate();
-    while let Some((index, word)) = args.next() {
-        let (flag, value) = word.split_once('=').map_or((word.as_str(), None), |(key, value)| (key, Some(value)));
-        if build_value_option(flag) {
-            if value.is_none() { args.next()?; }
-        } else if flag != "--service" || value.is_none() {
-            return Some(index);
-        }
-    }
-    None
-}
-
 struct BuildAlias {
     command: &'static str,
     operation: &'static str,
@@ -360,10 +349,26 @@ struct NativeHandler {
 include!(concat!(env!("OUT_DIR"), "/build-verbs.rs"));
 
 /// 🎛️ Gives only the selected operation's registered native handlers the invocation.
+fn route_subcommand<'a>(args: &'a [String], owner: &str) -> Option<&'a str> {
+    let start = build_operation_index(args)?;
+    let rest = &args[start..];
+    let at = rest.iter().position(|word| word == owner)?;
+    rest[at + 1..].iter().take_while(|word| *word != "--").find(|word| !word.starts_with('-')).map(String::as_str)
+}
+
+/// 🏛️ Whether the sealed mode variable of the environment asks to promote the implementation, which only the sealed front door does: no native handler may answer such a start, or the promotion would be skipped without a word.
+/// @see ../../../📚️library/🏗️build/🏛️sealed/🔣️.json
+fn promotion_requested(env: impl Fn(&str) -> Option<String>) -> bool {
+    static SEALED: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../📚️library/🏗️build/🏛️sealed/🔣️.json")).expect("sealed door policy"));
+    SEALED["modeVariable"].as_str().and_then(|variable| env(variable)).is_some_and(|value| value.eq_ignore_ascii_case("promote"))
+}
+
 pub fn run_native_build(args: &[String]) -> Option<i32> {
+    if promotion_requested(|name| std::env::var(name).ok()) { return None; }
     let owner = native_build_owner(args)?;
     let handlers = native_handlers(owner);
     if handlers.is_empty() { return None; }
+    if query_route(owner, route_subcommand(args, owner)) { super::run_record::declare_query(); }
     let result = semio_framework_repo_profile::phase("cli.native", Some(owner), || {
         handlers.iter().find_map(|handler| {
             let code = (handler.run)(args)?;
@@ -377,6 +382,22 @@ pub fn run_native_build(args: &[String]) -> Option<i32> {
 
 #[cfg(test)]
 mod tests {
+ #[test]
+ fn command_words_skip_every_global_prefix_option() {
+     let words = |line: &str| line.split(' ').map(str::to_owned).collect::<Vec<_>>();
+     for line in ["run x", "--language=de run x", "--language de run x", "--repo=/r run x", "--repo /r --language=en run x"] { assert_eq!(super::command_words(&words(line)), &words("run x")[..], "{line}"); }
+ }
+ #[test]
+ fn legacy_lease_refusal_precedes_selection() {
+     for words in [vec!["cache", "gc", "--area=cargo-unit-hashes", "--lease"], vec!["--tool=nx", "cache", "gc", "--lease"], vec!["cache", "gc", "--lease"]] {
+         let args: Vec<String> = words.into_iter().map(Into::into).collect();
+         assert!(super::legacy_cache_lease_v1(&args));
+     }
+     let args: Vec<String> = ["cache", "cargo-unit-hashes-lease", "--store=/safe"].into_iter().map(Into::into).collect();
+     assert!(!super::legacy_cache_lease_v1(&args));
+     let child: Vec<String> = ["run", "cache", "gc", "--lease"].into_iter().map(Into::into).collect();
+     assert!(!super::legacy_cache_lease_v1(&child));
+ }
  #[test]
  fn stage_build_plan_matches_public_argument_vectors() {
      use semio_framework_repo_stage_lock::ingress::{self, Operation};
@@ -394,8 +415,37 @@ mod tests {
  }
 
  #[test]
+ fn query_routes_match_public_argument_vectors() {
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/query-route.json")).unwrap();
+     for row in cases.as_array().unwrap() {
+         let args = serde_json::from_value::<Vec<String>>(row["args"].clone()).unwrap();
+         let owner = super::native_build_owner(&args).unwrap();
+         assert_eq!(super::query_route(owner, super::route_subcommand(&args, owner)), row["query"] == true, "{args:?}");
+     }
+ }
+
+ #[test]
+ fn catalogue_queries_are_read_only_tools() {
+     let surface: serde_json::Value = serde_json::from_str(include_str!("../../../🔌️mcp/🖼️assets/🏗️build-surface.json")).unwrap();
+     for tool in surface["tools"].as_array().unwrap() {
+         let operation = tool["operation"].as_str().unwrap();
+         let subcommand = tool["subcommand"].as_str().filter(|value| !value.is_empty());
+         if super::query_route(operation, subcommand) { assert_eq!(tool["kind"], "query", "{operation} {subcommand:?}"); }
+     }
+ }
+
+ #[test]
+ fn promotion_requests_match_public_environment_vectors() {
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/seal-promotion.json")).unwrap();
+     for row in cases.as_array().unwrap() {
+         let value = row["value"].as_str().map(str::to_owned);
+         assert_eq!(super::promotion_requested(|_| value.clone()), row["promotion"] == true, "{value:?}");
+     }
+ }
+
+ #[test]
  fn native_build_owner_matches_public_argument_vectors() {
-     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/build-owner.json")).unwrap();
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/build-owner.json")).unwrap();
      for row in cases.as_array().unwrap() {
          let args = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();
          assert_eq!(super::native_build_owner(&args).unwrap_or("none"), row["owner"].as_str().unwrap(), "{args:?}");
@@ -403,7 +453,7 @@ mod tests {
  }
  #[test]
  fn repository_prefix_matches_shared_os_argument_cases() {
-     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/repo-prefix.json")).unwrap();
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/repo-prefix.json")).unwrap();
      for row in cases.as_array().unwrap() {
          let mut arguments: Vec<std::ffi::OsString> = row["args"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect();
          let ordered = super::order_repository_prefix(&mut arguments);
@@ -429,7 +479,7 @@ mod tests {
 
  #[test]
  fn native_ports_resolve_only_their_own_language_flags() {
-     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/port-language.json")).unwrap();
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/port-language.json")).unwrap();
      for row in cases.as_array().unwrap() {
          let args = serde_json::from_value::<Vec<String>>(row["args"].clone()).unwrap();
          let result = super::port_arguments(&args);
@@ -442,8 +492,54 @@ mod tests {
  }
 
  #[test]
+ fn every_verb_accepts_the_language_flag_in_both_languages() {
+  let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/language-flag.json")).unwrap();
+  let strings = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+  let mut listed: Vec<String> = super::super::help::known_command_words("en").split(", ").map(str::to_owned).chain(["help".to_owned(), "version".to_owned()]).collect();
+  let mut declared = strings(&cases["verbs"]);
+  listed.sort();
+  listed.dedup();
+  declared.sort();
+  assert_eq!(declared, listed, "the fixture lists every verb");
+  let root = super::super::root_command();
+  for language in strings(&cases["languages"]) {
+   for verb in &declared {
+    for spelling in cases["spellings"].as_array().unwrap() {
+     let words: Vec<String> = std::iter::once(verb.clone()).chain(strings(spelling).into_iter().map(|word| word.replace("<l>", &language))).collect();
+     let (chosen, rest) = super::port_arguments(&words).unwrap();
+     assert_eq!(chosen, Some(if language == "en" { "en" } else { "de" }), "{words:?}");
+     assert_eq!(rest, [verb.clone()], "{words:?}");
+    }
+    for spelling in cases["leading"].as_array().unwrap() {
+     let head: Vec<String> = strings(spelling).into_iter().map(|word| word.replace("<l>", &language)).collect();
+     let words: Vec<String> = head.iter().cloned().chain([verb.clone(), "--help".into()]).collect();
+     let (width, chosen) = super::workspace_language_prefix(&words).unwrap();
+     assert_eq!((width, chosen), (head.len(), Some(if language == "en" { "en" } else { "de" })), "{words:?}");
+    }
+    if root.child(verb).is_some() {
+     let fill = |spelling: &serde_json::Value| strings(spelling).into_iter().map(|word| word.replace("<l>", &language)).collect::<Vec<_>>();
+     for spelling in cases["spellings"].as_array().unwrap() {
+      let words: Vec<String> = std::iter::once(verb.clone()).chain(fill(spelling)).chain(["--help".to_owned()]).collect();
+      let parsed = semio_framework_repo_cli_command_framework::parse(&root, &words).unwrap_or_else(|error| panic!("{words:?}: {error}"));
+      assert_eq!(parsed.explicit_language(), Some(language.as_str()), "{words:?}");
+     }
+     for spelling in cases["leading"].as_array().unwrap() {
+      let words: Vec<String> = fill(spelling).into_iter().chain([verb.clone(), "--help".to_owned()]).collect();
+      let parsed = semio_framework_repo_cli_command_framework::parse(&root, &words).unwrap_or_else(|error| panic!("{words:?}: {error}"));
+      assert_eq!(parsed.explicit_language(), Some(language.as_str()), "{words:?}");
+     }
+    }
+    for refused in strings(&cases["refused"]) {
+     let words = [verb.clone(), refused.replace("<l>", &language)];
+     assert_eq!(super::port_arguments(&words).unwrap(), (None, words.to_vec()), "{words:?}");
+    }
+   }
+  }
+ }
+
+ #[test]
  fn mcp_public_profile_and_root_options_follow_shared_cases() {
-     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/mcp-options.json")).unwrap();
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/mcp-options.json")).unwrap();
      for row in cases.as_array().unwrap() {
          let args = serde_json::from_value::<Vec<String>>(row["args"].clone()).unwrap();
          let parsed = super::McpOptions::parse(&args, row["env"].as_str().unwrap_or_default());
@@ -469,7 +565,7 @@ mod tests {
 
  #[test]
  fn native_entrypoint_matches_neutral_vectors() {
-  let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
+  let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
   assert_eq!(serde_json::json!(&*super::BUILD_VERBS), fixture["buildVerbs"]);
   for row in fixture["vectors"].as_array().unwrap() {
    let argv: Vec<String> = row["argv"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect();
@@ -481,11 +577,11 @@ mod tests {
  }
  #[test]
  fn workspace_commands_match_neutral_vectors() {
-  let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
+  let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
   assert_eq!(serde_json::json!(super::workspace_commands()), fixture["workspaceCommands"]);
   for row in fixture["vectors"].as_array().unwrap().iter().filter(|row| row["workspaceHelp"].is_string()) {
    let argv=row["argv"].as_array().unwrap();
-   let language=argv.last().unwrap().as_str().unwrap().strip_prefix("--lang=").unwrap();
+   let language=argv.last().unwrap().as_str().unwrap().strip_prefix("--language=").unwrap();
    assert_eq!(super::workspace_help_page(argv[0].as_str().unwrap(),language),row["workspaceHelp"].as_str());
   }
   for row in fixture["vectors"].as_array().unwrap().iter().filter(|row| row["native"]["kind"] == "script") {
@@ -514,7 +610,7 @@ mod tests {
 
  #[test]
  fn journeys_runs_as_a_native_owner_target() {
-  let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
+  let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
   assert_eq!(serde_json::json!(&super::JOURNEYS_ARGUMENTS), fixture["journeysArguments"]);
  }
 
@@ -531,7 +627,7 @@ mod tests {
 
  #[test]
  fn public_commands_skip_private_worker_discovery() {
-     let rows: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/private-worker-selection.json")).unwrap();
+     let rows: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/private-worker-selection.json")).unwrap();
      for row in rows.as_array().unwrap() {
          let arguments: Vec<String> = serde_json::from_value(row["args"].clone()).unwrap();
          let first = arguments.first().map(std::ffi::OsStr::new);

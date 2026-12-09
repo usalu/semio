@@ -17,6 +17,6 @@ test("graph receipt references agree with the producer reader and Ajv", () => {
   expect(buildGraphProducerAuthorityV1(receipt,module), row.id).toBe(accepts(receipt));
   const accepted = () => decodeAuthorityObservationsV1(row.observations,schema.definitions.ObservationKind.enum);
   if (row.valid) expect(accepted, row.id).not.toThrow();
-  else expect(accepted, row.id).toThrow("Closed indexed authority observations required");
+  else expect(accepted, row.id).toThrow("closed-indexed-authority-observations-required");
  }
 });

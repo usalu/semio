@@ -1,0 +1,110 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: The apply-stall watchdog of the replica daemon. The daemon compares the heads of the other origins with its own cursors; when some head is ahead of its cursor, the cursors and the incoming queue did not move for `staleMs` and the loop itself is alive, the apply loop is stalled (a hung await of the worktree volume, a lock, a store call). The daemon writes the typed record `apply-stall.json` (the awaits that were open and for how long, the activity of the main loop, the origins that were ahead) next to the other records of its origin and restarts: it asks its supervisor to end it, after the graceful stop was requested. One restart per `restartPauseMs`. Every await of the apply step that touches the worktree is bounded by `stepMs` and fails with the typed `apply-step-timeout`. DE: Der Wächter für festgefahrenes Anwenden: Steht ein Kopf eines anderen Ursprungs vor dem eigenen Cursor und bewegen sich Cursor und Eingangswarteschlange `staleMs` lang nicht, obwohl die Schleife lebt, schreibt der Daemon den typisierten Befund `apply-stall.json` neben die übrigen Dateien seines Ursprungs und startet neu.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "recordName": "apply-stall.json",
+        "localName": "apply-stall.json",
+        "staleMs": 1200000,
+        "pollMs": 5000,
+        "probeMs": 5000,
+        "stepMs": 900000,
+        "restartPauseMs": 1800000,
+        "reportMs": 21600000,
+        "maximumInflight": 16,
+        "maximumBehind": 16,
+        "failureKind": "apply-stalled",
+        "stepFailureKind": "apply-step-timeout"
+      }
+    },
+    "Count": { "type": "integer", "minimum": 0 },
+    "Label": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "Cut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["segment", "bytes"],
+      "properties": {
+        "segment": { "$ref": "#/definitions/Count" },
+        "bytes": { "$ref": "#/definitions/Count" }
+      }
+    },
+    "Open": {
+      "description": "An await of the apply path that was entered and has not returned: its label and since when (wall clock, ms).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "sinceMs"],
+      "properties": {
+        "label": { "$ref": "#/definitions/Label" },
+        "sinceMs": { "$ref": "#/definitions/Count" }
+      }
+    },
+    "Behind": {
+      "description": "One origin whose published head is ahead of the cursor of this machine.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "head", "cursor"],
+      "properties": {
+        "origin": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "head": { "$ref": "#/definitions/Cut" },
+        "cursor": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/Cut" }] }
+      }
+    },
+    "Record": {
+      "description": "apply-stall.json (store: origins/<origin>/apply-stall.json, and .cache/f/apply-stall.json of the worktree). `phase` is the label of the oldest await still open (null when none: the loop sat between awaits), `open` all open awaits oldest first, `activity` what the main loop declared, `staleMs` how long nothing moved, `action` `restart` (a restart was requested) or `paused` (one was requested less than `restartPauseMs` ago, the record is the evidence only), `forcedExit` whether the supervisor will end the process when the graceful stop does not complete.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "originId", "pid", "atMs", "staleMs", "phase", "open", "activity", "behind", "queued", "action", "forcedExit"],
+      "properties": {
+        "version": { "const": 1 },
+        "originId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "pid": { "type": "integer", "minimum": 1 },
+        "atMs": { "$ref": "#/definitions/Count" },
+        "staleMs": { "$ref": "#/definitions/Count" },
+        "phase": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/Label" }] },
+        "open": { "type": "array", "maxItems": 16, "items": { "$ref": "#/definitions/Open" } },
+        "activity": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "behind": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "$ref": "#/definitions/Behind" } },
+        "queued": { "$ref": "#/definitions/Count" },
+        "action": { "enum": ["restart", "paused"] },
+        "forcedExit": { "type": "boolean" }
+      }
+    },
+    "Step": {
+      "description": "One observation of the watch and the verdict the pure rule gives: `token` is the digest of cursors and queue, `behind` the number of origins ahead (null: the daemon is not following: sync off, retired, store stalled).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["now", "token", "behind", "stalled"],
+      "properties": {
+        "now": { "$ref": "#/definitions/Count" },
+        "token": { "type": "string", "maxLength": 64 },
+        "behind": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/Count" }] },
+        "stalled": { "type": "boolean" }
+      }
+    },
+    "Fixture": {
+      "description": "Language-agnostic vectors of the pure rule: each sequence feeds the observations in order from the empty state and says whether each one is a stall.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "staleMs", "sequences"],
+      "properties": {
+        "version": { "const": 1 },
+        "staleMs": { "$ref": "#/definitions/Count" },
+        "sequences": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "steps"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Step" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

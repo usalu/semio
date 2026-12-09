@@ -141,12 +141,13 @@ impl PluginArtifactChannel {
                 .with_driver_mut(u64::from(instance), seq, |driver| driver.observe(&turn.command_ingress, semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES))
                 .map_err(|fault| Self::not_wired("retained command driver", format!("{}: {}", fault.code.0, fault.message)))?
                 .map_err(|fault| Self::not_wired("command acknowledgement", format!("{}: {} — the guest answered {:?} while this gateway drives instance {instance} seq {seq}", fault.code.0, fault.message, turn.command_ingress)))?;
-            let pending = channel.pending_exchanges.get_mut(instance).expect("pending exchange was admitted");
             for effect in &turn.effects {
                 published.push(effect_shape(instance, effect));
                 if let Some(payload) = document_backbone_payload(&channel.actor_label, effect) { channel.backbone_egress.push(payload.to_vec()); }
-                Self::admit_reply_frame(pending, instance, seq, effect);
             }
+            for effect in &turn.effects { channel.note_deferred(effect); }
+            let pending = channel.pending_exchanges.get_mut(instance).expect("pending exchange was admitted");
+            for effect in &turn.effects { Self::admit_reply_frame(pending, instance, seq, effect); }
             if matches!(progress, semio_framework::kernel::CommandBatchProgress::Faulted) && pending.ingress_fault.is_none() {
                 pending.ingress_fault = Some(ingress_fault_text(&turn.command_ingress));
             }
@@ -205,10 +206,9 @@ impl PluginArtifactChannel {
         let mut foreign: Vec<u64> = Vec::new();
         let mut next_events = vec![semio_framework::kernel::Event::Wake];
         while matches!(response, PendingResponsePage::Empty) {
-            let mut invocations: Vec<semio_framework::kernel::Effect> = Vec::new();
-            let outcome = self.with_native_turn_scoped(instance, &next_events, scope, |_, turn| {
+            let outcome = self.with_native_turn_scoped(instance, &next_events, scope, |channel, turn| {
                 for effect in &turn.effects {
-                    if matches!(effect, semio_framework::kernel::Effect::InvokeExtension { .. }) { invocations.push(effect.clone()); }
+                    channel.note_deferred(effect);
                     if let semio_framework::kernel::Effect::Respond { req, .. } = effect { foreign.push(req.0); }
                     let Some(payload) = shell_app_frame_payload(instance, effect) else { continue; };
                     let Some(prefix) = store::app_frame_reply_prefix(payload) else { continue; };
@@ -219,6 +219,7 @@ impl PluginArtifactChannel {
             if outcome.is_err() { self.discard_instance(instance); }
             let mut idle = outcome?;
             next_events = vec![semio_framework::kernel::Event::Wake];
+            let invocations = self.take_deferred_invocations();
             if !invocations.is_empty() && matches!(response, PendingResponsePage::Empty) {
                 next_events = self.settle_invocations(instance, &invocations, scope)?;
                 idle = false;

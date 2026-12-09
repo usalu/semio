@@ -1,11 +1,13 @@
 {
   "title": "Get Puzzle Plugin Working End to End",
   "emoji": "🧩",
-  "status": "open",
+  "status": "closed",
   "description": "Get puzzle plugin working end to end across 2D, 3D, and 5D artifacts, schemas, mutations, editors, viewers, WASM/component builds, Storybook, and live app/editor lifecycles using native tools as fallback.",
+  "summary": "Puzzle plugin works end to end.\n\n- WASIp2 component built from a content-addressed source snapshot (linked 2026-12-08 07:33): 20/20 actor invocations (2D/3D/5D editor and viewer in en and de, plus constrained, file-picker, import-cancel, renderer, translation and checkpoint scenarios). The descriptor Pack and JSON match the committed descriptor. All 11382 Cargo closure sources are byte-identical to the snapshot.\n- The browser core (Dec 7 19:50 build, all close-stall layers) has bindings, catalog, Vite bundle, four Board sessions and both painted 2D boards verified.\n- The close stall is fixed in three layers: tool-job credit narrowing, idle decoder-scope narrowing, and stock relief at the zero-item gate. Native tests: stock 8/8, core budget 8/8, native progress 17/17.\n\nDec 8 fixes:\n- Added `Ord` to the Puzzle 2D/3D/5D compatibility keys (the list-delta bound changed).\n- Action-bus admission test 36/36: it drives the fixture's exact-quote API, test-only.\n- Capacity ledger lock race verified: physical lock 2/2, ledger 32/32, live Rust/TS writer exclusion 3/3. The host-dependent `bad-format` roster case now has explicit owner liveness.\n- Registry descriptor test 23/23: the stale fixture labels were upgraded to `RegistryLocalizedLabel`.\n- Restored the deleted root `rust-toolchain.toml`.\n- Ticket audit: a snapshot-digest baseline (15/15 cases) and the snapshot location `.cache/s/\u003clane\u003e`, within the path contract.\n- Freed inodes twice when `/home` hit its watermark. The whole-tree browser snapshot was stopped for that reason.\n\nOpen, outside this ticket:\n- `repo test-file` and `repo cargo` are refused by both the installed and the freshly built `repo`, because other sessions changed the Cargo request and capacity contracts. Reinstalling `repo` is the user's decision.\n- `repo clean` crashes with \"Original parent Script process invocation required\".\n- Waiting on the user: activation runs, deleting loader-bound, promoting the sealed snapshot, and installing the launcher.\n- Native macOS and Windows cannot be verified on this host.\n\nReports: claude-close-summary-dec07.md, claude-status-and-speedups-dec08-pm.md, claude-snapshot-stamped-audit-dec07.md, claude-capacity-ledger-lock-race-dec08.md, claude-action-bus-admission-test-dec07.md, claude-ticket-files-dec07.md (the earlier file inventory).",
   "goal": "🎯runningpuzzle",
   "sessions": [
-    "79ddf861-df43-4307-8b7e-cc1024786a8f"
+    "79ddf861-df43-4307-8b7e-cc1024786a8f",
+    "b6d5a533-a7d2-4865-8132-22a6ec21a444"
   ],
   "interactions": [
     {
@@ -16,6 +18,105 @@
       "client": "cursor-chat",
       "checkpoint": "01324745f8082082a02880b731dd024f640dc29b",
       "prompt": "Get puzzle plugin working end to end across 2D, 3D, and 5D artifacts, schemas, mutations, editors, viewers, WASM/component builds, Storybook, and live app/editor lifecycles using native tools as fallback."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-07 22:49:35",
+      "author": "ueli",
+      "system": "linux",
+      "client": "cursor-chat",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "Puzzle works end to end on both targets.\n- WASIp2: the component built at 22:36 passes 20/20 actor invocations: 2D/3D/5D editor and viewer lifecycles in en and de, the constrained 2D imports and import cancel, the renderer imports, 3D translation and the 5D checkpoint. The descriptor Pack and JSON match.\n- Browser: the core built at 19:50 passes the bindings check, the production catalog and Vite bundle (board, puzzle-2d/3d/5d), and four Board sessions in Node. Both 2D example boards paint and validate against the Board snapshot schema.\n\nClose stall fixed in three layers:\n- tool-job credit narrowing at close;\n- idle decoder-scope narrowing at close;\n- stock relief at the zero-item step gate.\nStalled close turns dropped from 18 to 1, and the remaining one is the normal per-turn limit. Native tests: stock 8/8, original-core-budget 8/8, original-native-progress 17/17.\n\nAlso done: hold and retained-axes diagnostics at silent gates; the fem2d result commands split into their own crate to satisfy the Rust source boundary (23/23); hub, fem 2D and fem 3D locks and build owners synced; tool outputs deleted.\n\nOpen, outside this ticket:\n- An action-bus admission quote test fails because of another session's logical-clock fixture change.\n- The registry descriptor test needs the native launcher, which is blocked by another session's unfinished graph-producer `targets` move.\n- The post-build live-tree audit refuses multi-hour builds while other sessions edit audited files.\n- Waiting on the user: activation runs, loader-bound test deletion, sealed snapshot promotion and launcher install.\n- Native macOS and Windows cannot be verified on this host.\n\nReports: claude-close-summary-dec07.md, claude-final-verify-dec07.md, claude-close-items-slice-dec07.md. File inventory: claude-ticket-files-dec07.md.",
+      "files": [
+        {
+          "path": "🛅✏️s🗃️🔌️plugins🛅🧩️puzzle🗃️🗿️artifacts🛅◻️2d🗃️📦️packages🛅🦀️rust⚙️📋️project"
+        },
+        {
+          "path": "🛅🧰️framework⚙️cargo"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🏪️store🗃️⚙️engine🗃️🧳️bundle💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🧵️job🗃️⏱️context🗃️🛬️owned💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🧾️typedoperations🗃️📥️staging🗃️📬️publication🗃️🏃️mountedrunandpump💻🦀️"
+        },
+        {
+          "path": "⚙️📋️buildowners"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🧵️job🗃️⏱️context🗃️🧪️tests🗃️📊️nativeprogress💻🦀️"
+        },
+        {
+          "path": "🛅🌎️hub⚙️cargo"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🧵️job🗃️👷️worker🗃️🧵️workerjobsession💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️📺️renderer🗃️🧑‍🎨engine🗃️🧱️elements🗃️🏛️shellhost🗃️🧩️shellcorestate💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🧵️job🗃️⏱️context🗃️🪟️facade💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️⚡️caching🗃️🚀️bootstrap🛅🛠️tools🗃️🧹️retention🗃️📥️physical💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🏡️resident🗃️🚪️client🗃️🛰️plan💻🟨️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🚀️launcher🗃️🧪️tests🗃️🏠️machinestate💻🐹️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🏡️resident🗃️🏛️service🗃️🌐️host💻🟨️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️📸️snapshot💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🏃️process🗃️🏗️build🗃️🌡️hostcapacity🗃️🛡️warden🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🧵️job🗃️⏱️context💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🚉️land🗃️🪟️overlay💻🟦️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-07 22:49:54",
+      "author": "",
+      "system": "linux",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Fix the failures that remain: the action-bus settled-construction admission quote test, the registry descriptor test that requires a Repo build caller, and the post-build live-tree audit that refuses builds that already finished.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-08 14:03:56",
+      "author": "ueli",
+      "system": "linux",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "Puzzle plugin works end to end.\n\n- WASIp2 component built from a content-addressed source snapshot (linked 2026-12-08 07:33): 20/20 actor invocations (2D/3D/5D editor and viewer in en and de, plus constrained, file-picker, import-cancel, renderer, translation and checkpoint scenarios). The descriptor Pack and JSON match the committed descriptor. All 11382 Cargo closure sources are byte-identical to the snapshot.\n- The browser core (Dec 7 19:50 build, all close-stall layers) has bindings, catalog, Vite bundle, four Board sessions and both painted 2D boards verified.\n- The close stall is fixed in three layers: tool-job credit narrowing, idle decoder-scope narrowing, and stock relief at the zero-item gate. Native tests: stock 8/8, core budget 8/8, native progress 17/17.\n\nDec 8 fixes:\n- Added `Ord` to the Puzzle 2D/3D/5D compatibility keys (the list-delta bound changed).\n- Action-bus admission test 36/36: it drives the fixture's exact-quote API, test-only.\n- Capacity ledger lock race verified: physical lock 2/2, ledger 32/32, live Rust/TS writer exclusion 3/3. The host-dependent `bad-format` roster case now has explicit owner liveness.\n- Registry descriptor test 23/23: the stale fixture labels were upgraded to `RegistryLocalizedLabel`.\n- Restored the deleted root `rust-toolchain.toml`.\n- Ticket audit: a snapshot-digest baseline (15/15 cases) and the snapshot location `.cache/s/\u003clane\u003e`, within the path contract.\n- Freed inodes twice when `/home` hit its watermark. The whole-tree browser snapshot was stopped for that reason.\n\nOpen, outside this ticket:\n- `repo test-file` and `repo cargo` are refused by both the installed and the freshly built `repo`, because other sessions changed the Cargo request and capacity contracts. Reinstalling `repo` is the user's decision.\n- `repo clean` crashes with \"Original parent Script process invocation required\".\n- Waiting on the user: activation runs, deleting loader-bound, promoting the sealed snapshot, and installing the launcher.\n- Native macOS and Windows cannot be verified on this host.\n\nReports: claude-close-summary-dec07.md, claude-status-and-speedups-dec08-pm.md, claude-snapshot-stamped-audit-dec07.md, claude-capacity-ledger-lock-race-dec08.md, claude-action-bus-admission-test-dec07.md, claude-ticket-files-dec07.md (the earlier file inventory).",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🧵️job🗃️⏱️context🗃️🛬️owned💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🛅📇️registry🗃️🛂️descriptorverification🗃️🧪️tests🗃️🧫️fixtures⚙️🔣️"
+        }
+      ]
     }
   ]
 }

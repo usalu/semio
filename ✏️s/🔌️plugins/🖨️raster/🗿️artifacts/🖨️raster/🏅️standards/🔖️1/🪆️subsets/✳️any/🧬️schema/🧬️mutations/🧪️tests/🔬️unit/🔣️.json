@@ -1,6 +1,24 @@
 {
   "cases": [
-    { "target": "pixels", "samples": [1, 2, 3, 255], "blank": [0, 0, 0, 0] },
-    { "target": "mask", "samples": [255, 255, 255, 17], "blank": [255, 255, 255, 255] }
+    {
+      "target": "pixels",
+      "samples": "AQID/w==",
+      "blank": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "target": "mask",
+      "samples": "////EQ==",
+      "blank": [
+        255,
+        255,
+        255,
+        255
+      ]
+    }
   ]
 }

@@ -6,6 +6,7 @@ import {compareUtf8V1 as bytes} from "../../🧂️text-bytes/🟨️.mjs";
 import {snapshotLinkFingerprintV1} from "../🧮️digest/📁️files/🔗️link/🟦️.ts";
 import {packedDocumentV1} from "../🗜️packed-table/🟦️.ts";
 import policy from "./🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const rules=policy;
 const sha256=(data:string|Uint8Array):string=>createHash("sha256").update(data).digest("hex");
@@ -58,7 +59,7 @@ function evaluate(manifest:ManifestViewV1,live:(path:string)=>string|null,adopte
  for(const [path,hash] of manifest.files)if((selection===undefined||selection(path)||manifest.lockfiles.has(path))&&!same(path,hash))changed.push(path);
  for(const [path,hash] of manifest.lockfiles)if(!manifest.files.has(path)&&!same(path,hash))changed.push(path);
  if(membership){
-  if(membership.source!==manifest.sources)throw Error("Original input manifest membership required");
+  if(membership.source!==manifest.sources)throw refuseBuildV1("invalid","snapshot.original-input-manifest-membership-required");
   for(const path of membership.paths){check();if((selection===undefined||selection(path))&&!manifest.files.has(path)&&!manifest.lockfiles.has(path))changed.push(path);}
  }
  check();
@@ -96,9 +97,9 @@ export function retainManifestGateV1(environment:Readonly<Record<string,string|u
  const expected=environment[limits.environment.key];
  if(file===undefined&&expected===undefined)return undefined;
  const manifest=file===undefined||!expected?undefined:packedManifestV1(file,expected);
- if(!expected||!manifest)throw Error("Input manifest does not match the admitted key / Eingabemanifest stimmt nicht mit dem zugelassenen Schlüssel überein");
+ if(!expected||!manifest)throw refuseBuildV1("invalid","snapshot.input-manifest-does-not-match-the-admitted");
  const read=live??(root===undefined?undefined:(path:string)=>hashOf(root,path));
- if(!read)throw Error("Live root required to verify input manifest / Arbeitsverzeichnis zur Prüfung des Eingabemanifests erforderlich");
+ if(!read)throw refuseBuildV1("invalid","snapshot.live-root-required-to-verify-input-manifest");
  return (selection,check,membership)=>{
   const linked=selection&&(anyLink(manifest.lockfiles.values())||anyLink(function*(){for(const [path,hash] of manifest.files)if(selection(path))yield hash;}()));
   const scope=linked?undefined:selection;

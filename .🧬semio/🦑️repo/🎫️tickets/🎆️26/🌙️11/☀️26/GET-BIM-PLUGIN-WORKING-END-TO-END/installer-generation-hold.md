@@ -1,0 +1,5 @@
+# Installer Generation Hold
+
+The 80681181036c build reported four unresolved generation-retirement symbols: the `Hold` type, `held`, and `Store::hold`. The current live retirement source already contains all three, added by another worker. It uses shared file locks in the schema-defined `holds` directory, takes the installer lock when acquiring a hold and when retiring, and treats unexpected directory or marker errors as held. Existing new Rust tests cover a local hold and a separate process holding the generation through release. They were not run by this review.
+
+The live retirement file SHA-256 is `ccbf27104d9ff3a111df8037ec3c837756b3647cbe657d94aa14c93ae3f4003e`; its schema is `6da61461807b91f5f69a4481f52778acf6772bc9e7a2b7ec9fab4f78f05bd670`. The active immutable snapshot ba66b0d96cee contains the earlier retirement file `888c05ed6d8e8d2b0fef359ffc137bf1069ff44b93ed478b12ac173a0b4a6060`, without these definitions. It does not validate the live fix. A subsequent cut and native custody tests are required. No source was changed, cleanup invoked, or build started by this review.

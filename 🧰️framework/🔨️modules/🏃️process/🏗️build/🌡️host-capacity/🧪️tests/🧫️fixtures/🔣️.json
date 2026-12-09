@@ -42,13 +42,30 @@
       "heartbeatMilliseconds": 15000,
       "staleMilliseconds": 21600000,
       "lockStaleMilliseconds": 10000,
+      "custodyLostMilliseconds": 120000,
       "sampleMaximumAgeMilliseconds": 1000,
       "maximumWaiters": 256,
+      "maximumWaitersPerSession": 12,
+      "maximumSpawnedWaiters": 8,
       "bypassMilliseconds": 30000,
       "maximumBypasses": 6,
       "agingMilliseconds": 300000,
       "lendAfterMilliseconds": 30000,
       "jitterBasisPoints": 2500
+    },
+    "gates": {
+      "typecheck": {
+        "cpu": 1,
+        "megabytes": 2048
+      },
+      "tests": {
+        "cpu": 1,
+        "megabytes": 1536
+      },
+      "cargo": {
+        "cpu": 1,
+        "megabytes": 4096
+      }
     },
     "kinds": {
       "test": {
@@ -227,7 +244,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -282,7 +304,12 @@
             "verdict": "admit",
             "jobs": 8,
             "reservedMegabytes": 17920,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 5527,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -350,7 +377,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 5632,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -418,7 +450,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 5632,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 583,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -604,7 +641,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -659,7 +701,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -713,7 +760,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -845,7 +897,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9863,
+              "ahead": 1
+            }
           }
         ]
       }
@@ -915,14 +972,24 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 9728,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3719,
+              "ahead": 0
+            }
           },
           {
             "id": "aaaaaaaa1",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 135,
+              "ahead": 1
+            }
           }
         ]
       }
@@ -1032,7 +1099,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 9863,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -1154,7 +1226,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9863,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -1209,7 +1286,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 5120,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 8327,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -1385,7 +1467,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 9863,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -1494,7 +1581,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 26215,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 0,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -1602,7 +1694,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 5632,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 7815,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -1711,7 +1808,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -1765,7 +1867,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 9863,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -1887,7 +1994,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -1996,7 +2108,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -2051,7 +2168,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 9863,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -2227,7 +2349,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -2295,7 +2422,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 5632,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 583,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -2402,14 +2534,24 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9863,
+              "ahead": 1
+            }
           },
           {
             "id": "cccccccc1",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6279,
+              "ahead": 2
+            }
           },
           {
             "id": "dddddddd1",
@@ -2506,7 +2648,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 500,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2947,
+              "ahead": 1
+            }
           }
         ]
       }
@@ -2899,7 +3046,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 500,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 947,
+              "ahead": 1
+            }
           },
           {
             "id": "cccccccc1",
@@ -2976,7 +3128,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3000,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 447,
+              "ahead": 0
+            }
           },
           {
             "id": "bbbbbbbb1",
@@ -3052,7 +3209,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3000,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 447,
+              "ahead": 0
+            }
           },
           {
             "id": "aaaaaaaa1",
@@ -3183,7 +3345,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -3265,7 +3432,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11776,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -3414,7 +3586,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 5632,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1671,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -3483,7 +3660,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3584,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 9863,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -3538,7 +3720,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 7680,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 224,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -3678,14 +3865,24 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 5632,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6656,
+              "ahead": 0
+            }
           },
           {
             "id": "cargo0002",
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 5632,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1024,
+              "ahead": 1
+            }
           },
           {
             "id": "cargo0003",
@@ -3747,7 +3944,12 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 9728,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1719,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -3887,21 +4089,36 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 5632,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 11815,
+              "ahead": 0
+            }
           },
           {
             "id": "cargo0002",
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 5632,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6183,
+              "ahead": 1
+            }
           },
           {
             "id": "cargo0003",
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 5632,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 551,
+              "ahead": 2
+            }
           }
         ]
       }
@@ -4060,7 +4277,12 @@
             "verdict": "admit",
             "jobs": 7,
             "reservedMegabytes": 1631,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 23717,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -4174,7 +4396,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 4458,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 2523,
+              "ahead": 0
+            }
           },
           {
             "id": "req2x4aaaa",
@@ -4442,7 +4669,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 6940,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 747,
+              "ahead": 0
+            }
           },
           {
             "id": "req4x0aaaa",
@@ -4456,21 +4688,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req4x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req4x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -4597,7 +4829,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 8284,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 450,
+              "ahead": 0
+            }
           },
           {
             "id": "req5x4aaaa",
@@ -4611,14 +4848,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req5x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req5x2aaaa",
@@ -4739,7 +4976,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 4437,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 18522,
+              "ahead": 0
+            }
           },
           {
             "id": "req6x0aaaa",
@@ -4873,7 +5115,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3052,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 4079,
+              "ahead": 1
+            }
           },
           {
             "id": "req7x3aaaa",
@@ -5865,7 +6112,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 3843,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 14041,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -5968,7 +6220,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4242,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1786,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -6436,7 +6693,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 2230,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 4185,
+              "ahead": 0
+            }
           },
           {
             "id": "req21x3aaaa",
@@ -6447,24 +6709,29 @@
           },
           {
             "id": "req21x0aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 2,
+            "reservedMegabytes": 2202,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1983,
+              "ahead": 2
+            }
           },
           {
             "id": "req21x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req21x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -6907,7 +7174,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 590,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 33551,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -7062,21 +7334,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req27x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req27x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -7565,7 +7837,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1244,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 27502,
+              "ahead": 0
+            }
           },
           {
             "id": "req31x2aaaa",
@@ -7718,35 +7995,60 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 6870,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 30811,
+              "ahead": 0
+            }
           },
           {
             "id": "req32x4aaaa",
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 1535,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 29276,
+              "ahead": 1
+            }
           },
           {
             "id": "req32x3aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2446,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 26830,
+              "ahead": 2
+            }
           },
           {
             "id": "req32x1aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4370,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 22460,
+              "ahead": 3
+            }
           },
           {
             "id": "req32x0aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 461,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 21999,
+              "ahead": 4
+            }
           }
         ]
       }
@@ -8168,28 +8470,48 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 5732,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 39171,
+              "ahead": 0
+            }
           },
           {
             "id": "req35x0aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 1282,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 37889,
+              "ahead": 1
+            }
           },
           {
             "id": "req35x2aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 5107,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 32782,
+              "ahead": 2
+            }
           },
           {
             "id": "req35x3aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1562,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 31220,
+              "ahead": 3
+            }
           },
           {
             "id": "req35x4aaaa",
@@ -8380,21 +8702,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req36x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req36x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -8849,14 +9171,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req40x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -9010,14 +9332,24 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 6644,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 13953,
+              "ahead": 0
+            }
           },
           {
             "id": "req41x0aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 11056,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2897,
+              "ahead": 1
+            }
           },
           {
             "id": "req41x3aaaa",
@@ -9031,14 +9363,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req41x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req41x5aaaa",
@@ -9206,35 +9538,40 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req42x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req42x2aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 2,
+            "reservedMegabytes": 2875,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 7534,
+              "ahead": 3
+            }
           },
           {
             "id": "req42x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req42x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -9495,14 +9832,24 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1709,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 38076,
+              "ahead": 0
+            }
           },
           {
             "id": "req44x2aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2771,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 35305,
+              "ahead": 1
+            }
           },
           {
             "id": "req44x1aaaa",
@@ -9583,7 +9930,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 22875,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9941,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -9744,35 +10096,35 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req46x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req46x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req46x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req46x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -9957,35 +10309,35 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req47x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req47x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req47x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req47x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -10114,7 +10466,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 8334,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 62,
+              "ahead": 0
+            }
           },
           {
             "id": "req48x0aaaa",
@@ -10128,28 +10485,28 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req48x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req48x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req48x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -10203,7 +10560,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3173,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 50880,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -10456,7 +10818,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 3078,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6925,
+              "ahead": 1
+            }
           }
         ]
       }
@@ -10596,14 +10963,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req52x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -11358,28 +11725,48 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 3876,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 12154,
+              "ahead": 0
+            }
           },
           {
             "id": "req57x4aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 2537,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9617,
+              "ahead": 1
+            }
           },
           {
             "id": "req57x2aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 6139,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3478,
+              "ahead": 2
+            }
           },
           {
             "id": "req57x1aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 3116,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 362,
+              "ahead": 3
+            }
           },
           {
             "id": "req57x0aaaa",
@@ -11914,7 +12301,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 4425,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 5685,
+              "ahead": 1
+            }
           },
           {
             "id": "req62x0aaaa",
@@ -12249,7 +12641,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 5603,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 5182,
+              "ahead": 0
+            }
           },
           {
             "id": "req65x2aaaa",
@@ -12450,28 +12847,28 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req66x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req66x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req66x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req66x1aaaa",
@@ -12592,7 +12989,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2049,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 5741,
+              "ahead": 0
+            }
           },
           {
             "id": "req67x1aaaa",
@@ -12724,14 +13126,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req68x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -13880,28 +14282,28 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req76x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req76x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req76x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -14015,35 +14417,60 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 3168,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 40244,
+              "ahead": 0
+            }
           },
           {
             "id": "req77x1aaaa",
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 3873,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 36371,
+              "ahead": 1
+            }
           },
           {
             "id": "req77x3aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 3898,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 32473,
+              "ahead": 2
+            }
           },
           {
             "id": "req77x4aaaa",
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 7118,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 25355,
+              "ahead": 3
+            }
           },
           {
             "id": "req77x0aaaa",
             "verdict": "admit",
             "jobs": 8,
             "reservedMegabytes": 6325,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 19030,
+              "ahead": 4
+            }
           }
         ]
       }
@@ -14587,21 +15014,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req81x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req81x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req81x0aaaa",
@@ -14722,7 +15149,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2842,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 41772,
+              "ahead": 0
+            }
           },
           {
             "id": "req82x4aaaa",
@@ -14913,7 +15345,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3129,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 55,
+              "ahead": 0
+            }
           },
           {
             "id": "req83x1aaaa",
@@ -14927,7 +15364,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req83x3aaaa",
@@ -15074,14 +15511,24 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 3959,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 15126,
+              "ahead": 0
+            }
           },
           {
             "id": "req84x1aaaa",
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 1085,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 14041,
+              "ahead": 1
+            }
           },
           {
             "id": "req84x2aaaa",
@@ -15237,7 +15684,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 3625,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 183,
+              "ahead": 1
+            }
           },
           {
             "id": "req85x1aaaa",
@@ -15251,14 +15703,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req85x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req85x4aaaa",
@@ -15386,7 +15838,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 3127,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3721,
+              "ahead": 0
+            }
           },
           {
             "id": "req86x1aaaa",
@@ -15400,7 +15857,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -15723,7 +16180,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 7062,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 99,
+              "ahead": 0
+            }
           },
           {
             "id": "req89x1aaaa",
@@ -15737,7 +16199,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -15838,7 +16300,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -15952,7 +16414,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4884,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1099,
+              "ahead": 0
+            }
           },
           {
             "id": "req91x3aaaa",
@@ -15973,14 +16440,19 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req91x4aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 1,
+            "reservedMegabytes": 847,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 252,
+              "ahead": 4
+            }
           }
         ]
       }
@@ -16104,7 +16576,12 @@
             "verdict": "admit",
             "jobs": 6,
             "reservedMegabytes": 8389,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 7150,
+              "ahead": 0
+            }
           },
           {
             "id": "req92x2aaaa",
@@ -16118,7 +16595,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req92x0aaaa",
@@ -16254,21 +16731,36 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 2268,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 7729,
+              "ahead": 0
+            }
           },
           {
             "id": "req93x1aaaa",
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 5646,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2083,
+              "ahead": 1
+            }
           },
           {
             "id": "req93x0aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1184,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 899,
+              "ahead": 2
+            }
           },
           {
             "id": "req93x4aaaa",
@@ -16289,7 +16781,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -16386,21 +16878,36 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2477,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 30204,
+              "ahead": 0
+            }
           },
           {
             "id": "req94x2aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4478,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 25726,
+              "ahead": 1
+            }
           },
           {
             "id": "req94x0aaaa",
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 22916,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2810,
+              "ahead": 2
+            }
           }
         ]
       }
@@ -16514,7 +17021,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3942,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 17342,
+              "ahead": 0
+            }
           },
           {
             "id": "req95x1aaaa",
@@ -16785,14 +17297,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req97x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -17024,7 +17536,12 @@
             "verdict": "admit",
             "jobs": 9,
             "reservedMegabytes": 11020,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 4811,
+              "ahead": 0
+            }
           },
           {
             "id": "req99x2aaaa",
@@ -17035,10 +17552,15 @@
           },
           {
             "id": "req99x1aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 1,
+            "reservedMegabytes": 3126,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1685,
+              "ahead": 2
+            }
           }
         ]
       }
@@ -17243,7 +17765,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2902,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 10811,
+              "ahead": 0
+            }
           },
           {
             "id": "req101x0aaaa",
@@ -17701,7 +18228,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 2731,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 16029,
+              "ahead": 0
+            }
           },
           {
             "id": "req104x0aaaa",
@@ -17837,7 +18369,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4307,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 8583,
+              "ahead": 0
+            }
           },
           {
             "id": "req105x3aaaa",
@@ -17996,28 +18533,48 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2364,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 4297,
+              "ahead": 0
+            }
           },
           {
             "id": "req106x0aaaa",
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 1787,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2510,
+              "ahead": 1
+            }
           },
           {
             "id": "req106x3aaaa",
             "verdict": "admit",
             "jobs": 6,
             "reservedMegabytes": 276,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2234,
+              "ahead": 2
+            }
           },
           {
             "id": "req106x2aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 2092,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 142,
+              "ahead": 3
+            }
           }
         ]
       }
@@ -18347,7 +18904,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 2158,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6089,
+              "ahead": 0
+            }
           },
           {
             "id": "req109x1aaaa",
@@ -18539,28 +19101,28 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req110x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req110x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req110x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req110x1aaaa",
@@ -18811,7 +19373,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 8079,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 14129,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -19411,35 +19978,35 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req116x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req116x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req116x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req116x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -19568,7 +20135,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 8995,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 20468,
+              "ahead": 0
+            }
           },
           {
             "id": "req117x4aaaa",
@@ -20316,7 +20888,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 3237,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 46039,
+              "ahead": 0
+            }
           },
           {
             "id": "req122x3aaaa",
@@ -20330,21 +20907,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req122x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req122x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -20472,24 +21049,29 @@
           },
           {
             "id": "req123x0aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 4,
+            "reservedMegabytes": 4374,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 282,
+              "ahead": 1
+            }
           },
           {
             "id": "req123x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req123x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -20603,7 +21185,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 430,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 11034,
+              "ahead": 0
+            }
           },
           {
             "id": "req124x0aaaa",
@@ -20928,14 +21515,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req126x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -21335,14 +21922,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req129x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -21618,7 +22205,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 3952,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 40906,
+              "ahead": 0
+            }
           },
           {
             "id": "req131x3aaaa",
@@ -21949,7 +22541,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 3377,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 37246,
+              "ahead": 0
+            }
           },
           {
             "id": "req133x3aaaa",
@@ -21963,21 +22560,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req133x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req133x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -22268,7 +22865,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2233,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 16193,
+              "ahead": 0
+            }
           },
           {
             "id": "req135x0aaaa",
@@ -22282,14 +22884,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req135x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -22455,14 +23057,24 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 12622,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 39679,
+              "ahead": 0
+            }
           },
           {
             "id": "req136x1aaaa",
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 7054,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 32625,
+              "ahead": 1
+            }
           },
           {
             "id": "req136x4aaaa",
@@ -22476,21 +23088,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req136x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req136x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -23086,7 +23698,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 6840,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6057,
+              "ahead": 0
+            }
           },
           {
             "id": "req141x1aaaa",
@@ -23435,7 +24052,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 5,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 36607,
+              "ahead": 0
+            }
           },
           {
             "id": "req143x0aaaa",
@@ -23715,28 +24337,48 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 6320,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 42641,
+              "ahead": 0
+            }
           },
           {
             "id": "req146x0aaaa",
             "verdict": "admit",
             "jobs": 6,
             "reservedMegabytes": 14612,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 28029,
+              "ahead": 1
+            }
           },
           {
             "id": "req146x2aaaa",
             "verdict": "admit",
             "jobs": 10,
             "reservedMegabytes": 21906,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6123,
+              "ahead": 2
+            }
           },
           {
             "id": "req146x3aaaa",
             "verdict": "admit",
             "jobs": 10,
             "reservedMegabytes": 909,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 5214,
+              "ahead": 3
+            }
           }
         ]
       }
@@ -23861,17 +24503,22 @@
           },
           {
             "id": "req147x0aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 4,
+            "reservedMegabytes": 2535,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 13140,
+              "ahead": 1
+            }
           },
           {
             "id": "req147x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -23998,14 +24645,24 @@
             "verdict": "admit",
             "jobs": 7,
             "reservedMegabytes": 8091,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 22914,
+              "ahead": 0
+            }
           },
           {
             "id": "req148x0aaaa",
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 3671,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 19243,
+              "ahead": 1
+            }
           },
           {
             "id": "req148x3aaaa",
@@ -24019,14 +24676,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req148x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -24275,7 +24932,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4915,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 19654,
+              "ahead": 0
+            }
           },
           {
             "id": "req150x4aaaa",
@@ -24409,14 +25071,24 @@
             "verdict": "admit",
             "jobs": 10,
             "reservedMegabytes": 182,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 15532,
+              "ahead": 0
+            }
           },
           {
             "id": "req151x1aaaa",
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 13190,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2342,
+              "ahead": 1
+            }
           },
           {
             "id": "req151x0aaaa",
@@ -24427,10 +25099,15 @@
           },
           {
             "id": "req151x2aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 2,
+            "reservedMegabytes": 1128,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1214,
+              "ahead": 3
+            }
           }
         ]
       }
@@ -24870,7 +25547,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2572,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 13412,
+              "ahead": 0
+            }
           },
           {
             "id": "req154x2aaaa",
@@ -25194,7 +25876,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2062,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 45980,
+              "ahead": 0
+            }
           },
           {
             "id": "req156x5aaaa",
@@ -25208,21 +25895,36 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 4784,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 41196,
+              "ahead": 2
+            }
           },
           {
             "id": "req156x4aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1456,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 39740,
+              "ahead": 3
+            }
           },
           {
             "id": "req156x2aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 4715,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 35025,
+              "ahead": 4
+            }
           },
           {
             "id": "req156x1aaaa",
@@ -25883,7 +26585,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 7000,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6447,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -26075,7 +26782,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1000,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 12447,
+              "ahead": 1
+            }
           },
           {
             "id": "s2rrrrrrr",
@@ -26199,14 +26911,24 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1000,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 12447,
+              "ahead": 0
+            }
           },
           {
             "id": "s2rrrrrrr",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1000,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 11447,
+              "ahead": 1
+            }
           },
           {
             "id": "s3rrrrrrr",
@@ -26315,7 +27037,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1000,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 12447,
+              "ahead": 0
+            }
           },
           {
             "id": "s2rrrrrrr",
@@ -26739,7 +27466,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 5862,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9718,
+              "ahead": 0
+            }
           },
           {
             "id": "req1x0aaaa",
@@ -26753,7 +27485,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -26866,14 +27598,24 @@
             "verdict": "admit",
             "jobs": 6,
             "reservedMegabytes": 14811,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 23448,
+              "ahead": 0
+            }
           },
           {
             "id": "req2x1aaaa",
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 21217,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2231,
+              "ahead": 1
+            }
           },
           {
             "id": "req2x2aaaa",
@@ -27014,14 +27756,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req3x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -27137,7 +27879,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 3313,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 20910,
+              "ahead": 0
+            }
           },
           {
             "id": "req4x2aaaa",
@@ -27311,21 +28058,36 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 4706,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 10550,
+              "ahead": 0
+            }
           },
           {
             "id": "req5x3aaaa",
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 395,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 10155,
+              "ahead": 1
+            }
           },
           {
             "id": "req5x1aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2577,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 7578,
+              "ahead": 2
+            }
           },
           {
             "id": "req5x5aaaa",
@@ -27339,14 +28101,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req5x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -28080,7 +28842,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 1375,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3028,
+              "ahead": 0
+            }
           },
           {
             "id": "req10x3aaaa",
@@ -28101,7 +28868,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -28524,14 +29291,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req14x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -28600,14 +29367,24 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3530,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 5162,
+              "ahead": 0
+            }
           },
           {
             "id": "req15x0aaaa",
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 1913,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3249,
+              "ahead": 1
+            }
           }
         ]
       }
@@ -28759,28 +29536,28 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req16x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req16x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req16x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -28912,24 +29689,29 @@
           },
           {
             "id": "req17x2aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 2,
+            "reservedMegabytes": 2707,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 10140,
+              "ahead": 1
+            }
           },
           {
             "id": "req17x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req17x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -29048,7 +29830,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -29837,21 +30619,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req23x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req23x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -30007,14 +30789,24 @@
             "verdict": "admit",
             "jobs": 6,
             "reservedMegabytes": 6265,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 18794,
+              "ahead": 0
+            }
           },
           {
             "id": "req24x3aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 287,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 18507,
+              "ahead": 1
+            }
           },
           {
             "id": "req24x4aaaa",
@@ -30028,14 +30820,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req24x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -30362,7 +31154,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4972,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 12768,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -30515,35 +31312,40 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req28x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req28x4aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 4,
+            "reservedMegabytes": 3071,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 881,
+              "ahead": 3
+            }
           },
           {
             "id": "req28x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req28x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -30899,7 +31701,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req30x2aaaa",
@@ -31153,7 +31955,12 @@
             "verdict": "admit",
             "jobs": 10,
             "reservedMegabytes": 7282,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1923,
+              "ahead": 0
+            }
           },
           {
             "id": "req32x1aaaa",
@@ -31404,14 +32211,24 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 887,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 15432,
+              "ahead": 0
+            }
           },
           {
             "id": "req34x0aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 2882,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 12550,
+              "ahead": 1
+            }
           }
         ]
       }
@@ -32091,21 +32908,36 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 4201,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6930,
+              "ahead": 0
+            }
           },
           {
             "id": "req39x1aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2731,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 4199,
+              "ahead": 1
+            }
           },
           {
             "id": "req39x2aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 2908,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1291,
+              "ahead": 2
+            }
           }
         ]
       }
@@ -33544,14 +34376,24 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 3273,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2464,
+              "ahead": 0
+            }
           },
           {
             "id": "req49x0aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 2233,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 231,
+              "ahead": 1
+            }
           },
           {
             "id": "req49x2aaaa",
@@ -34837,7 +35679,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2115,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 12191,
+              "ahead": 0
+            }
           },
           {
             "id": "req59x1aaaa",
@@ -35048,38 +35895,43 @@
           },
           {
             "id": "req60x3aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 1,
+            "reservedMegabytes": 3605,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 36582,
+              "ahead": 1
+            }
           },
           {
             "id": "req60x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req60x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req60x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req60x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -35250,35 +36102,35 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req61x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req61x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req61x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req61x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -35378,7 +36230,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2785,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 21229,
+              "ahead": 0
+            }
           },
           {
             "id": "req62x1aaaa",
@@ -35392,7 +36249,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 12548,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 8681,
+              "ahead": 2
+            }
           }
         ]
       }
@@ -35500,7 +36362,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3006,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 6175,
+              "ahead": 1
+            }
           },
           {
             "id": "req63x1aaaa",
@@ -35780,7 +36647,12 @@
             "verdict": "admit",
             "jobs": 7,
             "reservedMegabytes": 5824,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 8094,
+              "ahead": 1
+            }
           },
           {
             "id": "req65x1aaaa",
@@ -36111,21 +36983,36 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4425,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 16364,
+              "ahead": 0
+            }
           },
           {
             "id": "req67x5aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1903,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 14461,
+              "ahead": 1
+            }
           },
           {
             "id": "req67x1aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 3131,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 11330,
+              "ahead": 2
+            }
           },
           {
             "id": "req67x2aaaa",
@@ -36139,14 +37026,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req67x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -36375,7 +37262,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3479,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 4143,
+              "ahead": 1
+            }
           },
           {
             "id": "req70x0aaaa",
@@ -36709,14 +37601,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req72x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -36846,7 +37738,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 2803,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 18207,
+              "ahead": 0
+            }
           },
           {
             "id": "req73x5aaaa",
@@ -37482,7 +38379,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4716,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 3856,
+              "ahead": 0
+            }
           },
           {
             "id": "req78x0aaaa",
@@ -37559,7 +38461,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 14137,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 31251,
+              "ahead": 0
+            }
           },
           {
             "id": "req79x0aaaa",
@@ -37663,7 +38570,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 6512,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 25834,
+              "ahead": 0
+            }
           },
           {
             "id": "req80x1aaaa",
@@ -37677,7 +38589,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -38002,7 +38914,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -38294,21 +39206,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req84x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req84x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -38507,7 +39419,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 2864,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 2,
+              "ahead": 0
+            }
           },
           {
             "id": "req86x0aaaa",
@@ -38576,7 +39493,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 2371,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 23843,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -38691,7 +39613,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3235,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 5878,
+              "ahead": 0
+            }
           },
           {
             "id": "req88x0aaaa",
@@ -38801,7 +39728,12 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 17203,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9570,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -39677,35 +40609,35 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req95x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req95x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req95x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req95x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -39979,21 +40911,36 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 6938,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 37603,
+              "ahead": 0
+            }
           },
           {
             "id": "req97x0aaaa",
             "verdict": "admit",
             "jobs": 8,
             "reservedMegabytes": 34000,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3603,
+              "ahead": 1
+            }
           },
           {
             "id": "req97x1aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 3562,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 41,
+              "ahead": 2
+            }
           }
         ]
       }
@@ -40062,7 +41009,12 @@
             "verdict": "admit",
             "jobs": 9,
             "reservedMegabytes": 1594,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 230,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -40413,14 +41365,24 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 12627,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3672,
+              "ahead": 0
+            }
           },
           {
             "id": "req101x1aaaa",
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 2821,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 851,
+              "ahead": 1
+            }
           }
         ]
       }
@@ -40665,7 +41627,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 4130,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 20647,
+              "ahead": 0
+            }
           },
           {
             "id": "req103x4aaaa",
@@ -41084,7 +42051,12 @@
             "verdict": "admit",
             "jobs": 7,
             "reservedMegabytes": 5915,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 12551,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -41264,21 +42236,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "ramp"
           },
           {
             "id": "req107x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "ramp"
           },
           {
             "id": "req107x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req107x3aaaa",
@@ -41492,31 +42464,36 @@
           },
           {
             "id": "req108x4aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 3,
+            "reservedMegabytes": 2042,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 228,
+              "ahead": 2
+            }
           },
           {
             "id": "req108x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req108x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "ramp"
           },
           {
             "id": "req108x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -41616,7 +42593,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 5265,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 8026,
+              "ahead": 0
+            }
           },
           {
             "id": "req109x3aaaa",
@@ -41780,7 +42762,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 5924,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 6563,
+              "ahead": 0
+            }
           },
           {
             "id": "req110x3aaaa",
@@ -41794,21 +42781,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req110x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "ramp"
           },
           {
             "id": "req110x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -42228,17 +43215,22 @@
           },
           {
             "id": "req113x1aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 3,
+            "reservedMegabytes": 2894,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1750,
+              "ahead": 1
+            }
           },
           {
             "id": "req113x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -42632,35 +43624,35 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req116x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req116x5aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req116x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req116x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -42915,7 +43907,12 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 2688,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 657,
+              "ahead": 3
+            }
           }
         ]
       }
@@ -43197,7 +44194,12 @@
             "verdict": "admit",
             "jobs": 6,
             "reservedMegabytes": 7483,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 7507,
+              "ahead": 0
+            }
           },
           {
             "id": "req121x2aaaa",
@@ -43208,10 +44210,15 @@
           },
           {
             "id": "req121x0aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 3,
+            "reservedMegabytes": 4759,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2748,
+              "ahead": 2
+            }
           }
         ]
       }
@@ -43265,7 +44272,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 6435,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 5826,
+              "ahead": 0
+            }
           }
         ]
       }
@@ -43684,21 +44696,26 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req125x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req125x4aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 1,
+            "reservedMegabytes": 4213,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 486,
+              "ahead": 4
+            }
           }
         ]
       }
@@ -44153,24 +45170,29 @@
           },
           {
             "id": "req128x3aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 3,
+            "reservedMegabytes": 7543,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2556,
+              "ahead": 1
+            }
           },
           {
             "id": "req128x4aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req128x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req128x1aaaa",
@@ -44457,7 +45479,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 3013,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3755,
+              "ahead": 0
+            }
           },
           {
             "id": "req130x0aaaa",
@@ -44608,7 +45635,12 @@
             "verdict": "admit",
             "jobs": 5,
             "reservedMegabytes": 11575,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3079,
+              "ahead": 0
+            }
           },
           {
             "id": "req131x4aaaa",
@@ -44622,14 +45654,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req131x0aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req131x3aaaa",
@@ -44721,7 +45753,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 1598,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9451,
+              "ahead": 0
+            }
           },
           {
             "id": "req132x1aaaa",
@@ -44735,7 +45772,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 2434,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 7017,
+              "ahead": 2
+            }
           }
         ]
       }
@@ -44897,21 +45939,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req133x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "ramp"
           },
           {
             "id": "req133x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -45040,17 +46082,22 @@
           },
           {
             "id": "req134x0aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 6,
+            "reservedMegabytes": 769,
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1567,
+              "ahead": 1
+            }
           },
           {
             "id": "req134x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -45173,7 +46220,12 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 3451,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 296,
+              "ahead": 0
+            }
           },
           {
             "id": "req135x0aaaa",
@@ -45595,21 +46647,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req137x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req137x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req137x4aaaa",
@@ -46031,7 +47083,12 @@
             "verdict": "admit",
             "jobs": 4,
             "reservedMegabytes": 6639,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 3661,
+              "ahead": 0
+            }
           },
           {
             "id": "req140x1aaaa",
@@ -46556,21 +47613,21 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req143x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req143x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -46656,7 +47713,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 5033,
-            "reason": "override"
+            "reason": "override",
+            "trace": {
+              "rule": "essential",
+              "spareMegabytes": 15378,
+              "ahead": 0
+            }
           },
           {
             "id": "req144x1aaaa",
@@ -46798,21 +47860,36 @@
             "verdict": "admit",
             "jobs": 7,
             "reservedMegabytes": 15007,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 22870,
+              "ahead": 0
+            }
           },
           {
             "id": "req145x0aaaa",
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 8648,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 14222,
+              "ahead": 1
+            }
           },
           {
             "id": "req145x2aaaa",
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 5013,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9209,
+              "ahead": 2
+            }
           },
           {
             "id": "req145x1aaaa",
@@ -47137,7 +48214,12 @@
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 9329,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 2474,
+              "ahead": 1
+            }
           },
           {
             "id": "req147x3aaaa",
@@ -47151,7 +48233,7 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -47272,14 +48354,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           },
           {
             "id": "req148x2aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           }
         ]
       }
@@ -47524,14 +48606,24 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 2309,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 47382,
+              "ahead": 0
+            }
           },
           {
             "id": "req150x0aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 3071,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 44311,
+              "ahead": 1
+            }
           },
           {
             "id": "req150x2aaaa",
@@ -47542,17 +48634,22 @@
           },
           {
             "id": "req150x3aaaa",
-            "verdict": "wait",
-            "jobs": 0,
-            "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "verdict": "admit",
+            "jobs": 3,
+            "reservedMegabytes": 5970,
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 38341,
+              "ahead": 3
+            }
           },
           {
             "id": "req150x1aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "load"
           }
         ]
       }
@@ -47989,14 +49086,24 @@
             "verdict": "admit",
             "jobs": 3,
             "reservedMegabytes": 1587,
-            "reason": "fits"
+            "reason": "fits",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 5939,
+              "ahead": 0
+            }
           },
           {
             "id": "req153x0aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 5102,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 837,
+              "ahead": 1
+            }
           },
           {
             "id": "req153x1aaaa",
@@ -48010,14 +49117,14 @@
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "memory"
           },
           {
             "id": "req153x3aaaa",
             "verdict": "wait",
             "jobs": 0,
             "reservedMegabytes": 0,
-            "reason": "queue-order"
+            "reason": "ramp"
           }
         ]
       }
@@ -48374,21 +49481,36 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 1710,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 20373,
+              "ahead": 0
+            }
           },
           {
             "id": "req156x0aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 10418,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 9955,
+              "ahead": 1
+            }
           },
           {
             "id": "req156x2aaaa",
             "verdict": "admit",
             "jobs": 2,
             "reservedMegabytes": 8884,
-            "reason": "reduced"
+            "reason": "reduced",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": 1071,
+              "ahead": 2
+            }
           }
         ]
       }
@@ -48837,7 +49959,12 @@
             "verdict": "admit",
             "jobs": 1,
             "reservedMegabytes": 5482,
-            "reason": "shrunk"
+            "reason": "shrunk",
+            "trace": {
+              "rule": "room",
+              "spareMegabytes": -4182,
+              "ahead": 0
+            }
           }
         ]
       }

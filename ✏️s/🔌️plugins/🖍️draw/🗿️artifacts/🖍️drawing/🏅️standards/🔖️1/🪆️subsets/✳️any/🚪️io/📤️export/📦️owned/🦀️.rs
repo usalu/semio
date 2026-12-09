@@ -315,13 +315,13 @@ fn dwg_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<Ow
 fn txt_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,"txt")}
 fn json_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,"json")}
 fn pdf_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,"pdf")}
-pub const PNG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:png_demand,admit:png_admit};
-pub const SVG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:svg_demand,admit:svg_admit};
-pub const DXF_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:dxf_demand,admit:dxf_admit};
-pub const DWG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:dwg_demand,admit:dwg_admit};
-pub const TXT_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:txt_demand,admit:txt_admit};
-pub const JSON_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:json_demand,admit:json_admit};
-pub const PDF_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:pdf_demand,admit:pdf_admit};
+pub const PNG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.png",demand:png_demand,admit:png_admit};
+pub const SVG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.svg",demand:svg_demand,admit:svg_admit};
+pub const DXF_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.dxf",demand:dxf_demand,admit:dxf_admit};
+pub const DWG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.dwg",demand:dwg_demand,admit:dwg_admit};
+pub const TXT_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.txt",demand:txt_demand,admit:txt_admit};
+pub const JSON_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.json",demand:json_demand,admit:json_admit};
+pub const PDF_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:"draw.export.pdf",demand:pdf_demand,admit:pdf_admit};
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;

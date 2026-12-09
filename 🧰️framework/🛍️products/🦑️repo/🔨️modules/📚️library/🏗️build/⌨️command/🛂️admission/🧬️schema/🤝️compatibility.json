@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.contract-compatibility/v1",
+  "description": "What makes a checkout's contract schema incompatible with the contract an installed `repo` embeds. The contract is flattened into facts (a JSON pointer path and a leaf, set members of scalar arrays keyed by value); the installed binary keeps working when every fact it embeds is still present and every added fact belongs to an optional property it never knew. Everything else (required fields, enum and const values, types, bounds, patterns, references, argument grammar) is behavioural, so a changed, removed or added fact there is incompatible.",
+  "version": 1,
+  "ignoredKeywords": [
+    "description",
+    "title",
+    "examples",
+    "$comment"
+  ],
+  "ignoredDefinitions": [
+    "Messages",
+    "ArgumentDiagnostics"
+  ],
+  "opaqueKeywords": [
+    "const",
+    "enum",
+    "default"
+  ],
+  "additiveOptionalProperties": true
+}

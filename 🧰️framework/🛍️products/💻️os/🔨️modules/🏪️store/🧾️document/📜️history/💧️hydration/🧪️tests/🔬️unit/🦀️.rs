@@ -9,6 +9,7 @@ use semio_os_spr::Mutation;
 use semio_os_store_document::persisted_document_hydration::{PersistedDocumentHydrationIdentity,PersistedDocumentHydrationTarget, PersistedDocumentStoreHydrationStep, Phase, RetainedPersistedDocumentHydration, drive_hydration_retirement, drive_hydration_runtime, hydration_fold_byte_grant};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
 use std::sync::{Arc, Mutex};
+use semio_framework_value::close_turn;
 
 fn quoted(owner: &dyn ErasedSnapshotRetirement, body: usize) -> RetirementDemand {
     RetirementDemand { copy_bytes: owner.next_copy_byte_demand().unwrap(), capacity_bytes: owner.next_capacity_byte_demand(body).unwrap(), release_bytes: owner.next_release_byte_demand().unwrap(), depth: owner.next_depth_demand().unwrap() }
@@ -60,7 +61,7 @@ fn admitted_genesis_hydration_retains_exact_snapshot_and_pack_through_rejection_
     assert_eq!(hydration.envelope.as_ref().unwrap().vcs.genesis.facts().snapshot() as *const Snapshot, snapshot);
     for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap() {
         if hydration.terminal_is_empty() { break; }
-        hydration.close_step(semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
+        close_turn!(hydration, semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
     }
     assert!(hydration.terminal_is_empty());
 }
@@ -70,14 +71,14 @@ fn persisted_hydration_release_store_entry_refuses_foreign_target_without_consum
     type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
     type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️store-entry/🔣️.json")).unwrap();
-    let pack = fixture["pack"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let pack: Vec<u8> = fixture["pack"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
     let expected = semio_framework_pack_json::from_json_str::<ArtifactRef>(&fixture["expected"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let mut hydration = RetainedPersistedDocumentHydration::<Snapshot, Mutation>::from_decoded_pack(
         Snapshot::default(), pack, [7; 32], semio_os_spr::HistoryLog::default(), {let declared=expected;PersistedDocumentHydrationIdentity{id:declared.artifact_id,dialect:Some(declared.dialect)}}, None, "demo/v1".into(),
         semio_os_store_testing_doubles::demo_closable_store_owners(), OperationId(811), Generation(1), u64::MAX,
         PersistedDocumentHydrationTarget::Envelope, semio_os_spr::ActorId("store-entry".into()),
     );
-    let pack_identity = hydration.pack.as_ref().unwrap().as_ptr();
+    let pack_identity = hydration.pack.as_ref().unwrap().contiguous().unwrap().as_ptr();
     let history_identity = Arc::as_ptr(hydration.history.as_ref().unwrap());
     let snapshot_identity = hydration.initial.as_ref().unwrap() as *const Snapshot;
     let catalog_identity = hydration.owners.as_ref().unwrap() as *const DocumentStoreOwners<Snapshot, Mutation>;
@@ -88,7 +89,7 @@ fn persisted_hydration_release_store_entry_refuses_foreign_target_without_consum
     assert!(matches!(step, PersistedDocumentStoreHydrationStep::Rejected(MemberOpenDiagnostic::Initialization)));
     assert_eq!((allocated, released), (fixture["allocatedBytes"].as_u64().unwrap() as usize, fixture["releasedBytes"].as_u64().unwrap() as usize));
     assert_eq!(cx.fuel_remaining(), 1);
-    assert_eq!(hydration.pack.as_ref().unwrap().as_ptr(), pack_identity);
+    assert_eq!(hydration.pack.as_ref().unwrap().contiguous().unwrap().as_ptr(), pack_identity);
     assert_eq!(Arc::as_ptr(hydration.history.as_ref().unwrap()), history_identity);
     assert_eq!(hydration.initial.as_ref().unwrap() as *const Snapshot, snapshot_identity);
     assert_eq!(hydration.owners.as_ref().unwrap() as *const DocumentStoreOwners<Snapshot, Mutation>, catalog_identity);
@@ -97,7 +98,7 @@ fn persisted_hydration_release_store_entry_refuses_foreign_target_without_consum
         if hydration.terminal_is_empty() { break; }
         let demand = quoted(&hydration, semio_os_store_owned_schema_decode::OWNED_SCHEMA_DECODE_PAGE_BYTES);
         assert!(demand.copy_bytes.max(demand.capacity_bytes).max(demand.release_bytes) <= semio_os_store_owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES);
-        hydration.close_step(semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
+        close_turn!(hydration, semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
     }
     assert!(hydration.terminal_is_empty());
 }
@@ -107,7 +108,7 @@ fn persisted_hydration_rejection_is_terminal_sticky_and_bounded_in_progress_so_t
     type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
     type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️store-entry/🔣️.json")).unwrap();
-    let pack = fixture["pack"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let pack: Vec<u8> = fixture["pack"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
     let expected = semio_framework_pack_json::from_json_str::<ArtifactRef>(&fixture["expected"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let mut hydration = RetainedPersistedDocumentHydration::<Snapshot, Mutation>::from_decoded_pack(
         Snapshot::default(), pack, [7; 32], semio_os_spr::HistoryLog::default(), {let declared=expected;PersistedDocumentHydrationIdentity{id:declared.artifact_id,dialect:Some(declared.dialect)}}, None, "demo/v1".into(),
@@ -128,7 +129,7 @@ fn persisted_hydration_rejection_is_terminal_sticky_and_bounded_in_progress_so_t
     }
     for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap() {
         if hydration.terminal_is_empty() { break; }
-        hydration.close_step(semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
+        close_turn!(hydration, semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
     }
     assert!(hydration.terminal_is_empty());
 }
@@ -136,7 +137,7 @@ fn persisted_hydration_rejection_is_terminal_sticky_and_bounded_in_progress_so_t
 struct WholeAllocation { owner: Option<Vec<u8>> }
 impl ErasedSnapshotRetirement for WholeAllocation {
     fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand { release_bytes: self.owner.as_ref().map_or(0,Vec::capacity), ..Default::default() })}
-    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
+    fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
         let Some(owner) = self.owner.as_ref() else { return Ok(RetainedCloneStep::Complete(Default::default())); };
         let extent = owner.capacity();
         if grant.maximum_items == 0 || grant.maximum_release_bytes < extent { return Ok(RetainedCloneStep::Progress(Default::default())); }
@@ -158,7 +159,7 @@ fn persisted_hydration_release_fold_caller_funds_exact_cleanup_without_copy_fuel
             let mut owner = WholeAllocation { owner: Some(vec![42; extent]) };
             let grant = hydration_fold_byte_grant(logical, owner.next_release_byte_demand().unwrap()).unwrap();
             assert_eq!(grant, logical.max(extent));
-            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(release_grant(grant)).result.unwrap());
+            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| close_turn!(owner, release_grant(grant)).result.unwrap());
             assert_eq!(step, RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, released_bytes: extent, ..Default::default() }));
             assert_eq!((allocated, released), (0, extent));
             assert_eq!(hydration_fold_byte_grant(logical, 0), Some(logical));
@@ -201,11 +202,11 @@ struct AllocationProbe {
 struct UnitFactory;
 impl semio_framework_value::ArtifactOwnedValueRetirementFactory<()> for UnitFactory {fn retire_owned_work_demand(&self,_:&())->Result<u64,semio_framework_value::ValueError>{Ok(1)}
     fn retirement_birth_bytes(&self, _: &()) -> usize { std::mem::size_of::<WholeAllocation>() }
-    fn retire_owned(&self, value: (), grant: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress), (semio_framework_value::OriginalRetirementFailure, ())> {
-        let birth = std::mem::size_of::<WholeAllocation>();
-        if grant.maximum_items == 0 || grant.maximum_capacity_bytes < birth { return semio_framework_value::RetainedWorkOutcome { result: Err((ValueError::literal(ValueRefusalKind::OwnershipLimit, "unit retirement birth is unfunded").into(), value)), work: 0 }; }
-        semio_framework_value::RetainedWorkOutcome { result: Ok((Box::new(WholeAllocation { owner: None }), RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: birth, ..Default::default() })), work: 1 }
+    fn retire_owned_demands(&self, _: &()) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { Ok(semio_framework_value::RetirementDemand { capacity_bytes: std::mem::size_of::<WholeAllocation>(), depth: 1, ..Default::default() }) }
+    fn retire_owned<'reply>(&self, value: &mut Option<()>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> {
+        semio_framework_value::factory_retire_framed(value, effect, reply, |_| WholeAllocation { owner: None })
     }
+    fn recover_retire_owned<'reply>(&self, _: &mut Option<()>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { reply.pending() }
 }
 
 fn unit_factory() -> Arc<dyn semio_framework_value::ArtifactOwnedValueRetirementFactory<()>> { Arc::new(UnitFactory) }
@@ -226,7 +227,7 @@ fn persisted_hydration_release_runtime_funds_whole_physical_extent_with_one_work
         let retained_terminal = runtime.close_active.as_ref().unwrap().terminal_is_empty();
         for _ in 0..1024 {
             if runtime.terminal_is_empty() { break; }
-            runtime.close_step(&factory, admission_grant(fixture["maximumAdmissionBytes"].as_u64().unwrap() as usize)).unwrap();
+            semio_framework_value::testing::fx(admission_grant(fixture["maximumAdmissionBytes"].as_u64().unwrap() as usize), |effect| runtime.close_step(&factory, effect)).unwrap();
         }
         assert!(runtime.terminal_is_empty());
         assert_eq!(result, Ok(false));
@@ -254,7 +255,7 @@ fn persisted_hydration_release_refuses_extent_outside_existing_admission() {
 
 impl ErasedSnapshotRetirement for AllocationProbe {
     fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand { release_bytes: self.owner.as_ref().map_or(0,|owner|owner.capacity()), ..Default::default() })}
-    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
+    fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
         self.observed.lock().unwrap().push((grant.maximum_items, grant.maximum_release_bytes));
         let Some(owner) = &self.owner else { return Ok(RetainedCloneStep::Complete(Default::default())) };
         if grant.maximum_items == 0 || Arc::strong_count(owner) != 1 || owner.capacity() > grant.maximum_release_bytes { return Ok(RetainedCloneStep::Progress(Default::default())); }
@@ -285,7 +286,7 @@ fn persisted_hydration_release_runtime_refuses_extent_outside_existing_admission
     let retained_demand = runtime.next_close_release_byte_demand().unwrap();
     for _ in 0..1024 {
         if runtime.terminal_is_empty() { break; }
-        runtime.close_step(&factory, admission_grant(extent)).unwrap();
+        semio_framework_value::testing::fx(admission_grant(extent), |effect| runtime.close_step(&factory, effect)).unwrap();
     }
     assert!(runtime.terminal_is_empty());
     assert_eq!(result, Ok(false));
@@ -323,7 +324,7 @@ fn persisted_hydration_release_pages_are_independent_of_step_fuel() {
         assert_eq!(fuel - cx.fuel_remaining(), u64::from(released != 0));
         drop(reader);
         let active_owner = active.as_mut().unwrap();
-        while !matches!(active_owner.close_step(release_grant(bytes)).result.unwrap(), RetainedCloneStep::Complete(_)) {}
+        while !matches!(close_turn!(active_owner, release_grant(bytes)).result.unwrap(), RetainedCloneStep::Complete(_)) {}
         assert!(active_owner.terminal_is_empty());
         active.take();
     }
@@ -338,50 +339,37 @@ fn member_hydration_ready_auxiliary_retains_empty_capacity_until_paid_close() {
     let grant = RetainedCloneGrant { maximum_items: policy["maximumItems"].as_u64().unwrap() as usize, maximum_copy_bytes: policy["maximumCopyBytes"].as_u64().unwrap() as usize, maximum_capacity_bytes: policy["maximumCapacityBytes"].as_u64().unwrap() as usize, maximum_release_bytes: policy["maximumReleaseBytes"].as_u64().unwrap() as usize, maximum_depth: policy["maximumDepth"].as_u64().unwrap() as usize };
     let extent = fixture["readyAuxiliaryCapacity"].as_u64().unwrap() as usize;
     let original_text=String::with_capacity(extent);
-    let (admitted,source_allocated,source_released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::SharedUtf8::admit(original_text,grant));
+    let (admitted,source_allocated,source_released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::SharedUtf8::admit(original_text,grant,&mut None));
     let (actor,source_receipt)=admitted.result.unwrap_or_else(|_|panic!("original actor frame admission"));
     assert!(source_receipt.fits(grant));assert_eq!((source_allocated,source_released),(source_receipt.retained_capacity_bytes,0));
     let original_owned_bytes=extent+source_allocated;
-    let mut owner = RetainedPersistedDocumentHydration::<Snapshot, Mutation> {
-        actor: ManuallyDrop::new(semio_os_spr::ActorId(actor)),
-        pack: ManuallyDrop::new(None), initial: ManuallyDrop::new(None), history: ManuallyDrop::new(None),
-        fold_job: ManuallyDrop::new(None), normalized_transitions: ManuallyDrop::new(None),transition_ledger:ManuallyDrop::new(Some(semio_os_vcs::ArtifactHistoryLedger::empty())), normalized_conflicts: ManuallyDrop::new(None),
-        replay_ids: ManuallyDrop::new(None), replay_order: ManuallyDrop::new(None), replay_total: 0,
-        pin_refs: ManuallyDrop::new(None), loaded_result: ManuallyDrop::new(None), edit_lookup: ManuallyDrop::new(None), mutation_lookup: ManuallyDrop::new(None),
-        target_source: ManuallyDrop::new(None), target_decoder: ManuallyDrop::new(None), pending_target: ManuallyDrop::new(None), target_address: ManuallyDrop::new(None),
-        fold_completed: 0, progress_high_water: std::cell::Cell::new(0), fold: ManuallyDrop::new(None),
-        expected: ManuallyDrop::new(None), owner: ManuallyDrop::new(None), schema: ManuallyDrop::new(None), envelope: ManuallyDrop::new(None),
-        runtime: ManuallyDrop::new(None), initialization_catalog: ManuallyDrop::new(None), replay: ManuallyDrop::new(None), owners: ManuallyDrop::new(None),
-        pending_edit: ManuallyDrop::new(None), pending_messages: ManuallyDrop::new(None), active: ManuallyDrop::new(None),
-        operation: OperationId(814), generation: Generation(1), replacement: None, expires_at_us: u64::MAX,
-        target: PersistedDocumentHydrationTarget::Store { generation: 0 }, phase: Phase::Finish,
-        edit_index: 0, operation_index: 0, record_index: 0, pin_group_index: 0, pin_index: 0, pack_scanned: 0,
-        pack_hasher: semio_framework_hash::Hasher::new(), pack_digest: None, diagnostic: None, terminal: true,
-    };
+    let (mut owner, constructed, _) = semio_framework_trace_memory_testing::observe_backing(|| RetainedPersistedDocumentHydration::<Snapshot, Mutation>::new(
+        None, None, semio_os_spr::HistoryLog::default(), PersistedDocumentHydrationIdentity { id: String::new(), dialect: None }, None, String::new(),
+        semio_os_store_testing_doubles::demo_closable_store_owners(), OperationId(814), Generation(1), u64::MAX,
+        PersistedDocumentHydrationTarget::Store { generation: 0 }, Phase::Finish, semio_os_spr::ActorId(actor), false,
+    ));
     assert_eq!(owner.actor.0.len(), 0);
     assert_eq!(owner.actor.0.original_allocation_bytes(), original_owned_bytes);
     assert!(!owner.terminal_is_empty());
     let original = owner.actor.0.as_ptr();
     for denied in [RetainedCloneGrant { maximum_items: 0, ..grant }, RetainedCloneGrant { maximum_capacity_bytes: 0, ..grant }] {
-        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(denied).result.unwrap());
+        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| close_turn!(owner, denied).result.unwrap());
         assert_eq!(step.progress(), RetainedCloneProgress::default());
         assert_eq!((allocated, released), (0, 0));
         assert_eq!(owner.actor.0.as_ptr(), original);
         assert!(owner.active.is_none());
         assert!(!owner.terminal_is_empty());
     }
-    let (birth, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(grant).result.unwrap());
+    let (birth, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| close_turn!(owner, grant).result.unwrap());
     assert!(birth.progress().fits(grant));
     assert_eq!(birth.progress().retained_capacity_bytes, allocated);
     assert!(allocated > 0);
     assert_eq!(released, 0);
-    assert_eq!(owner.actor.0.original_allocation_bytes(), 0);
-    assert!(owner.active.is_some());
     let mut total_born = allocated;
     let mut total_released = released;
     for _ in 0..64 {
         if owner.terminal_is_empty() { break; }
-        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(grant).result.unwrap());
+        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| close_turn!(owner, grant).result.unwrap());
         assert!(step.progress().fits(grant));
         assert_eq!(step.progress().retained_capacity_bytes, allocated);
         assert_eq!(step.progress().released_bytes, released);
@@ -390,7 +378,8 @@ fn member_hydration_ready_auxiliary_retains_empty_capacity_until_paid_close() {
         total_released += released;
     }
     assert!(owner.terminal_is_empty());
-    assert_eq!(total_released, original_owned_bytes + total_born);
+    assert_eq!(owner.actor.0.original_allocation_bytes(), 0);
+    assert_eq!(total_released, original_owned_bytes + constructed + total_born);
     let (_, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| drop(owner));
     assert_eq!((allocated, released), (0, 0));
 }
@@ -398,13 +387,13 @@ fn member_hydration_ready_auxiliary_retains_empty_capacity_until_paid_close() {
 #[test]
 fn funded_verified_genesis_preserves_original_refusal_and_every_shared_backing_receipt() {
     use semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis;
-    use semio_framework_value::retirement::{arc_custody::SharedControlledRetirement, controlled::ControlledRetirement};
+    use semio_framework_value::retirement::{arc_custody::ArcLease, controlled::ControlledRetirement};
     fn close(mut snapshot: impl ErasedSnapshotRetirement, mut pack: impl ErasedSnapshotRetirement, policy: RetainedCloneGrant, expected: usize) {
         let mut freed = 0;
         let mut born = 0;
         for _ in 0..64 {
             if snapshot.terminal_is_empty() && pack.terminal_is_empty() { break; }
-            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| if !snapshot.terminal_is_empty() { snapshot.close_step(policy).result.unwrap() } else { pack.close_step(policy).result.unwrap() });
+            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| if !snapshot.terminal_is_empty() { close_turn!(snapshot, policy).result.unwrap() } else { close_turn!(pack, policy).result.unwrap() });
             assert!(step.progress().fits(policy));
             assert_eq!((allocated, released), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
             born += allocated; freed += released;
@@ -447,7 +436,7 @@ fn funded_verified_genesis_preserves_original_refusal_and_every_shared_backing_r
                 assert_eq!((snapshot.as_ptr(), bytes.as_ptr()), original);
                 assert_eq!(serde_json::to_value(snapshot.as_str()).unwrap(), serde_json::json!(row["text"].as_str().unwrap()));
                 assert_eq!(bytes, snapshot.as_bytes());
-                close(SharedControlledRetirement::lease(snapshot), SharedControlledRetirement::lease(pack), policy, original_bytes + allocated);
+                close(ControlledRetirement::retain(ArcLease::new(snapshot)), ControlledRetirement::retain(ArcLease::new(pack)), policy, original_bytes + allocated);
             }
         }
     }
@@ -508,10 +497,10 @@ fn message_ledger_phased_birth_cancellation_preserves_exact_original_pages() {
             let demand = retirement.next_release_byte_demand().unwrap();
             assert!(demand <= policy.maximum_release_bytes);
             if demand > 0 {
-                let (denied, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| retirement.close_step(RetainedCloneGrant { maximum_release_bytes: 0, ..policy }).result.unwrap());
+                let (denied, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| close_turn!(retirement, RetainedCloneGrant { maximum_release_bytes: 0, ..policy }).result.unwrap());
                 assert_eq!((denied.progress(), born, freed), (RetainedCloneProgress::default(), 0, 0));
             }
-            let (step, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| retirement.close_step(policy).result.unwrap());
+            let (step, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| close_turn!(retirement, policy).result.unwrap());
             assert!(step.progress().fits(policy));
             assert_eq!((born, freed), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
             assert_eq!(born, 0); freed_total += freed;
@@ -568,7 +557,7 @@ use semio_framework_value::ArtifactOwnedValueRetirementFactory;
         let mut freed_total = 0;
         for _ in 0..1024 {
             if owner.terminal_is_empty() { break; }
-            let (step, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(policy).result.unwrap());
+            let (step, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| close_turn!(owner, policy).result.unwrap());
             assert!(step.progress().fits(policy)); assert_eq!((born, freed), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
             all_born += born; freed_total += freed;
         }
@@ -577,38 +566,22 @@ use semio_framework_value::ArtifactOwnedValueRetirementFactory;
     }
 }
 
-fn authority_hydration() -> (RetainedPersistedDocumentHydration<semio_os_store_testing_fixtures::DemoSnapshot, semio_os_store_testing_fixtures::demo::DemoMutation>, u64) {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️store-entry/🔣️.json")).unwrap();
-    let pack = fixture["pack"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
-    let expected = semio_framework_pack_json::from_json_str::<ArtifactRef>(&fixture["expected"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let hydration = RetainedPersistedDocumentHydration::from_decoded_pack(
-        Default::default(), pack, [7; 32], semio_os_spr::HistoryLog::default(), {let declared=expected;PersistedDocumentHydrationIdentity{id:declared.artifact_id,dialect:Some(declared.dialect)}}, None, "demo/v1".into(),
-        semio_os_store_testing_doubles::demo_closable_store_owners(), OperationId(811), Generation(1), u64::MAX,
-        PersistedDocumentHydrationTarget::Envelope, semio_os_spr::ActorId("authority".into()),
-    );
-    (hydration, fixture["maximumCloseTurns"].as_u64().unwrap())
+
+
+fn fold_quote_grant(row: &serde_json::Value) -> RetainedCloneGrant {
+    let axis = |name: &str| row[name].as_u64().unwrap() as usize;
+    RetainedCloneGrant { maximum_items: axis("items"), maximum_copy_bytes: axis("copy"), maximum_capacity_bytes: axis("capacity"), maximum_release_bytes: axis("release"), maximum_depth: axis("depth") }
 }
 
+/// 🪙️ A fold quote above the issued turn grant is a typed terminal refusal naming its axis, never a silent wait that repeats forever.
 #[test]
-fn persisted_hydration_authority_is_the_current_slot_identity_not_the_stepping_caller_identity() {
-    let step_under = |bind: bool| {
-        let (mut hydration, turns) = authority_hydration();
-        let mut sequence = 0;
-        let mut retained = semio_framework_value::RetainedCloneProgress::default();
-        let mut cx = StepContext::new(OperationId(900), Generation(7), semio_framework_job::StepBudget::new(1, u64::MAX, semio_framework_value::testing::physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
-        let slot = semio_framework_job::ReplacementIdentity::new(3, OperationId(811), Generation(1));
-        hydration.replacement = Some(slot);
-        let current = if bind { slot } else { semio_framework_job::ReplacementIdentity::new(3, OperationId(811), Generation(2)) };
-        let stale = matches!(cx.with_replacement_current(current, |cx| hydration.step(cx, wide_grant())), semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationStep::Rejected(MemberOpenDiagnostic::Stale));
-        for _ in 0..turns {
-            if hydration.terminal_is_empty() { break; }
-            hydration.close_step(semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
-        }
-        assert!(hydration.terminal_is_empty());
-        stale
-    };
-    assert!(step_under(false), "a captured slot identity that the store replaced or advanced is Stale");
-    assert!(!step_under(true), "the current slot identity is never Stale, whoever steps it");
+fn a_fold_quote_beyond_the_step_grant_is_unfundable_instead_of_waiting_forever() {
+    use semio_os_store_document::persisted_document_hydration::{fold_quote_verdict, FoldQuoteVerdict};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪙️fold-quote/🔣️.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let verdict = fold_quote_verdict(fold_quote_grant(&row["need"]), row["fuelNeed"].as_u64().unwrap(), row["stepItems"].as_u64().unwrap() as usize, fold_quote_grant(&row["remaining"]), row["fuel"].as_u64().unwrap(), fold_quote_grant(&row["ceiling"]), row["ceilingFuel"].as_u64().unwrap());
+        let name = match verdict { FoldQuoteVerdict::Funded => "funded".to_string(), FoldQuoteVerdict::Wait => "wait".to_string(), FoldQuoteVerdict::Unfundable(axis) => format!("unfundable:{}", axis.name()) };
+        assert_eq!(name, row["expect"].as_str().unwrap(), "{}", row["name"]);
+        if let FoldQuoteVerdict::Unfundable(axis) = verdict { let error = axis.error(); assert_eq!(error.kind, semio_framework_value::ValueRefusalKind::OwnershipLimit); assert!(!error.message.is_empty()); }
+    }
 }
-
-

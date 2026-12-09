@@ -1,4 +1,6 @@
 import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
+import { errorTextV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import{createHash}from"node:crypto";
 import{chmodSync,closeSync,fstatSync,fsyncSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,writeSync}from"node:fs";
 import{join,relative,resolve,sep}from"node:path";
@@ -12,7 +14,7 @@ export type ImplementationModeV1="sealed"|"promote";
 /** 🌍️ One message of the policy in every declared language. */
 export type SealedTextV1=Readonly<Record<SealedLanguageV1,string>>;
 /** 📐️ The closed policy of the store exactly as its schema declares it: modes, languages, bounds, timings, lock, check and the bilingual texts. */
-export interface SealedPolicyV1{readonly version:1;readonly modeVariable:string;readonly defaultMode:"sealed";readonly modes:readonly ImplementationModeV1[];readonly languages:readonly SealedLanguageV1[];readonly cacheDirectory:string;readonly stampedFiles:readonly(string|Readonly<{ecosystem:string;role:"locks"|"scope"}>)[];readonly keepPrevious:number;readonly quietMilliseconds:number;readonly maximumBytes:number;readonly maximumTextCharacters:number;readonly maximumPathCharacters:number;readonly maximumCommandLineCharacters:number;readonly settleMilliseconds:number;readonly captureAttempts:number;readonly blockedRetryMilliseconds:number;readonly startReportMilliseconds:number;readonly coalesceMilliseconds:number;readonly helpTokens:readonly string[];readonly leadingWords:readonly string[];readonly maximumBlockedRows:number;readonly shownBlockedRows:number;readonly lock:Readonly<{pollMilliseconds:number;busyTimeoutMilliseconds:number;waitMaximumMilliseconds:number}>;readonly light:Readonly<{freshMilliseconds:number;promoteAfterMilliseconds:number;refuseAfterMilliseconds:number;refreshDebounceMilliseconds:number}>;readonly promotion:Readonly<{rule:"explicit"|"drift";agedMilliseconds:number;noticeMilliseconds:number}>;readonly check:Readonly<{argument:string;maximumMilliseconds:number;maximumOutputBytes:number;commands:readonly(readonly string[])[];commandMilliseconds:number}>;readonly readyDescriptor:number;readonly codeLoaders:Readonly<Record<string,"ts"|"tsx"|"js"|"jsx">>;readonly texts:Readonly<Record<string,SealedTextV1|Readonly<Record<string,SealedTextV1>>>>}
+export interface SealedPolicyV1{readonly version:1;readonly modeVariable:string;readonly defaultMode:"sealed";readonly modes:readonly ImplementationModeV1[];readonly languages:readonly SealedLanguageV1[];readonly cacheDirectory:string;readonly stampedFiles:readonly(string|Readonly<{ecosystem:string;role:"locks"|"scope"}>)[];readonly keepPrevious:number;readonly quietMilliseconds:number;readonly stageLeaseMilliseconds:number;readonly maximumBytes:number;readonly maximumTextCharacters:number;readonly maximumPathCharacters:number;readonly maximumCommandLineCharacters:number;readonly settleMilliseconds:number;readonly captureAttempts:number;readonly blockedRetryMilliseconds:number;readonly startReportMilliseconds:number;readonly coalesceMilliseconds:number;readonly helpTokens:readonly string[];readonly leadingWords:readonly string[];readonly maximumBlockedRows:number;readonly shownBlockedRows:number;readonly lock:Readonly<{leaderMaximumMilliseconds:number;pollMilliseconds:number;busyTimeoutMilliseconds:number;waitMaximumMilliseconds:number}>;readonly light:Readonly<{freshMilliseconds:number;promoteAfterMilliseconds:number;refuseAfterMilliseconds:number;refreshDebounceMilliseconds:number}>;readonly promotion:Readonly<{rule:"explicit"|"drift";agedMilliseconds:number;settleMilliseconds:number;noticeMilliseconds:number;verify:Readonly<{operations:readonly string[];maximumMilliseconds:number;restageAttempts:number}>}>;readonly check:Readonly<{argument:string;floorMilliseconds:number;ceilingMilliseconds:number;baselineMultiplierBasisPoints:number;loadStretchMaximumBasisPoints:number;loadAttempts:number;loadRetryGrowthBasisPoints:number;maximumOutputBytes:number;commands:readonly(readonly string[])[];commandMilliseconds:number}>;readonly readyDescriptor:number;readonly codeLoaders:Readonly<Record<string,"ts"|"tsx"|"js"|"jsx">>;readonly texts:Readonly<Record<string,SealedTextV1|Readonly<Record<string,SealedTextV1>>>>}
 
 /** 📜️ The closed policy of the store. */
 export const sealedPolicyV1:SealedPolicyV1=policyData as unknown as SealedPolicyV1;
@@ -20,14 +22,14 @@ export const sealedPolicyV1:SealedPolicyV1=policyData as unknown as SealedPolicy
 function managerFilesV1(ecosystem:string,role:"locks"|"scope",environment:Readonly<Record<string,string|undefined>>):readonly string[]{
  const directory=new URL("../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/",import.meta.url),read=(path:string)=>JSON.parse(readFileSync(new URL(path,directory),"utf8")),catalog=read("🔣️catalog.json").adapters as Record<string,string>,selection=read("🔣️policy.json").selection as Record<string,string>,protocol=read("🧬️schema/🔣️.json")["$defs"].Protocol.const as {selectionEnvironment:string};
  const id=environment[protocol.selectionEnvironment.replace("{ECOSYSTEM}",ecosystem.toUpperCase().replace(/-/gu,"_"))]||selection[ecosystem];
- if(!id)throw Error("Selected package manager required: "+ecosystem);
- const folder=catalog[id];if(folder===undefined)throw Error("Registered package manager required: "+id);
+ if(!id)throw refuseBuildV1("invalid","sealed.selected-package-manager-required",{ecosystem:String(ecosystem)});
+ const folder=catalog[id];if(folder===undefined)throw refuseBuildV1("invalid","sealed.registered-package-manager-required",{id:String(id)});
  const descriptor=read(folder+"/🔣️.json") as {ecosystem:string;locks:{name:string}[];configurations:Record<string,string[]>};
- if(descriptor.ecosystem!==ecosystem)throw Error("Package manager of the selected ecosystem required: "+ecosystem+" "+id);
+ if(descriptor.ecosystem!==ecosystem)throw refuseBuildV1("invalid","sealed.package-manager-of-the-selected-ecosystem-required",{ecosystem:String(ecosystem),id:String(id)});
  return role==="locks"?descriptor.locks.map(lock=>lock.name):descriptor.configurations.scope!;
 }
 /** 🏷️ Resolves semantic manager roles through the defining accessor, retaining every selected file. */
-export function sealedStampedFilesV1(policy:SealedPolicyV1=sealedPolicyV1,environment:Readonly<Record<string,string|undefined>>=process.env):readonly string[]{const files:string[]=[];for(const entry of policy.stampedFiles){if(typeof entry==="string"){files.push(entry);continue;}if(entry.role!=="locks"&&entry.role!=="scope")throw Error("Closed selected manager file role required");const names=managerFilesV1(entry.ecosystem,entry.role,environment);for(const name of names){if(!name||name.includes("\\")||/[!*?{}]/u.test(name)||name.split("/").some(part=>!part||part==="."||part===".."))throw Error("Relative selected manager file required");files.push(name);}}return Object.freeze([...new Set(files)]);}
+export function sealedStampedFilesV1(policy:SealedPolicyV1=sealedPolicyV1,environment:Readonly<Record<string,string|undefined>>=process.env):readonly string[]{const files:string[]=[];for(const entry of policy.stampedFiles){if(typeof entry==="string"){files.push(entry);continue;}if(entry.role!=="locks"&&entry.role!=="scope")throw refuseBuildV1("invalid","sealed.closed-selected-manager-file-role-required");const names=managerFilesV1(entry.ecosystem,entry.role,environment);for(const name of names){if(!name||name.includes("\\")||/[!*?{}]/u.test(name)||name.split("/").some(part=>!part||part==="."||part===".."))throw refuseBuildV1("invalid","sealed.relative-selected-manager-file-required");files.push(name);}}return Object.freeze([...new Set(files)]);}
 
 /** 🧷️ The selected manager files a receipt must name as present or absent before it can establish freshness. */
 export function sealedManagerStampedFilesV1(policy:SealedPolicyV1=sealedPolicyV1,environment:Readonly<Record<string,string|undefined>>=process.env):readonly string[]{
@@ -48,7 +50,7 @@ export interface SealedReceiptV1{readonly version:1;readonly entry:string;readon
 /** 🚧️ One place that blocks a promotion. */
 export interface SealedRowV1{readonly path:string;readonly line:number;readonly column:number;readonly message:string}
 /** 🚫️ The record of the last blocked promotion: what blocked it and the fingerprint of the tree that was refused, so the same tree is never captured twice. */
-export interface SealedBlockedV1{readonly version:1;readonly entry:string;readonly atMs:number;readonly rows:readonly SealedRowV1[];readonly tree:SealedTreeV1|null}
+export interface SealedBlockedV1{readonly version:1;readonly entry:string;readonly atMs:number;readonly rows:readonly SealedRowV1[];readonly tree:SealedTreeV1|null;readonly transient:boolean}
 
 const hex=/^[a-f0-9]{64}$/u,digits=/^[0-9]+$/u;
 /** #️⃣ The SHA-256 of bytes or text as lower-case hexadecimal. */
@@ -77,12 +79,17 @@ export function sealedReceiptOfV1(value:unknown):SealedReceiptV1|undefined{
 const rowOf=(row:unknown):row is SealedRowV1=>closed(row,["path","line","column","message"])&&text(row.path,1024)&&count(row.line)&&count(row.column)&&text(row.message,300);
 /** 🛑️ Admits a blocked record. */
 export function sealedBlockedOfV1(value:unknown):SealedBlockedV1|undefined{
- return closed(value,["version","entry","atMs","rows","tree"])&&value.version===1&&text(value.entry)&&count(value.atMs)&&rows(value.rows,rowOf)&&value.rows.length>0&&(value.tree===null||sealedTreeOfV1(value.tree)!==undefined)?value as unknown as SealedBlockedV1:undefined;
+ return closed(value,["version","entry","atMs","rows","tree","transient"])&&value.version===1&&typeof value.transient==="boolean"&&text(value.entry)&&count(value.atMs)&&rows(value.rows,rowOf)&&value.rows.length>0&&(value.tree===null||sealedTreeOfV1(value.tree)!==undefined)?value as unknown as SealedBlockedV1:undefined;
 }
 
 /** 🌐️ The languages a message is rendered in: the one the language protocol chooses, both declared languages when it chooses none. */
 export function sealedLanguagesV1(environment:Readonly<Record<string,string|undefined>>=process.env,policy:SealedPolicyV1=sealedPolicyV1):readonly SealedLanguageV1[]{
  return noticeLanguagesV1(policy.languages,environment);
+}
+/** 🚨️ The text of a caught failure for the person at the terminal: a refusal renders from its catalog in the selected languages (one block per language), anything else is its own message, once when every language renders it the same; never the machine line `code key {values}`.
+ * @see ../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts */
+export function sealedErrorTextV1(error:unknown,languages:readonly SealedLanguageV1[]):string{
+ return[...new Set(languages.map(language=>errorTextV1(error,language)))].join("\n");
 }
 /** 💬️ Renders one declared text in the selected languages, one block per language; every placeholder must be given. */
 export function sealedTextV1(languages:readonly SealedLanguageV1[],key:string,values:Readonly<Record<string,string|number>>={},policy:SealedPolicyV1=sealedPolicyV1):string{
@@ -109,6 +116,22 @@ export function sealedEntryOfV1(workspace:string,entry:string,policy:SealedPolic
 }
 /** 📁️ The directory that holds every entry of the store. */
 export const sealedStoreDirectoryV1=(workspace:string,policy:SealedPolicyV1=sealedPolicyV1):string=>join(resolve(workspace),...policy.cacheDirectory.split("/"));
+
+/** 🪦️ Retires the entries of the store whose source file is gone and that no kernel table names any more (the door and the kernels the caller passes are `known`): the entry directory, with its snapshots, receipts and loaders, is removed, so a kernel that was deleted or renamed never lingers as a store entry that every status reads as behind. An entry whose file exists, a known entry, an entry with a live staged candidate and a directory without a readable pointer are never touched (a missing file is read through `lstat`, any error but absence keeps the entry). Answers the entries it retired.
+ * @see ./🧪️tests/🗂️store/🟦️.ts */
+export function retireOrphanedSealedEntriesV1(workspace:string,known:readonly string[],policy:SealedPolicyV1=sealedPolicyV1,alive:(pid:number)=>boolean=pid=>{try{process.kill(pid,0);return true;}catch(error){return(error as{code?:string}).code==="EPERM";}}):readonly string[]{
+ const root=resolve(workspace),directory=sealedStoreDirectoryV1(root,policy),retired:string[]=[];
+ let names:string[];try{names=readdirSync(directory);}catch{return retired;}
+ for(const name of names.sort()){
+  const folder=join(directory,name),pointer=sealedPointerOfV1(parse(join(folder,"current.json")));
+  if(pointer===undefined||known.includes(pointer.entry)||sealedEntryKeyV1(pointer.entry)!==name)continue;
+  try{lstatSync(join(root,...pointer.entry.split("/")));continue;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT"&&(error as NodeJS.ErrnoException).code!=="ENOTDIR")continue;}
+  let leased=false;try{for(const file of readdirSync(folder)){const match=/^[0-9a-f]{64}\.(\d+)\.stage\.json$/u.exec(file);if(match&&alive(Number(match[1]))){leased=true;break;}}}catch{continue;}
+  if(leased)continue;
+  try{rmSync(folder,{recursive:true,force:true});retired.push(pointer.entry);}catch{}
+ }
+ return Object.freeze(retired);
+}
 
 const parse=(path:string):unknown=>{try{return JSON.parse(readFileSync(path,"utf8"));}catch{return undefined;}};
 /** 🧲️ The current pointer of an entry, or nothing when there is none or it is torn or foreign. */
@@ -139,14 +162,24 @@ export function sealedLightActionV1(input:Readonly<{now:number;promotedAtMs:numb
  const recent=input.checked?.refreshedAtMs!=null&&input.now-input.checked.refreshedAtMs<light.refreshDebounceMilliseconds;
  return Object.freeze({action:"refresh",probed:true,drifted:true,start:!recent});
 }
-/** 🧷️ What a command does with the snapshot it found when promotion is explicit (`promotion.rule` = `explicit`): it runs it, so a peer's edit of the tool never moves the implementation digest (the key of the graph memo and of the Bazel plan) under a running fleet; every `repo land` promotes the generation it landed (`🛬️landing`), and a drift that no landing promoted is information only. Only a snapshot older than `promotion.agedMilliseconds`, or a restart after the running implementation yielded to a moved format stamp (it cannot follow the live tree without a new snapshot), promotes a drifted tree that is not known to be blocked on its own (a forgotten promotion cannot run day-old code for ever). The tree is compared at most once per `promotion.noticeMilliseconds` (the shared check record) and a drift that is not promoted is announced once per comparison.
+/** 🧷️ What a command does with the snapshot it found when promotion is explicit (`promotion.rule` = `explicit`): it runs it, so a peer's edit of the tool never moves the implementation digest (the key of the graph memo and of the Bazel plan) under a running fleet; every `repo land` promotes the generation it landed (`🛬️landing`), and a drift that no landing promoted is information only. A drifted tree whose newest local change is `promotion.settleMilliseconds` old (quiet: the fleet's replicated edits of the tool reach a worker without any landing), a snapshot older than `promotion.agedMilliseconds`, or a restart after the running implementation yielded to a moved format stamp (it cannot follow the live tree without a new snapshot), promotes a drifted tree that is not known to be blocked on its own (a forgotten promotion cannot run day-old code for ever). The tree is compared at most once per `promotion.noticeMilliseconds` (the shared check record) and a drift that is not promoted is announced once per comparison.
  * @see ./🧪️tests/🗂️store/🟦️.ts the laws, including the independent model, ./🚦️trampoline/🟦️.ts the caller */
-export function sealedExplicitActionV1(input:Readonly<{now:number;promotedAtMs:number;checked:Pick<SealedCheckedV1,"atMs"|"drifted">|undefined;restarted:boolean;drifted:()=>boolean;blocked:()=>boolean}>,policy:SealedPolicyV1=sealedPolicyV1):Readonly<{action:"run"|"promote";probed:boolean;drifted:boolean;notice:boolean}>{
- const urgent=input.restarted||input.now-input.promotedAtMs>=policy.promotion.agedMilliseconds,since=input.checked?input.now-input.checked.atMs:Infinity;
- if(!urgent&&since<policy.promotion.noticeMilliseconds)return Object.freeze({action:"run",probed:false,drifted:input.checked?.drifted??false,notice:false});
+export function sealedExplicitActionV1(input:Readonly<{now:number;promotedAtMs:number;checked:Pick<SealedCheckedV1,"atMs"|"drifted">|undefined;restarted:boolean;drifted:()=>boolean;changedAtMs:()=>number;blocked:()=>boolean}>,policy:SealedPolicyV1=sealedPolicyV1):Readonly<{action:"run"|"promote";probed:boolean;drifted:boolean;notice:boolean}>{
+ const urgent=input.restarted||input.now-input.promotedAtMs>=policy.promotion.agedMilliseconds,since=input.checked?input.now-input.checked.atMs:Infinity,wait=input.checked?.drifted?policy.promotion.settleMilliseconds:policy.promotion.noticeMilliseconds;
+ if(!urgent&&since<wait)return Object.freeze({action:"run",probed:false,drifted:input.checked?.drifted??false,notice:false});
  if(!input.drifted())return Object.freeze({action:"run",probed:true,drifted:false,notice:false});
- const promote=urgent&&!input.blocked();
+ const promote=(urgent||input.now-input.changedAtMs()>=policy.promotion.settleMilliseconds)&&!input.blocked();
  return Object.freeze({action:promote?"promote":"run",probed:true,drifted:true,notice:!promote});
+}
+/** 🕰️ The newest local change time (`ctime`, which a replicated file takes when it arrives, `mtime` if later) of the paths a drift names; a path that is gone counts by its nearest existing directory. A drifted closure is quiet when this lies `promotion.settleMilliseconds` in the past.
+ * @see sealedExplicitActionV1 who asks, sealedTreeDriftV1 who names the paths */
+export function sealedChangedAtV1(workspace:string,changed:readonly string[]):number{
+ const root=resolve(workspace);let newest=0;
+ for(const path of changed){
+  let at=path==="."||path===""?root:absolute(root,path);
+  for(;;){const row=facts(at);if(row){newest=Math.max(newest,Number(row.mtimeMs),Number(row.ctimeMs));break;}const parent=join(at,"..");if(parent===at||relative(root,parent).startsWith(".."))break;at=parent;}
+ }
+ return newest;
 }
 /** 📖️ The text of a stored snapshot when the file is there, as long as its pointer says and hashes to its name; anything else is no snapshot. */
 export function readSealedSnapshotV1(entry:SealedEntryV1,pointer:SealedPointerV1):string|undefined{

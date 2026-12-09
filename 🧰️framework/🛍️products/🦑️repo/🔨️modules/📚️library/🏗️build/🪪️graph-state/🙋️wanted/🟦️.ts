@@ -1,6 +1,7 @@
 import{createHash}from"node:crypto";
 import graphSchema from"../../🕸️graph/🧬️schema/🔣️.json"with{type:"json"};
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+import type{RefreshBackoffV1}from"./⏱️backoff/🟦️.ts";
 import type{GraphStateV1}from"../🟦️.ts";
 import{fetchGraphEntryV1,publishGraphEntryV1,type GraphFleetClientV1}from"../🛰️exchange/🟦️.ts";
 import{platformClassV1,splitRequestV1}from"../🌍️platform-class/🟦️.ts";
@@ -140,7 +141,7 @@ export function fleetGrantMegabytesV1(input:Readonly<{hostMegabytes:number}>,pol
 }
 
 /** 💾️ What a serving machine keeps between two processes of its graph server (a restart for new code must not lose them): the requests it holds with the projects it already told the requesters about, the claims it completed and whether a read was running. See `ServeState` in the schema. */
-export type ServeStateV1=Readonly<{version:1;owner:string;platform:string;savedMs:number;held:readonly Readonly<{request:WantedRequestV1;list:readonly string[];told:boolean;toldAt:number;heldAt:number}>[];told:readonly string[];reading:"none"|"request"|"refresh"}>;
+export type ServeStateV1=Readonly<{version:1;owner:string;platform:string;savedMs:number;held:readonly Readonly<{request:WantedRequestV1;list:readonly string[];told:boolean;toldAt:number;heldAt:number}>[];told:readonly string[];reading:"none"|"request"|"refresh";backoff:readonly RefreshBackoffV1[];peakMegabytes:number}>;
 
 /** 🔭️ What the detached runner of a graph read keeps in `read-record.json` (see `ReadRecord` in the schema): who runs the read, since when, when the runner last wrote, where the output is and, once the read ended, its exit status. */
 export type ReadRecordV1=Readonly<{version:1;reason:"request"|"refresh";runner:number;read:number|null;startedMs:number;beatMs:number;log:string;status:number|null;endedMs:number|null}>;

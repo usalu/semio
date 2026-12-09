@@ -31,6 +31,7 @@ import type {RemoteExecutionNeedClassV1} from "../🌡️load/🧮️need/🟦�
 import type {NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
 import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {createWorkerMaintenanceV1} from "./🧹️maintenance/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const EMPTY_HASH="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -582,9 +583,9 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  const call=schedulerClient(options.scheduler,options.token,options.fetch),say=(stage:RemoteExecutionWorkerEventV1["stage"],detail:string)=>options.onEvent?.({stage,detail});
  const sandbox=selectRemoteExecutionSandboxV1(options.sandbox),name=options.name??`${hostname()}-${process.pid}`,properties=options.properties??remoteExecutionHostPropertiesV1(),platform=options.platform??`${osPlatform()}-${process.arch}`;
  const confinement:RemoteExecutionConfinementV1=sandbox.name==="isolated-root"?"none":"full",network:RemoteExecutionNetworkV1=options.network==="allow"?"allowed":confinement==="full"?"denied":"unenforced",origin=options.origin??(name.replace(/[^A-Za-z0-9._-]/gu,"-").replace(/^[^A-Za-z0-9]+/u,"").slice(0,64)||"worker");
- if(options.confinement==="required"&&confinement==="none")throw Error(`Confinement required but this host has no confining sandbox (only ${sandbox.name})`);
+ if(options.confinement==="required"&&confinement==="none")throw refuseBuildV1("invalid","remote-execution.confinement-required-but-this-host-has-no",{name:String(sandbox.name)});
  const actions:RemoteExecutionActionPolicyV1=options.actions??"rustc";
- if(actions==="any"&&confinement==="none"&&options.unconfinedForTests!==true)throw Error(`Running arbitrary actions needs a confining sandbox; this host has only ${sandbox.name}. Use actions "rustc" or "none".`);
+ if(actions==="any"&&confinement==="none"&&options.unconfinedForTests!==true)throw refuseBuildV1("invalid","remote-execution.running-arbitrary-actions-needs-a-confining-sandbox",{name:String(sandbox.name)});
  say("sandbox",`${sandbox.name} ${confinement==="full"?"confined":"UNCONFINED"} network ${network}`);
  ensureWardenV1();
  let registered:RemoteExecutionWorkerRegisteredV1|undefined,content=options.content;

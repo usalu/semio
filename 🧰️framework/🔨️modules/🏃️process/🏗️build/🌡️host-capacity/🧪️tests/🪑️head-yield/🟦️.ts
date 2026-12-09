@@ -7,17 +7,17 @@ import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {evaluateHostCapacityV1,hostReservationEndMillisecondsV1,readHostCapacityPolicyV1,withUnmanagedHostV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,hostWardenSheddingV1} from "../../🛡️warden/🟦️.ts";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+import {pinnedBuildPolicyV1 as buildPolicy,pinnedPolicyFileV1} from "../📌️policy/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 
 type Case=typeof fixture.cases[number]&{availableMegabytes?:number;grants?:number[][];headMegabytes?:number;stream?:number[]};
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
-const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {ahead:number[];head:boolean}[];})();
+const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle],{env:{...process.env,POLICY:pinnedPolicyFileV1()}});if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {ahead:number[];head:boolean}[];})();
 const policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity),now=1000000000;
-const request=(id:string,megabytes:number)=>({id,operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
+const request=(id:string,megabytes:number)=>({id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
 
 const play=(row:Case)=>{
- const grants=(row.grants??fixture.grants) as number[][],ledger:HostGrantV1[]=grants.map(([reserved,observed],at)=>({id:`grant${at}xxxxxxxx`,operation:"run",jobs:1,cpu:1,reservedMegabytes:reserved!,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:observed!,pid:1,startMs:1,bootAtMs:0}));
+ const grants=(row.grants??fixture.grants) as number[][],ledger:HostGrantV1[]=grants.map(([reserved,observed],at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:reserved!,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:observed!,pid:1,startMs:1,bootAtMs:0}));
  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes??fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
  const stream=row.stream??fixture.stream,arrived=now-row.headWaitedSeconds*1000;
  const queue:HostWaiterV1[]=[{request:request("head",row.headMegabytes??fixture.headMegabytes),arrivedAtMs:arrived,pid:1,startMs:1},...stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:arrived+at+1,pid:1,startMs:1}))];

@@ -1,0 +1,24 @@
+[package]
+name = "semio-framework-native-image-grow"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Growing an existing fixed image or directory partition: the closed protocol, the rows a pass reports and the idle-image cycle behind tool-independent ports."
+workspace = "../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-image-grow"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../../../../../🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+
+[[test]]
+name = "oracle"
+path = "../../🧪️tests/🦀️.rs"

@@ -15,11 +15,16 @@ macro_rules! incremental_laws {
         #[test]
         fn every_unit_declares_all_it_reads() {
             use $crate::incremental_evaluation::{audit_reads, UnitSource};
+            let mut undeclared = std::collections::BTreeSet::new();
             for document in $crate::incremental_evaluation::with_every_collection($documents) {
                 for unit in <$source as UnitSource>::units(&document) {
-                    assert_eq!(audit_reads(&unit, &document), Vec::<String>::new(), "undeclared reads of {:?}", unit.id);
+                    let collections: std::collections::BTreeSet<String> = audit_reads(&unit, &document).iter().map(|path| path.split('.').next().unwrap_or_default().to_owned()).collect();
+                    if !collections.is_empty() {
+                        undeclared.insert(format!("{:?} reads {collections:?}", unit.id));
+                    }
                 }
             }
+            assert_eq!(undeclared, std::collections::BTreeSet::new(), "undeclared reads");
         }
 
         #[test]
@@ -63,16 +68,16 @@ macro_rules! incremental_laws {
         #[test]
         fn the_retained_session_equals_the_full_evaluation_after_random_edits() {
             let owned_full = |document: &<$source as $crate::incremental_evaluation::UnitSource>::Document| $crate::incremental_evaluation::owned::<$source>(document, $full(document));
-            use $crate::incremental_evaluation::{leaf_edit, ChangedSet, SharedEvaluation};
+            use $crate::incremental_evaluation::{leaf_edit, CancelToken, ChangedSet, SharedEvaluation};
             for base in $crate::incremental_evaluation::with_every_collection($documents) {
                 let shared = SharedEvaluation::<$source>::new(base.clone());
                 let mut current = base;
-                assert_eq!(*shared.report_for(&current), owned_full(&current));
+                assert_eq!(*shared.report_for(&current, &CancelToken::never()), owned_full(&current));
                 for seed in 0..40u64 {
                     let Some(next) = leaf_edit(&current, seed) else { continue };
-                    let committed = if seed % 2 == 0 { shared.commit(next.clone(), &ChangedSet::all(), &[]) } else { shared.report_for(&next) };
+                    let committed = if seed % 2 == 0 { shared.commit(next.clone(), &ChangedSet::all(), &[], &CancelToken::never()) } else { shared.report_for(&next, &CancelToken::never()) };
                     assert_eq!(*committed, owned_full(&next), "seed {seed}");
-                    assert_eq!(*$live(&next), owned_full(&next), "live seed {seed}");
+                    assert_eq!(*$live(&next, &$crate::LiveRequest::of_thread($crate::incremental_evaluation::CancelToken::never())), owned_full(&next), "live seed {seed}");
                     current = next;
                 }
             }

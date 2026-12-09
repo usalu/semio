@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.build.task-plan-reply/v1",
+  "title": "Native task plan handed to the executor",
+  "description": "🧾️ The task plan the Rust side computed from the sealed graph generation, handed to the executor of the selected tool so that it neither re-reads the owners nor plans again. The plan is tool-neutral: only the tool that executes it differs.",
+  "definitions": {
+    "Environment": {
+      "const": { "handoff": "SEMIO_BUILD_TASK_PLAN_REPLY", "slice": "SEMIO_BUILD_PLAN_REPLY" }
+    },
+    "Digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "Name": { "type": "string", "minLength": 1, "maxLength": 1024 },
+    "Pointer": {
+      "type": "object",
+      "required": ["path", "hash", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "hash": { "$ref": "#/definitions/Digest" },
+        "size": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "Task": {
+      "type": "object",
+      "required": ["project", "target", "root", "dependencies"],
+      "additionalProperties": false,
+      "properties": {
+        "project": { "$ref": "#/definitions/Name" },
+        "target": { "$ref": "#/definitions/Name" },
+        "configuration": { "enum": ["prototype", "release"] },
+        "root": { "type": "string" },
+        "dependencies": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Name" } },
+        "continuousDependencies": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Name" } },
+        "args": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "Plan": {
+      "type": "object",
+      "required": ["version", "tool", "generation", "selected", "tasks"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "const": 1 },
+        "tool": { "enum": ["nx", "bazel", "semio"] },
+        "generation": {
+          "type": "object",
+          "required": ["number", "manifest"],
+          "additionalProperties": false,
+          "properties": {
+            "number": { "type": "integer", "minimum": 1 },
+            "manifest": { "$ref": "#/definitions/Digest" }
+          }
+        },
+        "selected": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/Name" } },
+        "tasks": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/definitions/Task" } }
+      }
+    }
+  }
+}

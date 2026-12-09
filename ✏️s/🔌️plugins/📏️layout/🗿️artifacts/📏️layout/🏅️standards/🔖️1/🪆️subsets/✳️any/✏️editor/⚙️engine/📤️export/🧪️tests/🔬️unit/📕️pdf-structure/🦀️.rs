@@ -51,15 +51,17 @@ fn assert_pdf_structure(bytes: &[u8]) -> usize {
 
 fn pdf_operations(bytes: &[u8]) -> Vec<lopdf::content::Operation> {
     let document = lopdf::Document::load_mem(bytes).unwrap();
-    document.get_pages().values().flat_map(|id| lopdf::content::Content::decode(&document.get_page_content(*id).unwrap()).unwrap().operations).collect()
+    document.get_pages().values().flat_map(|id| lopdf::content::Content::decode(&document.get_page_content(*id)).unwrap().operations).collect()
 }
-fn pdf_has_operation(bytes:&[u8],operator:&str,expected:&[f64])->bool{
+/// 📍️ The index of the first operation whose operands, mapped through the current transformation matrix for path points, equal `expected`.
+fn pdf_operation_position(bytes:&[u8],operator:&str,expected:&[f64])->Option<usize>{
     let mut matrix=[1.0,0.0,0.0,1.0,0.0,0.0];let mut stack=Vec::new();
-    for operation in pdf_operations(bytes){let values=operation.operands.iter().map(|v|v.as_float().ok().map(f64::from)).collect::<Option<Vec<_>>>();
+    for(at,operation)in pdf_operations(bytes).into_iter().enumerate(){let values=operation.operands.iter().map(|v|v.as_float().ok().map(f64::from)).collect::<Option<Vec<_>>>();
         if operation.operator=="q"{stack.push(matrix);}else if operation.operator=="Q"{matrix=stack.pop().unwrap();}else if operation.operator=="cm"{if let Some(b)=values.as_ref().filter(|v|v.len()==6){let a=matrix;matrix=[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];}}
-        if operation.operator!=operator{continue;}let Some(mut values)=values else{continue};if matches!(operator,"m"|"l"|"c"){for point in values.chunks_exact_mut(2){let(x,y)=(point[0],point[1]);point[0]=matrix[0]*x+matrix[2]*y+matrix[4];point[1]=matrix[1]*x+matrix[3]*y+matrix[5];}}if values.len()==expected.len()&&values.iter().zip(expected).all(|(value,expected)|(value-expected).abs()<0.0001){return true;}
-    }false
+        if operation.operator!=operator{continue;}let Some(mut values)=values else{continue};if matches!(operator,"m"|"l"|"c"){for point in values.chunks_exact_mut(2){let(x,y)=(point[0],point[1]);point[0]=matrix[0]*x+matrix[2]*y+matrix[4];point[1]=matrix[1]*x+matrix[3]*y+matrix[5];}}if values.len()==expected.len()&&values.iter().zip(expected).all(|(value,expected)|(value-expected).abs()<0.0001){return Some(at);}
+    }None
 }
+fn pdf_has_operation(bytes:&[u8],operator:&str,expected:&[f64])->bool{pdf_operation_position(bytes,operator,expected).is_some()}
 fn pdf_rgb_images(bytes: &[u8]) -> Vec<(Vec<u8>, Vec<u8>)> {
     let document = lopdf::Document::load_mem(bytes).unwrap();
     document.objects.values().filter_map(|object| { let stream = object.as_stream().ok()?; if stream.dict.get(b"Subtype").ok()?.as_name().ok()? != b"Image" || stream.dict.get(b"ColorSpace").ok()?.as_name().ok()? != b"DeviceRGB" { return None; } let mask = document.get_object(stream.dict.get(b"SMask").unwrap().as_reference().unwrap()).unwrap().as_stream().unwrap(); Some((stream.get_plain_content().unwrap(), mask.get_plain_content().unwrap())) }).collect()

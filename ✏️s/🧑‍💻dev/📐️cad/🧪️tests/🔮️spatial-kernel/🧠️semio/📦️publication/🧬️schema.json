@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["version","entry","wasm","entryDigest","wasmDigest"],"properties":{"version":{"const":1},"entry":{"type":"string","maxLength":256},"wasm":{"type":"string","maxLength":256},"entryDigest":{"type":"string","pattern":"^[0-9a-f]{64}$"},"wasmDigest":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}

@@ -203,10 +203,10 @@ fn six_pixel_computations_share_bounded_candidates_and_explicit_cancellation() {
         let name=route.as_str().unwrap();let source=pixel_source(&fixture);let mutation=pixel_route(name);
         for cut in [Some(0),Some(32),Some(160),None]{
             let mut work=RasterPixelComputeWork::new();let mut turns=0;
-            loop{if cut==Some(turns){break}let step=work.advance(&source,&mutation,grant).unwrap();assert!(step.progress().fits(grant));turns+=1;if matches!(step,RetainedCloneStep::Complete(_)){assert!(cut.is_none());let(before,after)=work.take().unwrap();assert!(before.pixels.iter().all(|byte|*byte==0));assert_eq!(&after.pixels[..4],fixture["firstPixels"][name].as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect::<Vec<_>>());drop((before,after));break}assert!(turns<100_000);}
+            loop{if cut==Some(turns){break}let step=work.advance(&source,&mutation,grant).unwrap();assert!(step.progress().fits(grant));turns+=1;if matches!(step,RetainedCloneStep::Complete(_)){assert!(turns>=fixture["routeMinimumTurns"][name].as_u64().unwrap());let(before,after)=work.take().unwrap();assert_eq!(before.is_none(),name=="paint-stroke");if let Some(before)=&before{assert!(before.pixels.iter().all(|byte|*byte==0));}assert_eq!(&after.pixels[..4],fixture["firstPixels"][name].as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect::<Vec<_>>());drop((before,after));break}assert!(turns<100_000);}
             for _ in 0..200_000{if work.terminal_is_empty(){break}with_effect(exact_grant(work.close_demands(32768).unwrap()), 256, |effect| work.close_step(effect)).result.unwrap();}
             assert!(work.terminal_is_empty());
-            if cut.is_none(){assert!(turns>=fixture["minimumTurns"].as_u64().unwrap());}
+            if cut.is_none(){assert!(turns>=fixture["routeMinimumTurns"][name].as_u64().unwrap());}
         }
         retire_raster_value_cold(source);retire_raster_value_cold(mutation);
     }

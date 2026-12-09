@@ -10,7 +10,7 @@ import {connect} from "node:net";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {HERE} from "../🟦️.ts";
-import {createHostServiceV1,sameCheckoutV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+import {createHostServiceV1,descriptorStampDueV1,sameCheckoutV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
 import {requestHostStatusV1,requestPlanV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 import {createFrameDecoderV1,encodeFrameV1} from "../../📨️protocol/🟨️.mjs";
@@ -25,7 +25,7 @@ const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","sd-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
 const within=<T>(work:Promise<T>,milliseconds=20000)=>Promise.race([work,new Promise<never>((_,reject)=>setTimeout(()=>reject(new Error("no answer within "+milliseconds+" ms")),milliseconds))]);
 
-const host=(name:string,env:Record<string,string>,policy:Record<string,unknown>={})=>{
+const host=(name:string,env:Record<string,string>,policy:Record<string,unknown>={},extra:Record<string,unknown>={})=>{
  const implementation=createHash("sha256").update("impl-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
  const inner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>JSON.parse(readFileSync(GRAPH,"utf8"))});
  let release!:()=>void,begun!:()=>void,beat:(done:number)=>void=()=>undefined;
@@ -37,7 +37,7 @@ const host=(name:string,env:Record<string,string>,policy:Record<string,unknown>=
   if(state.held)await new Promise<void>((resolve,reject)=>{void opened.then(resolve);request.signal?.addEventListener("abort",()=>reject(request.signal.reason),{once:true});});
   return inner.plan(request);
  }};
- const service=createHostServiceV1({runtime,implementation,ports:{planner},now:()=>state.clock,policy:{residentCheckMilliseconds:60000,...policy}} as never);
+ const service=createHostServiceV1({runtime,implementation,ports:{planner,...extra},now:()=>state.clock,policy:{residentCheckMilliseconds:60000,...policy}} as never);
  return{service,implementation,runtime,state,started,release,beat:(done:number)=>beat(done),advance:(milliseconds:number)=>{state.clock+=milliseconds;},ask:(root:string,onProgress:(frame:any)=>void=()=>undefined)=>requestPlanV1({root,implementation,targets:["app:test"],agent:"agent-1",language:"en",environment:env,onProgress,spawnService:async()=>{await service.start();}})};
 };
 const setup=(name:string)=>{
@@ -150,10 +150,39 @@ test("after a hand-over the client itself follows the successor, which answers, 
   }} as never).then(()=>undefined,(error:unknown)=>error));
   await handOver;
   expect(asked,"one request: the client follows the hand-over itself").toBe(1);expect(answered.map(row=>row.instance)).toEqual([second.service.instance]);
-  expect(String((outcome as Error)?.message)).toContain("answered without a graph slice");
+  expect((outcome as {key?:string})?.key).toBe("build.invocation.the-host-service-answered-without-a-graph");
   const followed=written.findIndex(line=>line.includes("follows the successor"));
   expect(followed).toBeGreaterThan(-1);
   expect(written.slice(0,followed).some(line=>/first 3 of 7/u.test(line)),"progress of the first service before the hand-over").toBe(true);
   expect(written.slice(followed+1).some(line=>/second 3 of 7/u.test(line)),"progress of the following service after it").toBe(true);
  }finally{clearInterval(ticking);await second.service.stop("test");}
+},60000);
+
+test("the descriptor stamp decision of every case of the table equals the table and the SQLite oracle",()=>{
+ const db=new Database(":memory:");
+ try{
+  const oracle=db.query<{due:number},[number,number,number,number,number]>("SELECT ?1<>?2 OR (?1>0 AND ?3>?4+?5) AS due");
+  for(const row of table.stamps){
+   const due=descriptorStampDueV1({busy:row.busy,lastBusy:row.lastBusy,lastTickAt:row.lastTickAt,stampedAt:row.stampedAt,heartbeatMilliseconds:table.heartbeatMilliseconds});
+   expect(due,row.name).toBe(row.due);
+   expect(due,row.name).toBe(oracle.get(row.busy,row.lastBusy,row.lastTickAt,row.stampedAt,table.heartbeatMilliseconds)!.due===1);
+  }
+ }finally{db.close();}
+});
+
+test("a draining service keeps stamping the progress of its descriptor, so a younger generation never ends it as stuck while its plan works",async()=>{
+ const{env,root}=setup("beat"),h=host("beat",env,{residentCheckMilliseconds:50,reload:{drainStallMilliseconds:600000}},{workers:{active:()=>1}});
+ const stamp=()=>JSON.parse(readFileSync(join(h.runtime.directory,"host-"+h.runtime.tag+".json"),"utf8")) as {progressAt:number;stopping?:boolean};
+ const answer=h.ask(root);
+ await within(h.started);
+ await Bun.sleep(150);
+ const stopping=h.service.stop("reload");
+ try{
+  await Bun.sleep(150);
+  const before=stamp().progressAt;
+  expect(stamp().stopping,"the descriptor says draining").toBe(true);
+  h.advance(120000);h.beat(5);
+  for(let turn=0;turn<100&&stamp().progressAt===before;turn++)await Bun.sleep(20);
+  expect(stamp().progressAt-before,"progress made after the drain began reaches the descriptor").toBe(120000);
+ }finally{h.release();await within(answer).catch(()=>undefined);await within(stopping);}
 },60000);

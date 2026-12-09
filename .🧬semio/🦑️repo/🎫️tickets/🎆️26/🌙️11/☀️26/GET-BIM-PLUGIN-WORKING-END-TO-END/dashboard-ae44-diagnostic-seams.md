@@ -1,0 +1,9 @@
+# Dashboard AE44 Diagnostic Seams
+
+The saved `native-ready-99591-errors.txt` contains 50 diagnostics: 41 E0616 private `Link` field accesses, seven E0624 session-owned method accesses, and two E0624 launcher-owned method accesses. These are two ownership seams, not 50 unrelated defects.
+
+`⌨️controls/📡️daemon/🦀️.rs` owns daemon event handling outside the core crate, but mutates the session owner's `Link` state for launch epoch, reconnect, replay, archive and outstanding starts/stops, and invokes session projection, reset, flush, start and catalogue helpers. The state transition logic belongs with `📡️sessions/🦀️.rs`, retaining private state and its invariants. Its one direct `dashboard_daemon` dependency is the background `lifecycle::spawn_daemon` call; a narrow thread-safe spawn callback supplied by the outer composition can keep native lifecycle outside the state owner. The controls import in that daemon file is unused. Rust sibling privacy still matters if only moved into the core crate rather than directly into the owner module.
+
+The two remaining diagnostics are `with_launcher` and `carry_out`, called together for a launcher click from `⌨️controls/🦀️.rs`. A core-owned launcher-click operation can perform both steps without exporting its mutable internal launcher/widget helper and outcome handling. This preserves the existing launch behavior and avoids widening raw fields.
+
+Since the preceding audit, live controls now contains a single `impl Controls for Dashboard`, showing the conflicting split implementation was addressed by a peer. This saved error set belongs to the ae44 captured cut; further live edits may change the result. The active `backlog_fail_closed` agent received these findings and is checking the owner-side move and callback. No new compiler run or source edit was made in this audit.

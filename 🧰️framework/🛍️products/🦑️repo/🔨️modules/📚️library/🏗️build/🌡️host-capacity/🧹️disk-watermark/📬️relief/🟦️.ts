@@ -4,6 +4,7 @@ import {join} from "node:path";
 import {publishFileDurablySyncV1,syncDirectorySyncV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {isDiskReliefAuthorityV1,isDiskReliefRequestV1,readDiskWatermarkStateV1,type DiskReliefAuthorityV1,type DiskWatermarkFactsV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const folder="disk-relief",authorityFile="disk-relief.authority.json",maximumEntries=128,maximumBytes=256,requestName=/^[a-f0-9]{32}\.json$/u;
 
@@ -14,7 +15,7 @@ export function diskReliefScopeV1(binding:BindingV1):string|undefined{
  try{
   const pathIdentity=(path:string)=>{
    const canonical=realpathSync.native(path),record=statSync(canonical,{bigint:true});
-   if(!record.isDirectory())throw Error("Disk relief requires a physical directory");
+   if(!record.isDirectory())throw refuseBuildV1("failed","host-capacity.disk-relief-requires-a-physical-directory");
    return[canonical,record.dev.toString(),record.ino.toString()];
   };
   return createHash("sha256").update(JSON.stringify([pathIdentity(binding.workspace),pathIdentity(binding.root),binding.facts.partition,binding.facts.totalBytes])).digest("hex");
@@ -23,12 +24,12 @@ export function diskReliefScopeV1(binding:BindingV1):string|undefined{
 
 function physicalMailbox(path:string):string{
  const facts=lstatSync(path);
- if(!facts.isDirectory()||facts.isSymbolicLink()||process.getuid!==undefined&&facts.uid!==process.getuid())throw Error("Invalid disk relief mailbox");
+ if(!facts.isDirectory()||facts.isSymbolicLink()||process.getuid!==undefined&&facts.uid!==process.getuid())throw refuseBuildV1("invalid","host-capacity.invalid-disk-relief-mailbox");
  return path;
 }
 
 function queueDirectory(directory:string,scope:string):string{
- if(!isDiskReliefRequestV1({version:1,scope,targetFreeBytes:1}))throw Error("Invalid disk relief scope");
+ if(!isDiskReliefRequestV1({version:1,scope,targetFreeBytes:1}))throw refuseBuildV1("invalid","host-capacity.invalid-disk-relief-scope");
  return physicalMailbox(join(physicalMailbox(join(directory,folder)),scope));
 }
 
@@ -114,7 +115,7 @@ export function publishDiskReliefAuthorityV1(wardenDirectory:string,authority:Di
   try{unlinkSync(path);}catch{}
   return;
  }
- if(!isDiskReliefAuthorityV1(authority))throw Error("Invalid disk relief authority");
+ if(!isDiskReliefAuthorityV1(authority))throw refuseBuildV1("invalid","host-capacity.invalid-disk-relief-authority");
  const temporary=path+"."+authority.pid.toString()+".tmp";
  writeFileSync(temporary,JSON.stringify(authority),{mode:0o600});
  renameSync(temporary,path);

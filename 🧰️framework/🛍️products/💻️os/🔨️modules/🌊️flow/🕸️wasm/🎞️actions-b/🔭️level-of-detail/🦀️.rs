@@ -7,7 +7,6 @@ pub struct FlowAction2568 {
 }
 
 impl FlowActionState for FlowAction2568 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_568
     }
@@ -51,7 +50,6 @@ pub struct FlowAction2569 {
 }
 
 impl FlowActionState for FlowAction2569 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_569
     }
@@ -90,7 +88,6 @@ pub struct FlowAction2570 {
 }
 
 impl FlowActionState for FlowAction2570 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_570
     }
@@ -134,7 +131,6 @@ pub struct FlowAction2571 {
 }
 
 impl FlowActionState for FlowAction2571 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_571
     }
@@ -178,7 +174,6 @@ pub struct FlowAction2572 {
 }
 
 impl FlowActionState for FlowAction2572 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_572
     }
@@ -222,7 +217,6 @@ pub struct FlowAction2573 {
 }
 
 impl FlowActionState for FlowAction2573 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_573
     }
@@ -261,7 +255,6 @@ pub struct FlowAction2574 {
 }
 
 impl FlowActionState for FlowAction2574 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_574
     }

@@ -39,6 +39,18 @@ test("no origin over the bound reads no journal tail",async()=>{
  expect((await readBacklogV1(store)).tail).toEqual([]);
 });
 
+test("a segment the compaction removed contributes no tail and does not fail the read",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"backlog-"));scratch.push(store);
+ const events=Array.from({length:WATCH_POLICY_V1.backlog.maximumBehindEvents+100},(_,index)=>put("s",1_700_000_000_000,index,`.git/objects/aa/${index}`,10));
+ await appendEventsV1(store,"s",events);
+ await appendEventsV1(store,"t",[put("t",1_700_000_000_000,1,"a.ts",1)]);
+ await writeAttestationV1(store,attestation("w",{}));
+ rmSync(join(store,"v1","origins","s","segments","000000000000.jsonl"));
+ const read=await readBacklogV1(store);
+ expect(read.behind.map(row=>row.origin)).toEqual(["w"]);
+ expect(read.tail).toEqual(["a.ts"]);
+});
+
 test("the bounded backlog sample does not decode an event after the requested prefix",async()=>{
  const store=mkdtempSync(join(tmpdir(),"backlog-"));scratch.push(store);
  await appendEventsV1(store,"s",vectors.tail.paths.map((path,index)=>put("s",vectors.nowMs,index,path,1)));

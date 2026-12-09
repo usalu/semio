@@ -300,7 +300,7 @@ fn bounded_resident_source_publishes_and_hands_back_original() {
     assert!(std::ptr::eq(storage.get().unwrap().source().unwrap().get(),snapshot.as_ref()));
     let mut returned=None;
     for _ in 0..256 {
-        if returned.is_some(){break}
+        if storage.get().unwrap().source_terminal()!=Some(false){break}
         let(d,w)=storage.get().unwrap().handback_quote(4096).unwrap();assert!(d.copy_bytes<=4096);
         let loan=RetainedCloneGrant{maximum_copy_bytes:4096,..grant()};
         drive_reply(loan,w,|result|result.as_ref().map_or_else(|error:&semio_framework_value::OriginalRetirementFailure|error.retained_progress(),|step:&RetainedCloneStep|step.progress()),|effect,reply,recover|storage.get_mut().unwrap().handback_into(&mut returned,4096,effect,reply,recover)).result.unwrap();
@@ -358,8 +358,8 @@ fn bounded_resident_pair_retains_both_exact_originals_through_handback(){
     assert!(pair.is_some());
     bounded_turn(|effect|{let(a,b)=pair.as_ref().unwrap().sources(first.get().unwrap(),second.get().unwrap(),effect).unwrap();assert!(std::ptr::eq(a.get(),snapshot.as_ref()));assert_eq!(b.get().as_ptr(),pointer);RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0}});
     let mut returned_read=None;let mut returned_mutation=None;
-    for _ in 0..256{if returned_read.is_some(){break}let(d,w)=first.get().unwrap().handback_quote(4096).unwrap();assert!(d.copy_bytes<=4096);let loan=RetainedCloneGrant{maximum_copy_bytes:4096,..grant()};drive_reply(loan,w,|r|r.as_ref().map_or_else(|e:&semio_framework_value::OriginalRetirementFailure|e.retained_progress(),|s:&RetainedCloneStep|s.progress()),|effect,reply,recover|pair.as_mut().unwrap().first_handback_into(first.get_mut().unwrap(),second.get().unwrap(),&mut returned_read,4096,effect,reply,recover)).result.unwrap();}
-    for _ in 0..256{if returned_mutation.is_some(){break}let(d,w)=second.get().unwrap().handback_quote(4096).unwrap();assert!(d.copy_bytes<=4096);let loan=RetainedCloneGrant{maximum_copy_bytes:4096,..grant()};drive_reply(loan,w,|r|r.as_ref().map_or_else(|e:&semio_framework_value::OriginalRetirementFailure|e.retained_progress(),|s:&RetainedCloneStep|s.progress()),|effect,reply,recover|pair.as_mut().unwrap().second_handback_into(first.get().unwrap(),second.get_mut().unwrap(),&mut returned_mutation,4096,effect,reply,recover)).result.unwrap();}
+    for _ in 0..256{if first.get().unwrap().source_terminal()!=Some(false){break}let(d,w)=first.get().unwrap().handback_quote(4096).unwrap();assert!(d.copy_bytes<=4096);let loan=RetainedCloneGrant{maximum_copy_bytes:4096,..grant()};drive_reply(loan,w,|r|r.as_ref().map_or_else(|e:&semio_framework_value::OriginalRetirementFailure|e.retained_progress(),|s:&RetainedCloneStep|s.progress()),|effect,reply,recover|pair.as_mut().unwrap().first_handback_into(first.get_mut().unwrap(),second.get().unwrap(),&mut returned_read,4096,effect,reply,recover)).result.unwrap();}
+    for _ in 0..256{if second.get().unwrap().source_terminal()!=Some(false){break}let(d,w)=second.get().unwrap().handback_quote(4096).unwrap();assert!(d.copy_bytes<=4096);let loan=RetainedCloneGrant{maximum_copy_bytes:4096,..grant()};drive_reply(loan,w,|r|r.as_ref().map_or_else(|e:&semio_framework_value::OriginalRetirementFailure|e.retained_progress(),|s:&RetainedCloneStep|s.progress()),|effect,reply,recover|pair.as_mut().unwrap().second_handback_into(first.get().unwrap(),second.get_mut().unwrap(),&mut returned_mutation,4096,effect,reply,recover)).result.unwrap();}
     assert!(returned_read.is_some()&&returned_mutation.is_some());
     assert!(ResidentOriginalSource::<String,SnapshotRead<String>>::clear_source_demand().copy_bytes<=4096);
     assert!(ResidentOriginalSource::<String,FactoryOwnedSourceAuthority<String>>::clear_source_demand().copy_bytes<=4096);

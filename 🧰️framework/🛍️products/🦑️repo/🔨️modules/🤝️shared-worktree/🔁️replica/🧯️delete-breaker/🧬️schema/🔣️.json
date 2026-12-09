@@ -1,0 +1,267 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/shared-worktree/replica/delete-breaker/v1",
+ "title": "Mass-delete circuit breaker of the shared worktree replica: the policy, the breaker state, the findings that reach the health record and the confirm record of the operator",
+ "definitions": {
+  "Policy": {
+   "description": "More than `maximumDeletes` deletes of one origin within `windowMilliseconds`, or the delete of any root manifest, pauses publication (own deletes) or quarantines the burst (deletes of a peer) until an explicit confirm. Both the TypeScript and the Rust implementation read these numbers from here.",
+   "const": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 1000,
+    "sampleLimit": 5,
+    "quarantineMaximumEvents": 250000,
+    "rootManifests": ["AGENTS.md", "CLAUDE.md", "Cargo.toml", "package.json", "nx.json", "tsconfig.json", "bun.lock", "rust-toolchain.toml"]
+   }
+  },
+  "Share": {
+   "description": "The subtree rule: more than `basisPoints` of one directory (the ancestors of a deleted path down to `depth` segments, every one judged) deleted by one origin within the policy window, counting at least `minimumDeletes` deletes, trips the breaker like the absolute rate does. A legitimate large refactor declares its intent (`Intent`) instead of raising these numbers.",
+   "const": {"basisPoints": 3000, "minimumDeletes": 200, "depth": 3}
+  },
+  "Vacant": {
+   "description": "The local fault rule: a publish that would delete all but at most `survivorBasisPoints` of the `minimumTracked` or more tracked files, or any delete while the worktree root is missing or not a directory, is an unmounted volume or a wiped directory and not an intent. No confirm and no intent releases it; the deletes are dropped until the files are back.",
+   "const": {"minimumTracked": 50, "survivorBasisPoints": 100}
+  },
+  "Trash": {
+   "description": "How long the blob of a deleted file stays reachable in the store after the delete batch that names it, and how long the batch records stay.",
+   "const": {"retentionMilliseconds": 86400000}
+  },
+  "Count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+  "Reason": {"enum": ["rate", "root", "share"]},
+  "FindingReason": {"enum": ["rate", "root", "share", "vacant"]},
+  "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+  "Intent": {
+   "description": "A declared large delete, written to the store by `repo replica intend` before the delete happens: the origin may delete up to `maximum` paths at or below `prefix` until `untilMs` without tripping the rate or the share rule; a root manifest is covered only by an intent whose prefix is exactly its path. The audit record of a covered batch names the intent.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["id", "maximum", "origin", "prefix", "reason", "untilMs", "version", "wallMs"],
+   "properties": {
+    "version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{5,63}$"},
+    "origin": {"$ref": "#/definitions/Origin"},
+    "prefix": {"type": "string", "minLength": 1, "maxLength": 1024},
+    "maximum": {"type": "integer", "minimum": 1, "maximum": 10000000},
+    "wallMs": {"$ref": "#/definitions/Count"},
+    "untilMs": {"$ref": "#/definitions/Count"},
+    "reason": {"type": "string", "maxLength": 256},
+    "agent": {"type": "string", "maxLength": 128}
+   }
+  },
+  "IntentStep": {
+   "description": "One cover of the fixture: the intents (`remaining` is the budget left) in force at `nowMs`, the paths, and what covers.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["covered", "intents", "name", "nowMs", "origin", "paths", "remaining", "uncovered"],
+   "properties": {
+    "name": {"type": "string"},
+    "origin": {"$ref": "#/definitions/Origin"},
+    "nowMs": {"$ref": "#/definitions/Count"},
+    "intents": {"type": "array", "items": {"$ref": "#/definitions/Intent"}},
+    "paths": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+    "covered": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+    "uncovered": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+    "remaining": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Count"}}
+   }
+  },
+  "ShareStep": {
+   "description": "One judgement of the share rule: the deleted paths at `ms`, the tracked live files per directory, and what the window counted.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["ms", "paths", "tracked", "verdict"],
+   "properties": {
+    "ms": {"$ref": "#/definitions/Count"},
+    "paths": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+    "tracked": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Count"}},
+    "verdict": {"$ref": "#/definitions/Verdict"}
+   }
+  },
+  "ShareCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "policy", "share", "steps"],
+   "properties": {
+    "name": {"type": "string"},
+    "policy": {"type": "object"},
+    "share": {"type": "object"},
+    "steps": {"type": "array", "items": {"$ref": "#/definitions/ShareStep"}}
+   }
+  },
+  "VacantCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["deleting", "name", "rootPresent", "tracked", "vacant"],
+   "properties": {
+    "name": {"type": "string"},
+    "rootPresent": {"type": "boolean"},
+    "tracked": {"$ref": "#/definitions/Count"},
+    "deleting": {"$ref": "#/definitions/Count"},
+    "vacant": {"type": "boolean"}
+   }
+  },
+  "Batch": {
+   "description": "The audit record of one published delete batch, the first line of its file `deletes/<origin>/<id>.jsonl` in the store: who deleted how many paths when, the process or agent when known, the intent that covered it and a sample. The rows after it (`Row`) keep the blob of every deleted file for the trash retention.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["count", "id", "origin", "sample", "version", "wallMs"],
+   "properties": {
+    "version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[0-9]{13}-[a-z0-9-]{1,64}$"},
+    "origin": {"$ref": "#/definitions/Origin"},
+    "wallMs": {"$ref": "#/definitions/Count"},
+    "count": {"$ref": "#/definitions/Count"},
+    "process": {"type": "string", "maxLength": 128},
+    "intent": {"type": "string", "maxLength": 64},
+    "sample": {"type": "array", "maxItems": 5, "items": {"$ref": "#/definitions/Path"}}
+   }
+  },
+  "Row": {
+   "description": "One deleted path of a batch: its content hash (`base`, null when the replica knew no content), and the entry kind a restore needs.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["base", "kind", "path"],
+   "properties": {
+    "path": {"$ref": "#/definitions/Path"},
+    "base": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^[0-9a-f]{64}$"}]},
+    "kind": {"enum": ["file", "link", "none"]},
+    "executable": {"type": "boolean"},
+    "target": {"type": "string", "maxLength": 4096}
+   }
+  },
+  "Path": {"type": "string", "minLength": 1, "maxLength": 1024},
+  "Latch": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["count", "reason", "roots", "sample", "sinceMs"],
+   "properties": {
+    "reason": {"$ref": "#/definitions/Reason"},
+    "sinceMs": {"$ref": "#/definitions/Count"},
+    "count": {"$ref": "#/definitions/Count"},
+    "roots": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+    "sample": {"type": "array", "maxItems": 5, "items": {"$ref": "#/definitions/Path"}}
+   }
+  },
+  "FindingLatch": {
+   "description": "A latch as a finding names it: the reasons of the breaker and the local fault `vacant`.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["count", "reason", "roots", "sample", "sinceMs"],
+   "properties": {
+    "reason": {"$ref": "#/definitions/FindingReason"},
+    "sinceMs": {"$ref": "#/definitions/Count"},
+    "count": {"$ref": "#/definitions/Count"},
+    "roots": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+    "sample": {"type": "array", "maxItems": 5, "items": {"$ref": "#/definitions/Path"}}
+   }
+  },
+  "State": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["allowance", "latched", "stamps"],
+   "properties": {
+    "stamps": {"type": "array", "items": {"$ref": "#/definitions/Count"}},
+    "latched": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Latch"}]},
+    "allowance": {"$ref": "#/definitions/Count"}
+   }
+  },
+  "Items": {
+   "description": "A group of deletes of the fixture: `count` generated paths `f/<index>` at `ms`, or the single `path` at `ms`.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["ms"],
+   "properties": {
+    "ms": {"$ref": "#/definitions/Count"},
+    "count": {"$ref": "#/definitions/Count"},
+    "path": {"$ref": "#/definitions/Path"}
+   }
+  },
+  "Verdict": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["admit", "count", "reason", "roots", "sample"],
+   "properties": {
+    "admit": {"type": "boolean"},
+    "reason": {"enum": ["none", "rate", "root", "share"]},
+    "count": {"$ref": "#/definitions/Count"},
+    "roots": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+    "sample": {"type": "array", "maxItems": 5, "items": {"$ref": "#/definitions/Path"}}
+   }
+  },
+  "Finding": {
+   "description": "One bilingual finding of the health record: what was held back, from which origin, how many deletes, since when, a sample of the paths and the sentence in both languages.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["count", "de", "en", "kind", "origin", "reason", "sample", "sinceMs", "version"],
+   "properties": {
+    "version": {"const": 1},
+    "kind": {"enum": ["publish-paused", "apply-quarantined", "root-vacant"]},
+    "origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+    "reason": {"$ref": "#/definitions/FindingReason"},
+    "count": {"$ref": "#/definitions/Count"},
+    "sinceMs": {"$ref": "#/definitions/Count"},
+    "sample": {"type": "array", "maxItems": 5, "items": {"$ref": "#/definitions/Path"}},
+    "en": {"type": "string", "minLength": 1, "maxLength": 1024},
+    "de": {"type": "string", "minLength": 1, "maxLength": 1024}
+   }
+  },
+  "Confirm": {
+   "description": "The operator's answer written by `repo replica confirm`: `scope` publish releases the paused own deletes, scope origin releases (`confirm`) or drops (`discard`) the quarantine of `origin`; `count` is the number the operator saw in the finding.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["count", "decision", "scope", "version", "wallMs"],
+   "properties": {
+    "version": {"const": 1},
+    "wallMs": {"$ref": "#/definitions/Count"},
+    "scope": {"enum": ["publish", "origin"]},
+    "origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+    "decision": {"enum": ["confirm", "discard"]},
+    "count": {"$ref": "#/definitions/Count"}
+   }
+  },
+  "Step": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["op"],
+   "properties": {
+    "op": {"enum": ["judge", "confirm"]},
+    "items": {"type": "array", "items": {"$ref": "#/definitions/Items"}},
+    "count": {"$ref": "#/definitions/Count"},
+    "verdict": {"$ref": "#/definitions/Verdict"},
+    "state": {"$ref": "#/definitions/State"}
+   }
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "policy", "steps"],
+   "properties": {
+    "name": {"type": "string"},
+    "policy": {"type": "object"},
+    "steps": {"type": "array", "items": {"$ref": "#/definitions/Step"}}
+   }
+  },
+  "TextCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["finding", "kind", "latch", "name", "origin"],
+   "properties": {
+    "name": {"type": "string"},
+    "kind": {"enum": ["publish-paused", "apply-quarantined", "root-vacant"]},
+    "origin": {"type": "string"},
+    "latch": {"$ref": "#/definitions/FindingLatch"},
+    "finding": {"$ref": "#/definitions/Finding"}
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["cases", "findings", "intentCases", "shareCases", "vacantCases", "version"],
+   "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "items": {"$ref": "#/definitions/Case"}},
+    "shareCases": {"type": "array", "items": {"$ref": "#/definitions/ShareCase"}},
+    "intentCases": {"type": "array", "items": {"$ref": "#/definitions/IntentStep"}},
+    "vacantCases": {"type": "array", "items": {"$ref": "#/definitions/VacantCase"}},
+    "findings": {"type": "array", "items": {"$ref": "#/definitions/TextCase"}}
+   }
+  }
+ }
+}

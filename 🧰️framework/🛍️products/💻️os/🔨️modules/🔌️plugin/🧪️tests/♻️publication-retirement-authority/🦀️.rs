@@ -5,6 +5,23 @@
 //! incomplete `close_step` of a faulted `Closing` publication with
 //! `<lane> publication is retiring a rejected authority`, so the host saw
 //! `typed-operation failed: …` on every turn of the drain and `invokeExtension` never completed.
+thread_local!{static BANK:std::cell::RefCell<semio_framework_value_testing_admission::EffectBank>=std::cell::RefCell::new(semio_framework_value_testing_admission::EffectBank::new(semio_framework_value_testing_admission::Wallet::from_profile(&serde_json::json!({"items":1<<20,"copyBytes":1<<30,"capacityBytes":1<<30,"releaseBytes":1<<30,"depth":1<<20,"fuel":1<<30}))));}
+fn funded<T>(g:semio_framework_value::RetainedCloneGrant,op:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->T)->(T,u128){use semio_framework_value::{RetainedWorkOutcome,RetainedWorkPoll};BANK.with(|bank|{let(poll,_)=bank.borrow_mut().run(g,1<<10,|effect|{let value=op(effect);let work=effect.performed_work();RetainedWorkPoll::<T,std::convert::Infallible>::Complete(RetainedWorkOutcome{result:Ok(value),work})});match poll{RetainedWorkPoll::Complete(turn)=>(turn.result.unwrap_or_else(|never|match never{}),turn.work),RetainedWorkPoll::Pending{..}=>panic!("funded turn stayed pending")}})}
+fn driven(g:semio_framework_value::RetainedCloneGrant,op:impl FnMut(&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneStep,semio_framework_value::OriginalRetirementFailure>{semio_framework_value_clone_source_testing::drive::drive(g,1<<10,op)}
+fn receiving_turn<R>(cx:&mut semio_framework_job::StepContext<'_>,source_grant:semio_framework_value::RetainedCloneGrant,mut run:impl FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,usize)->R)->(R,semio_framework_value::RetainedCloneGrant){
+ let preparation=semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation;
+ for _ in 0..4_096{
+  semio_plugin_testing_laws::artifact_app_laws::fixture_renew_turn(cx,semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(),source_grant).unwrap();
+  let retained=cx.retained_grant();let body=retained.restricted_by(preparation);let mut scope=None;let mut out=None;
+  if cx.with_native_receiving(&mut scope,|receiving,_|{out=Some(run(receiving,body.maximum_copy_bytes));Ok(())}).expect("the fixture opens a native Store receiving turn"){return(out.expect("native Store step ran"),retained)}
+ }
+ panic!("the fixture never opened a native Store receiving turn")
+}
+fn paid(cx:&mut semio_framework_job::StepContext<'_>,retained:semio_framework_value::RetainedCloneGrant,advance:&store::os_store::one_item_publication::ArtifactStoreOneItemAdvance){
+ use store::os_store::one_item_publication::ArtifactStoreOneItemAdvance;
+ let ownership=match advance{ArtifactStoreOneItemAdvance::PreparationProgress(_,ownership)|ArtifactStoreOneItemAdvance::Published(_,ownership)=>*ownership,_=>Default::default()};
+ cx.consume_receiving_retained(retained,ownership).expect("the fixture pays the Store receipt");
+}
 #[cfg(test)]
 use semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation;
 
@@ -46,10 +63,12 @@ fn publication_original_work_charges_disjoint_core_and_native_work_once_and_rese
   let native=row["native"].as_u64().unwrap();let core=row["core"].as_u64().unwrap();let fuel=row["fuel"].as_u64().unwrap();
   caller.work_turn(semio_plugin_testing_caller::OriginalWorkFixture::stock(),fuel,|cx|{
    reported=0;let mut observed=0;
-   let admitted=cx.with_native_receiving::<_,semio_framework_value::ValueError>(|control|{
-    if !control.prepare_work(native+core)?{return Ok(false)}
-    control.commit_work(native)?;observed=native;Ok(true)
+   let mut scope=None;let mut prepared=false;
+   let opened=cx.with_native_receiving(&mut scope,|control,_|{
+    if !control.prepare_work(native+core)?{return Ok(())}
+    control.commit_work(u128::from(native))?;observed=native;prepared=true;Ok(())
    })?;
+   let admitted=opened&&prepared;
    if admitted{let mut completed=0;for _ in 0..core{completed+=1;}reported=observed+completed;}
    let debit=store::os_store::one_item::original_one_item_turn_work(reported,observed,false)?;
    cx.consume_fuel(debit);
@@ -71,7 +90,7 @@ fn mounted_original_close_fault_retains_refused_payload_and_retires_actual_frame
   let(original,birth)=observe_heap_allocations_on_this_thread(||{
    let mut fault=Fault::new(origin,row["code"].as_str().unwrap().to_owned(),row["message"].as_str().unwrap()).with_param("route","drawingClipboard");
    *fault.scope=FaultScope{plugin_id:Some("draw".into()),app_id:Some("drawing".into()),instance_id:Some("7".into()),module:Some("clipboard".into()),body_key:Some("canvas".into())};
-   fault.causes=vec![FaultCause{message:"original nested failure".into(),code:Some(FaultCode::new("drawing.original-child"))}];fault
+   fault.causes=vec![FaultCause{retained_progress:None,message:"original nested failure".into(),code:Some(FaultCode::new("drawing.original-child"))}];fault
   });
   let pointer=original.message.as_ptr();let original_live=birth.requested_bytes-birth.released_bytes;
   let operation=semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(),semio_framework_job::RevisionId(0),semio_framework_job::Generation(0),17);
@@ -88,10 +107,10 @@ fn mounted_original_close_fault_retains_refused_payload_and_retires_actual_frame
    let demand=mounted.close_fault_demands(32).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes.max(32),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
    for axis in 0..5{
     let mut denied=grant;match axis{0=>denied.maximum_items=0,1 if demand.copy_bytes>0=>denied.maximum_copy_bytes=demand.copy_bytes-1,2 if demand.capacity_bytes>0=>denied.maximum_capacity_bytes-=1,3 if demand.release_bytes>0=>denied.maximum_release_bytes-=1,4 if demand.depth>0=>denied.maximum_depth-=1,_=>continue};
-    let(step,heap)=observe_heap_allocations_on_this_thread(||mounted.close_fault_step(denied).unwrap());assert_eq!(heap,Default::default());assert_eq!(step.progress(),Default::default());assert!(mounted.close_fault_pending());assert!(!mounted.terminal_is_empty());if let Some(fault)=mounted.retained_close_fault.as_ref(){assert_eq!(fault.message.as_ptr(),pointer);}
+    let(step,heap)=observe_heap_allocations_on_this_thread(||funded(denied,|effect|mounted.close_fault_step(effect)).0.unwrap());assert_eq!(heap,Default::default());assert_eq!(step.progress(),Default::default());assert!(mounted.close_fault_pending());assert!(!mounted.terminal_is_empty());if let Some(fault)=mounted.retained_close_fault.as_ref(){assert_eq!(fault.message.as_ptr(),pointer);}
    }
    let terminal_frame=mounted.retained_close_fault_retirement.as_ref().is_some_and(|owner|owner.terminal_is_empty());
-   let(step,heap)=observe_heap_allocations_on_this_thread(||mounted.close_fault_step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!(heap.requested_bytes,step.progress().retained_capacity_bytes);assert_eq!(heap.released_bytes,step.progress().released_bytes);capacity+=heap.requested_bytes;released+=heap.released_bytes;
+   let(step,heap)=observe_heap_allocations_on_this_thread(||funded(grant,|effect|mounted.close_fault_step(effect)).0.unwrap());assert!(step.progress().fits(grant));assert_eq!(heap.requested_bytes,step.progress().retained_capacity_bytes);assert_eq!(heap.released_bytes,step.progress().released_bytes);capacity+=heap.requested_bytes;released+=heap.released_bytes;
    if terminal_frame{assert!(matches!(step,RetainedCloneStep::Progress(_)));assert_eq!(heap.released_bytes,demand.release_bytes);frame_released=true;}
   }
   assert!(frame_released&&mounted.terminal_is_empty());assert_eq!(released,original_live+capacity);let report=mounted.terminal_fault.as_ref().unwrap();let mut frame=[0;480];let len=report.framed_page_bytes(&mut frame);let independent:serde_json::Value=serde_json::from_slice(&frame[..len]).unwrap();assert_eq!(independent["code"],row["existingCode"].as_str().unwrap_or(row["code"].as_str().unwrap()));if row["existingCode"].is_null(){assert_eq!(independent["message"],row["message"]);}drop(mounted);source_scope.retire();
@@ -393,7 +412,7 @@ async fn drive_rejected_retirement(app:&mut semio_plugin_instance_app::VcsArtifa
   assert!(mounted.acknowledge_result_page(crate::app_testing::artifact_app_laws::close_fixture_result_page(&mut page,crate::app_testing::artifact_app_laws::fixture_mounted_policy().close)).unwrap());
 assert!(artifact_app_laws::retire_fixture_acknowledged_mounted_page(&mut mounted,artifact_app_laws::fixture_mounted_policy().close,cx).expect("financed public producer retirement"));
  }
- app.tools.tool_operations.insert_admitted(1,mounted);
+ app.tools.tool_operations.insert_admitted(1,Box::new(mounted));
  turns
 }
 
@@ -418,11 +437,11 @@ fn publish_ephemeral<P: Send + Sync + 'static, M>(
 /// 🛌️ Retires a publication the store accepted — the same shared law, whose terminal turn owes the
 /// host nothing because nothing rejected it.
 fn retire_accepted(pending:&mut PendingArtifactStorePublication<RetirementApp>,_grant:store::os_store::one_item::ArtifactStoreOneItemGrant){
- pending.begin_close();
+ pending.continue_close();
  for _ in 0..8192{
   if pending.terminal_is_empty(){return;}
   let demand=pending.retirement_demands(512).expect("accepted original quote");
-  pending.close_step(granted(demand)).expect("accepted original four-currency retirement");
+  driven(granted(demand),|effect|pending.close_step(effect)).result.expect("accepted original four-currency retirement");
  }
  panic!("accepted original never reached terminal emptiness");
 }
@@ -479,7 +498,7 @@ async fn mounted_publication_drains_closing_store_without_a_maintenance_turn() {
     assert_eq!(mounted.terminal_fault.is_some(), fixture["faultAfterClose"].as_bool().unwrap());
     assert!(cx.retained_progress().released_bytes > before.released_bytes);
     mounted.stage = semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::Retiring;
-    app.tools.tool_operations.insert_admitted(1, mounted);
+    app.tools.tool_operations.insert_admitted(1, Box::new(mounted));
     close_registered_fixture_app(&mut app, policy, &mut cx).unwrap();
     let fuel = cx.fuel_remaining();
     drop(cx);
@@ -506,7 +525,7 @@ pub fn config_mutation(value: &str) -> TestConfigMutation {
 /// still co-own the root the superseding write displaced.
 #[semio_framework_async_macros::async_test]
 async fn every_publication_lane_retires_a_rejected_authority_without_faulting_each_turn() {
-    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let source_grant=cx.retained_grant();let result=async{
     let fixture = fixture();
     let grant = grant(&fixture);
     let rows = fixture["lanes"].as_array().expect("fixture lanes").clone();
@@ -529,7 +548,7 @@ async fn every_publication_lane_retires_a_rejected_authority_without_faulting_ea
                     .unwrap_or_else(|rejected| panic!("artifact publication admitted: {}", rejected.into_owners().0));
                 semio_plugin_testing_laws::with_authoring_identity!(|identity| app.stores.store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![document_mutation(9)], transaction: None }, &mut identity).await).expect("superseding document write");
                 let mut publication = publication;
-                assert!(receiving_job.receive(crate::app_testing::artifact_app_laws::fixture_mounted_policy().maintenance,|receiving|app.stores.store.advance_apply_batch(&mut publication, grant,receiving)).is_err(), "the superseded document publication is rejected");
+                assert!(receiving_turn(cx,source_grant,|receiving,body|app.stores.store.advance_apply_batch(&mut publication,body,grant,receiving)).0.is_err(), "the superseded document publication is rejected");
                 PendingArtifactStorePublication::Artifact(publication)
             }
             "config" => {
@@ -548,7 +567,7 @@ async fn every_publication_lane_retires_a_rejected_authority_without_faulting_ea
                     .unwrap_or_else(|rejected| panic!("config publication admitted: {}", rejected.into_owners().0));
                 semio_plugin_testing_laws::with_authoring_identity!(|identity| app.stores.config_store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![config_mutation("superseding")], transaction: None }, &mut identity).await).expect("superseding config write");
                 let mut publication = publication;
-                assert!(receiving_job.receive(crate::app_testing::artifact_app_laws::fixture_mounted_policy().maintenance,|receiving|app.stores.config_store.advance_apply_batch(&mut publication, grant,receiving)).is_err(), "the superseded config publication is rejected");
+                assert!(receiving_turn(cx,source_grant,|receiving,body|app.stores.config_store.advance_apply_batch(&mut publication,body,grant,receiving)).0.is_err(), "the superseded config publication is rejected");
                 PendingArtifactStorePublication::Config(publication)
             }
             "draft" => {
@@ -567,7 +586,7 @@ async fn every_publication_lane_retires_a_rejected_authority_without_faulting_ea
                     .unwrap_or_else(|rejected| panic!("draft publication admitted: {}", rejected.into_owners().0));
                 semio_plugin_testing_laws::with_authoring_identity!(|identity| app.stores.draft_store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![config_mutation("superseding")], transaction: None }, &mut identity).await).expect("superseding draft write");
                 let mut publication = publication;
-                assert!(receiving_job.receive(crate::app_testing::artifact_app_laws::fixture_mounted_policy().maintenance,|receiving|app.stores.draft_store.advance_apply_batch(&mut publication, grant,receiving)).is_err(), "the superseded draft publication is rejected");
+                assert!(receiving_turn(cx,source_grant,|receiving,body|app.stores.draft_store.advance_apply_batch(&mut publication,body,grant,receiving)).0.is_err(), "the superseded draft publication is rejected");
                 PendingArtifactStorePublication::Draft(publication)
             }
             "presence" => {
@@ -579,9 +598,9 @@ async fn every_publication_lane_retires_a_rejected_authority_without_faulting_ea
                     .begin_publish_one(operation, generation, ChangePublicationPresence { revision: 1 }.into(), Some(factory.as_ref()), retirement.clone())
                     .unwrap_or_else(|rejected| panic!("presence publication admitted: {}", rejected.into_owners().0));
                 let mut superseding = app.stores.presence_store.begin_publish_one(operation, generation, ChangePublicationPresence { revision: 2 }.into(), Some(factory.as_ref()), retirement).expect("superseding presence publication admitted");
-                publish_ephemeral(&mut superseding, grant, |publication, grant|  receiving_job.receive(semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().maintenance,|receiving|app.stores.presence_store.advance_publish_one(publication, grant,receiving)));
+                publish_ephemeral(&mut superseding, grant, |publication,grant|{let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.presence_store.advance_publish_one(publication,grant,receiving));let advance=advance.map_err(|error|format!("{error:?}"));if let Ok(advance)=&advance{paid(cx,retained,advance)}advance});
                 superseding_owner = Some(PendingArtifactStorePublication::Presence(superseding));
-                assert!(receiving_job.receive(crate::app_testing::artifact_app_laws::fixture_mounted_policy().maintenance,|receiving|app.stores.presence_store.advance_publish_one(&mut publication, grant,receiving)).is_err(), "the superseded presence publication is rejected");
+                assert!(receiving_turn(cx,source_grant,|receiving,_|app.stores.presence_store.advance_publish_one(&mut publication,grant,receiving)).0.is_err(), "the superseded presence publication is rejected");
                 PendingArtifactStorePublication::Presence(publication)
             }
             "transient" => {
@@ -593,9 +612,9 @@ async fn every_publication_lane_retires_a_rejected_authority_without_faulting_ea
                     .begin_publish_one(operation, generation, ChangePublicationTransient { revision: 1 }.into(), Some(factory.as_ref()), retirement.clone())
                     .unwrap_or_else(|rejected| panic!("transient publication admitted: {}", rejected.into_owners().0));
                 let mut superseding = app.stores.transient_store.begin_publish_one(operation, generation, ChangePublicationTransient { revision: 2 }.into(), Some(factory.as_ref()), retirement).expect("superseding transient publication admitted");
-                publish_ephemeral(&mut superseding, grant, |publication, grant|  receiving_job.receive(semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().maintenance,|receiving|app.stores.transient_store.advance_publish_one(publication, grant,receiving)));
+                publish_ephemeral(&mut superseding, grant, |publication,grant|{let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.transient_store.advance_publish_one(publication,grant,receiving));let advance=advance.map_err(|error|format!("{error:?}"));if let Ok(advance)=&advance{paid(cx,retained,advance)}advance});
                 superseding_owner = Some(PendingArtifactStorePublication::Transient(superseding));
-                assert!(receiving_job.receive(crate::app_testing::artifact_app_laws::fixture_mounted_policy().maintenance,|receiving|app.stores.transient_store.advance_publish_one(&mut publication, grant,receiving)).is_err(), "the superseded transient publication is rejected");
+                assert!(receiving_turn(cx,source_grant,|receiving,_|app.stores.transient_store.advance_publish_one(&mut publication,grant,receiving)).0.is_err(), "the superseded transient publication is rejected");
                 PendingArtifactStorePublication::Transient(publication)
             }
             "windowConfig" => {
@@ -645,13 +664,13 @@ async fn every_publication_lane_retires_a_rejected_authority_without_faulting_ea
                 let mut publication = app.stores.window_transient_store.begin(operation, &window_transient_authority, mutation(11)).expect("window transient publication admitted");
                 let mut superseding = app.stores.window_transient_store.begin(operation, &window_transient_authority, mutation(12)).expect("superseding window transient publication admitted");
                 for _ in 0..4_096 {
-                    if matches!(app.stores.window_transient_store.advance(superseding.as_mut(), grant).expect("superseding window transient advances"), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
+                    if matches!({let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.window_transient_store.advance(superseding.as_mut(),grant,receiving));let advance=advance.expect("superseding window transient advances");paid(cx,retained,&advance);advance}, store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
                         assert!(superseding.acknowledge());
                         break;
                     }
                 }
                 superseding_owner = Some(PendingArtifactStorePublication::WindowTransient(superseding));
-                assert!(app.stores.window_transient_store.advance(publication.as_mut(), grant).is_err(), "the superseded window transient publication is rejected");
+                assert!(receiving_turn(cx,source_grant,|receiving,_|app.stores.window_transient_store.advance(publication.as_mut(),grant,receiving)).0.is_err(), "the superseded window transient publication is rejected");
                 PendingArtifactStorePublication::WindowTransient(publication)
             }
             other => panic!("fixture declares an unknown publication lane {other}"),
@@ -673,7 +692,7 @@ async fn every_publication_lane_retires_a_rejected_authority_without_faulting_ea
 /// window-transient emission branch refreshes it before it begins.
 #[semio_framework_async_macros::async_test]
 async fn window_transient_re_begin_needs_the_refreshed_live_generation() {
-    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let source_grant=cx.retained_grant();let result=async{
     let fixture = fixture();
     let grant = grant(&fixture);
     let expected = fixture["windowTransientReBegin"].clone();
@@ -689,19 +708,19 @@ async fn window_transient_re_begin_needs_the_refreshed_live_generation() {
     let mut rejected = app.stores.window_transient_store.begin(operation, &authority, mutation(expected["capturedRevision"].as_u64().expect("captured revision"))).expect("captured authority admits its first publication");
     let mut superseding = app.stores.window_transient_store.begin(operation, &authority, mutation(expected["supersedingRevision"].as_u64().expect("superseding revision"))).expect("superseding publication admitted");
     for _ in 0..4_096 {
-        if matches!(app.stores.window_transient_store.advance(superseding.as_mut(), grant).expect("superseding window transient advances"), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
+        if matches!({let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.window_transient_store.advance(superseding.as_mut(),grant,receiving));let advance=advance.expect("superseding window transient advances");paid(cx,retained,&advance);advance}, store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
             assert!(superseding.acknowledge());
             break;
         }
     }
     superseding.begin_close();
     for _ in 0..4_096 {
-        if matches!(superseding.close_step(grant.retained_grant()).expect("superseding window transient retires"),semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
+        if matches!(driven(grant.retained_grant(),|effect|superseding.close_step(grant.retained_grant().maximum_copy_bytes,effect)).result.expect("superseding window transient retires"),semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
             break;
         }
     }
     assert!(superseding.terminal_is_empty());
-    assert!(app.stores.window_transient_store.advance(rejected.as_mut(), grant).is_err());
+    assert!(receiving_turn(cx,source_grant,|receiving,_|app.stores.window_transient_store.advance(rejected.as_mut(),grant,receiving)).0.is_err());
 
     let mut pending = PendingArtifactStorePublication::<RetirementApp>::WindowTransient(rejected);
     let row = fixture["lanes"].as_array().expect("fixture lanes").iter().find(|row| row["id"] == "windowTransient").expect("window transient row").clone();
@@ -715,7 +734,7 @@ async fn window_transient_re_begin_needs_the_refreshed_live_generation() {
     for _ in 0..4096 {
         let demand=app.stores.window_transient_store.refresh_demands(&authority,512).expect("original refresh demand");
         let turn=granted(demand);
-        let step=app.stores.window_transient_store.refresh(&mut authority,turn).expect("window transient authority refreshes onto the live generation");
+        let step=funded(turn,|effect|app.stores.window_transient_store.refresh(&mut authority,effect)).0.expect("window transient authority refreshes onto the live generation");
         let progress=match step { semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Pending(progress)=>progress, semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(progress)=>{refreshed=true;progress} };
         assert!(progress.fits(turn));
         if refreshed {break;}
@@ -725,14 +744,14 @@ async fn window_transient_re_begin_needs_the_refreshed_live_generation() {
     let mut re_begun = app.stores.window_transient_store.begin(operation, &authority, mutation(expected["reBeginRevision"].as_u64().expect("re-begin revision"))).expect("refreshed authority admits a new publication");
     assert!(expected["refreshedAuthorityBeginAccepted"].as_bool().expect("refreshed begin expectation"));
     for _ in 0..4_096 {
-        if matches!(app.stores.window_transient_store.advance(re_begun.as_mut(), grant).expect("re-begun window transient advances"), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
+        if matches!({let(advance,retained)=receiving_turn(cx,source_grant,|receiving,_|app.stores.window_transient_store.advance(re_begun.as_mut(),grant,receiving));let advance=advance.expect("re-begun window transient advances");paid(cx,retained,&advance);advance}, store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
             assert!(re_begun.acknowledge());
             break;
         }
     }
     re_begun.begin_close();
     for _ in 0..4_096 {
-        if matches!(re_begun.close_step(grant.retained_grant()).expect("re-begun window transient retires"),semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
+        if matches!(driven(grant.retained_grant(),|effect|re_begun.close_step(grant.retained_grant().maximum_copy_bytes,effect)).result.expect("re-begun window transient retires"),semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
             break;
         }
     }
@@ -750,7 +769,7 @@ async fn window_transient_re_begin_needs_the_refreshed_live_generation() {
 /// (the refusal used to consume the mutation, and the retry then completed without it).
 #[semio_framework_async_macros::async_test]
 async fn a_refused_window_transient_emission_keeps_its_mutation_and_faults() {
-    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let source_grant=cx.retained_grant();let result=async{
     let mut app = semio_plugin_testing_laws::artifact_app_laws::new_app::<RetirementApp>(protocol::ActorId("fixture".into()), semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
     let authority = app.stores.window_transient_store.capture(Some(&retirement_view())).expect("window transient capture").expect("registered window transient owner");
     let generation = authority.generation;
@@ -792,7 +811,7 @@ async fn a_refused_window_transient_emission_keeps_its_mutation_and_faults() {
         owned_child_group: None,
         owned_child_committed: false,
         owned_child_result_pending: false,
-        captured_child_content: Some(Arc::new(semio_plugin_decl_views::child_view::ChildContentView::EMPTY)),
+        captured_child_content: Some(semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage::from_cold(semio_plugin_decl_views::child_view::ChildContentView::EMPTY)),
         captured_child_content_generation: 0,
         page_publication:semio_plugin_retained_command_operation::typed_operation::MountedPagePublication::new(),result_page:None, diagnostics:None,
         result_page_presented: false,
@@ -825,7 +844,7 @@ async fn a_refused_window_transient_emission_keeps_its_mutation_and_faults() {
         assert!(mounted.pending_artifact_publication.is_none() && mounted.result_page.is_none(), "attempt {attempt}: nothing was published or answered");
     }
     assert_eq!(app.stores.window_transient_store.capture(Some(&retirement_view())).expect("capture").expect("owner").generation, generation, "the window transient never moved");
-    app.tools.tool_operations.insert_admitted(operation.operation.0,mounted);
+    app.tools.tool_operations.insert_admitted(operation.operation.0,Box::new(mounted));
     close_registered_fixture_app(&mut app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),cx).expect("original fixture terminal close");
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original caller paid terminal retirement");result

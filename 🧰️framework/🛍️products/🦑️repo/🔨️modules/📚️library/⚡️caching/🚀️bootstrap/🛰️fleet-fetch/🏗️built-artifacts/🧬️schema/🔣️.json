@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.bootstrap/BuiltArtifactsV1",
+  "title": "Fleet-shared built artifacts: what one machine compiled is restored by every other machine of the same class, keyed by the content of its source closure",
+  "description": "A built artifact (the native repo binary, the output members of a release job) is a function of the content of its source closure and the identity of the toolchain that built it, never of the machine, the checkout path or the clock. The record is a fleet setup output (signed, verified by block digest and per-file fingerprint, placed by rename); this schema adds the manifest that travels with it and that every machine verifies after a restore: the kind, the name, the source closure, the toolchain identity and the digest and size of every artifact.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "manifestName": "built-artifacts.json",
+        "maximumManifestBytes": 65536,
+        "taskPrefix": "built",
+        "nodeTaskPrefix": "release-node",
+        "kinds": {
+          "native-repo": "host",
+          "release-node": "host"
+        }
+      }
+    },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "name",
+        "sourceClosure",
+        "identity",
+        "artifacts"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "enum": [
+            "native-repo",
+            "release-node"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceClosure": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "identity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256",
+              "bytes"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "$ref": "#/definitions/Sha256"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "Texts": {
+      "const": {
+        "present": {
+          "en": "[built] {name}: already here for source closure {closure}",
+          "de": "[built] {name}: für Quellhülle {closure} bereits vorhanden"
+        },
+        "mismatch": {
+          "en": "built artifacts of {name} do not match their manifest: {reason}",
+          "de": "Die gebauten Artefakte von {name} passen nicht zu ihrem Manifest: {reason}"
+        }
+      }
+    }
+  }
+}

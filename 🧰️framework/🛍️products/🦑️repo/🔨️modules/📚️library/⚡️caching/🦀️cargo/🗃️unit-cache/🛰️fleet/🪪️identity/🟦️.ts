@@ -6,6 +6,7 @@ import {mkdirSync,readFileSync,realpathSync,renameSync,statSync,writeFileSync} f
 import {randomBytes} from "node:crypto";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {canonicalMetadataV1,sha256V1,unitKeyComponentsV1,unitKeyV1,UNIT_CACHE_POLICY_V1,type RustcUnitV1} from "../../🔏️key/🟦️.ts";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored fleet-tier policy: timeouts, breaker windows, claim and upload limits, tokens and state layout.
  * @see ../🧬️schema/🔣️.json */
@@ -29,7 +30,7 @@ export function compilerReleaseV1(root:string,inner:readonly string[],environmen
  try{if(pinned!==""||Date.now()-statSync(memo).mtimeMs<60000)text=readFileSync(memo,"utf8");}catch{}
  if(text===undefined||!text.includes("host: ")){
   const probe=spawnSync(inner[0]!,[...inner.slice(1),"-vV"],{windowsHide:true,encoding:"utf8",env:environment as NodeJS.ProcessEnv});
-  if(probe.status!==0||!probe.stdout.includes("host: "))throw Error("Compiler identity probe failed");
+  if(probe.status!==0||!probe.stdout.includes("host: "))throw refuseCachingV1("failed","cargo.compiler-identity-probe-failed");
   text=probe.stdout;
   try{mkdirSync(directory,{recursive:true});const temporary=memo+"."+randomBytes(3).toString("hex");writeFileSync(temporary,text);renameSync(temporary,memo);}catch{}
  }

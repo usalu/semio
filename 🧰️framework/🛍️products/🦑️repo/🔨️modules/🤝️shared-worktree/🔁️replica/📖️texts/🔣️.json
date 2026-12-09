@@ -66,6 +66,10 @@
       "en": "The manifest lost trust {seconds} s ago ({kind}); build tools check every file themselves until the next sweeps have verified it.",
       "de": "Das Manifest verlor das Vertrauen vor {seconds} s ({kind}); Build-Werkzeuge prüfen jede Datei selbst, bis die nächsten Durchläufe es verifiziert haben."
     },
+    "status.health.finding": {
+      "en": "Waiting for you ({kind}, {origin}, {count}): run `repo replica confirm` (own deletes) or `repo replica confirm --origin={origin}` (quarantined peer deletes); see health.json for the full sentence.",
+      "de": "Wartet auf Sie ({kind}, {origin}, {count}): `repo replica confirm` (eigene Löschungen) oder `repo replica confirm --origin={origin}` (unter Quarantäne gestellte Löschungen eines Peers) ausführen; der volle Satz steht in health.json."
+    },
     "status.health.failure": {
       "en": "Recurring failures of kind {kind}: {count} times, last {seconds} s ago.",
       "de": "Wiederkehrende Fehler der Art {kind}: {count} Mal, zuletzt vor {seconds} s."
@@ -346,6 +350,26 @@
       "en": "  warning: {origin} cannot read {detail} blob(s) of the store (missing or damaged) and has asked the fleet to put them back",
       "de": "  Warnung: {origin} kann {detail} Blob(s) des Stores nicht lesen (fehlend oder beschädigt) und hat das Fleet gebeten, sie wiederherzustellen"
     },
+    "fleet.warning.disk-short": {
+      "en": "  warning: {origin} is not writing new files from the store (disk short, {detail} waits in the last minutes); its tree is falling behind until the volume has free space again",
+      "de": "  Warnung: {origin} schreibt keine neuen Dateien aus dem Store (Platte knapp, {detail} Wartevorgänge in den letzten Minuten); der Baum bleibt zurück, bis das Volume wieder Platz hat"
+    },
+    "fleet.warning.apply-stalled": {
+      "en": "  warning: {origin} stopped applying the events of its peers (no progress of its cursors for a long time while the heads moved, {detail} report(s)); the daemon wrote origins/{origin}/apply-stall.json with the await it stood in and restarted",
+      "de": "  Warnung: {origin} hat aufgehört, die Ereignisse seiner Peers anzuwenden (lange kein Fortschritt der Cursor, während die Köpfe vorrückten, {detail} Meldung(en)); der Daemon schrieb origins/{origin}/apply-stall.json mit dem Await, in dem er stand, und startete neu"
+    },
+    "fleet.warning.storagekit-wedged": {
+      "en": "  warning: {origin} cannot attach disk images through diskutil: the StorageKit daemon (storagekitd) did not answer for {detail} probe(s); UDRW images attach through hdiutil, ASIF images (the overlay) cannot until an admin runs `sudo killall storagekitd` or reboots the machine",
+      "de": "  Warnung: {origin} kann Disk-Images nicht über diskutil anhängen: der StorageKit-Daemon (storagekitd) antwortete bei {detail} Sonde(n) nicht; UDRW-Images hängen über hdiutil an, ASIF-Images (das Overlay) erst, wenn ein Admin `sudo killall storagekitd` ausführt oder den Rechner neu startet"
+    },
+    "status.disk.short": {
+      "en": "APPLY BLOCKED: only {free} free on the volume, {reserve} must stay free; {waiting} incoming files wait (changes of existing files and deletions still apply) and are written by themselves once the volume has {reserve} free.",
+      "de": "ANWENDEN BLOCKIERT: nur {free} frei auf dem Volume, {reserve} müssen frei bleiben; {waiting} eingehende Dateien warten (Änderungen vorhandener Dateien und Löschungen laufen weiter) und werden von selbst geschrieben, sobald das Volume {reserve} frei hat."
+    },
+    "status.disk.ok": {
+      "en": "Disk for incoming files: {free} free, reserve {reserve}.",
+      "de": "Platte für eingehende Dateien: {free} frei, Reserve {reserve}."
+    },
     "fleet.ok": {
       "en": "All {origins} origins with sync on are fresh (within {fresh} s) and identical at common points of the event history (checkpoints no older than {fresh} s), or settled and identical now.",
       "de": "Alle {origins} Ursprünge mit Sync sind frisch (innerhalb von {fresh} s) und an gemeinsamen Punkten der Ereignishistorie identisch (Prüfpunkte nicht älter als {fresh} s), oder jetzt abgeglichen und identisch."
@@ -425,6 +449,14 @@
     "status.daemon.busy": {
       "en": "Daemon: busy, the event loop has not answered for {seconds} s",
       "de": "Daemon: beschäftigt, die Ereignisschleife antwortet seit {seconds} s nicht"
+    },
+    "status.daemon.memory": {
+      "en": "Memory: footprint {footprint} MB, resident {resident} MB, heap {heap} MB, budget {budget} MB",
+      "de": "Speicher: Footprint {footprint} MB, resident {resident} MB, Heap {heap} MB, Budget {budget} MB"
+    },
+    "status.daemon.memory.over": {
+      "en": "Memory: footprint {footprint} MB is over the budget of {budget} MB (resident {resident} MB, heap {heap} MB)",
+      "de": "Speicher: Footprint {footprint} MB liegt über dem Budget von {budget} MB (resident {resident} MB, Heap {heap} MB)"
     },
     "status.code.fallback": {
       "en": "Code: fallback, running {source} ({phase}) until the code of the worktree starts again",
@@ -510,9 +542,13 @@
       "en": "{path} was edited here while newer fleet content arrived; both changes were merged and the merge publishes as a local edit (the local bytes before the merge are in .cache/f/{lost}).",
       "de": "{path} wurde hier bearbeitet, während neuerer Inhalt der Flotte eintraf; beide Änderungen wurden zusammengeführt, das Ergebnis wird als lokale Änderung veröffentlicht (die lokalen Bytes vor dem Zusammenführen liegen in .cache/f/{lost})."
     },
-    "event.stale-base": {
-      "en": "{path} was edited here on a view that lacked newer fleet content ({seconds} s after it was published); the fleet content stays and the local bytes are in .cache/f/lost.",
-      "de": "{path} wurde hier auf einer Sicht ohne den neueren Inhalt der Flotte bearbeitet ({seconds} s nach dessen Veröffentlichung); der Flotteninhalt bleibt, die lokalen Bytes liegen in .cache/f/lost."
+    "event.fence-open": {
+      "en": "More than {count} events of other origins are unread: local edits publish without waiting for them and are reconciled when they are applied (the older fleet content goes to lost, never over the edit).",
+      "de": "Mehr als {count} Ereignisse anderer Ursprünge sind ungelesen: lokale Änderungen werden ohne Warten darauf veröffentlicht und beim Anwenden abgeglichen (der ältere Inhalt der Flotte landet in lost, nie über der Änderung)."
+    },
+    "event.held-back": {
+      "en": "{path} was edited here and cannot be merged with the content that {winner} published; the local edit stays and publishes on top, the other content is in .cache/f/{lost} and in the conflict ledger.",
+      "de": "{path} wurde hier bearbeitet und lässt sich nicht mit dem Inhalt von {winner} zusammenführen; die lokale Änderung bleibt und wird obenauf veröffentlicht, der andere Inhalt liegt in .cache/f/{lost} und im Konfliktbuch."
     },
     "event.drift": {
       "en": "This machine differs from the settled fleet in {fields} (check {attempt}); it repairs its state from the store.",

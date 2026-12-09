@@ -31,6 +31,6 @@ test("captured selection validates and observer concurrency respects the declare
   expect(receipt.selection).toEqual(fixture.receipt.selection);
   const observer={maximumFiles:1,pendingBatches:schema.definitions.VerificationPolicy.const.maximumPendingBatches,read:async()=>undefined};
   expect((await verifyCheckoutSnapshotV1(snapshot.root,{fileObserver:observer})).ok).toBe(true);
-  await expect(verifyCheckoutSnapshotV1(snapshot.root,{fileObserver:{...observer,pendingBatches:observer.pendingBatches+1}})).rejects.toThrow("Bounded checkout byte observation");
+  await expect(verifyCheckoutSnapshotV1(snapshot.root,{fileObserver:{...observer,pendingBatches:observer.pendingBatches+1}})).rejects.toThrow("bounded-checkout-byte-observation-required");
  }finally{rmSync(scratch,{recursive:true,force:true});}
 });

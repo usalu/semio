@@ -21,7 +21,6 @@ test("native chart representation definitions belong to IO according to the neut
   for(const path of ownership.semanticOwners){const source=readFileSync(resolve(root,path),"utf8"),ast=parser.parse(source)!;expect(ast.rootNode.hasError()).toBe(false);const visit=(node:Parser.SyntaxNode):void=>{if(node.type==="attribute_item")expect(node.text).not.toMatch(/\b(?:ToValue|FromValue|DslRecord|value_codec|record_binding)\b|#\[\s*(?:value|dsl)\s*\(/);if(node.type==="impl_item")expect(node.childForFieldName("trait")?.text??"").not.toMatch(/(?:ToValue|FromValue|DslRecord)$/);for(const child of node.namedChildren)visit(child);};visit(ast.rootNode);ast.delete();checked++;}
   for(const row of ownership.representationOwners){const source=readFileSync(resolve(root,row.path),"utf8"),ast=parser.parse(source)!;expect(ast.rootNode.hasError()).toBe(false);for(const type of row.types)expect(source).toMatch(new RegExp("(?:for\\s+|struct\\s+)"+type+"\\b"));if(row.record)expect(source).toMatch(/record_binding!\s*\{/);ast.delete();checked++;}
  }finally{parser.delete();}
- await import("../../🚪️io/🧪️tests/🏛️ownership/🟦️.ts");
 });
 
 function specification(rows:readonly VizRow[]):VizChartSpecification{return{width:100,height:80,language:"en",margin:{left:0,right:0,top:0,bottom:0},tables:[{name:"data",columns:[...new Set(rows.flatMap(Object.keys))],rows}],layers:[]};}

@@ -46,12 +46,12 @@ async fn documentless_app_identity_abi_returns_authoritative_null_without_revisi
     assert_eq!(encoded.front_page().unwrap().as_slice(), expected_command);
     let mut command = Some((seq, semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Encoded(encoded)));
     let mut frames = Vec::new();
+    let mut state = semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty();
     for turn in 0..128 {
         let mut output = semio_plugin_runtime_exchange::exch_plugin_exchange::plugin_exchange(
-            &runtime, instance_id, command.take(), &mut identity, &mut context).await.unwrap();
+            &runtime, instance_id, &mut command, &mut state, &mut identity, &mut context).await.unwrap();
         frames.append(&mut output.frames);
-        command = output.retry_command.take();
-        if command.is_none() { break; }
+        if command.is_none() && !frames.is_empty() { break; }
         assert!(turn < 127, "identity command must finish its bounded ingress");
     }
     let expected_frame: Vec<u8> = serde_json::from_value(row["frameBytes"].clone()).unwrap();

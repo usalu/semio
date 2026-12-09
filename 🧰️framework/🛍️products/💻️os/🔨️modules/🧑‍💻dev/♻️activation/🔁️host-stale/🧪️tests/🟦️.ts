@@ -18,9 +18,25 @@ test("only the exact stale host is retried and refreshed before activation",asyn
  let attempts=0,refreshes=0;await expect(retryHostActivationV1("space",async()=>{attempts++;throw hostStaleActivationV1({pluginId:"space",kind:"stale"},"space","/fixture/space");},async()=>{refreshes++;},{sleep:async()=>{},onRetry:()=>{}})).rejects.toThrow();expect(attempts).toBe(churnProtocolV1().profiles.build.maximumAttempts);expect(refreshes).toBe(attempts-1);
 });
 
+test("serve-existing reports stale publication once and preserves real file churn",async()=>{
+ const api=await import("../🟦️.ts"),{isConcurrentEditV1}=await import("../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts");
+ const db=new Database(":memory:");
+ try{
+  for(const row of fixture.serveExisting){
+   const source=row.cause==="stale-host"?api.hostStaleActivationV1({pluginId:"cad",kind:"stale",detail:"first changed: engine.rs"},"cad","/fixture/cad"):row.cause==="changed-file"?concurrentEditV1("bytes","/fixture/catalog","changed","build"):Error("ordinary");
+   const error=api.serveExistingHostActivationErrorV1(source);
+   const oracle=db.query("select ?='changed-file' as retry").get(row.cause) as {retry:number};
+   expect(isConcurrentEditV1(error)).toBe(Boolean(oracle.retry));
+   expect(isConcurrentEditV1(error)).toBe(row.retry);
+   if(row.cause==="stale-host")expect(error).toHaveProperty("message","Host component cad is stale — first changed: engine.rs");
+   else expect(error).toBe(source);
+  }
+ }finally{db.close();}
+});
+
 test("actual root and activation wire the stale host guard before publication",()=>{
  const activation=readFileSync(resolve(import.meta.dir,"../../🏃️execution/🟦️.ts"),"utf8"),root=readFileSync(resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts"),"utf8");
- expect(activation).toContain('host?.kind === "stale"');expect(activation.indexOf("throw hostStaleActivationV1")).toBeLessThan(activation.indexOf("await collectActivationArtifactsV1"));expect(root).toContain("withContainedScriptInvocationV1(invocation");expect(root).toContain("new Set([hostId])");expect(root).toContain("retryHostActivationV1(hostId");
+ expect(activation).toContain('host?.kind === "stale"');expect(activation.indexOf("throw hostStaleActivationV1")).toBeLessThan(activation.indexOf("await collectActivationArtifactsV1"));expect(root).toContain("withContainedScriptInvocationV1(invocation");expect(root).toContain("new Set([hostId])");expect(root).toContain("retryHostActivationV1(hostId");expect(root).toContain("throw serveExistingHostActivationErrorV1(outcome.error)");
  for(const [name,text] of [["activation",activation],["root",root]])expect((ts.createSourceFile(name!,text!,ts.ScriptTarget.Latest,true) as ts.SourceFile&{parseDiagnostics:readonly ts.Diagnostic[]}).parseDiagnostics).toHaveLength(0);
 });
 

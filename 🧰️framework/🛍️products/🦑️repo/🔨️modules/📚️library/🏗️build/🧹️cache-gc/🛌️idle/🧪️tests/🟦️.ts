@@ -6,9 +6,21 @@ import {join} from "node:path";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import {acquireResourceLease} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {createNativeImageDarwinReclaimPortV1,reclaimNativeImageV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
-import {compactOnIdleV1,planIdleCompactionV1,retireOversizeImagesV1,runIdleCacheCollectionV1,type IdleCompactionPortsV1,type OversizeRetirementPortsV1} from "../🟦️.ts";
+import {cacheImageRetirementModeV1,compactOnIdleV1,planIdleCompactionV1,retireOversizeImagesV1,runIdleCacheCollectionV1,type IdleCompactionPortsV1,type OversizeRetirementPortsV1} from "../🟦️.ts";
 
 import idleCollectionCases from "./🔣️idle-run.json" with {type:"json"};
+import retirementModes from "./🔣️retirement-mode.json" with {type:"json"};
+
+test("background selected collections do not queue image retirement",async()=>{
+ const oracle=spawnSync("python3",["-I","-c","import json,sqlite3,sys; db=sqlite3.connect(':memory:'); print(json.dumps([db.execute(\"select case when ? or ?='1' then 'idle' else 'foreground' end\",(r['idle'],r['background'])).fetchone()[0] for r in json.load(sys.stdin)]))"],{input:JSON.stringify(retirementModes),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(retirementModes.map(row=>row.mode));
+ for(const row of retirementModes){
+  const mode=cacheImageRetirementModeV1(row.idle,row.background??undefined),waits:number[]=[];
+  expect(mode).toBe(row.mode);
+  await retireOversizeImagesV1({partitions:["rust"],mode,ports:{oversize:()=>true,pressureDrain:()=>180000,dismantle:async(_partition,wait)=>{waits.push(wait);return"done";},regrow:async(_partition,wait)=>{waits.push(wait);return"retired";}}});
+  expect(waits).toEqual(mode==="idle"?[0,0]:[180000,180000]);
+ }
+});
 
 const HOUR=3600000;
 test("the plan equals the independent Python model on every combination",()=>{

@@ -5,6 +5,7 @@ import{homedir}from"node:os";
 import{dirname,isAbsolute,join,resolve}from"node:path";
 import{runtimeKeyV1}from"../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import authorizerSchema from"../🧬️schema/🔣️.json"with{type:"json"};
+import{currentNxAuthorizerReadSessionV1}from"../🔒️read-session/🟦️.ts";
 
 /** 👁️ One filesystem fact a capture depended on beyond the bytes of its files: a path that was absent, the entries of a data directory it listed, or a package it resolved. */
 export type NxAuthorizerObservationV1=
@@ -31,7 +32,7 @@ export interface NxAuthorizerMemoV1{
 export const NX_AUTHORIZER_MEMO_VARIABLE_V1="SEMIO_REPO_SOURCE_MEMO";
 const MEMO_POLICY=authorizerSchema.$defs.MemoPolicy.const,MAXIMUM_FILE_BYTES=BigInt(MEMO_POLICY.maximumFileBytes),CONCURRENCY=MEMO_POLICY.concurrency;
 /** 🪪️ The files, relative to this module, whose bytes decide what a capture contains. */
-export const NX_AUTHORIZER_MEMO_IMPLEMENTATION_FILES_V1=Object.freeze(["../🟦️.ts","../🧬️schema/🔣️.json","../🧭️sites/🟦️.ts","../🧭️sites/🧬️schema/🔣️.json","../📦️workspace/🟦️.ts","./🟦️.ts"] as const);
+export const NX_AUTHORIZER_MEMO_IMPLEMENTATION_FILES_V1=Object.freeze(["../🟦️.ts","../🧬️schema/🔣️.json","../🧭️sites/🟦️.ts","../🧭️sites/🧬️schema/🔣️.json","../📦️workspace/🟦️.ts","../🔒️read-session/🟦️.ts","./🟦️.ts"] as const);
 let implementation:string|undefined;
 
 /** 🧬️ Identifies the code that decides what a capture contains - the capture, its import-site reader, its workspace resolver, this memo - and the runtime that scans imports, so a memo is never served by an implementation other than the one that wrote it. */
@@ -78,6 +79,13 @@ async function pool<T>(items:readonly T[],work:(item:T)=>Promise<boolean>,signal
 
 /** 📖️ Reads one regular, single-link file once without following a link and answers its bytes only when they are the remembered bytes and stayed unchanged while they were read. */
 async function readRememberedV1(absolute:string,sha256:string):Promise<Uint8Array|undefined>{
+ const session=currentNxAuthorizerReadSessionV1(),held=session?.files.get(absolute);
+ if(held!==undefined){try{const bytes=await held;return digestOf(bytes)===sha256?bytes:undefined;}catch{return undefined;}}
+ const bytes=await readRememberedLiveV1(absolute,sha256);
+ if(bytes!==undefined&&session!==undefined&&!session.files.has(absolute))session.files.set(absolute,Promise.resolve(bytes));
+ return bytes;
+}
+async function readRememberedLiveV1(absolute:string,sha256:string):Promise<Uint8Array|undefined>{
  let handle;
  try{handle=await open(absolute,constants.O_RDONLY|(constants.O_NOFOLLOW??0));}catch{return undefined;}
  try{
@@ -92,17 +100,23 @@ async function readRememberedV1(absolute:string,sha256:string):Promise<Uint8Arra
 }
 
 async function absentV1(absolute:string):Promise<boolean>{
- try{await lstat(absolute);return false;}catch(error){const code=(error as NodeJS.ErrnoException).code;return code==="ENOENT"||code==="ENOTDIR";}
+ const session=currentNxAuthorizerReadSessionV1(),known=session?.kinds.get(absolute)??(session?.listings.get(absolute)?.absent===true?"absent":undefined);
+ if(known!==undefined)return known==="absent";
+ try{await lstat(absolute);return false;}catch(error){const code=(error as NodeJS.ErrnoException).code;const absent=code==="ENOENT"||code==="ENOTDIR";if(absent&&session!==undefined&&!session.kinds.has(absolute))session.kinds.set(absolute,"absent");return absent;}
 }
 
 async function listedV1(absolute:string,entries:readonly(readonly[string,"d"|"f"])[]):Promise<boolean>{
+ const session=currentNxAuthorizerReadSessionV1(),held=session?.listings.get(absolute);
+ if(held!==undefined)return held.absent!==true&&held.rows.length===entries.length&&[...held.rows].sort((a,b)=>Buffer.compare(Buffer.from(a.name),Buffer.from(b.name))).every((row,index)=>row.name===entries[index]![0]&&(row.directory?"d":"f")===entries[index]![1]);
  try{
   const facts=await lstat(absolute);
   if(!facts.isDirectory()||facts.isSymbolicLink())return false;
   const rows=await readdir(absolute,{withFileTypes:true}),seen:(readonly[string,"d"|"f"])[]=[];
   for(const row of rows){if(row.isSymbolicLink())return false;if(row.isDirectory())seen.push([row.name,"d"]);else if(row.isFile())seen.push([row.name,"f"]);else return false;}
   seen.sort((a,b)=>Buffer.compare(Buffer.from(a[0]),Buffer.from(b[0])));
-  return seen.length===entries.length&&seen.every((row,index)=>row[0]===entries[index]![0]&&row[1]===entries[index]![1]);
+  const holds=seen.length===entries.length&&seen.every((row,index)=>row[0]===entries[index]![0]&&row[1]===entries[index]![1]);
+  if(holds&&session!==undefined&&!session.listings.has(absolute)){const kept:{name:string;directory:boolean;size:bigint}[]=[];for(const[name,kind] of seen)kept.push({name,directory:kind==="d",size:kind==="f"&&name.endsWith(".json")?(await lstat(join(absolute,name),{bigint:true})).size:0n});if(!session.listings.has(absolute))session.listings.set(absolute,{rows:kept});}
+  return holds;
  }catch{return false;}
 }
 
@@ -155,12 +169,13 @@ export async function readNxAuthorizerMemoV1(file:string):Promise<NxAuthorizerMe
  }catch{return undefined;}
 }
 
-/** 📤️ Stores a memo atomically with owner-only permissions; a failure to store costs only the next capture and is never an error. */
+/** 📤️ Stores a memo atomically (written and flushed to a temporary file, then renamed, so a crash leaves the old memo or none, never a torn one) with owner-only permissions; a failure to store costs only the next capture and is never an error. */
 export async function writeNxAuthorizerMemoV1(file:string,memo:NxAuthorizerMemoV1):Promise<void>{
  const temporary=file+"."+process.pid+"."+Date.now()+".tmp";
  try{
   await mkdir(dirname(file),{recursive:true,mode:0o700});
-  await writeFile(temporary,JSON.stringify(memo),{mode:0o600});
+  const handle=await open(temporary,"w",0o600);
+  try{await handle.writeFile(JSON.stringify(memo));await handle.sync();}finally{await handle.close();}
   await rename(temporary,file);
  }catch{try{await rm(temporary,{force:true});}catch{}}
 }

@@ -56,3 +56,19 @@ pub fn with_effect<R>(grant:RetainedCloneGrant,maximum:u64,actual:&mut Option<us
 pub fn settled<T,E>(poll:RetainedWorkPoll<T,E>)->RetainedWorkOutcome<T,E>{match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{..}=>panic!("original fixture turn stayed pending")}}
 /// 🪢️ Runs one operation inside one actual original effect and discards the performed-work receipt.
 pub fn fx<R>(grant:RetainedCloneGrant,operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{with_effect(grant,1<<20,&mut None,operation).0}
+
+/// 🪢️ Drives one `close_step(body, effect)` poll of `$recv` inside one original effect funded by `$grant` and settles it.
+#[macro_export]
+macro_rules! close_turn{($recv:expr,$grant:expr)=>{$crate::poll_turn!($recv,close_step,$grant)}}
+
+/// 🪢️ Drives one `step(body, effect)` poll of `$recv` inside one original effect funded by `$grant` and settles it.
+#[macro_export]
+macro_rules! step_turn{($recv:expr,$grant:expr)=>{$crate::poll_turn!($recv,step,$grant)}}
+
+/// 🪢️ Drives one `$recv.$method(body, effect)` poll inside one original effect funded by `$grant` and settles it.
+#[macro_export]
+macro_rules! poll_turn{($recv:expr,$method:ident,$grant:expr)=>{{let grant:$crate::RetainedCloneGrant=$grant;$crate::testing::settled($crate::testing::fx(grant,|effect|$recv.$method(grant.maximum_copy_bytes,effect)))}}}
+
+/// 🪢️ Drives one `$call($first, body, effect)` poll inside one original effect funded by `$grant` and settles it.
+#[macro_export]
+macro_rules! poll_fn{($call:path,$first:expr,$grant:expr)=>{{let grant:$crate::RetainedCloneGrant=$grant;$crate::testing::settled($crate::testing::fx(grant,|effect|$call($first,grant.maximum_copy_bytes,effect)))}}}

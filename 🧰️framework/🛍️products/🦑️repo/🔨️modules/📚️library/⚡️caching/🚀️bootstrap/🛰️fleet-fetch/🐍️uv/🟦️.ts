@@ -11,6 +11,7 @@ import {blobPathOf,extractFleetPackUnitsV1,packFleetUnitV1,placeBlobV1,planFleet
 import {createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1} from "../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {setupClassV1,setupHostV1,setupTextV1,type SetupHostV1} from "../🧰️setup/🟦️.ts";
 import {claimFleetWorkV1,type WorkClaimV1} from "../🎟️work-claim/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🐍️ One wheel the lock pins: its normalized name, the cache stem (`<version>-<tags>`) and the SHA-256 the lock records. */
 export type FleetUvWheelV1=Readonly<{name:string;stem:string;sha256:string}>;
@@ -20,7 +21,7 @@ type UvIndexV1=Readonly<{version:1;directories:readonly string[];links:readonly 
 /** 📣️ A progress or outcome event of a seed or a restore. */
 export type FleetUvEventV1=Readonly<{stage:"publish"|"restore"|"skip";detail:string;bytes?:number}>;
 
-const guard=(definition:"UvManifest"|"UvIndex",value:unknown):void=>{const errors=validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema);if(errors.length)throw Error(`Closed ${definition} required: ${errors[0]}`);};
+const guard=(definition:"UvManifest"|"UvIndex",value:unknown):void=>{const errors=validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema);if(errors.length)throw refuseCachingV1("invalid","bootstrap.closed-required",{definition:String(definition),errors:String(errors[0])});};
 /** 🏷️ The file a seed is stored under: the digest of the lock and the host class, because the wheels a cache holds carry the tags of the platform that fetched them (a seed of Linux must never replace the seed of macOS). */
 export const fleetUvManifestNameV1=(lockSha256:string,host:SetupHostV1=setupHostV1()):string=>`${policy.uvManifestPrefix}${lockSha256}-${setupClassV1("host",host)?.tag??"unclassified"}${policy.installManifestSuffix}`;
 const directoryOf=(context:FleetFetchContextV1):string|undefined=>context.storeRoot===undefined?undefined:join(context.storeRoot,...policy.uvDirectory);

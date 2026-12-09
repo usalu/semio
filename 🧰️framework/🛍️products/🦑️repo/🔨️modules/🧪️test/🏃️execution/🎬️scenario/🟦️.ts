@@ -9,7 +9,7 @@ import { scriptInvocationEnvironment,requireIssuedResourceControlInvocationV1,wi
 import type { ResourceLeaseControl } from "@semio-tech/process/leases";
 import { captureOwnedCommandResultV1 } from "@semio-tech/process/owned-execution";
 import { rmSync, writeFileSync } from "node:fs";
-import { launchRepositoryCargoV1, readRepositoryCargoLaunchV1 } from "@semio-tech/repo-lib/cargo";
+import { holdNativeCargoWordsV1 } from "../../../../../../🔨️modules/🏃️process/🧪️testing/🦀️cargo/🛤️native/🟦️.ts";
 import { readBuildMode } from "@semio-tech/process/build-mode";
 import { requireNativeStoragePathV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 
@@ -42,16 +42,16 @@ export async function executeOne(repoRoot: string, discovered: DiscoveredCase, l
     probe = await capture(host.command, phaseControl);
   } else {
     const mode = readBuildMode("buildMode" in invocation.capabilities ? invocation.capabilities.buildMode : environment.SEMIO_BUILD_MODE);
-    const request = readRepositoryCargoLaunchV1(["--store=shared", `--configuration=${mode}`, "--", ...preparation.args], environment);
     const hostDirectory=host.hostDir;
     if(!hostDirectory)throw Error("Generated Rust host requires its held artifact directory");
-    probe = await launchRepositoryCargoV1(invocation, phaseControl, repoRoot, request, host.cwd, environment, {
+    repositoryTestCompilationDirectoryV1(repoRoot,hostDirectory);
+    probe = await holdNativeCargoWordsV1(["cargo", "--store=shared", `--configuration=${mode}`, "--", ...preparation.args], host.cwd, environment, {
+      hostStream: preparation.args[preparation.args.indexOf("--manifest-path")+1]!,
       maximumMilliseconds: buildBudgetMs(),
-      output: "capture",
-      heldStandaloneDirectory:()=>repositoryTestCompilationDirectoryV1(repoRoot,hostDirectory),
+      signal: phaseControl.signal,
       limits,
-      consume: async (prepared, context) => {
-        if (prepared.status !== 0 || prepared.signal !== null) {
+      consume: async (prepared) => {
+        if (prepared.status !== 0 || prepared.signal !== null || prepared.held === null) {
           problems.push(`${discovered.caseDir}: ${implementation} ${role} host preparation exited ${prepared.status ?? prepared.signal}`);
           if (prepared.stdout.trim() !== "") problems.push(prepared.stdout.trimEnd());
           if (prepared.stderr.trim() !== "") problems.push(prepared.stderr.trimEnd());
@@ -60,10 +60,11 @@ export async function executeOne(repoRoot: string, discovered: DiscoveredCase, l
         const executable = preparation.executableFromStdout(prepared.stdout);
         if (executable === null) {
           problems.push(`${discovered.caseDir}: ${implementation} ${role} host preparation emitted no executable`);
+          if (prepared.stderr.trim() !== "") problems.push(prepared.stderr.trimEnd());
           return null;
         }
-        const command = requireNativeStoragePathV1(context.store.root, executable);
-        return capture(command, context.control);
+        const command = requireNativeStoragePathV1(prepared.held.store, executable);
+        return capture(command, phaseControl);
       },
     });
     if (probe === null) return { results: [], problems };

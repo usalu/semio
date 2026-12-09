@@ -1,0 +1,134 @@
+{
+  "roofs-shapes": {
+    "r-bad-pitch": {
+      "gross_area": 48.0,
+      "net_area": 48.0,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": 48.0,
+      "net_volume": 4.8
+    },
+    "r-bowtie": null,
+    "r-flat": {
+      "gross_area": 63.0,
+      "net_area": 63.0,
+      "perimeter": 32.0,
+      "width": 0.2,
+      "surface_area": 63.0,
+      "net_volume": 12.6
+    },
+    "r-gable": {
+      "gross_area": 63.0,
+      "net_area": 63.0,
+      "perimeter": 32.0,
+      "width": 0.1,
+      "surface_area": 71.788117421447,
+      "net_volume": 6.3
+    },
+    "r-gable-rotated": {
+      "gross_area": 47.999999999999,
+      "net_area": 47.999999999999,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": 52.113812562395,
+      "net_volume": 4.8
+    },
+    "r-hip": {
+      "gross_area": 48.0,
+      "net_area": 48.0,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": 52.113812562395,
+      "net_volume": 4.8
+    },
+    "r-hip-overhang": {
+      "gross_area": 59.84,
+      "net_area": 59.84,
+      "perimeter": 31.2,
+      "width": 0.1,
+      "surface_area": 72.503838340417,
+      "net_volume": 5.984
+    },
+    "r-hip-zero-pitch": {
+      "gross_area": 48.0,
+      "net_area": 48.0,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": 48.0,
+      "net_volume": 4.8
+    },
+    "r-l-gable": {
+      "gross_area": 36.0,
+      "net_area": 36.0,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": 38.323446601806,
+      "net_volume": 3.6
+    },
+    "r-l-hip": {
+      "gross_area": 36.0,
+      "net_area": 36.0,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": 39.085359421797,
+      "net_volume": 3.6
+    },
+    "r-l-hip-overhang": {
+      "gross_area": 47.84,
+      "net_area": 47.84,
+      "perimeter": 31.2,
+      "width": 0.1,
+      "surface_area": 54.513389483206,
+      "net_volume": 4.784
+    },
+    "r-l-mansard": {
+      "gross_area": 36.0,
+      "net_area": 36.0,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": null,
+      "net_volume": 3.6
+    },
+    "r-mansard": {
+      "gross_area": 48.0,
+      "net_area": 48.0,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": null,
+      "net_volume": 4.8
+    },
+    "r-mansard-no-break": {
+      "gross_area": 48.0,
+      "net_area": 48.0,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": null,
+      "net_volume": 4.8
+    },
+    "r-shed": {
+      "gross_area": 48.0,
+      "net_area": 48.0,
+      "perimeter": 28.0,
+      "width": 0.1,
+      "surface_area": 48.976264557177,
+      "net_volume": 4.8
+    },
+    "r-t-hip": {
+      "gross_area": 39.0,
+      "net_area": 39.0,
+      "perimeter": 32.0,
+      "width": 0.1,
+      "surface_area": 42.342472706946,
+      "net_volume": 3.9
+    },
+    "r-u-hip": {
+      "gross_area": 45.0,
+      "net_area": 45.0,
+      "perimeter": 36.0,
+      "width": 0.1,
+      "surface_area": 51.277226729605,
+      "net_volume": 4.5
+    },
+    "r-unknown-type": null
+  }
+}

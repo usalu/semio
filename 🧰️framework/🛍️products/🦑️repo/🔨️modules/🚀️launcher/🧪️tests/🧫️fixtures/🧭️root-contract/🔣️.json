@@ -1,0 +1,61 @@
+{
+  "finalPaths": [
+    {
+      "final": "\\\\?\\C:\\Users\\ada\\semio",
+      "spelling": "C:\\Users\\ada\\semio"
+    },
+    {
+      "final": "\\\\?\\c:\\semio",
+      "spelling": "c:\\semio"
+    },
+    {
+      "final": "\\\\?\\UNC\\server\\share\\semio",
+      "spelling": "\\\\server\\share\\semio"
+    },
+    {
+      "final": "\\\\server\\share\\semio",
+      "spelling": "\\\\server\\share\\semio"
+    },
+    {
+      "final": "C:\\semio",
+      "spelling": "C:\\semio"
+    },
+    {
+      "final": "\\\\.\\C:\\semio",
+      "spelling": "\\\\.\\C:\\semio"
+    }
+  ],
+  "starts": [
+    {
+      "name": "cwd",
+      "environment": {},
+      "cwd": "/from/cwd",
+      "want": "/from/cwd"
+    },
+    {
+      "name": "semio",
+      "environment": {
+        "SEMIO_WORKSPACE_ROOT": " /x "
+      },
+      "cwd": "/from/cwd",
+      "want": "/x"
+    },
+    {
+      "name": "repo",
+      "environment": {
+        "REPO_ROOT": "/y"
+      },
+      "cwd": "/from/cwd",
+      "want": "/y"
+    },
+    {
+      "name": "semio wins",
+      "environment": {
+        "SEMIO_WORKSPACE_ROOT": "/x",
+        "REPO_ROOT": "/y"
+      },
+      "cwd": "/from/cwd",
+      "want": "/x"
+    }
+  ]
+}

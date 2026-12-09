@@ -495,7 +495,3 @@ pub fn window_cells(s: &str, start: u16, width: u16) -> (&str, u16) {
     window_cells_in(s, start, width, active_width_mode())
 }
 //#endregion 🧵️Cursor Positions
-
-#[cfg(test)]
-#[path = "../🧪️tests/📏️text-width/🦀️.rs"]
-mod tests;

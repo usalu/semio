@@ -1,4 +1,5 @@
 import admissionSchema from "../../🧬️schema/🚪️admission.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🔎️ Reads portable options without crossing the task argument boundary. */
 export function buildOptionV1(args:readonly string[],name:string,short?:string):string|undefined {
@@ -11,7 +12,7 @@ export function buildBooleanOptionV1(args:readonly string[],name:string|readonly
   for(let index=0;index<args.length&&args[index]!=="--";index++){
     const argument=args[index]!;
     if(names.some(name=>argument===`--${name}`)){const next=args[index+1];selected=next!=="false";if(next==="true"||next==="false")index++;}
-    else if(names.some(name=>argument.startsWith(`--${name}=`))){const value=argument.slice(argument.indexOf("=")+1);if(value!=="true"&&value!=="false")throw Error(`Build option requires a boolean: ${argument}`);selected=value==="true";}
+    else if(names.some(name=>argument.startsWith(`--${name}=`))){const value=argument.slice(argument.indexOf("=")+1);if(value!=="true"&&value!=="false")throw refuseBuildV1("failed","selection.build-option-requires-a-boolean",{argument:String(argument)});selected=value==="true";}
   }
   return selected;
 }
@@ -38,7 +39,7 @@ export function selectLiteralBuildProjectsV1(owners:readonly {name:string;root:s
 }
 
 /** 🧵️ Matches one selector pattern against one value with literal text and portable `*` wildcards. */
-export function buildSelectorPatternV1(pattern:string,value:string):boolean{if(/[?\[\]{}()\\]/u.test(pattern))throw Error("Unsupported build selector pattern: "+pattern);return new RegExp("^"+pattern.split("*").map(part=>part.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join(".*")+"$").test(value);}
+export function buildSelectorPatternV1(pattern:string,value:string):boolean{if(/[?\[\]{}()\\]/u.test(pattern))throw refuseBuildV1("invalid","selection.unsupported-build-selector-pattern",{pattern:String(pattern)});return new RegExp("^"+pattern.split("*").map(part=>part.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join(".*")+"$").test(value);}
 
 /** 🗂️ Whether the selectors resolve from declared owner names and roots alone: bounded wildcard, `name:`, `directory:`, comma-listed and later-negated patterns do; `tag:` selectors need inferred tags and a leading negation selects the whole roster, so both keep the complete read.
  * @see ../../🧬️schema/🚪️admission.json */

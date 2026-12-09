@@ -12,7 +12,7 @@ fn native_version_probes_follow_the_shared_contract_vectors() {
     assert_eq!(serde_json::json!(selected), contract["selected"]);
     for row in contract["requests"].as_array().unwrap() {
         let args: Vec<String> = serde_json::from_value(row["argv"].clone()).unwrap();
-        assert_eq!(serde_json::json!(select_ids(&args, "--lang")), row["ids"], "{row}");
+        assert_eq!(serde_json::json!(select_ids(&args, "--language")), row["ids"], "{row}");
     }
     for row in contract["probes"].as_array().unwrap() {
         let probe = VersionProbe::select(&TABLE, row["id"].as_str().unwrap()).unwrap();
@@ -159,7 +159,7 @@ fn workspace_namespace_matches_the_shared_verification_vectors() {
     let cases: Vec<Value> = serde_json::from_str(include_str!("namespace-selection.json")).unwrap();
     for row in cases {
         let arguments: Vec<String> = serde_json::from_value(row["arguments"].clone()).unwrap();
-        let selection = select_ids(&arguments, "--lang").and_then(|ids| select_probes(&TABLE, ids, "macos"));
+        let selection = select_ids(&arguments, "--language").and_then(|ids| select_probes(&TABLE, ids, "macos"));
         let required = selection.as_ref().map(|probes| requires_workspace_namespace(probes.iter().map(|(_, probe)| probe)));
         assert_eq!(serde_json::json!(required), row["requiresWorkspaceNamespace"], "{row}");
     }

@@ -1,13 +1,15 @@
+import {TEST_WARDEN_DOORS_V1} from "../🎛️policy/🟦️.ts";
 import{expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
 import{mkdtempSync,readFileSync,readdirSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{unadmittedWardenRootsV1,type HostWardenRowV1,type HostWardenSubjectV1}from"../../🟦️.ts";
-import{admitUnadmittedTreeV1,wardenProcessStartV1}from"../../🔁️loop/🟦️.ts";
+import{admitUnadmittedTreeV1,explicitGrantCoversWardenV1,wardenProcessStartV1}from"../../🔁️loop/🟦️.ts";
 import{readProcessStartV1}from"../../../../../🔖️identity/🟦️.ts";
 import{readHostCapacityPolicyV1,type HostRequestV1,type HostSampleV1}from"../../../📏️decision/🟦️.ts";
 import{newHostCapacityIdV1,tryHoldHostCapacityV1}from"../../../🎫️gate/🟦️.ts";
+import{readGrants}from"../../../🎫️gate/📖️status/🟦️.ts";
 import{treeMegabytesV1}from"../../../📡️sampling/🟦️.ts";
 import decisionFixture from "../../../🧪️tests/🧫️fixtures/🔣️.json";
 import fixture from "./🔣️.json";
@@ -16,7 +18,7 @@ const row=(pid:number,parent:number,command:string):HostWardenRowV1=>({pid,paren
 const subject=(pid:number,parent:number,extra:Partial<HostWardenSubjectV1>={}):HostWardenSubjectV1=>({id:"p"+pid,pid,kind:"bun-eval",rank:53,elapsedSeconds:600,megabytes:370,suspended:false,suspendedSeconds:0,canSuspend:true,canCancel:true,parent,admission:512,...extra}as HostWardenSubjectV1);
 
 test("a planner is admitted while a grant is on its wrapper, on itself, below it; it is unadmitted only when none ever was",()=>{
- const rows=[row(1,0,"/sbin/launchd"),row(10,1,"repo service host run"),row(11,10,"bun --eval"),row(12,11,"bun --eval slice")],host=[subject(11,10)],pids=(grants:readonly number[],subjects:readonly HostWardenSubjectV1[]=host)=>unadmittedWardenRootsV1(rows,subjects,grants.map(pid=>({pid}))).map(found=>found.pid);
+ const rows=[row(1,0,"/sbin/launchd"),row(10,1,"repo service host run"),row(11,10,"bun --eval"),row(12,11,"bun --eval slice")],host=[subject(11,10)],pids=(grants:readonly number[],subjects:readonly HostWardenSubjectV1[]=host)=>unadmittedWardenRootsV1(rows,subjects,grants.map(pid=>({pid})),undefined,TEST_WARDEN_DOORS_V1).map(found=>found.pid);
  expect(pids([10])).toEqual([]);
  expect(pids([11])).toEqual([]);
  expect(pids([12])).toEqual([]);
@@ -76,18 +78,91 @@ test("the warden keeps its synthetic grant while its exact spawned holder lives 
  const policy=readHostCapacityPolicyV1(decisionFixture.policy);
  const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_ROOT??tmpdir(),"warden-process-"));
  const child=Bun.spawn([process.execPath,"--eval","await Bun.stdin.text()"],{stdin:"pipe",stdout:"ignore",stderr:"ignore"});
- let wake=()=>{};
+ const other=Bun.spawn([process.execPath,"--eval","await Bun.stdin.text()"],{stdin:"pipe",stdout:"ignore",stderr:"ignore"});
+ const wakes:Array<()=>void>=[],wake=()=>{for(const resolve of wakes.splice(0))resolve();};
  try{
   const pid=child.pid,start=wardenProcessStartV1(pid),startMs=readProcessStartV1(pid);
   expect(typeof startMs).toBe("number");
   const sample=async()=>({host:{...decisionFixture.cases[0]!.host as HostSampleV1,atMs:Date.now(),totalMegabytes:65536,availableMegabytes:49152},swappedOutMegabytes:null});
-  const sleep=()=>new Promise<void>(resolve=>{wake=resolve;});
+  const sleep=()=>new Promise<void>(resolve=>{wakes.push(resolve);});
   expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:512,label:"test"},{hostPolicy:policy,directory,sample,sleep})).toBe("granted");
+  expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:512,label:"test"},{hostPolicy:policy,directory,sample,sleep})).toBe("granted");
+  expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:1024,label:"test"},{hostPolicy:policy,directory,sample,sleep})).toBe("refused");
   const grants=join(directory,"grants"),rows=readdirSync(grants).filter(name=>name.endsWith(".json"));
   expect(rows).toHaveLength(1);
   expect(JSON.parse(readFileSync(join(grants,rows[0]!),"utf8"))).toMatchObject({pid,startMs,reservedMegabytes:512});
-  child.stdin.end();await child.exited;wake();
+  expect(await admitUnadmittedTreeV1({pid:other.pid,start:wardenProcessStartV1(other.pid),kind:"bun-eval",megabytes:512,label:"test"},{hostPolicy:policy,directory,sample,sleep})).toBe("granted");
+  expect(readdirSync(grants).filter(name=>name.endsWith(".json"))).toHaveLength(2);
+  child.stdin.end();other.stdin.end();await Promise.all([child.exited,other.exited]);wake();
   for(let turn=0;turn<40&&readdirSync(grants).length>0;turn++)await Bun.sleep(5);
   expect(readdirSync(grants)).toEqual([]);
- }finally{child.stdin.end();await child.exited;wake();rmSync(directory,{recursive:true,force:true});}
+ }finally{child.stdin.end();other.stdin.end();await Promise.all([child.exited,other.exited]);wake();rmSync(directory,{recursive:true,force:true});}
+});
+
+test("only an exact active explicit owner covers a Warden adoption",()=>{
+ const db=new Database(":memory:");
+ try{
+  const oracle=db.query("SELECT $pid = 42 AND $start = 1001 AND $boot = 900 AND $operation != 'unadmitted-run' AND $active = 1 AND $foreign = 0 AS covered");
+  for(const row of fixture.coverage){
+   const got=explicitGrantCoversWardenV1({pid:42,startMs:1001,bootAtMs:900},{pid:row.pid,startMs:row.startMs,bootAtMs:row.bootAtMs,operation:row.operation,...row.active?{}:{lentSinceMs:1},...row.foreign?{foreign:{}}:{}} as never);
+   expect(got,row.name).toBe(row.expected);
+   expect(Boolean((oracle.get({$pid:row.pid,$start:row.startMs,$boot:row.bootAtMs,$operation:row.operation,$active:+row.active,$foreign:+row.foreign}) as {covered:number}).covered),row.name).toBe(row.expected);
+  }
+ }finally{db.close();}
+});
+
+test.skipIf(process.platform!=="darwin"||!process.versions.bun)("a grant arriving after the unadmitted scan prevents the second booking",async()=>{
+ const policy=readHostCapacityPolicyV1(decisionFixture.policy),directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_ROOT??tmpdir(),"warden-race-"));
+ const child=Bun.spawn([process.execPath,"--eval","await Bun.stdin.text()"],{stdin:"pipe",stdout:"ignore",stderr:"ignore"});
+ let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
+ try{
+  const pid=child.pid,start=wardenProcessStartV1(pid),startMs=readProcessStartV1(pid);if(typeof startMs!=="number")throw Error("child birth required");
+  expect(unadmittedWardenRootsV1([row(pid,1,"bun --eval")],[subject(pid,1)],[],undefined,TEST_WARDEN_DOORS_V1).map(found=>found.pid)).toEqual([pid]);
+  const sample=async()=>({host:{...decisionFixture.cases[0]!.host as HostSampleV1,atMs:Date.now(),totalMegabytes:65536,availableMegabytes:49152},swappedOutMegabytes:null});
+  const request:HostRequestV1={id:newHostCapacityIdV1(),operation:"command",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:512,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+  const explicit=await tryHoldHostCapacityV1({directory,policy,request,pid,holder:{startMs,read:()=>readProcessStartV1(pid)},environment:{},sample,observe:async()=>0,descends:()=>false,control:{signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined}},async()=>hold);
+  expect(explicit.admit).toBe(true);
+  expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:512,label:"test"},{hostPolicy:policy,directory,sample})).toBe("covered");
+  expect(readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"))).toHaveLength(1);
+  release();if(explicit.admit)await explicit.finished;
+ }finally{release();child.stdin.end();await child.exited;rmSync(directory,{recursive:true,force:true});}
+});
+
+test.skipIf(process.platform!=="darwin"||!process.versions.bun)("an explicit grant replaces the synthetic charge while both records are live",async()=>{
+ const {syntheticMegabytes,explicitMegabytes,expectedMegabytes}=fixture.replacement;
+ const policy=readHostCapacityPolicyV1(decisionFixture.policy);
+ const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_ROOT??tmpdir(),"warden-replace-"));
+ const child=Bun.spawn([process.execPath,"--eval","await Bun.stdin.text()"],{stdin:"pipe",stdout:"ignore",stderr:"ignore"});
+ let release!:()=>void;
+ const hold=new Promise<void>(resolve=>{release=resolve;});
+ let wake=()=>{};
+ const sleep=()=>new Promise<void>(resolve=>{wake=resolve;});
+ try{
+  const pid=child.pid,start=wardenProcessStartV1(pid),startMs=readProcessStartV1(pid);
+  if(typeof startMs!=="number")throw Error("child birth required");
+  const sample=async()=>({host:{...decisionFixture.cases[0]!.host as HostSampleV1,atMs:Date.now(),totalMegabytes:65536,availableMegabytes:49152},swappedOutMegabytes:null});
+  const charged=()=>readGrants(directory,Date.now(),policy,undefined,undefined,false).reduce((sum,grant)=>sum+grant.reservedMegabytes,0);
+  expect(await admitUnadmittedTreeV1({pid,start,kind:"bun-eval",megabytes:syntheticMegabytes,label:"test"},{hostPolicy:policy,directory,sample,sleep})).toBe("granted");
+  const before=charged();
+  const request:HostRequestV1={id:newHostCapacityIdV1(),operation:"command",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:explicitMegabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+  const explicit=await tryHoldHostCapacityV1({directory,policy,request,pid,holder:{startMs,read:()=>readProcessStartV1(pid)},environment:{},sample,observe:async()=>0,descends:()=>false,control:{signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined}},async()=>hold);
+  expect(explicit.admit).toBe(true);
+  const during=charged();
+  release();
+  if(explicit.admit)await explicit.finished;
+  const after=charged();
+  using database=new Database(":memory:");
+  const oracle=database.query("select coalesce(?1, ?2) as charged");
+  const independentlyCharged=[null,explicitMegabytes,null].map(explicit=>(oracle.get(explicit,syntheticMegabytes) as {charged:number}).charged);
+  expect([before,during,after]).toEqual(expectedMegabytes);
+  expect([before,during,after]).toEqual(independentlyCharged);
+ }finally{
+  release();
+  child.stdin.end();
+  await child.exited;
+  wake();
+  const grants=join(directory,"grants");
+  for(let turn=0;turn<40&&readdirSync(grants).length>0;turn++)await Bun.sleep(5);
+  rmSync(directory,{recursive:true,force:true});
+ }
 });

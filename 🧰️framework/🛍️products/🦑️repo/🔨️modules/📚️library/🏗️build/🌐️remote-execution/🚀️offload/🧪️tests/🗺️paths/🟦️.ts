@@ -1,9 +1,9 @@
 import {expect,test} from "bun:test";
-import {readdirSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {readdirSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {dirname,isAbsolute,join,relative} from "node:path";
-import {environmentReadNamesV1,exactReadsV1,includedSourcesV1,MUTATION_AUTHORITY_FILE_V1,deriveMarkersV1,deriveWorkspaceRootV1,planOffloadV1,workspaceDeriveFilesV1} from "../../🗺️paths/🟦️.ts";
+import {environmentReadNamesV1,exactReadsV1,includedSourcesV1,MUTATION_AUTHORITY_LOCATOR_V1,deriveMarkersV1,deriveWorkspaceRootV1,planOffloadV1,workspaceDeriveFilesV1} from "../../🗺️paths/🟦️.ts";
 import {parseDepInfoV1} from "../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
 import {testRustEnvironmentV1} from "../🧰️workspace/🟦️.ts";
 
@@ -123,9 +123,9 @@ test("the WIT and witx files of a bindgen!, generate! or from_witx! macro are re
 const DERIVE_CRATE=join(import.meta.dir,"..","..","..","..","..","..","..","..","..","🛍️products","💻️os","🔨️modules","🗣️dsl","✨️derive");
 
 function derivingWorkspace(root:string,leaf:string){
- const unit=join(root,"pk","t"),manifest=unit,authority=join(root,"🧰️x","🔣️mutation-authority.json"),descriptor=join(root,"pk","t","⚙️leaf","📇️descriptor.json");
- for(const directory of[join(unit,"src"),join(unit,"⚙️leaf"),join(root,"out"),join(root,"🧰️x")])mkdirSync(directory,{recursive:true});
- writeFileSync(join(root,"package.json"),'{"workspaces":[]}');writeFileSync(join(root,"📋️project.json"),"{}");writeFileSync(join(root,"pk","package.json"),"{}");writeFileSync(join(root,"pk","📋️project.json"),"{}");
+ const unit=join(root,"pk","t"),manifest=unit,authority=join(root,"🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔣️mutation-authority.json"),descriptor=join(root,"pk","t","⚙️leaf","📇️descriptor.json");
+ for(const directory of[join(unit,"src"),join(unit,"⚙️leaf"),join(root,"out"),dirname(authority)])mkdirSync(directory,{recursive:true});
+ writeFileSync(join(root,"📋️build-owners.json"),'{"owners":[]}');writeFileSync(join(root,"📋️project.json"),"{}");writeFileSync(join(root,"pk","package.json"),"{}");writeFileSync(join(root,"pk","📋️project.json"),"{}");
  writeFileSync(join(manifest,"Cargo.toml"),'[package]\nname = "t"\nversion = "0.1.0"\n');writeFileSync(authority,"{}");writeFileSync(descriptor,"{}");
  writeFileSync(join(unit,"src","lib.rs"),'#[path = "../⚙️leaf/🦀️.rs"]\npub mod leaf;\n');writeFileSync(join(unit,"⚙️leaf","🦀️.rs"),leaf);
  const environment={CARGO_MANIFEST_DIR:manifest,CARGO_PKG_NAME:"t",CARGO_PKG_VERSION:"0.1.0",CARGO_CRATE_NAME:"t"};
@@ -143,29 +143,35 @@ test("the mutation derive is found in applications only: a derive list of the so
 
 test("the authority file name the planner looks for is the one the derive reads, and the derive's expansion is path-independent: its token hashes the authority content, never a path",()=>{
  const authority=readFileSync(join(DERIVE_CRATE,"🔖️mutation-source-authority","🦀️.rs"),"utf8"),leaf=readFileSync(join(DERIVE_CRATE,"🪪️mutation-leaf-attrs-and-schema-index","🦀️.rs"),"utf8");
- expect(authority).toContain(`derive/${MUTATION_AUTHORITY_FILE_V1}"`);
+ expect(authority).toContain(`MUTATION_AUTHORITY_LOCATOR: &str = "${MUTATION_AUTHORITY_LOCATOR_V1}"`);
  expect(authority).not.toContain("semio_offload_inputs_incomplete");
  const token=/pub fn mutation_authority_workspace_token[\s\S]*?\n\}\n/u.exec(leaf)?.[0]??"";
  expect(token).toContain("compiler_resources::read(&taxonomy_path)");
  expect(token).not.toContain("mutation_leaf_portable_path(&workspace_root)");
 });
 
-test("the workspace root of a derive source is the nearest package.json declaring workspaces with a 📋️project.json, an exact-ancestor delegation is followed, and none is a refusal",()=>{
- const files:Record<string,string>={"/w/package.json":'{"workspaces":[]}',"/w/📋️project.json":"{}","/w/a/package.json":'{"name":"x"}',"/w/n/package.json":'{"workspaces":{},"semio":{"mutationSourceAuthority":{"workspaceRoot":".."}}}',"/w/n/📋️project.json":"{}","/v/package.json":'{"workspaces":[]}'};
+test("the workspace root of a derive source is the nearest build owners and project marker pair",()=>{
+ const files:Record<string,string>={"/w/📋️build-owners.json":'{"owners":[]}',"/w/📋️project.json":"{}","/w/n/package.json":'{"workspaces":[]}',"/w/n/📋️project.json":"{}","/v/📋️build-owners.json":'{}'};
  const read=(path:string)=>files[path];
  expect(deriveWorkspaceRootV1("/w/a/b/c.rs",read)).toBe("/w");
  expect(deriveWorkspaceRootV1("/w/n/m/c.rs",read)).toBe("/w");
- expect(deriveWorkspaceRootV1("/v/c.rs",read),"workspaces without the 📋️project.json is the derive's refusal").toBeUndefined();
+ expect(deriveWorkspaceRootV1("/v/c.rs",read),"owners without the 📋️project.json is the derive's refusal").toBeUndefined();
  expect(deriveWorkspaceRootV1("/u/c.rs",read)).toBeUndefined();
+ files["/w/n/📋️build-owners.json"]="{}";delete files["/w/n/📋️project.json"];
+ expect(deriveWorkspaceRootV1("/w/n/m/c.rs",read),"an incomplete nearer anchor does not fall through").toBeUndefined();
 });
 
 test("the markers the derive walks up through are shipped without being compile inputs, nearest first, up to the workspace root only",()=>{
  const root=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"offload-markers-")));
  try{
   const {plan}=derivingWorkspace(root,"pub struct L;\n"),leaf=join(root,"pk","t","⚙️leaf","🦀️.rs");
-  expect(deriveMarkersV1(leaf,root)).toEqual([join(root,"pk","package.json"),join(root,"pk","📋️project.json"),join(root,"package.json"),join(root,"📋️project.json")]);
-  expect(deriveMarkersV1(leaf,join(root,"pk"))).toEqual([join(root,"pk","package.json"),join(root,"pk","📋️project.json")]);
+  expect(deriveMarkersV1(leaf,root)).toEqual([join(root,"pk","📋️project.json"),join(root,"📋️build-owners.json"),join(root,"📋️project.json")]);
+  expect(deriveMarkersV1(leaf,join(root,"pk"))).toEqual([join(root,"pk","📋️project.json")]);
   expect(plan()).toBeDefined();
+  mkdirSync(join(root,"pk","📋️build-owners.json"));
+  expect(deriveWorkspaceRootV1(leaf),"a marker directory is not a regular file").toBeUndefined();
+  rmSync(join(root,"pk","📋️build-owners.json"),{recursive:true});
+  if(process.platform!=="win32"){symlinkSync(join(root,"📋️build-owners.json"),join(root,"pk","📋️build-owners.json"));expect(deriveWorkspaceRootV1(leaf),"a symlink marker is refused without falling back").toBeUndefined();}
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -181,16 +187,20 @@ test("a unit that applies the mutation derive offloads once a compile has record
   expect(took,"decline time in ms").toBeLessThan(25);
   const below=plan([descriptor,authority],join(root,"pk","t"));
   if("declined" in below)throw Error(below.declined+" "+below.detail);
-  const top=[...below.files.keys()].find(path=>path.endsWith("/package.json")&&!path.endsWith("/pk/package.json"))!.slice(0,-"package.json".length);
-  for(const path of["package.json","📋️project.json","pk/package.json","pk/📋️project.json","🧰️x/🔣️mutation-authority.json"])expect(below.files.get(top+path),"below the workspace root, the layout down from the root travels under the virtual root: "+path).toBe(join(root,path));
+  const top=[...below.files.keys()].find(path=>path.endsWith("/📋️build-owners.json"))!.slice(0,-"📋️build-owners.json".length);
+  for(const path of["📋️build-owners.json","📋️project.json","pk/📋️project.json","🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔣️mutation-authority.json"])expect(below.files.get(top+path),"below the workspace root, the layout down from the root travels under the virtual root: "+path).toBe(join(root,path));
+  const impostor=join(root,"pk","t","🔣️mutation-authority.json");writeFileSync(impostor,"{}");
+  const unrelated=plan([descriptor,impostor]);
+  expect("declined" in unrelated&&unrelated.declined,"an unrelated file of the same name is not the authority").toBe("not-portable");
   const recorded=plan([descriptor,authority]);
   if("declined" in recorded)throw Error(recorded.declined+" "+recorded.detail);
   const shipped=new Map([...recorded.files].map(([path,real])=>[path,real]));
-  for(const [path,real] of[["package.json","package.json"],["📋️project.json","📋️project.json"],["pk/package.json","pk/package.json"],["pk/📋️project.json","pk/📋️project.json"],["🧰️x/🔣️mutation-authority.json","🧰️x/🔣️mutation-authority.json"]])expect(shipped.get(path),path).toBe(join(root,real!));
+  for(const [path,real] of[["📋️build-owners.json","📋️build-owners.json"],["📋️project.json","📋️project.json"],["pk/📋️project.json","pk/📋️project.json"],["🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔣️mutation-authority.json","🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔣️mutation-authority.json"]])expect(shipped.get(path),path).toBe(join(root,real!));
   expect([...shipped.values()],"the descriptor lies inside the shipped package directory").toContain(descriptor);
   writeFileSync(join(root,"out","t.d"),`t.rmeta: ${join(root,"pk","t","src","lib.rs")}\n`);
   const plain=plan();
-  expect("declined" in plain?plain.declined+" "+plain.detail:"planned","an earlier compile that never read the authority: the text only named the derive").toBe("planned");
+  expect("declined" in plain&&plain.declined,"a stale dependency file without authority cannot prove the derive inactive").toBe("not-portable");
+  expect("declined" in plain&&plain.detail).toContain("no compile of this unit has recorded");
   const clean=derivingWorkspace(join(root,"clean"),"#[derive(Clone, Debug)]\npub struct L;\n").plan();
   expect("declined" in clean?clean.declined+" "+clean.detail:"planned").toBe("planned");
   expect([...("files" in clean?clean.files.values():[])].some(path=>path.endsWith("⚙️leaf/🦀️.rs")),"an outside module of a plain unit travels").toBe(true);

@@ -16,6 +16,7 @@ pub struct Plan {
     pub admission: Value,
     pub request: Value,
     pub report: Option<String>,
+    pub dry_run: bool,
     pub single: Option<SinglePlan>,
     pub git: Option<GitObservation>,
 }
@@ -74,6 +75,15 @@ pub fn maximum_manifest_bytes() -> u64 { CONTRACT["definitions"]["PinnedPlan"]["
 impl Plan {
     /// 🚪️ Admits a finite plan-only invocation before resolving a script runtime.
     pub fn parse(words: &[&str], environment: Option<&str>, cancelled: &dyn Fn() -> bool) -> Result<Option<Self>, ParseError> {
+        Self::admit(words, environment, false, cancelled)
+    }
+
+    /// 🏃️ Admits a finite plan-only or executing single-task invocation against the sealed current generation.
+    pub fn parse_current(words: &[&str], environment: Option<&str>, cancelled: &dyn Fn() -> bool) -> Result<Option<Self>, ParseError> {
+        Ok(Self::admit(words, environment, true, cancelled)?.filter(|plan| plan.single.is_some()))
+    }
+
+    fn admit(words: &[&str], environment: Option<&str>, executing: bool, cancelled: &dyn Fn() -> bool) -> Result<Option<Self>, ParseError> {
         let [command, arguments @ ..] = words else { return Ok(None); };
         let Some(operation) = rows("operations").find(|allowed| command == allowed) else { return Ok(None); };
         let affected = operation == "affected";
@@ -113,7 +123,7 @@ impl Plan {
             .filter(|value| !rows("stdout").any(|allowed| value == &allowed)).map(str::to_owned);
         let request = options.request();
         let target_names = single.map_or_else(||request.targets.clone(),|entry|vec![entry.2]);
-        if !request.dry_run || target_names.is_empty()
+        if !request.dry_run && !executing || target_names.is_empty()
             || target_names.iter().any(|target| rows("deferredTargetNames").any(|name| target == &name)
                 || rows("deferredTargetSuffixes").any(|suffix| target.ends_with(suffix)))
             || request.args.iter().any(|argument| rows("deferredArgumentFlags").any(|flag| argument.split('=').next() == Some(flag)))
@@ -162,7 +172,7 @@ impl Plan {
             project:project.to_owned(),target:target.to_owned(),
             requested_mode:explicit.map(|mode| if mode=="release" { "release" } else { "prototype" }),
         });
-        Ok(Some(Self { operation, admission, report, single, git, request: json!({
+        Ok(Some(Self { operation, admission, report, dry_run: request.dry_run, single, git, request: json!({
             "selection":selection,
             "authority":mode,"args":request.args,"excludeDependencies":request.exclude_dependencies,
             "configuration":request.configuration,

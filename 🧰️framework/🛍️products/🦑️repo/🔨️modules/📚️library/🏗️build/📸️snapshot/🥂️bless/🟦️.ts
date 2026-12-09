@@ -2,6 +2,7 @@ import {createHash} from "node:crypto";
 import {copyFileSync,lstatSync,mkdirSync,readFileSync,renameSync,rmSync} from "node:fs";
 import {dirname,isAbsolute,join} from "node:path";
 import {snapshotEnumerateV1,snapshotFingerprintV1,snapshotStatV1,type SnapshotPolicyV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const place=(root:string,path:string):string=>join(root,...path.split("/"));
 const bytes=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
@@ -86,6 +87,6 @@ export function blessChangedV1(request:Readonly<{snapshotRoot:string;heavyMember
  * @see ../🔣️.json `bless` */
 export function snapshotBlessWritebackV1(request:Readonly<{liveRoot:string;snapshotRoot:string;heavyMembers:readonly string[];sinceMs:number;frozen:ReadonlyMap<string,string>;roots:readonly string[]}>,limits:SnapshotPolicyV1):BlessResultV1{
  const paths=blessChangedV1(request,limits);
- if(paths.length>limits.bless.maximumFiles)throw Error(`${paths.length} rewritten files exceed the bound of ${limits.bless.maximumFiles}`);
+ if(paths.length>limits.bless.maximumFiles)throw refuseBuildV1("invalid","snapshot.rewritten-files-exceed-the-bound-of",{count:paths.length,maximumFiles:String(limits.bless.maximumFiles)});
  return blessPublishV1({liveRoot:request.liveRoot,snapshotRoot:request.snapshotRoot,paths,frozen:request.frozen,roots:request.roots,maximumBytes:limits.bless.maximumBytes});
 }

@@ -139,6 +139,8 @@ pub struct HostEvents {
     pub invocation_kind: Option<ActionKind>,
     /// 🧰️ The utility each window last showed in a dispatch's view, so a switch becomes a [`HostEvent::UtilityChanged`].
     pub host_event_utilities: HashMap<String, Option<String>>,
+    /// 🔧️ The app tool the last dispatch's view showed (`None`: no view seen yet), so a switch becomes a [`HostEvent::ToolChanged`].
+    pub host_event_tool: Option<Option<String>>,
     /// 🪟️ The window roster the last dispatch's view carried: the windows an instance-wide [`HostEvent`] reaches.
     pub host_event_roster: Vec<semio_framework::ViewWindowInstance>,
     /// 📨️ The typed operations a [`HostEvent`] admitted: never history rows of their own.
@@ -163,6 +165,7 @@ impl HostEvents {
             action_event_complete:false,
             action_event_removed:false,
             host_event_utilities: HashMap::new(),
+            host_event_tool: None,
             host_event_roster: Vec::new(),
             host_event_operations: HostEventOperations::default(),
             queue: std::collections::VecDeque::new(),
@@ -178,6 +181,7 @@ impl HostEvents {
         action_event_complete = false,
         action_event_removed = false,
         host_event_utilities = HashMap::new(),
+        host_event_tool = None,
         host_event_roster = Vec::new(),
         host_event_operations = HostEventOperations::default(),
         queue = std::collections::VecDeque::new(),

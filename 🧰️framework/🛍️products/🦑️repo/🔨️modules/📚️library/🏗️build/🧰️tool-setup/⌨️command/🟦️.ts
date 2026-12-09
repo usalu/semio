@@ -33,6 +33,7 @@ import {nativeGoVerificationReportV1,nativeToolVerificationReportV1} from "../�
 import {profileMarkV1} from "../../⏱️profile/🟨️.mjs";
 import type {ToolStepReporterV1} from "../📈️step-progress/🟦️.ts";
 import type {HostWardenStateV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const executableSuffix = (platform: NodeJS.Platform): string => platform === "win32" ? ".exe" : "";
 
@@ -43,9 +44,9 @@ export function selectToolRowsV1(names: readonly string[], excluded: readonly st
 
 /** 🎯️ Selects unique known toolchains without admitting excluded backend installers. */
 export function parseToolSetupSelectionV1(args:readonly string[]):readonly string[]{
- if(args[0]!=="tools"||args[1]!=="setup"||args[2]!=="toolchains")throw Error("Expected repo tools setup toolchains [tool...]");
- const names=args.slice(3);if(new Set(names).size!==names.length)throw Error("Duplicate toolchain selection");
- if(names.length&&selectToolRowsV1(names,["bazel"]).length!==names.length)throw Error("Selected tool is not a toolchain");
+ if(args[0]!=="tools"||args[1]!=="setup"||args[2]!=="toolchains")throw refuseBuildV1("invalid","tool-setup.expected-repo-tools-setup-toolchains-tool");
+ const names=args.slice(3);if(new Set(names).size!==names.length)throw refuseBuildV1("invalid","tool-setup.duplicate-toolchain-selection");
+ if(names.length&&selectToolRowsV1(names,["bazel"]).length!==names.length)throw refuseBuildV1("invalid","tool-setup.selected-tool-is-not-a-toolchain");
  return names;
 }
 
@@ -137,7 +138,7 @@ export function systemToolContextV1(root: string, control: ResourceLeaseControl,
                 while(true){const line=await readOwnedCommandChannelLineV1(channel);if(line===null)break;const safe=toolHookSafePhaseV1(row.id,"verify",line);if(safe!==undefined)process.stderr.write(safe+"\n");}
                 return readOwnedCommandChannelTerminalV1(channel);
               });
-              if(result.value.status!==0||result.value.signal!==null)throw Error("Tectonic verification hook failed");
+              if(result.value.status!==0||result.value.signal!==null)throw refuseBuildV1("failed","tool-setup.tectonic-verification-hook-failed");
             }else await captureOwnedCommandV1(process.execPath,args,root,{control:phase,env,output});
             return {found: pin, location: script};
           } catch (error) {
@@ -168,8 +169,8 @@ export function systemToolContextV1(root: string, control: ResourceLeaseControl,
 }
 
 /** 🩺️ Runs `repo tools verify [tool…]`: prints the report and returns the exit code, 1 when any tool differs from its pin. */
-export async function runToolsVerifyV1(root: string, control: ResourceLeaseControl, names: readonly string[], write: (line: string) => void = writeResultLineV1): Promise<number> {
-  const context=systemToolContextV1(root,control),rows=selectToolRowsV1(names,[],context.environment);
+export async function runToolsVerifyV1(root: string, control: ResourceLeaseControl, names: readonly string[], write: (line: string) => void = writeResultLineV1, excluded: readonly string[] = []): Promise<number> {
+  const context=systemToolContextV1(root,control),rows=selectToolRowsV1(names,excluded,context.environment);
   const running=(process.versions as {bun?:string}).bun,runtime=running===undefined?null:{version:running,path:process.execPath};
   let reports:readonly ToolReportV1[];
   if(names.length===1&&names[0]==="go"&&rows[0]?.probe.mode==="version"){

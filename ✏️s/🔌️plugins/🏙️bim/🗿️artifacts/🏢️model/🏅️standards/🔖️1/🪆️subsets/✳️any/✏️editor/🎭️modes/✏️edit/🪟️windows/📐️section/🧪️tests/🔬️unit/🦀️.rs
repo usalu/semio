@@ -80,3 +80,35 @@ async fn the_records_carry_the_layers_of_the_drawing_and_an_empty_window_a_promp
     assert!(render(&snapshot, &inference, &through_the_house(), &[], "select", 1, &BimLabels::NATIVE_EN, semio_plugin::Locale::En).is_ok());
     assert_eq!(records(None, &[], "select", &BimLabels::NATIVE_EN).len(), 2, "the meta record and the prompt");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn large_section_uses_bounded_scene_resources() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("📄️paging.json")).unwrap();
+    let (snapshot, inference) = demo();
+    let overlay = vec![DslValue::String("x".repeat(fixture["largePayloadBytes"].as_u64().unwrap() as usize))];
+    let mut expected = records(Some(&inference.view_linework["v-section-a"]), &[], "select", &BimLabels::NATIVE_EN);
+    expected.extend(overlay.iter().cloned());
+    let expected = semio_framework_pack_json::to_json_string(&expected);
+    let requests = semio_plugin::WindowResourceRequests { window_id: "window", body_key: "bim.edit.section", requests: &[] };
+    let section = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::render_over_with_resources(&snapshot, &inference, &through_the_house(), &[], "select", 1, &BimLabels::NATIVE_EN, semio_plugin::Locale::En, &overlay, &requests).unwrap();
+    let lane = section.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
+    let page = semio_ui_contract::window_resource::WindowResourcePage::parse(lane.children[0].key.as_str()).expect("large section uses resource pages");
+    assert!(page.resource.pages() >= fixture["expectedPages"].as_u64().unwrap() as u32);
+    assert!(page.resource.matches_owner("window", "bim.edit.section2d/section/framework.scene.canvas2d.layers/0"));
+    fn payload(node: &semio_ui_contract::BuiltNode, out: &mut String) {
+        if let semio_ui_contract::Component::Text(text) = &node.component { out.push_str(&text.packed_payload()); }
+        for child in node.children.iter() { payload(child, out); }
+    }
+    let mut reader = semio_ui_contract::window_resource::WindowResourceReader::new(page.resource);
+    while let Some(index) = reader.next() {
+        let request = semio_framework::TreeWindowRequest { body_key: "bim.edit.section".into(), node_key: page.resource.request_key(), open: None, offset: index, rows: 1 };
+        let requests = semio_plugin::WindowResourceRequests { window_id: "window", body_key: "bim.edit.section", requests: &[request] };
+        let section = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::render_over_with_resources(&snapshot, &inference, &through_the_house(), &[], "select", 1, &BimLabels::NATIVE_EN, semio_plugin::Locale::En, &overlay, &requests).unwrap();
+        let lane = section.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
+        let marker = &lane.children[0];
+        let mut text = String::new();
+        payload(marker, &mut text);
+        reader.accept(semio_ui_contract::window_resource::WindowResourcePage::parse(marker.key.as_str()).unwrap(), &text).unwrap();
+    }
+    assert_eq!(reader.complete(), Some(expected.as_str()));
+}

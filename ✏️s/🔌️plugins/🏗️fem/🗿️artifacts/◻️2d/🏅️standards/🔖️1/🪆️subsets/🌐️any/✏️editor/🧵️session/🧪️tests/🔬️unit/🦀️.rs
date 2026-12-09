@@ -1080,3 +1080,6 @@ fn a_cancelled_run_is_superseded_not_failed() {
         assert_eq!(terminal_visual_state(detail), FemVisualState::FaultedCancelled, "{}", String::from_utf8_lossy(detail));
     }
 }
+
+#[path = "../⏱️resolve-orchestration/🦀️.rs"]
+mod resolve_orchestration;

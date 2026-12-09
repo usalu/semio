@@ -3,7 +3,8 @@
 use semio_framework_value::DslValue;
 /// 🪪️ Declarative app manifest shared by plugin builders and surface registrations.
 use semio_framework::AppDefinition;
-use semio_framework::{element_id_segment, history_action_definitions, is_element_id, kernel::CapabilityRequirement, note_shell_command_action_definition, set_active_tool_action_definition, set_active_utility_action_definition, set_history_command_filter_action_definition, ActionArgDef, ActionDefinition, ActionKind, ActionRef, AppIo, CapabilityAudience, CommandDefinition, CommandGrammar, ConfigSpec, DialogDefinition, ExampleDefinition, IconName, InteractionDefinition, InteractionRef, Keybinding, MediaForm, MediaPortDirection, MediaPortSpec, ModeDefinition, Modes, PanelGroup, PanelTabDefinition, PanelTabKind, ToolDefinition, ToolRef, UtilityDefinition, UtilityRef, WindowKindDefinition, WindowKinds, NOTE_SHELL_COMMAND_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, SET_HISTORY_COMMAND_FILTER_ACTION_ID, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID};
+use semio_framework::AppScopes;
+use semio_framework::{element_id_segment, history_action_definitions, is_element_id, kernel::CapabilityRequirement, note_shell_command_action_definition, set_active_tool_action_definition, set_active_utility_action_definition, set_history_command_filter_action_definition, ActionArgDef, ActionDefinition, ActionKind, ActionRef, AppIo, CapabilityAudience, CommandDefinition, CommandGrammar, ConfigSpec, DialogDefinition, ExampleDefinition, IconName, InteractionDefinition, InteractionRef, Keybinding, MediaForm, MediaPortDirection, MediaPortSpec, ModeDefinition, Modes, PanelGroup, PanelSlot, PanelSlotDefinition, PanelTabDefinition, PanelTabKind, InteractionOwner, InteractionOwnerDefinition, ToolDefinition, ToolRef, UtilityDefinition, UtilityRef, WindowKindDefinition, WindowKinds, NOTE_SHELL_COMMAND_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, SET_HISTORY_COMMAND_FILTER_ACTION_ID, UI_FOOTER_ELEMENT_ID, UI_NAVBAR_ELEMENT_ID};
 use semio_framework::onboarding::{record_tutorial_action_definition, start_introduction_action_definition, start_tutorial_action_definition, IntroductionDefinition, IntroductionInteractionKind, TutorialDefinition, RECORD_TUTORIAL_ACTION_ID, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_framework::REVERT_TO_COMMAND_ACTION_ID;
@@ -97,6 +98,9 @@ mod try_build_definition;
 mod example_source_and_app;
 pub use example_source_and_app::*;
 
+/// 🚨️ The scope violations a build rejects: dangling or duplicate references. Completeness gaps stay reported by `AppDefinition::scope_violations`, because some editors append interactions after the build.
+const BUILDER_SCOPE_CODES: [&str; 7] = ["ambient-tool-collides", "ambient-tool-duplicate", "interaction-owner-dangling", "interaction-owner-duplicate", "panel-slot-dangling", "panel-slot-duplicate", "panel-slot-tool-missing"];
+
 pub struct AppBuilder {
     id: String,
     label: LocalizedLabel,
@@ -112,6 +116,7 @@ pub struct AppBuilder {
     utilities: Vec<UtilityDefinition>,
     interactions: Vec<InteractionDefinition>,
     tools: Vec<ToolDefinition>,
+    scopes: AppScopes,
     commands: Vec<CommandDefinition>,
     named_layouts: Vec<NamedLayout>,
     default_layout: Option<WindowLayout>,

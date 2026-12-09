@@ -1,40 +1,41 @@
+@capability-dashboard-panes
+@no-oracle-dashboard-panes-view
+@comparison-ordered-json-v1
 Feature: Lists, help and usage are generated from the keymap and the catalogue
-  The tasks list, the keyboard help, the footer and the usage text have no key or hint of their own:
-  they are generated from the effective keymap and the catalogue.
+  The tasks list, the footer, the usage text and the confirmation have no key or hint of their own:
+  they are generated from the effective keymap and the catalogue, and the launcher works from a registry
+  that discovery fills in the background.
+  The decision `dashboard-panes-view` states why no library is compared: no terminal multiplexer or
+  third-party menu library draws these panes from this keymap and catalogue, so every scenario is a
+  conformance scenario whose subject drives the real dashboard view and throws when a fact differs.
 
+  @id-tasks-list-keeps-selection
+  @level-fundamental
+  @mode-conformance
   Scenario: The tasks list keeps its selection on the same task and shows status per row
     Given tasks that start, end and arrive while the list is open
     When the list is shown again
     Then the selection stays on the same task and each row shows its status
 
-  Scenario: The keyboard help lists every binding of the effective keymap
-    Given the effective keymap
-    When the developer opens the keyboard help
-    Then every action is listed with its keys
-
+  @id-usage-text-follows-keymap
+  @level-fundamental
+  @mode-conformance
   Scenario: The usage text is generated from the keymap in both languages
     Given the preferences language en and language de
     When the usage text is generated
     Then it lists the keys of the keymap in that language
 
+  @id-hints-fit-eighty-columns
+  @level-fundamental
+  @mode-conformance
   Scenario: Hints fit whole at eighty columns in both languages
     Given a terminal of eighty columns and the languages en and de
     When the footer shows its hints, armed and idle
     Then each hint is shown whole and none is cut
 
-  Scenario: The launcher gives text editors a visible cursor
-    Given a command with a required text parameter
-    When its configuration form opens
-    Then the parameter editor owns keyboard focus and displays the terminal cursor
-    When the developer selects a non-text field
-    Then the list owns keyboard focus and the editor cursor is hidden
-
-  Scenario: Launcher text editing follows the shared input caret
-    Given a text parameter containing wide characters and combining marks
-    When the developer moves the caret and edits with keys, paste and the mouse
-    Then edits occur at grapheme boundaries and remain in the resolved command
-    And repainting preserves the caret within that text field
-
+  @id-confirmation-by-mouse
+  @level-fundamental
+  @mode-conformance
   Scenario: Confirmation is operable with the mouse
     Given a mutating command awaiting confirmation
     When the developer clicks a preview row
@@ -42,23 +43,34 @@ Feature: Lists, help and usage are generated from the keymap and the catalogue
     When the developer clicks the visible start action
     Then the confirmed command starts once
 
-  Scenario: The configured start action needs one click
-    Given a configured command and keyboard focus in a text field
-    When the developer clicks the visible start action once
-    Then that command starts once with the entered value
+  @id-repaint-is-incremental
+  @level-fundamental
+  @mode-conformance
+  Scenario: Repainting is incremental and follows typing
+    Given a dashboard that painted its first screen
+    When nothing changes and then the developer types
+    Then an unchanged screen paints nothing and typing paints only the changed cells
 
-  Scenario: Glyph capabilities preserve the framework width policy
-    Given the framework scalar width policy or an explicitly chosen cluster policy
-    When the dashboard adapts its glyph repertoire to terminal capabilities
-    Then the selected width policy is preserved
+  @id-right-button-menu
+  @level-fundamental
+  @mode-conformance
+  Scenario: The right button opens a context menu whose rows act on the window
+    Given a window that lists a running task
+    When the developer presses the right button on it
+    Then a menu opens, escape closes it and its second row toggles the terminal input
 
-  Scenario: A pending action is visible before routine footer status
-    Given an English or German dashboard in an eighty-column terminal
-    When the developer arms the prefix
-    Then the waiting notice precedes task counts, connection and discovery status
-    And the notice appears on the actual footer row
-  Scenario: Restore requested before the first snapshot raises the replayed task
-    Given a newly connected view has not received its task snapshot
-    When the developer requests restore tasks
-    And the daemon sends the task snapshot
-    Then the newest task output holds keyboard focus without another action
+  @id-discovery-does-not-block
+  @level-fundamental
+  @mode-conformance
+  Scenario: Discovery does not block interaction
+    Given the workspace vectors shared://🎮️registry/🏗️workspace.json
+    When the dashboard discovers the commands in the background
+    Then the known commands are published first, the result of the walk follows and a cancelled discovery returns nothing
+
+  @id-preferences-preselect-parameters
+  @level-fundamental
+  @mode-conformance
+  Scenario: Preferences pre-select what a command offers
+    Given the launcher vectors shared://🔎️launcher/🔣️.json and the preferences language de and renderer wgpu-wasm
+    When the launch defaults of a command are asked
+    Then only the parameters the command offers are pre-selected

@@ -4,8 +4,11 @@
 //!
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⚙️preferences/⌨️keymap/🔣️.json
 
-use super::launcher::{Input, LauncherState, Outcome};
-use super::windows::{Body, ContextMenu, Dashboard, Effect, Kind, LinkState, Place};
+
+use dashboard_launcher::{Input, LauncherState, Outcome};
+use dashboard_terminal_keys::{event_of, fit_hints, input_of, spec_of, Action, Flow};
+use dashboard_terminal_core::windows::{Body, ContextMenu, Dashboard, Effect, Kind, LinkState, Place};
+use dashboard_terminal_core::panes::RowAction;
 use dashboard_preferences::Change;
 use dashboard_preferences::keymap::{KeyName, KeySpec, Scope};
 use semio_ui_tui_engine::Tui;
@@ -20,146 +23,60 @@ const GROW_STEP: f64 = 0.1;
 const PREFIX_PATIENCE: std::time::Duration = std::time::Duration::from_secs(3);
 const ARMED_FIRST: &[&str] = &["show-help", "new-task", "show-tasks", "split-right", "split-down", "next-window", "zoom", "close-window", "detach"];
 
-/// 🎬️ One authored action table emits enum, ids and exact match parsing.
-macro_rules! actions{($( $variant:ident => $id:literal ),+ $(,)?)=>{#[derive(Clone,Copy,Debug,PartialEq,Eq)] pub enum Action{$($variant),+} impl Action{pub fn id(self)->&'static str{match self{$(Self::$variant=>$id),+}}pub fn parse(id:&str)->Option<Self>{match id{$($id=>Some(Self::$variant)),+, _=>None}}}}}
-actions!{
-    InspectHistory => "inspect-history",
-    ReconcileHistory => "reconcile-history",
-    ArchiveHistory => "archive-history",
-    NextHistoryPage => "next-history-page",
-    InspectRecovery => "inspect-recovery",
-    CreateFile => "create-file",
-    CreateDirectory => "create-directory",
-    RenameEntry => "rename-entry",
-    RetainEntry => "retain-entry",
-    ShowFiles => "show-files",
-    SaveDocument => "save-document",
-    ReloadDocument => "reload-document",
-    DiscardDocument => "discard-document",
-    CancelSource => "cancel-source",
-    NewTask => "new-task",
-    ShowTasks => "show-tasks",
-    ShowSettings => "show-settings",
-    ShowDiagnostics => "show-diagnostics",
-    ShowFleet => "show-fleet",
-    TestOnWorker => "test-on-worker",
-    ShowHelp => "show-help",
-    ShowHiddenTasks => "show-hidden-tasks",
-    FilterRows => "filter-rows",
-    SearchOutput => "search-output",
-    RefreshCommands => "refresh-commands",
-    CancelDiscovery => "cancel-discovery",
-    RestartTask => "restart-task",
-    StopTask => "stop-task",
-    StopGroup => "stop-group",
-    KillTask => "kill-task",
-    OpenReady => "open-ready",
-    CancelOpenReady => "cancel-open-ready",
-    CopySelection => "copy-selection",
-    ToggleInput => "toggle-input",
-    ToggleAppearance => "toggle-appearance",
-    ToggleLanguage => "toggle-language",
-    NextWindow => "next-window",
-    PreviousWindow => "previous-window",
-    SplitDown => "split-down",
-    SplitRight => "split-right",
-    GrowWindow => "grow-window",
-    ShrinkWindow => "shrink-window",
-    Zoom => "zoom",
-    CloseWindow => "close-window",
-    Detach => "detach",
-    Shutdown => "shutdown",
-    CancelPrefix => "cancel-prefix",
-    TabTopLeft => "tab-top-left",
-    TabTopRight => "tab-top-right",
-    TabBottomLeft => "tab-bottom-left",
-    TabBottomRight => "tab-bottom-right",
-    SendPrefix => "send-prefix",
-    DockLeft => "dock-left",
-    DockRight => "dock-right",
-    DockTop => "dock-top",
-    DockBottom => "dock-bottom",
-    JoinWindow => "join-window",
-    TabLeft => "tab-left",
-    TabRight => "tab-right",
-}
-
 /// 🧩️ How a window takes input.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Class { Files, Document, Launcher, Pane, Terminal }
 
 fn class_of(body: &Body) -> Class {
-    match body { Body::Files(_) => Class::Files, Body::Document(_) => Class::Document, Body::Launcher(_) => Class::Launcher, Body::Overview | Body::Settings | Body::Help | Body::Diagnostics | Body::KeymapEditor(_) | Body::Fleet(_) => Class::Pane, Body::Output { .. } => Class::Terminal }
+    match body { Body::Files(_) => Class::Files, Body::Document(_) => Class::Document, Body::Launcher(_) => Class::Launcher, Body::Overview | Body::Settings | Body::Help | Body::Diagnostics | Body::KeymapEditor(_) | Body::Fleet(_) | Body::Tickets(_) | Body::Goals(_) | Body::Claims(_) | Body::Agents => Class::Pane, Body::Output { .. } => Class::Terminal }
 }
 
-/// 🚦️ Whether the dashboard goes on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Flow { Continue, Quit }
-
-/// 📏️ The leading hints that fit whole beside a status that keeps a third of the row, and up to two thirds while a notice needs them (the footer draws ` key ` and `label ` per hint).
-pub fn fit_hints(hints: Vec<semio_ui_tui_frame::chrome::KeyHint>, width: u16, notice_cells: u16) -> Vec<semio_ui_tui_frame::chrome::KeyHint> {
-    let mut room = i32::from(width) - i32::from(notice_cells.saturating_add(1).clamp(width / 3, width / 3 * 2)) - 1;
-    hints.into_iter().take_while(|hint| {
-        room -= i32::from(semio_ui_tui_core::text::display_width(&hint.key)) + i32::from(semio_ui_tui_core::text::display_width(&hint.label)) + 3;
-        room >= 0
-    }).collect()
-}
-
-// #region 🔖️Keys
-/// 🔑️ The keymap's spelling of a key event (a keypad key is spelled like the main block key it types); `None` for a combination no binding can name.
-pub fn spec_of(event: &KeyEvent) -> Option<KeySpec> {
-    let name = match event.key {
-        Key::Char(c) => KeyName::Char(c),
-        Key::Enter => KeyName::Named("enter".into()),
-        Key::Esc => KeyName::Named("esc".into()),
-        Key::Tab => KeyName::Named("tab".into()),
-        Key::BackTab => KeyName::Named("backtab".into()),
-        Key::Backspace => KeyName::Named("backspace".into()),
-        Key::Delete => KeyName::Named("delete".into()),
-        Key::Insert => KeyName::Named("insert".into()),
-        Key::Up => KeyName::Named("up".into()),
-        Key::Down => KeyName::Named("down".into()),
-        Key::Left => KeyName::Named("left".into()),
-        Key::Right => KeyName::Named("right".into()),
-        Key::Home => KeyName::Named("home".into()),
-        Key::End => KeyName::Named("end".into()),
-        Key::PageUp => KeyName::Named("pageup".into()),
-        Key::PageDown => KeyName::Named("pagedown".into()),
-        Key::F(number) => KeyName::Named(format!("f{number}")),
-        Key::Keypad(KeypadKey::Enter) => KeyName::Named("enter".into()),
-        Key::Keypad(key) => KeyName::Char(key.character()),
-    };
-    let held = |flag: u8| event.mods & flag != 0;
-    let spec = KeySpec { name, ctrl: held(mods::CTRL), alt: held(mods::ALT), shift: held(mods::SHIFT) };
-    spec.clone().canonical().or_else(|_| KeySpec { shift: false, ..spec }.canonical()).ok()
-}
-
-/// 🎹️ The key event a keymap key stands for, used to send the prefix key itself to a terminal.
-pub fn event_of(spec: &KeySpec) -> KeyEvent {
-    let key = match &spec.name {
-        KeyName::Char(c) => Key::Char(*c),
-        KeyName::Named(name) => match name.as_str() {
-            "enter" => Key::Enter, "esc" => Key::Esc, "tab" => Key::Tab, "backtab" => Key::BackTab, "backspace" => Key::Backspace, "delete" => Key::Delete, "insert" => Key::Insert,
-            "up" => Key::Up, "down" => Key::Down, "left" => Key::Left, "right" => Key::Right, "home" => Key::Home, "end" => Key::End, "pageup" => Key::PageUp, "pagedown" => Key::PageDown,
-            other => Key::F(other.trim_start_matches('f').parse().unwrap_or(1)),
-        },
-    };
-    KeyEvent { key, mods: if spec.ctrl { mods::CTRL } else { 0 } | if spec.alt { mods::ALT } else { 0 } | if spec.shift { mods::SHIFT } else { 0 } }
-}
-
-fn input_of(action: &str) -> Option<Input> {
-    Some(match action {
-        "suggest-previous" => Input::SuggestPrevious, "suggest-next" => Input::SuggestNext, "suggest-accept" => Input::SuggestAccept, "suggest-refresh" => Input::SuggestRefresh, "suggest-cancel" => Input::SuggestCancel,
-        "up" => Input::Up, "down" => Input::Down, "left" => Input::Left, "right" => Input::Right, "page-up" => Input::PageUp, "page-down" => Input::PageDown, "first" => Input::First, "last" => Input::Last, "delete-word" => Input::DeleteWord, "activate" => Input::Activate, "clear" => Input::Clear, "back" => Input::Back,
-        _ => return None,
-    })
-}
-// #endregion 🔖️Keys
 
 // #region 🔖️Events
-impl Dashboard {
+/// 🎛️ The controls behaviour of the dashboard terminal, added to the dashboard state of the core crate.
+pub trait Controls {
     /// 🎮️ Routes one event; the only entry point of input, with or without a real terminal.
-    pub fn handle(&mut self, tui: &mut Tui, event: &Event) -> Flow {
+    fn handle(&mut self, tui: &mut Tui, event: &Event) -> Flow;
+    fn on_key(&mut self, tui: &mut Tui, key: &KeyEvent) -> Flow;
+    fn arm(&mut self, _prefix: KeySpec) -> Flow;
+    /// 🧲️ A terminal reports Esc followed at once by the prefix key as one Alt chord; when no binding owns that chord it was two key presses.
+    fn escape_then_prefix(&self, spec: &KeySpec) -> Option<KeySpec>;
+    /// ⏱️ Disarms the prefix when the next key did not come in time; true when the screen must change.
+    fn expire_prefix(&mut self, now: std::time::Instant) -> bool;
+    /// ⏳️ How long until the armed prefix gives up, if it is armed.
+    fn prefix_wait(&self, now: std::time::Instant) -> Option<std::time::Duration>;
+    fn pass_key(&mut self, tui: &mut Tui, key: &KeyEvent) -> Flow;
+    fn view_key(&mut self, tui: &mut Tui, key: &KeyEvent, spec: &KeySpec);
+    fn pane_input(&mut self, tui: &mut Tui, index: usize, input: Input);
+    fn on_paste(&mut self, tui: &mut Tui, event: &Event, text: &str);
+    fn on_mouse(&mut self, tui: &mut Tui, event: &Event, mouse: &MouseEvent);
+    /// 📣️ Acts on what widgets and window chrome reported.
+    fn on_signals(&mut self, tui: &mut Tui, signals: Vec<(NodeId, WidgetSignal)>);
+    /// 📋️ Opens the context menu of a window, a tab chip or a terminal; every row names its keys from the keymap.
+    fn open_context_menu(&mut self, tui: &mut Tui, pos: semio_ui_tui_core::geometry::Pos, item: Option<usize>, window: Option<usize>);
+    fn tab_window(&self, index: usize, tab: usize) -> Option<usize>;
+    fn toggle_zoom(&mut self, tui: &mut Tui, index: usize);
+    /// ⚙️ Runs the action a keymap binding names; `None` when this build knows no such action.
+    fn run_action(&mut self, tui: &mut Tui, id: &str) -> Option<Flow>;
+    /// 🕹️ Performs one action on the focused window.
+    fn perform(&mut self, tui: &mut Tui, action: Action) -> Flow;
+    /// 🖼️ Brings everything that depends on layout up to date before painting: sizes, list slices,
+    /// launcher screens, focus marks, the footer.
+    fn poll_source_suggestions(&mut self) -> bool;
+    fn frame(&mut self, tui: &mut Tui);
+    fn sync_footer(&mut self, tui: &mut Tui);
+    /// 💡️ The footer hints, generated from the keymap and the text catalogue; nothing is spelled twice. Only
+    /// hints that fit whole next to the status are returned, most important first, so none is ever cut.
+    fn footer_hints(&self, tui: &Tui) -> Vec<semio_ui_tui_frame::chrome::KeyHint>;
+    fn footer_summary(&self) -> String;
+    fn footer_status(&self, tui: &Tui) -> String;
+    /// 👆️ Performs what the selected row of a list window stands for.
+    fn activate_row(&mut self, tui: &mut Tui, index: usize);
+}
+
+impl Controls for Dashboard {
+    /// 🎮️ Routes one event; the only entry point of input, with or without a real terminal.
+    fn handle(&mut self, tui: &mut Tui, event: &Event) -> Flow {
         if matches!(event, Event::Key(KeyEvent { key: Key::Esc, .. })) && tui.dragging_window() && tui.cancel_pointer() { return Flow::Continue; }
         match event {
             Event::Key(key) => self.on_key(tui, key),
@@ -226,7 +143,7 @@ impl Dashboard {
     }
 
     /// ⏱️ Disarms the prefix when the next key did not come in time; true when the screen must change.
-    pub fn expire_prefix(&mut self, now: std::time::Instant) -> bool {
+    fn expire_prefix(&mut self, now: std::time::Instant) -> bool {
         if self.armed && self.armed_at.is_some_and(|at| now.duration_since(at) >= PREFIX_PATIENCE) {
             self.armed = false;
             self.armed_at = None;
@@ -237,7 +154,7 @@ impl Dashboard {
     }
 
     /// ⏳️ How long until the armed prefix gives up, if it is armed.
-    pub fn prefix_wait(&self, now: std::time::Instant) -> Option<std::time::Duration> {
+    fn prefix_wait(&self, now: std::time::Instant) -> Option<std::time::Duration> {
         self.armed_at.filter(|_| self.armed).map(|at| PREFIX_PATIENCE.saturating_sub(now.duration_since(at)))
     }
 
@@ -276,27 +193,12 @@ impl Dashboard {
         }
     }
 
-    /// 🚀️ Applies an input to the launcher of a window and carries out what it asks.
-    pub fn launcher_input(&mut self, tui: &mut Tui, index: usize, input: Input) {
-        let outcome = self.with_launcher(tui, index, |launcher, widget| launcher.apply(widget, input));
-        self.carry_out(tui, index, outcome);
-    }
-
-    /// 🌳️ Runs something on the launcher model of a window together with its tree widget.
-    fn with_launcher(&mut self, tui: &mut Tui, index: usize, act: impl FnOnce(&mut LauncherState, &mut WidgetState) -> Outcome) -> Outcome {
-        let Some(tree) = self.windows[index].tree else { return Outcome::Idle };
-        let mut node = tui.scene.node_mut(tree);
-        match (node.widget(), &mut self.windows[index].body) {
-            (Some(widget), Body::Launcher(launcher)) => act(launcher, widget),
-            _ => Outcome::Idle,
-        }
-    }
-
     fn pane_input(&mut self, tui: &mut Tui, index: usize, input: Input) {
         let page = self.windows[index].pane.page.max(1) as isize;
         let overview = matches!(self.windows[index].body, Body::Overview);
         if input == Input::Back && self.can_filter_rows(index) && self.close_filter(tui, index, true) { return; }
         if matches!(self.windows[index].body, Body::Fleet(_)) && self.fleet_input(tui, index, &input) { self.refresh_pane(tui, index); return; }
+        if self.plane_input(tui, index, &input) { self.refresh_pane(tui, index); return; }
         match input {
             Input::Up => self.windows[index].pane.select(-1),
             Input::Down => self.windows[index].pane.select(1),
@@ -347,8 +249,7 @@ impl Dashboard {
             let inside = rect.contains(mouse.pos);
             match (mouse.kind, class_of(&self.windows[index].body)) {
                 (MouseKind::Down(MouseButton::Left), Class::Launcher) if inside => {
-                    let outcome = self.with_launcher(tui, index, |launcher, widget| launcher.click(widget, row));
-                    self.carry_out(tui, index, outcome);
+                    self.click_launcher(tui, index, row);
                 }
                 (MouseKind::Down(MouseButton::Left), Class::Pane) if inside => {
                     let line = self.windows[index].pane.offset + row;
@@ -367,18 +268,8 @@ impl Dashboard {
         self.on_signals(tui, signals);
     }
 
-    fn carry_out(&mut self, tui: &mut Tui, index: usize, outcome: Outcome) {
-        match outcome {
-            Outcome::Idle => {}
-            Outcome::Leave => self.set_body(tui, index, Kind::Overview, None),
-            Outcome::Start(request) => { if let Err(error) = self.start(tui, index, &request) { self.notice = Some(self.text().form_problem.fill(&[("problem", &error)]).into_string()); } }
-        }
-        self.paint_launcher(tui, index);
-        self.follow_stage(tui, self.focused_index(tui));
-    }
-
     /// 📣️ Acts on what widgets and window chrome reported.
-    pub fn on_signals(&mut self, tui: &mut Tui, signals: Vec<(NodeId, WidgetSignal)>) {
+    fn on_signals(&mut self, tui: &mut Tui, signals: Vec<(NodeId, WidgetSignal)>) {
         for (node, signal) in signals {
             let window = self.window_of(tui, node);
             match (signal, window) {
@@ -412,9 +303,7 @@ impl Dashboard {
                 }
                 (WidgetSignal::WindowTabActivated(tab), Some(index)) => { if let Some(target) = self.tab_window(index, tab) { self.focus_window(tui, target); } }
                 (WidgetSignal::Activated(item), Some(index)) if self.windows[index].tree == Some(node) => {
-                    if let Body::Launcher(launcher) = &mut self.windows[index].body { launcher.activated(item); }
-                    self.paint_launcher(tui, index);
-                    tui.set_focus(Some(self.windows[index].focus()));
+                    self.activate_launcher_item(tui, index, item);
                 }
                 (WidgetSignal::WindowFocus, Some(index)) => self.focus_window(tui, index),
                 (WidgetSignal::WindowDocked { source, target, placement, tab_index }, _) => {
@@ -459,7 +348,7 @@ impl Dashboard {
     }
 
     fn tab_window(&self, index: usize, tab: usize) -> Option<usize> {
-        let id = super::windows::stack_of(&self.layout, &self.windows[index].id).get(tab)?.clone();
+        let id = dashboard_terminal_core::windows::stack_of(&self.layout, &self.windows[index].id).get(tab)?.clone();
         self.window_index(&id)
     }
 
@@ -468,22 +357,48 @@ impl Dashboard {
         if self.layout.zoomed.is_some() { zoom_window(&mut self.layout, None); } else { zoom_window(&mut self.layout, Some(&self.windows[index].id.clone())); }
         self.remount(tui);
     }
-}
+
+    /// 👆️ Performs what the selected row of a list window stands for.
+    fn activate_row(&mut self, tui: &mut Tui, index: usize) {
+        let Some(action) = self.windows[index].pane.current().cloned() else { return };
+        match action {
+            RowAction::Diagnostics=>self.set_body(tui,index,Kind::Diagnostics,None),
+            RowAction::FleetOrigin(_)=>{self.fleet_input(tui,index,&Input::Activate);}
+            RowAction::Ticket(_) | RowAction::Goal(_) | RowAction::Claim(..) | RowAction::AgentSession(_) => self.plane_activate(tui, action),
+            RowAction::Conflict(_) => {}
+            RowAction::Diagnostic(event)=>if let Some(failure)=self.diagnostics.get(event){self.effects.push(Effect::Copy(failure.display(self.text())));},
+            RowAction::EditKeymap|RowAction::EditPrefix=>{self.set_body(tui,index,Kind::KeymapEditor,None);if action==RowAction::EditPrefix{if let Body::KeymapEditor(editor)=&mut self.windows[index].body{editor.begin(dashboard_keymap_editor::Target::Prefix);}}}
+            RowAction::Editor(action)=>self.editor_action(tui,index,action),
+            RowAction::CancelPreference=>{if let Some(job)=&self.saving_preferences{job.cancel.store(true,std::sync::atomic::Ordering::Release);}self.notice=Some(self.text().prefs_cancel_requested.as_str().into());}
+            RowAction::None => {}
+            RowAction::Files => self.open_files(tui),
+            RowAction::NewTask => self.set_body(tui, index, Kind::Launcher, None),
+            RowAction::Settings => self.set_body(tui, index, Kind::Settings, None),
+            RowAction::Help => self.set_body(tui, index, Kind::Help, None),
+            RowAction::Back => self.set_body(tui, index, Kind::Overview, None),
+            RowAction::Refresh => self.refresh_inventory(),
+            RowAction::CancelDiscovery => self.cancel_inventory(),
+            RowAction::Session(id) => self.reveal_session(tui, &id),
+            RowAction::AgentJob(_) => self.notice = Some(self.text().agent_job_owner_controls.as_str().into()),
+            RowAction::OpenReady(id) => self.request_open_ready(&id),
+            RowAction::CancelOpenReady => self.cancel_open_ready(),
+            RowAction::Language => self.queue_preference(Change { language: Some(if self.preferences.language.as_deref() == Some("en") { "de" } else { "en" }.into()), ..Default::default() }),
+            RowAction::Appearance => self.queue_preference(Change { appearance: Some(if self.light { "dark" } else { "light" }.into()), ..Default::default() }),
+            RowAction::Terminology => self.queue_preference(Change { terminology: Some(if self.preferences.terminology == "native" { "reuse" } else { "native" }.into()), ..Default::default() }),
+            RowAction::Renderer => self.queue_preference(Change { renderer: Some(match self.preferences.renderer.as_str() { "react" => "wgpu-wasm", "wgpu-wasm" => "wgpu-native", _ => "react" }.into()), ..Default::default() }),
+            RowAction::Layout => self.queue_preference(Change { layout: Some(match self.preferences.layout.as_str() { "tabs" => "columns", "columns" => "rows", _ => "tabs" }.into()), ..Default::default() }),
+            RowAction::SaveScope => { self.shared_preferences = !self.shared_preferences; self.refresh_pane(tui, index); }
+        }
+    }
 // #endregion 🔖️Events
 
 // #region 🔖️Actions
-impl Dashboard {
-    fn show(&mut self, tui: &mut Tui, kind: Kind) {
-        let existing = self.windows.iter().position(|window| matches!((&window.body, kind), (Body::Overview, Kind::Overview) | (Body::Settings, Kind::Settings) | (Body::Help, Kind::Help) | (Body::Diagnostics, Kind::Diagnostics) | (Body::Fleet(_), Kind::Fleet)));
-        let index = existing.unwrap_or_else(|| self.create_window(tui, kind, Place::Preference));
-        self.focus_window(tui, index);
-    }
 
     /// ⚙️ Runs the action a keymap binding names; `None` when this build knows no such action.
-    pub fn run_action(&mut self, tui: &mut Tui, id: &str) -> Option<Flow> { Action::parse(id).map(|action| self.perform(tui, action)) }
+    fn run_action(&mut self, tui: &mut Tui, id: &str) -> Option<Flow> { Action::parse(id).map(|action| self.perform(tui, action)) }
 
     /// 🕹️ Performs one action on the focused window.
-    pub fn perform(&mut self, tui: &mut Tui, action: Action) -> Flow {
+    fn perform(&mut self, tui: &mut Tui, action: Action) -> Flow {
         let index = self.focused_index(tui);
         match action {
             Action::CreateFile=>self.begin_management(tui,index,dashboard_source_view::EntryAction::CreateFile),
@@ -505,6 +420,10 @@ impl Dashboard {
             Action::ShowSettings => self.show(tui, Kind::Settings),
             Action::ShowDiagnostics => self.show(tui,Kind::Diagnostics),
             Action::ShowFleet => self.show(tui, Kind::Fleet),
+            Action::ShowTickets => self.show(tui, Kind::Tickets),
+            Action::ShowGoals => self.show(tui, Kind::Goals),
+            Action::ShowClaims => self.show(tui, Kind::Claims),
+            Action::ShowAgents => self.show(tui, Kind::Agents),
             Action::TestOnWorker => self.test_on_worker(tui, index),
             Action::ShowHelp => self.show(tui, Kind::Help),
             Action::ShowHiddenTasks => self.show_hidden_sessions(tui),
@@ -553,7 +472,7 @@ impl Dashboard {
             }
             Action::TabLeft | Action::TabRight => {
                 let source = self.windows[index].id.clone();
-                let tabs = super::windows::stack_of(&self.layout, &source);
+                let tabs = dashboard_terminal_core::windows::stack_of(&self.layout, &source);
                 if let Some(from) = tabs.iter().position(|id| id == &source) {
                     let to = if action == Action::TabLeft { from.saturating_sub(1) } else { (from + 1).min(tabs.len() - 1) };
                     if reorder_stack_tab(&mut self.layout, &source, from, to) { self.remount(tui); }
@@ -569,16 +488,14 @@ impl Dashboard {
         }
         Flow::Continue
     }
-}
 // #endregion 🔖️Actions
 
 // #region 🔖️Frame
-impl Dashboard {
     /// 🖼️ Brings everything that depends on layout up to date before painting: sizes, list slices,
     /// launcher screens, focus marks, the footer.
-    pub fn poll_source_suggestions(&mut self) -> bool { self.windows.iter_mut().fold(false, |changed, window| match &mut window.body { Body::Launcher(launcher) => launcher.poll_suggestions() || changed, _ => changed }) }
+    fn poll_source_suggestions(&mut self) -> bool { self.windows.iter_mut().fold(false, |changed, window| match &mut window.body { Body::Launcher(launcher) => launcher.poll_suggestions() || changed, _ => changed }) }
 
-    pub fn frame(&mut self, tui: &mut Tui) {
+    fn frame(&mut self, tui: &mut Tui) {
         self.flush_source_effects(tui);
         let (focused, input) = (self.focused_index(tui), self.input_mode);
         for (index, window) in self.windows.iter().enumerate() {
@@ -587,45 +504,12 @@ impl Dashboard {
         }
         for message in self.sync_sizes(tui) { let _ = self.send(&message); }
         self.sync_fleet(tui);
+        self.sync_plane();
         self.refresh_panes(tui);
         self.refresh_documents(tui);
-        for index in 0..self.windows.len() { self.paint_launcher(tui, index); }
-        self.follow_stage(tui, focused);
+        self.sync_launchers(tui, focused);
         self.sync_chrome(tui);
         self.sync_footer(tui);
-    }
-
-    fn paint_launcher(&mut self, tui: &mut Tui, index: usize) {
-        let window = &mut self.windows[index];
-        let (Body::Launcher(launcher), Some(tree)) = (&mut window.body, window.tree) else { return };
-        let browse = launcher.stage() == super::launcher::Stage::Browse;
-        let editor_slot = launcher.editor_slot();
-        let (list, input, caption) = (window.list, window.input, window.caption);
-        for (node, shown) in [(Some(tree), browse), (Some(list), !browse), (input, !browse)] {
-            if let Some(node) = node { if tui.scene.node(node).visible != shown { tui.scene.node_mut(node).set_visible(shown); } }
-        }
-        let caption_text = if browse {
-            match &tui.scene.node(tree).content { semio_ui_tui_frame::scene::NodeContent::Widget(WidgetState::Tree(state)) => launcher.caption(state), _ => String::new() }
-        } else {
-            launcher.set_page(usize::from(tui.scene.rect(list).height).max(1));
-            let screen = launcher.screen();
-            if let Some(WidgetState::List(state)) = tui.scene.node_mut(list).widget() { state.marks = vec![false; screen.items.len()]; state.items = screen.items; state.selected = screen.selected; state.offset = 0; }
-            if let Some(node) = input { if let Some(WidgetState::Input(state)) = tui.scene.node_mut(node).widget() { if window.editor_slot != editor_slot || state.value != screen.input { state.set_value(screen.input); } state.placeholder = screen.placeholder; } }
-            screen.caption
-        };
-        window.editor_slot = editor_slot;
-        if let Some(node) = caption {
-            let changed = matches!(&tui.scene.node(node).content, semio_ui_tui_frame::scene::NodeContent::Widget(WidgetState::Label(label)) if label.text != caption_text);
-            if changed { if let Some(WidgetState::Label(label)) = tui.scene.node_mut(node).widget() { label.text = caption_text; } }
-        }
-    }
-
-    /// 🎯️ Keeps the engine's focus on the node of the focused window that takes the keys now, as the launcher moves between its stages.
-    fn follow_stage(&mut self, tui: &mut Tui, index: usize) {
-        if !tui.overlays().is_empty() { return; }
-        let Some(window) = self.windows.get(index) else { return };
-        let want = window.focus();
-        if tui.focus() != Some(want) && tui.focus().is_none_or(|node| self.window_of(tui, node) == Some(index)) { tui.set_focus(Some(want)); }
     }
 
     fn sync_footer(&mut self, tui: &mut Tui) {
@@ -639,7 +523,7 @@ impl Dashboard {
 
     /// 💡️ The footer hints, generated from the keymap and the text catalogue; nothing is spelled twice. Only
     /// hints that fit whole next to the status are returned, most important first, so none is ever cut.
-    pub fn footer_hints(&self, tui: &Tui) -> Vec<semio_ui_tui_frame::chrome::KeyHint> {
+    fn footer_hints(&self, tui: &Tui) -> Vec<semio_ui_tui_frame::chrome::KeyHint> {
         use semio_ui_tui_frame::chrome::KeyHint;
         let text = self.text();
         let hint = |scope: Scope, action: &str| self.keymap.keys_label(scope, action).map(|keys| KeyHint { key: keys, label: text.action(action).to_string() });
@@ -708,3 +592,6 @@ impl Dashboard {
     }
 }
 // #endregion 🔖️Frame
+
+/// 🔌️ Wires the controls into a dashboard: widget signals raised by the core reach `on_signals`.
+pub fn connect(dashboard: &mut Dashboard) { dashboard.signal_sink = |dashboard, tui, signals| dashboard.on_signals(tui, signals); }

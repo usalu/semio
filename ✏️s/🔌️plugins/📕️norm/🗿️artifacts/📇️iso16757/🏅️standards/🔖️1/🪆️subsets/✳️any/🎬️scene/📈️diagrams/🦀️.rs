@@ -73,3 +73,14 @@ pub fn diagrams(document: &Iso16757Snapshot, report: &CheckReport, focus: Option
     }
     out
 }
+
+/// 🔭️ The front elevation of the geometry object `id` as the product preview draws it: the detailed body, or with `symbolic` the symbolic representation of the object (`None` when the object has none or is unknown); ports and spaces stay on both.
+pub fn preview(document: &Iso16757Snapshot, report: &CheckReport, id: &str, symbolic: bool) -> Option<Diagram2d> {
+    let object = document.geometry.objects.get(id)?;
+    let (shown, key, names) = if symbolic {
+        (GeometryObject { shape: Some(object.symbolic.clone()?), ..object.clone() }, "symbolic", (("Symbolic preview", "Sinnbild-Vorschau"), ("Symbolic elevation", "Sinnbild-Ansicht"), ("Width x", "Breite x")))
+    } else {
+        (object.clone(), "detailed", (("Detailed preview", "Detail-Vorschau"), ("Detailed elevation", "Detail-Ansicht"), ("Width x", "Breite x")))
+    };
+    Some(view(document, report, id, &shown, (0, 1), key, names))
+}

@@ -7,7 +7,7 @@ import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import {ADMISSION_POLICY_V1,externalSourceV1,predictPeakBytesV1,sourceKlocV1,startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type GrantGrowthPortV1,type UnitObservationV1} from "../../🟦️.ts";
+import {ADMISSION_POLICY_V1,externalSourceV1,predictPeakBytesV1,recordedUnitPeakBytesV1,sourceKlocV1,startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type GrantGrowthPortV1,type UnitObservationV1} from "../../🟦️.ts";
 import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import corpus from "./🔣️.json";
 
@@ -115,4 +115,24 @@ test("a queued unit that stalls on the driver's memory with nothing running is r
   expect(await second.next()).toMatchObject({op:"verdict",admitted:true});
   expect(asks).toEqual([ADMISSION_POLICY_V1.growth.overheadWaitMilliseconds]);
  }finally{first.socket.destroy();second.socket.destroy();await broker.close();}
+});
+
+test("a cold final link of a unit with a recorded peak class is forecast at that peak, never at the generic final-link budget, so the grant sized for its crate graph admits it",async()=>{
+ const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cold-recorded-"));
+ try{
+  const source=join(directory,"main.rs");writeFileSync(source,"\n".repeat(1000));
+  const request:AdmitRequestV1={...base,crate:"repo",package:"semio-framework-repo-cli",crateTypes:["bin"],target:"host",externs:[],pid:1,pass:pass.id,source,primary:true,emitsLink:true};
+  expect(recordedUnitPeakBytesV1(request)).toBe(1450*MiB);
+  expect(recordedUnitPeakBytesV1({...request,crate:"unlisted"})).toBeUndefined();
+  expect(recordedUnitPeakBytesV1({...request,crateTypes:["cdylib"]})).toBeUndefined();
+  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,history:new Map(),parentMemoryAllowanceBytes:2048*MiB,available:()=>undefined,warden:()=>"calm",cancels:()=>[]});
+  broker.registerPass(pass);
+  const client=connect(broker.endpoint,request);
+  try{
+   let reply=await client.next();if(reply.op==="verdict"&&reply.admitted===false)reply=await client.next();
+   expect(reply).toMatchObject({op:"verdict",admitted:true});
+   expect(broker.stats().predictedRunningBytes).toBe(predictPeakBytesV1([1450*MiB],{kloc:0,component:null}));
+   expect(broker.stats().predictedRunningBytes).toBeLessThan(2048*MiB);
+  }finally{client.socket.destroy();await broker.close();}
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

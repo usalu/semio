@@ -19,12 +19,18 @@ type RetainedFixture = {
   live?: { routes: { id: string; executes?: string }[] };
 };
 type DescriptorAction = { id: string; semantics?: { execution?: { interactiveJob?: string } } };
-type DescriptorApp = { id: string; role: string; actions?: DescriptorAction[]; windowKinds?: { id: string; actions?: DescriptorAction[] }[] };
+type DescriptorApp = { id: string; role: string; actions?: DescriptorAction[]; commands?: DescriptorAction[]; windowKinds?: { id: string; actions?: DescriptorAction[] }[] };
 type Descriptor = { manifest: { apps: DescriptorApp[] } };
 
 /** 🧭️ Resolves the committed test plan against the source owner and the deployed descriptors of the five plugins that split the norm families. */
 export function normPackageTestPlan(plugin: string, repoRoot: string): { descriptors: string[]; suites: string[] } {
   return { descriptors: plan.descriptors.map(path => join(repoRoot, path)), suites: plan.suites.map(path => join(plugin, path)) };
+}
+
+/** 🧭️ Finds the declared action or command for a retained route without hiding duplicates. */
+export function retainedRouteDeclarations(editor: DescriptorApp, routeId: string): DescriptorAction[] {
+  const entries = routeId === "setSelectedCheckId" ? editor.actions : editor.commands;
+  return (entries ?? []).filter(entry => entry.id === routeId);
 }
 
 /** 🏃️ Runs the `TestScript` command under the caller's roots and invocation. */
@@ -65,12 +71,12 @@ export async function runTestScript(context: Readonly<{ root: string; repoRoot: 
       continue;
     }
     for (const route of fixture.routes) {
-      const action = editor.actions?.find(entry => entry.id === route.id);
-      if (!action) {
-        failures.push(`descriptor ${app.controller} does not declare ${route.id}`);
+      const declarations = retainedRouteDeclarations(editor, route.id);
+      if (declarations.length !== 1) {
+        failures.push(`descriptor ${app.controller} declares ${declarations.length} entries for ${route.id}, expected one`);
         continue;
       }
-      const admission = action.semantics?.execution?.interactiveJob;
+      const admission = declarations[0].semantics?.execution?.interactiveJob;
       classified += 1;
       expect(admission === route.admission, `descriptor ${app.controller} ${route.id} is ${admission}, fixture says ${route.admission}`);
     }

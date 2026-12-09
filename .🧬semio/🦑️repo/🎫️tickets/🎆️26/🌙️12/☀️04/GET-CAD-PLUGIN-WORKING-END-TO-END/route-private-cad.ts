@@ -1,0 +1,3 @@
+import {readFileSync,writeFileSync} from "node:fs";
+const path="🌎️hub/🧪️testing/🎛️run/🟦️.ts",source=readFileSync(path,"utf8"),before='await runAuthenticatedCadRootV1(invocation,actual,"sqlite");',after='const sourceScope=authority.role==="build-orchestration"&&"selection" in authority.original?hubCadSourceScopeV1(cadBudget.cadRoot,authority.original.buildMode,authority.original.selection):"live";await runAuthenticatedCadRootV1(invocation,actual,"sqlite",sourceScope);';
+if(source.split(before).length!==2)throw Error("Unexpected CAD scenario boundary");writeFileSync(path,source.replace(before,after));

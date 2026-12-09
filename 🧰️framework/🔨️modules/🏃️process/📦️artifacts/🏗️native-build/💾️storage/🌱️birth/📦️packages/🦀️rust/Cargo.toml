@@ -1,0 +1,22 @@
+[package]
+name = "semio-framework-native-storage-birth"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The finite birth order of funded child storage, its cleanup decisions, the funded charge and the unborn reservation naming."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-birth"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-native-storage-journal = { path = "../../../📜️journal/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

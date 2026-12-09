@@ -6,6 +6,7 @@ import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {schedulerProofResultV1} from "./🔎️proof/🟦️.ts";
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const protocol=Object.freeze({...schema.definitions.Protocol.const});
 const digestOf=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex");
@@ -29,7 +30,7 @@ export function schedulerSelectedManifestV1(args:readonly string[],cwd:string):s
   if(arg==="--manifest-path"){value=args[++index];if(!value||value.startsWith("-"))throw Error("Scheduler manifest path requires a value");}
   else if(arg.startsWith("--manifest-path=")){value=arg.slice("--manifest-path=".length);if(!value)throw Error("Scheduler manifest path requires a value");}
   else continue;
-  if(manifest!==undefined)throw Error("One scheduler manifest path required");
+  if(manifest!==undefined)throw refuseNativeBuildV1("invalid","admission.one-scheduler-manifest-path-required");
   manifest=value;
  }
  return resolve(cwd,manifest??"Cargo.toml");
@@ -48,13 +49,13 @@ export function schedulerInputsV1(manifest:string):readonly string[]{
 
 /** 🔗️ Gives a Cargo hard-linked executable its own inode before recording its receipt. */
 export function detachSchedulerExecutableV1(path:string):void{
- const row=lstatSync(path);if(!row.isFile()||row.isSymbolicLink())throw Error("Plain scheduler file required");if(row.nlink===1)return;
+ const row=lstatSync(path);if(!row.isFile()||row.isSymbolicLink())throw refuseNativeBuildV1("invalid","admission.plain-scheduler-file-required");if(row.nlink===1)return;
  const directory=mkdtempSync(join(dirname(path),".sched-")),copy=join(directory,"binary");
  try{copyFileSync(path,copy);chmodSync(copy,row.mode&0o7777);renameSync(copy,path);}finally{rmSync(directory,{recursive:true,force:true});}
 }
 
-const stamp=(path:string)=>{const row=lstatSync(path,{bigint:true});if(!row.isFile()||row.isSymbolicLink()||row.nlink!==1n)throw Error("Plain scheduler file required");return row;};
-const inputRows=(manifest:string)=>schedulerInputsV1(manifest).map(path=>{const bytes=readFileSync(path);if(bytes.byteLength>protocol.maximumInputBytes)throw Error("Bounded scheduler input required");return Object.freeze({path,digest:digestOf(bytes)});});
+const stamp=(path:string)=>{const row=lstatSync(path,{bigint:true});if(!row.isFile()||row.isSymbolicLink()||row.nlink!==1n)throw refuseNativeBuildV1("invalid","admission.plain-scheduler-file-required");return row;};
+const inputRows=(manifest:string)=>schedulerInputsV1(manifest).map(path=>{const bytes=readFileSync(path);if(bytes.byteLength>protocol.maximumInputBytes)throw refuseNativeBuildV1("invalid","admission.bounded-scheduler-input-required");return Object.freeze({path,digest:digestOf(bytes)});});
 
 /** 🔏️ Binds executable proof to the ordered content of every admitted scheduler input. */
 export function schedulerInputDigestsV1(manifest:string):readonly string[]{return inputRows(manifest).map(row=>row.digest);}
@@ -70,7 +71,7 @@ export function schedulerReceiptSourceDigestV1(rows:readonly Readonly<{digest:st
 /** 🚦️ Selects a bounded clean lane when a prior scheduler executable fails its source proof. */
 export function schedulerAvailableDirectoriesV1(target:string,build:string,source:string,identity:string,profile:string,exists:(path:string)=>boolean=existsSync,probe:(path:string,digest:string)=>boolean=schedulerExecutableMatchesV1,platform:string=process.platform):Readonly<{target:string;build:string}>{
  for(let attempt=0;attempt<4;attempt++){const directories=schedulerDirectoriesV1(target,build,source,identity,attempt),binary=join(directories.target,profile,"semio-build-scheduler"+(platform==="win32"?".exe":""));if(!exists(binary)||probe(binary,source))return directories;}
- throw Error("No scheduler compilation lane with valid source proof");
+ throw refuseNativeBuildV1("failed","admission.no-scheduler-compilation-lane-with-valid-source");
 }
 
 /** 🪪️ An executable must itself report the exact input digest it was built with. */
@@ -82,7 +83,7 @@ export function schedulerExecutableMatchesV1(path:string,digest:string,probe:(pa
 export function requireSchedulerSourceProofV1(path:string,expected:string,source:string):void{
  const probe=source===expected?spawnSync(path,["--semio-scheduler-source"],{encoding:"utf8",timeout:5000,maxBuffer:256,windowsHide:true}):{status:null,stdout:null};
  const result=schedulerProofResultV1(expected,source,probe);
- if(result.reason!=="ok")throw Error("Build scheduler proof refused: "+JSON.stringify(result));
+ if(result.reason!=="ok")throw refuseNativeBuildV1("failed","admission.build-scheduler-proof-refused",{detail:JSON.stringify(result)});
 }
 
 /** 📸️ Records the receipt after a successful build; any unreadable or unusual file refuses it. */

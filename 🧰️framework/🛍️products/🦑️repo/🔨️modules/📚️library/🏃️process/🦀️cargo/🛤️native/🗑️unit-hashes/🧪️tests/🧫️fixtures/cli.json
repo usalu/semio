@@ -1,0 +1,378 @@
+{
+  "parse": [
+    {
+      "name": "another store is named",
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes",
+        "--store=/tmp/x/u"
+      ],
+      "expect": {
+        "dryRun": false,
+        "only": true,
+        "reclaimBytes": null,
+        "bytes": false,
+        "store": "/tmp/x/u",
+        "flow": null,
+        "sample": false
+      }
+    },
+    {
+      "name": "the machine-readable bytes line is asked for",
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes",
+        "--dry-run",
+        "--bytes"
+      ],
+      "expect": {
+        "dryRun": true,
+        "only": true,
+        "reclaimBytes": null,
+        "bytes": true,
+        "store": null,
+        "flow": null,
+        "sample": false
+      }
+    },
+    {
+      "name": "the area with a needed volume as one word",
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes",
+        "--reclaim=1048576"
+      ],
+      "expect": {
+        "dryRun": false,
+        "only": true,
+        "reclaimBytes": 1048576,
+        "bytes": false,
+        "store": null,
+        "flow": null,
+        "sample": false
+      }
+    },
+    {
+      "name": "the needed volume as a separate word",
+      "args": [
+        "gc",
+        "--reclaim",
+        "512",
+        "--area",
+        "cargo-unit-hashes"
+      ],
+      "expect": {
+        "dryRun": false,
+        "only": true,
+        "reclaimBytes": 512,
+        "bytes": false,
+        "store": null,
+        "flow": null,
+        "sample": false
+      }
+    },
+    {
+      "name": "plain gc is the whole collection",
+      "args": [
+        "gc"
+      ],
+      "expect": {
+        "dryRun": false,
+        "only": false,
+        "reclaimBytes": null,
+        "bytes": false,
+        "store": null,
+        "flow": null,
+        "sample": false
+      }
+    },
+    {
+      "name": "dry run flag",
+      "args": [
+        "gc",
+        "--dry-run"
+      ],
+      "expect": {
+        "dryRun": true,
+        "only": false,
+        "reclaimBytes": null,
+        "bytes": false,
+        "store": null,
+        "flow": null,
+        "sample": false
+      }
+    },
+    {
+      "name": "the area alone",
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes"
+      ],
+      "expect": {
+        "dryRun": false,
+        "only": true,
+        "reclaimBytes": null,
+        "bytes": false,
+        "store": null,
+        "flow": null,
+        "sample": false
+      }
+    },
+    {
+      "name": "the area alone as a separate word with a dry run",
+      "args": [
+        "gc",
+        "--dry-run",
+        "--area",
+        "cargo-unit-hashes"
+      ],
+      "expect": {
+        "dryRun": true,
+        "only": true,
+        "reclaimBytes": null,
+        "bytes": false,
+        "store": null,
+        "flow": null,
+        "sample": false
+      }
+    },
+    {
+      "name": "mixed with another area is refused",
+      "args": [
+        "gc",
+        "--area=nx-tooling,cargo-unit-hashes"
+      ],
+      "expect": "mixed"
+    },
+    {
+      "name": "another area is not ours",
+      "args": [
+        "gc",
+        "--area=nx-tooling"
+      ],
+      "expect": null
+    },
+    {
+      "name": "status is not ours",
+      "args": [
+        "status"
+      ],
+      "expect": null
+    },
+    {
+      "name": "help is not ours",
+      "args": [
+        "gc",
+        "--help"
+      ],
+      "expect": null
+    },
+    {
+      "name": "other flags pass through",
+      "args": [
+        "gc",
+        "--reclaim=10GiB",
+        "--dry-run"
+      ],
+      "expect": {
+        "dryRun": true,
+        "only": false,
+        "reclaimBytes": null,
+        "bytes": false,
+        "store": null,
+        "flow": null,
+        "sample": false
+      }
+    },
+    {
+      "name": "a reclaim request with its image and mount point",
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes",
+        "--request",
+        "--store=/m/u",
+        "--image=/r/fixed.dmg",
+        "--mount=/r/m"
+      ],
+      "expect": {
+        "dryRun": false,
+        "only": true,
+        "reclaimBytes": null,
+        "bytes": false,
+        "store": "/m/u",
+        "flow": {
+          "image": "/r/fixed.dmg",
+          "mount": "/r/m"
+        },
+        "sample": false
+      }
+    },
+    {
+      "name": "a reclaim request without an image has no kick",
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes",
+        "--request"
+      ],
+      "expect": {
+        "dryRun": false,
+        "only": true,
+        "reclaimBytes": null,
+        "bytes": false,
+        "store": null,
+        "flow": {
+          "image": null,
+          "mount": null
+        },
+        "sample": false
+      }
+    },
+    {
+      "name": "a fill sample is asked for",
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes",
+        "--sample",
+        "--store=/m/u"
+      ],
+      "expect": {
+        "dryRun": false,
+        "only": true,
+        "reclaimBytes": null,
+        "bytes": false,
+        "store": "/m/u",
+        "flow": null,
+        "sample": true
+      }
+    }
+  ],
+  "ladder": [
+    {
+      "name": "unbounded sentinel refuses without measuring or reclaiming",
+      "gate": 18446744073709551615,
+      "free": 100,
+      "stages": [{ "id": "idle-lanes", "gain": 10 }],
+      "ran": [],
+      "met": false,
+      "refused": true
+    },
+    {
+      "name": "enough free: no stage runs",
+      "gate": 100,
+      "free": 120,
+      "stages": [
+        {
+          "id": "unit-hashes",
+          "gain": 10
+        },
+        {
+          "id": "idle-lanes",
+          "gain": 10
+        },
+        {
+          "id": "budget",
+          "gain": 10
+        }
+      ],
+      "ran": [],
+      "met": true
+    },
+    {
+      "name": "the first stage is enough",
+      "gate": 100,
+      "free": 80,
+      "stages": [
+        {
+          "id": "unit-hashes",
+          "gain": 30
+        },
+        {
+          "id": "idle-lanes",
+          "gain": 10
+        },
+        {
+          "id": "budget",
+          "gain": 10
+        }
+      ],
+      "ran": [
+        "unit-hashes"
+      ],
+      "met": true
+    },
+    {
+      "name": "stages run in order until the gate is met",
+      "gate": 100,
+      "free": 50,
+      "stages": [
+        {
+          "id": "unit-hashes",
+          "gain": 20
+        },
+        {
+          "id": "idle-lanes",
+          "gain": 30
+        },
+        {
+          "id": "budget",
+          "gain": 10
+        }
+      ],
+      "ran": [
+        "unit-hashes",
+        "idle-lanes"
+      ],
+      "met": true
+    },
+    {
+      "name": "a stage that frees nothing never stops the next",
+      "gate": 100,
+      "free": 50,
+      "stages": [
+        {
+          "id": "unit-hashes",
+          "gain": 0
+        },
+        {
+          "id": "idle-lanes",
+          "gain": 0
+        },
+        {
+          "id": "budget",
+          "gain": 60
+        }
+      ],
+      "ran": [
+        "unit-hashes",
+        "idle-lanes",
+        "budget"
+      ],
+      "met": true
+    },
+    {
+      "name": "short after every stage: the gate is not met",
+      "gate": 100,
+      "free": 10,
+      "stages": [
+        {
+          "id": "unit-hashes",
+          "gain": 5
+        },
+        {
+          "id": "idle-lanes",
+          "gain": 5
+        },
+        {
+          "id": "budget",
+          "gain": 5
+        }
+      ],
+      "ran": [
+        "unit-hashes",
+        "idle-lanes",
+        "budget"
+      ],
+      "met": false
+    }
+  ]
+}

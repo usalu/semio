@@ -1,13 +1,13 @@
 //! 🏡 Projects the closed resident slice command from the paired repository.
-use super::{admission::graph_plan::Start, script_runtime, Path, Value};
-use crate::repo_cli::version;
+use super::{admission::graph_plan::Start, Path, Value};
+use crate::{version,Runtime};
 use std::process::Command;
 
 
-pub(super) fn command(root: &Path, registry: &Value, env: &dyn Fn(&str) -> Option<String>) -> Result<Command,String> {
+pub(super) fn command(runtime: &dyn Runtime, root: &Path, registry: &Value, env: &dyn Fn(&str) -> Option<String>) -> Result<Command,String> {
     let source=root.join(super::admission::graph_plan::worker_module());
     if !source.symlink_metadata().is_ok_and(|metadata|metadata.is_file()) { return Err("registered graph worker source unavailable".into()); }
-    let runtime=script_runtime::runtime_executable(root,registry,"bun",&[],env,&mut None)
+    let runtime=runtime.executable(root,registry,"bun",env)
         .ok_or("registered Bun runtime unavailable")?;
     let mut command=Command::new(runtime);
     command.current_dir(root).arg(source);

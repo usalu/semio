@@ -97,6 +97,8 @@ describe("hand validators have the verdict of the schema",()=>{
  });
  test("a refused event keeps the message of the schema error",()=>{
   expect(()=>requireEventV1({...put("alpha",0,"a"),path:"a//b"})).toThrow("Closed fleet event required");
+  expect(()=>requireEventV1({...put("alpha",0,"a"),path:"a//b"})).toThrow('path="a//b"');
+  expect(()=>requireEventV1({...put("alpha",0,"a"),extra:1})).toThrow("operation=put");
   expect(()=>requireEventV1({...put("alpha",0,"a"),path:"a/../b"})).toThrow("Closed fleet event required: path must stay relative");
  });
 });

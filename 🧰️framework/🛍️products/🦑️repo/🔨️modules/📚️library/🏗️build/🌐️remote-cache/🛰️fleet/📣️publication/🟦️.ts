@@ -3,6 +3,7 @@ import {randomUUID} from "node:crypto";
 import {chmod,mkdir,readFile,rename,rm,stat,writeFile} from "node:fs/promises";
 import {dirname,join,resolve} from "node:path";
 import {fleetCacheFactsPathV1,requireFleetCacheShapeV1,type FleetCacheFactsV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 📣️ What a publisher knows about its group. */
 export type FleetCachePublicationV1=Readonly<{admin:Pick<import("../🪪️identity/🟦️.ts").FleetSignerV1,"role"|"originId">;storeRoot:string;directory:string;group:string;instance:string;port:number;transport?:"sealed"|"trusted-lan";now?:number}>;
@@ -70,7 +71,7 @@ export async function publishFleetCacheFactsV1(publication:FleetCachePublication
 /** 🧭️ Sets or clears (`null`) the reserved `execution` fact of the published file; the scheduler of the group calls it, the cache server preserves it. Refused while no facts are published. */
 export async function setFleetExecutionV1(storeRoot:string,execution:Readonly<{origin:string;port:number;protocolVersion:number}>|null,now:number=Date.now()):Promise<FleetCacheFactsV1> {
  const {facts}=await current(storeRoot);
- if(facts===undefined)throw Error("Published fleet cache facts required before the execution fact");
+ if(facts===undefined)throw refuseBuildV1("invalid","remote-cache.published-fleet-cache-facts-required-before-the");
  const {execution:_,...rest}=facts,next:FleetCacheFactsV1={...rest,publishedAtMs:now,...(execution===null?{}:{execution})};
  requireFleetCacheShapeV1("Facts",next,"Closed fleet cache facts required");
  if(comparable(next)===comparable(facts))return facts;

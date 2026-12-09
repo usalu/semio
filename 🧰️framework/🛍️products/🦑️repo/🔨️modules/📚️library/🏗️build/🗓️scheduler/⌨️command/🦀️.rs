@@ -10,11 +10,16 @@ use semio_framework_warden_pause as warden_pause;
 #[path = "../🔒️writer/🦀️.rs"]
 mod writer;
 
-pub(crate) use writer::ticket::{run_ticket,run_merged_ticket};
-pub(super) use snapshot::say as ticket_message;
-pub(super) use store::directory as ticket_directory;
+pub use writer::ticket::{run_ticket,run_merged_ticket};
+pub use snapshot::say as ticket_message;
+pub use store::directory as ticket_directory;
 
-use super::{host_profile::memory, run_record::Run, script_runtime, session_store, store_gate, version};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_capacity_sampling::profile::memory;
+use semio_framework_process_lease_status as lease_status;
+use semio_framework_repo_cli_launcher_context::{self as version, store_gate};
+use semio_framework_repo_fleet_status_readers::host_capacity;
+use semio_framework_repo_run_record::Run;
 use serde_json::Value;
 use std::io::{self, Write};
 use std::sync::LazyLock;
@@ -22,7 +27,7 @@ use std::sync::LazyLock;
 type Environment<'a> = version::Environment<'a>;
 const LIBRARY: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build";
 const SCHEMA_TEXT: &str = include_str!("../🧬️schema/🔣️.json");
-const HOST_SCHEMA: &str = include_str!("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json");
+const HOST_SCHEMA: &str = include_str!("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🗜️runtime/🔣️.json");
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA_TEXT).expect("scheduler schema"));
 static HOST: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(HOST_SCHEMA).expect("host capacity schema"));
 static BUILD: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🔣️policy.json")).expect("build policy"));
@@ -61,8 +66,8 @@ fn arguments(args: &[String]) -> Option<Command<'_>> {
     let mut positional = Vec::new();
     let mut args = args.iter().map(String::as_str);
     while let Some(word) = args.next() {
-        if word == "--lang" { if !matches!(args.next(), Some("en" | "de")) { return None; } }
-        else if matches!(word, "--lang=en" | "--lang=de") {}
+        if word == "--language" { if !matches!(args.next(), Some("en" | "de")) { return None; } }
+        else if matches!(word, "--language=en" | "--language=de") {}
         else { positional.push(word); }
     }
     match positional.as_slice() {
@@ -83,7 +88,7 @@ fn arguments(args: &[String]) -> Option<Command<'_>> {
 }
 
 /// 📈️ Reads bounded host learning for the scheduler's policy-sized reservation.
-pub(crate) fn learned_estimate(directory:&std::path::Path,class:&str,floor_megabytes:u64,cancelled:&dyn Fn()->bool)
+pub fn learned_estimate(directory:&std::path::Path,class:&str,floor_megabytes:u64,cancelled:&dyn Fn()->bool)
     ->io::Result<semio_framework_repo_scheduler_ticket::estimates::JobEstimate>{
     use semio_framework_repo_scheduler_ticket::estimates;
     let (path,name,at)=(directory.to_owned(),class.to_owned(),session_store::now());
@@ -93,7 +98,7 @@ pub(crate) fn learned_estimate(directory:&std::path::Path,class:&str,floor_megab
 }
 
 /// 📸️ Reads the host scheduler's public snapshot without opening its coordination path.
-pub(crate) fn read_snapshot(env: Environment<'_>) -> Option<Value> {
+pub fn read_snapshot(env: Environment<'_>) -> Option<Value> {
     let directory = store::directory(env)?;
     let now = session_store::now();
     store_gate::read_bounded(move || {
@@ -102,24 +107,30 @@ pub(crate) fn read_snapshot(env: Environment<'_>) -> Option<Value> {
     })?
 }
 
-/// 🧭 Checks the live scheduler policy and the environment used to address its state.
-pub(super) fn supports(root: &std::path::Path, env: Environment<'_>) -> Option<()> {
+/// 🧭 Checks that the environment addressing the scheduler state is readable; the compiled contract is authoritative.
+pub fn environment_supported() -> Option<()> {
     let host = &HOST["definitions"]["Protocol"]["const"];
     let variables = [text(&store_protocol()["directoryEnvironment"]), text(&SEALED["modeVariable"]), "HOME",
         "LOCALAPPDATA", "XDG_CACHE_HOME", "SEMIO_WORKSPACE_ROOT", "REPO_ROOT", text(&host["directoryEnvironment"]), text(&host["totalEnvironment"])];
     if variables.iter().any(|name| std::env::var_os(name).is_some_and(|value| value.to_str().is_none())) { return None; }
+    Some(())
+}
+
+/// 🧭 Checks the live scheduler policy and the environment used to address its state.
+pub fn supports(root: &std::path::Path, env: Environment<'_>) -> Option<()> {
+    environment_supported()?;
     let mode = env(text(&SEALED["modeVariable"])).filter(|value| !value.is_empty()).unwrap_or_else(|| text(&SEALED["defaultMode"]).to_owned());
     if !mode.eq_ignore_ascii_case("live") { return None; }
     let authored = std::fs::read(root.join(LIBRARY).join("🗓️scheduler/🧬️schema/🔣️.json")).ok()?;
     if authored != SCHEMA_TEXT.as_bytes() { return None; }
-    let authored_host = std::fs::read(root.join("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json")).ok()?;
+    let authored_host: Value = serde_json::from_slice(&std::fs::read(root.join("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json")).ok()?).ok()?;
     let authored_build: Value = serde_json::from_slice(&std::fs::read(root.join(LIBRARY).join("🔣️policy.json")).ok()?).ok()?;
-    if authored_host != HOST_SCHEMA.as_bytes() || authored_build["hostCapacity"] != BUILD["hostCapacity"] { return None; }
+    if authored_host["definitions"]["Protocol"] != HOST["definitions"]["Protocol"] || authored_build["hostCapacity"] != BUILD["hostCapacity"] { return None; }
     Some(())
 }
 
 /// 🪢 Confirms the enclosing job still belongs to a running ancestor in the shared scheduler.
-pub(crate) fn inherited_runner(env:Environment<'_>, id:&str)->Option<()> {
+pub fn inherited_runner(env:Environment<'_>, id:&str)->Option<()> {
     let state=store::load(&store::directory(env)?)?;
     let job=state["jobs"].get(id)?;
     let runner=job["runner"].as_str()?;
@@ -128,7 +139,7 @@ pub(crate) fn inherited_runner(env:Environment<'_>, id:&str)->Option<()> {
     let process=&ticket["process"];
     let pid=process["pid"].as_u64()?;
     semio_framework_process_identity::observe_ancestor(pid)?;
-    matches!(writer::queue::ticket_owner(&Default::default(),process),tick::Owner::Alive).then_some(())
+    matches!(writer::queue::ticket_owner(&Default::default(),process),tick::Owner::Alive|tick::Owner::Stopped).then_some(())
 }
 
 /// 📋️ Runs a snapshot read or an admitted scheduler control command.
@@ -148,14 +159,14 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         return Some(output(record(), 0, lines, false));
     }
     let warden_path = root.join("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json");
-    let warden = super::lease_status::snapshot::document(&warden_path)?;
-    if warden != *super::host_capacity::WARDEN { return None; }
+    let warden = lease_status::snapshot::document(&warden_path)?;
+    if warden != *host_capacity::WARDEN { return None; }
     let directory = store::directory(&env)?;
     let capacity = match command {
         Command::Prioritize(..) => Some(writer::priority::Plan::prepare(&env)?),
         _ => None,
     };
-    let cancelled = script_runtime::observe_cancellation()?;
+    let cancelled = version::observe_cancellation()?;
     let check = || if cancelled() { Err(io::Error::from(io::ErrorKind::Interrupted)) } else { Ok(()) };
     let record = record();
     let waiting = |key: &str, values: &Value| {
@@ -165,12 +176,12 @@ pub fn try_run(args: &[String]) -> Option<i32> {
     };
     let result = match command {
         Command::Cancel(ticket) => writer::transact(&directory, &env, "cancel", check, waiting,
-            |state, events, at| writer::cancel(state, events, at, ticket), |_| Ok(())).map(|found| {
+            |state, events, at| writer::cancel(state, events, at, ticket).ok_or_else(|| writer::refuse("eventRejected")), |_| Ok(())).map(|found| {
             let key = if found { "cancelled" } else { "cancelUnknown" };
             (i32::from(!found), vec![snapshot::say(language, key, &[("ticket", ticket.into())])])
         }),
         Command::Prioritize(target, priority) => writer::transact(&directory, &env, "prioritize", check, waiting,
-            |state, events, at| writer::prioritize(state, events, at, target, priority).map(|job| (job, false)),
+            |state, events, at| writer::prioritize(state, events, at, target, priority).map(|job| (job, false)).ok_or_else(|| writer::refuse("priorityRejected")),
             |(job, waiter)| {
                 *waiter = capacity.as_ref().unwrap().update(target, priority == "top", job.as_deref(), check)?;
                 Ok(())
@@ -218,7 +229,7 @@ pub mod seam {
     }
     pub use super::{number, policy, store_protocol, text};
     pub mod store { pub use super::super::store::{apply,load}; }
-    pub mod snapshot { pub use super::super::snapshot::{format, project, say}; }
+    pub mod snapshot { pub use super::super::snapshot::{format, project, say, ticket_position}; }
     pub mod tick { pub use super::super::tick::{apply, due, Owner}; }
     pub mod queue { pub use super::super::writer::queue::{decide, now_ms, own_start, owner_alive, plan_queue, queued_ticket_owners, ticket_owner, Entry, Holder}; }
 }

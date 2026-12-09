@@ -4,7 +4,7 @@ use std::fs;
 #[test]
 fn ticket_read_commands_address_the_requested_documents() {
     let corpus: Value = serde_json::from_str(include_str!("../🧫️fixtures/🎫️ticket-read/🔣️.json")).unwrap();
-    let parent = std::path::PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned artifacts"));
+    let parent = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
     let root = parent.join(format!("ticket-read-{}", std::process::id()));
     fs::create_dir_all(&parent).unwrap();
     fs::create_dir(&root).unwrap();

@@ -1,0 +1,26 @@
+{
+  "norm": "en1997",
+  "defaultMode": "ground",
+  "devices": ["desktop", "tablet", "mobile"],
+  "windowKindPattern": "norm-en1997-<role>",
+  "editor": {
+    "modes": [
+      { "id": "ground", "label": { "en": "Ground model", "de": "Baugrundmodell" }, "windows": ["soil-profile", "viewport", "checks", "properties", "outliner"], "signature": ["soil-profile"] },
+      { "id": "foundations", "label": { "en": "Foundations", "de": "Gründungen" }, "windows": ["footing", "design-approach", "viewport", "diagrams", "checks", "properties"], "signature": ["footing", "design-approach"] },
+      { "id": "retaining", "label": { "en": "Retaining", "de": "Stützbauwerke" }, "windows": ["retaining-wall", "viewport", "diagrams", "checks", "properties", "outliner"], "signature": ["retaining-wall"] }
+    ]
+  },
+  "viewer": {
+    "modes": [
+      { "id": "ground", "label": { "en": "Ground model", "de": "Baugrundmodell" }, "windows": ["soil-profile", "viewport", "checks", "diagrams"], "signature": ["soil-profile"] },
+      { "id": "foundations", "label": { "en": "Foundations", "de": "Gründungen" }, "windows": ["footing", "design-approach", "viewport", "diagrams", "checks"], "signature": ["footing", "design-approach"] },
+      { "id": "retaining", "label": { "en": "Retaining", "de": "Stützbauwerke" }, "windows": ["retaining-wall", "viewport", "diagrams", "checks"], "signature": ["retaining-wall"] }
+    ]
+  },
+  "signatureWindows": [
+    { "role": "soil-profile", "title": { "en": "Soil profile log", "de": "Baugrundprofil" }, "vocabulary": { "en": ["Ground model (EN 1997-1, 2.4.3 and 3.2)", "Layers"], "de": ["Baugrundmodell (EN 1997-1, 2.4.3 und 3.2)", "Schichten"] }, "commands": ["setField", "insertItem", "removeItem"] },
+    { "role": "footing", "title": { "en": "Footing and contact pressure", "de": "Fundament und Sohldruck" }, "vocabulary": { "en": ["Governing load case", "Spread foundations"], "de": ["Maßgebender Lastfall", "Flachgründungen"] }, "commands": ["setField"] },
+    { "role": "design-approach", "title": { "en": "Design approach", "de": "Nachweisverfahren" }, "vocabulary": { "en": ["Design approach (EN 1997-1, 2.4.7.3.4)", "Partial factor sets of the approach", "Verifications"], "de": ["Nachweisverfahren (EN 1997-1, 2.4.7.3.4)", "Teilsicherheitssätze des Verfahrens", "Nachweise"] }, "commands": ["setField"] },
+    { "role": "retaining-wall", "title": { "en": "Retaining wall sheet", "de": "Stützwand-Datenblatt" }, "vocabulary": { "en": ["Retaining walls", "Earth pressure regime", "Wall movement"], "de": ["Stützwände", "Erddruckansatz", "Wandbewegung"] }, "commands": ["setField"] }
+  ]
+}

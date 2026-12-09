@@ -9,14 +9,27 @@ use serde_json::{Value,json};
 fn clock()->Option<u64>{Some(0)}
 fn message(cx:&mut crate::StepContext<'_>,text:&str)->FaultMessageOwner{let(turn,heap)=observe(||FaultMessageOwner::construct(text,cx.retained_grant()));cx.consume_work(turn.work);let(owner,p)=turn.result.unwrap();assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));cx.consume_retained(p).unwrap();owner}
 fn close<T:semio_framework_value::retirement::RetireOwned>(value:T,cx:&mut crate::StepContext<'_>,bound:usize){let mut owner=ControlledRetirement::retain(value);for _ in 0..bound{if owner.terminal_is_empty(){break}let d=owner.next_demand(cx.retained_grant().maximum_copy_bytes).unwrap();let before=cx.fuel_remaining();let body=cx.retained_grant().maximum_copy_bytes;let(result,heap)=observe(||close_original_effect_step(cx,d,|effect|{owner.step(body,effect)}));let p=result.unwrap().progress();assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));assert_eq!(u128::from(before-cx.fuel_remaining()),owner.last_turn_work());}assert!(owner.terminal_is_empty());let(_,heap)=observe(||drop(owner));assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));}
-#[test]
-fn quoted_original_close_denies_zero_fuel_and_preserves_partial_owner(){
- let policy:Value=serde_json::from_str(include_str!("../../../../⚠️failure/🎟️work/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let stock:RetainedCloneGrant=serde_json::from_value(policy["stock"].clone()).unwrap();
- let mut caller=OriginalJobFixtureCaller::admit(OperationId(policy["operation"].as_u64().unwrap()+43),Generation(policy["generation"].as_u64().unwrap()),stock,clock,policy["deadlineUs"].as_u64().unwrap(),policy["fuel"].as_u64().unwrap());
- caller.turn(stock,|cx|{let mut owner=ControlledRetirement::retain(7u64);let mut denials=0;for _ in 0..128{if owner.terminal_is_empty(){break}let d=owner.next_demand(cx.retained_grant().maximum_copy_bytes)?;let work=owner.next_computational_work(cx.retained_grant().maximum_copy_bytes)?;let before=owner.next_demand(cx.retained_grant().maximum_copy_bytes)?;let mut called=false;
+/// 🪤️ Drives one owner to its terminal state, denying a zero-work loan once before every real step; returns how many real steps it took, each preceded by exactly one denial that leaves the owner, its quote and the heap untouched.
+fn denied_before_every_close_step<T:semio_framework_value::retirement::RetireOwned>(cx:&mut crate::StepContext<'_>,value:T)->Result<usize,OriginalTurnFailure>{
+ let mut owner=ControlledRetirement::retain(value);let mut denials=0;
+ for _ in 0..128{if owner.terminal_is_empty(){break}let d=owner.next_demand(cx.retained_grant().maximum_copy_bytes)?;let work=owner.next_computational_work(cx.retained_grant().maximum_copy_bytes)?;let before=owner.next_demand(cx.retained_grant().maximum_copy_bytes)?;let mut called=false;
  let body=cx.retained_grant().maximum_copy_bytes;let(result,heap)=observe(||cx.with_original_work_loan(0,cx.deadline_us(),|same|close_original_effect_step(same,d,|effect|{called=true;owner.step(body,effect)})));assert_eq!(result?.progress(),P::default());assert!(!called);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(owner.next_demand(cx.retained_grant().maximum_copy_bytes)?,before);denials+=1;
  let before_fuel=cx.fuel_remaining();let body=cx.retained_grant().maximum_copy_bytes;let(result,heap)=observe(||close_original_effect_step(cx,d,|effect|owner.step(body,effect)));let progress=result?.progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));assert_eq!(u128::from(before_fuel-cx.fuel_remaining()),owner.last_turn_work());assert!(owner.last_turn_work()<=u128::from(work));
- }assert!(owner.terminal_is_empty());assert!(denials>1);Ok(())}).unwrap();caller.retire(stock);
+ }assert!(owner.terminal_is_empty());Ok(denials)
+}
+/// 🧊️ A plain inline owner such as `u64` is cold: the controlled ladder drops it in one unit (see the `cold-routing` law of the source custody tests), so the single zero-work denial before it is the only one and no partial owner can exist.
+#[test]
+fn quoted_original_close_denies_zero_fuel_once_and_drops_a_cold_plain_owner_whole(){
+ let law:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let policy:Value=serde_json::from_str(include_str!("../../../../⚠️failure/🎟️work/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let stock:RetainedCloneGrant=serde_json::from_value(policy["stock"].clone()).unwrap();
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(policy["operation"].as_u64().unwrap()+45),Generation(policy["generation"].as_u64().unwrap()),stock,clock,policy["deadlineUs"].as_u64().unwrap(),policy["fuel"].as_u64().unwrap());
+ caller.turn(stock,|cx|{assert_eq!(denied_before_every_close_step(cx,7u64)? as u64,law["coldPlainOwnerCloseSteps"].as_u64().unwrap());Ok(())}).unwrap();caller.retire(stock);
+}
+/// 🧷️ A zero-work loan is denied before every step of a multi-step owner, leaving the partial owner exactly as it was; a fault message owner is not cold, so it takes at least `partialOwnerMinimumCloseSteps` real steps, each preceded by one denial.
+#[test]
+fn quoted_original_close_denies_zero_fuel_and_preserves_partial_owner(){
+ let law:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let policy:Value=serde_json::from_str(include_str!("../../../../⚠️failure/🎟️work/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let stock:RetainedCloneGrant=serde_json::from_value(policy["stock"].clone()).unwrap();
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(policy["operation"].as_u64().unwrap()+43),Generation(policy["generation"].as_u64().unwrap()),stock,clock,policy["deadlineUs"].as_u64().unwrap(),policy["fuel"].as_u64().unwrap());
+ caller.turn(stock,|cx|{let source=message(cx,law["message"].as_str().unwrap());assert!(denied_before_every_close_step(cx,source)? as u64>=law["partialOwnerMinimumCloseSteps"].as_u64().unwrap());Ok(())}).unwrap();caller.retire(stock);
 }
 #[test]
 fn quoted_close_keeps_the_failed_producer_and_distinct_work_refusal(){

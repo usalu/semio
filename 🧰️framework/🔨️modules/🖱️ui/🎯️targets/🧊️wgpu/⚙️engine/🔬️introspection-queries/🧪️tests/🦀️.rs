@@ -43,7 +43,7 @@ fn ordinary_empty_document_does_not_create_resource_authority() {
     assert!(!ui.candidate_needs_scene_resource_probe("ordinary-window"));
     ui.windows.get_token_mut(surface).unwrap().candidate_resource_marker = true;
     assert!(!ui.candidate_needs_scene_resource_probe("ordinary-window"));
-    ui.windows.get_token_mut(surface).unwrap().candidate_world3d_lane = true;
+    ui.windows.get_token_mut(surface).unwrap().candidate_scene_resource_lane = true;
     assert!(ui.candidate_needs_scene_resource_probe("ordinary-window"));
     let mut caller = OriginalJobFixtureCaller::admit(OperationId(97148), Generation(17), stock, clock, 3_600_000_000, 2_000_000);
     caller.turn(stock, |cx| { assert_eq!(ui.candidate_scene_resource_probe("ordinary-window", 1, 0, cx), SceneResourceProbe::End); Ok(()) }).unwrap();
@@ -105,4 +105,15 @@ fn presented_tree_alias_rejects_a_different_original_caller() {
     owner.retire(stock);
     other.retire(stock);
     drop(tree);
+}
+
+
+#[test]
+fn resource_probe_requires_matching_surface_family_and_scene() {
+    for row in include_str!("surface-pair.csv").lines().skip(1) {
+        let fields:Vec<_>=row.split(',').collect();
+        let contract=match fields[0] {"world"=>ui_contract::SurfaceKind::World3d,"canvas"=>ui_contract::SurfaceKind::Canvas2d,_=>ui_contract::SurfaceKind::Table};
+        let declaration=match fields[1] {"world"=>semio_ui_declaration::ui::SurfaceKind::World3d,"canvas"=>semio_ui_declaration::ui::SurfaceKind::Canvas2d,_=>semio_ui_declaration::ui::SurfaceKind::Table};
+        assert_eq!(resource_scene_matches(contract,declaration,fields[2]=="1",fields[3]=="1"),fields[4]=="1","{row}");
+    }
 }

@@ -118,6 +118,10 @@
       "en": "Explicit absolute publication lease directory required",
       "de": "Ein ausdrücklich angegebenes absolutes Lease-Verzeichnis für die Veröffentlichung ist erforderlich"
     },
+    "publication.unowned-retired": {
+      "en": "Retired the unmarked leftover of an earlier publication of this artifact: {directory}",
+      "de": "Der unmarkierte Rest einer früheren Veröffentlichung dieses Artefakts wurde ausgemustert: {directory}"
+    },
     "typescript.check-cancelled": {
       "en": "TypeScript check cancelled",
       "de": "TypeScript-Prüfung abgebrochen"
@@ -182,9 +186,25 @@
       "en": "The disk of {directory} has {availableGiB} GiB free, but creating the fixed cache image needs {requiredGiB} GiB free (macOS refuses to size an image beyond the free space). Free at least {missingGiB} GiB and run the command again.",
       "de": "Auf dem Datenträger von {directory} sind {availableGiB} GiB frei, das feste Cache-Image braucht aber {requiredGiB} GiB freien Platz (macOS verweigert eine Image-Größe über dem freien Platz). Geben Sie mindestens {missingGiB} GiB frei und führen Sie den Befehl erneut aus."
     },
+    "nativeBuild.storagekit-wedged": {
+      "en": "{image} can only be attached through `diskutil`, but the StorageKit daemon (`storagekitd`) did not answer within {seconds} s, so every `diskutil image` call would hang. `hdiutil` cannot attach this image format. Restart the daemon with `{remedy}` (or reboot) and run the command again.",
+      "de": "{image} lässt sich nur über `diskutil` anhängen, doch der StorageKit-Daemon (`storagekitd`) antwortete nicht innerhalb von {seconds} s, jeder `diskutil image`-Aufruf würde also hängen. `hdiutil` kann dieses Image-Format nicht anhängen. Starten Sie den Daemon mit `{remedy}` neu (oder booten Sie neu) und führen Sie den Befehl erneut aus."
+    },
+    "nativeBuild.image-attach-failed": {
+      "en": "Attaching {image} failed with {code} after {attempts} attempts ({message}). Check `hdiutil info` for a stale attachment of the image, detach it with `hdiutil detach <device> -force` if its owner process is gone, and run the command again.",
+      "de": "Das Anhängen von {image} schlug nach {attempts} Versuchen mit {code} fehl ({message}). Prüfen Sie `hdiutil info` auf eine veraltete Anbindung des Images, hängen Sie sie mit `hdiutil detach <device> -force` ab, falls ihr Besitzerprozess nicht mehr existiert, und führen Sie den Befehl erneut aus."
+    },
+    "nativeBuild.image-attach-unlisted": {
+      "en": "The host shows {image} mounted at {root}, but the kernel image inventory still lists it {listed} times (exactly once is required) after {attempts} consistent reads, so the attach did not settle. Detach the image with `hdiutil info` and `hdiutil detach <device>` if it is attached, and run the command again.",
+      "de": "Der Host zeigt {image} unter {root} eingehängt, doch das Kernel-Image-Inventar listet es auch nach {attempts} konsistenten Lesevorgängen {listed}-mal (genau einmal ist erforderlich), der Attach ist also nicht zur Ruhe gekommen. Hängen Sie das Image mit `hdiutil info` und `hdiutil detach <device>` aus, falls es eingehängt ist, und führen Sie den Befehl erneut aus."
+    },
     "nativeBuild.image-stranded": {
       "en": "The image {image} is attached at {mountPoints} instead of its canonical mount point {canonical}, as a crashed or cancelled cycle leaves it, and it could not be detached because it is busy. Close whatever uses {mountPoints}, run `hdiutil detach {device}` and run the command again.",
       "de": "Das Image {image} ist unter {mountPoints} statt an seinem kanonischen Einhängepunkt {canonical} eingehängt, wie ein abgestürzter oder abgebrochener Zyklus es zurücklässt, und konnte nicht ausgehängt werden, weil es belegt ist. Beenden Sie, was {mountPoints} verwendet, führen Sie `hdiutil detach {device}` aus und führen Sie den Befehl erneut aus."
+    },
+    "nativeBuild.image-unmounted": {
+      "en": "The image {image} is attached as {device}, but the kernel has no mount for it at {canonical}, as a volume leaves it that was unmounted while processes still held its files. Remounting it did not take and it cannot be detached because those processes still hold it. Stop the processes listed by `lsof -n | grep {canonical}` (builds that lost their lane), then run the command again; it detaches or remounts the image by itself.",
+      "de": "Das Image {image} ist als {device} angehängt, doch der Kernel hat unter {canonical} keine Einhängung dafür, wie ein Volume sie hinterlässt, das ausgehängt wurde, während Prozesse seine Dateien noch hielten. Das erneute Einhängen griff nicht, und es kann nicht abgehängt werden, weil diese Prozesse es noch halten. Beenden Sie die Prozesse, die `lsof -n | grep {canonical}` auflistet (Builds, die ihre Spur verloren haben), und führen Sie den Befehl erneut aus; er hängt das Image selbst ab oder ein."
     },
     "dependencies.installer-stalled": {
       "en": "The dependency installer of {scope} changed nothing for {seconds} s and was terminated; the lease is released and the next sync resumes from the packages already extracted.",
@@ -221,6 +241,18 @@
     "execution.progress-expired": {
       "en": "{label} was stopped: {notice}",
       "de": "{label} wurde angehalten: {notice}"
+    },
+    "execution.consent-waiting": {
+      "en": "{label} was stopped: macOS is waiting for you to allow access to your {folder} folder (a dialog \"repo would like to access files in your {folder} folder\" is open), so every file access below {root} hangs. Click \"Allow\" in the session of the logged-in user, then run the command again.",
+      "de": "{label} wurde angehalten: macOS wartet darauf, dass du den Zugriff auf deinen Ordner {folder} erlaubst (eine Abfrage „repo möchte auf Dateien in deinem Ordner {folder} zugreifen“ ist offen), daher bleibt jeder Dateizugriff unterhalb von {root} hängen. Klicke in der Sitzung des angemeldeten Benutzers auf „Erlauben“ und führe den Befehl dann erneut aus."
+    },
+    "execution.consent-denied": {
+      "en": "{label} was stopped: macOS does not let it read your {folder} folder ({place} is refused, so {root} cannot be read). Switch on {folder} Folder for `repo` under System Settings, Privacy & Security, Files & Folders, then run the command again.",
+      "de": "{label} wurde angehalten: macOS erlaubt nicht, deinen Ordner {folder} zu lesen ({place} wird verweigert, daher kann {root} nicht gelesen werden). Schalte unter Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner den Ordner {folder} für `repo` ein und führe den Befehl dann erneut aus."
+    },
+    "execution.stalled": {
+      "en": "{label} was stopped: it used no CPU and wrote no output for {minutes} min, so it is stalled and no longer worth waiting for. Process state of its tree (pid, parent, state, wait channel, elapsed and CPU time, command):\n{state}",
+      "de": "{label} wurde angehalten: es hat seit {minutes} min weder CPU verbraucht noch etwas ausgegeben, ist also festgefahren und das Warten lohnt sich nicht mehr. Prozesszustand des Baums (pid, Eltern, Zustand, Wartekanal, verstrichene und CPU-Zeit, Befehl):\n{state}"
     },
     "execution.deadline-exhausted": {
       "en": "{label} reached the deadline of its caller and was stopped",
@@ -384,7 +416,7 @@
     },
     "source.generated-boundary-exceeded": {
       "en": "Crate {crate} exceeds its source limit after counting {path} ({lines}/{maxLines} active lines, {files}/{maxFiles} files, {bytes}/{maxBytes} bytes)",
-      "de": "Crate {crate} überschreitet nach dem Einlesen von {path} die Quelltextgrenze ({lines}/{maxLines} aktive Zeilen, {files}/{maxFiles} Dateien, {bytes}/{maxBytes} Bytes)"
+      "de": "Crate {crate} überschreitet nach dem Einlesen von {path} die Quelltextgrenze ({lines}/{maxLines} aktive Zeilen, {files}/{maxFiles} Dateien, {bytes}/{maxBytes} Bytes) Remedy: embed only a small policy subset or a generated compact form instead of a large schema or data file reached by include_str!/include_bytes! (a checked-in subset plus a test that it equals the full source), or split the crate along its taxonomy folders into smaller crates. Abhilfe: statt eines grossen Schemas oder einer Datendatei, die per include_str!/include_bytes! eingebunden wird, nur eine kleine Richtlinien-Teilmenge oder eine erzeugte kompakte Form einbetten (eingecheckte Teilmenge mit einem Test, dass sie der vollen Quelle entspricht), oder das Crate entlang seiner Taxonomie-Ordner in kleinere Crates teilen."
     },
     "source.active-lines-exceeded": {
       "en": "Rust crate {crate} has {lines} active source lines before compilation. The limit is {maxLines}.",
@@ -392,7 +424,7 @@
     },
     "source.boundary-exceeded": {
       "en": "Rust crate {crate} exceeds its source boundary before the compiler: {files} of {maxFiles} files, {bytes} of {maxBytes} bytes",
-      "de": "Rust-Crate {crate} überschreitet vor dem Compiler seine Quellgrenze: {files} von {maxFiles} Dateien, {bytes} von {maxBytes} Bytes"
+      "de": "Rust-Crate {crate} überschreitet vor dem Compiler seine Quellgrenze: {files} von {maxFiles} Dateien, {bytes} von {maxBytes} Bytes Remedy: embed only a small policy subset or a generated compact form instead of a large schema or data file reached by include_str!/include_bytes! (a checked-in subset plus a test that it equals the full source), or split the crate along its taxonomy folders into smaller crates. Abhilfe: statt eines grossen Schemas oder einer Datendatei, die per include_str!/include_bytes! eingebunden wird, nur eine kleine Richtlinien-Teilmenge oder eine erzeugte kompakte Form einbetten (eingecheckte Teilmenge mit einem Test, dass sie der vollen Quelle entspricht), oder das Crate entlang seiner Taxonomie-Ordner in kleinere Crates teilen."
     },
     "nx.run-stalled": {
       "en": "The Nx run ({command}) was stopped by the liveness watchdog (exit status {status}): it printed nothing for the stall period and had no live child process, for example while it waited for another machine to finish the same task; running it again is safe",
@@ -405,6 +437,594 @@
     "storage.root-capability-refused": {
       "en": "Refused to {operation} below {root}: a test run may only destroy storage inside its own sandbox, never a live checkout, its .cache/b partitions or the fleet store ({reason}); create the storage in a temporary directory of the test and retry",
       "de": "{operation} unterhalb von {root} verweigert: ein Testlauf darf nur Speicher in seiner eigenen Sandbox zerstören, nie einen Live-Checkout, dessen .cache/b-Partitionen oder den Flottenspeicher ({reason}); den Speicher in einem temporären Verzeichnis des Tests anlegen und erneut versuchen"
+    },
+    "capture.entry-command-violation": {
+      "en": "The captured runtime entry command violates its schema ({count}): {violations}",
+      "de": "Der erfasste Laufzeit-Einstiegsbefehl verletzt sein Schema ({count}): {violations}"
+    },
+    "free-space.host-free-space-could-not-be-read": {
+      "en": "Host free space could not be read (Win32 error {error})",
+      "de": "Freier Speicherplatz des Hosts konnte nicht gelesen werden (Win32-Fehler {error})"
+    },
+    "owned-execution.owned-auxiliary-descriptor-missing": {
+      "en": "Owned auxiliary descriptor missing",
+      "de": "Eigener Hilfsdeskriptor fehlt"
+    },
+    "owned-execution.authenticated-captured-runtime-entry-required": {
+      "en": "Authenticated captured runtime entry required",
+      "de": "Authentifizierter erfasster Laufzeiteintrag erforderlich"
+    },
+    "owned-execution.original-enrolled-runtime-entry-required": {
+      "en": "Original enrolled runtime entry required",
+      "de": "Ursprünglicher registrierter Laufzeiteintrag erforderlich"
+    },
+    "owned-execution.original-captured-runtime-entry-required": {
+      "en": "Original captured runtime entry required",
+      "de": "Ursprünglicher erfasster Laufzeiteintrag erforderlich"
+    },
+    "owned-execution.original-captured-runtime-entry-provider-required": {
+      "en": "Original captured runtime entry provider required",
+      "de": "Provider des ursprünglichen erfassten Laufzeiteintrags erforderlich"
+    },
+    "owned-execution.captured-runtime-entry-provider-required": {
+      "en": "Captured runtime entry provider required",
+      "de": "Provider des erfassten Laufzeiteintrags erforderlich"
+    },
+    "owned-execution.bounded-runtime-entry-image-required": {
+      "en": "Bounded runtime entry image required",
+      "de": "Begrenztes Laufzeiteintrag-Image erforderlich"
+    },
+    "owned-execution.exact-immutable-runtime-entry-publication-required": {
+      "en": "Exact immutable runtime entry publication required",
+      "de": "Exakte unveränderliche Veröffentlichung des Laufzeiteintrags erforderlich"
+    },
+    "owned-execution.closed-captured-runtime-entry-command-required": {
+      "en": "Closed captured runtime entry command required: {detail}",
+      "de": "Geschlossener erfasster Laufzeiteintrag-Befehl erforderlich: {detail}"
+    },
+    "owned-execution.bounded-runtime-entry-image-required-bytes-maximum": {
+      "en": "Bounded runtime entry image required: {input} bytes, maximum {maximumSnapshotBytes}",
+      "de": "Begrenztes Laufzeiteintrag-Image erforderlich: {input} Bytes, Maximum {maximumSnapshotBytes}"
+    },
+    "owned-execution.own-runtime-entry-data-properties-required": {
+      "en": "Own runtime entry DATA properties required",
+      "de": "Eigene DATA-Eigenschaften des Laufzeiteintrags erforderlich"
+    },
+    "owned-execution.closed-own-runtime-entry-data-required": {
+      "en": "Closed own runtime entry DATA required",
+      "de": "Geschlossene eigene DATA des Laufzeiteintrags erforderlich"
+    },
+    "owned-execution.own-runtime-entry-data-required": {
+      "en": "Own runtime entry DATA required",
+      "de": "Eigene DATA des Laufzeiteintrags erforderlich"
+    },
+    "owned-execution.bounded-physical-runtime-source-entry-required": {
+      "en": "Bounded physical runtime Source entry required",
+      "de": "Begrenzter physischer Laufzeit-Source-Eintrag erforderlich"
+    },
+    "owned-execution.physical-runtime-source-entry-required": {
+      "en": "Physical runtime Source entry required",
+      "de": "Physischer Laufzeit-Source-Eintrag erforderlich"
+    },
+    "owned-execution.physical-runtime-source-origin-required": {
+      "en": "Physical runtime Source origin required",
+      "de": "Physischer Laufzeit-Source-Ursprung erforderlich"
+    },
+    "owned-execution.closed-runtime-source-entry-declaration-required": {
+      "en": "Closed runtime Source entry declaration required",
+      "de": "Geschlossene Laufzeit-Source-Eintragsdeklaration erforderlich"
+    },
+    "owned-execution.actual-child-terminal-required": {
+      "en": "Actual child terminal required",
+      "de": "Tatsächliches Kindterminal erforderlich"
+    },
+    "owned-execution.resident-handshake-must-attach-owned-output-sinks": {
+      "en": "Resident handshake must attach owned output sinks",
+      "de": "Resident-Handshake muss eigene Ausgabesenken anbinden"
+    },
+    "owned-execution.owned-child-input-closed-before-publication": {
+      "en": "Owned child input closed before publication",
+      "de": "Eigene Kindeingabe vor der Veröffentlichung geschlossen"
+    },
+    "owned-execution.actual-child-input-channel-required": {
+      "en": "Actual child input channel required",
+      "de": "Tatsächlicher Kindeingabekanal erforderlich"
+    },
+    "owned-execution.actual-child-output-channel-required": {
+      "en": "Actual child output channel required",
+      "de": "Tatsächlicher Kindausgabekanal erforderlich"
+    },
+    "owned-execution.bounded-owned-output-stream-chunk-required": {
+      "en": "Bounded owned output stream chunk required",
+      "de": "Begrenzter eigener Ausgabestrom-Chunk erforderlich"
+    },
+    "owned-execution.live-owned-output-stream-required": {
+      "en": "Live owned output stream required",
+      "de": "Aktiver eigener Ausgabestrom erforderlich"
+    },
+    "owned-execution.exact-resident-output-sinks-required": {
+      "en": "Exact resident output sinks required",
+      "de": "Exakte residente Ausgabesenken erforderlich"
+    },
+    "owned-execution.drained-live-owned-handshake-required-before-streaming": {
+      "en": "Drained live owned handshake required before streaming",
+      "de": "Vollständig geleerter aktiver eigener Handshake vor dem Streaming erforderlich"
+    },
+    "owned-execution.owned-child-output-incomplete": {
+      "en": "Owned child output incomplete",
+      "de": "Eigene Kindausgabe unvollständig"
+    },
+    "owned-execution.output-delivery-stopped": {
+      "en": "{label} output delivery stopped: {stopped}",
+      "de": "Ausgabeübermittlung von {label} angehalten: {stopped}"
+    },
+    "owned-execution.output-consumer-must-settle-synchronously-without-a": {
+      "en": "{label} output consumer must settle synchronously without a return value",
+      "de": "Ausgabeverbraucher von {label} muss synchron ohne Rückgabewert abschließen"
+    },
+    "owned-execution.same-original-auxiliary-input-signal-required": {
+      "en": "Same Original auxiliary input signal required",
+      "de": "Dasselbe ursprüngliche Hilfseingabesignal erforderlich"
+    },
+    "build.native-capacity-growth-stopped": {
+      "en": "Native capacity growth stopped ({stop}).",
+      "de": "Native Wachstumskapazität beendet ({stop})."
+    },
+    "build.native-capacity-growth-worker-exited": {
+      "en": "Native capacity growth worker exited ({terminal}).",
+      "de": "Nativer Prozess für Wachstumskapazität wurde beendet ({terminal})."
+    },
+    "build.registered-repo-executable-required-for-native-capacity": {
+      "en": "Registered Repo executable required for native capacity growth.",
+      "de": "Für native Wachstumskapazität wird die registrierte Repo-Anwendung benötigt."
+    },
+    "build.invalid-native-capacity-growth-response": {
+      "en": "Invalid native capacity growth response.",
+      "de": "Ungültige Antwort zur nativen Wachstumskapazität."
+    },
+    "build.native-capacity-ledger-requires-its-physical-writer": {
+      "en": "Native capacity ledger requires its physical writer.",
+      "de": "Das native Kapazitätsverzeichnis benötigt seinen physischen Schreiber."
+    },
+    "build.host-priority-writer-is-busy": {
+      "en": "Host priority writer is busy",
+      "de": "Die Host-Priorisierung ist belegt"
+    },
+    "build.host-grant-writer-lost-ledger-custody": {
+      "en": "Host grant writer lost ledger custody",
+      "de": "Host-Schreiber für Gewährungen hat die Ledger-Obhut verloren"
+    },
+    "build.a-full-retained-background-reservation-is-required": {
+      "en": "A full retained background reservation is required",
+      "de": "Vollständige beibehaltene Hintergrundreservierung erforderlich"
+    },
+    "build.waiting-line-requires-a-wait-reason": {
+      "en": "Waiting line requires a wait reason",
+      "de": "Warteschlange erfordert einen Wartegrund"
+    },
+    "build.graph-booking-outside-the-paid-range": {
+      "en": "Graph booking outside the paid range",
+      "de": "Graphbuchung außerhalb des bezahlten Bereichs"
+    },
+    "build.invalid-graph-plan-sizing": {
+      "en": "Invalid graph plan sizing",
+      "de": "Ungültige Graphplan-Dimensionierung"
+    },
+    "build.vm-stat-names-no-free-pages": {
+      "en": "vm_stat names no free pages",
+      "de": "vm_stat nennt keine freien Seiten"
+    },
+    "build.vm-stat-exited-with": {
+      "en": "vm_stat exited with {status}",
+      "de": "vm_stat wurde mit {status} beendet"
+    },
+    "build.warden": {
+      "en": "warden {definition}: {String}",
+      "de": "warden {definition}: {String}"
+    },
+    "build.exact-finite-cargo-profile-selector-data-required": {
+      "en": "Exact finite Cargo profile selector DATA required",
+      "de": "Exakte endliche DATA des Cargo-Profilselektors erforderlich"
+    },
+    "build.whole-host-compiler-requires-the-complete-retained": {
+      "en": "Whole-host compiler requires the complete retained host",
+      "de": "Whole-Host-Compiler erfordert den vollständigen beibehaltenen Host"
+    },
+    "build.not-a-metrics-ring": {
+      "en": "not a metrics ring",
+      "de": "kein Metrikring"
+    },
+    "build.unknown-metrics-collector": {
+      "en": "Unknown metrics collector {name}",
+      "de": "Unbekannter Metrik-Sammler {name}"
+    },
+    "build.a-run-id-of-the-declared-shape": {
+      "en": "A run id of the declared shape required: {id}",
+      "de": "Eine Lauf-Kennung der deklarierten Form erforderlich: {id}"
+    },
+    "build.run-record-storage-intersects-a-sealed-checkout": {
+      "en": "Run record storage intersects a sealed checkout",
+      "de": "Speicher der Laufaufzeichnung überschneidet sich mit einem versiegelten Checkout"
+    },
+    "build.managed-checkout-snapshot-of-the-live-tree": {
+      "en": "Managed checkout snapshot of the live tree required",
+      "de": "Verwalteter Checkout-Snapshot des aktiven Baums erforderlich"
+    },
+    "build.exact-run-source-required": {
+      "en": "Exact run source required",
+      "de": "Exakte Laufquelle erforderlich"
+    },
+    "build.checkout-snapshot-cancelled": {
+      "en": "Checkout snapshot cancelled",
+      "de": "Checkout-Snapshot abgebrochen"
+    },
+    "build.snapshot-paths-must-not-contain-tabs-or": {
+      "en": "Snapshot paths must not contain tabs or line breaks: {detail}",
+      "de": "Snapshot-Pfade dürfen keine Tabulatoren oder Zeilenumbrüche enthalten: {detail}"
+    },
+    "build.a-file-row-and-a-sha-256": {
+      "en": "A file row and a SHA-256 digest are required",
+      "de": "Eine Dateizeile und ein SHA-256-Digest sind erforderlich"
+    },
+    "build.a-sha-256-digest-of-64-lowercase": {
+      "en": "A SHA-256 digest of 64 lowercase hexadecimal characters is required",
+      "de": "Ein SHA-256-Digest aus 64 hexadezimalen Kleinbuchstaben ist erforderlich"
+    },
+    "build.valid-checkout-generation-required": {
+      "en": "Valid checkout generation required",
+      "de": "Gültige Checkout-Generation erforderlich"
+    },
+    "build.exact-checkout-generation-receipt-required": {
+      "en": "Exact checkout generation receipt required",
+      "de": "Exakter Checkout-Generationsbeleg erforderlich"
+    },
+    "build.physical-checkout-generation-required": {
+      "en": "Physical checkout generation required",
+      "de": "Physische Checkout-Generation erforderlich"
+    },
+    "build.exact-managed-checkout-generation-required": {
+      "en": "Exact managed checkout generation required",
+      "de": "Exakte verwaltete Checkout-Generation erforderlich"
+    },
+    "build.exact-checkout-generation-required": {
+      "en": "Exact checkout generation required",
+      "de": "Exakte Checkout-Generation erforderlich"
+    },
+    "build.invalid-checkout-byte-observation": {
+      "en": "Invalid checkout byte observation",
+      "de": "Ungültige Prüfsummenabfrage für den Snapshot"
+    },
+    "build.physical-checkout-metadata-required": {
+      "en": "Physical checkout metadata required",
+      "de": "Physische Checkout-Metadaten erforderlich"
+    },
+    "build.bounded-checkout-byte-observation-required": {
+      "en": "Bounded checkout byte observation required",
+      "de": "Begrenzte Prüfsummenabfrage für den Snapshot erforderlich"
+    },
+    "build.invalid-checkout-row": {
+      "en": "Invalid checkout row",
+      "de": "Ungültige Checkout-Zeile"
+    },
+    "build.unambiguous-checkout-rows-required": {
+      "en": "Unambiguous checkout rows required",
+      "de": "Eindeutige Checkout-Zeilen erforderlich"
+    },
+    "build.terminated-checkout-rows-required": {
+      "en": "Terminated checkout rows required",
+      "de": "Terminierte Checkout-Zeilen erforderlich"
+    },
+    "build.settled-checkout-snapshot-entry-must-be-a": {
+      "en": "Settled checkout snapshot entry must be a file: {path}",
+      "de": "Abgeschlossener Checkout-Snapshot-Eintrag muss eine Datei sein: {path}"
+    },
+    "build.bounded-checkout-snapshot-file-count-required": {
+      "en": "Bounded checkout snapshot file count required",
+      "de": "Begrenzte Dateianzahl des Checkout-Snapshots erforderlich"
+    },
+    "capture.incomplete-child-output-line": {
+      "en": "Incomplete child output line",
+      "de": "Unvollständige Kindausgabezeile"
+    },
+    "capture.child-output-exceeds-its-line-count": {
+      "en": "Child output exceeds its line count",
+      "de": "Kindausgabe überschreitet ihre Zeilenanzahl"
+    },
+    "capture.child-output-line-exceeds-its-bound": {
+      "en": "Child output line exceeds its bound",
+      "de": "Kindausgabezeile überschreitet ihre Grenze"
+    },
+    "artifacts.original-producer-attempt-changed-before-commit": {
+      "en": "Original producer attempt changed before commit",
+      "de": "Ursprünglicher Erzeugerversuch hat sich vor dem Commit geändert"
+    },
+    "artifacts.finite-producer-pressure-attempts-exhausted": {
+      "en": "Finite producer pressure attempts exhausted",
+      "de": "Endliche Erzeuger-Druckversuche erschöpft"
+    },
+    "artifacts.exact-unique-original-compiler-charges-required": {
+      "en": "Exact unique original compiler charges required",
+      "de": "Exakte eindeutige ursprüngliche Compiler-Belastungen erforderlich"
+    },
+    "artifacts.finite-hash-bound-native-producer-paths-required": {
+      "en": "Finite hash-bound Native producer paths required",
+      "de": "Endliche hash-gebundene Native-Erzeugerpfade erforderlich"
+    },
+    "artifacts.live-created-capture-required-for-drainage": {
+      "en": "Live created capture required for drainage",
+      "de": "Aktive erzeugte Erfassung für die Entleerung erforderlich"
+    },
+    "artifacts.artifact-manifest-short-write": {
+      "en": "Artifact manifest short write",
+      "de": "Artefaktmanifest unvollständig geschrieben"
+    },
+    "artifacts.executable-artifact-changed-during-acquisition": {
+      "en": "Executable artifact changed during acquisition",
+      "de": "Ausführbares Artefakt hat sich während der Beschaffung geändert"
+    },
+    "artifacts.executable-acquisition-requires-original-signal": {
+      "en": "Executable acquisition requires original signal",
+      "de": "Die Beschaffung der ausführbaren Datei erfordert das ursprüngliche Signal"
+    },
+    "artifacts.explicit-absolute-executable-publication-paths-required": {
+      "en": "Explicit absolute executable publication paths required",
+      "de": "Explizite absolute Veröffentlichungspfade für ausführbare Dateien erforderlich"
+    },
+    "artifacts.unowned-artifact-directory": {
+      "en": "Unowned artifact directory: {staging}",
+      "de": "Artefaktverzeichnis ohne Eigentümer: {staging}"
+    },
+    "artifacts.actual-wasm-package-bytes-changed": {
+      "en": "Actual WASM package bytes changed: {detail}",
+      "de": "Tatsächliche WASM-Paket-Bytes haben sich geändert: {detail}"
+    },
+    "leases.materialized-absolute-path-exceeds-256-characters": {
+      "en": "Materialized absolute path exceeds 256 characters",
+      "de": "Materialisierter absoluter Pfad überschreitet 256 Zeichen"
+    },
+    "cargo-workspace.closed-manifest-value-required": {
+      "en": "Closed manifest value required",
+      "de": "Geschlossener Manifestwert erforderlich"
+    },
+    "testing.closed-isolated-receiver-failure-required": {
+      "en": "Closed isolated receiver failure required",
+      "de": "Geschlossener Fehler des isolierten Empfängers erforderlich"
+    },
+    "testing.original-isolated-file-funding-exhausted": {
+      "en": "Original isolated file funding exhausted",
+      "de": "Ursprüngliche isolierte Dateifinanzierung erschöpft"
+    },
+    "testing.live-isolated-observation-clocks-required": {
+      "en": "Live isolated observation clocks required",
+      "de": "Aktive isolierte Beobachtungsuhren erforderlich"
+    },
+    "testing.isolated-body-must-fit-its-file-scope": {
+      "en": "Isolated body must fit its file scope",
+      "de": "Isolierter Rumpf muss in seinen Dateibereich passen"
+    },
+    "testing.closed-isolated-build-test-phase-policy-required": {
+      "en": "Closed isolated build test phase policy required",
+      "de": "Geschlossene Richtlinie für die Testphase des isolierten Builds erforderlich"
+    },
+    "testing.invalid-bounded-suite-phase-budget": {
+      "en": "Invalid bounded suite phase budget",
+      "de": "Ungültiges begrenztes Suite-Phasenbudget"
+    },
+    "testing.cad-catalog-output-escaped-checkout": {
+      "en": "CAD catalog output escaped checkout",
+      "de": "CAD-Katalogausgabe hat den Checkout verlassen"
+    },
+    "testing.cad-catalog-ancestor-required": {
+      "en": "CAD catalog ancestor required",
+      "de": "CAD-Katalog-Vorfahre erforderlich"
+    },
+    "testing.cad-catalog-has-a-dangling-link": {
+      "en": "CAD catalog has a dangling link",
+      "de": "CAD-Katalog hat einen hängenden Link"
+    },
+    "testing.cad-catalog-output-must-be-a-confined": {
+      "en": "CAD catalog output must be a confined repository path",
+      "de": "CAD-Katalogausgabe muss ein eingegrenzter Repository-Pfad sein"
+    },
+    "testing.cad-publication-must-remain-in-checkout": {
+      "en": "CAD publication must remain in checkout",
+      "de": "CAD-Veröffentlichung muss im Checkout bleiben"
+    },
+    "testing.cad-reference-checkout-required": {
+      "en": "CAD reference checkout required",
+      "de": "CAD-Referenz-Checkout erforderlich"
+    },
+    "testing.exact-admitted-bun-file-required": {
+      "en": "Exact admitted Bun file required",
+      "de": "Exakte zugelassene Bun-Datei erforderlich"
+    },
+    "testing.expected-guarded-bun-test-child-of-the": {
+      "en": "Expected guarded Bun test child of the owning launcher",
+      "de": "Geschützter Bun-Test-Kindprozess des besitzenden Launchers erwartet"
+    },
+    "testing.repository-workspace-root-required-for-the-cargo": {
+      "en": "Repository workspace root required for the Cargo profile selectors",
+      "de": "Repository-Workspace-Wurzel für die Cargo-Profilselektoren erforderlich"
+    },
+    "testing.cargo-output-exceeds-its-closed-boundary": {
+      "en": "Cargo output exceeds its closed boundary: {detail}",
+      "de": "Cargo-Ausgabe überschreitet ihre geschlossene Grenze: {detail}"
+    },
+    "routing.workspace-root-with-paired-build-and-package": {
+      "en": "workspace root with paired build and package markers was not found",
+      "de": "Workspace-Wurzel mit gepaarten Build- und Paketmarkern wurde nicht gefunden"
+    },
+    "routing.workspace-root-boundary-must-contain-its-start": {
+      "en": "workspace root boundary must contain its start directory",
+      "de": "Workspace-Wurzelgrenze muss ihr Startverzeichnis enthalten"
+    },
+    "routing.actual-process-stat-required": {
+      "en": "Actual process stat required",
+      "de": "Tatsächliche Prozess-Stat erforderlich"
+    },
+    "routing.bounded-process-stat-required": {
+      "en": "Bounded process stat required",
+      "de": "Begrenzte Prozess-Stat erforderlich"
+    },
+    "routing.bounded-kernel-observation-required": {
+      "en": "Bounded kernel observation required",
+      "de": "Begrenzte Kernel-Beobachtung erforderlich"
+    },
+    "tools.tool-registry-invalid-locates-through-unknown-tool": {
+      "en": "Tool registry invalid: {id} locates through unknown tool {via}",
+      "de": "Werkzeugregister ungültig: {id} wird über unbekanntes Werkzeug {via} aufgelöst"
+    },
+    "tools.tool-registry-invalid-undeclared-or-duplicate-capacity": {
+      "en": "Tool registry invalid: undeclared or duplicate capacity command for {id}",
+      "de": "Werkzeugregister ungültig: nicht deklarierter oder doppelter Kapazitätsbefehl für {id}"
+    },
+    "tools.native-compiler-dependency-unavailable": {
+      "en": "Native compiler dependency unavailable: {name}",
+      "de": "Native-Compiler-Abhängigkeit nicht verfügbar: {name}"
+    },
+    "tools.closed-native-elf-library-name-required": {
+      "en": "Closed native ELF library name required",
+      "de": "Geschlossener nativer ELF-Bibliotheksname erforderlich"
+    },
+    "tools.original-native-elf-string-table-required": {
+      "en": "Original native ELF string table required",
+      "de": "Ursprüngliche native ELF-Stringtabelle erforderlich"
+    },
+    "tools.bounded-native-elf-dynamic-table-required": {
+      "en": "Bounded native ELF dynamic table required",
+      "de": "Begrenzte native dynamische ELF-Tabelle erforderlich"
+    },
+    "tools.terminated-native-elf-string-required": {
+      "en": "Terminated native ELF string required",
+      "de": "Terminierter nativer ELF-String erforderlich"
+    },
+    "tools.bounded-native-elf-string-required": {
+      "en": "Bounded native ELF string required",
+      "de": "Begrenzter nativer ELF-String erforderlich"
+    },
+    "tools.bounded-native-elf-program-headers-required": {
+      "en": "Bounded native ELF program headers required",
+      "de": "Begrenzte native ELF-Programmheader erforderlich"
+    },
+    "tools.native-compiler-source-extent-changed": {
+      "en": "Native compiler source extent changed",
+      "de": "Umfang der nativen Compiler-Quelle hat sich geändert"
+    },
+    "tools.native-compiler-source-byte-or-file-bound": {
+      "en": "Native compiler source byte or file bound exceeded",
+      "de": "Byte- oder Dateigrenze der nativen Compiler-Quelle überschritten"
+    },
+    "tools.native-compiler-source-file-bound-exceeded": {
+      "en": "Native compiler source file bound exceeded",
+      "de": "Dateigrenze der nativen Compiler-Quelle überschritten"
+    },
+    "tools.original-native-source-member-required": {
+      "en": "Original native source member required",
+      "de": "Ursprüngliches natives Quellmitglied erforderlich"
+    },
+    "tools.native-compiler-source-frontier-bound-exceeded": {
+      "en": "Native compiler source frontier bound exceeded",
+      "de": "Frontier-Grenze der nativen Compiler-Quelle überschritten"
+    },
+    "tools.native-compiler-source-directory-bound-exceeded": {
+      "en": "Native compiler source directory bound exceeded",
+      "de": "Verzeichnisgrenze der nativen Compiler-Quelle überschritten"
+    },
+    "tools.regular-native-toolchain-source-required": {
+      "en": "Regular native toolchain source required",
+      "de": "Reguläre native Toolchain-Quelle erforderlich"
+    },
+    "tools.compiler-inventory-queue-is-closed": {
+      "en": "Compiler inventory queue is closed",
+      "de": "Compiler-Inventarwarteschlange ist geschlossen"
+    },
+    "tools.bounded-compiler-file-extent-required": {
+      "en": "Bounded compiler file extent required",
+      "de": "Begrenzter Compiler-Dateiumfang erforderlich"
+    },
+    "tools.compiler-inventory-allocation-must-match-the-physical": {
+      "en": "Compiler inventory allocation must match the physical reader",
+      "de": "Compiler-Inventarzuweisung muss mit dem physischen Leser übereinstimmen"
+    },
+    "tools.compiler-directory-membership-changed": {
+      "en": "Compiler directory membership changed",
+      "de": "Mitgliedschaft im Compiler-Verzeichnis hat sich geändert"
+    },
+    "tools.compiler-directory-changed-after-inspection": {
+      "en": "Compiler directory changed after inspection",
+      "de": "Compiler-Verzeichnis hat sich nach der Prüfung geändert"
+    },
+    "tools.compiler-file-changed-after-inspection": {
+      "en": "Compiler file changed after inspection",
+      "de": "Compiler-Datei hat sich nach der Prüfung geändert"
+    },
+    "tools.complete-compiler-inventory-required": {
+      "en": "Complete compiler inventory required",
+      "de": "Vollständiges Compiler-Inventar erforderlich"
+    },
+    "tools.compiler-directory-changed-during-inspection": {
+      "en": "Compiler directory changed during inspection",
+      "de": "Compiler-Verzeichnis hat sich während der Prüfung geändert"
+    },
+    "tools.ordinary-compiler-tree-entries-required": {
+      "en": "Ordinary compiler tree entries required",
+      "de": "Gewöhnliche Compiler-Baumeinträge erforderlich"
+    },
+    "tools.compiler-file-changed-during-inspection": {
+      "en": "Compiler file changed during inspection",
+      "de": "Compiler-Datei hat sich während der Prüfung geändert"
+    },
+    "tools.compiler-file-content-differs-from-inventory": {
+      "en": "Compiler file content differs from inventory",
+      "de": "Inhalt der Compiler-Datei weicht vom Inventar ab"
+    },
+    "tools.unexpected-compiler-file-or-extent": {
+      "en": "Unexpected compiler file or extent",
+      "de": "Unerwartete Compiler-Datei oder unerwarteter Umfang"
+    },
+    "tools.original-compiler-inventory-file-required": {
+      "en": "Original compiler inventory file required",
+      "de": "Ursprüngliche Compiler-Inventardatei erforderlich"
+    },
+    "tools.unexpected-compiler-directory": {
+      "en": "Unexpected compiler directory",
+      "de": "Unerwartetes Compiler-Verzeichnis"
+    },
+    "tools.no-linked-compiler-entry-permitted": {
+      "en": "No linked compiler entry permitted",
+      "de": "Kein verlinkter Compiler-Eintrag zulässig"
+    },
+    "tools.original-no-follow-compiler-directory-required": {
+      "en": "Original no-follow compiler directory required",
+      "de": "Ursprüngliches no-follow-Compiler-Verzeichnis erforderlich"
+    },
+    "tools.canonical-bounded-compiler-tree-root-required": {
+      "en": "Canonical bounded compiler tree root required",
+      "de": "Kanonische begrenzte Compiler-Baumwurzel erforderlich"
+    },
+    "tools.bounded-windows-compiler-inventory-bytes-required": {
+      "en": "Bounded Windows compiler inventory bytes required",
+      "de": "Begrenzte Windows-Compiler-Inventar-Bytes erforderlich"
+    },
+    "tools.closed-unique-windows-compiler-inventory-path-required": {
+      "en": "Closed unique Windows compiler inventory path required",
+      "de": "Geschlossener eindeutiger Windows-Compiler-Inventarpfad erforderlich"
+    },
+    "tools.closed-native-windows-compiler-inventory-required": {
+      "en": "Closed native Windows compiler inventory required",
+      "de": "Geschlossenes natives Windows-Compiler-Inventar erforderlich"
+    },
+    "tools.closed-compiler-provision-observation-required": {
+      "en": "Closed compiler provision observation required",
+      "de": "Geschlossene Beobachtung der Compiler-Bereitstellung erforderlich"
+    },
+    "build.settled-checkout-snapshot-entry-is-not-a": {
+      "en": "Settled checkout snapshot entry is not a captured file: {value}",
+      "de": "Eintrag des abgeschlossenen Checkout-Snapshots ist keine erfasste Datei: {value}"
+    },
+    "warden.disk-watermark-unavailable": {
+      "en": "[warden] disk watermark unavailable: {reason}",
+      "de": "[warden] Platten-Wasserstand nicht verfügbar: {reason}"
     }
   }
 }

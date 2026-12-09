@@ -22,12 +22,12 @@ fn codec_binding_original_flat_capture_preserves_app_less_owned_and_hosted_rows(
     let hosted = flat("binding.original.hosted/v1");
     let context = owned.document_codec_contexts(Channel::OwnedDeclaration, "testkit");
     let plan = ArtifactRegistrationPlan::from_declarations(&[owned], &[hosted], Vec::new(), &[], "testkit", Vec::new(), Vec::new(), Vec::new());
-    assert_eq!(plan.document_bindings.len(), 2);
-    assert_eq!(plan.document_bindings[0], context[0]);
-    assert_eq!(plan.document_bindings[0].channel, Channel::OwnedDeclaration);
-    assert_eq!(plan.document_bindings[1].channel, Channel::HostedDeclaration);
+    assert_eq!(plan.document_bindings().len(), 2);
+    assert_eq!(plan.document_bindings()[0], context[0]);
+    assert_eq!(plan.document_bindings()[0].channel, Channel::OwnedDeclaration);
+    assert_eq!(plan.document_bindings()[1].channel, Channel::HostedDeclaration);
     let expected = contract();
-    for (row, codec) in plan.document_bindings.iter().zip(&plan.document_codecs) {
+    for (row, codec) in plan.document_bindings().iter().zip(plan.document_codecs()) {
         assert_eq!(serde_json::json!(row.apps), expected["appLess"]);
         assert_eq!(row.contributor, "testkit");
         assert_eq!(row.artifact_kind.as_deref(), Some("s.testkit.w1c-fixture"));
@@ -36,7 +36,7 @@ fn codec_binding_original_flat_capture_preserves_app_less_owned_and_hosted_rows(
         assert!(row.sqlite_schema.is_none());
         assert_eq!(serde_json::json!(row.factory), expected["unjoinedFactory"]);
     }
-    assert!(plan.native_snapshots.is_empty());
+    assert!(plan.native_snapshots().is_empty());
     let (runtime, registry) = plan.into_runtime(ArtifactDefinitionRegistry::new()).expect("original binding preflight");
     assert_eq!(runtime.document_bindings(), registry.document_bindings);
     assert_eq!(registry.document_bindings.len(), registry.document_codecs.len());
@@ -92,9 +92,9 @@ async fn codec_binding_original_surface_specs_resolve_real_apps_before_flat_and_
     let owned_row = spec.binding(Channel::OwnedDeclaration, "testkit", Some(tree.kind.as_str().to_string()), &spec.codec());
     assert_eq!(owned_row.apps, vec![expected.clone()]);
     let plan = ArtifactRegistrationPlan::from_declarations(&[], &[], Vec::new(), &[foreign], "testkit", Vec::new(), Vec::new(), Vec::new());
-    assert_eq!(plan.document_bindings.len(), 1);
-    assert_eq!(plan.document_bindings[0].channel, Channel::ForeignApp);
-    assert_eq!(plan.document_bindings[0].artifact_kind, None);
-    assert_eq!(plan.document_bindings[0].apps, vec![expected.clone()]);
-    assert!(plan.document_bindings[0].factory.is_none());
+    assert_eq!(plan.document_bindings().len(), 1);
+    assert_eq!(plan.document_bindings()[0].channel, Channel::ForeignApp);
+    assert_eq!(plan.document_bindings()[0].artifact_kind, None);
+    assert_eq!(plan.document_bindings()[0].apps, vec![expected.clone()]);
+    assert!(plan.document_bindings()[0].factory.is_none());
 }

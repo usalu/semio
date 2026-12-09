@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-rust-change-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native Rust change command."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+semio-framework-repo-run-record = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

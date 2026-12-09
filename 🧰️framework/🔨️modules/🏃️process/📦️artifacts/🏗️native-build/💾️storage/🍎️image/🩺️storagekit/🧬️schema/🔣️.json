@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/native-image-storagekit-probe/v1",
+  "description": "EN: every `diskutil image` call first asks the root daemon storagekitd for a synchronous roster of all disks (StorageKit `SKManager syncAllDisks`); while that daemon is saturated or wedged, `diskutil` hangs for minutes even for `--help`, but `hdiutil` talks to the disk image stack directly. The probe is one bounded `diskutil image attach --help`: no answer within the bound is `wedged`. DE: jeder `diskutil image`-Aufruf fragt zuerst den Root-Daemon storagekitd synchron nach allen Datenträgern (StorageKit `SKManager syncAllDisks`); ist er überlastet oder hängt er, blockiert `diskutil` minutenlang schon bei `--help`, `hdiutil` spricht dagegen direkt mit dem Disk-Image-Stack. Die Sonde ist ein begrenztes `diskutil image attach --help`: keine Antwort in der Frist heißt `wedged`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["definitions"],
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "program": "/usr/sbin/diskutil",
+        "probeArguments": ["image", "attach", "--help"],
+        "probeMilliseconds": 10000,
+        "healthyTtlMilliseconds": 600000,
+        "wedgedTtlMilliseconds": 60000,
+        "asifExtensions": [".asif"],
+        "remedy": "sudo killall storagekitd",
+        "failureKind": "storagekit-wedged",
+        "watchMilliseconds": 600000,
+        "warnMilliseconds": 1200000
+      }
+    }
+  }
+}

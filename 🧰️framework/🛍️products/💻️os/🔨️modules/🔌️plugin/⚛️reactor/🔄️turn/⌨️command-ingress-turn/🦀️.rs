@@ -190,14 +190,15 @@ impl CommandIngressTurn<'_> {
             if !Self::drain_failed_command_sources(runtime,cursor.instance,cx)?{return Ok(())}
             return retire_command_ingress(self.loan.state_slot().expect("failed command retains its original ingress lane"), cx);
         }
-        if output.is_none(){let state=exchange.as_mut().expect("retained Source exchange state precedes command execution");let mut ledger=CommandTurnLedger::new();loop{let before=(cx.fuel_remaining(),cx.retained_progress());match plugin_exchange_turn(runtime,cursor.instance,command,state,identity,cx).await{
+        if output.is_none(){let state=exchange.as_mut().expect("retained Source exchange state precedes command execution");let mut ledger=CommandTurnLedger::new();loop{let before=(cx.fuel_remaining(),cx.retained_progress());semio_framework_job::StepContext::clear_silent_gate();match plugin_exchange_turn(runtime,cursor.instance,command,state,identity,cx).await{
             Ok(produced)=>{if state.applied{let mut produced=produced;if let Err(refusal)=collect_original_publication_receipts(&mut produced,cx){return Err(retain_refused_publication(cursor.instance,produced,refusal,cx))}*output=Some(produced);break}else{
                 let after=cx.retained_progress();let cost=[before.0.saturating_sub(cx.fuel_remaining()),after.copied_items.saturating_sub(before.1.copied_items)as u64,after.copied_bytes.saturating_sub(before.1.copied_bytes)as u64,after.retained_capacity_bytes.saturating_sub(before.1.retained_capacity_bytes)as u64,after.released_bytes.saturating_sub(before.1.released_bytes)as u64];
                 let paid=ledger.step(produced.frames.is_empty()&&produced.effects.is_empty()&&produced.events.is_empty(),cost);
                 let host_bound=effects.len();
                 let routed=route_exchange_output(cursor.instance,produced,effects,cx);
                 if routed.is_ok()&&paid&&quiet_slice_open(effects.len()!=host_bound,cx.should_yield(),guest_turn_executing_us()){continue}
-                let (_,streak)=std::mem::replace(&mut ledger,CommandTurnLedger::new()).settle(cursor.instance,cursor.seq);
+                let (quiet,streak)=std::mem::replace(&mut ledger,CommandTurnLedger::new()).settle(cursor.instance,cursor.seq);
+                if quiet&&streak>=64&&streak.is_power_of_two(){semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] command silent turns={streak} instance={} seq={} {}",cursor.instance,cursor.seq,semio_framework_job::StepContext::silent_gate_text()))}
                 if command_stalled(streak)&&matches!(command.as_ref(),Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(_)))){
                     let fault=semio_framework::Fault::new(semio_framework::FaultOrigin::Framework,semio_framework::FaultCode::new(COMMAND_STALLED_FAULT_CODE),format!("{COMMAND_STALLED_FAULT_CODE}: command {} of instance {} stayed pending for {streak} turns without consuming work or moving retained stock",cursor.seq,cursor.instance));
                     note_command_turn(cursor.instance,cursor.seq,false);

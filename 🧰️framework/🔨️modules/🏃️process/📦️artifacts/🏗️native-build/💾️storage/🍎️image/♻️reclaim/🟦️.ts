@@ -1,11 +1,14 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{chmodSync,lstatSync,mkdtempSync,rmdirSync,statfsSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import imageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
 import{attachNativeImageV1}from"../🔗️attach/🟦️.ts";
+import{admitNativeImageAttachRunnerV1}from"../🚪️attach-admission/🟦️.ts";
 import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
 import{invalidateNativeImageRosterV1}from"../📡️roster/🟦️.ts";
 import{nativeImageHdiutilProgramV1}from"../🛠️hdiutil/🟦️.ts";
+import{nativeImageHolderCountV1}from"../🔁️detach/🟦️.ts";
 import{nativeImageContainerFreeBytesSyncV1,nativeImageForceDetachArgumentsV1,nativeImageRefreshMechanismV1,nativeImageVolumeLatchedV1}from"../⚖️availability/🟦️.ts";
 import{nativeImageGuardedMountModeV1}from"../../🌐️platform/📋️contract/📂️mount/🟦️.ts";
 const protocol=imageSchema.definitions.ImageProtocol.const.reclaim;
@@ -26,7 +29,7 @@ export type NativeImageReclaimPortV1=Readonly<{attachedDevice(phase?:"cleanup"):
 export type NativeImageReclaimHooksV1=Readonly<{check:()=>void;progress?:(done:number,total:number)=>void;sleep?:(milliseconds:number)=>Promise<void>}>;
 /** 📊️ Reports the host allocation before and after one cycle and whether it settled within the bound. */
 export type NativeImageReclaimOutcomeV1=Readonly<{beforeBytes:number;afterBytes:number;settled:boolean}>;
-const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
+const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds)),neverCancelled=new AbortController().signal;
 /** ♻️ Returns the blocks freed inside an idle image to the host without touching its bytes, its size or its identity: it detaches the image when attached (a busy image refuses and nothing changes), attaches it through the UNMAP-capable stack so the volume trims its free space, waits until the host allocation stops shrinking and detaches again; the image stays inactive for its next opener. Cancellation is honored between steps and between polls, and cleanup attempts to detach the exact image after attachment is attempted: the private scratch mount belongs to this cycle, so the cleanup detach is forced when the plain one fails, and the macOS port waits up to the settle polls for a late device after an attach that failed (its child may still be attaching) before it reports none. A port that mounts canonically gives an image that was attached back attached at its mount point on every exit path (a failed or cancelled attach is retried by the cleanup, which no cancellation reaches), so the links into it never dangle; an image that still stays attached at a foreign mount point (a killed process runs no cleanup) is recovered by `repo doctor --fix --only=storage` and by the next opening (see `nativeImageStrandedMountV1`). The caller holds the exclusive image lease. */
 export async function reclaimNativeImageV1(port:NativeImageReclaimPortV1,hooks:NativeImageReclaimHooksV1):Promise<NativeImageReclaimOutcomeV1>{
  const total=protocol.progressSteps,sleep=hooks.sleep??pause,progress=hooks.progress??(()=>{});
@@ -66,7 +69,7 @@ export type NativeImageRefreshOutcomeV1=Readonly<{beforeAvailableBytes:number|un
 /** 🔄️ Makes a mounted volume sample its available space again without touching the bytes, the size or the identity of its image: it detaches the attached image (a busy refusal escalates only on a port built `quiescent`, whose caller holds the exclusive image lease) and attaches it at its own mount point, so every exit path gives the image back attached and the links into it never dangle; an image that was not attached has no stale figure and is left alone. Cancellation is honored between the steps and the cleanup attaches again when the cycle left it detached. The port must mount canonically. The caller holds the exclusive image lease.
  * @see ../⚖️availability/🟦️.ts */
 export async function refreshNativeImageV1(port:NativeImageReclaimPortV1,hooks:NativeImageRefreshHooksV1):Promise<NativeImageRefreshOutcomeV1>{
- if(port.mountsCanonically!==true)throw Error("Canonical image mount required for a refresh");
+ if(port.mountsCanonically!==true)throw refuseNativeBuildV1("invalid","storage.canonical-image-mount-required-for-a-refresh");
  const progress=hooks.progress??(()=>{}),total=3;
  hooks.check();progress(0,total);
  const beforeAvailableBytes=port.volumeAvailableBytes?.(),prior=await port.attachedDevice();
@@ -96,8 +99,8 @@ export async function refreshNativeImageV1(port:NativeImageReclaimPortV1,hooks:N
 function removeReclaimScratchV1(scratch:string):void{
  try{rmdirSync(scratch);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
 }
-/** 🍎️ Builds the macOS port of one image: attach through `diskutil image attach` at a private scratch mount point, detach the whole device through `hdiutil detach`, allocation from the blocks of the backing file. A `quiescent` port belongs to a caller that holds the exclusive image lease, so a busy refusal escalates without waiting for a latched volume: `hdiutil detach -force`, then `diskutil unmount force` of the mount point and `hdiutil detach -force` again. See https://ss64.com/mac/diskutil.html */
-export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:string;cwd:string;mountPoint?:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;latched?:(mountPoint:string)=>boolean;quiescent?:boolean;sleep?:(milliseconds:number)=>Promise<void>;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageReclaimPortV1{
+/** 🍎️ Builds the macOS port of one image: attach through `diskutil image attach` at a private scratch mount point, detach the whole device through `hdiutil detach`, allocation from the blocks of the backing file. A `quiescent` port belongs to a caller that holds the exclusive image lease, so a busy refusal escalates without waiting for a latched volume, but never while a process still holds a file of the mounted image (a census by `lsof` that fails closed: the lease alone cannot see a compiler that outlives its lease, and a forced unmount under it strands the writers on a dead mount): `hdiutil detach -force`, then `diskutil unmount force` of the mount point and `hdiutil detach -force` again. See https://ss64.com/mac/diskutil.html */
+export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:string;cwd:string;mountPoint?:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;latched?:(mountPoint:string)=>boolean;holders?:(mountPoint:string)=>Promise<number>;quiescent?:boolean;sleep?:(milliseconds:number)=>Promise<void>;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageReclaimPortV1{
  const bound=(run:CommandRunnerV1,signal=given.signal)=>nativeImageBoundedRunnerV1(run,{milliseconds:given.commandMilliseconds,...signal===undefined?{}:{signal}}),options={...given,run:bound(given.run),...given.cleanupRun===undefined?{}:{cleanupRun:bound(given.cleanupRun,undefined)}};
  let scratch:string|undefined,mounted:string|undefined,failedAttach=false;
  const latched=options.latched??((mountPoint:string)=>{try{const volume=statfsSync(mountPoint),host=statfsSync(dirname(options.image));return nativeImageVolumeLatchedV1(Number(volume.bavail)*volume.bsize,nativeImageContainerFreeBytesSyncV1(mountPoint),Number(host.bavail)*host.bsize);}catch{return false;}});
@@ -126,6 +129,7 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
     const busy=/busy/iu.test(error instanceof Error?error.message:String(error));
     if(phase!=="cleanup"&&(!busy||mounted===undefined||options.quiescent!==true&&!latched(mounted)))throw error;
     const point=mounted;
+    if(point!==undefined&&await(options.holders??(mountPoint=>nativeImageHolderCountV1(runner(phase),mountPoint)))(point)>0)throw error;
     try{await runner(phase)(nativeImageHdiutilProgramV1,[...nativeImageForceDetachArgumentsV1,device]);}
     catch(forced){
      const unmount=options.quiescent===true?nativeImageRefreshMechanismV1("darwin"):null;
@@ -137,7 +141,7 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
    }
    guardDetachedNativeImageMountV1(options.mountPoint);
   },
-  async attach(phase?:"cleanup"){const target=options.mountPoint??(scratch=mkdtempSync(join(tmpdir(),protocol.scratchPrefix)));try{await attachNativeImageV1(runner(phase),target,options.image);}catch(error){failedAttach=true;throw error;}},
+  async attach(phase?:"cleanup"){const target=options.mountPoint??(scratch=mkdtempSync(join(tmpdir(),protocol.scratchPrefix)));try{await attachNativeImageV1(admitNativeImageAttachRunnerV1(runner(phase),{signal:options.signal??neverCancelled}),target,options.image);}catch(error){failedAttach=true;throw error;}},
   allocatedBytes(){return lstatSync(options.image).blocks*512;},
   volumeAvailableBytes(){const point=options.mountPoint??mounted;if(point===undefined)return undefined;try{const row=statfsSync(point);return Number(row.bavail)*row.bsize;}catch{return undefined;}},
   dispose(){if(scratch!==undefined){removeReclaimScratchV1(scratch);scratch=undefined;}},
@@ -152,7 +156,7 @@ export function guardDetachedNativeImageMountV1(mountPoint:string|undefined):voi
  try{const row=lstatSync(mountPoint);if(row.isDirectory()&&!row.isSymbolicLink()&&row.dev===lstatSync(dirname(mountPoint)).dev)chmodSync(mountPoint,nativeImageGuardedMountModeV1(row.mode)&0o7777);}catch{}
 }
 const fill=(template:readonly string[],values:Readonly<Record<string,string>>):string[]=>template.map(part=>part.replace(/<([A-Za-z]+)>/gu,(_,key)=>values[key]??_));
-type CommandRunnerV1=(program:string,args:readonly string[])=>Promise<string>;
+type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
 /** ⏱️ A command of the image cycle that ended by its deadline or by cancellation, bilingual, naming the program and the seconds. */
 export class NativeImageCommandInterruptedV1 extends Error{
  readonly program:string;readonly reason:"deadline"|"cancelled";
@@ -162,18 +166,18 @@ export class NativeImageCommandInterruptedV1 extends Error{
   this.name="NativeImageCommandInterruptedV1";this.program=program;this.reason=reason;
  }
 }
-/** ⏱️ Gives every command of the cycle (`losetup`, `mount`, `fstrim`, `umount`, `findmnt`, `hdiutil`, PowerShell) the deadline `commandMilliseconds` of the protocol and cancellation by `signal`: a command that does not end in time or is cancelled rejects with {@link NativeImageCommandInterruptedV1} and its result is dropped. The timer is injectable so the rule runs under a fake clock.
+/** ⏱️ Gives every command of the cycle (`losetup`, `mount`, `fstrim`, `umount`, `findmnt`, `hdiutil`, PowerShell) the deadline `commandMilliseconds` of the protocol and cancellation by `signal`: a command that does not end in time or is cancelled rejects with {@link NativeImageCommandInterruptedV1}, and its child process is killed and reaped through the signal the runner receives, so a hung system tool never lives on after its deadline and attempts never pile up. The timer is injectable so the rule runs under a fake clock.
  * @see ./🧪️tests/🟦️.ts */
 export function nativeImageBoundedRunnerV1(run:CommandRunnerV1,options:Readonly<{milliseconds?:number;signal?:AbortSignal;setTimer?:(run:()=>void,milliseconds:number)=>unknown;clearTimer?:(timer:unknown)=>void}>={}):CommandRunnerV1{
  const milliseconds=options.milliseconds??protocol.commandMilliseconds,setTimer=options.setTimer??((work,delay)=>setTimeout(work,delay)),clearTimer=options.clearTimer??(timer=>clearTimeout(timer as ReturnType<typeof setTimeout>));
- return(program,args)=>new Promise<string>((resolve,reject)=>{
-  if(options.signal?.aborted){reject(new NativeImageCommandInterruptedV1(program,args,"cancelled",0));return;}
-  let finished=false;
-  const finish=(settle:()=>void)=>{if(finished)return;finished=true;clearTimer(timer);options.signal?.removeEventListener("abort",abort);settle();};
-  const abort=()=>finish(()=>reject(new NativeImageCommandInterruptedV1(program,args,"cancelled",0)));
-  const timer=setTimer(()=>finish(()=>reject(new NativeImageCommandInterruptedV1(program,args,"deadline",milliseconds))),milliseconds);
-  options.signal?.addEventListener("abort",abort,{once:true});
-  run(program,args).then(value=>finish(()=>resolve(value)),error=>finish(()=>reject(error)));
+ return(program,args,outer)=>new Promise<string>((resolve,reject)=>{
+  if(options.signal?.aborted||outer?.aborted){reject(new NativeImageCommandInterruptedV1(program,args,"cancelled",0));return;}
+  const child=new AbortController();let finished=false;
+  const finish=(settle:()=>void,end?:unknown)=>{if(finished)return;finished=true;clearTimer(timer);options.signal?.removeEventListener("abort",abort);outer?.removeEventListener("abort",abort);if(end!==undefined)child.abort(end);settle();};
+  const abort=()=>{const error=new NativeImageCommandInterruptedV1(program,args,"cancelled",0);finish(()=>reject(error),error);};
+  const timer=setTimer(()=>{const error=new NativeImageCommandInterruptedV1(program,args,"deadline",milliseconds);finish(()=>reject(error),error);},milliseconds);
+  options.signal?.addEventListener("abort",abort,{once:true});outer?.addEventListener("abort",abort,{once:true});
+  run(program,args,child.signal).then(value=>finish(()=>resolve(value)),error=>finish(()=>reject(error)));
  });
 }
 /** 🐧️ Builds the Linux port of one loop-backed image file: `losetup` finds and attaches the loop device, `mount -o discard` mounts it at a private scratch mount point, `fstrim` returns the free blocks of the volume and the loop layer punches holes into the sparse file (FALLOC_FL_PUNCH_HOLE); detach unmounts every mount of the device (a busy one refuses) and releases the loop device; allocation from the blocks of the backing file. See https://man7.org/linux/man-pages/man8/fstrim.8.html */
@@ -190,7 +194,7 @@ export function createNativeImageLinuxReclaimPortV1(given:Readonly<{image:string
   async attach(){
    scratch=options.mountPoint??mkdtempSync(join(tmpdir(),protocol.scratchPrefix));
    device=first(await options.run(linux.losetup,fill(linux.attachArguments,{image:options.image})))??undefined;
-   if(device===undefined)throw Error("Loop device required for "+options.image);
+   if(device===undefined)throw refuseNativeBuildV1("invalid","storage.loop-device-required-for",{image:String(options.image)});
    try{await options.run(linux.mount,fill(linux.mountArguments,{device,mountPoint:scratch}));}
    catch(error){
     try{await options.run(linux.losetup,fill(linux.detachArguments,{device}));}
@@ -198,7 +202,7 @@ export function createNativeImageLinuxReclaimPortV1(given:Readonly<{image:string
     throw error;
    }
   },
-  async trim(){if(scratch===undefined)throw Error("Mounted image required");await options.run(linux.fstrim,fill(linux.trimArguments,{mountPoint:scratch}));},
+  async trim(){if(scratch===undefined)throw refuseNativeBuildV1("invalid","storage.mounted-image-required");await options.run(linux.fstrim,fill(linux.trimArguments,{mountPoint:scratch}));},
   allocatedBytes(){return(options.allocated??(image=>lstatSync(image).blocks*512))(options.image);},
   dispose(){if(scratch!==undefined){if(options.mountPoint===undefined)removeReclaimScratchV1(scratch);scratch=undefined;}device=undefined;},
   mountsCanonically:options.mountPoint!==undefined

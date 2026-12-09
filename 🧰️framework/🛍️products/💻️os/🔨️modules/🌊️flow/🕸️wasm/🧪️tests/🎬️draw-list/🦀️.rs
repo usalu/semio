@@ -232,7 +232,7 @@ fn the_generation_3d_document_camera_does_not_frame_its_own_graph_and_loses_to_t
     let mut host = generation_3d_flow_host();
     host.set_viewport(width, height, 1.0);
 
-    let content = host.dag.content_world_bounds().expect("the generation3d graph has nodes to frame");
+    let content = host.dag.graph.content_world_bounds().expect("the generation3d graph has nodes to frame");
     let stored = canvas::camera::Camera { x: 94.755_815_717_374_45, y: -97.508_331_346_796_68, zoom: 1.784_432_561_601_11 };
     let viewport = canvas::camera::Viewport { width, height, dpr: 1.0 };
     let stored_coverage = canvas::camera::content_coverage(&content, &stored, &viewport);
@@ -243,7 +243,7 @@ fn the_generation_3d_document_camera_does_not_frame_its_own_graph_and_loses_to_t
 
     let fitted = host.adopt_camera_or_fit(stored.x, stored.y, stored.zoom);
     assert!(fitted, "the opening camera kept a stored camera that shows {stored_coverage} of the graph");
-    assert!((host.dag.camera_content_coverage() - 1.0).abs() < 1e-6, "after the fit the whole graph must be on screen");
+    assert!((semio_os_infinite::board::ports::directed_dag::camera_content_coverage(&host.dag.viewport,&host.dag.graph) - 1.0).abs() < 1e-6, "after the fit the whole graph must be on screen");
 
     let mut on_screen = 0_usize;
     for widget in host.host_snapshot.widgets.iter() {
@@ -271,11 +271,11 @@ fn a_graph_that_left_the_view_refits_and_one_that_did_not_is_left_alone() {
     host.fit_camera_to_content();
     assert!(!host.refit_camera_if_content_left_view(), "a framed graph must never be re-fitted under the viewer");
 
-    let content = host.dag.content_world_bounds().expect("content");
+    let content = host.dag.graph.content_world_bounds().expect("content");
     host.set_camera(content.max_x + 100_000.0, content.max_y + 100_000.0, 1.0);
-    assert!(host.dag.camera_content_coverage() <= canvas::camera::CONTENT_REFIT_MAX_COVERAGE);
+    assert!(semio_os_infinite::board::ports::directed_dag::camera_content_coverage(&host.dag.viewport,&host.dag.graph) <= canvas::camera::CONTENT_REFIT_MAX_COVERAGE);
     assert!(host.refit_camera_if_content_left_view(), "a graph nothing of which is on screen must be re-fitted");
-    assert!((host.dag.camera_content_coverage() - 1.0).abs() < 1e-6);
+    assert!((semio_os_infinite::board::ports::directed_dag::camera_content_coverage(&host.dag.viewport,&host.dag.graph) - 1.0).abs() < 1e-6);
     retire(host);
 }
 //#endregion 📷️OpeningCamera
@@ -325,7 +325,7 @@ fn every_captioned_zoom_band_names_the_node_instead_of_abbreviating_it() {
             continue;
         }
         captioned_bands += 1;
-        let lod = host.dag.draw_lod_label();
+        let lod = host.draw_lod_label();
         for title in &titles {
             assert!(title.chars().count() > 1, "at zoom {zoom} (lod {lod}) the caption {title:?} is a single glyph — the abbreviation tier is back");
         }

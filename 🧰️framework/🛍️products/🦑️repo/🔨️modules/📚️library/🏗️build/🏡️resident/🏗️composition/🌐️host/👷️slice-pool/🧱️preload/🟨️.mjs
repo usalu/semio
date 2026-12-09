@@ -10,5 +10,7 @@ export async function preloadSliceWorkerModulesV1(){
   import("../../../../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts"),
   import("../../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts"),
   import("../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts"),
+  import("../../../../../🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts"),
+  import("../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts"),
  ]);
 }

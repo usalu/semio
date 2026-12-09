@@ -1,0 +1,10 @@
+{"floorMegabytes":256,"cases":[
+ {"name":"no cut leaves the booking","megabytes":4013,"level":0,"from":0,"expect":4013},
+ {"name":"one level halves, rounded up","megabytes":4013,"level":1,"from":0,"expect":2007},
+ {"name":"three levels reach one owner per batch","megabytes":4013,"level":3,"from":0,"expect":502},
+ {"name":"never below one owner","megabytes":1000,"level":6,"from":0,"expect":256},
+ {"name":"measured at a deeper level only the further levels cut","megabytes":2007,"level":3,"from":1,"expect":502},
+ {"name":"a level at or below its origin leaves it alone","megabytes":900,"level":1,"from":2,"expect":900},
+ {"name":"a floor above the booking never raises it","megabytes":100,"level":2,"from":0,"expect":100},
+ {"name":"unknown booking stays unknown","megabytes":0,"level":4,"from":0,"expect":0}
+]}

@@ -52,6 +52,9 @@ export type HopTracePorts = Readonly<{
  * hops, so this holds a whole run; past it the OLDEST spans drop, because a probe that reads at the
  * end of a step cares about that step. */
 export const HOP_TRACE_RING_CAPACITY = 20_000;
+
+/** 🧹️ How many User Timing measures one span name keeps on the page before its oldest are cleared. The page's measure buffer is shared with React's development component profiler, whose every `clearMeasures` call walks the WHOLE buffer: an unbounded hop trace made that call 20% of the main thread of a 1 550-page open (CDP profile, ticket 26/11/22 `📓️thesis-open-performance.md`). Probes read the last few hundred; the ring above keeps the long history for laws. */
+export const HOP_TRACE_MEASURE_RETENTION = 256;
 //#endregion 🔖️Vocabulary
 
 //#region 🔖️Ports
@@ -60,9 +63,15 @@ export const HOP_TRACE_RING_CAPACITY = 20_000;
  * hop throws. */
 export function defaultHopTracePorts(): HopTracePorts {
   const clock = typeof performance === "object" && typeof performance.now === "function" ? () => performance.now() : () => Date.now();
+  const published = new Map<string, number>();
   return {
     now: clock,
-    measure: (name, startMs, endMs, detail) => performance.measure(name, { start: startMs, end: endMs, detail } as PerformanceMeasureOptions),
+    measure: (name, startMs, endMs, detail) => {
+      const count = (published.get(name) ?? 0) + 1;
+      if (count > HOP_TRACE_MEASURE_RETENTION) { performance.clearMeasures(name); published.set(name, 1); }
+      else published.set(name, count);
+      performance.measure(name, { start: startMs, end: endMs, detail } as PerformanceMeasureOptions);
+    },
   };
 }
 /** 🌍️ The one clock two realms share. A Worker's `performance.now()` counts from ITS OWN

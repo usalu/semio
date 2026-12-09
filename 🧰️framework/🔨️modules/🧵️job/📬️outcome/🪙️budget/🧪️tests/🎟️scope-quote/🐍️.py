@@ -11,3 +11,6 @@ print("scope work oracle passed")
 
 physical=sqlite3.connect(":memory:").execute("select min(?,?), min(?,?)",(law["physicalQuote"],law["heldCapacity"],law["physicalQuote"],law["heldRelease"])).fetchone()
 assert physical==(law["expectedCapacity"],law["expectedRelease"])
+
+fundable=sqlite3.connect(":memory:").execute("select ? - ? + ? - ?",(law["wholeFreshItems"],law["wholeSetupItems"],law["wholeHeldItems"],law["wholeControlItems"])).fetchone()[0]
+assert fundable==law["wholeFundableItems"]<law["wholeFreshItems"]

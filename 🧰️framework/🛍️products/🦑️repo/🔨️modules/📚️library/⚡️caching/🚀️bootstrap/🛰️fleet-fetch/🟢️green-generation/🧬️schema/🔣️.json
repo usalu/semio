@@ -1,0 +1,242 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.bootstrap/GreenGenerationV1",
+  "title": "Green generations of the native repo command: the fleet runs the last one that compiled and passed its smoke, never a rebuild of a half-edited live tree",
+  "description": "Every successful install publishes a receipt that binds the source cut it was built from, the host class (OS, architecture, libc), the toolchain and the smoke it passed. The payload (binary and release receipt) travels through the fleet built-artifacts record of that source cut; the receipt only names it and says it is green. A worker installs the newest green generation of its class instead of compiling the replicated live tree, and compiles only when no usable green generation exists. The selection rule is a pure function with JSON vectors (`🧪️tests/🔣️.json`) and an independent Python oracle.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directory": [
+          "v1",
+          "fleet",
+          "green"
+        ],
+        "receiptSuffix": ".json",
+        "maximumReceiptBytes": 16384,
+        "maximumReceipts": 64,
+        "keepReceipts": 24,
+        "maximumAgeMilliseconds": 604800000,
+        "smokeProbeMilliseconds": 120000,
+        "stagingDirectory": [
+          ".cache",
+          "f",
+          "green"
+        ],
+        "sourceEnvironment": "SEMIO_REPO_INSTALL_SOURCE",
+        "sourceGreen": "green",
+        "sourceLive": "live",
+        "kind": "native-repo",
+        "name": "repo-release",
+        "timeDigits": 15,
+        "sourceHeal": "heal"
+      }
+    },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "triple",
+        "kind",
+        "name",
+        "sourceClosure",
+        "identity",
+        "toolchain",
+        "generation",
+        "binary",
+        "release",
+        "smoke",
+        "publishedAtMs",
+        "publisher",
+        "contracts"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "triple": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+-[a-z0-9_]+(-[a-z0-9]+)?$",
+          "maxLength": 64
+        },
+        "kind": {
+          "const": "native-repo"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "sourceClosure": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "identity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "toolchain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "binary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "sha256",
+            "bytes"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "sha256": {
+              "$ref": "#/definitions/Sha256"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "release": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "sha256",
+            "bytes"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "sha256": {
+              "$ref": "#/definitions/Sha256"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "smoke": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "help",
+            "toolDispatch"
+          ],
+          "properties": {
+            "help": {
+              "type": "boolean"
+            },
+            "toolDispatch": {
+              "type": "boolean"
+            }
+          }
+        },
+        "publishedAtMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "contracts": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 16,
+          "additionalProperties": {
+            "$ref": "#/definitions/Sha256"
+          }
+        }
+      }
+    },
+    "Texts": {
+      "const": {
+        "published": {
+          "en": "[green] generation {generation} of {triple} published (source {closure})",
+          "de": "[green] Generation {generation} von {triple} veröffentlicht (Quelle {closure})"
+        },
+        "notPublished": {
+          "en": "[green] generation not published: {reason}",
+          "de": "[green] Generation nicht veröffentlicht: {reason}"
+        },
+        "adopted": {
+          "en": "[green] installing the green generation {generation} of {triple} (source {closure}) instead of compiling the live tree",
+          "de": "[green] installiere die grüne Generation {generation} von {triple} (Quelle {closure}) statt den Live-Baum zu kompilieren"
+        },
+        "current": {
+          "en": "[green] the installed generation is already the newest green one of {triple}; nothing is compiled",
+          "de": "[green] die installierte Generation ist schon die neueste grüne von {triple}; nichts wird kompiliert"
+        },
+        "build": {
+          "en": "[green] no usable green generation of {triple} ({reason}); compiling the live tree",
+          "de": "[green] keine brauchbare grüne Generation von {triple} ({reason}); der Live-Baum wird kompiliert"
+        },
+        "rejected": {
+          "en": "[green] green generation {generation} rejected: {reason}",
+          "de": "[green] grüne Generation {generation} abgelehnt: {reason}"
+        },
+        "heal": {
+          "en": "[green] the installed generation is stale for this checkout; looking for a newer compatible green generation",
+          "de": "[green] die installierte Generation ist für diesen Checkout veraltet; suche eine neuere kompatible grüne Generation"
+        }
+      }
+    },
+    "Reasons": {
+      "const": {
+        "none": "no receipt of this host class",
+        "tooOld": "every receipt is older than the maximum age",
+        "notGreen": "every receipt lacks a passed smoke",
+        "notAfter": "every receipt is older than the required floor",
+        "unrestorable": "no payload of a receipt could be restored and verified",
+        "noStore": "no fleet store",
+        "noManifest": "the build carries no built-artifacts manifest",
+        "noRecord": "the payload record is not in the fleet store",
+        "alreadyPublished": "a receipt of this binary is already published",
+        "incompatible": "every receipt was built against other contract files than the checkout holds",
+        "noContracts": "the contract files of the checkout or of the binary could not be read",
+        "noNewer": "the installed generation is stale and no compatible receipt is newer than it"
+      }
+    },
+    "Contracts": {
+      "const": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🧬️schema/🔣️.json",
+          "kind": "facts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📥️dependencies.json",
+          "kind": "facts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json",
+          "kind": "ledger"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json",
+          "kind": "capacity-policy"
+        }
+      ],
+      "description": "The contract files of the checkout that an installed repo binary embeds verbatim and refuses (`[stale-binary-contract]`) when they changed behaviourally. `facts`: the flattened facts of the schema without descriptions and messages (the algorithm of `⌨️command/🛂️admission/🤝️compatibility`); `ledger`: the subtrees the `x-contract` pointers name (the ledger contract of the capacity schema); `capacity-policy`: the `hostCapacity` subtree of the build policy. A receipt carries one digest per entry; a generation is compatible with a checkout when every digest equals the one of the checkout's file."
+    }
+  }
+}

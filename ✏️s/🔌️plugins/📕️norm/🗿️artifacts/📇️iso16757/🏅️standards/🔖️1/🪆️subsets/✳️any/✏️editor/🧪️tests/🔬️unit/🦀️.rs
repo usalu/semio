@@ -1,6 +1,7 @@
 pub(crate) mod context {
     use crate::*;
-    use semio_s_artifact_norm_iso16757_editor::modes::edit::windows::checks;
+    use semio_s_artifact_norm_iso16757_editor::windows::standard::standard;
+    use semio_s_plugin_norm_app_surface::StandardWindow;
     use semio_plugin::artifact_app_laws::{meta, new_app_with_registry};
     use semio_plugin::{EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
     
@@ -54,9 +55,9 @@ pub(crate) mod context {
         let mut action_meta = meta("local");
         if command.command_id() == "setSelectedCheckId" {
             action_meta.view_state = Some(ViewModel {
-                window_id: Some(checks::WINDOW_CHECKS.into()),
-                focused_window_id: Some(checks::WINDOW_CHECKS.into()),
-                window_instances: vec![ViewWindowInstance { id: checks::WINDOW_CHECKS.into(), window_kind_id: checks::WINDOW_CHECKS.into() }],
+                window_id: Some(standard().window_id(StandardWindow::Checks).into()),
+                focused_window_id: Some(standard().window_id(StandardWindow::Checks).into()),
+                window_instances: vec![ViewWindowInstance { id: standard().window_id(StandardWindow::Checks).into(), window_kind_id: standard().window_id(StandardWindow::Checks).into() }],
                 ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
             }.into());
         }
@@ -66,7 +67,7 @@ pub(crate) mod context {
     }
     
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
-        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("render projection")
+        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
 }
 
@@ -74,11 +75,9 @@ use crate::*;
 use semio_plugin::PluginApp;
 use semio_s_artifact_norm_iso16757_editor::commands::selected_check;
 use semio_s_artifact_norm_iso16757_editor::commands::set_field;
-use semio_s_artifact_norm_iso16757_editor::modes::edit::windows::checks;
-use semio_s_artifact_norm_iso16757_editor::modes::edit::windows::diagrams;
-use semio_s_artifact_norm_iso16757_editor::modes::edit::windows::outliner;
-use semio_s_artifact_norm_iso16757_editor::modes::edit::windows::properties;
-use semio_s_artifact_norm_iso16757_editor::modes::edit::windows::viewport;
+use semio_s_artifact_norm_iso16757_editor::windows::standard::standard;
+use semio_s_plugin_norm_app_surface::StandardWindow;
+use semio_s_artifact_norm_iso16757_editor::windows::{diagrams, viewport};
 use semio_s_artifact_norm_iso16757_editor::panels::catalogue as catalogue_panel;
 use semio_s_artifact_norm_iso16757_editor::panels::document as document_panel;
 use semio_s_artifact_norm_iso16757_editor::panels::inspection as inspection_panel;
@@ -159,8 +158,8 @@ async fn optional_field_rows_keep_their_pre_migration_bytes() {
 #[semio_framework_async_macros::async_test]
 async fn the_manifest_stitches_every_taxonomy_node() {
     let definition = create_iso16757_app();
-    assert_eq!(definition.modes.len(), 1);
-    assert_eq!(definition.window_kinds.len(), 5);
+    assert_eq!(definition.modes.len(), 3);
+    assert_eq!(definition.window_kinds.len(), 7);
     for body_key in [document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION] {
         assert!(definition.panel_tabs.iter().any(|tab| tab.body_key.as_deref() == Some(body_key)), "panel tab {body_key} is stitched into the manifest");
     }
@@ -187,7 +186,8 @@ async fn an_unknown_body_key_falls_back_to_a_text_node() {
 #[semio_framework_async_macros::async_test]
 async fn every_declared_body_key_renders() {
     let mut app = crate::unit_tests::context::app_with_registry().await;
-    for body_key in [outliner::BODY_OUTLINER, properties::BODY_PROPERTIES, viewport::BODY_VIEWPORT, diagrams::BODY_DIAGRAMS, checks::BODY_CHECKS, document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION] {
+    let signature: Vec<String> = semio_s_artifact_norm_iso16757_editor::handcrafted::SIGNATURE_ROLES.iter().map(|role| semio_s_artifact_norm_iso16757_editor::handcrafted::Surface::Play.body_key(role)).collect();
+    for body_key in signature.iter().map(String::as_str).chain([viewport::BODY_VIEWPORT, diagrams::BODY_DIAGRAMS, standard().body_key(StandardWindow::Checks, false), document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION]) {
         assert!(!crate::unit_tests::context::render(&mut app, body_key).await.contains("Unknown body"), "{body_key} must render its own node");
     }
     crate::unit_tests::context::close(&mut app);
@@ -200,7 +200,7 @@ async fn every_declared_body_key_renders() {
 #[semio_framework_async_macros::async_test]
 async fn norm_family_evaluate_matches_host() {
     let doc = Iso16757Snapshot::default();
-    let host = Host::live(doc);
+    let host = Host::live(doc, &live());
     assert!(!host.report().checks.is_empty());
     assert_eq!(<Iso16757Family as semio_s_plugin_norm_compliance::NormFamily>::family_id(), semio_s_plugin_norm_compliance::NormFamilyId::Iso16757);
 }
@@ -245,4 +245,9 @@ async fn undo_redo_round_trips_through_the_wrapper() {
 fn compiled_input_metadata_matches_all_native_schema_rows() {
     let findings = semio_s_plugin_norm_app_surface::norm_compiled_input_findings::<Iso16757PlayApp>();
     assert!(findings.is_empty(), "{}", findings.join("\n"));
+}
+
+/// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
+fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+    semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
 }

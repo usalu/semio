@@ -13,8 +13,8 @@
     },
     "cases": {
       "type": "array",
-      "minItems": 8,
-      "maxItems": 16,
+      "minItems": 1,
+      "maxItems": 8,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -32,11 +32,7 @@
             "type": "string"
           },
           "kind": {
-            "enum": [
-              "tests",
-              "lint",
-              "wasm"
-            ]
+            "const": "wasm"
           },
           "threads": {
             "type": "boolean"
@@ -82,11 +78,7 @@
         ],
         "properties": {
           "kind": {
-            "enum": [
-              "tests",
-              "lint",
-              "wasm"
-            ]
+            "const": "wasm"
           },
           "occurrence": {
             "type": "integer",

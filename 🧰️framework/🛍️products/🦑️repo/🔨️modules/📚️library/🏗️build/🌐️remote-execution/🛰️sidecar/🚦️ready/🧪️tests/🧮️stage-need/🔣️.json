@@ -1,0 +1,171 @@
+{
+ "needs": [
+  {
+   "name": "no history waits for the floor only",
+   "total": 16384,
+   "stage": "native",
+   "runs": [],
+   "need": 0
+  },
+  {
+   "name": "a failed run teaches nothing",
+   "total": 16384,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "stage-failed",
+     "peakMegabytes": 9000
+    }
+   ],
+   "need": 0
+  },
+  {
+   "name": "one completed run: peak plus margin",
+   "total": 16384,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 3707
+    }
+   ],
+   "need": 4634
+  },
+  {
+   "name": "p90 of the completed peaks, other stages ignored",
+   "total": 16384,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 1200
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 2100
+    },
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 3400
+    },
+    {
+     "stage": "workspace",
+     "outcome": "ok",
+     "peakMegabytes": 9000
+    },
+    {
+     "stage": "native",
+     "outcome": "interrupted",
+     "peakMegabytes": 9000
+    }
+   ],
+   "need": 4250
+  },
+  {
+   "name": "capped by half of the machine",
+   "total": 8192,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 9000
+    }
+   ],
+   "need": 3031
+  },
+  {
+   "name": "a broker peak hint alone sizes a stage without history",
+   "total": 16384,
+   "stage": "native",
+   "runs": [],
+   "hintMegabytes": 3100,
+   "need": 3875
+  },
+  {
+   "name": "a hint below the peaks of the stage lowers nothing",
+   "total": 16384,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 3707
+    }
+   ],
+   "hintMegabytes": 1500,
+   "need": 4634
+  },
+  {
+   "name": "a hint above the peaks of the stage raises it, capped by half of the machine",
+   "total": 8192,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 1200
+    }
+   ],
+   "hintMegabytes": 9000,
+   "need": 3031
+  },
+  {
+   "name": "never below the minimum",
+   "total": 16384,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 100
+    }
+   ],
+   "need": 1024
+  },
+  {
+   "name": "learned on a bigger machine, clamped to what a 16 GB host admits",
+   "total": 16384,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 40000
+    }
+   ],
+   "need": 6062
+  },
+  {
+   "name": "learned on a bigger machine, clamped to what a 32 GB host admits",
+   "total": 32768,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 40000
+    }
+   ],
+   "need": 13209
+  },
+  {
+   "name": "learned on a bigger machine, clamped to what a 64 GB host admits",
+   "total": 65536,
+   "stage": "native",
+   "runs": [
+    {
+     "stage": "native",
+     "outcome": "ok",
+     "peakMegabytes": 40000
+    }
+   ],
+   "need": 27955
+  }
+ ]
+}

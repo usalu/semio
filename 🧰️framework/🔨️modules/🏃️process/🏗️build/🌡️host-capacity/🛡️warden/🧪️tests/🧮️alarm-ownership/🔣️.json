@@ -1,0 +1,31 @@
+{
+  "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2698,
+    "swapUsedMegabytes": 6895,
+    "swapOutMegabytesPerSecond": 223.83,
+    "compressedMegabytes": 6541,
+    "compressedOwnedMegabytes": 2087,
+    "pressure": "warn"
+  },
+  "thirty": {
+    "compressedMegabytes": 5785,
+    "swapUsedMegabytes": 4215,
+    "compressedOwnedMegabytes": 3000
+  },
+  "subject": {
+    "pid": 7975,
+    "kind": "slice-worker",
+    "megabytes": 3042,
+    "owner": "bun slice worker",
+    "grantMegabytes": 3331
+  },
+  "expected": {
+    "compressedMegabytes": 6541,
+    "swapMegabytes": 6895,
+    "backingMegabytes": 13436,
+    "ownedMegabytes": 2087,
+    "ownedShareBasisPoints": 1553
+  },
+  "thirtyShareBasisPoints": 3000
+}

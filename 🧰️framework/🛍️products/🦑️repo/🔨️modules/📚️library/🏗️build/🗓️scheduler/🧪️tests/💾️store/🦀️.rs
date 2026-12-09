@@ -16,7 +16,7 @@ fn loss_keeps_pause_evidence_on_terminal_row() {
 #[test]
 fn replay_distinguishes_unfinished_appends_from_corrupt_complete_history() {
     use std::{env, fs, path::PathBuf};
-    use semio_framework_repo_cli::repo_cli::test_seam::scheduler::store::load;
+    use semio_framework_repo_scheduler_command::seam::store::load;
 
     let base = PathBuf::from(env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("ticket test directory"));
     let root = base.join(format!("scheduler-journal-{}", std::process::id()));

@@ -1,0 +1,2 @@
+{"name":"context_resolve","attempts":60,"interval":20,"arguments":{"locale":"en"},"expect":"ok"}
+{"name":"capabilities_search","arguments":{"query":"note","limit":3},"expect":"ok"}

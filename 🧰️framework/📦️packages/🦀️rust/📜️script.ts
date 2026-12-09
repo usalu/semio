@@ -3,19 +3,18 @@ import {withCargoCompilerInputsV1} from "../../🔨️modules/🏃️process/�
 import {scriptCompilerAdmissionControlV1} from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {captureCargoCompilationGraphV1,actualCargoCompilerPlanningPortV1} from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts";
 import {admitCargoSourceBoundariesV1,actualCargoSourceAdmissionPortV1} from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
-import {createIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import type {ScriptInvocation} from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {copyFileSync} from "node:fs";
 import { receiveScriptProcessInvocation } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { testLevelBudgetMs, resolveTestLevel } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { buildBudgetMs } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 /** 🦀️ `@semio-tech/framework` task router: `repo ./📜️script.ts test|generate|check|lint`. */
-import { readCargoTestPolicyV1, runAdmittedCargoCommandV1, runAdmittedCargoTestsV1 as runCargoTestsV1, runAdmittedCargoLintV1 as runCargoLintV1, withAdmittedCompilerStoreV1 } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { readCargoTestPolicyV1, runAdmittedCargoCommandV1, withAdmittedCompilerStoreV1, runNativeCargoLintV1, runNativeCargoTestsV1 } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import {runBudgetedTestCommand} from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {runVitestV1,readVitestPolicyV1} from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧪️vitest/🟦️.ts";
 import { captureOwnedProcess, resolveTypescriptCompilerV1 } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {startNativeProgress} from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import { BundleScript, ScriptRouter, findWorkspaceRoot } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { BundleScript, ScriptRouter } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { seedGeneratedFile } from "../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🗂️files/🟦️.ts";
@@ -32,12 +31,9 @@ function cargoPolicy(root:string,manifest:string){
  if(policy.manifestPath!==path)throw new Error(`Missing exact Cargo policy: ${path}`);
  return policy;
 }
-/** 🦀️ Runs a declared package under its supplied manifest policy and assertion budgets. */
-async function testCargo(original:ScriptInvocation,phaseControl:ResourceLeaseControl,root:string,manifest:string,packages:string[],args:string[]){
- requireIssuedResourceControlInvocationV1(phaseControl,original);checkResourceLeaseControl(phaseControl);
- const policy=cargoPolicy(root,manifest);
- await runCargoTestsV1({manifestPath:policy.manifestPath,packages,cwd:root,extraArgs:args,environment:{...process.env,CARGO_TARGET_DIR:policy.targetDirectory}},policy,findWorkspaceRoot(root),original,phaseControl);
- checkResourceLeaseControl(phaseControl);
+/** 🦀️ Runs a declared package through `repo cargo test` under the policy of its manifest. */
+async function testCargo(root:string,manifest:string,packages:string[],args:string[]){
+ await runNativeCargoTestsV1({manifestPath:cargoPolicy(root,manifest).manifestPath,packages,cwd:root,extraArgs:args});
 }
 /** 📥️ Captures one owned compiler operation with bounded evidence, progress and cancellation. */
 async function captureCargo(original:ScriptInvocation,workspace:string,root:string,args:string[],environment:Readonly<Record<string,string|undefined>>=process.env,emit=true){
@@ -64,15 +60,14 @@ class WireRetirementSourceScript extends BundleScript {
 }
 class WireRetirementNativeScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
     const { rest } = resolveTestLevel(segments);
-    await testCargo(this.invocation,phaseControl,this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-action-bus"], rest.length ? rest : ["--lib", "tests", "--", "--nocapture"]);
+    await testCargo(this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-action-bus"], rest.length ? rest : ["--lib", "tests", "--", "--nocapture"]);
   }
 }
 /** ♻️ Runs the original typed argument owners under the owning protocol package policy. */
 class ArgumentRetirementNativeScript extends BundleScript {
  async run(segments:string[]):Promise<void>{
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);const {rest}=resolveTestLevel(segments);await testCargo(this.invocation,phaseControl,this.repoRoot,"📦️packages/🦀️rust/Cargo.toml",["semio-framework-manifest-mutation-inputs"],rest.length?rest:["--lib","argument_retirement_tests::manifest_argument_retirement_original_typed_fields_preserve_denied_pointers_and_physical_receipts","--","--nocapture"]);}
+    const {rest}=resolveTestLevel(segments);await testCargo(this.repoRoot,"📦️packages/🦀️rust/Cargo.toml",["semio-framework-manifest-mutation-inputs"],rest.length?rest:["--lib","argument_retirement_tests::manifest_argument_retirement_original_typed_fields_preserve_denied_pointers_and_physical_receipts","--","--nocapture"]);}
 }
 //#endregion 🧹️WireRetirement
 
@@ -94,9 +89,8 @@ class ArtifactKindSourceScript extends BundleScript {
 
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
     const { rest } = resolveTestLevel(segments);
-    await testCargo(this.invocation,phaseControl,this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", FRAMEWORK_PACKAGES, rest);
+    await testCargo(this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", FRAMEWORK_PACKAGES, rest);
     await runVitestV1(readVitestPolicyV1(process.env,this.root),rest,"../../🧪️tests/🎚️config/🟦️.ts",process.env);
   }
 }
@@ -104,38 +98,34 @@ class TestScript extends BundleScript {
 /** ⏯️ Runs the shared tool run declaration fixture through ajv plus the TypeScript mirror, then the reserved tool run action and chord-law tests. */
 class ToolRunActionsTestScript extends BundleScript {
   async run(): Promise<void> {
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
     await runBudgetedTestCommand(process.execPath, ["test", join(this.root, "../../🔨️modules/⏯️tool-run/🕹️actions/🧪️tests/🟦️.ts")], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs() });
-    await testCargo(this.invocation,phaseControl,this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-tool-run-actions"], ["--lib", "tests"]);
+    await testCargo(this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-tool-run-actions"], ["--lib", "tests"]);
   }
 }
 
 /** ✏️ Runs the reserved history-edit verb fixture through the TypeScript mirror, then the Rust history-edit law. */
 class HistoryEditActionsTestScript extends BundleScript {
   async run(): Promise<void> {
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
     await runBudgetedTestCommand(process.execPath, ["test", join(this.root, "../../🔨️modules/⏪️time-travel/🕹️actions/🧪️tests/🟦️.ts")], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs() });
-    await testCargo(this.invocation,phaseControl,this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-time-travel-actions"], ["--lib", "tests"]);
+    await testCargo(this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-time-travel-actions"], ["--lib", "tests"]);
   }
 }
 
 /** 📈️ Verifies optional semantic-work wire preservation and neutral EN/DE status copy. */
 class HistoryProgressTestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
     if (segments.length) throw new Error("test-history-progress accepts no arguments");
-    await testCargo(this.invocation,phaseControl,this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-kernel-history"], ["--lib", "-E", "test(history_patch_tests::every_valid_patch_decodes_identically_through_serde_and_value_and_round_trips) | test(history_reprojection_tests::)", "--status-level", "pass", "--final-status-level", "all", "--", "--nocapture"]);
+    await testCargo(this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-kernel-history"], ["--lib", "-E", "test(history_patch_tests::every_valid_patch_decodes_identically_through_serde_and_value_and_round_trips) | test(history_reprojection_tests::)", "--status-level", "pass", "--final-status-level", "all", "--", "--nocapture"]);
   }
 }
 
 /** 🧬️ Runs the mutation-input corpus (`🧫️fixtures/🧫️mutation-inputs`) through the TypeScript reader with the npm `jsonschema` and strict Ajv oracles, the Python `jsonschema` oracle, then the Rust reader. */
 class MutationInputsTestScript extends BundleScript {
   async run(): Promise<void> {
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
     const testCase = join(this.root, "../../🔨️modules/🛂️manifest/🧪️tests/🧪️mutation-inputs");
     await runBudgetedTestCommand(process.execPath, ["test", join(testCase, "🟦️.ts")], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs() });
     await runBudgetedTestCommand(process.env.SEMIO_PYTHON!, [join(testCase, "🐍️.py")], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs() });
-    await testCargo(this.invocation,phaseControl,this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-manifest-mutation-inputs"], ["--lib", "mutation_inputs_tests"]);
+    await testCargo(this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-manifest-mutation-inputs"], ["--lib", "mutation_inputs_tests"]);
   }
 }
 
@@ -149,8 +139,7 @@ class HostEffectInvocationTestScript extends BundleScript {
 /** 🔽️ Runs the shared neutral closed-choice fixture through the native implementation. */
 class ActionChoicesTestScript extends BundleScript {
   async run(): Promise<void> {
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
-    await testCargo(this.invocation,phaseControl,this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-manifest-app-surface"], ["--lib", "unresolved_action_choices_follow_neutral_catalog_contract", "--", "--nocapture"]);
+    await testCargo(this.repoRoot, "📦️packages/🦀️rust/Cargo.toml", ["semio-framework-manifest-app-surface"], ["--lib", "unresolved_action_choices_follow_neutral_catalog_contract", "--", "--nocapture"]);
   }
 }
 
@@ -160,36 +149,33 @@ class StagedPayloadFundingTestScript extends BundleScript {
  async run(segments: string[]): Promise<void> {
   const { rest } = resolveTestLevel(segments);
   await runBudgetedTestCommand(process.execPath, ["test", resolve(this.repoRoot, "🔨️modules/🧵️job/🧪️tests/⛽️staged-projection/🟦️.ts")], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs(), throwOnFailure: true });
-  await testCargo(this.invocation,createIssuedResourceControlV1(this.invocation,"framework:tests",0),this.repoRoot, "🔨️modules/🧵️job/📦️packages/🦀️rust/Cargo.toml", ["semio-framework-job"], rest.length ? rest : ["--lib", "-E", "test(original_staged_projection_admits_source_and_writer_frontiers_independently) | test(original_staged_projection_reuses_its_retained_refused_backing_without_allocation) | test(original_boxed_staged_payload_initializes_and_projects_under_fixed_small_copy_grants) | test(original_in_place_payload_builder_preserves_fixed_grants_source_pages_and_all_cancellation_frontiers) | test(original_payload_authority_admits_once_and_borrowed_contexts_preserve_original_ledger_and_receipts) | test(original_payload_pages_preserve_narrow_capacity_exact_extents_and_native_conservation) | test(original_session_frame_return_has_exact_custody) | test(payload_retirement::tests)", "--status-level", "pass", "--final-status-level", "all", "--", "--nocapture"]);
+  await testCargo(this.repoRoot, "🔨️modules/🧵️job/📦️packages/🦀️rust/Cargo.toml", ["semio-framework-job"], rest.length ? rest : ["--lib", "-E", "test(original_staged_projection_admits_source_and_writer_frontiers_independently) | test(original_staged_projection_reuses_its_retained_refused_backing_without_allocation) | test(original_boxed_staged_payload_initializes_and_projects_under_fixed_small_copy_grants) | test(original_in_place_payload_builder_preserves_fixed_grants_source_pages_and_all_cancellation_frontiers) | test(original_payload_authority_admits_once_and_borrowed_contexts_preserve_original_ledger_and_receipts) | test(original_payload_pages_preserve_narrow_capacity_exact_extents_and_native_conservation) | test(original_session_frame_return_has_exact_custody) | test(payload_retirement::tests)", "--status-level", "pass", "--final-status-level", "all", "--", "--nocapture"]);
   await runBudgetedTestCommand(process.execPath, ["test", resolve(this.repoRoot, "🔨️modules/⏯️tool-run/🎞️tick/🛫️encode/🧪️tests/🟦️.ts"), resolve(this.repoRoot, "🔨️modules/⏯️tool-run/🎞️tick/⏭️successor/🧪️tests/🟦️.ts"),resolve(this.repoRoot,"🔨️modules/⏯️tool-run/📨️payload/🌊️stream/🧪️tests/🟦️.ts"),resolve(this.repoRoot,"🔨️modules/⏯️tool-run/📨️payload/🌊️stream/📡️wire/🧪️tests/🟦️.ts"),resolve(this.repoRoot,"🔨️modules/⏯️tool-run/🎞️tick/🛬️receive/🧪️tests/🟦️.ts")], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs(), throwOnFailure: true });
-  await testCargo(this.invocation,createIssuedResourceControlV1(this.invocation,"framework:tests",0),this.repoRoot, "🔨️modules/⏯️tool-run/📦️packages/🦀️rust/Cargo.toml", ["semio-framework-tool-run"], ["--lib", "-E", "test(original_tick_wire_preserves_writer_columns_and_fixed_grants) | test(original_tick_successor_preserves_original_native_columns_and_funded_metadata_receipt) | test(original_payload_stream)", "--status-level", "pass", "--final-status-level", "all", "--", "--nocapture"]);
+  await testCargo(this.repoRoot, "🔨️modules/⏯️tool-run/📦️packages/🦀️rust/Cargo.toml", ["semio-framework-tool-run"], ["--lib", "-E", "test(original_tick_wire_preserves_writer_columns_and_fixed_grants) | test(original_tick_successor_preserves_original_native_columns_and_funded_metadata_receipt) | test(original_payload_stream)", "--status-level", "pass", "--final-status-level", "all", "--", "--nocapture"]);
  }
 }
 
 class CoreModulesTestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
     const { rest } = resolveTestLevel(segments);
-    for(const [manifest,name] of [["🔨️modules/🔏️hash/📦️packages/🦀️rust/Cargo.toml","semio-framework-hash"],["🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml","semio-framework-pixels"],["🔨️modules/📏️intrinsic-size/📦️packages/🦀️rust/Cargo.toml","semio-framework-intrinsic-size"],["🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust/Cargo.toml","semio-framework-mesh-engine"]])await testCargo(this.invocation,phaseControl,this.repoRoot,manifest,[name],rest.length?rest:["--lib"]);
+    for(const [manifest,name] of [["🔨️modules/🔏️hash/📦️packages/🦀️rust/Cargo.toml","semio-framework-hash"],["🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml","semio-framework-pixels"],["🔨️modules/📏️intrinsic-size/📦️packages/🦀️rust/Cargo.toml","semio-framework-intrinsic-size"],["🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust/Cargo.toml","semio-framework-mesh-engine"]])await testCargo(this.repoRoot,manifest,[name],rest.length?rest:["--lib"]);
   }
 }
 
 /** 🗜️ Verifies admitted physical compression against the independent zlib and miniz oracles. */
 class RetainedPackEncodingTestScript extends BundleScript{
- async run(segments:string[]):Promise<void>{const{rest}=resolveTestLevel(segments);await runBudgetedTestCommand(process.execPath,["test",resolve(this.repoRoot,"🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🟦️.ts")],{cwd:this.repoRoot,budgetMs:testLevelBudgetMs(),throwOnFailure:true});await testCargo(this.invocation,createIssuedResourceControlV1(this.invocation,"framework:tests",0),this.repoRoot, "🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",["semio-framework-pack"],rest.length?rest:["--lib","-E","test(borrowed_projected_pack_section_replay_keeps_original_symbols_and_text_views) | test(borrowed_projected_pack_original_expression_ast_matches_independent_corpus_and_cancellation) | test(borrowed_projected_pack_standard_map_statements_wire_match_portable_oracle) | test(borrowed_projected_pack_native_paged_key_and_text_cross_unicode_pages) | test(borrowed_pack_document_default_codec_exact_original_output_and_cancellation) | test(borrowed_pack_document_derived_expression_joins_original_symbol_and_default_codec) | test(borrowed_pack_document_multiple_original_frames_match_canonical_oracle) | test(borrowed_pack_document_raw_body_limit_retains_refusal_receipt_and_output_custody) | test(borrowed_pack_document_source_depth_refuses_explicitly_without_grant_stall) | test(borrowed_pack_document_standard_chunks_preserve_original_and_independent_hash) | test(borrowed_pack_document_chunk_frontiers_cancel_with_exact_original_retirement) | test(required_chunked_forgery_with_valid_header_and_footer_crc_is_refused) | test(record_borrowed_schema_hash_retains_exact_paged_work_and_cancellation) | test(retained_pack_required_chunked_matches_actual_custody_and_independent_crc)","--status-level","pass","--final-status-level","all","--","--nocapture"]);}
+ async run(segments:string[]):Promise<void>{const{rest}=resolveTestLevel(segments);await runBudgetedTestCommand(process.execPath,["test",resolve(this.repoRoot,"🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🟦️.ts")],{cwd:this.repoRoot,budgetMs:testLevelBudgetMs(),throwOnFailure:true});await testCargo(this.repoRoot, "🔨️modules/🎒️pack/📦️packages/🦀️rust/Cargo.toml",["semio-framework-pack"],rest.length?rest:["--lib","-E","test(borrowed_projected_pack_section_replay_keeps_original_symbols_and_text_views) | test(borrowed_projected_pack_original_expression_ast_matches_independent_corpus_and_cancellation) | test(borrowed_projected_pack_standard_map_statements_wire_match_portable_oracle) | test(borrowed_projected_pack_native_paged_key_and_text_cross_unicode_pages) | test(borrowed_pack_document_default_codec_exact_original_output_and_cancellation) | test(borrowed_pack_document_derived_expression_joins_original_symbol_and_default_codec) | test(borrowed_pack_document_multiple_original_frames_match_canonical_oracle) | test(borrowed_pack_document_raw_body_limit_retains_refusal_receipt_and_output_custody) | test(borrowed_pack_document_source_depth_refuses_explicitly_without_grant_stall) | test(borrowed_pack_document_standard_chunks_preserve_original_and_independent_hash) | test(borrowed_pack_document_chunk_frontiers_cancel_with_exact_original_retirement) | test(required_chunked_forgery_with_valid_header_and_footer_crc_is_refused) | test(record_borrowed_schema_hash_retains_exact_paged_work_and_cancellation) | test(retained_pack_required_chunked_matches_actual_custody_and_independent_crc)","--status-level","pass","--final-status-level","all","--","--nocapture"]);}
 }
 class DeflateEncodingTestScript extends BundleScript{
   async run(segments:string[]):Promise<void>{
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
     const {rest}=resolveTestLevel(segments);
-    await testCargo(this.invocation,phaseControl,this.repoRoot,"🔨️modules/🗜️deflate/📦️packages/🦀️rust/Cargo.toml",["semio-framework-deflate"],rest.length?rest:["--lib","deflate_controlled_"]);
+    await testCargo(this.repoRoot,"🔨️modules/🗜️deflate/📦️packages/🦀️rust/Cargo.toml",["semio-framework-deflate"],rest.length?rest:["--lib","deflate_controlled_"]);
   }
 }
 
 /** 🪶️ Verifies both snapshot codecs and native interoperability with an independent SQLite engine. */
 class SnapshotSqliteTestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
     if (segments[0] === "source") {
       const tests = join(this.root, "../../🔨️modules/🚪️io/🪶️sqlite-snapshot/🧪️tests/🔬️unit/🟦️.ts");
       await runBudgetedTestCommand(process.execPath, ["test", tests, join(this.root, "../../🔨️modules/🚪️io/🪶️sqlite-snapshot/🔢️ieee754/🧪️tests/🟦️.ts"), join(this.root,"../../🔨️modules/🌱️value/🛬️decode/🧪️tests/🟦️.ts"), ...segments.slice(1)], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs() });
@@ -199,7 +185,7 @@ class SnapshotSqliteTestScript extends BundleScript {
     const nativeOnly = segments[0] === "native";
     const tests = join(this.root, "../../🔨️modules/🚪️io/🪶️sqlite-snapshot/🧪️tests");
     if (!nativeOnly) await runBudgetedTestCommand(process.execPath, ["test", join(tests, "🔬️unit/🟦️.ts")], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs() });
-    await testCargo(this.invocation,phaseControl,this.repoRoot,"🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🦀️rust/Cargo.toml",["semio-framework-io-sqlite-snapshot"],["--lib","--no-fail-fast"]);
+    await testCargo(this.repoRoot,"🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🦀️rust/Cargo.toml",["semio-framework-io-sqlite-snapshot"],["--lib","--no-fail-fast"]);
     await runAdmittedCargoCommandV1(this.invocation,scriptCompilerAdmissionControlV1(this.invocation,"cargo:caller",0),this.repoRoot,["build", "--manifest-path",cargoPolicy(this.repoRoot,"🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🦀️rust/Cargo.toml").manifestPath,"-p", "semio-framework-io-sqlite-snapshot", "--bin", "semio-io-sqlite-snapshot-oracle"],this.repoRoot,process.env,buildBudgetMs());
     if (!nativeOnly) await runBudgetedTestCommand(process.execPath, ["test", join(tests, "🤝️interoperability/🟦️.ts")], { cwd: this.repoRoot, budgetMs: testLevelBudgetMs() });
   }
@@ -226,9 +212,8 @@ class PackageDescriptorValueCodecTestScript extends BundleScript {
 /** 🧹️Zero-warning clippy gate: `cargo clippy -p <each framework package> --all-targets -- -D warnings`. */
 class LintScript extends BundleScript {
   async run(segments:string[]):Promise<void>{
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:lint",0);
     const policy=cargoPolicy(this.repoRoot,"📦️packages/🦀️rust/Cargo.toml");
-    await runCargoLintV1({manifestPath:policy.manifestPath,packages:FRAMEWORK_PACKAGES,cwd:this.root,extraArgs:segments,environment:{...process.env,CARGO_TARGET_DIR:policy.targetDirectory}},policy,this.repoRoot,this.invocation,phaseControl);
+    await runNativeCargoLintV1({manifestPath:policy.manifestPath,packages:FRAMEWORK_PACKAGES,cwd:this.root,extraArgs:segments});
   }
 }
 
@@ -319,29 +304,28 @@ class SourceProjectionScript extends BundleScript {
 /** 🪟️ Proves original complete view contexts and their exact physical dictionary retirement. */
 class ViewModelOriginalScript extends BundleScript {
  async run(segments:string[]):Promise<void>{
-    const phaseControl=createIssuedResourceControlV1(this.invocation,"framework:tests",0);
   if(segments.length!==1||!['source','native'].includes(segments[0]!))throw new Error("test-view-model-original requires source or native");
   if(segments[0]==="source"){
    const source=resolve(this.root,"../../🔨️modules/🛂️manifest/🪟️view-context/🧪️tests/♻️original/🟦️.ts");
    await runBudgetedTestCommand(process.execPath,["test",source],{cwd:this.repoRoot,budgetMs:120000,throwOnFailure:true});
    await runBudgetedTestCommand(process.execPath,[resolve(this.repoRoot,"../node_modules/typescript/bin/tsc"),"--noEmit","--strict","--noUncheckedIndexedAccess","--skipLibCheck","--resolveJsonModule","--esModuleInterop","--target","ESNext","--module","ESNext","--moduleResolution","bundler","--allowImportingTsExtensions","--types",runtimeTypeEnvironmentV1(),source],{cwd:this.repoRoot,budgetMs:120000,throwOnFailure:true});return;
   }
-  await testCargo(this.invocation,phaseControl,this.repoRoot,"📦️packages/🦀️rust/Cargo.toml",["semio-framework-action-bus"],["--lib","tests","--","--nocapture"]);
-    await testCargo(this.invocation,phaseControl,this.repoRoot,"📦️packages/🦀️rust/Cargo.toml",["semio-framework-manifest-view-model"],["--lib","resolved_host_context_tests::view_model_original_retirement","--","--nocapture"]);
+  await testCargo(this.repoRoot,"📦️packages/🦀️rust/Cargo.toml",["semio-framework-action-bus"],["--lib","tests","--","--nocapture"]);
+    await testCargo(this.repoRoot,"📦️packages/🦀️rust/Cargo.toml",["semio-framework-manifest-view-model"],["--lib","resolved_host_context_tests::view_model_original_retirement","--","--nocapture"]);
  }
 }
 /** 🧰️ Runs the shared exact-instance utility laws through the original framework owner. */
 class WindowUtilityNativeScript extends BundleScript {
  async run(segments:string[]):Promise<void>{
   if(segments.length)throw new Error("test-window-utility-native accepts no arguments");
-  await testCargo(this.invocation,createIssuedResourceControlV1(this.invocation,"framework:tests",0),this.repoRoot, "📦️packages/🦀️rust/Cargo.toml",["semio-framework"],["--lib","manifest::window_view_context_tests","--","--nocapture"]);
+  await testCargo(this.repoRoot, "📦️packages/🦀️rust/Cargo.toml",["semio-framework"],["--lib","manifest::window_view_context_tests","--","--nocapture"]);
  }
 }
 const workspace=process.env.SEMIO_COMMAND_WORKSPACE;
 if(!workspace||!isAbsolute(workspace))throw new Error("Explicit General command workspace required");
 
 /** 🎟️ Exercises portable admission decisions and actual original-source factory capabilities. */
-class OriginalFactoryAdmissionScript extends BundleScript{async run(args:string[]):Promise<void>{if(args.length>1||(args.length===1&&args[0]!=="source"))throw new Error("test-original-factory-admission [source]");await runBudgetedTestCommand(process.execPath,["test",resolve(this.root,"../../🔨️modules/🎯️action-bus/🚪️admission/🧪️tests/🟦️.ts")],{cwd:this.repoRoot,budgetMs:15000});if(args[0]!=="source")await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework"],cwd:this.root,extraArgs:["--lib","action_bus::","--","--nocapture"]},readCargoTestPolicyV1(process.env),this.repoRoot,this.invocation,createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0));}}
+class OriginalFactoryAdmissionScript extends BundleScript{async run(args:string[]):Promise<void>{if(args.length>1||(args.length===1&&args[0]!=="source"))throw new Error("test-original-factory-admission [source]");await runBudgetedTestCommand(process.execPath,["test",resolve(this.root,"../../🔨️modules/🎯️action-bus/🚪️admission/🧪️tests/🟦️.ts")],{cwd:this.repoRoot,budgetMs:15000});if(args[0]!=="source")await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework"],cwd:this.root,extraArgs:["--lib","action_bus::","--","--nocapture"]});}}
 
 const router = new ScriptRouter(import.meta.dirname,workspace).register("test-view-model-original",ViewModelOriginalScript).register("test-source-projection",SourceProjectionScript).register("test-directory-discovery",DirectoryDiscoveryScript).register("test-command-ingress-consumer",CommandIngressConsumerScript).register("test-artifact-kind-source", ArtifactKindSourceScript).register("test", TestScript).register("test-fixture-ownership-source", FixtureOwnershipSourceScript).register("test-action-choices", ActionChoicesTestScript).register("test-tool-run-actions", ToolRunActionsTestScript).register("test-history-edit-actions", HistoryEditActionsTestScript).register("test-history-progress", HistoryProgressTestScript).register("test-mutation-inputs", MutationInputsTestScript).register("test-host-effect-invocation", HostEffectInvocationTestScript).register("test-snapshot-sqlite", SnapshotSqliteTestScript).register("test-core-modules", CoreModulesTestScript).register("test-deflate-encoding",DeflateEncodingTestScript).register("test-retained-pack-encoding",RetainedPackEncodingTestScript).register("test-staged-payload-funding",StagedPayloadFundingTestScript).register("test-package-descriptor-value-codec", PackageDescriptorValueCodecTestScript).register("test-wire-retirement-source", WireRetirementSourceScript).register("test-wire-retirement-native", WireRetirementNativeScript).register("test-argument-retirement-native",ArgumentRetirementNativeScript).register("generate", GenerateScript).register("preview-generated", PreviewGeneratedScript).register("check", CheckScript).register("lint", LintScript);
 

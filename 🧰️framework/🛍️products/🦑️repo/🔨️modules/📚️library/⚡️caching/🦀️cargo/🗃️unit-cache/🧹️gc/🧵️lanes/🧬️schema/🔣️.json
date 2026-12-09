@@ -1,0 +1,34 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio.cargo.unit-cache.gc.lanes/v1",
+ "definitions": {
+  "Messages": {
+   "const": {
+    "scan": {
+     "en": "[repo cache] scanning idle compiler lanes below {root}",
+     "de": "[repo cache] durchsuche untätige Compiler-Spuren unter {root}"
+    },
+    "would": {
+     "en": "[repo cache] would remove idle lane {lane} ({bytes}, unused for {hours} h)",
+     "de": "[repo cache] würde untätige Spur {lane} entfernen ({bytes}, seit {hours} h unbenutzt)"
+    },
+    "removed": {
+     "en": "[repo cache] removed idle lane {lane} ({bytes}, unused for {hours} h)",
+     "de": "[repo cache] untätige Spur {lane} entfernt ({bytes}, seit {hours} h unbenutzt)"
+    },
+    "held": {
+     "en": "[repo cache] lane {lane} kept: a build holds it or its custody is unresolved",
+     "de": "[repo cache] Spur {lane} behalten: ein Build hält sie oder ihre Obhut ist ungeklärt"
+    },
+    "summaryPlan": {
+     "en": "[repo cache] lanes: would remove {count} of {total} ({bytes}); {held} held, {kept} kept",
+     "de": "[repo cache] Spuren: würde {count} von {total} entfernen ({bytes}); {held} gehalten, {kept} behalten"
+    },
+    "summaryApply": {
+     "en": "[repo cache] lanes: removed {count} of {total} ({bytes}); {held} held, {kept} kept",
+     "de": "[repo cache] Spuren: {count} von {total} entfernt ({bytes}); {held} gehalten, {kept} behalten"
+    }
+   }
+  }
+ }
+}

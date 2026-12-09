@@ -7,7 +7,7 @@ import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {expandProcessTestSuiteV1,processTestSuiteToolsV1,readProcessTestTableV1,type ProcessTestSuiteV1,type ProcessTestTableV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
-import {cargoWorkspaceForManifest,cargoWorkspaceMembers} from "../../🗂️workspaces/🦀️cargo/🟦️.ts";
+import {createRequire} from "node:module";
 import {isRepoErrorV1,type RepoErrorV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "./📖️texts/🟦️.ts";
 import type {TestFileVitestOwnerV1} from "./🧪️vitest/🟦️.ts";
@@ -19,7 +19,9 @@ export type TestFilePolicyV1=Readonly<typeof policy>;
 /** 🗂️ One suite table a test file can be routed through. */
 export type TestFileTableV1=TestFilePolicyV1["tables"][number];
 /** 📝️ The closed arguments of `repo test-file`. */
-export type TestFileOptionsV1=Readonly<{files:readonly string[];json:boolean;bail:boolean;dryRun:boolean;affected:boolean;remoteOnly?:true;language:TestFileLanguageV1|undefined}>;
+/** 🎚️ The levels a case run takes: the quick scenarios, or the long ones as well. */
+export type TestFileLevelV1="quick"|"long";
+export type TestFileOptionsV1=Readonly<{files:readonly string[];json:boolean;bail:boolean;dryRun:boolean;affected:boolean;remoteOnly?:true;level?:TestFileLevelV1;language:TestFileLanguageV1|undefined}>;
 /** 🎯️ Where one test file runs: the suite that owns it (or the plain route) and how its runner treats it. */
 export type TestFileRouteV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"case"|"cargo"|"go";runner:TestFileRunnerIdV1;environment:TestFileEnvironmentV1;table:string|null;suite:string;owner:string;typecheck:"none"|"strict"|"strict-indexed";budgetMs:number;preparationMs?:number;python:boolean;launcher:string|null;runsOnHost:boolean;vitestRoot?:string;vitestConfig?:string;caseTarget?:Readonly<{project:string;arguments:readonly string[]}>;selection?:TestFileSelectionV1}>;
 /** 📋️ What a dry run prints: every route and nothing executed. */
@@ -40,7 +42,7 @@ export type TestFileNeedV1=Readonly<{file:string;managed?:readonly string[];syst
 /** 📤️ The structured result of one run: `failed` when a file failed, else `incomplete` when a file was not run for lack of capacity (retry later, exit code 3), else `passed`. */
 export type TestFileResultV1=Readonly<{version:1;status:"passed"|"failed"|"incomplete";seconds:number;bail:boolean;counts:Readonly<{passed:number;failed:number;skipped:number;notRun:number}>;files:readonly TestFileRowV1[]}>;
 
-const toolPolicy=policy as TestFilePolicyV1,valuedOptions=["--lang"] as const,plainOptions=["--json","--bail","--dry-run","--affected","--remote-only"] as const;
+const toolPolicy=policy as TestFilePolicyV1,valuedOptions=["--language","--level"] as const,plainOptions=["--json","--bail","--dry-run","--affected","--remote-only"] as const;
 
 /** 🛡️ Reads the policy under its closed schema. */
 export function readTestFilePolicyV1(value:unknown=policy):TestFilePolicyV1{
@@ -76,7 +78,7 @@ export function testFileOptionNamesV1():{valued:readonly string[];plain:readonly
 /** 🧷️ Reads `test-file [options] [--] <path>...` (with `--affected` the paths are changed files, not tests); unknown, repeated and unvalued options are refused in both languages, every argument after `--` is a path. */
 export function testFileArgumentsV1(args:readonly string[],rules:TestFilePolicyV1=toolPolicy):TestFileOptionsV1{
  const seen=new Set<string>(),flags=new Set<string>(),files:string[]=[];
- let language:string|undefined,tail=false;
+ let language:string|undefined,level:string|undefined,tail=false;
  for(let index=0;index<args.length;index++){
   const argument=args[index]!;
   if(tail||!argument.startsWith("-")||argument==="-"){files.push(argument);continue;}
@@ -85,14 +87,15 @@ export function testFileArgumentsV1(args:readonly string[],rules:TestFilePolicyV
   if(!(valuedOptions as readonly string[]).includes(name)&&!(plainOptions as readonly string[]).includes(name))throw refuseTestFileV1("usage","option.unknown",{option:argument});
   if(seen.has(name))throw refuseTestFileV1("usage","option.repeated",{option:name});
   seen.add(name);
-  if((valuedOptions as readonly string[]).includes(name)){const value=cut<0?args[++index]:argument.slice(cut+1);if(!value||value.startsWith("--"))throw refuseTestFileV1("usage","option.value",{option:name});language=value;}
+  if((valuedOptions as readonly string[]).includes(name)){const value=cut<0?args[++index]:argument.slice(cut+1);if(!value||value.startsWith("--"))throw refuseTestFileV1("usage","option.value",{option:name});if(name==="--level")level=value;else language=value;}
   else if(cut<0)flags.add(name);
   else throw refuseTestFileV1("usage","option.unknown",{option:argument});
  }
  if(language!==undefined&&language!=="en"&&language!=="de")throw refuseTestFileV1("usage","language.unknown",{value:language});
+ if(level!==undefined&&level!=="quick"&&level!=="long")throw refuseTestFileV1("usage","level.unknown",{value:level});
  if(!files.length)throw refuseTestFileV1("usage","usage");
  if(files.length>rules.limits.maximumFiles)throw refuseTestFileV1("usage","files.too-many",{maximum:rules.limits.maximumFiles,count:files.length});
- return Object.freeze({files:Object.freeze([...new Set(files)]),json:flags.has("--json"),bail:flags.has("--bail"),dryRun:flags.has("--dry-run"),affected:flags.has("--affected"),...(flags.has("--remote-only")?{remoteOnly:true as const}:{}),language:language as TestFileLanguageV1|undefined});
+ return Object.freeze({files:Object.freeze([...new Set(files)]),json:flags.has("--json"),bail:flags.has("--bail"),dryRun:flags.has("--dry-run"),affected:flags.has("--affected"),...(flags.has("--remote-only")?{remoteOnly:true as const}:{}),...(level===undefined?{}:{level:level as TestFileLevelV1}),language:language as TestFileLanguageV1|undefined});
 }
 
 /** 🥒️ Maps an authored feature or a contributing adapter to the exact case its owner executes. */
@@ -103,6 +106,12 @@ export function testFileCaseV1(root:string,file:string,rules:TestFilePolicyV1=to
  if(!existsSync(resolve(root,directory,feature)))return;
  const entry=discoverExactTestCase(root,unix.dirname(collection),unix.basename(directory));
  return entry&&(entry.featurePath===file||Object.values(entry.adapters).includes(file))?entry:undefined;
+}
+
+/** 🧭️ The root the arguments resolve against: the source snapshot the run stands in (`SEMIO_WORKSPACE_ROOT`, an existing absolute directory) when the run was handed the live checkout as its root, else the root itself. */
+export function testFileResolutionRootV1(root:string,environment:Readonly<Record<string,string|undefined>>,live:string|undefined):string{
+ const snapshot=environment.SEMIO_WORKSPACE_ROOT;
+ return live!==undefined&&snapshot!==undefined&&isAbsolute(snapshot)&&existsSync(snapshot)&&statSync(snapshot).isDirectory()?snapshot:root;
 }
 
 /** 📍️ Resolves each argument to a checkout-relative POSIX path: an absolute path as is, a relative one against the directory the caller stands in when it exists there, else against the checkout; the file must exist, be a regular test source and lie inside the checkout once links are resolved; on a source snapshot the live checkout counts as the checkout too, because the heavy members (the plugins) are linked from it, not copied. */
@@ -225,7 +234,7 @@ export function routeTestFilesV1(root:string,files:readonly string[],tables:Read
  const routes:TestFileRouteV1[]=[],source=(path:string):string|null=>{try{return read(relative(root,path).split(sep).join("/"));}catch{return null;}};
  const cargoDomains=new Map<string,TestFileCargoIndexV1>(),siblings=(manifest:string,domain:string,file:string):readonly string[]=>{
   if(!existsSync(resolve(root,manifest)))return [];
-  const owner=cargoWorkspaceForManifest(root,manifest),key=owner.manifest+"\0"+domain;
+  const{cargoWorkspaceForManifest,cargoWorkspaceMembers}=createRequire(import.meta.url)("../../🗂️workspaces/🦀️cargo/🟦️.ts") as typeof import("../../🗂️workspaces/🦀️cargo/🟦️.ts"),owner=cargoWorkspaceForManifest(root,manifest),key=owner.manifest+"\0"+domain;
   let index=cargoDomains.get(key);
   if(index===undefined){index=testFileCargoTargetManifestsV1(cargoWorkspaceMembers(root,owner,undefined,domain).map(row=>row.manifest),path=>{try{return read(path);}catch{return null;}});cargoDomains.set(key,index);}
   return [...new Set([...(index.certain.get(file)??[]),...(index.uncertain.get(file)??[])])];
@@ -283,9 +292,10 @@ export function testFileNarrowedSuiteV1(declared:ProcessTestSuiteV1,module:strin
  return Object.freeze({...rest,files:Object.freeze([module]),...(rest.typecheck==="none"?{}:{typecheckFiles:Object.freeze([module])})}) as ProcessTestSuiteV1;
 }
 
-/** 🧰️ The declared needs of one test file (root-relative path): its own entry of the needs table united with the needs of its declaration row and its runner; `undefined` when it declares none. */
-export function testFileNeedV1(file:string,rules:TestFilePolicyV1=toolPolicy):TestFileNeedV1|undefined{
- const own=(rules.needs.files as readonly TestFileNeedV1[]).find(row=>row.file===file),declared=testFileDeclaredByPathV1(file,rules)?.needs,union=(key:"managed"|"system"|"conditions")=>[...new Set([...(own?.[key]??[]),...(declared?.[key]??[])])],managed=union("managed"),system=union("system"),conditions=union("conditions");
+/** 🧰️ The declared needs of one test file (root-relative path): its own entry of the needs table united with the needs of its declaration row and its runner, and, when its `source` text is given, the managed tools every matching `needs.sources` pattern names (a file that launches Chromium needs the pinned browser); `undefined` when it declares none.
+ * @see ./🧬️schema/🔣️.json */
+export function testFileNeedV1(file:string,rules:TestFilePolicyV1=toolPolicy,source?:string):TestFileNeedV1|undefined{
+ const own=(rules.needs.files as readonly TestFileNeedV1[]).find(row=>row.file===file),declared=testFileDeclaredByPathV1(file,rules)?.needs,sourced=source===undefined?[]:rules.needs.sources.filter(row=>new RegExp(row.pattern,"u").test(source)).flatMap(row=>row.managed),union=(key:"managed"|"system"|"conditions")=>[...new Set([...(own?.[key]??[]),...(declared?.[key]??[]),...(key==="managed"?sourced:[])])],managed=union("managed"),system=union("system"),conditions=union("conditions");
  return own===undefined&&managed.length+system.length+conditions.length===0?undefined:Object.freeze({file,...managed.length?{managed}:{},...system.length?{system}:{},...conditions.length?{conditions}:{}});
 }
 
@@ -301,9 +311,28 @@ export function testFileResultV1(rows:readonly TestFileRowV1[],seconds:number,ba
  return Object.freeze({version:1,status:counts.failed>0?"failed":waiting?"incomplete":"passed",seconds,bail,counts,files:Object.freeze([...rows])});
 }
 
-/** 🧾️ Reads scenario totals from the exact quick-case owner's terminal report. */
+/** 🚫️ Counts the requested files a run refused as not run and keeps a result with a refusal from reading as a pass: a refused file is never a passed one, whatever else ran. */
+export function testFileRefusedV1(result:TestFileResultV1,refused:number):TestFileResultV1{
+ return refused===0?result:Object.freeze({...result,status:result.status==="passed"?"failed":result.status,counts:Object.freeze({...result.counts,notRun:result.counts.notRun+refused})});
+}
+
+/** 🎚️ The level a run takes its cases at: the `--level` flag, else a valid `SEMIO_TEST_LEVEL`, else quick. */
+export function testFileLevelV1(options:Pick<TestFileOptionsV1,"level">,environment:Readonly<Record<string,string|undefined>>):TestFileLevelV1{
+ const asked=environment.SEMIO_TEST_LEVEL;
+ return options.level??(asked==="quick"||asked==="long"?asked:"quick");
+}
+
+/** 🎯️ The arguments of a case target with the level word (the fourth) replaced by the level of the run. */
+export function testFileCaseArgumentsV1(target:readonly string[],level:TestFileLevelV1):readonly string[]{return target.map((word,at)=>at===3?level:word);}
+
+/** 🎯️ The routes with the level of the run written into every case target, so a plan shows the level the run will take. */
+export function testFileRoutesAtLevelV1(routes:readonly TestFileRouteV1[],level:TestFileLevelV1):readonly TestFileRouteV1[]{
+ return routes.map(route=>route.caseTarget===undefined?route:{...route,caseTarget:{...route.caseTarget,arguments:testFileCaseArgumentsV1(route.caseTarget.arguments,level)}});
+}
+
+/** 🧾️ Reads scenario totals from the terminal report of one case at the level it ran at. */
 export function testFileCaseCountsV1(line:string):Readonly<{pass:number;fail:number}>|undefined{
- const match=/^\[test\] level=quick cases=1 executed=(\d+) passed=(\d+) failed=(\d+) errored=(\d+) parity=(\d+)\/(\d+)(?: not-exercised=\d+)?(?: oracle-unavailable=\d+)?$/u.exec(line);
+ const match=/^\[test\] level=(?:quick|long) cases=1 executed=(\d+) passed=(\d+) failed=(\d+) errored=(\d+) parity=(\d+)\/(\d+)(?: not-exercised=\d+)?(?: oracle-unavailable=\d+)?$/u.exec(line);
  if(!match)return;
  const [executed,pass,failed,errored,equal,pairs]=match.slice(1).map(Number) as [number,number,number,number,number,number];
  if(![executed,pass,failed,errored,equal,pairs].every(Number.isSafeInteger)||pass+failed+errored!==executed||equal>pairs)return;
@@ -314,6 +343,14 @@ export function testFileCaseCountsV1(line:string):Readonly<{pass:number;fail:num
 export function testFileBunCountsV1(output:string):Readonly<{pass:number;fail:number}>|undefined{
  const last=(label:string)=>{const found=[...output.matchAll(new RegExp("^\\s*(\\d+) "+label+"\\s*$","gmu"))];return found.length?Number(found[found.length-1]![1]):undefined;},pass=last("pass"),fail=last("fail");
  return pass===undefined&&fail===undefined?undefined:Object.freeze({pass:pass??0,fail:fail??0});
+}
+
+/** 🎰️ Reads the test counts of the last `Tests` line Vitest prints (`Tests  1 failed | 54 passed | 2 skipped (57)`), so a Vitest route reports its pass and fail counts like a bun route does; ANSI colours are ignored. */
+export function testFileVitestCountsV1(output:string):Readonly<{pass:number;fail:number}>|undefined{
+ const lines=[...output.replace(/\u001b\[[0-9;]*m/gu,"").matchAll(/^\s*Tests\s+(.+?)\s*\(\d+\)\s*$/gmu)];
+ if(!lines.length)return;
+ const part=(label:string)=>{const found=new RegExp("(\\d+) "+label+"\\b","u").exec(lines[lines.length-1]![1]!);return found?Number(found[1]):0;};
+ return Object.freeze({pass:part("passed"),fail:part("failed")});
 }
 
 /** 🧪️ Tells whether a file's source registers tests of a runner (`bun:test`, `vitest`, `node:test` imports or a `test`, `it` or `describe` call), so a run that executed none of them is silent about a suite rather than a helper without tests. */
@@ -346,7 +383,7 @@ export function validateTestFileDocumentV1(definition:"Plan"|"Result"|"Policy",v
 
 /** 📃️ Renders a plan, one line per route. */
 export function renderTestFilePlanV1(plan:TestFilePlanV1,language:TestFileLanguageV1):string{
- return plan.files.map(route=>testFileTextV1(language,"plan.row",{file:route.file,mode:route.mode,suite:route.mode==="suite"?route.table+":"+route.suite:route.suite,typecheck:route.typecheck,seconds:Math.round((route.budgetMs+(route.preparationMs??0))/1000),extras:(route.python?testFileTextV1(language,"plan.extra-python"):"")+(route.vitestConfig?testFileTextV1(language,"plan.extra-vitest",{config:route.vitestRoot+"/"+route.vitestConfig}):"")+(route.launcher?testFileTextV1(language,"plan.extra-launcher",{launcher:route.launcher}):"")+(route.selection?testFileTextV1(language,"plan.extra-selection",{command:route.selection.program+" "+route.selection.arguments.join(" ")}):"")+(route.runsOnHost?"":testFileTextV1(language,"plan.extra-skipped"))})).join("\n");
+ return plan.files.map(route=>testFileTextV1(language,"plan.row",{file:route.file,mode:route.mode,suite:route.mode==="suite"?route.table+":"+route.suite:route.suite,typecheck:route.typecheck,seconds:Math.round((route.budgetMs+(route.preparationMs??0))/1000),extras:(route.python?testFileTextV1(language,"plan.extra-python"):"")+(route.caseTarget?testFileTextV1(language,"plan.extra-level",{level:route.caseTarget.arguments[3]!}):"")+(route.vitestConfig?testFileTextV1(language,"plan.extra-vitest",{config:route.vitestRoot+"/"+route.vitestConfig}):"")+(route.launcher?testFileTextV1(language,"plan.extra-launcher",{launcher:route.launcher}):"")+(route.selection?testFileTextV1(language,"plan.extra-selection",{command:route.selection.program+" "+route.selection.arguments.join(" ")}):"")+(route.runsOnHost?"":testFileTextV1(language,"plan.extra-skipped"))})).join("\n");
 }
 
 /** 🗣️ Names the needs no machine met, in the chosen language. */

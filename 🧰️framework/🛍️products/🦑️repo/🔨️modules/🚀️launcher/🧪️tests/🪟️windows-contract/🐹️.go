@@ -1,140 +1,239 @@
-//go:build windows
-
 // #region 🧲️Header
 
 // 2026 Ueli Saluz <ueli@semio-tech.com>
 
-// 🪟️windows-contract proves the Windows host on a real Windows machine: the job that ends the runtime with the launcher, the worktree name from the kernel's final path compared with Bun's own answer, the account check and busy wait of the service pipe, and the transient rename refusals.
+// 🪟️windows-contract is the Go subject of the Windows host case: the job that ends the runtime with the launcher, the layout of its limit block, the worktree name, the account check and busy wait of the service pipe and the transient rename refusals; on a host that is not Windows each scenario answers what it could not exercise as data.
 
 // #endregion 🧲️Header
 
-package launcher
+package adapter
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
-	"testing"
 	"time"
-	"unsafe"
+
+	launcher "github.com/usalu/semio/repo/launcher"
+	host "semio.tech/repo/test"
 )
 
-const windowsHelperRole = "SEMIO_LAUNCHER_WINDOWS_HELPER"
+// #region 🧰️Helpers
 
-// 🧪️TestWindowsHelper is no test of its own: started with a role it plays the launcher (runs the sleeper through RunChild) or the sleeper (writes its pid, then sleeps).
-func TestWindowsHelper(t *testing.T) {
-	switch os.Getenv(windowsHelperRole) {
+const (
+	helperRole = "SEMIO_LAUNCHER_WINDOWS_HELPER"
+	helperPid  = "SEMIO_LAUNCHER_WINDOWS_PID"
+	fixtureURI = "shared://🪟️windows-contract/🔣️.json"
+)
+
+// 🧪️init lets this executable play the launcher (it runs the sleeper through RunChild) or the sleeper (it writes its pid, then sleeps) when it is started with a role.
+func init() {
+	switch os.Getenv(helperRole) {
 	case "launcher":
-		_ = RunChild(os.Args[0], []string{os.Args[0], "-test.run=^TestWindowsHelper$"}, append(os.Environ(), windowsHelperRole+"=sleeper"))
+		self, _ := os.Executable()
+		_ = launcher.RunChild(self, []string{self}, append(os.Environ(), helperRole+"=sleeper"))
 		os.Exit(0)
 	case "sleeper":
-		_ = os.WriteFile(os.Getenv("SEMIO_LAUNCHER_WINDOWS_PID"), []byte(strconv.Itoa(os.Getpid())), 0o644)
+		_ = os.WriteFile(os.Getenv(helperPid), []byte(strconv.Itoa(os.Getpid())), 0o644)
 		time.Sleep(60 * time.Second)
 		os.Exit(0)
 	}
 }
 
-func processAlive(pid int) bool {
-	handle, err := syscall.OpenProcess(0x1000, false, uint32(pid))
+func windowsHost() bool { return runtime.GOOS == "windows" }
+
+// 📐️windowsVectors are the documented values of the Win32 structures, error codes and waits.
+type windowsVectors struct {
+	JobLayout struct {
+		Size                     uintptr `json:"size"`
+		LimitFlagsOffset         uintptr `json:"limitFlagsOffset"`
+		IoCountersOffset         uintptr `json:"ioCountersOffset"`
+		ProcessMemoryLimitOffset uintptr `json:"processMemoryLimitOffset"`
+	} `json:"jobLayout"`
+	RenameErrors []struct {
+		Errno            int  `json:"errno"`
+		WindowsTransient bool `json:"windowsTransient"`
+	} `json:"renameErrors"`
+	Pipe struct {
+		BusyWaitMinimumMs int64 `json:"busyWaitMinimumMs"`
+	} `json:"pipe"`
+}
+
+func vectors(ctx *host.Context) (windowsVectors, error) {
+	var decoded windowsVectors
+	raw, err := ctx.InputBytes(fixtureURI)
 	if err != nil {
-		return false
+		return decoded, err
 	}
-	defer syscall.CloseHandle(handle)
-	var code uint32
-	return syscall.GetExitCodeProcess(handle, &code) == nil && code == 259
+	return decoded, json.Unmarshal(raw, &decoded)
 }
 
-// 📐️The job limit block has the size and field offsets of JOBOBJECT_EXTENDED_LIMIT_INFORMATION on 64-bit Windows.
-func TestWindowsJobLayout(t *testing.T) {
-	var limit jobExtendedLimit
-	if unsafe.Sizeof(limit) != 144 || unsafe.Offsetof(limit.LimitFlags) != 16 || unsafe.Offsetof(limit.IoCounters) != 64 || unsafe.Offsetof(limit.ProcessMemoryLimit) != 112 {
-		t.Fatalf("layout %d/%d/%d/%d", unsafe.Sizeof(limit), unsafe.Offsetof(limit.LimitFlags), unsafe.Offsetof(limit.IoCounters), unsafe.Offsetof(limit.ProcessMemoryLimit))
-	}
+// 🔎️alive asks the operating system whether a process still runs.
+func alive(pid int) bool {
+	output, err := exec.Command("tasklist", "/FI", "PID eq "+strconv.Itoa(pid), "/FO", "CSV", "/NH").Output()
+	return err == nil && strings.Contains(string(output), `"`+strconv.Itoa(pid)+`"`)
 }
 
-// 🪢️Terminating the launcher from outside ends the runtime it started.
-func TestWindowsRuntimeEndsWithLauncher(t *testing.T) {
-	pidFile := filepath.Join(t.TempDir(), "pid")
-	launcher := exec.Command(os.Args[0], "-test.run=^TestWindowsHelper$")
-	launcher.Env = append(os.Environ(), windowsHelperRole+"=launcher", "SEMIO_LAUNCHER_WINDOWS_PID="+pidFile)
-	if err := launcher.Start(); err != nil {
-		t.Fatal(err)
+// #endregion 🧰️Helpers
+
+// #region 🔖️Scenarios
+
+func runtimeEndsWithLauncher(ctx *host.Context) (host.Outcome, error) {
+	if !windowsHost() {
+		return host.Outcome{Projection: map[string]any{"windowsHost": false, "runtimeStarted": false, "runtimeOutlivedLauncher": false}}, nil
+	}
+	directory, err := os.MkdirTemp("", "lw-")
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer os.RemoveAll(directory)
+	self, err := os.Executable()
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	pidFile := filepath.Join(directory, "pid")
+	command := exec.Command(self)
+	command.Env = append(os.Environ(), helperRole+"=launcher", helperPid+"="+pidFile)
+	if err := command.Start(); err != nil {
+		return host.Outcome{}, err
 	}
 	sleeper := 0
 	for deadline := time.Now().Add(30 * time.Second); sleeper == 0 && time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
 		raw, _ := os.ReadFile(pidFile)
 		sleeper, _ = strconv.Atoi(strings.TrimSpace(string(raw)))
 	}
-	if sleeper == 0 || !processAlive(sleeper) {
-		_ = launcher.Process.Kill()
-		t.Fatal("the runtime did not start")
+	if sleeper == 0 || !alive(sleeper) {
+		_ = command.Process.Kill()
+		return host.Outcome{}, errors.New("the runtime did not start")
 	}
-	_ = launcher.Process.Kill()
-	_ = launcher.Wait()
-	for deadline := time.Now().Add(5 * time.Second); processAlive(sleeper) && time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+	_ = command.Process.Kill()
+	_ = command.Wait()
+	for deadline := time.Now().Add(5 * time.Second); alive(sleeper) && time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
 	}
-	if processAlive(sleeper) {
+	outlived := alive(sleeper)
+	if outlived {
 		if process, err := os.FindProcess(sleeper); err == nil {
 			_ = process.Kill()
 		}
-		t.Fatal("the runtime outlived the terminated launcher")
+		return host.Outcome{}, errors.New("the runtime outlived the terminated launcher")
 	}
+	return host.Outcome{Projection: map[string]any{"windowsHost": true, "runtimeStarted": true, "runtimeOutlivedLauncher": outlived}}, nil
 }
 
-// 🧭️Every spelling of one directory gets the kernel's name, and Bun's `realpathSync.native` answers the same text.
-func TestWindowsCanonicalRootEqualsBun(t *testing.T) {
-	base := t.TempDir()
+func jobLimitLayout(ctx *host.Context) (host.Outcome, error) {
+	documented, err := vectors(ctx)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	layout := launcher.JobLayout()
+	want := []uintptr{documented.JobLayout.Size, documented.JobLayout.LimitFlagsOffset, documented.JobLayout.IoCountersOffset, documented.JobLayout.ProcessMemoryLimitOffset}
+	if !windowsHost() {
+		return host.Outcome{Projection: map[string]any{"windowsHost": false, "observed": layout, "documented": want}}, nil
+	}
+	if fmt.Sprint(layout) != fmt.Sprint(want) {
+		return host.Outcome{}, fmt.Errorf("layout %v, documented %v", layout, want)
+	}
+	return host.Outcome{Projection: map[string]any{"windowsHost": true, "observed": layout, "documented": want}}, nil
+}
+
+func worktreeHasOneName(ctx *host.Context) (host.Outcome, error) {
+	base, err := os.MkdirTemp("", "lr-")
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer os.RemoveAll(base)
 	directory := filepath.Join(base, "Mixed Case Root")
 	if err := os.Mkdir(directory, 0o755); err != nil {
-		t.Fatal(err)
+		return host.Outcome{}, err
 	}
-	want := canonicalRoot(directory)
+	want := launcher.CanonicalRoot(directory)
 	variant := strings.ToLower(directory[:1]) + strings.ToUpper(directory[1:])
-	if got := canonicalRoot(variant); got != want {
-		t.Errorf("variant %s: %s, want %s", variant, got, want)
-	}
-	bun, err := exec.LookPath("bun")
-	if err != nil {
-		t.Fatal("bun is required for the cross-runtime law of the worktree name")
-	}
-	output, err := exec.Command(bun, "-e", "process.stdout.write(require('node:fs').realpathSync.native(process.argv[1]))", variant).Output()
-	if err != nil || string(output) != want {
-		t.Errorf("bun realpathSync.native(%s) = %q (%v), launcher %q", variant, output, err, want)
-	}
-}
-
-// 🔐️A pipe served by the caller's own process is kept; while its only instance is busy the dial waits about 250 ms and fails.
-func TestWindowsResidentPipeOwnerAndBusy(t *testing.T) {
-	endpoint := `\\.\pipe\semio-repo-test-` + strconv.Itoa(os.Getpid())
-	name, _ := syscall.UTF16PtrFromString(endpoint)
-	server, _, callErr := kernel32.NewProc("CreateNamedPipeW").Call(uintptr(unsafe.Pointer(name)), 3, 0, 1, 4096, 4096, 0, 0)
-	if syscall.Handle(server) == syscall.InvalidHandle {
-		t.Fatal(callErr)
-	}
-	defer syscall.CloseHandle(syscall.Handle(server))
-	first, err := residentDialEndpoint(endpoint)
-	if err != nil {
-		t.Fatalf("own pipe refused: %v", err)
-	}
-	defer first.Close()
-	if owner, err := pipeServerUser(syscall.Handle(first.(*os.File).Fd())); err != nil || owner != currentUser() || owner == "?" {
-		t.Errorf("server account %q (%v), caller %q", owner, err, currentUser())
-	}
-	started := time.Now()
-	if _, err := residentDialEndpoint(endpoint); !errors.Is(err, errorPipeBusy) || time.Since(started) < 200*time.Millisecond {
-		t.Errorf("busy pipe: %v after %v", err, time.Since(started))
-	}
-}
-
-// 🔁️Access denied and a sharing violation are transient for a rename; a missing file or an existing target are not.
-func TestWindowsRenameTransient(t *testing.T) {
-	for code, want := range map[syscall.Errno]bool{5: true, 32: true, 2: false, 3: false, 183: false} {
-		if got := renameTransient(&os.LinkError{Op: "rename", Err: code}); got != want {
-			t.Errorf("errno %d: %v", code, got)
+	if !windowsHost() {
+		variant = filepath.Join(base, "link")
+		if err := os.Symlink(directory, variant); err != nil {
+			return host.Outcome{}, err
 		}
 	}
+	if got := launcher.CanonicalRoot(variant); got != want {
+		return host.Outcome{}, fmt.Errorf("variant %s: %s, want %s", variant, got, want)
+	}
+	bunChecked, bunAgrees := false, false
+	if bun, err := exec.LookPath("bun"); err == nil {
+		output, err := exec.Command(bun, "-e", "process.stdout.write(require('node:fs').realpathSync.native(process.argv[1]))", variant).Output()
+		bunChecked, bunAgrees = true, err == nil && string(output) == want
+		if !bunAgrees {
+			return host.Outcome{}, fmt.Errorf("bun realpathSync.native(%s) = %q (%v), launcher %q", variant, output, err, want)
+		}
+	}
+	return host.Outcome{Projection: map[string]any{"windowsHost": windowsHost(), "variantNamedLikeDirectory": true, "baseName": filepath.Base(want), "runtimeChecked": bunChecked, "runtimeAgrees": bunAgrees || !bunChecked}}, nil
 }
+
+func onlyTheOwnAccountServesThePipe(ctx *host.Context) (host.Outcome, error) {
+	documented, err := vectors(ctx)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	if !windowsHost() {
+		return host.Outcome{Projection: map[string]any{"windowsHost": false, "ownPipeKept": false, "ownerIsCaller": false, "busyRefused": false, "busyWaitedLongEnough": false}}, nil
+	}
+	name := `semio-repo-test-` + strconv.Itoa(os.Getpid())
+	server := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "$s = New-Object System.IO.Pipes.NamedPipeServerStream('"+name+"', [System.IO.Pipes.PipeDirection]::InOut, 1); Start-Sleep -Seconds 60")
+	if err := server.Start(); err != nil {
+		return host.Outcome{}, err
+	}
+	defer func() { _ = server.Process.Kill(); _ = server.Wait() }()
+	var report launcher.PipeReport
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(250 * time.Millisecond) {
+		if report, err = launcher.ResidentPipeProbe(`\\.\pipe\` + name); err == nil {
+			break
+		}
+	}
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	waited := report.BusyWaited.Milliseconds() >= documented.Pipe.BusyWaitMinimumMs
+	if !report.OwnerKept || !report.OwnerIsCaller || !report.BusyRefused || !waited {
+		return host.Outcome{}, fmt.Errorf("%+v", report)
+	}
+	return host.Outcome{Projection: map[string]any{"windowsHost": true, "ownPipeKept": report.OwnerKept, "ownerIsCaller": report.OwnerIsCaller, "busyRefused": report.BusyRefused, "busyWaitedLongEnough": waited}}, nil
+}
+
+func scannerHoldIsTransient(ctx *host.Context) (host.Outcome, error) {
+	documented, err := vectors(ctx)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	rows := []map[string]any{}
+	for _, row := range documented.RenameErrors {
+		got := launcher.RenameTransient(&os.LinkError{Op: "rename", Err: syscall.Errno(row.Errno)})
+		want := windowsHost() && row.WindowsTransient
+		if got != want {
+			return host.Outcome{}, fmt.Errorf("errno %d: %v, want %v", row.Errno, got, want)
+		}
+		rows = append(rows, map[string]any{"errno": row.Errno, "transient": got})
+	}
+	return host.Outcome{Projection: map[string]any{"windowsHost": windowsHost(), "rows": rows}}, nil
+}
+
+// #endregion 🔖️Scenarios
+
+// #region 🔖️Registration
+
+// 🌉️Adapter is the registration entry point the generated host calls.
+func Adapter() *host.Adapter {
+	return host.NewAdapter("go").
+		Subject("runtime-ends-with-launcher", runtimeEndsWithLauncher).
+		Subject("job-limit-layout", jobLimitLayout).
+		Subject("worktree-has-one-name", worktreeHasOneName).
+		Subject("only-the-own-account-serves-the-pipe", onlyTheOwnAccountServesThePipe).
+		Subject("scanner-hold-is-transient", scannerHoldIsTransient)
+}
+
+// #endregion 🔖️Registration

@@ -23,7 +23,7 @@ where
 
 impl<Op> protocol::ColdMutationKind<FormsSnapshot, Op> for CommitResponse
 where
-    Op: protocol::ColdMutation<FormsSnapshot, ReferenceDiff = FormsDiff> + From<CommitResponse>,
+    Op: protocol::ColdMutation<FormsSnapshot, ReferenceDiff = FormsDiff> + From<CommitResponse> + From<crate::schema::mutations::discard_response::mutation::DiscardResponse>,
 {
     fn diff(&self, base: &FormsSnapshot) -> protocol::MutationOutcome<FormsDiff> { crate::standards::v1::subsets::any::schema::mutations::component::commit_response::diff::diff(self, base) }
     fn inverse(&self, base: &FormsSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {

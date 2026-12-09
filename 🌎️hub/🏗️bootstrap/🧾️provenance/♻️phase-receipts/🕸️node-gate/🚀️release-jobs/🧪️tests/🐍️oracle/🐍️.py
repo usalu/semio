@@ -16,6 +16,22 @@ def measure(root, members):
         if not walk(os.path.join(root, member)): return None
     return sorted(files, key=lambda row: row["path"].encode())
 
+def digest(base, roots):
+    skip = {".git", "node_modules", "target", "dist", "🗑️generated"}
+    h = hashlib.sha256()
+    def walk(directory):
+        for entry in sorted(os.listdir(directory), key=lambda n: n.encode()):
+            if entry in skip: continue
+            path = os.path.join(directory, entry)
+            if os.path.isdir(path) and not os.path.islink(path): walk(path)
+            else:
+                data = open(path, "rb").read()
+                h.update(("%s\0%d\0%s\n" % (os.path.relpath(path, base).replace(os.sep, "/"), os.lstat(path).st_size, hashlib.sha256(data).hexdigest())).encode())
+    for root in roots:
+        try: walk(root)
+        except OSError: h.update(("%s\0missing\n" % os.path.relpath(root, base).replace(os.sep, "/")).encode())
+    return h.hexdigest()
+
 def specs(jobs, outputs):
     by = {j["id"]: j for j in jobs}
     ref = lambda r: r[4:] if r.startswith("job:") else r
@@ -45,7 +61,10 @@ def specs(jobs, outputs):
     return sorted(rows, key=lambda r: r["id"])
 
 if __name__ == "__main__":
-    if "--measure" in sys.argv:
+    if "--digest" in sys.argv:
+        request = json.load(sys.stdin)
+        print(json.dumps(digest(request["base"], request["roots"])))
+    elif "--measure" in sys.argv:
         request = json.load(sys.stdin)
         print(json.dumps(measure(request["root"], request["members"])))
     elif "--stdin" in sys.argv:

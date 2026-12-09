@@ -41,20 +41,24 @@ impl semio_s_plugin_norm_compliance::NormFamily for En1994Family {
         <En1994Family as semio_s_plugin_norm_compliance::IncrementalNormFamily>::evaluate_incrementally(document)
     }
 
-    fn live_report(document: &En1994Snapshot) -> std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport> {
-        semio_s_artifact_norm_en1994_inferences::live::report(document)
+    fn live_report(document: &En1994Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest) -> std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport> {
+        semio_s_artifact_norm_en1994_inferences::live::report(document, request)
     }
 
-    fn live_progress() -> semio_s_plugin_norm_compliance::incremental_evaluation::EvalProgress {
-        semio_s_artifact_norm_en1994_inferences::live::progress()
+    fn live_progress(owner: &str) -> semio_s_plugin_norm_compliance::incremental_evaluation::EvalProgress {
+        semio_s_artifact_norm_en1994_inferences::live::progress(owner)
     }
 
-    fn live_responsive(document: &En1994Snapshot, budget: std::time::Duration) -> (std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport>, bool) {
-        semio_s_artifact_norm_en1994_inferences::live::responsive(document, budget)
+    fn live_responsive(document: &En1994Snapshot, budget: std::time::Duration, request: &semio_s_plugin_norm_compliance::LiveRequest) -> (std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport>, bool) {
+        semio_s_artifact_norm_en1994_inferences::live::responsive(document, budget, request)
     }
 
-    fn cancel_live() {
-        semio_s_artifact_norm_en1994_inferences::live::cancel()
+    fn cancel_live(owner: &str) {
+        semio_s_artifact_norm_en1994_inferences::live::cancel(owner)
+    }
+
+    fn retire_live(owner: &str) {
+        semio_s_artifact_norm_en1994_inferences::live::retire(owner)
     }
 }
 

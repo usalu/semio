@@ -1,0 +1,16 @@
+{
+  "membership": { "sourceOwner": "lib/wasm", "file": "x.d.ts" },
+  "mode": "prototype",
+  "packageName": "@x/wasm-rs",
+  "checkoutDeclaration": "export const generation: 'shadow!';\n",
+  "publishedDeclaration": "export const generation: 'managed';\n",
+  "cases": [
+    { "mutation": "none", "usable": true },
+    { "mutation": "declaration", "usable": false },
+    { "mutation": "identity", "usable": false },
+    { "mutation": "mode", "usable": false },
+    { "mutation": "unlisted", "usable": false },
+    { "mutation": "outside", "usable": false },
+    { "mutation": "traversal", "usable": false }
+  ]
+}

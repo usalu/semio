@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The expression module's contribution to the repository test platform: Python's grammar, numerics and graph algorithms are the reference of the typed dimensional expression language.",
+  "oracles": [
+    {
+      "id": "expression-python-ast-networkx",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "networkx",
+      "version": "3.6.1",
+      "packages": [
+        {
+          "package": "jsonschema",
+          "version": "4.26.0",
+          "license": "MIT",
+          "homepage": "https://python-jsonschema.readthedocs.io",
+          "role": "Validates every parsed tree against the owned tree schema and rejects malformed trees."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/networkx/networkx",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "cpython-networkx",
+        "implementation": "CPython ast, math and decimal with networkx strongly_connected_components, descendants and topological_generations",
+        "version": "3.6.1"
+      },
+      "capabilities": [
+        "expression-typed-dimensions"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://networkx.org",
+      "rationale": "The expression language has a Python rendering for every fixture row. CPython's own parser decides precedence and associativity of the same trees, an ast interpreter over math and decimal decides dimensions and SI values, and networkx decides the layered order, cycles and blocked dependants of a parameter set, so none of it is restated from the Rust implementation."
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": [],
+  "oracleHostPackages": []
+}

@@ -23,7 +23,7 @@ pub fn case_section(width_m: f64, height_m: f64) -> SectionShape {
 
 /// 📈️ Utilisation of every applicable check of the case `case_id` as one scatter series with a limit line at 1, one marker per check bound to its check id, the optional section `(width, height)` in metres and the mandatory table twin; `None` when the case has no applicable check.
 pub fn case_diagram(case_id: &str, title: &LocalizedCopy, report: &CheckReport, section: Option<(f64, f64)>) -> Option<Diagram2d> {
-    let rows: Vec<&CheckResult> = report.checks.iter().filter(|c| c.subject.entity_id == case_id && c.status != Status::NotApplicable && c.utilization.is_finite()).collect();
+    let rows: Vec<&CheckResult> = report.checks.iter().filter(|c| c.subject.entity_id == case_id && c.status != Status::NotApplicable && c.utilization.is_finite() && c.computed.value.is_finite() && c.limit.value.is_finite()).collect();
     if rows.is_empty() {
         return None;
     }

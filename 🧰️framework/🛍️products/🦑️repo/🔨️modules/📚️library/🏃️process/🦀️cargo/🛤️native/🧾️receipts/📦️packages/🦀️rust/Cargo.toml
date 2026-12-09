@@ -1,0 +1,28 @@
+[package]
+name = "semio-framework-repo-cargo-receipts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+description = "Provenance receipts of Cargo invocations: codec, leaves, Merkle root, observation and transport."
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-cargo-receipts"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash.workspace = true
+semio-framework-io-ordered-json = { path = "../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-repo-cargo-capture = { path = "../../../📸️capture/📦️packages/🦀️rust" }
+serde_json.workspace = true
+
+[dev-dependencies]
+sha2 = "0.10.9"

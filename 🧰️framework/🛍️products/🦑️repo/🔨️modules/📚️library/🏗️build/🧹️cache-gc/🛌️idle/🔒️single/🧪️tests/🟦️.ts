@@ -16,7 +16,7 @@ test("the verdict of a lease and the recognition of the idle command equal the i
  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(corpus),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  const expected=JSON.parse(run.stdout) as {cases:string[];invocations:boolean[]};
- expect(corpus.cases.map(row=>{
+ expect<string[]>(corpus.cases.map(row=>{
   const directory=fresh();
   if(row.record!==null){mkdirSync(join(directory,"idle-gc"));writeFileSync(record(directory),typeof row.record==="string"?row.record:JSON.stringify(row.record));}
   const lease=tryAcquireIdleCollectorV1(directory,{self:SELF,alive:()=>row.alive});

@@ -3,7 +3,7 @@ import { scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1 } from ".
 import {buildPreparationBudgetMs} from "../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import assert from "node:assert/strict";
 import { configuredExactCargoLawPolicyV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
-import { runAdmittedExactCargoLawsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runAdmittedExactCargoLawsV1, runNativeCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve } from "node:path";
 import { runOwnedCommand, resolveTypescriptCompilerV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -11,10 +11,8 @@ import { BundleScript, ScriptRouter, scriptInvocationBudget } from "../../../�
 import { runScriptMain } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { readCargoTestPolicyV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 
-import { createIssuedResourceControlV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { semioSchemaAjvV1 } from "../../../🧬️schema/📦️packages/🟦️typescript/🔮️oracles/✅️validator/🟦️.ts";
-import { runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { runtimeTypeEnvironmentV1 } from "../../../⚙️runtime/🏷️identity/🟦️.ts";
 import { SqliteDatabaseV1 } from "../../../⚙️runtime/🗃️sqlite/🟦️.ts";
@@ -51,12 +49,11 @@ export class NativeReceivingOriginalSourceScript extends BundleScript{
 }
 export class NativeRecipientTestScript extends BundleScript{
  async run(args:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);if(args.length)throw Error("Expected test-native-recipient");await runCargoTestsV1({ ...({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-value-tests"],cwd:this.root,extraArgs:["--lib","native_local_original","--","--nocapture"]}), signal: this.invocation.control.signal, remainingMilliseconds: () => this.invocation.control.remainingMilliseconds() }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);}
+if(args.length)throw Error("Expected test-native-recipient");await runNativeCargoTestsV1({ ...({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-value-tests"],cwd:this.root,extraArgs:["--lib","native_local_original","--","--nocapture"]}), signal: this.invocation.control.signal, remainingMilliseconds: () => this.invocation.control.remainingMilliseconds() });}
 }
 /** 🧮️ Exercises the existing complete neutral value package route. */
 export class TestScript extends BundleScript {
   async run(args: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if (args[0] === "portable") {
       if (args.length !== 1) throw Error("Expected test portable");
       await runOwnedCommand(process.execPath, ["test", resolve(this.root, "../../🔁️codec/🧪️tests/🛬️controlled/🟦️.ts")], this.repoRoot, "value:portable:construction", scriptInvocationBudget(this.invocation,15_000), { signal: this.invocation.control.signal });
@@ -64,7 +61,7 @@ export class TestScript extends BundleScript {
       return;
     }
     const { rest } = resolveTestLevel(args);
-    await runCargoTestsV1({ ...({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-framework-value", "semio-framework-value-tests"], cwd: this.root, extraArgs: rest }), signal: this.invocation.control.signal, remainingMilliseconds: () => this.invocation.control.remainingMilliseconds() }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ ...({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-framework-value", "semio-framework-value-tests"], cwd: this.root, extraArgs: rest }), signal: this.invocation.control.signal, remainingMilliseconds: () => this.invocation.control.remainingMilliseconds() });
   }
 }
 /** 🛬️ Exercises canonical borrowed construction, allocation admission and owner retirement. */
@@ -89,15 +86,14 @@ export class OrderedRetirementSourceTestScript extends BundleScript {
 }
 export class ControlledValueTestScript extends BundleScript {
   async run(args:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const {rest}=resolveTestLevel(args);
-    await runCargoTestsV1({ ...({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-value-tests"],cwd:this.root,extraArgs:["--lib","controlled_value_",...rest]}), signal: this.invocation.control.signal, remainingMilliseconds: () => this.invocation.control.remainingMilliseconds() }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ ...({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-value-tests"],cwd:this.root,extraArgs:["--lib","controlled_value_",...rest]}), signal: this.invocation.control.signal, remainingMilliseconds: () => this.invocation.control.remainingMilliseconds() });
   }
 }
 /** 🛫️ Exercises explicit borrowed output construction and cumulative encoding admission. */
 export class ControlledEncodingTestScript extends BundleScript {
  async run(args:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);const{rest}=resolveTestLevel(args);await runCargoTestsV1({ ...({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-value-tests"],cwd:this.root,extraArgs:["--lib","controlled_value_encoding_",...rest]}), signal: this.invocation.control.signal, remainingMilliseconds: () => this.invocation.control.remainingMilliseconds() }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);}
+const{rest}=resolveTestLevel(args);await runNativeCargoTestsV1({ ...({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-value-tests"],cwd:this.root,extraArgs:["--lib","controlled_value_encoding_",...rest]}), signal: this.invocation.control.signal, remainingMilliseconds: () => this.invocation.control.remainingMilliseconds() });}
 }
 /** 🏷️ Validates the canonical type corpus and direct lower ownership. */
 export class TypeOwnershipTestScript extends BundleScript {

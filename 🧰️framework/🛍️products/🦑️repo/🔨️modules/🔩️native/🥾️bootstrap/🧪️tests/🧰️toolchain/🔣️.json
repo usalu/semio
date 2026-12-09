@@ -133,11 +133,6 @@
       ]
     }
   ],
-  "rustupToolchainArguments": [
-    "toolchain",
-    "install",
-    "--no-self-update"
-  ],
   "imageRequiredPackages": [
     "libvulkan1",
     "mesa-vulkan-drivers",

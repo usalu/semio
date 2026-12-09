@@ -10,13 +10,14 @@ import {incrementalExpectedV1,incrementalReportV1,incrementalScenarioIssuesV1,re
 import {incrementalChildEnvironmentV1,incrementalCliArgumentsV1,incrementalCliPortsV1,incrementalCloneV1,incrementalDiscardV1,incrementalRefreshV1,incrementalRunV1,incrementalSelectV1,type IncrementalAdapterV1,type IncrementalHostV1} from "../🏃️runner/🟦️.ts";
 import { startToolV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const policy=schema.definitions.Policy.const,tools:readonly IncrementalToolV1[]=buildBackendIdsV1(),operations=["list","plan","prepare","run","discard"] as const,script="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts";
 
 /** 📝️ The closed arguments of `repo incremental`. */
 export type IncrementalArgumentsV1=Readonly<{operation:typeof operations[number];scenarios:readonly string[]|"all";tools:readonly IncrementalToolV1[];root:string|undefined;phases:readonly IncrementalPhaseV1[];file:string|undefined;json:boolean;fresh:boolean;language:"en"|"de"|undefined}>;
 
-const both=(english:string,german:string)=>`${english}\n${german}`,valuedOptions=Object.freeze(["--scenario","--implementations","--root","--phases","--file","--lang"]),plainOptions=Object.freeze(["--json","--fresh"]);
+const both=(english:string,german:string)=>`${english}\n${german}`,valuedOptions=Object.freeze(["--scenario","--implementations","--root","--phases","--file","--language"]),plainOptions=Object.freeze(["--json","--fresh"]);
 
 /** 🚩️ The option names `repo incremental` accepts, so the operations catalogue can be checked against the parser. */
 export function incrementalOptionNamesV1():{valued:readonly string[];plain:readonly string[]}{return {valued:valuedOptions,plain:plainOptions};}
@@ -35,7 +36,7 @@ export function incrementalArgumentsV1(args:readonly string[]):IncrementalArgume
   else throw Error(both(`Unknown incremental option: ${argument}`,`Unbekannte Option für incremental: ${argument}`));
  }
  const list=(name:string)=>values[name]?.split(",").filter(Boolean);
- const chosen=list("--implementations")??[...tools],phases=list("--phases")??[...policy.phases],language=values["--lang"];
+ const chosen=list("--implementations")??[...tools],phases=list("--phases")??[...policy.phases],language=values["--language"];
  for(const tool of chosen)if(!tools.includes(tool as IncrementalToolV1))throw Error(both(`Unknown implementation: ${tool} (${buildBackendAlternationV1()})`,`Unbekannte Implementierung: ${tool} (${buildBackendAlternationV1()})`));
  for(const phase of phases)if(!policy.phases.includes(phase))throw Error(both(`Unknown phase: ${phase} (${policy.phases.join("|")})`,`Unbekannte Phase: ${phase} (${policy.phases.join("|")})`));
  if(language!==undefined&&language!=="en"&&language!=="de")throw Error(both(`Unknown language: ${language} (en|de)`,`Unbekannte Sprache: ${language} (en|de)`));
@@ -174,7 +175,7 @@ function incrementalGitListV1(directory:string,arguments_:readonly string[],sign
   const child=startToolV1("git",["-C",directory,"ls-files","-z",...arguments_],{stdio:["ignore","pipe","pipe"],windowsHide:true,signal}),chunks:Buffer[]=[];let bytes=0;
   child.stdout.on("data",(chunk:Buffer)=>{bytes+=chunk.length;if(bytes>policy.maximumLogBytes){child.kill();reject(Error("Bounded file inventory required"));}else chunks.push(chunk);});
   child.on("error",reject);
-  child.on("close",code=>code===0?accept(Buffer.concat(chunks).toString("utf8").split("\0").filter(Boolean)):reject(Error(`git ls-files failed (${code})`)));
+  child.on("close",code=>code===0?accept(Buffer.concat(chunks).toString("utf8").split("\0").filter(Boolean)):reject(refuseBuildV1("failed","incremental.git-ls-files-failed",{code:String(code)})));
  });
 }
 

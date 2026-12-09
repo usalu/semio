@@ -1,5 +1,5 @@
 @capability-mcp-build-surface
-@oracle-ajv
+@oracle-ajv-repo-mcp
 @comparison-ordered-json-v1
 Feature: The repo MCP exposes the neutral build catalogue as tools
   Agents never shell out to build tools. Every exposed row of the tool-neutral `repo` operations catalogue is one MCP tool whose input schema, argument vector, bilingual description, annotations and task support are derived from the catalogue and one authored exposure policy. Every catalogue row is either exposed or excluded with a reason in English and German.
@@ -8,9 +8,9 @@ Feature: The repo MCP exposes the neutral build catalogue as tools
   @level-fundamental
   @mode-differential
   Scenario: The derived tool set equals the golden tool set
-    Given the catalogue shared://📚️library/🏗️build/⚙️operations/🔣️catalog.json and the policy asset://🏗️build-surface.json
+    Given the neutral repo catalogue and the policy asset://🏗️build-surface.json
     When every implementation derives the tools
-    Then the tool names equal shared://🏗️build-surface.json and no catalogue row is neither exposed nor excluded
+    Then the tool names equal those of shared://🏗️build-surface.json and no catalogue row is neither exposed nor excluded
 
   @id-argument-verdicts
   @level-fundamental
@@ -43,3 +43,19 @@ Feature: The repo MCP exposes the neutral build catalogue as tools
     Given a running build call
     When the client sends notifications/cancelled or tasks/cancel
     Then the child receives an interrupt, may clean up within the grace period and is killed after it
+
+  @id-native-owner
+  @level-fundamental
+  @mode-differential
+  Scenario: Native-owned operations run through the installed native entry
+    Given the neutral repo catalogue declares native handlers for an operation
+    When a tool of that operation is called
+    Then the child is the installed native repo executable, spent no capacity grant or snapshot before the hand-off, and every other tool runs the server's own executable
+
+  @id-lease-priority
+  @level-quick
+  @mode-differential
+  Scenario: Fan-out tools declare the background lease priority
+    Given the policy asset://🏗️build-surface.json declares a lease priority per entry point
+    When the tools are derived
+    Then exactly the fan-out tools are background and no tool is interactive

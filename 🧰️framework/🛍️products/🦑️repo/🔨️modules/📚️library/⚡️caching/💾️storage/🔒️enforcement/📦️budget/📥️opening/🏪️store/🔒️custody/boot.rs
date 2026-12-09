@@ -1,6 +1,6 @@
 //! 🥾️ Observes completed native storage boot maintenance under the existing lease namespace.
 
-use crate::{GraphReservationError, observation_error};
+use semio_framework_repo_cache_store::{observation_error, read_charge_record, storage_definitions, GraphReservationError};
 use semio_framework_filesystem_workspace::{EntryFacts, Workspace};
 use semio_framework_hash::sha256_hex;
 use semio_framework_schema_validator::{JsonBufferBounds, OwnedJsonSchemaValidator, ValidationControl, parse_bounded_buffer};
@@ -24,7 +24,7 @@ struct Policy {
 
 static POLICY: LazyLock<Policy> = LazyLock::new(|| {
     let decode = |source: &str| parse_bounded_buffer(source, JsonBufferBounds::for_bytes(source.len()), &|| false).expect("boot declaration");
-    let boot = &crate::reservation::storage_definitions()["ImageProtocol"]["const"]["bootSession"];
+    let boot = &storage_definitions()["ImageProtocol"]["const"]["bootSession"];
     let mut recovery = decode(RECOVERY);
     let protocol = &recovery["definitions"]["Protocol"]["const"];
     let ledger = &protocol["ledger"];
@@ -93,23 +93,23 @@ pub(super) struct BootAuthority {
 impl BootAuthority {
     pub(super) fn observe(namespace: &Path, cancelled: &dyn Fn()->bool) -> Result<Self, GraphReservationError> {
         if cancelled() { return Err(Cancelled); }
-        let boot = host_boot().ok_or(Unavailable)?;
+        let boot = host_boot().ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::HostBoot))?;
         let scope = namespace.to_str().ok_or(Invalid)?;
         let owner = namespace.parent().and_then(Path::parent).ok_or(Invalid)?;
         let directory = Workspace::new(owner).map_err(observation_error)?;
         let gate = |identity: &str| format!("boot-recovery/{}{}", sha256_hex(identity.as_bytes()), POLICY.ledger_extension);
         let path = gate(scope);
-        let facts = directory.entry_facts(&path, cancelled).map_err(observation_error)?.ok_or(Unavailable)?;
+        let facts = directory.entry_facts(&path, cancelled).map_err(observation_error)?.ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::BootLedgerAbsent))?;
         if facts.directory || facts.link_count() != 1 || facts.byte_length() > POLICY.maximum_ledger_bytes { return Err(Invalid); }
-        let bytes = crate::reservation::read(&directory, &path, POLICY.maximum_ledger_bytes, &facts, cancelled)?;
+        let bytes = read_charge_record(&directory, &path, POLICY.maximum_ledger_bytes, &facts, cancelled)?;
         if !ends_committed(std::str::from_utf8(&bytes).map_err(|_| Invalid)?, &boot, cancelled) {
-            return Err(if cancelled() { Cancelled } else { Unavailable });
+            return Err(if cancelled() { Cancelled } else { Unavailable(semio_framework_repo_cache_store::UnavailableCheck::BootNotCommitted) });
         }
         #[cfg(target_os = "macos")]
         let sweep = {
             let path = format!("{}.stamp", gate(&format!("{scope}#images")));
-            let facts = directory.entry_facts(&path, cancelled).map_err(observation_error)?.ok_or(Unavailable)?;
-            if facts.directory || facts.link_count() != 1 || facts.byte_length() != 0 || !recent(&facts) { return Err(Unavailable); }
+            let facts = directory.entry_facts(&path, cancelled).map_err(observation_error)?.ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ImageSweepStampAbsent))?;
+            if facts.directory || facts.link_count() != 1 || facts.byte_length() != 0 || !recent(&facts) { return Err(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ImageSweepStampStale)); }
             (path, facts)
         };
         Ok(Self { directory, ledger: (path, facts), #[cfg(target_os = "macos")] sweep })
@@ -123,7 +123,7 @@ impl BootAuthority {
         #[cfg(target_os = "macos")]
         {
             check(&self.sweep)?;
-            if !recent(&self.sweep.1) { return Err(Unavailable); }
+            if !recent(&self.sweep.1) { return Err(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ImageSweepStampStale)); }
         }
         if cancelled() { Err(Cancelled) } else { Ok(()) }
     }

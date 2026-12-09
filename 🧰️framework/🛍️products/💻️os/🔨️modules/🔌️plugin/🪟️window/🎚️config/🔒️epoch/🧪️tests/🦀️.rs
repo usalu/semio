@@ -1,7 +1,7 @@
 //! 🧪️ Two actual native Window partitions share one complete visibility epoch and exact source closure.
 use super::*;
 use crate::original_genesis_tests::{Owner,State,Mutation};
-use crate::semantic_preview::tests::{turn,grant,wide,typed_close,projected_input,effect_turn,close_input};
+use crate::semantic_preview::tests::{turn,grant,wide,typed_close,projected_input,effect_turn,close_input,assert_within_declared_body};
 use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation};
 use semio_framework_value::retained_clone::original_slot::RetainedOriginalSlot;
 fn caller()->OriginalJobFixtureCaller{OriginalJobFixtureCaller::admit(OperationId(8901),Generation(8),RetainedCloneGrant{maximum_items:1<<28,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,maximum_depth:4096},semio_framework_job::default_now_us,u64::MAX,1<<29)}
@@ -52,8 +52,9 @@ fn original_epoch_defers_semantic_birth_until_displaced_custody_clears(){
   for index in 0..65536{let preview=partition.semantic_preview.as_mut().unwrap();if preview.terminal_is_empty(){break}let d=preview.demand(&partition.store,4096,caller.fuel_remaining()).unwrap();crate::semantic_preview::tests::advance(preview,&partition.store,&mut caller,&mut decoder,grant(d));assert!(index<65535,"epoch order preview closure stalled");}
   let d=partition.preview_retirement_demand(4096).unwrap();effect_turn(&mut caller,&mut decoder,d,|effect|partition.preview_retirement_step(4096,effect).map(|step|step.progress()));assert!(partition.semantic_preview.is_none());
  }
- for index in 0..65536{if typed.terminal_is_empty(){break}let d=typed.retirement_demands(4096).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)};turn(&mut caller,&mut decoder,g,|cx|cx.with_original_retirement(|cx|typed.close_step_context(g,cx).map(|_|()).map_err(Into::into)));assert!(index<65535,"epoch order owner closure stalled; demand {d:?}; partitions {:?}",typed.partitions.values().map(|p|(p.original_terminal(),p.preview_close_pending(),p.returned_read_pending(),p.catalog.is_some(),p.address.is_some(),p.disposer.is_some(),p.store.terminal_is_empty(),p.semantic_epoch,p.prepared_epoch,p.published_epoch,p.address.as_ref().map(|a|(a.terminal_is_empty(),a.next_demand(0).ok(),a.next_computational_work(0).ok())),p.original_close_demands(4096).ok())).collect::<Vec<_>>());}
+ for index in 0..65536{if typed.terminal_is_empty(){break}let d=typed.retirement_demands(4096).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)};turn(&mut caller,&mut decoder,g,|cx|cx.with_original_retirement(|cx|typed.close_step_context(g,cx).map(|_|()).map_err(Into::into)));if index==65534{let g=wide();turn(&mut caller,&mut decoder,g,|cx|cx.with_original_retirement(|cx|typed.close_step_context(g,cx).map(|_|()).map_err(Into::into)));}assert!(index<65535,"epoch order owner closure stalled (state printed after one wide-grant probe); demand {d:?}; partitions {:?}",typed.partitions.values().map(|p|(p.original_terminal(),p.preview_close_pending(),p.returned_read_pending(),p.catalog.is_some(),p.address.is_some(),p.disposer.is_some(),p.store.terminal_is_empty(),p.semantic_epoch,p.prepared_epoch,p.published_epoch,p.address.as_ref().map(|a|(a.terminal_is_empty(),a.next_demand(0).ok(),a.next_computational_work(0).ok())),p.original_close_demands(4096).ok())).collect::<Vec<_>>());}
  while !decoder.terminal_is_empty(){caller.refreshed_turn(crate::original_genesis_tests::grant(),|cx|cx.with_original_retirement(|cx|{decoder.close_on_source(cx)?;Ok(())})).unwrap();}caller.retire(crate::original_genesis_tests::grant());
+ assert_within_declared_body();
 }
 #[test]
 fn original_window_epoch_publishes_complete_pair_and_cancels_private_pair(){
@@ -70,4 +71,5 @@ fn original_window_epoch_publishes_complete_pair_and_cancels_private_pair(){
  }
  for index in 0..1048576{if registry.terminal_is_empty(){break}let d=registry.retirement_demands(4096).unwrap();turn(&mut caller,&mut decoder,RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)},|cx|cx.with_original_retirement(|cx|registry.close_step_context(cx.retained_grant(),cx).map(|_|()).map_err(Into::into)));assert!(index<1048575,"original epoch registry closure stalled");}
  while !decoder.terminal_is_empty(){let d=decoder.retirement_demands(4096).unwrap();caller.refreshed_turn(crate::original_genesis_tests::grant(),|cx|cx.with_original_retirement(|cx|{decoder.close_on_source(cx)?;Ok(())})).unwrap();}caller.retire(crate::original_genesis_tests::grant());
+ assert_within_declared_body();
 }

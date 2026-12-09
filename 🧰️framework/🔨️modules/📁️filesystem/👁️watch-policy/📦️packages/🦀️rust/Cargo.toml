@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-watch-policy"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The watch and replication policy: path classes, backlog and tool-output findings and the churn gate that holds back rewritten paths"
+
+[package.metadata.semio]
+role = "framework"
+id = "watch-policy"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-boundary = { path = "../../../../../🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

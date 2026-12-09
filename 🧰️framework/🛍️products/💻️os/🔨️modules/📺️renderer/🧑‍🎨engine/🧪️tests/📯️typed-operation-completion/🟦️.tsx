@@ -217,6 +217,19 @@ export async function registerTypedOperationCompletionTests(vitest: PluginRuntim
     expect(commandIngressContinuationCeilingV1(2), "a two-page command may never buy less than a one-page command").toBeGreaterThan(commandIngressContinuationCeilingV1(1));
   });
 
+  it("never cuts a command drain whose guest still answers more-work, only completes, faults or cancels it", async () => {
+    const { commandIngressDrainContinuesV1, commandIngressContinuationCeilingV1 } = dependencies;
+    const ceiling = commandIngressContinuationCeilingV1(1550);
+    const wall = 300_000;
+    const drain = (status: string, continuations: number, elapsedMs: number, terminal = "command-pending") => commandIngressDrainContinuesV1(terminal, status, continuations, ceiling, elapsedMs);
+    expect(drain("more-work", 28_450, 315_000), "the thesis open: past ceiling and wall, still working").toBe(true);
+    expect(drain("more-work", ceiling * 10, wall * 2), "no total-work cap while more-work").toBe(true);
+    expect(drain("idle", ceiling, wall - 1), "a guest that claims no work still pays the wall").toBe(true);
+    expect(drain("idle", ceiling, wall), "and the ceiling and wall together").toBe(false);
+    expect(drain("idle", ceiling - 1, wall * 2), "turns left keep a non-working guest alive").toBe(true);
+    expect(drain("more-work", 0, 0, "command-complete"), "completion always ends the drain").toBe(false);
+  });
+
   it("calls a command unowned on the FIRST idle turn instead of spending a whole ceiling on it", async () => {
     const { commandIngressUnownedV1, commandIngressContinuationCeilingV1 } = dependencies;
     const { default: fixture } = await import("../../🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/command-ingress-drain.json");

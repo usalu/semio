@@ -1,6 +1,10 @@
 """🔬️ Scripted flow over a fresh semio MCP server: calls.jsonl lines may carry `"as": "name"` to keep the reply and use `"${name.path.to.field}"` in later arguments.
 
-Calls may carry `"expect": "ok"` or an error code (e.g. `"PRECONDITION_FAILED"`); the run ends with a pass/fail summary and exits non-zero on any failed expectation or skipped call.\n\nCalls may carry `attempts`/`interval` plus `until` (substring the reply must contain; default: no error) to poll until a refreshed server answers.\n\nUsage: python3 🐍️probe-flow.py flow.jsonl [timeout_seconds]
+`${run}` names a unique id of this run, so artifacts it creates never collide with an earlier run in the same folder.
+
+Calls may carry `"expect": "ok"` or an error code (e.g. `"PRECONDITION_FAILED"`); the run ends with a pass/fail summary and exits non-zero on any failed expectation or skipped call.\n\nCalls may carry `attempts`/`interval` plus `until` (substring the reply must contain; default: no error) to poll until a refreshed server answers.\n\nHub-bound mode: `HUB_URL`, `HUB_SPACE` and `HUB_CREDENTIAL_FILE` (all three; `eval "$(python3 🐍️hub-credential.py)"` against a running `repo run os-hub:dev` prints them) swap the gateway's `--folder` for `--hub --space --credential-file`.
+
+Usage: python3 🐍️probe-flow.py flow.jsonl [timeout_seconds]
 """
 import json, os, re, subprocess, sys, threading, time, queue
 
@@ -20,7 +24,9 @@ def outcome(reply):
     if "result" in reply and not reply["result"].get("isError"):
         return "ok"
     code = data.get("code") if isinstance(data, dict) else None
-    return code or str(reply.get("error", "error"))
+    error = reply.get("error")
+    gateway = error.get("data", {}).get("gatewayCode") if isinstance(error, dict) and isinstance(error.get("data"), dict) else None
+    return code or gateway or str(error or "error")
 
 
 def lookup(saved, path):
@@ -46,23 +52,37 @@ def substitute(value, saved):
     return value
 
 
+def hub_bound(args):
+    """🔗 The gateway args with `--folder <dir>` replaced by the `HUB_*` binding, when all three are set."""
+    hub = [os.environ.get(name) for name in ("HUB_URL", "HUB_SPACE", "HUB_CREDENTIAL_FILE")]
+    if not any(hub):
+        return args
+    if not all(hub):
+        sys.exit("HUB_URL, HUB_SPACE and HUB_CREDENTIAL_FILE must be set together")
+    at = args.index("--folder")
+    return [*args[:at], "--hub", hub[0], "--space", hub[1], "--credential-file", hub[2], *args[at + 2:]]
+
+
 def main():
     calls = [json.loads(line) for line in open(sys.argv[1]) if line.strip() and not line.startswith("#")]
     timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 600
-    command, env = [ARGS["command"], *ARGS["args"]], dict(os.environ)
+    command, env = [ARGS["command"], *hub_bound(ARGS["args"])], dict(os.environ)
     if os.environ.get("NATIVE_BINARY"):
         flags = ARGS["args"]
         pick = lambda name: flags[flags.index(name) + 1]
         policy = os.path.join(os.path.dirname(os.path.join(ROOT, pick("--operation-policy"))), "🏛️host-driver-policy.json")
-        command = [os.environ["NATIVE_BINARY"], "stdio", "--folder", pick("--folder"), "--scopes", pick("--scopes"), "--operation-policy", pick("--operation-policy"), "--host-driver-policy", policy]
+        command = [os.environ["NATIVE_BINARY"], *hub_bound(["stdio", "--folder", pick("--folder"), "--scopes", pick("--scopes"), "--operation-policy", pick("--operation-policy"), "--host-driver-policy", policy])]
         env.update(json.load(open(os.environ["NATIVE_ENV"])))
     proc = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(os.environ.get("PROBE_STDERR") or os.path.join(HERE, "🗑️generated", "probe-stderr.txt"), "w"), text=True, bufsize=1)
     lines = queue.Queue()
     threading.Thread(target=lambda: [lines.put(line) for line in proc.stdout], daemon=True).start()
 
     def send(obj):
-        proc.stdin.write(json.dumps(obj) + "\n")
-        proc.stdin.flush()
+        try:
+            proc.stdin.write(json.dumps(obj) + "\n")
+            proc.stdin.flush()
+        except BrokenPipeError:
+            sys.exit(f"the gateway exited (status {proc.poll()}); see the stderr file")
 
     def wait(id_, deadline):
         while time.time() < deadline:
@@ -78,7 +98,7 @@ def main():
     send({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "probe", "version": "0"}}})
     wait(0, deadline)
     send({"jsonrpc": "2.0", "method": "notifications/initialized"})
-    saved, passed, failed, skipped = {}, 0, [], []
+    saved, passed, failed, skipped = {"run": time.strftime("%Y%m%d%H%M%S")}, 0, [], []
     for i, call in enumerate(calls, 1):
         call = {**call, "arguments": substitute(call.get("arguments", {}), saved), "params": substitute(call.get("params", {}), saved)}
         missing = re.findall(r"<missing [^>]+>", json.dumps([call["arguments"], call["params"]], ensure_ascii=False))

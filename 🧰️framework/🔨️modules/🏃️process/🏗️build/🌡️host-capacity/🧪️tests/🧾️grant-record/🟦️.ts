@@ -3,7 +3,7 @@ import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
-import {hostGrowthLabelV1,isHostCapacityV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
+import {HostCapacityRefusedV1,hostCapacityErrorV1,hostGrowthLabelV1,isHostCapacityV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
@@ -42,4 +42,44 @@ for(const [name,over] of cases)test(`${name}: the row on disk is a Grant, its me
   expect(status.grants.find(grant=>grant.id===handle.id)!.foreign).toBeUndefined();
  });
  expect(readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json")||name.endsWith(".format"))).toEqual([]);
+});
+
+test("an admitted grant carries its decision trace: the reason and rule of the decision with the sample it saw, so the admission can be replayed",async()=>{
+ const directory=fresh();
+ await withHostCapacityV1(options(directory,{request:request({})}),async handle=>{
+  const value=read(join(directory,"grants",`${handle.id}.json`));
+  expect(isHostCapacityV1("Grant",value),JSON.stringify(value)).toBe(true);
+  expect(value.admission).toEqual({reason:"fits",rule:"room",availableMegabytes:host.availableMegabytes,spareMegabytes:expect.any(Number),ahead:0});
+  expect((value.admission as {spareMegabytes:number}).spareMegabytes).toBeGreaterThan(0);
+ });
+});
+
+test("a request the host can never give is refused with the typed refusal and its measured numbers, so a graph plan can shrink to the reach instead of failing the run",async()=>{
+ const directory=fresh(),small={...host,totalMegabytes:8192,availableMegabytes:4000},wanted=request({operation:"graph-plan",fixedMegabytes:20000,minimumMegabytes:20000});
+ const refused=await withHostCapacityV1(options(directory,{request:wanted,sample:async()=>({host:{...small,atMs:Date.now()},swappedOutMegabytes:0})}),async()=>"ran").then(()=>undefined,error=>error as unknown);
+ expect(refused).toBeInstanceOf(HostCapacityRefusedV1);
+ const typed=refused as HostCapacityRefusedV1;
+ expect(["memoryNeverFits","memoryUnreachable","growthExceedsHost"]).toContain(typed.refusal);
+ expect(typed.values.operation).toBe("graph-plan");
+ expect(typed.values.total).toBe(8192);
+ expect(typeof typed.values.floor).toBe("number");
+ expect(Number(typed.values.floor)).toBeLessThan(8192);
+ expect(typed.texts.en.length).toBeGreaterThan(0);
+});
+
+test("a graph plan that asks to grow beyond what the host could ever give is refused with the typed growth refusal and its numbers instead of waiting for ever",async()=>{
+ const directory=fresh(),plan=request({operation:"graph-plan",fixedMegabytes:3000,minimumMegabytes:3000}),total=host.totalMegabytes;
+ const refused=await withHostCapacityV1(options(directory,{request:plan,observe:async()=>1500,sample:async()=>({host:{...host,unmanagedMegabytes:8400,atMs:Date.now()},swappedOutMegabytes:0})}),async handle=>{
+  await sleep(policy.wait.heartbeatMilliseconds*8);
+  return handle.grow!({megabytes:25000,minimumMegabytes:25000}).then(()=>undefined,error=>error as unknown);
+ });
+ expect(refused).toBeInstanceOf(HostCapacityRefusedV1);
+ const typed=refused as HostCapacityRefusedV1;
+ expect(typed.refusal).toBe("growthExceedsHost");
+ expect(typed.values.operation).toBe("graph-plan");
+ expect(typed.values.wanted).toBe(28000);expect(typed.values.unmanaged).toBe(8400);
+ expect(Number(typed.values.reach)).toBeGreaterThan(0);expect(Number(typed.values.reach)).toBeLessThan(Number(typed.values.wanted));
+ expect(typed.values.total).toBe(total);
+ expect(typeof typed.values.floor).toBe("number");expect(typeof typed.values.unmanaged).toBe("number");
+ expect(typed.texts.en).toContain(String(typed.values.reach));
 });

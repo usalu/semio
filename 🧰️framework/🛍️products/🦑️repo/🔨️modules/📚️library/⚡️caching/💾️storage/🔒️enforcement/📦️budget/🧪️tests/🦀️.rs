@@ -47,6 +47,19 @@ fn published_sizes_preserve_budget_headroom_and_per_partition_fallback() {
     assert_eq!(ledger.partitions["graph"].capacity_bytes, 12 << 30);
     assert_eq!(ledger.partitions["leases"], authored.partitions["leases"]);
     assert_eq!(ledger.headroom_bytes, authored.headroom_bytes);
-    capacities.remove("rust");
+    capacities.remove("products");
+    let without = RepositoryBudget::for_existing_images(&capacities, &|| false).unwrap();
+    assert_eq!(without.partitions["products"], authored.partitions["products"]);
+    assert_eq!(without.partitions["graph"].capacity_bytes, 12 << 30);
+    capacities.insert("unknown".into(), 64 << 20);
     assert_eq!(RepositoryBudget::for_existing_images(&capacities, &|| false), Err(BudgetError::Invalid));
+    capacities.remove("unknown");
+    let mut essentials: Vec<_> = RepositoryBudget::essential_images().collect();
+    essentials.sort();
+    assert_eq!(essentials, ["leases", "rust"]);
+    for essential in RepositoryBudget::essential_images() {
+        let mut missing = capacities.clone();
+        missing.remove(essential);
+        assert_eq!(RepositoryBudget::for_existing_images(&missing, &|| false), Err(BudgetError::Invalid), "{essential}");
+    }
 }

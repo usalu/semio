@@ -1,0 +1,227 @@
+[
+ {
+  "args": [
+   "show",
+   "project",
+   "alpha"
+  ],
+  "expected": {
+   "project": "alpha"
+  }
+ },
+ {
+  "args": [
+   "show",
+   "project",
+   "alpha",
+   "--graph-policy=current"
+  ],
+  "expected": {
+   "project": "alpha"
+  }
+ },
+ {
+  "args": [
+   "show",
+   "project",
+   "alpha",
+   "--graph-policy=fresh"
+  ],
+  "expected": null,
+  "seals": true
+ },
+ {
+  "args": [
+   "show",
+   "project",
+   "alpha"
+  ],
+  "environment": {
+   "SEMIO_BUILD_GRAPH_POLICY": "fresh"
+  },
+  "expected": null,
+  "seals": true
+ },
+ {
+  "args": [
+   "show",
+   "project",
+   "alpha",
+   "--graph-policy=current"
+  ],
+  "environment": {
+   "SEMIO_BUILD_GRAPH_POLICY": "fresh"
+  },
+  "expected": {
+   "project": "alpha"
+  }
+ },
+ {
+  "args": [
+   "show",
+   "project"
+  ],
+  "expected": null
+ },
+ {
+  "args": [
+   "show",
+   "projects",
+   "--graph-policy=fresh"
+  ],
+  "expected": null,
+  "seals": true
+ },
+ {
+  "args": [
+   "show",
+   "targets",
+   "--graph-policy",
+   "fresh",
+   "--json"
+  ],
+  "expected": null,
+  "seals": true
+ },
+ {
+  "args": [
+   "show",
+   "targets",
+   "--graph-policy=other"
+  ],
+  "expected": null
+ },
+ {
+  "args": [
+   "inputs",
+   "app:build"
+  ],
+  "expected": null
+ },
+ {
+  "args": [
+   "inputs",
+   "app:build",
+   "--tool=nx"
+  ],
+  "expected": null
+ },
+ {
+  "args": [
+   "inputs",
+   "app:build",
+   "--tool=bazel"
+  ],
+  "expected": null
+ },
+ {
+  "args": [
+   "inputs",
+   "app:build",
+   "--tool=semio"
+  ],
+  "expected": {
+   "task": "app:build"
+  }
+ },
+ {
+  "args": [
+   "inputs",
+   "app:build:release",
+   "--tool=semio"
+  ],
+  "expected": {
+   "task": "app:build:release"
+  }
+ },
+ {
+  "args": [
+   "inputs",
+   "app:build",
+   "--graph-policy=current"
+  ],
+  "expected": {
+   "task": "app:build"
+  }
+ },
+ {
+  "args": [
+   "inputs",
+   "app:build",
+   "--graph-policy=fresh"
+  ],
+  "expected": null,
+  "seals": true
+ },
+ {
+  "args": [
+   "inputs",
+   "app:build",
+   "--tool=semio",
+   "--graph-policy=fresh"
+  ],
+  "expected": null,
+  "seals": true
+ },
+ {
+  "args": [
+   "inputs",
+   "app:build",
+   "--tool=semio",
+   "--json"
+  ],
+  "expected": null
+ },
+ {
+  "args": [
+   "inputs",
+   "app",
+   "--tool=semio"
+  ],
+  "expected": null
+ },
+ {
+  "args": [
+   "graph",
+   "--graph-policy=fresh"
+  ],
+  "expected": null,
+  "seals": true
+ },
+ {
+  "args": [
+   "graph",
+   "--file=graph.json",
+   "--graph-policy=fresh"
+  ],
+  "expected": null,
+  "seals": true
+ },
+ {
+  "args": [
+   "run",
+   "app:build",
+   "--graph-policy=fresh"
+  ],
+  "expected": null
+ },
+ {
+  "args": [
+   "show",
+   "projects",
+   "--graph-policy=fresh",
+   "--graph-policy=current"
+  ],
+  "expected": null
+ },
+ {
+  "args": [
+   "show",
+   "projects",
+   "--graph-policy=fresh",
+   "--",
+   "--x"
+  ],
+  "expected": null
+ }
+]

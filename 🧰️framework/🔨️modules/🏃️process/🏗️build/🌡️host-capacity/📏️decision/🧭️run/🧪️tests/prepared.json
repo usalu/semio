@@ -19,7 +19,7 @@
       "cpu": 2,
       "memoryMegabytes": 128,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool",
@@ -50,7 +50,7 @@
       "cpu": 1,
       "memoryMegabytes": 64,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -103,7 +103,7 @@
       "cpu": 1,
       "memoryMegabytes": 0,
       "fixedMegabytes": 2048,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -129,7 +129,7 @@
       "cpu": 2,
       "memoryMegabytes": 0,
       "fixedMegabytes": 3072,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -154,7 +154,7 @@
       "cpu": 3,
       "memoryMegabytes": 6144,
       "fixedMegabytes": 1536,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -232,7 +232,7 @@
       "cpu": 1,
       "memoryMegabytes": 0,
       "fixedMegabytes": 768,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -259,7 +259,7 @@
       "cpu": 3,
       "memoryMegabytes": 64,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -286,7 +286,7 @@
       "cpu": 1,
       "memoryMegabytes": 256,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -313,7 +313,7 @@
       "cpu": 1,
       "memoryMegabytes": 1536,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -340,7 +340,7 @@
       "cpu": 1,
       "memoryMegabytes": 4096,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -367,7 +367,7 @@
       "cpu": 1,
       "memoryMegabytes": 6600,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -394,7 +394,7 @@
       "cpu": 1,
       "memoryMegabytes": 1997,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -421,7 +421,7 @@
       "cpu": 1,
       "memoryMegabytes": 1536,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -448,7 +448,7 @@
       "cpu": 1,
       "memoryMegabytes": 5307,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"
@@ -475,7 +475,7 @@
       "cpu": 1,
       "memoryMegabytes": 6144,
       "fixedMegabytes": 0,
-      "floorMegabytes": 2048
+      "floorMegabytes": 3276
     },
     "argv": [
       "tool"

@@ -10,6 +10,12 @@
           "linux": 137438953472,
           "windows": 68719476736
         },
+        "volume": {
+          "description": "Every size that scales with the volume the images live on is a share of that volume in basis points, clamped to an absolute minimum and maximum (the same rule as the host floor of the disk watermark): the largest one image, the budget of all images together and the free bytes the host keeps beside them. A volume that is not known leaves the platform maximum and no floor.",
+          "imageMaximum": {"basisPoints": 1200, "minimumBytes": 4294967296, "maximumBytes": 137438953472},
+          "imageBudget": {"basisPoints": 4500, "minimumBytes": 25769803776, "maximumBytes": 206158430208},
+          "hostFloor": {"basisPoints": 1000, "minimumBytes": 17179869184, "maximumBytes": 103079215104}
+        },
         "minimumImageBytes": 1073741824,
         "alignBytes": 1073741824,
         "birthAllocationBytes": 134217728,
@@ -137,8 +143,7 @@
       "required": [
         "enabled",
         "roots",
-        "headroomPercent",
-        "hostFreeReservePercent"
+        "headroomPercent"
       ],
       "properties": {
         "enabled": {
@@ -155,11 +160,7 @@
           "minimum": 0,
           "maximum": 1000
         },
-        "hostFreeReservePercent": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 99
-        },
+        "volumeBytes": {"description": "Runtime fact, never declared: the total bytes of the volume the images live on.", "type": "integer", "minimum": 1},
         "roots": {
           "type": "array",
           "minItems": 1,

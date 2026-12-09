@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {"name": "live holder", "record": "{\"version\":1,\"holders\":[{\"pid\":111,\"startMs\":5}]}", "alive": [111], "held": true},
+    {"name": "dead holder", "record": "{\"version\":1,\"holders\":[{\"pid\":111,\"startMs\":5}]}", "alive": [], "held": false},
+    {"name": "parent lives on after the worker was killed", "record": "{\"version\":1,\"holders\":[{\"pid\":111,\"startMs\":5},{\"pid\":222,\"startMs\":6}]}", "alive": [222], "held": true},
+    {"name": "no start time names no process", "record": "{\"version\":1,\"holders\":[{\"pid\":111}]}", "alive": [111], "held": false},
+    {"name": "pid below one", "record": "{\"version\":1,\"holders\":[{\"pid\":0,\"startMs\":5}]}", "alive": [0], "held": false},
+    {"name": "no holders", "record": "{\"version\":1,\"holders\":[]}", "alive": [111], "held": false},
+    {"name": "not json", "record": "{", "alive": [111], "held": false},
+    {"name": "holders is not a list", "record": "{\"version\":1,\"holders\":{\"pid\":111,\"startMs\":5}}", "alive": [111], "held": false}
+  ]
+}

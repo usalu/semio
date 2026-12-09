@@ -20,9 +20,9 @@ export const healthLandingsOfV1=(root:string,environment:NodeJS.ProcessEnv)=>{co
 /** 🔌️ The real ports of a round on this machine: a consistent source snapshot of the live checkout (lane `compile-health`) in the fleet store, the landing records, the notices and the cancellation. Shared by `repo fleet schedule` and the `health` sidecar role. */
 export function healthRealPortsV1(root:string,machine:HealthMachineV1,environment:NodeJS.ProcessEnv,notice:(line:string)=>void,languages:readonly ("en"|"de")[],signal:AbortSignal):HealthRoundPortsV1{
  const snapshot:NonNullable<HealthRoundPortsV1["snapshot"]>=async live=>{
-  const [{snapshotAcquireV1},{snapshotBaseV1}]=await Promise.all([import("../../📸️snapshot/⏩️advance/🟦️.ts"),import("../../📸️snapshot/🟦️.ts")]),base=await snapshotBaseV1(live,environment);
+  const [{snapshotAcquireV1},{snapshotBaseV1},{snapshotHeldViewV1}]=await Promise.all([import("../../📸️snapshot/⏩️advance/🟦️.ts"),import("../../📸️snapshot/🟦️.ts"),import("../../📸️snapshot/🧷️origin/🟨️.mjs")]),base=await snapshotBaseV1(live,environment);
   const receipt=await snapshotAcquireV1({root:live,lane:"compile-health",mode:"root",base,build:true},{store:machine.store,signal});
-  return {root:receipt!.snapshotRoot,digest:receipt!.digest};
+  return snapshotHeldViewV1(receipt!,base,"compile-health",environment);
  };
  return {snapshot,landings:healthLandingsOfV1(root,environment),notice,languages,environment,signal};
 }
@@ -37,7 +37,7 @@ export async function healthMachineV1(root:string,environment:NodeJS.ProcessEnv,
 /** 🏥️ Runs `repo fleet schedule [--once|--watch|--now] [--plan] [--family=<family>]`: one round of the compile health schedule (default), rounds until cancelled, a round on demand (`--now`: no minimum round interval, no idle gate, every job not done for this revision on this machine), or only the plan (every job with the machine that owns it, nothing compiled). A round compiles every crate with its tests for the host (`tests`) and every wasm-shipped or wasm-gated crate for the wasm target (`wasm`), through `repo cargo` per Cargo workspace on a consistent source snapshot at the lowest priority, publishes the compile health record of this machine under its origin in the fleet store (`repo fleet status --section health` merges it) and opens, updates, reopens or closes one ticket per broken crate check with its first errors. `--once` and `--now` end with the fleet's broken crates. */
 export async function runHealthCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void,ports:HealthCommandPortsV1={}):Promise<number>{
  const languages:readonly ("en"|"de")[]=[resolveLanguageV1(["en","de"] as const,args,environment).language];
- const rest=args.filter((argument,at,all)=>argument!=="--lang"&&!argument.startsWith("--lang=")&&all[at-1]!=="--lang"),flags=rest.slice(1),modes=["--once","--watch","--now"].filter(mode=>flags.includes(mode));
+ const rest=args.filter((argument,at,all)=>argument!=="--language"&&!argument.startsWith("--language=")&&all[at-1]!=="--language"),flags=rest.slice(1),modes=["--once","--watch","--now"].filter(mode=>flags.includes(mode));
  const family=flags.find(flag=>flag.startsWith("--family="))?.slice(9),families=Object.keys(readRustPolicyV1().families.passes).sort();
  if(rest[0]!=="schedule"||flags.some(flag=>!["--once","--watch","--now","--plan"].includes(flag)&&!flag.startsWith("--family="))||modes.length>1||flags.includes("--plan")&&modes.length>0){for(const language of languages)write(healthTextV1(language,"usage"));return 2;}
  if(family!==undefined&&!families.includes(family)){for(const language of languages)write(healthTextV1(language,"family.unknown",{family,families:families.join(", ")}));return 2;}

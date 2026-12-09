@@ -1,0 +1,1064 @@
+{
+  "version": 1,
+  "arguments": [
+    {
+      "name": "fresh-lane-shared",
+      "argv": [
+        "--fresh-lane",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "check",
+        "-p",
+        "semio-framework-diagnostic"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "compile",
+        "freshLane": true,
+        "cargo": [
+          "check",
+          "-p",
+          "semio-framework-diagnostic"
+        ]
+      }
+    },
+    {
+      "name": "fresh-lane-isolated-refused",
+      "argv": [
+        "--store=isolated",
+        "--configuration=prototype",
+        "--fresh-lane",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "fresh-lane-repeated-refused",
+      "argv": [
+        "--fresh-lane",
+        "--store=shared",
+        "--configuration=prototype",
+        "--fresh-lane",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "shared-check",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "check",
+        "-p",
+        "semio-framework-diagnostic"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "compile",
+        "cargo": [
+          "check",
+          "-p",
+          "semio-framework-diagnostic"
+        ]
+      }
+    },
+    {
+      "name": "split-options-wasm",
+      "argv": [
+        "--store",
+        "isolated",
+        "--configuration",
+        "release",
+        "--",
+        "check",
+        "--manifest-path",
+        "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust/Cargo.toml",
+        "--target",
+        "wasm32-wasip2"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "isolated",
+        "configuration": "release",
+        "parallelism": "planned",
+        "kind": "compile",
+        "cargo": [
+          "check",
+          "--manifest-path",
+          "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust/Cargo.toml",
+          "--target",
+          "wasm32-wasip2"
+        ]
+      }
+    },
+    {
+      "name": "explicit-parallelism-test-passthrough",
+      "argv": [
+        "--parallelism=4",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "test",
+        "-p",
+        "x",
+        "--",
+        "--nocapture"
+      ],
+      "environment": {
+        "SEMIO_BUILD_MODE": "prototype"
+      },
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": 4,
+        "kind": "compile",
+        "cargo": [
+          "test",
+          "-p",
+          "x",
+          "--",
+          "--nocapture"
+        ]
+      }
+    },
+    {
+      "name": "metadata-resolves",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--format-version",
+        "1",
+        "--no-deps"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "resolve",
+        "cargo": [
+          "metadata",
+          "--format-version",
+          "1",
+          "--no-deps"
+        ]
+      }
+    },
+    {
+      "name": "tree-resolves",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "tree",
+        "-p",
+        "x"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "resolve",
+        "cargo": [
+          "tree",
+          "-p",
+          "x"
+        ]
+      }
+    },
+    {
+      "name": "lock-resync",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "generate-lockfile",
+        "--offline"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "lock",
+        "cargo": [
+          "generate-lockfile",
+          "--offline"
+        ]
+      }
+    },
+    {
+      "name": "update-package",
+      "argv": [
+        "--store=shared",
+        "--configuration=release",
+        "--",
+        "update",
+        "-p",
+        "serde",
+        "--offline"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "release",
+        "parallelism": "planned",
+        "kind": "lock",
+        "cargo": [
+          "update",
+          "-p",
+          "serde",
+          "--offline"
+        ]
+      }
+    },
+    {
+      "name": "missing-store",
+      "argv": [
+        "--configuration=prototype",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "missing-configuration",
+      "argv": [
+        "--store=shared",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "missing-delimiter",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "unknown-store",
+      "argv": [
+        "--store=private",
+        "--configuration=prototype",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "unknown-configuration",
+      "argv": [
+        "--store=shared",
+        "--configuration=dev",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "foreign-option",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--target-dir=/outside",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "repeated-option",
+      "argv": [
+        "--store=shared",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "option-without-value",
+      "argv": [
+        "--store",
+        "--configuration=prototype",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "literal-cargo-program",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "cargo",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "undeclared-subcommand",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "install",
+        "ripgrep"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "global-flag-before-subcommand",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "--locked",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "empty-cargo",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "zero-parallelism",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--parallelism=0",
+        "--",
+        "check"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "mode-conflict",
+      "argv": [
+        "--store=shared",
+        "--configuration=release",
+        "--",
+        "check"
+      ],
+      "environment": {
+        "SEMIO_BUILD_MODE": "prototype"
+      },
+      "request": null
+    },
+    {
+      "name": "capture-path",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--capture",
+        "out/capture.json",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "compile",
+        "capture": "out/capture.json",
+        "cargo": [
+          "build",
+          "--package",
+          "p",
+          "--bin",
+          "p",
+          "--message-format=json-render-diagnostics"
+        ]
+      }
+    },
+    {
+      "name": "capture-equals",
+      "argv": [
+        "--capture=out/capture.json",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "compile",
+        "capture": "out/capture.json",
+        "cargo": [
+          "build",
+          "--package",
+          "p",
+          "--bin",
+          "p",
+          "--message-format=json-render-diagnostics"
+        ]
+      }
+    },
+    {
+      "name": "capture-without-value",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--capture",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "capture-repeated",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--capture=a",
+        "--capture=b",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "hold",
+      "argv": [
+        "--hold",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "compile",
+        "hold": true,
+        "cargo": [
+          "build",
+          "--package",
+          "p",
+          "--bin",
+          "p",
+          "--message-format=json-render-diagnostics"
+        ]
+      }
+    },
+    {
+      "name": "hold-repeated",
+      "argv": [
+        "--hold",
+        "--store=shared",
+        "--configuration=prototype",
+        "--hold",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "hold-with-capture",
+      "argv": [
+        "--store=shared",
+        "--configuration=release",
+        "--capture",
+        "c.json",
+        "--hold",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "release",
+        "parallelism": "planned",
+        "kind": "compile",
+        "capture": "c.json",
+        "hold": true,
+        "cargo": [
+          "build",
+          "--package",
+          "p",
+          "--bin",
+          "p",
+          "--message-format=json-render-diagnostics"
+        ]
+      }
+    },
+    {
+      "name": "offload-never",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--offload=never",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "compile",
+        "offload": "never",
+        "cargo": [
+          "build",
+          "--package",
+          "p",
+          "--bin",
+          "p",
+          "--message-format=json-render-diagnostics"
+        ]
+      }
+    },
+    {
+      "name": "offload-pin",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--offload",
+        "pin:test-worker",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "compile",
+        "offload": "pin:test-worker",
+        "cargo": [
+          "build",
+          "--package",
+          "p",
+          "--bin",
+          "p",
+          "--message-format=json-render-diagnostics"
+        ]
+      }
+    },
+    {
+      "name": "offload-unknown",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--offload=sometimes",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "offload-empty-pin",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--offload=pin:",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "offload-repeated",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--offload=never",
+        "--offload=finals",
+        "--",
+        "build",
+        "--package",
+        "p",
+        "--bin",
+        "p",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {},
+      "request": null
+    },
+    {
+      "name": "proctor-prototype",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "build",
+        "--locked",
+        "--package",
+        "teaching-proctor",
+        "--bin",
+        "proctor",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {
+        "SEMIO_BUILD_MODE": "prototype"
+      },
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": "planned",
+        "kind": "compile",
+        "cargo": [
+          "build",
+          "--locked",
+          "--package",
+          "teaching-proctor",
+          "--bin",
+          "proctor",
+          "--message-format=json-render-diagnostics"
+        ]
+      }
+    },
+    {
+      "name": "proctor-release",
+      "argv": [
+        "--store=shared",
+        "--configuration=release",
+        "--",
+        "build",
+        "--locked",
+        "--package",
+        "teaching-proctor",
+        "--bin",
+        "proctor",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {
+        "SEMIO_BUILD_MODE": "release"
+      },
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "release",
+        "parallelism": "planned",
+        "kind": "compile",
+        "cargo": [
+          "build",
+          "--locked",
+          "--package",
+          "teaching-proctor",
+          "--bin",
+          "proctor",
+          "--message-format=json-render-diagnostics"
+        ]
+      }
+    },
+    {
+      "name": "proctor-release-against-prototype-environment",
+      "argv": [
+        "--store=shared",
+        "--configuration=release",
+        "--",
+        "build",
+        "--locked",
+        "--package",
+        "teaching-proctor",
+        "--bin",
+        "proctor",
+        "--message-format=json-render-diagnostics"
+      ],
+      "environment": {
+        "SEMIO_BUILD_MODE": "prototype"
+      },
+      "request": null
+    },
+    {
+      "name": "parallelism-separated",
+      "argv": [
+        "--store=shared",
+        "--configuration=prototype",
+        "--parallelism",
+        "1",
+        "--",
+        "check",
+        "-p",
+        "x"
+      ],
+      "environment": {},
+      "request": {
+        "version": 1,
+        "store": "shared",
+        "configuration": "prototype",
+        "parallelism": 1,
+        "kind": "compile",
+        "cargo": [
+          "check",
+          "-p",
+          "x"
+        ]
+      }
+    }
+  ],
+  "lifecycle": [
+    {
+      "name": "completed",
+      "outcome": "return",
+      "removedAfterOwner": true,
+      "removedBySweep": false
+    },
+    {
+      "name": "failed",
+      "outcome": "throw",
+      "removedAfterOwner": true,
+      "removedBySweep": false
+    },
+    {
+      "name": "cancelled",
+      "outcome": "abort",
+      "removedAfterOwner": true,
+      "removedBySweep": false
+    },
+    {
+      "name": "killed-owner",
+      "outcome": "killed",
+      "removedAfterOwner": false,
+      "removedBySweep": true
+    },
+    {
+      "name": "live-peer",
+      "outcome": "live",
+      "removedAfterOwner": false,
+      "removedBySweep": false
+    }
+  ],
+  "profiles": [
+    {
+      "name": "release-names-its-profile",
+      "configuration": "release",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo"
+      ],
+      "arguments": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--profile",
+        "release"
+      ]
+    },
+    {
+      "name": "release-keeps-the-literal-tail",
+      "configuration": "release",
+      "cargo": [
+        "run",
+        "-p",
+        "x",
+        "--",
+        "--release",
+        "y"
+      ],
+      "arguments": [
+        "run",
+        "-p",
+        "x",
+        "--profile",
+        "release",
+        "--",
+        "--release",
+        "y"
+      ]
+    },
+    {
+      "name": "release-accepts-its-own-flag",
+      "configuration": "release",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--release"
+      ],
+      "arguments": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--release"
+      ]
+    },
+    {
+      "name": "release-accepts-its-own-profile",
+      "configuration": "release",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--profile=release"
+      ],
+      "arguments": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--profile=release"
+      ]
+    },
+    {
+      "name": "release-refuses-dev-profile",
+      "configuration": "release",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--profile",
+        "dev"
+      ],
+      "arguments": null
+    },
+    {
+      "name": "release-refuses-a-custom-profile",
+      "configuration": "release",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--profile=prototype"
+      ],
+      "arguments": null
+    },
+    {
+      "name": "prototype-builds-the-implicit-dev-profile",
+      "configuration": "prototype",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo"
+      ],
+      "arguments": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo"
+      ]
+    },
+    {
+      "name": "prototype-accepts-dev",
+      "configuration": "prototype",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--profile",
+        "dev"
+      ],
+      "arguments": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--profile",
+        "dev"
+      ]
+    },
+    {
+      "name": "prototype-refuses-release-flag",
+      "configuration": "prototype",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--release"
+      ],
+      "arguments": null
+    },
+    {
+      "name": "prototype-refuses-release-profile",
+      "configuration": "prototype",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--profile",
+        "release"
+      ],
+      "arguments": null
+    },
+    {
+      "name": "prototype-ignores-release-after-the-delimiter",
+      "configuration": "prototype",
+      "cargo": [
+        "run",
+        "--",
+        "--release"
+      ],
+      "arguments": [
+        "run",
+        "--",
+        "--release"
+      ]
+    },
+    {
+      "name": "two-profiles-are-refused",
+      "configuration": "release",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--release",
+        "--profile",
+        "release"
+      ],
+      "arguments": null
+    },
+    {
+      "name": "a-profile-without-value-is-refused",
+      "configuration": "release",
+      "cargo": [
+        "build",
+        "-p",
+        "semio-framework-repo-cli",
+        "--bin",
+        "repo",
+        "--profile"
+      ],
+      "arguments": null
+    }
+  ]
+}

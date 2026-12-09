@@ -203,16 +203,24 @@ pub fn check_full_actions_scoped(document: &En1991Snapshot, scope: Scope<'_>) ->
     if scope.part("integrity") {
         push_referential_integrity(&mut report, document);
     }
+    discard_ndp_reads();
     check_imposed_and_fire_actions(document, annex, &mut report, scope);
     check_wind_thermal_and_accidental_actions(document, annex, &mut report, scope);
+    discard_ndp_reads();
     if scope.part("traffic") {
         check_traffic_and_crane_actions(document, annex, &mut report);
     }
+    discard_ndp_reads();
     collection_checks::check_collection_rows(document, annex, &mut report, scope);
+    discard_ndp_reads();
     wave3_checks::check_rows(document, annex, &mut report, scope);
+    discard_ndp_reads();
     hazard::check_rows(document, annex, &mut report, scope);
+    discard_ndp_reads();
     rail_silo::check_rows(document, annex, &mut report, scope);
+    discard_ndp_reads();
     hazard::wave3_rows::check_rows(document, annex, &mut report, scope);
+    discard_ndp_reads();
     for (_, case) in document.cases.iter().enumerate().filter(|(index, _)| scope.admits("cases", *index)) {
         report.extend(semio_s_artifact_norm_en1991_checks::catalogue::evaluate_design_case(&semio_s_plugin_norm_compliance::design_case::DesignCase::from(case), annex));
     }
@@ -242,6 +250,11 @@ fn fire_load_or_invalid(document: &En1991Snapshot, annex: semio_s_plugin_norm_co
         }
     }
     qfd
+}
+
+/// 🧹️ Drops the registry reads no check cites, so a read made while computing one part never reaches the next check of another part: the verdict of a check cites exactly the parameters it rests on, whatever ran before it.
+fn discard_ndp_reads() {
+    let _ = semio_s_plugin_norm_compliance::drain_ndp_reads();
 }
 
 /// 🧱️ Checks the self weight, imposed, fire and snow actions of the full actions check.
@@ -287,6 +300,7 @@ fn check_imposed_and_fire_actions(document: &En1991Snapshot, annex: semio_s_plug
         report.push(assess_covers(&format!("en1991.1-1.partitions.{}", floor.id), "DIN EN 1991-1-1", ClauseId::new("EN 1991-1-1", "§6.3.1.2", "6.3.1.2"), SubjectRef::new(&floor.id, &path_p, copy(&format!("Floor {}", floor.id), &format!("Decke {}", floor.id))), copy("Partition allowance", "Zuschlag für leichte Trennwände"), pressure(floor.assumed_partitions), pressure(req_p), copy(&format!("Required partition allowance = {:.2} kN/m² (lightest wall band); assumed {:.2} kN/m².", req_p / 1000.0, floor.assumed_partitions / 1000.0), &format!("Erforderlicher Trennwandzuschlag = {:.2} kN/m² (leichtestes Wandband); angenommen {:.2} kN/m².", req_p / 1000.0, floor.assumed_partitions / 1000.0)), annex, remedy_p));
     }
 
+    discard_ndp_reads();
     if document.self_weight_elements.is_empty() {
         if scope.part("self-weight-none") { report.push(CheckResult::assess("en1991.1-1.self-weight.none", "DIN EN 1991-1-1", ClauseId::new("EN 1991-1-1", "Annex A", "5.1"), SubjectRef::whole(copy("Self-weight", "Eigengewicht")), copy("Permanent self-weight", "Ständige Einwirkungen aus Eigengewicht")).not_applicable(copy("No self-weight elements defined.", "Keine Eigengewichtselemente definiert.")).annex(annex).build()); }
     }
@@ -300,9 +314,11 @@ fn check_imposed_and_fire_actions(document: &En1991Snapshot, annex: semio_s_plug
         report.push(assess_covers(&format!("en1991.1-1.self-weight.{}", el.id), "DIN EN 1991-1-1", ClauseId::new("EN 1991-1-1", "Annex A", "5.1"), SubjectRef::new(&el.id, &path, copy(&format!("Element {}", el.id), &format!("Element {}", el.id))), copy("Permanent self-weight g_k", "Charakteristisches Eigengewicht g_k"), pressure(el.assumed_gk), pressure(required), copy(&format!("Required g_k = {:.2} kN/m² for {} @ {:.3} m; assumed {:.2} kN/m².", required / 1000.0, el.material, el.thickness, el.assumed_gk / 1000.0), &format!("Erforderliches g_k = {:.2} kN/m² für {} @ {:.3} m; angenommen {:.2} kN/m².", required / 1000.0, el.material, el.thickness, el.assumed_gk / 1000.0)), annex, remedy));
     }
 
+    discard_ndp_reads();
     if scope.part("fire") {
         check_fire_actions(document, annex, report);
     }
+    discard_ndp_reads();
 
     if document.roofs.is_empty() {
         if scope.part("snow") { report.push(CheckResult::assess("en1991.1-3.snow.none", "DIN EN 1991-1-3", ClauseId::new("EN 1991-1-3", "§5.2", "5.2"), SubjectRef::whole(copy("Roofs", "Dächer")), copy("Snow on roofs", "Schneelast auf Dächern")).not_applicable(copy("No roof areas defined.", "Keine Dachflächen definiert.")).annex(annex).build()); }
@@ -321,6 +337,7 @@ fn check_imposed_and_fire_actions(document: &En1991Snapshot, annex: semio_s_plug
     } else {
         if scope.part("snow") { invalid(report, annex, "en1991.input.snowZone".into(), "DIN EN 1991-1-3", ClauseId::new("EN 1991-1-3", "§4.1 / NA", "4.1"), "", "snowZone".into(), ("snow load zone", "Schneelastzone"), &document.snow_zone, na_de::SnowZone::ADMISSIBLE.iter().map(|z| z.to_string()).collect()); }
     }
+    discard_ndp_reads();
 }
 
 /// 🔥 Checks the thermal fire actions of the selected fire design mode.
@@ -410,6 +427,7 @@ fn push_fire_load(document: &En1991Snapshot, annex: semio_s_plugin_norm_complian
 /// 🪵️ Checks the wind, thermal, construction and accidental actions of the full actions check.
 fn check_wind_thermal_and_accidental_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_compliance::AnnexChoice, report: &mut CheckReport, scope: Scope<'_>) {
     check_wind_actions(document, annex, report, scope);
+    discard_ndp_reads();
 
     if scope.part("thermal") {
     hazard::check_isotherm(document, annex, report);
@@ -423,6 +441,7 @@ fn check_wind_thermal_and_accidental_actions(document: &En1991Snapshot, annex: s
         None => invalid(report, annex, "en1991.input.thermalBridgeType".into(), "DIN EN 1991-1-5", ClauseId::new("EN 1991-1-5", "§6.1", "6.1"), "", "thermalBridgeType".into(), ("bridge deck type", "Brückendecktyp"), &document.thermal_bridge_type.to_string(), vec!["1".into(), "2".into(), "3".into()]),
     }
     bridge_effects::check_thermal_combination(document, annex, report);
+    discard_ndp_reads();
 
     }
 

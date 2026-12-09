@@ -42,7 +42,7 @@ fn initialization_runtime_preserves_physical_backing_and_terminal_cursor_box() {
             let(owner,birth)=admit_artifact_retirement(buffer,policy,|original|DemandingBufferRetirement { buffer:Some(original) }).unwrap_or_else(|(error,_)|panic!("funded runtime cursor birth refused: {error}"));
             assert!(birth.fits(policy));*runtime.close_active=Some(owner);
             let demand=runtime.next_close_release_byte_demand().unwrap();
-            let advance=|runtime:&mut ArtifactStoreInitializationRuntime<DemoSnapshot>,grant:RetainedCloneGrant|if method=="settle" { runtime.settle_current_retirement_step(grant) } else { runtime.close_step(&factory,grant) };
+            let advance=|runtime:&mut ArtifactStoreInitializationRuntime<DemoSnapshot>,grant:RetainedCloneGrant|semio_framework_value::testing::fx(grant,|effect|if method=="settle" { runtime.settle_current_retirement_step(effect) } else { runtime.close_step(&factory,effect) });
             let caller=row["callerBytes"].as_u64().unwrap() as usize;
             let first_grant=RetainedCloneGrant { maximum_release_bytes: caller,..policy };
             let(first,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||advance(&mut runtime,first_grant).unwrap());
@@ -58,7 +58,7 @@ fn initialization_runtime_preserves_physical_backing_and_terminal_cursor_box() {
             let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||advance(&mut runtime,policy).unwrap());assert_eq!((allocated,released),(0,frame));assert_eq!(step.progress().released_bytes,frame);assert!(runtime.close_active.is_none());
             for _ in 0..1024 {
                 if runtime.terminal_is_empty() { break; }
-                let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||runtime.close_step(&factory,policy).unwrap());
+                let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::testing::fx(policy,|effect|runtime.close_step(&factory,effect)).unwrap());
                 assert!(step.progress().fits(policy));assert_eq!((allocated,released),(step.progress().retained_capacity_bytes,step.progress().released_bytes));
             }
             assert!(runtime.terminal_is_empty());
@@ -68,7 +68,7 @@ fn initialization_runtime_preserves_physical_backing_and_terminal_cursor_box() {
 
 impl ErasedSnapshotRetirement for DemandingBufferRetirement {
         fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand { release_bytes: self.buffer.as_ref().map_or(0,Vec::capacity), depth: usize::from(self.buffer.is_some()), ..Default::default() })}
-fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
+fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
         let Some(buffer)=self.buffer.as_ref() else { return Ok(RetainedCloneStep::Complete(Default::default())); };
         if grant.maximum_items==0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
         if grant.maximum_depth==0 { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"original buffer requires supplied depth").into()); }
@@ -86,14 +86,14 @@ fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationE
 struct NestedErasedDriver { inner:Option<Box<dyn ErasedSnapshotRetirement>> }
 
 impl NestedErasedDriver {
-    fn close(&mut self, grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{artifact_retirement_box_close_step(&mut self.inner,grant).result}
+    fn close(&mut self, grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{semio_framework_value::poll_fn!(artifact_retirement_box_close_step,&mut self.inner,grant).result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error)}
 }
 
 struct UnsupportedDemandRetirement;
 
 impl ErasedSnapshotRetirement for UnsupportedDemandRetirement {
         fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"owner has no admitted physical retirement contract"))}
-fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> {Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"owner has no admitted physical retirement contract"))})(); semio_framework_value::RetirementPollExit::settle(effect, result) }
+fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> {Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"owner has no admitted physical retirement contract").into())})(); semio_framework_value::RetirementPollExit::settle(effect, result) }
     fn terminal_is_empty(&self)->bool{false}
     fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"copy demand is unsupported"))}
     fn next_capacity_byte_demand(&self,_:usize)->Result<usize,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"capacity demand is unsupported"))}

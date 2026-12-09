@@ -2,6 +2,7 @@
 import {spawn} from "node:child_process";
 import {EventEmitter} from "node:events";
 import {PassThrough} from "node:stream";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const MAXIMUM_LINE_BYTES=64<<20,SEPARATOR="\u001f";
 
@@ -44,8 +45,8 @@ export function createWatchHubV1({binary,spawnHub=spawn,maximumRoots=64}){
   stats,
   /** 🚀 Drop-in `spawnProcess` of the watch supervisor for the `watch` command. */
   spawnProcess(_binary,args){
-   if(args[0]!=="watch")throw new Error("The watch hub serves the watch command only");
-   if(routes.size>=maximumRoots)throw new Error("The watch hub serves at most "+maximumRoots+" roots");
+   if(args[0]!=="watch")throw refuseBuildV1("invalid","resident.the-watch-hub-serves-the-watch-command");
+   if(routes.size>=maximumRoots)throw refuseBuildV1("failed","resident.the-watch-hub-serves-at-most-roots",{maximumRoots:String(maximumRoots)});
    const tag="r"+(++counter),route=new EventEmitter();
    route.stdout=new PassThrough();route.pid=undefined;
    route.stdin={end(){if(!routes.has(tag))return;try{hub?.stdin.write("close\t"+tag+"\n");}catch{}finish(tag,0);},on(){return route.stdin;}};

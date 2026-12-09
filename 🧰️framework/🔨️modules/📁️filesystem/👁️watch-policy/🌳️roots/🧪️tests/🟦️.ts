@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import gitignoreOracle from "ignore";
 import {consumerListV1} from "../../🟦️.ts";
-import {openWatchSetV1,planWatchRootsV1,watchLayoutV1,type WatchLayoutV1,type WatchEntryV1,type WatchPlanV1} from "../🟦️.ts";
+import {openWatchSetV1,planWatchRootsV1,watchLayoutAcceptsV1,watchLayoutV1,type WatchLayoutV1,type WatchEntryV1,type WatchPlanV1} from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 
 const cases=fixture.plans as unknown as {name:string;layout:WatchLayoutV1;entries:WatchEntryV1[];plan:WatchPlanV1}[];
@@ -33,6 +33,22 @@ describe("the plan",()=>{
   const layout=watchLayoutV1("replica",{".git":["refs","objects"]}),caches=consumerListV1("replica").names;
   for(const name of [".cache","node_modules","target",".nx","dist"]){expect(caches).toContain(name);expect(layout.excluded).toContain(name);}
   expect(layout.excluded).not.toContain(".git");
+ });
+});
+
+describe("acceptance",()=>{
+ const accepts=watchLayoutAcceptsV1;
+ test("the replica layout drops the generated folder of every ticket and nested build trees, and the other consumers drop no nested name",()=>{
+  const replica=watchLayoutV1("replica");
+  for(const name of ["node_modules","target",".nx",".cache","dist"])expect(replica.nested,name).toContain(name);
+  expect(replica.nested).not.toContain("build");
+  expect(accepts(replica,".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/T/🗑️generated/fe/t1.log")).toBe(false);
+  expect(accepts(replica,"🧰️framework/🔨️modules/pkg/node_modules/x/y.js")).toBe(false);
+  expect(accepts(replica,"🧰️framework/🔨️modules/pkg/src/a.ts")).toBe(true);
+  for(const consumer of ["nx","vite"] as const)expect(watchLayoutV1(consumer).nested).toEqual([]);
+ });
+ test("matches the language-agnostic vectors and the roots the watch set really opens",()=>{
+  for(const row of (fixture as unknown as {accepts:{name:string;layout:WatchLayoutV1;paths:Record<string,boolean>}[]}).accepts)for(const [path,want] of Object.entries(row.paths))expect(accepts(row.layout,path),`${row.name}: ${path}`).toBe(want);
  });
 });
 

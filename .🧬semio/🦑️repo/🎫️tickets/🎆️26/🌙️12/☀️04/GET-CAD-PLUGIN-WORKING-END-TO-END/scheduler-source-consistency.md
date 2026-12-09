@@ -1,0 +1,7 @@
+# Scheduler Source Consistency
+
+Run `wlG8YdS` used the managed checkout `537cf21cd14a`. Its captured scheduler Cargo manifest declares admission protocol `6f8f88204fd0`, matching the running module, while the live manifest had advanced to `85301744de4f`. The driver's source selector projected the scheduler into the immutable source only for a prepared cut, not an ordinary managed snapshot. A later pass consequently reread the live manifest and correctly rejected that different protocol even though its captured manifest matched.
+
+The component driver now projects the scheduler into any separately held source root, reusing the existing manifest validation, Cargo input custody, scheduler receipt, and protocol compatibility checks. A live-root build continues to use the live root. No scheduler protocol schema was changed and an actually incompatible selected compiler remains refused.
+
+The focused regression exercises the driver's real selection expression against a language-neutral live/snapshot/cut fixture and an independent SQLite comparison. It passed via `repo tools exec --light bun -- test` (one test, 13 assertions); the existing scheduler source and protocol suite passed five tests and 30 assertions, including refusal of an incompatible manifest. The full driver test file had 13 passing and three unrelated existing failures in its mocked snapshot helpers and a stale source-text assertion. The queued managed run and its heavier duplicate were cancelled. No full component build was restarted for this change.

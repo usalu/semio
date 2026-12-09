@@ -20,6 +20,7 @@ use semio_framework::kernel::ActorId;
 use semio_plugin_app_builder::App;
 #[cfg(test)]
 use semio_plugin_decl_app::ArtifactApp;
+use semio_plugin_reactor_app::PluginApp as _;
 #[cfg(test)]
 use semio_plugin_decl_emission::ArtifactMutationOutcome;
 use pack::snapshot::ArtifactPack;
@@ -265,14 +266,14 @@ async fn history_labels_survive_a_text_and_a_pack_reload_in_every_locale() {
         let (id, verb) = (text(&case["id"]), text(&case["verb"]));
         let artifact_mutations = authored(&command(case));
         let meta = ActionMeta { view_state: Some(semio_plugin_testing_laws::receive_view_fixture(ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), semio_plugin_testing_laws::OriginalWorkFixture::stock())), ..artifact_app_laws::meta("author") };
-        live.dispatch_emit(verb, Emit::<TestMutation, TestConfigMutation, NoDraftMutation>::mutations(artifact_mutations), &meta, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.unwrap_or_else(|fault| panic!("{id}: {fault:?}"));
+        live.dispatch_ctx().test_dispatch_emit(verb, Emit::<TestMutation, TestConfigMutation, NoDraftMutation>::mutations(artifact_mutations), &meta, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.unwrap_or_else(|fault| panic!("{id}: {fault:?}"));
     }
     let expected: Vec<(String, String, String)> = cases.iter().map(|case| (text(&case["verb"]).to_string(), text(&case["expected"]["en"]).to_string(), text(&case["expected"]["de"]).to_string())).collect();
     let verbs: Vec<Option<String>> = cases.iter().map(|case| Some(text(&case["verb"]).to_string())).collect();
     let mut reloaded = open(&fixture, "author").await;
-    artifact_app_laws::load_document_text(&mut reloaded, &live.document_text().await.expect("document text"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("text reload");
+    artifact_app_laws::load_document_text(&mut reloaded, &live.document_text().await.expect("document text"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(),cx).await.expect("text reload");
     let mut repacked = open(&fixture, "reader").await;
-    artifact_app_laws::load_document(&mut repacked, &live.document_pack().await.expect("document pack"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("pack reload");
+    artifact_app_laws::load_document(&mut repacked, &live.document_pack().await.expect("document pack"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(),cx).await.expect("pack reload");
     for (who, app) in [("live", &mut live), ("text reload", &mut reloaded), ("pack reload", &mut repacked)] {
         assert_eq!(edit_rows(app).await, expected, "{who}: every row keeps its verb and its English and German label");
         assert_eq!(app.stores.store.envelope().vcs.edits.iter().map(|edit| edit.verb.clone()).collect::<Vec<_>>(), verbs, "{who}: every edit carries the verb that authored it");

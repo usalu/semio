@@ -28,12 +28,12 @@ describe("repo units: arguments", () => {
   test("every operation parses with its options, long and `--name value` spellings", () => {
     expect(unitsArgumentsV1(["plan", "--for=go", "--json"])).toMatchObject({operation: "plan", for: "go", json: true});
     expect(unitsArgumentsV1(["run", "--for", "python", "--concurrency=4", "--only=python:a", "--only", "python:b", "--receipts=r"])).toMatchObject({operation: "run", for: "python", jobs: 4, only: ["python:a", "python:b"], store: "r"});
-    expect(unitsArgumentsV1(["emit", "bazel", "--for=go", "--out=d", "--lang=de"])).toMatchObject({operation: "emit", target: "bazel", out: "d", language: "de"});
+    expect(unitsArgumentsV1(["emit", "bazel", "--for=go", "--out=d", "--language=de"])).toMatchObject({operation: "emit", target: "bazel", out: "d", language: "de"});
     expect(unitsArgumentsV1(["exec", "--spec=s.json", "--out=o.json", "--iface-dep=a", "--iface-dep=b", "--impl-dep=c"])).toMatchObject({operation: "exec", ifaceDeps: ["a", "b"], implDeps: ["c"]});
     expect(unitsArgumentsV1(["exec", "--spec=s.json", "--out-root=out"])).toMatchObject({outRoot: "out"});
   });
   test("refusals are written in both languages", () => {
-    for (const bad of [[], ["frob"], ["plan"], ["plan", "--for=cobol"], ["plan", "--for=go", "--for=python"], ["plan", "--for=go", "--nope"], ["plan", "--for=go", "--concurrency=99"], ["emit", "docker", "--for=go", "--out=x"], ["emit", "nx", "--for=go"], ["exec", "--spec=s"], ["plan", "--for=go", "--lang=fr"], ["plan", "--for=go", "--root"]]) {
+    for (const bad of [[], ["frob"], ["plan"], ["plan", "--for=cobol"], ["plan", "--for=go", "--for=python"], ["plan", "--for=go", "--nope"], ["plan", "--for=go", "--concurrency=99"], ["emit", "docker", "--for=go", "--out=x"], ["emit", "nx", "--for=go"], ["exec", "--spec=s"], ["plan", "--for=go", "--language=fr"], ["plan", "--for=go", "--root"]]) {
       let message = "";
       try {unitsArgumentsV1(bad);} catch (error) {message = String((error as Error).message);}
       expect(message.split("\n").length, JSON.stringify(bad)).toBe(2);
@@ -45,7 +45,7 @@ describe("repo units: arguments", () => {
     const catalog = JSON.parse(readFileSync(path, "utf8")) as {operations: {name: string; flags: string[]; subcommands?: {flags: string[]}[]}[]; flags: {name: string; value: string; operations?: string[]}[]};
     const operation = catalog.operations.find(row => row.name === "units");
     if (!operation) return;
-    const names = unitsOptionNamesV1(), accepted = new Set([...names.valued, ...names.plain].filter(name => name !== "--lang"));
+    const names = unitsOptionNamesV1(), accepted = new Set([...names.valued, ...names.plain].filter(name => name !== "--language"));
     expect(new Set(operation.flags)).toEqual(accepted);
     for (const flag of operation.flags) {const row = catalog.flags.find(candidate => candidate.name === flag && candidate.operations?.includes("units"))!; expect(row, flag).toBeDefined(); expect(row.value === "none").toBe(names.plain.includes(flag));}
     for (const subcommand of operation.subcommands ?? []) for (const flag of subcommand.flags) expect(accepted.has(flag)).toBe(true);
@@ -66,7 +66,7 @@ describe("repo units: plan, run, emit, exec with real python", () => {
       write(root, files);
       for (const [lang, expected] of [["en", "Compilation units: 4, edges: 2, layers: 3"], ["de", "Kompilationseinheiten: 4, Kanten: 2, Ebenen: 3"]] as const) {
         const lines: string[] = [];
-        await runUnitsCommandV1(root, ["units", "plan", "--for=python", `--lang=${lang}`, "--file=graph.json"], portsFor(Object.keys(files), {lines}));
+        await runUnitsCommandV1(root, ["units", "plan", "--for=python", `--language=${lang}`, "--file=graph.json"], portsFor(Object.keys(files), {lines}));
         expect(lines).toEqual([expected]);
       }
       expect(unitsSchemaFailuresV1("Graph", JSON.parse(readFileSync(join(root, "graph.json"), "utf8")))).toEqual([]);

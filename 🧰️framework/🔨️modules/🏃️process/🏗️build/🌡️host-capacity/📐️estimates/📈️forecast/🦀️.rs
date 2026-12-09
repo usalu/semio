@@ -2,6 +2,7 @@
 use super::{UNIT,Value,integer,protocol,sample_weight};
 
 const BASIS_POINTS:u64=10_000;
+const EXPECTED_MAXIMUM_MILLISECONDS:u64=86_400_000;
 
 /// 🧮️ Supplies the existing request ratio/ramp inputs and whether the exact class has measured peaks.
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
@@ -9,6 +10,8 @@ pub struct Forecast {
     pub ratio_basis_points:u64,
     pub ramp_milliseconds:u64,
     pub measured:bool,
+    /// ⏱️ How long a run of the class is expected to take (the decayed quantile of the recorded active times plus the margin), once the class has the minimum samples.
+    pub expected_milliseconds:Option<u64>,
 }
 
 struct Policy {
@@ -51,6 +54,7 @@ struct Sample {
     at:u64,
     ratio:u64,
     near_peak:u64,
+    active:u64,
     weight:u64,
     measured:bool,
 }
@@ -59,7 +63,7 @@ impl Sample {
     fn observed(row:&Value,now:u64,half_life:u64)->Option<Self>{
         let at=integer(&row["atMs"])?;
         let near_peak=row.get("peakAtMilliseconds").map_or_else(||integer(&row["activeMilliseconds"]),integer)?;
-        Some(Self{at,ratio:integer(&row["ratioBasisPoints"])?,near_peak,weight:sample_weight(at,now,half_life),
+        Some(Self{at,ratio:integer(&row["ratioBasisPoints"])?,near_peak,active:integer(&row["activeMilliseconds"])?,weight:sample_weight(at,now,half_life),
             measured:integer(&row["peakMegabytes"]).is_some()})
     }
 }
@@ -98,6 +102,7 @@ pub fn forecast(policy:&Value,history:&Value,lineage:&[String],now_ms:u64)->Opti
     let spike=protocol("outlierBasisPoints").as_u64()?;
     let (mut ratio,mut ramp)=(BASIS_POINTS,rules.default_ramp);
     let mut measured=false;
+    let mut expected=None;
     for key in lineage{
         let mut samples=class_samples(history,key).iter().map(|row|Sample::observed(row,now_ms,rules.half_life)).collect::<Option<Vec<_>>>()?;
         let measured_weight=samples.iter().filter(|sample|sample.measured).map(|sample|sample.weight).sum::<u64>();
@@ -116,9 +121,10 @@ pub fn forecast(policy:&Value,history:&Value,lineage:&[String],now_ms:u64)->Opti
         }else{decayed};
         ratio=round(trust*peak as f64+(1.0-trust)*ratio as f64);
         ramp=round(trust*late as f64+(1.0-trust)*ramp as f64);
+        if total as f64/UNIT as f64>=minimum{expected=Some(rules.margin(select(&mut samples,total,rules.quantile,|sample|sample.active)).min(EXPECTED_MAXIMUM_MILLISECONDS));}
     }
     Some(Forecast{ratio_basis_points:ratio.min(rules.maximum_ratio).max(rules.minimum_ratio),
-        ramp_milliseconds:ramp.min(rules.maximum_ramp).max(rules.minimum_ramp),measured})
+        ramp_milliseconds:ramp.min(rules.maximum_ramp).max(rules.minimum_ramp),measured,expected_milliseconds:expected})
 }
 
 #[cfg(test)]

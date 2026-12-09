@@ -1,0 +1,56 @@
+{
+  "path": [
+    {
+      "name": "prepend and dedupe-free",
+      "platform": "posix",
+      "environ": [
+        "A=1",
+        "PATH=/usr/bin:/bin",
+        "HOME=/h"
+      ],
+      "directories": [
+        "/r"
+      ],
+      "fixed": {},
+      "expected": [
+        "A=1",
+        "PATH=/r:/usr/bin:/bin",
+        "HOME=/h"
+      ]
+    },
+    {
+      "name": "no PATH present",
+      "platform": "posix",
+      "environ": [
+        "A=1"
+      ],
+      "directories": [
+        "/r",
+        "/s"
+      ],
+      "fixed": {},
+      "expected": [
+        "A=1",
+        "PATH=/r:/s"
+      ]
+    },
+    {
+      "name": "fixed variables replace and append",
+      "platform": "posix",
+      "environ": [
+        "PATH=/bin",
+        "X=old"
+      ],
+      "directories": [
+        "/r"
+      ],
+      "fixed": {
+        "X": "new"
+      },
+      "expected": [
+        "PATH=/r:/bin",
+        "X=new"
+      ]
+    }
+  ]
+}

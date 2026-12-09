@@ -5,7 +5,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import expectations from "./bim-browser-expectations.json" with { type: "json" };
-import { viewerOnlyMode } from "./bim-smoke-mode.mjs";
+import { houseFormatMode, viewerOnlyMode, wasmTierOptionsV1 } from "./bim-smoke-mode.mjs";
+import { checkViewerAfterExportV1, openBcfExportV1, openPdfExportV1 } from "./bim-export-navigation.mjs";
+import { guestConsoleModeV1, guestConsolePrefixV1 } from "./bim-console-sample.mjs";
+import { waitForGbxmlResultV1 } from "./bim-gbxml-guard.mjs";
 
 const viewerOnly = viewerOnlyMode(process.env);
 const workspace = process.cwd();
@@ -17,16 +20,18 @@ const home = process.env.BIM_SMOKE_URL ?? "http://127.0.0.1:6302";
 const example = process.env.BIM_SMOKE_EXAMPLE ?? "house";
 assert.ok(example === "house" || example === "demo" || example === "office", "BIM_SMOKE_EXAMPLE must be house, demo or office");
 const expected = expectations[example];
+const houseFormat = houseFormatMode(process.env, example);
 const editDemo = process.env.BIM_SMOKE_EDIT_DEMO === "1";
 const archiveDemo = process.env.BIM_SMOKE_ARCHIVE === "1";
 assert.ok(!editDemo || example === "demo", "The mutation smoke uses Demo House");
 assert.ok(!archiveDemo || editDemo, "The archive smoke requires the Demo House mutation");
 const expectedExport = editDemo ? expectations.demoEdited : expected;
 const componentSha256 = process.env.BIM_SMOKE_COMPONENT_SHA256;
+const guestConsoleSample = guestConsoleModeV1(process.env, example, houseFormat, viewerOnly);
 const receiptUrl = new URL("/🔌️plugin-modules/🏬️bim/🧾️receipt.json", home).href;
 const output = join(import.meta.dirname, "🗑️generated");
 await mkdir(output, { recursive: true });
-const browser = await launchBrowserV1(browserLaunchOptionsV1());
+const browser = await launchBrowserV1(wasmTierOptionsV1(browserLaunchOptionsV1(), process.env, example, houseFormat, viewerOnly));
 const errors: string[] = [];
 const responses = new Map<string, number>();
 const trace = process.env.BIM_SMOKE_TRACE === "1";
@@ -91,8 +96,12 @@ try {
       await route.fulfill({ response, body: imports + implementation + "\n" + body.slice(finish) });
     });
   }
-  if (trace || replay) {
-    if (trace) await page.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
+  const guestDiagnostics = process.env.BIM_SMOKE_GUEST_DIAGNOSTICS;
+  assert.ok(guestDiagnostics === undefined || guestDiagnostics === "0" || guestDiagnostics === "1", "Invalid BIM_SMOKE_GUEST_DIAGNOSTICS");
+  if (guestDiagnostics !== undefined || trace) {
+    await page.addInitScript(value => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", value), guestDiagnostics ?? "1");
+  }
+  if (trace || replay || guestConsoleSample) {
     const hook = replay ? await import("./bim-replay-hook.mjs") : undefined;
     await page.route(url => decodeURIComponent(url.pathname).endsWith("/🟨️shard-worker.js"), async route => {
       const response = await route.fetch();
@@ -107,14 +116,14 @@ console.error = (...args) => {
   traceBimFault(...args);
 };
 `;
-      await route.fulfill({ response, body: (trace ? prefix : "") + (hook ? hook.instrumentBimReplayWorker(body) : body) });
+      await route.fulfill({ response, body: (guestConsoleSample ? guestConsolePrefixV1(guestConsoleSample) : "") + (trace ? prefix : "") + (hook ? hook.instrumentBimReplayWorker(body) : body) });
     });
   }
-  if (example === "house") {
+  if (example === "house" || example === "office") {
     await page.addInitScript(() => {
       const sample = (progress: HTMLProgressElement) => {
         const key = progress.closest("[data-ui-surface-shell]")?.getAttribute("data-ui-node-key");
-        if (!key?.endsWith("world3d/world") || progress.value <= 0 || !progress.hasAttribute("max")) return;
+        if (!key || !(key.endsWith("world3d/world") || key === "bim.edit.section2d/section") || progress.value <= 0 || !progress.hasAttribute("max")) return;
         const name = `bim-scene-resource:${key}`;
         performance.clearMarks(name);
         performance.mark(name, { detail: { received: progress.value, total: progress.max } });
@@ -133,6 +142,7 @@ console.error = (...args) => {
   page.on("pageerror", error => errors.push(`page: ${error.message}`));
   page.on("console", message => {
     const body = message.text();
+    if (guestConsoleSample && body.startsWith("[BIM guest console]")) console.log(body);
     if (replay && body.startsWith("[BIM replay] ")) {
       const line = body.slice(13);
       if (replayBytes + line.length <= 16 * 1024 * 1024 && replayLines.length < 11000) { replayLines.push(line); replayBytes += line.length; }
@@ -288,6 +298,11 @@ console.error = (...args) => {
     page.locator('[data-surface-id="window:bim-edit-schedule"]').first().waitFor({ timeout: 180000 }),
   ]);
   await checkResourceProgress("edit");
+  if (example === "office") {
+    const progress = await page.evaluate(() => (performance.getEntriesByName("bim-scene-resource:bim.edit.section2d/section", "mark").at(-1) as PerformanceMark | undefined)?.detail as { received: number; total: number } | undefined);
+    assert.ok(progress && progress.received > 0 && progress.received <= progress.total && progress.total > 128 * 1024, "Office Section did not transfer paged linework before mounting");
+    console.log(`Office Section transferred at least ${progress.received} of ${progress.total} scene bytes before mounting`);
+  }
   console.log(`BIM editor rendered ${expected.name} with World, Plan, Section and Schedule`);
   if (process.env.BIM_SMOKE_VERIFY_CAMERA === "1") {
     assert.ok(trace && editDemo, "Camera verification requires traced Demo editing");
@@ -390,6 +405,7 @@ console.error = (...args) => {
     assert.equal(await (await projectNameControl()).inputValue(), expectedExport.name, "The imported document must contain the archived edit");
     console.log("BIM editor imported the edited archive into a fresh example session");
   }
+  if (!houseFormat || ["ifc", "glb", "gbxml", "svg"].includes(houseFormat)) {
   const ifc4 = page.getByRole("checkbox", { name: "IFC4 (STEP)", exact: true }).first();
   if (!(await ifc4.isVisible())) {
     const exports = page.getByRole("button", { name: "Export", exact: true }).first();
@@ -401,6 +417,7 @@ console.error = (...args) => {
     await exports.click({ timeout: 20000 });
   }
   await ifc4.waitFor({ timeout: 30000 });
+  if (!houseFormat || houseFormat === "ifc") {
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 150000 }),
     ifc4.click({ timeout: 20000 }),
@@ -415,6 +432,58 @@ console.error = (...args) => {
   assert.equal([...step.matchAll(/=\s*IFCSLAB\s*\(/gu)].length, expectedExport.slabs);
   assert.equal([...step.matchAll(/=\s*IFCSLAB\([^;]+\.FLOOR\.\s*\);/gu)].length, expectedExport.floors);
   console.log(`BIM editor downloaded ${expectedExport.file}`);
+  }
+  if (process.env.BIM_SMOKE_WORLD_FORMATS === "1" || ["glb", "gbxml", "svg"].includes(houseFormat ?? "")) {
+    assert.equal(example, "house", "World format checks require House");
+    for (const [label, filename] of [["glTF binary (3D)", "Family-House.glb"], ["gbXML (energy analysis)", "Family-House.gbxml"], ["SVG sheet (views)", "Family-House.svg"]] as const) {
+      if (houseFormat && !filename.toLowerCase().endsWith("." + houseFormat)) continue;
+      const toggle = page.getByRole("checkbox", { name: label, exact: true }).first();
+      await toggle.waitFor({ timeout: 30000 });
+      console.log(`BIM editor starting export ${filename}`);
+      let stopGbxmlGuard: ((() => Promise<void>) & { stopped: Promise<string> }) | undefined;
+      if (filename.endsWith(".gbxml") && process.env.BIM_SMOKE_GBXML_GUARD === "1") {
+        assert.ok(houseFormat === "gbxml" && componentSha256, "The diagnostic requires the isolated gbXML phase and a pinned component");
+        const { readHostWardenStateV1 } = await load("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts");
+        const { startGbxmlGuardV1 } = await import("./bim-gbxml-guard.mjs");
+        let readProcessRows, footprint;
+        if (process.env.BIM_SMOKE_GBXML_PROCESS === "1") {
+          ({ readHostProcessRowsV1: readProcessRows } = await load("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧺️unmanaged/🟦️.ts"));
+          const { systemDarwinFootprintPortV1 } = await load("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🍏️native-footprint/🟦️.ts");
+          footprint = systemDarwinFootprintPortV1()?.footprint;
+        }
+        const browserGrowthBytes = guestConsoleSample === "slots" || guestConsoleSample === "observe" ? 384 * 1_048_576 : undefined;
+        assert.ok(browserGrowthBytes === undefined || (readProcessRows && footprint), "Diagnostics require the dedicated macOS browser footprint guard");
+        stopGbxmlGuard = await startGbxmlGuardV1({ browser, page, readState: readHostWardenStateV1, logPath: join(output, `gbxml-guard-${Date.now()}.jsonl`), readProcessRows, footprint, browserGrowthBytes });
+      }
+      let extra;
+      const downloadTimeout = filename.endsWith(".gbxml") ? 600_000 : 150_000;
+      try { [extra] = await waitForGbxmlResultV1(Promise.all([page.waitForEvent("download", { timeout: downloadTimeout }), toggle.click({ timeout: 20000 })]), stopGbxmlGuard?.stopped); }
+      finally { await stopGbxmlGuard?.(); }
+      assert.equal(extra.suggestedFilename(), filename);
+      await extra.saveAs(join(output, filename));
+      console.log(`BIM editor downloaded ${filename}`);
+    }
+  }
+  }
+  if (process.env.BIM_SMOKE_HOUSE_SHEETS_BCF === "1" || houseFormat === "bcf" || houseFormat === "pdf") {
+    assert.equal(example, "house", "Sheet and BCF checks require House");
+    assert.ok(!viewerOnly && !editDemo, "Sheet and BCF checks require the unedited editor");
+    if (!houseFormat || houseFormat === "bcf") {
+    await openBcfExportV1(page);
+    const bcf = page.getByRole("treeitem", { name: "Export BCF", exact: true }).first();
+    await bcf.waitFor({ timeout: 30000 });
+    const [bcfDownload] = await Promise.all([page.waitForEvent("download", { timeout: 150000 }), bcf.click({ timeout: 20000 })]);
+    assert.equal(bcfDownload.suggestedFilename(), "Family-House.bcfzip");
+    await bcfDownload.saveAs(join(output, "Family-House.bcfzip"));
+    }
+    if (!houseFormat || houseFormat === "pdf") {
+    const { clickCommandRow } = await load("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🟦️.ts");
+    const [pdfDownload] = await Promise.all([page.waitForEvent("download", { timeout: 150000 }), openPdfExportV1(page, clickCommandRow)]);
+    assert.equal(pdfDownload.suggestedFilename(), "Family-House-sheets.pdf");
+    await pdfDownload.saveAs(join(output, "Family-House-sheets.pdf"));
+    }
+    console.log("BIM editor downloaded selected House exports; independent validation is required");
+  }
   const manifestSuffix = "/🏬️bim/🔣️.json";
   for (const suffix of [
     manifestSuffix,
@@ -432,8 +501,9 @@ console.error = (...args) => {
   const descriptorRoute = manifestRoute.replace(/🔣️\.json$/u, "🛂️.descriptor.semio");
   const descriptor = await page.request.get(new URL(descriptorRoute, home).href);
   assert.equal(descriptor.status(), 200, "The BIM descriptor must be served from the same package");
-  await checkViewer();
-  console.log(`BIM editor, IFC export and viewer passed: ${path}`);
+  if (checkViewerAfterExportV1(houseFormat)) await checkViewer();
+  else { assert.deepEqual(errors, [], errors.join("\n")); verifyScenePagingTrial?.(); verifyFolderWriteTrial?.(); }
+  console.log(`BIM editor and ${houseFormat ?? "IFC"} export passed${houseFormat ? "" : "; viewer passed"}`);
   }
 } catch (error) {
   const page = browser.contexts()[0]?.pages()[0];
@@ -466,7 +536,10 @@ console.error = (...args) => {
     replayLines.push(JSON.stringify({ kind: "capture-end", version: 1, example, publication: replayPublication, publicationStable, overflow: replayOverflow, records: replayLines.length }));
     await writeFile(join(output, `bim-${example}${viewerOnly ? "-viewer-only" : ""}-replay.jsonl`), replayLines.join("\n") + "\n");
   }
-  await browser.close();
+  if (process.env.BIM_SMOKE_GBXML_GUARD === "1") {
+    let closeTimer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([browser.close(), new Promise<void>(resolve => { closeTimer = setTimeout(resolve, 3000); })]).finally(() => clearTimeout(closeTimer));
+  } else await browser.close();
   if (exampleSelectionProbe) {
     await writeFile(join(output, `bim-${example}${viewerOnly ? "-viewer-only" : ""}-selection.json`), JSON.stringify(exampleSelectionProbe, null, 2));
   }

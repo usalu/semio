@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
 semio-framework-filesystem-workspace = { path = "../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 semio-framework-repo-codebase = { path = "../../../../🗂️codebase/📦️packages/🦀️rust" }

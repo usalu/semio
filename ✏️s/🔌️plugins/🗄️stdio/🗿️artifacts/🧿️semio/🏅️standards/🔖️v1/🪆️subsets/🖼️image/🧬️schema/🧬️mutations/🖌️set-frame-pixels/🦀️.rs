@@ -13,6 +13,7 @@ use crate::schema::snapshot::SemioImageSnapshot;
 #[mutation_leaf(contract = ::protocol)]
 pub struct SetFramePixels {
     pub index: usize,
+    #[value(with = "semio_framework_value::bytes", serialize_controlled_with = "semio_framework_value::bytes::to_value_controlled")]
     pub rgba8: Vec<u8>,
 }
 

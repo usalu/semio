@@ -44,6 +44,12 @@ pub(super) struct Operation {
     pub flags: Vec<String>,
     #[serde(default)]
     pub subcommands: Vec<Subcommand>,
+    #[serde(default, rename = "nativeHandlers")]
+    pub native_handlers: Vec<String>,
+}
+
+impl Operation {
+    pub fn native_owned(&self) -> bool { !self.native_handlers.is_empty() }
 }
 
 #[derive(Clone, Debug, Deserialize)]

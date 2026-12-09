@@ -32,7 +32,7 @@ fn attempts_required() -> u64 {
     protocol()["growSettleAttempts"].as_u64().expect("growth protocol attempts")
 }
 
-pub(super) fn settle(previous: Option<GrowthWindow>, admitted_jobs: Option<u64>) -> (Option<GrowthWindow>, Option<u64>) {
+pub fn settle(previous: Option<GrowthWindow>, admitted_jobs: Option<u64>) -> (Option<GrowthWindow>, Option<u64>) {
     let Some(jobs) = admitted_jobs else { return (None, None); };
     let next = match previous {
         Some(window) => GrowthWindow { attempts: window.attempts.saturating_add(1), jobs: window.jobs.min(jobs) },
@@ -89,7 +89,7 @@ pub fn decide_growth(
     project(full, host, held, jobs, floor_megabytes, at_ms).map(GrowthStep::Ready)
 }
 
-pub(super) fn project(full: &Value, host: &Value, held: &Value, jobs: u64, floor_megabytes: u64, at_ms: u64) -> Option<Growth> {
+pub fn project(full: &Value, host: &Value, held: &Value, jobs: u64, floor_megabytes: u64, at_ms: u64) -> Option<Growth> {
     let cap = host["totalMegabytes"].as_u64()?.saturating_sub(floor_megabytes);
     let requested = full["perJobMegabytes"].as_u64()?.checked_mul(jobs)?.checked_add(full["fixedMegabytes"].as_u64()?)?;
     let reserved_megabytes = held["reservedMegabytes"].as_u64()?.max(requested.min(cap));

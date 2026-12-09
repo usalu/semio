@@ -1,0 +1,282 @@
+//! 🧭️ Connects the public reports to the machine's read-only admission observation.
+
+use crate::repo_cli::{host_capacity,lease_status,owned_child,session_store};
+use serde_json::{Value,json};
+use std::{collections::HashMap,ffi::OsString,io::{self,Write},path::Path,process::Command,sync::LazyLock,time::{Duration,Instant}};
+
+#[path = "../💽️disk/🦀️.rs"]
+pub(crate) mod disk_admission;
+
+const POLICY_SOURCE:&str=include_str!("../../🔣️policy.json");
+static POLICY:LazyLock<Value>=LazyLock::new(||serde_json::from_str(POLICY_SOURCE).unwrap());
+
+/// 📐️ The authored host capacity policy this binary was built with.
+pub(crate) fn host_capacity_policy()->&'static Value{&POLICY["hostCapacity"]}
+const POLICY_PATH:&str="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+const SCHEMA_PATH:&str="🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json";
+
+fn contract()->&'static Value{&host_capacity::SCHEMA["definitions"]["StatusReader"]["const"]}
+fn text(value:&Value)->&str{value.as_str().unwrap_or_default()}
+
+fn policy_holds(root:&Path)->bool{
+    use lease_status::snapshot::matches_document;
+    matches_document(&root.join(POLICY_PATH),POLICY_SOURCE.as_bytes(),|policy|policy["hostCapacity"]==POLICY["hostCapacity"])
+        && matches_document(&root.join(SCHEMA_PATH),host_capacity::SCHEMA_SOURCE.as_bytes(),|schema|schema==&*host_capacity::SCHEMA)
+}
+
+/// 🔍️ Keeps a current Graph reader under its verified physical ancestor's issued booking.
+pub(crate) fn inherited_graph_read<T>(root:&Path,env:crate::repo_cli::version::Environment<'_>,grant:&str,plan:&str,
+    cancelled:&(dyn Fn()->bool+Sync),body:impl FnOnce(&dyn Fn()->bool,&dyn Fn()->bool)->T,
+)->Option<Result<semio_framework_capacity_run_admission::ScopedOutcome<T>,semio_framework_capacity_run_admission::InheritedError>>{
+    use semio_framework_capacity_run_admission::{with_inherited_observation,GatePolicy};
+    use semio_framework_capacity_ledger::Stop;
+    let protocol=&host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
+    let setting=|key:&str|protocol[key].as_str().and_then(env);
+    if !policy_holds(root) || setting("switchEnvironment").as_deref()==Some("off")
+        || setting("handoverEnvironment").is_some_and(|value|!value.is_empty()){return None;}
+    let directory=host_capacity::directory(env)?;
+    let policy=GatePolicy::from_document(POLICY["hostCapacity"].clone()).ok()?;
+    Some(with_inherited_observation(&directory,&policy,grant,plan,&||cancelled().then_some(Stop::Interrupt),|scope|{
+        body(&||scope.stop().is_some(),&||policy_holds(root)&&scope.reserved_megabytes().is_ok())
+    }))
+}
+
+/// 🐹️ Holds the exact native reader's proof for a registered Go test child.
+pub(crate) fn verify_test_file_parent(root:&Path)->Option<()> {
+    if !policy_holds(root){return None;}
+    host_capacity::parent_test_file_grant(&POLICY["hostCapacity"],&|name|std::env::var(name).ok(),session_store::now())
+}
+
+fn platform_query(binary:&str,args:&[&str],interrupted:&dyn Fn(i32))->Option<String>{
+    let limits=&host_capacity::SCHEMA["definitions"]["Limits"]["const"];
+    let timeout=Duration::from_millis(limits["optionalProbeMilliseconds"].as_u64()?);
+    let max=usize::try_from(limits["commandOutputBytes"].as_u64()?).ok()?;
+    let mut command=Command::new(binary);
+    command.args(args).env("LC_ALL","C");
+    let result=owned_child::capture_output(command,timeout,max,||{}).ok()?;
+    if let Some(signal)=result.interruption{interrupted(signal);}
+    (result.exit==Some(0)&&!result.overflow).then(||String::from_utf8_lossy(&result.stdout).into_owned())
+}
+
+pub(crate) fn idle(grant:&Value,now:u64)->Option<Value>{host_capacity::idle_report(&POLICY["hostCapacity"],grant,now)}
+
+/// 🩺️ Reads the machine admission snapshot for the doctor.
+pub(crate) fn observe(root:&Path,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
+    if !policy_holds(root){return Ok(None);}
+    let Some(directory)=host_capacity::directory(env) else{return Ok(None)};
+    let limits=&host_capacity::SCHEMA["definitions"]["Limits"]["const"];
+    let deadline=Instant::now()+Duration::from_millis(limits["commandTimeoutMilliseconds"].as_u64().unwrap());
+    let interrupted=std::cell::Cell::new(None);
+    let query=|binary:&str,args:&[&str]|platform_query(binary,args,&|sig|interrupted.set(Some(sig)));
+    let observation=host_capacity::read(&directory,&POLICY["hostCapacity"],env,&session_store::now,&query,&||cancelled()||interrupted.get().is_some()||Instant::now()>=deadline);
+    if let Some(signal)=interrupted.get(){return Err(128+signal);}
+    if cancelled()||Instant::now()>=deadline{return Err(1);}
+    Ok(observation)
+}
+
+enum GrantEvent<'a> {
+    Need(u64),
+    Phase(&'a str, u64),
+    Attach(u64),
+    VerifyAttachment(u64, u64),
+}
+
+fn publish_grant_event(event:GrantEvent<'_>)->i32{
+    use semio_framework_capacity_ledger::LedgerTransaction;
+    let env=|name:&str|std::env::var(name).ok();
+    let Some(directory)=host_capacity::directory(&env) else{return 2;};
+    let protocol=&host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
+    let Some(id)=protocol["grantEnvironment"].as_str().and_then(env) else{return 2;};
+    if matches!(event,GrantEvent::Phase(..)) && protocol["marksEnvironment"].as_str().and_then(env).as_deref()==Some("off"){return 1;}
+    let Some(cancelled)=crate::repo_cli::script_runtime::observe_cancellation() else{return 2;};
+    let limit=host_capacity::SCHEMA["definitions"]["Limits"]["const"]["commandTimeoutMilliseconds"].as_u64().expect("capacity command timeout");
+    let deadline=Instant::now()+Duration::from_millis(limit);
+    let acquire=||loop{
+        if cancelled(){return Err(130);}
+        match LedgerTransaction::try_acquire(&directory){
+            Ok(Some(transaction))=>return Ok(transaction),
+            Err(_)=>return Err(1),
+            Ok(None) if Instant::now()>=deadline=>return Err(75),
+            Ok(None)=>std::thread::sleep(Duration::from_millis(10)),
+        }
+    };
+    let report=||{
+        use semio_framework_capacity_ledger::GrantProcessAttachment;
+        use semio_framework_process_identity::{OwnerObservation, observe, observe_ancestor, process_is_absent};
+        let mut transaction = acquire()?;
+        let identity = transaction.grant_identity(&id).map_err(|_| 1)?.ok_or(1)?;
+        let ancestor = observe_ancestor(identity.pid).ok_or(1)?.owner;
+        let tolerance = protocol["bootToleranceMilliseconds"].as_u64().expect("grant boot tolerance");
+        if ancestor.start_ms != identity.start_ms || ancestor.boot_at_ms.abs_diff(identity.boot_at_ms) > tolerance { return Err(1); }
+        let attachment = |OwnerObservation { pid, start_ms, boot_at_ms, .. }| GrantProcessAttachment { pid, start_ms, boot_at_ms };
+        let maximum_age = || Duration::from_millis(
+            POLICY["hostCapacity"]["wait"]["staleMilliseconds"].as_u64().expect("grant stale interval"));
+        let target = |pid| observe(pid).map(attachment).ok_or(1);
+        let published=match event{
+            GrantEvent::Need(value)=>transaction.declare_need(&id,value),
+            GrantEvent::Phase(phase,at)=>transaction.mark_phase(&id,phase,at),
+            GrantEvent::Attach(pid) => {
+                let root = target(pid)?;
+                transaction.attach_process(&id, identity, root, maximum_age(), |entry| {
+                    match observe(entry.pid) {
+                        Some(now) => !entry.same_process(attachment(now)),
+                        None => process_is_absent(entry.pid),
+                    }
+                })
+            }
+            GrantEvent::VerifyAttachment(pid, minimum) => {
+                transaction.verify_process_attachment(&id, identity, target(pid)?, minimum, maximum_age())
+            }
+        };
+        if matches!(published,Ok(true)){Ok(())}else{Err(1)}
+    };
+    report().err().unwrap_or(0)
+}
+
+/// 📬️ Returns a bounded snapshot to the existing public capacity status presentation.
+pub fn try_worker(argv:&[OsString])->Option<i32>{
+    use semio_framework_capacity_ledger::LedgerTransaction;
+    let option=argv.first().and_then(|arg|arg.to_str()).unwrap_or_default();
+    if option.starts_with("--declare-capacity-") && option==LedgerTransaction::need_worker(){
+        let [_,amount]=argv else{return Some(2);};
+        return Some(amount.to_str().and_then(|s|s.parse().ok()).map_or(2,|mb|publish_grant_event(GrantEvent::Need(mb))));
+    }
+    if option.starts_with("--mark-capacity-") && option==LedgerTransaction::phase_worker(){
+        let [_,phase,at]=argv else{return Some(2);};
+        let event=phase.to_str().zip(at.to_str().and_then(|value|value.parse().ok()));
+        return Some(event.map_or(2,|(phase,at)|publish_grant_event(GrantEvent::Phase(phase,at))));
+    }
+    let positive = |raw: &OsString| raw.to_str()?.parse::<u64>().ok().filter(|value| *value > 0);
+    if option == LedgerTransaction::attach_worker() {
+        let [_, pid] = argv else { return Some(2); };
+        return Some(positive(pid).map_or(2, |pid| publish_grant_event(GrantEvent::Attach(pid))));
+    }
+    if option == LedgerTransaction::verify_attachment_worker() {
+        let [_, pid, minimum] = argv else { return Some(2); };
+        return Some(positive(pid).zip(positive(minimum)).map_or(2, |(pid, minimum)| {
+            publish_grant_event(GrantEvent::VerifyAttachment(pid, minimum))
+        }));
+    }
+    if let Some(code)=scheduled_run::dispatch(argv){return Some(code);}
+    let [route,root]=argv else{return None};
+    if route!=text(&contract()["argument"]){return None;}
+    let root=Path::new(root);
+    if !root.is_absolute(){return Some(2);}
+    let env=|name:&str|std::env::var(name).ok();
+    let observation=match observe(root,&env,&||false){Ok(Some(value))=>value.snapshot,Ok(None)=>return Some(3),Err(code)=>return Some(code)};
+    let max=contract()["maximumResponseBytes"].as_u64().unwrap() as usize;
+    let data=match serde_json::to_vec(&observation){Ok(data) if data.len()<max=>data,_=>return Some(1)};
+    Some(io::stdout().write_all(&data).map_or(1,|_|0))
+}
+
+/// 🚪️ Projects the machine snapshot into the lease status admission section.
+pub(crate) fn admission(root:&Path,language:&str)->Result<Option<Value>,i32>{
+    let at=session_store::now();
+    let env=|name:&str|std::env::var(name).ok();
+    let Some(observation)=observe(root,&env,&||false)? else{return Ok(None)};
+    let snapshot=observation.snapshot;
+    let rows=|key:&str|snapshot[key].as_array().map(Vec::as_slice).unwrap_or_default();
+    let evaluation=&snapshot["evaluation"];
+    let decisions:HashMap<_,_>=evaluation["decisions"].as_array().into_iter().flatten().map(|row|(text(&row["id"]),text(&row["reason"]))).collect();
+    let seconds=|value:&Value|at.saturating_sub(value.as_u64().unwrap_or_default())/1000;
+    let grants:Vec<_>=rows("grants").iter().map(|grant|json!({"id":grant["id"],"operation":grant["operation"],"pid":grant["pid"],"jobs":grant["jobs"],
+        "reservedMegabytes":grant["reservedMegabytes"],"observedMegabytes":grant["observedMegabytes"],"heldSeconds":seconds(&grant["admittedAtMs"])})).collect();
+    let waiters:Vec<_>=rows("waiters").iter().map(|waiter|{
+        let request=&waiter["request"];
+        let reason=decisions.get(text(&request["id"])).copied().unwrap_or("queue-order");
+        let words=&host_capacity::SCHEMA["definitions"]["Messages"]["const"][language]["reasons"][reason];
+        let field=|key:&str|request[key].as_u64().unwrap_or_default();
+        let need=field("minimumJobs").saturating_mul(field("perJobMegabytes")).saturating_add(field("fixedMegabytes"));
+        let mut row=json!({"id":request["id"],"operation":request["operation"],"pid":waiter["pid"],"needMegabytes":need,"waitedSeconds":seconds(&waiter["arrivedAtMs"]),"reason":reason});
+        if matches!(reason,"fits"|"reduced"|"override"){row["reasonText"]=json!(reason);}
+        else if !words.is_null(){row["reasonText"]=words.clone();}
+        row
+    }).collect();
+    let view=json!({"floorMegabytes":evaluation["floorMegabytes"],"headroomMegabytes":evaluation["headroomMegabytes"],"grants":grants,"waiters":waiters});
+    let maximum=contract()["maximumResponseBytes"].as_u64().unwrap() as usize;
+    if serde_json::to_vec(&view).map_err(|_|1)?.len()>=maximum{return Err(1);}
+    Ok(Some(view))
+}
+
+#[path="📋️status/🦀️.rs"]
+mod status;
+
+fn status_arguments(args:&[String])->Option<bool> {
+    let mut args=args.iter().map(String::as_str);
+    let mut positional=Vec::new();
+    while let Some(word)=args.next() {
+        match word {
+            "--lang" if matches!(args.next(),Some("en"|"de"))=>{},
+            "--lang=en"|"--lang=de"=>{},
+            word=>positional.push(word),
+        }
+    }
+    match positional.as_slice(){["capacity","status"]=>Some(false),["capacity","status","--json"]=>Some(true),_=>None}
+}
+
+/// 📋️ Renders the public, read-only host capacity report directly from Rust.
+pub fn try_run(args:&[String])->Option<i32> {
+    use crate::repo_cli::version;
+    let json=status_arguments(args)?;
+    let env=|name:&str|std::env::var(name).ok();
+    let start=version::start_directory(&env).ok()?;
+    let root=version::paired_root(&start).ok()??;
+    let registry=version::registry(root).ok()?;
+    let protocol=version::language_protocol(root,&registry).ok()?;
+    let language=version::language(&protocol,registry["languages"].as_array()?,args,&env,version::system_languages).ok()?;
+    let directory=host_capacity::directory(&env)?;
+    let start=Instant::now();
+    let progressed=std::cell::Cell::new(false);
+    let deadline=Duration::from_millis(host_capacity::SCHEMA["definitions"]["Limits"]["const"]["commandTimeoutMilliseconds"].as_u64()?);
+    let cancelled=||{
+        let elapsed=start.elapsed();
+        if elapsed>=Duration::from_secs(2)&&!progressed.replace(true){
+            eprintln!("{}",if language=="de"{"Kapazitätsstatus: Maschinenzustand wird gelesen."}else{"Capacity status: reading machine state."});
+        }
+        elapsed>=deadline
+    };
+    let source=match observe(root,&env,&cancelled){Ok(source)=>source?,Err(code)=>return Some(code)};
+    let now=session_store::now();
+    let render=||->Option<Vec<u8>>{
+        let report=status::model(source,&directory,root,&POLICY["hostCapacity"],&env,now,&cancelled)?;
+        let mut bytes=if json{serde_json::to_vec_pretty(&report).ok()?}else{status::lines(&report,language,now,&cancelled)?.join("\n").into_bytes()};
+        if bytes.len()>=contract()["maximumResponseBytes"].as_u64()? as usize||cancelled(){return None;}
+        bytes.push(b'\n');
+        Some(bytes)
+    };
+    let Some(bytes)=render() else{
+        eprintln!("{}",if language=="de"{"Kapazitätsstatus: Berichtsgrenze erreicht."}else{"Capacity status: report budget reached."});
+        return Some(1);
+    };
+    Some(io::stdout().write_all(&bytes).map_or(1,|_|0))
+}
+
+#[path="🏃️run/🦀️.rs"]
+mod scheduled_run;
+pub(crate) use scheduled_run::{tool_admission,ToolAdmission};
+
+#[path="🏃️run/inherited.rs"]
+mod inherited;
+
+pub(crate) fn scheduler_environment()->&'static str { scheduled_run::protocol("schedulerEnvironment") }
+
+#[path="🏃️run/supervisor.rs"]
+mod supervisor;
+pub(crate) use supervisor::try_run as try_capacity_run;
+
+#[cfg(test)]
+mod authority_tests{
+    use super::*;
+    #[test]
+    fn source_agreement_preserves_semantic_checks_for_changed_documents(){
+        let corpus:Value=serde_json::from_str(include_str!("🏃️run/🧪️tests/source-agreement.json")).unwrap();
+        let source=corpus["source"].as_str().unwrap().as_bytes();
+        for case in corpus["cases"].as_array().unwrap(){
+            let compared=std::cell::Cell::new(false);
+            let live=case["live"].as_str().unwrap().as_bytes();
+            let accepted=lease_status::snapshot::agrees(live,source,|value|{compared.set(true);value["active"]==1});
+            assert_eq!(accepted,case["accepted"].as_bool().unwrap());
+            assert_eq!(compared.get(),case["compared"].as_bool().unwrap());
+        }
+    }
+}

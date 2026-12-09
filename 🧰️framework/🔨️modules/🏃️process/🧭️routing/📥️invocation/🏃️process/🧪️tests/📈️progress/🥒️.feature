@@ -1,72 +1,216 @@
-Feature: Localized compiler source work
-  Scenario: A source unit begins or reads its bounded files
-    Given an authentic Script progress publication
-    And a closed Cargo source-admission work record
-    When its unit and cumulative work counters are formatted
-    Then the developer reads the selected English or German phase and unit total
-    And the message includes reads, files and work bytes
-    And the raw structured event and original cancellation authority remain unchanged
+@capability-script-process-progress
+@no-oracle-script-process-own-law
+@comparison-ordered-json-v1
+Feature: Process progress is presented bounded, localized and without replacing the structured event
+  The Script process writer formats long-activity, provider, source, queue, cache, build-tool, dependency and selection
+  progress in the selected language and coalesces presentation on monotonic clocks while every Original checkpoint,
+  cancellation and primary failure stays intact. The presentation policy is this repository's own, so the case is a recorded no-oracle case: the real writer is
+  checked against the committed rows shared://📈️progress/🔣️.json and their schema.
 
-  Scenario: A source record is malformed or has impossible totals
-    Given an oversized, unknown, malformed or inconsistent source work payload
-    When process progress is published
-    Then no friendly source text is inferred
-    And the raw structured event remains available
-  Scenario: Provider presentation is bounded under one original process
-    Given every original provider progress call and cancellation checkpoint
-    When provider counters arrive faster than 250 monotonic milliseconds
-    Then presentation retains the newest counter
-    And phase changes and settlement flush that counter
-    And command output errors semantic receipts and original yields remain unchanged
+  @id-process-progress-uses-neutral-long-activity-words-and-preserves
+  @level-quick
+  @mode-conformance
+  Scenario: Process progress uses neutral long-activity words and preserves the actual structured publisher
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
 
-  Scenario: Typed cache scans retain work and coalesce presentation
-    Given a bounded absolute cache-scan activity under a genuine Original
-    When callbacks arrive faster than250milliseconds
-    Then every work checkpoint, cancellation check and continuation still executes
-    And presentation emits the first and newest received activity at settlement
-    And a new path, phase, elapsed reset or clock reset flushes pending observations
-    And a presentation failure cannot replace an existing work failure
+  @id-provider-presentation-follows-neutral-monotonic-clock-rows-and-independent
+  @level-quick
+  @mode-conformance
+  Scenario: Provider presentation follows neutral monotonic clock rows and independent SQLite scheduling
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
 
-  Scenario: Per-unit cache deletion clocks remain one paced work stream
-    Given an authentic exclusive cache-delete resource with an absolute bounded path
-    And each new deletion unit may reset its local elapsed time
-    When its Original publishes every checkpoint and yields every continuation
-    Then presentation coalesces only that exact original work identity
-    And every path or phase change flushes the final pending row
-    And English and German describe deletion without inventing aggregate elapsed seconds
-    And the exact primary error survives a final presentation failure
+  @id-provider-actual-original-publisher-preserves-every-checkpoint-and-flushes
+  @level-quick
+  @mode-conformance
+  Scenario: Provider actual Original publisher preserves every checkpoint and flushes before failure settlement
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
 
-  Scenario: Build tool presentation stays bounded while every Original checkpoint executes
-    Given closed build-tool activities or bounded absolute generation paths
-    When repeated unit clocks reset faster than250milliseconds
-    Then presentation keeps the first and newest observation in English or German
-    And resource changes, clock reversals and settlement flush pending work
-    And malformed activities remain lossless raw events
-    And every Original publication, guard, continuation and primary error remains intact
+  @id-provider-counters-use-bounded-localized-actual-writer-messages
+  @level-quick
+  @mode-conformance
+  Scenario: Provider counters use bounded localized actual writer messages
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
 
-  Scenario: Dependency work interleaves within one bounded presentation frame
-    Given eleven schema-fixed ownership replay scan ledger and preservation slots
-    When every original publication arrives inside one shared five-second window
-    Then only the first frame observation emits immediately
-    And a due observation replaces its slot before the latest rows drain in bounded last-observation order
-    And unit kinds and families never reset the shared window
-    And immediate diagnostics drain older rows without renewing that window
-    And existing provider cache and tooling schedulers keep their own rules
+  @id-source-admission-work-has-localized-bounded-counters-and-keeps
+  @level-quick
+  @mode-conformance
+  Scenario: Source admission work has localized bounded counters and keeps actual progress authority
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
 
-  Scenario: Genuine dependency boundaries and sink failures retain exact evidence
-    Given cumulative ownership work independent scan and ledger counters and zero-elapsed replay
-    When only a proven family counter reset occurs
-    Then only that family drains while unrelated latest rows remain pending
-    And actual owner command and Script-stage boundaries drain all pending dependency rows
-    And backward or nonfinite clocks retain immediate original evidence and explicit recovery state
-    And each attempted raw and human pair is dequeued before writing and is never replayed
-    And untouched later rows remain pending after a partial sink failure
-    And successful flush is idempotent
-    And all Original guards publications yields cancellation and exact falsy primary failures remain unchanged
+  @id-parser-source-work-has-localized-bounded-operation-counters-at
+  @level-quick
+  @mode-conformance
+  Scenario: Parser source work has localized bounded operation counters at the actual writer
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
 
-  Scenario: Malformed frame identities cannot renew presentation entitlement
-    Given valid pending dependency observations in one five-second frame
-    When an oversized owner or command an invalid command or an unknown Script stage is observed
-    Then older evidence and the malformed raw row are emitted immediately
-    And the retained valid frame identity and scheduling window are unchanged
-    And the next valid same-frame observation remains pending until the original due boundary
+  @id-queue-wait-names-the-holder-s-state-phase-counters
+  @level-quick
+  @mode-conformance
+  Scenario: Queue wait names the holder's state, phase, counters and time left in the selected language, checked against a SQLite oracle
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-queue-wait-names-the-head-request-and-position-in
+  @level-quick
+  @mode-conformance
+  Scenario: Queue wait names the head request and position in the selected language at the actual writer
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-cache-scan-presentation-follows-neutral-monotonic-rows-and-independent
+  @level-quick
+  @mode-conformance
+  Scenario: Cache scan presentation follows neutral monotonic rows and independent SQLite scheduling
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-cache-scan-formatter-uses-bounded-localized-typed-paths-and
+  @level-quick
+  @mode-conformance
+  Scenario: Cache scan formatter uses bounded localized typed paths and independent SQLite messages
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-cache-scan-actual-original-retains-all-checkpoints-and-primary
+  @level-quick
+  @mode-conformance
+  Scenario: Cache scan actual Original retains all checkpoints and primary failure if final presentation fails
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-cache-deletion-presentation-keeps-unit-elapsed-resets-inside-one
+  @level-quick
+  @mode-conformance
+  Scenario: Cache deletion presentation keeps unit elapsed resets inside one paced original stream
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-cache-deletion-formatter-names-actual-work-without-inventing-aggregate
+  @level-quick
+  @mode-conformance
+  Scenario: Cache deletion formatter names actual work without inventing aggregate seconds
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-cache-deletion-actual-original-preserves-every-checkpoint-across-unit
+  @level-quick
+  @mode-conformance
+  Scenario: Cache deletion actual Original preserves every checkpoint across unit resets and exact primary error
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-build-tool-presentation-follows-neutral-unit-clocks-and-independent
+  @level-quick
+  @mode-conformance
+  Scenario: Build tool presentation follows neutral unit clocks and independent SQLite scheduling
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-build-tool-formatter-uses-closed-localized-activities-and-independent
+  @level-quick
+  @mode-conformance
+  Scenario: Build tool formatter uses closed localized activities and independent SQLite messages
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-build-tool-actual-original-preserves-every-checkpoint-cancellation-and
+  @level-quick
+  @mode-conformance
+  Scenario: Build tool actual Original preserves every checkpoint, cancellation and primary error
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-dependency-work-presentation-follows-bounded-interleaved-frames-and-independent
+  @level-quick
+  @mode-conformance
+  Scenario: Dependency work presentation follows bounded interleaved frames and independent SQLite scheduling
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-dependency-work-actual-original-preserves-checkpoints-cancellation-and-exact
+  @level-quick
+  @mode-conformance
+  Scenario: Dependency work actual Original preserves checkpoints cancellation and exact failure settlement
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-selection-stage-presentation-follows-closed-neutral-clocks-and-independent
+  @level-quick
+  @mode-conformance
+  Scenario: Selection stage presentation follows closed neutral clocks and independent SQLite slots
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-selection-stage-actual-original-retains-every-checkpoint-and-primary
+  @level-quick
+  @mode-conformance
+  Scenario: Selection stage actual Original retains every checkpoint and primary failure on presentation settlement
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-selection-stage-pending-presentation-cannot-postpone-actual-original-cancellation
+  @level-quick
+  @mode-conformance
+  Scenario: Selection stage pending presentation cannot postpone actual Original cancellation
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-the-machine-rows-go-to-pipes-and-machine-readers
+  @level-quick
+  @mode-conformance
+  Scenario: The machine rows go to pipes and machine readers and are left out for a person at a terminal while every sentence stays, decided by the declared variable and checked against SQLite
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-phase-frames-get-a-throttled-sentence-in-both-languages
+  @level-quick
+  @mode-conformance
+  Scenario: Phase frames get a throttled sentence in both languages and nothing else changes, checked against SQLite
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-a-progress-line-without-a-chosen-language-is-written
+  @level-quick
+  @mode-conformance
+  Scenario: A progress line without a chosen language is written in every offered language, one line each
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations
+
+  @id-sdk-work-progress-renders-only-bounded-counts-in-both
+  @level-quick
+  @mode-conformance
+  Scenario: SDK work progress renders only bounded counts in both languages
+    Given the committed rows shared://📈️progress/🔣️.json
+    When the real writer or formatter and the SQLite reference process them
+    Then both agree with the committed expectations

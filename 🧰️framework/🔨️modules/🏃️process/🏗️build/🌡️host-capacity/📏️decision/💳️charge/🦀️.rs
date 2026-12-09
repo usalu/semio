@@ -28,14 +28,41 @@ pub(crate) fn idle(memory:&Value,grant:&Value,now:Number)->Option<Number>{
     let childless=grant.optional("childlessSinceMs").map_or(-1.,|start|now-start);
     let cutoff=rules.number("childlessAfterMilliseconds");
     if low<rules.number("afterMilliseconds")&&(childless<cutoff||low<cutoff){return None;}
-    Some(reserved(grant).min(rules.number("keepMegabytes").max(fraction(used,rules.number("keepBasisPoints")).ceil())))
+    if used<=0.&&grant.yes("retainReservation") {return Some(0.);}
+    let keep=if grant.text("operation")=="interactive-service"{rules.optional("serviceKeepMegabytes").unwrap_or_else(||rules.number("keepMegabytes"))}else{rules.number("keepMegabytes")};
+    Some(reserved(grant).min(keep.max(fraction(used,rules.number("keepBasisPoints")).ceil())))
+}
+
+/// 📉️ The least a settled or idle ramping grant is charged above what it holds: the constant `rampIdleKeepMegabytes`, or, for a class with a measured curve, only the growth margin of that curve above what it holds.
+fn keep_floor(memory:&Value,grant:&Value)->Number{
+    let constant=memory.number("rampIdleKeepMegabytes");
+    match (memory.get("elastic"),grant.optional("curveMegabytes")){
+        (Some(rules),Some(curve))=>{
+            let held=observed(grant);
+            constant.min(held+rules.number("marginMinimumMegabytes").max(fraction((curve-held).max(0.),rules.number("curveKeepBasisPoints")).ceil()))
+        }
+        _=>constant,
+    }
+}
+
+/// 🪨️ The least a grant that carries a measured `unitPeakMegabytes` is ever charged: its peak plus `memory.unitPeak.marginBasisPoints`, never more than it reserved; zero without the rule, without a peak, for a quiet grant. Every shrink (settled, elastic, idle, the resident-only charge after the ramp) stays above it, so a later unit spike never meets a budget a shrink gave away.
+/// @see ../🟦️.ts (`unitPeakHostMegabytesV1`)
+pub(super) fn unit_peak(memory:&Value,grant:&Value)->Number{
+    let Some(rules)=memory.get("unitPeak") else{return 0.};
+    if grant.yes("quiet"){return 0.;}
+    grant.optional("unitPeakMegabytes").map_or(0.,|peak|reserved(grant).min((peak*(10_000.+rules.number("marginBasisPoints"))/10_000.).ceil()))
 }
 
 fn kept_before_idle(memory:&Value,grant:&Value,now:Number)->Number{
+    kept_by_age(memory,grant,now).min(elastic(memory,grant,now).unwrap_or(Number::INFINITY))
+}
+
+/// 📉️ The charge of a ramping grant by its age and what it holds; the plateau reclaim of its measured peak ([`elastic`]) is applied by [`kept_before_idle`].
+fn kept_by_age(memory:&Value,grant:&Value,now:Number)->Number{
     if let Some(start)=memory.optional("childStartMegabytes").filter(|_|grant.has("holder")||grant.text("label")=="graph-farm"){
         return reserved(grant).min(observed(grant).max(grant.number("jobs")*start));
     }
-    let keep=memory.number("rampIdleKeepMegabytes");
+    let keep=keep_floor(memory,grant);
     if let Some((after,basis))=memory.optional("settledAfterMilliseconds").zip(memory.optional("settledKeepBasisPoints")){
         if age(grant,now)>=after&&observed(grant)>0. {return reserved(grant).min(keep.max(fraction(observed(grant),basis).ceil()));}
     }
@@ -46,7 +73,7 @@ fn kept_before_idle(memory:&Value,grant:&Value,now:Number)->Number{
 }
 
 pub(super) fn kept(memory:&Value,grant:&Value,now:Number)->Number{
-    kept_before_idle(memory,grant,now).min(idle(memory,grant,now).unwrap_or(Number::INFINITY))
+    kept_before_idle(memory,grant,now).min(idle(memory,grant,now).unwrap_or(Number::INFINITY)).max(unit_peak(memory,grant))
 }
 
 fn settled(memory:&Value,grant:&Value,now:Number)->Number{
@@ -57,6 +84,15 @@ fn settled(memory:&Value,grant:&Value,now:Number)->Number{
         }
     }
     reserved(grant)
+}
+
+/// 🫥️ What the ledger charges a grant whose tree was never measured once it is older than `memory.unobserved.afterMilliseconds`: the larger of `keepMegabytes` and `keepBasisPoints` of its reservation, never more than it reserved; `None` while the grant is young, measured, a graph plan, a farm child, quiet or fixed-scope.
+/// @see ../🟦️.ts (`unobservedHostMegabytesV1`)
+fn unobserved(memory:&Value,grant:&Value,now:Number)->Option<Number>{
+    let rules=memory.get("unobserved")?;
+    if grant.optional("observedMegabytes").is_some()||fixed_scope(grant)||grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
+        ||age(grant,now)<rules.number("afterMilliseconds"){return None;}
+    Some(reserved(grant).min(rules.number("keepMegabytes").max(fraction(reserved(grant),rules.number("keepBasisPoints")).ceil())))
 }
 
 fn elastic(memory:&Value,grant:&Value,now:Number)->Option<Number>{
@@ -84,6 +120,8 @@ pub(super) fn charged(memory:&Value,grant:&Value,now:Number)->Number{
     if fixed_scope(grant){return reserved(grant);}
     settled(memory,grant,now).min(elastic(memory,grant,now).unwrap_or_else(||reserved(grant)))
         .min(idle(memory,grant,now).unwrap_or_else(||reserved(grant)))
+        .min(unobserved(memory,grant,now).unwrap_or_else(||reserved(grant)))
+        .max(unit_peak(memory,grant))
 }
 
 pub(super) struct Charge<'a>{pub memory:&'a Value,pub share:Number,pub now:Number}
@@ -91,7 +129,7 @@ pub(super) struct Charge<'a>{pub memory:&'a Value,pub share:Number,pub now:Numbe
 impl Charge<'_>{
     pub(super) fn reservation(&self,grant:&Value)->Number{
         let base=if retains(grant){charged(self.memory,grant,self.now)}
-            else if ramping(self.memory,grant,self.now){kept(self.memory,grant,self.now)}else{0.};
+            else if ramping(self.memory,grant,self.now){kept(self.memory,grant,self.now)}else{unit_peak(self.memory,grant)};
         let peak=grant.optional("peakMegabytes").zip(grant.optional("observedMegabytes"));
         let past=self.memory.has("elastic")&&peak.is_some_and(|(peak,held)|held*10_000.<peak*self.memory["elastic"].number("planPeakKeepBasisPoints"));
         if grant.text("operation")=="graph-plan"&&!past&&grant.number("wantedMegabytes")>reserved(grant)
@@ -122,6 +160,6 @@ impl Charge<'_>{
 
     pub fn committed_with(&self,grant:&Value,held:Option<Number>)->Number{
         if retains(grant)||ramping(self.memory,grant,self.now){self.reservation(grant).max(held.unwrap_or(0.))}
-        else{held.unwrap_or_else(||reserved(grant))}
+        else{held.unwrap_or_else(||reserved(grant)).max(unit_peak(self.memory,grant))}
     }
 }

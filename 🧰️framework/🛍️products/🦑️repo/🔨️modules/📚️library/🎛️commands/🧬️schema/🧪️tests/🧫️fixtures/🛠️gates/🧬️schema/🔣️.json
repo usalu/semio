@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/schema-commands/gates-vectors.json",
+  "description": "Vectors recorded from the TypeScript owner of `repo schema compile|oracle|test`: the compiler mode, the build budget, the Vitest policy with its command line and the worker plan.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "mode", "budget", "vitest", "workers"],
+  "definitions": {
+    "environment": { "type": "object", "additionalProperties": { "type": "string" } },
+    "outcome": { "oneOf": [{ "required": ["ok"] }, { "required": ["error"] }] }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "mode": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["environment", "selected"],
+        "allOf": [{ "$ref": "#/definitions/outcome" }],
+        "properties": { "environment": { "$ref": "#/definitions/environment" }, "selected": { "type": ["string", "null"] }, "ok": { "$ref": "#/definitions/environment" }, "error": { "type": "string" } }
+      }
+    },
+    "budget": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["environment"],
+        "allOf": [{ "$ref": "#/definitions/outcome" }],
+        "properties": { "environment": { "$ref": "#/definitions/environment" }, "ok": { "type": "integer", "minimum": 0 }, "error": { "type": "string" } }
+      }
+    },
+    "vitest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["root", "environment", "workers", "config"],
+        "allOf": [{ "$ref": "#/definitions/outcome" }],
+        "properties": {
+          "root": { "const": "{root}" },
+          "environment": { "$ref": "#/definitions/environment" },
+          "workers": { "type": "integer", "minimum": 1 },
+          "config": { "type": "string" },
+          "ok": {
+            "type": "object",
+            "required": ["policy", "arguments"],
+            "properties": {
+              "policy": { "type": "object", "required": ["version", "cwd", "toolPath", "runtime", "coverageRuntime", "cacheRoot", "coverageDirectory", "budgetMs", "maxWorkers"] },
+              "arguments": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "error": { "type": "string" }
+        }
+      }
+    },
+    "workers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fact", "override"],
+        "allOf": [{ "$ref": "#/definitions/outcome" }],
+        "properties": {
+          "fact": { "type": "object", "required": ["source", "cores", "hostCores", "memoryMegabytes"] },
+          "override": { "type": ["string", "null"] },
+          "ok": { "type": "object", "required": ["workers", "wanted", "bound", "workerMegabytes", "declaredMegabytes"] },
+          "error": { "type": "string" }
+        }
+      }
+    }
+  }
+}

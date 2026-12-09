@@ -1,26 +1,20 @@
 import {closeSync,openSync,readSync,readdirSync,rmSync,statSync,writeFileSync} from "node:fs";
-import {basename,dirname,join,sep} from "node:path";
+import {join,sep} from "node:path";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
-import {pruneEntriesV1,pruneSpillObjectsV1,recordEvictionV1} from "../💾️store/🟦️.ts";
+import {pruneEntriesV1,recordEvictionV1} from "../💾️store/🟦️.ts";
 import {lanePathsV1,listLanesV1,removeLaneV1} from "../🧵️lane/🟦️.ts";
-import {ensureBallastV1,releaseBallastV1,tryClaimWithBallastV1} from "./🛟️ballast/🟦️.ts";
-import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
-import {collectIncrementalV1,type IncrementalReportV1} from "./🌱️incremental/🟦️.ts";
-import {collectTemporariesV1} from "./🗑️temporaries/🟦️.ts";
-import {collectStaleTargetsV1} from "./🎯️targets/🟦️.ts";
-import {collectUnitsV1,measureUnitsV1,unitProfilesV1,type UnitImagesV1} from "./🧱️units/🟦️.ts";
+import {collectIncrementalV1} from "./🌱️incremental/🟦️.ts";
+import {collectNativeCargoV1,type NativeCargoRunV1} from "./🦀️native/🟦️.ts";
+import {type UnitImagesV1} from "./🧱️units/🟦️.ts";
 import {NATIVE_IMAGE_RELIEF_V1,nativeImagePressureV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
-import {recordFillSampleV1} from "./📈️fill/🟦️.ts";
-import {pruneAdmissionsV1} from "./📖️admissions/🟦️.ts";
-import {retireLocalStaleUnitsV1} from "./🪢️supersession/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {measureNativeImageShardFreeV1,measureNativeImageShardRootV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,nativeImageShardPartitionOfV1,nativeImageShardVolumeFactsV1,readNativeImageShardLedgerV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1.gc,layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🧮️ One measured lane. */
 export type GcLaneV1=Readonly<{id:string;bytes:number;incrementalBytes:number;temporariesBytes?:number;lastUsedMs:number;live:boolean;retained?:boolean;held?:boolean;own?:boolean}>;
-/** 📥️ The measured state of one cache root: `capacityBytes` is the share basis of its parts, `volumeBytes` and `freeBytes` are the image the root lives in, `demandBytes` is what waiting compiles still need freed whatever the water marks say (the headroom they were refused for). */
-export type GcInputV1=Readonly<{capacityBytes:number;volumeBytes:number;freeBytes:number;nowMs:number;lanes:readonly GcLaneV1[];demandBytes?:number}>;
+/** 📥️ The measured state of one cache root: `capacityBytes` is the share basis of its parts, `volumeBytes` and `freeBytes` are the image the root lives in, `demandBytes` is what waiting compiles still need freed whatever the water marks say (the headroom they were refused for), `hostNeedBytes` what the host volume that backs the images lacks to its relief mark (see `hostReliefNeedBytesV1`). */
+export type GcInputV1=Readonly<{capacityBytes:number;volumeBytes:number;freeBytes:number;nowMs:number;lanes:readonly GcLaneV1[];demandBytes?:number;hostNeedBytes?:number}>;
 /** 🚦️ What a command that just looked at the image's free space does about the unit cache. */
 export type GcPressureV1="enough"|"maintain"|"watch"|"launch"|"throttled"|"collect-now";
 /** 📋️ What to remove, nothing else. */
@@ -29,23 +23,38 @@ export type GcPlanV1=Readonly<{removeLanes:string[];removeIncremental:string[]}>
 const newestFirst=<T extends {lastUsedMs:number}>(key:(row:T)=>string)=>(left:T,right:T)=>right.lastUsedMs-left.lastUsedMs||(key(left)<key(right)?-1:key(left)>key(right)?1:0);
 const oldestFirst=<T extends {lastUsedMs:number}>(key:(row:T)=>string)=>(left:T,right:T)=>left.lastUsedMs-right.lastUsedMs||(key(left)<key(right)?-1:key(left)>key(right)?1:0);
 
-/** 📦️ The most the stale-prone build units may hold together: the unit share of the cache capacity. */
-export const unitBudgetBytesV1=(capacityBytes:number,rules:Pick<typeof policy,"unitShare">=policy):number=>Math.floor(capacityBytes*rules.unitShare);
+/** 🚧️ The free bytes below which an image of this size is collected: the share of its high-water mark, raised toward `collectAboveFreeBytes` while keeping the schema's `watchMinimumGapBytes` between the collection floor and the low-water target, so the collection starts above the gate that would refuse a command and no agent ever has to run `repo cache gc` by hand. Pure; the Python oracle of the tests agrees. */
+export function gcCollectBelowFreeBytesV1(volumeBytes:number,rules:Pick<typeof policy,"highWaterShare"|"lowWaterShare"|"collectAboveFreeBytes"|"watchMinimumGapBytes">=policy):number{
+ const share=volumeBytes-Math.floor(volumeBytes*rules.highWaterShare),room=volumeBytes-Math.floor(volumeBytes*rules.lowWaterShare);
+ return Math.max(share,Math.min(rules.collectAboveFreeBytes,room-rules.watchMinimumGapBytes));
+}
 
-/** 🌊️ The bytes a collection must free: nothing at or below the high-water mark of the image, everything above the low-water mark once it is crossed. */
-export function gcNeedBytesV1(volumeBytes:number,freeBytes:number,rules:Pick<typeof policy,"highWaterShare"|"lowWaterShare">=policy):number{
+/** 🌊️ The bytes a collection must free: nothing while the image has at least `gcCollectBelowFreeBytesV1` free, everything above the low-water mark once it is crossed. */
+export function gcNeedBytesV1(volumeBytes:number,freeBytes:number,rules:Pick<typeof policy,"highWaterShare"|"lowWaterShare"|"collectAboveFreeBytes"|"watchMinimumGapBytes">=policy):number{
  const used=Math.max(0,volumeBytes-freeBytes);
- return used>Math.floor(volumeBytes*rules.highWaterShare)?used-Math.floor(volumeBytes*rules.lowWaterShare):0;
+ return freeBytes<gcCollectBelowFreeBytesV1(volumeBytes,rules)?Math.max(0,used-Math.floor(volumeBytes*rules.lowWaterShare)):0;
 }
 
 /** ⚖️ Pure rule: free space at or above the target (the low-water mark) needs only the periodic maintenance (at most once per maintenance interval); between the target and the floor (the high-water mark) the watching background collector is launched at most once per collector interval, so it is already alive when a running compile crosses the floor; below the floor the same collector is launched, and below what one compile must find free the command collects itself before it starts. */
-export function gcPressureV1(input:Readonly<{volumeBytes:number;freeBytes:number;emergencyBytes:number;nowMs:number;lastLaunchMs:number|null}>,rules:Pick<typeof policy,"highWaterShare"|"lowWaterShare"|"collectorIntervalMilliseconds"|"maintenanceIntervalMilliseconds">=policy):GcPressureV1{
+export function gcPressureV1(input:Readonly<{volumeBytes:number;freeBytes:number;emergencyBytes:number;nowMs:number;lastLaunchMs:number|null}>,rules:Pick<typeof policy,"highWaterShare"|"lowWaterShare"|"collectAboveFreeBytes"|"watchMinimumGapBytes"|"collectorIntervalMilliseconds"|"maintenanceIntervalMilliseconds">=policy):GcPressureV1{
  const age=input.lastLaunchMs===null?Infinity:input.nowMs-input.lastLaunchMs;
  const used=input.volumeBytes-input.freeBytes;
  if(used<=Math.floor(input.volumeBytes*rules.lowWaterShare))return age>=rules.maintenanceIntervalMilliseconds?"maintain":"enough";
- if(used<=Math.floor(input.volumeBytes*rules.highWaterShare))return age<rules.collectorIntervalMilliseconds?"throttled":"watch";
+ if(input.freeBytes>=gcCollectBelowFreeBytesV1(input.volumeBytes,rules))return age<rules.collectorIntervalMilliseconds?"throttled":"watch";
  if(input.freeBytes<input.emergencyBytes)return "collect-now";
  return age<rules.collectorIntervalMilliseconds?"throttled":"launch";
+}
+
+/** 🌍️ The bytes a collection must free because the host volume under the cache images is low: nothing at or above the hard host mark, else what lifts it to the hard mark plus the usable floor (the same rule at every collector, the watch included). The images are sparse files on that volume, so a share-based water mark of an image never sees this need. Pure; `Infinity` (no sharded partition) needs nothing. */
+export function hostReliefNeedBytesV1(hostFreeBytes:number):number{
+ const level=nativeImagePressureV1({hostFreeBytes,images:[]}).level;
+ return level==="hard"||level==="critical"?NATIVE_IMAGE_RELIEF_V1.hardHostFreeBytes-hostFreeBytes+NATIVE_IMAGE_RELIEF_V1.floorFreeBytes:0;
+}
+
+/** 🧵️ The lanes a pressure may remove, in removal order: idle lanes (neither live nor held for a restart) oldest first, those not retained before the retained ones. A retained lane that lives in an image of its own (`own`) is a victim only with `allowOwn`: pressure inside its image frees nothing the next build does not need again at once, but a host volume under its relief mark gets the blocks of the whole image back when the lane goes (`allowOwn` is then true). Pure; the Python oracle of the tests agrees. */
+export function laneReliefOrderV1(lanes:readonly GcLaneV1[],allowOwn:boolean):GcLaneV1[]{
+ const idle=[...lanes].sort(oldestFirst(row=>row.id)).filter(row=>!row.live&&!row.held);
+ return[...idle.filter(row=>!row.retained),...idle.filter(row=>row.retained&&(allowOwn||row.own!==true))];
 }
 
 /** 🛑️ Whether compiler output says the image ran out of space: the operating system's own error number, never a translated sentence alone. */
@@ -53,19 +62,20 @@ export function gcOutOfSpaceV1(text:string,patterns:readonly string[]=policy.out
 
 /** 🧹️ Plans the bounded cleanup of one cache root. Pure and deterministic.
  * A retained lane (a product lane of an open release generation, see `laneRetainedV1`) is exempt from the idle age and the lane share and is removed only by free-space pressure, after every other idle lane. A retained lane that lives in an image of its own (`own`) is never removed by pressure at all: its own bytes are what filled that image, deleting them frees nothing the next build of the same lane does not need again at once (it would restart empty and fill the image the same way), so the pressure is answered by the temporaries, incremental sets and units collected before (and by the growth of the image when the lane is next taken).
- * Order: idle lanes; free-space pressure above the high-water mark down to the low-water mark of the image, or the demand of waiting compiles when that is more (incremental directories, then lanes, then objects, oldest first); the lane, incremental and object shares of the capacity. Restart-held lanes are excluded until their hold expires. Live lanes are never touched and count against their share first. */
+ * Order: idle lanes; free-space pressure above the high-water mark down to the low-water mark of the image, or the demand of waiting compiles or the need of the host volume (`hostNeedBytes`, which also makes a retained lane of its own image a victim) when that is more (incremental directories, then lanes, then objects, oldest first); the lane, incremental and object shares of the capacity. Restart-held lanes are excluded until their hold expires. Live lanes are never touched and count against their share first. */
 export function planGcV1(input:GcInputV1,override:Partial<typeof policy>={}):GcPlanV1{
  const rules={...policy,...override},cap=(share:number)=>Math.floor(input.capacityBytes*share);
  const removeLanes=new Set<string>(),removeIncremental=new Set<string>();
- const lanes=[...input.lanes].sort(oldestFirst(row=>row.id)),idle=lanes.filter(row=>!row.live&&!row.held),pressure=[...idle.filter(row=>!row.retained),...idle.filter(row=>row.retained)],whole=pressure.filter(row=>!(row.retained&&row.own===true));
+ const lanes=[...input.lanes].sort(oldestFirst(row=>row.id)),idle=lanes.filter(row=>!row.live&&!row.held),pressure=laneReliefOrderV1(lanes,true),whole=laneReliefOrderV1(lanes,(input.hostNeedBytes??0)>0);
  for(const lane of idle)if(!lane.retained&&input.nowMs-lane.lastUsedMs>rules.laneIdleMilliseconds)removeLanes.add(lane.id);
  const laneBytes=(lane:GcLaneV1)=>removeLanes.has(lane.id)?0:lane.bytes-(removeIncremental.has(lane.id)?lane.incrementalBytes:0);
- let need=Math.max(gcNeedBytesV1(input.volumeBytes,input.freeBytes,rules),input.demandBytes??0);
+ let need=Math.max(gcNeedBytesV1(input.volumeBytes,input.freeBytes,rules),input.demandBytes??0);const hostNeed=input.hostNeedBytes??0;
  const freed=()=>input.lanes.reduce((sum,lane)=>sum+lane.bytes-laneBytes(lane),0);
  if(need>0){
   for(const lane of pressure){if(freed()>=need)break;if(!removeLanes.has(lane.id)&&!removeIncremental.has(lane.id)&&lane.incrementalBytes>0)removeIncremental.add(lane.id);}
   for(const lane of whole){if(freed()>=need)break;removeLanes.add(lane.id);}
  }
+ if(hostNeed>0)for(const lane of whole){if(freed()>=hostNeed)break;removeLanes.add(lane.id);}
  const keepPrefix=<T extends {lastUsedMs:number}>(rows:readonly T[],bytes:(row:T)=>number,budget:number,key:(row:T)=>string):T[]=>{
   const removed:T[]=[];let sum=0,overflow=false;
   for(const row of [...rows].sort(newestFirst(key))){sum+=bytes(row);if(overflow||sum>budget){overflow=true;removed.push(row);}}
@@ -99,12 +109,12 @@ export function worstImageNeedBytesV1(root:string):number{
  try{return Math.max(0,...nativeImageShardLayoutsV1(directory,nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory))).map(layout=>images.needBytes(layout.id)));}catch{return 0;}
 }
 /** 📐️ The capacity the shares of a cache root are taken of: what the caller derived from its home image, and for a root split into shard images (see `🧩️shard`) at least the sum of the declared capacities of all its images. The home image alone (32 GiB, less one workspace) is not the capacity of a root whose lanes and temporaries live in images of their own: judged against it, one lane that legitimately holds half of it is permanent pressure, and every collection evicts the compiled units of the lane that is about to be reused. The pressure of one image is judged by that image (`imageNeedBytes`), what the host can give by the free bytes of the aggregate. */
-export function gcCapacityBytesV1(root:string,capacityBytes:number):number{const shards=measureNativeImageShardRootV1(root);return shards===undefined?capacityBytes:Math.max(capacityBytes,shards.capacityBytes);}
+export function gcCapacityBytesV1(root:string,capacityBytes:number,measureShards:typeof measureNativeImageShardRootV1=measureNativeImageShardRootV1):number{const shards=measureShards(root);return shards===undefined?capacityBytes:Math.max(capacityBytes,shards.capacityBytes);}
 /** 🔭️ The size of the image a cache root lives in and its free bytes. A root whose volume cannot be read is unknown: it is reported as `unmeasured:true` and, so that no collection starts on a guess, counts as empty and as large as its capacity. */
-export function measureVolumeV1(root:string,capacityBytes:number):VolumeFactsV1{
+export function measureVolumeV1(root:string,capacityBytes:number,measureShards:typeof measureNativeImageShardRootV1=measureNativeImageShardRootV1):VolumeFactsV1{
  const space=nativeFreeSpaceSyncV1(root);
  if(space?.totalBytes===undefined)return{volumeBytes:capacityBytes,freeBytes:capacityBytes,unmeasured:true};
- const shards=measureNativeImageShardRootV1(root);
+ const shards=measureShards(root);
  if(shards!==undefined)return{...nativeImageShardVolumeFactsV1(shards,Math.max(capacityBytes,shards.capacityBytes)),imageNeedBytes:worstImageNeedBytesV1(root)};
  return{volumeBytes:Math.max(1,space.totalBytes),freeBytes:Math.min(space.totalBytes,space.availableBytes)};
 }
@@ -135,108 +145,20 @@ export async function applyGcYieldingV1(root:string,plan:GcPlanV1,nowMs:number,o
  return{lanes,incremental};
 }
 
-/** 🌱️ What a collection removed: lanes, lane incremental sets, the incremental sessions of the build and target directories, the stale build units and the cache entries that are stale against the synchronized tree. */
-export type GcAppliedV1={lanes:number;incremental:number;sessions:number;units:number;targets?:number;retired?:number;temporaries?:number;temporariesBytes?:number};
-
-/** 🚰️ Collects once at a time: a second collector finds the claim taken and reports `running` instead of racing the first. Under need the compiler temporaries of every lane go first (garbage no compiler reads, no rebuild cost; while space is plentiful only the files untouched for the stale age go, debuggers read the younger ones), then the incremental sessions of every build, target and lane directory of the image go first (lock-aware, least recently used first, they regrow within hours), then lanes and objects are planned on what the image looks like afterwards. `demandBytes` is what waiting compiles need freed beyond the water marks: it raises the need of every stage, and the stages stop as soon as it is met. */
-export async function collectGarbageSingleFlightV1(root:string,capacityBytes:number,options:Readonly<{signal?:AbortSignal;progress?:(done:number,total:number)=>void;nowMs?:number;report?:IncrementalReportV1;volume?:(root:string,capacityBytes:number)=>VolumeFactsV1;demandBytes?:number}>={}):Promise<{running:true}|{running:false;plan:GcPlanV1;applied:GcAppliedV1}>{
- const measure=options.volume??measureVolumeV1,claim=tryClaimWithBallastV1(join(root,layout.locks),policy.collectorClaim);if(!claim)return{running:true};
- try{
-  capacityBytes=gcCapacityBytesV1(root,capacityBytes);
-  const nowMs=options.nowMs??Date.now(),demand=Math.max(0,options.demandBytes??0),start=measure(root,capacityBytes),images=measureUnitImagesV1(root);let sessions=0,units=0,targets=0,retired=0,temporaries=0,temporariesBytes=0;
-  if(basename(root)==="u")retired=await retireLocalStaleUnitsV1(root,nowMs,options.signal);
-  if(basename(root)==="u")pruneSpillObjectsV1(root,{nowMs});
-  if(basename(root)==="u"){
-   const before=start,need=Math.max(gcNeedBytesV1(before.volumeBytes,before.freeBytes),before.imageNeedBytes??0,demand);
-   const swept=await collectTemporariesV1(root,{dryRun:false,pressure:need>0,needBytes:()=>need,satisfied:()=>measure(root,capacityBytes).freeBytes-before.freeBytes>=need,signal:options.signal,progress:options.progress,report:options.report});temporaries=swept.removedFiles;temporariesBytes=swept.freedBytes;
-   const result=await collectIncrementalV1(dirname(root),{dryRun:false,volumeBytes:before.volumeBytes,needBytes:()=>Math.max(0,need-Math.max(0,measure(root,capacityBytes).freeBytes-before.freeBytes)),satisfied:()=>need>0&&measure(root,capacityBytes).freeBytes-before.freeBytes>=need,nowMs,signal:options.signal,report:options.report});
-   sessions=result.removed.length;
-   const middle=measure(root,capacityBytes),remaining=Math.max(gcNeedBytesV1(middle.volumeBytes,middle.freeBytes),middle.imageNeedBytes??0,demand-(middle.freeBytes-before.freeBytes)),stamp=join(root,policy.unitStamp);let last=0;try{last=statSync(stamp).mtimeMs;}catch{}
-   if(remaining>0||nowMs-last>=policy.unitIntervalMilliseconds){
-    writeFileSync(stamp,String(nowMs));
-    const result=await collectUnitsV1(dirname(root),{dryRun:false,needBytes:()=>remaining,budgetBytes:unitBudgetBytesV1(capacityBytes),satisfied:()=>remaining>0&&measure(root,capacityBytes).freeBytes-middle.freeBytes>=remaining,...images===undefined?{}:{images},nowMs,signal:options.signal,report:options.report}),after=measure(root,capacityBytes);
-    units=result.removed.length;recordFillSampleV1(root,{atMs:nowMs,freeBytes:after.freeBytes,volumeBytes:after.volumeBytes,profiles:result.profiles});
-   }
-   const settled=measure(root,capacityBytes),stillNeeded=Math.max(gcNeedBytesV1(settled.volumeBytes,settled.freeBytes),settled.imageNeedBytes??0,demand-(settled.freeBytes-before.freeBytes));
-   if(stillNeeded>0)targets=(await collectStaleTargetsV1(dirname(root),{dryRun:false,needBytes:()=>stillNeeded,satisfied:()=>measure(root,capacityBytes).freeBytes-settled.freeBytes>=stillNeeded,signal:options.signal,report:options.report})).removed.length;
-  }
-  const measured=measureGcV1(root,capacityBytes,nowMs,measure),plan=planGcV1({...measured,demandBytes:Math.max(0,demand-(measured.freeBytes-start.freeBytes))}),applied={...await applyGcYieldingV1(root,plan,nowMs,options),sessions,units,targets,retired,temporaries,temporariesBytes};recordEvictionV1(root,{sessions,units,retired});
-  await pruneAdmissionsV1(root,nowMs,{retentionMs:policy.admissionRetentionMilliseconds,temporaryMs:policy.admissionTemporaryMilliseconds,maximumBytes:Math.floor(capacityBytes*policy.admissionShare)},options.signal);
-  return{running:false,plan,applied};
- }finally{claim.release();ensureBallastV1(root);}
-}
+/** 🌱️ What a collection removed: lanes, lane incremental sets, the incremental sessions of the build and target directories, the bytes the native Cargo collection freed (compiler temporaries, stale unit hashes, budget units) and the cache entries that are stale against the synchronized tree. */
+export type GcAppliedV1={lanes:number;incremental:number;sessions:number;nativeBytes:number;retired?:number};
 
 /** 🌍️ The free bytes of the host volume that backs the images of a cache root (the partition directory next to the home image), unbounded (`Infinity`) for a root that is not in a sharded partition. */
 export function hostFreeBytesOfRootV1(root:string):number{
  const partition=nativeImageShardPartitionOfV1(root);if(partition===undefined)return Infinity;return nativeFreeSpaceSyncV1(partition)?.availableBytes??Infinity;
 }
 
-/** 👁️ How a watch ended: another watcher owns the cache root, or this one saw the image quiet for the quiet period, ran out of its lifetime, or kept collecting without freeing anything. */
-export type GcWatchV1=Readonly<{state:"running"}|{state:"done";reason:"quiet"|"expired"|"stalled"|"cancelled";rounds:number;collections:number;freedBytes:number}>;
-
-/** ⌚️ Keeps the unit cache relieved while compiles run: one watcher per cache root (its claim), sensing the image every `watchSenseMilliseconds` (one cheap free-space read, so a burst of compiles is seen within a second, not within a collection interval) and recording a fill sample every `watchPollMilliseconds`; below the floor it collects (the same single-flight collection as the one-shot collector) at once, and after a collection that freed nothing (running compilers hold the space) retries only after `watchPollMilliseconds`, so a stuck image costs a scan per poll, not per second; between floor and target it maintains (the share-bounded collection) once at its start and then every maintenance interval, at or above the target for the quiet period it ends; it also ends after its maximum lifetime and after `watchStalledRounds` collections in a row that freed nothing, which the next compile launch restarts. Never throws except for cancellation. */
-export async function watchUnitCachePressureV1(root:string,capacityBytes:number,options:Readonly<{signal?:AbortSignal;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;measure?:typeof measureVolumeV1;collect?:typeof collectGarbageSingleFlightV1;host?:()=>number;shrink?:()=>Promise<unknown>;profiles?:()=>Promise<Readonly<Record<string,number>>>;report?:IncrementalReportV1}>={}):Promise<GcWatchV1>{
- const claim=tryClaimWithBallastV1(join(root,layout.locks),policy.watchClaim);if(!claim)return{state:"running"};
- capacityBytes=gcCapacityBytesV1(root,capacityBytes);
- const now=options.now??Date.now,sleep=options.sleep??((milliseconds:number,signal?:AbortSignal)=>sleepUnlessAborted(milliseconds,signal).then(()=>signal?.throwIfAborted())),measure=options.measure??measureVolumeV1,collect=options.collect??collectGarbageSingleFlightV1,started=now();
- const scan=options.profiles??(async()=>{const store=dirname(root),totals:Record<string,number>={};for(const unit of await measureUnitsV1(unitProfilesV1(store),{nowMs:now(),busy:()=>true,signal:options.signal}))totals[dirname(dirname(dirname(unit.path))).slice(store.length+1)]=(totals[dirname(dirname(dirname(unit.path))).slice(store.length+1)]??0)+unit.bytes;return totals;});
- const host=options.host??(()=>hostFreeBytesOfRootV1(root));let shrunk=-Infinity,rounds=0,collections=0,freedBytes=0,idle=0,quietSince:number|null=null,scanned=-Infinity,sampled=-Infinity,maintained=-Infinity,retryAt=-Infinity;
- try{
-  for(;;){
-   options.signal?.throwIfAborted();rounds++;
-   const before=measure(root,capacityBytes),at=now(),sampling=at-sampled>=policy.watchPollMilliseconds,due=sampling&&at-scanned>=policy.watchScanMilliseconds,profiles=due?await scan().catch(()=>undefined):undefined;
-   if(sampling){sampled=at;if(due)scanned=at;recordFillSampleV1(root,{atMs:at,freeBytes:before.freeBytes,volumeBytes:before.volumeBytes,...profiles?{profiles}:{}});}
-   const hostFree=host(),pressure=nativeImagePressureV1({hostFreeBytes:hostFree,images:[]}),hostNeed=pressure.level==="hard"||pressure.level==="critical"?NATIVE_IMAGE_RELIEF_V1.hardHostFreeBytes-hostFree+NATIVE_IMAGE_RELIEF_V1.floorFreeBytes:0;
-   if(pressure.level!=="none"&&at-shrunk>=policy.watchPollMilliseconds){shrunk=at;if(pressure.level==="critical")releaseBallastV1(root);await options.shrink?.().catch(()=>undefined);}
-   const need=Math.max(gcNeedBytesV1(before.volumeBytes,before.freeBytes),before.imageNeedBytes??0,hostNeed),target=before.volumeBytes-Math.floor(before.volumeBytes*policy.lowWaterShare);
-   if(need>0){
-    quietSince=null;
-    if(at>=retryAt){
-     const result=await collect(root,capacityBytes,{nowMs:at,signal:options.signal,report:options.report});collections++;
-     const after=measure(root,capacityBytes),gained=Math.max(0,after.freeBytes-before.freeBytes);
-      const removed=result.running?0:result.applied.lanes+result.applied.incremental+result.applied.sessions+result.applied.units+(result.applied.temporaries??0)+(result.applied.targets??0)+(result.applied.retired??0);
-      freedBytes+=gained;idle=gained>0||removed>0?0:idle+1;
-     if(idle>=policy.watchStalledRounds)return{state:"done",reason:"stalled",rounds,collections,freedBytes};
-     retryAt=idle===0?at:now()+policy.watchPollMilliseconds;
-    }
-   }else if(before.freeBytes>=target){
-    idle=0;if(sampling)ensureBallastV1(root);quietSince??=at;if(at-quietSince>=policy.watchQuietMilliseconds)return{state:"done",reason:"quiet",rounds,collections,freedBytes};
-   }else{
-    idle=0;quietSince=null;
-    if(at-maintained>=policy.maintenanceIntervalMilliseconds){maintained=at;await collect(root,capacityBytes,{nowMs:at,signal:options.signal,report:options.report});collections++;}
-   }
-   if(now()-started>=policy.watchMaximumMilliseconds)return{state:"done",reason:"expired",rounds,collections,freedBytes};
-   await sleep(policy.watchSenseMilliseconds,options.signal);
-  }
- }catch(error){if(options.signal?.aborted)return{state:"done",reason:"cancelled",rounds,collections,freedBytes};throw error;}
- finally{claim.release();}
-}
-
-/** 🛟️ Frees at least `needBytes` of the image before a build's storage reservation would refuse: compiler temporaries first, then incremental sessions, then stale build units, both lock-aware and least recently used first, one collector at a time (a second caller returns 0 and measures again). Returns the bytes the image gained. */
-export async function reclaimUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;report?:IncrementalReportV1;capacityBytes?:number}>={}):Promise<number>{
- const root=join(store,"u"),claim=tryClaimWithBallastV1(join(root,layout.locks),policy.collectorClaim);if(!claim)return 0;
- try{
-  pruneSpillObjectsV1(root);
-  const before=measureVolumeV1(store,1),gained=()=>Math.max(0,measureVolumeV1(store,1).freeBytes-before.freeBytes);
-  const temporaries=await collectTemporariesV1(root,{dryRun:false,needBytes:()=>needBytes,satisfied:()=>gained()>=needBytes,signal:options.signal,report:options.report});
-  if(temporaries.removedFiles===0||gained()<needBytes)await collectIncrementalV1(store,{dryRun:false,volumeBytes:before.volumeBytes,needBytes:()=>Math.max(0,needBytes-gained()),satisfied:()=>gained()>=needBytes,signal:options.signal,report:options.report});
-  const middle=measureVolumeV1(store,1).freeBytes-before.freeBytes;
-  if(middle<needBytes||options.capacityBytes!==undefined)await collectUnitsV1(store,{dryRun:false,needBytes:()=>Math.max(0,needBytes-middle),budgetBytes:options.capacityBytes===undefined?undefined:unitBudgetBytesV1(options.capacityBytes),satisfied:()=>measureVolumeV1(store,1).freeBytes-before.freeBytes>=needBytes,signal:options.signal,report:options.report});
-  const settled=Math.max(0,measureVolumeV1(store,1).freeBytes-before.freeBytes);
-  if(settled<needBytes)await collectStaleTargetsV1(store,{dryRun:false,needBytes:()=>Math.max(0,needBytes-settled),satisfied:()=>gained()>=needBytes,signal:options.signal,report:options.report});
-  return Math.max(0,measureVolumeV1(store,1).freeBytes-before.freeBytes);
- }finally{claim.release();}
-}
-
-/** 🔮️ What `reclaimUnitStorageV1` would free for `needBytes`, without removing, claiming or pruning anything: the same four stages in the same order (compiler temporaries, incremental sessions, stale build units, stale targets), each as a dry run asked for what the stages before it left over, the bytes they would free added up. An estimate, not a promise: a unit that becomes held or a session that goes live meanwhile stays.
- * @see ./🧱️units/🧪️tests/🟦️.ts */
-export async function estimateUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;capacityBytes?:number}>={}):Promise<number>{
- const root=join(store,"u"),before=measureVolumeV1(store,1);
- let total=0;const left=()=>Math.max(0,needBytes-total);
- const temporaries=await collectTemporariesV1(root,{dryRun:true,needBytes:()=>needBytes,satisfied:()=>false,signal:options.signal});total+=temporaries.freedBytes;
- if(temporaries.removedFiles===0||left()>0)total+=(await collectIncrementalV1(store,{dryRun:true,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
- if(left()>0||options.capacityBytes!==undefined)total+=(await collectUnitsV1(store,{dryRun:true,needBytes:left,budgetBytes:options.capacityBytes===undefined?undefined:unitBudgetBytesV1(options.capacityBytes),satisfied:()=>left()===0,signal:options.signal})).freedBytes;
- if(left()>0)total+=(await collectStaleTargetsV1(store,{dryRun:true,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
+/** 🔮️ What `reclaimUnitStorageNativeV1` would free for `needBytes`, without removing, claiming or pruning anything: the same stages in the same order (the native Cargo collection, incremental sessions), each as a dry run asked for what the stages before it left over, the bytes they would free added up. An estimate, not a promise: a unit that becomes held or a session that goes live meanwhile stays.
+ * @see ./🦀️native/🟦️.ts */
+export async function estimateUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;native?:NativeCargoRunV1}>={}):Promise<number>{
+ const before=measureVolumeV1(store,1);
+ let total=await collectNativeCargoV1(store,{dryRun:true,needBytes,signal:options.signal,run:options.native});const left=()=>Math.max(0,needBytes-total);
+ if(left()>0)total+=(await collectIncrementalV1(store,{dryRun:true,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
  return total;
 }
 

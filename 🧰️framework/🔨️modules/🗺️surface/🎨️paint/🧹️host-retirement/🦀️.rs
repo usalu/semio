@@ -9,8 +9,9 @@ use super::*;
  * holding hundreds of megabytes of paint buffers never frees them inside one frame turn. */
 pub struct RasterHostRetirement {
     pub(super) layers: Vec<LayerNode>,
-    pub(super) stack: Vec<RasterStackLayer>,
+    pub(super) stack: Arc<Vec<RasterStackLayer>>,
     pub(super) composite: compositing::RetainedComposite,
+    uploads: image_upload::UploadQueue,
     pub(super) paint: HashMap<String, Arc<semio_framework_pixels::RasterImage>>,
     pub(super) active_utility: String,
     pub(super) hovered_id: Option<String>,
@@ -27,6 +28,9 @@ impl RasterHostRetirement {
             viewport: _,
             document: RasterDocument { layers,stack },
             composite,
+            uploads,
+            upload_error: _,
+            document_json: _,
             buffers: RasterLayerBuffers { paint },
             active_utility,
             brush_size: _,
@@ -47,7 +51,7 @@ impl RasterHostRetirement {
             checkerboard_light_cell: _,
             checkerboard_dark_cell: _,
         } = host;
-        Self { layers,stack,composite,paint,active_utility,hovered_id,selected_ids,paint_gesture,paint_edit,released:false }
+        Self { layers,stack,composite,uploads,paint,active_utility,hovered_id,selected_ids,paint_gesture,paint_edit,released:false }
     }
 
     fn close_layer_step(&mut self) -> bool {
@@ -69,7 +73,8 @@ impl RasterHostRetirement {
             return true;
         }
         if !self.composite.close_step(){return false;}
-        if let Some(layer)=self.stack.pop(){if let RasterStackContent::Group(children)=layer.content{self.stack.extend(children);}return false;}
+        if !self.uploads.close_step(){return false;}
+        if let Some(layer)=Arc::make_mut(&mut self.stack).pop(){if let RasterStackContent::Group(children)=layer.content{Arc::make_mut(&mut self.stack).extend(children);}return false;}
         if !self.close_layer_step() || !Self::close_map_step(&mut self.paint) || self.selected_ids.pop().is_some() {
             return false;
         }
@@ -83,7 +88,7 @@ impl RasterHostRetirement {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.released && self.layers.is_empty() && self.stack.is_empty() && self.paint.is_empty() && self.selected_ids.is_empty() && self.active_utility.is_empty() && self.hovered_id.is_none() && self.paint_gesture.is_none() && self.paint_edit.is_none()
+        self.released && self.uploads.is_empty() && self.layers.is_empty() && self.stack.is_empty() && self.paint.is_empty() && self.selected_ids.is_empty() && self.active_utility.is_empty() && self.hovered_id.is_none() && self.paint_gesture.is_none() && self.paint_edit.is_none()
     }
 }
 

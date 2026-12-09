@@ -28,7 +28,7 @@ test("a failure thrown through a tracked operation closes the process for every 
 test("an absent published artifact never closes the process, any other thrown failure does",async()=>{
  for(const row of fixture.rows){
   await api.withScriptProcessEnvelope(envelope("fixture:"+row.id),async original=>{
-   const first=api.createIssuedResourceControlV1(original,"fixture:first",0),failure=row.closes?Object.assign(Error("vanished"),{code:row.failure}):new api.PublishedArtifactAbsentV1("absent");
+   const first=api.createIssuedResourceControlV1(original,"fixture:first",0),failure=row.closes?Object.assign(Error("vanished"),{code:row.failure}):row.failure==="CallerAnswer"?new api.CallerAnswerV1("answered"):new api.PublishedArtifactAbsentV1("absent");
    await expect(api.withIssuedResourceOperationV1(first,async()=>{throw failure;})).rejects.toBe(failure);
    let later:unknown;try{api.createIssuedResourceControlV1(original,"fixture:later",0);}catch(error){later=error;}
    expect(later!==undefined).toBe(row.closes);

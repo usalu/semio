@@ -1048,11 +1048,12 @@
       ]
     },
     "GestureHostEvent": {
-      "description": "A host fact that may end a window's open gesture: the window lost focus or its pointer capture, its utility switched, it is closing, a history edit froze the document, or a remote edit moved the base.",
+      "description": "A host fact that may end a window's open gesture: the window lost focus or its pointer capture, its utility switched, the app tool switched, it is closing, a history edit froze the document, or a remote edit moved the base.",
       "enum": [
         "blur",
         "captureLost",
         "utilityChanged",
+        "toolChanged",
         "retiring",
         "timeTravelFrozen",
         "baseMoved"

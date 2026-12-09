@@ -1,0 +1,5 @@
+{
+  "missingGreeting": { "code": "hello_required", "otherBuildServed": true },
+  "foreignProtocol": { "code": "protocol", "disconnected": true },
+  "unreadable": { "code": "decode" }
+}

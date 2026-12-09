@@ -4,7 +4,7 @@
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🌀️daemon/🔣️.json
 
 use super::agent_jobs;
-use dashboard_fleet::{Request as FleetRequest, Snapshot as FleetSnapshot};
+use dashboard_fleet::{Request as FleetRequest, Snapshot as FleetSnapshot, StatusView};
 use dashboard_launch::{Launch, LaunchProcess, Ready, Stop, TaskLabel};
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
@@ -121,6 +121,7 @@ pub enum ServerMsg {
     Error { message: String, #[serde(default, skip_serializing_if = "Option::is_none")] code: Option<ErrorCode>, #[serde(default, skip_serializing_if = "Option::is_none")] session_id: Option<String> },
     Pong {},
     Fleet { snapshot: Box<FleetSnapshot> },
+    FleetStatus { status: Box<StatusView> },
     AgentJobs { workspace: String, jobs: Vec<agent_jobs::Observed> },
     Shutdown {},
 }

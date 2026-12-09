@@ -1,4 +1,5 @@
 import {spawnSync} from "node:child_process";
+import {createRequire} from "node:module";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 📐️ The tolerances of a process identity; the schema file is the single source.
@@ -16,6 +17,26 @@ export function parsePosixProcessStartV1(text) {
   return month < 0 ? null : Date.UTC(Number(found[6]), month, Number(found[2]), Number(found[3]), Number(found[4]), Number(found[5]));
 }
 
+let darwinProcessInfo;
+/** 🍎️ The creation time of a live process read from the kernel in microseconds of work (`proc_pidinfo(PROC_PIDTBSDINFO)` through the runtime's FFI, whole seconds like `ps -o lstart=`), `undefined` when this is not macOS under Bun or the kernel does not name the process (another user's, gone): the caller then asks the process table. A spawned `ps` is a process launch that a busy host can hold for seconds, and the unit cache pays one in every unit before it starts.
+ * @see https://developer.apple.com/documentation/kernel/proc_bsdinfo */
+export function readDarwinProcessStartV1(pid, platform = process.platform) {
+  if (platform !== "darwin" || process.platform !== "darwin" || !process.versions.bun) return undefined;
+  if (darwinProcessInfo === undefined) {
+    try {
+      const {dlopen, FFIType, ptr} = createRequire(import.meta.url)("bun:ffi");
+      const lib = dlopen("libproc.dylib", {proc_pidinfo: {args: [FFIType.i32, FFIType.i32, FFIType.u64, FFIType.ptr, FFIType.i32], returns: FFIType.i32}});
+      darwinProcessInfo = (target) => {
+        const buffer = new Uint8Array(136);
+        if (lib.symbols.proc_pidinfo(target, 3, 0n, ptr(buffer), 136) !== 136) return undefined;
+        const seconds = Number(new DataView(buffer.buffer).getBigUint64(120, true));
+        return seconds > 0 ? seconds * 1000 : undefined;
+      };
+    } catch { darwinProcessInfo = null; }
+  }
+  try { return darwinProcessInfo?.(pid); } catch { return undefined; }
+}
+
 /** 🕰️ Reads the creation time of one process from the operating system (plain-JavaScript twin of `readProcessStartV1`). */
 export function readProcessStartV1(pid, platform = process.platform) {
   const id = Math.trunc(pid);
@@ -30,6 +51,8 @@ export function readProcessStartV1(pid, platform = process.platform) {
       const value = Number(text);
       return Number.isFinite(value) && value > 0 ? value : "unknown";
     }
+    const native = readDarwinProcessStartV1(id, platform);
+    if (native !== undefined) return native;
     const run = spawnSync("ps", ["-p", String(id), "-o", POSIX_COLUMNS], {encoding: "utf8", timeout, env: {...process.env, LC_ALL: "C", TZ: "UTC0"}});
     if (run.error !== undefined || run.status === null) return "unknown";
     const row = String(run.stdout).split("\n").map(parsePosixProcessStartV1).find(value => value !== null);

@@ -210,6 +210,7 @@ export function healthFormatV1(section:HealthSectionV1|undefined,language:"en"|"
  if(section===undefined)return [healthTextV1(language,"section.none")];
  const text=(key:Parameters<typeof healthTextV1>[1],values:Record<string,string|number>={})=>healthTextV1(language,key,values);
  const lines=[text("section.head",{revision:section.revision.id,age:age(Math.max(0,Math.round((section.atMs-section.revision.atMs)/1000))),broken:section.counts.broken,blocked:section.counts.blocked,ok:section.counts.ok,crates:section.counts.ok+section.counts.broken+section.counts.blocked,done:section.jobs.done,planned:section.jobs.planned,origins:section.origins.length,partial:section.complete?"":text("section.partial")})];
+ if(section.jobs.failed>0)lines.push(text("section.failed",{failed:section.jobs.failed,planned:section.jobs.planned,done:section.jobs.done}));
  for(const origin of section.origins)if(origin.revision!==section.revision.id)lines.push(text("section.behind",{origin:origin.origin,revision:origin.revision,age:age(origin.ageSeconds)}));
  for(const row of section.rows.slice(0,limit)){
   const error=row.firstError,where=error?.file===undefined?"-":error.file+(error.line===undefined?"":":"+error.line);

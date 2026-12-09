@@ -1,0 +1,12 @@
+{
+  "source": "https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information",
+  "jobLayout": {"size": 144, "limitFlagsOffset": 16, "ioCountersOffset": 64, "processMemoryLimitOffset": 112},
+  "renameErrors": [
+    {"errno": 5, "name": "ERROR_ACCESS_DENIED", "windowsTransient": true},
+    {"errno": 32, "name": "ERROR_SHARING_VIOLATION", "windowsTransient": true},
+    {"errno": 2, "name": "ERROR_FILE_NOT_FOUND", "windowsTransient": false},
+    {"errno": 3, "name": "ERROR_PATH_NOT_FOUND", "windowsTransient": false},
+    {"errno": 183, "name": "ERROR_ALREADY_EXISTS", "windowsTransient": false}
+  ],
+  "pipe": {"busyWaitMinimumMs": 200, "busyWaitNominalMs": 250}
+}

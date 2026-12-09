@@ -1,0 +1,1845 @@
+{
+ "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation. 16 GB host, one running grant of 1750 MB without a learned duration: with a spare of 2364 to 3800 MB the head (4096 MB) is reachable by draining yet no later request is spared by the far-head yield (reachable minus the head is below one request): the spare is the room the gate measures (the live queue of 2026-12-09 had 2364 MB spare). Requests are 1549 MB cargo-like commands.",
+ "policy": {
+  "marginBasisPoints": 5000,
+  "allowanceMilliseconds": 600000,
+  "assumedMilliseconds": 300000,
+  "freezeMilliseconds": 900000,
+  "bypassMilliseconds": 30000,
+  "headOfLineMilliseconds": 60000
+ },
+ "totalMegabytes": 16384,
+ "grants": [
+  1750
+ ],
+ "cases": [
+  {
+   "name": "the live queue: 2364 MB spare, a 4096 MB head that waited 567 s, three 1549 MB cargo requests without a learned duration: exactly one runs ahead",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "with 3800 MB spare two cargo requests run ahead of the head",
+   "spareMegabytes": 3800,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "the head runs when it fits and the others wait for what is left",
+   "spareMegabytes": 4300,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "a head that waited the freeze bound drains: nothing runs ahead",
+   "spareMegabytes": 3800,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "one second before the freeze two still run ahead",
+   "spareMegabytes": 3800,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "well past the freeze nothing runs ahead",
+   "spareMegabytes": 3800,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "a young head does not hold the line yet: everything that fits runs",
+   "spareMegabytes": 3800,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "a learned duration of 400 s stretched by the margin is exactly the allowance and runs ahead",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 400
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 400
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 400
+    }
+   ]
+  },
+  {
+   "name": "a learned duration of 401 s exceeds the allowance and waits",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "a learned duration of 700 s waits",
+   "spareMegabytes": 3800,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 700
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 700
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 700
+    }
+   ]
+  },
+  {
+   "name": "a short learned duration runs ahead",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 30
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 30
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 30
+    }
+   ]
+  },
+  {
+   "name": "mixed: the long one waits, the short one behind it runs",
+   "spareMegabytes": 3800,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 700
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 60
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 10 s expected None",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 10 s expected 300",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 10 s expected 401",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 61 s expected None",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 61,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 61 s expected 300",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 61,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 61 s expected 401",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 61,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 120 s expected None",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 120,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 120 s expected 300",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 120,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 120 s expected 401",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 120,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 300 s expected None",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 300,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 300 s expected 300",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 300,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 300 s expected 401",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 300,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 567 s expected None",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 567 s expected 300",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 567 s expected 401",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 899 s expected None",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 899 s expected 300",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 899 s expected 401",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 900 s expected None",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 900 s expected 300",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 900 s expected 401",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 901 s expected None",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 901,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 901 s expected 300",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 901,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 901 s expected 401",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 901,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 1200 s expected None",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 1200 s expected 300",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2364 waited 1200 s expected 401",
+   "spareMegabytes": 2364,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 10 s expected None",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 10 s expected 300",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 10 s expected 401",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 61 s expected None",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 61,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 61 s expected 300",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 61,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 61 s expected 401",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 61,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 120 s expected None",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 120,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 120 s expected 300",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 120,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 120 s expected 401",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 120,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 300 s expected None",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 300,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 300 s expected 300",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 300,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 300 s expected 401",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 300,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 567 s expected None",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 567 s expected 300",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 567 s expected 401",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 899 s expected None",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 899 s expected 300",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 899 s expected 401",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 900 s expected None",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 900 s expected 300",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 900 s expected 401",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 901 s expected None",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 901,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 901 s expected 300",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 901,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 901 s expected 401",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 901,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 1200 s expected None",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 1200 s expected 300",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 2800 waited 1200 s expected 401",
+   "spareMegabytes": 2800,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 10 s expected None",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 10 s expected 300",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 10 s expected 401",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 10,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 61 s expected None",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 61,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 61 s expected 300",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 61,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 61 s expected 401",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 61,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 120 s expected None",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 120,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 120 s expected 300",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 120,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 120 s expected 401",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 120,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 300 s expected None",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 300,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 300 s expected 300",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 300,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 300 s expected 401",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 300,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 567 s expected None",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 567 s expected 300",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 567 s expected 401",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 567,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 899 s expected None",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 899 s expected 300",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 899 s expected 401",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 899,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 900 s expected None",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 900 s expected 300",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 900 s expected 401",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 900,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 901 s expected None",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 901,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 901 s expected 300",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 901,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 901 s expected 401",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 901,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 1200 s expected None",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    },
+    {
+     "megabytes": 1549
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 1200 s expected 300",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 300
+    }
+   ]
+  },
+  {
+   "name": "sweep spare 3300 waited 1200 s expected 401",
+   "spareMegabytes": 3300,
+   "headWaitedSeconds": 1200,
+   "headMegabytes": 4096,
+   "stream": [
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    },
+    {
+     "megabytes": 1549,
+     "expectedSeconds": 401
+    }
+   ]
+  }
+ ],
+ "availableBySpare": {
+  "2364": 4412,
+  "2800": 4848,
+  "3300": 5348,
+  "3800": 5848,
+  "4300": 6348
+ },
+ "asObserved": {
+  "_comment": "The queue as it was first built from the live observation of 2026-12-09 (spare 2364 MB, 4096 MB head that waited 567 s, three 1549 MB cargo requests, running grants of 2048, 1549 and 1845 MB that carry no duration). Its running grants release 5442 MB, so the head is reachable (7806 MB) with 3710 MB to spare after it: the far-head yield (`farHeadBasisPoints`, `farHeadMilliseconds`) lets a later request run once the head waited past 300 s while the drain still covers head and request. That yield, not the allowance, admits the one request ahead, identically with and without the allowance fields; the live queue that stalled had less drain beyond its head. Expectations come from the Python oracle (`run_observed`) per policy: the shipped policy (allowance) and the classic one (without the allowance fields).",
+  "grants": [
+   2048,
+   1549,
+   1845
+  ],
+  "cases": [
+   {
+    "name": "as observed: 2364 MB spare, head waited 567 s: the far-head yield admits exactly one request, with or without the allowance",
+    "spareMegabytes": 2364,
+    "availableMegabytes": 4412,
+    "headWaitedSeconds": 567,
+    "headMegabytes": 4096,
+    "stream": [
+     {
+      "megabytes": 1549
+     },
+     {
+      "megabytes": 1549
+     },
+     {
+      "megabytes": 1549
+     }
+    ]
+   },
+   {
+    "name": "as observed: 3952 MB spare, a near head (spare over 75 percent of it): the far-head yield does not apply, so the classic policy holds the line, and the allowance admits two requests ahead",
+    "spareMegabytes": 3952,
+    "availableMegabytes": 6000,
+    "headWaitedSeconds": 567,
+    "headMegabytes": 4096,
+    "stream": [
+     {
+      "megabytes": 1549
+     },
+     {
+      "megabytes": 1549
+     },
+     {
+      "megabytes": 1549
+     }
+    ]
+   },
+   {
+    "name": "as observed: head waited 200 s: the classic policy holds the line before the far-head yield, the allowance already admits one request",
+    "spareMegabytes": 2364,
+    "availableMegabytes": 4412,
+    "headWaitedSeconds": 200,
+    "headMegabytes": 4096,
+    "stream": [
+     {
+      "megabytes": 1549
+     },
+     {
+      "megabytes": 1549
+     },
+     {
+      "megabytes": 1549
+     }
+    ]
+   }
+  ]
+ }
+}

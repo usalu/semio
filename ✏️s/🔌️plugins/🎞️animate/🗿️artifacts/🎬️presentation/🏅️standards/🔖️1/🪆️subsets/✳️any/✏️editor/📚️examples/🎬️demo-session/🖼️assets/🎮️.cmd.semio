@@ -1,2 +1,11 @@
 semio animate.presentation.cmd v1
+# Demo session: load the demo deck, seed a two-by-three tile grid and add one more tile
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  seedGrid rows=2 columns=3
+  addTile
+]
+actor=example
+started="0"

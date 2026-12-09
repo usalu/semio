@@ -1,7 +1,5 @@
 /** 🧾️ The input witness: the publisher's digest of captured rows agrees with the TypeScript reference over the bytes and with Python's hashlib, and real Bazel proves what it is for: a large source set enters a test as one input, an edit reruns the test exactly when content changed, and a generated test with shards and the real test protocol runs end to end. */
 import { test, expect } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

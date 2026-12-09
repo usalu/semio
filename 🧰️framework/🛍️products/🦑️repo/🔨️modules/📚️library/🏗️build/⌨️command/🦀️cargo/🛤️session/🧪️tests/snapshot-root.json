@@ -1,0 +1,11 @@
+[
+  {"name": "a snapshot manifest given separately resolves against the snapshot cwd", "root": "/live", "cwd": "/snap/a1", "words": ["build", "--manifest-path", "scheduler/Cargo.toml"], "overlay": "/snap/a1", "manifest": "/snap/a1/scheduler/Cargo.toml", "source": "/snap/a1"},
+  {"name": "the equals form is read the same way", "root": "/live", "cwd": "/snap/a1", "words": ["build", "--manifest-path=scheduler/Cargo.toml"], "overlay": "/snap/a1", "manifest": "/snap/a1/scheduler/Cargo.toml", "source": "/snap/a1"},
+  {"name": "a manifest after the delimiter belongs to the program and is ignored", "root": "/live", "cwd": "/live", "words": ["test", "--", "--manifest-path", "x/Cargo.toml"], "overlay": null, "manifest": "/live/Cargo.toml", "source": "/live"},
+  {"name": "no manifest option means the Cargo.toml of the cwd", "root": "/live", "cwd": "/live/pkg", "words": ["check"], "overlay": null, "manifest": "/live/pkg/Cargo.toml", "source": "/live"},
+  {"name": "an invocation of the live root itself is not rebased", "root": "/live", "cwd": "/live", "words": ["metadata"], "overlay": "/snap/a1", "manifest": "/live/Cargo.toml", "source": "/live"},
+  {"name": "a live manifest stays live although an overlay is set", "root": "/live", "cwd": "/live", "words": ["build", "--manifest-path", "scheduler/Cargo.toml"], "overlay": "/snap/a1", "manifest": "/live/scheduler/Cargo.toml", "source": "/live"},
+  {"name": "dot segments are resolved lexically", "root": "/live", "cwd": "/snap/a1/x", "words": ["build", "--manifest-path", "../scheduler/./Cargo.toml"], "overlay": "/snap/a1", "manifest": "/snap/a1/scheduler/Cargo.toml", "source": "/snap/a1"},
+  {"name": "an absolute manifest ignores the cwd", "root": "/live", "cwd": "/live", "words": ["build", "--manifest-path", "/snap/a1/Cargo.toml"], "overlay": "/snap/a1", "manifest": "/snap/a1/Cargo.toml", "source": "/snap/a1"},
+  {"name": "a sibling directory with the same prefix is not inside the overlay", "root": "/live", "cwd": "/snap/a10", "words": ["check"], "overlay": "/snap/a1", "manifest": "/snap/a10/Cargo.toml", "source": "/live"}
+]

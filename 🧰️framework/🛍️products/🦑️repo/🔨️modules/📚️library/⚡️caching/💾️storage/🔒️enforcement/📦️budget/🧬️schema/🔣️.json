@@ -182,6 +182,10 @@
           "minimum": 1,
           "maximum": 100
         },
+        "essential": {
+          "description": "EN: Every read of a published generation needs the published image of this partition (the ledger anchors on it); a partition without this flag keeps its authored capacity when its image is missing on a machine. DE: Jedes Lesen einer veröffentlichten Generation braucht das veröffentlichte Image dieser Partition (das Hauptbuch verankert sich daran); eine Partition ohne diese Markierung behält ihre festgelegte Kapazität, wenn ihr Image auf einer Maschine fehlt.",
+          "type": "boolean"
+        },
         "imageShards": {
           "description": "Splits the partition into one image per key, each at most the platform maximum of the image shard protocol (macOS returns freed blocks of a mounted image only up to 2^35 bytes). `enabled: false` keeps the partition one image. Mirrors `Rule` of the image shard schema; a test proves both validate the same policy.",
           "type": "object",
@@ -189,8 +193,7 @@
           "required": [
             "enabled",
             "roots",
-            "headroomPercent",
-            "hostFreeReservePercent"
+            "headroomPercent"
           ],
           "properties": {
             "enabled": {
@@ -206,11 +209,7 @@
               "minimum": 0,
               "maximum": 1000
             },
-            "hostFreeReservePercent": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 99
-            },
+            "volumeBytes": {"description": "Runtime fact, never declared: the total bytes of the volume the images live on.", "type": "integer", "minimum": 1},
             "roots": {
               "type": "array",
               "minItems": 1,

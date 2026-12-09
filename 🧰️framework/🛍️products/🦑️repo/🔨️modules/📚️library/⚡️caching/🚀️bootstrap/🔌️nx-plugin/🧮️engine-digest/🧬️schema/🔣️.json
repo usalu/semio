@@ -2,17 +2,29 @@
  "$schema": "http://json-schema.org/draft-07/schema#",
  "$id": "semio:build:nx-engine-task-semantics:v2",
  "title": "Nx Engine Task Semantics",
- "description": "What the Nx engine digest that enters every Nx task hash covers: one declared task semantics revision, the exact surface files of the private executors (generic family) and the directory prefixes that build Cargo arguments (native family only). Nothing else is in a task hash: a file outside this surface never moves one. `spawnOnly` lists file references the engine closure does not follow.",
+ "description": "What the Nx engine digest that enters every Nx task hash covers: one declared task semantics revision, the exact surface files of the private executors (generic family) and the directory prefixes that build Cargo arguments (native family only). Nothing else is in a task hash: a file outside this surface never moves one. `generatedSegments` names the gitignored folders of task outputs: a missing import below one is not built yet, not broken. `spawnOnly` lists file references the engine closure does not follow.",
  "type": "object",
  "additionalProperties": false,
  "required": [
   "version",
   "semantics",
+  "generatedSegments",
   "spawnOnly"
  ],
  "properties": {
   "version": {
    "const": 2
+  },
+  "generatedSegments": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 8,
+   "uniqueItems": true,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 64
+   }
   },
   "semantics": {
    "type": "object",

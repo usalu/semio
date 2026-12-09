@@ -1,0 +1,29 @@
+# Protective gbXML diagnostic
+
+For the normal admitted isolated House gbXML smoke with a verified served component receipt, set `BIM_SMOKE_GBXML_GUARD=1`, `BIM_SMOKE_EXAMPLE=house`, `BIM_SMOKE_HOUSE_FORMAT=gbxml`, and `BIM_SMOKE_COMPONENT_SHA256` to the served receipt hash. Keep the existing 3,072 MiB admission and Warden. The guard is accepted only for that isolated format with a pinned component. No global process is signalled.
+
+At export start the guard reads the existing validated Warden state; it fails closed if absent, invalid, over six seconds old, or its memory fields are unavailable. Once a second it appends the Warden sample and queries up to 16 browser-owned page or worker targets with CDP `Runtime.getHeapUsage`; entries include target identity, type and URL, heap fields supplied by Chromium, visible progress attributes, timestamps, and an error for an unavailable target. Matching actor/stage console lines are recorded when emitted (at most 256); they are not guaranteed to expose a guest stage. Target samples are capped at 600 and have a short timeout. Data go incrementally to `🗑️generated/gbxml-guard-<epoch>.jsonl` before browser close.
+
+The guard requests closure of its dedicated browser when available host memory is at most 2,048 MiB, kernel pressure is critical, or pressure is warning with swap-out at least 32 MiB/s. It also closes when fresh telemetry is unavailable. A failed or three-second-timed-out browser close triggers an additional context-close attempt bounded to three seconds. The record distinguishes request, closed, failed and timeout and includes elapsed times. A guarded smoke final close also waits at most three seconds; no external process is signalled. These are diagnostic stop thresholds, not claims about the cause of memory growth. Warden remains authoritative and may intervene sooner. Since the sample and closing execute in the smoke process, a stalled process or a fast spike can outrun this guard. CDP observations, stage visibility, and memory causality still require an actual run.
+
+Validation: the guard fixture is compared with an independent SQLite query; a mocked CDP test checks heap projection, actor-console capture, and pressure-driven context close. A separate missing-state test checks closure before export. Bun syntax-transpiled the smoke and the validated Warden reader returned live host facts. No browser was started by this implementation task.
+
+
+The guard separately records existing `[TRACE] guest linear memory` messages, at most once per second and 256 total, even after the actor-progress capture limit. Each marker is timestamped; the last observed stage and memory marker are included in protective close and final records. This is the guest-reported linear-memory size, not JS heap, resident memory, or proof of the active allocator. Stage reflects the latest stage-bearing message and can be stale.
+
+For optional per-process observation also set `BIM_SMOKE_GBXML_PROCESS=1`. Every two seconds this reads the existing repository process table, follows descendants from the live smoke PID, and records up to 64 process rows with PID, parent, executable name and RSS. On Darwin the existing libproc port also records physical footprint per readable process; other platforms leave that field null. This ancestry is for passive observation only and no PID is signalled. Unix `comm` does not include `--type` arguments; helper executable names may identify roles, but no role mapping is invented. A detached or reparented browser may fall outside this exact tree. Samples cap at 300 and remain independent of CDP response. The repository table/native port were verified on this host against the live sampling process; no live browser run was done with this addition.
+
+The recorded reproductions enabled browser runtime diagnostics via `BIM_SMOKE_TRACE=1`. For a matched control, keep the same smoke tracing, component, admission, Warden and per-process guard, and add `BIM_SMOKE_GUEST_DIAGNOSTICS=0` to stamp the page preference false before startup. This independently disables the runtime diagnostics switch and its guest trace events while preserving the Playwright error capture and worker route wrapper. Per-process and host pressure samples remain available. Syntax was verified (`20261209T082307592Z-52641-lawcuu`). The control has not yet run.
+
+
+The 20261209T081844178Z-37637-vz671c guarded run used the earlier context-close path: it requested closure at +24 s but teardown lasted about 18.8 s, during which Warden cancelled the separate 768 MiB-granted Vite server. This motivated the browser-close path. The current mocked success/refusal/timeout tests and independent SQLite fixture passed; no new browser launch or measured browser-close latency is claimed.
+
+
+The guarded download wait also races the guard's immediate protective decision, rather than waiting for Playwright's download/click promises to reject after a stuck close. It still awaits the bounded browser and context cleanup attempts and preserves their records; this is not an OS-level termination guarantee. SQLite fixture and mocked slow-close tests cover the race and the unchanged successful path.
+
+
+## Bounded Late Stage Events
+
+After the first 256 actor-progress events, the guard records up to 256 additional changes in the recognized export stage using the existing `actor-progress` event schema. Repeated messages for the same stage do not consume the additional allowance. The periodic guest-memory limit and rate are unchanged, and `export-stop` still carries the latest stage and guest-memory snapshot. This does not suppress console output.
+
+The focused bounded test failed before the change (`20261209T132419826Z-3102-s0b0ut`) and passed after (`20261209T132434818Z-3245-n27bzd`): it exhausts the actor cap, repeats each of two new stages, and verifies both transitions and the final stage. No browser or heavy build ran.

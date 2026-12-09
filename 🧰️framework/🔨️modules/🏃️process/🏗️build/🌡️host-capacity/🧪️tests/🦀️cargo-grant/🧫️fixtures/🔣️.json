@@ -445,5 +445,33 @@
     {"name": "the 16 GB host: a 7.1 GB share above the fixed block", "megabytes": 5632, "units": 3},
     {"name": "seven units", "megabytes": 9850, "units": 7},
     {"name": "nine units", "megabytes": 12026, "units": 9}
-  ]
+  ],
+  "recordedPeaks": [
+    {"name":"the repo bin is a binary class","package":"semio-framework-repo-cli","crate":"repo","crateTypes":["bin"],"megabytes":1450},
+    {"name":"the repo library is a library class under either library type","package":"semio-framework-repo-cli","crate":"semio_framework_repo_cli","crateTypes":["rlib"],"megabytes":1536},
+    {"name":"a hyphenated crate name is read with underscores","package":"semio-framework-repo-cli","crate":"semio-framework-repo-cli","crateTypes":["lib"],"megabytes":1536},
+    {"name":"a test harness of another kind has no class","package":"semio-framework","crate":"kernel_event_receiving","crateTypes":["bin"],"megabytes":null},
+    {"name":"an unlisted crate has no class","package":"semio-nothing","crate":"nothing","crateTypes":["bin"],"megabytes":null},
+    {"name":"a proc macro has no kind","package":"semio-framework-repo-cli","crate":"repo","crateTypes":["proc-macro"],"megabytes":null}
+  ],
+  "peakHints": [
+    {"name":"nothing remembered","package":"semio-fresh","writes":[],"read":null},
+    {"name":"the first peak is remembered","package":"semio-first","writes":[1668],"read":1668},
+    {"name":"the largest peak wins","package":"semio-largest","writes":[1668,900,4096,2000],"read":4096},
+    {"name":"an unsafe package name is never written","package":"../escape","writes":[1668],"read":null},
+    {"name":"a zero peak is never written","package":"semio-zero","writes":[0],"read":null}
+  ],
+  "cancelledUnits": [
+    {"name":"a unit above its grant is learned","pid":7,"sinceMs":1000,"records":[{"version":1,"pid":19639,"kind":"local-unit","owner":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","command":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","megabytes":7112,"atMs":2000,"reason":"danger","ancestors":[7,9,1],"grantMegabytes":6144}],"units":[{"package":"semio-hub-dag-component","megabytes":7112,"grantMegabytes":6144}],"exceeding":1,"hints":{"semio-hub-dag-component":7112}},
+    {"name":"the largest use per package wins","pid":7,"sinceMs":1000,"records":[{"version":1,"pid":19639,"kind":"local-unit","owner":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","command":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","megabytes":7000,"atMs":2000,"reason":"danger","ancestors":[7,9,1],"grantMegabytes":6144},{"version":1,"pid":19639,"kind":"local-unit","owner":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","command":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","megabytes":7200,"atMs":3000,"reason":"danger","ancestors":[7,9,1],"grantMegabytes":6144}],"units":[{"package":"semio-hub-dag-component","megabytes":7200,"grantMegabytes":6144}],"exceeding":1,"hints":{"semio-hub-dag-component":7200}},
+    {"name":"a record before the build or of another build is ignored","pid":7,"sinceMs":1000,"records":[{"version":1,"pid":19639,"kind":"local-unit","owner":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","command":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","megabytes":7112,"atMs":500,"reason":"danger","ancestors":[7,9,1],"grantMegabytes":6144},{"version":1,"pid":19639,"kind":"local-unit","owner":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","command":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","megabytes":7112,"atMs":2000,"reason":"danger","ancestors":[8,1],"grantMegabytes":6144}],"units":[],"exceeding":0,"hints":{"semio-hub-dag-component":null}},
+    {"name":"only local units count","pid":7,"sinceMs":1000,"records":[{"version":1,"pid":19639,"kind":"orchestrator","owner":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","command":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","megabytes":7112,"atMs":2000,"reason":"danger","ancestors":[7,9,1],"grantMegabytes":6144}],"units":[],"exceeding":0,"hints":{"semio-hub-dag-component":null}},
+    {"name":"a unit within its grant teaches nothing","pid":7,"sinceMs":1000,"records":[{"version":1,"pid":19639,"kind":"local-unit","owner":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","command":"rustc --crate-name semio_hub_dag_component --edition=2021 x.rs","megabytes":5000,"atMs":2000,"reason":"danger","ancestors":[7,9,1],"grantMegabytes":6144}],"units":[{"package":"semio-hub-dag-component","megabytes":5000,"grantMegabytes":6144}],"exceeding":0,"hints":{"semio-hub-dag-component":null}}
+  ],
+  "lineagePackages": [
+    {"lineage":["cargo","cargo:check","cargo:check:semio-a"],"package":"semio-a"},
+    {"lineage":["cargo","cargo:check"],"package":null},
+    {"lineage":["cargo"],"package":null}
+  ],
+  "largestPeakHint": {"writes":[{"package":"alpha","megabytes":900},{"package":"beta","megabytes":3100},{"package":"gamma","megabytes":1500}],"largest":3100}
 }

@@ -440,6 +440,18 @@ pub struct StrokeGeometry {
     pub miter_limit: f64,
 }
 
+impl StrokeGeometry {
+    /// 📏️ Re-expresses a stroke authored in CSS pixels (`screenSpace`) in the layer units `map` scales by `line_scale`, so it keeps its pixel width at any zoom; a degenerate map leaves it unchanged.
+    pub fn screen_space(mut self, map: &Affine) -> Self {
+        let scale = map.line_scale();
+        if !(scale > 0.0 && scale.is_finite()) { return self; }
+        self.width /= scale;
+        self.dash_offset /= scale;
+        self.dash.iter_mut().for_each(|length| *length /= scale);
+        self
+    }
+}
+
 /// 📐️ The canvas default `miterLimit`: a miter longer than this many half widths becomes a bevel.
 pub const MITER_LIMIT: f64 = 10.0;
 

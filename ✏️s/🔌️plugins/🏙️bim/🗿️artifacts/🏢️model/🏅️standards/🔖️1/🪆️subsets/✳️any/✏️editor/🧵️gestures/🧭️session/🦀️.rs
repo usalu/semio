@@ -4,7 +4,7 @@
 
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::P;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Shape, Style};
-use crate::editor::bim::gestures::snap::{snap, SnapHit, SnapKind, SnapRequest};
+use crate::editor::bim::gestures::snap::{SnapHit, SnapKind, SnapRequest};
 use semio_s_artifact_bim_model_entities::editor::bim::entities::id_taken;
 use semio_s_artifact_bim_model_kit::editor::bim::kit::IdMint;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
@@ -107,11 +107,13 @@ pub struct ToolContext<'a> {
     pub labels: Option<&'static BimLabels>,
     pub mint: IdMint,
     pub instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'a>,
+    pub identity: Option<u64>,
+    pub caches: std::cell::RefCell<ToolCaches>,
 }
 
 impl<'a> ToolContext<'a> {
     pub fn new(snapshot: &'a ModelSnapshot, inference: &'a ModelInference, surface: Surface, authoring_seed: &str) -> Self {
-        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None }
+        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default() }
     }
 
     /// 🪜️ The storey a plan or world tool draws on.
@@ -138,9 +140,23 @@ impl<'a> ToolContext<'a> {
 
     /// 🛡️ Whether the model accepts `mutation` as it stands: the tools propose only what applies.
     pub fn accepts(&self, mutation: &ModelMutation) -> bool {
-        use protocol::{ColdMutation, Mutation};
-        let (_diff, messages) = mutation.diff(self.snapshot).into_parts();
-        !messages.iter().any(|message| matches!(message.level, semio_framework_diagnostic::Severity::Error | semio_framework_diagnostic::Severity::Fatal))
+        accepts_on(self.snapshot, mutation)
+    }
+
+    /// 🧠️ The value of `family` and `key` derived from the model once per model identity (see [`Memo`]); `make` must read nothing but the snapshot.
+    pub fn memo<T: std::any::Any + Send + Sync>(&self, family: &'static str, key: &str, make: impl FnOnce() -> T) -> std::sync::Arc<T> {
+        self.caches.borrow_mut().memo.get(self.identity, family, key, make)
+    }
+
+    /// 🎯️ The element of the plan of the storey under the pointer within `reach` metres: a cut region containing it, else the nearest stroked line. With a model identity the plan is flattened and gridded once ([`PlanPick`]) and a move tests only
+    /// the elements near the pointer; without one the plan is scanned.
+    pub fn pick_element(&self, at: P, reach: f64) -> Option<String> {
+        let storey = self.storey()?;
+        let linework = self.inference.plan_linework.get(storey)?;
+        if self.identity.is_none() {
+            return semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, (at[0], at[1]), reach);
+        }
+        self.memo("plan-pick", storey, || semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::PlanPick::of(linework)).at((at[0], at[1]), reach).0
     }
 
     /// 🏷️ The default name of the next element of a kind: the kind's label in the viewer's language and the next ordinal. Without a viewer (no view addressed) the label set is the first
@@ -154,7 +170,52 @@ impl<'a> ToolContext<'a> {
         if matches!(self.surface, Surface::Section { .. } | Surface::Sheet { .. }) {
             return SnapHit { point: pointer.at, kind: SnapKind::Free, source: String::new() };
         }
-        snap(self.snapshot, pointer.at, &SnapRequest { storey: self.storey(), tolerance: pointer.tolerance * SNAP_PIXELS, anchor, lock_orthogonal: pointer.modifiers.shift && anchor.is_some(), exclude, extra })
+        self.caches.borrow_mut().snap.snap(self.snapshot, self.identity, pointer.at, &SnapRequest { storey: self.storey(), tolerance: pointer.tolerance * SNAP_PIXELS, anchor, lock_orthogonal: pointer.modifiers.shift && anchor.is_some(), exclude, extra })
+    }
+}
+
+/// 🧊️ What a gesture derives from the model once and reuses for every pointer move until the model changes: the snap indices and the values [`Memo`] holds.
+#[derive(Default)]
+pub struct ToolCaches {
+    pub snap: crate::editor::bim::gestures::snap::SnapCache,
+    pub memo: Memo,
+}
+
+/// 🪪️ The identity of the model a command reads, folded from its authenticated content revision: equal for the same content, so what was derived from it stays valid.
+pub fn identity_of(revision: &[u8; 32]) -> u64 {
+    revision.chunks_exact(8).fold(0u64, |folded, chunk| folded.rotate_left(17) ^ u64::from_le_bytes(chunk.try_into().unwrap_or_default()))
+}
+
+/// 🧠️ Values derived from one model (a host index, a pick index, a count), kept per model identity: a new identity drops them all. Without an identity nothing is kept and every value is made afresh.
+#[derive(Default)]
+pub struct Memo {
+    identity: Option<u64>,
+    rows: Vec<(&'static str, String, std::sync::Arc<dyn std::any::Any + Send + Sync>)>,
+}
+
+impl Memo {
+    /// 🧠️ The value of `family` and `key` for the model `identity` names, made by `make` the first time.
+    pub fn get<T: std::any::Any + Send + Sync>(&mut self, identity: Option<u64>, family: &'static str, key: &str, make: impl FnOnce() -> T) -> std::sync::Arc<T> {
+        let Some(identity) = identity else { return std::sync::Arc::new(make()) };
+        if self.identity != Some(identity) {
+            self.rows.clear();
+            self.identity = Some(identity);
+        }
+        if let Some(held) = self.rows.iter().find(|row| row.0 == family && row.1 == key).and_then(|row| row.2.clone().downcast::<T>().ok()) {
+            return held;
+        }
+        let value = std::sync::Arc::new(make());
+        self.rows.push((family, key.to_string(), value.clone()));
+        value
+    }
+
+    /// 🔢️ How many values are held.
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
     }
 }
 
@@ -163,6 +224,13 @@ pub const SNAP_PIXELS: f64 = 10.0;
 /// 🎯️ The reach of a pick or a handle in pixels.
 pub const PICK_PIXELS: f64 = 8.0;
 //#endregion 🔖️Context
+
+/// 🛡️ Whether `snapshot` accepts `mutation`: its diff against it raises no error.
+pub fn accepts_on(snapshot: &ModelSnapshot, mutation: &ModelMutation) -> bool {
+    use protocol::{ColdMutation, Mutation};
+    let (_diff, messages) = mutation.diff(snapshot).into_parts();
+    !messages.iter().any(|message| matches!(message.level, semio_framework_diagnostic::Severity::Error | semio_framework_diagnostic::Severity::Fatal))
+}
 
 //#region 🔖️Step
 /// 🎯️ A selection request: the `(granularity, id)` targets and the framework merge mode.

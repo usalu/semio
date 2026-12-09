@@ -3,6 +3,7 @@ import type {RemoteExecutionPropertyV1} from "../../../🟦️.ts";
 import {checkoutExecutionPlatformIsV1,type CheckoutExecutionPlatformV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {observeProcessLinesV1} from "../../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
 import {profilePhaseV1} from "../../../../⏱️profile/🟨️.mjs";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const,faults=schema.definitions.Fault.enum;
 export type PlacementObservationV1=Readonly<{state:"timeout"|"missing"}>|Readonly<{state:"observed";registrations:readonly Readonly<{os:readonly string[];arch:readonly string[]}>[]}>;
@@ -51,7 +52,7 @@ export function retainedPlacementV1(request:PlacementRequestV1):PlacementDecisio
 /** 🔌️ Gets the decision from the launcher-bound Rust worker under the original operation's signal. */
 export async function nativePlacementV1(executable:string,request:PlacementRequestV1,signal:AbortSignal):Promise<PlacementDecisionV1>{
  const encoded=JSON.stringify({version:protocol.version,...request});
- if(Buffer.byteLength(encoded)>protocol.maximumBytes)throw Error("Named placement observation exceeds its frame");
+ if(Buffer.byteLength(encoded)>protocol.maximumBytes)throw refuseBuildV1("invalid","remote-execution.named-placement-observation-exceeds-its-frame");
  const stopped=new AbortController(),control=AbortSignal.any([signal,stopped.signal,AbortSignal.timeout(protocol.timeoutMilliseconds)]);
  let result:unknown,received=false;
  const code=await profilePhaseV1("tool.fleet.placement.native",()=>observeProcessLinesV1(executable,[protocol.argument],control,line=>{
@@ -68,5 +69,5 @@ export async function nativePlacementV1(executable:string,request:PlacementReque
    if(request.kind==="placement"&&row.selected===true)return {selected:true};
   }
  }
- throw Error("Launcher-bound named placement decision unavailable");
+ throw refuseBuildV1("failed","remote-execution.launcher-bound-named-placement-decision-unavailable");
 }

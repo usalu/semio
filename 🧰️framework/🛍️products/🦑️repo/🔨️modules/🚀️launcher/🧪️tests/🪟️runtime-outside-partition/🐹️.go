@@ -2,101 +2,201 @@
 
 // 2026 Ueli Saluz <ueli@semio-tech.com>
 
-// 🪟️runtime-outside-partition proves that on Windows the launcher runs the runtime from the user cache, never from the tools partition: a running image pins its directory, and the partition is attached and detached by renaming it. Order, adoption of an installed copy, concurrent adoption, a refused adoption, and (on a Windows host) the pin itself.
+// 🪟️runtime-outside-partition is the Go subject of the outside partition case: it provisions a synthetic installed runtime for the platform win32 and projects the store order, the adoption into the user cache, the race of peers, a refused adoption and, on a Windows host, the pin of a running image.
 
 // #endregion 🧲️Header
 
-package launcher
+package adapter
 
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
-	"testing"
+	"sync/atomic"
 	"time"
+
+	launcher "github.com/usalu/semio/repo/launcher"
+	host "semio.tech/repo/test"
 )
 
-func windowsRequest(t *testing.T, cache string) (ProvisionRequest, Distribution, *synthetic) {
-	t.Helper()
-	archive := zipOf(t, "bun-linux-x64/bun", syntheticRuntime(syntheticVersion))
-	fake := serveArchive(t, archive, http.StatusOK, nil)
-	request := provisionRequest(t, archive, fake, cache, nil)
-	request.Platform = "win32"
-	request.Runtime.Distributions = []Distribution{{Platform: "win32", Arch: "x64", Libc: "any", Archive: request.Runtime.Distributions[0].Archive, Bytes: request.Runtime.Distributions[0].Bytes, Sha256: request.Runtime.Distributions[0].Sha256}}
-	request.Arch = "x64"
-	row, _ := request.row()
-	return request, row, fake
+// #region 🧰️Synthetic
+
+const receiptName = ".toolchain.json"
+
+// 🌐️counted is a loopback server that counts the requests it is asked; adoption must never ask it.
+type counted struct {
+	server   *httptest.Server
+	requests atomic.Int32
 }
 
-func install(t *testing.T, request ProvisionRequest, directory string, row Distribution, content string) {
-	t.Helper()
-	name := request.Runtime.ExecutableName()
+func serveCounted() *counted {
+	fake := &counted{}
+	fake.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fake.requests.Add(1)
+		http.Error(w, "no", http.StatusNotFound)
+	}))
+	return fake
+}
+
+func scratch() (string, func(), error) {
+	directory, err := os.MkdirTemp("", "lo-")
+	return directory, func() { _ = os.RemoveAll(directory) }, err
+}
+
+func environment(values map[string]string) launcher.Environment {
+	return func(name string) string { return values[name] }
+}
+
+// 📨️windowsRequest pins one win32 distribution of the registry's Bun to a synthetic archive and points the cache and the mirror at scratch locations.
+func windowsRequest(ctx *host.Context, cache string, fake *counted) (launcher.ProvisionRequest, launcher.Distribution, func(), error) {
+	registry, err := launcher.LoadRegistry(ctx.RepoRoot)
+	if err != nil {
+		return launcher.ProvisionRequest{}, launcher.Distribution{}, nil, err
+	}
+	archive := []byte("synthetic archive of the outside partition case")
+	sum := sha256.Sum256(archive)
+	rt := registry.Runtimes["bun"]
+	rt.Executable.Unix, rt.Executable.Windows = "bun", "bun.exe"
+	row := launcher.Distribution{Platform: "win32", Arch: "x64", Libc: "any", Archive: "bun-windows-x64.zip", Bytes: int64(len(archive)), Sha256: hex.EncodeToString(sum[:])}
+	rt.Distributions = []launcher.Distribution{row}
+	root, remove, err := scratch()
+	if err != nil {
+		return launcher.ProvisionRequest{}, row, nil, err
+	}
+	values := map[string]string{registry.Cache.Environment: cache, registry.Cache.MirrorEnvironment: fake.server.URL}
+	return launcher.ProvisionRequest{Root: root, Name: "bun", Registry: registry, Runtime: rt, Platform: "win32", Arch: "x64", Env: environment(values)}, row, remove, nil
+}
+
+// 📦️install lays an installed runtime and its receipt into a store directory.
+func install(request launcher.ProvisionRequest, directory string, row launcher.Distribution, content string) error {
 	if err := os.MkdirAll(directory, 0o755); err != nil {
-		t.Fatal(err)
+		return err
 	}
-	if err := os.WriteFile(filepath.Join(directory, name), []byte(content), 0o755); err != nil {
-		t.Fatal(err)
+	if err := os.WriteFile(filepath.Join(directory, request.Runtime.ExecutableName()), []byte(content), 0o755); err != nil {
+		return err
 	}
-	if err := os.WriteFile(filepath.Join(directory, receiptName), []byte(`{"archive":"`+row.Sha256+`"}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	return os.WriteFile(filepath.Join(directory, receiptName), []byte(`{"archive":"`+row.Sha256+`"}`), 0o644)
 }
 
-// 🪟️Windows looks in the user cache first; every other platform keeps the tools partition first.
-func TestWindowsPrefersTheUserCache(t *testing.T) {
-	request, row, _ := windowsRequest(t, t.TempDir())
-	tools, user, _ := request.StoreDirectories(row)
-	install(t, request, tools, row, "tools")
-	install(t, request, user, row, "user")
-	found, present, err := request.Locate()
-	if err != nil || !present || found.Origin != "user-cache" {
-		t.Fatalf("%+v %v %v", found, present, err)
+func stagingLeftovers(directory string) []string {
+	entries, _ := os.ReadDir(directory)
+	left := []string{}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".prepare-") {
+			left = append(left, entry.Name())
+		}
+	}
+	return left
+}
+
+// #endregion 🧰️Synthetic
+
+// #region 🔖️Scenarios
+
+func userCacheWinsOnWindows(ctx *host.Context) (host.Outcome, error) {
+	cache, removeCache, err := scratch()
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer removeCache()
+	fake := serveCounted()
+	defer fake.server.Close()
+	request, row, remove, err := windowsRequest(ctx, cache, fake)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer remove()
+	tools, user, err := request.StoreDirectories(row)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	if err := install(request, tools, row, "tools"); err != nil {
+		return host.Outcome{}, err
+	}
+	if err := install(request, user, row, "user"); err != nil {
+		return host.Outcome{}, err
+	}
+	windows, present, err := request.Locate()
+	if err != nil || !present || windows.Origin != "user-cache" {
+		return host.Outcome{}, fmt.Errorf("%+v %v %v", windows, present, err)
 	}
 	request.Platform = "linux"
 	request.Runtime.Distributions[0].Platform = "linux"
-	if found, present, _ = request.Locate(); !present || found.Origin != "tools-partition" {
-		t.Fatalf("other platforms keep the tools partition first: %+v", found)
+	other, present, _ := request.Locate()
+	if !present || other.Origin != "tools-partition" {
+		return host.Outcome{}, fmt.Errorf("other platforms keep the tools partition first: %+v", other)
 	}
+	return host.Outcome{Projection: map[string]any{"win32": windows.Origin, "linux": other.Origin}}, nil
 }
 
-// 🪟️A runtime that only the tools partition holds is copied into the user cache once, without a download, and the copy is what runs.
-func TestWindowsAdoptsTheToolsPartitionRuntime(t *testing.T) {
-	request, row, fake := windowsRequest(t, t.TempDir())
+func toolsCopyIsAdoptedOnce(ctx *host.Context) (host.Outcome, error) {
+	cache, removeCache, err := scratch()
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer removeCache()
+	fake := serveCounted()
+	defer fake.server.Close()
+	request, row, remove, err := windowsRequest(ctx, cache, fake)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer remove()
 	tools, user, _ := request.StoreDirectories(row)
-	install(t, request, tools, row, "payload "+strings.Repeat("x", 1<<16))
+	if err := install(request, tools, row, "payload "+strings.Repeat("x", 1<<16)); err != nil {
+		return host.Outcome{}, err
+	}
 	name := request.Runtime.ExecutableName()
 	first, err := request.Ensure(context.Background())
 	if err != nil || first.Origin != "user-cache" || first.Directory != user || first.Executable != filepath.Join(user, name) || fake.requests.Load() != 0 {
-		t.Fatalf("%+v %v requests=%d", first, err, fake.requests.Load())
+		return host.Outcome{}, fmt.Errorf("%+v %v requests=%d", first, err, fake.requests.Load())
 	}
 	want, _ := os.ReadFile(filepath.Join(tools, name))
 	got, _ := os.ReadFile(first.Executable)
-	if !bytes.Equal(want, got) || !request.verifyInstalled(user, name, row) || !request.verifyInstalled(tools, name, row) {
-		t.Fatal("the copy must be byte-equal and both installs valid")
+	if !bytes.Equal(want, got) || !request.Verified(user) || !request.Verified(tools) {
+		return host.Outcome{}, errors.New("the copy must be byte-equal and both installs valid")
 	}
-	if info, err := os.Stat(first.Executable); err != nil || (runtime.GOOS != "windows" && info.Mode().Perm()&0o100 == 0) {
-		t.Fatalf("copy must stay executable: %v %v", info, err)
+	info, err := os.Stat(first.Executable)
+	if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm()&0o100 == 0) {
+		return host.Outcome{}, fmt.Errorf("copy must stay executable: %v %v", info, err)
 	}
-	before, _ := os.Stat(first.Executable)
 	time.Sleep(20 * time.Millisecond)
 	second, err := request.Ensure(context.Background())
 	after, _ := os.Stat(first.Executable)
-	if err != nil || second.Origin != "user-cache" || !before.ModTime().Equal(after.ModTime()) {
-		t.Fatalf("a second start must reuse the copy: %+v %v", second, err)
+	if err != nil || second.Origin != "user-cache" || !info.ModTime().Equal(after.ModTime()) {
+		return host.Outcome{}, fmt.Errorf("a second start must reuse the copy: %+v %v", second, err)
 	}
+	return host.Outcome{Projection: map[string]any{"firstOrigin": first.Origin, "downloads": fake.requests.Load(), "byteEqual": true, "bothValid": true, "secondOrigin": second.Origin, "copyUnchanged": true}}, nil
 }
 
-// 🪟️Peers that adopt at the same moment end with one valid copy, no staging leftovers and no refusal.
-func TestWindowsAdoptionIsRaceFree(t *testing.T) {
-	request, row, fake := windowsRequest(t, t.TempDir())
+func adoptionIsRaceFree(ctx *host.Context) (host.Outcome, error) {
+	cache, removeCache, err := scratch()
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer removeCache()
+	fake := serveCounted()
+	defer fake.server.Close()
+	request, row, remove, err := windowsRequest(ctx, cache, fake)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer remove()
 	tools, user, _ := request.StoreDirectories(row)
-	install(t, request, tools, row, strings.Repeat("y", 1<<20))
+	if err := install(request, tools, row, strings.Repeat("y", 1<<20)); err != nil {
+		return host.Outcome{}, err
+	}
 	var group sync.WaitGroup
 	failures := make(chan string, 16)
 	for i := 0; i < 16; i++ {
@@ -104,96 +204,126 @@ func TestWindowsAdoptionIsRaceFree(t *testing.T) {
 		go func() {
 			defer group.Done()
 			if found, err := request.Ensure(context.Background()); err != nil || found.Origin != "user-cache" {
-				failures <- "adopt: " + found.Origin + " " + errString(err)
+				failures <- fmt.Sprintf("adopt: %s %v", found.Origin, err)
 			}
 		}()
 	}
 	group.Wait()
 	close(failures)
 	for failure := range failures {
-		t.Fatal(failure)
+		return host.Outcome{}, errors.New(failure)
 	}
-	entries, _ := os.ReadDir(filepath.Dir(user))
-	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), ".prepare-") {
-			t.Fatalf("staging leftover %s", entry.Name())
-		}
+	left := stagingLeftovers(filepath.Dir(user))
+	if len(left) != 0 || !request.Verified(user) || fake.requests.Load() != 0 {
+		return host.Outcome{}, fmt.Errorf("left %v valid=%v requests=%d", left, request.Verified(user), fake.requests.Load())
 	}
-	if !request.verifyInstalled(user, request.Runtime.ExecutableName(), row) || fake.requests.Load() != 0 {
-		t.Fatalf("one valid copy and no download expected, requests=%d", fake.requests.Load())
-	}
+	return host.Outcome{Projection: map[string]any{"peers": 16, "refused": 0, "validCopies": 1, "stagingLeftovers": left, "downloads": fake.requests.Load()}}, nil
 }
 
-func errString(err error) string {
-	if err == nil {
-		return "<nil>"
+func refusedAdoptionKeepsTheToolsCopy(ctx *host.Context) (host.Outcome, error) {
+	blockerDirectory, removeBlocker, err := scratch()
+	if err != nil {
+		return host.Outcome{}, err
 	}
-	return err.Error()
-}
-
-// 🪟️A refused adoption (the cache location cannot be created) never fails the start: the tools-partition copy still runs.
-func TestWindowsAdoptionFailureKeepsTheToolsCopy(t *testing.T) {
-	blocker := filepath.Join(t.TempDir(), "file")
+	defer removeBlocker()
+	blocker := filepath.Join(blockerDirectory, "file")
 	if err := os.WriteFile(blocker, []byte("not a directory"), 0o644); err != nil {
-		t.Fatal(err)
+		return host.Outcome{}, err
 	}
-	request, row, _ := windowsRequest(t, filepath.Join(blocker, "cache"))
+	fake := serveCounted()
+	defer fake.server.Close()
+	request, row, remove, err := windowsRequest(ctx, filepath.Join(blocker, "cache"), fake)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer remove()
 	tools, _, _ := request.StoreDirectories(row)
-	install(t, request, tools, row, "payload")
+	if err := install(request, tools, row, "payload"); err != nil {
+		return host.Outcome{}, err
+	}
 	found, err := request.Ensure(context.Background())
 	if err != nil || found.Origin != "tools-partition" {
-		t.Fatalf("%+v %v", found, err)
+		return host.Outcome{}, fmt.Errorf("%+v %v", found, err)
 	}
+	return host.Outcome{Projection: map[string]any{"origin": found.Origin, "failed": false}}, nil
 }
 
-func TestPinHelperSleeps(t *testing.T) {
-	if os.Getenv("SEMIO_TEST_PIN_HELPER") == "" {
-		t.Skip("helper of TestWindowsRunningImagePinsItsDirectory")
-	}
-	time.Sleep(30 * time.Second)
-}
-
-// 🪟️On a Windows host a running image pins the directory it lives in, so the tools partition cannot be detached while a command runs from it; the adopted copy in the user cache leaves the partition free to move (skipped elsewhere).
-func TestWindowsRunningImagePinsItsDirectory(t *testing.T) {
+func runningImagePinsItsDirectory(ctx *host.Context) (host.Outcome, error) {
 	if runtime.GOOS != "windows" {
-		t.Skip("the pin is a Windows behaviour")
+		return host.Outcome{Projection: map[string]any{"windowsHost": false, "pinned": false, "adoptedCopyFree": false}}, nil
 	}
-	self, err := os.Executable()
+	ping, err := exec.LookPath("ping.exe")
 	if err != nil {
-		t.Fatal(err)
+		return host.Outcome{}, err
 	}
-	image, err := os.ReadFile(self)
+	image, err := os.ReadFile(ping)
 	if err != nil {
-		t.Fatal(err)
+		return host.Outcome{}, err
 	}
-	request, row, _ := windowsRequest(t, t.TempDir())
+	cache, removeCache, err := scratch()
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer removeCache()
+	fake := serveCounted()
+	defer fake.server.Close()
+	request, row, remove, err := windowsRequest(ctx, cache, fake)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer remove()
+	request.Runtime.Download.MaximumExtractedBytes = int64(len(image)) + 1
 	tools, _, _ := request.StoreDirectories(row)
-	install(t, request, tools, row, string(image))
-	start := func(executable string) *exec.Cmd {
-		command := exec.Command(executable, "-test.run=^TestPinHelperSleeps$")
-		command.Env = append(os.Environ(), "SEMIO_TEST_PIN_HELPER=1")
+	if err := install(request, tools, row, string(image)); err != nil {
+		return host.Outcome{}, err
+	}
+	start := func(executable string) (*exec.Cmd, error) {
+		command := exec.Command(executable, "-n", "30", "127.0.0.1")
 		if err := command.Start(); err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 		time.Sleep(500 * time.Millisecond)
-		return command
+		return command, nil
 	}
-	pinned := start(filepath.Join(tools, request.Runtime.ExecutableName()))
+	pinned, err := start(filepath.Join(tools, request.Runtime.ExecutableName()))
+	if err != nil {
+		return host.Outcome{}, err
+	}
 	moved := tools + "-moved"
 	if err := os.Rename(tools, moved); err == nil {
 		_ = os.Rename(moved, tools)
 		_ = pinned.Process.Kill()
-		t.Fatal("renaming a directory that holds a running image must fail on Windows")
+		return host.Outcome{}, errors.New("renaming a directory that holds a running image must fail on Windows")
 	}
 	_ = pinned.Process.Kill()
 	_, _ = pinned.Process.Wait()
 	adopted, err := request.Ensure(context.Background())
 	if err != nil || adopted.Origin != "user-cache" {
-		t.Fatalf("%+v %v", adopted, err)
+		return host.Outcome{}, fmt.Errorf("%+v %v", adopted, err)
 	}
-	running := start(adopted.Executable)
+	running, err := start(adopted.Executable)
+	if err != nil {
+		return host.Outcome{}, err
+	}
 	defer func() { _ = running.Process.Kill(); _, _ = running.Process.Wait() }()
 	if err := os.Rename(tools, moved); err != nil {
-		t.Fatalf("the tools partition must be free to move while the adopted copy runs: %v", err)
+		return host.Outcome{}, fmt.Errorf("the tools partition must be free to move while the adopted copy runs: %v", err)
 	}
+	return host.Outcome{Projection: map[string]any{"windowsHost": true, "pinned": true, "adoptedCopyFree": true}}, nil
 }
+
+// #endregion 🔖️Scenarios
+
+// #region 🔖️Registration
+
+// 🌉️Adapter is the registration entry point the generated host calls.
+func Adapter() *host.Adapter {
+	return host.NewAdapter("go").
+		Subject("user-cache-wins-on-windows", userCacheWinsOnWindows).
+		Subject("tools-copy-is-adopted-once", toolsCopyIsAdoptedOnce).
+		Subject("adoption-is-race-free", adoptionIsRaceFree).
+		Subject("refused-adoption-keeps-the-tools-copy", refusedAdoptionKeepsTheToolsCopy).
+		Subject("running-image-pins-its-directory", runningImagePinsItsDirectory)
+}
+
+// #endregion 🔖️Registration

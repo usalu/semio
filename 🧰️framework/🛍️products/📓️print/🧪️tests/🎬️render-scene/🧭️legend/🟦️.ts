@@ -7,7 +7,7 @@ import {rgb} from "d3-color";
 import {symbol,symbolCircle,symbolSquare,symbolTriangle,symbolDiamond} from "d3-shape";
 import {createCanvas,GlobalFonts} from "@napi-rs/canvas";
 import {join} from "node:path";
-import fixture from "../🔣️legend.json";
+import fixture from "../🧫️fixtures/🔣️legend.json";
 export type LegendCheck={module:string;name:string;subject:()=>unknown;oracle:()=>unknown;tolerance?:number};
 const context=createCanvas(1,1).getContext("2d");
 if(!GlobalFonts.registerFromPath(join(import.meta.dir,"../../../🖼️assets/🔤️font/🅰️anta/🅰️Anta-Regular.ttf"),"SemioLegendOracle"))throw Error("tracked Anta registration failed");

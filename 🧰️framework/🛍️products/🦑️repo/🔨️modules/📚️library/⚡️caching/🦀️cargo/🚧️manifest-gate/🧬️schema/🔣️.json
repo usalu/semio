@@ -25,8 +25,8 @@
             "de": "Cargo-Manifeste seit der letzten bestandenen Prüfung unverändert."
           },
           "settling": {
-            "en": "The Cargo manifests failed, a peer may be editing them: checking again in {seconds} s.",
-            "de": "Die Cargo-Manifeste sind fehlgeschlagen, ein Peer bearbeitet sie womöglich: neue Prüfung in {seconds} s."
+            "en": "The Cargo manifests failed, a peer may be editing them: checking again in {seconds} s ({manifest}: {message}).",
+            "de": "Die Cargo-Manifeste sind fehlgeschlagen, ein Peer bearbeitet sie womöglich: neue Prüfung in {seconds} s ({manifest}: {message})."
           },
           "passed": {
             "en": "Cargo manifests are valid.",

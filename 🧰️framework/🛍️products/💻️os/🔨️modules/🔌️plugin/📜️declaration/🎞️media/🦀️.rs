@@ -523,3 +523,19 @@ mod original_output_construction;
 
 #[path="📤️producer/🦀️.rs"]
 mod original_output_producer;
+
+/// 🧪️ Test-gated observation of the gated owner states, for the original completion and segmented output laws.
+#[cfg(any(test, feature = "protocol-laws"))]
+impl ArtifactMediaExportCompletion {
+    /// 🔒️ Holds the exclusive state authority until the returned guard drops.
+    pub fn laws_hold_state(&self)->Result<impl Sized+'_,()>{self.inner.state.try_lock().map_err(|_|())}
+    /// 🔎️ Observes the single-assignment result in place without moving it.
+    pub fn laws_with_result<R>(&self,observe:impl FnOnce(Option<&Result<ArtifactMediaExportResult,MediaError>>)->R)->R{let state=self.inner.state.try_lock().ok().expect("completion state is uncontended");observe(state.value.as_ref())}
+}
+
+/// 🧪️ Test-gated exclusive producer authority of the segmented output.
+#[cfg(any(test, feature = "protocol-laws"))]
+impl ArtifactOutputChunks {
+    /// 🔒️ Holds the exclusive producer authority until the returned guard drops.
+    pub fn laws_hold_state(&self)->Result<impl Sized+'_,()>{self.inner.state.try_lock().map_err(|_|())}
+}

@@ -145,21 +145,23 @@ fn paint2d_wheel_republishes_the_host_camera_as_set_camera() {
 }
 
 #[test]
-fn paint2d_navigator_view_mode_refuses_unarmed_editing_pointer_routes() {
+fn paint2d_read_only_modes_refuse_unarmed_editing_pointer_routes() {
     let _serialized = engine_surface_law_guard();
-    let surface_id = "paint2d-navigator";
-    drop_engine_surface(surface_id);
-    let mut scene = paint2d_scene(surface_id, "brush", &[]);
-    if let Some(paint) = scene.paint_2d.as_mut() {
-        paint.view_mode = "navigator".into();
+    for mode in ["navigator", "viewer"] {
+        let surface_id = "paint2d-read-only";
+        drop_engine_surface(surface_id);
+        let mut scene = paint2d_scene(surface_id, "brush", &[]);
+        if let Some(paint) = scene.paint_2d.as_mut() {
+            paint.view_mode = mode.into();
+        }
+        let bounds = Rect { x: 0.0, y: 0.0, w: 320.0, h: 240.0 };
+        assert!(sync_engine_scene(&scene, "law-window", bounds, &Theme::default()), "attach");
+    
+        let mut input = InputState::<ActionDescriptor>::default();
+        assert!(!paint2d_pointer_button_into(&scene, "law-window", bounds, 100.0, 100.0, true, 0, false, false, &mut input).expect("bounded"));
+        assert!(!paint2d_pointer_move_into(&scene, "law-window", bounds, 100.0, 100.0, &mut input).expect("bounded"));
+        assert!(drain(&mut input).is_empty(), "read-only modes cannot publish editing actions");
+    
+        drop_engine_surface(surface_id);
     }
-    let bounds = Rect { x: 0.0, y: 0.0, w: 320.0, h: 240.0 };
-    assert!(sync_engine_scene(&scene, "law-window", bounds, &Theme::default()), "attach");
-
-    let mut input = InputState::<ActionDescriptor>::default();
-    assert!(!paint2d_pointer_button_into(&scene, "law-window", bounds, 100.0, 100.0, true, 0, false, false, &mut input).expect("bounded"));
-    assert!(!paint2d_pointer_move_into(&scene, "law-window", bounds, 100.0, 100.0, &mut input).expect("bounded"));
-    assert!(drain(&mut input).is_empty(), "Navigator editing is inert; camera gestures have their own routes");
-
-    drop_engine_surface(surface_id);
 }

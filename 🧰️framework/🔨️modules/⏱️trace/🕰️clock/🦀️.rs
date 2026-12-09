@@ -31,6 +31,7 @@ pub fn microseconds_from_milliseconds(milliseconds: f64) -> Option<u64> {
 
 /// 🕐️ Native and WASI p2 clocks preserve their actual monotonic microsecond precision.
 #[cfg(any(not(target_arch = "wasm32"), target_env = "p2"))]
+#[inline(never)]
 pub(super) fn default_clock_us() -> Option<u64> {
     static START: OnceLock<std::time::Instant> = OnceLock::new();
     u64::try_from(START.get_or_init(std::time::Instant::now).elapsed().as_micros()).ok()
@@ -38,12 +39,14 @@ pub(super) fn default_clock_us() -> Option<u64> {
 
 /// 🔒️ Bare Wasm must install its embedding host's real clock before instrumentation or work.
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+#[inline(never)]
 pub(super) fn default_clock_us() -> Option<u64> {
     None
 }
 
 /// 📖️ Current monotonic microsecond reading: the host's [`install_clock`] override if one was set,
 /// else [`default_clock_us`] for this target.
+#[inline(never)]
 pub fn try_now_us() -> Option<u64> {
     match CLOCK_OVERRIDE.get() {
         Some(clock) => clock(),

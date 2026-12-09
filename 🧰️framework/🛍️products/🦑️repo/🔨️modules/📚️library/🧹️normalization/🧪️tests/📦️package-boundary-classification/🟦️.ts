@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
-import { launchRepositoryCargoV1, readRepositoryCargoLaunchV1 } from "../../../🏃️process/🦀️cargo/🚪️launcher/🟦️.ts";
+import { holdNativeCargoWordsV1 } from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🦀️cargo/🛤️native/🟦️.ts";
 import { createIssuedResourceControlV1 } from "@semio-tech/process/routing";
 import { withBuildTestInvocationV1 } from "@semio-tech/process/testing/invocation";
 import ts from "typescript";
@@ -573,17 +573,17 @@ function ecmaTypeScriptSemanticEvidence(rows: readonly { readonly id: string; re
 const oracleRoot = resolve(import.meta.dir, "../../🔮️oracles/📦️package-boundary-classification");
 let rustOracleBinary = "", rustOracleDirectory = "";
 
-/** 🦀️ Compiles the independent `syn` oracle once through the issued in-process Cargo launcher under the test's own invocation (a direct `cargo` is refused by the compiler ingress, and a nested `repo cargo` process is refused as an undeclared build selection inside an orchestrated action) and copies the binary out of the shared store inside the capture callback. */
+/** 🦀️ Compiles the independent `syn` oracle once through the native Cargo verb of the shared store (a direct `cargo` is refused by the compiler ingress) and copies the binary out of the shared store while the verb still holds it. */
 function buildRustOracle(): Promise<string> {
   return withBuildTestInvocationV1(async (original) => {
     const manifest = join(oracleRoot, "📦️packages/🦀️rust/Cargo.toml");
     let repository = dirname(manifest);
     while (!existsSync(join(repository, "package.json")) || !JSON.parse(readFileSync(join(repository, "package.json"), "utf8")).scripts?.repo) { if (dirname(repository) === repository) throw Error("The Rust oracle requires the repository that issues the compiler store"); repository = dirname(repository); }
     const control = createIssuedResourceControlV1(original, "law:package-body-rust-oracle", 900_000, AbortSignal.timeout(900_000));
-    const environment = { ...process.env, SEMIO_BUILD_MODE: "prototype" }, request = readRepositoryCargoLaunchV1(["--store=shared", "--configuration=prototype", "--", "build", "--quiet", "--message-format=json", "--manifest-path", manifest], environment);
+    const environment = { ...process.env, SEMIO_BUILD_MODE: "prototype" };
     const output = mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR || tmpdir()), "rust-oracle-")), copy = join(output, "semio-package-body-oracle" + (process.platform === "win32" ? ".exe" : ""));
     rustOracleDirectory = output;
-    await launchRepositoryCargoV1(original, control, repository, request, repository, environment, { maximumMilliseconds: 900_000, output: "capture", limits: { maximumBytes: 16777216, maximumLines: 65536 }, consume: async (result) => {
+    await holdNativeCargoWordsV1(["cargo", "--store=shared", "--configuration=prototype", "--", "build", "--quiet", "--message-format=json", "--manifest-path", manifest], repository, environment, { maximumMilliseconds: 900_000, signal: control.signal, limits: { maximumBytes: 16777216, maximumLines: 65536 }, consume: async (result) => {
       if (result.status !== 0 || result.signal !== null) throw Error("The Rust oracle build failed: " + result.stderr.slice(-2000));
       const executable = result.stdout.split("\n").flatMap((line) => { try { const message = JSON.parse(line); return message.reason === "compiler-artifact" && message.target?.name === "semio-package-body-oracle" && typeof message.executable === "string" ? [message.executable as string] : []; } catch { return []; } }).at(-1);
       if (!executable) throw Error("The Rust oracle build reported no executable");

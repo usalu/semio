@@ -19,6 +19,7 @@ import{prepareClosureRepairV1,readClosureRepairV1,recoverClosureRepairV1,verifyC
 import{runtimeCollectGarbageV1}from"../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 
 import {renderGenerationMessageV1,withheldFieldsV1,generationAgeTextV1,announceCurrentCatalogueV1} from "../🗣️messages/🟨️.mjs";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 export {GENERATION_MESSAGES_V1,renderGenerationMessageV1,describeUnavailableProjectV1,generationAgeTextV1} from "../🗣️messages/🟨️.mjs";
 
 /**
@@ -570,9 +571,9 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
  try{
   externalInputs=readGenerationExternalInputsV1(externalInputs);await currentPhase("preflight",()=>host.preflight?.());
   const requestedAt=graphQueueRequestedAtV1()??Date.now(),identity=await currentPhase("identity",()=>host.identity()),roots=slice?[...new Set(slice.roots)]:closure?[...new Set(closure)]:undefined,rows=pin===undefined?await currentPhase("implementation",()=>host.implementationRows()):[],scoped=scopeImplementationRowsV1(rows),limits=host.expansionLimits??{maximumProjects:GENERATION_POLICY_V1.expansionMaximumProjects,maximumBytes:GENERATION_POLICY_V1.expansionMaximumBytes},wholeCurrent=policy==="current"&&roots===undefined&&pin===undefined;
-  if(assembleCurrent&&(!(wholeCurrent||sealedOnly&&roots?.length===1)||lean||selection!==undefined||headOnly||rowsOnly||overlayOnly||externalInputs.length))throw Error("Current generation assembly required");
-  if(headOnly&&(!wholeCurrent||lean||project!==undefined||selection!==undefined||rowsOnly||overlayOnly||externalInputs.length))throw Error("Whole current generation head required");
-  if(sealedOnly&&(policy!=="current"||closure===undefined||slice!==undefined||pin!==undefined))throw Error("A current unpinned generation closure is required");
+  if(assembleCurrent&&(!(wholeCurrent||sealedOnly&&roots?.length===1)||lean||selection!==undefined||headOnly||rowsOnly||overlayOnly||externalInputs.length))throw refuseBuildV1("invalid","graph.current-generation-assembly-required");
+  if(headOnly&&(!wholeCurrent||lean||project!==undefined||selection!==undefined||rowsOnly||overlayOnly||externalInputs.length))throw refuseBuildV1("invalid","graph.whole-current-generation-head-required");
+  if(sealedOnly&&(pin!==undefined||(closure===undefined)===(slice===undefined)||slice!==undefined&&(policy!=="fresh"||!Array.isArray(slice.roots)||slice.selection===undefined)||slice===undefined&&policy!=="current"))throw refuseBuildV1("invalid","graph.a-current-unpinned-generation-closure-or-a");
   host.scope?.(roots===undefined&&pin===undefined);initial={requestedAt,identity,roots,rows,scoped,limits,wholeCurrent};
  }catch(error){if(overlayOnly)try{await host.release?.();}finally{throw error;}throw error;}
  const{requestedAt,identity,roots,rows,scoped,limits,wholeCurrent}=initial;
@@ -603,7 +604,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   if(writer&&repair){
    const{pointer:expected,missing,round}=repair,current=await engine.read(host.signal);
    if(current?.manifest&&current.pointer.generation===expected.generation&&current.pointer.manifest===expected.manifest){
-    if(typeof builder==="object"&&builder.structural!==true)throw Error("Structural custody is required to repair a generation closure");
+    if(typeof builder==="object"&&builder.structural!==true)throw refuseBuildV1("invalid","graph.structural-custody-is-required-to-repair-a");
     const unavailable=[],named=new Set();
     for(const row of missing){
      const settle=host.settleClosure?await host.settleClosure({key:row.key,namespace:row.namespace,projects:row.projects}):(round>0?(await host.repairClosure?.(row.key),"re-derived"):"re-derived");
@@ -633,7 +634,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   }
   const ownerProgress=typeof builder==="object"&&typeof builder.progress==="function"?async(done,total,phase="inference")=>{try{await builder.progress({phase,done,total});}catch{}}:undefined;
   let reached=0;const owners=(done,total,more)=>progress({phase:"owners",done:reached=Math.max(reached,done),total,...more});
-  const compute=writer?async(spec,signal)=>{announceGenerationBuildV1(host,spec,rows);const wanted=spec.owners.length+spec.discover.length,before=spec.done??0,overall=(spec.total??spec.owners.length)+spec.discover.length;let inferred=0;if(wanted)await owners(before,overall);const cutAt=Date.now();await host.releaseCutoff?.();const cutMs=Date.now()-cutAt;const discover=active=>host.discoverPart(spec,active,control,()=>{if(wanted&&inferred<wanted-1)owners(before+ ++inferred,overall).catch(()=>undefined);},(running,decision)=>owners(before+inferred,overall,{running,decision}).catch(()=>undefined),ownerProgress);const part=spec.cold&&builder?.handover?await discoverWithCustodyV1(builder,signal,discover):await discover(signal);if(wanted)await owners(before+wanted,overall);await progress({phase:"shaping",done:0,total:1});announceWithheldProjectsV1(host,part);const releaseAt=Date.now();await host.release?.({more:spec.more===true});const shaped=shapeComputeResultV1({workspaceRoot:host.workspaceRoot,separator:host.separator,part,stubs:spec.stubs,implementation:scoped});await progress({phase:"shaping",done:1,total:1});return{...shaped,phases:{...shaped.phases,cutoff:cutMs,release:Date.now()-releaseAt}};}:async()=>{throw Error("A shared graph reader never computes");};
+  const compute=writer?async(spec,signal)=>{announceGenerationBuildV1(host,spec,rows);const wanted=spec.owners.length+spec.discover.length,before=spec.done??0,overall=(spec.total??spec.owners.length)+spec.discover.length;let inferred=0;if(wanted)await owners(before,overall);const cutAt=Date.now();await host.releaseCutoff?.();const cutMs=Date.now()-cutAt;const discover=active=>host.discoverPart(spec,active,control,()=>{if(wanted&&inferred<wanted-1)owners(before+ ++inferred,overall).catch(()=>undefined);},(running,decision)=>owners(before+inferred,overall,{running,decision}).catch(()=>undefined),ownerProgress);const part=spec.cold&&builder?.handover?await discoverWithCustodyV1(builder,signal,discover):await discover(signal);if(wanted)await owners(before+wanted,overall);await progress({phase:"shaping",done:0,total:1});announceWithheldProjectsV1(host,part);const releaseAt=Date.now();await host.release?.({more:spec.more===true});const shaped=shapeComputeResultV1({workspaceRoot:host.workspaceRoot,separator:host.separator,part,stubs:spec.stubs,implementation:scoped});await progress({phase:"shaping",done:1,total:1});return{...shaped,phases:{...shaped.phases,cutoff:cutMs,release:Date.now()-releaseAt}};}:async()=>{throw refuseBuildV1("failed","graph.a-shared-graph-reader-never-computes");};
   pointer=join(options.root,GENERATION_POLICY_V1.pointer);
    let delta,quarantined=false;
    if(writer&&verifyClosure!==undefined){
@@ -646,14 +647,14 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
     }
    }
    const qualify=!quarantined?undefined:async(manifest,signal)=>{
-    if(!await verifyClosureRepairCandidateV1({...closeStore,manifest,signal,verifyClosure}))throw Object.assign(Error("The repaired generation still has unavailable closures"),{code:"GENERATION_CLOSURE_REPAIR_UNQUALIFIED"});
+    if(!await verifyClosureRepairCandidateV1({...closeStore,manifest,signal,verifyClosure}))throw Object.assign(refuseBuildV1("failed","graph.the-repaired-generation-still-has-unavailable-closures"),{code:"GENERATION_CLOSURE_REPAIR_UNQUALIFIED"});
    };
    const base={identity,implementation,ephemeral:overlay,seed:overlay?seed:undefined,policy:writer?"fresh":policy,published:writer&&host.published?(generation,info)=>host.published(generation,info):undefined,wave:writer&&!overlay&&host.waveDone?info=>host.waveDone(info):undefined,membership:host.membership,compute,prime:writer?host.prime:undefined,signal:host.signal,progress,requestedAt,builder:writer?body=>body(builder===true?undefined:builder):needsBuild,unchanged:writer&&host.planUnchanged?live=>host.planUnchanged(live):undefined,planned:writer&&carried&&host.planUnchanged?{...carried,holds:()=>host.planUnchanged(carried.live)}:undefined,repair:delta&&{generation:delta.generation,parent:delta.parent,owners:delta.owners,receipt:delta.receipt},qualify};
-  const closeFn=slice?async(current)=>{const global=await engine.readGlobal(current.manifest);return sliceClosureV1({owners:Object.fromEntries(Object.entries(current.manifest.owners).map(([name,row])=>[name,row.root])),external:Object.keys(global.externalNodes??{}),fragment:name=>engine.readFragment(current.manifest.owners[name]).then(value=>{if(!value)throw Object.assign(Error("Fragment of "+name+" is missing"),{code:"GENERATION_INCOMPLETE"});return sliceViewV1(value);}),selection:slice.selection,roots:slice.roots,providers:slice.providers??[]});}:undefined;
+  const closeFn=slice?async(current)=>{const global=await engine.readGlobal(current.manifest);return sliceClosureV1({owners:Object.fromEntries(Object.entries(current.manifest.owners).map(([name,row])=>[name,row.root])),external:Object.keys(global.externalNodes??{}),fragment:name=>engine.readFragment(current.manifest.owners[name]).then(value=>{if(!value)throw Object.assign(refuseBuildV1("failed","graph.fragment-of-is-missing",{name:String(name)}),{code:"GENERATION_INCOMPLETE"});return sliceViewV1(value);}),selection:slice.selection,roots:slice.roots,providers:slice.providers??[]});}:undefined;
    const started=Date.now();
    let result;
    try{
-    if(sealed){
+    if(sealed&&slice===undefined){
      const names=sealedOnly?await currentPhase("closure",()=>engine.closureOf(sealed,roots,{signal:host.signal})):undefined;
      result={current:sealed,served:"current",built:false,published:false,computed:0,names};
     }else if(pin!==undefined)result=await readPinnedGenerationV1({engine,pin,identity,roots,closure:closeFn,signal:host.signal});
@@ -729,10 +730,10 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
  if(overlayOnly){
   try{
    if(!first.needsBuild)return{graph:first.graph,stats:first.stats};
-   if(first.generation<0||first.repair||first.pending?.structural!==false||!first.pending?.dirty?.length)throw Object.assign(Error("Selected overlay requires a sealed nonstructural cut"),{code:"GENERATION_OVERLAY_ONLY_REFUSED"});
+   if(first.generation<0||first.repair||first.pending?.structural!==false||!first.pending?.dirty?.length)throw Object.assign(refuseBuildV1("failed","graph.selected-overlay-requires-a-sealed-nonstructural-cut"),{code:"GENERATION_OVERLAY_ONLY_REFUSED"});
    const overlaid=await host.withOverlay((store,control)=>attempt(true,store,control,undefined,undefined,undefined,true));
    host.signal?.throwIfAborted();
-   if(overlaid.needsBuild)throw Object.assign(Error("Selected overlay requires a structural build"),{code:"GENERATION_OVERLAY_ONLY_REFUSED"});
+   if(overlaid.needsBuild)throw Object.assign(refuseBuildV1("failed","graph.selected-overlay-requires-a-structural-build"),{code:"GENERATION_OVERLAY_ONLY_REFUSED"});
    return{graph:overlaid.graph,stats:overlaid.stats};
   }finally{await host.release?.();}
  }
@@ -752,7 +753,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   }
  }
  if(rowsOnly){
-  if(first.needsBuild){const overlaid=await host.withOverlay((store,control)=>attempt(true,store,control,undefined,undefined,undefined,true));if(overlaid.needsBuild)throw Object.assign(Error("The owner rows of "+(roots??[]).length+" owners need a structural build"),{code:"GENERATION_ROWS_STRUCTURAL"});await host.release?.();return{result:overlaid.result};}
+  if(first.needsBuild){const overlaid=await host.withOverlay((store,control)=>attempt(true,store,control,undefined,undefined,undefined,true));if(overlaid.needsBuild)throw Object.assign(refuseBuildV1("failed","graph.the-owner-rows-of-owners-need-a",{count:(roots??[]).length}),{code:"GENERATION_ROWS_STRUCTURAL"});await host.release?.();return{result:overlaid.result};}
   await host.release?.();return{result:first.result};
  }
  if(headOnly&&!first.needsBuild)return{graph:true};
@@ -762,7 +763,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
    fetchOnly=true;
    try{const fetched=await host.withBuilder((store,control,claim)=>attempt(claim??true,store,control),{dirty:[],structural:true},undefined,"restore");if(!fetched.needsBuild){if(headOnly)return{graph:true};await host.release?.();return{graph:fetched.graph,stats:fetched.stats};}}finally{fetchOnly=false;}
   }
-  if(sealedOnly)throw Object.assign(Error(renderGenerationMessageV1("projectNeverSealed",{project:(closure??[]).join(", ")},host.language)),{code:"GENERATION_NONE_SEALED"});
+  if(sealedOnly)throw Object.assign(Error(renderGenerationMessageV1("projectNeverSealed",{project:(closure??roots??[]).join(", ")},host.language)),{code:"GENERATION_NONE_SEALED"});
   const progress=await profilePhaseV1("graph.current.progress",()=>Promise.resolve(host.wholeReadProgress?.())).catch(()=>undefined);throw Object.assign(Error(renderGenerationMessageV1("neverSealed",{fleet:first.fleetHolds?renderGenerationMessageV1("fleetHolds",{},host.language):"",progress:progress??""},host.language)),{code:"GENERATION_NONE_SEALED"});}
  let laneRefused=false;
  if(roots!==undefined&&slice===undefined&&pin===undefined&&!sealedOnly&&policy==="fresh"&&host.withOverlay&&host.wholeBusy&&first.generation>=0&&first.pending?.structural!==true&&roots.length<=READ_BUDGET_POLICY_V1.fastLane.maximumRoots&&await Promise.resolve(host.wholeBusy()).catch(()=>false)){

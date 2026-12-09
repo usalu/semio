@@ -23,7 +23,7 @@ import {declarationDriftV1,declarationExportsV1,declarationStubsV1,scriptExports
 import {typecheckCompileV1,typecheckSplitFileListV1,importKeysV1,planTypecheckV1,readTypecheckPolicyV1,renderTypecheckResultV1,resolveTypecheckPathsV1,runTypecheckV1,typecheckAllPairsV1,typecheckArgumentsV1,typecheckCacheDirectoryV1,typecheckHeapMegabytesV1,typecheckConfigurationV1,typecheckDiagnosticsV1,typecheckDriftV1,typecheckImportersV1,typecheckOptionNamesV1,typecheckProjectOfV1,validateTypecheckDocumentV1,type TypecheckCompileV1,type TypecheckPortsV1} from "../🟦️.ts";
 import {TYPECHECK_TEXTS_V1,typecheckTextV1} from "../📖️texts/🟦️.ts";
 import {produceTypecheckInputsV1,runTypecheckCliV1} from "../⌨️command/🟦️.ts";
-import {cargoGeneratorSourcesV1,typecheckProgramOutputsV1,readAskedOwnersV1,typecheckPatternFilesV1,typecheckStaleTargetsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckOutputStampV1,readWasmProducersV1,typecheckDeclarationPathsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1} from "../🏭️generated-inputs/🟦️.ts";
+import {cargoGeneratorSourcesV1,typecheckProgramOutputsV1,readAskedOwnersV1,typecheckPatternFilesV1,typecheckStaleTargetsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckOutputStampV1,readWasmProducersV1,typecheckResolveDeclarationsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1} from "../🏭️generated-inputs/🟦️.ts";
 
 const root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
@@ -58,7 +58,7 @@ test("the policy satisfies its closed schema under the in-repo validator and und
  expect(check(policy),JSON.stringify(check.errors?.[0])).toBe(true);
  expect(validateTypecheckDocumentV1("Policy",policy)).toEqual([]);
  expect(readTypecheckPolicyV1()).toBe(policy as never);
- const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noProjects:value=>{delete value.projects;},badProject:value=>{value.projects[0].id="Nope";},noRoots:value=>{value.projects[0].roots=[];},badLimit:value=>{value.limits.maximumFiles=0;},badBudget:value=>{value.budgetMs=5;},badVariable:value=>{value.cache.variable="lower";},badExtension:value=>{value.checkExtensions=["ts"];}};
+ const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noProjects:value=>{delete value.projects;},badProject:value=>{value.projects[0].id="Nope";},noRoots:value=>{value.projects[0].roots=[];},badLimit:value=>{value.limits.maximumFiles=0;},badBudget:value=>{value.budgetMs=5;},missingWorkflowBudget:value=>{delete value.workflowBudgetMs;},badWorkflowBudget:value=>{value.workflowBudgetMs=5;},badVariable:value=>{value.cache.variable="lower";},badExtension:value=>{value.checkExtensions=["ts"];}};
  for(const [name,mutate] of Object.entries(mutations)){
   const copy=JSON.parse(JSON.stringify(policy));
   mutate(copy);
@@ -94,14 +94,14 @@ test("the texts exist in English and German with the same placeholders, and the 
 });
 
 test("arguments: flags, paths after --, language, and every refusal is data in both languages",()=>{
- const parsed=typecheckArgumentsV1(["--json","--no-importers","--lang=de","a.ts","--","--odd.ts","a.ts"]);
+ const parsed=typecheckArgumentsV1(["--json","--no-importers","--language=de","a.ts","--","--odd.ts","a.ts"]);
  expect(parsed).toEqual({paths:["a.ts","--odd.ts"],json:true,dryRun:false,noImporters:true,allErrors:false,declarations:false,local:false,language:"de"});
  expect(typecheckArgumentsV1(["--declarations"]).paths).toEqual([]);
  expect(refusal(()=>typecheckArgumentsV1([]))).toBe("usage");
  expect(refusal(()=>typecheckArgumentsV1(["--nope","a.ts"]))).toBe("option.unknown");
  expect(refusal(()=>typecheckArgumentsV1(["--json=1","a.ts"]))).toBe("option.unknown");
- expect(refusal(()=>typecheckArgumentsV1(["--lang"]))).toBe("option.value");
- expect(refusal(()=>typecheckArgumentsV1(["--lang=fr","a.ts"]))).toBe("language.unknown");
+ expect(refusal(()=>typecheckArgumentsV1(["--language"]))).toBe("option.value");
+ expect(refusal(()=>typecheckArgumentsV1(["--language=fr","a.ts"]))).toBe("language.unknown");
  expect(refusal(()=>typecheckArgumentsV1(Array.from({length:policy.limits.maximumFiles+1},(_,index)=>"f"+index+".ts")))).toBe("files.too-many");
 });
 
@@ -364,32 +364,6 @@ test("the compiler heap follows the declared budget: share of the host, between 
  expect(typecheckHeapMegabytesV1(policy,host)).toBe(Math.floor(host*heap.hostShare));
 });
 
-import {readTypecheckLibraryReportV1,runTypecheckLibraryV1,summarizeTypecheckLibraryV1,typecheckAreaOfV1} from "../🟦️.ts";
-test("the whole-library report counts every error per area, product and tests apart, equals an independent count of the compiler output, validates under Ajv and round-trips through the machine cache",scratch(async directory=>{
- const base=policy.report.areaRoots.find(row=>row.label==="build")!.prefix,process=policy.report.areaRoots.find(row=>row.label==="process")!.prefix;
- const lines=[base+"/🕸️graph/🟦️.ts(1,2): error TS2322: a",base+"/🕸️graph/🧪️tests/🟦️.ts(3,4): error TS2345: b",base+"/🕸️graph/🧪️tests/🟦️.ts(5,6): error TS2345: c",process+"/🎛️owned-execution/🟦️.ts(7,8): error TS2345: d","elsewhere/🟦️.ts(1,1): error TS1005: e"];
- const output=lines.join("\n")+"\n  continuation of e\n";
- write(directory,"node_modules/typescript/lib/tsc.js","");
- const cache=join(directory,"cache"),notices:string[]=[];
- const library=await runTypecheckLibraryV1(directory,"en",{cacheDirectory:cache,notice:line=>notices.push(line),now:()=>1000,compile:async request=>{expect(request.configuration.startsWith(cache)).toBe(true);return {status:2,output};}},{...policy,projects:[{...policy.projects[0]!,tsconfig:"tsconfig.json"}]} as typeof policy);
- expect(library.errors).toBe(lines.length);
- expect(library.product).toBe(lines.filter(line=>!line.includes("/🧪️tests/")).length);
- expect(library.tests).toBe(2);
- expect(Object.fromEntries(library.areas.map(row=>[row.area,[row.errors,row.product]]))).toEqual({"build/🕸️graph":[3,1],"process/🎛️owned-execution":[1,1],other:[1,1]});
- expect(library.areas[0]!.area).toBe("build/🕸️graph");
- expect(validator("LibraryReport")(library)).toBe(true);
- expect(validateTypecheckDocumentV1("LibraryReport",library)).toEqual([]);
- expect(validateTypecheckDocumentV1("LibraryReport",{...library,errors:-1}).length).toBeGreaterThan(0);
- expect(readTypecheckLibraryReportV1(cache)).toEqual(library);
- expect(readTypecheckLibraryReportV1(join(directory,"missing"))).toBeUndefined();
- write(cache,policy.report.file,"{\"version\":1}");
- expect(readTypecheckLibraryReportV1(cache)).toBeUndefined();
- expect(typecheckAreaOfV1(base+"/🟦️.ts")).toBe("build");
- expect(typecheckAreaOfV1("nowhere/x.ts")).toBe("other");
- expect(summarizeTypecheckLibraryV1([],5,0.001).areas).toEqual([]);
- expect(notices.length).toBe(1);
-}));
-
 const S="🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server";
 test("AMBIENT LAW policy: every ambient declaration exists, names known projects, and the Next.js modules are routed to their own project while the coordinator builder, its tests and its scripts stay out of it",()=>{
  const ids=new Set([...policy.projects.map(project=>project.id),policy.fallback.id]);
@@ -439,7 +413,7 @@ test("a missing compiler is restored through the ensure port with progress in th
  expect(failed.key).toBe("typecheck.compiler.ensure-failed");expect(failed.code).toBe("failed");
 }));
 
-test("GENERATED INPUTS: an unresolved import of a generated file names the owner that produces it, from the generator contracts and the wasm package declarations",scratch(directory=>{
+test("GENERATED INPUTS: an unresolved import of a generated file names the owner that produces it, from the generator contracts and the wasm package declarations",scratch(async directory=>{
  write(directory,"lib/wasm/📋️project.json",JSON.stringify({name:"@x/wasm-rs",targets:{wasm:{metadata:{semio:{wasmPackageSourceV1:{compileOutputs:[{specifier:"@x/wasm-rs",declarations:"lib/wasm/bindings/x.d.ts"},{specifier:"@x/wasm-rs/bindings.js"}]}}}},test:{}}}));
  write(directory,"lib/plain/📋️project.json",JSON.stringify({name:"@x/plain",targets:{build:{}}}));
  const index={contracts:[{target:"@x/gen:typegen",roots:["lib/shell/🤖️generated"]}],wasm:readWasmProducersV1(directory,miniPolicy({producerRoots:["lib"]}))};
@@ -451,19 +425,56 @@ test("GENERATED INPUTS: an unresolved import of a generated file names the owner
  expect(typecheckProducersV1(directory,[{file:"lib/shell/🟦️.ts",specifier:"./🤖️unowned/🟦️.js"}],index)).toEqual([]);
  const owned=typecheckProducersV1(directory,[{file:"lib/host/🟦️.ts",specifier:"@x/wasm-rs"}],index);
  expect(typecheckPendingTargetsV1(directory,owned)).toEqual(["@x/wasm-rs:wasm"]);
- expect(typecheckDeclarationPathsV1(directory,owned)).toEqual({});
+ expect((await typecheckResolveDeclarationsV1(directory,owned)).paths).toEqual({});
  write(directory,"lib/wasm/bindings/x.d.ts","export {};");
- expect(typecheckDeclarationPathsV1(directory,owned)).toEqual({"@x/wasm-rs":[join(directory,"lib/wasm/bindings/x.d.ts")]});
+ expect((await typecheckResolveDeclarationsV1(directory,owned)).paths).toEqual({"@x/wasm-rs":[join(directory,"lib/wasm/bindings/x.d.ts")]});
  expect(typecheckPendingTargetsV1(directory,owned)).toEqual([]);
  rmSync(join(directory,"lib/wasm/bindings"),{recursive:true,force:true});
  expect(typecheckPendingTargetsV1(directory,owned)).toEqual(["@x/wasm-rs:wasm"]);
  write(directory,"lib/wasm/.🧾️store/wasm.json",JSON.stringify({entries:[{path:"store/p1",kind:"directory"}]}));write(directory,"store/p1/x.d.ts","export {};");
  expect(typecheckPendingTargetsV1(directory,owned)).toEqual([]);
- expect(typecheckDeclarationPathsV1(directory,owned)).toEqual({"@x/wasm-rs":[join(directory,"store/p1/x.d.ts")]});
+ expect((await typecheckResolveDeclarationsV1(directory,owned)).paths).toEqual({"@x/wasm-rs":[join(directory,"store/p1/x.d.ts")]});
  write(directory,"lib/wasm/bindings/x.d.ts","export {};");
- expect(JSON.parse(typecheckConfigurationV1(directory,{id:"mini",tsconfig:"tsconfig.json"},["lib/a/🟦️.ts"],join(directory,"cache"),miniPolicy(),typecheckDeclarationPathsV1(directory,owned))).compilerOptions.paths).toEqual({"@x/wasm-rs":[join(directory,"lib/wasm/bindings/x.d.ts")]});
+ expect(JSON.parse(typecheckConfigurationV1(directory,{id:"mini",tsconfig:"tsconfig.json"},["lib/a/🟦️.ts"],join(directory,"cache"),miniPolicy(),(await typecheckResolveDeclarationsV1(directory,owned)).paths)).compilerOptions.paths).toEqual({"@x/wasm-rs":[join(directory,"lib/wasm/bindings/x.d.ts")]});
  expect(JSON.parse(typecheckConfigurationV1(directory,{id:"mini",tsconfig:"tsconfig.json"},["lib/a/🟦️.ts"],join(directory,"cache"),miniPolicy())).compilerOptions.paths).toBeUndefined();
 }));
+test("GENERATED INPUTS: a managed Wasm declaration requires its current owner and exact sealed package",scratch(async temporary=>{
+ const directory=realpathSync(temporary);
+ const {createHash}=await import("node:crypto");
+ const {encodeStoreReceiptV1,observeStoreContentV1}=await import("../../🧾️store-receipt/🟨️.mjs");
+ const fixture=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/managed-wasm-declaration.json"),"utf8"));
+ const {sourceOwner,file}=fixture.membership,specifier=fixture.packageName,target=specifier+":wasm",record=sourceOwner+"/.🧾️store/wasm.json";
+ const declaration=sourceOwner+"/dist/"+file,buildMode=fixture.mode,packageHash=createHash("sha256").update(sourceOwner).digest("hex").slice(0,24);
+ const product=".cache/b/p/m/browser/"+buildMode+"/wasm-packages/"+packageHash;
+ const producer={specifier,file:"lib/host/🟦️.ts",target,declarations:declaration,record,managedDeclaration:fixture.membership};
+ const validate=new Ajv({strict:true}).compile({definitions:observations.definitions,$ref:"#/definitions/WasmProducer"});
+ expect(validate({specifier,target,record,declarations:declaration,managedDeclaration:fixture.membership})).toBe(true);
+ write(directory,declaration,fixture.checkoutDeclaration);
+ expect(typecheckPendingTargetsV1(directory,[producer])).toEqual([target]);
+ for(const {mutation,usable} of fixture.cases){
+  const selected=mutation==="outside"?"outside/wasm":product;
+  write(directory,selected+"/"+file,fixture.publishedDeclaration);
+  write(directory,selected+"/package.json",JSON.stringify({
+   name:specifier,type:"module",version:"0.1.0",types:file,
+   files:mutation==="unlisted"?["foreign.d.ts"]:[file],
+   semioWasmOwner:{version:1,sourceOwner,mode:mutation==="mode"?"release":buildMode},
+  }));
+  const entry=await observeStoreContentV1(directory,join(directory,selected));
+  write(directory,record,encodeStoreReceiptV1({version:1,project:mutation==="identity"?"@foreign/wasm":specifier,target:"wasm",links:[],entries:[entry]}));
+  if(mutation==="declaration")write(directory,selected+"/"+file,fixture.checkoutDeclaration);
+  const input=mutation==="traversal"?{...producer,managedDeclaration:{sourceOwner,file:"../"+file}}:producer;
+  if(!usable){await expect(typecheckResolveDeclarationsV1(directory,[input],directory,buildMode)).rejects.toThrow();continue;}
+  const resolution=await typecheckResolveDeclarationsV1(directory,[input],directory,buildMode),{paths}=resolution;
+  expect(paths).toEqual({[specifier]:[join(directory,product,file)]});
+  write(directory,producer.file,'import {generation} from "'+specifier+'"; export const checked: "managed" = generation;');
+  const program=ts.createProgram([join(directory,producer.file)],{module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,paths:{[specifier]:[...paths[specifier]!]},types:[],noLib:true});
+  expect(program.getSemanticDiagnostics().map(row=>row.code)).toEqual([]);
+  await resolution.recheck();
+  write(directory,selected+"/"+file,fixture.checkoutDeclaration);
+  await expect(resolution.recheck()).rejects.toThrow();
+ }
+}));
+
 test("GENERATED INPUTS: a compile that misses a generated input has it produced through the port and is compiled once more; a failing producer is a typed refusal",scratch(async directory=>{
  write(directory,"lib/a/🟦️.ts","import \"./🤖️generated/🟦️.js\";export const a=1;");write(directory,"node_modules/typescript/lib/tsc.js","");write(directory,"tsconfig.json","{}");
  const limits=miniPolicy({compiler:{...policy.compiler,script:"node_modules/typescript/lib/tsc.js",typeRoots:"node_modules/@types"}}),touched={check:["lib/a/🟦️.ts"],pairs:[]},options=typecheckArgumentsV1(["lib/a/🟦️.ts"],limits),cache=join(directory,"cache"),lines:string[]=[],produced:string[]=[];

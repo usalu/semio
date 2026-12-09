@@ -1,0 +1,9 @@
+[
+  {"name": "no overlay reads the live root", "root": "/live", "manifest": "/live/a/Cargo.toml", "overlay": null, "expected": "/live"},
+  {"name": "the root manifest of the overlay", "root": "/live", "manifest": "/home/.l/3f08/st-agent-1/Cargo.toml", "overlay": "/home/.l/3f08/st-agent-1", "expected": "/home/.l/3f08/st-agent-1"},
+  {"name": "a nested manifest of the overlay", "root": "/live", "manifest": "/home/.l/3f08/st-agent-1/✏️s/ws/Cargo.toml", "overlay": "/home/.l/3f08/st-agent-1", "expected": "/home/.l/3f08/st-agent-1"},
+  {"name": "a sibling directory with the same prefix", "root": "/live", "manifest": "/home/.l/3f08/st-agent-10/Cargo.toml", "overlay": "/home/.l/3f08/st-agent-1", "expected": "/live"},
+  {"name": "a live manifest", "root": "/live", "manifest": "/live/Cargo.toml", "overlay": "/home/.l/3f08/st-agent-1", "expected": "/live"},
+  {"name": "a blank overlay", "root": "/live", "manifest": "/live/Cargo.toml", "overlay": "  ", "expected": "/live"},
+  {"name": "the overlay itself is no manifest inside it", "root": "/live", "manifest": "/home/.l/3f08/st-agent-1", "overlay": "/home/.l/3f08/st-agent-1", "expected": "/live"}
+]

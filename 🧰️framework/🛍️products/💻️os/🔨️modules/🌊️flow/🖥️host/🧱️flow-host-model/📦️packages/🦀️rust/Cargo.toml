@@ -49,6 +49,7 @@ semio-ui-declaration = { path = "../../../../../../../../🔨️modules/🖱️u
 testkit = []
 
 [dev-dependencies]
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
 serde_json = { workspace = true }
 semio-framework-job = { workspace = true, features = ["testkit"] }

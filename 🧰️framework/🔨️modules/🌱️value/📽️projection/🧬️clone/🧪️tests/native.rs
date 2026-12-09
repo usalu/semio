@@ -17,7 +17,7 @@ fn resident_native_backing_cancels_each_partial_seed_across_fresh_sources() {
     }
 
     let law: serde_json::Value = serde_json::from_str(include_str!("law.json")).unwrap();
-    let template = unsafe { NativeSeedTemplate::new(seed) };
+    let template = unsafe { NativeSeedTemplate::new("test.projection-clone.native-seed",seed) };
     let complete = template.part_count() + 2;
     let cuts = law["cancellationCuts"].as_array().unwrap().iter().map(|cut| cut.as_u64().unwrap() as usize);
     for cut in cuts.take_while(|&cut| cut < complete) {

@@ -18,7 +18,7 @@ export type QueueRequestV1=Readonly<{key:string;class:string;agent:string;reserv
 export const QUEUE_VIEW_POLICY_V1:QueueViewPolicyV1=Object.freeze({...schema.definitions.Policy.const});
 const texts=schema.definitions.Texts.const as Readonly<Record<string,Readonly<Record<QueueViewLanguageV1,string>>>>;
 
-/** ✂️ The arguments of a request without its presentation flags (`--json`, `--lang`, `--agent`, `--progress`, …, with their values), so a text and a JSON invocation of the same build, or two agents with different languages, ask the same. Argument order is kept: two orders are never merged. After `--` nothing is removed. */
+/** ✂️ The arguments of a request without its presentation flags (`--json`, `--language`, `--agent`, `--progress`, …, with their values), so a text and a JSON invocation of the same build, or two agents with different languages, ask the same. Argument order is kept: two orders are never merged. After `--` nothing is removed. */
 export function queueRequestArgumentsV1(args:readonly string[],policy:QueueViewPolicyV1=QUEUE_VIEW_POLICY_V1):string[]{
  const kept:string[]=[];let rest=false;
  for(let at=0;at<args.length;at++){

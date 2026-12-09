@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import project from "../../📋️project.json";
 import fixtures from "./🧫️fixtures/🔣️.json";
-import { playRuntimeComponentIds, playRuntimeModuleLayout, playScopeIdentity, playScopeTargets } from "../../🔨️modules/🧩️runtime/🟦️.ts";
+import replayFixtures from "./🧫️fixtures/replay.json";
+import { playReplayTargets, playRuntimeComponentIds, playRuntimeModuleLayout, playScopeIdentity, playScopeTargets } from "../../🔨️modules/🧩️runtime/🟦️.ts";
 import { playE2eServiceV1 } from "../../🔨️modules/🧩️runtime/🧪️e2e/🟦️.ts";
 
 type Target = { dependsOn?: string[]; continuous?: boolean; cache?: boolean; options?: { env?: Record<string, string> } };
@@ -50,5 +51,18 @@ describe("play scope", () => {
   it("refuses an unknown scope", () => {
     expect(() => playScopeTargets("unknown")).toThrow();
     expect(() => playE2eServiceV1("workspace", "unknown")).toThrow();
+  });
+});
+
+describe("private Standards replay", () => {
+  it.each(replayFixtures)("projects receipt $components onto its pane selection", ({ components, variants }) => {
+    const resolve = () => playReplayTargets("standards", components);
+    if (variants) expect(resolve().map(target => target.variant)).toEqual(variants);
+    else expect(resolve).toThrow(/does not match the component closure/u);
+  });
+
+  it("preserves the full scope for a complete receipt", () => {
+    const targets = playScopeTargets("standards");
+    expect(playReplayTargets("standards", playRuntimeComponentIds(targets))).toEqual(targets);
   });
 });

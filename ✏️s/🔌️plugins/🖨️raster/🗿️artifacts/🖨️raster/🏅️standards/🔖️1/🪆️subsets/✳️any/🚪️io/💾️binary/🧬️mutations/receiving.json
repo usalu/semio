@@ -33,11 +33,7 @@
         16
       ]
     ],
-    "icc": [
-      1,
-      5,
-      9
-    ],
+    "icc": "AQUJ",
     "metadata": {
       "Description": "Grüße ↔ Raster"
     },

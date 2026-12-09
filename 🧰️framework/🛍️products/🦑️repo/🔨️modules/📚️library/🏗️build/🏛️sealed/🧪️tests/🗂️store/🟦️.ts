@@ -1,3 +1,4 @@
+import{capturedLoaderPrefixV1}from"../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 /** 🗂️ Contract: the sealed store keeps a half-finished edit of the live tree away from every command. A snapshot is promoted only after every file parses and the candidate boots in a loader; a failure names the file in English and German and the last good snapshot keeps running; the same broken tree is never captured twice; a touched but unchanged tree is not drift; an older snapshot returns without a second validation; garbage collection keeps the current snapshot and the declared previous ones. The digest of a stored snapshot is the one the loader checks, and the stored text runs in the real loader. */
 import{afterAll,expect,test}from"bun:test";
 import{spawn}from"node:child_process";
@@ -10,8 +11,8 @@ import{validateJsonSchemaSubset}from"../../../../../../../../🔨️modules/🧬
 import{buildSourceClosureIdentityV1,buildSourceClosureStreamLoaderV1}from"../../../📥️source/🔏️closure/🟦️.ts";
 import policyData from"../../🔣️.json";
 import schema from"../../🧬️schema/🔣️.json";
-import{implementationModeV1,type ImplementationModeV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,sealedBlockedOfV1,sealedEntryOfV1,sealedLanguagesV1,sealedPointerOfV1,sealedReceiptOfV1,sealedTextV1,sealedTreeDriftV1,sealedTreeOfCaptureV1,sealedChangesV1,type SealedPolicyV1}from"../../🟦️.ts";
-import{collectSealedStoreV1,resolveSealedImplementationV1,syntaxRowsOfSnapshotV1}from"../../📤️promotion/🟦️.ts";
+import{implementationModeV1,retireOrphanedSealedEntriesV1,sealedStoreDirectoryV1,type ImplementationModeV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,sealedBlockedOfV1,sealedEntryOfV1,sealedLanguagesV1,sealedPointerOfV1,sealedReceiptOfV1,sealedTextV1,sealedTreeDriftV1,sealedTreeOfCaptureV1,sealedChangesV1,type SealedPolicyV1}from"../../🟦️.ts";
+import{collectSealedStoreV1,resolveSealedImplementationV1,sealedStaleStampV1,syntaxRowsOfSnapshotV1}from"../../📤️promotion/🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,labelOfTextV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
 import inheritedPin from"../🧫️fixtures/🪪️inherited-pin.json";
 import syntaxCorpus from"../🔬️syntax/🔣️.json";
@@ -19,8 +20,8 @@ import ledger from"../../../../⚡️caching/💾️storage/🧾️ledger/🔣�
 
 const roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const world=(label="A",policy:SealedPolicyV1=testPolicyV1)=>{
- const root=makeFixtureWorkspaceV1(label);roots.push(root);
+const world=(label="A",policy:SealedPolicyV1=testPolicyV1,base?:string)=>{
+ const root=makeFixtureWorkspaceV1(label,base);roots.push(root);
  const entry=sealedEntryOfV1(root,fixtureEntryV1,policy),count={captures:0,loads:0},capture=fixtureCaptureV1(root,fixtureEntryV1,()=>{count.captures++;}),notices:string[]=[];
  const run=(extra:Record<string,unknown>={})=>resolveSealedImplementationV1(root,entry,{capture,loader:fixtureLoaderV1,policy,environment:{SEMIO_LANGUAGE:undefined,LC_ALL:undefined,LANG:undefined},write:text=>notices.push(text),...extra});
  return{root,entry,count,notices,run,policy};
@@ -64,7 +65,7 @@ test("a cold promotion publishes snapshot, receipt and pointer; the digest is th
  expect(readFileSync(w.entry.pointer,"utf8")).toBe(JSON.stringify(pointer));
  const second=await w.run();
  expect(second.status).toBe("fresh");expect(w.count.captures).toBe(1);expect(second.text).toBe(first.text);
- const out=await new Promise<string>(accept=>{const child=spawn(process.execPath,["--eval",buildSourceClosureStreamLoaderV1,"--",pointer.digest,"x","y"],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});let output="";child.stdout!.on("data",data=>output+=data);child.stderr!.on("data",data=>output+=data);child.on("close",()=>accept(output));(child.stdio[3] as NodeJS.WritableStream).end(second.text);});
+ const out=await new Promise<string>(accept=>{const child=spawn(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),pointer.digest,"x","y"],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});let output="";child.stdout!.on("data",data=>output+=data);child.stderr!.on("data",data=>output+=data);child.on("close",()=>accept(output));(child.stdio[3] as NodeJS.WritableStream).end(second.text);});
  expect(out).toBe("RAN A 1 x,y\n");
 });
 
@@ -170,11 +171,11 @@ test("a waiting promoter can be cancelled, and the transpiler agrees with the in
 test("a handcrafted captured program retains its code while descriptor reads see live drift and naive reads stay blind",async()=>{
  let checkout=dirname(fileURLToPath(import.meta.url));while(!existsSync(join(checkout,"nx.json"))){const parent=dirname(checkout);if(parent===checkout)throw Error("Actual repository root required");checkout=parent;}
  for(const naive of[false,true]){
-  const w=world(),entry=join(w.root,"tool/drift.ts"),helper=join(w.root,"tool/helper.ts"),treeFile=join(w.root,"tree.json"),core=relative(join(w.root,"tool"),fileURLToPath(new URL("../../🟦️.ts",import.meta.url))).replaceAll("\\","/");
+  const w=world("A",testPolicyV1,join(checkout,".cache","test-sandbox")),entry=join(w.root,"tool/drift.ts"),helper=join(w.root,"tool/helper.ts"),treeFile=join(w.root,"tree.json"),core=relative(join(w.root,"tool"),fileURLToPath(new URL("../../🟦️.ts",import.meta.url))).replaceAll("\\","/");
   const program='import{readFileSync}from"node:fs";import{createHash}from"node:crypto";import{relative,join}from"node:path";import{v}from"./helper.ts";import{sealedTreeDriftV1}from'+JSON.stringify(core)+';export async function runCapturedBuildSourceV1(args:string[]){const root=args[0]!,tree=JSON.parse(readFileSync(args[1]!,"utf8")),path=args[2]!,naive=args[3]==="true";const row=tree.files.find((item:string[])=>item[0]===path),fresh=naive?createHash("sha256").update(readFileSync(join(root,path))).digest("hex")===row[1]:undefined,result=naive?{fresh,changed:fresh?[]:[path]}:sealedTreeDriftV1(root,tree);console.log(JSON.stringify({...result,changed:result.changed.map((item:string)=>relative(args[4]!,join(root,item)).replaceAll("\\\\","/")),captured:v}));}';
   writeFileSync(entry,program);writeFileSync(treeFile,"{}");
   const candidate=await fixtureCaptureV1(checkout,relative(checkout,entry).replaceAll("\\","/"),undefined,join(w.root,".memo.json"))(new AbortController().signal),text=JSON.stringify(candidate.snapshot),digest=buildSourceClosureIdentityV1(candidate.snapshot),tree=sealedTreeOfCaptureV1(checkout,candidate.snapshot.files,candidate.structure)!;writeFileSync(treeFile,JSON.stringify(tree));
-  const inside=()=>new Promise<unknown>((accept,reject)=>{const child=spawn(process.execPath,["--eval",buildSourceClosureStreamLoaderV1,"--",digest,checkout,treeFile,relative(checkout,helper).replaceAll("\\","/"),String(naive),w.root],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});let out="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>out+=data);child.on("error",reject);child.on("close",code=>{if(code!==0){reject(Error(out));return;}try{accept(JSON.parse(out.trim().split("\n").pop()!));}catch(error){reject(error);}});(child.stdio[3]as NodeJS.WritableStream).end(text);});
+  const inside=()=>new Promise<unknown>((accept,reject)=>{const child=spawn(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),digest,checkout,treeFile,relative(checkout,helper).replaceAll("\\","/"),String(naive),w.root],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});let out="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>out+=data);child.on("error",reject);child.on("close",code=>{if(code!==0){reject(Error(out));return;}try{accept(JSON.parse(out.trim().split("\n").pop()!));}catch(error){reject(error);}});(child.stdio[3]as NodeJS.WritableStream).end(text);});
   expect(await inside()).toEqual({fresh:true,changed:[],captured:"A"});setFixtureTreeV1(w.root,"B");expect(await inside()).toEqual(naive?{fresh:true,changed:[],captured:"A"}:{fresh:false,changed:["tool/helper.ts"],captured:"A"});expect(sealedTreeDriftV1(checkout,tree).changed).toContain(relative(checkout,helper).replaceAll("\\","/"));
  }
 },120_000);
@@ -204,7 +205,7 @@ test("a first promotion with no sealed snapshot succeeds although the promoting 
  const w=world("A"),law=inheritedPin;
  expect(existsSync(w.entry.pointer)).toBe(false);
  const outcome=await w.run({environment:{...law.inherited,SEMIO_LANGUAGE:undefined,LC_ALL:undefined,LANG:undefined}});
- expect(outcome.status).toBe(law.status);expect(readSealedPointerV1(w.entry)?.digest).toBe(outcome.pointer.digest);
+ expect<string>(outcome.status).toBe(law.status);expect(readSealedPointerV1(w.entry)?.digest).toBe(outcome.pointer.digest);
 },60_000);
 
 test("a candidate that loads but cannot do what the declared self-check commands do is not promoted, and the failure names the command and the place",async()=>{
@@ -218,8 +219,44 @@ test("a candidate that loads but cannot do what the declared self-check commands
  expect((await w.run()).status).toBe("promoted");
 },60_000);
 
+test("a self-check command that does not end within its budget (a loaded host) is a transient refusal that never stays blocked, unlike a command that fails",async()=>{
+ const quick={...testPolicyV1,check:{...testPolicyV1.check,commandMilliseconds:700,ceilingMilliseconds:8000}} as typeof testPolicyV1;
+ const w=world("A",quick);const good=await w.run();
+ setFixtureTreeV1(w.root,"H");
+ const slow=await w.run();
+ expect(slow.status).toBe("blocked");expect(slow.pointer.digest).toBe(good.pointer.digest);
+ expect(slow.rows[0]!.message).toContain("did not end");
+ expect(readSealedBlockedV1(w.entry)?.transient,"a timeout is retried, not remembered").toBe(true);
+ setFixtureTreeV1(w.root,"R");
+ expect((await w.run()).status).toBe("blocked");
+ expect(readSealedBlockedV1(w.entry)?.transient,"a failing command is a real refusal of this tree").toBe(false);
+},120_000);
+
+test("promoters coalesce: a follower of a live leader outlasts the short wait and gets the lock once the leader is done, a leftover record of a dead process makes it give up after the short wait, and the leader leaves no record behind",async()=>{
+ const{withPromotionLockV1}=await import("../../📤️promotion/🟦️.ts");
+ const policy={...testPolicyV1,lock:{pollMilliseconds:5,busyTimeoutMilliseconds:5,waitMaximumMilliseconds:300,leaderMaximumMilliseconds:20_000}};
+ const w=world();const entry=w.entry;const pause=(ms:number)=>new Promise<void>(done=>setTimeout(done,ms));
+ const options=(served=()=>false)=>({policy,signal:new AbortController().signal,sleep:(ms:number)=>pause(ms),now:Date.now,step:()=>{},served,waiting:()=>{}});
+ const holder=join(entry.directory,"holder.json");
+ let order:string[]=[];
+ const leader=withPromotionLockV1(entry,options(),async()=>{order.push("leader-start");expect(JSON.parse(readFileSync(holder,"utf8")).pid).toBe(process.pid);await pause(1000);order.push("leader-end");return"L";});
+ await pause(100);
+ const follower=await withPromotionLockV1(entry,options(),async()=>{order.push("follower");return"F";});
+ expect(await leader).toBe("L");expect(follower,"outlasted the 300 ms wait for a live leader").toBe("F");expect(order).toEqual(["leader-start","leader-end","follower"]);
+ expect(existsSync(holder),"no record after the last holder").toBe(false);
+ order=[];
+ const{Database}=await import("bun:sqlite");
+ const raw=new Database(entry.lock);raw.exec("BEGIN EXCLUSIVE");writeFileSync(holder,JSON.stringify({pid:2147483646,startedAtMs:Date.now()}));
+ try{
+  const started=Date.now();
+  expect(await withPromotionLockV1(entry,options(),async()=>"never"),"a dead leader is no leader").toBeUndefined();
+  expect(Date.now()-started).toBeLessThan(5000);
+  expect(await withPromotionLockV1(entry,options(()=>true),async()=>"never"),"a served follower leaves at once").toBeUndefined();
+ }finally{raw.exec("ROLLBACK");raw.close();}
+},60_000);
+
 import{Database as LightModelDatabaseV1}from"bun:sqlite";
-import{readSealedCheckedV1,sealedCheckedOfV1,sealedExplicitActionV1,sealedLightActionV1,writeSealedCheckedV1}from"../../🟦️.ts";
+import{readSealedCheckedV1,sealedChangedAtV1,sealedCheckedOfV1,sealedExplicitActionV1,sealedLightActionV1,writeSealedCheckedV1}from"../../🟦️.ts";
 
 test("what a light command does with a snapshot equals the verdict of an independent SQL model over the whole grid, and it looks at the tree only when it must",()=>{
  const light=policyData.light,db=new LightModelDatabaseV1(":memory:"),now=10_000_000_000_000;
@@ -249,31 +286,48 @@ test("what a light command does with a snapshot equals the verdict of an indepen
  expect(cases).toBe(7*2*2*(1+4*4));
 });
 
-test("what a command does with a snapshot under explicit promotion equals the verdict of an independent SQL model over the whole grid, it looks at the tree only when it must, and only an aged or restarted unblocked drift promotes",()=>{
+test("what a command does with a snapshot under explicit promotion equals the verdict of an independent SQL model over the whole grid, it looks at the tree only when it must, and only an aged, restarted or settled (quiet for the settle window) unblocked drift promotes",()=>{
  const promotion=policyData.promotion,db=new LightModelDatabaseV1(":memory:"),now=10_000_000_000_000;
- expect(promotion.noticeMilliseconds).toBeGreaterThan(0);expect(promotion.noticeMilliseconds).toBeLessThan(promotion.agedMilliseconds);
- const model=db.query(`select case when (?1>=?3 or ?8) and ?4 and not ?5 then 'promote' else 'run' end action,
-  (?1>=?3 or ?8 or coalesce(?2,1e18)>=?6) probed,
-  case when (?1>=?3 or ?8 or coalesce(?2,1e18)>=?6) then ?4 else ?7 end drifted,
-  ((?1>=?3 or ?8 or coalesce(?2,1e18)>=?6) and ?4 and not ((?1>=?3 or ?8) and not ?5)) notice`);
+ expect(promotion.noticeMilliseconds).toBeGreaterThan(0);expect(promotion.noticeMilliseconds).toBeLessThan(promotion.agedMilliseconds);expect(promotion.agedMilliseconds).toBeLessThanOrEqual(4*3600000);expect(promotion.settleMilliseconds).toBeGreaterThan(0);expect(promotion.settleMilliseconds).toBeLessThan(promotion.noticeMilliseconds);
+ const model=db.query(`with p as (select (?1>=?3 or ?8) u, ?10>=?9 q, (?1>=?3 or ?8 or coalesce(?2,1e18)>=case when ?7 then ?9 else ?6 end) probed)
+  select case when probed and (u or q) and ?4 and not ?5 then 'promote' else 'run' end action, probed,
+  case when probed then ?4 else ?7 end drifted,
+  (probed and ?4 and not ((u or q) and not ?5)) notice,
+  (probed and ?4 and not u) quietAsked, (probed and ?4 and (u or q)) blockedAsked from p`);
  let cases=0;
  try{
   for(const age of[0,promotion.noticeMilliseconds,promotion.agedMilliseconds-1,promotion.agedMilliseconds,promotion.agedMilliseconds*3])
    for(const since of[null,0,promotion.noticeMilliseconds-1,promotion.noticeMilliseconds,promotion.agedMilliseconds*2])
-    for(const recorded of[false,true])for(const restarted of[false,true])for(const drifted of[false,true])for(const blocked of[false,true]){
+    for(const recorded of[false,true])for(const restarted of[false,true])for(const drifted of[false,true])for(const blocked of[false,true])for(const quiet of[promotion.settleMilliseconds-1,promotion.settleMilliseconds]){
      if(since===null&&recorded)continue;
-     const probes={drifted:0,blocked:0},plan=sealedExplicitActionV1({now,promotedAtMs:now-age,checked:since===null?undefined:{atMs:now-since,drifted:recorded},restarted,drifted:()=>{probes.drifted++;return drifted;},blocked:()=>{probes.blocked++;return blocked;}});
-     const expected=model.get(age,since,promotion.agedMilliseconds,drifted?1:0,blocked?1:0,promotion.noticeMilliseconds,recorded?1:0,restarted?1:0)as{action:"run"|"promote";probed:number;drifted:number;notice:number};
-     const label=JSON.stringify({age,since,recorded,restarted,drifted,blocked});
+     const probes={drifted:0,blocked:0,quiet:0},plan=sealedExplicitActionV1({now,promotedAtMs:now-age,checked:since===null?undefined:{atMs:now-since,drifted:recorded},restarted,drifted:()=>{probes.drifted++;return drifted;},changedAtMs:()=>{probes.quiet++;return now-quiet;},blocked:()=>{probes.blocked++;return blocked;}});
+     const expected=model.get(age,since,promotion.agedMilliseconds,drifted?1:0,blocked?1:0,promotion.noticeMilliseconds,recorded?1:0,restarted?1:0,promotion.settleMilliseconds,quiet)as{action:"run"|"promote";probed:number;drifted:number;notice:number;quietAsked:number;blockedAsked:number};
+     const label=JSON.stringify({age,since,recorded,restarted,drifted,blocked,quiet});
      expect(plan.action,label).toBe(expected.action);expect(plan.probed,label).toBe(Boolean(expected.probed));expect(plan.drifted,label).toBe(Boolean(expected.drifted));expect(plan.notice,label).toBe(Boolean(expected.notice));
-     expect(probes.drifted).toBe(expected.probed?1:0);expect(probes.blocked).toBe(expected.probed&&drifted&&(age>=promotion.agedMilliseconds||restarted)?1:0);
+     expect(probes.drifted).toBe(expected.probed?1:0);expect(probes.blocked).toBe(expected.blockedAsked);expect(probes.quiet).toBe(expected.quietAsked);
      cases++;
     }
  }finally{db.close();}
- expect(cases).toBe(5*(1+4*2)*2*2*2);
+ expect(cases).toBe(5*(1+4*2)*2*2*2*2);
  const placeholders=(text:string)=>[...text.matchAll(/\{([A-Za-z]+)\}/gu)].map(match=>match[1]!).sort();
  for(const language of["en","de"] as const)expect(placeholders(policyData.texts.unpromoted[language])).toEqual(["count","digest","first","promoted","variable"]);
 });
+import{mkdtempSync}from"node:fs";
+import{tmpdir}from"node:os";
+test("the quiet time of a drift is the newest local change of its paths, a gone path counts by its nearest directory, and the settle window is shorter than the notice window",()=>{
+ const root=mkdtempSync(join(tmpdir(),"sealed-changed-")),old=new Date(Date.now()-3600_000);
+ try{
+  mkdirSync(join(root,"a","b"),{recursive:true});writeFileSync(join(root,"a","b","x.ts"),"1");
+  for(const path of[join(root,"a","b","x.ts"),join(root,"a","b"),join(root,"a"),root])utimesSync(path,old,old);
+  const quiet=sealedChangedAtV1(root,["a/b/x.ts"]);
+  expect(Date.now()-quiet).toBeLessThan(10_000);
+  expect(sealedChangedAtV1(root,[])).toBe(0);
+  expect(Math.abs(sealedChangedAtV1(root,["a/b/gone.ts"])-sealedChangedAtV1(root,["a/b"]))).toBeLessThan(1);
+  expect(sealedChangedAtV1(root,["."])).toBeGreaterThan(0);
+  expect(sealedChangedAtV1(root,["a/b/x.ts","a/b/gone.ts"])).toBeGreaterThanOrEqual(quiet);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 
 test("the light policy is ordered, its two messages exist in both languages with their placeholders, and the check record is closed, bound to one snapshot and written atomically",()=>{
  const light=policyData.light;
@@ -291,4 +345,58 @@ test("the light policy is ordered, its two messages exist in both languages with
   writeFileSync(entry.checked,"{torn");expect(readSealedCheckedV1(entry,digest)).toBeUndefined();
   const document=new Ajv({strict:false}).addSchema(schema,"seal").compile({$ref:"seal#/definitions/Checked"});expect(document(record)).toBe(true);expect(document({...record,atMs:"x"})).toBe(false);
  }finally{rmSync(w,{recursive:true,force:true});}
+});
+
+test("a transient load failure (killed, no output, timed out) is recorded but retried on the unchanged tree, a deterministic one blocks it",async()=>{
+ const w=world();await w.run();
+ setFixtureTreeV1(w.root,"X");
+ let loads=0,transient=true;
+ const load=async()=>{loads++;return{ok:false as const,rows:[{path:"(load)",line:0,column:0,message:"killed"}],...transient?{transient:true as const}:{}};};
+ expect((await w.run({load})).status).toBe("blocked");
+ expect(readSealedBlockedV1(w.entry)).toMatchObject({transient:true});
+ expect((await w.run({load})).status).toBe("blocked");
+ expect(loads,"the unchanged tree was tried again").toBe(2);
+ transient=false;
+ expect((await w.run({load})).status).toBe("blocked");
+ expect(readSealedBlockedV1(w.entry)).toMatchObject({transient:false});
+ const before=loads;
+ expect((await w.run({load})).status).toBe("blocked");
+ expect(loads,"a deterministic failure holds the tree").toBe(before);
+});
+
+test("an entry whose source file is gone and that no kernel table names is retired with its store directory; known entries, entries with a file, entries with a live staged candidate and foreign directories stay",()=>{
+ const w=makeFixtureWorkspaceV1("A");
+ try{
+  const entryOf=(name:string)=>sealedEntryOfV1(w,name),keep=entryOf(fixtureEntryV1);
+  const seed=(name:string)=>{const entry=entryOf(name);mkdirSync(entry.directory,{recursive:true});const digest="a".repeat(64);writeFileSync(entry.pointer,JSON.stringify({version:1,entry:name,digest,loader:"b".repeat(64),bytes:1,files:1,promotedAtMs:1,previous:[]}));writeFileSync(entry.snapshot(digest),"x");return entry;};
+  const present=seed(fixtureEntryV1),gone=seed("tool/removed-kernel.ts"),named=seed("tool/named-but-missing.ts"),leased=seed("tool/leased-missing.ts");
+  writeFileSync(join(leased.directory,"c".repeat(64)+"."+process.pid+".stage.json"),"{}");
+  const foreign=join(sealedStoreDirectoryV1(w),"not-an-entry");mkdirSync(foreign,{recursive:true});writeFileSync(join(foreign,"current.json"),"{torn");
+  expect(existsSync(keep.directory)).toBe(true);
+  const retired=retireOrphanedSealedEntriesV1(w,["tool/named-but-missing.ts"]);
+  expect(retired).toEqual(["tool/removed-kernel.ts"]);
+  expect(existsSync(gone.directory),"the orphan is gone").toBe(false);
+  for(const stays of[present,named,leased])expect(existsSync(stays.directory),stays.entry).toBe(true);
+  expect(existsSync(foreign)).toBe(true);
+  expect(retireOrphanedSealedEntriesV1(w,["tool/named-but-missing.ts"]),"idempotent").toEqual([]);
+ }finally{rmSync(w,{recursive:true,force:true});}
+});
+
+test("a file edited after a shared generation read it keeps no live stamp in the receipt, so the entry reads as drifted instead of fresh with stale bytes; a file edited before the generation began keeps its stamp",async()=>{
+ const w=world("A"),begun=Date.now()-60_000,capture=async(signal:AbortSignal)=>{const read=await fixtureCaptureV1(w.root,fixtureEntryV1)(signal);setFixtureTreeV1(w.root,"B");return read;};
+ const staged=await w.run({capture,generation:true,generationStartedMs:begun});
+ const tree=readSealedReceiptV1(w.entry,staged.pointer.digest)!.tree!,helper=tree.files.find(row=>row[0].endsWith("helper.ts"))!;
+ expect(helper[2]).toBe(sealedStaleStampV1);expect(tree.files.filter(row=>row[2]===sealedStaleStampV1).map(row=>row[0].split("/").at(-1))).toEqual(["helper.ts"]);
+ expect(sealedTreeDriftV1(w.root,tree,w.policy)).toMatchObject({fresh:false,changed:[expect.stringContaining("helper.ts")]});
+ setFixtureTreeV1(w.root,"A");expect(sealedTreeDriftV1(w.root,tree,w.policy).fresh,"back to the bytes the generation read").toBe(true);
+ const before=world("A"),quiet=await before.run({generation:true,generationStartedMs:Date.now()+60_000});
+ expect(readSealedReceiptV1(before.entry,quiet.pointer.digest)!.tree!.files.some(row=>row[2]===sealedStaleStampV1)).toBe(false);
+});
+
+test("a load-timeout of the candidate keeps the running snapshot, writes no blocked record and names the host load in both languages",async()=>{
+ const w=world("A");await w.run();const before=readSealedPointerV1(w.entry)!.digest;setFixtureTreeV1(w.root,"B");
+ const out=await w.run({load:async()=>({ok:false,rows:[],transient:true,loadTimeout:{milliseconds:240000,attempts:3}})});
+ expect(out.status).toBe("load-timeout");expect(out.rows).toEqual([]);
+ expect(readSealedBlockedV1(w.entry)).toBeUndefined();expect(readSealedPointerV1(w.entry)!.digest).toBe(before);
+ expect(w.notices.join("")).toMatch(/not a file fault[\s\S]*kein Dateifehler/u);expect(w.notices.join("")).toContain("240000 ms in 3 attempt(s)");
 });

@@ -96,19 +96,19 @@ export function compileUnitsRequestV1(decision:CompileUnitsDecisionV1):CompilerC
  return Object.freeze({kind:"available" as const,maximumParallelism:plan.preferred,minimumParallelism:plan.minimum});
 }
 
-/** 🔌️ Reads live host counters, the compiler job budget of the enclosing grant, and the measured compiler footprint. A fixed-only orchestration grant supplies no compiler job budget. */
-export async function readCompileUnitsHostV1(options:Readonly<{environment?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;probe?:HostProbeV1;cores?:number;history?:ReadonlyMap<string,readonly Readonly<{peakRssBytes:number}>[]>}>={}):Promise<CompileUnitsHostV1>{
+/** 🔌️ Reads live host counters, the compiler job budget of the enclosing grant, and the measured compiler footprint. A fixed-only orchestration grant supplies no compiler job budget. `reservation:false` leaves out the worst-case fit of the grant memory, for a build whose memory broker admits every unit by its predicted peak and grows the grant for the large ones. */
+export async function readCompileUnitsHostV1(options:Readonly<{environment?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;probe?:HostProbeV1;cores?:number;history?:ReadonlyMap<string,readonly Readonly<{peakRssBytes:number}>[]>;reservation?:false}>={}):Promise<CompileUnitsHostV1>{
  const environment=options.environment??process.env,carried=readLiveHostCapacityPlanV1(environment),plan=carried?.memoryMegabytes===0?undefined:carried;let counters:Awaited<ReturnType<typeof readHostCountersV1>>|undefined;
  try{
   const probe=options.probe??currentHostProbeV1(options.signal);
   counters=probe.platform==="darwin"?parseDarwinCountersV1(...await Promise.all([probe.run("vm_stat",[],probe.signal),probe.run("sysctl",["-n","vm.swapusage"],probe.signal),probe.run("sysctl",["-n","kern.memorystatus_vm_pressure_level"],probe.signal)])):await readHostCountersV1(probe);
  }catch(error){if(options.signal?.aborted)throw options.signal.reason;}
  const available=counters?.availableBytes===null||counters?.availableBytes===undefined?null:Math.floor(Math.min(counters.availableBytes,counters.constrainedBytes??Infinity)/MEGABYTE);
- return Object.freeze({cores:options.cores??availableParallelism(),availableMegabytes:available,pressure:counters?.pressureLevel??null,grantedJobs:plan?.jobs??null,grantedMegabytes:plan?.memoryMegabytes??null,reservedJobMegabytes:plan===undefined?null:readLiveHostCapacityJobMegabytesV1(environment)??null,unitMegabytes:compileUnitMegabytesV1(options.history)});
+ return Object.freeze({cores:options.cores??availableParallelism(),availableMegabytes:available,pressure:counters?.pressureLevel??null,grantedJobs:plan?.jobs??null,grantedMegabytes:plan?.memoryMegabytes??null,reservedJobMegabytes:plan===undefined||options.reservation===false?null:readLiveHostCapacityJobMegabytesV1(environment)??null,unitMegabytes:compileUnitMegabytesV1(options.history)});
 }
 
 /** 🚦️ Plans and requests in one step from the live host: the request the compile hands to the compiler capacity scope and the plan it logs. */
-export async function compileUnitsForHostV1(options:Readonly<{environment?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;needed?:number;targets?:readonly CargoMemoryTargetV1[];probe?:HostProbeV1;cores?:number;history?:ReadonlyMap<string,readonly Readonly<{peakRssBytes:number}>[]>}>={}):Promise<Readonly<{host:CompileUnitsHostV1;decision:CompileUnitsDecisionV1;request:CompilerCapacityRequestV1}>>{
+export async function compileUnitsForHostV1(options:Readonly<{environment?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;needed?:number;targets?:readonly CargoMemoryTargetV1[];probe?:HostProbeV1;cores?:number;history?:ReadonlyMap<string,readonly Readonly<{peakRssBytes:number}>[]>;reservation?:false}>={}):Promise<Readonly<{host:CompileUnitsHostV1;decision:CompileUnitsDecisionV1;request:CompilerCapacityRequestV1}>>{
  const environment=options.environment??process.env;
  const limit=Number(environment.SEMIO_COMPILER_PARALLELISM);
  const host=await readCompileUnitsHostV1(options);

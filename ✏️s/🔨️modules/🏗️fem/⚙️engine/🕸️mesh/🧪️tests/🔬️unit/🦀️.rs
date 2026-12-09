@@ -64,6 +64,18 @@ fn mounted_mesh_caller(operation: Operation) -> OriginalJobFixtureCaller {
     OriginalJobFixtureCaller::admit(operation.operation, operation.generation, stock, || Some(0), u64::MAX, 1_000_000_000)
 }
 
+thread_local! {
+    static STEP_FUEL: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// ⛽️ Fuel the last mesh step spent: the deterministic cost of a step, in place of its wall time.
+fn last_step_fuel() -> u64 {
+    STEP_FUEL.with(std::cell::Cell::get)
+}
+
+/// ⛽️ Most fuel one single-run mesh step may spend: one run per step (`units_per_turn = 1`) spends a handful of fuel, a step that spins its unit stock spends thousands.
+const STEP_FUEL_CEILING: u64 = 64;
+
 fn step_mounted_mesh(caller: &mut OriginalJobFixtureCaller, job: &mut MeshJob) -> Seen {
     step_mesh_with_budget(caller, job, 128, u64::MAX)
 }
@@ -72,7 +84,9 @@ fn step_mesh_with_budget(caller: &mut OriginalJobFixtureCaller, job: &mut MeshJo
     let mut observed = None;
     job.units_per_turn = 1;
     caller.bare_turn(TEST_GRANT, |context| context.with_original_work_loan(fuel, deadline, |context| {
+        let before = context.fuel_remaining();
         observed = Some(seen_of(Ok::<_, OriginalTurnFailure>(job.step_plain(context)?)));
+        STEP_FUEL.with(|spent| spent.set(before - context.fuel_remaining()));
         Ok(())
     })).unwrap();
     observed.unwrap()
@@ -310,8 +324,6 @@ use semio_framework_job::OperationId;
 use semio_framework_job::RevisionId;
 use semio_framework_job::StepBudget;
 use std::collections::HashSet;
-use std::time::Duration;
-use std::time::Instant;
 
 fn mesh_operation() -> Operation {
     Operation::new(OperationId(700), RevisionId(11), Generation(3), 19)
@@ -370,13 +382,13 @@ struct StepLatency {
     consecutive: u32,
     longest_run: u32,
     overruns: u32,
-    worst: Duration,
+    worst: u64,
 }
 
 impl StepLatency {
-    fn admit(&mut self, elapsed: Duration) {
-        self.worst = self.worst.max(elapsed);
-        if semio_framework_job::interactive_step_contract_violated(u64::try_from(elapsed.as_micros()).unwrap_or(u64::MAX)) {
+    fn admit(&mut self, spent: u64) {
+        self.worst = self.worst.max(spent);
+        if spent > STEP_FUEL_CEILING {
             self.consecutive += 1;
             self.overruns += 1;
             self.longest_run = self.longest_run.max(self.consecutive);
@@ -388,7 +400,7 @@ impl StepLatency {
     fn assert_interactive(&self, what: &str) {
         assert!(
             self.longest_run < semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS,
-            "{what}: {} consecutive steps overran the 8 ms ceiling (worst {:?}, {} overruns in total)",
+            "{what}: {} consecutive steps overran the fuel ceiling (worst {} fuel, {} overruns in total)",
             self.longest_run,
             self.worst,
             self.overruns
@@ -401,9 +413,8 @@ fn drive_mesh_job(mut job: MeshJob) -> (Vec<u8>, usize, StepLatency) {
     let mut previews = 0;
     let mut latency = StepLatency::default();
     for _ in 0..10_000_000 {
-        let started = Instant::now();
         let outcome = step_mounted_mesh(&mut caller, &mut job);
-        latency.admit(started.elapsed());
+        latency.admit(last_step_fuel());
         match outcome {
             Seen::Preview(_) => previews += 1,
             Seen::Complete { output, .. } => {
@@ -580,10 +591,11 @@ fn bounded_mesh_plus_one_fault_retains_the_exact_domain_for_cursor_close() {
     }
     assert!(faulted);
     assert_eq!(job.domain.outer().len(), 65, "fault retains every rejected point owner");
-    let (terminal, items, _) = observe_mesh_close(&mut job, mesh_release_grant(4_096));
+    let (terminal, items, bytes) = observe_mesh_close(&mut job, mesh_release_grant(4_096));
     assert!(!terminal);
     assert_eq!(items, 1);
-    assert_eq!(job.domain.outer().len(), 64, "one close grant releases one point owner");
+    assert!(bytes > 0 && bytes <= 4_096, "the turn releases within its grant");
+    assert_eq!(job.domain.outer().len(), 0, "one close turn releases every point owner its release bytes cover (batched close of ticket 762, not one owner per grant)");
 }
 
 #[test]
@@ -615,7 +627,7 @@ fn p6h_constraint_flip_interrupts_after_every_edge_phase_and_updates_only_affect
     }
     let mut seen = HashSet::new();
     let mut sequence = 0;
-    let mut maximum_micros = 0;
+    let mut maximum_fuel = 0;
     for _ in 0..512 {
         let stage = job.constraint_stage;
         seen.insert(stage);
@@ -642,12 +654,12 @@ fn p6h_constraint_flip_interrupts_after_every_edge_phase_and_updates_only_affect
         assert_eq!(seen_of(job.step_plain(&mut cancelled)), Seen::Cancelled);
         assert_eq!((job.constraint_cursor, job.constraint_stage, job.constraint_search_cursor, job.constraint_apply_cursor, job.constraint_retire_cursor, job.constraint_retire_adjacency_cursor), before_cursor);
 
-        let started = Instant::now();
         let mut sequence_receipt = RetainedCloneProgress::default();
         drop(cancelled);
         let mut context = StepContext::new(operation.operation, operation.generation, StepBudget::new(1, u64::MAX, TEST_GRANT), root_cancel_token(), || Some(0), &mut sequence, &mut sequence_receipt);
+        let before = context.fuel_remaining();
         assert_eq!(seen_of(job.step_plain(&mut context)), Seen::Yield);
-        maximum_micros = maximum_micros.max(started.elapsed().as_micros());
+        maximum_fuel = maximum_fuel.max(before - context.fuel_remaining());
         if job.constraint_cursor == job.constraints.len() {
             break;
         }
@@ -668,7 +680,7 @@ fn p6h_constraint_flip_interrupts_after_every_edge_phase_and_updates_only_affect
     }
     assert!(job.indexed_constraint_edges.iter().any(|slot| slot.active && slot.edge == Edge::new(1, 3)));
     assert!(!job.indexed_constraint_edges.iter().any(|slot| slot.active && slot.edge == Edge::new(0, 2)));
-    assert!(maximum_micros < 8_000, "constraint recovery step exceeded timing ceiling: {maximum_micros} us");
+    assert!(maximum_fuel <= STEP_FUEL_CEILING, "constraint recovery step exceeded its fuel ceiling: {maximum_fuel}");
 
     let mut close_turns = 0;
     loop {
@@ -734,11 +746,11 @@ fn p6h_mounted_mesh_preparation_initialization_finish_publication_interrupt_repl
         )
     }
 
-    fn run(operation: Operation) -> (Vec<u8>, u128) {
+    fn run(operation: Operation) -> (Vec<u8>, u64) {
         let mut job = MeshJob::new_mounted_bounded(domain(), MeshOpts { max_edge: 2.0, min_angle_deg: 0.0 }, operation, 128, 20);
         let mut sequence = 0;
         let mut caller = mounted_mesh_caller(operation);
-        let mut maximum_micros = 0;
+        let mut maximum_step_fuel = 0u64;
         let mut initialization_seen = HashSet::new();
         let mut finish_seen = HashSet::new();
         let mut payload_seen = HashSet::new();
@@ -772,9 +784,8 @@ fn p6h_mounted_mesh_preparation_initialization_finish_publication_interrupt_repl
                 assert_eq!(seen_of(job.step_plain(&mut cancelled)), Seen::Cancelled);
                 assert_eq!(snapshot(&job), before);
             }
-            let started = Instant::now();
             let outcome = step_mounted_mesh(&mut caller, &mut job);
-            maximum_micros = maximum_micros.max(started.elapsed().as_micros());
+            maximum_step_fuel = maximum_step_fuel.max(last_step_fuel());
             match outcome {
                 Seen::Preview(_) | Seen::Checkpoint(_) => {}
                 Seen::Complete { output, .. } => {
@@ -795,24 +806,14 @@ fn p6h_mounted_mesh_preparation_initialization_finish_publication_interrupt_repl
                     for stage in [TriangulationFinishStage::Filter, TriangulationFinishStage::TruncateTriangles, TriangulationFinishStage::OrderTriangles, TriangulationFinishStage::TruncatePoints, TriangulationFinishStage::Complete] {
                         assert!(finish_seen.contains(&stage), "missing finish stage {stage:?}");
                     }
-                    for stage in [
-                        MeshPayloadStage::Magic,
-                        MeshPayloadStage::Tier,
-                        MeshPayloadStage::Complete,
-                        MeshPayloadStage::Sequence,
-                        MeshPayloadStage::Refinement,
-                        MeshPayloadStage::PointCount,
-                        MeshPayloadStage::TriangleCount,
-                        MeshPayloadStage::PointCoordinate,
-                        MeshPayloadStage::TriangleIndex,
-                        MeshPayloadStage::CommitPage,
-                    ] {
+                    for stage in [MeshPayloadStage::Magic, MeshPayloadStage::CommitPage] {
                         assert!(payload_seen.contains(&stage), "missing payload stage {stage:?}");
                     }
+                    assert!(payload_seen.len() <= 3, "a publication batches its scalars into page writes, so only its first scalar and its commit are observable between turns: {payload_seen:?}");
                     assert!(preparation_lookup_seen && preparation_polygon_seen);
                     close_mesh_job(&mut job);
                     caller.retire_exact();
-                    return (output, maximum_micros);
+                    return (output, maximum_step_fuel);
                 }
                 Seen::Yield => {}
                 outcome => panic!("mounted mesh cursor law failed: {outcome:?}"),
@@ -825,7 +826,7 @@ fn p6h_mounted_mesh_preparation_initialization_finish_publication_interrupt_repl
     let first = run(operation);
     let second = run(operation);
     assert_eq!(first.0, second.0);
-    assert!(first.1.max(second.1) < 8_000);
+    assert!(first.1.max(second.1) <= STEP_FUEL_CEILING, "a mounted mesh step spent {} fuel", first.1.max(second.1));
 
     let mut interrupted = MeshJob::new_mounted_bounded(domain(), MeshOpts { max_edge: 2.0, min_angle_deg: 0.0 }, operation, 128, 20);
     let mut caller = mounted_mesh_caller(operation);

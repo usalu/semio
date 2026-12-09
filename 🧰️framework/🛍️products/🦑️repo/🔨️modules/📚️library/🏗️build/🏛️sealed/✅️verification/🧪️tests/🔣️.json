@@ -1,0 +1,6411 @@
+{
+ "peers": [
+  {
+   "label": "peer changed a file the candidate already holds with its content",
+   "based": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "current": [
+    [
+     "a",
+     "2"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "candidate": [
+    [
+     "a",
+     "2"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "peer": {
+    "subsumed": 1,
+    "outside": 0,
+    "intersecting": []
+   }
+  },
+  {
+   "label": "peer changed a file outside the tested tree",
+   "based": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ],
+    [
+     "z",
+     "1"
+    ]
+   ],
+   "current": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ],
+    [
+     "z",
+     "2"
+    ]
+   ],
+   "candidate": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "peer": {
+    "subsumed": 0,
+    "outside": 1,
+    "intersecting": []
+   }
+  },
+  {
+   "label": "peer added a file outside the tested tree",
+   "based": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "current": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ],
+    [
+     "n",
+     "1"
+    ]
+   ],
+   "candidate": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "peer": {
+    "subsumed": 0,
+    "outside": 1,
+    "intersecting": []
+   }
+  },
+  {
+   "label": "peer changed a file the candidate holds with other content",
+   "based": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "current": [
+    [
+     "a",
+     "2"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "candidate": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "peer": {
+    "subsumed": 0,
+    "outside": 0,
+    "intersecting": [
+     "a"
+    ]
+   }
+  },
+  {
+   "label": "peer deleted a file the candidate holds",
+   "based": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "current": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ]
+   ],
+   "candidate": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "peer": {
+    "subsumed": 0,
+    "outside": 0,
+    "intersecting": [
+     "c"
+    ]
+   }
+  },
+  {
+   "label": "peer deleted a file the candidate lacks too",
+   "based": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "current": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ]
+   ],
+   "candidate": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ]
+   ],
+   "peer": {
+    "subsumed": 1,
+    "outside": 0,
+    "intersecting": []
+   }
+  },
+  {
+   "label": "peer changed nothing",
+   "based": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "current": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "candidate": [
+    [
+     "a",
+     "9"
+    ]
+   ],
+   "peer": {
+    "subsumed": 0,
+    "outside": 0,
+    "intersecting": []
+   }
+  },
+  {
+   "label": "mixed: one subsumed, one outside, one intersecting",
+   "based": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "1"
+    ],
+    [
+     "c",
+     "1"
+    ],
+    [
+     "z",
+     "1"
+    ]
+   ],
+   "current": [
+    [
+     "a",
+     "2"
+    ],
+    [
+     "b",
+     "2"
+    ],
+    [
+     "c",
+     "1"
+    ],
+    [
+     "z",
+     "2"
+    ]
+   ],
+   "candidate": [
+    [
+     "a",
+     "2"
+    ],
+    [
+     "b",
+     "3"
+    ],
+    [
+     "c",
+     "1"
+    ]
+   ],
+   "peer": {
+    "subsumed": 1,
+    "outside": 1,
+    "intersecting": [
+     "b"
+    ]
+   }
+  }
+ ],
+ "rebase": [
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": {
+    "subsumed": 1,
+    "outside": 0,
+    "intersecting": []
+   },
+   "action": "rebase",
+   "refusal": "intersects"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": {
+    "subsumed": 0,
+    "outside": 1,
+    "intersecting": []
+   },
+   "action": "rebase",
+   "refusal": "intersects"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": {
+    "subsumed": 0,
+    "outside": 1,
+    "intersecting": []
+   },
+   "action": "rebase",
+   "refusal": "intersects"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": {
+    "subsumed": 0,
+    "outside": 0,
+    "intersecting": [
+     "a"
+    ]
+   },
+   "action": "refuse",
+   "refusal": "intersects"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": {
+    "subsumed": 0,
+    "outside": 0,
+    "intersecting": [
+     "c"
+    ]
+   },
+   "action": "refuse",
+   "refusal": "intersects"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": {
+    "subsumed": 1,
+    "outside": 0,
+    "intersecting": []
+   },
+   "action": "rebase",
+   "refusal": "intersects"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": {
+    "subsumed": 0,
+    "outside": 0,
+    "intersecting": []
+   },
+   "action": "rebase",
+   "refusal": "intersects"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": {
+    "subsumed": 1,
+    "outside": 1,
+    "intersecting": [
+     "b"
+    ]
+   },
+   "action": "refuse",
+   "refusal": "intersects"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": null,
+   "action": "refuse",
+   "refusal": "unreadable"
+  },
+  {
+   "current": null,
+   "staged": "s",
+   "treesEqual": false,
+   "peer": null,
+   "action": "refuse",
+   "refusal": "not-comparable"
+  },
+  {
+   "current": "s",
+   "staged": "s",
+   "treesEqual": false,
+   "peer": {
+    "subsumed": 0,
+    "outside": 0,
+    "intersecting": [
+     "a",
+     "b",
+     "c"
+    ]
+   },
+   "action": "already",
+   "refusal": "intersects"
+  }
+ ],
+ "policy": {
+  "check": {
+   "argument": "--semio-implementation-check=",
+   "floorMilliseconds": 120000,
+   "ceilingMilliseconds": 1200000,
+   "baselineMultiplierBasisPoints": 30000,
+   "loadStretchMaximumBasisPoints": 40000,
+   "loadAttempts": 3,
+   "loadRetryGrowthBasisPoints": 20000,
+   "maximumOutputBytes": 262144,
+   "commands": [
+    [
+     "repo",
+     "leases",
+     "status"
+    ],
+    [
+     "repo",
+     "capacity",
+     "status"
+    ]
+   ],
+   "commandMilliseconds": 60000
+  },
+  "operations": [
+   "test-file",
+   "test-rust"
+  ],
+  "leadingWords": [
+   "repo",
+   "build",
+   "test"
+  ]
+ },
+ "budgets": [
+  {
+   "baseline": null,
+   "load": null,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": null,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": null,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": null,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 0,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 0,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 0,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 0,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 0.4,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 0.4,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 0.4,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 0.4,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 1,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 1,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 1,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 1,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 2.5,
+   "cores": 1,
+   "stretch": 25000,
+   "budget": 300000,
+   "command": 150000
+  },
+  {
+   "baseline": null,
+   "load": 2.5,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 2.5,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 2.5,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 8,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": null,
+   "load": 8,
+   "cores": 4,
+   "stretch": 20000,
+   "budget": 240000,
+   "command": 120000
+  },
+  {
+   "baseline": null,
+   "load": 8,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 8,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 13.7,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": null,
+   "load": 13.7,
+   "cores": 4,
+   "stretch": 34250,
+   "budget": 411000,
+   "command": 205500
+  },
+  {
+   "baseline": null,
+   "load": 13.7,
+   "cores": 8,
+   "stretch": 17125,
+   "budget": 205500,
+   "command": 102750
+  },
+  {
+   "baseline": null,
+   "load": 13.7,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": null,
+   "load": 40,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": null,
+   "load": 40,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": null,
+   "load": 40,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": null,
+   "load": 40,
+   "cores": 16,
+   "stretch": 25000,
+   "budget": 300000,
+   "command": 150000
+  },
+  {
+   "baseline": null,
+   "load": 200,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": null,
+   "load": 200,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": null,
+   "load": 200,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": null,
+   "load": 200,
+   "cores": 16,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 0,
+   "load": null,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": null,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": null,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": null,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 0,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 0,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 0,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 0,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 0.4,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 0.4,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 0.4,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 0.4,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 1,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 1,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 1,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 1,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 2.5,
+   "cores": 1,
+   "stretch": 25000,
+   "budget": 300000,
+   "command": 150000
+  },
+  {
+   "baseline": 0,
+   "load": 2.5,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 2.5,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 2.5,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 8,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 0,
+   "load": 8,
+   "cores": 4,
+   "stretch": 20000,
+   "budget": 240000,
+   "command": 120000
+  },
+  {
+   "baseline": 0,
+   "load": 8,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 8,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 13.7,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 0,
+   "load": 13.7,
+   "cores": 4,
+   "stretch": 34250,
+   "budget": 411000,
+   "command": 205500
+  },
+  {
+   "baseline": 0,
+   "load": 13.7,
+   "cores": 8,
+   "stretch": 17125,
+   "budget": 205500,
+   "command": 102750
+  },
+  {
+   "baseline": 0,
+   "load": 13.7,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 0,
+   "load": 40,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 0,
+   "load": 40,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 0,
+   "load": 40,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 0,
+   "load": 40,
+   "cores": 16,
+   "stretch": 25000,
+   "budget": 300000,
+   "command": 150000
+  },
+  {
+   "baseline": 0,
+   "load": 200,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 0,
+   "load": 200,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 0,
+   "load": 200,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 0,
+   "load": 200,
+   "cores": 16,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000,
+   "load": null,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": null,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": null,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": null,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 0,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 0,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 0,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 0,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 0.4,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 0.4,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 0.4,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 0.4,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 1,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 1,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 1,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 1,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 2.5,
+   "cores": 1,
+   "stretch": 25000,
+   "budget": 300000,
+   "command": 150000
+  },
+  {
+   "baseline": 1000,
+   "load": 2.5,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 2.5,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 2.5,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 8,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000,
+   "load": 8,
+   "cores": 4,
+   "stretch": 20000,
+   "budget": 240000,
+   "command": 120000
+  },
+  {
+   "baseline": 1000,
+   "load": 8,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 8,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 13.7,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000,
+   "load": 13.7,
+   "cores": 4,
+   "stretch": 34250,
+   "budget": 411000,
+   "command": 205500
+  },
+  {
+   "baseline": 1000,
+   "load": 13.7,
+   "cores": 8,
+   "stretch": 17125,
+   "budget": 205500,
+   "command": 102750
+  },
+  {
+   "baseline": 1000,
+   "load": 13.7,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 120000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000,
+   "load": 40,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000,
+   "load": 40,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000,
+   "load": 40,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000,
+   "load": 40,
+   "cores": 16,
+   "stretch": 25000,
+   "budget": 300000,
+   "command": 150000
+  },
+  {
+   "baseline": 1000,
+   "load": 200,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000,
+   "load": 200,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000,
+   "load": 200,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000,
+   "load": 200,
+   "cores": 16,
+   "stretch": 40000,
+   "budget": 480000,
+   "command": 240000
+  },
+  {
+   "baseline": 50000,
+   "load": null,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": null,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": null,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": null,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 0,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 0,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 0,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 0,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 0.4,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 0.4,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 0.4,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 0.4,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 1,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 1,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 1,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 1,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 2.5,
+   "cores": 1,
+   "stretch": 25000,
+   "budget": 375000,
+   "command": 150000
+  },
+  {
+   "baseline": 50000,
+   "load": 2.5,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 2.5,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 2.5,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 8,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 600000,
+   "command": 240000
+  },
+  {
+   "baseline": 50000,
+   "load": 8,
+   "cores": 4,
+   "stretch": 20000,
+   "budget": 300000,
+   "command": 120000
+  },
+  {
+   "baseline": 50000,
+   "load": 8,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 8,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 13.7,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 600000,
+   "command": 240000
+  },
+  {
+   "baseline": 50000,
+   "load": 13.7,
+   "cores": 4,
+   "stretch": 34250,
+   "budget": 513750,
+   "command": 205500
+  },
+  {
+   "baseline": 50000,
+   "load": 13.7,
+   "cores": 8,
+   "stretch": 17125,
+   "budget": 256875,
+   "command": 102750
+  },
+  {
+   "baseline": 50000,
+   "load": 13.7,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 150000,
+   "command": 60000
+  },
+  {
+   "baseline": 50000,
+   "load": 40,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 600000,
+   "command": 240000
+  },
+  {
+   "baseline": 50000,
+   "load": 40,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 600000,
+   "command": 240000
+  },
+  {
+   "baseline": 50000,
+   "load": 40,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 600000,
+   "command": 240000
+  },
+  {
+   "baseline": 50000,
+   "load": 40,
+   "cores": 16,
+   "stretch": 25000,
+   "budget": 375000,
+   "command": 150000
+  },
+  {
+   "baseline": 50000,
+   "load": 200,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 600000,
+   "command": 240000
+  },
+  {
+   "baseline": 50000,
+   "load": 200,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 600000,
+   "command": 240000
+  },
+  {
+   "baseline": 50000,
+   "load": 200,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 600000,
+   "command": 240000
+  },
+  {
+   "baseline": 50000,
+   "load": 200,
+   "cores": 16,
+   "stretch": 40000,
+   "budget": 600000,
+   "command": 240000
+  },
+  {
+   "baseline": 100000,
+   "load": null,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": null,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": null,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": null,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 0,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 0,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 0,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 0,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 0.4,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 0.4,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 0.4,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 0.4,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 1,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 1,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 1,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 1,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 2.5,
+   "cores": 1,
+   "stretch": 25000,
+   "budget": 750000,
+   "command": 150000
+  },
+  {
+   "baseline": 100000,
+   "load": 2.5,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 2.5,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 2.5,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 8,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 100000,
+   "load": 8,
+   "cores": 4,
+   "stretch": 20000,
+   "budget": 600000,
+   "command": 120000
+  },
+  {
+   "baseline": 100000,
+   "load": 8,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 8,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 13.7,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 100000,
+   "load": 13.7,
+   "cores": 4,
+   "stretch": 34250,
+   "budget": 1027500,
+   "command": 205500
+  },
+  {
+   "baseline": 100000,
+   "load": 13.7,
+   "cores": 8,
+   "stretch": 17125,
+   "budget": 513750,
+   "command": 102750
+  },
+  {
+   "baseline": 100000,
+   "load": 13.7,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 300000,
+   "command": 60000
+  },
+  {
+   "baseline": 100000,
+   "load": 40,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 100000,
+   "load": 40,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 100000,
+   "load": 40,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 100000,
+   "load": 40,
+   "cores": 16,
+   "stretch": 25000,
+   "budget": 750000,
+   "command": 150000
+  },
+  {
+   "baseline": 100000,
+   "load": 200,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 100000,
+   "load": 200,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 100000,
+   "load": 200,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 100000,
+   "load": 200,
+   "cores": 16,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 200000,
+   "load": null,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": null,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": null,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": null,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 0,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 0,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 0,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 0,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 0.4,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 0.4,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 0.4,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 0.4,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 1,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 1,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 1,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 1,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 2.5,
+   "cores": 1,
+   "stretch": 25000,
+   "budget": 1200000,
+   "command": 150000
+  },
+  {
+   "baseline": 200000,
+   "load": 2.5,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 2.5,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 2.5,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 8,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 200000,
+   "load": 8,
+   "cores": 4,
+   "stretch": 20000,
+   "budget": 1200000,
+   "command": 120000
+  },
+  {
+   "baseline": 200000,
+   "load": 8,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 8,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 13.7,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 200000,
+   "load": 13.7,
+   "cores": 4,
+   "stretch": 34250,
+   "budget": 1200000,
+   "command": 205500
+  },
+  {
+   "baseline": 200000,
+   "load": 13.7,
+   "cores": 8,
+   "stretch": 17125,
+   "budget": 1027500,
+   "command": 102750
+  },
+  {
+   "baseline": 200000,
+   "load": 13.7,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 600000,
+   "command": 60000
+  },
+  {
+   "baseline": 200000,
+   "load": 40,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 200000,
+   "load": 40,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 200000,
+   "load": 40,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 200000,
+   "load": 40,
+   "cores": 16,
+   "stretch": 25000,
+   "budget": 1200000,
+   "command": 150000
+  },
+  {
+   "baseline": 200000,
+   "load": 200,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 200000,
+   "load": 200,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 200000,
+   "load": 200,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 200000,
+   "load": 200,
+   "cores": 16,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 400000,
+   "load": null,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": null,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": null,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": null,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 0,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 0,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 0,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 0,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 0.4,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 0.4,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 0.4,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 0.4,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 1,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 1,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 1,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 1,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 2.5,
+   "cores": 1,
+   "stretch": 25000,
+   "budget": 1200000,
+   "command": 150000
+  },
+  {
+   "baseline": 400000,
+   "load": 2.5,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 2.5,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 2.5,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 8,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 400000,
+   "load": 8,
+   "cores": 4,
+   "stretch": 20000,
+   "budget": 1200000,
+   "command": 120000
+  },
+  {
+   "baseline": 400000,
+   "load": 8,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 8,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 13.7,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 400000,
+   "load": 13.7,
+   "cores": 4,
+   "stretch": 34250,
+   "budget": 1200000,
+   "command": 205500
+  },
+  {
+   "baseline": 400000,
+   "load": 13.7,
+   "cores": 8,
+   "stretch": 17125,
+   "budget": 1200000,
+   "command": 102750
+  },
+  {
+   "baseline": 400000,
+   "load": 13.7,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 400000,
+   "load": 40,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 400000,
+   "load": 40,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 400000,
+   "load": 40,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 400000,
+   "load": 40,
+   "cores": 16,
+   "stretch": 25000,
+   "budget": 1200000,
+   "command": 150000
+  },
+  {
+   "baseline": 400000,
+   "load": 200,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 400000,
+   "load": 200,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 400000,
+   "load": 200,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 400000,
+   "load": 200,
+   "cores": 16,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000000,
+   "load": null,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": null,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": null,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": null,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 0,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 0,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 0,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 0,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 0.4,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 0.4,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 0.4,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 0.4,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 1,
+   "cores": 1,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 1,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 1,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 1,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 2.5,
+   "cores": 1,
+   "stretch": 25000,
+   "budget": 1200000,
+   "command": 150000
+  },
+  {
+   "baseline": 1000000,
+   "load": 2.5,
+   "cores": 4,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 2.5,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 2.5,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 8,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000000,
+   "load": 8,
+   "cores": 4,
+   "stretch": 20000,
+   "budget": 1200000,
+   "command": 120000
+  },
+  {
+   "baseline": 1000000,
+   "load": 8,
+   "cores": 8,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 8,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 13.7,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000000,
+   "load": 13.7,
+   "cores": 4,
+   "stretch": 34250,
+   "budget": 1200000,
+   "command": 205500
+  },
+  {
+   "baseline": 1000000,
+   "load": 13.7,
+   "cores": 8,
+   "stretch": 17125,
+   "budget": 1200000,
+   "command": 102750
+  },
+  {
+   "baseline": 1000000,
+   "load": 13.7,
+   "cores": 16,
+   "stretch": 10000,
+   "budget": 1200000,
+   "command": 60000
+  },
+  {
+   "baseline": 1000000,
+   "load": 40,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000000,
+   "load": 40,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000000,
+   "load": 40,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000000,
+   "load": 40,
+   "cores": 16,
+   "stretch": 25000,
+   "budget": 1200000,
+   "command": 150000
+  },
+  {
+   "baseline": 1000000,
+   "load": 200,
+   "cores": 1,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000000,
+   "load": 200,
+   "cores": 4,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000000,
+   "load": 200,
+   "cores": 8,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  },
+  {
+   "baseline": 1000000,
+   "load": 200,
+   "cores": 16,
+   "stretch": 40000,
+   "budget": 1200000,
+   "command": 240000
+  }
+ ],
+ "verify": [
+  {
+   "argv": [
+    "repo",
+    "test-file",
+    "a.ts"
+   ],
+   "verify": true
+  },
+  {
+   "argv": [
+    "test-file",
+    "a.ts"
+   ],
+   "verify": true
+  },
+  {
+   "argv": [
+    "repo",
+    "test-rust",
+    "x::y"
+   ],
+   "verify": true
+  },
+  {
+   "argv": [
+    "repo",
+    "--json",
+    "test-file",
+    "a.ts"
+   ],
+   "verify": true
+  },
+  {
+   "argv": [
+    "repo",
+    "capacity",
+    "status"
+   ],
+   "verify": false
+  },
+  {
+   "argv": [
+    "repo"
+   ],
+   "verify": false
+  },
+  {
+   "argv": [],
+   "verify": false
+  },
+  {
+   "argv": [
+    "repo",
+    "build",
+    "test-file",
+    "a.ts"
+   ],
+   "verify": true
+  },
+  {
+   "argv": [
+    "repo",
+    "run",
+    "p:t"
+   ],
+   "verify": false
+  },
+  {
+   "argv": [
+    "repo",
+    "help"
+   ],
+   "verify": false
+  },
+  {
+   "argv": [
+    "repo",
+    "test",
+    "x"
+   ],
+   "verify": false
+  },
+  {
+   "argv": [
+    "repo",
+    "test-file"
+   ],
+   "verify": false
+  },
+  {
+   "argv": [
+    "repo",
+    "--json",
+    "test-file"
+   ],
+   "verify": false
+  },
+  {
+   "argv": [
+    "test-rust"
+   ],
+   "verify": false
+  },
+  {
+   "argv": [
+    "repo",
+    "test-file",
+    "--affected",
+    "a.ts"
+   ],
+   "verify": true
+  }
+ ],
+ "verdicts": [
+  {
+   "entries": [
+    "staged",
+    "staged"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "staged"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "tests-not-run"
+  },
+  {
+   "entries": [
+    "staged",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "tests-failed"
+  },
+  {
+   "entries": [
+    "staged",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "tests-failed"
+  },
+  {
+   "entries": [
+    "staged",
+    "current"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "current"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "tests-not-run"
+  },
+  {
+   "entries": [
+    "staged",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "staged",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "tests-failed"
+  },
+  {
+   "entries": [
+    "staged",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "tests-failed"
+  },
+  {
+   "entries": [
+    "staged",
+    "blocked"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "staged",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "staged",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "staged",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "staged",
+    "blocked"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "staged",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "staged",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "staged",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "staged",
+    "unstable"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "staged",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "staged",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "staged",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "staged",
+    "unstable"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "staged",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "staged",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "staged",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "staged",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "staged",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "staged"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "current",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "current",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "current",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "current",
+    "staged"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "tests-not-run"
+  },
+  {
+   "entries": [
+    "current",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "commit",
+   "reason": "green"
+  },
+  {
+   "entries": [
+    "current",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "tests-failed"
+  },
+  {
+   "entries": [
+    "current",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "tests-failed"
+  },
+  {
+   "entries": [
+    "current",
+    "current"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "commit",
+   "reason": "nothing-staged"
+  },
+  {
+   "entries": [
+    "current",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "commit",
+   "reason": "nothing-staged"
+  },
+  {
+   "entries": [
+    "current",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "commit",
+   "reason": "nothing-staged"
+  },
+  {
+   "entries": [
+    "current",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "commit",
+   "reason": "nothing-staged"
+  },
+  {
+   "entries": [
+    "current",
+    "current"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "tests-not-run"
+  },
+  {
+   "entries": [
+    "current",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "commit",
+   "reason": "nothing-staged"
+  },
+  {
+   "entries": [
+    "current",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "tests-failed"
+  },
+  {
+   "entries": [
+    "current",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "tests-failed"
+  },
+  {
+   "entries": [
+    "current",
+    "blocked"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "current",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "current",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "current",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "current",
+    "blocked"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "current",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "current",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "current",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "current",
+    "unstable"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "current",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "current",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "current",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "current",
+    "unstable"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "current",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "current",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "current",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "current",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "current",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "blocked",
+    "staged"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "staged"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "current"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "current"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "blocked"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "blocked"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "unstable"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "unstable"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "blocked",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "unstable",
+    "staged"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "staged"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "current"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "current"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "blocked"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "unstable",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "unstable",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "unstable",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "unstable",
+    "blocked"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "unstable",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "unstable",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "unstable",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "unstable",
+    "unstable"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "unstable"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "unstable",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "staged"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "staged"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "current"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "current"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "blocked"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "blocked"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "unstable"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "unstable"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "lock-timeout",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "staged"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "staged"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "staged"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "staged"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "current"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "current"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "current"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "current"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "blocked"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "blocked"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "blocked"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "blocked"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "blocked"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "unstable"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "unstable"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "unstable"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "unstable"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "unstable"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "lock-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "lock-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "lock-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "load-timeout"
+   ],
+   "required": false,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": false,
+   "exitCode": null,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 0,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 1,
+   "action": "rollback",
+   "reason": "load-timeout"
+  },
+  {
+   "entries": [
+    "load-timeout",
+    "load-timeout"
+   ],
+   "required": true,
+   "ran": true,
+   "exitCode": 137,
+   "action": "rollback",
+   "reason": "load-timeout"
+  }
+ ],
+ "failures": [
+  {
+   "status": "no-lock",
+   "reason": "commit-lock-missing"
+  },
+  {
+   "status": "unstaged",
+   "reason": "stage-missing"
+  },
+  {
+   "status": "moved",
+   "reason": "moved"
+  },
+  {
+   "status": "busy",
+   "reason": "commit-failed"
+  },
+  {
+   "status": "blocked",
+   "reason": "commit-failed"
+  },
+  {
+   "status": "staged",
+   "reason": "commit-failed"
+  },
+  {
+   "status": "fresh",
+   "reason": "commit-failed"
+  },
+  {
+   "status": "promoted",
+   "reason": "commit-failed"
+  }
+ ],
+ "keys": [
+  {
+   "reason": "blocked",
+   "key": "rolledBackBlocked"
+  },
+  {
+   "reason": "unstable",
+   "key": "rolledBackUnstable"
+  },
+  {
+   "reason": "lock-timeout",
+   "key": "rolledBackLockTimeout"
+  },
+  {
+   "reason": "load-timeout",
+   "key": "rolledBackLoadTimeout"
+  },
+  {
+   "reason": "commit-lock-missing",
+   "key": "rolledBackCommitLockMissing"
+  },
+  {
+   "reason": "stage-missing",
+   "key": "rolledBackStageMissing"
+  },
+  {
+   "reason": "moved",
+   "key": "rolledBackMoved"
+  },
+  {
+   "reason": "group-failed",
+   "key": "rolledBackGroupFailed"
+  },
+  {
+   "reason": "commit-failed",
+   "key": "rolledBackCommitFailed"
+  },
+  {
+   "reason": "tests-failed",
+   "key": "rolledBackTestsFailed"
+  },
+  {
+   "reason": "tests-not-run",
+   "key": "rolledBackTestsNotRun"
+  }
+ ],
+ "trees": [
+  {
+   "left": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "2"
+    ]
+   ],
+   "right": [
+    [
+     "b",
+     "2"
+    ],
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "equal": true
+  },
+  {
+   "left": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "right": [
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "equal": false
+  },
+  {
+   "left": [
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "right": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "2"
+    ]
+   ],
+   "equal": false
+  },
+  {
+   "left": [],
+   "right": [],
+   "equal": true
+  },
+  {
+   "left": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "right": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "a",
+     "1"
+    ]
+   ],
+   "equal": true
+  },
+  {
+   "left": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "b",
+     "2"
+    ]
+   ],
+   "right": [
+    [
+     "a",
+     "1"
+    ],
+    [
+     "c",
+     "2"
+    ]
+   ],
+   "equal": false
+  }
+ ],
+ "moved": [
+  {
+   "current": null,
+   "staged": "s",
+   "treesEqual": false,
+   "action": "refuse"
+  },
+  {
+   "current": null,
+   "staged": "s",
+   "treesEqual": true,
+   "action": "refuse"
+  },
+  {
+   "current": "s",
+   "staged": "s",
+   "treesEqual": false,
+   "action": "already"
+  },
+  {
+   "current": "s",
+   "staged": "s",
+   "treesEqual": true,
+   "action": "already"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": false,
+   "action": "refuse"
+  },
+  {
+   "current": "x",
+   "staged": "s",
+   "treesEqual": true,
+   "action": "restage"
+  }
+ ],
+ "texts": [
+  "blocked",
+  "unstable",
+  "lock-timeout",
+  "load-timeout",
+  "commit-lock-missing",
+  "stage-missing",
+  "moved",
+  "group-failed",
+  "commit-failed",
+  "tests-failed",
+  "tests-not-run"
+ ]
+}

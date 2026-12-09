@@ -1,2 +1,10 @@
 semio norm.en1992.cmd v1
+# Demo session: load the compliant office frame, then re-run every check unit
 action=demo
+exampleId=compliant-office-frame
+steps=[
+  setActiveExample exampleId=compliant-office-frame
+  evaluateUnits reason=manual
+]
+actor=example
+started="0"

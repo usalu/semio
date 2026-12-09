@@ -1,0 +1,18 @@
+{
+  "wire": "{\"appId\":\"app\",\"modeId\":\"design\",\"signal\":{\"widthPx\":390,\"touch\":true},\"cause\":\"mode\",\"prefs\":null,\"hasSelection\":false,\"lang\":\"en\"}",
+  "request": { "appId": "app", "modeId": "design", "signal": { "widthPx": 390, "touch": true }, "cause": "mode", "hasSelection": false, "lang": "en" },
+  "observations": [
+    { "id": "the first observation is a start with the default mode", "width": 1200, "touch": false, "selection": false, "mode": "design", "cause": "start" },
+    { "id": "the same again is silent", "width": 1200, "touch": false, "selection": false, "mode": "design", "cause": null },
+    { "id": "a mode switch is a mode cause", "width": 1200, "touch": false, "selection": false, "mode": "check", "cause": "mode" },
+    { "id": "a resize keeps the active mode", "width": 390, "touch": false, "selection": false, "mode": "check", "cause": "resize" },
+    { "id": "a touch change keeps the active mode", "width": 390, "touch": true, "selection": false, "mode": "check", "cause": "inputModality" },
+    { "id": "a selection keeps the active mode", "width": 390, "touch": true, "selection": true, "mode": "check", "cause": "selection" },
+    { "id": "a resize wins over a mode switch", "width": 1200, "touch": true, "selection": true, "mode": "design", "cause": "resize" }
+  ],
+  "layouts": [
+    { "id": "design on a desktop", "mode": "design", "width": 1200, "layout": "stub-design-desktop" },
+    { "id": "check on a desktop", "mode": "check", "width": 1200, "layout": "stub-check-desktop" },
+    { "id": "check on a phone", "mode": "check", "width": 390, "layout": "stub-check-mobile" }
+  ]
+}

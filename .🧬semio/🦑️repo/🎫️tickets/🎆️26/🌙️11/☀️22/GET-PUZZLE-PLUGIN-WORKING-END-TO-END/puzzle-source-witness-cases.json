@@ -1,0 +1,135 @@
+{
+ "files": {
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs": "r",
+  "a.rs": "one",
+  "b.rs": "two",
+  "Cargo.toml": "m",
+  "rust-toolchain.toml": "t",
+  ".cargo/config.toml": "c",
+  "🌎️hub/Cargo.toml": "h",
+  "🌎️hub/Cargo.lock": "l",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts": "p",
+  "✏️s/🔌️plugins/🧩️puzzle/x/Cargo.toml": "x",
+  "✏️s/🔌️plugins/🧩️puzzle/x/unused.rs": "u",
+  "Cargo.lock": "rl"
+ },
+ "closure": [
+  "a.rs",
+  "b.rs"
+ ],
+ "cases": [
+  {
+   "name": "unchanged passes",
+   "edits": {},
+   "refused": false
+  },
+  {
+   "name": "edit to uncompiled source passes",
+   "edits": {
+    "✏️s/🔌️plugins/🧩️puzzle/x/unused.rs": "u2"
+   },
+   "refused": false
+  },
+  {
+   "name": "edit to compiled source refused",
+   "edits": {
+    "b.rs": "two2"
+   },
+   "refused": true
+  },
+  {
+   "name": "edit to lockfile refused",
+   "edits": {
+    "🌎️hub/Cargo.lock": "l2"
+   },
+   "refused": true
+  },
+  {
+   "name": "edit to crate manifest refused",
+   "edits": {
+    "✏️s/🔌️plugins/🧩️puzzle/x/Cargo.toml": "x2"
+   },
+   "refused": true
+  },
+  {
+   "name": "new compiled source without record refused",
+   "edits": {
+    "c.rs": "new"
+   },
+   "closureAfter": [
+    "a.rs",
+    "b.rs",
+    "c.rs"
+   ],
+   "refused": true
+  },
+  {
+   "name": "first link without baseline refuses an unrecorded closure",
+   "firstLink": true,
+   "edits": {},
+   "refused": true
+  },
+  {
+   "name": "first link with snapshot baseline accepts the unchanged closure",
+   "firstLink": true,
+   "baseline": true,
+   "edits": {},
+   "refused": false
+  },
+  {
+   "name": "first link with snapshot baseline refuses a closure edit",
+   "firstLink": true,
+   "baseline": true,
+   "edits": {
+    "b.rs": "two2"
+   },
+   "refused": true
+  }
+ ],
+ "snapshot": {
+  "files": {
+   "🌎️hub/a.rs": "one",
+   "🌎️hub/gone.rs": "old",
+   "rust-toolchain.toml": "t",
+   ".cargo/config.toml": "c"
+  },
+  "steps": [
+   {
+    "name": "snapshot copies live sources",
+    "liveEdits": {},
+    "expect": {
+     "🌎️hub/a.rs": "one"
+    }
+   },
+   {
+    "name": "live edit after snapshot does not reach the tree",
+    "afterSnapshot": {
+     "🌎️hub/a.rs": "two"
+    },
+    "expect": {
+     "🌎️hub/a.rs": "one"
+    }
+   },
+   {
+    "name": "tampering with the tree is refused",
+    "tamper": {
+     "🌎️hub/Cargo.lock": "evil"
+    },
+    "refused": true
+   },
+   {
+    "name": "resync picks up live edit and drops deleted files",
+    "resync": true,
+    "delete": [
+     "🌎️hub/gone.rs"
+    ],
+    "expect": {
+     "🌎️hub/a.rs": "two"
+    },
+    "absent": [
+     "🌎️hub/gone.rs"
+    ]
+   }
+  ]
+ }
+}

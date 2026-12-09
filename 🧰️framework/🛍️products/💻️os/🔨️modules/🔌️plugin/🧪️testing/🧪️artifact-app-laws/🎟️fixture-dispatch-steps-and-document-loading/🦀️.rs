@@ -147,6 +147,13 @@ pub async fn settle_framework_reserved_admission<A:semio_plugin_decl_app::Artifa
     semio_plugin_instance_app::settle_framework_reserved_admission(app,admitted,cx,&mut fixture_next_host_turn).await
 }
 
+/// 🔬️ [`settle_framework_reserved_admission`] that also answers how many host turns the reserved job drive and its commit were issued.
+pub async fn settle_framework_reserved_admission_counted<A:semio_plugin_decl_app::ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static>(app:&mut semio_plugin_instance_app::VcsArtifactApp<A,M>,admitted:semio_framework::kernel::InvocationResult,cx:&mut semio_framework_job::StepContext<'_>)->Result<(semio_framework::kernel::InvocationResult,usize),semio_framework_job::OriginalTurnFailure>{
+    let mut turns=0usize;
+    let settled=semio_plugin_instance_app::settle_framework_reserved_admission(app,admitted,cx,&mut |cx|{turns+=1;fixture_next_host_turn(cx)}).await?;
+    Ok((settled,turns))
+}
+
 /// 🎟️ Drives the actual borrowed action endpoint and pays remaining original fixture sources under its authored close loan.
 /// 🎫️ Every dispatch is one initiating native event: it is issued [`OriginalFixtureCaller::event_stock`] afresh, as the host births one stock per event, and the previous event must have stayed within its own.
 pub async fn dispatch_fixture_action<P:PluginApp>(app:&mut P,action:&str,args:Option<semio_framework_value::DslValue>,meta:&ActionMeta,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant)->Result<semio_framework::kernel::InvocationResult,semio_framework_job::OriginalTurnFailure>{
@@ -520,7 +527,8 @@ pub async fn settle_document_archive_load_observed<P: PluginApp>(app:&mut P, ope
         let stage = cx.stage();
         let status = PluginApp::poll_document_archive_load(app, operation, identity,cx).await?;
         observe(app, stage, cx.original_work_units_spent().checked_sub(work_before).expect("original Work ledger remains cumulative across fixture turns"));
-        if !law_load_running(&status, &mut polls)? {
+        let running = law_load_running(&status, &mut polls).map_err(|fault| semio_framework::Fault::from(format!("{} [{}]", fault.message, super::fixture_document_load_diagnostic(app, cx))))?;
+        if !running {
             break status;
         }
     };
@@ -570,7 +578,8 @@ pub async fn plugin_load_document<PA: PluginApp>(runtime: &semio_plugin_reactor_
     let mut polls = LawDocumentLoadPolls::default();
     let status = loop {
         let status = plugin_poll_document_load(runtime, instance_id, identity, cx).await?;
-        if !law_load_running(&status, &mut polls)? {
+        let running = law_load_running(&status, &mut polls).map_err(|fault| semio_framework::Fault::from(format!("{} [{}]", fault.message, format!("last process-wide maintenance stage {}, caller stage {}", semio_plugin_reactor_app::LAST_MAINTENANCE_STAGE.load(std::sync::atomic::Ordering::Relaxed), cx.stage()))))?;
+        if !running {
             break status;
         }
     };
@@ -646,7 +655,7 @@ fn law_load_running(status: &protocol::DocumentArchiveLoadStatus, polls: &mut La
 }
 
 /// 🔁️ The maximum consecutive original law turns without a completed archive record.
-const LAW_DOCUMENT_LOAD_MAXIMUM_IDLE_TURNS: usize = 1_000_000;
+const LAW_DOCUMENT_LOAD_MAXIMUM_IDLE_TURNS: usize = 45_000;
 
 /// 🏁️ A law load's acknowledged terminal: `Ready` loaded, `Cancelled` and `Fault` answer a fault (the archive's own on `Fault`).
 fn law_load_outcome(status: protocol::DocumentArchiveLoadStatus) -> Result<(), semio_framework::Fault> {

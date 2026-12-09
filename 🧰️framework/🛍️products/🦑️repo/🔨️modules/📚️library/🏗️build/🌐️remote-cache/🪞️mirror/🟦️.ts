@@ -5,6 +5,7 @@ import {once} from "node:events";
 import {basename,dirname,join} from "node:path";
 import {Readable} from "node:stream";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored mirror policy.
  * @see ./🧬️schema/🔣️.json */
@@ -81,11 +82,11 @@ export function createMirrorHandlerV1(options:MirrorOptionsV1):(request:Request)
   const origin=hostOf(first);let url=first;
   for(let hop=0;;hop++){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),headerTimeout);let response:Response;
-   try{response=await upstream(url,{headers,signal:controller.signal,redirect:"manual"});}catch(error){if(controller.signal.aborted)throw Error("upstream timeout");throw error;}finally{clearTimeout(timer);}
+   try{response=await upstream(url,{headers,signal:controller.signal,redirect:"manual"});}catch(error){if(controller.signal.aborted)throw refuseBuildV1("failed","remote-cache.upstream-timeout");throw error;}finally{clearTimeout(timer);}
    if(response.status<300||response.status>=400||response.status===304)return response;
    await response.body?.cancel().catch(()=>{});
    const next=new URL(response.headers.get("location")??"",url),host=next.hostname;
-   if(hop>=policy.maximumRedirects||next.protocol!=="https:"||!(registrable(host)===registrable(origin)||policy.redirectSuffixes.some(suffix=>host===suffix||host.endsWith("."+suffix))))throw Error("redirect refused");
+   if(hop>=policy.maximumRedirects||next.protocol!=="https:"||!(registrable(host)===registrable(origin)||policy.redirectSuffixes.some(suffix=>host===suffix||host.endsWith("."+suffix))))throw refuseBuildV1("failed","remote-cache.redirect-refused");
    url=next.toString();
   }
  };
@@ -113,9 +114,9 @@ export function createMirrorHandlerV1(options:MirrorOptionsV1):(request:Request)
     pull:async controller=>{
      let timer:ReturnType<typeof setTimeout>|undefined;
      try{
-      const next=await Promise.race([reader.read(),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error("upstream idle")),policy.upstreamIdleMilliseconds);})]);
+      const next=await Promise.race([reader.read(),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(refuseBuildV1("failed","remote-cache.upstream-idle")),policy.upstreamIdleMilliseconds);})]);
       if(next.done){
-       if(length!==null&&Number(length)!==bytes)throw Error("upstream body shortened");
+       if(length!==null&&Number(length)!==bytes)throw refuseBuildV1("failed","remote-cache.upstream-body-shortened");
        await new Promise<void>((finish,reject)=>sink.end((error?:Error|null)=>error?reject(error):finish()));
        const meta:MirrorEntryMetaV1={version:1,path:target,status:200,contentType,...(etag?{etag}:{}),bytes,fetchedAtMs:now(),immutable};
        await rename(temporary,files(key).body);await writeFile(files(key).meta,JSON.stringify(meta));

@@ -1,0 +1,24 @@
+[package]
+name = "semio-framework-filesystem-file-claims"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+workspace = "../../../../../.."
+description = "Advisory per-agent file claims: the shared claim journal, its path normalization and its read model."
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "filesystem-file-claims"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[dependencies]
+serde_json = { workspace = true }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+semio-framework-store-gate = { path = "../../../🔌️store-gate/📦️packages/🦀️rust" }

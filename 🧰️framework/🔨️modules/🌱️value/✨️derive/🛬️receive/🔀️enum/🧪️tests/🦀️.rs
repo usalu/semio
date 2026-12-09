@@ -1,5 +1,5 @@
 //! 🧪️ Real tagged FEM payloads and tuple variants preserve source leases through every native frontier.
-#[path="../../../../♻️retirement/🧪️tests/⏱️work/🦀️.rs"]mod close_work_policy;
+#[path="../../../../♻️retirement/🧪️tests/🔬️unit/⏱️work/🦀️.rs"]mod close_work_policy;
 use semio_framework_test_fixtures::fixture_text;
 use crate::{DslValue,native_decoding::{NativeReceive,NativeReceiver},retirement::RetireOwned,shared_issuance::SealedShared};
 #[derive(crate::RetireOwned,crate::NativeReceive,crate::ToValue)]

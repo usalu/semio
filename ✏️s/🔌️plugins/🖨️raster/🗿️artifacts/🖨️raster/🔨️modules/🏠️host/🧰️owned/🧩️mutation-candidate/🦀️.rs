@@ -23,6 +23,7 @@ pub(super) struct RasterMutationCandidateAuthority {
     inverse:std::mem::ManuallyDrop<Option<Vec<RasterMutation>>>,
     prepare_inverse:bool,
     inverse_ready:bool,
+    visual:Option<RasterPreviewSeed>,
     pub(super) phase: RasterMutationCandidatePhase,
     pub(super) terminal: bool,
 }
@@ -46,6 +47,7 @@ impl RasterMutationCandidateAuthority {
             inverse:std::mem::ManuallyDrop::new(None),
             prepare_inverse:false,
             inverse_ready:false,
+            visual:None,
             phase: RasterMutationCandidatePhase::Clone,
             terminal: false,
         }
@@ -432,7 +434,7 @@ impl RasterMutationCandidateAuthority {
     fn step_pixel(&mut self,current:&RasterSnapshot,operation:&RasterMutation,cx:&mut dyn RasterWork)->Result<bool,&'static str>{
         if self.pixel.is_none(){
             let bytes=size_of::<RasterRetainedMutationWork>();let demand=semio_framework_value::RetirementDemand{copy_bytes:bytes,capacity_bytes:bytes,depth:1,..Default::default()};
-            if cx.should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0||raster_short(cx.retained_grant(),demand){return Ok(false);}cx.consume_fuel(1);*self.pixel=Some(Box::new(RasterRetainedMutationWork::new(operation,self.prepare_inverse)));cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:bytes,..Default::default()}).map_err(|_|"raster-store.pixel-publication-birth-receipt")?;return Ok(false);
+            if cx.should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0||raster_short(cx.retained_grant(),demand){return Ok(false);}cx.consume_fuel(1);let mut work=RasterRetainedMutationWork::new(operation,self.prepare_inverse);if let Some(seed)=self.visual.take(){work.visual(seed);}*self.pixel=Some(Box::new(work));cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:bytes,..Default::default()}).map_err(|_|"raster-store.pixel-publication-birth-receipt")?;return Ok(false);
         }
         let pixel=self.pixel.as_mut().ok_or("raster-store.pixel-publication-owner")?;
         if !self.pixel_ready{
@@ -630,9 +632,13 @@ impl RasterWork for RasterGrantedWork<'_, '_> {
 #[derive(semio_framework_value::RetireOwned)]
 pub struct RasterPreparedMutation {pub snapshot:RasterSnapshot,pub inverse:Option<Vec<RasterMutation>>}
 
+pub use semio_s_artifact_raster_raster_host_pixel_pipeline::RasterPreviewSeed;
+
 impl RasterOneItemApply {
     /// 👁️ Visual candidates use the same semantic apply without allocating a history inverse.
-    pub fn for_preview()->Self{Self{candidate:std::mem::ManuallyDrop::new(Some(RasterMutationCandidateAuthority::new())),binding:None}}
+    pub fn for_preview()->Self{Self::for_preview_seeded(None)}
+    /// 👁️ A visual candidate continuing the previous preview of its stroke.
+    pub fn for_preview_seeded(seed:Option<RasterPreviewSeed>)->Self{let mut candidate=RasterMutationCandidateAuthority::new();candidate.visual=Some(seed.unwrap_or_else(RasterPreviewSeed::none));Self{candidate:std::mem::ManuallyDrop::new(Some(candidate)),binding:None}}
     pub fn new() -> Self {
         let mut candidate=RasterMutationCandidateAuthority::new();candidate.prepare_inverse=true;
         Self { candidate: std::mem::ManuallyDrop::new(Some(candidate)), binding:None }

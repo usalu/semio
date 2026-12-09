@@ -95,6 +95,7 @@
   },
   {
    "id": "en1992",
+   "viewportMode": "members",
    "checks": [
     "route-loads",
     "canvas-draws",
@@ -283,6 +284,7 @@
  ],
  "remedy": {
   "id": "en1992",
+  "viewportMode": "members",
   "fixtureOption": "Failing Under-Reinforced",
   "checkId": "en1992-4.interaction.anc-1",
   "anchorPattern": "^anc-1 ·",

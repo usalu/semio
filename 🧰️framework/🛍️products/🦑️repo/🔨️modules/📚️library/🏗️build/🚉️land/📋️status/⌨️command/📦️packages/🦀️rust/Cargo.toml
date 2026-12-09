@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-land-status-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native landing status command."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-agent-sessions = { path = "../../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+semio-framework-repo-land-status = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-repo-library-build-graph = { path = "../../../../../🕸️graph/🦀️rust/📦️packages/🦀️rust" }
+semio-framework-runtime-language = { path = "../../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

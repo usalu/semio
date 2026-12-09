@@ -8,6 +8,7 @@
         "serviceDirectory": ".fseventsd",
         "serviceMarker": "no_log",
         "spotlightMarker": ".metadata_never_index",
+        "markers": [".fseventsd/no_log", ".metadata_never_index"],
         "uuidFile": "fseventsd-uuid",
         "logPattern": "^[0-9a-f]{16}$",
         "serviceDirectoryMode": 493,

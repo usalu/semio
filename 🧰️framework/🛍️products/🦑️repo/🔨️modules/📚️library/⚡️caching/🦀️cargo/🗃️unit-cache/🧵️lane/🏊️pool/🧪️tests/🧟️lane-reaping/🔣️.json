@@ -1,0 +1,52 @@
+{
+ "version": 1,
+ "graceMilliseconds": 900000,
+ "orphans": [
+  {"id": "an unrecorded idle lane older than the grace is reaped, oldest first", "nowMs": 10000000, "lanes": [
+    {"id": "p00002", "recorded": false, "claimed": false, "lastUsedMs": 5000000},
+    {"id": "p00001", "recorded": false, "claimed": false, "lastUsedMs": 1000000}
+   ], "expect": ["p00001", "p00002"]},
+  {"id": "a recorded lane is never an orphan however old", "nowMs": 10000000, "lanes": [
+    {"id": "p00001", "recorded": true, "claimed": false, "lastUsedMs": 0}
+   ], "expect": []},
+  {"id": "a claimed or live unrecorded lane is never reaped", "nowMs": 10000000, "lanes": [
+    {"id": "p00001", "recorded": false, "claimed": true, "lastUsedMs": 0}
+   ], "expect": []},
+  {"id": "an unrecorded lane younger than the grace is being born and stays", "nowMs": 10000000, "lanes": [
+    {"id": "p00001", "recorded": false, "claimed": false, "lastUsedMs": 9100001},
+    {"id": "p00002", "recorded": false, "claimed": false, "lastUsedMs": 9100000}
+   ], "expect": ["p00002"]}
+ ],
+ "cap": [
+  {"id": "the oldest idle lanes beyond the cap of a workspace go", "maximum": 2, "requested": [], "lanes": [
+    {"id": "a", "claimed": false, "lastUsedMs": 30, "workspace": "w1", "crateKey": "k", "bytes": 1},
+    {"id": "b", "claimed": false, "lastUsedMs": 10, "workspace": "w1", "crateKey": "k", "bytes": 1},
+    {"id": "c", "claimed": false, "lastUsedMs": 20, "workspace": "w1", "crateKey": "k", "bytes": 1},
+    {"id": "d", "claimed": false, "lastUsedMs": 5, "workspace": "w2", "crateKey": "k", "bytes": 1}
+   ], "expect": ["b"]},
+  {"id": "claimed, held, retained, recent, product and requested lanes are never cap victims and still count", "maximum": 1, "requested": ["r"], "lanes": [
+    {"id": "c", "claimed": true, "lastUsedMs": 1, "workspace": "w", "crateKey": "k", "bytes": 1},
+    {"id": "h", "claimed": false, "held": true, "lastUsedMs": 2, "workspace": "w", "crateKey": "k", "bytes": 1},
+    {"id": "t", "claimed": false, "retained": true, "lastUsedMs": 3, "workspace": "w", "crateKey": "k", "bytes": 1},
+    {"id": "n", "claimed": false, "recent": true, "lastUsedMs": 4, "workspace": "w", "crateKey": "k", "bytes": 1},
+    {"id": "r", "claimed": false, "lastUsedMs": 5, "workspace": "w", "crateKey": "k", "bytes": 1},
+    {"id": "q1", "claimed": false, "product": true, "lastUsedMs": 6, "workspace": "w", "crateKey": "k", "bytes": 1},
+    {"id": "i", "claimed": false, "lastUsedMs": 7, "workspace": "w", "crateKey": "k", "bytes": 1}
+   ], "expect": ["i"]},
+  {"id": "lanes without a workspace are not capped", "maximum": 1, "requested": [], "lanes": [
+    {"id": "a", "claimed": false, "lastUsedMs": 1, "crateKey": "k", "bytes": 1},
+    {"id": "b", "claimed": false, "lastUsedMs": 2, "crateKey": "k", "bytes": 1}
+   ], "expect": []}
+ ],
+ "space": [
+  {"id": "unretained idle lanes go oldest first, then retained ones; claimed, held and requested never", "requested": ["r"], "lanes": [
+    {"id": "t2", "claimed": false, "retained": true, "lastUsedMs": 1, "crateKey": "k", "bytes": 1},
+    {"id": "o2", "claimed": false, "lastUsedMs": 20, "crateKey": "k", "bytes": 1},
+    {"id": "o1", "claimed": false, "lastUsedMs": 10, "crateKey": "k", "bytes": 1},
+    {"id": "c", "claimed": true, "lastUsedMs": 0, "crateKey": "k", "bytes": 1},
+    {"id": "h", "claimed": false, "held": true, "lastUsedMs": 0, "crateKey": "k", "bytes": 1},
+    {"id": "r", "claimed": false, "lastUsedMs": 0, "crateKey": "k", "bytes": 1},
+    {"id": "t1", "claimed": false, "retained": true, "lastUsedMs": 2, "crateKey": "k", "bytes": 1}
+   ], "expect": ["o1", "o2", "t2", "t1"]}
+ ]
+}

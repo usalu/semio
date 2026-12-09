@@ -2,23 +2,11 @@
 
 pub use semio_s_artifact_norm_vdi3805_editor::*;
 
-#[path = "../../🎭️modes/✏️edit/🧪️tests/🔬️unit/🦀️.rs"]
-mod tests_1;
+#[path = "../../🪟️windows/🧰️standard/🧪️tests/🔬️unit/🦀️.rs"]
+mod tests_standard;
 
-#[path = "../../🎭️modes/✏️edit/🪟️windows/✅️checks/🧪️tests/🔬️unit/🦀️.rs"]
-mod tests_2;
-
-#[path = "../../🎭️modes/✏️edit/🪟️windows/🌲️outliner/🧪️tests/🔬️unit/🦀️.rs"]
-mod tests_3;
-
-#[path = "../../🎭️modes/✏️edit/🪟️windows/📈️diagrams/🧪️tests/🔬️unit/🦀️.rs"]
-mod tests_4;
-
-#[path = "../../🎭️modes/✏️edit/🪟️windows/🧊️viewport/🧪️tests/🔬️unit/🦀️.rs"]
+#[path = "../../🪟️windows/🧊️viewport/🧪️tests/🔬️unit/🦀️.rs"]
 mod tests_5;
-
-#[path = "../../🎭️modes/✏️edit/🪟️windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs"]
-mod tests_6;
 
 #[path = "../../🎮️commands/☑️selected-check/🧪️tests/🔬️unit/🦀️.rs"]
 mod tests_7;
@@ -31,6 +19,9 @@ mod tests_9;
 
 #[path = "../../📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
 mod tests_10;
+
+#[path = "../🖐️handcrafted/🦀️.rs"]
+mod handcrafted_tests;
 
 #[path = "../🔬️unit/🦀️.rs"]
 pub(crate) mod unit_tests;

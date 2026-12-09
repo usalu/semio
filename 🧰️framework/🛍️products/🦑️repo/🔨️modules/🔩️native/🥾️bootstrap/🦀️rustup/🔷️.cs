@@ -89,7 +89,7 @@ namespace Semio.Bootstrap
         }
 
         /// <summary>🔒 Gives the pinned installer and its original output streams an explicitly inherited lock until the installer exits.</summary>
-        public static int Run(SafeFileHandle held, string program, string directory, bool bootstrap, string retire = null)
+        public static int Run(SafeFileHandle held, string program, string directory, bool bootstrap, string retire = null, string install = null)
         {
             using (var installerLock = Inherit(held.DangerousGetHandle()))
             using (var input = StandardHandle(-10, 0x80000000))
@@ -121,8 +121,10 @@ namespace Semio.Bootstrap
                     };
                     if (!String.IsNullOrEmpty(retire) && (bootstrap || !System.Text.RegularExpressions.Regex.IsMatch(retire, @"\Anightly-[a-z0-9._-]+\z")))
                         throw new ArgumentException("A single Rustup toolchain name is required.", "retire");
+                    if (!bootstrap && String.IsNullOrEmpty(retire) && !System.Text.RegularExpressions.Regex.IsMatch(install ?? "", @"\Atoolchain install [A-Za-z0-9._-]+( [A-Za-z0-9._-]+)* --no-self-update\z"))
+                        throw new ArgumentException("The pinned toolchain installation arguments are required.", "install");
                     var arguments = bootstrap ? "-y --no-modify-path --profile minimal --default-toolchain none" :
-                        String.IsNullOrEmpty(retire) ? "toolchain install --no-self-update" : "toolchain uninstall " + retire;
+                        String.IsNullOrEmpty(retire) ? install : "toolchain uninstall " + retire;
                     var command = new StringBuilder("\"" + program + "\" " + arguments);
                     ProcessInformation process;
                     if (!CreateProcessW(program, command, IntPtr.Zero, IntPtr.Zero, true, 0x00080000, IntPtr.Zero, directory, ref startup, out process))

@@ -1,2 +1,13 @@
 semio generation.3d.cmd v1
+# Demo session: load the mesh workbench, switch to wireframe and brighten the sun
 action=demo
+exampleId=mesh-workbench
+steps=[
+  setActiveExample exampleId=mesh-workbench
+  setShowMode value=wireframe
+  toggleSun
+  setSunIntensity value=0.8
+  setShowMode value=shaded+edges
+]
+actor=example
+started="0"

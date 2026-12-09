@@ -1,382 +1,102 @@
 {
-  "version": 1,
-  "vectors": [
-    {
-      "name": "an idle lane loses its files older than the idle grace before now, never a fresh one",
-      "input": {
-        "nowMs": 20000000,
-        "lanes": [
-          {
-            "id": "a1",
-            "holders": [],
-            "files": [
-              {
-                "path": "/z/d.o",
-                "bytes": 8,
-                "mtimeMs": 19999999
-              },
-              {
-                "path": "/z/c.o",
-                "bytes": 4,
-                "mtimeMs": 18200000
-              },
-              {
-                "path": "/z/b.o",
-                "bytes": 2,
-                "mtimeMs": 18199999
-              },
-              {
-                "path": "/z/a.o",
-                "bytes": 1,
-                "mtimeMs": 5
-              }
-            ]
-          }
-        ]
-      },
-      "remove": [
-        {
-          "lane": "a1",
-          "path": "/z/a.o",
-          "bytes": 1
-        },
-        {
-          "lane": "a1",
-          "path": "/z/b.o",
-          "bytes": 2
-        }
-      ]
-    },
-    {
-      "name": "a live lane keeps the files from the grace before its oldest holder's start on, except those untouched for the stale age",
-      "input": {
-        "nowMs": 20000000,
-        "lanes": [
-          {
-            "id": "l1",
-            "holders": [
-              {
-                "startedMs": 10000000
-              }
-            ],
-            "files": [
-              {
-                "path": "/z/old.o",
-                "bytes": 1,
-                "mtimeMs": 9000000
-              },
-              {
-                "path": "/z/edge.o",
-                "bytes": 2,
-                "mtimeMs": 9400000
-              },
-              {
-                "path": "/z/new.o",
-                "bytes": 4,
-                "mtimeMs": 9900000
-              },
-              {
-                "path": "/z/after.o",
-                "bytes": 8,
-                "mtimeMs": 10500000
-              }
-            ]
-          }
-        ]
-      },
-      "remove": [
-        {
-          "lane": "l1",
-          "path": "/z/after.o",
-          "bytes": 8
-        },
-        {
-          "lane": "l1",
-          "path": "/z/edge.o",
-          "bytes": 2
-        },
-        {
-          "lane": "l1",
-          "path": "/z/new.o",
-          "bytes": 4
-        },
-        {
-          "lane": "l1",
-          "path": "/z/old.o",
-          "bytes": 1
-        }
-      ]
-    },
-    {
-      "name": "the oldest of several holders sets the cutoff, bounded by the stale age",
-      "input": {
-        "nowMs": 20000000,
-        "lanes": [
-          {
-            "id": "l1",
-            "holders": [
-              {
-                "startedMs": 10000000
-              },
-              {
-                "startedMs": 5000000
-              }
-            ],
-            "files": [
-              {
-                "path": "/z/a.o",
-                "bytes": 1,
-                "mtimeMs": 4399999
-              },
-              {
-                "path": "/z/b.o",
-                "bytes": 2,
-                "mtimeMs": 4400000
-              },
-              {
-                "path": "/z/c.o",
-                "bytes": 4,
-                "mtimeMs": 7000000
-              }
-            ]
-          }
-        ]
-      },
-      "remove": [
-        {
-          "lane": "l1",
-          "path": "/z/a.o",
-          "bytes": 1
-        },
-        {
-          "lane": "l1",
-          "path": "/z/b.o",
-          "bytes": 2
-        },
-        {
-          "lane": "l1",
-          "path": "/z/c.o",
-          "bytes": 4
-        }
-      ]
-    },
-    {
-      "name": "a holder of unknown start keeps everything of its lane",
-      "input": {
-        "nowMs": 20000000,
-        "lanes": [
-          {
-            "id": "l1",
-            "holders": [
-              {
-                "startedMs": null
-              },
-              {
-                "startedMs": 10000000
-              }
-            ],
-            "files": [
-              {
-                "path": "/z/a.o",
-                "bytes": 1,
-                "mtimeMs": 1
-              },
-              {
-                "path": "/z/b.o",
-                "bytes": 2,
-                "mtimeMs": 2
-              }
-            ]
-          }
-        ]
-      },
-      "remove": []
-    },
-    {
-      "name": "lanes are decided one by one and listed by lane then path",
-      "input": {
-        "nowMs": 20000000,
-        "lanes": [
-          {
-            "id": "b2",
-            "holders": [],
-            "files": [
-              {
-                "path": "/b/y.o",
-                "bytes": 3,
-                "mtimeMs": 7
-              },
-              {
-                "path": "/b/x.o",
-                "bytes": 2,
-                "mtimeMs": 7
-              }
-            ]
-          },
-          {
-            "id": "a1",
-            "holders": [
-              {
-                "startedMs": null
-              }
-            ],
-            "files": [
-              {
-                "path": "/a/x.o",
-                "bytes": 1,
-                "mtimeMs": 1
-              }
-            ]
-          },
-          {
-            "id": "c3",
-            "holders": [
-              {
-                "startedMs": 10000000
-              }
-            ],
-            "files": [
-              {
-                "path": "/c/x.o",
-                "bytes": 5,
-                "mtimeMs": 1
-              },
-              {
-                "path": "/c/y.o",
-                "bytes": 6,
-                "mtimeMs": 9999999
-              }
-            ]
-          }
-        ]
-      },
-      "remove": [
-        {
-          "lane": "b2",
-          "path": "/b/x.o",
-          "bytes": 2
-        },
-        {
-          "lane": "b2",
-          "path": "/b/y.o",
-          "bytes": 3
-        },
-        {
-          "lane": "c3",
-          "path": "/c/x.o",
-          "bytes": 5
-        },
-        {
-          "lane": "c3",
-          "path": "/c/y.o",
-          "bytes": 6
-        }
-      ]
-    },
-    {
-      "name": "an empty cache has nothing to remove",
-      "input": {
-        "nowMs": 20000000,
-        "lanes": []
-      },
-      "remove": []
-    },
-    {
-      "name": "a long-lived holder does not protect files of killed compiles that stayed untouched for the stale age",
-      "input": {
-        "nowMs": 20000000,
-        "lanes": [
-          {
-            "id": "k1",
-            "holders": [
-              {
-                "startedMs": 1000000
-              }
-            ],
-            "files": [
-              {
-                "path": "/z/k1/killed.o",
-                "bytes": 100,
-                "mtimeMs": 12799999
-              },
-              {
-                "path": "/z/k1/edge.o",
-                "bytes": 100,
-                "mtimeMs": 12800000
-              },
-              {
-                "path": "/z/k1/live.o",
-                "bytes": 100,
-                "mtimeMs": 19000000
-              }
-            ]
-          }
-        ]
-      },
-      "remove": [
-        {
-          "lane": "k1",
-          "path": "/z/k1/killed.o",
-          "bytes": 100
-        }
-      ]
-    },
-    {
-      "name": "without pressure only the stale age counts, idle lanes and holders alike",
-      "input": {
-        "nowMs": 20000000,
-        "pressure": false,
-        "lanes": [
-          {
-            "id": "r1",
-            "holders": [],
-            "files": [
-              {
-                "path": "/z/r1/idle.o",
-                "bytes": 100,
-                "mtimeMs": 18000000
-              },
-              {
-                "path": "/z/r1/stale.o",
-                "bytes": 100,
-                "mtimeMs": 12799999
-              }
-            ]
-          },
-          {
-            "id": "r2",
-            "holders": [
-              {
-                "startedMs": 5000000
-              }
-            ],
-            "files": [
-              {
-                "path": "/z/r2/stale.o",
-                "bytes": 100,
-                "mtimeMs": 9000000
-              },
-              {
-                "path": "/z/r2/kept.o",
-                "bytes": 100,
-                "mtimeMs": 15000000
-              }
-            ]
-          }
-        ]
-      },
-      "remove": [
-        {
-          "lane": "r1",
-          "path": "/z/r1/stale.o",
-          "bytes": 100
-        },
-        {
-          "lane": "r2",
-          "path": "/z/r2/stale.o",
-          "bytes": 100
-        }
-      ]
-    }
-  ]
+ "version": 1,
+ "vectors": [
+  {
+   "name": "plenty: only files untouched for the stale age go, oldest first",
+   "input": {
+    "pressure": false,
+    "nowMs": 360000000,
+    "files": [
+     {
+      "path": "/r/l/a/z/old.o",
+      "lane": "a",
+      "bytes": 4096,
+      "lastUsedMs": 252000000
+     },
+     {
+      "path": "/r/l/b/z/mid.o",
+      "lane": "b",
+      "bytes": 4096,
+      "lastUsedMs": 342000000
+     },
+     {
+      "path": "/r/l/a/z/young.o",
+      "lane": "a",
+      "bytes": 4096,
+      "lastUsedMs": 359970000
+     },
+     {
+      "path": "/r/l/a/z/rustc-1/codegen.o",
+      "lane": "a",
+      "bytes": 4096,
+      "lastUsedMs": 352800000
+     },
+     {
+      "path": "/r/l/a/z/edge.o",
+      "lane": "a",
+      "bytes": 4096,
+      "lastUsedMs": 273600000
+     }
+    ]
+   },
+   "remove": [
+    "/r/l/a/z/old.o",
+    "/r/l/a/z/edge.o"
+   ]
+  },
+  {
+   "name": "pressure: every file older than the minimum age goes, oldest first, a file changed seconds ago stays",
+   "input": {
+    "pressure": true,
+    "nowMs": 360000000,
+    "files": [
+     {
+      "path": "/r/l/a/z/old.o",
+      "lane": "a",
+      "bytes": 4096,
+      "lastUsedMs": 252000000
+     },
+     {
+      "path": "/r/l/b/z/mid.o",
+      "lane": "b",
+      "bytes": 4096,
+      "lastUsedMs": 342000000
+     },
+     {
+      "path": "/r/l/a/z/young.o",
+      "lane": "a",
+      "bytes": 4096,
+      "lastUsedMs": 359970000
+     },
+     {
+      "path": "/r/l/a/z/rustc-1/codegen.o",
+      "lane": "a",
+      "bytes": 4096,
+      "lastUsedMs": 352800000
+     },
+     {
+      "path": "/r/l/a/z/edge.o",
+      "lane": "a",
+      "bytes": 4096,
+      "lastUsedMs": 273600000
+     }
+    ]
+   },
+   "remove": [
+    "/r/l/a/z/old.o",
+    "/r/l/a/z/edge.o",
+    "/r/l/b/z/mid.o",
+    "/r/l/a/z/rustc-1/codegen.o"
+   ]
+  },
+  {
+   "name": "empty",
+   "input": {
+    "pressure": true,
+    "nowMs": 360000000,
+    "files": []
+   },
+   "remove": []
+  }
+ ]
 }

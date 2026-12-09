@@ -404,6 +404,102 @@
       },
       "productionReachable": false,
       "networkDuringExecution": false
+    },
+    {
+      "id": "bim-1-bcf-xml",
+      "ecosystem": "python",
+      "package": "lxml",
+      "version": "6.1.3",
+      "capabilities": [
+        "bim-1-export-bcf"
+      ],
+      "comparisonProfiles": [
+        "floating-point-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "homepage": "https://lxml.de",
+      "rationale": "zipfile (CPython standard library) opens the committed BCF 2.1 archive, lxml (libxml2) is a namespace-aware XML parser written by unrelated authors and numpy evaluates the vector algebra. The oracle reads the archive's bcf.version, project and per-topic markup files, follows every topic, comment and viewpoint reference, and reads the viewpoint XML (selected IFC product guids, perspective or orthogonal camera, clipping planes). It recomputes the camera direction, up vector and the clipping box with numpy, checks that the camera basis is orthonormal and that the direction and up vector agree with the authored issues within 1e-9, and reports a table of topics, comments, selections and viewpoints. The subject reports the same table from the issues it wrote.",
+      "kind": "third-party-library",
+      "engine": {
+        "family": "zipfile-lxml-numpy",
+        "implementation": "CPython zipfile with lxml 6.1.3 (libxml2) XML parser and numpy vector algebra",
+        "version": "6.1.3"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
+    },
+    {
+      "id": "bim-1-jsonschema-numpy-energy",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "capabilities": [
+        "bim-1-export-energy"
+      ],
+      "comparisonProfiles": [
+        "floating-point-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "homepage": "https://python-jsonschema.readthedocs.io/",
+      "rationale": "jsonschema (Draft 7 validator with the referencing registry) decides whether the committed energy model export is a valid snapshot of the energy artifact and of the strict export schema, numpy recomputes the Newell normal and area of every polygon, the zone volumes by the divergence theorem and the ISO 6946 transmittance of every construction, and shapely lays the surfaces into footprints. The oracle audits unique ids, references, partner surfaces that point back, positive thicknesses and conductivities and windows inside their host, regroups the net surface areas by kind, boundary, neighbour and compass sector and compares them with the table of the energy inference oracle. WHAT IT DOES NOT ADJUDICATE: whether the envelope is a sensible building, only that the exported model follows from the inferred thermal envelope.",
+      "kind": "third-party-library",
+      "engine": {
+        "family": "jsonschema-numpy-shapely",
+        "implementation": "python-jsonschema Draft 7 validator with numpy 2.5.0 vector algebra and shapely 2.1.2 (GEOS) geometry",
+        "version": "4.26.0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
+    },
+    {
+      "id": "bim-1-py-straight-skeleton",
+      "ecosystem": "python",
+      "package": "py-straight-skeleton",
+      "version": "0.1.0",
+      "capabilities": [
+        "bim-1-infer"
+      ],
+      "comparisonProfiles": [
+        "floating-point-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "homepage": "https://pypi.org/project/py-straight-skeleton/",
+      "rationale": "py-straight-skeleton (imported as py_straight_skeleton) is an independent straight-skeleton implementation with uniform edge speeds that has never seen this repository. The element-solids oracle takes the latest node time of its skeleton of a simple straight footprint as the collapse depth of a hip or mansard roof and audits it by bisection on shapely's mitred negative buffer and, on convex footprints, by a linear program solved with numpy. WHAT IT DOES NOT ADJUDICATE: the roof volume, which the shapely oracle bim-1-shapely-geometry measures from the polygons and the collapse depth.",
+      "kind": "third-party-library",
+      "engine": {
+        "family": "py-straight-skeleton",
+        "implementation": "py-straight-skeleton 0.1.0 straight skeleton with uniform speeds",
+        "version": "0.1.0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
+    },
+    {
+      "id": "bim-1-numpy-curtain-layout",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": "2.5.0",
+      "capabilities": [
+        "bim-1-infer"
+      ],
+      "comparisonProfiles": [
+        "floating-point-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "homepage": "https://numpy.org",
+      "rationale": "numpy is an array library written by unrelated authors that has never seen this repository. For every curtain wall of the committed element-solids cases it lays the cell edges out of the axis length and the height: equal cells of about a spacing are `ceil(extent / spacing - 1e-9)` of them at least one, cut by `linspace`, and explicit grid lines are sorted and kept only where they lie strictly inside the open extent and apart from their neighbour, the others being reported as ignored. The overrides are read in the order of their ids, split into in-grid, stray and repeated ones and ordered by row, column and id, and the closed forms of a line or arc axis give its length. WHAT IT DOES NOT ADJUDICATE: the panels, mullions or solids of the curtain wall, which the element-solids oracles measure.",
+      "kind": "third-party-library",
+      "engine": {
+        "family": "numpy-array",
+        "implementation": "numpy 2.5.0 array algebra over the CPython interpreter",
+        "version": "2.5.0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
     }
   ],
   "noOracleDecisions": [],

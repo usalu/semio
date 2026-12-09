@@ -8,8 +8,7 @@
 //! reach it through the `dsl` extern-crate alias `🦀️.rs` already declares, not the proc-macro
 //! crate name directly) — never hand-written.
 //!
-//! `catalog.index` is derived state that mirrors `catalog.products` (`CatalogIndex::from_catalog`): no product leaf names an index entry,
-//! `Vdi3805Diff::apply` re-derives it whenever the products change.
+//! The catalogue index is derived state that is never stored (`Vdi3805Snapshot::index`): no product leaf names an index entry.
 //!
 //! Every triad leaf is mounted directly as a `mutations`-sibling module in `🦀️.rs` (this lane's
 //! agent owns `🦀️.rs`, so no self-wiring `#[path = "."]` blocks are needed here — the orphaned

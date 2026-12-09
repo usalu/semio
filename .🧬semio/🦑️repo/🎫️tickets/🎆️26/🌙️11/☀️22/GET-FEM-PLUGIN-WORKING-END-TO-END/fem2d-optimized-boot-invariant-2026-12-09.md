@@ -1,0 +1,50 @@
+# FEM optimized (browser profile) boot failure: native template identity, 2026-12-09
+
+## Symptom
+Browser-profile wasm (opt-level 3, debug-assertions and overflow-checks off, codegen-units 16, no LTO, published 18:20): 2D and 3D fail at boot. First fault in the worker console (`🗑️generated/h1209b/{2d,3d}/boot-hang-console.txt`):
+`original-turn.semantic plugin.internal.prior-outcome: runtime live cleanup faulted ... (last reading: prior outcome ended: native template changed during partial initialization; last progressing owner: host-crossing)`.
+Everything after it (`actor-poll.terminal`, `InvariantViolated: original job source or failure remains closing`, every request failing) is the consequence: the faulted prior outcome makes the live cleanup fault, the actor goes terminal.
+
+## Root cause: a real defect that only the optimizer exposes, not the re-solve job changes
+The only emitter of that message is `NativeOwnedStorage::template_seed_demand` (`🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/🌱️seed/🦀️.rs`). It refuses a template that differs from the one a partly initialized backing was started with, and decided "differs" with `std::ptr::fn_addr_eq` on the template's function pointers (`copy`, or `size` and `write`).
+
+Function pointer identity is not defined: a small or generic function is instantiated once per codegen unit (cross-crate-inline) or per crate (generic functions, no share-generics at opt-level 3), so the same template built by two call sites of a multi-step initialization carries different addresses. In the prototype and test profiles (opt-level 0 to 1, share-generics) the addresses agree, so nothing ever failed; in the optimized profile the second part of any multi-part seed is refused as "changed". Boot seeds large native owners in several parts, so every boot hits it (2D and 3D alike, the first `host-crossing` seeding).
+
+Checked and excluded: no `debug_assert!` with side effects and no overflow wrap are involved (the failing check is an unconditional `Err`, not an assertion); the re-solve changes (`note_blocked`, `ClockStride::nested`, mesh and PCG batching) are not on this path; the 3D failure is the same message.
+
+## Fix
+`📦️storage/🌱️seed/🦀️.rs`: `same(self, other, target, cursor)` now always compares what the plans promise (same kind, same part count, same exact quote for the next part at the pinned cursor), and compares the function pointers on top only where their identity is defined (`cfg!(debug_assertions)`). Caller misuse with a different writer is still caught in debug and test builds; the optimized build no longer refuses the template it started with.
+
+## Regression tests (`📦️storage/🧪️tests/template.rs`, crate `semio-framework-value-native-storage`)
+- `a_changed_native_plan_is_refused_in_every_profile`: a plan with another part count or another quote for its next part is refused in debug and release.
+- `an_equivalent_native_plan_continues_the_seed_where_function_identity_is_undefined`: a twin plan (same parts and quotes, different function address) continues a partial seed when debug assertions are off, and is refused with them on. This is the fails-before law for the browser build.
+- The two existing "foreign template" laws keep their foreign-writer assertion under `cfg!(debug_assertions)` (a writer that differs only by address cannot be told apart without function identity).
+- Results: `cargo test -p semio-framework-value-native-storage --lib` debug 19/19, and `--release` (debug assertions off) 19/19, lane `C:\t\bh`.
+
+## Needs the wasm rebuild
+The fix is Rust: the browser-profile wasm must be rebuilt (not started here). Expectation: 2D and 3D boot as on the prototype profile. If the coordinator's prototype build from the current tree boots (as it should: addresses agree there), that confirms the optimizer cause independent of today's source changes.
+
+## Open
+Other fn-pointer comparisons in value code: only this one (`fn_addr_eq` grep over the framework value modules). `NativeSeedTemplate` still has no explicit identity token; adding one (a `&'static str` per plan) would restore the foreign-template check in every profile but touches about 25 constructors.
+
+## Follow-up 1: explicit plan identity, no function-pointer identity in the seed template
+
+`NativeSeedTemplate::new(id, copy)` and `::fields(id, parts, size, write)` now take a stable `&'static str` identity chosen once per plan (per variant for plans with variants, e.g. `if subset {"decode.record-machine.all.subset"} else {"decode.record-machine.all.full"}`), exposed by `id()`. `same()` compares the identity, the kind, the part count and the exact quote of the next part; `cfg!(debug_assertions)` and `fn_addr_eq` are gone from the seed. All 25 call-site files updated (xlsx base store-preparation x3, worksheet-edit x2, workbook-commit x3, retained-calculation; value: arc-custody test, snapshot staging x2, projection clone/clone-test/array, decode value x2, record-machine enum and all, sealed-shared-receiver, key-frame, retained-clone scalar/string/tuple/ordered-map; flow authoring storage; tool-machine follow). The two "foreign plan" laws are now profile independent (a different id is refused in every profile) and a same-id twin with other function addresses continues the seed in every profile.
+
+Results: `semio-framework-value-native-storage` `--lib` 19/19 in debug and 19/19 with `--release`. `cargo check --tests` green for retirement, snapshot-read, native-owned, record-machine, schema-engine, clone-engine, retained-map, trace, async-timer; lib check green for snapshot-projection (its test target has unrelated trait drift in `🧳️record/🧪️tests`), job, and `semio-os-flow-host-read-authoring`. Not checked: the xlsx crates (separate workspace) and `semio-plugin-tool-machine` (package name unknown to the lane, only its literal id changed).
+
+## Follow-up 2: other function-pointer identity in the framework (audit of `fn_addr_eq`, `ptr::eq` on dyn/vtable, `as usize` of fn items)
+
+Same hazard class, two kinds:
+1. Clock callbacks (`fn() -> Option<u64>`) compared between an admission and a later turn (about 30 sites: job context/source/capture/worker authority/continuation, actor retained-turn context, interpreter runtime/startup, media slots, store cursor, trace `install_exact_clock`, geometry inference). The values are copied around, so equality holds unless two independently taken addresses meet; the only independent producers are the canonical clocks. Fixed at the source: `default_now_us`, `default_now_ms`, `logical_now_us` (job), `try_now_us`, `default_clock_us` (trace) and `browser_now_us` (async) are now `#[inline(never)]`, so each owns exactly one address in every profile (docstring says why).
+2. Registration and codec equality (`fn_addr_eq` over hooks and executables to detect a conflicting duplicate registration): dsl idiom hooks, store codec/io descriptors, media handlers, artifact inference executables, registration `plan_cold`, post-turn relay origin registry, io mechanism and owned serializer. A generic function registered from two crates compares unequal in an optimized build and reports a false conflict. These have no stable identity token yet; they are not on the boot path measured so far (the first optimized failure was the seed). Recommended follow-up with the same pattern as the template: each registration carries an explicit id and conflicts are decided by id and shape, never by address.
+`ptr::eq(original.vtable(), &VTABLE)` (thread wake) compares against a `static`, which has one address: sound. `as usize` comparisons found compare data pointers, not functions.
+Build-level defence in depth, not applied (profile file is the coordinator's): `-Zshare-generics=yes` and `-Zcross-crate-inline-threshold=never` in the browser profile remove the duplicate instances for the whole class.
+
+## Follow-up 3: history tests after the no-op commit refusal
+
+The coordinator's attribution was only half right.
+- `commit_checkpoint_works_with_and_without_pending_edits_*` encoded the old no-op contract: updated to `commit_checkpoint_works_with_pending_edits_and_is_refused_without_any_{2d,3d}` (clean document refuses with `history.nothing-to-commit`; an edit commits; right after the commit it refuses again; the app stays undoable). New twin laws `create_alternative_from_a_clean_committed_document_branches_without_a_new_commit_{2d,3d}`.
+- The `create_alternative_*` tests were not failing because of the refusal: the shared law helper `settle_history_verb` admitted every history verb as a manifest command (`CommandAddress` of the app), but only `undo` and `redo` are manifest commands; `commitCheckpoint`, `createAlternative`, `switchAlternative` and `checkoutCheckpoint` are framework actions, so admission failed with `command 'createAlternative' is not owned by app s.fem.fem2d@1/*#editor` before any commit ran. Fixed in the laws (`👯️paired-apps-history-and-convergence-laws`): undo and redo keep the command route, every other history verb is admitted as an action; plus a new `try_settle_history_verb` (answers the refusal's fault code) re-exported next to `settle_history_verb`, used by `try_history_verb` in the 2D context and the 3D `app-2` context.
+- Production path: `ArtifactCommand::CreateAlternative` (store, `🚦️cursor-admission-dispatch-and-apply-batch`) chose between a baseline checkpoint and a pending-edits commit by `applied_edit_ids.is_empty()`. A document whose applied edits are all already committed (or loaded) but that has no checkpoint went to the pending commit, whose empty-checkpoint error was swallowed as a benign no-op by the route (so no alternative was created) and is now a typed refusal. It now decides by `uncommitted_edit_ids(..).is_empty()`: nothing uncommitted writes the baseline checkpoint and the alternative branches from it, so Create Alternative from a clean document always works.
+- Results (lane `C:\t\bh`, `-j 3`): 2D `editor_app_2 history_undo_and_alternatives` 6/6 pass; 3D `editor_app_2 history_undo_and_alternatives` 6/6 pass (including the long mixed session).

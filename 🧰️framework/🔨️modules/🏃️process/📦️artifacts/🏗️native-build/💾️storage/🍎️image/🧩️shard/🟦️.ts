@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{requireNativeStorageRootCapabilityV1}from"../../🛂️root-capability/🟦️.ts";
 import{createHash}from"node:crypto";
 import{appendFileSync,closeSync,fsyncSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,rmSync,rmdirSync,statfsSync,writeFileSync}from"node:fs";
@@ -8,17 +9,18 @@ import{kickNativeImageV1,nativeImageKickDueV1,type NativeImageKickHooksV1,type N
 import type{NativeImageReclaimRuleV1}from"../♻️reclaim/🟦️.ts";
 import{nativeImageVolumeUsedBytesSyncV1}from"../⚖️availability/🟦️.ts";
 import{applyNativeImageVolumeSilenceV1}from"../🤫️silence/🟦️.ts";
+import{attachNativeImageV1}from"../🔗️attach/🟦️.ts";
 import{nativeImageGrowRetryV1,nativeImageSparseInitialBytesV1}from"../🪶️sparse/🟦️.ts";
 import{detachNativeImageWithRetryV1,createNativeImageDetachPortV1,nativeImageDetachSleepV1,nativeImageDetachBusyV1}from"../🔁️detach/🟦️.ts";
 const protocol=schema.definitions.Protocol.const,idPattern=new RegExp(protocol.idPattern,"u");
-type CommandRunnerV1=(program:string,args:readonly string[])=>Promise<string>;
+type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
 /** 🧩️ The authored protocol of image shards: per-platform maximum image size, layout names, lifecycle commands and messages.
  * @see ./🧬️schema/🔣️.json */
 export const NATIVE_IMAGE_SHARD_V1=protocol;
 /** 📐️ One root of a sharded partition: the logical directory whose matching children are the keys, and the working set of one key. */
 export type NativeImageShardRootV1=Readonly<{prefix:string;pattern:string;needBytes:number}>;
 /** 📋️ The shard rule of a partition as its policy declares it; `enabled: false` keeps the partition one image. */
-export type NativeImageShardRuleV1=Readonly<{enabled:boolean;maximumImageBytes?:number;headroomPercent:number;hostFreeReservePercent:number;roots:readonly NativeImageShardRootV1[]}>;
+export type NativeImageShardRuleV1=Readonly<{enabled:boolean;maximumImageBytes?:number;headroomPercent:number;volumeBytes?:number;roots:readonly NativeImageShardRootV1[]}>;
 /** 🧾️ One live shard of the ledger: its id, key, root index, logical mount path below the home mount (kept in the log, so a later change of the rule never orphans a shard) and capacity. */
 export type NativeImageShardRecordV1=Readonly<{id:string;key:string;root:number;path:string;capacityBytes:number}>;
 /** 🗂️ The live shards by id: the fold of the event log. */
@@ -34,18 +36,29 @@ export type NativeImageShardEventV1=NativeImageShardBornEventV1|NativeImageShard
 const platformKey=(platform:string):"darwin"|"linux"|"windows"|undefined=>platform==="win32"?"windows":platform==="darwin"||platform==="linux"?platform:undefined;
 const alignUp=(value:number,unit:number)=>Math.ceil(value/unit)*unit,alignDown=(value:number,unit:number)=>Math.floor(value/unit)*unit;
 const segmentsOf=(path:string):string[]|undefined=>{const parts=path===""?[]:path.split("/");return parts.some(part=>part===""||part==="."||part===".."||/[\\\0]/u.test(part))?undefined:parts;};
-/** 🧭️ The most bytes one image of a partition may have on a platform: the platform maximum, lowered by the partition's own `maximumImageBytes`; 0 for a platform without images. */
-export function nativeImageShardCapBytesV1(platform:string,rule?:Pick<NativeImageShardRuleV1,"maximumImageBytes">):number{const key=platformKey(platform);return key===undefined?0:Math.min(protocol.maximumImageBytes[key],rule?.maximumImageBytes??Infinity);}
+/** 📏️ One size that scales with the volume: a share of it in basis points, clamped to an absolute minimum and maximum. */
+export type NativeImageVolumeScaledV1=Readonly<{basisPoints:number;minimumBytes:number;maximumBytes:number}>;
+/** 📏️ The bytes of a volume-scaled rule on a volume of `totalBytes`: the share of the volume within the rule's minimum and maximum, the maximum when the volume is not known. Pure and language-agnostic.
+ * @see ./🧬️schema/🔣️.json */
+export function nativeImageVolumeScaledBytesV1(rule:NativeImageVolumeScaledV1,totalBytes?:number):number{return totalBytes===undefined||!(totalBytes>0)?rule.maximumBytes:Math.min(rule.maximumBytes,Math.max(rule.minimumBytes,Math.floor(totalBytes*rule.basisPoints/10000)));}
+/** 🧱️ The free bytes the host keeps beside the images: the declared share of the volume (none when the volume is not known, as a pure plan has no volume to protect). Equals the engage mark of the disk watermark floor. */
+export function nativeImageHostFloorBytesV1(volumeBytes?:number):number{return volumeBytes===undefined?0:nativeImageVolumeScaledBytesV1(protocol.volume.hostFloor,volumeBytes);}
+/** 🧮️ The bytes all images of a volume may allocate together: the declared share of the volume within its limits. */
+export function nativeImageBudgetBytesV1(volumeBytes?:number):number{return nativeImageVolumeScaledBytesV1(protocol.volume.imageBudget,volumeBytes);}
+/** 🧭️ The most bytes one image of a partition may have on a platform: the platform maximum, lowered by the partition's own `maximumImageBytes` and by the share of the volume the rule carries (`volumeBytes`); 0 for a platform without images. */
+export function nativeImageShardCapBytesV1(platform:string,rule?:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes">):number{const key=platformKey(platform);return key===undefined?0:Math.min(protocol.maximumImageBytes[key],rule?.maximumImageBytes??Infinity,rule?.volumeBytes===undefined?Infinity:nativeImageVolumeScaledBytesV1(protocol.volume.imageMaximum,rule.volumeBytes));}
+/** 💽️ The total bytes of the volume that holds a path (undefined when it cannot be read). */
+export function nativeImageVolumeBytesV1(path:string):number|undefined{try{const row=statfsSync(path);return row.blocks*row.bsize;}catch{return undefined;}}
 /** 🧭️ Whether the platform can create, mount and retire shards (`hdiutil` and `diskutil` on macOS); elsewhere the partition stays one image. */
 export function nativeImageShardSupportedV1(platform:string):boolean{const key=platformKey(platform);return key!==undefined&&protocol.lifecycle[key].kind!=="unsupported";}
 /** 🛑️ Refuses a rule whose roots overlap (a mount point could be claimed twice; a root below another is fine while the other's pattern does not match the segment that leads to it), whose patterns are not anchored regular expressions or that does not match its schema. */
 export function requireNativeImageShardRuleV1(value:unknown):NativeImageShardRuleV1{
- if(validateJsonSchemaSubset(schema.definitions.Rule,value,schema).length)throw Error("Closed image shard rule required");
+ if(validateJsonSchemaSubset(schema.definitions.Rule,value,schema).length)throw refuseNativeBuildV1("invalid","storage.closed-image-shard-rule-required");
  const rule=value as NativeImageShardRuleV1,prefixes=rule.roots.map(root=>root.prefix===""?[]:root.prefix.split("/"));
  for(const[index,root]of rule.roots.entries()){
-  if(!root.pattern.startsWith("^")||!root.pattern.endsWith("$"))throw Error("Anchored shard key pattern required: "+root.pattern);
+  if(!root.pattern.startsWith("^")||!root.pattern.endsWith("$"))throw refuseNativeBuildV1("invalid","storage.anchored-shard-key-pattern-required",{pattern:String(root.pattern)});
   new RegExp(root.pattern,"u");
-  for(const[other,theirs]of prefixes.entries())if(other!==index&&prefixes[index]!.length<=theirs.length&&prefixes[index]!.every((part,at)=>theirs[at]===part)&&(prefixes[index]!.length===theirs.length||new RegExp(root.pattern,"u").test(theirs[prefixes[index]!.length]!)))throw Error("Disjoint shard roots required: "+root.prefix+" and "+rule.roots[other]!.prefix);
+  for(const[other,theirs]of prefixes.entries())if(other!==index&&prefixes[index]!.length<=theirs.length&&prefixes[index]!.every((part,at)=>theirs[at]===part)&&(prefixes[index]!.length===theirs.length||new RegExp(root.pattern,"u").test(theirs[prefixes[index]!.length]!)))throw refuseNativeBuildV1("invalid","storage.disjoint-shard-roots-required-and",{prefix:String(root.prefix),prefix2:String(rule.roots[other]!.prefix)});
  }
  return rule;
 }
@@ -63,24 +76,24 @@ export function nativeImageShardKeyV1(rule:Pick<NativeImageShardRuleV1,"roots">,
 /** 📏️ The smallest capacity a key's image is born with: its working set plus headroom, aligned up, never below the protocol minimum. Pure and language-agnostic. */
 export function nativeImageShardWantBytesV1(rule:Pick<NativeImageShardRuleV1,"headroomPercent">,needBytes:number):number{return Math.max(protocol.minimumImageBytes,alignUp(Math.floor(needBytes*(100+rule.headroomPercent)/100),protocol.alignBytes));}
 /** 📐️ The capacity a shard is born with when its working set is known: the larger of the root's declared need and the measured need (the largest lane recorded so far) plus headroom, aligned up, never above the cap. The declared capacity of a sparse image costs nothing until written, but every declaration counts against the commitment budget, so an image is only as large as its measured need asks and `nativeImageShardGrowTargetV1` stretches it once the need outgrows it. Pure and language-agnostic. */
-export function nativeImageShardSizedBytesV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"headroomPercent">,facts:Readonly<{needBytes:number;measuredBytes?:number}>):number{
+export function nativeImageShardSizedBytesV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes"|"headroomPercent">,facts:Readonly<{needBytes:number;measuredBytes?:number}>):number{
  return Math.min(alignDown(nativeImageShardCapBytesV1(platform,rule),protocol.alignBytes),nativeImageShardWantBytesV1(rule,Math.max(facts.needBytes,facts.measuredBytes??0)));
 }
 /** 📈️ The capacity an image grows to, or `null` when it stays: the peak of its used and measured bytes reaches `growAtPercent` of its capacity, and the target is that peak plus headroom, never above the cap, the share of the free host bytes (a sparse image may be filled, so the host must be able to hold the whole declaration) or the room the commitment budget leaves. Pure and language-agnostic. */
-export function nativeImageShardGrowTargetV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"headroomPercent"|"hostFreeReservePercent">,facts:Readonly<{capacityBytes:number;usedBytes:number;measuredBytes?:number;hostFreeBytes:number;budgetRoomBytes?:number}>):number|null{
+export function nativeImageShardGrowTargetV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes"|"headroomPercent">,facts:Readonly<{capacityBytes:number;usedBytes:number;measuredBytes?:number;hostFreeBytes:number;budgetRoomBytes?:number}>):number|null{
  const peak=Math.max(facts.usedBytes,facts.measuredBytes??0);
  if(peak*100<facts.capacityBytes*protocol.growAtPercent)return null;
- const room=alignDown(Math.floor(facts.hostFreeBytes*rule.hostFreeReservePercent/100),protocol.alignBytes),budget=facts.budgetRoomBytes===undefined?Infinity:facts.capacityBytes+alignDown(Math.max(0,facts.budgetRoomBytes),protocol.alignBytes);
+ const room=alignDown(Math.max(0,facts.hostFreeBytes-nativeImageHostFloorBytesV1(rule.volumeBytes)),protocol.alignBytes),budget=facts.budgetRoomBytes===undefined?Infinity:facts.capacityBytes+alignDown(Math.max(0,facts.budgetRoomBytes),protocol.alignBytes);
  const target=Math.min(alignDown(nativeImageShardCapBytesV1(platform,rule),protocol.alignBytes),nativeImageShardWantBytesV1(rule,peak),room,budget);
  return target>facts.capacityBytes?target:null;
 }
 /** 🧮️ The bytes the live shards of one root declare in all: capacities of sparse images cost nothing until written, but every one may be filled, so their sum is what the host volume could be asked for. Pure and language-agnostic. */
 export function nativeImageShardCommittedBytesV1(live:NativeImageShardStateV1,root?:number):number{let sum=0;for(const record of live.values())if(root===undefined||record.root===root)sum+=record.capacityBytes;return sum;}
 /** 📏️ The capacity a shard is born with: as large as the cap, the share of free host space and the room the commitment budget leaves allow (the backing is sparse, so the declared size costs nothing until written, but the declared sizes of one root never add up to more than the budget), never below the key's working set plus headroom. `refused` names why nothing can be born. Pure and language-agnostic. */
-export function nativeImageShardCapacityV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"headroomPercent"|"hostFreeReservePercent">,facts:Readonly<{needBytes:number;hostFreeBytes:number;budgetRoomBytes?:number;hostRoomBytes?:number}>):Readonly<{capacityBytes:number}|{refused:"cap"|"host-free"|"budget"|"commitment"}>{
+export function nativeImageShardCapacityV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes"|"headroomPercent">,facts:Readonly<{needBytes:number;hostFreeBytes:number;budgetRoomBytes?:number;hostRoomBytes?:number}>):Readonly<{capacityBytes:number}|{refused:"cap"|"host-free"|"budget"|"commitment"}>{
  const cap=alignDown(nativeImageShardCapBytesV1(platform,rule),protocol.alignBytes),want=nativeImageShardWantBytesV1(rule,facts.needBytes);
  if(want>cap)return{refused:"cap"};
- const room=alignDown(Math.floor(facts.hostFreeBytes*rule.hostFreeReservePercent/100),protocol.alignBytes);
+ const room=alignDown(Math.max(0,facts.hostFreeBytes-nativeImageHostFloorBytesV1(rule.volumeBytes)),protocol.alignBytes);
  if(room<want)return{refused:"host-free"};
  const budget=facts.budgetRoomBytes===undefined?Infinity:alignDown(Math.max(0,facts.budgetRoomBytes),protocol.alignBytes);
  if(budget<want)return{refused:"budget"};
@@ -111,7 +124,7 @@ export function nativeImageShardLayoutV1(directory:string,record:Pick<NativeImag
  return Object.freeze({id:record.id,key:record.key,directory:own,image:path.join(own,protocol.imageName),receipt:path.join(own,protocol.receiptName),mountPoint:path.join(directory,protocol.mountDirectory,...record.path.split("/")),leaseResource:protocol.leasePrefix+own});
 }
 /** 🧭️ The logical mount path of a key below the home mount: the prefix of its root and the key. */
-export function nativeImageShardPathV1(rule:Pick<NativeImageShardRuleV1,"roots">,root:number,key:string):string{const declared=rule.roots[root];if(declared===undefined)throw Error("Declared shard root required");return declared.prefix===""?key:declared.prefix+"/"+key;}
+export function nativeImageShardPathV1(rule:Pick<NativeImageShardRuleV1,"roots">,root:number,key:string):string{const declared=rule.roots[root];if(declared===undefined)throw refuseNativeBuildV1("invalid","storage.declared-shard-root-required");return declared.prefix===""?key:declared.prefix+"/"+key;}
 /** 🗂️ Every image of a partition, home first, then the live shards by id. */
 export function nativeImageShardLayoutsV1(directory:string,live:NativeImageShardStateV1,flavor?:FlavorV1):readonly NativeImageShardLayoutV1[]{return Object.freeze([nativeImageShardHomeLayoutV1(directory,flavor),...[...live.values()].sort((a,b)=>a.id<b.id?-1:1).map(record=>nativeImageShardLayoutV1(directory,record,flavor))]);}
 /** 🧲️ The live shards of a partition directory as their layouts, read from its ledger; a partition without a ledger has none. */
@@ -144,35 +157,35 @@ export function nativeImageShardPathBudgetV1(directory:string,id:string,flavor?:
 export function nativeImageShardFoldV1(events:readonly NativeImageShardEventV1[]):NativeImageShardStateV1{
  const live=new Map<string,NativeImageShardRecordV1>();
  for(const event of events){
-  if(validateJsonSchemaSubset(schema.definitions.Event,event,schema).length)throw Error("Closed image shard event required");
-  if(event.type==="born"){const before=live.get(event.id);if(before!==undefined&&before.key!==event.key)throw Error("Image shard id "+event.id+" belongs to "+before.key);if(before===undefined)live.set(event.id,Object.freeze({id:event.id,key:event.key,root:event.root,path:event.path,capacityBytes:event.capacityBytes}));}
-  else if(event.type==="grown"){const before=live.get(event.id);if(before===undefined)throw Error("Live image shard required to grow "+event.id);if(event.capacityBytes>before.capacityBytes)live.set(event.id,Object.freeze({...before,capacityBytes:event.capacityBytes}));}
-  else if(event.type==="shrunk"){const before=live.get(event.id);if(before===undefined)throw Error("Live image shard required to shrink "+event.id);if(event.capacityBytes<before.capacityBytes)live.set(event.id,Object.freeze({...before,capacityBytes:event.capacityBytes}));}
-  else if(!live.delete(event.id))throw Error("Live image shard required to retire "+event.id);
+  if(validateJsonSchemaSubset(schema.definitions.Event,event,schema).length)throw refuseNativeBuildV1("invalid","storage.closed-image-shard-event-required");
+  if(event.type==="born"){const before=live.get(event.id);if(before!==undefined&&before.key!==event.key)throw refuseNativeBuildV1("failed","storage.image-shard-id-belongs-to",{id:String(event.id),key:String(before.key)});if(before===undefined)live.set(event.id,Object.freeze({id:event.id,key:event.key,root:event.root,path:event.path,capacityBytes:event.capacityBytes}));}
+  else if(event.type==="grown"){const before=live.get(event.id);if(before===undefined)throw refuseNativeBuildV1("invalid","storage.live-image-shard-required-to-grow",{id:String(event.id)});if(event.capacityBytes>before.capacityBytes)live.set(event.id,Object.freeze({...before,capacityBytes:event.capacityBytes}));}
+  else if(event.type==="shrunk"){const before=live.get(event.id);if(before===undefined)throw refuseNativeBuildV1("invalid","storage.live-image-shard-required-to-shrink",{id:String(event.id)});if(event.capacityBytes<before.capacityBytes)live.set(event.id,Object.freeze({...before,capacityBytes:event.capacityBytes}));}
+  else if(!live.delete(event.id))throw refuseNativeBuildV1("invalid","storage.live-image-shard-required-to-retire",{id:String(event.id)});
  }
  return live;
 }
 /** ✍️ Validates a birth against the live shards and the rule and answers the event: the id is the one of the key, the key matches its root, the capacity is aligned and lies within the minimum and the cap, the shard limit and the commitment budget of the root hold. */
 export function nativeImageShardBirthEventV1(input:Readonly<{rule:NativeImageShardRuleV1;platform:string;live:NativeImageShardStateV1;key:string;root:number;capacityBytes:number;atMs:number;budgetBytes?:number;hostRoomBytes?:number}>):NativeImageShardBornEventV1{
  const root=input.rule.roots[input.root],id=nativeImageShardIdV1(input.key);
- if(root===undefined||!new RegExp(root.pattern,"u").test(input.key))throw Error("Shard key of a declared root required: "+input.key);
- if(input.live.has(id))throw Error("Image shard "+id+" is live already");
- if(input.live.size>=protocol.maximumShards)throw Error("Image shard limit reached");
- if(input.capacityBytes%protocol.alignBytes!==0||input.capacityBytes<protocol.minimumImageBytes||input.capacityBytes>nativeImageShardCapBytesV1(input.platform,input.rule))throw Error("Image shard capacity within the cap required: "+input.capacityBytes);
- if(input.budgetBytes!==undefined&&nativeImageShardCommittedBytesV1(input.live,input.root)+input.capacityBytes>input.budgetBytes)throw Error("Image shard capacity within the commitment budget required: "+input.capacityBytes);
- if(input.hostRoomBytes!==undefined&&input.capacityBytes>input.hostRoomBytes)throw Error("Image shard capacity within the host commitment budget required: "+input.capacityBytes);
+ if(root===undefined||!new RegExp(root.pattern,"u").test(input.key))throw refuseNativeBuildV1("invalid","storage.shard-key-of-a-declared-root-required",{key:String(input.key)});
+ if(input.live.has(id))throw refuseNativeBuildV1("failed","storage.image-shard-is-live-already",{id:String(id)});
+ if(input.live.size>=protocol.maximumShards)throw refuseNativeBuildV1("failed","storage.image-shard-limit-reached");
+ if(input.capacityBytes%protocol.alignBytes!==0||input.capacityBytes<protocol.minimumImageBytes||input.capacityBytes>nativeImageShardCapBytesV1(input.platform,input.rule))throw refuseNativeBuildV1("invalid","storage.image-shard-capacity-within-the-cap-required",{capacityBytes:String(input.capacityBytes)});
+ if(input.budgetBytes!==undefined&&nativeImageShardCommittedBytesV1(input.live,input.root)+input.capacityBytes>input.budgetBytes)throw refuseNativeBuildV1("invalid","storage.image-shard-capacity-within-the-commitment-budget",{capacityBytes:String(input.capacityBytes)});
+ if(input.hostRoomBytes!==undefined&&input.capacityBytes>input.hostRoomBytes)throw refuseNativeBuildV1("invalid","storage.image-shard-capacity-within-the-host-commitment",{capacityBytes:String(input.capacityBytes)});
  return Object.freeze({type:"born",id,key:input.key,root:input.root,path:nativeImageShardPathV1(input.rule,input.root,input.key),capacityBytes:input.capacityBytes,atMs:input.atMs});
 }
 /** 📖️ Reads the event log of a partition; a torn last line (a crash during an append) is ignored, anything else invalid is an error. */
 export function readNativeImageShardLedgerV1(directory:string):readonly NativeImageShardEventV1[]{
  let text:string;try{text=readFileSync(join(directory,protocol.ledgerFile),"utf8");}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return[];throw error;}
  const complete=text.split("\n").slice(0,-1).filter(line=>line!=="");
- if(complete.length>protocol.maximumLedgerEvents)throw Error("Image shard ledger exceeds its bound");
+ if(complete.length>protocol.maximumLedgerEvents)throw refuseNativeBuildV1("invalid","storage.image-shard-ledger-exceeds-its-bound");
  return Object.freeze(complete.map(line=>JSON.parse(line)as NativeImageShardEventV1));
 }
 /** ✍️ Appends one event as one line with one write and syncs it. */
 export function appendNativeImageShardEventV1(directory:string,event:NativeImageShardEventV1):void{
- const line=JSON.stringify(event)+"\n";if(Buffer.byteLength(line)>protocol.maximumLedgerLineBytes)throw Error("Image shard event exceeds its line bound");
+ const line=JSON.stringify(event)+"\n";if(Buffer.byteLength(line)>protocol.maximumLedgerLineBytes)throw refuseNativeBuildV1("invalid","storage.image-shard-event-exceeds-its-line-bound");
  mkdirSync(directory,{recursive:true});const handle=openSync(join(directory,protocol.ledgerFile),"a");try{appendFileSync(handle,line);fsyncSync(handle);}finally{closeSync(handle);}
 }
 /** 📊️ What one image of the partition holds right now. `volume` names the host volume that holds its backing, so images on one volume share its free bytes. */
@@ -272,15 +285,15 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
   if(nativeImageShardMountedV1(layout.mountPoint))throw Error("Shard "+layout.id+" is still mounted at "+layout.mountPoint);
  };
  const attach=async(layout:NativeImageShardLayoutV1,home:NativeImageShardLayoutV1):Promise<void>=>{
-  if(!nativeImageShardMountedV1(home.mountPoint))throw Error("Mounted home image required before a shard is mounted: "+home.mountPoint);
+  if(!nativeImageShardMountedV1(home.mountPoint))throw refuseNativeBuildV1("invalid","storage.mounted-home-image-required-before-a-shard",{mountPoint:String(home.mountPoint)});
   mkdirSync(layout.mountPoint,{recursive:true});
   if(nativeImageShardMountedV1(layout.mountPoint))return;
-  await given.run(mechanism.attachProgram,fill(mechanism.attachArguments,{mountPoint:layout.mountPoint,image:layout.image}));
+  await attachNativeImageV1(given.run,layout.mountPoint,layout.image);
   if(!nativeImageShardMountedV1(layout.mountPoint))throw Error("Shard "+layout.id+" is not mounted at "+layout.mountPoint);
  };
  return Object.freeze({
   async create(layout:NativeImageShardLayoutV1,capacityBytes:number):Promise<void>{
-   if(capacityBytes%1048576!==0)throw Error("Whole mebibytes required");
+   if(capacityBytes%1048576!==0)throw refuseNativeBuildV1("invalid","storage.whole-mebibytes-required");
    const check=given.check??(()=>{}),seed=join(layout.directory,protocol.seedDirectory);
    const initialBytes=nativeImageSparseInitialBytesV1(capacityBytes),stretch=()=>given.run(mechanism.resizeProgram,fill(mechanism.resizeArguments,{megabytes:String(capacityBytes/1048576),image:layout.image})).then(()=>undefined);
    check();rmSync(layout.directory,{recursive:true,force:true});
@@ -295,7 +308,7 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
   attach,
   detach,
   async resize(layout:NativeImageShardLayoutV1,capacityBytes:number,home:NativeImageShardLayoutV1):Promise<void>{
-   if(capacityBytes%1048576!==0)throw Error("Whole mebibytes required");
+   if(capacityBytes%1048576!==0)throw refuseNativeBuildV1("invalid","storage.whole-mebibytes-required");
    await detach(layout);
    try{await given.run(mechanism.resizeProgram,fill(mechanism.resizeArguments,{megabytes:String(capacityBytes/1048576),image:layout.image}));writeFileSync(layout.receipt,JSON.stringify({version:1,id:layout.id,key:layout.key,capacityBytes})+"\n");}
    finally{await attach(layout,home);}
@@ -351,10 +364,12 @@ export async function retireNativeImageShardV1(given:Readonly<{directory:string;
   await given.lifecycle.retire(nativeImageShardLayoutV1(given.directory,record));appendNativeImageShardEventV1(given.directory,{type:"retired",id:given.id,atMs:given.now()});return true;
  });
 }
-/** 🧹️ Retires every live shard of a partition whole and leaves its capsule without shard bookkeeping (the shard directory and the ledger), so the home image can be retired whole in its turn: a partition with live shards or with their entries beside its image is no disposable capsule. Meant for the one moment nothing uses the partition (the caller holds its exclusive whole-partition lease without waiting, so no build runs); a shard that stays busy ends the pass, nothing is forced, and the shards retired so far stay retired. Answers the ids retired and whether the capsule is clean. */
-export async function dismantleNativeImageShardsV1(given:Readonly<{directory:string;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;check?:()=>void}>):Promise<Readonly<{retired:readonly string[];clean:boolean}>>{
+/** 🧹️ Retires idle shards under the ledger lock after refusing the entire pass if any live shard overlaps a protected path. The caller holds the exclusive whole-partition lease; a busy shard ends the pass without forcing it. */
+export async function dismantleNativeImageShardsV1(given:Readonly<{directory:string;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;check?:()=>void;protectedPaths?:readonly string[];platform?:string}>):Promise<Readonly<{retired:readonly string[];clean:boolean}>>{
  requireNativeStorageRootCapabilityV1(given.directory,"retire-shards");return given.lock(async()=>{
   const retired:string[]=[],live=nativeImageShardFoldV1(readNativeImageShardLedgerV1(given.directory));
+  const platform=given.platform??process.platform,parts=(value:string):string[]|null=>{const normalized=(platform==="win32"?value.replaceAll("\\","/"):value).normalize("NFC"),path=(platform==="win32"||platform==="darwin"?normalized.toLowerCase():normalized).split("/");return path.some(part=>!part||part==="."||part==="..")?null:path;},carried=(given.protectedPaths??[]).map(parts),overlaps=(left:string[]|null,right:string[]|null)=>left===null||right===null||left.slice(0,right.length).every((part,index)=>part===right[index])||right.slice(0,left.length).every((part,index)=>part===left[index]);
+  if([...live.values()].some(record=>carried.some(path=>overlaps(parts(record.path),path))))return Object.freeze({retired:Object.freeze(retired),clean:false});
   for(const record of[...live.values()].sort((a,b)=>a.id<b.id?-1:1)){
    given.check?.();
    try{await given.lifecycle.retire(nativeImageShardLayoutV1(given.directory,record));}catch{return Object.freeze({retired:Object.freeze(retired),clean:false});}

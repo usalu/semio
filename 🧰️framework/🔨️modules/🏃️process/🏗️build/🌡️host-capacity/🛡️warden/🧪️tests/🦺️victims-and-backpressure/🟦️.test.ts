@@ -1,3 +1,4 @@
+import {TEST_WARDEN_DOORS_V1} from "../🎛️policy/🟦️.ts";
 /** 🦺️ Contract: the warden never signals an MCP or stdio server (nor a subject that holds one), never picks a victim whose resident part is negligible against the deficit, prefers the subjects that grow, does not cycle suspensions and resumes (it resumes only after unbroken calm and cancels the youngest subject for requeue instead of suspending again), and admission agrees with it: while the guard is critical, or sheds at guard, neither the capacity gate nor the compile broker admits new work. Every case of the fixtures is written by the independent Python oracle.
  * @see ../🐍️.py
  * @see ../🧫️fixtures/🔣️.json
@@ -113,8 +114,16 @@ test("no suspend and resume oscillation: a host that flickers between tight and 
 test("the graph service needs no capacity grant: its loader and its children are services, never unadmitted, never claimed for, never cancelled",()=>{
  const row=fixture.marks.at(-1)!,marked=markWardenSubjectsV1(mutable<HostWardenRowV1[]>(row.rows),mutable<HostWardenSubjectV1[]>(row.subjects),HOST_WARDEN_TABLES_V1);
  expect(marked.map(subject=>subject.service===true),"the service, its child and an ordinary loader").toEqual([true,true,false]);
- const rows=mutable<HostWardenRowV1[]>(row.rows),roots=unadmittedWardenRootsV1(rows,marked,[]);
+ const rows=mutable<HostWardenRowV1[]>(row.rows),roots=unadmittedWardenRootsV1(rows,marked,[],undefined,TEST_WARDEN_DOORS_V1);
  expect(roots.map(subject=>subject.pid),"only the ordinary loader asks for a grant").toEqual([200]);
  const danger=decideHostWardenV1(policy,{totalMegabytes:16384,availableMegabytes:300,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,compressedMegabytes:0,pressure:"normal",swapFreeMegabytes:null,swapVolumeFreeMegabytes:null},marked.map(subject=>({...subject,unadmitted:"refused" as const})),{level:"guard",calmTicks:0});
  expect(danger.actions.map(action=>action.id),"at danger the compile work is shed, never the service").toEqual(["p200"]);
+});
+
+/** 🎯️ The victim of a danger cancel is the cheapest to redo among those whose end alone covers what is missing, never the oldest compile only because it is the largest (spare -706 MB, 2026-12-08: a 50 minute cargo test of 812 MB was ended while younger units were running); when none covers it the largest goes first and the cheapest covering unit follows. The decisions equal the independent Python oracle (every case of the fixtures is checked against it by the main warden suite). */
+test("victim selection: a younger unit that alone covers the deficit is cancelled before the long running compile; without one the largest goes first",()=>{
+ const covering=decide(named("victim selection 2026-12-08: the 50 minute")[0]!),partial=decide(named("victim selection 2026-12-08: when no unit")[0]!);
+ expect(ids(covering.actions,"cancel")).toEqual(["p302"]);
+ expect(ids(partial.actions,"cancel")).toEqual(["p311","p312"]);
+ expect(ids(covering.actions,"suspend")).toEqual([]);
 });

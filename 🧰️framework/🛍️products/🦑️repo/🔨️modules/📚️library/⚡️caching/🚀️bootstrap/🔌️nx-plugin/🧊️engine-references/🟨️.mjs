@@ -17,22 +17,20 @@ export function nxEngineReferencesDirectoryV1(environment=process.env,platform=p
 
 const sha256=text=>createHash("sha256").update(text).digest("hex");
 const emptyV1=()=>({version:1,files:{},references:{}});
-const stampOfV1=path=>{const row=lstatSync(path,{bigint:true,throwIfNoEntry:false});return row===undefined?"-":row.dev+":"+row.ino+":"+row.size+":"+row.mtimeNs;};
 function loadV1(file){
  try{const row=lstatSync(file,{throwIfNoEntry:false});if(!row?.isFile()||row.size>limits.maximumBytes)return emptyV1();const value=JSON.parse(readFileSync(file,"utf8"));return validateJsonSchemaSubset(schema,value).length?emptyV1():value;}catch{return emptyV1();}
 }
 
-/** 🧊️ Opens the memo of one checkout: `references(path,scan)` answers a source's literal references from the stamp it was read at, else from the digest of its text, else by one scan; `save()` writes only what the closure used, atomically, and never fails the caller (an absent, oversized, malformed or unwritable memo is an empty one). Any stamp mismatch rereads the text, so a moved or replaced file is never answered from a stale entry.
+/** 🧊️ Opens the memo of one checkout: `references(path,scan)` answers a source's literal references from the sha256 of its current text (always read, never trusted from a file stamp, so a same-stamp rewrite cannot return stale references), else by one scan; `save()` writes only what the closure used, atomically, and never fails the caller (an absent, oversized, malformed or unwritable memo is an empty one). The text is read on every call, so a moved, replaced or in-place rewritten file is never answered from a stale entry.
  * @see ./🧬️schema/🔣️.json the memo format */
 export function openNxEngineReferencesMemoV1(root,directory=nxEngineReferencesDirectoryV1()){
  const file=join(directory,sha256(root).slice(0,32)+".json"),state=loadV1(file),used=new Set();let dirty=false;
  return{
   references(path,scan){
-   const name=relative(root,path).replaceAll("\\","/"),stamp=stampOfV1(path),known=state.files[name];used.add(name);
-   if(known!==undefined&&known.stamp===stamp&&state.references[known.sha256]!==undefined)return state.references[known.sha256];
-   const text=readFileSync(path,"utf8"),digest=sha256(text);let found=state.references[digest];
+   const name=relative(root,path).replaceAll("\\","/"),known=state.files[name],text=readFileSync(path,"utf8"),digest=sha256(text);used.add(name);
+   let found=state.references[digest];
    if(found===undefined){found=scan(text);state.references[digest]=found;dirty=true;}
-   if(known===undefined||known.stamp!==stamp||known.sha256!==digest){state.files[name]={stamp,sha256:digest};dirty=true;}
+   if(known===undefined||known.sha256!==digest){state.files[name]={sha256:digest};dirty=true;}
    return found;
   },
   save(){

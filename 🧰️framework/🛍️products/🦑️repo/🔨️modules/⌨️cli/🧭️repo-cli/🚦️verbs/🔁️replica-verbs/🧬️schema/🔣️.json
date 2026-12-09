@@ -1,0 +1,664 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/cli/replica-verbs/v1",
+  "title": "Native `repo replica undo|confirm|status|run`: the closed options of each verb, the exit codes, the way `run` starts the daemon, the status report and the fixture of the verbs",
+  "definitions": {
+    "Verbs": {
+      "description": "EN: Every option of a verb is closed: an unknown, repeated or misplaced option is refused in both languages. DE: Jede Option eines Verbs ist geschlossen: eine unbekannte, wiederholte oder falsch platzierte Option wird in beiden Sprachen abgelehnt.",
+      "const": {
+        "undo": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--origin",
+            "--since",
+            "--until",
+            "--language"
+          ],
+          "plain": [
+            "--dry-run",
+            "--json"
+          ]
+        },
+        "intend": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--origin",
+            "--prefix",
+            "--max",
+            "--minutes",
+            "--reason",
+            "--agent",
+            "--language"
+          ],
+          "plain": []
+        },
+        "restore": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--path",
+            "--batch",
+            "--language"
+          ],
+          "plain": [
+            "--dry-run",
+            "--json"
+          ]
+        },
+        "confirm": {
+          "valued": [
+            "--worktree",
+            "--origin",
+            "--language"
+          ],
+          "plain": [
+            "--discard"
+          ]
+        },
+        "status": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--language"
+          ],
+          "plain": [
+            "--json",
+            "--deep"
+          ]
+        },
+        "run": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--walk",
+            "--language"
+          ],
+          "plain": [
+            "--handover"
+          ]
+        },
+        "self-check": {
+          "valued": [
+            "--boot-seconds",
+            "--language"
+          ],
+          "plain": []
+        },
+        "conflicts": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--language",
+            "--loser",
+            "--show",
+            "--out"
+          ],
+          "plain": [
+            "--json",
+            "--ack"
+          ]
+        },
+        "snapshot": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--language"
+          ],
+          "plain": []
+        },
+        "compact": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--retention-days",
+            "--language"
+          ],
+          "plain": [
+            "--collect-blobs"
+          ]
+        },
+        "seed": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--group",
+            "--origin",
+            "--language"
+          ],
+          "plain": []
+        },
+        "join": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--group",
+            "--origin",
+            "--language",
+            "--sample"
+          ],
+          "plain": [
+            "--adopt",
+            "--dry-run",
+            "--force"
+          ]
+        },
+        "verify": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--language"
+          ],
+          "plain": [
+            "--json"
+          ]
+        },
+        "compaction": {
+          "valued": [
+            "--worktree",
+            "--store",
+            "--origin",
+            "--language"
+          ],
+          "plain": [
+            "--plan",
+            "--apply",
+            "--no-blobs",
+            "--json"
+          ]
+        },
+        "relocate": {
+          "valued": [
+            "--worktree",
+            "--to",
+            "--phase",
+            "--wait",
+            "--sample",
+            "--language"
+          ],
+          "plain": [
+            "--dry-run",
+            "--force"
+          ]
+        }
+      }
+    },
+    "Exit": {
+      "const": {
+        "ok": 0,
+        "failure": 1,
+        "busy": 75,
+        "cancelled": 130,
+        "restart": 75
+      }
+    },
+    "Run": {
+      "description": "EN: Until the Rust daemon replaces it, `run` starts the TypeScript daemon: the supervisor file below the worktree, run by the registered `bun` tool of `repo tools exec`, with the arguments of the verb. A cancellation sends the stop signal and waits `graceMilliseconds` before the process is killed. DE: Bis der Rust-Daemon ihn ablöst, startet `run` den TypeScript-Daemon: die Supervisor-Datei im Arbeitsverzeichnis, ausgeführt vom registrierten Werkzeug `bun` über `repo tools exec`, mit den Argumenten des Verbs. Ein Abbruch sendet das Stoppsignal und wartet `graceMilliseconds`, bevor der Prozess beendet wird.",
+      "const": {
+        "description": "EN: nothing more is declared here: the daemon reads its pace from its own schema. DE: Hier steht nichts weiter: der Daemon liest sein Tempo aus seinem eigenen Schema."
+      }
+    },
+    "Languages": {
+      "const": [
+        "en",
+        "de"
+      ]
+    },
+    "Time": {
+      "description": "EN: `--since` and `--until` are epoch milliseconds or an ISO 8601 time with an offset (`Z`, `+01:00`); a time without offset counts as UTC. DE: `--since` und `--until` sind Epochen-Millisekunden oder eine ISO-8601-Zeit mit Versatz (`Z`, `+01:00`); eine Zeit ohne Versatz gilt als UTC.",
+      "const": {
+        "maximumMilliseconds": 9007199254740991
+      }
+    },
+    "Status": {
+      "description": "EN: What the native `status --json` writes: the facts of the local state (files, queue), the disk, the preserved files, the refusal record, the Git state, the lag per origin, the journal and snapshot of the store, the attested latency and retirement, and what the lock, the beat, the health record, the converge record and the status record of the daemon carry. DE: Was das native `status --json` schreibt: die Fakten aus lokalem Zustand (Dateien, Warteschlange), Datenträger, bewahrten Dateien, Zurückweisungen, Git-Zustand, Rückstand je Ursprung, Journal und Schnappschuss des Speichers, bezeugter Latenz und Stilllegung sowie aus Sperre, Herzschlag, Gesundheitsbericht, Konvergenzbericht und Statusbericht des Daemons.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "source",
+        "originId",
+        "groupId",
+        "storeRoot",
+        "reachable",
+        "sync",
+        "daemon",
+        "health",
+        "converge",
+        "record",
+        "files",
+        "queue",
+        "disk",
+        "lost",
+        "refused",
+        "refusedPaths",
+        "git",
+        "origins",
+        "latency",
+        "retired",
+        "store"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "source": {
+          "const": "native"
+        },
+        "originId": {
+          "type": "string"
+        },
+        "groupId": {
+          "type": "string"
+        },
+        "storeRoot": {
+          "type": "string"
+        },
+        "reachable": {
+          "type": "boolean"
+        },
+        "sync": {
+          "type": "boolean"
+        },
+        "daemon": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "running",
+            "pid"
+          ],
+          "properties": {
+            "running": {
+              "type": "boolean"
+            },
+            "pid": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              ]
+            },
+            "busySeconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "memory": {
+              "type": "object"
+            }
+          }
+        },
+        "code": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "phase"
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "worktree",
+                "snapshot",
+                "store"
+              ]
+            },
+            "phase": {
+              "enum": [
+                "boot",
+                "open",
+                "run"
+              ]
+            }
+          }
+        },
+        "health": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "converge": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "record": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "queue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "incoming",
+            "outgoing"
+          ],
+          "properties": {
+            "incoming": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "outgoing": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              ]
+            }
+          }
+        },
+        "disk": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "lost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refused": {
+          "type": "null"
+        },
+        "refusedPaths": {
+          "type": "object"
+        },
+        "git": {
+          "type": "object"
+        },
+        "origins": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "latency": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "retired": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "store": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    "File": {
+      "type": "object",
+      "description": "A file of the scratch worktree: path below the worktree and its text.",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "text"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "Case": {
+      "description": "EN: One command line of a verb against a scratch worktree (`$worktree` in an argument is the scratch path) with its exit code, the lines that must appear on the notice stream (all languages asked), the lines on standard output and the files that must exist afterwards. `engines` names who runs it: the TypeScript command knows no `status` and `run` of the native subset. DE: Eine Befehlszeile eines Verbs gegen ein Arbeitsverzeichnis im Scratch-Bereich mit Exitcode, den Zeilen des Meldungsstroms, den Zeilen der Standardausgabe und den Dateien danach.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "engines",
+        "args",
+        "files",
+        "exit",
+        "notice",
+        "out",
+        "after"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "engines": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "rust",
+              "typescript"
+            ]
+          },
+          "minItems": 1
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/File"
+          }
+        },
+        "exit": {
+          "type": "integer"
+        },
+        "thrown": {
+          "type": "boolean",
+          "description": "The command throws its message instead of returning an exit code."
+        },
+        "notice": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "out": {
+          "type": "array",
+          "description": "A string is a substring of one line of standard output, an object must be contained in the JSON of one line.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              },
+              {
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/After"
+          }
+        }
+      }
+    },
+    "After": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "json"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "json": {
+          "description": "A JSON value that the file must contain (every key given must be equal; `null` means the file must be absent)."
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cases",
+        "times",
+        "classes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        },
+        "times": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/TimeRow"
+          }
+        },
+        "classes": {
+          "description": "EN: The classification table of `join --adopt`: the local fact, the fleet's winner and the evidence in, the category and the reason out; `null` means nothing to do. DE: Die Klassifikationstabelle von `join --adopt`.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "local",
+              "remote",
+              "evidence",
+              "category",
+              "reason"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "local": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "remote": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "TimeRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "ms"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "ms": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

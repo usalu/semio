@@ -5,8 +5,8 @@ import {checkScriptInvocation,type ScriptInvocation} from "@semio-tech/process/r
 import {readBuildMode} from "@semio-tech/process/build-mode";
 import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
 import {dirname,resolve} from "node:path";
-import {launchRepositoryCargoV1,readRepositoryCargoLaunchV1} from "../🚪️launcher/🟦️.ts";
-import type {ResourceLeaseControl} from "@semio-tech/process/leases";
+import {captureNativeCargoWordsV1} from "@semio-tech/process/cargo-test";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
 import {writeOwnedCommandOutputV1} from "@semio-tech/process/execution";
 import inventorySchema from "@semio-tech/repo-test/inventory/schema.json";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -25,17 +25,18 @@ export function validateRepositoryMutationInventoryV1(value:unknown,request:Repo
 }
 /** 🦀️ Retains original default features and runtime coordinate arguments as a Cargo run declaration. */
 export function repositoryMutationBridgeArgumentsV1(request:RepositoryMutationBridgeV1):string[]{request=readRepositoryMutationBridgeV1(request);return["run","--quiet","--offline",...(request.collector?["--locked"]:[]),"--manifest-path",request.manifest,"--bin",request.binary,"--",request.command,request.artifact,request.standard,request.subset,...(request.surface===undefined?[]:[request.surface]),...(request.collector?["--maximum-units",String(request.collector.maximumUnits),"--maximum-owned-bytes",String(request.collector.maximumOwnedBytes),"--budget-ms",String(request.collector.maximumMilliseconds)]:[])];}
-/** 📤️ Captures and delivers exact runtime JSON under Original compiler and artifact custody. */
+/** 📤️ Captures the exact runtime JSON of `repo cargo --store=shared --configuration=<mode> -- run ...` (the native verb owns the Cargo ingress, capacity and stores) and delivers it under the issued control of the caller.
+ * @see ../🛤️native/🧬️schema/capture.json */
 export async function runRepositoryMutationBridgeV1(workspace:string,manifest:string,binary:string,argv:readonly string[],invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,deliver:(stream:"stdout"|"stderr",text:string,control:ResourceLeaseControl)=>Promise<void>,collector?:RepositoryMutationCollectorV1):Promise<void>{
  requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkScriptInvocation(invocation);if(argv.length<4||argv.length>5)throw Error("Mutation bridge requires exact artifact coordinates");
  const request=readRepositoryMutationBridgeV1({version:1,manifest,binary,command:argv[0],artifact:argv[1],standard:argv[2],subset:argv[3],...(argv[4]===undefined?{}:{surface:argv[4]}),...(collector?{collector}:{})}),path=resolve(workspace,request.manifest);if(path.length>256)throw Error("Mutation bridge manifest path exceeds its closed boundary");
  const mode=readBuildMode(process.env.SEMIO_BUILD_MODE),args=repositoryMutationBridgeArgumentsV1(request);args[args.indexOf("--manifest-path")+1]=path;
- await launchRepositoryCargoV1(invocation,phaseControl,workspace,readRepositoryCargoLaunchV1(["--store=shared","--configuration="+mode,"--",...args],{...process.env,SEMIO_BUILD_MODE:mode}),dirname(path),process.env,{maximumMilliseconds:request.collector?.maximumMilliseconds??0,output:"capture",limits:{maximumBytes:16777216,maximumLines:65536},consume:async(result,context)=>{
-  if(result.stderr)await deliver("stderr",result.stderr,context.control);
-  if(result.status!==0||result.signal!==null)throw Error("Production mutation bridge failed: "+JSON.stringify({status:result.status,signal:result.signal}));
-  const inventory:unknown=JSON.parse(result.stdout);validateRepositoryMutationInventoryV1(inventory,request);
-  await deliver("stdout",result.stdout,context.control);
- }});
+ const result=await captureNativeCargoWordsV1(["cargo","--store=shared","--configuration="+mode,"--",...args],dirname(path),{...process.env,SEMIO_BUILD_MODE:mode},{limits:{maximumBytes:16777216,maximumLines:65536},signal:phaseControl.signal,maximumMilliseconds:request.collector?.maximumMilliseconds??0});
+ checkResourceLeaseControl(phaseControl);
+ if(result.stderr)await deliver("stderr",result.stderr,phaseControl);
+ if(result.status!==0||result.signal!==null)throw Error("Production mutation bridge failed: "+JSON.stringify({status:result.status,signal:result.signal}));
+ const inventory:unknown=JSON.parse(result.stdout);validateRepositoryMutationInventoryV1(inventory,request);
+ await deliver("stdout",result.stdout,phaseControl);
 }
 
 /** 🚪️ Receives the real parent invocation and retains all owners through backpressured inventory delivery. */

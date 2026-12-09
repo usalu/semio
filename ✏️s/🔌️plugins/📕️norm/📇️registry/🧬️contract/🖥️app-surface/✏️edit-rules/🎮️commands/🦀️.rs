@@ -155,7 +155,7 @@ pub fn remedy_resolutions(report: &CheckReport, check_id: &str, remedy_index: us
         return Ok(vec![first]);
     }
     let invalid = || Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-invalid-bundle"), format!("invalid joint remedy {remedy_index} on {check_id}"));
-    if remedy.options.len() > NORM_LIVE_MAX_WRITES || !remedy.options.contains(&remedy.target.path) {
+    if remedy.options.len() > semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES || !remedy.options.contains(&remedy.target.path) {
         return Err(invalid());
     }
     let mut edits = Vec::with_capacity(remedy.options.len());
@@ -204,7 +204,7 @@ where
     F::Mutation: protocol::Mutation<F::Document> + protocol::ColdMutation<F::Document> + semio_framework_value::retirement::RetireOwned,
     Map: FnMut(&F::Document, &NormEdit) -> Result<Vec<F::Mutation>, String>,
 {
-    let report = F::live_report(document);
+    let report = F::live_report(document, &semio_s_plugin_norm_compliance::LiveRequest::instance(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never()));
     let tree = semio_framework_value::ToValue::to_value(document);
     let edits: Vec<_> = remedy_resolutions(&report, check_id, remedy_index, option_index, &tree)?.into_iter().map(|edit| match edit {
         RemedyEdit::Set { path, value } => NormEdit::SetField { path, value },
@@ -216,13 +216,13 @@ where
 //#endregion 🔖️Commands
 
 //#region 🫧️LiveEdits
-/// 🧱️ Validates a write bundle: non-empty, within [`NORM_LIVE_MAX_WRITES`], no path twice, every number finite.
+/// 🧱️ Validates a write bundle: non-empty, within [`semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES`], no path twice, every number finite.
 pub fn validate_writes(writes: &[FieldWrite]) -> Result<(), String> {
     if writes.is_empty() {
         return Err("setFields needs at least one write".into());
     }
-    if writes.len() > NORM_LIVE_MAX_WRITES {
-        return Err(format!("setFields carries {} writes, at most {NORM_LIVE_MAX_WRITES} are allowed", writes.len()));
+    if writes.len() > semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES {
+        return Err(format!("setFields carries {} writes, at most {} are allowed", writes.len(), semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES));
     }
     for (at, write) in writes.iter().enumerate() {
         if writes[..at].iter().any(|earlier| earlier.path == write.path) {
@@ -254,7 +254,7 @@ where
     M: protocol::Mutation<D> + protocol::ColdMutation<D> + semio_framework_value::retirement::RetireOwned,
     F: FnMut(&D, &NormEdit) -> Result<Vec<M>, String>,
 {
-    if edits.len() > NORM_LIVE_MAX_WRITES { return Err(format!("The edit plan exceeds {NORM_LIVE_MAX_WRITES} intents")) }
+    if edits.len() > semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES { return Err(format!("The edit plan exceeds {} intents", semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES)) }
     if edits.is_empty() { return Ok(Vec::new()) }
     let mut scratch = store::os_store::ledger::ColdReplayProjection::<D, M>::new(document.clone());
     let mut mutations: Vec<M> = Vec::new();
@@ -342,6 +342,14 @@ pub fn remedy_law_findings<S>(label: &str, document: &S, evaluate: impl Fn(&S) -
 where
     S: semio_framework_value::ToValue + semio_framework_value::FromValue,
 {
+    remedy_law_findings_completing(label, document, evaluate, limits, |_| {})
+}
+
+/// ⚖️ [`remedy_law_findings`] for artifacts whose editor completes a written option (a catalogue section id the document lacks gets its row), applied to the changed document before it is evaluated.
+pub fn remedy_law_findings_completing<S>(label: &str, document: &S, evaluate: impl Fn(&S) -> CheckReport, limits: impl Fn(&str) -> Option<(f64, f64)>, complete: impl Fn(&mut S)) -> Vec<String>
+where
+    S: semio_framework_value::ToValue + semio_framework_value::FromValue,
+{
     let mut findings = Vec::new();
     let report = evaluate(document);
     let tree = semio_framework_value::ToValue::to_value(document);
@@ -389,14 +397,17 @@ where
                     }
                 }
                 let fixed = match <S as semio_framework_value::FromValue>::from_value(changed) {
-                    Ok(fixed) => fixed,
+                    Ok(mut fixed) => {
+                        complete(&mut fixed);
+                        fixed
+                    }
                     Err(error) => {
                         findings.push(format!("{at}: the document is invalid after applying option {option}: {error:?}"));
                         continue;
                     }
                 };
                 match evaluate(&fixed).checks.iter().find(|updated| updated.id == check.id) {
-                    None if remedy.bound == RemedyBound::Remove || check.id.contains(".input.") => {}
+                    None if remedy.bound == RemedyBound::Remove || check.id.contains(".input.") || check.id.contains(".integrity.") => {}
                     None => findings.push(format!("{at}: the check vanished after applying option {option}")),
                     Some(updated) => {
                         let lowered = remedy_severity(&updated.status) < remedy_severity(&check.status) || updated.utilization < check.utilization;

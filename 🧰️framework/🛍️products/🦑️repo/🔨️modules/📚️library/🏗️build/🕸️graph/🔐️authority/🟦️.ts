@@ -12,6 +12,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬
 import graphSchema from "../🧬️schema/🔣️.json" with{type:"json"};
 import generationSchemaV1 from "../🕰️generations/🧬️schema/🔣️.json" with{type:"json"};
 import {declareFormatStampV1} from "../../🧷️format-stamps/🟨️.mjs";
+import observationSchemaV1 from "../../👁️observation/🧬️schema/🔣️.json" with{type:"json"};
 import inferenceProtocolSchemaV1 from "../📥️inference/🔖️stamps/🧬️schema/🔣️.json" with{type:"json"};
 
 export const javascriptManagerV1=selectPackageManagerV1("javascript");
@@ -59,10 +60,7 @@ const loadedImplementationV1=captureGraphImplementationV1(graphImplementationUrl
 });
 export const loadedGraphImplementationRowsV1=loadedImplementationV1.rows;
 const publicationUrlV1=new URL("../../🧬️schema/📣️publication.json",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL));
-export const loadedGraphModuleAuthorityV1:BuildGraphModuleAuthorityV1=Object.freeze({
- implementation:loadedImplementationV1.implementation,
- publication:captureBoundedSourceRevisionV1(fileURLToPath(publicationUrlV1),REVISION_POLICY_V1.maximumTextBytes).sha256,
-});
+const loadedPublicationV1=captureBoundedSourceRevisionV1(fileURLToPath(publicationUrlV1),REVISION_POLICY_V1.maximumTextBytes).sha256;
 
 /** 🧾️ The modules that define what a remembered owner admission means: the closure of the admission, the roster and the schemas of the admission. The discovery of an owner is named by the declared stamps of the inferrers (`graphAdmissionStampsV1`), not by its bytes: an edit of any other graph module leaves a remembered admission valid, because every remembered row revalidates its own observations.
  * @see ../📥️load/🧠️admission-memo/🟦️.ts */
@@ -81,8 +79,19 @@ export const loadedGraphAdmissionFormatV1=graphAdmissionFormatHashV1(path=>
 );
 observationV1.registerLoadedImplementationRowsV1(loadedGraphImplementationRowsV1);
 
+const canonicalStampJsonV1=(value:unknown):string=>Array.isArray(value)?"["+value.map(canonicalStampJsonV1).join(",")+"]":value!==null&&typeof value==="object"?"{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+canonicalStampJsonV1((value as Record<string,unknown>)[key])).join(",")+"}":JSON.stringify(value);
 
-/** 🏛️ Reads immutable defining authority of the loaded graph, which is the sealed implementation. */
+/** 🪪️ The producer a published graph receipt names: the format hash of the admission (the modules that define what an admission means and the declared stamp of every inferrer), the stamp of the generation format and the stamp of the persisted project record, never the bytes of the other graph modules. An edit that keeps every declared stamp (a refactor, an instrument, a promotion of the sealed implementation) keeps every receipt, because each receipt revalidates the source observations it was derived from; a move of a stamp is the declared way to retire them.
+ * @see ../📥️load/🟦️.ts
+ * @see ./🧪️tests/🪪️producer-stamp/🟦️.ts */
+export function graphProducerStampV1(parts:Readonly<{admission:string;generation:unknown;record:unknown}>):string{
+ return createHash("sha256").update(canonicalStampJsonV1([parts.admission,parts.generation,parts.record])).digest("hex");
+}
+export const loadedGraphProducerStampV1=graphProducerStampV1({admission:loadedGraphAdmissionFormatV1,generation:generationSchemaV1.definitions.Identity.const,record:observationSchemaV1.$defs.record.const.stamp});
+export const loadedGraphModuleAuthorityV1:BuildGraphModuleAuthorityV1=Object.freeze({implementation:loadedGraphProducerStampV1,publication:loadedPublicationV1});
+
+
+/** 🏛️ Reads the immutable defining authority of the loaded graph: the producer stamp and the publication schema. */
 export function readBuildGraphModuleAuthorityV1():Readonly<BuildGraphModuleAuthorityV1>{return Object.freeze({...loadedGraphModuleAuthorityV1});}
 
 

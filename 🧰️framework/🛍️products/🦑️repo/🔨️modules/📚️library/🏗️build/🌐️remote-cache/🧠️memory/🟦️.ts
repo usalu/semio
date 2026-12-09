@@ -1,4 +1,6 @@
 import {totalmem} from "node:os";
+import {systemDarwinFootprintPortV1,type DarwinFootprintPortV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🍏️native-footprint/🟦️.ts";
+import {parseSmapsRollupV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.const;
@@ -74,12 +76,43 @@ export async function remoteCacheHeapMeasureV1():Promise<()=>number>{
  catch{return ()=>{const usage=process.memoryUsage();return usage.heapUsed+usage.external;};}
 }
 
-/** 🫀️ Starts the governor on the real clock: a timer that samples the heap every `sampleMilliseconds`; the default collection asks the runtime to collect in the background (`Bun.gc(false)`, never waiting). Returns `stop`, the live `level` and the bounds. The host memory is the total memory of the machine. */
+/** 📐️ The footprint the operating system charges this process, read through the probe the host warden and the admission gate use (`📡️sampling`): on macOS `phys_footprint` through the native libproc port (the number `footprint -p` shows: the dirty and compressed pages the allocator keeps, which is more than the heap after a collection: 12/06 the heap swung between 0.6 and 3.9 GiB while the footprint stood at 5.9 to 7.2 GiB and peaked at 15 GB), on Linux the proportional plus swapped proportional set size of `/proc/self/smaps_rollup`, elsewhere the resident set; one probe and one definition of memory for admission, warden and governor. `undefined` where nothing can be read.
+ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts
+ * @see ./🧪️tests/🟦️.ts */
+export async function remoteCacheFootprintMeasureV1(platform:NodeJS.Platform=process.platform,ports:Readonly<{darwin?:DarwinFootprintPortV1|null;readSmaps?:()=>string}>={}):Promise<(()=>number)|undefined>{
+ try{
+  if(platform==="darwin"){
+   const port=ports.darwin===undefined?systemDarwinFootprintPortV1(platform):ports.darwin;
+   if(port===null)throw Error("no native footprint");
+   const read=():number=>port.footprint(process.pid)??0;
+   if(read()<=0)throw Error("no rusage");
+   return read;
+  }
+  if(platform==="linux"){
+   const {readFileSync}=await import("node:fs"),text=ports.readSmaps??(():string=>readFileSync("/proc/self/smaps_rollup","utf8")),read=():number=>(parseSmapsRollupV1(text())??0)*1024;
+   if(read()<=0)throw Error("no smaps_rollup");
+   return read;
+  }
+ }catch{}
+ return typeof process.memoryUsage?.rss==="function"?()=>process.memoryUsage.rss():undefined;
+}
+
+/** 📡️ What the governor judges: the larger of the runtime heap and the footprint of the process, so a bound is a bound of what the host really gives to the process, not of the part of it the runtime accounts for. */
+export async function remoteCacheMemoryMeasureV1(platform:NodeJS.Platform=process.platform):Promise<()=>number>{
+ const heap=await remoteCacheHeapMeasureV1(),footprint=await remoteCacheFootprintMeasureV1(platform);
+ return footprint===undefined?heap:()=>Math.max(heap(),footprint());
+}
+
+/** 🫀️ Starts the governor on the real clock: a timer that samples the memory (footprint of the process, never less than its heap) every `sampleMilliseconds`; the default collection asks the runtime to collect in the background (`Bun.gc(false)`, never waiting). Returns `stop`, the live `level` and the bounds. The host memory is the total memory of the machine. */
 export async function startRemoteCacheMemoryGovernorV1(input:Readonly<{bounds?:RemoteCacheMemoryBoundsV1;shed?:()=>void;report?:(record:RemoteCacheMemoryRecordV1)=>void;hostBytes?:number;measure?:()=>number;reclaim?:()=>void;sampleMilliseconds?:number}>):Promise<Readonly<{stop():void;level():RemoteCacheMemoryLevelV1;bounds:RemoteCacheMemoryBoundsV1}>>{
- const governor=createRemoteCacheMemoryGovernorV1({hostBytes:input.hostBytes??totalmem(),measure:input.measure??await remoteCacheHeapMeasureV1(),...input.bounds===undefined?{}:{bounds:input.bounds},reclaim:input.reclaim??(()=>{Bun.gc(false);}),...input.shed===undefined?{}:{shed:input.shed},...input.report===undefined?{}:{report:input.report}}),timer=setInterval(()=>{governor.tick();},input.sampleMilliseconds??policy.sampleMilliseconds);
+ const governor=createRemoteCacheMemoryGovernorV1({hostBytes:input.hostBytes??totalmem(),measure:input.measure??await remoteCacheMemoryMeasureV1(),...input.bounds===undefined?{}:{bounds:input.bounds},reclaim:input.reclaim??(()=>{Bun.gc(false);}),...input.shed===undefined?{}:{shed:input.shed},...input.report===undefined?{}:{report:input.report}}),timer=setInterval(()=>{governor.tick();},input.sampleMilliseconds??policy.sampleMilliseconds);
  timer.unref();
  return Object.freeze({stop(){clearInterval(timer);},level:governor.level,bounds:governor.bounds});
 }
+
+/** ♻️ Whether a cache that has stood above its hard bound since `hardSinceMs` (`undefined` while it is below) has outlived `recycleAfterSeconds`: dropping the caches did not bring it back, so the heap holds what no cache owns and only a fresh process frees it, taken over by a successor that binds the port first.
+ * @see ./🧬️schema/🔣️.json */
+export const remoteCacheRecycleDueV1=(hardSinceMs:number|undefined,nowMs:number,seconds:number=policy.recycleAfterSeconds):boolean=>hardSinceMs!==undefined&&nowMs-hardSinceMs>=seconds*1000;
 
 /** 🪣️ One exchange of a buffer budget: `reserve` adds `copies` times the given bytes to what the exchange holds and answers whether it fits (an exchange that is the only one in flight always fits, so no body is refused for ever); `release` gives back everything it holds, once. */
 export type RemoteCacheBufferExchangeV1=Readonly<{reserve(bytes:number):boolean;release():void}>;

@@ -114,3 +114,66 @@ async fn a_leader_points_at_a_face_and_places_its_text_beside_the_tip() {
     let leader = annotations(&rig).leaders.values().next().cloned().expect("one leader");
     assert!(leader.reason.is_none() && close(leader.at.at.x, 5.0) && close(leader.at.at.y, -1.15));
 }
+
+fn scanned_anchor(ctx: &semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::ToolContext<'_>, at: [f64; 2], reach: f64) -> Option<(AnnotationAnchor, [f64; 2])> {
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis;
+    let mut best: Option<(u8, f64, AnnotationAnchor, [f64; 2])> = None;
+    let d = |a: [f64; 2], b: [f64; 2]| ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt();
+    let seg = |a: [f64; 2], b: [f64; 2], p: [f64; 2]| {
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let l = dx * dx + dy * dy;
+        let t = if l == 0.0 { 0.0 } else { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l).clamp(0.0, 1.0) };
+        d(p, [a[0] + t * dx, a[1] + t * dy])
+    };
+    let mut offer = |rank: u8, distance: f64, anchor: AnnotationAnchor, marked: [f64; 2]| {
+        if distance <= reach && best.as_ref().is_none_or(|(held, nearest, ..)| rank < *held || (rank == *held && distance < *nearest)) {
+            best = Some((rank, distance, anchor, marked));
+        }
+    };
+    let storey = ctx.storey()?;
+    let snapshot = ctx.snapshot;
+    let p2 = |p: Point2| [p.x, p.y];
+    for (id, wall) in snapshot.walls.iter().filter(|(_, wall)| wall.storey == storey) {
+        let (Axis::Line { start, end } | Axis::Arc { start, end, .. }) = &wall.axis;
+        offer(0, d(at, p2(*start)), AnnotationAnchor::WallEnd { wall: id.clone(), end: AnchorEnd::Start }, p2(*start));
+        offer(0, d(at, p2(*end)), AnnotationAnchor::WallEnd { wall: id.clone(), end: AnchorEnd::End }, p2(*end));
+    }
+    for (id, column) in snapshot.columns.iter().filter(|(_, column)| column.storey == storey) {
+        offer(1, d(at, p2(column.position)), AnnotationAnchor::ColumnCentre { column: id.clone() }, p2(column.position));
+    }
+    for (id, frame) in ctx.inference.opening_frames.iter().filter(|(id, frame)| frame.host_length > 0.0 && semio_s_artifact_bim_model_entities::editor::bim::entities::storey_of(snapshot, id).as_deref() == Some(storey)) {
+        offer(2, d(at, p2(frame.point)), AnnotationAnchor::OpeningCentre { opening: id.clone() }, p2(frame.point));
+    }
+    let building = snapshot.storeys.get(storey).map(|row| row.building.as_str());
+    for (id, grid) in snapshot.grids.iter().filter(|(_, grid)| Some(grid.building.as_str()) == building) {
+        offer(3, seg(p2(grid.start), p2(grid.end), at), AnnotationAnchor::Grid { grid: id.clone() }, at);
+    }
+    for (id, wall) in snapshot.walls.iter().filter(|(_, wall)| wall.storey == storey) {
+        let Some(layout) = ctx.inference.wall_layout.get(id).filter(|layout| !layout.footprint.is_empty()) else { continue };
+        for (side, face) in [(WallSide::Left, layout.left_face), (WallSide::Right, layout.right_face)] {
+            if face.bulge == 0.0 && !matches!(wall.axis, Axis::Arc { .. }) {
+                offer(4, seg([face.start.x, face.start.y], [face.end.x, face.end.y], at), AnnotationAnchor::WallFace { wall: id.clone(), side }, at);
+            }
+        }
+    }
+    best.map(|(_, _, anchor, marked)| (anchor, marked))
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_anchor_index_anchors_where_the_scan_of_the_storey_anchors() {
+    use semio_s_artifact_bim_model_coordination::editor::bim::gestures::annotate::AnchorIndex;
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Surface, ToolContext};
+    let mut snapshot = room();
+    snapshot.grids.cold_insert("g-a".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::GridLine { building: "bldg-1".into(), label: "A".into(), start: Point2 { x: -1.0, y: 3.0 }, end: Point2 { x: 9.0, y: 3.0 } });
+    let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &snapshot, |inference| inference.clone());
+    let context = ToolContext::new(&snapshot, &inference, Surface::Plan { storey: "st-ground".into() }, "seed");
+    let index = AnchorIndex::of(&context, "st-ground");
+    for reach in [0.02, 0.1, 0.6, 2.0] {
+        for step_x in -6..=40 {
+            for step_y in -6..=30 {
+                let at = [step_x as f64 * 0.25 + 0.009, step_y as f64 * 0.25 - 0.006];
+                assert_eq!(index.best(at, reach).0, scanned_anchor(&context, at, reach), "reach {reach} at {at:?}");
+            }
+        }
+    }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://framework.filesystem/EventLogV1",
+  "type": "object",
+  "definitions": {
+    "Layout": {
+      "const": {
+        "magic": "SEMIOLOG",
+        "version": 1,
+        "headerBytes": 32,
+        "frameHeadBytes": 8,
+        "eventHeadBytes": 17,
+        "maximumFrameBytes": 67108864,
+        "maximumKeyBytes": 65535,
+        "scanChunkBytes": 4194304,
+        "compactionFrameBytes": 1048576,
+        "compactionGarbageFloorBytes": 1048576,
+        "checksum": {"name": "crc32-ieee", "polynomial": 3988292384, "check": {"input": "123456789", "value": 3421780262}},
+        "byteOrder": "little-endian",
+        "operations": {"set": 1, "add": 2, "cut": 3, "mark": 4, "remove": 5, "seal": 6}
+      }
+    }
+  }
+}

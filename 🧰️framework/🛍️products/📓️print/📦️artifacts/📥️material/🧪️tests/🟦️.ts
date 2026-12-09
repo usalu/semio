@@ -31,7 +31,7 @@ import "../🌐️http/🧪️tests/🟦️.ts";
 
 test("Print preparation checks an actual held ready reader before online acquisition",()=>{const url=new URL("../📤️producer/🟦️.ts",import.meta.url),file=ts.createSourceFile(url.pathname,readFileSync(url,"utf8"),ts.ScriptTarget.Latest,true),body=file.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="preparePrintMaterialV1")?.getText(file)??"";expect(body.indexOf("readyPrintMaterialV1(context,kind)")).toBeGreaterThan(0);expect(body.indexOf("readyPrintMaterialV1(context,kind)")).toBeLessThan(body.indexOf("network.offline"));expect(body).toContain("if(ready!==undefined)return ready");});
 
-import "../../../🧪️tests/🧬️native-chart-grammar/📥️emission/🧪️tests/🟦️.ts";
+import "../../../🔨️modules/📥️native-emission/🧪️tests/🟦️.ts";
 
 import "../../🧵️worker/🧪️tests/🟦️.ts";
 
@@ -48,4 +48,4 @@ import "../../../🎮️commands/🧪️print-pipeline-verification/📋️evide
 
 import "../../📖️pdf/🧪️tests/🟦️.ts";
 
-import "../../../🧪️tests/🧬️native-chart-grammar/🎨️paint/🧪️tests/🟦️.ts";
+import "../../../🔨️modules/🎨️native-pdf-paint/🧪️tests/🟦️.ts";

@@ -3,6 +3,7 @@ import {isAbsolute,resolve,sep} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {CacheTargetPlanV1,CacheTargetV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {withArtifactRelativeDirectoryV1,type ArtifactRelativeDirectoryV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🔢️ The only cache owner and maximum number of units in one inode pass. */
 export const INODE_PRESSURE_V1=Object.freeze({owner:schema.owner,maximumUnits:schema.maximumUnits,maximumDepth:schema.maximumDepth,environment:schema.environment,developmentEnvironment:schema.developmentEnvironment});
@@ -28,8 +29,8 @@ export function inodePressureEligibleV1(row:Readonly<{sameDevice:boolean;free:nu
 
 /** 🔒️ Accepts only a closed demand for one of the readiness probe's declared paths. */
 export function parseInodePressureV1(text:string,allowed:readonly string[]):InodePressureV1{
- const row:unknown=JSON.parse(text);if(!row||typeof row!=="object"||Array.isArray(row))throw Error("Invalid inode pressure demand");
- const value=row as Record<string,unknown>,keys=Object.keys(value).sort();if(keys.join(",")!=="device,floor,path"||typeof value.path!=="string"||!isAbsolute(value.path)||resolve(value.path)!==value.path||!allowed.some(path=>resolve(path)===value.path)||typeof value.device!=="string"||!/^\d+$/u.test(value.device)||!Number.isSafeInteger(value.floor)||Number(value.floor)<=0)throw Error("Invalid inode pressure demand");
+ const row:unknown=JSON.parse(text);if(!row||typeof row!=="object"||Array.isArray(row))throw refuseBuildV1("invalid","cache-gc.invalid-inode-pressure-demand");
+ const value=row as Record<string,unknown>,keys=Object.keys(value).sort();if(keys.join(",")!=="device,floor,path"||typeof value.path!=="string"||!isAbsolute(value.path)||resolve(value.path)!==value.path||!allowed.some(path=>resolve(path)===value.path)||typeof value.device!=="string"||!/^\d+$/u.test(value.device)||!Number.isSafeInteger(value.floor)||Number(value.floor)<=0)throw refuseBuildV1("invalid","cache-gc.invalid-inode-pressure-demand");
  return Object.freeze({path:value.path,device:value.device,floor:Number(value.floor)});
 }
 
@@ -40,36 +41,36 @@ export function inodePressureFactsV1(target:InodePressureV1):number|null{
 
 /** 🧱️ Holds the observed Linux mount table and refuses nested mounts, changed devices or remounts. */
 export function inodePressureBoundaryV1(target:InodePressureV1,base:string,unit:string):InodeBoundaryV1{
- if(process.platform!=="linux"||inodePressureFactsV1(target)===null)throw Error("Inode volume unavailable");
- const root=realpathSync(base),real=realpathSync(unit),info=lstatSync(unit,{bigint:true});if(!real.startsWith(root+sep)||!info.isDirectory()||String(info.dev)!==target.device)throw Error("Inode unit device mismatch");
- const table=readFileSync("/proc/self/mountinfo","utf8");if(!table.trim())throw Error("Mount table unavailable");
- const mounts=table.trim().split("\n").map(line=>{const fields=line.split(" ");if(fields.length<10||!fields.includes("-"))throw Error("Invalid mount table");return fields[4]!.replace(/\\([0-7]{3})/gu,(_,code:string)=>String.fromCharCode(parseInt(code,8)));});
- if(mounts.some(path=>path===real||path.startsWith(real+sep)))throw Error("Inode unit contains a mount");
+ if(process.platform!=="linux"||inodePressureFactsV1(target)===null)throw refuseBuildV1("failed","cache-gc.inode-volume-unavailable");
+ const root=realpathSync(base),real=realpathSync(unit),info=lstatSync(unit,{bigint:true});if(!real.startsWith(root+sep)||!info.isDirectory()||String(info.dev)!==target.device)throw refuseBuildV1("invalid","cache-gc.inode-unit-device-mismatch");
+ const table=readFileSync("/proc/self/mountinfo","utf8");if(!table.trim())throw refuseBuildV1("failed","cache-gc.mount-table-unavailable");
+ const mounts=table.trim().split("\n").map(line=>{const fields=line.split(" ");if(fields.length<10||!fields.includes("-"))throw refuseBuildV1("invalid","cache-gc.invalid-mount-table");return fields[4]!.replace(/\\([0-7]{3})/gu,(_,code:string)=>String.fromCharCode(parseInt(code,8)));});
+ if(mounts.some(path=>path===real||path.startsWith(real+sep)))throw refuseBuildV1("failed","cache-gc.inode-unit-contains-a-mount");
  let absent=false;
- const check=()=>{if(inodePressureFactsV1(target)===null||realpathSync(base)!==root||readFileSync("/proc/self/mountinfo","utf8")!==table)throw Error("Inode volume changed during removal");let current;try{current=lstatSync(unit,{bigint:true});}catch(error){if(absent&&(error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}if(realpathSync(unit)!==real||current.dev!==info.dev||current.ino!==info.ino)throw Error("Inode volume changed during removal");};
+ const check=()=>{if(inodePressureFactsV1(target)===null||realpathSync(base)!==root||readFileSync("/proc/self/mountinfo","utf8")!==table)throw refuseBuildV1("failed","cache-gc.inode-volume-changed-during-removal");let current;try{current=lstatSync(unit,{bigint:true});}catch(error){if(absent&&(error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}if(realpathSync(unit)!==real||current.dev!==info.dev||current.ino!==info.ino)throw refuseBuildV1("failed","cache-gc.inode-volume-changed-during-removal");};
  return Object.assign(check,{allowAbsent:()=>{absent=true;}});
 }
 
 /** 🧹️ Removes one bounded same-device unit through the original descriptor-owned parent and entries. */
 export async function removeInodePressureUnitV1(input:Readonly<{unit:string;device:string;boundary:InodeBoundaryV1;signal:AbortSignal;maximumEntries:number;progress():Promise<void>}>):Promise<void>{
- if(!Number.isSafeInteger(input.maximumEntries)||input.maximumEntries<1)throw Error("Bounded inode entry limit required");
+ if(!Number.isSafeInteger(input.maximumEntries)||input.maximumEntries<1)throw refuseBuildV1("invalid","cache-gc.bounded-inode-entry-limit-required");
  const {dirname,basename}=await import("node:path"),parent=dirname(input.unit),name=basename(input.unit);let count=0;
  const check=()=>{input.signal.throwIfAborted();input.boundary();};
  const walk=async(directory:ArtifactRelativeDirectoryV1,depth:number):Promise<void>=>{
-  if(depth>INODE_PRESSURE_V1.maximumDepth)throw Error("Inode unit depth exceeded");
-  check();if(String(directory.stat().dev)!==input.device)throw Error("Inode entry device mismatch");
+  if(depth>INODE_PRESSURE_V1.maximumDepth)throw refuseBuildV1("invalid","cache-gc.inode-unit-depth-exceeded");
+  check();if(String(directory.stat().dev)!==input.device)throw refuseBuildV1("invalid","cache-gc.inode-entry-device-mismatch");
   for(const name of await directory.names()){
-   check();if(++count>input.maximumEntries)throw Error("Inode unit entry limit exceeded");await input.progress();check();
-   const entry=await directory.entry(name);if(!entry||String(entry.dev)!==input.device)throw Error("Inode entry changed or crossed device");
+   check();if(++count>input.maximumEntries)throw refuseBuildV1("invalid","cache-gc.inode-unit-entry-limit-exceeded");await input.progress();check();
+   const entry=await directory.entry(name);if(!entry||String(entry.dev)!==input.device)throw refuseBuildV1("failed","cache-gc.inode-entry-changed-or-crossed-device");
    if(entry.kind==="directory")await directory.withDirectory(name,child=>walk(child,depth+1));
-   const current=await directory.entry(name);if(!current||current.dev!==entry.dev||current.ino!==entry.ino||current.kind!==entry.kind)throw Error("Inode entry changed during removal");
+   const current=await directory.entry(name);if(!current||current.dev!==entry.dev||current.ino!==entry.ino||current.kind!==entry.kind)throw refuseBuildV1("failed","cache-gc.inode-entry-changed-during-removal");
    check();await directory.remove(name,current);
   }
  };
  await withArtifactRelativeDirectoryV1(parent,check,async directory=>{
-  const entry=await directory.entry(name);if(!entry||entry.kind!=="directory"||String(entry.dev)!==input.device)throw Error("Inode unit changed before removal");
+  const entry=await directory.entry(name);if(!entry||entry.kind!=="directory"||String(entry.dev)!==input.device)throw refuseBuildV1("failed","cache-gc.inode-unit-changed-before-removal");
   await directory.withDirectory(name,child=>walk(child,1));
-  const current=await directory.entry(name);if(!current||current.kind!=="directory"||current.dev!==entry.dev||current.ino!==entry.ino)throw Error("Inode unit changed during removal");
+  const current=await directory.entry(name);if(!current||current.kind!=="directory"||current.dev!==entry.dev||current.ino!==entry.ino)throw refuseBuildV1("failed","cache-gc.inode-unit-changed-during-removal");
   check();input.boundary.allowAbsent?.();await directory.remove(name,current);
  });
 }

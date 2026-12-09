@@ -12,9 +12,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { collectActivationArtifactsV1, activationFilesDigest } from "../../♻️activation/🔖️identity/🟦️.ts";
 import { createRequire } from "node:module";
 import picomatch from "picomatch";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { COMPONENT_SOURCE_SCAN_MAXIMUM_ENTRIES, GENERATED_COMPONENT_OWNER_FILES, UNWATCHED_COMPONENT_SOURCE_DIRECTORIES, buildComponentSourceStatIndex, componentSourceContentHash, newestComponentSourceMtime, readStagedSourceContentHash, readStagedSourceStatIndex, resolveBootSourceContentHashes, SOURCE_FRESHNESS_COMPONENT_CONCURRENCY, SOURCE_FRESHNESS_FILE_CONCURRENCY, mapBoundedV1, stagedModuleMtime, writeStagedSourceContentHash, writeStagedSourceFreshness } from "@semio-tech/framework-plugin/build/freshness";
-import { publishActivationReceipt, readActivationReceipt, nextActivationReceipt, healthyPreparedComponents, preparedComponentReportLines, preparedComponentVerdict, builtPluginModulesRootIn, stagedModuleReportLines, stagedModuleVerdict, type StagedModuleFacts, type StagedModuleVerdict } from "../../♻️activation/🟦️.ts";
+import { publishActivationReceipt, readActivationReceipt, nextActivationReceipt, healthyPreparedComponents, incompatibleServeNoticeV1, preparedComponentReportLines, preparedComponentVerdict, builtPluginModulesRootIn, stagedModuleReportLines, stagedModuleVerdict, type StagedModuleFacts, type StagedModuleVerdict } from "../../♻️activation/🟦️.ts";
 
 const suiteDir = dirname(fileURLToPath(import.meta.url));
 const { URL: OracleURL } = createRequire(import.meta.url)("whatwg-url") as { URL: typeof URL };
@@ -53,6 +53,14 @@ function oracleStagingRoot(profile: string): string {
 }
 
 describe("one plugin staging root", () => {
+  beforeAll(() => {
+    vi.stubEnv("SEMIO_MACHINE_STATE_DIRECTORY", "");
+    vi.stubEnv("SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT", "");
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
+  });
+
   it.each(fixture.root.profiles)("resolves %s to the single fixture-declared directory", (profile) => {
     expect(builtPluginModulesRootIn(repoRoot,profile)).toBe(join(repoRoot, fixture.root.packageRelativePath, profile, fixture.root.modulesDirectoryName));
   });
@@ -83,6 +91,16 @@ describe("one plugin staging root", () => {
       expect(builtPluginModulesRootIn(sandbox, "release")).not.toBe(builtPluginModulesRootIn(repoRoot,"release"));
     } finally {
       rmSync(sandbox, { recursive: true, force: true });
+    }
+  });
+
+  it("moves the staging root below a declared machine state directory", () => {
+    const state = join(tmpdir(), "semio-machine-state");
+    vi.stubEnv("SEMIO_MACHINE_STATE_DIRECTORY", state);
+    try {
+      expect(builtPluginModulesRootIn(repoRoot, "release").startsWith(state)).toBe(true);
+    } finally {
+      vi.stubEnv("SEMIO_MACHINE_STATE_DIRECTORY", "");
     }
   });
 
@@ -165,6 +183,17 @@ describe("healthy prepared set", () => {
     expect(healthy.refusal).toBe(`Host component bim is incompatible — ${detail}`);
     expect(preparedComponentReportLines(healthy.excluded, "repo run activate")).toEqual([`[excluded] bim: incompatible — ${detail} — run: repo run activate`]);
     expect(preparedComponentVerdict({ ...complete("bim"), sourceVerdict: stale }, serve).kind).toBe("prepared");
+  });
+
+  it("prints one rebuild notice naming the component and contract file, in both languages, only for an incompatible component under serve", () => {
+    const en = `bim is incompatible with the current host contract: ${contractPath} changed since the build, a rebuild is required, serve cannot serve it`;
+    const de = `bim ist inkompatibel mit dem aktuellen Host-Vertrag: ${contractPath} seit dem Build geändert, ein Neubau ist erforderlich, serve kann es nicht bereitstellen`;
+    const serve = { SEMIO_DEV_STALE_COMPONENT_POLICY: "serve" };
+    expect(incompatibleServeNoticeV1({ ...complete("bim"), sourceVerdict: incompatible }, serve)).toBe(`${en} | ${de}`);
+    expect(incompatibleServeNoticeV1({ ...complete("bim"), sourceVerdict: incompatible }, { ...english, ...serve })).toBe(en);
+    expect(incompatibleServeNoticeV1({ ...complete("bim"), sourceVerdict: incompatible }, { SEMIO_DEV_STALE_COMPONENT_POLICY: "refuse" })).toBeUndefined();
+    expect(incompatibleServeNoticeV1({ ...complete("space"), sourceVerdict: stale }, serve)).toBeUndefined();
+    expect(incompatibleServeNoticeV1({ ...complete("space"), sourceVerdict: stale }, { ...english, ...serve })).toBeUndefined();
   });
 
   it("excludes one red component and still boots the host", () => {

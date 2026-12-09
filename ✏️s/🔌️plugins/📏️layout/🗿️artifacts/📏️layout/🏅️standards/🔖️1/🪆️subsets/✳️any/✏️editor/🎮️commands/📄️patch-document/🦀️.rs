@@ -1,6 +1,7 @@
 //! ✏️ Layout play app command — `patch-document`.
 
 use semio_s_artifact_layout_layout_mutations_content::change_data_fields::ChangeDataFields;
+use crate::config::{LayoutConfigMutation, LayoutConfig};
 use semio_s_artifact_layout_layout_mutations_content::change_print_target::ChangePrintTarget;
 use semio_s_artifact_layout_layout_mutations_content::rename_layout::RenameLayout;
 use semio_s_artifact_layout_layout_mutations_frames::update_grid::UpdateGrid;
@@ -13,7 +14,7 @@ use semio_s_artifact_layout_layout_mutations_content::update_spread::UpdateSprea
 use semio_s_artifact_layout_layout_model::text_to_rgba;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 #[path = "🧩️structure/🦀️.rs"]
@@ -130,7 +131,7 @@ fn detail_mutation(document: &LayoutSnapshot, field: &str, value: &str) -> Optio
     None
 }
 
-pub fn handle(payload: &PatchDocument, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &PatchDocument, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     if payload.field.starts_with("story.") && payload.field.contains(".content.chunk.") { return structure::guarded_text(doc.snapshot, &payload.field, &payload.value) }
     if (payload.field.starts_with("data.") && (payload.field.contains(".value.chunk.") || payload.field.contains(".value.bytes.") || payload.field.contains(".at."))) || payload.field.starts_with("clearDataFields.at.") { return data_fields::guarded(doc.snapshot, &payload.field, &payload.value).map(|mutation| Emit::mutations(vec![mutation])) }
     let grid = &doc.snapshot.grid;

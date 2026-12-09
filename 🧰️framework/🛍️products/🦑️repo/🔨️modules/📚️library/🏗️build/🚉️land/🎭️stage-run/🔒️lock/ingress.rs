@@ -45,7 +45,7 @@ pub fn parse(args: &[String]) -> Option<Request<'_>> {
     let mut options = args[..tail.unwrap_or(args.len())].iter().map(String::as_str);
     let mut normalized = Vec::new();
     while let Some(word) = options.next() {
-        let language = if word == "--lang" { Some(options.next()?) } else { word.strip_prefix("--lang=") };
+        let language = if word == "--language" { Some(options.next()?) } else { word.strip_prefix("--language=") };
         match language {
             Some("en" | "de") => (),
             Some(_) => return None,

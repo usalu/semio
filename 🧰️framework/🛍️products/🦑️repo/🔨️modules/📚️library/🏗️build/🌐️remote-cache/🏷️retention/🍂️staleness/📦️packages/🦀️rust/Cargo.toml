@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-remote-cache-staleness"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native staleness judge of cache entries against the synchronized tree: edited, deleted, toolchain, extern and unreached, with the tree digests, the publish gate and the sweep report"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-remote-cache-staleness"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }

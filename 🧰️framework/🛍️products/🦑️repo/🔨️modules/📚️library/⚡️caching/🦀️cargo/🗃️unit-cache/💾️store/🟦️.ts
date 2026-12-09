@@ -7,7 +7,7 @@ import {appendFileSync,chmodSync,constants,copyFileSync,existsSync,lstatSync,mkd
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {buildDependencyPathsV1,differingComponentsV1,extraNeutralV1,extraRestoreV1,laneNeutralV1,laneRestoreV1,parseDepInfoV1,sha256V1,UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {compilerWrittenV1} from "../🔏️key/🔗️sources/🟦️.ts";
-import {localTextV1,portableTextV1,type PortableRootV1} from "../🛰️fleet/🪪️identity/🟦️.ts";
+import {FLEET_POLICY_V1,localTextV1,portableTextV1,type PortableRootV1} from "../🛰️fleet/🪪️identity/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {casObjectPathV1,casRootV1} from "../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
 import {hasCasObjectSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,touchCasObjectSyncV1} from "../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
@@ -19,6 +19,7 @@ import {declareV1,workspaceRowsV1} from "../../../../🏗️build/🌐️remote-
 import {type DeclarationV1} from "../../../../🏗️build/🪢️slots/🟦️.ts";
 import buildPolicy from "../../../../🏗️build/🔣️policy.json" with {type:"json"};
 import {pruneSpillV1,touchSpillObjectV1,type SpillPruneV1} from "./🧽️spill-bound/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1,layout=policy.layout;
 type Definitions=typeof schema.definitions;
@@ -229,7 +230,7 @@ export function restoreUnitV1(root:string,entry:UnitEntryV1,context:Readonly<{ou
  try{
   for(const row of entry.outputs){
    const name=extraRestoreV1(row.name,extra);
-   if(outputNameSchema.validate(name).length)throw Error("Invalid restored unit output name");
+   if(outputNameSchema.validate(name).length)throw refuseCachingV1("invalid","cargo.invalid-restored-unit-output-name");
    const destination=join(context.outDir,name),temporary=destination+"."+randomBytes(4).toString("hex")+".tmp",source=objectPath(row.sha256);
    staged.push({row,destination,temporary});
    if(row.template)writeFileSync(temporary,render(readFileSync(source,"utf8")));
@@ -299,7 +300,7 @@ export function newestEntryV1(root:string,key:string):UnitEntryV1|undefined{
 
 /** 🫥️ Forgets the local entries (compiled units and build script runs) of one crate, by the crate name the entries record, and nothing else: the objects stay in the host store for other entries, the fleet copy stays where it is. Returns the number of entry files removed. */
 export function forgetCrateEntriesV1(root:string,crate:string):{entries:number}{
- if(!crate||crate==="-")throw Error("Crate name required");
+ if(!crate||crate==="-")throw refuseCachingV1("invalid","cargo.crate-name-required");
  let entries=0;
  for(const kind of[layout.entries,layout.runs]){
   const base=join(root,kind);let shards:string[];try{shards=readdirSync(base);}catch{continue;}
@@ -352,17 +353,17 @@ export function treeDigestV1(root:string,options:Readonly<{ignoredDirectories:re
 }
 
 /** 📋️ The facts a build script run depends on, recomputed from the disk: every declared path (a missing one means Cargo reruns always, so nothing is cacheable), the package tree, and the declared environment variables. */
-export function buildFactsV1(input:Readonly<{cwd:string;directives:Readonly<{files:readonly string[];variables:readonly string[]}>;laneRoot:string|undefined;environment:Readonly<Record<string,string|undefined>>;stampDirectory:string|undefined}>):{facts:{path:string;kind:"file"|"tree"|"package";sha256:string}[];environment:{name:string;value:string|null}[]}|undefined{
- const facts:{path:string;kind:"file"|"tree"|"package";sha256:string}[]=[],build=policy.buildScript,declared=input.directives.files.length+input.directives.variables.length>0;
+export function buildFactsV1(input:Readonly<{cwd:string;directives:Readonly<{files:readonly string[];variables:readonly string[]}>;laneRoot:string|undefined;roots?:readonly PortableRootV1[]|undefined;environment:Readonly<Record<string,string|undefined>>;stampDirectory:string|undefined}>):{facts:{path:string;kind:"file"|"tree"|"package";sha256:string}[];environment:{name:string;value:string|null}[]}|undefined{
+ const facts:{path:string;kind:"file"|"tree"|"package";sha256:string}[]=[],build=policy.buildScript,named=(text:string)=>rootsNeutralV1(laneNeutralV1(text,input.laneRoot),input.roots),declared=input.directives.files.length+input.directives.variables.length>0;
  for(const path of [...new Set(input.directives.files)].sort()){
   const absolute=resolve(input.cwd,path);let stat;try{stat=lstatSync(absolute);}catch{return undefined;}
-  if(stat.isDirectory()){const sha=treeDigestV1(absolute,{ignoredDirectories:[],ignoredExtensions:[],maximumFiles:build.maximumPackageFiles,stampDirectory:input.stampDirectory});if(sha===undefined)return undefined;facts.push({path:laneNeutralV1(path,input.laneRoot),kind:"tree",sha256:sha});}
-  else{const sha=digestFileV1(absolute,input.stampDirectory);if(sha===null)return undefined;facts.push({path:laneNeutralV1(path,input.laneRoot),kind:"file",sha256:sha});}
+  if(stat.isDirectory()){const sha=treeDigestV1(absolute,{ignoredDirectories:[],ignoredExtensions:[],maximumFiles:build.maximumPackageFiles,stampDirectory:input.stampDirectory});if(sha===undefined)return undefined;facts.push({path:named(path),kind:"tree",sha256:sha});}
+  else{const sha=digestFileV1(absolute,input.stampDirectory);if(sha===null)return undefined;facts.push({path:named(path),kind:"file",sha256:sha});}
  }
  const root=input.environment.CARGO_MANIFEST_DIR??input.cwd,sha=treeDigestV1(root,{ignoredDirectories:build.ignoredDirectories,ignoredExtensions:declared?build.undeclaredIgnoredExtensions:[],maximumFiles:build.maximumPackageFiles,stampDirectory:input.stampDirectory});
  if(sha===undefined)return undefined;
  facts.push({path:".",kind:"package",sha256:sha});
- const environment=[...new Set(input.directives.variables)].sort().map(name=>({name,value:input.environment[name]===undefined?null:laneNeutralV1(input.environment[name]!,input.laneRoot)}));
+ const environment=[...new Set(input.directives.variables)].sort().map(name=>({name,value:input.environment[name]===undefined?null:named(input.environment[name]!)}));
  return{facts,environment};
 }
 
@@ -370,8 +371,8 @@ export function buildFactsV1(input:Readonly<{cwd:string;directives:Readonly<{fil
 export type BuildEntryV1={version:1;key:string;retention?:DeclarationV1;package:string;facts:{path:string;kind:"file"|"tree"|"package";sha256:string}[];environment:{name:string;value:string|null}[];outputs:{path:string;sha256:string;bytes:number;executable:boolean;template:boolean}[];stdout:string|null;stderr:string|null;createdMs:number};
 const runDirectory=(root:string,key:string)=>join(root,layout.runs,key.slice(0,2),key);
 
-/** ▶️ Returns the newest recorded run of `key` whose facts and environment still hold. */
-export function lookupBuildRunV1(root:string,key:string,context:Readonly<{cwd:string;laneRoot:string|undefined;environment:Readonly<Record<string,string|undefined>>;stampDirectory:string|undefined}>):BuildEntryV1|undefined{
+/** ▶️ Returns the newest recorded run of `key` whose facts and environment still hold in the checkout `roots` name: a changed byte of a declared file or of the package, or a changed environment value, is a miss. */
+export function lookupBuildRunV1(root:string,key:string,context:Readonly<{cwd:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[]|undefined;environment:Readonly<Record<string,string|undefined>>;stampDirectory:string|undefined}>):BuildEntryV1|undefined{
  const directory=runDirectory(root,key);let names:string[];
  try{names=readdirSync(directory).filter(name=>name.endsWith(".json")).sort().reverse();}catch{return undefined;}
  for(const name of names.slice(0,policy.key.maximumVariants)){
@@ -379,8 +380,8 @@ export function lookupBuildRunV1(root:string,key:string,context:Readonly<{cwd:st
   if(entry.version!==1||entry.key!==key)continue;
   if(lostObjectV1(root,entry))continue;
   holdHostObjectsV1(root);keepHostObjectsV1(root,entry);
-  const directives={files:entry.facts.filter(row=>row.kind!=="package").map(row=>laneRestoreV1(row.path,context.laneRoot)),variables:entry.environment.map(row=>row.name)};
-  const now=buildFactsV1({cwd:context.cwd,directives,laneRoot:context.laneRoot,environment:context.environment,stampDirectory:context.stampDirectory});
+  const directives={files:entry.facts.filter(row=>row.kind!=="package").map(row=>rootsLocalV1(laneRestoreV1(row.path,context.laneRoot),context.roots)),variables:entry.environment.map(row=>row.name)};
+  const now=buildFactsV1({cwd:context.cwd,directives,laneRoot:context.laneRoot,roots:context.roots,environment:context.environment,stampDirectory:context.stampDirectory});
   if(!now)continue;
   const packageFact=entry.facts.find(row=>row.kind==="package"),nowPackage=now.facts.find(row=>row.kind==="package");
   if(!packageFact||packageFact.sha256!==nowPackage?.sha256)continue;
@@ -395,9 +396,9 @@ export function lookupBuildRunV1(root:string,key:string,context:Readonly<{cwd:st
 
 function isText(bytes:Buffer):boolean{if(bytes.includes(0))return false;try{new TextDecoder("utf-8",{fatal:true}).decode(bytes);return true;}catch{return false;}}
 
-/** 📢️ Publishes one successful build script run. `undefined` when the run is not cacheable: a declared path is missing, the OUT_DIR holds a link, is too large, or a binary file embeds the lane path. */
-export function publishBuildRunV1(root:string,input:Readonly<{key:string;package:string;cwd:string;laneRoot:string|undefined;directives:Readonly<{files:readonly string[];variables:readonly string[]}>;environment:Readonly<Record<string,string|undefined>>;outDir:string;stdout:string;stderr:string;stampDirectory:string|undefined;retention?:DeclarationV1}>):BuildEntryV1|undefined{
- const known=buildFactsV1({cwd:input.cwd,directives:input.directives,laneRoot:input.laneRoot,environment:input.environment,stampDirectory:input.stampDirectory});if(!known)return undefined;
+/** 📢️ Publishes one successful build script run. `undefined` when the run is not cacheable: a declared path is missing, the OUT_DIR holds a link, is too large, or a binary file embeds the lane path or a checkout directory. With `roots`, the declared paths, environment values, text files and streams of the run are stored with the checkout roots as tokens, so one entry serves every checkout of the same bytes. */
+export function publishBuildRunV1(root:string,input:Readonly<{key:string;package:string;cwd:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[]|undefined;directives:Readonly<{files:readonly string[];variables:readonly string[]}>;environment:Readonly<Record<string,string|undefined>>;outDir:string;stdout:string;stderr:string;stampDirectory:string|undefined;retention?:DeclarationV1}>):BuildEntryV1|undefined{
+ const known=buildFactsV1({cwd:input.cwd,directives:input.directives,laneRoot:input.laneRoot,roots:input.roots,environment:input.environment,stampDirectory:input.stampDirectory});if(!known)return undefined;
  const outputs:BuildEntryV1["outputs"]=[],dependencies=buildDependencyPathsV1(input.environment);let total=0,refused=false;
  const walk=(directory:string):void=>{
   let entries;try{entries=readdirSync(directory,{withFileTypes:true});}catch{return;}
@@ -406,15 +407,15 @@ export function publishBuildRunV1(root:string,input:Readonly<{key:string;package
    if(entry.isDirectory()){walk(path);continue;}
    if(!entry.isFile()){refused=true;return;}
    const stat=statSync(path);total+=stat.size;if(total>policy.buildScript.maximumOutputBytes){refused=true;return;}
-   const bytes=readFileSync(path),text=isText(bytes),neutral=text?buildRunNeutralV1(bytes.toString("utf8"),input.outDir,input.laneRoot,dependencies):undefined;
-   if(!text&&[input.outDir,...(input.laneRoot?[input.laneRoot]:[])].some(own=>bytes.includes(Buffer.from(own)))){refused=true;return;}
+   const bytes=readFileSync(path),text=isText(bytes),neutral=text?buildRunNeutralV1(bytes.toString("utf8"),input.outDir,input.laneRoot,dependencies,input.roots):undefined;
+   if(!text&&[input.outDir,...(input.laneRoot?[input.laneRoot]:[]),...checkoutPathsV1(input.roots)].some(own=>bytes.includes(Buffer.from(own)))){refused=true;return;}
    const template=neutral!==undefined&&neutral!==bytes.toString("utf8"),stored=template?Buffer.from(neutral!):bytes;
    outputs.push({path:name,sha256:putObject(root,stored),bytes:stored.length,executable:(stat.mode&0o111)!==0,template});
   }
  };
  walk(input.outDir);
  if(refused)return undefined;
- const neutral=(text:string)=>buildRunNeutralV1(text,input.outDir,input.laneRoot,dependencies);
+ const neutral=(text:string)=>buildRunNeutralV1(text,input.outDir,input.laneRoot,dependencies,input.roots);
  if(input.laneRoot&&[input.stdout,input.stderr].some(stream=>foreignLanePathV1(neutral(stream),input.laneRoot!)))return undefined;
  const entry:BuildEntryV1={version:1,key:input.key,...(input.retention===undefined?{}:{retention:input.retention}),package:input.package,facts:known.facts,environment:known.environment,outputs,stdout:input.stdout?putObject(root,neutral(input.stdout)):null,stderr:input.stderr?putObject(root,neutral(input.stderr)):null,createdMs:Date.now()};
  writeBuildRunV1(root,entry);
@@ -438,16 +439,21 @@ export function newestBuildRunV1(root:string,key:string):BuildEntryV1|undefined{
  return undefined;
 }
 
-/** 🧭️ The text of a build script run without the paths of the lane that ran it: the script's own OUT_DIR (which its `cargo:rustc-link-search` and generated sources name) becomes the output token, then the lane root becomes the lane token, so a replay in any lane names that lane's own OUT_DIR and never the directory of a lane that a collector may remove. Neutralizing the lane root alone is not enough: it is only the lane when the caller names the lane, and a build driver names its run directory. */
-export function buildRunNeutralV1(text:string,outDir:string,laneRoot:string|undefined,dependencies:readonly (readonly [string,string])[]=[]):string{
+/** 🚧️ The directories of the checkouts among `roots` (the unit's working directory and the workspace) in every spelling: the places an opaque binary output of a build script must never name, because its bytes cannot be made portable. */
+export function checkoutPathsV1(roots:readonly PortableRootV1[]|undefined):readonly string[]{
+ return(roots??[]).filter(root=>root.token===FLEET_POLICY_V1.tokens.cwd||root.token===FLEET_POLICY_V1.tokens.workspace).map(root=>root.path);
+}
+
+/** 🧭️ The text of a build script run without the paths of the lane that ran it: the script's own OUT_DIR (which its `cargo:rustc-link-search` and generated sources name) becomes the output token, then the lane root becomes the lane token, then every checkout root of `roots` its token, so a replay in any lane names that lane's own OUT_DIR and never the directory of a lane that a collector may remove. Neutralizing the lane root alone is not enough: it is only the lane when the caller names the lane, and a build driver names its run directory. */
+export function buildRunNeutralV1(text:string,outDir:string,laneRoot:string|undefined,dependencies:readonly (readonly [string,string])[]=[],roots?:readonly PortableRootV1[]):string{
  let result=text.split(outDir).join(policy.key.outputToken);
  for(const [token,path] of dependencies)result=result.split(path).join(token);
- return laneNeutralV1(result,laneRoot);
+ return rootsNeutralV1(laneNeutralV1(result,laneRoot),roots);
 }
 
 /** ⏮️ The inverse of {@link buildRunNeutralV1} in the lane that replays the run. */
-export function buildRunRestoreV1(text:string,outDir:string,laneRoot:string|undefined,dependencies:readonly (readonly [string,string])[]=[]):string{
- let result=laneRestoreV1(text,laneRoot).split(policy.key.outputToken).join(outDir);
+export function buildRunRestoreV1(text:string,outDir:string,laneRoot:string|undefined,dependencies:readonly (readonly [string,string])[]=[],roots?:readonly PortableRootV1[]):string{
+ let result=rootsLocalV1(laneRestoreV1(text,laneRoot),roots).split(policy.key.outputToken).join(outDir);
  for(const [token,path] of dependencies)result=result.split(token).join(path);
  return result;
 }
@@ -459,19 +465,19 @@ export function foreignLanePathV1(neutralText:string,laneRoot:string):boolean{
 }
 
 /** ⏪️ Writes a cached run's OUT_DIR tree, and returns the streams to replay, as the script would have produced them; throws (the caller runs the script) when a recorded file is not in place afterwards. */
-export function restoreBuildRunV1(root:string,entry:BuildEntryV1,context:Readonly<{outDir:string;laneRoot:string|undefined;environment?:Readonly<Record<string,string|undefined>>}>):{stdout:string;stderr:string}{
+export function restoreBuildRunV1(root:string,entry:BuildEntryV1,context:Readonly<{outDir:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[]|undefined;environment?:Readonly<Record<string,string|undefined>>}>):{stdout:string;stderr:string}{
  ensure(context.outDir);const dependencies=buildDependencyPathsV1(context.environment??{});
  for(const row of entry.outputs){
   const destination=join(context.outDir,row.path),source=objectPath(row.sha256);ensure(dirname(destination));
-  if(row.template){const text=buildRunRestoreV1(readFileSync(source,"utf8"),context.outDir,context.laneRoot,dependencies);placeV1(destination,temporary=>writeFileSync(temporary,text));}else placeV1(destination,temporary=>{copyFileSync(source,temporary,constants.COPYFILE_FICLONE);chmodSync(temporary,0o644);});
+  if(row.template){const text=buildRunRestoreV1(readFileSync(source,"utf8"),context.outDir,context.laneRoot,dependencies,context.roots);placeV1(destination,temporary=>writeFileSync(temporary,text));}else placeV1(destination,temporary=>{copyFileSync(source,temporary,constants.COPYFILE_FICLONE);chmodSync(temporary,0o644);});
   if(row.executable)chmodSync(destination,0o755);
   touchCasObjectSyncV1(casRootV1(),row.sha256);
  }
- for(const row of entry.outputs)if(!lstatSync(join(context.outDir,row.path)).isFile())throw Error("Restored OUT_DIR file absent: "+row.path);
- const text=(sha:string|null)=>sha===null?"":buildRunRestoreV1(readObject(root,sha)?.toString("utf8")??"",context.outDir,context.laneRoot,dependencies);
- const streams={stdout:text(entry.stdout),stderr:text(entry.stderr)},foreign=context.laneRoot===undefined?undefined:[streams.stdout,streams.stderr].find(stream=>foreignLanePathV1(buildRunNeutralV1(stream,context.outDir,context.laneRoot,dependencies),context.laneRoot!)),missing=missingLinkSearchPathV1(streams.stdout);
- if(foreign!==undefined)throw Error("Replayed output names the directory of another lane");
- if(missing!==undefined)throw Error("Replayed link search path absent: "+missing);
+ for(const row of entry.outputs)if(!lstatSync(join(context.outDir,row.path)).isFile())throw refuseCachingV1("failed","cargo.restored-out-dir-file-absent",{path:String(row.path)});
+ const text=(sha:string|null)=>sha===null?"":buildRunRestoreV1(readObject(root,sha)?.toString("utf8")??"",context.outDir,context.laneRoot,dependencies,context.roots);
+ const streams={stdout:text(entry.stdout),stderr:text(entry.stderr)},foreign=context.laneRoot===undefined?undefined:[streams.stdout,streams.stderr].find(stream=>foreignLanePathV1(buildRunNeutralV1(stream,context.outDir,context.laneRoot,dependencies,context.roots),context.laneRoot!)),missing=missingLinkSearchPathV1(streams.stdout);
+ if(foreign!==undefined)throw refuseCachingV1("failed","cargo.replayed-output-names-the-directory-of-another");
+ if(missing!==undefined)throw refuseCachingV1("failed","cargo.replayed-link-search-path-absent",{missing:String(missing)});
  return streams;
 }
 

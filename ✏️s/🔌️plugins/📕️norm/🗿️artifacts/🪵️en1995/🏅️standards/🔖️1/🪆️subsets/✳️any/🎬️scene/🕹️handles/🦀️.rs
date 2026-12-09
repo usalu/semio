@@ -186,14 +186,7 @@ fn entity_handles(d: &En1995Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
         .filter_map(|mut handle| {
             let key = handle.writes.first()?.path.strip_prefix(&prefix)?.split(']').next()?.to_string();
             let home = homes.iter().find(|home| home.key == key && home.scale != 0.0)?;
-            for write in &mut handle.writes {
-                let (base, k) = home.stored(write.map.base, write.map.k);
-                write.path = home.path.clone();
-                write.map = Affine { base, k };
-                if let Some(unit) = home.unit() {
-                    write.unit = unit.into();
-                }
-            }
+            handle.writes.iter_mut().for_each(|write| entities::rehome_binding(write, home));
             Some(handle)
         })
         .collect()

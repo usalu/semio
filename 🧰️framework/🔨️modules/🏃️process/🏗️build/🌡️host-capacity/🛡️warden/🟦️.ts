@@ -2,11 +2,15 @@ import {createHash} from "node:crypto";
 import {validateJsonSchemaSubset} from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {UNIT_CEILING_POLICY_V1,runtimeCeilingOfCommandV1,type CompileBudgetKindV1,type CompileBudgetPolicyV1} from "../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {queuedRunV1} from "./🌊️pressure/🟦️.ts";
+import { refuseProcessV1 } from "../../../📖️texts/🟦️.ts";
 
 const MESSAGES=schema.definitions.Messages.const;
 
 /** 🎚️ The authored numbers of the host warden (schema `Policy`): the ladder lines, the per-tick maxima, the loop intervals and the file names of its directory. */
 export type HostWardenPolicyV1=Readonly<typeof schema.definitions.Policy.const>;
+/** 🧱️ Warden policy with the admission floor required by the memory safety law. */
+export type HostWardenMemoryPolicyV1=HostWardenPolicyV1&Readonly<{memoryLowAvailableBasisPoints:number}>;
 /** 🧩️ One kind of subject (schema `Kinds`): the pattern over the command line, the cost rank, the actions the warden may take, the cancel signal and the scope a signal reaches. */
 export type HostWardenKindV1=Readonly<{name:string;rank:number;pattern:string;actions:readonly("suspend"|"cancel")[];signal:"SIGKILL"|"SIGTERM";scope:"process"|"group"|"tree";capMegabytes?:number;capBasisPoints?:number;capCritical?:boolean;lastResort?:boolean;ceiling?:"unit";admission?:number;adopts?:boolean;standalone?:boolean;source?:string}>;
 /** 🗃️ The pattern tables classification reads: roots (repo-started by ancestry), identities (repo-owned by what the process is, whatever its ancestry), never (excluded whatever they hold) and the ordered kinds. */
@@ -17,12 +21,14 @@ export type HostWardenHostV1=Readonly<{totalMegabytes:number;availableMegabytes:
 export type HostWardenCeilingV1=Readonly<{unit:string;kind:CompileBudgetKindV1;megabytes:number;listed:boolean;measuredMegabytes?:number}>;
 /** 🧾️ One row of the process table (schema `ProcessRow`). */
 /** 🌲️ One process of the repository tree the warden published (schema `TreeRow`): the heaviest by CPU time, then memory, among the processes whose command line names a workspace root and everything below them; `megabytes` is what the kernel charges the process alone, `command` its first 240 characters. */
+/** 🧾️ One subject of the state: the heaviest managed process trees by footprint (schema `SubjectRow`). */
+export type HostWardenSubjectRowV1=Readonly<{pid:number;kind:string;owner?:string;elapsedSeconds:number;megabytes:number;cpuSeconds?:number}>;
 export type HostWardenTreeRowV1=Readonly<{pid:number;parent:number;elapsedSeconds:number;cpuSeconds?:number;megabytes:number;command:string}>;
 export type HostWardenRowV1=Readonly<{pid:number;parent:number;group:number;memoryKilobytes:number;nonresidentKilobytes?:number;stopped:boolean;elapsedSeconds:number;cpuSeconds?:number;start:string;command:string}>;
 /** 🎯️ One process the warden may act on (schema `Subject`): the decision reads the first ten fields, the effects the rest. */
-export type HostWardenSubjectV1=Readonly<{id:string;pid:number;kind:string;rank:number;elapsedSeconds:number;megabytes:number;nonresidentMegabytes?:number|null;stoppedFootprintMegabytes?:number;suspended:boolean;suspendedSeconds:number;canSuspend:boolean;canCancel:boolean;parent?:number;start?:string;owner?:string;scope?:"process"|"group"|"tree";signal?:"SIGKILL"|"SIGTERM";capMegabytes?:number;capBasisPoints?:number;capCritical?:boolean;lastResort?:boolean;keepsProgress?:boolean;admission?:number;unadmitted?:"claiming"|"refused";ceiling?:HostWardenCeilingV1;suspensions?:number;resumedSeconds?:number;grantMegabytes?:number;held?:boolean;infrastructure?:boolean;interactiveService?:boolean;service?:boolean;residentMegabytes?:number;growing?:boolean}>;
+export type HostWardenSubjectV1=Readonly<{id:string;pid:number;kind:string;rank:number;elapsedSeconds:number;megabytes:number;nonresidentMegabytes?:number|null;stoppedFootprintMegabytes?:number;suspended:boolean;suspendedSeconds:number;canSuspend:boolean;canCancel:boolean;parent?:number;start?:string;owner?:string;scope?:"process"|"group"|"tree";signal?:"SIGKILL"|"SIGTERM";capMegabytes?:number;capBasisPoints?:number;capCritical?:boolean;lastResort?:boolean;keepsProgress?:boolean;admission?:number;unadmitted?:"claiming"|"refused";ceiling?:HostWardenCeilingV1;suspensions?:number;resumedSeconds?:number;grantMegabytes?:number;label?:string;held?:boolean;infrastructure?:boolean;door?:boolean;pauseIneffective?:boolean;interactiveService?:boolean;service?:boolean;underService?:boolean;residentMegabytes?:number;growing?:boolean}>;
 /** 🎯️ What decided a level (schema `Trigger`): the available memory, the headroom, the swap in use, its share of a fixed swap, the compressed memory, the OS pressure (warn, critical), the swap-out rate or the growth of the swap. */
-export type HostWardenTriggerV1="available"|"headroom"|"swap-used"|"swap-share"|"compressed"|"pressure"|"critical"|"swap"|"swapping"|"cap"|"swap-free"|"grant"|"swap-growth";
+export type HostWardenTriggerV1="available"|"headroom"|"swap-used"|"swap-share"|"compressed"|"pressure"|"critical"|"swap"|"swapping"|"cap"|"swap-free"|"grant"|"swap-growth"|"compressed-ceiling"|"swap-ceiling"|"backing-ceiling"|"swap-churn"|"swap-exhausted";
 /** 🔭️ One consumer the warden does not own (schema `Other`): the topmost process of a tree outside every subject, with the resident megabytes and the process count of the whole tree. */
 export type HostWardenOtherV1=Readonly<{pid:number;megabytes:number;processes:number;command:string}>;
 /** 🔙️ What the previous tick left (schema `Previous`). */
@@ -32,11 +38,15 @@ export type HostWardenActionV1=Readonly<{action:"suspend"|"resume"|"cancel"|"rep
 /** ⚖️ The verdict of one tick (schema `Decision`). */
 export type HostWardenDecisionV1=Readonly<{level:"calm"|"guard"|"danger";calmTicks:number;swapMilliseconds:number;hold:boolean;trigger:HostWardenTriggerV1|null;guardMegabytes:number;dangerMegabytes:number;resumeMegabytes:number;swapRoomMegabytes:number|null;headroomMegabytes:number|null;headroomGuardMegabytes:number;headroomDangerMegabytes:number;actions:readonly HostWardenActionV1[]}>;
 /** 🔔️ One line of `alarms.jsonl` (schema `Alarm`). */
-export type HostWardenAlarmV1=Readonly<{version:1;atMs:number;observed:boolean;level:"calm"|"guard"|"danger";action:"suspend"|"resume"|"cancel"|"report";reason:"guard"|"danger"|"overdue"|"limit"|"calm"|"cap"|"ceiling"|"unadmitted";id:string;pid:number;kind:string;owner:string;megabytes:number;trigger?:HostWardenTriggerV1;capMegabytes?:number;ceiling?:HostWardenCeilingV1;grantMegabytes?:number;host:Readonly<{availableMegabytes:number;guardMegabytes:number;dangerMegabytes:number;swapOutMegabytesPerSecond:number|null;pressure:"normal"|"warn"|"critical";headroomMegabytes:number|null;headroomGuardMegabytes:number;headroomDangerMegabytes:number}>;text:Readonly<{en:string;de:string}>}>;
+/** 🧮️ The numbers a kill is audited against (schema `Ownership`): the compressed and the swapped megabytes, their sum (the denominator of the ownership rule), the megabytes of them our processes own (null when unknown) and that share in basis points (null when unknown or nothing is backed). */
+export type HostWardenOwnershipV1=Readonly<{compressedMegabytes:number;swapMegabytes:number;backingMegabytes:number;ownedMegabytes:number|null;ownedShareBasisPoints:number|null}>;
+export type HostWardenAlarmV1=Readonly<{version:1;atMs:number;observed:boolean;level:"calm"|"guard"|"danger";action:"suspend"|"resume"|"cancel"|"report";reason:"guard"|"danger"|"overdue"|"limit"|"calm"|"cap"|"ceiling"|"unadmitted";id:string;pid:number;kind:string;owner:string;megabytes:number;trigger?:HostWardenTriggerV1;capMegabytes?:number;ceiling?:HostWardenCeilingV1;grantMegabytes?:number;host:Readonly<{availableMegabytes:number;guardMegabytes:number;dangerMegabytes:number;swapOutMegabytesPerSecond:number|null;pressure:"normal"|"warn"|"critical";headroomMegabytes:number|null;headroomGuardMegabytes:number;headroomDangerMegabytes:number;ownership?:HostWardenOwnershipV1}>;text:Readonly<{en:string;de:string}>}>;
 /** 🗂️ The cancel record written before a cancel signal (schema `Cancel`). */
-export type HostWardenCancelV1=Readonly<{version:1;pid:number;start:string;kind:string;owner:string;command:string;megabytes:number;atMs:number;reason:"guard"|"danger"|"overdue"|"limit"|"calm"|"cap"|"ceiling"|"unadmitted";ancestors:readonly number[];buildScriptOutput?:string;capMegabytes?:number;ceiling?:HostWardenCeilingV1;grantMegabytes?:number}>;
+export type HostWardenCancelV1=Readonly<{version:1;pid:number;start:string;kind:string;owner:string;command:string;megabytes:number;atMs:number;reason:"guard"|"danger"|"overdue"|"limit"|"calm"|"cap"|"ceiling"|"unadmitted";ancestors:readonly number[];buildScriptOutput?:string;capMegabytes?:number;ceiling?:HostWardenCeilingV1;grantMegabytes?:number;incident?:Readonly<{phase:"intent";sample:HostWardenHostV1;grants:HostWardenIncidentGrantsV1;alarm:HostWardenAlarmV1;recheck?:Readonly<{sample:HostWardenHostV1;grants:HostWardenIncidentGrantsV1}>}>}>;
+/** 🧾️ Bounded grant facts at an intervention decision. */
+export type HostWardenIncidentGrantsV1=Readonly<{count:number;megabytes:number;omitted:number;relevant:readonly Readonly<{id:string;pid:number;reservedMegabytes:number;startMs?:number}>[]}>;
 /** 📋️ The state file of the running warden (schema `State`), written each tick: host numbers, level, subjects by kind, the suspended set, counters, the last alarms and the overhead of the loop. */
-export type HostWardenStateV1=Readonly<{version:1;atMs:number;pid:number;mode:"observe"|"enforce";code:string;host:HostWardenHostV1;level:"calm"|"guard"|"danger";hold:boolean;trigger?:HostWardenTriggerV1|null;others?:readonly HostWardenOtherV1[];foreign?:Readonly<{megabytes:number;processes:number;heavy:number}>;grants?:Readonly<{count:number;megabytes:number}>;guardMegabytes:number;dangerMegabytes:number;resumeMegabytes:number;swapRoomMegabytes:number|null;headroomMegabytes:number|null;headroomGuardMegabytes:number;headroomDangerMegabytes:number;subjects:Readonly<{count:number;megabytes:number;cpuSeconds?:number;byKind:Readonly<Record<string,Readonly<{count:number;megabytes:number}>>>}>;suspended:readonly Readonly<{id:string;pid:number;start:string;kind:string;sinceMs:number}>[];counters:Readonly<{suspended:number;resumed:number;cancelled:number;ticks:number}>;lastAlarms:readonly HostWardenAlarmV1[];tree?:readonly HostWardenTreeRowV1[];overhead:Readonly<{tickMillisecondsP50:number;tickMillisecondsP95:number;cpuBasisPoints:number;residentMegabytes:number}>}>;
+export type HostWardenStateV1=Readonly<{version:1;atMs:number;pid:number;mode:"observe"|"enforce";code:string;host:HostWardenHostV1;level:"calm"|"guard"|"danger";hold:boolean;trigger?:HostWardenTriggerV1|null;others?:readonly HostWardenOtherV1[];foreign?:Readonly<{megabytes:number;processes:number;heavy:number}>;grants?:Readonly<{count:number;megabytes:number}>;guardMegabytes:number;dangerMegabytes:number;resumeMegabytes:number;swapRoomMegabytes:number|null;headroomMegabytes:number|null;headroomGuardMegabytes:number;headroomDangerMegabytes:number;subjects:Readonly<{count:number;megabytes:number;cpuSeconds?:number;byKind:Readonly<Record<string,Readonly<{count:number;megabytes:number}>>>;top?:readonly HostWardenSubjectRowV1[]}>;suspended:readonly Readonly<{id:string;pid:number;start:string;kind:string;sinceMs:number}>[];flapped?:number;counters:Readonly<{suspended:number;resumed:number;cancelled:number;ticks:number}>;lastAlarms:readonly HostWardenAlarmV1[];daemons?:readonly Readonly<{pid:number;megabytes:number;name:string;restart?:"refused"}>[];tree?:readonly HostWardenTreeRowV1[];overhead:Readonly<{tickMillisecondsP50:number;tickMillisecondsP95:number;cpuBasisPoints:number;residentMegabytes:number}>}>;
 /** 🪞️ The memory record a worker mirrors to the group store (schema `Mirror`): the state of its warden as written, or the absent record. */
 export type HostWardenMirrorV1=HostWardenStateV1|Readonly<{version:1;atMs:number;absent:true}>;
 /** 🏷️ Names of the closed definitions a value can be required to match. */
@@ -44,7 +54,9 @@ export type HostWardenDefinitionV1="Host"|"ProcessRow"|"Subject"|"Previous"|"Act
 
 /** 🎚️ The authored policy of the warden, frozen. */
 export const HOST_WARDEN_POLICY_V1:HostWardenPolicyV1=Object.freeze({...schema.definitions.Policy.const});
-/** 🗃️ The authored pattern tables of the warden, frozen. */
+/** 🧱️ Bind the warden memory line to the validated host admission floor. */
+export function hostWardenMemoryPolicyV1(hostPolicy:Readonly<{memory:Readonly<{floorBasisPoints:number}>}>,policy:HostWardenPolicyV1=HOST_WARDEN_POLICY_V1):HostWardenMemoryPolicyV1{return Object.freeze({...policy,memoryLowAvailableBasisPoints:hostPolicy.memory.floorBasisPoints});}
+
 export const HOST_WARDEN_TABLES_V1:HostWardenTablesV1=Object.freeze({roots:Object.freeze([...schema.definitions.Roots.const]),identities:Object.freeze([...schema.definitions.Identities.const]),never:Object.freeze([...schema.definitions.Never.const]),services:Object.freeze([...schema.definitions.Services.const]),kinds:Object.freeze(schema.definitions.Kinds.const.map(kind=>Object.freeze({...kind,actions:Object.freeze([...kind.actions])}))) as readonly HostWardenKindV1[]});
 /** 🚪️ The program a warden is started from, as a path below the directory of its loop (schema `Entry`). */
 export const HOST_WARDEN_ENTRY_V1:string=schema.definitions.Entry.const;
@@ -62,7 +74,7 @@ export const HOST_WARDEN_TABLE_V1=schema.definitions.Table.const;
 /** 🛂️ Requires a value to match one closed definition of the warden schema. */
 export function requireHostWardenV1<T>(definition:HostWardenDefinitionV1,value:unknown):T{
  const errors=validateJsonSchemaSubset({definitions:schema.definitions,$ref:`#/definitions/${definition}`},value);
- if(errors.length)throw Error(`warden ${definition}: ${String(errors[0])}`);
+ if(errors.length)throw refuseProcessV1("failed","build.warden",{definition:String(definition),String:String(errors[0])});
  return value as T;
 }
 
@@ -255,11 +267,11 @@ const excess=(subject:HostWardenSubjectV1):number=>subject.grantMegabytes===unde
 /** 🪜️ The victim tier of a subject, the lowest goes first: 0 without a claim (ungranted or unadmitted, nobody booked its memory), 1 above its grant (the owner booked less than it uses), 2 within its grant (the owner booked what it uses). */
 const tier=(subject:HostWardenSubjectV1):0|1|2=>subject.grantMegabytes===undefined?0:sheltered(subject)?2:1;
 
-/** 🎯️ The order the danger cancel takes its victims, the first is cancelled first: a last-resort subject (the stage that owns a whole build tree: its own cancel frees next to nothing and costs the whole stage with a bare SIGTERM, while its workers are cancelled and requeued by their owner) after everything else, then the {@link tier} (ungranted, then above the grant by the largest {@link excess} first, then within the grant), then the memory the end really frees, largest first (the footprint the kernel charges the whole tree, compressed memory and linkers included: a declared final link or a subject above its grant gets no preference, the panel of the OS costs more than a retry), then a suspended one before a running one (it keeps its compressed memory), then the cheapest to lose ({@link order}). */
-const dearer=(left:HostWardenSubjectV1,right:HostWardenSubjectV1):number=>Number(left.lastResort===true)-Number(right.lastResort===true)||tier(left)-tier(right)||excess(right)-excess(left)||right.megabytes-left.megabytes||Number(right.suspended)-Number(left.suspended)||order(left,right);
+/** 🎯️ The order the danger cancel takes its victims, the first is cancelled first: a last-resort subject (the stage that owns a whole build tree: its own cancel frees next to nothing and costs the whole stage with a bare SIGTERM, while its workers are cancelled and requeued by their owner) after everything else, then the {@link tier} (ungranted, then above the grant by the largest {@link excess} first, then within the grant), then a subject that is not build-critical before one that is (the slice worker or compile unit holds the sunk progress of the build; the law of 2026-12-06: a granted slice worker was ended eight times within its grant while younger and non-critical work ran), then the memory the end really frees, largest first, except that while the victims of the leading class (same last-resort flag, tier and build-criticality, never above a grant) include some whose end alone covers what is still missing, the cheapest to redo of those goes first ({@link order}: the newest unit before a fifty minute compile; at spare -706 MB the largest-first order ended the oldest and most expensive work although a younger unit freed enough), then a suspended one before a running one, then the cheapest to lose ({@link order}). */
+const dearer=(left:HostWardenSubjectV1,right:HostWardenSubjectV1):number=>Number(left.lastResort===true)-Number(right.lastResort===true)||tier(left)-tier(right)||excess(right)-excess(left)||Number(left.capCritical===true)-Number(right.capCritical===true)||right.megabytes-left.megabytes||Number(right.suspended)-Number(left.suspended)||order(left,right);
 const clamp=(value:number,low:number,high:number):number=>Math.min(high,Math.max(low,value));
 
-/** 🌊️ How deep the swap and the compressed memory are (schema `Policy`): 2 at or above a danger line, 1 at or above a guard line, 0 below. The swap in use is read as a share of the physical memory and, when swap occupancy is known, also as a share of the existing swap plus the disk space available to grow it above the reserve; the compressed memory as a share of the physical memory. The swap that is still free (swap-free) counts only while the kernel can need it: the available memory is below the guard line (full depth) or the resume line (guard depth), or, when the swap volume cannot grow by one more swap file above the reserve, the OS pressure is at least warn or the swap-out rate reaches `swapActiveMegabytesPerSecond`: a full but idle swap (cold pages of idle applications) on a host with memory to spare, normal pressure and no swapping is calm. The compressed memory is judged by what is actionable: the whole of it when the kernel pressure is critical, else only the part our own processes hold (`compressedOwnedMegabytes`, the whole when unknown) and only while it grows by `compressedGrowthGuardMegabytesPerMinute` (`compressedGrowthMegabytesPerMinute`); a static size, or one an unowned process holds (an idle daemon), never reaches a line, because it does not compete for the memory until it is touched. The source is the first of swap-used, swap-share and compressed that reaches the depth.
+/** 🌊️ How deep the swap and the compressed memory are (schema `Policy`): 2 at or above a danger line, 1 at or above a guard line, 0 below. The swap in use is read as a share of the physical memory and, when swap occupancy is known, also as a share of the existing swap plus the disk space available to grow it above the reserve; the compressed memory as a share of the physical memory. The swap that is still free (swap-free) counts only while the kernel can need it: the available memory is below the guard line (full depth) or the resume line (guard depth), or, when the swap volume cannot grow by one more swap file above the reserve, the OS pressure is at least warn or the swap-out rate reaches `swapActiveMegabytesPerSecond`: a full but idle swap (cold pages of idle applications) on a host with memory to spare, normal pressure and no swapping is calm. The compressed memory is judged by what is actionable: the whole of it when the kernel pressure is critical, else only the part our own processes hold (`compressedOwnedMegabytes`, the whole when unknown) and only while it grows by `compressedGrowthGuardMegabytesPerMinute` (`compressedGrowthMegabytesPerMinute`); a static size, or one an unowned process holds (an idle daemon), never reaches a line, because it does not compete for the memory until it is touched. The swap in use counts only while the memory is short or moving now (critical pressure, available memory below the guard line, swap-out at `swapActiveMegabytesPerSecond`, growing compressed memory): a stale swap total the kernel keeps for idle pages never holds or ends work. The source is the first of swap-used, swap-share and compressed that reaches the depth.
  * @see ./🧬️schema/🔣️.json */
 export function swapDepthHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHostV1):Readonly<{depth:0|1|2;compressed:0|1|2;source:"swap-used"|"swap-share"|"compressed"|"swap-free"|null;compressedSource:"compressed"|"swap-free"|null}>{
  const total=host.totalMegabytes,used=host.swapUsedMegabytes,free=host.swapFreeMegabytes,compressed=host.compressedMegabytes;
@@ -272,9 +284,10 @@ export function swapDepthHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenH
  const freeDepth:0|1|2=rawFreeDepth===0?0:host.availableMegabytes<guardLine||(growth<file&&stressed)?rawFreeDepth:host.availableMegabytes<resumeLine?1:0;
  const grown=host.compressedGrowthMegabytesPerMinute!==undefined&&host.compressedGrowthMegabytesPerMinute!==null&&host.compressedGrowthMegabytesPerMinute>=policy.compressedGrowthGuardMegabytesPerMinute,counted=host.pressure==="critical"?compressed:grown?host.compressedOwnedMegabytes??compressed:null;
  const live=host.pressure!=="normal"||(host.swapOutMegabytesPerSecond!==null&&host.swapOutMegabytesPerSecond>=policy.swapActiveMegabytesPerSecond)||freeDepth>0||host.availableMegabytes<guardLine;
+ const moving=host.pressure==="critical"||host.availableMegabytes<guardLine||(host.swapOutMegabytesPerSecond!==null&&host.swapOutMegabytesPerSecond>=policy.swapActiveMegabytesPerSecond)||grown;
  const lines=[
-  ["swap-used",depthOf(used,total,policy.swapUsedGuardBasisPoints,policy.swapUsedDangerBasisPoints)],
-  ["swap-share",swapCapacity>0?depthOf(used,swapCapacity,policy.swapShareGuardBasisPoints,policy.swapShareDangerBasisPoints):0],
+  ["swap-used",moving?depthOf(used,total,policy.swapUsedGuardBasisPoints,policy.swapUsedDangerBasisPoints):0],
+  ["swap-share",moving&&swapCapacity>0?depthOf(used,swapCapacity,policy.swapShareGuardBasisPoints,policy.swapShareDangerBasisPoints):0],
   ["compressed",live?depthOf(counted,total,policy.compressedGuardBasisPoints,policy.compressedDangerBasisPoints):0],
   ["swap-free",freeDepth],
  ] as const,depth=Math.max(...lines.map(line=>line[1])) as 0|1|2,exhaustion=Math.max(lines[2][1],lines[3][1]) as 0|1|2;
@@ -322,7 +335,7 @@ export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHost
  const swapBusy=host.swapOutMegabytesPerSecond!==null&&host.swapOutMegabytesPerSecond>=policy.swapActiveMegabytesPerSecond,sustainedMilliseconds=policy.swapSustainedSeconds*1000,elapsedMilliseconds=host.intervalMilliseconds??policy.tightMilliseconds;
  const swapMilliseconds=clamp((previous.swapMilliseconds??0)+(swapBusy?elapsedMilliseconds:-elapsedMilliseconds),0,2*sustainedMilliseconds),swapWorked=swapMilliseconds>=sustainedMilliseconds;
  const room=headroomHostWardenV1(policy,host),headroom=room.headroomMegabytes,deep=swapDepthHostWardenV1(policy,host),pressure=host.pressure==="critical"?2:host.pressure==="warn"?1:0,growing=host.swapGrowthMegabytesPerMinute!==undefined&&host.swapGrowthMegabytesPerMinute!==null&&host.swapGrowthMegabytesPerMinute>=policy.swapGrowthGuardMegabytesPerMinute;
- const kills=(subject:HostWardenSubjectV1):boolean=>subject.canCancel&&subject.keepsProgress!==true&&subject.megabytes>=policy.victimMinimumMegabytes,critical=(subject:HostWardenSubjectV1):boolean=>subject.capCritical===true,canPause=(subject:HostWardenSubjectV1):boolean=>subject.canSuspend&&subject.canCancel,capOf=(subject:HostWardenSubjectV1):number=>subject.grantMegabytes===undefined?Math.min(subject.capMegabytes!,Math.floor(total*policy.capMaximumBasisPoints/10000),subject.capBasisPoints===undefined?Infinity:Math.floor(total*subject.capBasisPoints/10000)):Math.floor(total*policy.capMaximumBasisPoints/10000);
+ const kills=(subject:HostWardenSubjectV1):boolean=>subject.canCancel&&subject.keepsProgress!==true&&!queuedRunV1(subject)&&subject.megabytes>=policy.victimMinimumMegabytes,critical=(subject:HostWardenSubjectV1):boolean=>subject.capCritical===true,canPause=(subject:HostWardenSubjectV1):boolean=>subject.canSuspend&&subject.canCancel,capOf=(subject:HostWardenSubjectV1):number=>subject.grantMegabytes===undefined?Math.min(subject.capMegabytes!,Math.floor(total*policy.capMaximumBasisPoints/10000),subject.capBasisPoints===undefined?Infinity:Math.floor(total*subject.capBasisPoints/10000)):Math.floor(total*policy.capMaximumBasisPoints/10000);
  const exceeds=(subject:HostWardenSubjectV1):boolean=>subject.ceiling!==undefined&&subject.canCancel&&subject.megabytes>subject.ceiling.megabytes,over=(subject:HostWardenSubjectV1):boolean=>exceeds(subject)&&subject.grantMegabytes===undefined;
  const capCrossed=(subject:HostWardenSubjectV1):boolean=>subject.canCancel&&(over(subject)||subject.capMegabytes!==undefined&&critical(subject)&&subject.megabytes>capOf(subject));
  const spare=available>=resume&&(headroom===null||headroom>=room.headroomGuardMegabytes)&&deep.depth===0&&pressure===0&&!growing;
@@ -374,24 +387,28 @@ export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHost
   if(cancels>=policy.maximumCancelsPerTick)break;
   cancel(subject,"unadmitted");cancelled.push(subject);
  }
- for(const subject of overdue)if(stuck(subject)&&kills(subject)&&!recovered&&cancels<policy.maximumCancelsPerTick){cancel(subject,"limit");cancelled.push(subject);}
+ for(const subject of overdue)if(stuck(subject)&&kills(subject)&&mayCancel&&!recovered&&cancels<policy.maximumCancelsPerTick){cancel(subject,"limit");cancelled.push(subject);}
  const cured=(subject:HostWardenSubjectV1):boolean=>level!=="danger"&&pressure===0&&available>=subject.megabytes;
  for(const subject of overdue)if(!acted.has(subject.id)&&kills(subject)&&!cured(subject)&&(!sheltered(subject)||level==="danger"&&severe&&!spared)&&(pageIn(subject)>resumeRoom||level!=="calm"&&!quiet&&(!critical(subject)||severe))&&cancels<policy.maximumCancelsPerTick){cancel(subject,"overdue");cancelled.push(subject);}
  for(const subject of recovered?[...overdue].sort(resumeOrder):overdue)if(!acted.has(subject.id)&&(cured(subject)&&settled&&woken===0||mayWake(subject)&&(!quiet||quietReady||level==="calm")&&(!kills(subject)||level!=="calm"&&quiet||critical(subject)&&!severe||recovered)))wake(subject,"overdue");
- for(const subject of overdue.filter(stuck).sort(resumeOrder))if(!acted.has(subject.id)&&!kills(subject)&&woken===0)wake(subject,"overdue");
+ for(const subject of overdue.filter(stuck).sort(resumeOrder))if(!acted.has(subject.id)&&(!kills(subject)||!mayCancel)&&woken===0)wake(subject,"overdue");
  if(level==="danger"&&severe){
   const deficit=deficitOf();
   let freed=capped+cancelled.reduce((sum,subject)=>sum+subject.megabytes,0);
-  const workDone=subjects.every(candidate=>candidate.infrastructure===true||!candidate.canCancel||candidate.suspended||acted.has(candidate.id));
-  const candidates=subjects.filter(subject=>kills(subject)&&!acted.has(subject.id)&&subject.held!==true&&!(spared&&sheltered(subject))&&!(tier(subject)===2&&subject.suspended&&subject.suspendedSeconds<policy.pauseDeadlineSeconds)&&(subject.infrastructure!==true||workDone)).sort(dearer);
-  for(const subject of candidates){
+  const candidates=subjects.filter(subject=>kills(subject)&&!acted.has(subject.id)&&subject.held!==true&&!(spared&&sheltered(subject))&&!(tier(subject)===2&&subject.suspended&&subject.suspendedSeconds<policy.pauseDeadlineSeconds)&&subject.infrastructure!==true).sort(dearer);
+  const pool=[...candidates],deferred:HostWardenSubjectV1[]=[],negligible=Math.max(policy.victimMinimumMegabytes,Math.floor(deficit*policy.victimDeficitBasisPoints/10000));
+  while(pool.length>0){
    if(freed>=deficit||cancels>=policy.maximumCancelsPerTick)break;
+   const lead=pool[0]!,same=pool.filter(item=>Boolean(item.lastResort)===Boolean(lead.lastResort)&&tier(item)===tier(lead)&&Boolean(item.capCritical)===Boolean(lead.capCritical)),covering=tier(lead)===1?[]:same.filter(item=>item.megabytes>=deficit-freed).sort(order),subject=covering[0]??lead;
+   pool.splice(pool.indexOf(subject),1);
    if(tier(subject)===2&&!subject.suspended&&canPause(subject)&&!damped(subject)&&suspends<policy.maximumSuspendsPerTick){actions.push({action:"suspend",id:subject.id,reason:"danger"});acted.add(subject.id);suspends++;continue;}
+   if(policy.memoryForeignKinds.includes(subject.kind)||subject.megabytes<negligible){deferred.push(subject);continue;}
    cancel(subject,"danger");freed+=subject.megabytes;
   }
+  if(freed<deficit&&freed+deferred.reduce((sum,subject)=>sum+subject.megabytes,0)>=deficit)for(const subject of deferred){if(freed>=deficit||cancels>=policy.maximumCancelsPerTick)break;cancel(subject,"danger");freed+=subject.megabytes;}
  }
  if(level==="guard"&&(!quiet||crossed.length>0)){
-  const deficit=deficitOf(),floor=Math.max(policy.victimMinimumMegabytes,Math.floor(deficit*policy.victimDeficitBasisPoints/10000)),flapped:HostWardenSubjectV1[]=[],every=subjects.filter(subject=>!subject.suspended&&!(quiet&&critical(subject))&&(base!=="calm"||crossedIds.has(subject.id))).sort((left,right)=>Number(!crossedIds.has(left.id))-Number(!crossedIds.has(right.id))||Number(critical(left))-Number(critical(right))||Number(sheltered(left))-Number(sheltered(right))||Number(right.growing===true)-Number(left.growing===true)||order(left,right)),keep=Math.max(0,policy.keepRunning-Number(every.some(subject=>subject.interactiveService))),kept=new Set(!acute&&keep>0?every.filter(subject=>!grantOver(subject)&&!subject.interactiveService).slice(-keep).map(subject=>subject.id):[]);
+  const deficit=deficitOf(),floor=Math.max(policy.victimMinimumMegabytes,Math.floor(deficit*policy.victimDeficitBasisPoints/10000)),flapped:HostWardenSubjectV1[]=[],every=subjects.filter(subject=>!subject.suspended&&!(quiet&&critical(subject))&&!(spared&&sheltered(subject)&&!crossedIds.has(subject.id))&&(base!=="calm"||crossedIds.has(subject.id))).sort((left,right)=>Number(!crossedIds.has(left.id))-Number(!crossedIds.has(right.id))||Number(critical(left))-Number(critical(right))||Number(sheltered(left))-Number(sheltered(right))||Number(right.growing===true)-Number(left.growing===true)||order(left,right)),keep=Math.max(0,policy.keepRunning-Number(every.some(subject=>subject.interactiveService))),kept=new Set(!acute&&keep>0?every.filter(subject=>!grantOver(subject)&&!subject.interactiveService).slice(-keep).map(subject=>subject.id):[]);
   let covered=subjects.filter(subject=>subject.suspended&&!acted.has(subject.id)).reduce((sum,subject)=>sum+subject.megabytes,0);
   for(const subject of every.filter(candidate=>!acted.has(candidate.id))){
    if(covered>=deficit||suspends>=policy.maximumSuspendsPerTick)break;
@@ -422,14 +439,21 @@ export function formatHostWardenAlarmV1(language:"en"|"de",alarm:Pick<HostWarden
  return fill(texts.alarm,{action:texts.actions[alarm.action],kind:alarm.kind,pid:alarm.pid,owner:alarm.owner,megabytes:alarm.megabytes,reason:(alarm.reason==="ceiling"&&alarm.ceiling!==undefined?ceilingReason(language,alarm.ceiling,alarm.megabytes):alarm.reason==="cap"?fill(alarm.action==="report"?texts.reasons.capCrossed:texts.reasons.cap,{cap:alarm.capMegabytes??0,kind:alarm.kind}):alarm.reason==="guard"||alarm.reason==="danger"?texts.triggers[alarm.reason][(alarm.trigger??triggerHostWardenV1(alarm.reason,alarm.host)) as never]:texts.reasons[alarm.reason])+grantNote(language,alarm.megabytes,alarm.grantMegabytes),available:alarm.host.availableMegabytes,guard:alarm.host.guardMegabytes,danger:alarm.host.dangerMegabytes,swap:swap===null?texts.swapUnknown:fill(texts.swapRate,{rate:swap}),pressure:texts.pressures[alarm.host.pressure],headroom:alarm.host.headroomMegabytes===null?"":fill(texts.headroom,{headroom:alarm.host.headroomMegabytes,headroomGuard:alarm.host.headroomGuardMegabytes,headroomDanger:alarm.host.headroomDangerMegabytes}),observed:alarm.observed?texts.observed:""});
 }
 
+/** 🧮️ The ownership numbers of a host: owned nonresident memory over compressed plus swapped memory, the very quantity `compressedOwnedV1` and the managed share of the memory safety law compare with `memoryOwnedShareBasisPoints`.
+ * @see ../🧬️schema/🔣️.json (`Ownership`) */
+export function ownershipHostWardenV1(host:Pick<HostWardenHostV1,"compressedMegabytes"|"swapUsedMegabytes"|"compressedOwnedMegabytes">):HostWardenOwnershipV1{
+ const compressed=Math.round(host.compressedMegabytes??0),swap=Math.round(host.swapUsedMegabytes??0),backing=compressed+swap,owned=host.compressedOwnedMegabytes==null?null:Math.round(host.compressedOwnedMegabytes);
+ return Object.freeze({compressedMegabytes:compressed,swapMegabytes:swap,backingMegabytes:backing,ownedMegabytes:owned,ownedShareBasisPoints:owned===null||backing<=0?null:Math.round(owned*10000/backing)});
+}
+
 /** 🔔️ Builds the alarm of one action with its English and German text. */
 export function buildHostWardenAlarmV1(input:Readonly<{atMs:number;observed:boolean;level:HostWardenDecisionV1["level"];action:HostWardenActionV1;subject:Pick<HostWardenSubjectV1,"pid"|"kind"|"megabytes"|"owner"|"ceiling"|"grantMegabytes">;host:HostWardenHostV1;decision:Pick<HostWardenDecisionV1,"guardMegabytes"|"dangerMegabytes"|"headroomMegabytes"|"headroomGuardMegabytes"|"headroomDangerMegabytes">&Partial<Pick<HostWardenDecisionV1,"trigger">>}>):HostWardenAlarmV1{
- const base={action:input.action.action,reason:input.action.reason,pid:input.subject.pid,kind:input.subject.kind,owner:input.subject.owner??"",megabytes:input.subject.megabytes,observed:input.observed,...input.action.reason==="guard"||input.action.reason==="danger"?input.decision.trigger===null||input.decision.trigger===undefined?{}:{trigger:input.decision.trigger}:{},...input.action.capMegabytes===undefined?{}:{capMegabytes:input.action.capMegabytes},...input.subject.grantMegabytes===undefined||input.action.action!=="cancel"&&!(input.action.action==="suspend"&&input.subject.megabytes>input.subject.grantMegabytes)?{}:{grantMegabytes:input.subject.grantMegabytes},...input.action.reason==="ceiling"&&input.subject.ceiling!==undefined?{ceiling:input.subject.ceiling}:{},host:{availableMegabytes:input.host.availableMegabytes,guardMegabytes:input.decision.guardMegabytes,dangerMegabytes:input.decision.dangerMegabytes,swapOutMegabytesPerSecond:input.host.swapOutMegabytesPerSecond,pressure:input.host.pressure,headroomMegabytes:input.decision.headroomMegabytes,headroomGuardMegabytes:input.decision.headroomGuardMegabytes,headroomDangerMegabytes:input.decision.headroomDangerMegabytes}} as const;
+ const base={action:input.action.action,reason:input.action.reason,pid:input.subject.pid,kind:input.subject.kind,owner:input.subject.owner??"",megabytes:input.subject.megabytes,observed:input.observed,...input.action.reason==="guard"||input.action.reason==="danger"?input.decision.trigger===null||input.decision.trigger===undefined?{}:{trigger:input.decision.trigger}:{},...input.action.capMegabytes===undefined?{}:{capMegabytes:input.action.capMegabytes},...input.subject.grantMegabytes===undefined||input.action.action!=="cancel"&&!(input.action.action==="suspend"&&input.subject.megabytes>input.subject.grantMegabytes)?{}:{grantMegabytes:input.subject.grantMegabytes},...input.action.reason==="ceiling"&&input.subject.ceiling!==undefined?{ceiling:input.subject.ceiling}:{},host:{availableMegabytes:input.host.availableMegabytes,guardMegabytes:input.decision.guardMegabytes,dangerMegabytes:input.decision.dangerMegabytes,swapOutMegabytesPerSecond:input.host.swapOutMegabytesPerSecond,pressure:input.host.pressure,headroomMegabytes:input.decision.headroomMegabytes,headroomGuardMegabytes:input.decision.headroomGuardMegabytes,headroomDangerMegabytes:input.decision.headroomDangerMegabytes,ownership:ownershipHostWardenV1(input.host)}} as const;
  return Object.freeze({version:1,atMs:input.atMs,level:input.level,id:input.action.id,...base,text:{en:formatHostWardenAlarmV1("en",base),de:formatHostWardenAlarmV1("de",base)}});
 }
 
 /** 🗣️ A plain message of the catalogue in a language (`started`, `stopped`, `locked`, `left`, `observeOnly`). */
-export function formatHostWardenNoticeV1(language:"en"|"de",name:"started"|"stopped"|"locked"|"left"|"observeOnly",values:Readonly<Record<string,string|number>>={}):string{
+export function formatHostWardenNoticeV1(language:"en"|"de",name:"started"|"stopped"|"locked"|"left"|"pauseIneffective"|"observeOnly"|"hazard"|"helpless",values:Readonly<Record<string,string|number>>={}):string{
  return fill(MESSAGES[language][name],values);
 }
 
@@ -480,11 +504,11 @@ export function topWardenOthersV1(rows:readonly HostWardenRowV1[],subjects:reado
 }
 
 /** 🎟️ One live grant of the capacity gate: its process, reserved megabytes and, for a supplementary growth, the parent grant id. */
-export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;startMs?:number;parentId?:string;interactiveService?:boolean;serviceMegabytes?:number}>;
+export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;label?:string;startMs?:number;parentId?:string;interactiveService?:boolean;serviceMegabytes?:number}>;
 
-/** 🛟️ Gives every live grant that books memory a subject (a grant whose charge decayed to 0 MB, an idle holder that observed nothing for a long time, books nothing: its holder is no subject and never runs above its grant), so a grant is enforced whatever its process runs: a subject at the pid of a grant carries the sum of the reservations booked on it; a subject without a grant of its own below a granted process carries the reservation of its nearest granted ancestor, so a kind cap never cancels work its owner booked memory for (the whole tree stays bounded by the `granted` subject of that ancestor); a grant whose pid is no subject (a test runner, a shell, an editor job started by the owner) becomes the subject `granted` of its whole process tree (everything below the pid, including other subjects), which the danger cancel takes after every other candidate (`lastResort`). A supplementary growth linked to a live ancestor grant adds the ancestor reservation to the child and its own reservation to the parent tree; unrelated grants remain independent. A grant whose pid is not in the table, or whose start time (`startMs`, tolerance `startToleranceMilliseconds`) is another process, is ignored. Pure.
+/** 🛟️ Gives every live grant that books memory a subject (a grant whose charge decayed to 0 MB, an idle holder that observed nothing for a long time, books nothing: its holder is no subject and never runs above its grant), so a grant is enforced whatever its process runs: a subject at the pid of a grant carries the sum of the reservations booked on it; a subject without a grant of its own below a granted process carries the reservation of its nearest granted ancestor, so a kind cap never cancels work its owner booked memory for (the whole tree stays bounded by the `granted` subject of that ancestor); a grant whose pid is no subject (a test runner, a shell, an editor job started by the owner; never infrastructure: a process the `Never` or `Services` patterns name, such as the replica daemon, holds its grant and stays unsignalled) becomes the subject `granted` of its whole process tree (everything below the pid, including other subjects), which the danger cancel takes after every other candidate (`lastResort`). A supplementary growth linked to a live ancestor grant adds the ancestor reservation to the child and its own reservation to the parent tree; unrelated grants remain independent. A grant whose pid is not in the table, or whose start time (`startMs`, tolerance `startToleranceMilliseconds`) is another process, is ignored. Pure.
  * @see ./🧬️schema/🔣️.json (`grantOverMinimumMegabytes`, `grantOverBasisPoints`) */
-export function grantedWardenSubjectsV1(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],nowMs:number,startToleranceMilliseconds:number=5000,suspendedSince:ReadonlyMap<string,number>=new Map()):readonly HostWardenSubjectV1[]{
+export function grantedWardenSubjectsV1(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],nowMs:number,startToleranceMilliseconds:number=5000,suspendedSince:ReadonlyMap<string,number>=new Map(),tables:HostWardenTablesV1=HOST_WARDEN_TABLES_V1):readonly HostWardenSubjectV1[]{
  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),booked=new Map<number,number>();
  for(const grant of grants){
   const row=byPid.get(grant.pid);
@@ -502,8 +526,11 @@ export function grantedWardenSubjectsV1(rows:readonly HostWardenRowV1[],subjects
  const children=new Map<number,number[]>();for(const row of rows){const list=children.get(row.parent)??[];list.push(row.pid);children.set(row.parent,list);}
  const tree=(pid:number):number=>{let kilobytes=0;const seen=new Set<number>();for(const stack=[pid];stack.length>0;){const at=stack.pop()!;if(seen.has(at))continue;seen.add(at);const row=byPid.get(at);if(row===undefined)continue;kilobytes+=row.memoryKilobytes;stack.push(...children.get(at)??[]);}return Math.floor(kilobytes/1024);};
  const sheltering=(pid:number):number|undefined=>{const seen=new Set<number>();for(let at=byPid.get(pid)?.parent;at!==undefined&&!seen.has(at);at=byPid.get(at)?.parent){seen.add(at);const grant=booked.get(at);if(grant!==undefined)return grant;}return undefined;};
- const present=new Set(subjects.map(subject=>subject.pid)),carried=subjects.map(subject=>{if(subject.grantMegabytes!==undefined)return subject;const grantMegabytes=booked.get(subject.pid)??sheltering(subject.pid);return grantMegabytes===undefined?subject:{...subject,grantMegabytes};});
- const added=[...booked].filter(([pid])=>!present.has(pid)).sort((left,right)=>left[0]-right[0]).map(([pid,grantMegabytes])=>{const row=byPid.get(pid)!,id=wardenSubjectIdV1(pid,row.start),since=suspendedSince.get(id);return Object.freeze({id,pid,parent:row.parent,kind:"granted",rank:70,elapsedSeconds:row.elapsedSeconds,megabytes:tree(pid),suspended:row.stopped,suspendedSeconds:row.stopped&&since!==undefined?Math.max(0,Math.floor((nowMs-since)/1000)):0,canSuspend:true,canCancel:true,start:row.start,owner:wardenOwnerLabelV1(row.command),scope:"tree" as const,signal:"SIGTERM" as const,lastResort:true,keepsProgress:true,grantMegabytes});});
+ const labels=new Map<number,string>();for(const grant of valid)if(grant.label!==undefined&&!labels.has(grant.pid))labels.set(grant.pid,grant.label);
+ const labelOf=(pid:number):string|undefined=>{const seen=new Set<number>();for(let at:number|undefined=pid;at!==undefined&&!seen.has(at);at=byPid.get(at)?.parent){seen.add(at);const label=labels.get(at);if(label!==undefined)return label;}return undefined;};
+ const present=new Set(subjects.map(subject=>subject.pid)),carried=subjects.map(subject=>{const label=labelOf(subject.pid),named=label===undefined?subject:{...subject,label};if(named.grantMegabytes!==undefined)return named;const grantMegabytes=booked.get(subject.pid)??sheltering(subject.pid);return grantMegabytes===undefined?named:{...named,grantMegabytes};});
+ const infrastructure=(pid:number):boolean=>{const command=byPid.get(pid)?.command??"";return matches(tables.never,command)||matches(tables.services??[],command);};
+ const added=[...booked].filter(([pid])=>!present.has(pid)&&!infrastructure(pid)).sort((left,right)=>left[0]-right[0]).map(([pid,grantMegabytes])=>{const row=byPid.get(pid)!,id=wardenSubjectIdV1(pid,row.start),since=suspendedSince.get(id);return Object.freeze({id,pid,parent:row.parent,kind:"granted",rank:70,elapsedSeconds:row.elapsedSeconds,megabytes:tree(pid),suspended:row.stopped,suspendedSeconds:row.stopped&&since!==undefined?Math.max(0,Math.floor((nowMs-since)/1000)):0,canSuspend:true,canCancel:true,start:row.start,owner:wardenOwnerLabelV1(row.command),scope:"tree" as const,signal:"SIGTERM" as const,lastResort:true,keepsProgress:true,grantMegabytes,...labelOf(pid)===undefined?{}:{label:labelOf(pid)!}});});
  return Object.freeze([...carried,...added]);
 }
 
@@ -522,15 +549,15 @@ export function protectInteractiveWardenSubjectsV1(rows:readonly HostWardenRowV1
  return subjects.map(subject=>planWardenSignalsV1(rows,{pid:subject.pid,scope:subject.scope??"tree"},tables).some(pid=>protectedPids.has(pid))?{...subject,interactiveService:true}:subject);
 }
 
-/** 🔕️ Marks what the decision must know about the signal scope of every subject: `service` when the command line of a process the scope reaches, or of an ancestor of the subject (a service owns its children), matches `Services` (an MCP or stdio server: never suspended, never cancelled), and `residentMegabytes`, the footprint minus the nonresident part of the scope (what a suspension can free at most), where the table carries a nonresident part. Pure.
+/** 🔕️ Marks what the decision must know about the signal scope of every subject: `service` when the command line of a process the scope reaches, or of an ancestor of the subject (a service owns its children), matches `Services` (an MCP or stdio server: never suspended, never cancelled by the ladder), `underService` when only an ancestor matches (a build an agent started below its MCP server: the memory safety law ends it once it holds `memoryUnderServiceMinimumMegabytes`, the 2026-12-06 panic sat on 17 such builds that the ladder never touched and resumed at once), and `residentMegabytes`, the footprint minus the nonresident part of the scope (what a suspension can free at most), where the table carries a nonresident part. Pure.
  * @see ./🧬️schema/🔣️.json (`Services`, `victimDeficitBasisPoints`) */
 export function markWardenSubjectsV1(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],tables:HostWardenTablesV1=HOST_WARDEN_TABLES_V1):readonly HostWardenSubjectV1[]{
  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),services=tables.services??[];
  const ancestry=(pid:number):HostWardenRowV1[]=>{const found:HostWardenRowV1[]=[],seen=new Set<number>([pid]);for(let at=byPid.get(byPid.get(pid)?.parent??0);at!==undefined&&!seen.has(at.pid)&&found.length<256;at=byPid.get(at.parent)){seen.add(at.pid);found.push(at);}return found;};
  return subjects.map(subject=>{
   const members=planWardenSignalsV1(rows,{pid:subject.pid,scope:subject.scope??"tree"},tables).flatMap(pid=>byPid.get(pid)??[]),measured=members.some(row=>row.nonresidentKilobytes!==undefined);
-  const service=members.some(row=>matches(services,row.command))||ancestry(subject.pid).some(row=>matches(services,row.command));
-  return service||measured?{...subject,...service?{service:true}:{},...measured?{residentMegabytes:Math.floor(members.reduce((sum,row)=>sum+Math.max(0,row.memoryKilobytes-(row.nonresidentKilobytes??0)),0)/1024)}:{}}:subject;
+  const own=members.some(row=>matches(services,row.command)),inherited=!own&&ancestry(subject.pid).some(row=>matches(services,row.command)),service=own||inherited;
+  return service||measured?{...subject,...service?{service:true}:{},...inherited?{underService:true}:{},...measured?{residentMegabytes:Math.floor(members.reduce((sum,row)=>sum+Math.max(0,row.memoryKilobytes-(row.nonresidentKilobytes??0)),0)/1024)}:{}}:subject;
  });
 }
 
@@ -556,12 +583,12 @@ export function swapGrowthWardenV1(samples:readonly Readonly<{atMs:number;used:n
 /** 🛂️ The roots of heavy trees that run without a grant of the capacity gate: a subject of a kind with `admission` that has no process among its ancestors holding a live grant (`grants`, by pid) and no subject with `admission` among its ancestors (the tree is admitted, or refused, at its topmost heavy process), and that is not itself a grant holder, holds no grant below it (a service host whose worker holds the plan grant is admitted) and carries no sheltering grant (the loop passes the grants of the previous tick as well, one tick of grace for a grant file that is being rewritten). The loop claims a grant for them at the same queue and ends what the host cannot carry. Pure, sorted by pid.
  * A service (`service`, see `markWardenSubjectsV1`: the graph service, an MCP server) never needs a grant: it is never claimed for, refused or ended. A tree that waits at the gate is not running without a grant: a process of it (or the tree itself) that has a request in the queue of the gate (`waiting`, the pids of the pending requests other than the warden's own claims) is the way a grant is asked for, and ending it for the wait would end a resident service host whenever its worker queues behind the peers for longer than the claim time, again and again, so no read could ever finish.
  * @see ./🧬️schema/🔣️.json (`unadmittedClaimSeconds`), ./🧪️tests/🛡️grant-covers-life/🟦️.ts */
-export function unadmittedWardenRootsV1(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],grants:readonly Pick<HostWardenGrantV1,"pid">[],waiting:readonly Pick<HostWardenGrantV1,"pid">[]=[]):readonly HostWardenSubjectV1[]{
- const byPid=new Map(rows.map(row=>[row.pid,row] as const)),granted=new Set(grants.map(grant=>grant.pid)),waits=new Set(waiting.map(entry=>entry.pid)),heavy=new Set(subjects.filter(subject=>subject.admission!==undefined).map(subject=>subject.pid)),children=new Map<number,number[]>();
+export function unadmittedWardenRootsV1(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],grants:readonly Pick<HostWardenGrantV1,"pid">[],waiting:readonly Pick<HostWardenGrantV1,"pid">[]|undefined,lightDoors:readonly string[]):readonly HostWardenSubjectV1[]{
+ const byPid=new Map(rows.map(row=>[row.pid,row] as const)),granted=new Set(grants.map(grant=>grant.pid)),waits=new Set((waiting??[]).map(entry=>entry.pid)),heavy=new Set(subjects.filter(subject=>subject.admission!==undefined).map(subject=>subject.pid)),children=new Map<number,number[]>();
  for(const row of rows){const list=children.get(row.parent)??[];list.push(row.pid);children.set(row.parent,list);}
  const reaches=(pid:number,pids:ReadonlySet<number>):boolean=>{const seen=new Set<number>([pid]);for(const stack=[...children.get(pid)??[]];stack.length>0&&seen.size<4096;){const at=stack.pop()!;if(seen.has(at))continue;seen.add(at);if(pids.has(at))return true;stack.push(...children.get(at)??[]);}return false;};
  return subjects.filter(subject=>{
-  if(subject.admission===undefined||subject.service===true||granted.has(subject.pid)||waits.has(subject.pid)||subject.grantMegabytes!==undefined||reaches(subject.pid,granted)||reaches(subject.pid,waits))return false;
+  if(subject.admission===undefined||subject.service===true||lightDoors.some(pattern=>new RegExp(pattern).test(byPid.get(subject.pid)?.command??""))||granted.has(subject.pid)||waits.has(subject.pid)||subject.grantMegabytes!==undefined||reaches(subject.pid,granted)||reaches(subject.pid,waits))return false;
   const seen=new Set<number>([subject.pid]);
   for(let at=byPid.get(subject.parent??byPid.get(subject.pid)?.parent??0);at!==undefined&&!seen.has(at.pid)&&at.pid>1&&seen.size<256;at=byPid.get(at.parent)){
    if(granted.has(at.pid)||waits.has(at.pid)||heavy.has(at.pid))return false;
@@ -569,6 +596,13 @@ export function unadmittedWardenRootsV1(rows:readonly HostWardenRowV1[],subjects
   }
   return true;
  }).sort((left,right)=>left.pid-right.pid);
+}
+
+/** 🌱️ The additional claims a running tree needs because it grew beyond what its grants book: a subject with a booked grant (`grantMegabytes`) that holds at least `claimGrowthMinimumMegabytes` and `claimGrowthMarginBasisPoints` more than that, and has no ancestor that is such a subject itself (the claim of the topmost grower covers the tree), gets one claim for the difference plus `claimGrowthHeadroomBasisPoints` of what it holds, rounded up to `claimGrowthStepMegabytes`. A claim that the gate cannot carry leaves the subject above its grant, where the victim tiers rank it first, so growth is held in the queue of the gate and is never silently outgrown. Pure, sorted by pid.
+ * @see ./🧬️schema/🔣️.json (`claimGrowthMinimumMegabytes`), ./🧪️tests/🌱️claim-growth/🟦️.ts */
+export function claimGrowthWardenV1(policy:HostWardenPolicyV1,rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[]):readonly Readonly<{subject:HostWardenSubjectV1;megabytes:number}>[]{
+ const over=subjects.filter(subject=>subject.grantMegabytes!==undefined&&subject.canCancel&&!subject.suspended&&subject.megabytes-subject.grantMegabytes>=policy.claimGrowthMinimumMegabytes&&subject.megabytes*10000>subject.grantMegabytes*(10000+policy.claimGrowthMarginBasisPoints)),pids=new Set(over.map(subject=>subject.pid)),byPid=new Map(rows.map(row=>[row.pid,row] as const));
+ return over.filter(subject=>{const seen=new Set<number>([subject.pid]);for(let at=byPid.get(byPid.get(subject.pid)?.parent??0);at!==undefined&&at.pid>1&&!seen.has(at.pid)&&seen.size<256;at=byPid.get(at.parent)){if(pids.has(at.pid))return false;seen.add(at.pid);}return true;}).sort((left,right)=>left.pid-right.pid).map(subject=>({subject,megabytes:Math.ceil((subject.megabytes-subject.grantMegabytes!+Math.ceil(subject.megabytes*policy.claimGrowthHeadroomBasisPoints/10000))/policy.claimGrowthStepMegabytes)*policy.claimGrowthStepMegabytes}));
 }
 
 /** 🌐️ What every process outside the subjects holds, whoever started it (the desktop app and its git, browsers, editors, shells): the memory the kernel charges them (the footprint where it could be read, the resident set otherwise) as the sum, their count and how many of them hold at least `heavyMegabytes` on their own. The memory of the pids in `exclude` (the warden and the process of its tests) and the init process are left out. Admission counts the sum against the floor; the warden does not end while a heavy one runs. Pure.
@@ -591,6 +625,12 @@ export function hostWardenHoldsV1(policy:HostWardenPolicyV1,state:(Pick<HostWard
  return state!==null&&state.hold&&!fits&&nowMs-state.atMs<=policy.staleMilliseconds&&(needMegabytes>=policy.holdMinimumMegabytes||operation!==undefined&&(policy.holdOperations as readonly string[]).includes(operation));
 }
 
+/** 🛑️ How many subjects the fresh state of the warden holds: those suspended plus those it damps after flapping (`flapped`); 0 for no state, a stale state or an observing warden's calm state. Admission starts nothing new while it is above 0 (reason `warden-held`).
+ * @see ../📏️decision/🟦️.ts (`HostSampleV1.wardenHeldSubjects`) */
+export function hostWardenHeldSubjectsV1(policy:HostWardenPolicyV1,state:(Pick<HostWardenStateV1,"atMs"|"suspended">&Partial<Pick<HostWardenStateV1,"flapped">>)|null,nowMs:number):number{
+ return state===null||nowMs-state.atMs>policy.staleMilliseconds?0:state.suspended.length+(state.flapped??0);
+}
+
 /** 🧯️ Whether the warden sheds load right now: its fresh state holds and either the level is danger or it keeps subjects suspended. The repo scheduler starts nothing beside a running job while this is true, the same backpressure the capacity gate applies to every request, so a start is never suspended in the second it is admitted.
  * @see ./🧪️tests/🦺️victims-and-backpressure/🟦️.test.ts */
 export function hostWardenSheddingV1(policy:HostWardenPolicyV1,state:(Pick<HostWardenStateV1,"hold"|"atMs">&Partial<Pick<HostWardenStateV1,"level"|"suspended">>)|null,nowMs:number):boolean{
@@ -607,13 +647,16 @@ export function formatHostWardenHoldV1(language:"en"|"de",operation:string,state
  return fill(MESSAGES[language].held,{operation,level:MESSAGES[language].levels[state.level],trigger:triggerWord(language,state),available:state.host.availableMegabytes,swap:state.host.swapUsedMegabytes??"?",compressed:state.host.compressedMegabytes??"?"});
 }
 
-/** 📋️ The lines of the memory guard for a status command: the level, its trigger, the host numbers and the interventions so far, the last action in the language, the largest consumers the warden does not own; one line saying so where no fresh state exists. */
-export function formatHostWardenStatusV1(language:"en"|"de",state:HostWardenStateV1|null):readonly string[]{
+/** 📋️ The lines of the memory guard for a status command: the level, its trigger, the host numbers and the interventions so far, the last action in the language, the last cancel (the newest cancel alarm within `cancelStatusWindowMilliseconds`, which a later suspend or resume would otherwise hide), the largest consumers the warden does not own; one line saying so where no fresh state exists. */
+export function formatHostWardenStatusV1(language:"en"|"de",state:HostWardenStateV1|null,lastCancel?:Pick<HostWardenAlarmV1,"atMs"|"pid"|"text">,now:number=Date.now()):readonly string[]{
  const texts=MESSAGES[language];
- if(state===null)return[texts.statusAbsent];
+ const cancelLine=lastCancel===undefined?[]:[fill(texts.statusCancel,{seconds:Math.round((now-lastCancel.atMs)/1000),pid:lastCancel.pid,text:lastCancel.text[language]})];
+ if(state===null)return[texts.statusAbsent,...cancelLine];
  const lines=[fill(texts.status,{level:texts.levels[state.level],mode:state.mode,trigger:triggerWord(language,state),available:state.host.availableMegabytes,total:state.host.totalMegabytes,swap:state.host.swapUsedMegabytes??"?",compressed:state.host.compressedMegabytes??"?",pressure:texts.pressures[state.host.pressure],suspended:state.counters.suspended,resumed:state.counters.resumed,cancelled:state.counters.cancelled})];
  const last=state.lastAlarms.reduce<HostWardenAlarmV1|undefined>((newest,row)=>newest===undefined||row.atMs>=newest.atMs?row:newest,undefined);
  if(last!==undefined)lines.push(fill(texts.statusAlarm,{text:last.text[language]}));
+ lines.push(...cancelLine);
+ for(const daemon of state.daemons??[])if(daemon.restart==="refused")lines.push(fill(texts.statusDaemonRefused,{name:daemon.name,pid:daemon.pid,megabytes:daemon.megabytes}));
  if(state.others!==undefined&&state.others.length>0)lines.push(fill(texts.statusOthers,{others:state.others.map(row=>fill(texts.statusOther,{command:row.command,pid:row.pid,processes:row.processes,megabytes:row.megabytes})).join("; ")}));
  return lines;
 }
@@ -627,8 +670,34 @@ export function applyWardenClaimsV1(subjects:readonly HostWardenSubjectV1[],clai
   const claim=claims.get(subject.pid);
   if(claim===undefined||nowMs-claim.atMs>policy.claimMaximumMilliseconds)return subject;
   const granted=claim.grantMegabytes===undefined?{}:{grantMegabytes:claim.grantMegabytes};
-  const standing=claim.infrastructure===true?{infrastructure:true,lastResort:true,canSuspend:false}:{};
+  const standing=claim.infrastructure===true?{infrastructure:true,lastResort:true,canSuspend:false,canCancel:false}:{};
   return claim.stopped?{...subject,...granted,suspended:false,suspendedSeconds:0,canSuspend:false,held:true}:{...subject,...granted,...standing};
+ });
+}
+
+/** 🏷️ The key a pause that proved ineffective is remembered by: the kind and the owner of the subject (the role), never its pid, so the respawn of a worker under the same owner meets the backoff of the one that was paused.
+ * @see ./🧪️tests/🏷️pause-role-backoff/🟦️.test.ts */
+export const wardenPauseRoleKeyV1=(subject:Readonly<{kind:string;owner?:string}>):string=>subject.kind+"|"+(subject.owner??"");
+
+/** 📈️ The backoff of a role after its `strikes`-th ineffective pause in a row: the churn-proportional base doubled with every earlier strike, never above `pauseBackoffMaximumMilliseconds`, so a pause that keeps failing is tried ever more rarely instead of every few seconds; an effective pause resets the strikes. Pure.
+ * @see ./🧪️tests/🏷️pause-role-backoff/🟦️.test.ts */
+export const wardenPauseBackoffV1=(policy:HostWardenPolicyV1,baseMilliseconds:number,strikes:number):number=>Math.min(policy.pauseBackoffMaximumMilliseconds,baseMilliseconds*2**Math.max(0,strikes-1));
+
+/** 🧪️ Judges whether a pause relieved anything: after `pauseJudgeTicks` ticks the swap-out rate must have fallen to `pauseEffectiveBasisPoints` of the rate at the pause or less; an ineffective pause is ended and the subject is not paused again for a backoff proportional to the measured churn (`pauseBackoffMillisecondsPerMegabytePerSecond` per MB/s), so critical work keeps progress; pure.
+ * @see ./🧪️tests/⏸️pause-proof/🟦️.test.ts */
+export function judgeWardenPauseV1(policy:HostWardenPolicyV1,proof:Readonly<{churnAtPause:number;ticksSincePause:number}>,churnNow:number):Readonly<{verdict:"waiting"|"effective"|"ineffective";backoffMilliseconds:number}>{
+ if(proof.ticksSincePause<policy.pauseJudgeTicks)return{verdict:"waiting",backoffMilliseconds:0};
+ if(churnNow*10000<=proof.churnAtPause*policy.pauseEffectiveBasisPoints)return{verdict:"effective",backoffMilliseconds:0};
+ return{verdict:"ineffective",backoffMilliseconds:Math.ceil(churnNow*policy.pauseBackoffMillisecondsPerMegabytePerSecond)};
+}
+
+/** 🚪️ Marks the door roots (the repo command process a user or agent waits on): structurally, a command entry (`bun-eval` running a `<digest>.loader.js`) that carries a capacity grant, its own, a claimed or a booked one, is a door whoever spawned it, and argv with `--semio-role=door` marks the entries that carry none yet; such a subject is never cancelled whatever its grant, its age or the trigger, because ending it throws away the whole run; it may still be paused, and only its descendants (their own subjects) are ended, and only by the memory safety law under real exhaustion; pure, applied after the grants.
+ * @see ./🪓️memory-safety/🟦️.ts (`decideHostMemorySafetyV1`) */
+export function markWardenDoorsV1(subjects:readonly HostWardenSubjectV1[],rows:readonly HostWardenRowV1[]):readonly HostWardenSubjectV1[]{
+ const byPid=new Map(rows.map(row=>[row.pid,row] as const));
+ return subjects.map(subject=>{
+  const command=byPid.get(subject.pid)?.command??"";
+  return subject.kind==="bun-eval"&&subject.grantMegabytes!==undefined&&/[a-f0-9]{64}\.loader\.js(?:\s|$)/u.test(command)||command.includes("--semio-role=door")?{...subject,door:true,canCancel:false}:subject;
  });
 }
 

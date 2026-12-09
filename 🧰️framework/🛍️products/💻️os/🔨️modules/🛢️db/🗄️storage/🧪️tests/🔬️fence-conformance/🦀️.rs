@@ -23,13 +23,13 @@ async fn pages(bytes: &[u8]) -> DbIoPages {
 /// 🎯️ Where the laws run; serialised into the child process's environment.
 #[derive(Clone)]
 enum FenceTarget {
-    Sqlite { path: String },
+    Log { path: String },
     Postgres { url: String },
     Neo4j { uri: String, user: String, password: String },
 }
 
 enum FenceStorage {
-    Sqlite(db_storage_sqlite::SqliteStorage),
+    Log(db_storage_log::LogStorage),
     Postgres(db_storage_postgres::PostgresStorage),
     Neo4j(db_storage_neo4j::Neo4jStorage),
 }
@@ -37,7 +37,7 @@ enum FenceStorage {
 impl FenceStorage {
     pub async fn acquire(&self, document: &ArtifactId) -> Result<WalWriterPermit, DbError> {
         match self {
-            Self::Sqlite(storage) => storage.acquire_writer(document).await,
+            Self::Log(storage) => storage.acquire_writer(document).await,
             Self::Postgres(storage) => storage.acquire_writer(document).await,
             Self::Neo4j(storage) => storage.acquire_writer(document).await,
         }
@@ -45,7 +45,7 @@ impl FenceStorage {
 
     pub async fn create(&self, writer: &WalWriterPermit, index: u64) -> Result<(), DbError> {
         match self {
-            Self::Sqlite(storage) => storage.create_segment(writer, index).await,
+            Self::Log(storage) => storage.create_segment(writer, index).await,
             Self::Postgres(storage) => storage.create_segment(writer, index).await,
             Self::Neo4j(storage) => storage.create_segment(writer, index).await,
         }
@@ -54,7 +54,7 @@ impl FenceStorage {
     pub async fn append(&self, writer: &WalWriterPermit, index: u64, bytes: &[u8]) -> Result<u64, DbError> {
         let bytes = pages(bytes).await;
         match self {
-            Self::Sqlite(storage) => storage.append(writer, index, bytes).await,
+            Self::Log(storage) => storage.append(writer, index, bytes).await,
             Self::Postgres(storage) => storage.append(writer, index, bytes).await,
             Self::Neo4j(storage) => storage.append(writer, index, bytes).await,
         }
@@ -62,7 +62,7 @@ impl FenceStorage {
 
     pub async fn seal(&self, writer: &WalWriterPermit, index: u64) -> Result<(), DbError> {
         match self {
-            Self::Sqlite(storage) => storage.seal(writer, index).await,
+            Self::Log(storage) => storage.seal(writer, index).await,
             Self::Postgres(storage) => storage.seal(writer, index).await,
             Self::Neo4j(storage) => storage.seal(writer, index).await,
         }
@@ -70,7 +70,7 @@ impl FenceStorage {
 
     pub async fn delete(&self, writer: &WalWriterPermit, index: u64) -> Result<(), DbError> {
         match self {
-            Self::Sqlite(storage) => storage.delete_segment(writer, index).await,
+            Self::Log(storage) => storage.delete_segment(writer, index).await,
             Self::Postgres(storage) => storage.delete_segment(writer, index).await,
             Self::Neo4j(storage) => storage.delete_segment(writer, index).await,
         }
@@ -78,7 +78,7 @@ impl FenceStorage {
 
     pub async fn length(&self, document: &ArtifactId, index: u64) -> Result<u64, DbError> {
         match self {
-            Self::Sqlite(storage) => storage.segment_len(document, index).await,
+            Self::Log(storage) => storage.segment_len(document, index).await,
             Self::Postgres(storage) => storage.segment_len(document, index).await,
             Self::Neo4j(storage) => storage.segment_len(document, index).await,
         }
@@ -86,7 +86,7 @@ impl FenceStorage {
 
     pub async fn close(self) {
         match self {
-            Self::Sqlite(storage) => storage.close().await.unwrap(),
+            Self::Log(storage) => storage.close().await.unwrap(),
             Self::Postgres(storage) => storage.close().await.unwrap(),
             Self::Neo4j(storage) => storage.close().await.unwrap(),
         }
@@ -96,7 +96,7 @@ impl FenceStorage {
 impl FenceTarget {
     pub fn backend(&self) -> &'static str {
         match self {
-            Self::Sqlite { .. } => "sqlite",
+            Self::Log { .. } => "log",
             Self::Postgres { .. } => "postgres",
             Self::Neo4j { .. } => "neo4j",
         }
@@ -104,7 +104,7 @@ impl FenceTarget {
 
     fn encode(&self) -> String {
         match self {
-            Self::Sqlite { path } => format!("sqlite\n{path}"),
+            Self::Log { path } => format!("log\n{path}"),
             Self::Postgres { url } => format!("postgres\n{url}"),
             Self::Neo4j { uri, user, password } => format!("neo4j\n{uri}\n{user}\n{password}"),
         }
@@ -113,7 +113,7 @@ impl FenceTarget {
     fn decode(encoded: &str) -> Self {
         let parts: Vec<&str> = encoded.split('\n').collect();
         match parts[0] {
-            "sqlite" => Self::Sqlite { path: parts[1].to_string() },
+            "log" => Self::Log { path: parts[1].to_string() },
             "postgres" => Self::Postgres { url: parts[1].to_string() },
             "neo4j" => Self::Neo4j { uri: parts[1].to_string(), user: parts[2].to_string(), password: parts[3].to_string() },
             other => panic!("unknown fence target {other}"),
@@ -123,7 +123,7 @@ impl FenceTarget {
     pub async fn open(&self) -> FenceStorage {
         let pool = db_io_test_pool();
         match self {
-            Self::Sqlite { path } => FenceStorage::Sqlite(db_storage_sqlite::SqliteStorage::open(pool, std::path::Path::new(path)).await.unwrap()),
+            Self::Log { path } => FenceStorage::Log(db_storage_log::LogStorage::open(pool, std::path::Path::new(path)).await.unwrap()),
             Self::Postgres { url, .. } => FenceStorage::Postgres(db_storage_postgres::PostgresStorage::connect(pool, url).await.unwrap()),
             Self::Neo4j { uri, user, password } => FenceStorage::Neo4j(db_storage_neo4j::Neo4jStorage::connect(pool, uri, user, password).await.unwrap()),
         }
@@ -134,7 +134,7 @@ impl FenceTarget {
     /// database's sessions count.
     fn independent_holders(&self, document: &str) -> Option<u64> {
         match self {
-            Self::Sqlite { .. } => None,
+            Self::Log { .. } => None,
             Self::Postgres { .. } => {
                 let sql = "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid WHERE l.locktype = 'advisory' AND l.granted AND a.application_name = 'semio-wal-writer' AND a.datname = current_database()";
                 let _ = document;
@@ -150,7 +150,7 @@ impl FenceTarget {
     /// 🪓️ Takes ownership away from a live holder behind its back, through the server's own client.
     fn lose_ownership(&self, document: &str) {
         match self {
-            Self::Sqlite { .. } => panic!("a SQLite sidecar lock is only lost with its process"),
+            Self::Log { .. } => panic!("a log sidecar lock is only lost with its process"),
             Self::Postgres { .. } => {
                 let sql = "SELECT count(*) FROM (SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'semio-wal-writer' AND datname = current_database()) AS terminated";
                 assert_eq!(db_io_core::claimed_backend::client(sql), "1");
@@ -308,13 +308,13 @@ async fn run_fence_laws(target: FenceTarget, test: &str) {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn sqlite_wal_writer_fence_holds_every_shared_law() {
+async fn log_wal_writer_fence_holds_every_shared_law() {
     if fence_child().await {
         return;
     }
-    let root = scratch("sqlite-db");
-    let path = root.join("fence.sqlite3").to_string_lossy().into_owned();
-    run_fence_laws(FenceTarget::Sqlite { path }, "db_storage::writer::fence_conformance::sqlite_wal_writer_fence_holds_every_shared_law").await;
+    let root = scratch("log-db");
+    let path = root.join("fence.log").to_string_lossy().into_owned();
+    run_fence_laws(FenceTarget::Log { path }, "fence_conformance::log_wal_writer_fence_holds_every_shared_law").await;
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -325,7 +325,7 @@ async fn postgres_wal_writer_fence_holds_every_shared_law() {
         return;
     }
     let url = db_io_core::claimed_backend::env("OS_HUB_DATABASE_URL");
-    run_fence_laws(FenceTarget::Postgres { url }, "db_storage::writer::fence_conformance::postgres_wal_writer_fence_holds_every_shared_law").await;
+    run_fence_laws(FenceTarget::Postgres { url }, "fence_conformance::postgres_wal_writer_fence_holds_every_shared_law").await;
 }
 
 #[semio_framework_async_macros::async_test]
@@ -335,5 +335,5 @@ async fn neo4j_wal_writer_fence_holds_every_shared_law() {
         return;
     }
     let target = FenceTarget::Neo4j { uri: db_io_core::claimed_backend::env("OS_HUB_NEO4J_URI"), user: db_io_core::claimed_backend::env("OS_HUB_NEO4J_USER"), password: db_io_core::claimed_backend::env("OS_HUB_NEO4J_PASSWORD") };
-    run_fence_laws(target, "db_storage::writer::fence_conformance::neo4j_wal_writer_fence_holds_every_shared_law").await;
+    run_fence_laws(target, "fence_conformance::neo4j_wal_writer_fence_holds_every_shared_law").await;
 }

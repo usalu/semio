@@ -1,0 +1,70 @@
+{
+  "emojiFonts": {
+    "en": "✅️ Emoji font fallback configured.",
+    "de": "✅️ Emoji-Schriftersatz eingerichtet."
+  },
+  "emojiFontsFailed": {
+    "en": "⚠️  Emoji font fallback could not be configured.",
+    "de": "⚠️  Emoji-Schriftersatz konnte nicht eingerichtet werden."
+  },
+  "ownership": {
+    "en": "✅️ Fixed ownership for persisted volume mounts and submodules.",
+    "de": "✅️ Eigentümer der persistenten Volumes und Submodule korrigiert."
+  },
+  "claudeAuth": {
+    "en": "✅️ Normalized Claude Code auth storage.",
+    "de": "✅️ Claude-Code-Anmeldespeicher normalisiert."
+  },
+  "safeDirectories": {
+    "en": "✅️ Workspace and submodules are git safe.directory entries.",
+    "de": "✅️ Arbeitsbereich und Submodule sind git-safe.directory-Einträge."
+  },
+  "signingMissing": {
+    "en": "⚠️  SSH signing public key not found, skipping git SSH signing setup.",
+    "de": "⚠️  Öffentlicher SSH-Signaturschlüssel nicht gefunden, die SSH-Signatur für git wird übersprungen."
+  },
+  "signingConfigured": {
+    "en": "✅️ Configured SSH commit signing agent.",
+    "de": "✅️ SSH-Signatur-Agent für Commits eingerichtet."
+  },
+  "signingUnlock": {
+    "en": "⚠️  Unlock signing once per container session with: ssh-add {key}",
+    "de": "⚠️  Signatur einmal pro Container-Sitzung entsperren mit: ssh-add {key}"
+  },
+  "environmentReady": {
+    "en": "✅️ Environment ready.",
+    "de": "✅️ Umgebung bereit."
+  },
+  "displayReady": {
+    "en": "✅️ Headless display {display} is accepting connections.",
+    "de": "✅️ Headless-Anzeige {display} nimmt Verbindungen an."
+  },
+  "displayFailed": {
+    "en": "⚠️  Headless display {display} did not start.",
+    "de": "⚠️  Headless-Anzeige {display} wurde nicht gestartet."
+  },
+  "toolsSkipped": {
+    "en": "ℹ  Tool installation skipped.",
+    "de": "ℹ  Werkzeuginstallation übersprungen."
+  },
+  "attachComplete": {
+    "en": "✅️ Post-attach setup complete.",
+    "de": "✅️ Einrichtung nach dem Anhängen abgeschlossen."
+  },
+  "f3dUnsupported": {
+    "en": "⚠️  Skipping F3D install for unsupported architecture: {arch}",
+    "de": "⚠️  F3D-Installation für nicht unterstützte Architektur übersprungen: {arch}"
+  },
+  "f3dInstalled": {
+    "en": "F3D installed.",
+    "de": "F3D installiert."
+  },
+  "f3dFailed": {
+    "en": "⚠️  F3D install failed.",
+    "de": "⚠️  F3D-Installation fehlgeschlagen."
+  },
+  "attachError": {
+    "en": "⚠️  {reason}",
+    "de": "⚠️  {reason}"
+  }
+}

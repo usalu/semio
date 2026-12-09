@@ -1,0 +1,35 @@
+# Result capacity-f (causes #1, #2, #5, #6)
+
+## Fixed
+
+### #2 SIGKILL without exit file: cause not recorded
+Evidence: m12 `ready-log-workspace-stalled.txt`: the stage logged `SIGTERM received ... exits after 10 s`, then `SIGTERM did not end this process within 10 s`, then the supervisor wrote "the stage process 3750 is gone ... a SIGKILL from a person or a program, the system under memory pressure, or a restart". The supervisor had itself stopped the tree (`stopBy` was recorded in `running.json` before the signal); the wrapper died to the grace kill before writing the exit file. The old line always blamed an outside kill or memory pressure, and the result carried no `sender`/`stopBy`, so the census counted these self-stops as mystery SIGKILLs.
+Change: `readyVanishedLineV1` (exported, `.../🛰️sidecar/🚦️ready/🟦️.ts`) now names the recorded stop (supervisor pid, reason) in en/de when the supervisor stopped the tree, and only lists outside causes (SIGKILL, memory pressure, restart) when it sent no signal. The vanished-branch result now carries `sender:"supervisor"` and `stopBy`, so `ready-timings.json` attributes it.
+Test: new `.../🚦️ready/🧪️tests/🪦️vanished/🟦️.ts` (2 tests, pass). The existing "sent no signal" vanished test in `🪜️step-overdue` keeps its wording.
+
+### #5 nested graph-plan refused (grant too small)
+Evidence: m16 `service-failure-8326b343.txt` (12-07 21:21): graph-plan needs 2048 MB, enclosing grant holds 1689 MB, stack through `chargeParentGrantV1`. The shortfall extension (`🪆️nested-extension`, committed 12-02) already asks the machine to lend the 359 MB shortfall, but only waited 2000 ms; on a loaded 16 GB worker (load 60-80, 14 running) the machine never answers in 2 s, the extension falls back to the plain charge, and the plan is refused.
+Change: `nested-extension/🧬️schema/🔣️.json` `waitMilliseconds` 2000 -> 30000 (plan is then wholly nested-grant + lent shortfall; the parent is not waiting on itself because the lent request is a separate machine grant and ancestor deadlock detection `hostAncestorDeadlockV1` still refuses true self-waits). Test `🪆️nested-extension/🧪️tests` updated to pin 30000; `🧪️tests/🪆️nested` (4 tests, explicit waits) still pass.
+The other graph-plan refusal in the census (m15 12-08 02:41, "needs 5035 MB, host can give 1445 MB, 11663 MB held by other applications") is not a gate defect: foreign memory on the worker; correctly refused after 180 s.
+
+## Analysed, no code change (needs coordinator decision)
+
+### #1 "not enough free memory" waits: FIXED (coordinator decision)
+Evidence (m11 repo-mcp-stalled): `run` needs 3584 MB (= `operations.run` fixed 1536 + one `build` job 2048), spare 3380 MB, short by 204 MB for 905 s; the tasks shape carried no `minimumMegabytes`, so the decision's reduced-start rule (`shrinkable`) could never fire. On a 16 GB host (floor 3276 MB) 7-14 runs also piled up concurrently.
+Changes (schema first, then readers, policy values last; `repo fleet status` ran clean after the policy step):
+- Schema `🌡️host-capacity/🧬️schema/🔣️.json`: `Operation.minimumMegabytes` now documented for the `tasks` shape; new `Operation.slotMegabytes`; new reason `run-slots` (reason enum, closed reasons map, en/de texts).
+- Policy `🏗️build/🔣️policy.json`: `run`, `run-many`, `affected` get `minimumMegabytes: 2304` (the measured least one compiler job needs, same as `estimates.rebuildMinimumMegabytes`) and `slotMegabytes: 4096`. 2304 is 64% of the 3584 booking, so a 16 GB run starts with the 3380 MB that were free.
+- TS reader `📏️decision/🟦️.ts`: `HostOperationV1.slotMegabytes`, reason `run-slots`; `sizeHostRequestV1` emits `minimumMegabytes` for tasks operations only when it is below the one-job booking; new `hostRunSlotsV1` = `max(1, floor((total - floor) * budget / slotMegabytes))` (16 GB: 3, 8 GB: 1, 32 GB: 7, 64 GB: 15, derived from host memory, no host list); the decision loop refuses a further fresh run (not quiet/elastic/prerequisite/growth/rebuild) with `run-slots` while granted plus just-admitted runs reach the slots, so the first run of an empty class is always served.
+- Rust mirror: `📏️decision/🧭️run/policy.rs` (`request()` sets `minimum_megabytes` from the row when below the booking) and `📏️decision/🎫️queue/🦀️.rs` (same slot rule before the session cap, reason `run-slots`).
+Tests: new `🧪️tests/🎰️run-slots/` (TS + independent Python oracle `🐍️.py` + fixture; 4 tests PASS: slots equal the oracle, booking/minimum equal the oracle, a tight host admits "shrunk" at its minimum, slots cap and count granted runs); three new scenarios in `📏️decision/🧪️tests/native-cases.json` (slot cap, granted runs fill slots, reduced start) which the native-vs-TS parity test compares when `SEMIO_NATIVE_CAPACITY_EVALUATOR` is set (skipped here; the TS decision test file PASSES with them); Rust unit test `run_operations_carry_the_reduced_start_of_the_policy_and_only_below_their_booking` in `📏️decision/🧭️run/🧪️tests/🦀️.rs`.
+NOT VERIFIED: the Rust crates. `repo test-rust` failed with "Cargo runs only through the native repo binary" and `repo cargo` timed out for 10 min on "Waiting for the repo graph service (source.served)" (fleet infrastructure, not the code). The Rust edits are therefore uncompiled; please run `repo cargo --store=shared --configuration=prototype -- test -p semio-framework-capacity-run-request --lib` and the native evaluator parity (`SEMIO_NATIVE_CAPACITY_EVALUATOR`) when the graph service is healthy.
+Incident note: the policy edit briefly landed before the schema (`/operations/0/slotMegabytes is not allowed`, every `repo run` refused for that window). Schema and readers are in place now.
+
+### #6 grant format mismatch
+Evidence: all notices are `isolated instead of refused`: workers run sealed implementations of different revisions (reader 6 vs rows 7, `Protocol.grantFormat`=7 now), the row is counted at its declared size until its holder ends. This is informational, not a failure by itself; the schema (`GrantFormat`, `Protocol.grantFormat`) is already the single versioned definition shared by the TS and Rust readers/writers. The only harm is the conservative count above (feeds #1). Resolves itself once all workers promote the same revision; no legacy reader exists or was added.
+
+## Verification
+- `test_file` `.../🧪️tests/🪦️vanished/🟦️.ts`: 2 pass.
+- `test_file` `🪆️nested-extension/🧪️tests/🟦️.ts` + `🧪️tests/🪆️nested/🟦️.ts`: 1 + 4 pass.
+- Re-run of `🪜️step-overdue/🟦️.ts` after the wording change: 11 pass, 11 fail, identical on three runs. Every failing test is one that launches a stage wrapper (`running.json` never appears within 10 s: ENOENT in the vanished test, which cascades as "unhandled error between tests"); pure tests pass, and tests unrelated to the vanished line (overdue step, real process table) fail the same way. I could not baseline it against the unmodified file (no git state changes allowed), so treat it as an environment fault of detached-wrapper launch on loaded workers, not proven independent of my change; my own pure test `🪦️vanished` passes.
+- `run-slots` test, nested tests, `📏️decision/🧪️tests` TS: pass.

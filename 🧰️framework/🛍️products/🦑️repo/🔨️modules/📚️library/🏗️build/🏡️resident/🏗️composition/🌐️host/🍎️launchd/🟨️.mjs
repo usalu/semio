@@ -12,7 +12,7 @@ export const SERVICE_LABEL_PREFIX_V1="tech.semio.repo.service.";
 /** 🪵️ Names only a launchd output file independently proved by the inherited diagnostic descriptor. */
 export function verifiedLaunchdHostLogV1(runtime,environment,platform=process.platform,ports={stat:lstatSync,fstat:fstatSync}){
  const path=environment.SEMIO_SERVICE_LOG_PATH;
- if(platform!=="darwin"||environment.SEMIO_SERVICE_ROUTE!=="launchd"||typeof path!=="string"||!isAbsolute(path)||dirname(path)!==runtime.directory||!/^host-[a-f0-9]{12}\.log$/u.test(basename(path)))return runtime.log;
+ if(platform!=="darwin"||environment.SEMIO_SERVICE_ROUTE!=="launchd"||typeof path!=="string"||!isAbsolute(path)||dirname(path)!==dirname(runtime.log)||!/^host-[a-f0-9]{12}\.log$/u.test(basename(path)))return runtime.log;
  try{const named=ports.stat(path,{bigint:true});if(named.isFile())for(const fd of [4,2])try{const inherited=ports.fstat(fd,{bigint:true});if(inherited.isFile()&&named.dev===inherited.dev&&named.ino===inherited.ino)return path;}catch{}}catch{}return runtime.log;
 }
 
@@ -158,6 +158,7 @@ export function launchdBootGuardV1(route,{run,runtime,fallback,boundMilliseconds
     direct=fallback()??{alive:()=>false};return direct.alive?.()??true;
    }
    return listServiceJobsV1(run).some(job=>job.label===route.label&&job.pid!==undefined);
-  }
+  },
+  abandon:()=>{if(direct!==undefined)return direct.abandon?.();try{run("launchctl",["bootout",route.target]);}catch{}}
  };
 }

@@ -371,6 +371,7 @@ test("every group names its server and the protocol by which each worker platfor
  expect(()=>factsV1(smbFleet,"c3","linux")).toThrow("Windows workers required");
  expect(()=>mountPlanV1(smbFleet,"c3","macos")).toThrow("Windows workers required");
  expect(factsV1(smbFleet,"c3","windows")).toMatchObject({PROTOCOL:"smb",MOUNT_OPTIONS:"",NFS_SOURCE:unc("nfs.c3.example.test","/store-c"),SERVER_PLATFORM:"windows",SERVER_PROTOCOL:"smb",SERVER_DIRECTORY:"C:\\store-c",SERVER_CACHE_DIRECTORY:"C:\\semio-remote-cache"});
+ expect(Object.keys(factsV1(topology,"a1","linux"))).not.toContain("CACHE_INSTANCE");
  expect(factsV1(topology,"a1","linux")).toMatchObject({PROTOCOL:"nfs4",SERVER_PLATFORM:"linux",SERVER_NETWORK:"10.1.0.0/24",SERVER_DIRECTORY:"/srv/store-a",SERVER_CACHE_DIRECTORY:"/var/lib/semio-remote-cache"});
  expect(factsV1(topology,"c3","windows")).toMatchObject({PROTOCOL:"nfs3",SERVER_DIRECTORY:"C:\\store-c"});
 });
@@ -1051,11 +1052,11 @@ const linuxCommands=(extra:Record<string,{code:number;stdout:string}>={})=>(comm
 const fake=(files:Record<string,string>,commands:(command:string,args:readonly string[])=>{code:number;stdout:string},extra:Partial<PreflightProbesV1>={}):Partial<PreflightProbesV1>=>({
  read:async path=>files[path],run:async(command,args)=>commands(command,args),
  http:async()=>({status:200,body:'{"status":"ok"}',date:new Date(NOW).toUTCString()}),
- free:async()=>100*GIB,exists:async()=>true,resolved:async path=>path,write:async()=>{},now:()=>NOW,status:async()=>HEALTHY,git:async()=>"/usr/bin/git",guards:async()=>GUARDS,scripts:async()=>[],...extra
+ free:async()=>100*GIB,exists:async()=>true,list:async()=>["v1",".metadata_never_index","._v1"],resolved:async path=>path,write:async()=>{},now:()=>NOW,status:async()=>HEALTHY,git:async()=>"/usr/bin/git",guards:async()=>GUARDS,scripts:async()=>[],...extra
 });
 const preflight=(group:string,platform:FleetPlatformV1,probes:Partial<PreflightProbesV1>,extra:Record<string,unknown>={})=>preflightV1(topology,{platform,group,home:platform==="macos"?"/Users/test":"/home/test",uid:501,timeoutMilliseconds:1000,languages:["en"],signal:new AbortController().signal,progress:()=>{},probes,...extra});
 const statusOf=(report:Awaited<ReturnType<typeof preflight>>):Record<string,string>=>Object.fromEntries(report.checks.map(check=>[check.id,`${check.status}:${check.key}`]));
-const LINUX_OK={identity:"ok:identity.ok",mount:"ok:mount.ok",options:"ok:options.ok",write:"ok:write.ok",cache:"ok:cache.ok",clock:"ok:clock.ok",timesync:"ok:timesync.ok",limits:"ok:limits.ok","disk.worktree":"ok:disk.ok","native-build":"ok:native.ok",git:"ok:git.ok","guards.git":"ok:guards.git.ok","guards.exclude":"ok:guards.exclude.ok","guards.case":"ok:guards.case.ok","guards.tracked":"ok:guards.tracked.ok","guards.paths":"ok:guards.paths.ok","guards.symlinks":"ok:guards.symlinks.ok","guards.scripts":"ok:guards.scripts.ok","service.replica":"ok:service.ok","service.compact":"ok:compact.ok",access:"ok:access.ok",replica:"ok:replica.ok",watcher:"skip:watcher.skip",visibility:"skip:visibility.skip"};
+const LINUX_OK={identity:"ok:identity.ok",mount:"ok:mount.ok",options:"ok:options.ok",write:"ok:write.ok","store.stray":"ok:stray.ok",cache:"ok:cache.ok",clock:"ok:clock.ok",timesync:"ok:timesync.ok",limits:"ok:limits.ok","disk.worktree":"ok:disk.ok","native-build":"ok:native.ok",git:"ok:git.ok","guards.git":"ok:guards.git.ok","guards.exclude":"ok:guards.exclude.ok","guards.case":"ok:guards.case.ok","guards.tracked":"ok:guards.tracked.ok","guards.paths":"ok:guards.paths.ok","guards.symlinks":"ok:guards.symlinks.ok","guards.scripts":"ok:guards.scripts.ok","service.replica":"ok:service.ok","service.compact":"ok:compact.ok",access:"ok:access.ok",replica:"ok:replica.ok",watcher:"skip:watcher.skip",visibility:"skip:visibility.skip"};
 
 test("the preflight of a healthy Linux worker passes every check in the fixed order and says what it measured",async()=>{
  const report=await preflight("a1","linux",fake(linuxFiles(),linuxCommands()));
@@ -1067,7 +1068,7 @@ test("the preflight of a healthy Linux worker passes every check in the fixed or
  expect(report.text).toContain("ok   store mount: /mnt/semio-store is nfs4 from nfs.a1.example.test:/srv/store-a");
  expect(report.text).toContain("ok   mount options: the correctness options are in effect: hard,lookupcache=none,acregmin=1,acregmax=1,acdirmin=1,acdirmax=1");
  expect(report.text).toContain("ok   clock skew: this clock is -0.5 s from the clock of a1-server");
- expect(report.text).toContain("All 24 checks passed.");
+ expect(report.text).toContain("All 25 checks passed.");
 });
 
 test("the native build check is ok with the completion marker of the provisioning and a warning, never a failure, while the bootstrap is pending",async()=>{
@@ -1078,11 +1079,60 @@ test("the native build check is ok with the completion marker of the provisionin
  expect(statusOf(pending)).toEqual({...LINUX_OK,"native-build":"warn:native.pending"});
  expect(pending.text).toContain(`WARN native build: pending: the native bootstrap has not completed (${marker} is missing), so this machine syncs but cannot build yet; run the provisioning script again to retry it, the log is ${log}`);
  expect(pending.text).toContain("WARN Native Build: ausstehend: Der native Bootstrap ist nicht abgeschlossen");
- expect(pending.text).toContain("24 checks, 1 with warnings");
+ expect(pending.text).toContain("25 checks, 1 with warnings");
  const done=await preflight("a1","linux",fake(linuxFiles(),linuxCommands()));
  expect(done.text).toContain(`ok   native build: bootstrap complete (${marker})`);
  const windows=await preflight("c3","windows",fake({"C:\\semio\\.cache\\f\\machine.json":JSON.stringify({originId:"c3-m01",groupId:"c3"})},()=>({code:0,stdout:""}),{exists:async path=>!path.endsWith("native-bootstrap.done")}),{worktree:"C:\\semio"});
  expect(statusOf(windows)["native-build"]).toBe("warn:native.pending");
+});
+
+test("build directories and temporary files in the store root are a warning that names them and says to keep them on a local disk, metadata entries are not, an unreadable root is skipped",async()=>{
+ const run=(names:readonly string[]|null)=>preflight("a1","linux",fake(linuxFiles(),linuxCommands(),{list:async path=>path==="/mnt/semio-store"?names:null}),{languages:["en","de"]});
+ const clean=await run(["v1","lost+found",".nfs2044953514",".DS_Store"]);
+ expect(statusOf(clean)["store.stray"]).toBe("ok:stray.ok");
+ expect(clean.text).toContain("ok   store contents: /mnt/semio-store holds only the journal v1");
+ const dirty=await run(["v1","t$lane","t","copilot-play-74c74d48"]);
+ expect(dirty.ok).toBe(true);
+ expect(statusOf(dirty)["store.stray"]).toBe("warn:stray.found");
+ expect(dirty.text).toContain("WARN store contents: /mnt/semio-store holds 3 entries besides the journal v1 (copilot-play-74c74d48, t, t$lane)");
+ expect(dirty.text).toContain("keep them on a local disk and delete these entries");
+ expect(dirty.text).toContain("WARN Inhalt des Speichers: /mnt/semio-store enthält neben dem Journal v1 3 Einträge");
+ expect(statusOf(await run(null))["store.stray"]).toBe("skip:stray.skip");
+});
+
+test("a Windows worker judges its kernel posture from one host probe: stale updates, small crash dumps, sleep on AC power, recent bugchecks, old firmware and memory integrity off warn, an unreadable probe warns as unknown, and Linux has none of these checks",async()=>{
+ const day=86400000,asked:string[][]=[];
+ const run=(code:number,stdout:string)=>preflight("a1","windows",fake({"C:\\semio\\.cache\\f\\machine.json":JSON.stringify({originId:"a1-m01",groupId:"a1",storeRoot:"S:\\"})},(command,args)=>{if(command==="powershell.exe"&&args.some(arg=>arg.includes("Get-HotFix"))){asked.push([...args]);return {code,stdout};}return {code:127,stdout:""};}),{worktree:"C:\\semio",languages:["en","de"]});
+ const at=(days:number):string=>new Date(NOW-days*day).toISOString(),date=(days:number):string=>at(days).slice(0,10);
+ const host=(updated:number,crashDump:number,standby:number,firmware:number,isolation:boolean,bugchecks:readonly number[]):string=>JSON.stringify({updated:date(updated),crashDump,standbyAcSeconds:standby,hibernateAcSeconds:0,firmware:{version:"1804",date:date(firmware)},isolation,bugchecks:bugchecks.map(days=>({at:at(days).replace(/\.\d{3}Z$/u,"Z"),code:"0x0000000a"}))});
+ const ids=["updates","crashdump","sleep","bugchecks","firmware","isolation"],fresh=await run(0,`${host(10,7,0,100,true,[40])}\r\n`);
+ expect(asked.length).toBe(1);
+ expect(ids.map(id=>statusOf(fresh)[id])).toEqual(["ok:updates.ok","ok:crashdump.ok","ok:sleep.ok","ok:bugchecks.ok","ok:firmware.ok","ok:isolation.ok"]);
+ expect(fresh.text).toContain(`ok   Windows updates: the newest installed update is from ${date(10)} (10 days ago)`);
+ expect(fresh.text).toContain("ok   kernel crashes: no kernel crash in the last 30 days");
+ const worn=await run(0,host(389,3,600,2135,false,[0.5,2,4]));
+ expect(ids.map(id=>statusOf(worn)[id])).toEqual(["warn:updates.stale","warn:crashdump.small","warn:sleep.on","warn:bugchecks.found","warn:firmware.stale","warn:isolation.off"]);
+ expect(worn.text).toContain(`the newest installed update is from ${date(389)}, 389 days ago (more than 60): kernel bugs such as one in the network redirector that serves the store mount stay unfixed`);
+ expect(worn.text).toContain(`WARN kernel crashes: 3 kernel crashes in the last 30 days (${date(0.5)} 0x0000000A, ${date(2)} 0x0000000A, ${date(4)} 0x0000000A)`);
+ expect(worn.text).toContain("WARN crash dump capture: only small dumps are written (CrashDumpEnabled=3)");
+ expect(worn.text).toContain("WARN sleep on AC power: this worker sleeps after 10 min and hibernates after 0 min");
+ expect(worn.text).toContain(`WARN firmware: firmware 1804 is from ${date(2135)}, 2135 days ago (more than 730)`);
+ expect(worn.text).toContain("WARN Speicherintegrität: die Speicherintegrität ist aus");
+ const unreadable=await run(1,"");
+ expect(ids.map(id=>statusOf(unreadable)[id])).toEqual(["warn:updates.unknown","warn:crashdump.unknown","warn:sleep.unknown","warn:bugchecks.unknown","warn:firmware.unknown","warn:isolation.unknown"]);
+ const linux=statusOf(await preflight("a1","linux",fake(linuxFiles(),linuxCommands())));
+ for(const id of ids)expect(linux).not.toHaveProperty(id);
+});
+
+test("a Windows worker reads its NFS mount from the system mount.exe, never a POSIX mount earlier on PATH, and accepts the source that mount.exe shortens with a tilde",async()=>{
+ const source=factsV1(topology,"a1","windows")["NFS_SOURCE"]!,system=`${process.env.SystemRoot??"C:\\Windows"}\\System32\\mount.exe`,asked:string[]=[];
+ const listing=(shown:string)=>`\r\nLocal    Remote                                 Properties\r\n-------------------------------------------------------------------------------\r\nS:       ${shown} UID=501, GID=20\r\n                                                rsize=1048576, wsize=1048576\r\n                                                mount=hard, timeout=10.0\r\n`;
+ const run=(shown:string)=>preflight("a1","windows",fake({"C:\\semio\\.cache\\f\\machine.json":JSON.stringify({originId:"a1-m01",groupId:"a1",storeRoot:"S:\\"})},command=>{asked.push(command);return command===system?{code:0,stdout:listing(shown)}:command==="mount.exe"?{code:0,stdout:"S: on /s type nfs (binary,noacl,posix=0,user,noumount,auto)\n"}:{code:127,stdout:""};}),{worktree:"C:\\semio"}).then(statusOf);
+ expect((await run(`${source.slice(0,16)}~`))["mount"]).toBe("ok:mount.ok");
+ expect(asked).toContain(system);
+ expect(asked).not.toContain("mount.exe");
+ expect((await run(source.toUpperCase()))["mount"]).toBe("ok:mount.ok");
+ expect((await run("\\\\other.example.test\\store~"))["mount"]).toBe("fail:mount.source");
 });
 
 test("a missing git is a warning that says stage and commit state is not shared on this machine, in both languages",async()=>{
@@ -1338,10 +1388,10 @@ function variantSmb():unknown{const copy=structuredClone(fixture.topology) as an
 test("every finished check is reported as progress in every chosen language, a silent probe times out, and cancellation stops the rest",async()=>{
  const lines:string[]=[],both=await preflightV1(topology,{platform:"linux",group:"a1",home:"/home/test",timeoutMilliseconds:1000,languages:["en","de"],signal:new AbortController().signal,progress:line=>lines.push(line),probes:fake(linuxFiles(),linuxCommands())});
  expect(lines.length).toBe(both.checks.length*2);
- expect(lines.filter(line=>/^\[ ?\d+\/24\] ok   Speicher-Einbindung: /u.test(line)).length).toBe(1);
- expect(lines.filter(line=>/^\[ ?\d+\/24\] ok   store mount: /u.test(line)).length).toBe(1);
+ expect(lines.filter(line=>/^\[ ?\d+\/25\] ok   Speicher-Einbindung: /u.test(line)).length).toBe(1);
+ expect(lines.filter(line=>/^\[ ?\d+\/25\] ok   store mount: /u.test(line)).length).toBe(1);
  expect(both.text).toContain("Preflight von a1-m01 (Gruppe a1, Worker, linux)");
- expect(both.text).toContain("Alle 24 Prüfungen bestanden.");
+ expect(both.text).toContain("Alle 25 Prüfungen bestanden.");
  expect(both.text.split("\n\n").length).toBe(2);
  const silent=await preflightV1(topology,{platform:"linux",group:"a1",timeoutMilliseconds:100,languages:["en"],signal:new AbortController().signal,progress:()=>{},probes:fake(linuxFiles(),linuxCommands(),{write:()=>new Promise(()=>{})})});
  expect(statusOf(silent)["write"]).toBe("fail:check.error");
@@ -1357,20 +1407,20 @@ test("every finished check is reported as progress in every chosen language, a s
 });
 
 test("the preflight command takes its closed options, picks its languages, needs the asynchronous runner and exits 1 on a failure",async()=>{
- expect(parseTopologyArgumentsV1(["preflight","--group","a1","--timeout","2000","--lang","de","--worktree","/x","--store","/y"]).operation).toBe("preflight");
+ expect(parseTopologyArgumentsV1(["preflight","--group","a1","--timeout","2000","--language","de","--worktree","/x","--store","/y"]).operation).toBe("preflight");
  expect(()=>parseTopologyArgumentsV1(["preflight","--reachable"])).toThrow("Unknown option for preflight");
  expect(()=>runTopologyCommandV1(["preflight","--group","a1"],{topology:raw(fixture.topology),hosts:HOSTS})).toThrow("asynchronous");
  const context=(probes:Partial<PreflightProbesV1>,environment:Record<string,string>={})=>({platform:"linux",home:"/home/test",topology:raw(fixture.topology),hosts:HOSTS,signal:new AbortController().signal,progress:()=>{},environment,probes});
- const good=await runTopologyCommandAsyncV1(["preflight","--group","a1","--lang","de"],context(fake(linuxFiles(),linuxCommands())));
+ const good=await runTopologyCommandAsyncV1(["preflight","--group","a1","--language","de"],context(fake(linuxFiles(),linuxCommands())));
  expect(good.exitCode).toBe(0);
- expect(good.text).toContain("Alle 24 Prüfungen bestanden.");
- expect(good.text).not.toContain("All 24 checks passed.");
- const english=await runTopologyCommandAsyncV1(["preflight","--lang","en"],context(fake(linuxFiles(),linuxCommands())));
- expect(english.text).toContain("All 24 checks passed.");
- const bad=await runTopologyCommandAsyncV1(["preflight","--group","a1","--lang","en"],context(fake(linuxFiles({"/proc/self/mountinfo":""}),linuxCommands())));
+ expect(good.text).toContain("Alle 25 Prüfungen bestanden.");
+ expect(good.text).not.toContain("All 25 checks passed.");
+ const english=await runTopologyCommandAsyncV1(["preflight","--language","en"],context(fake(linuxFiles(),linuxCommands())));
+ expect(english.text).toContain("All 25 checks passed.");
+ const bad=await runTopologyCommandAsyncV1(["preflight","--group","a1","--language","en"],context(fake(linuxFiles({"/proc/self/mountinfo":""}),linuxCommands())));
  expect(bad.exitCode).toBe(1);
  expect(bad.text).toContain("fix the failures before the machine joins the fleet");
- await expect(runTopologyCommandAsyncV1(["preflight","--group","a1","--lang","fr"],context(fake(linuxFiles(),linuxCommands())))).rejects.toThrow("Unknown language: fr");
+ await expect(runTopologyCommandAsyncV1(["preflight","--group","a1","--language","fr"],context(fake(linuxFiles(),linuxCommands())))).rejects.toThrow("Unknown language: fr");
  await expect(runTopologyCommandAsyncV1(["preflight","--group","a1","--timeout","5"],context(fake(linuxFiles(),linuxCommands())))).rejects.toThrow("--timeout must be a whole number");
  expect(preflightLanguagesV1(undefined,{}).length).toBe(2);
  expect(preflightLanguagesV1("en",{})).toEqual(["en"]);

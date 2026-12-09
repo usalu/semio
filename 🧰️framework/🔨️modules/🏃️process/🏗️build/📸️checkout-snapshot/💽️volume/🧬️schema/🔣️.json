@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/build/checkout-snapshot/overlay-volume/v1",
+  "title": "Land overlay volume: one repo-owned image volume that carries the scratch overlays, so the churn of whole-tree clones writes no file system event log and no Spotlight index on the boot volume | Overlay-Volume: ein vom Repo besessenes Image-Volume für die Scratch-Overlays, damit der Wechsel ganzer Baumklone weder ein Dateisystem-Ereignisprotokoll noch einen Spotlight-Index auf dem Startvolume schreibt",
+  "definitions": {
+    "Text": {
+      "type": "object", "additionalProperties": false, "required": ["en", "de"],
+      "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}
+    },
+    "Marker": {
+      "type": "object", "additionalProperties": false, "required": ["path", "text"],
+      "properties": {
+        "path": {"description": "The marker file below the volume root, in POSIX form. | Die Markerdatei unterhalb der Volumewurzel, in POSIX-Form.", "type": "string", "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"},
+        "text": {"description": "The content of the marker file. | Der Inhalt der Markerdatei.", "type": "string"}
+      }
+    },
+    "Policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "platforms", "directory", "image", "lock", "volumeName", "maximumBytes", "identity", "bases", "mirror", "variable", "off", "markers", "wait", "texts"],
+      "properties": {
+        "version": {"const": 1},
+        "platforms": {"description": "The platforms that carry the volume; every other platform keeps its overlays where they are (Linux has no event log of this kind and clones by reflink, Windows needs no volume). | Die Plattformen mit Volume; jede andere behält ihre Overlays, wo sie sind.", "type": "array", "items": {"enum": ["darwin", "linux", "win32"]}, "uniqueItems": true},
+        "directory": {"description": "The mount point below the home folder, short so overlay paths stay below SUN_LEN. | Der Einhängepunkt unterhalb des Home-Ordners, kurz, damit Overlay-Pfade unter SUN_LEN bleiben.", "type": "string", "pattern": "^\\.[A-Za-z0-9_-]{1,8}$"},
+        "image": {"description": "The sparse image file below the home folder. | Die Sparse-Image-Datei unterhalb des Home-Ordners.", "type": "string", "pattern": "^\\.[A-Za-z0-9._-]{1,24}$"},
+        "lock": {"description": "The folder that serializes creation and mounting between processes. | Der Ordner, der Anlegen und Einhängen zwischen Prozessen serialisiert.", "type": "string", "pattern": "^\\.[A-Za-z0-9._-]{1,24}$"},
+        "volumeName": {"description": "The volume name. | Der Volumename.", "type": "string", "pattern": "^[A-Za-z0-9-]{1,27}$"},
+        "maximumBytes": {"description": "The size the sparse image may grow to; it takes only what its files use. | Die Größe, auf die das Sparse-Image wachsen darf; es belegt nur, was seine Dateien brauchen.", "type": "integer", "minimum": 8589934592},
+        "identity": {"description": "The marker file that names a mounted volume as the overlay volume. | Die Markerdatei, die ein eingehängtes Volume als Overlay-Volume ausweist.", "type": "string", "pattern": "^\\.[A-Za-z0-9._-]{1,32}$"},
+        "bases": {"description": "The folder below the mount point that holds the overlay bases, named `o` because the snapshot layer recognises a scratch overlay root as `<o or .l>/<4 hex>/<lane>`. | Der Ordner unterhalb des Einhängepunkts mit den Overlay-Basen, `o` genannt, weil die Snapshot-Schicht eine Scratch-Overlay-Wurzel als `<o oder .l>/<4 hex>/<Lane>` erkennt.", "const": "o"},
+        "mirror": {"description": "The stem of the mirror folders on the volume. | Der Stamm der Spiegelordner auf dem Volume.", "type": "string", "pattern": "^[a-z]-$"},
+        "variable": {"description": "The environment variable that switches the volume off for diagnosis. | Die Umgebungsvariable, die das Volume zur Diagnose abschaltet.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]{3,40}$"},
+        "off": {"description": "The value of the variable that switches the volume off. | Der Wert der Variable, der das Volume abschaltet.", "type": "string", "minLength": 1},
+        "markers": {"description": "The files at the volume root that tell the file system event daemon not to log the volume and Spotlight not to index it. | Die Dateien an der Volumewurzel, die dem Dateisystem-Ereignisdienst das Protokollieren und Spotlight das Indizieren des Volumes verbieten.", "type": "array", "minItems": 3, "items": {"$ref": "#/definitions/Marker"}},
+        "wait": {
+          "type": "object", "additionalProperties": false, "required": ["lockMilliseconds", "pollMilliseconds", "mirrorMilliseconds", "freshLockMilliseconds"],
+          "properties": {
+            "lockMilliseconds": {"type": "integer", "minimum": 1000},
+            "pollMilliseconds": {"type": "integer", "minimum": 10},
+            "mirrorMilliseconds": {"type": "integer", "minimum": 1000},
+            "freshLockMilliseconds": {"type": "integer", "minimum": 1000}
+          }
+        },
+        "texts": {
+          "type": "object", "additionalProperties": false, "required": ["unavailable", "busy"],
+          "properties": {"unavailable": {"$ref": "#/definitions/Text"}, "busy": {"$ref": "#/definitions/Text"}}
+        }
+      }
+    }
+  }
+}

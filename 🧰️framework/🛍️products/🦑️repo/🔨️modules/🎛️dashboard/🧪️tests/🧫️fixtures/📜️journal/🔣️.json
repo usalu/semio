@@ -1,0 +1,25 @@
+{
+  "projection": {
+    "events": [
+      { "kind": "series", "id": "busy", "count": 300, "statuses": ["running", "stopping"] },
+      { "kind": "changed", "id": "gone", "status": "exited", "startedMs": 5 },
+      { "kind": "removed", "id": "gone" }
+    ],
+    "torn": "{\"type\":\"session_changed\",\"sess"
+  },
+  "retention": {
+    "events": [
+      { "kind": "ended-series", "idPrefix": "s", "count": 200, "startedMsFrom": 1000, "endedMsFrom": 5000 }
+    ],
+    "retained": 128
+  },
+  "interruption": {
+    "events": [
+      { "kind": "changed", "id": "run", "status": "running", "startedMs": 1, "pid": 7 },
+      { "kind": "changed", "id": "stop", "status": "stopping", "startedMs": 1 },
+      { "kind": "changed", "id": "wait", "status": "pending", "startedMs": 1 },
+      { "kind": "changed", "id": "done", "status": "exited", "startedMs": 1, "code": 0, "endedMs": 9 }
+    ],
+    "daemonStartedMs": 12345
+  }
+}

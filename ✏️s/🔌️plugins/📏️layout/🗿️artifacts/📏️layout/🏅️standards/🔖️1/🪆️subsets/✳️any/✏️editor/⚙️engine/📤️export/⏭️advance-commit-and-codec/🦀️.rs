@@ -64,6 +64,11 @@ impl LayoutExportJob {
 }
 
 impl LayoutExportJob {
+    /// 🪪️ Whether the stepping context is the initiating operation turn this export job was born under.
+    pub fn is_stepped_by(&self, operation: semio_framework_job::OperationId, generation: semio_framework_job::Generation) -> bool {
+        (operation, generation) == self.source_identity
+    }
+
     /// 🔁️ Whether the sealed export is ready for its owner to take custody of the output queue before completion is lent.
     pub fn commit_ready(&self) -> bool {
         matches!(self.stage, ExportStage::Complete) && !self.slot.delivered

@@ -1,6 +1,12 @@
 {
   "request": { "version": 1, "id": "0123456789abcdef0123456789abcdef", "callerSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "platform": "darwin" },
   "evidence": { "version": 1, "mode": "release", "platform": "darwin", "binarySha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "receiptSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "indexSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" },
+  "collectionCases": [
+    { "id": "11111111111111111111111111111111", "kind": "owned", "retired": true },
+    { "id": "22222222222222222222222222222222", "kind": "held", "retired": false },
+    { "id": "33333333333333333333333333333333", "kind": "foreign", "retired": false },
+    { "id": "44444444444444444444444444444444", "kind": "mismatch", "retired": false }
+  ],
   "replyCases": [
     { "id": "same request", "requestDelta": {}, "evidenceDelta": {}, "validShape": true, "accepted": true },
     { "id": "earlier attempt", "requestDelta": { "id": "1123456789abcdef0123456789abcdef" }, "evidenceDelta": {}, "validShape": true, "accepted": false },

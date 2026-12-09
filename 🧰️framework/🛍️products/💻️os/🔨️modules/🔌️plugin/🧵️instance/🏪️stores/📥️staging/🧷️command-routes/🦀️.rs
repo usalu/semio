@@ -19,6 +19,11 @@ use semio_ui_contract::*;
 mod seed;
 pub use seed::AuthoringSeedWork;
 
+static AUTHORING_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// 🔢️ The next admission number of this process: two admissions of one actor within one clock reading still mint distinct seeds.
+fn next_authoring_sequence() -> u64 { AUTHORING_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }
+
 impl<A: ArtifactApp> InstanceStores<A> {
     pub fn advance_authoring_seed(&self, actor: &str, work: &mut Option<AuthoringSeedWork>, output: &mut Option<String>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if work.is_none() {
@@ -27,7 +32,7 @@ impl<A: ArtifactApp> InstanceStores<A> {
             if cx.should_yield() || cx.is_cancelled() || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes { return Ok(false); }
             let mut clock = self.store.clock_now();
             clock.tick(semio_framework_job::default_now_ms().unwrap_or(clock.physical_ms));
-            *work = Some(AuthoringSeedWork::new(actor, clock, cx));
+            *work = Some(AuthoringSeedWork::new(actor, clock, next_authoring_sequence(), cx));
             cx.consume_fuel(1);
             cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
             return Ok(false);
@@ -54,12 +59,12 @@ impl<A: ArtifactApp> InstanceStores<A> {
     }
 
     /// 🪪️ The identity every id one admitted command mints is scoped by ([`AppOperationContext::authoring_seed`]):
-    /// content-addressed with [`store::content_id`] over the admitting actor and this document store's hybrid
-    /// logical clock ticked for the admission — per author and moment, never a per-instance counter a fresh
-    /// session restarts.
+    /// content-addressed with [`store::content_id`] over the admitting actor, this document store's hybrid
+    /// logical clock ticked for the admission and the process admission sequence — per author, moment and admission, never a per-instance
+    /// counter a fresh session restarts.
     pub fn authoring_seed(&self, actor: &str) -> String {
         let mut clock = self.store.clock_now();
         clock.tick(semio_framework_job::default_now_ms().unwrap_or(clock.physical_ms));
-        store::content_id("authoring-seed", format!("{actor}\u{1f}{}:{}:{}", clock.actor, clock.physical_ms, clock.logical).as_bytes())
+        store::content_id("authoring-seed", format!("{actor}\u{1f}{}:{}:{}:{}", clock.actor, clock.physical_ms, clock.logical, next_authoring_sequence()).as_bytes())
     }
 }

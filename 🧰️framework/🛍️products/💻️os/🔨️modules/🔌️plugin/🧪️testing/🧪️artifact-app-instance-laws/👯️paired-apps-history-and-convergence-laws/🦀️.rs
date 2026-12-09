@@ -64,12 +64,26 @@ where
 /// `undo did not revert to the expected snapshot` (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
 /// A non-retained app admits no spawn job and
 /// [`super::settle_framework_reserved_admission`] hands the same result straight back.
+/// 🧭️ `undo` and `redo` are manifest commands; every other history verb (`commitCheckpoint`, `createAlternative`, `switchAlternative`, `checkoutCheckpoint`) is a framework action and is admitted as one.
 pub async fn settle_history_verb<A, M>(app: &mut VcsArtifactApp<A, M>, action: &str, receiver: u32, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)
 where
     A: ArtifactApp,
     M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
 {
     settle_history_verb_as(app, action, &meta("local"), receiver, mounted_policy, identity, cx).await
+}
+
+/// 🚫️ Like [`settle_history_verb`], but a verb the commit refuses (a typed fault such as `history.nothing-to-commit`) answers its fault code instead of panicking.
+pub async fn try_settle_history_verb<A, M>(app: &mut VcsArtifactApp<A, M>, action: &str, receiver: u32, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework::FaultCode>
+where
+    A: ArtifactApp,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+{
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "framework".into(), app_id: app.app.instance_id().await.to_string() }, command_id: action.into() };
+    let admitted = if matches!(action, "undo" | "redo") { dispatch_fixture_command(app, &address, None, None, &meta("local"), identity, cx, mounted_policy.close).await } else { dispatch_fixture_action(app, action, None, &meta("local"), identity, cx, mounted_policy.close).await }.unwrap_or_else(|fault| panic!("history command {action} admission: {fault:?}"));
+    semio_plugin_testing_laws::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx).await.map_err(|failure| failure.primary_fault().map(|fault| fault.code.clone()).unwrap_or_else(|| semio_framework::FaultCode::new("unknown")))?;
+    settle_registered_typed_operation(app, receiver, mounted_policy, identity, cx).await.unwrap_or_else(|fault| panic!("history command {action} publication: {fault:?}"));
+    Ok(())
 }
 
 /// 🌐️ Like [`settle_history_verb`], but the verb is dispatched under the caller's `ActionMeta`, so its `view_state` carries the caller's language.
@@ -79,7 +93,7 @@ where
     M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
 {
     let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "framework".into(), app_id: app.app.instance_id().await.to_string() }, command_id: action.into() };
-    let admitted = dispatch_fixture_command(app, &address, None, None, action_meta, identity, cx, mounted_policy.close).await.unwrap_or_else(|fault| panic!("history command {action} admission: {fault:?}"));
+    let admitted = if matches!(action, "undo" | "redo") { dispatch_fixture_command(app, &address, None, None, action_meta, identity, cx, mounted_policy.close).await } else { dispatch_fixture_action(app, action, None, action_meta, identity, cx, mounted_policy.close).await }.unwrap_or_else(|fault| panic!("history command {action} admission: {fault:?}"));
     semio_plugin_testing_laws::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx).await.unwrap_or_else(|fault| panic!("history command {action} commit: {fault:?}"));
     settle_registered_typed_operation(app, receiver, mounted_policy, identity, cx).await.unwrap_or_else(|fault| panic!("history command {action} publication: {fault:?}"));
 }

@@ -45,3 +45,13 @@ test("a policy that bounds maxWorkers bounds the Vitest worker processes unless 
   for(const workers of [0,65,1.5,"4"])expect(validate({...fixture.policy,maxWorkers:workers}),String(workers)).toBe(false);
   expect(()=>api.readVitestPolicyV1({SEMIO_VITEST_POLICY:JSON.stringify({...fixture.policy,maxWorkers:0})})).toThrow();
 });
+
+test("the Node native loader accepts transitive TypeScript configuration and preserves aliases",async()=>{
+ const api=await import("../🟦️.ts"),root=process.cwd(),output=process.env.SEMIO_TEST_ARTIFACT_DIR!;
+ const temp=mkdtempSync(join(output,"vitest-native-config-"));
+ try{
+  const policy={version:1 as const,cwd:root,toolPath:join(root,"node_modules/vitest/vitest.mjs"),runtime:"node" as const,coverageRuntime:"node" as const,cacheRoot:temp,coverageDirectory:temp,budgetMs:120000,maxWorkers:1};
+  for(const coverage of ["0","1"])await api.runVitestV1(policy,["--reporter=dot"],resolve(import.meta.dir,"🧫️fixtures/🧩️native-config/config.ts"),{...process.env,SEMIO_COVERAGE:coverage});
+  expect(readFileSync(join(temp,"lcov.info"),"utf8")).toContain("SF:");
+ }finally{rmSync(temp,{recursive:true,force:true});}
+},120000);

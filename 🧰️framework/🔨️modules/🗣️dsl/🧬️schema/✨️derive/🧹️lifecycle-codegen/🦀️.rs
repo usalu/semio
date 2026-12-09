@@ -10,6 +10,7 @@ pub(super) fn controlled_record_codegen(fields:&Fields)->Vec<proc_macro2::TokenS
         let expression=match kind {
             FieldKind::Scalar=>quote!{control.scoped_stage(|control|<#elem_ty as ::semio_framework_dsl_record::DslField>::from_value_controlled(value,control))?},
             FieldKind::Bytes64=>quote!{match value{::semio_framework_dsl_record::FieldValue::Bytes64(bytes)=>{control.step()?;control.copy_bytes(bytes)?},_=>return Err(::semio_framework_value::ValueError::new(::semio_framework_value::ValueRefusalKind::InvalidValue,"expected Bytes64"))}},
+            FieldKind::OptionBytes64=>quote!{match value{::semio_framework_dsl_record::FieldValue::Absent=>{control.step()?;None},::semio_framework_dsl_record::FieldValue::Bytes64(bytes)=>{control.step()?;Some(control.copy_bytes(bytes)?)},_=>return Err(::semio_framework_value::ValueError::new(::semio_framework_value::ValueRefusalKind::InvalidValue,"expected Bytes64"))}},
             FieldKind::OptionScalar(inner)=>quote!{match value{::semio_framework_dsl_record::FieldValue::Absent=>{control.step()?;None},other=>Some(control.scoped_stage(|control|<#inner as ::semio_framework_dsl_record::DslField>::from_value_controlled(other,control))?)}},
             FieldKind::VecList(inner)|FieldKind::VecTable(inner)=>quote!{match value{::semio_framework_dsl_record::FieldValue::List(items)=>::semio_framework_dsl_record::__rt::decode_list_controlled::<#inner,#field_ty>(items,control)?,_=>return Err(::semio_framework_value::ValueError::new(::semio_framework_value::ValueRefusalKind::InvalidValue,"expected List"))}},
             FieldKind::VecTuple(inner)=>quote!{match value{::semio_framework_dsl_record::FieldValue::Tuple(items)=>::semio_framework_dsl_record::__rt::decode_list_controlled::<#inner,#field_ty>(items,control)?,_=>return Err(::semio_framework_value::ValueError::new(::semio_framework_value::ValueRefusalKind::InvalidValue,"expected Tuple"))}},
@@ -36,6 +37,7 @@ pub(super) fn encoding_record_codegen(fields:&Fields,bindings:bool)->Vec<proc_ma
         let projection=match kind{
             FieldKind::Scalar=>quote!{<#elem_ty as ::semio_framework_dsl_record::DslField>::to_value_controlled(value,control)?},
             FieldKind::Bytes64=>quote!{::semio_framework_dsl_record::FieldValue::Bytes64(::semio_framework_dsl_record::RecordBytes::copy_encoded(value,control)?)},
+            FieldKind::OptionBytes64=>quote!{match value{Some(value)=>::semio_framework_dsl_record::FieldValue::Bytes64(::semio_framework_dsl_record::RecordBytes::copy_encoded(value,control)?),None=>::semio_framework_dsl_record::FieldValue::Absent}},
             FieldKind::OptionScalar(inner)=>quote!{match value{Some(value)=><#inner as ::semio_framework_dsl_record::DslField>::to_value_controlled(value,control)?,None=>::semio_framework_dsl_record::FieldValue::Absent}},
             FieldKind::VecList(_)|FieldKind::VecTable(_)=>quote!{::semio_framework_dsl_record::FieldValue::List(::semio_framework_dsl_record::native_encoding::project_list(value,control)?)},
             FieldKind::VecTuple(_)=>quote!{::semio_framework_dsl_record::FieldValue::Tuple(::semio_framework_dsl_record::native_encoding::project_list(value,control)?)},
@@ -56,7 +58,7 @@ pub(super) fn retire_field_codegen(plan:&FieldPlan,value:proc_macro2::TokenStrea
     let FieldPlan{kind,elem_ty,..}=plan;
     match kind {
         FieldKind::Scalar=>quote!{<#elem_ty as ::semio_framework_dsl_record::DslField>::retire_decoded(#value);},
-        FieldKind::Bytes64=>quote!{drop(#value);},
+        FieldKind::Bytes64|FieldKind::OptionBytes64=>quote!{drop(#value);},
         FieldKind::OptionScalar(inner)=>quote!{if let Some(value)=#value{<#inner as ::semio_framework_dsl_record::DslField>::retire_decoded(value);}},
         FieldKind::VecList(inner)|FieldKind::VecTable(inner)|FieldKind::VecTuple(inner)=>quote!{for value in #value{<#inner as ::semio_framework_dsl_record::DslField>::retire_decoded(value);}},
         FieldKind::MapField(inner)=>quote!{<::std::collections::BTreeMap<String,#inner> as ::semio_framework_dsl_record::DslField>::retire_decoded(#value);},
@@ -91,6 +93,7 @@ pub(super) fn retained_record_codegen(fields:&Fields,from_bindings:bool)->proc_m
             FieldKind::OptionScalar(inner)=>quote!{match value{Some(value)=><#inner as ::semio_framework_dsl_record::DslField>::projection_view(value,path),None if path.is_empty()=>Ok(::semio_framework_dsl_record::native_encoding::FieldProjectionView::Absent),None=>Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}},
             FieldKind::VecList(inner)|FieldKind::VecTable(inner)=>quote!{if path.is_empty(){Ok(::semio_framework_dsl_record::native_encoding::FieldProjectionView::List(value.len()))}else{<#inner as ::semio_framework_dsl_record::DslField>::projection_view(value.get(path[0]).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?,&path[1..])}},
             FieldKind::VecTuple(inner)=>quote!{if path.is_empty(){Ok(::semio_framework_dsl_record::native_encoding::FieldProjectionView::Tuple(value.len()))}else{<#inner as ::semio_framework_dsl_record::DslField>::projection_view(value.get(path[0]).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?,&path[1..])}},
+            FieldKind::OptionBytes64=>quote!{match value{Some(value)=>if path.is_empty(){Ok(::semio_framework_dsl_record::native_encoding::FieldProjectionView::Bytes(value))}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())},None if path.is_empty()=>Ok(::semio_framework_dsl_record::native_encoding::FieldProjectionView::Absent),None=>Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}},
             FieldKind::Bytes64=>quote!{if path.is_empty(){Ok(::semio_framework_dsl_record::native_encoding::FieldProjectionView::Bytes(value))}else{Err(::semio_framework_dsl_record::native_encoding::projection_path_error())}},
             FieldKind::MapField(inner)=>quote!{<::std::collections::BTreeMap<String,#inner> as ::semio_framework_dsl_record::DslField>::projection_view(value,path)},
             FieldKind::VecStatements(inner)=>quote!{if path.is_empty(){Ok(::semio_framework_dsl_record::native_encoding::FieldProjectionView::Statements(value.len()))}else{<#inner as ::semio_framework_dsl_record::DslVariants>::projected_variant_view(value.get(path[0]).ok_or_else(::semio_framework_dsl_record::native_encoding::projection_path_error)?,&path[1..])}},
@@ -130,5 +133,5 @@ pub(super) fn retained_record_key_codegen(fields:&Fields,from_bindings:bool)->pr
 /// 🫴️ Keeps skipped custody optional so decoding creates absence without an unfinanced default owner.
 pub(super) fn custody_field_error(input:&DeriveInput)->Option<proc_macro2::TokenStream>{
     let fields=match &input.data{Data::Struct(data)=>data.fields.iter().collect::<Vec<_>>(),Data::Enum(data)=>data.variants.iter().flat_map(|variant|variant.fields.iter()).collect(),_=>Vec::new()};
-    fields.into_iter().find_map(|field|{let attrs=parse_field_attrs(&field.attrs);if attrs.skip&&!matches!(classify_field(&field.ty,&attrs).0,FieldKind::OptionScalar(_)|FieldKind::OptionStatements(_)){Some(syn::Error::new_spanned(field,"dsl skip requires an optional custody field").to_compile_error())}else{None}})
+    fields.into_iter().find_map(|field|{let attrs=parse_field_attrs(&field.attrs);if attrs.skip&&!matches!(classify_field(&field.ty,&attrs).0,FieldKind::OptionScalar(_)|FieldKind::OptionBytes64|FieldKind::OptionStatements(_)){Some(syn::Error::new_spanned(field,"dsl skip requires an optional custody field").to_compile_error())}else{None}})
 }

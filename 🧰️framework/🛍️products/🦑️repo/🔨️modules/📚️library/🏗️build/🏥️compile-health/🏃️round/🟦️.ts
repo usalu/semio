@@ -19,11 +19,17 @@ export const healthFaultV1=(stderr:string):string=>{
  return cause===undefined?lines.slice(-3).join(" "):[...new Set([cause,lines.at(-1)!])].join(" … ");
 };
 
+/** 📌️ The checkout a round compiles: its root, its digest (empty when the live tree is used) and the environment that binds a command to it (the marker, the live root, the receipt, the workspace roots and the machine state of the live checkout); a view without `environment` binds the marker only. */
+export type HealthViewV1=Readonly<{root:string;digest:string;environment?:Readonly<Record<string,string>>}>;
+
+/** 🏷️ The crates of a job for a notice: the first three names and how many more. */
+export const healthNamesV1=(crates:readonly string[]):string=>crates.slice(0,3).join(", ")+(crates.length>3?" +"+(crates.length-3):"");
+
 /** 🔌️ The seams of a round; tests replace them, the defaults read the real landing records, the fleet store, the scheduler and run the real compiler at the lowest priority. */
 export type HealthRoundPortsV1=Readonly<{
  now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;signal?:AbortSignal;notice?:(line:string)=>void;languages?:readonly ("en"|"de")[];environment?:NodeJS.ProcessEnv;
  landings?:()=>readonly HealthLandingV1[];records?:(store:string)=>readonly HealthRecordV1[]|Promise<readonly HealthRecordV1[]>;publish?:(store:string,record:HealthRecordV1)=>void;
- snapshot?:(root:string)=>Promise<Readonly<{root:string;digest:string}>>;graph?:(root:string)=>RustGraphV1;source?:(root:string,graph:RustGraphV1)=>(crate:string)=>string;
+ snapshot?:(root:string)=>Promise<HealthViewV1>;graph?:(root:string)=>RustGraphV1;source?:(root:string,graph:RustGraphV1)=>(crate:string)=>string;
  self?:BrokenSelfV1;peers?:(store:string,nowMs:number,self:BrokenSelfV1)=>readonly BrokenPeerV1[];
  busy?:()=>Promise<boolean>;run?:(request:HealthRunRequestV1)=>Promise<Readonly<{code:number;stdout:string;stderr:string}>|undefined>;
  tickets?:(input:HealthTicketInputV1)=>Promise<readonly HealthTicketResultV1[]>;
@@ -64,7 +70,7 @@ const sleeper=(signal?:AbortSignal)=>(milliseconds:number):Promise<void>=>sleepU
 /** 🏃️ Runs one round of the compile health schedule for the current tree revision (the newest landing): decides from the records of all machines whether a round is due (a new revision starts one only when the last round began at least `minimumRoundMinutes` ago), takes the jobs this machine owns (see `healthShareV1`), and runs them one after the other on a consistent source snapshot at the lowest priority, each only while the machine is idle and stopped (state `yielded`, retried later) when other work needs it. After every job the record of this machine is published, so a round survives a restart and the fleet status shows partial progress. Cancellable. */
 export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRoundPortsV1={},limits:HealthPolicyV1=rules):Promise<HealthRoundResultV1>{
  const now=ports.now??Date.now,languages=ports.languages??["en","de"],environment=ports.environment??process.env,notice=ports.notice??(()=>{});
- const say=(key:Parameters<typeof healthTextV1>[1],values:Record<string,string|number>={})=>{for(const language of languages)notice(healthTextV1(language,key,values));};
+ const say=(key:Parameters<typeof healthTextV1>[1],values:Record<string,string|number>|((language:"en"|"de")=>Record<string,string|number>)={})=>{for(const language of languages)notice(healthTextV1(language,key,typeof values==="function"?values(language):values));};
  const read=ports.records??(store=>healthReadRecordsV1(store,limits,ports.signal)),landings=(ports.landings??(()=>[]))(),revision=healthRevisionV1(landings),records=await read(request.store),began=now();
  const current=records.filter(record=>record.revision.id===revision.id),own=current.find(record=>record.origin===request.origin);
  const done=new Set(current.flatMap(record=>record.jobs.filter(job=>job.state==="done").map(job=>job.id))),planned=Math.max(0,...current.map(record=>record.planned));
@@ -75,12 +81,12 @@ export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRou
  if(await busy()){say("round.waiting",{left:planned===0?0:planned-done.size});return {state:"waiting",revision,ran:0,left:planned===0?0:planned-done.size};}
  const graph=(ports.graph??rustGraphV1)(request.root),plan=planOf(request.root+"\0"+revision.id,()=>healthPlanV1(graph,(ports.source??((root,value)=>{const port=rustSourcePortV1(root,value,rust);return crate=>port.text(crate);}))(request.root,graph),limits,rust));
  const self=ports.self??brokenSelfV1(request.origin),peers=(ports.peers??((store,at,me)=>brokenPeersV1(store,at,me)))(request.store,began,self),share=healthShareV1(request.family===undefined?plan:plan.filter(job=>job.family===request.family),done,request.origin,request.demand===true?[]:peers,{startedAtMs,nowMs:began},limits);
- if(request.demand===true)say("round.demand",{revision:revision.id,jobs:plan.length,mine:share.mine.length,family:request.family===undefined?"":healthTextV1(languages[0]??"en","round.family",{family:request.family})});else say("round.begin",{revision:revision.id,jobs:plan.length,mine:share.mine.length});
+ if(request.demand===true)say("round.demand",language=>({revision:revision.id,jobs:plan.length,mine:share.mine.length,family:request.family===undefined?"":healthTextV1(language,"round.family",{family:request.family})}));else say("round.begin",{revision:revision.id,jobs:plan.length,mine:share.mine.length});
  const tickets=ports.tickets??(input=>healthTicketSyncV1({...input,actions:healthTicketPlanV1(input.facts,slug=>healthTicketFindV1(input.root,slug,limits.tickets))},{run:argv=>brokenRunCheckV1({argv,cwd:input.root,environment,timeoutMilliseconds:limits.tickets.commandTimeoutSeconds*1000,priority:0},environment.SEMIO_REPO_BINARY??"repo")},limits.tickets));
  const view=share.mine.length===0?{root:request.root,digest:""}:await (ports.snapshot??(async root=>({root,digest:""})))(request.root);
  const ordered=[...records].sort((a,b)=>a.revision.atMs-b.revision.atMs||a.atMs-b.atMs),before=new Map<string,HealthRowV1>(),covered:Record<string,number>={};
  for(const record of ordered){for(const row of record.rows)before.set(row.family+"\0"+row.crate,row);for(const [id,at] of Object.entries(record.covered))covered[id]=Math.max(covered[id]??0,at);}
- let rows:HealthRowV1[]=[...own?.rows??[]],jobs:HealthJobRowV1[]=[...own?.jobs??[]],ran=0,taken=0,state:HealthRoundResultV1["state"]="ran",last:HealthRecordV1|undefined=own;
+ let rows:HealthRowV1[]=[...own?.rows??[]],jobs:HealthJobRowV1[]=[...own?.jobs??[]],ran=0,taken=0,failedNow=0,firstFault:string|undefined,state:HealthRoundResultV1["state"]="ran",last:HealthRecordV1|undefined=own;
  const publish=():HealthRecordV1=>{
   const record:HealthRecordV1={version:1,origin:request.origin,atMs:now(),revision,...view.digest===""?{}:{digest:view.digest},startedAtMs,planned:plan.length,jobs,covered,counts:healthCountsV1(jobs,rows),rows:rows.slice(0,limits.limits.maximumRows)};
   (ports.publish??((store,value)=>{healthWriteRecordV1(store,value,limits);}))(request.store,record);
@@ -90,22 +96,23 @@ export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRou
   if(ports.signal?.aborted){state="cancelled";break;}
   if(await busy()){state="waiting";say("round.waiting",{left:share.mine.length-ran-taken});break;}
   if((await read(request.store)).some(record=>record.origin!==request.origin&&record.revision.id===revision.id&&record.jobs.some(row=>row.id===job.id&&row.state==="done"))){say("job.taken",{id:job.id});taken++;continue;}
-  say("job.start",{id:job.id,family:job.family,crates:job.crates.length});
+  const names=healthNamesV1(job.crates);
+  say("job.start",{id:job.id,family:job.family,crates:job.crates.length,names});
   const controller=new AbortController(),forward=():void=>controller.abort();
   ports.signal?.addEventListener("abort",forward,{once:true});
   const watch=healthYieldWatchV1(controller,busy,sleep,limits),begun=now();
-  const free=Math.floor(self.freeMegabytes),argv=healthArgumentsV1(job,rustJobsV1(free,rust),rust),outcome=await (ports.run??(input=>brokenRunCheckV1(input,environment.SEMIO_REPO_BINARY??"repo")))({argv,cwd:view.root,environment:{...environment,SEMIO_AGENT:AGENT,SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest},signal:controller.signal,timeoutMilliseconds:limits.schedule.jobTimeoutSeconds*1000,priority:limits.schedule.priority});
+  const free=Math.floor(self.freeMegabytes),argv=healthArgumentsV1(job,rustJobsV1(free,rust),rust),outcome=await (ports.run??(input=>brokenRunCheckV1(input,environment.SEMIO_REPO_BINARY??"repo")))({argv,cwd:view.root,environment:{...environment,SEMIO_AGENT:AGENT,...view.environment??{SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest}},signal:controller.signal,timeoutMilliseconds:limits.schedule.jobTimeoutSeconds*1000,priority:limits.schedule.priority});
   watch.stop();ports.signal?.removeEventListener("abort",forward);
   const seconds=Math.round((now()-begun)/10)/100,row=(jobState:HealthJobRowV1["state"],code:number):HealthJobRowV1=>({id:job.id,family:job.family,state:jobState,crates:job.crates.length,seconds,code,atMs:now()});
   if(ports.signal?.aborted){state="cancelled";break;}
   let result:HealthOutcomeV1,details:ReadonlyMap<string,readonly HealthDetailV1[]>=new Map();
   if(watch.yielded()){say("job.yielded",{id:job.id});jobs=[...jobs.filter(item=>item.id!==job.id),row("yielded",-1)];result={job,state:"yielded",seconds,code:-1,errors:new Map(),built:new Set()};}
-  else if(outcome===undefined){say("job.failed",{id:job.id,reason:"timeout"});jobs=[...jobs.filter(item=>item.id!==job.id),row("failed",-1)];result={job,state:"failed",seconds,code:-1,errors:new Map(),built:new Set(),fault:"the check did not finish in "+limits.schedule.jobTimeoutSeconds+" s"};}
+  else if(outcome===undefined){failedNow++;firstFault??="timeout";say("job.failed",{id:job.id,names,reason:"timeout"});jobs=[...jobs.filter(item=>item.id!==job.id),row("failed",-1)];result={job,state:"failed",seconds,code:-1,errors:new Map(),built:new Set(),fault:"the check did not finish in "+limits.schedule.jobTimeoutSeconds+" s"};}
   else{
    const parsed=brokenParseCargoV1(outcome.stdout,[view.root,request.root]);
    details=healthDetailsOfCargoV1(outcome.stdout,[view.root,request.root],limits.tickets,limits.limits.messageCharacters);
    const fault=outcome.code!==0&&parsed.errors.size===0&&parsed.built.size===0?healthFaultV1(outcome.stderr):undefined;
-   if(fault!==undefined)say("job.failed",{id:job.id,reason:fault.slice(0,limits.limits.messageCharacters)});else say("job.done",{id:job.id,seconds,broken:parsed.errors.size});
+   if(fault!==undefined){failedNow++;firstFault??=fault.slice(0,limits.limits.messageCharacters);say("job.failed",{id:job.id,names,reason:fault.slice(0,limits.limits.messageCharacters)});}else say("job.done",{id:job.id,names,seconds,broken:parsed.errors.size});
    jobs=[...jobs.filter(item=>item.id!==job.id),row(fault===undefined?"done":"failed",outcome.code)];
    result={job,state:fault===undefined?"done":"failed",seconds,code:outcome.code,errors:parsed.errors,built:parsed.built,...fault===undefined?{}:{fault}};
   }
@@ -119,6 +126,7 @@ export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRou
   }catch(error){say("ticket.failed",{kind:"sync",slug:job.id,reason:String((error as Error)?.message??error).slice(0,limits.limits.messageCharacters)});}
  }
  if(last===undefined||ran===0)last=publish();
+ if(failedNow>0)say(failedNow===ran?"round.dead":"round.faults",{failed:failedNow,ran,reason:firstFault??""});
  say("round.summary",{broken:last.counts.broken,blocked:last.counts.blocked,revision:revision.id});
  return {state,revision,ran,left:share.mine.length-ran-taken,record:last};
 }

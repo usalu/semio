@@ -78,14 +78,29 @@ async fn the_owner_closes_empty() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn the_preview_round_trips_through_the_transient_text_and_an_empty_one_is_no_text() {
+async fn the_preview_is_typed_state_that_equal_moves_share_and_a_default_one_shows_nothing() {
     let mut rig = Rig::plan("wall", model());
     rig.click(0.0, 0.0);
     rig.mv(3.0, 0.0);
-    let text = rig.preview.to_text();
-    assert_eq!(semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview::from_text(&text), rig.preview);
-    assert_eq!(semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview::default().to_text(), "");
-    assert_eq!(semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview::from_text("not json"), semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview::default());
+    let shown = rig.preview.clone();
+    rig.mv(3.0, 0.0);
+    assert_eq!(rig.preview, shown, "the same pointer shows the same marks, so the window transient is left alone");
+    rig.mv(4.0, 0.0);
+    assert_ne!(rig.preview, shown);
+    assert!(semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview::default().is_empty());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_coalesced_batch_follows_every_sample_and_shows_what_the_last_one_shows() {
+    let mut single = Rig::plan("wall", model());
+    single.click(0.0, 0.0);
+    single.mv(3.0, 0.0);
+    let mut batch = Rig::plan("wall", model());
+    batch.click(0.0, 0.0);
+    let step = batch.trail(&[[1.0, 0.0], [2.0, 0.5], [3.0, 0.0]]);
+    assert!(step.mutations.is_empty() && step.refused.is_none(), "a batch of moves never writes");
+    assert_eq!(batch.preview, single.preview, "the marks of a batch are the marks of its newest sample");
+    assert_eq!(batch.session.cursor([9.0, 9.0]), [3.0, 0.0], "the pointer stands where the newest sample put it");
 }
 
 #[semio_framework_async_macros::async_test]

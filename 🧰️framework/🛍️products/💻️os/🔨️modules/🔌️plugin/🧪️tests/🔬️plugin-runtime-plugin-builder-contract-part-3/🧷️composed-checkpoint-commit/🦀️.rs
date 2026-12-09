@@ -17,10 +17,14 @@
         (job, output)
     }
 
-    /// 🧪️ Polls one publication under the same once-paid caller throughout its transaction.
-    fn continuation_unit_is_ready_on_first_poll(app:&mut VcsArtifactApp<TestApp,TestMembers>,caller:&mut semio_framework_job::OriginalJobFixtureCaller,grant:semio_framework_value::retained_clone::RetainedCloneGrant){
+    /// 🧪️ Polls one publication as one host turn of the persistent publication caller, the way the host births one turn per native event.
+    fn continuation_unit_is_ready_on_first_poll(app:&mut VcsArtifactApp<TestApp,TestMembers>,host:&mut semio_plugin_testing_caller::OriginalFixtureCaller){
         let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
-        original_publication_turn(app,&mut identity,caller,grant).expect("original continuation unit");
+        host.host_turn(|original|{
+            let mut task=std::task::Context::from_waker(std::task::Waker::noop());
+            let mut unit=std::pin::pin!(PluginApp::advance_typed_operation_publication(app,&mut identity,original));
+            match std::future::Future::poll(unit.as_mut(),&mut task){std::task::Poll::Ready(result)=>result.map_err(Into::into),std::task::Poll::Pending=>panic!("a reserved commit unit suspended inside its original turn")}
+        }).expect("original continuation unit");
     }
 
     /// ⚖️ A composed `commitCheckpoint` is a job driven across turns: the host's `JobCompleted` only
@@ -33,7 +37,7 @@
 
         let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
         let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
-        let mut publication_caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(7),semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1<<24,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:4096},||Some(0),u64::MAX,4096);
+        let mut publication_host=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original publication host caller admission");
         let identity_started = std::time::Instant::now();
         let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
             progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
@@ -52,24 +56,25 @@
         let mut progress = Vec::new();
         let mut units = 0;
         let outcome = loop {
-            continuation_unit_is_ready_on_first_poll(&mut app,&mut publication_caller,mounted_policy.maintenance);
+            continuation_unit_is_ready_on_first_poll(&mut app,&mut publication_host);
             units += 1;
             if let Some(outcome) = PluginApp::take_reserved_commit_outcome(&mut *app) {
                 break outcome;
             }
             progress.push(PluginApp::reserved_commit_progress(&*app).expect("a running commit reports progress"));
-            assert!(units < 64, "the checkpoint commit never finished");
+            assert!(units < 2048, "the checkpoint commit never finished");
         };
         let result = outcome.expect("checkpoint commit");
-        assert_eq!(units, 3, "two composed children plus the parent commit are three units");
-        assert_eq!(progress.iter().map(|step| (step.applied, step.total)).collect::<Vec<_>>(), vec![(1, 3), (2, 3)]);
-        assert!(progress.iter().all(|step| step.operation == job));
+        assert!(units > 3, "two composed children, the parent commit and its original repin are more than three units");
+        assert_eq!(progress.iter().take(2).map(|step| (step.applied, step.total)).collect::<Vec<_>>(), vec![(1, 3), (2, 3)]);
+        assert!(progress.iter().all(|step| step.operation == job && step.applied < step.total), "a running commit never reports itself complete");
+        assert!(progress.windows(2).all(|pair| pair[0].applied <= pair[1].applied && pair[0].total <= pair[1].total), "progress only advances");
         assert!(result.events.iter().any(|event| event.kind == "history-changed"));
         assert!(PluginApp::reserved_commit_progress(&*app).is_none());
         let checkpoint = app.stores.test_store().await.current_checkpoint_id().map(str::to_string).expect("parent checkpoint exists");
         let pins = app.stores.test_store().await.envelope().vcs.checkpoints.iter().find(|entry| entry.id == checkpoint).map(|entry| entry.composition_pins.clone()).expect("checkpoint found");
         assert_eq!(pins.iter().map(|pin| pin.child_ref.artifact_id.as_str()).collect::<Vec<_>>(), ["child-1", "child-2"]);
-        publication_caller.retire(mounted_policy.close);
+        publication_host.retire_host().expect("original publication host paid terminal retirement");
 
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
@@ -86,7 +91,7 @@
 
         let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
         let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
-        let mut publication_caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(7),semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1<<24,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:4096},||Some(0),u64::MAX,4096);
+        let mut publication_host=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original publication host caller admission");
         let identity_started = std::time::Instant::now();
         let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
             progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
@@ -101,15 +106,20 @@
         let admitted = artifact_app_laws::dispatch_fixture_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("admit checkpoint");
         let (job, output) = finish_reserved_spawn_job(&admitted).await;
         assert!(PluginApp::admit_reserved_spawned_job(&mut *app, job, output).expect("JobCompleted queues the commit"));
-        continuation_unit_is_ready_on_first_poll(&mut app,&mut publication_caller,mounted_policy.maintenance);
+        continuation_unit_is_ready_on_first_poll(&mut app,&mut publication_host);
         assert_eq!(PluginApp::reserved_commit_progress(&*app).map(|step| step.applied), Some(1));
         assert!(app.tool_cancellation_handle().cancel_document(semio_plugin_operation::ArtifactDocumentAuthority(meta().instance_id)).expect("cancel the document's operations"));
-        continuation_unit_is_ready_on_first_poll(&mut app,&mut publication_caller,mounted_policy.maintenance);
-        let fault = PluginApp::take_reserved_commit_outcome(&mut *app).expect("a cancelled commit answers").expect_err("cancelled");
+        let mut answer = None;
+        for _ in 0..256 {
+            continuation_unit_is_ready_on_first_poll(&mut app,&mut publication_host);
+            answer = PluginApp::take_reserved_commit_outcome(&mut *app);
+            if answer.is_some() { break; }
+        }
+        let fault = answer.expect("a cancelled commit answers once its owners retire").expect_err("cancelled");
         assert_eq!(fault.code.0, "interactive-job.cancelled");
         assert!(app.stores.test_store().await.current_checkpoint_id().is_none(), "a cancelled checkpoint never commits the parent");
         assert!(!PluginApp::has_runnable_typed_operations(&*app));
-        publication_caller.retire(mounted_policy.close);
+        publication_host.retire_host().expect("original publication host paid terminal retirement");
 
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
@@ -208,7 +218,7 @@
             let admitted = artifact_app_laws::dispatch_fixture_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("checkpoint admission");
             let (job, output) = finish_reserved_spawn_job(&admitted).await;
             assert!(PluginApp::admit_reserved_spawned_job(&mut *app, job, output).expect("queue checkpoint"));
-            for _ in 0..128 {
+            for _ in 0..1024 {
                 if app.pending.reserved_commits.front().is_some_and(|commit| commit.sealed.is_some()) { break; }
                 app.command_ctx().step_framework_reserved_commit(cx).await.expect("checkpoint unit");
             }

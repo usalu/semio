@@ -29,7 +29,7 @@ test("closed canonical directory transition binds changed anchor length and exac
  expect(()=>decodeNativeDirectoryEnvelopeJournalV1(Buffer.concat([encoded,Buffer.from("\n")]))).toThrow();
  expect(()=>decodeNativeDirectoryEnvelopeJournalV1(Buffer.alloc(4097))).toThrow();
  let bufferReads=0;const native=Buffer.from(encoded);Object.defineProperty(native,"buffer",{get(){bufferReads++;throw Error("accessed");}});expect<unknown>(decodeNativeDirectoryEnvelopeJournalV1(native).transition).toEqual(fixture.transition);expect(bufferReads).toBe(0);
- const accessor=Object.defineProperty({},"version",{enumerable:true,get(){throw Error("accessed");}});expect(()=>encodeNativeDirectoryEnvelopeJournalV1(fixture.request,fixture.preparation,accessor)).toThrow("DATA");
+ const accessor=Object.defineProperty({},"version",{enumerable:true,get(){throw Error("accessed");}});expect(()=>encodeNativeDirectoryEnvelopeJournalV1(fixture.request,fixture.preparation,accessor)).toThrow("own-directory-envelope-data-required");
 });
 
 test("neutral interruption cuts match an independent SQLite state relation and closed Ajv observations",()=>{
@@ -115,7 +115,7 @@ test("absent unprepared stage still requires the full current layout and closed 
 test("fresh Native metadata role module exposes the actual proof-gated owner without issuing authority from DATA",async()=>{
  const owner=await import("../../../📤️publication/🎛️owner/🧾️metadata/🟦️.ts");expect(typeof owner.retireNativeDirectoryUnpreparedMetadataV1).toBe("function");
  let getterCalls=0;const input=Object.defineProperty({},"directory",{enumerable:true,get(){getterCalls++;throw Error("accessed");}});
- await expect(owner.retireNativeDirectoryUnpreparedMetadataV1(input as never,undefined as never,undefined as never,undefined as never)).rejects.toThrow("DATA options");expect(getterCalls).toBe(0);
+ await expect(owner.retireNativeDirectoryUnpreparedMetadataV1(input as never,undefined as never,undefined as never,undefined as never)).rejects.toThrow("native-metadata-recovery-data-options-required");expect(getterCalls).toBe(0);
 });
 
 
@@ -155,7 +155,7 @@ test("initial no-effect restart has a closed role table and never claims histori
 
 
 test("equal-current initial restart needs the exact typed no-effects marker",()=>{
- const value:any=structuredClone(fixture.initialMetadata);value.declaration={filesystemBytes:value.anchor.value.filesystemBytes,maximumPhysicalBytes:value.anchor.value.maximumPhysicalBytes};expect(()=>inspectNativeDirectoryInitialMetadataV1(value)).toThrow("Opaque equal-current");
+ const value:any=structuredClone(fixture.initialMetadata);value.declaration={filesystemBytes:value.anchor.value.filesystemBytes,maximumPhysicalBytes:value.anchor.value.maximumPhysicalBytes};expect(()=>inspectNativeDirectoryInitialMetadataV1(value)).toThrow("opaque-equal-current-native-metadata-requires-preserving");
  const request={...fixture.request,receiptSha256:value.receiptSha256},header=encodeNativeDirectoryEnvelopeInitialV1(request,{before:value.anchor,target:value.anchor.value,volume:value.root});value.marker=JSON.parse(header.toString());expect(inspectNativeDirectoryInitialMetadataV1(value).historicalPreservationRecovered).toBe(false);
  const db=new Database(":memory:");try{expect((db.query("select json_extract(?1,'$.marker.phase')='observed' and json_extract(?1,'$.marker.request.receiptSha256')=json_extract(?1,'$.receiptSha256') accepted").get(JSON.stringify(value))as{accepted:number}).accepted).toBe(1);}finally{db.close();}
  value.marker.request.receiptSha256="f".repeat(64);expect(()=>inspectNativeDirectoryInitialMetadataV1(value)).toThrow();

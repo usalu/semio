@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
 
 const policy = Object.freeze({ ...schema.definitions.Protocol.const, architectures: Object.freeze({ ...schema.definitions.Protocol.const.architectures }), executedTools: Object.freeze([...schema.definitions.Protocol.const.executedTools]), explicitEnvironment: Object.freeze([...schema.definitions.Protocol.const.explicitEnvironment]) });
 
@@ -36,7 +37,7 @@ export interface NativeCompilerSourcePortV1 {
 }
 
 export const SYSTEM_NATIVE_COMPILER_SOURCE_PORT_V1 = Object.freeze<NativeCompilerSourcePortV1>({
-  inspect: path => { const value = lstatSync(path); if (!value.isFile() && !value.isDirectory() && !value.isSymbolicLink()) throw Error("Regular native toolchain source required"); return { kind: value.isSymbolicLink() ? "symlink" : value.isDirectory() ? "directory" : "file", bytes: value.size }; },
+  inspect: path => { const value = lstatSync(path); if (!value.isFile() && !value.isDirectory() && !value.isSymbolicLink()) throw refuseProcessV1("invalid","tools.regular-native-toolchain-source-required"); return { kind: value.isSymbolicLink() ? "symlink" : value.isDirectory() ? "directory" : "file", bytes: value.size }; },
   list: path => readdirSync(path), read: path => readFileSync(path), target: path => readlinkSync(path), canonical: path => realpathSync(path),
 });
 
@@ -52,22 +53,22 @@ export async function nativeCompilerSourceClosureV1(roots: readonly string[], co
     seen.add(path);
     const status = port.inspect(path);
     if (status.kind === "directory") {
-      if (++directories > policy.maximumSourceDirectories) throw Error("Native compiler source directory bound exceeded");
+      if (++directories > policy.maximumSourceDirectories) throw refuseProcessV1("invalid","tools.native-compiler-source-directory-bound-exceeded");
       const names = [...port.list(path)].sort();
-      if (names.length + pending.length > policy.maximumSourceFiles + policy.maximumSourceDirectories) throw Error("Native compiler source frontier bound exceeded");
+      if (names.length + pending.length > policy.maximumSourceFiles + policy.maximumSourceDirectories) throw refuseProcessV1("invalid","tools.native-compiler-source-frontier-bound-exceeded");
       hash.update(JSON.stringify({ path, kind: status.kind, names }) + "\n");
-      for (const name of names.reverse()) { if (name === "." || name === ".." || /[\\/]/u.test(name)) throw Error("Original native source member required"); pending.push(join(path, name)); }
+      for (const name of names.reverse()) { if (name === "." || name === ".." || /[\\/]/u.test(name)) throw refuseProcessV1("invalid","tools.original-native-source-member-required"); pending.push(join(path, name)); }
     } else if (status.kind === "symlink") {
-      if (++files > policy.maximumSourceFiles) throw Error("Native compiler source file bound exceeded");
+      if (++files > policy.maximumSourceFiles) throw refuseProcessV1("invalid","tools.native-compiler-source-file-bound-exceeded");
       const target = port.target(path);
       let canonical: string | null;
       try { canonical = port.canonical(path); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; canonical = null; }
       hash.update(JSON.stringify({ path, kind: status.kind, target, canonical }) + "\n");
       if (canonical !== null) pending.push(canonical);
     } else {
-      if (++files > policy.maximumSourceFiles || status.bytes > policy.maximumFileBytes || bytes + status.bytes > policy.maximumSourceBytes) throw Error("Native compiler source byte or file bound exceeded");
+      if (++files > policy.maximumSourceFiles || status.bytes > policy.maximumFileBytes || bytes + status.bytes > policy.maximumSourceBytes) throw refuseProcessV1("invalid","tools.native-compiler-source-byte-or-file-bound");
       const contents = port.read(path);
-      if (contents.byteLength !== status.bytes) throw Error("Native compiler source extent changed");
+      if (contents.byteLength !== status.bytes) throw refuseProcessV1("failed","tools.native-compiler-source-extent-changed");
       bytes += contents.byteLength;
       hash.update(JSON.stringify({ path, kind: status.kind, bytes: contents.byteLength, digest: createHash("sha256").update(contents).digest("hex") }) + "\n");
       pending.push(...port.dependencies?.(contents, path) ?? []);
@@ -82,27 +83,27 @@ export function nativeCompilerElfSourcesV1(contents: Uint8Array, path: string, s
   const bytes = Buffer.from(contents.buffer, contents.byteOffset, contents.byteLength);
   if (bytes.length < 64 || bytes.readUInt32BE(0) !== 0x7f454c46 || bytes[4] !== 2 || bytes[5] !== 1 || ![2, 3].includes(bytes.readUInt16LE(16))) return [];
   const offset = Number(bytes.readBigUInt64LE(32)), width = bytes.readUInt16LE(54), count = bytes.readUInt16LE(56);
-  if (width < 56 || count > 1024 || !Number.isSafeInteger(offset) || offset + width * count > bytes.length) throw Error("Bounded native ELF program headers required");
+  if (width < 56 || count > 1024 || !Number.isSafeInteger(offset) || offset + width * count > bytes.length) throw refuseProcessV1("invalid","tools.bounded-native-elf-program-headers-required");
   const segments = Array.from({ length: count }, (_, index) => { const start = offset + index * width; return { type: bytes.readUInt32LE(start), offset: Number(bytes.readBigUInt64LE(start + 8)), address: Number(bytes.readBigUInt64LE(start + 16)), size: Number(bytes.readBigUInt64LE(start + 32)) }; });
-  const text = (start: number, maximum: number): string => { if (start < 0 || maximum < 1 || start + maximum > bytes.length) throw Error("Bounded native ELF string required"); const end = bytes.indexOf(0, start); if (end < start || end >= start + maximum) throw Error("Terminated native ELF string required"); return bytes.toString("utf8", start, end); };
+  const text = (start: number, maximum: number): string => { if (start < 0 || maximum < 1 || start + maximum > bytes.length) throw refuseProcessV1("invalid","tools.bounded-native-elf-string-required"); const end = bytes.indexOf(0, start); if (end < start || end >= start + maximum) throw refuseProcessV1("invalid","tools.terminated-native-elf-string-required"); return bytes.toString("utf8", start, end); };
   const result: string[] = [], interpreter = segments.find(row => row.type === 3), dynamic = segments.find(row => row.type === 2);
   if (interpreter) result.push(text(interpreter.offset, interpreter.size));
   if (!dynamic) return result;
-  if (dynamic.offset + dynamic.size > bytes.length || dynamic.size / 16 > 4096) throw Error("Bounded native ELF dynamic table required");
+  if (dynamic.offset + dynamic.size > bytes.length || dynamic.size / 16 > 4096) throw refuseProcessV1("invalid","tools.bounded-native-elf-dynamic-table-required");
   const entries: { tag: number; value: number }[] = [];
   for (let position = dynamic.offset; position + 16 <= dynamic.offset + dynamic.size; position += 16) { const tag = Number(bytes.readBigInt64LE(position)); if (tag === 0) break; entries.push({ tag, value: Number(bytes.readBigUInt64LE(position + 8)) }); }
   const address = entries.find(row => row.tag === 5)?.value;
   if (address === undefined) return result;
   const load = segments.find(row => row.type === 1 && address >= row.address && address < row.address + row.size);
-  if (!load) throw Error("Original native ELF string table required");
+  if (!load) throw refuseProcessV1("invalid","tools.original-native-elf-string-table-required");
   const start = load.offset + address - load.address, size = entries.find(row => row.tag === 10)?.value ?? 0, string = (position: number) => text(start + position, Math.min(512, size - position));
   const runpath = entries.find(row => row.tag === 29), rpath = entries.find(row => row.tag === 15), expand = (value: string) => value.split(":").filter(Boolean).map(directory => directory.replace(/\$\{?ORIGIN\}?/gu, dirname(path)));
   const paths = [...(!runpath && rpath ? expand(string(rpath.value)) : []), ...search, ...(runpath ? expand(string(runpath.value)) : []), ...defaults];
   for (const row of entries.filter(row => row.tag === 1)) {
     const name = string(row.value);
-    if (/[\\/]/u.test(name)) throw Error("Closed native ELF library name required");
+    if (/[\\/]/u.test(name)) throw refuseProcessV1("invalid","tools.closed-native-elf-library-name-required");
     const dependency = paths.map(directory => join(directory, name)).find(isFile);
-    if (!dependency) throw Error("Native compiler dependency unavailable: " + name);
+    if (!dependency) throw refuseProcessV1("failed","tools.native-compiler-dependency-unavailable",{name:String(name)});
     result.push(dependency);
   }
   return Object.freeze(result);

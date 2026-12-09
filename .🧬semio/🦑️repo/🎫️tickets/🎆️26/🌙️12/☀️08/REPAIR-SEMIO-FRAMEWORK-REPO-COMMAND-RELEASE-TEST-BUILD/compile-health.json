@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-command-release",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m04",
+ "atMs": 1796737869277,
+ "digest": "e25dee9c016a5a02",
+ "firstError": {
+  "code": "E0046",
+  "target": "lib:semio_framework_repo_command_release",
+  "message": "not all trait items implemented, missing: `capture`",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs",
+  "line": 12
+ }
+}

@@ -1,0 +1,39 @@
+import { describe, expect, test } from "vitest";
+import Ajv from "ajv/dist/2020.js";
+import cases from "../../escape-surface.cases.json";
+import schema from "../../escape-surface.schema.json";
+import { ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, escapeSurfaceClaimV1, registerEscapeSurfaceV1 } from "../../🟦️.ts";
+
+const ranks = { pane: ESCAPE_RANK_PANE_V1, panel: ESCAPE_RANK_PANEL_V1 };
+
+describe("escape surface", () => {
+  test("neutral escape surface schema", () => expect(new Ajv().validate(schema, cases)).toBe(true));
+  for (const entry of cases.cases) test(entry.name, () => {
+    const surfaces = entry.surfaces.map((surface) => ({ id: surface.id, rank: ranks[surface.rank as keyof typeof ranks], handle: () => surface.claims }));
+    const winner = escapeSurfaceClaimV1(surfaces, new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(winner === null ? null : surfaces.find((surface) => surface === winner)!.id).toBe(entry.winner);
+  });
+  test("the document arbiter claims Escape in the capture phase before any global handler", () => {
+    const seen: string[] = [];
+    const global = (event: KeyboardEvent) => seen.push(event.key);
+    document.addEventListener("keydown", global);
+    const unregister = registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, () => true);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true }));
+    unregister();
+    document.removeEventListener("keydown", global);
+    expect(seen).toEqual([]);
+  });
+  for (const [name, attributes] of [["popover", { "data-popover-boundary": "p1" }], ["select content", { "data-select-boundary": "s1", "data-slot": "select-content" }], ["context menu", { role: "menu" }]] as const) test(`an open ${name} owns Escape: no pane or panel closes behind it`, () => {
+    const popup = document.createElement("div");
+    for (const [key, value] of Object.entries(attributes)) popup.setAttribute(key, value);
+    document.body.append(popup);
+    let closed = 0;
+    const unregister = registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, () => { closed++; return true; });
+    const event = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true });
+    popup.dispatchEvent(event);
+    popup.remove();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true }));
+    unregister();
+    expect([closed, event.defaultPrevented]).toEqual([1, false]);
+  });
+});

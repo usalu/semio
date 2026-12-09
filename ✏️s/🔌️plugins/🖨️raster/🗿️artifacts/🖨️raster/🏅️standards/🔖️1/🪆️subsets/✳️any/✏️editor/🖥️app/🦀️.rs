@@ -327,7 +327,7 @@ impl ArtifactEditor for RasterPlayApp {
     /// edit `frozen`. A remote edit (`BaseMoved`) keeps the stroke: its leaf names points and brush and repaints on any
     /// base. A window with no stroke in flight takes no write.
     fn host_event_demands(event: &semio_plugin::HostEvent) -> Option<semio_framework_value::RetirementDemand> {
-        let bytes=match event{semio_plugin::HostEvent::WindowBlurred{..}=>9,semio_plugin::HostEvent::PointerCaptureLost{..}=>16,semio_plugin::HostEvent::UtilityChanged{..}|semio_plugin::HostEvent::Retiring{..}=>12,semio_plugin::HostEvent::TimeTravelFrozen{..}=>11,semio_plugin::HostEvent::BaseMoved{..}=>16};
+        let bytes=match event{semio_plugin::HostEvent::WindowBlurred{..}=>9,semio_plugin::HostEvent::PointerCaptureLost{..}=>16,semio_plugin::HostEvent::UtilityChanged{..}|semio_plugin::HostEvent::ToolChanged{..}|semio_plugin::HostEvent::Retiring{..}=>12,semio_plugin::HostEvent::TimeTravelFrozen{..}=>11,semio_plugin::HostEvent::BaseMoved{..}=>16};
         let header=std::mem::size_of::<RasterCommand>();Some(semio_framework_value::RetirementDemand{copy_bytes:header.saturating_mul(2).saturating_add(bytes),capacity_bytes:header.saturating_add(bytes),depth:1,..Default::default()})
     }
 
@@ -337,7 +337,7 @@ impl ArtifactEditor for RasterPlayApp {
         let reason = match event {
             HostEvent::WindowBlurred { .. } => ToolAbortReason::Blur,
             HostEvent::PointerCaptureLost { .. } => ToolAbortReason::CaptureLost,
-            HostEvent::UtilityChanged { .. } | HostEvent::Retiring { .. } => ToolAbortReason::Retired,
+            HostEvent::UtilityChanged { .. } | HostEvent::ToolChanged { .. } | HostEvent::Retiring { .. } => ToolAbortReason::Retired,
             HostEvent::TimeTravelFrozen { .. } => ToolAbortReason::Frozen,
             HostEvent::BaseMoved { .. } => return Some(RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::PaintStroke{phase:Some("refresh".into()),reason:Some("baseMoved".into()),..Default::default()})),
         };
@@ -371,6 +371,17 @@ impl ArtifactEditor for RasterPlayApp {
 
     fn interaction_topology(doc:&ArtifactView<'_,RasterSnapshot>,_cfg:&ConfigView<'_,RasterConfig>)->Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
         Ok(semio_plugin::InteractionTopology {domains:std::collections::BTreeMap::from([(RASTER_INTERACTION_DOMAIN.into(),layer_selection::layer_topology(&doc.snapshot.layers))])})
+    }
+
+    fn document_open_selection() -> Option<fn(&RasterSnapshot) -> Option<semio_plugin::InteractionWrite>> {
+        Some(|snapshot| {
+            let id = layer_selection::initial_paint_layer(&snapshot.layers)?;
+            Some(semio_plugin::InteractionWrite::replace(
+                RASTER_INTERACTION_DOMAIN,
+                crate::RASTER_INTERACTION_GRANULARITY,
+                [id.to_owned()],
+            ))
+        })
     }
 
     /// 📦️ Batch serializers for structured image media and editable artifact packs.

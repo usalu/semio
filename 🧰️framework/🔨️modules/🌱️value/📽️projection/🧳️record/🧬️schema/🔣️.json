@@ -46,16 +46,16 @@
           },
           "values": {
             "type": "array",
-            "minItems": 32,
-            "maxItems": 32,
+            "minItems": 12,
+            "maxItems": 12,
             "items": {
               "type": "string"
             }
           },
           "expected": {
             "type": "array",
-            "minItems": 32,
-            "maxItems": 32,
+            "minItems": 12,
+            "maxItems": 12,
             "items": {
               "type": "string"
             }

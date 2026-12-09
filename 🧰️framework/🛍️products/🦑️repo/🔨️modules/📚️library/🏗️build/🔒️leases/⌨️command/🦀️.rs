@@ -22,8 +22,8 @@ fn arguments(args:&[String])->Option<Options<'_>>{
     let mut words=Vec::new();
     while let Some(word)=args.next(){
         match word {
-            "--lang" if matches!(args.next(),Some("en"|"de"))=>{},
-            "--lang=en"|"--lang=de"=>{},
+            "--language" if matches!(args.next(),Some("en"|"de"))=>{},
+            "--language=en"|"--language=de"=>{},
             word=>words.push(word),
         }
     }

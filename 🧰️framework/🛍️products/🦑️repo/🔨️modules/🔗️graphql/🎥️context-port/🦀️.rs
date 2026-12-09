@@ -71,6 +71,10 @@ pub trait RepoContext {
     fn tickets_matching(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, status: Option<TicketStatus>, matches: &dyn Fn(&str) -> bool) -> Result<Vec<Ticket>, ContextError> {
         self.tickets(year, month, day, status).map(|tickets| tickets.into_iter().filter(|ticket| matches(&ticket.slug)).collect())
     }
+    /// 🪞️ The matching tickets with only the listing fields filled, from a persisted read model; `None` when the context keeps none.
+    fn ticket_summaries(&self, _year: Option<i64>, _month: Option<i64>, _day: Option<i64>, _status: Option<TicketStatus>, _matches: &dyn Fn(&str) -> bool) -> Result<Option<Vec<Ticket>>, ContextError> {
+        Ok(None)
+    }
     /// 📍️ The first listed ticket with an exact slug in the given date scope.
     fn first_ticket(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, slug: &str) -> Result<Option<Ticket>, ContextError> {
         self.tickets_matching(year, month, day, None, &|candidate| candidate == slug).map(|tickets| tickets.into_iter().next())

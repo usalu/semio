@@ -7,6 +7,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🎚️config/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🎞️results/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust",
@@ -301,6 +302,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️
 
 [workspace.dependencies.semio-s-artifact-fem-2d-editor-session-catalog]
 path = "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🪪️session-constants-and-owner-catalog/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-fem-2d-editor-result-commands]
+path = "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🎞️results/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-fem-2d-editor-terminology]
 path = "🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🗣️terminology/📦️packages/🦀️rust"

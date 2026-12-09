@@ -1,4 +1,4 @@
-//! 📈️ EN 1999 play app — the diagrams window: buckling curves, LTB, M–N interaction, classification, S–N and fire curves of the selected check's entity.
+//! 📈️ EN 1999 play app — the diagrams window: aluminium buckling and LTB curves, M–N interaction, stress–strain laws, torsion, web panels, patch resistance, sheeting and connection diagrams of the selected check's entity.
 
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, WindowKindDefinition};
 use semio_ui_locale::{Locale, LocalizedLabel};

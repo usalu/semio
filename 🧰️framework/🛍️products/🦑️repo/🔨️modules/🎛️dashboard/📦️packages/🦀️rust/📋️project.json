@@ -191,8 +191,7 @@
           },
           "sourceInputObservation": "freshness",
           "runtimeSourceEntries": [
-            "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧊️execution/🟦️.ts",
-            "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧊️execution/🧾️compiled/🟦️.ts"
+            "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧪️tests/🧊️dashboard-execution/🟦️.ts"
           ]
         }
       }
@@ -858,7 +857,7 @@
           },
           "sourceInputObservation": "freshness",
           "runtimeSourceEntries": [
-            "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧊️execution/❄️cold-start/🟦️.ts"
+            "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧪️tests/🧊️dashboard-execution/🟦️.ts"
           ],
           "cache": {
             "version": 1,

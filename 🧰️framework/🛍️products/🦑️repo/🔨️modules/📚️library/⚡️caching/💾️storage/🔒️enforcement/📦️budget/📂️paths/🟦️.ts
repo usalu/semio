@@ -3,6 +3,7 @@ import {isAbsolute,join,resolve} from "node:path";
 import type {RepositoryCachePartitionIdV1} from "../🟦️.ts";
 import policy from "../🔣️policy.json" with {type:"json"};
 import native from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ Names the authored workspace-relative partition mount for build graph declarations. */
 export function repositoryCachePartitionRelativePathV1(id:RepositoryCachePartitionIdV1):string{
@@ -13,5 +14,5 @@ export function repositoryCachePartitionRelativePathV1(id:RepositoryCachePartiti
 /** 🗺️ Names one authored mounted partition as DATA without opening storage or issuing custody. */
 export function repositoryCachePartitionRootDataV1(workspace:string,id:RepositoryCachePartitionIdV1):string{
  if(typeof workspace!=="string"||!isAbsolute(workspace)||resolve(workspace)!==workspace||/[\u0000-\u001f\u007f]/u.test(workspace))throw Error("Canonical workspace and declared cache partition required");
- const directory=machinePathV1(workspace,repositoryCachePartitionRelativePathV1(id));if(directory.length>256)throw Error("Finite mounted partition path required");return directory;
+ const directory=machinePathV1(workspace,repositoryCachePartitionRelativePathV1(id));if(directory.length>256)throw refuseCachingV1("invalid","storage.finite-mounted-partition-path-required");return directory;
 }

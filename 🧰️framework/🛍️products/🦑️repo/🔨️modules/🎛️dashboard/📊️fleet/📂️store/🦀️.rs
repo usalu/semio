@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, OnceLock};
 
-const CATALOGUE: &str = include_str!("../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📇️catalogue/🔣️.json");
+const CATALOGUE: &str = include_str!("../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📇️catalogue/🗜️runtime/🔣️.json");
 const MAXIMUM_FILE_BYTES: u64 = 1 << 20;
 const PRODUCTION_TIER_MS: [u64; 5] = [1000, 10_000, 60_000, 600_000, 3_600_000];
 

@@ -281,3 +281,18 @@ fn native_law_inside_suite_selects_cargo_package() {
     assert_eq!(row["runsOnHost"], true);
     assert!(row["selection"]["arguments"].as_array().unwrap().contains(&law["package"]));
 }
+
+#[test]
+fn affected_case_plan_keeps_the_requested_level() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors()
+        .find(|path| path.join("MODULE.bazel").is_file()).unwrap().canonicalize().unwrap();
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/case-selection.json")).unwrap();
+    let file = format!("{}/🧪️tests/{}/{}", fixture["owner"].as_str().unwrap(), fixture["name"].as_str().unwrap(), fixture["feature"].as_str().unwrap());
+    for level in ["quick", "long"] {
+        let args = ["test-file", "--affected", "--dry-run", "--json", "--level", level, "--", &file].map(str::to_owned);
+        let Some(Outcome::Affected { output, .. }) = direct_plan(&root, &root, &args, "en", &|| false) else { panic!("native affected case plan") };
+        let plan: Value = serde_json::from_str(&output).unwrap();
+        let route = plan["files"].as_array().unwrap().iter().find(|row| row["file"] == file).unwrap();
+        assert_eq!(route["caseTarget"]["arguments"][3], level);
+    }
+}

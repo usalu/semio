@@ -37,3 +37,4 @@ web-sys = { version = "0.3.98", features = ["HtmlCanvasElement", "Window"] }
 
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }
+kurbo = "0.13.1"

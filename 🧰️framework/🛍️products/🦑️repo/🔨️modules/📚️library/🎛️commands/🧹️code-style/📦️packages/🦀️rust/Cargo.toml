@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-code-style"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native lint and format workspace commands: plan the installed tools and run them with progress and cancellation"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-code-style"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

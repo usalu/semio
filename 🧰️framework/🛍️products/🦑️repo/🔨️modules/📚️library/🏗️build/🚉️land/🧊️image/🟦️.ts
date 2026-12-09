@@ -5,6 +5,7 @@ import {fileURLToPath} from "node:url";
 import policyFile from "./🔣️.json" with {type:"json"};
 import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
 import type {runLandCliV1 as landCommandV1} from "../⌨️command/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📐️ The policy of the tool image as the schema declares it: the roots whose modules are captured, the loaders by extension, the capture bounds and the bilingual texts. @see ./🧬️schema/🔣️.json */
 export type LandImagePolicyV1=typeof policyFile;
@@ -46,7 +47,7 @@ function readStableV1(absolute:string,attempts:number):Readonly<{bytes:Buffer;st
  for(let attempt=1;;attempt++){
   const before=stampOf(absolute),bytes=readFileSync(absolute);
   if(stampOf(absolute)===before)return {bytes,stamp:before};
-  if(attempt>=attempts)throw Error("Implementation source changed during capture: "+absolute);
+  if(attempt>=attempts)throw refuseBuildV1("failed","land.implementation-source-changed-during-capture",{absolute:String(absolute)});
  }
 }
 
@@ -107,7 +108,7 @@ function passV1(root:string,starts:readonly string[],previous:ReadonlyMap<string
    entry={path,absolute,stamp,bytes,sha256,text,loader,dependencies:dependenciesV1(root,{absolute,loader},specifiers,policy,ports),broken:(ports.syntax??defaultSyntaxV1)(text,loader)};
   }
   files.set(path,entry);
-  if(files.size>policy.capture.maximumFiles)throw Error("Tool image exceeds "+policy.capture.maximumFiles+" files");
+  if(files.size>policy.capture.maximumFiles)throw refuseBuildV1("invalid","land.tool-image-exceeds-files",{maximumFiles:String(policy.capture.maximumFiles)});
   for(const dependency of entry.dependencies)queue.push(dependency);
  }
  let settled=true;
@@ -118,11 +119,11 @@ function passV1(root:string,starts:readonly string[],previous:ReadonlyMap<string
 /** 📸️ Reads the closure of the entry modules below the roots until two passes agree (a pass re-reads only the files whose stamp moved), and describes it. Reads are stable per file (stamp before equals stamp after); a module that does not parse is listed, not hidden. Throws when the closure grows past the policy's bounds. */
 export function landImageBuildV1(request:LandImageRequestV1):Readonly<{image:LandImageV1;entries:ReadonlyMap<string,EntryV1>}>{
  const policy=request.policy??policyFile,ports=request.ports??{},now=ports.now??Date.now,begin=now(),root=realpathSync(request.root);
- const starts=request.entries.map(entry=>{const path=insideRootsV1(root,realpathSync(entry),policy);if(path===undefined)throw Error("Tool image entry lies outside the roots: "+entry);return path;});
+ const starts=request.entries.map(entry=>{const path=insideRootsV1(root,realpathSync(entry),policy);if(path===undefined)throw refuseBuildV1("invalid","land.tool-image-entry-lies-outside-the-roots",{entry:String(entry)});return path;});
  let previous:ReadonlyMap<string,EntryV1>=new Map(),pass:PassV1,attempts=0;
  do{attempts++;pass=passV1(root,starts,previous,policy,ports);previous=pass.files;}while(!pass.settled&&attempts<policy.capture.attempts);
  const rows=[...pass.files.values()].map(entry=>({path:entry.path,sha256:entry.sha256,bytes:entry.bytes.length})),bytes=rows.reduce((sum,row)=>sum+row.bytes,0);
- if(bytes>policy.capture.maximumBytes)throw Error("Tool image exceeds "+policy.capture.maximumBytes+" bytes");
+ if(bytes>policy.capture.maximumBytes)throw refuseBuildV1("invalid","land.tool-image-exceeds-bytes",{maximumBytes:String(policy.capture.maximumBytes)});
  const broken=[...pass.files.values()].filter(entry=>entry.broken!==undefined).map(entry=>({path:entry.path,message:entry.broken!}));
  return {image:{version:1,root,digest:landImageDigestV1(rows),files:rows.sort((left,right)=>byBytes(left.path,right.path)),bytes,settled:pass.settled,attempts,broken,milliseconds:now()-begin},entries:pass.files};
 }
@@ -207,7 +208,7 @@ export async function landImageInstallV1(request:LandImageRequestV1):Promise<Lan
 export function landImageToolRootV1(file:string,policy:LandImagePolicyV1=policyFile):string{
  for(let directory=dirname(file);;directory=dirname(directory)){
   if(existsSync(join(directory,policy.roots[0]!)))return directory;
-  if(dirname(directory)===directory)throw Error("Tool root not found for "+file);
+  if(dirname(directory)===directory)throw refuseBuildV1("invalid","land.tool-root-not-found-for",{file:String(file)});
  }
 }
 

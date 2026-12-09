@@ -236,7 +236,9 @@ impl RuntimeApply {
             Self::MediaAction(_) => Ok(true),
             Self::ResumeFrameDeferred { interaction, cursor } => {
                 if let Some(returned) = interaction.as_mut() {
-                    if let Some(owner) = cursor.as_ref().filter(|owner| owner.original.is_some()) { owner.validate_original(cx)?; }
+                    if let Some(owner) = cursor.as_ref().filter(|owner| owner.original.is_some()) {
+                        if owner.returning_original { owner.validate_original_retirement(cx)?; } else { owner.validate_original(cx)?; }
+                    }
                     if !close_clipboard_dispatch(returned, cx)? { return Ok(false); }
                 }
                 if interaction.is_some() { if !frame_action_metadata(cx)? { return Ok(false); } runtime.return_interaction(interaction.take().unwrap()); return Ok(false); }
@@ -376,6 +378,7 @@ impl RuntimeApply {
             return Ok(false);
         };
         let Some(work) = cursor_value.take_next() else {
+            let _ = mailbox.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_interaction_reservation();
             runtime.return_interaction(interaction);
             if !cursor_value.terminal_is_empty() {
                 cursor_value.closing = true;
@@ -494,11 +497,14 @@ impl RuntimeApply {
             }
             Self::ResumeFrameDeferred { interaction, cursor } => {
                 if let Some(returned) = interaction.as_mut() {
-                    if let Some(owner) = cursor.as_ref().filter(|owner| owner.original.is_some()) { owner.validate_original(cx)?; }
-                    if drive_clipboard_dispatch(returned, cx)? { return Ok(false); }
+                    let returning = cursor.as_ref().is_some_and(|owner| owner.returning_original);
+                    if let Some(owner) = cursor.as_ref().filter(|owner| owner.original.is_some()) {
+                        if returning { owner.validate_original_retirement(cx)?; } else { owner.validate_original(cx)?; }
+                    }
+                    if !returning && drive_clipboard_dispatch(returned, cx)? { return Ok(false); }
                 }
                 #[cfg(not(target_arch = "wasm32"))]
-                if interaction.as_ref().and_then(|returned| returned.shell.docs.workspace_paste.as_ref()).is_some_and(|request| request.ready()) {
+                if !cursor.as_ref().is_some_and(|owner| owner.returning_original) && interaction.as_ref().and_then(|returned| returned.shell.docs.workspace_paste.as_ref()).is_some_and(|request| request.ready()) {
                     let Some(mailbox) = handle.upgrade().map(RuntimeMailbox) else { return Ok(false) };
                     if !frame_action_metadata(cx)? || !mailbox.reserve_interaction_future() {
                         return Ok(false);

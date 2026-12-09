@@ -61,7 +61,7 @@ async fn tool_run_freeze_policy_rejects_local_artifact_emits_with_busy() {
     let fixture = fixture();
     let mut app = toy_app(number(&fixture["abort"]["target"]), &mut caller).await;
     start(&mut app, text(&fixture["freezeToolId"]), &mut caller).await;
-    let result = app.dispatch_emit("setCount", Emit::<TestMutation, TestConfigMutation, NoDraftMutation> { artifact_mutations: vec![SetCount { value: 1 }.into()], ..Default::default() }, &toy_meta(), &mut caller.identity).await;
+    let result = app.dispatch_ctx().test_dispatch_emit("setCount", Emit::<TestMutation, TestConfigMutation, NoDraftMutation> { artifact_mutations: vec![SetCount { value: 1 }.into()], ..Default::default() }, &toy_meta(), &mut caller.identity).await;
     let fault = result.err().expect("a freezing run rejects local artifact emits");
     assert_eq!(fault.code, FaultCode::new(text(&fixture["busy"]["code"])));
     run_action(&mut app, "toolRunAbort", &mut caller).await;

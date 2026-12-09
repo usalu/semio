@@ -59,12 +59,12 @@ fn vcs_retirement_propagates_nested_physical_allocation_demand() {
         let demand = owner.next_release_byte_demand().unwrap();
         let caller = row["callerBytes"].as_u64().unwrap() as usize;
         let caller_grant = RetainedCloneGrant { maximum_release_bytes: caller, maximum_capacity_bytes: admission, ..physical_test_close_grant() };
-        let (caller_step, _, caller_released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(caller_grant).result.unwrap());
+        let (caller_step, _, caller_released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_turn!(owner,close_step,caller_grant).result.unwrap());
         let caller_expected = row["releasedBytes"].as_u64().unwrap() as usize;
         let mut progress = vec![(caller_step, caller_released)];
-        for _ in 0..512 { if owner.terminal_is_empty() { break; } let grant=RetainedCloneGrant { maximum_capacity_bytes:admission,maximum_release_bytes:admission,..physical_test_close_grant() };let (step, _, released) = semio_framework_trace_memory_testing::observe_backing(|| owner.close_step(grant).result.unwrap());assert!(step.progress().fits(grant));progress.push((step, released)); }
+        for _ in 0..512 { if owner.terminal_is_empty() { break; } let grant=RetainedCloneGrant { maximum_capacity_bytes:admission,maximum_release_bytes:admission,..physical_test_close_grant() };let (step, _, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_turn!(owner,close_step,grant).result.unwrap());assert!(step.progress().fits(grant));progress.push((step, released)); }
         let terminal = owner.terminal_is_empty();
-        for _ in 0..1024 { if owner.terminal_is_empty() { break; } owner.close_step(RetainedCloneGrant { maximum_capacity_bytes:admission,maximum_release_bytes:admission,..physical_test_close_grant() }).result.unwrap(); }
+        for _ in 0..1024 { if owner.terminal_is_empty() { break; } semio_framework_value::poll_turn!(owner,close_step,RetainedCloneGrant { maximum_capacity_bytes:admission,maximum_release_bytes:admission,..physical_test_close_grant() }).result.unwrap(); }
         assert!(owner.terminal_is_empty());
         let exact_accounting = progress.iter().all(|(step, actual)| step.progress().released_bytes == *actual);
         if demand != extent || !terminal || !exact_accounting || caller_released != caller_expected { failures.push((extent, demand, terminal, exact_accounting)); }
@@ -203,7 +203,7 @@ fn envelope_and_genesis_preserve_terminal_cursor_physical_grants() {
     struct TerminalCursor<const N: usize>([u8; N]);
     impl<const N: usize> ErasedSnapshotRetirement for TerminalCursor<N> {
             fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(Default::default())}
-fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(RetainedCloneStep::Complete(Default::default())) })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
+fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(RetainedCloneStep::Complete(Default::default())) })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
         fn terminal_is_empty(&self) -> bool { true }
         fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
         fn next_capacity_byte_demand(&self,_:usize)->Result<usize,ValueError>{Ok(0)}
@@ -214,9 +214,9 @@ fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationE
     struct TerminalSnapshotFactory<const N: usize>;
     impl<const N: usize> ArtifactOwnedValueRetirementFactory<DemoSnapshot> for TerminalSnapshotFactory<N> {fn retire_owned_work_demand(&self,_:&DemoSnapshot)->Result<u64,semio_framework_value::ValueError>{Ok(1)}
         fn retirement_birth_bytes(&self,_:&DemoSnapshot)->usize { std::mem::size_of::<TerminalCursor<N>>() }
-        fn retire_owned(&self,original:DemoSnapshot,grant:RetainedCloneGrant)-> semio_framework_value::RetainedWorkOutcome<(Box<dyn ErasedSnapshotRetirement>,RetainedCloneProgress),(semio_framework_value::OriginalRetirementFailure,DemoSnapshot)> {let turn=(||{ let result = (|| -> Result<(Box<dyn ErasedSnapshotRetirement>,RetainedCloneProgress),(ValueError,DemoSnapshot)> {
-            admit_artifact_retirement(original,grant,|_|TerminalCursor::<N>([0;N]))
-        })(); let work = u64::from(result.is_ok()); semio_framework_value::RetainedWorkOutcome { result, work } })();semio_framework_value::RetainedWorkOutcome{result:turn.result.map_err(|(error,value)|(error.into(),value)),work:turn.work}}
+        fn retire_owned_demands(&self,_:&DemoSnapshot)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand{capacity_bytes:std::mem::size_of::<TerminalCursor<N>>(),depth:1,..Default::default()})}
+        fn retire_owned<'reply>(&self,value:&mut Option<DemoSnapshot>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,reply:semio_framework_value::FactoryProducerReply<'reply,dyn ErasedSnapshotRetirement,semio_framework_value::OriginalRetirementFailure>)->semio_framework_value::FactoryProducerReplyComplete<'reply,semio_framework_value::OriginalRetirementFailure>{semio_framework_value::factory_retire_framed(value,effect,reply,|_|TerminalCursor::<N>([0;N]))}
+        fn recover_retire_owned<'reply>(&self,_:&mut Option<DemoSnapshot>,_:&mut semio_framework_value::RetainedAllocationEffect<'_>,reply:semio_framework_value::FactoryProducerReply<'reply,dyn ErasedSnapshotRetirement,semio_framework_value::OriginalRetirementFailure>)->semio_framework_value::FactoryProducerReplyComplete<'reply,semio_framework_value::OriginalRetirementFailure>{reply.pending()}
     }
     fn check<const N: usize>(row: &serde_json::Value, admission: usize, failures: &mut Vec<(String, usize, usize, usize)>) {
         let grant=RetainedCloneGrant {maximum_capacity_bytes:admission,maximum_release_bytes:admission,..physical_test_close_grant()};
@@ -242,15 +242,15 @@ fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationE
             for _ in 0..64 {
                 if owner.next_release_byte_demand().unwrap()==N { found=true;break; }
                 assert!(!owner.terminal_is_empty(),"real original owner must reach its actual terminal child frame");
-                let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.close_step(grant).result.unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));
+                let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value::poll_turn!(owner,close_step,grant).result.unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));
             }
             assert!(found,"actual {name} reaches original {N}-byte terminal child frame");
             let demand=owner.next_release_byte_demand().unwrap();let caller=row["callerBytes"].as_u64().unwrap() as usize;
-            let (step,allocated,actual)=semio_framework_trace_memory_testing::observe_backing(||owner.close_step(RetainedCloneGrant {maximum_release_bytes: caller,..grant}).result.unwrap());
+            let (step,allocated,actual)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::poll_turn!(owner,close_step,RetainedCloneGrant {maximum_release_bytes: caller,..grant}).result.unwrap());
             let reported=step.progress().released_bytes;let expected=row["releasedBytes"].as_u64().unwrap() as usize;
             assert_eq!(allocated,0);assert!(step.progress().fits(RetainedCloneGrant {maximum_release_bytes:caller,..grant}));
             if expected==0 { assert_eq!(owner.as_ref() as *const dyn ErasedSnapshotRetirement as *const (),original);assert_eq!(owner.next_release_byte_demand().unwrap(),N); }
-            for _ in 0..64 {if owner.terminal_is_empty(){break;}let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.close_step(grant).result.unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));}
+            for _ in 0..64 {if owner.terminal_is_empty(){break;}let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value::poll_turn!(owner,close_step,grant).result.unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));}
             assert!(owner.terminal_is_empty());let shell=std::mem::size_of_val(owner.as_ref());assert!(grant.maximum_release_bytes>=shell);
             let (_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,shell));
             if demand!=N||actual!=expected||reported!=actual {failures.push((name.into(),demand,actual,reported));}
@@ -267,7 +267,7 @@ fn displaced_store_owner_preserves_terminal_physical_grants() {
     struct TerminalOwner<const N: usize>([u8; N]);
     impl<const N: usize> ErasedSnapshotRetirement for TerminalOwner<N> {
             fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(Default::default())}
-fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(RetainedCloneStep::Complete(Default::default())) })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
+fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(RetainedCloneStep::Complete(Default::default())) })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
         fn terminal_is_empty(&self) -> bool { true }
         fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(0) }
         fn next_capacity_byte_demand(&self, _: usize) -> Result<usize, ValueError> { Ok(0) }
@@ -281,15 +281,15 @@ fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationE
         let mut queue = snapshot_read::ArtifactStoreDisplacedRetirements::new(); queue.push_reserved(owner);
         let original = queue.owners.front().unwrap().as_ref() as *const dyn ErasedSnapshotRetirement as *const ();
         assert_eq!(queue.demands(grant.maximum_copy_bytes).unwrap().release_bytes, N);
-        let (zero, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| queue.close_step(RetainedCloneGrant { maximum_items: 0, ..grant }).unwrap());
+        let (zero, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_turn!(queue,close_step,RetainedCloneGrant { maximum_items: 0, ..grant }).result.unwrap());
         assert_eq!((allocated, released), (0, 0)); assert_eq!(zero.progress(), RetainedCloneProgress::default());
         let caller = row["callerBytes"].as_u64().unwrap() as usize; let expected = row["releasedBytes"].as_u64().unwrap() as usize;
-        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| queue.close_step(RetainedCloneGrant { maximum_release_bytes: caller, ..grant }).unwrap());
+        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_turn!(queue,close_step,RetainedCloneGrant { maximum_release_bytes: caller, ..grant }).result.unwrap());
         assert_eq!((allocated, released), (0, expected)); assert_eq!(step.progress(), RetainedCloneProgress { copied_items: usize::from(expected != 0), released_bytes: expected, ..Default::default() });
         if expected == 0 {
             assert_eq!(queue.owners.front().unwrap().as_ref() as *const dyn ErasedSnapshotRetirement as *const (), original);
             assert_eq!(queue.demands(grant.maximum_copy_bytes).unwrap().release_bytes, N);
-            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| queue.close_step(grant).unwrap());
+            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_turn!(queue,close_step,grant).result.unwrap());
             assert_eq!((allocated, released), (0, N)); assert!(step.progress().fits(grant)); assert_eq!(step.progress().released_bytes, N);
         }
         assert!(queue.terminal_is_empty()); assert_eq!(queue.demands(grant.maximum_copy_bytes).unwrap(), Default::default());
@@ -300,7 +300,7 @@ fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationE
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🧵️job/🧪️tests/🧫️fixtures/📏️close-demand/🔣️.json")).unwrap();
     for row in fixture["cases"].as_array().unwrap() { match row["physicalBytes"].as_u64().unwrap() { 1 => check::<1>(row), 16384 => check::<16384>(row), 65536 => check::<65536>(row), 262144 => check::<262144>(row), _ => panic!("declared neutral displaced-owner extents") } }
     let grant = physical_test_close_grant(); let mut queue = snapshot_read::ArtifactStoreDisplacedRetirements::new(); let reservation = queue.reserve_owner_slots(1).unwrap();
-    assert_eq!(queue.close_step(grant).unwrap_err().kind, semio_framework_value::ValueRefusalKind::WorkLimit);
+    assert_eq!(semio_framework_value::poll_turn!(queue,close_step,grant).result.unwrap_err().into_value_error().kind, semio_framework_value::ValueRefusalKind::WorkLimit);
     assert_eq!(queue.demands(grant.maximum_copy_bytes).unwrap_err().kind, semio_framework_value::ValueRefusalKind::WorkLimit);
     queue.release_owner_slots(reservation).unwrap(); assert!(queue.terminal_is_empty()); assert!(queue.release_empty_backing_step(grant).unwrap().progress().fits(grant));
 }
@@ -319,7 +319,7 @@ async fn installed_store_disposer_preserves_terminal_physical_grant() {
     }
     impl<const N: usize> ErasedSnapshotRetirement for TerminalDisposer<N> {
             fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(Default::default())}
-fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(RetainedCloneStep::Complete(Default::default())) })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
+fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(RetainedCloneStep::Complete(Default::default())) })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
         fn terminal_is_empty(&self) -> bool { true }
         fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(0) }
         fn next_capacity_byte_demand(&self, _: usize) -> Result<usize, ValueError> { Ok(0) }
@@ -339,14 +339,14 @@ fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationE
         let nested_demand = cursor.demands(&store, 0).unwrap().release_bytes;
         let original = cursor.active.as_ref().unwrap().as_ref() as *const dyn ErasedSnapshotRetirement as *const ();
         let grant_for = |maximum_items, maximum_release_bytes| RetainedCloneGrant { maximum_items, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes, maximum_depth: 1 };
-        let (step, requested, released) = semio_framework_trace_memory_testing::observe_backing(|| cursor.close_step(&mut ArtifactStoreCloseView { store: &mut store }, grant_for(0, N)).unwrap());
+        let (step, requested, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::testing::settled(semio_framework_value::testing::fx(grant_for(0, N), |effect| cursor.close_step(&mut ArtifactStoreCloseView { store: &mut store }, effect))).result.unwrap());
         assert_eq!(step.progress(), RetainedCloneProgress::default());
         assert_eq!((requested, released), (0, 0));
         assert_eq!(cursor.active.as_ref().unwrap().as_ref() as *const dyn ErasedSnapshotRetirement as *const (), original);
-        let (nested_step, _, nested_actual) = semio_framework_trace_memory_testing::observe_backing(|| cursor.close_step(&mut ArtifactStoreCloseView { store: &mut store }, grant_for(1, caller)).unwrap());
+        let (nested_step, _, nested_actual) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::testing::settled(semio_framework_value::testing::fx(grant_for(1, caller), |effect| cursor.close_step(&mut ArtifactStoreCloseView { store: &mut store }, effect))).result.unwrap());
         let nested_report = nested_step.progress().released_bytes;
         if expected == 0 { assert_eq!(cursor.active.as_ref().unwrap().as_ref() as *const dyn ErasedSnapshotRetirement as *const (), original); }
-        for _ in 0..8 { if cursor.active.is_none() { break; } cursor.close_step(&mut ArtifactStoreCloseView { store: &mut store }, grant_for(1, admission)).unwrap(); }
+        for _ in 0..8 { if cursor.active.is_none() { break; } semio_framework_value::testing::settled(semio_framework_value::testing::fx(grant_for(1, admission), |effect| cursor.close_step(&mut ArtifactStoreCloseView { store: &mut store }, effect))).result.unwrap(); }
         assert!(cursor.active.is_none());
         if nested_demand != N || nested_actual != expected || nested_report != nested_actual { failures.push((N, nested_demand, nested_actual, nested_report)); }
         *store.owners.owned_disposer = Some(Box::new(TerminalDisposer::<N>([0; N])));

@@ -12,7 +12,7 @@ pub struct WorkbookPostEquality { owner:Option<StoreReplacementEquality>,issuer:
 impl WorkbookPostEquality {
     /// 🌱 Describes vacant equality metadata without constructing a live cursor.
     pub fn seed_template()->semio_framework_value_native_storage::NativeSeedTemplate<Self>{
-        unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields(2,Self::seed_size,Self::seed_write)}
+        unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields("xlsx.post-equality",2,Self::seed_size,Self::seed_write)}
     }
     unsafe fn seed_size(target:*mut std::mem::MaybeUninit<Self>,part:usize)->Option<usize>{
         fn size<T>(_:*mut T)->usize{std::mem::size_of::<T>()}

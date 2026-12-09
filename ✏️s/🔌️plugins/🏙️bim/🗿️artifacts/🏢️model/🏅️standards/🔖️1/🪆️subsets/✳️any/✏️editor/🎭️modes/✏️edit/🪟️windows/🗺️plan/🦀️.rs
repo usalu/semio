@@ -7,7 +7,7 @@ pub mod config;
 
 use crate::editor::bim::kit::visible_in_options;
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
-use crate::editor::bim::kit::{canvas_surface, meta_record, path, path_record, text_record, Paint, Rgba};
+use crate::editor::bim::kit::{canvas_surface_json, meta_record, path, path_record, text_record, Paint, Rgba};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_plan_linework::render::plan::{canvas_point, plan_point};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanLinework, PlanVertex};
@@ -134,6 +134,49 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &con
 /// 🗺️ [`render`] with the records of the authoring overlay (handles, snap markers, the gesture preview) painted last, over everything.
 #[allow(clippy::too_many_arguments)]
 pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, selection: &[String], hover: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let layer = static_layer(snapshot, inference, config, selection, hover, utility, labels);
+    compose(&layer, config, revision, locale, overlay)
+}
+
+/// 🔑️ Everything the static layer of a plan window depends on: the committed revision of the model, the view and options the window shows, the selection and hover it paints and the utility it arms. The camera is no part of it: panning and zooming reuse the layer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayerKey {
+    revision: [u8; 32],
+    view: Option<String>,
+    options: Vec<crate::editor::bim::kit::OptionSelection>,
+    worksets: Vec<crate::editor::bim::kit::WorksetVisibility>,
+    selection: Vec<String>,
+    hover: Vec<String>,
+    utility: String,
+    locale: semio_plugin::Locale,
+}
+
+impl LayerKey {
+    pub fn of(revision: [u8; 32], snapshot: &ModelSnapshot, config: &config::BimPlanWindowConfig, selection: &[String], hover: &[String], utility: &str, locale: semio_plugin::Locale) -> Self {
+        Self { revision, view: active_view(snapshot, config), options: config.selected_options.clone(), worksets: config.workset_visibility.clone(), selection: selection.to_vec(), hover: hover.to_vec(), utility: utility.to_string(), locale }
+    }
+}
+
+/// 🧊️ The records of a plan window that move only with its [`LayerKey`]: the linework of the shown view (selection and hover highlighted) as the JSON items of the canvas layers and the bounds the window frames on, built once and painted under every overlay.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StaticLayer {
+    items: String,
+    bounds: Option<[f64; 4]>,
+}
+
+impl StaticLayer {
+    /// 📏️ The bytes of the layer's JSON items.
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+}
+
+/// 🧊️ Builds the [`StaticLayer`] of a plan window: the shown view's linework filtered by the window's options, the selection, the hover outlines and the utility meta record.
+pub fn static_layer(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, selection: &[String], hover: &[String], utility: &str, labels: &BimLabels) -> StaticLayer {
     let view = active_view(snapshot, config);
     let filtered = view.as_ref().and_then(|view| inference.view_linework.get(view)).map(|drawing| {
         let mut lines = drawing.lines.clone();
@@ -148,9 +191,23 @@ pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config:
     if view.is_none() {
         records.push(text_record("empty", (0.0, 0.0), labels.empty_plan.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, [0.22, 0.24, 0.28, 1.0]));
     }
-    records.extend(overlay.iter().cloned());
-    let framing = plan.filter(|_| !config.framed).and_then(|plan| semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds(plan).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 }));
-    canvas_surface(SURFACE_ID, config.viewport, framing, &records, semio_plugin::surface_name(locale, "Floor plan", "Grundriss"))
+    let bounds = plan.and_then(semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds);
+    StaticLayer { items: items_of(&records), bounds }
+}
+
+/// 🪟️ Publishes the plan window: the cached `layer` under the `overlay` records, framed on the layer's bounds until the author has navigated. Only the overlay is encoded here.
+pub fn compose(layer: &StaticLayer, config: &config::BimPlanWindowConfig, revision: u32, locale: semio_plugin::Locale, overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let framing = layer.bounds.filter(|_| !config.framed).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 });
+    let overlay = items_of(overlay);
+    let separator = if layer.items.is_empty() || overlay.is_empty() { "" } else { "," };
+    let layers = format!("[{}{separator}{overlay}]", layer.items);
+    canvas_surface_json(SURFACE_ID, config.viewport, framing, layers, semio_plugin::surface_name(locale, "Floor plan", "Grundriss"))
+}
+
+/// 🧾️ The JSON items of `records` without their enclosing brackets.
+fn items_of(records: &[DslValue]) -> String {
+    let text = semio_framework_pack_json::to_json_string(&records.to_vec());
+    text.get(1..text.len().saturating_sub(1)).unwrap_or_default().to_string()
 }
 //#endregion 🔖️Render
 
@@ -201,6 +258,73 @@ pub fn pick(plan: &PlanLinework, at: (f64, f64), tolerance: f64) -> Option<Strin
         })
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, element)| element)
+}
+
+/// 🗂️ The pick of one plan built once: every cut region and every stroked line flattened to model points and placed in a spatial grid, so a pointer move tests the few elements near it instead of flattening the whole plan. Answers exactly
+/// what [`pick`] answers (the first cut region containing the point, else the nearest line, the earlier of equals).
+pub struct PlanPick {
+    regions: Vec<PickRegion>,
+    region_grid: semio_framework_geometry::spatial_grid::SpatialGrid,
+    lines: Vec<PickLine>,
+    line_grid: semio_framework_geometry::spatial_grid::SpatialGrid,
+}
+
+struct PickRegion {
+    element: String,
+    outer: Vec<[f64; 2]>,
+    holes: Vec<Vec<[f64; 2]>>,
+}
+
+struct PickLine {
+    element: String,
+    points: Vec<[f64; 2]>,
+    closed: bool,
+}
+
+fn ring_bounds(ring: &[[f64; 2]]) -> semio_framework_geometry::Rect {
+    let seed = ring.first().copied().unwrap_or([0.0, 0.0]);
+    let (low, high) = ring.iter().fold((seed, seed), |(low, high), p| ([low[0].min(p[0]), low[1].min(p[1])], [high[0].max(p[0]), high[1].max(p[1])]));
+    semio_framework_geometry::Rect::new(low[0], low[1], high[0], high[1])
+}
+
+impl PlanPick {
+    /// 🏗️ Builds the pick of `plan`.
+    pub fn of(plan: &PlanLinework) -> Self {
+        let model = |vertices: &[PlanVertex], closed: bool| flatten(vertices, closed).into_iter().map(|[x, y]| plan_point(x, y)).collect::<Vec<_>>();
+        let regions: Vec<PickRegion> = plan.regions.iter().map(|region| PickRegion { element: region.element.clone(), outer: model(&region.outer, true), holes: region.holes.iter().map(|hole| model(hole, true)).collect() }).collect();
+        let lines: Vec<PickLine> = plan.polylines.iter().filter(|line| !line.element.is_empty()).map(|line| PickLine { element: line.element.clone(), points: model(&line.vertices, line.closed), closed: line.closed }).collect();
+        let region_grid = semio_framework_geometry::spatial_grid::SpatialGrid::build(regions.iter().map(|region| ring_bounds(&region.outer)).collect(), None);
+        let line_grid = semio_framework_geometry::spatial_grid::SpatialGrid::build(lines.iter().map(|line| ring_bounds(&line.points)).collect(), None);
+        Self { regions, region_grid, lines, line_grid }
+    }
+
+    /// 🎯️ The element under the model point `at` within `tolerance` metres, with what the query cost.
+    pub fn at(&self, at: (f64, f64), tolerance: f64) -> (Option<String>, semio_framework_geometry::spatial_grid::QueryCost) {
+        let p = [at.0, at.1];
+        let mut first: Option<u32> = None;
+        let mut cost = self.region_grid.query(semio_framework_geometry::Rect::new(p[0], p[1], p[0], p[1]), |index| {
+            let region = &self.regions[index as usize];
+            if first.is_none_or(|held| index < held) && inside(&region.outer, p) && !region.holes.iter().any(|hole| inside(hole, p)) {
+                first = Some(index);
+            }
+        });
+        if let Some(index) = first {
+            return (Some(self.regions[index as usize].element.clone()), cost);
+        }
+        let mut best: Option<(f64, u32)> = None;
+        let window = semio_framework_geometry::Rect::new(p[0] - tolerance, p[1] - tolerance, p[0] + tolerance, p[1] + tolerance);
+        let lines = self.line_grid.query(window, |index| {
+            let line = &self.lines[index as usize];
+            let edges = if line.closed { line.points.len() } else { line.points.len().saturating_sub(1) };
+            let nearest = (0..edges).map(|edge| distance_to_segment(p, line.points[edge], line.points[(edge + 1) % line.points.len()])).fold(f64::INFINITY, f64::min);
+            if nearest <= tolerance && best.is_none_or(|(held, at)| nearest.total_cmp(&held).then(index.cmp(&at)).is_lt()) {
+                best = Some((nearest, index));
+            }
+        });
+        cost.visited += lines.visited;
+        cost.reported += lines.reported;
+        (best.map(|(_, index)| self.lines[index as usize].element.clone()), cost)
+    }
 }
 //#endregion 🔖️Pick
 

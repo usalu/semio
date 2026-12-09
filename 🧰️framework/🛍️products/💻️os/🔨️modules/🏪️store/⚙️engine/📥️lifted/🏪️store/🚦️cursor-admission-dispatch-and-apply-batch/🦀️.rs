@@ -301,7 +301,7 @@ where
             ArtifactCommand::CommitCheckpoint { message, authors } => self.commit_pending_checkpoint(message, authors, identity).await,
             ArtifactCommand::CreateAlternative { name } => {
                 if self.log.envelope.vcs.checkpoints.is_empty() {
-                    if self.log.applied_edit_ids.is_empty() {
+                    if semio_os_store_engine_core::lifted_document_materialize::uncommitted_edit_ids(&self.log.envelope, &*self.log.applied_edit_ids).await.is_empty() {
                         self.commit_baseline_checkpoint(identity).await?;
                     } else {
                         self.commit_pending_checkpoint(None, Vec::new(), identity).await?;

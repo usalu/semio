@@ -74,12 +74,7 @@
             }
           }
         ],
-        "data": [
-          0,
-          1,
-          2,
-          255
-        ],
+        "data": "AAEC/w==",
         "filters": [
           {
             "kind": "flate",
@@ -126,11 +121,7 @@
           },
           {
             "kind": "jbig2",
-            "globals": [
-              0,
-              1,
-              255
-            ]
+            "globals": "AAH/"
           },
           {
             "kind": "crypt",
@@ -5084,11 +5075,7 @@
       "fileName": "file.bin",
       "description": "Description",
       "mimeType": "application/octet-stream",
-      "data": [
-        0,
-        255,
-        1
-      ],
+      "data": "AP8B",
       "creationDate": {
         "year": -45,
         "month": 12,

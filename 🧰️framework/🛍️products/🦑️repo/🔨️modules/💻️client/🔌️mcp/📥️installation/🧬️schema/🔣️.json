@@ -60,10 +60,20 @@
           "semio",
           "repo"
         ],
-        "receiptFile": "installed.json",
         "backendName": "repo-build",
         "maximumPathLength": 256,
         "maximumBinaryBytes": 536870912,
+        "launcherSeed": {
+          "marker": ", seed, runtime ",
+          "maximumBytes": 4194304
+        },
+        "nativeCommand": {
+          "markers": [
+            "repo launcher ",
+            " (contract "
+          ],
+          "maximumBytes": 536870912
+        },
         "maximumProfileBytes": 1048576,
         "shellProfiles": [
           ".profile",
@@ -75,10 +85,11 @@
         ],
         "existingShellProfiles": [".bash_profile", ".bash_login"],
         "marker": "semio native repo PATH",
-        "toolProbe": ["tools", "exec", "--light", "bun", "--", "-e", "process.stdout.write(process.argv.at(-1))"]
+        "toolProbe": ["tools", "exec", "--light", "bun", "--", "-e", "process.stdout.write(process.argv.at(-1))"],
+        "nativeProbe": ["--language=en", "replica", "--help"]
       }
     },
-    "ReceiptCase": {
+    "LayoutCase": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -125,13 +136,14 @@
             "wrong-tool-output",
             "tool-exit",
             "tool-signal",
+            "native-help-failure",
             "expired"
           ]
         },
         "probes": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 5
+          "maximum": 6
         },
         "published": {
           "type": "boolean"

@@ -893,6 +893,7 @@ test = [
     { name = "mpmath" },
     { name = "networkx" },
     { name = "openpyxl" },
+    { name = "pillow" },
     { name = "py-straight-skeleton" },
     { name = "pynitefea" },
     { name = "pypdf" },
@@ -908,6 +909,7 @@ test = [
     { name = "steputils" },
     { name = "structuralcodes" },
     { name = "sympy" },
+    { name = "wcwidth" },
 ]
 
 [package.metadata]
@@ -938,6 +940,7 @@ test = [
     { name = "mpmath", specifier = ">=1.3.0" },
     { name = "networkx", specifier = ">=3.6.1" },
     { name = "openpyxl", specifier = ">=3.1.5" },
+    { name = "pillow", specifier = ">=12.2.0" },
     { name = "py-straight-skeleton", specifier = ">=0.1.0" },
     { name = "pynitefea", specifier = ">=1.1.6" },
     { name = "pypdf", specifier = ">=6.0.0" },
@@ -953,6 +956,7 @@ test = [
     { name = "steputils", specifier = ">=0.1" },
     { name = "structuralcodes", specifier = "==0.7.3" },
     { name = "sympy", specifier = "==1.14.0" },
+    { name = "wcwidth", specifier = ">=0.7.0" },
 ]
 
 [[package]]

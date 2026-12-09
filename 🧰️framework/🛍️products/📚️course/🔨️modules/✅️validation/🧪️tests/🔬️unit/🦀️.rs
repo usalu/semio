@@ -86,8 +86,8 @@ fn the_reference_quiz_and_course_are_clean() {
 
 #[test]
 fn pooled_timing_boundaries_have_shared_issue_codes() {
-    let source: serde_json::Value = serde_json::from_str(include_str!("../../../../🧫️fixtures/🧺️balanced-pools/🔣️.json")).unwrap();
-    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../🧫️fixtures/🧺️balanced-pools/🩺️validation.json")).unwrap();
+    let source: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧺️balanced-pools/🔣️.json")).unwrap();
+    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧺️balanced-pools/🩺️validation.json")).unwrap();
     for vector in vectors {
         let mut document = source.clone();
         document["tasks"][0]["pool"]["seconds"] = vector["seconds"].clone();
@@ -736,7 +736,7 @@ fn course_aggregate_owns_quiz_components() {
 
 #[test]
 fn localized_printable_assignments_share_the_language_neutral_cases() {
-    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🧫️fixtures/📝️assignments/🔣️.json")).unwrap();
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📝️assignments/🔣️.json")).unwrap();
     let mut document = course();
     document.topics = Some(vec![Topic { id: "sample-topic".to_string(), emoji: "📝".to_string(), title: text("Sample Topic"), quizzes: vec!["energy".to_string()] }]);
     let assignment: crate::schema::Assignment = serde_json::from_value(cases["valid"][0].clone()).unwrap();
@@ -767,7 +767,7 @@ fn localized_printable_assignments_share_the_language_neutral_cases() {
 
 #[test]
 fn learning_clips_share_the_language_neutral_cases() {
-    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🧫️fixtures/🎬️clips/🔣️.json")).unwrap();
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🎬️clips/🔣️.json")).unwrap();
     let mut document = course();
     document.topics = Some(vec![Topic { id: "sample-topic".to_string(), emoji: "🎬".to_string(), title: text("Sample Topic"), quizzes: vec!["energy".to_string()] }]);
     let valid: Vec<crate::schema::Clip> = cases["valid"].as_array().unwrap().iter().map(|clip| serde_json::from_value(clip.clone()).unwrap()).collect();

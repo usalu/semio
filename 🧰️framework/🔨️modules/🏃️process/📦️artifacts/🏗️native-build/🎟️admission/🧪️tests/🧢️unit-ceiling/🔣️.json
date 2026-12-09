@@ -542,7 +542,7 @@
   },
   {
    "id": "listed-crate-other-target-is-unlisted",
-   "command": "rustc --crate-name semio_s_artifact_stdio_semio_brep_member --crate-type lib /w/b.rs"
+   "command": "rustc --crate-name semio_hub_cad_component --crate-type lib /w/b.rs"
   },
   {
    "id": "listed-final-declared-budget",
@@ -617,6 +617,10 @@
    "command": "rustc --crate-name semio_hub_stdio_office --edition=2021 /w/o.rs --crate-type rlib --target wasm32-wasip2"
   },
   {
+   "id": "listed-hub-semio-aggregate-host-library-declared-budget",
+   "command": "rustc --crate-name semio_hub_stdio_semio --edition=2021 /w/sm.rs --crate-type lib"
+  },
+  {
    "id": "listed-hub-aggregate-above-previous-budget-still-library",
    "command": "rustc --crate-name semio_hub_stdio --crate-type lib --target wasm32-wasip2 /w/h2.rs"
   },
@@ -670,7 +674,7 @@
   },
   {
    "id": "family-wrong-target-is-unlisted",
-   "command": "rustc --crate-name semio_s_artifact_stdio_ifc4_catalog_entities_06 --crate-type lib /w/h.rs"
+   "command": "rustc --crate-name semio_hub_norm_eurocode_editor --crate-type lib /w/h.rs"
   },
   {
    "id": "listed-ifc2x3-family-variance",

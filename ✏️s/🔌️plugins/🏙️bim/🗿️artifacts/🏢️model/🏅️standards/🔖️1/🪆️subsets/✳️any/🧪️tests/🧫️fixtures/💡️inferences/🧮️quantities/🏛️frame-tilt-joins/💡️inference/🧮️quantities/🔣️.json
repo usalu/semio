@@ -1,0 +1,712 @@
+{
+  "elements": {
+    "c-plumb": {
+      "kind": "Column",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "ct-rect",
+      "count": 1,
+      "length": 3.0,
+      "width": 0.0,
+      "height": 3.0,
+      "perimeter": 1.4,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.12,
+      "net_area": 0.12,
+      "surface_area": 0.0,
+      "gross_volume": 0.36,
+      "net_volume": 0.36,
+      "mass": 864.0,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.12,
+          "volume": 0.36,
+          "mass": 864.0
+        }
+      ],
+      "finishes": []
+    },
+    "c-lean": {
+      "kind": "Column",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "ct-rect",
+      "count": 1,
+      "length": 3.0962550719531574,
+      "width": 0.0,
+      "height": 3.0,
+      "perimeter": 1.4,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.12,
+      "net_area": 0.12,
+      "surface_area": 0.0,
+      "gross_volume": 0.37155060863437883,
+      "net_volume": 0.37155060863437883,
+      "mass": 891.7214607225092,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.12,
+          "volume": 0.37155060863437883,
+          "mass": 891.7214607225092
+        }
+      ],
+      "finishes": []
+    },
+    "c-lean-i": {
+      "kind": "Column",
+      "storey": "st-first",
+      "phase": "New",
+      "type_id": "ct-i",
+      "count": 1,
+      "length": 2.278987854649098,
+      "width": 0.0,
+      "height": 2.0,
+      "perimeter": 1.3800000000000001,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.008700000000000001,
+      "net_area": 0.008700000000000001,
+      "surface_area": 0.0,
+      "gross_volume": 0.019827194335447156,
+      "net_volume": 0.019827194335447156,
+      "mass": 155.64347553326016,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-steel",
+          "thickness": 0.0,
+          "area": 0.008700000000000001,
+          "volume": 0.019827194335447156,
+          "mass": 155.64347553326016
+        }
+      ],
+      "finishes": []
+    },
+    "c-w": {
+      "kind": "Column",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "ct-square",
+      "count": 1,
+      "length": 3.0,
+      "width": 0.0,
+      "height": 3.0,
+      "perimeter": 1.6,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.16000000000000003,
+      "net_area": 0.16000000000000003,
+      "surface_area": 0.0,
+      "gross_volume": 0.4800000000000001,
+      "net_volume": 0.4800000000000001,
+      "mass": 1152.0000000000002,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.16000000000000003,
+          "volume": 0.4800000000000001,
+          "mass": 1152.0000000000002
+        }
+      ],
+      "finishes": []
+    },
+    "c-e": {
+      "kind": "Column",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "ct-square",
+      "count": 1,
+      "length": 3.0,
+      "width": 0.0,
+      "height": 3.0,
+      "perimeter": 1.6,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.16000000000000003,
+      "net_area": 0.16000000000000003,
+      "surface_area": 0.0,
+      "gross_volume": 0.4800000000000001,
+      "net_volume": 0.4800000000000001,
+      "mass": 1152.0000000000002,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.16000000000000003,
+          "volume": 0.4800000000000001,
+          "mass": 1152.0000000000002
+        }
+      ],
+      "finishes": []
+    },
+    "c-lean-end": {
+      "kind": "Column",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "ct-square",
+      "count": 1,
+      "length": 3.0610165348235783,
+      "width": 0.0,
+      "height": 3.0,
+      "perimeter": 1.6,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.16000000000000003,
+      "net_area": 0.16000000000000003,
+      "surface_area": 0.0,
+      "gross_volume": 0.4897626455717726,
+      "net_volume": 0.4897626455717726,
+      "mass": 1175.4303493722543,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.16000000000000003,
+          "volume": 0.4897626455717726,
+          "mass": 1175.4303493722543
+        }
+      ],
+      "finishes": []
+    },
+    "c-ia": {
+      "kind": "Column",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "ct-square",
+      "count": 1,
+      "length": 3.0,
+      "width": 0.0,
+      "height": 3.0,
+      "perimeter": 1.6,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.16000000000000003,
+      "net_area": 0.16000000000000003,
+      "surface_area": 0.0,
+      "gross_volume": 0.4800000000000001,
+      "net_volume": 0.4800000000000001,
+      "mass": 1152.0000000000002,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.16000000000000003,
+          "volume": 0.4800000000000001,
+          "mass": 1152.0000000000002
+        }
+      ],
+      "finishes": []
+    },
+    "c-ib": {
+      "kind": "Column",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "ct-square",
+      "count": 1,
+      "length": 3.0,
+      "width": 0.0,
+      "height": 3.0,
+      "perimeter": 1.6,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.16000000000000003,
+      "net_area": 0.16000000000000003,
+      "surface_area": 0.0,
+      "gross_volume": 0.4800000000000001,
+      "net_volume": 0.4800000000000001,
+      "mass": 1152.0000000000002,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.16000000000000003,
+          "volume": 0.4800000000000001,
+          "mass": 1152.0000000000002
+        }
+      ],
+      "finishes": []
+    },
+    "b-joined": {
+      "kind": "Beam",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "bt-rect",
+      "count": 1,
+      "length": 6.0,
+      "width": 0.0,
+      "height": 0.0,
+      "perimeter": 1.2000000000000002,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.08000000000000002,
+      "net_area": 0.08000000000000002,
+      "surface_area": 0.0,
+      "gross_volume": 0.4800000000000001,
+      "net_volume": 0.44800000000000006,
+      "mass": 1075.2,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.08000000000000002,
+          "volume": 0.44800000000000006,
+          "mass": 1075.2
+        }
+      ],
+      "finishes": []
+    },
+    "b-joined-lean": {
+      "kind": "Beam",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "bt-rect",
+      "count": 1,
+      "length": 6.0,
+      "width": 0.0,
+      "height": 0.0,
+      "perimeter": 1.2000000000000002,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.08000000000000002,
+      "net_area": 0.08000000000000002,
+      "surface_area": 0.0,
+      "gross_volume": 0.4800000000000001,
+      "net_volume": 0.4640000000000001,
+      "mass": 1113.6000000000001,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.08000000000000002,
+          "volume": 0.4640000000000001,
+          "mass": 1113.6000000000001
+        }
+      ],
+      "finishes": []
+    },
+    "b-incline": {
+      "kind": "Beam",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "bt-i",
+      "count": 1,
+      "length": 6.053098380168622,
+      "width": 0.0,
+      "height": 0.0,
+      "perimeter": 1.1839999999999997,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.005808000000000008,
+      "net_area": 0.005808000000000008,
+      "surface_area": 0.0,
+      "gross_volume": 0.0351563953920194,
+      "net_volume": 0.035156395392019354,
+      "mass": 275.97770382735195,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-steel",
+          "thickness": 0.0,
+          "area": 0.005808000000000008,
+          "volume": 0.035156395392019354,
+          "mass": 275.97770382735195
+        }
+      ],
+      "finishes": []
+    },
+    "b-incline-joined": {
+      "kind": "Beam",
+      "storey": "st-ground",
+      "phase": "New",
+      "type_id": "bt-rect",
+      "count": 1,
+      "length": 6.029925372672534,
+      "width": 0.0,
+      "height": 0.0,
+      "perimeter": 1.2000000000000002,
+      "gross_side_area": 0.0,
+      "opening_area": 0.0,
+      "net_side_area": 0.0,
+      "gross_area": 0.08000000000000002,
+      "net_area": 0.08000000000000002,
+      "surface_area": 0.0,
+      "gross_volume": 0.4823940298138028,
+      "net_volume": 0.450234427826216,
+      "mass": 1080.5626267829184,
+      "risers": 0,
+      "layers": [
+        {
+          "material": "m-concrete",
+          "thickness": 0.0,
+          "area": 0.08000000000000002,
+          "volume": 0.450234427826216,
+          "mass": 1080.5626267829184
+        }
+      ],
+      "finishes": []
+    }
+  },
+  "storeys": {
+    "st-ground": {
+      "kinds": {
+        "beam": {
+          "count": 4,
+          "length": 24.083023752841157,
+          "area": 0.24580800000000005,
+          "volume": 1.3973908232182355,
+          "mass": 3545.340330610271
+        },
+        "column": {
+          "count": 7,
+          "length": 21.157271606776735,
+          "area": 1.04,
+          "volume": 3.141313254206152,
+          "mass": 7539.151810094765
+        }
+      },
+      "types": {
+        "beam:bt-i": {
+          "count": 1,
+          "length": 6.053098380168622,
+          "area": 0.005808000000000008,
+          "volume": 0.035156395392019354,
+          "mass": 275.97770382735195
+        },
+        "beam:bt-rect": {
+          "count": 3,
+          "length": 18.029925372672533,
+          "area": 0.24000000000000005,
+          "volume": 1.3622344278262162,
+          "mass": 3269.3626267829186
+        },
+        "column:ct-square": {
+          "count": 5,
+          "length": 15.061016534823578,
+          "area": 0.8000000000000002,
+          "volume": 2.409762645571773,
+          "mass": 5783.4303493722555
+        },
+        "column:ct-rect": {
+          "count": 2,
+          "length": 6.096255071953157,
+          "area": 0.24,
+          "volume": 0.7315506086343788,
+          "mass": 1755.7214607225092
+        }
+      },
+      "materials": {
+        "m-steel": {
+          "count": 1,
+          "length": 0.0,
+          "area": 0.005808000000000008,
+          "volume": 0.035156395392019354,
+          "mass": 275.97770382735195
+        },
+        "m-concrete": {
+          "count": 10,
+          "length": 0.0,
+          "area": 1.2800000000000002,
+          "volume": 4.5035476820323685,
+          "mass": 10808.514436877682
+        }
+      },
+      "finishes": {},
+      "phases": {
+        "new": {
+          "count": 11,
+          "length": 45.240295359617896,
+          "area": 1.2858080000000003,
+          "volume": 4.538704077424388,
+          "mass": 11084.492140705035
+        }
+      },
+      "phase_kinds": {
+        "new:beam": {
+          "count": 4,
+          "length": 24.083023752841157,
+          "area": 0.24580800000000005,
+          "volume": 1.3973908232182355,
+          "mass": 3545.340330610271
+        },
+        "new:column": {
+          "count": 7,
+          "length": 21.157271606776735,
+          "area": 1.04,
+          "volume": 3.141313254206152,
+          "mass": 7539.151810094765
+        }
+      }
+    },
+    "st-first": {
+      "kinds": {
+        "column": {
+          "count": 1,
+          "length": 2.278987854649098,
+          "area": 0.008700000000000001,
+          "volume": 0.019827194335447156,
+          "mass": 155.64347553326016
+        }
+      },
+      "types": {
+        "column:ct-i": {
+          "count": 1,
+          "length": 2.278987854649098,
+          "area": 0.008700000000000001,
+          "volume": 0.019827194335447156,
+          "mass": 155.64347553326016
+        }
+      },
+      "materials": {
+        "m-steel": {
+          "count": 1,
+          "length": 0.0,
+          "area": 0.008700000000000001,
+          "volume": 0.019827194335447156,
+          "mass": 155.64347553326016
+        }
+      },
+      "finishes": {},
+      "phases": {
+        "new": {
+          "count": 1,
+          "length": 2.278987854649098,
+          "area": 0.008700000000000001,
+          "volume": 0.019827194335447156,
+          "mass": 155.64347553326016
+        }
+      },
+      "phase_kinds": {
+        "new:column": {
+          "count": 1,
+          "length": 2.278987854649098,
+          "area": 0.008700000000000001,
+          "volume": 0.019827194335447156,
+          "mass": 155.64347553326016
+        }
+      }
+    }
+  },
+  "buildings": {
+    "bldg-1": {
+      "kinds": {
+        "beam": {
+          "count": 4,
+          "length": 24.083023752841157,
+          "area": 0.24580800000000005,
+          "volume": 1.3973908232182355,
+          "mass": 3545.340330610271
+        },
+        "column": {
+          "count": 8,
+          "length": 23.436259461425834,
+          "area": 1.0487000000000002,
+          "volume": 3.161140448541599,
+          "mass": 7694.795285628025
+        }
+      },
+      "types": {
+        "beam:bt-i": {
+          "count": 1,
+          "length": 6.053098380168622,
+          "area": 0.005808000000000008,
+          "volume": 0.035156395392019354,
+          "mass": 275.97770382735195
+        },
+        "beam:bt-rect": {
+          "count": 3,
+          "length": 18.029925372672533,
+          "area": 0.24000000000000005,
+          "volume": 1.3622344278262162,
+          "mass": 3269.3626267829186
+        },
+        "column:ct-square": {
+          "count": 5,
+          "length": 15.061016534823578,
+          "area": 0.8000000000000002,
+          "volume": 2.409762645571773,
+          "mass": 5783.4303493722555
+        },
+        "column:ct-rect": {
+          "count": 2,
+          "length": 6.096255071953157,
+          "area": 0.24,
+          "volume": 0.7315506086343788,
+          "mass": 1755.7214607225092
+        },
+        "column:ct-i": {
+          "count": 1,
+          "length": 2.278987854649098,
+          "area": 0.008700000000000001,
+          "volume": 0.019827194335447156,
+          "mass": 155.64347553326016
+        }
+      },
+      "materials": {
+        "m-steel": {
+          "count": 2,
+          "length": 0.0,
+          "area": 0.014508000000000009,
+          "volume": 0.05498358972746651,
+          "mass": 431.62117936061213
+        },
+        "m-concrete": {
+          "count": 10,
+          "length": 0.0,
+          "area": 1.2800000000000002,
+          "volume": 4.5035476820323685,
+          "mass": 10808.514436877682
+        }
+      },
+      "finishes": {},
+      "phases": {
+        "new": {
+          "count": 12,
+          "length": 47.51928321426699,
+          "area": 1.294508,
+          "volume": 4.5585312717598345,
+          "mass": 11240.135616238294
+        }
+      },
+      "phase_kinds": {
+        "new:beam": {
+          "count": 4,
+          "length": 24.083023752841157,
+          "area": 0.24580800000000005,
+          "volume": 1.3973908232182355,
+          "mass": 3545.340330610271
+        },
+        "new:column": {
+          "count": 8,
+          "length": 23.436259461425834,
+          "area": 1.0487000000000002,
+          "volume": 3.161140448541599,
+          "mass": 7694.795285628025
+        }
+      }
+    }
+  },
+  "project": {
+    "kinds": {
+      "beam": {
+        "count": 4,
+        "length": 24.083023752841157,
+        "area": 0.24580800000000005,
+        "volume": 1.3973908232182355,
+        "mass": 3545.340330610271
+      },
+      "column": {
+        "count": 8,
+        "length": 23.436259461425834,
+        "area": 1.0487000000000002,
+        "volume": 3.161140448541599,
+        "mass": 7694.795285628025
+      }
+    },
+    "types": {
+      "beam:bt-i": {
+        "count": 1,
+        "length": 6.053098380168622,
+        "area": 0.005808000000000008,
+        "volume": 0.035156395392019354,
+        "mass": 275.97770382735195
+      },
+      "beam:bt-rect": {
+        "count": 3,
+        "length": 18.029925372672533,
+        "area": 0.24000000000000005,
+        "volume": 1.3622344278262162,
+        "mass": 3269.3626267829186
+      },
+      "column:ct-square": {
+        "count": 5,
+        "length": 15.061016534823578,
+        "area": 0.8000000000000002,
+        "volume": 2.409762645571773,
+        "mass": 5783.4303493722555
+      },
+      "column:ct-rect": {
+        "count": 2,
+        "length": 6.096255071953157,
+        "area": 0.24,
+        "volume": 0.7315506086343788,
+        "mass": 1755.7214607225092
+      },
+      "column:ct-i": {
+        "count": 1,
+        "length": 2.278987854649098,
+        "area": 0.008700000000000001,
+        "volume": 0.019827194335447156,
+        "mass": 155.64347553326016
+      }
+    },
+    "materials": {
+      "m-steel": {
+        "count": 2,
+        "length": 0.0,
+        "area": 0.014508000000000009,
+        "volume": 0.05498358972746651,
+        "mass": 431.62117936061213
+      },
+      "m-concrete": {
+        "count": 10,
+        "length": 0.0,
+        "area": 1.2800000000000002,
+        "volume": 4.5035476820323685,
+        "mass": 10808.514436877682
+      }
+    },
+    "finishes": {},
+    "phases": {
+      "new": {
+        "count": 12,
+        "length": 47.51928321426699,
+        "area": 1.294508,
+        "volume": 4.5585312717598345,
+        "mass": 11240.135616238294
+      }
+    },
+    "phase_kinds": {
+      "new:beam": {
+        "count": 4,
+        "length": 24.083023752841157,
+        "area": 0.24580800000000005,
+        "volume": 1.3973908232182355,
+        "mass": 3545.340330610271
+      },
+      "new:column": {
+        "count": 8,
+        "length": 23.436259461425834,
+        "area": 1.0487000000000002,
+        "volume": 3.161140448541599,
+        "mass": 7694.795285628025
+      }
+    }
+  }
+}

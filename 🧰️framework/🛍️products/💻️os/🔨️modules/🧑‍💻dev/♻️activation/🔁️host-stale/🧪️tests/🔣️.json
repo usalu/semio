@@ -1,1 +1,39 @@
-{"version":1,"cases":[{"host":"space","kind":"stale","eligible":true},{"host":"space","kind":"unattested","eligible":false},{"host":"space","kind":"incomplete","eligible":false},{"host":"other","kind":"stale","eligible":false}]}
+{
+  "version": 1,
+  "cases": [
+    {
+      "host": "space",
+      "kind": "stale",
+      "eligible": true
+    },
+    {
+      "host": "space",
+      "kind": "unattested",
+      "eligible": false
+    },
+    {
+      "host": "space",
+      "kind": "incomplete",
+      "eligible": false
+    },
+    {
+      "host": "other",
+      "kind": "stale",
+      "eligible": false
+    }
+  ],
+  "serveExisting": [
+    {
+      "cause": "stale-host",
+      "retry": false
+    },
+    {
+      "cause": "changed-file",
+      "retry": true
+    },
+    {
+      "cause": "ordinary",
+      "retry": false
+    }
+  ]
+}

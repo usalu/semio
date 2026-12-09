@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native repo cargo receipt policy subset",
+  "description": "The constants of the full schema this crate embeds; a test proves each equals its definition.",
+  "definitions": {
+    "Limits": {
+      "const": {
+        "maximumBytes": 134217728,
+        "progressIntervalMs": 1000
+      }
+    },
+    "Environment": {
+      "const": {
+        "request": "SEMIO_CARGO_RECEIPT_REQUEST",
+        "prefix": "cargo-receipt-",
+        "provisional": "cargo-provisional-",
+        "directory": "semio-cargo-provenance",
+        "owner": "SEMIO_SCRIPT_PROCESS_INVOCATION",
+        "artifacts": "SEMIO_TEST_ARTIFACT_DIR"
+      }
+    },
+    "Messages": {
+      "type": "object",
+      "const": {
+        "en": {
+          "receiptWritten": "Cargo receipt written to {path}",
+          "receiptUnavailable": "Cannot write the Cargo receipt {path}: {reason}"
+        },
+        "de": {
+          "receiptWritten": "Cargo-Beleg nach {path} geschrieben",
+          "receiptUnavailable": "Cargo-Beleg {path} nicht schreibbar: {reason}"
+        }
+      }
+    }
+  }
+}

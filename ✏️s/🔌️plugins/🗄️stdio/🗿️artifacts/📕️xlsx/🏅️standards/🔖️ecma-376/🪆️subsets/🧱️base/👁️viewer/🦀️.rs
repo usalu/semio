@@ -168,7 +168,7 @@ impl ArtifactViewer for XlsxViewer {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn create_xlsx_viewer() -> semio_plugin::AppDefinition {
     let mut definition = Viewer::builder(XLSX_DIALECT).document(["stdio", "xlsx"]).icon_id("table").mode_def(view::definition()).default_mode_id(view::XLSX_VIEW_MODE_ID).window_kind_def(crate::worksheet_pin::control::definition(main::definition()))
-        .window_kind_def(crate::worksheet_pin::windows::navigator_definition()).default_layout(crate::worksheet_pin::windows::layout(None)).build_definition();
+        .window_kind_def(crate::worksheet_pin::windows::navigator_definition()).default_layout(crate::worksheet_pin::windows::layout(&[])).build_definition();
     crate::worksheet_pin::windows::install_sheet_interaction(&mut definition, main::WINDOW_KIND_ID, crate::worksheet_pin::windows::NAVIGATOR_KIND_ID);
     definition
 }

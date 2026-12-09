@@ -13,7 +13,7 @@ fn mounted_job_progress_presentation_bridge_is_fixed_fifo_and_generation_checked
     assert!(bridge.reserve(identity(999), JobProgressKind::Preview, 0).is_none(), "capacity +1 must reject before publication ownership moves");
     for (ordinal, token) in tokens.into_iter().enumerate() {
         let mut lease = bridge.take().expect("FIFO presentation lease");
-        assert_eq!(bridge.slots[lease.token.index].identity, identity(ordinal));
+        assert_eq!(bridge.slot_identity(lease.token.index), identity(ordinal));
         assert_eq!(lease.token, token);
         assert!(bridge.presented(token));
         lease.terminal = true;

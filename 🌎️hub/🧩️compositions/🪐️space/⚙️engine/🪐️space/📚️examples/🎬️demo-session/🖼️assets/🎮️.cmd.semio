@@ -1,2 +1,10 @@
 semio space.space.cmd v1
+# Demo session: go home, then declare a numeric and a toggle parameter
 action=demo
+steps=[
+  goHome
+  addParameter name=width kind=numeric
+  addParameter name=glazing kind=toggle
+]
+actor=example
+started="0"

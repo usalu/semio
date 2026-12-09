@@ -10,6 +10,10 @@ export const REMOTE_CACHE_CLIENT_OUTCOMES_V1:readonly RemoteCacheOutcomeV1[]=["h
 /** 📁️ Where the client counts of a worktree live. */
 export const remoteCacheClientDirectoryV1=(root:string):string=>machinePathV1(root,".cache","f","remote-cache-client");
 
+/** 🚫️ The answers that count as a refusal: no right (401, 403), asked to slow down (429), a server that is busy (503), full (507) or not reachable through its gateway (502, 504), and `0` for a request that got no answer at all (the connection failed). 503 and 507 were left out until 12/06, so the server's 9.9 million busy answers of 9 hours showed as 200 refusals in 24 hours.
+ * @see ./🧪️tests/🐍️.py */
+export const REFUSING_STATUSES_V1:ReadonlySet<number>=new Set([0,401,403,429,502,503,504,507]);
+
 /** 🔎️ Names what a request to the cache server was: Bazel's `/<instance>?/ac/<digest>` and `/cas/<digest>`, Nx's `/<instance>?/v1/cache/<hash>`; anything else (status, claims, slots, execution) is not a cache access. */
 export function classifyRemoteCacheRequestV1(url:string,method:string,status:number):Readonly<{kind:RemoteCacheKindV1;outcome:RemoteCacheOutcomeV1}>|undefined{
  let segments:string[];try{segments=new URL(url).pathname.split("/").slice(1);}catch{return undefined;}
@@ -21,7 +25,7 @@ export function classifyRemoteCacheRequestV1(url:string,method:string,status:num
  }
  if(kind===undefined)return undefined;
  const read=method==="GET"||method==="HEAD",write=method==="PUT"||method==="POST";
- if(status===401||status===403||status===429)return {kind,outcome:"refused"};
+ if(REFUSING_STATUSES_V1.has(status))return {kind,outcome:"refused"};
  if(read&&status>=200&&status<300)return {kind,outcome:"hits"};
  if(read&&status===404)return {kind,outcome:"misses"};
  if(write&&status===409)return {kind,outcome:"conflicts"};

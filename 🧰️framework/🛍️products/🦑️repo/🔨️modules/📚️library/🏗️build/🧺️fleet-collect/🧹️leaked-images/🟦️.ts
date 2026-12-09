@@ -38,9 +38,13 @@ export const leakedImageDetachesV1=(reason:LeakedImageReasonV1):boolean=>reason.
 const withinV1=(path:string,folder:string):boolean=>path===folder||path.startsWith(folder.endsWith(sep)?folder:folder+sep);
 const named=(name:string):boolean=>L.extensions.some(extension=>name.toLowerCase().endsWith(extension));
 
-function measure(path:string,directory:boolean,budget:{left:number}):Readonly<{bytes:number;newestMs:number}>{
- let bytes=0,newest=0;const stack=[path];
+const turn=():Promise<void>=>new Promise(done=>setImmediate(done));
+const YIELD_EVERY=256;
+
+async function measure(path:string,directory:boolean,budget:{left:number}):Promise<Readonly<{bytes:number;newestMs:number}>>{
+ let bytes=0,newest=0,visited=0;const stack=[path];
  while(stack.length>0){
+  if(++visited%YIELD_EVERY===0)await turn();
   const current=stack.pop()!;let stats;try{stats=lstatSync(current);}catch{continue;}
   newest=Math.max(newest,stats.mtimeMs);
   if(stats.isDirectory()){if(directory)try{for(const name of readdirSync(current))if(budget.left-->0)stack.push(join(current,name));}catch{}}
@@ -64,7 +68,7 @@ export async function scanLeakedImagesV1(root:string,ports:LeakedImagePortsV1,op
  const judge=async(path:string,directory:boolean):Promise<void>=>{
   if(seen.has(path))return;
   seen.add(path);
-  const size=measure(path,directory,budget),ageMs=Math.max(0,ports.now()-size.newestMs),shown=withinV1(path,root)?relative(root,path):path;
+  const size=await measure(path,directory,budget),ageMs=Math.max(0,ports.now()-size.newestMs),shown=withinV1(path,root)?relative(root,path):path;
   const declared=declaredRoots.some(folder=>withinV1(path,folder))||L.declaredNames.includes(basename(path))||existsSync(join(dirname(path),L.declaredMarker));
   const neutral:LeakedImageFactsV1={inside:true,declared,mounted:false,handles:0,creator:"none",ageMs:Number.MAX_SAFE_INTEGER};
   let verdict=decideLeakedImageV1(neutral),mounted:boolean|null=false,handles:number|null=0,devices:readonly string[]=[];
@@ -78,6 +82,7 @@ export async function scanLeakedImagesV1(root:string,ports:LeakedImagePortsV1,op
   const stack:Array<Readonly<{path:string;depth:number}>>=[{path:start,depth:0}];
   while(stack.length>0){
    if(options.signal?.aborted===true||budget.left<=0){complete=false;break;}
+   await turn();
    const{path,depth}=stack.pop()!;let entries;try{entries=readdirSync(path,{withFileTypes:true});}catch{continue;}
    entries.sort((first,second)=>first.name<second.name?-1:1);
    for(const entry of entries){

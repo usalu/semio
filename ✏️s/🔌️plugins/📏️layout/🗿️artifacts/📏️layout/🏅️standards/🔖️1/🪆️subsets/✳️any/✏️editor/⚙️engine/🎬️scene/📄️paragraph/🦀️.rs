@@ -44,6 +44,10 @@ semio_framework_value::artifact_retire_leaf!(LayoutParagraphGlyph);
 pub enum LayoutParagraphTurn{Pending,Glyph(LayoutParagraphGlyph),Complete}
 #[derive(semio_framework_value::RetireOwned)]
 pub struct LayoutParagraphState{owners:TextOwners,projection:FlowProjection,font_count:usize,font_at:usize,last:semio_framework_value::RetainedCloneProgress,work_demand:semio_framework_value::RetirementDemand}
+/// 📦️ Immutable pinned records one admission step validates; a step is charged by the records it actually covers.
+const ADMISSION_RECORDS_PER_STEP:usize=16384;
+/// 🧮️ Pure paragraph micro-steps one funded turn runs before it yields its single retained item.
+const PARAGRAPH_STEPS_PER_TURN:usize=2048;
 fn face_index(family:&str,count:usize)->usize{let index=match family{"Anta"=>1,"Kelly Slab"=>2,"Share Tech Mono"=>3,_=>0};if index<count{index}else{0}}
 impl LayoutParagraphState{
  pub fn new()->Self{let font_count=export_font_count();Self{owners:TextOwners{frames:PagedList::new(),request:None,replay:None,line_job:LineBreakDataAdmissionJob::new(StaticFontBytes(LINE_BREAK_BYTES),1000000),line:None,unicode_job:UnicodeDataAdmissionJob::new(StaticFontBytes(UNICODE_BYTES),1000000),unicode:None,font_job:None,font_jobs:PagedList::new(),fonts:Vec::new(),plans:PagedList::new(),active:None},projection:FlowProjection::new(),font_count,font_at:0,last:Default::default(),work_demand:semio_framework_value::RetirementDemand{depth:1,..Default::default()}}}
@@ -55,7 +59,7 @@ impl LayoutParagraphState{
  pub fn flow_projection_last_receipt(&self)->semio_framework_value::RetainedCloneProgress{self.last}
  pub fn flow_projection_ready(&self)->bool{self.projection.ready()&&self.owners.frames.len()==self.projection.len()}
  pub fn flow_projection_demand(&self,snapshot:&LayoutSnapshot)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind};if !self.projection.ready(){return self.projection.next_advance_demand(snapshot).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"layout flow projection demand failed"));}self.projection.source_view(snapshot).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"layout flow projection source changed"))?;if self.owners.frames.len()==self.projection.len(){return Ok(RetirementDemand{depth:1,..Default::default()});}if self.owners.frames.has_reserved_slot(){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<FrameGlyphRange>(),depth:1,..Default::default()});}let limit=self.projection.len();Ok(RetirementDemand{copy_bytes:self.owners.frames.next_capacity_copy_byte_demand(limit)?,capacity_bytes:self.owners.frames.next_capacity_allocation_bytes(limit)?.unwrap_or(0),depth:self.owners.frames.next_capacity_depth_demand(limit)?,..Default::default()})}
- pub fn prepare_flow_projection(&mut self,snapshot:&LayoutSnapshot,effect:&mut Effect<'_>)->Result<semio_framework_value::retained_clone::RetainedCloneProgress,semio_framework_value::ValueError>{use semio_framework_value::{ValueError,ValueRefusalKind,RetainedCloneProgress};self.last=Default::default();let grant=effect.grant();if grant.maximum_items==0||grant.maximum_depth<1{return Ok(Default::default());}if !self.projection.ready(){let result=self.projection.advance(snapshot,FlowProjectionGrant{maximum_source_items:1,maximum_copy_bytes:grant.maximum_copy_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes,maximum_depth:grant.maximum_depth},effect);let receipt=self.projection.last_receipt();self.last=RetainedCloneProgress{copied_items:receipt.source_items,copied_bytes:receipt.copied_bytes,retained_capacity_bytes:receipt.allocated_bytes,released_bytes:receipt.released_bytes};let step=result.map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"layout flow projection failed"))?;if step==FlowProjectionStep::Cancelled{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"layout flow projection cancelled"));}return Ok(self.last);}self.projection.source_view(snapshot).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"layout flow projection source changed"))?;if self.owners.frames.len()==self.projection.len(){return Ok(Default::default());}if !self.owners.frames.has_reserved_slot(){let result=self.owners.frames.reserve_capacity_one_funded(self.projection.len(),effect);crate::metadata_index::post_reservation(result.result,&mut self.last)?;return Ok(self.last);}let bytes=std::mem::size_of::<FrameGlyphRange>();if grant.maximum_copy_bytes<bytes||grant.maximum_depth<1{return Ok(Default::default());}self.owners.frames.push_reserved(FrameGlyphRange{source:None,start:0,end:0}).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"layout frame glyph range reservation failed"))?;self.last=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};Ok(self.last)}
+ pub fn prepare_flow_projection(&mut self,snapshot:&LayoutSnapshot,effect:&mut Effect<'_>)->Result<semio_framework_value::retained_clone::RetainedCloneProgress,semio_framework_value::ValueError>{use semio_framework_value::{ValueError,ValueRefusalKind,RetainedCloneProgress};self.last=Default::default();let grant=effect.grant();if grant.maximum_items==0||grant.maximum_depth<1{return Ok(Default::default());}if !self.projection.ready(){let result=self.projection.advance(snapshot,FlowProjectionGrant{maximum_source_items:1,maximum_copy_bytes:grant.maximum_copy_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes,maximum_depth:grant.maximum_depth},effect);let receipt=self.projection.last_receipt();self.last=RetainedCloneProgress{copied_items:receipt.source_items,copied_bytes:receipt.copied_bytes,retained_capacity_bytes:receipt.allocated_bytes,released_bytes:receipt.released_bytes};let step=result.map_err(|code|ValueError::literal(ValueRefusalKind::InvalidValue,code))?;if step==FlowProjectionStep::Cancelled{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"layout flow projection cancelled"));}return Ok(self.last);}self.projection.source_view(snapshot).map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"layout flow projection source changed"))?;if self.owners.frames.len()==self.projection.len(){return Ok(Default::default());}if !self.owners.frames.has_reserved_slot(){let result=self.owners.frames.reserve_capacity_one_funded(self.projection.len(),effect);crate::metadata_index::post_reservation(result.result,&mut self.last)?;return Ok(self.last);}let bytes=std::mem::size_of::<FrameGlyphRange>();if grant.maximum_copy_bytes<bytes||grant.maximum_depth<1{return Ok(Default::default());}self.owners.frames.push_reserved(FrameGlyphRange{source:None,start:0,end:0}).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"layout frame glyph range reservation failed"))?;self.last=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};Ok(self.last)}
  pub fn begin_addressed_frame(&mut self,snapshot:&LayoutSnapshot,page:usize,parent:bool,frame:usize)->Result<(),&'static str>{if self.has_active(){return Err("layout-paragraph-source-active".into());}if !self.flow_projection_ready(){return Err("layout-paragraph-projection-not-ready".into());}self.projection.source_view(snapshot).map_err(|code|code)?;let target=self.projection.ordinal(page,parent,frame).ok_or("layout-paragraph-frame-address")?;let head=self.projection.address(snapshot,target).map_err(|code|code)?.ok_or("layout-paragraph-frame-address")?.head;self.owners.request=Some(FlowRequest{target,head});Ok(())}
 
  fn request_one(&mut self,snapshot:&LayoutSnapshot)->Result<(),&'static str>{let request=self.owners.request.take().ok_or("layout-paragraph-flow-request")?;if let Some(source)=self.owners.frames.get(request.head).ok_or("layout-paragraph-flow-head")?.source{let range=*self.owners.frames.get(request.target).ok_or("layout-paragraph-flow-target")?;self.owners.replay=Some(FlowReplay{source,glyph_at:range.start,end:range.end});return Ok(());}let address=self.projection.address(snapshot,request.head).map_err(|code|code)?.ok_or("layout-paragraph-flow-address")?;self.begin_story_flow(snapshot,address.story_index,request.head)?;self.owners.active.as_mut().unwrap().flow.as_mut().unwrap().target=Some(request.target);self.owners.frames.get_mut(request.head).ok_or("layout-paragraph-flow-head")?.source=Some(self.owners.plans.len());Ok(())}
@@ -70,31 +74,25 @@ impl LayoutParagraphState{
  fn admission_batch(
      work: &mut RetainedWorkLedger,
      effect: &mut Effect<'_>,
-     mut step: impl FnMut(&mut RetainedWorkLedger, &mut Effect<'_>) -> Result<bool, &'static str>,
+     mut step: impl FnMut(&mut RetainedWorkLedger, &mut Effect<'_>, usize) -> Result<bool, &'static str>,
  ) -> Result<bool, &'static str> {
-     for _ in 0..64 {
-         let remaining = work.remaining().maximum_items;
-         if remaining == 0 || effect.remaining_work_units().map_err(|_| "layout-paragraph-work-authority")? == 0 {
-             return Ok(false);
-         }
-         if !effect.performed(1).map_err(|_| "layout-paragraph-work-authority")? {
-             return Ok(false);
-         }
-         let done = step(work, effect)?;
-         if work.blocked() {
-             return Ok(false);
-         }
-         if remaining > 1 {
-             work.note_source(true);
-         }
-         if done {
-             return Ok(true);
-         }
-         if remaining <= 1 {
-             return Ok(false);
-         }
+     let remaining = work.remaining().maximum_items;
+     let units = effect.remaining_work_units().map_err(|_| "layout-paragraph-work-authority")?;
+     if remaining == 0 || units == 0 {
+         return Ok(false);
      }
-     Ok(false)
+     let grant = units.min(ADMISSION_RECORDS_PER_STEP as u64) as usize;
+     if !effect.performed(grant as u64).map_err(|_| "layout-paragraph-work-authority")? {
+         return Ok(false);
+     }
+     let done = step(work, effect, grant)?;
+     if work.blocked() {
+         return Ok(false);
+     }
+     if remaining > 1 {
+         work.note_source(true);
+     }
+     Ok(done)
  }
  fn ready_one(
      owners: &mut TextOwners,
@@ -104,13 +102,13 @@ impl LayoutParagraphState{
      effect: &mut Effect<'_>,
  ) -> Result<bool, &'static str> {
      if owners.line.is_none() {
-         if Self::admission_batch(work, effect, |work, effect| Ok(owners.line_job.advance(1, work, effect)?.done))? {
+         if Self::admission_batch(work, effect, |work, effect, grant| Ok(owners.line_job.advance(grant, work, effect)?.done))? {
              owners.line = Some(owners.line_job.take_result()?);
          }
          return Ok(false);
      }
      if owners.unicode.is_none() {
-         if Self::admission_batch(work, effect, |work, effect| Ok(owners.unicode_job.advance(1, work, effect)?.done))? {
+         if Self::admission_batch(work, effect, |work, effect, grant| Ok(owners.unicode_job.advance(grant, work, effect)?.done))? {
              owners.unicode = Some(owners.unicode_job.take_result()?);
          }
          return Ok(false);
@@ -124,7 +122,7 @@ impl LayoutParagraphState{
          return Ok(false);
      }
      if owners.font_job.as_ref().unwrap().result().is_err() {
-         Self::admission_batch(work, effect, |work, _| Ok(owners.font_job.as_mut().unwrap().advance(1, work)?.done))?;
+         Self::admission_batch(work, effect, |work, _, grant| Ok(owners.font_job.as_mut().unwrap().advance(grant, work)?.done))?;
          return Ok(false);
      }
      if !slot(work, &mut owners.font_jobs, effect)? {
@@ -148,7 +146,8 @@ impl LayoutParagraphState{
  pub fn begin_external_label(&mut self,index:usize,content:&str,origin:[f64;2],size:f64,color:[f32;4],width:f64)->Result<(),&'static str>{if self.has_active(){return Err("layout-paragraph-source-active".into());}self.begin_label(String::new(),origin[0]as f32,origin[1]as f32,size as f32,color,0.0,[0.0,0.0],width).map_err(|(code,_)|code)?;let plan=self.owners.active.as_mut().unwrap();plan.source=TextSource::External{index,pointer:content.as_ptr()as usize,length:content.len()};plan.base_span.end=content.len();Ok(())}
  pub fn advance_one_funded(&mut self,snapshot:&LayoutSnapshot,preview:Option<&FrameBoundsPreview>,effect:&mut Effect<'_>)->Result<LayoutParagraphTurn,semio_framework_value::ValueError>{self.advance_one_with_preview(snapshot,preview,&mut RetainedWorkLedger::new(effect.grant()),effect)}
  pub fn advance_one_in(&mut self,snapshot:&LayoutSnapshot,work:&mut RetainedWorkLedger,effect:&mut Effect<'_>)->Result<LayoutParagraphTurn,semio_framework_value::ValueError>{self.advance_one_with_preview(snapshot,None,work,effect)}
- fn advance_one_with_preview(&mut self,snapshot:&LayoutSnapshot,preview:Option<&FrameBoundsPreview>,work:&mut RetainedWorkLedger,effect:&mut Effect<'_>)->Result<LayoutParagraphTurn,semio_framework_value::ValueError>{let entered=work.enter();let result=if entered.is_some(){self.advance_one_parts(snapshot,preview,work,effect)}else{Ok(LayoutParagraphTurn::Pending)};if entered.is_some(){if !work.blocked(){work.note_source(entered==Some(true));}work.exit();}self.last=work.receipt();self.work_demand=work.next_demand();result.map_err(|code|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,code).with_retained_progress(self.last))}
+ fn advance_one_with_preview(&mut self,snapshot:&LayoutSnapshot,preview:Option<&FrameBoundsPreview>,work:&mut RetainedWorkLedger,effect:&mut Effect<'_>)->Result<LayoutParagraphTurn,semio_framework_value::ValueError>{let entered=work.enter();let result=if entered.is_some(){self.advance_one_batch(snapshot,preview,work,effect)}else{Ok(LayoutParagraphTurn::Pending)};if entered.is_some(){if !work.blocked(){work.note_source(entered==Some(true));}work.exit();}self.last=work.receipt();self.work_demand=work.next_demand();result.map_err(|code|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,code).with_retained_progress(self.last))}
+ fn advance_one_batch(&mut self,snapshot:&LayoutSnapshot,preview:Option<&FrameBoundsPreview>,work:&mut RetainedWorkLedger,effect:&mut Effect<'_>)->Result<LayoutParagraphTurn,&'static str>{let mut steps=0;loop{if effect.remaining_work_units().map_err(|_|"layout-paragraph-work-authority")?==0||!effect.performed(1).map_err(|_|"layout-paragraph-work-authority")?{return Ok(LayoutParagraphTurn::Pending);}steps+=1;match self.advance_one_parts(snapshot,preview,work,effect){Ok(LayoutParagraphTurn::Pending)if !work.blocked()&&steps<PARAGRAPH_STEPS_PER_TURN=>{},turn=>return turn}}}
  pub fn advance_external_funded(&mut self,snapshot:&LayoutSnapshot,index:usize,content:&str,effect:&mut Effect<'_>)->Result<LayoutParagraphTurn,semio_framework_value::ValueError>{let mut work=RetainedWorkLedger::new(effect.grant());let entered=work.enter();let result=if entered.is_some(){self.advance_external_in(snapshot,index,content,&mut work,effect)}else{Ok(LayoutParagraphTurn::Pending)};if entered.is_some(){if !work.blocked(){work.note_source(entered==Some(true));}work.exit();}self.last=work.receipt();self.work_demand=work.next_demand();result.map_err(|code|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,code).with_retained_progress(self.last))}
  pub fn advance_flow_funded<S:FlowFrameSource+?Sized>(&mut self,snapshot:&LayoutSnapshot,frames:&S,effect:&mut Effect<'_>)->Result<LayoutParagraphTurn,semio_framework_value::ValueError>{let mut work=RetainedWorkLedger::new(effect.grant());let entered=work.enter();let result=if entered.is_some(){self.advance_flow_in(snapshot,frames,&mut work,effect)}else{Ok(LayoutParagraphTurn::Pending)};if entered.is_some(){if !work.blocked(){work.note_source(entered==Some(true));}work.exit();}self.last=work.receipt();self.work_demand=work.next_demand();result.map_err(|code|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,code).with_retained_progress(self.last))}
  fn advance_one_parts(&mut self,snapshot:&LayoutSnapshot,preview:Option<&FrameBoundsPreview>,work:&mut RetainedWorkLedger,effect:&mut Effect<'_>)->Result<LayoutParagraphTurn,&'static str>{if self.owners.request.is_some(){self.request_one(snapshot)?;return Ok(LayoutParagraphTurn::Pending);}if self.owners.replay.is_some(){self.projection.source_view(snapshot).map_err(|code|code)?;return self.replay_one();}if self.owners.active.as_ref().is_some_and(|plan|plan.flow.is_some()){let view=self.projection.source_view_with_preview(snapshot,preview).map_err(|code|code)?;return Self::advance_source_parts(&mut self.owners,self.font_count,&mut self.font_at,snapshot,None,Some(&view),work,effect);}self.advance_source::<[FlowFrame]>(snapshot,None,None,work,effect)}

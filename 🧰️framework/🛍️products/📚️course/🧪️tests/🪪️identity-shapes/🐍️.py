@@ -21,7 +21,7 @@ Python's ``re`` lets ``$`` match before a final line feed while ECMA 262, the di
 written in, does not; an id or slug ending in a line feed is therefore refused here before the validator sees it.
 
 @see ../../🧬️schema/🔣️.json
-@see ../../🧫️fixtures/🪪️identity-shapes/🔣️.json
+@see ../🧫️fixtures/🪪️identity-shapes/🔣️.json
 @see https://www.unicode.org/reports/tr15/ — Unicode normalization forms
 """
 

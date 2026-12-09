@@ -20,20 +20,22 @@ root = Path.cwd()
 ticket = Path(__file__).resolve().parent
 generated = ticket / "🗑️generated"
 lane = generated / "current-wasm"
-owner = root / "🌎️hub/🧩️compositions/🧩️puzzle/🧩️component/📦️packages/🦀️rust"
 core = lane / "t/wasm32-unknown-unknown/prototype/semio_hub_puzzle_component.wasm"
 profile_source = ticket / "p4-profile.ts"
 sys.dont_write_bytecode = True
+from puzzle_source_snapshot import materialize, snapshot_base
 from puzzle_source_witness import capture_source_identity, require_source_identity
 
-browser_inputs = (profile_source,)
+source, snapshot_digests = materialize(root, snapshot_base(root, "pb"), (profile_source,))
+browser_inputs = (source / profile_source.relative_to(root),)
+owner = source / "🌎️hub/🧩️compositions/🧩️puzzle/🧩️component/📦️packages/🦀️rust"
 depfile = core.with_suffix(".d")
-before = capture_source_identity(root, browser_inputs, depfile)
+before = capture_source_identity(source, browser_inputs, depfile)
 if options.plan:
     print(f"Witnessing {len(before)} browser-core inputs")
     raise SystemExit(0)
 suffix = ".exe" if os.name == "nt" else ""
-pin = tomllib.loads((root / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
+pin = tomllib.loads((source / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
 managed_cache = root / ".cache/b/t/m/r"
 managed = sorted(managed_cache.glob(f"*/toolchains/{pin}-*/bin"))
 matching = [directory for directory in managed if (directory / f"cargo{suffix}").is_file() and
@@ -64,7 +66,7 @@ packages = (
     "semio-s-artifact-puzzle-3d-model",
 )
 selectors = subprocess.check_output(
-    ["repo", "tools", "exec", "--light", "bun", "--", str(profile_source)], text=True,
+    ["repo", "tools", "exec", "--light", "bun", "--", str(browser_inputs[0])], text=True,
 ).splitlines()
 assert selectors
 arguments = [argument for selector in selectors for argument in ("--config", selector)]
@@ -86,7 +88,7 @@ subprocess.run(
 )
 if options.unit_graph:
     raise SystemExit(0)
-require_source_identity(root, before, browser_inputs, depfile)
+require_source_identity(source, before, browser_inputs, depfile, snapshot_digests)
 with core.open("rb") as stream:
     digest = file_digest(stream, "sha256").hexdigest()
 receipt = {"core": core.relative_to(root).as_posix(), "sha256": digest, "sources": before}

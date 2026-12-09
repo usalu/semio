@@ -3,6 +3,7 @@
 use semio_framework_repo_dashboard_fleet::{journal_span::{visit_span, Witness}, physical_observations::descriptor_stamp};
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use serde_json::{json, Value};
+use super::model::{self, Segment};
 use std::collections::VecDeque;
 use std::fs::{File, symlink_metadata};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
@@ -39,7 +40,7 @@ fn digest(text: &Value) -> bool {
     text.as_str().is_some_and(|text| text.len() == 64 && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
 }
 
-pub(super) fn clock(text: &Value) -> bool {
+pub(crate) fn clock(text: &Value) -> bool {
     let Some(text) = text.as_str() else { return false };
     text.get(..13).is_some_and(|millis| millis.bytes().all(|byte| byte.is_ascii_digit()))
         && text.as_bytes().get(13) == Some(&b'-')
@@ -98,7 +99,59 @@ impl Output {
     }
 }
 
-fn scan(base: &Path, range: &Range, last: u64, mut visit: impl FnMut(String, u64, Position)->io::Result<bool>, mut revisions: Option<&mut Vec<String>>) -> io::Result<Position> {
+/// 📚️ What the local read model did with one segment.
+enum Served { Fallback, Gone, Done(Position, bool) }
+
+fn serve(base: &Path, origin: &str, name: &str, path: &Path, segment: u64, from: u64, head: Position, tolerate: bool, visit: &mut impl FnMut(String, u64, Position)->io::Result<bool>) -> io::Result<Served> {
+    let stat = match symlink_metadata(path) {
+        Ok(stat) => stat,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return if tolerate { Ok(Served::Gone) } else { Err(invalid(format!("Fleet segment {name} of {origin}: {error}"))) },
+        Err(_) => return Ok(Served::Fallback),
+    };
+    let maximum = super::limit("maximumSegmentBytes") as u64;
+    if !stat.is_file() || stat.len() > maximum { return Ok(Served::Fallback); }
+    let size = stat.len();
+    let modified = stat.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |span| span.as_nanos() as u64);
+    let key = model::key(base, origin, name);
+    let (mut known, mut paths) = model::recall(&key).unwrap_or_default();
+    if known.size != size || known.modified != modified {
+        let start = if known.size > 0 && known.size < size { known.complete } else { 0 };
+        if start == 0 { known = Segment::default(); }
+        let mut bytes = Vec::new();
+        match File::open(path).and_then(|mut file| { file.seek(SeekFrom::Start(start))?; (&mut file).take(size - start).read_to_end(&mut bytes) }) {
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return if tolerate { Ok(Served::Gone) } else { Err(invalid(format!("Fleet segment {name} of {origin}: {error}"))) },
+            Err(_) => return Ok(Served::Fallback),
+        }
+        model::note_read(bytes.len() as u64);
+        let (mut at, mut events) = (start, Vec::new());
+        for line in bytes.split_inclusive(|byte| *byte == b'\n') {
+            let Some((&b'\n', text)) = line.split_last() else { break };
+            if !text.is_empty() {
+                let Ok((event, millis)) = parse_event(text, name, origin, at) else { return Ok(Served::Fallback) };
+                events.push((event, millis, at + line.len() as u64));
+            }
+            at += line.len() as u64;
+        }
+        known.size = size;
+        known.modified = modified;
+        known.complete = at;
+        model::remember(&key, known, events);
+        (known, paths) = model::recall(&key).unwrap_or_default();
+    }
+    let end = if segment == head.0 { head.1.min(size) } else { size };
+    if end.saturating_sub(from) > maximum { return Err(invalid(format!("Fleet segment {name} of {origin} exceeds the replica tail byte bound"))); }
+    if from != 0 && from != known.complete && !known.events.iter().any(|event| event.2 == from) { return Ok(Served::Fallback); }
+    let mut cursor = (segment, from);
+    for (event, path) in known.events.iter().zip(paths).filter(|(event, _)| event.2 > from) {
+        if event.2 > end { break; }
+        cursor = (segment, event.2);
+        if !visit(path, event.1, cursor)? { return Ok(Served::Done(cursor, false)); }
+    }
+    Ok(Served::Done(cursor, cursor.1 >= end))
+}
+
+fn scan(base: &Path, range: &Range, last: u64, mut visit: impl FnMut(String, u64, Position)->io::Result<bool>, mut revisions: Option<&mut Vec<String>>, tolerate: bool) -> io::Result<Position> {
     let Range { origin, start, head } = range;
     if start >= head { return Ok(*start); }
     let directory = base.join(origin).join("segments");
@@ -110,11 +163,23 @@ fn scan(base: &Path, range: &Range, last: u64, mut visit: impl FnMut(String, u64
         if segment == head.0 && head.1 <= from { cursor = (segment,from); continue; }
         let name = format!("{segment:012}.jsonl");
         let path = directory.join(&name);
+        if revisions.is_none() && model::bound() {
+            match serve(base, origin, &name, &path, segment, from, *head, tolerate, &mut visit)? {
+                Served::Fallback => {}
+                Served::Gone => { cursor = (segment + 1, 0); continue; }
+                Served::Done(position, false) => return Ok(position),
+                Served::Done(position, true) => { cursor = position; if segment == last && last < head.0 { cursor = (segment + 1, 0); } continue; }
+            }
+        }
         let open = || {
             if !symlink_metadata(&path)?.is_file() { return Err(invalid("expected a physical file")); }
             File::open(&path)
         };
-        let mut file = open().map_err(|error| invalid(format!("Fleet segment {name} of {origin}: {error}")))?;
+        let mut file = match open() {
+            Ok(file) => file,
+            Err(error) if tolerate && error.kind() == io::ErrorKind::NotFound => { cursor = (segment + 1, 0); continue; }
+            Err(error) => return Err(invalid(format!("Fleet segment {name} of {origin}: {error}"))),
+        };
         let metadata = file.metadata()?;
         let size = metadata.len();
         let end = if segment == head.0 { head.1.min(size) } else { size };
@@ -146,13 +211,13 @@ fn scan(base: &Path, range: &Range, last: u64, mut visit: impl FnMut(String, u64
     Ok(cursor)
 }
 
-pub(super) struct Range { pub origin: String, pub start: Position, pub head: Position }
+pub(crate) struct Range { pub origin: String, pub start: Position, pub head: Position }
 
 fn start_range(base: PathBuf, range: Range, remaining: u64, local: Option<PathBuf>, slot: usize) -> mpsc::Receiver<io::Result<Vec<String>>> {
     let (send, receive) = mpsc::sync_channel(2);
     std::thread::spawn(move || {
         let mut output = Output { remaining, paths: Vec::new(), send };
-        let read = observed(&base, &range, range.head.0, local.as_deref(), slot, |path,_,_| { output.append(path)?; Ok(output.remaining > 0) });
+        let read = observed(&base, &range, range.head.0, local.as_deref(), slot, true, |path,_,_| { output.append(path)?; Ok(output.remaining > 0) });
         if output.flush().is_ok() {
             if let Err(error) = read { let _ = output.send.send(Err(error)); }
         }
@@ -160,7 +225,13 @@ fn start_range(base: PathBuf, range: Range, remaining: u64, local: Option<PathBu
     receive
 }
 
-pub(super) fn ordered_tail(base: &Path, ranges: impl Iterator<Item=Range>, mut remaining: u64, local: Option<&Path>, send: &mpsc::Sender<Value>) -> io::Result<()> {
+pub(crate) fn ordered_tail(base: &Path, ranges: impl Iterator<Item=Range>, remaining: u64, local: Option<&Path>, send: &mpsc::Sender<Value>) -> io::Result<()> {
+    let result = ordered_paths(base, ranges, remaining, local, send);
+    let _ = model::save(super::limit("maximumModelBytes"));
+    result
+}
+
+fn ordered_paths(base: &Path, ranges: impl Iterator<Item=Range>, mut remaining: u64, local: Option<&Path>, send: &mpsc::Sender<Value>) -> io::Result<()> {
     let parallel = bounds()["parallelOrigins"].as_u64().expect("replica tail parallel bound") as usize;
     let ranges: Vec<_> = ranges.collect();
     let mut names: Vec<_> = ranges.iter().map(|range| range.origin.clone()).collect();
@@ -184,18 +255,18 @@ pub(super) fn ordered_tail(base: &Path, ranges: impl Iterator<Item=Range>, mut r
     Ok(())
 }
 
-fn observed(base: &Path, range: &Range, last: u64, local: Option<&Path>, slot: usize, visit: impl FnMut(String, u64, Position)->io::Result<bool>) -> io::Result<Position> {
+fn observed(base: &Path, range: &Range, last: u64, local: Option<&Path>, slot: usize, tolerate: bool, visit: impl FnMut(String, u64, Position)->io::Result<bool>) -> io::Result<Position> {
     let directory = base.join(&range.origin).join("segments");
     let local = local.filter(|_| slot < tail_limit("maximumWitnessSlots"));
     static POLICY: LazyLock<String> = LazyLock::new(|| semio_framework_hash::sha256_hex(include_bytes!("../../../📒️journal/🧬️schema/🔣️.json")));
     let witness = local.map(|path| Witness::new(path,slot,tail_limit("maximumWitnessBytes") as u64,super::limit("maximumSegmentBytes") as u64,
         tail_limit("maximumWitnessSegments") as u64,&POLICY,&directory,range.start,range.head,last));
-    visit_span(witness, |visitor,revisions| scan(base, range, last, visitor, revisions), visit)
+    visit_span(witness, |visitor,revisions| scan(base, range, last, visitor, revisions, tolerate), visit)
 }
 
 fn tail_limit(name: &str) -> usize { bounds()[name].as_u64().expect("replica tail policy bound") as usize }
 
-pub(super) fn witness_directory(workspace: &Path, base: &Path, name: &str) -> Option<PathBuf> {
+pub(crate) fn witness_directory(workspace: &Path, base: &Path, name: &str) -> Option<PathBuf> {
     super::super::observation_directory(workspace, base.parent()?.parent()?, name, tail_limit("maximumWitnessSlots"))
 }
 
@@ -211,7 +282,7 @@ fn range(row: &Value) -> Range {
     Range { origin:row["origin"].as_str().expect("validated origin").to_owned(), start:position(&row["start"]),head:position(&row["head"]) }
 }
 
-pub(in super::super) fn collect_gaps(base: PathBuf, input: impl Read, send: mpsc::Sender<Value>) -> io::Result<()> {
+pub(crate) fn collect_gaps(base: PathBuf, input: impl Read, send: mpsc::Sender<Value>) -> io::Result<()> {
     let request = request(input,&GAP_REQUEST)?;
     let local = request["workspace"].as_str().map(Path::new).filter(|path| path.is_absolute()).and_then(|path| witness_directory(path,&base,"gw"));
     let ranges = request["ranges"].as_array().expect("validated gap ranges").iter().enumerate().map(|(slot,row)| (slot,range(row),position(&row["to"]))).collect();
@@ -223,7 +294,7 @@ pub(in super::super) fn collect_gaps(base: PathBuf, input: impl Read, send: mpsc
         let mut remaining = limit["events"].as_u64().expect("replica gap event bound");
         let mut events = Vec::new();
         let available = range.start < *to && *to <= range.head && to.0-range.start.0 < limit["segments"].as_u64().expect("replica gap segment bound")
-            && observed(&base,range,to.0,local.as_deref(),*slot,|path,ms,(segment,bytes)| {
+            && observed(&base,range,to.0,local.as_deref(),*slot,false,|path,ms,(segment,bytes)| {
                 remaining -= 1;
                 if (segment,bytes) <= *to { events.push(json!({"path":path,"ms":ms,"end":{"segment":segment,"bytes":bytes}})); }
                 if events.len() == batch {
@@ -240,7 +311,7 @@ pub(in super::super) fn collect_gaps(base: PathBuf, input: impl Read, send: mpsc
     Ok(())
 }
 
-pub(in super::super) fn collect(base: &Path, input: impl Read, send: mpsc::Sender<Value>) -> io::Result<()> {
+pub(crate) fn collect(base: &Path, input: impl Read, send: mpsc::Sender<Value>) -> io::Result<()> {
     let result = (|| {
         let request = request(input,&REQUEST)?;
         let remaining = super::WATCH["definitions"]["Policy"]["const"]["backlog"]["tailEvents"].as_u64().expect("watch backlog tail events");

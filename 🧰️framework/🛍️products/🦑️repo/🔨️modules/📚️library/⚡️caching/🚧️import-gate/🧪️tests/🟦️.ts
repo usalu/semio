@@ -1,10 +1,11 @@
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join,relative} from "node:path";
+import {dirname,join,relative,sep} from "node:path";
 import ts from "typescript";
-import {importClosureGateV1,type ImportClosurePortV1} from "../🟦️.ts";
-import {nxBuildEngineClosureOfV1} from "../../../🟨️.mjs";
+import {ImportClosureRefusedV1,importClosureGateV1,type ImportClosurePortV1} from "../🟦️.ts";
+import {reportBoundaryErrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
+import {nxBuildEngineClosureOfV1,nxBuildEngineSourceFileV1} from "../../../🟨️.mjs";
 import cases from "./🧫️fixtures/🔣️cases.json" with {type:"json"};
 
 /** 🚧️ Contract: for every language-agnostic fixture closure the gate's verdict, importer and missing file equal those of the TypeScript compiler's module resolution (the third-party oracle); a failure names importer, import and last editor in en and de; an unchanged closure skips the walk and an edit walks again; a landing import is waited for; cancellation rejects.
@@ -20,12 +21,16 @@ const walk=(root:string,entries:readonly string[],base:string,counter?:{walks:nu
 const quick={milliseconds:30,maximumMilliseconds:200},author={at:"2026-01-01T00:00:00.000Z",author:"Peer"};
 const lastChange=()=>author;
 
+const ignoreRules=readFileSync(new URL("../../../../../../../../.gitignore",import.meta.url),"utf8").split("\n").flatMap(line=>/^\*\*\/([^*/]+)\/\s*$/u.exec(line)?.[1]??[]);
+const ignored=(path:string)=>dirname(path).split(sep).some(part=>part.includes("generated")&&ignoreRules.includes(part));
+
 function oracle(root:string,entries:readonly string[]):{importer:string;missing:string}|undefined{
  const options:ts.CompilerOptions={moduleResolution:ts.ModuleResolutionKind.Bundler,module:ts.ModuleKind.ESNext,allowImportingTsExtensions:true,resolveJsonModule:true},seen=new Set<string>(),pending=entries.map(entry=>join(root,entry));
  while(pending.length){
   const path=pending.pop()!;if(seen.has(path))continue;seen.add(path);if(path.endsWith(".json"))continue;
   for(const row of ts.preProcessFile(readFileSync(path,"utf8"),true,true).importedFiles){
    const resolved=ts.resolveModuleName(row.fileName,path,options,ts.sys).resolvedModule?.resolvedFileName;
+   if(resolved===undefined&&ignored(join(dirname(path),row.fileName)))continue;
    if(resolved===undefined)return {importer:relative(root,path).split("\\").join("/"),missing:relative(root,join(dirname(path),row.fileName)).split("\\").join("/")};
    pending.push(resolved);
   }
@@ -85,4 +90,20 @@ test("a failure that is no missing import is left to the graph read; cancellatio
  expect((await importClosureGateV1({root,closure:odd,stateRoot:state})).state).toBe("skipped");
  const controller=new AbortController();controller.abort(new Error("cancelled"));
  await expect(importClosureGateV1({root,closure:odd,signal:controller.signal,stateRoot:state})).rejects.toThrow("cancelled");
+});
+
+test("a refused gate is a typed refusal: its own text per language and a non-zero exit, never status 0 without output",async()=>{
+ const refusing=cases.find(row=>row.expect.state==="failed")!,{root,state}=make(refusing.files),outcome=await importClosureGateV1({root,closure:walk(root,refusing.entries,dirname(root)),quiet:quick,heartbeatMilliseconds:10,lastChange,stateRoot:state});
+ expect(outcome.state).toBe("failed");expect(outcome.texts!.en).toContain("Import refused: "+refusing.expect.importer);expect(outcome.texts!.de).toContain("Import abgelehnt: "+refusing.expect.importer);expect(outcome.text).toBe(outcome.texts!.en+" | "+outcome.texts!.de);
+ for(const language of ["en","de"] as const){
+  const lines:string[]=[],codes:number[]=[];reportBoundaryErrorV1(new ImportClosureRefusedV1(outcome.texts!),{environment:{SEMIO_LANGUAGE:language},osLanguages:()=>[],write:line=>lines.push(line),setExitCode:code=>codes.push(code)});
+  expect(lines).toEqual([outcome.texts![language]]);expect(codes).toEqual([1]);
+ }
+});
+
+test("inside a captured implementation an import resolves against its image, not the live tree",()=>{
+ const {root}=make({"a.ts":"export const a=1;\n"}),owner=join(root,"a.ts"),image=join(root,"b.ts"),key="__semioCapturedReaderV1",box=globalThis as Record<string,unknown>;
+ expect(()=>nxBuildEngineSourceFileV1(owner,"./b.ts")).toThrow("b.ts");
+ Object.defineProperty(globalThis,key,{value:(name:string)=>name===image?Buffer.from("export const b=1;\n"):undefined,configurable:true});
+ try{expect(nxBuildEngineSourceFileV1(owner,"./b.ts")).toBe(image);expect(()=>nxBuildEngineSourceFileV1(owner,"./c.ts")).toThrow("c.ts");}finally{delete box[key];}
 });

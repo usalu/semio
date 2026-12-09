@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {closeSync, existsSync, fstatSync, linkSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {takeHostLockV1, releaseHostLockV1} from "../🟦️.ts";
@@ -66,4 +66,27 @@ test.skipIf(!worker)("the live Rust and TypeScript writers exclude each other", 
         releaseHostLockV1(directory, process.pid);
         rmSync(directory, {recursive:true, force:true});
     }
+});
+
+test("distinguishes a replaced owner file from a hard-linked one by device, inode and link count", () => {
+    const directory = mkdtempSync(join(tmpdir(), "capacity-replaced-"));
+    const owner = join(directory, fixture.ownerFile);
+    const cases = fixture.replacedWhileWaiting;
+    try {
+        writeFileSync(owner, cases.predecessor);
+        const held = openSync(owner, "r+");
+        const before = fstatSync(held);
+        rmSync(owner);
+        writeFileSync(owner, cases.successor);
+        const named = statSync(owner);
+        expect(named.ino !== before.ino || named.dev !== before.dev).toBe(cases.successorContends);
+        expect(fstatSync(held).nlink).toBe(0);
+        rmSync(owner);
+        writeFileSync(owner, cases.predecessor);
+        const linked = openSync(owner, "r+");
+        linkSync(owner, join(directory, cases.hardLinkName));
+        expect(fstatSync(linked).nlink > 1).toBe(cases.hardLinkRefused);
+        closeSync(held);
+        closeSync(linked);
+    } finally { rmSync(directory, {recursive:true, force:true}); }
 });

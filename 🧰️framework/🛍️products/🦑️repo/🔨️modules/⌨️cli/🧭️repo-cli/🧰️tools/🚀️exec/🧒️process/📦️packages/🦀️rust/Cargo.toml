@@ -1,0 +1,19 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-tool-process"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Child execution, cancellation and terminal or bounded output of repo tools."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-process-owned-child = { path = "../../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
+semio-framework-repo-cli-command-framework = { path = "../../../../../🎮️command-framework/📦️packages/🦀️rust" }
+semio-framework-repo-run-record = { path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

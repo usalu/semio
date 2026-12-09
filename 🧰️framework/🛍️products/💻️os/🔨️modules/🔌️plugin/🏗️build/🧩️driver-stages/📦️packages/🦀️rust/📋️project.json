@@ -1,0 +1,8 @@
+{
+  "name": "@semio-tech/plugin-build-driver-stages-rs",
+  "tags": [
+    "lang:rust",
+    "role:library",
+    "family:plugin-build-driver-stages"
+  ]
+}

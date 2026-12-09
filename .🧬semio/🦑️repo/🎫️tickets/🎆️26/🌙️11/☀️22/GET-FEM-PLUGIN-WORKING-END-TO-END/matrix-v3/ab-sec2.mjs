@@ -1,0 +1,23 @@
+/** 🩻️ addNode then Nodes/Materials/Sections refIds in the harness order, tracing the Sections lookup step by step. */
+import { chromium } from "playwright";
+import { fileURLToPath } from "node:url";
+import { APPS } from "./apps.mjs";
+import { Ctx } from "./lib.mjs";
+const out = fileURLToPath(new URL("../🗑️generated/addbar/sec2/", import.meta.url));
+const browser = await chromium.launch();
+const x = new Ctx(APPS["2d"], browser, { out, shots: out + "shots" });
+await x.init(); await x.boot(240000);
+const pre = await x.groupCount("Nodes");
+await x.runAction("addNode", { x: 2, y: 2, z: 0 }, { verify: { pre: async () => pre, post: async p => (await x.groupCount("Nodes")) > p } });
+for (const [g, n] of [["Nodes", 0], ["Nodes", 1], ["Materials", 0]]) console.log("seq", g, await x.refId(g, n));
+const snap = async tag => console.log(tag, "hdr", await x.artTree().getByRole("button", { name: /^Sections( \(\d+\))?$/ }).count(), "exp", await x.artTree().getByRole("button", { name: /^Sections( \(\d+\))?$/ }).first().getAttribute("aria-expanded").catch(() => "none"), "rows", await x.rowLoc(/ Section$/).count(), "insp", (await x.insp()).slice(0, 80));
+await snap("S0");
+console.log("entityIds", JSON.stringify(await x.entityIds("Sections")));
+await snap("S1");
+console.log("expand", await x.expandGroup("Sections"));
+await snap("S2");
+await x.page.waitForTimeout(1500);
+await snap("S3");
+await x.page.screenshot({ path: out + "shots/s.png" });
+console.log("refId", await x.refId("Sections", 0));
+await browser.close();

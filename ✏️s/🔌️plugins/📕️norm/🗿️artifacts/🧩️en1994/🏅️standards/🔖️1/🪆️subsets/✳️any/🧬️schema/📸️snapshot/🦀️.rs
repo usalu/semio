@@ -668,11 +668,13 @@ impl SteelSection {
     }
 
     /// 📚 Heavier HEB options for OneOf remedies (wire values = designation leaf).
-    pub fn heavier_heb_options(current: &str) -> Vec<String> {
-        let order = ["HEB300", "HEB320", "HEB340", "HEB360", "HEB400", "HEB450", "HEB500", "HEB550", "HEB600", "HEB650", "HEB700"];
-        let cur = Self::normalize_designation(current);
-        let idx = order.iter().position(|d| *d == cur).unwrap_or(0);
-        order[idx.saturating_add(1)..].iter().map(|s| (*s).to_string()).collect()
+    pub fn heavier_options(&self) -> Vec<String> {
+        ["HEB300", "HEB320", "HEB340", "HEB360", "HEB400", "HEB450", "HEB500", "HEB550", "HEB600", "HEB650", "HEB700"]
+            .into_iter()
+            .filter_map(Self::from_catalogue)
+            .filter(|c| c.a_m2 > self.a_m2 && c.w_pl_y_m3 > self.w_pl_y_m3 && c.i_y_m4 > self.i_y_m4 && c.a_v_m2 > self.a_v_m2)
+            .map(|c| c.designation)
+            .collect()
     }
 
     /// 📐️ Web clear height h_w [m].

@@ -1,0 +1,1055 @@
+{
+ "cases": [
+  {
+   "name": "no receipt at all",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": []
+  },
+  {
+   "name": "only another host class",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "linux-x64-gnu",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "the newest green receipt wins",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "binary": "3333333333333333333333333333333333333333333333333333333333333333",
+     "at": 1799989200000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a receipt of the needed source cut beats a newer one",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "need": {
+    "sourceClosure": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "name": "a needed cut that nobody published falls back to the newest",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "need": {
+    "sourceClosure": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+   }
+  },
+  {
+   "name": "a failed smoke never counts",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": false,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799992800000,
+     "help": true,
+     "tool": false,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a failed smoke is skipped for an older green one",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": false,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799967600000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "receipts older than the maximum age never count",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799391600000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1797408000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a receipt exactly at the maximum age counts",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799395200000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "the floor drops everything older",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799989200000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "need": {
+    "notBeforeMs": 1799996400000
+   }
+  },
+  {
+   "name": "the floor keeps a receipt published exactly at it",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799989200000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "need": {
+    "notBeforeMs": 1799989200000
+   }
+  },
+  {
+   "name": "the installed binary being the newest is current",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  {
+   "name": "an older installed binary is replaced by the newest",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  {
+   "name": "an installed binary that is no receipt is replaced",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "9999999999999999999999999999999999999999999999999999999999999999"
+  },
+  {
+   "name": "the needed cut older than the installed binary is adopted",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "2222222222222222222222222222222222222222222222222222222222222222",
+   "need": {
+    "sourceClosure": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "name": "equal times order by binary digest",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799992800000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799992800000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "binary": "3333333333333333333333333333333333333333333333333333333333333333",
+     "at": 1799992800000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "the same binary published twice is listed once",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799989200000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "exact cut first then newest first",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799967600000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "3333333333333333333333333333333333333333333333333333333333333333",
+     "at": 1799971200000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "binary": "4444444444444444444444444444444444444444444444444444444444444444",
+     "at": 1799992800000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "need": {
+    "sourceClosure": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "name": "reason: another class is none, a failed smoke is notGreen",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "linux-x64-gnu",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": false,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "reason: all too old after the smoke filter is tooOld",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799308800000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": false,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "reason: all before the floor is notAfter",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "need": {
+    "notBeforeMs": 1800000000000
+   }
+  },
+  {
+   "name": "a linux musl host never takes a gnu receipt",
+   "nowMs": 1800000000000,
+   "triple": "linux-x64-musl",
+   "rows": [
+    {
+     "triple": "linux-x64-gnu",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "linux-x64-musl",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799992800000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "only receipts built against the checkout's contract files count",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "b",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   }
+  },
+  {
+   "name": "a receipt lacking a declared contract is incompatible",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   }
+  },
+  {
+   "name": "a receipt with extra contracts is still compatible",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a",
+      "extra": "z"
+     }
+    }
+   ],
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   }
+  },
+  {
+   "name": "reason: every receipt on other contracts is incompatible",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "b",
+      "policy": "b"
+     }
+    }
+   ],
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   }
+  },
+  {
+   "name": "a stale installed binary is never current and the newest compatible other one is adopted",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "2222222222222222222222222222222222222222222222222222222222222222",
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   },
+   "installedStale": true
+  },
+  {
+   "name": "a stale installed binary skips receipts not newer than its own",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799989200000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "binary": "3333333333333333333333333333333333333333333333333333333333333333",
+     "at": 1799967600000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "2222222222222222222222222222222222222222222222222222222222222222",
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   },
+   "installedStale": true
+  },
+  {
+   "name": "reason: a stale installed binary that is the newest leaves nothing newer",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "2222222222222222222222222222222222222222222222222222222222222222",
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   },
+   "installedStale": true
+  },
+  {
+   "name": "a stale installed binary without a receipt only excludes itself",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "9999999999999999999999999999999999999999999999999999999999999999",
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   },
+   "installedStale": true
+  },
+  {
+   "name": "a stale installed binary on other contracts adopts a compatible older generation only if newer than itself",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799967600000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799992800000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "b",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "2222222222222222222222222222222222222222222222222222222222222222",
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   },
+   "installedStale": true
+  },
+  {
+   "name": "not stale keeps current even with contracts given",
+   "nowMs": 1800000000000,
+   "triple": "darwin-arm64",
+   "rows": [
+    {
+     "triple": "darwin-arm64",
+     "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+     "at": 1799982000000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    },
+    {
+     "triple": "darwin-arm64",
+     "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+     "at": 1799996400000,
+     "help": true,
+     "tool": true,
+     "contracts": {
+      "cargo": "a",
+      "policy": "a"
+     }
+    }
+   ],
+   "installed": "2222222222222222222222222222222222222222222222222222222222222222",
+   "need": {
+    "contracts": {
+     "cargo": "a",
+     "policy": "a"
+    }
+   }
+  }
+ ]
+}

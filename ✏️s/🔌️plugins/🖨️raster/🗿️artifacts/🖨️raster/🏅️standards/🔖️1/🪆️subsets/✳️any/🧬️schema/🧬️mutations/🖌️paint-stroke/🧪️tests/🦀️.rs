@@ -178,6 +178,63 @@ fn the_inverse_restores_the_exact_prior_image() {
     }
 }
 
+/// 🧱️ A 2000-point stroke on a painted 512×512 layer files one region bounded by the stroke's own box, equal to the whole-image
+/// rasterizer's changed rectangle, and its inverse restores the exact prior pixels.
+#[test]
+fn a_long_stroke_diff_is_the_bounded_region_and_its_inverse_is_exact() {
+    use semio_framework_pixels::editing::{stroke_bounds, PixelEditJob};
+    let side = 512_u32;
+    let mut blank_json = json(&base(false));
+    blank_json["layers"][0]["width"] = side.into();
+    blank_json["layers"][0]["height"] = side.into();
+    blank_json["layers"][0]["mask"]["width"] = side.into();
+    blank_json["layers"][0]["mask"]["height"] = side.into();
+    let blank: RasterSnapshot = semio_framework_pack_json::from_json_str(&blank_json.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the large blank decodes");
+    let first = paint_stroke("paint", "pixels", "brush", brush(6.0, 1.0, 1.0, [0.0, 0.0, 1.0, 1.0]), points(&[(100.5, 100.5), (400.5, 120.5)]));
+    let painted = apply_raster_mutation(&blank, &first).expect("the first stroke files the image");
+    let pixels = |document: &RasterSnapshot| match find_layer(&document.layers, "paint") {
+        Some(RasterLayerNode::Pixel { image_key: Some(key), .. }) => document.assets.get(key).and_then(|child| child.local_owner::<SemioImageSnapshot>()).expect("materialized").frames[0].rgba8.clone(),
+        _ => panic!("the layer shows an image"),
+    };
+    let snake: Vec<(f64, f64)> = (0..2000).map(|index| { let t = index as f64; (((150.0 + 0.05 * t) * 1000.0).round() / 1000.0, ((260.0 + 60.0 * (t / 25.0).sin()) * 1000.0).round() / 1000.0) }).collect();
+    let long = paint_stroke("paint", "pixels", "brush", brush(9.0, 0.5, 0.7, [1.0, 0.2, 0.1, 1.0]), points(&snake[..2000]));
+    let RasterMutation::PaintStroke(payload) = &long else { unreachable!() };
+    let before = pixels(&painted);
+    let mut whole = RasterImage { width: side, height: side, pixels: before.clone() };
+    paint_stroke_in_place(&mut whole, &operation(payload), None).expect("the whole-image rasterizer paints");
+    let mut job = PixelEditJob::new(RasterImage { width: side, height: side, pixels: before.clone() }, operation(payload), None).expect("the job admits");
+    while !job.advance(65536).expect("the job advances").done {}
+    assert_eq!(job.result().expect("the job completes").pixels, whole.pixels, "the two third-party-free references agree");
+    let outcome = long.diff(&painted);
+    let diff = outcome.diff();
+    assert!(diff.layers.is_none() && diff.assets.is_none(), "a repaint of a shown image files no whole image");
+    let [region] = diff.pixels.as_slice() else { panic!("exactly one region") };
+    let flat: Vec<[f64; 2]> = payload.points.iter().map(|point| [point.x, point.y]).collect();
+    let bounds = stroke_bounds(&flat, 9.0, side, side).expect("the stroke reaches the image");
+    assert!(region.x >= bounds.x && region.y >= bounds.y && region.x + region.width <= bounds.x + bounds.width && region.y + region.height <= bounds.y + bounds.height, "the region lies inside the stroke's own box");
+    assert!(u64::from(region.width) * u64::from(region.height) < u64::from(side) * u64::from(side) / 4, "the region is a fraction of the canvas");
+    let mut expected = (side, side, 0, 0);
+    for (index, (old, new)) in before.chunks_exact(4).zip(whole.pixels.chunks_exact(4)).enumerate() {
+        if old != new {
+            let (x, y) = (index as u32 % side, index as u32 / side);
+            expected = (expected.0.min(x), expected.1.min(y), expected.2.max(x), expected.3.max(y));
+        }
+    }
+    assert_eq!((region.x, region.y, region.width, region.height), (expected.0, expected.1, expected.2 - expected.0 + 1, expected.3 - expected.1 + 1), "the region is the tight changed rectangle");
+    let after = apply_raster_mutation(&painted, &long).expect("the long stroke applies");
+    assert_eq!(pixels(&after), whole.pixels, "the stroke paints exactly the whole-image rasterizer's pixels");
+    let mut restored = after.clone();
+    for undo in inverse_raster_mutation(&painted, &long).expect("valid retained mutation inverse fixture") {
+        let next = apply_raster_mutation(&restored, &undo).expect("every undo step applies");
+        retire(std::mem::replace(&mut restored, next));
+        crate::retire_fixture(undo);
+    }
+    assert_eq!(pixels(&restored), before, "undo restores the exact prior pixels");
+    for document in [blank, painted, after, restored] {
+        retire(document);
+    }
+}
+
 /// ⏪️ A stroke whose brush is edited in history re-derives its pixels from its base, and the downstream stroke replays on
 /// the edited one: the fold of the edited log equals painting the edited stroke, then the downstream one.
 #[test]

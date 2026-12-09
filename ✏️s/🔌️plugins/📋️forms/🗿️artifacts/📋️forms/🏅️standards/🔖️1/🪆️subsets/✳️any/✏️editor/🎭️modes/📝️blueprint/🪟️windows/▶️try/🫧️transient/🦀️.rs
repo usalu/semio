@@ -1,10 +1,9 @@
 //! 🫧️ Unfinished answers and continuation authority for one exact Forms Try window.
 
 use semio_framework_value_derive::{FromValue, ToValue};
-use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
-use semio_framework_value::retirement::{deferred, deferred_birth_bytes, deferred_birth_bytes_for, sequence, sequence_birth_bytes, arc_custody::SharedControlledRetirement, RetireOwned, RetirementCursor};
+use semio_framework_value::retirement::{arc_custody::ArcLease, RetireOwned};
 use semio_framework_value::SharedUtf8;
 
 pub const MAX_TRY_VALUE_ENTRIES: usize = 64;
@@ -38,41 +37,46 @@ pub fn split_try_value_chunks(raw: &str, max_bytes: usize) -> Vec<SharedUtf8> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct TryValueContent {
+pub struct TryValueContent {
     id: SharedUtf8,
     chunks: Arc<Vec<SharedUtf8>>,
 }
 
 #[derive(Clone, Default)]
 pub struct FormsTryValues {
-    root: Arc<BTreeMap<String, TryValueContent>>,
+    root: Arc<Vec<(String, TryValueContent)>>,
     revision: u64,
 }
 
 impl FormsTryValues {
+    fn find(&self, key: &str) -> Option<&TryValueContent> { self.root.binary_search_by(|(existing, _)| existing.as_str().cmp(key)).ok().map(|index| &self.root[index].1) }
     pub fn len(&self) -> usize { self.root.len() }
     pub fn is_empty(&self) -> bool { self.root.is_empty() }
     pub fn root_token(&self) -> usize { Arc::as_ptr(&self.root) as usize }
     pub fn revision(&self) -> u64 { self.revision }
-    pub fn get_json(&self, key: &str) -> Option<&str> { self.root.get(key).map(|value| value.id.as_str()) }
+    pub fn get_json(&self, key: &str) -> Option<&str> { self.find(key).map(|value| value.id.as_str()) }
     pub fn with_chunks(&self, key: &str, content_id: String, chunks: Arc<Vec<SharedUtf8>>) -> Self {
         let mut root = self.root.as_ref().clone();
-        root.insert(key.into(), TryValueContent { id: SharedUtf8::from(content_id), chunks });
+        let content = TryValueContent { id: SharedUtf8::from(content_id), chunks };
+        match root.binary_search_by(|(existing, _)| existing.as_str().cmp(key)) {
+            Ok(index) => root[index].1 = content,
+            Err(index) => root.insert(index, (key.into(), content)),
+        }
         Self { root: Arc::new(root), revision: self.revision.wrapping_add(1) }
     }
     #[cfg(test)]
-    pub fn content_chunks(&self, key: &str) -> Option<&[SharedUtf8]> { self.root.get(key).map(|value| value.chunks.as_slice()) }
+    pub fn content_chunks(&self, key: &str) -> Option<&[SharedUtf8]> { self.find(key).map(|value| value.chunks.as_slice()) }
     pub fn content_chunk_by_id(&self, content_id: &str, index: u64) -> Option<SharedUtf8> {
-        self.root.values().find(|value| value.id.as_str() == content_id).and_then(|value| value.chunks.get(index as usize).cloned())
+        self.root.iter().map(|(_, value)| value).find(|value| value.id.as_str() == content_id).and_then(|value| value.chunks.get(index as usize).cloned())
     }
     pub fn content_chunk_count_by_id(&self, content_id: &str) -> u64 {
-        self.root.values().find(|value| value.id.as_str() == content_id).map_or(0, |value| value.chunks.len() as u64)
+        self.root.iter().map(|(_, value)| value).find(|value| value.id.as_str() == content_id).map_or(0, |value| value.chunks.len() as u64)
     }
-    pub fn contains_content_id(&self, content_id: &str) -> bool { self.root.values().any(|value| value.id.as_str() == content_id) }
+    pub fn contains_content_id(&self, content_id: &str) -> bool { self.root.iter().any(|(_, value)| value.id.as_str() == content_id) }
     pub fn without(&self, key: &str) -> Self {
-        if !self.root.contains_key(key) { return self.clone(); }
+        let Ok(index) = self.root.binary_search_by(|(existing, _)| existing.as_str().cmp(key)) else { return self.clone() };
         let mut root = self.root.as_ref().clone();
-        root.remove(key);
+        root.remove(index);
         Self { root: Arc::new(root), revision: self.revision.wrapping_add(1) }
     }
     pub fn iter_json(&self) -> Vec<(String, SharedUtf8)> { self.root.iter().map(|(key, value)| (key.clone(), value.id.clone())).collect() }
@@ -141,24 +145,22 @@ impl semio_framework_dsl_record::DslField for FormsTryValues {
 
 /// 🧾️ One answer retires its content id and leases its shared chunk list, so aliases of an unchanged answer never wait on each other.
 impl RetireOwned for TryValueContent {
-    fn retirement(self) -> Box<dyn RetirementCursor> {
-        sequence(vec![deferred(self.id), deferred(SharedControlledRetirement::lease(self.chunks))])
+    type RetirementCursor = semio_framework_value::retirement_fields_type!(SharedUtf8, ArcLease<Vec<SharedUtf8>>);
+    fn retirement_seed(self) -> Self::RetirementCursor {
+        let Self { id, chunks } = self;
+        semio_framework_value::retirement_fields_seed!(id, ArcLease::new(chunks))
     }
-    fn retirement_birth_bytes(&self) -> Option<usize> {
-        sequence_birth_bytes(&[deferred_birth_bytes_for(&self.id), deferred_birth_bytes::<SharedControlledRetirement<Vec<SharedUtf8>>>()])
-    }
-    fn controlled_retirement_supported() -> bool { SharedUtf8::controlled_retirement_supported() && <SharedControlledRetirement<Vec<SharedUtf8>> as RetireOwned>::controlled_retirement_supported() }
+    fn controlled_retirement_supported() -> bool { true }
 }
 
 /// 🌳️ The answer tree leases its shared root: only the last alias retires the entries, and every earlier alias releases its count.
 impl RetireOwned for FormsTryValues {
-    fn retirement(self) -> Box<dyn RetirementCursor> {
-        sequence(vec![deferred(SharedControlledRetirement::lease(self.root)), deferred(self.revision)])
+    type RetirementCursor = semio_framework_value::retirement_fields_type!(ArcLease<Vec<(String, TryValueContent)>>, u64);
+    fn retirement_seed(self) -> Self::RetirementCursor {
+        let Self { root, revision } = self;
+        semio_framework_value::retirement_fields_seed!(ArcLease::new(root), revision)
     }
-    fn retirement_birth_bytes(&self) -> Option<usize> {
-        sequence_birth_bytes(&[deferred_birth_bytes::<SharedControlledRetirement<BTreeMap<String, TryValueContent>>>(), deferred_birth_bytes_for(&self.revision)])
-    }
-    fn controlled_retirement_supported() -> bool { <SharedControlledRetirement<BTreeMap<String, TryValueContent>> as RetireOwned>::controlled_retirement_supported() }
+    fn controlled_retirement_supported() -> bool { true }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]

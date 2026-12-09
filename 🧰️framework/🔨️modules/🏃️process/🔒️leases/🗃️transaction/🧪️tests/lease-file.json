@@ -1,0 +1,17 @@
+{
+  "resources": [
+    {"case":"ascii","resource":"native-fixed-image:/image"},
+    {"case":"unicode","resource":"ressource:äöü-日本語-🚀"},
+    {"case":"single","resource":"x"},
+    {"case":"inline-limit","length":4050}
+  ],
+  "patches": [
+    {"case":"wal-mode","offset":18,"hex":"0202","expect":"not-rollback"},
+    {"case":"foreign-application","offset":68,"hex":"0000002a","expect":"foreign"},
+    {"case":"bad-magic","offset":0,"hex":"00","expect":"invalid"},
+    {"case":"interior-page","offset":4096,"hex":"05","expect":"invalid"},
+    {"case":"torn-length","truncate":4097,"expect":"invalid"},
+    {"case":"short","truncate":50,"expect":"invalid"},
+    {"case":"empty","truncate":0,"expect":"unavailable"}
+  ]
+}

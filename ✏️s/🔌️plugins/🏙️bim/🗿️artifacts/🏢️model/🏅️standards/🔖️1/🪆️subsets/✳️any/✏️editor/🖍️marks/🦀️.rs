@@ -68,19 +68,6 @@ impl Preview {
     pub fn is_empty(&self) -> bool {
         self.marks.is_empty()
     }
-
-    /// 🔤️ The preview as the text a window transient carries (empty for no marks).
-    pub fn to_text(&self) -> String {
-        if self.marks.is_empty() { String::new() } else { semio_framework_pack_json::to_json_string(self) }
-    }
-
-    /// 🔤️ The preview a window transient carries; text that does not decode is no preview.
-    pub fn from_text(text: &str) -> Self {
-        if text.is_empty() {
-            return Self::default();
-        }
-        semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default()
-    }
 }
 
 //#endregion 🔖️Marks

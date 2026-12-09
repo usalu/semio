@@ -3,10 +3,12 @@ import {mkdirSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "
 import {homedir} from "node:os";
 import {join} from "node:path";
 import {createInterface} from "node:readline";
-import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustGroupV1,testRustPackagesV1,testRustPartsV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,type TestRustLanguageV1,type TestRustPartV1,type TestRustPolicyV1,type TestRustTargetV1,type TestRustVerdictV1} from "../🟦️.ts";
+import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustGroupV1,testRustPackagesV1,testRustPartsV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,testRustWorkspaceKeyV1,testRustWorkspacesV1,type TestRustLanguageV1,type TestRustPartV1,type TestRustPolicyV1,type TestRustTargetV1,type TestRustVerdictV1} from "../🟦️.ts";
+import {rustReadCratesV1} from "../../🦀️rust-change/🧭️ownership/🟦️.ts";
 import {cargoEnvironmentStampV1,cargoRuntimeInputsV1,runScheduledInvocationV1} from "../../🧭️invocation/🗓️schedule/🟦️.ts";
 import {cargoFingerprintInWorkerV1} from "../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts";
 import {schedulerDirectoryV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
+import {SCHEDULED_JOB_V1} from "../../🗓️scheduler/🎟️ticket/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 
@@ -18,7 +20,7 @@ export type TestRustPortsV1=Readonly<{
  schedule?:typeof runScheduledInvocationV1;
  fingerprint?:typeof cargoFingerprintInWorkerV1;
  notice?:(line:string)=>void;
- packages?:(root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal)=>Promise<ReturnType<typeof testRustPackagesV1>>;
+ packages?:(root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal,paths:readonly string[])=>Promise<ReturnType<typeof testRustPackagesV1>>;
  signal?:AbortSignal;
  policy?:TestRustPolicyV1;
 }>;
@@ -32,8 +34,8 @@ export function testRustOptionsV1(args:readonly string[]):TestRustOptionsV1{
   if(arg==="--"){literal=true;continue;}
   if(arg==="--no-merge"){merge=false;continue;}
   if(arg==="--json"){json=true;continue;}
-  if(arg==="--lang"||arg==="--language"){index++;continue;}
-  if(arg.startsWith("--lang=")||arg.startsWith("--language="))continue;
+  if(arg==="--language"||arg==="--language"){index++;continue;}
+  if(arg.startsWith("--language=")||arg.startsWith("--language="))continue;
   throw Error(testRustTextV1("en","usage")+"\n"+testRustTextV1("de","usage"));
  }
  if(paths.length===0)throw Error(testRustTextV1("en","usage")+"\n"+testRustTextV1("de","usage"));
@@ -44,6 +46,9 @@ export function testRustOptionsV1(args:readonly string[]):TestRustOptionsV1{
 export function testRustRequestVerdictV1(verdicts:readonly TestRustVerdictV1[]):TestRustVerdictV1{
  return verdicts.includes("failed")?"failed":verdicts.includes("split")?"split":"ok";
 }
+
+/** 🎟️ The environment of a Cargo child of a test-rust ticket: the ticket holds a scheduler slot but no capacity grant, so the child must not claim the ticket job (the capacity gate refuses a scheduled job without a grant to borrow) and books its own capacity like the plain Cargo route. */
+export function ungranted(environment:NodeJS.ProcessEnv):NodeJS.ProcessEnv{const{[SCHEDULED_JOB_V1]:_job,...rest}=environment;return rest;}
 
 /** 🏃️ Runs one `repo` command line in the checkout and hands every output line on; resolves with its exit code, stops it on abort. */
 async function runRepoV1(args:readonly string[],root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal,line:(line:string)=>void,diagnostic=line):Promise<number>{
@@ -76,14 +81,19 @@ export async function runTestRustCliV1(root:string,args:readonly string[],enviro
  let selection:{packages:string[];target:TestRustTargetV1}|undefined;
  try{
   signal.throwIfAborted();
-  const readPackages=async()=>{
+  const describe=async(manifest?:string):Promise<ReturnType<typeof testRustPackagesV1>>=>{
    const lines:string[]=[];
-   const exit=await runRepoV1(rules.discovery,root,environment,signal,line=>lines.push(line),notice);
+   const exit=await runRepoV1(manifest===undefined?rules.discovery:[...rules.discovery,rules.manifestArgument,manifest],root,environment,signal,line=>lines.push(line),notice);
    signal.throwIfAborted();
    if(exit!==0)throw Error(testRustTextV1(language,"discoveryFailed"));
-   return testRustPackagesV1(JSON.parse(lines.join("\n")));
+   return testRustPackagesV1(JSON.parse(lines.join("\n")),manifest);
   };
-  const packages=await (ports.packages?.(root,environment,signal)??readPackages());
+  const readPackages=async():Promise<ReturnType<typeof testRustPackagesV1>>=>{
+   const base=await describe(),nested=testRustWorkspacesV1([...rustReadCratesV1(root).values()].map(row=>({name:row.name,workspace:row.workspace})),base,options.paths,rules);
+   const more:(ReturnType<typeof testRustPackagesV1>[number])[]=[];for(const manifest of nested)more.push(...await describe(manifest));
+   return [...base,...more];
+  };
+  const packages=await (ports.packages?.(root,environment,signal,options.paths)??readPackages());
   signal.throwIfAborted();
   let selections,target:TestRustTargetV1;
   try{selections=options.paths.map(path=>testRustSelectionV1(path,packages));target=testRustTargetV1(selections);}
@@ -94,14 +104,14 @@ export async function runTestRustCliV1(root:string,args:readonly string[],enviro
   const fingerprint=await (ports.fingerprint??cargoFingerprintInWorkerV1)(root,root,ownArgs,environment,signal);
   const runtimeInputs=options.merge?cargoRuntimeInputsV1(environment):undefined;
   const outcome=await (ports.schedule??runScheduledInvocationV1)({args:["test-rust",...options.paths],fingerprint,workspace:root,environment:child,signal,write:notice,estimate:rules.estimate,
-   ...runtimeInputs!==undefined?{merge:{group:testRustGroupV1(target,root,JSON.stringify(cargoEnvironmentStampV1(environment,runtimeInputs)),rules),part:JSON.stringify(own)}}:{},
+   ...runtimeInputs!==undefined?{merge:{group:testRustGroupV1(target,root+"\0"+testRustWorkspaceKeyV1(selections,packages,rules),JSON.stringify(cargoEnvironmentStampV1(environment,runtimeInputs)),rules),part:JSON.stringify(own)}}:{},
    work:async context=>{
     const served=Object.entries(context.parts??{}),entries:[string,readonly TestRustPartV1[]][]=served.length>1?served.map(([ticket,part])=>[ticket,JSON.parse(part) as TestRustPartV1[]]):[[context.ticket??"self",own]];
     const all=entries.flatMap(([,parts])=>parts),owners=new Map(packages.map(row=>[row.id,row.package]));
     const judge=async(parts:readonly TestRustPartV1[])=>{
      context.signal.throwIfAborted();
      const lines:string[]=[];
-     await run(testRustArgumentsV1(target,parts,rules),root,child,context.signal,line=>{lines.push(line);notice(line);});
+     await run(testRustArgumentsV1(target,parts,rules),root,ungranted(child),context.signal,line=>{lines.push(line);notice(line);});
      context.signal.throwIfAborted();
      return testRustVerdictsV1(lines,parts,rules,owners);
     };

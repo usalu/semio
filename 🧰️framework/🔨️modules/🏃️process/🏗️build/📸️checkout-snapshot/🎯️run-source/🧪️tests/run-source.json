@@ -1,0 +1,17 @@
+{
+  "schema": "semio.run-source-laws/v1",
+  "environmentVariable": "SEMIO_RUN_SOURCE",
+  "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "paths": [
+    { "id": "root", "live": ".", "snapshot": "." },
+    { "id": "nested", "live": "a/b/Cargo.toml", "snapshot": "a/b/Cargo.toml" },
+    { "id": "outside", "live": "../elsewhere/Cargo.toml", "snapshot": "../elsewhere/Cargo.toml", "outside": true }
+  ],
+  "refusals": [
+    { "id": "not-json", "value": "{" },
+    { "id": "extra-key", "value": { "root": "r", "origin": "o", "digest": "0000000000000000000000000000000000000000000000000000000000000000", "extra": 1 } },
+    { "id": "short-digest", "value": { "root": "r", "origin": "o", "digest": "abc" } },
+    { "id": "live-as-root", "value": { "root": "{origin}", "origin": "{origin}", "digest": "0000000000000000000000000000000000000000000000000000000000000000" } },
+    { "id": "foreign-root", "value": { "root": "{origin}/not-managed", "origin": "{origin}", "digest": "0000000000000000000000000000000000000000000000000000000000000000" } }
+  ]
+}

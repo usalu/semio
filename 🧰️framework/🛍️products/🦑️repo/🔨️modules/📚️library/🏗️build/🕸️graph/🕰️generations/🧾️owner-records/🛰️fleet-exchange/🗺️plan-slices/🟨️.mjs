@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../../📖️texts/🟦️.ts";
 import{join}from"node:path";
 import{brotliCompressSync,brotliDecompressSync}from"node:zlib";
 import{GENERATION_POLICY_V1,readGenerationManifestV1,readGenerationPointerV1}from"../../../🟨️.mjs";
@@ -11,7 +12,7 @@ export function createSliceCodecV1({neutralize,expand}){
   encode:slice=>brotliCompressSync(Buffer.from(neutralize(JSON.stringify({version:1,graph:slice.graph})),"utf8")),
   decode(bytes){
    const document=JSON.parse(expand(brotliDecompressSync(bytes,{maxOutputLength:P.maximumSliceBytes}).toString("utf8")));
-   if(document===null||typeof document!=="object"||document.version!==1||document.graph===undefined)throw Error("Plan graph document required");
+   if(document===null||typeof document!=="object"||document.version!==1||document.graph===undefined)throw refuseBuildV1("invalid","graph.plan-graph-document-required");
    return{graph:document.graph};
   },
  });

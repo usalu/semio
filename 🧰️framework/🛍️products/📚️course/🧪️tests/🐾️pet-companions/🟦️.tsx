@@ -16,7 +16,7 @@
  *
  * @see ../../🎯️targets/⚛️react/🔨️modules/🐾️pets/🟦️.tsx
  * @see ../../../🐾️pets/🧫️fixtures/🧬️schema-conformance/🔣️.json — the sample menagerie
- * @see ../../🧫️fixtures/🃏️sheet-assembly/🔣️.json — `icons-1`
+ * @see ../🧫️fixtures/🃏️sheet-assembly/🔣️.json — `icons-1`
  * @see https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
  * @see https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
  * @see https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html

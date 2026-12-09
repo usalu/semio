@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["cases"],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "path", "workspaceRoot", "capturedRoot", "expected"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "workspaceRoot": { "type": "string", "pattern": "^/" },
+          "capturedRoot": { "type": ["string", "null"], "pattern": "^/" },
+          "expected": { "type": "string", "pattern": "^/" }
+        }
+      }
+    }
+  }
+}

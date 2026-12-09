@@ -381,12 +381,20 @@ def collect_glue(t, glue):
     return declared
 
 
-def dead_example(t):
-    reachable = set()
-    for glue in t.walk(["✏️s/🔌️plugins"], lambda p, n: n == RS):
+def dead_example(t, crates=()):
+    owners = []
+    for c in crates:
+        if c["ownerRel"] and c["ownerRel"] not in owners:
+            owners.append(c["ownerRel"])
+    entries = [(c, e) for c in crates for e in [c["libRelPath"], *c.get("targetRelPaths", [])]]
+    reachable = {e for _, e in entries if e}
+    for _, e in entries:
+        if e in t.files:
+            reachable |= collect_glue(t, e)
+    for glue in t.walk(owners or ["✏️s/🔌️plugins"], lambda p, n: n == RS):
         reachable |= collect_glue(t, glue)
     fw = next((n for n in sorted(t.children("")) if n.endswith("framework")), None)
-    roots = ["✏️s/🔌️plugins"] + ([fw] if fw else [])
+    roots = owners or ["✏️s/🔌️plugins"] + ([fw] if fw else [])
     out = []
     for p in t.walk(roots, lambda p, n: n.endswith(".rs") and "/📚️examples/" in p):
         if p not in reachable:
@@ -431,9 +439,8 @@ def run(c):
         return own_component_files(t, c["ownerRel"])
     return {
         "policyHandcraftedSpecP3Breaches": p3, "policyEmptyExampleBreaches": empty_example, "policyPluginDependencyParityBreaches": dependency_parity,
-        "policyContributionTargetBreaches": contribution_targets, "policySemanticVocabularyBreaches": vocabulary, "policyDeadExampleLeafBreaches": dead_example,
-        "policyMutationArtifactEngineBreaches": op_and_commands,
-    }[r](t)
+        "policyContributionTargetBreaches": contribution_targets, "policySemanticVocabularyBreaches": vocabulary, "policyMutationArtifactEngineBreaches": op_and_commands,
+    }[r](t) if r != "policyDeadExampleLeafBreaches" else dead_example(t, c.get("crates", []))
 
 
 cases = json.load(open(sys.argv[1], encoding="utf8"))["cases"]

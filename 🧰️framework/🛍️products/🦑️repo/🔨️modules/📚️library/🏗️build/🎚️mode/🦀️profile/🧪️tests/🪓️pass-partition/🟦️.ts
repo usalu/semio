@@ -5,6 +5,10 @@ import {componentPassPlanV1} from "../../../../../⚡️caching/🦀️cargo/�
 import {planCargoProfilePolicyV1} from "../../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
+test("CAD extension passes select lean for each prototype and release composition",()=>{
+ const root=import.meta.dir,names=fixture.cadExtensions,db=new Database(":memory:");try{for(const [index,name] of names.entries()){const manifest=join(root,"extension"+index,"Cargo.toml"),workspace={manifest,packages:[name],manifests:{[name]:manifest},pluginIds:{[name]:name}};for(const mode of ["prototype","release"] as const){const pass=componentPassPlanV1(root,new Set([name]),mode,[workspace]).passes;const oracle=db.query("select 'off' as lto").get() as {lto:string};expect(pass).toHaveLength(1);expect(planCargoProfilePolicyV1({version:1,mode,target:pass[0]!.target,producer:"wasm-component",operation:"build",compositions:pass[0]!.packages.map(row=>row.name)},{owner:"🌎️hub/Cargo.toml",kind:"repository"}).target.lto,name+" "+mode).toBe(oracle.lto);}}}finally{db.close();}
+});
+
 /** 🧩 Verifies homogeneous Cargo passes and preservation of each selected manifest. */
 test("selects homogeneous component profiles without losing or duplicating packages", () => {
  const root = import.meta.dir, selected = new Set(fixture.selected);

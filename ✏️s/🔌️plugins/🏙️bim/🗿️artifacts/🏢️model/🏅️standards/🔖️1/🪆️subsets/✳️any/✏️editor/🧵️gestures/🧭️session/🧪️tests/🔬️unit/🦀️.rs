@@ -77,3 +77,21 @@ async fn a_preview_is_text_and_back_and_a_mark_reads_its_corners() {
     assert!(Preview::default().is_empty() && !preview.is_empty());
     assert_eq!(length_label([0.0, 0.0], [3.0, 4.0]).text, "5.00 m");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn a_value_derived_from_the_model_is_made_once_per_identity_and_never_without_one() {
+    let snapshot = room();
+    let inference = ModelInference::default();
+    let mut context = ToolContext::new(&snapshot, &inference, Surface::Plan { storey: "st-ground".into() }, "seed");
+    let made = std::cell::Cell::new(0);
+    let read = |context: &ToolContext<'_>, key: &str| *context.memo("probe", key, || { made.set(made.get() + 1); made.get() });
+    assert_eq!((read(&context, "a"), read(&context, "a")), (1, 2), "without an identity nothing is kept");
+    context.identity = Some(1);
+    let (first, again, other) = (read(&context, "a"), read(&context, "a"), read(&context, "b"));
+    assert_eq!((first, again), (3, 3), "the same identity serves the value it made");
+    assert_eq!(other, 4);
+    assert_eq!(context.caches.borrow().memo.len(), 2);
+    context.identity = Some(2);
+    assert_eq!(read(&context, "a"), 5, "a new identity makes it again");
+    assert_eq!(context.caches.borrow().memo.len(), 1, "and drops what the old model derived");
+}

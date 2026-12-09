@@ -28,12 +28,12 @@ impl ActionIngressRecord{
   if source.is_none()||cx.should_yield()||grant.maximum_items<1+usize::from(caller.is_none())||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(None)}
   if caller.is_none(){
    let loan=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-bytes,..grant};
-   if !cx.with_retained_loan(loan,|cx|cx.original_source_parent()?.admit_loan(caller,cx))?{return Ok(None)}
+   if !cx.with_retained_loan(loan,|cx|cx.original_source_parent()?.admit_loan(caller,cx))?{cx.note_silent_gate("action-ingress#receive-caller-loan-pending",None);return Ok(None)}
   }
   Self::receive_with_loan(source,caller,cx)
  }
  fn receive_with_loan(source:&mut Option<ActionIngressSource>,caller:&mut Option<semio_framework_job::OriginalCallerSourceLoan>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Self>,semio_framework_job::OriginalTurnFailure>{
-  let grant=cx.retained_grant();let bytes=Self::RECEIVE_COPY_BYTES;if source.is_none()||cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(None)}
+  let grant=cx.retained_grant();let bytes=Self::RECEIVE_COPY_BYTES;if source.is_none()||cx.should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{cx.note_silent_gate("action-ingress#receive-unpaid",None);return Ok(None)}
   caller.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original action caller loan is absent"))?.validate_context(cx)?;
   cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;
   Ok(Some(Self{source:std::mem::ManuallyDrop::new(source.take()),retirement:std::mem::ManuallyDrop::new(None),caller:std::mem::ManuallyDrop::new(caller.take()),ready:false,binding:OriginalSourceBinding::borrow(cx)}))
@@ -41,7 +41,7 @@ impl ActionIngressRecord{
  pub fn validate_context(&self,cx:&semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{self.caller.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original action caller loan has returned"))?.validate_context(cx).map_err(Into::into)}
  pub fn parser_slots(&mut self)->Result<(&mut Option<DslValue>,&mut Option<Fault>),ValueError>{if self.ready{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original action source has already left its parser"))}let source=self.source.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original action source is absent"))?;Ok((if source.assembled.is_some(){&mut source.assembled}else if source.prepared.is_some(){&mut source.prepared}else{&mut source.args},&mut source.fault))}
  pub fn loan_source(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<std::mem::ManuallyDrop<ActionIngressSource>>,semio_framework_job::OriginalTurnFailure>{
-  self.validate_context(cx)?;let grant=cx.retained_grant();let bytes=2*size_of::<ActionIngressSource>();if cx.should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(None)}
+  self.validate_context(cx)?;let grant=cx.retained_grant();let bytes=2*size_of::<ActionIngressSource>();if cx.should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{cx.note_silent_gate("action-ingress#loan-source-unpaid",None);return Ok(None)}
   cx.consume_retained(RetainedCloneProgress{copied_items:2,copied_bytes:bytes,..Default::default()})?;
   Ok(self.source.take().map(std::mem::ManuallyDrop::new))
  }
@@ -88,40 +88,40 @@ impl ActionIngress {
  pub fn action_source_pending(&self)->bool{self.pending_action_ingress_identity.is_some()||(0..16).any(|id|self.action_ingress_sources.get(id).is_some_and(|record|!record.ready()))}
 
  pub fn action_source_capture_ready(&self,action:&str,cx:&semio_framework_job::StepContext<'_>)->bool{
-  for id in 0..16{if let Some(record)=self.action_ingress_sources.get(id){if !record.ready(){return record.binding.matches(cx)&&record.source.as_ref().and_then(|source|source.action.as_deref())==Some(action)}}}
-  if let Some(binding)=self.pending_action_ingress_identity{return binding.matches(cx)&&self.pending_action_ingress.as_ref().and_then(|source|source.action.as_deref())==Some(action)}
+  for id in 0..16{if let Some(record)=self.action_ingress_sources.get(id){if !record.ready(){let ready=record.binding.matches(cx)&&record.source.as_ref().and_then(|source|source.action.as_deref())==Some(action);if !ready{cx.note_silent_gate("action-ingress#capture-foreign-unready-record",None);}return ready}}}
+  if let Some(binding)=self.pending_action_ingress_identity{let ready=binding.matches(cx)&&self.pending_action_ingress.as_ref().and_then(|source|source.action.as_deref())==Some(action);if !ready{cx.note_silent_gate("action-ingress#capture-foreign-pending-ingress",None);}return ready}
   let backing=if self.action_ingress_sources.allocation_admitted{0}else{16*size_of::<std::mem::MaybeUninit<(u64,ActionIngressRecord)>>()};
   let bytes=Self::CAPTURE_COPY_BYTES+ActionIngressRecord::RECEIVE_COPY_BYTES+2*size_of::<ActionIngressSource>()+OriginalCallerSourceLoan::admission_demand().copy_bytes+action.len();
-  let grant=cx.retained_grant();!cx.should_yield()&&grant.maximum_items>=5+usize::from(backing!=0)&&grant.maximum_copy_bytes>=bytes&&grant.maximum_capacity_bytes>=backing+action.len()&&grant.maximum_depth>=2
+  let grant=cx.retained_grant();let ready=!cx.should_yield()&&grant.maximum_items>=5+usize::from(backing!=0)&&grant.maximum_copy_bytes>=bytes&&grant.maximum_capacity_bytes>=backing+action.len()&&grant.maximum_depth>=2;if !ready{cx.note_silent_gate("action-ingress#capture-grant-unpaid",None);}ready
  }
 
  pub fn stage_action_source(&mut self,action:&str,args:&mut Option<DslValue>,fault:&mut Option<Fault>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<u64>,semio_framework_job::OriginalTurnFailure>{
-  if !self.action_ingress_sources.allocation_admitted{if cx.should_yield(){return Ok(None)}let step=self.action_ingress_sources.admit_backing_granted(cx.retained_grant())?;cx.consume_retained(step.progress())?;if !self.action_ingress_sources.allocation_admitted{return Ok(None)}}
+  if !self.action_ingress_sources.allocation_admitted{if cx.should_yield(){cx.note_silent_gate("action-ingress#stage-backing-yield",None);return Ok(None)}let step=self.action_ingress_sources.admit_backing_granted(cx.retained_grant())?;cx.consume_retained(step.progress())?;if !self.action_ingress_sources.allocation_admitted{cx.note_silent_gate("action-ingress#stage-backing-not-admitted",None);return Ok(None)}}
   for id in 0..16{if let Some(record)=self.action_ingress_sources.get(id){if !record.ready(){
-   if !record.binding.matches(cx)||record.source.as_ref().and_then(|source|source.action.as_deref())!=Some(action){return Ok(None)}
+   if !record.binding.matches(cx)||record.source.as_ref().and_then(|source|source.action.as_deref())!=Some(action){cx.note_silent_gate("action-ingress#stage-foreign-unready-record",None);return Ok(None)}
    record.validate_context(cx)?;
    return Ok(Some(id))
   }}}
   if let Some(binding)=self.pending_action_ingress_identity{
-   if !binding.matches(cx)||self.pending_action_ingress.as_ref().and_then(|source|source.action.as_deref())!=Some(action){return Ok(None)}
+   if !binding.matches(cx)||self.pending_action_ingress.as_ref().and_then(|source|source.action.as_deref())!=Some(action){cx.note_silent_gate("action-ingress#stage-foreign-pending-ingress",None);return Ok(None)}
   }else{
    let grant=cx.retained_grant();
    let bytes=Self::CAPTURE_COPY_BYTES+action.len();
-   if cx.should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes+OriginalCallerSourceLoan::admission_demand().copy_bytes||grant.maximum_capacity_bytes<action.len()||grant.maximum_depth<2{return Ok(None)}
+   if cx.should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes+OriginalCallerSourceLoan::admission_demand().copy_bytes||grant.maximum_capacity_bytes<action.len()||grant.maximum_depth<2{cx.note_silent_gate("action-ingress#stage-capture-grant-unpaid",None);return Ok(None)}
    let parent=cx.original_source_parent()?;
    cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:Self::PENDING_BINDING_COPY_BYTES,..Default::default()})?;
    self.pending_action_ingress_identity=Some(OriginalSourceBinding::borrow(cx));
    let loan=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-bytes,..grant};
    let admitted=cx.with_retained_loan(loan,|cx|parent.admit_loan(&mut *self.pending_action_ingress_caller,cx));
    if self.pending_action_ingress_caller.is_none(){self.pending_action_ingress_identity=None;}
-   if !admitted?{return Ok(None)}
+   if !admitted?{cx.note_silent_gate("action-ingress#stage-caller-loan-pending",None);return Ok(None)}
    cx.consume_retained(RetainedCloneProgress{copied_bytes:size_of::<ActionIngressSource>(),..Default::default()})?;
    *self.pending_action_ingress=Some(ActionIngressSource{original_typing_ready:false,original_typing_control_ready:false,original_press_selected:false,original_press_result:None,original_tool_dispatch:None,original_press_tag:None,original_tool_tag:None,original_tool_tag_ready:false,action:Some(String::new()),args:args.take(),prepared:None,assembled:None,fault:fault.take()});
    let original=self.pending_action_ingress.as_mut().unwrap();let name=original.action.as_mut().unwrap();name.try_reserve_exact(action.len()).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original action name capture allocation refused"))?;name.push_str(action);cx.consume_retained(RetainedCloneProgress{copied_items:0,copied_bytes:action.len(),retained_capacity_bytes:name.capacity(),..Default::default()})?;
   }
   self.pending_action_ingress_caller.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original pending action caller loan is absent"))?.validate_context(cx)?;
-  let Some(slot)=(0..16).find(|index|self.action_ingress_sources.slot_is_vacant(*index))else{self.reclaim_ready_slot(cx)?;return Ok(None)};
-  let Some(record)=ActionIngressRecord::receive_with_loan(&mut self.pending_action_ingress,&mut self.pending_action_ingress_caller,cx)?else{return Ok(None)};
+  let Some(slot)=(0..16).find(|index|self.action_ingress_sources.slot_is_vacant(*index))else{self.reclaim_ready_slot(cx)?;cx.note_silent_gate("action-ingress#stage-no-vacant-slot",None);return Ok(None)};
+  let Some(record)=ActionIngressRecord::receive_with_loan(&mut self.pending_action_ingress,&mut self.pending_action_ingress_caller,cx)?else{cx.note_silent_gate("action-ingress#stage-record-receive-unpaid",None);return Ok(None)};
   self.action_ingress_sources.insert_admitted(slot as u64,record);
   self.pending_action_ingress_identity=None;
   Ok(Some(slot as u64))

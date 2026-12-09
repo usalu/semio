@@ -1,0 +1,25 @@
+{
+  "workspace": "/repo",
+  "cases": [
+    {
+      "scope": null,
+      "cut": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "expected": "/repo/.cache/b/p/m/browser/prototype/modules/🏬️bim"
+    },
+    {
+      "scope": "source-cut",
+      "cut": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "expected": "/repo/.cache/b/p/m/c/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/browser/prototype/modules/🏬️bim"
+    },
+    {
+      "scope": "source-cut",
+      "cut": null,
+      "expected": null
+    },
+    {
+      "scope": "other",
+      "cut": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "expected": null
+    }
+  ]
+}

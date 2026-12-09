@@ -134,6 +134,31 @@
       ]
     },
     {
+      "name": "excluded dependency task still admits its explicit provider input",
+      "selection": {
+        "kind": "tasks",
+        "tasks": [
+          {
+            "project": "app",
+            "target": "build"
+          }
+        ],
+        "excludeDependencies": true
+      },
+      "dependsOn": [
+        "registry:catalog"
+      ],
+      "registryTargets": [
+        "catalog"
+      ],
+      "inputs": [
+        "{workspaceRoot}/provider/publication.ts"
+      ],
+      "expectedProviders": [
+        "provider/publication.ts"
+      ]
+    },
+    {
       "name": "intentional all owners",
       "selection": {
         "kind": "all"

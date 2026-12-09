@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "id": "land-stage-r",
+ "lane": "agent",
+ "title": "",
+ "bases": {
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts": "c3356457b8f466c1c220bfbb0c3a5097152ace29d4c6344410b60fe4f7a892ec",
+  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🔁️failure-churn/🟦️.ts": "b6c0691de36e88b0b1c504f994d93758fa5895121fb2111b8262503046d69604",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🪟️overlay/🟦️.ts": "5b0144289f64eca3b4cc9a6d23810d96052174cb238cae3948055b237c4beb75",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts": "f6d8efd35e2366175e6198f19e8eb722ca1cd1bacdbae30721e96005efcf2725",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts": "dc0ab83814c6f236a086770809f3519d3c01f03368a0e625a027e05ee3bcd219",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/👷️worker/🟦️.ts": "e9d40d8e684a528c5e3391baca96c3a3e8d956a871d83485a9435a853b8a94c0",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📋️registry/🟦️.ts": "a1067b1b76547a19cf1550376a7668c1f19f97cc79e24c6b8f7f05d787918148",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧲️adopt/🟦️.ts": "ba1ebb7ee9fb240b5ffb45f58196b27c4ed7d2d65581831fc11dfb7b3c9978be",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts": "d50da23696ccaa8cda43271c95557c0fb6c4c83a9abba0ff3682d6686665e53a",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗓️scheduler/🟦️.ts": "4d51de4eedd03f3b93d4dfe334b6909c5c57f6a22a6fed1f4b803d52b111b7e3",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🛰️fleet/🏃️runner/🟦️.ts": "b286f6949342198ee9a791958b1dbfdd4f31cb0e41c0d0b4e41e30f54b9a0973",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📌️read/🟦️.ts": "d0eced99ff28b77ad6ed42ad9de3ab0e078cf384d786be563cd51f854b055340",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🌐️remote/🟦️.ts": "8a8420a12b8cd8f19057a053f79c0041699972adc873059c1c272542618587fe",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts": "bb93e54cb396de4a6af3cf661a2476c2bcb3c26ef9f5cfe3a96922fabc0b62ba",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🦀️cargo/🟦️.ts": "43ab1de0eac25753e789b9d9c297d1aeea501d0b23bf72dfa2097f173a6bbc1f",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📒️baseline/🟦️.ts": "9a2779b36b913c9be1a548d47b13b926f467a43c45796363c9ac0c9956f636ef",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts": "a14672a9e3a356d3999880a339a5c18fb99b26340ef945790a5b187b39323eec",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts": "5e111cb1eb9e2813a4a8f218714ceb9f4ffe814e11917c085323f6cb253a8ef3",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts": "6a9b22f9197e31901337673324c295a7b358feb378d7205e67a394bdbdfd8e8a",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🏠️home/🟦️.ts": "0d678c6038562144b76c4ae57b32e0eedee31f6d6803c8b6658b96ef5ab78536",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts": "307a79ffa7d10659c6f396487679a944155dccde99de6aa8fa6d22f1c5fb93cc",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🧊️frozen/🟦️.ts": "697f0560e4096b73f37b4b4c97a91c20686a68c5764419a700406217ec291690",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🔒️spelling/🟦️.ts": "7afe805d6aa17dc0775ff687551e18b05370aa9bd8f3e60d45fd0f5f4d543ac7"
+ },
+ "deletes": []
+}

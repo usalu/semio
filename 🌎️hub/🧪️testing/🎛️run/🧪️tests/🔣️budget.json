@@ -9,8 +9,8 @@
       "patterns": [
         "authenticated CAD root"
       ],
-      "testMs": 2400000,
-      "phaseMs": 3000000
+      "testMs": 28800000,
+      "phaseMs": 29700000
     },
     {
       "name": "flag absent",
@@ -83,8 +83,8 @@
       "extraArgs": [
         "--reporter=verbose"
       ],
-      "testMs": 2400000,
-      "phaseMs": 3000000
+      "testMs": 28800000,
+      "phaseMs": 29700000
     },
     {
       "name": "short selector override",

@@ -299,3 +299,22 @@ test("a gated turn whose granted fuel was spent leaves the stock typed-exhausted
   }
   throw new Error("the stock never settled typed");
 });
+
+test("a guest that keeps answering fruitless more work is renewed above low water once the starvation window passes, and any progress restarts the window", async () => {
+  const host = actor(2);
+  await host.edit(1);
+  expect(host.source.lowWater).toBe(false);
+  for (let turn = 1; turn < policy.starvationTurns; turn += 1) host.succession.observeTurn(true);
+  expect(host.succession.starved).toBe(false);
+  await host.succession.advance();
+  expect(host.draws).toBe(0);
+  host.succession.observeTurn(false);
+  host.succession.observeTurn(true);
+  expect(host.succession.starved).toBe(false);
+  for (let turn = 1; turn < policy.starvationTurns; turn += 1) host.succession.observeTurn(true);
+  expect(host.succession.starved).toBe(true);
+  await host.succession.advance();
+  expect([host.draws, host.guest.successions, host.guest.refusals]).toEqual([1, 1, []]);
+  expect(host.succession.starved).toBe(false);
+  expect(host.source.tenure).toBe(2n);
+});

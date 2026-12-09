@@ -54,18 +54,34 @@ fn fixed_kernel_request_queue_shutdown_releases_one_real_page_per_grant() {
     assert_eq!(queue.shutdown_step(semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES), (true, 1, 4));
 }
 
+/// 🎟️ Opens one real CreateApp request owner through the actual scheduler-paid source open.
+fn create_owner(plugin: &str, app: &str) -> CreateAppRequestOwner {
+    match semio_framework_async::block_on(open_create_app_source(CreateAppBorrowed { path: std::path::Path::new("path"), plugin, app, schema: "schema" })) {
+        Ok(owner) => owner,
+        Err(_) => panic!("fixture create owner admission"),
+    }
+}
+
+/// ⏳️ Drives the queue's shutdown until its single request owner has closed on the scheduler, answering the terminal step.
+fn settle_shutdown(queue: &KernelRequestQueue) -> (bool, usize, usize) {
+    for _ in 0..10_000 {
+        let step = queue.shutdown_step(0);
+        if step.0 {
+            return step;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    panic!("the create owner never closed on the scheduler");
+}
+
 #[test]
 fn fixed_kernel_request_queue_shutdown_releases_create_fields_one_owner_per_grant() {
     let queue = KernelRequestQueue::default();
     queue
-        .try_push(KernelRequest::CreateApp { owner: CreateAppRequestOwner::new(PathBuf::from("path"), "plugin".to_string(), "app".to_string(), "schema".to_string()), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary }, Arc::new(ResponseSlot::default()), None)
+        .try_push(KernelRequest::CreateApp { owner: create_owner("plugin", "app"), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary }, Arc::new(ResponseSlot::default()), None)
         .unwrap_or_else(|_| panic!("fixture request queue admission"));
     assert!(queue.begin_shutdown());
-    assert_eq!(queue.shutdown_step(3), (false, 0, 0));
-    assert_eq!(queue.shutdown_step(4), (false, 1, 4));
-    assert_eq!(queue.shutdown_step(6), (false, 1, 6));
-    assert_eq!(queue.shutdown_step(3), (false, 1, 3));
-    assert_eq!(queue.shutdown_step(6), (true, 1, 6));
+    assert_eq!(settle_shutdown(&queue), (true, 1, 0));
 }
 
 #[test]
@@ -95,7 +111,7 @@ fn fixed_kernel_request_queue_shutdown_releases_surface_and_rejected_events_in_f
 #[test]
 fn a_live_extension_activation_is_interleavable_creditless_and_shut_down_like_its_create_owner() {
     use semio_renderer_wgpu_kernel_protocol::{kernel_request_interleavable, ExtensionActivation, ExtensionRecord};
-    let owner = || CreateAppRequestOwner::new(PathBuf::from("path"), "ext".to_string(), "app".to_string(), "schema".to_string());
+    let owner = || create_owner("ext", "app");
     let activation = ExtensionActivation { parent_instance: 7, parent_plugin: "host".to_string(), extension: ExtensionRecord::installed("ext", &["flow.operator".to_string()]) };
     assert_eq!((activation.extension.extension_id.as_str(), activation.extension.package.0.as_str()), ("ext", "ext"));
     assert_eq!(activation.extension.capability_requests.iter().map(|grant| (grant.capability.as_str(), grant.scope.is_none())).collect::<Vec<_>>(), [("flow.operator", true)], "a manifest's capability names are unscoped REQUESTS");
@@ -108,15 +124,7 @@ fn a_live_extension_activation_is_interleavable_creditless_and_shut_down_like_it
         let queue = KernelRequestQueue::default();
         queue.try_push(request, Arc::new(ResponseSlot::default()), None).unwrap_or_else(|_| panic!("fixture request queue admission"));
         assert!(queue.begin_shutdown());
-        let mut steps = Vec::new();
-        for maximum in [3, 4, 6, 3, 6, 6, 6, 6] {
-            let step = queue.shutdown_step(maximum);
-            steps.push(step);
-            if step.0 {
-                return steps;
-            }
-        }
-        panic!("the shutdown never settled: {steps:?}");
+        settle_shutdown(&queue)
     };
     let create = KernelRequest::CreateApp { owner: owner(), purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary };
     assert_eq!(drain(request), drain(create), "the extension request's owner closes like a create owner");

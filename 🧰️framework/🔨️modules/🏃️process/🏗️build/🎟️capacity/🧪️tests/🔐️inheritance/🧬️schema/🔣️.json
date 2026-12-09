@@ -84,35 +84,6 @@
           "minimum": 0
         }
       }
-    },
-    "NamespaceObservation": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "version",
-        "authenticatedPolicyReads",
-        "constantNamespaceUses",
-        "independentCapacityDirectory",
-        "actualGuardControl"
-      ],
-      "properties": {
-        "version": {
-          "const": 1
-        },
-        "authenticatedPolicyReads": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "constantNamespaceUses": {
-          "const": 0
-        },
-        "independentCapacityDirectory": {
-          "const": false
-        },
-        "actualGuardControl": {
-          "const": true
-        }
-      }
     }
   }
 }

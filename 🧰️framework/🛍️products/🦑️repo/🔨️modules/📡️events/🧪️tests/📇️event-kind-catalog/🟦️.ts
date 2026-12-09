@@ -9,7 +9,7 @@
 //#region 🔌️Adapters
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import Ajv2020 from "ajv/dist/2020";
+import Ajv from "ajv";
 import { defineTestAdapter } from "../../../../../../📦️packages/🟦️typescript/🧪️test/🔌️adapter/🟦️.ts";
 //#endregion 🔌️Adapters
 
@@ -19,7 +19,7 @@ const readJson = (relative: string) => JSON.parse(readFileSync(join(moduleRoot, 
 const eventSchema = readJson("🧬️schema/🔣️.json");
 const kindCatalog = readJson("🧬️schema/🔣️event-kinds.json");
 const kinds: string[] = kindCatalog.kinds.map((entry: { kind: string }) => entry.kind);
-const validateEnvelope = new Ajv2020({ strict: false }).compile(eventSchema);
+const validateEnvelope = new Ajv({ strict: false }).compile(eventSchema);
 //#endregion 🧬️Schema
 
 //#region 🧭️Adapter

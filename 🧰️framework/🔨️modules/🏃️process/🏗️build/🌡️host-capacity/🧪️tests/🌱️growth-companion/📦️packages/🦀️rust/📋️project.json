@@ -1,0 +1,7 @@
+{
+  "name": "@semio-tech/host-capacity-growth-tests-rs",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

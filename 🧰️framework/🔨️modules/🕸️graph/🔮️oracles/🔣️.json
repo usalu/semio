@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🕸️ The graph module's contribution to the repository test platform: networkx restates the scheduling order of graph generators.",
+  "oracles": [
+    {
+      "id": "networkx-native-prerequisites",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "networkx",
+      "version": ">=3.6.1",
+      "source": {
+        "repository": "https://github.com/networkx/networkx",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "networkx",
+        "implementation": "networkx.DiGraph ancestors and topological_generations",
+        "version": "3.6.1"
+      },
+      "capabilities": [
+        "graph-native-prerequisites"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://networkx.org/documentation/stable/reference/algorithms/dag.html",
+      "rationale": "Which generators must run before a native build is a reachability question on the task graph: a generator is a prerequisite exactly when it is an ancestor of the consumer, and it is scheduled in an earlier topological generation. networkx decides both from the declared owner relations, independently of the repository's own preparation inference that the subject exercises."
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": [],
+  "oracleHostPackages": []
+}

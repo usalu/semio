@@ -23,6 +23,8 @@ use semio_plugin::PanelTabDefinition;
 use semio_plugin::PanelTabKind;
 use semio_plugin::PanelTreeBuilder;
 use semio_plugin::ActionId;
+use semio_plugin::reference_picker_item;
+use semio_plugin::REFERENCE_SELECT_ITEMS_MAX;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiValue;
 use semio_ui_contract as ui;
@@ -39,8 +41,6 @@ pub mod overrides;
 pub const PANEL_TAB_ID: &str = "bim.panel.properties";
 pub const BODY_KEY: &str = "bim.edit.properties";
 pub const ROOT: &str = "bim-properties";
-/// 🔽️ A reference row with fewer choices than this is a dropdown of them; a longer library is typed by id (a dropdown holds at most 32 items, one of them is "none").
-const SELECT_ITEMS: usize = 31;
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -77,7 +77,7 @@ fn control_row(row_id: &str, label: &str, control: BuiltNode) -> UiAssemblyResul
     ui::tree_item(ui_label(label)?).try_id(row_id).map_err(|_| ui_capacity_error())?.try_child(control).map_err(|_| ui_capacity_error())?.try_build().map_err(|_| ui_capacity_error())
 }
 
-fn authored_row(snapshot: &ModelSnapshot, field: &FieldRow, ids: &[&str], labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
+fn authored_row(windows: &semio_plugin::TreeWindows<'_>, snapshot: &ModelSnapshot, field: &FieldRow, ids: &[&str], labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
     let id = format!("{ROOT}.{}", field.key);
     let label = (field.label)(labels);
     let value = common(snapshot, field.read, ids).flatten();
@@ -88,7 +88,14 @@ fn authored_row(snapshot: &ModelSnapshot, field: &FieldRow, ids: &[&str], labels
     let args = ui_value_map([("field", ui_value_text(field.key)?), ("ids", ui_value_list(ids.iter().map(|id| ui_value_text(id)).collect::<UiAssemblyResult<Vec<_>>>()?)?)])?;
     let (action, args) = bim_action("setField", Some(args))?;
     let args = args.ok_or_else(ui_capacity_error)?;
-    let choices = field.choices.map(|choices| choices(snapshot, labels)).filter(|choices| choices.len() < SELECT_ITEMS);
+    let choices = field.choices.map(|choices| choices(snapshot, labels));
+    if let Some(choices) = choices.as_ref().filter(|choices| choices.len() >= REFERENCE_SELECT_ITEMS_MAX) {
+        let mut options = vec![(String::new(), labels.choice_none.as_str().to_string())];
+        options.extend(choices.iter().map(|(choice, name)| (choice.to_string(), format!("{name} ({choice})"))));
+        return reference_picker_item(windows, &id, ui_label(label.as_str())?, value.as_deref().unwrap_or(""), &options, |option| {
+            bim_action("setField", Some(ui_value_map([("field", ui_value_text(field.key)?), ("ids", ui_value_list(ids.iter().map(|id| ui_value_text(id)).collect::<UiAssemblyResult<Vec<_>>>()?)?), ("value", ui_value_text(option)?)])?))
+        });
+    }
     if let Some(choices) = choices {
         let mut select = ui::select(ui_text(value.as_deref().unwrap_or(""))?).try_id(format!("{id}.input")).map_err(|_| ui_capacity_error())?.try_label(label.as_str()).map_err(|_| ui_capacity_error())?;
         if value.is_none() {
@@ -237,14 +244,14 @@ fn property_rows(snapshot: &ModelSnapshot, id: &str, labels: &BimLabels) -> Vec<
 pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[String], library: &[String], labels: &BimLabels, windows: &semio_plugin::TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let builder = PanelTreeBuilder::new(ROOT)?;
     let Some((row, ids)) = subject(snapshot, elements, library) else {
-        let project = ui_node_list(PROJECT_FIELDS.iter().map(|field| authored_row(snapshot, field, &[PROJECT_ID], labels)))?;
+        let project = ui_node_list(PROJECT_FIELDS.iter().map(|field| authored_row(windows, snapshot, field, &[PROJECT_ID], labels)))?;
         return builder
             .section(format!("{ROOT}.project"), Some(ui_label(labels.section_project.as_str())?), true, project)?
             .window_section(windows, &format!("{ROOT}.summary"), Some(ui_label(labels.section_summary.as_str())?), true, &summary_rows(snapshot), |row| summary_row(snapshot, labels, row))?
             .build();
     };
     let heading = format!("{} {}", (row.label)(labels).as_str(), if ids.len() > 1 { format!("× {}", ids.len()) } else { (row.name)(snapshot, ids[0]).unwrap_or_default() });
-    let authored = ui_node_list(fields_of(row).map(|field| authored_row(snapshot, field, &ids, labels)))?;
+    let authored = ui_node_list(fields_of(row).map(|field| authored_row(windows, snapshot, field, &ids, labels)))?;
     let mut builder = builder.section(format!("{ROOT}.authored"), Some(ui_label(&heading)?), true, authored)?;
     let inferred = inferred_rows(snapshot, inference, row, &ids, labels);
     if !inferred.is_empty() {

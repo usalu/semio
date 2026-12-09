@@ -3,7 +3,7 @@ use crate::standards::v1::subsets::any::schema::diff::*;
 use crate::forms_steps;
 use crate::mutations::create_step;
 use crate::{mutations::FormMutation, FormStep, FORMS_DOCUMENT_SCHEMA};
-use protocol::{ColdMutation, Mutation};
+use protocol::{ColdMutation, ColdMutationDiff, Mutation};
 
 #[semio_framework_async_macros::async_test]
 async fn empty_diff_is_a_no_operation() {
@@ -36,5 +36,5 @@ async fn positional_step_delta_inserts_moves_and_inverts_at_middle_rows() {
     let mut sum = insert;
     sum.absorb(relocate);
     assert_eq!(protocol::apply_diff_cold(&sum, &base).expect("valid sum"), moved);
-    assert_eq!(protocol::apply_diff_cold(&protocol::DiffAlgebra::inverse(&sum, &base), &moved).expect("valid inverse"), base);
+    assert_eq!(protocol::apply_diff_cold(&protocol::ColdDiffAlgebra::inverse(&sum, &base), &moved).expect("valid inverse"), base);
 }

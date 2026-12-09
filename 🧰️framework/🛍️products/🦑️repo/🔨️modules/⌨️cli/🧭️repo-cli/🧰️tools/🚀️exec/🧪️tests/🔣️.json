@@ -16,7 +16,7 @@
       "id": "ordinary-cwd",
       "platform": "win32",
       "args": [
-        "--lang=de",
+        "--language=de",
         "tools",
         "exec",
         "--cwd",
@@ -108,6 +108,83 @@
         "go",
         "--",
         "version"
+      ],
+      "native": false
+    },
+    {
+      "id": "light-compiler-version-query",
+      "platform": "linux",
+      "args": [
+        "tools",
+        "exec",
+        "--light",
+        "cargo",
+        "--",
+        "--version"
+      ],
+      "native": true
+    },
+    {
+      "id": "light-compiler-identity-query",
+      "platform": "darwin",
+      "args": [
+        "tools",
+        "exec",
+        "--light",
+        "rustc",
+        "--",
+        "-vV"
+      ],
+      "native": true
+    },
+    {
+      "id": "light-doc-version-query",
+      "platform": "linux",
+      "args": [
+        "tools",
+        "exec",
+        "--light",
+        "rustdoc",
+        "--",
+        "-V"
+      ],
+      "native": true
+    },
+    {
+      "id": "ordinary-compiler-version-query",
+      "platform": "linux",
+      "args": [
+        "tools",
+        "exec",
+        "cargo",
+        "--",
+        "--version"
+      ],
+      "native": false
+    },
+    {
+      "id": "light-compiler-build",
+      "platform": "linux",
+      "args": [
+        "tools",
+        "exec",
+        "--light",
+        "cargo",
+        "--",
+        "build"
+      ],
+      "native": false
+    },
+    {
+      "id": "managed-windows-compiler-identity",
+      "platform": "win32",
+      "args": [
+        "tools",
+        "exec",
+        "--light",
+        "rustc",
+        "--",
+        "-vV"
       ],
       "native": false
     },

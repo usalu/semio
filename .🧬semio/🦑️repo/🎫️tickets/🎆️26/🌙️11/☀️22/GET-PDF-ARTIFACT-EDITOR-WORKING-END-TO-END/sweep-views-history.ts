@@ -354,14 +354,14 @@ async function historyEdit(browser: Browser, language: "en" | "de") {
     const trackDownload = (download: { suggestedFilename(): string }) => { downloadAttempts.push(download.suggestedFilename()); };
     pane.page.on("download", trackDownload);
     try {
-      await submit.click({ timeout: 20_000 });
-      await pane.press("saveArtifactFile").catch(() => undefined);
       const unavailable = await pane.page.waitForFunction(() => {
         const save = document.querySelector<HTMLElement>('[id^="command."][id$=".saveArtifactFile"]:not([id^="command.category."])');
         const description = save?.querySelector('[aria-disabled="true"][aria-description]')?.getAttribute("aria-description");
-        return document.querySelector('[data-semio-time-travel="finalizing"]') && save
+        return document.querySelector("[data-semio-time-travel]") && save
           && save.tagName !== "BUTTON" && !save.querySelector("button") && description ? description : false;
       }, undefined, { timeout: 20_000 }).then(handle => handle.jsonValue());
+      await pane.press("saveArtifactFile").catch(() => undefined);
+      await submit.click({ timeout: 20_000 });
       const observed = { unavailable, downloads: [...downloadAttempts] };
       evidence.saveDuringFinalize = observed;
       verdicts.push({ step: `${tag}: Save during Finalize is unavailable with a localized reason and creates no download`,

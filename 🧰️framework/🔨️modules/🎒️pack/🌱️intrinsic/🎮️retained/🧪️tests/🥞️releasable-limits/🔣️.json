@@ -1,0 +1,11 @@
+{
+  "grant": {"maximumItems": 64, "maximumCopyBytes": 1048576, "maximumCapacityBytes": 16777216, "maximumDepth": 4096},
+  "body": "0001011110010701780c0204121000",
+  "cases": [
+    {"id": "interactive-release", "releaseBytes": 1048576, "maxDepth": 4096, "maxSegmentLen": 268435456, "expected": {"maxDepth": 2730, "maxSegmentLen": 1048576, "stackBytes": 1048320}},
+    {"id": "depth-below-the-release-stays", "releaseBytes": 1048576, "maxDepth": 64, "maxSegmentLen": 268435456, "expected": {"maxDepth": 64, "maxSegmentLen": 1048576, "stackBytes": 24576}},
+    {"id": "segment-below-the-release-stays", "releaseBytes": 1048576, "maxDepth": 64, "maxSegmentLen": 65536, "expected": {"maxDepth": 64, "maxSegmentLen": 65536, "stackBytes": 24576}},
+    {"id": "small-release", "releaseBytes": 65536, "maxDepth": 4096, "maxSegmentLen": 268435456, "expected": {"maxDepth": 170, "maxSegmentLen": 65536, "stackBytes": 65280}},
+    {"id": "release-below-one-level", "releaseBytes": 383, "maxDepth": 4096, "maxSegmentLen": 268435456, "expected": null}
+  ]
+}

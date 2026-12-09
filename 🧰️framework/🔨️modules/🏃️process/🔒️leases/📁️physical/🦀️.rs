@@ -67,12 +67,31 @@ impl PhysicalLock {
     /// 🧷️ Checks that the locked descriptor still names the published file.
     pub fn verify(&self) -> io::Result<()> {
         let named = self.path.symlink_metadata()?;
-        if !named.is_file() || !self.file.metadata()?.is_file() || !same_file(&self.file, &self.path)? {
+        if !named.is_file() || !self.file.metadata()?.is_file() {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "Original physical lock file required"));
+        }
+        if !same_file(&self.file, &self.path)? {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, Replaced));
         }
         Ok(())
     }
+
+    /// 🔁️ Tells whether the named path now designates another file than this retained descriptor, which a holder may answer by reopening and verifying the successor; hard links and foreign file types stay refusals.
+    pub fn is_replaced(error: &io::Error) -> bool {
+        error.kind() == io::ErrorKind::InvalidData && error.get_ref().is_some_and(|inner| inner.is::<Replaced>())
+    }
 }
+
+#[derive(Debug)]
+struct Replaced;
+
+impl std::fmt::Display for Replaced {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Original physical lock file required: the named file was replaced")
+    }
+}
+
+impl std::error::Error for Replaced {}
 
 impl Drop for PhysicalLock {
     fn drop(&mut self) {
@@ -87,7 +106,10 @@ fn same_file(file: &File, path: &Path) -> io::Result<bool> {
     use std::os::unix::fs::MetadataExt;
     let opened = file.metadata()?;
     let named = path.symlink_metadata()?;
-    Ok(named.is_file() && opened.dev() == named.dev() && opened.ino() == named.ino() && opened.nlink() == 1)
+    if !named.is_file() { return Err(io::Error::new(io::ErrorKind::InvalidData, "Original physical lock file required")); }
+    if opened.dev() != named.dev() || opened.ino() != named.ino() { return Ok(false); }
+    if opened.nlink() != 1 { return Err(io::Error::new(io::ErrorKind::InvalidData, "Original physical lock file required")); }
+    Ok(true)
 }
 
 #[cfg(windows)]
@@ -137,4 +159,29 @@ fn duplicated_descriptor_does_not_extend_the_original_lease() {
     drop(next);
     std::fs::remove_file(path).unwrap();
     assert_eq!([during, after].as_slice(), include_str!("🧪️tests/🧫️fixtures/duplicate-descriptor.txt").lines().collect::<Vec<_>>());
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn a_replaced_lock_file_is_distinguished_from_a_hard_linked_one() {
+    let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let path = root.join(format!("lease-replace-{}", std::process::id()));
+    let spare = root.join(format!("lease-replace-spare-{}", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let lock = PhysicalLock::open(&path).unwrap();
+    lock.verify().unwrap();
+    std::fs::hard_link(&path, &spare).unwrap();
+    let linked = lock.verify().unwrap_err();
+    std::fs::remove_file(&spare).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    let missing = lock.verify().unwrap_err();
+    std::fs::write(&path, b"successor").unwrap();
+    let replaced = lock.verify().unwrap_err();
+    let successor = PhysicalLock::open_existing(&path).unwrap();
+    successor.verify().unwrap();
+    drop(lock);
+    drop(successor);
+    std::fs::remove_file(&path).unwrap();
+    let observed = [!PhysicalLock::is_replaced(&linked) && linked.kind() == io::ErrorKind::InvalidData, missing.kind() == io::ErrorKind::NotFound, PhysicalLock::is_replaced(&replaced)];
+    assert_eq!(observed, [true; 3]);
 }

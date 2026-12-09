@@ -4,7 +4,8 @@ import {mkdtempSync,realpathSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {emptyHostEstimateStoreV1,estimateHostPhaseV1,evaluateHostCapacityV1,hostClassCeilingV1,formatHostCapacityErrorV1,hostFloorMegabytesV1,hostLearnCeilingV1,learnableHostRunV1,newHostCapacityIdV1,readHostCapacityPolicyV1,recordHostPhasesV1,scaleHostRequestV1,sizeHostRequestV1,withHostCapacityV1,type HostGrantV1,type HostRequestV1,type HostRunStatusV1,type HostSampleV1} from "../../🟦️.ts";
-import library from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import libraryFull from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+const {lightLane:_lane,...laneless}=libraryFull.hostCapacity,library={...libraryFull,hostCapacity:laneless};
 import fixture from "./🧫️fixtures/🔣️.json";
 
 const{interactiveReserveBasisPoints:_a,interactiveReserveMinimumMegabytes:_b,interactiveReserveMaximumMegabytes:_c,sessionCapBasisPoints:_d,...plainMemory}=library.hostCapacity.memory;
@@ -35,7 +36,7 @@ test("Only a completed run on a calm host teaches; a run the gate stopped at its
 test("A learned 200 % request is shrunk to the room the host has when the room covers the declared minimum, waits otherwise and is refused past the starved bound, as the Python oracle says on 8, 16 and 32 GB hosts",()=>{
  const reached=new Set<string>();
  for(const row of fixture.admissions){
-  const request=learned(row.totalMegabytes),waiter={request,arrivedAtMs:now-row.waited,pid:2},holder:HostGrantV1={id:"bbbbbbbb1",operation:"command",jobs:1,cpu:1,reservedMegabytes:row.holder,admittedAtMs:now-3_600_000,observedMegabytes:row.holder,pid:3,bootAtMs:0};
+  const request=learned(row.totalMegabytes),waiter={request,arrivedAtMs:now-row.waited,pid:2,startMs:1},holder:HostGrantV1={id:"bbbbbbbb1",operation:"command",jobs:1,cpu:1,reservedMegabytes:row.holder,admittedAtMs:now-3_600_000,observedMegabytes:row.holder,pid:3,startMs:1,bootAtMs:0};
   const decision=evaluateHostCapacityV1(policy,sample(row.totalMegabytes,row.available,row.hard?"critical":"normal"),[holder],[waiter as never],now).decisions[0]!;
   expect<unknown>([decision.verdict,decision.reservedMegabytes,decision.reason],JSON.stringify(row)).toEqual(row.expect);
   reached.add(String(row.expect[2]));
@@ -51,10 +52,10 @@ const quick=readHostCapacityPolicyV1({...plain,wait:{...library.hostCapacity.wai
 const asked=(fixedMegabytes:number,minimumMegabytes?:number):HostRequestV1=>({id:newHostCapacityIdV1(),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes,perJobMegabytes:0,cpuPerJob:1,...minimumMegabytes===undefined?{}:{minimumMegabytes}} as HostRequestV1);
 
 test("A request that can never fit ends with a named error, a request that fits the host but not the room keeps waiting, and a shrinkable one is admitted with what the host has",async()=>{
- const directory=fresh(),lines:string[]=[],base={directory,policy:quick,control:control(),sample:async()=>({host:sample(16384,3000),swappedOutMegabytes:0}),observe:()=>Promise.resolve(600)};
+ const directory=fresh(),lines:string[]=[],base={directory,policy:quick,control:control(),sample:async()=>({host:sample(16384,hostFloorMegabytesV1(quick,{totalMegabytes:16384})+952),swappedOutMegabytes:0}),observe:()=>Promise.resolve(600)};
  await withHostCapacityV1({...base,request:{...asked(600),label:"holder"},environment:{LANG:"en_US.UTF-8"},write:()=>undefined},async()=>{
   const shrunk=await withHostCapacityV1({...base,request:asked(4096,300),environment:{LANG:"en_US.UTF-8"},write:line=>lines.push(line)},async handle=>handle.reservedMegabytes);
-  expect(shrunk).toBeGreaterThanOrEqual(300);expect(shrunk).toBeLessThanOrEqual(3000-2048);
+  expect(shrunk).toBeGreaterThanOrEqual(300);expect(shrunk).toBeLessThanOrEqual(952);
   const never=await withHostCapacityV1({...base,request:asked(40000,30000),environment:{LANG:"en_US.UTF-8"},write:()=>undefined},async()=>"").catch((error:Error)=>error.message);
   expect(never).toContain("command needs at least 30000 MB");
   const abort=new AbortController(),outcome=await Promise.race([withHostCapacityV1({...base,control:{...control(),signal:abort.signal},request:asked(4096,3000),environment:{LANG:"en_US.UTF-8"},write:()=>undefined},async()=>"admitted").catch(()=>"stopped"),new Promise<string>(done=>setTimeout(()=>{abort.abort();done("still waiting");},1500))]);

@@ -95,6 +95,12 @@ pub fn project(axis: &Axis, p: P) -> OnAxis {
     OnAxis { offset, point: at, distance: closest.distance, side }
 }
 
+/// 📦️ The tight bounds `[x0, y0, x1, y1]` of an axis, an arc's extremes included.
+pub fn axis_bounds(axis: &Axis) -> [f64; 4] {
+    let rect = segment_of(axis).bounds();
+    [rect.x0(), rect.y0(), rect.x1(), rect.y1()]
+}
+
 pub fn axis_length(axis: &Axis) -> f64 {
     segment_of(axis).length()
 }

@@ -27,7 +27,7 @@ test("Native terminal record rescans adopt metadata-only churn, refuse changed b
   const settled=rescanNativeRecomputableRetirementRecordV1(path,held,row=>seen.push(row.entries));
   expect(settled.stamp).not.toBe(held.stamp);expect(settled.bytes.equals(held.bytes)).toBe(true);expect(seen).toEqual([]);
   writeFileSync(path,"{\"a\":2}\n");
-  expect(()=>rescanNativeRecomputableRetirementRecordV1(path,held)).toThrow("Original Native terminal record changed");
+  expect(()=>rescanNativeRecomputableRetirementRecordV1(path,held)).toThrow("original-native-terminal-record-changed");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 test("Native whole retirement names a live shard mount point as the reason a terminal inventory may not cross, any other crossing stays foreign",()=>{

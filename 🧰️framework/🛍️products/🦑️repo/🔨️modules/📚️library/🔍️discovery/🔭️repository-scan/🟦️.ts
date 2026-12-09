@@ -218,7 +218,7 @@ export function scanRepo(repoRoot: string, taxonomy: Taxonomy, catalog?: { reado
     };
     const visit = (dir: string): void => {
       if (pathIsExcluded(repoRoot, dir, taxonomy)) return;
-      for (const entry of readdirSafe(dir).sort((a, b) => a.name.localeCompare(b.name))) {
+      for (const entry of readdirSafe(dir).sort((a, b) => projectionByteCompare(a.name, b.name))) {
         const path = join(dir, entry.name);
         if (pathIsExcluded(repoRoot, path, taxonomy) || ignoredOutput(path) || !visible(rel(path), entry.isDirectory())) continue;
         if (isDiscoverySkipDirectory(entry.name) || entry.isDirectory() && entry.name.startsWith(".")) continue;
@@ -392,8 +392,8 @@ export function scanRepo(repoRoot: string, taxonomy: Taxonomy, catalog?: { reado
       residualImplDirs: owner.residualImplDirs,
       entryFilesAtOwnerRoot: owner.entryFilesAtOwnerRoot,
     };
-  }).sort((a, b) => a.ownerRel.localeCompare(b.ownerRel));
-  const packages = discoveredOwners.flatMap((owner) => owner.packages).sort((a, b) => a.ownerRel.localeCompare(b.ownerRel) || (a.target ?? "").localeCompare(b.target ?? ""));
+  }).sort((a, b) => projectionByteCompare(a.ownerRel, b.ownerRel));
+  const packages = discoveredOwners.flatMap((owner) => owner.packages).sort((a, b) => projectionByteCompare(a.ownerRel, b.ownerRel) || projectionByteCompare(a.target ?? "", b.target ?? ""));
   return {
     packages,
     owners: discoveredOwners,

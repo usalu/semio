@@ -48,10 +48,10 @@ test("the daemon starts its sidecars once it is healthy, shows them in health.js
  await until(()=>existsSync(join(store,"v1","origins","s1","segments","000000000000.jsonl"))&&readFileSync(join(store,"v1","origins","s1","segments","000000000000.jsonl"),"utf8").includes("b.txt"),30000);
  const report=await statusV1(who.options);expect(report.health?.sidecars?.map(item=>item.name)).toEqual(["good","crashy"]);
  const lines:string[]=[];
- await runReplicaCommandV1(["status","--worktree",who.options.worktree,"--store",store,"--lang","en"],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
+ await runReplicaCommandV1(["status","--worktree",who.options.worktree,"--store",store,"--language","en"],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
  expect(lines.some(line=>/Sidecar good: running \(process \d+/u.test(line)),lines.join("\n")).toBe(true);expect(lines.some(line=>/Sidecar crashy: (failed, restarts with back-off|running)/u.test(line)),lines.join("\n")).toBe(true);
  const german:string[]=[];
- await runReplicaCommandV1(["status","--worktree",who.options.worktree,"--store",store,"--lang","de"],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{german.push(line);}});
+ await runReplicaCommandV1(["status","--worktree",who.options.worktree,"--store",store,"--language","de"],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{german.push(line);}});
  expect(german.some(line=>/Sidecar good: läuft \(Prozess \d+/u.test(line)),german.join("\n")).toBe(true);
  who.controller.abort();await who.done;
  expect(alive(pid),"the sidecar ends with the daemon").toBe(false);

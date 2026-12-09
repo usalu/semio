@@ -6,8 +6,6 @@ export const LAYOUT_EDITOR_DIALECT = { artifactKind: "s.layout.layout", standard
 
 export const LAYOUT_PLAY_MODE_EDIT = "edit" as const;
 
-// 🪟️ Namespaced (not `export *`): the Preview window's `LayoutPreviewViewModel` imports the
-// Blueprint window's `LayoutCameraViewModel`, and namespacing keeps every window's re-export surface
-// independently addressable as this ticket's other W2 packets already established.
+// 🪟️ Namespaced (not `export *`) so every window's re-export surface stays independently addressable.
 export * as blueprintWindow from "./🎭️modes/✏️edit/🪟️windows/📐️blueprint/🟦️";
 export * as previewWindow from "./🎭️modes/✏️edit/🪟️windows/👁️preview/🟦️";

@@ -51,3 +51,16 @@ fn the_viewer_maps_the_stepping_shortcuts_to_its_view_action() {
     assert!(<Din4108Viewer as ArtifactViewer>::command_from_action("norm.unknown", &mut None, &mut None).is_err());
     assert!(Din4108Viewer::READ_ONLY);
 }
+
+#[test]
+fn the_viewer_declares_the_four_handcrafted_modes_with_their_signature_windows_and_twelve_layouts() {
+    let definition = create_din4108_viewer();
+    let modes: Vec<&str> = definition.modes.iter().map(|mode| mode.id.as_str()).collect();
+    assert_eq!(modes, ["buildup", "moisture", "summer", "bridges"]);
+    let declared: Vec<&str> = definition.window_kinds.iter().map(|kind| kind.id.as_str()).collect();
+    for role in ["layer-stack", "moisture", "solar-input", "thermal-bridges", "checks"] {
+        assert!(declared.contains(&handcrafted::workspace(false).window_id(role).as_str()), "{role} is declared");
+    }
+    assert_eq!(definition.named_layouts.len(), 12);
+    assert_eq!(handcrafted::workspace(false).app_disagreement(true, &definition.default_mode_id, definition.modes.iter(), &definition.named_layouts), None);
+}

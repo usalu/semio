@@ -22,6 +22,7 @@ async fn the_pane_offers_exactly_the_eligible_rows_of_the_shared_fixture() {
         let id = row["id"].as_str().expect("row id");
         ActionDefinition::new_catalog(id, LocalizedLabel::data(id), kind_of(row["kind"].as_str().expect("row kind"))).with_in_palette(row["inPalette"].as_bool().expect("inPalette"))
     }).collect();
+    definition.window_kinds.first_mut().interactions = vec![InteractionRef::new("items")];
     let window = definition.window_kinds.first().clone();
     let offered: Vec<&str> = resolve_window_actions(&definition, &window).into_iter().map(|action| action.id.as_str()).collect();
     for row in rows {

@@ -1,0 +1,21 @@
+[
+  { "args": ["claim", "list"], "query": true },
+  { "args": ["claim", "who", "src/a.ts", "--json"], "query": true },
+  { "args": ["claim", "add", "src/a.ts"], "query": false },
+  { "args": ["claim", "--agent=x", "list"], "query": true },
+  { "args": ["session", "list"], "query": true },
+  { "args": ["session", "open", "--agent=x"], "query": false },
+  { "args": ["fleet", "status", "--json"], "query": true },
+  { "args": ["fleet", "collect", "--all"], "query": false },
+  { "args": ["show", "projects"], "query": true },
+  { "args": ["graph", "--json"], "query": true },
+  { "args": ["leases", "status"], "query": true },
+  { "args": ["scheduler", "status"], "query": true },
+  { "args": ["scheduler", "cancel", "t1"], "query": false },
+  { "args": ["bench", "compare", "--history=x"], "query": true },
+  { "args": ["bench", "run"], "query": false },
+  { "args": ["run", "repo:build"], "query": false },
+  { "args": ["--tool=nx", "cache", "status"], "query": true },
+  { "args": ["cache", "gc"], "query": false },
+  { "args": ["exec", "--projects=a", "--", "list"], "query": false }
+]

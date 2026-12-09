@@ -302,6 +302,27 @@ mod panel_kit_tests {
         assert!(body_nodes(&panel) <= UI_DOCUMENT_NODES, "{} > {UI_DOCUMENT_NODES}", body_nodes(&panel));
     }
 
+    /// 🪙️ LAW: Commit Checkpoint is offered only while an applied edit awaits its checkpoint. With nothing uncommitted its Actions row is disabled and names the reason in the viewer's language (English and German, no default); an applied edit enables it, and a landed commit disables it again.
+    #[semio_framework_async_macros::async_test]
+    async fn history_panel_disables_commit_checkpoint_with_a_reason_while_nothing_is_uncommitted() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+        let entry = |seq: u64, kind: ActionKind, action: &str| CommandView { seq, action_id: action.into(), label: LocalizedLabel::data(format!("row {seq}")), kind, timestamp: "0".into(), edit_id: (kind == ActionKind::Mutation).then(|| format!("edit-{seq}")), child_edit_ids: Vec::new(), transition_id: None, author: None, op_lines: Vec::new(), op_count: 0, applied: true, revertible: false, count: 1, inverse: None, transaction: None, mutations: Vec::new() };
+        let row = |panel: &BuiltNode| {
+            let item = panel.children[0].children.iter().find(|item| item.key.as_str() == "framework.history.commitCheckpoint").expect("the Actions section lists Commit Checkpoint");
+            let Component::TreeItem(props) = &item.component else { panic!("expected a TreeItem") };
+            (item.disabled, props.description.as_ref().map(|text| text.to_string()))
+        };
+        async fn build(commands: Vec<CommandView>, locale: Locale, read_only: bool) -> BuiltNode {
+            let history = HistoryView { columns: Vec::new(), can_undo: true, can_redo: false, active_alternative_id: None, alternatives: Vec::new(), current_checkpoint_id: None, commands, command_filter: HistoryCommandFilter::All };
+            ui_history_panel(&history, None, None, &Default::default(), "ctrl", locale, read_only, false, &ViewModel::new(locale, semio_ui_locale::Terminology::Native)).await.expect("history panel assembles")
+        }
+        assert_eq!(row(&build(Vec::new(), Locale::En, false).await), (true, Some("Nothing to commit: make an edit first.".to_string())));
+        assert_eq!(row(&build(Vec::new(), Locale::De, false).await), (true, Some("Nichts festzuschreiben: zuerst etwas ändern.".to_string())));
+        assert_eq!(row(&build(vec![entry(1, ActionKind::Mutation, "translateSelection")], Locale::En, false).await), (false, None), "an applied edit awaits its checkpoint");
+        assert!(row(&build(vec![entry(2, ActionKind::History, "commitCheckpoint"), entry(1, ActionKind::Mutation, "translateSelection")], Locale::En, false).await).0, "a landed commit leaves nothing to commit");
+        assert_eq!(row(&build(Vec::new(), Locale::En, true).await), (true, None), "a viewer is refused for being a viewer, not for a missing edit");
+    }
+
     /// ⌨️ The History panel's Undo and Redo buttons announce the chords that reach the same verbs (`aria-keyshortcuts`), so the keyboard route is discoverable; the other action buttons announce none.
     #[semio_framework_async_macros::async_test]
     async fn history_panel_undo_and_redo_announce_their_chords() {
@@ -764,5 +785,28 @@ mod panel_kit_tests {
         let json = panel_body_json(&panel).to_string();
         assert!(!json.contains(".more"), "no continuation row key survives: {json}");
         assert!(!json.contains("\"+"), "no `+N` label survives: {json}");
+    }
+
+    /// 🎯️ A reference picker spans every option however many there are: closed it builds no row and
+    /// still stamps the full extent; opened at an offset it materialises exactly that slice, with the
+    /// current choice marked.
+    #[semio_framework_async_macros::async_test]
+    async fn a_reference_picker_spans_every_option_and_marks_the_current_choice() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+        let options: Vec<(String, String)> = (0..200).map(|index| (format!("n{index}"), format!("Node {index}"))).collect();
+        let choose = |_: &str| Ok((ActionId::try_v1("app", "patch").ok_or_else(|| ui_assembly_error("test.action"))?, None));
+        let closed = reference_picker_item(&TreeWindows::unhosted(), "ns.ref", window_label(), "n155", &options, choose).expect("bounded fixture");
+        let Component::TreeItem(props) = &closed.component else { panic!("expected a TreeItem") };
+        assert!(closed.children.is_empty(), "a closed picker builds no option row");
+        assert_eq!(props.description.as_ref().map(|text| text.as_str()), Some("Node 155"), "it shows the current choice by its label");
+        assert_eq!(props.window, Some(TreeWindow { row_extent: Default::default(), total: 200, offset: 0 }), "it still spans every option");
+        let request = TreeWindowRequest { body_key: "body".to_string(), node_key: "ns.ref".to_string(), open: Some(true), offset: 150, rows: 20 };
+        let view = ViewModel { tree_windows: vec![request], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+        let open = reference_picker_item(&TreeWindows::for_body(&view, "body"), "ns.ref", window_label(), "n155", &options, choose).expect("bounded fixture");
+        let keys: Vec<&str> = open.children.iter().map(|row| row.key.as_str()).collect();
+        assert_eq!(keys.first(), Some(&"ns.ref.option.n150"));
+        assert_eq!(keys.last(), Some(&"ns.ref.option.n169"));
+        let marked: Vec<&str> = open.children.iter().filter(|row| matches!(&row.component, Component::TreeItem(row) if row.description.as_ref().is_some_and(|text| text.as_str() == "✓"))).map(|row| row.key.as_str()).collect();
+        assert_eq!(marked, ["ns.ref.option.n155"], "only the current choice is marked");
     }
 }

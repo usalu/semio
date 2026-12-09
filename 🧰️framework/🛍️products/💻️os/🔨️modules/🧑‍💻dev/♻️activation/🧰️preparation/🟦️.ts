@@ -7,7 +7,8 @@ import { buildBudgetMs } from "../../../../../../🔨️modules/🏃️process/�
  * @see ../../../🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts */
 
 import { missingEngineBindingsV1, missingFilesV1, missingProducedOutputV1, staleShardWorkerV1 } from "../../../🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🟦️.ts";
-import { frameworkOsEngineBindingsV1 } from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import { frameworkOsEngineBindingsV1,frameworkOsSelectedEngineDeliveriesV1 } from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import {withRepositoryWasmPackageV1} from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🕸️wasm/👓️reading/🟦️.ts";
 import { GENERATED_PLAYGROUNDS_PROJECTION, runtimeCatalogProjectionRootV1 } from "../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import { fontAssetPublicationRootV1 } from "../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/📦️publication/🟦️.ts";
 import { repositoryCachePartitionRootDataV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
@@ -93,6 +94,7 @@ class PreparationScript extends BundleScript {
       const absent = missingFilesV1(join(repoRoot, bindings.directory), bindings.files, path => existsSync(path));
       if (absent.length > 0) throw missingEngineBindingsV1(bindings.directory, absent, `${JSON.parse(readFileSync(join(repoRoot, bindings.sourceOwner, "📋️project.json"), "utf8")).name}:wasm`);
     }
+    for(const delivery of frameworkOsSelectedEngineDeliveriesV1(repositoryCachePartitionRootDataV1(repoRoot,"products"),{version:1,mode:profile,variant}))await withRepositoryWasmPackageV1(this.invocation,scriptCompilerAdmissionControlV1(this.invocation,"activation:engine-validation",60000),{version:1,sourceOwner:delivery.sourceOwner},async package_=>{if(package_.path!==delivery.root||package_.packageName!==delivery.packageName||delivery.files.some(name=>!package_.files.includes(name)))throw Error("Exact selected engine package required");await package_.recheck();});
     const fontAsset = join(fontAssetPublicationRootV1(repositoryCachePartitionRootDataV1(repoRoot, "products"), profile), FONT_ASSET);
     if (!existsSync(fontAsset)) throw missingProducedOutputV1("fonts", relative(repoRoot, fontAsset));
     const fonts = await withInfiniteFontArtifactV1(repoRoot,profile,this.invocation,scriptCompilerAdmissionControlV1(this.invocation,"activation:font-validation",60000),async artifact=>validateFontAsset(readFileSync(join(artifact.path,FONT_ASSET))));

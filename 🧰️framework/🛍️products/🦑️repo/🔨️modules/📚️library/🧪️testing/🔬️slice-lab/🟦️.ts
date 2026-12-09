@@ -14,6 +14,7 @@ import {READY_PROBES_V1,READY_STAGES_V1,type ReadyStageV1} from "../../🏗️bu
 import {SLICE_LAB_HOME_V1 as HOME,sliceLabAllStagesV1,sliceLabHomeEnvironmentV1,sliceLabHomeSeedsV1,sliceLabKindsOfSliceV1,sliceLabLauncherBuildV1,sliceLabLinkHomeV1,sliceLabLiveDiffV1,sliceLabLiveSnapshotV1,sliceLabObservedStagesV1,sliceLabPinnedGoSeedsV1,sliceLabSeedHomeV1,sliceLabSeedToolsV1,sliceLabRegistryRefusalV1,sliceLabShimsV1,sliceLabSkipStagesV1,sliceLabStageTableV1,sliceLabToolsForKindsV1,type SliceLabHomeReportV1} from "./🏠️home/🟦️.ts";
 import {readFootprintsV1} from "../../🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔬️stall/🌳️tree/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseTestingV1 } from "../📖️texts/🟦️.ts";
 
 /** 📐️ The authored numbers and texts of the slice lab. @see ./🧬️schema/🔣️.json */
 export const SLICE_LAB_POLICY_V1=schema.definitions.Policy.const;
@@ -32,9 +33,9 @@ const needsPrivateCheckoutV1=(options:SliceLabOptionsV1):boolean=>provisionsDepe
 /** 📖️ Reads the options of a run and refuses anything the schema does not declare. */
 export function readSliceLabOptionsV1(value:unknown):SliceLabOptionsV1{
  const problems=validateJsonSchemaSubset(schema.definitions.Options,value,schema);
- if(problems.length>0)throw Error(`Closed slice lab options required: ${problems[0]}\nGeschlossene Laborparameter erforderlich: ${problems[0]}`);
+ if(problems.length>0)throw refuseTestingV1("invalid","slice-lab.closed-slice-lab-options-required",{problems:String(problems[0])});
  const read=value as SliceLabOptionsV1;
- if(read.edit!==undefined&&(!needsPrivateCheckoutV1(read)||read.machines<2||(read.stagger??0)===0))throw Error("An edited file needs a frozen view, two machines and a stagger / Eine bearbeitete Datei braucht eine eingefrorene Sicht, zwei Maschinen und einen Versatz");
+ if(read.edit!==undefined&&(!needsPrivateCheckoutV1(read)||read.machines<2||(read.stagger??0)===0))throw refuseTestingV1("failed","slice-lab.an-edited-file-needs-a-frozen-view");
  return read;
 }
 
@@ -47,7 +48,7 @@ export function sliceLabTextV1(language:"en"|"de",key:string,fields:Readonly<Rec
 /** 🪜️ The stage plan of the lab: the four stages before `workspace` are replaced by `repo --help` (they provision tools and download), the `workspace` stage reads the project graph of the declared slice through the same entry as `repo run workspace:setup` and executes nothing (`--dry-run`). */
 export function sliceLabStagesV1(options:SliceLabOptionsV1):readonly ReadyStageV1[]{
  const skipped=P.skippedStages.map(name=>({name,kind:"repo" as const,arguments:[...P.skippedArguments],timeoutMilliseconds:120000,inputs:[] as string[],bootstrapInput:false}));
- const workspace={name:"workspace",kind:"repo" as const,arguments:options.workspaceArguments!==undefined?[...options.workspaceArguments]:["run-many",`--projects=${options.slice.join(",")}`,`--targets=${options.target??P.target}`,...options.execute===true?[]:["--dry-run"],"--lang=en"],timeoutMilliseconds:options.timeoutSeconds*1000,inputs:[] as string[],bootstrapInput:false};
+ const workspace={name:"workspace",kind:"repo" as const,arguments:options.workspaceArguments!==undefined?[...options.workspaceArguments]:["run-many",`--projects=${options.slice.join(",")}`,`--targets=${options.target??P.target}`,...options.execute===true?[]:["--dry-run"],"--language=en"],timeoutMilliseconds:options.timeoutSeconds*1000,inputs:[] as string[],bootstrapInput:false};
  return Object.freeze([...skipped,workspace]);
 }
 
@@ -70,8 +71,8 @@ export function sliceLabRuntimeDirectoryV1(plan:SliceLabPlanV1):string{
 /** 🔗️ Gives the checkout of a machine the `.nx` its Nx client looks at: the build moves `<checkout>/.nx` below the declared state (`<state>/nx`, `MACHINE_STATE_PROTOCOL_V1.moved`), but Nx resolves the installation of its tooling at `<checkout>/.nx/installation` (`getNxInstallationPath` in the Nx package) and without it falls back to the `node_modules/nx` of the dependency store, which has no compiled authorizers (wall 99: `Original immutable Native snapshot authority required`). A checkout that already has a `.nx` keeps it. Returns whether a link was made. @see https://nx.dev/docs/reference/nx-json */
 export function sliceLabNxLinkV1(plan:SliceLabPlanV1):boolean{
  const moved=MACHINE_STATE_PROTOCOL_V1.moved.find(row=>row.prefix===".nx");
- if(moved===undefined)throw Error("The machine state protocol moves no .nx / Das Maschinenzustandsprotokoll verschiebt kein .nx");
- const link=join(plan.root,".nx"),target=join(plan.state,...moved.to);
+ if(moved===undefined)throw refuseTestingV1("failed","slice-lab.the-machine-state-protocol-moves-no-nx");
+ const link=machinePathV1(plan.root,".nx"),target=join(plan.state,...moved.to);
  mkdirSync(target,{recursive:true});
  try{lstatSync(link);return false;}catch{}
  symlinkSync(target,link);
@@ -216,7 +217,7 @@ export function treeChurnV1(root:string,marker:string,ignore:readonly string[]=[
  const workspace=resolve(root),since=statSync(marker,{bigint:true}).mtimeNs,deadline=performance.now()+120_000;
  const directories=[whole?"":"🧰️framework"],excluded=new Set(ignore.map(name=>join(name))),changed:string[]=[];
  const vanished=(error:unknown)=>["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException)?.code??"");
- const checkTime=()=>{if(performance.now()>=deadline)throw Error("Slice lab change scan timed out");};
+ const checkTime=()=>{if(performance.now()>=deadline)throw refuseTestingV1("failed","slice-lab.slice-lab-change-scan-timed-out");};
  let bytes=0,visited=0;
  while(directories.length){
   checkTime();
@@ -239,7 +240,7 @@ export function treeChurnV1(root:string,marker:string,ignore:readonly string[]=[
      if(!current.isFile()||current.mtimeNs<=since)continue;
     }catch(error){if(vanished(error))continue;throw error;}
     bytes+=Buffer.byteLength(name)+1;
-    if(bytes>64*MEGABYTE)throw Error("Slice lab change list exceeded its size limit");
+    if(bytes>64*MEGABYTE)throw refuseTestingV1("invalid","slice-lab.slice-lab-change-list-exceeded-its-size");
     changed.push(name);
    }
   }
@@ -249,7 +250,7 @@ export function treeChurnV1(root:string,marker:string,ignore:readonly string[]=[
   const names=changed.map(name=>name.split(sep).join("/"));
   const ignored=spawnSync("git",["-c","core.fsmonitor=false","check-ignore","-z","--stdin"],{windowsHide:true,cwd:workspace,input:names.join("\0")+"\0",encoding:"utf8",maxBuffer:64*MEGABYTE,timeout:Math.max(1,Math.ceil(deadline-performance.now()))});
   if(ignored.error)throw ignored.error;
-  if(ignored.status!==0&&ignored.status!==1)throw Error("Slice lab change scan could not read ignore rules: "+ignored.stderr.trim().slice(0,512));
+  if(ignored.status!==0&&ignored.status!==1)throw refuseTestingV1("invalid","slice-lab.slice-lab-change-scan-could-not-read",{stderr:String(ignored.stderr.trim().slice(0,512))});
   const omit=new Set(ignored.stdout.split("\0"));
   rows=changed.filter((_,index)=>!omit.has(names[index]!));
  }
@@ -317,7 +318,7 @@ export async function runSliceLabV1(options:SliceLabOptionsV1,io:SliceLabIoV1={}
  {const info=freeSpaceSyncV1(base);if(!info)throw Error(`${sliceLabTextV1("en","diskUnknown",{path:base})}\n${sliceLabTextV1("de","diskUnknown",{path:base})}`);const disk=sliceLabDiskPreflightV1(info.availableBytes),fields={path:base,free:Math.floor(disk.freeBytes/1073741824),need:Math.ceil(disk.needBytes/1073741824)};if(!disk.ok)throw Error(`${sliceLabTextV1("en","disk",fields)}\n${sliceLabTextV1("de","disk",fields)}`);}
  const work=mkdtempSync(join(base,`${P.prefix}-`)),owned=lstatSync(work);
  try{
-  if(work.length>P.maximumWorkDirectoryCharacters||work.startsWith(live+sep))throw Error("A work directory outside the checkout with a short path is required / Ein Arbeitsverzeichnis ausserhalb des Checkouts mit kurzem Pfad ist erforderlich");
+  if(work.length>P.maximumWorkDirectoryCharacters||work.startsWith(live+sep))throw refuseTestingV1("invalid","slice-lab.a-work-directory-outside-the-checkout-with");
   return await runOwnedSliceLabV1(options,io,{started,id,live,work});
  }finally{
   if(io.keep!==true){
@@ -330,7 +331,7 @@ export async function runSliceLabV1(options:SliceLabOptionsV1,io:SliceLabIoV1={}
 async function runOwnedSliceLabV1(options:SliceLabOptionsV1,io:SliceLabIoV1,{started,id,live,work}:Readonly<{started:number;id:string;live:string;work:string}>){
  const ambientDependencies=!provisionsDependenciesV1(options);
  const say=io.say??(()=>{}),own=needsPrivateCheckoutV1(options),plans=sliceLabPlansV1(options,id,work,live,own),runtimeDirectories=plans.map(sliceLabRuntimeDirectoryV1);
- if(options.warm!==undefined&&!existsSync(options.warm))throw Error(`The warm directory ${options.warm} is absent; build it with slice-lab warm --out=<dir> / Das Warm-Verzeichnis ${options.warm} fehlt; mit slice-lab warm --out=<dir> bauen`);
+ if(options.warm!==undefined&&!existsSync(options.warm))throw refuseTestingV1("failed","slice-lab.the-warm-directory-is-absent-build-it",{warm:String(options.warm)});
  const driftMarker=join(work,"start.marker");writeFileSync(driftMarker,"");
  const frozen=own?(say("freezing the tree / Baum wird eingefroren"),options.frozenDirectory===undefined?freezeSliceLabRootV1(live,join(work,P.frozen.directory),{ambientDependencies}):frozenRootV1(live,options.frozenDirectory,ambientDependencies)):undefined,view=frozen?.root??live,marker=frozen===undefined?driftMarker:join(work,"frozen.marker");writeFileSync(marker,"");
  if(frozen!==undefined)say(`frozen view ${frozen.files} files, ${frozen.megabytes} MB, ${frozen.seconds} s / eingefrorene Sicht ${frozen.files} Dateien`);

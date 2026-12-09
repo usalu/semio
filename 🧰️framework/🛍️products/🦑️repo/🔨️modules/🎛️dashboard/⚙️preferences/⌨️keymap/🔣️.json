@@ -546,6 +546,34 @@
     },
     {
       "scope": "prefix",
+      "action": "show-tickets",
+      "keys": [
+        "B"
+      ]
+    },
+    {
+      "scope": "prefix",
+      "action": "show-goals",
+      "keys": [
+        "H"
+      ]
+    },
+    {
+      "scope": "prefix",
+      "action": "show-claims",
+      "keys": [
+        "L"
+      ]
+    },
+    {
+      "scope": "prefix",
+      "action": "show-agents",
+      "keys": [
+        "I"
+      ]
+    },
+    {
+      "scope": "prefix",
       "action": "test-on-worker",
       "keys": [
         "Y"

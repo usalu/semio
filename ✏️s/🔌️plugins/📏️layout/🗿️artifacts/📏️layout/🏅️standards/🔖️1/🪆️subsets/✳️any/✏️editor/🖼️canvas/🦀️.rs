@@ -1,51 +1,101 @@
-//! 🖼️ Layout play app — shared canvas-scene chrome. Config-typed helpers with more than one taxonomy
-//! consumer (both windows' `render()` call `canvas_layers`; `active_page` is also reached by the pointer
-//! commands' hit-testing) live here rather than in the artifact engine, per the rule: a helper that takes
-//! an exact window-state type (`LayoutWindowConfig`) as a parameter stays at this shared renderer no matter how many
-//! consumers it has, because artifacts must never depend on apps.
+//! 🖼️ Layout play app — shared canvas-scene chrome. Helpers with more than one taxonomy consumer (both windows'
+//! `render()` call `canvas_layers`; `page_or_first` is also reached by the pointer commands' hit-testing) live here rather
+//! than in the artifact engine, because artifacts must never depend on apps. They take only the minimal inputs they read
+//! (page id, camera, `CanvasChrome`), never one window kind's config record.
 
-use crate::modes::edit::windows::blueprint::config::LayoutWindowConfig;
-use crate::modes::edit::windows::blueprint::{select, transform};
+use crate::config::LayoutConfig;
+use crate::modes::edit::tools::{select, transform};
 use crate::modes::edit::windows::blueprint::transient::LayoutWindowTransient;
 use crate::LayoutInteractionSnapshot;
 use semio_s_artifact_layout_layout_engine::scene::layout_engine_and_views::build_interactive_display_list;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
-use semio_s_artifact_layout_layout_model::Page;
+use semio_s_artifact_layout_layout_model::{LayoutCamera, LayoutDropPreviewState, Page};
+use semio_s_artifact_layout_layout_mutations::LayoutMutation;
+use semio_s_artifact_layout_layout_mutations_frames::create_layer::CreateLayer;
 use serde_json::{json, Value};
-use semio_s_artifact_layout_layout_engine::scene::canvas_layers::{rect_segments, host_layer, drop_preview_fill, display_list_to_host_layers, LAYOUT_DROP_PREVIEW_WIDTH, LAYOUT_DROP_PREVIEW_HEIGHT};
+use semio_s_artifact_layout_layout_engine::scene::canvas_layers::{rect_segments, chrome_layer, drop_preview_fill, display_list_to_host_layers, CanvasChrome, LAYOUT_DROP_PREVIEW_WIDTH, LAYOUT_DROP_PREVIEW_HEIGHT};
+use crate::modes::edit::windows::pan;
 
 //#region 🔖️ActivePage
-/// 👁️ The page shown/edited on the Blueprint surface — the config's `active_page_id`, falling back to
-/// the document's first page when that id no longer resolves.
-pub fn active_page<'a>(doc: &'a LayoutSnapshot, config: &LayoutWindowConfig) -> Option<&'a Page> {
-    doc.pages.iter().find(|page| page.id == config.active_page_id).or_else(|| doc.pages.first())
+/// 🪟️ What the shared canvas helpers read from one canvas window: its active page id, its camera and the chrome layers its options switch on.
+pub struct CanvasWindow<'a> {
+    pub page_id: &'a str,
+    pub camera: &'a LayoutCamera,
+    pub chrome: CanvasChrome,
+    pub framing: &'a crate::modes::edit::windows::config_record::LayoutFraming,
+}
+
+/// 🗂️ The page `page_id` names, falling back to the document's first page when it no longer resolves.
+pub fn page_or_first<'a>(doc: &'a LayoutSnapshot, page_id: &str) -> Option<&'a Page> {
+    doc.pages.iter().find(|page| page.id == page_id).or_else(|| doc.pages.first())
+}
+
+/// 🧱️ The layer new frames of `page` join: its first unlocked layer, or a `CreateLayer` pushed onto `mutations` for a layerless page; `None` when every layer is locked.
+pub fn owning_layer(page: &Page, mutations: &mut Vec<LayoutMutation>) -> Option<String> {
+    if page.layers.is_empty() {
+        let id = "layer-1".to_string();
+        mutations.push(LayoutMutation::CreateLayer(CreateLayer { page_id: page.id.clone(), id: id.clone(), name: "Layer".into(), index: None, remove: false }));
+        return Some(id);
+    }
+    page.layers.iter().find(|layer| !layer.locked).map(|layer| layer.id.clone())
+}
+
+/// 🪟️ The active page id of an exact Blueprint or Preview window snapshot; `None` for any other window kind.
+pub fn window_active_page_id(window: &semio_plugin::WindowConfigSnapshot) -> Option<&str> {
+    use crate::modes::edit::windows::{blueprint, preview};
+    match window.window_kind_id() {
+        blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT => window.get::<blueprint::config::LayoutBlueprintWindowConfigOwner>().map(|config| config.active_page_id.as_str()),
+        preview::LAYOUT_PLAY_WINDOW_PREVIEW => window.get::<preview::config::LayoutPreviewWindowConfigOwner>().map(|config| config.active_page_id.as_str()),
+        _ => None,
+    }
+}
+
+/// 🪟️ The active page id of the addressed window snapshot, the default page id for a window that owns none.
+pub fn window_page_id(window: Option<&semio_plugin::WindowConfigSnapshot>) -> &str {
+    window.and_then(window_active_page_id).unwrap_or(crate::modes::edit::windows::config_record::DEFAULT_PAGE_ID)
+}
+
+/// 🪟️ The framing revision of an exact Blueprint or Preview window snapshot; `None` for any other window kind.
+pub fn window_framing_revision(window: &semio_plugin::WindowConfigSnapshot) -> Option<u32> {
+    use crate::modes::edit::windows::{blueprint, preview};
+    match window.window_kind_id() {
+        blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT => window.get::<blueprint::config::LayoutBlueprintWindowConfigOwner>().map(|config| config.framing.revision),
+        preview::LAYOUT_PLAY_WINDOW_PREVIEW => window.get::<preview::config::LayoutPreviewWindowConfigOwner>().map(|config| config.framing.revision),
+        _ => None,
+    }
 }
 //#endregion 🔖️ActivePage
 
 //#region 🔖️CanvasScene
-/// 🧭️ The `meta:gumball` layer of the Transform utility: pivot = the centroid of the selected frame centres on the
+/// 🧭️ The `meta:gumball` layer of the Transform tool: pivot = the centroid of the selected frame centres on the
 /// active page — the very pivot the transform tool records for a turn or scaling, so the overlay's screen math and the
-/// leaf agree. The page IS the layer space (no `modelToLayer`), and `liveDispatch` asks both hosts to stream the gesture
+/// leaf agree. The app config's handle flags go to the host in `config` and a gumball with no armed handle is omitted, so a disarmed handle is neither drawn nor hit-testable. The page IS the layer space (no `modelToLayer`), and `liveDispatch` asks both hosts to stream the gesture
 /// (`phase` stream/commit/abort): the Blueprint window previews the open transaction from its transient
 /// (`📐️Canvas2dHost/🧬️schema/🔣️gumball-meta`).
-fn gumball_layers(doc: &LayoutSnapshot, config: &LayoutWindowConfig, interaction: &LayoutInteractionSnapshot, blueprint: bool, preview:Option<&semio_s_artifact_layout_layout_model::FrameBoundsPreview>) -> Vec<Value> {
+fn gumball_layers(doc: &LayoutSnapshot, app: &LayoutConfig, page_id: &str, interaction: &LayoutInteractionSnapshot, active_tool: &str, blueprint: bool, preview:Option<&semio_s_artifact_layout_layout_model::FrameBoundsPreview>) -> Vec<Value> {
+    if active_tool == pan::UTILITY_ID {
+        return vec![json!({ "id": "meta:utility", "role": "meta", "utility": pan::HOST_PAN_TOKEN })];
+    }
     if !blueprint {
         return Vec::new();
     }
-    let utility = if config.active_utility.is_empty() { select::UTILITY_ID } else { config.active_utility.as_str() };
-    let mut layers = vec![json!({ "id": "meta:utility", "role": "meta", "utility": utility })];
-    if utility != transform::UTILITY_ID {
+    let tool = if active_tool.is_empty() { select::TOOL_ID } else { active_tool };
+    let mut layers = vec![json!({ "id": "meta:utility", "role": "meta", "utility": tool })];
+    if tool != transform::TOOL_ID {
         return layers;
     }
-    let options = transform::options();
-    let Some(page) = active_page(doc, config) else { return layers };
+    if !app.any_transform_handle() {
+        return layers;
+    }
+    let Some(page) = page_or_first(doc, page_id) else { return layers };
     let selected:std::collections::HashSet<_>=interaction.ids.iter().map(String::as_str).collect();
     let page_index=preview.and_then(|_|doc.pages.iter().position(|candidate|std::ptr::eq(candidate,page)));
-    let (x,y,count)=page.frames.iter().enumerate().filter(|(_,frame)|selected.contains(frame.id())).fold(
-        (0.0,0.0,0usize),|(x,y,count),(index,frame)|{
+    let (x,y,count,bodies)=page.frames.iter().enumerate().filter(|(_,frame)|selected.contains(frame.id())).fold(
+        (0.0,0.0,0usize,Vec::new()),|(x,y,count,mut bodies),(index,frame)|{
             let bounds=preview.zip(page_index).and_then(|(preview,page)|preview.bounds(doc,page,index)).unwrap_or_else(||frame.bounds());
+            bodies.push([bounds.x,bounds.y,bounds.width,bounds.height]);
             let (cx,cy)=semio_s_artifact_layout_layout_diff::layout_frame_centre(bounds);
-            (x+cx,y+cy,count+1)
+            (x+cx,y+cy,count+1,bodies)
         }
     );
     if count==0 { return layers; }
@@ -58,56 +108,58 @@ fn gumball_layers(doc: &LayoutSnapshot, config: &LayoutWindowConfig, interaction
             "liveDispatch": true,
             "gestureActions": { "translate": "streamTranslateSelection", "rotate": "streamRotateSelection", "scale": "streamScaleSelection", "abort": "abortTransform" },
             "pivotLayer": pivot,
+            "bodies": bodies,
             "selectionIds": interaction.ids,
-            "config": { "moveAxes": options.move_axes, "rotate": options.rotate, "scaleAxes": options.scale_axes, "scaleUniform": options.scale_uniform }
+            "config": app.gumball_host_config()
         }
     }));
     layers
 }
 
-/// 🖼️ Builds the host canvas-2d layer JSON for the given surface (`blueprint` or `preview`) — the
-/// single shared render path both `🎭️modes/✏️edit/🪟️windows/📐️blueprint` and `…/👁️preview` call.
-pub fn canvas_layers(doc: &LayoutSnapshot, config: &LayoutWindowConfig, transient: &LayoutWindowTransient, interaction: &LayoutInteractionSnapshot, blueprint: bool) -> String {
-    let page = match active_page(doc, config) {
+/// 🖼️ Builds the host canvas-2d layer JSON of one canvas window — the single shared render path both
+/// `🎭️modes/✏️edit/🪟️windows/📐️blueprint` (which owns a transient) and `…/👁️preview` (which owns none) call.
+pub fn canvas_layers(doc: &LayoutSnapshot, app: &LayoutConfig, window: &CanvasWindow<'_>, transient: Option<&LayoutWindowTransient>, interaction: &LayoutInteractionSnapshot, active_tool: &str) -> String {
+    let page = match page_or_first(doc, window.page_id) {
         Some(page) => page,
         None => return "[]".into(),
     };
-    let camera = &config.camera;
-    let preview=if blueprint {
-        transient.transform_tool.as_deref().and_then(|tool|transform::layout_transform_tool_preview(doc,tool))
-    } else { None };
-    let list = build_interactive_display_list(doc, page, &page.id, &interaction.ids, interaction.hovered_id(), blueprint, camera.x, camera.y, camera.zoom,preview.as_ref());
-    let mut layers = display_list_to_host_layers(&list, blueprint, &transient.drop_preview);
-    layers.extend(gumball_layers(doc, config, interaction, blueprint,preview.as_ref()));
+    let blueprint = transient.is_some();
+    let camera = window.camera;
+    let preview = transient.and_then(|transient| transient.transform_tool.as_deref()).and_then(|tool| transform::layout_transform_tool_preview(doc, tool));
+    let list = build_interactive_display_list(doc, page, &page.id, &interaction.ids, interaction.hovered_id(), blueprint, camera.x, camera.y, camera.zoom, preview.as_ref());
+    let mut layers = display_list_to_host_layers(&list, blueprint, window.chrome, transient.map_or(&LayoutDropPreviewState::default(), |transient| &transient.drop_preview));
+    layers.extend(gumball_layers(doc, app, window.page_id, interaction, active_tool, blueprint, preview.as_ref()));
     serde_json::to_string(&layers).unwrap_or_else(|_| "[]".into())
 }
 //#endregion 🔖️CanvasScene
 
 
-/// 🧵️ Supplies the addressed Editor canvas state and its authoring overlays.
+/// 🧵️ Supplies the addressed canvas window's state and its authoring overlays; a window with a transient is a Blueprint.
 pub fn prepare_render_work(
     work: &mut semio_s_artifact_layout_layout_engine::render_work::LayoutRenderWork,
     doc: &LayoutSnapshot,
-    config: &LayoutWindowConfig,
-    transient: &LayoutWindowTransient,
+    app: &LayoutConfig,
+    window: &CanvasWindow<'_>,
+    transient: Option<&LayoutWindowTransient>,
     interaction: &LayoutInteractionSnapshot,
-    blueprint: bool,
+    active_tool: &str,
 ) -> Result<(), String> {
     use semio_s_artifact_layout_layout_engine::render_work::CanvasRenderInput;
-    let camera = [config.camera.x, config.camera.y, config.camera.zoom];
-    if !blueprint {
-        return work.prepare(doc, CanvasRenderInput::preview(&config.active_page_id, camera));
-    }
+    let camera = [window.camera.x, window.camera.y, window.camera.zoom];
+    let Some(transient) = transient else {
+        let overlay = serde_json::to_string(&gumball_layers(doc, app, window.page_id, interaction, active_tool, false, None)).map_err(|error| error.to_string())?;
+        return work.prepare(doc, CanvasRenderInput { overlay: if overlay == "[]" { String::new() } else { overlay }, framing: crate::modes::edit::windows::zoom::window_framing(doc, window.page_id, window.framing), ..CanvasRenderInput::preview(window.page_id, camera) });
+    };
     let preview = transient.transform_tool.as_deref().and_then(|tool| transform::layout_transform_tool_preview(doc, tool));
     let mut overlay = Vec::new();
     let drop = &transient.drop_preview;
     if !drop.kind.is_empty() && drop.kind != "page" {
-        overlay.push(host_layer("layout.drop-preview", &rect_segments(drop.x, drop.y, LAYOUT_DROP_PREVIEW_WIDTH, LAYOUT_DROP_PREVIEW_HEIGHT), Some(drop_preview_fill(&drop.kind)), Some(([0.1, 0.45, 0.95, 0.85], 2.0, None))));
+        overlay.push(chrome_layer("layout.drop-preview", &rect_segments(drop.x, drop.y, LAYOUT_DROP_PREVIEW_WIDTH, LAYOUT_DROP_PREVIEW_HEIGHT), Some(drop_preview_fill(&drop.kind)), Some(([0.1, 0.45, 0.95, 0.85], 2.0, None))));
     }
-    overlay.extend(gumball_layers(doc, config, interaction, true, preview.as_ref()));
+    overlay.extend(gumball_layers(doc, app, window.page_id, interaction, active_tool, true, preview.as_ref()));
     let overlay = serde_json::to_string(&overlay).map_err(|error| error.to_string())?;
     work.prepare(doc, CanvasRenderInput {
-        page_id: &config.active_page_id, camera, selected_ids: &interaction.ids,
-        hovered_id: interaction.hovered_id(), blueprint, preview, overlay,
+        page_id: window.page_id, camera, selected_ids: &interaction.ids,
+        hovered_id: interaction.hovered_id(), blueprint: true, chrome: window.chrome, preview, overlay, framing: crate::modes::edit::windows::zoom::window_framing(doc, window.page_id, window.framing),
     })
 }

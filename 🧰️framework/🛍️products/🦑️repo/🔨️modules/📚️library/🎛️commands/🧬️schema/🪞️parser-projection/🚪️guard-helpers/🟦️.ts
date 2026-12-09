@@ -1,3 +1,4 @@
+import { refuseSchemaV1 } from "../../📖️texts/🟦️.ts";
 /** 🚪️ The guard helper block every projected parser file carries: a refusal class and the typed readers of objects, arrays, strings, numbers, members and constants.
  * @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🟦️.ts
  */
@@ -57,7 +58,7 @@ function helperDeclarations(source: string): { readonly name: string | undefined
 /** 🔄️ Refreshes canonical helper declarations and preserves the current domain declarations sharing their region. */
 export function refreshHelpers(source: string, helper: string): string {
   const start = source.indexOf(PARSER_REGION), end = source.indexOf(PARSER_REGION_END, start);
-  if (start < 0 || end < 0) throw new Error("The current helper region is absent or unclosed");
+  if (start < 0 || end < 0) throw refuseSchemaV1("failed","parser-projection.the-current-helper-region-is-absent-or");
   const canonical = helpersBlock(helper), canonicalStart = canonical.indexOf(PARSER_REGION) + PARSER_REGION.length;
   const wanted = helperDeclarations(canonical.slice(canonicalStart, canonical.indexOf(PARSER_REGION_END)));
   const byName = new Map(wanted.filter(row => row.name !== undefined).map(row => [row.name!, row.text]));
@@ -67,7 +68,7 @@ export function refreshHelpers(source: string, helper: string): string {
   const output = current.map(row => {
     const replacement = row.name === undefined ? undefined : byName.get(row.name);
     if (row.name !== undefined) {
-      if (seen.has(row.name)) throw new Error("The current helper region repeats " + row.name);
+      if (seen.has(row.name)) throw refuseSchemaV1("failed","parser-projection.the-current-helper-region-repeats",{name:String(row.name)});
       seen.add(row.name);
     }
     const before = replacement === undefined ? [] : pending.filter(item => !seen.has(item.name!) && order.get(item.name)! < order.get(row.name)!);

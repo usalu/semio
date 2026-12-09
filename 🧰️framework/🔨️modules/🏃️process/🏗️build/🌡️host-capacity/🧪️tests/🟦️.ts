@@ -1,6 +1,6 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
-import {evaluatePaidGraphHostCapacityV1,describeHostReasonV1,formatHostCapacityErrorV1,hostCapacityErrorV1,hostRequestPriorityV1,evaluateHostCapacityV1,formatHostCapacityV1,hostFloorMegabytesV1,isHostCapacityV1,orderHostWaitersV1,planHostCapacityV1,readHostCapacityPolicyV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,type HostDefinitionV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../🟦️.ts";
+import {committedHostMegabytesV1,evaluatePaidGraphHostCapacityV1,describeHostReasonV1,formatHostCapacityErrorV1,hostCapacityErrorV1,hostRequestPriorityV1,evaluateHostCapacityV1,formatHostCapacityV1,hostFloorMegabytesV1,isHostCapacityV1,orderHostWaitersV1,planHostCapacityV1,readHostCapacityPolicyV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,type HostDefinitionV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import {randomHostCaseV1,randomRampCaseV1,seededRandomV1,sqliteHostOracleV1,type HostCaseV1} from "./🔮️sqlite/🟦️.ts";
@@ -13,7 +13,7 @@ test("The host capacity schema agrees with Ajv, an independent validator, on eve
  const probes:Record<string,{valid:unknown[];invalid:unknown[]}>={
   Policy:{valid:[fixture.policy],invalid:[{...fixture.policy,enabled:"yes"},{...fixture.policy,extra:1},{...fixture.policy,operations:[...fixture.policy.operations,fixture.policy.operations[0]]},{...fixture.policy,kinds:{...fixture.policy.kinds,test:{cpu:0,megabytes:1}}},{...fixture.policy,files:{ceilingBasisPoints:0}},{...fixture.policy,attaches:{maximum:0}},{...fixture.policy,attaches:undefined}]},
   Host:{valid:[fixture.cases[0]!.host,{...fixture.cases[0]!.host,load:null,swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,openFiles:null,openFilesMaximum:null,attachedImages:null}],invalid:[{...fixture.cases[0]!.host,pressure:"high"},{...fixture.cases[0]!.host,platform:"freebsd"},{...fixture.cases[0]!.host,cores:0},{...fixture.cases[0]!.host,availableMegabytes:-1},{...fixture.cases[0]!.host,load:"1"},{...fixture.cases[0]!.host,openFiles:-1},{...fixture.cases[0]!.host,openFilesMaximum:0},{...fixture.cases[0]!.host,attachedImages:"3"},{...fixture.cases[0]!.host,attachedImages:undefined}]},
-  Request:{valid:[fixture.cases[0]!.queue[0]!.request],invalid:[{...fixture.cases[0]!.queue[0]!.request,id:"short"},{...fixture.cases[0]!.queue[0]!.request,minimumJobs:0},{...fixture.cases[0]!.queue[0]!.request,priority:"urgent"},{...fixture.cases[0]!.queue[0]!.request,operation:"Run"}]},
+  Request:{valid:[fixture.cases[0]!.queue[0]!.request,{...fixture.cases[0]!.queue[0]!.request,install:true},{...fixture.cases[0]!.queue[0]!.request,install:false}],invalid:[{...fixture.cases[0]!.queue[0]!.request,install:"true"},{...fixture.cases[0]!.queue[0]!.request,id:"short"},{...fixture.cases[0]!.queue[0]!.request,minimumJobs:0},{...fixture.cases[0]!.queue[0]!.request,priority:"urgent"},{...fixture.cases[0]!.queue[0]!.request,operation:"Run"}]},
   Waiter:{valid:[fixture.cases[0]!.queue[0]],invalid:[{...fixture.cases[0]!.queue[0],pid:0},{request:fixture.cases[0]!.queue[0]!.request,arrivedAtMs:0}]},
   Grant:{valid:[fixture.cases[2]!.ledger[0],{...fixture.cases[2]!.ledger[0],lentSinceMs:5,resumedAtMs:9}],invalid:[{...fixture.cases[2]!.ledger[0],lentSinceMs:-1},{...fixture.cases[2]!.ledger[0],resumedAtMs:"now"},{...fixture.cases[2]!.ledger[0],jobs:0},{...fixture.cases[2]!.ledger[0],observedMegabytes:-1},{...fixture.cases[2]!.ledger[0],id:"x"}]},
   Decision:{valid:[fixture.cases[0]!.expect.decisions[0]],invalid:[{...fixture.cases[0]!.expect.decisions[0],reason:"because"},{...fixture.cases[0]!.expect.decisions[0],verdict:"maybe"}]},
@@ -99,15 +99,16 @@ test("Evaluation is pure: frozen inputs are not touched and order of arrival nev
  }
 });
 
-test("Invariants hold on the whole corpus: no admission under a hard block, a barrier that, once raised, holds back everything behind it, and reservations stay inside the budget",()=>{
+test("Invariants hold on the whole corpus: no admission under a hard block, a barrier that, once raised by requests that have not aged, holds back everything behind it, and reservations stay inside the budget",()=>{
  for(const item of fixture.corpus){
   const result=run(item as never),admitted=result.decisions.filter(row=>row.verdict==="admit"),floor=hostFloorMegabytesV1(policy,item.host as never),cap=Math.max(0,item.host.totalMegabytes-floor);
   if(item.host.pressure==="critical")expect(admitted.length,item.name).toBe(0);
   const barrier=result.decisions.findIndex(row=>row.reason==="queue-order");
-  if(barrier>=0)for(const row of result.decisions.slice(barrier))expect(row,item.name).toMatchObject({verdict:"wait",jobs:0,reservedMegabytes:0});
-  const committed=item.ledger.reduce((sum,grant)=>sum+grant.reservedMegabytes,0)+admitted.reduce((sum,row)=>sum+row.reservedMegabytes,0);
+  const young=result.decisions.slice(0,Math.max(barrier,0)).filter(row=>row.verdict==="wait").every(row=>item.nowMs-item.queue.find(candidate=>candidate.request.id===row.id)!.arrivedAtMs<policy.wait.agingMilliseconds);
+  if(barrier>=0&&young)for(const row of result.decisions.slice(barrier))expect(row,item.name).toMatchObject({verdict:"wait",jobs:0,reservedMegabytes:0});
+  const held=item.ledger.reduce((sum,grant)=>sum+committedHostMegabytesV1(policy,grant as never,item.nowMs,grant.reservedMegabytes,grant.observedMegabytes??undefined),0),committed=held+admitted.reduce((sum,row)=>sum+row.reservedMegabytes,0);
   const overridden=admitted.some(row=>row.reason==="override");
-  if(!overridden&&item.ledger.length>0)expect(committed<=Math.max(cap,item.ledger.reduce((sum,grant)=>sum+grant.reservedMegabytes,0)),item.name).toBe(true);
+  if(!overridden&&item.ledger.length>0)expect(committed<=Math.max(cap,held),item.name).toBe(true);
   for(const row of admitted){const waiter=item.queue.find(candidate=>candidate.request.id===row.id)!;expect(row.jobs>=waiter.request.minimumJobs&&row.jobs<=waiter.request.preferredJobs,item.name).toBe(true);}
  }
 });
@@ -120,12 +121,12 @@ test("Free memory cannot fall below the floor: admitting every request the decis
 });
 
 test("Waiters are served interactive first, then by arrival, then by id",()=>{
- const waiters:HostWaiterV1[]=[{request:{...(fixture.cases[0]!.queue[0]!.request),id:"bbbbbbbb1"} as never,arrivedAtMs:5,pid:1},{request:{...(fixture.cases[0]!.queue[0]!.request),id:"aaaaaaaa1"} as never,arrivedAtMs:5,pid:1},{request:{...(fixture.cases[0]!.queue[0]!.request),id:"cccccccc1",priority:"interactive"} as never,arrivedAtMs:9,pid:1},{request:{...(fixture.cases[0]!.queue[0]!.request),id:"dddddddd1"} as never,arrivedAtMs:1,pid:1}];
+ const waiters:HostWaiterV1[]=[{request:{...(fixture.cases[0]!.queue[0]!.request),id:"bbbbbbbb1"} as never,arrivedAtMs:5,pid:1,startMs:1},{request:{...(fixture.cases[0]!.queue[0]!.request),id:"aaaaaaaa1"} as never,arrivedAtMs:5,pid:1,startMs:1},{request:{...(fixture.cases[0]!.queue[0]!.request),id:"cccccccc1",priority:"interactive"} as never,arrivedAtMs:9,pid:1,startMs:1},{request:{...(fixture.cases[0]!.queue[0]!.request),id:"dddddddd1"} as never,arrivedAtMs:1,pid:1,startMs:1}];
  expect(orderHostWaitersV1(waiters).map(row=>row.request.id)).toEqual(["cccccccc1","dddddddd1","aaaaaaaa1","bbbbbbbb1"]);
 });
 
 test("Starving waiters head their class by arrival whatever their session holds; the others keep the fair share order",()=>{
- const base=fixture.cases[0]!.queue[0]!.request,make=(id:string,arrivedAtMs:number,session:string):HostWaiterV1=>({request:{...base,id,priority:"batch"} as never,arrivedAtMs,pid:1,session});
+ const base=fixture.cases[0]!.queue[0]!.request,make=(id:string,arrivedAtMs:number,session:string):HostWaiterV1=>({request:{...base,id,priority:"batch"} as never,arrivedAtMs,pid:1,startMs:1,session});
  const waiters=[make("light001",50,"light"),make("heavy001",10,"heavy"),make("heavy002",20,"heavy"),make("light002",60,"light")],ledger=[{session:"heavy",reservedMegabytes:4000},{session:"light",reservedMegabytes:100}] as never;
  expect(orderHostWaitersV1(waiters,ledger).map(row=>row.request.id),"fair share: the lighter session first").toEqual(["light001","light002","heavy001","heavy002"]);
  expect(orderHostWaitersV1(waiters,ledger,row=>row.arrivedAtMs<=20).map(row=>row.request.id),"the starving first, by arrival, then the fair share").toEqual(["heavy001","heavy002","light001","light002"]);
@@ -133,13 +134,13 @@ test("Starving waiters head their class by arrival whatever their session holds;
 });
 
 test("Elastic waiters stay behind every other request but are served interactive first, then by arrival, among themselves",()=>{
- const base=fixture.cases[0]!.queue[0]!.request,make=(id:string,arrivedAtMs:number,extra:object):HostWaiterV1=>({request:{...base,id,...extra} as never,arrivedAtMs,pid:1});
+ const base=fixture.cases[0]!.queue[0]!.request,make=(id:string,arrivedAtMs:number,extra:object):HostWaiterV1=>({request:{...base,id,...extra} as never,arrivedAtMs,pid:1,startMs:1});
  const waiters=[make("eeeeeeee1",1,{elastic:true}),make("ffffffff1",9,{elastic:true,priority:"interactive"}),make("gggggggg1",2,{elastic:true}),make("hhhhhhhh1",8,{elastic:false,priority:"batch"})];
  expect(orderHostWaitersV1(waiters).map(row=>row.request.id)).toEqual(["hhhhhhhh1","ffffffff1","eeeeeeee1","gggggggg1"]);
 });
 
 test("The growth of a grant that retains its reservation is served by its priority and arrival, the growth of any other grant stays behind every request",()=>{
- const base=fixture.cases[0]!.queue[0]!.request,make=(id:string,arrivedAtMs:number,extra:object,grow=false):HostWaiterV1=>({request:{...base,id,...extra} as never,arrivedAtMs,pid:grow?2:1,...grow?{grow:true,upgrade:true}:{}});
+ const base=fixture.cases[0]!.queue[0]!.request,make=(id:string,arrivedAtMs:number,extra:object,grow=false):HostWaiterV1=>({request:{...base,id,...extra} as never,arrivedAtMs,pid:grow?2:1,startMs:1,...grow?{grow:true,upgrade:true}:{}});
  const waiters=[make("newcome01",5,{priority:"interactive"}),make("growth001",9,{priority:"interactive",retainReservation:true},true),make("otherg001",1,{priority:"interactive",retainReservation:false},true),make("olderone1",2,{priority:"interactive"}),make("latecome1",12,{priority:"interactive"})];
  expect(orderHostWaitersV1(waiters).map(row=>row.request.id)).toEqual(["olderone1","newcome01","growth001","latecome1","otherg001"]);
 });
@@ -187,7 +188,7 @@ test("Every refusal has an English and a German message with the same placeholde
  const english=schema.definitions.Messages.const.en.errors,german=schema.definitions.Messages.const.de.errors,names=Object.keys(english) as (keyof typeof english)[];
  expect(Object.keys(german).sort()).toEqual([...names].sort());
  const placeholders=(text:string)=>[...text.matchAll(/\{([a-z]+)\}/gu)].map(match=>match[1]).sort();
- const values={id:"newerGrant1",reason:"warden",definition:"Grant",detail:"missing id",platform:"plan9",operation:"graph-plan",total:16384,floor:2048,capacity:14336,needed:4096,spare:952,seconds:120,holders:"--language (running, 1 job(s), 3054 MB)",minimum:2048,cores:4,reserved:1024,availablecores:2,held:3054,possible:2048,granted:3054,free:512,foreign:4096,count:4,victim:"run",released:1536};
+ const values={id:"newerGrant1",limit:600,reason:"warden",definition:"Grant",detail:"missing id",platform:"plan9",operation:"graph-plan",total:16384,floor:2048,capacity:14336,needed:4096,spare:952,seconds:120,format:2,current:1,command:"repo",holders:"--language (running, 1 job(s), 3054 MB)",minimum:2048,cores:4,reserved:1024,availablecores:2,held:3054,possible:2048,granted:3054,free:512,foreign:4096,count:4,victim:"run",released:1536,asked:1024,class:"cargo:semio",wanted:5772,reach:5836,unmanaged:8400};
  for(const name of names){
   expect(placeholders(german[name]),name).toEqual(placeholders(english[name]));
   for(const language of ["en","de"] as const)expect(formatHostCapacityErrorV1(language,name,values),`${language} ${name}`).not.toMatch(/\{[a-z]+\}/u);
@@ -198,8 +199,8 @@ test("Every refusal has an English and a German message with the same placeholde
 });
 
 const fair=(availableMegabytes:number,load:number|null=0):HostSampleV1=>({version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:32768,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:null,openFilesMaximum:null,attachedImages:null});
-const asker=(id:string,megabytes:number,arrivedAtMs:number,priority:HostWaiterV1["request"]["priority"]="batch"):HostWaiterV1=>({arrivedAtMs,pid:100,request:{id:id.padEnd(8,"x"),operation:"command",priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1}});
-const holder=(id:string,observed:number,admittedAtMs:number):HostGrantV1=>({id:id.padEnd(8,"g"),operation:"command",jobs:1,cpu:1,reservedMegabytes:observed,admittedAtMs,observedMegabytes:observed,pid:200,bootAtMs:0});
+const asker=(id:string,megabytes:number,arrivedAtMs:number,priority:HostWaiterV1["request"]["priority"]="batch"):HostWaiterV1=>({arrivedAtMs,pid:100,startMs:1,request:{id:id.padEnd(8,"x"),operation:"command",priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1}});
+const holder=(id:string,observed:number,admittedAtMs:number):HostGrantV1=>({id:id.padEnd(8,"g"),operation:"command",jobs:1,cpu:1,reservedMegabytes:observed,admittedAtMs,observedMegabytes:observed,pid:200,startMs:1,bootAtMs:0});
 const verdictOf=(evaluation:ReturnType<typeof evaluateHostCapacityV1>,id:string)=>evaluation.decisions.find(row=>row.id===id.padEnd(8,"x"))!;
 const wait=policy.wait;
 
@@ -304,7 +305,7 @@ test("A lent request is served after every other request, takes what they leave,
 test("Property over 600 random queues: a lent request changes no other decision, is never refused for the queue while nothing of this machine waits, and the same request as batch is admitted often while others wait",()=>{
  const random=seededRandomV1(20261115);let overtook=0,lentAdmitted=0;
  for(let index=0;index<600;index++){
-  const base=randomHostCaseV1(random,index),own=(id:string)=>({request:{id,operation:"exec",priority:"lent" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:512+Math.floor(random()*4)*512,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:0,pid:1});
+  const base=randomHostCaseV1(random,index),own=(id:string)=>({request:{id,operation:"exec",priority:"lent" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:512+Math.floor(random()*4)*512,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:0,pid:1,startMs:1});
   const lent=own(`lent${index}xxxxxx`),batch={...lent,request:{...lent.request,priority:"batch" as const}};
   const without=evaluateHostCapacityV1(policy,base.host,base.ledger,base.queue,base.nowMs),withLent=evaluateHostCapacityV1(policy,base.host,base.ledger,[...base.queue,lent],base.nowMs);
   expect<unknown>(withLent.decisions.filter(row=>row.id!==lent.request.id),String(index)).toEqual(without.decisions);

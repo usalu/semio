@@ -1,0 +1,16 @@
+{
+  "document": {"schema": "raster.document", "layers": [
+    {"kind": "pixel", "id": "a", "imageKey": "ka", "width": 64, "height": 64, "transform": {"x": 0, "y": 0, "a": 1, "b": 0, "c": 0, "d": 1}},
+    {"kind": "pixel", "id": "b", "imageKey": "kb", "width": 64, "height": 64, "transform": {"x": 0, "y": 0, "a": 1, "b": 0, "c": 0, "d": 1}}
+  ]},
+  "images": {"ka": {"size": [64, 64], "fill": [200, 10, 10, 255]}, "kb": {"size": [64, 64], "fill": [10, 10, 200, 128]}},
+  "cases": [
+    {"name": "identical json", "restarts": false},
+    {"name": "locked flag only", "set": {"layer": 0, "field": "locked", "value": true}, "restarts": false},
+    {"name": "opacity", "set": {"layer": 0, "field": "opacity", "value": 0.5}, "restarts": true},
+    {"name": "visibility", "set": {"layer": 1, "field": "visible", "value": false}, "restarts": true},
+    {"name": "upload of an unreferenced key", "upload": {"key": "unused", "size": [2, 2], "fill": [1, 2, 3, 255]}, "restarts": false},
+    {"name": "upload of identical pixels", "upload": {"key": "ka", "size": [64, 64], "fill": [200, 10, 10, 255]}, "restarts": false},
+    {"name": "upload of other pixels", "upload": {"key": "ka", "size": [64, 64], "fill": [0, 255, 0, 255]}, "restarts": true}
+  ]
+}

@@ -21,7 +21,7 @@ pub use semio_ui_scene_plane::{
     board2d_default_selection_method, board2d_default_true, board2d_highlights_nothing, canvas2d_snapshot_abort_write, canvas2d_snapshot_abort_write_step, canvas2d_snapshot_admit_page, canvas2d_snapshot_begin, canvas2d_snapshot_begin_close,
     canvas2d_snapshot_close_step, canvas2d_snapshot_seal, canvas2d_snapshot_terminal_is_empty, canvas2d_snapshot_with_page, canvas2d_snapshot_write_terminal_is_empty, ink_canvas_default_selection_json, tiled_map_default_hover_json,
     tiled_map_default_layer_stroke_scale_json, tiled_map_default_layer_visibility_json, tiled_map_default_lod_mode, tiled_map_default_render_mode, tiled_map_default_selection_json, tiled_map_default_selection_method,
-    tiled_map_default_selection_mode, tiled_map_default_tile_url_template, tiled_map_default_vector_style, tiled_map_default_vector_tile_url_template, Board2dScene, Board2dSceneLane, Canvas2dFrameCamera, Canvas2dFraming,
+    tiled_map_default_selection_mode, tiled_map_default_tile_url_template, tiled_map_default_vector_style, tiled_map_default_vector_tile_url_template, Board2dScene, Board2dSceneLane, Canvas2dFrameCamera, Canvas2dFrameInsets, Canvas2dFraming,
     Canvas2dRejectedSnapshotPage, Canvas2dScene, Canvas2dSceneLane, Canvas2dSnapshotDescriptor, Canvas2dSnapshotFault, Canvas2dSnapshotLease, Canvas2dSnapshotPage, Canvas2dSnapshotWriteToken, InkCanvasInteractionDomain, InkCanvasScene, Paint2dScene,
     Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, Paint2dSceneLane, TiledMapScene, TiledMapSceneLane, BOARD2D_SCENE_LANE_BODY_KEYS, BOARD2D_SCENE_LANE_FIELDS, BOARD2D_SCENE_LANE_KEY_PREFIX, BOARD2D_SCENE_LANE_NAMES, BOARD2D_SCENE_LANE_OPTIONAL, CANVAS2D_SCENE_LANE_BODY_KEYS,
     CANVAS2D_SCENE_LANE_FIELDS, CANVAS2D_SCENE_LANE_KEY_PREFIX, CANVAS2D_SCENE_LANE_NAMES, CANVAS2D_SCENE_LANE_OPTIONAL, CANVAS2D_SNAPSHOT_CAPACITY, CANVAS2D_SNAPSHOT_PAGE_BYTE_CAPACITY, CANVAS2D_SNAPSHOT_PAGE_CAPACITY, PAINT2D_SCENE_LANE_BODY_KEYS,
@@ -42,6 +42,31 @@ pub use semio_ui_scene_world3d::{
     WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL, WORLD3D_SNAPSHOT_CAPACITY, WORLD3D_SNAPSHOT_DRAW_BYTE_CAPACITY, WORLD3D_SNAPSHOT_DRAW_CAPACITY, WORLD3D_SNAPSHOT_DRAW_INSTANCE_CAPACITY,
     WORLD3D_SNAPSHOT_PAGE_BYTE_CAPACITY, WORLD3D_SNAPSHOT_PAGE_CAPACITY, WORLD3D_SNAPSHOT_PAGE_ITEM_CAPACITY,
 };
+
+/// 🧭️ A paged lane's surface family, kept distinct even when lane names coincide.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SceneResourceKind { World3d, Canvas2d }
+
+/// 🚚️ A canonical paged lane and its surface family.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SceneResourceLane { World3d(World3dSceneLane), Canvas2d(Canvas2dSceneLane) }
+
+impl From<World3dSceneLane> for SceneResourceLane { fn from(lane: World3dSceneLane) -> Self { Self::World3d(lane) } }
+impl From<Canvas2dSceneLane> for SceneResourceLane { fn from(lane: Canvas2dSceneLane) -> Self { Self::Canvas2d(lane) } }
+
+impl SceneResourceKind {
+    pub fn lane(self, index: usize) -> Option<SceneResourceLane> {
+        match self { Self::World3d => World3dSceneLane::ALL.get(index).copied().map(SceneResourceLane::World3d), Self::Canvas2d => Canvas2dSceneLane::ALL.get(index).copied().map(SceneResourceLane::Canvas2d) }
+    }
+}
+
+impl SceneResourceLane {
+    pub fn kind(self) -> SceneResourceKind { match self { Self::World3d(_) => SceneResourceKind::World3d, Self::Canvas2d(_) => SceneResourceKind::Canvas2d } }
+    pub fn kind_name(self) -> &'static str { match self.kind() { SceneResourceKind::World3d => "world-3d", SceneResourceKind::Canvas2d => "canvas-2d" } }
+    pub fn name(self) -> &'static str { match self { Self::World3d(lane) => lane.name(), Self::Canvas2d(lane) => lane.name() } }
+    pub fn body_key(self) -> &'static str { match self { Self::World3d(lane) => lane.body_key(), Self::Canvas2d(lane) => lane.body_key() } }
+    pub fn from_body_key(key: &str) -> Option<Self> { World3dSceneLane::from_body_key(key).map(Self::World3d).or_else(|| Canvas2dSceneLane::from_body_key(key).map(Self::Canvas2d)) }
+}
 
 #[cfg(test)]
 #[path = "../../🧪️tests/🔬️scene-catalog-unit/🦀️.rs"]

@@ -1,4 +1,4 @@
-ready to land: CW1a (with CW1c, CW1d); CW1f folded in; proctor admission test unproven locally; run 11 and retry fault open
+ready to land: CW1g (precheck OK, relief test fixed), CW1d; CW1a2+CW1a4+CW1c unit-proven, chain-conflict with GP1a (queue after GP1a); outside end-to-end check not completed (host memory kills runs 29/30)
 
 # CW1 (12/06): land cache outside the repository, and live drift versus a pinned snapshot
 
@@ -54,3 +54,40 @@ Restored at 03:48 from `git show HEAD` (b files) and by a reverse 3-way merge th
 - Run 11 (real `repo cargo check` over the outside overlay, `🗑️generated/CW1/cargo11.txt`) is alive (~13 min, phase `source.inventory.imports`); no verdict yet.
 - The 7 "cargo binary not applicable to the stable toolchain" failures are not a land-gate fault: 0 hits in every `land-*.txt`. Cause: my `SEMIO_TEST_ARTIFACT_DIR` was outside the repo, so native cargo run in temp dirs there never saw `rust-toolchain.toml` (nightly-2026-07-20) and fell back to the default `stable`, which lacks the cargo component. Gate artifact dirs are inside the checkout. No code change.
 - Retry fault, narrowed (cargo4.txt): the single `repo cargo` command prints `Internal error: ENOENT … taxonomy.json` at line 274, yet the door stays in `source.inventory.imports` for ~1000 s (`still working` ticker) and three disk-gate cycles run (lines 275, 340, 407: "below the 16 GiB this command needs … freeing derivable caches", each ending "Collector land-overlays could not free space: The operation timed out" / "bun-cache … exited with 1" then "the command starts") before `repository:command failed with exit code 1` (line 404) and the snapshot verdict. `Capturing a consistent source snapshot` appears once and no `[capacity] running again after preemption` line, so it is not `rerunPreemptedV1`, not `runWithStaleReexecV1` (no restart text) and not `runThroughBreaksV1` (only used by planned invocations in `🏃️run`). Each cycle is one more heavy-command admission (`admitBuildDiskV1`, called once per attempt at `🌡️host-capacity/🟦️.ts:420`) after the failure; the failing inner process does not exit when it reports its error. Open: which caller issues the follow-up admissions; CW1d already ends the verdict wait for failed runs. Next: trace with a failing outside run under CW1d and print the stack at `admitBuildDiskV1`.
+
+## Update 12/06 15:30 (runs 11-13, retry fault, CW1a risk)
+
+- Runs 11, 12, 13 (real `repo cargo check` over the outside overlay `out/warm-2`, door from `ov/c` with CW1a content, lane clone `/Users/ueli/.l/1e06/s/repo-2`) all end the same way: `Internal error: Native Cargo owner preparation failed ... Preparation defining root differs from its owner: <lane>/repo-2 is neither the root of this checkout nor the declared external source root`. So the declared-external-source admission of CW1a is NOT yet sufficient end to end: the row's `sourceRoot` (the code root of the producing process, here the lane clone) is compared with `owner`, and in the CW1a branch `owner` becomes the external root whenever `row.root` equals it, although `sourceRoot` is by construction the code root (`cargoPreparationSourceRootV1()` of the producer, see custody `🟦️.ts` line ~202: `root=SEMIO_WORKSPACE_ROOT`, `sourceRoot=cargoPreparationSourceRootV1()`). Conclusion: `sourceRoot` must keep being compared with the code root, and only `root` may differ (declared). The ADMIT row trace (BUN_OPTIONS preload) never printed: BUN_OPTIONS does not reach the sanitized preparation child, so the exact root/sourceRoot/own values are unconfirmed. CW1a stays queued but is flagged unproven end to end; CW1a2 not staged yet.
+- Retry fault, third narrowing (trace in `f/trace.log`, 80-frame stacks): three heavy admissions in the lane child: #1 outer door, #2 lane child `door.capacity` (waits ~280 s for memory), #3 immediately after #2 is granted, with the granted `--parallelism=1` in the args, from `⌨️command/🏃️invocation/🟦️.ts:15` (`withBuildCapacityV1` -> `runScheduledInvocationV1` -> `rerunPreemptedV1` -> `admitBuildCapacityV1` -> `admitDisk`). The `Internal error` comes ~720 s later; the `Partition ... 16 GiB` recovery cycles only start after it and are not in the traced process (BUN_OPTIONS is stripped in children), so they come from a spawned `repo` child of the lane child (`repo cache gc --area=...` children seen in ps, parent = lane child, plus a termination reaper). Not preemption (no `running again` line), not `runWithStaleReexecV1` (no restart text), not `runThroughBreaksV1` (no breakRetry text). Still open: why the failed lane child does not exit but runs disk-recovery collectors for ~1000 s on a partition at 12.52 GiB free vs the 16 GiB need. Suspect: a post-failure admission that does not look at the failure; fix target `admitBuildDiskV1`/`waitForDiskReclaimV1` honoring the command's decided result (abort the wait when the control signal or exit code is set) with a bounded deadline + en/de text. Not staged (CW1g open).
+- CW1d: rebased onto the live door `🏃️main` (peer added a warden hold); precheck OK for CW1a, CW1c, CW1d.
+
+## Update 12/06 16:15 (CW1a2, runs 14-15)
+
+- CW1a2 (stage dir `CW1/a3`, queued at the head with CW1d standalone and CW1c after it): custody admission now compares `sourceRoot` only with the code root (`cargoPreparationSourceRootV1()` or the retained bridge root); `root` may differ only when it equals the declared external workspace root; the recipe script is checked against `row.root`, the code root and the root are checked as physical directories. 8-case JSON matrix + independent Python predicate + TS test (`🧾️custody/🧪️tests/🏝️external-source`), failing first (old a2 code: lane-code-external-workspace-declared refused), green on the fix (1 test, 21 expects). Precheck OK for CW1a2, CW1d, CW1c (before the last restage of a3; re-run needed).
+- Run 14 (ov/c with the first CW1a2 variant) proved the owner check passes (error moved from owner mismatch to `physical`); run 15 (second variant) failed at the same `physical` line, but the lane clone (`/Users/ueli/.l/1e06/s/repo-2`, mtime 16:04) still holds the previous variant of line 163 although `ov/c` holds the new one (mtime 15:55): the lane snapshot did not pick up my in-place edits of `ov/c`. So run 15 does not judge the new code; an end-to-end proof needs a fresh overlay (cp -c clone of ov/c or an overlay built from a3) so the snapshot is re-captured.
+- Retry fault: admission dump (admit-stacks.txt, ov/c only) shows no heavy admission in the lane child after the failure; the extra gate cycles after the failure are not admissions of that process (spawned `repo cache gc --area=...` children). CW1g not staged.
+
+
+## 12/06 17:10
+- Run 16 failed from clone artifact (node_modules symlinks into ov/c), fixed; run 17 in flight.
+- CW1d drifted again on door main, reapplied on live, restaged.
+- Stale runs of mine killed by pid.
+
+## 12/06 17:37
+- Run 17 blocked on host disk admission (12.5 GiB free of 16 GiB); stopped. Outside e2e unproven locally.
+
+## 19:47
+- CW1 19:47 (12/06): run 20 on own-node_modules overlay ov/n passed snapshot (195253 files, 2460 s), now past capacity admission, verdict pending; live custody tree has no semio-wave-sp reference and no symlinks (checked grep -rl and find -type l), nothing to restore; precheck CW1a2/CW1d/CW1g/CW1c OK.
+
+## 20:08
+- CW1 20:08 (12/06): run 20 (own node_modules overlay, 195253-file snapshot) FAILED in owner preparation: the outside producer runs its own code (sourceRoot=root=out/warm-2), refused by CW1a2 admission; CW1a2 widened: a row whose root==sourceRoot==declared external root is admitted (oracle case code-outside-door-declared now true, 4 admitted), restaged, run 21 started.
+
+## 20:09
+- CW1 20:09 (12/06): CW1a4 staged (external-root admission, after CW1a2, 3 files, bases = a3 content) and queued after-CW1a2; a3 reverted to its pre-fix content (my 20:08 restage of a3 touched it while B191217 ran, content differs from the batch snapshot only by the fix or by a live rebase; if B191217 refuses CW1a2, the runner requeues a3 then a4); run 21 continues on ov/n with the fix.
+
+## 00:23
+- CW1 00:23 (12/07): B211655 refused CW1g because the existing host-capacity test 'deferred disk relief runs after the owned grant ends on success and failure' pinned the old behaviour (relief after a failed body); CW1g now adjusts it (failure: events [body], success: [body, relief]), proven with bun test in ov/n (3 pass), restaged 6 files, queued after AP1c, precheck running; the other red laws in that batch are live-red files of peers (caching/process suite tables). Run 25 continues (DIAG on 'input escapes').
+
+
+## CW1 $(date +%H:%M) (
+- CW1 $(date +%H:%M) (12/07): CW1a4 grew (bind check, program root, resolver root for declared external rows; ov/n runs 20-28 walked the failure chain: admission, bind, program input, resolver input); runs 29/30 died exit 137 after capacity activation with ~4k free pages on the host, so the final end-to-end pass is unproven; CW1a2/a4/c wait on GP1a (chain-conflict), CW1g precheck OK.

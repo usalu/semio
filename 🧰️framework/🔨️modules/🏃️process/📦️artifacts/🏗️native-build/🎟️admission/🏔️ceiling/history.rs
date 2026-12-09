@@ -4,12 +4,12 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-pub(super) static SCHEMA:LazyLock<Value>=LazyLock::new(||serde_json::from_str(super::SCHEMA).expect("compiler telemetry schema"));
+pub(super) static SCHEMA:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../📒️learned-peaks/🧬️schema/🔣️.json")).expect("learned peaks schema"));
 static OBSERVATION:LazyLock<OwnedJsonSchemaValidator>=LazyLock::new(||{
     OwnedJsonSchemaValidator::compile(&SCHEMA["definitions"]["ObservationV1"].to_string()).expect("compiler observation schema")
 });
 
-fn setting(name:&str)->&'static Value {&SCHEMA["definitions"]["Policy"]["const"][name]}
+pub(super) fn setting(name:&str)->&'static Value {&SCHEMA["definitions"]["LearnedPeaksPolicyV1"]["const"][name]}
 
 /// 📏️ Bounds an optional physical history observation before any ledger parsing.
 pub fn maximum_history_bytes()->u64 {setting("unitHistoryReadMaximumBytes").as_u64().expect("compiler history byte bound")}

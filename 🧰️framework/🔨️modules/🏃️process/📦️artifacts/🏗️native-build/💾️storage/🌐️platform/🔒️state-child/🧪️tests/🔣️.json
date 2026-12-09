@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "exact",
+      "directory": "canonical",
+      "filesystem": "exact",
+      "expected": "allow"
+    },
+    {
+      "id": "other",
+      "directory": "other",
+      "filesystem": "exact",
+      "expected": "unrelated"
+    },
+    {
+      "id": "size",
+      "directory": "canonical",
+      "filesystem": "changed",
+      "expected": "refuse"
+    }
+  ]
+}

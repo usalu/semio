@@ -206,6 +206,7 @@ fn tiny_png_data_url(r: u8, g: u8, b: u8) -> String {
     let img = image::RgbaImage::from_pixel(1, 1, image::Rgba([r, g, b, 255]));
     let mut bytes: Vec<u8> = Vec::new();
     image::DynamicImage::ImageRgba8(img).write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png).expect("encode tiny test png");
+    use base64::Engine;
     format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes))
 }
 

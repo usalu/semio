@@ -605,6 +605,15 @@ pub fn apply_model_mutation(snapshot: &ModelSnapshot, mutation: &ModelMutation) 
     }
 }
 
+/// 🚚️ [`apply_model_mutation`] for a caller that hands the snapshot over: no whole-snapshot clone per mutation, so a replay or an edit loop over a large model is linear. A refused mutation drops `snapshot`.
+pub fn apply_model_mutation_owned(snapshot: ModelSnapshot, mutation: &ModelMutation) -> protocol::MutationApplyResult<ModelSnapshot> {
+    let (next, messages) = semio_os_vcs_owned_apply::apply_mutation_owned(snapshot, mutation)?;
+    match messages.into_iter().find(|message| message.level >= semio_framework_diagnostic::Severity::Error) {
+        Some(message) => Err(protocol::MutationApplyError::new(message.code.0, message.message).at(message.target)),
+        None => Ok(next),
+    }
+}
+
 /// ↩️ Computes `mutation`'s concrete inverse mutations against `snapshot` (pre-state), in storage order.
 pub fn inverse_model_mutation(snapshot: &ModelSnapshot, mutation: &ModelMutation) -> Result<Vec<ModelMutation>, semio_framework_value::ValueError> {
     <ModelMutation as protocol::ColdMutation<ModelSnapshot>>::inverse(mutation, snapshot)

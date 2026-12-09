@@ -1,10 +1,11 @@
 import {createHash} from "node:crypto";
-import {existsSync,readFileSync,realpathSync} from "node:fs";
+import {existsSync,realpathSync} from "node:fs";
 import {join,relative,sep} from "node:path";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {detectVerdictToolchainV1,importClosureOfFileV1} from "../../../🔁️verdict-reuse/🟦️.ts";
 import {readTypecheckPolicyV1,resolveTypecheckPathsV1} from "../../../🔬️typecheck/🟦️.ts";
 import {typecheckTextV1} from "../../../🔬️typecheck/📖️texts/🟦️.ts";
+import {landLiveBytesV1,landLiveTextV1} from "../../📖️live-read/🟦️.ts";
 import {LAND_BASELINE_POLICY_V1,landBaselineAgainV1,landBaselineLedgerNameV1,landBaselineLedgerPathV1,landBaselineReadV1,landBaselineTextV1,landBaselineWriteV1,type LandBaselineLanguageV1,type LandBaselineLedgerV1,type LandBaselinePolicyV1,type LandBaselineStatusV1,type LandBaselineTypecheckRedV1} from "../🟦️.ts";
 
 export type LandTypecheckDiagnosticV1=Readonly<{file:string;line:number;column:number;code:string;message:string}>;
@@ -87,7 +88,7 @@ export function landTypecheckClassifyV1(input:Readonly<{rows:readonly Readonly<{
  });
 }
 
-const sourceOf=(root:string,file:string):string|undefined=>{try{return readFileSync(join(root,file),"utf8");}catch{return undefined;}};
+const sourceOf=(root:string,file:string):string|undefined=>{try{return landLiveTextV1(join(root,file));}catch{return undefined;}};
 
 /** 📏️ The message cut so that a row of `overhead(message)` characters stays within `width` and its trailing reason is never the part a display cut removes; the whole message when `width` is unset or it fits. */
 export function landTypecheckFitV1(message:string,width:number|undefined,overhead:(message:string)=>number):string{
@@ -132,10 +133,10 @@ export function landTypecheckLiveKeyV1(root:string,file:string,toolchain:Readonl
  try{
   const closure=importClosureOfFileV1(full,root);
   if(closure.truncated)return undefined;
-  const rules=readTypecheckPolicyV1(),configurations=[...new Set([...rules.projects.map(project=>project.tsconfig),rules.fallback.tsconfig])].sort().map(path=>[path,existsSync(join(root,path))?sha(readFileSync(join(root,path))):""]);
-  const entries=closure.files.map(path=>[relative(root,path).split(sep).join("/"),sha(readFileSync(path))] as const).sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:0);
+  const rules=readTypecheckPolicyV1(),configurations=[...new Set([...rules.projects.map(project=>project.tsconfig),rules.fallback.tsconfig])].sort().map(path=>[path,existsSync(join(root,path))?sha(landLiveBytesV1(join(root,path))):""]);
+  const entries=closure.files.map(path=>[relative(root,path).split(sep).join("/"),sha(landLiveBytesV1(path))] as const).sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:0);
   const pair=resolveTypecheckPathsV1(root,root,[file]).pairs.find(row=>row.declaration===file);
-  return sha(JSON.stringify({version:1,file,own:sha(readFileSync(full)),...pair===undefined?{}:{script:sha(readFileSync(join(root,pair.script)))},closure:entries,unresolved:[...closure.unresolved].sort(),externals:[...closure.externals].sort(),configurations,toolchain}));
+  return sha(JSON.stringify({version:1,file,own:sha(landLiveBytesV1(full)),...pair===undefined?{}:{script:sha(landLiveBytesV1(join(root,pair.script)))},closure:entries,unresolved:[...closure.unresolved].sort(),externals:[...closure.externals].sort(),configurations,toolchain}));
  }catch{return undefined;}
 }
 
@@ -177,12 +178,12 @@ function interpret(root:string,files:readonly string[],answer:Readonly<{passed:b
  }));
 }
 
-/** ⚙️ The default live baseline of the type check: for each file with an error the stage run reports, the diagnostics of the file on the live tree without the stage, cached by the fingerprint of its inputs on the live checkout (`landTypecheckLiveKeyV1`), so they are computed once per live revision of those inputs. The files without a current verdict are checked together in one run of `run` on the live tree (no importers); a run that gave no complete result (a timeout, a lost worker, a cut tail) is `unverified`: it is measured once more within the declared budget (`landBaselineAgainV1`), never cached, and never evidence that the stage caused an error; a file the live tree cannot give a verdict for is `unknown`. Every definite verdict is stored beside the verdicts of the tests and the typecheck part of the ledger of the live reds is rewritten. */
+/** ⚙️ The default live baseline of the type check: for each file with an error the stage run reports, the diagnostics of the file on the live tree without the stage, cached by the fingerprint of its inputs on the live checkout (`landTypecheckLiveKeyV1`), so they are computed once per live revision of those inputs and reused for as long as those inputs are unchanged, with no expiry by the clock. The files without a current verdict are checked together in one run of `run` on the live tree (no importers); a run that gave no complete result (a timeout, a lost worker, a cut tail) is `unverified`: it is measured once more within the declared budget (`landBaselineAgainV1`), never cached, and never evidence that the stage caused an error; a file the live tree cannot give a verdict for is `unknown`. Every definite verdict is stored beside the verdicts of the tests and the typecheck part of the ledger of the live reds is rewritten. */
 export function landTypecheckBaselineV1(setup:LandTypecheckBaselineSetupV1):LandTypecheckBaselinePortV1{
  const policy=setup.policy??LAND_BASELINE_POLICY_V1,now=setup.now??Date.now,root=setup.root,path=verdictsPath(root,policy);
  return async request=>{
   const at=now(),toolchain=detectVerdictToolchainV1(root),keys=new Map(request.files.map(file=>[file,landTypecheckLiveKeyV1(root,file,toolchain)] as const)),stored=landBaselineReadV1<{rows:readonly RowV1[]}>(path,"TypecheckVerdicts")?.rows??[];
-  const hit=(file:string):RowV1|undefined=>{const key=keys.get(file);return key===undefined?undefined:stored.find(row=>row.file===file&&row.key===key&&at-row.at<=policy.typecheckMaximumAgeMs);};
+  const hit=(file:string):RowV1|undefined=>{const key=keys.get(file);return key===undefined?undefined:stored.find(row=>row.file===file&&row.key===key);};
   const missing=landTypecheckMeasureV1({files:request.files.map(file=>({file,cached:hit(file)!==undefined,keyed:keys.get(file)!==undefined,exists:existsSync(join(root,file))})),limit:policy.typecheckUncachedMaximumFiles}),measured=new Map<string,MeasureV1>(),fresh:RowV1[]=[];
   if(missing.length){
    request.notice?.(landBaselineTextV1(request.language,"typecheck.progress",{count:missing.length,cached:request.files.length-missing.length}));
@@ -198,7 +199,7 @@ export function landTypecheckBaselineV1(setup:LandTypecheckBaselineSetupV1):Land
    for(const [file,row] of measured){const key=keys.get(file);if(key!==undefined&&(row.status==="passed"||row.status==="failed"))fresh.push({file,key,diagnostics:row.diagnostics,at});}
   }
   if(fresh.length){
-   const replaced=new Set(fresh.map(row=>row.file)),kept=stored.filter(row=>!replaced.has(row.file)&&at-row.at<=policy.typecheckMaximumAgeMs);
+   const replaced=new Set(fresh.map(row=>row.file)),kept=stored.filter(row=>!replaced.has(row.file));
    landBaselineWriteV1(path,{version:1,rows:[...kept,...fresh].sort((left,right)=>right.at-left.at).slice(0,policy.maximumRows)});
    landTypecheckLedgerV1(root,at,policy);
   }

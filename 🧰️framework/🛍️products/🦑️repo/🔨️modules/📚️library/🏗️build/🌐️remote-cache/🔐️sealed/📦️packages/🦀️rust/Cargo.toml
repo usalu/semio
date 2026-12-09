@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-fleet-sealed"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The sealed fleet transport: X25519, HKDF-SHA256 and AES-256-GCM without external libraries, and the request and reply envelope of the sealed route"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-fleet-sealed"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-fleet-identity = { path = "../../../🛰️fleet/🪪️identity/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+sha2 = "0.10.9"

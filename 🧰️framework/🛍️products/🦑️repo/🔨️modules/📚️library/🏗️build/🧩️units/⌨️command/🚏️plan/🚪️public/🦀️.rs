@@ -64,7 +64,7 @@ fn options(args:&[String])->Option<Options<'_>> {
             "--root" if options.directory.is_none()=>options.directory=Some(value(&mut words)?),
             "--file" if emit.is_none()&&options.file.is_none()=>options.file=Some(value(&mut words)?),
             "--out" if emit.is_some()&&options.output.is_none()=>options.output=Some(value(&mut words)?),
-            "--lang" if language.is_none()=>language=Some(value(&mut words)?),
+            "--language" if language.is_none()=>language=Some(value(&mut words)?),
             "--receipts" if options.run&&options.receipts.is_none()=>options.receipts=Some(value(&mut words)?),
             "--only" if options.run=>options.only.push(value(&mut words)?),
             "--concurrency" if options.run&&concurrency.is_none()=>concurrency=Some(value(&mut words)?.parse::<u8>().ok().filter(|value|(1..=16).contains(value))?),

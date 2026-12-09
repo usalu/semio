@@ -1,15 +1,61 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptanceEvidenceV1, argumentsV1, provenanceInputsV1, runScenariosV1, scenarioEnvironmentV1, scenariosV1, validateManifestV1 } from "./bim-acceptance-runner.mjs";
+import { readFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import { Database } from "bun:sqlite";
+import { acceptanceEvidenceV1, argumentsV1, houseExportPhasesV1, ifcOracleArgsV1, provenanceInputsV1, publicationModuleV1, runScenariosV1, scenarioEnvironmentV1, scenariosV1, validateManifestV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
 
 const args = ["--source-root", "/capture", "--provenance", "/run/provenance.json", "--component-sha256", "a".repeat(64), "--source", "changed/file.rs"];
 const command = { id: "setActiveExample", kind: "view", args: [{ id: "exampleId", required: true, schema: { kind: "string" } }], semantics: { execution: { interactiveJob: "migrated" } } };
 const manifest = { manifest: { apps: [{ id: "s.bim.model@1/*#viewer", commands: [command] }] } };
 const provenance = { schema: "semio.cargo.provenance-receipt/v1", cwd: "/capture", status: 0, strings: [], inputs: [["/capture/changed/file.rs", "file", "abc"]], units: [{ message: { filenames: ["/output/wasm32-wasip2/component.wasm"] }, inputs: [0] }] };
 
+test("installed IFC reader is explicit and requires the pinned version", () => {
+  assert.equal(argumentsV1(args)["--ifc-reader"], undefined);
+  assert.equal(argumentsV1([...args, "--ifc-reader", "installed"])["--ifc-reader"], "installed");
+  assert.throws(() => argumentsV1([...args, "--ifc-reader", "other"]));
+  assert.throws(() => argumentsV1([...args, "--ifc-reader", "installed", "--ifc-reader", "installed"]));
+  const normal = ifcOracleArgsV1(undefined, "/oracle", "/model", "house");
+  assert.deepEqual(normal.slice(0, 7), ["tools", "exec", "uv", "--", "run", "--offline", "--no-project"]);
+  assert.ok(normal.includes("ifcopenshell==0.8.4.post1"));
+  const installed = ifcOracleArgsV1("installed", "/oracle", "/model", "house");
+  assert.deepEqual(installed.slice(0, 6), ["tools", "exec", "--light", "python", "--", "-c"]);
+  assert.match(installed[6], /version == actual == '0\.8\.4\.post1'/u);
+  assert.deepEqual(installed.slice(-3), ["/oracle", "/model", "house"]);
+});
+
+test("source cut requires one full lowercase digest", () => {
+  assert.equal(argumentsV1([...args, "--source-cut", "b".repeat(64)])["--source-cut"], "b".repeat(64));
+  for (const extra of [["--source-cut", "b".repeat(63)], ["--source-cut", "B".repeat(64)], ["--source-cut", "b".repeat(64), "--source-cut", "b".repeat(64)]]) assert.throws(() => argumentsV1([...args, ...extra]));
+});
+
+test("holds the exact managed source throughout acceptance and releases on failure", async () => {
+  const digest = "b".repeat(64), signal = new AbortController().signal;
+  const snapshot = { origin: "/workspace", root: "/capture", digest };
+  let held = false, calls = 0;
+  const hold = async (workspace, root, receivedSignal, body) => {
+    assert.equal(workspace, "/workspace"); assert.equal(root, "/capture"); assert.equal(receivedSignal, signal);
+    held = true;
+    try { return await body(snapshot); } finally { held = false; }
+  };
+  await assert.rejects(withAcceptanceSourceCutV1("/workspace", "/capture", digest, signal, hold, async () => { assert.equal(held, true); calls++; throw new Error("failed check"); }), /failed check/u);
+  assert.equal(held, false); assert.equal(calls, 1);
+  for (const [key, value] of [["origin", "/other"], ["root", "/other"], ["digest", "c".repeat(64)]]) {
+    const bad = async (workspace, root, receivedSignal, body) => body({ ...snapshot, [key]: value });
+    await assert.rejects(withAcceptanceSourceCutV1("/workspace", "/capture", digest, signal, bad, async () => calls++));
+  }
+  assert.equal(calls, 1);
+});
+
 test("requires an exact run and source paths", () => {
   assert.deepEqual(argumentsV1(args).sources, ["changed/file.rs"]);
   for (const invalid of [[], args.slice(0, -2), [...args, "--source-root", "/other"], [...args.slice(0, -1), "../escape"], [...args.slice(0, 5), "bad", ...args.slice(6)]]) assert.throws(() => argumentsV1(invalid));
+});
+
+test("selects the exact playground origin for publication and browser checks", () => {
+  assert.equal(argumentsV1(args).home, "http://127.0.0.1:6307");
+  assert.equal(argumentsV1([...args, "--url", "http://127.0.0.1:6308/"]).home, "http://127.0.0.1:6308");
+  for (const url of ["http://localhost:6308/example", "http://localhost:6308/?example=house", "http://u:p@localhost:6308", "file:///tmp"]) assert.throws(() => argumentsV1([...args, "--url", url]));
 });
 
 test("requires the classified Viewer command", () => {
@@ -63,4 +109,134 @@ test("selects only requested scenarios in requested order and reports them", asy
   const visited = []; await runScenariosV1(async scenario => visited.push(scenario.name), selected);
   assert.deepEqual(visited, ["office", "demo-edited"]);
   assert.equal(acceptanceEvidenceV1("/evidence", selected), "Acceptance passed; scenarios: office, demo-edited; evidence: /evidence");
+});
+
+test("world format checks are opt-in and require the House scenario", () => {
+  assert.equal(argumentsV1(args).worldFormats, false);
+  const options = argumentsV1([...args, "--scenario", "house", "--formats", "world"]);
+  assert.equal(options.worldFormats, true);
+  assert.equal(scenarioEnvironmentV1({}, "a".repeat(64), options.scenarios[0], options.worldFormats).BIM_SMOKE_WORLD_FORMATS, "1");
+  assert.equal(scenarioEnvironmentV1({}, "a".repeat(64), scenariosV1[2], options.worldFormats).BIM_SMOKE_WORLD_FORMATS, "0");
+  assert.throws(() => argumentsV1([...args, "--scenario", "office", "--formats", "world"]));
+  assert.throws(() => argumentsV1([...args, "--formats", "other"]));
+  const all = argumentsV1([...args, "--scenario", "house", "--formats", "all"]);
+  assert.equal(all.worldFormats, true);
+  assert.equal(all.houseSheetsBcf, true);
+  assert.equal(scenarioEnvironmentV1({}, "a".repeat(64), all.scenarios[0], all.worldFormats, all.houseSheetsBcf).BIM_SMOKE_HOUSE_SHEETS_BCF, "1");
+  assert.equal(scenarioEnvironmentV1({}, "a".repeat(64), scenariosV1[0], all.worldFormats, all.houseSheetsBcf).BIM_SMOKE_HOUSE_SHEETS_BCF, "0");
+  assert.throws(() => argumentsV1([...args, "--scenario", "office", "--formats", "all"]));
+  assert.throws(() => argumentsV1([...args, "--formats", "all", "--formats", "world"]));
+});
+
+test("isolates all House outputs in ordered independent browser phases", async () => {
+  const options = argumentsV1([...args, "--scenario", "house", "--house-isolated", "all"]);
+  assert.deepEqual(options.scenarios, houseExportPhasesV1);
+  assert.deepEqual(options.scenarios.map(s => s.format), ["ifc", "glb", "gbxml", "svg", "bcf", "pdf"]);
+  assert.equal(new Set(options.scenarios.map(s => s.file)).size, 6);
+  for (const phase of options.scenarios) {
+    const env = scenarioEnvironmentV1({}, "a".repeat(64), phase);
+    assert.equal(env.BIM_SMOKE_HOUSE_FORMAT, phase.format);
+    assert.equal(env.BIM_SMOKE_COMPONENT_SHA256, "a".repeat(64));
+    assert.equal(phase.memory ?? 3072, 3072);
+  }
+  for (const extra of [["--scenario", "office", "--house-isolated", "all"], ["--scenario", "house", "--house-isolated", "all", "--formats", "all"], ["--scenario", "house", "--house-isolated", "unknown"]]) assert.throws(() => argumentsV1([...args, ...extra]));
+  const visited = [];
+  await assert.rejects(runScenariosV1(async phase => { visited.push(phase.format); if (phase.format === "gbxml") throw Error("phase failed"); }, options.scenarios), /phase failed/);
+  assert.deepEqual(visited, ["ifc", "glb", "gbxml"]);
+});
+
+const isolatedSelections = JSON.parse(readFileSync(new URL("./bim-isolated-format-selection.json", import.meta.url), "utf8"));
+
+test("runs selected isolated House formats once in requested order", () => {
+  const database = new Database(":memory:");
+  try {
+    const oracle = database.query(`
+      WITH requested AS (
+        SELECT key, value FROM json_each(CASE WHEN ?1 = 'all' THEN ?2 ELSE json_array() END)
+        UNION ALL
+        SELECT key, value FROM json_each(?3) WHERE ?1 != 'all'
+      )
+      SELECT CASE WHEN count(*) = count(DISTINCT value) AND count(*) =
+        sum(value IN (SELECT value FROM json_each(?2)))
+      THEN json_group_array(value ORDER BY key) END AS selected FROM requested`);
+    const known = JSON.stringify(isolatedSelections.formats);
+    for (const { selection, expected } of isolatedSelections.cases) {
+      const { selected } = oracle.get(selection, known, JSON.stringify(selection.split(",")));
+      assert.deepEqual(selected === null ? null : JSON.parse(selected), expected, selection);
+      const input = [...args, "--scenario", "office", "--scenario", "house", "--house-isolated", selection];
+      if (expected === null) assert.throws(() => argumentsV1(input), undefined, selection);
+      else assert.deepEqual(argumentsV1(input).scenarios.map(scenario => scenario.name), ["office", ...expected.map(format => `house-${format}`)]);
+    }
+  } finally {
+    database.close();
+  }
+});
+
+test("uses normal runtime diagnostics in the House gbXML routes", () => {
+  const database = new Database(":memory:");
+  try {
+    const oracle = database.query("SELECT CASE WHEN ?1 = 'gbxml' OR (?2 AND ?3 = 'house') THEN '0' END AS preference");
+    const scenarios = new Map([...scenariosV1, ...houseExportPhasesV1].map(scenario => [scenario.name, scenario]));
+    for (const { scenario, worldFormats, preference } of isolatedSelections.diagnostics) {
+      const spec = scenarios.get(scenario);
+      assert.equal(oracle.get(spec.format ?? null, worldFormats, spec.name).preference, preference);
+      const env = scenarioEnvironmentV1({}, "a".repeat(64), spec, worldFormats);
+      assert.equal(env.BIM_SMOKE_GUEST_DIAGNOSTICS ?? null, preference);
+      assert.equal(env.BIM_SMOKE_TRACE, "1");
+    }
+  } finally {
+    database.close();
+  }
+});
+
+test("gbXML observe diagnostics are isolated to the selected phase", () => {
+  const option = ["--scenario", "house", "--house-isolated", "gbxml,svg", "--gbxml-diagnostics", "observe"];
+  const options = argumentsV1([...args, ...option]);
+  assert.equal(options["--gbxml-diagnostics"], "observe");
+  const flags = ["BIM_SMOKE_GUEST_DIAGNOSTICS", "BIM_SMOKE_GUEST_CONSOLE", "BIM_SMOKE_GBXML_GUARD", "BIM_SMOKE_GBXML_PROCESS"];
+  const inherited = Object.fromEntries(flags.map(key => [key, "unsafe"]));
+  const observe = scenarioEnvironmentV1(inherited, "a".repeat(64), options.scenarios[0], false, false, options["--gbxml-diagnostics"]);
+  assert.deepEqual(flags.map(key => observe[key]), ["1", "observe", "1", "1"]);
+  const other = scenarioEnvironmentV1(inherited, "a".repeat(64), options.scenarios[1], false, false, options["--gbxml-diagnostics"]);
+  assert.deepEqual(flags.map(key => other[key]), [undefined, undefined, undefined, undefined]);
+  const normal = scenarioEnvironmentV1(inherited, "a".repeat(64), options.scenarios[0]);
+  assert.deepEqual(flags.map(key => normal[key]), ["0", undefined, undefined, undefined]);
+  for (const extra of [
+    ["--gbxml-diagnostics", "observe"],
+    ["--scenario", "house", "--house-isolated", "svg", "--gbxml-diagnostics", "observe"],
+    ["--scenario", "house", "--formats", "world", "--gbxml-diagnostics", "observe"],
+    ["--scenario", "house", "--house-isolated", "gbxml", "--gbxml-diagnostics", "suppress"],
+    [...option, "--gbxml-diagnostics", "observe"],
+  ]) assert.throws(() => argumentsV1([...args, ...extra]));
+  assert.equal(argumentsV1([...args, "--scenario", "house", "--house-isolated", "all", "--gbxml-diagnostics", "observe"]).scenarios.filter(row => row.format === "gbxml").length, 1);
+});
+
+test("observed gbXML flag fixture agrees with SQLite", () => {
+  const database = new Database(":memory:");
+  try {
+    const oracle = database.query(`SELECT CASE WHEN ?1 = 'house-gbxml' AND NOT ?2 AND ?3 = 'observe' THEN json_array('1','observe','1','1') WHEN ?1 = 'house-gbxml' OR (?1 = 'house' AND ?2) THEN json_array('0',NULL,NULL,NULL) ELSE json_array(NULL,NULL,NULL,NULL) END AS flags`);
+    const scenarios = new Map([...scenariosV1, ...houseExportPhasesV1].map(scenario => [scenario.name, scenario]));
+    const keys = ["BIM_SMOKE_GUEST_DIAGNOSTICS", "BIM_SMOKE_GUEST_CONSOLE", "BIM_SMOKE_GBXML_GUARD", "BIM_SMOKE_GBXML_PROCESS"];
+    for (const { scenario, worldFormats, mode, expected } of isolatedSelections.observedDiagnostics) {
+      assert.deepEqual(JSON.parse(oracle.get(scenario, worldFormats, mode).flags), expected);
+      const env = scenarioEnvironmentV1({}, "a".repeat(64), scenarios.get(scenario), worldFormats, false, mode);
+      assert.deepEqual(keys.map(key => env[key] ?? null), expected);
+    }
+  } finally { database.close(); }
+});
+
+test("publication scopes match the fixture and independent SQLite resolver", async () => {
+  const { workspace, cases } = JSON.parse(readFileSync(new URL("./bim-publication-scope-fixture.json", import.meta.url), "utf8"));
+  const database = new Database(":memory:", { strict: true });
+  try {
+    const oracle = database.query(`SELECT CASE WHEN ?2 IS NULL THEN ?1 || '/.cache/b/p/m/browser/prototype/modules/🏬️bim' WHEN ?2 = 'source-cut' AND length(?3)=64 AND ?3 NOT GLOB '*[^a-f0-9]*' THEN ?1 || '/.cache/b/p/m/c/' || ?3 || '/browser/prototype/modules/🏬️bim' END AS path`);
+    for (const { scope, cut, expected } of cases) {
+      assert.equal(oracle.get(workspace, scope, cut).path, expected);
+      const extra = [...(scope ? ["--publication", scope] : []), ...(cut ? ["--source-cut", cut] : [])];
+      if (expected === null) assert.throws(() => argumentsV1([...args, ...extra]));
+      else assert.equal(await publicationModuleV1(resolve(sep, workspace.slice(1)), argumentsV1([...args, ...extra])), resolve(sep, expected.slice(1)));
+    }
+  } finally {
+    database.close();
+  }
 });

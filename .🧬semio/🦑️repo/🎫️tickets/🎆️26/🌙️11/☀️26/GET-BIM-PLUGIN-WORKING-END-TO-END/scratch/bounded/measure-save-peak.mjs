@@ -1,0 +1,14 @@
+import{heapStats}from"bun:jsc";
+import{mkdtempSync,rmSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{join}from"node:path";
+const suffix="🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🟨️.mjs";
+const module=await import(import.meta.dirname+"/🗑️check/"+suffix);
+const mb=n=>+(n/1048576).toFixed(1);
+const graph=await module.loadClosureGraphV1(process.argv[2]);Bun.gc(true);
+const base=heapStats();let peakHeap=0,peakExtra=0,steps=0;
+const sample=()=>{const s=heapStats();peakHeap=Math.max(peakHeap,s.heapSize);peakExtra=Math.max(peakExtra,s.extraMemorySize);};
+const dir=mkdtempSync(join(tmpdir(),"save-"));const t=performance.now();
+await module.saveClosureGraphV1(graph,dir,{progress:async()=>{steps++;sample();}});sample();
+console.log(JSON.stringify({baseHeap:mb(base.heapSize),baseExtra:mb(base.extraMemorySize),peakHeap:mb(peakHeap),peakExtra:mb(peakExtra),steps,ms:Math.round(performance.now()-t)}));
+rmSync(dir,{recursive:true,force:true});

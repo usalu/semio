@@ -2,6 +2,16 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "description": "EN: The edit health of a machine: after a burst of local edits the replica checks the touched TypeScript files (with the files that failed before) and, when it is cheap, the touched Rust crate, and states the result as origins/<origin>/edit-health.json in the store. The replica never waits for the check and never holds an edit back; peers read the records to start long builds and landings later while the tree is known broken. DE: Die Editiergesundheit eines Rechners: nach einer Folge lokaler Änderungen prüft die Replik die berührten TypeScript-Dateien (mit den zuvor fehlerhaften) und, wenn es billig ist, die berührte Rust-Kiste und hält das Ergebnis als origins/<origin>/edit-health.json im Store fest. Die Replik wartet nie auf die Prüfung und hält keine Änderung zurück; Peers lesen die Einträge, um lange Builds und Landungen später zu starten, solange der Baum als defekt bekannt ist.",
   "definitions": {
+    "RustAdmissionFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["initial", "newer", "expected"],
+      "properties": {
+        "initial": {"type": "array", "items": {"type": "string"}},
+        "newer": {"type": "array", "items": {"type": "string"}},
+        "expected": {"type": "array", "items": {"type": "string"}}
+      }
+    },
     "Policy": {
       "const": {
         "version": 1,
@@ -10,14 +20,19 @@
         "debounceMilliseconds": 1500,
         "heartbeatMilliseconds": 60000,
         "staleMilliseconds": 180000,
-        "typescriptCapacityMegabytes": 3600,
+        "admissionMilliseconds": 900000,
         "maximumPaths": 2000,
         "maximumFiles": 20,
         "maximumDiagnostics": 10,
         "maximumMessageCharacters": 300,
         "maximumWaitMilliseconds": 120000,
+        "cancelledExitCode": 75,
         "pollMilliseconds": 5000,
+        "settleMilliseconds": 60000,
         "waitOperations": ["cargo", "test-file", "typecheck", "land"],
+        "transpileOnlyOperations": ["test-file"],
+        "runtimeBreakingCodePrefixes": ["TS1"],
+        "runtimeBreakingCodes": ["TS2300", "TS2305", "TS2307", "TS2395", "TS2397", "TS2440", "TS2451", "TS2614", "TS2724"],
         "waitedVariable": "SEMIO_EDIT_HEALTH_WAITED",
         "switchVariable": "SEMIO_EDIT_HEALTH",
         "storeVariable": "SEMIO_FLEET_STORE_ROOT",
@@ -56,9 +71,21 @@
             "en": "waiting up to {seconds} s for the tree to check clean before starting",
             "de": "warte bis zu {seconds} s, bis der Baum sauber prüft, bevor es startet"
           },
+          "defer.settling": {
+            "en": "waiting up to {seconds} s for the edit of {files} to go quiet (last written {age} s ago); starting as soon as it is quiet or the tree checks clean",
+            "de": "warte bis zu {seconds} s, bis die Änderung an {files} ruhig ist (zuletzt vor {age} s geschrieben); starte, sobald sie ruhig ist oder der Baum sauber prüft"
+          },
+          "defer.settled": {
+            "en": "{files} of {origin} stays broken but has been quiet for {seconds} s; nobody is editing it, starting without waiting",
+            "de": "{files} von {origin} bleibt defekt, ist aber seit {seconds} s ruhig; niemand bearbeitet es, starte ohne zu warten"
+          },
           "defer.gaveup": {
             "en": "the tree is still known broken after {seconds} s; starting anyway",
             "de": "der Baum ist nach {seconds} s weiterhin bekannt defekt; starte trotzdem"
+          },
+          "wait.cancelled": {
+            "en": "the wait for the tree to check clean was cancelled by the capacity admission, not by an interrupt of yours; nothing ran (exit {code}). Start the command again, or set {switch}=off to skip the wait",
+            "de": "das Warten darauf, dass der Baum sauber prüft, wurde von der Kapazitätszulassung abgebrochen, nicht durch Ihren Abbruch; nichts lief (Exit {code}). Starten Sie den Befehl erneut oder setzen Sie {switch}=off, um das Warten zu überspringen"
           },
           "report.clean": {
             "en": "no machine states a broken tree",
@@ -94,8 +121,14 @@
         "agent": { "type": "string", "maxLength": 200 },
         "files": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 4096 } },
         "diagnostics": { "type": "array", "maxItems": 10, "items": { "$ref": "#/definitions/Diagnostic" } },
+        "digests": { "$ref": "#/definitions/Digests" },
         "reason": { "type": "string", "maxLength": 300 }
       }
+    },
+    "Digests": {
+      "type": "object",
+      "maxProperties": 20,
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
     },
     "Record": {
       "type": "object",
@@ -117,6 +150,7 @@
         "status": { "enum": ["ok", "broken", "unchecked"] },
         "files": { "type": "array", "items": { "type": "string" } },
         "diagnostics": { "type": "array", "items": { "$ref": "#/definitions/Diagnostic" } },
+        "digests": { "$ref": "#/definitions/Digests" },
         "reason": { "type": "string" }
       }
     },
@@ -196,7 +230,8 @@
       "required": ["files", "directories"],
       "properties": {
         "files": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "directories": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        "directories": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "above": { "type": "boolean" }
       }
     },
     "Scope": {
@@ -250,17 +285,52 @@
         "scope": { "oneOf": [{ "$ref": "#/definitions/Scope" }, { "type": "null" }] }
       }
     },
+    "Settlement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "nowMs", "records", "written", "quietInMs"],
+      "properties": {
+        "id": { "type": "string" },
+        "nowMs": { "type": "integer", "minimum": 0 },
+        "records": { "type": "array", "items": { "$ref": "#/definitions/Record" } },
+        "written": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "quietInMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "SettleFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "cases"],
+      "properties": {
+        "version": { "const": 1 },
+        "cases": { "type": "array", "items": { "$ref": "#/definitions/Settlement" } }
+      }
+    },
+    "Staleness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "lane", "reported", "local", "kept"],
+      "properties": {
+        "id": { "type": "string" },
+        "lane": { "enum": ["typescript", "rust"] },
+        "reported": { "type": "object", "additionalProperties": { "type": "string" } },
+        "listed": { "type": "array", "items": { "type": "string" } },
+        "local": { "type": "object", "additionalProperties": { "type": "string" } },
+        "kept": { "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "null" }] }
+      }
+    },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "routes", "folds", "deferrals", "relevances", "resolutions"],
+      "required": ["version", "routes", "folds", "deferrals", "relevances", "resolutions", "stalenesses"],
       "properties": {
         "version": { "const": 1 },
         "routes": { "type": "array", "items": { "$ref": "#/definitions/Route" } },
         "folds": { "type": "array", "items": { "$ref": "#/definitions/Fold" } },
         "deferrals": { "type": "array", "items": { "$ref": "#/definitions/Deferral" } },
         "relevances": { "type": "array", "items": { "$ref": "#/definitions/Relevance" } },
-        "resolutions": { "type": "array", "items": { "$ref": "#/definitions/Resolution" } }
+        "resolutions": { "type": "array", "items": { "$ref": "#/definitions/Resolution" } },
+        "stalenesses": { "type": "array", "items": { "$ref": "#/definitions/Staleness" } }
       }
     }
   }

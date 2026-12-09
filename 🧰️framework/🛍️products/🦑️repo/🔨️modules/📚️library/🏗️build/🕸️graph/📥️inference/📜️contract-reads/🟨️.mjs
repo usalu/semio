@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const POLICY = schema.definitions.Policy.const;
 const scope = new AsyncLocalStorage();
@@ -67,7 +68,7 @@ export function generatorContractReadHoldsV1(contracts, segments, fact) {
 /** 🎯️ The contracts that one named selection (`SELECTIONS`: which contracts concern an owner root, a native consumer root, a project or an output path) picks, in contract order. A tracked view records ONLY the answer (the names of the picked contracts) next to the fields of the picked contracts the caller then reads, never the listing of every contract: adding, removing or editing a contract the selection does not pick keeps the record valid, one it picks invalidates it. An untracked view is filtered directly.
  * @see ./🧪️tests/🟦️.ts */
 export function selectGeneratorContractsV1(contracts, selection, argument) {
-  if (!Object.hasOwn(SELECTIONS, selection)) throw new Error(`Unknown generator contract selection: ${selection}`);
+  if (!Object.hasOwn(SELECTIONS, selection)) throw refuseBuildV1("invalid","graph.unknown-generator-contract-selection",{selection:String(selection)});
   const tracker = trackers.get(contracts);
   if (tracker === undefined) return Object.values(contracts).filter(contract => contract !== null && typeof contract === "object" && SELECTIONS[selection](contract, argument));
   const keys = selectedKeys(tracker.raw, selection, argument);

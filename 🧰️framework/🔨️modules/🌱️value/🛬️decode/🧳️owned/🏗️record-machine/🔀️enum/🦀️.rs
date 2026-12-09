@@ -152,7 +152,7 @@ impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> NativeE
   true
  }
  /// 🧬️ Returns the factory seed template of this enum shape; an enum has no subset receiver.
- pub fn template(subset:bool)->Option<NativeSeedTemplate<Self>>{if subset{return None}Some(unsafe{NativeSeedTemplate::fields(Self::SEEDS,Self::seed_size,Self::seed_write)})}
+ pub fn template(subset:bool)->Option<NativeSeedTemplate<Self>>{if subset{return None}Some(unsafe{NativeSeedTemplate::fields("decode.record-machine.enum",Self::SEEDS,Self::seed_size,Self::seed_write)})}
 }
 
 impl<I:NativeValueSource+?Sized,N:RetireOwned,S:NativeEnumChildren<I,N>> NativeReceiver<I,N> for NativeEnumReceiver<I,N,S>{

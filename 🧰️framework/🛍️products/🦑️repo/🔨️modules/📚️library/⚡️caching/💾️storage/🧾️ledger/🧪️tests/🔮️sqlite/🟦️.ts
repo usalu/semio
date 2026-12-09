@@ -76,7 +76,7 @@ test("machine accounting charges fleet state once, reserves its share and exclud
   const uses=machineUsesV1(report);
   expect(uses.find(row=>row.id==="loose")).toMatchObject({usedBytes:expected.used,evictableBytes:expected.evictable});
   const commandLines:string[]=[];
-  expect(await runCacheLedgerCommandV1(["status","--json","--lang=en"],{workspace,ledger,environment:{},write:line=>commandLines.push(line)},ports)).toBe(0);
+  expect(await runCacheLedgerCommandV1(["status","--json","--language=en"],{workspace,ledger,environment:{},write:line=>commandLines.push(line)},ports)).toBe(0);
   expect(JSON.parse(commandLines.join("\n")).machine).toMatchObject({usedBytes:expected.used,footprintBytes:expected.used});
   const fleetFacts=await readFleetStorageV1({root:workspace,environment:{},language:"en",now:()=>now});
   expect(fleetFacts.storage?.machine).toMatchObject({usedBytes:expected.used,footprintBytes:expected.used});
@@ -108,7 +108,7 @@ for(const fixture of fixtures.coldFleetSizes)test("initial collection charges th
   expect(status.partitions.find(row=>row.id===fleet.area)).toMatchObject({usedBytes:fixture.partialBytes,source:fixture.partialBytes===null?"unknown":"recorded"});
   expect(status.roots.find(row=>row.id==="native")).toMatchObject({usedBytes:fixture.partialBytes??0,partial:true});
   expect(stages).toEqual(["status:"+fleet.area]);stages.length=0;
-  expect(await runCacheLedgerCommandV1(["gc","--dry-run","--json","--lang=en"],{workspace,ledger,environment:{HOME:workspace,SEMIO_CAS_ROOT:casRoot},write:line=>lines.push(line)},ports)).toBe(0);
+  expect(await runCacheLedgerCommandV1(["gc","--dry-run","--json","--language=en"],{workspace,ledger,environment:{HOME:workspace,SEMIO_CAS_ROOT:casRoot},write:line=>lines.push(line)},ports)).toBe(0);
   const json=JSON.parse(lines.join("\n"));
   expect(json.machine).toMatchObject({usedBytes:expected.used,footprintBytes:expected.used,evictBytes:0});
   expect(json.hostStore.result.collection.totals.totalBytes).toBe(expected.used);

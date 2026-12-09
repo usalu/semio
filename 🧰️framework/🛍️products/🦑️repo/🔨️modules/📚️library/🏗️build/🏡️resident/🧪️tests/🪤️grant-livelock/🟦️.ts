@@ -10,17 +10,17 @@ const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,
 type Fake={emit:(event:string,value:unknown)=>void;env:Record<string,string|undefined>};
 type Ask={megabytes:number;minimumMegabytes:number};
 
-const harness=(options:{capacity:(asked:number)=>number;peakMegabytes:number|((started:number)=>number)}) => {
+const harness=(options:{capacity:(asked:number)=>number;peakMegabytes:number|((started:number)=>number);zeroGrowth?:boolean}) => {
  const workers:Fake[]=[],asks:Ask[]=[];let current:Fake|undefined;
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",wardenHold:()=>undefined,report:()=>undefined,
+  planGuard:{...guard,settleWaitMilliseconds:20},...options.zeroGrowth?{growth:{...HOST_POLICY_V1.sliceGrantGrowth,maximum:1,patientDenials:2,cooldownMilliseconds:20,waitMilliseconds:100}}:{},hostPressure:()=>"normal",wardenHold:()=>undefined,report:()=>undefined,
   headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),
   reserve:async({megabytes,minimumMegabytes}:Ask)=>{
    asks.push({megabytes,minimumMegabytes});
    const capacity=options.capacity(asks.length);
    if(capacity<minimumMegabytes)throw Object.assign(new Error("not grantable"),{code:"host-capacity-denied"});
    const given=Math.min(megabytes,capacity);
-   return{megabytes:given,attach:()=>undefined,release:()=>undefined,grow:async()=>{throw new Error("denied");}};
+   return{megabytes:given,attach:()=>undefined,release:()=>undefined,grow:async()=>{if(options.zeroGrowth)return 0;throw new Error("denied");}};
   },
   observe:async()=>typeof options.peakMegabytes==="function"?options.peakMegabytes(workers.length):options.peakMegabytes,
   createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{const listeners:Record<string,(value:unknown)=>void>={},fake:Fake={emit:(event,value)=>listeners[event]?.(value),env};workers.push(fake);current=fake;
@@ -28,6 +28,12 @@ const harness=(options:{capacity:(asked:number)=>number;peakMegabytes:number|((s
  const next=async(count:number)=>{for(let tries=0;workers.length<count&&tries<300;tries++)await wait(10);return workers[count-1]!;};
  return{pool,workers,asks,next,current:()=>current};
 };
+
+test("zero added growth enters bounded readmission instead of retrying forever",async()=>{
+ const{pool,workers,asks,next}=harness({peakMegabytes:started=>started<=1?3471:1800,capacity:()=>2574,zeroGrowth:true}),run=pool.run({root:"/tmp/zero-growth"},{}),second=await next(2);
+ try{expect(second).toBeDefined();second.emit("message",{type:"done",graph:{ok:true}});expect(await run).toEqual({graph:{ok:true}});expect(asks.length).toBeGreaterThanOrEqual(2);expect(workers.length).toBe(2);}
+ finally{await pool.close();await run.catch(()=>undefined);}
+},10000);
 
 test("a minimal load measured above its reduced grant is admitted again with its measured peak and finishes",async()=>{
  const{pool,workers,asks,next}=harness({peakMegabytes:3009,capacity:call=>call<=1?2574:6000}),run=pool.run({root:"/tmp/grant-grows"},{});

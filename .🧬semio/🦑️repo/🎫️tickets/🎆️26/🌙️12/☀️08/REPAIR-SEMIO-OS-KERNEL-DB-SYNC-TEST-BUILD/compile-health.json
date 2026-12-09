@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-kernel-db-sync",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796749836411,
+ "digest": "fdff1e91ca37afb6",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:db_sync",
+  "message": "unresolved import `semio_framework_trace`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🔄️sync/📦️packages/🦀️rust/../../../../../../../🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/🦀️.rs",
+  "line": 6
+ }
+}

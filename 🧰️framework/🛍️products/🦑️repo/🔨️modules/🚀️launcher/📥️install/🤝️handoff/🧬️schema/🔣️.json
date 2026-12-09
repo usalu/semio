@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Standalone seed ingress of the native launcher registry binding",
-  "description": "The first argument carries the native producer's compact JSON in ordered root, sha256 fields. The canonical checkout and registry digest match the seed's install-time binding and current physical registry bytes. One leading --repo may select that same checkout. The marker is reserved and never reaches the child.",
+  "description": "The first argument carries the native producer's compact JSON in ordered root, sha256 fields. The canonical checkout matches the seed's install-time binding, the digest names the current physical registry bytes, and those bytes project (contract, selected, runtimes, implementation.entries) to the authority digest the seed was built with. One leading --repo may select that same checkout. The marker is reserved and never reaches the child.",
   "definitions": {
     "Proof": {
       "type": "object",

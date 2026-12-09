@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "oracles": [
+    {
+      "id": "scratch-sweep-deepdiff",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "deepdiff",
+      "version": "9.1.0",
+      "source": { "repository": "https://github.com/seperman/deepdiff", "license": "MIT" },
+      "engine": { "family": "cpython-deepdiff", "implementation": "CPython os, re and shutil writing, aging and removing pid-named directories, DeepDiff naming the entries that disappeared", "version": "9.1.0" },
+      "capabilities": ["scratch-sweep"],
+      "comparisonProfiles": ["ordered-json-v1"],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://zepworks.com/deepdiff/current/",
+      "rationale": "Which scratch directories the cache collector removes is judged by a reference that shares no code with it: the Python standard library writes the pid-named directories with their ages, measures their size and recency with os.stat, applies the unit pattern and the ages the ledger declares, removes with shutil, and DeepDiff reports which entries of the before and after snapshots differ, so the collector's own tree measurement, its planning and its removal are not trusted to agree with themselves."
+    }
+  ],
+  "probes": [],
+  "noOracleDecisions": []
+}

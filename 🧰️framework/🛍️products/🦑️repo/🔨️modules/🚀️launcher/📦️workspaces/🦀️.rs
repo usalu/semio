@@ -20,6 +20,8 @@ struct Declaration {
     path: &'static str,
     digest: &'static str,
     schema: &'static str,
+    source: &'static str,
+    paths: &'static str,
     validator: std::sync::OnceLock<semio_framework_schema_validator::OwnedJsonSchemaValidator>,
 }
 
@@ -28,13 +30,26 @@ impl Declaration {
         if semio_framework_hash::sha256_hex(bytes) == self.digest { return true; }
         let Ok(source) = std::str::from_utf8(bytes) else { return false; };
         self.validator.get_or_init(|| semio_framework_schema_validator::OwnedJsonSchemaValidator::compile(self.schema)
-            .expect("generated namespace declaration")).validate_json(source).is_ok()
+            .expect("generated namespace declaration")).validate_json(source).is_ok() || self.compatible(source)
+    }
+
+    /// 🤝️ Whether the pinned subtrees of the live declaration are compatible with the ones this binary embeds: wording, descriptions and additive optional fields never drift the namespace.
+    fn compatible(&self, live: &str) -> bool {
+        let Ok(paths) = serde_json::from_str::<Vec<Vec<String>>>(self.paths) else { return false; };
+        let (Some(known), Some(now)) = (compatibility::parse(self.source), compatibility::parse(live)) else { return false; };
+        match (compatibility::project(&known, &paths), compatibility::project(&now, &paths)) {
+            (Some(known), Some(now)) => compatibility::compatible_with(compatibility::policy(), &known, &now),
+            _ => false,
+        }
     }
 
     fn accepts(&self, root: &Path) -> bool {
         bounded_file(&root.join(self.path), MAX_MANIFEST).is_some_and(|bytes| self.matches(&bytes))
     }
 }
+
+#[path = "../../📚️library/🏗️build/⌨️command/🛂️admission/🤝️compatibility/🦀️.rs"]
+mod compatibility;
 
 include!(concat!(env!("OUT_DIR"), "/ns.rs"));
 
@@ -56,6 +71,11 @@ pub fn prepare_local(root: &Path, cancelled: impl Fn() -> bool) -> Option<std::i
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Namespace { Managed, Detached, Drifted, Unmanaged, Cold }
+
+/// 🔎️ The first declaration file of the checkout that no longer matches the pin compiled into this binary, `None` when every declaration is accepted.
+pub fn rejected_declaration(declarations: &Path) -> Option<&'static str> {
+    DOCUMENTS.iter().find(|declaration| !declaration.accepts(declarations)).map(|declaration| declaration.path)
+}
 
 pub fn path_limit() -> usize { MAX_PATH }
 
@@ -194,6 +214,19 @@ fn observe_consumer(root: &Path, store: &Path, generation: &Value) -> Option<Nam
     }
     let source = bounded_file(&path, MAX_CONSUMER)?;
     Some(if consumer_claim(&source, root, generation)? { Namespace::Managed } else { Namespace::Detached })
+}
+
+#[cfg(test)]
+#[test]
+fn embedded_declarations_keep_only_their_pinned_subtrees_and_stay_compatible() {
+    let embedded: usize = DOCUMENTS.iter().map(|declaration| declaration.source.len() + declaration.schema.len()).sum();
+    assert!(embedded < 131072, "{embedded} bytes of generated namespace metadata");
+    for declaration in &DOCUMENTS {
+        assert!(declaration.compatible(declaration.source), "{}", declaration.path);
+        let known: Value = serde_json::from_str(declaration.source).unwrap();
+        let paths: Vec<Vec<String>> = serde_json::from_str(declaration.paths).unwrap();
+        assert_eq!(compatibility::project(&known, &paths), Some(known), "{}", declaration.path);
+    }
 }
 
 #[cfg(test)]
@@ -339,4 +372,19 @@ fn bounded_namespace_reads_preserve_admission() {
         drop(release);
         assert_eq!(observed, row["expected"].as_str().unwrap());
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_text_edit_of_a_pinned_declaration_is_compatible_and_a_behavioural_edit_is_not() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(8).unwrap();
+    let declaration = DOCUMENTS.iter().find(|declaration| declaration.path.ends_with("🔗️consumers/🧬️schema/🔣️.json")).unwrap();
+    let live = fs::read_to_string(root.join(declaration.path)).unwrap();
+    assert!(declaration.matches(live.as_bytes()));
+    let mut document: Value = serde_json::from_str(&live).unwrap();
+    let set = |document: &mut Value, at: &str, value: Value| compatibility::edit(document, &serde_json::json!({"op": "set", "at": at, "value": value}));
+    set(&mut document, "/$defs/Consumer/description", Value::String("reworded".to_owned()));
+    assert!(declaration.matches(document.to_string().as_bytes()));
+    set(&mut document, "/$defs/Consumer/properties/version/const", Value::from(99));
+    assert!(!declaration.matches(document.to_string().as_bytes()));
 }

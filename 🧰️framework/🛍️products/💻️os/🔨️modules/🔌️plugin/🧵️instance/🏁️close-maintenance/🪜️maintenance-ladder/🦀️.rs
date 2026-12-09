@@ -94,9 +94,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
         self.expire_archive_stall(cx,seen);
     }
 
-    /// 🛑️ Ends every live load as a typed `plugin.document-load.failed` fault once the stall reached its ceiling. The cause names the starved axis, or else the owner the funded phase waits on, and says when the stall is guest-internal.
+    /// 🛑️ Ends every live load as a typed `plugin.document-load.failed` fault once the stall reached its ceiling, once per fault: a load that already carries its fault or cancel is not live, so a later observation neither formats the diagnostic nor raises it again. The cause names the starved axis, or else the owner the funded phase waits on, and says when the stall is guest-internal.
     pub fn expire_archive_stall(&mut self,cx:&semio_framework_job::StepContext<'_>,seen:ArchiveStallObservation){
-        if !seen.expired{return}
+        if !seen.expired||!self.shared().ladder_ref().document_archive_load_is_live(){return}
         let grant=cx.retained_grant();
         let axis=seen.axis.or_else(||{
             if grant.maximum_items<semio_plugin_instance_ladders::DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS{return Some("items")}
@@ -134,6 +134,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             if let Some((resource,_,_))=semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,grant){trail(format!("{}U{resource}",unit.trace()));semio_plugin_reactor_app::maintenance_starved_mark();if matches!(unit,MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24)){self.maintenance.archive_stall.starve(resource);archive_waited=true}cx.consume_fuel(1);continue}
             if matches!(unit,MaintenanceUnit::MediaRefusal)&&self.media.quoted_media_refusal_selected(){return self.ladder_ctx().maintenance_unit_step(unit,cx,grant)}
             if matches!(unit,MaintenanceUnit::Stage(14)|MaintenanceUnit::Pressure(14)){cx.set_stage("maintenance.store-replacement.step");}
+            let unit_before=cx.retained_progress();
             let step=if matches!(unit,MaintenanceUnit::ToolOverlay)&&self.tools.original_tool_follow.is_some(){
                 LAST_MAINTENANCE_STAGE.store(unit.trace(),std::sync::atomic::Ordering::Relaxed);
                 self.ladder_ctx().maintenance_unit_step(unit,cx,loan)?
@@ -149,6 +150,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
                 })?
             };
             trail(format!("{}{}",unit.trace(),step_letter(&step)));
+            semio_plugin_reactor_app::note_maintenance_unit(unit.trace(),unit_before,cx.retained_progress());
             let step=match(unit,step){(MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24),PluginLifecycleStep::Progress(progress))if progress==empty=>{archive_waited=true;PluginLifecycleStep::AwaitingInput{reason:"funded archive or replacement phase awaits its original host, worker or replacement owner"}},(_,step)=>step};
             match step{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)if progress!=empty=>{match archive_wait_effect(matches!(unit,MaintenanceUnit::Stage(8|14|15|24)|MaintenanceUnit::Pressure(8|14|24)),archive_waited){ArchiveWaitEffect::Clear=>self.maintenance.archive_stall.clear(),ArchiveWaitEffect::Observe=>self.observe_archive_wait(cx),ArchiveWaitEffect::Keep=>{}}self.maintenance.fixed_unit_won_last_pass=position<semio_plugin_instance_ladders::FIXED_PRIORITY_POSITIONS;return Ok(PluginLifecycleStep::Progress(progress))},step@PluginLifecycleStep::AwaitingInput{..}=>awaiting=awaiting.or(Some(step)),step@PluginLifecycleStep::Blocked{..}=>blocked=blocked.or(Some(step)),PluginLifecycleStep::Progress(_)|PluginLifecycleStep::Complete(_)=>{}}
         }

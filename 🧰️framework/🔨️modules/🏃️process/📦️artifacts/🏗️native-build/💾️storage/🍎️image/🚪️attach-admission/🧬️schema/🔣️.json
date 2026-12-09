@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/native-image-attach-admission/v1",
+  "description": "The machine-wide admission of macOS disk image attaches: concurrent `diskutil image attach` calls of several processes wedged the host for a quarter of an hour, so one attach runs at a time on the machine, queued fairly, and a wait that outlives its bound is a typed refusal that names the holder. The slot is also bounded in what it holds: an attach that outlives `holdMilliseconds` is aborted through its signal, given `graceMilliseconds` to end, and the slot is released either way, so one hung `diskutil` can never keep every other attach of the machine waiting.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "definitions"
+  ],
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "resource": "semio.native-image.attach/v1",
+        "owners": 1,
+        "waitMilliseconds": 120000,
+        "program": "/usr/sbin/diskutil",
+        "verb": [
+          "image",
+          "attach"
+        ],
+        "holdMilliseconds": 90000,
+        "graceMilliseconds": 5000
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directory",
+        "waitMilliseconds",
+        "holdMilliseconds",
+        "graceMilliseconds"
+      ],
+      "properties": {
+        "directory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "waitMilliseconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000
+        },
+        "holdMilliseconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90000
+        },
+        "graceMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        }
+      }
+    }
+  }
+}

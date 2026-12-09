@@ -305,3 +305,63 @@ async fn the_analysis_settings_are_reachable_from_the_empty_selection_2d() {
         assert!(json.contains(row), "{row}: {json}");
     }
 }
+
+/// 🏗️ The demo grown to 72 nodes — far past what a select can carry.
+fn wide() -> semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring {
+    let extra: String = (0..60).map(|index| format!("\n  w{index} {index}m -4m")).collect();
+    let text = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::FEM2D_EXAMPLE_TEXT.replacen("rc3 10m 2.85m", &format!("rc3 10m 2.85m{extra}"), 1);
+    semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring::new(<Fem2dSnapshot as ArtifactDsl>::parse_dsl(&text).expect("the widened demo parses"))
+}
+
+fn windowed_panel(doc: &Fem2dSnapshot, id: &str, requests: Vec<semio_plugin::TreeWindowRequest>) -> serde_json::Value {
+    let view = ViewModel { tree_windows: requests, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let windows = TreeWindows::for_body(&view, BODY_KEY);
+    let built = render(doc, &selecting(&[id]), fem2d_labels(&view), &windows).expect("fem2d inspector assembly");
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(ComponentTree::new(built)).expect("fem2d inspector projection");
+    serde_json::from_str(&json).expect("the inspector projection is JSON")
+}
+
+fn open_window(node_key: &str, offset: u32, rows: u32) -> semio_plugin::TreeWindowRequest {
+    semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: node_key.into(), open: Some(true), offset, rows }
+}
+
+/// 🎯️ LAW: a reference whose targets exceed the select capacity is never truncated — it is a windowed
+/// picker whose extent is every node, and scrolling it reaches each one with a bound patch action.
+#[semio_framework_async_macros::async_test]
+async fn a_support_node_reference_over_the_select_capacity_reaches_every_node_2d() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let doc = wide();
+    let nodes: Vec<String> = doc.nodes.iter().map(|node| node.id.as_str().to_owned()).collect();
+    assert!(nodes.len() > semio_plugin::REFERENCE_SELECT_ITEMS_MAX, "the fixture must overflow a select: {}", nodes.len());
+    let key = "fem2d-play-inspection.support.node";
+    let closed = windowed_panel(&doc, "scope:1:7:support2:s1", Vec::new());
+    let picker = node_at(&closed, key).expect("the node reference row");
+    assert_eq!(picker["component"]["type"].as_str(), Some("treeItem"), "an overflowing reference is a picker, not a select: {picker}");
+    assert_eq!(picker["component"]["window"]["total"].as_u64(), Some(nodes.len() as u64), "the window spans every node");
+    assert!(node_at(&closed, &format!("{key}.select")).is_none(), "no truncated select is rendered");
+    let mut reached = std::collections::BTreeSet::new();
+    for offset in (0..nodes.len() as u32).step_by(16) {
+        let page = windowed_panel(&doc, "scope:1:7:support2:s1", vec![open_window(key, offset, 16)]);
+        let picker = node_at(&page, key).expect("the open picker");
+        for row in picker["children"].as_array().expect("open picker rows") {
+            let target = row["component"]["target"]["args"].to_string();
+            assert!(target.contains("nodeId"), "{target}");
+            let option = row["key"].as_str().and_then(|row_key| row_key.strip_prefix(&format!("{key}.option."))).expect("option row key");
+            assert!(target.contains(&format!("\"value\":\"{option}\"")), "the row carries its own id as the value: {target}");
+            reached.insert(option.to_owned());
+        }
+    }
+    assert_eq!(reached, nodes.iter().cloned().collect(), "every node is reachable");
+}
+
+/// 🔽️ LAW: a reference that fits stays a plain select with every target as an option.
+#[semio_framework_async_macros::async_test]
+async fn a_support_node_reference_within_the_select_capacity_stays_a_select_2d() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let doc = demo();
+    assert!(doc.nodes.len() <= semio_plugin::REFERENCE_SELECT_ITEMS_MAX);
+    let tree = windowed_panel(&doc, "scope:1:7:support2:s1", Vec::new());
+    let select = node_at(&tree, "fem2d-play-inspection.support.node.select").expect("the node select");
+    assert_eq!(select["component"]["type"].as_str(), Some("select"));
+    assert_eq!(select["component"]["items"].as_array().map(Vec::len), Some(doc.nodes.len()), "every node is an option");
+}

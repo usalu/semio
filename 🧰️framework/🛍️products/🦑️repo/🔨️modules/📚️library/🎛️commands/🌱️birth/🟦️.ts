@@ -2,6 +2,7 @@ import { rootDevHubFreshCapabilitiesV1, rootDevMcpFreshCapabilitiesV1, rootDevPl
 import { rootDevPlaygroundRequestV1 } from "../🛠️dev/🌱️birth/📨️playground-request/🟦️.ts";
 import { rootTestBuildArgumentsV1, rootTestFreshCapabilitiesV1 } from "../🧪️test/🌱️birth/🟦️.ts";
 import type { NativeBuildCallerCapabilitiesV1 } from "../../🏗️build/📥️caller/📋️contract/🟦️.ts";
+import { refuseBirthV1 } from "./📖️texts/🟦️.ts";
 
 /** 🧭️ Composes owned command birth declarations only for genuinely fresh invocations. */
 export async function rootCommandFreshCapabilitiesV1(root: string, argv: readonly string[], environment: Record<string, string | undefined>): Promise<Readonly<Record<string, unknown>> | NativeBuildCallerCapabilitiesV1> {
@@ -12,7 +13,7 @@ export async function rootCommandFreshCapabilitiesV1(root: string, argv: readonl
     if (!rootTestBuildArgumentsV1(argv, [], effective)) return original;
     const child = await rootTestFreshCapabilitiesV1(root, argv, effective);
     if (!("native" in child)) return original;
-    if (child.tool !== original.tool || child.buildMode !== original.buildMode || JSON.stringify(child.native) !== JSON.stringify(original.native)) throw Error("Same original native gateway resources required");
+    if (child.tool !== original.tool || child.buildMode !== original.buildMode || JSON.stringify(child.native) !== JSON.stringify(original.native)) throw refuseBirthV1("invalid","birth.same-original-native-gateway-resources-required");
     const launches = new Map([...original.launches, ...(child.launches as readonly (readonly string[])[])].map(launch => [JSON.stringify(launch), launch]));
     return {...original, launches: [...launches.values()]};
   }

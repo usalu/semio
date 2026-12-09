@@ -4,10 +4,10 @@ import fixture from "../🧫️fixtures/🏷️session-lifetime/🔣️.json";
 import Ajv from "ajv";
 import schema from "../../🧬️schema/🔣️.json";
 import retirementFixture from "../🧫️fixtures/🧹️retirement/🔣️.json";
-import { SemioGeometrySession, requireBrowserGeometrySessionV1 } from "../../🟦️.ts";
-export async function browserSessionLaws(): Promise<void> {
+import { SemioGeometrySession, type BrowserGeometrySession } from "../../🟦️.ts";
+export async function browserSessionLaws(factory:()=>Promise<BrowserGeometrySession>): Promise<void> {
   const validate = new Ajv({ strict:true,allErrors:true }).addKeyword("x-semio-formats").addSchema(schema).getSchema(`${schema.$id}#/$defs/SemioGeometryCloseReceiptV1`)!;
-  const sessions = [new SemioGeometrySession(), new SemioGeometrySession()] as const;
+  const sessions = [new SemioGeometrySession(factory), new SemioGeometrySession(factory)] as const;
   const [firstBox,secondBox]=fixture.independentBoxes;
   assert(firstBox&&secondBox,"two independent box fixtures required");
   let failure:unknown;
@@ -32,8 +32,7 @@ export async function browserSessionLaws(): Promise<void> {
     await assert.rejects(sessions[0].invoke("box", firstBox), /geometry.session-closed/);
     const { handle } = await sessions[1].invoke<{ handle: string }>("box", secondBox);
     assert.equal((await sessions[1].invoke<{ value: number }>("volume", { shape:handle })).value, secondBox.volume);
-    const { BrowserSession } = await import("../../📦️packages/🦀️rust/🕸️bindings/semio_session.js");
-    const native = requireBrowserGeometrySessionV1(new BrowserSession());
+    const native = await factory();
     const created = JSON.parse(native.brep_invoke("box",JSON.stringify(retirementFixture.box))) as { handle:string };
     for (const grant of retirementFixture.grants.slice(0,2)) {
       const receipt = JSON.parse(native.close_step(grant.items,grant.copyBytes,grant.capacityBytes,grant.releaseBytes,grant.depth));

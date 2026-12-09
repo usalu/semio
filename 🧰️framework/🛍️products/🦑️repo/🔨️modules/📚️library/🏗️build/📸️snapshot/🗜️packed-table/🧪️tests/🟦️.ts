@@ -7,7 +7,7 @@ import {packedDocumentV1} from "../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 const readAll=(document:typeof fixture.documents[number])=>{
- const names=document.tables as Record<string,"value"|"pair">,packed=packedDocumentV1(Buffer.from(document.text),names);
+ const names=document.tables as unknown as Record<string,"value"|"pair">,packed=packedDocumentV1(Buffer.from(document.text),names);
  return {
   scalars:Object.fromEntries(packed.scalars),
   tables:Object.fromEntries(Object.entries(names).map(([name,shape])=>{
@@ -21,12 +21,12 @@ test("packed tables read the same rows and scalars as Python's json module",()=>
  const other=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"}).stdout);
  const mine=fixture.documents.map(readAll);
  expect(mine).toEqual(other);
- expect(mine).toEqual(fixture.documents.map(document=>{const value=JSON.parse(document.text);return {scalars:Object.fromEntries(Object.entries(value).filter(([,member])=>member===null||typeof member!=="object")),tables:Object.fromEntries(Object.entries(document.tables).map(([name,shape])=>[name,Object.entries(value[name]).map(([key,row])=>shape==="pair"?[key,...row as unknown[]]:[key,row])]))};}));
+ expect<unknown>(mine).toEqual(fixture.documents.map(document=>{const value=JSON.parse(document.text);return {scalars:Object.fromEntries(Object.entries(value).filter(([,member])=>member===null||typeof member!=="object")),tables:Object.fromEntries(Object.entries(document.tables).map(([name,shape])=>[name,Object.entries(value[name]).map(([key,row])=>shape==="pair"?[key,...row as unknown[]]:[key,row])]))};}));
 });
 
 test("lookups, membership and the map views agree with a Map of the same rows",()=>{
  for(const document of fixture.documents){
-  const names=document.tables as Record<string,"value"|"pair">,packed=packedDocumentV1(Buffer.from(document.text),names),value=JSON.parse(document.text);
+  const names=document.tables as unknown as Record<string,"value"|"pair">,packed=packedDocumentV1(Buffer.from(document.text),names),value=JSON.parse(document.text);
   for(const [name,shape] of Object.entries(names)){
    const table=packed.tables[name]!,first=table.column(0),reference=new Map(Object.entries(value[name]).map(([key,row])=>[key,shape==="pair"?(row as unknown[])[0]:row]));
    expect(first.size).toBe(reference.size);
@@ -40,7 +40,7 @@ test("lookups, membership and the map views agree with a Map of the same rows",(
 });
 
 test("a document that is not an object of the declared tables is refused",()=>{
- for(const text of fixture.rejected)expect(()=>packedDocumentV1(Buffer.from(text),{files:"value"}),text).toThrow("Invalid packed JSON table");
+ for(const text of fixture.rejected)expect(()=>packedDocumentV1(Buffer.from(text),{files:"value"}),text).toThrow("invalid-packed-json-table");
 });
 
 test("keys with a declared basename are found on the raw bytes",()=>{

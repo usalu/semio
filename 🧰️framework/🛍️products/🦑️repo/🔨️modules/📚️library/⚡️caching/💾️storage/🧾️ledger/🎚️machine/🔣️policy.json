@@ -14,8 +14,7 @@
     { "id": "bazel-outputs", "partition": "products", "directory": "bazel/outputs", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 },
     { "id": "bazel-workspaces", "partition": "products", "directory": "bazel/workspaces", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 },
     { "id": "vite-products", "partition": "products", "directory": "vite", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 },
-    { "id": "dependency-generations", "partition": "dependencies", "directory": "j", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 },
-    { "id": "tools", "partition": "tools", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 }
+    { "id": "dependency-generations", "partition": "dependencies", "directory": "j", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 }
   ],
   "stores": [
     {

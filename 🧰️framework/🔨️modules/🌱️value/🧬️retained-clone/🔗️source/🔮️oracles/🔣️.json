@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The clone source's contribution to the repository test platform: SQLite decides the handback quote and the caller table, Ajv decides the validity of the custody corpus.",
+  "oracles": [
+    {
+      "id": "clone-source-custody-sqlite",
+      "kind": "standards-reference-tool",
+      "ecosystem": "javascript",
+      "package": "bun:sqlite",
+      "version": "builtin",
+      "packages": [
+        {
+          "package": "ajv",
+          "version": "8.20.0",
+          "license": "MIT",
+          "homepage": "https://ajv.js.org",
+          "role": "independently validates the custody corpus and the unsigned copy budget against the closed schema"
+        }
+      ],
+      "source": {
+        "repository": "https://sqlite.org",
+        "license": "blessing"
+      },
+      "engine": {
+        "family": "sqlite",
+        "implementation": "SQLite json1 functions and aggregates through bun:sqlite",
+        "version": "builtin"
+      },
+      "capabilities": [
+        "value-clone-source-custody"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "blessing",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://sqlite.org/json1.html",
+      "rationale": "🔐️ The TypeScript handback quote chooses the live lease demand over the owner demand and quotes nothing for a closing or ownerless source: `json_extract` and `CASE` in SQLite state that selection from the JSON state alone. The repository's own schema validator is compared with Ajv, a separate JSON Schema implementation, on the committed corpus and on three corrupted copies, and the caller table is aggregated by SQL, so the repository never validates or counts itself."
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": []
+}

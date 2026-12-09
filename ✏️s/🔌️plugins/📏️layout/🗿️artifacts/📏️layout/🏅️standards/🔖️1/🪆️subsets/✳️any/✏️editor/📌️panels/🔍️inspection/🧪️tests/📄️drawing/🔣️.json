@@ -3,11 +3,8 @@
     "en",
     "de"
   ],
-  "fields": [
-    "width",
-    "height"
+  "absentRows": [
+    "layout-play-inspector.page-drawing"
   ],
-  "unavailable": true,
-  "editedIn": "original-qualified-drawing-source",
-  "fabricatedValue": ""
+  "clearCommand": "clearPageDrawing"
 }

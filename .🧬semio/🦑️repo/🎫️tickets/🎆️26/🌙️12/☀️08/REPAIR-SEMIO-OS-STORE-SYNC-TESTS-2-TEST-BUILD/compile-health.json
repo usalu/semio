@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-store-sync-tests-2",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796757381313,
+ "digest": "59a3b1214ee5aeca",
+ "firstError": {
+  "code": "E0407",
+  "target": "lib:semio_os_store_sync_tests_2",
+  "message": "method `close_step` is not a member of trait `semio_framework_value::retirement::RetirementCursor`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🥧️bin-2/📦️packages/🦀️rust/../../../../../🧪️tests/🧪️replay-retirement/🦀️.rs",
+  "line": 81
+ }
+}

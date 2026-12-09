@@ -53,10 +53,11 @@ use semio_plugin::MediaType;
     /// is refused with `interactive-job.live-instance` ("typed command … does not belong to the live
     /// instance").
     pub async fn forms_app() -> OwnedFormsApp {
+        let arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
         let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
         let mut app = new_app_with_registry_and_members::<EditorApp<FormsPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(forms_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
         app.bind_instance_id(meta("local").instance_id).await;
-        OwnedFormsApp(app, scope)
+        OwnedFormsApp(app, scope, arena)
     }
 
     /// 🔚 A mounted forms app that RETIRES ITSELF. A live `ArtifactStore` asserts in `Drop`
@@ -66,7 +67,7 @@ use semio_plugin::MediaType;
     /// assertion report ITS failure instead of a close panic. Skipped while unwinding, where the
     /// original panic is the report worth keeping. Derefs to the bare app for every read and dispatch.
     /// Field `1` is the fixture's ONE original caller scope: every call that needs a `cx` threads `app.1.cx()`, and the scope pays the caller's terminal retirement after the paid app close.
-    pub struct OwnedFormsApp(pub FormsApp, pub semio_plugin::artifact_app_laws::OriginalFixtureScope);
+    pub struct OwnedFormsApp(pub FormsApp, pub semio_plugin::artifact_app_laws::OriginalFixtureScope, pub semio_plugin::artifact_app_laws::FixtureUiArena);
 
     impl OwnedFormsApp {
         /// 🔚 Walks the bounded close protocol; idempotent (a terminal-empty app returns at once).
@@ -104,7 +105,7 @@ use semio_plugin::MediaType;
         App { definition: create_forms_app(), examples: Vec::new() }
     }
 
-    semio_plugin::history_edit_acceptance_law!("forms", FormsPlayApp, forms_manifest_for_tests, "../..");
+    semio_plugin::history_edit_acceptance_law!("forms", FormsPlayApp, forms_manifest_for_tests, "../../..");
     
     /// 🧪️ An app wired to the real manifest registry — enforces View/Shell kind discipline, and the
     /// `kind` default declared on `addQuestion` materializes host-side.
@@ -125,7 +126,7 @@ use semio_plugin::MediaType;
         semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
     }
     
-    pub async fn config(app: &FormsApp) -> FormsConfig {
+    pub async fn config(app: &FormsApp) -> std::sync::Arc<FormsConfig> {
         let files = app.config_pack().await.expect("config pack");
         store::os_store::text_format::parse_document_pack::<FormsConfig, FormsConfigMutation>(&files.pack, &files.spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("config projection").snapshot
     }
@@ -134,6 +135,11 @@ use semio_plugin::MediaType;
         semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture JSON"))
     }
     
+    pub async fn dispatch_command_verb(app: &mut OwnedFormsApp, command_id: &str, args: Option<semio_framework_value::DslValue>, meta: &semio_plugin::ActionMeta) -> Result<InvocationResult, semio_framework_job::OriginalTurnFailure> {
+        let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "forms".into(), app_id: create_forms_app().id.clone() }, command_id: command_id.into() };
+        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, args, None, meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await
+    }
+
     pub async fn dispatch(app: &mut OwnedFormsApp, command: FormsCommand) -> InvocationResult {
         let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
         settle(app).await;
@@ -203,10 +209,10 @@ fn command_from_action_round_trips_every_command_id() {
             other => other.clone(),
         };
         let camel = camel_case_keys(&payload);
-        let bridged = FormsPlayApp::command_from_action(id, Some((camel).clone()), None).unwrap_or_else(|error| panic!("action {id} failed to bridge: {}", error.message));
+        let bridged = FormsPlayApp::command_from_action(id, &mut Some(camel.clone()), &mut None).unwrap_or_else(|error| panic!("action {id} failed to bridge: {}", error.message));
         assert_eq!(bridged.command_id(), id, "command_id mismatch for action {id}");
     }
-    assert!(FormsPlayApp::command_from_action("nonsense", None, None).is_err());
+    assert!(FormsPlayApp::command_from_action("nonsense", &mut None, &mut None).is_err());
 }
 
 /// 🐫️ The shell's spelling of the payload keys.
@@ -234,30 +240,30 @@ fn camel_case_keys(value: &semio_framework_value::DslValue) -> semio_framework_v
 fn command_from_action_bridges_block_list_verbs_and_control_values() {
     let args = |json: serde_json::Value| context::action_args(&json);
     assert_eq!(
-        FormsPlayApp::command_from_action("setActiveExample", Some((args(serde_json::json!({ "exampleId": "onboarding" }))).clone()), None).expect("example bridge"),
+        FormsPlayApp::command_from_action("setActiveExample", &mut Some(args(serde_json::json!({ "exampleId": "onboarding" }))), &mut None).expect("example bridge"),
         FormsCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "onboarding".into() })
     );
     assert_eq!(
-        FormsPlayApp::command_from_action("addBlock", Some((args(serde_json::json!({ "stepId": "s1", "kind": "number" }))).clone()), None).expect("addBlock bridge"),
+        FormsPlayApp::command_from_action("addBlock", &mut Some(args(serde_json::json!({ "stepId": "s1", "kind": "number" }))), &mut None).expect("addBlock bridge"),
         FormsCommand::AddQuestion(add_question::AddQuestion { kind: "number".into(), step_id: Some("s1".into()) })
     );
     assert_eq!(
-        FormsPlayApp::command_from_action("removeBlock", Some((args(serde_json::json!({ "stepId": "s1", "blockId": "q1" }))).clone()), None).expect("removeBlock bridge"),
+        FormsPlayApp::command_from_action("removeBlock", &mut Some(args(serde_json::json!({ "stepId": "s1", "blockId": "q1" }))), &mut None).expect("removeBlock bridge"),
         FormsCommand::RemoveQuestion(remove_question::RemoveQuestion { question_id: "q1".into() })
     );
     assert_eq!(
-        FormsPlayApp::command_from_action("moveBlock", Some((args(serde_json::json!({ "blockId": "q1", "fromStepId": "s1", "toStepId": "s2", "index": 3 }))).clone()), None).expect("moveBlock bridge"),
+        FormsPlayApp::command_from_action("moveBlock", &mut Some(args(serde_json::json!({ "blockId": "q1", "fromStepId": "s1", "toStepId": "s2", "index": 3 }))), &mut None).expect("moveBlock bridge"),
         FormsCommand::MoveQuestion(move_question::MoveQuestion { question_id: "q1".into(), to_step_id: "s2".into(), target_id: None, position: "after".into(), index: Some(3) })
     );
-    let FormsCommand::SetTryValue(try_value) = FormsPlayApp::command_from_action("setTryValue", Some((args(serde_json::json!({ "key": "name", "windowId": "w", "windowKindId": "forms-try", "value": "Column A" }))).clone()), None).expect("setTryValue bridge") else {
+    let FormsCommand::SetTryValue(try_value) = FormsPlayApp::command_from_action("setTryValue", &mut Some(args(serde_json::json!({ "key": "name", "windowId": "w", "windowKindId": "forms-try", "value": "Column A" }))), &mut None).expect("setTryValue bridge") else {
         panic!("setTryValue must bridge to SetTryValue");
     };
     assert_eq!(try_value.key, "name");
     assert_eq!(try_value.window_kind_id, "forms-try");
     assert_eq!(try_value.value_json.as_deref(), Some("\"Column A\""));
-    assert!(FormsPlayApp::command_from_action("patchStep", Some((args(serde_json::json!({ "stepId": "s1" }))).clone()), None).is_err(), "a required field must not be defaulted silently");
+    assert!(FormsPlayApp::command_from_action("patchStep", &mut Some(args(serde_json::json!({ "stepId": "s1" }))), &mut None).is_err(), "a required field must not be defaulted silently");
     let float_index = semio_framework_value::DslValue::object([("stepId".to_string(), semio_framework_value::DslValue::String("s1".into())), ("index".to_string(), semio_framework_value::DslValue::Number(semio_framework_value::Number::Float(2.0)))]);
-    assert_eq!(FormsPlayApp::command_from_action("moveStep", Some((float_index).clone()), None).expect("integral float bridge"), FormsCommand::MoveStep(move_step::MoveStep { step_id: "s1".into(), index: 2 }));
+    assert_eq!(FormsPlayApp::command_from_action("moveStep", &mut Some(float_index.clone()), &mut None).expect("integral float bridge"), FormsCommand::MoveStep(move_step::MoveStep { step_id: "s1".into(), index: 2 }));
 }
 //#endregion 🔖️ActionBridge
 
@@ -483,6 +489,7 @@ async fn extension_question_falls_back_without_contribution() {
 
 #[semio_framework_async_macros::async_test]
 async fn extension_question_emits_external_slot_when_contribution_registered() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let node = render_extension_question(&building_component_question(), &Object::new(), &building_component_contributions(), crate::question_extensions::ExtensionSurface::Try { window_id: "fill-1", window_kind_id: "forms-try" }, true, forms_play_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)));
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node.expect("semantic component"))).expect("component JSON");
     assert!(json.contains("\"type\":\"extension\""));
@@ -492,6 +499,7 @@ async fn extension_question_emits_external_slot_when_contribution_registered() {
 /// 🗂️ The open `forms.questionKind` topic shape must resolve the extension question.
 #[semio_framework_async_macros::async_test]
 async fn extension_question_emits_external_slot_when_topic_contribution_registered() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let topic_only = vec![ProgramContributionEntry {
         plugin_id: "forms-module-procedural".into(),
         topic_contribution: Some(semio_plugin::TopicContribution::new(
@@ -630,6 +638,7 @@ async fn contributed_question_labels_follow_selected_axes() {
 
 #[semio_framework_async_macros::async_test]
 async fn extension_question_preserves_large_utf8_payload_in_bounded_ui_chunks() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut question = building_component_question();
     question.params = Some(semio_framework_value::DslValue::object([("program".into(), semio_framework_value::DslValue::String("Höhe 高さ 🌊".repeat(100)))]));
     let surface = crate::question_extensions::ExtensionSurface::Try { window_id: "fill-utf8", window_kind_id: "forms-try" };
@@ -649,6 +658,7 @@ async fn extension_question_preserves_large_utf8_payload_in_bounded_ui_chunks() 
 
 #[test]
 fn paged_answer_factory_admits_exact_answer_and_baseline_wire_budgets() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     use semio_framework::ToolJobFactory;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🎮️commands/🎯️set-try-value/🧪️tests/🧫️fixtures/🔣️target.json")).unwrap();
     let contract = FormsPagedValueCommandJobFactory::new("s.forms.forms@1/*#editor").execution_contract();
@@ -694,7 +704,7 @@ async fn paged_factory_admits_both_maximum_chunk_arrays_without_duplicate_routes
     let args = crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl(&raw);
     let view = semio_plugin::ViewModel { window_id:Some("fill-padding".into()),window_instances:vec![semio_plugin::ViewWindowInstance{id:"fill-padding".into(),window_kind_id:support::FORMS_PLAY_WINDOW_TRY.into()}],..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native) };
     let mut meta = semio_plugin::artifact_app_laws::meta("local");
-    meta.view_state = Some(view);
+    meta.view_state = Some(std::sync::Arc::new(view));
     let mut app = forms_app().await;
     semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0,"setTryValue",Some(args),&meta,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx(),semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("both maximum page arrays reach their exact registered factory");
     let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx()).await.expect("paged factory completes initial staging");

@@ -2,7 +2,7 @@
 
 use super::*;
 
-struct FlowSession<D> {
+pub(super) struct FlowSession<D> {
     pub domain: Rc<RefCell<D>>,
     open_request: AbiRequestId,
     open_generation: u32,

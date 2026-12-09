@@ -242,7 +242,7 @@ pub fn document_layout(main_window_kind_id: &str) -> WindowLayout {
     };
     WindowLayout {
         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None,
-            children: vec![stack(0.12, THUMBNAILS_WINDOW_KIND_ID), stack(0.34, main_window_kind_id), stack(0.18, TEXT_LAYER_WINDOW_KIND_ID), stack(0.18, INSPECTOR_WINDOW_KIND_ID), stack(0.18, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID)],
+            children: vec![stack(0.12, THUMBNAILS_WINDOW_KIND_ID), stack(0.34, main_window_kind_id), stack(0.18, TEXT_LAYER_WINDOW_KIND_ID), stack(0.18, INSPECTOR_WINDOW_KIND_ID), WindowLayoutNode::Stack { size: Some(0.18), active_window_id: None, children: [semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID].map(|id| WindowLayoutNode::Window { window_kind_id: id.into(), title: None, instance_id: None, template_id: None, corner: None }).to_vec() }],
         },
     }
 }
@@ -353,12 +353,55 @@ pub fn render_view(snapshot: &PdfSnapshot, selected: &[String], view: &ViewState
     semio_plugin::scene_surface(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene_for_view(snapshot, paint.layers, view, viewport, overlay), labels.canvas_name.as_str(), Some(description.as_str()))
 }
 
+/// 🧊️ Smallest scene lane worth retaining between page requests: below it the paint costs less than the retained copy of the document.
+const PAGED_CANVAS_MEMO_MIN_BYTES: usize = 512 * 1024;
+
+/// 🧊️ The last paged canvas: the exact inputs it was painted from and the pages split and hashed from it. Equality of every input (the snapshot by value) is the key, so an edit, undo, reopen, selection, zoom, search or locale change can only miss.
+struct PagedCanvasMemo {
+    snapshot: PdfSnapshot,
+    selected: Vec<String>,
+    view: ViewState,
+    viewport: (f64, f64),
+    overlay: Vec<OverlayLayer>,
+    locale: Locale,
+    description: String,
+    pages: std::rc::Rc<semio_plugin::PreparedScenePages<Canvas2dScene>>,
+}
+
+thread_local! {
+    static PAGED_CANVAS: std::cell::RefCell<Option<PagedCanvasMemo>> = const { std::cell::RefCell::new(None) };
+}
+
 /// 🚚️ Paints the complete page scene through addressed, bounded resource pages.
+///
+/// 🐛️ Every page request used to repaint, serialise, hash and clone the whole scene to publish one 128 KiB page: 3 s per request for the 1550-page thesis (6.7 MB lane, 52 requests, ~170 s) while both host threads idled. Consecutive requests of an unchanged scene now reuse the prepared pages and pay only for the requested one.
 pub fn render_view_with_resources(snapshot: &PdfSnapshot, selected: &[String], view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, locale: Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+    render_view_retaining(PAGED_CANVAS_MEMO_MIN_BYTES, snapshot, selected, view, viewport, overlay, locale, requests)
+}
+
+/// 🧊️ The identity of the retained paged canvas (its allocation address), for laws that assert a request reused or replaced it.
+pub fn paged_canvas_identity() -> Option<usize> {
+    PAGED_CANVAS.with(|slot| slot.borrow().as_ref().map(|memo| std::rc::Rc::as_ptr(&memo.pages) as usize))
+}
+
+/// 🧊️ [`render_view_with_resources`] retaining scenes of at least `min_bytes`.
+pub fn render_view_retaining(min_bytes: usize, snapshot: &PdfSnapshot, selected: &[String], view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, locale: Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
     let labels = pdf_editor_labels(locale);
-    let paint = canvas_paint(snapshot, selected.iter().map(String::as_str), locale);
-    let description = paint.description(locale);
-    semio_plugin::scene_surface_with_resources(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene_for_view(snapshot, paint.layers, view, viewport, overlay), labels.canvas_name.as_str(), Some(description.as_str()), requests)
+    let hit = PAGED_CANVAS.with(|slot| slot.borrow().as_ref().filter(|memo| memo.locale == locale && memo.pages.window_id() == requests.window_id && memo.viewport == viewport && memo.view == *view && memo.selected == selected && memo.overlay == overlay && memo.snapshot == *snapshot)
+        .map(|memo| (memo.pages.clone(), memo.description.clone())));
+    let (pages, description) = match hit {
+        Some(hit) => hit,
+        None => {
+            let paint = canvas_paint(snapshot, selected.iter().map(String::as_str), locale);
+            let description = paint.description(locale);
+            let scene = scene_for_view(snapshot, paint.layers, view, viewport, overlay.clone());
+            let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(BODY_KEY, &scene, requests.window_id)?);
+            let memo = (pages.payload_bytes() >= min_bytes).then(|| PagedCanvasMemo { snapshot: snapshot.clone(), selected: selected.to_vec(), view: view.clone(), viewport, overlay, locale, description: description.clone(), pages: pages.clone() });
+            PAGED_CANVAS.with(|slot| *slot.borrow_mut() = memo);
+            (pages, description)
+        }
+    };
+    semio_plugin::scene_surface_from_pages(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &pages, labels.canvas_name.as_str(), Some(description.as_str()), requests)
 }
 
 /// 🪟️ Selects addressed resource paging when the host advertises its receiver.

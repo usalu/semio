@@ -1,2 +1,5 @@
 semio norm.en1993.op v1
-edit reuse started="0" actor=example
+# high-strength-connection: brace the beam-column at mid-height and relabel it
+{"ChangeMemberBucklingLengthY":{"id":"member-b1","newBucklingLengthY":6.0}}
+{"ChangeMemberBucklingLengthZ":{"id":"member-b1","newBucklingLengthZ":6.0}}
+{"ChangeMemberLabel":{"id":"member-b1","newLabel":"HSS beam-column B1, braced at mid-height"}}

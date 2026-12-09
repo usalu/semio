@@ -53,7 +53,7 @@ fn parse<'a>(args: Vec<&'a str>) -> Result<Options<'a>, String> {
         }
     }
     let value = |key| values.get(key).copied();
-    if let Some(language) = value("--lang").filter(|language| !matches!(*language, "en" | "de")) {
+    if let Some(language) = value("--language").filter(|language| !matches!(*language, "en" | "de")) {
         return Err(bilingual(format!("Unknown language: {language} (en|de)"), format!("Unbekannte Sprache: {language} (en|de)")));
     }
     let max = integer(&policy()["maximumRuns"]);
@@ -89,7 +89,7 @@ fn language(args: &[String]) -> Result<bool, String> {
 
 fn root(argument: Option<&str>) -> Result<PathBuf, String> {
     let cwd = std::env::current_dir().map_err(|error| error.to_string())?;
-    let selected = argument.map(PathBuf::from).or_else(|| super::entrypoint::selected_repository().map(Path::to_path_buf))
+    let selected = argument.map(PathBuf::from).or_else(|| super::version::selected_repository().map(Path::to_path_buf))
         .or_else(|| ["SEMIO_WORKSPACE_ROOT", "REPO_ROOT"].into_iter().find_map(|name| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from)));
     semio_framework_repo_workspace::select_repo_root(&cwd, selected.as_deref())
 }
@@ -279,10 +279,10 @@ pub fn try_run(args: &[String]) -> Option<i32> {
     let mut words = remaining.into_iter().peekable();
     let mut options = Vec::new();
     for name in ["bench", text(&policy()["operation"])] {
-        while words.peek().is_some_and(|word| *word == "--lang" || word.starts_with("--lang=")) {
+        while words.peek().is_some_and(|word| *word == "--language" || word.starts_with("--language=")) {
             let word = words.next().unwrap();
             options.push(word);
-            if word == "--lang" { options.push(words.next()?); }
+            if word == "--language" { options.push(words.next()?); }
         }
         if words.next() != Some(name) { return None; }
     }

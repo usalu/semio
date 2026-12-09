@@ -31,9 +31,7 @@ mod retirement;
 mod checkpoint_records;
 pub use checkpoint_records::*;
 
-#[path = "📚️history-page-stack/🦀️.rs"]
-mod history_page_stack;
-pub use history_page_stack::*;
+pub use semio_os_vcs_history_page_stack::*;
 
 #[path = "🪟️group-visibility/🦀️.rs"]
 mod group_visibility;

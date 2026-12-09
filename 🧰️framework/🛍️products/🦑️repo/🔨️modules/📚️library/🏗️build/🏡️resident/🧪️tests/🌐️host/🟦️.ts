@@ -181,7 +181,7 @@ const timer=setInterval(()=>{if(existsSync(workerData.end)){clearInterval(timer)
    let status:any;for(let i=0;i<100;i++){status=await requestHostStatusV1({implementation:h.implementation,environment:h.env});if(status?.sliceWorkers?.[0]?.phase===fixture.phase)break;await sleep(20);}
    expect(validatorV1("ServiceStatus")(status)).toEqual([]);expect(new Ajv({strict:false}).validate({...residentSchema,"$ref":"#/definitions/ServiceStatus"},status)).toBe(true);expect(status.sliceWorkers).toHaveLength(1);const row=status.sliceWorkers[0];
    expect(row).toMatchObject({phase:fixture.phase,done:fixture.done,total:fixture.total});expect(row.startedAt).toBeGreaterThanOrEqual(before);expect(row.startedAt).toBeLessThanOrEqual(Date.now());expect(row.pid).toBeGreaterThan(0);expect(()=>process.kill(row.pid,0)).not.toThrow();
-   await load;const after=await requestHostStatusV1({implementation:h.implementation,environment:h.env});expect(after.sliceWorkers).toEqual([]);
+   await load;const after=await requestHostStatusV1({implementation:h.implementation,environment:h.env});expect(after?.sliceWorkers).toEqual([]);
   }finally{await pool.close();await h.service.stop("test");}
  },30000);
  test("isolated service status identifies its actual active slice worker and progress",async()=>{
@@ -193,7 +193,7 @@ const timer=setInterval(()=>{if(existsSync(workerData.end)){clearInterval(timer)
    let status:any;for(let i=0;i<100;i++){status=await requestHostStatusV1({implementation:h.implementation,environment:h.env});if(status?.sliceWorkers?.[0]?.phase===fixture.phase)break;await sleep(20);}
    expect(validatorV1("ServiceStatus")(status)).toEqual([]);expect(status.sliceWorkers).toHaveLength(1);const row=status.sliceWorkers[0];
    expect(row).toMatchObject({phase:fixture.phase,done:fixture.done,total:fixture.total});expect(row.startedAt).toBeGreaterThanOrEqual(before);expect(row.startedAt).toBeLessThanOrEqual(Date.now());expect(row.pid).toBeGreaterThan(0);expect(()=>process.kill(row.pid,0)).not.toThrow();
-   await load;const after=await requestHostStatusV1({implementation:h.implementation,environment:h.env});expect(after.sliceWorkers).toEqual([]);
+   await load;const after=await requestHostStatusV1({implementation:h.implementation,environment:h.env});expect(after?.sliceWorkers).toEqual([]);
   }finally{await pool.close();await h.service.stop("test");}
  },30000);
  test("the phase counters a worker reports reach the heartbeat of its pool as detail",async()=>{
@@ -221,7 +221,7 @@ describe("slice memory guard",()=>{
   expect(Number.isFinite(HOST_POLICY_V1.sliceSafetyMarginMegabytes)&&HOST_POLICY_V1.sliceSafetyMarginMegabytes>0).toBe(true);
   expect(HOST_POLICY_V1.sliceUnlearnedMegabytes>0&&HOST_POLICY_V1.sliceUnlearnedMegabytes<=2048).toBe(true);
   const workerUrl=new URL("./🐌️slow-slice-worker.mjs",import.meta.url);
-  for(const marginMegabytes of [Number(undefined),-1,Infinity])expect(()=>createSlicePoolV1({workerUrl,maximum:1,marginMegabytes})).toThrow("Finite memory margin and budget required");
+  for(const marginMegabytes of [Number(undefined),-1,Infinity])expect(()=>createSlicePoolV1({workerUrl,maximum:1,marginMegabytes})).toThrow("finite-memory-margin-and-budget-required");
  });
  const slow=new URL("./🐌️slow-slice-worker.mjs",import.meta.url),graphText=readFileSync(GRAPH,"utf8"),MiB=1048576;
  /** 🧪️ A modelled process: its resident bytes are a fixed base plus the growth of the running slice loads, read by the pool's guard and by the service's own sweep alike, so the outcome never depends on the allocator or on timing. */
@@ -602,4 +602,17 @@ describe("host service held by a long run",()=>{
   expect(exits).toEqual(["idle"]);
   expect(await holdHostV1({implementation:h.implementation,environment:h.env})).toBeInstanceOf(Function);
  },30000);
+});
+
+describe("a service whose runtime folder is wiped",()=>{
+ test("recreates the folder, its socket, key and descriptor and answers again (2026-12-07: two services kept their descriptor but lost their socket to a wipe)",async()=>{
+  const h=inProcess("wiped-runtime",{},0);await h.service.start();
+  try{
+   expect((await requestHostStatusV1({implementation:h.implementation,environment:h.env}))?.implementation).toBeDefined();
+   rmSync(h.runtime.directory,{recursive:true,force:true});expect(existsSync(h.runtime.endpoint)).toBe(false);
+   for(let tries=0;tries<80&&!(existsSync(h.runtime.endpoint)&&existsSync(h.runtime.descriptor));tries++)await sleep(50);
+   expect(existsSync(h.runtime.endpoint)).toBe(true);expect(existsSync(h.runtime.descriptor)).toBe(true);expect(existsSync(h.runtime.key)).toBe(true);
+   expect((await requestHostStatusV1({implementation:h.implementation,environment:h.env}))?.implementation).toBeDefined();
+  }finally{await h.service.stop("test");}
+ },20000);
 });

@@ -1,0 +1,14 @@
+{
+ "extends": "../../../../../../../tsconfig.json",
+ "compilerOptions": {"noEmit": true},
+ "include": [],
+ "files": [
+  "C:/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚓️durable/🟦️.ts",
+  "C:/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚓️durable/🧪️tests/🟦️.ts",
+  "C:/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚓️durable/🧪️tests/🔌️power-loss.ts",
+  "C:/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts",
+  "C:/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts",
+  "C:/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts",
+  "C:/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/💥️killpoints.ts"
+ ]
+}

@@ -11,6 +11,7 @@ use semio_s_artifact_raster_raster_diff::Painted;
 use semio_s_artifact_raster_raster_diff::Refusal;
 use semio_s_artifact_raster_raster_diff::Reshape;
 use semio_s_artifact_raster_raster_diff::canvas;
+use semio_s_artifact_raster_raster_diff::canvas_view;
 use semio_s_artifact_raster_raster_diff::inverse_pixel_region;
 use semio_s_artifact_raster_raster_diff::painted;
 use semio_s_artifact_raster_raster_diff::painted_diff;
@@ -23,7 +24,7 @@ use semio_s_artifact_raster_raster_model::{RasterLayerMask, RasterPixelContent};
 #[cfg(test)] use semio_s_artifact_raster_raster_model::RasterLayerNode;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
-use semio_framework_pixels::editing::{paint_stroke_in_place, validate_extent, PixelAlphaBrush, PixelBrush, PixelOperation};
+use semio_framework_pixels::editing::{paint_stroke_in_place, paint_stroke_region, validate_extent, PixelAlphaBrush, PixelBrush, PixelOperation};
 use semio_framework_pixels::RasterImage;
 
 //#region 🔖️Payload
@@ -78,6 +79,63 @@ pub struct PaintStroke {
 pub fn paint_stroke<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<crate::change_layer_mask::ChangeLayerMask> + From<crate::change_layer_pixels::ChangeLayerPixels> + From<crate::paint_stroke::PaintStroke> + From<crate::remove_layer_asset::mutation::RemoveLayerAsset> + From<crate::write_pixel_region::WritePixelRegion>>(layer_id: impl Into<String>, target: &str, tool: &str, brush: RasterBrush, points: Vec<RasterStrokePoint>) -> Op {
     Op::from(PaintStroke { layer_id: layer_id.into(), target: target.to_string(), tool: tool.to_string(), brush, points, selection: None })
 }
+/// 🔑️ A 64-bit fingerprint of everything that decides a stroke's pixels over its first `count` points on the image stored under `base_key`.
+pub fn fingerprint(stroke: &PaintStroke, base_key: Option<&str>, count: usize) -> u64 {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    let mut put = |bytes: &[u8]| for byte in bytes { hash = (hash ^ u64::from(*byte)).wrapping_mul(0x100000001b3); };
+    for text in [base_key.unwrap_or(""), &stroke.layer_id, &stroke.target, &stroke.tool] { put(text.as_bytes()); }
+    for value in [stroke.brush.size, stroke.brush.hardness, stroke.brush.opacity].iter().chain(stroke.brush.color.iter()) { put(&value.to_bits().to_le_bytes()); }
+    put(&stroke.selection.as_ref().map_or(0, |spans| spans.len()).to_le_bytes());
+    put(&stroke.selection.as_ref().map_or(0, |spans| spans.maximum_end()).to_le_bytes());
+    for point in stroke.points.iter().take(count) { put(&point.x.to_bits().to_le_bytes()); put(&point.y.to_bits().to_le_bytes()); }
+    hash
+}
+
+/// 🔎️ The coverage byte of pixel `index` under a sorted disjoint paged `selection`, found by binary search without flattening it: 255 without a selection, 0 outside every span.
+pub fn selection_coverage(selection: Option<&RasterSelectionSpans>, index: usize) -> u8 {
+    let Some(spans) = selection else { return 255 };
+    let at = index as u64;
+    let (mut low, mut high) = (0, spans.len());
+    while low < high {
+        let mid = (low + high) / 2;
+        if spans.get(mid).is_some_and(|span| u64::from(span.start) + u64::from(span.length) <= at) { low = mid + 1 } else { high = mid }
+    }
+    spans.get(low).filter(|span| u64::from(span.start) <= at).map_or(0, |span| span.coverage as u8)
+}
+
+/// 🔎️ The coverage byte of pixel `index` under sorted disjoint `spans`: 255 without a selection, 0 outside every span.
+pub fn span_coverage(spans: Option<&[RasterSelectionSpan]>, index: usize) -> u8 {
+    let Some(spans) = spans else { return 255 };
+    let at = index as u64;
+    let rank = spans.partition_point(|span| u64::from(span.start) + u64::from(span.length) <= at);
+    spans.get(rank).filter(|span| u64::from(span.start) <= at).map_or(0, |span| span.coverage as u8)
+}
+
+fn pixel_key_of<'a>(layers: &'a [semio_s_artifact_raster_raster_model::RasterLayerNode], id: &str) -> Option<&'a str> {
+    use semio_s_artifact_raster_raster_model::RasterLayerNode::{Group, Pixel};
+    layers.iter().find_map(|node| match node { Pixel { id: layer, image_key, .. } if layer == id => image_key.as_deref(), Group { children, .. } => pixel_key_of(children, id), _ => None })
+}
+
+/// 🌱️ What a finished preview of an open stroke leaves for the next tick: its layer image, the points it shows, and what its pixels depend on.
+pub struct PreviewSeed { pub image: Option<std::sync::Arc<SemioImageSnapshot>>, pub applied: usize, pub base_key: Option<String>, pub fingerprint: u64 }
+
+impl PreviewSeed {
+    /// 🌱️ The seed `preview` of the first `applied` points of `stroke` over `base` leaves.
+    pub fn from_preview(preview: &RasterSnapshot, base: &RasterSnapshot, stroke: &PaintStroke, applied: usize) -> Self {
+        let image = pixel_key_of(&preview.layers, &stroke.layer_id).and_then(|key| preview.assets.get(key)).and_then(|child| child.local_owner::<SemioImageSnapshot>());
+        let base_key = pixel_key_of(&base.layers, &stroke.layer_id).map(str::to_string);
+        Self { image, applied, fingerprint: fingerprint(stroke, base_key.as_deref(), applied), base_key }
+    }
+
+    /// 🌱️ Whether this seed is a valid prefix of `stroke` to continue from.
+    pub fn matches(&self, stroke: &PaintStroke) -> bool {
+        self.image.is_some() && stroke.target == "pixels" && (1..=stroke.points.len()).contains(&self.applied) && self.fingerprint == fingerprint(stroke, self.base_key.as_deref(), self.applied)
+    }
+
+    /// 🌱️ A seed that continues nothing.
+    pub fn none() -> Self { Self { image: None, applied: 0, base_key: None, fingerprint: 0 } }
+}
+
 //#endregion 🔖️Payload
 
 //#region 🎨️Raster
@@ -166,6 +224,44 @@ fn paint(payload: &PaintStroke, base: &RasterSnapshot) -> Result<Option<Painted>
     Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
 }
 
+/// 🧱️ What a stroke does to an existing image, found over the stroke's bounds alone.
+enum Bounded {
+    Unchanged,
+    Region(RasterPixelRegion, RasterPixelRegion),
+}
+
+/// 🔭️ The changed rectangle of `payload` on `base` as the region that paints it and the region that restores it, read
+/// through the shared image without copying it or building a dense selection; `Ok(None)` when the target shows no image yet
+/// (or a selection that is not sorted and disjoint), which the whole-image route files instead.
+fn bounded(payload: &PaintStroke, base: &RasterSnapshot) -> Result<Option<Bounded>, Refusal> {
+    let view = canvas_view(&payload.layer_id, &payload.target, base)?;
+    let Some(image) = view.image else { return Ok(None) };
+    let Some(frame) = image.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+    let spans: Option<Vec<RasterSelectionSpan>> = match &payload.selection {
+        Some(selection) => {
+            if selection.maximum_end() > u64::from(image.width) * u64::from(image.height) {
+                return Err(Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)));
+            }
+            let spans: Vec<RasterSelectionSpan> = selection.iter().copied().collect();
+            if !spans.windows(2).all(|pair| u64::from(pair[0].start) + u64::from(pair[0].length) <= u64::from(pair[1].start)) {
+                return Ok(None);
+            }
+            Some(spans)
+        }
+        None => None,
+    };
+    let coverage = |index: usize| span_coverage(spans.as_deref(), index);
+    let pixels = &frame.rgba8;
+    let pixel = |index: usize| -> [u8; 4] {
+        let at = index * 4;
+        if view.mask { [255, 255, 255, semio_framework_pixels::compositing::layers::mask_coverage([pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]])] } else { [pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]] }
+    };
+    let region = paint_stroke_region(image.width, image.height, &pixel, &operation(payload), &coverage).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
+    let Some(region) = region else { return Ok(Some(Bounded::Unchanged)) };
+    let make = |samples: Vec<u8>| RasterPixelRegion { layer_id: payload.layer_id.clone(), target: payload.target.clone(), x: region.rect.x, y: region.rect.y, width: region.rect.width, height: region.rect.height, samples };
+    Ok(Some(Bounded::Region(make(region.after.clone()), make(region.before))))
+}
+
 //#endregion 🎨️Raster
 
 //#region 🔖️Region
@@ -229,6 +325,12 @@ pub fn diff(payload: &PaintStroke, base: &RasterSnapshot) -> protocol::MutationO
     if let Err((field, message)) = invariant(payload) {
         return protocol::MutationOutcome::fatal("mutation.invariant", message, [field.to_string()]);
     }
+    match bounded(payload, base) {
+        Ok(Some(Bounded::Region(after, _))) => return protocol::MutationOutcome::new(RasterDiff { pixels: vec![after], ..Default::default() }),
+        Ok(Some(Bounded::Unchanged)) => return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The stroke changes no pixel of layer \"{}\".", payload.layer_id)),
+        Ok(None) => {}
+        Err(refusal) => return refused(refusal, &payload.layer_id),
+    }
     match paint(payload, base) {
         Ok(Some(painted)) => repainted_diff(painted, base, &payload.layer_id, &payload.target),
         Ok(None) => protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The stroke changes no pixel of layer \"{}\".", payload.layer_id)),
@@ -254,6 +356,11 @@ pub fn inverse<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<
     Ok({
     if invariant(payload).is_err() {
         return Ok(Vec::new());
+    }
+    match bounded(payload, base) {
+        Ok(Some(Bounded::Region(_, restore))) => return Ok(vec![Op::from(crate::write_pixel_region::WritePixelRegion { layer_id: restore.layer_id, target: restore.target, x: restore.x, y: restore.y, width: restore.width, height: restore.height, samples: restore.samples })]),
+        Ok(Some(Bounded::Unchanged)) | Err(_) => return Ok(Vec::new()),
+        Ok(None) => {}
     }
     let Ok(Some(painted)) = paint(payload, base) else { return Ok(Vec::new() )};
     repainted_inverse(painted, base, &payload.layer_id, &payload.target)?

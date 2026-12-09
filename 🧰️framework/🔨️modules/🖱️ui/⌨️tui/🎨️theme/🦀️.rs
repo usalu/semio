@@ -296,7 +296,3 @@ impl Theme {
         self.glyphs = glyphs;
     }
 }
-
-#[cfg(test)]
-#[path = "../🧪️tests/🚦️status-roles/🦀️.rs"]
-mod tests;

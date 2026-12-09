@@ -51,6 +51,7 @@
             io: semio_framework::AppIo::default(),
             tutorials: Vec::new(),
             fault_notices: Vec::new(),
+            scopes: Default::default(),
         };
         host.load_plugin(LoadedProgram {
             plugin_id: "draw".into(),

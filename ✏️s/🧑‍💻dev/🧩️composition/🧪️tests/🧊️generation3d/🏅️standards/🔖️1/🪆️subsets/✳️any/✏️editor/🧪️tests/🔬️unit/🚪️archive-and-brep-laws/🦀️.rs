@@ -20,7 +20,14 @@ async fn a_document_archive_loads_into_a_fresh_instance_through_the_import_door(
     let expected: Vec<String> = context::snapshot(&*source).host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget).to_string()).collect();
     assert!(!expected.is_empty(), "the exported document carries widgets to compare");
     let mut target = app_with_registry().await;
-    PluginApp::begin_document_archive_load(&mut target.0, 91, archive).expect("archive admission");
+    let mut archive = archive;
+    let mut admission = semio_plugin::plugin_app_close_prelude::semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty();
+    let mut admitted = false;
+    for _ in 0..200_000 {
+        admitted = PluginApp::begin_document_archive_load(&mut target.0, 91, &mut archive, &mut admission, target.1.cx()).expect("archive admission");
+        if admitted { break; }
+    }
+    assert!(admitted, "the archive load is admitted");
     let mut status = None;
     for _ in 0..200_000 {
         let polled = PluginApp::poll_document_archive_load(&mut target.0, 91, &mut semio_plugin::artifact_app_laws::fixture_identity(), target.1.cx()).await.expect("archive status");
@@ -126,7 +133,7 @@ async fn mesh_brep_live_scoped_selection_edits_the_evaluated_solid_and_restores_
     let selector = live["selector"].as_str().unwrap();
     let mut app = app().await;
     let opened_actor = app.test_parent_store_mut().local_actor_id().0.clone();
-    assert_eq!(opened_actor, live["openedActor"].as_str().unwrap());
+    assert_eq!(&*opened_actor, live["openedActor"].as_str().unwrap());
     let mut snapshot = semio_s_artifact_procedural_3d_model::empty_generation3d_snapshot();
     let projected = with_host(&snapshot.host_snapshot, |host| {
         host.add_widget(&json!({"kind":"neuron","id":source,"neuronKind":publication["kind"]}).to_string(),0.0,0.0).unwrap();
@@ -167,7 +174,8 @@ async fn mesh_brep_live_scoped_selection_edits_the_evaluated_solid_and_restores_
         let (min, max) = aabb_of_positions(&data.positions);
         let vertices = data.positions.chunks_exact(3).map(|point| parry3d::na::Point3::new(point[0], point[1], point[2])).collect();
         let triangles = data.indices.chunks_exact(3).map(|triangle| [triangle[0], triangle[1], triangle[2]]).collect();
-        let oracle = parry3d::shape::TriMesh::with_flags(vertices, triangles, parry3d::shape::TriMeshFlags::MERGE_DUPLICATE_VERTICES).local_aabb();
+        let trimesh = parry3d::shape::TriMesh::with_flags(vertices, triangles, parry3d::shape::TriMeshFlags::MERGE_DUPLICATE_VERTICES);
+        let oracle = trimesh.local_aabb();
         assert_eq!(min, [oracle.mins.x, oracle.mins.y, oracle.mins.z]);
         assert_eq!(max, [oracle.maxs.x, oracle.maxs.y, oracle.maxs.z]);
         let extent = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
@@ -192,7 +200,7 @@ async fn mesh_brep_live_scoped_selection_edits_the_evaluated_solid_and_restores_
     assert_eq!(committed.host_snapshot.widgets.len(),before.host_snapshot.widgets.len()+2);
     let source_row = committed.host_snapshot.widgets.iter().find(|widget|semio_s_artifact_procedural_3d_model::widget_id(widget)==selector).unwrap();
     let literal = |widget: &semio_framework_artifact_flow_flow::Widget,key: &str| match widget {
-        semio_framework_artifact_flow_flow::Widget::Neuron { params,.. } => params.get(key).and_then(|value|WidgetInputValue::of_literal(&semio_framework_value::ToValue::to_value(value))),
+        semio_framework_artifact_flow_flow::Widget::Neuron { params,.. } => params.get(key).and_then(WidgetInputValue::of_neural_value),
         _ => None,
     };
     assert_eq!(literal(source_row,"sourceHandle"),Some(WidgetInputValue::Text(handle.into())));

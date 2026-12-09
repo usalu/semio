@@ -3,18 +3,19 @@
  * `🧪️tests/🧫️fixtures/*.json` is the single shared oracle: the Rust `🚪️io/🦀️.rs` test
  * `bmp_export_matches_the_typescript_parity_fixture` asserts the SAME `bmpHex` from
  * `raster_composite_image` → stdio's `SemioImageToBmp` → stdio's `encode_bmp`, and
- * `bmp_import_matches_the_typescript_parity_fixture` asserts the same `rgba8` comes back out of the
+ * `bmp_import_matches_the_typescript_parity_fixture` asserts the same base64 `rgba8` comes back out of the
  * import leaf. A disagreement between the two implementations therefore fails on both sides instead
  * of drifting silently — which is exactly what "the raster BMP hop is real" has to mean.
  */
 
 import { describe, expect, test } from "bun:test";
 import sharp from "sharp";
+import { base64StandardDecode } from "@semio-tech/framework/io/base64";
 import pngImport from "../🧫️fixtures/📷️png-import.json";
 import { bmpBytesToHex, rasterCanvasToBmpV3 } from "../../📤️export/🧵️serializers/🗿️artifacts/🪟️bmp/🔖️v3/✳️any/🟦️";
 import { bmpHexToBytes, bmpV3ToRasterCanvas } from "../../📥️import/🧩️deserializers/🗿️artifacts/🪟️bmp/🔖️v3/✳️any/🟦️";
 
-type Fixture = Readonly<{ schema: string; width: number; height: number; rgba8: number[]; bmpHex: string }>;
+type Fixture = Readonly<{ schema: string; width: number; height: number; rgba8: string; bmpHex: string }>;
 
 const FIXTURES = ["🪟️solid-3x2.json", "🌈️gradient-5x3.json"] as const;
 
@@ -27,7 +28,7 @@ describe("raster io — bmp v3 parity", () => {
     test(`${name}: the TypeScript writer reproduces the Rust bytes`, async () => {
       const fixture = await load(name);
       expect(fixture.schema).toBe("semio.raster.io.bmp-parity.v1");
-      const bytes = rasterCanvasToBmpV3({ width: fixture.width, height: fixture.height, rgba8: Uint8Array.from(fixture.rgba8) });
+      const bytes = rasterCanvasToBmpV3({ width: fixture.width, height: fixture.height, rgba8: base64StandardDecode(fixture.rgba8) });
       expect(bmpBytesToHex(bytes)).toBe(fixture.bmpHex);
       expect(bytes[0]).toBe(0x42);
       expect(bytes[1]).toBe(0x4d);
@@ -37,7 +38,7 @@ describe("raster io — bmp v3 parity", () => {
       const fixture = await load(name);
       const canvas = bmpV3ToRasterCanvas(bmpHexToBytes(fixture.bmpHex));
       expect([canvas.width, canvas.height]).toEqual([fixture.width, fixture.height]);
-      expect(Array.from(canvas.rgba8)).toEqual(fixture.rgba8);
+      expect(canvas.rgba8).toEqual(base64StandardDecode(fixture.rgba8));
     });
 
     test(`${name}: writer ∘ reader is the identity on this canvas`, async () => {
@@ -62,5 +63,5 @@ test("the PNG import fixture decodes to the same RGBA8 pixels in Sharp", async (
     pngImport.width, pngImport.height, pngImport.sourceBitDepth, pngImport.sourceChannels,
   ]);
   expect(metadata.comments).toContainEqual({ keyword: "Description", text: pngImport.caption });
-  expect(Array.from(await image.toColourspace("srgb").ensureAlpha().raw().toBuffer())).toEqual(pngImport.rgba8);
+  expect(new Uint8Array(await image.toColourspace("srgb").ensureAlpha().raw().toBuffer())).toEqual(base64StandardDecode(pngImport.rgba8));
 });

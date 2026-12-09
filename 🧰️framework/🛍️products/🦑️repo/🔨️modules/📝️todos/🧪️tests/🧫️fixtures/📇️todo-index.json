@@ -1,0 +1,175 @@
+{
+  "schema": "semio.repo.todos.index-script/1",
+  "$comment": "📇️ One ordered history over a real folder for the todo index. Each todo is `id|name|description|parent|file:line:column`. `extracted` counts the files a stamp-validated listing re-reads: nothing it already knows, only what moved. A `fresh` step keeps the real modification time of what it writes, which is too recent to trust, so the next listing re-reads it even when time and size equal the recorded ones. A listing prunes a folder whose modification time did not move, so an edit in place that leaves its folder alone is only seen by the daily verification pass; a `fresh` step therefore edits a file inside a folder that is itself too fresh to trust.",
+  "steps": [
+    {
+      "name": "cold",
+      "write": [
+        {
+          "path": "a/main.rs",
+          "content": "fn main() {}\n// TODO Alpha: first\n"
+        },
+        {
+          "path": "a/.todos.md",
+          "content": "- TODO Dir item: from the folder\n- TODO Bare\n"
+        },
+        {
+          "path": "b/c.ts",
+          "content": "// TODO Beta: second\n"
+        },
+        {
+          "path": "b/notes.txt",
+          "content": "// TODO Skipped: wrong extension\n"
+        },
+        {
+          "path": "b/plain.go",
+          "content": "package b\n"
+        },
+        {
+          "path": "node_modules/dep.ts",
+          "content": "// TODO Dependency: never entered\n"
+        },
+        {
+          "path": ".hidden/h.ts",
+          "content": "// TODO Hidden: never entered\n"
+        },
+        {
+          "path": "z.py",
+          "content": "# TODO Zed: last\n"
+        }
+      ],
+      "mode": "cold",
+      "extracted": 5,
+      "todos": [
+        "DIR-ITEM|Dir item|from the folder|a|a/.todos.md:0:0",
+        "BARE|Bare||a|a/.todos.md:0:0",
+        "ALPHA|Alpha|first|a/main.rs|a/main.rs:2:1",
+        "BETA|Beta|second|b/c.ts|b/c.ts:1:1",
+        "ZED|Zed|last|z.py|z.py:1:1"
+      ]
+    },
+    {
+      "name": "warm",
+      "mode": "stamps",
+      "extracted": 0,
+      "todos": [
+        "DIR-ITEM|Dir item|from the folder|a|a/.todos.md:0:0",
+        "BARE|Bare||a|a/.todos.md:0:0",
+        "ALPHA|Alpha|first|a/main.rs|a/main.rs:2:1",
+        "BETA|Beta|second|b/c.ts|b/c.ts:1:1",
+        "ZED|Zed|last|z.py|z.py:1:1"
+      ]
+    },
+    {
+      "name": "edit in place",
+      "write": [
+        {
+          "path": "b/c.ts",
+          "content": "// TODO Beta: second, edited\n"
+        }
+      ],
+      "mode": "stamps",
+      "extracted": 1,
+      "todos": [
+        "DIR-ITEM|Dir item|from the folder|a|a/.todos.md:0:0",
+        "BARE|Bare||a|a/.todos.md:0:0",
+        "ALPHA|Alpha|first|a/main.rs|a/main.rs:2:1",
+        "BETA|Beta|second, edited|b/c.ts|b/c.ts:1:1",
+        "ZED|Zed|last|z.py|z.py:1:1"
+      ]
+    },
+    {
+      "name": "new file and new folder",
+      "write": [
+        {
+          "path": "b/d/deep.js",
+          "content": "// TODO Gamma: deep\n"
+        },
+        {
+          "path": "a/!first.ts",
+          "content": "// TODO Bang: sorts before the markdown name\n"
+        }
+      ],
+      "mode": "stamps",
+      "extracted": 2,
+      "todos": [
+        "DIR-ITEM|Dir item|from the folder|a|a/.todos.md:0:0",
+        "BARE|Bare||a|a/.todos.md:0:0",
+        "BANG|Bang|sorts before the markdown name|a/!first.ts|a/!first.ts:1:1",
+        "ALPHA|Alpha|first|a/main.rs|a/main.rs:2:1",
+        "BETA|Beta|second, edited|b/c.ts|b/c.ts:1:1",
+        "GAMMA|Gamma|deep|b/d/deep.js|b/d/deep.js:1:1",
+        "ZED|Zed|last|z.py|z.py:1:1"
+      ]
+    },
+    {
+      "name": "file loses its todo",
+      "write": [
+        {
+          "path": "a/main.rs",
+          "content": "fn main() {}\n"
+        }
+      ],
+      "mode": "stamps",
+      "extracted": 1,
+      "todos": [
+        "DIR-ITEM|Dir item|from the folder|a|a/.todos.md:0:0",
+        "BARE|Bare||a|a/.todos.md:0:0",
+        "BANG|Bang|sorts before the markdown name|a/!first.ts|a/!first.ts:1:1",
+        "BETA|Beta|second, edited|b/c.ts|b/c.ts:1:1",
+        "GAMMA|Gamma|deep|b/d/deep.js|b/d/deep.js:1:1",
+        "ZED|Zed|last|z.py|z.py:1:1"
+      ]
+    },
+    {
+      "name": "removed file and folder",
+      "remove": [
+        "a/.todos.md",
+        "b/d"
+      ],
+      "mode": "stamps",
+      "extracted": 0,
+      "todos": [
+        "BANG|Bang|sorts before the markdown name|a/!first.ts|a/!first.ts:1:1",
+        "BETA|Beta|second, edited|b/c.ts|b/c.ts:1:1",
+        "ZED|Zed|last|z.py|z.py:1:1"
+      ]
+    },
+    {
+      "name": "fresh file",
+      "write": [
+        {
+          "path": "b/fresh.ts",
+          "content": "// TODO Fresh: version 1\n"
+        }
+      ],
+      "fresh": true,
+      "mode": "stamps",
+      "extracted": 1,
+      "todos": [
+        "BANG|Bang|sorts before the markdown name|a/!first.ts|a/!first.ts:1:1",
+        "BETA|Beta|second, edited|b/c.ts|b/c.ts:1:1",
+        "FRESH|Fresh|version 1|b/fresh.ts|b/fresh.ts:1:1",
+        "ZED|Zed|last|z.py|z.py:1:1"
+      ]
+    },
+    {
+      "name": "same size edit within the clock granularity",
+      "write": [
+        {
+          "path": "b/fresh.ts",
+          "content": "// TODO Fresh: version 2\n"
+        }
+      ],
+      "fresh": true,
+      "mode": "stamps",
+      "extracted": 1,
+      "todos": [
+        "BANG|Bang|sorts before the markdown name|a/!first.ts|a/!first.ts:1:1",
+        "BETA|Beta|second, edited|b/c.ts|b/c.ts:1:1",
+        "FRESH|Fresh|version 2|b/fresh.ts|b/fresh.ts:1:1",
+        "ZED|Zed|last|z.py|z.py:1:1"
+      ]
+    }
+  ]
+}

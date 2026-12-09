@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-plugin-build-driver-stages"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Pure planning of the component build driver stages: the component pass plan over the discovered Cargo workspaces, the snapshot and closure plans, the describe and iterate selections and the trait boundary of the component pass"
+
+[package.metadata.semio]
+role = "library"
+id = "plugin-build-driver-stages"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-plugin-describe-emitter = { path = "../../../../🖨️describe/🛠️emitter/📦️packages/🦀️rust" }
+semio-plugin-describe-stage = { path = "../../../../🖨️describe/🧩️component-stage/📦️packages/🦀️rust" }
+semio-framework-toml-syntax = { path = "../../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { path = "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🦀️rust" }

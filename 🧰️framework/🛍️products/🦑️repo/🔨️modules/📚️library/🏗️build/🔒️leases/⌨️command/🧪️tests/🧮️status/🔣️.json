@@ -77,10 +77,10 @@
   {
    "args": [
     "status",
-    "--lang=de"
+    "--language=de"
    ],
    "outcome": "throw",
-   "message": "Unknown leases option: --lang=de"
+   "message": "Unknown leases option: --language=de"
   },
   {
    "args": [

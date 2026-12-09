@@ -154,6 +154,18 @@
       "en": "[verify] {breaches} raw process spawn breach(es)",
       "de": "[verify] {breaches} Verstoß/Verstöße gegen rohe Prozessstarts"
     },
+    "root-hygiene.unexpected-entry": {
+      "en": "[verify root-hygiene] unexpected entry at the repository root: {name}",
+      "de": "[verify root-hygiene] Unerwarteter Eintrag an der Repository-Wurzel: {name}"
+    },
+    "root-hygiene.breach": {
+      "en": "[verify root-hygiene] {breaches} unexpected entry/entries at the repository root (allowlist: the root-hygiene policy next to the gate)",
+      "de": "[verify root-hygiene] {breaches} unerwartete(r) Eintrag/Einträge an der Repository-Wurzel (Allowlist: die Root-Hygiene-Richtlinie neben dem Gate)"
+    },
+    "root-hygiene.clean": {
+      "en": "[verify root-hygiene] {entries} root entries, all allowed",
+      "de": "[verify root-hygiene] {entries} Wurzel-Einträge, alle erlaubt"
+    },
     "gates.package-export-targets": {
       "en": "[verify] every package.json export target exists (a missing target breaks every importer at load time)…",
       "de": "[verify] jedes Export-Ziel einer package.json existiert (ein fehlendes Ziel bricht jeden Importeur beim Laden)…"
@@ -905,6 +917,34 @@
     "lanes.rust-warnings-clean": {
       "en": "[verify rust-warnings] {target} clean.",
       "de": "[verify rust-warnings] {target} sauber."
+    },
+    "rust-warnings.verify-rust-warnings-target-vectors-rejection-vectors": {
+      "en": "[verify rust-warnings] {count} target vectors, {count2} rejection vectors, {count3} Cargo-verified component crates.",
+      "de": "[verify rust-warnings] {count} Target-Vektoren, {count2} Ablehnungsvektoren, {count3} von Cargo verifizierte Komponenten-Crates."
+    },
+    "rust-warnings.verify-rust-warnings-repository-discovery-differs-from": {
+      "en": "[verify rust-warnings] repository discovery differs from Cargo's shipping package catalog.",
+      "de": "[verify rust-warnings] Repository-Erkennung weicht vom Paketkatalog für die Auslieferung von Cargo ab."
+    },
+    "rust-warnings.verify-rust-warnings-unsupported-target-was-accepted": {
+      "en": "[verify rust-warnings] unsupported target {target} was accepted.",
+      "de": "[verify rust-warnings] nicht unterstütztes Target {target} wurde akzeptiert."
+    },
+    "rust-warnings.verify-rust-warnings-duplicate-package-in": {
+      "en": "[verify rust-warnings] duplicate package in {target}.",
+      "de": "[verify rust-warnings] doppeltes Paket in {target}."
+    },
+    "rust-warnings.verify-rust-warnings-target-arguments-differ-for": {
+      "en": "[verify rust-warnings] target arguments differ for {target}.",
+      "de": "[verify rust-warnings] Target-Argumente weichen für {target} ab."
+    },
+    "rust-warnings.verify-rust-warnings-misses": {
+      "en": "[verify rust-warnings] {target} misses {pkg}.",
+      "de": "[verify rust-warnings] {target} fehlt {pkg}."
+    },
+    "rust-warnings.verify-rust-warnings-cargo-metadata-failed": {
+      "en": "[verify rust-warnings] Cargo metadata failed: {stderr}",
+      "de": "[verify rust-warnings] Cargo-Metadaten fehlgeschlagen: {stderr}"
     }
   }
 }

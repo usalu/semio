@@ -1,0 +1,152 @@
+{
+ "vectors": [
+  {
+   "name": "far above soft",
+   "availableBytes": 40000,
+   "rule": {
+    "softAvailableBytes": 12000,
+    "targetAvailableBytes": 20000
+   },
+   "due": false,
+   "demandBytes": 0
+  },
+  {
+   "name": "exactly soft is not yet due",
+   "availableBytes": 12000,
+   "rule": {
+    "softAvailableBytes": 12000,
+    "targetAvailableBytes": 20000
+   },
+   "due": false,
+   "demandBytes": 0
+  },
+  {
+   "name": "one byte below soft",
+   "availableBytes": 11999,
+   "rule": {
+    "softAvailableBytes": 12000,
+    "targetAvailableBytes": 20000
+   },
+   "due": true,
+   "demandBytes": 8001
+  },
+  {
+   "name": "nothing available",
+   "availableBytes": 0,
+   "rule": {
+    "softAvailableBytes": 12000,
+    "targetAvailableBytes": 20000
+   },
+   "due": true,
+   "demandBytes": 20000
+  },
+  {
+   "name": "between soft and target is not due",
+   "availableBytes": 15000,
+   "rule": {
+    "softAvailableBytes": 12000,
+    "targetAvailableBytes": 20000
+   },
+   "due": false,
+   "demandBytes": 0
+  }
+ ],
+ "followers": [
+  {
+   "name": "room suppresses a recent finished scan",
+   "availableAfterWaitGiB": 8,
+   "stampAgeMilliseconds": 31000,
+   "restored": false,
+   "cancelled": false,
+   "outcome": "cooling",
+   "collections": 0,
+   "releases": 1
+  },
+  {
+   "name": "room cooldown expires at two minutes",
+   "availableAfterWaitGiB": 8,
+   "stampAgeMilliseconds": 120000,
+   "restored": false,
+   "cancelled": false,
+   "outcome": "nothing",
+   "collections": 1,
+   "releases": 1
+  },
+  {
+   "name": "the same stamp is stale after falling below room",
+   "availableAfterWaitGiB": 5,
+   "stampAgeMilliseconds": 31000,
+   "restored": false,
+   "cancelled": false,
+   "outcome": "nothing",
+   "collections": 1,
+   "releases": 1
+  },
+  {
+   "name": "fresh holder stamp",
+   "stampAgeMilliseconds": 0,
+   "restored": false,
+   "cancelled": false,
+   "outcome": "cooling",
+   "collections": 0,
+   "releases": 1
+  },
+  {
+   "name": "one millisecond before expiry",
+   "stampAgeMilliseconds": 29999,
+   "restored": false,
+   "cancelled": false,
+   "outcome": "cooling",
+   "collections": 0,
+   "releases": 1
+  },
+  {
+   "name": "exact expiry",
+   "stampAgeMilliseconds": 30000,
+   "restored": false,
+   "cancelled": false,
+   "outcome": "nothing",
+   "collections": 1,
+   "releases": 1
+  },
+  {
+   "name": "expired",
+   "stampAgeMilliseconds": 30001,
+   "restored": false,
+   "cancelled": false,
+   "outcome": "nothing",
+   "collections": 1,
+   "releases": 1
+  },
+  {
+   "name": "room restored",
+   "stampAgeMilliseconds": 0,
+   "restored": true,
+   "cancelled": false,
+   "outcome": "joined",
+   "collections": 0,
+   "releases": 0
+  },
+  {
+   "name": "cancelled after claim",
+   "stampAgeMilliseconds": 0,
+   "restored": false,
+   "cancelled": true,
+   "outcome": "cancelled",
+   "collections": 0,
+   "releases": 1
+  }
+ ],
+ "kicks": [
+  {
+   "name": "held",
+   "logicalBytes": 0,
+   "kicks": 0
+  },
+  {
+   "name": "removed-host-flat",
+   "logicalBytes": 4096,
+   "kicks": 1
+  }
+ ]
+}

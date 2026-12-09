@@ -8,7 +8,7 @@ import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {classifyModuleReferencesV1} from "./🏗️build/🧮️task-model/🔎️module-references/🟦️.ts";
 import {nxBuildDependencySourceIdentityV1,nxBuildDependencySourceChangesV1,nxBuildDependencySourceRevisionsV1,nxBuildDependencySourceChangesFromV1,nxBuildDependencySourceProbeV1,nxEngineNamedInputV1 as engineNamedInput,nxEngineNativeNamedInputV1 as engineNativeNamedInput} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🔏️implementation/🟨️.mjs";
-import {nxEngineIdentityV1,nxEngineSurfaceV1,nxEngineFamilyV1,nxEnginePolicyV1,nxEngineSpawnOnlyV1} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🟦️.ts";
+import {nxEngineIdentityV1,nxEngineSurfaceV1,nxEngineFamilyV1,nxEnginePolicyV1,nxEngineSpawnOnlyV1,nxEngineGeneratedOutputV1} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🟦️.ts";
 import {openNxEngineReferencesMemoV1} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧊️engine-references/🟨️.mjs";
 import {formatStampProtocolV1} from "./🏗️build/🧷️format-stamps/🟨️.mjs";
 import {implementationPinnedV1,pinnedAuthorityReadV1} from "./🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
@@ -32,13 +32,15 @@ export function nxBuildDependencyImplementationProbeV1(options){return nxBuildDe
 export function nxBuildEngineReferencesV1(source){return classifyModuleReferencesV1(source).map(({kind,specifier})=>({kind,specifier}));}
 
 const engineImportSuffixes=Object.freeze([...formatStampProtocolV1().loadFailure.importMissing.suffixes]);
-/** 📄️ Resolves actual engine modules, retaining directory-index imports and missing-file refusals. A refusal names the importer, the specifier and the resolved path (`importer`, `specifier`, `target`), so a peer's half-landed edit is told from a standing fault by the waiter that reads the text.
+/** 📄️ Resolves actual engine modules, retaining directory-index imports and missing-file refusals. A refusal names the importer, the specifier and the resolved path (`importer`, `specifier`, `target`), so a peer's half-landed edit is told from a standing fault by the waiter that reads the text. Inside a captured immutable implementation a file of its image exists whatever the live tree holds (the code reads the image, so the walk must resolve against it too, never against a mix of image text and live existence).
  * @see ./🏗️build/🧷️format-stamps/🧬️schema/🔣️.json `importMissing` */
 export function nxBuildEngineSourceFileV1(owner,specifier){
  const path=resolve(dirname(owner),specifier);
  let occupied=false;
  for(const suffix of engineImportSuffixes){
-  const candidate=path+suffix,entry=lstatSync(candidate,{throwIfNoEntry:false});
+  const candidate=path+suffix;
+  if(globalThis.__semioCapturedReaderV1?.(candidate)!==undefined)return candidate;
+  const entry=lstatSync(candidate,{throwIfNoEntry:false});
   if(entry?.isFile())return candidate;
   if(entry)occupied=true;
  }
@@ -72,13 +74,13 @@ export function nxBuildEngineClosureV1(policy=nxEnginePolicyV1()){
  engineClosureMemoV1.set(key,{value,stamps});return{files:[...value.files],packages:[...value.packages]};
 }
 function computeNxBuildEngineClosureV1(policy,stamp){return nxBuildEngineClosureOfV1({root:fileURLToPath(new URL("../../../../../",import.meta.url)),entries:[import.meta.url,...["./📦️packages/🟦️typescript/📋️executors.json","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🏃️execution/🟨️.mjs","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/📜️script.ts","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧬️schema/🔣️command.json","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🟨️.mjs"].map(path=>new URL(path,import.meta.url).href)],policy,stamp});}
-/** 🕸️ Walks the module closure of `entries` (file URLs or paths) below `root` through the one resolution law of {@link nxBuildEngineSourceFileV1}: relative modules, `import("…")` and type imports, JSON files and workspace packages; a missing relative import throws the refusal naming importer, specifier and target. The closure of the private executor and the early import gate of an invocation both walk through here.
+/** 🕸️ Walks the module closure of `entries` (file URLs or paths) below `root` through the one resolution law of {@link nxBuildEngineSourceFileV1}: relative modules, `import("…")` and type imports, JSON files and workspace packages; a missing relative import throws the refusal naming importer, specifier and target, unless it lies below a folder of generated task outputs (`nxEngineGeneratedOutputV1`): a fresh checkout reads the graph that builds them. The closure of the private executor and the early import gate of an invocation both walk through here.
  * @see ./⚡️caching/🚧️import-gate/🟦️.ts */
 export function nxBuildEngineClosureOfV1({root,entries,policy=nxEnginePolicyV1(),stamp=()=>undefined,memoDirectory}){
   const pending=[...entries],files=new Set(),packages=new Set(["nx","typescript"]),memo=openNxEngineReferencesMemoV1(root,memoDirectory);
   const admit=(owner,specifier)=>{
    if(specifier.startsWith(".")){
-    const candidate=nxBuildEngineSourceFileV1(owner,specifier);if(relative(root,candidate).startsWith(".."))throw Error("Private Nx engine source outside workspace");pending.push(candidate);
+    let candidate;try{candidate=nxBuildEngineSourceFileV1(owner,specifier);}catch(error){if(error.name==="PrivateEngineImportMissingError"&&nxEngineGeneratedOutputV1(relative(root,error.target).replaceAll("\\","/"),policy))return;throw error;}if(relative(root,candidate).startsWith(".."))throw Error("Private Nx engine source outside workspace");pending.push(candidate);
    }else if(!specifier.includes(":")&&!isRuntimeBuiltinSpecifierV1(specifier)){const workspaceFile=nxBuildEngineWorkspacePackageFileV1(root,specifier);if(workspaceFile)pending.push(workspaceFile);else{const name=specifier.startsWith("@")?specifier.split("/").slice(0,2).join("/"):specifier.split("/")[0];if(!name)throw Error(`Private Nx engine import names no package: ${JSON.stringify(specifier)} from ${owner}`);packages.add(name);}}
   };
   while(pending.length){
@@ -193,7 +195,7 @@ export function projectBuildDependenciesForNxV1(graph,context){
 export async function createDependencies(_options,context){const identity=nxBuildDependencyImplementationV1();if(process.env.SEMIO_NX_IMPLEMENTATION_IDENTITY!==identity)throw Error("Original private Nx dependency implementation differs");return graphPublication(context.workspaceRoot,process.env,async({graph})=>{const result=projectBuildDependenciesForNxV1(graph,context);nxBuildDependencyImplementationV1();return result;});}
 
 /** 🌐️ Projects inert portable graph/owner/digest DATA without claiming retained snapshot custody. */
-export function projectBuildDependencyAuthorityV1(workspaceRoot,graph,digest,owners,identity){for(const[name,root]of owners)if(graph.projects[name]&&graph.projects[name].root!==root)throw Error(`Build project authority differs: ${name}`);return createHash("sha256").update(JSON.stringify([resolve(workspaceRoot),digest,owners,identity])).digest("hex");}
+export function projectBuildDependencyAuthorityV1(workspaceRoot,graph,digest,owners,identity){for(const[name,root]of owners)if(graph.projects[name]&&graph.projects[name].root!==root)throw refuseBuildV1("invalid","build.build-project-authority-differs",{name:String(name)});return createHash("sha256").update(JSON.stringify([resolve(workspaceRoot),digest,owners,identity])).digest("hex");}
 
 /** 🧬️ Binds dependency reuse to the exact published portable project and edge authority. */
 export function dependencyResolutionAuthority(workspaceRoot,projects){

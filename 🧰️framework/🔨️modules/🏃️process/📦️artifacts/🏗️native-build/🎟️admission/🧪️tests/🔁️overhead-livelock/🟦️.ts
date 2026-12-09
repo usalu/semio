@@ -2,6 +2,7 @@
  * @see ../../🟦️.ts (`startAdmissionBrokerV1`) */
 import {expect,test} from "bun:test";
 import {createConnection} from "node:net";
+import {Database} from "bun:sqlite";
 import {startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type GrantGrowthPortV1,type GrowthHostV1,type UnitObservationV1} from "../../🟦️.ts";
 import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import corpus from "./🔣️.json";
@@ -40,4 +41,43 @@ for(const row of corpus.cases)test(`a unit that fits the grant but not the budge
   expect(answer,row.name).toMatchObject({op:"verdict",admitted:true});
   expect(Date.now()-started,row.name).toBeLessThan(2000);
  }finally{clearInterval(keep);blocker.socket.destroy();first.socket.destroy();second.socket.destroy();await broker.close();}
+});
+
+
+test("the only compiler that has just grown can account for driver overhead on the next tick", async () => {
+ const row = corpus.earlyGrowth, asks: number[] = [];
+ const growth: GrantGrowthPortV1 = {
+  local: () => local,
+  fleet: () => [],
+  acquire: async ({extraMegabytes}) => {
+   asks.push(extraMegabytes);
+   return {granted: true, megabytes: extraMegabytes, release: () => undefined};
+  },
+ };
+ const broker = await startAdmissionBrokerV1({
+  physicalBytes: 16 * 1024 * MiB,
+  history: history({first: row.peakMiB}),
+  parentMemoryAllowanceBytes: row.grantMiB * MiB,
+  growth, now: () => 10_000, available: () => undefined, warden: () => "calm", cancels: () => [],
+  waits: {progressMilliseconds: row.progressMilliseconds, publishMilliseconds: 10},
+ });
+ broker.registerPass(pass);
+ broker.observe({nonRustcBytes: row.overheadMiB * MiB, swapOutBytesPerSecond: null});
+ const client = connect(broker.endpoint, unit("first"));
+ const db = new Database(":memory:");
+ try {
+  const started = Date.now();
+  while (!client.replies.some(reply => reply.admitted === true) && Date.now() - started < 900) {
+   await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  expect(client.replies.some(reply => reply.admitted === true)).toBe(true);
+  expect(asks).toHaveLength(2);
+  const ceiling = row.grantMiB + asks[0]!;
+  const oracle = db.query("SELECT (?1 + ?2) - ?1 AS gap").get(ceiling, row.overheadMiB) as {gap: number};
+  expect(asks[1]).toBe(oracle.gap);
+ } finally {
+  db.close();
+  client.socket.destroy();
+  await broker.close();
+ }
 });

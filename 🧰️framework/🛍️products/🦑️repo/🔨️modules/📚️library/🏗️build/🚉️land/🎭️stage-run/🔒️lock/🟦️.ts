@@ -1,13 +1,12 @@
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
-import {dirname,join,posix,relative,sep} from "node:path";
-import {runtimeParseTomlV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
-import {cargoLockManifestsV1} from "../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts";
-import {cargoLockMemberManifestsV1} from "../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/members.ts";
+import {dirname,join,posix} from "node:path";
+import {stageLockWorkspacesV1} from "./🫧️owners/🟦️.ts";
 import limitsPolicy from "../../../🚧️limits/🔣️.json" with {type:"json"};
 import {asynchronousLimitsInventoryV1} from "../../../🚧️limits/📁️inventory/🟦️.ts";
 import {limitsAllRootsV1} from "../../../🚧️limits/🟦️.ts";
 import {lockCheckV1} from "../../../🚧️limits/🔒️lock/🟦️.ts";
 import {landCheckoutV1,landChangesetV1,landDeleteV1,landHashV1,readLandStageV1} from "../../🟦️.ts";
+import {landLiveBytesV1} from "../../📖️live-read/🟦️.ts";
 import {withStageOverlayV1,type StageRunRequestV1,type StageRunResultV1} from "../🟦️.ts";
 import {stageCargoEnvironmentV1,stageCargoIngressV1,STAGE_CARGO_PROTOCOL_V1,type StageCargoPortsV1} from "../🦀️cargo/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -21,36 +20,8 @@ export type StageLockPortsV1=StageCargoPortsV1;
 /** 🧶️ The workspaces a set of staged manifests touches: those whose lock is regenerated and those whose lock goes away with the workspace. */
 export type StageLockPlanV1=Readonly<{regenerate:readonly string[];remove:readonly string[];total:number}>;
 
-type Table=Record<string,any>;
 const rule=STAGE_LOCK_PROTOCOL_V1;
-const read=(root:string,path:string):Table|undefined=>{try{return runtimeParseTomlV1(readFileSync(join(root,path),"utf8")) as Table;}catch{return undefined;}};
 const isManifest=(path:string):boolean=>posix.basename(path)===rule.manifest;
-const relativeV=(root:string,path:string):string=>relative(root,path).split(sep).join("/");
-
-/** 🪡️ The manifests of the members of one workspace (a lone package is its own member), as checkout-relative paths of the manifests that exist; `*` globs and `exclude` as Cargo reads them.
- * @see https://doc.rust-lang.org/cargo/reference/workspaces.html */
-export function stageLockMembersV1(root:string,directory:string,manifest:Table,inventory?:readonly string[]):readonly string[]{
- const space=manifest.workspace as Table|undefined,own=posix.join(directory,rule.manifest);
- if(space===undefined)return [own];
- const members=cargoLockMemberManifestsV1(root,directory,space,inventory);
- return manifest.package===undefined?members:[...new Set([own,...members])].sort();
-}
-
-/** 🫧️ The workspaces of one tree and the manifests that decide each lock: every workspace root, every lone package with a lock, and every `extra` manifest that no root owns; the inputs are the members, their path dependencies, the owning roots and the Cargo configuration.
- * @see ../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts the input closure of one lock */
-export function stageLockWorkspacesV1(root:string,manifests:readonly string[],extra:readonly string[]=[]):ReadonlyMap<string,Readonly<{members:readonly string[];inputs:ReadonlySet<string>}>>{
- const found=new Map<string,readonly string[]>(),owned=new Set<string>(),parsed=new Map<string,Table|undefined>();
- for(const path of manifests){
-  const manifest=read(root,path);parsed.set(path,manifest);
-  if(manifest?.workspace!==undefined){const members=stageLockMembersV1(root,posix.dirname(path),manifest,manifests);found.set(posix.dirname(path),members);for(const member of members)owned.add(member);}
- }
- for(const path of manifests){
-  const directory=posix.dirname(path);
-  if(found.has(directory)||parsed.get(path)===undefined)continue;
-  if(existsSync(join(root,directory,rule.lock))||(extra.includes(path)&&!owned.has(path)))found.set(directory,[path]);
- }
- return new Map([...found].sort(([left],[right])=>left<right?-1:1).map(([directory,members])=>[directory,{members,inputs:new Set(cargoLockManifestsV1(join(root,directory),members.map(path=>join(root,path))).map(path=>relativeV(root,path)).filter(path=>!path.startsWith("..")))}]));
-}
 
 /** 🧷️ Names the workspaces a stage affects: those of the overlay whose inputs hold a changed manifest and, for deleted manifests, those of the live tree that held one (a workspace whose manifest is gone loses its lock). */
 export function stageLockPlanV1(overlay:ReadonlyMap<string,Readonly<{inputs:ReadonlySet<string>}>>,live:ReadonlyMap<string,Readonly<{inputs:ReadonlySet<string>}>>,changed:readonly string[],deleted:readonly string[],exists:(path:string)=>boolean):StageLockPlanV1{
@@ -88,7 +59,7 @@ export async function stageLockV1(request:StageRunRequestV1,ports:StageLockPorts
    notice(text("progress.lock",{index:index+1,count:plan.regenerate.length,workspace}));
    const manifest=posix.join(workspace,rule.manifest);
    let outcome:Awaited<ReturnType<typeof stageCargoIngressV1>>;
-   try{outcome=await run({overlay,store,configuration,arguments:rule.arguments.map(argument=>argument.replace("{manifest}",manifest)),environment,...request.signal?{signal:request.signal}:{}});}
+   try{outcome=await run({root:request.root,overlay,store,configuration,arguments:rule.arguments.map(argument=>argument.replace("{manifest}",manifest)),environment,...request.signal?{signal:request.signal}:{}});}
    catch(error){if(request.signal?.aborted)return answer(overlay,"cancelled",lines);throw error;}
    if(outcome.status!==0)return answer(overlay,"failed",[...lines,text("lock.failed",{workspace,status:outcome.status??"-",detail:tail(outcome.output)})]);
   }
@@ -96,7 +67,7 @@ export async function stageLockV1(request:StageRunRequestV1,ports:StageLockPorts
   if(unresolved.length)return answer(overlay,"failed",unresolved.map(finding=>text("lock.unresolved",{file:finding.file,item:finding.item,code:finding.code})));
   const directory=request.directory,staged=new Set(readLandStageV1(directory).deletes);
   for(const workspace of plan.regenerate){
-   const path=posix.join(workspace,rule.lock),bytes=readFileSync(join(overlay,path)),held=existsSync(join(request.root,path))?readFileSync(join(request.root,path)):undefined;
+   const path=posix.join(workspace,rule.lock),bytes=readFileSync(join(overlay,path)),held=existsSync(join(request.root,path))?landLiveBytesV1(join(request.root,path)):undefined;
    if(held!==undefined&&landHashV1(held)===landHashV1(bytes)&&!existsSync(join(directory,"tree",path))){lines.push(text("lock.current",{path}));continue;}
    landCheckoutV1(request.root,directory,[path],{lane:"",title:""},request.root);atomic(join(directory,"tree",path),bytes);lines.push(text("lock.staged",{path}));
   }

@@ -46,7 +46,7 @@ pub struct Puzzle3dDiff {
 
 //#region 🔖️Patches
 /// 🔑️ The identity of one kind-compatibility row: the pair of kinds it links.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct Puzzle3dKindCompatibilityKey {
     pub source: String,

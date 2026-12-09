@@ -65,6 +65,11 @@
       "code": "history.checkout-unchanged",
       "en": "The document already shows this checkpoint — there is nothing to check out.",
       "de": "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken."
+    },
+    {
+      "code": "history.nothing-to-commit",
+      "en": "There is nothing to commit — make an edit first.",
+      "de": "Es gibt nichts festzuschreiben — zuerst etwas ändern."
     }
   ]
 }

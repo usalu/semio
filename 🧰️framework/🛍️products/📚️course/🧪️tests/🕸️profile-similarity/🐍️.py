@@ -14,7 +14,7 @@ such an item earns 0 and carries no assigned category, and the score stays the m
 item — recomputed with ``numpy.mean``.
 
 @see https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.pdist.html
-@see ../../🧫️fixtures/🕸️profile-similarity/🔣️.json
+@see ../🧫️fixtures/🕸️profile-similarity/🔣️.json
 """
 
 # region 🔖️Imports

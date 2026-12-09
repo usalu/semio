@@ -88,11 +88,29 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &con
 /// 📐️ [`render`] with the records of the authoring overlay (storey top handles, the gesture preview) painted last, over everything.
 #[allow(clippy::too_many_arguments)]
 pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    render_over_requested(snapshot, inference, config, selection, utility, revision, labels, locale, overlay, None)
+}
+
+/// 🚚️ Renders the complete section through the requesting window's bounded scene resources.
+#[allow(clippy::too_many_arguments)]
+pub fn render_over_with_resources(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue], requests: &semio_plugin::WindowResourceRequests<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    render_over_requested(snapshot, inference, config, selection, utility, revision, labels, locale, overlay, Some(requests))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_over_requested(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue], requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let drawing = active_view(snapshot, config).and_then(|view| inference.view_linework.get(&view));
     let framing = drawing.filter(|_| !config.framed).and_then(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds(&drawing.lines)).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 });
     let mut records = records(drawing, selection, utility, labels);
     records.extend(overlay.iter().cloned());
-    canvas_surface(SURFACE_ID, config.viewport, framing, &records, semio_plugin::surface_name(locale, "Section", "Schnitt"))
+    let name = semio_plugin::surface_name(locale, "Section", "Schnitt");
+    match requests {
+        Some(requests) => {
+            let scene = semio_plugin::Canvas2dScene { framing, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: semio_framework_pack_json::to_json_string(&records), snapshot: None, tool_run_trace: None, lanes: Vec::new() };
+            semio_plugin::scene_surface_with_resources(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, name, None, requests)
+        }
+        None => canvas_surface(SURFACE_ID, config.viewport, framing, &records, name),
+    }
 }
 //#endregion 🔖️Render
 

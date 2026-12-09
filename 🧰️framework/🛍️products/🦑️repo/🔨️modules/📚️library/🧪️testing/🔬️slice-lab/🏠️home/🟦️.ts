@@ -6,7 +6,9 @@ import {pinnedRustToolchainV1} from "../../../../../../../🔨️modules/🏃️
 import {rustupHostTripleV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🦀️rustup/🖥️host/🟦️.ts";
 import {linuxHostLibcV1} from "../../../🎛️commands/🔧️setup/🐧️libc/🟦️.ts";
 import type {ReadyStageV1} from "../../../🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts";
+import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseTestingV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🏠️ The authored home protocol of a lab machine. @see ./🧬️schema/🔣️.json */
 export const SLICE_LAB_HOME_V1=schema.definitions.Policy.const;
@@ -72,7 +74,7 @@ export function sliceLabHomeEnvironmentV1(base:Readonly<Record<string,string|und
 
 /** 🕳️ The names of the environment variables with a path of the live account (below `live` but outside the checkout) or of the live state of the checkout (`.cache`, `.nx`): paths a machine must not be given; `allowed` names are skipped. */
 export function sliceLabLeaksV1(env:Readonly<Record<string,string|undefined>>,live:string,root:string,allowed:readonly string[]=[]):readonly string[]{
- const state=[join(root,".cache"),join(root,".nx")];
+ const state=[machinePathV1(root,".cache"),machinePathV1(root,".nx")];
  return Object.entries(env).filter(([name,value])=>value!==undefined&&!allowed.includes(name)&&value.split(delimiter).some(part=>state.some(path=>under(part,path))||under(part,live)&&!under(part,root))).map(([name])=>name).sort();
 }
 
@@ -103,13 +105,13 @@ export function sliceLabCloneV1(source:string,target:string):SliceLabCloneRowV1{
  if(process.platform==="darwin"){try{if(clonefileV1()(source,target)===0)return done("clonefile");}catch{}}
  if(process.platform==="linux"){const run=spawnSync("cp",["-a","--reflink=auto",source,target]);if(run.status===0)return done("reflink");}
  const run=spawnSync("cp",["-R",source,target],{encoding:"utf8"});
- if(run.status!==0)throw Error(`seed copy failed / Saat nicht kopiert: ${source}: ${run.stderr}`);
+ if(run.status!==0)throw refuseTestingV1("failed","slice-lab.seed-copy-failed",{source:String(source),stderr:String(run.stderr)});
  return done("copy");
 }
 
 /** 🌱️ The pinned Go toolchain the launcher installer looks for in `<go home>/v<version>`: the copy the live checkout holds in its tools partition (`.cache/b/t/m/native/go/<version>/<platform>-<arch>-<digest>`), one seed per version found (another volume, so a real copy). */
 export function sliceLabPinnedGoSeedsV1(checkout:string,home:string):readonly SliceLabSeedV1[]{
- const base=join(checkout,".cache","b","t","m","native","go");
+ const base=machinePathV1(checkout,".cache","b","t","m","native","go");
  try{return readdirSync(base).sort().flatMap(version=>readdirSync(join(base,version)).sort().slice(0,1).map(name=>({id:"go-pinned",source:join(base,version,name),target:join(home,".local","share","semio","go",`v${version}`),kind:"tree"})));}catch{return[];}
 }
 
@@ -147,7 +149,7 @@ export function sliceLabLiveSnapshotV1(account:string,checkout:string):Readonly<
  for(const name of H.liveWatch)walk(join(account,...name.split("/")),2,rows);
  for(const path of H.temporaryWatch)walk(path,2,rows);
  for(const name of H.liveStateWatch){
-  const path=name===""?join(checkout,".cache"):join(checkout,".cache",...name.split("/")),listed:Record<string,string>={};
+  const path=name===""?machinePathV1(checkout,".cache"):machinePathV1(checkout,".cache",...name.split("/")),listed:Record<string,string>={};
   walk(path,1,listed,["scratch","test-admission","test-sandbox"]);Object.assign(rows,listed);
  }
  return rows;
@@ -241,7 +243,7 @@ export function sliceLabWarmV1(input:Readonly<{state:string;source:string;stage:
 /** 🥘️ Builds the warm directory a lab reads (`<out>/<partition>/<path>` for every item of the table) from the live checkout's partitions, read only: the one slow copy (the dependency cache is several gigabytes in another disk image), done once and then used by every run. An item that is already in `out` is kept. */
 export function sliceLabWarmBuildV1(live:string,out:string):readonly SliceLabWarmRowV1[]{
  return H.warm.flatMap(row=>row.items.map(item=>{
-  const source=join(live,".cache","b",row.partition,"m",...item.path.split("/")),target=join(out,row.partition,...item.path.split("/")),started=performance.now(),made=(ok:boolean,method:string,megabytes=0)=>({stage:row.stage,id:item.id,ok,method,seconds:round((performance.now()-started)/1000),megabytes});
+  const source=machinePathV1(live,".cache","b",row.partition,"m",...item.path.split("/")),target=join(out,row.partition,...item.path.split("/")),started=performance.now(),made=(ok:boolean,method:string,megabytes=0)=>({stage:row.stage,id:item.id,ok,method,seconds:round((performance.now()-started)/1000),megabytes});
   if(!existsSync(source))return made(true,"skipped: no-source");
   if(existsSync(target))return made(true,"present");
   return copyEntriesV1(source,target)?made(true,"copy",megabytesOfV1(target)):made(false,"skipped: copy-failed");
@@ -260,8 +262,8 @@ export function sliceLabStageEnvironmentV1(stage:string,base:Readonly<Record<str
 export function sliceLabLauncherBuildV1(root:string,home:string,go?:string):Readonly<{ok:true;seconds:number;reason:"built"}>{
  const started=performance.now();
  const module=join(root,"🧰️framework","🛍️products","🦑️repo","🔨️modules","🚀️launcher","📦️packages","🐹️go"),compiler=go??join(home,".local","go","bin","go"),target=join(home,".local","share","semio","launcher","bin","repo");
- if(!existsSync(compiler))throw Error(`Missing launcher compiler / Launcher-Compiler fehlt: ${compiler}`);
- if(!existsSync(join(module,"🐹️.go")))throw Error(`Missing launcher source / Launcher-Quelltext fehlt: ${module}`);
+ if(!existsSync(compiler))throw refuseTestingV1("failed","slice-lab.missing-launcher-compiler",{compiler:String(compiler)});
+ if(!existsSync(join(module,"🐹️.go")))throw refuseTestingV1("failed","slice-lab.missing-launcher-source",{module:String(module)});
  mkdirSync(home,{recursive:true});
  const work=mkdtempSync(join(home,"lb-")),temporary=join(work,"tmp");
  try{
@@ -273,10 +275,10 @@ export function sliceLabLauncherBuildV1(root:string,home:string,go?:string):Read
    index++;copyFileSync(source,join(work,`s${index}.go`));
   }
   const build=spawnSync(compiler,["build","-trimpath","-ldflags","-s -w","-o",join(work,"repo"),"./cmd"],{windowsHide:true,cwd:work,encoding:"utf8",env:{PATH:"/usr/bin:/bin",HOME:home,GOWORK:"off",GOTOOLCHAIN:"local",GOPROXY:"off",CGO_ENABLED:"0",TMPDIR:temporary,TEMP:temporary,TMP:temporary,GOCACHE:join(work,"gocache"),GOPATH:join(work,"gopath")}});
-  if(build.status!==0)throw Error(`Launcher build failed / Launcher-Bau fehlgeschlagen: ${build.error?.message??String(build.stderr).trim().slice(0,512)}`);
+  if(build.status!==0)throw refuseTestingV1("failed","slice-lab.launcher-build-failed",{String:String(build.error?.message??String(build.stderr).trim().slice(0,512))});
   if(process.platform==="darwin"){
    const signing=spawnSync("codesign",["-s","-","--identifier","tech.semio.repo","--force",join(work,"repo")],{encoding:"utf8"});
-   if(signing.status!==0)throw Error(`Launcher signing failed / Launcher-Signierung fehlgeschlagen: ${signing.error?.message??String(signing.stderr).trim().slice(0,512)}`);
+   if(signing.status!==0)throw refuseTestingV1("failed","slice-lab.launcher-signing-failed",{String:String(signing.error?.message??String(signing.stderr).trim().slice(0,512))});
   }
   mkdirSync(dirname(target),{recursive:true});chmodSync(join(work,"repo"),0o755);renameSync(join(work,"repo"),target);
   return {ok:true,seconds:round((performance.now()-started)/1000),reason:"built"};
@@ -285,12 +287,12 @@ export function sliceLabLauncherBuildV1(root:string,home:string,go?:string):Read
 
 /** 🪜️ The plan of a worker, stage by stage as the readiness loop runs it (`native`, `repo-mcp`, `dependencies` exactly as declared), with the `tools` stage prepared for the tools of the slice only and the `workspace` stage replaced by the slice's read. */
 export function sliceLabAllStagesV1(real:readonly ReadyStageV1[],workspace:ReadyStageV1,tools:readonly string[]|"all"):readonly ReadyStageV1[]{
- if(!real.some(stage=>stage.name==="workspace"))throw Error("The plan of a worker names a workspace stage / Der Plan eines Workers nennt eine workspace-Stufe");
+ if(!real.some(stage=>stage.name==="workspace"))throw refuseTestingV1("failed","slice-lab.the-plan-of-a-worker-names-a");
  return Object.freeze(real.map(stage=>stage.name==="workspace"?workspace:stage.name==="tools"?{...stage,arguments:["tools","setup",...tools==="all"?["all"]:["toolchains",...tools]]}:stage));
 }
 
 /** ⏭️ Replaces the named stages of a plan by `repo --help` (a stage the machine cannot pass for a reason of its own, recorded as a wall, so the later stages can still be measured); an unknown name is a refusal. */
 export function sliceLabSkipStagesV1(stages:readonly ReadyStageV1[],names:readonly string[]|undefined):readonly ReadyStageV1[]{
- for(const name of names??[])if(!stages.some(stage=>stage.name===name))throw Error(`unknown stage ${name}; stages: ${stages.map(stage=>stage.name).join(", ")} / unbekannte Stufe ${name}`);
+ for(const name of names??[])if(!stages.some(stage=>stage.name===name))throw refuseTestingV1("invalid","slice-lab.unknown-stage-stages",{name:String(name),stages:stages.map(stage=>stage.name).join(", ")});
  return Object.freeze(stages.map(stage=>(names??[]).includes(stage.name)?{...stage,kind:"repo" as const,arguments:["--help"],timeoutMilliseconds:120000,inputs:[],bootstrapInput:false}:stage));
 }

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "description": "Documents of `owners` projects, each `chunks` arrays of `valuesPerChunk` numbers, as `{projects:{...}}`; `verdict` is `holds` or `values`.",
+  "cases": [
+    {
+      "name": "a small slice holds",
+      "owners": 10,
+      "verdict": "holds",
+      "chunks": 1,
+      "valuesPerChunk": 100
+    },
+    {
+      "name": "a slice of 1639 owners of 800 values each, above the fixed floor, holds",
+      "owners": 1639,
+      "verdict": "holds",
+      "chunks": 1,
+      "valuesPerChunk": 800
+    },
+    {
+      "name": "two owners above the floor are refused: the capacity grows with owners, not with a single owner",
+      "owners": 2,
+      "verdict": "values",
+      "chunks": 20,
+      "valuesPerChunk": 30000
+    },
+    {
+      "name": "an empty slice holds",
+      "owners": 0,
+      "verdict": "holds",
+      "chunks": 1,
+      "valuesPerChunk": 0
+    }
+  ]
+}

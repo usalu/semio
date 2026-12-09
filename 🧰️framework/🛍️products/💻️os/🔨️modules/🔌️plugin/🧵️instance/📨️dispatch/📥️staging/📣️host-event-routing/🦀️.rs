@@ -34,6 +34,8 @@ impl<K:Copy+PartialEq> Lease<K>{
  }
  /// 🔓️ Drops every holder and waiter.
  pub fn clear(&mut self){*self=Self::default()}
+ /// 🧭️ Names why `key` does not hold the lease yet, for the silent-gate trace of a parked command.
+ pub fn wait_reason(&self,key:K,pending:bool)->&'static str{if self.holds(key){"lease-held"}else if self.holder.is_some(){if self.queued(key){"lease-other-holder-queued"}else{"lease-other-holder"}}else if pending{"lease-source-pending"}else if self.waiters[0].is_some_and(|head|head!=key){"lease-behind-queue-head"}else{"lease-unpaid"}}
  /// 🎟️ True once this key holds the lease. A free lease is granted to the head of the queue only; every other key queues once. A grant or a queueing is committed only when `pay` affords it, and the granting turn itself answers false.
  pub fn arbitrate<E>(&mut self,key:K,pending:bool,pay:impl FnOnce()->Result<bool,E>)->Result<bool,E>{
   if self.holds(key){self.armed=false;return Ok(true)}
@@ -82,8 +84,8 @@ impl<A: ArtifactApp> HostEventRoutingCtx<'_, A> {
  /// 🔓️ Releases the command scope held or awaited by this lane; a lane calls it on every completion, error and close.
  pub fn release_original_command_scope(&mut self,cx:&semio_framework_job::StepContext<'_>)->bool{self.original_command_scope.release(cx)}
  pub fn capture_original_host_event_route(&mut self,meta:Option<&ActionMeta>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-  if !self.claim_original_command_scope(cx)?{return Ok(false)}
-  if self.host_events.routes.delivering{return Ok(true)}let Some(meta)=meta.filter(|meta|meta.view_state.is_some())else{return Ok(true)};if self.tools.live_runtime_instance_id!=Some(meta.instance_id)||meta.actor.as_str()!=self.stores.store.local_actor_id().0.as_str(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"host event routing requires its actual mounted actor and instance").into())}self.host_events.routes.capture(meta,cx)
+  if !self.claim_original_command_scope(cx)?{let reason=match CommandLease::key(cx){Some(key)=>self.original_command_scope.wait_reason(key,self.shared_pending),None=>"lease-decoder-unbound"};if reason!="lease-source-pending"{cx.note_silent_gate(reason,None)}return Ok(false)}
+  if self.host_events.routes.delivering{return Ok(true)}let Some(meta)=meta.filter(|meta|meta.view_state.is_some())else{return Ok(true)};if self.tools.live_runtime_instance_id!=Some(meta.instance_id)||meta.actor.as_str()!=self.stores.store.local_actor_id().0.as_str(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"host event routing requires its actual mounted actor and instance").into())}let captured=self.host_events.routes.capture(meta,cx)?;if !captured{cx.note_silent_gate("host-route#capture-pending",None)}Ok(captured)
  }
 }
 

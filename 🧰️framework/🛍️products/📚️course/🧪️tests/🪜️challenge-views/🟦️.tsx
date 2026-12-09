@@ -14,7 +14,7 @@
  * results name is worked out independently of the core (square root of the spread's ratio, at most 1000) and cut down to two digits
  * by plain arithmetic; accessible descriptions are computed by `dom-accessibility-api`.
  *
- * @see ../../🧫️fixtures/🃏️sheet-assembly/🔣️.json — `icons-1` at every challenge
+ * @see ../🧫️fixtures/🃏️sheet-assembly/🔣️.json — `icons-1` at every challenge
  * @see ../../🎯️targets/⚛️react/🔨️modules/▶️run/🟦️.tsx — the clock
  * @see ../💬️challenge-hint-views/🟦️.tsx — the hints, in English and German
  * @see ../⏱️challenge-clock-views/🟦️.tsx — the clock of a timed task

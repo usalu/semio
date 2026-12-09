@@ -103,7 +103,7 @@
     ],
     "following": [
       "",
-      "--lang=de"
+      "--language=de"
     ],
     "windowsWords": [
       97,
@@ -116,7 +116,7 @@
       "name": "tested Cargo route",
       "kind": "build",
       "args": [
-        "--lang=en",
+        "--language=en",
         "test-file",
         "--json",
         "--",

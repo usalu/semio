@@ -1,0 +1,606 @@
+{
+  "version": 1,
+  "id": "dev",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "birth.original-authored-hub-build-mode-changed": {
+      "en": "Original authored Hub build mode changed",
+      "de": "Originaler verfasster Hub-Build-Modus geändert"
+    },
+    "birth.hub-profile-disagrees-with-the-requested-build": {
+      "en": "Hub profile disagrees with the requested build mode",
+      "de": "Hub-Profil widerspricht dem angeforderten Build-Modus"
+    },
+    "birth.playground-profile-disagrees-with-the-requested-build": {
+      "en": "Playground profile disagrees with the requested build mode",
+      "de": "Playground-Profil widerspricht dem angeforderten Build-Modus"
+    },
+    "birth.same-original-native-gateway-resources-required": {
+      "en": "Same original native gateway resources required",
+      "de": "Dieselben originalen nativen Gateway-Ressourcen erforderlich"
+    },
+    "birth.catalog-target-requires-one-declared-build-target": {
+      "en": "--catalog-target requires one declared build target",
+      "de": "--catalog-target erfordert genau ein deklariertes Build-Target"
+    },
+    "playground.workspace-playground-catalog-required": {
+      "en": "Workspace playground catalog required",
+      "de": "Arbeitsbereichs-Playground-Katalog erforderlich"
+    },
+    "playground.retained-playground-catalog-required": {
+      "en": "Retained playground catalog required",
+      "de": "Beibehaltener Playground-Katalog erforderlich"
+    },
+    "playground.prepared-playground-child-failed": {
+      "en": "Prepared playground child failed: {String}",
+      "de": "Vorbereiteter Playground-Kindprozess fehlgeschlagen: {String}"
+    },
+    "playground.wgpu-prepared-source": {
+      "en": "WGPU prepared source: {detail}",
+      "de": "Vorbereitete WGPU-Source: {detail}"
+    },
+    "playground.exact-prepared-wgpu-renderer-output-roster-required": {
+      "en": "Exact prepared WGPU renderer output roster required",
+      "de": "Exakte Liste der vorbereiteten WGPU-Renderer-Ausgaben erforderlich"
+    },
+    "playground.complete-sourcing-boot-driver-required": {
+      "en": "Complete Sourcing boot driver required",
+      "de": "Vollständiger Sourcing-Boot-Treiber erforderlich"
+    },
+    "playground.exact-prepared-renderer-request-required": {
+      "en": "Exact prepared renderer request required",
+      "de": "Exakte vorbereitete Renderer-Anfrage erforderlich"
+    },
+    "playground.exact-original-browser-playground-source-cut-request": {
+      "en": "Exact original browser playground source cut request required",
+      "de": "Exakte originale Anfrage für den Source-Schnitt des Browser-Playgrounds erforderlich"
+    },
+    "playground.exact-captured-sourcing-boot-closure-required": {
+      "en": "Exact captured Sourcing boot closure required",
+      "de": "Exakter erfasster Sourcing-Boot-Abschluss erforderlich"
+    },
+    "playground.actual-source-cut-listener-required": {
+      "en": "Actual source-cut listener required",
+      "de": "Tatsächlicher Source-Cut-Listener erforderlich"
+    },
+    "playground.exact-original-playground-source-cut-request-required": {
+      "en": "Exact original playground source cut request required",
+      "de": "Exakte originale Anfrage für den Source-Schnitt des Playgrounds erforderlich"
+    },
+    "playground.declared-puzzle-wasm-producer-required": {
+      "en": "Declared Puzzle WASM producer required",
+      "de": "Deklarierter Puzzle-WASM-Produzent erforderlich"
+    },
+    "playground.declared-puzzle-delivery-required": {
+      "en": "Declared Puzzle delivery required",
+      "de": "Deklarierte Puzzle-Auslieferung erforderlich"
+    },
+    "playground.original-puzzle-build-mode-required": {
+      "en": "Original Puzzle build mode required",
+      "de": "Originaler Puzzle-Build-Modus erforderlich"
+    },
+    "playground.original-puzzle-workspace-required": {
+      "en": "Original Puzzle workspace required",
+      "de": "Originaler Puzzle-Arbeitsbereich erforderlich"
+    },
+    "playground.expected-a-physical-engine-publication-file": {
+      "en": "Expected a physical engine publication file",
+      "de": "Physische Engine-Veröffentlichungsdatei erwartet"
+    },
+    "playground.live-original-puzzle-channel-required": {
+      "en": "Live original Puzzle channel required",
+      "de": "Aktiver originaler Puzzle-Kanal erforderlich"
+    },
+    "playground.lazy-engine-service-stopped": {
+      "en": "Lazy engine service stopped",
+      "de": "Lazy-Engine-Dienst beendet"
+    },
+    "playground.lazy-resource-body-did-not-settle": {
+      "en": "Lazy resource body did not settle",
+      "de": "Lazy-Ressourcenkörper wurde nicht abgeschlossen"
+    },
+    "playground.retained-resource-was-not-opened": {
+      "en": "Retained resource was not opened",
+      "de": "Beibehaltene Ressource wurde nicht geöffnet"
+    },
+    "playground.one-retained-resource-required": {
+      "en": "One retained resource required",
+      "de": "Eine beibehaltene Ressource erforderlich"
+    },
+    "playground.lazy-resource-owner-closed": {
+      "en": "Lazy resource owner closed",
+      "de": "Lazy-Ressourceneigentümer geschlossen"
+    },
+    "playground.activation-receipt-omits-required-boot-components": {
+      "en": "Activation receipt omits required boot components",
+      "de": "Aktivierungsbeleg lässt erforderliche Boot-Komponenten aus"
+    },
+    "playground.declared-puzzle-engine-required": {
+      "en": "Declared Puzzle engine required",
+      "de": "Deklarierte Puzzle-Engine erforderlich"
+    },
+    "playground.playground-session-plugins-staged": {
+      "en": "Playground session {variant}: {count} plugins staged",
+      "de": "Playground-Sitzung {variant}: {count} Plugins bereitgestellt"
+    },
+    "playground.selected-playground-requires-current-compiled-descriptor": {
+      "en": "Selected playground requires current compiled descriptors: {variant}",
+      "de": "Ausgewählter Playground erfordert aktuelle kompilierte Deskriptoren: {variant}"
+    },
+    "playground.serve-existing-requires-a-published-playground-catalog": {
+      "en": "--serve-existing requires a published playground catalog",
+      "de": "--serve-existing erfordert einen veröffentlichten Playground-Katalog"
+    },
+    "playground.playground-profile-must-match-the-original-native": {
+      "en": "Playground profile must match the original native request",
+      "de": "Playground-Profil muss zur originalen nativen Anfrage passen"
+    },
+    "playground.usage-dev-playground-variant-react-wgpu-native": {
+      "en": "usage: dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index> for React prototype] [--fresh-lane] [--serve-existing for React or native]",
+      "de": "Verwendung: dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index> für React-Prototype] [--fresh-lane] [--serve-existing für React oder Native]"
+    },
+    "playground.serve-existing-serves-stale-by-semio-dev": {
+      "en": "--serve-existing serves stale {warning} by SEMIO_DEV_STALE_COMPONENT_POLICY=serve",
+      "de": "--serve-existing liefert veraltete {warning} gemäß SEMIO_DEV_STALE_COMPONENT_POLICY=serve aus"
+    },
+    "playground.missing-native-component-declaration": {
+      "en": "Missing Native component declaration: {pluginId}",
+      "de": "Fehlende Native-Komponentendeklaration: {pluginId}"
+    },
+    "playground.missing-native-playground": {
+      "en": "Missing native playground {variant}",
+      "de": "Fehlender nativer Playground {variant}"
+    },
+    "playground.missing-playground-host-component": {
+      "en": "Missing playground host component: {variant}",
+      "de": "Fehlende Playground-Host-Komponente: {variant}"
+    },
+    "playground.missing-native-runtime-assets-in": {
+      "en": "Missing native runtime assets in {directory}",
+      "de": "Fehlende native Laufzeit-Assets in {directory}"
+    },
+    "playground.native-host-artifact-absent-after-its-build": {
+      "en": "Native host artifact absent after its build",
+      "de": "Natives Host-Artefakt nach seinem Build nicht vorhanden"
+    },
+    "playground.host-guest-contract-sources-changed-during-the": {
+      "en": "Host-guest contract sources changed during the native host build",
+      "de": "Quellen des Host-Gast-Vertrags während des nativen Host-Builds geändert"
+    },
+    "playground.missing-generated-playground": {
+      "en": "Missing generated playground {variant}",
+      "de": "Fehlender generierter Playground {variant}"
+    },
+    "playground.wgpu-activation-receipt-changed-during-verification": {
+      "en": "WGPU activation receipt changed during verification",
+      "de": "WGPU-Aktivierungsbeleg während der Überprüfung geändert"
+    },
+    "playground.wgpu-extension-installation-differs": {
+      "en": "WGPU extension installation differs: {pluginId}",
+      "de": "WGPU-Erweiterungsinstallation weicht ab: {pluginId}"
+    },
+    "playground.wgpu-extension-roster-differs": {
+      "en": "WGPU extension roster differs: {pluginId}",
+      "de": "WGPU-Erweiterungsliste weicht ab: {pluginId}"
+    },
+    "playground.wgpu-activation-artifact-differs": {
+      "en": "WGPU activation artifact differs: {pluginId}",
+      "de": "WGPU-Aktivierungsartefakt weicht ab: {pluginId}"
+    },
+    "playground.exact-wgpu-activation-artifact-required": {
+      "en": "Exact WGPU activation artifact required",
+      "de": "Exaktes WGPU-Aktivierungsartefakt erforderlich"
+    },
+    "playground.wgpu-activation-receipt-omits-required-boot-components": {
+      "en": "WGPU activation receipt omits required boot components",
+      "de": "WGPU-Aktivierungsbeleg lässt erforderliche Boot-Komponenten aus"
+    },
+    "playground.declared-wgpu-font-artifact-required": {
+      "en": "Declared WGPU font artifact required",
+      "de": "Deklariertes WGPU-Schriftartefakt erforderlich"
+    },
+    "playground.exact-wgpu-boot-catalog-entry-required": {
+      "en": "Exact WGPU boot catalog entry required: {id}",
+      "de": "Exakter WGPU-Boot-Katalogeintrag erforderlich: {id}"
+    },
+    "playground.exact-generation3d-boot-selection-required": {
+      "en": "Exact Generation3D boot selection required",
+      "de": "Exakte Generation3D-Boot-Auswahl erforderlich"
+    },
+    "playground.actual-verified-renderer-publication-required": {
+      "en": "Actual verified renderer publication required",
+      "de": "Tatsächliche verifizierte Renderer-Veröffentlichung erforderlich"
+    },
+    "playground.expected-a-physical-playground-publication-file": {
+      "en": "Expected a physical playground publication file",
+      "de": "Physische Playground-Veröffentlichungsdatei erwartet"
+    },
+    "playground.declared-browser-engine-requires-an-owned-wasm": {
+      "en": "Declared browser engine requires an owned wasm producer for {packageName}",
+      "de": "Deklarierte Browser-Engine erfordert einen eigenen wasm-Produzenten für {packageName}"
+    },
+    "playground.duplicate-declared-react-playground-variant": {
+      "en": "Duplicate declared React playground variant: {variant}",
+      "de": "Doppelte deklarierte React-Playground-Variante: {variant}"
+    },
+    "playground.select-one-declared-playground-catalog-publication-throu": {
+      "en": "Select one declared playground catalog publication through SEMIO_PLUGIN_CATALOG",
+      "de": "Eine deklarierte Playground-Katalogveröffentlichung über SEMIO_PLUGIN_CATALOG auswählen"
+    },
+    "playground.explicit-catalog-root-required": {
+      "en": "Explicit catalog root required",
+      "de": "Expliziter Katalog-Stamm erforderlich"
+    },
+    "playground.current-renderer-wasm-witness-required-after-build": {
+      "en": "current renderer Wasm witness required after build",
+      "de": "Aktueller Renderer-Wasm-Zeuge nach dem Build erforderlich"
+    },
+    "playground.unique-prepared-component-selection-required": {
+      "en": "Unique prepared component selection required",
+      "de": "Eindeutige Auswahl der vorbereiteten Komponente erforderlich"
+    },
+    "playground.exact-prepared-source-cut-required": {
+      "en": "Exact prepared source cut required",
+      "de": "Exakter vorbereiteter Source-Schnitt erforderlich"
+    },
+    "playground.live-prepared-component-demand-channel-required": {
+      "en": "Live prepared component demand channel required",
+      "de": "Aktiver Bedarfskanal der vorbereiteten Komponente erforderlich"
+    },
+    "playground.component-demand-service-stopped": {
+      "en": "Component demand service stopped",
+      "de": "Komponentenbedarfsdienst beendet"
+    },
+    "playground.actual-loopback-listener-required": {
+      "en": "Actual loopback listener required",
+      "de": "Tatsächlicher Loopback-Listener erforderlich"
+    },
+    "playground.component-demand-disconnected": {
+      "en": "Component demand disconnected",
+      "de": "Komponentenbedarf getrennt"
+    },
+    "playground.unique-declared-component-ids-required": {
+      "en": "Unique declared component IDs required",
+      "de": "Eindeutige deklarierte Komponenten-IDs erforderlich"
+    },
+    "playground.bounded-component-request-required": {
+      "en": "Bounded component request required",
+      "de": "Begrenzte Komponentenanfrage erforderlich"
+    },
+    "playground.fresh-playground-component-requires-its-host": {
+      "en": "Fresh playground component requires its host",
+      "de": "Neue Playground-Komponente erfordert ihren Host"
+    },
+    "cut.distinct-captured-overlay-required": {
+      "en": "Distinct captured overlay required",
+      "de": "Eigenständiges erfasstes Overlay erforderlich"
+    },
+    "cut.workspace-dependency-escapes-captured-overlay": {
+      "en": "Workspace dependency escapes captured overlay: {part}",
+      "de": "Workspace-Abhängigkeit verlässt das erfasste Overlay: {part}"
+    },
+    "cut.captured-workspace-package-is-missing": {
+      "en": "Captured workspace package is missing: {part}",
+      "de": "Erfasstes Workspace-Paket fehlt: {part}"
+    },
+    "cut.bounded-workspace-dependency-inventory-required": {
+      "en": "Bounded workspace dependency inventory required",
+      "de": "Begrenztes Workspace-Abhängigkeitsinventar erforderlich"
+    },
+    "cut.workspace-dependency-binding-exceeds-256-characters-or": {
+      "en": "Workspace dependency binding exceeds 256 characters or its finite inventory",
+      "de": "Workspace-Abhängigkeitsbindung überschreitet 256 Zeichen oder ihr endliches Inventar"
+    },
+    "cut.prepared-python-environment-for-captured-workspace-lock": {
+      "en": "Prepared Python environment for captured workspace lock required",
+      "de": "Vorbereitete Python-Umgebung für erfasste Workspace-Sperre erforderlich"
+    },
+    "cut.complete-captured-python-dependency-declaration-required": {
+      "en": "Complete captured Python dependency declaration required",
+      "de": "Vollständige erfasste Python-Abhängigkeitsdeklaration erforderlich"
+    },
+    "cut.captured-workspace-dependency-bindings-required": {
+      "en": "Captured workspace dependency bindings required",
+      "de": "Erfasste Workspace-Abhängigkeitsbindungen erforderlich"
+    },
+    "cut.exact-captured-playground-router-required": {
+      "en": "Exact captured playground router required",
+      "de": "Exakter erfasster Playground-Router erforderlich"
+    },
+    "cut.unexpected-playground-parent-frame": {
+      "en": "Unexpected playground parent frame",
+      "de": "Unerwarteter Playground-Parent-Frame"
+    },
+    "cut.playground-parent-channel-closed": {
+      "en": "Playground parent channel closed",
+      "de": "Playground-Parent-Kanal geschlossen"
+    },
+    "cut.actual-playground-component-demand-channel-required": {
+      "en": "Actual playground component demand channel required",
+      "de": "Tatsächlicher Playground-Komponentenbedarfskanal erforderlich"
+    },
+    "cut.actual-playground-overlay-child-required": {
+      "en": "Actual playground overlay child required",
+      "de": "Tatsächliches Playground-Overlay-Kind erforderlich"
+    },
+    "cut.exact-received-playground-source-control-required": {
+      "en": "Exact received playground source control required",
+      "de": "Exakte empfangene Playground-Quellsteuerung erforderlich"
+    },
+    "cut.actual-received-playground-source-cut-required": {
+      "en": "Actual received playground source cut required",
+      "de": "Tatsächlicher empfangener Playground-Quellschnitt erforderlich"
+    },
+    "cut.demand-channel-requires-a-held-playground-overlay": {
+      "en": "Demand channel requires a held playground overlay",
+      "de": "Bedarfskanal erfordert ein gehaltenes Playground-Overlay"
+    },
+    "cut.playground-overlay-source-receipt-changed": {
+      "en": "Playground overlay source receipt changed",
+      "de": "Quellbeleg des Playground-Overlays geändert"
+    },
+    "cut.bounded-playground-overlay-receipt-required": {
+      "en": "Bounded playground overlay receipt required",
+      "de": "Begrenzter Playground-Overlay-Beleg erforderlich"
+    },
+    "cut.exact-playground-overlay-child-execution-required": {
+      "en": "Exact playground overlay child execution required",
+      "de": "Exakte Ausführung des Playground-Overlay-Kinds erforderlich"
+    },
+    "cut.playground-child-source-proof-changed": {
+      "en": "Playground child source proof changed",
+      "de": "Quellnachweis des Playground-Kinds geändert"
+    },
+    "cut.actual-playground-parent-cut-required": {
+      "en": "Actual playground parent cut required",
+      "de": "Tatsächlicher Playground-Parent-Schnitt erforderlich"
+    },
+    "cut.one-playground-cut-frame-required": {
+      "en": "One playground cut frame required",
+      "de": "Ein Playground-Schnitt-Frame erforderlich"
+    },
+    "cut.bounded-playground-cut-frame-required": {
+      "en": "Bounded playground cut frame required",
+      "de": "Begrenzter Playground-Schnitt-Frame erforderlich"
+    },
+    "cut.exact-original-react-playground-source-cut-request": {
+      "en": "Exact original React playground source cut request required",
+      "de": "Exakte ursprüngliche React-Playground-Quellschnittanfrage erforderlich"
+    },
+    "cut.original-playground-workspace-required": {
+      "en": "Original playground workspace required",
+      "de": "Ursprünglicher Playground-Workspace erforderlich"
+    },
+    "cut.exact-playground-child-hello-required": {
+      "en": "Exact playground child hello required",
+      "de": "Exaktes Playground-Kind-Hello erforderlich"
+    },
+    "cut.bounded-playground-child-hello-required": {
+      "en": "Bounded playground child hello required",
+      "de": "Begrenztes Playground-Kind-Hello erforderlich"
+    },
+    "cut.held-playground-source-proof-changed": {
+      "en": "Held playground source proof changed",
+      "de": "Quellnachweis des gehaltenen Playgrounds geändert"
+    },
+    "cut.closed-playground-child-cut-frame-required": {
+      "en": "Closed playground child cut frame required",
+      "de": "Geschlossener Playground-Kind-Schnitt-Frame erforderlich"
+    },
+    "cut.held-playground-overlay-inode-changed": {
+      "en": "Held playground overlay inode changed",
+      "de": "Inode des gehaltenen Playground-Overlays geändert"
+    },
+    "cut.exact-original-playground-overlay-cut-required": {
+      "en": "Exact original playground overlay cut required",
+      "de": "Exakter ursprünglicher Playground-Overlay-Schnitt erforderlich"
+    },
+    "cut.exact-retained-playground-preparation-snapshot-required": {
+      "en": "Exact retained playground preparation snapshot required",
+      "de": "Exakter beibehaltener Playground-Vorbereitungs-Snapshot erforderlich"
+    },
+    "cut.explicit-retained-playground-preparation-request-require": {
+      "en": "Explicit retained playground preparation request required",
+      "de": "Explizite Anfrage zur beibehaltenen Playground-Vorbereitung erforderlich"
+    },
+    "cut.actual-playground-overlay-directory-required": {
+      "en": "Actual playground overlay directory required",
+      "de": "Tatsächliches Playground-Overlay-Verzeichnis erforderlich"
+    },
+    "cut.bounded-playground-overlay-root-required": {
+      "en": "Bounded playground overlay root required",
+      "de": "Begrenzte Playground-Overlay-Wurzel erforderlich"
+    },
+    "cut.actual-held-source-cut-required": {
+      "en": "Actual held source cut required",
+      "de": "Tatsächlicher gehaltener Quellschnitt erforderlich"
+    },
+    "cut.retained-preparation-snapshot-changed": {
+      "en": "Retained preparation snapshot changed",
+      "de": "Beibehaltener Vorbereitungs-Snapshot geändert"
+    },
+    "cut.retained-preparation-overlay-inode-changed": {
+      "en": "Retained preparation overlay inode changed",
+      "de": "Inode des beibehaltenen Vorbereitungs-Overlays geändert"
+    },
+    "cut.closed-retained-preparation-overlay-facts-required": {
+      "en": "Closed retained preparation overlay facts required",
+      "de": "Geschlossene Fakten des beibehaltenen Vorbereitungs-Overlays erforderlich"
+    },
+    "cut.exact-retained-playground-preparation-overlay-required": {
+      "en": "Exact retained playground preparation overlay required",
+      "de": "Exaktes beibehaltenes Playground-Vorbereitungs-Overlay erforderlich"
+    },
+    "cut.actual-held-playground-source-overlay-required": {
+      "en": "Actual held playground source overlay required",
+      "de": "Tatsächliches gehaltenes Playground-Quell-Overlay erforderlich"
+    },
+    "cut.prepared-source-cut-was-not-captured": {
+      "en": "Prepared source cut was not captured",
+      "de": "Vorbereiteter Quellschnitt wurde nicht erfasst"
+    },
+    "cut.prepared-cut-batch-workspace-mismatch": {
+      "en": "Prepared cut batch workspace mismatch",
+      "de": "Workspace des vorbereiteten Schnittstapels stimmt nicht überein"
+    },
+    "cut.one-prepared-source-cut-required": {
+      "en": "One prepared source cut required",
+      "de": "Ein vorbereiteter Quellschnitt erforderlich"
+    },
+    "cut.retained-playground-cut-requires-a-held-preparation": {
+      "en": "Retained playground cut requires a held preparation batch",
+      "de": "Beibehaltener Playground-Schnitt erfordert einen gehaltenen Vorbereitungsstapel"
+    },
+    "cut.original-playground-source-and-profile-required": {
+      "en": "Original playground source and profile required",
+      "de": "Ursprüngliche Playground-Quelle und ursprüngliches Profil erforderlich"
+    },
+    "cut.exact-react-playground-source-cut-request-required": {
+      "en": "Exact React playground source cut request required",
+      "de": "Exakte React-Playground-Quellschnittanfrage erforderlich"
+    },
+    "cut.closed-playground-source-cut-required": {
+      "en": "Closed playground source cut required",
+      "de": "Geschlossener Playground-Quellschnitt erforderlich"
+    },
+    "cut.captured-playground-source-digest-changed": {
+      "en": "Captured playground source digest changed",
+      "de": "Digest der erfassten Playground-Quelle geändert"
+    },
+    "cut.playground-source-root-entries-changed-during-capture": {
+      "en": "Playground source root entries changed during capture",
+      "de": "Einträge der Playground-Quellwurzel haben sich während der Erfassung geändert"
+    },
+    "cut.retained-playground-source-verification-failed": {
+      "en": "Retained playground source verification failed",
+      "de": "Überprüfung der beibehaltenen Playground-Quelle fehlgeschlagen"
+    },
+    "cut.retained-playground-source-root-entries-differ": {
+      "en": "Retained playground source root entries differ",
+      "de": "Einträge der beibehaltenen Playground-Quellwurzel weichen ab"
+    },
+    "cut.retained-playground-source-digest-changed": {
+      "en": "Retained playground source digest changed",
+      "de": "Digest der beibehaltenen Playground-Quelle geändert"
+    },
+    "cut.generated-output-link-policy-required": {
+      "en": "Generated output link policy required",
+      "de": "Linkrichtlinie für generierte Ausgabe erforderlich"
+    },
+    "cut.exact-held-playground-request-required": {
+      "en": "Exact held playground request required",
+      "de": "Exakte gehaltene Playground-Anfrage erforderlich"
+    },
+    "cut.actual-held-playground-source-cut-required": {
+      "en": "Actual held playground source cut required",
+      "de": "Tatsächlicher gehaltener Playground-Quellschnitt erforderlich"
+    },
+    "cut.invalid-captured-overlay-receipt-row": {
+      "en": "Invalid captured overlay receipt row",
+      "de": "Ungültige Zeile im erfassten Overlay-Beleg"
+    },
+    "cut.captured-overlay-receipt-changed": {
+      "en": "Captured overlay receipt changed",
+      "de": "Erfasster Overlay-Beleg geändert"
+    },
+    "cut.playground-source-link-escapes-the-overlay": {
+      "en": "Playground source link escapes the overlay: {detail}",
+      "de": "Playground-Quelllink verlässt das Overlay: {detail}"
+    },
+    "cut.playground-overlay-path-exceeds-256-characters": {
+      "en": "Playground overlay path exceeds 256 characters: {detail}",
+      "de": "Playground-Overlay-Pfad überschreitet 256 Zeichen: {detail}"
+    },
+    "cut.invalid-captured-overlay-path": {
+      "en": "Invalid captured overlay path: {detail}",
+      "de": "Ungültiger erfasster Overlay-Pfad: {detail}"
+    },
+    "cut.source-overlay-cleanup-failed": {
+      "en": "Source overlay cleanup failed: {failure}",
+      "de": "Bereinigung des Quell-Overlays fehlgeschlagen: {failure}"
+    },
+    "cut.source-overlay-directory-changed-before-cleanup": {
+      "en": "Source overlay directory changed before cleanup",
+      "de": "Quell-Overlay-Verzeichnis vor der Bereinigung geändert"
+    },
+    "cut.actual-source-overlay-directory-required": {
+      "en": "Actual source overlay directory required",
+      "de": "Tatsächliches Quell-Overlay-Verzeichnis erforderlich"
+    },
+    "cut.source-overlay-must-share-the-source-volume": {
+      "en": "Source overlay must share the volume of the source cut it clones from",
+      "de": "Quell-Overlay muss dasselbe Volume wie der Quell-Schnitt verwenden, aus dem es geklont wird"
+    },
+    "cut.source-overlay-lease-unavailable": {
+      "en": "Source overlay lease unavailable",
+      "de": "Lease des Quell-Overlays nicht verfügbar"
+    },
+    "cut.insufficient-source-overlay-volume-space-bytes-available": {
+      "en": "Insufficient source overlay volume space ({free} bytes available, {bytes} bytes for the source, {floor} bytes reserved)",
+      "de": "Unzureichender Speicherplatz auf dem Quell-Overlay-Volume ({free} Bytes verfügbar, {bytes} Bytes für die Quelle, {floor} Bytes reserviert)"
+    },
+    "cut.monotonic-overlay-volume-clock-required": {
+      "en": "Monotonic overlay volume clock required",
+      "de": "Monotone Uhr des Overlay-Volumes erforderlich"
+    },
+    "cut.valid-source-overlay-volume-telemetry-required": {
+      "en": "Valid source overlay volume telemetry required",
+      "de": "Gültige Telemetrie des Quell-Overlay-Volumes erforderlich"
+    },
+    "cut.valid-bounded-source-overlay-space-policy-required": {
+      "en": "Valid bounded source overlay space policy required",
+      "de": "Gültige begrenzte Speicherplatzrichtlinie für das Quell-Overlay erforderlich"
+    },
+    "cut.valid-source-overlay-extent-required": {
+      "en": "Valid source overlay extent required",
+      "de": "Gültige Quell-Overlay-Ausdehnung erforderlich"
+    },
+    "cut.playground-source-link-escapes-the-overlay-82ebf8": {
+      "en": "Playground source link escapes the overlay",
+      "de": "Playground-Quelllink verlässt das Overlay"
+    },
+    "cut.playground-overlay-differs-from-its-source-cut": {
+      "en": "Playground overlay differs from its source cut",
+      "de": "Playground-Overlay weicht von seinem Quellschnitt ab"
+    },
+    "cut.excluded-checkout-machine-state-required": {
+      "en": "Excluded checkout machine state required",
+      "de": "Ausgeschlossener Maschinenzustand des Checkouts erforderlich"
+    },
+    "cut.exact-separate-playground-source-cut-required": {
+      "en": "Exact separate playground source cut required",
+      "de": "Exakter separater Playground-Quellschnitt erforderlich"
+    },
+    "dev.dev-dev-mcp-stdio-accepts-one-repo": {
+      "en": "[dev] `dev mcp stdio` accepts one repo client profile.",
+      "de": "[dev] `dev mcp stdio` akzeptiert ein repo-Clientprofil."
+    },
+    "dev.dev-unknown-mcp-route-expected-stdio-repo": {
+      "en": "[dev] unknown mcp route {detail}: expected stdio, repo or nothing (the inspector).",
+      "de": "[dev] unbekannte mcp-Route {detail}: erwartet stdio, repo oder nichts (der Inspector)."
+    },
+    "dev.dev-storybook-invalid-scope": {
+      "en": "[dev.storybook] invalid scope {detail}",
+      "de": "[dev.storybook] ungültiger Bereich {detail}"
+    },
+    "dev.dev-unknown-route-expected-hub-playground-storybook": {
+      "en": "[dev] unknown route {detail}: expected hub, playground, storybook, storybook-static, time-travel or mcp.",
+      "de": "[dev] unbekannte Route {detail}: erwartet hub, playground, storybook, storybook-static, time-travel oder mcp."
+    },
+    "dev.original-live-playground-workspace-required": {
+      "en": "Original live playground workspace required",
+      "de": "Ursprünglicher aktiver Playground-Workspace erforderlich"
+    },
+    "dev.exact-received-playground-execution-root-required": {
+      "en": "Exact received playground execution root required",
+      "de": "Exaktes empfangenes Playground-Ausführungsstammverzeichnis erforderlich"
+    },
+    "playground.unsupported-react-playground-cargo-inputs": {
+      "en": "Unsupported React playground Cargo inputs: {unsupported}",
+      "de": "Nicht unterstützte Cargo-Eingaben des React-Playgrounds: {unsupported}"
+    }
+  }
+}

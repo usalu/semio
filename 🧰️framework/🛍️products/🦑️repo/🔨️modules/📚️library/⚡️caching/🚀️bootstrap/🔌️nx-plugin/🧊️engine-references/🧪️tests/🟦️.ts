@@ -1,6 +1,6 @@
-/** 🧊️ Contract: the persisted references memo answers a stamped file without reading it, a touched file with equal text from its digest, only unseen text by a scan, and every broken memo as an empty one; its digests equal an independent Python sha256 and its file is valid under its schema; two processes of the real closure agree and the second one scans nothing. */
+/** 🧊️ Contract: the persisted references memo answers a file from the digest of its current text, a touched or same-stamp rewritten file with equal text from its digest, only unseen text by a scan, and every broken memo as an empty one; its digests equal an independent Python sha256 and its file is valid under its schema; two processes of the real closure agree and the second one scans nothing. */
 import {afterAll,expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
@@ -19,8 +19,15 @@ test("a fresh process scans only text it never saw, a touched file with equal te
  expect(first.seen).toEqual(["alpha\n","beta\n"]);expect(cold.saved).toBe(true);
  const second=scanner(),warm=pass(root,directory,second.scan);expect(second.seen).toEqual([]);expect(warm.rows).toEqual(cold.rows);expect(warm.saved).toBe(false);
  const later=new Date(Date.now()+5000);utimesSync(join(root,"a.ts"),later,later);
- const touched=scanner(),again=pass(root,directory,touched.scan);expect(touched.seen).toEqual([]);expect(again.rows).toEqual(cold.rows);expect(again.saved).toBe(true);
+ const touched=scanner(),again=pass(root,directory,touched.scan);expect(touched.seen).toEqual([]);expect(again.rows).toEqual(cold.rows);expect(again.saved).toBe(false);
  writeFileSync(join(root,"b.ts"),"gamma\n");const changed=scanner(),edited=pass(root,directory,changed.scan);expect(changed.seen).toEqual(["gamma\n"]);expect(edited.rows[1]).toEqual([{kind:"module",specifier:"./gamma"}]);
+});
+
+test("a same-size rewrite that keeps the inode and mtime is never answered from a stale entry",()=>{
+ const{root,directory}=fixture("samestamp");pass(root,directory,scanner().scan);
+ const file=join(root,"a.ts"),before=statSync(file);writeFileSync(file,"omega\n");utimesSync(file,before.atime,before.mtime);
+ const after=statSync(file);expect(after.size).toBe(before.size);expect(Math.floor(after.mtimeMs)).toBe(Math.floor(before.mtimeMs));
+ const counted=scanner(),result=pass(root,directory,counted.scan);expect(counted.seen).toEqual(["omega\n"]);expect(result.rows[0]).toEqual([{kind:"module",specifier:"./omega"}]);
 });
 
 test("the memo file is valid under its schema, names only the used files and its digests equal an independent sha256",()=>{
@@ -34,7 +41,7 @@ test("the memo file is valid under its schema, names only the used files and its
 });
 
 test("a broken, oversized or unwritable memo is an empty one and never fails the caller",()=>{
- for(const broken of ["","{","[]",JSON.stringify({version:2,files:{},references:{}}),JSON.stringify({version:1,files:{"a.ts":{stamp:"x",sha256:"y"}},references:{}}),JSON.stringify({version:1,files:{},references:{["0".repeat(64)]:[{kind:"foreign",specifier:"x"}]}})]){
+ for(const broken of ["","{","[]",JSON.stringify({version:2,files:{},references:{}}),JSON.stringify({version:1,files:{"a.ts":{sha256:"y"}},references:{}}),JSON.stringify({version:1,files:{},references:{["0".repeat(64)]:[{kind:"foreign",specifier:"x"}]}})]){
   const{root,directory}=fixture("broken"+broken.length);pass(root,directory,scanner().scan);const file=join(directory,readdirSync(directory)[0]!);writeFileSync(file,broken);
   const counted=scanner(),result=pass(root,directory,counted.scan);expect(counted.seen).toEqual(["alpha\n","beta\n"]);expect(result.rows).toHaveLength(2);
  }

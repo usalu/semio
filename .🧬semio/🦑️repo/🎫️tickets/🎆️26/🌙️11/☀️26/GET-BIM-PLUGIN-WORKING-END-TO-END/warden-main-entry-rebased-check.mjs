@@ -1,0 +1,31 @@
+import {applied,generated,hostPolicy} from "./warden-stage-loader-rebased.mjs";
+import {mkdtempSync,writeFileSync,readFileSync,rmSync} from "node:fs";
+import {resolve,dirname,join} from "node:path";
+import {pathToFileURL} from "node:url";
+import {createRequire} from "node:module";
+import {spawn} from "node:child_process";
+import assert from "node:assert/strict";
+const [file,original]=[...applied("warden-handover-integration-rebased.patch")].find(([name])=>name.includes("⌨️main"));
+const base=dirname(resolve(file)),require=createRequire(resolve(file)),digest="b".repeat(16),nonce="a".repeat(32);
+const doorPath=resolve(base,original.match(/from "([^"]*🚪️door[^\"]*)"/)[1]);
+const doors=(await import(pathToFileURL(doorPath).href)).REPO_LIGHT_WARDEN_DOORS_V1;
+const mock=`import {writeFileSync} from "node:fs";
+export const hostWardenCodeDigestV1=()=>${JSON.stringify(digest)};
+export const wardenProcessStartV1=()=>"scratch-start";
+export const defaultHostWardenPortsV1=({directory})=>({directory});
+export const spawnHostWardenSuccessorV1=()=>{throw Error("unexpected successor")};
+export const runHostWardenLoopV1=async options=>{writeFileSync(process.env.WARDEN_TEST_MARKER,JSON.stringify({hostPolicy:options.hostPolicy,lightDoors:options.lightDoors,handoverFence:options.handoverFence,deadline:options.handoverDeadline}));return {reason:"limit"}};`;
+const mockUrl="data:text/javascript;base64,"+Buffer.from(mock).toString("base64");
+let source=original.replace('from "../🔁️loop/🟦️.ts"','from '+JSON.stringify(mockUrl));
+source=source.replace('import wardenSchema from "../🧬️schema/🔣️.json" with {type:"json"};',"const wardenSchema="+JSON.stringify(JSON.parse([...applied("warden-handover-schema-rebased.patch").values()][0]))+";");
+const before=source;source=source.replace(/const watermark=await\(async\(\)=>\{[\s\S]*?\n\}\)\(\);/,"const watermark=undefined;");assert.notEqual(source,before);
+source=source.replaceAll("import.meta.url",JSON.stringify(pathToFileURL(resolve(file)).href));
+source=source.replace(/(from\s+["']|import\(["'])([^"']+)(["'])/gu,(all,prefix,name,quote)=>{if(name.startsWith("data:"))return all;const target=name.startsWith(".")?resolve(base,name):name.startsWith("@")?require.resolve(name):undefined;return target?prefix+pathToFileURL(target).href+quote:all;});
+const dir=mkdtempSync(join(generated,"main-entry-")),entry=join(dir,"main.mjs"),marker=join(dir,"marker.json");
+try {
+ writeFileSync(entry,new Bun.Transpiler({loader:"ts"}).transformSync(source));
+ const child=spawn(process.execPath,[entry,"--directory",dir,"--observe","--handover",String(process.pid),"--handover-start","scratch-start","--handover-token",nonce,"--handover-code",digest,"--handover-expires",String(Date.now()+5000)],{stdio:["ignore","pipe","pipe","ipc"],env:{...process.env,WARDEN_TEST_MARKER:marker}});
+ let stderr="";child.stderr.on("data",data=>stderr+=data);child.on("message",message=>{assert.equal(message.kind,"ready");assert.equal(message.nonce,nonce);child.send({version:1,kind:"commit",nonce,digest});});
+ const status=await new Promise((resolve,reject)=>{child.on("error",reject);child.on("exit",(code,signal)=>resolve({code,signal}));});
+ assert.equal(status.code,0,stderr);const received=JSON.parse(readFileSync(marker,"utf8"));assert.deepEqual(received.lightDoors,doors);assert.deepEqual(received.hostPolicy,hostPolicy);assert.equal(received.handoverFence.nonce,nonce);assert.equal(received.handoverFence.parentPid,process.pid);assert.ok(received.deadline>0);console.log("staged main: validated ready/commit and forwarded authored lightDoors and validated hostPolicy to fake loop");
+} finally {rmSync(dir,{recursive:true,force:true});}

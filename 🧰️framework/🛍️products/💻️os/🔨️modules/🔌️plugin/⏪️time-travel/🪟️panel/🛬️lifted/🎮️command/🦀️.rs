@@ -93,18 +93,26 @@ pub async fn ui_history_panel(
     let frozen = time_travel.is_some();
     let mutable = !read_only && !frozen;
     let text_of = |text: semio_plugin_command::lifted_command::HistoryPanelText| text.text(locale);
-    let action_item = |id: &str, icon_id: IconName, label: &str, action: &str, enabled: bool, shortcut: Option<&str>| -> UiAssemblyResult<BuiltNode> {
+    let action_item = |id: &str, icon_id: IconName, label: &str, action: &str, enabled: bool, shortcut: Option<&str>, reason: Option<&str>| -> UiAssemblyResult<BuiltNode> {
         let action = ActionId::try_v1(controller_id, action).ok_or_else(|| ui_assembly_error("history-panel.action-id"))?;
         let button_id = UiText::try_format(format_args!("{id}.run")).ok_or_else(|| ui_assembly_error("history-panel.button-id"))?;
         let icon = ui_text(icon_id.as_str(), "history-panel.icon")?;
         let builder = button(ui_label(label, "history-panel.button-label")?).icon(icon.clone()).disabled(!enabled);
         let builder = builder.try_id(&button_id).map_err(|_| ui_assembly_error("history-panel.button-id"))?;
+        let builder = match reason {
+            Some(reason) => builder.try_describe(reason).map_err(|_| ui_assembly_error("history-panel.button-reason"))?,
+            None => builder,
+        };
         let builder = match shortcut {
             Some(shortcut) => builder.try_shortcut(shortcut).map_err(|_| ui_assembly_error("history-panel.button-shortcut"))?,
             None => builder,
         };
         let button = builder.try_on(Trigger::Activate, action).map_err(|_| ui_assembly_error("history-panel.button-binding"))?.try_build().map_err(|_| ui_assembly_error("history-panel.button-build"))?;
         let builder = tree_item(ui_label(label, "history-panel.item-label")?).icon(icon).disabled(!enabled);
+        let builder = match reason {
+            Some(reason) => builder.description(UiText::clipped(reason)),
+            None => builder,
+        };
         let builder = builder.try_id(id).map_err(|_| ui_assembly_error("history-panel.item-id"))?;
         let builder = builder.try_child(button).map_err(|_| ui_assembly_error("history-panel.item-child"))?;
         builder.try_build().map_err(|_| ui_assembly_error("history-panel.item-build"))
@@ -151,14 +159,16 @@ pub async fn ui_history_panel(
         let builder = builder.try_id("framework.history.checkin").map_err(|_| ui_assembly_error("history-panel.checkin-item-id"))?;
         Some(builder.try_child(trigger).map_err(|_| ui_assembly_error("history-panel.checkin-item-child"))?.try_build().map_err(|_| ui_assembly_error("history-panel.checkin-item-build"))?)
     };
+    let has_uncommitted = uncommitted_command_count(history) > 0;
+    let nothing_to_commit = text_of(semio_plugin_command::lifted_command::HistoryPanelText::NothingToCommit);
     let mut action_items = BuiltChildren::default();
     for item in [
-        Some(action_item("framework.history.undo", IconName::Undo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Undo), "undo", mutable, Some(HISTORY_UNDO_SHORTCUT))?),
-        Some(action_item("framework.history.redo", IconName::Redo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Redo), "redo", history.can_redo && mutable, Some(HISTORY_REDO_SHORTCUT))?),
-        Some(action_item("framework.history.commitCheckpoint", IconName::GitCommit, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CommitCheckpoint), "commitCheckpoint", mutable, None)?),
-        Some(action_item("framework.history.checkoutCheckpoint", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CheckoutCheckpoint), "checkoutCheckpoint", mutable && history.current_checkpoint_id.is_some(), None)?),
+        Some(action_item("framework.history.undo", IconName::Undo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Undo), "undo", mutable, Some(HISTORY_UNDO_SHORTCUT), None)?),
+        Some(action_item("framework.history.redo", IconName::Redo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Redo), "redo", history.can_redo && mutable, Some(HISTORY_REDO_SHORTCUT), None)?),
+        Some(action_item("framework.history.commitCheckpoint", IconName::GitCommit, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CommitCheckpoint), "commitCheckpoint", mutable && has_uncommitted, None, (mutable && !has_uncommitted).then_some(nothing_to_commit))?),
+        Some(action_item("framework.history.checkoutCheckpoint", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CheckoutCheckpoint), "checkoutCheckpoint", mutable && history.current_checkpoint_id.is_some(), None, None)?),
         checkin_item,
-        Some(action_item("framework.history.createAlternative", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CreateAlternative), "createAlternative", mutable, None)?),
+        Some(action_item("framework.history.createAlternative", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CreateAlternative), "createAlternative", mutable, None, None)?),
         Some(filter_item),
     ]
     .into_iter()

@@ -483,18 +483,18 @@ test("the option parser accepts every documented form, refuses every other and m
  const ok=(args:string[])=>benchArgumentsV1(args);
  expect(ok(["list"]).operation).toBe("list");
  expect(ok(["run"])).toMatchObject({slo:"all",tools:["nx","bazel"],json:false,prepare:false,runs:undefined});
- expect(ok(["run","--slo=a,kind:edit","--runs=25","--baseline","x.json","--save-baseline=y.json","--markdown=z.md","--max-load=1.5","--implementations=nx","--root=/r","--file=f","--json","--prepare","--lang=de"])).toMatchObject({slo:["a","kind:edit"],runs:25,baseline:"x.json",saveBaseline:"y.json",markdown:"z.md",maxLoad:1.5,tools:["nx"],root:"/r",file:"f",json:true,prepare:true,language:"de"});
+ expect(ok(["run","--slo=a,kind:edit","--runs=25","--baseline","x.json","--save-baseline=y.json","--markdown=z.md","--max-load=1.5","--implementations=nx","--root=/r","--file=f","--json","--prepare","--language=de"])).toMatchObject({slo:["a","kind:edit"],runs:25,baseline:"x.json",saveBaseline:"y.json",markdown:"z.md",maxLoad:1.5,tools:["nx"],root:"/r",file:"f",json:true,prepare:true,language:"de"});
  expect(ok(["run","--slo=all,a"]).slo).toBe("all");
  expect(ok(["compare","--current=a","--baseline=b","--markdown=m"])).toMatchObject({operation:"compare",current:"a",baseline:"b"});
  expect(ok(["compare","--history=h"])).toMatchObject({operation:"compare",history:"h",current:undefined,baseline:undefined});
  expect(ok(["compare"])).toMatchObject({operation:"compare",history:undefined,current:undefined,baseline:undefined});
  expect(ok(["run","--history","h","--slo=a"])).toMatchObject({history:"h",slo:["a"]});
- for(const bad of [[],["frobnicate"],["run","extra"],["run","--runs=0"],["run","--runs=1001"],["run","--runs=x"],["run","--runs=1.5"],["run","--max-load=0"],["run","--max-load=-1"],["run","--max-load=abc"],["run","--slo"],["run","--slo","--json"],["run","--slo=a","--slo=b"],["run","--json=1"],["run","--implementations=cargo"],["run","--lang=fr"],["run","--nope"],["compare","--current=a"],["compare","--baseline=b"],["compare","--history=h","--current=a"],["compare","--history=h","--baseline=b"],["list","--history=h"],["run","--history"],["run","--history=a","--history=b"],["run","--current=a"],["list","--prepare"],["list","--runs=3"],["compare","--current=a","--baseline=b","--save-baseline=c"],["compare","--current=a","--baseline=b","--max-load=1"]])expect(()=>ok(bad),JSON.stringify(bad)).toThrow(/Erwartet|Unbekannt|braucht|Wiederholte|gehört|gehören|ganze Zahl|positive Zahl/u);
+ for(const bad of [[],["frobnicate"],["run","extra"],["run","--runs=0"],["run","--runs=1001"],["run","--runs=x"],["run","--runs=1.5"],["run","--max-load=0"],["run","--max-load=-1"],["run","--max-load=abc"],["run","--slo"],["run","--slo","--json"],["run","--slo=a","--slo=b"],["run","--json=1"],["run","--implementations=cargo"],["run","--language=fr"],["run","--nope"],["compare","--current=a"],["compare","--baseline=b"],["compare","--history=h","--current=a"],["compare","--history=h","--baseline=b"],["list","--history=h"],["run","--history"],["run","--history=a","--history=b"],["run","--current=a"],["list","--prepare"],["list","--runs=3"],["compare","--current=a","--baseline=b","--save-baseline=c"],["compare","--current=a","--baseline=b","--max-load=1"]])expect(()=>ok(bad),JSON.stringify(bad)).toThrow(/Erwartet|Unbekannt|braucht|Wiederholte|gehört|gehören|ganze Zahl|positive Zahl/u);
  const entry=(catalog as any).operations.find((row:any)=>row.name==="bench"),names=benchOptionNamesV1(),flags=(catalog as any).flags;
  expect(entry).toBeDefined();
  expect(entry.requires).toBe("none");
- expect([...entry.flags].sort()).toEqual([...names.valued,...names.plain].filter(name=>name!=="--lang").sort());
- for(const name of names.valued.filter(value=>value!=="--lang")){const flag=flags.find((row:any)=>row.name===name);expect(flag.value,name).toBe("required");expect(flag.operations).toContain("bench");}
+ expect([...entry.flags].sort()).toEqual([...names.valued,...names.plain].filter(name=>name!=="--language").sort());
+ for(const name of names.valued.filter(value=>value!=="--language")){const flag=flags.find((row:any)=>row.name===name);expect(flag.value,name).toBe("required");expect(flag.operations).toContain("bench");}
  for(const name of names.plain){const flag=flags.find((row:any)=>row.name===name);expect(flag.value,name).toBe("none");expect(flag.operations).toContain("bench");}
  expect(entry.subcommands.map((row:any)=>row.name)).toEqual(["list","run","compare","acceptance","latency"]);
  for(const sub of entry.subcommands){expect(sub.synopsis.startsWith("bench ")).toBe(true);for(const flag of sub.flags??[])expect(entry.flags).toContain(flag);expect(sub.summary.en).not.toBe(sub.summary.de);}
@@ -654,7 +654,7 @@ test("the command lists, runs against a stand-in CLI, stores a baseline and comp
  const{base,script}=makeRoot("bench-cmd-"),live=mkdtempSync(join(tmpdir(),"bench-live-")),env={...process.env,BENCH_STUB_HELP_MS:"30",BENCH_STUB_PRELUDE_MS:"10",BENCH_STUB_START_MS:"40",BENCH_STUB_RUN_MS:"20",SEMIO_LANGUAGE:"en"};
  try{
   const listed=commandPorts(live,base,env);
-  await runBenchCommandV1(live,["bench","list","--lang=de"],listed.ports);
+  await runBenchCommandV1(live,["bench","list","--language=de"],listed.ports);
   expect(listed.out[0]).toContain("Ziele");
   const asJson=commandPorts(live,base,env);
   await runBenchCommandV1(live,["bench","list","--json"],asJson.ports);
@@ -664,7 +664,7 @@ test("the command lists, runs against a stand-in CLI, stores a baseline and comp
   await expect(runBenchCommandV1(live,["bench","run","--slo=nope","--root",base],commandPorts(live,base,env).ports)).rejects.toThrow(/Unbekanntes Ziel/u);
   await expect(runBenchCommandV1(live,["bench","run","--root",live],commandPorts(live,live,env).ports)).rejects.toThrow(/separate|getrennt/u);
   const run=commandPorts(live,base,env,{});
-  await runBenchCommandV1(live,["bench","run","--slo=probe:cli-help,probe:noop-run-oneshot,probe:cache-second-run-build","--implementations=nx","--runs=25","--root",base,"--file","report.json","--markdown","report.md","--save-baseline","baseline.json","--lang=en"],{...run.ports,overrides:{cache:async()=>({cacheable:6,executedCacheable:0,uncachedExecuted:2,total:8})}});
+  await runBenchCommandV1(live,["bench","run","--slo=probe:cli-help,probe:noop-run-oneshot,probe:cache-second-run-build","--implementations=nx","--runs=25","--root",base,"--file","report.json","--markdown","report.md","--save-baseline","baseline.json","--language=en"],{...run.ports,overrides:{cache:async()=>({cacheable:6,executedCacheable:0,uncachedExecuted:2,total:8})}});
   const report=run.reports.get("report.json") as BenchReportV1;
   expect(define("Report")(plain(report)),JSON.stringify(define("Report").errors)).toBe(true);
   expect(report.rows.map(row=>row.slo)).toEqual(["cli-help-p50","cli-help-p95","cli-help-p99","noop-run-oneshot-p50","cache-second-run-build-min"]);
@@ -684,7 +684,7 @@ test("the command lists, runs against a stand-in CLI, stores a baseline and comp
   const compared=JSON.parse(again.out[0]!) as BenchReportV1;
   expect(compared.comparison!.rows.map(row=>row.status)).toEqual(["same"]);
   const failing=commandPorts(live,base,env);
-  await expect(runBenchCommandV1(live,["bench","run","--slo=probe:cache-second-run-build","--implementations=nx","--root",base,"--file","fail.json","--markdown","fail.md","--lang=de"],{...failing.ports,overrides:{cache:async()=>({cacheable:6,executedCacheable:2,uncachedExecuted:0,total:6})}})).rejects.toThrow(/verbindliche Leistungsziele verletzt/u);
+  await expect(runBenchCommandV1(live,["bench","run","--slo=probe:cache-second-run-build","--implementations=nx","--root",base,"--file","fail.json","--markdown","fail.md","--language=de"],{...failing.ports,overrides:{cache:async()=>({cacheable:6,executedCacheable:2,uncachedExecuted:0,total:6})}})).rejects.toThrow(/verbindliche Leistungsziele verletzt/u);
   expect((failing.reports.get("fail.json") as BenchReportV1).tally.blockingFailed).toBe(1);
   expect(failing.texts.get("fail.md")).toContain("Leistungsziele");
   const regress=commandPorts(live,base,env);
@@ -892,7 +892,7 @@ test("the command stores every run in the history, compares the next run with th
   const failing=plain(report) as BenchReportV1&{rows:BenchRowV1[]};
   const row=failing.rows[0]!;(row as any).value=0.5;(row as any).status="fail";
   const over=commandPorts(live,base,env);over.texts.set("cur.json",JSON.stringify(failing));over.texts.set("base.json",JSON.stringify(failing));
-  await expect(runBenchCommandV1(live,["bench","compare","--current=cur.json","--baseline=base.json","--lang=en"],over.ports)).rejects.toThrow(/1 blocking objectives are over budget/u);
+  await expect(runBenchCommandV1(live,["bench","compare","--current=cur.json","--baseline=base.json","--language=en"],over.ports)).rejects.toThrow(/1 blocking objectives are over budget/u);
   expect(over.out[0]).toContain("Over budget");
   const budget=benchBudgetV1(failing);
   expect([budget.rows.length,budget.blocking]).toEqual([1,1]);

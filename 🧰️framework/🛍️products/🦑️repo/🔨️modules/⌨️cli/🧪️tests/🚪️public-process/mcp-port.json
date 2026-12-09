@@ -4,18 +4,18 @@
       "mcp"
     ],
     [
-      "--lang=en",
+      "--language=en",
       "mcp",
       "codex"
     ],
     [
       "--repo",
       "{root}",
-      "--lang=de",
+      "--language=de",
       "mcp"
     ],
     [
-      "--lang",
+      "--language",
       "de",
       "--repo={root}",
       "mcp",
@@ -23,7 +23,7 @@
     ],
     [
       "mcp",
-      "--lang=en",
+      "--language=en",
       "--repo",
       "{root}"
     ],
@@ -38,19 +38,19 @@
   ],
   "invalidArguments": [
     [
-      "--lang=fr",
+      "--language=fr",
       "mcp",
       "--dry-run"
     ],
     [
       "mcp",
       "--dry-run",
-      "--lang"
+      "--language"
     ],
     [
       "mcp",
       "--repo",
-      "--lang=en",
+      "--language=en",
       "{root}"
     ]
   ],

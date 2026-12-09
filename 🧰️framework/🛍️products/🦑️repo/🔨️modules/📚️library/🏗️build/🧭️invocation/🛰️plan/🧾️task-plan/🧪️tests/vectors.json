@@ -1,0 +1,661 @@
+{
+ "generation": {
+  "number": 17,
+  "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+ },
+ "cases": [
+  {
+   "name": "chain",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:build"
+    ],
+    "tasks": {
+     "lib:build": {
+      "project": "lib",
+      "target": "build",
+      "root": "pkg/lib",
+      "dependencies": []
+     },
+     "app:build": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": [
+       "lib:build"
+      ],
+      "args": [
+       "--x"
+      ]
+     }
+    }
+   },
+   "verdict": "ok",
+   "bazel": {
+    "version": 1,
+    "tasks": {
+     "lib:build": {
+      "id": "lib:build",
+      "project": "lib",
+      "target": "build",
+      "label": "t_lib:build",
+      "dependencies": [],
+      "args": [],
+      "definition": {
+       "of": "lib:build"
+      },
+      "root": "pkg/lib"
+     },
+     "app:build": {
+      "id": "app:build",
+      "project": "app",
+      "target": "build",
+      "label": "t_app:build",
+      "dependencies": [
+       "lib:build"
+      ],
+      "args": [
+       "--x"
+      ],
+      "definition": {
+       "of": "app:build"
+      },
+      "root": "pkg/app"
+     }
+    },
+    "selected": [
+     "app:build"
+    ]
+   }
+  },
+  {
+   "name": "every-tool-reads-the-same-plan",
+   "plan": {
+    "version": 1,
+    "tool": "nx",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:build"
+    ],
+    "tasks": {
+     "lib:build": {
+      "project": "lib",
+      "target": "build",
+      "root": "pkg/lib",
+      "dependencies": []
+     },
+     "app:build": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": [
+       "lib:build"
+      ],
+      "args": [
+       "--x"
+      ]
+     }
+    }
+   },
+   "verdict": "ok",
+   "bazel": {
+    "version": 1,
+    "tasks": {
+     "lib:build": {
+      "id": "lib:build",
+      "project": "lib",
+      "target": "build",
+      "label": "t_lib:build",
+      "dependencies": [],
+      "args": [],
+      "definition": {
+       "of": "lib:build"
+      },
+      "root": "pkg/lib"
+     },
+     "app:build": {
+      "id": "app:build",
+      "project": "app",
+      "target": "build",
+      "label": "t_app:build",
+      "dependencies": [
+       "lib:build"
+      ],
+      "args": [
+       "--x"
+      ],
+      "definition": {
+       "of": "app:build"
+      },
+      "root": "pkg/app"
+     }
+    },
+    "selected": [
+     "app:build"
+    ]
+   }
+  },
+  {
+   "name": "configuration-names-the-id",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:build:release"
+    ],
+    "tasks": {
+     "app:build:release": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": [],
+      "configuration": "release"
+     }
+    }
+   },
+   "verdict": "ok",
+   "bazel": {
+    "version": 1,
+    "tasks": {
+     "app:build:release": {
+      "id": "app:build:release",
+      "project": "app",
+      "target": "build",
+      "configuration": "release",
+      "label": "t_app:build:release",
+      "dependencies": [],
+      "args": [],
+      "definition": {
+       "of": "app:build:release"
+      },
+      "root": "pkg/app"
+     }
+    },
+    "selected": [
+     "app:build:release"
+    ]
+   }
+  },
+  {
+   "name": "continuous-dependencies",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:test"
+    ],
+    "tasks": {
+     "db:serve": {
+      "project": "db",
+      "target": "serve",
+      "root": "pkg/db",
+      "dependencies": []
+     },
+     "app:test": {
+      "project": "app",
+      "target": "test",
+      "root": "pkg/app",
+      "dependencies": [
+       "db:serve"
+      ],
+      "continuousDependencies": [
+       "db:serve"
+      ]
+     }
+    }
+   },
+   "verdict": "ok",
+   "bazel": {
+    "version": 1,
+    "tasks": {
+     "db:serve": {
+      "id": "db:serve",
+      "project": "db",
+      "target": "serve",
+      "label": "t_db:serve",
+      "dependencies": [],
+      "args": [],
+      "definition": {
+       "of": "db:serve"
+      },
+      "root": "pkg/db"
+     },
+     "app:test": {
+      "id": "app:test",
+      "project": "app",
+      "target": "test",
+      "label": "t_app:test",
+      "dependencies": [
+       "db:serve"
+      ],
+      "args": [],
+      "definition": {
+       "of": "app:test"
+      },
+      "root": "pkg/app"
+     }
+    },
+    "selected": [
+     "app:test"
+    ]
+   }
+  },
+  {
+   "name": "id-does-not-name-its-task",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:lint"
+    ],
+    "tasks": {
+     "app:lint": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": []
+     }
+    }
+   },
+   "verdict": "id-mismatch"
+  },
+  {
+   "name": "dependency-is-not-a-task",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:build"
+    ],
+    "tasks": {
+     "app:build": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": [
+       "lib:build"
+      ]
+     }
+    }
+   },
+   "verdict": "unknown-task"
+  },
+  {
+   "name": "selection-is-not-a-task",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:test"
+    ],
+    "tasks": {
+     "app:build": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": []
+     }
+    }
+   },
+   "verdict": "unknown-task"
+  },
+  {
+   "name": "task-waits-for-itself",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:build"
+    ],
+    "tasks": {
+     "app:build": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": [
+       "app:build"
+      ]
+     }
+    }
+   },
+   "verdict": "self-dependency"
+  },
+  {
+   "name": "two-tasks-wait-for-each-other",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "a:t"
+    ],
+    "tasks": {
+     "a:t": {
+      "project": "a",
+      "target": "t",
+      "root": "pkg/a",
+      "dependencies": [
+       "b:t"
+      ]
+     },
+     "b:t": {
+      "project": "b",
+      "target": "t",
+      "root": "pkg/b",
+      "dependencies": [
+       "a:t"
+      ]
+     }
+    }
+   },
+   "verdict": "cycle"
+  },
+  {
+   "name": "tool-is-required",
+   "plan": {
+    "version": 1,
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:build"
+    ],
+    "tasks": {
+     "lib:build": {
+      "project": "lib",
+      "target": "build",
+      "root": "pkg/lib",
+      "dependencies": []
+     },
+     "app:build": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": [
+       "lib:build"
+      ],
+      "args": [
+       "--x"
+      ]
+     }
+    }
+   },
+   "verdict": "schema"
+  },
+  {
+   "name": "unknown-field",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:build"
+    ],
+    "tasks": {
+     "lib:build": {
+      "project": "lib",
+      "target": "build",
+      "root": "pkg/lib",
+      "dependencies": []
+     },
+     "app:build": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": [
+       "lib:build"
+      ],
+      "args": [
+       "--x"
+      ]
+     }
+    },
+    "extra": 1
+   },
+   "verdict": "schema"
+  },
+  {
+   "name": "nothing-selected",
+   "plan": {
+    "version": 1,
+    "tool": "bazel",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [],
+    "tasks": {
+     "app:build": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": []
+     }
+    }
+   },
+   "verdict": "schema"
+  },
+  {
+   "name": "unknown-tool",
+   "plan": {
+    "version": 1,
+    "tool": "make",
+    "generation": {
+     "number": 17,
+     "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+    },
+    "selected": [
+     "app:build"
+    ],
+    "tasks": {
+     "lib:build": {
+      "project": "lib",
+      "target": "build",
+      "root": "pkg/lib",
+      "dependencies": []
+     },
+     "app:build": {
+      "project": "app",
+      "target": "build",
+      "root": "pkg/app",
+      "dependencies": [
+       "lib:build"
+      ],
+      "args": [
+       "--x"
+      ]
+     }
+    }
+   },
+   "verdict": "schema"
+  }
+ ],
+ "pointers": [
+  {
+   "name": "matching-pointer",
+   "body": "{\"version\":1,\"tool\":\"bazel\",\"generation\":{\"number\":17,\"manifest\":\"75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c\"},\"selected\":[\"app:build\"],\"tasks\":{\"lib:build\":{\"project\":\"lib\",\"target\":\"build\",\"root\":\"pkg/lib\",\"dependencies\":[]},\"app:build\":{\"project\":\"app\",\"target\":\"build\",\"root\":\"pkg/app\",\"dependencies\":[\"lib:build\"],\"args\":[\"--x\"]}}}",
+   "hash": "213fdf22afbc0d5e932e846f221cd5a528d6f750ddc2b72daef53263c45a0675",
+   "size": 358,
+   "verdict": "ok"
+  },
+  {
+   "name": "digest-differs",
+   "body": "{\"version\":1,\"tool\":\"bazel\",\"generation\":{\"number\":17,\"manifest\":\"75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c\"},\"selected\":[\"app:build\"],\"tasks\":{\"lib:build\":{\"project\":\"lib\",\"target\":\"build\",\"root\":\"pkg/lib\",\"dependencies\":[]},\"app:build\":{\"project\":\"app\",\"target\":\"build\",\"root\":\"pkg/app\",\"dependencies\":[\"lib:build\"],\"args\":[\"--x\"]}}}",
+   "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "size": 358,
+   "verdict": "digest"
+  },
+  {
+   "name": "size-differs",
+   "body": "{\"version\":1,\"tool\":\"bazel\",\"generation\":{\"number\":17,\"manifest\":\"75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c\"},\"selected\":[\"app:build\"],\"tasks\":{\"lib:build\":{\"project\":\"lib\",\"target\":\"build\",\"root\":\"pkg/lib\",\"dependencies\":[]},\"app:build\":{\"project\":\"app\",\"target\":\"build\",\"root\":\"pkg/app\",\"dependencies\":[\"lib:build\"],\"args\":[\"--x\"]}}}",
+   "hash": "213fdf22afbc0d5e932e846f221cd5a528d6f750ddc2b72daef53263c45a0675",
+   "size": 359,
+   "verdict": "size"
+  },
+  {
+   "name": "pointer-without-hash",
+   "body": "{\"version\":1,\"tool\":\"bazel\",\"generation\":{\"number\":17,\"manifest\":\"75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c\"},\"selected\":[\"app:build\"],\"tasks\":{\"lib:build\":{\"project\":\"lib\",\"target\":\"build\",\"root\":\"pkg/lib\",\"dependencies\":[]},\"app:build\":{\"project\":\"app\",\"target\":\"build\",\"root\":\"pkg/app\",\"dependencies\":[\"lib:build\"],\"args\":[\"--x\"]}}}",
+   "hash": null,
+   "size": 358,
+   "verdict": "schema"
+  }
+ ],
+ "fromExecuteDocument": {
+  "document": {
+   "plan": {
+    "tasks": {
+     "roots": [
+      "lib:build:prototype"
+     ],
+     "tasks": {
+      "lib:build:prototype": {
+       "id": "lib:build:prototype",
+       "target": {
+        "project": "lib",
+        "target": "build",
+        "configuration": "prototype"
+       }
+      },
+      "app:build:prototype": {
+       "id": "app:build:prototype",
+       "target": {
+        "project": "app",
+        "target": "build",
+        "configuration": "prototype"
+       }
+      },
+      "db:serve:prototype": {
+       "id": "db:serve:prototype",
+       "target": {
+        "project": "db",
+        "target": "serve",
+        "configuration": "prototype"
+       }
+      }
+     },
+     "dependencies": {
+      "lib:build:prototype": [],
+      "app:build:prototype": [
+       "lib:build:prototype"
+      ],
+      "db:serve:prototype": []
+     },
+     "continuousDependencies": {
+      "app:build:prototype": [
+       "db:serve:prototype"
+      ]
+     }
+    },
+    "selected": [
+     "app:build:prototype"
+    ]
+   },
+   "tasks": [
+    {
+     "id": "lib:build:prototype",
+     "project": "lib",
+     "target": "build",
+     "configuration": "prototype",
+     "root": "pkg/lib",
+     "definition": {}
+    },
+    {
+     "id": "app:build:prototype",
+     "project": "app",
+     "target": "build",
+     "configuration": "prototype",
+     "root": "pkg/app",
+     "definition": {}
+    },
+    {
+     "id": "db:serve:prototype",
+     "project": "db",
+     "target": "serve",
+     "configuration": "prototype",
+     "root": "pkg/db",
+     "definition": {}
+    }
+   ]
+  },
+  "tool": "bazel",
+  "envelope": {
+   "version": 1,
+   "tool": "bazel",
+   "generation": {
+    "number": 17,
+    "manifest": "75bac6ce2e4bba7436140c2318acf6adaa4c2931d9642aeb955c9b1c6eeb5d4c"
+   },
+   "selected": [
+    "app:build:prototype"
+   ],
+   "tasks": {
+    "lib:build:prototype": {
+     "project": "lib",
+     "target": "build",
+     "root": "pkg/lib",
+     "dependencies": [],
+     "configuration": "prototype"
+    },
+    "app:build:prototype": {
+     "project": "app",
+     "target": "build",
+     "root": "pkg/app",
+     "dependencies": [
+      "lib:build:prototype"
+     ],
+     "configuration": "prototype",
+     "continuousDependencies": [
+      "db:serve:prototype"
+     ]
+    },
+    "db:serve:prototype": {
+     "project": "db",
+     "target": "serve",
+     "root": "pkg/db",
+     "dependencies": [],
+     "configuration": "prototype"
+    }
+   }
+  }
+ }
+}

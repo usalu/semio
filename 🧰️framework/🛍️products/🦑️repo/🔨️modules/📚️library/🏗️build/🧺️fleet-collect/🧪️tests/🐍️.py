@@ -3,6 +3,7 @@ import json, plistlib, re, sys
 schema = json.load(open(sys.argv[1], encoding="utf-8"))
 policy = schema["definitions"]["Policy"]["const"]
 leaked = policy["leakedImages"]
+processes = policy["leakedProcesses"]
 work = json.load(sys.stdin)
 
 
@@ -16,6 +17,23 @@ def decide(f):
     limit = leaked["creatorGoneAgeMilliseconds"] if f["creator"] == "gone" else leaked["foreignAgeMilliseconds"]
     if f["ageMs"] < limit: return ("keep", "young")
     return ("remove", ("attached-" if f["mounted"] else "") + ("creator-gone" if f["creator"] == "gone" else "foreign-aged"))
+
+
+def decide_process(f):
+    if f["self"]: return ("keep", "self")
+    if not f["listed"]: return ("keep", "kind-kept")
+    if not f["orphaned"] and not f.get("stranded", False): return ("keep", "owner-alive")
+    if f["granted"] is None: return ("keep", "grants-unknown")
+    if f["granted"]: return ("keep", "granted")
+    if not f["identified"]: return ("keep", "identity-unknown")
+    if f["ageMs"] < processes["minimumAgeMilliseconds"]: return ("keep", "young")
+    if f["kilobytes"] < processes["minimumKilobytes"]: return ("keep", "small")
+    return ("remove", "owner-gone" if f["orphaned"] else "capacity-stranded")
+
+
+def orphaned(case):
+    command = case["command"]
+    return case["parent"] <= 1 or command is None or re.search(processes["reapers"], command) is not None
 
 
 def state(case):
@@ -63,6 +81,8 @@ def lsof(case):
 print(json.dumps({
     "decisions": [dict(zip(("action", "reason"), decide(f))) for f in work.get("decisions", [])],
     "states": [state(c) for c in work.get("states", [])],
+    "processes": [dict(zip(("action", "reason"), decide_process(f))) for f in work.get("processes", [])],
+    "orphans": [orphaned(c) for c in work.get("orphans", [])],
     "transitions": [legal(c) for c in work.get("transitions", [])],
     "plists": [plist(t) for t in work.get("plists", [])],
     "losetups": [losetup(t) for t in work.get("losetups", [])],

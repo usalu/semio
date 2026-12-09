@@ -141,6 +141,7 @@ pub(super) fn schedule(run: &Run<'_>, paths: &[&str], own: &[Part], stopped: &(d
         let report=|key:&str,fields:&[(&str,String)]|eprintln!("{}",scheduler::ticket_message(run.language,key,fields));
         match notice {
             Notice::Attached=>{},
+            Notice::Polled=>{},
             Notice::Queued(position)=>report("queuedAt",&[("position",position.to_string())]),
             Notice::Watching(None)=>report("joined",&[]),
             Notice::Watching(Some(p))=>report("watchProgress",&[("phase",p.phase),("done",p.done.to_string()),("total",p.total.to_string())]),

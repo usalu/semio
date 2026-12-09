@@ -27,7 +27,6 @@ export default defineConfig(async () => ({
     include: [
       "../../../../🧪️tests/🔓️access/🟦️.tsx",
       "../../🧪️tests/📚️course-shell/🟦️.tsx",
-      "../../../../🧪️tests/🎓️onboarding/🟦️.tsx",
       "../../../../🧪️tests/📐️quantity-formatting/🟦️.tsx",
       "../../../../🧪️tests/🕷️radar-geometry/🟦️.tsx",
       "../../../../🧪️tests/📬️outbox-delivery/🟦️.tsx",
@@ -42,7 +41,6 @@ export default defineConfig(async () => ({
       "../../../../🧪️tests/🎬️session-playthrough/🟦️.tsx",
       "../../../../🧪️tests/🗣️translation-completeness/🟦️.tsx",
       "../../../../🧪️tests/🏠️home-grid/🟦️.tsx",
-      "../../../../🧪️tests/🎞️assignment-clip-pages/🟦️.tsx",
       "../../../../🧪️tests/🎫️quiz-card-challenges/🟦️.tsx",
       "../../../../🧪️tests/🥇️home-leaderboards/🟦️.tsx",
       "../../../../🧪️tests/📱️home-text-and-viewport/🟦️.tsx",
@@ -70,7 +68,6 @@ export default defineConfig(async () => ({
       "../../../../🧪️tests/💬️challenge-hint-views/🟦️.tsx",
       "../../../../🧪️tests/⏱️challenge-clock-views/🟦️.tsx",
       "../../../../🧪️tests/🎨️stylesheet-tree/🟦️.tsx",
-      "../../../../🧪️tests/🧱️shared-borders/🟦️.tsx",
       "../../../../🧪️tests/🖥️mockups/🟦️.tsx",
       "../../../../🧪️tests/📥️bounded-load/🟦️.tsx",
       "../../../../🧪️tests/📥️load-failures/🟦️.tsx",

@@ -1,7 +1,83 @@
-/** ⌛️ Shared neutral close-work boundaries match independent SQLite arithmetic. */
-import {test,expect} from "bun:test";
-import Ajv2020 from "ajv/dist/2020";
-import {Database} from "bun:sqlite";
-import fixture from "./🧫️fixtures/🔣️.json";
-import schema from "./🧬️schema/🔣️.json";
-test("native close fixtures retain finite row-scaled work and separate true idle refusal",()=>{expect(new Ajv2020({strict:true}).compile(schema)(fixture)).toBe(true);const database=new Database(":memory:");try{for(const row of fixture.cases){const maximum=fixture.fixedTurns+row.rows*fixture.turnsPerRow;const accepted=row.turns<maximum&&row.idle<fixture.maximumIdleTurns;const oracle=database.query("SELECT ? < (? + ? * ?) AND ? < ? AS accepted").get(row.turns,fixture.fixedTurns,row.rows,fixture.turnsPerRow,row.idle,fixture.maximumIdleTurns)as{accepted:number};expect(accepted).toBe(row.accepted);expect(Boolean(oracle.accepted)).toBe(row.accepted);}for(const row of fixture.rowLimits){const actual=row.rows<=fixture.maximumRows?row.rows*fixture.turnsPerRow+fixture.fixedTurns:null;const oracle=database.query("SELECT CASE WHEN ?<=? THEN ?*?+? ELSE NULL END maximum").get(row.rows,fixture.maximumRows,row.rows,fixture.turnsPerRow,fixture.fixedTurns)as{maximum:number|null};expect(actual).toBe(row.maximum);expect(oracle.maximum).toBe(row.maximum);}for(const row of fixture.selectedClose){const grant={maximumItems:1,maximumCopyBytes:row.copyBytes,maximumCapacityBytes:row.capacityBytes,maximumReleaseBytes:row.releaseBytes,maximumDepth:row.depth};const oracle=database.query("SELECT 1 maximumItems, ? maximumCopyBytes, ? maximumCapacityBytes, ? maximumReleaseBytes, ? maximumDepth").get(row.copyBytes,row.capacityBytes,row.releaseBytes,row.depth);expect<unknown>(grant).toEqual(oracle);for(const candidate of [{...grant,maximumItems:0},{...grant,maximumCopyBytes:0},{...grant,maximumCapacityBytes:0},{...grant,maximumReleaseBytes:0},{...grant,maximumDepth:0}]){const accepted=candidate.maximumItems>0&&candidate.maximumCopyBytes>=row.copyBytes&&candidate.maximumCapacityBytes>=row.capacityBytes&&candidate.maximumReleaseBytes>=row.releaseBytes&&candidate.maximumDepth>=row.depth;const oracle=database.query("SELECT ?>0 AND ?>=? AND ?>=? AND ?>=? AND ?>=? accepted").get(candidate.maximumItems,candidate.maximumCopyBytes,row.copyBytes,candidate.maximumCapacityBytes,row.capacityBytes,candidate.maximumReleaseBytes,row.releaseBytes,candidate.maximumDepth,row.depth)as{accepted:number};expect(accepted).toBe(Boolean(oracle.accepted));}}expect(fixture.maximumRows*fixture.turnsPerRow+fixture.fixedTurns).toBe(16778496);}finally{database.close();}});
+/** ⏱️ Oracle of the fixture-work arithmetic: SQLite evaluates the row-scaled turn bound, the idle bound and the grant admission of the committed neutral limits.
+ * @see https://sqlite.org/lang_expr.html
+ * @see ./🥒️.feature */
+import { defineTestAdapter, type AdapterContext } from "@semio-tech/framework/test/adapter";
+import Ajv2020 from "ajv/dist/2020.js";
+import { Database } from "bun:sqlite";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+type Limits = { maximumRows: number; fixedTurns: number; turnsPerRow: number; maximumIdleTurns: number; cases: { rows: number; turns: number; idle: number }[]; rowLimits: { rows: number }[]; selectedClose: { copyBytes: number; capacityBytes: number; releaseBytes: number; depth: number }[] };
+
+const LIMITS = "shared://⏱️work/🔣️.json";
+const SCHEMA = "🧰️framework/🔨️modules/🌱️value/♻️retirement/🧬️schema/⏱️work/🔣️.json";
+
+function limits(ctx: AdapterContext): Limits {
+  const document = JSON.parse(new TextDecoder().decode(ctx.inputBytes(LIMITS))) as Limits;
+  const schema = JSON.parse(readFileSync(join(ctx.repoRoot, SCHEMA), "utf8"));
+  if (!new Ajv2020({ strict: true }).compile(schema)(document)) throw new Error(`${LIMITS} does not satisfy ${SCHEMA}`);
+  return document;
+}
+
+function withDatabase<T>(run: (database: Database) => T): T {
+  const database = new Database(":memory:");
+  try {
+    return run(database);
+  } finally {
+    database.close();
+  }
+}
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "turn-limits": {
+      oracle: (ctx) => {
+        const document = limits(ctx);
+        return {
+          projection: withDatabase((database) =>
+            document.cases.map((row) => ({
+              rows: row.rows,
+              turns: row.turns,
+              idle: row.idle,
+              accepted: Boolean((database.query("SELECT ?1 < (?2 + ?3 * ?4) AND ?5 < ?6 AS accepted").get(row.turns, document.fixedTurns, row.rows, document.turnsPerRow, row.idle, document.maximumIdleTurns) as { accepted: number }).accepted),
+            })),
+          ),
+        };
+      },
+    },
+    "row-limits": {
+      oracle: (ctx) => {
+        const document = limits(ctx);
+        return {
+          projection: withDatabase((database) =>
+            document.rowLimits.map((row) => ({
+              rows: row.rows,
+              maximum: (database.query("SELECT CASE WHEN ?1 <= ?2 THEN ?1 * ?3 + ?4 ELSE NULL END AS maximum").get(row.rows, document.maximumRows, document.turnsPerRow, document.fixedTurns) as { maximum: number | null }).maximum,
+            })),
+          ),
+        };
+      },
+    },
+    "selected-close": {
+      oracle: (ctx) => {
+        const document = limits(ctx);
+        return {
+          projection: withDatabase((database) =>
+            document.selectedClose.map((row) => {
+              const exact = [1, row.copyBytes, row.capacityBytes, row.releaseBytes, row.depth];
+              const candidates = [exact, ...exact.map((_, axis) => exact.map((value, index) => (index === axis ? 0 : value)))];
+              return {
+                copyBytes: row.copyBytes,
+                capacityBytes: row.capacityBytes,
+                releaseBytes: row.releaseBytes,
+                depth: row.depth,
+                admitted: candidates.map((grant) => Boolean((database.query("SELECT ?1 > 0 AND ?2 >= ?6 AND ?3 >= ?7 AND ?4 >= ?8 AND ?5 >= ?9 AS accepted").get(...grant, row.copyBytes, row.capacityBytes, row.releaseBytes, row.depth) as { accepted: number }).accepted)),
+              };
+            }),
+          ),
+        };
+      },
+    },
+  },
+});

@@ -25,7 +25,7 @@
     {"file": "✏️s/🔌️plugins/🏗️fem/🧪️tests/🧱️field-intent/🟦️.ts", "environment": "dom"},
     {"file": "✏️s/🧑‍💻dev/🧩️puzzle/🧪️tests/🔺️diff-parsers/🟦️.ts", "environment": "dom"},
     {"file": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/🧪️deploy/🌐️sealed-publication-and-bundle/🟦️.ts", "environment": "dom"},
-    {"file": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧪️tests/🖱️pointer-routing/🟦️.ts", "environment": "dom"},
+    {"file": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧪️tests/🖱️pointer-routing/🟦️.tsx", "environment": "dom"},
     {"file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📤️prepared-readback/🟦️.ts", "environment": "node"},
     {"file": "🧰️framework/🛍️products/🐾️pets/🧪️tests/🖌️pet-depiction/🔶️draws-one-svg-per/🟦️.tsx", "environment": "node"},
     {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️mod-platform-and-override-reach/🟦️.ts", "environment": "node"},
@@ -146,6 +146,9 @@
       "tracked-checkout": {"kind": "tracked-checkout", "checkoutOnly": true},
       "declared-source-roots": {"kind": "source-roots", "reference": {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧫️fixtures/✂️node-native-typescript/🔣️.json", "pointer": "/sourceRoots"}}
     },
+    "sources": [
+      {"id": "browser", "pattern": "\\b(?:launchChromium|launchBrowserV1|chromiumProvisioned)\\b|\\bchromium\\.launch\\b|from\\s*[\"'](?:@vitest/browser[a-z/-]*|playwright[a-z/-]*)[\"']", "managed": ["chromium"]}
+    ],
     "files": [
       {"file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🟦️.ts", "managed": ["rust"], "conditions": ["cargo-orchestration-headroom"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🧪️tests/🏎️nextest-configuration/🟦️.ts", "managed": ["cargo-nextest"]},
@@ -159,6 +162,7 @@
       {"file": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🔒️law/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/⚖️law/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🔨️modules/🏃️process/🧭️routing/🎛️command/🧪️tests/🏠️runtime-store/🟦️.ts", "conditions": ["tracked-checkout"]},
+      {"file": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧪️tests/🔭️raw-senders/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️produced-outputs/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🎮️registry/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/⛓️cpu-last/🟦️.ts", "conditions": ["tracked-checkout"]},
@@ -201,7 +205,8 @@
     "SEMIO_SCRIPT_PROCESS_INVOCATION",
     "SEMIO_SCRIPT_CAPABILITIES",
     "SEMIO_SCRIPT_POLICY",
-    "SEMIO_PROCESS_OWNER_CONTEXT"
+    "SEMIO_PROCESS_OWNER_CONTEXT",
+    "SEMIO_ADMITTED_SOURCE_FILE_OBSERVATION_V2"
   ],
   "scrub": [
     "SEMIO_FLEET_GROUP",

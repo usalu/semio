@@ -1,0 +1,12 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const root = "/Users/ueli/Documents/semio";
+const { projectionByteCompare } = await import(pathToFileURL(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧱️path-projection-contracts/🟦️.ts")).href);
+const samples = ["", "a", "A", "b", "B", "Beta", "alpha", "a-b", "a_b", "a.b", "a b", "a0", "a10", "a2", "ab", "ab️", "a️b", "z", "é", "e", "é", "é", "✏", "✏️", "～", "\u{1F600}", "\u{1F9F0}", "\u{1F9EC}️semio", "\u{1F9EC}semio", "🦑️repo", "📚️library", "✏️s", "🔌️plugins", "~", "}", "\u{10FFFF}", "", "�"];
+const shuffled = [...samples].reverse();
+const sorted = [...shuffled].sort(projectionByteCompare);
+const pairs = [];
+for (const left of samples) for (const right of samples) pairs.push({ left, right, order: Math.sign(projectionByteCompare(left, right)) });
+writeFileSync(process.argv[2], JSON.stringify({ sorted, pairs }, null, 1) + "\n");
+console.log(sorted.length, pairs.length);

@@ -72,7 +72,7 @@ pub fn arguments(args:&[String])->Option<Options<'_>>{
             "--iface" if options.iface.is_none()=>options.iface=Some(value),
             "--iface-dep"=>options.interfaces.push(value),
             "--impl-dep"=>options.outputs.push(value),
-            "--lang" if options.language.is_none()&&matches!(value,"en"|"de")=>options.language=Some(value),
+            "--language" if options.language.is_none()&&matches!(value,"en"|"de")=>options.language=Some(value),
             _=>return None,
         }
     }

@@ -1,3 +1,4 @@
+import {TEST_WARDEN_INPUT_V1} from "../🎛️policy/🟦️.ts";
 import {expect,test} from "bun:test";
 import {mkdtempSync,readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -90,7 +91,7 @@ test("MOUNTED: a grant on a process no kind knows is throttled when it runs over
  expect(readHostWardenGrantsV1(directory).map(grant=>grant.id)).toEqual(["a"]);
  const table=rows([row(60,1,50,"/usr/bin/runner"),row(61,60,11500,"/usr/bin/vitest-worker"),row(80,1,3000,"/Applications/Hog.app/Hog")]);
  const tight={...calm,availableMegabytes:2300};
- const result=await runHostWardenLoopV1({ports:portsOf(directory,()=>table,()=>tight,signals,written),policy,tables,maxTicks:1,code:"containment"});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:portsOf(directory,()=>table,()=>tight,signals,written),policy,tables,maxTicks:1,code:"containment"});
  expect(result.counters.suspended).toBe(1);
  expect(signals.filter(line=>line.startsWith("SIGSTOP")),"the grant's root keeps running (a job-control shell waiting for it would see exit status 147) and what it started is stopped").toEqual(["SIGSTOP.61"]);
  expect(signals.some(line=>line.endsWith(".80")),"the foreign process is counted, never touched").toBe(false);
@@ -107,11 +108,11 @@ test("MOUNTED: the guard does not end for idleness while a grant is live or a fo
  mkdirSync(directory,{recursive:true});mkdirSync(join(base,"grants"));
  const quick={...policy,idleMilliseconds:30};
  writeFileSync(join(base,"grants","a.json"),JSON.stringify({id:"a",pid:60,reservedMegabytes:3600}));
- const live=await runHostWardenLoopV1({ports:portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>calm,[],[]),policy:quick,tables,maxTicks:40,code:"idle"});
+ const live=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>calm,[],[]),policy:quick,tables,maxTicks:40,code:"idle"});
  expect(live.reason,"a live grant keeps the guard").toBe("limit");
- const heavy=await runHostWardenLoopV1({ports:portsOf(join(base,"other"),()=>rows([row(80,1,1500,"/Applications/Hog.app/Hog")]),()=>calm,[],[]),policy:quick,tables,maxTicks:40,code:"idle"});
+ const heavy=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:portsOf(join(base,"other"),()=>rows([row(80,1,1500,"/Applications/Hog.app/Hog")]),()=>calm,[],[]),policy:quick,tables,maxTicks:40,code:"idle"});
  expect(heavy.reason,"a heavy foreign process keeps the guard").toBe("limit");
- const none=await runHostWardenLoopV1({ports:portsOf(join(base,"third"),()=>rows([row(80,1,100,"/bin/small")]),()=>calm,[],[]),policy:quick,tables,maxTicks:200,code:"idle"});
+ const none=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:portsOf(join(base,"third"),()=>rows([row(80,1,100,"/bin/small")]),()=>calm,[],[]),policy:quick,tables,maxTicks:200,code:"idle"});
  expect(none.reason).toBe("idle");
 });
 
@@ -121,13 +122,13 @@ test("MOUNTED: a warden whose sources changed starts its successor before it end
  let successors=0,digest="old";
  const ports=portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>calm,[],[]);
  writeFileSync(join(base,"grants.keep"),"");mkdirSync(join(base,"grants"),{recursive:true});writeFileSync(join(base,"grants","a.json"),JSON.stringify({id:"a",pid:60,reservedMegabytes:100}));
- const old=await runHostWardenLoopV1({ports,policy:{...policy,codeCheckMilliseconds:1},tables,code:"old",sources:()=>{digest="new";return digest;},successor:()=>{successors++;expect(readFileSync(join(directory,"lock.json"),"utf8"),"the lock is still held when the successor starts").toContain(String(process.pid));}});
+ const old=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:1},tables,code:"old",sources:()=>{digest="new";return digest;},successor:()=>{successors++;expect(readFileSync(join(directory,"lock.json"),"utf8"),"the lock is still held when the successor starts").toContain(String(process.pid));}});
  expect(old.reason).toBe("code");expect(successors).toBe(1);
  const spawned:string[][]=[];
  spawnHostWardenSuccessorV1({directory:base,spawn:(_command,args)=>{spawned.push([...args]);}});
  expect(spawned[0]!.slice(1,3),"the successor names the pid it takes over from").toEqual(["--handover",String(process.pid)]);
  writeFileSync(join(directory,"lock.json"),JSON.stringify({pid:process.pid,start:""}));
- const waiting=runHostWardenLoopV1({ports,policy,tables,maxTicks:2,code:"new",handover:process.pid});
+ const waiting=runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy,tables,maxTicks:2,code:"new",handover:process.pid});
  await Bun.sleep(150);
  await import("node:fs").then(fs=>fs.rmSync(join(directory,"lock.json")));
  expect((await waiting).reason,"the successor took the lock once it was released").toBe("limit");

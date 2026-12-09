@@ -35,7 +35,7 @@ test("authorizer receipt and Node preflight admit the compiler output ceiling",a
     await writeFile(join(directory,".semio-authorizer-source.json"),manifest);await writeFile(join(directory,entry),body);
     expect(nxAuthorizerReceiptHoldsV1(directory,receipt),String(row.bytes)).toBe(accepted);
     const preflight=preflightNxAuthorizersV1(directory,scriptCompilerAdmissionControlV1(original,"nx:preflight:bundle-size",10000),scriptInvocationEnvironment(original,process.env));
-    if(accepted)await preflight;else await expect(preflight).rejects.toThrow("Original bounded authorizer module required");
+    if(accepted)await preflight;else await expect(preflight).rejects.toThrow("original-bounded-authorizer-module-required");
    }finally{await rm(directory,{recursive:true,force:true});}
   }
  });

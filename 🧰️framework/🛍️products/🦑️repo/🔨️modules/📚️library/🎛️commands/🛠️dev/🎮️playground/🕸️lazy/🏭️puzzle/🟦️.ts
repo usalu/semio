@@ -8,6 +8,7 @@ import {repositoryCachePartitionRootDataV1} from "../../../../../📦️packages
 import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {withRepositoryWasmPackageV1,withCheckedWasmPackageFileV1,type RepositoryWasmPackageV1} from "../../../../../⚡️caching/📦️artifacts/🕸️wasm/👓️reading/🟦️.ts";
 import {withLazyProducerServiceV1} from "../🟦️.ts";
+import { refuseDevV1 } from "../../../📖️texts/🟦️.ts";
 
 type Channel=Readonly<{name:string;endpoint:string;secret:string}>;
 type Producer=new(root:string,workspace:string,invocation:ScriptInvocation)=>BundleScript;
@@ -16,13 +17,13 @@ const channels=new WeakMap<Channel,ScriptInvocation>();
 /** 🎟️ Requires the original active Puzzle producer channel and its issuing invocation. */
 export function requireLazyPuzzleChannelV1(channel:Channel,invocation:ScriptInvocation):void{
   requireIssuedScriptInvocationV1(invocation);
-  if(channels.get(channel)!==invocation)throw Error("Live original Puzzle channel required");
+  if(channels.get(channel)!==invocation)throw refuseDevV1("invalid","playground.live-original-puzzle-channel-required");
 }
 
 function missing(root:string,files:readonly string[]):boolean{
   let absent=false;
   for(const name of files){
-    try{if(!lstatSync(join(root,name)).isFile())throw Error("Expected a physical engine publication file");}
+    try{if(!lstatSync(join(root,name)).isFile())throw refuseDevV1("invalid","playground.expected-a-physical-engine-publication-file");}
     catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;absent=true;}
   }
   return absent;
@@ -31,18 +32,18 @@ function missing(root:string,files:readonly string[]):boolean{
 /** 🧩️ Runs the catalogued Puzzle producer only on demand and retains its exact publication. */
 export function withLazyPuzzleProducerV1<T>(workspace:string,invocation:ScriptInvocation,body:(channel:Channel)=>Promise<T>):Promise<T>{
   const authority=readNativeCallerAuthorityV1(invocation.capabilities);
-  if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Original Puzzle workspace required");
+  if(!sameCallerCheckoutV1(authority.original,workspace))throw refuseDevV1("invalid","playground.original-puzzle-workspace-required");
   const mode=authority.original.buildMode;
-  if(mode!=="prototype"&&mode!=="release")throw Error("Original Puzzle build mode required");
+  if(mode!=="prototype"&&mode!=="release")throw refuseDevV1("invalid","playground.original-puzzle-build-mode-required");
   const deliveries=frameworkOsEngineDeliveriesV1(repositoryCachePartitionRootDataV1(workspace,"products"),{version:1,mode,facet:"play"});
   const delivery=deliveries.find(row=>row.id==="puzzle");
-  if(!delivery)throw Error("Declared Puzzle delivery required");
+  if(!delivery)throw refuseDevV1("invalid","playground.declared-puzzle-delivery-required");
   return withLazyProducerServiceV1<RepositoryWasmPackageV1,T>(async signal=>{
     if(!missing(delivery.root,[".semio-artifact.json",...delivery.files]))return;
     const outcome=await withContainedScriptInvocationV1(invocation,attempt=>withHandledScriptInvocationSignalV1(attempt,signal,async original=>{
       const owner=join(workspace,delivery.sourceOwner);
       const {WasmScript}:{WasmScript?:unknown}=await import(pathToFileURL(join(owner,"📜️script.ts")).href);
-      if(typeof WasmScript!=="function"||!(WasmScript.prototype instanceof BundleScript))throw Error("Declared Puzzle WASM producer required");
+      if(typeof WasmScript!=="function"||!(WasmScript.prototype instanceof BundleScript))throw refuseDevV1("invalid","playground.declared-puzzle-wasm-producer-required");
       await new (WasmScript as Producer)(owner,workspace,original).run([]);
     }));
     if(outcome.status==="failed")throw outcome.error;

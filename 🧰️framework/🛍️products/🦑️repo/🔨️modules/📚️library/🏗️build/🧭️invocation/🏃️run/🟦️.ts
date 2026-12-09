@@ -7,6 +7,7 @@ import {SCHEDULER_POLICY_V1} from "../../🗓️scheduler/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
 import {join} from "node:path";
+import {RUN_RECORD_POLICY_V1,firstFailureTextV1,runFirstFailureV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import {parseBuildInvocationV1} from "../🟦️.ts";
 import {withDriverWritersV1} from "../../../🧼️workspace-cleanup/🖊️driver-writers/🟦️.ts";
 import {buildBooleanOptionV1,planOnlyInvocationV1,repositoryTaskPlanOnlyV1} from "../../🧭️selection/🟦️.ts";
@@ -50,14 +51,20 @@ export async function plannedWorkV1(plan:Readonly<{handoff:Parameters<typeof rea
  return{};
 }
 
-/** 🚨️ The bilingual last line of a planned run that did not end in success: it names the command, the phase (the execution of the stale tasks after the plan was answered), the number of tasks planned and the evidence of the failure (exit status or signal of the failed child, or the cancellation), and points to the output above for the cause, so a failed child never ends as a bare `failed with exit code`. */
-export function runFailureTextV1(args:readonly string[],plan:Readonly<{scoped:{tasks:readonly unknown[]};stale:readonly string[]}>,exit:string,error:unknown,language:string):string{
+/** 🚨️ The bilingual last line of a planned run that did not end in success: it names the command, the phase (the execution of the stale tasks after the plan was answered), the number of tasks planned and the evidence of the failure (exit status or signal of the failed child, or the cancellation), and names the first failing task and its first error line (from the declared patterns of the run record, `failure`) and only without one points to the output above for the cause, so a failed child never ends as a bare `failed with exit code`. */
+export function runFailureTextV1(args:readonly string[],plan:Readonly<{scoped:{tasks:readonly unknown[]};stale:readonly string[]}>,exit:string,error:unknown,language:string,failure?:Parameters<typeof firstFailureTextV1>[0]):string{
  const outcome=(error as {outcome?:{status?:number|null;signal?:string|null}}|undefined)?.outcome,command=["repo",...args].join(" "),tasks=plan.scoped.tasks.length,stale=plan.stale.length;
  const evidenceEn=outcome?.status!=null?"exit status "+outcome.status:outcome?.signal?"signal "+outcome.signal:exit==="cancelled"?"cancelled":error instanceof Error?error.name+": "+error.message.split("\n")[0]:"the run reported "+exit;
  const evidenceDe=outcome?.status!=null?"Exit-Status "+outcome.status:outcome?.signal?"Signal "+outcome.signal:exit==="cancelled"?"abgebrochen":error instanceof Error?error.name+": "+error.message.split("\n")[0]:"der Lauf meldete "+exit;
  return language==="de"
-  ?"Fehlgeschlagen: "+command+" in der Phase Ausführung ("+stale+" veraltete von "+tasks+" geplanten Aufgaben, Plan beantwortet und geprüft): "+evidenceDe+"; die Ursache steht in der Ausgabe darüber"
-  :"Failed: "+command+" in the execution phase ("+stale+" stale of "+tasks+" planned tasks, plan answered and verified): "+evidenceEn+"; the cause is in the output above";
+  ?"Fehlgeschlagen: "+command+" in der Phase Ausführung ("+stale+" veraltete von "+tasks+" geplanten Aufgaben, Plan beantwortet und geprüft): "+evidenceDe+"; "+(firstFailureTextV1(failure,"de")??"die Ursache steht in der Ausgabe darüber")
+  :"Failed: "+command+" in the execution phase ("+stale+" stale of "+tasks+" planned tasks, plan answered and verified): "+evidenceEn+"; "+(firstFailureTextV1(failure,"en")??"the cause is in the output above");
+}
+
+/** 🔎️ The first failure in the output of the run this process belongs to (the run folder the launcher exported), `undefined` without a run folder or a failure. */
+export function ownRunFailureV1(environment:NodeJS.ProcessEnv):ReturnType<typeof runFirstFailureV1>{
+ const directory=environment[RUN_RECORD_POLICY_V1.environmentDirectory];
+ return directory===undefined||directory===""?undefined:runFirstFailureV1(join(directory,RUN_RECORD_POLICY_V1.outputFile));
 }
 
 /** 🏃️ A `repo` invocation as a client of the per-host graph service and scheduler: a task command first asks the service for its plan (service started on demand, progress printed, request withdrawn on cancellation), then runs through the host-wide scheduler keyed by its content, with the verified plan handed to the executing process; every other command runs as it is. */
@@ -65,10 +72,10 @@ async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
  const{root,args,signal,execute,environment=process.env,write=line=>{process.stderr.write(line+"\n");}}=options,request=await invocationPlanRequestV1(root,args,environment);
  if(request===undefined){await execute();return;}
  if(environment[PLAN_HANDOFF_V1]===undefined){
-  const{cargoManifestGateV1}=await import("../../../⚡️caching/🦀️cargo/🚧️manifest-gate/🟦️.ts"),gate=await cargoManifestGateV1({root,args:request.arguments,environment,...signal?{signal}:{},write});
-  if(gate.state==="failed"){process.exitCode=1;write(gate.text!);return;}
-  const{importClosureGateV1}=await import("../../../⚡️caching/🚧️import-gate/🟦️.ts"),imports=await importClosureGateV1({root,...signal?{signal}:{},write});
-  if(imports.state==="failed"){process.exitCode=1;write(imports.text!);return;}
+  const{cargoManifestGateV1,CargoManifestRefusedV1}=await import("../../../⚡️caching/🦀️cargo/🚧️manifest-gate/🟦️.ts"),gate=await cargoManifestGateV1({root,args:request.arguments,environment,...signal?{signal}:{},write});
+  if(gate.state==="failed")throw new CargoManifestRefusedV1(gate.texts!);
+  const{importClosureGateV1,ImportClosureRefusedV1}=await import("../../../⚡️caching/🚧️import-gate/🟦️.ts"),imports=await importClosureGateV1({root,...signal?{signal}:{},write});
+  if(imports.state==="failed")throw new ImportClosureRefusedV1(imports.texts!);
  }
  const agent=currentAgentSessionV1({environment}).agent.id.replace(/[^A-Za-z0-9._:-]/gu,"_").slice(0,64)||"agent";
  const plan=await requestInvocationPlanV1({root,request,environment,agent,...signal?{signal}:{},write,...options.ports?{ports:options.ports}:{}});
@@ -95,6 +102,6 @@ async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
  };
  if(request.arguments[0]==="watch"||planOnly){await run(plan);return;}
  const language=resolveLanguageV1(["en","de"] as const,request.arguments,environment).language;
- const outcome=await runThroughBreaksV1({policy:options.store?.policy??SCHEDULER_POLICY_V1,first:plan,fingerprintOf:planFingerprintV1,replan:()=>requestInvocationPlanV1({root,request,environment,agent,...signal?{signal}:{},write,...options.ports?{ports:options.ports}:{}}),run:async planned=>{const work=await plannedWorkV1(planned,environment);return runScheduledInvocationV1({args:request.arguments,fingerprint:planFingerprintV1(planned),workspace:root,environment,...work,...signal?{signal}:{},write,work:()=>run(planned),...options.store?{store:options.store}:{}});},language,write,...signal?{signal}:{}}).catch((error:unknown)=>{write(runFailureTextV1(request.arguments,plan,"failed",error,language));throw error;});
- if(outcome.exit!=="ok"){process.exitCode=1;write(runFailureTextV1(request.arguments,outcome.plan,outcome.exit,undefined,language));}else await recordPlanSuccessV1({root,args:request.arguments,keys:outcome.plan.keys});
+ const outcome=await runThroughBreaksV1({policy:options.store?.policy??SCHEDULER_POLICY_V1,first:plan,fingerprintOf:planFingerprintV1,replan:()=>requestInvocationPlanV1({root,request,environment,agent,...signal?{signal}:{},write,...options.ports?{ports:options.ports}:{}}),run:async planned=>{const work=await plannedWorkV1(planned,environment);return runScheduledInvocationV1({args:request.arguments,fingerprint:planFingerprintV1(planned),workspace:root,environment,...work,...signal?{signal}:{},write,work:()=>run(planned),...options.store?{store:options.store}:{}});},language,write,...signal?{signal}:{}}).catch((error:unknown)=>{write(runFailureTextV1(request.arguments,plan,"failed",error,language,ownRunFailureV1(environment)));throw error;});
+ if(outcome.exit!=="ok"){process.exitCode=1;write(runFailureTextV1(request.arguments,outcome.plan,outcome.exit,undefined,language,ownRunFailureV1(environment)));}else await recordPlanSuccessV1({root,args:request.arguments,keys:outcome.plan.keys});
 }

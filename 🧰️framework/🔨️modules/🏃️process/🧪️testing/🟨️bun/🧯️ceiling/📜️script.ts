@@ -1,10 +1,11 @@
 import { OwnedCommandFailure, ownedCommandExitCodeV1, runOwnedCommand } from "../../../🎛️owned-execution/🟦️.ts";
 import { exitWithParentV1 } from "../🪦️orphans/👶️child/🟦️.ts";
+import { refuseProcessV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🧯️ Runs the selected Bun test cohort under the common ceiling, progress and child reaper. */
 async function run(): Promise<number> {
  const [parent,...args]=process.argv.slice(2);
- if(parent!==String(process.ppid)||process.ppid<=1||args[0]!=="test")throw Error("Expected guarded Bun test child of the owning launcher");
+ if(parent!==String(process.ppid)||process.ppid<=1||args[0]!=="test")throw refuseProcessV1("invalid","testing.expected-guarded-bun-test-child-of-the");
  const parentGuard=exitWithParentV1(undefined, Number(parent));
  const controller=new AbortController(),cancel=()=>controller.abort();
  process.once("SIGINT",cancel);process.once("SIGTERM",cancel);

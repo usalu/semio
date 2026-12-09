@@ -2,10 +2,14 @@ import json,math,sys
 
 def lost(case):
     age,owner,timeout,live,grace=case["age"],case["owner"],case["timeout"],case["live"],case["grace"]
+    if case.get("awake") is not None:
+        age=min(age,case["awake"])
     if owner=="queued":
         return False
     if owner=="gone":
         return age>=grace
+    if owner=="stopped":
+        return age>=max(timeout,case.get("stopped",3600000))
     if owner=="alive":
         cap=max(timeout,live)
         load=case["load"]

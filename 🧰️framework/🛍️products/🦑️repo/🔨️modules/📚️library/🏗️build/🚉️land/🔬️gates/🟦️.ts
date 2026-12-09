@@ -13,6 +13,7 @@ import {selectAffectedTestsV1} from "../../🔬️test-file/🎯️affected/🟦
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {writeDiagnosticLineV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📤️output/🟦️.ts";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
+import {landLiveTextV1} from "../📖️live-read/🟦️.ts";
 import {rustGraphV1,rustSelectionsV1,rustTouchedCratesV1} from "../../🦀️rust-change/🟦️.ts";
 import {landCopyInputsV1,landMissingInputsV1} from "../📥️inputs/🟦️.ts";
 import {writeLandCheckoutRecordV1} from "../🏷️checkout/🟦️.ts";
@@ -20,12 +21,16 @@ import {landTestSourceV1} from "../🎯️declared/🟦️.ts";
 import {landTextV1,landUnverifiedKeyV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 import {landLiveLawsV1} from "../🏝️live-laws/🟦️.ts";
 import type {LandRemoteOutcomeV1,LandRemotePortV1} from "../🛰️remote/🟦️.ts";
+import {LAND_FLEET_CIRCUIT_REASON_V1,landFleetCircuitV1} from "../🛰️remote/🛑️circuit/🟦️.ts";
 import type {LandRecheckScopeV1} from "../🔁️recheck/🟦️.ts";
-import {landGrantWaitV1} from "../⏳️grant-wait/🟦️.ts";
+import {landGrantWaitV1,type LandGrantRuleV1} from "../⏳️grant-wait/🟦️.ts";
 import {landSuiteLawReasonsV1,type LandSuiteLawReasonV1} from "../⚖️suite-law/🟦️.ts";
 import {landBaselineSplitV1,type LandBaselineHostV1,type LandBaselinePortV1} from "../📒️baseline/🟦️.ts";
 import {landTypecheckSplitV1,type LandTypecheckBaselinePortV1,type LandTypecheckRunV1} from "../📒️baseline/🔬️typecheck/🟦️.ts";
 import {staleImplementationOfV1} from "../../🧷️format-stamps/🟨️.mjs";
+import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import { resolveLanguageV1 } from "../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
+import { CATALOG_LANGUAGES_V1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
 /** 🔑️ The text of each reason the suite laws are selected. */
 const LAW_REASON_KEYS={table:"law.reason.table","test-added":"law.reason.test-added","test-removed":"law.reason.test-removed","test-changed":"law.reason.test-changed"} as const satisfies Record<LandSuiteLawReasonV1,LandTextKeyV1>;
@@ -61,6 +66,8 @@ export type LandGatePortsV1=Readonly<{
  baseline?:LandBaselinePortV1;
  host?:()=>LandBaselineHostV1;
  typecheckBaseline?:LandTypecheckBaselinePortV1;
+ /** ⏩️ A judging run of a batch: the first red gate skips every gate after it, because the planner only needs to know that the run is red and which stage a gate names; the slow gates run again on the next, smaller list anyway. */
+ failFast?:boolean;
  deferred?:string[];notice?:(line:string)=>void;now?:()=>number;signal?:AbortSignal;environment?:NodeJS.ProcessEnv;
 }>;
 
@@ -73,7 +80,7 @@ export function landDanglingImportsV1(root:string,files:readonly string[]):reado
  for(const file of files){
   const path=resolve(root,file);
   if(!existsSync(path)||!LAND_SCRIPT_EXTENSIONS_V1.some(extension=>file.endsWith(extension))||file.endsWith(".d.ts"))continue;
-  for(const specifier of landSpecifiersV1(readFileSync(path,"utf8")))if(!resolves(dirname(path),specifier))rows.push({file,specifier});
+  for(const specifier of landSpecifiersV1(landLiveTextV1(path)))if(!resolves(dirname(path),specifier))rows.push({file,specifier});
  }
  return Object.freeze(rows);
 }
@@ -174,12 +181,12 @@ export const landBenchV1:NonNullable<LandGatePortsV1["bench"]>=async request=>{
  return {passed:run.status===0,lines:run.output.split("\n").filter(line=>/breach|warn|over/iu.test(line)).slice(0,10)};
 };
 
-/** ⚙️ The default Rust check: the dependents scope of the changeset (`🦀️rust-change`) checked as `cargo check --tests` in groups on idle fleet workers with the changeset delta, in the overlay when no worker takes a group. A refusal goes on the broken board (author, crate, failing dependents), a passing landing takes its own refusal off again. */
+/** ⚙️ The default Rust check: the dependents scope of the changeset (`🦀️rust-change`) checked as `cargo check --tests` in groups on idle fleet workers with the changeset delta, in the overlay when no worker takes a group; a failing crate that fails the same way on the live tree is a pre-existing failure, not a regression. A refusal goes on the broken board (author, crate, failing dependents), a passing landing takes its own refusal off again. */
 export const landRustV1:NonNullable<LandGatePortsV1["rust"]>=async request=>{
- const [{rustGateV1},{rustPublishOutcomeV1}]=await Promise.all([import("../../🦀️rust-change/🚦️gate/🟦️.ts"),import("../../🦀️rust-change/🛡️guard/🟦️.ts")]);
+ const [{rustGateV1,rustBaselineV1},{rustPublishOutcomeV1}]=await Promise.all([import("../../🦀️rust-change/🚦️gate/🟦️.ts"),import("../../🦀️rust-change/🛡️guard/🟦️.ts")]);
  const environment=request.environment??process.env,skipped=await (await import("../../📜️change-journal/🟦️.ts")).journalSettleV1(request.root,environment);
  if(skipped!==undefined)request.notice(skipped[request.language]);
- const result=await rustGateV1({root:request.root,overlay:request.overlay,changeset:request.changeset,language:request.language},{notice:request.notice,environment,...request.signal?{signal:request.signal}:{}});
+ const result=await rustGateV1({root:request.root,overlay:request.overlay,changeset:request.changeset,language:request.language},{notice:request.notice,environment,baseline:rustBaselineV1(),...request.signal?{signal:request.signal}:{}});
  rustPublishOutcomeV1({root:request.root,environment,changeset:request.changeset,verdict:result.verdict,nowMs:Date.now()});
  return {passed:result.passed,lines:result.lines,unverified:result.unverified,...result.reason===undefined?{}:{reason:result.reason}};
 };
@@ -220,7 +227,7 @@ export function landUnansweredRowsV1(file:string,exit:number,printed:readonly st
 }
 
 /** 👂️ Watches the lines written to stderr for a wait on a capacity grant: `waiting()` is the first wait line since the last admission (and when it was seen), or undefined while nothing waits; `latest()` the newest wait line that says something new (one that only repeats the line before does not count), `closed()` the milliseconds of the waits that ended with an admission. */
-export function landTapWaitsV1(rule:LandPolicyV1["gates"]["grantWait"],now:()=>number=Date.now):Readonly<{waiting:()=>Readonly<{since:number;line:string}>|undefined;latest:()=>string;closed:()=>number;release:()=>void}>{
+export function landTapWaitsV1(rule:LandGrantRuleV1,now:()=>number=Date.now):Readonly<{waiting:()=>Readonly<{since:number;line:string}>|undefined;latest:()=>string;closed:()=>number;release:()=>void}>{
  const original=process.stderr.write.bind(process.stderr);let held:{since:number;line:string}|undefined,newest="",closed=0;
  process.stderr.write=((chunk:string|Uint8Array,...rest:unknown[])=>{
   for(const line of String(chunk).split("\n")){
@@ -233,7 +240,7 @@ export function landTapWaitsV1(rule:LandPolicyV1["gates"]["grantWait"],now:()=>n
 }
 
 /** 🔌️ The seams of the default test run; tests replace the command, the clock and the capacity rule. */
-export type LandTestSeamsV1=Readonly<{run?:typeof import("../../🔬️test-file/⌨️command/🟦️.ts").runTestFileCliV1;grantWait?:Partial<LandPolicyV1["gates"]["grantWait"]>;now?:()=>number}>;
+export type LandTestSeamsV1=Readonly<{run?:typeof import("../../🔬️test-file/⌨️command/🟦️.ts").runTestFileCliV1;grantWait?:Partial<LandGrantRuleV1>;now?:()=>number}>;
 
 /** 🧪️ What a test run of the gates is asked: the files in the overlay, the progress notice and its language, and `offload`, which asks the fleet to run one file (a verdict ends the local wait of that file). */
 export type LandTestRequestV1=Readonly<{overlay:string;files:readonly string[];state?:string;machineRoot?:string;signal?:AbortSignal;language?:LandLanguageV1;notice?:(line:string)=>void;offload?:(file:string,signal:AbortSignal)=>Promise<LandRemoteOutcomeV1|undefined>}>;
@@ -241,7 +248,7 @@ export type LandTestRequestV1=Readonly<{overlay:string;files:readonly string[];s
 /** ⚙️ The default test run: `repo test-file --json` per file, in the overlay, with the checkout-test offload switched off (a worker would run the live copy of the files, not the overlay). The files queue for capacity as one caller: the gate takes its place in the line when its first file asks and every later file asks from that same place (`capacityQueuedSinceMs`), so newer arrivals never overtake a landing that is half through its files, and they wait together for at most `gates.grantWait.deadlineMilliseconds` of waiting (the time a file runs never counts, a running file is bounded by the runner only). While a file waits the gate says every `progressMilliseconds` where it stands (position and holders as the capacity gate prints them); a file that waited past `offloadAfterMilliseconds` is offered to the fleet (`offload`) and a verdict ends its local wait. Files that find the deadline spent are reported expired with the last wait named, so nothing ran and nothing failed; a file whose declared needs this machine cannot meet is reported as not verified with the missing needs, and neither passes silently nor refuses the landing.
  * @see ../⏳️grant-wait/🟦️.ts */
 export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSeamsV1={}):Promise<LandTestOutcomeV1>{
- const run=seams.run??(await import("../../🔬️test-file/⌨️command/🟦️.ts")).runTestFileCliV1,policy=readLandPolicyV1(),real=realpathSync(request.overlay),rule={...policy.gates.grantWait,...seams.grantWait},now=seams.now??Date.now,language=request.language??"en",say=request.notice??(()=>{});
+ const run=seams.run??(await import("../../🔬️test-file/⌨️command/🟦️.ts")).runTestFileCliV1,policy=readLandPolicyV1(),real=realpathSync(request.overlay),rule={...policy.gates.grantWait,...seams.grantWait},now=seams.now??Date.now,language=request.language??resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,say=request.notice??(()=>{});
  const name=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[name],queuedSinceMs=now();
  if(request.state!==undefined)process.env[name]=request.state;
  const lines:string[]=[],failures:LandTestFailureV1[]=[],notVerified:LandNotVerifiedV1[]=[],expired:LandExpiredV1[]=[];let red=false,finished=0,last="";
@@ -250,20 +257,21 @@ export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSe
    if(request.signal?.aborted)break;
    const before=landGrantWaitV1(rule,{finishedMs:finished,nowMs:now(),offloaded:false});
    if(before.expired){expired.push({file,holder:last});continue;}
-   let code:number|"expired"|"offloaded"=0;const out:string[]=[],printed:string[]=[],tap=landTapWaitsV1(rule,now),own=new AbortController();let handle:ReturnType<typeof setInterval>|undefined,offered=false,lapsed=false,progressed:number|undefined,verdict:Extract<LandRemoteOutcomeV1,{kind:"verdict"}>|undefined;
+   let code:number|"expired"|"offloaded"|"cancelled"=0;const out:string[]=[],printed:string[]=[],tap=landTapWaitsV1(rule,now),own=new AbortController();let handle:ReturnType<typeof setInterval>|undefined,offered=false,lapsed=false,progressed:number|undefined,verdict:Extract<LandRemoteOutcomeV1,{kind:"verdict"}>|undefined;
    const spent=():number=>tap.closed()+(tap.waiting()===undefined?0:Math.max(0,now()-tap.waiting()!.since));
    try{
-    const stopped=new Promise<"expired"|"offloaded">(accept=>{handle=setInterval(()=>{
+    const stopped=new Promise<"expired"|"offloaded"|"cancelled">(accept=>{request.signal?.addEventListener("abort",()=>{own.abort();accept("cancelled");},{once:true});handle=setInterval(()=>{
      const held=tap.waiting();
      if(held===undefined)return;
      const state=landGrantWaitV1(rule,{finishedMs:finished+tap.closed(),waitingSinceMs:held.since,nowMs:now(),offloaded:offered,...progressed===undefined?{}:{progressedAtMs:progressed}});
      last=tap.latest();
      if(state.expired){lapsed=true;own.abort();accept("expired");return;}
      if(state.offload&&request.offload!==undefined){offered=true;void request.offload(file,own.signal).then(outcome=>{if(outcome?.kind==="verdict"){verdict=outcome;own.abort();accept("offloaded");}},()=>{});}
-     if(state.progress){progressed=now();say(landTextV1(language,"tests.queue-waiting",{file,index:at+1,total:request.files.length,waited:Math.round((now()-held.since)/1000),remaining:Math.round(state.remainingMs/1000),deadline:Math.round(rule.deadlineMilliseconds/1000),line:last||"-"}));}
-    },Math.max(5,Math.min(1000,Math.floor(Math.min(rule.progressMilliseconds,rule.deadlineMilliseconds)/4))));});
-    code=await Promise.race([run(real,["--json","--",file],{...process.env,...policy.gates.offloadEnvironment},line=>out.push(line),{directory:real,notice:line=>{printed.push(line);writeDiagnosticLineV1(line);},run:{...request.machineRoot===undefined?{}:{toolRoot:request.machineRoot},capacityWaitMs:before.remainingMs,capacityQueuedSinceMs:queuedSinceMs,capacitySignal:own.signal}}),stopped]);
+     if(state.progress){progressed=now();say(rule.deadlineMilliseconds===undefined?landTextV1(language,"tests.queue-waiting-open",{file,index:at+1,total:request.files.length,waited:Math.round((now()-held.since)/1000),line:last||"-"}):landTextV1(language,"tests.queue-waiting",{file,index:at+1,total:request.files.length,waited:Math.round((now()-held.since)/1000),remaining:Math.round(state.remainingMs/1000),deadline:Math.round(rule.deadlineMilliseconds/1000),line:last||"-"}));}
+    },Math.max(5,Math.min(1000,Math.floor(Math.min(rule.progressMilliseconds,rule.deadlineMilliseconds??rule.progressMilliseconds)/4))));});
+    code=await Promise.race([run(real,["--json","--",file],{...process.env,...policy.gates.offloadEnvironment},line=>out.push(line),{directory:real,notice:line=>{printed.push(line);writeDiagnosticLineV1(line);},run:{...request.machineRoot===undefined?{}:{toolRoot:request.machineRoot},capacityWaitMs:Number.isFinite(before.remainingMs)?before.remainingMs:null,capacityQueuedSinceMs:queuedSinceMs,capacitySignal:own.signal}}),stopped]);
     finished+=spent();
+    if(code==="cancelled"){red=true;break;}
     if(verdict!==undefined){
      const done=verdict as Extract<LandRemoteOutcomeV1,{kind:"verdict"}>;
      lines.push(landTextV1(language,"tests.offloaded",{file,waited:Math.round(spent()/1000),worker:done.worker}),...done.lines);failures.push(...done.failures??[]);notVerified.push(...done.notVerified??[]);expired.push(...done.expired??[]);
@@ -285,11 +293,11 @@ export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSe
 export const landTestsV1:NonNullable<LandGatePortsV1["tests"]>=request=>landTestFilesV1(request);
 
 /** 🗒️ Explains incomplete test results for both staged runs and landing gates. */
-export function landIncompleteTestLinesV1(language:LandLanguageV1,missing:readonly LandNotVerifiedV1[],deferred:readonly string[],expired:readonly LandExpiredV1[],deadlineMilliseconds:number):string[]{
+export function landIncompleteTestLinesV1(language:LandLanguageV1,missing:readonly LandNotVerifiedV1[],deferred:readonly string[],expired:readonly LandExpiredV1[],deadlineMilliseconds?:number):string[]{
  return [
   ...missing.map(row=>landTextV1(language,"tests.not-verified",{file:row.file,missing:row.missing})),
   ...deferred.map(file=>landTextV1(language,"tests.deferred-live",{file})),
-  ...expired.map(row=>landTextV1(language,"tests.expired",{file:row.file,seconds:Math.round(deadlineMilliseconds/1000),holder:row.holder||"-"}))
+  ...expired.map(row=>deadlineMilliseconds===undefined?landTextV1(language,"tests.expired-open",{file:row.file,holder:row.holder||"-"}):landTextV1(language,"tests.expired",{file:row.file,seconds:Math.round(deadlineMilliseconds/1000),holder:row.holder||"-"}))
  ];
 }
 
@@ -300,7 +308,7 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
   const laws=ports.deferred===undefined?[]:landLiveLawsV1((outcome.notVerified??[]).map(row=>row.file),readTestFilePolicyV1()).filter(file=>existsSync(join(input.root,file)));
   for(const file of laws)ports.deferred!.push(file);
   const waiting=(fresh:readonly unknown[],open:readonly unknown[]):Readonly<{unverified?:true;reason?:"capacity"|"too-large"|"baseline"}>=>fresh.length>0?{}:expired.length>0?{unverified:true,reason:"capacity"}:open.length>0?{unverified:true,reason:"baseline"}:{};
-  const notVerified=(outcome.notVerified??[]).filter(row=>!laws.includes(row.file)),expired=outcome.expired??[],shown=landIncompleteTestLinesV1(language,notVerified,laws,expired,limits.gates.grantWait.deadlineMilliseconds);
+  const notVerified=(outcome.notVerified??[]).filter(row=>!laws.includes(row.file)),expired=outcome.expired??[],shown=landIncompleteTestLinesV1(language,notVerified,laws,expired);
   if(outcome.passed||outcome.failures===undefined)return {...outcome,notVerified,lines:[...shown,...outcome.lines]};
   if(outcome.failures.length===0&&notVerified.length===0&&expired.length===0)return {...outcome,notVerified,lines:[...shown,...outcome.lines.length?outcome.lines:[text("tests.unexplained")]]};
   const bound=outcome.failures.filter(row=>row.bound===true&&existsSync(join(input.root,row.file))&&ports.deferred!==undefined),red=outcome.failures.filter(row=>!bound.includes(row));
@@ -314,31 +322,39 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
   if(outcome.passed||outcome.unverified===true||ports.typecheckBaseline===undefined)return outcome;
   const split=await landTypecheckSplitV1({lines:outcome.tail===undefined?outcome.lines:outcome.tail.split("\n"),root:input.root,overlay:input.overlay,port:ports.typecheckBaseline,language,notice,...ports.signal?{signal:ports.signal}:{}});
   if(split===undefined)return outcome;
-  for(const line of split.warnings)notice(line);
+  for(const line of split.lines)notice(line);
   return {...outcome,passed:split.passed,lines:split.lines,liveRed:split.preexisting.length>0,...split.outcome==="unverified"?{unverified:true,reason:"baseline" as const}:{}};
  };
  const unverified=(error:unknown):boolean=>(error as {code?:string})?.code==="timeout"||landCompilerAbortedV1(error,ports.signal?.aborted===true);
  const timed=async(id:LandGateIdV1,skip:LandTextKeyV1|undefined,work:()=>Promise<{passed:boolean;lines:readonly string[];unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";notVerified?:readonly LandNotVerifiedV1[];ran?:LandRanV1;seconds?:number}>,key:string=id):Promise<void>=>{
   if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");
   if(skip!==undefined){rows.push({id,status:"skipped",seconds:0,detail:[text(skip)]});notice(text("gate.skipped",{gate:id,reason:text(skip)}));return;}
+  if(ports.failFast===true&&rows.some(row=>row.status==="failed")){rows.push({id,status:"skipped",seconds:0,detail:[text("skip.earlier-red")]});notice(text("gate.skipped",{gate:id,reason:text("skip.earlier-red")}));return;}
   const before=input.scope?.previous.find(row=>row.id===id);
   if(input.scope!==undefined&&before!==undefined&&!input.scope.stale.has(key)){rows.push({...before,detail:[text("recheck.kept"),...before.detail.slice(0,19)]});notice(text("gate.skipped",{gate:id,reason:text("recheck.kept")}));return;}
   notice(text("progress.gate",{gate:id}));
   const begin=now();let outcome:{passed:boolean;lines:readonly string[];unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";notVerified?:readonly LandNotVerifiedV1[];ran?:LandRanV1;seconds?:number};
   try{outcome=await work();}catch(error){if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");if(staleImplementationOfV1(error)!==undefined)throw error;outcome={passed:false,lines:[String((error as Error).message??error)]};}
   const seconds=Math.max(Math.round((now()-begin)/10)/100,outcome.seconds??0),files=outcome.notVerified?.map(row=>row.file)??[];
-  const open=outcome.unverified===true&&outcome.reason!=="too-large",cause:LandGateCauseV1=outcome.reason==="capacity"?"capacity":outcome.reason==="baseline"?"baseline":outcome.ran?.kind==="local"&&(outcome.ran.detail==="infrastructure"||outcome.ran.detail===FLEET_STORE_FULL_REASON_V1)?"fleet":"host";
+  const open=outcome.unverified===true&&outcome.reason!=="too-large",cause:LandGateCauseV1=outcome.reason==="capacity"?"capacity":outcome.reason==="baseline"?"baseline":outcome.ran?.kind==="local"&&(outcome.ran.detail==="infrastructure"||outcome.ran.detail===FLEET_STORE_FULL_REASON_V1||outcome.ran.detail===LAND_FLEET_CIRCUIT_REASON_V1)?"fleet":"host";
   rows.push({id,status:outcome.unverified?"unverified":outcome.passed?"passed":"failed",verdict:open?"unverified":outcome.unverified||!outcome.passed?"caused":outcome.liveRed===true?"live-red":"passed",...open?{cause}:{},seconds,detail:cut(outcome.lines),...files.length?{notVerified:files}:{},...outcome.ran?{ran:outcome.ran}:{},...outcome.unverified&&outcome.reason!==undefined?{reason:outcome.reason}:{}});
+  if(ports.failFast===true&&rows[rows.length-1]!.status==="failed")stop.abort();
   notice(outcome.unverified?text(landUnverifiedKeyV1(id,outcome.reason),{gate:id,seconds,running:outcome.lines[0]??""}):text(outcome.passed?"gate.passed":"gate.failed",{gate:id,seconds}));
  };
- const fleet=(gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>,signal:AbortSignal|undefined=ports.signal):Promise<LandRemoteOutcomeV1|undefined>=>ports.remote===undefined?Promise.resolve(undefined):(notice(text("remote.progress",{gate:gate.kind,files:gate.paths.length})),ports.remote({gate,changeset:input.changeset,language,notice,...signal?{signal}:{}}).catch((error:unknown):LandRemoteOutcomeV1=>({kind:"unavailable",reason:"fault",detail:String((error as Error)?.message??error)})));
- const offload:LandTestRequestV1["offload"]=ports.remote===undefined?undefined:(file,signal)=>fleet({kind:"tests",paths:[file]},ports.signal===undefined?signal:AbortSignal.any([ports.signal,signal]));
+ const circuit=landFleetCircuitV1(limits.gates.fleetCircuit.infrastructureRefusals),stop=new AbortController(),refusedGates=new Set<LandGateIdV1>();
+ const fleet=(gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>,signal:AbortSignal|undefined=ports.signal):Promise<LandRemoteOutcomeV1|undefined>=>{
+  if(ports.remote===undefined)return Promise.resolve(undefined);
+  if(circuit.open())return Promise.resolve({kind:"unavailable",reason:LAND_FLEET_CIRCUIT_REASON_V1,detail:text("remote.circuit",{count:circuit.streak()})});
+  notice(text("remote.progress",{gate:gate.kind,files:gate.paths.length}));
+  return ports.remote({gate,changeset:input.changeset,language,notice,signal:signal===undefined?stop.signal:AbortSignal.any([signal,stop.signal])}).catch((error:unknown):LandRemoteOutcomeV1=>({kind:"unavailable",reason:"fault",detail:String((error as Error)?.message??error)})).then(answer=>{circuit.record(answer);if(circuit.open()&&!stop.signal.aborted){notice(text("remote.circuit",{count:circuit.streak()}));stop.abort();}return answer;});
+ };
+ const offloadOf=(id:LandGateIdV1):LandTestRequestV1["offload"]=>ports.remote===undefined?undefined:(file,signal)=>refusedGates.has(id)?Promise.resolve(undefined):fleet({kind:"tests",paths:[file]},ports.signal===undefined?signal:AbortSignal.any([ports.signal,signal]));
  const viaFleet=async(id:LandGateIdV1,gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>,pending:Promise<LandRemoteOutcomeV1|undefined>,local:()=>Promise<LandTestOutcomeV1>):Promise<LandTestOutcomeV1>=>{
   const verdict=(row:Extract<LandRemoteOutcomeV1,{kind:"verdict"}>):LandTestOutcomeV1=>({passed:row.passed,seconds:row.seconds,ran:{kind:"fleet",detail:row.worker},...row.tail===undefined?{}:{tail:row.tail},lines:[text("gate.remote",{gate:id,worker:row.worker,seconds:row.seconds}),...row.lines],...row.failures?{failures:row.failures}:{},...row.notVerified?.length?{notVerified:row.notVerified}:{},...row.expired?.length?{expired:row.expired}:{}});
   let first=await pending;
   if(first?.kind==="verdict")return verdict(first);
   const full=first!==undefined&&first.reason==="infrastructure"&&fleetStoreRefusalV1(first.detail),reason=full?FLEET_STORE_FULL_REASON_V1:first?.reason??"";
-  if(first!==undefined)notice(full?text("remote.store-full",{gate:id}):text("remote.local",{gate:id,reason:first.reason+": "+first.detail}));
+  if(first!==undefined){refusedGates.add(id);notice(full?text("remote.store-full",{gate:id}):text("remote.local",{gate:id,reason:first.reason+": "+first.detail}));}
   const ran:LandRanV1={kind:"local",detail:reason};
   try{return {...await local(),ran};}catch(error){
    if(!unverified(error))throw error;
@@ -346,7 +362,7 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
    return {passed:false,unverified:true,ran,lines:[gate.kind+": "+gate.paths.slice(0,3).join(", ")+(gate.paths.length>3?" +"+(gate.paths.length-3):""),String((error as Error).message??error)]};
   }
  };
- const state=join(realpathSync(input.root),".cache"),scripts=landCheckedScriptsV1(input.overlay,input.changeset,input.cacheDirectory,limits),crates=landTouchedCratesV1(input.overlay,input.changeset,limits,input.root),lawReasons=landSuiteLawReasonsV1(input.changeset.entries,limits.gates.suiteLaw),law=lawReasons.length>0;
+ const state=machinePathV1(realpathSync(input.root),".cache"),scripts=landCheckedScriptsV1(input.overlay,input.changeset,input.cacheDirectory,limits),crates=landTouchedCratesV1(input.overlay,input.changeset,limits,input.root),lawReasons=landSuiteLawReasonsV1(input.changeset.entries,limits.gates.suiteLaw),law=lawReasons.length>0;
  const limitPaths=input.changeset.entries.filter(entry=>entry.op==="write").map(entry=>entry.path),limitRemoved=input.changeset.entries.filter(entry=>entry.op==="delete"&&entry.path.endsWith(".rs")).map(entry=>entry.path);
  const declared=landDeclaredTestsV1(input.overlay,input.changeset);
  let affected:readonly string[]=[];
@@ -371,9 +387,9 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
  await timed("typecheck",scripts.length?undefined:"skip.scripts",async()=>judgeTypecheck(await viaFleet("typecheck",typecheckGate,pendingTypecheck,()=>(ports.typecheck??landTypecheckV1)(input.overlay,scripts,language,ports.signal))),"typecheck");
  await timed("rust",crates.length?undefined:"skip.rust",()=>(ports.rust??landRustV1)({root:input.root,overlay:input.overlay,changeset:input.changeset,language,crates,notice,...ports.environment?{environment:ports.environment}:{},signal:ports.signal}));
  if(law&&wanted("suite-law"))notice(text("law.selected",{reasons:lawReasons.map(reason=>text(LAW_REASON_KEYS[reason])).join(", ")}));
- await timed("suite-law",law?undefined:"skip.law",async()=>judge(await viaFleet("suite-law",lawGate,pendingLaw,()=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files:limits.gates.suiteLaw.tests,signal:ports.signal,language,notice,offload}))));
+ await timed("suite-law",law?undefined:"skip.law",async()=>judge(await viaFleet("suite-law",lawGate,pendingLaw,()=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files:limits.gates.suiteLaw.tests,signal:ports.signal,language,notice,offload:offloadOf("suite-law")}))));
  if(all.length>chosen.length)notice(text("tests.truncated",{count:all.length,maximum:limits.gates.maximumTests}));
- await timed("tests",chosen.length?undefined:"skip.tests",async()=>judge(await viaFleet("tests",testsGate,pendingTests,()=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files:testsGate.paths,signal:ports.signal,language,notice,offload}))));
+ await timed("tests",chosen.length?undefined:"skip.tests",async()=>judge(await viaFleet("tests",testsGate,pendingTests,()=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files:testsGate.paths,signal:ports.signal,language,notice,offload:offloadOf("tests")}))));
  await timed("bench",input.bench?undefined:"skip.bench",()=>(ports.bench??landBenchV1)({root:input.root,signal:ports.signal}));
  return Object.freeze(rows);
 }

@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-schema-parsers"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native schema parser projection: report, apply and check the typed parse entry points"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-schema-parsers"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-js-regex = { path = "../../../../../🔍️discovery/🔡️js-regex/📦️packages/🦀️rust" }
+semio-framework-repo-command-context = { path = "../../../../../🎛️commands/🧰️context/📦️packages/🦀️rust" }
+semio-framework-repo-schema-json-text = { path = "../../🔡️json-text/📦️packages/🦀️rust" }
+semio-framework-repo-schema-parsers-unowned = { path = "../../🧱️unowned/📦️packages/🦀️rust" }
+semio-framework-repo-discovery = { path = "../../../../../🔍️discovery/📦️packages/🦀️rust" }
+semio-framework-ecma-syntax = { path = "../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🟨️ecma/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+serde_json = { workspace = true }

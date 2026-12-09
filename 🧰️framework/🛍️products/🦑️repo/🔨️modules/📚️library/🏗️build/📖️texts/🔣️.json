@@ -226,6 +226,18 @@
       "en": "Known Nx engine family required (generic or native): {family}",
       "de": "Bekannte Nx-Engine-Familie erforderlich (generic oder native): {family}"
     },
+    "caller.first-argument-refused": {
+      "en": "Original Repo build caller required: the issued caller was started as \"{argument}\", not as \"repo\" (a task of another build tool cannot start Repo build commands without declaring them)",
+      "de": "Ursprünglicher Repo-Build-Aufrufer erforderlich: der ausgestellte Aufrufer wurde als \"{argument}\" gestartet, nicht als \"repo\" (eine Aufgabe eines anderen Build-Werkzeugs kann Repo-Build-Befehle nicht starten, ohne sie zu deklarieren)"
+    },
+    "caller.schema-refused": {
+      "en": "Original Repo build caller required: its declared capabilities violate the caller schema ({issue})",
+      "de": "Ursprünglicher Repo-Build-Aufrufer erforderlich: seine deklarierten Fähigkeiten verletzen das Aufruferschema ({issue})"
+    },
+    "caller.checkout-refused": {
+      "en": "Original Repo build caller required: {root} is neither the caller's workspace {workspaceRoot} nor its original checkout {originalRoot}",
+      "de": "Ursprünglicher Repo-Build-Aufrufer erforderlich: {root} ist weder der Workspace {workspaceRoot} des Aufrufers noch sein ursprünglicher Checkout {originalRoot}"
+    },
     "nx.caller-required": {
       "en": "Original Repo-to-Nx caller required",
       "de": "Ursprünglicher Repo-zu-Nx-Aufrufer erforderlich"
@@ -502,6 +514,10 @@
       "en": "The sources of the build implementation kept changing during {attempts} admissions ({count} files, first: {files}; last writer: {origin}). Nothing was run with a mixed version; try again later.",
       "de": "Die Quellen der Build-Implementierung änderten sich während {attempts} Übernahmen fortlaufend ({count} Dateien, zuerst: {files}; letzter Schreiber: {origin}). Es lief nichts mit einer gemischten Version; bitte später erneut versuchen."
     },
+    "closure.stalled": {
+      "en": "Reading the sources of the build implementation made no progress for {seconds} s (a file read that never answers, for example a file system waiting for a consent prompt or a download). Nothing was run with a partial version; try again.",
+      "de": "Das Lesen der Quellen der Build-Implementierung machte {seconds} s lang keine Fortschritte (ein Lesezugriff, der nie antwortet, zum Beispiel ein Dateisystem, das auf eine Rückfrage oder einen Download wartet). Es lief nichts mit einer unvollständigen Version; bitte erneut versuchen."
+    },
     "closure.capacity-exceeded": {
       "en": "Implementation Source closure capacity exceeded: {path}. Drop the import that pulls this subtree into the entry, or raise maximumFiles, maximumSourceBytes and maximumSnapshotBytes together in the Policy of build/source/closure/schema.",
       "de": "Die Kapazität des Implementierungs-Quellabschlusses ist überschritten: {path}. Entferne den Import, der diesen Teilbaum in den Einstieg zieht, oder erhöhe maximumFiles, maximumSourceBytes und maximumSnapshotBytes gemeinsam in der Policy von build/source/closure/schema."
@@ -754,9 +770,3201 @@
       "en": "The C++ compiler {compiler} has {links} hard links and cannot be pinned as a build input, and no single-link toolchain binary of that name was found. On macOS install the Command Line Tools with `xcode-select --install` (or select Xcode with `xcode-select -s`); elsewhere set CXX to a single-link compiler.",
       "de": "Der C++-Compiler {compiler} hat {links} harte Verknüpfungen und kann nicht als Build-Eingabe festgehalten werden, und es wurde keine Toolchain-Datei dieses Namens mit einer einzigen Verknüpfung gefunden. Unter macOS die Command Line Tools mit `xcode-select --install` installieren (oder Xcode mit `xcode-select -s` wählen); anderswo CXX auf einen Compiler mit einer einzigen Verknüpfung setzen."
     },
+    "native.required": {
+      "en": "`repo {command}` is served by the native repo binary, and the installed binary predates it, so no TypeScript path can run it (it needs no task plan). Rebuild and reinstall the repo launcher, then run it again.",
+      "de": "`repo {command}` wird vom nativen repo-Programm bedient, und das installierte Programm ist älter als dieser Befehl, daher kann kein TypeScript-Pfad ihn ausführen (er braucht keinen Aufgabenplan). Den repo-Launcher neu bauen und installieren, dann erneut ausführen."
+    },
     "implementation.drift": {
       "en": "The sources of the build implementation ({unit}) moved after this process loaded them. The task keeps running with the version it loaded (information only).",
       "de": "Die Quellen der Build-Implementierung ({unit}) haben sich geändert, nachdem dieser Prozess sie geladen hat. Die Aufgabe läuft mit der geladenen Version weiter (nur zur Information)."
+    },
+    "memory.declared-slice-read-step-required": {
+      "en": "Declared slice read step required: {id}",
+      "de": "Deklarierter Schritt zum Lesen des Ausschnitts erforderlich: {id}"
+    },
+    "memory.positive-worker-count-headroom-reading-and-owner": {
+      "en": "Positive worker count, headroom reading and owner estimate required",
+      "de": "Positive Worker-Anzahl, Headroom-Messung und Eigentümerschätzung erforderlich"
+    },
+    "memory.actual-graph-parent-memory-counters-required": {
+      "en": "Actual graph parent memory counters required",
+      "de": "Tatsächliche Speicherzähler des übergeordneten Graph-Prozesses erforderlich"
+    },
+    "memory.closed-footprint-message-required": {
+      "en": "Closed footprint message required: {key}",
+      "de": "Geschlossene Footprint-Nachricht erforderlich: {key}"
+    },
+    "memory.closed-settle-message-required": {
+      "en": "Closed settle message required: {key}",
+      "de": "Geschlossene Settle-Nachricht erforderlich: {key}"
+    },
+    "memory.closed-plan-stage-message-required": {
+      "en": "Closed plan stage message required: {key}",
+      "de": "Geschlossene Nachricht der Planphase erforderlich: {key}"
+    },
+    "memory.lean-slice-mode-of-required": {
+      "en": "Lean slice mode of {modes} required: {modeEnvironment}",
+      "de": "Schlanker Ausschnittsmodus {modes} erforderlich: {modeEnvironment}"
+    },
+    "memory.closed-lean-slice-message-required": {
+      "en": "Closed lean slice message required: {key}",
+      "de": "Geschlossene Nachricht für schlanken Ausschnitt erforderlich: {key}"
+    },
+    "command.task-command-kernel-required": {
+      "en": "Task command kernel required",
+      "de": "Task-Befehlskernel erforderlich"
+    },
+    "command.expected-repo-show-projects-project-name-targets": {
+      "en": "Expected repo show projects|project <name>|targets",
+      "de": "Erwartet repo show projects|project <name>|targets"
+    },
+    "command.build-project-name-required": {
+      "en": "Build project name required",
+      "de": "Build-Projektname erforderlich"
+    },
+    "command.unknown-build-project": {
+      "en": "Unknown build project: {args}",
+      "de": "Unbekanntes Build-Projekt: {args}"
+    },
+    "command.original-current-graph-query-required": {
+      "en": "Original current graph query required",
+      "de": "Ursprüngliche aktuelle Graphabfrage erforderlich"
+    },
+    "command.original-pinned-graph-query-required": {
+      "en": "Original pinned graph query required",
+      "de": "Ursprüngliche fixierte Graphabfrage erforderlich"
+    },
+    "command.cargo-native-only": {
+      "en": "Cargo runs only through the native repo binary",
+      "de": "Cargo läuft nur über die native repo-Binärdatei"
+    },
+    "command.utility-command-kernel-required": {
+      "en": "Utility command kernel required",
+      "de": "Utility-Befehlskernel erforderlich"
+    },
+    "profile.actual-cpu-sampling-result-required": {
+      "en": "Actual CPU sampling result required",
+      "de": "Tatsächliches CPU-Sampling-Ergebnis erforderlich"
+    },
+    "profile.fresh-bounded-cpu-sampling-artifact-required": {
+      "en": "Fresh bounded CPU sampling artifact required",
+      "de": "Neues begrenztes CPU-Sampling-Artefakt erforderlich"
+    },
+    "profile.bounded-cpu-sampler-source-path-required": {
+      "en": "Bounded CPU sampler source path required",
+      "de": "Begrenzter Quellpfad des CPU-Samplers erforderlich"
+    },
+    "profile.fresh-cpu-profile-output-required": {
+      "en": "Fresh CPU profile output required",
+      "de": "Neue CPU-Profilausgabe erforderlich"
+    },
+    "profile.bounded-cpu-profile-output-path-required": {
+      "en": "Bounded CPU profile output path required",
+      "de": "Begrenzter CPU-Ausgabepfad erforderlich"
+    },
+    "profile.explicit-canonical-cpu-artifact-directory-required": {
+      "en": "Explicit canonical CPU artifact directory required",
+      "de": "Explizites kanonisches CPU-Artefaktverzeichnis erforderlich"
+    },
+    "profile.finite-cpu-profile-process-identity-required": {
+      "en": "Finite CPU profile process identity required",
+      "de": "Endliche CPU-Prozessidentität erforderlich"
+    },
+    "profile.closed-cpu-profile-request-required": {
+      "en": "Closed CPU profile request required",
+      "de": "Geschlossene CPU-Profilanfrage erforderlich"
+    },
+    "profile.bounded-cpu-profile-request-required": {
+      "en": "Bounded CPU profile request required",
+      "de": "Begrenzte CPU-Profilanfrage erforderlich"
+    },
+    "operations.declared-repair-required": {
+      "en": "Declared repair required: {id}",
+      "de": "Deklarierte Reparatur erforderlich: {id}"
+    },
+    "remote-cache.remote-cache-observation-exceeded-its-bound": {
+      "en": "Remote-cache observation exceeded its bound",
+      "de": "Remote-Cache-Beobachtung hat ihre Grenze überschritten"
+    },
+    "remote-cache.closed-remote-cache-observation-invocation-required": {
+      "en": "Closed remote-cache observation invocation required",
+      "de": "Geschlossener Remote-Cache-Beobachtungsaufruf erforderlich"
+    },
+    "remote-cache.sealed-reply-is-longer-than-its-declaration": {
+      "en": "Sealed reply is longer than its declaration",
+      "de": "Versiegelte Antwort ist länger als ihre Deklaration"
+    },
+    "remote-cache.sealed-reply-length-differs-from-its-declaration": {
+      "en": "Sealed reply length differs from its declaration",
+      "de": "Länge der versiegelten Antwort weicht von ihrer Deklaration ab"
+    },
+    "remote-cache.tls-file-required": {
+      "en": "TLS file required: {path}",
+      "de": "TLS-Datei erforderlich: {path}"
+    },
+    "remote-cache.at-most-65-536-namespaces-per-index": {
+      "en": "At most 65 536 namespaces per index",
+      "de": "Höchstens 65 536 Namensräume pro Index"
+    },
+    "remote-cache.published-fleet-cache-facts-required-before-the": {
+      "en": "Published fleet cache facts required before the execution fact",
+      "de": "Veröffentlichte Fleet-Cache-Fakten vor dem Ausführungsfakt erforderlich"
+    },
+    "remote-cache.no-store-root-in-cache-f-machine": {
+      "en": "no store root in .cache/f/machine.json",
+      "de": "kein Store-Root in .cache/f/machine.json"
+    },
+    "remote-cache.fleet-store-server-server-2049-is-unreachable": {
+      "en": "fleet store server {group}-server:2049 is unreachable",
+      "de": "Fleet-Store-Server {group}-server:2049 ist nicht erreichbar"
+    },
+    "remote-cache.took-longer-than-ms": {
+      "en": "{what} took longer than {milliseconds} ms",
+      "de": "{what} dauerte länger als {milliseconds} ms"
+    },
+    "remote-cache.store-took-longer-than-ms": {
+      "en": "store took longer than {milliseconds} ms",
+      "de": "Store dauerte länger als {milliseconds} ms"
+    },
+    "remote-cache.fleet-cache-down": {
+      "en": "Fleet cache down",
+      "de": "Fleet-Cache nicht verfügbar"
+    },
+    "remote-cache.valid-cache-instance-required": {
+      "en": "Valid cache instance required",
+      "de": "Gültige Cache-Instanz erforderlich"
+    },
+    "remote-cache.upstream-body-shortened": {
+      "en": "upstream body shortened",
+      "de": "Upstream-Body verkürzt"
+    },
+    "remote-cache.upstream-idle": {
+      "en": "upstream idle",
+      "de": "Upstream im Leerlauf"
+    },
+    "remote-cache.redirect-refused": {
+      "en": "redirect refused",
+      "de": "Weiterleitung abgelehnt"
+    },
+    "remote-cache.upstream-timeout": {
+      "en": "upstream timeout",
+      "de": "Upstream-Zeitüberschreitung"
+    },
+    "remote-execution.scheduler-answered": {
+      "en": "Scheduler answered {status}",
+      "de": "Scheduler antwortete {status}"
+    },
+    "remote-execution.running-arbitrary-actions-needs-a-confining-sandbox": {
+      "en": "Running arbitrary actions needs a confining sandbox; this host has only {name}. Use actions \"rustc\" or \"none\".",
+      "de": "Das Ausführen beliebiger Aktionen erfordert eine einschließende Sandbox; dieser Host hat nur {name}. Aktionen \"rustc\" oder \"none\" verwenden."
+    },
+    "remote-execution.confinement-required-but-this-host-has-no": {
+      "en": "Confinement required but this host has no confining sandbox (only {name})",
+      "de": "Einschließung erforderlich, aber dieser Host hat keine einschließende Sandbox (nur {name})"
+    },
+    "remote-execution.cancellation-frame-exceeds-its-bound": {
+      "en": "Cancellation frame exceeds its bound",
+      "de": "Abbruch-Frame überschreitet seine Grenze"
+    },
+    "remote-execution.closed-cancellation-invocation-required": {
+      "en": "Closed cancellation invocation required",
+      "de": "Geschlossener Abbruchaufruf erforderlich"
+    },
+    "remote-execution.execution-status-observation-exceeded-its-bound": {
+      "en": "Execution status observation exceeded its bound",
+      "de": "Beobachtung des Ausführungsstatus hat ihre Grenze überschritten"
+    },
+    "remote-execution.closed-execution-status-observation-invocation-required": {
+      "en": "Closed execution status observation invocation required",
+      "de": "Geschlossener Aufruf zur Beobachtung des Ausführungsstatus erforderlich"
+    },
+    "remote-execution.sandbox-strategy-not-available-on-this-host": {
+      "en": "Sandbox strategy not available on this host: {requested}",
+      "de": "Sandbox-Strategie auf diesem Host nicht verfügbar: {requested}"
+    },
+    "remote-execution.listen-on-the-fleet-interface-not-on": {
+      "en": "Listen on the fleet interface, not on a wildcard address",
+      "de": "Auf der Fleet-Schnittstelle lauschen, nicht auf einer Wildcard-Adresse"
+    },
+    "remote-execution.declared-offload-text-required": {
+      "en": "Declared offload text required: {key}",
+      "de": "Deklarierter Offload-Text erforderlich: {key}"
+    },
+    "remote-execution.unsafe-remote-output-target": {
+      "en": "Unsafe remote output target",
+      "de": "Unsicheres Remote-Ausgabeziel"
+    },
+    "remote-execution.unsafe-remote-output-directory": {
+      "en": "Unsafe remote output directory",
+      "de": "Unsicheres Remote-Ausgabeverzeichnis"
+    },
+    "remote-execution.remote-output-overlaps-private-staging": {
+      "en": "Remote output overlaps private staging",
+      "de": "Remote-Ausgabe überschneidet sich mit privatem Staging"
+    },
+    "remote-execution.output-adoption-cancelled": {
+      "en": "Output adoption cancelled",
+      "de": "Ausgabeübernahme abgebrochen"
+    },
+    "remote-execution.unsafe-remote-output-path": {
+      "en": "Unsafe remote output path",
+      "de": "Unsicherer Remote-Ausgabepfad"
+    },
+    "remote-execution.output-blob-missing-or-digest-mismatch": {
+      "en": "Output blob missing or digest mismatch: {hash}",
+      "de": "Ausgabe-Blob fehlt oder Digest weicht ab: {hash}"
+    },
+    "remote-execution.unsupported-checkout-execution-platform": {
+      "en": "Unsupported checkout execution platform",
+      "de": "Nicht unterstützte Checkout-Ausführungsplattform"
+    },
+    "remote-execution.declared-checkout-test-text-required": {
+      "en": "Declared checkout test text required: {key}",
+      "de": "Deklarierter Checkout-Testtext erforderlich: {key}"
+    },
+    "remote-execution.fleet-observation-timed-out": {
+      "en": "Fleet observation timed out",
+      "de": "Flottenbeobachtung hat das Zeitlimit erreicht"
+    },
+    "remote-execution.offload-memo-root-is-no-cache-directory": {
+      "en": "offload memo root {detail} is no cache directory ({refusal}); pass a directory below the unit cache or the cache partitions",
+      "de": "Offload-Memo-Wurzel {detail} ist kein Cache-Verzeichnis ({refusal}); ein Verzeichnis unterhalb des Unit-Caches oder der Cache-Partitionen übergeben"
+    },
+    "remote-execution.launcher-bound-named-placement-decision-unavailable": {
+      "en": "Launcher-bound named placement decision unavailable",
+      "de": "Launcher-gebundene benannte Platzierungsentscheidung nicht verfügbar"
+    },
+    "remote-execution.named-placement-observation-exceeds-its-frame": {
+      "en": "Named placement observation exceeds its frame",
+      "de": "Beobachtung der benannten Platzierung überschreitet ihren Frame"
+    },
+    "remote-execution.original-worker-signature-required": {
+      "en": "Original worker signature required",
+      "de": "Ursprüngliche Worker-Signatur erforderlich"
+    },
+    "remote-execution.exact-native-result-and-terminal-required": {
+      "en": "exact native result and terminal required",
+      "de": "exaktes natives Ergebnis und Terminal erforderlich"
+    },
+    "remote-execution.bounded-owned-native-result-required": {
+      "en": "bounded owned native result required",
+      "de": "begrenztes eigenes natives Ergebnis erforderlich"
+    },
+    "remote-execution.declared-remote-operation-text-required": {
+      "en": "Declared remote operation text required: {key}",
+      "de": "Deklarierter Remote-Operationstext erforderlich: {key}"
+    },
+    "remote-execution.worker-signature-differs": {
+      "en": "Worker signature differs",
+      "de": "Worker-Signatur weicht ab"
+    },
+    "remote-execution.registered-fleet-verifier-required": {
+      "en": "Registered fleet verifier required",
+      "de": "Registrierter Fleet-Verifizierer erforderlich"
+    },
+    "remote-execution.signed-successful-action-required": {
+      "en": "signed successful action required",
+      "de": "signierte erfolgreiche Aktion erforderlich"
+    },
+    "remote-execution.claimed-worker-must-be-refused": {
+      "en": "Claimed worker must be refused",
+      "de": "Beanspruchter Worker muss abgelehnt werden"
+    },
+    "remote-execution.named-placement-decision-required": {
+      "en": "Named placement decision required",
+      "de": "Benannte Platzierungsentscheidung erforderlich"
+    },
+    "remote-execution.named-placement-platform-required": {
+      "en": "Named placement platform required",
+      "de": "Benannte Platzierungsplattform erforderlich"
+    },
+    "remote-execution.issuer-held-native-source-changed": {
+      "en": "Issuer held native source changed",
+      "de": "Vom Aussteller gehaltene Native-Quelle geändert"
+    },
+    "remote-execution.closed-native-source-issuer-required": {
+      "en": "Closed native source issuer required",
+      "de": "Geschlossener Native-Quellaussteller erforderlich"
+    },
+    "remote-execution.exact-local-cargo-selection-required": {
+      "en": "Exact local Cargo selection required",
+      "de": "Exakte lokale Cargo-Auswahl erforderlich"
+    },
+    "remote-execution.one-native-cargo-route-required": {
+      "en": "One native Cargo route required",
+      "de": "Eine native Cargo-Route erforderlich"
+    },
+    "remote-execution.cancel-held-batch": {
+      "en": "cancel held batch",
+      "de": "gehaltenen Stapel abbrechen"
+    },
+    "remote-execution.worker-failure": {
+      "en": "worker failure",
+      "de": "Worker-Fehler"
+    },
+    "remote-execution.invalid-native-source-worker-result": {
+      "en": "Invalid native source worker result",
+      "de": "Ungültiges Ergebnis des Native-Quell-Workers"
+    },
+    "remote-execution.native-source-worker-failed": {
+      "en": "Native source worker failed",
+      "de": "Native-Quell-Worker fehlgeschlagen"
+    },
+    "remote-execution.unexpected-held-source-terminal-result": {
+      "en": "Unexpected held source terminal result",
+      "de": "Unerwartetes Terminalergebnis der gehaltenen Quelle"
+    },
+    "remote-execution.invalid-held-source-observation-request": {
+      "en": "Invalid held source observation request",
+      "de": "Ungültige Beobachtungsanfrage der gehaltenen Quelle"
+    },
+    "remote-execution.native-source-measurement-aborted": {
+      "en": "Native source measurement aborted",
+      "de": "Native-Quellmessung abgebrochen"
+    },
+    "remote-execution.selected-native-source-changed": {
+      "en": "Selected native source changed",
+      "de": "Ausgewählte Native-Quelle geändert"
+    },
+    "remote-execution.held-native-source-guard-already-finished": {
+      "en": "Held native source guard already finished",
+      "de": "Guard der gehaltenen Native-Quelle bereits beendet"
+    },
+    "remote-execution.selected-native-source-differs-from-issuer": {
+      "en": "Selected native source differs from issuer",
+      "de": "Ausgewählte Native-Quelle weicht vom Aussteller ab"
+    },
+    "remote-execution.matching-native-issuer-and-runtime-required": {
+      "en": "Matching native issuer and runtime required",
+      "de": "Passender Native-Aussteller und passende Laufzeit erforderlich"
+    },
+    "remote-execution.successful-native-worker-evidence-required": {
+      "en": "Successful native worker evidence required",
+      "de": "Nachweis eines erfolgreichen Native-Workers erforderlich"
+    },
+    "remote-execution.closed-native-source-evidence-required": {
+      "en": "Closed native source evidence required",
+      "de": "Geschlossener Native-Quellnachweis erforderlich"
+    },
+    "remote-execution.exact-snapshot-receipt-set-required": {
+      "en": "Exact snapshot receipt set required",
+      "de": "Exakter Snapshot-Belegsatz erforderlich"
+    },
+    "remote-execution.complete-optional-receipt-set-required": {
+      "en": "Complete optional receipt set required",
+      "de": "Vollständiger optionaler Belegsatz erforderlich"
+    },
+    "remote-execution.actual-local-cargo-test-required": {
+      "en": "Actual local Cargo test required",
+      "de": "Tatsächlicher lokaler Cargo-Test erforderlich"
+    },
+    "remote-execution.exact-successful-snapshot-result-required": {
+      "en": "Exact successful snapshot result required",
+      "de": "Exaktes erfolgreiches Snapshot-Ergebnis erforderlich"
+    },
+    "remote-execution.native-held-source-changed-or-differs-from": {
+      "en": "Native held source changed or differs from issuer",
+      "de": "Gehaltene Native-Quelle geändert oder weicht vom Aussteller ab"
+    },
+    "remote-execution.matching-native-held-source-request-required": {
+      "en": "Matching native held source request required",
+      "de": "Passende Anfrage der gehaltenen Native-Quelle erforderlich"
+    },
+    "remote-execution.declared-command-offload-text-required": {
+      "en": "Declared command offload text required: {key}",
+      "de": "Deklarierter Befehls-Offload-Text erforderlich: {key}"
+    },
+    "remote-execution.offload-memo-root-is-no-cache-directory-1d9895": {
+      "en": "offload memo root {detail} is no cache directory ({refusal})",
+      "de": "Offload-Memo-Wurzel {detail} ist kein Cache-Verzeichnis ({refusal})"
+    },
+    "remote-execution.unknown-execution-failure-phase": {
+      "en": "Unknown execution failure phase",
+      "de": "Unbekannte Ausführungsfehlerphase"
+    },
+    "remote-execution.the-scheduler-answered": {
+      "en": "The scheduler answered {status}",
+      "de": "Der Scheduler antwortete {status}"
+    },
+    "remote-execution.the-scheduler-endpoint-is-not-a-url": {
+      "en": "The scheduler endpoint is not a URL: {endpoint}",
+      "de": "Der Scheduler-Endpunkt ist keine URL: {endpoint}"
+    },
+    "remote-execution.foreground-work-resumed-during-graph-adoption": {
+      "en": "Foreground work resumed during graph adoption",
+      "de": "Vordergrundarbeit wurde während der Graphübernahme fortgesetzt"
+    },
+    "remote-execution.exact-graph-adoption-capacity-grant-required": {
+      "en": "Exact graph adoption capacity grant required",
+      "de": "Exakte Kapazitätszusage für die Graphübernahme erforderlich"
+    },
+    "remote-execution.the-read-runner-did-not-report-its": {
+      "en": "the read runner did not report its read",
+      "de": "der Lese-Runner hat sein Lesen nicht gemeldet"
+    },
+    "remote-execution.the-cache-port-is-a-fact-of": {
+      "en": "the cache port is a fact of the topology (ports.cache of the group row) or SEMIO_REMOTE_CACHE_FLEET_PORT",
+      "de": "der Cache-Port ist ein Fakt der Topologie (ports.cache der Gruppenzeile) oder SEMIO_REMOTE_CACHE_FLEET_PORT"
+    },
+    "remote-execution.the-admin-signing-key-of-the-group": {
+      "en": "the admin signing key of the group server is missing",
+      "de": "der Admin-Signaturschlüssel des Gruppenservers fehlt"
+    },
+    "remote-execution.the-products-image-could-not-be-attached": {
+      "en": "the products image {image} holds the cache index and could not be attached: {reason}",
+      "de": "das Products-Image {image} enthält den Cache-Index und ließ sich nicht anhängen: {reason}"
+    },
+    "remote-execution.the-cache-sidecar-runs-on-the-group": {
+      "en": "the cache sidecar runs on the group server only",
+      "de": "der Cache-Sidecar läuft nur auf dem Gruppenserver"
+    },
+    "remote-execution.the-scheduler-needs-the-group-store-and": {
+      "en": "the scheduler needs the group store and an interface address of this machine",
+      "de": "der Scheduler benötigt den Gruppen-Store und eine Schnittstellenadresse dieser Maschine"
+    },
+    "remote-execution.no-fleet-facts-for-the-scheduler-yet": {
+      "en": "no fleet facts for the scheduler yet",
+      "de": "noch keine Fleet-Fakten für den Scheduler"
+    },
+    "remote-execution.repo-binary-missing": {
+      "en": "repo binary missing",
+      "de": "repo-Programm fehlt"
+    },
+    "remote-execution.doctor-grow-unreadable-answer": {
+      "en": "{repo} doctor --grow: unreadable answer",
+      "de": "{repo} doctor --grow: unlesbare Antwort"
+    },
+    "remote-execution.the-readiness-lease-is-required-to-apply": {
+      "en": "The readiness lease is required to apply a stage completion",
+      "de": "Die Readiness-Lease ist zum Anwenden eines Stage-Abschlusses erforderlich"
+    },
+    "remote-execution.readiness-input-changed-during-hashing": {
+      "en": "Readiness input changed during hashing",
+      "de": "Readiness-Eingabe hat sich während des Hashings geändert"
+    },
+    "remote-execution.readiness-input-changed-before-hashing": {
+      "en": "Readiness input changed before hashing",
+      "de": "Readiness-Eingabe hat sich vor dem Hashing geändert"
+    },
+    "remote-execution.readiness-dependency-input-escapes-the-workspace": {
+      "en": "Readiness dependency input escapes the workspace",
+      "de": "Readiness-Abhängigkeitseingabe verlässt den Workspace"
+    },
+    "remote-execution.regular-readiness-input-required": {
+      "en": "Regular readiness input required",
+      "de": "Reguläre Readiness-Eingabe erforderlich"
+    },
+    "remote-execution.readiness-lease-lost": {
+      "en": "Readiness lease lost",
+      "de": "Readiness-Lease verloren"
+    },
+    "remote-execution.usage-sidecar-agent-scheduler-cache-graph-pool": {
+      "en": "usage: sidecar agent|scheduler|cache|graph|pool|ready|spool|health",
+      "de": "Verwendung: sidecar agent|scheduler|cache|graph|pool|ready|spool|health"
+    },
+    "remote-execution.undeclared-service": {
+      "en": "Undeclared service: {service}",
+      "de": "Nicht deklarierter Dienst: {service}"
+    },
+    "remote-execution.undeclared-sidecar-role": {
+      "en": "Undeclared sidecar role: {role}",
+      "de": "Nicht deklarierte Sidecar-Rolle: {role}"
+    },
+    "host-capacity.capacity-a-background-process-still-holds-the": {
+      "en": "[capacity] a background process still holds the output pipe; not waiting for it",
+      "de": "ein Hintergrundprozess hält die Ausgabe noch offen; es wird nicht darauf gewartet"
+    },
+    "host-capacity.missing-registered-repo-executable": {
+      "en": "Missing registered repo executable",
+      "de": "Registrierte repo-Datei fehlt"
+    },
+    "host-capacity.expected-repo-capacity-status-run": {
+      "en": "Expected repo capacity status|run",
+      "de": "Erwartet repo capacity status|run"
+    },
+    "host-capacity.capacity-run-requires-a-command-after": {
+      "en": "Capacity run requires a command after --",
+      "de": "Capacity-Run erfordert einen Befehl nach --"
+    },
+    "host-capacity.unknown-capacity-operation": {
+      "en": "Unknown capacity operation: {operation}",
+      "de": "Unbekannte Capacity-Operation: {operation}"
+    },
+    "host-capacity.interactive-service-requires-memory": {
+      "en": "Interactive service requires --memory",
+      "de": "Interaktiver Dienst erfordert --memory"
+    },
+    "host-capacity.invalid-broker-identity": {
+      "en": "Invalid broker identity",
+      "de": "Ungültige Broker-Identität"
+    },
+    "host-capacity.disk-recovery-volume-is-unavailable-or-changed": {
+      "en": "Disk recovery volume is unavailable or changed",
+      "de": "Das Laufwerk der Datenträgerbereinigung ist nicht verfügbar oder hat sich geändert"
+    },
+    "host-capacity.exact-cargo-inspection-capacity-grant-required": {
+      "en": "Exact Cargo inspection capacity grant required",
+      "de": "Exakte Cargo-Inspektions-Kapazitätszusage erforderlich"
+    },
+    "host-capacity.the-inherited-grant-cannot-fund-the-devcontainer": {
+      "en": "The inherited grant cannot fund the devcontainer hook",
+      "de": "Die geerbte Kapazitätszusage reicht für den Devcontainer-Hook nicht aus"
+    },
+    "host-capacity.actual-bounded-growth-requirement-required": {
+      "en": "Actual bounded growth requirement required",
+      "de": "Tatsächliche begrenzte Wachstumsanforderung erforderlich"
+    },
+    "host-capacity.repo-cache-gc-exited-with": {
+      "en": "repo cache gc exited with {code}",
+      "de": "repo cache gc beendet mit {code}"
+    },
+    "host-capacity.manual-writers-come-after-every-automatic-one": {
+      "en": "Manual writers come after every automatic one",
+      "de": "Manuelle Schreiber folgen nach allen automatischen"
+    },
+    "host-capacity.a-manual-writer-must-say-what-it": {
+      "en": "A manual writer must say what it relieves: {id}",
+      "de": "Ein manueller Schreiber muss sagen, was er entlastet: {id}"
+    },
+    "host-capacity.a-command-and-a-bound-in-both": {
+      "en": "A command and a bound in both languages required: {id}",
+      "de": "Ein Befehl und eine Grenze in beiden Sprachen erforderlich: {id}"
+    },
+    "host-capacity.unique-inode-ranks-required": {
+      "en": "Unique inode ranks required: {id}",
+      "de": "Eindeutige Inode-Ränge erforderlich: {id}"
+    },
+    "host-capacity.backing-disk-relief-requires-a-bounded-derivable": {
+      "en": "Backing disk relief requires a bounded derivable host writer: {id}",
+      "de": "Die Entlastung des Trägerlaufwerks erfordert einen begrenzten, ableitbaren Host-Schreiber: {id}"
+    },
+    "host-capacity.unique-disk-writer-ids-and-priorities-required": {
+      "en": "Unique disk writer ids and priorities required: {id}",
+      "de": "Eindeutige Plattenschreiber-Kennungen und -Prioritäten erforderlich: {id}"
+    },
+    "host-capacity.invalid-disk-relief-authority": {
+      "en": "Invalid disk relief authority",
+      "de": "Ungültige Datenträger-Entlastungsautorität"
+    },
+    "host-capacity.invalid-disk-relief-scope": {
+      "en": "Invalid disk relief scope",
+      "de": "Ungültiger Datenträger-Entlastungsbereich"
+    },
+    "host-capacity.invalid-disk-relief-mailbox": {
+      "en": "Invalid disk relief mailbox",
+      "de": "Ungültiges Datenträger-Entlastungspostfach"
+    },
+    "host-capacity.disk-relief-requires-a-physical-directory": {
+      "en": "Disk relief requires a physical directory",
+      "de": "Datenträger-Entlastung erfordert ein physisches Verzeichnis"
+    },
+    "host-capacity.disk-watermark-order-invalid": {
+      "en": "Disk watermark order invalid: {name}",
+      "de": "Platten-Wasserstand-Reihenfolge ungültig: {name}"
+    },
+    "host-capacity.disk-watermark-policy-invalid": {
+      "en": "Disk watermark policy invalid: {detail}",
+      "de": "Platten-Wasserstand-Richtlinie ungültig: {detail}"
+    },
+    "mode.closed-browser-wasm-package-producer-required": {
+      "en": "Closed browser WASM package producer required",
+      "de": "Geschlossener Browser-WASM-Paketersteller erforderlich"
+    },
+    "sealed.corrupt-sealed-partition-history": {
+      "en": "Corrupt sealed partition history",
+      "de": "Beschädigter versiegelter Partitionsverlauf"
+    },
+    "sealed.corrupt-sealed-partition-group": {
+      "en": "Corrupt sealed partition group",
+      "de": "Beschädigte versiegelte Partitionsgruppe"
+    },
+    "sealed.sealed-partition-reader-capacity-exceeded": {
+      "en": "Sealed partition reader capacity exceeded",
+      "de": "Kapazität des versiegelten Partitionslesers überschritten"
+    },
+    "sealed.original-sealed-partition-reader-is-unavailable": {
+      "en": "Original sealed partition reader is unavailable",
+      "de": "Ursprünglicher versiegelter Partitionsleser nicht verfügbar"
+    },
+    "sealed.sealed-partition-group-capacity-exceeded": {
+      "en": "Sealed partition group capacity exceeded",
+      "de": "Kapazität der versiegelten Partitionsgruppe überschritten"
+    },
+    "sealed.no-coherent-authenticated-partition-group-is-available": {
+      "en": "No coherent authenticated partition group is available",
+      "de": "Keine kohärente authentifizierte Partitionsgruppe verfügbar"
+    },
+    "sealed.corrupt-sealed-partition-reader": {
+      "en": "Corrupt sealed partition reader",
+      "de": "Beschädigter versiegelter Partitionsleser"
+    },
+    "sealed.corrupt-sealed-partition-reader-process": {
+      "en": "Corrupt sealed partition reader process",
+      "de": "Beschädigter Prozess des versiegelten Partitionslesers"
+    },
+    "sealed.distinct-bounded-sealed-partition-identities-required": {
+      "en": "Distinct bounded sealed partition identities required",
+      "de": "Eindeutige begrenzte Identitäten versiegelter Partitionen erforderlich"
+    },
+    "sealed.captured-door-requires-its-declared-role": {
+      "en": "Captured door requires its declared role",
+      "de": "Erfasste Tür erfordert ihre deklarierte Rolle"
+    },
+    "sealed.relative-selected-manager-file-required": {
+      "en": "Relative selected manager file required",
+      "de": "Relative ausgewählte Manager-Datei erforderlich"
+    },
+    "sealed.closed-selected-manager-file-role-required": {
+      "en": "Closed selected manager file role required",
+      "de": "Geschlossene Rolle der ausgewählten Manager-Datei erforderlich"
+    },
+    "sealed.package-manager-of-the-selected-ecosystem-required": {
+      "en": "Package manager of the selected ecosystem required: {ecosystem} {id}",
+      "de": "Paketmanager des ausgewählten Ökosystems erforderlich: {ecosystem} {id}"
+    },
+    "sealed.registered-package-manager-required": {
+      "en": "Registered package manager required: {id}",
+      "de": "Registrierter Paketmanager erforderlich: {id}"
+    },
+    "sealed.selected-package-manager-required": {
+      "en": "Selected package manager required: {ecosystem}",
+      "de": "Ausgewählter Paketmanager erforderlich: {ecosystem}"
+    },
+    "task-view.duplicate-input-path": {
+      "en": "Duplicate input path",
+      "de": "Doppelter Eingabepfad"
+    },
+    "task-view.input-digest-or-link-required": {
+      "en": "Input digest or link required: {path}",
+      "de": "Eingabe-Digest oder -Link erforderlich: {path}"
+    },
+    "task-view.relative-input-path-required": {
+      "en": "Relative input path required: {path}",
+      "de": "Relativer Eingabepfad erforderlich: {path}"
+    },
+    "task-view.too-many-declared-inputs": {
+      "en": "Too many declared inputs",
+      "de": "Zu viele deklarierte Eingaben"
+    },
+    "task-view.a-task-hash-of-8-to-64": {
+      "en": "A task hash of 8 to 64 letters and digits is required",
+      "de": "Task-Hash aus 8 bis 64 Buchstaben und Ziffern erforderlich"
+    },
+    "task-view.too-many-files-in-the-output": {
+      "en": "Too many files in the output",
+      "de": "Zu viele Dateien in der Ausgabe"
+    },
+    "task-view.too-many-files-in-the-view": {
+      "en": "Too many files in the view",
+      "de": "Zu viele Dateien in der Ansicht"
+    },
+    "task-view.too-many-files-in-the-closure": {
+      "en": "Too many files in the closure",
+      "de": "Zu viele Dateien in der Hülle"
+    },
+    "resident.sysctl-exited-with": {
+      "en": "sysctl exited with {status}",
+      "de": "sysctl beendet mit {status}"
+    },
+    "resident.graph-worker-attachment-refused": {
+      "en": "Graph worker attachment refused.",
+      "de": "Zuordnung des Graph-Workers abgelehnt."
+    },
+    "resident.independent-selected-overlay-dispatch-is-not-enabled": {
+      "en": "Independent selected overlay dispatch is not enabled",
+      "de": "Unabhängiger ausgewählter Overlay-Versand nicht aktiviert"
+    },
+    "resident.slice-worker-identity-mismatch": {
+      "en": "Slice worker identity mismatch",
+      "de": "Identität des Slice-Workers stimmt nicht überein"
+    },
+    "resident.invalid-slice-worker-read-mode": {
+      "en": "Invalid slice worker read mode",
+      "de": "Ungültiger Lesemodus des Slice-Workers"
+    },
+    "resident.slice-worker-exited-with-code": {
+      "en": "Slice worker exited with code {code}{value}",
+      "de": "Slice-Worker beendet mit Code {code}{value}"
+    },
+    "resident.slice-plan-is-cut-smaller": {
+      "en": "Slice plan is cut smaller",
+      "de": "Slice-Plan wird kleiner geschnitten"
+    },
+    "resident.slice-worker-recycled-at-a-pass-boundary": {
+      "en": "Slice worker recycled at a pass boundary",
+      "de": "Slice-Worker an einer Durchlaufgrenze neu gestartet"
+    },
+    "resident.slice-load-overran-its-memory-limit": {
+      "en": "Slice load overran its memory limit",
+      "de": "Slice-Ladevorgang hat sein Speicherlimit überschritten"
+    },
+    "resident.slice-load-would-cross-the-memory-limit": {
+      "en": "Slice load would cross the memory limit",
+      "de": "Slice-Ladevorgang würde das Speicherlimit überschreiten"
+    },
+    "resident.slice-load-stalled-by-memory-pressure": {
+      "en": "Slice load stalled by memory pressure",
+      "de": "Slice-Ladevorgang durch Speicherdruck ausgebremst"
+    },
+    "resident.slice-worker-vanished-without-an-exit-event": {
+      "en": "Slice worker {pid} vanished without an exit event",
+      "de": "Slice-Worker {pid} ohne Exit-Ereignis verschwunden"
+    },
+    "resident.slice-load-grew-past-the-memory-a": {
+      "en": "Slice load grew past the memory a plan may take",
+      "de": "Slice-Ladevorgang überschritt den Speicher, den ein Plan belegen darf"
+    },
+    "resident.slice-load-is-cut-smaller": {
+      "en": "Slice load is cut smaller",
+      "de": "Slice-Ladevorgang wird kleiner geschnitten"
+    },
+    "resident.slice-load-grew-past-the-memory-it": {
+      "en": "Slice load grew past the memory it was granted",
+      "de": "Slice-Ladevorgang überschritt den zugewiesenen Speicher"
+    },
+    "resident.growth-wait-expired": {
+      "en": "growth wait expired",
+      "de": "Wartezeit für Wachstum abgelaufen"
+    },
+    "resident.finite-memory-margin-and-budget-required": {
+      "en": "Finite memory margin and budget required",
+      "de": "Endlicher Speicherabstand und endliches Budget erforderlich"
+    },
+    "resident.positive-worker-maximum-required": {
+      "en": "Positive worker maximum required",
+      "de": "Positives Worker-Maximum erforderlich"
+    },
+    "resident.independent-worker-grant-ended": {
+      "en": "Independent worker grant ended",
+      "de": "Zuteilung des unabhängigen Workers beendet"
+    },
+    "resident.independent-worker-cancelled": {
+      "en": "Independent worker cancelled",
+      "de": "Unabhängiger Worker abgebrochen"
+    },
+    "resident.independent-worker-exit-could-not-be-verified": {
+      "en": "Independent worker exit could not be verified",
+      "de": "Beenden des unabhängigen Workers konnte nicht verifiziert werden"
+    },
+    "resident.independent-worker-exited-before-settlement": {
+      "en": "Independent worker exited before settlement",
+      "de": "Unabhängiger Worker vor der Abrechnung beendet"
+    },
+    "resident.independent-graph-capacity-required": {
+      "en": "Independent graph capacity required",
+      "de": "Unabhängige Graphkapazität erforderlich"
+    },
+    "resident.worker-capacity-grant-ended": {
+      "en": "Worker capacity grant ended",
+      "de": "Worker-Kapazitätszuteilung beendet"
+    },
+    "resident.worker-capacity-offer-failed": {
+      "en": "Worker capacity offer failed",
+      "de": "Worker-Kapazitätsangebot fehlgeschlagen"
+    },
+    "resident.worker-capacity-acknowledgement-timed-out": {
+      "en": "Worker capacity acknowledgement timed out",
+      "de": "Zeitüberschreitung bei der Worker-Kapazitätsbestätigung"
+    },
+    "resident.worker-capacity-acknowledgement-mismatch": {
+      "en": "Worker capacity acknowledgement mismatch",
+      "de": "Worker-Kapazitätsbestätigung stimmt nicht überein"
+    },
+    "resident.handoff-cancelled": {
+      "en": "handoff cancelled",
+      "de": "Übergabe abgebrochen"
+    },
+    "resident.worker-capacity-attachment-required": {
+      "en": "Worker capacity attachment required",
+      "de": "Worker-Kapazitätsanbindung erforderlich"
+    },
+    "resident.independent-live-graph-grant-required": {
+      "en": "Independent live graph grant required",
+      "de": "Unabhängige Live-Graph-Zuteilung erforderlich"
+    },
+    "resident.native-graph-owner-exited": {
+      "en": "Native graph owner exited ({value}).",
+      "de": "Nativer Graph-Eigentümer beendet ({value})."
+    },
+    "resident.the-native-graph-owner-must-be-readmitted": {
+      "en": "The native graph owner must be readmitted to resize.",
+      "de": "Für eine andere Graph-Zuteilung ist eine neue Zulassung nötig."
+    },
+    "resident.native-graph-capacity-unavailable": {
+      "en": "Native graph capacity unavailable.",
+      "de": "Native Graphkapazität nicht verfügbar."
+    },
+    "resident.selected-overlay-native-toolchain-custody-required": {
+      "en": "Selected overlay native toolchain custody required",
+      "de": "Verwahrung der nativen Toolchain für ausgewähltes Overlay erforderlich"
+    },
+    "resident.original-selected-nx-toolkit-required": {
+      "en": "Original selected Nx toolkit required",
+      "de": "Ursprüngliches ausgewähltes Nx-Toolkit erforderlich"
+    },
+    "resident.original-selected-overlay-code-root-required": {
+      "en": "Original selected overlay code root required",
+      "de": "Ursprünglicher Code-Stamm des ausgewählten Overlays erforderlich"
+    },
+    "resident.original-selected-overlay-root-required": {
+      "en": "Original selected overlay root required",
+      "de": "Ursprünglicher Stamm des ausgewählten Overlays erforderlich"
+    },
+    "resident.overlay-capacity-channel-closed": {
+      "en": "Overlay capacity channel closed",
+      "de": "Overlay-Kapazitätskanal geschlossen"
+    },
+    "resident.original-selected-overlay-tasks-required": {
+      "en": "Original selected overlay tasks required",
+      "de": "Ursprüngliche Tasks des ausgewählten Overlays erforderlich"
+    },
+    "resident.closed-overlay-worker-request-required": {
+      "en": "Closed overlay worker request required",
+      "de": "Geschlossene Overlay-Worker-Anfrage erforderlich"
+    },
+    "resident.original-selected-nx-overlay-root-and-tasks": {
+      "en": "Original selected Nx overlay root and tasks required",
+      "de": "Ursprünglicher Stamm und Tasks des ausgewählten Nx-Overlays erforderlich"
+    },
+    "resident.overlay-backend-binding-changed-during-read": {
+      "en": "Overlay backend binding changed during read",
+      "de": "Overlay-Backend-Bindung während des Lesens geändert"
+    },
+    "resident.original-selected-overlay-admission-required": {
+      "en": "Original selected overlay admission required",
+      "de": "Ursprüngliche Zulassung des ausgewählten Overlays erforderlich"
+    },
+    "resident.overlay-backend-binding-changed": {
+      "en": "Overlay backend binding changed",
+      "de": "Overlay-Backend-Bindung geändert"
+    },
+    "resident.closed-overlay-backend-binding-required": {
+      "en": "Closed overlay backend binding required",
+      "de": "Geschlossene Overlay-Backend-Bindung erforderlich"
+    },
+    "resident.overlay-backend-identity-changed": {
+      "en": "Overlay backend identity changed",
+      "de": "Overlay-Backend-Identität geändert"
+    },
+    "resident.rust-compiler-binding-changed-during-read": {
+      "en": "Rust compiler binding changed during read",
+      "de": "Rust-Compiler-Bindung während des Lesens geändert"
+    },
+    "resident.rust-compiler-binding-changed": {
+      "en": "Rust compiler binding changed",
+      "de": "Rust-Compiler-Bindung geändert"
+    },
+    "resident.closed-sealed-rust-binding-required": {
+      "en": "Closed sealed Rust binding required",
+      "de": "Geschlossene versiegelte Rust-Bindung erforderlich"
+    },
+    "resident.rust-compiler-generation-changed": {
+      "en": "Rust compiler generation changed",
+      "de": "Rust-Compiler-Generation geändert"
+    },
+    "resident.overlay-worker-exited-before-result": {
+      "en": "Overlay worker exited before result",
+      "de": "Overlay-Worker vor dem Ergebnis beendet"
+    },
+    "resident.ephemeral-selected-worker-result-required": {
+      "en": "Ephemeral selected worker result required",
+      "de": "Ephemeres Ergebnis des ausgewählten Workers erforderlich"
+    },
+    "resident.overlay-worker-process-required": {
+      "en": "Overlay worker process required",
+      "de": "Overlay-Worker-Prozess erforderlich"
+    },
+    "resident.overlay-worker-implementation-environment-changed": {
+      "en": "Overlay worker implementation environment changed",
+      "de": "Implementierungsumgebung des Overlay-Workers geändert"
+    },
+    "resident.selected-overlay-worker-task-binding-required": {
+      "en": "Selected overlay worker task binding required",
+      "de": "Task-Bindung des ausgewählten Overlay-Workers erforderlich"
+    },
+    "resident.invalid-graph-worker-control": {
+      "en": "Invalid graph worker control",
+      "de": "Ungültige Graph-Worker-Steuerung"
+    },
+    "resident.launchd-did-not-run-the-graph-service": {
+      "en": "launchd did not run the graph service ({reason}); starting it directly",
+      "de": "launchd hat den Graphdienst nicht gestartet ({reason}); er wird direkt gestartet"
+    },
+    "resident.the-graph-service-runs-under-the-access": {
+      "en": "The graph service runs under the access of the calling app because repo has no consent for {value} yet; click Allow on the dialog \"repo would like to access files in your {value2} folder\" to make it independent",
+      "de": "Der Graphdienst läuft mit dem Zugriff der aufrufenden App, weil repo noch keine Erlaubnis für {value} hat; klicke bei der Abfrage „repo möchte auf Dateien in deinem Ordner {value2} zugreifen“ auf „Erlauben“, damit er unabhängig wird"
+    },
+    "resident.the-graph-service-runs-under-the-access-a184ea": {
+      "en": "The graph service runs under the access of the calling app: the launchd route was refused for {place} at {clock}; it is probed again in {minutes} min",
+      "de": "Der Graphdienst läuft mit dem Zugriff der aufrufenden App: die launchd-Route wurde für {place} um {clock} abgewiesen; sie wird in {minutes} Min. erneut geprüft"
+    },
+    "resident.relative-filesystem-fstatat-failed-eperm": {
+      "en": "Relative filesystem fstatat failed (EPERM)",
+      "de": "Relatives Dateisystem-fstatat fehlgeschlagen (EPERM)"
+    },
+    "resident.planner-bound-an-invalid-reply": {
+      "en": "planner bound an invalid reply: {validateReply}",
+      "de": "Planer hat eine ungültige Antwort gebunden: {validateReply}"
+    },
+    "resident.planner-produced-an-invalid-reply": {
+      "en": "planner produced an invalid reply: {validateReply}",
+      "de": "Planer hat eine ungültige Antwort erzeugt: {validateReply}"
+    },
+    "resident.the-graph-job-ended-without-an-answer": {
+      "en": "The graph job ended without an answer for this client",
+      "de": "Graph-Job ohne Antwort für diesen Client beendet"
+    },
+    "resident.resident-slice-free-space-could-not-be": {
+      "en": "Resident slice free space could not be measured",
+      "de": "Freier Speicherplatz des residenten Slice konnte nicht gemessen werden"
+    },
+    "resident.unknown-connection": {
+      "en": "unknown connection {connection}",
+      "de": "Unbekannte Verbindung {connection}"
+    },
+    "resident.the-machine-daemon-has-no-usable-socket": {
+      "en": "The machine daemon has no usable socket path below {base} (at most {socketMaximumBytes} bytes)",
+      "de": "Der Maschinen-Dienst hat unter {base} keinen nutzbaren Socket-Pfad (höchstens {socketMaximumBytes} Bytes)"
+    },
+    "resident.runtime-directory-must-be-a-private-directory": {
+      "en": "Runtime directory {path} must be a private directory owned by the current user (mode 0700)",
+      "de": "Laufzeitverzeichnis {path} muss ein privates Verzeichnis des aktuellen Benutzers sein (Modus 0700)"
+    },
+    "resident.qualified-native-fixture-tools-required": {
+      "en": "Qualified native fixture tools required",
+      "de": "Qualifizierte native Fixture-Werkzeuge erforderlich"
+    },
+    "resident.closed-native-fixture-profile-required": {
+      "en": "Closed native fixture profile required",
+      "de": "Geschlossenes natives Fixture-Profil erforderlich"
+    },
+    "resident.the-launcher-is-not-readable": {
+      "en": "The launcher is not readable",
+      "de": "Der Launcher ist nicht lesbar"
+    },
+    "resident.a-denied-or-waiting-probe-is-required": {
+      "en": "A denied or waiting probe is required",
+      "de": "Eine verweigerte oder wartende Prüfung ist erforderlich"
+    },
+    "resident.consent-blocked-denied": {
+      "en": "macOS blocks `{binary}` from your {folder} folder: the {step} of {place} is refused (EPERM), so the checkout {root} cannot be used ({door}). The one step: open System Settings, Privacy & Security, Files & Folders (or Full Disk Access) and switch on {folder} Folder for {binary}, then run the command again.",
+      "de": "macOS sperrt `{binary}` für deinen Ordner {folder}: {step} von {place} wird verweigert (EPERM), daher kann der Checkout {root} nicht verwendet werden ({door}). Der eine Schritt: Öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff) und schalte den Ordner {folder} für {binary} ein, dann führe den Befehl erneut aus."
+    },
+    "resident.consent-blocked-timeout": {
+      "en": "macOS holds `{binary}` at your {folder} folder: the {step} of {place} gave no answer within {seconds} s, so a consent dialog probably waits for you and the checkout {root} cannot be used ({door}). The one step: click Allow on the dialog, or open System Settings, Privacy & Security, Files & Folders (or Full Disk Access) and switch on {folder} Folder for {binary}, then run the command again.",
+      "de": "macOS hält `{binary}` an deinem Ordner {folder} an: {step} von {place} antwortete nicht innerhalb von {seconds} s, wahrscheinlich wartet eine Zustimmungsabfrage auf dich, daher kann der Checkout {root} nicht verwendet werden ({door}). Der eine Schritt: Klicke in der Abfrage auf Erlauben oder öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff) und schalte den Ordner {folder} für {binary} ein, dann führe den Befehl erneut aus."
+    },
+    "resident.consent-blocked-step": {
+      "en": "System Settings, Privacy & Security, Files & Folders (or Full Disk Access): switch on {folder} Folder for {binary}.",
+      "de": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff): schalte den Ordner {folder} für {binary} ein."
+    },
+    "resident.consent-blocked-part-start": {
+      "en": "start",
+      "de": "Start"
+    },
+    "resident.consent-blocked-part-read": {
+      "en": "read",
+      "de": "Lesen"
+    },
+    "resident.consent-blocked-part-write": {
+      "en": "write",
+      "de": "Schreiben"
+    },
+    "resident.declared-access-receipt-required": {
+      "en": "Declared access receipt required: {detail}",
+      "de": "Erklärter Zugriffsbeleg erforderlich: {detail}"
+    },
+    "resident.the-watch-hub-serves-at-most-roots": {
+      "en": "The watch hub serves at most {maximumRoots} roots",
+      "de": "Der Watch-Hub bedient höchstens {maximumRoots} Wurzeln"
+    },
+    "resident.the-watch-hub-serves-the-watch-command": {
+      "en": "The watch hub serves the watch command only",
+      "de": "Der Watch-Hub bedient nur den Befehl watch"
+    },
+    "resident.declared-graph-hooks-text-required": {
+      "en": "Declared graph hooks text required: {language}.{notice}",
+      "de": "Deklarierter Graph-Hook-Text erforderlich: {language}.{notice}"
+    },
+    "observation.closed-indexed-authority-observations-required": {
+      "en": "Closed indexed authority observations required",
+      "de": "Geschlossene indizierte Autoritätsbeobachtungen erforderlich"
+    },
+    "observation.cyclic-graph-authority-observations": {
+      "en": "Cyclic graph authority observations",
+      "de": "Zyklische Graph-Autoritätsbeobachtungen"
+    },
+    "observation.build-graph-authority-exceeds-its-finite-observation": {
+      "en": "Build graph authority exceeds its finite observation limit",
+      "de": "Build-Graph-Autorität überschreitet ihr endliches Beobachtungslimit"
+    },
+    "observation.field-absent": {
+      "en": "Field absent: {pointer}",
+      "de": "Feld fehlt: {pointer}"
+    },
+    "observation.registered-field-extractor-required": {
+      "en": "Registered field extractor required: {format}",
+      "de": "Registrierter Feld-Extraktor erforderlich: {format}"
+    },
+    "observation.no-other-reads": {
+      "en": "No other reads",
+      "de": "Keine weiteren Lesezugriffe"
+    },
+    "observation.field-extractor-already-registered": {
+      "en": "Field extractor already registered: {format}",
+      "de": "Feld-Extraktor bereits registriert: {format}"
+    },
+    "observation.closed-field-extractor-required": {
+      "en": "Closed field extractor required",
+      "de": "Geschlossener Feld-Extraktor erforderlich"
+    },
+    "observation.json-pointer-required": {
+      "en": "JSON pointer required: {pointer}",
+      "de": "JSON-Pointer erforderlich: {pointer}"
+    },
+    "counter-ledger.counter-ledger-name-required": {
+      "en": "Counter ledger name required",
+      "de": "Name des Zähler-Hauptbuchs erforderlich"
+    },
+    "incremental.git-ls-files-failed": {
+      "en": "git ls-files failed ({code})",
+      "de": "git ls-files fehlgeschlagen ({code})"
+    },
+    "incremental.fleet-live-offload-stayed-local-status-local": {
+      "en": "[fleet] live offload stayed local: status={status} local={localCalls} events={detail}",
+      "de": "[fleet] Live-Auslagerung blieb lokal: status={status} local={localCalls} events={detail}"
+    },
+    "incremental.fleet-loopback-offload-did-not-complete-remotely": {
+      "en": "[fleet] loopback offload did not complete remotely: status={status} local={localCalls} events={detail}",
+      "de": "[fleet] Loopback-Auslagerung wurde nicht remote abgeschlossen: status={status} local={localCalls} events={detail}"
+    },
+    "incremental.timed-out-waiting-for": {
+      "en": "Timed out waiting for {what}",
+      "de": "Zeitüberschreitung beim Warten auf {what}"
+    },
+    "incremental.rustc-failed-for": {
+      "en": "rustc failed for {name}: {stderr}",
+      "de": "rustc fehlgeschlagen für {name}: {stderr}"
+    },
+    "incremental.usage-bun-run-runner-ts-out-dir": {
+      "en": "usage: bun run runner.ts --out=<dir> [--scenario=<ids|all>] [--root=<checkout>]",
+      "de": "Verwendung: bun run runner.ts --out=<dir> [--scenario=<ids|all>] [--root=<checkout>]"
+    },
+    "storybook.storybook-engine-must-name-an-authored-wasm": {
+      "en": "Storybook engine must name an authored wasm producer: {name}",
+      "de": "Storybook-Engine muss einen verfassten wasm-Ersteller benennen: {name}"
+    },
+    "storybook.explicit-storybook-engine-build-mode-required": {
+      "en": "Explicit Storybook engine build mode required",
+      "de": "Expliziter Build-Modus der Storybook-Engine erforderlich"
+    },
+    "storybook.finite-declared-storybook-engine-packages-required": {
+      "en": "Finite declared Storybook engine packages required",
+      "de": "Endliche deklarierte Storybook-Engine-Pakete erforderlich"
+    },
+    "build.original-build-policy-changed-across-handoff": {
+      "en": "Original build policy changed across handoff",
+      "de": "Ursprüngliche Build-Richtlinie bei der Übergabe geändert"
+    },
+    "caller.discovered-native-build-command-required": {
+      "en": "Discovered native build command required",
+      "de": "Entdeckter nativer Build-Befehl erforderlich"
+    },
+    "caller.native-commands-cannot-receive-orchestration-authority": {
+      "en": "Native commands cannot receive orchestration authority",
+      "de": "Native Befehle dürfen keine Orchestrierungsautorität erhalten"
+    },
+    "caller.build-native-artifact-authority-changed": {
+      "en": "Build native artifact authority changed",
+      "de": "Autorität des nativen Build-Artefakts geändert"
+    },
+    "caller.original-build-caller-authority-required": {
+      "en": "Original build caller authority required",
+      "de": "Ursprüngliche Build-Aufruferautorität erforderlich"
+    },
+    "caller.build-execution-arguments-must-be-literal-strings": {
+      "en": "Build execution arguments must be literal strings",
+      "de": "Build-Ausführungsargumente müssen Literal-Zeichenfolgen sein"
+    },
+    "caller.immutable-orchestration-execution-changed": {
+      "en": "Immutable orchestration execution changed",
+      "de": "Unveränderliche Orchestrierungsausführung geändert"
+    },
+    "caller.original-orchestration-task-arguments-changed": {
+      "en": "Original orchestration task arguments changed",
+      "de": "Ursprüngliche Orchestrierungs-Task-Argumente geändert"
+    },
+    "caller.original-orchestration-task-is-unreachable": {
+      "en": "Original orchestration task is unreachable",
+      "de": "Ursprüngliche Orchestrierungs-Task nicht erreichbar"
+    },
+    "caller.original-process-orchestration-graph-binding-changed": {
+      "en": "Original process orchestration graph binding changed",
+      "de": "Ursprüngliche Graph-Bindung der Prozessorchestrierung geändert"
+    },
+    "caller.original-selected-repo-orchestration-required": {
+      "en": "Original selected Repo orchestration required",
+      "de": "Ursprüngliche ausgewählte Repo-Orchestrierung erforderlich"
+    },
+    "caller.immutable-neutral-orchestration-closure-changed": {
+      "en": "Immutable neutral orchestration closure changed",
+      "de": "Unveränderliche neutrale Orchestrierungshülle geändert"
+    },
+    "caller.undeclared-original-repo-build-selection": {
+      "en": "Undeclared original Repo build selection",
+      "de": "Nicht deklarierte ursprüngliche Repo-Build-Auswahl"
+    },
+    "inputs.closed-graph-scope-writer-required": {
+      "en": "Closed graph scope writer required",
+      "de": "Geschlossener Graph-Scope-Schreiber erforderlich"
+    },
+    "inputs.graph-fixture-maintenance-remained-busy": {
+      "en": "Graph fixture maintenance remained busy",
+      "de": "Graph-Fixture-Wartung blieb belegt"
+    },
+    "inputs.graph-fixture-actual-kernel-writer-required": {
+      "en": "Graph fixture actual kernel writer required",
+      "de": "Tatsächlicher Kernel-Schreiber der Graph-Fixture erforderlich"
+    },
+    "inputs.graph-fixture-lifetime-ended": {
+      "en": "Graph fixture lifetime ended",
+      "de": "Lebensdauer der Graph-Fixture beendet"
+    },
+    "inputs.graph-fixture-has-accepted-readers-or-writers": {
+      "en": "Graph fixture has accepted readers or writers",
+      "de": "Graph-Fixture hat akzeptierte Leser oder Schreiber"
+    },
+    "inputs.bounded-graph-fixture-operation-required": {
+      "en": "Bounded Graph fixture operation required",
+      "de": "Begrenzte Graph-Fixture-Operation erforderlich"
+    },
+    "inputs.undeclared-compiler-captured-physical-source-observation": {
+      "en": "Undeclared compiler-captured physical Source observation refused: {detail}",
+      "de": "Nicht deklarierte, vom Compiler erfasste physische Source-Beobachtung abgelehnt: {detail}"
+    },
+    "inputs.reducing-finite-source-revision-request-required": {
+      "en": "Reducing finite Source revision request required",
+      "de": "Reduzierende endliche Source-Revisionsanfrage erforderlich"
+    },
+    "inputs.exact-project-manifest-root-required": {
+      "en": "Exact project manifest root required",
+      "de": "Exakter Projektmanifest-Stamm erforderlich"
+    },
+    "inputs.source-revision-ancestry-capacity-exceeded": {
+      "en": "Source revision ancestry capacity exceeded",
+      "de": "Kapazität der Source-Revisionsvorfahren überschritten"
+    },
+    "source.utf-8-captured-loader-required": {
+      "en": "UTF-8 captured loader required",
+      "de": "UTF-8-erfasster Loader erforderlich"
+    },
+    "source.projection-text-placeholder-required": {
+      "en": "Projection text placeholder required: {name}",
+      "de": "Platzhalter für Projektionstext erforderlich: {name}"
+    },
+    "source.bounded-captured-command-publication-required": {
+      "en": "Bounded captured command publication required",
+      "de": "Begrenzte Veröffentlichung des erfassten Befehls erforderlich"
+    },
+    "source.original-admitted-runtime-entry-required": {
+      "en": "Original admitted runtime entry required",
+      "de": "Ursprünglicher zugelassener Laufzeiteinstieg erforderlich"
+    },
+    "source.declared-runtime-admission-role-required": {
+      "en": "Declared runtime admission role required",
+      "de": "Deklarierte Laufzeit-Zulassungsrolle erforderlich"
+    },
+    "source.implementation-source-changed-during-capture": {
+      "en": "Implementation Source changed during capture: {messageOf}",
+      "de": "Implementierungs-Source während der Erfassung geändert: {messageOf}"
+    },
+    "source.implementation-source-changed-during-capture-5074d2": {
+      "en": "Implementation Source changed during capture: {path}",
+      "de": "Implementierungs-Source während der Erfassung geändert: {path}"
+    },
+    "source.closed-implementation-source-snapshot-required": {
+      "en": "Closed implementation Source snapshot required",
+      "de": "Geschlossener Implementierungs-Source-Snapshot erforderlich"
+    },
+    "source.implementation-source-asset-capacity-exceeded": {
+      "en": "Implementation Source asset capacity exceeded",
+      "de": "Kapazität der Implementierungs-Source-Assets überschritten"
+    },
+    "source.external-implementation-runtime-dependency-refused": {
+      "en": "External implementation runtime dependency refused: {path}",
+      "de": "Externe Laufzeitabhängigkeit der Implementierung abgelehnt: {path}"
+    },
+    "source.admitted-implementation-declaring-image-and-import-requi": {
+      "en": "Admitted implementation declaring image and import required",
+      "de": "Zugelassene Implementierung mit deklariertem Image und Import erforderlich"
+    },
+    "source.bounded-materialized-source-receipt-required": {
+      "en": "Bounded materialized source receipt required",
+      "de": "Begrenzter Beleg der materialisierten Source erforderlich"
+    },
+    "source.native-source-materialization-failed": {
+      "en": "Native source materialization failed",
+      "de": "Native Source-Materialisierung fehlgeschlagen"
+    },
+    "snapshot.dedicated-source-snapshot-run-lane-required": {
+      "en": "Dedicated source snapshot run lane required",
+      "de": "Dedizierte Run-Lane für Source-Snapshots erforderlich"
+    },
+    "snapshot.source-snapshot-copy-incomplete": {
+      "en": "Source snapshot copy incomplete",
+      "de": "Kopie der Quellmomentaufnahme unvollständig"
+    },
+    "snapshot.exact-source-snapshot-generation-required": {
+      "en": "Exact source snapshot generation required",
+      "de": "Exakte Generation des Source-Snapshots erforderlich"
+    },
+    "snapshot.source-changed-during-snapshot-copy": {
+      "en": "Source changed during snapshot copy",
+      "de": "Quelle beim Kopieren geändert"
+    },
+    "snapshot.unknown-generated-target-family": {
+      "en": "Unknown generated target family: {id}",
+      "de": "Unbekannte generierte Zielfamilie: {id}"
+    },
+    "snapshot.invalid-snapshot-materialization-index": {
+      "en": "Invalid snapshot materialization index",
+      "de": "Ungültiger Index der Snapshot-Materialisierung"
+    },
+    "snapshot.invalid-snapshot-materialization-reply": {
+      "en": "Invalid snapshot materialization reply",
+      "de": "Ungültige Antwort der Snapshot-Materialisierung"
+    },
+    "snapshot.invalid-source-snapshot-inventory": {
+      "en": "Invalid source snapshot inventory",
+      "de": "Ungültiges Quell-Snapshot-Inventar"
+    },
+    "snapshot.live-root-required-to-verify-input-manifest": {
+      "en": "Live root required to verify input manifest",
+      "de": "Arbeitsverzeichnis zur Prüfung des Eingabemanifests erforderlich"
+    },
+    "snapshot.input-manifest-does-not-match-the-admitted": {
+      "en": "Input manifest does not match the admitted key",
+      "de": "Eingabemanifest stimmt nicht mit dem zugelassenen Schlüssel überein"
+    },
+    "snapshot.original-input-manifest-membership-required": {
+      "en": "Original input manifest membership required",
+      "de": "Ursprüngliche Mitgliedschaft des Eingabemanifests erforderlich"
+    },
+    "snapshot.actual-held-snapshot-lease-required": {
+      "en": "Actual held snapshot lease required",
+      "de": "Tatsächlicher gehaltener Snapshot-Lease erforderlich"
+    },
+    "snapshot.invalid-packed-json-table": {
+      "en": "Invalid packed JSON table",
+      "de": "Ungültige gepackte JSON-Tabelle"
+    },
+    "snapshot.snapshot-terminal-receipt-requires-a-root-mode": {
+      "en": "Snapshot terminal receipt requires a root-mode test-file snapshot and owned directory",
+      "de": "Snapshot-Abschlussbeleg erfordert einen Root-Modus-Testdatei-Snapshot und ein eigenes Verzeichnis"
+    },
+    "snapshot.bounded-native-test-result-required": {
+      "en": "Bounded native test result required",
+      "de": "Begrenztes natives Testergebnis erforderlich"
+    },
+    "snapshot.owned-native-result-directory-required": {
+      "en": "Owned native result directory required",
+      "de": "Eigenes Verzeichnis für native Ergebnisse erforderlich"
+    },
+    "snapshot.held-snapshot-terminal-identity-differs": {
+      "en": "Held snapshot terminal identity differs",
+      "de": "Identität des gehaltenen Snapshot-Abschlusses weicht ab"
+    },
+    "snapshot.held-snapshot-manifest-no-longer-bound": {
+      "en": "Held snapshot manifest no longer bound",
+      "de": "Gehaltenes Snapshot-Manifest nicht mehr gebunden"
+    },
+    "snapshot.one-resolved-native-test-file-required": {
+      "en": "One resolved native test file required",
+      "de": "Eine aufgelöste native Testdatei erforderlich"
+    },
+    "snapshot.one-local-native-json-test-file-required": {
+      "en": "One local native JSON test-file required",
+      "de": "Eine lokale native JSON-Testdatei erforderlich"
+    },
+    "snapshot.native-test-file-command-required": {
+      "en": "Native test-file command required",
+      "de": "Befehl für native Testdatei erforderlich"
+    },
+    "snapshot.closed-native-source-expectation-required": {
+      "en": "Closed native source expectation required",
+      "de": "Geschlossene native Source-Erwartung erforderlich"
+    },
+    "snapshot.owned-held-native-snapshot-invocation-required": {
+      "en": "Owned held native snapshot invocation required",
+      "de": "Eigener gehaltener nativer Snapshot-Aufruf erforderlich"
+    },
+    "snapshot.expected-source-snapshot-digest-does-not-match": {
+      "en": "Expected source snapshot digest does not match",
+      "de": "Erwarteter Source-Snapshot-Digest stimmt nicht überein"
+    },
+    "snapshot.consistent-fresh-source-snapshot-required": {
+      "en": "Consistent fresh source snapshot required",
+      "de": "Konsistenter frischer Source-Snapshot erforderlich"
+    },
+    "snapshot.fresh-source-snapshot-required": {
+      "en": "Fresh source snapshot required",
+      "de": "Frischer Source-Snapshot erforderlich"
+    },
+    "snapshot.snapshot-terminal-receipt-requires-an-immutable-root": {
+      "en": "Snapshot terminal receipt requires an immutable root",
+      "de": "Snapshot-Abschlussbeleg erfordert einen unveränderlichen Stamm"
+    },
+    "snapshot.fresh-source-snapshot-is-unavailable-in-an": {
+      "en": "Fresh source snapshot is unavailable in an overlay",
+      "de": "Frischer Source-Snapshot in einem Overlay nicht verfügbar"
+    },
+    "snapshot.isolated-exact-source-snapshot-required": {
+      "en": "Isolated exact source snapshot required",
+      "de": "Isolierter exakter Source-Snapshot erforderlich"
+    },
+    "snapshot.original-publication-digest-snapshot-required": {
+      "en": "Original publication digest snapshot required",
+      "de": "Ursprünglicher Snapshot des Veröffentlichungs-Digests erforderlich"
+    },
+    "snapshot.original-publication-snapshot-receipt-required": {
+      "en": "Original publication snapshot receipt required",
+      "de": "Ursprünglicher Beleg des Veröffentlichungs-Snapshots erforderlich"
+    },
+    "snapshot.source-fingerprint-required": {
+      "en": "Source fingerprint required",
+      "de": "Quellfingerabdruck erforderlich"
+    },
+    "snapshot.closed-snapshot-manifest-required": {
+      "en": "Closed snapshot manifest required",
+      "de": "Abgeschlossenes Snapshot-Manifest erforderlich"
+    },
+    "snapshot.invalid-snapshot-entry": {
+      "en": "Invalid snapshot entry",
+      "de": "Ungültiger Snapshot-Eintrag"
+    },
+    "snapshot.snapshot-manifest-changed": {
+      "en": "Snapshot manifest changed",
+      "de": "Snapshot-Manifest geändert"
+    },
+    "snapshot.incomplete-snapshot-manifest": {
+      "en": "Incomplete snapshot manifest",
+      "de": "Unvollständiges Snapshot-Manifest"
+    },
+    "snapshot.physical-snapshot-manifest-required": {
+      "en": "Physical snapshot manifest required",
+      "de": "Physisches Snapshot-Manifest erforderlich"
+    },
+    "snapshot.physical-snapshot-cargo-configuration-directory-required": {
+      "en": "Physical snapshot Cargo configuration directory required",
+      "de": "Physisches Cargo-Konfigurationsverzeichnis des Snapshots erforderlich"
+    },
+    "snapshot.cargo-configuration-changed-during-inventory": {
+      "en": "Cargo configuration changed during inventory",
+      "de": "Cargo-Konfiguration während der Inventarisierung geändert"
+    },
+    "snapshot.physical-cargo-configuration-file-required": {
+      "en": "Physical Cargo configuration file required",
+      "de": "Physische Cargo-Konfigurationsdatei erforderlich"
+    },
+    "snapshot.physical-cargo-configuration-directory-required": {
+      "en": "Physical Cargo configuration directory required",
+      "de": "Physisches Cargo-Konfigurationsverzeichnis erforderlich"
+    },
+    "snapshot.rewritten-files-exceed-the-bound-of": {
+      "en": "{count} rewritten files exceed the bound of {maximumFiles}",
+      "de": "{count} umgeschriebene Dateien überschreiten die Grenze von {maximumFiles}"
+    },
+    "snapshot.invalid-snapshot-selection": {
+      "en": "Invalid snapshot selection",
+      "de": "Ungültige Snapshot-Auswahl"
+    },
+    "snapshot.snapshot-cut-closed": {
+      "en": "Snapshot cut closed",
+      "de": "Snapshot-Manifest geschlossen"
+    },
+    "snapshot.copied-source-execute-permission-differs": {
+      "en": "Copied source execute permission differs: {path}",
+      "de": "Kopierte Quellberechtigung weicht ab: {path}"
+    },
+    "snapshot.missing-copied-source": {
+      "en": "Missing copied source: {path}",
+      "de": "Kopierte Quelldatei fehlt: {path}"
+    },
+    "snapshot.source-changed-during-observation": {
+      "en": "Source changed during observation: {path}",
+      "de": "Source während der Beobachtung geändert: {path}"
+    },
+    "snapshot.source-content-digest-required": {
+      "en": "Source content digest required",
+      "de": "Quellprüfsumme erforderlich"
+    },
+    "snapshot.invalid-source-snapshot-digest": {
+      "en": "Invalid source snapshot digest",
+      "de": "Ungültige Quellprüfsumme"
+    },
+    "snapshot.root-mode-snapshot-required": {
+      "en": "Root mode snapshot required",
+      "de": "Root-Modus-Snapshot erforderlich"
+    },
+    "snapshot.bounded-snapshot-receipt-required": {
+      "en": "Bounded snapshot receipt required",
+      "de": "Begrenzter Snapshot-Beleg erforderlich"
+    },
+    "snapshot.snapshot-terminal-token-already-used": {
+      "en": "Snapshot terminal token already used",
+      "de": "Snapshot-Abschluss-Token bereits verwendet"
+    },
+    "snapshot.bounded-private-snapshot-child-required": {
+      "en": "Bounded private snapshot child required",
+      "de": "Begrenztes privates Snapshot-Kind erforderlich"
+    },
+    "snapshot.one-successful-held-cargo-test-required": {
+      "en": "One successful held Cargo test required",
+      "de": "Ein erfolgreicher gehaltener Cargo-Test erforderlich"
+    },
+    "snapshot.held-snapshot-digest-required": {
+      "en": "Held snapshot digest required",
+      "de": "Digest des gehaltenen Snapshots erforderlich"
+    },
+    "snapshot.matching-provisional-cargo-receipt-required": {
+      "en": "Matching provisional Cargo receipt required",
+      "de": "Passender vorläufiger Cargo-Beleg erforderlich"
+    },
+    "snapshot.unique-provisional-cargo-receipts-required": {
+      "en": "Unique provisional Cargo receipts required",
+      "de": "Eindeutige vorläufige Cargo-Belege erforderlich"
+    },
+    "snapshot.successful-cargo-result-with-receipts-required": {
+      "en": "Successful Cargo result with receipts required",
+      "de": "Erfolgreiches Cargo-Ergebnis mit Belegen erforderlich"
+    },
+    "snapshot.physical-snapshot-terminal-directory-required": {
+      "en": "Physical snapshot terminal directory required",
+      "de": "Physisches Snapshot-Abschlussverzeichnis erforderlich"
+    },
+    "snapshot.absolute-snapshot-terminal-directory-required": {
+      "en": "Absolute snapshot terminal directory required",
+      "de": "Absolutes Snapshot-Abschlussverzeichnis erforderlich"
+    },
+    "snapshot.held-root-snapshot-and-matching-successful-child": {
+      "en": "Held root snapshot and matching successful child required",
+      "de": "Gehaltener Root-Snapshot und passendes erfolgreiches Kind erforderlich"
+    },
+    "snapshot.closed-snapshot-terminal-request-required": {
+      "en": "Closed snapshot terminal request required",
+      "de": "Geschlossene Snapshot-Abschlussanfrage erforderlich"
+    },
+    "snapshot.invalid-snapshot-batch-copy-reply": {
+      "en": "Invalid snapshot batch copy reply",
+      "de": "Ungültige Antwort der Snapshot-Batch-Kopie"
+    },
+    "snapshot.invalid-snapshot-clone-response": {
+      "en": "Invalid snapshot clone response",
+      "de": "Ungültige Antwort des Snapshot-Klons"
+    },
+    "verdict-reuse.verdict-store-timeout": {
+      "en": "verdict store timeout",
+      "de": "Zeitüberschreitung des Verdict-Stores"
+    },
+    "backends.exactly-one-default-build-backend-required": {
+      "en": "Exactly one default build backend required",
+      "de": "Genau ein Standard-Build-Backend erforderlich"
+    },
+    "backends.unique-build-backend-ids-required": {
+      "en": "Unique build backend ids required",
+      "de": "Eindeutige Build-Backend-IDs erforderlich"
+    },
+    "backends.build-backend-launches-its-tool-and-must": {
+      "en": "Build backend {id} launches its tool and must declare nativeCaller",
+      "de": "Build-Backend {id} startet sein Werkzeug und muss nativeCaller deklarieren"
+    },
+    "backends.build-backend-module-must-export-backend-with": {
+      "en": "Build backend module {module} must export backend with id {id}",
+      "de": "Build-Backend-Modul {module} muss backend mit der id {id} exportieren"
+    },
+    "tools.closed-bazel-cache-flags-required": {
+      "en": "Closed Bazel cache flags required",
+      "de": "Geschlossene Bazel-Cache-Flags erforderlich"
+    },
+    "tools.bazel-storage-path-exceeds-256-characters": {
+      "en": "Bazel storage path exceeds 256 characters",
+      "de": "Bazel-Speicherpfad überschreitet 256 Zeichen"
+    },
+    "tools.bazel-task-entry-requires-its-captured-implementation": {
+      "en": "Bazel task entry requires its captured implementation loader",
+      "de": "Bazel-Task-Einstieg erfordert seinen erfassten Implementierungs-Loader"
+    },
+    "tools.the-selected-task-closure-completed": {
+      "en": "The selected task closure completed",
+      "de": "Die ausgewählte Task-Hülle ist abgeschlossen"
+    },
+    "tools.closed-semio-task-dependencies-required": {
+      "en": "Closed Semio task dependencies required: {id} → {dependency}",
+      "de": "Geschlossene Semio-Aufgabenabhängigkeiten erforderlich: {id} → {dependency}"
+    },
+    "tools.complete-git-inventory-required": {
+      "en": "Complete Git inventory required",
+      "de": "Vollständiges Git-Dateiverzeichnis erforderlich"
+    },
+    "tools.closed-git-inventory-status-required": {
+      "en": "Closed Git inventory status required",
+      "de": "Gültiger Git-Dateistatus erforderlich"
+    },
+    "tools.bounded-git-inventory-required": {
+      "en": "Bounded Git inventory required",
+      "de": "Begrenztes Git-Dateiverzeichnis erforderlich"
+    },
+    "tools.invalid-semio-products-reset-census-or-plan": {
+      "en": "Invalid Semio Products reset census or plan",
+      "de": "Ungültiges Semio-Produkt-Reset-Inventar oder -Plan"
+    },
+    "tools.exact-native-products-retirement-result-required": {
+      "en": "Exact native Products retirement result required",
+      "de": "Exaktes natives Produkt-Reset-Ergebnis erforderlich"
+    },
+    "tools.bounded-semio-products-reset-census-required": {
+      "en": "Bounded Semio Products reset census required",
+      "de": "Begrenztes Semio-Produkt-Reset-Inventar erforderlich"
+    },
+    "tools.original-semio-products-reset-tree-changed": {
+      "en": "Original Semio Products reset tree changed",
+      "de": "Ursprünglicher Semio-Produkt-Reset-Baum wurde geändert"
+    },
+    "test-file.unique-same-invocation-cargo-observation-required": {
+      "en": "Unique same-invocation Cargo observation required",
+      "de": "Eindeutige Cargo-Beobachtung desselben Aufrufs erforderlich"
+    },
+    "test-file.original-local-test-file-result-on-its": {
+      "en": "Original local test-file result on its held root snapshot required",
+      "de": "Ursprüngliches lokales Testdatei-Ergebnis auf seinem gehaltenen Root-Snapshot erforderlich"
+    },
+    "test-file.successful-unshared-native-cargo-receipt-required": {
+      "en": "Successful unshared native Cargo receipt required",
+      "de": "Erfolgreicher nicht geteilter nativer Cargo-Beleg erforderlich"
+    },
+    "test-file.scheduled-test-file": {
+      "en": "Scheduled test-file {exit}",
+      "de": "Geplante Testdatei {exit}"
+    },
+    "test-file.cargo-test-file-source-identity-changed-before": {
+      "en": "Cargo test-file source identity changed before admission",
+      "de": "Source-Identität der Cargo-Testdatei vor der Zulassung geändert"
+    },
+    "test-file.original-cargo-selection-required-for-receipt": {
+      "en": "Original Cargo selection required for receipt",
+      "de": "Ursprüngliche Cargo-Auswahl für Beleg erforderlich"
+    },
+    "test-file.original-local-cargo-receipt-route-required": {
+      "en": "Original local Cargo receipt route required",
+      "de": "Ursprüngliche lokale Cargo-Beleg-Route erforderlich"
+    },
+    "test-file.cargo-receipt-does-not-match-the-owned": {
+      "en": "Cargo receipt does not match the owned test invocation",
+      "de": "Cargo-Beleg passt nicht zum eigenen Testaufruf"
+    },
+    "test-file.owned-cargo-receipt-directory-required": {
+      "en": "Owned Cargo receipt directory required",
+      "de": "Eigenes Cargo-Beleg-Verzeichnis erforderlich"
+    },
+    "test-file.invalid-native-cargo-test-verdict": {
+      "en": "Invalid native Cargo test verdict",
+      "de": "Ungültiges natives Cargo-Test-Verdict"
+    },
+    "test-file.finite-cargo-phase-budgets-required": {
+      "en": "Finite Cargo phase budgets required",
+      "de": "Endliche Cargo-Phasenbudgets erforderlich"
+    },
+    "test-file.cargo-test-execution-requires-its-own-message": {
+      "en": "Cargo test execution requires its own message format",
+      "de": "Cargo-Testausführung erfordert ein eigenes Nachrichtenformat"
+    },
+    "test-file.exact-cargo-test-selection-required": {
+      "en": "Exact Cargo test selection required",
+      "de": "Exakte Cargo-Testauswahl erforderlich"
+    },
+    "test-file.vitest-configuration-was-not-loaded": {
+      "en": "Vitest configuration was not loaded",
+      "de": "Vitest-Konfiguration wurde nicht geladen"
+    },
+    "test-file.rust-test-module-traversal-limit-exceeded": {
+      "en": "Rust test module traversal limit exceeded: {root}",
+      "de": "Traversierungslimit der Rust-Testmodule überschritten: {root}"
+    },
+    "test-file.successful-local-same-invocation-cargo-observation-requi": {
+      "en": "Successful local same-invocation Cargo observation required",
+      "de": "Erfolgreiche lokale Cargo-Beobachtung desselben Aufrufs erforderlich"
+    },
+    "test-file.complete-successful-cargo-result-and-observations-requir": {
+      "en": "Complete successful Cargo result and observations required",
+      "de": "Vollständiges erfolgreiches Cargo-Ergebnis und Beobachtungen erforderlich"
+    },
+    "typecheck.repo-run-ended-with-status": {
+      "en": "repo run {target} ended with status {String}",
+      "de": "repo run {target} mit Status {String} beendet"
+    },
+    "typecheck.bounded-native-compiler-output-required": {
+      "en": "Bounded native compiler output required",
+      "de": "Begrenzte native Compiler-Ausgabe erforderlich"
+    },
+    "typecheck.bounded-native-compiler-receipt-required": {
+      "en": "Bounded native compiler receipt required",
+      "de": "Begrenzter nativer Compiler-Beleg erforderlich"
+    },
+    "typecheck.native-typescript-compiler-process-failed": {
+      "en": "Native TypeScript compiler process failed",
+      "de": "Nativer TypeScript-Compiler-Prozess fehlgeschlagen"
+    },
+    "typecheck.unexpected-generated-owner-settlement": {
+      "en": "Unexpected generated owner settlement: {target}",
+      "de": "Unerwarteter Abgleich des generierten Eigentümers: {target}"
+    },
+    "typecheck.generated-owner-verification-refuses-symbolic-links": {
+      "en": "Generated owner verification refuses symbolic links",
+      "de": "Verifizierung generierter Eigentümer lehnt symbolische Links ab"
+    },
+    "typecheck.invalid-generated-owner-verifier-declaration": {
+      "en": "Invalid generated owner verifier declaration",
+      "de": "Ungültige Verifizierer-Deklaration des generierten Eigentümers"
+    },
+    "typecheck.invalid-typecheck-configuration-file": {
+      "en": "Invalid typecheck configuration file",
+      "de": "Ungültige Typecheck-Konfigurationsdatei"
+    },
+    "typecheck.invalid-typecheck-selection": {
+      "en": "Invalid typecheck selection",
+      "de": "Ungültige Typecheck-Auswahl"
+    },
+    "graph.original-bounded-graph-record-required": {
+      "en": "Original bounded Graph record required",
+      "de": "Ursprünglicher begrenzter Graph-Datensatz erforderlich"
+    },
+    "graph.pinned-build-graph-digest-differs-from-original": {
+      "en": "Pinned build graph digest differs from original authority",
+      "de": "Fixierter Build-Graph-Digest weicht von der ursprünglichen Autorität ab"
+    },
+    "graph.original-retained-graph-snapshot-identity-required": {
+      "en": "Original retained Graph snapshot identity required",
+      "de": "Ursprüngliche Identität des beibehaltenen Graph-Snapshots erforderlich"
+    },
+    "graph.original-immutable-build-graph-path-and-digest": {
+      "en": "Original immutable build graph path and digest required",
+      "de": "Ursprünglicher unveränderlicher Build-Graph-Pfad und -Digest erforderlich"
+    },
+    "graph.retained-graph-snapshot-grew": {
+      "en": "Retained Graph snapshot grew",
+      "de": "Beibehaltener Graph-Snapshot gewachsen"
+    },
+    "graph.retained-graph-snapshot-shortened": {
+      "en": "Retained Graph snapshot shortened",
+      "de": "Beibehaltener Graph-Snapshot verkürzt"
+    },
+    "graph.retained-graph-snapshot-descriptor-changed": {
+      "en": "Retained Graph snapshot descriptor changed",
+      "de": "Deskriptor des beibehaltenen Graph-Snapshots geändert"
+    },
+    "graph.original-bounded-graph-snapshot-required": {
+      "en": "Original bounded Graph snapshot required",
+      "de": "Ursprünglicher begrenzter Graph-Snapshot erforderlich"
+    },
+    "graph.invalid-lean-build-graph": {
+      "en": "Invalid lean build graph: {detail}",
+      "de": "Ungültiger schlanker Build-Graph: {detail}"
+    },
+    "graph.catalogue-conformance-text-bound-exceeded": {
+      "en": "Catalogue conformance text bound exceeded",
+      "de": "Textgrenze der Katalog-Konformität überschritten"
+    },
+    "graph.catalogue-conformance-membership-bound-exceeded": {
+      "en": "Catalogue conformance membership bound exceeded",
+      "de": "Mitgliedschaftsgrenze der Katalog-Konformität überschritten"
+    },
+    "graph.graph-authority-differs-from-held-source": {
+      "en": "Graph authority differs from held Source",
+      "de": "Graph-Autorität weicht von der gehaltenen Source ab"
+    },
+    "graph.conformance-source-candidate-is-unproven": {
+      "en": "Conformance Source candidate is unproven",
+      "de": "Konformitäts-Source-Kandidat ist unbewiesen"
+    },
+    "graph.conformance-source-text-capacity-exceeded": {
+      "en": "Conformance Source text capacity exceeded",
+      "de": "Kapazität des Konformitäts-Source-Texts überschritten"
+    },
+    "graph.held-conformance-source-text-required": {
+      "en": "Held conformance Source text required",
+      "de": "Gehaltener Konformitäts-Source-Text erforderlich"
+    },
+    "graph.conformance-source-is-outside-the-admitted-selection": {
+      "en": "Conformance Source is outside the admitted selection",
+      "de": "Konformitäts-Source liegt außerhalb der zugelassenen Auswahl"
+    },
+    "graph.conformance-source-left-the-held-workspace": {
+      "en": "Conformance Source left the held workspace",
+      "de": "Konformitäts-Source hat den gehaltenen Arbeitsbereich verlassen"
+    },
+    "graph.conformance-source-probe-capacity-exceeded": {
+      "en": "Conformance Source probe capacity exceeded",
+      "de": "Kapazität der Konformitäts-Source-Prüfung überschritten"
+    },
+    "graph.build-inference-requires-real-authority-file": {
+      "en": "Build inference requires real authority file: {path}",
+      "de": "Build-Inferenz erfordert echte Autoritätsdatei: {path}"
+    },
+    "graph.build-inference-requires-real-authority-ancestry": {
+      "en": "Build inference requires real authority ancestry: {directory}",
+      "de": "Build-Inferenz erfordert echte Autoritäts-Vorfahren: {directory}"
+    },
+    "graph.unknown-generator-contract-selection": {
+      "en": "Unknown generator contract selection: {selection}",
+      "de": "Unbekannte Generator-Vertragsauswahl: {selection}"
+    },
+    "graph.row-verification-and-row-retention-ports-required": {
+      "en": "Row verification and row retention ports required",
+      "de": "Zeilenverifizierungs- und Zeilenaufbewahrungs-Ports erforderlich"
+    },
+    "graph.no-fleet-port": {
+      "en": "no fleet port",
+      "de": "Kein Fleet-Port"
+    },
+    "graph.no-fleet-cache": {
+      "en": "no fleet cache",
+      "de": "Kein Fleet-Cache"
+    },
+    "graph.the-fleet-cache-did-not-answer": {
+      "en": "the fleet cache did not answer",
+      "de": "der Fleet-Cache hat nicht geantwortet"
+    },
+    "graph.graph-farm-worker-init-required": {
+      "en": "Graph farm worker init required: {INIT}",
+      "de": "Initialisierung des Graph-Farm-Workers erforderlich: {INIT}"
+    },
+    "graph.not-stored-here-or-in-the-fleet": {
+      "en": "not stored here or in the fleet cache",
+      "de": "weder hier noch im Fleet-Cache gespeichert"
+    },
+    "graph.duplicate-build-project-and": {
+      "en": "Duplicate Build project {name}: {get} and {root}",
+      "de": "Doppeltes Build-Projekt {name}: {get} und {root}"
+    },
+    "graph.unlisted-managed-wasm-compile-output": {
+      "en": "Unlisted managed Wasm compile output",
+      "de": "Nicht aufgeführte verwaltete Wasm-Kompilierungsausgabe"
+    },
+    "graph.ambiguous-wasm-compile-output-producer": {
+      "en": "Ambiguous Wasm compile output producer",
+      "de": "Mehrdeutiger Erzeuger der Wasm-Kompilierungsausgabe"
+    },
+    "graph.wasm-compile-output-belongs-to-a-foreign": {
+      "en": "Wasm compile output belongs to a foreign owner",
+      "de": "Wasm-Kompilierungsausgabe gehört einem fremden Eigentümer"
+    },
+    "graph.physical-wasm-compiler-source-owner-required": {
+      "en": "Physical Wasm compiler source owner required",
+      "de": "Physischer Quelleigentümer des Wasm-Compilers erforderlich"
+    },
+    "graph.exact-authored-wasm-compile-producer-required": {
+      "en": "Exact authored Wasm compile producer required",
+      "de": "Exakter erstellter Wasm-Kompilierungserzeuger erforderlich"
+    },
+    "graph.canonical-wasm-compile-owner-required": {
+      "en": "Canonical Wasm compile owner required",
+      "de": "Kanonischer Eigentümer der Wasm-Kompilierung erforderlich"
+    },
+    "graph.physical-authored-wasm-package-metadata-required": {
+      "en": "Physical authored Wasm package metadata required",
+      "de": "Physische erstellte Wasm-Paketmetadaten erforderlich"
+    },
+    "graph.exact-authored-wasm-declaration-export-required": {
+      "en": "Exact authored Wasm declaration export required",
+      "de": "Exakter erstellter Wasm-Deklarationsexport erforderlich"
+    },
+    "graph.exact-authored-wasm-package-export-required": {
+      "en": "Exact authored Wasm package export required",
+      "de": "Exakter erstellter Wasm-Paketexport erforderlich"
+    },
+    "graph.declared-inferrer-required": {
+      "en": "Declared inferrer required: {id}",
+      "de": "Deklarierter Inferrer erforderlich: {id}"
+    },
+    "graph.evaluation-exceeded-ms": {
+      "en": "evaluation exceeded {timeoutMilliseconds} ms",
+      "de": "Auswertung überschritt {timeoutMilliseconds} ms"
+    },
+    "graph.conformance-receipt-changed": {
+      "en": "Conformance receipt changed",
+      "de": "Konformitätsbeleg geändert"
+    },
+    "graph.conformance-receipt-shortened": {
+      "en": "Conformance receipt shortened",
+      "de": "Konformitätsbeleg verkürzt"
+    },
+    "graph.bounded-conformance-receipt-required": {
+      "en": "Bounded conformance receipt required",
+      "de": "Begrenzter Konformitätsbeleg erforderlich"
+    },
+    "graph.corpus-runner-required": {
+      "en": "Corpus runner required: {runner}",
+      "de": "Korpus-Runner erforderlich: {runner}"
+    },
+    "graph.conformance-source-text-required": {
+      "en": "Conformance source text required",
+      "de": "Konformitäts-Quelltext erforderlich"
+    },
+    "graph.conformance-text-required": {
+      "en": "Conformance text required: {key} {language}",
+      "de": "Konformitätstext erforderlich: {key} {language}"
+    },
+    "graph.alias-list-required": {
+      "en": "Alias list required",
+      "de": "Alias-Liste erforderlich"
+    },
+    "graph.cargo-manifest-table-required": {
+      "en": "Cargo manifest table required",
+      "de": "Cargo-Manifest-Tabelle erforderlich"
+    },
+    "graph.cargo-manifest-role-required": {
+      "en": "Cargo manifest role required: {role}",
+      "de": "Cargo-Manifest-Rolle erforderlich: {role}"
+    },
+    "graph.native-dependency-has-no-build-project-owner": {
+      "en": "Native dependency has no build project owner: {root} (required by {name}:{name2}; candidates={size})",
+      "de": "Native Abhängigkeit hat keinen Build-Projekteigentümer: {root} (erforderlich für {name}:{name2}; Kandidaten={size})"
+    },
+    "graph.closed-closure-bundle-required": {
+      "en": "Closed closure bundle required",
+      "de": "Geschlossenes Closure-Bündel erforderlich"
+    },
+    "graph.intact-closure-layer-required": {
+      "en": "Intact closure layer required: {digest}",
+      "de": "Intakte Closure-Schicht erforderlich: {digest}"
+    },
+    "graph.a-closure-entry-is-not-stored-here": {
+      "en": "A closure entry is not stored here or no longer holds: the owner is inferred by the owner loop, not taken",
+      "de": "Ein Closure-Eintrag ist hier nicht gespeichert oder gilt nicht mehr: Der Eigentümer wird von der Eigentümerschleife abgeleitet, nicht übernommen"
+    },
+    "graph.bounded-physical-runtime-source-entry-required": {
+      "en": "Bounded physical runtime Source entry required",
+      "de": "Begrenzter physischer Laufzeit-Source-Eintrag erforderlich"
+    },
+    "graph.resident-memory-cap-of-mb-exceeded-resident": {
+      "en": "resident memory cap of {env} MB exceeded (resident {value} MB)",
+      "de": "Obergrenze für residenten Speicher von {env} MB überschritten (resident {value} MB)"
+    },
+    "graph.exact-selected-graph-scope-required": {
+      "en": "Exact selected graph scope required",
+      "de": "Exakter ausgewählter Graph-Bereich erforderlich"
+    },
+    "graph.owner-checkpoint-directory-changed": {
+      "en": "Owner checkpoint directory changed",
+      "de": "Eigentümer-Checkpoint-Verzeichnis geändert"
+    },
+    "graph.original-owner-checkpoint-leaf-required": {
+      "en": "Original owner checkpoint leaf required",
+      "de": "Ursprüngliches Blatt des Eigentümer-Checkpoints erforderlich"
+    },
+    "graph.original-owner-checkpoint-directory-required": {
+      "en": "Original owner checkpoint directory required",
+      "de": "Ursprüngliches Verzeichnis des Eigentümer-Checkpoints erforderlich"
+    },
+    "graph.original-owner-checkpoint-parent-required": {
+      "en": "Original owner checkpoint parent required",
+      "de": "Ursprüngliches übergeordnetes Element des Eigentümer-Checkpoints erforderlich"
+    },
+    "graph.incomplete-owner-checkpoint": {
+      "en": "Incomplete owner checkpoint",
+      "de": "Unvollständiger Eigentümer-Checkpoint"
+    },
+    "graph.owner-checkpoint-facts-exceed-their-finite-size": {
+      "en": "Owner checkpoint facts exceed their finite size",
+      "de": "Fakten des Eigentümer-Checkpoints überschreiten ihre endliche Größe"
+    },
+    "graph.incomplete-owner-facts-page": {
+      "en": "Incomplete owner facts page",
+      "de": "Unvollständige Seite der Eigentümerfakten"
+    },
+    "graph.the-publication-reached-mb-of-mb": {
+      "en": "the publication reached {megabytes} MB of {limit} MB",
+      "de": "die Veröffentlichung erreichte {megabytes} MB von {limit} MB"
+    },
+    "graph.document-missing": {
+      "en": "document missing: {name}",
+      "de": "Dokument fehlt: {name}"
+    },
+    "graph.build-owner-manifest-absent-required-by-stale": {
+      "en": "Build owner manifest absent: {local} (required by {owner}; stale owner {stale})",
+      "de": "Build-Eigentümer-Manifest fehlt: {local} (erforderlich für {owner}; veralteter Eigentümer {stale})"
+    },
+    "graph.malformed-streamed-json-object": {
+      "en": "Malformed streamed JSON object",
+      "de": "Fehlerhaftes gestreamtes JSON-Objekt"
+    },
+    "graph.shared-list-reference-out-of-range": {
+      "en": "Shared list reference out of range",
+      "de": "Gemeinsame Listenreferenz außerhalb des Bereichs"
+    },
+    "graph.shared-list-reference-malformed": {
+      "en": "Shared list reference malformed",
+      "de": "Gemeinsame Listenreferenz fehlerhaft"
+    },
+    "graph.native-selected-project-exceeds-the-finite-request": {
+      "en": "Native selected project exceeds the finite request allocation",
+      "de": "Natives ausgewähltes Projekt überschreitet die endliche Anfragezuweisung"
+    },
+    "graph.native-graph-assembly-exceeds-its-finite-stream": {
+      "en": "Native graph assembly exceeds its finite stream allocation",
+      "de": "Native Graph-Assemblierung überschreitet ihre endliche Stream-Zuweisung"
+    },
+    "graph.held-project-members-unavailable": {
+      "en": "Held project members unavailable",
+      "de": "Gehaltene Projektmitglieder nicht verfügbar"
+    },
+    "graph.bounded-project-closure-required": {
+      "en": "Bounded project closure required",
+      "de": "Begrenzte Projekt-Closure erforderlich"
+    },
+    "graph.scoped-portable-project-required": {
+      "en": "Scoped portable project required",
+      "de": "Bereichsbezogenes portables Projekt erforderlich"
+    },
+    "graph.bounded-portable-project-inputs-required": {
+      "en": "Bounded portable project inputs required",
+      "de": "Begrenzte portable Projekteingaben erforderlich"
+    },
+    "graph.held-project-inventories-unavailable": {
+      "en": "Held project inventories unavailable",
+      "de": "Gehaltene Projektinventare nicht verfügbar"
+    },
+    "graph.bounded-project-inventory-required": {
+      "en": "Bounded project inventory required",
+      "de": "Begrenztes Projektinventar erforderlich"
+    },
+    "graph.exact-retained-graph-inventory-required": {
+      "en": "Exact retained graph inventory required",
+      "de": "Exaktes beibehaltenes Graph-Inventar erforderlich"
+    },
+    "graph.exact-retained-graph-fragment-required": {
+      "en": "Exact retained graph fragment required",
+      "de": "Exaktes beibehaltenes Graph-Fragment erforderlich"
+    },
+    "graph.stored-generation-manifest-differs-from-its-name": {
+      "en": "stored generation manifest differs from its name: {path}",
+      "de": "Gespeichertes Generationsmanifest weicht von seinem Namen ab: {path}"
+    },
+    "graph.generation-document-differs-from-its-name": {
+      "en": "generation document differs from its name: {path}",
+      "de": "Generationsdokument weicht von seinem Namen ab: {path}"
+    },
+    "graph.generation-document-unavailable": {
+      "en": "generation document unavailable: {path}",
+      "de": "Generationsdokument nicht verfügbar: {path}"
+    },
+    "graph.generation-closure-no-longer-available": {
+      "en": "Generation closure no longer available: {value}",
+      "de": "Generation-Closure nicht mehr verfügbar: {value}"
+    },
+    "graph.no-sealed-generation-in": {
+      "en": "no sealed generation in {root}",
+      "de": "Keine versiegelte Generation in {root}"
+    },
+    "graph.canonical-generation-closure-shard-required": {
+      "en": "Canonical generation closure shard required",
+      "de": "Kanonischer Generation-Closure-Shard erforderlich"
+    },
+    "graph.closed-unique-generation-closure-entry-required": {
+      "en": "Closed unique generation closure entry required",
+      "de": "Geschlossener eindeutiger Generation-Closure-Eintrag erforderlich"
+    },
+    "graph.closed-generation-closure-shard-entries-required": {
+      "en": "Closed generation closure shard entries required",
+      "de": "Geschlossene Generation-Closure-Shard-Einträge erforderlich"
+    },
+    "graph.generation-closure-shard-differs-from-its-address": {
+      "en": "Generation closure shard differs from its address: {path}",
+      "de": "Generation-Closure-Shard weicht von seiner Adresse ab: {path}"
+    },
+    "graph.generation-closure-shard-exceeds-its-declared-length": {
+      "en": "Generation closure shard exceeds its declared length: {path}",
+      "de": "Generation-Closure-Shard überschreitet seine deklarierte Länge: {path}"
+    },
+    "graph.generation-closure-shard-unavailable": {
+      "en": "Generation closure shard unavailable: {path}",
+      "de": "Generation-Closure-Shard nicht verfügbar: {path}"
+    },
+    "graph.closed-generation-closure-shard-required": {
+      "en": "Closed generation closure shard required",
+      "de": "Geschlossener Generation-Closure-Shard erforderlich"
+    },
+    "graph.generation-closure-shard-count-exceeds-its-finite": {
+      "en": "Generation closure shard count exceeds its finite limit",
+      "de": "Anzahl der Generation-Closure-Shards überschreitet ihre endliche Grenze"
+    },
+    "graph.generation-closure-shard-exceeds-its-finite-byte": {
+      "en": "Generation closure shard exceeds its finite byte limit",
+      "de": "Generation-Closure-Shard überschreitet seine endliche Bytegrenze"
+    },
+    "graph.generation-closure-transport-exceeds-its-finite-leaf": {
+      "en": "Generation closure transport exceeds its finite leaf limit",
+      "de": "Generation-Closure-Transport überschreitet seine endliche Blattgrenze"
+    },
+    "graph.generation-closure-inventory-exceeds-its-finite-owner": {
+      "en": "Generation closure inventory exceeds its finite owner-link limit",
+      "de": "Generation-Closure-Inventar überschreitet seine endliche Grenze für Eigentümerverknüpfungen"
+    },
+    "graph.generation-closure-inventory-exceeds-its-finite-referenc": {
+      "en": "Generation closure inventory exceeds its finite reference limit",
+      "de": "Generation-Closure-Inventar überschreitet seine endliche Referenzgrenze"
+    },
+    "graph.generation-fragment-exceeds-its-finite-memo-reference": {
+      "en": "Generation fragment exceeds its finite memo reference limit",
+      "de": "Generationsfragment überschreitet seine endliche Memo-Referenzgrenze"
+    },
+    "graph.generation-fragment-unavailable": {
+      "en": "Generation fragment unavailable: {name}",
+      "de": "Generationsfragment nicht verfügbar: {name}"
+    },
+    "graph.generation-manifest-unavailable": {
+      "en": "Generation manifest unavailable",
+      "de": "Generationsmanifest nicht verfügbar"
+    },
+    "graph.generation-document-unavailable-aeeaed": {
+      "en": "Generation document unavailable: {path}",
+      "de": "Generationsdokument nicht verfügbar: {path}"
+    },
+    "graph.generation-manifest-required": {
+      "en": "Generation manifest required",
+      "de": "Generationsmanifest erforderlich"
+    },
+    "graph.generation-document-missing": {
+      "en": "Generation document missing: {name}",
+      "de": "Generationsdokument fehlt: {name}"
+    },
+    "graph.the-owner-rows-of-owners-need-a": {
+      "en": "The owner rows of {count} owners need a structural build",
+      "de": "Die Eigentümerzeilen von {count} Eigentümern erfordern einen strukturellen Build"
+    },
+    "graph.selected-overlay-requires-a-structural-build": {
+      "en": "Selected overlay requires a structural build",
+      "de": "Ausgewähltes Overlay erfordert einen strukturellen Build"
+    },
+    "graph.selected-overlay-requires-a-sealed-nonstructural-cut": {
+      "en": "Selected overlay requires a sealed nonstructural cut",
+      "de": "Ausgewähltes Overlay erfordert einen versiegelten nichtstrukturellen Schnitt"
+    },
+    "graph.fragment-of-is-missing": {
+      "en": "Fragment of {name} is missing",
+      "de": "Fragment von {name} fehlt"
+    },
+    "graph.the-repaired-generation-still-has-unavailable-closures": {
+      "en": "The repaired generation still has unavailable closures",
+      "de": "Die reparierte Generation hat weiterhin nicht verfügbare Closures"
+    },
+    "graph.a-shared-graph-reader-never-computes": {
+      "en": "A shared graph reader never computes",
+      "de": "Ein gemeinsamer Graph-Leser berechnet nie"
+    },
+    "graph.structural-custody-is-required-to-repair-a": {
+      "en": "Structural custody is required to repair a generation closure",
+      "de": "Strukturelle Obhut ist zum Reparieren einer Generation-Closure erforderlich"
+    },
+    "graph.a-current-unpinned-generation-closure-or-a": {
+      "en": "A current unpinned generation closure or a verified unpinned selected slice is required",
+      "de": "Eine aktuelle nicht angeheftete Generation-Closure oder ein verifizierter nicht angehefteter ausgewählter Ausschnitt ist erforderlich"
+    },
+    "graph.whole-current-generation-head-required": {
+      "en": "Whole current generation head required",
+      "de": "Gesamter aktueller Generationskopf erforderlich"
+    },
+    "graph.current-generation-assembly-required": {
+      "en": "Current generation assembly required",
+      "de": "Aktuelle Generationsassemblierung erforderlich"
+    },
+    "graph.unsigned-32-bit-number-below-the-maximum": {
+      "en": "Unsigned 32 bit number below the maximum required",
+      "de": "Vorzeichenlose 32-Bit-Zahl unterhalb des Maximums erforderlich"
+    },
+    "graph.row-log-list-required": {
+      "en": "Row log list required",
+      "de": "Zeilenprotokollliste erforderlich"
+    },
+    "graph.complete-row-log-read-required": {
+      "en": "Complete row log read required",
+      "de": "Vollständiges Lesen des Zeilenprotokolls erforderlich"
+    },
+    "graph.writable-row-log-required-the-log-is": {
+      "en": "Writable row log required: the log is sealed",
+      "de": "Beschreibbares Zeilenprotokoll erforderlich: das Protokoll ist versiegelt"
+    },
+    "graph.open-row-log-required": {
+      "en": "Open row log required",
+      "de": "Offenes Zeilenprotokoll erforderlich"
+    },
+    "graph.closed-generation-message-required": {
+      "en": "Closed generation message required: {key}",
+      "de": "Geschlossene Generationsnachricht erforderlich: {key}"
+    },
+    "graph.an-overlay-refreshes-the-owners-of-a": {
+      "en": "An overlay refreshes the owners of a sealed generation",
+      "de": "Ein Overlay aktualisiert die Eigentümer einer versiegelten Generation"
+    },
+    "graph.closed-component-kind-required": {
+      "en": "Closed component kind required: {key}",
+      "de": "Geschlossene Komponentenart erforderlich: {key}"
+    },
+    "graph.closed-environment-parts-required": {
+      "en": "Closed environment parts required",
+      "de": "Geschlossene Umgebungsteile erforderlich"
+    },
+    "graph.sorted-bounded-edge-reads-required": {
+      "en": "Sorted bounded edge reads required: {key}",
+      "de": "Sortierte begrenzte Kantenlesevorgänge erforderlich: {key}"
+    },
+    "graph.closed-edge-reads-required-unknown": {
+      "en": "Closed edge reads required: unknown {key}",
+      "de": "Geschlossene Kantenlesevorgänge erforderlich: unbekannt {key}"
+    },
+    "graph.edge-reads-lock-must-be-true": {
+      "en": "Edge reads lock must be true",
+      "de": "Sperre der Kantenlesevorgänge muss true sein"
+    },
+    "graph.closed-edge-reads-required": {
+      "en": "Closed edge reads required",
+      "de": "Geschlossene Kantenlesevorgänge erforderlich"
+    },
+    "graph.pin-parts-must-digest-to-the-environment": {
+      "en": "Pin parts must digest to the environment",
+      "de": "Pin-Teile müssen zur Umgebung digestiert werden"
+    },
+    "graph.hex-digest-per-owner-required-in-the": {
+      "en": "Hex digest per owner required in the facts of a pin",
+      "de": "Hex-Digest pro Eigentümer in den Fakten eines Pins erforderlich"
+    },
+    "graph.hex-digest-or-null-as-the-head": {
+      "en": "Hex digest or null as the head of a pin",
+      "de": "Hex-Digest oder null als Kopf eines Pins"
+    },
+    "graph.environment-pin-fields-required": {
+      "en": "Environment pin fields required",
+      "de": "Felder der Umgebungs-Pins erforderlich"
+    },
+    "graph.closed-environment-pin-required": {
+      "en": "Closed environment pin required",
+      "de": "Geschlossener Umgebungs-Pin erforderlich"
+    },
+    "graph.pin-within-its-byte-limit-required": {
+      "en": "Pin within its byte limit required",
+      "de": "Pin innerhalb seiner Bytegrenze erforderlich"
+    },
+    "graph.positive-batch-size-required": {
+      "en": "Positive batch size required",
+      "de": "Positive Batch-Größe erforderlich"
+    },
+    "graph.preflight-timeout": {
+      "en": "preflight timeout",
+      "de": "Zeitüberschreitung bei Preflight"
+    },
+    "graph.read-budget-used-up": {
+      "en": "Read budget used up: {found}",
+      "de": "Lesebudget aufgebraucht: {found}"
+    },
+    "graph.known-message-and-language-required": {
+      "en": "Known message and language required: {key} {language}",
+      "de": "Bekannte Nachricht und Sprache erforderlich: {key} {language}"
+    },
+    "graph.plan-graph-document-required": {
+      "en": "Plan graph document required",
+      "de": "Plan-Graph-Dokument erforderlich"
+    },
+    "graph.declared-component-required": {
+      "en": "Declared component required: {component}",
+      "de": "Deklarierte Komponente erforderlich: {component}"
+    },
+    "graph.declared-language-required": {
+      "en": "Declared language required: {language}",
+      "de": "Deklarierte Sprache erforderlich: {language}"
+    },
+    "graph.hex-digest-required-for-component": {
+      "en": "Hex digest required for component {name}",
+      "de": "Hex-Digest für Komponente {name} erforderlich"
+    },
+    "graph.closed-ask-required": {
+      "en": "Closed ask required",
+      "de": "Geschlossene Anfrage erforderlich"
+    },
+    "graph.closed-progress-phase-required": {
+      "en": "Closed progress phase required",
+      "de": "Geschlossene Fortschrittsphase erforderlich"
+    },
+    "graph.closed-holder-required": {
+      "en": "Closed holder required",
+      "de": "Geschlossener Halter erforderlich"
+    },
+    "graph.non-negative-integer-required-in": {
+      "en": "Non-negative integer required in {what}",
+      "de": "Nicht negative Ganzzahl erforderlich in {what}"
+    },
+    "graph.could-not-attest-the-planned-whole-graph": {
+      "en": "Could not attest the planned whole graph adoption",
+      "de": "Die geplante Übernahme des gesamten Graphen konnte nicht bestätigt werden"
+    },
+    "graph.invalid-graph-adoption-destination": {
+      "en": "Invalid graph adoption destination",
+      "de": "Ungültiges Ziel der Graph-Übernahme"
+    },
+    "graph.unknown-canonical-build-owner": {
+      "en": "Unknown canonical build owner: {name}",
+      "de": "Unbekannter kanonischer Build-Eigentümer: {name}"
+    },
+    "graph.owned-graph-publication-required": {
+      "en": "Owned graph publication required",
+      "de": "Eigene Graph-Veröffentlichung erforderlich"
+    },
+    "graph.exact-cargo-fallback-manifest-owner-required": {
+      "en": "Exact Cargo fallback manifest owner required",
+      "de": "Exakter Eigentümer des Cargo-Fallback-Manifests erforderlich"
+    },
+    "graph.original-declared-rust-project-changed": {
+      "en": "Original declared Rust project changed",
+      "de": "Ursprüngliches deklariertes Rust-Projekt geändert"
+    },
+    "graph.physical-declared-rust-project-required": {
+      "en": "Physical declared Rust project required",
+      "de": "Physisches deklariertes Rust-Projekt erforderlich"
+    },
+    "graph.exact-rust-fallback-package-mapping-required": {
+      "en": "Exact Rust fallback package mapping required",
+      "de": "Exakte Rust-Fallback-Paketzuordnung erforderlich"
+    },
+    "graph.project-metadata-data-object-required": {
+      "en": "Project metadata DATA object required",
+      "de": "DATA-Objekt der Projektmetadaten erforderlich"
+    },
+    "graph.graph-metadata-data-object-required": {
+      "en": "Graph metadata DATA object required",
+      "de": "DATA-Objekt der Graph-Metadaten erforderlich"
+    },
+    "graph.unknown-project-in-the-closure": {
+      "en": "Unknown project in the closure: {name}",
+      "de": "Unbekanntes Projekt in der Closure: {name}"
+    },
+    "graph.a-patched-glob-node-reads-nothing-else": {
+      "en": "A patched glob node reads nothing else: {replaceAll}",
+      "de": "Ein gepatchter Glob-Knoten liest nichts anderes: {replaceAll}"
+    },
+    "graph.unknown-derived-node-kind": {
+      "en": "Unknown derived node kind: {kind}",
+      "de": "Unbekannte Art des abgeleiteten Knotens: {kind}"
+    },
+    "graph.derived-node-params-unknown": {
+      "en": "Derived node params unknown: {replaceAll}",
+      "de": "Parameter des abgeleiteten Knotens unbekannt: {replaceAll}"
+    },
+    "graph.a-walk-child-named-a-part-by": {
+      "en": "A walk child named a part by another id",
+      "de": "Ein Walk-Kind benannte einen Teil mit einer anderen ID"
+    },
+    "graph.a-walk-child-named-a-part-the": {
+      "en": "A walk child named a part the parent does not hold",
+      "de": "Ein Walk-Kind benannte einen Teil, den das Elternelement nicht hält"
+    },
+    "graph.build-owner-registry-is-locked-by-another": {
+      "en": "Build owner registry is locked by another writer: {lock}",
+      "de": "Build-Eigentümer-Register ist von einem anderen Schreiber gesperrt: {lock}"
+    },
+    "graph.known-owner-registry-question-required": {
+      "en": "Known owner registry question required: {kind}",
+      "de": "Bekannte Frage zum Eigentümerregister erforderlich: {kind}"
+    },
+    "graph.closed-closure-key-required": {
+      "en": "Closed closure key required",
+      "de": "Geschlossener Closure-Schlüssel erforderlich"
+    },
+    "graph.at-least-one-missing-closure-leaf-required": {
+      "en": "At least one missing closure leaf required",
+      "de": "Mindestens ein fehlendes Closure-Blatt erforderlich"
+    },
+    "suites.registered-python-environment-locator-required": {
+      "en": "Registered Python environment locator required",
+      "de": "Registrierter Python-Umgebungslokator erforderlich"
+    },
+    "suites.pinned-uv-distribution-requires-its-uv-binary": {
+      "en": "Pinned uv distribution requires its uv binary",
+      "de": "Angeheftete uv-Distribution erfordert ihre uv-Binärdatei"
+    },
+    "suites.registered-uv-environment-locator-required": {
+      "en": "Registered uv environment locator required",
+      "de": "Registrierter uv-Umgebungslokator erforderlich"
+    },
+    "suites.managed-python-interpreter-escaped-its-declared-managed": {
+      "en": "Managed Python interpreter escaped its declared managed interpreter root",
+      "de": "Verwalteter Python-Interpreter hat sein deklariertes Stammverzeichnis für verwaltete Interpreter verlassen"
+    },
+    "suites.managed-python-query-requires-one-absolute-interpreter": {
+      "en": "Managed Python query requires one absolute interpreter path",
+      "de": "Abfrage des verwalteten Python erfordert genau einen absoluten Interpreterpfad"
+    },
+    "cas.unreferenced-belongs-to-gc": {
+      "en": "--unreferenced belongs to gc",
+      "de": "--unreferenced gehört zu gc"
+    },
+    "cas.usage-cache-cas-status-adopt-gc-volume": {
+      "en": "Usage: cache cas status|adopt|gc|volume [--dry-run] [--unreferenced] [--reset] [--json] [--language=en|de]",
+      "de": "Aufruf: cache cas status|adopt|gc|volume [--dry-run] [--unreferenced] [--reset] [--json] [--language=en|de]"
+    },
+    "cas.valid-digest-required": {
+      "en": "Valid digest required",
+      "de": "Gültiger Digest erforderlich"
+    },
+    "cas.valid-lease-action-required": {
+      "en": "Valid lease action required",
+      "de": "Gültige Lease-Aktion erforderlich"
+    },
+    "cas.valid-lease-writer-required": {
+      "en": "Valid lease writer required",
+      "de": "Gültiger Lease-Halter erforderlich"
+    },
+    "cas.valid-pin-holder-required": {
+      "en": "Valid pin holder required",
+      "de": "Gültiger Pin-Halter erforderlich"
+    },
+    "cas.cache-store-write-failed": {
+      "en": "Cache store write failed: {outcome}",
+      "de": "Cache-Speicher-Schreiben fehlgeschlagen: {outcome}"
+    },
+    "cas.valid-sha256-digest-required": {
+      "en": "Valid sha256 digest required",
+      "de": "Gültiger sha256-Digest erforderlich"
+    },
+    "cas.invalid-cas-collection-diagnostic": {
+      "en": "Invalid CAS collection diagnostic",
+      "de": "Ungültige CAS-Sammlungsdiagnose"
+    },
+    "cas.a-volume-relief-level-of-at-least": {
+      "en": "A volume relief level of at least the reserve required",
+      "de": "Eine Entlastungsstufe von mindestens der Reserve erforderlich"
+    },
+    "cas.valid-cache-store-cadence-required": {
+      "en": "Valid cache store cadence required",
+      "de": "Gültiger Cache-Speicher-Takt erforderlich"
+    },
+    "cas.finite-cache-store-bounds-required": {
+      "en": "Finite cache store bounds required",
+      "de": "Endliche Cache-Speicher-Grenzen erforderlich"
+    },
+    "cas.valid-partition-watermarks-required": {
+      "en": "Valid partition watermarks required",
+      "de": "Gültige Partitions-Marken erforderlich"
+    },
+    "cas.valid-cache-store-watermarks-required": {
+      "en": "Valid cache store watermarks required",
+      "de": "Gültige Cache-Speicher-Marken erforderlich"
+    },
+    "cas.cas-collector-lock-custody-lost": {
+      "en": "CAS collector lock custody lost",
+      "de": "CAS-Sammler hat die Sperre verloren"
+    },
+    "cas.declared-cache-area-required": {
+      "en": "Declared cache area required: {area}",
+      "de": "Deklarierter Cache-Bereich erforderlich: {area}"
+    },
+    "cas.valid-holder-required": {
+      "en": "Valid holder required",
+      "de": "Gültiger Halter erforderlich"
+    },
+    "scheduler.scheduler-could-not-verify-runner-process-identity": {
+      "en": "scheduler could not verify runner process identity",
+      "de": "Der Planer konnte die Identität des Ausführenden nicht prüfen"
+    },
+    "scheduler.scheduler-lost-pause-evidence": {
+      "en": "[scheduler] lost pause evidence {detail}",
+      "de": "[scheduler] Pausennachweis verloren {detail}"
+    },
+    "scheduler.missing-scheduler-journal-record": {
+      "en": "Missing scheduler journal record",
+      "de": "Fehlender Scheduler-Journaleintrag"
+    },
+    "scheduler.invalid-scheduler-journal-sequence": {
+      "en": "Invalid scheduler journal sequence",
+      "de": "Ungültige Scheduler-Journalsequenz"
+    },
+    "bootstrap.exact-native-build-port-required": {
+      "en": "Exact native build port required",
+      "de": "Exakter nativer Build-Port erforderlich"
+    },
+    "bootstrap.exact-native-installation-ports-required": {
+      "en": "Exact native installation ports required",
+      "de": "Exakte native Installations-Ports erforderlich"
+    },
+    "bootstrap.exact-maintenance-owner-port-required": {
+      "en": "Exact maintenance owner port required",
+      "de": "Exakter Port des Wartungseigentümers erforderlich"
+    },
+    "bootstrap.exact-native-image-owner-port-required": {
+      "en": "Exact Native image owner port required",
+      "de": "Exakter Port des Native-Image-Eigentümers erforderlich"
+    },
+    "bootstrap.exact-devcontainer-lifecycle-owner-port-required": {
+      "en": "Exact devcontainer lifecycle owner port required",
+      "de": "Exakter Port des Devcontainer-Lebenszyklus-Eigentümers erforderlich"
+    },
+    "bootstrap.held-original-devcontainer-checkout-required": {
+      "en": "Held original devcontainer checkout required",
+      "de": "Ursprünglicher Devcontainer-Arbeitsbereich erforderlich"
+    },
+    "bootstrap.exact-inactive-repository-cache-reset-owner-port": {
+      "en": "Exact inactive repository cache reset owner port required",
+      "de": "Exakter Port des Eigentümers für das Zurücksetzen des inaktiven Repository-Caches erforderlich"
+    },
+    "land.declared-decision-rule-required": {
+      "en": "Declared decision rule required",
+      "de": "Deklarierte Entscheidungsregel erforderlich"
+    },
+    "land.write-without-digest": {
+      "en": "write without digest: {path}",
+      "de": "Schreibvorgang ohne Digest: {path}"
+    },
+    "land.enoent-no-such-file-or-directory-open": {
+      "en": "ENOENT: no such file or directory, open '{path}'",
+      "de": "ENOENT: Datei oder Verzeichnis nicht gefunden, öffnen '{path}'"
+    },
+    "land.tool-root-not-found-for": {
+      "en": "Tool root not found for {file}",
+      "de": "Werkzeugwurzel nicht gefunden für {file}"
+    },
+    "land.tool-image-exceeds-bytes": {
+      "en": "Tool image exceeds {maximumBytes} bytes",
+      "de": "Werkzeug-Image überschreitet {maximumBytes} Bytes"
+    },
+    "land.tool-image-entry-lies-outside-the-roots": {
+      "en": "Tool image entry lies outside the roots: {entry}",
+      "de": "Eintrag des Werkzeug-Images liegt außerhalb der Wurzeln: {entry}"
+    },
+    "land.tool-image-exceeds-files": {
+      "en": "Tool image exceeds {maximumFiles} files",
+      "de": "Werkzeug-Image überschreitet {maximumFiles} Dateien"
+    },
+    "land.implementation-source-changed-during-capture": {
+      "en": "Implementation source changed during capture: {absolute}",
+      "de": "Implementierungsquelle während der Erfassung geändert: {absolute}"
+    },
+    "land.invalid-overlay-comparison-response": {
+      "en": "Invalid overlay comparison response",
+      "de": "Ungültige Overlay-Vergleichsantwort"
+    },
+    "land.overlay-file-changed-during-refresh": {
+      "en": "Overlay file changed during refresh",
+      "de": "Overlay-Datei während der Aktualisierung geändert"
+    },
+    "land.overlay-dependency-folder-escapes-its-overlay": {
+      "en": "Overlay dependency folder escapes its overlay: {parent}",
+      "de": "Overlay-Abhängigkeitsordner verlässt sein Overlay: {parent}"
+    },
+    "land.tree-clone-source-and-target-overlap": {
+      "en": "Tree clone source and target overlap",
+      "de": "Quelle und Ziel des Baumklons überlappen sich"
+    },
+    "land.tree-clone-path-has-no-existing-ancestor": {
+      "en": "Tree clone path has no existing ancestor",
+      "de": "Pfad des Baumklons hat keinen vorhandenen Vorfahren"
+    },
+    "fleet-status.duplicate-native-key-comparison": {
+      "en": "Duplicate native key comparison",
+      "de": "Doppelter Vergleich nativer Schlüssel"
+    },
+    "fleet-status.repeated-native-published-head-observation": {
+      "en": "Repeated native published-head observation",
+      "de": "Wiederholte native Beobachtung des veröffentlichten Kopfs"
+    },
+    "fleet-status.unexpected-native-published-head-origin": {
+      "en": "Unexpected native published-head origin",
+      "de": "Unerwarteter Ursprung des nativen veröffentlichten Kopfs"
+    },
+    "fleet-status.invalid-native-fleet-observation": {
+      "en": "Invalid native fleet observation",
+      "de": "Ungültige native Fleet-Beobachtung"
+    },
+    "limits.invalid-limits-inventory": {
+      "en": "Invalid limits inventory",
+      "de": "Ungültiges Grenzinventar"
+    },
+    "limits.invalid-limits-inventory-receipt": {
+      "en": "Invalid limits inventory receipt",
+      "de": "Ungültiger Grenzinventarbeleg"
+    },
+    "limits.native-limits-inventory-failed": {
+      "en": "Native limits inventory failed",
+      "de": "Das native Grenzinventar ist fehlgeschlagen"
+    },
+    "limits.physical-cargo-input-unavailable": {
+      "en": "Physical Cargo input unavailable",
+      "de": "Physische Cargo-Eingabe nicht verfügbar"
+    },
+    "door.native-dashboard-door-target-required": {
+      "en": "Native dashboard door target required",
+      "de": "Ziel der nativen Dashboard-Tür erforderlich"
+    },
+    "test-rust.test-rust-policy-violates-its-schema": {
+      "en": "test-rust policy violates its schema",
+      "de": "test-rust-Richtlinie verletzt ihr Schema"
+    },
+    "revision.eisdir-illegal-operation-on-a-directory-read": {
+      "en": "EISDIR: illegal operation on a directory, read '{path}'",
+      "de": "EISDIR: unzulässige Operation auf einem Verzeichnis, lesen '{path}'"
+    },
+    "revision.no-such-file-or-directory": {
+      "en": "{code}: no such file or directory, '{path}'",
+      "de": "{code}: Datei oder Verzeichnis nicht gefunden, '{path}'"
+    },
+    "revision.the-plan-of-this-module-is-over": {
+      "en": "The plan of this module is over: {path}",
+      "de": "Der Plan dieses Moduls ist erledigt: {path}"
+    },
+    "units.pinned-tex-compiler-required": {
+      "en": "Pinned TeX compiler required",
+      "de": "Angehefteter TeX-Compiler erforderlich"
+    },
+    "units.git-ls-files-failed": {
+      "en": "git ls-files failed ({status})",
+      "de": "git ls-files fehlgeschlagen ({status})"
+    },
+    "units.invalid-git-unit-inventory": {
+      "en": "Invalid Git unit inventory",
+      "de": "Ungültiges Git-Einheiteninventar"
+    },
+    "units.invalid-native-unit-inventory": {
+      "en": "Invalid native unit inventory",
+      "de": "Ungültiges natives Einheiteninventar"
+    },
+    "units.native-unit-inventory-failed": {
+      "en": "Native unit inventory failed",
+      "de": "Das native Einheiteninventar ist fehlgeschlagen"
+    },
+    "units.a-regular-replica-ignore-file-is-required": {
+      "en": "A regular replica ignore file is required",
+      "de": "Eine reguläre Replikat-Ignorierdatei ist erforderlich"
+    },
+    "units.invalid-tex-dependency-interface": {
+      "en": "Invalid TeX dependency interface",
+      "de": "Ungültige TeX-Abhängigkeitsschnittstelle"
+    },
+    "units.invalid-tex-input-path": {
+      "en": "Invalid TeX input path",
+      "de": "Ungültiger TeX-Eingabepfad"
+    },
+    "units.invalid-or-colliding-tex-source-path": {
+      "en": "Invalid or colliding TeX source path",
+      "de": "Ungültiger oder kollidierender TeX-Quellpfad"
+    },
+    "units.invalid-tex-document-source": {
+      "en": "Invalid TeX document source",
+      "de": "Ungültige TeX-Dokumentquelle"
+    },
+    "units.too-many-tex-compiler-outputs": {
+      "en": "Too many TeX compiler outputs",
+      "de": "Zu viele TeX-Compiler-Ausgaben"
+    },
+    "invocation.original-nested-build-native-resources-changed": {
+      "en": "Original nested build native resources changed",
+      "de": "Native Ressourcen des ursprünglichen verschachtelten Builds geändert"
+    },
+    "invocation.original-parent-graph-identity-changed": {
+      "en": "Original parent Graph identity changed",
+      "de": "Die ursprüngliche übergeordnete Graph-Identität hat sich geändert"
+    },
+    "invocation.a-warm-deriver-already-serves-this-endpoint": {
+      "en": "A warm deriver already serves this endpoint",
+      "de": "Ein warmer Ableiter bedient diesen Endpunkt bereits"
+    },
+    "invocation.invalid-scheduler-directory-fingerprint": {
+      "en": "Invalid scheduler directory fingerprint",
+      "de": "Ungültiger Verzeichnisfingerabdruck"
+    },
+    "invocation.scheduler-directory-fingerprint-failed": {
+      "en": "Scheduler directory fingerprint failed",
+      "de": "Verzeichnisfingerabdruck fehlgeschlagen"
+    },
+    "invocation.cargo-source-worker-returned-an-invalid-fingerprint": {
+      "en": "Cargo source worker returned an invalid fingerprint",
+      "de": "Cargo-Quell-Worker lieferte einen ungültigen Fingerabdruck"
+    },
+    "invocation.cargo-source-worker-ended-with-exit": {
+      "en": "Cargo source worker ended with exit {code}",
+      "de": "Cargo-Quell-Worker endete mit Exit {code}"
+    },
+    "invocation.cargo-source-worker-sent-several-fingerprints": {
+      "en": "Cargo source worker sent several fingerprints",
+      "de": "Cargo-Quell-Worker sendete mehrere Fingerabdrücke"
+    },
+    "invocation.held-source-manifest-changed": {
+      "en": "Held source manifest changed",
+      "de": "Gehaltenes Quellmanifest geändert"
+    },
+    "invocation.cargo-source-differs-from-held-cut": {
+      "en": "Cargo source differs from held cut",
+      "de": "Cargo-Quelle weicht vom gehaltenen Schnitt ab"
+    },
+    "invocation.cargo-source-mode-differs-from-held-cut": {
+      "en": "Cargo source mode differs from held cut",
+      "de": "Cargo-Quellmodus weicht vom gehaltenen Schnitt ab"
+    },
+    "invocation.incomplete-cargo-source-observations": {
+      "en": "Incomplete Cargo source observations",
+      "de": "Unvollständige Cargo-Quellbeobachtungen"
+    },
+    "invocation.cargo-source-empty": {
+      "en": "Cargo source empty",
+      "de": "Cargo-Quelle leer"
+    },
+    "invocation.held-cargo-source-missing": {
+      "en": "Held Cargo source missing",
+      "de": "Gehaltene Cargo-Quelle fehlt"
+    },
+    "invocation.unsupported-cargo-source": {
+      "en": "Unsupported Cargo source",
+      "de": "Nicht unterstützte Cargo-Quelle"
+    },
+    "invocation.linked-cargo-source": {
+      "en": "Linked Cargo source {detail}",
+      "de": "Verknüpfte Cargo-Quelle {detail}"
+    },
+    "invocation.cargo-source-directory-missing": {
+      "en": "Cargo source directory missing",
+      "de": "Cargo-Quellverzeichnis fehlt"
+    },
+    "invocation.cargo-source-missing": {
+      "en": "Cargo source missing",
+      "de": "Cargo-Quelle fehlt"
+    },
+    "invocation.cargo-source-outside-held-cut": {
+      "en": "Cargo source outside held cut",
+      "de": "Cargo-Quelle außerhalb des gehaltenen Schnitts"
+    },
+    "invocation.invalid-cargo-source-path": {
+      "en": "Invalid Cargo source path",
+      "de": "Ungültiger Cargo-Quellpfad"
+    },
+    "invocation.cargo-selection-empty": {
+      "en": "Cargo selection empty",
+      "de": "Cargo-Auswahl leer"
+    },
+    "invocation.cargo-dependency-unresolved": {
+      "en": "Cargo dependency unresolved",
+      "de": "Cargo-Abhängigkeit nicht aufgelöst"
+    },
+    "invocation.cargo-package-unresolved": {
+      "en": "Cargo package unresolved",
+      "de": "Cargo-Paket nicht aufgelöst"
+    },
+    "invocation.cargo-selection-missing": {
+      "en": "Cargo selection missing",
+      "de": "Cargo-Auswahl fehlt"
+    },
+    "invocation.held-source-manifest-does-not-match-receipt": {
+      "en": "Held source manifest does not match receipt",
+      "de": "Gehaltenes Quellmanifest passt nicht zum Beleg"
+    },
+    "invocation.incomplete-held-source-manifest": {
+      "en": "Incomplete held source manifest",
+      "de": "Unvollständiges gehaltenes Quellmanifest"
+    },
+    "invocation.held-source-manifest-is-not-a-file": {
+      "en": "Held source manifest is not a file",
+      "de": "Gehaltenes Quellmanifest ist keine Datei"
+    },
+    "invocation.cargo-source-requires-a-consistent-root-snapshot": {
+      "en": "Cargo source requires a consistent root snapshot",
+      "de": "Cargo-Quelle erfordert einen konsistenten Wurzel-Snapshot"
+    },
+    "invocation.a-host-service-plan-is-required-run": {
+      "en": "A host service plan is required; run the command through repo",
+      "de": "Ein Plan des Host-Dienstes ist erforderlich; den Befehl über repo ausführen"
+    },
+    "invocation.plan-slice-does-not-match-its-digest": {
+      "en": "Plan slice does not match its digest; ask again",
+      "de": "Plan-Ausschnitt passt nicht zu seiner Prüfsumme; erneut anfragen"
+    },
+    "invocation.the-host-service-answered-without-a-graph": {
+      "en": "The host service answered without a graph slice",
+      "de": "Der Host-Dienst antwortete ohne Graph-Ausschnitt"
+    },
+    "invocation.plan-task-depends-outside-the-plan": {
+      "en": "Plan task depends outside the plan: {id} -> {dependency}",
+      "de": "Plan-Aufgabe hängt von außerhalb des Plans ab: {id} -> {dependency}"
+    },
+    "invocation.expected-repo-dependencies-sync-lock-all-scope": {
+      "en": "Expected repo dependencies sync|lock --all|--scope <owner>, sync with repeated --scope <owner>, or repo dependencies ensure",
+      "de": "Erwartet: repo dependencies sync|lock --all|--scope <owner>, sync mit wiederholtem --scope <owner> oder repo dependencies ensure"
+    },
+    "invocation.original-nested-build-request-is-undeclared": {
+      "en": "Original nested build request is undeclared",
+      "de": "Ursprüngliche verschachtelte Build-Anfrage ist nicht deklariert"
+    },
+    "selection.scoped-planning-tests-accept-no-arguments": {
+      "en": "Scoped planning tests accept no arguments",
+      "de": "Planungstests im Bereich akzeptieren keine Argumente"
+    },
+    "selection.scoped-task-capacity-exceeded": {
+      "en": "Scoped task capacity exceeded",
+      "de": "Kapazität der Aufgaben im Bereich überschritten"
+    },
+    "selection.selected-task-missing": {
+      "en": "Selected task missing: {project}:{target}",
+      "de": "Gewählte Aufgabe fehlt: {project}:{target}"
+    },
+    "selection.closed-target-scope-required": {
+      "en": "Closed target scope required",
+      "de": "Geschlossener Zielbereich erforderlich"
+    },
+    "selection.expected-repo-run-project-target-configuration": {
+      "en": "Expected repo run project:target[:configuration]",
+      "de": "Erwartet: repo run project:target[:configuration]"
+    },
+    "selection.expected-repo-exec-projects-projects-command": {
+      "en": "Expected repo exec --projects=<projects> -- <command>",
+      "de": "Erwartet: repo exec --projects=<projects> -- <command>"
+    },
+    "selection.unsupported-build-output-style": {
+      "en": "Unsupported build output style: {output}",
+      "de": "Nicht unterstützter Build-Ausgabestil: {output}"
+    },
+    "selection.unsupported-build-option": {
+      "en": "Unsupported build option: {argument}",
+      "de": "Nicht unterstützte Build-Option: {argument}"
+    },
+    "selection.build-option-requires-a-boolean": {
+      "en": "Build option requires a boolean: {argument}",
+      "de": "Build-Option erfordert einen booleschen Wert: {argument}"
+    },
+    "selection.build-option-requires-a-value": {
+      "en": "Build option requires a value: {argument}",
+      "de": "Build-Option erfordert einen Wert: {argument}"
+    },
+    "selection.unexpected-build-argument-before": {
+      "en": "Unexpected build argument before --: {argument}",
+      "de": "Unerwartetes Build-Argument vor --: {argument}"
+    },
+    "selection.unsupported-build-selector-pattern": {
+      "en": "Unsupported build selector pattern: {pattern}",
+      "de": "Nicht unterstütztes Build-Selektormuster: {pattern}"
+    },
+    "task-model.conflicting-cache-declaration-declares-cache-with-class": {
+      "en": "Conflicting cache declaration: {id} declares cache with class {klass}",
+      "de": "Widersprüchliche Cache-Deklaration: {id} deklariert Cache mit Klasse {klass}"
+    },
+    "task-model.closed-repository-cache-decision-required": {
+      "en": "Closed repository cache decision required: {id}",
+      "de": "Geschlossene Repository-Cache-Entscheidung erforderlich: {id}"
+    },
+    "task-model.build-input-expansion-bound-exceeded": {
+      "en": "Build input expansion bound exceeded",
+      "de": "Grenze der Build-Eingabeexpansion überschritten"
+    },
+    "tool-registry.original-issued-native-toolchain-invocation-required": {
+      "en": "Original issued native toolchain invocation required",
+      "de": "Ursprünglich ausgestellter nativer Toolchain-Aufruf erforderlich"
+    },
+    "tool-setup.tectonic-verification-hook-failed": {
+      "en": "Tectonic verification hook failed",
+      "de": "Tectonic-Verifizierungs-Hook fehlgeschlagen"
+    },
+    "tool-setup.selected-tool-is-not-a-toolchain": {
+      "en": "Selected tool is not a toolchain",
+      "de": "Ausgewähltes Werkzeug ist keine Toolchain"
+    },
+    "tool-setup.duplicate-toolchain-selection": {
+      "en": "Duplicate toolchain selection",
+      "de": "Doppelte Toolchain-Auswahl"
+    },
+    "tool-setup.expected-repo-tools-setup-toolchains-tool": {
+      "en": "Expected repo tools setup toolchains [tool...]",
+      "de": "Erwartet: repo tools setup toolchains [tool...]"
+    },
+    "tool-setup.dependency-preparation-did-not-start": {
+      "en": "Dependency preparation did not start",
+      "de": "Abhängigkeitsvorbereitung wurde nicht gestartet"
+    },
+    "tool-setup.dependency-preparation-watch-already-used": {
+      "en": "Dependency preparation watch already used",
+      "de": "Watch der Abhängigkeitsvorbereitung bereits verwendet"
+    },
+    "tool-setup.closed-tool-setup-warm-scope-required": {
+      "en": "Closed tool setup warm scope required",
+      "de": "Geschlossener Warm-Bereich der Werkzeugeinrichtung erforderlich"
+    },
+    "tool-setup.verification-hook-has-no-tool-output": {
+      "en": "Verification hook has no tool output",
+      "de": "Verifizierungs-Hook hat keine Werkzeugausgabe"
+    },
+    "tool-setup.unnamed-tool-receipt": {
+      "en": "Unnamed tool receipt",
+      "de": "Unbenannter Werkzeugbeleg"
+    },
+    "cache-gc.invalid-inode-pressure-scope": {
+      "en": "Invalid inode pressure scope",
+      "de": "Ungültiger Bereich des Inode-Drucks"
+    },
+    "cache-gc.inode-pressure-volume-or-scope-unavailable": {
+      "en": "Inode pressure volume or scope unavailable",
+      "de": "Volume oder Bereich des Inode-Drucks nicht verfügbar"
+    },
+    "cache-gc.inode-unit-changed-during-removal": {
+      "en": "Inode unit changed during removal",
+      "de": "Inode-Einheit während des Entfernens geändert"
+    },
+    "cache-gc.inode-unit-changed-before-removal": {
+      "en": "Inode unit changed before removal",
+      "de": "Inode-Einheit vor dem Entfernen geändert"
+    },
+    "cache-gc.inode-entry-changed-during-removal": {
+      "en": "Inode entry changed during removal",
+      "de": "Inode-Eintrag während des Entfernens geändert"
+    },
+    "cache-gc.inode-entry-changed-or-crossed-device": {
+      "en": "Inode entry changed or crossed device",
+      "de": "Inode-Eintrag geändert oder Gerätegrenze überschritten"
+    },
+    "cache-gc.inode-unit-entry-limit-exceeded": {
+      "en": "Inode unit entry limit exceeded",
+      "de": "Eintragsgrenze der Inode-Einheit überschritten"
+    },
+    "cache-gc.inode-entry-device-mismatch": {
+      "en": "Inode entry device mismatch",
+      "de": "Geräteabweichung des Inode-Eintrags"
+    },
+    "cache-gc.inode-unit-depth-exceeded": {
+      "en": "Inode unit depth exceeded",
+      "de": "Tiefe der Inode-Einheit überschritten"
+    },
+    "cache-gc.bounded-inode-entry-limit-required": {
+      "en": "Bounded inode entry limit required",
+      "de": "Begrenzte Inode-Eintragsgrenze erforderlich"
+    },
+    "cache-gc.inode-volume-changed-during-removal": {
+      "en": "Inode volume changed during removal",
+      "de": "Inode-Volume während des Entfernens geändert"
+    },
+    "cache-gc.inode-unit-contains-a-mount": {
+      "en": "Inode unit contains a mount",
+      "de": "Inode-Einheit enthält einen Mount"
+    },
+    "cache-gc.invalid-mount-table": {
+      "en": "Invalid mount table",
+      "de": "Ungültige Mount-Tabelle"
+    },
+    "cache-gc.mount-table-unavailable": {
+      "en": "Mount table unavailable",
+      "de": "Mount-Tabelle nicht verfügbar"
+    },
+    "cache-gc.inode-unit-device-mismatch": {
+      "en": "Inode unit device mismatch",
+      "de": "Geräteabweichung der Inode-Einheit"
+    },
+    "cache-gc.inode-volume-unavailable": {
+      "en": "Inode volume unavailable",
+      "de": "Inode-Volume nicht verfügbar"
+    },
+    "cache-gc.invalid-inode-pressure-demand": {
+      "en": "Invalid inode pressure demand",
+      "de": "Ungültiger Inode-Druckbedarf"
+    },
+    "cache-gc.repo-cache-gc-idle-exited-with": {
+      "en": "repo cache gc --idle exited with {code}",
+      "de": "repo cache gc --idle beendet mit {code}"
+    },
+    "fleet-collect.cache-host-cas-partition-could-not-be": {
+      "en": "Cache host CAS partition could not be measured",
+      "de": "CAS-Partition des Cache-Hosts konnte nicht gemessen werden"
+    },
+    "fleet-collect.collect-transition-to": {
+      "en": "collect transition {state} to {state2}",
+      "de": "Übergang beim Sammeln von {state} zu {state2}"
+    },
+    "fleet-collect.original-request-or-receipt-changed-while-recording": {
+      "en": "Original request or receipt changed while recording withdrawal",
+      "de": "Ursprüngliche Anfrage oder Beleg beim Speichern der Rücknahme geändert"
+    },
+    "fleet-collect.original-request-or-receipt-changed-before-withdrawal": {
+      "en": "Original request or receipt changed before withdrawal",
+      "de": "Ursprüngliche Anfrage oder Beleg vor Rücknahme geändert"
+    },
+    "fleet-collect.signed-withdrawal-authority-required": {
+      "en": "Signed withdrawal authority required",
+      "de": "Signierte Rücknahmebefugnis erforderlich"
+    },
+    "fleet-collect.signed-running-dry-run-receipt-required": {
+      "en": "Signed running dry-run receipt required",
+      "de": "Signierter laufender Probe-Beleg erforderlich"
+    },
+    "fleet-collect.signed-worker-receipt-required": {
+      "en": "Signed worker receipt required",
+      "de": "Signierter Worker-Beleg erforderlich"
+    },
+    "fleet-collect.exact-signed-running-worker-receipt-required": {
+      "en": "Exact signed running worker receipt required",
+      "de": "Exakter signierter laufender Worker-Beleg erforderlich"
+    },
+    "fleet-collect.original-signed-withdrawal-intent-required": {
+      "en": "Original signed withdrawal intent required",
+      "de": "Ursprüngliche signierte Rücknahmeabsicht erforderlich"
+    },
+    "fleet-collect.signed-owned-dry-run-request-required": {
+      "en": "Signed owned dry-run request required",
+      "de": "Signierte eigene Probeanfrage erforderlich"
+    },
+    "fleet-collect.signed-dry-run-request-required": {
+      "en": "Signed dry-run request required",
+      "de": "Signierte Probeanfrage erforderlich"
+    },
+    "fleet-collect.exact-owned-dry-run-request-required": {
+      "en": "Exact owned dry-run request required",
+      "de": "Exakte eigene Probeanfrage erforderlich"
+    },
+    "fleet-collect.exact-owned-dry-run-request-and-fresh": {
+      "en": "Exact owned dry-run request and fresh withdrawal required",
+      "de": "Exakte eigene Probeanfrage und neue Rücknahme erforderlich"
+    },
+    "store-receipt.restore-aborted-while-another-restore-holds": {
+      "en": "Restore aborted while another restore holds {path}",
+      "de": "Wiederherstellung abgebrochen, während eine andere Wiederherstellung {path} hält"
+    },
+    "store-receipt.manifest-disagrees-with-the-receipt-entry": {
+      "en": "Manifest disagrees with the receipt entry",
+      "de": "Manifest widerspricht dem Beleg-Eintrag"
+    },
+    "store-receipt.manifest-differs-from-its-digest": {
+      "en": "Manifest differs from its digest",
+      "de": "Manifest weicht von seinem Digest ab"
+    },
+    "store-receipt.manifest-absent": {
+      "en": "Manifest absent: {sha256}",
+      "de": "Manifest fehlt: {sha256}"
+    },
+    "store-receipt.blob-differs-from-its-digest": {
+      "en": "Blob differs from its digest: {hash}",
+      "de": "Blob weicht von seinem Digest ab: {hash}"
+    },
+    "store-receipt.blob-larger-than-declared": {
+      "en": "Blob larger than declared: {hash}",
+      "de": "Blob größer als angegeben: {hash}"
+    },
+    "store-receipt.blob-absent": {
+      "en": "Blob absent: {hash}",
+      "de": "Blob fehlt: {hash}"
+    },
+    "store-receipt.manifest-row-malformed": {
+      "en": "Manifest row malformed: {path}",
+      "de": "Manifest-Zeile fehlerhaft: {path}"
+    },
+    "store-receipt.manifest-path-unsafe": {
+      "en": "Manifest path unsafe: {path}",
+      "de": "Manifest-Pfad unsicher: {path}"
+    },
+    "store-receipt.manifest-names-too-many-files": {
+      "en": "Manifest names too many files",
+      "de": "Manifest nennt zu viele Dateien"
+    },
+    "store-receipt.manifest-rows-have-three-fields": {
+      "en": "Manifest rows have three fields",
+      "de": "Manifest-Zeilen haben drei Felder"
+    },
+    "store-receipt.manifest-must-end-with-a-newline": {
+      "en": "Manifest must end with a newline",
+      "de": "Manifest muss mit einem Zeilenumbruch enden"
+    },
+    "store-receipt.store-content-holds-regular-files-and-directories": {
+      "en": "Store content holds regular files and directories only: {path}",
+      "de": "Speicherinhalt enthält nur reguläre Dateien und Verzeichnisse: {path}"
+    },
+    "diagnostics.unknown-diagnostics-area": {
+      "en": "Unknown diagnostics area {area}",
+      "de": "Unbekannter Diagnosebereich {area}"
+    },
+    "preflight.invalid-graph-cycle-observation": {
+      "en": "Invalid graph cycle observation",
+      "de": "Ungültige Graphzyklusbeobachtung"
+    },
+    "preflight.invalid-preflight-observation": {
+      "en": "Invalid preflight observation",
+      "de": "Ungültige Vorprüfungsbeobachtung"
+    },
+    "preflight.bounded-preflight-source-paths-required": {
+      "en": "Bounded preflight source paths required",
+      "de": "Begrenzte Vorprüfungsquellpfade erforderlich"
+    },
+    "preflight.bounded-preflight-reply-required": {
+      "en": "Bounded preflight reply required",
+      "de": "Begrenzte Vorprüfungsantwort erforderlich"
+    },
+    "preflight.bounded-preflight-request-required": {
+      "en": "Bounded preflight request required",
+      "de": "Begrenzte Vorprüfungsanfrage erforderlich"
+    },
+    "slots.slot-parts-must-be-strings": {
+      "en": "Slot parts must be strings",
+      "de": "Slot-Teile müssen Zeichenketten sein"
+    },
+    "graph-state.graph-snapshot-differs-from-its-name": {
+      "en": "graph snapshot differs from its name",
+      "de": "Graph-Momentaufnahme weicht von ihrem Namen ab"
+    },
+    "graph-state.graph-snapshot-line-required": {
+      "en": "graph snapshot line required",
+      "de": "Graph-Momentaufnahme-Zeile erforderlich"
+    },
+    "graph-state.graph-snapshot-required": {
+      "en": "graph snapshot required",
+      "de": "Graph-Momentaufnahme erforderlich"
+    },
+    "graph-state.unsafe-path": {
+      "en": "unsafe path",
+      "de": "Unsicherer Pfad"
+    },
+    "graph-state.the-replica-of-this-worktree-is-not": {
+      "en": "The replica of this worktree is not healthy",
+      "de": "Das Replikat dieses Arbeitsverzeichnisses ist nicht gesund"
+    },
+    "graph-state.name-at-least-one-directory": {
+      "en": "Name at least one directory",
+      "de": "Mindestens ein Verzeichnis angeben"
+    },
+    "graph-state.option-needs-a-value": {
+      "en": "Option {argument} needs a value",
+      "de": "Option {argument} braucht einen Wert"
+    },
+    "graph-state.no-store-to-put-a-leaf-into": {
+      "en": "No store to put a leaf into",
+      "de": "Kein Speicher, in den ein Blatt abgelegt werden kann"
+    },
+    "graph-state.leaf-content-differs-from-its-name": {
+      "en": "Leaf content differs from its name: {key}",
+      "de": "Blattinhalt weicht von seinem Namen ab: {key}"
+    },
+    "graph-state.packed-rows-refused": {
+      "en": "Packed rows refused: {reason}",
+      "de": "Gepackte Zeilen abgelehnt: {reason}"
+    },
+    "graph-state.compressed-graph-document-expected": {
+      "en": "Compressed graph document expected: {name}",
+      "de": "Komprimiertes Graph-Dokument erwartet: {name}"
+    },
+    "graph-state.no-refusal-row-matches": {
+      "en": "no refusal row matches",
+      "de": "Keine Ablehnungszeile passt"
+    },
+    "graph-state.digest-of-a-content-file-required": {
+      "en": "Digest of a content file required: {path}",
+      "de": "Digest einer Inhaltsdatei erforderlich: {path}"
+    },
+    "graph-state.extra-digest-must-be-hex": {
+      "en": "Extra digest must be hex: {key}",
+      "de": "Zusätzlicher Digest muss hexadezimal sein: {key}"
+    },
+    "graph-state.platform-tag-required": {
+      "en": "Platform tag required",
+      "de": "Plattform-Kennung erforderlich"
+    },
+    "graph-state.tooling-and-implementation-digests-required": {
+      "en": "Tooling and implementation digests required",
+      "de": "Digests von Werkzeug und Implementierung erforderlich"
+    },
+    "graph-state.graph-state-kind-required": {
+      "en": "Graph state kind required",
+      "de": "Art des Graph-Zustands erforderlich"
+    },
+    "build.build-project-authority-differs": {
+      "en": "Build project authority differs: {name}",
+      "de": "Build-Projektautorität weicht ab: {name}"
+    },
+    "remote-execution.ended-with-status-starting-again-in-s": {
+      "en": "{time} {role} ended with status {code}, starting again in {value} s",
+      "de": "{time} {role} mit Status {code} beendet, Neustart in {value} s"
+    },
+    "remote-execution.superseded-by-launcher-started-later-leaving": {
+      "en": "{time} {role} superseded by launcher {pid} (started later), leaving",
+      "de": "{time} {role} durch Starter {pid} ersetzt (später gestartet), beendet sich"
+    },
+    "remote-execution.lease-not-renewed-for-s-leaving": {
+      "en": "{time} {role} lease not renewed for {round} s, leaving",
+      "de": "{time} {role} Lease seit {round} s nicht erneuert, beendet sich"
+    },
+    "task-view.cargo-metadata-failed": {
+      "en": "cargo metadata failed: {stderr}",
+      "de": "cargo metadata fehlgeschlagen: {stderr}"
+    },
+    "incremental.cargo-metadata": {
+      "en": "cargo metadata {value}: {Buffer}",
+      "de": "cargo metadata {value} fehlgeschlagen: {Buffer}"
+    },
+    "verdict-reuse.envelope-key-is-not-allowed-allowed": {
+      "en": "Envelope key {key} is not allowed (allowed: {envelopeKeys})",
+      "de": "Umgebungsschlüssel {key} ist nicht erlaubt (erlaubt: {envelopeKeys})"
+    },
+    "backends.closed-build-backend-registry-required": {
+      "en": "Closed build backend registry required: {issues}",
+      "de": "Geschlossene Build-Backend-Registry erforderlich: {issues}"
+    },
+    "tools.git-could-not-list-the-files-of": {
+      "en": "Git could not list the files of {workspace} (status {status}): {stderr}",
+      "de": "Git konnte die Dateien von {workspace} nicht auflisten (Status {status}): {stderr}"
+    },
+    "test-file.invalid-provisional-cargo-result": {
+      "en": "Invalid provisional Cargo result: {problems}",
+      "de": "Ungültiges vorläufiges Cargo-Ergebnis: {problems}"
+    },
+    "typecheck.generated-owners-did-not-settle": {
+      "en": "Generated owners did not settle: {value}",
+      "de": "Generierte Eigentümer wurden nicht abgeschlossen: {value}"
+    },
+    "graph.build-task-dependency-cycle": {
+      "en": "Build task dependency cycle: {tasks}",
+      "de": "Zyklus in den Abhängigkeiten der Build-Aufgaben: {tasks}"
+    },
+    "graph.exactly-the-declared-components-required": {
+      "en": "Exactly the declared components required: {declared}",
+      "de": "Genau die deklarierten Komponenten erforderlich: {declared}"
+    },
+    "graph.graph-the-fleet-first-read-failed-reading": {
+      "en": "graph: the fleet-first read failed ({value}), reading locally",
+      "de": "graph: das Lesen zuerst über die Flotte ist fehlgeschlagen ({value}), lese lokal"
+    },
+    "graph.derived-node-cycle": {
+      "en": "Derived node cycle: {value}",
+      "de": "Zyklus abgeleiteter Knoten: {value}"
+    },
+    "suites.managed-python-discovery-failed": {
+      "en": "Managed Python discovery failed ({status}): {stderr}",
+      "de": "Suche nach verwaltetem Python fehlgeschlagen ({status}): {stderr}"
+    },
+    "diagnostics.unknown-diagnostics-area-in-known-all": {
+      "en": "Unknown diagnostics area {unknown} in {DIAGNOSTICS_VARIABLE_V1} (known: {known}|all)",
+      "de": "Unbekannter Diagnosebereich {unknown} in {DIAGNOSTICS_VARIABLE_V1} (bekannt: {known}|all)"
+    },
+    "graph-state.git-file-inventory-refused": {
+      "en": "Git file inventory refused: {stderr}",
+      "de": "Git-Dateiverzeichnis abgelehnt: {stderr}"
+    },
+    "clients.agents-tool-empty-command": {
+      "en": "[agents] tool {id}: empty command",
+      "de": "[agents] Werkzeug {id}: leerer Befehl"
+    },
+    "ace-cleanup.clean-dependency-preservations-retired-retained-entries": {
+      "en": "[clean] dependency-preservations retired={retiredCount} retained={retainedCount} entries={entries}",
+      "de": "[clean] dependency-preservations entfernt={retiredCount} beibehalten={retainedCount} Einträge={entries}"
+    },
+    "ace-cleanup.completed-dependency-preservation-retirement-required": {
+      "en": "Completed dependency preservation retirement required",
+      "de": "Abgeschlossene Ausmusterung der Abhängigkeitssicherung erforderlich"
+    },
+    "ace-cleanup.clean-dependency-preservations-retired-0-retained-0": {
+      "en": "[clean] dependency-preservations retired=0 retained=0 entries=0",
+      "de": "[clean] dependency-preservations entfernt=0 beibehalten=0 Einträge=0"
+    },
+    "remote-cache.observation-failed": {
+      "en": "Remote-cache observation failed",
+      "de": "Beobachtung des Remote-Caches fehlgeschlagen"
+    },
+    "remote-execution.status-observation-failed": {
+      "en": "Execution status observation failed",
+      "de": "Statusbeobachtung der entfernten Ausführung fehlgeschlagen"
     }
   }
 }

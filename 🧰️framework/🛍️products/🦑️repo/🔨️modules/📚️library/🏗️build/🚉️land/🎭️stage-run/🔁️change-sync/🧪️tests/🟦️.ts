@@ -121,3 +121,23 @@ test("an interrupted run keeps the cursor and the age of a journal sync and adds
  expect(retention.cases.length).toBeGreaterThan(3);
  for(const row of retention.cases)expect(stageKeepSyncManifestV1((row.held??undefined) as never,{mode:row.mode as "journal"|"full"},row.staged)??null,row.name).toEqual(row.keep as never);
 });
+
+test("a live entry that vanishes after the listing and before the copy, the clone or the link is dropped from the overlay and the sync goes on, and one that appears later is picked up by the next sync",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-sync-race-")),live=join(directory,"live"),overlay=join(directory,"overlay");
+ try{
+  const put=(path:string,text:string)=>{mkdirSync(dirname(join(live,path)),{recursive:true});writeFileSync(join(live,path),text);};
+  put("a/gone","x");put("a/stays","y");put("a/sub/gone2","z");symlinkSync("missing",join(live,"a/link"));
+  mkdirSync(join(overlay,"a"),{recursive:true});writeFileSync(join(overlay,"a/gone"),"old");
+  const listed:string[]=[];
+  const hooks={listed:(folder:string)=>{listed.push(folder);rmSync(join(folder,"gone"),{force:true});rmSync(join(folder,"gone2"),{force:true});rmSync(join(folder,"link"),{force:true});}};
+  stageSyncTreeV1(join(live,"a"),join(overlay,"a"),"a",()=>false,()=>new Error("cancelled"),undefined,true,hooks);
+  expect(listed.length).toBe(2);
+  expect(existsSync(join(overlay,"a/stays"))).toBe(true);
+  expect(lstatSync(join(overlay,"a/gone"),{throwIfNoEntry:false})).toBeUndefined();
+  expect(lstatSync(join(overlay,"a/sub/gone2"),{throwIfNoEntry:false})).toBeUndefined();
+  expect(lstatSync(join(overlay,"a/link"),{throwIfNoEntry:false})).toBeUndefined();
+  put("a/late","l");
+  stageSyncTreeV1(join(live,"a"),join(overlay,"a"),"a",()=>false,()=>new Error("cancelled"));
+  expect(readFileSync(join(overlay,"a/late"),"utf8")).toBe("l");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});

@@ -57,7 +57,7 @@ def v05(case):
     fcd, fctd = fcd_of(annex, fck), fctd_of(annex, fck)
     alpha = math.radians(n.get("alpha_deg", 90.0))
     rho, fyd = n.get("rho", 0.0), fyd_of(annex, n.get("fyk", 500.0))
-    v_rdi = min((0.0 if sn < 0 else c * fctd) + mu * min(sn, 0.6 * fcd) + rho * fyd * (mu * math.sin(alpha) + math.cos(alpha)), 0.5 * nu_of(fck) * fcd)
+    v_rdi = min((0.0 if sn < 0 else c * fctd) + mu * min(sn, 0.6 * fcd) + rho * fyd * (mu * math.sin(alpha) + math.cos(alpha)), 0.5 * nu_of(annex, fck) * fcd)
     v_edi = n.get("beta", 1.0) * n["v_ed"] / (n["z"] * n["bi"])
     return {"util": v_edi / v_rdi, "v_rdi": v_rdi * MPA}
 
@@ -69,7 +69,7 @@ def v06(case):
     v_ed = n["delta_fd"] / (n["hf"] * n["delta_x"])
     fyd, fcd = fyd_of(annex, n.get("fyk", 500.0)), fcd_of(annex, n["fck"])
     theta = math.atan(1 / cot)
-    return {"v_ed": v_ed * MPA, "asf_sf": v_ed * n["hf"] / (fyd * cot), "util_crush": v_ed / (nu_of(n["fck"]) * fcd * math.sin(theta) * math.cos(theta))}
+    return {"v_ed": v_ed * MPA, "asf_sf": v_ed * n["hf"] / (fyd * cot), "util_crush": v_ed / (nu_of(annex, n["fck"]) * fcd * math.sin(theta) * math.cos(theta))}
 
 
 def t03(case):

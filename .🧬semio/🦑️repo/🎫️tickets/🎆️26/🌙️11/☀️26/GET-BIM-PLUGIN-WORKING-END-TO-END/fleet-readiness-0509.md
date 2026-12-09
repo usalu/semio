@@ -1,0 +1,9 @@
+# Fleet Readiness Refresh
+
+Read-only `repo remote-execution status` and `repo fleet status --json --section=workers` sampled at 1796792974734 ms (2026-12-09 approximately 05:09 UTC). No test or installation was launched.
+
+`g1-m02` is the only observed nonlocal macOS worker whose two reports simultaneously offer a plausible candidate: fleet reports liveness and recorded state `ready` with a 2-second heartbeat, while scheduler reports `darwin-arm64`, `semio-operation=test`, headroom true, not draining, no running scheduler actions and last seen 2 seconds ago. Its readiness *record* is 27,257 seconds old despite the fresh heartbeat. A previous pinned Section test at 03:34 UTC returned `no-idle-machine`; the current pair of reports is a point-in-time indication, not proof of the required matching checkout/source cut, memory grant, exact test admission or successful assertions. An actual admitted operation would be needed to establish those.
+
+Windows `g1-m05` remains enrolled, advertises test and boolean headroom, and has a fresh scheduler heartbeat, but fleet still records native bootstrap running; its earlier targeted test was refused `no ready checkout candidate`. Its scheduler confinement is none and network unenforced. Linux `g1-m04` remains offline with a 33,953-second heartbeat age and does not appear in the enrolled scheduler roster. Neither is established as a ready native test candidate.
+
+Other macOS scheduler workers advertising test and headroom were recorded as running or backoff in `repo-mcp` or workspace preparation in this snapshot; none of those is independently confirmed ready by the fleet record. The scheduler's headroom is a boolean, not an assurance of a specific test's full memory request or source compatibility. Readiness may change immediately after the sample.

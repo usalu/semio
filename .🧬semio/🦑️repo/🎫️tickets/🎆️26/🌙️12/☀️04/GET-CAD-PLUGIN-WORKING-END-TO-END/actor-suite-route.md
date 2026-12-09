@@ -1,0 +1,5 @@
+# Browser Actor Suite Route
+
+`repo run @semio-tech/framework-os-dev:closed-browser-component-factory-check` owns the component factory, actor producer, codegen and host checks. Its script can also be invoked through `repo ./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts closed-browser-component-factory-check`. The narrower `testClosedBrowserActorProducerV1` export has no discovered registered caller; `repo test-file --dry-run` refuses its helper and wrapper as runner-undeclared. The actor law asserts the producer runtime path equals `process.execPath`; this needs review if Node is now the caller and registered Bun is the producer.
+
+Retained actor capture uses the retained host snapshot, verifies every source closure row against it, and hashes serialized closure bytes for identity. Script edits change that identity for a newly captured source; an already retained host deliberately continues to use its original snapshot. This is static analysis, not a measured cache rebuild.

@@ -1,3 +1,6 @@
+import Ajv2020 from "ajv/dist/2020.js";
+import selectionSchema from "../../../../../../../../../../../✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧬️schema/🔣️.json";
+import selectionExtents from "../../../../../../../../../../../✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/extents.json";
 import {Base64DecodeCursor} from "@semio-tech/framework/io/base64";
 import sourceFixture from "../../📥️source/🧪️tests/🔣️.json";
 /** 🧪️ Moving focus to the tools must preserve an asynchronously computed pixel selection. */
@@ -110,6 +113,10 @@ test("selection survives focus moving away from the canvas",async()=>{
   await waitFor(()=>expect(view.getByText("Edit submitted")).toBeTruthy());
   await waitFor(()=>expect(view.container.querySelector("progress")).toBeNull());
   const published=dispatch.mock.calls.filter(call=>call[0]==="selectPixels").at(-1)!;
+  const validate=new Ajv2020().compile(selectionSchema);
+  expect(validate(published[1]),JSON.stringify(validate.errors)).toBe(true);
+  for(const width of selectionExtents.accepted)expect(validate({...published[1],width})).toBe(true);
+  for(const width of selectionExtents.rejected)expect(validate({...published[1],width})).toBe(false);
   expect(published[1]).toEqual({layerId:"p",target:"pixels",width:fixture.width,height:fixture.height,expectedImageKey:null,method:"rectangle",mode:"replace",path:JSON.stringify([[fixture.pixelBounds.x,fixture.pixelBounds.y],[fixture.pixelBounds.x+fixture.pixelBounds.width,fixture.pixelBounds.y+fixture.pixelBounds.height]])});
   const b=fixture.pixelBounds;
   const {data}=await sharp(Buffer.from(`<svg width="${fixture.width}" height="${fixture.height}"><rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="white"/></svg>`)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
@@ -336,4 +343,68 @@ test("the editing surface exposes one image editor and leaves controls to shell 
   />);
   expect(view.getByRole("application",{name:"Image editor"})).toBeTruthy();
   expect(view.container.querySelector('[role="toolbar"], section, select, button, input')).toBeNull();
+});
+
+
+test("a utility generation change aborts an in-flight brush before release",async()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  const host=document.createElement("div"),dispatch=vi.fn();
+  host.getBoundingClientRect=()=>new DOMRect(0,0,100,100);
+  let generation=1;
+  const view=render(<PixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":100,"height":100}]}' assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="paintBrush" readUtility={()=>({value:generation===1?null:"panCanvas",generation})} brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
+  const input=view.getByRole("application",{name:"Image editor"});input.setPointerCapture=()=>{};input.hasPointerCapture=()=>false;
+  await act(async()=>{for(const phase of ["pointerdown","pointerup"])input.dispatchEvent(new PointerEvent(phase,{bubbles:true,pointerId:1,button:0,clientX:50,clientY:50}));});
+  expect(editCalls(dispatch)).toHaveLength(1);dispatch.mockClear();
+  act(()=>{input.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:2,button:0,clientX:50,clientY:50}));});
+  generation=2;
+  act(()=>{input.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:2,button:0,clientX:55,clientY:55}));});
+  expect(editCalls(dispatch)).toEqual([]);
+});
+
+
+for(const stage of ["submitted","written"])test("an app tool change cancels an in-flight brush when "+stage,async()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  const host=document.createElement("div"),dispatch=vi.fn();host.getBoundingClientRect=()=>new DOMRect(0,0,100,100);
+  let generation=1,revision=0;
+  const view=render(<PixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":100,"height":100}]}' assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="paintBrush" readUtility={()=>({value:null,generation:0})} readTool={()=>({value:generation===1?"paintBrush":"paintEraser",generation,revision})} brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
+  const input=view.getByRole("application",{name:"Image editor"});input.setPointerCapture=()=>{};input.hasPointerCapture=()=>false;
+  act(()=>{input.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:50,clientY:50}));});
+  if(stage==="submitted")revision++;else generation++;
+  act(()=>{input.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,button:0,clientX:55,clientY:55}));});
+  expect(editCalls(dispatch)).toEqual([]);
+});
+
+
+for(const [activeUtility,tool] of [["paintBrush","brush"],["paintEraser","eraser"]])test("a settled app tool commits a "+tool+" gesture",async()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  const host=document.createElement("div"),dispatch=vi.fn();host.getBoundingClientRect=()=>new DOMRect(0,0,100,100);
+  const view=render(<PixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":100,"height":100}]}' assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility={activeUtility!} readUtility={()=>({value:null,generation:0})} readTool={()=>({value:activeUtility!,generation:1,revision:1,pending:false})} brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
+  const input=view.getByRole("application",{name:"Image editor"});input.setPointerCapture=()=>{};input.hasPointerCapture=()=>false;
+  await act(async()=>{for(const phase of ["pointerdown","pointermove","pointerup"])input.dispatchEvent(new PointerEvent(phase,{bubbles:true,pointerId:1,button:0,clientX:50,clientY:50}));});
+  expect(editCalls(dispatch)).toHaveLength(1);expect(editCalls(dispatch)[0]![1]).toMatchObject({layerId:"p",tool});
+});
+
+
+test("an app tool submission aborts a streamed brush gesture",()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  const host=document.createElement("div"),dispatch=vi.fn();host.getBoundingClientRect=()=>new DOMRect(0,0,100,100);
+  let revision=0;
+  const view=render(<PixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":100,"height":100}]}' assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="paintBrush" readUtility={()=>({value:null,generation:0})} readTool={()=>({value:"paintBrush",generation:1,revision})} brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
+  const input=view.getByRole("application",{name:"Image editor"});input.setPointerCapture=()=>{};input.hasPointerCapture=()=>false;
+  act(()=>{input.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:20,clientY:50}));for(let i=1;i<=20;i++)input.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,pointerId:1,button:0,clientX:20+i,clientY:50}));revision++;input.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,button:0,clientX:42,clientY:50}));});
+  const strokes=strokeCalls(dispatch);expect(strokes.map(row=>row.phase)).toEqual(["stream","abort"]);expect(strokes[1]!.gesture).toBe(strokes[0]!.gesture);
+});
+
+test("a brush press without a selected layer says so instead of silently painting nothing",()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){}unobserve(){} disconnect(){}});
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  const host=document.createElement("div"),dispatch=vi.fn();host.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100} as DOMRect);
+  const view=render(<PixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":2,"height":1,"imageKey":"source"}]}' assetsJson='{}' assetExtentsJson='{"source":{"width":2,"height":1}}' selectionJson='[]' activeUtility="paintBrush" brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
+  const canvas=view.getByRole("application",{name:"Image editor"});canvas.setPointerCapture=()=>{};
+  act(()=>{canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:50,clientY:50}));});
+  expect(view.getByText("Select a pixel layer to edit")).toBeTruthy();expect(editCalls(dispatch)).toEqual([]);
 });

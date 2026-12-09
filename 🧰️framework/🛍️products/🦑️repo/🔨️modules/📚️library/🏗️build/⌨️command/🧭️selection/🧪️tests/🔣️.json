@@ -1,5 +1,5 @@
 {
- "description": "Language-agnostic table of the memory cap of a command process: `capped` is true when the process runs under the collector cap and the allocator purge (commands that read the graph, and the cargo and cache kernels that keep a long run alive).",
+ "description": "Language-agnostic table of the memory cap of a command process: `capped` is true when the process runs under the collector cap and the allocator purge (commands that read the graph, and the cache kernels that keep a long run alive).",
  "pinnedEntry": "🔎️graph-query/🧷️pinned/🟦️.ts",
  "pinnedQueries": [
    {"args":["graph"],"environment":{"SEMIO_BUILD_REUSE_GRAPH":"true","SEMIO_BUILD_GRAPH_PATH":"/physical/graph.json","SEMIO_BUILD_GRAPH_DIGEST":"digest"},"expected":"graph-pinned"},

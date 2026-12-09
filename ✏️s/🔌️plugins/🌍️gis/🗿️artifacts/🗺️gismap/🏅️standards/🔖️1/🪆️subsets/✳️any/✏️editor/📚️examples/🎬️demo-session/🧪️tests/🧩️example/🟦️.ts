@@ -5,6 +5,9 @@ import { describe, expect, it } from "../../../../../../../../../../../../../../
 const here = dirname(fileURLToPath(import.meta.url));
 describe("demo-session", () => {
   it("ships primary asset", () => {
-    expect(readFileSync(join(here, "../../🖼️assets/🎮️.cmd.semio"), "utf8").length).toBeGreaterThan(8);
+    const text = readFileSync(join(here, "../../🖼️assets/🎮️.cmd.semio"), "utf8");
+    expect(text.length).toBeGreaterThan(64);
+    expect(text.startsWith("semio gis.2d.cmd v1\n")).toBe(true);
+    expect(text).toContain("setActiveExample");
   });
 });

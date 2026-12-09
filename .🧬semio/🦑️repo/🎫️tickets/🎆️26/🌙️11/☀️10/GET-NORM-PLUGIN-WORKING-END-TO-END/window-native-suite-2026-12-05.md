@@ -95,3 +95,21 @@ Consequences: pre-born boxed primary (3,008 B, one quote) brings the frame to 2,
 ### Round 3 results (window2 suite, 11/16)
 
 Command admit test now passes (effected_posted conversions confirmed). Remaining: producer layout and epoch pair (structural), semantic preview (typed_close quote copy 5,016 / capacity 3,776 / depth 5, owner unidentified), pack-load replay (stalls at the pair demand gate), epoch defer (zero demand on the partition address). Diagnostics for the last three are in the next suite run.
+
+### Round 3b (2026-12-06): state at hand-over
+
+Native suite: 11 of 16 pass (command admit passes since the four discarded-progress `effected` calls became `effected_posted`). Failing: `native_semantic_producer_layout_fits_original_grant`, `original_window_epoch_publishes_complete_pair_and_cancels_private_pair` (both the 27 KB producer quote), `original_window_semantic_preview_matches_portable_outputs_and_retains_boxed_press_sources` (typed close of `RetainedOriginalSlot<WindowConfigMutation>` quotes copy 5,016 / capacity 3,776 / depth 5; the derived `RetireOwned` cursor of `WindowConfigMutation` is about 3.7 KB, a third oversized owner besides primary and producer), `original_epoch_defers_semantic_birth_until_displaced_custody_clears` (closure stalls with an all-zero demand on the partition address, which is the untouched shared-UTF-8 cold-release path; cause not yet identified), `original_saved_window_native_pair_and_framed_sources_replay_exact_operations` (stalls at the pair demand gate `pair_demand` returning `None`, stage 1; hypothesis: `pair_failure_demand` copy of the inline `(OriginalArtifactPairFailure, Option<..>)` leaves too little of the 32 KB copy policy for the largest vacant field, which boxed failures would fix).
+
+Test hazard: a quote assertion that panics while owners are live aborts the whole test process ("panic in a destructor during cleanup"), hiding every later test. Run the structural tests apart: `-- --skip original_window_semantic_preview_matches --skip original_window_epoch_publishes`.
+
+Diagnostics already in the tree for the next completed run: `TypedWindowConfigPackLoad::diagnostic_stall` (gate, copy, capacity, yield and fault flags), epoch stall tuple with the address terminal flag and next demand/work at body 0, typed-close assertion with type name and item size, leaf quote assertion with producer state.
+
+Pool design: `receiving-primary-pool-design-2026-12-06.md`. Finding while preparing it: `NativeDecodeControl` is rebuilt every turn; the only resident decoder state is `NativeDecodeContinuation`, so the pool must be born with the continuation under a paid admission quote, and every `NativeDecodeControl::new`/`resume` caller (dozens of plugin and test files) needs either a budget or an explicit zero-slot pool. Not implemented: no frame, control or failure type was edited, because no native cycle completed after the layout audit (host warden kills with swap-ceiling cancelled every managed run since 17:30; `filt3.sh` retries in the scratchpad). Sizes: see "Measured sizes" above.
+
+### Round 3c (2026-12-06, evening): diagnostics of the first completed filtered run
+
+Suite (structural tests skipped): 11 passed, 3 failed.
+
+- Pack-load replay: stage 1 stalls because the gate `pair_demand` judges `last pair quote (copy 34,800, capacity 11,136, release 0, depth 2)` against the 32,768-B copy grant: the pair's next step (an 11 KB child allocation, copy twice its size, 22,288) plus `pair_failure_demand` (12,512, the inline `(OriginalArtifactPairFailure, Option<..>)` capture slots) exceeds the policy by 2,032 B. It is the same root as the preview quotes: the inline `OriginalReceivingPrimary` inside the failure types. Shrinking the failure types (boxed primary) takes the failure capture quote below 8 KB and unblocks this test; staging the 11 KB child would be the independent alternative.
+- Epoch defer: the partition address is the untouched shared-UTF-8 cold-release cursor (demand zero, depth 1, work quote 1, `terminal_is_empty` false); a wide-grant probe turn at the stall changed nothing, so the step makes no progress even with a generous grant. Cause still unknown; next probe: call `address.step` directly in the test with a fresh effect and print the `OriginalRetirementPoll`.
+- Producer layout: unchanged (27,552 copy / 27,248 capacity).

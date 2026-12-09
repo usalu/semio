@@ -20,6 +20,7 @@ export type SemioPortsV1=Readonly<{workspace:string;store:SemioStoreV1;remote?:S
 export type SemioHooksV1=Readonly<{signal:AbortSignal;onEvent?:(event:SemioEventV1)=>void|Promise<void>;onSettled?:()=>void|Promise<void>}>;
 
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const inventoryPolicy=schema.definitions.Policy.const;
 const EXCLUDED=new Set([".git",".🧬semio",".cache", ".r",".nx","node_modules","target","dist","build","coverage",".venv","__pycache__"]);
@@ -42,16 +43,16 @@ export async function semioInventoryV1(workspace:string,signal?:AbortSignal):Pro
   const consume=(raw:Uint8Array)=>{
    signal?.throwIfAborted();
    totalBytes+=raw.byteLength;
-   if(totalBytes>inventoryPolicy.maximumInventoryBytes)throw Error("Bounded Git inventory required / Begrenztes Git-Dateiverzeichnis erforderlich");
+   if(totalBytes>inventoryPolicy.maximumInventoryBytes)throw refuseBuildV1("invalid","tools.bounded-git-inventory-required");
    const bytes=Buffer.from(raw.buffer,raw.byteOffset,raw.byteLength);
    for(let at=0;at<bytes.length;){
     const delimiter=bytes.indexOf(0,at),end=delimiter<0?bytes.length:delimiter;
     if(length+end-at>pending.length)throw Error("Bounded Git inventory path required / Begrenzter Git-Dateipfad erforderlich");
     if(delimiter<0){bytes.copy(pending,length,at,end);length+=end-at;break;}
-    if(++records>inventoryPolicy.maximumInventoryRecords)throw Error("Bounded Git inventory required / Begrenztes Git-Dateiverzeichnis erforderlich");
+    if(++records>inventoryPolicy.maximumInventoryRecords)throw refuseBuildV1("invalid","tools.bounded-git-inventory-required");
     if(length!==0)bytes.copy(pending,length,at,end);
     const row=length===0?bytes.toString("utf8",at,end):pending.toString("utf8",0,length+end-at),path=row.slice(2);
-    if(row[1]!==" "||!path||!"HSMRCK?U".includes(row[0]!))throw Error("Closed Git inventory status required / Gültiger Git-Dateistatus erforderlich");
+    if(row[1]!==" "||!path||!"HSMRCK?U".includes(row[0]!))throw refuseBuildV1("invalid","tools.closed-git-inventory-status-required");
     if(!path.split("/").some(part=>EXCLUDED.has(part))){
      if(row[0]==="R")removed.add(path);else files.add(path);
     }
@@ -61,8 +62,8 @@ export async function semioInventoryV1(workspace:string,signal?:AbortSignal):Pro
   try{result=await gitV1(["-c","core.fsmonitor=false","ls-files","-co","-d","-t","--exclude-standard","-z"],{cwd:workspace,signal,onStdoutChunk:consume});}
   catch(error){if(!(error instanceof ToolErrorV1)||error.code!=="tool-missing")throw error;}
   if(result){
-   if(result.status!==0)throw Error(`Git could not list the files of ${workspace} (status ${result.signal??result.status}): ${result.stderr.trim()}\nGit konnte die Dateien von ${workspace} nicht auflisten (Status ${result.signal??result.status}): ${result.stderr.trim()}`);
-   if(length!==0)throw Error("Complete Git inventory required / Vollständiges Git-Dateiverzeichnis erforderlich");
+   if(result.status!==0)throw refuseBuildV1("invalid","tools.git-could-not-list-the-files-of",{workspace:String(workspace),status:String(result.signal??result.status),stderr:result.stderr.trim()});
+   if(length!==0)throw refuseBuildV1("invalid","tools.complete-git-inventory-required");
    for(const path of removed)files.delete(path);
    return [...files].sort(order);
   }
@@ -77,8 +78,9 @@ export async function semioFilesystemInventoryV1(workspace:string,signal?:AbortS
   signal?.throwIfAborted();
   const directory=pending.pop()!;
   for(const entry of await readdir(join(workspace,directory),{withFileTypes:true})){
+   if(EXCLUDED.has(entry.name))continue;
    const path=directory?directory+"/"+entry.name:entry.name;
-   if(entry.isDirectory()){if(!EXCLUDED.has(entry.name))pending.push(path);}else if(entry.isFile()||entry.isSymbolicLink())files.push(path);
+   if(entry.isDirectory())pending.push(path);else if(entry.isFile()||entry.isSymbolicLink())files.push(path);
   }
  }
  return files.sort(order);
@@ -238,7 +240,7 @@ export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTas
     if(frame.next<task.dependencies.length){
      const dependency=task.dependencies[frame.next++]!;
      if(results.has(dependency))continue;
-     if(active.has(dependency)||!Object.hasOwn(plan.tasks,dependency))throw Error(`Closed Semio task dependencies required: ${task.id} → ${dependency}\nGeschlossene Semio-Aufgabenabhängigkeiten erforderlich: ${task.id} → ${dependency}`);
+     if(active.has(dependency)||!Object.hasOwn(plan.tasks,dependency))throw refuseBuildV1("invalid","tools.closed-semio-task-dependencies-required",{id:String(task.id),dependency:String(dependency)});
      active.add(dependency);pending.push({id:dependency,next:0});
     }else{
      results.set(task.id,(continuous(task.id)?serve(task):work(task)).catch(error=>{own.abort(error);throw error;}));
@@ -250,7 +252,7 @@ export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTas
   if(!failed&&!signal.aborted&&hooks.onSettled)await hooks.onSettled();
   await Promise.all(plan.selected.filter(continuous).map(id=>results.get(id)!));
  }finally{
-  closing=true;own.abort(Error("The selected task closure completed"));
+  closing=true;own.abort(refuseBuildV1("failed","tools.the-selected-task-closure-completed"));
   await Promise.allSettled(results.values());
  }
  const cancelled=hooks.signal.aborted;

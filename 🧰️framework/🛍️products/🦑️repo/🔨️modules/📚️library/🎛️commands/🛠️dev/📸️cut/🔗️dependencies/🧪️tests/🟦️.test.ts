@@ -1,3 +1,4 @@
+import{errorTextV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {tmpdir} from "node:os";
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
@@ -46,10 +47,10 @@ test("captured cut excludes encoded administrative junk and reports actual overl
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-encoded",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>withOwnedPlaygroundSourceCutV1(live,original,argv,async(cut,control)=>{
    expect(existsSync(join(cut.sourceRoot,".%F0%9F%A7%ACsemio"))).toBe(false);expect(readFileSync(join(cut.sourceRoot,"src","eligible"),"utf8")).toBe("source");
    using oracle=new Database(":memory:");const query=oracle.query("select exists(select 1 from json_each(?) where value in ('dist','📤️dist')) as omitted");for(const item of generatedFixture.cases){expect(!existsSync(join(cut.sourceRoot,...item.path.split("/")))).toBe(item.omitted);expect(Boolean((query.get(JSON.stringify(item.path.split("/"))) as {omitted:number}).omitted)).toBe(item.omitted);}
-   await preflightOwnedPlaygroundSourceOverlayV1(original,cut,control);await expect(preflightOwnedPlaygroundSourceOverlayV1(original,{...cut},control)).rejects.toThrow("Actual held playground source cut required");
+   await preflightOwnedPlaygroundSourceOverlayV1(original,cut,control);await expect(preflightOwnedPlaygroundSourceOverlayV1(original,{...cut},control)).rejects.toThrow("actual-held-playground-source-cut-required");
    const previous=process.env.SEMIO_LAND_CACHE;try{process.env.SEMIO_LAND_CACHE=join(directory,"a");const delta=240-shortLandOverlayProjectedRootV1(live).length;process.env.SEMIO_LAND_CACHE=join(directory,"a".repeat(delta+1));expect(shortLandOverlayProjectedRootV1(live).length).toBe(240);await expect(preflightOwnedPlaygroundSourceOverlayV1(original,cut,control)).rejects.toThrow("abcdefghijklmnop");}finally{if(previous===undefined)delete process.env.SEMIO_LAND_CACHE;else process.env.SEMIO_LAND_CACHE=previous;}
    const output=join(directory,"x".repeat(250-directory.length-1));let failure:unknown;try{await materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,output,control);}catch(error){failure=error;}
-   expect(String(failure)).toContain("Playground overlay path exceeds 256 characters");expect(String(failure)).toContain(output);expect(String(failure)).toContain('"length":');
+   expect(errorTextV1(failure,"en")).toContain("Playground overlay path exceeds 256 characters");expect(errorTextV1(failure,"en")).toContain(output);expect(errorTextV1(failure,"en")).toContain('"length":');
   }));
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
@@ -60,7 +61,7 @@ test("preflight rejects a captured non-package link escaping the overlay",async(
   mkdirSync(join(live,"src"),{recursive:true});writeFileSync(join(directory,"outside"),"outside");symlinkSync("../../outside",join(live,"src","external"));
   const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-link",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>withOwnedPlaygroundSourceCutV1(live,original,argv,async(cut,control)=>{
-   await expect(preflightOwnedPlaygroundSourceOverlayV1(original,cut,control)).rejects.toThrow("Playground source link escapes the overlay");
+   await expect(preflightOwnedPlaygroundSourceOverlayV1(original,cut,control)).rejects.toThrow("playground-source-link-escapes-the-overlay");
   }));
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
@@ -74,7 +75,7 @@ test("overlay excludes only checkout-owned mutable root state and still rejects 
    using oracle=new Database(":memory:");const same=oracle.query("select ? = ? as equal");expect((same.get(stateFixture.root,".cache") as {equal:number}).equal).toBe(1);expect((same.get(stateFixture.nested,".cache") as {equal:number}).equal).toBe(0);
    mkdirSync(join(cut.sourceRoot,stateFixture.root,"f"),{recursive:true});writeFileSync(join(cut.sourceRoot,stateFixture.root,stateFixture.file),"mutable");
    const output=join(directory,"overlay");await materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,output,control);expect(existsSync(join(output,stateFixture.root))).toBe(false);expect(readFileSync(join(output,"src","eligible"),"utf8")).toBe("captured");
-   mkdirSync(join(cut.sourceRoot,stateFixture.nested,"f"),{recursive:true});writeFileSync(join(cut.sourceRoot,stateFixture.nested,stateFixture.file),"extra");await expect(materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,join(directory,"other"),control)).rejects.toThrow("Playground overlay differs from its source cut");
+   mkdirSync(join(cut.sourceRoot,stateFixture.nested,"f"),{recursive:true});writeFileSync(join(cut.sourceRoot,stateFixture.nested,stateFixture.file),"extra");await expect(materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,join(directory,"other"),control)).rejects.toThrow("playground-overlay-differs-from-its-source-cut");
   }));
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
@@ -89,7 +90,7 @@ test("generated Vite cache is private while package links remain pinned",()=>{
   mkdirSync(join(directory,"bin"));
   for(const folder of ["","nested"]){const source=join(live,folder,"node_modules"),target=join(overlay,folder,"node_modules");mkdirSync(join(source,".vite"),{recursive:true});symlinkSync(join(directory,"bin"),join(source,".bin"),"junction");mkdirSync(join(live,"packages",folder||"root"),{recursive:true});mkdirSync(target,{recursive:true});symlinkSync(join(source,".vite"),join(target,".vite"),"junction");symlinkSync(join(live,"packages",folder||"root"),join(source,"package"),"junction");mkdirSync(join(overlay,"packages",folder||"root"),{recursive:true});landBindDependenciesV1(live,overlay,undefined,folder);expect(existsSync(join(target,".vite"))).toBe(false);expect(existsSync(join(target,".bin"))).toBe(true);}
   requirePinnedWorkspaceBindingsV1(live,overlay);
-  const target=join(overlay,"nested","node_modules","package");rmSync(target);symlinkSync(join(live,"packages","nested"),target,"junction");expect(()=>requirePinnedWorkspaceBindingsV1(live,overlay)).toThrow("Workspace dependency escapes captured overlay");
+  const target=join(overlay,"nested","node_modules","package");rmSync(target);symlinkSync(join(live,"packages","nested"),target,"junction");expect(()=>requirePinnedWorkspaceBindingsV1(live,overlay)).toThrow("workspace-dependency-escapes-captured-overlay");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
@@ -103,6 +104,6 @@ test("generated Vite cache is private while package links remain pinned",()=>{
   mkdirSync(join(directory,"bin"));
   for(const folder of ["","nested"]){const source=join(live,folder,"node_modules"),target=join(overlay,folder,"node_modules");mkdirSync(join(source,".vite"),{recursive:true});symlinkSync(join(directory,"bin"),join(source,".bin"),"junction");mkdirSync(join(live,"packages",folder||"root"),{recursive:true});mkdirSync(target,{recursive:true});symlinkSync(join(source,".vite"),join(target,".vite"),"junction");symlinkSync(join(live,"packages",folder||"root"),join(source,"package"),"junction");mkdirSync(join(overlay,"packages",folder||"root"),{recursive:true});landBindDependenciesV1(live,overlay,undefined,folder);expect(existsSync(join(target,".vite"))).toBe(false);expect(existsSync(join(target,".bin"))).toBe(true);}
   requirePinnedWorkspaceBindingsV1(live,overlay);
-  const target=join(overlay,"nested","node_modules","package");rmSync(target);symlinkSync(join(live,"packages","nested"),target,"junction");expect(()=>requirePinnedWorkspaceBindingsV1(live,overlay)).toThrow("Workspace dependency escapes captured overlay");
+  const target=join(overlay,"nested","node_modules","package");rmSync(target);symlinkSync(join(live,"packages","nested"),target,"junction");expect(()=>requirePinnedWorkspaceBindingsV1(live,overlay)).toThrow("workspace-dependency-escapes-captured-overlay");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

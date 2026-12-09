@@ -7,6 +7,7 @@ import {fleetRanLineV1,fleetRouteV1,readFleetRunPolicyV1,typecheckViaFleetV1} fr
 import {refuseTypecheckV1,type TypecheckLanguageV1} from "../📖️texts/🟦️.ts";
 import {realpathSync} from "node:fs";
 import {spawn} from "node:child_process";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🩹️ Restores the compiler through the owner of `repo dependencies ensure` (one run per process, progress lines on stderr in the help language, cancellation ends its process tree). */
 async function ensureTypecheckCompilerV1(root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal=new AbortController().signal):Promise<void>{
@@ -33,7 +34,7 @@ export async function produceTypecheckInputsV1(root:string,environment:NodeJS.Pr
    child.once("close",status=>{if(failure)reject(failure);else accept(status);});
   });
   signal?.throwIfAborted();
-  if(status!==0)throw Error("repo run "+target+" ended with status "+String(status));
+  if(status!==0)throw refuseBuildV1("failed","typecheck.repo-run-ended-with-status",{target:String(target),String:String(status)});
   settled?.(target);
  }
 }

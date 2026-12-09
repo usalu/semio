@@ -59,18 +59,6 @@ test("Cargo registry input is consumed once even when readiness moves afterward"
  }finally{db.close();}
 });
 
-const variable=(file:ts.SourceFile,name:string):ts.VariableDeclaration=>{let found:ts.VariableDeclaration|undefined;const visit=(node:ts.Node):void=>{if(ts.isVariableDeclaration(node)&&ts.isIdentifier(node.name)&&node.name.text===name)found=node;ts.forEachChild(node,visit);};visit(file);if(!found)throw Error("missing "+name);return found;};
-
-/** 🔒️ A lock resolution (`cargo update`, `generate-lockfile`) runs its body under the registry and the shared compiler writer custody (image), so that body requests no Cargo build-directory custody (a lower-ranked lease); only the resolve command, which holds no writer around its body, takes it. */
-test("the lock resolution body of the Cargo launcher takes no build lease under the compiler writer, and only the resolve body does",()=>{
- const launcher=source("../../../🚪️launcher/🟦️.ts"),lock=calls(launcher,"withRepositoryCargoResolutionV1");
- expect(lock.length).toBe(1);
- expect(lock[0]!.arguments[1]!.getText()).toBe("resolution");
- expect(calls(variable(launcher,"resolution"),"acquireCargoBuildLeaseV1").length).toBe(0);
- expect(calls(variable(launcher,"resolved"),"acquireCargoBuildLeaseV1").length).toBe(1);
- expect(calls(variable(launcher,"resolved"),"resolution").length).toBe(1);
- expect(calls(fn(source("../../🟦️.ts"),"withRepositoryCargoResolutionOwnedV1"),"acquireCargoBuildLeaseV1").length).toBe(0);
-});
 
 /** 🪶️ A lock resolution takes the registry as a shared cohort reader only, offline or online, and enters the compiler writer after it and leaves it before. */
 test("the lock resolution holds the registry shared, never exclusive, around the compiler writer",async()=>{
@@ -150,4 +138,26 @@ test("admitted offline lock resolutions use the existing bounded publication wri
     await resolution({storage: {recheck: async () => {}}, control: {}}, {selections}, async () => { trace.push("resolution"); });
     expect(trace, row.name).toEqual([row.writer, "resolution", "registry released"]);
   }
+});
+
+/** 🌐️ Regression (`no matching package named parry3d`): only the network grant decides whether the registry may be fetched; the `--offline` of the child merely makes the registry ensure run before it, so a missing locked crate is fetched online instead of being refused. */
+test("the registry is ensured before an offline child and its network grant is the grant alone",async()=>{
+ const rows=[
+  {name:"offline child without grant",network:false,args:["test","--offline"],ensured:true},
+  {name:"frozen child without grant",network:false,args:["build","--frozen"],ensured:true},
+  {name:"online child without grant",network:false,args:["build"],ensured:false},
+  {name:"granted offline",network:true,args:["build"],ensured:true}
+ ];
+ for(const row of rows){
+  const trace:string[]=[],environments:unknown[]=[];
+  const ensure=loadProductFunctionsSyncV1(new URL("../../🟦️.ts",import.meta.url),["ensureRepositoryCargoLocksV1"],{
+   snapshotSourceV1:()=>false,
+   ensureRepositoryCargoLockV1:async(request:{environment:unknown;force:boolean})=>{trace.push("lock "+request.force);environments.push(request.environment);return"current";},
+   ensureRepositoryCargoRegistryV1:async(request:{environment:{CARGO_NET_OFFLINE:string}})=>{trace.push("registry offline="+request.environment.CARGO_NET_OFFLINE);return 0;},
+   profilePhaseV1:(_name:string,run:()=>Promise<unknown>)=>run()
+  }).ensureRepositoryCargoLocksV1 as (...values:unknown[])=>Promise<void>;
+  const environment={CARGO_HOME:"/home",CARGO_NET_OFFLINE:String(row.network)};
+  await ensure({workspace:"/w",control:{},args:row.args,network:{offline:row.network}},{requests:[{manifest:"/w/Cargo.toml",cwd:"/w",args:["fetch","--locked"]}],environment});
+  expect(trace,row.name).toEqual(["lock false",...row.ensured?["registry offline="+row.network]:[]]);
+ }
 });

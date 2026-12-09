@@ -3,12 +3,12 @@
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{spawnSync}from"node:child_process";
-import{mkdtempSync,rmSync}from"node:fs";
+import{mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{storeGateV1}from"../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{appendClaimEventV1,claimDirectoriesV1}from"../../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🟦️.ts";
-import{REPLICA_CLAIMS_POLICY_V1 as policy,createReplicaClaimNotifierV1,replicaClaimNoticeTextV1,replicaClaimNoticesV1,replicaLiveClaimsV1,type ReplicaClaimEventV1}from"../🟦️.ts";
+import{REPLICA_CLAIMS_POLICY_V1 as policy,createReplicaClaimNotifierV1,createReplicaLiveClaimsCacheV1,replicaLiveClaimsAsyncV1,replicaClaimNoticeTextV1,replicaClaimNoticesV1,replicaLiveClaimsV1,type ReplicaClaimEventV1}from"../🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
 
@@ -50,6 +50,7 @@ test("the notifier says one claimed event per path in both languages and reads t
   claim(store,"m2","H2","src/a.ts",NOW-1000,"00000001");claim(store,"m1","H1","own/",NOW-1000,"00000002");
   let clock=NOW;
   const notifier=createReplicaClaimNotifierV1({worktree:store,storeRoot:store,originId:"m1",now:()=>clock,say:event=>said.push(event)});
+  await notifier.prime();
   expect(notifier.note("published",["src/a.ts","src/b.ts"])).toBe(1);
   expect(said).toHaveLength(1);
   const first=said[0]!;
@@ -61,6 +62,8 @@ test("the notifier says one claimed event per path in both languages and reads t
   claim(store,"m2","H2","late.ts",NOW,"00000003");
   expect(notifier.note("published",["late.ts"])).toBe(0);
   clock+=policy.refreshMilliseconds;
+  notifier.note("published",[]);expect(notifier.note("published",["late.ts"])).toBe(0);
+  await notifier.prime();
   expect(notifier.note("published",["late.ts"])).toBe(1);
   expect(notifier.note("published",[])).toBe(0);
  }finally{rmSync(store,{recursive:true,force:true});}
@@ -74,8 +77,39 @@ test("a batch with more claimed paths than the cap names the cap and counts the 
   claim(store,"m2","H2","d/",NOW-1000,"00000001");
   const notifier=createReplicaClaimNotifierV1({worktree:store,storeRoot:store,originId:"m1",now:()=>NOW,say:event=>said.push(event)});
   const paths=Array.from({length:policy.maximumNotices+3},(_,index)=>`d/f${index}.ts`);
+  await notifier.prime();
   expect(notifier.note("published",paths)).toBe(paths.length);
   expect(said).toHaveLength(policy.maximumNotices+1);
   expect(said.at(-1)).toMatchObject({event:"claimed",reason:"more",count:3});
  }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("the asynchronous live claims equal the synchronous ones, skip hidden AppleDouble files and read each file once",async()=>{
+ const store=scratch();await storeGateV1.settle(store);
+ try{
+  claim(store,"m2","H2","src/a.ts",NOW-1000,"00000001");claim(store,"m1","H1","own/",NOW-1000,"00000002");
+  const directories=[join(store,"v1","origins","m1","claims"),join(store,"v1","origins","m2","claims")];
+  writeFileSync(join(directories[1]!,"._0000000000001-H2-00000009.json"),"\u0000garbage");
+  const known=new Map();
+  const asynchronous=await replicaLiveClaimsAsyncV1(directories,NOW,known);
+  expect(asynchronous).toEqual(replicaLiveClaimsV1(directories,NOW));
+  expect(known.size).toBe(2);
+  rmSync(join(directories[0]!),{recursive:true,force:true});
+  expect((await replicaLiveClaimsAsyncV1(directories,NOW,known)).map(row=>row.path)).toEqual(["src/a.ts"]);
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("a slow claims read never blocks the notifier, reads once per interval and the first batch sees none",async()=>{
+ let release:()=>void=()=>{},reads=0;
+ const gate=new Promise<void>(resolve=>{release=resolve;}),said:ReplicaClaimEventV1[]=[];let clock=NOW;
+ const cache=createReplicaLiveClaimsCacheV1({worktree:"w",storeRoot:"s",originId:"m1",now:()=>clock,read:async()=>{reads++;await gate;return[{origin:"m2",agent:"H2",path:"a.ts"}];}});
+ const started=performance.now();
+ cache.refresh();cache.refresh();
+ expect(performance.now()-started).toBeLessThan(50);
+ expect(cache.current()).toEqual([]);expect(reads).toBe(1);
+ release();await cache.settled();
+ expect(cache.current()).toHaveLength(1);
+ cache.refresh();expect(reads).toBe(1);
+ clock+=policy.refreshMilliseconds;cache.refresh();await cache.settled();expect(reads).toBe(2);
+ expect(said).toEqual([]);
 });

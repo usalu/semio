@@ -126,13 +126,14 @@ fn cold_decoder_prerequisites_are_all_or_nothing_at_their_quote(){
 #[test]
 fn settled_construction_admits_exactly_its_turn_quote_and_refuses_one_below_without_state_change(){
  let demand=semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:1,release_bytes:0,depth:1};
- let(quote,_)=semio_framework_job::original_construction_settled_turn_quote::<Box<u8>>(demand,1).unwrap();
+ let(settled,_)=semio_framework_job::original_construction_settled_quote::<Box<u8>>(demand,1).unwrap();let quote=RetainedCloneGrant{maximum_items:settled.items,maximum_copy_bytes:settled.copy_bytes,maximum_capacity_bytes:settled.capacity_bytes,maximum_release_bytes:settled.release_bytes,maximum_depth:settled.depth};
+ assert_eq!(OriginalJobFixtureCaller::refreshed(quote),semio_framework_job::original_construction_settled_turn_quote::<Box<u8>>(demand,1).unwrap().0);
  let(prerequisite,_)=semio_framework_job::original_decoder_prerequisite_quote().unwrap();
  let attempt=|turn_grant:RetainedCloneGrant|{
   let operation=Operation::new(OperationId(118),RevisionId(0),Generation(48),0);let mut caller=OriginalJobFixtureCaller::admit(operation.operation,operation.generation,grant(),clock,u64::MAX,10000);let mut decoder=OriginalJobDecodeOwner::empty();
   assert!(funded_prerequisites(&mut caller,&mut decoder,prerequisite,4).last().unwrap().0);
   let mut output:Option<Box<u8>>=None;let mut admission=Admission::default();
-  let(settled,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(turn_grant,&mut decoder,|cx|admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,warm_constructor)));
+  let(settled,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.refreshed_turn_with_decoder(turn_grant,&mut decoder,|cx|{admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,warm_constructor)}));
   let state=(output.is_some(),admission.terminal_is_empty());if !settled.as_ref().is_ok_and(|done|*done){assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0))}
   if settled.is_ok(){output.take();}teardown(&mut caller,&mut decoder);caller.retire(grant());(settled,state)
  };

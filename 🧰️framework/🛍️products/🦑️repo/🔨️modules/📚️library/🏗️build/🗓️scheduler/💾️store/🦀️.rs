@@ -6,7 +6,7 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
-pub(crate) fn directory(env: Environment<'_>) -> Option<PathBuf> {
+pub fn directory(env: Environment<'_>) -> Option<PathBuf> {
     let rule = store_protocol();
     if let Some(selected) = env(text(&rule["directoryEnvironment"])).filter(|value| !value.is_empty()) {
         return Some(selected.into());
@@ -36,17 +36,17 @@ fn read(path: &Path) -> Option<Vec<u8>> {
     (bytes.len() as u64 <= LIMIT).then_some(bytes)
 }
 
-fn read_checkpoint(path: &Path) -> Option<(u64, Value)> {
-    let bytes = read(path)?;
+fn read_checkpoint(path: &Path) -> Result<(u64, Value), &'static str> {
+    let bytes = read(path).ok_or("checkpointUnreadable")?;
     if bytes.is_empty() && !path.exists() {
-        return Some((0, json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"groupJob":{},"agents":{},"finished":[]})));
+        return Ok((0, json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"groupJob":{},"agents":{},"finished":[]})));
     }
-    let mut wire: Value = serde_json::from_slice(&bytes).ok()?;
-    let n = wire["n"].as_u64()?;
+    let mut wire: Value = serde_json::from_slice(&bytes).map_err(|_| "checkpointUnreadable")?;
+    let n = wire["n"].as_u64().ok_or("checkpointShape")?;
     let state = wire["state"].take();
     if state["version"] != 1 || state["seq"].as_u64().is_none() || state["virtualTime"].as_u64().is_none()
-        || !["jobs","ticketJob","keyJob","agents"].iter().all(|field| state[*field].is_object()) || !state["finished"].is_array() { return None; }
-    Some((n, state))
+        || !["jobs","ticketJob","keyJob","agents"].iter().all(|field| state[*field].is_object()) || !state["finished"].is_array() { return Err("checkpointShape"); }
+    Ok((n, state))
 }
 
 pub fn load(directory: &Path) -> Option<Value> {
@@ -62,12 +62,15 @@ pub(super) struct Journal {
     pub(super) separator: bool,
 }
 
-pub(super) fn load_journal(directory: &Path) -> Option<Journal> {
+pub(super) fn load_journal(directory: &Path) -> Option<Journal> { try_load_journal(directory).ok() }
+
+pub(super) fn try_load_journal(directory: &Path) -> Result<Journal, &'static str> {
     let checkpoint = directory.join(text(&store_protocol()["checkpoint"]));
     let journal = directory.join(text(&store_protocol()["journal"]));
-    for _ in 0..4 {
+    for attempt in 0..32u64 {
+        if attempt > 0 { std::thread::sleep(std::time::Duration::from_millis(attempt.min(8))); }
         let (sequence, mut state) = read_checkpoint(&checkpoint)?;
-        let events = read(&journal)?;
+        let events = read(&journal).ok_or("journalUnreadable")?;
         if read_checkpoint(&checkpoint)?.0 != sequence { continue; }
         let mut last = sequence;
         let mut previous: Option<u64> = None;
@@ -79,23 +82,23 @@ pub(super) fn load_journal(directory: &Path) -> Option<Journal> {
                 let row = match serde_json::from_slice::<Value>(line) {
                     Ok(row) => row,
                     Err(_) if !bytes.ends_with(b"\n") => break,
-                    Err(_) => return None,
+                    Err(_) => return Err("journalCorrupt"),
                 };
-                let n = row["n"].as_u64()?;
-                if n == 0 || n >= 1 << 53 || previous.is_some_and(|prev| prev.checked_add(1) != Some(n)) { return None; }
+                let n = row["n"].as_u64().ok_or("journalSequence")?;
+                if n == 0 || n >= 1 << 53 || previous.is_some_and(|prev| prev.checked_add(1) != Some(n)) { return Err("journalSequence"); }
                 previous = Some(n);
                 if n > sequence {
-                    if last.checked_add(1) != Some(n) { return None; }
-                    apply(policy(), &mut state, &row["e"])?;
+                    if last.checked_add(1) != Some(n) { return Err("journalSequence"); }
+                    apply(policy(), &mut state, &row["e"]).ok_or("eventRejected")?;
                     last = n;
                     rows += 1;
                 }
             }
             prefix += bytes.len();
         }
-        return Some(Journal { state, sequence: last, rows, prefix, torn: prefix < events.len(), separator: prefix > 0 && events[prefix - 1] != b'\n' });
+        return Ok(Journal { state, sequence: last, rows, prefix, torn: prefix < events.len(), separator: prefix > 0 && events[prefix - 1] != b'\n' });
     }
-    None
+    Err("journalUnsettled")
 }
 
 fn delete(value: &mut Value, key: &str) -> Option<()> {

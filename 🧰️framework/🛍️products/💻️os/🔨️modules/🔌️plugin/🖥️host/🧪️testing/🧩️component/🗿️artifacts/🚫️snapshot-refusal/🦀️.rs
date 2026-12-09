@@ -13,6 +13,9 @@ pub use mutations::Mutation;
 #[path = "🚪️io/🦀️.rs"]
 pub mod io;
 
+#[path = "📚️examples/🚫️refusal/🦀️.rs"]
+pub mod refusal_example;
+
 fn facet(role:&str,json_schema:&'static str)->semio_framework_schema_registry::FacetLeaves{
  let(rust,typescript,graphql,proto)=match role{
   "diff"=>(include_str!("🧬️schema/🔺️diff/🦀️.rs"),include_str!("🧬️schema/🔺️diff/🟦️.ts"),"",""),

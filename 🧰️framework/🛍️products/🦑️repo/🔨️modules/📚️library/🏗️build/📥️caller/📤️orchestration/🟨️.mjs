@@ -5,6 +5,7 @@ import {createHash} from "node:crypto";
 import {isAbsolute,resolve} from "node:path";
 import {conformsOwnerContractV1 as conforms} from "../../📤️arguments/🟨️.mjs";
 import {sameWorkspaceCheckoutV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 const origin=physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL),registryPath=new URL("../../🔌️backends/📋️registry/🔣️.json",origin),nativeCallers=JSON.parse(captureBoundedSourceRevisionV1(fileURLToPath(registryPath),65536,true).text).backends.filter(row=>row.nativeCaller).map(row=>({id:row.id,namespace:row.nativeCaller.namespace,url:new URL(row.nativeCaller.schema,new URL("../../🔌️backends/🟦️.ts",origin))}));
 const authorityPaths=[new URL(physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),new URL("./🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),new URL("../../🧬️schema/📥️caller.json",physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),registryPath,...nativeCallers.map(row=>row.url)],authorityCaptures=authorityPaths.map((path,index)=>captureBoundedSourceRevisionV1(fileURLToPath(path),index===0?8388608:65536,index!==0)),schema=JSON.parse(authorityCaptures[1].text),callerSchema=JSON.parse(authorityCaptures[2].text),nativeSchemas=new Map(nativeCallers.map((row,index)=>[row.id,{namespace:row.namespace,schema:JSON.parse(authorityCaptures[4+index].text)}])),authority=(captured=false)=>createHash("sha256").update(JSON.stringify(authorityPaths.map((path,index)=>(captured?authorityCaptures[index]:captureBoundedSourceRevisionV1(fileURLToPath(path),index===0?8388608:65536)).sha256))).digest("hex"),loadedAuthority=authority(true);
 /** 🔏️ Binds projected authority to the actual evaluated helper and closed contracts. */
@@ -50,4 +51,4 @@ export function projectBuildOrchestrationCapabilitiesV1(envelope,workspaceRoot,t
 }
 
 /** 🔏️ Compares the entire bounded declaration closure with its immutable portable graph. */
-export function requireBuildOrchestrationContextV1(projects,value){const actual=context(value),expected=buildOrchestrationContextV1(projects,actual.task);if(!expected||JSON.stringify(expected)!==JSON.stringify(actual))throw Error("Immutable neutral orchestration closure changed");return expected;}
+export function requireBuildOrchestrationContextV1(projects,value){const actual=context(value),expected=buildOrchestrationContextV1(projects,actual.task);if(!expected||JSON.stringify(expected)!==JSON.stringify(actual))throw refuseBuildV1("failed","caller.immutable-neutral-orchestration-closure-changed");return expected;}

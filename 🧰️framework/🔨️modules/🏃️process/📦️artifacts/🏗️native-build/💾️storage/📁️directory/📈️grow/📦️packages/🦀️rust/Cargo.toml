@@ -1,0 +1,26 @@
+[package]
+name = "semio-framework-native-directory-grow"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Raising the declared capacity of a directory partition: decision, crash-safe anchor and receipt replacement, recovery and the pass over the partitions."
+workspace = "../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-directory-grow"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../../../../../🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-native-image-grow = { path = "../../../../🍎️image/📈️grow/📦️packages/🦀️rust" }
+semio-framework-repo-cache-elastic = { path = "../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/📦️packages/🦀️rust" }
+
+[[test]]
+name = "oracle"
+path = "../../🧪️tests/🦀️.rs"

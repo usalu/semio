@@ -1,0 +1,283 @@
+{
+ "version": 1,
+ "decisions": [
+  {
+   "name": "authored ingress script without a grant",
+   "program": "/work/{ingress}",
+   "rest": [
+    "-vV"
+   ],
+   "granted": false,
+   "refused": true
+  },
+  {
+   "name": "authored ingress script even with a grant",
+   "program": "/work/{ingress}",
+   "rest": [
+    "-vV"
+   ],
+   "granted": true,
+   "refused": true
+  },
+  {
+   "name": "authored ingress script on Windows paths",
+   "program": "C:\\work\\{ingress}",
+   "rest": [
+    "-vV"
+   ],
+   "granted": false,
+   "refused": true
+  },
+  {
+   "name": "bare rustc without a grant",
+   "program": "rustc",
+   "rest": [
+    "-vV"
+   ],
+   "granted": false,
+   "refused": true
+  },
+  {
+   "name": "absolute rustc without a grant",
+   "program": "/home/a/.rustup/bin/rustc",
+   "rest": [
+    "--crate-name",
+    "x"
+   ],
+   "granted": false,
+   "refused": true
+  },
+  {
+   "name": "rustc.exe without a grant",
+   "program": "C:\\tools\\rustc.exe",
+   "rest": [
+    "-vV"
+   ],
+   "granted": false,
+   "refused": true
+  },
+  {
+   "name": "clippy-driver without a grant",
+   "program": "clippy-driver",
+   "rest": [
+    "--crate-name",
+    "x"
+   ],
+   "granted": false,
+   "refused": true
+  },
+  {
+   "name": "rustc with the grant of repo cargo",
+   "program": "rustc",
+   "rest": [
+    "-vV"
+   ],
+   "granted": true,
+   "refused": false
+  },
+  {
+   "name": "clippy-driver with the grant",
+   "program": "clippy-driver",
+   "rest": [],
+   "granted": true,
+   "refused": false
+  },
+  {
+   "name": "an ordinary repo verb",
+   "program": "cargo",
+   "rest": [
+    "--store=shared"
+   ],
+   "granted": false,
+   "refused": false
+  },
+  {
+   "name": "a script named like a compiler prefix",
+   "program": "rustc-wrapper-notes.md",
+   "rest": [],
+   "granted": false,
+   "refused": false
+  },
+  {
+   "name": "a project target",
+   "program": "semio-x:build",
+   "rest": [],
+   "granted": false,
+   "refused": false
+  }
+ ],
+ "commands": [
+  {
+   "name": "plain check",
+   "windows": false,
+   "parent": [
+    "cargo",
+    "check",
+    "-p",
+    "semio-framework-io-ordered-json"
+   ],
+   "command": "repo cargo --store=shared --configuration=prototype -- check -p semio-framework-io-ordered-json"
+  },
+  {
+   "name": "absolute cargo path",
+   "windows": false,
+   "parent": [
+    "/home/a/.rustup/toolchains/n/bin/cargo",
+    "build",
+    "-j2",
+    "-p",
+    "semio-framework-repo-cli",
+    "--bin",
+    "repo"
+   ],
+   "command": "repo cargo --store=shared --configuration=prototype -- build -j2 -p semio-framework-repo-cli --bin repo"
+  },
+  {
+   "name": "toolchain selector dropped",
+   "windows": false,
+   "parent": [
+    "cargo",
+    "+nightly",
+    "test",
+    "--workspace"
+   ],
+   "command": "repo cargo --store=shared --configuration=prototype -- test --workspace"
+  },
+  {
+   "name": "spaces and quotes (posix)",
+   "windows": false,
+   "parent": [
+    "cargo",
+    "test",
+    "--",
+    "it's a name"
+   ],
+   "command": "repo cargo --store=shared --configuration=prototype -- test -- 'it'\\''s a name'"
+  },
+  {
+   "name": "spaces and quotes (windows)",
+   "windows": true,
+   "parent": [
+    "C:\\Users\\a\\.cargo\\bin\\cargo.exe",
+    "test",
+    "--",
+    "a \"b\""
+   ],
+   "command": "repo cargo --store=shared --configuration=prototype -- test -- \"a \\\"b\\\"\""
+  },
+  {
+   "name": "parent unreadable",
+   "windows": false,
+   "parent": null,
+   "command": "repo cargo --store=shared --configuration=prototype -- <cargo arguments>"
+  },
+  {
+   "name": "parent is not cargo",
+   "windows": false,
+   "parent": [
+    "rust-analyzer"
+   ],
+   "command": "repo cargo --store=shared --configuration=prototype -- <cargo arguments>"
+  },
+  {
+   "name": "cargo without arguments",
+   "windows": false,
+   "parent": [
+    "cargo"
+   ],
+   "command": "repo cargo --store=shared --configuration=prototype -- <cargo arguments>"
+  }
+ ],
+ "message": {
+  "parent": [
+   "cargo",
+   "check",
+   "-p",
+   "semio-framework-io-ordered-json"
+  ],
+  "contains": [
+   "error: Original compiler ingress requires the repository launcher and authentic enforcing store.",
+   "Run it through the launcher instead: repo cargo --store=shared --configuration=prototype -- check -p semio-framework-io-ordered-json",
+   "Fehler: Der Originalcompiler-Zugang erfordert den Repository-Starter und einen echten erzwingenden Speicher.",
+   "Stattdessen über den Starter ausführen: repo cargo --store=shared --configuration=prototype -- check -p semio-framework-io-ordered-json"
+  ]
+ },
+ "quotes": [
+  {
+   "argument": "check",
+   "windows": false,
+   "quoted": "check"
+  },
+  {
+   "argument": "--features=a,b",
+   "windows": false,
+   "quoted": "--features=a,b"
+  },
+  {
+   "argument": "",
+   "windows": false,
+   "quoted": "''"
+  },
+  {
+   "argument": "a b",
+   "windows": false,
+   "quoted": "'a b'"
+  },
+  {
+   "argument": "it's",
+   "windows": false,
+   "quoted": "'it'\\''s'"
+  },
+  {
+   "argument": "$HOME;x",
+   "windows": false,
+   "quoted": "'$HOME;x'"
+  },
+  {
+   "argument": "a b",
+   "windows": true,
+   "quoted": "\"a b\""
+  }
+ ],
+ "procargs": [
+  {
+   "name": "two arguments",
+   "count": 3,
+   "body": "/bin/cargo\\0\\0\\0cargo\\0check\\0-p\\0PATH=/x\\0",
+   "argv": [
+    "cargo",
+    "check",
+    "-p"
+   ]
+  },
+  {
+   "name": "count larger than the buffer",
+   "count": 5,
+   "body": "/bin/cargo\\0\\0cargo\\0check\\0",
+   "argv": null
+  },
+  {
+   "name": "no argc room",
+   "count": 1,
+   "body": "",
+   "argv": null
+  }
+ ],
+ "cmdline": [
+  {
+   "name": "trailing NUL",
+   "body": "cargo\\0check\\0-p\\0x\\0",
+   "argv": [
+    "cargo",
+    "check",
+    "-p",
+    "x"
+   ]
+  },
+  {
+   "name": "empty",
+   "body": "",
+   "argv": null
+  }
+ ]
+}

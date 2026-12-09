@@ -1,0 +1,3 @@
+[["shell-core-state","const key = operationSettleKeyV1(completion.instanceId, completion.operation);","const key = operationSettleKeyV1(completion.instanceId, completion.operation); console.log('[ws] settle', String(completion.operation), JSON.stringify(completion.fault ?? null, (k, v) => typeof v === 'bigint' ? String(v) : v)?.slice(0, 200));"],
+["shell-core-state","const key = operationSettleKeyV1(instanceId, operation);","const key = operationSettleKeyV1(instanceId, operation); console.log('[ws] await', String(operation));"],
+["shell-core-state","operationSettlersRef.current.delete(key);\n        resolve(null);","console.log('[ws] WATCHDOG', String(operation)); operationSettlersRef.current.delete(key);\n        resolve(null);"]]

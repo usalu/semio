@@ -5,6 +5,9 @@ use semio_framework_test_fixtures::fixture_text;
 #[allow(unused_imports)] use semio_framework_value_derive::{FromValue, ToValue};
 #[allow(unused_imports)] use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::*;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::transient::LayoutWindowTransient;
+use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::preview::config::*;
+#[allow(unused_imports)] use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::config_record::*;
+use semio_plugin::WindowConfigOwner as _;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::transient::LayoutWindowTransientMutation;
 use protocol::{ColdMutation, Mutation, MutationDiff, OpBinary, OpText};
 
@@ -17,6 +20,16 @@ fn block_on_layout_windows<F: std::future::Future>(future: F) -> F::Output {
             std::task::Poll::Ready(output) => return output,
             std::task::Poll::Pending => std::thread::yield_now(),
         }
+    }
+}
+
+/// 🔢️ The JSON tree with every number read as a float, so `12` and `12.0` agree.
+fn numeric_tree(value: &serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Number(number) => serde_json::json!(number.as_f64()),
+        serde_json::Value::Array(items) => items.iter().map(numeric_tree).collect(),
+        serde_json::Value::Object(entries) => entries.iter().map(|(key, entry)| (key.clone(), numeric_tree(entry))).collect(),
+        other => other.clone(),
     }
 }
 
@@ -33,7 +46,7 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
             use semio_plugin::{artifact_app_laws, ActionMeta, App, EditorApp, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance, WindowConfigOwner};
 
             async fn dispatch(app: &mut VcsArtifactApp<EditorApp<LayoutPlayApp>>, command: LayoutCommand, view: &ViewModel, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(usize, usize), String> {
-                let meta = ActionMeta { instance_id: 81, view_state: Some(view.clone()), ..artifact_app_laws::meta("layout-window-ownership") };
+                let meta = ActionMeta { instance_id: 81, view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
                 semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))?;
                 let receipt = artifact_app_laws::settle_registered_typed_operation(app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))?;
                 Ok((
@@ -99,16 +112,22 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
                 }
                 let mut reopened = Box::new(artifact_app_laws::new_app_with_registry::<EditorApp<LayoutPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
                 reopened.bind_instance_id(82).await;
-                for pack in packs { reopened.load_window_config_pack(pack).await.map_err(|error| format!("{error:?}"))?; }
-                let reopened_left = scene(&mut reopened, &left, scope.cx()).await?;
-                let reopened_right = scene(&mut reopened, &right, scope.cx()).await?;
+                let restored: Result<_, String> = async {
+                    for pack in packs { semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await.map_err(|error| format!("{error:?}"))?; }
+                    let reopened_left = scene(&mut reopened, &left, scope.cx()).await?;
+                    let reopened_right = scene(&mut reopened, &right, scope.cx()).await?;
+                    Ok((reopened_left, reopened_right))
+                }.await;
                 artifact_app_laws::close_registered_fixture_app(&mut *reopened, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).map_err(|error| format!("{error:?}"))?;
+                let (reopened_left, reopened_right) = restored?;
                 if reopened_left.camera_x != left_scene.camera_x || reopened_right.camera_x != right_scene.camera_x { return Err("Layout config changed during restore".into()); }
                 let stale = ViewModel { window_id: Some("lost-layout".into()), window_instances: view.window_instances.clone(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-                if addressed(&stale, LayoutWindowConfig::default()).is_ok() { return Err("Layout accepted stale window identity".into()); }
+                if addressed_set(&stale, LayoutWindowSet::default()).is_ok() { return Err("Layout accepted stale window identity".into()); }
                 let wrong = view.for_window_instance("layout-preview").unwrap();
-                let mutation = addressed(&wrong, LayoutWindowConfig::default()).map_err(|error| format!("{error:?}"))?;
+                let mutation = addressed_set(&wrong, LayoutWindowSet::page_camera("page-1", LayoutCamera::default())).map_err(|error| format!("{error:?}"))?;
                 if mutation.window_id() != "layout-preview" { return Err("Layout preview config lost exact identity".into()); }
+                if mutation.window_kind_id() != LayoutPreviewWindowConfigOwner::WINDOW_KIND_ID { return Err("Layout preview write left the preview owner".into()); }
+                if addressed_set(&wrong, LayoutWindowSet { show_guides: Some(false), ..LayoutWindowSet::default() }).is_ok() { return Err("Layout preview accepted a Blueprint chrome option".into()); }
                 Ok(())
             }.await;
             if let Err(error) = &outcome { eprintln!("[TRACE] Layout exact-window runtime failure before close: {error}"); }
@@ -126,8 +145,25 @@ fn layout_window_ownership_mutations_match_neutral_fixture_and_codecs() {
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../🎭️modes/✏️edit/🪟️windows/📐️blueprint/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json")).unwrap();
     let base_config: LayoutWindowConfig = semio_framework_pack_json::from_json_str(&fixture["baseConfig"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let base_transient: LayoutWindowTransient = semio_framework_pack_json::from_json_str(&fixture["baseTransient"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let base_preview: LayoutPreviewWindowConfig = semio_framework_pack_json::from_json_str(&fixture["basePreviewConfig"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut states = std::collections::BTreeMap::<String, serde_json::Value>::new();
     for row in fixture["configMutations"].as_array().unwrap() {
+        let window = row["windowId"].as_str().unwrap().to_string();
+        if row["windowKindId"] == LayoutPreviewWindowConfigOwner::WINDOW_KIND_ID {
+            let mutation: LayoutPreviewWindowConfigMutation = semio_framework_pack_json::from_json_str(&row["mutation"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            let before: LayoutPreviewWindowConfig = states.get(&window).map_or(base_preview.clone(), |value| semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+            let after = protocol::apply_diff_cold(mutation.diff(&before).diff(), &before).unwrap();
+            let restored = mutation.inverse(&before).expect("valid retained mutation inverse fixture").into_iter().fold(after.clone(), |state, inverse| protocol::apply_diff_cold(inverse.diff(&state).diff(), &state).unwrap());
+            assert_eq!(restored, before);
+            assert_eq!(LayoutPreviewWindowConfigMutation::parse_op(&mutation.print_op()).unwrap(), mutation);
+            assert_eq!(LayoutPreviewWindowConfigMutation::decode_op(&mutation.encode_op().unwrap()).unwrap(), mutation);
+            states.insert(window, serde_json::from_str(&semio_framework_pack_json::to_json_string(&after)).unwrap());
+            continue;
+        }
         let mutation: LayoutWindowConfigMutation = semio_framework_pack_json::from_json_str(&row["mutation"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let before: LayoutWindowConfig = states.get(&window).map_or(base_config.clone(), |value| semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+        let after_state = protocol::apply_diff_cold(mutation.diff(&before).diff(), &before).unwrap();
+        states.insert(window, serde_json::from_str(&semio_framework_pack_json::to_json_string(&after_state)).unwrap());
         let after = protocol::apply_diff_cold(mutation.diff(&base_config).diff(), &base_config).unwrap();
         let restored = mutation.inverse(&base_config).expect("valid retained mutation inverse fixture").into_iter().fold(after, |state, inverse| protocol::apply_diff_cold(inverse.diff(&state).diff(), &state).unwrap());
         assert_eq!(restored, base_config);
@@ -145,9 +181,19 @@ fn layout_window_ownership_mutations_match_neutral_fixture_and_codecs() {
         let received = receive_to_completion::<LayoutWindowConfigMutation>(
             &binary,
             (0, binary.len()),
-            ReceivingStock { stock, quantum: semio_framework_value::RetainedCloneGrant { maximum_items: 1, ..stock }, fuel: 1024 },
+            ReceivingStock { stock, quantum: semio_framework_value::RetainedCloneGrant { maximum_items: 1, ..stock }, fuel: 1 << 20 },
         );
-        assert_eq!(received.expect("original Layout window config Pack receiving"), mutation);
+        assert_eq!(received.unwrap_or_else(|error| panic!("original Layout window config Pack receiving {} ({} bytes): {error:?}", mutation.print_op(), binary.len())), mutation);
+    }
+    for (window, expected) in fixture["expectedConfigs"].as_object().unwrap() {
+        assert_eq!(numeric_tree(&states[window]), numeric_tree(expected), "{window}");
+    }
+    for row in fixture["absorb"].as_array().unwrap() {
+        let mut first: LayoutWindowConfigPatch = semio_framework_pack_json::from_json_str(&row["first"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let second: LayoutWindowConfigPatch = semio_framework_pack_json::from_json_str(&row["second"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let absorbed: LayoutWindowConfigPatch = semio_framework_pack_json::from_json_str(&row["absorbed"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        first.absorb(second);
+        assert_eq!(first, absorbed);
     }
     for row in fixture["transientMutations"].as_array().unwrap() {
         let mutation: LayoutWindowTransientMutation = semio_framework_pack_json::from_json_str(&row["mutation"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();

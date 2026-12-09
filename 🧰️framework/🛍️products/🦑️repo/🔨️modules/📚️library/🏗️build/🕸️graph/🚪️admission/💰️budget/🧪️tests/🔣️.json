@@ -1,5 +1,6 @@
 {
   "texts": {"en": "Fixture of declared owners, scopes, budgets and source rows closed under the schema.", "de": "Fixture deklarierter Owner, Hüllen, Budgets und Quellzeilen, unter dem Schema geschlossen."},
+  "bimReactBudget": {"project":"@semio-tech/framework-os-dev","target":"activate-bim-react-prototype","observedAtRefusal":1143,"limit":1450,"otherTarget":"activate-bim-react-unconfigured"},
   "cadPrototypeBudget": {"project":"@semio-tech/framework-os-dev","target":"dev-cad-react-prototype","observedAtRefusal":1109,"limit":1450,"otherTarget":"dev-cad-react-unconfigured"},
   "measuredStdioBudget": {"project":"semio-hub-stdio-component","target":"component","measured":1351,"limit":1450,"otherTarget":"prototype"},
   "reactBudget": {"project":"@semio-tech/framework-os-dev","target":"activate-layout-react-prototype","observedAtRefusal":1010,"limit":1200,"otherTarget":"activate-layout-react-release"},

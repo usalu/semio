@@ -1,6 +1,6 @@
 //! 📊️ Opens the configured transport only when the checkout can have execution observations.
 
-use super::{entrypoint::build_operation_index, owned_child, script_runtime, version};
+use super::{owned_child, script_runtime, version::{self, build_operation_index}};
 use semio_framework_repo_profile as profile;
 use semio_framework_repo_remote_execution_status as status;
 use std::{io::{self, Write}, path::Path, process::Command, time::{Duration, Instant}};
@@ -91,10 +91,10 @@ fn transport<'a>(root: &Path, relative: &str, args: impl Iterator<Item = &'a str
     {
         return None;
     }
-    let registry = script_runtime::native_registry(root)?;
-    if !script_runtime::runtime_environment_supported(&registry["cache"]) { return None; }
+    let registry = version::native_registry(root)?;
+    if !version::runtime_environment_supported(&registry["cache"]) { return None; }
     let launch = &registry["runtimes"]["bun"]["launch"];
-    let language: Vec<_> = language.map(|item| format!("--lang={item}")).into_iter().collect();
+    let language: Vec<_> = language.map(|item| format!("--language={item}")).into_iter().collect();
     let executable = script_runtime::runtime_executable(root, &registry, "bun", &language, env, completed)?;
     let launcher = std::env::current_exe().ok()?;
     let mut command = Command::new(&executable);

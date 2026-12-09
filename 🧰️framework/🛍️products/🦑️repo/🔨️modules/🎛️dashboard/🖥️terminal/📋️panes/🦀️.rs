@@ -12,29 +12,30 @@ use semio_ui_tui_widgets::widget::WidgetState;
 
 /// 🎬️ What activating a row does.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum RowAction { None, Files, NewTask, Settings, Help, Refresh, CancelDiscovery, Session(String), AgentJob(String), OpenReady(String), CancelOpenReady, Language, Appearance, Terminology, Renderer, Layout, SaveScope, Diagnostics, Diagnostic(usize), EditKeymap, EditPrefix, Editor(dashboard_keymap_editor::Action), CancelPreference, Back, FleetOrigin(String) }
+pub enum RowAction { None, Files, NewTask, Settings, Help, Refresh, CancelDiscovery, Session(String), AgentJob(String), OpenReady(String), CancelOpenReady, Language, Appearance, Terminology, Renderer, Layout, SaveScope, Diagnostics, Diagnostic(usize), EditKeymap, EditPrefix, Editor(dashboard_keymap_editor::Action), CancelPreference, Back, FleetOrigin(String), Ticket(String), Goal(String), Claim(String, String), Conflict(usize), AgentSession(String) }
 
 /// 🪧️ The rows of one list window and where the selection and the visible slice are.
 #[derive(Default)]
 pub struct Pane {
-    pub(super) filter: Filter,
+    pub filter: Filter,
     pub rows: Vec<(String, RowAction)>,
     pub selected: usize,
     pub offset: usize,
     pub page: usize,
-    pub(super) follow_session_end: bool,
+    pub follow_session_end: bool,
     fleet_projection: Option<super::fleet::FleetProjection>,
+    plane_projection: Option<super::plane::PlaneProjection>,
     tasks_projection: Option<TasksProjection>,
     session_search: Option<SessionSearch>,
 }
 
-struct SessionSearch {
+pub struct SessionSearch {
     key: (u64, ui_locale::Locale, u16),
     fields: Vec<String>,
 }
 
 #[derive(PartialEq, Eq)]
-struct TasksProjection {
+pub struct TasksProjection {
     sessions: u64,
     agent_jobs: u64,
     agent_jobs_current: bool,
@@ -47,22 +48,27 @@ struct TasksProjection {
 }
 
 #[derive(Default)]
-pub(super) struct Filter { query: String, original: Option<String>, terms: Vec<String> }
+pub struct Filter { query: String, original: Option<String>, terms: Vec<String> }
 
 impl Filter {
-    pub(super) fn editing(&self) -> bool { self.original.is_some() }
-    fn set(&mut self, query: String) {
+    pub fn editing(&self) -> bool { self.original.is_some() }
+    pub fn set(&mut self, query: String) {
         self.terms = query.split_whitespace().map(str::to_lowercase).collect();
         self.query = query;
     }
-    pub(super) fn active(&self) -> bool { !self.terms.is_empty() }
-    pub(super) fn matches(&self, fields: &[&str]) -> bool { self.matches_with(fields, |_| None) }
+    pub fn active(&self) -> bool { !self.terms.is_empty() }
+    pub fn matches(&self, fields: &[&str]) -> bool { self.matches_with(fields, |_| None) }
 
     fn matches_with(&self, fields: &[&str], select: impl Fn(&str) -> Option<bool>) -> bool {
         if !self.active() { return true; }
         let fields = fields.iter().map(|value| value.to_lowercase()).collect::<Vec<_>>();
         self.terms.iter().all(|term| select(term).unwrap_or_else(|| fields.iter().any(|field| field.contains(term))))
     }
+}
+
+impl super::fleet::RowFilter for Filter {
+    fn active(&self) -> bool { Filter::active(self) }
+    fn matches(&self, fields: &[&str]) -> bool { Filter::matches(self, fields) }
 }
 
 impl Pane {
@@ -78,7 +84,7 @@ impl Pane {
         self.reveal();
     }
 
-    pub(super) fn select_last(&mut self, follow_session_end: bool) {
+    pub fn select_last(&mut self, follow_session_end: bool) {
         self.selected = self.rows.len().saturating_sub(1);
         self.follow_session_end = follow_session_end;
         self.reveal();
@@ -87,7 +93,7 @@ impl Pane {
     pub fn current(&self) -> Option<&RowAction> { self.rows.get(self.selected).map(|(_, action)| action) }
 
     fn first_result(&self) -> Option<usize> {
-        self.rows.iter().position(|(_, action)| matches!(action, RowAction::Session(_) | RowAction::AgentJob(_) | RowAction::FleetOrigin(_)))
+        self.rows.iter().position(|(_, action)| matches!(action, RowAction::Session(_) | RowAction::AgentJob(_) | RowAction::FleetOrigin(_) | RowAction::Ticket(_) | RowAction::Goal(_) | RowAction::Claim(..) | RowAction::AgentSession(_)))
     }
 }
 
@@ -141,11 +147,11 @@ impl Dashboard {
         self.refresh_pane(tui,index);true
     }
 
-    pub(super) fn can_filter_rows(&self, index: usize) -> bool {
-        match self.windows.get(index).map(|window| &window.body) { Some(Body::Overview) => true, Some(Body::Fleet(view)) => view.drill.is_none(), _ => false }
+    pub fn can_filter_rows(&self, index: usize) -> bool {
+        match self.windows.get(index).map(|window| &window.body) { Some(Body::Overview) => true, Some(Body::Fleet(view)) => view.drill.is_none(), Some(Body::Tickets(view)) => view.detail.is_none(), Some(Body::Goals(_) | Body::Claims(_) | Body::Agents) => true, _ => false }
     }
 
-    pub(super) fn edit_filter(&mut self, tui: &mut Tui, index: usize) {
+    pub fn edit_filter(&mut self, tui: &mut Tui, index: usize) {
         if !self.can_filter_rows(index) { return; }
         let window = &mut self.windows[index];
         if window.pane.filter.editing() { return; }
@@ -155,7 +161,7 @@ impl Dashboard {
         tui.set_focus(self.windows[index].input);
     }
 
-    pub(super) fn close_filter(&mut self, tui: &mut Tui, index: usize, cancel: bool) -> bool {
+    pub fn close_filter(&mut self, tui: &mut Tui, index: usize, cancel: bool) -> bool {
         let window = &mut self.windows[index];
         let filter = &mut window.pane.filter;
         if let Some(original) = filter.original.take() {
@@ -168,7 +174,7 @@ impl Dashboard {
         true
     }
 
-    pub(super) fn change_filter(&mut self, tui: &mut Tui, index: usize, mut value: String) {
+    pub fn change_filter(&mut self, tui: &mut Tui, index: usize, mut value: String) {
         const MAX_BYTES: usize = 256;
         if value.len() > MAX_BYTES { value.truncate(semio_ui_tui_core::text::boundary_at_or_before(&value, MAX_BYTES)); }
         self.windows[index].pane.follow_session_end = false;
@@ -238,6 +244,7 @@ impl Dashboard {
             }
             Body::Help => self.help_rows(),
             Body::Fleet(_) => self.fleet_rows(index, width),
+            Body::Tickets(_) | Body::Goals(_) | Body::Claims(_) | Body::Agents => self.plane_rows(index, width),
             Body::KeymapEditor(editor)=>editor.rows(text).into_iter().map(|(label,action)|(label,RowAction::Editor(action))).collect(),
             Body::Diagnostics=>{
                 let mut rows=vec![(text.diagnostics_hint.as_str().into(),RowAction::None)];
@@ -258,6 +265,7 @@ impl Dashboard {
 
     /// ⏱️ Repaints visible live task ages without waking hidden or finished views.
     pub fn tick_task_elapsed(&self, tui: &Tui) -> bool {
+        if self.plane.any_loading() { return true; }
         self.windows.iter().any(|window| {
             let area = tui.scene.rect(window.list);
             matches!(window.body, Body::Overview) && area.width > 0 && area.height > 0 &&
@@ -319,14 +327,14 @@ impl Dashboard {
     pub fn refresh_panes(&mut self, tui: &mut Tui) { for index in 0..self.windows.len() { self.refresh_pane(tui, index); } }
 
     pub fn refresh_pane(&mut self, tui: &mut Tui, index: usize) {
-        if !matches!(self.windows[index].body, Body::Overview | Body::Settings | Body::Help | Body::Diagnostics | Body::KeymapEditor(_) | Body::Fleet(_)) { return; }
+        if !matches!(self.windows[index].body, Body::Overview | Body::Settings | Body::Help | Body::Diagnostics | Body::KeymapEditor(_) | Body::Fleet(_) | Body::Tickets(_) | Body::Goals(_) | Body::Claims(_) | Body::Agents) { return; }
         let text = self.text();
         let filterable = self.can_filter_rows(index);
         let window = &self.windows[index];
         if let Some(input) = window.input {
             let filter = &window.pane.filter;
             let visible = filterable && (filter.active() || filter.editing());
-            let placeholder = (if matches!(window.body, Body::Overview) { text.filter_tasks } else { text.filter_fleet }).as_str();
+            let placeholder = (match window.body { Body::Overview => text.filter_tasks, Body::Tickets(_) => text.filter_tickets, Body::Goals(_) => text.filter_goals, Body::Claims(_) => text.filter_claims, Body::Agents => text.filter_agents, _ => text.filter_fleet }).as_str();
             if tui.scene.node(input).visible != visible { tui.scene.node_mut(input).set_visible(visible); }
             if matches!(&tui.scene.node(input).content, semio_ui_tui_frame::scene::NodeContent::Widget(WidgetState::Input(state)) if state.value != filter.query || state.placeholder != placeholder) {
                 if let Some(WidgetState::Input(state)) = tui.scene.node_mut(input).widget() {
@@ -348,7 +356,9 @@ impl Dashboard {
             width: area.width,
             query: window.pane.filter.query.clone(),
         });
+        let plane_projection = self.plane_projection(index, &window.pane.filter.query, area.width);
         let changed = match (&fleet_projection, &tasks_projection) {
+            _ if plane_projection.is_some() => window.pane.plane_projection != plane_projection,
             (Some(projection), _) => window.pane.fleet_projection.as_ref() != Some(projection),
             (_, Some(projection)) => window.pane.tasks_projection.as_ref() != Some(projection),
             _ => true,
@@ -381,6 +391,7 @@ impl Dashboard {
             let keep = window.pane.current().cloned();
             window.pane.rows = rows;
             window.pane.fleet_projection = fleet_projection;
+            window.pane.plane_projection = plane_projection;
             window.pane.tasks_projection = tasks_projection;
             let restored = keep.filter(|action| *action != RowAction::None).and_then(|action| window.pane.rows.iter().position(|(_, candidate)| *candidate == action));
             let origin = if let Body::Fleet(view) = &mut window.body {
@@ -414,6 +425,7 @@ impl Dashboard {
                     } else { text.clone() };
                     (item, session.map(Self::status_of), false)
                 }
+                RowAction::Ticket(_) | RowAction::Goal(_) | RowAction::Conflict(_) | RowAction::AgentSession(_) => (text.clone(), self.plane_status(action), false),
                 _ => (text.clone(), None, false),
             };
             items.push(item);
@@ -437,36 +449,6 @@ impl Dashboard {
         }
     }
 
-    /// 👆️ Performs what the selected row of a list window stands for.
-    pub fn activate_row(&mut self, tui: &mut Tui, index: usize) {
-        let Some(action) = self.windows[index].pane.current().cloned() else { return };
-        match action {
-            RowAction::Diagnostics=>self.set_body(tui,index,Kind::Diagnostics,None),
-            RowAction::FleetOrigin(_)=>{self.fleet_input(tui,index,&super::launcher::Input::Activate);}
-            RowAction::Diagnostic(event)=>if let Some(failure)=self.diagnostics.get(event){self.effects.push(super::windows::Effect::Copy(failure.display(self.text())));},
-            RowAction::EditKeymap|RowAction::EditPrefix=>{self.set_body(tui,index,Kind::KeymapEditor,None);if action==RowAction::EditPrefix{if let Body::KeymapEditor(editor)=&mut self.windows[index].body{editor.begin(dashboard_keymap_editor::Target::Prefix);}}}
-            RowAction::Editor(action)=>self.editor_action(tui,index,action),
-            RowAction::CancelPreference=>{if let Some(job)=&self.saving_preferences{job.cancel.store(true,std::sync::atomic::Ordering::Release);}self.notice=Some(self.text().prefs_cancel_requested.as_str().into());}
-            RowAction::None => {}
-            RowAction::Files => self.open_files(tui),
-            RowAction::NewTask => self.set_body(tui, index, Kind::Launcher, None),
-            RowAction::Settings => self.set_body(tui, index, Kind::Settings, None),
-            RowAction::Help => self.set_body(tui, index, Kind::Help, None),
-            RowAction::Back => self.set_body(tui, index, Kind::Overview, None),
-            RowAction::Refresh => self.refresh_inventory(),
-            RowAction::CancelDiscovery => self.cancel_inventory(),
-            RowAction::Session(id) => self.reveal_session(tui, &id),
-            RowAction::AgentJob(_) => self.notice = Some(self.text().agent_job_owner_controls.as_str().into()),
-            RowAction::OpenReady(id) => self.request_open_ready(&id),
-            RowAction::CancelOpenReady => self.cancel_open_ready(),
-            RowAction::Language => self.queue_preference(Change { language: Some(if self.preferences.language.as_deref() == Some("en") { "de" } else { "en" }.into()), ..Default::default() }),
-            RowAction::Appearance => self.queue_preference(Change { appearance: Some(if self.light { "dark" } else { "light" }.into()), ..Default::default() }),
-            RowAction::Terminology => self.queue_preference(Change { terminology: Some(if self.preferences.terminology == "native" { "reuse" } else { "native" }.into()), ..Default::default() }),
-            RowAction::Renderer => self.queue_preference(Change { renderer: Some(match self.preferences.renderer.as_str() { "react" => "wgpu-wasm", "wgpu-wasm" => "wgpu-native", _ => "react" }.into()), ..Default::default() }),
-            RowAction::Layout => self.queue_preference(Change { layout: Some(match self.preferences.layout.as_str() { "tabs" => "columns", "columns" => "rows", _ => "tabs" }.into()), ..Default::default() }),
-            RowAction::SaveScope => { self.shared_preferences = !self.shared_preferences; self.refresh_pane(tui, index); }
-        }
-    }
 }
 
 // #region 🔖️Preferences
@@ -483,28 +465,11 @@ impl Dashboard {
         self.notice = Some(self.text().prefs_saving.as_str().into());
     }
 
-    /// 📥️ Folds a durable preference event into the live view: language, appearance, keymap and launchers.
-    pub fn adopt_preference(&mut self, tui: &mut Tui, change: &Change) {
-        self.preferences.apply(change);
-        self.locale = self.preferences.locale().expect("resolved preference language");
-        self.set_appearance(tui, self.preferences.appearance == "light");
-        let (keymap, problems) = self.preferences.keymap();
-        self.keymap = keymap;
-        self.notice = Some(problems.first().map_or_else(|| self.text().prefs_saved.as_str().to_string(), |problem| self.text().prefs_keymap_problem.fill(&[("problem", problem)]).into_string()));
-        for window in &mut self.windows {
-            let (Body::Launcher(launcher), Some(node)) = (&mut window.body, window.tree) else { continue };
-            launcher.set_locale(self.locale);
-            launcher.set_preferences(self.preferences.clone());
-            let mut found = tui.scene.node_mut(node);
-            if let Some(WidgetState::Tree(tree)) = found.widget() { *tree = launcher.rebuild_tree(Some(tree)); }
-        }
-        self.remount(tui);
-    }
 }
 // #endregion 🔖️Preferences
 
 /// ⏱️ Returns the process lifetime without inventing timestamps for pending or incomplete sessions.
-fn task_elapsed_seconds(session: &dashboard_wire::ipc::SessionInfo, now: u64) -> Option<u64> {
+pub fn task_elapsed_seconds(session: &dashboard_wire::ipc::SessionInfo, now: u64) -> Option<u64> {
     if session.started_ms == 0 || session.pid.is_none() { return None; }
     let end = if session.status.live() { now } else { session.ended_ms? };
     end.checked_sub(session.started_ms).map(|ms| ms / 1000)

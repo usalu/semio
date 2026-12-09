@@ -39,6 +39,13 @@ fn pixel_selection_intent_invalidates_image_revisions(){
     document["layers"][0]["imageKey"]="replacement".into();host.sync_document_json(&document.to_string()).unwrap();assert!(!intent.matches(&host));
 }
 
+fn complete_composite(host: &mut RasterHost) {
+    for _ in 0..1024 {
+        if host.advance_composite(65536).expect("composite progress").done { return; }
+    }
+    panic!("composite did not finish");
+}
+
 #[test]
 fn retained_composite_matches_shared_mask_oracles(){
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🔲️pixels/🧩️compositing/🗂️layers/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
@@ -57,7 +64,10 @@ fn retained_composite_matches_shared_mask_oracles(){
         assert_eq!(output.pixels.chunks_exact(4).map(|p|p[3]).collect::<Vec<_>>(),case["alpha"].as_array().unwrap().iter().map(|p|p.as_u64().unwrap() as u8).collect::<Vec<_>>(),"{}",case["name"]);
         let address=output.pixels.as_ptr();host.set_camera(5.0,6.0,2.0);host.sync_interaction(&["paint".into()],None);
         assert!(!host.composite_pending());assert_eq!(host.composite_pixels().unwrap().pixels.as_ptr(),address);
-        assert!(!host.build_mask_scene(case["layers"][0]["id"].as_str().unwrap()).is_empty());
+        let id = case["layers"][0]["id"].as_str().unwrap();
+        host.set_composite_view("mask", Some(id));
+        complete_composite(&mut host);
+        assert!(!host.build_mask_scene(id).is_empty());
         let expected=if case["invert"].as_bool().unwrap(){vec![0,127,255]}else{vec![255,128,0]};
         assert_eq!(host.composite_pixels().unwrap().pixels.chunks_exact(4).map(|p|p[3]).collect::<Vec<_>>(),expected);
         assert_eq!(host.composite.output.as_ref().unwrap().origin,[0.0,0.0]);
@@ -72,7 +82,7 @@ fn retained_composite_applies_adjustments_and_updates_implicit_image_extents(){
     host.upload_raster_image_key("image",&semio_framework_pixels::encode_png(&source).unwrap()).unwrap();
     while !host.advance_composite(1).unwrap().done{}
     let reference=image::imageops::brighten(&image::RgbaImage::from_pixel(1,1,image::Rgba([10,20,30,128])),64);
-    assert_eq!(&host.composite_pixels().unwrap().pixels,reference.as_raw());
+    assert_eq!(host.composite_pixels().unwrap().pixels,reference.as_raw().as_slice());
     assert!(matches!(&host.document.layers[0],LayerNode::Pixel {width:1,height:1,..}));
 }
 
@@ -81,7 +91,7 @@ fn retained_composite_cancellation_keeps_the_last_complete_image(){
     let mut host=RasterHost::new();
     let document=serde_json::json!({"schema":"raster.document","layers":[{"kind":"pixel","id":"p","transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1},"width":2,"height":1}]});
     host.sync_document_json(&document.to_string()).unwrap();while !host.advance_composite(32).unwrap().done{}
-    let before=host.composite_pixels().unwrap().pixels.clone();
+    let before=host.composite_pixels().unwrap().pixels.to_vec();
     let mut next=document;next["layers"][0]["width"]=100.into();host.sync_document_json(&next.to_string()).unwrap();
     assert!(!host.advance_composite(1).unwrap().done);host.cancel_composite();assert!(!host.composite_pending());
     assert_eq!(host.composite_pixels().unwrap().pixels,before);
@@ -98,8 +108,9 @@ fn paint_image_transform_matches_pixel_gesture_coordinates() {
         for (key,asset) in case["assets"].as_object().unwrap() {
             host.upload_raster_image_key(key,&png_bytes(asset["width"].as_u64().unwrap() as u32,asset["height"].as_u64().unwrap() as u32)).unwrap();
         }
+        complete_composite(&mut host);
         let scene=host.build_vector_scene();
-        let encoded=canvas::draw_list::scene_draw_list_json(&scene,canvas::draw_list::DrawListOptions::default());
+        let encoded=draw_list::scene_draw_list_json(&scene,draw_list::DrawListOptions::default());
         let value:serde_json::Value=serde_json::from_str(&encoded).unwrap();
         let command=value["commands"].as_array().unwrap().iter().find(|command|command[0]=="i").unwrap();
         let origin=host.composite.output.as_ref().unwrap().origin;
@@ -745,6 +756,7 @@ fn build_vector_scene_draws_visible_pixel_layer() {
     let mut host = RasterHost::new();
     host.set_size(400, 400, 1.0);
     host.sync_document_json(json).expect("sync");
+    complete_composite(&mut host);
     assert!(!host.build_vector_scene().is_empty());
 }
 
@@ -776,8 +788,11 @@ fn build_layer_scene_isolates_single_pixel_layer() {
     let mut host = RasterHost::new();
     host.set_size(400, 400, 1.0);
     host.sync_document_json(json).expect("sync");
+    complete_composite(&mut host);
     assert!(!host.build_vector_scene().is_empty());
     assert_eq!([host.composite_pixels().unwrap().width,host.composite_pixels().unwrap().height],[50,50]);
+    host.set_composite_view("layer", Some("front"));
+    complete_composite(&mut host);
     assert!(!host.build_layer_scene("front").is_empty());
     assert_eq!([host.composite_pixels().unwrap().width,host.composite_pixels().unwrap().height],[20,10]);
 }
@@ -792,6 +807,8 @@ fn build_layer_scene_group_isolation_recurses_into_children() {
     let mut host = RasterHost::new();
     host.set_size(400, 400, 1.0);
     host.sync_document_json(json).expect("sync");
+    host.set_composite_view("layer", Some("g"));
+    complete_composite(&mut host);
     assert!(!host.build_layer_scene("g").is_empty(), "isolating a group includes its children");
     assert_eq!([host.composite_pixels().unwrap().width,host.composite_pixels().unwrap().height],[50,50]);
 }
@@ -811,6 +828,7 @@ fn build_render_scene_matches_vector_scene_at_unit_dpr() {
     let mut host = RasterHost::new();
     host.set_size(400, 400, 1.0);
     host.sync_document_json(json).expect("sync");
+    complete_composite(&mut host);
     assert!(!host.build_render_scene().is_empty());
 }
 
@@ -822,6 +840,7 @@ fn build_render_scene_scales_for_device_pixel_ratio() {
     let mut host = RasterHost::new();
     host.set_size(400, 400, 2.0);
     host.sync_document_json(json).expect("sync");
+    complete_composite(&mut host);
     assert!(!host.build_render_scene().is_empty());
 }
 
@@ -834,7 +853,7 @@ fn constant_inverted_mask_hides_pixels_instead_of_drawing_a_white_overlay() {
     let mut host = RasterHost::new();
     host.set_size(400, 400, 1.0);
     host.sync_document_json(json).expect("sync");
-    host.upload_layer_image("p",&png_bytes(2,2)).unwrap();host.build_vector_scene();
+    host.upload_layer_image("p",&png_bytes(2,2)).unwrap();complete_composite(&mut host);host.build_vector_scene();
     assert!(host.composite_pixels().unwrap().pixels.chunks_exact(4).all(|p|p[3]==0));
 
     let unmasked_json = r#"{"schema":"raster.document","id":"t","layers":[
@@ -843,7 +862,7 @@ fn constant_inverted_mask_hides_pixels_instead_of_drawing_a_white_overlay() {
     let mut host2 = RasterHost::new();
     host2.set_size(400, 400, 1.0);
     host2.sync_document_json(unmasked_json).expect("sync");
-    host2.upload_layer_image("p",&png_bytes(2,2)).unwrap();host2.build_vector_scene();
+    host2.upload_layer_image("p",&png_bytes(2,2)).unwrap();complete_composite(&mut host2);host2.build_vector_scene();
     assert!(host2.composite_pixels().unwrap().pixels.chunks_exact(4).all(|p|p[3]==255));
 }
 
@@ -1129,6 +1148,171 @@ fn native_stroke_rolls_over_at_the_point_cap() {
 /// ┄ The keyboard marquee outline alternates `dash` drawn and `dash` skipped runs along the perimeter, as React's `setLineDash` does.
 #[test]
 fn dashed_marquee_outline_alternates_equal_runs() {
-    let path = raster_host::dashed_rect_path(0.0, 0.0, 8.0, 4.0, 4.0);
-    assert_eq!(path.segments().count(), 3, "perimeter 24 holds three drawn runs of four with three skipped");
+    let path = dashed_rect_path(0.0, 0.0, 8.0, 4.0, 4.0, Rect::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::INFINITY));
+    assert_eq!(path.path_segments().len(), 3, "perimeter 24 holds three drawn runs of four with three skipped");
+}
+
+// #region 🚀️ Paint host performance
+fn fixture_image(spec:&serde_json::Value)->image::RgbaImage {
+    let size:Vec<u32>=serde_json::from_value(spec["size"].clone()).unwrap();let fill:Vec<u8>=serde_json::from_value(spec["fill"].clone()).unwrap();
+    image::RgbaImage::from_pixel(size[0],size[1],image::Rgba([fill[0],fill[1],fill[2],fill[3]]))
+}
+
+fn encoded(image:&image::RgbaImage)->Vec<u8>{let mut cursor=std::io::Cursor::new(Vec::new());image::DynamicImage::ImageRgba8(image.clone()).write_to(&mut cursor,image::ImageFormat::Png).expect("encode png");cursor.into_inner()}
+
+/// 🔁️ A sync or upload that leaves what the composite reads unchanged keeps its job and its finished pixels; one that changes it restarts.
+#[test]
+fn composite_survives_syncs_and_uploads_that_keep_its_revision() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🔁️composite-revision/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let restarts=case["restarts"].as_bool().unwrap();let name=case["name"].as_str().unwrap();
+        let mut document=fixture["document"].clone();
+        let change=|host:&mut RasterHost,document:&mut serde_json::Value|{
+            if let Some(set)=case.get("set"){document["layers"][set["layer"].as_u64().unwrap() as usize][set["field"].as_str().unwrap()]=set["value"].clone();}
+            if let Some(upload)=case.get("upload"){host.upload_raster_image_key(upload["key"].as_str().unwrap(),&encoded(&fixture_image(upload))).unwrap();}
+            host.sync_document_json(&document.to_string()).unwrap();
+        };
+        let prepare=||{
+            let mut host=RasterHost::new();host.sync_document_json(&fixture["document"].to_string()).unwrap();
+            for (key,spec) in fixture["images"].as_object().unwrap(){host.upload_raster_image_key(key,&encoded(&fixture_image(spec))).unwrap();}host
+        };
+        let mut host=prepare();
+        host.advance_composite(2048).unwrap();let before=host.advance_composite(2048).unwrap();
+        assert!(!before.done&&before.completed>8,"{name} {before:?}");
+        change(&mut host,&mut document);
+        let after=host.advance_composite(1).unwrap();
+        assert_eq!(after.completed<before.completed,restarts,"{name}: in flight");
+        let mut host=prepare();complete_composite(&mut host);
+        let (address,sample)=(host.composite_pixels().unwrap().pixels.as_ptr(),host.composite_pixels().unwrap().pixels.to_vec());
+        let mut document=fixture["document"].clone();change(&mut host,&mut document);
+        assert_eq!(host.composite_pending(),restarts,"{name}: finished");
+        if !restarts{assert_eq!(host.composite_pixels().unwrap().pixels.as_ptr(),address,"{name}");}
+        complete_composite(&mut host);
+        if !restarts{assert_eq!(host.composite_pixels().unwrap().pixels,sample.as_slice(),"{name}");}
+    }
+}
+
+/// 🟰️ An identical document json is not parsed again; a different json whose layers composite alike parses but keeps the composite.
+#[test]
+fn identical_document_json_skips_the_reparse() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🔁️composite-revision/🔣️.json")).unwrap();
+    let mut host=RasterHost::new();let json=fixture["document"].to_string();
+    host.sync_document_json(&json).unwrap();let stack=Arc::clone(&host.document.stack);
+    host.sync_document_json(&json).unwrap();assert!(Arc::ptr_eq(&stack,&host.document.stack));
+    let mut next=fixture["document"].clone();next["layers"][0]["locked"]=true.into();
+    host.sync_document_json(&next.to_string()).unwrap();assert!(!Arc::ptr_eq(&stack,&host.document.stack));
+    assert!(host.sync_document_json("{").is_err());host.sync_document_json(&next.to_string()).unwrap();
+}
+
+/// 🎞️ A scene build advances one slice only and keeps drawing the last finished composite until the next one is done.
+#[test]
+fn scene_build_slices_the_composite_and_keeps_the_previous_image() {
+    let layer=|size:u32|serde_json::json!({"schema":"raster.document","layers":[{"kind":"pixel","id":"p","imageKey":"k","width":size,"height":size,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}]}).to_string();
+    let mut host=RasterHost::new();host.sync_document_json(&layer(8)).unwrap();host.upload_raster_image_key("k",&png_bytes(8,8)).unwrap();complete_composite(&mut host);
+    host.sync_document_json(&layer(512)).unwrap();host.upload_raster_image_key("k",&png_bytes(512,512)).unwrap();
+    for _ in 0..2{let _=host.build_current_scene();}
+    assert!(host.composite_pending(),"512x512 holds far more steps than two scene slices");
+    let old=host.composite_pixels().expect("the previous composite stays");assert_eq!([old.width,old.height],[8,8]);
+    complete_composite(&mut host);assert_eq!([host.composite_pixels().unwrap().width,host.composite_pixels().unwrap().height],[512,512]);
+}
+
+/// 📥️ A queued upload decodes in slices, blocks the composite until installed and equals the `image` crate decode.
+#[test]
+fn queued_upload_decodes_in_slices_and_matches_the_image_crate() {
+    let source=image::RgbaImage::from_fn(40,40,|x,y|image::Rgba([(x*6) as u8,(y*6) as u8,((x^y)*5) as u8,255-(x+y) as u8]));
+    let bytes=encoded(&source);
+    let mut host=RasterHost::new();
+    host.begin_upload_image_key("k",&png_bytes(2,2)).unwrap();host.advance_uploads(65536).unwrap();let first=Arc::clone(&host.buffers.paint["k"]);
+    assert!(host.begin_upload_image_key("bad",b"not an image").is_err());assert!(!host.uploads_pending());
+    host.begin_upload_image_key("k",&bytes).unwrap();assert!(host.uploads_pending()&&host.composite_pending());
+    let mut slices=0;let mut last=0;
+    while host.uploads_pending(){let progress=host.advance_uploads(300).unwrap();if host.uploads_pending(){assert!(progress.completed>=last);last=progress.completed;}slices+=1;assert!(slices<1000);if host.uploads_pending(){assert!(Arc::ptr_eq(&host.buffers.paint["k"],&first),"the installed image stays until the upload finishes");}}
+    assert!(slices>1,"decoding spans several slices");
+    assert_eq!(host.buffers.paint["k"].pixels,image::load_from_memory(&bytes).unwrap().to_rgba8().into_raw());
+    host.begin_upload_image_key("k",&png_bytes(3,3)).unwrap();host.cancel_uploads();assert!(!host.uploads_pending());assert_eq!(host.buffers.paint["k"].width,40);
+}
+
+fn perimeter_runs(pieces:Vec<([f64;2],[f64;2])>,rect:[f64;4])->Vec<(f64,f64)> {
+    let [x,y,w,h]=rect;let mut runs:Vec<(f64,f64)>=pieces.into_iter().filter(|(a,b)|a!=b).map(|(a,b)|{
+        let at=|p:[f64;2],edge:usize|match edge{0=>p[0]-x,1=>w+p[1]-y,2=>w+h+(x+w-p[0]),_=>2.0*w+h+(y+h-p[1])};
+        let edge=if a[1]==y&&b[1]==y{0}else if a[0]==x+w&&b[0]==x+w{1}else if a[1]==y+h&&b[1]==y+h{2}else{3};
+        (at(a,edge),at(b,edge))
+    }).collect();
+    runs.sort_by(|a,b|a.0.total_cmp(&b.0));
+    let mut merged:Vec<(f64,f64)>=vec![];
+    for run in runs{match merged.last_mut(){Some(last) if run.0-last.1<1e-9=>last.1=last.1.max(run.1),_=>merged.push(run)}}
+    merged
+}
+
+fn ours(path:&BezPath)->Vec<([f64;2],[f64;2])> {
+    let mut start=[0.0;2];let mut pieces=vec![];
+    for element in path.elements(){match element{PathEl::MoveTo(p)=>start=[p.x,p.y],PathEl::LineTo(p)=>pieces.push((start,[p.x,p.y])),_=>{}}}
+    pieces
+}
+
+/// 🧵️ Marquee dashes follow the window, not the zoom: exact clipped runs, a bounded count at the maximum zoom and the same phase as kurbo's dasher.
+#[test]
+fn dashed_marquee_is_bounded_by_the_window_and_matches_kurbo() {
+    use kurbo::Shape;
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🧵️dashed-marquee/🔣️.json")).unwrap();
+    let read=|value:&serde_json::Value|->Vec<f64>{serde_json::from_value(value.clone()).unwrap()};
+    for case in fixture["windows"].as_array().unwrap(){
+        let (r,v)=(read(&case["rect"]),read(&case["view"]));
+        let path=dashed_rect_path(r[0],r[1],r[2],r[3],case["dash"].as_f64().unwrap(),Rect::new(v[0],v[1],v[2],v[3]));
+        let runs:Vec<[f64;4]>=ours(&path).into_iter().map(|(a,b)|[a[0],a[1],b[0],b[1]]).collect();
+        let expected:Vec<[f64;4]>=serde_json::from_value(case["runs"].clone()).unwrap();
+        assert_eq!(runs.len(),expected.len(),"{}",case["name"]);
+        for (run,expected) in runs.iter().zip(&expected){assert!(run.iter().zip(expected).all(|(a,b)|(a-b).abs()<1e-9),"{} {run:?} {expected:?}",case["name"]);}
+    }
+    let zoom=&fixture["zoom"];let (r,v,dash)=(read(&zoom["rect"]),read(&zoom["view"]),zoom["dash"].as_f64().unwrap());
+    let bounded=dashed_rect_path(r[0],r[1],r[2],r[3],dash,Rect::new(v[0],v[1],v[2],v[3]));
+    assert_eq!(bounded.path_segments().len(),zoom["segments"].as_u64().unwrap() as usize);
+    let unbounded=dashed_rect_path(r[0],r[1],r[2],r[3],dash,Rect::new(f64::NEG_INFINITY,f64::NEG_INFINITY,f64::INFINITY,f64::INFINITY));
+    assert_eq!(unbounded.path_segments().len(),zoom["cap"].as_u64().unwrap() as usize,"an unbounded window stops at the cap");
+    for (rect,dash) in [([0.0,0.0,8.0,4.0],4.0),([3.0,5.0,37.0,11.0],2.5),([0.0,0.0,20.0,20.0],0.75)]{
+        let reference:Vec<([f64;2],[f64;2])>={
+            let mut start=[0.0;2];let mut pieces=vec![];
+            for element in kurbo::dash(kurbo::Rect::new(rect[0],rect[1],rect[0]+rect[2],rect[1]+rect[3]).path_elements(0.1),0.0,&[dash,dash]){match element{kurbo::PathEl::MoveTo(p)=>start=[p.x,p.y],kurbo::PathEl::LineTo(p)=>{pieces.push((start,[p.x,p.y]));start=[p.x,p.y];}_=>{}}}
+            pieces
+        };
+        let drawn=dashed_rect_path(rect[0],rect[1],rect[2],rect[3],dash,Rect::new(f64::NEG_INFINITY,f64::NEG_INFINITY,f64::INFINITY,f64::INFINITY));
+        let (a,b)=(perimeter_runs(ours(&drawn),rect),perimeter_runs(reference,rect));
+        assert_eq!(a.len(),b.len(),"{rect:?}");
+        for (a,b) in a.iter().zip(&b){assert!((a.0-b.0).abs()<1e-9&&(a.1-b.1).abs()<1e-9,"{rect:?} {a:?} {b:?}");}
+    }
+}
+// #endregion 🚀️ Paint host performance
+
+
+#[test]
+fn upload_witness_changes_on_replacement_and_completion() {
+    let source = image::RgbaImage::from_fn(40, 40, |x, y| image::Rgba([x as u8, y as u8, 17, 255]));
+    let bytes = encoded(&source);
+    let mut host = RasterHost::new();
+    let initial = host.upload_generation();
+    host.begin_upload_image_key("k", &bytes).unwrap();
+    let first = host.upload_generation();
+    assert!(first > initial);
+    host.begin_upload_image_key("k", &bytes).unwrap();
+    let replacement = host.upload_generation();
+    assert!(replacement > first);
+    host.begin_upload_image_key("other", &bytes).unwrap();
+    let queued = host.upload_generation();
+    assert!(queued > replacement);
+    let mut saw_rows = false;
+    for _ in 0..4096 {
+        if !host.uploads_pending() { break; }
+        let progress = host.advance_composite(300).unwrap();
+        saw_rows |= progress.completed > 0;
+    }
+    assert!(!host.uploads_pending(), "queued uploads must finish within the bounded test");
+    assert!(saw_rows);
+    assert!(host.upload_generation() >= queued + 2);
+    let decoded = image::load_from_memory(&bytes).unwrap().to_rgba8().into_raw();
+    assert_eq!(host.buffers.paint["k"].pixels, decoded);
+    assert_eq!(host.buffers.paint["other"].pixels, decoded);
+    host.begin_upload_image_key("cancelled", &bytes).unwrap();
+    let before_cancel = host.upload_generation();
+    host.cancel_uploads();
+    assert!(host.upload_generation() > before_cancel);
 }

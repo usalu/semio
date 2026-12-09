@@ -97,7 +97,7 @@ test.skipIf(!native||!reference||!artifact)("public fleet workers preserves the 
    const executable=useNative?launcher??native!:reference!;
    const selectedEnv=useNative&&launcher!==undefined?{...env,SEMIO_FLEET_NATIVE_READER:native,SEMIO_FLEET_NATIVE_ENRICHMENT:"2",SEMIO_FLEET_NATIVE_WORKER_REPORT:expectReport?"1":undefined}:env;
    const begin=performance.now();
-   const child=Bun.spawn([executable,"--lang="+language,"fleet","status","--section=workers",...flags],{env:selectedEnv,stdout:"pipe",stderr:"pipe"});
+   const child=Bun.spawn([executable,"--language="+language,"fleet","status","--section=workers",...flags],{env:selectedEnv,stdout:"pipe",stderr:"pipe"});
    const [stdout,stderr,exit]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);
    expect(exit,stderr).toBe(0);
    return {stdout,stderr,milliseconds:performance.now()-begin};

@@ -9,7 +9,7 @@ import { isRepoErrorV1 } from "../../🚨️error/🟦️.ts";
 import { OwnedCommandFailure, isOwnedCommandFailureV1, ownedCommandExitCodeV1, runOwnedCommand } from "../../../../🎛️owned-execution/🟦️.ts";
 import outcomeSchema from "../../../../🎛️owned-execution/📪️outcome/🧬️schema/🔣️.json" with { type: "json" };
 import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
-import { ScriptProcessInterruptedV1 } from "../../../../🛑️interruption/🟦️.ts";
+import { ScriptProcessInterruptedV1, ScriptProcessTerminatedV1 } from "../../../../🛑️interruption/🟦️.ts";
 
 type EventRow = Readonly<{ name: string; key: string; values: Readonly<Record<string, string | number>>; level: ProgressLevelV1; en: string; de: string }>;
 
@@ -57,9 +57,9 @@ test("the CLI sink renders in the language the shared resolver chooses and refus
   const lines: string[] = [];
   const event = progressV1(steps, "done");
   createCliSinkV1({ environment: { LANG: "en_GB.UTF-8" }, osLanguages: () => [], write: (line) => lines.push(line) })(event);
-  createCliSinkV1({ args: ["--lang=de"], environment: { LANG: "en_GB.UTF-8" }, osLanguages: () => [], write: (line) => lines.push(line) })(event);
+  createCliSinkV1({ args: ["--language=de"], environment: { LANG: "en_GB.UTF-8" }, osLanguages: () => [], write: (line) => lines.push(line) })(event);
   expect(lines).toEqual(["[steps] done.", "[steps] fertig."]);
-  expect(() => createCliSinkV1({ environment: {}, osLanguages: () => [], write: () => undefined })(event)).toThrow(/--lang=en\|de[\s\S]*--lang=en\|de/u);
+  expect(() => createCliSinkV1({ environment: {}, osLanguages: () => [], write: () => undefined })(event)).toThrow(/--language=en\|de[\s\S]*--language=en\|de/u);
   expect(() => createCliSinkV1({ environment: { SEMIO_LANGUAGE: "fr" }, osLanguages: () => [], write: () => undefined })(event)).toThrow(/Unbekannte|nicht angebotene/u);
 });
 
@@ -162,6 +162,21 @@ test("a SIGINT-cancelled script exits 130 at the boundary without an internal er
     expect(statuses).toEqual([130, 1]);
     lines.length = 0;
     statuses.length = 0;
+  }
+});
+
+test("a SIGTERM or SIGHUP stop with no recorded sender exits 143 or 129 at the boundary without an internal error, while a plain error of the same message stays one", () => {
+  for (const language of ["en", "de"] as const) {
+    const lines: string[] = [];
+    const statuses: number[] = [];
+    const options = { environment: { SEMIO_LANGUAGE: language }, osLanguages: () => [], write: (line: string) => lines.push(line), setExitCode: (code: number) => statuses.push(code) };
+    reportBoundaryErrorV1(new ScriptProcessTerminatedV1(143), options);
+    reportBoundaryErrorV1(new ScriptProcessTerminatedV1(129), options);
+    expect(lines).toEqual([]);
+    expect(statuses).toEqual([143, 129]);
+    reportBoundaryErrorV1(new Error("Original Script process terminated"), options);
+    expect(lines.join("\n")).toMatch(/Internal error|Interner Fehler/u);
+    expect(statuses).toEqual([143, 129, 1]);
   }
 });
 

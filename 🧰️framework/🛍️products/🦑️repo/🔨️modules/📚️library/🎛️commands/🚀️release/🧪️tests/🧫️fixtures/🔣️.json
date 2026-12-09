@@ -1,0 +1,327 @@
+{
+ "recordedFrom": "retired TypeScript PublishScript, ComponentsScript and ReleaseScript (workspace-port-d-release-oracle.ts, bun with runCmd mocked)",
+ "publishUsageRename": {
+  "from": "repo ./📜️script.ts publish",
+  "to": "repo publish"
+ },
+ "cases": [
+  {
+   "command": "publish",
+   "segments": [],
+   "status": 1,
+   "stderr": [
+    "[publish] usage: repo ./📜️script.ts publish <os-hub | os-mcp>"
+   ],
+   "calls": []
+  },
+  {
+   "command": "publish",
+   "segments": [
+    "os-hub"
+   ],
+   "status": 0,
+   "stderr": [],
+   "calls": [
+    {
+     "command": "repo",
+     "arguments": [
+      "run",
+      "os-hub:publish"
+     ],
+     "directory": "{root}"
+    }
+   ]
+  },
+  {
+   "command": "publish",
+   "segments": [
+    "os-mcp"
+   ],
+   "status": 0,
+   "stderr": [],
+   "calls": [
+    {
+     "command": "repo",
+     "arguments": [
+      "run",
+      "@semio-tech/framework-os-mcp-rs:publish"
+     ],
+     "directory": "{root}"
+    }
+   ]
+  },
+  {
+   "command": "publish",
+   "segments": [
+    "nope"
+   ],
+   "status": 1,
+   "stderr": [
+    "[publish] unknown slice \"nope\""
+   ],
+   "calls": []
+  },
+  {
+   "command": "publish",
+   "segments": [
+    "os-hub",
+    "extra"
+   ],
+   "status": 0,
+   "stderr": [],
+   "calls": [
+    {
+     "command": "repo",
+     "arguments": [
+      "run",
+      "os-hub:publish"
+     ],
+     "directory": "{root}"
+    }
+   ]
+  },
+  {
+   "command": "publish",
+   "segments": [
+    "OS-HUB"
+   ],
+   "status": 1,
+   "stderr": [
+    "[publish] unknown slice \"OS-HUB\""
+   ],
+   "calls": []
+  },
+  {
+   "command": "components",
+   "segments": [],
+   "message": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]"
+  },
+  {
+   "command": "components",
+   "segments": [
+    "x"
+   ],
+   "message": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]"
+  },
+  {
+   "command": "components",
+   "segments": [
+    "iterate"
+   ],
+   "message": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]"
+  },
+  {
+   "command": "components",
+   "segments": [
+    "iterate",
+    "--snapshot-sources"
+   ],
+   "message": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]"
+  },
+  {
+   "command": "components",
+   "segments": [
+    "iterate",
+    "draw",
+    "--source-snapshot"
+   ],
+   "message": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]"
+  },
+  {
+   "command": "components",
+   "segments": [
+    "--all"
+   ],
+   "message": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]"
+  },
+  {
+   "command": "release",
+   "segments": [
+    "x"
+   ],
+   "message": "The release driver accepts no arguments; SEMIO_NATIVE_BUILD_GENERATION=fresh selects a cold generation"
+  },
+  {
+   "command": "release",
+   "segments": [
+    "--fresh"
+   ],
+   "message": "The release driver accepts no arguments; SEMIO_NATIVE_BUILD_GENERATION=fresh selects a cold generation"
+  }
+ ],
+ "plans": [
+  {
+   "command": "components",
+   "segments": [
+    "describe",
+    "raster",
+    "--profile",
+    "prototype"
+   ],
+   "ensureDependencies": true,
+   "arguments": [
+    "run",
+    "workspace:components",
+    "--output=stream",
+    "--",
+    "describe",
+    "raster",
+    "--profile",
+    "prototype"
+   ]
+  },
+  {
+   "command": "components",
+   "segments": [
+    "profile-independence",
+    "--sample",
+    "3"
+   ],
+   "ensureDependencies": true,
+   "arguments": [
+    "run",
+    "workspace:components",
+    "--output=stream",
+    "--",
+    "profile-independence",
+    "--sample",
+    "3"
+   ]
+  },
+  {
+   "command": "components",
+   "segments": [
+    "iterate",
+    "draw",
+    "--snapshot-sources"
+   ],
+   "ensureDependencies": true,
+   "arguments": [
+    "run",
+    "workspace:components",
+    "--output=stream",
+    "--",
+    "iterate",
+    "draw",
+    "--snapshot-sources"
+   ]
+  },
+  {
+   "command": "release",
+   "segments": [],
+   "ensureDependencies": true,
+   "arguments": [
+    "run",
+    "workspace:release",
+    "--output=stream"
+   ]
+  },
+  {
+   "command": "publish",
+   "segments": [
+    "os-hub"
+   ],
+   "ensureDependencies": false,
+   "arguments": [
+    "run",
+    "os-hub:publish"
+   ]
+  }
+ ],
+ "dryRun": [
+  {
+   "command": "publish",
+   "language": "en",
+   "segments": [
+    "os-mcp",
+    "--dry-run"
+   ],
+   "stdout": [
+    "[publish] plan: repo run @semio-tech/framework-os-mcp-rs:publish"
+   ]
+  },
+  {
+   "command": "release",
+   "language": "de",
+   "segments": [
+    "--dry-run"
+   ],
+   "stdout": [
+    "[release] Plan: repo dependencies ensure (nur wenn node_modules fehlt)",
+    "[release] Plan: repo run workspace:release --output=stream"
+   ]
+  },
+  {
+   "command": "components",
+   "language": "en",
+   "segments": [
+    "--dry-run",
+    "iterate",
+    "draw"
+   ],
+   "stdout": [
+    "[components] plan: repo dependencies ensure (only when node_modules is missing)",
+    "[components] plan: repo run workspace:components --output=stream -- iterate draw"
+   ]
+  }
+ ],
+ "help": [
+  {
+   "command": "publish",
+   "segments": [
+    "--help"
+   ]
+  },
+  {
+   "command": "publish",
+   "segments": [
+    "-h"
+   ]
+  },
+  {
+   "command": "publish",
+   "segments": [
+    "describe",
+    "--help"
+   ]
+  },
+  {
+   "command": "components",
+   "segments": [
+    "--help"
+   ]
+  },
+  {
+   "command": "components",
+   "segments": [
+    "-h"
+   ]
+  },
+  {
+   "command": "components",
+   "segments": [
+    "describe",
+    "--help"
+   ]
+  },
+  {
+   "command": "release",
+   "segments": [
+    "--help"
+   ]
+  },
+  {
+   "command": "release",
+   "segments": [
+    "-h"
+   ]
+  },
+  {
+   "command": "release",
+   "segments": [
+    "describe",
+    "--help"
+   ]
+  }
+ ]
+}

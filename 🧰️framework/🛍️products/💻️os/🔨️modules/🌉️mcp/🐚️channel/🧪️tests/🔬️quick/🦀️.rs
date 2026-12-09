@@ -192,7 +192,7 @@ fn a_session_that_resolved_shell_refuses_rather_than_editing_a_different_documen
     assert_eq!(binding.resolve(), ChannelKind::Shell);
     let mut channel = ShellArtifactChannel::new(std::sync::Arc::clone(&binding), empty_catalog());
     handle.unregister(id);
-    let fault = channel.exchange(0, vec![AppCommand::ReadHistory]).expect_err("the shell is gone");
+    let fault = exchange_blocking(&mut channel, 0, vec![AppCommand::ReadHistory]).expect_err("the shell is gone");
     assert_eq!(fault.code, "plugin.unavailable");
     assert!(fault.message.contains("no longer attached"), "{}", fault.message);
 }
@@ -207,7 +207,7 @@ fn a_shell_with_no_open_instances_names_what_the_human_must_do() {
     let binding = std::sync::Arc::new(SessionChannelBinding::new(Some(slot)));
     let mut channel = ShellArtifactChannel::new(binding, empty_catalog()).with_instance_wait(Duration::from_millis(80));
     let started = Instant::now();
-    let fault = channel.exchange(0, vec![AppCommand::ReadHistory]).expect_err("no instances");
+    let fault = exchange_blocking(&mut channel, 0, vec![AppCommand::ReadHistory]).expect_err("no instances");
     assert_eq!(fault.code, "plugin.unavailable");
     assert!(fault.message.contains("open plugin instances within 80ms"), "{}", fault.message);
     assert!(started.elapsed() >= Duration::from_millis(80) && started.elapsed() < Duration::from_secs(5), "the refusal comes after the bounded wait, never before and never unbounded");
@@ -239,7 +239,7 @@ fn a_command_waits_a_bounded_time_for_the_shell_to_publish_its_plugins_instance(
     slot.set(std::sync::Arc::clone(&handle)).ok();
     let binding = std::sync::Arc::new(SessionChannelBinding::new(Some(slot)));
     let mut channel = ShellArtifactChannel::new(binding, empty_catalog()).for_plugin("note").with_timeout(Duration::from_millis(60)).with_instance_wait(Duration::from_secs(5));
-    let fault = channel.exchange(0, vec![AppCommand::ReadArtifact]).expect_err("nothing answers");
+    let fault = exchange_blocking(&mut channel, 0, vec![AppCommand::ReadArtifact]).expect_err("nothing answers");
     late.join().expect("publisher thread");
     assert_eq!(fault.code, "budget.exceeded", "{}", fault.message);
 }
@@ -255,7 +255,7 @@ fn a_silent_shell_times_out_into_a_retryable_budget_fault_and_never_hangs() {
     let binding = std::sync::Arc::new(SessionChannelBinding::new(Some(slot)));
     let mut channel = ShellArtifactChannel::new(binding, empty_catalog()).with_timeout(Duration::from_millis(60));
     let started = Instant::now();
-    let fault = channel.exchange(0, vec![AppCommand::ReadHistory]).expect_err("nothing ever answers");
+    let fault = exchange_blocking(&mut channel, 0, vec![AppCommand::ReadHistory]).expect_err("nothing ever answers");
     assert_eq!(fault.code, "budget.exceeded");
     assert!(started.elapsed() < Duration::from_secs(5), "the wait is bounded, not forever");
 }
@@ -282,7 +282,7 @@ fn a_capability_less_command_resolves_the_one_open_instance_of_its_own_plugin() 
     slot.set(std::sync::Arc::clone(&handle)).ok();
     let binding = std::sync::Arc::new(SessionChannelBinding::new(Some(slot)));
     let mut channel = ShellArtifactChannel::new(binding, empty_catalog()).for_plugin("note").with_timeout(Duration::from_millis(60));
-    let fault = channel.exchange(0, vec![AppCommand::ReadArtifact]).expect_err("nothing answers");
+    let fault = exchange_blocking(&mut channel, 0, vec![AppCommand::ReadArtifact]).expect_err("nothing answers");
     assert_eq!(fault.code, "budget.exceeded", "{}", fault.message);
 }
 
@@ -304,7 +304,7 @@ fn an_ambiguous_artifact_handle_is_refused_by_name_with_its_candidates() {
     slot.set(std::sync::Arc::clone(&handle)).ok();
     let binding = std::sync::Arc::new(SessionChannelBinding::new(Some(slot)));
     let mut channel = ShellArtifactChannel::new(binding, empty_catalog()).for_plugin("note");
-    let fault = channel.exchange(0, vec![AppCommand::ReadArtifact]).expect_err("two candidates");
+    let fault = exchange_blocking(&mut channel, 0, vec![AppCommand::ReadArtifact]).expect_err("two candidates");
     assert_eq!(fault.code, "plugin.unavailable");
     assert!(fault.message.contains("note:s.note.note:4"), "{}", fault.message);
     assert!(fault.message.contains("note:s.note.note:9"), "{}", fault.message);
@@ -314,7 +314,7 @@ fn an_ambiguous_artifact_handle_is_refused_by_name_with_its_candidates() {
 fn inference_never_travels_the_shell_route() {
     let binding = std::sync::Arc::new(SessionChannelBinding::new(None));
     let mut channel = ShellArtifactChannel::new(binding, empty_catalog());
-    let fault = channel.exchange(0, vec![AppCommand::Infer(InferCommand{plugin_id:"neutral".into(),artifact_kind:"test.neutral.record".into(),inference_schema:"test.neutral.record.compute".into(),document_generation:3,retained_policy:semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:3,maximum_capacity_bytes:129,maximum_release_bytes:4096,maximum_depth:2},revision:7,cancellation_id:"original shell refusal cancellation".into(),work_units:11,maximum_elapsed_milliseconds:13,canonical_payload:Vec::new(),artifact_id:String::new(),artifact_document:None,cancel:InferenceCancel::default()})]).expect_err("inference is refused");
+    let fault = exchange_blocking(&mut channel, 0, vec![AppCommand::Infer(InferCommand{plugin_id:"neutral".into(),artifact_kind:"test.neutral.record".into(),inference_schema:"test.neutral.record.compute".into(),document_generation:3,retained_policy:semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:3,maximum_capacity_bytes:129,maximum_release_bytes:4096,maximum_depth:2},revision:7,cancellation_id:"original shell refusal cancellation".into(),work_units:11,maximum_elapsed_milliseconds:13,canonical_payload:Vec::new(),artifact_id:String::new(),artifact_document:None,cancel:InferenceCancel::default()})]).expect_err("inference is refused");
     assert_eq!(fault.code, "plugin.unavailable");
     assert!(fault.message.contains("inference"), "{}", fault.message);
 }
@@ -323,7 +323,7 @@ fn inference_never_travels_the_shell_route() {
 fn the_port_contract_of_one_command_per_exchange_is_enforced_here_too() {
     let binding = std::sync::Arc::new(SessionChannelBinding::new(None));
     let mut channel = ShellArtifactChannel::new(binding, empty_catalog());
-    let fault = channel.exchange(0, vec![AppCommand::ReadHistory, AppCommand::ReadArtifact]).expect_err("two commands");
+    let fault = exchange_blocking(&mut channel, 0, vec![AppCommand::ReadHistory, AppCommand::ReadArtifact]).expect_err("two commands");
     assert_eq!(fault.code, "channel.not-wired");
     assert!(fault.message.contains("exactly one command"), "{}", fault.message);
 }

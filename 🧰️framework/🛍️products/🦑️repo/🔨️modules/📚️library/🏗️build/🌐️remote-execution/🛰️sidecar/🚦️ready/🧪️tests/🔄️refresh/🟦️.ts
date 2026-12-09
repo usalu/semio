@@ -3,7 +3,7 @@ import{mkdtempSync,readFileSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{spawnSync}from"node:child_process";
-import{READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyRefreshV1,readyRefreshingPatchV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1}from"../../🟦️.ts";
+import{READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyRefreshV1,readyRefreshingPatchV1,runReadyV1,type ReadyLocalStateV1,type ReadyReasonCodeV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1}from"../../🟦️.ts";
 import{readyForegroundBusyV1}from"../../🌲️process-tree/🟦️.ts";
 import{readyWorkerLivenessV1,readySidecarSilenceV1}from"../../💔️silence/🟦️.ts";
 
@@ -199,4 +199,18 @@ test("captured fleet 2026-11-30 17:53: a landing stream changed the workspace di
  const failing=captured.origins.filter(row=>row.stage!==null&&row.runs.at(-1)?.outcome==="stage-failed"&&row.runs.some(run=>run.stage===row.stage&&run.outcome==="ok"&&captured.capturedMs-run.endedMs<=P.refreshMaximumAgeMilliseconds)&&row.readyMs!==null);
  expect(failing.length).toBeGreaterThanOrEqual(3);
  for(const row of failing)expect(got[captured.origins.filter(candidate=>candidate.stage!==null).indexOf(row)],row.origin).toEqual([row.stage!]);
+});
+
+test("a failed background refresh keeps the worker ready only below the policy count, then it is not ready with a bilingual reason, equal to an independent Python rule",()=>{
+ const limit=P.refreshFailuresBeforeNotReady,rows=[1,limit-1,limit,limit+1,40].map(attempts=>({state:"backoff",stage:"workspace",attempts}));
+ const expected=oracle("patch",{limit,rows}) as {ready:boolean;refreshing:boolean;code:ReadyReasonCodeV1|undefined}[];
+ rows.forEach((row,index)=>{
+  const patch=readyRefreshingPatchV1({state:"backoff",ready:false,stage:"workspace",attempts:row.attempts},"workspace");
+  expect({ready:patch.ready,refreshing:patch.refreshing,code:patch.reason?.code}).toEqual(expected[index]);
+ });
+ const exhausted=readyRefreshingPatchV1({state:"backoff",ready:false,stage:"workspace",attempts:limit},"workspace");
+ expect(exhausted.reason?.en).toContain(`failed ${limit} times in a row`);
+ expect(exhausted.reason?.de).toContain(`schlug ${limit} Mal hintereinander fehl`);
+ expect(exhausted.state).toBe("backoff");
+ expect(expected.some(row=>row.ready)&&expected.some(row=>!row.ready)).toBe(true);
 });

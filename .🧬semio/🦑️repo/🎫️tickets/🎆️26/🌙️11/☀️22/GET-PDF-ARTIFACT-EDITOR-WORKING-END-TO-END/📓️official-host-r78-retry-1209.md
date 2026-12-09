@@ -1,0 +1,5 @@
+# Retained R78 official host retry — 2026-12-09
+
+One owned foreground attempt ran `repo --tool=semio run @semio-tech/framework-os-dev:serve-stdio-pdf-1-7-react-prototype --exclude-dependencies --skip-cache --language=en --output=stream` with `SEMIO_VITE_HMR=0` and no custom data directory. It exited 1 before server startup. The root Cargo workspace manifest check refused because the dependency `semio-framework-repo-consent-door` points to missing `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/📦️packages/🦀️rust/Cargo.toml`. The implementation promotion also reported the missing sibling consent schema and used the previously sealed implementation.
+
+No instance, readiness origin, or delivery-byte comparison was produced by this attempt. The retained R78 staged product and its matching proof are historical inputs, not evidence of current-source behavior. The owned launcher exited; no host was left to stop. Its generated log is `🗑️generated/official-host-r78-retry.log`.

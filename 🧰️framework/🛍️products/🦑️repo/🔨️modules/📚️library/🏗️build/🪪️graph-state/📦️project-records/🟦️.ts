@@ -17,6 +17,8 @@ import{remoteCacheFetchV1}from"../../🌐️remote-cache/🛰️fleet/🟦️.ts
 import{workspaceClosurePortV1,type ClosurePortV1}from"../../🕸️graph/🕰️generations/🌐️remote-exchange/🟦️.ts";
 import schemaLeaves from"./🍃️leaves/🧬️schema/🔣️.json"with{type:"json"};
 import{adoptLeavesV1,leafPortWithDirectPutV1,leafSourcesV1,leafWidthV1}from"./🍃️leaves/🟦️.ts";
+import { resolveLanguageV1 } from "../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
+import { CATALOG_LANGUAGES_V1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 /** 📦️ What the inference seam hands over for one project: where its record lives, which project it is, the key text it was computed under, and how to read and write the record locally. */
@@ -114,6 +116,7 @@ export function createProjectFleetPortV1(input:Readonly<{root:string;environment
  const gateClient:GraphFleetClientV1={
   get settings(){return client.settings;},
   usable:()=>client.usable(),
+  open:()=>client.open(),
   claimsUsable:()=>client.claimsUsable(),
   getResult:(...args)=>timedGate("metadata",()=>client.getResult(...args)),
   getBlob:(...args)=>timedGate("blob",()=>client.getBlob(...args)),
@@ -128,7 +131,7 @@ export function createProjectFleetPortV1(input:Readonly<{root:string;environment
  const offlineGateClient:GraphFleetClientV1={...gateClient,usable:()=>false};
  const leafPort=input.leaves??((base:ClosurePortV1|undefined)=>base===undefined?undefined:leafPortWithDirectPutV1(base))(workspaceClosurePortV1(input.root)),incompleteDigests=new Set<string>(),leafWidth=leafWidthV1();
  const leavesOf=(documents:readonly Readonly<{name:string;bytes:Uint8Array}>[])=>{const record=documents.find(row=>row.name==="record");return leafPort===undefined||record===undefined?{}:{leaves:leafSourcesV1(leafPort,Buffer.from(record.bytes).toString("utf8")),leafWidth};};
- const say=input.say??((line:string)=>{try{process.stderr.write(line+"\n");}catch{}}),language=(input.environment.SEMIO_LANGUAGE==="de"?"de":"en") as "en"|"de";
+ const say=input.say??((line:string)=>{try{process.stderr.write(line+"\n");}catch{}}),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],input.environment).language;
  const decided=()=>{if((counts.seeded+counts.computed)%50===0)say(schema.definitions.Texts.const[language].progress.replace(/\{(\w+)\}/gu,(_all,name:string)=>String((counts as Record<string,number>)[name]??0)));};
  const stateOf=(info:ProjectRecordInfoV1)=>projectRecordStateV1({root:input.root,fleet:info.fleet,keyText:info.keyText,platform});
  const track=<T>(work:Promise<T>):Promise<T>=>{pending.add(work);void work.finally(()=>pending.delete(work)).catch(()=>undefined);return work;};

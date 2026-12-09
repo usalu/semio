@@ -8,6 +8,7 @@
   {"name": "one action larger than the whole pool still runs alone", "pool": {"jobs": 4, "cpu": 2, "memoryMegabytes": 1024}, "action": {"cpu": 4, "memoryMegabytes": 4096}, "count": 3, "expect": 1}
  ],
  "resourceSets": {
+  "gates": {"typecheck": {"cpu": 1, "megabytes": 2048}, "tests": {"cpu": 1, "megabytes": 1536}, "cargo": {"cpu": 1, "megabytes": 4096}},
   "kinds": {"test": {"cpu": 1, "megabytes": 1536}, "check": {"cpu": 1, "megabytes": 4096}, "generate": {"cpu": 1, "megabytes": 1024}, "build": {"cpu": 2, "megabytes": 2048}, "script": {"cpu": 1, "megabytes": 768}, "service": {"cpu": 1, "megabytes": 2048}},
   "expect": "def _resources_test(os, inputs):\n    return {\"cpu\": 1, \"memory\": 1536}\n\ndef _resources_check(os, inputs):\n    return {\"cpu\": 1, \"memory\": 4096}\n\ndef _resources_generate(os, inputs):\n    return {\"cpu\": 1, \"memory\": 1024}\n\ndef _resources_build(os, inputs):\n    return {\"cpu\": 2, \"memory\": 2048}\n\ndef _resources_script(os, inputs):\n    return {\"cpu\": 1, \"memory\": 768}\n\n_RESOURCE_SETS = {\"RepoTest\": _resources_test, \"RepoCheck\": _resources_check, \"RepoGenerate\": _resources_generate, \"RepoBuild\": _resources_build, \"RepoScript\": _resources_script}\n\n"
  },

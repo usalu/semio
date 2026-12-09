@@ -1,0 +1,1598 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "confirm without a health record says so in both languages",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--worktree",
+    "$worktree"
+   ],
+   "files": [],
+   "exit": 1,
+   "notice": [
+    "The health record of this worktree cannot be read: health.json",
+    "Der Gesundheitsbericht dieses Arbeitsbaums ist nicht lesbar: health.json"
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "confirm --discard needs an origin",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--discard",
+    "--worktree",
+    "$worktree"
+   ],
+   "files": [],
+   "exit": 1,
+   "notice": [
+    "--discard needs --origin=<origin>",
+    "--discard braucht --origin=<Ursprung>"
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "confirm with nothing paused has nothing to confirm",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--worktree",
+    "$worktree",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/health.json",
+     "text": "{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}}"
+    }
+   ],
+   "exit": 1,
+   "notice": [
+    "Nothing is paused or quarantined"
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "confirm records the answer for paused own deletes",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--worktree",
+    "$worktree"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/health.json",
+     "text": "{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 1005, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 1005\", \"de\": \"DE Befund publish-paused a 1005\"}]}"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "EN finding publish-paused a 1005",
+    "DE Befund publish-paused a 1005",
+    "Confirmation recorded for 1005 delete(s) (publish)",
+    "Bestätigung für 1005 Löschung(en) erfasst (publish)"
+   ],
+   "out": [],
+   "after": [
+    {
+     "path": ".cache/f/delete-breaker-confirm.json",
+     "json": {
+      "version": 1,
+      "scope": "publish",
+      "decision": "confirm",
+      "count": 1005
+     }
+    }
+   ]
+  },
+  {
+   "name": "confirm --origin --discard drops the quarantine of a peer",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--worktree",
+    "$worktree",
+    "--origin=peer",
+    "--discard",
+    "--language",
+    "de"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/health.json",
+     "text": "{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 7, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 7\", \"de\": \"DE Befund publish-paused a 7\"}, {\"version\": 1, \"kind\": \"apply-quarantined\", \"origin\": \"peer\", \"reason\": \"rate\", \"count\": 1200, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding apply-quarantined peer 1200\", \"de\": \"DE Befund apply-quarantined peer 1200\"}]}"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "DE Befund apply-quarantined peer 1200",
+    "Bestätigung für 1200 Löschung(en) erfasst (peer (discard))"
+   ],
+   "out": [],
+   "after": [
+    {
+     "path": ".cache/f/delete-breaker-confirm.json",
+     "json": {
+      "version": 1,
+      "scope": "origin",
+      "origin": "peer",
+      "decision": "discard",
+      "count": 1200
+     }
+    }
+   ]
+  },
+  {
+   "name": "confirm of a peer does not take the finding of the own deletes",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--worktree",
+    "$worktree",
+    "--origin",
+    "peer",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/health.json",
+     "text": "{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 7, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 7\", \"de\": \"DE Befund publish-paused a 7\"}]}"
+    }
+   ],
+   "exit": 1,
+   "notice": [
+    "Nothing is paused or quarantined"
+   ],
+   "out": [],
+   "after": [
+    {
+     "path": ".cache/f/delete-breaker-confirm.json",
+     "json": null
+    }
+   ]
+  },
+  {
+   "name": "an unknown option is refused in both languages",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--bogus",
+    "--worktree",
+    "$worktree"
+   ],
+   "files": [],
+   "exit": 0,
+   "notice": [
+    "Unknown option for confirm: --bogus",
+    "Unbekannte Option für confirm: --bogus"
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "a repeated option is refused",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--worktree",
+    "$worktree",
+    "--worktree",
+    "$worktree"
+   ],
+   "files": [],
+   "exit": 0,
+   "notice": [
+    "--worktree was given more than once.",
+    "--worktree wurde mehrfach angegeben."
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "an option without value is refused",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--origin"
+   ],
+   "files": [],
+   "exit": 0,
+   "notice": [
+    "A value is required for --origin.",
+    "Für --origin ist ein Wert nötig."
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "an unknown language is refused",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "confirm",
+    "--language",
+    "fr",
+    "--worktree",
+    "$worktree"
+   ],
+   "files": [],
+   "exit": 0,
+   "notice": [
+    "Unknown language fr; use en or de."
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "undo needs an origin",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "undo",
+    "--worktree",
+    "$worktree",
+    "--since",
+    "1",
+    "--language",
+    "en"
+   ],
+   "files": [],
+   "exit": 1,
+   "notice": [
+    "Give --origin=<origin>"
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "undo needs a window",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "undo",
+    "--worktree",
+    "$worktree",
+    "--origin",
+    "a",
+    "--language",
+    "de"
+   ],
+   "files": [],
+   "exit": 1,
+   "notice": [
+    "--since und optional --until"
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "undo refuses a time it cannot read",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "undo",
+    "--worktree",
+    "$worktree",
+    "--origin",
+    "a",
+    "--since",
+    "not-a-time"
+   ],
+   "files": [],
+   "exit": 0,
+   "notice": [
+    "Give --since and optionally --until",
+    "--since und optional --until"
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "undo refuses a window that ends before it starts",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "undo",
+    "--worktree",
+    "$worktree",
+    "--origin",
+    "a",
+    "--since",
+    "2000",
+    "--until",
+    "1000"
+   ],
+   "files": [],
+   "exit": 0,
+   "notice": [
+    "Give --since and optionally --until"
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "undo of an origin without journal counts nothing and writes the report as JSON",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "undo",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--origin",
+    "a",
+    "--since",
+    "2020-01-01T00:00:00Z",
+    "--dry-run",
+    "--json",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": "store/.keep",
+     "text": ""
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "Dry run (nothing written): 0 paths last deleted by a in the window"
+   ],
+   "out": [
+    {
+     "version": 1,
+     "dryRun": true,
+     "cancelled": false,
+     "candidates": 0,
+     "restored": 0,
+     "scanned": 0
+    }
+   ],
+   "after": []
+  },
+  {
+   "name": "status without an identity says so",
+   "engines": [
+    "rust"
+   ],
+   "args": [
+    "status",
+    "--worktree",
+    "$worktree"
+   ],
+   "files": [],
+   "exit": 0,
+   "notice": [
+    "This machine has no identity yet",
+    "Diese Maschine hat noch keine Identität"
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "status --json reports lock, health and sync",
+   "engines": [
+    "rust"
+   ],
+   "args": [
+    "status",
+    "--worktree",
+    "$worktree",
+    "--json"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"
+    },
+    {
+     "path": "store/.keep",
+     "text": ""
+    },
+    {
+     "path": ".cache/f/health.json",
+     "text": "{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"
+    },
+    {
+     "path": ".cache/f/sync.json",
+     "text": "{\"version\": 1, \"enabled\": false}"
+    }
+   ],
+   "exit": 0,
+   "notice": [],
+   "out": [
+    {
+     "version": 1,
+     "source": "native",
+     "originId": "a",
+     "groupId": "g1",
+     "reachable": true,
+     "sync": false,
+     "daemon": {
+      "running": false,
+      "pid": null
+     },
+     "health": {
+      "store": "ok",
+      "findings": [
+       {
+        "kind": "publish-paused",
+        "count": 9
+       }
+      ]
+     }
+    }
+   ],
+   "after": []
+  },
+  {
+   "name": "status in German shows the header, the switch and the finding",
+   "engines": [
+    "rust"
+   ],
+   "args": [
+    "status",
+    "--worktree",
+    "$worktree",
+    "--language",
+    "de"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"
+    },
+    {
+     "path": "store/.keep",
+     "text": ""
+    },
+    {
+     "path": ".cache/f/health.json",
+     "text": "{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"
+    },
+    {
+     "path": ".cache/f/sync.json",
+     "text": "{\"version\": 1, \"enabled\": false}"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "Replica a der Gruppe g1",
+    "Synchronisierung: aus",
+    "Daemon: läuft nicht",
+    "Wartet auf Sie (publish-paused, a, 9)",
+    "0 Dateien verfolgt"
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "run without an identity says so in both languages",
+   "engines": [
+    "rust"
+   ],
+   "args": [
+    "run",
+    "--worktree",
+    "$worktree"
+   ],
+   "files": [],
+   "exit": 1,
+   "notice": [
+    "This machine has no identity",
+    "Diese Maschine hat keine Identität"
+   ],
+   "out": [
+    {
+     "event": "error"
+    }
+   ],
+   "after": []
+  },
+  {
+   "name": "conflicts --json lists the ledger of the store and the local ledger, oldest first",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "conflicts",
+    "--json",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": ".cache/f/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"conflicts\": [{\"path\": \"docs/b.txt\", \"loserOrigin\": \"w1\", \"loserSha256\": \"2222222222222222222222222222222222222222222222222222222222222222\", \"loserBytes\": 10, \"retrievable\": false, \"winnerOrigin\": \"w2\", \"winnerHlc\": \"1700000100000-000001-w2\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000100123, \"kept\": null}]}"
+    },
+    {
+     "path": "store/v1/origins/w2/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w2\", \"conflicts\": [{\"path\": \"docs/a.txt\", \"loserOrigin\": \"w2\", \"loserSha256\": \"1111111111111111111111111111111111111111111111111111111111111111\", \"loserBytes\": 10, \"retrievable\": true, \"winnerOrigin\": \"w1\", \"winnerHlc\": \"1700000000000-000001-w1\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000000000}]}"
+    },
+    {
+     "path": "store/v1/blobs/03/039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+     "text": "lost bytes"
+    }
+   ],
+   "exit": 0,
+   "notice": [],
+   "out": [
+    [
+     {
+      "path": "docs/a.txt",
+      "loserOrigin": "w2",
+      "loserSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "loserBytes": 10,
+      "retrievable": true,
+      "winnerOrigin": "w1",
+      "winnerHlc": "1700000000000-000001-w1",
+      "winnerOperation": "put",
+      "winnerSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "atMs": 1700000000000
+     },
+     {
+      "path": "docs/b.txt",
+      "loserOrigin": "w1",
+      "loserSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "loserBytes": 10,
+      "retrievable": false,
+      "winnerOrigin": "w2",
+      "winnerHlc": "1700000100000-000001-w2",
+      "winnerOperation": "put",
+      "winnerSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "atMs": 1700000100123
+     }
+    ]
+   ],
+   "after": []
+  },
+  {
+   "name": "conflicts lists every conflict with its time, parties and state",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "conflicts",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": ".cache/f/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"conflicts\": [{\"path\": \"docs/b.txt\", \"loserOrigin\": \"w1\", \"loserSha256\": \"2222222222222222222222222222222222222222222222222222222222222222\", \"loserBytes\": 10, \"retrievable\": false, \"winnerOrigin\": \"w2\", \"winnerHlc\": \"1700000100000-000001-w2\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000100123, \"kept\": null}]}"
+    },
+    {
+     "path": "store/v1/origins/w2/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w2\", \"conflicts\": [{\"path\": \"docs/a.txt\", \"loserOrigin\": \"w2\", \"loserSha256\": \"1111111111111111111111111111111111111111111111111111111111111111\", \"loserBytes\": 10, \"retrievable\": true, \"winnerOrigin\": \"w1\", \"winnerHlc\": \"1700000000000-000001-w1\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000000000}]}"
+    },
+    {
+     "path": "store/v1/blobs/03/039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+     "text": "lost bytes"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "2 conflicts (last-writer-wins; the loser's bytes are kept by hash)",
+    "2023-11-14T22:13:20.000Z docs/a.txt: w2 lost against w1 (put); lost content 111111111111 (retrievable)",
+    "2023-11-14T22:15:00.123Z docs/b.txt: w1 lost against w2 (put); lost content 222222222222 (not retrievable)"
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "conflicts --loser names the origin that lost",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "conflicts",
+    "--json",
+    "--loser",
+    "w2",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": ".cache/f/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"conflicts\": [{\"path\": \"docs/b.txt\", \"loserOrigin\": \"w1\", \"loserSha256\": \"2222222222222222222222222222222222222222222222222222222222222222\", \"loserBytes\": 10, \"retrievable\": false, \"winnerOrigin\": \"w2\", \"winnerHlc\": \"1700000100000-000001-w2\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000100123, \"kept\": null}]}"
+    },
+    {
+     "path": "store/v1/origins/w2/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w2\", \"conflicts\": [{\"path\": \"docs/a.txt\", \"loserOrigin\": \"w2\", \"loserSha256\": \"1111111111111111111111111111111111111111111111111111111111111111\", \"loserBytes\": 10, \"retrievable\": true, \"winnerOrigin\": \"w1\", \"winnerHlc\": \"1700000000000-000001-w1\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000000000}]}"
+    },
+    {
+     "path": "store/v1/blobs/03/039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+     "text": "lost bytes"
+    }
+   ],
+   "exit": 0,
+   "notice": [],
+   "out": [
+    [
+     {
+      "path": "docs/a.txt",
+      "loserOrigin": "w2",
+      "loserSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "loserBytes": 10,
+      "retrievable": true,
+      "winnerOrigin": "w1",
+      "winnerHlc": "1700000000000-000001-w1",
+      "winnerOperation": "put",
+      "winnerSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "atMs": 1700000000000
+     }
+    ]
+   ],
+   "after": []
+  },
+  {
+   "name": "conflicts without any ledger says none",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "conflicts",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "No conflicts recorded."
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "conflicts --show writes the lost bytes of a stored conflict",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "conflicts",
+    "--show",
+    "039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+    "--out",
+    "$worktree/lost.txt",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": ".cache/f/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"conflicts\": [{\"path\": \"docs/b.txt\", \"loserOrigin\": \"w1\", \"loserSha256\": \"2222222222222222222222222222222222222222222222222222222222222222\", \"loserBytes\": 10, \"retrievable\": false, \"winnerOrigin\": \"w2\", \"winnerHlc\": \"1700000100000-000001-w2\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000100123, \"kept\": null}]}"
+    },
+    {
+     "path": "store/v1/origins/w2/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w2\", \"conflicts\": [{\"path\": \"docs/a.txt\", \"loserOrigin\": \"w2\", \"loserSha256\": \"1111111111111111111111111111111111111111111111111111111111111111\", \"loserBytes\": 10, \"retrievable\": true, \"winnerOrigin\": \"w1\", \"winnerHlc\": \"1700000000000-000001-w1\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000000000}]}"
+    },
+    {
+     "path": "store/v1/blobs/03/039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+     "text": "lost bytes"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "Lost content 039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8 written to",
+    "(10 bytes)"
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "conflicts --show of unknown content says it is missing",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "conflicts",
+    "--show",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "--out",
+    "$worktree/lost.txt",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": ".cache/f/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"conflicts\": [{\"path\": \"docs/b.txt\", \"loserOrigin\": \"w1\", \"loserSha256\": \"2222222222222222222222222222222222222222222222222222222222222222\", \"loserBytes\": 10, \"retrievable\": false, \"winnerOrigin\": \"w2\", \"winnerHlc\": \"1700000100000-000001-w2\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000100123, \"kept\": null}]}"
+    },
+    {
+     "path": "store/v1/origins/w2/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w2\", \"conflicts\": [{\"path\": \"docs/a.txt\", \"loserOrigin\": \"w2\", \"loserSha256\": \"1111111111111111111111111111111111111111111111111111111111111111\", \"loserBytes\": 10, \"retrievable\": true, \"winnerOrigin\": \"w1\", \"winnerHlc\": \"1700000000000-000001-w1\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000000000}]}"
+    },
+    {
+     "path": "store/v1/blobs/03/039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+     "text": "lost bytes"
+    }
+   ],
+   "exit": 1,
+   "notice": [
+    "No stored content for aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "conflicts --show needs --out",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "conflicts",
+    "--show",
+    "039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": ".cache/f/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"conflicts\": [{\"path\": \"docs/b.txt\", \"loserOrigin\": \"w1\", \"loserSha256\": \"2222222222222222222222222222222222222222222222222222222222222222\", \"loserBytes\": 10, \"retrievable\": false, \"winnerOrigin\": \"w2\", \"winnerHlc\": \"1700000100000-000001-w2\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000100123, \"kept\": null}]}"
+    },
+    {
+     "path": "store/v1/origins/w2/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w2\", \"conflicts\": [{\"path\": \"docs/a.txt\", \"loserOrigin\": \"w2\", \"loserSha256\": \"1111111111111111111111111111111111111111111111111111111111111111\", \"loserBytes\": 10, \"retrievable\": true, \"winnerOrigin\": \"w1\", \"winnerHlc\": \"1700000000000-000001-w1\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000000000}]}"
+    },
+    {
+     "path": "store/v1/blobs/03/039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+     "text": "lost bytes"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "--show needs --out <file>.",
+    "--show braucht --out <Datei>."
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "conflicts --show refuses a value that is no sha256",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "conflicts",
+    "--show",
+    "nope",
+    "--out",
+    "$worktree/lost.txt",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": ".cache/f/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"conflicts\": [{\"path\": \"docs/b.txt\", \"loserOrigin\": \"w1\", \"loserSha256\": \"2222222222222222222222222222222222222222222222222222222222222222\", \"loserBytes\": 10, \"retrievable\": false, \"winnerOrigin\": \"w2\", \"winnerHlc\": \"1700000100000-000001-w2\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000100123, \"kept\": null}]}"
+    },
+    {
+     "path": "store/v1/origins/w2/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w2\", \"conflicts\": [{\"path\": \"docs/a.txt\", \"loserOrigin\": \"w2\", \"loserSha256\": \"1111111111111111111111111111111111111111111111111111111111111111\", \"loserBytes\": 10, \"retrievable\": true, \"winnerOrigin\": \"w1\", \"winnerHlc\": \"1700000000000-000001-w1\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000000000}]}"
+    },
+    {
+     "path": "store/v1/blobs/03/039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+     "text": "lost bytes"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "A value is required for --show.",
+    "Für --show ist ein Wert nötig."
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "conflicts --ack acknowledges the local conflicts",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "conflicts",
+    "--ack",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": ".cache/f/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"conflicts\": [{\"path\": \"docs/b.txt\", \"loserOrigin\": \"w1\", \"loserSha256\": \"2222222222222222222222222222222222222222222222222222222222222222\", \"loserBytes\": 10, \"retrievable\": false, \"winnerOrigin\": \"w2\", \"winnerHlc\": \"1700000100000-000001-w2\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000100123, \"kept\": null}]}"
+    },
+    {
+     "path": "store/v1/origins/w2/conflicts.json",
+     "text": "{\"version\": 1, \"originId\": \"w2\", \"conflicts\": [{\"path\": \"docs/a.txt\", \"loserOrigin\": \"w2\", \"loserSha256\": \"1111111111111111111111111111111111111111111111111111111111111111\", \"loserBytes\": 10, \"retrievable\": true, \"winnerOrigin\": \"w1\", \"winnerHlc\": \"1700000000000-000001-w1\", \"winnerOperation\": \"put\", \"winnerSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"atMs\": 1700000000000}]}"
+    },
+    {
+     "path": "store/v1/blobs/03/039d5d7f938a9d42070e32cd4ca02d8e646556ae3b77b28057af85a23f3b39b8",
+     "text": "lost bytes"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "1 conflicts acknowledged."
+   ],
+   "out": [],
+   "after": [
+    {
+     "path": ".cache/f/conflicts-ack.json",
+     "json": {
+      "version": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "snapshot of a store without events writes nothing",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "snapshot",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/.keep",
+     "text": ""
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "The store holds no events yet; no snapshot written."
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "compact of a store without events removes nothing",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "compact",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/.keep",
+     "text": ""
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "Compacted: 0 segments, 0 blobs, 0 old snapshots and 0 stale staging files removed (0 B)."
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "compact refuses a retention that is no whole number",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "compact",
+    "--retention-days",
+    "x",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/.keep",
+     "text": ""
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "must be a whole number from 0 to 3650"
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "compaction needs exactly one of --plan or --apply",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "compaction",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/.keep",
+     "text": ""
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "compaction needs exactly one of --plan or --apply."
+   ],
+   "out": [],
+   "after": [],
+   "thrown": true
+  },
+  {
+   "name": "compaction --plan on a store without a snapshot says so and changes nothing",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "compaction",
+    "--plan",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/.keep",
+     "text": ""
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "No snapshot exists yet; compaction --apply writes one first. Nothing was changed."
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "compaction --apply on a store without events has nothing to compact",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "compaction",
+    "--apply",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/.keep",
+     "text": ""
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "The store holds no events yet; nothing to compact."
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "compaction --plan counts a young unreferenced blob as too young and removes nothing",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "compaction",
+    "--plan",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/v1/snapshots/w1/1700000000000-000001-w1.json",
+     "text": "{\"version\": 1, \"hlc\": \"1700000000000-000001-w1\", \"manifest\": {\"docs/a.txt\": {\"hlc\": \"1700000000000-000001-w1\", \"operation\": \"put\", \"sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"bytes\": 3, \"executable\": false}}, \"cursors\": {}}"
+    },
+    {
+     "path": "store/v1/blobs/aa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "text": "abc"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "Plan on the newest snapshot (1 paths): 0 journal segments (0 B) and 0 blobs (0 B) could be removed; 1 blobs (3 B) are still too young. Nothing was changed."
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "compaction --plan --no-blobs leaves the blobs alone",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "compaction",
+    "--plan",
+    "--no-blobs",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/v1/snapshots/w1/1700000000000-000001-w1.json",
+     "text": "{\"version\": 1, \"hlc\": \"1700000000000-000001-w1\", \"manifest\": {\"docs/a.txt\": {\"hlc\": \"1700000000000-000001-w1\", \"operation\": \"put\", \"sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"bytes\": 3, \"executable\": false}}, \"cursors\": {}}"
+    },
+    {
+     "path": "store/v1/blobs/aa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "text": "abc"
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "0 blobs (0 B) could be removed; 0 blobs (0 B) are still too young."
+   ],
+   "out": [],
+   "after": []
+  },
+  {
+   "name": "compaction --plan --json prints the plan",
+   "engines": [
+    "rust"
+   ],
+   "args": [
+    "compaction",
+    "--plan",
+    "--json",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "en"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/v1/snapshots/w1/1700000000000-000001-w1.json",
+     "text": "{\"version\": 1, \"hlc\": \"1700000000000-000001-w1\", \"manifest\": {\"docs/a.txt\": {\"hlc\": \"1700000000000-000001-w1\", \"operation\": \"put\", \"sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"bytes\": 3, \"executable\": false}}, \"cursors\": {}}"
+    },
+    {
+     "path": "store/v1/blobs/aa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "text": "abc"
+    }
+   ],
+   "exit": 0,
+   "notice": [],
+   "out": [
+    {
+     "mode": "plan",
+     "entries": 1,
+     "segments": 0,
+     "blobs": 0,
+     "pending": 1,
+     "pendingBytes": 3,
+     "snapshots": 0,
+     "skipped": null
+    }
+   ],
+   "after": []
+  },
+  {
+   "name": "compaction in German",
+   "engines": [
+    "rust",
+    "typescript"
+   ],
+   "args": [
+    "compaction",
+    "--plan",
+    "--worktree",
+    "$worktree",
+    "--store",
+    "$worktree/store",
+    "--language",
+    "de"
+   ],
+   "files": [
+    {
+     "path": ".cache/f/machine.json",
+     "text": "{\"version\": 1, \"originId\": \"w1\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\", \"key\": \"00000000000000000000000000000000\"}"
+    },
+    {
+     "path": "store/.keep",
+     "text": ""
+    }
+   ],
+   "exit": 0,
+   "notice": [
+    "Es gibt noch keinen Schnappschuss; compaction --apply schreibt zuerst einen. Es wurde nichts geändert."
+   ],
+   "out": [],
+   "after": []
+  }
+ ],
+ "times": [
+  {
+   "text": "0",
+   "ms": 0
+  },
+  {
+   "text": "1733616000000",
+   "ms": 1733616000000
+  },
+  {
+   "text": "2020-01-01T00:00:00Z",
+   "ms": 1577836800000
+  },
+  {
+   "text": "2020-01-01",
+   "ms": 1577836800000
+  },
+  {
+   "text": "2020-01-01T01:00:00+01:00",
+   "ms": 1577836800000
+  },
+  {
+   "text": "2020-01-01T00:00:00-0230",
+   "ms": 1577845800000
+  },
+  {
+   "text": "2020-02-29T12:30:45.123Z",
+   "ms": 1582979445123
+  },
+  {
+   "text": "1970-01-01T00:00:00Z",
+   "ms": 0
+  },
+  {
+   "text": "1969-12-31T23:59:59Z",
+   "ms": null
+  },
+  {
+   "text": "not-a-time",
+   "ms": null
+  },
+  {
+   "text": "2020-13-01",
+   "ms": null
+  }
+ ],
+ "classes": [
+  {
+   "name": "missing here, fleet holds a file: materialise",
+   "local": null,
+   "remote": {
+    "operation": "put",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": null,
+   "category": "materialise",
+   "reason": null
+  },
+  {
+   "name": "missing here, fleet deleted it: nothing",
+   "local": null,
+   "remote": {
+    "operation": "delete",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": null,
+   "category": null,
+   "reason": null
+  },
+  {
+   "name": "equal bytes: same",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "executable": false
+   },
+   "remote": {
+    "operation": "put",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "hlc": "1700000000000-000000-g1-m01",
+    "executable": false
+   },
+   "evidence": null,
+   "category": "same",
+   "reason": null
+  },
+  {
+   "name": "equal bytes, bit unknown on one side: same",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "remote": {
+    "operation": "put",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "hlc": "1700000000000-000000-g1-m01",
+    "executable": true
+   },
+   "evidence": null,
+   "category": "same",
+   "reason": null
+  },
+  {
+   "name": "equal bytes, executable bit differs and no evidence: conflict without base",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "executable": true
+   },
+   "remote": {
+    "operation": "put",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "hlc": "1700000000000-000000-g1-m01",
+    "executable": false
+   },
+   "evidence": null,
+   "category": "conflict",
+   "reason": "no-base"
+  },
+  {
+   "name": "content the fleet had before in its journal: stale",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "remote": {
+    "operation": "put",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": {
+    "seen": "journal",
+    "base": "unknown",
+    "fleetSince": null
+   },
+   "category": "stale",
+   "reason": "journal"
+  },
+  {
+   "name": "content the fleet had before in a commit: stale",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "remote": {
+    "operation": "put",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": {
+    "seen": "git",
+    "base": "unknown",
+    "fleetSince": null
+   },
+   "category": "stale",
+   "reason": "git"
+  },
+  {
+   "name": "only here: publish",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "remote": null,
+   "evidence": null,
+   "category": "publish",
+   "reason": null
+  },
+  {
+   "name": "unchanged since the base while the fleet moved: stale",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "remote": {
+    "operation": "put",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": {
+    "seen": null,
+    "base": "equal",
+    "fleetSince": null
+   },
+   "category": "stale",
+   "reason": "base"
+  },
+  {
+   "name": "edited on a fleet version that did not move: edit",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "remote": {
+    "operation": "put",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": {
+    "seen": null,
+    "base": "differs",
+    "fleetSince": false
+   },
+   "category": "edit",
+   "reason": "fleet-unchanged"
+  },
+  {
+   "name": "local work over a fleet delete the base never had: publish",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "remote": {
+    "operation": "delete",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": {
+    "seen": null,
+    "base": "absent",
+    "fleetSince": false
+   },
+   "category": "publish",
+   "reason": null
+  },
+  {
+   "name": "both sides moved: conflict",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "remote": {
+    "operation": "put",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": {
+    "seen": null,
+    "base": "differs",
+    "fleetSince": true
+   },
+   "category": "conflict",
+   "reason": "both-changed"
+  },
+  {
+   "name": "edited here, deleted by the fleet: conflict",
+   "local": {
+    "kind": "file",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "remote": {
+    "operation": "delete",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": {
+    "seen": null,
+    "base": "differs",
+    "fleetSince": true
+   },
+   "category": "conflict",
+   "reason": "deleted-by-fleet"
+  },
+  {
+   "name": "same link: same",
+   "local": {
+    "kind": "link",
+    "target": "x"
+   },
+   "remote": {
+    "operation": "link",
+    "target": "x",
+    "hlc": "1700000000000-000000-g1-m01"
+   },
+   "evidence": null,
+   "category": "same",
+   "reason": null
+  }
+ ]
+}

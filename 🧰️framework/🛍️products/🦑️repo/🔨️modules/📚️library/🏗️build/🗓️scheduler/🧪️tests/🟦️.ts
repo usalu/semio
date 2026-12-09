@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {applySchedulerEventV1,decideSubmitV1,decideTickV1,emptySchedulerStateV1,formatSchedulerSnapshotV1,fleetFactOfSnapshotV1,replaySchedulerV1,schedulerJobPartsV1,schedulerLearnedPeaksV1,schedulerSnapshotV1,schedulerTextV1,schedulerTicketStateV1,SCHEDULER_POLICY_V1,type JobRequestV1,type SchedulerEventV1,type SchedulerPolicyV1} from "../🟦️.ts";
+import {applySchedulerEventV1,decideSubmitV1,decideTickV1,emptySchedulerStateV1,formatSchedulerSnapshotV1,fleetFactOfSnapshotV1,replaySchedulerV1,schedulerJobPartsV1,schedulerLearnedPeaksV1,schedulerLiveViewV1,schedulerSnapshotV1,schedulerTextV1,schedulerTicketStateV1,SCHEDULER_POLICY_V1,type JobRequestV1,type SchedulerEventV1,type SchedulerPolicyV1} from "../🟦️.ts";
 import {createFileSchedulerStoreV1} from "../💾️store/🟦️.ts";
 import {runScheduledV1} from "../🎟️ticket/🟦️.ts";
 import {runSchedulerCliV1} from "../⌨️command/🟦️.ts";
@@ -270,10 +270,10 @@ test("`repo scheduler status` and `cancel` read and change the same store",async
   const lines:string[]=[],write=(line:string)=>lines.push(line);
   await t.store.transact((state,at)=>({events:decideSubmitV1(t.policy,state,requestOf(job("s1","a")),at).events,result:0}));
   await t.store.transact((state,at)=>({events:decideSubmitV1(t.policy,state,requestOf(job("s2","b")),at).events,result:0}));
-  expect(await runSchedulerCliV1("/w",["status","--lang=de"],{},write,{store:t.store})).toBe(0);expect(lines[0]).toContain("laufen");
-  lines.length=0;expect(await runSchedulerCliV1("/w",["status","--json","--lang=en"],{},write,{store:t.store})).toBe(0);expect(JSON.parse(lines.join("")).queued[0].jobId).toBe("s2");
-  lines.length=0;expect(await runSchedulerCliV1("/w",["cancel","s2","--lang=en"],{},write,{store:t.store})).toBe(0);expect(lines[0]).toBe("Ticket s2 cancelled");
-  lines.length=0;expect(await runSchedulerCliV1("/w",["cancel","nope","--lang=en"],{},write,{store:t.store})).toBe(1);
+  expect(await runSchedulerCliV1("/w",["status","--language=de"],{},write,{store:t.store})).toBe(0);expect(lines[0]).toContain("laufen");
+  lines.length=0;expect(await runSchedulerCliV1("/w",["status","--json","--language=en"],{},write,{store:t.store})).toBe(0);expect(JSON.parse(lines.join("")).queued[0].jobId).toBe("s2");
+  lines.length=0;expect(await runSchedulerCliV1("/w",["cancel","s2","--language=en"],{},write,{store:t.store})).toBe(0);expect(lines[0]).toBe("Ticket s2 cancelled");
+  lines.length=0;expect(await runSchedulerCliV1("/w",["cancel","nope","--language=en"],{},write,{store:t.store})).toBe(1);
   await expect(runSchedulerCliV1("/w",["bogus"],{SEMIO_LANGUAGE:"en"},write,{store:t.store})).rejects.toThrow("usage");
  }finally{t.dispose();}
 });
@@ -360,12 +360,12 @@ test("`repo scheduler prioritize` marks a waiting job by ticket or by dedupe key
  const t=tempStore({maxConcurrent:1}),lines:string[]=[],write=(line:string)=>lines.push(line);
  try{
   for(const[id,key]of[["p1","k-run"],["p2","k-wait"],["p3","k-last"]] as const)await t.store.transact((state,at)=>({events:decideSubmitV1(t.policy,state,requestOf(job(id,id,{key})),at).events,result:0}));
-  expect(await runSchedulerCliV1("/w",["prioritize","k-last","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(0);expect(lines.at(-1)).toBe("Job k-last now has priority top");
+  expect(await runSchedulerCliV1("/w",["prioritize","k-last","--language=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(0);expect(lines.at(-1)).toBe("Job k-last now has priority top");
   expect((await t.store.snapshot()).queued.map(row=>row.jobId)).toEqual(["p3","p2"]);
-  expect(await runSchedulerCliV1("/w",["prioritize","p2","--priority=interactive","--lang=de"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(0);expect(lines.at(-1)).toBe("Auftrag p2 hat jetzt die Priorität interactive");
-  expect(await runSchedulerCliV1("/w",["prioritize","p3","--priority=agent","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["prioritize","p2","--priority=interactive","--language=de"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(0);expect(lines.at(-1)).toBe("Auftrag p2 hat jetzt die Priorität interactive");
+  expect(await runSchedulerCliV1("/w",["prioritize","p3","--priority=agent","--language=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(0);
   expect((await t.store.snapshot()).queued.map(row=>row.jobId)).toEqual(["p2","p3"]);
-  expect(await runSchedulerCliV1("/w",["prioritize","nope","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(1);expect(lines.at(-1)).toBe("No queued or running job for nope (ticket or key)");
+  expect(await runSchedulerCliV1("/w",["prioritize","nope","--language=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).toBe(1);expect(lines.at(-1)).toBe("No queued or running job for nope (ticket or key)");
   await expect(runSchedulerCliV1("/w",["prioritize","p2","--priority=urgent"],{SEMIO_LANGUAGE:"en",SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"gate")},write,{store:t.store})).rejects.toThrow("usage");
  }finally{t.dispose();}
 });
@@ -426,12 +426,12 @@ test("`repo scheduler prioritize` also marks a waiting memory request of the hos
   mkdirSync(join(gate,"queue"),{recursive:true});
   const requestId="-AAAAAAAAAAAAAAAAAAAAA";
   writeFileSync(join(gate,"queue","waiter.json"),JSON.stringify({request:{id:requestId,operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:100,perJobMegabytes:0,cpuPerJob:1,label:"core:build"},arrivedAtMs:Date.now(),...ownProcessIdentityV1()}));
-  expect(await runSchedulerCliV1("/w",["prioritize",requestId,"--lang=en"],environment,write,{store:t.store})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["prioritize",requestId,"--language=en"],environment,write,{store:t.store})).toBe(0);
   expect(readHostTopMarksV1(gate,Date.now()).map(row=>row.target)).toEqual([requestId]);
-  expect(await runSchedulerCliV1("/w",["prioritize",requestId,"--priority=agent","--lang=en"],environment,write,{store:t.store})).toBe(0);expect(lines.at(-1)).toBe(`Memory request ${requestId}: top override cleared; original priority restored`);
-  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--lang=en"],environment,write,{store:t.store})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["prioritize",requestId,"--priority=agent","--language=en"],environment,write,{store:t.store})).toBe(0);expect(lines.at(-1)).toBe(`Memory request ${requestId}: top override cleared; original priority restored`);
+  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--language=en"],environment,write,{store:t.store})).toBe(0);
   expect(lines.at(-1)).toBe("Memory request core:build now has priority top");expect(readHostTopMarksV1(gate,Date.now()).map(row=>row.target)).toEqual(["core:build"]);
-  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--priority=agent","--lang=de"],environment,write,{store:t.store})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--priority=agent","--language=de"],environment,write,{store:t.store})).toBe(0);
   expect(lines.at(-1)).toBe("Speicheranfrage core:build: Vorrang aufgehoben; ursprüngliche Priorität wiederhergestellt");expect(readHostTopMarksV1(gate,Date.now())).toEqual([]);
  }finally{t.dispose();}
 });
@@ -441,9 +441,9 @@ test("`repo scheduler prioritize` of a job leaves a mark under the job id, so th
  try{
   const{readHostTopMarksV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts");
   await t.store.transact((state,at)=>({events:decideSubmitV1(t.policy,state,requestOf(job("job-9","a",{key:"core:build"})),at).events,result:0}));
-  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:gate},line=>lines.push(line),{store:t.store})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--language=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:gate},line=>lines.push(line),{store:t.store})).toBe(0);
   expect(readHostTopMarksV1(gate,Date.now()).map(row=>row.target)).toEqual(["job-9"]);
-  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--priority=agent","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:gate},line=>lines.push(line),{store:t.store})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["prioritize","core:build","--priority=agent","--language=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:gate},line=>lines.push(line),{store:t.store})).toBe(0);
   expect(readHostTopMarksV1(gate,Date.now())).toEqual([]);
  }finally{t.dispose();}
 });
@@ -541,5 +541,32 @@ test("merged requests run one work for every part; a part the merged run splits 
   expect(calls).toEqual([{m1:"crate-a",m2:"crate-b"},{}]);
   expect([first.exit,second.exit,first.shared,second.shared]).toEqual(["ok","ok",false,false]);
   expect(second.ticket).toBe("m2~split");
+ }finally{t.dispose();}
+});
+
+/** 🧹️ A reader never shows a job whose owner died: the read view applies the liveness decisions of the tick (lost, expired, runner-lost) to a copy, never a start, and leaves the stored state untouched. */
+test("the scheduler read view drops a running job whose runner went silent and never starts a queued job",()=>{
+ const policy=policyOf({heartbeatTimeoutMs:1000,maxConcurrent:1}),state=emptySchedulerStateV1(),host={budgetMegabytes:100000};
+ replaySchedulerV1(policy,decideSubmitV1(policy,state,requestOf(job("r","a",{key:"ui-styling-tokens:generate"})),0).events,state);
+ replaySchedulerV1(policy,decideTickV1(policy,state,0,host),state);
+ replaySchedulerV1(policy,decideSubmitV1(policy,state,requestOf(job("q","b",{key:"queued"})),10).events,state);
+ expect(schedulerSnapshotV1(policy,state,5000,host).running.map(row=>row.key)).toEqual(["ui-styling-tokens:generate"]);
+ replaySchedulerV1(policy,[{type:"heartbeat",at:4900,ticket:"q"}],state);
+ const before=JSON.stringify(state),view=schedulerSnapshotV1(policy,schedulerLiveViewV1(policy,state,5000,host),5000,host);
+ expect(view.running).toEqual([]);expect(view.queued.map(row=>row.key)).toEqual(["queued"]);expect(view.finished.at(-1)).toMatchObject({key:"ui-styling-tokens:generate",exit:"runner-lost"});
+ expect(JSON.stringify(state)).toBe(before);
+});
+
+/** 🪪️ `repo scheduler cancel` accepts what `status` shows: the ticket, the job id or the key, and cancels every live ticket of that job. */
+test("`repo scheduler cancel` accepts the key and the job id that status shows",async()=>{
+ const t=tempStore({maxConcurrent:1});
+ try{
+  const lines:string[]=[],write=(line:string)=>lines.push(line);
+  await t.store.transact((state,at)=>({events:decideSubmitV1(t.policy,state,requestOf(job("s1","a",{key:"ui-styling-tokens:generate"})),at).events,result:0}));
+  await t.store.transact((state,at)=>({events:decideSubmitV1(t.policy,state,requestOf(job("s2","b",{key:"other:key"})),at).events,result:0}));
+  expect(await runSchedulerCliV1("/w",["cancel","other:key","--language=en"],{},write,{store:t.store})).toBe(0);expect(lines[0]).toBe("Ticket other:key cancelled");
+  expect((await t.store.snapshot()).queued).toEqual([]);
+  lines.length=0;expect(await runSchedulerCliV1("/w",["cancel","ui-styling-tokens:generate","--language=en"],{},write,{store:t.store})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["cancel","nope","--language=en"],{},write,{store:t.store})).toBe(1);
  }finally{t.dispose();}
 });

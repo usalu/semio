@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-inference",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m01",
+ "atMs": 1796723086812,
+ "digest": "94f498bbb630533b",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_os_inference",
+  "message": "the trait bound `SharedAllocation<Vec<i64>>: semio_framework_value_retirement::RetireOwned` is not satisfied",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 482
+ }
+}

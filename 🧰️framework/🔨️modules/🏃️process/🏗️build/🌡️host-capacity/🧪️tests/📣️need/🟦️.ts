@@ -35,12 +35,13 @@ test("Law: a class that once ran small and then refused a known need is sized at
 
 test("A run declares its need beside its grant, the largest declaration wins, and the holder hands it to learn even when the body failed",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"hn-"));roots.push(directory);
- const runs:HostRunV1[]=[],id=newHostCapacityIdV1();
- await expect(withHostCapacityV1(options(directory,id,run=>{runs.push(run);}),async handle=>{
+ const runs:HostRunV1[]=[],id=newHostCapacityIdV1();let observations=0,seen:()=>void=()=>undefined;const observed=new Promise<void>(done=>{seen=done;});
+ const watched=(learn:(run:HostRunV1)=>void):HostCapacityOptionsV1=>({...options(directory,id,learn),observe:async()=>{if(++observations>=2)seen();return 400;}});
+ await expect(withHostCapacityV1(watched(run=>{runs.push(run);}),async handle=>{
   const environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_GRANT:handle.id};
   expect(declareHostCapacityNeedV1(environment,3757)).toBe(true);
   expect(declareHostCapacityNeedV1(environment,2000)).toBe(true);
-  await new Promise(done=>setTimeout(done,50));
+  await observed;
   throw new Error("refused");
  })).rejects.toThrow("refused");
  expect(runs).toHaveLength(1);

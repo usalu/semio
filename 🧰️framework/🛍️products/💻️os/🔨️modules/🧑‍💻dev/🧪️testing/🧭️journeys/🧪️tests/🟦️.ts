@@ -11,6 +11,7 @@ import { admitMatrixLabelsV1 } from "../../../../../../🦑️repo/🔨️module
 import { productLabelCataloguesV1 } from "../../🏷️catalogues/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import { adoptJourneyCatalogV1 } from "../🏃️execution/🟦️.ts";
 import { parseJourneySuiteV1, readJourneySuiteV1, selectAffectedJourneysV1 } from "../🟦️.ts";
 
 const workspace = findWorkspaceRoot(), here = dirname(fileURLToPath(import.meta.url)), { suite, matrix } = readJourneySuiteV1(workspace, vectors.suite);
@@ -43,5 +44,25 @@ describe("generation3d journey suite", () => {
   });
   test("every journey file declares exactly its own journey", () => {
     for (const journey of suite.journeys) expect(readFileSync(join(workspace, journey.file), "utf8")).toContain(`osDevJourneyTestsV1("${vectors.suite}", "${journey.id}")`);
+  });
+});
+
+describe("generated plugin catalog wiring", () => {
+  const withCatalog = <T>(value: string | undefined, run: () => T): T => {
+    const before = process.env.SEMIO_PLUGIN_CATALOG;
+    if (value === undefined) delete process.env.SEMIO_PLUGIN_CATALOG; else process.env.SEMIO_PLUGIN_CATALOG = value;
+    try { return run(); } finally { if (before === undefined) delete process.env.SEMIO_PLUGIN_CATALOG; else process.env.SEMIO_PLUGIN_CATALOG = before; }
+  };
+  test("a run without a launcher catalog adopts the published one for the activation and every child it starts", () => {
+    const root = withCatalog(undefined, () => { const adopted = adoptJourneyCatalogV1(workspace); expect(process.env.SEMIO_PLUGIN_CATALOG).toBe(adopted); return adopted; });
+    expect(readFileSync(join(root, "🎠️playgrounds.json"), "utf8")).toContain("variant");
+  });
+  test("an explicit launcher catalog wins and becomes absolute", () => {
+    expect(withCatalog("out/cat", () => adoptJourneyCatalogV1(workspace))).toBe(join(workspace, "out/cat"));
+  });
+  test("a repository without any generated catalog refuses in English and German", () => {
+    const message = withCatalog(undefined, () => { try { adoptJourneyCatalogV1("/missing-repository"); } catch (error) { return (error as Error).message; } return ""; });
+    expect(message).toContain("SEMIO_PLUGIN_CATALOG is not set");
+    expect(message).toContain("SEMIO_PLUGIN_CATALOG ist nicht gesetzt");
   });
 });

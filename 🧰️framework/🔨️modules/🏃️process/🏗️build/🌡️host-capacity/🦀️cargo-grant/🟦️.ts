@@ -1,5 +1,5 @@
 import {createHash}from"node:crypto";
-import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync}from"node:fs";
+import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync}from"node:fs";
 import {dirname,join}from"node:path";
 import {readTomlStringV1}from"../../../../⚙️runtime/🪶️portable/📄️toml/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -108,16 +108,33 @@ export function cargoUnitsFittingV1(megabytes:number,targets?:readonly CargoMemo
  return Math.max(1,scoped?count:count+Math.floor((megabytes-sum)/typical));
 }
 
+/** 📏️ The authored peak class of a compiled unit in megabytes (`unitPeakClasses`): the measured size of a known library or binary, which a cold forecast must not exceed with a generic final-link budget; `undefined` for an unlisted unit and for a crate type of no class.
+ * @see ../🧪️tests/🦀️cargo-grant/🧫️fixtures/🔣️.json (`recordedPeaks`) */
+export function cargoRecordedPeakMegabytesV1(packageName:string,crate:string,crateTypes:readonly string[]):number|undefined{
+ const kind=crateTypes.includes("bin")?"binary":crateTypes.some(type=>type==="lib"||type==="rlib")?"library":undefined;
+ return kind===undefined?undefined:policy.unitPeakClasses.find(row=>row.packageName===packageName&&row.name===crate.replaceAll("-","_")&&row.kind===kind)?.megabytes;
+}
+
 /** 🧮️ The jobs a grant carries: the jobs the admission granted, at most the rustc units that fit the memory of the grant above its fixed block (`cargoUnitsFittingV1`); never below one. */
 export function cargoMemoryJobsV1(jobs:number,reservedMegabytes:number,fixedMegabytes:number):number{
  return Math.max(1,Math.min(jobs,cargoUnitsFittingV1(Math.max(0,reservedMegabytes-fixedMegabytes))));
 }
 
-/** 🪣️ A cargo request as the memory carries it: every job is charged at least the typical rustc unit (a learned share of the default must not price a job below what rustc takes), and the jobs it prefers are at most the units that fit the most a request may ask for (`ceilingMegabytes` above its fixed block). Pure; the envelope per job stays the default.
- * @see cargoUnitsFittingV1 */
-export function boundCargoRequestV1<T extends Readonly<{fixedMegabytes:number;perJobMegabytes:number;preferredJobs:number;minimumJobs:number}>>(request:T,ceilingMegabytes:number):T{
- return Object.freeze({...request,perJobMegabytes:Math.max(request.perJobMegabytes,policy.typicalUnitMegabytes),preferredJobs:Math.max(request.minimumJobs,Math.min(request.preferredJobs,cargoUnitsFittingV1(Math.max(0,ceilingMegabytes-request.fixedMegabytes))))});
+/** 🪣️ A cargo request as the memory carries it: every job is charged at least the typical rustc unit and the peak hint of its package (a learned share of the default must not price a job below what rustc takes), and the jobs it prefers are at most the units that fit the most a request may ask for (`ceilingMegabytes` above its fixed block). Pure; the envelope per job stays the default. The request also carries `unitPeakMegabytes`, the larger of the subcommand unit and the peak hint of its package (the Rust twin sets the same in `size_cargo`): with `memory.unitPeak` the ledger never charges the grant below it plus the margin.
+ * @see cargoUnitsFittingV1
+ * @see ../📏️decision/🟦️.ts (`unitPeakHostMegabytesV1`) */
+export function boundCargoRequestV1<T extends Readonly<{fixedMegabytes:number;perJobMegabytes:number;preferredJobs:number;minimumJobs:number}>>(request:T,ceilingMegabytes:number,peakHintMegabytes?:number,subcommand?:string):T&Readonly<{unitPeakMegabytes:number;minimumMegabytes?:number;floorMegabytes?:number}>{
+ const perJobMegabytes=Math.max(request.perJobMegabytes,cargoUnitMegabytesV1(subcommand),peakHintMegabytes??0),minimumMegabytes=request.fixedMegabytes+request.minimumJobs*perJobMegabytes,floorMegabytes=cargoReducedStartMegabytesV1(subcommand);
+ return Object.freeze({...request,perJobMegabytes,unitPeakMegabytes:Math.max(cargoUnitMegabytesV1(subcommand),peakHintMegabytes??0),preferredJobs:Math.max(request.minimumJobs,Math.min(request.preferredJobs,cargoUnitsFittingV1(Math.max(0,ceilingMegabytes-request.fixedMegabytes)))),...minimumMegabytes>floorMegabytes?{minimumMegabytes,floorMegabytes}:{}});
 }
+
+/** 🪫️ The least a cargo build starts with: its orchestrating process and one rustc unit. A learned class reserves what the largest build of its class peaked at, which a host with other memory in use may never be able to give; a build that waited longer than the head-of-line time, or whose class reserves more than every holder released could ever free, is admitted with what is free when that is at least this reduced start (one job) instead of queueing for ever, and grows afterwards.
+ * @see boundCargoRequestV1 */
+export function cargoReducedStartMegabytesV1(subcommand?:string):number{return policy.orchestration.floorMegabytes+cargoUnitMegabytesV1(subcommand);}
+
+/** 💶 What one compiler unit of a Cargo subcommand is charged: the learned unit of that subcommand, else the typical one.
+ * @see ./🧬️schema/🔣️.json (`Policy.subcommandUnitMegabytes`) */
+export function cargoUnitMegabytesV1(subcommand?:string):number{return (policy as unknown as {subcommandUnitMegabytes:Readonly<Record<string,number>>}).subcommandUnitMegabytes[subcommand??""]??policy.typicalUnitMegabytes;}
 
 /** 🌐️ The Rust target triple of a host: the platform and the architecture of the process. */
 export function cargoHostTripleV1(platform:NodeJS.Platform=process.platform,arch:string=process.arch):string{
@@ -162,4 +179,54 @@ export function writeCargoUnitsHintV1(directory:string,lineage:readonly string[]
 /** 🔎️ The unit count the last plan of an invocation class had, undefined when none was remembered. */
 export function readCargoUnitsHintV1(directory:string,lineage:readonly string[]):number|undefined{
  try{const value=JSON.parse(readFileSync(hintPath(directory,lineage),"utf8")) as {version?:number;units?:number};return value.version===1&&Number.isSafeInteger(value.units)&&value.units!>0?value.units:undefined;}catch{return undefined;}
+}
+
+const peakHintPath=(directory:string,packageName:string):string|undefined=>new RegExp(policy.peakHints.packagePattern,"u").test(packageName)?join(directory,policy.peakHints.directory,`${packageName}.json`):undefined;
+/** 🔎️ The package a Cargo invocation class names (`cargo:<subcommand>:<package>`), undefined for a class of no single package. */
+export function cargoLineagePackageV1(lineage:readonly string[]):string|undefined{
+ const parts=(lineage[lineage.length-1]??"").split(":");
+ return parts.length===3&&parts[2]!==""&&parts[2]!==policy.workspaceClass?parts[2]:undefined;
+}
+/** 📝️ Remembers the predicted peak of a unit a broker grew its grant for or refused, per package (the largest wins), so the next sizing of an invocation naming the package covers it; best effort, never fails a build.
+ * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */
+export function writeCargoPeakHintV1(directory:string,packageName:string,megabytes:number):void{
+ try{
+  const path=peakHintPath(directory,packageName);
+  if(path===undefined||!Number.isSafeInteger(megabytes)||megabytes<=0)return;
+  const known=readCargoPeakHintV1(directory,packageName);
+  if(known!==undefined&&known>=megabytes)return;
+  const temporary=`${path}.${process.pid}.tmp`;mkdirSync(dirname(path),{recursive:true});writeFileSync(temporary,JSON.stringify({version:policy.peakHints.version,megabytes}));renameSync(temporary,path);
+ }catch{}
+}
+/** 🔎️ The largest peak a broker left for a package, undefined when none was remembered. */
+export function readCargoPeakHintV1(directory:string,packageName:string):number|undefined{
+ try{const path=peakHintPath(directory,packageName);if(path===undefined)return undefined;const value=JSON.parse(readFileSync(path,"utf8")) as {version?:number;megabytes?:number};return value.version===policy.peakHints.version&&Number.isSafeInteger(value.megabytes)&&value.megabytes!>0?value.megabytes:undefined;}catch{return undefined;}
+}
+/** 🏔️ The largest peak any broker left in `directory`, undefined when none was remembered: the one measured size of the biggest unit this machine met, which the readiness stage start reads beside the peaks of its own runs, so stage admission and broker sizing price from one record.
+ * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */
+export function cargoLargestPeakHintV1(directory:string):number|undefined{
+ try{
+  const suffix=".json",names=readdirSync(join(directory,policy.peakHints.directory)).filter(name=>name.endsWith(suffix)).map(name=>name.slice(0,-suffix.length));
+  const peaks=names.map(name=>readCargoPeakHintV1(directory,name)).filter((value):value is number=>value!==undefined);
+  return peaks.length===0?undefined:Math.max(...peaks);
+ }catch{return undefined;}
+}
+/** 🔎️ The peak hint of the package an invocation class names, undefined when the class names none or none was remembered. */
+export function cargoPeakHintOfLineageV1(directory:string,lineage:readonly string[]):number|undefined{
+ const name=cargoLineagePackageV1(lineage);return name===undefined?undefined:readCargoPeakHintV1(directory,name);
+}
+
+/** 🧱️ The one floor of a Cargo orchestration grant: the memory the orchestrating process of the invocation class needs (`cargoOrchestrationMegabytesV1` of the unit count the class last planned). Every side that sizes, books, advises or checks a grant reads this and nothing else, so a caller can never hold a number the check does not know.
+ * @see ./🧪️tests/🎻️orchestration/🟦️.ts */
+export function cargoGrantFloorV1(fixedMegabytes:number,directory:string,lineage:readonly string[]):number{
+ return cargoOrchestrationMegabytesV1(fixedMegabytes,readCargoUnitsHintV1(directory,lineage));
+}
+
+/** 🏷️ The text a grant carries for the floor it was admitted for: `<grant id>:<megabytes>`, set by the door that admitted it and read by the commands it starts. */
+export function cargoAdmittedFloorV1(grantId:string,megabytes:number):string{return `${grantId}:${megabytes}`;}
+
+/** 🔒️ The floor a nested command checks an inherited grant against: the floor that grant was admitted for when the environment carries one for exactly this grant (the unit count hint is moved by other runs of the class between the admission and the child, and the grant must not be judged by a number it was not asked with), else the floor of the moment; never under the declared floor. */
+export function cargoGrantCheckFloorV1(environment:Readonly<Record<string,string|undefined>>,grantId:string|undefined,current:number,fixedMegabytes:number):number{
+ const carried=environment[policy.orchestration.floorEnvironment],at=carried===undefined?-1:carried.lastIndexOf(":"),admitted=grantId!==undefined&&at>0&&carried!.slice(0,at)===grantId?Number(carried!.slice(at+1)):NaN;
+ return Number.isSafeInteger(admitted)&&admitted>0?Math.max(cargoOrchestrationMegabytesV1(fixedMegabytes,undefined),admitted):current;
 }

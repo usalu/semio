@@ -10,8 +10,8 @@ export type ApplyGuardVerdictV1=Readonly<{short:boolean;free:number;total:number
 
 const gib=(bytes:number):string=>(bytes/2**30).toFixed(1);
 
-/** 🧮️ The reserve that must stay free after a write on a volume of `total` bytes: `reserveBytes` plus `reserveBasisPoints` of the volume. */
-export function applyReserveV1(total:number):number{return APPLY_GUARD_POLICY_V1.reserveBytes+Math.ceil(total*APPLY_GUARD_POLICY_V1.reserveBasisPoints/10000);}
+/** 🧮️ The reserve that must stay free after a write on a volume of `total` bytes: `reserveBytes` plus `reserveBasisPoints` of the volume, the share at most `maximumShareBytes`. */
+export function applyReserveV1(total:number):number{return APPLY_GUARD_POLICY_V1.reserveBytes+Math.min(APPLY_GUARD_POLICY_V1.maximumShareBytes,Math.ceil(total*APPLY_GUARD_POLICY_V1.reserveBasisPoints/10000));}
 
 /** 🚦️ Judges a write of `incomingBytes`: it waits when the volume would keep less than the reserve free. A volume that cannot be measured (`undefined`, or the row of zeros that some runtimes answer on Windows) never holds a write back, because the write error of the file system is then the only truth.
  * @see ./🧪️tests/🟦️.ts */

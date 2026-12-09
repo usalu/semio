@@ -43,7 +43,7 @@ test("the repair command comes from the catalogue and every advised command reso
  const command=buildRepairCommandV1("build-owners-sync");
  expect(command).toBe("repo ./📜️script.ts verify build-owners sync");
  expect(resolves(command)).toBe(true);
- expect(()=>buildRepairCommandV1("no-such-repair")).toThrow("Declared repair required");
+ expect(()=>buildRepairCommandV1("no-such-repair")).toThrow("declared-repair-required");
  for(const language of ["en","de"] as const){
   const refusal=ownerRegistryRefusalV1({roots:["a/b"],rounds:2,moved:false,cause:Error("c")}).message;
   const pending=renderGenerationMessageV1("pendingCrate",{path:"a/b/Cargo.toml",command},language);

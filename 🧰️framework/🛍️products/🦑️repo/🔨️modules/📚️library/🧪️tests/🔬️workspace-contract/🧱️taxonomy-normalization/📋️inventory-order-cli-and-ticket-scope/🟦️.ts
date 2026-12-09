@@ -37,9 +37,9 @@ export function registerInventoryOrderCliAndTicketScopeTests(): void {
   test("root taxonomy inventory CLI writes phases only to stderr and canonical JSON only to stdout", () => {
     const fixture = normalizationFixture("scoped-cli-purity", { "🧪️subject/🟦️.ts": "export const value = true;\n" });
     try {
-      const scriptPath = join(getWorkspaceRoot(), "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🟦️.ts");
+      const scriptPath = join(getWorkspaceRoot(), "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📜️script.ts");
       const processPath = join(getWorkspaceRoot(), "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts");
-      const child = 'const [scriptPath,repoRoot,scope,processPath]=process.argv.slice(1);const {pathToFileURL}=await import("node:url");const {CleanScript}=await import(pathToFileURL(scriptPath).href);const {createScriptProcessEnvelope,withScriptProcessEnvelope}=await import(pathToFileURL(processPath).href);await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"workspace-contract-test",maximumElapsedMilliseconds:0},{},Date.now()),async invocation=>{await new CleanScript(repoRoot,repoRoot,invocation).run(["taxonomy","inventory","--scope",scope,"--workers","1","--format","json"]);});';
+      const child = 'const [scriptPath,repoRoot,scope,processPath]=process.argv.slice(1);const {pathToFileURL}=await import("node:url");const {TaxonomyScript}=await import(pathToFileURL(scriptPath).href);const {createScriptProcessEnvelope,withScriptProcessEnvelope}=await import(pathToFileURL(processPath).href);await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"workspace-contract-test",maximumElapsedMilliseconds:0},{},Date.now()),async invocation=>{await new TaxonomyScript(repoRoot,repoRoot,invocation).run(["inventory","--scope",scope,"--workers","1","--format","json"]);});';
       const result = spawnSync(registeredToolExecutableV1("bun"), ["-e", child, scriptPath, fixture.repoRoot, fixture.scope, processPath], { encoding: "utf8" });
       expect(result.status).toBe(0);
       const parsed = JSON.parse(result.stdout);

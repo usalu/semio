@@ -90,11 +90,11 @@ impl<E: Emit + 'static> Database<E> {
             health,
             catalog: Arc::new(Mutex::new(CatalogState { epoch, revision: 1, entries: Arc::new(entries), pending: None })),
             open_artifacts: Arc::new(Mutex::new(DatabaseDocumentMountRegistry::new())),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             mount_catalog_published_hook: Arc::new(Mutex::new(None)),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             mount_cleanup_fault_hook: Arc::new(Mutex::new(None)),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             mount_parked_hook: Arc::new(Mutex::new(None)),
             closing_authority: None,
             shutdown_emit_started: false,
@@ -189,7 +189,7 @@ impl<E: Emit + 'static> Database<E> {
         open_config: db_artifact_engine::ArtifactEngineConfig,
         mailbox_capacities: MailboxCapacities,
         emit: Arc<E>,
-        #[cfg(test)] mount_catalog_published_hook: Arc<Mutex<Option<DatabaseDocumentMountPublishedHook>>>,
+        #[cfg(any(test, feature = "testkit"))] mount_catalog_published_hook: Arc<Mutex<Option<DatabaseDocumentMountPublishedHook>>>,
     ) -> Result<DatabaseDocumentMountReply, DatabaseDocumentMountFailure> {
         if let Some(predecessor) = predecessor {
             let _ = predecessor.await;
@@ -205,7 +205,7 @@ impl<E: Emit + 'static> Database<E> {
                 }
                 create = false;
             }
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             if create {
                 if let Some(hook) = mount_catalog_published_hook.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
                     hook(&document);
@@ -310,7 +310,7 @@ impl<E: Emit + 'static> Database<E> {
                     open_config,
                     self.config.mailbox_capacities,
                     self.emit.clone(),
-                    #[cfg(test)]
+                    #[cfg(any(test, feature = "testkit"))]
                     self.mount_catalog_published_hook.clone(),
                 ));
                 let owner = DatabaseDocumentMountOwner::new(
@@ -319,9 +319,9 @@ impl<E: Emit + 'static> Database<E> {
                     document.0.clone(),
                     generation,
                     future,
-                    #[cfg(test)]
+                    #[cfg(any(test, feature = "testkit"))]
                     self.mount_cleanup_fault_hook.clone(),
-                    #[cfg(test)]
+                    #[cfg(any(test, feature = "testkit"))]
                     self.mount_parked_hook.clone(),
                 );
                 let mut waiters = std::array::from_fn(|_| None);

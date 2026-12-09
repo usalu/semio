@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "same parent and alive", "parent": 100, "current": 100, "alive": true, "expected": false},
+    {"name": "adopted by the init process", "parent": 100, "current": 1, "alive": true, "expected": true},
+    {"name": "adopted by a subreaper", "parent": 100, "current": 77, "alive": false, "expected": true},
+    {"name": "same parent number but the parent no longer exists (Windows)", "parent": 100, "current": 100, "alive": false, "expected": true}
+  ]
+}

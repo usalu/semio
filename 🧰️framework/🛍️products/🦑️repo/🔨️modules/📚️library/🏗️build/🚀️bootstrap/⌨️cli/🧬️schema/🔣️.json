@@ -61,7 +61,8 @@
             "cache-reclaim-nx": "reclaim",
             "cache-regrow-graph": "regrow",
             "cache-regrow-products": "regrow",
-            "cache-regrow-rust": "regrow"
+            "cache-regrow-rust": "regrow",
+            "cache-grow-rust": "grow"
           },
           "targets": {
             "cache-reset-graph": "graph",
@@ -155,6 +156,12 @@
         }
       }
     },
+    "GrowRouteCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["args", "expected"],
+      "properties": {"args": {"type": "array", "items": {"type": "string"}}, "expected": {"type": "boolean"}}
+    },
     "FrontendMode": {
       "enum": ["prototype", "release"]
     },
@@ -171,7 +178,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["command"],
-          "properties": {"command": {"enum": ["repo ./📜️script.ts setup devcontainer start", "repo ./📜️script.ts setup devcontainer attach"]}}
+          "properties": {"command": {"enum": ["repo setup devcontainer start", "repo setup devcontainer attach"]}}
         },
         "metadata": {"const": {"semio": {"cache": {"version": 1, "class": "side-effecting", "reason": "mutates-host-store"}}}},
         "inputs": {"const": ["rootFiles"]}

@@ -1,0 +1,20 @@
+[package]
+name = "semio-framework-native-storage-root-capability"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The authority to destroy native storage below one root: under a test runner only a sandbox or temporary root is ever admitted."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-root-capability"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

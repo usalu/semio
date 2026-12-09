@@ -1,2 +1,10 @@
 semio norm.en1998.cmd v1
+# Demo session: load the seismic RC frame, then re-run every check unit
 action=demo
+exampleId=seismic-rc-frame
+steps=[
+  setActiveExample exampleId=seismic-rc-frame
+  evaluateUnits reason=manual
+]
+actor=example
+started="0"

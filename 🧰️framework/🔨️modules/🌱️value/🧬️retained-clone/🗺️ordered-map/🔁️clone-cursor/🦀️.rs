@@ -25,7 +25,7 @@ pub struct RetainedOrderedMapCloneState<K:RetainedClone,V:RetainedClone>{
 
 pub type RetainedOrderedMapCloneCursor<K:RetainedClone,V:RetainedClone>=NativeRetainedCloneBacking<RetainedOrderedMap<K,V>,RetainedOrderedMapCloneState<K,V>>;
 unsafe impl<K:RetainedClone,V:RetainedClone> NativeRetainedCloneState<RetainedOrderedMap<K,V>> for RetainedOrderedMapCloneState<K,V>{
- const NATIVE_SEED:NativeSeedTemplate<Self>=unsafe{NativeSeedTemplate::fields(9,Self::seed_size,Self::seed_write)};
+ const NATIVE_SEED:NativeSeedTemplate<Self>=unsafe{NativeSeedTemplate::fields("retained-clone.ordered-map.cursor",9,Self::seed_size,Self::seed_write)};
  fn has_pending_native_action(&self)->bool{self.route.is_some()||self.take_reply.is_some()}
 }
 impl<K:RetainedClone,V:RetainedClone> RetainedOrderedMapCloneState<K,V>{

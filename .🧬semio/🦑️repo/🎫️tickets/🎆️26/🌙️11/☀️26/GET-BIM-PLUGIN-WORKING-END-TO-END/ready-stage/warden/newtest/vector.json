@@ -1,0 +1,6 @@
+{"_comment":"The journal of run 15 (2026-12-07, 13:12 to 13:24 PST): 786 warden signals on slice workers, 4 SIGKILL and the rest SIGSTOP, pause after pause on respawned roots 22751, 62050, 62073, 65100, 65660 under swap 8030 of 9216 MB, compressed 6675 MB, 2895 of 16384 MB available. One slice worker held 1822 MB.",
+ "host":{"totalMegabytes":16384,"availableMegabytes":2895,"swapUsedMegabytes":8030,"swapOutMegabytesPerSecond":300,"intervalMilliseconds":10000,"compressedMegabytes":6675,"pressure":"warn","swapFreeMegabytes":1186,"swapVolumeFreeMegabytes":12000},
+ "worker":{"kind":"slice-worker","rank":30,"elapsedSeconds":120,"megabytes":1822,"suspended":false,"suspendedSeconds":0,"canSuspend":true,"canCancel":true,"capCritical":true,"growing":true,"owner":"repo run activate-bim-react-prototype"},
+ "roots":[22751,62050,62073,65100,65660],
+ "ownedMegabytes":{"journal":1822,"ours":4000},
+ "journalSignals":{"total":786,"sigkill":4,"sigstop":782,"rules":{"danger/swap-ceiling":603,"danger/swap-churn":177,"danger/compressed-ceiling":11}}}

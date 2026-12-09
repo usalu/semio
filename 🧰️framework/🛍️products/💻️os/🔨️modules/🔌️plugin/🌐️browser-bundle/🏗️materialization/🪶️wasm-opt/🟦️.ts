@@ -11,10 +11,15 @@ import type { PluginWebMaterializeContext } from "../🧾️contract/🟦️.ts"
 
 const policy = policySchema.definitions.Policy.const;
 
+/** 📏️ Bounds whole-module optimization by the verified core extent. */
+export function pluginCoreUsesOptimizerV1(bytes: number): boolean {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) throw Error("Finite WebAssembly core extent required");
+  return bytes <= policy.maximumOptimizedCoreBytes;
+}
+
 /** 🎚️ Selects the authored Binaryen passes by the verified core extent. */
 export function pluginWasmOptArgsV1(bytes: number): readonly string[] {
-  if (!Number.isSafeInteger(bytes) || bytes < 0) throw Error("Finite WebAssembly core extent required");
-  return Object.freeze([...(bytes <= policy.maximumOptimizedCoreBytes ? policy.optimized : []), ...policy.common]);
+  return Object.freeze([...(pluginCoreUsesOptimizerV1(bytes) ? policy.optimized : []), ...policy.common]);
 }
 
 /** 🪶️ Optimizes extracted component cores with the native tool prepared by the build tool. */

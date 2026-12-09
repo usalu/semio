@@ -161,6 +161,7 @@ fn fixture_app(app: &FixtureApp) -> AppDefinition {
         command_grammar: semio_framework_async::block_on(semio_framework::CommandGrammar::empty()),
         io: semio_framework::AppIo::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 

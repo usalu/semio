@@ -6,7 +6,7 @@
   ],
   "command": {
     "name": "verify build-parity",
-    "synopsis": "verify build-parity [--samples=<file>] [--only=<ids>] [--plans-only] [--out=<directory>] [--keep] [--json] [--lang=en|de]",
+    "synopsis": "verify build-parity [--samples=<file>] [--only=<ids>] [--plans-only] [--out=<directory>] [--keep] [--json] [--language=en|de]",
     "summary": {
       "en": "Runs every sample target with Nx and with Bazel into separate output roots and compares task graph, declared outputs byte for byte, exit codes and test results, and the inputs each tool sees.",
       "de": "Führt jede Stichprobe mit Nx und mit Bazel in getrennte Ausgabewurzeln aus und vergleicht Task-Graph, deklarierte Ausgaben Byte für Byte, Exit-Codes und Testergebnisse sowie die Eingaben, die jedes Werkzeug sieht."
@@ -66,7 +66,7 @@
         }
       },
       {
-        "name": "--lang",
+        "name": "--language",
         "valueName": "en|de",
         "description": {
           "en": "Language of help and report; otherwise SEMIO_LANGUAGE, then the locale, then English.",

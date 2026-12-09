@@ -1,0 +1,45 @@
+{
+ "_comment": "Cases of the pause proof of the host warden (expect written by the Python oracle, python3 🐍️.py --write 🔣️.json).",
+ "cases": [
+  {
+   "name": "waiting: too few ticks since the pause",
+   "churnAtPause": 1024,
+   "churnNow": 1000,
+   "ticksSincePause": 2,
+   "expect": {
+    "verdict": "waiting",
+    "backoffMilliseconds": 0
+   }
+  },
+  {
+   "name": "effective: the churn fell below half",
+   "churnAtPause": 1024,
+   "churnNow": 300,
+   "ticksSincePause": 3,
+   "expect": {
+    "verdict": "effective",
+    "backoffMilliseconds": 0
+   }
+  },
+  {
+   "name": "run 14: churn 158 MB/s still 158 MB/s after the pause of the slice worker is ineffective, backoff proportional to the churn",
+   "churnAtPause": 158,
+   "churnNow": 158,
+   "ticksSincePause": 3,
+   "expect": {
+    "verdict": "ineffective",
+    "backoffMilliseconds": 31600
+   }
+  },
+  {
+   "name": "ineffective at a higher churn backs off longer",
+   "churnAtPause": 400,
+   "churnNow": 600,
+   "ticksSincePause": 5,
+   "expect": {
+    "verdict": "ineffective",
+    "backoffMilliseconds": 120000
+   }
+  }
+ ]
+}

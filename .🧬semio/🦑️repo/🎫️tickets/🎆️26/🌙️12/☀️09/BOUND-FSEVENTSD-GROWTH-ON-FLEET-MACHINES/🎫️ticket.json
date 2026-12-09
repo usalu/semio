@@ -1,0 +1,19 @@
+{
+  "title": "Bound Fseventsd Growth on Fleet Machines",
+  "emoji": "🌊",
+  "status": "open",
+  "description": "Find why macOS fseventsd grows without bound on semio fleet machines (g1-server 32 GB footprint, 77-97% CPU, no events delivered; swap full, capacity queue starved). Fix at source: replica watcher subscriptions (stream leaks, unconsumed/duplicate streams, high-churn roots), DMG cache volumes (.fseventsd/no_log, noindex), Spotlight; watcher detects dead stream and resubscribes. Prove fseventsd memory stays flat for 1 h on g1-server. Sub-lane of ticket 2026/12/08/CLEAR-WORKFLEET-BLOCKERS.",
+  "goal": "🎯runningrepo",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 21:39:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "Find why macOS fseventsd grows without bound on semio fleet machines (g1-server 32 GB footprint, 77-97% CPU, no events delivered; swap full, capacity queue starved). Fix at source: replica watcher subscriptions (stream leaks, unconsumed/duplicate streams, high-churn roots), DMG cache volumes (.fseventsd/no_log, noindex), Spotlight; watcher detects dead stream and resubscribes. Prove fseventsd memory stays flat for 1 h on g1-server. Sub-lane of ticket 2026/12/08/CLEAR-WORKFLEET-BLOCKERS.",
+      "llm": "opus-5-5"
+    }
+  ]
+}

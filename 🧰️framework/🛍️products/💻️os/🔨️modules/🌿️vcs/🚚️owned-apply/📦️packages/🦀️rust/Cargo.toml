@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-os-vcs-owned-apply"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Owned in-place application of one mutation to a snapshot"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-vcs-owned-apply"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 16384
+maxSourceFiles = 2
+maxActiveLines = 400
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+protocol = { path = "../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }

@@ -5,7 +5,7 @@ use super::*;
 #[derive(Default)]
 pub struct StringCursor{bytes:ManuallyDrop<Option<Vec<u8>>>,output:ManuallyDrop<Option<String>>,source:ManuallyDrop<Option<RetainedCloneBinding>>,phase:u8,closing:bool,close:ManuallyDrop<RetainedCloneClose>,close_route:Option<(crate::OriginalEffectInvocationIdentity,u8,usize,Option<(crate::NativeAllocationIdentity,Option<u64>,crate::OriginalWorkBindingIdentity)>)>}
 impl StringCursor{
- const fn native_seed_template()->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::fields(1,Self::native_seed_size,Self::native_seed_write)}}
+ const fn native_seed_template()->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::fields("retained-clone.string",1,Self::native_seed_size,Self::native_seed_write)}}
  unsafe fn native_seed_size(_: *mut std::mem::MaybeUninit<Self>,index:usize)->Option<usize>{(index==0).then_some(size_of::<Self>())}
  unsafe fn native_seed_write(target:*mut std::mem::MaybeUninit<Self>,index:usize)->bool{if index!=0{return false}unsafe{target.write(std::mem::MaybeUninit::new(Self::default()))}true}
 

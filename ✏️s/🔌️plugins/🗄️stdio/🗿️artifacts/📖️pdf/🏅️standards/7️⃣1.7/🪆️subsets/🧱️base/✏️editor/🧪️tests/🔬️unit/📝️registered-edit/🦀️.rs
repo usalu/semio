@@ -273,7 +273,6 @@ fn details_root_add_window_is_served_for_the_real_edited_pdf() {
         (format!("{parent}{separator}sd-06f1029987ef0604"), 1),
         (format!("{parent}{separator}sd-145f6a03be890102"), 2),
         (format!("{parent}{separator}stdio-snapshot-details-root-add-untyped"), 7),
-        ("stdio-snapshot-details-source".into(), 1),
     ];
     let view = semio_plugin::ViewModel { tree_windows: requests.into_iter().map(|(node_key, rows)| semio_plugin::TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows }).collect(), tree_viewport_rows: Some(39), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();

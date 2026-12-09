@@ -109,7 +109,7 @@ export function planWarmWidthV1({ cores, grantedChildren = Infinity, farmLoops =
 export const WARM_TEXTS_V1 = Object.freeze({ en: "warmed {done} of {total} owners in {lanes} children ({settled} now, {durable} durable from an earlier try, {failed} left to the parent; child peak {peak} MB)", de: "abgeglichen {done} von {total} Owners in {lanes} Kindprozessen ({settled} jetzt, {durable} dauerhaft aus einem früheren Versuch, {failed} dem Elternprozess überlassen; Spitze eines Kindes {peak} MB)" });
 
 /** 🗣️ Renders the progress line of one language. */
-export const warmLineV1 = (language, fields) => WARM_TEXTS_V1[language === "de" ? "de" : "en"].replace(/\{(\w+)\}/gu, (_, name) => String(fields[name] ?? 0)) + (fields.why ? " [" + fields.why + "]" : "");
+export const warmLineV1 = (language, fields) => WARM_TEXTS_V1[language].replace(/\{(\w+)\}/gu, (_, name) => String(fields[name] ?? 0)) + (fields.why ? " [" + fields.why + "]" : "");
 
 /**
  * 🚀️ Runs the lanes: `lanes` are arrays of owner names, every lane is worked through one owner after the other and the lanes run side by side; `inspect(name)` gives `{ key, stamp }` of the owner (looked up when its turn comes, so nothing is held per owner), an owner with a durable row in `index` is skipped, `warm(name)` settles one owner in a child and answers `{ peakMegabytes }` or undefined when no child could. `tell(fields)` is called at most every `progressMilliseconds` and once at the end with the summed counters. Cancelling `signal` ends the lanes without counting an interrupted owner as done.
@@ -173,7 +173,7 @@ export async function warmThroughV1({ pick, run, hopeless, wait, now = () => per
     if (outcome.failure !== undefined) return { why: "failure: " + String(outcome.failure?.message ?? outcome.failure).replace(/\s+/gu, " ").slice(0, 70) };
     last = "lost: " + String(outcome.lost).replace(/\s+/gu, " ").slice(0, 50);
     if (++lost >= attempts) return { why: last };
-    if (/^(closed|aborted)/u.test(String(outcome.lost))) return { why: last };
+    if (/^(closed|aborted|queue deadline)/u.test(String(outcome.lost))) return { why: last };
   }
 }
 

@@ -397,6 +397,10 @@ impl MountedLayoutJob {
                 return (0, 0);
             }
         }
+        if !self.collapse_tree_value_captions(index) {
+            self.fault = Some(MountedLayoutFault::Solver);
+            return (0, 0);
+        }
         let Self { flex, nodes, glyphs, glyph_previews, .. } = self;
         let (Some(nodes_ref), Some(glyphs_ref), Some(previews_ref)) = (nodes.as_deref(), glyphs.as_deref(), glyph_previews.as_deref()) else { self.fault = Some(MountedLayoutFault::Stale); return (0, 0); };
         let mut measure = |node: usize, constraint: MeasureConstraint| measure_text(nodes_ref, glyphs_ref, previews_ref, node, constraint);
@@ -405,6 +409,40 @@ impl MountedLayoutJob {
             return (0, 0);
         }
         (1, 0)
+    }
+
+    /// 🗜️ The value column of a tree row degrades gracefully: when its horizontal control row cannot hold every button caption beside its inputs' minimum width, each captioned button becomes an icon cell before the row is measured.
+    /// Children are already measured (reverse admission order), so their captions' widths are known; paint reads the icon cell off the solved width.
+    fn collapse_tree_value_captions(&mut self, index: usize) -> bool {
+        let Some(nodes) = self.nodes.as_deref() else { return false };
+        let Some(owner) = nodes.get(index) else { return true };
+        let LayoutNodeKind::Stack { horizontal: true, gap, .. } = owner.kind else { return true };
+        if !owner.parent.and_then(|parent| nodes.get(parent)).is_some_and(|parent| matches!(parent.kind, LayoutNodeKind::TreeRow { .. })) {
+            return true;
+        }
+        let icon = self.theme.control_height;
+        let column = self.row_metrics.control_width.min((self.width - self.row_metrics.gap).max(0.0));
+        let controls = Siblings::of(nodes, index).filter_map(|child| match nodes.get(child)?.kind {
+            LayoutNodeKind::Control { label_padding: Some(_), .. } => Some(semio_ui_wgpu_layout::tree_value_controls::TreeValueControl::Button { caption: self.flex.intrinsic(child)?.0, icon }),
+            LayoutNodeKind::Control { label_padding: None, .. } => Some(semio_ui_wgpu_layout::tree_value_controls::TreeValueControl::Input),
+            _ => None,
+        });
+        if semio_ui_wgpu_layout::tree_value_controls::resolve_tree_value_controls(column, controls, gap, false).captions_visible {
+            return true;
+        }
+        let mut next = nodes.get(index).and_then(|owner| owner.first_child);
+        while let Some(child) = next {
+            let Some(node) = self.nodes.as_deref_mut().and_then(|nodes| nodes.get_mut(child)) else { return false };
+            next = node.next_sibling;
+            if !matches!(node.kind, LayoutNodeKind::Control { label_padding: Some(_), .. }) {
+                continue;
+            }
+            node.kind = LayoutNodeKind::IconControl { height: icon, width: icon };
+            if !self.flex.collapse_to_icon(child, icon, icon) {
+                return false;
+            }
+        }
+        true
     }
 
     /// 🗃️ Arranges exactly ONE container's direct children inside its own already-resolved box,

@@ -67,5 +67,5 @@ export class TestScript extends BundleScript {
   }
 }
 export class CheckScript extends BundleScript{
- async run():Promise<void>{for(const suite of ["🔨️modules/🎨print-design-token-paints/🧪️tests/🟦️.ts","🧪️tests/🎓️thesis/📤️publication/🎨️paint/🧪️tests/🟦️.ts","📦️artifacts/📖️pdf/📜️script.ts","📦️artifacts/📖️pdf/🧪️tests/🟦️.ts","🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts","🧪️tests/🧬️chart-mutations/🟦️.ts","🧪️tests/📜️chart-inference-result/🟦️.ts","🔨️modules/🏠️host/💡️inferences/🧵️worker/🟦️.ts","🎮️commands/🧪️print-pipeline-verification/🟦️.ts"])await checkArtifactTypeScriptSourceV1(resolve(this.root,"../..",suite),this.invocation);}
+ async run():Promise<void>{for(const suite of ["🔨️modules/🎨print-design-token-paints/🧪️tests/🟦️.ts","🔨️modules/🎨print-design-token-paints/🎓️thesis-heading-paint/🧪️tests/🟦️.ts","📦️artifacts/📖️pdf/📜️script.ts","📦️artifacts/📖️pdf/🧪️tests/🟦️.ts","🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts","🧪️tests/🧬️chart-mutations/🟦️.ts","🧪️tests/📜️chart-inference-result/🟦️.ts","🔨️modules/🏠️host/💡️inferences/🧵️worker/🟦️.ts","🎮️commands/🧪️print-pipeline-verification/🟦️.ts"])await checkArtifactTypeScriptSourceV1(resolve(this.root,"../..",suite),this.invocation);}
 }

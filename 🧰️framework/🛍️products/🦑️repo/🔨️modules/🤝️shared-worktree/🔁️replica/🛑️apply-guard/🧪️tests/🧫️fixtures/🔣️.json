@@ -1,0 +1,196 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "475 GiB volume with 6 GiB free is short",
+   "space": {
+    "free": 6442450944,
+    "total": 510027366400
+   },
+   "incoming": 0,
+   "short": true,
+   "reserve": 7247757312,
+   "message": "Disk short: 6.0 GiB free, 6.8 GiB must stay free; files from the store wait, deletions go on. / Platte knapp: 6.0 GiB frei, 6.8 GiB müssen frei bleiben; Dateien aus dem Store warten, Löschungen laufen weiter."
+  },
+  {
+   "name": "475 GiB volume with 14 GiB free is not short",
+   "space": {
+    "free": 15032385536,
+    "total": 510027366400
+   },
+   "incoming": 0,
+   "short": false,
+   "reserve": 7247757312,
+   "message": ""
+  },
+  {
+   "name": "free exactly at the reserve is not short",
+   "space": {
+    "free": 7247757312,
+    "total": 510027366400
+   },
+   "incoming": 0,
+   "short": false,
+   "reserve": 7247757312,
+   "message": ""
+  },
+  {
+   "name": "one byte below the reserve is short",
+   "space": {
+    "free": 7247757311,
+    "total": 510027366400
+   },
+   "incoming": 0,
+   "short": true,
+   "reserve": 7247757312,
+   "message": "Disk short: 6.7 GiB free, 6.8 GiB must stay free; files from the store wait, deletions go on. / Platte knapp: 6.7 GiB frei, 6.8 GiB müssen frei bleiben; Dateien aus dem Store warten, Löschungen laufen weiter."
+  },
+  {
+   "name": "incoming bytes count against the reserve",
+   "space": {
+    "free": 7247757412,
+    "total": 510027366400
+   },
+   "incoming": 101,
+   "short": true,
+   "reserve": 7247757312,
+   "message": "Disk short: 6.8 GiB free, 6.8 GiB must stay free; files from the store wait, deletions go on. / Platte knapp: 6.8 GiB frei, 6.8 GiB müssen frei bleiben; Dateien aus dem Store warten, Löschungen laufen weiter."
+  },
+  {
+   "name": "incoming bytes that still fit are not short",
+   "space": {
+    "free": 7247757412,
+    "total": 510027366400
+   },
+   "incoming": 100,
+   "short": false,
+   "reserve": 7247757312,
+   "message": ""
+  },
+  {
+   "name": "negative incoming counts as zero",
+   "space": {
+    "free": 7247757312,
+    "total": 510027366400
+   },
+   "incoming": -5,
+   "short": false,
+   "reserve": 7247757312,
+   "message": ""
+  },
+  {
+   "name": "the share is capped at 8 GiB",
+   "space": {
+    "free": 11811160064,
+    "total": 2199023255552
+   },
+   "incoming": 0,
+   "short": false,
+   "reserve": 10737418240,
+   "message": ""
+  },
+  {
+   "name": "below the capped reserve is short",
+   "space": {
+    "free": 10737418239,
+    "total": 2199023255552
+   },
+   "incoming": 0,
+   "short": true,
+   "reserve": 10737418240,
+   "message": "Disk short: 10.0 GiB free, 10.0 GiB must stay free; files from the store wait, deletions go on. / Platte knapp: 10.0 GiB frei, 10.0 GiB müssen frei bleiben; Dateien aus dem Store warten, Löschungen laufen weiter."
+  },
+  {
+   "name": "a small volume keeps 2 GiB and one percent",
+   "space": {
+    "free": 3221225472,
+    "total": 107374182400
+   },
+   "incoming": 0,
+   "short": false,
+   "reserve": 3221225472,
+   "message": ""
+  },
+  {
+   "name": "an unmeasurable volume never holds a write back",
+   "space": null,
+   "incoming": 0,
+   "short": false,
+   "reserve": 0,
+   "message": ""
+  },
+  {
+   "name": "the row of zeros that some runtimes answer never holds a write back",
+   "space": {
+    "free": 0,
+    "total": 0
+   },
+   "incoming": 0,
+   "short": false,
+   "reserve": 0,
+   "message": ""
+  }
+ ],
+ "cache": {
+  "cacheMilliseconds": 2000,
+  "steps": [
+   {
+    "now": 10000,
+    "volume": {
+     "free": 429496729600,
+     "total": 510027366400
+    },
+    "incoming": 0,
+    "short": false,
+    "reads": 1
+   },
+   {
+    "now": 11999,
+    "volume": {
+     "free": 1073741824,
+     "total": 510027366400
+    },
+    "incoming": 0,
+    "short": false,
+    "reads": 1
+   },
+   {
+    "now": 12000,
+    "volume": {
+     "free": 1073741824,
+     "total": 510027366400
+    },
+    "incoming": 0,
+    "short": true,
+    "reads": 2
+   },
+   {
+    "now": 12001,
+    "volume": {
+     "free": 429496729600,
+     "total": 510027366400
+    },
+    "incoming": 0,
+    "short": true,
+    "reads": 2
+   },
+   {
+    "now": 14000,
+    "volume": {
+     "free": 429496729600,
+     "total": 510027366400
+    },
+    "incoming": 0,
+    "short": false,
+    "reads": 3
+   },
+   {
+    "now": 16000,
+    "volume": null,
+    "incoming": 0,
+    "short": false,
+    "reads": 4
+   }
+  ]
+ }
+}

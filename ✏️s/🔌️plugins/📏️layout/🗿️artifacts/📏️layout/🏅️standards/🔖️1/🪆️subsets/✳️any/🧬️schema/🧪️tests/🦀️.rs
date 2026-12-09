@@ -4,7 +4,7 @@ extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as schema;
-extern crate semio_framework_pack as pack;
+extern crate pack;
 use semio_s_artifact_layout_layout_model::*;
 use semio_s_artifact_layout_layout_model::snapshot::*;
 use semio_s_artifact_layout_layout_model::inferences::*;

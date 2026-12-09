@@ -1,7 +1,7 @@
 /** 🧮️ Contract: the gate never admits more than the machine can carry (what is admitted beside the grants already held never exceeds the total less the floor less what the machine uses beside the gate), whatever the queue, and a request that only grows a held grant (it names a minimum) waits while there is no room and takes no more than the room once there is.
  * @see ../../📏️decision/🟦️.ts `decideHostCapacityV1` */
 import {expect,test} from "bun:test";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import {decideHostCapacityV1,hostFloorMegabytesV1,hostInteractiveReserveMegabytesV1,readHostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=1_000_000_000,total=16384;

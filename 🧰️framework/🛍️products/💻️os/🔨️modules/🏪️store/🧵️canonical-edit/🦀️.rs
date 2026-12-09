@@ -327,6 +327,9 @@ impl Default for ArtifactCanonicalJsonCursor {
     }
 }
 
+/// 📦️ The most bytes one bulk octet-array step writes into a caller buffer that offers them.
+pub const ARTIFACT_CANONICAL_JSON_BULK_BYTES: usize = 4096;
+
 impl ArtifactCanonicalJsonCursor {
     /// 🔁️ Quotes only the live root metadata needed after a complete stream.
     pub fn restart_copy_bytes() -> usize { size_of::<JsonFrame>() + 4 * size_of::<usize>() }
@@ -380,7 +383,7 @@ impl ArtifactCanonicalJsonCursor {
         let kind = self.frames[top].kind;
         let phase = self.frames[top].phase;
         if (kind,phase)==(2,1) && self.frames[top].index<self.frames[top].length && output.len()>=4 && grant.maximum_copy_bytes>=8 {
-            let mut written=0;let mut copied=0;let limit=output.len().min(64);
+            let mut written=0;let mut copied=0;let limit=output.len().min(ARTIFACT_CANONICAL_JSON_BULK_BYTES);
             while self.frames[top].index<self.frames[top].length {
                 let index=self.frames[top].index;self.path[top]=index;
                 let Ok(ArtifactCanonicalJsonNode::U64(value @ 0..=255))=source.canonical_json_node(&self.path[..=top]) else{break};

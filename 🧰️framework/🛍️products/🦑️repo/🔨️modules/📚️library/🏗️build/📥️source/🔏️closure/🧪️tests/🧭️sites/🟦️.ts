@@ -1,3 +1,4 @@
+import{capturedLoaderArgumentsV1,capturedLoaderPrefixV1}from"../../🍞️bun/🚚️launch/🟨️.mjs";
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{spawn}from"node:child_process";
@@ -54,7 +55,7 @@ test("captures explicitly attached packages by version and refuses unattached an
 async function runLoaderV1(workspace:string,text:string,sha:string,language:string):Promise<Record<string,Outcome>|string>{
  const hook="build.onResolve({filter:/.*/},item=>{if(item.path.startsWith('semio-capture/')",trace="build.onResolve({filter:/.*/},item=>{console.error('OBS',JSON.stringify(item));if(item.path.startsWith('semio-capture/')";
  const selected=process.env.SEMIO_CAPTURED_ROUTE_DEBUG==="1"?buildSourceClosureStreamLoaderV1.replace(hook,trace):buildSourceClosureStreamLoaderV1;
- const child=spawn(process.execPath,["--eval",selected,"--",sha],{cwd:workspace,stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,SEMIO_LANGUAGE:language}});let out="",err="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>err+=data);(child.stdio[3] as NodeJS.WritableStream).end(text);
+ const child=spawn(process.execPath,capturedLoaderArgumentsV1(selected,[sha]),{cwd:workspace,stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,SEMIO_LANGUAGE:language}});let out="",err="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>err+=data);(child.stdio[3] as NodeJS.WritableStream).end(text);
  await new Promise(resolve=>child.on("close",resolve));if(process.env.SEMIO_CAPTURED_ROUTE_DEBUG==="1")console.error(err);const line=out.split("\n").find(row=>row.startsWith("RESULT "));return line?JSON.parse(line.slice(7)):err;
 }
 
@@ -108,7 +109,7 @@ test("the Node loader serves installed package targets",async()=>{
 
 /** 🪪️ A loader started without the digest of its snapshot refuses before anything is authenticated, by the machine token of the refusal and no catalog text. */
 test("the real loader names a refusal raised before authentication by its code",async()=>{
- const child=spawn(process.execPath,["--eval",buildSourceClosureStreamLoaderV1,"--"],{stdio:["ignore","pipe","pipe","pipe"]});let err="";child.stderr!.on("data",data=>err+=data);(child.stdio[3] as NodeJS.WritableStream).end("");
+ const child=spawn(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1)],{stdio:["ignore","pipe","pipe","pipe"]});let err="";child.stderr!.on("data",data=>err+=data);(child.stdio[3] as NodeJS.WritableStream).end("");
  await new Promise(resolve=>child.on("close",resolve));expect(err).toContain("digest-required: {}");expect(err).not.toContain("Fix:");
 },60000);
 

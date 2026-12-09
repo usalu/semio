@@ -33,7 +33,7 @@ mod exec;
 #[path = "✅️verify/🦀️.rs"]
 pub(super) mod verify;
 pub use exec::try_light_exec;
-pub(crate) use exec::{prepare_light_probe,prepare_inherited_tool,prepare_admitted_go_test};
+pub(crate) use exec::{prepare_light_probe,prepare_inherited_tool,prepare_admitted_go_test,prepare_owned_cargo};
 
 fn array(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
 fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
@@ -41,10 +41,39 @@ fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
 fn path_text(path: &Path) -> String { path.to_string_lossy().into_owned() }
 fn document(source: &str) -> Value { serde_json::from_str(source).expect("authored tool declaration") }
 
+/// 🩺️ One registered tool of this platform as the doctor probes it: its pin and where the registry finds it.
+pub(crate) struct DoctorTool{pub id:String,pub pin_state:String,pub pin_version:Option<String>,pub command:Option<(String,Vec<String>,Vec<String>)>,pub probe:Option<(Vec<String>,String)>}
+
+/// 🩺️ Resolves every registered tool of one platform without starting any of them.
+pub(crate) fn doctor_tools(root:&Path,platform:&str)->Option<Vec<DoctorTool>>{
+    let env=|name:&str|std::env::var(name).ok();
+    let launcher=version::registry(root).ok()?;
+    let bytes=registry_bytes(root)?;
+    let live;
+    let registry=if bytes==REGISTRY.as_bytes(){inventory_registry::authored()}else{live=std::str::from_utf8(&bytes).ok().and_then(inventory_registry::read)?;&live};
+    let runtime=env(text(&launcher["cache"]["runtimeEnvironment"])).filter(|runtime|!runtime.is_empty()).unwrap_or_else(||launcher["implementation"]["entries"]["build"]["runtime"].as_str().unwrap_or_else(||text(&launcher["selected"])).into());
+    let path=version::runtime_location(root,&launcher["cache"],&runtime,&launcher["runtimes"][&runtime],&env).ok()?;
+    let resolver=tool_resolver(root,registry,Host::current(path.as_deref(),&env));
+    let words=|value:&Value|array(value).iter().map(|word|text(word).to_owned()).collect::<Vec<_>>();
+    Some(array(&registry["tools"]).iter().filter(|entry|array(&entry["platforms"]).iter().any(|name|text(name)==platform)).map(|entry|{
+        let resolution=resolver.command(entry,None);
+        DoctorTool{
+            id:text(&entry["id"]).to_owned(),pin_state:text(&entry["pin"]["state"]).to_owned(),pin_version:resolution.pin["version"].as_str().map(str::to_owned),
+            command:resolution.command.map(|command|(command.path,command.prefix,command.suffix)),
+            probe:entry["probe"].is_object().then(||(words(&entry["probe"]["arguments"]),text(&entry["probe"]["pattern"]).to_owned())),
+        }
+    }).collect())
+}
+
 pub(crate) struct NativeProvider{pub program:PathBuf,pub version:String,pub binding:String}
 
 fn registry_bytes(root: &Path) -> Option<Vec<u8>> {
     super::script_runtime::namespace::bounded_file(&root.join(REGISTRY_PATH), 16 << 20)
+}
+
+/// 🆕️ Whether the registry of the checkout is a well-formed JSON document that the compiled authority does not admit: a newer registry than this binary was built with, which no repair of the registry cures but a reinstall does.
+pub(crate) fn registry_is_newer(root: &Path) -> bool {
+    registry_bytes(root).is_some_and(|bytes| serde_json::from_slice::<Value>(&bytes).is_ok_and(|live| live.is_object()) && trusted_registry(root).is_none())
 }
 
 /// 🔒️ Admits formatting and tool summaries while supplying the compiled execution declaration.
@@ -57,6 +86,16 @@ pub(crate) fn declared_tool_version(root:&Path,id:&str)->Option<String>{
     let registry=trusted_registry(root)?;
     let entry=array(&registry["tools"]).iter().find(|row|row["id"]==id&&row["pin"]["state"]=="pinned")?;
     pin::bounded_version(root,&entry["pin"]["version"])
+}
+
+/// 🧪️ Finds the directory of the registered executable of one tool (the environment pin, else the provisioned store) so a native verb can put a prepared runner on `PATH` without the caller's environment carrying it; `None` for an unregistered, missing or wrapped tool.
+pub(crate) fn registered_tool_directory(root:&Path,id:&str)->Option<PathBuf>{
+    let env=|name:&str|std::env::var(name).ok();
+    let registry=trusted_registry(root)?;
+    let known=array(&registry["tools"]).iter().find(|row|row["id"]==id)?;
+    let tool=tool_resolver(root,registry,Host::current(None,&env)).command(known,None).command?;
+    if !tool.prefix.is_empty()||!tool.suffix.is_empty(){return None;}
+    PathBuf::from(tool.path).parent().map(Path::to_path_buf)
 }
 
 /// 🔑️ Resolves the managed native provider and verifies its recorded executable before reusing a tool observation.
@@ -166,7 +205,7 @@ fn is_list(args: &[String], env: version::Environment<'_>) -> bool {
         match flag {
             "--tool" => tool = Some(value.or_else(|| head.next()).unwrap_or_default().into()),
             "--workers" => workers = Some(value.or_else(|| head.next()).unwrap_or_default().into()),
-            "--lang" | "--agent" if value.is_none() => { head.next(); }
+            "--language" | "--agent" if value.is_none() => { head.next(); }
             "--help" | "-h" => return false,
             word if !word.starts_with('-') => words.push(word),
             _ => {}
@@ -195,6 +234,25 @@ pub fn show_fast_tools_list(args: &[String]) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_valid_registry_that_differs_from_the_compiled_one_is_a_newer_registry_and_not_a_broken_one() {
+        let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let workspace = artifacts.join(format!("tool-newer-{}", std::process::id()));
+        let file = workspace.join(REGISTRY_PATH);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, REGISTRY).unwrap();
+        assert!(!registry_is_newer(&workspace), "the compiled registry is trusted");
+        let mut newer: Value = serde_json::from_str(REGISTRY).unwrap();
+        newer["tools"][0]["capacity"] = json!({"rules": [{"command": "x", "lightExempt": true}]});
+        fs::write(&file, newer.to_string()).unwrap();
+        assert!(trusted_registry(&workspace).is_none() && registry_is_newer(&workspace));
+        fs::write(&file, "{ not json").unwrap();
+        assert!(!registry_is_newer(&workspace), "unreadable stays a repair case");
+        fs::remove_file(&file).unwrap();
+        assert!(!registry_is_newer(&workspace), "missing stays a repair case");
+        let _ = fs::remove_dir_all(&workspace);
+    }
 
     #[test]
     fn execution_policy_checks_the_live_file_on_every_request() {
@@ -229,11 +287,11 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(7).unwrap();
         let launcher = version::registry(root).unwrap();
         let protocol = version::language_protocol(root, &launcher).unwrap();
-        assert_eq!(version::language(&protocol, array(&registry["languages"]), &["--lang=de".into()], &|_| None, Vec::new).unwrap(), "de");
+        assert_eq!(version::language(&protocol, array(&registry["languages"]), &["--language=de".into()], &|_| None, Vec::new).unwrap(), "de");
         let command = std::env::current_exe().unwrap();
         let env = |name: &str| (name == "SEMIO_TOOL_GIT").then(|| path_text(&command));
         let mut report = Vec::new();
-        inventory(root, &["--json".into(), "--lang=en".into()], &env, &mut report).unwrap();
+        inventory(root, &["--json".into(), "--language=en".into()], &env, &mut report).unwrap();
         let rows: Value = serde_json::from_slice(&report).unwrap();
         let git = array(&rows).iter().find(|entry| entry["id"] == "git").unwrap();
         assert_eq!(git["source"], "environment");
@@ -241,7 +299,7 @@ mod tests {
         assert_eq!(git["tried"], json!(["SEMIO_TOOL_GIT"]));
         assert_eq!(show_fast_tools_list(&["tools".into(), "exec".into(), "--".into(), "list".into()]), None);
         assert_eq!(show_fast_tools_list(&["tools".into(), "list".into(), "--help".into()]), None);
-        let vectors: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/build-owner.json")).unwrap();
+        let vectors: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/build-owner.json")).unwrap();
         for row in array(&vectors).iter().filter(|row| row["owner"] == "tools") {
             let args = array(&row["args"]).iter().map(|value| text(value).to_owned()).collect::<Vec<_>>();
             assert!(is_list(&args, &|_| None), "{args:?}");

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-store-backbone",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796757381363,
+ "digest": "9b01bd95153b8ab0",
+ "firstError": {
+  "code": "E0061",
+  "target": "test:installed_wake_retirement",
+  "message": "this function takes 3 arguments but 2 arguments were supplied",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📦️packages/🦀️rust/../../🧪️wake/🦀️.rs",
+  "line": 25
+ }
+}

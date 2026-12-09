@@ -1,0 +1,193 @@
+//! 🧪️ Plays the language-agnostic vectors of the tiers (delays, percentiles, latency, hot sets, tier clocks) that the TypeScript module and the Python oracle play too.
+//! @see ./🧫️fixtures/🔣️.json
+
+use super::*;
+
+fn fixture() -> Value { serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap() }
+
+fn same(got: &Value, want: &Value, label: &str) {
+    match want {
+        Value::Object(rows) => for (key, value) in rows { same(&got[key], value, &format!("{label}.{key}")); },
+        Value::Number(number) => assert_eq!(got.as_f64(), number.as_f64(), "{label}"),
+        other => assert_eq!(got, other, "{label}"),
+    }
+}
+
+#[test]
+fn delays_follow_the_duty_cycle() {
+    for row in fixture()["delays"].as_array().unwrap() {
+        assert_eq!(next_delay(row["floor"].as_f64().unwrap(), row["cost"].as_f64().unwrap(), row["duty"].as_f64().unwrap()), row["expect"].as_u64().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn percentiles_are_nearest_rank() {
+    for row in fixture()["percentiles"].as_array().unwrap() {
+        let values: Vec<f64> = row["values"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect();
+        assert_eq!(percentile(&values, 50.0), row["p50"].as_f64(), "{}", row["name"]);
+        assert_eq!(percentile(&values, 95.0), row["p95"].as_f64(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn latency_keeps_the_newest_samples_and_forgets_old_ones() {
+    for row in fixture()["latencies"].as_array().unwrap() {
+        let clock = std::rc::Rc::new(std::cell::Cell::new(1_000_000.0));
+        let seen = clock.clone();
+        let mut latency = Latency::with(100, 600_000.0, 3_600_000.0, Box::new(move || seen.get()));
+        for step in row["steps"].as_array().unwrap() {
+            match step["do"].as_str().unwrap() {
+                "advance" => clock.set(clock.get() + step["ms"].as_f64().unwrap()),
+                "expect" => same(&latency.report(), &step["report"], row["name"].as_str().unwrap()),
+                kind => for index in 0..step["count"].as_u64().unwrap_or(1) {
+                    let ms = step["ms"].as_f64().unwrap() + index as f64;
+                    if kind == "publish" { latency.publish(ms) } else { latency.apply(ms) }
+                },
+            }
+        }
+    }
+    let silent = Latency::new();
+    assert_eq!(silent.report()["samples"], json!({"publish": 0, "apply": 0}));
+    latency_ignores_non_finite();
+}
+
+fn latency_ignores_non_finite() {
+    let mut latency = Latency::new();
+    latency.apply(f64::NAN);
+    latency.apply(f64::INFINITY);
+    assert_eq!(latency.report()["samples"]["apply"], 0);
+}
+
+#[test]
+fn the_hot_set_renews_expires_and_ignores_bulk_notes() {
+    for row in fixture()["hotSets"].as_array().unwrap() {
+        let mut hot = HotSet::new(row["limit"].as_u64().unwrap() as usize, row["ttl"].as_u64().unwrap());
+        for step in row["steps"].as_array().unwrap() {
+            let at = step["at"].as_u64().unwrap();
+            match step["do"].as_str().unwrap() {
+                "note" => hot.note(step["path"].as_str().unwrap(), at),
+                "noteMany" => { let paths: Vec<&str> = step["paths"].as_array().unwrap().iter().map(|path| path.as_str().unwrap()).collect(); hot.note_many(paths, step["count"].as_u64().unwrap() as usize, at, 500); }
+                _ => {
+                    if let Some(want) = step["snapshot"].as_array() { assert_eq!(hot.snapshot(at), want.iter().map(|path| path.as_str().unwrap().to_owned()).collect::<Vec<_>>(), "{}", row["name"]); }
+                    if let Some(rows) = step["has"].as_object() { for (path, present) in rows { assert_eq!(hot.has(path), present.as_bool().unwrap(), "{path}"); } }
+                }
+            }
+        }
+    }
+    assert_eq!((HotSet::standard().limit, HotSet::standard().ttl), (20_000, 600_000));
+}
+
+#[test]
+fn tier_clocks_report_cost_and_duty() {
+    for row in fixture()["tierClocks"].as_array().unwrap() {
+        let mut clocks = TierClocks::default();
+        for record in row["records"].as_array().unwrap() {
+            let tier = Tier::ALL.into_iter().find(|tier| tier.name() == record["tier"]).unwrap();
+            let (cost, floor, duty) = (record["cost"].as_f64().unwrap(), record["floor"].as_f64().unwrap(), record["duty"].as_f64().unwrap());
+            clocks.record(tier, cost, next_delay(floor, cost, duty) as f64);
+        }
+        same(&clocks.report(), &row["expect"], row["name"].as_str().unwrap());
+    }
+}
+
+#[test]
+fn the_directory_table_visits_each_present_directory_once_per_pass() {
+    let mut table = DirectoryTable::new();
+    let names = |table: &mut DirectoryTable| { let mut found = Vec::new(); table.begin(); while let Some(name) = table.next() { found.push(name); } found };
+    for index in 0..3000 { table.set(&format!("d{index}"), index as f64); }
+    table.set("", 5.0);
+    assert_eq!((table.size, table.get("d7"), table.has("nope")), (3001, Some(7.0), false));
+    assert_eq!(names(&mut table).len(), 3001);
+    for index in (0..3000).step_by(2) { table.delete(&format!("d{index}")); }
+    table.delete("never-known");
+    assert_eq!((table.size, table.get("d2")), (1501, None));
+    let kept = names(&mut table);
+    assert!(kept.len() == 1501 && kept.contains(&String::new()) && !kept.contains(&"d4".to_owned()));
+    table.set("d4", 99.0);
+    let again = names(&mut table);
+    assert_eq!((again.len(), again.iter().collect::<std::collections::HashSet<_>>().len()), (1502, 1502));
+    table.set("d4", 100.0);
+    assert_eq!((table.get("d4"), table.size), (Some(100.0), 1502));
+}
+
+#[test]
+fn shallow_directories_stop_at_three_levels() {
+    let mut table = DirectoryTable::new();
+    for path in ["", "a", "a/b", "a/b/c", "a/b/c/d"] { table.set(path, 1.0); }
+    assert_eq!(table.shallow(), vec!["", "a", "a/b", "a/b/c"]);
+}
+
+fn cursor_of(value: &Value) -> Option<ScanCursor> {
+    if value.is_null() { return None; }
+    Some(ScanCursor { started_ms: value["startedMs"].as_f64().unwrap(), mtime_ms: value["mtimeMs"].as_f64().unwrap(), id: value["id"].as_u64().unwrap() })
+}
+
+#[test]
+fn scan_orders_resume_behind_the_last_covered_file() {
+    for row in fixture()["scanOrders"].as_array().unwrap() {
+        let name = row["name"].as_str().unwrap();
+        let times: Vec<f64> = row["mtimes"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect();
+        let mtime_of = |id: u64| times[id as usize];
+        let ids: Vec<u64> = row["ids"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap()).collect();
+        let order = recency_order(&ids, mtime_of);
+        assert_eq!(order, row["order"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap()).collect::<Vec<_>>(), "{name}");
+        for resume in row["resumes"].as_array().unwrap() {
+            let got = scan_resume(&order, mtime_of, cursor_of(&resume["cursor"]).as_ref(), resume["now"].as_f64().unwrap(), resume["maxAgeMs"].as_f64().unwrap());
+            assert_eq!(got as u64, resume["expect"].as_u64().unwrap(), "{name}");
+        }
+        for cut in row["cursorAt"].as_array().unwrap() {
+            assert_eq!(scan_cursor_at(&order, mtime_of, cut["done"].as_u64().unwrap() as usize, cut["startedMs"].as_f64().unwrap()), cursor_of(&cut["expect"]), "{name}");
+        }
+    }
+}
+
+#[test]
+fn cursor_texts_are_read_only_when_they_are_exactly_a_cursor() {
+    for row in fixture()["cursorTexts"].as_array().unwrap() {
+        assert_eq!(decode_scan_cursor(row["text"].as_str().unwrap()), cursor_of(&row["expect"]), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn recent_directories_are_the_parents_of_the_newest_files() {
+    for row in fixture()["recentDirectories"].as_array().unwrap() {
+        let rows: Vec<(String, f64)> = row["rows"].as_array().unwrap().iter().map(|item| (item["path"].as_str().unwrap().to_owned(), item["mtimeMs"].as_f64().unwrap())).collect();
+        let got = recent_directories(&rows, row["sinceMs"].as_f64().unwrap(), row["fileLimit"].as_u64().unwrap() as usize, row["dirLimit"].as_u64().unwrap() as usize);
+        assert_eq!(json!(got), row["expect"], "{}", row["name"]);
+    }
+}
+
+#[test]
+fn the_event_source_probe_goes_dead_after_two_missed_probes_and_lives_again_on_an_event() {
+    for row in fixture()["eventSources"].as_array().unwrap() {
+        let steps = row["steps"].as_array().unwrap();
+        let mut state = EventSource::start(steps[0]["now"].as_f64().unwrap());
+        for step in steps {
+            let (next, probe) = state.step(step["now"].as_f64().unwrap(), step["seenMs"].as_f64(), &EVENT_SOURCE_POLICY);
+            state = next;
+            assert_eq!((state.state.name(), state.misses as u64, probe), (step["state"].as_str().unwrap(), step["misses"].as_u64().unwrap(), step["probe"].as_bool().unwrap()), "{} at {}", row["name"], step["now"]);
+        }
+    }
+}
+
+#[test]
+fn a_directory_pass_resumes_only_while_the_learnt_order_is_the_same() {
+    let mut table = DirectoryTable::new();
+    for path in ["", "a", "a/b", "c", "c/d"] { table.set(path, 1.0); }
+    table.begin();
+    for _ in 0..3 { table.next(); }
+    let (position, last) = table.position();
+    let last = last.unwrap().to_owned();
+    assert_eq!((position, last.as_str()), (3, "a/b"));
+    let mut again = DirectoryTable::new();
+    for path in ["", "a", "a/b", "c", "c/d", "e"] { again.set(path, 1.0); }
+    again.begin();
+    assert!(again.resume(position, &last));
+    assert_eq!(again.next().as_deref(), Some("c"));
+    let mut other = DirectoryTable::new();
+    for path in ["", "c", "a", "a/b"] { other.set(path, 1.0); }
+    other.begin();
+    assert!(!other.resume(position, &last));
+    assert_eq!(other.next().as_deref(), Some(""));
+    assert!(!again.resume(0, ""));
+}

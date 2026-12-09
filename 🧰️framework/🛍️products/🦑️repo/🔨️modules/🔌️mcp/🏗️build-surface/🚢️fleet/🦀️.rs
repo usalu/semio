@@ -115,7 +115,7 @@ fn project(catalogue: &Catalogue, build: &BuildPolicy, policy: &Policy, route: &
             input_schema: Schema { kind: "object".into(), additional_properties: Some(false), ..Default::default() },
             output_schema: Some(result_schema()), annotations: Some(annotations), task_support: kind.task_support.clone(),
         },
-        operation: "fleet".into(), subcommand: "run".into(), kind: route.kind.clone(), priority: String::new(),
+        operation: "fleet".into(), subcommand: "run".into(), kind: route.kind.clone(), priority: String::new(), native: super::operation_of(catalogue, "fleet")?.native_owned(),
         inputs: Vec::new(), bound: BTreeMap::new(), any_of: Vec::new(), remote: Some(id.into()),
     };
     for control in &policy.controls {
@@ -154,7 +154,7 @@ fn project(catalogue: &Catalogue, build: &BuildPolicy, policy: &Policy, route: &
         };
         tool.add(input, schema, arg.min != 0)?;
     }
-    let lang = build.globals.iter().find(|row| row.flag == "--lang").ok_or_else(|| invalid("fleet language declaration"))?;
+    let lang = build.globals.iter().find(|row| row.flag == "--language").ok_or_else(|| invalid("fleet language declaration"))?;
     let choices = super::enumeration(&catalogue_flag(catalogue, &lang.flag, "")?.value_name);
     tool.add(BuildInput { name:lang.input.clone(), flag:lang.flag.clone(), variable:lang.environment.clone(), ..Default::default() }, Schema { enumeration:choices, ..Schema::string(&lang.description.bilingual()) }, false)?;
     let agent = &build.identity;

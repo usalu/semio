@@ -105,7 +105,7 @@ pub(crate) fn db_io_lost_owner_maintenance_batch() -> Result<bool, DbError> {
     Ok(true)
 }
 
-static DB_IO_LOST_OWNER_CURSOR: std::sync::Mutex<usize> = std::sync::Mutex::new(0);
+pub static DB_IO_LOST_OWNER_CURSOR: std::sync::Mutex<usize> = std::sync::Mutex::new(0);
 
 pub fn db_io_lost_owner_close_step() -> Result<bool, DbError> {
     let custody_base = DB_IO_LOST_OWNER_SLOTS + 2 * DB_IO_LOST_OWNER_OVERFLOW_SLOTS;

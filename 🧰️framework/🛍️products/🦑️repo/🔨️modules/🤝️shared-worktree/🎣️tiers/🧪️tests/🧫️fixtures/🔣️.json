@@ -398,5 +398,833 @@
    "p50": 5,
    "p95": 100
   }
+ ],
+ "delays": [
+  {
+   "name": "below the duty floor",
+   "floor": 2000,
+   "cost": 100,
+   "duty": 10,
+   "expect": 2000
+  },
+  {
+   "name": "duty above the floor",
+   "floor": 2000,
+   "cost": 1000,
+   "duty": 10,
+   "expect": 9000
+  },
+  {
+   "name": "walk",
+   "floor": 90000,
+   "cost": 42000,
+   "duty": 5,
+   "expect": 798000
+  },
+  {
+   "name": "fractional factor",
+   "floor": 300,
+   "cost": 60,
+   "duty": 8,
+   "expect": 690
+  }
+ ],
+ "latencies": [
+  {
+   "name": "newest 100 samples, rounding, clamped skew, ten minute window",
+   "steps": [
+    {
+     "do": "expect",
+     "report": {
+      "publishMs": {
+       "p50": null,
+       "p95": null
+      },
+      "applyMs": {
+       "p50": null,
+       "p95": null
+      },
+      "samples": {
+       "publish": 0,
+       "apply": 0
+      }
+     }
+    },
+    {
+     "do": "publish",
+     "ms": 1,
+     "count": 150
+    },
+    {
+     "do": "apply",
+     "ms": -30
+    },
+    {
+     "do": "apply",
+     "ms": 12.6
+    },
+    {
+     "do": "apply",
+     "ms": 700000
+    },
+    {
+     "do": "apply",
+     "ms": -700000
+    },
+    {
+     "do": "expect",
+     "report": {
+      "publishMs": {
+       "p50": 100,
+       "p95": 145
+      },
+      "applyMs": {
+       "p50": 0,
+       "p95": 13
+      },
+      "samples": {
+       "publish": 100,
+       "apply": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a sample leaves the report one hour after it was taken",
+   "steps": [
+    {
+     "do": "publish",
+     "ms": 491421
+    },
+    {
+     "do": "apply",
+     "ms": 9000
+    },
+    {
+     "do": "expect",
+     "report": {
+      "publishMs": {
+       "p50": 491421,
+       "p95": 491421
+      },
+      "applyMs": {
+       "p50": 9000,
+       "p95": 9000
+      },
+      "samples": {
+       "publish": 1,
+       "apply": 1
+      }
+     }
+    },
+    {
+     "do": "advance",
+     "ms": 1800000
+    },
+    {
+     "do": "publish",
+     "ms": 40
+    },
+    {
+     "do": "publish",
+     "ms": 50
+    },
+    {
+     "do": "publish",
+     "ms": 60
+    },
+    {
+     "do": "expect",
+     "report": {
+      "publishMs": {
+       "p50": 50,
+       "p95": 491421
+      }
+     }
+    },
+    {
+     "do": "advance",
+     "ms": 1800001
+    },
+    {
+     "do": "publish",
+     "ms": 70
+    },
+    {
+     "do": "expect",
+     "report": {
+      "publishMs": {
+       "p50": 50,
+       "p95": 70
+      },
+      "applyMs": {
+       "p50": null,
+       "p95": null
+      },
+      "samples": {
+       "publish": 4,
+       "apply": 0
+      }
+     }
+    },
+    {
+     "do": "advance",
+     "ms": 3600001
+    },
+    {
+     "do": "expect",
+     "report": {
+      "publishMs": {
+       "p50": null,
+       "p95": null
+      },
+      "samples": {
+       "publish": 0,
+       "apply": 0
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "hotSets": [
+  {
+   "name": "newest paths up to the limit, renewal, ttl and bulk notes",
+   "limit": 3,
+   "ttl": 1000,
+   "steps": [
+    {
+     "do": "note",
+     "at": 0,
+     "path": "a"
+    },
+    {
+     "do": "note",
+     "at": 10,
+     "path": "b"
+    },
+    {
+     "do": "note",
+     "at": 20,
+     "path": "c"
+    },
+    {
+     "do": "note",
+     "at": 30,
+     "path": "a"
+    },
+    {
+     "do": "note",
+     "at": 40,
+     "path": "d"
+    },
+    {
+     "do": "expect",
+     "at": 40,
+     "snapshot": [
+      "c",
+      "a",
+      "d"
+     ]
+    },
+    {
+     "do": "expect",
+     "at": 1025,
+     "snapshot": [
+      "a",
+      "d"
+     ]
+    },
+    {
+     "do": "expect",
+     "at": 1100,
+     "snapshot": []
+    },
+    {
+     "do": "noteMany",
+     "at": 1100,
+     "paths": [
+      "x",
+      "y"
+     ],
+     "count": 501
+    },
+    {
+     "do": "expect",
+     "at": 1100,
+     "has": {
+      "x": false
+     }
+    },
+    {
+     "do": "noteMany",
+     "at": 1100,
+     "paths": [
+      "x",
+      "y"
+     ],
+     "count": 2
+    },
+    {
+     "do": "expect",
+     "at": 1100,
+     "snapshot": [
+      "x",
+      "y"
+     ]
+    }
+   ]
+  }
+ ],
+ "tierClocks": [
+  {
+   "name": "nothing recorded yet",
+   "records": [],
+   "expect": {
+    "sweep": {
+     "passes": 0,
+     "lastMs": null,
+     "dutyPercent": null
+    },
+    "view": {
+     "passes": 0,
+     "lastMs": null,
+     "dutyPercent": null
+    }
+   }
+  },
+  {
+   "name": "cost and duty of the last pass",
+   "records": [
+    {
+     "tier": "sweep",
+     "cost": 400,
+     "floor": 2000,
+     "duty": 10
+    },
+    {
+     "tier": "sweep",
+     "cost": 1000,
+     "floor": 2000,
+     "duty": 10
+    },
+    {
+     "tier": "walk",
+     "cost": 42000,
+     "floor": 90000,
+     "duty": 5
+    }
+   ],
+   "expect": {
+    "sweep": {
+     "passes": 2,
+     "lastMs": 1000,
+     "dutyPercent": 10
+    },
+    "walk": {
+     "passes": 1,
+     "lastMs": 42000,
+     "dutyPercent": 5
+    }
+   }
+  }
+ ],
+ "scanOrders": [
+  {
+   "name": "newest first, ties by id",
+   "mtimes": [
+    5,
+    9,
+    9,
+    1,
+    7
+   ],
+   "ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "order": [
+    1,
+    2,
+    4,
+    0,
+    3
+   ],
+   "resumes": [
+    {
+     "cursor": null,
+     "now": 100,
+     "maxAgeMs": 50,
+     "expect": 0
+    },
+    {
+     "cursor": {
+      "version": 1,
+      "startedMs": 90,
+      "mtimeMs": 9,
+      "id": 2
+     },
+     "now": 100,
+     "maxAgeMs": 50,
+     "expect": 2
+    },
+    {
+     "cursor": {
+      "version": 1,
+      "startedMs": 90,
+      "mtimeMs": 9,
+      "id": 1
+     },
+     "now": 100,
+     "maxAgeMs": 50,
+     "expect": 1
+    },
+    {
+     "cursor": {
+      "version": 1,
+      "startedMs": 90,
+      "mtimeMs": 1,
+      "id": 3
+     },
+     "now": 100,
+     "maxAgeMs": 50,
+     "expect": 5
+    },
+    {
+     "cursor": {
+      "version": 1,
+      "startedMs": 90,
+      "mtimeMs": 9,
+      "id": 2
+     },
+     "now": 200,
+     "maxAgeMs": 50,
+     "expect": 0
+    },
+    {
+     "cursor": {
+      "version": 1,
+      "startedMs": 90,
+      "mtimeMs": 10,
+      "id": 0
+     },
+     "now": 100,
+     "maxAgeMs": 50,
+     "expect": 0
+    }
+   ],
+   "cursorAt": [
+    {
+     "done": 0,
+     "startedMs": 90,
+     "expect": null
+    },
+    {
+     "done": 3,
+     "startedMs": 90,
+     "expect": {
+      "version": 1,
+      "startedMs": 90,
+      "mtimeMs": 7,
+      "id": 4
+     }
+    },
+    {
+     "done": 5,
+     "startedMs": 90,
+     "expect": {
+      "version": 1,
+      "startedMs": 90,
+      "mtimeMs": 1,
+      "id": 3
+     }
+    }
+   ]
+  },
+  {
+   "name": "deleted files are not in the order and a cursor may point at one",
+   "mtimes": [
+    4,
+    8,
+    6,
+    6
+   ],
+   "ids": [
+    0,
+    2,
+    3
+   ],
+   "order": [
+    2,
+    3,
+    0
+   ],
+   "resumes": [
+    {
+     "cursor": {
+      "version": 1,
+      "startedMs": 10,
+      "mtimeMs": 8,
+      "id": 1
+     },
+     "now": 20,
+     "maxAgeMs": 100,
+     "expect": 0
+    },
+    {
+     "cursor": {
+      "version": 1,
+      "startedMs": 10,
+      "mtimeMs": 6,
+      "id": 2
+     },
+     "now": 20,
+     "maxAgeMs": 100,
+     "expect": 1
+    },
+    {
+     "cursor": {
+      "version": 1,
+      "startedMs": 10,
+      "mtimeMs": 6,
+      "id": 3
+     },
+     "now": 20,
+     "maxAgeMs": 100,
+     "expect": 2
+    }
+   ],
+   "cursorAt": [
+    {
+     "done": 1,
+     "startedMs": 10,
+     "expect": {
+      "version": 1,
+      "startedMs": 10,
+      "mtimeMs": 6,
+      "id": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "an empty scan",
+   "mtimes": [],
+   "ids": [],
+   "order": [],
+   "resumes": [
+    {
+     "cursor": {
+      "version": 1,
+      "startedMs": 10,
+      "mtimeMs": 6,
+      "id": 2
+     },
+     "now": 20,
+     "maxAgeMs": 100,
+     "expect": 0
+    }
+   ],
+   "cursorAt": [
+    {
+     "done": 0,
+     "startedMs": 10,
+     "expect": null
+    }
+   ]
+  }
+ ],
+ "cursorTexts": [
+  {
+   "name": "a cursor",
+   "text": "{\"version\":1,\"startedMs\":1796832000000,\"mtimeMs\":1796831000000,\"id\":812345}",
+   "expect": {
+    "version": 1,
+    "startedMs": 1796832000000,
+    "mtimeMs": 1796831000000,
+    "id": 812345
+   }
+  },
+  {
+   "name": "another key order",
+   "text": "{\"version\":1,\"id\":3,\"mtimeMs\":2,\"startedMs\":1}",
+   "expect": {
+    "version": 1,
+    "startedMs": 1,
+    "mtimeMs": 2,
+    "id": 3
+   }
+  },
+  {
+   "name": "a fractional id",
+   "text": "{\"version\":1,\"id\":3.5,\"mtimeMs\":2,\"startedMs\":1}",
+   "expect": null
+  },
+  {
+   "name": "a foreign key",
+   "text": "{\"version\":1,\"id\":3,\"mtimeMs\":2,\"startedMs\":1,\"x\":0}",
+   "expect": null
+  },
+  {
+   "name": "another version",
+   "text": "{\"version\":2,\"id\":3,\"mtimeMs\":2,\"startedMs\":1}",
+   "expect": null
+  },
+  {
+   "name": "a negative id",
+   "text": "{\"version\":1,\"id\":-1,\"mtimeMs\":2,\"startedMs\":1}",
+   "expect": null
+  },
+  {
+   "name": "a string time",
+   "text": "{\"version\":1,\"id\":3,\"mtimeMs\":\"2\",\"startedMs\":1}",
+   "expect": null
+  },
+  {
+   "name": "torn text",
+   "text": "{\"version\":1,\"id\":3,\"mt",
+   "expect": null
+  }
+ ],
+ "recentDirectories": [
+  {
+   "name": "newest parents, each once",
+   "rows": [
+    {
+     "path": "a/x.ts",
+     "mtimeMs": 900
+    },
+    {
+     "path": "a/y.ts",
+     "mtimeMs": 950
+    },
+    {
+     "path": "b/c/z.ts",
+     "mtimeMs": 940
+    },
+    {
+     "path": "old/o.ts",
+     "mtimeMs": 10
+    },
+    {
+     "path": "top.md",
+     "mtimeMs": 800
+    }
+   ],
+   "sinceMs": 500,
+   "fileLimit": 10,
+   "dirLimit": 10,
+   "expect": [
+    "a",
+    "b/c",
+    ""
+   ]
+  },
+  {
+   "name": "the file limit keeps the newest files",
+   "rows": [
+    {
+     "path": "a/x.ts",
+     "mtimeMs": 900
+    },
+    {
+     "path": "b/y.ts",
+     "mtimeMs": 950
+    },
+    {
+     "path": "c/z.ts",
+     "mtimeMs": 940
+    }
+   ],
+   "sinceMs": 0,
+   "fileLimit": 2,
+   "dirLimit": 10,
+   "expect": [
+    "b",
+    "c"
+   ]
+  },
+  {
+   "name": "the directory limit",
+   "rows": [
+    {
+     "path": "a/x.ts",
+     "mtimeMs": 900
+    },
+    {
+     "path": "b/y.ts",
+     "mtimeMs": 950
+    },
+    {
+     "path": "c/z.ts",
+     "mtimeMs": 940
+    }
+   ],
+   "sinceMs": 0,
+   "fileLimit": 10,
+   "dirLimit": 1,
+   "expect": [
+    "b"
+   ]
+  },
+  {
+   "name": "equal times by path",
+   "rows": [
+    {
+     "path": "b/y.ts",
+     "mtimeMs": 900
+    },
+    {
+     "path": "a/x.ts",
+     "mtimeMs": 900
+    }
+   ],
+   "sinceMs": 0,
+   "fileLimit": 10,
+   "dirLimit": 10,
+   "expect": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "name": "nothing recent",
+   "rows": [
+    {
+     "path": "a/x.ts",
+     "mtimeMs": 5
+    }
+   ],
+   "sinceMs": 6,
+   "fileLimit": 10,
+   "dirLimit": 10,
+   "expect": []
+  }
+ ],
+ "eventSources": [
+  {
+   "name": "a live source answers the first probe",
+   "steps": [
+    {
+     "now": 1000,
+     "seenMs": null,
+     "state": "unknown",
+     "misses": 0,
+     "probe": true
+    },
+    {
+     "now": 1500,
+     "seenMs": 1200,
+     "state": "live",
+     "misses": 0,
+     "probe": false
+    },
+    {
+     "now": 16000,
+     "seenMs": 1200,
+     "state": "live",
+     "misses": 0,
+     "probe": true
+    },
+    {
+     "now": 16200,
+     "seenMs": 16100,
+     "state": "live",
+     "misses": 0,
+     "probe": false
+    },
+    {
+     "now": 76000,
+     "seenMs": 16100,
+     "state": "live",
+     "misses": 0,
+     "probe": true
+    },
+    {
+     "now": 86000,
+     "seenMs": 16100,
+     "state": "live",
+     "misses": 1,
+     "probe": false
+    }
+   ]
+  },
+  {
+   "name": "a wedged source is dead after two missed probes and recovers on an event",
+   "steps": [
+    {
+     "now": 1000,
+     "seenMs": null,
+     "state": "unknown",
+     "misses": 0,
+     "probe": true
+    },
+    {
+     "now": 5000,
+     "seenMs": null,
+     "state": "unknown",
+     "misses": 0,
+     "probe": false
+    },
+    {
+     "now": 11000,
+     "seenMs": null,
+     "state": "unknown",
+     "misses": 1,
+     "probe": false
+    },
+    {
+     "now": 16000,
+     "seenMs": null,
+     "state": "unknown",
+     "misses": 1,
+     "probe": true
+    },
+    {
+     "now": 26000,
+     "seenMs": null,
+     "state": "dead",
+     "misses": 2,
+     "probe": false
+    },
+    {
+     "now": 31000,
+     "seenMs": null,
+     "state": "dead",
+     "misses": 2,
+     "probe": true
+    },
+    {
+     "now": 33000,
+     "seenMs": 32000,
+     "state": "live",
+     "misses": 0,
+     "probe": false
+    }
+   ]
+  },
+  {
+   "name": "an event from before the probe does not answer it",
+   "steps": [
+    {
+     "now": 1000,
+     "seenMs": 500,
+     "state": "unknown",
+     "misses": 0,
+     "probe": true
+    },
+    {
+     "now": 11000,
+     "seenMs": 500,
+     "state": "unknown",
+     "misses": 1,
+     "probe": false
+    }
+   ]
+  }
  ]
 }

@@ -1,0 +1,6 @@
+[
+  { "payload": "fixture-0", "sha256": "1bbcad29320f20847a515cc854063cda0ddaea20cdcff45eb6b5e0e9ee15fbd4" },
+  { "payload": "fixture-1", "sha256": "042896dc1966b8a6214e5383aba5b8b931cfa049d17aafa37eb8a77c859b95da" },
+  { "payload": "fixture-2", "sha256": "dba0082ec68e72d47fa926dcc91fb9b00961ceb4342554a0c2aa567144a5a6d3" },
+  { "payload": "fixture-3", "sha256": "dfd5922f5aa9441e95d21ed58bb9f2209a004912a1232e89f75f725bd37f3d4a" }
+]

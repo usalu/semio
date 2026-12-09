@@ -5,6 +5,22 @@ use semio_framework_value::{retirement::controlled::ControlledRetirement,retaine
 
 pub(crate) fn observe<T>(operation:impl FnOnce()->T)->(T,usize,usize) {let (value,(born,freed))=semio_framework_value_testing_allocator::observe_retirement_allocations(operation);(value,born,freed)}
 
+
+pub(crate) trait Stepper{fn poll(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll;}
+impl Stepper for crate::retained::FlowRetirement{fn poll(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{self.step(body,effect)}}
+impl<T:semio_framework_value::retirement::RetireOwned> Stepper for ControlledRetirement<T>{fn poll(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{self.step(body,effect)}}
+/// 🧵️ Drives one grant-selected close step under a real original action; the drive proves the heap equals the recorded progress, so the receipt is the observation.
+pub(crate) fn observe_step<S:Stepper>(owner:&mut S,grant:RetainedCloneGrant)->(semio_framework_value::RetainedCloneStep,usize,usize) {
+    let step=semio_framework_value_clone_source_testing::drive::drive(grant,1<<20,|effect|owner.poll(grant.maximum_copy_bytes,effect)).result.unwrap_or_else(|failure|panic!("original Flow close refused: {}",failure.into_value_error()));
+    let progress=step.progress();(step,progress.retained_capacity_bytes,progress.released_bytes)
+}
+/// 🧵️ Drives one outcome-shaped call (reservation, admission) under a real original action and returns its recorded progress.
+pub(crate) fn outcome_progress(grant:RetainedCloneGrant,call:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<semio_framework_value::RetainedCloneProgress>,semio_framework_value::ValueError>)->Result<Option<semio_framework_value::RetainedCloneProgress>,semio_framework_value::ValueError> {
+    let mut call=Some(call);let mut admitted=None;
+    let outcome=semio_framework_value_clone_source_testing::drive::drive(grant,1<<20,|effect|{let turn=(call.take().expect("one funded turn"))(effect);let work=turn.work;let result=match turn.result{Ok(progress)=>{admitted=progress;Ok(semio_framework_value::RetainedCloneStep::Progress(progress.unwrap_or_default()))}Err(error)=>Err(error.into())};semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result,work})});
+    outcome.result.map_err(|failure|failure.into_value_error())?;Ok(admitted)
+}
+
 /// ⚖️ Structural JSON equality that ignores object key order and the integer/float spelling of equal numbers: `to_value` writes every `f64` field as a float literal while the committed wire spells `0` and `1` as integers.
 fn same_json(left:&semio_framework_pack_json::Value,right:&semio_framework_pack_json::Value)->bool {
     use semio_framework_pack_json::Value;
@@ -34,10 +50,10 @@ fn flow_all_widget_fields_close_under_independent_work_birth_release_and_depth()
         for turn in 0..1_000_000 {
             if owner.terminal_is_empty(){break;}
             let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};
-            let (zero,a,r)=observe(||owner.step(RetainedCloneGrant {maximum_items:0,..grant}).unwrap());assert_eq!(zero.progress().copied_items,0);assert_eq!((a,r),(0,0));
-            if grant.maximum_capacity_bytes!=0 {let (denied,a,r)=observe(||owner.step(RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant}).unwrap());assert_eq!(denied.progress().copied_items,0);assert_eq!((a,r),(0,0));}
-            if grant.maximum_release_bytes!=0 && owner.next_copy_byte_demand().unwrap()==0 {let (denied,a,r)=observe(||owner.step(RetainedCloneGrant {maximum_release_bytes:grant.maximum_release_bytes-1,..grant}).unwrap());assert_eq!(denied.progress().copied_items,0);assert_eq!((a,r),(0,0));}
-            let (step,a,r)=observe(||owner.step(grant).unwrap());let progress=step.progress();assert_eq!((progress.retained_capacity_bytes,progress.released_bytes),(a,r));assert!(progress.copied_items<=1&&progress.copied_bytes<=copy);allocated+=a;released+=r;copied+=progress.copied_bytes;assert!(progress.copied_items!=0,"exact Flow field grant blocked on turn {turn}");
+            let (zero,a,r)=observe_step(&mut owner,RetainedCloneGrant {maximum_items:0,..grant});assert_eq!(zero.progress().copied_items,0);assert_eq!((a,r),(0,0));
+            if grant.maximum_capacity_bytes!=0 {let (denied,a,r)=observe_step(&mut owner,RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant});assert_eq!(denied.progress().copied_items,0);assert_eq!((a,r),(0,0));}
+            if grant.maximum_release_bytes!=0 && owner.next_copy_byte_demand().unwrap()==0 {let (denied,a,r)=observe_step(&mut owner,RetainedCloneGrant {maximum_release_bytes:grant.maximum_release_bytes-1,..grant});assert_eq!(denied.progress().copied_items,0);assert_eq!((a,r),(0,0));}
+            let (step,a,r)=observe_step(&mut owner,grant);let progress=step.progress();assert_eq!((progress.retained_capacity_bytes,progress.released_bytes),(a,r));assert!(progress.copied_items<=1&&progress.copied_bytes<=copy);allocated+=a;released+=r;copied+=progress.copied_bytes;assert!(progress.copied_items!=0,"exact Flow field grant blocked on turn {turn}");
         }
         assert!(owner.terminal_is_empty());assert_eq!(copied,expected);assert_eq!(released,original+allocated);
     }

@@ -202,6 +202,11 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Layo
         "translateSelection" => LayoutCommand::TranslateSelection(decode(action, plain())?),
         "rotateSelection" => LayoutCommand::RotateSelection(decode(action, plain())?),
         "scaleSelection" => LayoutCommand::ScaleSelection(decode(action, plain())?),
+        "setWindowOption" => LayoutCommand::SetWindowOption(decode(action, plain())?),
+        "setTransformHandle" => LayoutCommand::SetTransformHandle(decode(action, plain())?),
+        "clearPageDrawing" => LayoutCommand::ClearPageDrawing(decode(action, fold(args, PAGE, &[]))?),
+        "zoomToPage" => LayoutCommand::ZoomToPage(decode(action, plain())?),
+        "zoomToSelection" => LayoutCommand::ZoomToSelection(decode(action, plain())?),
         "patchDocument" => LayoutCommand::PatchDocument(decode(action, with_text_value(fold(args, &[], &[("value", text(""))])))?),
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the layout editor has no command for action '{action}'"))),
     })

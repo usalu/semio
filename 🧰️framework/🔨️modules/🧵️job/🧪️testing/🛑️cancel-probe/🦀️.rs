@@ -66,6 +66,9 @@ impl CancelProbe{
     /// 🪢️ One plain turn on the probe's source for a job's private owners, e.g. a hand-driven close step.
     pub fn turn<R>(&mut self,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{self.caller.as_mut().expect("live cancel probe").turn(TURN,run)}
 
+    /// 🎚️ One plain turn under the caller's exact `grant` on the probe's source, for a hand-driven close whose grant is itself the law.
+    pub fn turn_granted<R>(&mut self,grant:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{self.caller.as_mut().expect("live cancel probe").turn(grant,run)}
+
     /// 🛬️ Returns the receiving place and retires the source of a job the test closed itself.
     pub fn release(&mut self){
         let caller=self.caller.as_mut().expect("live cancel probe");

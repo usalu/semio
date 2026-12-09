@@ -89,6 +89,55 @@ async fn shard_acking_turn<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::
     result
 }
 
+/// 🐚️ The shell's half of a `LoadDocument` effect: the parent pack and `.spr` go back to the instance as a stepped archive load (`LoadDocumentArchive`, polled, acknowledged) under the host's own sequences from `first_seq`, one command page per turn, until the load is acknowledged `Ready`. Without it the instance still holds the document it was born with.
+async fn shard_host_load_document<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, instance: u32, first_seq: u64, pack: Vec<u8>, spr: Vec<u8>, acks: &mut std::collections::VecDeque<Vec<u8>>) {
+    use semio_os_kernel::channel::{AppFrame, DocumentArchiveLoadHost, DocumentArchiveLoadOutcome, DocumentArchiveLoadStep, DocumentArchivePack};
+    use semio_plugin::kernel::{CommandBatch, CommandBatchDriver, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus};
+    let mut host = DocumentArchiveLoadHost::new(DocumentArchivePack { parent_pack: pack, parent_spr: spr, members: Vec::new() });
+    let mut next = first_seq;
+    for _ in 0..SHARD_STALL_TURNS {
+        let (seq, command) = match host.step(|| { next += 1; next }) {
+            DocumentArchiveLoadStep::Finished(DocumentArchiveLoadOutcome::Ready) => return,
+            DocumentArchiveLoadStep::Finished(outcome) => panic!("the host document load did not become ready: {outcome:?}"),
+            DocumentArchiveLoadStep::Send { seq, command } => (seq, command),
+        };
+        let encoded = semio_os_kernel::encode_app_command(&command).await.expect("the archive command encodes");
+        let mut envelopes = CommandEnvelopeSet::try_new().expect("fixed command batch authority");
+        envelopes.try_push(CommandEnvelope { instance, seq, command: encoded }).unwrap_or_else(|(fault, _)| panic!("admit archive command: {fault:?}"));
+        let batch = CommandBatch::try_new(seq, envelopes).unwrap_or_else(|(fault, _)| panic!("admit archive batch: {fault:?}"));
+        let mut driver = CommandBatchDriver::new(seq, batch);
+        let mut carried = driver.next_page().expect("host produces the archive command page");
+        let (mut complete, mut answer) = (false, None);
+        for _ in 0..SHARD_STALL_TURNS {
+            let mut event = acks.pop_front().map(|payload| semio_plugin::kernel::Event::Message { source: semio_plugin::kernel::MessageEndpoint::Shell { instance: semio_plugin::kernel::PluginInstanceId(instance.to_string()) }, payload });
+            let (result, _) = shard_turn(runtime, turn_state, scope, &mut event, &mut carried).await.expect("the archive command turn is funded");
+            if let Some(semio_plugin::kernel::Event::Message { payload, .. }) = event { acks.push_front(payload) }
+            for effect in &result.effects {
+                if let semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } = effect {
+                    if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) }
+                    else if let Ok(frame) = semio_os_kernel::channel::decode_app_frame(payload).await {
+                        let reply = match &frame { AppFrame::Done { in_reply_to } | AppFrame::DocumentArchiveLoad { in_reply_to, .. } => Some(*in_reply_to), AppFrame::Error { in_reply_to, .. } => *in_reply_to, _ => None };
+                        if reply == Some(seq) { answer = Some(frame) }
+                    }
+                }
+            }
+            match result.command_ingress {
+                CommandIngressStatus::CommandComplete(_) => complete = true,
+                CommandIngressStatus::Fault { fault, .. } => panic!("archive command fault: {}", String::from_utf8_lossy(&fault)),
+                ref accepted @ (CommandIngressStatus::PageAccepted(_) | CommandIngressStatus::Backpressure(_)) => {
+                    driver.observe(accepted, semio_plugin::kernel::COMMAND_PAGE_MAXIMUM_BYTES).expect("archive command page status");
+                    carried = driver.next_page().ok().flatten();
+                }
+                _ => {}
+            }
+            if complete && answer.is_some() { break }
+        }
+        let frame = answer.unwrap_or_else(|| panic!("the guest answers archive command {seq}"));
+        host.answer(seq, &frame).unwrap_or_else(|refusal| panic!("the guest's answer to archive command {seq}: {refusal:?}"));
+    }
+    panic!("the host document load did not settle within {SHARD_STALL_TURNS} steps");
+}
+
 /// 📂️ LAW: `AppCommand::MediaIn` of a small workbook to a freshly created transitional xlsx instance, driven turn by turn through the real `PluginRuntime` under the browser shard budget with the shell acknowledging typed-operation pages, completes or faults within [`SHARD_MEDIA_IN_TURN_LIMIT`] turns instead of answering `more-work` and `command-pending` forever.
 async fn shard_media_exchange(input: &[u8], interactive_grant: bool, resident_editor: bool, wall_us: Option<u64>, save: bool) -> Option<Vec<u8>> {
     TURN_WALL_US.with(|wall| wall.set(wall_us));
@@ -123,6 +172,7 @@ async fn shard_media_exchange(input: &[u8], interactive_grant: bool, resident_ed
     let mut acks = std::collections::VecDeque::<Vec<u8>>::new();
     let mut census = std::collections::BTreeMap::<String, usize>::new();
     let (mut turns, mut completed, mut fault, mut load_documents) = (0usize, false, None, 0usize);
+    let mut loaded: Option<(Vec<u8>, Vec<u8>)> = None;
     let started = std::time::Instant::now();
     while turns < SHARD_MEDIA_IN_TURN_LIMIT && started.elapsed() < std::time::Duration::from_secs(120) {
         let mut shell_event = acks.pop_front().map(|payload| semio_plugin::kernel::Event::Message { source: semio_plugin::kernel::MessageEndpoint::Shell { instance: semio_plugin::kernel::PluginInstanceId(instance.to_string()) }, payload });
@@ -131,7 +181,7 @@ async fn shard_media_exchange(input: &[u8], interactive_grant: bool, resident_ed
         for effect in &result.effects {
             match effect {
                 semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } => if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) },
-                semio_plugin::kernel::Effect::LoadDocument { .. } => load_documents += 1,
+                semio_plugin::kernel::Effect::LoadDocument { pack, spr } | semio_plugin::kernel::Effect::LoadOperationDocument { pack, spr, .. } => { load_documents += 1; loaded = Some((pack.clone(), spr.clone())) }
                 _ => {}
             }
         }
@@ -149,7 +199,22 @@ async fn shard_media_exchange(input: &[u8], interactive_grant: bool, resident_ed
     }
     let mut saved = None;
     if save && completed && fault.is_none() {
-        let sequence = 513;
+        for _ in 0..SHARD_STALL_TURNS {
+            if loaded.is_some() { break }
+            let mut event = acks.pop_front().map(|payload| semio_plugin::kernel::Event::Message { source: semio_plugin::kernel::MessageEndpoint::Shell { instance: semio_plugin::kernel::PluginInstanceId(instance.to_string()) }, payload });
+            let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut event, &mut None).await.expect("the settling turn is funded");
+            if let Some(semio_plugin::kernel::Event::Message { payload, .. }) = event { acks.push_front(payload) }
+            for effect in &result.effects {
+                match effect {
+                    semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } => if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) },
+                    semio_plugin::kernel::Effect::LoadDocument { pack, spr } | semio_plugin::kernel::Effect::LoadOperationDocument { pack, spr, .. } => { load_documents += 1; loaded = Some((pack.clone(), spr.clone())) }
+                    _ => {}
+                }
+            }
+        }
+        let (pack, spr) = loaded.take().expect("the completed MediaIn publishes the imported document as a whole-document load effect before its operation retires");
+        shard_host_load_document(&runtime, turn_state.as_ref(), &mut scope, instance, 513, pack, spr, &mut acks).await;
+        let sequence = 600;
         let command = semio_os_kernel::AppCommand::MediaOut { seq: sequence, port: semio_plugin::NATURAL_FILE_PORT.into(), request: Vec::new() };
         let encoded = semio_os_kernel::encode_app_command(&command).await.expect("the MediaOut command encodes");
         let mut envelopes = CommandEnvelopeSet::try_new().expect("fixed command batch authority");
@@ -208,6 +273,7 @@ mod quick {
     async fn natural_media_save_reopens_the_same_workbook() {
         use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
         let saved = shard_media_exchange(BUDGET, false, false, None, true).await.expect("natural media response");
+        if let Some(path) = std::env::var_os("SEMIO_XLSX_NATURAL_SAVE_DUMP") { std::fs::write(path, &saved).expect("dump the saved workbook for a third-party reader") }
         let before = decode_xlsx(BUDGET).expect("source workbook").project_workbook().expect("source contents");
         let after = decode_xlsx(&saved).expect("saved workbook").project_workbook().expect("saved contents");
         assert_eq!(before, after, "natural save preserves workbook contents");

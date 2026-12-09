@@ -1,0 +1,29 @@
+[package]
+name = "semio-framework-repo-cargo-capture"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+description = "Capture of one Cargo invocation: observer, capacity refusal, attesting command, compilation graph and result."
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-cargo-capture"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash.workspace = true
+semio-framework-io-ordered-json = { path = "../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+semio-framework-toml-syntax = { path = "../../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+serde_json.workspace = true
+
+[dev-dependencies]
+sha2 = "0.10.9"

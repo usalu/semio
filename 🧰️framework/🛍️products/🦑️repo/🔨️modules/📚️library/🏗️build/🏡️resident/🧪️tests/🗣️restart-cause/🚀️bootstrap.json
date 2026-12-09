@@ -18,7 +18,7 @@
     "repairSource": null,
     "result": {
       "exit": 1,
-      "code": null
+      "code": "failed"
     },
     "starts": 1,
     "restarts": []

@@ -27,7 +27,7 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "projects", "ambient", "fallback", "scanRoots", "producerRoots", "skipDirectories", "checkExtensions", "declarationExtensions", "scriptExtensions", "compiler", "cache", "report", "budgetMs", "limits"],
+      "required": ["version", "projects", "ambient", "fallback", "scanRoots", "producerRoots", "skipDirectories", "checkExtensions", "declarationExtensions", "scriptExtensions", "compiler", "cache", "report", "budgetMs", "workflowBudgetMs", "limits"],
       "properties": {
         "version": {"const": 1},
         "projects": {"type": "array", "items": {"$ref": "#/definitions/Project"}}, "ambient": {"type": "array", "items": {"$ref": "#/definitions/Ambient"}},
@@ -78,6 +78,7 @@
           }
         },
         "budgetMs": {"type": "integer", "minimum": 1000},
+        "workflowBudgetMs": {"type": "integer", "minimum": 1000},
         "limits": {
           "type": "object",
           "additionalProperties": false,

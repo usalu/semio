@@ -11,12 +11,13 @@ import{affectedPartsV1,createManifestV1,createVouchV1,forgetEntryV1,indexPartV1,
 import{dirtySummaryV1,rowPathsV1,rowTouchedV1,staleSummaryV1}from"./🧭️row-paths/🟨️.mjs";
 export{stampOfV1}from"./🧭️row-paths/🟨️.mjs";
 import{CUTOFF_POLICY_V1}from"../../🕰️generations/✂️cutoff/🟨️.mjs";
-import{refuseBuildV1}from"../../../📖️texts/🟦️.ts";
+
 import{createLayerIndexV1}from"../../📥️inference/🧭️script-inputs/🧾️layer-index/🟨️.mjs";
 import{INFERENCE_LIMITS_V1}from"../../📥️inference/🧬️schema/🟨️.mjs";
 import{runtimeCollectGarbageV1}from"../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import{profileCurrentPhaseV1}from"../../../⏱️profile/🟨️.mjs";
 import{bindProcessGateV1,createStageClockV1,footprintGateV1,noteTraceV1,releaseRuntimeMemoryV1,useEnvironmentGateV1}from"../../../🧠️memory/🦶️footprint/🟨️.mjs";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🧩️ The node kinds of the command closures: the answers of the questions put to the pure walkers of inference (a bounded script-input module walk, a TypeScript program, a derived walk recipe). */
 export const CLOSURE_KINDS_V1=Object.freeze(["script-walk","ts-program","derived-walk"]);
@@ -97,7 +98,7 @@ export function createClosureSettlerV1({store,workspace,limits=CLOSURE_SETTLE_V1
  };
  const walked=async(row,abort)=>{
   const open=farmOf();if(open===undefined||!open.ready())return undefined;
-  try{const answer=await open.derive(rebaseRowV1(row),abort),ids=new Set();for(const part of answer.parts){if(part.rows===undefined){if(!parts.known(part.id))throw Error("A walk child named a part the parent does not hold");parts.use(part.id);ids.add(part.id);}else if(parts.put(part.rows)===part.id)ids.add(part.id);else throw Error("A walk child named a part by another id");}return{fact:answer.fact,partIds:[...ids].sort()};}
+  try{const answer=await open.derive(rebaseRowV1(row),abort),ids=new Set();for(const part of answer.parts){if(part.rows===undefined){if(!parts.known(part.id))throw refuseBuildV1("invalid","graph.a-walk-child-named-a-part-the");parts.use(part.id);ids.add(part.id);}else if(parts.put(part.rows)===part.id)ids.add(part.id);else throw refuseBuildV1("failed","graph.a-walk-child-named-a-part-by");}return{fact:answer.fact,partIds:[...ids].sort()};}
   catch(error){abort?.throwIfAborted();if(++farmFailures>=WALK_FARM_V1.failuresToStop){farm?.close();farm=undefined;}return undefined;}
  };
  const farmClosed=()=>{farm?.close();farm=undefined;farmAsked=0;farmFailures=0;};

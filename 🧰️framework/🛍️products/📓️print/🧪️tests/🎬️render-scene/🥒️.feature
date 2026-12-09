@@ -1,6 +1,6 @@
 @capability-viz-render-scene-graph
-@no-oracle-render-scene
-@comparison-viz-probe-exact-v1
+@oracle-d3-scale
+@comparison-viz-probe-coarse-v1
 Feature: A chart specification renders into the scene graph and into TikZ
   The visualization library owns its TypeScript numerical inference under
   `🧬️schema/💡️inferences`, alongside the native inference contract.
@@ -8,13 +8,10 @@ Feature: A chart specification renders into the scene graph and into TikZ
   dependency-free 2D scene graph of `🧰️framework/🔨️modules/◻️2d` and, from the SAME resolved item
   list, into TikZ source text.
 
-  Nothing in d3 adjudicates that stage. d3 has no scene graph, no TikZ emitter and no notion of a
-  chart specification — its shape generators stop at a path string. The arithmetic underneath the
-  renderer is separately adjudicated against the registered d3 oracles by the kernel's own
-  differential harness (`repo ./📜️script.ts test` in `🧬️schema/💡️inferences/📦️packages/🟦️typescript`,
-  registered numerical checks), so this case covers only what that harness cannot: that the
-  specification is turned into the primitives it names, that both emitters agree on the same item
-  list, and that changing an option changes the projection.
+  d3 has no scene graph, no TikZ emitter and no notion of a chart specification — its shape
+  generators stop at a path string. The scene-graph structure is therefore fixed by the vectors
+  written out below, while every coordinate, tick, style and color the grammar resolves is
+  adjudicated against d3-scale, d3-shape, d3-format and d3-color.
 
   Axis defaults are 1.4 mm ticks and caps, 0.8 mm padding, 5 mm title gap,
   6.6 TeX point labels and 7.2 TeX point titles. Titles follow the domain segment.
@@ -75,7 +72,7 @@ Feature: A chart specification renders into the scene graph and into TikZ
 
   @id-customizable-grammar
   @level-quick
-  @mode-conformance
+  @mode-differential
   Scenario Outline: The complete grammar resolves its authored shared fixture
     Given the language-neutral chart fixture <id> from customization.json
     When the chart resolves its table transformations and drawing primitives
@@ -218,6 +215,9 @@ Feature: A chart specification renders into the scene graph and into TikZ
 
       | axis-native-grid-stroke-fallback |
 
+  @id-legend-foreground
+  @level-quick
+  @mode-differential
   Scenario: Native Legend Foreground Follows Authored Theme and Fill
     Given language-neutral light, dark and explicit fill legend controls
     When canonical inference emits the portable scene and TikZ

@@ -479,6 +479,12 @@ where
         PersistedDocumentHydrationProgress { completed, total: completed.max(fold_completed.saturating_add(total as u64)) }
     }
 
+    /// 🔭️ Names the phase, record and fold state of this hydration for the live stall report; reads no history.
+    pub fn diagnostic(&self) -> String {
+        let job = self.fold_job.as_ref().map_or_else(|| String::from("none"), |job| format!("completed={} output_ready={} rejection_ready={}", job.completed(), job.original_output_ready(), job.original_rejection_ready()));
+        format!("hydration[phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} diagnostic={:?}]", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.diagnostic)
+    }
+
     pub fn drive_active(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<bool, MemberOpenDiagnostic> {
         drive_hydration_retirement(&mut self.active, cx, grant)
     }

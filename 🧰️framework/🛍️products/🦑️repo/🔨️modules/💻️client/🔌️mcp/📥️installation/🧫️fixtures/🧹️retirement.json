@@ -1,0 +1,13 @@
+{
+  "description": "Neutral cases of generation retirement. A generation id of one character stands for that character repeated 64 times. `records` maps a record key of the installation protocol to the generation it names; `running` lists generations a live process runs from; `ageSeconds` is the age of the generation; `graceSeconds` is the grace period. `expect.removed` is sorted; `expect.kept` maps a kept generation to why: `referenced:<key>`, `in-use` or `recent`.",
+  "graceSeconds": 600,
+  "cases": [
+    {"name": "nothing referenced, nothing running", "records": {}, "running": [], "generations": [{"id": "1", "ageSeconds": 5000}, {"id": "2", "ageSeconds": 5000}], "expect": {"removed": ["1", "2"], "kept": {}}},
+    {"name": "every record keeps its generation", "records": {"pointer": "1", "dispatch": "2", "nativeDispatch": "3", "pendingDispatch": "4"}, "running": [], "generations": [{"id": "1", "ageSeconds": 5000}, {"id": "2", "ageSeconds": 5000}, {"id": "3", "ageSeconds": 5000}, {"id": "4", "ageSeconds": 5000}, {"id": "5", "ageSeconds": 5000}], "expect": {"removed": ["5"], "kept": {"1": "referenced:pointer", "2": "referenced:dispatch", "3": "referenced:nativeDispatch", "4": "referenced:pendingDispatch"}}},
+    {"name": "one generation named by several records is kept once for the first key", "records": {"pointer": "1", "nativeDispatch": "1"}, "running": [], "generations": [{"id": "1", "ageSeconds": 5000}], "expect": {"removed": [], "kept": {"1": "referenced:pointer"}}},
+    {"name": "a generation a live process runs from stays", "records": {"pointer": "1"}, "running": ["2"], "generations": [{"id": "1", "ageSeconds": 5000}, {"id": "2", "ageSeconds": 5000}, {"id": "3", "ageSeconds": 5000}], "expect": {"removed": ["3"], "kept": {"1": "referenced:pointer", "2": "in-use"}}},
+    {"name": "a young generation stays until the grace period ends", "records": {}, "running": [], "generations": [{"id": "1", "ageSeconds": 599}, {"id": "2", "ageSeconds": 600}], "expect": {"removed": ["2"], "kept": {"1": "recent"}}},
+    {"name": "a referenced generation beats a running one", "records": {"dispatch": "1"}, "running": ["1"], "generations": [{"id": "1", "ageSeconds": 5000}], "expect": {"removed": [], "kept": {"1": "referenced:dispatch"}}},
+    {"name": "a record naming a missing generation removes nothing it should keep", "records": {"nativeDispatch": "9"}, "running": [], "generations": [{"id": "1", "ageSeconds": 5000}], "expect": {"removed": ["1"], "kept": {}}}
+  ]
+}

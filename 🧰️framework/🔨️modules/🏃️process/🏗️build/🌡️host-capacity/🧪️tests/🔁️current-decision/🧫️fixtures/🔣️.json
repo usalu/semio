@@ -1,0 +1,154 @@
+{
+ "stances": [
+  {
+   "loaded": "",
+   "current": null,
+   "expect": "keep"
+  },
+  {
+   "loaded": "",
+   "current": "",
+   "expect": "keep"
+  },
+  {
+   "loaded": "",
+   "current": "a",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "",
+   "current": "a1b2c3d4e5f60718",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "",
+   "current": "a1b2c3d4e5f60719",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "",
+   "current": "ffffffffffffffff",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a",
+   "current": null,
+   "expect": "keep"
+  },
+  {
+   "loaded": "a",
+   "current": "",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a",
+   "current": "a",
+   "expect": "keep"
+  },
+  {
+   "loaded": "a",
+   "current": "a1b2c3d4e5f60718",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a",
+   "current": "a1b2c3d4e5f60719",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a",
+   "current": "ffffffffffffffff",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60718",
+   "current": null,
+   "expect": "keep"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60718",
+   "current": "",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60718",
+   "current": "a",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60718",
+   "current": "a1b2c3d4e5f60718",
+   "expect": "keep"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60718",
+   "current": "a1b2c3d4e5f60719",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60718",
+   "current": "ffffffffffffffff",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60719",
+   "current": null,
+   "expect": "keep"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60719",
+   "current": "",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60719",
+   "current": "a",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60719",
+   "current": "a1b2c3d4e5f60718",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60719",
+   "current": "a1b2c3d4e5f60719",
+   "expect": "keep"
+  },
+  {
+   "loaded": "a1b2c3d4e5f60719",
+   "current": "ffffffffffffffff",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "ffffffffffffffff",
+   "current": null,
+   "expect": "keep"
+  },
+  {
+   "loaded": "ffffffffffffffff",
+   "current": "",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "ffffffffffffffff",
+   "current": "a",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "ffffffffffffffff",
+   "current": "a1b2c3d4e5f60718",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "ffffffffffffffff",
+   "current": "a1b2c3d4e5f60719",
+   "expect": "fresh"
+  },
+  {
+   "loaded": "ffffffffffffffff",
+   "current": "ffffffffffffffff",
+   "expect": "keep"
+  }
+ ]
+}

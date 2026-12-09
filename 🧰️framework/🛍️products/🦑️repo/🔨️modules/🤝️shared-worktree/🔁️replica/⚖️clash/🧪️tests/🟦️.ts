@@ -7,7 +7,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {clashKeyV1,clashV1,retiredV1,staleRepublishV1} from "../🟦️.ts";
 import {formatHlcV1} from "../../../📒️journal/🟦️.ts";
-import {closeReplicaV1,conflictWinnerV1,followOnceV1,openReplicaV1,publishOnceV1,staleEditV1,type ReplicaEventV1} from "../../🟦️.ts";
+import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1} from "../../🟦️.ts";
 import {buildFleetV1,checkFleetV1,disposeFleetV1,roundV1,settleV1,type ChaosFleetV1,type ChaosMachineV1} from "../../🧪️tests/🌪️harness.ts";
 
 const posixTest=process.platform==="win32"||Bun.spawnSync(["git","--version"]).exitCode!==0?test.skip:test;
@@ -48,16 +48,6 @@ test("the structural conflict rule matches the vectors and the independent Pytho
  if(python===null)return;
  const result=Bun.spawnSync([python,"-I",oracle,"vectors",fixturePath],{stdout:"pipe",stderr:"pipe"});
  expect(result.exitCode,result.stderr.toString()).toBe(0);
-});
-
-test("a local edit wins a conflict only when it is simultaneous with the remote event",()=>{
- const remote=formatHlcV1({ms:1_000_000,counter:0},"g1-m00");
- expect(conflictWinnerV1(1_000_500,remote)).toBe("local");
- expect(conflictWinnerV1(999_000,remote)).toBe("remote");
- expect(conflictWinnerV1(undefined,remote)).toBe("remote");
- expect(conflictWinnerV1(1_000_000+8*3_600_000,remote)).toBe("remote");
- expect(staleEditV1(1_000_000+8*3_600_000,remote)).toBe(true);
- expect(staleEditV1(1_000_500,remote)).toBe(false);
 });
 
 test("the rule is order independent",()=>{
@@ -292,7 +282,7 @@ posixTest("D2 across case: an entry below a directory spelled in another case re
  expect(lostFiles(m0).some(file=>file.endsWith("/dir3"))).toBe(true);
 },180_000);
 
-posixTest("the 02:13 incident: an edit written on a stale view never replaces newer fleet content and is kept in lost",async()=>{
+posixTest("the 02:13 incident: an edit written on a stale view is never replaced by newer fleet content, the fleet content goes to lost and the edit publishes on top",async()=>{
  const fleet=await fleetOf(),[m0,m1,m2]=fleet.machines as [ChaosMachineV1,ChaosMachineV1,ChaosMachineV1];
  put(m0,"stale-base.txt","version one\n");
  await sync(fleet);
@@ -307,9 +297,10 @@ posixTest("the 02:13 incident: an edit written on a stale view never replaces ne
  expect(held.published).toBe(0);
  expect(m2.replica!.queue.has("stale-base.txt")).toBe(true);
  await sync(fleet);
- for(const who of [m0,m1,m2])expect(text(who,"stale-base.txt")).toBe("version two, written on top of one\n");
+ for(const who of [m0,m1,m2])expect(text(who,"stale-base.txt")).toBe("version one plus a late edit\n");
  expect(lostFiles(m2).some(file=>file.endsWith("stale-base.txt"))).toBe(true);
- expect(events(fleet,"stale-base").length).toBeGreaterThan(0);
+ expect(lostFiles(m0)).toHaveLength(0);
+ expect(events(fleet,"held-back").some(event=>event.path==="stale-base.txt")).toBe(true);
 },240_000);
 
 posixTest("an edit written on a stale view that changes other lines than the newer fleet content is merged onto it and published",async()=>{
@@ -327,11 +318,11 @@ posixTest("an edit written on a stale view that changes other lines than the new
  await sync(fleet);
  for(const who of [m0,m1,m2])expect(text(who,"merge-base.txt")).toBe("ONE\ntwo\nthree\nfour\nFIVE\n");
  expect(events(fleet,"merged").some(event=>event.path==="merge-base.txt")).toBe(true);
- expect(events(fleet,"stale-base").some(event=>event.path==="merge-base.txt")).toBe(false);
+ expect(events(fleet,"held-back").some(event=>event.path==="merge-base.txt")).toBe(false);
  expect(lostFiles(m2).some(file=>file.endsWith("merge-base.txt"))).toBe(true);
 },240_000);
 
-posixTest("a simultaneous edit of the same base still resolves by modification time and keeps the other in lost",async()=>{
+posixTest("a simultaneous edit of the same base resolves by publication order and keeps the other in lost",async()=>{
  const fleet=await fleetOf(),[m0,m1,m2]=fleet.machines as [ChaosMachineV1,ChaosMachineV1,ChaosMachineV1];
  put(m0,"both.txt","start\n");
  await sync(fleet);

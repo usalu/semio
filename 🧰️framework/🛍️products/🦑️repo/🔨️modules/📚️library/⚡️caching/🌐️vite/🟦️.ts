@@ -37,6 +37,7 @@ export {viteCacheDirectory} from "./📂️paths/🟦️.ts";
 import {readViteConfigLoaderV1,type ViteConfigLoaderV1} from "./🎛️loader/🟦️.ts";
 import { runtimeExecutableForV1, runtimeKeyV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import type { RuntimeIdV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📋️contract/🟦️.ts";
+import { refuseCachingV1 } from "../📖️texts/🟦️.ts";
 
 export type ViteArtifactBuild = {
   readonly runtimeChannels?: readonly ViteRuntimeChannelV1[];
@@ -206,7 +207,7 @@ export async function serveVite(options: ViteService): Promise<void> {
     });
     control.signal.throwIfAborted();
     const address = listener.address();
-    if (!address || typeof address === "string") throw new Error("Vite did not bind a TCP listener");
+    if (!address || typeof address === "string") throw refuseCachingV1("invalid","vite.vite-did-not-bind-a-tcp-listener");
     const host = options.host === "0.0.0.0" ? "127.0.0.1" : options.host.includes(":") ? `[${options.host}]` : options.host;
     endService = enterScriptProcessServiceV1();
     await options.ready(`http://${host}:${address.port}/`);

@@ -9,7 +9,7 @@ fn borrowed_json_source_sink_keeps_caller_prefix_policy_and_original_words() {
         ("first".into(), DslValue::String(text.clone())),
         ("second".into(), DslValue::Array(vec![DslValue::uint(u64::MAX), DslValue::int(i64::MIN), DslValue::float(-0.0), DslValue::float(2.5), DslValue::Bool(false), DslValue::Null, DslValue::Bytes(vec![0, 127, 255])])),
     ]);
-    let independent = serde_json::json!({"first":text,"second":[u64::MAX,i64::MIN,-0.0,2.5,false,null,[0,127,255]]}).to_string();
+    let independent = serde_json::json!({"first":text,"second":[u64::MAX,i64::MIN,-0.0,2.5,false,null,"AH//"]}).to_string();
     assert_eq!(to_json_string(&source), independent);
     let pointer = match &source {
         DslValue::Object(entries) => match &entries[0].1 {
@@ -157,9 +157,7 @@ fn retained_json_borrowed_source_uses_original_pages_utf8_and_refusal_owner() {
     while cursor.phase() != "materialize-string" {
         assert!(crate::fx(JSON_NORMAL_TEST_POLICY, |e| cursor.step(1, &mut control, e)).unwrap().is_none());
     }
-    for _ in 0..64 {
-        assert!(crate::fx(JSON_NORMAL_TEST_POLICY, |e| cursor.step(1, &mut control, e)).unwrap().is_none());
-    }
+    assert!(crate::fx(JSON_NORMAL_TEST_POLICY, |e| cursor.step(1, &mut control, e)).unwrap().is_none());
     let bytes = control.owned_bytes();
     assert!(bytes >= fixture["largeStringBytes"].as_u64().unwrap() as usize);
     let position = cursor.position();

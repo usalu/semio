@@ -56,7 +56,7 @@ test.skipIf(!worker)("the public command retains partial observations and the ab
   const run=async(native:boolean)=>{
    const output:string[]=[],diagnostics:string[]=[];
    const environment=native?{SEMIO_FLEET_NATIVE_READER:worker,SEMIO_FLEET_NATIVE_WORKER_REPORT:"1"}:{};
-   const code=await runFleetCliV1(facts.workspace,["status","--section=workers","--json","--lang=de"],environment,line=>output.push(line),{
+   const code=await runFleetCliV1(facts.workspace,["status","--section=workers","--json","--language=de"],environment,line=>output.push(line),{
     now:()=>facts.atMs,refuse:line=>diagnostics.push(line),
     readers:{workers:async context=>{
      if(partial)context.publish?.({workers:facts.workers});

@@ -79,7 +79,7 @@ pub fn document_layout(text_window_kind_id: &str) -> WindowLayout {
         stack(0.38, page::WINDOW_KIND_ID),
         stack(0.14, page::TEXT_LAYER_WINDOW_KIND_ID),
         stack(0.2, text_window_kind_id),
-        stack(0.16, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID),
+        WindowLayoutNode::Stack { size: Some(0.16), active_window_id: None, children: [semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID].map(|id| WindowLayoutNode::Window { window_kind_id: id.into(), title: None, instance_id: None, template_id: None, corner: None }).to_vec() },
     ] } }
 }
 

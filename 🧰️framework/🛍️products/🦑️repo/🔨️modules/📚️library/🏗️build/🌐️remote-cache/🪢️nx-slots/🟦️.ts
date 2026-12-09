@@ -1,3 +1,4 @@
+import {openSqliteSharedV1,retrySqliteBusyV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import {readdirSync,rmSync,statSync} from "node:fs";
 import {join} from "node:path";
 import {classifySlotsV1,SLOT_GRACE_MILLISECONDS_V1,slotIdV1,type SlotRowV1} from "../../🪢️slots/🟦️.ts";
@@ -22,9 +23,9 @@ const parseTime=(value:unknown):number|null=>{
 
 /** 📖️ The default reader: `task_details` joined with `cache_outputs` of the database, opened read-only (a real Nx database in WAL mode without its `-shm` file after Nx exited cannot be opened read-only, so it is then opened for reading and writing, which creates the shared-memory file only). */
 export const readNxTaskRowsV1:NxTaskReaderV1=async databasePath=>{
- const {Database}=await import("bun:sqlite"),sql="SELECT d.hash AS hash, d.project AS project, d.target AS target, d.configuration AS configuration, c.created_at AS created, c.accessed_at AS accessed FROM task_details d LEFT JOIN cache_outputs c ON c.hash = d.hash";
+ const sql="SELECT d.hash AS hash, d.project AS project, d.target AS target, d.configuration AS configuration, c.created_at AS created, c.accessed_at AS accessed FROM task_details d LEFT JOIN cache_outputs c ON c.hash = d.hash";
  type Row={hash:string;project:string;target:string;configuration:string|null;created:unknown;accessed:unknown};
- const read=(flags:{readonly:true}|{readwrite:true}):Row[]=>{const database=new Database(databasePath,flags);try{return database.query(sql).all() as Row[];}finally{database.close();}};
+ const read=(flags:{readonly:true}|{readwrite:true}):Row[]=>{const database=openSqliteSharedV1(databasePath,flags);try{return retrySqliteBusyV1(()=>database.query(sql).all() as Row[]);}finally{database.close();}};
  let rows:Row[];try{rows=read({readonly:true});}catch{rows=read({readwrite:true});}
  return rows.map(row=>({hash:String(row.hash),project:row.project,target:row.target,configuration:row.configuration===""?null:row.configuration,createdAt:parseTime(row.created),accessedAt:parseTime(row.accessed)}));
 };

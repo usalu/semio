@@ -1,7 +1,8 @@
 import{expect,test}from"bun:test";
 import{readFileSync}from"node:fs";
 import{join}from"node:path";
-import{pinnedRustToolchainV1,pinnedTestToolsV1,pinnedTestToolVariableV1}from"../🟦️.ts";
+import{managedTestPythonV1,pinnedRustToolchainV1,pinnedTestToolsV1,pinnedTestToolVariableV1}from"../🟦️.ts";
+import toolchains from"../../../../🏗️build/🧰️toolchains/🔣️.json";
 import{systemToolHostV1}from"../../../../🧰️tools/🔎️resolve/🟦️.ts";
 import{existsSync}from"node:fs";
 import{toolRootV1}from"../../../../🧰️tools/🔎️resolve/🟦️.ts";
@@ -45,6 +46,15 @@ test("Pinned test tools: every named tool becomes SEMIO_TEST_<TOOL>_BINARY from 
  expect(pinnedTestToolsV1(["bazel","wasm-opt"],"/repo",environment,hostWith(environment,["/pin/bazel","/pin/wasm-opt"]))).toEqual({SEMIO_TEST_BAZEL_BINARY:"/pin/bazel",SEMIO_TEST_WASM_OPT_BINARY:"/pin/wasm-opt"});
  expect(pinnedTestToolsV1([],"/repo",{},hostWith({},[]))).toEqual({});
  expect(pinnedTestToolVariableV1("wasm-opt")).toBe("SEMIO_TEST_WASM_OPT_BINARY");
+});
+
+test("Managed test Python: the runner's binding wins, otherwise the managed interpreter of the pin file, never one of the machine's PATH, and a missing one is refused in both languages",()=>{
+ const version=toolchains.python.cpython.series[toolchains.python.interpreters.main.series as"3.14"].version;
+ expect(managedTestPythonV1({SEMIO_TEST_PYTHON_BINARY:"/bound/python3"},"/repo",hostWith({},[]))).toBe("/bound/python3");
+ const found=managedTestPythonV1({PATH:"/usr/bin"},"/repo",{...hostWith({},[]),exists:()=>true,isExecutable:()=>true});
+ expect(found).toContain("cpython-"+version+"-");expect(found).not.toStartWith("/usr/bin");
+ expect(()=>managedTestPythonV1({SEMIO_LANGUAGE:"en",PATH:"/usr/bin"},"/repo",hostWith({},[]))).toThrow("is not provisioned on this host");
+ expect(()=>managedTestPythonV1({SEMIO_LANGUAGE:"de",PATH:"/usr/bin"},"/repo",hostWith({},[]))).toThrow("nicht bereitgestellt");
 });
 
 test("Pinned test tools: a tool that is unknown or not provisioned is refused in the chosen language, never skipped",()=>{

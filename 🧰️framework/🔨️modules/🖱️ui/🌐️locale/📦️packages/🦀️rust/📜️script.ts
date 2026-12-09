@@ -1,8 +1,7 @@
 #!/usr/bin/env repo
-import{createIssuedResourceControlV1}from"../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve } from "node:path";
-import { readCargoTestPolicyV1, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runNativeCargoTestsV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 /** 📇️ `@semio-tech/ui-locale-rs` router: `repo ./📜️script.ts test`. */
 
@@ -11,14 +10,13 @@ import { runScriptMain } from "../../../../🏃️process/📦️packages/🟦�
 
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     if (segments[0] === "retirement") {
       if (segments.length !== 1) throw new Error("Expected test retirement");
-      await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-locale"], cwd: this.root, extraArgs: ["--lib", "localized_label_original_backing", "--", "--nocapture"] }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+      await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-locale"], cwd: this.root, extraArgs: ["--lib", "localized_label_original_backing", "--", "--nocapture"] });
       return;
     }
     const { rest } = resolveTestLevel(segments);
-    await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-locale"], cwd: this.root, extraArgs: rest }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-locale"], cwd: this.root, extraArgs: rest });
   }
 }
 

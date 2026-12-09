@@ -1,0 +1,14 @@
+/** 🔬️ Example `demo`: the leaf names its slug and every asset ships real content. */
+import { expect, test } from "bun:test";
+import { readdirSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const assets = join(dirname(fileURLToPath(import.meta.url)), "../../🖼️assets");
+const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]));
+
+test("every asset ships real content", () => {
+  const found = files(assets);
+  expect(found.length).toBeGreaterThan(0);
+  for (const file of found) expect(statSync(file).size, file).toBeGreaterThan(0);
+});

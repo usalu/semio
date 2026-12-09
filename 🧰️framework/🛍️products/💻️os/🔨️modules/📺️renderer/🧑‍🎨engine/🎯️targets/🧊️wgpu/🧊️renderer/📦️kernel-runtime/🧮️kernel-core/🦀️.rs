@@ -121,6 +121,11 @@ pub struct JobProgressPresentationBridge {
 }
 
 impl JobProgressPresentationBridge {
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn slot_identity(&self, index: usize) -> JobProgressIdentity {
+        self.slots[index].identity
+    }
+
     pub fn new() -> Self {
         Self { slots: [JobProgressPresentationSlot::vacant(); JOB_PROGRESS_PRESENTATION_CAPACITY], reserve_cursor: 0, next_admission_sequence: 1, acknowledge: None }
     }

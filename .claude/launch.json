@@ -172,6 +172,20 @@
         "prototype"
       ],
       "port": 6302
+    },
+    {
+      "name": "layout-react",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/ueli/Documents/semio && SEMIO_DEV_STALE_COMPONENT_POLICY=serve SEMIO_VITE_HMR=0 SEMIO_LANGUAGE=en exec repo ./📜️script.ts dev playground layout react prototype"
+      ],
+      "port": 6079
+    },
+    {
+      "name": "raster-react",
+      "url": "http://localhost:6060",
+      "port": 6060
     }
   ]
 }

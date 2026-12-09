@@ -1,14 +1,16 @@
 import {existsSync,mkdirSync,readFileSync,readdirSync,statSync} from "node:fs";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
-import {SqliteDatabaseV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
+import {openSqliteSharedV1,retrySqliteBusyV1,withSqliteWriteV1,type SqliteDatabaseV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import type {TypecheckDiagnosticV1,TypecheckPolicyV1} from "../🟦️.ts";
+import {readBuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
+import {resolveManagedWasmDeclarationV1} from "./📦️wasm-declaration.ts";
 
 /** 🏭️ One generated input a compile cannot find and the target of the owner that produces it. */
-export type GeneratedInputProducerV1=Readonly<{specifier:string;file:string;target:string;declarations?:string;record?:string}>;
+export type GeneratedInputProducerV1=WasmProducerV1&Readonly<{specifier:string;file:string}>;
 
 /** 🕸️ One importable specifier of a wasm binding package: the target that builds it, the checkout-relative declaration file the build leaves (absent for a runtime-only entry) and the checkout-relative record (`<project>/.🧾️store/<target>.json`) that names the store directories the target published. */
-export type WasmProducerV1=Readonly<{target:string;declarations?:string;record?:string}>;
+export type WasmProducerV1=Readonly<{target:string;declarations?:string;record?:string;managedDeclaration?:Readonly<{sourceOwner:string;file:string}>}>;
 
 /** 🗂️ The generator contracts of the taxonomy that name a producing target, as `{target, outputRoots}` rows. */
 export type GeneratorContractRowV1=Readonly<{target:string;roots:readonly string[];owner?:string;inputs?:readonly string[]}>;
@@ -49,8 +51,15 @@ export function readWasmProducersV1(root:string,limits:TypecheckPolicyV1):Readon
  for(const file of files){
   const text=readFileSync(file,"utf8");
   if(!text.includes("wasmPackageSourceV1"))continue;
-  const project=JSON.parse(text) as {name?:string;targets?:Readonly<Record<string,{metadata?:{semio?:{wasmPackageSourceV1?:{compileOutputs?:readonly {specifier:string;declarations?:string}[]}}}}>>};
-  for(const [target,row] of Object.entries(project.targets??{}))for(const output of row.metadata?.semio?.wasmPackageSourceV1?.compileOutputs??[])if(project.name!==undefined)producers.set(output.specifier,{target:project.name+":"+target,record:posixPath(relative(root,join(dirname(file),".🧾️store",target+".json"))),...output.declarations===undefined?{}:{declarations:output.declarations}});
+  const project=JSON.parse(text) as {name?:string;targets?:Readonly<Record<string,{metadata?:{semio?:{wasmPackageSourceV1?:{sourceOwner?:string;compileOutputs?:readonly {specifier:string;declarations?:string;managedDeclaration?:string}[]}}}}>>};
+  if(project.name===undefined)continue;
+  for(const [target,row] of Object.entries(project.targets??{})){
+   const binding=row.metadata?.semio?.wasmPackageSourceV1;
+   for(const output of binding?.compileOutputs??[]){
+    const managed=binding?.sourceOwner===undefined||output.managedDeclaration===undefined?undefined:{sourceOwner:binding.sourceOwner,file:output.managedDeclaration};
+    producers.set(output.specifier,{target:project.name+":"+target,record:posixPath(relative(root,join(dirname(file),".🧾️store",target+".json"))),...output.declarations===undefined?{}:{declarations:output.declarations},...managed===undefined?{}:{managedDeclaration:managed}});
+   }
+  }
  }
  return producers;
 }
@@ -64,7 +73,7 @@ export function typecheckProducersV1(root:string,missing:readonly Readonly<{file
    if(target!==undefined)rows.set(specifier+"\0"+target,{specifier,file,target});
   }else{
    const wasm=index.wasm.get(specifier);
-   if(wasm!==undefined)rows.set(specifier+"\0"+wasm.target,{specifier,file,target:wasm.target,...wasm.declarations===undefined?{}:{declarations:wasm.declarations},...wasm.record===undefined?{}:{record:wasm.record}});
+   if(wasm!==undefined)rows.set(specifier+"\0"+wasm.target,{...wasm,specifier,file});
   }
  }
  return Object.freeze([...rows.values()].sort((left,right)=>left.target<right.target?-1:left.target>right.target?1:left.specifier<right.specifier?-1:left.specifier>right.specifier?1:0));
@@ -82,14 +91,24 @@ const storeDeclaration=(root:string,producer:GeneratedInputProducerV1,live:strin
  return undefined;
 };
 
-/** 🎯️ The targets that still have to run: a producer whose declaration file the checkout, or the store directories that its record in the live checkout names, already holds is built, its specifier only has to be mapped to it. */
+/** 🎯️ Selects missing inputs and asks every managed Wasm owner to settle against current build inputs. */
 export function typecheckPendingTargetsV1(root:string,producers:readonly GeneratedInputProducerV1[],live:string=root):readonly string[]{
- return Object.freeze([...new Set(producers.filter(row=>row.declarations===undefined||storeDeclaration(root,row,live)===undefined).map(row=>row.target))].sort());
+ return Object.freeze([...new Set(producers.filter(row=>row.managedDeclaration!==undefined||storeDeclaration(root,row,live)===undefined).map(row=>row.target))].sort());
 }
 
-/** 🧭️ The compiler `paths` that stand in for the workspace links a built wasm package gets from its producer: each specifier maps to the absolute declaration file of its build, found where the owner declares it or in the store directories its record names. */
-export function typecheckDeclarationPathsV1(root:string,producers:readonly GeneratedInputProducerV1[],live:string=root):Readonly<Record<string,readonly string[]>>{
- return Object.freeze(Object.fromEntries(producers.flatMap(row=>{const file=storeDeclaration(root,row,live);return file===undefined?[]:[[row.specifier,[file]] as const];})));
+/** 🧭️ Resolves compiler paths and a recheck for the managed publications selected by the owner. */
+export async function typecheckResolveDeclarationsV1(root:string,producers:readonly GeneratedInputProducerV1[],live:string=root,mode?:"prototype"|"release",signal?:AbortSignal):Promise<Readonly<{paths:Readonly<Record<string,readonly string[]>>;recheck():Promise<void>}>>{
+ const paths:Record<string,readonly string[]>={},rechecks:(()=>Promise<void>)[]=[];
+ for(const row of producers){
+  if(row.managedDeclaration!==undefined){
+   const {file,recheck}=await resolveManagedWasmDeclarationV1(live,row,mode??readBuildMode(process.env.SEMIO_BUILD_MODE??"prototype"),signal);
+   paths[row.specifier]=[file];rechecks.push(recheck);
+  }else{
+   const file=storeDeclaration(root,row,live);
+   if(file!==undefined)paths[row.specifier]=[file];
+  }
+ }
+ return Object.freeze({paths:Object.freeze(paths),async recheck(){for(const check of rechecks)await check();}});
 }
 
 const relativeImport=/(?:\bfrom|\bimport\s*\(?)\s*["'`](\.{1,2}\/[^"'`\n]*)["'`]/gu;
@@ -188,8 +207,7 @@ export function readAskedOwnersV1(directory:string):Readonly<Record<string,numbe
  if(!existsSync(file))return {};
  let db:SqliteDatabaseV1|undefined;
  try{
-  db=new SqliteDatabaseV1(file,{readonly:true});
-  db.exec("PRAGMA busy_timeout=1000");
+  db=openSqliteSharedV1(file,{readonly:true});
   const rows=db.query<{target:string;stamp:number},[]>("SELECT target, stamp FROM settled ORDER BY target").all();
   return Object.fromEntries(rows.map(row=>[row.target,row.stamp]));
  }catch{return {};}finally{db?.close();}
@@ -201,12 +219,10 @@ export function writeAskedOwnersV1(directory:string,rows:readonly Readonly<{targ
  let db:SqliteDatabaseV1|undefined;
  try{
   mkdirSync(directory,{recursive:true});
-  db=new SqliteDatabaseV1(join(directory,ownerReceipts));
-  db.exec("PRAGMA busy_timeout=1000; CREATE TABLE IF NOT EXISTS settled(target TEXT PRIMARY KEY, stamp REAL NOT NULL) WITHOUT ROWID");
+  db=openSqliteSharedV1(join(directory,ownerReceipts));
+  const opened=db;retrySqliteBusyV1(()=>opened.exec("CREATE TABLE IF NOT EXISTS settled(target TEXT PRIMARY KEY, stamp REAL NOT NULL) WITHOUT ROWID"));
   const settle=db.query("INSERT INTO settled(target,stamp) VALUES(?,?) ON CONFLICT(target) DO UPDATE SET stamp=excluded.stamp WHERE excluded.stamp>settled.stamp");
-  db.transaction(()=>{
-   for(const row of rows)settle.run(row.target,row.newestInput);
-  })();
+  withSqliteWriteV1(db,()=>{for(const row of rows)settle.run(row.target,row.newestInput);});
  }catch{return;}finally{db?.close();}
 }
 

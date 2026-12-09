@@ -10,17 +10,18 @@ use std::sync::LazyLock;
 
 const RECEIPT_SCHEMA: &str = include_str!("../🧬️schema/🔣️.json");
 const RECEIPT_LIMIT: u64 = 2048;
-const ADVANCED: [&str; 3] = ["child", "namespace", "funding"];
+const ADVANCED: [&str; 2] = ["child", "funding"];
 const SIMPLE: [&str; 4] = ["reserved", "rebudgeted", "regrown", "checkpoint"];
 const PHASES: [&str; 3] = ["committed", "retiring", "retired"];
 
+/// 🪙️ The partition charge a reservation is read for.
 #[derive(Clone, Copy, Debug)]
-pub(crate) enum Charge { Graph, Diagnostics, Products }
+pub enum Charge { Graph, Diagnostics, Products }
 
 impl Charge {
     fn receipt(self) -> &'static str { match self { Self::Graph => "graph.json", Self::Diagnostics => "diagnostics.json", Self::Products => "products.json" } }
     fn owner(self) -> &'static str { match self { Self::Graph => "repository:graph-store", Self::Diagnostics => "repository:diagnostics-store", Self::Products => "repository:products-store" } }
-    pub(crate) fn partition(self) -> &'static str { match self { Self::Graph => "graph", Self::Diagnostics => "diagnostics", Self::Products => "products" } }
+    pub fn partition(self) -> &'static str { match self { Self::Graph => "graph", Self::Diagnostics => "diagnostics", Self::Products => "products" } }
 }
 
 struct Contract {
@@ -32,7 +33,7 @@ struct Contract {
     safe_integer: u64,
 }
 
-pub(crate) use semio_framework_native_storage_contract::definitions as storage_definitions;
+pub use semio_framework_native_storage_contract::definitions as storage_definitions;
 
 static CONTRACT: LazyLock<Contract> = LazyLock::new(|| {
     let definitions = storage_definitions();
@@ -69,28 +70,73 @@ static CONTRACT: LazyLock<Contract> = LazyLock::new(|| {
 });
 
 /// 🧭️ Returns the authored mounted storage mapping lease namespace.
-pub(crate) fn mapping_resource_prefix() -> &'static str { &CONTRACT.mapping_resource }
+pub fn mapping_resource_prefix() -> &'static str { &CONTRACT.mapping_resource }
 
 /// 🧮️ Returns the original mounted mapping descendant count limit.
 pub(crate) fn maximum_mapping_descendants() -> usize {
     storage_definitions()["MappingProtocol"]["const"]["maximumDescendants"].as_u64().unwrap() as usize
 }
 
+/// 🔎️ The closed set of checks of a graph store read or seal that can find the store unavailable; every name has an en and de message in the generation schema, which a test keeps in step.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum UnavailableCheck { BootLedgerAbsent, BootNotCommitted, CompilerPartitionReceipt, DirectoryAttachment, HostBoot, Identity, ImageReceiptShape, ImageSweepStampAbsent, ImageSweepStampStale, JournalAbsent, LeaseNamespaceDirectory, LeaseTransaction, RecordAbsent, RecordShape, ReportDirectory, ServingCopyAbsent, ServingCopyIo, SnapshotFile, SnapshotsDirectory }
+
+impl UnavailableCheck {
+    /// 📋️ Every check, in declaration order.
+    pub const ALL: [Self; 19] = [Self::BootLedgerAbsent, Self::BootNotCommitted, Self::CompilerPartitionReceipt, Self::DirectoryAttachment, Self::HostBoot, Self::Identity, Self::ImageReceiptShape, Self::ImageSweepStampAbsent, Self::ImageSweepStampStale, Self::JournalAbsent, Self::LeaseNamespaceDirectory, Self::LeaseTransaction, Self::RecordAbsent, Self::RecordShape, Self::ReportDirectory, Self::ServingCopyAbsent, Self::ServingCopyIo, Self::SnapshotFile, Self::SnapshotsDirectory];
+
+    /// 🏷️ The kebab-case name the reason code and the schema messages use.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::BootLedgerAbsent => "boot-ledger-absent",
+            Self::BootNotCommitted => "boot-not-committed",
+            Self::CompilerPartitionReceipt => "compiler-partition-receipt",
+            Self::DirectoryAttachment => "directory-attachment",
+            Self::HostBoot => "host-boot",
+            Self::Identity => "identity",
+            Self::ImageReceiptShape => "image-receipt-shape",
+            Self::ImageSweepStampAbsent => "image-sweep-stamp-absent",
+            Self::ImageSweepStampStale => "image-sweep-stamp-stale",
+            Self::JournalAbsent => "journal-absent",
+            Self::LeaseNamespaceDirectory => "lease-namespace-directory",
+            Self::LeaseTransaction => "lease-transaction",
+            Self::RecordAbsent => "record-absent",
+            Self::RecordShape => "record-shape",
+            Self::ReportDirectory => "report-directory",
+            Self::ServingCopyAbsent => "serving-copy-absent",
+            Self::ServingCopyIo => "serving-copy-io",
+            Self::SnapshotFile => "snapshot-file",
+            Self::SnapshotsDirectory => "snapshots-directory",
+        }
+    }
+}
+
 /// 🚦️ Reports a refused or interrupted graph charge observation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum GraphReservationError { Unavailable, Changed, Cancelled, Invalid, Unsupported }
+pub enum GraphReservationError { Unavailable(UnavailableCheck), ImageMissing(&'static str), LeaseBusy, Changed, Cancelled, Invalid, Unsupported }
 
 use GraphReservationError::{Cancelled, Changed, Invalid, Unavailable, Unsupported};
+
+impl GraphReservationError {
+    /// 🏷️ The reason code a refused read records: `store-` and the variant, and for a missing partition image `:` and the partition id, which the authored message names.
+    pub fn reason(self) -> String {
+        match self { Self::ImageMissing(partition) => format!("store-ImageMissing:{partition}"), Self::Unavailable(check) => format!("store-Unavailable:{}", check.name()), other => format!("store-{other:?}") }
+    }
+}
 
 impl From<StoreIdentityError> for GraphReservationError {
     fn from(error: StoreIdentityError) -> Self {
         match error {
-            StoreIdentityError::Unavailable => Unavailable,
+            StoreIdentityError::Unavailable => Unavailable(UnavailableCheck::Identity),
             StoreIdentityError::Changed => Changed,
             StoreIdentityError::Cancelled => Cancelled,
         }
     }
 }
+
+/// 🧷️ How a reservation proves its journal later: the exact record stamp while a journal lease is held, or the unchanged committed allocation in any later complete-line prefix of the append-only journal when no lease is held.
+#[derive(Debug)]
+enum JournalProof { Held(EntryFacts), Snapshot { capacity: u64, seen: EntryFacts } }
 
 /// 🧾️ Describes the exact committed graph allocation and its observed record stamps.
 #[derive(Debug)]
@@ -98,7 +144,7 @@ pub struct GraphReservation {
     charge: Charge,
     identity: StoreIdentity,
     receipt: EntryFacts,
-    journal: EntryFacts,
+    journal: JournalProof,
     allocation: String,
     bytes: u64,
     sequence: u64,
@@ -117,9 +163,13 @@ impl GraphReservation {
     /// 🔁️ Rechecks the original backing and both records while the caller still holds custody.
     pub fn recheck(&self, root: &Path, backing: &Path, cancelled: &dyn Fn() -> bool) -> Result<(), GraphReservationError> {
         let directory = directory(self.identity, root, backing, cancelled)?;
-        for (name, maximum, expected) in [(self.charge.receipt(), RECEIPT_LIMIT, &self.receipt),
-            (CONTRACT.journal.as_str(), CONTRACT.maximum, &self.journal)] {
-            if &record(&directory, self.identity, name, maximum, cancelled)? != expected { return Err(Changed); }
+        if record(&directory, self.identity, self.charge.receipt(), RECEIPT_LIMIT, cancelled)? != self.receipt { return Err(Changed); }
+        match &self.journal {
+            JournalProof::Held(expected) => if &record(&directory, self.identity, &CONTRACT.journal, CONTRACT.maximum, cancelled)? != expected { return Err(Changed); },
+            JournalProof::Snapshot { capacity, seen } => if &record(&directory, self.identity, &CONTRACT.journal, CONTRACT.maximum, cancelled)? != seen {
+                let (_, events) = lines(&directory, self.identity, cancelled)?;
+                journal_sequence(&events, *capacity, self.charge, &self.allocation, self.bytes, cancelled).map_err(|error| if matches!(error, Invalid) { Changed } else { error })?;
+            },
         }
         Ok(self.identity.recheck(root, backing, cancelled)?)
     }
@@ -142,7 +192,8 @@ impl StoreIdentity {
         self.read_reservation(root,backing,capacity_bytes,artifact_bytes,Charge::Graph,cancelled)
     }
 
-    pub(crate) fn read_reservation(&self, root:&Path, backing:&Path, capacity_bytes:u64, artifact_bytes:u64, charge:Charge, cancelled:&dyn Fn()->bool) -> Result<GraphReservation,GraphReservationError> {
+    /// 🎫️ Observes the receipt and journal of the given charge while the caller holds the original store's admitted leases.
+    pub fn read_reservation(&self, root:&Path, backing:&Path, capacity_bytes:u64, artifact_bytes:u64, charge:Charge, cancelled:&dyn Fn()->bool) -> Result<GraphReservation,GraphReservationError> {
         let directory = directory(*self, root, backing, cancelled)?;
         let name = charge.receipt();
         let receipt = record(&directory, *self, name, RECEIPT_LIMIT, cancelled)?;
@@ -150,10 +201,27 @@ impl StoreIdentity {
         let quote = read(&directory, name, RECEIPT_LIMIT, &receipt, cancelled)?;
         let events = read(&directory, &CONTRACT.journal, CONTRACT.maximum, &journal, cancelled)?;
         let (allocation, sequence) = project_charge(&quote, &events, capacity_bytes, artifact_bytes, charge, cancelled)?;
-        let proof = GraphReservation { charge, identity: *self, receipt, journal, allocation, bytes: artifact_bytes, sequence };
+        let proof = GraphReservation { charge, identity: *self, receipt, journal: JournalProof::Held(journal), allocation, bytes: artifact_bytes, sequence };
         proof.recheck(root, backing, cancelled)?;
         Ok(proof)
     }
+
+    /// 🪶️ Observes the receipt and the complete-line prefix of the append-only journal of the given charge without any journal lease: the allocation must be committed in that prefix, and it must stay so in every later prefix the recheck reads.
+    pub fn read_reservation_snapshot(&self, root:&Path, backing:&Path, capacity_bytes:u64, artifact_bytes:u64, charge:Charge, cancelled:&dyn Fn()->bool) -> Result<GraphReservation,GraphReservationError> {
+        let directory = directory(*self, root, backing, cancelled)?;
+        let name = charge.receipt();
+        let receipt = record(&directory, *self, name, RECEIPT_LIMIT, cancelled)?;
+        let quote = read(&directory, name, RECEIPT_LIMIT, &receipt, cancelled)?;
+        let (seen, events) = lines(&directory, *self, cancelled)?;
+        let (allocation, sequence) = project_charge(&quote, &events, capacity_bytes, artifact_bytes, charge, cancelled)?;
+        let proof = GraphReservation { charge, identity: *self, receipt, journal: JournalProof::Snapshot { capacity: capacity_bytes, seen }, allocation, bytes: artifact_bytes, sequence };
+        proof.recheck(root, backing, cancelled)?;
+        Ok(proof)
+    }
+}
+
+fn lines(directory: &Workspace, identity: StoreIdentity, cancelled: &dyn Fn() -> bool) -> Result<(EntryFacts, Vec<u8>), GraphReservationError> {
+    directory.observe_append_only_lines(&CONTRACT.journal, CONTRACT.maximum, Some(identity.root.0), cancelled).map_err(observation_error)?.ok_or(Unavailable(UnavailableCheck::JournalAbsent))
 }
 
 fn directory(identity: StoreIdentity, root: &Path, backing: &Path, cancelled: &dyn Fn() -> bool) -> Result<Workspace, GraphReservationError> {
@@ -164,14 +232,15 @@ fn directory(identity: StoreIdentity, root: &Path, backing: &Path, cancelled: &d
 }
 
 fn record(directory: &Workspace, identity: StoreIdentity, name: &str, maximum: u64, cancelled: &dyn Fn() -> bool) -> Result<EntryFacts, GraphReservationError> {
-    let entry = directory.entry_facts(name, cancelled).map_err(observation_error)?.ok_or(Unavailable)?;
+    let entry = directory.entry_facts(name, cancelled).map_err(observation_error)?.ok_or(Unavailable(UnavailableCheck::RecordAbsent))?;
     if entry.directory || entry.link_count() != 1 || entry.physical_identity().0 != identity.root.0 || entry.byte_length() > maximum {
-        return Err(Unavailable);
+        return Err(Unavailable(UnavailableCheck::RecordShape));
     }
     Ok(entry)
 }
 
-pub(crate) fn read(directory: &Workspace, name: &str, maximum: u64, facts: &EntryFacts, cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, GraphReservationError> {
+/// 📜️ Reads one bounded record of an admitted directory, observing the entry facts it was admitted with.
+pub fn read(directory: &Workspace, name: &str, maximum: u64, facts: &EntryFacts, cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, GraphReservationError> {
     let mut bytes = Vec::with_capacity(facts.byte_length() as usize);
     let actual = directory.observe_entry_bytes(name, maximum, facts, cancelled, &mut |part| bytes.extend_from_slice(part)).map_err(observation_error)?;
     if actual != IndexedRead::Observed { return Err(Changed); }
@@ -251,7 +320,7 @@ impl Journal {
 
     fn apply(&mut self, event: &JsonValue, capacity: u64, cancelled: &dyn Fn() -> bool) -> Result<(), GraphReservationError> {
         let kind = string(event, "type")?;
-        if kind == "namespace-created" || kind.starts_with("funding-") || !plain(&event["allocation"]) {
+        if kind.starts_with("funding-") || !plain(&event["allocation"]) {
             return Err(Unsupported);
         }
         let checkpoint = event["state"]["allocations"].as_array();
@@ -324,6 +393,11 @@ fn project_charge(quote:&[u8],events:&[u8],capacity:u64,bytes:u64,charge:Charge,
     validate(&CONTRACT.receipt, &receipt, cancelled)?;
     if receipt["owner"].as_str() != Some(charge.owner()) || receipt["bytes"].as_u64() != Some(bytes) { return Err(Invalid); }
     let id = string(&receipt, "allocation")?;
+    let sequence = journal_sequence(events, capacity, charge, id, bytes, cancelled)?;
+    Ok((id.into(), sequence))
+}
+
+fn journal_sequence(events:&[u8],capacity:u64,charge:Charge,id:&str,bytes:u64,cancelled:&dyn Fn()->bool) -> Result<u64,GraphReservationError> {
     let text = std::str::from_utf8(events).map_err(|_| Invalid)?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut journal = Journal::default();
@@ -334,7 +408,7 @@ fn project_charge(quote:&[u8],events:&[u8],capacity:u64,bytes:u64,charge:Charge,
     check(cancelled)?;
     let row = journal.rows.get(id).ok_or(Invalid)?;
     if row.owner != charge.owner() || !row.is_committed_artifact() || row.bytes != bytes { return Err(Invalid); }
-    Ok((id.into(), journal.sequence))
+    Ok(journal.sequence)
 }
 
 #[cfg(test)]

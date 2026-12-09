@@ -1,6 +1,8 @@
 //! 🔭️ Reads the fleet's held Rust changes through the shared store gate.
 
-use super::{run_record::Run, session_store, store_gate, version};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_repo_cli_launcher_context::{self as version, store_gate};
+use semio_framework_repo_run_record::Run;
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use serde_json::json;
 use serde_json::Value;
@@ -19,8 +21,8 @@ fn arguments(args: &[String]) -> Option<bool> {
     let mut position = 0;
     let mut json = false;
     while let Some(word) = args.next() {
-        if word == "--lang" { if !matches!(args.next(), Some("en" | "de")) { return None; } }
-        else if matches!(word, "--lang=en" | "--lang=de") {}
+        if word == "--language" { if !matches!(args.next(), Some("en" | "de")) { return None; } }
+        else if matches!(word, "--language=en" | "--language=de") {}
         else if position == 3 && word == "--json" { json = true; }
         else if ["fleet", "broken", "held"].get(position) == Some(&word) { position += 1; }
         else { return None; }

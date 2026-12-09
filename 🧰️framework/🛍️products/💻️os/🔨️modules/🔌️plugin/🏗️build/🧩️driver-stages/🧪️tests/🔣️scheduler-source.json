@@ -1,0 +1,5 @@
+[
+  {"name":"live source","origin":"/live","source":"/live","held":false,"snapshot":false},
+  {"name":"managed snapshot","origin":"/live","source":"/snapshot","held":false,"snapshot":true},
+  {"name":"prepared cut","origin":"/live","source":"/cut","held":true,"snapshot":true}
+]

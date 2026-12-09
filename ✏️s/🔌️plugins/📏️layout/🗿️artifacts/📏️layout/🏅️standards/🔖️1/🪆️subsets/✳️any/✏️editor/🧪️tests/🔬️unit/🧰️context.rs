@@ -61,7 +61,7 @@
         App { definition: create_layout_app(), examples: Vec::new() }
     }
 
-    semio_plugin::history_edit_acceptance_law!("layout", LayoutPlayApp, layout_app_manifest_for_tests, "../..");
+    semio_plugin::history_edit_acceptance_law!("layout", LayoutPlayApp, layout_app_manifest_for_tests, "../../..");
 
     pub async fn layout_app() -> LayoutApp {
         layout_app_with_registry().await
@@ -82,8 +82,8 @@
     /// 🪟️ The blueprint window instance every fixture dispatch rides. `ShellHost` NEVER dispatches
     /// without an addressed window — it stamps `ActionMeta.view_state` with the focused window
     /// instance — and layout's window-lane verbs (`setCamera`, the canvas pointer gestures,
-    /// `focusPreflightIssue`) refuse a viewless dispatch with `layout-window-view-required`
-    /// (`✏️editor/🦀️.rs`'s `addressed_window`). A fixture dispatching with bare `meta("local")`
+    /// `focusPreflightIssue`) refuse a viewless dispatch with `layout.window.required`
+    /// (`🧵️retained-command-factories`'s `addressed_window`). A fixture dispatching with bare `meta("local")`
     /// therefore put the app in a state the running shell can never produce, and every window-lane
     /// verb in this file was refused before its assertion ever ran.
     pub const WINDOW: &str = "layout-blueprint-1";
@@ -109,7 +109,7 @@
 
     /// 🎯️ `meta("local")` bound to one mounted window instance of {@link windowed_view}.
     pub fn window_meta(window: &str) -> semio_plugin::ActionMeta {
-        semio_plugin::ActionMeta { view_state: windowed_view().for_window_instance(window), ..meta("local") }
+        semio_plugin::ActionMeta { view_state: windowed_view().for_window_instance(window).map(std::sync::Arc::new), ..meta("local") }
     }
 
     /// 🪟️ The view a body renders under: a window body inside its own window instance, as `ShellHost`
@@ -135,6 +135,20 @@
         let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &window_meta(window), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{verb} refused: {fault:?}"));
         settle_registered_typed_operation(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{verb} did not settle: {fault:?}"));
         result
+    }
+
+    /// 🚫️ {@link dispatch_in} for a verb its window must refuse: the dispatch or its settlement ends in the coded fault `code`, and nothing commits.
+    pub async fn dispatch_refused_in(app: &mut LayoutApp, command: LayoutCommand, window: &str, code: &str) {
+        let verb = command.command_id().to_string();
+        let identity = &mut semio_plugin::artifact_app_laws::fixture_identity();
+        let refusal = match semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &window_meta(window), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, identity, app.1.cx()).await {
+            Err(fault) => format!("{fault:?}"),
+            Ok(_) => match settle_registered_typed_operation(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await {
+                Err(fault) => format!("{fault:?}"),
+                Ok(_) => panic!("{verb} addressed to {window} was not refused"),
+            },
+        };
+        assert!(refusal.contains(code), "{verb} addressed to {window} is refused with {code}: {refusal}");
     }
 
     pub async fn render(app: &mut LayoutApp, body_key: &str) -> String {

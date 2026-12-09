@@ -1,2 +1,12 @@
 semio drawing.drawing.cmd v1
+# Demo session: load the demo drawing, add a rectangle and a text layer, then zoom in
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addLayer kind="shape:rect"
+  addLayer kind=text
+  setCameraZoom value=1.5
+]
+actor=example
+started="0"

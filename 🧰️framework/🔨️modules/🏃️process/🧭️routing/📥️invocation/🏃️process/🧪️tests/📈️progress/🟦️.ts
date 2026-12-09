@@ -1,5 +1,5 @@
 import {LANGUAGE_PROTOCOL_V1,noticeLanguagesV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
-import { expect, spyOn, test } from "bun:test";
+import { expect, spyOn } from "bun:test";
 import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import { compileJsonSchemaSubset } from "../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -7,11 +7,12 @@ import type { ScriptProgress } from "../../../🟦️.ts";
 import { createScriptProcessEnvelope, formatScriptProcessActivityV1, requireIssuedScriptInvocationV1, withScriptProcessEnvelope, createIssuedResourceControlV1, withScriptInvocationSignalV1 } from "../../🟦️.ts";
 import {readFileSync} from "node:fs";
 import contract from "../../🧬️schema/📈️progress.json";
-import fixture from "./🔣️.json";
+import fixture from "../🧫️fixtures/📈️progress/🔣️.json";
+import{defineTestAdapter}from"@semio-tech/framework/test/adapter";
 
 const languageVariables = [LANGUAGE_PROTOCOL_V1.explicitVariable,LANGUAGE_PROTOCOL_V1.preferenceListVariable,...LANGUAGE_PROTOCOL_V1.environmentOrder];
 
-test("process progress uses neutral long-activity words and preserves the actual structured publisher", async () => {
+async function scenario0(){
   const database = new Database(":memory:");
   expect(new Ajv({strict:true}).compile(contract)(contract.const)).toBe(true);
   expect(compileJsonSchemaSubset(contract).validate(contract.const)).toEqual([]);
@@ -40,9 +41,9 @@ test("process progress uses neutral long-activity words and preserves the actual
       expect(writes).toEqual([`[script] ${JSON.stringify(progress)}\n`,...(row.expected===null?[]:[`[script] ${row.expected}\n`])]);
     }
   } finally { database.close(); for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value; }
-});
+}
 
-test("provider presentation follows neutral monotonic clock rows and independent SQLite scheduling",async()=>{
+async function scenario1(){
  const ts=await import("typescript"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("process.ts",source,ts.ScriptTarget.Latest,true),names=["sourceProviderCounterV1","cacheScanActivityV1","toolingActivityV1","dependencyWorkActivityV1","selectionStageSlotV1","createScriptProcessProgressWriterV1"],definitions=tree.statements.filter((node):node is import("typescript").FunctionDeclaration=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text??""));expect(definitions).toHaveLength(names.length);
  const make=new Function("progressSchema","formatScriptProcessActivityV1",ts.transpileModule(definitions.map(node=>node.getText(tree)).join("\n")+";return createScriptProcessProgressWriterV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(contract,formatScriptProcessActivityV1),{const:_policy,...schema}=contract,validate=new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/ProviderClockCases"}),db=new Database(":memory:");expect(validate(fixture.providerClockCases)).toBe(true);
  try{for(const row of fixture.providerClockCases){
@@ -53,9 +54,9 @@ test("provider presentation follows neutral monotonic clock rows and independent
   for(const step of row.steps){now=step.at;writer.publish({owner:"provider-fixture",command:"repository:command",stage:step.kind==="complete"?"complete":"running",...(step.kind==="complete"?{}:{activity:{resource:step.kind==="provider"?"javascript-source-provider:"+step.count:"ordinary-progress",mode:"shared",elapsedMs:"elapsed" in step?step.elapsed:step.at}})});}writer.flush();
   const actual=writes.filter(line=>line.startsWith("[script] {")).map(line=>{const progress=JSON.parse(line.slice(9));return progress.stage==="complete"?"complete":progress.activity.resource.startsWith("javascript-source-provider:")?"provider:"+progress.activity.resource.split(":").at(-1):"other";});expect(actual,row.name).toEqual(row.expected);
  }}finally{db.close();}
-});
+}
 
-test("provider actual Original publisher preserves every checkpoint and flushes before failure settlement",async()=>{
+async function scenario2(){
  const writes:string[]=[],primary=Object.freeze({providerPrimary:true}),spy=spyOn(process.stderr,"write").mockImplementation(((text:unknown)=>{writes.push(String(text));return true;})as typeof process.stderr.write);let callbacks=0,yields=0,checks=0,signal:AbortSignal|undefined;
  try{await expect(withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"provider-original",maximumElapsedMilliseconds:0},{fixture:"provider"},Date.now()),async invocation=>{
   signal=invocation.control.signal;const stop=new AbortController(),phase=createIssuedResourceControlV1(invocation,"provider-work",0,stop.signal);
@@ -63,16 +64,16 @@ test("provider actual Original publisher preserves every checkpoint and flushes 
   stop.abort(primary);await expect(phase.publish({resource:"javascript-source-provider:6",mode:"shared",elapsedMs:6})).rejects.toBe(primary);requireIssuedScriptInvocationV1(invocation);checks++;throw primary;
  })).rejects.toBe(primary);}finally{spy.mockRestore();}
  expect(callbacks).toBe(5);expect(yields).toBe(5);expect(checks).toBe(6);expect(signal?.aborted).toBe(false);const rows=writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9)));expect(rows[0].activity.resource).toBe("javascript-source-provider:0");expect(rows.at(-1).activity.resource).toBe("javascript-source-provider:4");expect(rows.every(row=>row.owner==="provider-original")).toBe(true);
-});
+}
 
-test("provider counters use bounded localized actual writer messages",async()=>{
+async function scenario3(){
  const policy=contract.const.sourceProvider,db=new Database(":memory:"),{const:_policy,...schema}=contract;expect(new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/ParserCases"})(fixture.providerCases)).toBe(true);
  try{for(const row of fixture.providerCases){const text=row.resource.slice(policy.resourcePrefix.length),language=row.environment.LANG.startsWith("de")?"de":"en",oracle=db.query("select case when ?1=?2 and length(?3)>0 and ?3 not glob '*[^0-9]*' and (?3='0' or substr(?3,1,1) between '1' and '9') and cast(?3 as integer)<=?4 then replace(replace(?5,'{command}',?6),'{completed}',cast(cast(?3 as integer)as text)) else null end message").get(row.resource.slice(0,policy.resourcePrefix.length),policy.resourcePrefix,text,policy.maximumCompleted,policy.labels[language],row.command)as{message:string|null};expect(oracle.message,row.name).toBe(row.expected);const progress:ScriptProgress={owner:"provider-fixture",command:row.command,stage:"running",activity:{resource:row.resource,mode:row.mode as"shared",elapsedMs:row.elapsedMs}};expect(formatScriptProcessActivityV1(progress,row.environment),row.name).toBe(row.expected);}}finally{db.close();}
-});
+}
 
 
 /** 🌐️ Renders bounded source work in the selected language without replacing its structured event. */
-test("source admission work has localized bounded counters and keeps actual progress authority",async()=>{
+async function scenario4(){
  const declaration=contract.const.sourceAdmission,database=new Database(":memory:"),{const:_declaration,...caseSchema}=contract,validate=new Ajv({strict:true}).compile({...caseSchema,$ref:"#/definitions/SourceCases"});expect(validate(fixture.sourceCases)).toBe(true);
  try{for(const row of fixture.sourceCases){const progress:ScriptProgress={owner:"process-progress-fixture",command:"compiler",stage:"running",activity:{resource:row.resource,mode:"shared",elapsedMs:0}},payload=row.resource.slice(declaration.resourcePrefix.length);let independent:string|null=null;
  if(row.resource.length<=declaration.maximumResourceCharacters&&(database.query("select json_valid(?1) valid").get(payload)as{valid:number}).valid){const fields=["unit","units","readOperations","files","bytes"],valid=fields.map(name=>`json_type(?1,'$.${name}')='integer' and json_extract(?1,'$.${name}') between ${name==='unit'||name==='units'?1:0} and 9007199254740991`).join(" and "),admitted=database.query("select "+valid+" and json_type(?1,'$.version')='integer' and json_extract(?1,'$.version')=1 and (select count(*) from json_each(?1))=8 and json_extract(?1,'$.phase') in ('cfg','read','complete') and json_type(?1,'$.packageName')='text' and length(json_extract(?1,'$.packageName')) between 1 and 256 and json_extract(?1,'$.packageName') not glob '*[^A-Za-z0-9_-]*' and json_extract(?1,'$.unit')<=json_extract(?1,'$.units') and json_extract(?1,'$.files')<=json_extract(?1,'$.readOperations') valid").get(payload)as{valid:number};
@@ -85,10 +86,10 @@ test("source admission work has localized bounded counters and keeps actual prog
  try{for(const key of languageVariables)delete process.env[key];Object.assign(process.env,row.environment);await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"source-progress-fixture",maximumElapsedMilliseconds:0},{fixture:"source-work"},Date.now()),async invocation=>{const signal=invocation.control.signal;await invocation.control.publish(progress);await invocation.control.yieldContinuation();requireIssuedScriptInvocationV1(invocation);expect(invocation.control.signal).toBe(signal);expect(signal.aborted).toBe(false);});}finally{spy.mockRestore();for(const[name,value]of Object.entries(before))if(value===undefined)delete process.env[name];else process.env[name]=value;}
  expect(writes,row.name).toEqual([`[script] ${JSON.stringify(progress)}\n`,...(row.expected===null?[]:[`[script] ${row.expected}\n`])]);
  }}finally{database.close();}
-});
+}
 
 
-test("parser source work has localized bounded operation counters at the actual writer",async()=>{
+async function scenario5(){
  const declaration=contract.const.parserSource,locale=contract.const.sourceAdmission,database=new Database(":memory:"),{const:_declaration,...caseSchema}=contract,validate=new Ajv({strict:true}).compile({...caseSchema,$ref:"#/definitions/ParserCases"});expect(validate(fixture.parserCases)).toBe(true);expect(compileJsonSchemaSubset({...caseSchema,$ref:"#/definitions/ParserCases"}).validate(fixture.parserCases)).toEqual([]);
  try{for(const row of fixture.parserCases){
   const progress:ScriptProgress={owner:"process-progress-fixture",command:row.command,stage:"running",activity:{resource:row.resource,mode:row.mode as "shared"|"exclusive",elapsedMs:row.elapsedMs}},language=(database.query("select coalesce((select lower(substr(json_extract(?1,'$.'||value),1,2)) from json_each(?2) where lower(substr(json_extract(?1,'$.'||value),1,2)) in ('en','de') and (length(json_extract(?1,'$.'||value))=2 or substr(json_extract(?1,'$.'||value),3,1) in ('_','-','.','@')) order by cast(key as integer) limit 1),json_extract(?3,'$[0]')) value").get(JSON.stringify(row.environment),JSON.stringify(languageVariables),"[]")as{value:"en"|"de"}).value;
@@ -98,10 +99,10 @@ test("parser source work has localized bounded operation counters at the actual 
   try{for(const name of languageVariables)delete process.env[name];Object.assign(process.env,row.environment);await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"parser-progress-fixture",maximumElapsedMilliseconds:0},{fixture:"parser-work"},Date.now()),async invocation=>{const signal=invocation.control.signal;await invocation.control.publish(progress);await invocation.control.yieldContinuation();requireIssuedScriptInvocationV1(invocation);expect(invocation.control.signal).toBe(signal);expect(signal.aborted).toBe(false);});}finally{spy.mockRestore();for(const[name,value]of Object.entries(before))if(value===undefined)delete process.env[name];else process.env[name]=value;}
   expect(writes,row.name).toEqual([`[script] ${JSON.stringify(progress)}\n`,...(row.expected===null?[]:[`[script] ${row.expected}\n`])]);
  }}finally{database.close();}
-});
+}
 
 
-test("queue wait names the holder's state, phase, counters and time left in the selected language, checked against a SQLite oracle",()=>{
+async function scenario6(){
  const declaration=contract.const.queueWait,database=new Database(":memory:"),{const:_declaration,...caseSchema}=contract,validate=new Ajv({strict:true}).compile({...caseSchema,$ref:"#/definitions/QueueCases"});
  expect(validate(fixture.queueHolderCases)).toBe(true);
  try{for(const row of fixture.queueHolderCases){
@@ -111,9 +112,9 @@ test("queue wait names the holder's state, phase, counters and time left in the 
   expect(known?oracle.message:null,row.name).toBe(row.expected);
   expect(formatScriptProcessActivityV1({owner:"process-progress-fixture",command:row.command,stage:"running",activity:{resource:row.resource,mode:row.mode as "shared"|"exclusive",elapsedMs:row.elapsedMs}},row.environment),row.name).toBe(row.expected);
  }}finally{database.close();}
-});
+}
 
-test("queue wait names the head request and position in the selected language at the actual writer",async()=>{
+async function scenario7(){
  const declaration=contract.const.queueWait,locale=contract.const.sourceAdmission,database=new Database(":memory:"),{const:_declaration,...caseSchema}=contract,validate=new Ajv({strict:true}).compile({...caseSchema,$ref:"#/definitions/QueueCases"});expect(validate(fixture.queueCases)).toBe(true);expect(compileJsonSchemaSubset({...caseSchema,$ref:"#/definitions/QueueCases"}).validate(fixture.queueCases)).toEqual([]);
  try{for(const row of fixture.queueCases){
   const progress:ScriptProgress={owner:"process-progress-fixture",command:row.command,stage:"running",activity:{resource:row.resource,mode:row.mode as "shared"|"exclusive",elapsedMs:row.elapsedMs}},language=(database.query("select coalesce((select lower(substr(json_extract(?1,'$.'||value),1,2)) from json_each(?2) where lower(substr(json_extract(?1,'$.'||value),1,2)) in ('en','de') and (length(json_extract(?1,'$.'||value))=2 or substr(json_extract(?1,'$.'||value),3,1) in ('_','-','.','@')) order by cast(key as integer) limit 1),json_extract(?3,'$[0]')) value").get(JSON.stringify(row.environment),JSON.stringify(languageVariables),"[]")as{value:"en"|"de"}).value,payload=row.resource.slice(declaration.resourcePrefix.length),labels=declaration.labels[language];
@@ -123,9 +124,9 @@ test("queue wait names the head request and position in the selected language at
   try{for(const name of languageVariables)delete process.env[name];Object.assign(process.env,row.environment);await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"queue-progress-fixture",maximumElapsedMilliseconds:0},{fixture:"queue-wait"},Date.now()),async invocation=>{const signal=invocation.control.signal;await invocation.control.publish(progress);await invocation.control.yieldContinuation();requireIssuedScriptInvocationV1(invocation);expect(invocation.control.signal).toBe(signal);expect(signal.aborted).toBe(false);});}finally{spy.mockRestore();for(const[name,value]of Object.entries(before))if(value===undefined)delete process.env[name];else process.env[name]=value;}
   expect(writes,row.name).toEqual([`[script] ${JSON.stringify(progress)}\n`,...(row.expected===null?[]:[`[script] ${row.expected}\n`])]);
  }}finally{database.close();}
-});
+}
 
-test("cache scan presentation follows neutral monotonic rows and independent SQLite scheduling",async()=>{
+async function scenario8(){
  const ts=await import("typescript"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("process.ts",source,ts.ScriptTarget.Latest,true),names=["sourceProviderCounterV1","cacheScanActivityV1","toolingActivityV1","dependencyWorkActivityV1","selectionStageSlotV1","createScriptProcessProgressWriterV1"],definitions=tree.statements.filter((node):node is import("typescript").FunctionDeclaration=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text??""));expect(definitions).toHaveLength(names.length);
  const make=new Function("progressSchema","formatScriptProcessActivityV1",ts.transpileModule(definitions.map(node=>node.getText(tree)).join("\n")+";return createScriptProcessProgressWriterV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(contract,formatScriptProcessActivityV1),{const:_policy,...schema}=contract,db=new Database(":memory:");expect(new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/CacheClockCases"})(fixture.cacheClockCases)).toBe(true);
  try{for(const row of fixture.cacheClockCases){
@@ -134,20 +135,20 @@ test("cache scan presentation follows neutral monotonic rows and independent SQL
   ).all(JSON.stringify(row.steps),contract.const.cacheScan.minimumPublicationMilliseconds)as{n:number}[];expect(oracle.map(r=>r.n),row.name).toEqual(row.expected);
   let now=0;const writes:string[]=[],writer=make((line:string)=>writes.push(line),{LANG:"en"},()=>now),events=row.steps.map((step,index)=>({owner:"cache-fixture",command:"compiler",stage:step.kind==="complete"?"complete":"running",...(step.kind==="complete"?{}:{activity:{resource:step.kind==="cache"?"cache-scan:"+step.path:step.kind==="provider"?"javascript-source-provider:"+index:"ordinary",mode:"shared",elapsedMs:step.elapsed}})}));for(const[index,step]of row.steps.entries()){now=step.at;writer.publish(events[index]);}writer.flush();expect(writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9))),row.name).toEqual(row.expected.map(index=>events[index]));
  }}finally{db.close();}
-});
+}
 
-test("cache scan formatter uses bounded localized typed paths and independent SQLite messages",()=>{
+async function scenario9(){
  const policy=contract.const.cacheScan,db=new Database(":memory:"),{const:_policy,...schema}=contract;expect(new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/ParserCases"})(fixture.cacheCases)).toBe(true);
  try{for(const row of fixture.cacheCases){const name=row.resource.slice(policy.resourcePrefix.length),language=noticeLanguagesV1(["en","de"] as const,row.environment)[0]!,oracle=db.query("SELECT CASE WHEN substr(?1,1,length(?2))=?2 AND length(?3)<=?4 AND (substr(?3,1,1)='/' OR substr(?3,2,1)=':' AND instr(?5,substr(?3,3,1))>0) AND NOT EXISTS(SELECT 1 FROM json_each(?6) WHERE instr(?3,char(value))>0) AND ?7='shared' AND ?8 BETWEEN 0 AND ?9 THEN replace(replace(replace(?10,'{command}',?11),'{path}',?3),'{seconds}',cast(round(?8/1000.0)as integer)) ELSE NULL END message").get(row.resource,policy.resourcePrefix,name,policy.maximumPathCharacters,"/\\",JSON.stringify([...Array.from({length:32},(_,i)=>i),127]),row.mode,row.elapsedMs,policy.maximumElapsedMilliseconds,policy.labels[language],row.command)as{message:string|null};expect(oracle.message,row.name).toBe(row.expected);expect(formatScriptProcessActivityV1({owner:"cache-fixture",command:row.command,stage:"running",activity:{resource:row.resource,mode:row.mode as"shared",elapsedMs:row.elapsedMs}},row.environment),row.name).toBe(row.expected);}}finally{db.close();}
-});
+}
 
-test("cache scan actual Original retains all checkpoints and primary failure if final presentation fails",async()=>{
+async function scenario10(){
  for(const rejectFlush of [false,true]){const nowSpy=spyOn(performance,"now").mockReturnValue(0),writes:string[]=[],primary=Object.freeze({cachePrimary:true}),presentation=Object.freeze({presentation:true}),spy=spyOn(process.stderr,"write").mockImplementation(((text:unknown)=>{const value=String(text);writes.push(value);if(rejectFlush&&value.includes('"elapsedMs":4'))throw presentation;return true;})as typeof process.stderr.write);let callbacks=0,yields=0,checks=0;
  try{await expect(withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"cache-original",maximumElapsedMilliseconds:0},{fixture:"cache-scan"},Date.now()),async original=>{const signal=original.control.signal,stop=new AbortController(),phase=createIssuedResourceControlV1(original,"cache-work",0,stop.signal);for(let index=0;index<5;index++){requireIssuedScriptInvocationV1(original);checks++;await phase.publish({resource:"cache-scan:/repo/.cache/b/r/m/b/p",mode:"shared",elapsedMs:index});callbacks++;await phase.yieldContinuation();yields++;expect(original.control.signal).toBe(signal);}stop.abort(primary);await expect(phase.publish({resource:"cache-scan:/repo/.cache/b/r/m/b/p",mode:"shared",elapsedMs:6})).rejects.toBe(primary);requireIssuedScriptInvocationV1(original);checks++;throw primary;})).rejects.toBe(primary);}finally{spy.mockRestore();nowSpy.mockRestore();}expect(callbacks).toBe(5);expect(yields).toBe(5);expect(checks).toBe(6);const rows=writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9)));expect(rows[0].activity.elapsedMs).toBe(0);expect(rows.at(-1).activity.elapsedMs).toBe(4);
  }
-});
+}
 
-test("cache deletion presentation keeps unit elapsed resets inside one paced original stream",async()=>{
+async function scenario11(){
  const ts=await import("typescript"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("process.ts",source,ts.ScriptTarget.Latest,true),names=["sourceProviderCounterV1","cacheScanActivityV1","toolingActivityV1","dependencyWorkActivityV1","selectionStageSlotV1","createScriptProcessProgressWriterV1"],definitions=tree.statements.filter((node):node is import("typescript").FunctionDeclaration=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text??""));expect(definitions).toHaveLength(names.length);
  const make=new Function("progressSchema","formatScriptProcessActivityV1",ts.transpileModule(definitions.map(node=>node.getText(tree)).join("\n")+";return createScriptProcessProgressWriterV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(contract,formatScriptProcessActivityV1),{const:_policy,...schema}=contract,db=new Database(":memory:");expect(new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/CacheClockCases"})(fixture.deleteClockCases)).toBe(true);
  try{for(const row of fixture.deleteClockCases){
@@ -156,20 +157,20 @@ test("cache deletion presentation keeps unit elapsed resets inside one paced ori
   ).all(JSON.stringify(row.steps),contract.const.cacheScan.minimumPublicationMilliseconds)as{n:number}[];expect(oracle.map(r=>r.n),row.name).toEqual(row.expected);
   let now=0;const writes:string[]=[],writer=make((line:string)=>writes.push(line),{LANG:"en"},()=>now),events=row.steps.map((step,index)=>({owner:"cache-fixture",command:"compiler",stage:step.kind==="complete"?"complete":"running",...(step.kind==="complete"?{}:{activity:{resource:step.kind==="delete"?"cache-delete:"+step.path:step.kind==="cache"?"cache-scan:"+step.path:step.kind==="provider"?"javascript-source-provider:"+index:"ordinary",mode:step.kind==="delete"?"exclusive":"shared",elapsedMs:step.elapsed}})}));for(const[index,step]of row.steps.entries()){now=step.at;writer.publish(events[index]);}writer.flush();expect(writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9))),row.name).toEqual(row.expected.map(index=>events[index]));
  }}finally{db.close();}
-});
+}
 
-test("cache deletion formatter names actual work without inventing aggregate seconds",()=>{
+async function scenario12(){
  const policy=contract.const.cacheDelete,db=new Database(":memory:"),{const:_policy,...schema}=contract;expect(new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/ParserCases"})(fixture.deleteCases)).toBe(true);
  try{for(const row of fixture.deleteCases){const name=row.resource.slice(policy.resourcePrefix.length),language=noticeLanguagesV1(["en","de"] as const,row.environment)[0]!,oracle=db.query("SELECT CASE WHEN substr(?1,1,length(?2))=?2 AND length(?3)<=?4 AND (substr(?3,1,1)='/' OR substr(?3,2,1)=':' AND instr(?5,substr(?3,3,1))>0) AND NOT EXISTS(SELECT 1 FROM json_each(?6) WHERE instr(?3,char(value))>0) AND ?7='exclusive' AND ?8 BETWEEN 0 AND ?9 THEN replace(replace(replace(?10,'{command}',?11),'{path}',?3),'{seconds}',cast(round(?8/1000.0)as integer)) ELSE NULL END message").get(row.resource,policy.resourcePrefix,name,policy.maximumPathCharacters,"/\\",JSON.stringify([...Array.from({length:32},(_,i)=>i),127]),row.mode,row.elapsedMs,policy.maximumElapsedMilliseconds,policy.labels[language],row.command)as{message:string|null};expect(oracle.message,row.name).toBe(row.expected);expect(formatScriptProcessActivityV1({owner:"cache-fixture",command:row.command,stage:"running",activity:{resource:row.resource,mode:row.mode as"shared"|"exclusive",elapsedMs:row.elapsedMs}},row.environment),row.name).toBe(row.expected);}}finally{db.close();}
-});
+}
 
-test("cache deletion actual Original preserves every checkpoint across unit resets and exact primary error",async()=>{
+async function scenario13(){
  for(const rejectFlush of [false,true]){const nowSpy=spyOn(performance,"now").mockReturnValue(0),writes:string[]=[],primary=Object.freeze({cachePrimary:true}),presentation=Object.freeze({presentation:true}),spy=spyOn(process.stderr,"write").mockImplementation(((text:unknown)=>{const value=String(text);writes.push(value);if(rejectFlush&&value.includes('"elapsedMs":4'))throw presentation;return true;})as typeof process.stderr.write);let callbacks=0,yields=0,checks=0;
  try{await expect(withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"cache-original",maximumElapsedMilliseconds:0},{fixture:"cache-scan"},Date.now()),async original=>{const signal=original.control.signal,stop=new AbortController(),phase=createIssuedResourceControlV1(original,"cache-work",0,stop.signal);for(let index=0;index<5;index++){requireIssuedScriptInvocationV1(original);checks++;await phase.publish({resource:"cache-delete:/repo/.cache/b/r/m/b/p",mode:"exclusive",elapsedMs:[30,1,0,8,4][index]!});callbacks++;await phase.yieldContinuation();yields++;expect(original.control.signal).toBe(signal);}stop.abort(primary);await expect(phase.publish({resource:"cache-delete:/repo/.cache/b/r/m/b/p",mode:"exclusive",elapsedMs:6})).rejects.toBe(primary);requireIssuedScriptInvocationV1(original);checks++;throw primary;})).rejects.toBe(primary);}finally{spy.mockRestore();nowSpy.mockRestore();}expect(callbacks).toBe(5);expect(yields).toBe(5);expect(checks).toBe(6);const rows=writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9)));expect(rows[0].activity.elapsedMs).toBe(30);expect(rows.at(-1).activity.elapsedMs).toBe(4);expect(writes.some(line=>Object.values(contract.const.cacheDelete.labels).some(template=>line===`[script] ${template.replace("{command}","cache-work").replace("{path}","/repo/.cache/b/r/m/b/p")}\n`))).toBe(true);
  }
-});
+}
 
-test("build tool presentation follows neutral unit clocks and independent SQLite scheduling",async()=>{
+async function scenario14(){
  const ts=await import("typescript"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("process.ts",source,ts.ScriptTarget.Latest,true),names=["sourceProviderCounterV1","cacheScanActivityV1","toolingActivityV1","dependencyWorkActivityV1","selectionStageSlotV1","createScriptProcessProgressWriterV1"],definitions=tree.statements.filter((node):node is import("typescript").FunctionDeclaration=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text??""));expect(definitions).toHaveLength(names.length);
  const make=new Function("progressSchema","formatScriptProcessActivityV1",ts.transpileModule(definitions.map(node=>node.getText(tree)).join("\n")+";return createScriptProcessProgressWriterV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(contract,formatScriptProcessActivityV1),{const:_policy,...schema}=contract,db=new Database(":memory:");expect(new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/ToolingClockCases"})(fixture.toolingClockCases)).toBe(true);
  try{for(const row of fixture.toolingClockCases){
@@ -178,21 +179,21 @@ test("build tool presentation follows neutral unit clocks and independent SQLite
   ).all(JSON.stringify(row.steps),JSON.stringify(contract.const.tooling.resources),contract.const.tooling.namespacePrefix,contract.const.tooling.minimumPublicationMilliseconds,contract.const.tooling.maximumPathCharacters,JSON.stringify([...Array.from({length:32},(_,i)=>i),127]))as{n:number}[];expect(oracle.map(r=>r.n),row.name).toEqual(row.expected);
   let now=0;const writes:string[]=[],writer=make((line:string)=>writes.push(line),{LANG:"en"},()=>now),events=row.steps.map(step=>({owner:"tooling-fixture",command:"build",stage:step.kind==="complete"?"complete":"running",...(step.kind==="complete"?{}:{activity:{resource:step.resource,mode:"shared",elapsedMs:step.elapsed}})}));for(const[index,step]of row.steps.entries()){now=step.at;writer.publish(events[index]);}writer.flush();expect(writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9))),row.name).toEqual(row.expected.map(index=>events[index]));
  }}finally{db.close();}
-});
+}
 
-test("build tool formatter uses closed localized activities and independent SQLite messages",()=>{
+async function scenario15(){
  const policy=contract.const.tooling,db=new Database(":memory:"),{const:_policy,...schema}=contract;expect(new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/ParserCases"})(fixture.toolingCases)).toBe(true);
  try{for(const row of fixture.toolingCases){const language=noticeLanguagesV1(["en","de"] as const,row.environment)[0]!,oracle=db.query("WITH admitted AS(SELECT CASE WHEN ?1 IN(SELECT value FROM json_each(?2)) THEN ?1 WHEN substr(?1,1,length(?3))=?3 AND length(substr(?1,length(?3)+1))<=?4 AND (substr(?1,length(?3)+1,1)='/' OR substr(?1,length(?3)+2,1)=':' AND substr(?1,length(?3)+3,1) IN('/',char(92))) AND substr(?1,-65,1) IN('/',char(92)) AND length(substr(?1,-64))=64 AND substr(?1,-64) NOT GLOB '*[^0-9a-f]*' AND NOT EXISTS(SELECT 1 FROM json_each(?5) WHERE instr(?1,char(value))>0) THEN 'namespace' ELSE NULL END key)SELECT CASE WHEN ?6='shared' AND ?7 BETWEEN 0 AND ?8 THEN replace((SELECT value FROM json_each(?9) WHERE json_each.key=admitted.key),'{command}',?10) ELSE NULL END message FROM admitted").get(row.resource,JSON.stringify(policy.resources),policy.namespacePrefix,policy.maximumPathCharacters,JSON.stringify([...Array.from({length:32},(_,i)=>i),127]),row.mode,row.elapsedMs,policy.maximumElapsedMilliseconds,JSON.stringify(policy.labels[language]),row.command)as{message:string|null};expect(oracle.message,row.name).toBe(row.expected);expect(formatScriptProcessActivityV1({owner:"tooling-fixture",command:row.command,stage:"running",activity:{resource:row.resource,mode:row.mode as"shared"|"exclusive",elapsedMs:row.elapsedMs}},row.environment),row.name).toBe(row.expected);}}finally{db.close();}
-});
+}
 
-test("build tool actual Original preserves every checkpoint, cancellation and primary error",async()=>{
+async function scenario16(){
  for(const rejectFlush of [false,true]){const nowSpy=spyOn(performance,"now").mockReturnValue(0),writes:string[]=[],primary=Object.freeze({toolingPrimary:true}),presentation=Object.freeze({presentation:true}),spy=spyOn(process.stderr,"write").mockImplementation(((text:unknown)=>{const value=String(text);writes.push(value);if(rejectFlush&&value.includes('"elapsedMs":4'))throw presentation;return true;})as typeof process.stderr.write);let callbacks=0,yields=0,checks=0;
  try{await expect(withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"tooling-original",maximumElapsedMilliseconds:0},{fixture:"tooling-progress"},Date.now()),async original=>{const signal=original.control.signal,stop=new AbortController(),phase=createIssuedResourceControlV1(original,"tooling-work",0,stop.signal);for(let index=0;index<5;index++){requireIssuedScriptInvocationV1(original);checks++;await phase.publish({resource:"nx:source-verification",mode:"shared",elapsedMs:[30,1,0,8,4][index]!});callbacks++;await phase.yieldContinuation();yields++;expect(original.control.signal).toBe(signal);}stop.abort(primary);await expect(phase.publish({resource:"nx:source-verification",mode:"shared",elapsedMs:6})).rejects.toBe(primary);requireIssuedScriptInvocationV1(original);checks++;throw primary;})).rejects.toBe(primary);}finally{spy.mockRestore();nowSpy.mockRestore();}expect(callbacks).toBe(5);expect(yields).toBe(5);expect(checks).toBe(6);const rows=writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9)));expect(rows[0].activity.elapsedMs).toBe(30);expect(rows.at(-1).activity.elapsedMs).toBe(4);expect(writes.some(line=>line==="[script] tooling-work · Verifying build tools\n"||line==="[script] tooling-work · Build-Werkzeuge prüfen\n")).toBe(true);
  }
-});
+}
 
 
-test("dependency work presentation follows bounded interleaved frames and independent SQLite scheduling",async()=>{
+async function scenario17(){
  const ts=await import("typescript"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("process.ts",source,ts.ScriptTarget.Latest,true),names=["sourceProviderCounterV1","cacheScanActivityV1","toolingActivityV1","dependencyWorkActivityV1","selectionStageSlotV1","createScriptProcessProgressWriterV1"],definitions=tree.statements.filter((node):node is import("typescript").FunctionDeclaration=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text??""));expect(definitions).toHaveLength(names.length);
  const make=new Function("progressSchema","formatScriptProcessActivityV1",ts.transpileModule(definitions.map(node=>node.getText(tree)).join("\n")+";return createScriptProcessProgressWriterV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(contract,formatScriptProcessActivityV1),{const:_policy,...schema}=contract,caseSchema={...schema,$ref:"#/definitions/DependencyWorkCases"},policy=contract.const.dependencyWork;
  expect(new Ajv({strict:true}).compile(caseSchema)(fixture.dependencyWorkCases)).toBe(true);expect(compileJsonSchemaSubset(caseSchema).validate(fixture.dependencyWorkCases)).toEqual([]);expect(policy.slots).toHaveLength(policy.maximumPendingRows);expect(new Set(policy.slots.map(slot=>slot.id)).size).toBe(policy.maximumPendingRows);expect(policy.maximumObservationRank).toBe(policy.maximumPendingRows-1);
@@ -238,19 +239,19 @@ END;
    expect((db.query("select n from wire order by sequence").all()as{n:number}[]).map(result=>result.n),row.name+" SQLite original indices").toEqual(row.expected);expect(oracleAfter,row.name+" SQLite publication boundary").toEqual(row.after);
   }finally{db.close();}
  }
-});
+}
 
-test("dependency work actual Original preserves checkpoints cancellation and exact failure settlement",async()=>{
+async function scenario18(){
  const dense=fixture.dependencyWorkCases.find(row=>row.name==="dense-eleven-slots-share-one-window")!,steps=dense.steps.filter(step=>step.kind==="publish"&&Number(step.at)<5000),expected=[0,1,2,3,4,5,6,8,9,10,11,12],primaries:[boolean,unknown][]=[[false,undefined],[true,undefined],[true,null],[true,false],[true,0],[true,""],[true,Object.freeze({workPrimary:true})]];
  for(const[failed,primary]of primaries)for(const rejectFlush of[false,true]){
   const nowSpy=spyOn(performance,"now").mockReturnValue(0),writes:string[]=[],sink=Object.freeze({sink:true}),cancel=Object.freeze({cancel:true}),spy=spyOn(process.stderr,"write").mockImplementation(((text:unknown)=>{const value=String(text);writes.push(value);if(rejectFlush&&value.startsWith("[script] {")&&value.includes('"resource":"dependencies:store-ownership:list:128"'))throw sink;return true;})as typeof process.stderr.write);let callbacks=0,yields=0,checks=0,rejected=false,rejection:unknown;
   try{try{const value=await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"dependency-original",maximumElapsedMilliseconds:0},{fixture:"dependency-work"},Date.now()),async original=>{const signal=original.control.signal,stop=new AbortController(),phase=createIssuedResourceControlV1(original,"dependency-work",0,stop.signal);for(const step of steps){requireIssuedScriptInvocationV1(original);checks++;await phase.publish(step.progress!.activity! as Parameters<typeof phase.publish>[0]);callbacks++;await phase.yieldContinuation();yields++;expect(original.control.signal).toBe(signal);}stop.abort(cancel);await expect(phase.publish(steps[0]!.progress!.activity! as Parameters<typeof phase.publish>[0])).rejects.toBe(cancel);requireIssuedScriptInvocationV1(original);checks++;expect(signal.aborted).toBe(false);if(failed)throw primary;return"complete";});expect(value).toBe("complete");}catch(error){rejected=true;rejection=error;}}finally{spy.mockRestore();nowSpy.mockRestore();}
   expect(callbacks).toBe(steps.length);expect(yields).toBe(steps.length);expect(checks).toBe(steps.length+1);expect(rejected).toBe(failed||rejectFlush);if(rejected)expect(rejection).toBe(failed?primary:sink);const rows=writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9)));expect(rows.map(row=>row.activity.resource)).toEqual((rejectFlush?[0,1]:expected).map(index=>steps[index]!.progress!.activity!.resource));expect(rows.every(row=>row.owner==="dependency-original"&&row.command==="dependency-work")).toBe(true);
  }
-});
+}
 
 
-test("selection stage presentation follows closed neutral clocks and independent SQLite slots",async()=>{
+async function scenario19(){
  const ts=await import("typescript"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("process.ts",source,ts.ScriptTarget.Latest,true),names=["sourceProviderCounterV1","cacheScanActivityV1","toolingActivityV1","dependencyWorkActivityV1","selectionStageSlotV1","createScriptProcessProgressWriterV1"],definitions=tree.statements.filter((node):node is import("typescript").FunctionDeclaration=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text??""));expect(definitions).toHaveLength(names.length);
  const make=new Function("progressSchema","formatScriptProcessActivityV1",ts.transpileModule(definitions.map(node=>node.getText(tree)).join("\n")+";return createScriptProcessProgressWriterV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(contract,formatScriptProcessActivityV1),{const:_policy,...schema}=contract,db=new Database(":memory:"),policy=contract.const.selectionStages;
  expect(new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/SelectionStageClockCases"})(fixture.selectionStageClockCases)).toBe(true);expect(policy.commands.length).toBe(policy.maximumDistinctStages);expect(policy.maximumPendingRows).toBe(1);expect(policy.heartbeatMilliseconds).toBe(15000);
@@ -258,27 +259,27 @@ test("selection stage presentation follows closed neutral clocks and independent
   const value=db.query("WITH RECURSIVE r AS(SELECT CAST(s.key AS INTEGER)n,json_extract(s.value,'$.at')at,json_extract(s.value,'$.progress.command')command,CASE WHEN json_extract(s.value,'$.progress.owner')=?3 AND json_extract(s.value,'$.progress.stage')=?4 AND json_extract(s.value,'$.progress.command') IN(SELECT value FROM json_each(?2)) AND (SELECT count(*) FROM json_each(s.value,'$.progress'))=3 THEN 1 ELSE 0 END valid FROM json_each(?1)s),s(n,baseline,clock,seen,pending,pendingCommand,last,wire)AS(SELECT -1,NULL,NULL,'{}',-1,NULL,NULL,'' UNION ALL SELECT r.n,CASE WHEN NOT r.valid THEN NULL WHEN r.at IS NULL OR s.clock IS NOT NULL AND r.at<s.clock OR s.baseline IS NULL OR json_extract(s.seen,'$.'||char(34)||r.command||char(34)) IS NULL OR r.at-s.baseline>=?5 THEN r.at ELSE s.baseline END,CASE WHEN r.valid THEN r.at ELSE NULL END,CASE WHEN NOT r.valid THEN '{}' WHEN r.at IS NULL OR s.clock IS NOT NULL AND r.at<s.clock THEN json_object(r.command,1) ELSE json_set(s.seen,'$.'||char(34)||r.command||char(34),1) END,CASE WHEN NOT r.valid OR r.at IS NULL OR s.clock IS NOT NULL AND r.at<s.clock OR s.baseline IS NULL OR json_extract(s.seen,'$.'||char(34)||r.command||char(34)) IS NULL OR r.at-s.baseline>=?5 THEN -1 ELSE r.n END,CASE WHEN r.valid THEN r.command ELSE NULL END,CASE WHEN NOT r.valid THEN NULL WHEN r.at IS NULL OR s.clock IS NOT NULL AND r.at<s.clock OR s.baseline IS NULL OR json_extract(s.seen,'$.'||char(34)||r.command||char(34)) IS NULL OR r.at-s.baseline>=?5 THEN r.command ELSE s.last END,CASE WHEN NOT r.valid OR r.at IS NULL OR s.clock IS NOT NULL AND r.at<s.clock THEN s.wire||CASE WHEN s.pending>=0 AND s.pendingCommand IS NOT s.last THEN ','||s.pending ELSE '' END||','||r.n WHEN s.baseline IS NULL OR json_extract(s.seen,'$.'||char(34)||r.command||char(34)) IS NULL OR r.at-s.baseline>=?5 THEN s.wire||','||r.n ELSE s.wire END FROM s JOIN r ON r.n=s.n+1) SELECT wire||CASE WHEN pending>=0 AND pendingCommand IS NOT last THEN ','||pending ELSE '' END wire FROM s ORDER BY n DESC LIMIT 1").get(JSON.stringify(row.steps),JSON.stringify(policy.commands),policy.owner,policy.stage,policy.heartbeatMilliseconds)as{wire:string},oracle=value.wire.split(",").filter(Boolean).map(Number);expect(oracle,row.name).toEqual(row.expected);
   let now=0;const writes:string[]=[],writer=make((line:string)=>writes.push(line),{LANG:"en"},()=>now);for(const step of row.steps){now=step.at===null?Number.NaN:step.at;writer.publish(step.progress as ScriptProgress);}writer.flush();expect(writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9))),row.name).toEqual(row.expected.map(index=>row.steps[index]!.progress));
  }}finally{db.close();}
-});
+}
 
-test("selection stage actual Original retains every checkpoint and primary failure on presentation settlement",async()=>{
+async function scenario20(){
  const policy=contract.const.selectionStages,events=[0,1,2,0,3,4,1,0].map(slot=>({owner:policy.owner,command:policy.commands[slot]!,stage:"running"as const}));
  for(const rejectFlush of[false,true]){let zeroWrites=0;const now=spyOn(performance,"now").mockReturnValue(0),writes:string[]=[],primary=Object.freeze({selectionStagePrimary:true}),presentation=Object.freeze({selectionStagePresentation:true}),spy=spyOn(process.stderr,"write").mockImplementation(((text:unknown)=>{const value=String(text);writes.push(value);if(value.includes(policy.commands[0]!))zeroWrites++;if(rejectFlush&&zeroWrites===2)throw presentation;return true;})as typeof process.stderr.write);let callbacks=0,yields=0,checks=0;
   try{await expect(withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:policy.owner,maximumElapsedMilliseconds:0},{fixture:"selection-stages"},Date.now()),async original=>{const signal=original.control.signal;for(const event of events){requireIssuedScriptInvocationV1(original);checks++;now.mockReturnValue(callbacks*300);await original.control.publish(event);callbacks++;await original.control.yieldContinuation();yields++;expect(original.control.signal).toBe(signal);}requireIssuedScriptInvocationV1(original);checks++;throw primary;})).rejects.toBe(primary);expect(callbacks).toBe(events.length);expect(yields).toBe(events.length);expect(checks).toBe(events.length+1);expect(writes.length).toBeLessThan(events.length);if(!rejectFlush)expect(writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9)))).toEqual([0,1,2,4,5,7].map(index=>events[index]));}
   finally{spy.mockRestore();now.mockRestore();}
  }
-});
+}
 
 
-test("selection stage pending presentation cannot postpone actual Original cancellation",async()=>{
+async function scenario21(){
  const policy=contract.const.selectionStages,primary=Object.freeze({selectionStageCancelled:true}),stop=new AbortController(),writes:string[]=[],now=spyOn(performance,"now").mockReturnValue(0),spy=spyOn(process.stderr,"write").mockImplementation(((value:unknown)=>{writes.push(String(value));return true;})as typeof process.stderr.write);let callbacks=0,yields=0;
  try{await expect(withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:policy.owner,maximumElapsedMilliseconds:0},{fixture:"selection-stage-cancel"},Date.now()),original=>withScriptInvocationSignalV1(original,stop.signal,async current=>{
   for(const command of policy.commands.slice(0,2)){requireIssuedScriptInvocationV1(current);await current.control.publish({owner:policy.owner,command,stage:"running"});callbacks++;await current.control.yieldContinuation();yields++;}
   stop.abort(primary);await expect(Promise.resolve().then(()=>{requireIssuedScriptInvocationV1(current);return current.control.publish({owner:policy.owner,command:policy.commands[2]!,stage:"running"});})).rejects.toBe(primary);await expect(Promise.resolve().then(()=>{requireIssuedScriptInvocationV1(current);return current.control.yieldContinuation();})).rejects.toBe(primary);throw primary;
  }))).rejects.toBe(primary);expect(callbacks).toBe(2);expect(yields).toBe(2);expect(writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(line.slice(9)).command)).toEqual(policy.commands.slice(0,2));}
  finally{spy.mockRestore();now.mockRestore();}
-});
+}
 
-test("the machine rows go to pipes and machine readers and are left out for a person at a terminal while every sentence stays, decided by the declared variable and checked against SQLite", async () => {
+async function scenario22(){
   const database = new Database(":memory:"), { scriptProcessMachineRowsV1 } = await import("../../🟦️.ts");
   try {
     const cases: [Record<string, string>, boolean, number][] = [[{}, true, 0], [{}, false, 1], [{ SEMIO_SCRIPT_PROGRESS: "machine" }, true, 1], [{ SEMIO_SCRIPT_PROGRESS: "human" }, false, 0], [{ SEMIO_SCRIPT_PROGRESS: "other" }, true, 0], [{ SEMIO_SCRIPT_PROGRESS: "other" }, false, 1]];
@@ -305,9 +306,9 @@ test("the machine rows go to pipes and machine readers and are left out for a pe
       for (const [name, value] of Object.entries(languages)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
     }
   } finally { database.close(); }
-});
+}
 
-test("phase frames get a throttled sentence in both languages and nothing else changes, checked against SQLite", async () => {
+async function scenario23(){
   const database = new Database(":memory:"), phases = contract.const.stagePhases, selection = contract.const.selectionStages;
   try {
     expect(Object.keys(phases.labels.en.phases)).toEqual(Object.keys(phases.labels.de.phases));
@@ -335,16 +336,16 @@ test("phase frames get a throttled sentence in both languages and nothing else c
     expect(sentences).toEqual(expected);
     expect(sentences).toHaveLength(5);
   } finally { database.close(); }
-});
+}
 
-test("a progress line without a chosen language is written in every offered language, one line each",()=>{
+async function scenario24(){
  const row=fixture.sourceCases.find(candidate=>candidate.expected!==null)!,progress:ScriptProgress={owner:"process-progress-fixture",command:"compiler",stage:"running",activity:{resource:row.resource,mode:"shared",elapsedMs:0}};
  const en=formatScriptProcessActivityV1(progress,{SEMIO_LANGUAGE:"en"}),de=formatScriptProcessActivityV1(progress,{SEMIO_LANGUAGE:"de"});
  expect(noticeLanguagesV1(["en","de"] as const,{LANG:"C"})).toEqual(["en","de"]);expect(en).not.toBe(de);
  for(const environment of [{},{LANG:"C"},{LC_ALL:"fr_FR.UTF-8",LANG:"de_DE.UTF-8"},{SEMIO_LANGUAGE:"fr"}])expect(formatScriptProcessActivityV1(progress,environment),JSON.stringify(environment)).toBe(`${en}\n${de}`);
-});
+}
 
-test("SDK work progress renders only bounded counts in both languages",()=>{
+async function scenario25(){
  const{const:_policy,...schema}=contract;
  const validate=new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/ParserCases"});
  expect(validate(fixture.toolingCountCases)).toBe(true);
@@ -352,4 +353,35 @@ test("SDK work progress renders only bounded counts in both languages",()=>{
   const frame:ScriptProgress={owner:"tooling-count",command:row.command,stage:"running",activity:{resource:row.resource,mode:"shared",elapsedMs:row.elapsedMs}};
   expect(formatScriptProcessActivityV1(frame,row.environment),row.resource).toBe(row.expected);
  }
-});
+}
+
+const scenarios=[
+ ["process-progress-uses-neutral-long-activity-words-and-preserves",scenario0],
+ ["provider-presentation-follows-neutral-monotonic-clock-rows-and-independent",scenario1],
+ ["provider-actual-original-publisher-preserves-every-checkpoint-and-flushes",scenario2],
+ ["provider-counters-use-bounded-localized-actual-writer-messages",scenario3],
+ ["source-admission-work-has-localized-bounded-counters-and-keeps",scenario4],
+ ["parser-source-work-has-localized-bounded-operation-counters-at",scenario5],
+ ["queue-wait-names-the-holder-s-state-phase-counters",scenario6],
+ ["queue-wait-names-the-head-request-and-position-in",scenario7],
+ ["cache-scan-presentation-follows-neutral-monotonic-rows-and-independent",scenario8],
+ ["cache-scan-formatter-uses-bounded-localized-typed-paths-and",scenario9],
+ ["cache-scan-actual-original-retains-all-checkpoints-and-primary",scenario10],
+ ["cache-deletion-presentation-keeps-unit-elapsed-resets-inside-one",scenario11],
+ ["cache-deletion-formatter-names-actual-work-without-inventing-aggregate",scenario12],
+ ["cache-deletion-actual-original-preserves-every-checkpoint-across-unit",scenario13],
+ ["build-tool-presentation-follows-neutral-unit-clocks-and-independent",scenario14],
+ ["build-tool-formatter-uses-closed-localized-activities-and-independent",scenario15],
+ ["build-tool-actual-original-preserves-every-checkpoint-cancellation-and",scenario16],
+ ["dependency-work-presentation-follows-bounded-interleaved-frames-and-independent",scenario17],
+ ["dependency-work-actual-original-preserves-checkpoints-cancellation-and-exact",scenario18],
+ ["selection-stage-presentation-follows-closed-neutral-clocks-and-independent",scenario19],
+ ["selection-stage-actual-original-retains-every-checkpoint-and-primary",scenario20],
+ ["selection-stage-pending-presentation-cannot-postpone-actual-original-cancellation",scenario21],
+ ["the-machine-rows-go-to-pipes-and-machine-readers",scenario22],
+ ["phase-frames-get-a-throttled-sentence-in-both-languages",scenario23],
+ ["a-progress-line-without-a-chosen-language-is-written",scenario24],
+ ["sdk-work-progress-renders-only-bounded-counts-in-both",scenario25],
+] as const;
+
+export default defineTestAdapter({implementation:"typescript",scenarios:Object.fromEntries(scenarios.map(([id,run])=>[id,{subject:async()=>{await run();return{projection:{id,verdict:"agree"}};}}]))});

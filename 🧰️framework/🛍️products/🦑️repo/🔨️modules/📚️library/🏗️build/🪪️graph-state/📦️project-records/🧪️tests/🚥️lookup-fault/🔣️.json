@@ -103,9 +103,10 @@
         "look",
         "request",
         "pause",
-        "look"
+        "look",
+        "request"
       ],
-      "reopens": true
+      "reopens": false
     },
     {
       "name": "inference-while-open",
@@ -120,9 +121,11 @@
       "initial": "transport",
       "events": [
         "request",
-        "pause"
+        "pause",
+        "request",
+        "claim"
       ],
-      "reopens": true
+      "reopens": false
     },
     {
       "name": "healthy-cache-retries-malformed",

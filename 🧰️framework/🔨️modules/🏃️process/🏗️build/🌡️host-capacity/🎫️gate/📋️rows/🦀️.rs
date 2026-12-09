@@ -2,6 +2,9 @@
 use super::*;
 use serde_json::Value;
 
+/// 🪤 What one grant id holds in the ledger: nothing, a grant of the current format, or a row this format must isolate (see [`LedgerTransaction::read_grant_isolated`]).
+pub(super) enum GrantRead { Absent, Current(Value, std::time::SystemTime), Foreign }
+
 pub(super) fn parse_record(bytes: &[u8]) -> io::Result<Value> {
     if bytes.len() > LAYOUT.limit { return Err(io::ErrorKind::InvalidInput.into()); }
     serde_json::from_slice(bytes).map_err(|_| invalid())
@@ -107,7 +110,8 @@ impl LedgerTransaction {
         let facts = workspace.observe_owned_file_bytes(name, maximum as u64, None, &|| false, &mut |chunk| bytes.extend_from_slice(chunk))
             .map_err(|error| {
                 use semio_framework_filesystem_workspace::ErrorKind;
-                if matches!(error.kind, ErrorKind::Busy | ErrorKind::Conflict) {
+                let reclaimed = directory.join(name).symlink_metadata().is_err_and(|failure| failure.kind() == io::ErrorKind::NotFound);
+                if matches!(error.kind, ErrorKind::Busy | ErrorKind::Conflict) || reclaimed {
                     io::Error::new(io::ErrorKind::WouldBlock, error)
                 } else { io::Error::other(error) }
             })?;
@@ -119,30 +123,67 @@ impl LedgerTransaction {
         self.read_grant_stamped(id).map(|row| row.map(|(value, _)| value))
     }
 
+    /// 🪤 Reads a grant of the current format; a foreign, unmarked, malformed or oversized row is isolated as absent for every holder-side operation (it cannot be revised, retired or borrowed by this format), never refused as a whole. The roster and every presence check see it through [`GrantRead::Foreign`].
     pub(super) fn read_grant_stamped(&self, id: &str) -> io::Result<Option<(Value, std::time::SystemTime)>> {
-        valid_id(&Value::from(id))?;
-        let grant = self.read_stamped_row(&LAYOUT.grants, &format!("{id}.json"), LAYOUT.limit)?;
-        let marker = self.read_row(&LAYOUT.grants, &format!("{id}{}", LAYOUT.format_suffix))?;
-        if let Some(marker) = marker {
-            let protocol = &HOST_SCHEMA["definitions"]["Protocol"]["const"];
-            if marker["format"] != protocol["grantFormat"] || !record_schema::validates(&marker, &HOST_SCHEMA["definitions"]["GrantFormat"], &HOST_SCHEMA) {
-                return Err(invalid());
+        Ok(match self.read_grant_isolated(id)? { GrantRead::Current(value, stamp) => Some((value, stamp)), GrantRead::Absent | GrantRead::Foreign => None })
+    }
+
+    /// 🪢 Whether a child may borrow this grant: only a grant of the current format qualifies; a foreign, unmarked, malformed or absent parent grant sends the child to an admission of its own. A ledger that is busy or unreadable keeps the inheritance, the borrow waits for it itself.
+    pub fn parent_grant_held(root: &Path, id: &str) -> bool {
+        match Self::try_acquire(root) {
+            Ok(Some(transaction)) => !matches!(transaction.read_grant_isolated(id), Ok(GrantRead::Absent | GrantRead::Foreign)),
+            _ => true,
+        }
+    }
+
+    /// 🫥 Whether any row, of any format, stands under this grant id: an id is never reissued over a foreign holder.
+    pub(super) fn grant_present(&self, id: &str) -> io::Result<bool> {
+        Ok(!matches!(self.read_grant_isolated(id)?, GrantRead::Absent))
+    }
+
+    /// 🪤 The one reader of a grant row: `Foreign` for an id that is no ledger id, a row that does not parse or exceeds the bound, a marker of another format or that does not validate, a row without a marker whose file did not change on an immediate re-read, or a row that does not validate as a `Grant` of its own id. A row that changed between the two reads is a concurrent writer and retries as `WouldBlock`.
+    pub(super) fn read_grant_isolated(&self, id: &str) -> io::Result<GrantRead> {
+        if valid_id(&Value::from(id)).is_err() { return Ok(GrantRead::Foreign); }
+        let name = format!("{id}.json");
+        let marker_name = format!("{id}{}", LAYOUT.format_suffix);
+        let isolated = |error: &io::Error| matches!(error.kind(), io::ErrorKind::InvalidData | io::ErrorKind::InvalidInput);
+        let grant = match self.read_stamped_row(&LAYOUT.grants, &name, LAYOUT.limit) {
+            Ok(found) => found,
+            Err(error) if isolated(&error) => return Ok(GrantRead::Foreign),
+            Err(error) => return Err(error),
+        };
+        let marker = match self.read_row(&LAYOUT.grants, &marker_name) {
+            Ok(found) => found,
+            Err(error) if isolated(&error) => return Ok(if grant.is_some() { GrantRead::Foreign } else { GrantRead::Absent }),
+            Err(error) => return Err(error),
+        };
+        let Some((row, modified)) = grant else { return Ok(GrantRead::Absent) };
+        match marker {
+            Some(marker) => {
+                let protocol = &HOST_SCHEMA["definitions"]["Protocol"]["const"];
+                if marker["format"] != protocol["grantFormat"] || !record_schema::validates(&marker, &HOST_SCHEMA["definitions"]["GrantFormat"], &HOST_SCHEMA) { return Ok(GrantRead::Foreign); }
             }
-        } else if let Some((row, modified)) = &grant {
-            let current = self.read_stamped_row(&LAYOUT.grants, &format!("{id}.json"), LAYOUT.limit)?;
-            return Err(if current.as_ref().is_some_and(|(value, stamp)| value == row && stamp == modified) {
-                invalid()
-            } else { io::ErrorKind::WouldBlock.into() });
+            None => {
+                return match self.read_stamped_row(&LAYOUT.grants, &name, LAYOUT.limit) {
+                    Ok(Some((value, stamp))) if value == row && stamp == modified => Ok(GrantRead::Foreign),
+                    Ok(_) => Err(io::ErrorKind::WouldBlock.into()),
+                    Err(error) if isolated(&error) => Ok(GrantRead::Foreign),
+                    Err(error) => Err(error),
+                };
+            }
         }
-        if let Some((row, _)) = &grant {
-            if roster_grant_id(row)? != id { return Err(invalid()); }
-        }
-        Ok(grant)
+        Ok(if roster_grant_id(&row).is_ok_and(|own| own == id) { GrantRead::Current(row, modified) } else { GrantRead::Foreign })
     }
 
     /// 🎫 Checks whether the record supports native, revision-fenced borrowing.
     pub fn versioned_grant(&self, id: &str) -> io::Result<bool> {
         Ok(self.read_grant(id)?.is_some_and(|grant| grant["revision"].as_u64().is_some()))
+    }
+
+    /// 🪢 Reads the jobs and reserved memory of a live grant the directory-lock writer published without a revision: it can be carried by its holder's plan but never borrowed with a fence; `None` for a missing or versioned grant.
+    pub fn unversioned_grant(&self, id: &str) -> io::Result<Option<(u64, u64)>> {
+        Ok(self.read_grant(id)?.filter(|grant| grant["revision"].as_u64().is_none())
+            .and_then(|grant| Some((grant["jobs"].as_u64()?, grant["reservedMegabytes"].as_u64()?))))
     }
 
     /// 🪪 Reads the process identity of the live grant, `None` when it is not admitted.
@@ -214,7 +255,8 @@ impl LedgerTransaction {
         let mut removed = 0;
         for name in stray_names(&names, &age, grace_ms) {
             let path = directory.join(&name);
-            let result = if path.symlink_metadata()?.is_dir() { fs::remove_dir_all(&path) } else { fs::remove_file(&path) };
+            let Ok(metadata) = path.symlink_metadata() else { continue };
+            let result = if metadata.is_dir() { fs::remove_dir_all(&path) } else { fs::remove_file(&path) };
             if result.is_ok() { removed += 1; }
         }
         Ok(removed)
@@ -224,27 +266,47 @@ impl LedgerTransaction {
     pub fn enqueue(&mut self, bytes: &[u8]) -> io::Result<()> {
         let waiter = parse_record(bytes)?;
         let name = waiter_name(&waiter)?;
-        if let Some(current) = self.read_row(&LAYOUT.queue, &name)? {
-            return if current == waiter { Ok(()) } else { Err(io::ErrorKind::AlreadyExists.into()) };
+        match self.read_row(&LAYOUT.queue, &name) {
+            Ok(Some(current)) => return if current == waiter { Ok(()) } else { Err(io::ErrorKind::AlreadyExists.into()) },
+            Ok(None) => {}
+            Err(error) if matches!(error.kind(), io::ErrorKind::InvalidData | io::ErrorKind::InvalidInput) => return Err(io::ErrorKind::AlreadyExists.into()),
+            Err(error) => return Err(error),
         }
         let id = valid_id(&waiter["request"]["id"])?;
-        if self.read_grant(id)?.is_some() { return Err(io::ErrorKind::AlreadyExists.into()); }
+        if self.grant_present(id)? { return Err(io::ErrorKind::AlreadyExists.into()); }
         let same_request = format!("{id}.json");
         for entry in fs::read_dir(self.root.join(&LAYOUT.queue))? {
             let filename = entry?.file_name();
-            if filename.to_str().ok_or_else(invalid)?.split_once('-').is_some_and(|(_, suffix)| suffix == same_request) {
+            if filename.to_str().and_then(|name| name.split_once('-')).is_some_and(|(_, suffix)| suffix == same_request) {
                 return Err(io::ErrorKind::AlreadyExists.into());
             }
         }
         self.replace(&self.root.join(&LAYOUT.queue), &name, bytes)
     }
 
+    /// 💓 Refreshes the modification time of this process's own arrival row without the writer lock, so readers that reclaim silent waiters keep it while the lock is contended; `false` when the row is gone.
+    pub fn keep_waiter(root: &Path, bytes: &[u8]) -> io::Result<bool> {
+        let name = waiter_name(&parse_record(bytes)?)?;
+        let path = root.join(&LAYOUT.queue).join(name);
+        bounded(&path)?;
+        match fs::OpenOptions::new().write(true).open(path) {
+            Ok(file) => file.set_modified(std::time::SystemTime::now()).map(|()| true),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+
     /// 🛑 Withdraws a waiting request only while its recorded process identity matches.
     pub fn withdraw(&mut self, bytes: &[u8]) -> io::Result<bool> {
         let waiter = parse_record(bytes)?;
         let name = waiter_name(&waiter)?;
-        let Some(current) = self.read_row(&LAYOUT.queue, &name)? else { return Ok(false) };
-        if waiter_name(&current)? != name || current != waiter { return Ok(false); }
+        let current = match self.read_row(&LAYOUT.queue, &name) {
+            Ok(Some(current)) => current,
+            Ok(None) => return Ok(false),
+            Err(error) if matches!(error.kind(), io::ErrorKind::InvalidData | io::ErrorKind::InvalidInput) => return Ok(false),
+            Err(error) => return Err(error),
+        };
+        if current != waiter { return Ok(false); }
         fs::remove_file(self.root.join(&LAYOUT.queue).join(name))?;
         Ok(true)
     }
@@ -267,7 +329,7 @@ impl LedgerTransaction {
                 fs::remove_file(self.root.join(&LAYOUT.queue).join(name))
             }
             None if self.read_grant(id)?.is_some_and(|current| current == grant) => Ok(()),
-            _ => Err(invalid()),
+            _ => Err(io::ErrorKind::WouldBlock.into()),
         }
     }
 
@@ -289,11 +351,12 @@ impl LedgerTransaction {
     /// 🏁 Retires the exact admission while preserving a successor with the same request ID.
     pub fn retire(&mut self, bytes: &[u8]) -> io::Result<bool> {
         let expected = parse_record(bytes)?;
-        let id = grant_id(&expected)?;
+        let Ok(id) = grant_id(&expected) else { return Ok(false) };
         let name = format!("{id}.json");
         let Some(current) = self.read_grant(id)? else { return Ok(false) };
         if current["revision"].as_u64().is_none() || !same_grant(&current, &expected) { return Ok(false); }
         let directory = self.root.join(&LAYOUT.grants);
+        if std::env::var_os("SEMIO_DEBUG_INVALID").is_some() { eprintln!("RETIRE pid={} id={id} {}", std::process::id(), std::backtrace::Backtrace::force_capture()); }
         fs::remove_file(directory.join(name))?;
         remove_if_present(&directory.join(format!("{id}{}", LAYOUT.format_suffix)))?;
         remove_if_present(&directory.join(sidecar(id, "needSuffix")))?;

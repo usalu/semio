@@ -13,6 +13,7 @@
         "unboundedMegabytes": 10240,
         "relaxBasisPoints": 5000,
         "heavyHandoffs": 3,
+        "killsBeforeCut": 2,
         "concurrencyEnvironment": "SEMIO_GRAPH_CUT_CONCURRENCY",
         "waveEnvironment": "SEMIO_SLICE_WAVE_BASIS_POINTS"
       }

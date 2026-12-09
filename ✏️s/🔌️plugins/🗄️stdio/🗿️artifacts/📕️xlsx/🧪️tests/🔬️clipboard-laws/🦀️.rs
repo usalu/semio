@@ -13,9 +13,10 @@ fn xlsx_editor_descriptors_classify_array_creation_in_every_profile() {
 
     for definition in [create_xlsx_editor(), create_xlsx_strict_editor(), create_xlsx_transitional_editor()] {
         let window = definition.window_kinds.iter().find(|window| window.id == "framework.window.table").unwrap();
-        let action = window.actions.iter().find(|action| action.id == "create-array-formula").unwrap();
-        assert_eq!(action.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated);
-        assert_eq!(action.args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), ["sheetName", "range", "value"]);
-        assert!(action.in_palette);
+        assert!(window.actions.iter().all(|action| action.id != "create-array-formula"));
+        let command = definition.commands.iter().find(|command| command.id == "create-array-formula").unwrap();
+        assert_eq!(command.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated);
+        assert_eq!(command.args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), ["sheetName", "range", "value"]);
+        assert!(!command.in_palette);
     }
 }

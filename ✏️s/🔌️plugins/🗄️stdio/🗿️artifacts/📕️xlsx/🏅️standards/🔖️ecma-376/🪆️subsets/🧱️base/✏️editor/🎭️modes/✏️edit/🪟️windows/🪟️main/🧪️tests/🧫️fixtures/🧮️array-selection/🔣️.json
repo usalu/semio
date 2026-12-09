@@ -1,0 +1,79 @@
+{
+  "sheetId": "rId1",
+  "sheetName": "Sheet 1",
+  "window": "grid",
+  "ranges": [
+    { "id": "one-cell", "selected": ["rId1!B2"], "expected": "B2" },
+    { "id": "column-in-any-order", "selected": ["rId1!B2", "rId1!B4", "rId1!B3"], "expected": "B2:B4" },
+    { "id": "rectangle-from-opposite-corners", "selected": ["rId1!D5", "rId1!B2"], "expected": "B2:D5" },
+    { "id": "sparse-picks-bound-one-rectangle", "selected": ["rId1!B2", "rId1!D4"], "expected": "B2:D4" },
+    { "id": "two-letter-columns", "selected": ["rId1!Z9", "rId1!AB10"], "expected": "Z9:AB10" },
+    { "id": "other-worksheet-picks-are-ignored", "selected": ["rId2!A1", "rId1!C3"], "expected": "C3" },
+    { "id": "only-another-worksheet", "selected": ["rId2!A1"], "expected": null },
+    { "id": "empty-selection", "selected": [], "expected": null }
+  ],
+  "engagements": [
+    {
+      "id": "formula-for-the-picked-range-in-english",
+      "tool": "arrayFormula",
+      "locale": "en",
+      "selected": ["rId1!B2", "rId1!B4"],
+      "formula": "=A2:A4*2",
+      "placeholder": "Array formula for B2:B4 (e.g. =A2:A4*2)",
+      "status": null,
+      "args": { "sheetName": "Sheet 1", "range": "B2:B4", "value": "=A2:A4*2" }
+    },
+    {
+      "id": "formula-for-the-picked-range-in-german",
+      "tool": "arrayFormula",
+      "locale": "de",
+      "selected": ["rId1!C3"],
+      "formula": "=A3*2",
+      "placeholder": "Matrixformel für C3 (z. B. =A2:A4*2)",
+      "status": null,
+      "args": { "sheetName": "Sheet 1", "range": "C3", "value": "=A3*2" }
+    },
+    {
+      "id": "no-selection-asks-for-a-range-in-english",
+      "tool": "arrayFormula",
+      "locale": "en",
+      "selected": [],
+      "formula": null,
+      "placeholder": null,
+      "status": "Select a cell range first.",
+      "args": null
+    },
+    {
+      "id": "no-selection-asks-for-a-range-in-german",
+      "tool": "arrayFormula",
+      "locale": "de",
+      "selected": ["rId2!A1"],
+      "formula": null,
+      "placeholder": null,
+      "status": "Wählen Sie zuerst einen Zellbereich aus.",
+      "args": null
+    },
+    {
+      "id": "select-tool-offers-no-engagement",
+      "tool": "selectCells",
+      "locale": "en",
+      "selected": ["rId1!B2"],
+      "formula": null,
+      "placeholder": null,
+      "status": null,
+      "args": null,
+      "engagement": false
+    },
+    {
+      "id": "no-tool-offers-no-engagement",
+      "tool": null,
+      "locale": "en",
+      "selected": ["rId1!B2"],
+      "formula": null,
+      "placeholder": null,
+      "status": null,
+      "args": null,
+      "engagement": false
+    }
+  ]
+}

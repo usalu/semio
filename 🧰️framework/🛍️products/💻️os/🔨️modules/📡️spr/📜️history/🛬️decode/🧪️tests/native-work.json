@@ -8,7 +8,7 @@
     "conflictActor"
   ],
   "workUnits": 100000,
-  "turnWork": 1,
+  "turnWork": 4097,
   "sameWalletAcrossAllCases": true,
   "missingRecipient": "UnsupportedOwner"
 }

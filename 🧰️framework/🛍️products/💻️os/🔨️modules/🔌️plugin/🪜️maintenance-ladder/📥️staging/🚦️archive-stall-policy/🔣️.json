@@ -1,4 +1,8 @@
 {
+ "ceilings": {
+  "waitUs": 30000000,
+  "waitPolls": 64
+ },
  "rows": [
   {
    "id": "idle-ladder-runs-any-unit",
@@ -357,13 +361,42 @@
   {
    "id": "status-polls-without-a-clock-arm-by-observation-count",
    "expectAxis": null,
-   "expectObservation": 30001,
+   "expectBy": "polls",
+   "expectObservation": 65,
    "slackUs": 1,
    "turns": [
     {
      "pollCompleted": 5,
      "nowUs": null,
-     "repeat": 30001
+     "repeat": 65
+    }
+   ]
+  },
+  {
+   "id": "slow-host-polls-reach-the-poll-ceiling",
+   "expectAxis": null,
+   "expectBy": "polls",
+   "expectObservation": 65,
+   "slackUs": 1,
+   "turns": [
+    {
+     "pollCompleted": 117,
+     "nowUs": 1000,
+     "repeat": 65
+    }
+   ]
+  },
+  {
+   "id": "slow-host-polls-reach-the-poll-ceiling-without-a-clock",
+   "expectAxis": null,
+   "expectBy": "polls",
+   "expectObservation": 65,
+   "slackUs": 1,
+   "turns": [
+    {
+     "pollCompleted": 117,
+     "nowUs": null,
+     "repeat": 65
     }
    ]
   }
@@ -413,6 +446,51 @@
     {
      "pollCompleted": 3,
      "nowUs": 100000000
+    }
+   ]
+  },
+  {
+   "id": "polls-just-below-the-ceiling-then-progress",
+   "turns": [
+    {
+     "pollCompleted": 117,
+     "nowUs": 1000,
+     "repeat": 64
+    },
+    {
+     "pollCompleted": 118,
+     "nowUs": 2000
+    },
+    {
+     "pollCompleted": 118,
+     "nowUs": 3000,
+     "repeat": 63
+    }
+   ]
+  },
+  {
+   "id": "a-faulted-load-that-still-retires-is-never-stalled-again",
+   "turns": [
+    {
+     "pollCompleted": 117,
+     "nowUs": 1000,
+     "repeat": 63
+    },
+    {
+     "pollCompleted": 117,
+     "nowUs": 2000,
+     "live": false,
+     "repeat": 200
+    },
+    {
+     "pollCompleted": 117,
+     "nowUs": 3000,
+     "repeat": 63
+    },
+    {
+     "pollCompleted": 117,
+     "nowUs": 900000000,
+     "live": false
     }
    ]
   }

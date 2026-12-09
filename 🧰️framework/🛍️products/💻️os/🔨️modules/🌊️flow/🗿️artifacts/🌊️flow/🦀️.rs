@@ -43,3 +43,6 @@ pub mod io {
         }
     }
 }
+
+#[path = "📚️examples/🎬️demo/🦀️.rs"]
+pub mod demo_example;

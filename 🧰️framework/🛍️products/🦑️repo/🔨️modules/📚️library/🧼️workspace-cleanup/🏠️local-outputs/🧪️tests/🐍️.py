@@ -43,19 +43,6 @@ def decide(row):
     return (True, reason) if row["idleMs"] >= limit else (False, "recent")
 
 
-def decide_trim(row):
-    if row["status"] == "unknown":
-        return False, "unknown-ticket"
-    if row["folderBytes"] <= POLICY["openCapBytes"]:
-        return False, "under-cap"
-    if row["holders"] is None:
-        return False, "holders-unknown"
-    if len(row["holders"]) > 0:
-        return False, "held"
-    limit = POLICY["pressureIdleMilliseconds"] if row["pressure"] else POLICY["openEntryIdleMilliseconds"]
-    return (True, "trim") if row["idleMs"] >= limit else (False, "recent")
-
-
 def main():
     failures, checked = [], 0
     for case in FIXTURE["decisions"]:
@@ -63,11 +50,6 @@ def main():
         got = decide(case["input"])
         if got != (case["allow"], case["reason"]):
             failures.append("decision %r: fixture %r, oracle %r" % (case["name"], (case["allow"], case["reason"]), got))
-    for case in FIXTURE["trims"]:
-        checked += 1
-        got = decide_trim(case["input"])
-        if got != (case["allow"], case["reason"]):
-            failures.append("trim %r: fixture %r, oracle %r" % (case["name"], (case["allow"], case["reason"]), got))
     for case in FIXTURE["manifests"]:
         checked += 1
         got = status_of(case["text"])

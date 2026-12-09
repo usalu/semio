@@ -56,17 +56,17 @@ var invocationRoot string
 // 📍️SelectedRoot returns the explicit repository selected during process startup.
 func SelectedRoot() string { return invocationRoot }
 
-// 🧭️invocationPrefixWidth reads one leading `--repo` or `--lang` option and tells whether it selects the repository.
+// 🧭️invocationPrefixWidth reads one leading `--repo` or `--language` option and tells whether it selects the repository.
 func invocationPrefixWidth(args []string) (repository bool, width int) {
 	if len(args) == 0 {
 		return false, 0
 	}
 	switch first := args[0]; {
-	case (first == "--repo" || first == "--lang") && len(args) >= 2:
+	case (first == "--repo" || first == "--language") && len(args) >= 2:
 		return first == "--repo", 2
 	case strings.HasPrefix(first, "--repo="):
 		return true, 1
-	case strings.HasPrefix(first, "--lang="):
+	case strings.HasPrefix(first, "--language="):
 		return false, 1
 	}
 	return false, 0
@@ -97,7 +97,8 @@ func orderInvocationRootPrefix(args []string) ([]string, error) {
 	return ordered, nil
 }
 
-func invocationRootPrefix(args []string) (string, []string, error) {
+// 📌️InvocationRootPrefix splits the leading `--repo` selector from the command tail and refuses a missing, dashed or repeated selector in both languages.
+func InvocationRootPrefix(args []string) (string, []string, error) {
 	args, err := orderInvocationRootPrefix(args)
 	if err != nil {
 		return "", nil, err

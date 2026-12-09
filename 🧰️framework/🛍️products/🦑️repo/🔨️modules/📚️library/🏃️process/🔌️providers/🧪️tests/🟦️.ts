@@ -19,6 +19,7 @@ import { issueRepositoryScriptProvidersV1, repositoryScriptProvidersV1 } from ".
 import declaration from "../🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import native from "../../🦀️cargo/🛤️native/🏭️generated-sources/🧪️tests/🧫️fixtures/🔌️providers.json" with { type: "json" };
 
 const tokens: readonly ScriptProviderTokenV1<any>[] = [CARGO_ADMISSION_PROVIDER_V1, WASM_BUILD_PROVIDER_V1, TYPESCRIPT_CHECK_PROVIDER_V1, ARTIFACT_STAGING_PROVIDER_V1, EXTENSION_PACKAGE_PROVIDER_V1, STYLING_PYTHON_PROVIDER_V1, REPOSITORY_TOOLING_PROVIDER_V1, ARTIFACT_PACKAGE_PROVIDER_V1, CARGO_WORKSPACE_PROVIDER_V1];
 
@@ -83,6 +84,21 @@ test("the synchronous framework wrappers reach the repository implementation and
     expect(devToolingEnv({ SEMIO_PROBE: "1" }).SEMIO_PROBE).toBe("1");
     expect(() => runCmd(process.execPath, ["-e", "process.exit(3)"])).toThrow("exited with status 3");
     runCmd(process.execPath, ["-e", "process.exit(0)"]);
+  } finally {
+    if (prior === undefined) delete process.env[SCRIPT_PROVIDERS_ENV]; else process.env[SCRIPT_PROVIDERS_ENV] = prior;
+  }
+}, 60_000);
+
+test("the designation the native generated-source runner issues to producer children equals the issued one and loads the cargo admission provider", async () => {
+  const environment: NodeJS.ProcessEnv = {};
+  const prior = process.env[SCRIPT_PROVIDERS_ENV];
+  try {
+    issueRepositoryScriptProvidersV1(environment);
+    expect(native).toEqual(JSON.parse(environment[SCRIPT_PROVIDERS_ENV]!));
+    const child = { [SCRIPT_PROVIDERS_ENV]: JSON.stringify(native) };
+    const provider = await loadScriptProviderV1(CARGO_ADMISSION_PROVIDER_V1, child) as unknown as Record<string, unknown>;
+    for (const method of CARGO_ADMISSION_PROVIDER_V1.methods) expect(typeof provider[method], method).toBe("function");
+    await expect(loadScriptProviderV1(CARGO_ADMISSION_PROVIDER_V1, {})).rejects.toThrow("Script provider designation required");
   } finally {
     if (prior === undefined) delete process.env[SCRIPT_PROVIDERS_ENV]; else process.env[SCRIPT_PROVIDERS_ENV] = prior;
   }

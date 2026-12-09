@@ -188,7 +188,7 @@ test("peers that never stop editing end the capture after the declared rounds wi
 test("a required fresh snapshot that never settles stops the command in both languages",scratch(async directory=>{
  const root=live(directory),lines:string[]=[];let counter=0;
  const run=snapshotRunV1({root,cwd:root,operation:["cargo"],mode:"root",entry:join(root,"repo.mjs"),arguments:["cargo","--","check"],environment:{SEMIO_SOURCE_SNAPSHOT_FRESH:"1"} as NodeJS.ProcessEnv,lane:"h95"},ports(directory,{notice:(line:string)=>lines.push(line),beforeRound:()=>{write(root,"🧰️framework/a/x.ts",`export const x=${++counter};\n`);}}));
- await expect(run).rejects.toThrow("Consistent fresh source snapshot required");
+ await expect(run).rejects.toThrow("consistent-fresh-source-snapshot-required");
  expect(lines.some(line=>line.includes("the command did not start"))).toBe(true);
  expect(lines.some(line=>line.includes("der Befehl wurde nicht gestartet"))).toBe(true);
  expect(lines.some(line=>line.includes("runs on the live tree"))).toBe(false);
@@ -323,6 +323,33 @@ test("root mode runs the whole command in a child on the snapshot while a peer e
  expect(lines.at(-1)).toContain("Das Ergebnis gehört zur Quelltext-Momentaufnahme");
 }));
 
+test("a cancelled root run (the child ends with 130) never judges the live tree: the drift is not reported and the cancelled notice is",scratch(async directory=>{
+ const root=live(directory),lines:string[]=[];
+ write(root,"repo.mjs",entry.replace("process.exit(7)","process.exit(130)"));
+ const environment={...process.env,PROBE:join(directory,"probe.json")} as NodeJS.ProcessEnv;
+ delete environment.SEMIO_SOURCE_SNAPSHOT;delete environment.SEMIO_LANGUAGE;
+ setTimeout(()=>write(root,"🧰️framework/a/x.ts","export const x=EDITED;\n"),250);
+ const outcome=await snapshotRunV1({root,cwd:join(root,"🧰️framework"),operation:["cargo"],mode:"root",entry:join(root,"repo.mjs"),arguments:["cargo","--","check"],environment,lane:"h96"},ports(directory,{notice:(line:string)=>lines.push(line)}));
+ expect(outcome.kind).toBe("spawned");
+ if(outcome.kind!=="spawned")return;
+ expect(outcome.code).toBe(130);
+ expect(lines.some(line=>line.includes("changed on the live tree while it ran")||line.includes("are unchanged on the live tree")),lines.join("\n")).toBe(false);
+ expect(lines.some(line=>line.includes("The command was cancelled: its result is not compared"))&&lines.some(line=>line.includes("sein Ergebnis wird nicht mit dem lebenden Baum abgeglichen")),lines.join("\n")).toBe(true);
+}));
+
+test("a successful root run whose live tree drifted stays exit 0 and prints the drift verdict in both languages",scratch(async directory=>{
+ const root=live(directory),lines:string[]=[];
+ write(root,"repo.mjs",entry.replace("process.exit(7)","process.exit(0)"));
+ const environment={...process.env,PROBE:join(directory,"probe.json")} as NodeJS.ProcessEnv;
+ delete environment.SEMIO_SOURCE_SNAPSHOT;delete environment.SEMIO_LANGUAGE;
+ setTimeout(()=>write(root,"🧰️framework/a/x.ts","export const x=EDITED;\n"),250);
+ const outcome=await snapshotRunV1({root,cwd:join(root,"🧰️framework"),operation:["cargo"],mode:"root",entry:join(root,"repo.mjs"),arguments:["cargo","--","check"],environment,lane:"h95"},ports(directory,{notice:(line:string)=>lines.push(line)}));
+ expect(outcome.kind).toBe("spawned");
+ if(outcome.kind!=="spawned")return;
+ expect(outcome.code).toBe(0);
+ expect(lines.some(line=>line.includes("changed on the live tree while it ran"))&&lines.some(line=>line.includes("im lebenden Baum während des Laufs")),lines.join("\n")).toBe(true);
+}));
+
 test("digest mode keeps the command in this process and binds it to the digest",scratch(async directory=>{
  const root=live(directory),environment:NodeJS.ProcessEnv={},outcome=await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"h95"},ports(directory,{notice:()=>{}}));
  expect(outcome.kind).toBe("inline");
@@ -418,12 +445,12 @@ test("the root snapshot waits for live edit health before capturing and shares t
  try{expect(observed).toEqual(["waiting"]);}finally{healed.resolve();}
  await running;
  expect(observed).toEqual(["waiting","healthy","capture"]);
- const cancelled=await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{
+ const interrupted=await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{
   admit:admitted,
-  wait:async()=> "cancelled",
+  wait:async()=>{(process.listeners("SIGINT").at(-1) as (signal:string)=>void)("SIGINT");return "cancelled";},
   capture:async()=>{throw Error("cancelled snapshot capture started");},
  });
- expect(cancelled).toBe(130);
+ expect(interrupted).toBe(130);
 });
 
 test("an admission that never ran the body because another agent's identical shared run served it ends with that run's exit and a bilingual notice instead of crashing",async()=>{
@@ -477,14 +504,24 @@ test("a preempted admission captures again from the tree of the new admission",s
  expect(seen).toEqual(["export const x=1;\n","export const x=2;\n"]);
 }));
 
-test("a cancelled wait for admission captures nothing and ends with 130",async()=>{
- const command=["cargo","--","check"];
- const code=await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{
+test("a wait that the capacity admission cancelled captures nothing and ends with the distinct bilingual outcome, never with the 130 of an interrupt",async()=>{
+ const command=["cargo","--","check"],write=process.stderr.write.bind(process.stderr),lines:string[]=[];
+ process.stderr.write=((chunk:string|Uint8Array)=>{lines.push(String(chunk));return true;}) as typeof process.stderr.write;
+ let code:number|undefined;
+ try{code=await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{
   admit:async(_args,_environment,body)=>{const aborted=new AbortController();aborted.abort();return body({signal:aborted.signal});},
   wait:async input=>input.signal?.aborted?"cancelled":"healthy",
   capture:async()=>{throw Error("captured after a cancelled admission");},
- });
- expect(code).toBe(130);
+ });}finally{process.stderr.write=write;}
+ const{EDIT_HEALTH_POLICY_V1:policy}=await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts");
+ expect(code).toBe(policy.cancelledExitCode);expect(code).not.toBe(130);
+ const text=lines.join("");expect(text).toContain("capacity admission");expect(text).toContain("Kapazitätszulassung");expect(text).toContain(`${policy.switchVariable}=off`);
+});
+
+test("a wait that ran into its limit goes on and captures",async()=>{
+ const command=["cargo","--","check"];let captured=false;
+ const code=await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{admit:admitted,wait:async()=>"gave-up",capture:async()=>{captured=true;return {kind:"spawned",code:0} as never;}});
+ expect(captured).toBe(true);expect(code).toBe(0);
 });
 
 test("only a root command of the full route waits for admission before its capture",()=>{

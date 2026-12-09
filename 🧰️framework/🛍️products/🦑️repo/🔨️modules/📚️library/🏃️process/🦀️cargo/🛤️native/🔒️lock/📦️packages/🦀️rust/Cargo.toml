@@ -1,0 +1,30 @@
+[package]
+name = "semio-framework-repo-cargo-lock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+description = "Ensures Cargo.lock resolves its manifests before Cargo reads it."
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-cargo-lock"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash.workspace = true
+semio-framework-repo-cargo-lanes = { path = "../../../🛤️lanes/📦️packages/🦀️rust" }
+semio-framework-toml-syntax = { path = "../../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+
+[dev-dependencies]
+regex = "1"
+sha2 = "0.10.9"

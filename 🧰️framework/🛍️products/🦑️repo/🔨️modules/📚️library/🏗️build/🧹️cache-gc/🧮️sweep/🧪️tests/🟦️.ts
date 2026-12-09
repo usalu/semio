@@ -7,8 +7,8 @@ import budgetPolicy from "../../../../⚡️caching/💾️storage/🔒️enforc
 import {CACHE_RUNTIME_V1,cacheAreaBudgetBytesV1,cacheLedgerV1,type CacheSizeLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {cacheArgumentsV1} from "../../⌨️command/🟦️.ts";
 import type {GraphCollectorPortsV1} from "../../🚀️launch/🟦️.ts";
-import {launchBudgetSweepIfDueV1} from "../../🚀️launch/🧹️auxiliary/🟦️.ts";
-import {budgetSweepAreasV1,budgetSweepDecisionV1,overBudgetAreasV1,type BudgetSweepDecisionV1} from "../🟦️.ts";
+import {launchBudgetSweepIfDueV1,launchScheduledCollectorsIfDueV1} from "../../🚀️launch/🧹️auxiliary/🟦️.ts";
+import {SCHEDULED_COLLECTORS_V1,budgetSweepAreasV1,budgetSweepDecisionV1,overBudgetAreasV1,scheduledCollectorDecisionV1,type BudgetSweepDecisionV1} from "../🟦️.ts";
 
 const ledger=cacheLedgerV1(),GIB=1024**3,MINUTE=60000,runtime=CACHE_RUNTIME_V1;
 const seeded=(seed:number)=>{let state=seed>>>0;return()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};};
@@ -60,12 +60,12 @@ function harness(stamp:number|null,failure?:Error){
 test("the launcher starts one detached gc of the due areas, honours the stamp, strips the caller's envelope and reports a failed start in both languages",async()=>{
  const none:CacheSizeLedgerV1={version:1,records:{}},first=harness(null);
  expect(await launchBudgetSweepIfDueV1("/w",first.ports,ledger,none)).toBe("launch");
- expect(first.calls.length).toBe(1);expect(first.calls[0]!.args).toEqual(["cache","gc","--area="+budgetSweepAreasV1(ledger).join(",")]);
- expect(first.calls[0]!.env.SEMIO_BUILD_INVOCATION).toBeUndefined();expect(first.calls[0]!.env.SEMIO_CACHE_BACKGROUND).toBe("1");expect(first.calls[0]!.env.SEMIO_WORKSPACE_ROOT).toBe("/w");expect(first.calls[0]!.env.REPO_ROOT).toBe("/w");expect(first.stamps.length).toBe(1);
+ expect(first.calls.length).toBe(2);expect(first.calls.at(-1)!.args).toEqual(["cache","gc","--area="+budgetSweepAreasV1(ledger).join(",")]);
+ expect(first.calls.at(-1)!.env.SEMIO_BUILD_INVOCATION).toBeUndefined();expect(first.calls.at(-1)!.env.SEMIO_CACHE_BACKGROUND).toBe("1");expect(first.calls.at(-1)!.env.SEMIO_WORKSPACE_ROOT).toBe("/w");expect(first.calls.at(-1)!.env.REPO_ROOT).toBe("/w");expect(first.stamps.length).toBe(2);
  const recent=harness(10_000_000_000-MINUTE);expect(await launchBudgetSweepIfDueV1("/w",recent.ports,ledger,none)).toBe("enough");expect(recent.calls).toEqual([]);expect(recent.stamps).toEqual([]);
  const budget=cacheAreaBudgetBytesV1(ledger,ledger.areas.find(row=>row.id==="compile-cache-rust")!)!,over:CacheSizeLedgerV1={version:1,records:{"compile-cache-rust":{usedBytes:budget*2,partial:false,atMs:1}}};
  const soon=harness(10_000_000_000-MINUTE);expect(await launchBudgetSweepIfDueV1("/w",soon.ports,ledger,over)).toBe("throttled");expect(soon.calls).toEqual([]);
- const later=harness(10_000_000_000-runtime.overBudgetIntervalMs);expect(await launchBudgetSweepIfDueV1("/w",later.ports,ledger,over)).toBe("launch");expect(later.calls[0]!.args.at(-1)).toBe("--area=compile-cache-rust");
+ const later=harness(10_000_000_000-runtime.overBudgetIntervalMs);expect(await launchBudgetSweepIfDueV1("/w",later.ports,ledger,over)).toBe("launch");expect(later.calls.at(-1)!.args.at(-1)).toBe("--area=compile-cache-rust");
  const broken=harness(null,new Error("spawn denied"));expect(await launchBudgetSweepIfDueV1("/w",broken.ports,ledger,none)).toBe("failed");
  expect(broken.reports.join("\n")).toContain("The budget cache sweep could not be started: spawn denied");expect(broken.reports.join("\n")).toContain("Der Budget-Cache-Sammler konnte nicht gestartet werden: spawn denied");
  expect(JSON.parse(broken.written[0]!)).toMatchObject({version:1,state:"failed",message:"spawn denied"});
@@ -75,4 +75,17 @@ test("every heavy command checks the sweep right after the products collector an
  const text=readFileSync(new URL("../../../⌨️command/🏃️task/🤝️shared/🟦️.ts",import.meta.url),"utf8");
  expect(text).toMatch(/profilePhaseV1\("products\.collect"[^\n]*\n\s*await profilePhaseV1\("budget\.sweep",async\(\)=>\{await\(await import\("\.\.\/\.\.\/\.\.\/🧹️cache-gc\/🚀️launch\/🧹️auxiliary\/🟦️\.ts"\)\)\.launchBudgetSweepIfDueV1\(root\);\}\);/u);
  expect(runtime.sweepIntervalMs).toBeGreaterThan(runtime.overBudgetIntervalMs);expect(runtime.overBudgetIntervalMs).toBeGreaterThanOrEqual(MINUTE);
+});
+
+test("the unit hash collector is scheduled by its own schema entry, natively, once per interval and never mixed into the ledger areas",async()=>{
+ const entry=SCHEDULED_COLLECTORS_V1.find(row=>row.name==="cargo-unit-hashes-collector")!;
+ expect(entry.arguments).toEqual(["--area=cargo-unit-hashes"]);expect(entry.intervalMilliseconds).toBeGreaterThanOrEqual(MINUTE);
+ expect(budgetSweepAreasV1(ledger)).not.toContain("cargo-unit-hashes");expect(ledger.areas.some(area=>area.id==="cargo-unit-hashes")).toBe(false);
+ const at=10_000_000_000,rows:Array<[number|null,string]>=[[null,"launch"],[at-entry.intervalMilliseconds,"launch"],[at-entry.intervalMilliseconds+1,"throttled"],[at-1,"throttled"]];
+ for(const [last,want] of rows)expect<string>(scheduledCollectorDecisionV1({nowMs:at,lastLaunchMs:last,intervalMilliseconds:entry.intervalMilliseconds}),String(last)).toBe(want);
+ const first=harness(null);expect(await launchScheduledCollectorsIfDueV1("/w",first.ports)).toEqual([entry.name]);
+ expect(first.calls.map(call=>call.args)).toEqual([["cache","gc",...entry.arguments]]);expect(first.calls[0]!.log).toContain(entry.name+".log");expect(first.calls[0]!.env.SEMIO_CACHE_BACKGROUND).toBe("1");
+ const recent=harness(at-MINUTE);expect(await launchScheduledCollectorsIfDueV1("/w",recent.ports)).toEqual([]);expect(recent.calls).toEqual([]);
+ const broken=harness(null,new Error("spawn denied"));expect(await launchScheduledCollectorsIfDueV1("/w",broken.ports)).toEqual([]);
+ expect(broken.reports.join("\n")).toContain("spawn denied");expect(JSON.parse(broken.written[0]!)).toMatchObject({state:"failed"});
 });

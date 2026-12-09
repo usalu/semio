@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "exit": 78,
+      "reason": "contract-mismatch"
+    },
+    {
+      "exit": 2,
+      "reason": null
+    }
+  ]
+}

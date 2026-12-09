@@ -259,6 +259,13 @@ pub struct VfsSchema {
     file_node_kinds: VfsFileNodeKinds,
 }
 
+impl VfsSchema {
+    /// 🗂️ The descriptor column ids in schema order.
+    pub fn descriptor_column_ids(&self) -> &[String] {
+        &self.descriptor_column_ids
+    }
+}
+
 pub fn vfs_glyph_icon<'a>(schema: &'a VfsSchema, row: &Value) -> &'a str {
     let kind_id = row.get("fileNodeKindId").and_then(|v| v.as_str()).unwrap_or("file");
     if let Some(icon) = schema.file_node_kinds.get(kind_id).and_then(|k| k.icon.as_deref()) {

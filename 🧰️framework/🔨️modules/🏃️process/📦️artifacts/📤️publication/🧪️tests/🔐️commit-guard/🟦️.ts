@@ -22,8 +22,8 @@ test("the final guard rejects both reuse and replacement without changing publis
   }
   expect(checks).toBe(2);
   let replacementChecks=0;
-  await expect(stageArtifacts(target,"owner",files,{leaseDirectory:root,beforeCommit:async()=>{if(++replacementChecks===2)throw Error("late drift");}})).rejects.toThrow("late drift");
-  expect(replacementChecks).toBe(2);
+  await expect(stageArtifacts(target,"owner",files,{leaseDirectory:root,beforeCommit:async()=>{if(++replacementChecks===1)throw Error("late drift");}})).rejects.toThrow("late drift");
+  expect(replacementChecks).toBe(1);
   expect(readFileSync(join(target,"binary"),"utf8")).toBe("original");
  }finally{db.close();rmSync(root,{recursive:true,force:true});}
 });

@@ -46,12 +46,12 @@ test("progress is reported, a cancellation stops before the next step and the co
  stages.length=0;cancel=1;
  await expect(runFanOutV1("core",ports(async()=>JSON.stringify(metadata)))).rejects.toThrow("cancelled");expect(stages).toEqual(["metadata"]);
  const out:string[]=[],written=new Map<string,string>();
- await runFanOutCommandV1(["--crate","core","--metadata","/m.json","--lang","de","--file","/o.json"],{write:line=>out.push(line),writeText:async(path,text)=>{written.set(path,text);},readText:async()=>JSON.stringify(metadata),environment:{},root:"/r",runs:{cargo:async()=>{throw Error("no cargo");},progress:()=>{},check:()=>{},signal}});
+ await runFanOutCommandV1(["--crate","core","--metadata","/m.json","--language","de","--file","/o.json"],{write:line=>out.push(line),writeText:async(path,text)=>{written.set(path,text);},readText:async()=>JSON.stringify(metadata),environment:{},root:"/r",runs:{cargo:async()=>{throw Error("no cargo");},progress:()=>{},check:()=>{},signal}});
  expect(out[0]).toContain("Neubau-Auffächerung von core");expect(JSON.parse(written.get("/o.json")!).crate).toBe("core");
 });
 
 test("the arguments are closed",()=>{
  expect(fanOutArgumentsV1(["--crate=value","--json"])).toMatchObject({crate:"value",json:true});
- for(const bad of [[],["--crate","a","--crate","b"],["--crate","a","--lang","fr"],["--crate","a","--nope"],["--crate"]])expect(()=>fanOutArgumentsV1(bad)).toThrow(/\n/u);
+ for(const bad of [[],["--crate","a","--crate","b"],["--crate","a","--language","fr"],["--crate","a","--nope"],["--crate"]])expect(()=>fanOutArgumentsV1(bad)).toThrow(/\n/u);
  expect(fanOutOptionNamesV1().valued).toEqual(FANOUT_POLICY_V1.options.valued);
 });

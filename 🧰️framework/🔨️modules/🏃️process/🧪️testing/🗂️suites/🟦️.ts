@@ -4,10 +4,10 @@ import{validateJsonSchemaSubset}from"../../../🧬️schema/✅️validator/📦
 import type{ProcessPlatformCauseV1}from"./🖥️platforms/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import table from"./🔣️.json"with{type:"json"};
-import{refuseProcessV1}from"../../📖️texts/🟦️.ts";
 import{testToolsUsedByFilesV1}from"../🧰️toolchain/🟦️.ts";
 import{findToolV1}from"../../🧰️tools/📖️registry/🟦️.ts";
 import{readTestSandboxProtocolV1}from"../🏖️sandbox/📐️layout/🟦️.ts";
+import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🚀️ One nested Repo launch a suite's tests may spawn: `repo <command> <arguments...>` followed by each path issued absolute beneath the table root.
  * @see ./🧬️schema/🔣️.json */
@@ -33,13 +33,13 @@ export function processTestScratchParentV1(checkout:string,scratch:ProcessTestSc
 /** 🚀️ Issues the nested Repo launches a suite declares as the exact argument vectors the Original's `launches` carry: the single source both the suite runner and `repo test-file` read, so a test can start these and nothing else. */
 /** 📍️ Reads the declared CAD catalog output inside the same physical checkout as the suite. */
 export function processTestCadReferenceLaunchV1(root:string):readonly string[]{
- let checkout=resolve(root);while(!existsSync(join(checkout,"MODULE.bazel"))){const parent=dirname(checkout);if(parent===checkout)throw Error("CAD reference checkout required");checkout=parent;}
+ let checkout=resolve(root);while(!existsSync(join(checkout,"MODULE.bazel"))){const parent=dirname(checkout);if(parent===checkout)throw refuseProcessV1("invalid","testing.cad-reference-checkout-required");checkout=parent;}
  const physical=realpathSync(checkout),within=(path:string)=>{const rest=relative(physical,realpathSync(path));return rest===""||(!rest.startsWith(".."+sep)&&rest!==".."&&!isAbsolute(rest));};
- const publication=join(checkout,"✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🔣️.json");if(!within(publication))throw Error("CAD publication must remain in checkout");
+ const publication=join(checkout,"✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🔣️.json");if(!within(publication))throw refuseProcessV1("invalid","testing.cad-publication-must-remain-in-checkout");
  const output=(JSON.parse(readFileSync(publication,"utf8")) as {outputRoot?:unknown}).outputRoot;
- if(typeof output!=="string"||output.length===0||output.length>4096||output.includes("\\")||output.includes(":")||/[\x00-\x1f\x7f]/u.test(output)||output.startsWith("/")||output.split("/").some(part=>!part||part==="."||part===".."))throw Error("CAD catalog output must be a confined repository path");
- const catalog=resolve(checkout,...output.split("/"));let existing=catalog;while(!existsSync(existing)){try{if(lstatSync(existing).isSymbolicLink())throw Error("CAD catalog has a dangling link");}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}const parent=dirname(existing);if(parent===existing)throw Error("CAD catalog ancestor required");existing=parent;}
- if(!within(existing))throw Error("CAD catalog output escaped checkout");
+ if(typeof output!=="string"||output.length===0||output.length>4096||output.includes("\\")||output.includes(":")||/[\x00-\x1f\x7f]/u.test(output)||output.startsWith("/")||output.split("/").some(part=>!part||part==="."||part===".."))throw refuseProcessV1("invalid","testing.cad-catalog-output-must-be-a-confined");
+ const catalog=resolve(checkout,...output.split("/"));let existing=catalog;while(!existsSync(existing)){try{if(lstatSync(existing).isSymbolicLink())throw refuseProcessV1("failed","testing.cad-catalog-has-a-dangling-link");}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}const parent=dirname(existing);if(parent===existing)throw refuseProcessV1("invalid","testing.cad-catalog-ancestor-required");existing=parent;}
+ if(!within(existing))throw refuseProcessV1("failed","testing.cad-catalog-output-escaped-checkout");
  return Object.freeze(["repo","run","@semio-tech/framework-os-dev:plugin-reference","--configuration=prototype","--","cad","--catalog",catalog]);
 }
 export function processTestSuiteLaunchesV1(suite:Pick<ProcessTestSuiteV1,"launches">,root:string):readonly(readonly string[])[]{return Object.freeze((suite.launches??[]).map(launch=>launch.command==="cad-reference"?processTestCadReferenceLaunchV1(root):Object.freeze(["repo",launch.command,...launch.arguments,...launch.paths.map(path=>resolve(root,path))])));}
@@ -54,7 +54,7 @@ export function processTestSuiteNativeLaunchesV1(suite:Pick<ProcessTestSuiteV1,"
 
 /** ⏱️ Keeps declared preparation separate while funding their combined owned child. */
 export function processTestSuiteRunBudgetV1(suite:Pick<ProcessTestSuiteV1,"preparationMs">,executionMs:number):number{
- const preparation=suite.preparationMs??0;if(!Number.isSafeInteger(preparation)||preparation<0||preparation>schema.definitions.Suite.properties.preparationMs.maximum||!Number.isSafeInteger(executionMs)||executionMs<1||executionMs>schema.definitions.Suite.properties.budgetMs.maximum)throw Error("Invalid bounded suite phase budget");return preparation+executionMs;
+ const preparation=suite.preparationMs??0;if(!Number.isSafeInteger(preparation)||preparation<0||preparation>schema.definitions.Suite.properties.preparationMs.maximum||!Number.isSafeInteger(executionMs)||executionMs<1||executionMs>schema.definitions.Suite.properties.budgetMs.maximum)throw refuseProcessV1("invalid","testing.invalid-bounded-suite-phase-budget");return preparation+executionMs;
 }
 
 /** 📖️ Reads the route table, refusing documents that break the schema or repeat a suite identifier. */

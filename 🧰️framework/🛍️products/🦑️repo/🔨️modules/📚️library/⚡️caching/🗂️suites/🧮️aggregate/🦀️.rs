@@ -48,7 +48,7 @@ fn read_routes(cache: &str, build: &str, cancelled: &dyn Fn() -> bool) -> Option
     (!cancelled()).then_some(routes)
 }
 
-pub(super) fn js_space(character: char) -> bool {
+pub fn js_space(character: char) -> bool {
     matches!(character, '\u{9}'..='\u{d}' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
 }
 
@@ -99,63 +99,102 @@ fn coordinate(cwd: &str, entry: &str, root: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
-fn resolve_targets(project: &Value, root: &str, routes: &[Route], cancelled: &dyn Fn() -> bool) -> Option<Vec<String>> {
-    let mut ids = BTreeSet::new();
-    let mut identities = BTreeMap::new();
-    let mut prefixes = BTreeSet::new();
+fn resolve_targets(project: &Value, root: &str, routes: &[Route], cancelled: &dyn Fn() -> bool) -> Result<Vec<String>, String> {
+    let (mut ids, mut seen, mut identities, mut prefixes) = (Vec::new(), BTreeSet::new(), BTreeMap::new(), BTreeSet::new());
     for route in routes {
-        if cancelled() || route.id.is_empty() || route.id == "contracts" || route.commands.is_empty() || !ids.insert(route.id.as_str()) { return None; }
+        if cancelled() { return Err("cancelled".into()); }
+        if route.id.is_empty() || route.id == "contracts" || route.commands.is_empty() || !seen.insert(route.id.as_str()) { return Err(format!("route-invalid:{}", route.id)); }
+        ids.push(route.id.as_str());
         for command in &route.commands {
-            let (id, prefix) = command.arguments.split_last()?;
-            if command.entry.is_empty() || id != &route.id || identities.insert(command, route.id.as_str()).is_some() { return None; }
+            let Some((id, prefix)) = command.arguments.split_last() else { return Err(format!("route-identity:{}", route.id)) };
+            if command.entry.is_empty() || id != &route.id { return Err(format!("route-identity:{}", route.id)); }
+            if identities.insert(command, route.id.as_str()).is_some() { return Err(format!("route-ambiguous:{}", route.id)); }
             prefixes.insert((command.entry.as_str(), prefix));
         }
     }
-    let aggregate = text("target");
-    let contracts = text("contracts");
-    let targets = project["targets"].as_object()?;
-    let mut selected = BTreeMap::new();
+    let (aggregate, contracts) = (text("target"), text("contracts"));
+    let targets = project["targets"].as_object().ok_or_else(|| format!("contracts-missing:{contracts}"))?;
+    let mut matches: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for (name, target) in targets {
-        if cancelled() { return None; }
+        if cancelled() { return Err("cancelled".into()); }
         if name == aggregate || name == contracts || target["executor"] != "repo:script" { continue; }
         let options = &target["options"];
         let Some(command) = options["command"].as_str() else { continue; };
-        let tokens = literal_tokens(command)?;
+        let tokens = literal_tokens(command).ok_or_else(|| format!("command-literal:{name}"))?;
         let [program, entry, arguments @ ..] = tokens.as_slice() else { continue; };
         if program != "repo" || arguments.is_empty() { continue; }
-        let cwd = if options["cwd"].is_null() { root } else { options["cwd"].as_str()? };
-        let command = Command { entry: coordinate(cwd, entry, root)?, arguments: arguments.into() };
-        if let Some(id) = identities.get(&command) {
-            if selected.insert(*id, name.clone()).is_some() { return None; }
-        } else if prefixes.contains(&(command.entry.as_str(), command.arguments.split_last()?.1)) {
-            return None;
-        }
+        let cwd = if options["cwd"].is_null() { root } else { options["cwd"].as_str().ok_or_else(|| format!("coordinate-relative:{name}"))? };
+        let command = Command { entry: coordinate(cwd, entry, root).ok_or_else(|| format!("coordinate-relative:{name}"))?, arguments: arguments.into() };
+        if let Some(id) = identities.get(&command) { matches.entry(id).or_default().push(name.clone()); }
+        else if command.arguments.split_last().is_some_and(|(_, prefix)| prefixes.contains(&(command.entry.as_str(), prefix))) { return Err(format!("route-undeclared:{name}")); }
     }
-    if targets.get(contracts)?["executor"] != "repo:script" || selected.len() != ids.len() { return None; }
-    let mut names: Vec<_> = selected.into_values().chain([contracts.to_owned()]).collect();
-    names.sort_unstable_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
-    (!cancelled()).then_some(names)
+    let mut selected = Vec::new();
+    for id in &ids {
+        let names = matches.get(id).map_or(&[][..], Vec::as_slice);
+        if names.len() != 1 { return Err(format!("route-targets:{id}:{}", names.len())); }
+        selected.push(names[0].clone());
+    }
+    if targets.get(contracts).is_none_or(|target| target["executor"] != "repo:script") { return Err(format!("contracts-missing:{contracts}")); }
+    let unique = selected.iter().collect::<BTreeSet<_>>();
+    if unique.len() != selected.len() || selected.iter().any(|name| name == aggregate || name == contracts) { return Err("target-duplicate".into()); }
+    selected.push(contracts.to_owned());
+    selected.sort_unstable_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
+    if cancelled() { Err("cancelled".into()) } else { Ok(selected) }
 }
 
 /// 🔖️ Names the three original source files needed to qualify a current graph read.
 pub fn source_paths() -> [&'static str; 3] { [text("manifest"), text("cacheTable"), text("buildTable")] }
 
+/// 🚫️ Why an aggregate is refused: a named reason, a stale declaration, or tables that do not parse.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refusal { Refused { owner: String, reason: String }, Stale { owner: String }, Tables }
+
+impl Refusal {
+    /// 📣️ The refusal as the TypeScript `RepoError` string: code, namespaced text key and compact values.
+    pub fn text(&self) -> Option<String> {
+        match self {
+            Self::Refused { owner, reason } => Some(format!("RepoError: invalid build.test.aggregate-refused {}", json!({"owner": owner, "reason": reason}))),
+            Self::Stale { owner } => Some(format!("RepoError: invalid build.test.aggregate-stale {}", json!({"owner": owner}))),
+            Self::Tables => None,
+        }
+    }
+}
+
+/// 🧮️ Derives the declaration the aggregate target must hold from the live tables, or why it cannot.
+pub fn derive_checked(project: &str, cache: &str, build: &str, cancelled: &dyn Fn() -> bool) -> Result<Value, Refusal> {
+    if cancelled() || project.len() as u64 > limit("projectBytes") || [cache, build].iter().any(|table| table.len() as u64 > limit("tableBytes")) { return Err(Refusal::Tables); }
+    let project: Value = serde_json::from_str(project).map_err(|_| Refusal::Tables)?;
+    let owner = project["name"].as_str().unwrap_or_default().to_owned();
+    if project["name"] != text("owner") { return Err(Refusal::Refused { owner, reason: "owner".into() }); }
+    let routes = read_routes(cache, build, cancelled).ok_or(Refusal::Tables)?;
+    let selection = resolve_targets(&project, text("root"), &routes, cancelled).map_err(|reason| Refusal::Refused { owner, reason })?;
+    let inputs = source_paths().into_iter().map(|path| format!("{{workspaceRoot}}/{path}"))
+        .chain([format!("{{workspaceRoot}}/{}/**/*", text("implementation"))]).collect::<Vec<_>>();
+    Ok(json!({"executor":"repo:noop","cache":false,"dependsOn":selection,"inputs":inputs,"outputs":[],
+        "metadata":{"semio":{"cache":{"version":1,"class":"aggregate","reason":"orders-prerequisites"},"arguments":{"maximum":0}}}}))
+}
+
+/// 🧮️ Derives the declaration the aggregate target must hold; `None` when a table or the project is invalid.
+pub fn derive(project: &str, cache: &str, build: &str, cancelled: &dyn Fn() -> bool) -> Option<Value> { derive_checked(project, cache, build, cancelled).ok() }
+
+/// 🛡️ Why the declared aggregate is not the derived one; `None` when it is current.
+pub fn refusal(project: &str, cache: &str, build: &str, cancelled: &dyn Fn() -> bool) -> Option<Refusal> {
+    match derive_checked(project, cache, build, cancelled) {
+        Err(refusal) => Some(refusal),
+        Ok(expected) => {
+            let declared: Value = serde_json::from_str(project).ok()?;
+            (declared["targets"][text("target")] != expected).then(|| Refusal::Stale { owner: declared["name"].as_str().unwrap_or_default().to_owned() })
+        }
+    }
+}
+
 /// 🛡️ Requires the declared aggregate to match the unique suite-to-target join in both live tables.
 pub fn accepts(project: &str, cache: &str, build: &str, cancelled: &dyn Fn() -> bool) -> bool {
-    let read = || -> Option<bool> {
-        if cancelled() || project.len() as u64 > limit("projectBytes") || [cache, build].iter().any(|table| table.len() as u64 > limit("tableBytes")) { return None; }
-        let project: Value = serde_json::from_str(project).ok()?;
-        if project["name"] != text("owner") { return None; }
-        let routes = read_routes(cache, build, cancelled)?;
-        let target = &project["targets"][text("target")];
-        let selection = resolve_targets(&project, text("root"), &routes, cancelled)?;
-        let inputs = source_paths().into_iter().map(|path| format!("{{workspaceRoot}}/{path}"))
-            .chain([format!("{{workspaceRoot}}/{}/**/*", text("implementation"))]).collect::<Vec<_>>();
-        Some(*target == json!({"executor":"repo:noop","cache":false,"dependsOn":selection,"inputs":inputs,"outputs":[],
-            "metadata":{"semio":{"cache":{"version":1,"class":"aggregate","reason":"orders-prerequisites"},"arguments":{"maximum":0}}}}) && !cancelled())
-    };
-    read().unwrap_or(false)
+    !cancelled() && refusal(project, cache, build, cancelled).is_none() && !cancelled()
 }
+
+/// 📍️ The workspace-relative aggregate policy paths: the manifest, its target, the cache and build tables.
+pub fn policy(key: &str) -> &'static str { POLICY[key].as_str().expect("aggregate policy key") }
 
 fn limit(key: &str) -> u64 { OBSERVATION[key].as_u64().expect("aggregate observation limit") }
 
@@ -239,6 +278,6 @@ mod tests {
         let mut project = row["project"].clone();
         assert_eq!(json!(resolve_targets(&project, "cache", &routes, &|| false).unwrap()), row["expected"]);
         project["targets"]["duplicate"] = project["targets"]["test-alpha-exception"].clone();
-        assert!(resolve_targets(&project, "cache", &routes, &|| false).is_none());
+        assert!(resolve_targets(&project, "cache", &routes, &|| false).is_err());
     }
 }

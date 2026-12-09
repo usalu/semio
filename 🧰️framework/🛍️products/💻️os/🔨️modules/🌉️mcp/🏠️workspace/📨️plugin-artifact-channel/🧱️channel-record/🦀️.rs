@@ -39,7 +39,8 @@ pub struct PluginArtifactChannel {
     /// because a guest that was thrown away holds no binding.
     pub(super) backbone_bindings: std::collections::BTreeSet<u32>,
     /// 🎭️ The extension actors a guest's `Effect::InvokeExtension` is answered by; `None` refuses every invoke readably — see [`super::extension_router`].
-    pub(super) extension_actors: Option<Box<dyn super::extension_router::ExtensionActors + Send>>,
+    pub(super) deferred_effects: Vec<semio_framework::kernel::Effect>,
+    pub(super) extension_actors: Option<Box<dyn extension_router::ExtensionActors + Send>>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]

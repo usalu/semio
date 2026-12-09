@@ -25,7 +25,33 @@ fn acquire(root: &Path) -> LedgerTransaction {
 }
 
 fn timing() -> MonitorPolicy {
-    MonitorPolicy::new(Duration::from_millis(20), Duration::from_millis(10), Duration::from_secs(5), Duration::from_secs(2)).unwrap()
+    MonitorPolicy::new(Duration::from_millis(20), Duration::from_millis(10), Duration::from_secs(5), Duration::from_secs(2), Duration::from_secs(4)).unwrap()
+}
+
+#[test]
+fn custody_is_lost_only_after_the_custody_window_not_after_the_lock_wait() {
+    let scratch = Scratch::new("custody");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let owner = physical_sample(u64::from(std::process::id())).unwrap();
+    let (waiter, grant) = wires(owner.pid, owner.start_ms, owner.boot_at_ms, owner.now_ms);
+    let receipt = issue(&root, &waiter, &grant);
+    let policy = MonitorPolicy::new(Duration::from_millis(20), Duration::from_millis(10), Duration::from_secs(5), Duration::from_millis(100), Duration::from_secs(4)).unwrap();
+    assert!(MonitorPolicy::new(Duration::from_millis(20), Duration::from_millis(10), Duration::from_secs(5), Duration::from_secs(2), Duration::from_secs(1)).is_err(), "the custody window is never shorter than the lock wait");
+    assert!(MonitorPolicy::new(Duration::from_millis(20), Duration::from_millis(10), Duration::from_secs(5), Duration::from_secs(2), Duration::from_secs(6)).is_err(), "the custody window never outlives the stale window");
+    let stop = || None::<Stop>;
+    let runtime = receipt.runtime("plan", &policy, &physical_sample, &stop, false);
+    let lock = acquire(&root);
+    let mut pulse = runtime.pulse.lock().unwrap();
+    let base = pulse.checked;
+    assert!(runtime.apply(&mut pulse, base + Duration::from_secs(1), false).is_none());
+    assert!(pulse.lost.is_none(), "a ledger lock busy for ten lock waits does not end custody");
+    assert!(runtime.apply(&mut pulse, base + Duration::from_secs(3), false).is_none());
+    assert!(pulse.lost.is_none());
+    assert!(runtime.apply(&mut pulse, base + Duration::from_secs(5), false).is_none());
+    assert_eq!(pulse.lost.as_ref().map(io::Error::kind), Some(io::ErrorKind::TimedOut), "custody is lost once the window has passed");
+    drop(pulse);
+    drop(lock);
 }
 
 fn wires(pid: u64, start: u64, boot: u64, at: u64) -> (Vec<u8>, Vec<u8>) {
@@ -415,4 +441,52 @@ fn nested_holders_share_one_physical_credit_until_its_owner_retires() {
     assert!(parent.retire(&timing()).unwrap());
     drop(child.stdin.take());
     assert!(child.wait().unwrap().success());
+}
+
+#[cfg(unix)]
+#[test]
+fn holder_lends_while_its_whole_tree_waits_and_resumes_when_a_process_runs_again() {
+    let scratch = Scratch::new("lend");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let owner = physical_sample(u64::from(std::process::id())).unwrap();
+    let (waiter, grant) = wires(owner.pid, owner.start_ms, owner.boot_at_ms, owner.now_ms - 60_000);
+    let receipt = issue(&root, &waiter, &grant);
+    let mut child = Command::new("/bin/sleep").arg("30").spawn().unwrap();
+    let pid = u64::from(child.id());
+    let marker = root.join("grants").join(format!("held-1234.wait.{pid}"));
+    static HOLDER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    static KID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    HOLDER.store(owner.pid, std::sync::atomic::Ordering::SeqCst);
+    KID.store(pid, std::sync::atomic::Ordering::SeqCst);
+    let policy = timing().with_lend_after(Duration::from_millis(1)).unwrap().with_process_table(|| {
+        Some(super::super::holder_lend::Children::from([(HOLDER.load(std::sync::atomic::Ordering::SeqCst), vec![KID.load(std::sync::atomic::Ordering::SeqCst)])]))
+    });
+    let read = || acquire(&root).read_grant(receipt.id()).unwrap().unwrap();
+    let step = |policy: &MonitorPolicy| receipt.check(policy, &physical_sample, false, 1, &|| false).unwrap().unwrap().revision;
+
+    let before = step(&policy);
+    assert!(read().get("lentSinceMs").is_none(), "a tree without a marker is running");
+    let start = semio_framework_process_identity::process_start(pid).unwrap();
+    fs::write(&marker, json!({"since": owner.now_ms - 30_000, "start": "unused", "startMs": start}).to_string()).unwrap();
+    assert!(step(&timing().with_process_table(|| None)) == before, "a holder policy without a lend bound never lends");
+    assert!(read().get("lentSinceMs").is_none());
+    assert!(step(&policy) > before);
+    let lent = read();
+    assert!(lent["lentSinceMs"].as_u64().is_some() && lent.get("resumedAtMs").is_none());
+    assert_eq!(lent["reservedMegabytes"], 64, "the reservation itself is untouched, the ledger charges a lent grant nothing");
+    fs::write(&marker, json!({"since": owner.now_ms - 30_000, "start": "unused", "startMs": start + 1}).to_string()).unwrap();
+    step(&policy);
+    let resumed = read();
+    assert!(resumed.get("lentSinceMs").is_none() && resumed["resumedAtMs"].as_u64().is_some(), "the marker of another process incarnation does not hold the lend");
+    fs::write(&marker, json!({"since": owner.now_ms - 30_000, "start": "unused", "startMs": start}).to_string()).unwrap();
+    std::thread::sleep(Duration::from_millis(20));
+    step(&policy);
+    assert!(read()["lentSinceMs"].as_u64().is_some());
+    fs::remove_file(&marker).unwrap();
+    step(&policy);
+    assert!(read().get("lentSinceMs").is_none());
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert!(receipt.retire(&policy).unwrap());
 }

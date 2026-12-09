@@ -1,5 +1,6 @@
 import{storeGateV1,type StoreGateV1}from"../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{readFile}from"node:fs/promises";
+import{createHash}from"node:crypto";
 import{setTimeout as sleepV1}from"node:timers/promises";
 import{join}from"node:path";
 import{bindCatalogV1,handleTextV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -17,11 +18,12 @@ export type EditLaneV1=keyof EditHealthPolicyV1["lanes"];
 export type EditStatusV1=EditHealthPolicyV1["statuses"][number];
 export type EditLanePolicyV1=Readonly<{extensions:readonly string[];names:readonly string[];minimumGapMilliseconds:number;maximumCrates:number;maximumLoadPerCpu:number}>;
 export type EditDiagnosticV1=Readonly<{file:string;line:number;code:string;message:string}>;
-export type EditOutcomeV1=Readonly<{status:EditStatusV1;files:readonly string[];diagnostics?:readonly EditDiagnosticV1[];reason?:string}>;
-export type EditLaneHealthV1=Readonly<{lane:EditLaneV1;status:EditStatusV1;atMs:number;sinceMs:number;agent:string;files:readonly string[];diagnostics:readonly EditDiagnosticV1[];reason:string}>;
+export type EditDigestsV1=Readonly<Record<string,string>>;
+export type EditOutcomeV1=Readonly<{status:EditStatusV1;files:readonly string[];diagnostics?:readonly EditDiagnosticV1[];digests?:EditDigestsV1;reason?:string}>;
+export type EditLaneHealthV1=Readonly<{lane:EditLaneV1;status:EditStatusV1;atMs:number;sinceMs:number;agent:string;files:readonly string[];diagnostics:readonly EditDiagnosticV1[];digests?:EditDigestsV1;reason:string}>;
 export type EditHealthRecordV1=Readonly<{version:1;origin:string;atMs:number;status:EditStatusV1;lanes:readonly EditLaneHealthV1[]}>;
 /** 🎯️ The files and folders (checkout-relative, `/` separated) of one lane that a command is proven to read. */
-export type EditHealthReachV1=Readonly<{files:readonly string[];directories:readonly string[]}>;
+export type EditHealthReachV1=Readonly<{files:readonly string[];directories:readonly string[];above?:boolean}>;
 /** 🎯️ The proof an exact command hands to the wait: which lanes it covers and what it reads in them; a lane without a row, or no scope at all, always waits.
  * @see ./🧬️schema/🔣️.json */
 export type EditHealthScopeV1=Readonly<{version:1;proof:"named-tests"|"cargo-packages"|"cargo-workspace-lock";lanes:Readonly<Partial<Record<EditLaneV1,EditHealthReachV1>>>}>;
@@ -30,6 +32,7 @@ export type EditHealthEventV1=Readonly<{event:"edit-health";reason:"broken"|"rec
 export type EditHealthPortsV1=Readonly<{
  check:(lane:EditLaneV1,files:readonly string[],signal:AbortSignal,environment?:NodeJS.ProcessEnv)=>Promise<EditOutcomeV1>;
  editors:(files:readonly string[])=>readonly string[];
+ digest:(files:readonly string[])=>Promise<EditDigestsV1>;
  publish:(record:EditHealthRecordV1)=>Promise<void>;
  say:(event:EditHealthEventV1)=>void;
  grant?:<T>(label:string,body:(environment?:NodeJS.ProcessEnv)=>Promise<T>,signal:AbortSignal)=>Promise<T>;
@@ -70,8 +73,8 @@ export function editBatchV1(paths:readonly string[],limits:EditHealthPolicyV1=po
 export function foldEditLaneV1(previous:EditLaneHealthV1|undefined,lane:EditLaneV1,outcome:EditOutcomeV1,agent:string,atMs:number,limits:EditHealthPolicyV1=policy):EditLaneHealthV1{
  const kept=previous!==undefined&&previous.status==="broken"&&atMs-previous.atMs<=limits.staleMilliseconds;
  if(outcome.status==="unchecked"&&kept)return Object.freeze({...previous!,reason:outcome.reason??""});
- if(outcome.status==="broken")return Object.freeze({lane,status:"broken",atMs,sinceMs:kept?previous!.sinceMs:atMs,agent,files:Object.freeze([...new Set(outcome.files)].sort().slice(0,limits.maximumFiles)),diagnostics:Object.freeze((outcome.diagnostics??[]).slice(0,limits.maximumDiagnostics)),reason:""});
- return Object.freeze({lane,status:outcome.status,atMs,sinceMs:atMs,agent,files:Object.freeze([]),diagnostics:Object.freeze([]),reason:outcome.status==="unchecked"?(outcome.reason??"").slice(0,limits.maximumMessageCharacters):""});
+ if(outcome.status==="broken"){const listed=Object.freeze([...new Set(outcome.files)].sort().slice(0,limits.maximumFiles));return Object.freeze({lane,status:"broken",atMs,sinceMs:kept?previous!.sinceMs:atMs,agent,files:listed,diagnostics:Object.freeze((outcome.diagnostics??[]).slice(0,limits.maximumDiagnostics)),digests:Object.freeze(Object.fromEntries(listed.filter(file=>outcome.digests?.[file]!==undefined).map(file=>[file,outcome.digests![file]!]))),reason:""});}
+ return Object.freeze({lane,status:outcome.status,atMs,sinceMs:atMs,agent,files:Object.freeze([]),diagnostics:Object.freeze([]),digests:Object.freeze({}),reason:outcome.status==="unchecked"?(outcome.reason??"").slice(0,limits.maximumMessageCharacters):""});
 }
 
 /** 🩼 Folds one lane check into the record of an origin: lanes in name order, the record broken while a lane that is not stale is broken, else unchecked while a lane is, else ok.
@@ -105,10 +108,11 @@ export function editHealthDeferralTextV1(row:EditDeferralRowV1,languages?:readon
 const OWN=/^[a-z0-9][a-z0-9-]{0,39}$/u,asLane=(value:unknown):value is EditLaneV1=>typeof value==="string"&&(LANES as readonly string[]).includes(value),asStatus=(value:unknown):value is EditStatusV1=>typeof value==="string"&&(policy.statuses as readonly string[]).includes(value);
 const count=(value:unknown):value is number=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
 const diagnosticOf=(value:unknown):value is EditDiagnosticV1=>typeof value==="object"&&value!==null&&typeof(value as EditDiagnosticV1).file==="string"&&count((value as EditDiagnosticV1).line)&&typeof(value as EditDiagnosticV1).code==="string"&&typeof(value as EditDiagnosticV1).message==="string";
+const digestsOf=(value:unknown):value is EditDigestsV1=>typeof value==="object"&&value!==null&&!Array.isArray(value)&&Object.keys(value).length<=policy.maximumFiles&&Object.values(value).every(digest=>typeof digest==="string"&&/^[0-9a-f]{64}$/u.test(digest));
 const laneOf=(value:unknown):value is EditLaneHealthV1=>{
  if(typeof value!=="object"||value===null)return false;
  const row=value as EditLaneHealthV1;
- return asLane(row.lane)&&asStatus(row.status)&&count(row.atMs)&&count(row.sinceMs)&&typeof row.agent==="string"&&Array.isArray(row.files)&&row.files.length<=policy.maximumFiles&&row.files.every(file=>typeof file==="string")&&Array.isArray(row.diagnostics)&&row.diagnostics.length<=policy.maximumDiagnostics&&row.diagnostics.every(diagnosticOf)&&typeof row.reason==="string";
+ return asLane(row.lane)&&asStatus(row.status)&&count(row.atMs)&&count(row.sinceMs)&&typeof row.agent==="string"&&Array.isArray(row.files)&&row.files.length<=policy.maximumFiles&&row.files.every(file=>typeof file==="string")&&Array.isArray(row.diagnostics)&&row.diagnostics.length<=policy.maximumDiagnostics&&row.diagnostics.every(diagnosticOf)&&(row.digests===undefined||digestsOf(row.digests))&&typeof row.reason==="string";
 };
 
 /** 👀️ Reads one record from its text; `undefined` when it is torn or not of the closed shape. */
@@ -135,9 +139,22 @@ export async function readEditHealthV1(storeRoot:string,limits:EditHealthPolicyV
  return found.sort((left,right)=>left.origin<right.origin?-1:1);
 }
 
+/** ⏱️ How long until the failing files of every live broken lane have been quiet for `settleMilliseconds`: the last write of a file is `written(file)` (modification or change time, whichever is later), or the moment its lane broke when the file is gone or unknown; a write in the future counts as now; a list as long as the cap of the record may be truncated, so the last check of the lane counts as a write too; `0` means nobody is editing the broken tree (waiting longer cannot help), the largest remaining time of all lanes otherwise.
+ * @see ./🧬️schema/🔣️.json `Settlement`
+ * @see ./🧪️tests/🪟️settle.ts */
+export function editHealthQuietInV1(records:readonly EditHealthRecordV1[],nowMs:number,written:(file:string)=>number|undefined,limits:EditHealthPolicyV1=policy):number{
+ let quiet=0;
+ for(const record of records)for(const lane of record.lanes){
+  if(lane.status!=="broken"||nowMs-lane.atMs>limits.staleMilliseconds)continue;
+  const last=Math.min(nowMs,Math.max(lane.sinceMs,lane.files.length>=limits.maximumFiles?lane.atMs:0,...lane.files.map(file=>written(file)??lane.sinceMs)));
+  quiet=Math.max(quiet,last+limits.settleMilliseconds-nowMs);
+ }
+ return Math.max(0,quiet);
+}
+
 /** ⛑ Lets a peer wait before it starts a long build or a landing on a tree that a record states as broken: it polls every `pollMilliseconds` for at most `maximumWaitMilliseconds` and then goes on (local-first: an unreadable store, a cancel or the end of the wait never stop the caller for good), saying why once in both languages.
  * @see ./🧪️tests/🟦️.ts */
-export async function awaitHealthyTreeV1(input:Readonly<{read:()=>Promise<readonly EditHealthRecordV1[]>;now:()=>number;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;say:(line:string)=>void;signal?:AbortSignal;languages?:readonly string[];limits?:EditHealthPolicyV1}>):Promise<"healthy"|"gave-up"|"cancelled">{
+export async function awaitHealthyTreeV1(input:Readonly<{read:()=>Promise<readonly EditHealthRecordV1[]>;now:()=>number;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;say:(line:string)=>void;signal?:AbortSignal;languages?:readonly string[];limits?:EditHealthPolicyV1;written?:(file:string)=>number|undefined}>):Promise<"healthy"|"settled"|"gave-up"|"cancelled">{
  if(input.signal?.aborted)return"cancelled";
  const limits=input.limits??policy,begin=input.now(),timer=new AbortController();
  const cancelled=Promise.withResolvers<"cancelled">(),onAbort=()=>cancelled.resolve("cancelled");
@@ -157,11 +174,16 @@ export async function awaitHealthyTreeV1(input:Readonly<{read:()=>Promise<readon
    if(typeof records==="string")return finish(records);
    const now=input.now(),rows=editHealthDeferralV1(records,now,limits);
    if(rows.length===0)return"healthy";
+   const quiet=input.written===undefined?undefined:editHealthQuietInV1(records,now,input.written,limits);
+   if(quiet===0){const first=rows[0]!;input.say(editHealthTextV1("defer.settled",{origin:first.origin,files:listed(first.files),seconds:Math.round(limits.settleMilliseconds/1000)},input.languages));return"settled";}
    const remaining=limits.maximumWaitMilliseconds-(now-begin);
    if(remaining<=0)return finish("gave-up");
-   if(!announced){announced=true;for(const row of rows.slice(0,3))input.say(editHealthTextV1("wait.broken",{origin:row.origin,files:listed(row.files),agent:row.agent},input.languages));input.say(editHealthTextV1("defer.waiting",{seconds:Math.round(limits.maximumWaitMilliseconds/1000)},input.languages));}
+   if(!announced){
+    announced=true;for(const row of rows.slice(0,3))input.say(editHealthTextV1("wait.broken",{origin:row.origin,files:listed(row.files),agent:row.agent},input.languages));
+    input.say(quiet===undefined?editHealthTextV1("defer.waiting",{seconds:Math.round(limits.maximumWaitMilliseconds/1000)},input.languages):editHealthTextV1("defer.settling",{seconds:Math.ceil(Math.min(quiet,remaining)/1000),files:listed(rows[0]!.files),age:Math.round((limits.settleMilliseconds-quiet)/1000)},input.languages));
+   }
    try{
-    const waited=await Promise.race([input.sleep(Math.min(limits.pollMilliseconds,remaining),signal),boundary]);
+    const waited=await Promise.race([input.sleep(Math.min(limits.pollMilliseconds,remaining,quiet??limits.pollMilliseconds),signal),boundary]);
     if(waited!==undefined)return finish(waited);
    }catch(error){if(!input.signal?.aborted)throw error;}
    if(input.signal?.aborted)return"cancelled";
@@ -170,6 +192,14 @@ export async function awaitHealthyTreeV1(input:Readonly<{read:()=>Promise<readon
   input.signal?.removeEventListener("abort",onAbort);
   release();wait.abort();timer.abort();
  }
+}
+
+/** 🔏️ The SHA-256 of the bytes each existing file has now, keyed by its checkout-relative path, in path order; a file that cannot be read has no entry, so a report never binds bytes that were not seen.
+ * @see ./⏳️wait/🟦️.ts */
+export async function editHealthDigestsV1(root:string,files:readonly string[]):Promise<EditDigestsV1>{
+ const found:Record<string,string>={};
+ await Promise.all(files.map(async file=>{try{found[file]=createHash("sha256").update(await readFile(join(root,file))).digest("hex");}catch{}}));
+ return Object.freeze(Object.fromEntries(Object.entries(found).sort(([left],[right])=>left<right?-1:1)));
 }
 
 const messageOf=(error:unknown):string=>error instanceof Error?error.message:String(error);
@@ -227,6 +257,8 @@ export function createEditHealthCheckerV1(input:Readonly<{origin:string;ports:Ed
     agent=editor();
     outcome={status:"unchecked",files:[],reason:messageOf(error).slice(0,limits.maximumMessageCharacters)};
    }
+   if(controller.signal.aborted)return;
+   if(outcome.status==="broken"){try{outcome={...outcome,digests:await ports.digest([...new Set(outcome.files)].sort().slice(0,limits.maximumFiles))};}catch{}}
    if(controller.signal.aborted)return;
    lastRun.set(lane,ports.now());
    record=foldEditHealthV1(record,input.origin,lane,outcome,agent,ports.now(),limits);

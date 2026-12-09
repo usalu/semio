@@ -68,7 +68,7 @@ describe("Shell components", () => {
       const { container } = render(<Harness />);
       fireEvent.click(container.querySelector('[id="framework.window.engagementWindow.search.toggle"]')!);
       await waitFor(() => expect(screen.getByPlaceholderText("Action")).toBeTruthy());
-      fireEvent.keyDown(container.querySelector('[data-slot="mode"]')!, { key: "Escape", bubbles: true });
+      fireEvent.keyDown(screen.getByPlaceholderText("Action"), { key: "Escape", bubbles: true });
       expect(aborted).toEqual(["abort"]);
     });
 

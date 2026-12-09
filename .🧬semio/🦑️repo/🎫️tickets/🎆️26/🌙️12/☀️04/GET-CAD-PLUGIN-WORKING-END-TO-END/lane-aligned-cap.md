@@ -1,0 +1,5 @@
+# Lane Image Aligned Cap
+
+For the observed 59,840,624 × 4,096 byte host volume, the shard's raw volume-scaled cap lies between 27 and 28 GiB; the shard capacity owner rounds it down to 27 GiB. Lane sizing previously divided the unaligned cap by headroom, so a saturated sample produced a 28 GiB aligned requirement and an incorrect cap refusal. Lane sizing now obtains the aligned maximum from the existing shard sizing API before deriving the sampled need. Host free space, partition budget and host commitment remain independently checked by shard selection.
+
+The schema-validated neutral fixture uses that exact volume and a saturated sample; SQLite independently computes its aligned cap. The test was red before the change (20261209T135815881Z-74437-ua0xbb) and passed with eight assertions after (20261209T135829292Z-74961-qh306t), including the host, budget and commitment refusal cases. Existing lane sizing oracle tests also passed, two tests and 11 assertions (20261209T135837698Z-75493-stw23h). No resize or build was started.

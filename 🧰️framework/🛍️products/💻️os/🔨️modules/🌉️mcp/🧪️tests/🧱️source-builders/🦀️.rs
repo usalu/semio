@@ -262,6 +262,7 @@ pub fn cad_app() -> AppDefinition {
         command_grammar: Default::default(),
         io: Default::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 
@@ -380,6 +381,7 @@ pub fn note_app() -> AppDefinition {
         command_grammar: Default::default(),
         io: Default::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 
@@ -457,6 +459,7 @@ fn colliding_app(controller_id: &str) -> AppDefinition {
         command_grammar: Default::default(),
         io: Default::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 
@@ -607,6 +610,7 @@ pub fn draw_app() -> AppDefinition {
         command_grammar: Default::default(),
         io: Default::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 

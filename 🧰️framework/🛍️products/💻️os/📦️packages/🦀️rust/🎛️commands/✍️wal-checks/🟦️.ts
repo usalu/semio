@@ -78,7 +78,7 @@ export class WalWriterAuthorityCheckScript extends BundleScript {
       assert.equal(digest.readBigInt64BE(0).toString(), row.key, `postgres advisory-lock key oracle for ${row.document}`);
     }
     assert(remoteFixture.neo4j.renewEveryMs * 2 < remoteFixture.neo4j.leaseTtlMs, "a Neo4j writer lease must survive one missed renewal");
-    for (const backend of ["sqlite", "postgres", "neo4j"]) assert(remoteFixture.laws.filter((law: { backends: string[] }) => law.backends.includes(backend)).length >= 4, `${backend} runs every shared fence law`);
+    for (const backend of ["log", "postgres", "neo4j"]) assert(remoteFixture.laws.filter((law: { backends: string[] }) => law.backends.includes(backend)).length >= 4, `${backend} runs every shared fence law`);
     const sourceOf = (path: string) => readModuleTreeSource(join(owner, "..", path, "🦀️.rs"));
     for (const [marker, path] of [
       ["pg_try_advisory_lock($1)", "🐘️postgres"],
@@ -307,9 +307,9 @@ export class WalWriterAuthorityCheckScript extends BundleScript {
     const registrationSource = storageSource.slice(storageSource.indexOf("pub fn register_db_io_backend("), storageSource.indexOf("fn db_io_writer_release_lane_step"));
     assert(!registrationSource.includes("let _ = db_io_park_lost_owner"), "backend registration must not discard a saturated retirement owner");
     for (const marker of ["MemoryDbIoExecutor::backing_bytes()", "checked_add(writer::release::controller_credit())"]) assert(storageSource.includes(marker), `missing memory writer backing integration: ${marker}`);
-    const sqliteSource = readModuleTreeSource(join(owner, "..", "🪶️sqlite", "🦀️.rs"));
-    for (const marker of ["WalWriterTable<SqliteWalWriterGuard>", "canonical_database", "fn physical_writer_sidecar", "DbIoTask::WalWriterAcquire", "fn pin_writer_operation", "finish_operation_if_pinned", ".semio-wal-writer"])
-      assert(sqliteSource.includes(marker), `missing SQLite writer integration: ${marker}`);
+    const logSource = readModuleTreeSource(join(owner, "..", "📜️log", "🦀️.rs"));
+    for (const marker of ["WalWriterTable<LogWalWriterGuard>", "canonical_database", "fn physical_writer_sidecar", "DbIoTask::WalWriterAcquire", "fn pin_writer_operation", "finish_operation_if_pinned", ".semio-wal-writer"])
+      assert(logSource.includes(marker), `missing log writer integration: ${marker}`);
     const releaseSource = readFileSync(join(owner, "🔔️release/🦀️.rs"), "utf8");
     for (const marker of [
       "struct WalWriterSignalCell",
@@ -352,7 +352,7 @@ export class WalWriterAuthorityCheckScript extends BundleScript {
             "db_io_memory_backend_heap_tables_have_exact_preflight_credit_and_terminal_return",
             "db_io_retained_page_results_survive_same_task_slot_reuse_and_return_exact_credit",
             "fs_storage_canonical_alias_writer_fences_all_six_mutations",
-            "sqlite_wal_writer_real_database_alias_and_crash_are_exclusive",
+            "log_wal_writer_real_database_alias_and_crash_are_exclusive",
             "fs_wal_directory_barriers_match_neutral_order_and_duplicate_create_is_atomic",
             "fs_wal_directory_faults_retain_seal_and_delete_order_until_explicit_retry",
             "fs_replacement_reports_failure_until_renamed_parent_is_synced",
@@ -382,13 +382,13 @@ export class WalWriterAuthorityCheckScript extends BundleScript {
 }
 
 /** 🤺️ The cross-process WAL writer fence laws of `db_storage::writer::fence_conformance`, one lane per backend:
- * `sqlite` on a scratch file; `postgres` and `neo4j` on the ONE shared development server claimed by
+ * `log` on a scratch file; `postgres` and `neo4j` on the ONE shared development server claimed by
  * `os-hub-ts backend run <postgres|neo4j> -- …` (its `OS_HUB_*` environment selects the server, `SEMIO_BACKEND_CLIENT` is the
  * server's own client the laws cross-check the lock through), so a server lane runs only under that claim.
- * `wal-writer-fence-live [sqlite|postgres|neo4j]…`: without a lane, `sqlite` plus every claimed lane whose environment
+ * `wal-writer-fence-live [log|postgres|neo4j]…`: without a lane, `log` plus every claimed lane whose environment
  * is present. */
 const WAL_WRITER_FENCE_LANES: Readonly<Record<string, Readonly<{ law: string; claimed?: string }>>> = {
-  sqlite: { law: "fence_conformance::sqlite_wal_writer_fence_holds_every_shared_law" },
+  log: { law: "fence_conformance::log_wal_writer_fence_holds_every_shared_law" },
   postgres: { law: "fence_conformance::postgres_wal_writer_fence_holds_every_shared_law", claimed: "OS_HUB_DATABASE_URL" },
   neo4j: { law: "fence_conformance::neo4j_wal_writer_fence_holds_every_shared_law", claimed: "OS_HUB_NEO4J_URI" },
 };
@@ -844,7 +844,7 @@ export class WalCapacityCheckScript extends BundleScript {
 export function walSegmentStateOracle(repoRoot: string): number {
   const storageRoot = join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db");
   const core = readModuleTreeSource(join(storageRoot, "🗄️storage/🦀️.rs"));
-  const sqlite = readModuleTreeSource(join(storageRoot, "🗄️storage/🪶️sqlite/🦀️.rs"));
+  const log = readModuleTreeSource(join(storageRoot, "🗄️storage/📜️log/🦀️.rs"));
   const postgres = readModuleTreeSource(join(storageRoot, "🗄️storage/🐘️postgres/🦀️.rs"));
   const neo4j = readModuleTreeSource(join(storageRoot, "🗄️storage/🌐️neo4j/🦀️.rs"));
   const faultStorage = readFileSync(join(storageRoot, "🧪️tests/🧯️fault-storage/🦀️.rs"), "utf8");
@@ -852,7 +852,7 @@ export function walSegmentStateOracle(repoRoot: string): number {
   assert(core.includes("async fn segment_state(&self, document: &ArtifactId, index: u64) -> Result<WalSegmentState, DbError>"));
   assert(core.includes("WalState { backend: DbIoBackendControl") && core.includes("WalSegmentState(WalSegmentState)"));
   assert(core.includes("Err(error) if error.kind() == std::io::ErrorKind::NotFound => WalSegmentState::Active") && core.includes("Err(error) => return Err(io_err(error))"));
-  assert(sqlite.includes("SELECT sealed FROM wal_segment") && sqlite.includes("Err(DbError::Corrupt") && sqlite.includes("DbIoTask::WalState"));
+  assert(log.includes("decode_wal_segment_state") && log.includes("Err(DbError::Corrupt") && log.includes("DbIoTask::WalState"));
   assert(postgres.includes("POSTGRES_WAL_STATE_QUERY") && postgres.includes("fetch_optional") && !postgres.slice(postgres.indexOf("const POSTGRES_WAL_STATE_QUERY"), postgres.indexOf("const POSTGRES_WAL_STATE_QUERY") + 240).includes("FOR UPDATE"));
   assert(neo4j.includes("const CYPHER_WAL_STATE") && neo4j.includes("RETURN n.sealed AS sealed") && !neo4j.slice(neo4j.indexOf("const CYPHER_WAL_STATE"), neo4j.indexOf("const CYPHER_WAL_STATE") + 240).includes("bytes"));
   const faultStorageLaws = readFileSync(join(storageRoot, "🧪️tests/🧯️fault-storage-laws/🦀️.rs"), "utf8");

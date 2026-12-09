@@ -131,8 +131,8 @@ test("path law: a root that would exceed the path bound is refused in both langu
  const outcome=await openTaskViewV1({source:live,directory,hash:"cafe0011",inputs:[{path:long,digest:"0".repeat(64)}]});
  expect(outcome.kind).toBe("refused");
  if(outcome.kind==="refused"){expect(outcome.code).toBe("path-too-long");expect(outcome.en).toContain("live tree");expect(outcome.de).toContain("lebenden Baum");}
- await expect(openTaskViewV1({source:live,directory,hash:"cafe0012",inputs:[{path:"../x",digest:"0".repeat(64)}]})).rejects.toThrow("Relative input path");
- await expect(openTaskViewV1({source:live,directory,hash:"x",inputs:[]})).rejects.toThrow("task hash");
+ await expect(openTaskViewV1({source:live,directory,hash:"cafe0012",inputs:[{path:"../x",digest:"0".repeat(64)}]})).rejects.toThrow("relative-input-path-required");
+ await expect(openTaskViewV1({source:live,directory,hash:"x",inputs:[]})).rejects.toThrow("a-task-hash-of-8-to-64");
 });
 
 test("rename-replace by the replica leaves a hardlinked pin intact, a view is never written by the replica",()=>{

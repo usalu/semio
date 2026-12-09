@@ -6,8 +6,19 @@
     "Policy": {
       "const": {
         "version": 1,
-        "directory": [".cache", "f", "runs"],
-        "sealedCheckout": {"directory": "c", "idCharacters": 12, "markers": [".snapshot.json", ".snapshot.rows"]},
+        "directory": [
+          ".cache",
+          "f",
+          "runs"
+        ],
+        "sealedCheckout": {
+          "directory": "c",
+          "idCharacters": 12,
+          "markers": [
+            ".snapshot.json",
+            ".snapshot.rows"
+          ]
+        },
         "recordFile": "run.json",
         "outputFile": "output.log",
         "ticketDirectory": "🗑️generated",
@@ -16,92 +27,596 @@
         "environmentDirectory": "SEMIO_RUN_DIRECTORY",
         "idPattern": "^[0-9]{8}T[0-9]{9}Z-([1-9][0-9]{0,9})-[a-z0-9]{6}$",
         "randomCharacters": 6,
+        "hostCapacity": {
+          "environment": "SEMIO_HOST_CAPACITY_DIRECTORY",
+          "directory": "host-capacity",
+          "cancelled": [
+            "warden",
+            "cancelled"
+          ],
+          "alarms": [
+            "warden",
+            "alarms.jsonl"
+          ]
+        },
         "maximumCommandCharacters": 200,
         "maximumOutputBytes": 268435456,
-        "truncatedLine": "[output log full: the rest of the output is not kept here / Ausgabeprotokoll voll: der Rest der Ausgabe wird hier nicht aufbewahrt]\n"
+        "truncatedLine": "[output log full: the rest of the output is not kept here / Ausgabeprotokoll voll: der Rest der Ausgabe wird hier nicht aufbewahrt]\n",
+        "states": [
+          "running",
+          "finished",
+          "failed",
+          "cancelled",
+          "abandoned"
+        ],
+        "resultLines": 10,
+        "resultLineCharacters": 300,
+        "tailReadBytes": 65536,
+        "failureScanBytes": 16777216,
+        "reapIntervalMilliseconds": 30000,
+        "reapMarkerFile": ".reaped",
+        "ownerToleranceMilliseconds": 3000
       }
     },
     "Messages": {
       "const": {
         "version": 1,
         "id": "run-record",
-        "languages": ["en", "de"],
+        "languages": [
+          "en",
+          "de"
+        ],
         "messages": {
-          "run.started": { "en": "Run {id}: output and log are kept on this machine in {path}", "de": "Lauf {id}: Ausgabe und Protokoll liegen auf dieser Maschine in {path}" },
-          "run.finished": { "en": "Run {id} ended with exit code {code}: output and log in {path}", "de": "Lauf {id} endete mit Exit-Code {code}: Ausgabe und Protokoll in {path}" }
+          "run.started": {
+            "en": "Run {id}: output and log are kept on this machine in {path}",
+            "de": "Lauf {id}: Ausgabe und Protokoll liegen auf dieser Maschine in {path}"
+          },
+          "run.warden-cancelled": {
+            "en": "Run {id}: the host memory warden cancelled {kind} process {pid} ({owner}) below this run: it used {megabytes} MB of its {grant} MB grant; pressure policy: {reason}, trigger {trigger}, alarm {alarm}. {detail}",
+            "de": "Lauf {id}: der Host-Speicherwächter hat den {kind}-Prozess {pid} ({owner}) unterhalb dieses Laufs abgebrochen: er belegte {megabytes} MB seiner {grant} MB Zusage; Druckrichtlinie: {reason}, Auslöser {trigger}, Alarm {alarm}. {detail}"
+          },
+          "run.finished": {
+            "en": "Run {id} ended with exit code {code}: output and log in {path}",
+            "de": "Lauf {id} endete mit Exit-Code {code}: Ausgabe und Protokoll in {path}"
+          },
+          "run.abandoned": {
+            "en": "Run {id} is abandoned: its process {pid} is gone ({reason}) after {seconds} s; the last output is in the record and in {path}",
+            "de": "Lauf {id} ist verwaist: sein Prozess {pid} ist nicht mehr da ({reason}) nach {seconds} s; die letzte Ausgabe steht im Eintrag und in {path}"
+          },
+          "run.abandoned.owner-gone": {
+            "en": "the process no longer exists",
+            "de": "der Prozess existiert nicht mehr"
+          },
+          "run.abandoned.pid-reused": {
+            "en": "its pid now belongs to another process",
+            "de": "seine pid gehört nun einem anderen Prozess"
+          },
+          "run.abandoned.boot-changed": {
+            "en": "the machine restarted since",
+            "de": "die Maschine wurde seither neu gestartet"
+          },
+          "run.first-failure": {
+            "en": "First failure ({kind}) in {task}: {line}",
+            "de": "Erster Fehler ({kind}) in {task}: {line}"
+          },
+          "run.first-failure-untasked": {
+            "en": "First failure ({kind}): {line}",
+            "de": "Erster Fehler ({kind}): {line}"
+          }
         }
+      }
+    },
+    "Failure": {
+      "const": {
+        "version": 1,
+        "lineCharacters": 300,
+        "kinds": {
+          "cargo": {
+            "en": "rustc",
+            "de": "rustc"
+          },
+          "tsc": {
+            "en": "TypeScript",
+            "de": "TypeScript"
+          },
+          "bun-test": {
+            "en": "bun test",
+            "de": "bun test"
+          },
+          "panic": {
+            "en": "panic",
+            "de": "Panik"
+          }
+        },
+        "patterns": [
+          {
+            "kind": "cargo",
+            "starts": "error[E"
+          },
+          {
+            "kind": "cargo",
+            "contains": [
+              ": error[E"
+            ]
+          },
+          {
+            "kind": "cargo",
+            "starts": "error: could not compile"
+          },
+          {
+            "kind": "tsc",
+            "contains": [
+              "(",
+              ",",
+              "): error TS"
+            ]
+          },
+          {
+            "kind": "panic",
+            "contains": [
+              " panicked at "
+            ],
+            "followLine": true
+          },
+          {
+            "kind": "bun-test",
+            "starts": "error: ",
+            "excludes": [
+              "could not compile",
+              "aborting due to"
+            ]
+          }
+        ],
+        "tasks": [
+          {
+            "kinds": [
+              "cargo"
+            ],
+            "scope": "after",
+            "starts": "error: could not compile `",
+            "after": "could not compile `",
+            "until": "`"
+          },
+          {
+            "kinds": [
+              "bun-test"
+            ],
+            "scope": "after",
+            "starts": "(fail) ",
+            "after": "(fail) ",
+            "until": " ["
+          },
+          {
+            "kinds": [
+              "tsc"
+            ],
+            "scope": "same",
+            "after": "",
+            "until": "("
+          },
+          {
+            "kinds": [
+              "panic"
+            ],
+            "scope": "same",
+            "after": "thread '",
+            "until": "'"
+          },
+          {
+            "kinds": [
+              "cargo",
+              "tsc",
+              "bun-test",
+              "panic"
+            ],
+            "scope": "before",
+            "starts": "> nx run ",
+            "after": "> nx run ",
+            "until": " "
+          }
+        ]
       }
     },
     "Record": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "id", "command", "pid", "startedAtMs", "state"],
+      "required": [
+        "version",
+        "id",
+        "command",
+        "pid",
+        "startedAtMs",
+        "state"
+      ],
       "properties": {
-        "version": { "const": 1 },
-        "id": { "type": "string" },
-        "command": { "type": "string", "minLength": 1 },
-        "pid": { "type": "integer", "minimum": 1 },
-        "startedAtMs": { "type": "integer", "minimum": 0 },
-        "state": { "enum": ["running", "finished"] },
-        "ticket": { "type": "string" },
-        "agent": { "type": "string" },
-        "finishedAtMs": { "type": "integer", "minimum": 0 },
-        "exitCode": { "type": "integer" }
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startedAtMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "state": {
+          "enum": [
+            "running",
+            "finished",
+            "failed",
+            "cancelled",
+            "abandoned"
+          ]
+        },
+        "ticket": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string"
+        },
+        "finishedAtMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "terminator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "by",
+            "alarm",
+            "pid",
+            "kind",
+            "owner",
+            "megabytes",
+            "grantMegabytes",
+            "reason",
+            "trigger",
+            "atMs"
+          ],
+          "properties": {
+            "by": {
+              "const": "warden"
+            },
+            "alarm": {
+              "type": "string"
+            },
+            "pid": {
+              "type": "integer"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "owner": {
+              "type": "string"
+            },
+            "megabytes": {
+              "type": "integer"
+            },
+            "grantMegabytes": {
+              "type": "integer"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "trigger": {
+              "type": "string"
+            },
+            "atMs": {
+              "type": "integer"
+            }
+          }
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signal": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "result": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "enum": [
+            "owner-gone",
+            "pid-reused",
+            "boot-changed"
+          ]
+        },
+        "firstFailure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "line"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            },
+            "line": {
+              "type": "string"
+            }
+          }
+        }
       }
     },
     "IdCase": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["atMs", "pid", "random", "id"],
-      "properties": { "atMs": { "type": "integer" }, "pid": { "type": "integer" }, "random": { "type": "string" }, "id": { "type": "string" } }
+      "required": [
+        "atMs",
+        "pid",
+        "random",
+        "id"
+      ],
+      "properties": {
+        "atMs": {
+          "type": "integer"
+        },
+        "pid": {
+          "type": "integer"
+        },
+        "random": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
     },
     "SelectCase": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "nowMs", "bound", "alive", "entries", "removed"],
+      "required": [
+        "name",
+        "nowMs",
+        "bound",
+        "alive",
+        "entries",
+        "removed"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "nowMs": { "type": "integer" },
-        "bound": { "type": "object" },
-        "alive": { "type": "array", "items": { "type": "integer" } },
-        "entries": { "type": "array" },
-        "removed": { "type": "array", "items": { "type": "string" } }
+        "name": {
+          "type": "string"
+        },
+        "nowMs": {
+          "type": "integer"
+        },
+        "bound": {
+          "type": "object"
+        },
+        "alive": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "entries": {
+          "type": "array"
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "OutcomeCase": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "record", "birth", "bootAtMs", "outcome"],
+      "required": [
+        "name",
+        "record",
+        "birth",
+        "bootAtMs",
+        "outcome"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "record": { "$ref": "#/definitions/Record" },
-        "birth": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "enum": ["gone", "unknown"] }] },
-        "bootAtMs": { "type": "integer", "minimum": 0 },
-        "outcome": { "enum": ["finished", "lost", "unverified"] }
+        "name": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/definitions/Record"
+        },
+        "birth": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "enum": [
+                "gone",
+                "unknown"
+              ]
+            }
+          ]
+        },
+        "bootAtMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcome": {
+          "enum": [
+            "finished",
+            "lost",
+            "unverified"
+          ]
+        }
       }
     },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "ids", "selections", "outcomes", "routing"],
+      "required": [
+        "version",
+        "ids",
+        "selections",
+        "outcomes",
+        "routing",
+        "failures",
+        "abandons"
+      ],
       "properties": {
-        "version": { "const": 1 },
-        "ids": { "type": "array", "items": { "$ref": "#/definitions/IdCase" } },
-        "selections": { "type": "array", "items": { "$ref": "#/definitions/SelectCase" } },
-        "outcomes": { "type": "array", "items": { "$ref": "#/definitions/OutcomeCase" } },
+        "version": {
+          "const": 1
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/IdCase"
+          }
+        },
+        "selections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SelectCase"
+          }
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OutcomeCase"
+          }
+        },
         "routing": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["root", "state", "markers", "expected"],
+            "required": [
+              "root",
+              "state",
+              "markers",
+              "expected"
+            ],
             "properties": {
-              "root": {"type": "string"},
-              "state": {"type": ["string", "null"]},
-              "markers": {"type": "boolean"},
-              "expected": {"type": "string"}
+              "root": {
+                "type": "string"
+              },
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "markers": {
+                "type": "boolean"
+              },
+              "expected": {
+                "type": "string"
+              }
             }
           }
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FailureCase"
+          }
+        },
+        "abandons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AbandonCase"
+          }
+        }
+      }
+    },
+    "FailureCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "lines",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Record/properties/firstFailure"
+            }
+          ]
+        }
+      }
+    },
+    "AbandonCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "record",
+        "birth",
+        "bootAtMs",
+        "reason"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/definitions/Record"
+        },
+        "birth": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "enum": [
+                "gone",
+                "unknown"
+              ]
+            }
+          ]
+        },
+        "bootAtMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Record/properties/reason"
+            }
+          ]
         }
       }
     }

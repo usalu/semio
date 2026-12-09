@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{constants}from"node:fs";
 import{lstat,open,type FileHandle}from"node:fs/promises";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -16,7 +17,7 @@ export type ChildFundingJournalDescriptorV1=<T>(open:()=>Promise<FileHandle>,bod
 /** 📎️ Appends the suffix only while the journal still is exactly the observed bytes, judged by inode, link count, size and the bytes read back through the very descriptor that appends; the volatile modification and change times are not part of the identity, so a metadata-only touch no longer refuses a retirement, while a sibling's append answers `changed` so the caller observes again instead of failing the partition. */
 export async function appendObservedChildFundingJournalV1(input:Readonly<{path:string;observed:string;suffix:string;limit:number;check:()=>void;withDescriptor:ChildFundingJournalDescriptorV1}>):Promise<"appended"|"changed">{
  const{path,observed,suffix,limit,check,withDescriptor}=input,head=Buffer.from(observed),tail=Buffer.from(suffix);
- if(head.length+tail.length>limit)throw Error("Child funding cleanup journal bound exceeded");
+ if(head.length+tail.length>limit)throw refuseNativeBuildV1("invalid","storage.child-funding-cleanup-journal-bound-exceeded");
  check();const named=await lstat(path,{bigint:true});check();
  if(!named.isFile()||named.isSymbolicLink()||named.nlink!==1n)throw childFundingJournalRefusalV1("notOriginal",{path});
  if(named.size!==BigInt(head.length))return"changed";

@@ -29,16 +29,17 @@ import {withPreparationCutRetryMappingV1,isPreparationCutRetryV1} from "../../�
 import {sameWorkspaceCheckoutV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
 import {NativeDependenciesScript} from "../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts";
 import {preparedRendererRequestV1} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/📋️contract/🟦️.ts";
+import { refuseDevV1, sayDevV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧩️ Requires the actual captured Sourcing boot and full closures to agree. */
 export function requireSourcingBootSelectionV1(selected:ReadonlySet<string>,boot:ReadonlySet<string>):void{
  const required=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"];
- if(selected.size!==required.length||boot.size!==required.length||required.some(id=>!selected.has(id)||!boot.has(id)))throw Error("Exact captured Sourcing boot closure required");
+ if(selected.size!==required.length||boot.size!==required.length||required.some(id=>!selected.has(id)||!boot.has(id)))throw refuseDevV1("invalid","playground.exact-captured-sourcing-boot-closure-required");
 }
 
 /** 🧰️ Prepares the pinned browser renderer tools before retaining any source or Cargo owner. */
 export async function ensurePreparedRendererToolsV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,request:Parameters<typeof preparedRendererRequestV1>[0]):Promise<void>{
- if(!preparedRendererRequestV1(request))throw Error("Exact prepared renderer request required");
+ if(!preparedRendererRequestV1(request))throw refuseDevV1("invalid","playground.exact-prepared-renderer-request-required");
  const owner=new NativeDependenciesScript(workspace,workspace,invocation);await owner.runWithControl(["wasm"],control);await owner.runWithControl(["browser-wasm"],control);
 }
 
@@ -46,7 +47,7 @@ export async function ensurePreparedRendererToolsV1(workspace:string,invocation:
 export async function withPreparedPlaygroundCutChildV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,sinks:OwnedCommandChannelSinksV1):Promise<void>{
  requireIssuedResourceControlInvocationV1(control,invocation);
  const request=rootDevPlaygroundRequestV1(argv),original=readOwnedBuildInvocationV1(workspace,invocation,argv);
- if(!request?.sourceCut||request.profile!==original.buildMode||!sameWorkspaceCheckoutV1(original,workspace))throw Error("Exact original browser playground source cut request required");
+ if(!request?.sourceCut||request.profile!==original.buildMode||!sameWorkspaceCheckoutV1(original,workspace))throw refuseDevV1("invalid","playground.exact-original-browser-playground-source-cut-request");
  if(preparedRendererRequestV1(request))await ensurePreparedRendererToolsV1(workspace,invocation,control,request);
  const emitterPin=request.publishedEmitter===undefined?undefined:descriptorEmitterPinArgumentsV1(request.publishedEmitter,original.buildMode,process.platform);
 
@@ -59,7 +60,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   const selections: {manifest:string;packages:readonly string[]}[]=plan.passes.map(pass=>({manifest:relative(workspace,pass.manifest).split(sep).join("/"),packages:pass.packages.map(row=>row.name)}));
   const emitterSelection=descriptorEmitterPreparedSelectionV1(request.profile,emitterPin!==undefined,request.variant);if(emitterSelection)selections.push(emitterSelection);
   if(wgpu)selections.push(wgpu.preparedWgpuCargoSelectionV1());
-  if(rendererEngines){if(!rendererEngines.preparedRendererRequestV1(request))throw Error("Exact prepared renderer request required");selections.push(...rendererEngines.preparedRendererCargoSelectionsV1(sourceRoot));}
+  if(rendererEngines){if(!rendererEngines.preparedRendererRequestV1(request))throw refuseDevV1("invalid","playground.exact-prepared-renderer-request-required");selections.push(...rendererEngines.preparedRendererCargoSelectionsV1(sourceRoot,request));}
   return selections;
  };
  let workStarted=false;
@@ -76,22 +77,22 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   if(request.variant==="sourcing")requireSourcingBootSelectionV1(selected,boot);
   const serialCompilerGrowth=request.variant==="generation3d"&&process.env.CARGO_BUILD_JOBS==="1"&&process.env.SEMIO_OFFLOAD==="never";
   const bootSelections=serialCompilerGrowth?requirePreparedIndependentComponentSelectionsV1(proof,invocation,cutControl,boot):[boot];
-  for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});if(request.variant==="sourcing"&&outcome.failed.length)throw Error("Complete Sourcing boot driver required");}
+  for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});if(request.variant==="sourcing"&&outcome.failed.length)throw refuseDevV1("invalid","playground.complete-sourcing-boot-driver-required");}
   await publishPreparedFontArtifactV1(workspace,invocation,cutControl,proof);
   await publishPreparedPlaygroundActivationV1(workspace,invocation,cutControl,proof,request.variant,request.profile,join(cut.sourceRoot,catalogRelative),selected);
   if(renderer){
    const files=Object.fromEntries(renderer.files.map(file=>[relative(renderer.directory,file.path).split(sep).join("/"),file.sha256]));
    const record={version:1,sourceDigest:cut.sourceDigest,sourceRoot:cut.sourceRoot,renderer:renderer.directory,files};
    if(Object.keys(files).length!==renderer.files.length||validateJsonSchemaSubset(wgpuReadySchema,record).length)
-    throw Error("Exact prepared WGPU renderer output roster required");
-   console.log("WGPU prepared source: "+JSON.stringify(record));
+    throw refuseDevV1("invalid","playground.exact-prepared-wgpu-renderer-output-roster-required");
+   sayDevV1("playground.wgpu-prepared-source",{detail:JSON.stringify(record)});
   }
   const serve=async(overlay:PlaygroundSourceOverlayV1,overlayControl:ResourceLeaseControl)=>{
    requirePreparedComponentCutV1(proof,invocation,overlayControl);
    process.env.SEMIO_PLUGIN_CATALOG=join(overlay.root,catalogRelative);
    await withPreparedComponentDemandV1(invocation,cut,cutControl,proof,[...selected],async demand=>{
     const child=await withOwnedPlaygroundOverlayChildV1(invocation,cut,overlay,overlayControl,{sinks},{proof,channel:demand});
-    if(child.value.status!==0||child.value.signal!==null)throw Error("Prepared playground child failed: "+String(child.value.status??child.value.signal));
+    if(child.value.status!==0||child.value.signal!==null)throw refuseDevV1("failed","playground.prepared-playground-child-failed",{String:String(child.value.status??child.value.signal)});
    },selectedEmitterPin);
   };
   if(retainedOverlay)await serve(retainedOverlay,cutControl);
@@ -101,7 +102,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
  try{
   if(request.sourceCutDigest)return await withRetainedPlaygroundPreparationOverlayV1(workspace,invocation,argv,async(cut,overlay,cutControl)=>{
    const catalog=await retainedPlaygroundCatalogRootV1(cut.sourceRoot),catalogRelative=relative(cut.sourceRoot,catalog);
-   if(!catalogRelative||isAbsolute(catalogRelative)||catalogRelative===".."||catalogRelative.startsWith(".."+sep))throw Error("Retained playground catalog required");
+   if(!catalogRelative||isAbsolute(catalogRelative)||catalogRelative===".."||catalogRelative.startsWith(".."+sep))throw refuseDevV1("invalid","playground.retained-playground-catalog-required");
    process.env.SEMIO_PLUGIN_CATALOG=catalog;
    const selected=select(),selections=selectionsFor(cut.sourceRoot,selected);
    const proof=await withRepositoryCargoPreparationV1(workspace,overlay.root,invocation,cutControl,scriptInvocationEnvironment(invocation,process.env),async(_environment,phase)=>{
@@ -112,7 +113,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
    await launch(cut,cutControl,proof,catalogRelative,selected,overlay);
   });
  const catalog=await ensurePlaygroundCatalogV1(workspace,invocation),catalogRelative=relative(workspace,catalog);
- if(!catalogRelative||catalogRelative===".."||catalogRelative.startsWith(".."+sep)||isAbsolute(catalogRelative))throw Error("Workspace playground catalog required");
+ if(!catalogRelative||catalogRelative===".."||catalogRelative.startsWith(".."+sep)||isAbsolute(catalogRelative))throw refuseDevV1("invalid","playground.workspace-playground-catalog-required");
  process.env.SEMIO_PLUGIN_CATALOG=catalog;
  const generatedPorts:GeneratedScanControlV1={...generatedScanPortsV1(workspace),signal:control.signal,report:stage=>advanceScriptInvocation(invocation,"playground:generated-inputs",stage)};
  const generated=request.renderer==="react"?await reactPlaygroundGeneratedArgumentsV1(workspace,request.variant,catalog,generatedPorts):await generatedPrerequisiteArgumentsV1(workspace,generatedPorts);

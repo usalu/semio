@@ -54,6 +54,9 @@
       "const": {
         "receiptSuffix": ".lock.json",
         "resourcePrefix": "cargo-lock:",
+        "registryCache": "registry/cache",
+        "registryIndex": "registry/index",
+        "archiveSuffix": ".crate",
         "pollMilliseconds": 250,
         "waitingReportMilliseconds": 10000,
         "maximumOutputBytes": 16777216,
@@ -102,6 +105,26 @@
         "online": {
           "en": "Crate {crate} is missing from the shared registry; fetching it online for {workspace}.",
           "de": "Die Crate {crate} fehlt in der gemeinsamen Registry; sie wird für {workspace} online geholt."
+        },
+        "waitingRegistry": {
+          "en": "Waiting for another build to fetch the shared registry crates of {workspace} ({seconds} s).",
+          "de": "Warte auf einen anderen Build, der die Crates der gemeinsamen Registry von {workspace} holt ({seconds} s)."
+        },
+        "fetching": {
+          "en": "{count} crates of the locked graph of {workspace} are missing from the shared registry (first: {crate}); fetching them online.",
+          "de": "{count} Crates des gesperrten Graphen von {workspace} fehlen in der gemeinsamen Registry (zuerst: {crate}); sie werden online geholt."
+        },
+        "fetched": {
+          "en": "The shared registry now holds all {count} locked crates of {workspace}.",
+          "de": "Die gemeinsame Registry enthält jetzt alle {count} gesperrten Crates von {workspace}."
+        },
+        "unfetchableOffline": {
+          "en": "The shared registry lacks {count} crates of the Cargo.lock of {workspace} (first: {crate}) and this build has no network grant. Run `repo run workspace:deps-cargo` once with network access.",
+          "de": "Der gemeinsamen Registry fehlen {count} Crates der Cargo.lock von {workspace} (zuerst: {crate}) und dieser Build hat keine Netzfreigabe. Führe einmal `repo run workspace:deps-cargo` mit Netzzugang aus."
+        },
+        "unfetchable": {
+          "en": "The shared registry still lacks {count} crates of the Cargo.lock of {workspace} (first: {crate}) after fetching them. {detail}",
+          "de": "Der gemeinsamen Registry fehlen nach dem Holen weiterhin {count} Crates der Cargo.lock von {workspace} (zuerst: {crate}). {detail}"
         },
         "deduplicated": {
           "en": "The Cargo.lock of {workspace} listed {count} packages more than once; the repeated rows are dropped and regenerated from the manifests.",
@@ -222,6 +245,7 @@
       "required": [
         "version",
         "status",
+        "signal",
         "stderr",
         "stdout",
         "truncated"
@@ -246,6 +270,14 @@
         },
         "truncated": {
           "type": "boolean"
+        },
+        "signal": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 32
         }
       }
     },
@@ -255,6 +287,7 @@
       "required": [
         "name",
         "status",
+        "signal",
         "stderr",
         "stdout",
         "repeat"
@@ -279,6 +312,14 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 10000
+        },
+        "signal": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 32
         }
       }
     }

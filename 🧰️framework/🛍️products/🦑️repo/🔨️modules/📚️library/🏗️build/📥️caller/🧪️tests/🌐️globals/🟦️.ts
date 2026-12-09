@@ -15,7 +15,7 @@ test("every global option of the catalogue, in its equals spelling, reaches the 
   expect(result.status,option).toBe(0);
   expect(result.stdout,option).toContain("repo run - Run one task of one project.");
  }
- const german=help("--lang=de");
+ const german=help("--language=de");
  expect(german.status).toBe(0);
  expect(german.stdout).toContain("Verwendung");
 },180_000);

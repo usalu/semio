@@ -319,8 +319,8 @@ describe("🎭️ cast command", () => {
     expect(() => parseArguments(["--manifest", "m.json", "--out", "o", "--lod", "thumb", "--output-fps", "30"])).toThrow(/unknown level of detail/u);
   });
 
-  it("knows no language: --lang is refused", () => {
-    expect(() => parseArguments(["--manifest", "m.json", "--out", "o", "--lod", "full", "--output-fps", "30", "--lang", "de"])).toThrow(/--lang/u);
+  it("knows no language: --language is refused", () => {
+    expect(() => parseArguments(["--manifest", "m.json", "--out", "o", "--lod", "full", "--output-fps", "30", "--language", "de"])).toThrow(/--language/u);
   });
 
   it("stops on an aborted signal and leaves nothing behind", async () => {

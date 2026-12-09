@@ -308,8 +308,8 @@ fn source_drafts_fill_tree_control_width_for_empty_and_nonempty_documents() {
     let law = &fixture["sourceDraftLayout"];
     for locale in [Locale::En, Locale::De] {
         for source in law["texts"].as_array().unwrap() {
-            let row = source_row(source.as_str().unwrap().into(), labels(locale), Some(ui_contract::UiPublicationRevision(1))).unwrap();
-            let draft = find_key(&row, "stdio-snapshot-details-source-draft").unwrap();
+            let row = source_draft(source.as_str().unwrap().into(), labels(locale), Some(ui_contract::UiPublicationRevision(1))).unwrap();
+            let draft = find_key(&row, SOURCE_DRAFT_ID).unwrap();
             let layout = serde_json::to_value(&draft.layout).unwrap();
             for key in ["kind", "axis", "grow"] { assert_eq!(layout[key], law[key], "source draft {key}"); }
         }

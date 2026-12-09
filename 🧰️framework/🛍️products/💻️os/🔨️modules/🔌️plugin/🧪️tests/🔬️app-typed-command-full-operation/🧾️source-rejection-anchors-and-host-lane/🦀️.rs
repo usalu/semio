@@ -236,10 +236,33 @@
     fn a_press_commit_blocked_by_the_follow_read_drives_the_follow() {
         let source=instance_source();
         let settle=slice(&source,"pub fn settle_press<D>","pub fn settle_tool_operation");
-        let wait=settle.find("if owner.awaits_writer()&&self.tools.original_tool_follow.is_some(){return self.follow_before_writer(cx,\"press\")}").expect("the press writer wait drives the follow");
+        let wait=settle.find("if owner.awaits_writer(&self.tool_machines.presses)&&self.tools.original_tool_follow.as_ref().is_some(){return self.follow_before_writer(cx,\"press\")}").expect("the press writer wait drives a born follow only when its slot read blocks the writer");
         let advance=settle.find("owner.advance(&mut self.tool_machines.presses").expect("the settlement advances its own phases");
         assert!(wait<advance,"the follow is driven before the press settlement re-polls its blocked writer admission");
         follow_step_is_funded(&source);
+    }
+
+    /// 🧹️ A scrub Commit parked behind the Tick's tool follow retires that follow on its own turn, slice by slice: before, it idled about 1500 quiet turns (4 s) on `shared-source-pending:tool-follow` until maintenance retired the follow one micro-step per job session (`commit-ingress-spin-2026-12-06.md`).
+    #[test]
+    fn a_command_parked_only_behind_the_tool_follow_drives_it_on_its_own_turn() {
+        let builders=include_str!("../../../🧵️instance/📥️staging/🏗️ctx-builders/🦀️.rs");
+        let capture=slice(builders,"pub fn capture_command_host_event_route","\n    }\n");
+        let only=capture.find("shared_command_source_pending_only_follow()").expect("the command checks that the follow is the only pending shared source");
+        let drive=capture.find("follow_before_writer(cx,").expect("the parked command drives the follow");
+        assert!(only<drive&&capture.contains("loop{")&&capture.contains("cx.should_yield()"),"the follow is driven in a slice-bounded loop only while it alone keeps the source pending");
+        let app=include_str!("../../../🧵️instance/🔌️plugin-app-impl/🦀️.rs");
+        assert_eq!(app.matches("self.capture_command_host_event_route(").count(),6,"every command, action and response route claims through the follow-driving capture");
+        assert!(!app.contains("host_event_routing_ctx().capture_original_host_event_route("),"no route bypasses it");
+        let routing=include_str!("../../../🧵️instance/🏁️close-maintenance/📣️host-event-routing/🦀️.rs");
+        assert!(slice(routing,"pub fn shared_command_source_pending_only_follow","\n").contains("self.tools.original_tool_follow.is_some()&&!("),"the follow must be the only pending source");
+    }
+
+    /// 🪤️ A follow still being born (its slot reserved, no owner) holds no press read and waits for the press settlement as a pending action source, so a press commit that drove it instead of admitting its writer deadlocked: the second patchNode of every edit spun `press-follow-unspent` until `interactive-job.publication-stalled` (ticket 26/11/22, `browser-command-stall-residual-2026-12-06.md`).
+    #[test]
+    fn a_press_writer_waits_on_the_follow_only_behind_its_slot_read() {
+        let settlement=include_str!("../../../🛠️tool-machine/🧵️settlement/🦀️.rs");
+        let awaits=slice(settlement,"pub fn awaits_writer","\n");
+        assert!(awaits.contains("ledger.retained_read_pending(request.window())"),"the press writer awaits the follow only while its slot read is pending");
     }
 
     /// ⌨️ A typing edit whose writer admission waits on the follow's retained read of its slot drives the follow the same way.
@@ -249,7 +272,7 @@
         let settle=slice(&source,"fn settle_tool_operation_unit","
     }
 ");
-        let wait=settle.find("if owner.awaits_writer(&self.tool_machines.typing)&&self.tools.original_tool_follow.is_some(){return self.follow_before_writer(cx,\"typing\")}").expect("the typing writer wait drives the follow");
+        let wait=settle.find("if owner.awaits_writer(&self.tool_machines.typing)&&self.tools.original_tool_follow.as_ref().is_some(){return self.follow_before_writer(cx,\"typing\")}").expect("the typing writer wait drives a born follow only");
         let advance=settle.find("owner.advance(&mut self.tool_machines.typing").expect("the typing settlement advances its own phases");
         assert!(wait<advance,"the follow is driven before the typing settlement re-polls its blocked writer admission");
         follow_step_is_funded(&source);

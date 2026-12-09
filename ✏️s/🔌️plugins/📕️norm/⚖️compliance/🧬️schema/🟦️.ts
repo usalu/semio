@@ -1,5 +1,5 @@
 /** ⚖️ `CheckReport` wire twin: the compliance report every norm artifact's checks produce, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
- * by `repo ./📜️script.ts schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+ * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
 import { normWireAny, normWireArray, normWireBoolean, normWireInteger, normWireLiteral, normWireNumber, normWireObject, normWireOptional, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "../../📇️registry/🧬️contract/🟦️.ts";
 

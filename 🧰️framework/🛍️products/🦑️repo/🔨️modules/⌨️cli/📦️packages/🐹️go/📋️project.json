@@ -20,39 +20,6 @@
     ]
   },
   "targets": {
-    "build": {
-      "executor": "repo:script",
-      "cache": false,
-      "dependsOn": ["@semio-tech/repo-client:generate-entity-kinds"],
-      "inputs": [
-        "production",
-        "^production",
-        "goToolchain"
-      ],
-      "outputs": [
-        "{workspaceRoot}/.🧬semio/🦑️repo/⚡️cache/🗃️bin/{options.env.SEMIO_BUILD_MODE}/repo.go"
-      ],
-      "metadata": {
-        "semio": {
-          "dashboard": {
-            "verb": "build",
-            "title": {
-              "en": "Build Go Repository Commands",
-              "de": "Go-Repository-Befehle bauen"
-            },
-            "description": {
-              "en": "Build the current Go implementation used by repository tasks in the dashboard.",
-              "de": "Die aktuelle Go-Implementierung für Repository-Aufgaben im Dashboard bauen."
-            }
-          },
-          "cache": { "version": 1, "class": "driver-owned", "reason": "freshness-owned-by-driver" }
-        }
-      },
-      "options": {
-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🐹️go",
-        "command": "repo ./📜️script.ts build"
-      }
-    },
     "test": {
       "executor": "repo:script",
       "cache": true,

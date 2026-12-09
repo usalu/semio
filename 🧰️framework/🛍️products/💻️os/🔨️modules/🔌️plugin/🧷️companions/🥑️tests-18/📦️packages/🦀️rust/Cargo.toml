@@ -26,8 +26,6 @@ path = "../../🦀️.rs"
 semio-framework-2d-compute = { path = "../../../../../../../../🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
 semio-os-command = { path = "../../../../../📡️spr/🎮️command/📦️packages/🦀️rust" }
 semio-framework-schema-state = { path = "../../../../../../../../🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
-
-[dev-dependencies]
 semio-os-store-test-support = { path = "../../../../../🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-plugin-ownership = { path = "../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
@@ -75,3 +73,7 @@ semio_ui_runtime = { path = "../../../../../../../../🔨️modules/🖱️ui/�
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
 semio-os-store-one-item = { path = "../../../../../🏪️store/🎮️one-item/📦️packages/🦀️rust" }
+semio-plugin = { path = "../../../../📦️packages/🦀️rust", features = ["artifact-app-testing", "media-turn-testing", "reserved-producer-testing", "original-actor-context-testing"] }
+
+[features]
+test-support = []

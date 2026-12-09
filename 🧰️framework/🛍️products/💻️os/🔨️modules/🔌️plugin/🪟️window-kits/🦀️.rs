@@ -514,6 +514,8 @@ pub struct AppActionRegistry {
     tool_runs: BTreeMap<String, (LocalizedLabel, semio_framework_tool_run::ToolRunDefinition)>,
     /// 🪟️ Every declared window kind's body key — how a run's declared `windows` resolve to the bodies a tick dirties.
     window_body_keys: BTreeMap<String, String>,
+    /// 🎯️ Whether each declared window kind has selection (`semio_framework::window_kind_has_selection`) — the schema-first input of `window_has_selection`.
+    window_selection: BTreeMap<String, bool>,
     /// 🕹️ Every declared window body key indexed by the interaction domain that window kind
     /// declares (`semio_framework::interaction_window_bodies_by_domain`) — the schema-first input
     /// of `interaction_declared_refresh_scope`, read once here instead of per dispatched hover.
@@ -590,6 +592,7 @@ impl AppActionRegistry {
             .chain(definition.utilities.iter().filter_map(|utility| utility.run.clone().map(|run| (utility.id.clone(), (utility.label.clone(), run)))))
             .collect();
         let window_body_keys = definition.window_kinds.iter().map(|window| (window.id.clone(), window.body_key.clone())).collect();
+        let window_selection = definition.window_kinds.iter().map(|window| (window.id.clone(), semio_framework::window_kind_has_selection(window))).collect();
         let interaction_window_bodies = semio_framework::interaction_window_bodies_by_domain(definition);
         let panel_body_keys = semio_framework::panel_leaf_body_keys(definition);
         Self {
@@ -602,6 +605,7 @@ impl AppActionRegistry {
             interactions: definition.interactions.iter().map(|interaction| (interaction.id.clone(), interaction.clone())).collect(),
             tool_runs,
             window_body_keys,
+            window_selection,
             interaction_window_bodies,
             panel_body_keys,
             retiring: Vec::new(),
@@ -676,6 +680,9 @@ impl AppActionRegistry {
         if let Some((key, body)) = self.window_body_keys.pop_first() {
             return vec![key, body];
         }
+        if let Some(key) = first(&mut self.window_selection) {
+            return vec![key];
+        }
         if let Some((domain, bodies)) = self.interaction_window_bodies.pop_first() {
             return std::iter::once(domain).chain(bodies).collect();
         }
@@ -699,6 +706,7 @@ impl AppActionRegistry {
             && self.interactions.is_empty()
             && self.tool_runs.is_empty()
             && self.window_body_keys.is_empty()
+            && self.window_selection.is_empty()
             && self.interaction_window_bodies.is_empty()
             && self.panel_body_keys.is_empty()
             && self.retiring.is_empty()
@@ -709,6 +717,13 @@ impl AppActionRegistry {
     pub fn window_body_key(&self, window_kind_id: &str) -> Option<&str> {
         if let Some(native)=self.native.as_ref(){return native.definition().window_kinds.iter().find(|w|w.id==window_kind_id).map(|w|w.body_key.as_str())}
         self.window_body_keys.get(window_kind_id).map(String::as_str)
+    }
+
+    /// 🎯️ Whether a declared window kind has selection; `None` for a window kind the registry does not declare.
+    #[doc(hidden)]
+    pub fn window_has_selection(&self, window_kind_id: &str) -> Option<bool> {
+        if let Some(native)=self.native.as_ref(){return native.definition().window_kinds.iter().find(|window|window.id==window_kind_id).map(semio_framework::window_kind_has_selection)}
+        self.window_selection.get(window_kind_id).copied()
     }
 
     /// 🐢️ The refresh scope the app's OWN surface declarations owe one reserved interaction verb —

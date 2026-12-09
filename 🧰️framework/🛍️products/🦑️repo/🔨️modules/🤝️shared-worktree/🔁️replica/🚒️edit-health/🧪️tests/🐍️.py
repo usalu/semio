@@ -67,6 +67,7 @@ def reaches(file,reach):
     if unsafe(f):return True
     files=[norm(x) for x in reach["files"]];dirs=[norm(x) for x in reach["directories"]]
     if f in files or any(f.startswith(d+"/") for d in dirs):return True
+    if reach.get("above",True) is False:return False
     above=set()
     for entry in files+dirs:
         at=up(entry)
@@ -84,6 +85,16 @@ def kept(scope,broken):
 for case in fx["relevances"]:
     got=kept(case["scope"],case["broken"])
     if got!=sorted(case["kept"]):bad.append(("relevance",case["id"],got))
+import hashlib
+def digest(text):return hashlib.sha256(text.encode("utf8")).hexdigest()
+for case in fx["stalenesses"]:
+    listed=case.get("listed",list(case["reported"]))
+    bound={f:digest(c) for f,c in case["reported"].items()}
+    if len(listed)==0 or len(listed)>=pol["maximumFiles"]:got=listed
+    else:
+        keep=[f for f in listed if unsafe(norm(f)) or bound.get(f)==(digest(case["local"][f]) if f in case["local"] else None)]
+        got=keep if keep else None
+    if got!=case["kept"]:bad.append(("staleness",case["id"],got))
 EXT=["",".ts",".tsx",".mts",".cts",".mjs",".js",".cjs",".json"]
 IDX=["🟦️.ts","🟨️.mjs","index.ts","index.js"]
 IMPORTS=[re.compile(r"""\b(?:import|export)\s+(?:type\s+)?(?:[^"'`;]*?\sfrom\s*)?["']([^"'\n]+)["']"""),re.compile(r"""\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)"""),re.compile(r"""\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)""")]
@@ -101,7 +112,7 @@ def test_scope(root,cwd,op):
     for a in op[1:]:
         if not rest and a=="--":rest=True;continue
         if not rest and a.startswith("-"):
-            if a in("--json","--bail","--dry-run","--remote-only") or (a.split("=")[0] in("--tool","--workers","--lang") and "=" in a):continue
+            if a in("--json","--bail","--dry-run","--remote-only") or (a.split("=")[0] in("--tool","--workers","--language") and "=" in a):continue
             return None
         hit=None
         for base in(cwd,root):
@@ -141,14 +152,26 @@ def cargo_scope(root,cwd,op):
         if not a.startswith("-"):break
         f=a.split("=")[0]
         if a=="--fresh-lane":i+=1;continue
-        if f in("--store","-c","--configuration","--parallelism","--tool","--workers","--lang"):i+=1 if "=" in a else 2;continue
+        if f in("--store","-c","--configuration","--parallelism","--tool","--workers","--language"):i+=1 if "=" in a else 2;continue
         return None
     if i<len(op) and op[i]=="update":
-        tail=op[i+1:]
-        if len(tail)!=4 or tail.count("--workspace")!=1 or tail.count("--offline")!=1 or tail.count("--manifest-path")!=1:return None
-        at=tail.index("--manifest-path")
-        if at+1>=len(tail):return None
-        path=os.path.abspath(os.path.join(cwd,tail[at+1]))
+        tail=op[i+1:];flags=set();manifest_arg=None;package=None;j=0
+        while j<len(tail):
+            x=tail[j]
+            if x in("--workspace","--offline"):
+                if x in flags:return None
+                flags.add(x);j+=1
+            elif x=="--manifest-path" and manifest_arg is None:
+                j+=1
+                if j>=len(tail) or tail[j].startswith("-"):return None
+                manifest_arg=tail[j];j+=1
+            elif x in("-p","--package") and package is None:
+                j+=1
+                if j>=len(tail) or not re.match(r"^[A-Za-z0-9][A-Za-z0-9_-]*$",tail[j]):return None
+                package=tail[j];j+=1
+            else:return None
+        if "--offline" not in flags or ("--workspace" in flags)==(package is not None) or manifest_arg is None:return None
+        path=os.path.abspath(os.path.join(cwd,manifest_arg))
         if os.path.basename(path)!="Cargo.toml" or not os.path.isfile(path) or os.path.commonpath((root,path))!=root or path==root:return None
         return {"version":1,"proof":"cargo-workspace-lock","lanes":{"typescript":{"files":[],"directories":[]}}}
     if i>=len(op) or op[i] not in("check","test","build","clippy"):return None
@@ -212,8 +235,8 @@ def cargo_scope(root,cwd,op):
                     if isinstance(dep,dict) and "path" in dep:stack.append(posix(root,os.path.normpath(os.path.join(root,r,dep["path"]))))
     except ValueError:return None
     if "." in closure:return None
-    reach={"files":[],"directories":sorted(closure,key=lambda s:s.encode("utf8"))}
-    return {"version":1,"proof":"cargo-packages","lanes":{"typescript":reach,"rust":reach}}
+    dirs=sorted(closure,key=lambda s:s.encode("utf8"))
+    return {"version":1,"proof":"cargo-packages","lanes":{"typescript":{"files":[],"directories":dirs,"above":False},"rust":{"files":[],"directories":dirs}}}
 for case in fx["resolutions"]:
     root=tempfile.mkdtemp(prefix="edit-health-oracle-")
     try:
@@ -224,5 +247,5 @@ for case in fx["resolutions"]:
         if got!=case["scope"]:bad.append(("resolution",case["id"],got))
     finally:shutil.rmtree(root,ignore_errors=True)
 for row in bad:print("MISMATCH",row)
-print(len(fx["routes"]),"routes;",len(fx["folds"]),"folds;",len(fx["deferrals"]),"deferrals;",len(fx["relevances"]),"relevances;",len(fx["resolutions"]),"resolutions;",len(bad),"mismatches")
+print(len(fx["routes"]),"routes;",len(fx["folds"]),"folds;",len(fx["deferrals"]),"deferrals;",len(fx["relevances"]),"relevances;",len(fx["resolutions"]),"resolutions;",len(fx["stalenesses"]),"stalenesses;",len(bad),"mismatches")
 sys.exit(1 if bad else 0)

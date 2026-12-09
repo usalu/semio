@@ -1,36 +1,11 @@
-/** 📦️ `publish`, `components` and `release` commands.
+/** 📦️ The `components` and `release` build drivers that the native `repo components` and `repo release` commands run as graph targets; `publish` is native only.
  * @see 📜️script.ts
+ * @see 🦀️.rs
  */
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import { orchestratorBudgetOpts, runCmd } from "../../🏃️process/🟦️.ts";
 import { Script } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-
-//#region 🔖️PublishScript
-export class PublishScript extends Script {
-  run(segments: string[]): void {
-    const slice = segments[0];
-    /** 🚚️ Every slice that has a real, versioned, checksummed local deliverable today. Each target
-     * depends on its own release build and writes `<project>/dist/publish/<name>-<version>-<platform>-<arch>.tar.gz`
-     * plus a `.sha256`; none of them uploads or pushes anything anywhere. */
-    const map: Record<string, string> = {
-      "os-hub": "os-hub:publish",
-      "os-mcp": "@semio-tech/framework-os-mcp-rs:publish",
-    };
-    if (!slice) {
-      console.error(`[publish] usage: repo ./📜️script.ts publish <${Object.keys(map).join(" | ")}>`);
-      process.exit(1);
-    }
-    const target = map[slice];
-    if (!target) {
-      console.error(`[publish] unknown slice ${JSON.stringify(slice)}`);
-      process.exit(1);
-    }
-    runCmd("repo", ["run", target], { cwd: this.root, ...orchestratorBudgetOpts() });
-  }
-}
-//#endregion 🔖️PublishScript
 
 //#region 🔖️ComponentsScript
 export function parseComponentIterationV1(args: string[]): { pluginId: string; snapshotSources?: true | string } | undefined {

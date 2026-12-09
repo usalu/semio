@@ -1,8 +1,8 @@
 //! ✏️ ✏️ Layout play app commands command — `add-frame`.
 
-use crate::canvas::active_page;
-use crate::modes::edit::windows::blueprint::config::current;
-use semio_plugin::{NoConfig, NoConfigMutation};
+use crate::config::{LayoutConfigMutation, LayoutConfig};
+use crate::faults::{LAYER_LOCKED, PAGE_UNKNOWN};
+
 use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::Frame;
@@ -18,19 +18,18 @@ pub struct AddFrame {
     pub page_id: Option<String>,
 }
 
-pub fn handle(payload: &AddFrame, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &AddFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     let document = doc.snapshot;
     let page = match payload.page_id.as_deref().filter(|id| !id.is_empty()) {
         Some(id) => document.pages.iter().find(|page| page.id == id),
-        None => active_page(document, &current(cfg)),
+        None => document.pages.first(),
     };
-    let Some(page) = page else {
-        return Ok(Emit::default());
-    };
+    let page = page.ok_or_else(|| PAGE_UNKNOWN.fault())?;
     let page_id = page.id.clone();
     let index = page.frames.len();
     let frame_id = doc.operation()?.entity_id("frame", "add-frame")?;
-    let layer_id = page.layer_ids.first().cloned().unwrap_or_else(|| "layer-1".into());
+    let mut artifact_mutations = Vec::new();
+    let layer_id = crate::canvas::owning_layer(page, &mut artifact_mutations).ok_or_else(|| LAYER_LOCKED.fault())?;
     let frame = match payload.kind.as_str() {
         "text" => Frame::Text {
             id: frame_id.clone(),
@@ -62,8 +61,9 @@ pub fn handle(payload: &AddFrame, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &
             stroke: None,
         },
     };
+    artifact_mutations.push(LayoutMutation::CreateFrame(CreateFrame { page_id, frame, index: Some(index), layer_id: Some(layer_id) }));
     Ok(Emit {
-        artifact_mutations: vec![LayoutMutation::CreateFrame(CreateFrame { page_id, frame, index: Some(index), layer_id: Some(layer_id) })],
+        artifact_mutations,
         effects: vec![crate::layout_select_effect(std::slice::from_ref(&frame_id), "replace")],
         ..Default::default()
     })

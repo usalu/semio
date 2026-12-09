@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-cli-replica-verbs"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native repo replica verbs: undo, confirm, status and run"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-cli-replica-verbs"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cli-command-framework = { path = "../../../../🎮️command-framework/📦️packages/🦀️rust" }
+semio-framework-replica-lock = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust" }
+semio-framework-replica-daemon = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust" }
+semio-framework-replica-engine = { path = "../../../../../../🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust" }
+semio-framework-replica-apply = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🛬️materialise/📦️packages/🦀️rust" }
+semio-framework-replica-boundary = { path = "../../../../../../🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust" }
+semio-framework-replica-delete-breaker = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust" }
+semio-framework-replica-undo = { path = "../../../../../../🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../../../🤝️shared-worktree/📒️journal/📦️packages/🦀️rust" }
+semio-framework-runtime-language = { path = "../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+serde_json = { workspace = true }

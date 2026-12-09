@@ -3,12 +3,7 @@
   "image": {
     "width": 1,
     "height": 1,
-    "pixels": [
-      1,
-      2,
-      3,
-      255
-    ],
+    "pixels": "AQID/w==",
     "jfifVersion": [
       1,
       1

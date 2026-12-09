@@ -1,0 +1,1928 @@
+{
+ "version": 1,
+ "ids": [
+  "styling-tokens",
+  "a-gen",
+  "a_gen",
+  "a-1",
+  "A-gen",
+  "B-gen",
+  "b-gen",
+  "z",
+  "a",
+  "a1",
+  "a-b",
+  "ab",
+  "A",
+  "aa",
+  "a.b",
+  "a b",
+  "é",
+  "e",
+  "f",
+  "10",
+  "9",
+  "x-10",
+  "x-9",
+  "x_1",
+  "x-1"
+ ],
+ "tree": {
+  "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+  "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+  "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+  "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+  "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+  "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+  "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+  "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+  "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+  "own/0/📜️script.ts": "",
+  "own/1/📋️project.json": "{\"name\":\"p1\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/1\",\"command\":\"repo ./📜️script.ts --id=1 out/x\"}}}}",
+  "own/1/📜️script.ts": "",
+  "own/2/📋️project.json": "{\"name\":\"p2\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/2\",\"command\":\"repo ./📜️script.ts --id=2 out/x\"}}}}",
+  "own/2/📜️script.ts": "",
+  "own/3/📋️project.json": "{\"name\":\"p3\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/3\",\"command\":\"repo ./📜️script.ts --id=3 out/x\"}}}}",
+  "own/3/📜️script.ts": "",
+  "own/4/📋️project.json": "{\"name\":\"p4\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/4\",\"command\":\"repo ./📜️script.ts --id=4 out/x\"}}}}",
+  "own/4/📜️script.ts": "",
+  "own/5/📋️project.json": "{\"name\":\"p5\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/5\",\"command\":\"repo ./📜️script.ts --id=5 out/x\"}}}}",
+  "own/5/📜️script.ts": "",
+  "own/6/📋️project.json": "{\"name\":\"p6\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/6\",\"command\":\"repo ./📜️script.ts --id=6 out/x\"}}}}",
+  "own/6/📜️script.ts": "",
+  "own/7/📋️project.json": "{\"name\":\"p7\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/7\",\"command\":\"repo ./📜️script.ts --id=7 out/x\"}}}}",
+  "own/7/📜️script.ts": "",
+  "own/8/📋️project.json": "{\"name\":\"p8\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/8\",\"command\":\"repo ./📜️script.ts --id=8 out/x\"}}}}",
+  "own/8/📜️script.ts": "",
+  "own/9/📋️project.json": "{\"name\":\"p9\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/9\",\"command\":\"repo ./📜️script.ts --id=9 out/x\"}}}}",
+  "own/9/📜️script.ts": "",
+  "own/10/📋️project.json": "{\"name\":\"p10\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/10\",\"command\":\"repo ./📜️script.ts --id=10 out/x\"}}}}",
+  "own/10/📜️script.ts": "",
+  "own/11/📋️project.json": "{\"name\":\"p11\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/11\",\"command\":\"repo ./📜️script.ts --id=11 out/x\"}}}}",
+  "own/11/📜️script.ts": "",
+  "own/12/📋️project.json": "{\"name\":\"p12\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/12\",\"command\":\"repo ./📜️script.ts --id=12 out/x\"}}}}",
+  "own/12/📜️script.ts": "",
+  "own/13/📋️project.json": "{\"name\":\"p13\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/13\",\"command\":\"repo ./📜️script.ts --id=13 out/x\"}}}}",
+  "own/13/📜️script.ts": "",
+  "own/14/📋️project.json": "{\"name\":\"p14\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/14\",\"command\":\"repo ./📜️script.ts --id=14 out/x\"}}}}",
+  "own/14/📜️script.ts": "",
+  "own/15/📋️project.json": "{\"name\":\"p15\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/15\",\"command\":\"repo ./📜️script.ts --id=15 out/x\"}}}}",
+  "own/15/📜️script.ts": "",
+  "own/16/📋️project.json": "{\"name\":\"p16\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/16\",\"command\":\"repo ./📜️script.ts --id=16 out/x\"}}}}",
+  "own/16/📜️script.ts": "",
+  "own/17/📋️project.json": "{\"name\":\"p17\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/17\",\"command\":\"repo ./📜️script.ts --id=17 out/x\"}}}}",
+  "own/17/📜️script.ts": "",
+  "own/18/📋️project.json": "{\"name\":\"p18\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/18\",\"command\":\"repo ./📜️script.ts --id=18 out/x\"}}}}",
+  "own/18/📜️script.ts": "",
+  "own/19/📋️project.json": "{\"name\":\"p19\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/19\",\"command\":\"repo ./📜️script.ts --id=19 out/x\"}}}}",
+  "own/19/📜️script.ts": "",
+  "own/20/📋️project.json": "{\"name\":\"p20\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/20\",\"command\":\"repo ./📜️script.ts --id=20 out/x\"}}}}",
+  "own/20/📜️script.ts": "",
+  "own/21/📋️project.json": "{\"name\":\"p21\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/21\",\"command\":\"repo ./📜️script.ts --id=21 out/x\"}}}}",
+  "own/21/📜️script.ts": "",
+  "own/22/📋️project.json": "{\"name\":\"p22\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/22\",\"command\":\"repo ./📜️script.ts --id=22 out/x\"}}}}",
+  "own/22/📜️script.ts": "",
+  "own/23/📋️project.json": "{\"name\":\"p23\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/23\",\"command\":\"repo ./📜️script.ts --id=23 out/x\"}}}}",
+  "own/23/📜️script.ts": "",
+  "own/24/📋️project.json": "{\"name\":\"p24\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/24\",\"command\":\"repo ./📜️script.ts --id=24 out/x\"}}}}",
+  "own/24/📜️script.ts": "",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"9\":{\"ownership\":\"owned\",\"ownerPath\":\"own/20\",\"target\":\"p20:generate\",\"nativeConsumers\":[\"crates/excl\"]},\"10\":{\"ownership\":\"owned\",\"ownerPath\":\"own/19\",\"target\":\"p19:generate\",\"nativeConsumers\":[\"vendor/v\"]},\"styling-tokens\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"a-gen\":{\"ownership\":\"owned\",\"ownerPath\":\"own/1\",\"target\":\"p1:generate\",\"nativeConsumers\":[\"vendor/v\"]},\"a_gen\":{\"ownership\":\"owned\",\"ownerPath\":\"own/2\",\"target\":\"p2:generate\",\"nativeConsumers\":[\"crates/excl\"]},\"a-1\":{\"ownership\":\"owned\",\"ownerPath\":\"own/3\",\"target\":\"p3:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"A-gen\":{\"ownership\":\"owned\",\"ownerPath\":\"own/4\",\"target\":\"p4:generate\",\"nativeConsumers\":[\"vendor/v\"]},\"B-gen\":{\"ownership\":\"owned\",\"ownerPath\":\"own/5\",\"target\":\"p5:generate\",\"nativeConsumers\":[\"crates/excl\"]},\"b-gen\":{\"ownership\":\"owned\",\"ownerPath\":\"own/6\",\"target\":\"p6:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"z\":{\"ownership\":\"owned\",\"ownerPath\":\"own/7\",\"target\":\"p7:generate\",\"nativeConsumers\":[\"vendor/v\"]},\"a\":{\"ownership\":\"owned\",\"ownerPath\":\"own/8\",\"target\":\"p8:generate\",\"nativeConsumers\":[\"crates/excl\"]},\"a1\":{\"ownership\":\"owned\",\"ownerPath\":\"own/9\",\"target\":\"p9:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"a-b\":{\"ownership\":\"owned\",\"ownerPath\":\"own/10\",\"target\":\"p10:generate\",\"nativeConsumers\":[\"vendor/v\"]},\"ab\":{\"ownership\":\"owned\",\"ownerPath\":\"own/11\",\"target\":\"p11:generate\",\"nativeConsumers\":[\"crates/excl\"]},\"A\":{\"ownership\":\"owned\",\"ownerPath\":\"own/12\",\"target\":\"p12:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"aa\":{\"ownership\":\"owned\",\"ownerPath\":\"own/13\",\"target\":\"p13:generate\",\"nativeConsumers\":[\"vendor/v\"]},\"a.b\":{\"ownership\":\"owned\",\"ownerPath\":\"own/14\",\"target\":\"p14:generate\",\"nativeConsumers\":[\"crates/excl\"]},\"a b\":{\"ownership\":\"owned\",\"ownerPath\":\"own/15\",\"target\":\"p15:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"é\":{\"ownership\":\"owned\",\"ownerPath\":\"own/16\",\"target\":\"p16:generate\",\"nativeConsumers\":[\"vendor/v\"]},\"e\":{\"ownership\":\"owned\",\"ownerPath\":\"own/17\",\"target\":\"p17:generate\",\"nativeConsumers\":[\"crates/excl\"]},\"f\":{\"ownership\":\"owned\",\"ownerPath\":\"own/18\",\"target\":\"p18:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"x-10\":{\"ownership\":\"owned\",\"ownerPath\":\"own/21\",\"target\":\"p21:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"x-9\":{\"ownership\":\"owned\",\"ownerPath\":\"own/22\",\"target\":\"p22:generate\",\"nativeConsumers\":[\"vendor/v\"]},\"x_1\":{\"ownership\":\"owned\",\"ownerPath\":\"own/23\",\"target\":\"p23:generate\",\"nativeConsumers\":[\"crates/excl\"]},\"x-1\":{\"ownership\":\"owned\",\"ownerPath\":\"own/24\",\"target\":\"p24:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+ },
+ "selections": [
+  {
+   "manifest": "crates/app/Cargo.toml",
+   "producers": [
+    {
+     "id": "10",
+     "target": "p19:generate",
+     "cwd": "own/19",
+     "owner": "own/19",
+     "args": [
+      "./📜️script.ts",
+      "--id=19",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A",
+     "target": "p12:generate",
+     "cwd": "own/12",
+     "owner": "own/12",
+     "args": [
+      "./📜️script.ts",
+      "--id=12",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a b",
+     "target": "p15:generate",
+     "cwd": "own/15",
+     "owner": "own/15",
+     "args": [
+      "./📜️script.ts",
+      "--id=15",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-1",
+     "target": "p3:generate",
+     "cwd": "own/3",
+     "owner": "own/3",
+     "args": [
+      "./📜️script.ts",
+      "--id=3",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-b",
+     "target": "p10:generate",
+     "cwd": "own/10",
+     "owner": "own/10",
+     "args": [
+      "./📜️script.ts",
+      "--id=10",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-gen",
+     "target": "p1:generate",
+     "cwd": "own/1",
+     "owner": "own/1",
+     "args": [
+      "./📜️script.ts",
+      "--id=1",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A-gen",
+     "target": "p4:generate",
+     "cwd": "own/4",
+     "owner": "own/4",
+     "args": [
+      "./📜️script.ts",
+      "--id=4",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a1",
+     "target": "p9:generate",
+     "cwd": "own/9",
+     "owner": "own/9",
+     "args": [
+      "./📜️script.ts",
+      "--id=9",
+      "out/x"
+     ]
+    },
+    {
+     "id": "aa",
+     "target": "p13:generate",
+     "cwd": "own/13",
+     "owner": "own/13",
+     "args": [
+      "./📜️script.ts",
+      "--id=13",
+      "out/x"
+     ]
+    },
+    {
+     "id": "b-gen",
+     "target": "p6:generate",
+     "cwd": "own/6",
+     "owner": "own/6",
+     "args": [
+      "./📜️script.ts",
+      "--id=6",
+      "out/x"
+     ]
+    },
+    {
+     "id": "é",
+     "target": "p16:generate",
+     "cwd": "own/16",
+     "owner": "own/16",
+     "args": [
+      "./📜️script.ts",
+      "--id=16",
+      "out/x"
+     ]
+    },
+    {
+     "id": "f",
+     "target": "p18:generate",
+     "cwd": "own/18",
+     "owner": "own/18",
+     "args": [
+      "./📜️script.ts",
+      "--id=18",
+      "out/x"
+     ]
+    },
+    {
+     "id": "styling-tokens",
+     "target": "p0:generate",
+     "cwd": "own/0",
+     "owner": "own/0",
+     "args": [
+      "./📜️script.ts",
+      "--id=0",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-1",
+     "target": "p24:generate",
+     "cwd": "own/24",
+     "owner": "own/24",
+     "args": [
+      "./📜️script.ts",
+      "--id=24",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-10",
+     "target": "p21:generate",
+     "cwd": "own/21",
+     "owner": "own/21",
+     "args": [
+      "./📜️script.ts",
+      "--id=21",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-9",
+     "target": "p22:generate",
+     "cwd": "own/22",
+     "owner": "own/22",
+     "args": [
+      "./📜️script.ts",
+      "--id=22",
+      "out/x"
+     ]
+    },
+    {
+     "id": "z",
+     "target": "p7:generate",
+     "cwd": "own/7",
+     "owner": "own/7",
+     "args": [
+      "./📜️script.ts",
+      "--id=7",
+      "out/x"
+     ]
+    }
+   ]
+  },
+  {
+   "manifest": "Cargo.toml",
+   "producers": [
+    {
+     "id": "10",
+     "target": "p19:generate",
+     "cwd": "own/19",
+     "owner": "own/19",
+     "args": [
+      "./📜️script.ts",
+      "--id=19",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A",
+     "target": "p12:generate",
+     "cwd": "own/12",
+     "owner": "own/12",
+     "args": [
+      "./📜️script.ts",
+      "--id=12",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a b",
+     "target": "p15:generate",
+     "cwd": "own/15",
+     "owner": "own/15",
+     "args": [
+      "./📜️script.ts",
+      "--id=15",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-1",
+     "target": "p3:generate",
+     "cwd": "own/3",
+     "owner": "own/3",
+     "args": [
+      "./📜️script.ts",
+      "--id=3",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-b",
+     "target": "p10:generate",
+     "cwd": "own/10",
+     "owner": "own/10",
+     "args": [
+      "./📜️script.ts",
+      "--id=10",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-gen",
+     "target": "p1:generate",
+     "cwd": "own/1",
+     "owner": "own/1",
+     "args": [
+      "./📜️script.ts",
+      "--id=1",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A-gen",
+     "target": "p4:generate",
+     "cwd": "own/4",
+     "owner": "own/4",
+     "args": [
+      "./📜️script.ts",
+      "--id=4",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a1",
+     "target": "p9:generate",
+     "cwd": "own/9",
+     "owner": "own/9",
+     "args": [
+      "./📜️script.ts",
+      "--id=9",
+      "out/x"
+     ]
+    },
+    {
+     "id": "aa",
+     "target": "p13:generate",
+     "cwd": "own/13",
+     "owner": "own/13",
+     "args": [
+      "./📜️script.ts",
+      "--id=13",
+      "out/x"
+     ]
+    },
+    {
+     "id": "b-gen",
+     "target": "p6:generate",
+     "cwd": "own/6",
+     "owner": "own/6",
+     "args": [
+      "./📜️script.ts",
+      "--id=6",
+      "out/x"
+     ]
+    },
+    {
+     "id": "é",
+     "target": "p16:generate",
+     "cwd": "own/16",
+     "owner": "own/16",
+     "args": [
+      "./📜️script.ts",
+      "--id=16",
+      "out/x"
+     ]
+    },
+    {
+     "id": "f",
+     "target": "p18:generate",
+     "cwd": "own/18",
+     "owner": "own/18",
+     "args": [
+      "./📜️script.ts",
+      "--id=18",
+      "out/x"
+     ]
+    },
+    {
+     "id": "styling-tokens",
+     "target": "p0:generate",
+     "cwd": "own/0",
+     "owner": "own/0",
+     "args": [
+      "./📜️script.ts",
+      "--id=0",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-1",
+     "target": "p24:generate",
+     "cwd": "own/24",
+     "owner": "own/24",
+     "args": [
+      "./📜️script.ts",
+      "--id=24",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-10",
+     "target": "p21:generate",
+     "cwd": "own/21",
+     "owner": "own/21",
+     "args": [
+      "./📜️script.ts",
+      "--id=21",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-9",
+     "target": "p22:generate",
+     "cwd": "own/22",
+     "owner": "own/22",
+     "args": [
+      "./📜️script.ts",
+      "--id=22",
+      "out/x"
+     ]
+    },
+    {
+     "id": "z",
+     "target": "p7:generate",
+     "cwd": "own/7",
+     "owner": "own/7",
+     "args": [
+      "./📜️script.ts",
+      "--id=7",
+      "out/x"
+     ]
+    }
+   ]
+  },
+  {
+   "manifest": "crates/lib/Cargo.toml",
+   "producers": [
+    {
+     "id": "10",
+     "target": "p19:generate",
+     "cwd": "own/19",
+     "owner": "own/19",
+     "args": [
+      "./📜️script.ts",
+      "--id=19",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A",
+     "target": "p12:generate",
+     "cwd": "own/12",
+     "owner": "own/12",
+     "args": [
+      "./📜️script.ts",
+      "--id=12",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a b",
+     "target": "p15:generate",
+     "cwd": "own/15",
+     "owner": "own/15",
+     "args": [
+      "./📜️script.ts",
+      "--id=15",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-1",
+     "target": "p3:generate",
+     "cwd": "own/3",
+     "owner": "own/3",
+     "args": [
+      "./📜️script.ts",
+      "--id=3",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-b",
+     "target": "p10:generate",
+     "cwd": "own/10",
+     "owner": "own/10",
+     "args": [
+      "./📜️script.ts",
+      "--id=10",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-gen",
+     "target": "p1:generate",
+     "cwd": "own/1",
+     "owner": "own/1",
+     "args": [
+      "./📜️script.ts",
+      "--id=1",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A-gen",
+     "target": "p4:generate",
+     "cwd": "own/4",
+     "owner": "own/4",
+     "args": [
+      "./📜️script.ts",
+      "--id=4",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a1",
+     "target": "p9:generate",
+     "cwd": "own/9",
+     "owner": "own/9",
+     "args": [
+      "./📜️script.ts",
+      "--id=9",
+      "out/x"
+     ]
+    },
+    {
+     "id": "aa",
+     "target": "p13:generate",
+     "cwd": "own/13",
+     "owner": "own/13",
+     "args": [
+      "./📜️script.ts",
+      "--id=13",
+      "out/x"
+     ]
+    },
+    {
+     "id": "b-gen",
+     "target": "p6:generate",
+     "cwd": "own/6",
+     "owner": "own/6",
+     "args": [
+      "./📜️script.ts",
+      "--id=6",
+      "out/x"
+     ]
+    },
+    {
+     "id": "é",
+     "target": "p16:generate",
+     "cwd": "own/16",
+     "owner": "own/16",
+     "args": [
+      "./📜️script.ts",
+      "--id=16",
+      "out/x"
+     ]
+    },
+    {
+     "id": "f",
+     "target": "p18:generate",
+     "cwd": "own/18",
+     "owner": "own/18",
+     "args": [
+      "./📜️script.ts",
+      "--id=18",
+      "out/x"
+     ]
+    },
+    {
+     "id": "styling-tokens",
+     "target": "p0:generate",
+     "cwd": "own/0",
+     "owner": "own/0",
+     "args": [
+      "./📜️script.ts",
+      "--id=0",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-1",
+     "target": "p24:generate",
+     "cwd": "own/24",
+     "owner": "own/24",
+     "args": [
+      "./📜️script.ts",
+      "--id=24",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-10",
+     "target": "p21:generate",
+     "cwd": "own/21",
+     "owner": "own/21",
+     "args": [
+      "./📜️script.ts",
+      "--id=21",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-9",
+     "target": "p22:generate",
+     "cwd": "own/22",
+     "owner": "own/22",
+     "args": [
+      "./📜️script.ts",
+      "--id=22",
+      "out/x"
+     ]
+    },
+    {
+     "id": "z",
+     "target": "p7:generate",
+     "cwd": "own/7",
+     "owner": "own/7",
+     "args": [
+      "./📜️script.ts",
+      "--id=7",
+      "out/x"
+     ]
+    }
+   ]
+  },
+  {
+   "manifest": "crates/excl/Cargo.toml",
+   "producers": [
+    {
+     "id": "10",
+     "target": "p19:generate",
+     "cwd": "own/19",
+     "owner": "own/19",
+     "args": [
+      "./📜️script.ts",
+      "--id=19",
+      "out/x"
+     ]
+    },
+    {
+     "id": "9",
+     "target": "p20:generate",
+     "cwd": "own/20",
+     "owner": "own/20",
+     "args": [
+      "./📜️script.ts",
+      "--id=20",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a",
+     "target": "p8:generate",
+     "cwd": "own/8",
+     "owner": "own/8",
+     "args": [
+      "./📜️script.ts",
+      "--id=8",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A",
+     "target": "p12:generate",
+     "cwd": "own/12",
+     "owner": "own/12",
+     "args": [
+      "./📜️script.ts",
+      "--id=12",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a b",
+     "target": "p15:generate",
+     "cwd": "own/15",
+     "owner": "own/15",
+     "args": [
+      "./📜️script.ts",
+      "--id=15",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a_gen",
+     "target": "p2:generate",
+     "cwd": "own/2",
+     "owner": "own/2",
+     "args": [
+      "./📜️script.ts",
+      "--id=2",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-1",
+     "target": "p3:generate",
+     "cwd": "own/3",
+     "owner": "own/3",
+     "args": [
+      "./📜️script.ts",
+      "--id=3",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-b",
+     "target": "p10:generate",
+     "cwd": "own/10",
+     "owner": "own/10",
+     "args": [
+      "./📜️script.ts",
+      "--id=10",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-gen",
+     "target": "p1:generate",
+     "cwd": "own/1",
+     "owner": "own/1",
+     "args": [
+      "./📜️script.ts",
+      "--id=1",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A-gen",
+     "target": "p4:generate",
+     "cwd": "own/4",
+     "owner": "own/4",
+     "args": [
+      "./📜️script.ts",
+      "--id=4",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a.b",
+     "target": "p14:generate",
+     "cwd": "own/14",
+     "owner": "own/14",
+     "args": [
+      "./📜️script.ts",
+      "--id=14",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a1",
+     "target": "p9:generate",
+     "cwd": "own/9",
+     "owner": "own/9",
+     "args": [
+      "./📜️script.ts",
+      "--id=9",
+      "out/x"
+     ]
+    },
+    {
+     "id": "aa",
+     "target": "p13:generate",
+     "cwd": "own/13",
+     "owner": "own/13",
+     "args": [
+      "./📜️script.ts",
+      "--id=13",
+      "out/x"
+     ]
+    },
+    {
+     "id": "ab",
+     "target": "p11:generate",
+     "cwd": "own/11",
+     "owner": "own/11",
+     "args": [
+      "./📜️script.ts",
+      "--id=11",
+      "out/x"
+     ]
+    },
+    {
+     "id": "b-gen",
+     "target": "p6:generate",
+     "cwd": "own/6",
+     "owner": "own/6",
+     "args": [
+      "./📜️script.ts",
+      "--id=6",
+      "out/x"
+     ]
+    },
+    {
+     "id": "B-gen",
+     "target": "p5:generate",
+     "cwd": "own/5",
+     "owner": "own/5",
+     "args": [
+      "./📜️script.ts",
+      "--id=5",
+      "out/x"
+     ]
+    },
+    {
+     "id": "e",
+     "target": "p17:generate",
+     "cwd": "own/17",
+     "owner": "own/17",
+     "args": [
+      "./📜️script.ts",
+      "--id=17",
+      "out/x"
+     ]
+    },
+    {
+     "id": "é",
+     "target": "p16:generate",
+     "cwd": "own/16",
+     "owner": "own/16",
+     "args": [
+      "./📜️script.ts",
+      "--id=16",
+      "out/x"
+     ]
+    },
+    {
+     "id": "f",
+     "target": "p18:generate",
+     "cwd": "own/18",
+     "owner": "own/18",
+     "args": [
+      "./📜️script.ts",
+      "--id=18",
+      "out/x"
+     ]
+    },
+    {
+     "id": "styling-tokens",
+     "target": "p0:generate",
+     "cwd": "own/0",
+     "owner": "own/0",
+     "args": [
+      "./📜️script.ts",
+      "--id=0",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x_1",
+     "target": "p23:generate",
+     "cwd": "own/23",
+     "owner": "own/23",
+     "args": [
+      "./📜️script.ts",
+      "--id=23",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-1",
+     "target": "p24:generate",
+     "cwd": "own/24",
+     "owner": "own/24",
+     "args": [
+      "./📜️script.ts",
+      "--id=24",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-10",
+     "target": "p21:generate",
+     "cwd": "own/21",
+     "owner": "own/21",
+     "args": [
+      "./📜️script.ts",
+      "--id=21",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-9",
+     "target": "p22:generate",
+     "cwd": "own/22",
+     "owner": "own/22",
+     "args": [
+      "./📜️script.ts",
+      "--id=22",
+      "out/x"
+     ]
+    },
+    {
+     "id": "z",
+     "target": "p7:generate",
+     "cwd": "own/7",
+     "owner": "own/7",
+     "args": [
+      "./📜️script.ts",
+      "--id=7",
+      "out/x"
+     ]
+    }
+   ]
+  },
+  {
+   "manifest": "vendor/v/Cargo.toml",
+   "producers": [
+    {
+     "id": "10",
+     "target": "p19:generate",
+     "cwd": "own/19",
+     "owner": "own/19",
+     "args": [
+      "./📜️script.ts",
+      "--id=19",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A",
+     "target": "p12:generate",
+     "cwd": "own/12",
+     "owner": "own/12",
+     "args": [
+      "./📜️script.ts",
+      "--id=12",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a b",
+     "target": "p15:generate",
+     "cwd": "own/15",
+     "owner": "own/15",
+     "args": [
+      "./📜️script.ts",
+      "--id=15",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-1",
+     "target": "p3:generate",
+     "cwd": "own/3",
+     "owner": "own/3",
+     "args": [
+      "./📜️script.ts",
+      "--id=3",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-b",
+     "target": "p10:generate",
+     "cwd": "own/10",
+     "owner": "own/10",
+     "args": [
+      "./📜️script.ts",
+      "--id=10",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-gen",
+     "target": "p1:generate",
+     "cwd": "own/1",
+     "owner": "own/1",
+     "args": [
+      "./📜️script.ts",
+      "--id=1",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A-gen",
+     "target": "p4:generate",
+     "cwd": "own/4",
+     "owner": "own/4",
+     "args": [
+      "./📜️script.ts",
+      "--id=4",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a1",
+     "target": "p9:generate",
+     "cwd": "own/9",
+     "owner": "own/9",
+     "args": [
+      "./📜️script.ts",
+      "--id=9",
+      "out/x"
+     ]
+    },
+    {
+     "id": "aa",
+     "target": "p13:generate",
+     "cwd": "own/13",
+     "owner": "own/13",
+     "args": [
+      "./📜️script.ts",
+      "--id=13",
+      "out/x"
+     ]
+    },
+    {
+     "id": "b-gen",
+     "target": "p6:generate",
+     "cwd": "own/6",
+     "owner": "own/6",
+     "args": [
+      "./📜️script.ts",
+      "--id=6",
+      "out/x"
+     ]
+    },
+    {
+     "id": "é",
+     "target": "p16:generate",
+     "cwd": "own/16",
+     "owner": "own/16",
+     "args": [
+      "./📜️script.ts",
+      "--id=16",
+      "out/x"
+     ]
+    },
+    {
+     "id": "f",
+     "target": "p18:generate",
+     "cwd": "own/18",
+     "owner": "own/18",
+     "args": [
+      "./📜️script.ts",
+      "--id=18",
+      "out/x"
+     ]
+    },
+    {
+     "id": "styling-tokens",
+     "target": "p0:generate",
+     "cwd": "own/0",
+     "owner": "own/0",
+     "args": [
+      "./📜️script.ts",
+      "--id=0",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-1",
+     "target": "p24:generate",
+     "cwd": "own/24",
+     "owner": "own/24",
+     "args": [
+      "./📜️script.ts",
+      "--id=24",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-10",
+     "target": "p21:generate",
+     "cwd": "own/21",
+     "owner": "own/21",
+     "args": [
+      "./📜️script.ts",
+      "--id=21",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-9",
+     "target": "p22:generate",
+     "cwd": "own/22",
+     "owner": "own/22",
+     "args": [
+      "./📜️script.ts",
+      "--id=22",
+      "out/x"
+     ]
+    },
+    {
+     "id": "z",
+     "target": "p7:generate",
+     "cwd": "own/7",
+     "owner": "own/7",
+     "args": [
+      "./📜️script.ts",
+      "--id=7",
+      "out/x"
+     ]
+    }
+   ]
+  },
+  {
+   "manifest": "outside/Cargo.toml",
+   "producers": [
+    {
+     "id": "10",
+     "target": "p19:generate",
+     "cwd": "own/19",
+     "owner": "own/19",
+     "args": [
+      "./📜️script.ts",
+      "--id=19",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A",
+     "target": "p12:generate",
+     "cwd": "own/12",
+     "owner": "own/12",
+     "args": [
+      "./📜️script.ts",
+      "--id=12",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a b",
+     "target": "p15:generate",
+     "cwd": "own/15",
+     "owner": "own/15",
+     "args": [
+      "./📜️script.ts",
+      "--id=15",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-1",
+     "target": "p3:generate",
+     "cwd": "own/3",
+     "owner": "own/3",
+     "args": [
+      "./📜️script.ts",
+      "--id=3",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-b",
+     "target": "p10:generate",
+     "cwd": "own/10",
+     "owner": "own/10",
+     "args": [
+      "./📜️script.ts",
+      "--id=10",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a-gen",
+     "target": "p1:generate",
+     "cwd": "own/1",
+     "owner": "own/1",
+     "args": [
+      "./📜️script.ts",
+      "--id=1",
+      "out/x"
+     ]
+    },
+    {
+     "id": "A-gen",
+     "target": "p4:generate",
+     "cwd": "own/4",
+     "owner": "own/4",
+     "args": [
+      "./📜️script.ts",
+      "--id=4",
+      "out/x"
+     ]
+    },
+    {
+     "id": "a1",
+     "target": "p9:generate",
+     "cwd": "own/9",
+     "owner": "own/9",
+     "args": [
+      "./📜️script.ts",
+      "--id=9",
+      "out/x"
+     ]
+    },
+    {
+     "id": "aa",
+     "target": "p13:generate",
+     "cwd": "own/13",
+     "owner": "own/13",
+     "args": [
+      "./📜️script.ts",
+      "--id=13",
+      "out/x"
+     ]
+    },
+    {
+     "id": "b-gen",
+     "target": "p6:generate",
+     "cwd": "own/6",
+     "owner": "own/6",
+     "args": [
+      "./📜️script.ts",
+      "--id=6",
+      "out/x"
+     ]
+    },
+    {
+     "id": "é",
+     "target": "p16:generate",
+     "cwd": "own/16",
+     "owner": "own/16",
+     "args": [
+      "./📜️script.ts",
+      "--id=16",
+      "out/x"
+     ]
+    },
+    {
+     "id": "f",
+     "target": "p18:generate",
+     "cwd": "own/18",
+     "owner": "own/18",
+     "args": [
+      "./📜️script.ts",
+      "--id=18",
+      "out/x"
+     ]
+    },
+    {
+     "id": "far",
+     "target": "p0:generate",
+     "cwd": "own/0",
+     "owner": "own/0",
+     "args": [
+      "./📜️script.ts",
+      "--id=0",
+      "out/x"
+     ]
+    },
+    {
+     "id": "styling-tokens",
+     "target": "p0:generate",
+     "cwd": "own/0",
+     "owner": "own/0",
+     "args": [
+      "./📜️script.ts",
+      "--id=0",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-1",
+     "target": "p24:generate",
+     "cwd": "own/24",
+     "owner": "own/24",
+     "args": [
+      "./📜️script.ts",
+      "--id=24",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-10",
+     "target": "p21:generate",
+     "cwd": "own/21",
+     "owner": "own/21",
+     "args": [
+      "./📜️script.ts",
+      "--id=21",
+      "out/x"
+     ]
+    },
+    {
+     "id": "x-9",
+     "target": "p22:generate",
+     "cwd": "own/22",
+     "owner": "own/22",
+     "args": [
+      "./📜️script.ts",
+      "--id=22",
+      "out/x"
+     ]
+    },
+    {
+     "id": "z",
+     "target": "p7:generate",
+     "cwd": "own/7",
+     "owner": "own/7",
+     "args": [
+      "./📜️script.ts",
+      "--id=7",
+      "out/x"
+     ]
+    }
+   ]
+  },
+  {
+   "manifest": "../elsewhere/Cargo.toml",
+   "producers": []
+  }
+ ],
+ "failures": [
+  {
+   "name": "a plain target is selected",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": null
+  },
+  {
+   "name": "another executor is refused",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"other\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "Generated source producer \"only\" needs a plain \"repo ./<script> <args>\" repo:script target: p0:generate"
+  },
+  {
+   "name": "a command that is not repo is refused",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"bun ./📜️script.ts\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "Generated source producer \"only\" needs a plain \"repo ./<script> <args>\" repo:script target: p0:generate"
+  },
+  {
+   "name": "a script that is not relative is refused",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo script.ts\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "Generated source producer \"only\" needs a plain \"repo ./<script> <args>\" repo:script target: p0:generate"
+  },
+  {
+   "name": "a script with another extension is refused",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./x.sh\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "Generated source producer \"only\" needs a plain \"repo ./<script> <args>\" repo:script target: p0:generate"
+  },
+  {
+   "name": "a shell metacharacter in an argument is refused",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts a;b\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "Generated source producer \"only\" needs a plain \"repo ./<script> <args>\" repo:script target: p0:generate"
+  },
+  {
+   "name": "a project of another name is refused",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"elsewhere\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "Generated source producer \"only\" needs a plain \"repo ./<script> <args>\" repo:script target: p0:generate"
+  },
+  {
+   "name": "a target without options.cwd is refused",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "Generated source producer \"only\" needs a plain \"repo ./<script> <args>\" repo:script target: p0:generate"
+  },
+  {
+   "name": "an owner path with a dot segment escapes",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/../own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "Generated source producer path escapes its declared owner"
+  },
+  {
+   "name": "an owner without a project file is not physical",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/missing\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "ENOENT: no such file or directory, lstat '<root>/own/missing'"
+  },
+  {
+   "name": "an owner path beyond 256 characters is refused",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": false,
+   "message": "ENOENT: no such file or directory, lstat '<root>/own/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'"
+  },
+  {
+   "name": "a symlinked project file is not physical",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"only\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "link": true,
+   "message": "Generated source producer requires a physical file: own/0/📋️project.json"
+  }
+ ],
+ "closures": [
+  {
+   "name": "members, path dependencies, workspace inheritance, target tables and dev dependencies",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"g\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "roots": [
+    "crates/app"
+   ],
+   "crates": [
+    "crates/app",
+    "crates/lib",
+    "crates/shared",
+    "vendor/built",
+    "vendor/v"
+   ],
+   "message": null
+  },
+  {
+   "name": "members, path dependencies, workspace inheritance, target tables and dev dependencies",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"g\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "roots": [
+    "crates/lib"
+   ],
+   "crates": [
+    "crates/app",
+    "crates/lib",
+    "crates/shared",
+    "vendor/built",
+    "vendor/v"
+   ],
+   "message": null
+  },
+  {
+   "name": "members, path dependencies, workspace inheritance, target tables and dev dependencies",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"g\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "roots": [
+    "."
+   ],
+   "crates": [
+    "crates/app",
+    "crates/lib",
+    "crates/shared",
+    "vendor/built",
+    "vendor/v"
+   ],
+   "message": null
+  },
+  {
+   "name": "members, path dependencies, workspace inheritance, target tables and dev dependencies",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"g\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "roots": [
+    "vendor/v"
+   ],
+   "crates": [
+    "crates/app",
+    "crates/lib",
+    "crates/shared",
+    "vendor/built",
+    "vendor/v"
+   ],
+   "message": null
+  },
+  {
+   "name": "members, path dependencies, workspace inheritance, target tables and dev dependencies",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/excl\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+    "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\nvendored = { path = \"../../vendor/v\" }\n[target.'cfg(unix)'.build-dependencies]\nbuilt = { path = \"../../vendor/built\" }\n",
+    "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/excl/Cargo.toml": "[package]\nname = \"excl\"\nversion = \"0.1.0\"\n",
+    "vendor/v/Cargo.toml": "[package]\nname = \"v\"\nversion = \"0.1.0\"\n",
+    "vendor/built/Cargo.toml": "[package]\nname = \"built\"\nversion = \"0.1.0\"\n",
+    "outside/Cargo.toml": "[package]\nname = \"outside\"\nversion = \"0.1.0\"\n",
+    "own/0/📋️project.json": "{\"name\":\"p0\",\"targets\":{\"generate\":{\"executor\":\"repo:script\",\"options\":{\"cwd\":\"own/0\",\"command\":\"repo ./📜️script.ts --id=0 out/x\"}}}}",
+    "own/0/📜️script.ts": "",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\":{\"g\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"foreign\":{\"ownership\":\"foreign\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"crates/lib\"]},\"far\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\",\"nativeConsumers\":[\"outside\"]},\"no-consumers\":{\"ownership\":\"owned\",\"ownerPath\":\"own/0\",\"target\":\"p0:generate\"}}}"
+   },
+   "roots": [
+    "crates/app",
+    "outside"
+   ],
+   "crates": [
+    "crates/app",
+    "crates/lib",
+    "crates/shared",
+    "outside",
+    "vendor/built",
+    "vendor/v"
+   ],
+   "message": null
+  },
+  {
+   "name": "a package pointing at its workspace, nested globs and an excluded member",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"group/*/crate\", \"solo\", \"missing-member\"]\nexclude = [\"group/b/crate\"]\n",
+    "group/a/crate/Cargo.toml": "[package]\nname = \"ga\"\nversion = \"0.1.0\"\nworkspace = \"../../..\"\n[dependencies]\nlocal = { path = \"../../../loose\" }\n",
+    "group/b/crate/Cargo.toml": "[package]\nname = \"gb\"\nversion = \"0.1.0\"\n",
+    "group/c/crate/Cargo.toml": "[package]\nname = \"gc\"\nversion = \"0.1.0\"\n",
+    "solo/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"0.1.0\"\n[workspace]\n",
+    "loose/Cargo.toml": "[package]\nname = \"loose\"\nversion = \"0.1.0\"\n[dev-dependencies]\nonly-dev = { path = \"../devonly\" }\n",
+    "devonly/Cargo.toml": "[package]\nname = \"devonly\"\nversion = \"0.1.0\"\n",
+    "virtual/Cargo.toml": "[workspace]\nmembers = []\n"
+   },
+   "roots": [
+    "group/a/crate"
+   ],
+   "crates": [
+    "devonly",
+    "group/a/crate",
+    "group/c/crate",
+    "loose",
+    "solo"
+   ],
+   "message": null
+  },
+  {
+   "name": "a package pointing at its workspace, nested globs and an excluded member",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"group/*/crate\", \"solo\", \"missing-member\"]\nexclude = [\"group/b/crate\"]\n",
+    "group/a/crate/Cargo.toml": "[package]\nname = \"ga\"\nversion = \"0.1.0\"\nworkspace = \"../../..\"\n[dependencies]\nlocal = { path = \"../../../loose\" }\n",
+    "group/b/crate/Cargo.toml": "[package]\nname = \"gb\"\nversion = \"0.1.0\"\n",
+    "group/c/crate/Cargo.toml": "[package]\nname = \"gc\"\nversion = \"0.1.0\"\n",
+    "solo/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"0.1.0\"\n[workspace]\n",
+    "loose/Cargo.toml": "[package]\nname = \"loose\"\nversion = \"0.1.0\"\n[dev-dependencies]\nonly-dev = { path = \"../devonly\" }\n",
+    "devonly/Cargo.toml": "[package]\nname = \"devonly\"\nversion = \"0.1.0\"\n",
+    "virtual/Cargo.toml": "[workspace]\nmembers = []\n"
+   },
+   "roots": [
+    "solo"
+   ],
+   "crates": [
+    "solo"
+   ],
+   "message": null
+  },
+  {
+   "name": "a package pointing at its workspace, nested globs and an excluded member",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"group/*/crate\", \"solo\", \"missing-member\"]\nexclude = [\"group/b/crate\"]\n",
+    "group/a/crate/Cargo.toml": "[package]\nname = \"ga\"\nversion = \"0.1.0\"\nworkspace = \"../../..\"\n[dependencies]\nlocal = { path = \"../../../loose\" }\n",
+    "group/b/crate/Cargo.toml": "[package]\nname = \"gb\"\nversion = \"0.1.0\"\n",
+    "group/c/crate/Cargo.toml": "[package]\nname = \"gc\"\nversion = \"0.1.0\"\n",
+    "solo/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"0.1.0\"\n[workspace]\n",
+    "loose/Cargo.toml": "[package]\nname = \"loose\"\nversion = \"0.1.0\"\n[dev-dependencies]\nonly-dev = { path = \"../devonly\" }\n",
+    "devonly/Cargo.toml": "[package]\nname = \"devonly\"\nversion = \"0.1.0\"\n",
+    "virtual/Cargo.toml": "[workspace]\nmembers = []\n"
+   },
+   "roots": [
+    "virtual"
+   ],
+   "crates": [],
+   "message": null
+  },
+  {
+   "name": "a package pointing at its workspace, nested globs and an excluded member",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"group/*/crate\", \"solo\", \"missing-member\"]\nexclude = [\"group/b/crate\"]\n",
+    "group/a/crate/Cargo.toml": "[package]\nname = \"ga\"\nversion = \"0.1.0\"\nworkspace = \"../../..\"\n[dependencies]\nlocal = { path = \"../../../loose\" }\n",
+    "group/b/crate/Cargo.toml": "[package]\nname = \"gb\"\nversion = \"0.1.0\"\n",
+    "group/c/crate/Cargo.toml": "[package]\nname = \"gc\"\nversion = \"0.1.0\"\n",
+    "solo/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"0.1.0\"\n[workspace]\n",
+    "loose/Cargo.toml": "[package]\nname = \"loose\"\nversion = \"0.1.0\"\n[dev-dependencies]\nonly-dev = { path = \"../devonly\" }\n",
+    "devonly/Cargo.toml": "[package]\nname = \"devonly\"\nversion = \"0.1.0\"\n",
+    "virtual/Cargo.toml": "[workspace]\nmembers = []\n"
+   },
+   "roots": [
+    "loose"
+   ],
+   "crates": [
+    "devonly",
+    "group/a/crate",
+    "group/c/crate",
+    "loose",
+    "solo"
+   ],
+   "message": null
+  },
+  {
+   "name": "a package pointing at its workspace, nested globs and an excluded member",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"group/*/crate\", \"solo\", \"missing-member\"]\nexclude = [\"group/b/crate\"]\n",
+    "group/a/crate/Cargo.toml": "[package]\nname = \"ga\"\nversion = \"0.1.0\"\nworkspace = \"../../..\"\n[dependencies]\nlocal = { path = \"../../../loose\" }\n",
+    "group/b/crate/Cargo.toml": "[package]\nname = \"gb\"\nversion = \"0.1.0\"\n",
+    "group/c/crate/Cargo.toml": "[package]\nname = \"gc\"\nversion = \"0.1.0\"\n",
+    "solo/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"0.1.0\"\n[workspace]\n",
+    "loose/Cargo.toml": "[package]\nname = \"loose\"\nversion = \"0.1.0\"\n[dev-dependencies]\nonly-dev = { path = \"../devonly\" }\n",
+    "devonly/Cargo.toml": "[package]\nname = \"devonly\"\nversion = \"0.1.0\"\n",
+    "virtual/Cargo.toml": "[workspace]\nmembers = []\n"
+   },
+   "roots": [
+    "."
+   ],
+   "crates": [
+    "devonly",
+    "group/a/crate",
+    "group/c/crate",
+    "loose",
+    "solo"
+   ],
+   "message": null
+  },
+  {
+   "name": "a path dependency that leaves the repository",
+   "files": {
+    "app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nx = { path = \"../../out\" }\n"
+   },
+   "roots": [
+    "app"
+   ],
+   "crates": null,
+   "message": "A Cargo path dependency leaves the repository: <parent>/out | Eine Cargo-Pfadabhängigkeit verlässt das Repository: <parent>/out"
+  },
+  {
+   "name": "a path dependency without a manifest",
+   "files": {
+    "app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nx = { path = \"../nowhere\" }\n"
+   },
+   "roots": [
+    "app"
+   ],
+   "crates": null,
+   "message": "A Cargo path dependency has no manifest: <root>/nowhere/Cargo.toml | Eine Cargo-Pfadabhängigkeit hat kein Manifest: <root>/nowhere/Cargo.toml"
+  },
+  {
+   "name": "a manifest without package or workspace",
+   "files": {
+    "app/Cargo.toml": "[dependencies]\n"
+   },
+   "roots": [
+    "app"
+   ],
+   "crates": null,
+   "message": "A Cargo path dependency has no manifest: <root>/app/Cargo.toml | Eine Cargo-Pfadabhängigkeit hat kein Manifest: <root>/app/Cargo.toml"
+  }
+ ],
+ "localeOrder": {
+  "unsorted": [
+   "2",
+   "11",
+   "1",
+   "_a",
+   "-a",
+   "a-",
+   "FOO",
+   "foo",
+   "Foo",
+   "foo bar",
+   "foo_bar",
+   "foo-bar",
+   "x-1",
+   "x_1",
+   "x-9",
+   "x-10",
+   "9",
+   "10",
+   "f",
+   "e",
+   "é",
+   "a b",
+   "a.b",
+   "aa",
+   "A",
+   "ab",
+   "a-b",
+   "a1",
+   "a",
+   "z",
+   "b-gen",
+   "B-gen",
+   "A-gen",
+   "a-1",
+   "a_gen",
+   "a-gen",
+   "styling-tokens"
+  ],
+  "sorted": [
+   "_a",
+   "-a",
+   "1",
+   "10",
+   "11",
+   "2",
+   "9",
+   "a",
+   "A",
+   "a b",
+   "a_gen",
+   "a-",
+   "a-1",
+   "a-b",
+   "a-gen",
+   "A-gen",
+   "a.b",
+   "a1",
+   "aa",
+   "ab",
+   "b-gen",
+   "B-gen",
+   "e",
+   "é",
+   "f",
+   "foo",
+   "Foo",
+   "FOO",
+   "foo bar",
+   "foo_bar",
+   "foo-bar",
+   "styling-tokens",
+   "x_1",
+   "x-1",
+   "x-10",
+   "x-9",
+   "z"
+  ]
+ }
+}

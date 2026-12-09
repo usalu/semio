@@ -5,34 +5,55 @@
       "status": 101,
       "stderr": "error: failed to get `semio-plugin-composition-publication` as a dependency\n\nCaused by:\n  failed to load source for dependency `semio-plugin-composition-publication`\n\nCaused by:\n  failed to parse manifest at /original/漢/Cargo.toml\n\nCaused by:\n  package workspace root is missing\n",
       "stdout": "original resolver output\n",
-      "repeat": 1
+      "repeat": 1,
+      "signal": null
     },
     {
       "name": "bounded-lines",
       "status": 101,
       "stderr": "Caused by: original manifest dependency\n",
       "stdout": "",
-      "repeat": 80
+      "repeat": 80,
+      "signal": null
     },
     {
       "name": "bounded-characters",
       "status": null,
       "stderr": "漢",
       "stdout": "original resolver output",
-      "repeat": 9000
+      "repeat": 9000,
+      "signal": null
     },
     {
       "name": "unicode-path-boundary",
       "status": 101,
       "stderr": "漢🌱️/original/",
       "stdout": "📦️",
-      "repeat": 9000
+      "repeat": 9000,
+      "signal": null
     },
     {
       "name": "unicode-summary-boundary",
       "status": 101,
       "stderr": "error: 🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱\nCaused by: original manifest\n",
       "stdout": "",
+      "repeat": 1,
+      "signal": null
+    },
+    {
+      "name": "signal-killed",
+      "status": null,
+      "signal": "SIGKILL",
+      "stderr": "",
+      "stdout": "",
+      "repeat": 1
+    },
+    {
+      "name": "signal-terminated",
+      "status": null,
+      "signal": "SIGTERM",
+      "stderr": "error: interrupted\n",
+      "stdout": "partial output\n",
       "repeat": 1
     }
   ]

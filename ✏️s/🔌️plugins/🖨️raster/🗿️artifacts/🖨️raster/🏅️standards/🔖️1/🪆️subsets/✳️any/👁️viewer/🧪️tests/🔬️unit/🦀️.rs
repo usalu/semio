@@ -48,3 +48,8 @@ fn action_bridge_accepts_routing_metadata_and_rejects_other_fields() {
     let mut args = Some(DslValue::Object(vec![("zoom".into(), 2.0f64.to_value()), ("unexpected".into(), DslValue::Bool(true))]));
     assert!(RasterViewer::command_from_action("setCameraZoom", &mut args, &mut None).is_err());
 }
+
+#[test]
+fn viewer_registration_accepts_every_navigation_cancellation_proof() {
+    let _ = semio_plugin::app::viewer_registration::<RasterViewer>(create_raster_viewer());
+}

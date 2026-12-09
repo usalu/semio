@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-examples"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native examples command: lists and verifies plugin example units"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-examples"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-command-context = { path = "../../../🧰️context/📦️packages/🦀️rust" }
+semio-framework-repo-discovery = { path = "../../../../🔍️discovery/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

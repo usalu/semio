@@ -54,5 +54,113 @@
     "total": 32768,
     "available": 32256,
     "adjustReserve": false
+  },
+  {
+    "priority": "batch",
+    "operation": "command",
+    "heldOperation": "command",
+    "heldAge": 1000,
+    "now": 1000000,
+    "total": 32768,
+    "available": 32256,
+    "adjustReserve": false,
+    "name": "a quiet grant does not block a request that fits beside it",
+    "held": 1024,
+    "wanted": 1024,
+    "result": "admit",
+    "heldExtra": {
+      "quiet": true
+    }
+  },
+  {
+    "priority": "batch",
+    "operation": "command",
+    "heldOperation": "command",
+    "heldAge": 1000,
+    "now": 1000000,
+    "total": 32768,
+    "available": 32256,
+    "adjustReserve": false,
+    "name": "a lent grant does not block a request that fits beside it",
+    "held": 1024,
+    "wanted": 1024,
+    "result": "admit",
+    "heldExtra": {
+      "lentSinceMs": 999000
+    }
+  },
+  {
+    "priority": "batch",
+    "operation": "command",
+    "heldOperation": "command",
+    "heldAge": 700000,
+    "now": 1000000,
+    "total": 32768,
+    "available": 32256,
+    "adjustReserve": false,
+    "name": "a quiet grant defers a request that only fits by reclaiming a loan",
+    "held": 19968,
+    "wanted": 768,
+    "result": "loan",
+    "heldExtra": {
+      "quiet": true
+    },
+    "loanOnly": true
+  },
+  {
+    "name": "a new request that fits is admitted while an upgrade that cannot fit waits",
+    "priority": "batch",
+    "operation": "command",
+    "heldOperation": "run",
+    "held": 512,
+    "heldAge": 900000,
+    "wanted": 256,
+    "result": "admit",
+    "now": 1000000,
+    "total": 16384,
+    "available": 4800,
+    "heldExtra": {
+      "quiet": true
+    },
+    "waitersExtra": [
+      {
+        "request": {
+          "id": "running-1234",
+          "operation": "run",
+          "label": "upgrade",
+          "cpuPerJob": 1,
+          "fixedMegabytes": 2048,
+          "perJobMegabytes": 877,
+          "minimumJobs": 1,
+          "preferredJobs": 8,
+          "minimumMegabytes": 2304,
+          "priority": "batch",
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 300000,
+          "rampSlot": false
+        },
+        "pid": 321,
+        "startMs": 1000,
+        "arrivedAtMs": 1000,
+        "upgrade": true,
+        "weight": 1
+      }
+    ],
+    "grantsExtra": [
+      {
+        "revision": 1,
+        "id": "other-1",
+        "operation": "command",
+        "jobs": 1,
+        "cpu": 1,
+        "reservedMegabytes": 1024,
+        "priority": "batch",
+        "observedMegabytes": 1024,
+        "admittedAtMs": 99000,
+        "pid": 322,
+        "startMs": 1000,
+        "bootAtMs": 100000
+      }
+    ]
   }
 ]

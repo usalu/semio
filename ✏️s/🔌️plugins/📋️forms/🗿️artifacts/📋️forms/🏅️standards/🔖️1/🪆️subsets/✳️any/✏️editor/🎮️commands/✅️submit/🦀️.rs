@@ -27,7 +27,9 @@ pub fn handle_window(
     if config.submitted_response_id.as_ref().is_some_and(|id| spec.responses.iter().any(|response| &response.id == id)) { return Ok((Emit::default(), config.clone())); }
     if spec.definition.steps.is_empty() { return Err(Fault::from("forms-submit-empty-form")); }
     let values = crate::editor::forms::modes::blueprint::windows::try_wizard::effective_try_values(spec, transient).iter().map(|(key, value)| (key.to_owned(), crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl(value))).collect();
-    let response = match crate::schema::response::prepare_response(&spec.definition, &values, crate::schema::create_form_id("response"), dsl::os_identity::unix_millis(), definition_version) {
+    let prepared = crate::schema::response::prepare_response(&spec.definition, &values, crate::schema::create_form_id("response"), dsl::os_identity::unix_millis(), definition_version);
+    values.retire_cold();
+    let response = match prepared {
         Ok(response) => response,
         Err(errors) => {
             let current_step_index = spec.definition.steps.iter().position(|step| step.blocks.iter().any(|question| errors.iter().any(|error| error.question_id == question.id))).unwrap_or(0) as u32;

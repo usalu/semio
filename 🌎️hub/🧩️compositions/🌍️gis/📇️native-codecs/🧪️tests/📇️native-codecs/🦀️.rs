@@ -71,13 +71,9 @@ async fn gis_native_receipts_bind_literal_two_codec_closure_without_identity_or_
             "fields": record.fields.iter().map(|field| serde_json::json!({ "id": field.id, "key": field.key, "optional": field.optional })).collect::<Vec<_>>(),
         });
         assert_eq!(observed_record, expected["packRecord"]);
-        let reference = codec.reference().expect("linked GIS reference codec");
-        let declared = declared.reference().expect("declared GIS reference codec");
-        assert!(std::ptr::fn_addr_eq(reference.compile_dsl, declared.compile_dsl));
-        assert!(std::ptr::fn_addr_eq(reference.print_mirror, declared.print_mirror));
-        assert!(std::ptr::fn_addr_eq(reference.edit_text_from_envelope, declared.edit_text_from_envelope));
-        assert!(std::ptr::fn_addr_eq(reference.apply_ops_binary, declared.apply_ops_binary));
-        assert!(std::ptr::fn_addr_eq(reference.replay_envelopes, declared.replay_envelopes));
+        assert!(codec.reference().is_some(), "linked GIS reference codec");
+        assert!(declared.reference().is_some(), "declared GIS reference codec");
+        assert_eq!(codec.native_identity, declared.native_identity, "codec identity is the explicit native identity, never a function address");
         let dialect: semio_framework::ArtifactDialect = match identity.schema {
             "gis.map" => semio_s_artifact_gis_gismap::GISMAP_DIALECT.into(),
             "gis.terrain" => semio_s_artifact_gis_gisterrain::GISTERRAIN_DIALECT.into(),

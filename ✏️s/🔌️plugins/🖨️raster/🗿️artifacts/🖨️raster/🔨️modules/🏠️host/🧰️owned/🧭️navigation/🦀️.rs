@@ -1,5 +1,10 @@
 //! 🧭️ Shared Raster camera state and mutation codec.
 
+#![allow(clippy::result_large_err)]
+#![allow(unexpected_cfgs)]
+extern crate semio_os_kernel as protocol;
+extern crate semio_os_kernel as store;
+
 use semio_framework_value_derive::{FromValue, ToValue};
 
 #[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
@@ -243,7 +248,7 @@ impl store::os_store::codec_registry::native_snapshot::OriginalArtifactPackRecei
     type Receiving = store::os_store::codec_registry::native_snapshot::OriginalSnapshotRecordReceiving<Self>;
 
     fn original_pack_birth_demand() -> semio_framework_value::RetirementDemand {
-        semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Self::Receiving>(), depth: 1, ..Default::default() }
+        semio_framework_value::RetirementDemand { copy_bytes: size_of::<Self::Receiving>(), depth: 1, ..Default::default() }
     }
 
     fn admit_original_pack(source: &[u8], limits: protocol::PackLimits, native: &semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<(Self::Receiving, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
@@ -276,8 +281,8 @@ impl semio_plugin::WindowConfigOwner for $owner {
     const WINDOW_KIND_ID: &'static str = $kind;
     const SCHEMA: &'static str = "raster.composite-window.config";
     const MAXIMUM_PUBLICATION_BYTES: usize = 4_096;
-    type State = $crate::navigation::RasterCompositeWindowConfig;
-    type Mutation = $crate::navigation::RasterCompositeWindowConfigMutation;
+    type State = $crate::RasterCompositeWindowConfig;
+    type Mutation = $crate::RasterCompositeWindowConfigMutation;
 
     fn native_pair_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         Ok(semio_plugin::window_config_native_pair_demands::<Self::State>())
@@ -291,7 +296,7 @@ impl semio_plugin::WindowConfigOwner for $owner {
         store::os_store::ArtifactOperationWire::canonical().with_original_pack_value_receiving()
     }
 
-    type Edit = semio_plugin::WindowConfigApplyEdit<$crate::navigation::RasterCompositeWindowConfig, $crate::navigation::RasterCompositeWindowConfigMutation>;
+    type Edit = semio_plugin::WindowConfigApplyEdit<$crate::RasterCompositeWindowConfig, $crate::RasterCompositeWindowConfigMutation>;
     const MAXIMUM_PREPARATION_DEPTH: usize = 64;
     fn build_retained_edit() -> std::sync::Arc<Self::Edit> { std::sync::Arc::new(semio_plugin::WindowConfigApplyEdit::new()) }
     fn preparation_source_birth() -> semio_framework_value::retained_clone::RetainedCloneBirthDemand { semio_plugin::bounded_window_config_preparation_source_birth::<Self>() }

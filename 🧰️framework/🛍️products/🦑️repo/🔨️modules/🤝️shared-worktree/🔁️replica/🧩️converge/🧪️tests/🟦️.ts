@@ -183,7 +183,7 @@ test("every self-check report of the fixture is accepted or refused as the oracl
 });
 
 test("the incident: the real self-check of this code is accepted by the daemon check that runs it in a fresh process",async()=>{
- const result=await runSelfCheckV1({command:process.execPath,args:[join(import.meta.dirname,"..","..","📜️script.ts"),"self-check","--lang","en"],cwd:tmpdir(),timeoutMs:170_000});
+ const result=await runSelfCheckV1({command:process.execPath,args:[join(import.meta.dirname,"..","..","📜️script.ts"),"self-check","--language","en"],cwd:tmpdir(),timeoutMs:170_000});
  expect(result.reason).toBe("");
  expect(result.ok).toBe(true);
  expect(result.digest).toMatch(/^[0-9a-f]{64}$/u);

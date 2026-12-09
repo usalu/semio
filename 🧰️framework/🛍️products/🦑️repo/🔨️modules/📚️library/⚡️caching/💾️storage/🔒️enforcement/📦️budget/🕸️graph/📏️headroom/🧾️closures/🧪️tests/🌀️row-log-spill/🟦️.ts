@@ -7,6 +7,8 @@ import {fileURLToPath} from "node:url";
 import ts from "typescript";
 import {physicalSourceOriginV1} from "../../../../../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import {rowLogFileNameV1} from "../../../../../../../../../🏗️build/🕸️graph/🕰️generations/🗃️row-log/🟨️.mjs";
+import {refuseCachingV1} from "../../../../../../../../📖️texts/🟦️.ts";
+Object.assign(globalThis,{refuseCachingV1});
 
 const origin=physicalSourceOriginV1(import.meta.url,(import.meta as ImportMeta&{semioPhysicalSourceURL?:string}).semioPhysicalSourceURL);
 const source=(url:string)=>readFileSync(new URL(url,origin),"utf8");
@@ -18,12 +20,12 @@ const hash="8d8f21d7".repeat(8),log=rowLogFileNameV1(38258,1763470000000,0);
 test("the exact refusal: a row log named by the writer is no closure role, and it is a spill in every writer directory",()=>{
  expect(log).toMatch(/^rl-38258-[0-9a-z]+-0\.rows$/u);
  const names=["inference/selections/"+hash+"/rl/"+log,"inference/contexts/"+hash+"/rl/"+log,"inference/rl/"+log];
- for(const name of names){expect(()=>load.role(name),name).toThrow("Unknown closure reference publication: "+name);expect(load.spill(name),name).toBe(true);}
+ for(const name of names){expect(()=>load.role(name),name).toThrow("unknown-closure-reference-publication");expect(load.spill(name),name).toBe(true);}
 });
 
 test("the source analysis store of a dataset is a spill: sa/<shard>/<key>.json.br and its temporary file, never a role",()=>{
  const key="ff4a87193ae14f73cf3b54317132c20202427db0528e51cdd1425cd385d9ae6f";
- for(const parent of["selections","contexts"])for(const name of["inference/"+parent+"/"+hash+"/sa/ff/"+key+".json.br","inference/"+parent+"/"+hash+"/sa/ff/"+key+".json.br.4242.tmp"]){expect(()=>load.role(name),name).toThrow("Unknown closure reference publication: "+name);expect(load.spill(name),name).toBe(true);}
+ for(const parent of["selections","contexts"])for(const name of["inference/"+parent+"/"+hash+"/sa/ff/"+key+".json.br","inference/"+parent+"/"+hash+"/sa/ff/"+key+".json.br.4242.tmp"]){expect(()=>load.role(name),name).toThrow("unknown-closure-reference-publication");expect(load.spill(name),name).toBe(true);}
  for(const near of["inference/selections/"+hash+"/sa/f/"+key+".json.br","inference/selections/"+hash+"/sa/ff/"+key.slice(1)+".json.br","inference/selections/"+hash+"/sa/ff/"+key+".json","inference/selections/"+hash+"/sa/ff/sub/"+key+".json.br","inference/selections/"+hash+"/sa/ff/"+key+".json.br.tmp","sa/ff/"+key+".json.br","generations/sa/ff/"+key+".json.br"])expect(load.spill(near),near).toBe(false);
 });
 
@@ -38,7 +40,7 @@ test("every file name the writers of the store can produce is exactly one of a c
  for(const serial of[0,1,4096])for(const pid of[1,38258,4194304])expect(load.spill("inference/selections/"+hash+"/rl/"+rowLogFileNameV1(pid,Date.now(),serial))).toBe(true);
  const token="952099430c7a7f41bd3d7102",tmp=".0123456789abcdef.tmp";
  for(const name of["generations/s/"+token+".json","generations/s/"+token+".progress.json","generations/s/"+token+".ask.json","generations/s/"+token+".json"+tmp,"generations/s/"+token+".progress.json"+tmp,"generations/s/"+token+".ask.json"+tmp,"generations/j/"+hash+".json","generations/j/"+hash+".0.rows","generations/j/"+hash+".json"+tmp,"generations/withheld-revalidation.json","generations/withheld-revalidation.json"+tmp,"generations/current.json"+tmp]){
-  expect(()=>load.role(name),name).toThrow("Unknown closure reference publication: "+name);
+  expect(()=>load.role(name),name).toThrow("unknown-closure-reference-publication");
   expect(load.spill(name),name).toBe(true);
  }
  for(const near of["generations/s/short.json","generations/s/"+token+".other.json","generations/s/sub/"+token+".json","generations/j/"+token+".json","generations/current.json"])expect(load.spill(near),near).toBe(false);

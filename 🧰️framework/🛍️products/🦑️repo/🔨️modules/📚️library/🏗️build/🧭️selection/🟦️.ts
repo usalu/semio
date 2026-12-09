@@ -168,6 +168,19 @@ export function watchBuildTargetV1(root:string,graph:BuildGraphV1,target:string,
  return watchBuildInvocationV1(root,graph,["watch","--all","--include-global-files","--","repo","run",target,"--output=stream"],invocation,phase,{initial:true,child});
 }
 
+/** 📡️ Whether a watched source path belongs to the selection: it lies beneath a selected project root, or global files are included and it lies beneath no project root.
+ * @see ./🧪️tests/🔣️.json */
+export function watchEventSelectedV1(input:Readonly<{selectedRoots:ReadonlySet<string>;projectRoots:ReadonlySet<string>;includeGlobal:boolean}>,path:string):boolean{
+  if(input.selectedRoots.has("."))return true;
+  let projectFile=false;
+  for(let slash=path.indexOf("/");slash>=0;slash=path.indexOf("/",slash+1)){
+    const parent=path.slice(0,slash);
+    if(input.selectedRoots.has(parent))return true;
+    projectFile||=input.projectRoots.has(parent);
+  }
+  return input.includeGlobal&&!projectFile;
+}
+
 /** 👁️ Watches source events beneath the exact active issued phase through descendant drainage. */
 export async function watchBuildInvocationV1(root:string,graph:BuildGraphV1,args:readonly string[],invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:{initial?:boolean;readonly child:BuildWatchChildPortV1;readonly openWatch?:(options:Parameters<typeof openWatchSetV1>[0])=>{close:()=>void|Promise<void>}|Promise<{close:()=>void|Promise<void>}>}):Promise<void> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);
@@ -180,16 +193,7 @@ export async function watchBuildInvocationV1(root:string,graph:BuildGraphV1,args
   const names=selectBuildProjectsV1(graph,buildOptionsV1(args,["projects","p"]).flatMap(value=>value.split(",").filter(Boolean)),buildOptionsV1(args,["exclude"]).flatMap(value=>value.split(",").filter(Boolean))),changed=new Set<string>();
   const selectedRoots=new Set(names.map(name=>graph.projects[name]!.root));
   const projectRoots=includeGlobal?new Set(Object.values(graph.projects).map(project=>project.root).filter(root=>root!==".")):new Set<string>();
-  const selectedByRoot=(path:string)=>{
-    if(selectedRoots.has("."))return true;
-    let projectFile=false;
-    for(let slash=path.indexOf("/");slash>=0;slash=path.indexOf("/",slash+1)){
-      const parent=path.slice(0,slash);
-      if(selectedRoots.has(parent))return true;
-      projectFile||=projectRoots.has(parent);
-    }
-    return includeGlobal&&!projectFile;
-  };
+  const selectedByRoot=(path:string)=>watchEventSelectedV1({selectedRoots,projectRoots,includeGlobal},path);
   let pending:ReturnType<typeof setTimeout>|undefined,deadline:ReturnType<typeof setTimeout>|undefined,running=Promise.resolve(),busy=false,stopped=false,failure:{error:unknown}|undefined,finish:(()=>void)|undefined;
   const stop=()=>{stopped=true;finish?.();},error=(error:unknown)=>{failure??={error};controller.abort(error);stop();},armDeadline=()=>{const remaining=check();if(remaining!==null)deadline=setTimeout(()=>{try{armDeadline();}catch(fault){error(fault);}},Math.max(1,Math.ceil(remaining)));},progress=async()=>{check();await advanceScriptInvocation(invocation,"build:watch","running");check();};
   const flush=()=>{if(stopped||busy||!changed.size)return;const files=[...changed];changed.clear();busy=true;running=Promise.resolve().then(async()=>{if(stopped)return;check();const changes={files,projects:names};

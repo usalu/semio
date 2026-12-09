@@ -14,6 +14,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {runtimeCollectGarbageV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import {createOwnerScopeV1} from "./🎯️owner-scope/🟨️.mjs";
 import {footprintGateV1,footprintPulseV1} from "./🦶️footprint/🟨️.mjs";
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 🧊️ Freezes a declaration recursively. */
 const freeze=value=>{if(value!==null&&typeof value==="object"){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
@@ -110,7 +111,7 @@ export function graphServiceHeapBytesV1(policy=P){return policy.serviceHeapMegab
 /** 📏️ Charges the managed bytes, never the resident pages: with a small collector target the pages hold freed memory the allocator has not returned yet, which no admission can release; the host free-memory floor still guards the machine. The managed bytes are the runtime's own `heapSize` where its heap already contains its external memory (JavaScriptCore: `heapSize` includes `extraMemorySize`, so `heapUsed + external` counted native strings and buffers twice and `heapUsed` can lag a native allocation), else the heap in use plus the external buffers.
  * @see ./🧬️schema/🔣️.json */
 export function graphMemoryPressureBytesV1(counters){
- if(![counters.rss,counters.heapUsed,counters.external].every(value=>Number.isSafeInteger(value)&&value>=0)||(counters.heapSize!==undefined&&!(Number.isSafeInteger(counters.heapSize)&&counters.heapSize>=0)))throw Error("Actual graph parent memory counters required");
+ if(![counters.rss,counters.heapUsed,counters.external].every(value=>Number.isSafeInteger(value)&&value>=0)||(counters.heapSize!==undefined&&!(Number.isSafeInteger(counters.heapSize)&&counters.heapSize>=0)))throw refuseBuildV1("invalid","memory.actual-graph-parent-memory-counters-required");
  return counters.heapSize??counters.heapUsed+counters.external;
 }
 /** 🧮️ The heap size of JavaScriptCore in constant time (`bun:jsc` `heapSize`, never `heapStats`, which walks the heap in about 150 ms); `undefined` on a runtime without it. */
@@ -165,8 +166,8 @@ export function graphOwnerAdmissionV1({headroom,running,inflight,estimate,learne
  * ONE project can be the problem: with `ownerLimitBytes` (or the `limitBytes` of one `run`, the grant of an owner that runs alone) the governor ENFORCES what it measures. An owner whose growth passes the limit (its own growth when it runs alone, else its attributed share) is first confirmed by a full collection (garbage is not growth; at most one per `stopCollectMinimumMilliseconds`), and when it still passes, its scope is marked exceeded, so its inference stops at the next yield point with `GraphOwnerTooHeavyErrorV1`, nothing it took is learned into its kind (one heavy owner must not make every owner of the kind heavy), and `costs.record` receives what it took, stopped or not, under its `key`.
  * @param {{workers:number;headroom:()=>number;attributable?:()=>number;measure?:()=>number;measured?:(key:string)=>number|undefined;collect?:()=>void;ownerLimitBytes?:number;onStop?:(stop:{key:string;kind:string;takenBytes:number;limitBytes:number;seconds:number})=>void;costs?:{record:(row:{key:string;kind:string;takenBytes:number;seconds:number;stopped:boolean})=>void};estimateBytes?:number;decide?:(decision:{key:string;used:number;budget:number;kind?:string})=>void;peaks?:{read:()=>Record<string,number[]>;write:(peaks:Record<string,number[]>)=>void};sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;now?:()=>number;signal?:AbortSignal;report?:(line:string)=>void;environment?:Record<string,string|undefined>;policy?:typeof GRAPH_MEMORY_POLICY_V1}} options
  */
-export function createMemoryGovernorV1({workers,headroom,attributable,measure,collect,hold,ask,ownerLimitBytes=Infinity,onStop,costs,fleet,estimate,measured,estimateBytes=P.initialOwnerMegabytes*MEGABYTE,peaks,sleep=defaultSleep,now=()=>performance.now(),signal,report,decide,environment={},policy=P}){
- if(!Number.isSafeInteger(workers)||workers<1||typeof headroom!=="function"||!(estimateBytes>0))throw Error("Positive worker count, headroom reading and owner estimate required");
+export function createMemoryGovernorV1({workers,headroom,attributable,measure,collect,hold,ask,retire,ownerLimitBytes=Infinity,onStop,costs,fleet,estimate,measured,estimateBytes=P.initialOwnerMegabytes*MEGABYTE,peaks,sleep=defaultSleep,now=()=>performance.now(),signal,report,decide,environment={},policy=P}){
+ if(!Number.isSafeInteger(workers)||workers<1||typeof headroom!=="function"||!(estimateBytes>0))throw refuseBuildV1("invalid","memory.positive-worker-count-headroom-reading-and-owner");
  const ceilingOf=kind=>(String(kind).startsWith("root:")?policy.peakCeilingMegabytes:policy.grantMegabytes)*MEGABYTE;
  const queue=[],owners=new Set(),stats={waits:0,waitedMilliseconds:0,peakOwners:0,stops:0},learned=new Map(Object.entries(peaks?.read()??{}).filter(([,samples])=>Array.isArray(samples)&&samples.length>0&&samples.every(bytes=>Number.isFinite(bytes)&&bytes>=0)).map(([kind,samples])=>[kind,samples.slice(-policy.peakSamples).map(bytes=>bytes>=ceilingOf(kind)?estimateBytes:bytes)])),soloPeaks=new Map(),lowShares=new Map();
  let last=headroom(),own=attributable?.(),timer,pumping=false,serialSaid=false,lastReport=-Infinity,lastAdmit=-Infinity,lastCollect=-Infinity,lastDone=-Infinity,fleetAsked=false,resuming=0;
@@ -274,6 +275,7 @@ export function createMemoryGovernorV1({workers,headroom,attributable,measure,co
    try{return await task({away,scope:owner.scope});}
    finally{
     sample();lastDone=now();
+    try{retire?.(Math.max(0,owner.net-owner.scope.credited));}catch{}last=headroom();
     const own=(()=>{try{const bytes=key===undefined?undefined:measured?.(key);return Number.isFinite(bytes)&&bytes>=0?bytes:undefined;}catch{return undefined;}})();
     if(key!==undefined)try{costs?.record({key,kind:owner.kind,takenBytes:own!==undefined?own:Math.max(owner.taken,owner.stopped&&measure!==undefined?Math.max(0,measure()-owner.startBytes-owner.scope.credited):0),seconds:(now()-owner.since)/1000,stopped:owner.stopped});}catch{}
     if(!owner.stopped){
@@ -303,14 +305,18 @@ export function graphHostAskV1(environment=process.env){
 
 /** 🛂️ The governor of the project inference of the service: the headroom is the cgroup headroom of the service (see {@link serviceMemoryHeadroomBytesV1}), shared by the process and its pool. */
 export function createGraphParentMemoryGovernorV1(options){
- const ports=options.ports??createMemoryPortsV1(),host=options.headroom??(()=>serviceMemoryHeadroomBytesV1({policy:options.policy??P})),budget=options.budgetBytes,baseline=options.baselineBytes??0;
- return createMemoryGovernorV1({...options,hold:options.hold??(()=>{const gate=footprintGateV1();return gate!==undefined&&gate.headroomBytes()<0;}),measure:options.measure??ports.sample,collect:options.collect??ports.collect,headroom:budget===undefined?host:()=>Math.min(host(),budget-(ports.sample()-baseline)),attributable:options.attributable??(options.headroom===undefined&&cgroupMemoryHeadroomV1()===undefined?ports.sample:undefined)});
+ const ports=options.ports??createMemoryPortsV1(),host=options.headroom??(()=>serviceMemoryHeadroomBytesV1({policy:options.policy??P})),budget=options.budgetBytes;
+ let base=options.baselineBytes??0;
+ const grown=()=>{const bytes=ports.sample();base=Math.min(base,bytes);return bytes-base;};
+ return createMemoryGovernorV1({...options,retire:bytes=>{base=Math.min(base+bytes,ports.sample());options.retire?.(bytes);},hold:options.hold??(()=>{const gate=footprintGateV1();return gate!==undefined&&gate.headroomBytes()<0;}),measure:options.measure??ports.sample,collect:options.collect??ports.collect,headroom:budget===undefined?host:()=>Math.min(host(),budget-grown()),attributable:options.attributable??(options.headroom===undefined&&cgroupMemoryHeadroomV1()===undefined?ports.sample:undefined)});
 }
 
 /** 📐️ (A machine of at least `serveHostMegabytes` serves the fleet's graph, so its parent may grow by `serveHostShare` of the memory: six to eight inferences at once inside its grant.) The managed bytes the parent of a graph read may add to what it already holds when a read starts (the growth the governor and the collector measure against the managed bytes at their creation, so a parent that keeps a large resident state is not held to one project at a time): the declared budget (`parentManagedMegabytes`, about half of the physical footprint the parent should keep under 4 GB), less when the capacity grant of the run leaves the parent a smaller share; never below the minimum budget of the governor. */
 export function graphParentManagedBytesV1(environment=process.env,policy=P){
  let megabytes=policy.parentManagedMegabytes;
  const host=hostMemoryMegabytesV1();if(host>0)megabytes=host>=policy.serveHostMegabytes?Math.max(megabytes,Math.floor(host*policy.serveHostShare)):Math.min(megabytes,Math.floor(host*policy.parentHostShare));
+ const text=environment[policy.budgetEnvironment],explicit=text===undefined||text===""?NaN:Number(text);
+ if(Number.isFinite(explicit)&&explicit>=policy.minimumBudgetMegabytes)megabytes=Math.floor(explicit);
  try{const allocation=graphMemoryAllocationV1(environment,policy);if(allocation.qualified)megabytes=Math.min(megabytes,allocation.parentMegabytes);}catch{}
  return Math.max(policy.minimumBudgetMegabytes,megabytes)*MEGABYTE;
 }

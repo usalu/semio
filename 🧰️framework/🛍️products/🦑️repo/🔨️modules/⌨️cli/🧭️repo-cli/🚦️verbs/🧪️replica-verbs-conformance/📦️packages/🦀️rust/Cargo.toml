@@ -1,0 +1,34 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-cli-replica-verbs-conformance"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Conformance of the native repo replica verbs: the shared fixture and the end-to-end scenarios"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-cli-replica-verbs-conformance"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cli-replica-verbs = { path = "../../../🔁️replica-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-join-verbs = { path = "../../../🌱️replica-join-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-verify-verbs = { path = "../../../🔍️replica-verify-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-store-verbs = { path = "../../../🗜️replica-store-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-conflict-verbs = { path = "../../../📣️replica-conflict-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-daemon = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust" }
+semio-framework-replica-lock = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../../../🤝️shared-worktree/📒️journal/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+serde_json = { workspace = true }

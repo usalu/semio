@@ -1,0 +1,93 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/shared-worktree/replica/undo/v1",
+ "title": "Undo of the deletes of one origin: the request, the report and the language-agnostic fixture",
+ "definitions": {
+  "Policy": {
+   "description": "How many restored paths pass between two progress reports.",
+   "const": {"progressEvery": 256}
+  },
+  "Count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+  "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+  "Request": {
+   "description": "Restores every path whose last event of `origin` inside [sinceMs, untilMs] is a delete and which is still missing, from the content-addressed blob named by the `base` of the delete (verified by SHA-256, written atomically) or as the symbolic link named by the entry kind of the delete.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["dryRun", "origin", "sinceMs", "untilMs"],
+   "properties": {
+    "origin": {"$ref": "#/definitions/Origin"},
+    "sinceMs": {"$ref": "#/definitions/Count"},
+    "untilMs": {"$ref": "#/definitions/Count"},
+    "dryRun": {"type": "boolean"}
+   }
+  },
+  "Report": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["blocked", "cancelled", "candidates", "dryRun", "links", "mismatch", "missingBlob", "present", "restored", "scanned", "unknown", "version"],
+   "properties": {
+    "version": {"const": 1},
+    "dryRun": {"type": "boolean"},
+    "cancelled": {"type": "boolean"},
+    "scanned": {"$ref": "#/definitions/Count"},
+    "candidates": {"$ref": "#/definitions/Count"},
+    "present": {"$ref": "#/definitions/Count"},
+    "blocked": {"$ref": "#/definitions/Count"},
+    "unknown": {"$ref": "#/definitions/Count"},
+    "missingBlob": {"$ref": "#/definitions/Count"},
+    "mismatch": {"$ref": "#/definitions/Count"},
+    "restored": {"$ref": "#/definitions/Count"},
+    "links": {"$ref": "#/definitions/Count"}
+   }
+  },
+  "Entry": {
+   "description": "One path of a worktree in a fixture: a regular file with its text and mode, or a symbolic link with its target.",
+   "oneOf": [
+    {"type": "object", "additionalProperties": false, "required": ["executable", "file"], "properties": {"file": {"type": "string"}, "executable": {"type": "boolean"}}},
+    {"type": "object", "additionalProperties": false, "required": ["link"], "properties": {"link": {"type": "string", "minLength": 1}}}
+   ]
+  },
+  "Tree": {"type": "object", "propertyNames": {"type": "string", "minLength": 1}, "additionalProperties": {"$ref": "#/definitions/Entry"}},
+  "FixtureEvent": {
+   "description": "One event of the fixture journal; `base` is null, `blob:<name>` (the sha of the blob `<name>`), `corrupt:<name>` (that sha, but the blob holds other bytes) or `missing:<name>` (that sha, no blob).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["counter", "ms", "operation", "origin", "path"],
+   "properties": {
+    "origin": {"$ref": "#/definitions/Origin"},
+    "ms": {"$ref": "#/definitions/Count"},
+    "counter": {"$ref": "#/definitions/Count"},
+    "operation": {"enum": ["put", "delete", "link"]},
+    "path": {"type": "string", "minLength": 1},
+    "kind": {"enum": ["file", "link"]},
+    "executable": {"type": "boolean"},
+    "target": {"type": "string"},
+    "content": {"type": "string"},
+    "base": {"anyOf": [{"type": "null"}, {"type": "string"}]}
+   }
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["after", "before", "blobs", "events", "name", "report", "request"],
+   "properties": {
+    "name": {"type": "string"},
+    "request": {"$ref": "#/definitions/Request"},
+    "blobs": {"type": "object", "additionalProperties": {"type": "string"}},
+    "events": {"type": "array", "items": {"$ref": "#/definitions/FixtureEvent"}},
+    "before": {"$ref": "#/definitions/Tree"},
+    "after": {"$ref": "#/definitions/Tree"},
+    "report": {"$ref": "#/definitions/Report"}
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["cases", "version"],
+   "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "items": {"$ref": "#/definitions/Case"}}
+   }
+  }
+ }
+}

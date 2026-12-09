@@ -6,8 +6,8 @@ import { type DiscoveredCase, type OracleHostPackage, agentCacheRoot, digest, lo
 import { provisionedPythonV1, pythonEnvironmentMissingV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
 import { runProbe } from "@semio-tech/repo-lib/process";
 import { writeCanonicalGoWorkspaceOverlay } from "@semio-tech/repo-lib/testing";
-import { rustSubjectPackage } from "../../🕸️dependencies/🟨️.mjs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cargoLibraryIdentifier, rustIdentifiersOf, rustPackageReferenced, rustSubjectPackage } from "../../🕸️dependencies/🟨️.mjs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { delimiter, join, relative, sep } from "node:path";
 import { createRequire } from "node:module";
 import { runtimeCommandNameV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
@@ -71,13 +71,29 @@ export function contributedOraclePackages(repoRoot: string, discovered: Discover
   return oracleHostPackagesFor(loadOracleRegistry(repoRoot), discovered.owner, implementation);
 }
 
+/**
+ * 🔗️ Every Rust source below one case directory, so the host links only the packages the case itself names.
+ * @see https://doc.rust-lang.org/cargo/reference/features.html#optional-dependencies
+ */
+export function rustSourcesBelow(directory: string): string[] {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return rustSourcesBelow(path);
+    return entry.isFile() && entry.name.endsWith(".rs") ? [readFileSync(path, "utf8")] : [];
+  });
+}
+
 /** 🖥️ Materializes a standalone cache-local integration crate that links the adapter and the host support crate by path. */
 export function materializeRustHost(repoRoot: string, discovered: DiscoveredCase, role: TestRole, planPath: string, outPath: string): MaterializedHost {
   const dir = hostDirFor(repoRoot, discovered, role, "rust");
   const name = `semio-test-host-${discovered.case.replace(/[^a-z0-9]+/g, "-")}`;
   const adapterAbs = join(repoRoot, discovered.adapters.rust!);
-  const sut = rustSubjectPackage(repoRoot, discovered.owner);
-  const subjectPackages = sut === null ? [] : subjectHostPackagesFor(loadOracleRegistry(repoRoot), discovered.owner, "rust").filter((entry) => entry.package !== sut.name);
+  const referenced = rustIdentifiersOf(rustSourcesBelow(join(repoRoot, discovered.caseDir)));
+  const ownerSut = rustSubjectPackage(repoRoot, discovered.owner);
+  const sut = ownerSut !== null && rustPackageReferenced(cargoLibraryIdentifier(repoRoot, ownerSut.path, ownerSut.name), referenced) ? ownerSut : null;
+  const subjectPackages = ownerSut === null ? [] : subjectHostPackagesFor(loadOracleRegistry(repoRoot), discovered.owner, "rust").filter((entry) => entry.package !== ownerSut.name && rustPackageReferenced(cargoLibraryIdentifier(repoRoot, entry.path, entry.package), referenced));
+  const linkedSubject = [...(sut === null ? [] : [sut.name]), ...subjectPackages.map((entry) => entry.package)];
   const declared = contributedOraclePackages(repoRoot, discovered, "rust");
   const merged = new Map<string, OracleHostPackage>();
   const problems = declared.filter((entry) => entry.path === undefined).map((entry) => `${discovered.caseDir}: rust oracle host package ${entry.package} declares no path — a Rust host links contributed crates by path`);
@@ -106,7 +122,7 @@ export function materializeRustHost(repoRoot: string, discovered: DiscoveredCase
       'name = "host"',
       'path = "src/main.rs"',
       "",
-      ...(sut === null ? [] : ["[features]", `sut = [${[...[sut.name, ...subjectPackages.map((entry) => entry.package)].map((name) => `dep:${name}`), ...subjectPackages.flatMap((entry) => (entry.features ?? []).map((feature) => `${entry.package}/${feature}`))].map((name) => JSON.stringify(name)).join(", ")}]`, ""]),
+      ...(ownerSut === null ? [] : ["[features]", `sut = [${[...linkedSubject.map((name) => `dep:${name}`), ...subjectPackages.flatMap((entry) => (entry.features ?? []).map((feature) => `${entry.package}/${feature}`))].map((name) => JSON.stringify(name)).join(", ")}]`, ""]),
       "[dependencies]",
       `semio-repo-test-host = { path = ${JSON.stringify(join(repoRoot, REPO_TEST_RUST_PACKAGE_REL))} }`,
       ...oraclePackages.map(
@@ -138,7 +154,7 @@ export function materializeRustHost(repoRoot: string, discovered: DiscoveredCase
     hostDir: dir,
     problems,
     preparation: {
-      args: ["build", "--quiet", "--manifest-path", join(dir, "Cargo.toml"), "-p", name, "--bin", "host", "--message-format", "json-render-diagnostics", ...(sut !== null && role === "subject" ? ["--features", "sut"] : [])],
+      args: ["build", "--quiet", "--manifest-path", join(dir, "Cargo.toml"), "-p", name, "--bin", "host", "--message-format", "json-render-diagnostics", ...(ownerSut !== null && role === "subject" ? ["--features", "sut"] : [])],
       executableFromStdout: rustHostExecutableFromCargo,
     },
   };

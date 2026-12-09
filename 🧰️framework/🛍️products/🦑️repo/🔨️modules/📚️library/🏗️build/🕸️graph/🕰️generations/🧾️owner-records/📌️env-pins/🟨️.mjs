@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import{environmentDigestV1,environmentPartsV1}from"../../🌍️environment/🟨️.mjs";
@@ -30,14 +31,14 @@ export function pinOfDocumentV1(document){
 
 /** 🔍️ Admits one stored pin: closed, bounded, hex digests, the parts digesting to the environment. */
 export function readEnvPinV1(bytes){
- if(bytes.length>P.maximumBytes)throw Error("Pin within its byte limit required");
+ if(bytes.length>P.maximumBytes)throw refuseBuildV1("invalid","graph.pin-within-its-byte-limit-required");
  const value=JSON.parse(Buffer.from(bytes).toString("utf8"));
- if(value===null||typeof value!=="object"||Array.isArray(value)||Object.keys(value).sort().join()!==[...FIELDS].sort().join())throw Error("Closed environment pin required");
+ if(value===null||typeof value!=="object"||Array.isArray(value)||Object.keys(value).sort().join()!==[...FIELDS].sort().join())throw refuseBuildV1("invalid","graph.closed-environment-pin-required");
  const count=item=>Number.isSafeInteger(item)&&item>=0;
- if(value.version!==1||value.kind!=="pin"||!HEX.test(value.identity)||!HEX.test(value.env)||!Number.isSafeInteger(value.base)||value.base<-1||!count(value.seq)||!count(value.at)||typeof value.by!=="string"||value.by.length<1||value.by.length>200)throw Error("Environment pin fields required");
- if(value.head!==null&&!(typeof value.head==="string"&&HEX.test(value.head)))throw Error("Hex digest or null as the head of a pin");
- if(value.facts===null||typeof value.facts!=="object"||Array.isArray(value.facts)||!Object.values(value.facts).every(digest=>typeof digest==="string"&&HEX.test(digest)))throw Error("Hex digest per owner required in the facts of a pin");
- if(pinOfDocumentV1(value)===undefined)throw Error("Pin parts must digest to the environment");
+ if(value.version!==1||value.kind!=="pin"||!HEX.test(value.identity)||!HEX.test(value.env)||!Number.isSafeInteger(value.base)||value.base<-1||!count(value.seq)||!count(value.at)||typeof value.by!=="string"||value.by.length<1||value.by.length>200)throw refuseBuildV1("invalid","graph.environment-pin-fields-required");
+ if(value.head!==null&&!(typeof value.head==="string"&&HEX.test(value.head)))throw refuseBuildV1("failed","graph.hex-digest-or-null-as-the-head");
+ if(value.facts===null||typeof value.facts!=="object"||Array.isArray(value.facts)||!Object.values(value.facts).every(digest=>typeof digest==="string"&&HEX.test(digest)))throw refuseBuildV1("invalid","graph.hex-digest-per-owner-required-in-the");
+ if(pinOfDocumentV1(value)===undefined)throw refuseBuildV1("invalid","graph.pin-parts-must-digest-to-the-environment");
  return Object.freeze(value);
 }
 

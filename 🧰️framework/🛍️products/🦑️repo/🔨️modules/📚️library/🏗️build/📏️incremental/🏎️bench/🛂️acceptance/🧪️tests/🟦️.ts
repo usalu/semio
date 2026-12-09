@@ -274,17 +274,17 @@ const commandPorts=(state:World,script:Script,log:{out:string[];files:Map<string
 
 test("a passing run exits clean and reports in English and German as text, markdown and a closed JSON file; a breaching run writes the same files and then fails",async()=>{
  const state=world(),log={out:[] as string[],files:new Map<string,string>()};
- const report=await runAcceptanceCommandV1(["--scenario=kind:noop","--file=r.json","--markdown=r.md","--lang=en"],commandPorts(state,hotFor,log),set);
+ const report=await runAcceptanceCommandV1(["--scenario=kind:noop","--file=r.json","--markdown=r.md","--language=en"],commandPorts(state,hotFor,log),set);
  expect(report.verdict).toBe("pass");expect(report.tally.blockingFailed).toBe(0);expect(report.tally.provenBlocking).toBeGreaterThanOrEqual(7);
  expect(log.out[0]).toContain("ACCEPTANCE PASS");
  expect(define("Report")(JSON.parse(log.files.get("r.json")!))).toBe(true);
  expect(validateJsonSchemaSubset(schema.definitions.Report,JSON.parse(log.files.get("r.json")!),schema)).toEqual([]);
  expect(log.files.get("r.md")).toContain("| Budget |");
  const german={out:[] as string[],files:new Map<string,string>()};
- await runAcceptanceCommandV1(["--scenario=course-noop","--lang=de"],commandPorts(world(),hotFor,german),set);
+ await runAcceptanceCommandV1(["--scenario=course-noop","--language=de"],commandPorts(world(),hotFor,german),set);
  expect(german.out[0]).toContain("ABNAHME BESTANDEN");expect(german.out[0]).toContain("Architekturkurs: heißer Leerlauf");
  const slow={out:[] as string[],files:new Map<string,string>()};
- await expect(runAcceptanceCommandV1(["--scenario=course-noop","--file=slow.json","--lang=de"],commandPorts(world(),request=>result(byId("course-hot-breach")),slow),set)).rejects.toThrow(/1 blocking acceptance budgets are broken\n1 verbindliche Abnahmebudgets sind verletzt/u);
+ await expect(runAcceptanceCommandV1(["--scenario=course-noop","--file=slow.json","--language=de"],commandPorts(world(),request=>result(byId("course-hot-breach")),slow),set)).rejects.toThrow(/1 blocking acceptance budgets are broken\n1 verbindliche Abnahmebudgets sind verletzt/u);
  expect(JSON.parse(slow.files.get("slow.json")!)).toMatchObject({verdict:"fail",language:"de",tally:{blockingFailed:1}});
  expect(slow.out[0]).toContain("ABNAHME VERLETZT");
  expect(slow.out[0]).toContain("verletzt");
@@ -336,8 +336,8 @@ test("the report speaks both languages from the table alone: no raw key leaks, t
 test("the command line options are closed and shared with the catalogue; scenarios are selected by id, kind, product or all",()=>{
  const ok=(args:string[])=>acceptanceArgumentsV1(args);
  expect(ok([])).toMatchObject({scenario:"all",inPlace:false,json:false});
- expect(ok(["--scenario=course-noop,print-noop","--in-place","--file","a.json","--markdown=a.md","--json","--lang=de"])).toMatchObject({scenario:["course-noop","print-noop"],inPlace:true,file:"a.json",markdown:"a.md",json:true,language:"de"});
- for(const bad of [["--nope"],["--scenario"],["--scenario=a","--scenario=b"],["--in-place=1"],["--lang=fr"],["--json=1"],["x"],["--file","--json"]])expect(()=>ok(bad),JSON.stringify(bad)).toThrow(/Unbekannt|braucht|Wiederholte/u);
+ expect(ok(["--scenario=course-noop,print-noop","--in-place","--file","a.json","--markdown=a.md","--json","--language=de"])).toMatchObject({scenario:["course-noop","print-noop"],inPlace:true,file:"a.json",markdown:"a.md",json:true,language:"de"});
+ for(const bad of [["--nope"],["--scenario"],["--scenario=a","--scenario=b"],["--in-place=1"],["--language=fr"],["--json=1"],["x"],["--file","--json"]])expect(()=>ok(bad),JSON.stringify(bad)).toThrow(/Unbekannt|braucht|Wiederholte/u);
  expect(acceptanceSelectV1(set,["kind:peer"],true).run.map(row=>row.id)).toEqual(["course-peer-unrelated","print-peer-unrelated","dashboard-peer-unrelated","course-peer-scheduling"]);
  expect(acceptanceSelectV1(set,["product:course"],true).run.map(row=>row.id)).toEqual(["course-noop","course-peer-unrelated","course-peer-scheduling","course-edit"]);
  expect(acceptanceSelectV1(set,"all",false).run.map(row=>row.kind)).toEqual(["noop","noop","noop"]);
@@ -349,9 +349,9 @@ test("the command line options are closed and shared with the catalogue; scenari
  expect(entry.synopsis).toContain("acceptance");
  const sub=entry.subcommands.find((row:any)=>row.name==="acceptance");
  expect(sub).toBeDefined();expect(sub.synopsis.startsWith("bench acceptance")).toBe(true);expect(sub.summary.en).not.toBe(sub.summary.de);
- expect([...sub.flags].sort()).toEqual([...names.valued,...names.plain,...names.shared.filter(name=>name!=="--lang")].sort());
+ expect([...sub.flags].sort()).toEqual([...names.valued,...names.plain,...names.shared.filter(name=>name!=="--language")].sort());
  for(const name of [...names.valued,...names.plain]){const flag=(catalog as any).flags.find((row:any)=>row.name===name);expect(flag,name).toBeDefined();expect(flag.operations).toContain("bench");expect(flag.value).toBe(names.valued.includes(name)?"required":"none");expect(flag.description.en).not.toBe(flag.description.de);expect(entry.flags).toContain(name);}
- for(const name of names.shared.filter(name=>name!=="--lang")){const flag=(catalog as any).flags.find((row:any)=>row.name===name);expect(flag.operations).toContain("bench");}
+ for(const name of names.shared.filter(name=>name!=="--language")){const flag=(catalog as any).flags.find((row:any)=>row.name===name);expect(flag.operations).toContain("bench");}
  expect(entry.examples.some((row:any)=>row.command.startsWith("repo bench acceptance"))).toBe(true);
 });
 

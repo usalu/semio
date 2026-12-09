@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 
 /** 🔑️ The length of the JSON text of a fact above which the pool keys a row by the digest of the text and not by the text itself (a directory listing is kilobytes of names the pool would hold a second time as its key, as long as the row lives). */
@@ -268,13 +269,13 @@ export function encodeAuthorityObservationsV1(observations,maximumBytes,check=()
  const charge=text=>{
   if(++work%256===0)check();
   bytes+=Buffer.byteLength(text)+(work>1?1:0);
-  if(bytes>maximumBytes)throw Error("Build graph authority exceeds its finite observation limit");
+  if(bytes>maximumBytes)throw refuseBuildV1("invalid","observation.build-graph-authority-exceeds-its-finite-observation");
   return text;
  };
  const index=row=>{
   const known=objects.get(row);
   if(known!==undefined)return known;
-  if(visiting.has(row))throw Error("Cyclic graph authority observations");
+  if(visiting.has(row))throw refuseBuildV1("failed","observation.cyclic-graph-authority-observations");
   visiting.add(row);
   const fact=row.kind==="analysis"?{...row.fact,nestedObservations:row.fact.nestedObservations.map(index)}:row.fact;
   const text=JSON.stringify({kind:row.kind,path:row.path,fact});
@@ -291,7 +292,7 @@ export function encodeAuthorityObservationsV1(observations,maximumBytes,check=()
 
 /** 🧮 Checks indexed authority observations in stream order without retaining row data. The function is also embedded in the cache maintenance child. */
 export function createAuthorityObservationReaderV1(kinds){
- const refuse=()=>{throw Error("Closed indexed authority observations required");};
+ const refuse=()=>{throw refuseBuildV1("invalid","observation.closed-indexed-authority-observations-required");};
  let count=0,roots=false;
  const reference=id=>Number.isSafeInteger(id)&&id>=0&&id<count;
  return entry=>{
@@ -310,7 +311,7 @@ export function createAuthorityObservationReaderV1(kinds){
 /** 📖 Reconstructs the authority's ordered roots with the nested dependencies shared by identity. */
 export function decodeAuthorityObservationsV1(observations,kinds,check=()=>{}){
  const read=createAuthorityObservationReaderV1(kinds),records=[],roots=[];
- if(!Array.isArray(observations))throw Error("Closed indexed authority observations required");
+ if(!Array.isArray(observations))throw refuseBuildV1("invalid","observation.closed-indexed-authority-observations-required");
  for(let at=0;at<observations.length;at++){
   if(at%256===0)check();
   const entry=observations[at];

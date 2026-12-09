@@ -497,6 +497,14 @@ where
         Self { authority: ManuallyDrop::new(Some(authority)), cancel_requested: ManuallyDrop::new(std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false))), cancel_arc_live: true, terminal_handoff: false }
     }
 
+    /// 🔎️ Reads whether the initializer authority is still retained, for protocol laws only.
+    #[cfg(any(test, feature = "protocol-laws"))]
+    pub fn authority_is_retained(&self) -> bool { self.authority.is_some() }
+
+    /// 📏️ Reads the retained initializer authority's inline size, for protocol laws only.
+    #[cfg(any(test, feature = "protocol-laws"))]
+    pub fn authority_inline_bytes(&self) -> Option<usize> { self.authority.as_ref().map(|authority| std::mem::size_of_val(authority.as_ref())) }
+
     /// 🧷️ Binds the replacement slot identity to the retained initializer authority before it first steps.
     pub fn bind_replacement(&mut self, replacement: semio_framework_job::ReplacementIdentity) {
         if let Some(authority) = self.authority.as_mut() { authority.bind_replacement(replacement); }

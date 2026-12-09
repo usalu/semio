@@ -65,17 +65,41 @@ where
     }
 }
 
+/// 🧱️ An opening hosted by a wall as the placement rules see it: its id, its centre offset and the width it resolves to.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Occupant {
+    pub id: String,
+    pub offset: f64,
+    pub width: f64,
+}
+
+/// 🧱️ The openings hosted by `host` (in id order) that have a resolvable width, none of them `skip`.
+pub fn occupants(base: &ModelSnapshot, skip: Option<&str>, host: &str) -> Vec<Occupant> {
+    base.openings.iter().filter(|(id, other)| other.host == host && Some(id.as_str()) != skip).filter_map(|(id, other)| Some(Occupant { id: id.clone(), offset: other.offset, width: width_of(base, other)? })).collect()
+}
+
+fn crowds(other_offset: f64, other_width: f64, offset: f64, width: f64) -> bool {
+    (other_offset - offset).abs() < (width + other_width) / 2.0 - TOLERANCE
+}
+
+fn fit_issue(length: f64, offset: f64, width: f64) -> Option<String> {
+    let half = width / 2.0;
+    (!offset.is_finite() || offset < half - TOLERANCE || offset > length - half + TOLERANCE).then(|| format!("An opening of {width} m centred {offset} m along its {length} m host does not fit inside it."))
+}
+
 /// 📍️ Why an opening of `width` centred `offset` along a `length` host does not fit, none when it does. `skip` names an opening that
 /// is being moved or resized and therefore does not collide with itself.
 pub fn placement_issue(base: &ModelSnapshot, skip: Option<&str>, host: &str, length: f64, offset: f64, width: f64) -> Option<String> {
-    let half = width / 2.0;
-    if !offset.is_finite() || offset < half - TOLERANCE || offset > length - half + TOLERANCE {
-        return Some(format!("An opening of {width} m centred {offset} m along its {length} m host does not fit inside it."));
-    }
-    base.openings.iter().filter(|(id, other)| other.host == host && Some(id.as_str()) != skip).find_map(|(id, other)| {
-        let reach = (width + width_of(base, other)?) / 2.0;
-        ((other.offset - offset).abs() < reach - TOLERANCE).then(|| format!("Opening \"{id}\" already occupies that stretch of the host."))
+    fit_issue(length, offset, width).or_else(|| {
+        base.openings.iter().filter(|(id, other)| other.host == host && Some(id.as_str()) != skip).find_map(|(id, other)| {
+            crowds(other.offset, width_of(base, other)?, offset, width).then(|| format!("Opening \"{id}\" already occupies that stretch of the host."))
+        })
     })
+}
+
+/// 📍️ [`placement_issue`] against the [`occupants`] of the host a caller read once: the same rule, without scanning the openings of the model.
+pub fn placement_issue_among(occupants: &[Occupant], length: f64, offset: f64, width: f64) -> Option<String> {
+    fit_issue(length, offset, width).or_else(|| occupants.iter().find(|other| crowds(other.offset, other.width, offset, width)).map(|other| format!("Opening \"{}\" already occupies that stretch of the host.", other.id)))
 }
 
 /// 📏️ The first opening hosted by `host` (in id order) whose cut rises above a host that is `height` metres tall, none when every hosted opening fits below it.

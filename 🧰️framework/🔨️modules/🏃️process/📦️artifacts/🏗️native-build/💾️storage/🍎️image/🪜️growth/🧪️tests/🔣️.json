@@ -2,7 +2,6 @@
 "rule": {
 "enabled": true,
 "headroomPercent": 100,
-"hostFreeReservePercent": 66,
 "roots": [
 {
 "prefix": "u/l",

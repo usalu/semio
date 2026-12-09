@@ -3,13 +3,14 @@ import {readFileSync,statSync} from "node:fs";
 import {basename,dirname,join,relative,resolve,isAbsolute} from "node:path";
 import {adoptMaterializedReadOnlyDirectoriesV1} from "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🎛️control/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 const protocol=schema.definitions.Protocol.const;
 type LanguageV1="en"|"de";
 /** 🧰️ One installed Rust toolchain generation of another store, read in place and never written, leased, mounted or removed. @see ./🧬️schema/🔣️.json */
 export interface AdoptedRustToolchainV1{readonly version:1;readonly storeRoot:string;readonly directory:string;readonly identity:string;readonly request:string;readonly host:string;readonly channel:string}
 const adopted=new Map<string,AdoptedRustToolchainV1>(),carrier="SEMIO_ADOPTED_RUST_TOOLCHAIN";
 /** 📖️ Renders one refusal in the requested language. */
-export function adoptedRustToolchainTextV1(key:"outside"|"pin"|"changed",values:Readonly<Record<string,string>>,language:LanguageV1="en"):string{const catalog=protocol.texts[key];if(language!=="en"&&language!=="de")throw Error("Unknown language: "+String(language)+" (en|de)");return Object.entries(values).reduce((line,[name,value])=>line.replaceAll("{"+name+"}",value),catalog[language]);}
+export function adoptedRustToolchainTextV1(key:"outside"|"pin"|"changed",values:Readonly<Record<string,string>>,language:LanguageV1="en"):string{const catalog=protocol.texts[key];if(language!=="en"&&language!=="de")throw refuseCachingV1("invalid","bootstrap.unknown-language-en-de",{String:String(language)});return Object.entries(values).reduce((line,[name,value])=>line.replaceAll("{"+name+"}",value),catalog[language]);}
 /** 🔏️ The sha256 of the compiler program of an adopted generation, read by plain reads. */
 export function adoptedRustCompilerDigestV1(row:AdoptedRustToolchainV1):string{return createHash("sha256").update(readFileSync(adoptedRustCompilerPathV1(row))).digest("hex");}
 /** 🦀️ The compiler program inside an adopted generation. */
@@ -19,7 +20,7 @@ export function adoptRustToolchainReadOnlyV1(workspace:string,source:Readonly<{s
  const root=resolve(workspace),distance=relative(root,source.directory);
  if(distance===""||!distance.startsWith("..")&&!isAbsolute(distance))throw Error(adoptedRustToolchainTextV1("outside",{directory:source.directory}));
  const generation=basename(dirname(dirname(source.directory))),path=join(source.storeRoot,protocol.intentDirectory,generation,protocol.intentFile);
- if(statSync(path).size>protocol.maximumIntentBytes)throw Error("Bounded adopted Rust generation intent required");
+ if(statSync(path).size>protocol.maximumIntentBytes)throw refuseCachingV1("invalid","bootstrap.bounded-adopted-rust-generation-intent-required");
  const intent=JSON.parse(readFileSync(path,"utf8")) as {request:string;host:string;channel:string};
  const row:AdoptedRustToolchainV1=Object.freeze({version:1,storeRoot:source.storeRoot,directory:source.directory,identity:source.identity,request:intent.request,host:intent.host,channel:intent.channel});
  adoptMaterializedReadOnlyDirectoriesV1([row.directory]);adopted.set(root,row);process.env[carrier]=JSON.stringify({workspace:root,storeRoot:row.storeRoot,directory:row.directory,identity:row.identity});return row;

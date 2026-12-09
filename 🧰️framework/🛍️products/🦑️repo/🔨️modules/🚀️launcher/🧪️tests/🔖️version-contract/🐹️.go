@@ -127,7 +127,7 @@ func TestVersionWithoutLanguageOrRepository(t *testing.T) {
 // 🔖️Help is the help of the one build catalogue: the launcher starts the build front door for it instead of printing a list of its own; a domain verb points at the full command.
 func TestHelpAndDomainVerb(t *testing.T) {
 	script := []string{"🧰️framework", "🛍️products", "🦑️repo", "🔨️modules", "📚️library", "🏗️build", "🚪️door", "📜️script.ts"}
-	for _, arguments := range [][]string{nil, {"--help"}, {"-h"}, {"--help", "--lang=de"}} {
+	for _, arguments := range [][]string{nil, {"--help"}, {"-h"}, {"--help", "--language=de"}} {
 		setup := seededHost(t, map[string]string{"SEMIO_LANGUAGE": "en"}, true)
 		want := append([]string{setup.exe, filepath.Join(append([]string{setup.root}, script...)...), "repo"}, arguments...)
 		if code := setup.host.Main(context.Background(), arguments); code != 0 || strings.Join(setup.log.argv, "\x00") != strings.Join(want, "\x00") || len(setup.log.out) != 0 {
@@ -146,7 +146,7 @@ func TestSayAnswersTheSelectedLanguage(t *testing.T) {
 	if text, ok := setup.host.Say(setup.root, nil, "helpNative", nil); !ok || !strings.HasPrefix(text, "Native Befehle") {
 		t.Fatalf("%v %q", ok, text)
 	}
-	if text, ok := setup.host.Say(setup.root, []string{"--lang=en"}, "helpNative", nil); !ok || !strings.HasPrefix(text, "Native commands") {
+	if text, ok := setup.host.Say(setup.root, []string{"--language=en"}, "helpNative", nil); !ok || !strings.HasPrefix(text, "Native commands") {
 		t.Fatalf("%v %q", ok, text)
 	}
 }

@@ -22,6 +22,7 @@
         "winnerHlc": { "$ref": "#/definitions/Hlc" },
         "winnerOperation": { "enum": ["put", "delete", "link", "structure"] },
         "winnerSha256": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Sha256" }] },
+        "baseSha256": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Sha256" }] },
         "atMs": { "type": "integer", "minimum": 0 }
       }
     },

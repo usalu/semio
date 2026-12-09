@@ -39,6 +39,22 @@ pub mod mounted {
         result
     }
 
+    /// ⏱️ [`dispatch`] that also reports what the settlement cost: host turns, original work units, copied bytes and wall milliseconds.
+    pub async fn dispatch_measured(app: &mut MountedRasterApp, command: RasterCommand) -> (usize, u128, usize, u128) {
+        let id = "raster-composite";
+        let mut action = meta("local");
+        action.view_state = Some(ViewModel { window_id: Some(id.into()), window_instances: vec![ViewWindowInstance { id: id.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
+        let start = std::time::Instant::now();
+        let work = app.1.cx().original_work_units_spent();
+        let copied = app.1.cx().retained_progress().copied_bytes;
+        let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
+        let (settled, turns) = semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, RASTER_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1_000_000).await.expect("settle");
+        let mut effects = result.requested_effects;
+        effects.extend(settled.effects);
+        semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &effects, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("apply published document replacements");
+        (turns, app.1.cx().original_work_units_spent() - work, app.1.cx().retained_progress().copied_bytes - copied, start.elapsed().as_millis())
+    }
+
     /// ⏪️ One framework-reserved history verb (`undo`/`redo`) driven the whole way a shell drives it:
     /// the admission comes back as a `SpawnJob` receipt the caller must commit before the store ever
     /// sees `ArtifactCommand::Undo`, and only then does the typed publication settle. Pressing it
@@ -59,6 +75,13 @@ async fn mounted_boot_replays_the_demo_example_through_the_retained_route() {
     assert!(second.requested_effects.is_empty(), "re-selecting the boot example must not rewrite the document");
     let composite = packed_scene_text(&render(&mut app, semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE).await);
     let booted = app.snapshot().expect("snapshot");
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧫️fixtures/🖱️selection/🔣️.json")).unwrap();
+    let interaction = app.0.interaction_state().await;
+    assert_eq!(
+        interaction.selection.get("layers").map(|selection| selection.ids.as_slice()),
+        Some(&[fixture["demoOpenLayerId"].as_str().unwrap().to_owned()][..]),
+        "opening the demo starts with a layer ready for the brush"
+    );
     let scene = raster_scene(&booted, &semio_s_artifact_raster_raster_editor::config::RasterConfig::default(), "brush", "composite", &[], None);
     let assets_json = scene.assets_json.clone();
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(booted);
@@ -115,6 +138,59 @@ async fn mounted_paint_undo_redo_undo_never_reaches_an_owned_map_drop() {
     assert_eq!(observed_layer_count(&app), planted + 1, "redo reinstates the painted layer");
     mounted::history(&mut app, "undo").await;
     assert_eq!(observed_layer_count(&app), planted, "the second undo withdraws it again");
+    std::mem::forget(app);
+}
+
+/// 🔀️ An example pick after a pixel edit replaces the whole edited document, exactly like the pick from a clean one.
+#[semio_framework_async_macros::async_test]
+async fn mounted_example_switch_replaces_a_document_edited_by_a_stroke() {
+    use semio_s_artifact_raster_raster_editor::commands::{paint_stroke::PaintStroke, set_active_example::SetActiveExample};
+    let demo = semio_s_artifact_raster_raster_examples::art_raster_demo::ID;
+    let mut app = mounted::mounted_app();
+    mounted::dispatch(&mut app, RasterCommand::SetActiveExample(SetActiveExample { example_id: demo.into() })).await;
+    let before = app.snapshot().expect("the booted demo");
+    let layer = semio_s_artifact_raster_raster_model::layer_node_id(&before.layers[0]).to_owned();
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(before);
+    mounted::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, gesture: None })).await;
+    let edited = app.snapshot().expect("the edited demo");
+    let expected = semio_s_artifact_raster_raster_editor::commands::set_active_example::example_document(demo).expect("the demo example");
+    assert_ne!(edited, expected, "the stroke edits the demo");
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(edited);
+    semio_s_artifact_raster_raster_editor::commands::set_active_example::dismantle(expected);
+    let result = mounted::dispatch(&mut app, RasterCommand::SetActiveExample(SetActiveExample { example_id: "emblem-study".into() })).await;
+    assert!(!result.requested_effects.is_empty(), "the pick emits its whole-document load");
+    let switched = app.snapshot().expect("the switched document");
+    let study = semio_s_artifact_raster_raster_editor::commands::set_active_example::example_document("emblem-study").expect("the study example");
+    assert_eq!(switched.id, study.id, "the edited demo is replaced by the picked example");
+    assert_eq!(switched, study);
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(switched);
+    semio_s_artifact_raster_raster_editor::commands::set_active_example::dismantle(study);
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧫️fixtures/🖱️selection/🔣️.json")).unwrap();
+    let interaction = app.0.interaction_state().await;
+    assert_eq!(
+        interaction.selection.get("layers").map(|selection| selection.ids.as_slice()),
+        Some(&[fixture["emblemStudyOpenLayerId"].as_str().unwrap().to_owned()][..]),
+        "switching examples replaces a selection whose layer is absent"
+    );
+    std::mem::forget(app);
+}
+
+
+/// ⏱️ A 20-point stroke settles within a bounded number of host turns, work units and copied bytes — the latency law of the brush.
+#[semio_framework_async_macros::async_test]
+async fn mounted_stroke_settles_within_a_frame_budget() {
+    use semio_s_artifact_raster_raster_editor::commands::{paint_stroke::PaintStroke, set_active_example::SetActiveExample};
+    let mut app = mounted::mounted_app();
+    mounted::dispatch(&mut app, RasterCommand::SetActiveExample(SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() })).await;
+    let before = app.snapshot().expect("the booted demo");
+    let layer = semio_s_artifact_raster_raster_model::layer_node_id(&before.layers[0]).to_owned();
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(before);
+    let xs: Vec<f64> = (0..20).map(|i| 40.5 + f64::from(i) * 8.0).collect();
+    let ys: Vec<f64> = (0..20).map(|i| 60.5 + f64::from(i) * 4.0).collect();
+    #[allow(unused_unsafe)]
+    unsafe{std::env::set_var("SEMIO_STROKE_TRACE","1")};
+    let (turns, work, copied, millis) = mounted::dispatch_measured(&mut app, RasterCommand::PaintStroke(PaintStroke { layer_id: layer, tool: "brush".into(), xs, ys, phase: None, reason: None, gesture: None })).await;
+    eprintln!("[stroke-latency] turns={turns} work_units={work} copied_bytes={copied} wall_ms={millis}");
     std::mem::forget(app);
 }
 

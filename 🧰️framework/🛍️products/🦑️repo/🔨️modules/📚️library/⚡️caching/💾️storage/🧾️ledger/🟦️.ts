@@ -7,6 +7,7 @@ import budgetPolicy from "../🔒️enforcement/📦️budget/🔣️policy.json
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import policy from "./🔣️policy.json" with {type:"json"};
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
+import { refuseCachingV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🌐️ The two languages every cache text is authored in; English comes first and nothing else is assumed. */
 export type CacheLanguageV1="en"|"de";
@@ -154,7 +155,7 @@ export function cacheAreaHomeV1(workspace:string,id:string,ledger:CacheLedgerV1=
  const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions);if(directory===null)throw Error("Directory of the cache area required: "+id);
  if(process.platform==="darwin"&&area.partition!==undefined){
   const parent=join(workspace,partitions[area.partition]!.directory),mount=join(parent,mountDirectory),device=(path:string)=>{try{return statSync(path).dev;}catch{return undefined;}};
-  if(device(mount)===undefined||device(mount)===device(parent))throw Object.assign(Error("The partition "+area.partition+" is not attached, so the area "+id+" has no home yet / Die Partition "+area.partition+" ist nicht angehängt, der Bereich "+id+" hat noch kein Zuhause"),{name:"CacheAreaDetachedError"});
+  if(device(mount)===undefined||device(mount)===device(parent))throw Object.assign(refuseCachingV1("invalid","storage.the-partition-is-not-attached-so-the",{partition:String(area.partition),id:String(id)}),{name:"CacheAreaDetachedError"});
  }
  return Object.freeze({directory,budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions)});
 }
@@ -191,8 +192,8 @@ export function classifyCachePathV1(ledger:CacheLedgerV1,root:CacheRootIdV1,path
 
 /** 💬️ Renders one catalogue message with its placeholders. */
 export function cacheTextV1(language:CacheLanguageV1,key:string,variables:Readonly<Record<string,string|number>>={}):string{
- const row=(texts.messages as Readonly<Record<string,Bilingual>>)[key];if(!row)throw Error("Declared cache message required: "+key);
- return row[language].replace(/\{([a-z]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error("Cache message variable missing: "+name);return String(value);});
+ const row=(texts.messages as Readonly<Record<string,Bilingual>>)[key];if(!row)throw refuseCachingV1("invalid","storage.declared-cache-message-required",{key:String(key)});
+ return row[language].replace(/\{([a-z]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw refuseCachingV1("failed","storage.cache-message-variable-missing",{name:String(name)});return String(value);});
 }
 
 /** 🔠️ Spells a byte count in binary units, deterministically. */

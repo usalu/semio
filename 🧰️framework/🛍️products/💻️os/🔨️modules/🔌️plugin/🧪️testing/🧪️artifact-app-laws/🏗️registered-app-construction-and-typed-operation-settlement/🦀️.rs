@@ -271,6 +271,33 @@ pub struct TypedOperationFixtureReceipt {
     /// 🧩️ One entry per composed gesture this settle observed — see
     /// [`crate::app::ComposedGestureResult`].
     pub composed: Vec<semio_plugin_composition_publication::ComposedGestureResult>,
+    /// 🔬️ One entry per settle turn: what that turn copied and worked, for per-command cost laws.
+    pub turn_costs: Vec<TypedOperationTurnCost>,
+}
+
+/// 🔬️ The retained copying and original work one settle turn spent, with the last stage the turn named.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TypedOperationTurnCost {
+    pub stage: &'static str,
+    pub copied_items: usize,
+    pub copied_bytes: usize,
+    pub work_units: u128,
+    pub wall_micros: u128,
+    pub maintenance_copied_bytes: usize,
+    pub publication_copied_bytes: usize,
+    pub maintenance_wall_micros: u128,
+    pub publication_wall_micros: u128,
+}
+
+impl TypedOperationFixtureReceipt {
+    /// 🔬️ The number of settle turns this receipt spans.
+    pub fn turns(&self) -> usize { self.turn_costs.len() }
+    /// 🔬️ Bytes copied by retained clones across every turn.
+    pub fn copied_bytes(&self) -> usize { self.turn_costs.iter().map(|turn| turn.copied_bytes).sum() }
+    /// 🔬️ Items copied by retained clones across every turn.
+    pub fn copied_items(&self) -> usize { self.turn_costs.iter().map(|turn| turn.copied_items).sum() }
+    /// 🔬️ The most bytes any single turn copied.
+    pub fn peak_turn_copied_bytes(&self) -> usize { self.turn_costs.iter().map(|turn| turn.copied_bytes).max().unwrap_or(0) }
 }
 
 /// 🎚️ Projects current config from the concrete window registry, including its applied event history.
@@ -330,7 +357,7 @@ fn fixture_worker_census_matches_neutral_vectors(){let cases:serde_json::Value=s
 pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P, receiver: u32, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, maximum_turns: usize) -> Result<(TypedOperationFixtureReceipt, usize, bool), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
     let mut turns=0;
     let mut census=std::env::var_os("SEMIO_PDF_INSTITUTION_CENSUS").map(|_|FixtureWorkerCensus{turns:[0;6],work:[0;6],copied:[0;6],regressions:0});
-    let mut receipt = TypedOperationFixtureReceipt { downloads: Vec::new(), ownership_receipts: Vec::new(), lanes: Vec::new(), effects: Vec::new(), events: Vec::new(), ui_scope: None, ui_scopes: Vec::new(), completions: 0, completion_operations: Vec::new(), revisions: Vec::new(), history_patches: Vec::new(), resume_outcomes: Vec::new(), composed: Vec::new() };
+    let mut receipt = TypedOperationFixtureReceipt { downloads: Vec::new(), ownership_receipts: Vec::new(), lanes: Vec::new(), effects: Vec::new(), events: Vec::new(), ui_scope: None, ui_scopes: Vec::new(), completions: 0, completion_operations: Vec::new(), revisions: Vec::new(), history_patches: Vec::new(), resume_outcomes: Vec::new(), composed: Vec::new(), turn_costs: Vec::new() };
     let (fresh_fuel,fresh_grant)=(OriginalFixtureCaller::turn_fuel(),cx.retained_grant());let(mut idle,maximum_idle)=(0usize,OriginalFixtureCaller::maximum_idle_turns());
     crate::artifact_app_laws::ensure_fixture_cancellation_issuer(app,cx)?;
     retain_registered_ownership_receipts(app, mounted_policy, &mut receipt)?;
@@ -341,7 +368,9 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
         }
         turns += 1;
         let census_before=census.as_ref().map(|_|(fixture_worker_census_bucket(&app.typed_operation_diagnostic()),cx.original_work_units_spent(),cx.retained_progress().copied_bytes));
+        let turn_start=(cx.retained_progress(),cx.original_work_units_spent());let turn_clock=std::time::Instant::now();
         let before=(cx.retained_progress(),receipt.ownership_receipts.len()+receipt.lanes.len()+receipt.effects.len()+receipt.events.len()+receipt.completions+receipt.resume_outcomes.len()+receipt.composed.len()+receipt.history_patches.len());
+        let maintenance_start=(cx.retained_progress().copied_bytes,std::time::Instant::now());
         if !app.maintenance_terminal_is_empty() {
             use semio_plugin_mounted_owner::{MountedOwnerIdentityV1, MountedOwnerTurnV1};
             use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
@@ -359,8 +388,11 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
             }
             fixture_renew_turn(cx, fresh_fuel, fresh_grant)?;
         }
+        let maintenance_end=(cx.retained_progress().copied_bytes,std::time::Instant::now());
         fixture_renew_turn(cx,fresh_fuel,fresh_grant.restricted_by(mounted_policy.preparation))?;
+        let publication_start=(cx.retained_progress().copied_bytes,std::time::Instant::now());
         app.advance_typed_operation_publication(identity,cx).await?;
+        let publication_end=(cx.retained_progress().copied_bytes,std::time::Instant::now());
         retain_registered_ownership_receipts(app, mounted_policy, &mut receipt)?;
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
         while let Some(mut page) = crate::artifact_app_laws::take_fixture_result_page(app,receiver,mounted_policy.preparation)? {
@@ -427,6 +459,7 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
         }
         let after=(cx.retained_progress(),receipt.ownership_receipts.len()+receipt.lanes.len()+receipt.effects.len()+receipt.events.len()+receipt.completions+receipt.resume_outcomes.len()+receipt.composed.len()+receipt.history_patches.len());
         if let (Some(census),Some((bucket,work,copy)))=(&mut census,census_before){census.record(bucket,work,cx.original_work_units_spent(),copy,cx.retained_progress().copied_bytes)}
+        {let end=cx.retained_progress();receipt.turn_costs.push(TypedOperationTurnCost{stage:cx.stage(),copied_items:end.copied_items.saturating_sub(turn_start.0.copied_items),copied_bytes:end.copied_bytes.saturating_sub(turn_start.0.copied_bytes),work_units:cx.original_work_units_spent().saturating_sub(turn_start.1),wall_micros:turn_clock.elapsed().as_micros(),maintenance_copied_bytes:maintenance_end.0.saturating_sub(maintenance_start.0),publication_copied_bytes:publication_end.0.saturating_sub(publication_start.0),maintenance_wall_micros:maintenance_end.1.duration_since(maintenance_start.1).as_micros(),publication_wall_micros:publication_end.1.duration_since(publication_start.1).as_micros()})}
         idle=if after==before&&!reserved_completed{idle+1}else{0};
         if idle >= maximum_idle {
             return Err(typed_operation_settlement_refusal(app, cx, mounted_policy.maintenance, turns));

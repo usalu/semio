@@ -282,3 +282,89 @@ it("keeps the expanded Actions content plane spanning the whole frame, with the 
     view.unmount();
   }
 });
+
+describe("Window Actions and Window Options panes", () => {
+  const mounted = (width: number) => {
+    const root = document.createElement("div"), app = document.createElement("div"), portal = document.createElement("div");
+    root.append(app, portal);
+    document.body.append(root);
+    const scope = createShellScope({ shellId: "pane-fit-" + width, storage: createMemoryStoragePort(), initialLocale: "en" });
+    scope.rootRef.current = root;
+    scope.portalLayerRef.current = portal;
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const measured = this.getAttribute("data-slot") === "window-body" ? width : 0;
+      return { x: 0, y: 0, top: 0, bottom: 400, left: 0, right: measured, width: measured, height: 400, toJSON: () => ({}) };
+    });
+    const view = render(<ShellScopeProvider scope={scope}><Window id="fit-window" active fill actionPane={<div data-testid="actions-body">Actions</div>} measures={<div data-testid="options-body">Options</div>}>Body</Window></ShellScopeProvider>, { container: app });
+    return { app, view, done: () => { view.unmount(); rect.mockRestore(); root.remove(); } };
+  };
+  const toggle = (app: HTMLElement, id: string) => fireEvent.click(app.querySelector(`[id="framework.window.fitWindow.${id}"]`)!);
+
+  it("takes turns when both panes together are wider than the window", () => {
+    const { app, view, done } = mounted(640);
+    try {
+      toggle(app, "engagement.toggle");
+      toggle(app, "measures.unfold");
+      expect(view.queryByTestId("options-body")).not.toBeNull();
+      expect(view.queryByTestId("actions-body")).toBeNull();
+    } finally { done(); }
+  });
+
+  it("keeps both panes open when they fit side by side", () => {
+    const { app, view, done } = mounted(1200);
+    try {
+      toggle(app, "engagement.toggle");
+      toggle(app, "measures.unfold");
+      expect(view.queryByTestId("options-body")).not.toBeNull();
+      expect(view.queryByTestId("actions-body")).not.toBeNull();
+    } finally { done(); }
+  });
+
+  it("closes the pane opened last on Escape and consumes the key", () => {
+    const { app, view, done } = mounted(1200);
+    try {
+      toggle(app, "engagement.toggle");
+      toggle(app, "measures.unfold");
+      expect(fireEvent.keyDown(app, { key: "Escape" })).toBe(false);
+      expect(view.queryByTestId("options-body")).toBeNull();
+      expect(view.queryByTestId("actions-body")).not.toBeNull();
+      expect(fireEvent.keyDown(app, { key: "Escape" })).toBe(false);
+      expect(view.queryByTestId("actions-body")).toBeNull();
+      expect(fireEvent.keyDown(app, { key: "Escape" })).toBe(true);
+    } finally { done(); }
+  });
+
+  it("closes the pane on Escape while a control inside it has focus, even when a global binding prevents the key", () => {
+    const { app, view, done } = mounted(1200);
+    const binding = (event: KeyboardEvent) => event.preventDefault();
+    document.addEventListener("keydown", binding);
+    try {
+      toggle(app, "engagement.toggle");
+      const control = document.createElement("button");
+      control.dataset.slot = "tree-label";
+      view.getByTestId("actions-body").appendChild(control);
+      control.focus();
+      fireEvent.keyDown(control, { key: "Escape" });
+      expect(view.queryByTestId("actions-body")).toBeNull();
+    } finally { document.removeEventListener("keydown", binding); done(); }
+  });
+
+  it("leaves Escape to an open popover and to an inline edit inside the pane", () => {
+    const { app, view, done } = mounted(1200);
+    try {
+      toggle(app, "engagement.toggle");
+      const input = document.createElement("input");
+      view.getByTestId("actions-body").appendChild(input);
+      fireEvent.keyDown(input, { key: "Escape" });
+      expect(view.queryByTestId("actions-body")).not.toBeNull();
+      const popover = document.createElement("div");
+      popover.setAttribute("data-popover-boundary", "x");
+      document.body.appendChild(popover);
+      fireEvent.keyDown(app, { key: "Escape" });
+      expect(view.queryByTestId("actions-body")).not.toBeNull();
+      popover.remove();
+      fireEvent.keyDown(app, { key: "Escape" });
+      expect(view.queryByTestId("actions-body")).toBeNull();
+    } finally { done(); }
+  });
+});

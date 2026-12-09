@@ -223,13 +223,13 @@ pub fn parse(arguments: &[String]) -> Option<Result<Request, &'static str>> {
         return None;
     }
     let flags = &arguments[2..];
-    if flags.iter().any(|flag| !matches!(flag.as_str(),"--json"|"--dry-run"|"--unreferenced"|"--reset") && !flag.starts_with("--lang=")) {
-        return Some(Err("Usage / Aufruf: cache cas status|adopt|gc|volume [--dry-run] [--unreferenced] [--reset] [--json] [--lang=en|de]"));
+    if flags.iter().any(|flag| !matches!(flag.as_str(),"--json"|"--dry-run"|"--unreferenced"|"--reset") && !flag.starts_with("--language=")) {
+        return Some(Err("Usage / Aufruf: cache cas status|adopt|gc|volume [--dry-run] [--unreferenced] [--reset] [--json] [--language=en|de]"));
     }
     if flags.iter().any(|flag| flag == "--unreferenced") {
         return Some(Err("--unreferenced belongs to gc / --unreferenced gehört zu gc"));
     }
-    let language = flags.iter().find_map(|flag| flag.strip_prefix("--lang="));
+    let language = flags.iter().find_map(|flag| flag.strip_prefix("--language="));
     if language.is_some_and(|language| !matches!(language, "en" | "de")) {
         return Some(Err("Language en or de required / Sprache en oder de erforderlich"));
     }

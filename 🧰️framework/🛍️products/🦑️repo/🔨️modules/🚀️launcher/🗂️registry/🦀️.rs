@@ -1,12 +1,12 @@
 //! 🗂️ Validates the live launcher registry against the pinned execution authority.
 
-use crate::repo_cli::script_runtime::namespace;
+use semio_framework_repo_launcher_workspaces as namespace;
 use semio_framework_schema_validator::{OwnedJsonSchemaValidator, SchemaError, ValidationDiagnostic};
 use serde_json::Value;
 use std::path::Path;
 use std::sync::OnceLock;
 
-pub(super) const RAW: &str = include_str!("🔣️.json");
+pub const RAW: &str = include_str!("🔣️.json");
 const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const MAXIMUM_BYTES: u64 = 1 << 20;
 const AUTHORITY: &[&str] = &["languages", "language", "restart", "routing", "selected"];
@@ -28,7 +28,7 @@ impl Problem {
     fn report(self, path: &Path) -> String {
         let path_text = path.to_string_lossy();
         let text = |en: &str, de: &str, subject: &str| [en, de].map(|message| {
-            crate::repo_cli::language::expand(message, &[("path", &path_text), ("subject", subject)])
+            semio_framework_runtime_language::expand(message, &[("path", &path_text), ("subject", subject)])
         }).join("\n");
         match self {
             Self::Unreadable => text("The runtime registry {path} cannot be read.", "Die Laufzeitregistratur {path} ist nicht lesbar.", ""),
@@ -180,14 +180,14 @@ fn inspect(bytes: &[u8]) -> Result<(Value, bool), Problem> {
     Ok((value, supported))
 }
 
-pub(super) struct Loaded {
-    pub(super) document: Value,
-    pub(super) supported: bool,
+pub struct Loaded {
+    pub document: Value,
+    pub supported: bool,
     bytes: Vec<u8>,
 }
 
 impl Loaded {
-    pub(super) fn handoff(&self, root: &Path) -> Option<std::ffi::OsString> {
+    pub fn handoff(&self, root: &Path) -> Option<std::ffi::OsString> {
         let root = root.canonicalize().ok()?;
         #[cfg(windows)]
         let root = namespace::windows_spelling(&root)?;
@@ -196,11 +196,11 @@ impl Loaded {
     }
 }
 
-pub(in crate::repo_cli) fn validated(path: &Path) -> Result<Value, String> {
+pub fn validated(path: &Path) -> Result<Value, String> {
     load(path).map(|registry| registry.document)
 }
 
-pub(super) fn load(path: &Path) -> Result<Loaded, String> {
+pub fn load(path: &Path) -> Result<Loaded, String> {
     let bytes = namespace::bounded_file(path, MAXIMUM_BYTES).ok_or_else(|| Problem::Unreadable.report(path))?;
     let (document, supported) = inspect(&bytes).map_err(|problem| problem.report(path))?;
     Ok(Loaded { document, supported, bytes })

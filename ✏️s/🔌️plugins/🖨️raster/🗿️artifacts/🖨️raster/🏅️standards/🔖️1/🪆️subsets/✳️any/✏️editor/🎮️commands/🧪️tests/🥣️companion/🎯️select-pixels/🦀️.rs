@@ -120,7 +120,7 @@ fn image_flood_admission_preserves_original_pixels_and_cancellation_custody() {
     let source = &fixture["floodSource"];
     let width = source["width"].as_u64().unwrap() as u32;
     let height = source["height"].as_u64().unwrap() as u32;
-    let pixels: Vec<u8> = serde_json::from_value(source["rgba8"].clone()).unwrap();
+    let pixels = semio_framework_value::bytes::decode_base64(source["rgba8"].as_str().unwrap()).unwrap();
     let expected: Vec<u8> = serde_json::from_value(source["coverage"].clone()).unwrap();
     let pointer = pixels.as_ptr();
     let document = document(width, height);

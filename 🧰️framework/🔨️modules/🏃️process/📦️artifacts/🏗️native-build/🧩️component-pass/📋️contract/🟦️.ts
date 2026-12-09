@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 
@@ -49,8 +50,8 @@ export function admitNativeBuildPlanV1(value: unknown): NativeBuildPlanV1 {
   const plan = value as NativeBuildPlanV1;
   if (new Set(plan.passes.map((pass) => pass.id)).size !== plan.passes.length) throw Error("Invalid native build plan: duplicate pass id");
   for (const pass of plan.passes) if (new Set(pass.packages.map((row) => row.name)).size !== pass.packages.length) throw Error(`Invalid native build plan: duplicate package in ${pass.id}`);
-  if (new Set((plan.jobs ?? []).map((job) => job.id)).size !== (plan.jobs ?? []).length) throw Error("Invalid native build plan: duplicate job id");
+  if (new Set((plan.jobs ?? []).map((job) => job.id)).size !== (plan.jobs ?? []).length) throw refuseNativeBuildV1("invalid","component-pass.invalid-native-build-plan-duplicate-job-id");
   const jobs = new Set((plan.jobs ?? []).map(job => `job:${job.id}`));
-  for (const dependency of Object.values(plan.stageAfter ?? {}).flat()) if (dependency.startsWith("job:") && !jobs.has(dependency)) throw Error(`Invalid native build plan: unknown stage dependency ${dependency}`);
+  for (const dependency of Object.values(plan.stageAfter ?? {}).flat()) if (dependency.startsWith("job:") && !jobs.has(dependency)) throw refuseNativeBuildV1("invalid","component-pass.invalid-native-build-plan-unknown-stage-dependency",{dependency:String(dependency)});
   return plan;
 }

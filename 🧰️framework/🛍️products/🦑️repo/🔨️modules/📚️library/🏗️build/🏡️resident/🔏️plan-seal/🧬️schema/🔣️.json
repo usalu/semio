@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build/resident/plan-seal",
+  "description": "🔏️ A sealed plan: the answer of the host service to one plan request, stored beside the footprint of everything the plan observed, so the next request of the same shape - from any command, any agent, any service generation of the same implementation - is answered after one pass of cheap probes instead of a new capture and slice read. / Ein versiegelter Plan: die Antwort des Host-Dienstes auf eine Planabfrage, abgelegt mit dem Fußabdruck von allem, was der Plan beobachtet hat, sodass die nächste Abfrage gleicher Gestalt - aus jedem Befehl, von jedem Agenten, in jeder Dienstgeneration derselben Implementierung - nach einem Durchgang billiger Abfragen beantwortet wird statt nach neuer Erfassung und neuem Ausschnittslesen.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "retainMilliseconds": 60000,
+        "maximumAgeMilliseconds": 86400000,
+        "maximumBytes": 2147483648,
+        "maximumEntries": 64,
+        "maximumEntryBytes": 134217728,
+        "presentationOptions": [
+          {"name": "--parallel", "value": "separate"},
+          {"name": "--output", "value": "separate"},
+          {"name": "--output-style", "value": "separate"},
+          {"name": "--lang", "value": "separate"},
+          {"name": "--workers", "value": "separate"},
+          {"name": "--verbose", "value": "none"},
+          {"name": "--bail", "value": "none"},
+          {"name": "--dry-run", "value": "none"},
+          {"name": "--skip-cache", "value": "none"},
+          {"name": "--skip-remote-cache", "value": "none"},
+          {"name": "--graph", "value": "attached"}
+        ]
+      }
+    },
+    "Key": {
+      "const": ["version", "implementation", "root", "tool", "graphPolicy", "targets", "arguments", "snapshot"],
+      "description": "The fields of a seal key in order: the plan request without agent, owner, grant, workspace id, parent and dirty set, which decide how a plan is read or who asks, never what it contains. A missing field is null. Arguments are the canonical arguments: presentation options removed, everything after a lone -- kept as is."
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "reused": "Sealed plan reused: {tasks} tasks, {rows} observations checked in {milliseconds} ms.",
+          "written": "Plan sealed: {tasks} tasks, {rows} observations ({bytes} bytes).",
+          "moved": "Sealed plan not reused: the observed world changed at {path}.",
+          "repin": "Sealed plan not reused: its input revision left the store.",
+          "refused": "Plan not sealed: {reason}."
+        },
+        "de": {
+          "reused": "Versiegelter Plan wiederverwendet: {tasks} Aufgaben, {rows} Beobachtungen in {milliseconds} ms geprüft.",
+          "written": "Plan versiegelt: {tasks} Aufgaben, {rows} Beobachtungen ({bytes} Bytes).",
+          "moved": "Versiegelter Plan nicht wiederverwendet: die beobachtete Welt hat sich bei {path} geändert.",
+          "repin": "Versiegelter Plan nicht wiederverwendet: seine Eingabe-Revision ist nicht mehr im Speicher.",
+          "refused": "Plan nicht versiegelt: {reason}."
+        }
+      }
+    }
+  }
+}

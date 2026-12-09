@@ -1,0 +1,21 @@
+[
+  {
+    "id": "age-beyond-keep-hours-goes",
+    "lanes": [{"name": "stale", "hours": 9}, {"name": "fresh", "hours": 7}],
+    "gone": ["stale"]
+  },
+  {
+    "id": "count-beyond-maximum-lanes-goes-oldest-first",
+    "lanes": [
+      {"name": "l1", "hours": 7.5}, {"name": "l2", "hours": 7}, {"name": "l3", "hours": 6},
+      {"name": "l4", "hours": 5}, {"name": "l5", "hours": 4}, {"name": "l6", "hours": 3},
+      {"name": "l7", "hours": 1}, {"name": "l8", "hours": 0.25}
+    ],
+    "gone": ["l1", "l2"]
+  },
+  {
+    "id": "within-both-caps-nothing-goes",
+    "lanes": [{"name": "a", "hours": 1}, {"name": "b", "hours": 2}],
+    "gone": []
+  }
+]

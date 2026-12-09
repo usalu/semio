@@ -428,10 +428,10 @@ test("concurrent budget: the declared partition funds every platform backend and
 /** 🧽️ Sweeps only stale scratch directories by name and age, without following links, and reports the count. */
 test("concurrent temporaries: only stale scratch directories of the declared shape are removed",()=>{
  const root=scratch(),temporary=join(root,protocol.temporaries.directory),now=Date.now(),hour=3600000,make=(name:string,ageHours:number)=>{mkdirSync(join(temporary,name,"inner"),{recursive:true});writeFileSync(join(temporary,name,"inner","file"),"x");const at=new Date(now-ageHours*hour);utimesSync(join(temporary,name),at,at);};
- make(".18f4dcdd67fbfed8-00000001.nx",30);make(".19efff7ab77ffdbf-00000002.tmp",3);make("cc-abcdef012345",100);
+ make(".18f4dcdd67fbfed8-00000001.nx",30);make(".19efff7ab77ffdbf-00000002.tmp",3);make("cc-abcdef012345",100);make(".14d320e055f04dab-18C.playwright-core",30);
  mkdirSync(join(root,"elsewhere"));symlinkSync(join(root,"elsewhere"),join(temporary,".1a-1.tmp"));const old=new Date(now-100*hour);
- expect(glue.sweepConcurrentTemporariesV1(root,now,false,()=>{})).toBe(1);
- expect(existsSync(join(temporary,".18f4dcdd67fbfed8-00000001.nx"))).toBe(false);expect(existsSync(join(temporary,".19efff7ab77ffdbf-00000002.tmp"))).toBe(true);
+ expect(glue.sweepConcurrentTemporariesV1(root,now,false,()=>{})).toBe(2);
+ expect(existsSync(join(temporary,".14d320e055f04dab-18C.playwright-core"))).toBe(false);expect(existsSync(join(temporary,".18f4dcdd67fbfed8-00000001.nx"))).toBe(false);expect(existsSync(join(temporary,".19efff7ab77ffdbf-00000002.tmp"))).toBe(true);
  expect(glue.sweepConcurrentTemporariesV1(root,now,true,()=>{})).toBe(1);
  expect(existsSync(join(temporary,".19efff7ab77ffdbf-00000002.tmp"))).toBe(false);expect(existsSync(join(temporary,"cc-abcdef012345"))).toBe(true);expect(existsSync(join(root,"elsewhere"))).toBe(true);void old;
  expect(glue.sweepConcurrentTemporariesV1(join(root,"missing"),now,true,()=>{})).toBe(0);

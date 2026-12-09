@@ -42,6 +42,16 @@ export function hostGuestContractNoticeV1(count: number, firstPath: string, envi
   return noticeLanguagesV1(CONTRACT.languages as ("en" | "de")[], environment).map(language => hostGuestContractTextV1(count, firstPath, language)).join(" | ");
 }
 
+/** 🔁️ The rebuild-required text for one served-under-`serve` component in one language. */
+export function hostGuestRebuildTextV1(pluginId: string, firstPath: string, language: "en" | "de"): string {
+  return CONTRACT.messages.rebuildRequired[language].replace("{pluginId}", pluginId).replace("{path}", firstPath);
+}
+
+/** 🔁️ The rebuild-required text in every language the language protocol chooses (both when it chooses none), joined by ` | `. */
+export function hostGuestRebuildNoticeV1(pluginId: string, firstPath: string, environment: Readonly<Record<string, string | undefined>> = process.env): string {
+  return noticeLanguagesV1(CONTRACT.languages as ("en" | "de")[], environment).map(language => hostGuestRebuildTextV1(pluginId, firstPath, language)).join(" | ");
+}
+
 /** 🪪️ Computes the contract identity of the sources below `repoRoot`: the one function every host and guest build records its identity with.
  * @see ./🧬️schema/🔣️.json — `HostGuestContractIdentityV1` */
 export async function hostGuestContractIdentityV1(repoRoot: string, signal?: AbortSignal): Promise<HostGuestContractIdentityV1> {

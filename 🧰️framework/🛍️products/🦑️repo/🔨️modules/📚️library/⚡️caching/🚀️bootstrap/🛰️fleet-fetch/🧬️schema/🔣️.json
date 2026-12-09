@@ -30,6 +30,7 @@
         "uvDirectory": ["v1", "fleet", "uv"],
         "uvManifestPrefix": "uv-",
         "installPackConcurrency": 6,
+        "installDrainMilliseconds": 30000,
         "installInodeReserve": 20000,
         "installIndexMaximumBytes": 67108864,
         "installUnitCacheEntries": 20000,

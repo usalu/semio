@@ -35,7 +35,7 @@ pub(super) fn materialize(case: &str, fixture: &serde_json::Value) -> (PathBuf, 
     let taxonomy = workspace.join(MUTATION_AUTHORITY_LOCATOR);
     fs::create_dir_all(&owner).unwrap();
     fs::create_dir_all(taxonomy.parent().unwrap()).unwrap();
-    fs::write(workspace.join("package.json"), r#"{"workspaces":[]}"#).unwrap();
+    fs::write(workspace.join("📋️build-owners.json"), r#"{"version":1,"owners":[]}"#).unwrap();
     fs::write(&source, "pub struct Probe;").unwrap();
     let owner_text = mutation_authority_relative(&workspace, &owner).unwrap();
     let mut descriptor_value = fixture["descriptor"].clone();
@@ -47,7 +47,11 @@ pub(super) fn materialize(case: &str, fixture: &serde_json::Value) -> (PathBuf, 
         "missing-authority" => fs::remove_file(&taxonomy).unwrap(),
         "malformed-authority" => fs::write(&taxonomy, r#"{"schema":"semio.dsl.mutation-source-authority/v0","sourceFilename":"🦀️.rs","descriptorFilename":"🔣️.json","mutationCollection":"🧬️mutations","mutationPayloadFacet":"🦠️mutation","mutationDomainOwners":{},"mutationAggregateSources":{}}"#).unwrap(),
         "unsafe-authority-segment" => fs::write(&taxonomy, r#"{"schema":"semio.dsl.mutation-source-authority/v1","sourceFilename":"🦀️.rs","descriptorFilename":"🔣️.json","mutationCollection":"domain/🧬️mutations","mutationPayloadFacet":"🦠️mutation","mutationDomainOwners":{},"mutationAggregateSources":{}}"#).unwrap(),
-        "wrong-root-pair" => fs::remove_file(workspace.join("package.json")).unwrap(),
+        "wrong-root-pair" => fs::remove_file(workspace.join("📋️build-owners.json")).unwrap(),
+        "package-json-workspace-is-not-an-anchor" => {
+            fs::remove_file(workspace.join("📋️build-owners.json")).unwrap();
+            fs::write(workspace.join("package.json"), r#"{"workspaces":[]}"#).unwrap();
+        }
         "wrong-primary-filename" => {
             const HISTORICAL_PRIMARY_FILENAME: &str = "component.rs";
             let wrong = owner.join(HISTORICAL_PRIMARY_FILENAME);
@@ -96,21 +100,18 @@ pub(super) fn materialize(case: &str, fixture: &serde_json::Value) -> (PathBuf, 
             fs::rename(&taxonomy, &actual).unwrap();
             link_file(&actual, &taxonomy);
         }
-        "delegated-workspace-anchor"|"invalid-workspace-delegation"|"missing-workspace-delegation"=>{
-            let nested=workspace.join("nested");fs::create_dir_all(&nested).unwrap();let delegation=fixture["cases"].as_array().unwrap().iter().find(|v|v["name"]==case).unwrap()["workspaceRoot"].as_str().unwrap();fs::write(nested.join("package.json"),serde_json::to_vec(&serde_json::json!({"workspaces":[],"semio":{"mutationSourceAuthority":{"workspaceRoot":delegation}}})).unwrap()).unwrap();fs::rename(workspace.join("domain"),nested.join("domain")).unwrap();let source=nested.join("domain/🧬️mutations/🆕️insert-page/🦀️.rs");let mut descriptor=fixture["descriptor"].clone();descriptor["owner"]=mutation_authority_relative(&workspace,source.parent().unwrap()).unwrap().into();fs::write(source.parent().unwrap().join("🔣️.json"),serde_json::to_vec(&descriptor).unwrap()).unwrap();return(workspace.clone(),workspace,source);
-        }
         "nested-workspace-anchor" => {
             let nested = workspace.join("nested");
             fs::create_dir_all(&nested).unwrap();
-            fs::write(nested.join("package.json"), r#"{"workspaces":[]}"#).unwrap();
+            fs::write(nested.join("📋️build-owners.json"), "{}").unwrap();
             fs::rename(workspace.join("domain"), nested.join("domain")).unwrap();
             return (workspace.clone(), workspace, nested.join("domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
         }
-        "lockfile-nested-anchor" => {
+        "nested-crate-project-is-not-an-anchor" => {
             let nested = workspace.join("nested");
             fs::create_dir_all(&nested).unwrap();
+            fs::write(nested.join("📋️project.json"), "{}").unwrap();
             fs::write(nested.join("package.json"), r#"{"workspaces":[]}"#).unwrap();
-            fs::write(nested.join("bun.lock"), "").unwrap();
             fs::rename(workspace.join("domain"), nested.join("domain")).unwrap();
             return (workspace.clone(), workspace, nested.join("domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
         }
@@ -170,7 +171,7 @@ fn validates_mutation_source_authority_fixture() {
         if name == "raw-nonutf8" {
             assert!(result.as_ref().unwrap_err().contains("not UTF-8"));
         }
-        if name == "nested-workspace-anchor" || name == "lockfile-nested-anchor" {
+        if name == "nested-workspace-anchor" {
             assert!(result.as_ref().unwrap_err().contains("lacks paired"));
         }
         if name == "file-parent-erasure" {

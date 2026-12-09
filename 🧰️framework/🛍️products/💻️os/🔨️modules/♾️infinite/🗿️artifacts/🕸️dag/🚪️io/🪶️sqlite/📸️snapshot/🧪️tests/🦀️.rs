@@ -7,7 +7,6 @@ use native_caller::*;
 use crate::*;
 use semio_framework_value::{DslValue, FromValue, Number, ToValue};
 
-use crate::pack::snapshot::{ArtifactDsl, ArtifactPack};
 #[path="./🧮️properties/🦀️.rs"]
 pub(crate) mod property_allocation;
 
@@ -102,12 +101,13 @@ impl Drop for Owned {
         if let Some(snapshot) = self.0.take() {
             let mut cursor=semio_framework_value::retirement::controlled::ControlledRetirement::new(snapshot).unwrap();
             for turn in 0..1_000_000{
+                if std::thread::panicking(){break;}
                 let copy=cursor.next_copy_byte_demand().unwrap().max(4096);
                 let grant=semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:cursor.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:cursor.next_release_byte_demand().unwrap(),maximum_depth:cursor.next_depth_demand().unwrap()};
-                let step=cursor.step(grant).unwrap();assert!(step.progress().fits(grant));
+                let poll=semio_framework_value::AuthoringWallet::new(grant,1<<20).run_invoked(grant,1<<20,|effect|cursor.step(copy,effect)).unwrap().expect("fixture work is admitted").output;let step=match poll{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.unwrap(),semio_framework_value::RetainedWorkPoll::Pending{..}=>panic!("fixture owner did not settle synchronously")};assert!(step.progress().fits(grant));
                 if cursor.terminal_is_empty(){break;}assert!(turn<999_999,"original DAG fixture cleanup stalled");
             }
-            assert!(cursor.terminal_is_empty());
+            assert!(std::thread::panicking()||cursor.terminal_is_empty());
         }
     }
 }
@@ -183,14 +183,14 @@ fn sqlite_snapshot_framework_dag_erased_both_native_formats_have_queryable_entit
             SnapshotEncoding::Binary => store::io_schema::IoPayload::Binary(expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()),
             SnapshotEncoding::Text => store::io_schema::IoPayload::Text(expected.print_dsl()),
         };
-        let database = with_original_decode(&native_caller_policy(),SqliteDatabaseLimits::default(),&mut |_| true,&mut |_|true,|_|{},|original_sql,original_owner|(capability.export)("dag.host_snapshot", &dialect, &payload,original_sql,original_owner)).unwrap().value;
+        let database = {let mut exported = None;with_original_decode(&native_caller_policy(),SqliteDatabaseLimits::default(),&mut |_| true,&mut |_|true,|_|{},|original_sql,original_owner|received((capability.export)("dag.host_snapshot", &dialect, &payload,&mut exported,original_sql,original_owner))).unwrap();exported.take().unwrap().unwrap().value};
         assert_eq!(database.tables.len(), 40);
         assert_eq!(database.table("dag_document").unwrap().single_row().unwrap().text(1).unwrap(), "");
         assert_eq!(database.table("dag_node").unwrap().rows.len(), expected.nodes.len());
         let bytes = export_sqlite_database(&database, SqliteDatabaseLimits::default(), &mut |_| true).unwrap();
         let bytes = independent_sqlite_file(&bytes);
         let database = import_sqlite_database(&bytes, SqliteDatabaseLimits::default(), &mut |_| true).unwrap();
-        let payload = {let mut original_input=Some(database);with_original_encode(&native_caller_policy(),SqliteDatabaseLimits::default(),&mut |_| true,&mut |_|true,|_|{},|original_sql,original_owner|(capability.import)("dag.host_snapshot", &dialect,&mut original_input,encoding,original_sql,original_owner))}.unwrap().value;
+        let payload = {let mut original_input=Some(database);let mut imported = None;with_original_encode(&native_caller_policy(),SqliteDatabaseLimits::default(),&mut |_| true,&mut |_|true,|_|{},|original_sql,original_owner|received((capability.import)("dag.host_snapshot", &dialect,&mut original_input,encoding,&mut imported,original_sql,original_owner))).unwrap();imported.take().unwrap().unwrap().value};
         let actual = Owned::new(match payload {
             store::io_schema::IoPayload::Binary(bytes) => DagSnapshot::decode_pack(&bytes).unwrap(),
             store::io_schema::IoPayload::Text(text) => DagSnapshot::parse_dsl(&text).unwrap(),
@@ -241,7 +241,7 @@ fn sqlite_snapshot_framework_dag_borrowed_preflight_preserves_zero_owned_admissi
 #[semio_framework_async_macros::async_test]
 async fn sqlite_snapshot_framework_dag_normal_owner_public_registration_words_and_edit(){
  use store::sqlite_snapshot::{SnapshotEncoding,SqliteDatabaseLimits};use {semio_framework_artifact_reference::ArtifactDialect,store::io::io_mechanism::io_export_sqlite_snapshot,store::io::io_mechanism::io_import_sqlite_snapshot,store::io::io_mechanism::io_route};use std::{io::Write,process::{Command,Stdio}};
- let registration=<DagSnapshot as ArtifactPack>::native_snapshot_registration();assert!(registration.is_some(),"DagSnapshot must publish normal owning native registration rather than a test-local bare codec");let(owner,codec)=registration.unwrap();assert_eq!(owner.artifact_kind,"dag.host_snapshot");assert_eq!(owner.standard.0,"1");assert_eq!(owner.subset.0,"*");assert!(codec.snapshot_sqlite.is_some());store::io::register_native_document_codec(owner,codec).unwrap();
+ let registration=<DagSnapshot as store::serialization::ArtifactStoreSnapshot>::native_snapshot_registration();assert!(registration.is_some(),"DagSnapshot must publish normal owning native registration rather than a test-local bare codec");let(owner,codec)=registration.unwrap();assert_eq!(owner.artifact_kind,"dag.host_snapshot");assert_eq!(owner.standard.0,"1");assert_eq!(owner.subset.0,"*");assert!(codec.snapshot_sqlite.is_some());store::io::register_native_document_codec(owner,codec).unwrap();
  let dialect=ArtifactDialect{artifact_kind:"dag.host_snapshot".into(),standard:"1".into(),subset:"*".into()};let sqlite=ArtifactDialect::from(store::io_schema::SQLITE_SNAPSHOT);for route in[io_route(&dialect,&sqlite,1).await.unwrap().value,io_route(&sqlite,&dialect,1).await.unwrap().value]{assert_eq!(route.hops.len(),1);assert_eq!(route.fidelity,store::io_schema::IoFidelity::Exact);}
  for word in words(){let expected=Owned::new(full(word));for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{let bytes=async{let original_file_dialect=&dialect;let original_file_input=&*expected;let original_file_encoding=encoding;let original_file_limits=SqliteDatabaseLimits::default();let original_file_progress:&mut dyn FnMut(store::sqlite_snapshot::SqliteSnapshotProgress)->bool=&mut |_|true;store::io::testing::with_snapshot_file_decoding(store::io::testing::SnapshotFileCaller{grant:semio_framework_value::RetainedCloneGrant{maximum_items:1048576,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:4096},native_maximum_bytes:16777216,close_grant:semio_framework_value::RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:4096},maximum_close_turns:65536},original_file_limits,original_file_progress,async|sqlite_control,native_owner|io_export_sqlite_snapshot(original_file_dialect,original_file_input,original_file_encoding,sqlite_control,native_owner).await).await}.await.unwrap().value;let actual=Owned::new(async{let original_file_dialect=&dialect;let original_file_input=&bytes;let original_file_limits=SqliteDatabaseLimits::default();let original_file_progress:&mut dyn FnMut(store::sqlite_snapshot::SqliteSnapshotProgress)->bool=&mut |_|true;store::io::testing::with_snapshot_file_encoding(store::io::testing::SnapshotFileCaller{grant:semio_framework_value::RetainedCloneGrant{maximum_items:1048576,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:4096},native_maximum_bytes:16777216,close_grant:semio_framework_value::RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:4096},maximum_close_turns:65536},original_file_limits,original_file_progress,async|sqlite_control,native_owner|io_import_sqlite_snapshot::<DagSnapshot>(original_file_dialect,original_file_input,sqlite_control,native_owner).await).await}.await.unwrap().value);assert_full(&actual,&expected);assert_eq!(actual.encode_pack(),expected.encode_pack());assert_eq!(actual.print_dsl(),expected.print_dsl());
  let script=r#"import{Database}from'bun:sqlite';const d=Database.deserialize(await Bun.stdin.bytes(),{safeIntegers:true});const widths=JSON.parse(process.argv[1]);widths.semio_snapshot=6;if(d.query('PRAGMA integrity_check').get().integrity_check!=='ok'||d.query('PRAGMA foreign_key_check').all().length)throw Error('integrity');const names=d.query("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").all().map(r=>r.name);if(names.length!==41||JSON.stringify(names)!==JSON.stringify(Object.keys(widths).sort()))throw Error('all40DagPlusMetadata');for(const[name,width]of Object.entries(widths))if(d.query('PRAGMA table_info('+name+')').all().length!==width)throw Error(name);if(d.query('SELECT COUNT(*) AS n FROM dag_node').get().n!==18n||d.query('SELECT COUNT(*) AS n FROM dag_edge').get().n!==2n)throw Error('allOriginalNodeVariantsAndEdges');const m=d.query('SELECT artifact_kind,standard,subset,native_encoding FROM semio_snapshot').get();if(m.artifact_kind!=='dag.host_snapshot'||m.standard!=='1'||m.subset!=='*'||m.native_encoding!==process.argv[2])throw Error('metadata');d.query('UPDATE dag_node SET name=? WHERE id=1').run('independent 日本\u0000');await Bun.write(Bun.stdout,d.serialize());d.close();"#;

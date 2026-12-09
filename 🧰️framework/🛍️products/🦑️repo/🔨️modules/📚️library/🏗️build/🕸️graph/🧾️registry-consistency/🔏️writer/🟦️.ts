@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { ownProcessIdentityV1, processRecordAliveV1 } from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import { readBuildOwnerRegistryV1 } from "../../🚪️admission/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🏁️ The race a compare-and-swap detects: the registry file changed between the read of a writer and its rename, so the writer computes again on the new file. */
 export class OwnerRegistryRaceV1 extends Error {}
@@ -33,7 +34,7 @@ export function withOwnerRegistryLockV1<T>(file: string, run: () => T, options: 
         continue;
       }
     }
-    if (Date.now() - began > wait) throw new Error(`Build owner registry is locked by another writer: ${lock}`);
+    if (Date.now() - began > wait) throw refuseBuildV1("failed","graph.build-owner-registry-is-locked-by-another",{lock:String(lock)});
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
   }
   try { return run(); } finally { rmSync(lock, { recursive: true, force: true }); }

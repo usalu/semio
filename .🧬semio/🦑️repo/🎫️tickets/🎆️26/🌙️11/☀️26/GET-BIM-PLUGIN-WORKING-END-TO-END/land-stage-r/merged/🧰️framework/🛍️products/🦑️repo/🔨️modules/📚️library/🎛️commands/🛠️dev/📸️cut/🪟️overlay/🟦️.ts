@@ -1,0 +1,45 @@
+import {constants} from "node:fs";
+import {chmod,cp,lstat,readdir,realpath} from "node:fs/promises";
+import {isAbsolute,join,relative,resolve,sep} from "node:path";
+import {requireIssuedResourceControlV1} from "@semio-tech/process/routing";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {landBindDependenciesV1,landBindNestedDependenciesV1} from "../../../../🏗️build/🚉️land/🪟️overlay/🟦️.ts";
+import {requireBoundedWorkspaceBindingPathsV1,requirePinnedWorkspaceBindingsV1} from "../🔗️dependencies/🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {playgroundOverlayProgressV1} from "./⏱️progress/🟦️.ts";
+import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+
+/** 🪞️ Copies one checked cut and binds its workspace packages inside the caller-owned destination; the cut stays read-only while every overlay file is made owner-writable (executables stay executable) so recipes can write their declared generated outputs. */
+export async function materializePlaygroundSourceOverlayV1(workspace:string,source:string,digest:string,output:string,control:ResourceLeaseControl):Promise<void>{
+ requireIssuedResourceControlV1(control);checkResourceLeaseControl(control);
+ const policy=schema.definitions.Policy.const,proof=await requireCheckoutSnapshotRootV1(source,workspace);
+ if(proof.digest!==digest||resolve(source)===resolve(output))throw Error("Exact separate playground source cut required");
+ if(!checkoutSnapshotProtocolV1().excludeRootEntries.includes(".cache"))throw Error("Excluded checkout machine state required");
+ const machineState=machinePathV1(resolve(source),".cache");
+ let copied=0;
+ const copyProgress=playgroundOverlayProgressV1(control,"playground:overlay-copy",policy.progressIntervalMilliseconds);
+ await copyProgress("start");
+ await cp(source,output,{recursive:true,dereference:false,verbatimSymlinks:true,force:false,errorOnExist:true,mode:constants.COPYFILE_FICLONE,filter:async(from,to)=>{
+  checkResourceLeaseControl(control);if(resolve(from)===machineState)return false;if(to.length>policy.maximumPathCharacters)throw Error("Playground overlay path exceeds 256 characters: "+JSON.stringify({root:output.slice(0,1024),path:relative(output,to).slice(0,1024),length:to.length,maximum:policy.maximumPathCharacters}));
+  if(++copied%policy.progressEvery===0){await copyProgress("progress");await control.yieldContinuation();}
+  return true;
+ }});
+ await copyProgress("finish");
+ const proofProgress=playgroundOverlayProgressV1(control,"playground:overlay-proof",policy.progressIntervalMilliseconds);
+ await proofProgress("start");
+ const checked=await verifyCheckoutSnapshotV1(output,{strictLinks:true,signal:control.signal,onProgress:async files=>{checkResourceLeaseControl(control);if(files%policy.progressEvery===0){await proofProgress("progress");await control.yieldContinuation();}}});
+ if(!checked.ok||checked.digest!==digest||checked.extra.length)throw Error("Playground overlay differs from its source cut");
+ await proofProgress("finish");
+ const root=await realpath(output),walk=async(directory:string):Promise<void>=>{
+  for(const entry of await readdir(directory,{withFileTypes:true})){
+   checkResourceLeaseControl(control);const path=join(directory,entry.name);
+   if(entry.name==="node_modules")continue;
+   if(entry.isFile())await chmod(path,(await lstat(path)).mode&0o111?0o755:0o644);
+   else if(entry.isDirectory())await walk(path);
+   else if(entry.isSymbolicLink()){const target=await realpath(path),part=relative(root,target);if(part===".."||part.startsWith(".."+sep)||isAbsolute(part))throw Error("Playground source link escapes the overlay");}
+  }
+ };
+ await walk(output);checkResourceLeaseControl(control);
+ requireBoundedWorkspaceBindingPathsV1(workspace,output,control.signal);landBindDependenciesV1(workspace,output);landBindNestedDependenciesV1(workspace,output);requirePinnedWorkspaceBindingsV1(workspace,output);checkResourceLeaseControl(control);
+}

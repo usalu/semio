@@ -1,0 +1,55 @@
+{
+ "file": "lib/🧪️tests/🟦️.ts",
+ "cases": [
+  {
+   "name": "the unattributed English note of a SIGKILLed test file (the observed B210613 case) is a kill from outside",
+   "detail": "failed lib/x.ts: process 87201 died from SIGKILL (status none) and nobody here stopped it. Its last stderr: it wrote no output (the runtime ended without a panic message). No crash report found for this pid.",
+   "killed": true
+  },
+  {
+   "name": "the unattributed German note is a kill from outside",
+   "detail": "failed lib/x.ts: Prozess 87201 starb an SIGKILL (Status none) und niemand hier hat ihn beendet. Seine letzte Fehlerausgabe: er schrieb keine Ausgabe (die Laufzeit endete ohne Panikmeldung). Kein Absturzbericht für diese pid gefunden.",
+   "killed": true
+  },
+  {
+   "name": "a note naming the host memory warden is a kill from outside",
+   "detail": "failed lib/x.ts: process 7 was ended with SIGKILL (status none) by the host memory warden (cancel, alarm 7.ab@1, reason danger, trigger swap-churn): [warden] cancelled test pid 7. Its last stderr: it wrote no output.",
+   "killed": true
+  },
+  {
+   "name": "a note naming a sender is a kill from outside",
+   "detail": "failed lib/x.ts: process 7 was ended with SIGTERM (status none) by repo land (pid 3). Its last stderr: x.",
+   "killed": true
+  },
+  {
+   "name": "the German warden note is a kill from outside",
+   "detail": "failed lib/x.ts: Prozess 7 wurde mit SIGKILL (Status none) vom Host-Speicherwächter beendet (cancel, Alarm 7.ab@1, Grund danger, Auslöser swap-churn): [Wächter] abgebrochen. Seine letzte Fehlerausgabe: x.",
+   "killed": true
+  },
+  {
+   "name": "the note sits among other tail lines",
+   "detail": "failed (fail) a test | lib/x.ts: process 87201 died from SIGKILL (status none) and nobody here stopped it. Its last stderr: it wrote no output (the runtime ended without a panic message). No crash report found for this pid. | lib/x.ts: Prozess 87201 starb an SIGKILL (Status none) und niemand hier hat ihn beendet. Seine letzte Fehlerausgabe: er schrieb keine Ausgabe (die Laufzeit endete ohne Panikmeldung). Kein Absturzbericht für diese pid gefunden.",
+   "killed": true
+  },
+  {
+   "name": "a crash by SIGSEGV is the test file's own failure, not the host",
+   "detail": "failed lib/x.ts: process 9 died from SIGSEGV (status none) and nobody here stopped it. Its last stderr: x.",
+   "killed": false
+  },
+  {
+   "name": "a death without a signal is no kill from outside",
+   "detail": "failed lib/x.ts: process 9 died from none (status 1) and nobody here stopped it. Its last stderr: x.",
+   "killed": false
+  },
+  {
+   "name": "a plain failing test names no note",
+   "detail": "failed (fail) harness runs a file beneath the declared genuine birth | Expected: 0 | Received: 1",
+   "killed": false
+  },
+  {
+   "name": "an empty detail names no note",
+   "detail": "",
+   "killed": false
+  }
+ ]
+}

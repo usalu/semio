@@ -1,0 +1,1546 @@
+{
+ "version": 1,
+ "mode": [
+  {
+   "environment": {},
+   "selected": null,
+   "ok": {
+    "SEMIO_BUILD_MODE": "prototype"
+   }
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_MODE": "release"
+   },
+   "selected": null,
+   "ok": {
+    "SEMIO_BUILD_MODE": "release"
+   }
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_MODE": "prototype",
+    "A": "1"
+   },
+   "selected": "release",
+   "ok": {
+    "SEMIO_BUILD_MODE": "release",
+    "A": "1"
+   }
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_MODE": "fast"
+   },
+   "selected": null,
+   "error": "Build mode must be prototype or release"
+  },
+  {
+   "environment": {},
+   "selected": "debug",
+   "error": "Build mode must be prototype or release"
+  }
+ ],
+ "budget": [
+  {
+   "environment": {},
+   "ok": 0
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "0"
+   },
+   "ok": 0
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "1500"
+   },
+   "ok": 1500
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "-1"
+   },
+   "error": "Invalid process budget SEMIO_BUILD_BUDGET_MS\nUngültiges Prozessbudget SEMIO_BUILD_BUDGET_MS"
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "1.5"
+   },
+   "error": "Invalid process budget SEMIO_BUILD_BUDGET_MS\nUngültiges Prozessbudget SEMIO_BUILD_BUDGET_MS"
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "abc"
+   },
+   "error": "Invalid process budget SEMIO_BUILD_BUDGET_MS\nUngültiges Prozessbudget SEMIO_BUILD_BUDGET_MS"
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "9007199254740992"
+   },
+   "error": "Invalid process budget SEMIO_BUILD_BUDGET_MS\nUngültiges Prozessbudget SEMIO_BUILD_BUDGET_MS"
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": ""
+   },
+   "ok": 0
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "  7 "
+   },
+   "ok": 7
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "0x10"
+   },
+   "ok": 16
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "0o7"
+   },
+   "ok": 7
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "0b11"
+   },
+   "ok": 3
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "1e3"
+   },
+   "ok": 1000
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "+5"
+   },
+   "ok": 5
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "Infinity"
+   },
+   "error": "Invalid process budget SEMIO_BUILD_BUDGET_MS\nUngültiges Prozessbudget SEMIO_BUILD_BUDGET_MS"
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "-0"
+   },
+   "ok": 0
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "1_0"
+   },
+   "error": "Invalid process budget SEMIO_BUILD_BUDGET_MS\nUngültiges Prozessbudget SEMIO_BUILD_BUDGET_MS"
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "12px"
+   },
+   "error": "Invalid process budget SEMIO_BUILD_BUDGET_MS\nUngültiges Prozessbudget SEMIO_BUILD_BUDGET_MS"
+  },
+  {
+   "environment": {
+    "SEMIO_BUILD_BUDGET_MS": "\n9\t"
+   },
+   "ok": 9
+  }
+ ],
+ "vitest": [
+  {
+   "root": "{root}",
+   "environment": {},
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 15000,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "15000",
+     "--hookTimeout",
+     "15000",
+     "--teardownTimeout",
+     "15000",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {},
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 15000,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "15000",
+     "--hookTimeout",
+     "15000",
+     "--teardownTimeout",
+     "15000",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "1234"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 1234,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "1234",
+     "--hookTimeout",
+     "1234",
+     "--teardownTimeout",
+     "1234",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "1234"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 1234,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "1234",
+     "--hookTimeout",
+     "1234",
+     "--teardownTimeout",
+     "1234",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_LEVEL": "quick"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 300000,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "300000",
+     "--hookTimeout",
+     "300000",
+     "--teardownTimeout",
+     "300000",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_LEVEL": "quick"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 300000,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "300000",
+     "--hookTimeout",
+     "300000",
+     "--teardownTimeout",
+     "300000",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_LEVEL": "exhaustive",
+    "SEMIO_TEST_BUDGET_MS": "7"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 7,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "7",
+     "--hookTimeout",
+     "7",
+     "--teardownTimeout",
+     "7",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_LEVEL": "exhaustive",
+    "SEMIO_TEST_BUDGET_MS": "7"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 7,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "7",
+     "--hookTimeout",
+     "7",
+     "--teardownTimeout",
+     "7",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_LEVEL": "bogus"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 15000,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "15000",
+     "--hookTimeout",
+     "15000",
+     "--teardownTimeout",
+     "15000",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_LEVEL": "bogus"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 15000,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "15000",
+     "--hookTimeout",
+     "15000",
+     "--teardownTimeout",
+     "15000",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "x"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "x"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": ""
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 0,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "0",
+     "--hookTimeout",
+     "0",
+     "--teardownTimeout",
+     "0",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": ""
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 0,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "0",
+     "--hookTimeout",
+     "0",
+     "--teardownTimeout",
+     "0",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": " 12 "
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 12,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "12",
+     "--hookTimeout",
+     "12",
+     "--teardownTimeout",
+     "12",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": " 12 "
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 12,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "12",
+     "--hookTimeout",
+     "12",
+     "--teardownTimeout",
+     "12",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "0x10"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 16,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "16",
+     "--hookTimeout",
+     "16",
+     "--teardownTimeout",
+     "16",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "0x10"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 16,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "16",
+     "--hookTimeout",
+     "16",
+     "--teardownTimeout",
+     "16",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "1e3"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 1000,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "1000",
+     "--hookTimeout",
+     "1000",
+     "--teardownTimeout",
+     "1000",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "1e3"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 1000,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "1000",
+     "--hookTimeout",
+     "1000",
+     "--teardownTimeout",
+     "1000",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "1.5"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "1.5"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "-1"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "-1"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "Infinity"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "Infinity"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "12px"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "12px"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "9007199254740991"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 9007199254740991,
+     "maxWorkers": 1
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "9007199254740991",
+     "--hookTimeout",
+     "9007199254740991",
+     "--teardownTimeout",
+     "9007199254740991",
+     "--maxWorkers=1"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "9007199254740991"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "ok": {
+    "policy": {
+     "version": 1,
+     "cwd": "{root}",
+     "toolPath": "{root}/node_modules/vitest/vitest.mjs",
+     "runtime": "node",
+     "coverageRuntime": "node",
+     "cacheRoot": "{root}/.🧬semio/🦑️repo/⚡️cache/vite",
+     "coverageDirectory": "{root}/.🧬semio/🦑️repo/📊️metrics/coverage/js/{slug}",
+     "budgetMs": 9007199254740991,
+     "maxWorkers": 4
+    },
+    "arguments": [
+     "{root}/node_modules/vitest/vitest.mjs",
+     "run",
+     "--config",
+     "{root}/🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+     "--configLoader",
+     "native",
+     "--testTimeout",
+     "9007199254740991",
+     "--hookTimeout",
+     "9007199254740991",
+     "--teardownTimeout",
+     "9007199254740991",
+     "--maxWorkers=4"
+    ]
+   }
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "9007199254740992"
+   },
+   "workers": 1,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  },
+  {
+   "root": "{root}",
+   "environment": {
+    "SEMIO_TEST_BUDGET_MS": "9007199254740992"
+   },
+   "workers": 4,
+   "config": "🧰️framework/🔨️modules/🧬️schema/🧪️tests/🎚️config/🟦️.ts",
+   "error": "Invalid Vitest owner policy"
+  }
+ ],
+ "workers": [
+  {
+   "fact": {
+    "source": "host",
+    "cores": 8,
+    "hostCores": 8,
+    "memoryMegabytes": 16000
+   },
+   "override": null,
+   "ok": {
+    "runner": "vitest",
+    "workers": 4,
+    "wanted": 4,
+    "bound": "wanted",
+    "source": "host",
+    "cores": 8,
+    "memoryMegabytes": 16000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1600,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 8,
+    "hostCores": 8,
+    "memoryMegabytes": 16000
+   },
+   "override": "1",
+   "ok": {
+    "runner": "vitest",
+    "workers": 1,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 8,
+    "memoryMegabytes": 16000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1300,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 8,
+    "hostCores": 8,
+    "memoryMegabytes": 16000
+   },
+   "override": "3",
+   "ok": {
+    "runner": "vitest",
+    "workers": 3,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 8,
+    "memoryMegabytes": 16000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1500,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 8,
+    "hostCores": 8,
+    "memoryMegabytes": 16000
+   },
+   "override": "9",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '9'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 8,
+    "hostCores": 8,
+    "memoryMegabytes": 16000
+   },
+   "override": "0",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '0'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 8,
+    "hostCores": 8,
+    "memoryMegabytes": 16000
+   },
+   "override": "x",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not 'x'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 2,
+    "hostCores": 2,
+    "memoryMegabytes": 16000
+   },
+   "override": null,
+   "ok": {
+    "runner": "vitest",
+    "workers": 4,
+    "wanted": 4,
+    "bound": "wanted",
+    "source": "host",
+    "cores": 2,
+    "memoryMegabytes": 16000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1600,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 2,
+    "hostCores": 2,
+    "memoryMegabytes": 16000
+   },
+   "override": "1",
+   "ok": {
+    "runner": "vitest",
+    "workers": 1,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 2,
+    "memoryMegabytes": 16000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1300,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 2,
+    "hostCores": 2,
+    "memoryMegabytes": 16000
+   },
+   "override": "3",
+   "ok": {
+    "runner": "vitest",
+    "workers": 3,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 2,
+    "memoryMegabytes": 16000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1500,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 2,
+    "hostCores": 2,
+    "memoryMegabytes": 16000
+   },
+   "override": "9",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '9'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 2,
+    "hostCores": 2,
+    "memoryMegabytes": 16000
+   },
+   "override": "0",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '0'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 2,
+    "hostCores": 2,
+    "memoryMegabytes": 16000
+   },
+   "override": "x",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not 'x'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1500
+   },
+   "override": null,
+   "ok": {
+    "runner": "vitest",
+    "workers": 3,
+    "wanted": 4,
+    "bound": "memory",
+    "source": "host",
+    "cores": 16,
+    "memoryMegabytes": 1500,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1500,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1500
+   },
+   "override": "1",
+   "ok": {
+    "runner": "vitest",
+    "workers": 1,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 16,
+    "memoryMegabytes": 1500,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1300,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1500
+   },
+   "override": "3",
+   "ok": {
+    "runner": "vitest",
+    "workers": 3,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 16,
+    "memoryMegabytes": 1500,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1500,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1500
+   },
+   "override": "9",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '9'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1500
+   },
+   "override": "0",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '0'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1500
+   },
+   "override": "x",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not 'x'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1300
+   },
+   "override": null,
+   "ok": {
+    "runner": "vitest",
+    "workers": 1,
+    "wanted": 4,
+    "bound": "memory",
+    "source": "host",
+    "cores": 16,
+    "memoryMegabytes": 1300,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1300,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1300
+   },
+   "override": "1",
+   "ok": {
+    "runner": "vitest",
+    "workers": 1,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 16,
+    "memoryMegabytes": 1300,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1300,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1300
+   },
+   "override": "3",
+   "ok": {
+    "runner": "vitest",
+    "workers": 3,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 16,
+    "memoryMegabytes": 1300,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1500,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1300
+   },
+   "override": "9",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '9'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1300
+   },
+   "override": "0",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '0'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 16,
+    "hostCores": 16,
+    "memoryMegabytes": 1300
+   },
+   "override": "x",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not 'x'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 1,
+    "hostCores": 1,
+    "memoryMegabytes": 100000
+   },
+   "override": null,
+   "ok": {
+    "runner": "vitest",
+    "workers": 4,
+    "wanted": 4,
+    "bound": "wanted",
+    "source": "host",
+    "cores": 1,
+    "memoryMegabytes": 100000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1600,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 1,
+    "hostCores": 1,
+    "memoryMegabytes": 100000
+   },
+   "override": "1",
+   "ok": {
+    "runner": "vitest",
+    "workers": 1,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 1,
+    "memoryMegabytes": 100000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1300,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 1,
+    "hostCores": 1,
+    "memoryMegabytes": 100000
+   },
+   "override": "3",
+   "ok": {
+    "runner": "vitest",
+    "workers": 3,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 1,
+    "memoryMegabytes": 100000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1500,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 1,
+    "hostCores": 1,
+    "memoryMegabytes": 100000
+   },
+   "override": "9",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '9'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 1,
+    "hostCores": 1,
+    "memoryMegabytes": 100000
+   },
+   "override": "0",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '0'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 1,
+    "hostCores": 1,
+    "memoryMegabytes": 100000
+   },
+   "override": "x",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not 'x'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 64,
+    "hostCores": 64,
+    "memoryMegabytes": 4000
+   },
+   "override": null,
+   "ok": {
+    "runner": "vitest",
+    "workers": 4,
+    "wanted": 4,
+    "bound": "wanted",
+    "source": "host",
+    "cores": 64,
+    "memoryMegabytes": 4000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1600,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 64,
+    "hostCores": 64,
+    "memoryMegabytes": 4000
+   },
+   "override": "1",
+   "ok": {
+    "runner": "vitest",
+    "workers": 1,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 64,
+    "memoryMegabytes": 4000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1300,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 64,
+    "hostCores": 64,
+    "memoryMegabytes": 4000
+   },
+   "override": "3",
+   "ok": {
+    "runner": "vitest",
+    "workers": 3,
+    "wanted": 4,
+    "bound": "override",
+    "source": "host",
+    "cores": 64,
+    "memoryMegabytes": 4000,
+    "workerMegabytes": 100,
+    "declaredMegabytes": 1500,
+    "ratioBasisPoints": 10000
+   }
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 64,
+    "hostCores": 64,
+    "memoryMegabytes": 4000
+   },
+   "override": "9",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '9'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 64,
+    "hostCores": 64,
+    "memoryMegabytes": 4000
+   },
+   "override": "0",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not '0'"
+  },
+  {
+   "fact": {
+    "source": "host",
+    "cores": 64,
+    "hostCores": 64,
+    "memoryMegabytes": 4000
+   },
+   "override": "x",
+   "error": "SEMIO_VITEST_WORKERS must be an integer from 1 to 8, not 'x'"
+  }
+ ]
+}

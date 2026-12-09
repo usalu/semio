@@ -156,7 +156,7 @@ registerIsolatedBuildTestV1(import.meta.path,"compiler source witnesses refuse m
           const blob=join(directory,selected.row.sha256!);
           chmodSync(blob,0o600);
           writeFileSync(blob,revised);
-          await expect(witness.recheck(physical)).rejects.toThrow("Retained compiler source witness changed before transfer");
+          await expect(witness.recheck(physical)).rejects.toThrow("retained-compiler-source-witness-changed-before-transfer");
         }
         await witness.close();
       }

@@ -58,10 +58,14 @@ fn edit_ref<M:RetireOwned+Sync+'static>(source:&Option<RetainedCloneSource<Box<E
 pub trait ArtifactStoreCanonicalOwner<M>:Send{
  fn next_demand(&self)->Result<RetirementDemand,ValueError>;
  fn next_work_demand(&self)->Result<u64,ValueError>;
+ /// 🪟️ Quotes the work of the next turn for the wide window the grant's copy credit funds, or for the narrow single run every grant funds.
+ fn next_work_demand_for(&self,grant:RetainedCloneGrant,wide:bool)->Result<u64,ValueError>;
  fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>;
  fn begin_close(&mut self);
  fn terminal_is_empty(&self)->bool;
  fn ready(&self)->bool;
+ /// 🪟️ Advances one turn chaining the wide window or the narrow one, so the turn spends exactly what [`Self::next_work_demand_for`] quoted.
+ fn advance_for(&mut self,effect:&mut RetainedAllocationEffect<'_>,wide:bool)->Result<RetainedCloneStep,ValueError>;
  fn take(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<Returned<M>>,ValueError>;
 }
 
@@ -93,6 +97,7 @@ pub struct ArtifactStoreCanonicalSource<M:RetireOwned+Sync+ArtifactCanonicalJson
 }
 impl<M:RetireOwned+Sync+ArtifactCanonicalJsonTree> ArtifactStoreCanonicalSource<M>{
  pub fn new(authority:Arc<ArtifactStoreOneItemLiveAuthority>,edit:Box<Edit<M>>)->Self{Self{pending_edit:Some(edit),pending_authority:Some(authority),edit_admission:None,authority_admission:None,edit_source:None,authority_source:None,authority_projection:None,edit_projection:None,sub:0,traversal:None,edit:None,identities:None,digest:None,edit_close:None,identity_close:None,authority_close:None,phase:0,closing:false}}
+ fn window(grant:RetainedCloneGrant,wide:bool)->usize{ArtifactCanonicalEditSealCursor::<M>::work_window(if wide{grant}else{RetainedCloneGrant{maximum_copy_bytes:0,..grant}})}
  pub fn source_constructor_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Arc<ArtifactStoreOneItemLiveAuthority>>()+size_of::<Box<Edit<M>>>(),capacity_bytes:size_of::<Self>()+size_of::<Edit<M>>(),depth:1,release_bytes:0}}
 fn project_demand(&self)->Result<RetirementDemand,ValueError>{
   nested(match self.sub{
@@ -119,12 +124,12 @@ fn project_demand(&self)->Result<RetirementDemand,ValueError>{
    },
   })
  }
- pub fn advance_original(&mut self,effect:&mut RetainedAllocationEffect<'_>,d:RetirementDemand)->Result<RetainedCloneProgress,ValueError>{
+ pub fn advance_original(&mut self,effect:&mut RetainedAllocationEffect<'_>,d:RetirementDemand,wide:bool)->Result<RetainedCloneProgress,ValueError>{
   let g=effect.grant();
   let mut p=RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()};
   if let Some(Traversal::Semantic(o))=self.traversal.as_mut(){if o.terminal_is_empty(){pay(effect,1)?;if o.decision()!=Some(true){return Err(refusal("canonical original semantic edit disagrees with Store authority"));}self.traversal=None;self.phase=3;}else{p=polled(o.advance(&mut effect.nested(child(g))))?;}}
   else if let Some(Traversal::Identity(o))=self.traversal.as_mut(){if o.is_ready(){pay(effect,1)?;let(output,receipt)=o.take(child(g))?.ok_or_else(||refusal("canonical preadmitted identity return refused"))?;self.identities=Some(output);p=receipt;}else if o.terminal_is_empty(){pay(effect,1)?;self.traversal=None;self.phase=4;}else{p=polled(o.advance(&mut effect.nested(child(g))))?;}}
-  else if let Some(Traversal::Hash(o))=self.traversal.as_mut(){if o.is_ready(){pay(effect,1)?;let(edit,digest,receipt)=o.take_edit(child(g))?.ok_or_else(||refusal("canonical preadmitted hash return refused"))?;self.edit=Some(edit);self.digest=Some(digest);p=receipt;}else if o.terminal_is_empty(){pay(effect,1)?;self.traversal=None;self.phase=5;}else{p=polled(o.advance(&mut effect.nested(child(g))))?;}}
+  else if let Some(Traversal::Hash(o))=self.traversal.as_mut(){if o.is_ready(){pay(effect,1)?;let(edit,digest,receipt)=o.take_edit(child(g))?.ok_or_else(||refusal("canonical preadmitted hash return refused"))?;self.edit=Some(edit);self.digest=Some(digest);p=receipt;}else if o.terminal_is_empty(){pay(effect,1)?;self.traversal=None;self.phase=5;}else{p=polled(o.advance_within(Self::window(g,wide),&mut effect.nested(child(g))))?;}}
   else{match self.phase{
    0=>{
     if self.edit_admission.is_none(){pay(effect,1)?;let original=self.pending_edit.take().ok_or_else(||refusal("canonical pending original edit is absent"))?;self.edit_admission=Some(RetainedCloneSource::<Box<Edit<M>>>::admission_owned(original,()));}
@@ -168,7 +173,7 @@ impl<M:RetireOwned+Sync+ArtifactCanonicalJsonTree> ArtifactStoreCanonicalOwner<M
   Ok(match self.traversal.as_ref(){
    Some(Traversal::Semantic(owner))=>owner.next_work_demand().max(1),
    Some(Traversal::Identity(owner))=>if owner.is_ready()||owner.terminal_is_empty(){1}else{256},
-   Some(Traversal::Hash(owner))=>owner.next_work_demand()?.max(1),
+   Some(Traversal::Hash(owner))=>owner.next_work_demand_within(Self::window(RetainedCloneGrant::default(),false))?.max(1),
    None if self.terminal_is_empty()=>0,
    None if !self.closing=>match self.phase{
     0=>self.edit_admission.as_ref().map_or(Ok(1),admission_work)?,
@@ -212,8 +217,10 @@ impl<M:RetireOwned+Sync+ArtifactCanonicalJsonTree> ArtifactStoreCanonicalOwner<M
    _=>return Err(refusal("canonical original source phase is invalid")),
   })
  }
- fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{let g=effect.grant();if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()));}if self.ready()||g.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()));}let d=self.next_demand()?;if !permits(d,g){return Ok(RetainedCloneStep::Progress(Default::default()));}let p=if self.closing{self.advance_close(effect,d)?}else{self.advance_original(effect,d)?};if !p.fits(g){self.begin_close();return Err(refusal("canonical original child receipt exceeds caller grant").with_retained_progress(p));}
+ fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{self.advance_for(effect,true)}
+ fn advance_for(&mut self,effect:&mut RetainedAllocationEffect<'_>,wide:bool)->Result<RetainedCloneStep,ValueError>{let g=effect.grant();if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()));}if self.ready()||g.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()));}let d=self.next_demand()?;if !permits(d,g){return Ok(RetainedCloneStep::Progress(Default::default()));}let p=if self.closing{self.advance_close(effect,d)?}else{self.advance_original(effect,d,wide)?};if !p.fits(g){self.begin_close();return Err(refusal("canonical original child receipt exceeds caller grant").with_retained_progress(p));}
  Ok(if self.terminal_is_empty(){RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})}
+ fn next_work_demand_for(&self,grant:RetainedCloneGrant,wide:bool)->Result<u64,ValueError>{match self.traversal.as_ref(){Some(Traversal::Hash(owner))=>Ok(owner.next_work_demand_within(Self::window(grant,wide))?.max(1)),_=>self.next_work_demand()}}
  fn begin_close(&mut self){self.closing=true;if let Some(Traversal::Semantic(o))=self.traversal.as_mut(){o.begin_close();}if let Some(Traversal::Identity(o))=self.traversal.as_mut(){o.begin_close();}if let Some(Traversal::Hash(o))=self.traversal.as_mut(){o.begin_close();}}
  fn terminal_is_empty(&self)->bool{self.pending_edit.is_none()&&self.pending_authority.is_none()&&self.edit_admission.is_none()&&self.authority_admission.is_none()&&self.edit_source.is_none()&&self.authority_source.is_none()&&self.authority_projection.is_none()&&self.edit_projection.is_none()&&self.traversal.is_none()&&self.edit.is_none()&&self.identities.is_none()&&self.edit_close.is_none()&&self.identity_close.is_none()&&self.authority_close.is_none()}
  fn ready(&self)->bool{!self.closing&&self.phase==6&&self.edit.is_some()&&self.identities.is_some()&&self.digest.is_some()}

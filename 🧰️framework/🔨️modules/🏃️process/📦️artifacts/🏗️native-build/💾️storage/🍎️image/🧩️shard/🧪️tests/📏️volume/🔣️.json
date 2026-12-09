@@ -1,0 +1,13 @@
+{
+ "$comment": "Volumes of the fleet (bytes as the filesystem reports them) and the free bytes the host has on each; every expected value is the answer of the independent Python oracle in the test, not of the TypeScript code.",
+ "rule": {"enabled": true, "headroomPercent": 25, "roots": [{"prefix": "u/l", "pattern": "^[a-z0-9]{1,12}$", "needBytes": 8589934592}]},
+ "cases": [
+  {"name": "g1-m03 256 GB mac mini", "volumeBytes": 245107195904, "hostFreeBytes": 21666357248},
+  {"name": "g1-m03 after the images shrank", "volumeBytes": 245107195904, "hostFreeBytes": 96636764160},
+  {"name": "512 GB", "volumeBytes": 494384795648, "hostFreeBytes": 60129542144},
+  {"name": "512 GB with room", "volumeBytes": 494384795648, "hostFreeBytes": 200000000000},
+  {"name": "1 TB", "volumeBytes": 999653638144, "hostFreeBytes": 30000000000},
+  {"name": "1 TB with room", "volumeBytes": 999653638144, "hostFreeBytes": 500000000000},
+  {"name": "a tiny 64 GB volume", "volumeBytes": 64000000000, "hostFreeBytes": 30000000000}
+ ]
+}

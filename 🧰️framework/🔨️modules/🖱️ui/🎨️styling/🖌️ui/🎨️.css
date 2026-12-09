@@ -7397,6 +7397,11 @@
 [data-slot="panel-content"] > [data-slot="panel-body-stack"] > [data-slot="scroll-area"] > [data-slot="scroll-area-viewport"] {
   padding-block: var(--window-frame-top-clearance, 0px) var(--window-frame-bottom-clearance, 0px);
 }
+/* The scroll port reaches under the tab strip, so scroll-into-view (keyboard focus, find, anchors) must stop short of it: a focused or revealed row never lands behind the strip. */
+[data-slot="panel-content"] > [data-slot="scroll-area"],
+[data-slot="panel-content"] > [data-slot="panel-body-stack"] > [data-slot="scroll-area"] {
+  scroll-padding-block-end: var(--window-frame-bottom-clearance, 0px);
+}
 /* #endregion 🌊️FrameContentFlow */
 
 /* 🧊 Chip rows are transparent overlays inside the frame: uncovered row space belongs to the content, only the chips take pointer input and paint glass. */

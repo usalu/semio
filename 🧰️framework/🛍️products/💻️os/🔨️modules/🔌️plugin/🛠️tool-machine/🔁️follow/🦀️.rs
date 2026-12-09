@@ -18,7 +18,7 @@ macro_rules! follow_seed_fields {
         fn seed_template() -> NativeSeedTemplate<Self> {
             let _ = |Self { $($field: _,)+ }: Self| {};
             unsafe {
-                NativeSeedTemplate::fields(
+                NativeSeedTemplate::fields("tool-machine.follow",
                     [$(stringify!($field)),+].len(),
                     |target, part| Self::seed_part::<false>(target, part),
                     |target, part| Self::seed_part::<true>(target, part).is_some(),

@@ -1,3 +1,4 @@
+import { refuseProcessV1 } from "../📖️texts/🟦️.ts";
 import{lstatSync,statfsSync}from"node:fs";
 import{dirname,resolve}from"node:path";
 import{nativeWindowsSystemHostPortV1}from"../📦️artifacts/🏗️native-build/💾️storage/📁️directory/🪟️host/🟦️.ts";
@@ -36,7 +37,7 @@ export function freeSpaceOfRowV1(row:FreeSpaceRowV1):FreeSpaceV1|undefined{
 /** 🪟️ Reads both calling-user capacity counters through the native Windows volume port. @see https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getdiskfreespaceexw */
 export function windowsFreeSpaceV1(path:string):FreeSpaceV1{
  const result=nativeWindowsSystemHostPortV1().availableBytes(path);
- if(!result.ok)throw Error("Host free space could not be read (Win32 error "+result.error+")");
+ if(!result.ok)throw refuseProcessV1("invalid","free-space.host-free-space-could-not-be-read",{error:String(result.error)});
  return Object.freeze({availableBytes:result.bytes,totalBytes:totalFor(result.bytes,result.totalBytes)});
 }
 

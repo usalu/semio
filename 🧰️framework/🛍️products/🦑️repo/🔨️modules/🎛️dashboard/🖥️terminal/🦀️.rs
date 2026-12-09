@@ -12,29 +12,20 @@ use semio_ui_tui_engine::Tui;
 use semio_ui_tui_core::geometry::Size;
 use semio_ui_tui_core::theme::Theme;
 
-use dashboard_launcher as launcher;
 
-#[path = "🪟️windows/🦀️.rs"]
-mod windows;
 
-#[path = "📋️panes/🦀️.rs"]
-mod panes;
 
-#[path = "📡️sessions/🦀️.rs"]
-mod sessions;
+
+
+
+
+
 
 #[path = "⌨️controls/🦀️.rs"]
 mod controls;
-
-#[path = "📂️sources/🦀️.rs"]
-mod sources;
-
-#[path = "📊️fleet/🦀️.rs"]
-mod fleet;
-
-
-use controls::Flow;
-use windows::{Dashboard, Effect};
+use controls::Controls;
+use dashboard_terminal_core::windows::{Dashboard, Effect};
+use dashboard_terminal_keys::Flow;
 
 const IDLE_SLICE: std::time::Duration = std::time::Duration::from_millis(80);
 
@@ -140,7 +131,7 @@ fn run_view<B: TerminalBackend>(
         let mut quit = false;
         for event in &events { if dash.handle(tui, event) == Flow::Quit { quit = true; break; } }
         if quit || dash.quit_requested { break; }
-        let polled = dash.poll_daemon(tui);
+        let polled = dash.poll_daemon(tui, |root, executable| dashboard_daemon::lifecycle::spawn_daemon(root, executable).map(|_| ()).map_err(|error| error.to_string()));
         if polled.quit { break; }
         let background = dash.poll_background(tui);
         let sources = dash.poll_source_suggestions();
@@ -193,6 +184,7 @@ pub fn run_with(root: &Path, parsed: &dashboard_core::args::ParsedArgs) -> i32 {
     let mut tui = Tui::new(size, Theme::new(if preferences.appearance == "light" { AppearanceName::Light } else { AppearanceName::Dark }));
     tui.set_width_mode(term.width_mode());
     let mut dash = Dashboard::new(&mut tui, root.clone(), preferences, dashboard_preferences::local_path(&root, parsed), parsed.has_flag("workspace"));
+    controls::connect(&mut dash);
     dash.waker = Some(term.waker());
     dash.report_keymap_problems();
     if let Some(problem) = problems.first() { dash.notice = Some(dash.text().prefs_journal_problem.fill(&[("problem", problem)]).into_string()); }
@@ -206,10 +198,11 @@ pub fn run_with(root: &Path, parsed: &dashboard_core::args::ParsedArgs) -> i32 {
 /// 🧪️ The internals the terminal laws drive, present only with the `testkit` feature so the shipped API stays `run`, `run_with` and `help_text`.
 #[cfg(feature = "testkit")]
 pub mod testing {
-    pub use crate::controls::{fit_hints, spec_of, Action, Flow};
-    pub use crate::panes::{PreferenceJob, RowAction};
-    pub use crate::sessions::Link;
-    pub use crate::windows::{stack_of, Body, Dashboard, Effect, Kind, LinkState, Place};
+    pub use crate::controls::{connect, Controls};
+    pub use dashboard_terminal_core::panes::{PreferenceJob, RowAction};
+    pub use dashboard_terminal_core::sessions::Link;
+    pub use dashboard_terminal_core::windows::{stack_of, Body, Dashboard, Effect, Kind, LinkState, Place};
+    pub use dashboard_terminal_core::plane::{AgentRow, ClaimRow, Claims, ClaimsView, Conflict, GoalsView, TicketScope, TicketsView, Work};
 
     /// 🏃️ Runs the view loop on a backend the law owns, so no real terminal is needed.
     pub fn run_view<B: super::TerminalBackend>(term: &mut B, dash: &mut Dashboard, tui: &mut super::Tui) -> Result<(), dashboard_feedback::TerminalFailure> {

@@ -163,7 +163,7 @@ func ResidentLauncherCapability(key []byte, id string, now time.Time, worktree, 
 	})
 }
 
-var residentFlagPrefixes = []string{"--service=", "--lang="}
+var residentFlagPrefixes = []string{"--service=", "--language="}
 
 var residentFlagsExact = []string{"--output=stream", "--no-color"}
 
@@ -794,5 +794,41 @@ var restartSleep = func(ctx context.Context, wait time.Duration) bool {
 }
 
 // #endregion 🔁️Restart
+
+// #region 🛰️Seams
+
+// 🧵️ResidentStreams redirects the streamed service output to the given writers and answers the call that restores the previous ones.
+func ResidentStreams(stdout, stderr io.Writer) func() {
+	previousOut, previousErr := residentStdout, residentStderr
+	residentStdout, residentStderr = stdout, stderr
+	return func() { residentStdout, residentStderr = previousOut, previousErr }
+}
+
+// 🕰️ResidentRestartWaits replaces the waiting between two asks of a busy service with a recorder and answers the call that restores the real waiting.
+func ResidentRestartWaits(record func(time.Duration)) func() {
+	previous := restartSleep
+	restartSleep = func(ctx context.Context, wait time.Duration) bool {
+		record(wait)
+		return ctx.Err() == nil
+	}
+	return func() { restartSleep = previous }
+}
+
+// 🔐️ResidentTrusted tells whether the runtime directory of a worktree belongs to the caller alone.
+func ResidentTrusted(directory string) bool { return residentTrusted(directory) }
+
+// 🔑️ReadResidentKey reads the root key of a service when its file and directory are private to the caller.
+func ReadResidentKey(path string) ([]byte, error) { return readResidentKey(path) }
+
+// 🪪️ResidentSessionAddress is the `<worktree>.<session>` address the launcher derives for a root from its environment.
+func ResidentSessionAddress(root string, env Environment) (string, error) {
+	identity, err := residentCredentials(root, env)
+	return identity.address, err
+}
+
+// 🌍️ResidentPlatform names the endpoint family of this build: `unix` or `windows`.
+func ResidentPlatform() string { return residentGOOS }
+
+// #endregion 🛰️Seams
 
 // #endregion 🛰️Resident

@@ -3,23 +3,24 @@ import {join} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import catalog from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📇️catalog.json" with {type:"json"};
 import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 export type StorybookEngineScopeV1=Readonly<{id:string;wasmPackages?:readonly string[]}>;
 
 /** 🧩️ Selects only distinct package requirements declared by actual active story and preview consumers. */
 export function storybookEnginePackagesV1(scopes:readonly StorybookEngineScopeV1[],declared:readonly string[]=catalog.sourcePackages.map(row=>row.packageName)):readonly string[]{
  const packages=[...new Set(scopes.flatMap(scope=>scope.wasmPackages??[]))];
- if(packages.length>schema.definitions.Protocol.const.maximumPackages||packages.some(name=>!declared.includes(name)))throw Error("Finite declared Storybook engine packages required");
+ if(packages.length>schema.definitions.Protocol.const.maximumPackages||packages.some(name=>!declared.includes(name)))throw refuseBuildV1("invalid","storybook.finite-declared-storybook-engine-packages-required");
  return Object.freeze(packages);
 }
 
 /** 🏗️ Resolves each selected package through its canonical authored Source producer, never a published byte probe. */
 export async function storybookEngineBuildArgumentsV1(workspace:string,mode:string,scope:string):Promise<readonly (readonly string[])[]>{
- if(mode!=="prototype"&&mode!=="release")throw Error("Explicit Storybook engine build mode required");
+ if(mode!=="prototype"&&mode!=="release")throw refuseBuildV1("invalid","storybook.explicit-storybook-engine-build-mode-required");
  const {resolveActiveScopes}=await import("../../../../../../../../../.storybook/📖️stories/🧭️coordination/🟦️.ts"),packages=storybookEnginePackagesV1(resolveActiveScopes(scope));
  return packages.map(name=>{
   const owner=catalog.sourcePackages.find(row=>row.packageName===name)!;
   const project=JSON.parse(readFileSync(join(workspace,owner.sourceOwner,"📋️project.json"),"utf8")) as {name?:string;targets?:Record<string,unknown>};
-  if(!project.name||!project.targets?.wasm)throw Error("Storybook engine must name an authored wasm producer: "+name);
+  if(!project.name||!project.targets?.wasm)throw refuseBuildV1("invalid","storybook.storybook-engine-must-name-an-authored-wasm",{name:String(name)});
   return Object.freeze(["run",project.name+":wasm"]);
  });
 }

@@ -59,6 +59,7 @@ async fn editing_a_form_value_repatches_the_generate_preview_fixture() {
         Generation3dCommand::UpdateGenerationValues(update_generation_values::UpdateGenerationValues {
             generation_id: Some(generation_id.clone()),
             question_id: question_id.clone(),
+            field_index: None,
             value: semio_framework_value::DslValue::float(next),
         }),
     )
@@ -121,8 +122,8 @@ async fn generated_form_declares_a_named_viewport_and_uses_the_shared_field_keys
         assert_eq!(stack.key.as_str(), fixture["fieldsKey"].as_str().unwrap());
         for field in fields {
             let key = format!("generate.form.{}", field["id"].as_str().unwrap());
-            let definition = stack.children.iter().find(|node| node.key.as_str() == key).expect("field");
-            let control = &definition.children[0];
+            let field_definition = stack.children.iter().find(|node| node.key.as_str() == key).expect("field");
+            let control = &field_definition.children[0];
             assert_eq!(control.key.as_str(), format!("{key}.control"));
             assert_eq!(control.accessibility.label.as_ref().unwrap().0.as_str(), field["label"].as_str().unwrap());
             assert_eq!(control.bindings.len(), 1);

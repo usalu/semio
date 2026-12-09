@@ -1,13 +1,12 @@
 import {spawn} from "node:child_process";
 import {readFileSync} from "node:fs";
-import {readFile,realpath,rm,stat,statfs,writeFile} from "node:fs/promises";
+import {readdir,readFile,realpath,rm,stat,statfs,writeFile} from "node:fs/promises";
 import {lookup} from "node:dns/promises";
 import {homedir} from "node:os";
 import {connect} from "node:net";
 import {join,resolve} from "node:path";
 import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
-import type {StatusReportV1} from "../../🔁️replica/🟦️.ts";
 import {crlfScriptsV1,gitGuardsV1,resolveGitV1,type GitGuardsV1} from "../../🌿️git/🟦️.ts";
 import {pathBudgetV1} from "../../🚧️boundary/🟦️.ts";
 import {accessDirectoryV1,accessReceiptFileNameV1,accessReceiptsLackingV1,launcherConsentedV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🟨️.mjs";
@@ -21,14 +20,14 @@ const interactiveRunV1=(command:string,commandArguments:readonly string[]):Promi
 type Operation="hostname"|"mount-plan"|"server-plan"|"worker-service"|"service-bootstrap"|"facts"|"validate"|"preflight";
 
 const OPTIONS:Readonly<Record<Operation,Readonly<{valued:readonly string[];plain:readonly string[]}>>>={
- hostname:{valued:["--root","--lang"],plain:[]},
+ hostname:{valued:["--root","--language"],plain:[]},
  "mount-plan":{valued:["--group","--platform","--part","--addresses"],plain:[]},
  "server-plan":{valued:["--group","--part","--addresses"],plain:[]},
  "worker-service":{valued:["--group","--platform","--part","--role","--addresses"],plain:[]},
  "service-bootstrap":{valued:["--group","--user","--role"],plain:[]},
  facts:{valued:["--group","--platform","--shell","--home","--addresses"],plain:[]},
  validate:{valued:["--file","--timeout","--addresses"],plain:["--reachable"]},
- preflight:{valued:["--group","--worktree","--store","--timeout","--lang","--home","--addresses"],plain:[]}
+ preflight:{valued:["--group","--worktree","--store","--timeout","--language","--home","--addresses"],plain:[]}
 };
 const PLATFORMS:readonly FleetPlatformV1[]=["linux","macos","windows"],SHELLS=["sh","powershell"] as const,ROLES=["worker","server"] as const;
 
@@ -167,7 +166,7 @@ export async function checkReachabilityV1(topology:FleetTopologyV1,options:Reado
  return Object.freeze({ok:!cancelled&&failed.length===0,cancelled,checks,text:lines.join("\n")});
 }
 
-/** 🚀️ Runs one operation like `runTopologyCommandV1` and, for `validate --reachable [--timeout <ms>]` (default 3000 ms), also checks the reachability of the hosts after the offline validation; plain `validate` stays offline. `preflight [--group <id>] [--worktree <path>] [--store <path>] [--timeout <ms>] [--lang en|de]` (default 5000 ms per check) runs `preflightV1` on this machine, reports every finished check as progress and prints the report in the chosen languages. Returns the text and the exit code (1 when a host is unreachable, a check failed or the run was cancelled). */
+/** 🚀️ Runs one operation like `runTopologyCommandV1` and, for `validate --reachable [--timeout <ms>]` (default 3000 ms), also checks the reachability of the hosts after the offline validation; plain `validate` stays offline. `preflight [--group <id>] [--worktree <path>] [--store <path>] [--timeout <ms>] [--language en|de]` (default 5000 ms per check) runs `preflightV1` on this machine, reports every finished check as progress and prints the report in the chosen languages. Returns the text and the exit code (1 when a host is unreachable, a check failed or the run was cancelled). */
 export async function runTopologyCommandAsyncV1(args:readonly string[],context:Readonly<{platform?:string;home?:string;topology?:unknown;signal:AbortSignal;progress:(line:string)=>void;ports?:Partial<ReachabilityPortsV1>;environment?:Readonly<Record<string,string|undefined>>;probes?:Partial<PreflightProbesV1>;hosts?:FleetResolvedHostsV1;confirm?:(question:string)=>Promise<boolean>;run?:(command:string,args:readonly string[])=>Promise<number>;resolveHosts?:(requests:readonly Readonly<{origin:string;port:number}>[])=>Promise<FleetResolvedHostsV1>}>):Promise<Readonly<{text:string;exitCode:number}>>{
  const {operation,values,flags}=parseTopologyArgumentsV1(args),given={...context.hosts,...parseFleetAddressesV1(values["--addresses"])};
  const wanted=async():Promise<FleetResolvedHostsV1>=>{
@@ -180,7 +179,7 @@ export async function runTopologyCommandAsyncV1(args:readonly string[],context:R
   return {...await context.resolveHosts([...requests].map(([origin,port])=>({origin,port}))),...given};
  };
  if(operation==="hostname"){
-  const lines:string[]=[],language=values["--lang"]==="de"?"de":values["--lang"]==="en"?"en":(context.environment??process.env).SEMIO_LANGUAGE==="de"?"de":"en",workspace=values["--root"]??(context.environment??process.env).SEMIO_WORKSPACE_ROOT;
+  const lines:string[]=[],language=values["--language"]==="de"?"de":values["--language"]==="en"?"en":(context.environment??process.env).SEMIO_LANGUAGE==="de"?"de":"en",workspace=values["--root"]??(context.environment??process.env).SEMIO_WORKSPACE_ROOT;
   if(workspace===undefined||workspace==="")throw Error(language==="de"?"--root oder SEMIO_WORKSPACE_ROOT erforderlich":"--root or SEMIO_WORKSPACE_ROOT required");
   if(context.confirm===undefined)throw Error("hostname needs the interactive confirmation of repo fleet hostname");
   await applyFleetHostnameV1({root:workspace,language,report:line=>lines.push(line),confirm:async question=>{for(const line of lines.splice(0))context.progress(line);return context.confirm!(question);},run:context.run??interactiveRunV1,...context.platform===undefined?{}:{platform:context.platform as NodeJS.Platform}});
@@ -189,7 +188,7 @@ export async function runTopologyCommandAsyncV1(args:readonly string[],context:R
  if(operation==="preflight"){
   const timeout=values["--timeout"]??"5000",timeoutMilliseconds=Number(timeout);
   if(!/^[0-9]+$/u.test(timeout)||timeoutMilliseconds<100||timeoutMilliseconds>60000)throw Error("--timeout must be a whole number of milliseconds from 100 to 60000");
-  const report=await preflightV1(topologyOf(context.topology,context.environment,await wanted()),{platform:platformV1(context.platform),group:values["--group"],worktree:values["--worktree"],home:values["--home"]??context.home,store:values["--store"],timeoutMilliseconds,languages:preflightLanguagesV1(values["--lang"],context.environment??process.env),signal:context.signal,progress:context.progress,probes:context.probes});
+  const report=await preflightV1(topologyOf(context.topology,context.environment,await wanted()),{platform:platformV1(context.platform),group:values["--group"],worktree:values["--worktree"],home:values["--home"]??context.home,store:values["--store"],timeoutMilliseconds,languages:preflightLanguagesV1(values["--language"],context.environment??process.env),signal:context.signal,progress:context.progress,probes:context.probes});
   return {text:report.text,exitCode:report.ok?0:1};
  }
  if(operation!=="validate"||(!flags.has("--reachable")&&values["--timeout"]===undefined))return {text:runTopologyCommandV1(args,{platform:context.platform,topology:context.topology,environment:context.environment,hosts:operation==="validate"?given:await wanted()}),exitCode:0};
@@ -210,13 +209,14 @@ export type PreflightCheckV1=Readonly<{id:string;status:PreflightStatusV1;key:st
 /** 🛫️ The outcome of the preflight: `ok` when no check failed and nothing was cancelled, the checks in their fixed order and the report text in every chosen language. */
 export type PreflightReportV1=Readonly<{ok:boolean;cancelled:boolean;checks:readonly PreflightCheckV1[];text:string}>;
 
-/** 🛫️ The ports of the preflight, each replaceable so that tests need no machine: read a text file (undefined when missing), run a program (code 127 when it does not exist), one HTTP GET, free bytes of a volume, existence of a path, one create-read-delete of a probe file, the clock in milliseconds, the replica `status` report and the git guards of the worktree. */
+/** 🛫️ The ports of the preflight, each replaceable so that tests need no machine: read a text file (undefined when missing), run a program (code 127 when it does not exist), one HTTP GET, free bytes of a volume, existence of a path, the entry names of a directory (null when unreadable), one create-read-delete of a probe file, the clock in milliseconds, the replica `status` report and the git guards of the worktree. */
 export type PreflightProbesV1=Readonly<{
  read:(path:string)=>Promise<string|undefined>;
  run:(command:string,args:readonly string[],timeoutMilliseconds:number,signal:AbortSignal)=>Promise<Readonly<{code:number;stdout:string}>>;
  http:(url:string,timeoutMilliseconds:number,signal:AbortSignal)=>Promise<Readonly<{status:number;body:string;date:string|null}>>;
  free:(path:string)=>Promise<number>;
  exists:(path:string)=>Promise<boolean>;
+ list:(path:string)=>Promise<readonly string[]|null>;
  resolved:(path:string)=>Promise<string>;
  write:(directory:string,name:string)=>Promise<void>;
  now:()=>number;
@@ -227,12 +227,96 @@ export type PreflightProbesV1=Readonly<{
  scripts:(worktree:string,signal:AbortSignal)=>Promise<readonly string[]|null>;
 }>;
 
-/** 🛫️ The limits of the preflight: the clock skew from which it warns (2 s) and fails (30 s, half of the 60 s after which a receiver holds back an event, so that two machines that are each below it still differ by less than 60 s), and the free disk space below which it warns or fails for a worktree volume and for the store volume of a group server. */
-export const PREFLIGHT_LIMITS_V1=Object.freeze({skewWarnMilliseconds:2000,skewFailMilliseconds:30000,worktreeWarnBytes:30*2**30,worktreeFailBytes:10*2**30,storeWarnBytes:300*2**30,storeFailBytes:50*2**30,lagEvents:1000,visibilityWarnMilliseconds:5000,visibilitySamples:5});
+/** 📋️ The part of the report of `repo replica status --json` that the preflight reads (the closed `Status` definition of the replica verbs schema holds the rest). */
+export type StatusReportV1=Readonly<{reachable:boolean;storeRoot:string;daemon:Readonly<{running:boolean}>;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;origins:readonly Readonly<{origin:string;behindEvents:number;rejoinRequired:boolean}>[];latency:Readonly<{samples:Readonly<{apply:number}>;applyMs:Readonly<{p50:number|null;p95:number|null}>}>|null;health:Readonly<{failures:readonly Readonly<{kind:string}>[]}>|null}>;
+
+/** 🦀️ Runs `repo replica <args>` of the native binary (`SEMIO_REPO_BIN`, else `repo` of the path) and collects its standard output lines; a signal that aborts ends the child. */
+export function runNativeReplicaV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal):Promise<Readonly<{code:number;lines:readonly string[]}>>{
+ return new Promise((done,fail)=>{
+  const child=spawn(environment.SEMIO_REPO_BIN??"repo",["replica",...args],{env:{...environment} as NodeJS.ProcessEnv,stdio:["ignore","pipe","ignore"],signal}),chunks:Buffer[]=[];
+  child.stdout.on("data",chunk=>{chunks.push(Buffer.from(chunk as Uint8Array));});
+  child.on("error",fail);
+  child.on("close",code=>{done({code:code??1,lines:Buffer.concat(chunks).toString("utf8").split("\n").filter(line=>line!=="")});});
+ });
+}
+
+/** 🛫️ The limits of the preflight: the clock skew from which it warns (2 s) and fails (30 s, half of the 60 s after which a receiver holds back an event, so that two machines that are each below it still differ by less than 60 s), and the free disk space below which it warns or fails for a worktree volume and for the store volume of a group server, the age of the newest installed Windows update from which it warns (60 days: a kernel bug in the network redirector that serves the store mount stays unfixed), the days of kernel crash history that the Windows host checks read (30) and the age of the firmware from which they warn (730 days: processor and memory controller fixes ship in firmware). */
+export const PREFLIGHT_LIMITS_V1=Object.freeze({skewWarnMilliseconds:2000,skewFailMilliseconds:30000,worktreeWarnBytes:30*2**30,worktreeFailBytes:10*2**30,storeWarnBytes:300*2**30,storeFailBytes:50*2**30,lagEvents:1000,updatesWarnDays:60,bugcheckWindowDays:30,firmwareWarnDays:730,visibilityWarnMilliseconds:5000,visibilitySamples:5});
 
 type PreflightLanguageV1="en"|"de";
 type Variables=Readonly<Record<string,string|number>>;
-type Outcome=Readonly<{status:PreflightStatusV1;key:string;variables?:Variables}>;
+/** 🛫️ The verdict of one check before it is placed in the report: status, message key and message values. */
+export type PreflightOutcomeV1=Readonly<{status:PreflightStatusV1;key:string;variables?:Variables}>;
+type Outcome=PreflightOutcomeV1;
+
+/** 🩻️ What a Windows worker reports about its kernel posture, each value `null` when it cannot be read: the date of the newest installed update, `CrashDumpEnabled` (1 complete, 2 kernel, 3 small, 7 automatic, 0 none), the idle seconds on AC power before sleep and before hibernation (0 never), the firmware version and release date, whether memory integrity (hypervisor-enforced code integrity) runs, and the bugchecks of the System log in the history window.
+ * @see https://learn.microsoft.com/troubleshoot/windows-server/performance/memory-dump-file-options */
+export type WindowsHostFactsV1=Readonly<{updated:string|null;crashDump:number|null;standbyAcSeconds:number|null;hibernateAcSeconds:number|null;firmware:Readonly<{version:string;date:string}>|null;isolation:boolean|null;bugchecks:readonly Readonly<{at:string;code:string}>[]|null}>;
+
+/** 🩻️ The ids of the Windows host checks, in report order. */
+export const WINDOWS_HOST_CHECKS_V1=Object.freeze(["updates","crashdump","sleep","bugchecks","firmware","isolation"] as const);
+
+/** 🩻️ The PowerShell program that prints `WindowsHostFactsV1` as one JSON line without elevation; it reads numbers, enums, event properties and registry values only, never localised text, so it answers the same on every display language.
+ * @see https://learn.microsoft.com/windows-hardware/design/device-experiences/powercfg-command-line-options */
+export const windowsHostScriptV1=(days:number):string=>[
+ "$ErrorActionPreference='SilentlyContinue'",
+ "function Index([string]$Setting){$found=[regex]::Matches(((powercfg.exe /query SCHEME_CURRENT SUB_SLEEP $Setting) -join \"`n\"),'0x[0-9a-fA-F]{8}');if($LASTEXITCODE -eq 0 -and $found.Count -ge 2){[Convert]::ToInt64($found[$found.Count-2].Value,16)}else{$null}}",
+ "$crash=(Get-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\CrashControl').CrashDumpEnabled",
+ "$bios=Get-CimInstance Win32_BIOS",
+ "$guard=Get-CimInstance -Namespace root\\Microsoft\\Windows\\DeviceGuard -ClassName Win32_DeviceGuard",
+ "$hot=Get-HotFix | Where-Object InstalledOn | Sort-Object InstalledOn -Descending | Select-Object -First 1",
+ `$events=try{[object[]]@(Get-WinEvent -ErrorAction Stop -FilterHashtable @{LogName='System';Id=1001;ProviderName='Microsoft-Windows-WER-SystemErrorReporting';StartTime=(Get-Date).AddDays(-${days})} | ForEach-Object {[ordered]@{at=$_.TimeCreated.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');code=[regex]::Match([string]$_.Properties[0].Value,'^0x[0-9a-fA-F]+').Value}})}catch{if($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*'){[object[]]@()}else{$null}}`,
+ "[ordered]@{updated=if($hot){$hot.InstalledOn.ToString('yyyy-MM-dd')}else{$null};crashDump=if($null -ne $crash){[int]$crash}else{$null};standbyAcSeconds=Index 'STANDBYIDLE';hibernateAcSeconds=Index 'HIBERNATEIDLE';firmware=if($bios.ReleaseDate){[ordered]@{version=([string]$bios.SMBIOSBIOSVersion).Trim();date=$bios.ReleaseDate.ToString('yyyy-MM-dd')}}else{$null};isolation=if($guard){@($guard.SecurityServicesRunning) -contains 2}else{$null};bugchecks=$events} | ConvertTo-Json -Compress -Depth 4"
+].join("\n");
+
+const DATE=/^\d{4}-\d{2}-\d{2}$/u,INSTANT=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u,CODE=/^0x[0-9a-fA-F]{1,8}$/u;
+
+/** 🩻️ Reads the output of `windowsHostScriptV1`; every value that is missing or malformed becomes `null`, and output that is no JSON object gives all `null`. */
+export function parseWindowsHostFactsV1(stdout:string):WindowsHostFactsV1{
+ let raw:Record<string,unknown>={};
+ try{const value=JSON.parse(stdout.trim()) as unknown;if(value!==null&&typeof value==="object"&&!Array.isArray(value))raw=value as Record<string,unknown>;}catch{raw={};}
+ const whole=(value:unknown):number|null=>typeof value==="number"&&Number.isInteger(value)&&value>=0?value:null,date=(value:unknown):string|null=>typeof value==="string"&&DATE.test(value)?value:null;
+ const firmware=raw["firmware"] as Record<string,unknown>|null|undefined,bugchecks=raw["bugchecks"];
+ return Object.freeze({
+  updated:date(raw["updated"]),
+  crashDump:whole(raw["crashDump"]),
+  standbyAcSeconds:whole(raw["standbyAcSeconds"]),
+  hibernateAcSeconds:whole(raw["hibernateAcSeconds"]),
+  firmware:firmware!==null&&typeof firmware==="object"&&typeof firmware["version"]==="string"&&date(firmware["date"])!==null?Object.freeze({version:firmware["version"],date:firmware["date"] as string}):null,
+  isolation:typeof raw["isolation"]==="boolean"?raw["isolation"]:null,
+  bugchecks:Array.isArray(bugchecks)&&bugchecks.every(item=>item!==null&&typeof item==="object"&&typeof item.at==="string"&&INSTANT.test(item.at)&&typeof item.code==="string"&&CODE.test(item.code))?Object.freeze(bugchecks.map(item=>Object.freeze({at:item.at as string,code:item.code as string}))):null
+ });
+}
+
+/** 🩻️ Judges the kernel posture of a Windows worker at `now` (milliseconds): `updates` (newest update at most 60 days old), `crashdump` (kernel memory dumps, so the next crash names the whole driver stack: complete, kernel or automatic), `sleep` (a worker never sleeps or hibernates on AC power: bugchecks 0x9F and 0xA0 of the fleet happened in power transitions, and a sleeping worker stalls its builds and the replica), `bugchecks` (no kernel crash in the last 30 days; the codes of the newest five), `firmware` (at most 730 days old) and `isolation` (memory integrity runs, which keeps vulnerable third-party drivers out and contains driver memory faults). Each answers `warn` when it is not met or cannot be read and never `fail`: the machine still works. */
+export function windowsHostChecksV1(facts:WindowsHostFactsV1,now:number):readonly (readonly [typeof WINDOWS_HOST_CHECKS_V1[number],PreflightOutcomeV1])[]{
+ const limits=PREFLIGHT_LIMITS_V1,day=86400000,age=(date:string):number=>Math.floor((now-Date.parse(`${date}T00:00:00Z`))/day);
+ const updates=():PreflightOutcomeV1=>{
+  if(facts.updated===null)return {status:"warn",key:"updates.unknown"};
+  const days=age(facts.updated),variables={date:facts.updated,days,limit:limits.updatesWarnDays};
+  return {status:days>limits.updatesWarnDays?"warn":"ok",key:days>limits.updatesWarnDays?"updates.stale":"updates.ok",variables};
+ };
+ const crashdump=():PreflightOutcomeV1=>facts.crashDump===null?{status:"warn",key:"crashdump.unknown"}:[1,2,7].includes(facts.crashDump)?{status:"ok",key:"crashdump.ok",variables:{value:facts.crashDump}}:{status:"warn",key:facts.crashDump===3?"crashdump.small":"crashdump.off",variables:{value:facts.crashDump}};
+ const sleep=():PreflightOutcomeV1=>{
+  if(facts.standbyAcSeconds===null||facts.hibernateAcSeconds===null)return {status:"warn",key:"sleep.unknown"};
+  const variables={standby:Math.round(facts.standbyAcSeconds/60),hibernate:Math.round(facts.hibernateAcSeconds/60)};
+  return facts.standbyAcSeconds===0&&facts.hibernateAcSeconds===0?{status:"ok",key:"sleep.ok"}:{status:"warn",key:"sleep.on",variables};
+ };
+ const bugchecks=():PreflightOutcomeV1=>{
+  if(facts.bugchecks===null)return {status:"warn",key:"bugchecks.unknown"};
+  const recent=facts.bugchecks.filter(item=>now-Date.parse(item.at)<=limits.bugcheckWindowDays*day).sort((left,right)=>left.at<right.at?1:left.at>right.at?-1:0);
+  if(recent.length===0)return {status:"ok",key:"bugchecks.ok",variables:{days:limits.bugcheckWindowDays}};
+  return {status:"warn",key:"bugchecks.found",variables:{count:recent.length,days:limits.bugcheckWindowDays,list:recent.slice(0,5).map(item=>`${item.at.slice(0,10)} 0x${item.code.slice(2).padStart(8,"0").toUpperCase()}`).join(", ")}};
+ };
+ const firmware=():PreflightOutcomeV1=>{
+  if(facts.firmware===null)return {status:"warn",key:"firmware.unknown"};
+  const days=age(facts.firmware.date),variables={version:facts.firmware.version||"?",date:facts.firmware.date,days,limit:limits.firmwareWarnDays};
+  return {status:days>limits.firmwareWarnDays?"warn":"ok",key:days>limits.firmwareWarnDays?"firmware.stale":"firmware.ok",variables};
+ };
+ const isolation=():PreflightOutcomeV1=>facts.isolation===null?{status:"warn",key:"isolation.unknown"}:facts.isolation?{status:"ok",key:"isolation.ok"}:{status:"warn",key:"isolation.off"};
+ const judge={updates,crashdump,sleep,bugchecks,firmware,isolation};
+ return Object.freeze(WINDOWS_HOST_CHECKS_V1.map(id=>Object.freeze([id,judge[id]()] as const)));
+}
 
 const ACCESS_ROLES=["launcher","service","client"] as const,PREFLIGHT_LANGUAGES=texts.languages as readonly PreflightLanguageV1[],
  MARKS:Readonly<Record<PreflightStatusV1,string>>={ok:"ok  ",warn:"WARN",fail:"FAIL",skip:"skip"},
@@ -280,6 +364,7 @@ const systemProbes:PreflightProbesV1={
  http:fleetHttpProbeV1,
  free:async path=>{const volume=await statfs(path);return volume.bavail*volume.bsize;},
  exists:async path=>{try{await stat(path);return true;}catch{return false;}},
+ list:async path=>{try{return await readdir(path);}catch{return null;}},
  resolved:async path=>{try{return await realpath(path);}catch{return path;}},
  write:async(directory,name)=>{
   const file=join(directory,name);
@@ -289,7 +374,7 @@ const systemProbes:PreflightProbesV1={
  now:()=>Date.now(),
  launcherConsent:async(worktree,home)=>launcherConsentedV1(worktree,{platform:"darwin",home}),
  status:async(worktree,store,signal)=>{
-  const {runReplicaScriptV1}=await import("../../🔁️replica/🛟️supervisor/🟦️.ts"),lines:string[]=[],code=await runReplicaScriptV1(["status","--json","--worktree",worktree,"--store",store,"--lang","en"],SERVER_ROOT,process.env,signal,line=>{lines.push(line);},()=>{});
+  const {code,lines}=await runNativeReplicaV1(["status","--json","--worktree",worktree,"--store",store,"--language","en"],process.env,signal);
   if(code!==0)throw Error(`replica status exited with ${code}`);
   return JSON.parse(lines.join("\n")) as StatusReportV1;
  }
@@ -321,10 +406,10 @@ const mountedMacos=(text:string,flags:string,mount:string):MountedV1|undefined=>
  const block=flags.split(/\n(?=\S)/u).find(entry=>entry.startsWith(`${mount} from `));
  return {source:line[1]!,type:line[3]!.split(",")[0]!.trim(),options:`${line[3]!} ${block??""}`};
 };
-const mountedWindows=(text:string,drive:string):MountedV1|undefined=>{
+const mountedWindows=(text:string,drive:string,type:string):MountedV1|undefined=>{
  for(const line of text.split("\n")){
   const match=/^(?:\S+\s+)?([A-Za-z]:)\s+(\\\\\S+)(?:\s+(.*?))?\s*$/u.exec(line);
-  if(match&&match[1]!.toLowerCase()===drive.toLowerCase())return {source:match[2]!,type:match[3]??"",options:""};
+  if(match&&match[1]!.toLowerCase()===drive.toLowerCase())return {source:match[2]!,type,options:match[3]??""};
  }
  return undefined;
 };
@@ -334,7 +419,7 @@ const gib=(bytes:number):string=>`${(bytes/2**30).toFixed(1)} GiB`;
 const seconds=(milliseconds:number):string=>`${milliseconds<0?"-":"+"}${(Math.abs(milliseconds)/1000).toFixed(1)}`;
 const shorten=(value:unknown):string=>(value instanceof Error?value.message:String(value)).replace(/\s+/gu," ").slice(0,200);
 
-/** 🛫️ Checks, without changing anything that matters, that a provisioned machine can take part in the fleet: identity (`machine.json`), the store mounted at the right source with the correctness options (Linux `lookupcache=none`, macOS name and directory caches, Windows SMB and NFS client caches), the store writable (one probe file in `v1/tmp`, removed at once), the cache endpoint healthy (`/healthz`), the clock skew against the group server (the `Date` header of its cache endpoint: warn above 2 s, fail from 30 s; the group server itself is the reference), time synchronisation (timedatectl, systemsetup, w32tm), inotify limits (Linux), long paths (Windows), free disk, the native build (`native-build`: `ok` when the completion marker `.cache/f/native-bootstrap.done` of the provisioning exists, `warn` while the machine syncs but its native bootstrap is still pending), the daemon service (and on a group server the cache and relay), the daily compaction and the replica `status`. The group, the role (a machine named `<group>-server` is the group server), the store and the worktree come from `machine.json` and the topology unless given. All checks run at once with `timeoutMilliseconds` each; every finished check is reported through `progress` in every chosen language, and an aborted `signal` stops them and marks the report as cancelled. */
+/** 🛫️ Checks, without changing anything that matters, that a provisioned machine can take part in the fleet: identity (`machine.json`), the store mounted at the right source with the correctness options (Linux `lookupcache=none`, macOS name and directory caches, Windows SMB and NFS client caches), the store writable (one probe file in `v1/tmp`, removed at once), the store root holding nothing but `v1` (`store.stray`: build directories, temporary files and caches there drive the network file client under build load; dot entries such as `.metadata_never_index` and `.nfs*` are metadata), the cache endpoint healthy (`/healthz`), the clock skew against the group server (the `Date` header of its cache endpoint: warn above 2 s, fail from 30 s; the group server itself is the reference), time synchronisation (timedatectl, systemsetup, w32tm), inotify limits (Linux), long paths and the kernel posture of the host (Windows, `windowsHostChecksV1` from one probe: update age, crash dump capture, sleep on AC power, recent bugchecks, firmware age, memory integrity), free disk, the native build (`native-build`: `ok` when the completion marker `.cache/f/native-bootstrap.done` of the provisioning exists, `warn` while the machine syncs but its native bootstrap is still pending), the daemon service (and on a group server the cache and relay), the daily compaction and the replica `status`. The group, the role (a machine named `<group>-server` is the group server), the store and the worktree come from `machine.json` and the topology unless given. All checks run at once with `timeoutMilliseconds` each; every finished check is reported through `progress` in every chosen language, and an aborted `signal` stops them and marks the report as cancelled. */
 export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{platform:FleetPlatformV1;group?:string;worktree?:string;home?:string;uid?:number;store?:string;timeoutMilliseconds:number;languages:readonly PreflightLanguageV1[];signal:AbortSignal;progress:(line:string)=>void;probes?:Partial<PreflightProbesV1>}>):Promise<PreflightReportV1>{
  const {platform,timeoutMilliseconds,signal,languages}=options,probes:PreflightProbesV1={...systemProbes,...options.probes},limits=PREFLIGHT_LIMITS_V1;
  const sep=platform==="windows"?"\\":"/",at=(base:string,...parts:string[]):string=>[base.replace(/[\\/]+$/u,""),...parts].join(sep);
@@ -364,8 +449,8 @@ export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{pla
  const mounted=memo(async():Promise<MountedV1|undefined>=>{
   if(platform==="linux"){const text=await probes.read("/proc/self/mountinfo");return text===undefined?undefined:mountedLinux(text,storeRoot)??mountedLinux(text,await probes.resolved(storeRoot));}
   if(platform==="macos"){const [list,flags]=await Promise.all([probes.run("/sbin/mount",[],timeoutMilliseconds,signal),probes.run("/usr/bin/nfsstat",["-m"],timeoutMilliseconds,signal)]);return mountedMacos(list.stdout,flags.code===0?flags.stdout:"",storeRoot);}
-  const [nfs,smb]=await Promise.all([probes.run("mount.exe",[],timeoutMilliseconds,signal),probes.run("net.exe",["use"],timeoutMilliseconds,signal)]);
-  return mountedWindows(nfs.stdout,storeRoot.slice(0,2))??mountedWindows(smb.stdout,storeRoot.slice(0,2));
+  const [nfs,smb]=await Promise.all([probes.run(`${process.env.SystemRoot??"C:\\Windows"}\\System32\\mount.exe`,[],timeoutMilliseconds,signal),probes.run("net.exe",["use"],timeoutMilliseconds,signal)]);
+  return mountedWindows(nfs.stdout,storeRoot.slice(0,2),"nfs")??mountedWindows(smb.stdout,storeRoot.slice(0,2),"smb");
  });
  const status=memo(()=>probes.status(worktree,storeRoot,signal));
  const health=memo(async()=>{const before=probes.now(),response=await probes.http(`${group.cache.endpoint??(()=>{throw Error(`the address of ${group.roles.cache} is not resolved`);})()}/healthz`,timeoutMilliseconds,signal);return {response,before,after:probes.now()};});
@@ -395,7 +480,7 @@ export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{pla
   const found=await mounted();
   if(found===undefined)return fail("mount.missing",{mount:storeRoot});
   if(server)return /^nfs/u.test(found.type)?fail("mount.remote",{mount:storeRoot,type:found.type}):ok("mount.local",{path:storeRoot});
-  const expected=facts["NFS_SOURCE"]!,same=platform==="windows"?found.source.toLowerCase()===expected.toLowerCase():found.source===expected;
+  const expected=facts["NFS_SOURCE"]!,same=platform==="windows"?(found.source.endsWith("~")?expected.toLowerCase().startsWith(found.source.slice(0,-1).toLowerCase()):found.source.toLowerCase()===expected.toLowerCase()):found.source===expected;
   return same?ok("mount.ok",{source:found.source,mount:storeRoot,type:found.type}):fail("mount.source",{actual:found.source,expected,mount:storeRoot});
  });
  add("options",timeoutMilliseconds,async()=>{
@@ -415,6 +500,12 @@ export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{pla
   const directory=at(storeRoot,"v1","tmp"),started=probes.now();
   try{await probes.write(directory,`preflight-${origin}-${started}`);}catch(error){return fail("write.failed",{path:directory,error:shorten(error)});}
   return ok("write.ok",{path:directory,milliseconds:probes.now()-started});
+ });
+ add("store.stray",timeoutMilliseconds,async()=>{
+  const names=await probes.list(storeRoot);
+  if(names===null)return skip("stray.skip",{path:storeRoot});
+  const stray=names.filter(name=>name!=="v1"&&name!=="lost+found"&&!name.startsWith(".")).sort();
+  return stray.length>0?warn("stray.found",{path:storeRoot,count:stray.length,entries:stray.slice(0,5).join(", ")}):ok("stray.ok",{path:storeRoot});
  });
  add("cache",timeoutMilliseconds,async()=>{
   try{
@@ -459,6 +550,8 @@ export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{pla
    const result=await probes.run("reg.exe",["query","HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon","/v","AutoAdminLogon"],timeoutMilliseconds,signal);
    return /AutoAdminLogon\s+REG_SZ\s+1\s*$/mu.test(result.stdout)?ok("logon.auto"):warn("logon.manual");
   });
+  const hostLimit=Math.max(timeoutMilliseconds,30000),host=memo(async()=>{const result=await probes.run("powershell.exe",["-NoProfile","-NonInteractive","-Command",windowsHostScriptV1(limits.bugcheckWindowDays)],hostLimit,signal);return new Map(windowsHostChecksV1(parseWindowsHostFactsV1(result.code===0?result.stdout:""),probes.now()));});
+  for(const id of WINDOWS_HOST_CHECKS_V1)add(id,hostLimit,async()=>(await host()).get(id)!);
   const peers=topology.groups.filter(other=>other.id!==groupId),needSmb=server?peers.some(peer=>peer.server.protocol==="smb"):group.server.protocol==="smb",needNfs=server?peers.some(peer=>peer.server.protocol==="nfs"):group.server.protocol==="nfs";
   if(facts!==undefined&&(needSmb||needNfs))add("clientcache",timeoutMilliseconds,async()=>{
    const wrong:string[]=[];

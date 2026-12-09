@@ -41,7 +41,7 @@ fn close(cursor: &mut OriginalReplayDiagnostics) {
         let d = cursor.close_demands(4096).unwrap();
         let g = RetainedCloneGrant { maximum_copy_bytes: 32768, ..grant() };
         assert!(d.copy_bytes <= g.maximum_copy_bytes);
-        checked(|| cursor.close_step(g), g);
+        checked(|| semio_framework_value::testing::fx(g, |effect| cursor.close_step(effect)), g);
         assert!(turn < 99999, "native diagnostics close failed to progress");
     }
 }
@@ -49,7 +49,7 @@ fn close_ledger(ledger: ArtifactEditMessageLedger) {
     let mut owner = ArtifactEditMessageLedgerRetirement::new(ledger);
     while !owner.terminal_is_empty() {
         let g = grant();
-        checked(|| owner.close_step(g).result, g);
+        checked(|| semio_framework_value::poll_turn!(owner,close_step,g).result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error), g);
     }
 }
 #[test]

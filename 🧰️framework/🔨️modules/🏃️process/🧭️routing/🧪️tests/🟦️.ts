@@ -194,7 +194,7 @@ for (const row of corpus.workspaceCases) test(row.id, () => {
     const oracle = findUp.sync((directory: string) => existsSync(join(directory, "📋️project.json")) && existsSync(join(directory, "package.json")) && Object.hasOwn(JSON.parse(readFileSync(join(directory, "package.json"), "utf8")), "workspaces") ? "📋️project.json" : directory === root ? findUp.stop : undefined, { cwd: resolve(root, row.start) });
     const expected = row.expected === null ? undefined : resolve(root, row.expected);
     expect(oracle === undefined ? undefined : dirname(oracle)).toBe(expected);
-    if (expected === undefined) expect(() => findWorkspaceRoot(resolve(root, row.start), { stopAt: root })).toThrow("workspace root");
+    if (expected === undefined) expect(() => findWorkspaceRoot(resolve(root, row.start), { stopAt: root })).toThrow("workspace-root-with-paired-build-and-package");
     else expect(findWorkspaceRoot(resolve(root, row.start), { stopAt: root })).toBe(expected);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
@@ -483,4 +483,46 @@ test("derived signal stop requires an explicit private acknowledgement with inde
  for(const row of fixture.cases){let accepted=true;const foreign=new Set(process.rawListeners("SIGINT"));try{await api.withScriptProcessEnvelope(api.createScriptProcessEnvelope({version:1,owner:"fixture:signal-corpus",maximumElapsedMilliseconds:2000},{fixture:"signal-corpus"},Date.now()),original=>{const controller=new AbortController();return api.withScriptInvocationSignalV1(original,controller.signal,async alias=>{if(row.additionalAborted)controller.abort(Error("owned stop"));if(row.parentAborted)emitOwnInterrupt(foreign);if(row.acknowledged)api.acknowledgeScriptInvocationSignalStopV1(alias);});});}catch{accepted=false;}expect(accepted).toBe(row.accepted);rows.push(accepted);}
  const{captureOwnedCommandV1}=await import("../../🎛️owned-execution/🟦️.ts"),oracle="import sqlite3,json,sys;d=sqlite3.connect(':memory:');rows=json.loads(sys.argv[1]);print(json.dumps([bool(d.execute('SELECT NOT ? AND ((NOT ? AND NOT ?) OR (? AND ?))',(r['parentAborted'],r['additionalAborted'],r['acknowledged'],r['additionalAborted'],r['acknowledged'])).fetchone()[0]) for r in rows]))";
  await api.withScriptProcessEnvelope(api.createScriptProcessEnvelope({version:1,owner:"fixture:signal-oracle",maximumElapsedMilliseconds:5000},{fixture:"signal-oracle"},Date.now()),async original=>{const output=await captureOwnedCommandV1("python3",["-c",oracle,JSON.stringify(fixture.cases)],process.cwd(),{control:api.createIssuedResourceControlV1(original,"fixture:sqlite-signal",5000),output:{maximumBytes:4096,maximumLines:32}});expect(JSON.parse(output)).toEqual(rows);});
+});
+
+import {originalCheckoutPathV1} from "../🟦️.ts";
+import {expect as expectOriginalV1,test as testOriginalV1} from "bun:test";
+testOriginalV1("the code of a script maps into the original checkout of its caller, whichever checkout or lane it was loaded from",()=>{
+ expectOriginalV1(originalCheckoutPathV1("/work/checkout","/work/checkout","/work/checkout/a/b")).toBe("/work/checkout/a/b");
+ expectOriginalV1(originalCheckoutPathV1("/work/checkout","/work/lane","/work/lane/a/b")).toBe("/work/checkout/a/b");
+});
+
+import {readFileSync as readPreparationSourceV1} from "node:fs";
+testOriginalV1("a Cargo owner preparation reads, observes and writes the checkout its issuer names, never the original checkout of a snapshot run it does not observe",()=>{
+ const sites=["../../../../../✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/📦️packages/🦀️rust/📜️script.ts","../../../../../🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🏃️execution/🟦️.ts","../../../../../🧰️framework/🔨️modules/🧬️schema/🏷️entity-kinds/🏃️execution/🟦️.ts","../../../../../🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust/🛠️prepare/📜️script.ts","../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🧩️composition/🔗️conversions/📜️script.ts"];
+ let checked=0;
+ for(const site of sites){
+  const text=readPreparationSourceV1(new URL(site,import.meta.url),"utf8");
+  for(const chunk of text.split(/\n(?=(?:export )?class )/u).filter(part=>/(?:complete|observe)CargoPreparation\w*\(/u.test(part)||/Prepar/u.test(part.split("\n")[0]!)&&part.includes("runStdioPreparationV1"))){
+   checked++;
+   expectOriginalV1(chunk.includes("this.repoRoot"),site+" repoRoot").toBe(false);
+   expectOriginalV1(/this\.originalRoot|originalCheckoutPath/u.test(chunk),site+" originalRoot").toBe(false);
+   for(const line of chunk.split("\n").filter(row=>/this\.root\b/u.test(row)))expectOriginalV1(/preparationCheckoutPath|implementationRoot/u.test(line),site+" "+line).toBe(true);
+  }
+ }
+ expectOriginalV1(checked).toBeGreaterThanOrEqual(5);
+});
+
+import {preparationWorkspaceRootV1} from "../🟦️.ts";
+import {spawnSync as spawnPreparationOracleV1} from "node:child_process";
+testOriginalV1("a Cargo owner preparation reads the root its issuer names, admits no foreign root, and matches an independent oracle",()=>{
+ const fixture=JSON.parse(readPreparationSourceV1(new URL("./🧫️fixtures/🧪️preparation-workspace.json",import.meta.url),"utf8")),oracle=`import json,sys,os
+rows=json.loads(sys.argv[1]);out=[]
+for r in rows:
+ repo=r["repoRoot"];held=r.get("originalRoot",repo);d=r.get("declared")
+ out.append(held if not d else (os.path.normpath(d) if os.path.normpath(d) in (repo,held) else None))
+print(json.dumps(out))`,run=spawnPreparationOracleV1("python3",["-I","-c",oracle,JSON.stringify(fixture.cases)],{encoding:"utf8"});
+ expectOriginalV1(run.status).toBe(0);
+ const expected=JSON.parse(run.stdout);
+ for(const [index,row] of fixture.cases.entries()){
+  const call=()=>preparationWorkspaceRootV1(row.originalRoot===undefined?{}:{originalRoot:row.originalRoot},row.repoRoot,row.declared===undefined?{}:{SEMIO_WORKSPACE_ROOT:row.declared});
+  expectOriginalV1(expected[index],row.name+" oracle").toBe(row.expected);
+  if(row.expected===null)expectOriginalV1(call,row.name).toThrow("Actual Cargo preparation workspace required");else expectOriginalV1(call(),row.name).toBe(row.expected);
+ }
+ for(const row of fixture.paths)expectOriginalV1(originalCheckoutPathV1(row.workspace,row.implementation,row.path),row.name).toBe(row.expected);
 });

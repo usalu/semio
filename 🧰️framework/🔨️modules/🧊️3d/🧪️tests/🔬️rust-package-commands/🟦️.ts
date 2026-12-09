@@ -1,13 +1,12 @@
 import type { ScriptInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import { createIssuedResourceControlV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { scriptInvocationBudget } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runBudgetedTestCommand } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import { configuredExactCargoLawPolicyV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
 import { resolveTypescriptCompilerV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { resolve } from "node:path";
-import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, runAdmittedCargoCommandV1, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, runAdmittedCargoCommandV1, runNativeCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { buildBudgetMs } from "../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 
@@ -15,7 +14,6 @@ export const SEMIO_FRAMEWORK_3D_PACKAGES = ["semio-framework-3d", "semio-framewo
 
 /** 🏃️ Runs the `TestScript` command under the caller's roots and invocation. */
 export async function runTestScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, segments: string[]): Promise<void> {
-  const cargoPhase=createIssuedResourceControlV1(context.invocation,"cargo:script-entry",0);
   if(segments[0]==="validation-planning-source"){
     if(segments.length!==1)throw Error("validation-planning-source accepts no arguments");
     const file=resolve(context.root,"../../📐️brep/💡️queries/✅validation/🧪️tests/🔬️unit/🟦️.ts");
@@ -25,7 +23,7 @@ export async function runTestScript(context: Readonly<{ root: string; repoRoot: 
     await runExactCargoLaws({control:exactCargoCallerControlV1(context.invocation,"exact-cargo:caller",0),manifestPaths:{"semio-framework-3d-brep-queries":resolve(context.root,"../../📐️brep/💡️queries/📦️packages/🦀️rust/Cargo.toml")},env:{...process.env,CARGO_BUILD_BUILD_DIR:readCargoTestPolicyV1(process.env).buildDirectory},invocation:context.invocation,policy:{...configuredExactCargoLawPolicyV1(),buildMilliseconds:scriptInvocationBudget(context.invocation,buildBudgetMs()),lawMilliseconds:600000},cwd:context.repoRoot,cargoArgs:segments.slice(1),groups:[{package:"semio-framework-3d-brep-queries",target:{kind:"lib"},laws:segments[0]==="validation-frontier"?["original_validation_planning_quotes_actual_backing_before_entity_copy","original_validation_loop_frontier_quotes_source_and_diagnostic_events","original_validation_topology_frontier_quotes_each_probe_and_utf8_finding","original_validation_same_parameter_retains_scratch_samples_and_one_original_caller"]:["original_validation_planning_quotes_actual_backing_before_entity_copy"]}]});return;
   }
   const { rest } = resolveTestLevel(segments);
-  await runCargoTestsV1({ manifestPath: resolve(context.root, "Cargo.toml"), packages: SEMIO_FRAMEWORK_3D_PACKAGES, cwd: context.root, extraArgs: rest }, readCargoTestPolicyV1(process.env), context.repoRoot, context.invocation,cargoPhase);
+  await runNativeCargoTestsV1({ manifestPath: resolve(context.root, "Cargo.toml"), packages: SEMIO_FRAMEWORK_3D_PACKAGES, cwd: context.root, extraArgs: rest });
 }
 
 /** 🏃️ Runs the `CanonicalArchitectureScript` command under the caller's roots and invocation. */

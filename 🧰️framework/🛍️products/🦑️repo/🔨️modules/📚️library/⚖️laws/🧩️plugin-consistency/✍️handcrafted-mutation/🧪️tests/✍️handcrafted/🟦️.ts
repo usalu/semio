@@ -18,7 +18,7 @@ const rules: Record<string, (root: string, row: any) => readonly any[]> = {
   policyPluginDependencyParityBreaches: (root) => policyPluginDependencyParityBreaches(root),
   policyContributionTargetBreaches: (root) => policyContributionTargetBreaches(root),
   policySemanticVocabularyBreaches: (root) => policySemanticVocabularyBreaches(root),
-  policyDeadExampleLeafBreaches: (root) => policyDeadExampleLeafBreaches(root, []),
+  policyDeadExampleLeafBreaches: (root, row) => policyDeadExampleLeafBreaches(root, (row.crates ?? []).map((c: any) => ({ dir: c.ownerRel, libRelPath: c.libRelPath, targetRelPaths: c.targetRelPaths ?? [], shape: "taxonomy", role: "plugin", ownerRel: c.ownerRel, pluginId: "p" }))),
   policyOwnerOwnComponentFiles: (root, row) => policyOwnerOwnComponentFiles(root, row.ownerRel),
   policyMutationArtifactEngineBreaches: (root) => policyMutationArtifactEngineBreaches(root).filter((b) => b.kind === "mutation-migration/op-grammar-start" || b.kind === "taxonomy/command-folder-semantic"),
 };

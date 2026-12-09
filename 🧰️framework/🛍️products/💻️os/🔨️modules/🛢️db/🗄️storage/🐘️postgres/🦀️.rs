@@ -7,7 +7,7 @@
 //!
 //! ⏳️ **Async-first (design ticket `26/08/17/MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME`, packet W6)**:
 //! every `db_storage` sub-trait method is a plain `async fn` — `sqlx`'s Postgres driver
-//! is async-only (Postgres has no blocking C client to wrap, unlike sqlite), and this backend used
+//! is async-only (Postgres has no blocking C client to wrap, unlike the log backend's file I/O), and this backend used
 //! to bridge that onto the family's then-synchronous trait signatures by owning a dedicated
 //! multi-thread `tokio::runtime::Runtime` and `block_on`-ing every call. The `block_on` bridge is
 //! GONE and every method body here is the SAME already-async `sqlx` code, handed straight back as

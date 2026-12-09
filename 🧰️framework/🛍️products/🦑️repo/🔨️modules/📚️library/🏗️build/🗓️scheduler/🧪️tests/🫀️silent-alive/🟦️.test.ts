@@ -22,13 +22,13 @@ const running=():SchedulerStateV1=>{
  for(const event of decideTickV1(policy,state,0,host))applySchedulerEventV1(policy,state,event);
  return state;
 };
-const lost=(age:number,owner:SchedulerOwnerStateV1|undefined,load?:number)=>decideTickV1(policy,running(),age,{budgetMegabytes:10000,...owner===undefined?{}:{ownerOf:()=>owner},...load===undefined?{}:{loadPerCore:()=>load}}).some(event=>event.type==="lost");
+const lost=(age:number,owner:SchedulerOwnerStateV1|undefined,load?:number,awake?:number)=>decideTickV1(policy,running(),age,{budgetMegabytes:10000,...awake===undefined?{}:{awakeSinceMs:age-awake},...owner===undefined?{}:{ownerOf:()=>owner},...load===undefined?{}:{loadPerCore:()=>load}}).some(event=>event.type==="lost");
 let seed=1204;const next=(limit:number)=>{seed=(seed*1103515245+12345)%2147483648;return Math.floor(seed/2147483648*limit);};
 const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
 
 test("the lost verdict of 600 generated cases equals the Python model, and so does the silence bound",()=>{
- const owners:(SchedulerOwnerStateV1|null)[]=["gone","queued","alive",null],loads:(number|null)[]=[null,0,0.4,1,1.5,4.5,9,40];
- const cases=Array.from({length:600},()=>({age:next(2_000_000),owner:owners[next(4)]!,load:loads[next(8)]!,timeout:policy.heartbeatTimeoutMs,live:policy.liveSilenceMs,grace}));
+ const owners:(SchedulerOwnerStateV1|null)[]=["gone","queued","alive","stopped",null],loads:(number|null)[]=[null,0,0.4,1,1.5,4.5,9,40];
+ const cases=Array.from({length:600},()=>({age:next(2_000_000),owner:owners[next(5)]!,load:loads[next(8)]!,timeout:policy.heartbeatTimeoutMs,live:policy.liveSilenceMs,grace,stopped:policy.stoppedSilenceMs}));
  const result=spawnSync(requirePinnedTestToolV1("python"),["-I",oracle],{input:JSON.stringify({cases}),encoding:"utf8",maxBuffer:1<<26});
  expect(result.status,result.stderr).toBe(0);
  const answers=JSON.parse(result.stdout) as {lost:boolean;bound:number}[];
@@ -85,7 +85,33 @@ test("shared native and TypeScript liveness scenarios match the Python oracle",(
  const answers=JSON.parse(result.stdout) as {lost:boolean}[];
  cases.cases.forEach((row,index)=>{
   expect(row.timeout).toBe(policy.heartbeatTimeoutMs);expect(row.live).toBe(policy.liveSilenceMs);expect(row.grace).toBe(grace);
-  expect(lost(row.age,row.owner as SchedulerOwnerStateV1|null??undefined,row.load??undefined)).toBe(row.lost);
+  expect(lost(row.age,row.owner as SchedulerOwnerStateV1|null??undefined,row.load??undefined,(row as {awake?:number|null}).awake??undefined)).toBe(row.lost);
   expect(answers[index]!.lost).toBe(row.lost);
  });
+});
+
+test("a host that slept for 53 minutes does not lose its healthy runner: the silence counts from the wake, and a runner silent or gone after the wake is still lost",()=>{
+ const slept=53*60_000;
+ expect(lost(slept,"alive",1)).toBe(true);
+ expect(lost(slept,"alive",1,1000)).toBe(false);
+ expect(lost(slept,"alive",0,policy.heartbeatTimeoutMs)).toBe(true);
+ expect(lost(slept,"gone",1,grace-1)).toBe(false);
+ expect(lost(slept,"gone",1,grace)).toBe(true);
+});
+
+test("a runner the kernel reports as stopped is never lost for its silence without any Warden receipt, and a real SIGSTOPped child reads as stopped",async()=>{
+ expect(lost(policy.liveSilenceMs*2,"stopped",1)).toBe(false);
+ expect(lost(policy.stoppedSilenceMs-1,"stopped",1)).toBe(false);
+ expect(lost(policy.stoppedSilenceMs,"stopped",1)).toBe(true);
+ if(process.platform==="win32")return;
+ const directory=mkdtempSync(join(tmpdir(),"silent-stopped-")),child=spawn(process.execPath,["-e","setTimeout(()=>{},60000)"],{stdio:"ignore"});
+ try{
+  const pid=child.pid!,owner=schedulerOwnerStateV1(directory,()=>"",Date.now,0);
+  expect(owner({pid})).toBe("alive");
+  process.kill(pid,"SIGSTOP");
+  const until=Date.now()+5000;while(owner({pid})!=="stopped"&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,50));
+  expect(owner({pid})).toBe("stopped");
+  expect(lost(policy.liveSilenceMs*2,owner({pid}),4.5)).toBe(false);
+  process.kill(pid,"SIGCONT");
+ }finally{child.kill("SIGKILL");rmSync(directory,{recursive:true,force:true});}
 });

@@ -29,6 +29,7 @@ const run=(row:typeof fixture.scenarios[number],log:string[],overrides:Partial<I
   stampCycle:()=>{},
   lease:async()=>{log.push("lease");return row.leaseHeld?undefined:{release(){log.push("unlease");}};},
   port:()=>port,
+  holders:async()=>0,
   releaseReserve:()=>{log.push("release-reserve");},
   ensureReserve:()=>{log.push("ensure-reserve");},
   ...overrides
@@ -62,4 +63,19 @@ test("cancellation is the only error a refresh attempt raises",async()=>{
  const row=fixture.scenarios[0]!,controller=new AbortController(),cancelled:ResourceLeaseControl={...control,signal:controller.signal};
  controller.abort(Error("cancelled"));
  await expect(refreshStaleImageIfQuiescentV1({directory,leaseDirectory,control:cancelled,ports:{platform:row.platform}})).rejects.toThrow("cancelled");
+});
+test("an image a process still holds a file of is never cycled even though its lease is free: the census skips before any lease, detach or reserve call",async()=>{
+ const row=fixture.scenarios[0]!;
+ for(const holders of[async()=>1,async()=>{throw Error("lsof unavailable");}]){
+  const log:string[]=[],receipt=await run(row,log,{holders});
+  expect(receipt).toEqual({version:1,kind:"repository-image-refresh",outcome:"skipped",reason:"in-use"});
+  expect(validateJsonSchemaSubset({$defs:schema.$defs,$ref:"#/$defs/Receipt"},receipt)).toEqual([]);
+  expect(log).toEqual([]);
+ }
+});
+test("a process that appears while the lease is taken stops the cycle before the reserve is released",async()=>{
+ const row=fixture.scenarios[0]!,log:string[]=[];let reads=0;
+ const receipt=await run(row,log,{holders:async()=>reads++===0?0:1});
+ expect(receipt).toEqual({version:1,kind:"repository-image-refresh",outcome:"skipped",reason:"in-use"});
+ expect(log).toEqual(["lease","unlease"]);
 });

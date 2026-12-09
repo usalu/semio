@@ -39,8 +39,8 @@
       "de": "Grenzen: Die Prüfung hat eine Inventar- oder Ausgabegrenze erreicht. Für eine vollständige Prüfung weniger Pfade wählen."
     },
     "usage": {
-      "en": "Expected: repo limits [--all | <path>... | --watch] [--page <number>] [--strict] [--json] [--lang en|de] (a path is a file or a folder; --all looks at every source and manifest of the checkout, crates 200 at a time by --page; --watch stays resident and warns about what this machine saves)",
-      "de": "Erwartet: repo limits [--all | <Pfad>... | --watch] [--page <Nummer>] [--strict] [--json] [--lang en|de] (ein Pfad ist eine Datei oder ein Ordner; --all prüft jede Quelle und jedes Manifest des Checkouts, Crates seitenweise mit --page; --watch bleibt aktiv und warnt vor dem, was diese Maschine speichert)"
+      "en": "Expected: repo limits [--all | <path>... | --watch] [--page <number>] [--strict] [--json] [--language en|de] (a path is a file or a folder; --all looks at every source and manifest of the checkout, crates 200 at a time by --page; --watch stays resident and warns about what this machine saves)",
+      "de": "Erwartet: repo limits [--all | <Pfad>... | --watch] [--page <Nummer>] [--strict] [--json] [--language en|de] (ein Pfad ist eine Datei oder ein Ordner; --all prüft jede Quelle und jedes Manifest des Checkouts, Crates seitenweise mit --page; --watch bleibt aktiv und warnt vor dem, was diese Maschine speichert)"
     },
     "path.missing": {
       "en": "Limits: {path} does not exist.",

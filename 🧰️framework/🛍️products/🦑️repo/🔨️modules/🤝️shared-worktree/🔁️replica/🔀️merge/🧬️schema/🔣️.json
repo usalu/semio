@@ -8,22 +8,64 @@
     "Vector": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "base", "ours", "theirs", "merged"],
+      "required": [
+        "name",
+        "base",
+        "ours",
+        "theirs",
+        "merged"
+      ],
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "base": { "type": "string" },
-        "ours": { "type": "string" },
-        "theirs": { "type": "string" },
-        "merged": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "base": {
+          "type": "string"
+        },
+        "ours": {
+          "type": "string"
+        },
+        "theirs": {
+          "type": "string"
+        },
+        "merged": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
       }
     },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "vectors"],
+      "required": [
+        "version",
+        "vectors"
+      ],
       "properties": {
-        "version": { "const": 1 },
-        "vectors": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Vector" } }
+        "version": {
+          "const": 1
+        },
+        "vectors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Vector"
+          }
+        }
+      }
+    },
+    "Limits": {
+      "description": "EN: Largest side in bytes the apply merges and most line edits between the base and one side that the merge aligns; beyond either the merge is refused. DE: Größte Seite in Bytes, die das Anwenden zusammenführt, und meiste Zeilenänderungen zwischen Basis und einer Seite, die ausgerichtet werden; darüber wird nicht zusammengeführt.",
+      "const": {
+        "bytes": 8388608,
+        "edits": 4096
       }
     }
   }

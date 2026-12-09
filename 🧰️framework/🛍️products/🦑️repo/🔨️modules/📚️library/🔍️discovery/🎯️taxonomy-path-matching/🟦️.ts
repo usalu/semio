@@ -1,4 +1,5 @@
 import type { FixedContractScope, FixedDirectoryContract, FixedFilenameContract } from "../📜️taxonomy-contracts/🟦️.ts";
+import { projectionByteCompare } from "../🧱️path-projection-contracts/🟦️.ts";
 import type { Taxonomy } from "../📑️taxonomy-document/🟦️.ts";
 
 /** 🧭️ Context required to enforce a fixed contract's scope beyond its path pattern. */
@@ -128,7 +129,7 @@ function compareFixedContracts(left: readonly [string, FixedFilenameContract | F
   const leftScore = fixedContractSpecificity(left[1]);
   const rightScore = fixedContractSpecificity(right[1]);
   for (let index = 0; index < leftScore.length; index += 1) if (leftScore[index] !== rightScore[index]) return rightScore[index]! - leftScore[index]!;
-  return left[0].localeCompare(right[0]);
+  return projectionByteCompare(left[0], right[0]);
 }
 
 export function fixedContractWinner<T extends FixedFilenameContract | FixedDirectoryContract>(kind: "filename" | "directory", matches: readonly (readonly [string, T])[]): string[] {

@@ -43,8 +43,7 @@ fn tiny_png_bytes(r: u8, g: u8, b: u8) -> Vec<u8> {
 
 #[test]
 fn resolve_ui_image_decodes_inline_svg_data_url_at_natural_aspect_ratio() {
-    use base64::Engine;
-    let src = format!("data:image/svg+xml;base64,{}", base64::engine::general_purpose::STANDARD.encode(TEST_SVG));
+    let src = format!("data:image/svg+xml;base64,{}", semio_framework_io_base64::base64_standard_encode(TEST_SVG));
     let (key, size) = resolve_ui_image("svg-image-test-a", &src);
     assert!(key.is_some(), "inline svg data url should decode to a raster key");
     assert_eq!(size, Some((40, 20)), "natural size should come from the svg's own width/height");
@@ -159,8 +158,7 @@ fn object_contain_rect_letterboxes_and_centers_narrower_content() {
 /// alike, while React's `ImageView` is a plain `<img src>` the browser decodes natively.
 #[test]
 fn render_ui_image_step_paints_an_inline_data_url_instead_of_faulting() {
-    use base64::Engine;
-    let src = format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(tiny_png_bytes(3, 2, 1)));
+    let src = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(tiny_png_bytes(3, 2, 1)));
     let image = semio_ui_declaration::ui::UiImageNode { source_page: None, id: "inline-data-image".into(), src, alt: None, presence: semio_ui_layout::layout::UiPresence::default(), menu: None };
     let bounds = Rect::new(0.0, 0.0, 80.0, 40.0);
     let mut draw = semio_ui_draw_contract::DrawList::default();

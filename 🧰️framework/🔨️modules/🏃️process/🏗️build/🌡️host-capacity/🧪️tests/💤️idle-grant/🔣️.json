@@ -5,7 +5,8 @@
   "observedBasisPoints": 1500,
   "keepMegabytes": 512,
   "keepBasisPoints": 20000,
-  "releaseBasisPoints": 3000
+  "releaseBasisPoints": 3000,
+  "serviceKeepMegabytes": 64
  },
  "cases": [
   {
@@ -130,6 +131,30 @@
    "expected": 512
   },
   {
+   "name": "a small remote execution grant that holds nothing for 30 minutes decays to 0 instead of staying charged at its reservation",
+   "grant": {
+    "operation": "remote-execution",
+    "retainReservation": true,
+    "reservedMegabytes": 300,
+    "observedMegabytes": 0
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": null,
+   "expected": 0
+  },
+  {
+   "name": "a grant that holds nothing but is low for only 5 minutes with a child under it is not idle yet",
+   "grant": {
+    "operation": "remote-execution",
+    "retainReservation": true,
+    "reservedMegabytes": 300,
+    "observedMegabytes": 0
+   },
+   "lowAgeMilliseconds": 300000,
+   "childlessAgeMilliseconds": null,
+   "expected": null
+  },
+  {
    "name": "a graph plan is never idle",
    "grant": {
     "operation": "graph-plan",
@@ -210,6 +235,30 @@
    "lowAgeMilliseconds": 3600000,
    "childlessAgeMilliseconds": null,
    "expected": 1800
+  },
+  {
+   "name": "a resident stdio service holding 36 MB is charged what it holds plus headroom, not the 512 MB floor of a build parent",
+   "grant": {
+    "operation": "interactive-service",
+    "reservedMegabytes": 320,
+    "observedMegabytes": 36,
+    "retainReservation": true
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": 72
+  },
+  {
+   "name": "the same grant of a command keeps the floor of every other grant",
+   "grant": {
+    "operation": "command",
+    "reservedMegabytes": 320,
+    "observedMegabytes": 36,
+    "retainReservation": true
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": 320
   }
  ],
  "admission": {

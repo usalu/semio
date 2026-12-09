@@ -8,7 +8,7 @@ import { declareThesisTestBirth, prepareThesisTestInputs, prepareThesisPrivateDe
 import { openThesisTestWorkspace } from "../../🧫️workspace/🟦️.ts";
 import { runThesisPublicationBuilds, verifyThesisPublication } from "../🟦️.ts";
 import { readNativeCallerAuthorityV1 } from "@semio-tech/repo-lib/artifacts/native-orchestration/invocation";
-import fixture from "../../🔣️.json";
+import fixture from "../../🧫️fixtures/🔣️.json";
 
 const row = fixture.runners.publication, source = await openThesisTestWorkspace(), workspace = source.repository.root;
 await source.repository.within(async () => declareThesisTestBirth(row));

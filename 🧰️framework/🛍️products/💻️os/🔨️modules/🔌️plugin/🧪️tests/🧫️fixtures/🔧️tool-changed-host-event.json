@@ -1,0 +1,12 @@
+{
+  "schema": "host-event.tool-changed.v1",
+  "windowId": "main-1",
+  "steps": [
+    { "tool": null, "expected": [], "why": "the first view is seen, never a switch" },
+    { "tool": null, "expected": [], "why": "an unchanged tool delivers none" },
+    { "tool": "move", "expected": [{ "from": null, "to": "move" }], "why": "a tool chosen after none is exactly one event" },
+    { "tool": "move", "expected": [], "why": "an unchanged tool delivers none" },
+    { "tool": "scale", "expected": [{ "from": "move", "to": "scale" }], "why": "a tool switch is exactly one event" },
+    { "tool": null, "expected": [{ "from": "scale", "to": null }], "why": "clearing the tool is exactly one event" }
+  ]
+}

@@ -3,14 +3,21 @@ import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { runtimeInputAdmissionV1 } from "../../../../🕸️dependencies/🧩️runtime/🟨️.mjs";
 import { Script } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { getWorkspaceRoot } from "../../../🟦️.ts";
-import { publishCargoWorkspaceMemberships, cargoRepositoryPackages } from "../../🟦️.ts";
+import { publishCargoWorkspaceMemberships, cargoRepositoryPackages, cargoMembershipFindingsV1 } from "../../🟦️.ts";
+import { cargoMembershipReportV1, sayCargoMembershipFindingsV1 } from "../../🧭️membership/🟦️.ts";
 
 
 
-/** 📣️ Checks or publishes current native owner membership through its authored regular-manifest recipe. */
+/** 📣️ Verifies with typed findings, checks or publishes current native owner membership through its authored regular-manifest recipe. */
 export class MembersScript extends Script {
   async run(args: string[]): Promise<void> {
-    if (args.length !== 1 || !["--check", "--write"].includes(args[0]!)) throw new Error("members --check|--write");
+    if (args.length === 1 && args[0] === "--verify" || args.length === 2 && args[0] === "--verify" && args[1] === "--json") {
+      const report = cargoMembershipReportV1(cargoMembershipFindingsV1(getWorkspaceRoot()));
+      if (args[1] === "--json") console.log(JSON.stringify(report)); else sayCargoMembershipFindingsV1(report.findings);
+      if (report.findings.length) throw new Error(`Cargo workspace membership drifted: ${report.findings.length} finding(s); regenerate with \`repo run @semio-tech/cargo-workspaces:members-write\``);
+      return;
+    }
+    if (args.length !== 1 || !["--check", "--write"].includes(args[0]!)) throw new Error("members --check|--write|--verify [--json]");
     for (const { owner, changed } of publishCargoWorkspaceMemberships(getWorkspaceRoot(), args[0] === "--write" ? "write" : "check")) {
       console.log(`[cargo-members] ${owner.manifest} ${changed ? "published" : "current"}`);
     }
@@ -32,8 +39,8 @@ export class RuntimeInputScript extends Script {
 export class CapabilityContractScript extends Script {
   async run(args: string[]): Promise<void> {
     if (args.length) throw new Error("capability-contract-check accepts no overrides");
-    const { runCargoCapabilityContributionChecks, runCargoCapabilityPhysicalChecks, runCargoManifestOwnerRowLawV1, runCargoManifestParseLawV1 } = await import("../../🧩️capabilities/🧪️tests/🟦️.ts");
-    console.log(`cargo capability contract: ${runCargoCapabilityContributionChecks() + runCargoCapabilityPhysicalChecks()} laws`);
+    const { runCargoCapabilityContributionOracleChecks, runCargoCapabilityPhysicalChecks, runCargoManifestOwnerRowLawV1, runCargoManifestParseLawV1 } = await import("../../🧩️capabilities/🧪️tests/🟦️.ts");
+    console.log(`cargo capability contract: ${runCargoCapabilityContributionOracleChecks() + runCargoCapabilityPhysicalChecks()} laws`);
     console.log(`cargo manifests parsing without duplicate keys: ${runCargoManifestParseLawV1(getWorkspaceRoot())}`);
     console.log(`crate manifests without a build owner row: ${runCargoManifestOwnerRowLawV1(getWorkspaceRoot())}`);
   }

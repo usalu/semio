@@ -95,6 +95,30 @@ mod tests{
    assert_eq!(credited.take_output(),Some(7));assert!(!credited.terminal_is_empty());assert!(credited.settle_credit(b).unwrap());assert!(credited.terminal_is_empty());assert_eq!(b.snapshot().held_fuel,0);assert!(credited.settle_credit(b).unwrap());}
   drop(loan);close(source,g);
  }
+ #[test]fn closing_credit_returns_unspent_items_to_source_stock_while_retirement_keeps_its_bytes(){
+  let source=OriginalReturnSource::<Origin>::empty(1);let stock=A{items:64,copy_bytes:32768,capacity_bytes:32768,release_bytes:32768,work:1000};bound(&source,71,stock);let g=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:32768,maximum_capacity_bytes:32768,maximum_release_bytes:32768,maximum_depth:64};let mut loan=None;
+  {let mut root=source.try_borrow().unwrap();let b=root.get_mut();let(p,w)=b.admit_scope(&mut loan,A{items:10,copy_bytes:2000,capacity_bytes:100,release_bytes:100,work:600},0).unwrap().unwrap();b.record_retained(p).unwrap();b.record_work(w);b.enter_scope(loan.as_ref().unwrap()).unwrap();b.finish_scope(loan.as_ref().unwrap(),A{capacity_bytes:100,release_bytes:100,..Default::default()},true,Default::default(),Default::default(),0,false).unwrap();b.mark_scope_observed(loan.as_ref().unwrap()).unwrap();assert!(!b.acknowledge_scope(loan.as_mut().unwrap()).unwrap());
+   let mut credited=CreditedOutput::adopt(7u8,b,loan.as_mut().unwrap()).map_err(|(error,_)|error).unwrap();credited.take_output();
+   let held=b.snapshot().held_items;assert!(held>0);let spendable=b.remaining().unwrap().0.maximum_items;b.record_retained(P{copied_items:spendable,..Default::default()}).unwrap();
+   assert_eq!(b.remaining().unwrap().0.maximum_items,0);assert_eq!(b.snapshot().held_items,held);
+   let text=b.hold_text();assert!(text.contains(&format!("held={held}/")),"{text}");assert!(text.contains("raw=")&&text.contains("rows=")&&text.contains(&format!("x{held}")),"{text}");
+   let capacity=b.snapshot().held_capacity_bytes;credited.narrow_credit(b).unwrap();
+   assert_eq!(b.snapshot().held_items,0);assert!(b.remaining().unwrap().0.maximum_items>0);assert_eq!(b.snapshot().held_capacity_bytes,capacity);assert!(b.hold_text().contains("held=0/"),"{}",b.hold_text());
+   credited.narrow_credit(b).unwrap();assert!(credited.settle_credit(b).unwrap());assert_eq!(b.snapshot().held_fuel,0);}
+  drop(loan);close(source,g);
+ }
+ #[test]fn idle_decoder_scope_returns_unspent_items_to_source_stock_while_retirement_keeps_its_bytes(){
+  let source=OriginalReturnSource::<Origin>::empty(1);let stock=A{items:64,copy_bytes:32768,capacity_bytes:32768,release_bytes:32768,work:1000};bound(&source,71,stock);let g=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:32768,maximum_capacity_bytes:32768,maximum_release_bytes:32768,maximum_depth:64};let mut loan=None;
+  {let mut root=source.try_borrow().unwrap();let b=root.get_mut();let(p,w)=b.admit_scope(&mut loan,A{items:30,copy_bytes:2000,capacity_bytes:300,release_bytes:300,work:600},0).unwrap().unwrap();b.record_retained(p).unwrap();b.record_work(w);b.enter_scope(loan.as_ref().unwrap()).unwrap();b.finish_scope(loan.as_ref().unwrap(),A{items:4,capacity_bytes:100,release_bytes:100,..Default::default()},false,P{copied_items:4,retained_capacity_bytes:100,released_bytes:100,..Default::default()},Default::default(),0,false).unwrap();b.mark_scope_observed(loan.as_ref().unwrap()).unwrap();assert!(!b.acknowledge_scope(loan.as_mut().unwrap()).unwrap());
+   assert!(b.scope_requires_retirement(loan.as_ref().unwrap()).unwrap());
+   let held=b.snapshot().held_items;assert!(held>=26);let spendable=b.remaining().unwrap().0.maximum_items;b.record_retained(P{copied_items:spendable,..Default::default()}).unwrap();
+   assert_eq!(b.remaining().unwrap().0.maximum_items,0);assert_eq!(b.snapshot().held_items,held);
+   let capacity=b.snapshot().held_capacity_bytes;
+   assert!(b.narrow_scope(loan.as_ref().unwrap()).unwrap());let(already,posted,..)=b.scope_observer_state(loan.as_ref().unwrap()).unwrap();assert!(!posted&&already==P::default());assert_eq!(b.scope_observation(loan.as_ref().unwrap()).unwrap().unwrap(),(P::default(),0));b.mark_scope_observed(loan.as_ref().unwrap()).unwrap();assert!(!b.acknowledge_scope(loan.as_mut().unwrap()).unwrap());
+   assert_eq!(b.snapshot().held_items,0);assert!(b.remaining().unwrap().0.maximum_items>0);assert_eq!(b.snapshot().held_capacity_bytes,capacity);assert!(!b.narrow_scope(loan.as_ref().unwrap()).unwrap());
+   assert!(b.retire_scope(loan.as_mut().unwrap()).unwrap());assert_eq!(b.snapshot().held_fuel,0);assert_eq!(b.snapshot().held_capacity_bytes,0);}
+  drop(loan);close(source,g);
+ }
  #[test]fn stable_scope_row_survives_pending_callback_and_foreign_budget_refuses_it(){
   let source=OriginalReturnSource::<Origin>::empty(1);let foreign=OriginalReturnSource::<Origin>::empty(2);let stock=A{items:64,copy_bytes:16384,capacity_bytes:16384,release_bytes:16384,work:1000};bound(&source,71,stock);bound(&foreign,72,stock);let g=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:16384,maximum_capacity_bytes:16384,maximum_release_bytes:16384,maximum_depth:64};let mut loan=None;
   {let mut root=source.try_borrow().unwrap();let b=root.get_mut();let(p,w)=b.admit_scope(&mut loan,A{work:200,..Default::default()},0).unwrap().unwrap();b.record_retained(p).unwrap();b.record_work(w);b.enter_scope(loan.as_ref().unwrap()).unwrap();assert!(b.enter_scope(loan.as_ref().unwrap()).is_err());assert!(b.acknowledge_scope(loan.as_mut().unwrap()).is_err());b.finish_scope(loan.as_ref().unwrap(),A{work:100,..Default::default()},false,Default::default(),Default::default(),0,false).unwrap();assert!(b.admit_scope(&mut loan,A{work:200,..Default::default()},0).is_err());assert_eq!(b.scope_observation(loan.as_ref().unwrap()).unwrap().unwrap().1,100);b.mark_scope_observed(loan.as_ref().unwrap()).unwrap();assert!(!b.acknowledge_scope(loan.as_mut().unwrap()).unwrap());}

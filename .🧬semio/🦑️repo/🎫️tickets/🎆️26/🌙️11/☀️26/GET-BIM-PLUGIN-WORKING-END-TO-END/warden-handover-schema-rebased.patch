@@ -1,0 +1,54 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
+@@ -573,6 +573,7 @@
+         "../🟦️.ts",
+         "🟦️.ts",
+         "../⌨️main/🟦️.ts",
++        "../🤝️handover/🟦️.ts",
+         "../⏸️pause/🟦️.ts",
+         "../📖️process/🟦️.ts",
+         "../⏸️pause/🧬️schema/🔣️.json",
+@@ -1600,6 +1601,43 @@
+           "$ref": "#/definitions/Absent"
+         }
+       ]
++    },
++    "HandoverReady": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["version", "kind", "nonce", "digest", "pid"],
++      "properties": {
++        "version": { "const": 1 },
++        "kind": { "const": "ready" },
++        "nonce": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
++        "digest": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
++        "pid": { "type": "integer", "minimum": 1 }
++      }
++    },
++    "HandoverCommand": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["version", "kind", "nonce", "digest"],
++      "properties": {
++        "version": { "const": 1 },
++        "kind": { "enum": ["commit", "abort"] },
++        "nonce": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
++        "digest": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
++      }
++    },
++    "HandoverFence": {
++      "type": "object", "additionalProperties": false,
++      "required": ["version", "parentPid", "parentStart", "childPid", "childStart", "nonce", "digest", "expiresMs"],
++      "properties": {
++        "version": { "const": 1 },
++        "parentPid": { "type": "integer", "minimum": 1 },
++        "parentStart": { "type": "string", "minLength": 1, "maxLength": 128 },
++        "childPid": { "type": "integer", "minimum": 1 },
++        "childStart": { "type": "string", "minLength": 1, "maxLength": 128 },
++        "nonce": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
++        "digest": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
++        "expiresMs": { "type": "integer", "minimum": 1 }
++      }
+     },
+     "Lock": {
+       "type": "object",

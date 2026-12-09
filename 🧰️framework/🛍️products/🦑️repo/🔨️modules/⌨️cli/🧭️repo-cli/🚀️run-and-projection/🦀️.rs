@@ -192,8 +192,8 @@ pub fn run_with(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tt
 }
 
 fn run_on_root(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty: bool, selected_root: Option<&std::path::Path>, process: bool) -> i32 {
-    let root = root_command();
-    let parsed = match parse(&root, argv) {
+    let root = semio_framework_repo_profile::phase("cli.tree", None, root_command);
+    let parsed = match semio_framework_repo_profile::phase("cli.parse", None, || parse(&root, argv)) {
         Ok(parsed) => parsed,
         Err(message) => {
             let _ = writeln!(err, "{message}");
@@ -213,6 +213,12 @@ fn run_on_root(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty
             let _=writeln!(err,"{}",super::help::unknown_domain_command(&parsed,word,language));
             return EXIT_ERROR;
         }
+    }
+    if let Some(page) = super::help::raw_help(&parsed) {
+        return match page {
+            Ok(help) => { let _ = writeln!(out, "{help}"); EXIT_OK }
+            Err(message) => { let _ = writeln!(err, "{message}"); 2 }
+        };
     }
     if parsed.help || parsed.selected().action.is_none() {
         let help = match super::help::domain_help(&parsed) {
@@ -253,19 +259,20 @@ fn run_on_root(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty
     let selection = selected_root.or(explicit);
     let repo_root = match semio_framework_repo_workspace::select_repo_root(&current, selection) { Ok(path) => path, Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; } };
     let repo_root = if selection.is_some() { InvocationRoot::Selected(repo_root) } else { InvocationRoot::Discovered(repo_root) };
-    let control = if process && parsed.chain.len() == 2 && selected.name() == "export" {
+    let control = if process && parsed.chain.len() == 2 && matches!(selected.name(), "export" | "os" | "semio" | "cpp" | "stdio" | "examples" | "generate" | "scale-fixture" | "setup" | "new" | "build" | "lint" | "format" | "schema" | "publish" | "components" | "release") {
         let language = match super::help::domain_language(parsed.explicit_language()) {
             Ok(language) => language,
             Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; }
         };
         let Some(cancelled) = super::script_runtime::observe_cancellation() else {
-            let _ = writeln!(err, "Export requires process cancellation / Export benötigt Prozessabbruch");
+            let name = selected.name();
+            let _ = writeln!(err, "{name} requires process cancellation / {name} benötigt Prozessabbruch");
             return EXIT_ERROR;
         };
         Some(semio_framework_repo_cli_command_framework::CommandControl { cancelled: std::sync::Arc::new(cancelled), language })
     } else { None };
     let mut invocation = Invocation::new(parsed, config, out, err, is_tty, repo_root, super::owned_child::registered_tool, super::help::domain_help).with_control(control);
-    match action(&mut invocation) {
+    match semio_framework_repo_profile::phase("cli.action", None, || action(&mut invocation)) {
         Ok(()) => EXIT_OK,
         Err(CliError::InvalidOperand(operand)) => {
             let path: Vec<_> = invocation.parsed.chain.iter().skip(1).map(|command| command.name()).collect();
@@ -295,5 +302,5 @@ mod ticket_read_tests;
 mod document_tests;
 
 #[cfg(test)]
-#[path = "../../🧪️tests/🧪️test-verb-planning/public.rs"]
+#[path = "../../🧪️tests/🎯️test-verb-selectors/🦀️.rs"]
 mod test_selection_tests;

@@ -235,14 +235,14 @@ fn retained_request_is_send_preserves_original_body_and_requires_funded_close() 
         let before=caller.cumulative_receipt();
         let ((),heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|{
             let demand=receiver.close_demands(cx.retained_grant().maximum_copy_bytes)?;
-            semio_framework_job::close_original_retained_step(cx,demand,|loan|receiver.close_step(loan))?;
+            semio_framework_job::close_original_source_effect_step(cx,demand,|effect|{let result=receiver.close_step(effect);semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result,work:effect.performed_work()})})?;
             Ok(())
         }).unwrap());
         let after=caller.cumulative_receipt();
         assert_eq!((heap.requested_bytes,heap.released_bytes),(after.retained_capacity_bytes-before.retained_capacity_bytes,after.released_bytes-before.released_bytes));
     }
     assert!(receiver.terminal_is_empty());
-    assert_eq!(receiver.close_step(zero).unwrap().progress(),RetainedCloneProgress::default());
+    if let Ok(step)=caller.with_source_effect(zero,|effect|receiver.close_step(effect)){assert_eq!(step.unwrap().progress(),RetainedCloneProgress::default());}
     drop(receiver);
     caller.retire(grant);
 }

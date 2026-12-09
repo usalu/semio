@@ -2,8 +2,9 @@ import {existsSync,readdirSync,readFileSync,statSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
-import admissionSchema from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json" with {type:"json"};
-import {carvingOfUnitV1,decideGrantGrowthV1,hostHoldableMegabytesV1,unitBudgetKindV1,type CompileBudgetKindV1,type CompileBudgetPolicyV1,type GrantGrowthVerdictV1,type GrowthHostV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
+import learnedPeaksSchema from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json" with {type:"json"};
+import {carvingOfUnitV1,decideGrantGrowthV1,hostHoldableMegabytesV1,unitBudgetKindV1,unitForecastMegabytesV1,type CompileBudgetKindV1,type CompileBudgetPolicyV1,type GrantGrowthVerdictV1,type GrowthHostV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🧠️ The early memory check policy: texts, bounds and plans, authored in the schema.
  * @see ./🧬️schema/🔣️.json */
@@ -49,7 +50,7 @@ export function wardenPeaksV1(states:readonly unknown[],nowMs:number):readonly P
 }
 
 /** 🪚️ The measured peaks of the carving list (units only; the shard families name no unit); a carved unit carries the library budget until a measured source names it a final.
- * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json (`Policy.unitCeiling.carving`) */
+ * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🧬️schema/🔣️.json (`UnitCeilingPolicyV1.carving`) */
 export function carvingPeaksV1(policy:CompileBudgetPolicyV1):readonly PreflightPeakV1[]{
  return Object.freeze(policy.carving.map(entry=>Object.freeze({crate:entry.crate,target:entry.target,kind:"library" as const,peakMegabytes:Math.ceil(entry.measuredMegabytes),source:"carving" as const})));
 }
@@ -69,13 +70,13 @@ export function mergePreflightPeaksV1(...lists:readonly (readonly PreflightPeakV
  * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts (`decideGrantGrowthV1`) */
 export function planMemoryPreflightV1(input:Readonly<{peaks:readonly PreflightPeakV1[];policy:CompileBudgetPolicyV1;local:GrowthHostV1;fleet:readonly GrowthHostV1[]|undefined;scope?:ReadonlySet<string>}>):readonly PreflightRowV1[]{
  const budgets=input.policy.classes[input.policy.workerClass];
- if(!budgets)throw Error("Known worker class required");
+ if(!budgets)throw refuseCachingV1("invalid","cargo.known-worker-class-required");
  const rows:PreflightRowV1[]=[];
  for(const peak of input.peaks){
   if(input.scope!==undefined&&!input.scope.has(peak.crate))continue;
   const budget=peak.kind==="final"?budgets.finalMegabytes:budgets.libraryMegabytes;
   if(peak.peakMegabytes<=budget)continue;
-  const verdict:GrantGrowthVerdictV1=decideGrantGrowthV1({needMegabytes:peak.peakMegabytes,grantMegabytes:budget,local:input.local,fleet:input.fleet});
+  const verdict:GrantGrowthVerdictV1=decideGrantGrowthV1({needMegabytes:unitForecastMegabytesV1(peak.peakMegabytes),grantMegabytes:budget,local:input.local,fleet:input.fleet});
   if(verdict.kind==="fits")continue;
   const plan:PreflightPlanV1=verdict.kind==="beyond-host"?"beyond-host":verdict.kind==="refused"?"unbuildable":peak.kind==="final"?"serial-backend":"constrained-threads";
   rows.push(Object.freeze({unit:peak.crate+"|"+peak.target,kind:peak.kind,peakMegabytes:peak.peakMegabytes,budgetMegabytes:budget,source:peak.source,listed:carvingOfUnitV1(input.policy,peak)!==undefined,plan,waits:verdict.kind==="wait",holdableMegabytes:hostHoldableMegabytesV1(input.local),...verdict.kind==="beyond-host"||verdict.kind==="refused"?{largestMegabytes:verdict.largestMegabytes,largestOrigin:verdict.largestOrigin}:{}}));
@@ -98,7 +99,7 @@ export function memoryPreflightLinesV1(rows:readonly PreflightRowV1[],language:"
 /** 🗄️ The telemetry file of this machine below a cache root (`<cache>/<storeDirectory>/units-<platform>-<architecture>.jsonl`, the path of `localUnitHistoryPathV1`, spelled here from the admission schema so that the check does not load the admission module).
  * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts (`localUnitHistoryPathV1`) */
 export function telemetryPathV1(cacheRoot:string,platform:string=process.platform,architecture:string=process.arch):string{
- return join(cacheRoot,admissionSchema.definitions.Policy.const.storeDirectory,`units-${platform}-${architecture}.jsonl`);
+ return join(cacheRoot,learnedPeaksSchema.definitions.LearnedPeaksPolicyV1.const.storeDirectory,`units-${platform}-${architecture}.jsonl`);
 }
 
 /** 📖️ The complete records (`key` and `peakRssBytes`) of a telemetry file: the unterminated tail of an interrupted append and every line that is not JSON are dropped, a file above `maximumBytes` is not read. */
@@ -152,11 +153,11 @@ export async function reportMemoryPreflightV1(input:Parameters<typeof collectMem
 }
 
 /** 🦀️ The early check of one Cargo launch: wires the live sources (the admission telemetry of this machine, the warden, the capacity port with its fleet view, the lock of the manifest) into `reportMemoryPreflightV1`; the packages named with `-p` narrow the units to their dependency closure. Never throws.
- * @see ../../../../🏃️process/🦀️cargo/🚪️launcher/🟦️.ts */
+ * @see ../../../../🏗️build/⌨️command/🦀️cargo/🦀️.rs */
 export async function reportMemoryPreflightForCargoV1(input:Readonly<{workspace:string;manifest:string;args:readonly string[];storeRoot:string;mode:string;environment:Readonly<Record<string,string|undefined>>;language:"en"|"de"}>,report:(line:string)=>void):Promise<void>{
  try{
   const [capacity,warden,profile,ceiling]=await Promise.all([import("../../../../🏗️build/🌡️host-capacity/🟦️.ts"),import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),import("../../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts"),import("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts")]);
   const port=capacity.createGrantGrowthPortV1({environment:input.environment as NodeJS.ProcessEnv}),cacheRoot=join(input.storeRoot,"components"),lockPath=[join(dirname(input.manifest),"Cargo.lock"),join(input.workspace,"Cargo.lock")].find(path=>existsSync(path)),roots=profile.selectedCargoProfileCompositionsV1(input.args);
-  await reportMemoryPreflightV1({historyPath:telemetryPathV1(cacheRoot),mode:input.mode,environment:input.environment,language:input.language,localHost:()=>{const host=port.local();if(host===undefined)throw Error("host memory facts unknown");return host;},fleetHosts:()=>port.fleet(),wardenState:()=>warden.readHostWardenStateV1(),policy:ceiling.UNIT_CEILING_POLICY_V1,...lockPath===undefined?{}:{lockPath},...roots===undefined?{}:{roots}},report);
+  await reportMemoryPreflightV1({historyPath:telemetryPathV1(cacheRoot),mode:input.mode,environment:input.environment,language:input.language,localHost:()=>{const host=port.local();if(host===undefined)throw refuseCachingV1("invalid","cargo.host-memory-facts-unknown");return host;},fleetHosts:()=>port.fleet(),wardenState:()=>warden.readHostWardenStateV1(),policy:ceiling.UNIT_CEILING_POLICY_V1,...lockPath===undefined?{}:{lockPath},...roots===undefined?{}:{roots}},report);
  }catch{}
 }

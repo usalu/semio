@@ -908,6 +908,7 @@
             "package-manager",
             "test-runner",
             "typesetter",
+        "formatter",
             "optimizer",
             "vcs",
             "container",
@@ -1030,6 +1031,10 @@
             "script",
             "service"
           ]
+        },
+        "lightExempt": {
+          "type": "boolean",
+          "description": "A pure identity query that reads and writes nothing: a light run (`repo tools exec --light`) of the rule takes no capacity admission, so it never queues behind the build that asks it; every other run of the rule is admitted as declared."
         }
       }
     },
@@ -1071,6 +1076,10 @@
             "build",
             "script"
           ]
+        },
+        "lightExempt": {
+          "type": "boolean",
+          "description": "Whether a light run of the case takes no capacity admission; its operation and kind are those of an ordinary run."
         }
       }
     },

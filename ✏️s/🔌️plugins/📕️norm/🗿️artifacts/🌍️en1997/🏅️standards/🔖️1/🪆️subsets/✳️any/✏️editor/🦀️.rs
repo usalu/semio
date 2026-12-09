@@ -19,8 +19,9 @@ pub mod field_meta;
 
 use semio_s_plugin_norm_compliance::NormHost;
 use crate::commands::{apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities, viewport_act};
-use crate::modes::edit as edit_mode;
-use crate::modes::edit::windows::{checks, diagrams, outliner, properties, viewport};
+use crate::modes::edit::windows::standard::{standard, ChecksWindowConfigOwner};
+use crate::modes::edit::windows::{diagrams, viewport};
+use semio_s_plugin_norm_app_surface::{StandardWindow, StandardWindows};
 use crate::panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel};
 use semio_s_artifact_norm_en1997_mutations::En1997Mutation;
 use semio_s_artifact_norm_en1997_model::En1997Snapshot;
@@ -133,7 +134,7 @@ impl ArtifactEditor for En1997PlayApp {
     type Command = En1997Command;
 
     fn interaction_topology(doc: &ArtifactView<'_, En1997Snapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
-        semio_s_plugin_norm_app_surface::live_interaction_topology::<Self>(doc.snapshot, checks::INTERACTION_DOMAIN)
+        semio_s_plugin_norm_app_surface::live_interaction_topology::<Self>(doc.snapshot, standard().interaction_domain())
     }
 
     const DIALECT: Dialect = semio_s_artifact_norm_en1997_model::EN1997_DIALECT;
@@ -170,7 +171,7 @@ impl ArtifactEditor for En1997PlayApp {
     }
 
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
-        registry.register::<checks::ChecksWindowConfigOwner>()
+        registry.register::<ChecksWindowConfigOwner>()
     }
 
     fn reference_birth()->Option<fn()->Result<En1997Snapshot,semio_plugin::Fault>>{Some(||{
@@ -244,18 +245,22 @@ impl ArtifactEditor for En1997PlayApp {
 
 //#region 🪄️LiveRender
 fn render_body(body_key: &str, doc: &ArtifactView<'_, En1997Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, picked: &[String], frame: &semio_s_plugin_norm_app_surface::LaneFrame) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    let live = semio_s_plugin_norm_app_surface::LiveView::<En1997Family>::with_lanes(doc.snapshot.clone(), semio_s_plugin_norm_results_config::current::<checks::ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient);
+    let live = semio_s_plugin_norm_app_surface::LiveView::<En1997Family>::with_lanes(doc.snapshot.clone(), semio_s_plugin_norm_results_config::current::<ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient, &semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref()));
     let host = &live.host;
     let selection = &live.selection;
     let selected = live.inspected_check();
     let focus = live.focus.clone();
     let worst = live.worst.as_deref();
+    let cx = handcrafted::Cx { document: host.document(), report: host.report(), controller: Some(CONTROLLER_ID), meta_fn: Some(field_meta::en1997_field_meta), locale: view_state.locale };
+    if let Some(rendered) = handcrafted::render(&cx, body_key, &semio_plugin::TreeWindows::for_body(view_state, body_key)) {
+        return rendered.map(semio_plugin::built_to_component_tree);
+    }
     match body_key {
-        outliner::BODY_OUTLINER => outliner::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, outliner::BODY_OUTLINER)),
-        properties::BODY_PROPERTIES => properties::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, properties::BODY_PROPERTIES)),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(field_meta::en1997_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1997Family, semio_s_artifact_norm_en1997_checks::catalogue::En1997Cases>(host, selection, Some(field_meta::en1997_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
-        checks::BODY_CHECKS => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, checks::BODY_CHECKS), view_state.locale, CONTROLLER_ID, checks::INTERACTION_DOMAIN),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1997PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE)).and_then(|panel| semio_s_plugin_norm_app_surface::with_case_browser::<semio_s_artifact_norm_en1997_checks::catalogue::En1997Cases>(panel, &host.document().cases, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE))),
         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
@@ -267,15 +272,15 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1997Snapshot>, cfg: &Con
 
 //#region 🫧️LiveEditor
 /// 🧭️ The selectable entities of the live scene: every drawn entity but the project site, which owns the document-level checks and is no row of the document.
-fn live_entities(document: &En1997Snapshot) -> Vec<semio_s_plugin_norm_structural_scene::EntityRef> {
-    viewport::scene_of(document, &semio_s_plugin_norm_app_surface::paint_report::<En1997Family>(document)).entities.into_iter().map(|entity| entity.entity).filter(|entity| entity.id != semio_s_plugin_norm_structural_scene::projection::SITE_ENTITY).collect()
+fn live_entities(document: &En1997Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest) -> Vec<semio_s_plugin_norm_structural_scene::EntityRef> {
+    viewport::scene_of(document, &semio_s_plugin_norm_app_surface::paint_report::<En1997Family>(document, request)).entities.into_iter().map(|entity| entity.entity).filter(|entity| entity.id != semio_s_plugin_norm_structural_scene::projection::SITE_ENTITY).collect()
 }
 
-fn live_handles(document: &En1997Snapshot, selection: &[semio_s_plugin_norm_structural_scene::EntityRef]) -> Vec<semio_s_plugin_norm_structural_scene::Handle> {
+fn live_handles(document: &En1997Snapshot, selection: &[semio_s_plugin_norm_structural_scene::EntityRef], _request: &semio_s_plugin_norm_compliance::LiveRequest) -> Vec<semio_s_plugin_norm_structural_scene::Handle> {
     viewport::handles_of(document, selection)
 }
 
-semio_s_plugin_norm_app_surface::norm_live_editor!(En1997PlayApp, En1997Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_en1997_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
+semio_s_plugin_norm_app_surface::norm_live_editor!(En1997PlayApp, En1997Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_en1997_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r).into_iter().chain(handcrafted::diagrams(d)).collect());
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1997PlayApp, entities = live_entities);
 #[cfg(test)]
@@ -294,7 +299,7 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1997PlayApp {
 
     type Family = En1997Family;
 
-    type ResultsWindowConfigOwner = checks::ChecksWindowConfigOwner;
+    type ResultsWindowConfigOwner = ChecksWindowConfigOwner;
 
     const TOOL_IDS: &'static [&'static str] = semio_s_plugin_norm_app_surface::NORM_EDITOR_TOOL_IDS;
     const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = semio_s_plugin_norm_app_surface::NORM_EDITOR_PUBLICATION_CONTRACTS;
@@ -308,13 +313,13 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1997PlayApp {
 
     fn check_focus_effects(command: &En1997Command, document: &En1997Snapshot) -> Vec<semio_plugin::Effect> {
         match command {
-            En1997Command::SetSelectedCheckId(payload) => semio_s_plugin_norm_app_surface::live_check_focus_effects::<Self>(document, payload.id.as_deref(), checks::INTERACTION_DOMAIN),
+            En1997Command::SetSelectedCheckId(payload) => semio_s_plugin_norm_app_surface::live_check_focus_effects::<Self>(document, payload.id.as_deref(), standard().interaction_domain()),
             _ => Vec::new(),
         }
     }
 
     fn view_focus_effects(command: &Self::Command, document: &Self::Snapshot, transient: &Self::Transient, interaction: &protocol::InteractionState) -> Vec<semio_plugin::Effect> {
-        semio_s_plugin_norm_app_surface::live_view_focus_effects::<Self>(command, document, transient, interaction, checks::INTERACTION_DOMAIN)
+        semio_s_plugin_norm_app_surface::live_view_focus_effects::<Self>(command, document, transient, interaction, standard().interaction_domain())
     }
 
     fn dispatch_retained(command: &En1997Command, doc: &ArtifactView<'_, En1997Snapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<En1997Mutation, NoConfigMutation, NoDraftMutation>, Fault> {
@@ -341,20 +346,24 @@ impl semio_s_plugin_norm_compliance::NormFamily for En1997Family {
         <En1997Family as semio_s_plugin_norm_compliance::IncrementalNormFamily>::evaluate_incrementally(document)
     }
 
-    fn live_report(document: &En1997Snapshot) -> std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport> {
-        semio_s_artifact_norm_en1997_inferences::live::report(document)
+    fn live_report(document: &En1997Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest) -> std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport> {
+        semio_s_artifact_norm_en1997_inferences::live::report(document, request)
     }
 
-    fn live_progress() -> semio_s_plugin_norm_compliance::incremental_evaluation::EvalProgress {
-        semio_s_artifact_norm_en1997_inferences::live::progress()
+    fn live_progress(owner: &str) -> semio_s_plugin_norm_compliance::incremental_evaluation::EvalProgress {
+        semio_s_artifact_norm_en1997_inferences::live::progress(owner)
     }
 
-    fn live_responsive(document: &En1997Snapshot, budget: std::time::Duration) -> (std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport>, bool) {
-        semio_s_artifact_norm_en1997_inferences::live::responsive(document, budget)
+    fn live_responsive(document: &En1997Snapshot, budget: std::time::Duration, request: &semio_s_plugin_norm_compliance::LiveRequest) -> (std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport>, bool) {
+        semio_s_artifact_norm_en1997_inferences::live::responsive(document, budget, request)
     }
 
-    fn cancel_live() {
-        semio_s_artifact_norm_en1997_inferences::live::cancel()
+    fn cancel_live(owner: &str) {
+        semio_s_artifact_norm_en1997_inferences::live::cancel(owner)
+    }
+
+    fn retire_live(owner: &str) {
+        semio_s_artifact_norm_en1997_inferences::live::retire(owner)
     }
 }
 
@@ -363,23 +372,23 @@ pub type Host = NormHost<En1997Family>;
 
 //#region ðï¸Manifest
 pub fn create_en1997_app() -> semio_plugin::AppDefinition {
-    Editor::builder(semio_s_artifact_norm_en1997_model::EN1997_DIALECT)
+    let workspace = handcrafted::workspace(false);
+    workspace.register(false);
+    let builder = Editor::builder(semio_s_artifact_norm_en1997_model::EN1997_DIALECT)
             .document(["semio", "norm", VARIANT])
             .artifact_kind(semio_s_artifact_norm_en1997_model::artifact_kind())
-            .io(semio_s_plugin_norm_app_surface::norm_io(VARIANT, DOCUMENT_SCHEMA))
-            .mode_def(edit_mode::definition())
-            .default_mode_id(semio_s_plugin_norm_app_surface::MODE_EDIT)
+            .io(semio_s_plugin_norm_app_surface::norm_io(VARIANT, DOCUMENT_SCHEMA));
+    let builder = workspace.mode_definitions().into_iter().fold(builder, |builder, mode| builder.mode_def(mode));
+    let builder = handcrafted::signature_window_definitions().into_iter().fold(builder, |builder, window| builder.window_kind_def(window));
+    let builder = standard().editor_definitions().into_iter().fold(builder, |builder, window| builder.window_kind_def(window));
+    let builder = workspace.named_layouts().into_iter().fold(builder, |builder, layout| builder.named_layout(layout));
+    builder
+            .default_mode_id(workspace.default_mode_id())
             .interaction(semio_s_plugin_norm_app_surface::viewport_interaction_definition(VARIANT, LocalizedLabel::native("EN 1997 model", "EN-1997-Modell"), ENTITY_KIND_SCENE_KINDS))
             .utility(semio_s_plugin_norm_app_surface::transform_utility_definition())
-            .window_kind_def(outliner::definition())
-            .window_kind_def(properties::definition())
             .window_kind_def(viewport::definition())
             .window_kind_def(diagrams::definition())
-            .window_kind_def(checks::definition())
-            .default_layout(edit_mode::layout())
-            .named_layout(semio_s_plugin_norm_app_surface::edit_named_layout(VARIANT, "desktop"))
-            .named_layout(semio_s_plugin_norm_app_surface::edit_named_layout(VARIANT, "mobile"))
-            .named_layout(semio_s_plugin_norm_app_surface::edit_named_layout(VARIANT, "tablet"))
+            .default_layout(workspace.default_layout())
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
@@ -545,6 +554,8 @@ pub mod config {
     #[path = "🎚️config/🧬️schema/🦀️.rs"]
     pub mod schema;
 }
+#[path = "../🖐️handcrafted/🦀️.rs"]
+pub mod handcrafted;
 #[path = "."]
 pub mod modes {
     #[path = "🎭️modes/✏️edit/🦀️.rs"]

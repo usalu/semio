@@ -1,0 +1,667 @@
+{
+ "version": 1,
+ "limits": [
+  {
+   "env": {},
+   "expected": {
+    "earlyMs": 60000,
+    "readyMs": 900000,
+    "blockMs": 60000,
+    "killMs": 120000,
+    "graceMs": 20000,
+    "beatMs": 1000,
+    "storeMs": 20000,
+    "stallMs": 300000
+   }
+  },
+  {
+   "env": {
+    "SEMIO_FLEET_BOOT_EARLY_MS": "1000",
+    "SEMIO_FLEET_BOOT_STALL_MS": "0"
+   },
+   "expected": {
+    "earlyMs": 1000,
+    "readyMs": 900000,
+    "blockMs": 60000,
+    "killMs": 120000,
+    "graceMs": 20000,
+    "beatMs": 1000,
+    "storeMs": 20000,
+    "stallMs": 0
+   }
+  },
+  {
+   "env": {
+    "SEMIO_FLEET_BOOT_READY_MS": "-5",
+    "SEMIO_FLEET_BOOT_KILL_MS": "abc",
+    "SEMIO_FLEET_BOOT_GRACE_MS": ""
+   },
+   "expected": {
+    "earlyMs": 60000,
+    "readyMs": 900000,
+    "blockMs": 60000,
+    "killMs": 120000,
+    "graceMs": 20000,
+    "beatMs": 1000,
+    "storeMs": 20000,
+    "stallMs": 300000
+   }
+  },
+  {
+   "env": {
+    "SEMIO_FLEET_BOOT_BEAT_MS": "250",
+    "SEMIO_FLEET_BOOT_STORE_MS": "7",
+    "SEMIO_FLEET_BOOT_BLOCK_MS": "0"
+   },
+   "expected": {
+    "earlyMs": 60000,
+    "readyMs": 900000,
+    "blockMs": 0,
+    "killMs": 120000,
+    "graceMs": 20000,
+    "beatMs": 250,
+    "storeMs": 7,
+    "stallMs": 300000
+   }
+  }
+ ],
+ "stall": [
+  {
+   "phase": "run",
+   "progressAtMs": 0,
+   "nowMs": 300000,
+   "stallMs": 300000,
+   "expected": true
+  },
+  {
+   "phase": "run",
+   "progressAtMs": 0,
+   "nowMs": 299999,
+   "stallMs": 300000,
+   "expected": false
+  },
+  {
+   "phase": "boot",
+   "progressAtMs": 0,
+   "nowMs": 999999,
+   "stallMs": 300000,
+   "expected": false
+  },
+  {
+   "phase": "open",
+   "progressAtMs": 0,
+   "nowMs": 999999,
+   "stallMs": 300000,
+   "expected": false
+  },
+  {
+   "phase": "run",
+   "progressAtMs": 5,
+   "nowMs": 100,
+   "stallMs": 0,
+   "expected": false
+  },
+  {
+   "phase": "run",
+   "progressAtMs": 1000,
+   "nowMs": 1000,
+   "stallMs": 1,
+   "expected": false
+  }
+ ],
+ "stamp": [
+  {
+   "line": "",
+   "atMs": 0,
+   "expected": ""
+  },
+  {
+   "line": "plain text",
+   "atMs": 0,
+   "expected": "1970-01-01T00:00:00.000Z plain text"
+  },
+  {
+   "line": "{\"event\":\"x\"}",
+   "atMs": 1796720844004,
+   "expected": "{\"at\":\"2026-12-08T09:07:24.004Z\",\"event\":\"x\"}"
+  },
+  {
+   "line": "{broken",
+   "atMs": 1700000000123,
+   "expected": "2023-11-14T22:13:20.123Z {broken"
+  },
+  {
+   "line": "{}",
+   "atMs": 951782400000,
+   "expected": "{\"at\":\"2000-02-29T00:00:00.000Z\",}"
+  },
+  {
+   "line": "12 {not json}",
+   "atMs": 4102444799999,
+   "expected": "2099-12-31T23:59:59.999Z 12 {not json}"
+  }
+ ],
+ "restart": [
+  {
+   "name": "unchanged code never restarts",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 0,
+    "minimumUptime": 500,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 0,
+     "observed": "a",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 5000,
+     "observed": "a",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 99999,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    }
+   ]
+  },
+  {
+   "name": "new code that stays the same is checked, then restarts",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 0,
+    "minimumUptime": 500,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 100,
+     "observed": "b",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1099,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1100,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "ok"
+    },
+    {
+     "now": 1101,
+     "observed": null,
+     "busy": false,
+     "expected": "restart"
+    }
+   ]
+  },
+  {
+   "name": "a busy daemon waits until the busy cap",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 0,
+    "minimumUptime": 500,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 100,
+     "observed": "b",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1100,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "ok"
+    },
+    {
+     "now": 1101,
+     "observed": null,
+     "busy": true,
+     "expected": "idle"
+    },
+    {
+     "now": 1399,
+     "observed": null,
+     "busy": true,
+     "expected": "idle"
+    },
+    {
+     "now": 1400,
+     "observed": null,
+     "busy": true,
+     "expected": "restart"
+    }
+   ]
+  },
+  {
+   "name": "the minimum uptime holds the restart",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 0,
+    "minimumUptime": 5000,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 100,
+     "observed": "b",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1100,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "ok"
+    },
+    {
+     "now": 4999,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 5000,
+     "observed": null,
+     "busy": false,
+     "expected": "restart"
+    }
+   ]
+  },
+  {
+   "name": "code that changes again restarts the quiet time",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 0,
+    "minimumUptime": 500,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 100,
+     "observed": "b",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 900,
+     "observed": "c",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1100,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1899,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1900,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "ok"
+    },
+    {
+     "now": 1901,
+     "observed": null,
+     "busy": false,
+     "expected": "restart"
+    }
+   ]
+  },
+  {
+   "name": "code that never stays quiet is taken after the defer limit",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": 1500,
+    "jitterSpan": 0,
+    "minimumUptime": 500,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 0,
+     "observed": "b",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 900,
+     "observed": "c",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1800,
+     "observed": "d",
+     "busy": false,
+     "expected": "check",
+     "answer": "ok"
+    },
+    {
+     "now": 1801,
+     "observed": null,
+     "busy": false,
+     "expected": "restart"
+    }
+   ]
+  },
+  {
+   "name": "refused code is never restarted",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 0,
+    "minimumUptime": 500,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 100,
+     "observed": "b",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1100,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "refuse"
+    },
+    {
+     "now": 1101,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 99999,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    }
+   ]
+  },
+  {
+   "name": "a refusal for lack of time asks again later",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 0,
+    "minimumUptime": 500,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 100,
+     "observed": "b",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1100,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "retryable",
+     "retryAt": 3000
+    },
+    {
+     "now": 2999,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 3000,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "ok"
+    },
+    {
+     "now": 3001,
+     "observed": null,
+     "busy": false,
+     "expected": "restart"
+    }
+   ]
+  },
+  {
+   "name": "a check that saw the code change is repeated at once",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 0,
+    "minimumUptime": 500,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 100,
+     "observed": "b",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1100,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "again"
+    },
+    {
+     "now": 1101,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "ok"
+    },
+    {
+     "now": 1102,
+     "observed": null,
+     "busy": false,
+     "expected": "restart"
+    }
+   ]
+  },
+  {
+   "name": "going back to the running code cancels the restart",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 0,
+    "minimumUptime": 500,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 100,
+     "observed": "b",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1100,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "ok"
+    },
+    {
+     "now": 1101,
+     "observed": "a",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1102,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    }
+   ]
+  },
+  {
+   "name": "the jitter of the origin spreads the restart",
+   "origin": "g1-m01",
+   "started": "a",
+   "bootAt": 0,
+   "rule": {
+    "stable": 1000,
+    "deferLimit": null,
+    "jitterSpan": 60000,
+    "minimumUptime": 0,
+    "returnAfter": 2000,
+    "busyCap": 300
+   },
+   "steps": [
+    {
+     "now": 0,
+     "observed": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 1000,
+     "observed": null,
+     "busy": false,
+     "expected": "check",
+     "answer": "ok"
+    },
+    {
+     "now": 13761,
+     "observed": null,
+     "busy": false,
+     "expected": "idle"
+    },
+    {
+     "now": 13762,
+     "observed": null,
+     "busy": false,
+     "expected": "restart"
+    }
+   ]
+  }
+ ],
+ "exits": [
+  {
+   "code": 0,
+   "ranSeconds": 1,
+   "stopping": false,
+   "expected": "stop"
+  },
+  {
+   "code": 75,
+   "ranSeconds": 1,
+   "stopping": false,
+   "expected": "stop"
+  },
+  {
+   "code": 1,
+   "ranSeconds": 1,
+   "stopping": false,
+   "expected": "retry"
+  },
+  {
+   "code": 1,
+   "ranSeconds": 19,
+   "stopping": false,
+   "expected": "retry"
+  },
+  {
+   "code": 1,
+   "ranSeconds": 20,
+   "stopping": false,
+   "expected": "stop"
+  },
+  {
+   "code": 137,
+   "ranSeconds": 100,
+   "stopping": false,
+   "expected": "stop"
+  },
+  {
+   "code": 1,
+   "ranSeconds": 1,
+   "stopping": true,
+   "expected": "stop"
+  },
+  {
+   "code": 130,
+   "ranSeconds": 0,
+   "stopping": true,
+   "expected": "stop"
+  }
+ ]
+}

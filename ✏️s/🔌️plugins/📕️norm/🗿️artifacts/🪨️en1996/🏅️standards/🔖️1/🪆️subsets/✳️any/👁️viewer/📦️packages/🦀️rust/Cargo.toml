@@ -34,11 +34,14 @@ semio-s-artifact-norm-en1996-model = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 semio-s-artifact-norm-en1996-mutations = { workspace = true }
 semio-s-artifact-norm-en1996-scene = { workspace = true }
+semio-s-artifact-norm-en1996-mutations-edit-rules = { workspace = true }
+semio-s-artifact-norm-en1996-schema = { workspace = true }
 semio-s-artifact-norm-en1996-scene-diagrams = { workspace = true }
 semio-s-plugin-norm-app-surface = { workspace = true }
 semio-s-plugin-norm-structural-scene = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

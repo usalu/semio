@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: The disk diagnostic answers on a saturated host. It only reads: the free bytes of the volume, then the registered writers by size (each measurement bounded by an entry budget), until its own deadline passes; it takes no capacity grant, no lease, no collector and removes nothing, so it runs where every build waits. What the deadline cut short is named, never guessed. DE: Die Platten-Diagnose antwortet auf einem gesättigten Rechner. Sie liest nur: die freien Bytes des Volumes, dann die angemeldeten Schreiber nach Größe (jede Messung durch ein Eintragsbudget begrenzt), bis ihre eigene Frist abläuft; sie nimmt keine Kapazitätszusage, keine Lease, keinen Sammler und entfernt nichts, läuft also dort, wo jeder Bau wartet. Was die Frist abschnitt, wird benannt, nie geraten.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "deadlineMilliseconds": 20000,
+        "writerMilliseconds": 2000,
+        "maximumDeadlineMilliseconds": 300000,
+        "consumerCount": 8,
+        "censusEntryLimit": 200000,
+        "censusRows": 5
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "disk-diagnostic",
+        "languages": ["en", "de"],
+        "messages": {
+          "volume": {
+            "en": "Volume {partition}: {free} free of {total} ({used} % used).",
+            "de": "Volume {partition}: {free} frei von {total} ({used} % belegt)."
+          },
+          "volume.unknown": {
+            "en": "The volume of {path} cannot be measured.",
+            "de": "Das Volume von {path} lässt sich nicht messen."
+          },
+          "consumer": {
+            "en": "  {bytes}  {id}  {root}  free it with: {command}",
+            "de": "  {bytes}  {id}  {root}  freigeben mit: {command}"
+          },
+          "consumers.none": {
+            "en": "No registered writer holds measurable bytes.",
+            "de": "Kein angemeldeter Schreiber hält messbare Bytes."
+          },
+          "census": {
+            "en": "  {entries} entries  {root}{partial}",
+            "de": "  {entries} Einträge  {root}{partial}"
+          },
+          "census.partial": {
+            "en": " (cut at the entry budget)",
+            "de": " (am Eintragsbudget abgeschnitten)"
+          },
+          "cut": {
+            "en": "Measured {done} of {total} writers within {writer} s each and {seconds} s in all; not measured in time: {skipped}. Run again with --deadline=<seconds> for more, or look at the command named for the largest ones.",
+            "de": "{done} von {total} Schreibern gemessen, je höchstens {writer} s und {seconds} s insgesamt; nicht rechtzeitig gemessen: {skipped}. Mit --deadline=<Sekunden> erneut starten für mehr oder den Befehl der größten ansehen."
+          },
+          "read-only": {
+            "en": "Read only: nothing was removed, no capacity was requested.",
+            "de": "Nur gelesen: nichts wurde entfernt, keine Kapazität angefordert."
+          },
+          "error.option": {
+            "en": "Unknown option {option}. Usage: repo cache disk [--json] [--deadline=<seconds>] [--inodes] [--lang=en|de]",
+            "de": "Unbekannte Option {option}. Aufruf: repo cache disk [--json] [--deadline=<Sekunden>] [--inodes] [--lang=en|de]"
+          },
+          "error.deadline": {
+            "en": "The deadline must be a whole number of seconds from 1 to {maximum}.",
+            "de": "Die Frist muss eine ganze Zahl von Sekunden von 1 bis {maximum} sein."
+          }
+        }
+      }
+    }
+  }
+}

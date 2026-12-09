@@ -12,7 +12,7 @@ use correction_date_and_strict_mode_checks::{check_correction_date, check_strict
 
 #[path = "🗃️product-index/🦀️.rs"]
 mod product_and_index_checks;
-use product_and_index_checks::{check_unique_product_ids, check_dangling_index_entries, check_products, check_index_entries};
+use product_and_index_checks::{check_unique_product_ids, check_products};
 
 pub(super) fn check_catalog_integrity(document: &Vdi3805Snapshot) -> Vec<CheckResult> {
     let mut out = Vec::new();
@@ -56,9 +56,7 @@ pub(super) fn check_catalog_integrity(document: &Vdi3805Snapshot) -> Vec<CheckRe
     check_correction_date(document, &mut out);
     check_strict_mode(document, &mut out);
     check_unique_product_ids(document, &mut out, &product_ids);
-    check_dangling_index_entries(document, &mut out, &product_ids);
     check_products(document, &mut out, &product_ids);
-    check_index_entries(document, &mut out);
     check_catalog_file_header(document, &mut out);
     out
 }

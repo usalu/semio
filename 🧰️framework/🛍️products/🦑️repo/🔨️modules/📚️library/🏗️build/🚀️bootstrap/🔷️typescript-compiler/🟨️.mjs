@@ -14,7 +14,7 @@ const anchors = (options) => {
   return { root, parserDirectory: options?.parserDirectory ?? (options?.root === undefined ? defaultParser : join(root, relative(defaultRoot, defaultParser))) };
 };
 const refuse = (code, fields) => {
-  const fill = (language) => TEXTS[language][code].replace(/\{(\w+)\}/gu, (_all, name) => String(name === "missing" ? fields.missing.join(", ") : fields[name] ?? "-"));
+  const fill = (language) => TEXTS[language][code].replace(/\{(\w+)\}/gu, (_all, name) => String(name === "missing" ? fields.missing.join(", ") : name === "tried" ? fields.tried.map((row) => row.path).join(", ") : fields[name] ?? "-"));
   const refusal = Object.freeze({ code, retry: "never", wanted: fields.wanted, resolved: fields.resolved, found: fields.found, missing: fields.missing, cause: fields.cause ?? null, tried: fields.tried, en: fill("en"), de: fill("de") });
   return refusal;
 };

@@ -90,6 +90,11 @@ pub fn viewport_window_definition(variant: &str, label: LocalizedLabel, body_key
     }
 }
 
+/// 🎯️ A norm window kind whose rows pick in the artifact variant's interaction domain (the checks list and the outliner), so it has selection and is offered the framework interaction verbs.
+pub fn selectable_window_definition(variant: &str, id: &str, label: LocalizedLabel, body_key: &str, icon_id: &str) -> WindowKindDefinition {
+    WindowKindDefinition { interactions: vec![semio_plugin::InteractionRef::new(interaction_domain_id(variant))], ..window_definition(id, label, body_key, icon_id) }
+}
+
 /// 📈️ The 2D diagram window kind: a `Canvas2d` surface bound to the same interaction domain so a pick in 3D switches the diagrams.
 pub fn diagram_window_definition(variant: &str, label: LocalizedLabel, body_key: &str, icon_id: &str) -> WindowKindDefinition {
     WindowKindDefinition {
@@ -280,7 +285,7 @@ where
     F::Document: pack::snapshot::ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot,
 {
     if port == "report:out" {
-        let report = F::live_report(document);
+        let report = F::live_report(document, &semio_s_plugin_norm_compliance::LiveRequest::instance(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never()));
         let json = semio_framework_pack_json::to_json_string(&*report);
         return Ok(Media { media_type: MediaType { class: MediaClass::Computation, form: MediaForm::Value }, payload: MediaPayload::Structured { schema: artifact_kind_id(variant), json } });
     }

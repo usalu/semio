@@ -1,7 +1,7 @@
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join} from "node:path";
+import {dirname,join,sep} from "node:path";
 import {installKillPointsV1,KillPointV1} from "../../🛡️resilience/🧪️tests/💥️killpoints.ts";
 
 setDefaultTimeout(280_000);
@@ -21,7 +21,7 @@ function write(who:Who,path:string,text:string):void{const file=at(who,path);mkd
 const walk=(directory:string):string[]=>existsSync(directory)?readdirSync(directory,{withFileTypes:true}).flatMap(item=>item.isDirectory()?walk(join(directory,item.name)):[join(directory,item.name)]):[];
 function shared(who:Who):Record<string,string>{
  const root=who.options.worktree,rows:Record<string,string>={};
- for(const file of walk(root)){const path=file.slice(root.length+1);if(path.startsWith(".cache")||path===".git"||path.startsWith(".git/"))continue;rows[path]=lstatSync(file).isSymbolicLink()?"link":readFileSync(file,"utf8");}
+ for(const file of walk(root)){const path=file.slice(root.length+1).split(sep).join("/");if(path.startsWith(".cache")||path===".git"||path.startsWith(".git/"))continue;rows[path]=lstatSync(file).isSymbolicLink()?"link":readFileSync(file,"utf8");}
  return rows;
 }
 const open=async(who:Who):Promise<void>=>{who.replica=await openReplicaV1(who.options);};

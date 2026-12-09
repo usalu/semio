@@ -9,11 +9,19 @@ import {newHostCapacityIdV1,readHostCapacityPolicyV1,readLiveHostCapacityReserva
 import {readCompileUnitsHostV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🎟️capacity/🧮️units/🟦️.ts";
 import {recordHostOutcomeV1,updateHostEstimateStoreV1,emptyHostEstimateStoreV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
-import {withBuildCapacityV1} from "../../🟦️.ts";
+import {buildCapacityAskV1,withBuildCapacityV1} from "../../🟦️.ts";
+import {prepareCapacityRunV1} from "../../⌨️command/🟦️.ts";
+import {parseBuildInvocationV1} from "../../../🧭️invocation/🟦️.ts";
+import {cargoAdmittedFloorV1,cargoGrantFloorV1,CARGO_GRANT_POLICY_V1,writeCargoUnitsHintV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+import {reportBoundaryErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📣️progress/🟦️.ts";
 import {testHostProbeV1} from "../../../🌐️remote-execution/🚀️offload/🧪️tests/🧰️workspace/🟦️.ts";
 import {extractOffloadFlagV1} from "../../../🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
-import {readRepositoryCargoLaunchV1} from "../../../../🏃️process/🦀️cargo/🚪️launcher/🟦️.ts";
+import cargoRequestCorpus from "../../../⌨️command/🦀️cargo/📥️request/🧪️tests/🔣️.json" with {type:"json"};
 import cases from "./🧫️fixtures/🔣️.json" with {type:"json"};
+
+/** 🧮️ The granted `--parallelism` of the words of a native Cargo request, read like the Rust parser of the verb does (the corpus row `parallelism-separated` of the request crate holds the same vector): `"planned"` when the request names none. */
+const parallelismOf=(words:readonly string[]):number|"planned"=>{const at=words.indexOf("--parallelism"),inline=words.find(word=>word.startsWith("--parallelism=")),value=inline?.slice("--parallelism=".length)??(at>=0?words[at+1]:undefined);return value===undefined?"planned":Number(value);};
+test("the parallelism of the words is the one the request corpus holds",()=>{const row=cargoRequestCorpus.arguments.find(candidate=>candidate.name==="parallelism-separated");expect(parallelismOf(row!.argv)).toBe(row!.request!.parallelism);});
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"cs-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -66,7 +74,7 @@ for (const item of cases.fleetRuns) test(`cargo with published fleet execution $
   expect(reservation).toMatchObject({reservedMegabytes:cases.fleetControlMegabytes,retainReservation:true});
   expect(grant.handle?.plan).toMatchObject({memoryMegabytes:0,fixedMegabytes:cases.fleetControlMegabytes});
   expect(grant.args).toEqual(args);
-  expect<unknown>(readRepositoryCargoLaunchV1(extractOffloadFlagV1(grant.args).args.slice(1), environment).parallelism).toBe(item.localParallelism);
+  expect<unknown>(parallelismOf(extractOffloadFlagV1(grant.args).args.slice(1))).toBe(item.localParallelism);
   expect(await readCompileUnitsHostV1({environment,probe:testHostProbeV1("quiet-no-swap",true)})).toMatchObject({grantedJobs:null,grantedMegabytes:null});
   await withBuildCapacityV1(grant.args,environment,async nested=>{
    expect(nested.handle?.id).toBe(reservation?.id);
@@ -97,7 +105,7 @@ for (const item of cases.queuedFleetRuns) test(`cargo with published fleet execu
    expect(grant.handle?.plan).toMatchObject({memoryMegabytes:0,fixedMegabytes:cases.fleetControlMegabytes});
    expect(grant.args).toEqual(args);
   }
-  expect(readRepositoryCargoLaunchV1(extractOffloadFlagV1(grant.args).args.slice(1), environment).parallelism).toBe(1);
+  expect(parallelismOf(extractOffloadFlagV1(grant.args).args.slice(1))).toBe(1);
   return "launched";
  }, {
   directory, policy, write: () => undefined,
@@ -190,3 +198,46 @@ test("fleet orchestration keeps its grant while the cancelled body drains",async
  expect(readLiveHostCapacityReservationV1(environment,policy)).toBeUndefined();
  expect(readdirSync(join(directory,"grants"))).toEqual([]);
 });
+
+test("a retained parent grant is judged by the floor it was admitted for, and a refused grant is a typed bilingual refusal with a non-zero exit",async()=>{
+ const row=cases.grantFloor,directory=fresh(),environment=fleetEnvironment(directory),control=controlOf(AbortSignal.timeout(8000)),ports={directory,policy,strip,sample,write:()=>undefined,control};
+ const lineage=buildCapacityAskV1(parseBuildInvocationV1(pinned,environment).args,environment,policy)!.lineage,declared=policy.operations.find(operation=>operation.name==="cargo")!.fixedMegabytes;
+ writeCargoUnitsHintV1(directory,lineage,row.admittedUnits);
+ expect(cargoGrantFloorV1(declared,directory,lineage)).toBe(row.admittedMegabytes);
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:row.admittedMegabytes,minimumMegabytes:row.admittedMegabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+ await withHostCapacityV1({...ports,environment,request},async parent=>{
+  const scoped:NodeJS.ProcessEnv={...environment,...parent.environment};
+  writeCargoUnitsHintV1(directory,lineage,row.grownUnits);
+  expect(cargoGrantFloorV1(declared,directory,lineage)).toBe(row.grownMegabytes);
+  const refused=await withBuildCapacityV1(pinned,{...scoped},async()=>"ran",ports).catch(error=>error);
+  expect(refused).toMatchObject({key:"capacity.cargo-orchestration-grant",values:{minimum:row.grownMegabytes,reserved:row.admittedMegabytes,why:row.refusalWhy}});
+  const codes:number[]=[],lines:string[]=[];
+  reportBoundaryErrorV1(refused,{environment:{SEMIO_LANGUAGE:"en"},write:line=>lines.push(line),setExitCode:code=>codes.push(code)});
+  reportBoundaryErrorV1(refused,{environment:{SEMIO_LANGUAGE:"de"},write:line=>lines.push(line),setExitCode:code=>codes.push(code)});
+  expect(codes).toEqual([row.refusedExit,row.refusedExit]);
+  expect(lines[0]).toContain(`${row.grownMegabytes} MB`);expect(lines[0]).toContain("Cargo orchestration");
+  expect(lines[1]).toContain(`${row.grownMegabytes} MB`);expect(lines[1]).toContain("Cargo-Koordination");
+  const carried:NodeJS.ProcessEnv={...scoped,[CARGO_GRANT_POLICY_V1.orchestration.floorEnvironment]:cargoAdmittedFloorV1(parent.id,row.admittedMegabytes)};
+  expect(await withBuildCapacityV1(pinned,carried,async active=>active.handle?.inherited===true&&active.handle.id===parent.id,ports)).toBe(true);
+  const other:NodeJS.ProcessEnv={...scoped,[CARGO_GRANT_POLICY_V1.orchestration.floorEnvironment]:cargoAdmittedFloorV1("other"+parent.id.slice(5),row.admittedMegabytes)};
+  await expect(withBuildCapacityV1(pinned,other,async()=>"ran",ports)).rejects.toMatchObject({key:"capacity.cargo-orchestration-grant"});
+ });
+ expect(readdirSync(join(directory,"grants"))).toEqual([]);
+},30000);
+
+test("the default grant of a cargo run is its floor, and a capacity run of a cargo command asked below that floor is refused before the queue with a typed refusal",async()=>{
+ const row=cases.grantFloor,directory=fresh(),environment:NodeJS.ProcessEnv={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en"};
+ const cargo=["repo","cargo","--store=shared","--configuration=prototype","--","check","-p","x"],lineage=buildCapacityAskV1(parseBuildInvocationV1(cargo.slice(1),environment).args,environment,policy)!.lineage;
+ writeCargoUnitsHintV1(directory,lineage,row.grownUnits);
+ const prepare=(memory:number,command:readonly string[]=cargo)=>prepareCapacityRunV1([`--memory=${memory}`],command,{environment},policy,newHostCapacityIdV1);
+ const refused=await prepare(row.grownMegabytes-1).catch(error=>error);
+ expect(refused).toMatchObject({name:"HostCapacityRefused",refusal:"cargoGrantBelowFloor"});
+ expect(refused.texts.en).toContain(`${row.grownMegabytes} MB`);expect(refused.texts.de).toContain(`${row.grownMegabytes} MB`);
+ const codes:number[]=[];reportBoundaryErrorV1(refused,{environment:{SEMIO_LANGUAGE:"de"},write:()=>undefined,setExitCode:code=>codes.push(code)});expect(codes).toEqual([row.refusedExit]);
+ expect((await prepare(row.grownMegabytes)).memory).toBe(row.grownMegabytes);
+ expect((await prepare(1,["echo","hi"])).memory).toBe(1);
+ const plainLineage=buildCapacityAskV1(parseBuildInvocationV1(pinned,environment).args,environment,policy)!.lineage;
+ writeCargoUnitsHintV1(directory,plainLineage,row.grownUnits);
+ const plain=await withBuildCapacityV1(pinned,fleetEnvironment(directory),async active=>active.handle?.reservedMegabytes,{directory,policy,strip,sample,write:()=>undefined,control:controlOf(AbortSignal.timeout(8000))}).catch(error=>error);
+ expect(plain).toBeGreaterThanOrEqual(row.grownMegabytes);
+},30000);

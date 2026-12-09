@@ -1,6 +1,18 @@
 //! 🖱️ Selection requests join the framework interaction lane after the new layer is published.
 use super::{RASTER_INTERACTION_DOMAIN,RASTER_INTERACTION_GRANULARITY};
 use semio_plugin::{Fault,RequestId,INTERACTION_SELECT_ACTION_ID};
+use semio_s_artifact_raster_raster_model::{RasterLayerNode, layer_locked, layer_visible};
+
+/// 🖌️ Finds the topmost visible, editable pixel layer in compositing order.
+pub fn initial_paint_layer(layers: &[RasterLayerNode]) -> Option<&str> {
+    layers.iter().rev().filter(|layer| layer_visible(layer) && !layer_locked(layer)).find_map(|layer| {
+        match layer {
+            RasterLayerNode::Pixel { id, .. } => Some(id.as_str()),
+            RasterLayerNode::Group { children, .. } => initial_paint_layer(children),
+            RasterLayerNode::Adjustment { .. } => None,
+        }
+    })
+}
 
 /// 🌳️ Gives framework selection validation the current layer membership and nesting.
 pub fn layer_topology(layers:&[semio_s_artifact_raster_raster_model::RasterLayerNode])->semio_plugin::DomainTopology {

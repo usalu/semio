@@ -350,17 +350,17 @@ fn purlin(annex: AnnexChoice, params: AnnexParams, c: &ColdFormedMember, report:
 
 /// 🏛️ Appends the annex block checks of every admitted row.
 pub(super) fn check_annex_blocks(document: &En1993Snapshot, annex: AnnexChoice, params: AnnexParams, scope: Scope<'_>, report: &mut CheckReport) {
-    for s in document.silo_shells.iter().filter(|e| scope.admits("siloShells", &e.id)) {
+    for s in document.silo_shells.iter().filter(|e| scope.admits("annexSiloShells", &e.id)) {
         external_pressure(annex, params, s, report);
     }
-    for p in document.plated_panels.iter().filter(|e| scope.admits("platedPanels", &e.id)) {
+    for p in document.plated_panels.iter().filter(|e| scope.admits("annexPlatedPanels", &e.id)) {
         corrugated_shear(annex, params, p, report);
         stiffened_plate_check(annex, params, p, report);
     }
-    for b in document.bridge_fatigue.iter().filter(|e| scope.admits("bridgeFatigue", &e.id)) {
+    for b in document.bridge_fatigue.iter().filter(|e| scope.admits("annexBridgeFatigue", &e.id)) {
         check_deck(annex, b, report);
     }
-    for c in document.cold_formed_members.iter().filter(|e| scope.admits("coldFormedMembers", &e.id)) {
+    for c in document.cold_formed_members.iter().filter(|e| scope.admits("annexColdFormed", &e.id)) {
         purlin(annex, params, c, report);
     }
 }

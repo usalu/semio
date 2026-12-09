@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../../🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The text module's contribution to the repository test platform: the native 2D canvas of Chromium, driven through Playwright, is the reference of text placement.",
+  "oracles": [
+    {
+      "id": "chromium-native-canvas",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "playwright",
+      "version": "1.64.1",
+      "source": {
+        "repository": "https://github.com/microsoft/playwright",
+        "license": "Apache-2.0"
+      },
+      "engine": {
+        "family": "chromium",
+        "implementation": "Chromium CanvasRenderingContext2D fillText through Playwright",
+        "version": "1.64.1"
+      },
+      "capabilities": [
+        "drawing-text-alignment"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "Apache-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://playwright.dev",
+      "rationale": "The scene painter places text through textAlign, textBaseline and line pitch. Chromium's own canvas implements the HTML specification of those properties independently of this repository, so painting the same content directly on a native canvas and comparing pixel digests proves the anchor and baseline mapping, the line pitch and the authored font families."
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": [],
+  "oracleHostPackages": []
+}

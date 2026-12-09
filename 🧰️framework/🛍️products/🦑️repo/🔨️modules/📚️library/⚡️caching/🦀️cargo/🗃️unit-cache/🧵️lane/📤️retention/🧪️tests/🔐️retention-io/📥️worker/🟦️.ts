@@ -1,6 +1,7 @@
 /** 📥️ One process of the retention test: `lane <root> <shared> <index> <count> <trim>` takes a pooled lane, writes `count` receipts of its own, one receipt every worker writes with identical bytes and one every worker writes with its own bytes under one name, releases through the retention rule and prints what the pass did. `trim <root> <rounds>` trims the pool repeatedly beside the workers. */
 import {mkdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
+import {RepoErrorV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {acquirePooledLaneV1,trimPoolV1} from "../../../../🏊️pool/🟦️.ts";
 import {retainLaneOutputsV1,withLaneRetentionV1} from "../../../🟦️.ts";
 
@@ -16,7 +17,7 @@ if(mode==="lane"){
   writeFileSync(join(ledger,"cargo-unit-provenance-common.json"),JSON.stringify({common:true}));
   writeFileSync(join(ledger,"cargo-unit-provenance-race.json"),JSON.stringify({winner:index}));
   await sleep(5+Math.floor(Math.random()*15));
- });}catch(error){if(!(error instanceof Error)||error.message!=="Lane receipt custody remains unresolved")throw error;conflict=true;}
+ });}catch(error){if(!(error instanceof RepoErrorV1)||error.key!=="caching.cargo.lane-receipt-custody-remains-unresolved")throw error;conflict=true;}
  console.log(JSON.stringify({index,lane:lane.paths.id,conflict}));
 }else if(mode==="trim"){
  const rounds=Number(rest[0]);

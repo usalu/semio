@@ -1,5 +1,5 @@
 /** 📱️ Shell hooks: what a plugin may decide from the device, the keyboard and what it announces; the TypeScript twin of `🛰️.proto`. */
-export type ShellHookCause = "start" | "resize" | "inputModality" | "selection";
+export type ShellHookCause = "start" | "resize" | "inputModality" | "selection" | "mode";
 
 export type ShellSheetState = "collapsed" | "half" | "full";
 
@@ -17,6 +17,7 @@ export interface ShellPlatformPrefs {
 
 export interface ShellLayoutRequest {
   readonly appId: string;
+  readonly modeId: string;
   readonly signal: ShellDeviceSignal;
   readonly cause: ShellHookCause;
   readonly prefs?: string;

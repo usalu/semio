@@ -1,5 +1,5 @@
 import {spawn} from "node:child_process";
-import{normalizeCargoLaunchEnvironmentV1}from"../../../../🏃️process/🦀️cargo/🚪️launcher/🍎️sdk-environment/🟦️.ts";
+import{normalizeCargoLaunchEnvironmentV1}from"../🍎️sdk-environment/🟦️.ts";
 import {chmodSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {physicalSourceOriginV1,type PhysicalSourceModuleMetaV1} from "../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
@@ -76,7 +76,7 @@ export function prepareRunFleetV1(input:Readonly<{root:string;environment:Enviro
  }catch{return undefined;}
 }
 
-/** ▶️ Runs a package's build script through the cache. A hit writes the recorded OUT_DIR and replays the recorded `cargo:` lines without starting the script; a miss first asks the fleet cache (the same unit tier as compiled units: lookup, claim, wait for the machine that runs it, fetch) and otherwise runs the script once across all lanes and records its OUT_DIR, output and the facts that make it rerun (declared paths, the package tree, declared environment variables); a run that names no directory of this machine is then offered to the fleet. Any fault is a miss. */
+/** ▶️ Runs a package's build script through the cache. A hit writes the recorded OUT_DIR and replays the recorded `cargo:` lines without starting the script; a miss first asks the fleet cache (the same unit tier as compiled units: lookup, claim, wait for the machine that runs it, fetch) and otherwise runs the script once across all lanes and records its OUT_DIR, output and the facts that make it rerun (declared paths, the package tree, declared environment variables), all with the checkout roots as tokens, so the run serves a checkout at any other path; a run that names no directory of this machine is then offered to the fleet. Any fault is a miss. */
 export async function runBuildScriptV1(real:string,args:readonly string[],environment:Environment,cwd:string):Promise<number>{
  const root=environment.SEMIO_UNIT_CACHE_ROOT,outDir=environment.OUT_DIR;
  if(!root||!outDir||!buildScriptsEnabledV1(environment))return(await runReal(real,args,environment,cwd,false)).status;
@@ -94,9 +94,9 @@ export async function runBuildScriptV1(real:string,args:readonly string[],enviro
   const named=localUnitKeyComponentsV1(keyInput,roots,[]);
   recordLookupV1(root,{lane,crate:"build-script-run:"+crate,key,outcome,components:named.components,values:named.values});
  };
- const context={cwd,laneRoot,environment,stampDirectory},serve=(outcome:"local-hit"|"fleet-hit"):boolean=>{
+ const context={cwd,laneRoot,roots,environment,stampDirectory},serve=(outcome:"local-hit"|"fleet-hit"):boolean=>{
   const entry=lookupBuildRunV1(root,key,context);if(!entry)return false;
-  const messages=restoreBuildRunV1(root,entry,{outDir,laneRoot,environment});markBuildRunKeyV1(outDir,key);lookup(outcome);process.stdout.write(messages.stdout);process.stderr.write(messages.stderr);return true;
+  const messages=restoreBuildRunV1(root,entry,{outDir,laneRoot,roots,environment});markBuildRunKeyV1(outDir,key);lookup(outcome);process.stdout.write(messages.stdout);process.stderr.write(messages.stderr);return true;
  };
  const fleet=prepareRunFleetV1({root,environment,inner,cwd,laneRoot,localKey:key,keyInput,crate});
  try{if(serve("local-hit")){event("script-hit",key,Date.now()-started);if(fleet&&environment.SEMIO_REMOTE_CACHE_ACCESS==="read-write")offerFleetUnitV1(fleet);return 0;}}catch{}
@@ -116,7 +116,7 @@ export async function runBuildScriptV1(real:string,args:readonly string[],enviro
   event("script-miss",key,Date.now()-compiled,waited);
   let entry:ReturnType<typeof publishBuildRunV1>;
   try{
-   entry=publishBuildRunV1(root,{key,package:crate,cwd,laneRoot,directives:parseBuildDirectivesV1(outcome.stdout),environment,outDir,stdout:outcome.stdout,stderr:outcome.stderr,stampDirectory,retention:declareV1({kind:"build-script-run",toolchain:keyInput.toolchain,sources:[],externs:[digest!],self:key,units:[buildScriptKeyV1(real,digest!)??""]})});
+   entry=publishBuildRunV1(root,{key,package:crate,cwd,laneRoot,roots,directives:parseBuildDirectivesV1(outcome.stdout),environment,outDir,stdout:outcome.stdout,stderr:outcome.stderr,stampDirectory,retention:declareV1({kind:"build-script-run",toolchain:keyInput.toolchain,sources:[],externs:[digest!],self:key,units:[buildScriptKeyV1(real,digest!)??""]})});
    markBuildRunKeyV1(outDir,key);
    event(entry?"script-publish":"script-bypass",key,Date.now()-compiled,0,entry?undefined:"not-cacheable");
   }catch{entry=undefined;}

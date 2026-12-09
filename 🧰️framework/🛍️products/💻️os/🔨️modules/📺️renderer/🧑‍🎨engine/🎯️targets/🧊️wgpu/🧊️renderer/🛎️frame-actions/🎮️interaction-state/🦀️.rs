@@ -14,6 +14,10 @@ mod text_touch;
 
 //#region 📮️RuntimeMailbox
 //#region 🎮️AppInteractionState
+fn paint2d_projection_current(window_utility: Option<&str>, app_tool: Option<&str>, projected: &str) -> bool {
+    window_utility.or(app_tool).unwrap_or("selectLayers") == projected
+}
+
 const TEXT_STREAM_CAPACITY: usize = 64;
 
 #[derive(Clone, Copy)]
@@ -384,6 +388,19 @@ impl AppInteractionState {
             semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::blur_focused_ink_editor_at(x, y, &mut self.input);
         }
         let target = if down { self.shell.input.scene_pointer_target_at(x, y, &self.input, &self.theme) } else { None };
+        if down && button == 0 {
+            if let Some(target) = target.as_ref().filter(|target| target.kind == SurfaceKind::Paint2d) {
+                let session = self.shell.docs.spawned_session.as_ref().filter(|session| self.shell.plugins.space_mode && session.view_state.window_instances.iter().any(|window| window.id == target.window_id))
+                    .or_else(|| self.shell.docs.window_document_session(&target.window_id, &self.shell.plugins));
+                if let (Some(session), Some(projected)) = (session, semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_paint2d_composite_utility(target)) {
+                    if session.app.io.artifact.id == "2d.raster" && !paint2d_projection_current(self.shell.windows.active_utility_for_window(&target.window_id), session.view_state.active_tool_id.as_deref(), &projected) {
+                        self.pointer_down = self.pointer_capture.any_active();
+                        self.input.pointer_down = self.pointer_down;
+                        return;
+                    }
+                }
+            }
+        }
         semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::blur_focused_table_editable_text_for_pointer(target.as_ref(), down, button, &mut self.input);
         semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::blur_focused_text_editor_for_pointer(target.as_ref(), down, button);
         semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::blur_focused_node_graph_caret_for_pointer(target.as_ref(), down, button);
@@ -807,3 +824,18 @@ pub async fn dispatch_normalized_event(app: &mut AppInteractionState, event: &mu
 }
 //#endregion 🎮️AppInteractionState
 //#endregion 📮️RuntimeMailbox
+
+#[cfg(test)]
+mod paint2d_projection_tests {
+    use super::paint2d_projection_current;
+
+    #[test]
+    fn current_window_utility_precedes_the_app_tool() {
+        assert!(!paint2d_projection_current(None, Some("paintEraser"), "paintBrush"));
+        assert!(paint2d_projection_current(None, Some("paintEraser"), "paintEraser"));
+        assert!(paint2d_projection_current(Some("panCanvas"), Some("paintEraser"), "panCanvas"));
+        assert!(!paint2d_projection_current(None, Some("paintEraser"), "panCanvas"));
+        assert!(paint2d_projection_current(None, Some("paintBrush"), "paintBrush"));
+        assert!(paint2d_projection_current(None, None, "selectLayers"));
+    }
+}

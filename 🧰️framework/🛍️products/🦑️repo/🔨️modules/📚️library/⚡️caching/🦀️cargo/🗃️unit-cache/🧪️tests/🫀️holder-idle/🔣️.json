@@ -1,0 +1,72 @@
+{
+  "leaseVectors": [
+    {
+      "name": "a holder whose lane saw work a minute ago keeps it",
+      "activityAgeMs": 60000,
+      "activeDescendants": 0,
+      "idleMilliseconds": 7200000,
+      "leased": true
+    },
+    {
+      "name": "a holder one millisecond short of the idle limit keeps its lane",
+      "activityAgeMs": 7199999,
+      "activeDescendants": 0,
+      "idleMilliseconds": 7200000,
+      "leased": true
+    },
+    {
+      "name": "a holder exactly at the idle limit without a running child pins nothing",
+      "activityAgeMs": 7200000,
+      "activeDescendants": 0,
+      "idleMilliseconds": 7200000,
+      "leased": false
+    },
+    {
+      "name": "a holder idle for a day without a running child pins nothing",
+      "activityAgeMs": 86400000,
+      "activeDescendants": 0,
+      "idleMilliseconds": 7200000,
+      "leased": false
+    },
+    {
+      "name": "a holder idle for a day with a running cargo child keeps its lane",
+      "activityAgeMs": 86400000,
+      "activeDescendants": 1,
+      "idleMilliseconds": 7200000,
+      "leased": true
+    },
+    {
+      "name": "a holder idle for a day with a whole compiler tree keeps its lane",
+      "activityAgeMs": 86400000,
+      "activeDescendants": 7,
+      "idleMilliseconds": 7200000,
+      "leased": true
+    }
+  ],
+  "tableVectors": [
+    {
+      "name": "a holder without children has no running descendant",
+      "table": "10 1 S 0:01.00\n11 1 S 0:02.00",
+      "root": 10,
+      "activeDescendants": 0
+    },
+    {
+      "name": "a cargo child and its rustc grandchild are two running descendants",
+      "table": "10 1 S 0:01.00\n11 10 S 0:02.00\n12 11 R 0:30.00\n13 1 S 0:00.10",
+      "root": 10,
+      "activeDescendants": 2
+    },
+    {
+      "name": "a zombie child that only waits to be reaped is no work",
+      "table": "10 1 S 0:01.00\n11 10 Z 0:02.00",
+      "root": 10,
+      "activeDescendants": 0
+    },
+    {
+      "name": "a child the host warden stopped still counts as running work",
+      "table": "10 1 S 0:01.00\n11 10 T 0:02.00",
+      "root": 10,
+      "activeDescendants": 1
+    }
+  ]
+}

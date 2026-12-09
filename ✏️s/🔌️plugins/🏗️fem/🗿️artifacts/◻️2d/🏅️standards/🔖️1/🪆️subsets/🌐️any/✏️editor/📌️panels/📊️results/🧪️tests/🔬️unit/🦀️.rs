@@ -8,7 +8,7 @@ fn labels() -> &'static Fem2dLabels {
 
 fn panel_json(window: &Fem2dResultsWindowConfig) -> String {
     let doc = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring::new(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::default_fem2d_snapshot().expect("bundled demo loads"));
-    let node = render(&doc, Some(window), None, "results-left", labels()).expect("results panel admission");
+    let node = render(&doc, Some(window), None, "results-left", labels(), &TreeWindows::unhosted()).expect("results panel admission");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection")
 }
 
@@ -93,7 +93,7 @@ async fn results_panel_tag_resolves_to_the_partition_the_command_writes() {
 async fn results_panel_without_a_captured_window_offers_a_toggle_and_a_focus_hint() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let doc = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring::new(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::default_fem2d_snapshot().expect("bundled demo loads"));
-    let node = render(&doc, None, None, "results-left", labels()).expect("results panel admission");
+    let node = render(&doc, None, None, "results-left", labels(), &TreeWindows::unhosted()).expect("results panel admission");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection");
     assert!(json.contains(labels().focus_results_hint.as_str()), "{json}");
     assert!(json.contains(&format!("{} / {}", labels().play.as_str(), labels().pause.as_str())), "{json}");
@@ -112,4 +112,54 @@ async fn results_panel_number_rows_bind_the_commit_trigger_2d() {
         let node = &before[before.rfind("\"bindings\":[").unwrap_or_else(|| panic!("{row} has no bindings: {before}"))..];
         assert!(node.contains("\"trigger\":\"commit\""), "{row} is not bound on commit: {node}");
     }
+}
+
+/// 📊️ A document with 40 extra load cases — more result sources than a select carries.
+fn many_sources() -> semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring {
+    let extra: String = (0..40).map(|index| format!("  extra{index} \"Extra {index}\" {{
+  }}
+  false
+")).collect();
+    let text = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::FEM2D_EXAMPLE_TEXT.replacen("combinations [", &format!("{extra}combinations ["), 1);
+    semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring::new(<Fem2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("many-sources demo parses"))
+}
+
+fn find<'a>(node: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
+    if node["key"].as_str() == Some(key) {
+        return Some(node);
+    }
+    node["children"].as_array()?.iter().find_map(|child| find(child, key))
+}
+
+fn windowed_json(doc: &Fem2dSnapshot, requests: Vec<semio_plugin::TreeWindowRequest>) -> serde_json::Value {
+    let view = semio_plugin::ViewModel { tree_windows: requests, ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let node = render(doc, None, None, "results-left", labels(), &TreeWindows::for_body(&view, BODY_KEY)).expect("results panel admission");
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection");
+    serde_json::from_str(&json).expect("the results projection is JSON")
+}
+
+/// 📊️ LAW: a document with more result sources than a select carries offers a windowed picker whose
+/// extent is every source; paging it reaches each one, bound to the display command's `sourceId`.
+#[semio_framework_async_macros::async_test]
+async fn results_panel_source_picker_reaches_every_source_beyond_the_select_capacity_2d() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let doc = many_sources();
+    let sources = result_sources(&doc);
+    assert!(sources.len() > REFERENCE_SELECT_ITEMS_MAX, "the fixture must overflow a select: {}", sources.len());
+    let key = "fem2d-play-results.source.picker";
+    let closed = windowed_json(&doc, Vec::new());
+    assert!(find(&closed, "fem2d-play-results.source.control").is_none(), "no truncated select is rendered");
+    let picker = find(&closed, key).expect("the source picker");
+    assert_eq!(picker["component"]["window"]["total"].as_u64(), Some(sources.len() as u64), "the window spans every source");
+    let mut reached = std::collections::BTreeSet::new();
+    for offset in (0..sources.len() as u32).step_by(16) {
+        let request = semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: key.into(), open: Some(true), offset, rows: 16 };
+        let page = windowed_json(&doc, vec![request]);
+        for row in find(&page, key).expect("the open picker")["children"].as_array().expect("open picker rows") {
+            let args = row["component"]["target"]["args"].to_string();
+            assert!(args.contains("sourceId") && args.contains("results-left"), "{args}");
+            reached.insert(row["key"].as_str().and_then(|row_key| row_key.strip_prefix(&format!("{key}.option."))).expect("option row key").to_owned());
+        }
+    }
+    assert_eq!(reached, sources.iter().map(|(id, _)| id.clone()).collect(), "every source is reachable");
 }

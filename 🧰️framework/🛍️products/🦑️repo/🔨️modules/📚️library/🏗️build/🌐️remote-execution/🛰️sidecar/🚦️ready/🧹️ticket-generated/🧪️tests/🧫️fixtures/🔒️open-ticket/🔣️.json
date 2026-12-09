@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "description": "EN: An open ticket loses nothing, whoever sweeps, whatever the pressure, the size or the age. DE: Ein offenes Ticket verliert nichts, wer auch immer räumt, gleich welcher Druck, welche Größe oder welches Alter.",
+  "ticket": "🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/OPEN",
+  "files": [
+    { "path": "note.log", "bytes": 10, "ageHours": 100 },
+    { "path": "L1/deep/out.bin", "bytes": 307200, "ageHours": 48 },
+    { "path": "L2/deep/out.bin", "bytes": 307200, "ageHours": 30 },
+    { "path": "L3/deep/out.bin", "bytes": 307200, "ageHours": 12 },
+    { "path": "L4/deep/out.bin", "bytes": 307200, "ageHours": 1 }
+  ],
+  "scenarios": [
+    { "name": "calm volume", "actor": "sweep", "requested": false, "volume": "calm", "dryRun": false },
+    { "name": "short volume", "actor": "sweep", "requested": false, "volume": "short", "dryRun": false },
+    { "name": "requested collection", "actor": "collect", "requested": true, "volume": "calm", "dryRun": false },
+    { "name": "requested collection on a short volume", "actor": "collect", "requested": true, "volume": "short", "dryRun": false },
+    { "name": "unmeasured volume", "actor": "sweep", "requested": true, "volume": null, "dryRun": false },
+    { "name": "dry run", "actor": "sweep", "requested": true, "volume": "short", "dryRun": true }
+  ],
+  "expect": { "remaining": ["note.log", "L1/deep/out.bin", "L2/deep/out.bin", "L3/deep/out.bin", "L4/deep/out.bin"], "removedRows": 0, "refusedFolderRows": 1 }
+}

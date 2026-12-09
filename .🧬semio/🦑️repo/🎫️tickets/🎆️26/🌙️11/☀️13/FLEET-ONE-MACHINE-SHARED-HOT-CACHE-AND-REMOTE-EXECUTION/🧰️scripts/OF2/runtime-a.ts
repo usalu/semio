@@ -1,0 +1,10 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {join,dirname} from "node:path";
+const live="/Users/ueli/Documents/semio/",stage="/Users/ueli/semio-wave-sp/1207/OF2/a/tree/";
+const pick=(rel:string)=>{try{return JSON.parse(readFileSync(stage+rel,"utf8"));}catch{return JSON.parse(readFileSync(live+rel,"utf8"));}};
+const F="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧬️schema/";
+const names=["Policy","Messages","NativeReplicaViewPolicy","NativeReplicaViewRequest","NativeReplicaViewIdentity","NativeReplicaLagPolicy","NativeRatesReadPolicy"];
+const schema=pick(F+"🔣️.json"),standing=pick("🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🧬️schema/🔣️.json"),metrics=pick("🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📇️catalogue/🔣️.json"),cas=pick("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json");
+const subset={schema:{definitions:Object.fromEntries(names.map(name=>[name,schema.definitions[name]]))},standing:{definitions:{Policy:{const:{eta:standing.definitions.Policy.const.eta}}}},metrics:{metrics:metrics.metrics.map((row:{id:string;label:unknown})=>({id:row.id,label:row.label}))},cas:{definitions:{Admission:{const:{marginBasisPoints:cas.definitions.Admission.const.marginBasisPoints}}}}};
+const out=stage+F+"🗜️runtime/🔣️.json";mkdirSync(dirname(out),{recursive:true});writeFileSync(out,JSON.stringify(subset)+"\n");
+console.log("written",out.length);

@@ -58,7 +58,7 @@ test("every refused fixture document fails both the portable schema and the deco
   expect(fixture.refusals.length).toBeGreaterThan(5);
   for (const row of fixture.refusals) {
     expect(admit(row.document), row.name).toBe(row.schemaAdmits);
-    expect(() => decodeCargoProvenanceV1(JSON.stringify(row.document)), row.name).toThrow("Cargo provenance receipt");
+    expect(() => decodeCargoProvenanceV1(JSON.stringify(row.document)), row.name).toThrow("cargo-provenance-receipt");
   }
   expect(() => decodeCargoProvenanceV1("{")).toThrow("not valid JSON");
   expect(() => decodeCargoProvenanceV1("[]")).toThrow("must be an object");
@@ -74,7 +74,7 @@ test("dep-info is kept as its parsed sources and rustc checksums, never as text"
   const parsed = { baseDirectory: "/w", sources: cargoDepInfoSourcesV1(text), checksums: cargoDepInfoChecksumsV1(text) };
   expect(cargoDepInfoResolvedChecksumsV1(parsed)).toEqual([{ path: resolve("/w/a.rs"), blake3: Buffer.from(blake3(bytes)).toString("hex"), length: bytes.length }]);
   expect(cargoDepInfoResolvedSourcesV1(parsed)).toEqual([resolve("/w/a.rs")]);
-  expect(() => cargoDepInfoResolvedSourcesV1({ ...parsed, baseDirectory: null })).toThrow("no base directory");
+  expect(() => cargoDepInfoResolvedSourcesV1({ ...parsed, baseDirectory: null })).toThrow("cargo-dep-info-has-no-base-directory");
 });
 
 test("checked rustc dep-info owns the unit sources when Cargo also reports an uplift", () => {

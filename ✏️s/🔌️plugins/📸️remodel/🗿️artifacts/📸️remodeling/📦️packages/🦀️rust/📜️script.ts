@@ -11,7 +11,7 @@ import { runOwnedVerifyScript, familyRoot, familyPackages } from "../../🧪️t
 class CompositionScript extends BundleScript {
   run(args: string[]): void {
     if (args.length !== 1 || args[0] !== "prepare") throw new Error("composition prepare");
-    console.log(`remodeling capabilities: targets=${prepareCargoCapabilityLinksV1(this.repoRoot, familyRoot, "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎥️video/📦️packages/🦀️rust/Cargo.toml", "🧩️composition/🔗️capabilities/🔣️.json")}`);
+    console.log(`remodeling capabilities: targets=${prepareCargoCapabilityLinksV1(this.preparationRoot, familyRoot, "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎥️video/📦️packages/🦀️rust/Cargo.toml", "🧩️composition/🔗️capabilities/🔣️.json")}`);
     completeCargoPreparationObservationV1();
   }
 }

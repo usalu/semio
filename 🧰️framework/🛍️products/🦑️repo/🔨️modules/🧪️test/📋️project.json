@@ -116,7 +116,7 @@
       "executor": "repo:script",
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts clean",
+        "command": "repo clean",
         "forwardAllArgs": true
       },
       "metadata": {

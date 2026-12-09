@@ -54,7 +54,8 @@
           "reclaiming": "{pass}: {short} MiB short of its predicted footprint; asking the cache collector to free the incremental sessions no running compiler holds",
           "grown": "{pass}: the image grew by {added} MiB to {target} MiB; the host keeps {hostFree} MiB free above its {hostReserve} MiB reserve",
           "growthRefused": "{pass}: the image does not grow ({reason})",
-          "refused": "Native build storage refused: {pass} needs {needed} MiB ({predicted} MiB predicted{unmeasured} + {reserve} MiB reserve), {free} MiB remain after {charged} MiB charged to {running} running pass(es) settled, every unit no remaining pass needs was reclaimed and the image growth was considered ({growth})",
+          "refused": "Native build storage refused: {pass} needs {needed} MiB ({predicted} MiB predicted{unmeasured} + {reserve} MiB reserve), {free} MiB remain after {charged} MiB charged to {running} running pass(es) settled, every unit no remaining pass needs was reclaimed and the image growth was considered ({growth}){limit}",
+          "limit": "; the tightest write mount is {mount} with {free} MiB free",
           "growth": {
             "none": "no image grow is available here",
             "busy": "the image can only grow while no pass runs on it, an attached image cannot be resized",
@@ -71,7 +72,8 @@
           "reclaiming": "{pass}: {short} MiB fehlen zum vorhergesagten Platzbedarf; der Cache-Sammler gibt die inkrementellen Sitzungen frei, die kein laufender Compiler hält",
           "grown": "{pass}: das Image wuchs um {added} MiB auf {target} MiB; der Host behält {hostFree} MiB frei über seiner Reserve von {hostReserve} MiB",
           "growthRefused": "{pass}: das Image wächst nicht ({reason})",
-          "refused": "Speicher des Native-Builds abgelehnt: {pass} braucht {needed} MiB ({predicted} MiB vorhergesagt{unmeasured} + {reserve} MiB Reserve), {free} MiB bleiben, nachdem {charged} MiB für {running} laufende Durchgänge abgeschlossen waren, jede Einheit ohne Bedarf eines weiteren Durchgangs freigegeben und das Wachsen des Images erwogen wurde ({growth})",
+          "refused": "Speicher des Native-Builds abgelehnt: {pass} braucht {needed} MiB ({predicted} MiB vorhergesagt{unmeasured} + {reserve} MiB Reserve), {free} MiB bleiben, nachdem {charged} MiB für {running} laufende Durchgänge abgeschlossen waren, jede Einheit ohne Bedarf eines weiteren Durchgangs freigegeben und das Wachsen des Images erwogen wurde ({growth}){limit}",
+          "limit": "; der engste Schreib-Mount ist {mount} mit {free} MiB frei",
           "growth": {
             "none": "hier ist kein Wachsen des Images verfügbar",
             "busy": "das Image wächst nur, solange kein Durchgang darauf läuft, ein eingehängtes Image lässt sich nicht vergrößern",

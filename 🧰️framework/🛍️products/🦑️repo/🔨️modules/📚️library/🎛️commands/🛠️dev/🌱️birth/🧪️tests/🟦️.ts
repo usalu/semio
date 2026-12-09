@@ -137,7 +137,7 @@ test("graph-free playground admits exact renderer requests and keeps their origi
       expect(() => readOwnedBuildInvocationV1(root, original, [...argv.slice(0, 2), "different", ...argv.slice(3)])).toThrow("Undeclared original Repo build selection");
     });
   }
-  await expect(rootDevPlaygroundFreshCapabilitiesV1(root, playgroundCases[0]!.argv, { SEMIO_BUILD_MODE: "release" })).rejects.toThrow("Playground profile disagrees");
+  await expect(rootDevPlaygroundFreshCapabilitiesV1(root, playgroundCases[0]!.argv, { SEMIO_BUILD_MODE: "release" })).rejects.toThrow("playground-profile-disagrees-with-the-requested-build");
 }, workBoundV1({ scans: 2 * playgroundCases.filter(row => row.profile && row.argv[3] !== "react").length, reacts: 2 * playgroundCases.filter(row => row.profile && row.argv[3] === "react").length }));
 
 

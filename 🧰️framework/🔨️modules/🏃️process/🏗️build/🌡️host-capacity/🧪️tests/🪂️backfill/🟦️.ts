@@ -13,18 +13,18 @@ const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPat
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {backfill:Row;strict:Row};})();
 const policy=readHostCapacityPolicyV1({...base.policy,memory:{...base.policy.memory,...fixture.memory}} as never),origin=1000000;
 const request=(id:string,megabytes:number)=>({id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
-const grant=(id:string,megabytes:number,admittedAtMs:number,waitedSeconds:number):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs,arrivedAtMs:admittedAtMs-waitedSeconds*1000,observedMegabytes:megabytes,pid:1,bootAtMs:0}) as never;
+const grant=(id:string,megabytes:number,admittedAtMs:number,waitedSeconds:number):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs,arrivedAtMs:admittedAtMs-waitedSeconds*1000,observedMegabytes:megabytes,pid:1,startMs:1,bootAtMs:0}) as never;
 
 const scenario=(waitedSeconds:number):Row=>{
  let ledger:HostGrantV1[]=fixture.initialEndSeconds.map((_,at)=>grant(`seed${at}`,fixture.smallMegabytes,origin-3600000,waitedSeconds));
  const ends=new Map<string,number>(fixture.initialEndSeconds.map((end,at)=>[`seed${at}`,end]));
- let queue:HostWaiterV1[]=[{request:request("big",fixture.bigMegabytes),arrivedAtMs:origin,pid:1}];
+ let queue:HostWaiterV1[]=[{request:request("big",fixture.bigMegabytes),arrivedAtMs:origin,pid:1,startMs:1}];
  let arrivals=0,ranAhead=0,mostUsed=0,admittedAtSecond:number|null=null;
  const patience=policy.wait.bypassMilliseconds;
  for(let second=0;second<fixture.horizonSeconds&&admittedAtSecond===null;second+=fixture.stepSeconds){
   const now=origin+second*1000;
   ledger=ledger.filter(row=>!(ends.has(row.id)&&ends.get(row.id)!<=second));
-  if(second%fixture.arrivalEverySeconds===0)queue.push({request:request(`small${arrivals++}`,fixture.smallMegabytes),arrivedAtMs:now,pid:1});
+  if(second%fixture.arrivalEverySeconds===0)queue.push({request:request(`small${arrivals++}`,fixture.smallMegabytes),arrivedAtMs:now,pid:1,startMs:1});
   const used=ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0),host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0} as never;
   const evaluation=evaluateHostCapacityV1(policy,host,ledger,queue,now);
   let usedNow=used;

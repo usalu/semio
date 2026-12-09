@@ -32,8 +32,8 @@ type TicketV1={agent:string;workspace:string;priority:SchedulerPriorityV1;depth:
 export type SchedulerJobV1={id:string;key:string;group?:string;class:JobRequestV1["class"];estimateClass:string;lane?:string;owner:string;weight:number;priority:SchedulerPriorityV1;depth:number;reserveMegabytes:number;submittedAt:number;seq:number;top?:true;deadlineMs?:number;status:"queued"|"running";tickets:Record<string,TicketV1>;runner?:string;startedAt?:number;progress?:SchedulerProgressV1;stopping?:boolean};
 export type SchedulerFinishedV1=Readonly<{jobId:string;key:string;exit:SchedulerExitV1;atMs:number;tickets:readonly string[];cancelledTickets?:readonly string[];estimateClass:string;observedPeakMegabytes?:number;reason?:string;code?:number;output?:string;partExits?:Readonly<Record<string,SchedulerExitV1>>}>;
 export type SchedulerStateV1={version:1;seq:number;virtualTime:number;jobs:Record<string,SchedulerJobV1>;ticketJob:Record<string,string>;keyJob:Record<string,string>;groupJob?:Record<string,string>;agents:Record<string,{vt:number;served:number;lastActive:number}>;finished:SchedulerFinishedV1[]};
-export type SchedulerOwnerStateV1="gone"|"queued"|"alive";
-export type SchedulerHostV1=Readonly<{budgetMegabytes:number;availableMegabytes?:number;shedding?:boolean;ownerOf?:(process:PausedProcessV1)=>SchedulerOwnerStateV1;loadPerCore?:()=>number|undefined;pauseFor?:(process:PausedProcessV1,at:number)=>WardenPauseTimingV1|undefined}>;
+export type SchedulerOwnerStateV1="gone"|"queued"|"alive"|"stopped";
+export type SchedulerHostV1=Readonly<{budgetMegabytes:number;availableMegabytes?:number;shedding?:boolean;ownerOf?:(process:PausedProcessV1)=>SchedulerOwnerStateV1;loadPerCore?:()=>number|undefined;pauseFor?:(process:PausedProcessV1,at:number)=>WardenPauseTimingV1|undefined;awakeSinceMs?:number}>;
 export type SchedulerSubmitOutcomeV1=Readonly<{kind:"queued"|"attached"|"merged"|"busy"|"duplicate"|"invalid";jobId?:string;details?:string}>;
 export type SchedulerTicketStateV1=Readonly<{status:"queued"|"running"|"finished"|"cancelled"|"unknown";role?:"runner"|"watcher";position?:number;exit?:SchedulerExitV1;code?:number;output?:string;progress?:SchedulerProgressV1;stopping?:boolean}>;
 export type SchedulerSnapshotJobV1=Readonly<{jobId:string;key:string;class:JobRequestV1["class"];priority:SchedulerPriorityV1;top?:true;depth:number;owner:string;agents:readonly string[];tickets:number;reserveMegabytes:number;waitedMs:number;position?:number;runMs?:number;progress?:SchedulerProgressV1;stopping?:boolean}>;
@@ -189,21 +189,21 @@ export function liveSilenceBoundMsV1(policy:Pick<SchedulerPolicyV1,"heartbeatTim
  return loadPerCore===undefined||!Number.isFinite(loadPerCore)?cap:Math.min(cap,policy.heartbeatTimeoutMs*(1+2*Math.ceil(Math.max(0,loadPerCore))));
 }
 
-/** ⏱️ Decides everything that is due at `at`: lost heartbeats, expired deadlines, then as many starts as fairness, priority, lanes and the host budget allow (work-conserving: an agent is held to its fair share, the larger of `maxPerAgent` and `maxConcurrent` over the agents with work, only while another agent has queued work that is under its own share; otherwise it may take every free slot, and running jobs are never preempted) (a job marked top starts before every other band, ages no one past it and is never overtaken by a smaller job while it waits for memory); a head that does not fit, top or not, is also backfilled by light jobs (a class of `backfillClasses` or a reservation of at most `backfillMaxMegabytes`, at most `backfillMaxRunning` of them at once) that fit the budget and the host now and leave room for the head beside every light job that runs (so the head still starts the moment the non-light jobs that block it end, the EASY-backfill bound); a head that does not fit is backfilled by smaller jobs that fit while it waited less than `agingMs`, reserves strictly until it waited twice `agingMs`, and from then on is backfilled only by jobs that fit beside it once every job that started since it was submitted has ended, so it is never delayed beyond the end of the jobs that ran when it arrived and the host does not idle behind it; while the host `shedding` (the warden suspends or cancels work) nothing starts beside a running job; stale agents are pruned last.
+/** ⏱️ Decides everything that is due at `at`: lost heartbeats (silence counts from the later of the last heartbeat and `host.awakeSinceMs`, the last wake of the host from sleep, which stalled every runner at once, so a healthy job is never lost across a suspend while a runner gone or silent after the wake still is), expired deadlines, then as many starts as fairness, priority, lanes and the host budget allow (work-conserving: an agent is held to its fair share, the larger of `maxPerAgent` and `maxConcurrent` over the agents with work, only while another agent has queued work that is under its own share; otherwise it may take every free slot, and running jobs are never preempted) (a job marked top starts before every other band, ages no one past it and is never overtaken by a smaller job while it waits for memory); a head that does not fit, top or not, is also backfilled by light jobs (a class of `backfillClasses` or a reservation of at most `backfillMaxMegabytes`, at most `backfillMaxRunning` of them at once) that fit the budget and the host now and leave room for the head beside every light job that runs (so the head still starts the moment the non-light jobs that block it end, the EASY-backfill bound); a head that does not fit is backfilled by smaller jobs that fit while it waited less than `agingMs`, reserves strictly until it waited twice `agingMs`, and from then on is backfilled only by jobs that fit beside it once every job that started since it was submitted has ended, so it is never delayed beyond the end of the jobs that ran when it arrived and the host does not idle behind it; while the host `shedding` (the warden suspends or cancels work) nothing starts beside a running job; stale agents are pruned last.
  * @see ./🧪️tests/🟦️.ts */
 export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at:number,host:SchedulerHostV1):SchedulerEventV1[]{
  const state=structuredClone(source),events:SchedulerEventV1[]=[],emit=(event:SchedulerEventV1):void=>{events.push(event);applySchedulerEventV1(policy,state,event);};
  for(const job of Object.values(source.jobs).sort((a,b)=>a.seq-b.seq))
   for(const[ticket,row]of Object.entries(job.tickets)){
-   const age=at-row.lastSeen;
+   const seen=Math.max(row.lastSeen,host.awakeSinceMs??-Infinity),age=at-seen;
    if(row.state==="live"){
-    const owner=row.process===undefined?undefined:host.ownerOf?.(row.process),silence=owner==="alive"?liveSilenceBoundMsV1(policy,host.loadPerCore?.()):policy.heartbeatTimeoutMs,verdict=decideOwnerV1({identity:owner==="gone"?"gone":"same",heartbeatAgeMs:age,silenceMs:silence-1,queued:owner==="queued",sameBoot:true});
+    const owner=row.process===undefined?undefined:host.ownerOf?.(row.process),silence=owner==="alive"?liveSilenceBoundMsV1(policy,host.loadPerCore?.()):owner==="stopped"?policy.stoppedSilenceMs:policy.heartbeatTimeoutMs,verdict=decideOwnerV1({identity:owner==="gone"?"gone":"same",heartbeatAgeMs:age,silenceMs:silence-1,queued:owner==="queued",sameBoot:true});
     if(verdict.keep)continue;
     if(verdict.reason==="owner-gone"&&age<HOST_LIVENESS_POLICY_V1.deadOwnerGraceMilliseconds)continue;
-    if(verdict.reason==="silent"&&row.process!==undefined&&elapsedOutsideWardenPauseV1(row.lastSeen,at,policy.heartbeatTimeoutMs,host.pauseFor?.(row.process,at))<policy.heartbeatTimeoutMs)continue;
+    if(verdict.reason==="silent"&&row.process!==undefined&&elapsedOutsideWardenPauseV1(seen,at,policy.heartbeatTimeoutMs,host.pauseFor?.(row.process,at))<policy.heartbeatTimeoutMs)continue;
     emit({type:"lost",at,ticket});
    }
-   else if(age>=policy.heartbeatTimeoutMs&&row.state==="cancelled"&&job.runner===ticket&&job.stopping)emit({type:"completed",at,jobId:job.id,exit:"runner-lost"});
+   else if(age>=policy.heartbeatTimeoutMs&&row.state==="cancelled"&&job.runner===ticket&&job.stopping&&!(age<policy.stoppedSilenceMs&&row.process!==undefined&&host.ownerOf?.(row.process)==="stopped"))emit({type:"completed",at,jobId:job.id,exit:"runner-lost"});
   }
  for(const job of Object.values(state.jobs).sort((a,b)=>a.seq-b.seq))if(job.status==="queued"&&job.deadlineMs!==undefined&&at-job.submittedAt>=job.deadlineMs)emit({type:"expired",at,jobId:job.id});
  for(;;){
@@ -261,6 +261,14 @@ function orderQueue(policy:SchedulerPolicyV1,state:SchedulerStateV1,at:number):S
   agent.vt=start+Math.floor(cost(policy,next.reserveMegabytes)*1000/next.weight);shadow.virtualTime=start;
  }
  return ordered;
+}
+
+/** 🧹️ The state a reader should see at `at`: a copy with the liveness decisions of the tick (lost tickets, expired deadlines, lost runners) applied and no start, so a job whose owner died never shows as running just because no writer ticked since.
+ * @see ./🧪️tests/🟦️.ts */
+export function schedulerLiveViewV1(policy:SchedulerPolicyV1,state:SchedulerStateV1,at:number,host:SchedulerHostV1):SchedulerStateV1{
+ const view=structuredClone(state);
+ for(const event of decideTickV1(policy,state,at,host))if(event.type==="lost"||event.type==="expired"||event.type==="completed"&&event.exit==="runner-lost")applySchedulerEventV1(policy,view,event);
+ return view;
 }
 
 /** 📸 The read model shown by `repo fleet status` and `repo scheduler status`. */

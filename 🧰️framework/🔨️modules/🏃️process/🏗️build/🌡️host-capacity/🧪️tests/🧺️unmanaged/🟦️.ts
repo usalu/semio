@@ -35,7 +35,7 @@ test("the census of a process table equals the independent model and leaves gran
 });
 
 test("admission divides what is left after the unmanaged processes",()=>{
- const decide=(over:Partial<HostSampleV1>)=>evaluateHostCapacityV1(policy,host(over),[],[{request,arrivedAtMs:0,pid:1}],0);
+ const decide=(over:Partial<HostSampleV1>)=>evaluateHostCapacityV1(policy,host(over),[],[{request,arrivedAtMs:0,pid:1,startMs:1}],0);
  const free=decide({}),crowded=decide({unmanagedMegabytes:8000});
  expect(free.decisions[0]).toMatchObject({verdict:"admit",jobs:8});
  expect(crowded.decisions[0]).toMatchObject({verdict:"admit",jobs:2,reservedMegabytes:3000});
@@ -44,7 +44,7 @@ test("admission divides what is left after the unmanaged processes",()=>{
 });
 
 test("the gate measures the unmanaged memory live from the sample and its grants",async()=>{
- const grant:HostGrantV1={id:"g",operation:"run",jobs:1,cpu:1,reservedMegabytes:5000,admittedAtMs:0,observedMegabytes:3000,pid:1,bootAtMs:0};
+ const grant:HostGrantV1={id:"g",operation:"run",jobs:1,cpu:1,reservedMegabytes:5000,admittedAtMs:0,observedMegabytes:3000,pid:1,startMs:1,bootAtMs:0};
  expect(withUnmanagedHostV1(host({availableMegabytes:6000}),[grant]).unmanagedMegabytes).toBe(7000);
  const status=await readHostCapacityStatusV1({directory:fresh(),policy,control:{signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined},sample:async()=>({host:host({availableMegabytes:6000}),swappedOutMegabytes:0})});
  expect(status.evaluation.unmanagedMegabytes).toBe(10000);

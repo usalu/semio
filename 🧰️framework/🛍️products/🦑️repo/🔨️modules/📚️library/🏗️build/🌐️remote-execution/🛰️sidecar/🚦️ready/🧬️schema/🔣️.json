@@ -4,6 +4,7 @@
   "definitions": {
     "Hex": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "DependencyInputs": {"const": {"manifest": "package.json", "lock": "bun.lock"}},
+    "NativeSourceInputs": {"const": {"version": 1, "roots": ["🧰️framework/🔨️modules", "🧰️framework/🛍️products/🦑️repo"], "files": ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml"], "suffixes": [".rs"], "names": ["Cargo.toml", "Cargo.lock", "build.rs", "🔣️.json"], "dataDirectories": ["🧬️schema", "📖️texts"], "dataSuffix": ".json", "skipDirectories": ["node_modules", "target", ".cache", ".git", "🗑️generated"], "embeddingMacros": ["include_str", "include_bytes"], "listingMilliseconds": 30000}},
     "WorkerReadPolicy": {"const":{"maximumOrigins":512,"maximumEntries":2048,"parallelism":8,"maximumStatusBytes":262144,"maximumTimingsBytes":2097152,"recentHours":12}},
     "Policy": {
       "const": {
@@ -16,10 +17,12 @@
         "leaseName": "lease.json",
         "markerName": "native-bootstrap.done",
         "directory": [".cache", "f", "ready"],
-        "backoffInitialMilliseconds": 30000,
+        "consentRecheckMilliseconds": 30000, "backoffInitialMilliseconds": 30000,
         "backoffMaximumMilliseconds": 1200000,
         "backoffJitterBasisPoints": 1000,
         "memoryPollMilliseconds": 60000,
+        "replicaBacklogEvents": 2000,
+        "replicaAttestationFreshMilliseconds": 180000,
         "observePollMilliseconds": 30000,
         "idlePollMilliseconds": 120000,
         "statusIntervalMilliseconds": 5000,
@@ -30,17 +33,19 @@
         "silenceRestartCooldownMilliseconds": 300000,
         "silenceChildGraceMilliseconds": 180000,
         "beatName": "ready-beat.json",
+        "agentBeatName": "agent-beat.json",
         "beatThreadMilliseconds": 5000,
         "loopTickMilliseconds": 1000,
         "hangMilliseconds": 300000,
         "wedgedPublishMilliseconds": 900000,
+        "pressureWedgedPublishMilliseconds": 300000,
         "livenessMilliseconds": 10000,
         "terminateGraceMilliseconds": 15000,
         "offlineMilliseconds": 600000,
         "beatByState": {"running": 30000, "backoff": 30000, "waiting": 120000, "observing": 60000, "server": 120000, "ready": 120000},
         "heartbeatNames": ["pool.json", "attest.json", "head.json"],
         "leaseRenewMilliseconds": 10000,
-        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "source-transient", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
+        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "source-transient", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
         "humanFreshMilliseconds": 90000,
         "humanMaximumMilliseconds": 7200000,
         "graceMilliseconds": 10000,
@@ -60,6 +65,7 @@
         "mirrorLineCharacters": 400,
         "refusalLineCharacters": 4000,
         "mirrorErrorLines": 8,
+        "faultPatterns": ["^Internal error[: ]", "^\\[DATA\\] Fault detail / Fehlerdetail ", "^(?:Error|error)[: ]", "^\\[DATA\\] Store dependency installer (?:failed|stderr) ", "\\b(?:EPERM|EACCES|EBUSY|ENOSPC|ENOENT|EEXIST|EDQUOT)\\b", "(?:^|\\s)(?:failed|refused|panicked)\\b"],
         "mirrorErrorPatterns": ["^(?:Internal error|Error|error)[: ]", "\\b(?:EPERM|EACCES|EBUSY|ENOSPC|ENOENT|EEXIST|EDQUOT)\\b", "(?:^|\\s)(?:failed|refused|panicked)\\b", "^\\[DATA\\] Store dependency installer (?:failed|stderr) ", "^\\[DATA\\] Fault detail / Fehlerdetail "],
         "longRefusalPatterns": ["^\\[DATA\\] Store dependency binding profile \\{\"version\":1,\"purpose\":\"binding-profile\",","^\\[DATA\\] Store dependency installer (?:failed|stderr|move failure) ","^(?:The project graph could not be read|Der Projektgraph konnte|graph: plan (?:stop|stage)|Graph: Plan)","^\\[DATA\\] Fault detail / Fehlerdetail ","^(?:Internal error: )?Current expected JavaScript dependency binding required \\{\"version\":1,\"purpose\":\"javascript-dependency-binding-mismatch\","],
         "sliceReport": {"name": "slice-memory.json", "fileBytes": 65536},
@@ -76,7 +82,9 @@
         "memoryFloorMegabytes": 1536,
         "memoryFloorShareBasisPoints": 800,
         "memoryFloorMinimumMegabytes": 512,
+        "stageNeedShareBasisPoints": 4500,
         "memoryWaitMaximumMilliseconds": 600000,
+        "memoryHoldWaitMaximumMilliseconds": 3600000,
         "inodeSweepRetryMilliseconds": 1800000,
         "unfitRecheckGrowthMegabytes": 1024,
         "unfitRecheckMilliseconds": 21600000,
@@ -93,6 +101,8 @@
         "loopStableMilliseconds": 60000,
         "sqliteOpenPattern": "unable to open database file",
         "providerMissingPattern": "Required declared runtime provider missing",
+        "staleLauncherPatterns": ["Source binding required", "registry handoff refused", "Übergabe der Repo-Laufzeitregistratur verweigert", "this is the launcher only"],
+        "launcherResend": {"baseMilliseconds": 120000, "maximumMilliseconds": 3600000, "factor": 2},
         "providerRepeatLimit": 3,
         "providerRefusalMilliseconds": 21600000,
         "diskDefaultRequirement": {"megabytes": 1024, "inodes": 20000},
@@ -121,13 +131,14 @@
         "offEnvironment": "SEMIO_READY",
         "languageEnvironment": "SEMIO_LANGUAGE",
         "capacityPriorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY",
-        "capacityPriority": "interactive",
+        "capacityPriority": "batch",
         "repoNames": {"unix": "repo", "windows": "repo.exe"},
-        "repoDirectories": {"unix": [".local/bin", ".local/share/semio/launcher/bin"], "windows": [".local/bin", "AppData/Local/semio/launcher/bin"]},
+        "repoDirectories": {"unix": [".local/share/semio/launcher/bin", ".local/bin"], "windows": ["AppData/Local/semio/launcher/bin", ".local/bin"]},
         "launcherEnvironment": "LOCALAPPDATA",
         "locale": {"macos": "en_US.UTF-8", "linux": "C.UTF-8"},
         "pathDirectories": [".local/bin", ".cargo/bin", ".local/share/semio/launcher/bin"],
         "systemPath": {"unix": ["/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin", "/opt/homebrew/bin"], "windows": []},
+        "droppedEnvironmentPrefixes": ["SEMIO_SEALED_"],
         "droppedEnvironment": ["SEMIO_REMOTE_CACHE_ENDPOINT", "SEMIO_REMOTE_CACHE_ACCESS", "SEMIO_REMOTE_CACHE_INSTANCE", "SEMIO_REMOTE_CACHE_TOKEN", "SEMIO_FLEET_CACHE_ENDPOINT"],
         "bootstrap": {
           "unix": ["🧰️framework", "🛍️products", "🦑️repo", "🔨️modules", "🔩️native", "🥾️bootstrap", "🐚️.sh"],
@@ -135,6 +146,7 @@
         }
       }
     },
+    "Shed": {"const": {"keep": ["mirror", "collect"], "shed": ["codes", "census", "sweep", "watermark"], "text": {"enter": {"en": "the host warden sheds load: the readiness supervisor pauses {tasks} and keeps {kept} running", "de": "der Host-Wächter wirft Last ab: der Bereitschafts-Supervisor setzt {tasks} aus und lässt {kept} weiterlaufen"}, "leave": {"en": "the host warden stopped shedding load: the readiness supervisor runs all periodic tasks again", "de": "der Host-Wächter wirft keine Last mehr ab: der Bereitschafts-Supervisor führt alle periodischen Aufgaben wieder aus"}}}},
     "SilenceTexts": {"const": {"en": {"busy": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats), but its heartbeat thread and its event loop are alive (loop last ran {loop} s ago): it is busy, not hung, and is left alone", "hung": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats) and its {part} stood still for {stood} s: the launcher asks it to hand its work back (SIGTERM), then ends it", "localHung": "the readiness supervisor’s {part} stood still for {stood} s according to its live local heartbeat: the launcher asks it to hand its work back (SIGTERM), then ends it", "childRestart": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats) while its machine lives: the launcher ends it and starts it again", "wedged": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats) although the store answers and its event loop is alive (loop last ran {loop} s ago): its store writes are wedged, so the launcher asks it to hand its work back (SIGTERM), then ends it"}, "de": {"busy": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge), aber sein Herzschlag-Thread und seine Ereignisschleife leben (Schleife lief zuletzt vor {loop} s): er ist beschäftigt, nicht hängend, und bleibt unberührt", "hung": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge) und sein {part} stand {stood} s still: der Starter bittet ihn, seine Arbeit zurückzugeben (SIGTERM), und beendet ihn dann", "localHung": "die {part} des Bereitschafts-Supervisors stand laut seinem aktiven lokalen Herzschlag {stood} s still: der Starter bittet ihn, seine Arbeit zurückzugeben (SIGTERM), und beendet ihn dann", "childRestart": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge), obwohl seine Maschine lebt: der Starter beendet ihn und startet ihn neu", "wedged": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge), obwohl der Speicher antwortet und seine Ereignisschleife lebt (Schleife lief zuletzt vor {loop} s): seine Speicher-Schreibvorgänge hängen, darum bittet der Starter ihn, seine Arbeit zurückzugeben (SIGTERM), und beendet ihn dann"}}},
     "InodeBaseline": {"type":"object","additionalProperties":false,"required":["origin","stage","digest","device","total","free"],"properties":{"origin":{"type":"string","minLength":1},"stage":{"type":"string","minLength":1},"digest":{"$ref":"#/definitions/Hex"},"device":{"type":"string","pattern":"^[0-9]+$"},"total":{"type":"integer","minimum":1},"free":{"type":"integer","minimum":0}}},
     "InodeGuard": {"type":"object","additionalProperties":false,"required":["baseline","free","floor"],"properties":{"baseline":{"$ref":"#/definitions/InodeBaseline"},"free":{"type":"integer","minimum":0},"floor":{"type":"integer","minimum":1}}},
@@ -234,8 +246,8 @@
     "Human": {"type": "object", "additionalProperties": false, "required": ["version", "pid", "startedMs"], "properties": {"version": {"const": 1}, "pid": {"type": "integer", "minimum": 1}, "startedMs": {"type": "integer", "minimum": 1}}},
     "Stages": {
       "const": [
-        {"name": "native", "kind": "bootstrap", "arguments": ["setup"], "timeoutMilliseconds": 7200000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧬️schema/🔣️.json", "global.json"], "bootstrapInput": true},
-        {"name": "repo-mcp", "kind": "repo", "arguments": ["run", "repo-mcp:install"], "timeoutMilliseconds": 3600000, "inputs": [], "bootstrapInput": false},
+        {"name": "native", "kind": "bootstrap", "arguments": ["setup"], "timeoutMilliseconds": 7200000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧬️schema/🔣️.json", "global.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🔖️current/🔣️.json"], "bootstrapInput": true},
+        {"name": "repo-mcp", "kind": "repo", "arguments": ["run", "repo-mcp:install"], "timeoutMilliseconds": 3600000, "inputs": [], "bootstrapInput": false, "nativeSourceInputs": true, "installsBinary": true},
         {"name": "dependencies", "kind": "repo", "arguments": ["dependencies", "sync", "--all"], "timeoutMilliseconds": 3600000, "inputs": ["bun.lock", "package.json"], "bootstrapInput": false, "dependencyInputs": true},
         {"name": "tools", "kind": "repo", "arguments": ["tools", "setup", "all"], "timeoutMilliseconds": 3600000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🔣️.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🧬️schema/🔣️.json", "package.json"], "bootstrapInput": false},
         {"name": "workspace", "kind": "repo", "arguments": ["run-many", "--projects=@semio-tech/norm-din4108,@semio-tech/norm-din4108-rs,repo-mcp", "--targets=build"], "timeoutMilliseconds": 3600000, "inputs": [
@@ -283,6 +295,7 @@
     "MemoryGateReasons": {
       "const": {
         "floor": {"en":"Free memory below the floor","de":"Freier Speicher unter der Grenze"},
+        "need": {"en":"Free memory below the floor plus the measured peak of the stage","de":"Freier Speicher unter der Grenze plus dem gemessenen Spitzenwert der Stufe"},
         "warden": {"en":"Host memory warden hold","de":"Speicherwächter hält die Stufe an"}
       }
     },
@@ -294,10 +307,14 @@
           "human-running": "A person is running the setup on this machine; this machine only observes.",
           "lease-held": "Another runner on this machine (process {holder}) holds the setup lease; this runner waits and observes.",
           "memory-low": "{reason} for stage {stage} ({available} MB available, {needed} MB floor); waiting.",
+          "replica-catching-up": "The replica of this machine still has {events} fleet events to apply, so the checkout is incomplete; stage {stage} waits until the replica has caught up.",
+          "consent-blocked": "Stage {stage} cannot start: macOS blocks {binary} from your {folder} folder ({cause}). The one step: {step}",
+          "plan-busy": "A graph plan of this machine is queued or still growing; stage {stage} waits until it has settled.",
           "fleet-building": "Another machine of the fleet builds stage {stage} for this digest and publishes its units; this machine waits and then restores them instead of compiling the same units again.",
           "stage-failed": "Stage {stage} failed ({ending}); retrying with back-off.",
           "provider-missing": "Stage {stage} refused after {repeats} identical failures: package {package} ({range}), declared by {manifest}, is missing in the dependency store and re-running dependencies did not provide it. No further attempt before the inputs change or {hours} h have passed; fix the declaration in that manifest or reinstall the dependencies on this machine.",
           "tooling-compiler": "Stage {stage} ended, but the TypeScript compiler of the tooling is not the declared one: resolved path, found version and wanted version are in the last lines of the tail. Retrying with back-off; if it stays, the dependency install of this machine has to be repaired (repo dependencies sync --all).",
+          "stale-launcher": "The installed repo launcher of this machine is older than the checkout and refuses every command (stage {stage}, see the last lines of the tail): this machine takes no gate work until the stage native has rebuilt it from the checkout; the stage runs again after the back-off.",
           "stage-timeout": "Stage {stage} did not finish in time and was stopped; retrying with back-off.",
           "stage-stalled": "Stage {stage} showed nothing new for {minutes} minutes; its whole process tree was stopped and the stage starts again in {seconds} seconds (stop {count} of {maximum} in a row, not counted as a failure; after the last one it is a failure with back-off).",
           "stage-stall-exhausted": "Stage {stage} showed nothing new again after {count} restarts in a row, and each time its whole process tree was stopped; it waits for something that does not come, so it is now a failure with back-off: look at the last lines of its log for what it waits for.",
@@ -333,10 +350,14 @@
           "human-running": "Eine Person führt das Setup auf dieser Maschine aus; diese Maschine beobachtet nur.",
           "lease-held": "Ein anderer Läufer auf dieser Maschine (Prozess {holder}) hält die Setup-Sperre; dieser Läufer wartet und beobachtet.",
           "memory-low": "{reason}. Stufe {stage} wartet ({available} MB verfügbar, {needed} MB Untergrenze).",
+          "replica-catching-up": "Das Replikat dieser Maschine hat noch {events} Flottenereignisse anzuwenden, die Arbeitskopie ist daher unvollständig; Stufe {stage} wartet, bis das Replikat aufgeholt hat.",
+          "consent-blocked": "Stufe {stage} kann nicht starten: macOS sperrt {binary} für deinen Ordner {folder} ({cause}). Der eine Schritt: {step}",
+          "plan-busy": "Ein Graphplan dieser Maschine ist eingereiht oder wächst noch; Stufe {stage} wartet, bis er sich eingependelt hat.",
           "fleet-building": "Eine andere Maschine der Flotte baut die Stufe {stage} für diesen Digest und veröffentlicht ihre Einheiten; diese Maschine wartet und holt sie danach, statt dieselben Einheiten nochmals zu übersetzen.",
           "stage-failed": "Stufe {stage} schlug fehl ({ending}); neuer Versuch mit Wartezeit.",
           "provider-missing": "Stufe {stage} verweigert nach {repeats} gleichen Fehlschlägen: Paket {package} ({range}), deklariert von {manifest}, fehlt im Abhängigkeitsspeicher und ein erneuter Lauf von dependencies hat es nicht geliefert. Kein weiterer Versuch, bevor sich die Eingaben ändern oder {hours} h vergangen sind; die Deklaration in diesem Manifest korrigieren oder die Abhängigkeiten auf dieser Maschine neu installieren.",
           "tooling-compiler": "Stufe {stage} ist zu Ende, aber der TypeScript-Compiler der Werkzeuge ist nicht der deklarierte: aufgelöster Pfad, gefundene und verlangte Version stehen in den letzten Zeilen des Protokollausschnitts. Neuer Versuch mit Wartezeit; bleibt es so, muss die Abhängigkeitsinstallation dieser Maschine repariert werden (repo dependencies sync --all).",
+          "stale-launcher": "Der installierte repo-Launcher dieser Maschine ist älter als der Arbeitsbaum und lehnt jeden Befehl ab (Stufe {stage}, siehe die letzten Zeilen des Protokolls): diese Maschine nimmt keine Gate-Arbeit an, bis die Stufe native ihn aus dem Arbeitsbaum neu gebaut hat; die Stufe läuft nach der Wartezeit erneut.",
           "stage-timeout": "Stufe {stage} wurde nicht rechtzeitig fertig und wurde gestoppt; neuer Versuch mit Wartezeit.",
           "stage-stalled": "Stufe {stage} zeigte {minutes} Minuten lang nichts Neues; ihr ganzer Prozessbaum wurde beendet und die Stufe startet in {seconds} Sekunden neu (Stopp {count} von {maximum} in Folge, zählt nicht als Fehler; nach dem letzten ist es ein Fehler mit Wartezeit).",
           "stage-stall-exhausted": "Stufe {stage} zeigte nach {count} Neustarts in Folge wieder nichts Neues, und jedes Mal wurde ihr ganzer Prozessbaum beendet; sie wartet auf etwas, das nicht kommt, und ist deshalb jetzt ein Fehler mit Wartezeit: die letzten Zeilen ihres Protokolls sagen, worauf sie wartet.",
@@ -370,17 +391,17 @@
     },
     "Reasons": {
       "const": {
-        "en": {"first-run": "First run of stage {stage} on this machine.", "inputs-changed": "Inputs of stage {stage} changed since it last succeeded.", "previous-failed": "Stage {stage} failed before; retrying after the back-off.", "stalled": "Stage {stage} showed nothing new for 10 minutes and was stopped; started again at once.", "code-changed": "Stage {stage} waited more than 10 minutes for a named holder while its code changed and was stopped; started again at once with the new code.", "code-stale-waiting": "Stage {stage} ran older code than its supervisor and only waited for 15 minutes; it was stopped and started again at once with the current code, what it finished stays stored.", "code-stale": "Stage {stage} had run for at least 30 minutes while its code changed and was stopped; started again at once with the new code, what it finished stays stored.", "step-overdue": "Stage {stage} ran a step of its read far past the bound the step declares, with nothing else moving, and was stopped; started again with the current code after a short back-off.", "holder-silent": "Stage {stage} waited for a named holder of the dependency store that has not renewed its registration for more than 5 minutes (it may be blocked) and was stopped; started again after the back-off.", "adopted": "Adopted stage {stage}, which was already running; not restarted.", "binary-missing": "The repo binary is missing, starting again at stage {stage}.", "refreshing": "Ready, refreshing stage {stage} in the background: its inputs changed; the worker keeps serving and stays ready unless this check fails."},
-        "de": {"first-run": "Erster Lauf der Stufe {stage} auf dieser Maschine.", "inputs-changed": "Die Eingaben der Stufe {stage} haben sich seit ihrem letzten Erfolg geändert.", "previous-failed": "Stufe {stage} schlug zuvor fehl; neuer Versuch nach der Wartezeit.", "stalled": "Stufe {stage} zeigte 10 Minuten lang nichts Neues und wurde beendet; sofort neu gestartet.", "code-changed": "Stufe {stage} wartete mehr als 10 Minuten auf einen benannten Halter, während sich ihr Code änderte, und wurde beendet; sofort neu gestartet mit dem neuen Code.", "code-stale-waiting": "Stufe {stage} führte älteren Code als ihr Aufseher aus und wartete nur 15 Minuten; sie wurde beendet und sofort neu mit dem aktuellen Code gestartet, alles Fertige bleibt gespeichert.", "code-stale": "Stufe {stage} lief mindestens 30 Minuten, während sich ihr Code änderte, und wurde beendet; sofort neu gestartet mit dem neuen Code, alles Fertige bleibt gespeichert.", "step-overdue": "Stufe {stage} führte einen Schritt ihres Lesens weit über die Grenze aus, die der Schritt erklärt, ohne dass sich sonst etwas bewegte, und wurde beendet; nach kurzer Wartezeit mit dem aktuellen Code neu gestartet.", "holder-silent": "Stufe {stage} wartete auf einen benannten Halter des Abhängigkeitsspeichers, der seine Anmeldung seit mehr als 5 Minuten nicht erneuert hat (womöglich blockiert), und wurde beendet; nach der Wartezeit neu gestartet.", "adopted": "Stufe {stage} übernommen, sie lief schon; nicht neu gestartet.", "binary-missing": "Das repo-Programm fehlt, Neustart bei Stufe {stage}.", "refreshing": "Bereit, Stufe {stage} wird im Hintergrund aufgefrischt: ihre Eingaben haben sich geändert; der Worker bedient weiter und bleibt bereit, außer diese Prüfung schlägt fehl."}
+        "en": {"first-run": "First run of stage {stage} on this machine.", "inputs-changed": "Inputs of stage {stage} changed since it last succeeded.", "previous-failed": "Stage {stage} failed before; retrying after the back-off.", "stalled": "Stage {stage} showed nothing new for 10 minutes and was stopped; started again at once.", "code-changed": "Stage {stage} waited more than 10 minutes for a named holder while its code changed and was stopped; started again at once with the new code.", "code-stale-waiting": "Stage {stage} ran older code than its supervisor and only waited for 15 minutes; it was stopped and started again at once with the current code, what it finished stays stored.", "code-stale": "Stage {stage} had run for at least 30 minutes while its code changed and was stopped; started again at once with the new code, what it finished stays stored.", "step-overdue": "Stage {stage} ran a step of its read far past the bound the step declares, with nothing else moving, and was stopped; started again with the current code after a short back-off.", "holder-silent": "Stage {stage} waited for a named holder of the dependency store that has not renewed its registration for more than 5 minutes (it may be blocked) and was stopped; started again after the back-off.", "adopted": "Adopted stage {stage}, which was already running; not restarted.", "binary-missing": "The repo binary is missing, starting again at stage {stage}.", "refreshing": "Ready, refreshing stage {stage} in the background: its inputs changed; the worker keeps serving and stays ready unless this check fails.", "refresh-exhausted": "Not ready: refreshing stage {stage} failed {attempts} times in a row; the worker takes no new work until a refresh succeeds."},
+        "de": {"first-run": "Erster Lauf der Stufe {stage} auf dieser Maschine.", "inputs-changed": "Die Eingaben der Stufe {stage} haben sich seit ihrem letzten Erfolg geändert.", "previous-failed": "Stufe {stage} schlug zuvor fehl; neuer Versuch nach der Wartezeit.", "stalled": "Stufe {stage} zeigte 10 Minuten lang nichts Neues und wurde beendet; sofort neu gestartet.", "code-changed": "Stufe {stage} wartete mehr als 10 Minuten auf einen benannten Halter, während sich ihr Code änderte, und wurde beendet; sofort neu gestartet mit dem neuen Code.", "code-stale-waiting": "Stufe {stage} führte älteren Code als ihr Aufseher aus und wartete nur 15 Minuten; sie wurde beendet und sofort neu mit dem aktuellen Code gestartet, alles Fertige bleibt gespeichert.", "code-stale": "Stufe {stage} lief mindestens 30 Minuten, während sich ihr Code änderte, und wurde beendet; sofort neu gestartet mit dem neuen Code, alles Fertige bleibt gespeichert.", "step-overdue": "Stufe {stage} führte einen Schritt ihres Lesens weit über die Grenze aus, die der Schritt erklärt, ohne dass sich sonst etwas bewegte, und wurde beendet; nach kurzer Wartezeit mit dem aktuellen Code neu gestartet.", "holder-silent": "Stufe {stage} wartete auf einen benannten Halter des Abhängigkeitsspeichers, der seine Anmeldung seit mehr als 5 Minuten nicht erneuert hat (womöglich blockiert), und wurde beendet; nach der Wartezeit neu gestartet.", "adopted": "Stufe {stage} übernommen, sie lief schon; nicht neu gestartet.", "binary-missing": "Das repo-Programm fehlt, Neustart bei Stufe {stage}.", "refreshing": "Bereit, Stufe {stage} wird im Hintergrund aufgefrischt: ihre Eingaben haben sich geändert; der Worker bedient weiter und bleibt bereit, außer diese Prüfung schlägt fehl.", "refresh-exhausted": "Nicht bereit: die Auffrischung der Stufe {stage} schlug {attempts} Mal hintereinander fehl; der Worker nimmt keine neue Arbeit an, bis eine Auffrischung gelingt."}
       }
     },
     "Reason": {
       "type": "object", "additionalProperties": false, "required": ["code", "en", "de"],
-      "properties": {"code": {"enum": ["first-run", "inputs-changed", "previous-failed", "stalled", "code-changed", "code-stale", "code-stale-waiting", "step-overdue", "holder-silent", "adopted", "binary-missing", "refreshing"]}, "en": {"type": "string"}, "de": {"type": "string"}}
+      "properties": {"code": {"enum": ["first-run", "inputs-changed", "previous-failed", "stalled", "code-changed", "code-stale", "code-stale-waiting", "step-overdue", "holder-silent", "adopted", "binary-missing", "refreshing", "refresh-exhausted"]}, "en": {"type": "string"}, "de": {"type": "string"}}
     },
     "Refusal": {
       "type": "object", "additionalProperties": false, "required": ["code", "en", "de"],
-      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "stage-step-overdue", "stage-holder-silent", "store-full", "source-transient", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable"]}, "en": {"type": "string"}, "de": {"type": "string"}}
+      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "stage-step-overdue", "stage-holder-silent", "store-full", "source-transient", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
     },
     "Timings": {
       "description": "Per-stage timings of one worker in the store under `v1/origins/<origin>/ready-timings.json`: newest last. A drained physical stage has no attempt count in this supervisor. A null digest means no verified launch digest was available. An observed end bounds the duration when the wrapper receipt is unavailable.",
@@ -410,6 +431,7 @@
         "de": {"type": "string"}
       }
     },
+    "ConsentBlocked": {"type": "object", "additionalProperties": false, "required": ["version", "fault", "door", "cause", "step", "folder", "root", "place", "binary", "identity", "atMs", "exit", "en", "de", "userStep"], "properties": {"version": {"const": 1}, "fault": {"const": "consent-blocked"}, "door": {"enum": ["cli", "service", "sidecar", "worker-stage"]}, "cause": {"enum": ["denied", "timeout"]}, "step": {"enum": ["start", "read", "write"]}, "folder": {"type": "string"}, "root": {"type": "string"}, "place": {"type": "string"}, "binary": {"type": "string"}, "identity": {"enum": ["same", "changed", "unknown"]}, "atMs": {"type": "integer"}, "exit": {"const": 4}, "en": {"type": "string"}, "de": {"type": "string"}, "userStep": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string"}, "de": {"type": "string"}}}}},
     "Status": {
       "description": "What a worker says about its readiness, in the store of the fleet under `v1/origins/<origin>/ready.json`, replaced atomically.",
       "type": "object", "additionalProperties": false,
@@ -431,8 +453,10 @@
         "refusal": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Refusal"}]},
         "reason": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Reason"}]},
         "containment": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Containment"}]},
+        "consentBlocked": {"description": "The typed fault `consent-blocked` of the worker's consent door: macOS refuses or parks the read of the checkout or the write below `.cache` for the binary named here, so no stage can start until the consent is given; null when the door passes. The fleet shows it as the consent state of the machine.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/ConsentBlocked"}]},
         "peakMegabytes": {"type": ["integer", "null"]},
         "tail": {"type": "array", "items": {"type": "string"}},
+        "fault": {"description": "The first error or fault line of the failed stage, whole (up to refusalLineCharacters), kept apart from the tail so that the stack frames that follow it never push it out; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
         "nextAttemptMs": {"type": ["integer", "null"]},
         "readyMs": {"type": ["integer", "null"]},
         "refreshing": {"type": "boolean"},

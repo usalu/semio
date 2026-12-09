@@ -44,5 +44,5 @@ test("dependencies ensure is the whole-checkout provisioning request and refuses
     expect(selected).toEqual(row.value as typeof selected);
     expect(oracle(selected)).toBe(true);
   }
-  for (const args of requests.refused.filter(args=>args[1]==="ensure")) expect(() => readBuildDependencyInvocationV1(args), args.join(" ")).toThrow("Expected repo dependencies sync|lock --all|--scope <owner>");
+  for (const args of requests.refused.filter(args=>args[1]==="ensure")) expect(() => readBuildDependencyInvocationV1(args), args.join(" ")).toThrow("expected-repo-dependencies-sync-lock-all-scope");
 });

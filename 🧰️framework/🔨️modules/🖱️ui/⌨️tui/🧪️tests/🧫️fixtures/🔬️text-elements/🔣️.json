@@ -1,0 +1,232 @@
+{
+  "clusters": [
+    "a🧰️éü",
+    "👨‍👩‍👧x",
+    "🇨🇭🇩🇪z",
+    "각k",
+    "ab"
+  ],
+  "wizard": {
+    "verbs": [
+      "dev",
+      "build",
+      "test",
+      "check"
+    ],
+    "projects": 997,
+    "targets": 31,
+    "rows": 50000,
+    "query": "dev project2 target1",
+    "budgetMs": {
+      "debug": 600,
+      "release": 5
+    }
+  },
+  "tree": {
+    "projects": 500,
+    "targets": 99,
+    "query": "project42 target7",
+    "budgetMs": {
+      "debug": 400,
+      "release": 8
+    }
+  },
+  "vectors": {
+    "press-selects-double-press-activates": [
+      "list-press=Some(SelectionChanged(2))",
+      "list-double=Some(Activated(2))",
+      "list-enter=Some(Activated(2))",
+      "wizard-press=Some(SelectionChanged(1))",
+      "wizard-double=Some(Activated(1))",
+      "wizard-filter-row=None",
+      "table-press=Some(SelectionChanged(1))",
+      "table-hairline=None",
+      "table-double=Some(Activated(1))",
+      "table-parent-double=Some(SelectionChanged(0))",
+      "table-parent-collapsed=true",
+      "table-hover=true",
+      "table-context=Some(ContextMenu { pos: Pos { x: 3, y: 2 }, item: Some(0) })",
+      "tree-marker=Some(Toggled(true))",
+      "tree-press=Some(SelectionChanged(4))",
+      "tree-double=Some(Activated(4))"
+    ],
+    "list-keys-wheel-hover-and-scroll-bar": [
+      "last-row-after-down=\"  item008\"",
+      "rows-after-up=[\"  item004\", \"  item005\", \"  item006\", \"  item007\", \"  item008\"]",
+      "highlight-moved-up=true",
+      "page-down=Some(SelectionChanged(5))",
+      "page-up=Some(SelectionChanged(0))",
+      "end=Some(SelectionChanged(29))",
+      "end-again=None",
+      "home=Some(SelectionChanged(0))",
+      "wheel=None",
+      "first-row-after-wheel=\"  item006\"",
+      "down=Some(SelectionChanged(1))",
+      "first-row-after-key=\"  item001\"",
+      "hover=true",
+      "hover-same-row=false",
+      "hover-colour=true",
+      "hover-leave=true",
+      "scroll-bar-thumb=true"
+    ],
+    "list-toggle-empty-and-status": [
+      "space-on=Some(Toggled(true))",
+      "space-off=Some(Toggled(false))",
+      "empty-keys-silent=true",
+      "empty-text=\"nothing here\"",
+      "empty-press=None",
+      "status-rows=[\"  ✓ build ui\", \"  ◐ test ui\", \"  ✗ dev ui\"]",
+      "status-colours=(true, true, true)",
+      "tick-0=false",
+      "tick-100=false",
+      "tick-130=true",
+      "running-row=\"  ◓ test ui\"",
+      "idle-tick=false",
+      "idle-row=\"  item000\""
+    ],
+    "wizard-signals-carry-option-identities": [
+      "down=Some(SelectionChanged(3))",
+      "enter=Some(Activated(3))",
+      "backspace=Some(ValueChanged(\"de\"))",
+      "escape-clears=Some(ValueChanged(\"\"))",
+      "escape-back=Some(NavigateBack)"
+    ],
+    "held-backspace-stays": [
+      "backspace-empty=None",
+      "backspace-held=None",
+      "alt-backspace=Some(NavigateBack)",
+      "escape=Some(NavigateBack)"
+    ],
+    "wizard-paste-and-refresh": [
+      "paste=Some(ValueChanged(\"item03 9\"))",
+      "count=1",
+      "selected-option=Some(39)",
+      "selected-after-refresh=Some(1)",
+      "cursor=Some((Pos { x: 3, y: 1 }, true))",
+      "breadcrumb=\"dev\"",
+      "filter-row=\"/ é\""
+    ],
+    "table-survives-stale-selection": [
+      "stale-survived=true",
+      "hidden-restarts=true",
+      "empty-silent=true",
+      "end=Some(SelectionChanged(4))",
+      "home=Some(SelectionChanged(0))"
+    ],
+    "table-rule-reaches-scroll-track": [
+      "header-rule-whole-width=(true, 24)"
+    ],
+    "divider-joins-walls": [
+      "divider-row=\"├──────┤\"",
+      "wall-above=Some('│')"
+    ],
+    "log-scrolls-by-wheel-and-keys": [
+      "tail=\"line39\"",
+      "wheel-up=\"line33\"",
+      "home=\"line0\"",
+      "page-down=\"line6\"",
+      "end=\"line39\"",
+      "page-up=\"line33\""
+    ],
+    "caret-repairs-inside-a-character": [
+      "repaired=(\"xü\", 1)",
+      "delete-behind=Some(ValueChanged(\"x\"))",
+      "delete-end=None",
+      "delete-last=Some(ValueChanged(\"\"))"
+    ],
+    "input-ignores-control-and-edits-words": [
+      "ctrl-a=None",
+      "alt-z=None",
+      "still-empty=(\"\", 0)",
+      "ctrl-w=(\"one two \", 8)",
+      "ctrl-left=4",
+      "ctrl-k=(\"one \", 4)",
+      "ctrl-u=(\"\", 0)",
+      "paste=Some(ValueChanged(\"a b c\"))"
+    ],
+    "input-scrolls-and-click-places-caret": [
+      "view=\"9abcdef\"",
+      "caret=Some(Pos { x: 10, y: 1 })",
+      "no-painted-caret=true",
+      "click=11",
+      "wide-row=\"a世b\"",
+      "wide-cells=3"
+    ],
+    "select-cycles-by-key-wheel-and-click": [
+      "end=Some(SelectionChanged(2))",
+      "end-again=None",
+      "home=Some(SelectionChanged(0))",
+      "page-down=Some(SelectionChanged(1))",
+      "click=Some(SelectionChanged(2))",
+      "wheel=Some(SelectionChanged(1))"
+    ],
+    "tree-expands-and-walks": [
+      "closed=[\"dev\", \"test\"]",
+      "right=Some(Toggled(true))",
+      "opened=[\"dev\", \"dev/puzzle\", \"dev/quiz\", \"test\"]",
+      "right-enters=Some(SelectionChanged(1))",
+      "right-opens-child=Some(Toggled(true))",
+      "down=Some(SelectionChanged(2))",
+      "left-to-parent=Some(SelectionChanged(1))",
+      "left-collapses=Some(Toggled(false))",
+      "left-to-root=Some(SelectionChanged(0))",
+      "enter-folder=Some(Toggled(false))",
+      "end=Some(SelectionChanged(5))",
+      "home=Some(SelectionChanged(0))",
+      "enter-leaf=Some(Activated(6))"
+    ],
+    "tree-clearing-filter-keeps-selection": [
+      "enter=Some(Activated(3))",
+      "escape=Some(ValueChanged(\"\"))",
+      "revealed=[\"dev\", \"dev/puzzle\", \"dev/puzzle/react\", \"dev/puzzle/wgpu\", \"dev/quiz\", \"test\"]",
+      "selected=Some(3)"
+    ],
+    "tree-pointer-toggles-selects-activates": [
+      "marker=Some(Toggled(true))",
+      "label=Some(SelectionChanged(4))",
+      "double=Some(Activated(4))",
+      "hover=true",
+      "row-dev=\"▾ dev\"",
+      "row-puzzle=\"│ ▸ puzzle3d\"",
+      "context=Some(ContextMenu { pos: Pos { x: 8, y: 2 }, item: Some(1) })",
+      "filter-cursor=Some(Pos { x: 2, y: 0 })"
+    ],
+    "scrollable-scrolls-both-axes": [
+      "start=\"00 xx\"",
+      "page-down=\"06\"",
+      "end=\"49\"",
+      "wheel=\"06\"",
+      "right-starts=true",
+      "bar-press=\"49\""
+    ],
+    "scrollable-keeps-wide-clusters-whole": [
+      "inside-wide=\" 界b\"",
+      "before-wide=\"世界b\""
+    ],
+    "progress-animates-only-when-unknown": [
+      "label=true",
+      "percentage=true",
+      "half-full=true",
+      "not-interactive=true",
+      "first-tick=false",
+      "same-frame=false",
+      "next-frame=true",
+      "marker-moved=true",
+      "determinate-tick=false",
+      "ascii=true"
+    ],
+    "toggle-flips-and-reports-hover": [
+      "space=Some(Toggled(true))",
+      "enter=Some(Toggled(false))",
+      "right=Some(Toggled(true))",
+      "right-again=None",
+      "click=Some(Toggled(false))",
+      "click-outside=None",
+      "hover=true",
+      "hover-same=false",
+      "hover-colour=true",
+      "row=\"○ Reduce motion\"",
+      "preferred=Size { width: 15, height: 1 }"
+    ]
+  }
+}

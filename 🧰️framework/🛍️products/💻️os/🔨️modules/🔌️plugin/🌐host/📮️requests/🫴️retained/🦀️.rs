@@ -3,9 +3,57 @@ use semio_framework::Fault;
 use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
+use std::cell::UnsafeCell;
 use std::mem::size_of;
-use std::sync::{Arc, Mutex};
+use std::ops::{Deref, DerefMut};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::task::Waker;
+
+/// 🔒️ One allocation-free lock: `std::sync::Mutex` boxes a hidden pthread mutex on its first lock on every pthread target, a platform-dependent heap block a quoted close release could never name.
+struct Lock<T> {
+    held: AtomicBool,
+    value: UnsafeCell<T>,
+}
+
+unsafe impl<T: Send> Sync for Lock<T> {}
+
+/// 🔑️ Exclusive access: shared across threads only when `T: Sync`, as `std::sync::MutexGuard`.
+struct LockGuard<'a, T>(&'a Lock<T>);
+
+unsafe impl<T: Send> Send for LockGuard<'_, T> {}
+unsafe impl<T: Sync> Sync for LockGuard<'_, T> {}
+
+impl<T> Lock<T> {
+    fn new(value: T) -> Self { Self { held: AtomicBool::new(false), value: UnsafeCell::new(value) } }
+
+    fn try_lock(&self) -> Option<LockGuard<'_, T>> { self.held.compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed).ok().map(|_| LockGuard(self)) }
+
+    /// ⏳️ Spins a bounded number of rounds on a plain load (no cache-line writes while contended), then yields the thread between attempts.
+    fn lock(&self) -> LockGuard<'_, T> {
+        const SPINS: u32 = 64;
+        let mut spins = 0;
+        loop {
+            if let Some(guard) = self.try_lock() { return guard; }
+            while self.held.load(Ordering::Relaxed) {
+                if spins < SPINS { spins += 1; std::hint::spin_loop(); } else { std::thread::yield_now(); }
+            }
+        }
+    }
+}
+
+impl<T> Deref for LockGuard<'_, T> {
+    type Target = T;
+    fn deref(&self) -> &T { unsafe { &*self.0.value.get() } }
+}
+
+impl<T> DerefMut for LockGuard<'_, T> {
+    fn deref_mut(&mut self) -> &mut T { unsafe { &mut *self.0.value.get() } }
+}
+
+impl<T> Drop for LockGuard<'_, T> {
+    fn drop(&mut self) { self.0.held.store(false, Ordering::Release); }
+}
 
 struct Reply {
     result: Option<Result<Vec<u8>, Fault>>,
@@ -17,23 +65,23 @@ impl Drop for Reply {
     fn drop(&mut self) { assert!(std::thread::panicking() || self.result.is_none(), "retained host reply abandoned its original response"); }
 }
 
-pub(super) struct SharedRequestSender(Arc<Mutex<Reply>>);
+pub(super) struct SharedRequestSender(Arc<Lock<Reply>>);
 
 /// 📬️ One movable reply receiver; the actor-local Host and request registry never cross threads.
 pub struct SharedRequestReceiver {
-    source: Option<Arc<Mutex<Reply>>>,
+    source: Option<Arc<Lock<Reply>>>,
     closing: Option<ControlledRetirement<Result<Vec<u8>, Fault>>>,
 }
 
 pub(super) fn pair(wake: Waker) -> (SharedRequestSender, SharedRequestReceiver) {
-    let source = Arc::new(Mutex::new(Reply { result: None, ended: false, wake: Some(wake) }));
+    let source = Arc::new(Lock::new(Reply { result: None, ended: false, wake: Some(wake) }));
     (SharedRequestSender(source.clone()), SharedRequestReceiver { source: Some(source), closing: None })
 }
 
 impl SharedRequestSender {
     pub(super) fn receive(&self, original: &mut Option<Result<Vec<u8>, Fault>>) -> bool {
         let wake = {
-            let Ok(mut reply) = self.0.try_lock() else { return false };
+            let Some(mut reply) = self.0.try_lock() else { return false };
             if reply.ended || reply.result.is_some() || original.is_none() { return false; }
             reply.result = original.take();
             reply.ended = true;
@@ -46,7 +94,7 @@ impl SharedRequestSender {
 
 impl Drop for SharedRequestSender {
     fn drop(&mut self) {
-        let wake = { let mut reply = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner); reply.ended = true; reply.wake.take() };
+        let wake = { let mut reply = self.0.lock(); reply.ended = true; reply.wake.take() };
         if let Some(wake) = wake { wake.wake(); }
     }
 }
@@ -58,7 +106,7 @@ impl SharedRequestReceiver {
         let bytes = size_of::<Option<Result<Vec<u8>, Fault>>>();
         if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth == 0 { return Ok(None); }
         let Some(source) = self.source.as_ref() else { return Ok(None) };
-        let mut reply = source.try_lock().map_err(|_| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "retained host reply is currently borrowed"))?;
+        let mut reply = source.try_lock().ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "retained host reply is currently borrowed"))?;
         if reply.result.is_none() { return Ok(None); }
         let output = reply.result.take();
         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
@@ -66,14 +114,14 @@ impl SharedRequestReceiver {
         Ok(output)
     }
 
-    pub fn is_disconnected(&self) -> bool { self.source.as_ref().is_none_or(|source| source.lock().is_ok_and(|reply| reply.ended && reply.result.is_none())) }
+    pub fn is_disconnected(&self) -> bool { self.source.as_ref().is_none_or(|source| { let reply = source.lock(); reply.ended && reply.result.is_none() }) }
 
-    pub fn is_pending(&self) -> bool { self.source.as_ref().is_some_and(|source| source.lock().map_or(true, |reply| !reply.ended)) }
+    pub fn is_pending(&self) -> bool { self.source.as_ref().is_some_and(|source| !source.lock().ended) }
 
     /// ⏰️ Replaces only a wake lease; no response body or actor-local handle escapes custody.
     pub fn register_wake(&self, wake: &Waker) -> bool {
         let Some(source) = self.source.as_ref() else { return false };
-        let Ok(mut reply) = source.try_lock() else { return false };
+        let Some(mut reply) = source.try_lock() else { return false };
         if reply.ended { return false; }
         reply.wake = Some(wake.clone());
         true
@@ -85,9 +133,9 @@ impl SharedRequestReceiver {
             return close.selected_demand(maximum_body_bytes);
         }
         let Some(source) = self.source.as_ref() else { return Ok(Default::default()) };
-        let reply = source.try_lock().map_err(|_| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "retained host reply is currently borrowed"))?;
+        let reply = source.try_lock().ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "retained host reply is currently borrowed"))?;
         if reply.result.is_some() { return Ok(RetirementDemand { copy_bytes: 2 * size_of::<ControlledRetirement<Result<Vec<u8>, Fault>>>() + size_of::<Option<Result<Vec<u8>, Fault>>>(), depth: 1, ..Default::default() }); }
-        Ok(RetirementDemand { copy_bytes: size_of::<Option<Arc<Mutex<Reply>>>>(), release_bytes: if Arc::strong_count(source) == 1 { semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Mutex<Reply>>() } else { 0 }, depth: 1, ..Default::default() })
+        Ok(RetirementDemand { copy_bytes: size_of::<Option<Arc<Lock<Reply>>>>(), release_bytes: if Arc::strong_count(source) == 1 { semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Lock<Reply>>() } else { 0 }, depth: 1, ..Default::default() })
     }
 
     /// ♻️ Keeps pending actor custody until completion, then retires every original body under the same caller.
@@ -104,7 +152,7 @@ impl SharedRequestReceiver {
         let demand = self.close_demands(grant.maximum_copy_bytes)?;
         if grant.maximum_items == 0 || grant.maximum_depth < demand.depth || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes { return Ok(RetainedCloneStep::Progress(Default::default())); }
         let source = self.source.as_ref().unwrap();
-        let mut reply = source.try_lock().map_err(|_| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "retained host reply is currently borrowed"))?;
+        let mut reply = source.try_lock().ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "retained host reply is currently borrowed"))?;
         if let Some(result) = reply.result.take() {
             match ControlledRetirement::new(result) {
                 Ok(close) => self.closing = Some(close),

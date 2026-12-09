@@ -24,6 +24,11 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-repo-cli-command-framework = { path = "../../../🎮️command-framework/📦️packages/🦀️rust" }
 semio-framework-repo-cli-verbs = { path = "../../../🚦️verbs/📦️packages/🦀️rust" }
+semio-framework-repo-cli-replica-verbs = { path = "../../../🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-join-verbs = { path = "../../../🚦️verbs/🌱️replica-join-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-verify-verbs = { path = "../../../🚦️verbs/🔍️replica-verify-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-store-verbs = { path = "../../../🚦️verbs/🗜️replica-store-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-conflict-verbs = { path = "../../../🚦️verbs/📣️replica-conflict-verbs/📦️packages/🦀️rust" }
 semio-framework-repo-metrics = { path = "../../../../../📊️metrics/📦️packages/🦀️rust" }
 semio-framework-repo-model = { path = "../../../../../📐️model/📦️packages/🦀️rust" }
 serde = { workspace = true }

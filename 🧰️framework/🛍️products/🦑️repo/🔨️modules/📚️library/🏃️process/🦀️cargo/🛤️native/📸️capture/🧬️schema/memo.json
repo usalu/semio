@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio://repo/cargo/native/capture/memo",
+  "title": "Native Cargo planning memo",
+  "description": "One remembered native Cargo planning answer (the compilation graph and the resolved metadata) with every physical input Cargo derived it from; served only while each input still answers the same. The key is the one of the TypeScript planning memo; the record is plain JSON because the native session has no deflate. / Eine gemerkte native Cargo-Planungsantwort (Kompilationsgraph und aufgelöste Metadaten) mit jeder physischen Eingabe, aus der Cargo sie abgeleitet hat; nur ausgeliefert, solange jede Eingabe gleich antwortet. Der Schlüssel ist der des TypeScript-Planungsgedächtnisses; der Eintrag ist reines JSON, weil die native Sitzung kein Deflate hat.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "key", "inputs", "metadata", "graph"],
+  "properties": {
+    "version": {"const": 1},
+    "key": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "inputs": {"type": "array", "maxItems": 262144, "items": {"$ref": "#/definitions/Input"}},
+    "metadata": {"type": "object"},
+    "graph": {"type": "object"}
+  },
+  "definitions": {
+    "Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "answer"],
+      "properties": {
+        "kind": {"enum": ["text", "presence", "list"]},
+        "path": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "answer": {"type": "string", "pattern": "^(?:absent|true|false|[0-9a-f]{64})$"}
+      }
+    },
+    "Protocol": {
+      "const": {
+        "maximumRecords": 4,
+        "racyMilliseconds": 2000,
+        "environment": {"prefixes": ["CARGO_", "RUST"], "names": ["HOME", "PATH"], "excludedNames": ["CARGO_MAKEFLAGS", "CARGO_BUILD_JOBS"]},
+        "discovery": {"files": ["build.rs", "src/main.rs", "src/lib.rs"], "directories": ["src/bin", "examples", "tests", "benches"], "nested": "main.rs"},
+        "manifest": "Cargo.toml",
+        "lock": "Cargo.lock",
+        "memberGlob": ["*", "?", "["],
+        "suffix": ".plan.json"
+      }
+    }
+  }
+}

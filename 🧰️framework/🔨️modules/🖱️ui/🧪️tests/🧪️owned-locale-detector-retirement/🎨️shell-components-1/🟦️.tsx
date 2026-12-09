@@ -265,16 +265,21 @@ describe("Shell components", () => {
       expect(onActiveTabPathChange).not.toHaveBeenCalled();
     });
 
-    it('Panel with tabBarHost="chrome" lets the cap row overflow its stack so a tab strip wider than the dock stays visible and clickable, while a hosted-in-panel stack stays clipped', () => {
+    it('Panel stack clips its payload and the cap row reserves its own height, for tabBarHost="chrome" and a hosted-in-panel stack alike', () => {
       const StubIcon = (): null => null;
       const tabs: PanelTabNode[] = [singleTreeLeaf({ id: "general", icon: StubIcon, name: "Allgemein", tree: { sections: [] } })];
       Element.prototype.scrollIntoView ??= () => undefined;
-      const stack = (host: "chrome" | "panel") => render(<Panel anchor="bottom-right" tabBarHost={host} visible tabs={tabs} activeTabPath={["general"]} onVisibleChange={() => undefined} />).container.querySelector('[data-slot="window-chrome-stack"]') as HTMLElement;
-      const chrome = stack("chrome");
-      expect(chrome.className).toMatch(/(?:^|\s)overflow-visible(?:\s|$)/);
-      expect(chrome.className).not.toContain("overflow-clip");
-      cleanup();
-      expect(stack("panel").className).toMatch(/(?:^|\s)overflow-clip(?:\s|$)/);
+      for (const host of ["chrome", "panel"] as const) {
+        const { container } = render(<Panel anchor="bottom-right" tabBarHost={host} visible tabs={tabs} activeTabPath={["general"]} onVisibleChange={() => undefined} />);
+        const stack = container.querySelector('[data-slot="window-chrome-stack"]') as HTMLElement;
+        const cap = container.querySelector('[data-slot="window-chrome-cap"]') as HTMLElement;
+        expect(stack.className).toMatch(/(?:^|\s)overflow-clip(?:\s|$)/);
+        expect(stack.className).toMatch(/(?:^|\s)grid(?:\s|$)/);
+        expect(cap.className).toMatch(/(?:^|\s)relative(?:\s|$)/);
+        expect(cap.className).not.toMatch(/(?:^|\s)absolute(?:\s|$)/);
+        expect((container.querySelector('[data-slot="panel"]') as HTMLElement).className).toMatch(/(?:^|\s)overflow-visible(?:\s|$)/);
+        cleanup();
+      }
     });
 
     it('Panel with tabBarHost="chrome" renders nothing while closed and hosts the full tab strip on WindowChrome once open', () => {
@@ -433,19 +438,21 @@ describe("Shell components", () => {
       rectSpy.mockRestore();
     });
 
-    it("open chrome-hosted top-right panel reserves trailing navbar end space on the cap row only when trailing elements exist", async () => {
+    it("open chrome-hosted top-right panel clears trailing navbar end space on the panel only when trailing elements exist", async () => {
       const { render } = await import("@testing-library/react");
       const StubIcon = (): null => null;
       const tabs: PanelTabNode[] = [singleTreeLeaf({ id: "tab-a", icon: StubIcon, name: "Inspector", tree: { sections: [] } })];
       publishShellNavbarTrailingEndWidthPx(undefined, 96);
       const { container, rerender } = render(<Panel anchor="top-right" tabBarHost="chrome" visible tabs={tabs} activeTabPath={["tab-a"]} size={360} />);
-      const cap = container.querySelector('[data-slot="panel"][data-anchor="top-right"] [data-slot="window-chrome-cap"]') as HTMLElement;
-      expect(cap.style.paddingInlineStart).toBe("96px");
+      const panel = container.querySelector('[data-slot="panel"][data-anchor="top-right"]') as HTMLElement;
+      expect(panel.style.right).toBe("96px");
+      expect(panel.style.maxWidth).toBe("calc(100% - 96px)");
 
       publishShellNavbarTrailingEndWidthPx(undefined, 0);
       rerender(<Panel anchor="top-right" tabBarHost="chrome" visible tabs={tabs} activeTabPath={["tab-a"]} size={360} />);
-      const capNoReserve = container.querySelector('[data-slot="panel"][data-anchor="top-right"] [data-slot="window-chrome-cap"]') as HTMLElement;
-      expect(capNoReserve.style.paddingInlineStart).toBe("");
+      const panelNoReserve = container.querySelector('[data-slot="panel"][data-anchor="top-right"]') as HTMLElement;
+      expect(panelNoReserve.style.right).not.toBe("96px");
+      expect(panelNoReserve.style.maxWidth).not.toContain("96px");
     });
 
     it("open chrome-hosted bottom-right panel does not reserve trailing navbar end space", async () => {
@@ -454,8 +461,9 @@ describe("Shell components", () => {
       const tabs: PanelTabNode[] = [singleTreeLeaf({ id: "tab-a", icon: StubIcon, name: "History", tree: { sections: [] } })];
       publishShellNavbarTrailingEndWidthPx(undefined, 96);
       const { container } = render(<Panel anchor="bottom-right" tabBarHost="chrome" visible tabs={tabs} activeTabPath={["tab-a"]} size={360} />);
-      const cap = container.querySelector('[data-slot="panel"][data-anchor="bottom-right"] [data-slot="window-chrome-cap"]') as HTMLElement;
-      expect(cap.style.paddingInlineStart).toBe("");
+      const panel = container.querySelector('[data-slot="panel"][data-anchor="bottom-right"]') as HTMLElement;
+      expect(panel.style.right).not.toBe("96px");
+      expect(panel.style.maxWidth).not.toContain("96px");
     });
 
     it("navbar trailing chrome parks its width so inline labels do not collapse", async () => {

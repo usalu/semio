@@ -7,7 +7,7 @@ fn event_value(event:IdmlChangeEvent)->serde_json::Value{match event{IdmlChangeE
 fn portable_numeric_changes_compile_to_existing_typed_sparse_diffs(){
     let corpus:serde_json::Value=serde_json::from_str(include_str!("../🧪️fixtures/🔣️.json")).unwrap();
     for row in corpus["cases"].as_array().unwrap(){
-        let before=IdmlSnapshot{dom_version:corpus["base"]["version"].as_str().unwrap().into(),parts:corpus["base"]["parts"].as_array().unwrap().iter().map(|row|{let text=row[1].as_str().unwrap();IdmlPart{path:row[0].as_str().unwrap().into(),bytes:if text=="$mime"{crate::PACKAGE_MIME.as_bytes().into()}else{text.as_bytes().into()}}}).collect()};let mut after=before.clone();
+        let before=IdmlSnapshot{schema:"stdio.idml".into(),dom_version:corpus["base"]["version"].as_str().unwrap().into(),parts:corpus["base"]["parts"].as_array().unwrap().iter().map(|row|{let text=row[1].as_str().unwrap();IdmlPart{path:row[0].as_str().unwrap().into(),bytes:if text=="$mime"{crate::PACKAGE_MIME.as_bytes().into()}else{text.as_bytes().into()}}}).collect()};let mut after=before.clone();
         for operation in row["operations"].as_array().unwrap(){match operation["kind"].as_str().unwrap(){
             "replace"=>after.parts[operation["index"].as_u64().unwrap() as usize].bytes=operation["text"].as_str().unwrap().as_bytes().into(),
             "append"=>after.parts.push(IdmlPart{path:operation["path"].as_str().unwrap().into(),bytes:if let Some(bytes)=operation["bytes"].as_array(){bytes.iter().map(|byte|byte.as_u64().unwrap() as u8).collect()}else{operation["text"].as_str().unwrap().as_bytes().into()}}),

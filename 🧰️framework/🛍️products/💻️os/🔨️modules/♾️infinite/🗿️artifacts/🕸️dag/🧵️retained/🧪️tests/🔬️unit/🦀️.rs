@@ -294,18 +294,18 @@ fn dag_member_receives_every_node_kind_natively_from_its_original_text_record(){
  let mut pages=OwnedSchemaDecodePages::try_with_credits(OwnedSchemaDecodeCredits{maximum_pages:frame.len().div_ceil(OWNED_SCHEMA_DECODE_PAGE_BYTES),maximum_bytes:frame.len()}).unwrap();
  for page in frame.chunks(OWNED_SCHEMA_DECODE_PAGE_BYTES){pages.admit_page(OwnedSchemaDecodePage::try_from_slice(page).unwrap()).unwrap();}pages.seal().unwrap();
  let document=semio_framework_artifact_reference::ArtifactRef{artifact_id:"dag-original".into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"dag.dag".into(),standard:"1".into(),subset:"*".into()}};
- let request=MemberOpenRequest::new(OperationId(91),Generation(7),1000,document,None,pages,semio_os_spr::ActorId("author".into())).admit(1).unwrap_or_else(|_|panic!("original DAG request"));
+ let request=MemberOpenRequest::new(OperationId(91),Generation(7),1000,document,None,pages,crate::os_spr::ActorId("author".into())).admit(1).unwrap_or_else(|_|panic!("original DAG request"));
  let grant=Grant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:256};
  let mut open=OriginalRecordMemberSnapshotOpen::<DagSnapshot>::begin(request).unwrap_or_else(|_|panic!("original DAG open"));
  let cancel=root_cancel_token();let mut native=OriginalJobDecodeOwner::empty();let mut sequence=0;let mut ready=false;
  for _ in 0..100000{let mut receipt=Default::default();let mut cx=StepContext::new(OperationId(91),Generation(7),StepBudget::new(1<<24,999,grant),cancel.clone(),||Some(1),&mut sequence,&mut receipt).with_original_decoder(&mut native);
   match open.step(&mut cx,grant).unwrap_or_else(|_|panic!("original DAG step")){MemberSnapshotOpenStep::Ready=>{ready=true;break},MemberSnapshotOpenStep::Pending(_)=>{},MemberSnapshotOpenStep::Rejected(diagnostic)=>panic!("original DAG rejected: {diagnostic:?}")}}
  assert!(ready);
- let mut receipt=Default::default();let mut cx=StepContext::new(OperationId(91),Generation(7),StepBudget::new(1<<24,999,grant),cancel.clone(),||Some(1),&mut sequence,&mut receipt);
+ {let mut receipt=Default::default();let mut cx=StepContext::new(OperationId(91),Generation(7),StepBudget::new(1<<24,999,grant),cancel.clone(),||Some(1),&mut sequence,&mut receipt);
  let(snapshot,mut original)=open.take_ready(&mut cx).unwrap_or_else(|_|panic!("original DAG take")).unwrap();
  assert_eq!(snapshot,expected);
- while !original.terminal_is_empty(){original.close_step(grant).unwrap();}
- for _ in 0..100000{if open.terminal_is_empty(){break}open.close_step(grant).unwrap();}
+ while !original.terminal_is_empty(){original.close_step(grant).unwrap();}}
+ for _ in 0..100000{if open.terminal_is_empty(){break}settled(funded(grant,64,|effect|open.close_step(0,effect)).0).unwrap();}
  assert!(open.terminal_is_empty());
- while !native.terminal_is_empty(){native.close_step(grant).unwrap();}
+ while !native.terminal_is_empty(){let mut receipt=Default::default();let mut cx=StepContext::new(OperationId(91),Generation(7),StepBudget::new(1<<24,999,grant),cancel.clone(),||Some(1),&mut sequence,&mut receipt);cx.with_original_retirement(|cx|{native.close_on_source(cx)?;Ok(())}).unwrap();}
 }

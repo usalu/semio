@@ -122,6 +122,24 @@ impl ArtifactRegistrationPlan {
         plan
     }
 
+    /// 🧬️ Reads the planned original document codecs for law tests.
+    #[cfg(any(test, feature = "protocol-laws"))]
+    pub fn document_codecs(&self) -> &[store::os_store::serialization::ArtifactCodec] {
+        &self.document_codecs
+    }
+
+    /// 🧷️ Reads the planned native snapshot registrations for law tests.
+    #[cfg(any(test, feature = "protocol-laws"))]
+    pub fn native_snapshots(&self) -> &[semio_os_kernel::io::io_mechanism::NativeSnapshotRegistration] {
+        &self.native_snapshots
+    }
+
+    /// 🪪️ Reads the planned original codec bindings for law tests.
+    #[cfg(any(test, feature = "protocol-laws"))]
+    pub fn document_bindings(&self) -> &[semio_os_kernel::io::ArtifactCodecBinding] {
+        &self.document_bindings
+    }
+
     /// 🧬️ Freezes every definition, schema, app, language, and inference before external state changes.
     pub fn into_runtime(self, definitions: ArtifactDefinitionRegistry) -> Result<(PluginRuntimeRegistry, semio_os_kernel::io::ArtifactAssemblyRegistryPlan), PluginAssemblyError> {
         let Self {
@@ -313,7 +331,7 @@ impl PluginRuntimeRegistry {
         }
         for (mutation_id, entry) in contributed_mutations {
             if let Some(existing) = self.contributed_mutations.get(&mutation_id) {
-                if existing.roster != entry.roster || !std::ptr::fn_addr_eq(existing.plan_cold, entry.plan_cold) {
+                if existing.roster != entry.roster {
                     return Err(PluginAssemblyError::new("plugin-assembly.contribution-mutation", format!("conflicting contributed mutation registration for {mutation_id:?}")));
                 }
             } else {
@@ -816,7 +834,7 @@ pub async fn commit_contributed_mutation_services(entries: Vec<(String, Contribu
     let mut registry = contributed_mutation_registry().await.write().map_err(|_| PluginAssemblyError::new("plugin-assembly.contribution-mutation-registry", "contributed mutation registry is poisoned"))?;
     for (mutation_id, entry) in entries {
         if let Some(existing) = registry.get(&mutation_id) {
-            if existing.roster != entry.roster || !std::ptr::fn_addr_eq(existing.plan_cold, entry.plan_cold) {
+            if existing.roster != entry.roster {
                 return Err(PluginAssemblyError::new("plugin-assembly.contribution-mutation-registry", format!("conflicting contributed mutation registration for {mutation_id:?}")));
             }
             continue;

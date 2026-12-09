@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-lock"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The single-daemon lock, the beat and the health record of a replica worktree"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-lock"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-process-identity = { path = "../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-replica-delete-breaker = { path = "../../../🧯️delete-breaker/📦️packages/🦀️rust" }

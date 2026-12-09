@@ -30,6 +30,7 @@ impl RuntimeDispatchSource{
         self.validate_opportunity(cx)?;
         Ok(self.original.validate_context(cx)?)
     }
+    fn validate_retirement_context(&self,cx:&semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{self.validate_opportunity(cx)?;Ok(self.original.validate_retirement_context(cx)?)}
     pub fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{self.validate_opportunity(cx)?;let parent=cx.original_source_parent()?;let _=self.original.close_step(parent,cx)?;Ok(self.original.terminal_is_empty())}
 }
 
@@ -477,6 +478,7 @@ pub fn transfer_frame_input_action(input: &mut InputState<ActionDescriptor>, act
 
 pub struct FrameDeferredCursor {
     pub original: Option<RuntimeDispatchSource>,
+    pub returning_original: bool,
     #[cfg(not(target_arch = "wasm32"))]
     pub workspace_paste_receipt: Option<FrameActionReceiptOwner>,
     pub actions: FrameActionOwners,
@@ -512,7 +514,7 @@ pub enum FrameDeferredWork {
 
 impl FrameDeferredCursor {
     pub fn new(actions: FrameActionOwners, pump_sync: bool, flush_tutorial: bool, shell_maintenance: bool, settle: bool, generation: u64, cancel: semio_framework_async::CancelToken) -> Self {
-        Self { original: None, #[cfg(not(target_arch = "wasm32"))] workspace_paste_receipt: None, actions, pump_sync, flush_tutorial, shell_maintenance, settle, phase: 0, generation, cancel: Some(cancel), cancel_close: None, closing: false }
+        Self { original: None, returning_original: false, #[cfg(not(target_arch = "wasm32"))] workspace_paste_receipt: None, actions, pump_sync, flush_tutorial, shell_maintenance, settle, phase: 0, generation, cancel: Some(cancel), cancel_close: None, closing: false }
     }
 
     /// 🎟️ Admits the actual caller source for one checked-out deferred operation.
@@ -526,6 +528,10 @@ impl FrameDeferredCursor {
     /// 🔎️ Confirms that deferred work is resumed by its admitting caller.
     pub fn validate_original(&self, cx: &semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         self.original.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "deferred cursor original source has closed"))?.validate_context(cx)
+    }
+
+    pub fn validate_original_retirement(&self, cx: &semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        self.original.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "deferred cursor original source has closed"))?.validate_retirement_context(cx)
     }
 
     /// ♻️ Returns the checked-out source before admitting another deferred operation.
@@ -544,8 +550,10 @@ impl FrameDeferredCursor {
         #[cfg(not(target_arch = "wasm32"))]
         if !self.close_workspace_paste_receipt(cx)? { return Ok(false); }
         let Some(original) = self.original.as_mut() else { return Ok(true) };
+        self.returning_original = true;
         if !original.close_step(cx)? { return Ok(false); }
         self.original = None;
+        self.returning_original = false;
         Ok(true)
     }
 

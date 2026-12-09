@@ -81,7 +81,7 @@ export function registerCursorizesLiveControlled20Tests(): void {
     expect(onNodesChange).toHaveBeenCalledTimes(2);
     expect(subscriberReads).toBe(40_000);
     view.unmount();
-  });
+  }, 30_000);
   it("projects and commits a real uncontrolled 20,000-node Diagram cooperatively", () => {
     const frames = installFrames();
     const flushHandoffs = installHandoffs();

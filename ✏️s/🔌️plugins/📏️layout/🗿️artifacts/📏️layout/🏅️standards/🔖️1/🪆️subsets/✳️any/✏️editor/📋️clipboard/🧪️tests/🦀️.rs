@@ -1,5 +1,6 @@
 //! 🧪️ Layout Clipboard laws over the shared neutral fixture.
 use super::*;
+use semio_s_artifact_layout_layout_editor_commands::config::LayoutConfig;
 
 fn operation(document: &str, seed: &str) -> AppOperationContext {
     AppOperationContext {
@@ -244,6 +245,7 @@ fn packet_encoder_cancellation_closes_partial_ownership() {
     let budget = StepBudget::from_duration(32, 0, 100, grant).unwrap();
     let mut cx = StepContext::new(operation, Generation(1), budget, root_cancel_token(), now, &mut sequence, &mut progress);
     assert!(encoder.step(&mut cx).unwrap().is_none());
+    drop(cx);
     encoder.begin_close();
     for _ in 0..10000 {
         if encoder.terminal_is_empty() { break; }
@@ -274,8 +276,8 @@ fn clipboard_requires_the_originating_window_authority() {
 #[semio_framework_async_macros::async_test]
 async fn clipboard_targets_the_visible_page_after_the_window_page_is_deleted() {
     use crate::LayoutPlayApp;
-    use semio_plugin::{ArtifactEditor, ArtifactView, ConfigView, NoConfig, WindowConfigOwnerRegistry};
-    use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint;
+    use semio_plugin::{ArtifactEditor, ArtifactView, ConfigView, WindowConfigOwnerRegistry};
+    use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint, preview};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
     let law = &fixture["deletedPageWindow"];
     let configured = law["configured"].as_str().unwrap();
@@ -284,6 +286,7 @@ async fn clipboard_targets_the_visible_page_after_the_window_page_is_deleted() {
     let fragment = copy(&document, configured, &["frame-1".into()]).unwrap();
     let mut registry = WindowConfigOwnerRegistry::new(protocol::ActorId("clipboard-test".to_owned().into()));
     blueprint::config::register(&mut registry).unwrap();
+    preview::config::register(&mut registry).unwrap();
     for row in law["kinds"].as_array().unwrap() {
         let kind = row.as_str().unwrap();
         registry.fixture_partition_authority(kind, kind).await.unwrap();
@@ -294,7 +297,7 @@ async fn clipboard_targets_the_visible_page_after_the_window_page_is_deleted() {
         let operation = operation("layout-a", "clipboard:17");
         let history = semio_plugin::HistoryView::empty();
         let view = ArtifactView::with_operation(&after_delete, &history, operation);
-        let config = ConfigView { snapshot: &NoConfig {}, window: Some(&authority) };
+        let config = ConfigView { snapshot: &LayoutConfig::default(), window: Some(&authority) };
         let emit = LayoutPlayApp::paste_emit(&view, &config, &fragment, &Default::default()).unwrap();
         let created = emit.artifact_mutations.iter().find_map(|mutation| match mutation {
             LayoutMutation::CreateFrame(create) => Some(create),

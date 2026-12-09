@@ -1,0 +1,13 @@
+{
+  "rows": [
+    {"name": "missing log folder", "output": "51 | await run();\nerror: ENOENT: no such file or directory, open '/x/trace.log'\n  at /x/utility/a.ts:55:3", "kind": "environment"},
+    {"name": "permission", "output": "error: EACCES: permission denied", "kind": "environment"},
+    {"name": "reference error", "output": "ReferenceError: x is not defined\n  at /x/a.ts:1:1", "kind": "environment"},
+    {"name": "type error at runtime", "output": "TypeError: undefined is not a function\n  at /x/a.ts:1:1", "kind": "environment"},
+    {"name": "no output", "output": "", "kind": "environment"},
+    {"name": "bun parse error", "output": "error: Expected \";\" but found \"b\"\n  at /x/a.ts:2:1", "kind": "tree"},
+    {"name": "syntax error", "output": "SyntaxError: boom", "kind": "tree"},
+    {"name": "unresolved import", "output": "error: Cannot find module './gone.ts' from '/x/a.ts'", "kind": "tree"},
+    {"name": "errno wins over wording", "output": "SyntaxError: x\nENOENT", "kind": "environment"}
+  ]
+}

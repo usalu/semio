@@ -1,6 +1,32 @@
 use protocol::{ColdMutation as _, ColdMutationDiff as _, ColdDiffAlgebra as _};
 /// 🚧️ Caps, checkpoint and pdf style laws: the dimension and collection caps, the output cap, the chunk rope and crc, the preflight entry, the yield budget, the checkpoint codec, the close ladder and the pdf proxy, style and layer laws.
 
+/// 🔢️ One frame under an id unique to `index`, because frame identifiers are document-wide.
+fn numbered_frame(frame: &semio_s_artifact_layout_layout_model::Frame, index: usize) -> semio_s_artifact_layout_layout_model::Frame {
+    let mut frame = frame.clone();
+    match &mut frame {
+        semio_s_artifact_layout_layout_model::Frame::Rect { id, .. } | semio_s_artifact_layout_layout_model::Frame::Text { id, .. } | semio_s_artifact_layout_layout_model::Frame::Image { id, .. } => *id = format!("{id}-{index}"),
+    }
+    frame
+}
+
+/// 📄️ One page whose own id, frames, overrides and layer members are unique to `index`; index zero is the page itself.
+fn numbered_page(page: &semio_s_artifact_layout_layout_model::Page, index: usize) -> semio_s_artifact_layout_layout_model::Page {
+    let mut page = page.clone();
+    if index == 0 {
+        return page;
+    }
+    page.id = format!("{}-{index}", page.id);
+    page.frames = page.frames.iter().map(|frame| numbered_frame(frame, index)).collect();
+    for item in &mut page.overrides {
+        item.object_id = format!("{}-{index}", item.object_id);
+    }
+    for layer in &mut page.layers {
+        layer.object_ids = layer.object_ids.iter().map(|id| format!("{id}-{index}")).collect();
+    }
+    page
+}
+
 #[test]
 fn dimension_max_plus_one_is_rejected_before_encoding() {
     let mut request = request(LayoutExportKind::Png);
@@ -21,13 +47,13 @@ fn collection_and_json_envelopes_accept_max_and_reject_max_plus_one() {
     let mut max = request(LayoutExportKind::Svg);
     let snapshot = Arc::make_mut(&mut max.snapshot);
     let page = snapshot.pages[0].clone();
-    snapshot.pages.resize(MAX_LAYOUT_EXPORT_PAGES, page);
+    snapshot.pages = (0..MAX_LAYOUT_EXPORT_PAGES).map(|index| numbered_page(&page, index)).collect();
     let style = snapshot.paragraph_styles[0].clone();
     snapshot.paragraph_styles.resize(MAX_LAYOUT_EXPORT_STYLES, style);
     let character = snapshot.character_styles.first().cloned().unwrap_or(semio_s_artifact_layout_layout_model::CharacterStyle { id: "character.test".into(), name: None, font_family: None, font_size: None, font_weight: None, italic: None, color: None, tracking: None });
     snapshot.character_styles.resize(MAX_LAYOUT_EXPORT_STYLES, character);
     snapshot.data_fields = Some(dictionary_at_json_bytes(MAX_LAYOUT_EXPORT_PACKAGE_FRAGMENT_BYTES));
-    assert!(run_layout_export_headless_batch(operation(), max).is_ok());
+    run_layout_export_headless_batch(operation(), max).map(|_| ()).expect("max envelope is accepted");
 
     let mut plus_one = request(LayoutExportKind::Svg);
     let snapshot = Arc::make_mut(&mut plus_one.snapshot);
@@ -82,18 +108,18 @@ fn nested_collection_string_and_json_caps_accept_max_and_reject_max_plus_one() {
     let layer = snapshot.pages[0].layers[0].clone();
     let guide = semio_s_artifact_layout_layout_model::LayoutRect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 };
     let page = &mut snapshot.pages[0];
-    page.frames.resize(32, frame);
-    page.overrides.resize(32, PageOverride { object_id: "frame-1".into(), bounds: None, visible: None, locked: None });
+    page.frames = (0..32).map(|index| numbered_frame(&frame, index)).collect();
+    page.overrides = page.frames.iter().map(|frame| PageOverride { object_id: frame.id().into(), bounds: None, visible: None, locked: None }).collect();
+    let member_ids: Vec<String> = page.frames.iter().map(|frame| frame.id().to_owned()).collect();
     page.guides.resize(MAX_LAYOUT_EXPORT_GUIDES_PER_PAGE, guide);
-    page.layers.resize(MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE, layer);
-    for layer in &mut page.layers {
-        layer.object_ids.resize(32, "frame-1".into());
-    }
-    page.layer_ids.resize(MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE, "layer-1".into());
+    page.layers = (0..MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE)
+        .map(|index| semio_s_artifact_layout_layout_model::Layer { id: if index == 0 { layer.id.clone() } else { format!("{}-{index}", layer.id) }, object_ids: member_ids.clone(), ..layer.clone() })
+        .collect();
+    page.layer_ids = page.layers.iter().map(|layer| layer.id.clone()).collect();
     snapshot.spreads[0].page_ids.resize(MAX_LAYOUT_EXPORT_SPREAD_PAGE_IDS, "page-1".into());
     snapshot.name = "n".repeat(MAX_LAYOUT_EXPORT_STRING_BYTES);
     snapshot.data_fields = Some(dictionary_with_nulls(MAX_LAYOUT_EXPORT_JSON_NODES - 1));
-    assert!(run_layout_export_headless_batch(operation(), max).is_ok());
+    run_layout_export_headless_batch(operation(), max).map(|_| ()).expect("max envelope is accepted");
 
     let mut frames = request(LayoutExportKind::Svg);
     let seed = frames.snapshot.pages[0].frames[0].clone();
@@ -168,7 +194,7 @@ fn one_unit_budget_forces_multiple_yields_and_stale_context_faults() {
     let mut caller = layout_export_fixture_caller(operation, operation.generation);
     let mut job = fixture_export_job(operation, request(LayoutExportKind::Svg));
     for _ in 0..2 {
-        assert_eq!(next_outcome(&mut caller, &mut job), LayoutExportObserved::Yield);
+        assert_eq!(step_one_unit(&mut caller, &mut job), None);
     }
     let mut stale_caller = layout_export_fixture_caller(operation, Generation(operation.generation.0 + 1));
     assert_eq!(next_outcome(&mut stale_caller, &mut job), LayoutExportObserved::Fault("layout-export-stale-operation".into()));

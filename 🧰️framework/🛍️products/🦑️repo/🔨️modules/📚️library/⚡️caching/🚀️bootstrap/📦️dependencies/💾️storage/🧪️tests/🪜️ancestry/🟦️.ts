@@ -4,6 +4,7 @@ import ts from "typescript";
 import { readFileSync } from "node:fs";
 import vectors from "./🔣️.json" with { type: "json" };
 import schema from "./🧬️.json" with { type: "json" };
+import { javascriptDependencyAnchorKeptV1 } from "../../🟦️.ts";
 
 const extracted = (): ((root: unknown, parts: string[], create: boolean, body: (directory: unknown) => Promise<unknown>) => Promise<unknown>) => {
   const source = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8");
@@ -60,7 +61,7 @@ const captureFunctions = async (admissions: Map<string, number>[]) => {
   const { createHash } = await import("node:crypto");
   const { join } = await import("node:path");
   const policy = JSON.parse(readFileSync(new URL("../../🧬️schema/📥️install.json", import.meta.url), "utf8"));
-  policy.$defs.SourceOwnerStoreProtocol.const.progressWorkUnits = 1;
+  policy.$defs.SourceOwnerStoreProtocol.const.progressIntervalMilliseconds = 0; policy.$defs.SourceOwnerStoreProtocol.const.turnOverheadRatio = 0;
   const source = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8"), tree = ts.createSourceFile("capture.ts", source, ts.ScriptTarget.Latest, true);
   const names = ["javascriptDependencyStoreWorkV1", "withJavascriptDependencyProducedDirectoryV1", "withJavascriptDependencyInputParentsV1", "captureJavascriptDependencyDescriptorInputsV1", "verifyJavascriptDependencyDescriptorGroupV1"];
   const nodes = tree.statements.filter((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && names.includes(node.name?.text ?? ""));
@@ -74,7 +75,7 @@ const captureFunctions = async (admissions: Map<string, number>[]) => {
     if (key === "withFile") return async (name: string, body: (file: unknown) => Promise<unknown>) => target.withFile(name, async (file: unknown) => { const hook = fileOpened && fileOpened.path === [...prefix, name].join("/") ? fileOpened : undefined; if (hook) { fileOpened = undefined; await hook.run(); } return body(file); });
     const value = Reflect.get(target, key); return typeof value === "function" ? value.bind(target) : value;
   } });
-  const ports = { Buffer, JSON, createHash, join, installSchema: policy, readNativeProtectedArtifactInputGroupV1: contract.readNativeProtectedArtifactInputGroupV1, withArtifactRelativeDirectoryV1: (path: string, check: () => void, body: (directory: unknown) => Promise<unknown>) => api.withArtifactRelativeDirectoryV1(path, check, actual => { const observed = new Map<string, number>(); admissions.push(observed); return body(wrap(actual, [], observed)); }) };
+  const ports = { Buffer, JSON, createHash, join, javascriptDependencyAnchorKeptV1, installSchema: policy, readNativeProtectedArtifactInputGroupV1: contract.readNativeProtectedArtifactInputGroupV1, withArtifactRelativeDirectoryV1: (path: string, check: () => void, body: (directory: unknown) => Promise<unknown>) => api.withArtifactRelativeDirectoryV1(path, check, actual => { const observed = new Map<string, number>(); admissions.push(observed); return body(wrap(actual, [], observed)); }) };
   const run = new Function(...Object.keys(ports), ts.transpileModule(nodes.map(node => node.getText(tree).replace(/^export\s+/u, "")).join("\n") + ";return {capture:captureJavascriptDependencyDescriptorInputsV1,verify:verifyJavascriptDependencyDescriptorGroupV1};", { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText)(...Object.values(ports));
   return { ...run, api, policy };
 };

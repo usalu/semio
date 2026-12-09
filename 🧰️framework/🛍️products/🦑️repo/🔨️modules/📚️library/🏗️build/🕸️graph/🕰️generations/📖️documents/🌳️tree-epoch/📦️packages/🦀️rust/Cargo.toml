@@ -1,0 +1,18 @@
+[package]
+name = "semio-framework-repo-graph-tree-epoch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../../.."
+description = "The tree epoch of a worktree: the live record, the memo and the outside receipts the implementation identity is bound to."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-process-identity = { path = "../../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -43,5 +43,7 @@ def fyd_of(annex, fyk, accidental=False):
     return ec2.fyd(fyk, ndp("ndp.en1992.gamma-s-acc" if accidental else "ndp.en1992.gamma-s", annex))
 
 
-def nu_of(fck):
-    return 0.6 * (1 - fck / 250)
+def nu_of(annex, fck):
+    if annex == "De":
+        return ndp("ndp.en1992.nu1-factor", annex) * min(ndp("ndp.en1992.nu2-offset", annex) - fck / ndp("ndp.en1992.nu2-fck-divisor", annex), 1.0)
+    return ndp("ndp.en1992.nu1-en-factor", annex) * (1 - fck / ndp("ndp.en1992.nu1-en-divisor", annex))

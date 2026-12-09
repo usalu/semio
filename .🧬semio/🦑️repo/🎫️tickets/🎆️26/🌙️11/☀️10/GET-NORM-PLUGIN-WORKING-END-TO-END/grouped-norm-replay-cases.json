@@ -1,0 +1,10 @@
+[
+ {"name":"success","testCode":0,"expect":0},
+ {"name":"test-failure","testCode":7,"expect":7},
+ {"name":"missing-owned-marker","marker":false,"error":"readiness timed out"},
+ {"name":"unhealthy-localhost","probe":false,"error":"readiness timed out"},
+ {"name":"server-exit","serverExit":true,"error":"exited before readiness"},
+ {"name":"server-during-test","exitDuringTest":true,"error":"exited during tests"},
+ {"name":"cancelled","cancel":true,"error":"Cancelled"},
+ {"name":"cancelled-before-start","cancelBeforeStart":true,"error":"Cancelled"}
+]

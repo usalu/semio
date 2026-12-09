@@ -145,17 +145,29 @@ pub fn serve_stdio(repository: impl Repository + 'static, profile: Profile) -> R
     }
 }
 
+/// 🚀️ Chooses the installed launcher (`~/.local/bin/repo`, `repo.exe` on Windows) when it exists, since a generation's own executable disappears when a newer generation replaces it; otherwise the running executable.
+pub(crate) fn launcher_binary(home: Option<&Path>, own: &Path) -> PathBuf {
+    let name = if cfg!(windows) { "repo.exe" } else { "repo" };
+    home.map(|home| home.join(".local").join("bin").join(name)).filter(|launcher| launcher.is_file()).unwrap_or_else(|| own.to_path_buf())
+}
+
+fn build_binary() -> Result<PathBuf, Error> {
+    let own = std::env::current_exe().map_err(|error| Error::Invalid(error.to_string()))?;
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
+    Ok(launcher_binary(home.as_deref(), &own))
+}
+
 /// 🧰 Initializes the repository and build tools for a validated workspace, without opening stdio.
-pub fn workspace_server(repository: impl Repository + 'static, profile: Profile, root: PathBuf, observer: Option<BuildObserver>) -> Result<Server, Error> {
-    let binary = std::env::current_exe().map_err(|error| Error::Invalid(error.to_string()))?;
+pub fn workspace_server(repository: impl Repository + 'static, profile: Profile, root: PathBuf, native: Option<PathBuf>, observer: Option<BuildObserver>) -> Result<Server, Error> {
+    let binary = build_binary()?;
     let mut server = repository_server(repository, profile, Limits::default())?;
-    build_runner::register_build_tools_root(&mut server, binary, move |_| Ok(root.clone()), observer)?;
+    build_runner::register_build_tools_root(&mut server, binary, native, move |_| Ok(root.clone()), observer)?;
     Ok(server)
 }
 
 /// 🏗️ Serves repository queries and build operations for the validated workspace.
-pub fn serve_workspace(repository: impl Repository + 'static, profile: Profile, root: PathBuf, observer: Option<BuildObserver>) -> Result<(), Error> {
-    let server = workspace_server(repository, profile, root, observer)?;
+pub fn serve_workspace(repository: impl Repository + 'static, profile: Profile, root: PathBuf, native: Option<PathBuf>, observer: Option<BuildObserver>) -> Result<(), Error> {
+    let server = workspace_server(repository, profile, root, native, observer)?;
     match serve(&Arc::new(server), "stdio", std::io::stdin(), std::io::stdout()) {
         Err(Error::PeerDropped) => Ok(()),
         result => result,
@@ -167,14 +179,15 @@ pub fn serve_client_workspace<R>(
     profile: Profile,
     open: impl Fn(&Path) -> R + Send + Sync + 'static,
     resolve: impl Fn(Vec<String>) -> Result<PathBuf, String> + Send + Sync + 'static,
+    native: Option<PathBuf>,
     observer: Option<BuildObserver>,
 ) -> Result<(), Error>
 where R: Repository + 'static {
     let roots = Arc::new(ClientRoots::new(resolve));
-    let binary = std::env::current_exe().map_err(|error| Error::Invalid(error.to_string()))?;
+    let binary = build_binary()?;
     let mut server = repository_server(WorkspaceRepository { roots: Arc::clone(&roots), open }, profile, Limits::default())?;
     let build_roots = Arc::clone(&roots);
-    build_runner::register_build_tools_root(&mut server, binary, move |context| build_roots.root(context), observer)?;
+    build_runner::register_build_tools_root(&mut server, binary, native, move |context| build_roots.root(context), observer)?;
     match serve_with_roots(&Arc::new(server), "stdio", std::io::stdin(), std::io::stdout(), Some(roots)) {
         Err(Error::PeerDropped) => Ok(()),
         result => result,

@@ -86,7 +86,7 @@ async fn declared_outcome_holds() {
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "reorder-pages/moves-page-1-behind-page-2: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let delta = produced.diff().pages.as_ref().expect("reorder-pages fills the pages delta");
-    assert_eq!(delta.moved, vec![semio_s_artifact_layout_layout_mutations_content::diff::LayoutPageRelocation { id: "page-1".to_string(), from: 0, to: 1 }], "reorder-pages emits one positional relocation row");
+    assert_eq!(delta.moved, vec![semio_s_artifact_layout_layout_diff::LayoutPageRelocation { id: "page-1".to_string(), from: 0, to: 1 }], "reorder-pages emits one positional relocation row");
     assert!(delta.inserted.is_empty() && delta.removed.is_empty() && delta.modified.is_empty(), "reorder-pages touches only the `moved` arm of the pages delta");
 }
 

@@ -100,7 +100,7 @@ func TestRunPolicyEqualsTheSchema(t *testing.T) {
 
 // 📜️A started run writes the record the TypeScript reader expects, below the declared machine state, prints both languages and keeps only a reference in the ticket; the finish closes it with the exit code.
 func TestStartRunWritesTheCentralRecord(t *testing.T) {
-	state, checkout, ticket := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "ticket")
+	state, checkout, ticket := shortStateDirectory(t), t.TempDir(), filepath.Join(t.TempDir(), "ticket")
 	env := runEnvironment(map[string]string{machineStateEnvironment: state})
 	at := time.UnixMilli(1796000000123)
 	run, err := StartRun(env, checkout, "repo run a:b", 4242, func() time.Time { return at }, func() string { return "k3j9x1" }, ticket)

@@ -58,15 +58,15 @@ impl HeadlessWorkspace {
             WorkspaceOrigin::Hub { .. } => return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "creating a plugin-typed artifact in a hub-bound workspace needs the hub's own document-create authority — bind --folder to create one locally").retryable()),
         };
         let mut channel = self.open_session_artifact_channel_scoped(&kind.plugin_id, Some(&kind.app_id), scope)?;
-        channel.activate(0, scope).map_err(activation_fault)?;
+        channel.activate(PluginArtifactChannel::FIRST_GUEST_INSTANCE, scope).map_err(activation_fault)?;
         let imported = if let Some(initial) = initial {
             let ArtifactChannels::Plugin(owner) = &mut channel else {
                 return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "initial content requires an owner JSON import on the selected channel"));
             };
-            Some(owner.import_initial_artifact(0, artifact_id, &initial.to_string(), scope)?)
+            Some(owner.import_initial_artifact(PluginArtifactChannel::FIRST_GUEST_INSTANCE, artifact_id, &initial.to_string(), scope)?)
         } else { None };
         scope.enter(ActivationPhase::ReadingDocument).map_err(activation_fault)?;
-        let reply = exchange_blocking(&mut channel, 0, vec![AppCommand::ReadArtifact]);
+        let reply = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::ReadArtifact]);
         let (pack, spr) = match first_artifact_reply(reply)? {
             Some(AppFrame::Artifact { pack, spr }) => (pack, spr),
             other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("`{}` answered ReadArtifact with {other:?}", kind.plugin_id))),
@@ -120,7 +120,7 @@ impl HeadlessWorkspace {
         let app_id = self.plugin_artifact_binding(artifact_id).map(|binding| binding.app_id);
         let channel = self.open_session_artifact_channel_scoped(plugin_id, app_id.as_deref(), scope)?;
         let reply = match channel {
-            ArtifactChannels::Plugin(mut channel) => channel.export_media_scoped(0, port.to_string(), pack, spr, scope).map(|frame| vec![frame]),
+            ArtifactChannels::Plugin(mut channel) => channel.export_media_scoped(PluginArtifactChannel::FIRST_GUEST_INSTANCE, port.to_string(), pack, spr, scope).map(|frame| vec![frame]),
             ArtifactChannels::ShellDirect(mut channel) => {
                 scope.enter(ActivationPhase::ReadingDocument).map_err(activation_fault)?;
                 channel.exchange_scoped(0, AppCommand::ExportMedia { port: port.to_string(), document: pack, document_spr: spr }, scope)

@@ -3,5 +3,7 @@
     "paint.foreground"
   ],
   "hoveredId": "paint.foreground",
-  "name": "Foreground"
+  "name": "Foreground",
+  "demoOpenLayerId": "backdrop",
+  "emblemStudyOpenLayerId": "emblem"
 }

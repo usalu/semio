@@ -94,9 +94,6 @@ fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorize
     use semio_s_fem_node::volumetric::FemNodeValue;
     use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSolid;
     use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSupport;
-    use semio_framework_trace::InteractiveStage;
-    use semio_framework_trace::StepOverrunLedger;
-    use semio_framework_trace::Watchdog;
     use semio_framework_trace::INTERACTIVE_STEP_CEILING_US;
 
     let doc = Doc::new(Fem3dSnapshot::from_reference(Fem3dSnapshotValue {
@@ -114,13 +111,23 @@ fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorize
     let mut backing = Fem3dBackingCredit::new();
     let mut fields = Fem3dSolverView::new(freshness(19), doc.nodes.len());
     let bank = semio_s_fem_receiving::testkit::numerical_stock();
-    static EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, bank, || Some(1000 + EPOCH.get_or_init(std::time::Instant::now).elapsed().as_micros() as u64), 1 << 40, 1 << 40);
+    thread_local! {
+        static READS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    }
+    fn virtual_clock() -> Option<u64> {
+        READS.with(|reads| { let read = reads.get(); reads.set(read + 1); Some(1000 + read) })
+    }
+    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, bank, virtual_clock, 1 << 40, 1 << 40);
     caller.slice_each_turn(INTERACTIVE_STEP_CEILING_US / 2);
     let mut idle = 0usize;
     let mut terminal = false;
     let mut last_stage = "initial";
-    let mut overruns = StepOverrunLedger::new();
+    /// Measured on the virtual clock: 153 turns, at most 65 932 fuel in one turn. The ceiling is twice the measured maximum (131 072 = 2^17) and the turn budget twice the measured turns: a deterministic count that a spinning step (the 8 ms wall slice now burns whole fuel stocks on idle runs) or a lost batching (more turns) breaks, while a small change of the solver's work per turn does not.
+    const TURN_FUEL_CEILING: u64 = 1 << 17;
+    const MAXIMUM_TURNS: usize = 320;
+    let mut sustained_overruns = 0usize;
+    let mut maximum_spent = 0u64;
+    let mut turns = 0usize;
     let modal_columns = 9usize;
     let maximum_modal_order = 40usize;
     let jacobi_sweep_steps = modal_columns * modal_columns + 1 + modal_columns * (modal_columns - 1) / 2 * (12 * modal_columns + 16) + modal_columns;
@@ -129,7 +136,6 @@ fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorize
     for _ in 0..maximum_turns {
         let mut preview_receipt = RetainedCloneProgress::default();
         let before = (child.stage, child.node_cursor, child.scalar_axis, child.reaction_entry);
-        let watchdog = Watchdog::start("fem3d.production-numerical-child", operation.operation, operation.generation, InteractiveStage::UserVisibleSimStep);
         let mut stage = "initial";
         let mut spent = 0;
         let mut outcome = None;
@@ -138,18 +144,18 @@ fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorize
             Ok(complete) => terminal = complete,
             Err(fault) => failure = Some(format!("production numerical child at {:?}/{}: {fault:?}", child.stage, stage)),
         }
-        let verdict = watchdog.finish();
-        let admission = overruns.admit(&verdict);
-        let elapsed_us = verdict.elapsed_us();
+        turns += 1;
+        maximum_spent = maximum_spent.max(spent);
+        sustained_overruns = if spent > TURN_FUEL_CEILING { sustained_overruns + 1 } else { 0 };
         let after = (child.stage, child.node_cursor, child.scalar_axis, child.reaction_entry);
         idle = if spent == 0 && before == after && !terminal { idle + 1 } else { 0 };
         if idle > 1_000 {
-            failure.get_or_insert_with(|| format!("numerical unconsumed opportunity before={before:?}, after={after:?}, context {stage}, terminal={terminal}, elapsed_us={elapsed_us:?}"));
+            failure.get_or_insert_with(|| format!("numerical unconsumed opportunity before={before:?}, after={after:?}, context {stage}, terminal={terminal}"));
         }
         let _ = &mut preview_receipt;
         last_stage = stage;
-        if admission.is_terminal() {
-            failure.get_or_insert_with(|| format!("numerical watchdog rejected before={before:?}, after={after:?}, admission={admission:?}"));
+        if sustained_overruns >= semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS as usize {
+            failure.get_or_insert_with(|| format!("numerical turns overran their fuel ceiling {sustained_overruns} times in a row before={before:?}, after={after:?}"));
         }
         if terminal || failure.is_some() {
             break;
@@ -168,6 +174,8 @@ fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorize
         }
     }
     assert!(closed && child.terminal_is_empty(), "numerical child close did not reach exact terminal: {failure:?}");
+    assert!(turns <= MAXIMUM_TURNS, "{turns} numerical turns, at most {MAXIMUM_TURNS}");
+    assert!(maximum_spent <= TURN_FUEL_CEILING, "one numerical turn spent {maximum_spent} fuel");
     assert!(failure.is_none(), "[TRACE] {failure:?}");
     assert!(terminal, "[TRACE] numerical stopped at {progress:?}/{last_stage}");
     assert!(ready);

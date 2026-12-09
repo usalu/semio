@@ -160,7 +160,7 @@
           "crate": "x",
           "target": "host",
           "kind": "library",
-          "peakMegabytes": 5000,
+          "peakMegabytes": 7000,
           "source": "telemetry"
         }
       ],
@@ -182,7 +182,7 @@
           "crate": "x",
           "target": "host",
           "kind": "library",
-          "peakMegabytes": 5000,
+          "peakMegabytes": 7000,
           "source": "telemetry"
         }
       ],
@@ -291,6 +291,28 @@
         "availableMegabytes": 5000
       },
       "fleet": null,
+      "scope": null
+    },
+    {
+      "name": "alone-without-larger-machine",
+      "peaks": [
+        {
+          "crate": "x",
+          "target": "host",
+          "kind": "library",
+          "peakMegabytes": 5000,
+          "source": "telemetry"
+        }
+      ],
+      "local": {
+        "origin": "local",
+        "totalMegabytes": 8192,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 1024,
+        "budgetBasisPoints": 7500,
+        "availableMegabytes": 3000
+      },
+      "fleet": [],
       "scope": null
     }
   ],

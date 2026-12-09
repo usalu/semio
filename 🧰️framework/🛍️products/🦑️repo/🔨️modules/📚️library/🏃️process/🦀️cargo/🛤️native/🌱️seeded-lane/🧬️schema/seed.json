@@ -1,0 +1,109 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Native seeded lane: the seed policy, fleet limits, event layout, manifest address and wire fields of the TypeScript modules (the test proves equality)",
+ "definitions": {
+  "Seed": {
+   "description": "The seed policy of the fleet schema.",
+   "const": {
+    "namespace": "semio.cargo.unit-cache.seed-closure/v1",
+    "directory": "seed",
+    "localDirectory": "seed-records",
+    "slotsFile": "slots",
+    "usedFile": "used.log",
+    "acDirectory": "ac",
+    "casDirectory": "cas",
+    "concurrency": 8,
+    "maximumBytes": 4294967296,
+    "maximumBlobBytes": 134217728,
+    "maximumSlots": 32768,
+    "maximumRecordBytes": 4194304,
+    "deadlineMilliseconds": 180000,
+    "progressMilliseconds": 2000,
+    "maximumKeyAgeMilliseconds": 2592000000,
+    "eventTailBytes": 16777216
+   }
+  },
+  "Limits": {
+   "description": "The fleet limits of the fleet schema.",
+   "const": {
+    "maximumEntryBytes": 1342177280,
+    "maximumBlobBytes": 1342177280,
+    "maximumBlobs": 64,
+    "maximumManifestBytes": 4194304,
+    "maximumDownloadConcurrency": 4,
+    "maximumUploadConcurrency": 3,
+    "maximumUploadJobs": 8,
+    "maximumUploadBytesInFlight": 1073741824
+   }
+  },
+  "Layout": {
+   "description": "The directory of the unit events of a cache root.",
+   "const": {
+    "events": "x"
+   }
+  },
+  "Manifest": {
+   "description": "The namespace the address of a unit slot manifest hashes.",
+   "const": {
+    "namespace": "semio.cargo.unit-cache.input-manifest/v2"
+   }
+  },
+  "Wire": {
+   "description": "The protobuf field numbers of the REAPI messages the closure record and the prefetch read and write, by message and field name.",
+   "const": {
+    "ActionResult": {
+     "output_files": 2,
+     "stdout_raw": 5,
+     "stdout_digest": 6,
+     "stderr_digest": 8,
+     "exit_code": 4
+    },
+    "OutputFile": {
+     "path": 1,
+     "digest": 2,
+     "is_executable": 4
+    },
+    "Digest": {
+     "hash": 1,
+     "size_bytes": 2
+    },
+    "inputsName": "inputs.json",
+    "stageName": "stage.json",
+    "version": 1
+   }
+  },
+  "Messages": {
+   "description": "The lines of a seeded lane, as the unit cache schema states them.",
+   "const": {
+    "seedProgress": {
+     "en": "[repo cargo] seeding the lane from the fleet cache: {done}/{total} units, {mebibytes} MiB, {seconds} s",
+     "de": "[repo cargo] Lane aus dem Flotten-Cache vorbefüllt: {done}/{total} Units, {mebibytes} MiB, {seconds} s"
+    },
+    "seedDone": {
+     "en": "[repo cargo] lane seeded before compiling: {fetched} of {total} units prefetched ({blobs} blobs, {mebibytes} MiB) in {seconds} s, {absent} not in the fleet cache{stopped}",
+     "de": "[repo cargo] Lane vor dem Kompilieren vorbefüllt: {fetched} von {total} Units vorgeholt ({blobs} Blobs, {mebibytes} MiB) in {seconds} s, {absent} nicht im Flotten-Cache{stopped}"
+    },
+    "seedNone": {
+     "en": "[repo cargo] no fleet closure record for this request yet ({reason}); units are looked up one by one and the record is published after this run",
+     "de": "[repo cargo] Für diese Anfrage gibt es noch keinen Flotten-Hüllenbericht ({reason}); Units werden einzeln nachgeschlagen und der Bericht nach diesem Lauf veröffentlicht"
+    },
+    "seedLocal": {
+     "en": "[repo cargo] the fleet has no closure record for this request ({reason}); the local record of this machine knows {slots} unit slots",
+     "de": "[repo cargo] Der Flotte liegt kein Hüllenbericht für diese Anfrage vor ({reason}); der lokale Bericht dieser Maschine kennt {slots} Unit-Slots"
+    },
+    "seedLocalSaved": {
+     "en": "[repo cargo] local closure record saved: {slots} unit slots ({added} new)",
+     "de": "[repo cargo] Lokaler Hüllenbericht gespeichert: {slots} Unit-Slots ({added} neu)"
+    },
+    "seedPublished": {
+     "en": "[repo cargo] fleet closure record published: {slots} unit slots ({added} new)",
+     "de": "[repo cargo] Flotten-Hüllenbericht veröffentlicht: {slots} Unit-Slots ({added} neu)"
+    },
+    "runReport": {
+     "en": "[repo cargo] units: {total} in total, {local} local hits, {fleet} fetched from the fleet ({prefetched} served from the lane seed), {compiled} compiled here, {offloaded} offloaded to other machines, {scripts} build scripts served",
+     "de": "[repo cargo] Units: {total} insgesamt, {local} lokale Treffer, {fleet} aus dem Flotten-Cache geholt ({prefetched} aus der Lane-Vorbefüllung), {compiled} hier kompiliert, {offloaded} auf andere Maschinen ausgelagert, {scripts} Build-Skripte bedient"
+    }
+   }
+  }
+ }
+}

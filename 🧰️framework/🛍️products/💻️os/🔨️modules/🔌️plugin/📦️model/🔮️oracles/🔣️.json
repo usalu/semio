@@ -1,0 +1,76 @@
+{
+  "$schema": "../../../../../../🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🔮️ This owner's contribution to the repository test platform: the references the component model cases judge against. Every external library is resolved from the repository's own node_modules or locked Python environment, imported only from 🧪️tests/**, and never reachable from the component model.",
+  "oracles": [
+    {
+      "id": "os-plugin-model-noble-sha256",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "@noble/hashes",
+      "version": "2.4.0",
+      "source": {
+        "repository": "https://github.com/paulmillr/noble-hashes",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "noble-hashes",
+        "implementation": "@noble/hashes sha2 sha256 (pure TypeScript FIPS 180-4)",
+        "version": "2.4.0"
+      },
+      "capabilities": [
+        "os-plugin-model-generation-digest"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://github.com/paulmillr/noble-hashes",
+      "rationale": "A component model generation is named by the first 24 hex digits of the SHA-256 of a JSON array of three SHA-256 digests. The runtime computes it over node:crypto; @noble/hashes is an independent, audited, pure TypeScript implementation of FIPS 180-4 that shares no code with the runtime or with OpenSSL, so the composition, the word order and the digest slice are judged from outside the repository."
+    },
+    {
+      "id": "os-plugin-model-jsonpatch",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonpatch",
+      "version": "1.33",
+      "source": {
+        "repository": "https://github.com/stefankoegl/python-json-patch",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "python-json-patch",
+        "implementation": "jsonpatch.JsonPointer (RFC 6901) reading the published schema documents",
+        "version": "1.33"
+      },
+      "capabilities": [
+        "os-plugin-model-file-budget"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://python-json-patch.readthedocs.io/",
+      "rationale": "The request of a component model generation admits exactly as many files as its publisher writes. The publisher names its files in four schema documents; python-json-patch resolves (its JsonPointer is the RFC 6901 implementation of the Python ecosystem) each RFC 6901 pointer into those documents and the union of the named files is counted from outside the TypeScript runtime that reads the same documents through imports, so a roster that grows in one place and not in the other is refused."
+    }
+  ],
+  "noOracleDecisions": [
+    {
+      "id": "os-plugin-model-generation-publication",
+      "capabilities": [
+        "os-plugin-model-generation-publication"
+      ],
+      "rationale": "The publication of a component generation is exercised against live holder processes, the real lease directory and the real head file: what is judged is that a reader never delays the next publication, that superseded generations are reclaimed once their holders left and that identical bytes are reused in place. No third-party library implements this lease and head protocol, and a second engine written to be compared with it would be this protocol again. The case therefore rests on the committed specification vectors and on laws that hold for every run (the bytes of a held generation are never touched, the ledger empties after the holder left, the exclusive path stays blocked by a reader).",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ const { ownsPayload } = require("../📦️payload/🟨️.cjs");
 const { createHash } = require("node:crypto");
 const limits = Object.freeze({ ...require("./🧬️schema/🔣️.json").$defs.PhysicalLimits.const });
 const frontierReplayProtocol = Object.freeze({ ...require("./🧬️schema/🔣️.json").$defs.FrontierReplayProtocol.const });
+const refusal = (code, catalog, key, values = {}) => Object.assign(Error(`${code} ${catalog}.${key} ${JSON.stringify(values)}`), { name: "RepoError", code, key: `${catalog}.${key}`, values: Object.freeze({ ...values }) });
 const slash = (path) => path.replaceAll("\\", "/");
 const churn = Object.freeze(require("../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🔣️.json").definitions.Protocol.const);
 /** 🧨️ A peer edit of an owner manifest, the ownership policy or the membership while this custody was open: the plain error carries the code, reason, path and layer rank the churn policy declares, so the step that owns the snapshot takes a new one. */
@@ -96,11 +97,11 @@ class PackedObservations {
   }
   addState(path, tuple) {
     const id = this.paths.length, code = tuple[0] === "missing" ? 0 : Object.hasOwn(stateKindCodes, tuple[0]) ? stateKindCodes[tuple[0]] : undefined;
-    if (code === undefined || tuple.length !== (code === 0 ? 1 : 4)) throw Error("Closed Bun ownership observation kind required");
+    if (code === undefined || tuple.length !== (code === 0 ? 1 : 4)) throw refusal("invalid", "workspaces", "bun.closed-ownership-observation-kind-required");
     let dev = 0n, ino = 0n, mode = 0;
     if (code !== 0) {
       dev = BigInt.asUintN(64, BigInt(tuple[1])); ino = BigInt.asUintN(64, BigInt(tuple[2])); mode = tuple[3];
-      if (String(dev) !== tuple[1] || String(ino) !== tuple[2] || !Number.isInteger(mode) || mode < 0 || mode > 4294967295) throw Error("Closed Bun ownership observation kind required");
+      if (String(dev) !== tuple[1] || String(ino) !== tuple[2] || !Number.isInteger(mode) || mode < 0 || mode > 4294967295) throw refusal("invalid", "workspaces", "bun.closed-ownership-observation-kind-required");
     }
     this.reserve(id + 1); this.kind[id] = code; this.dev[id] = dev; this.ino[id] = ino; this.mode[id] = mode; this.settled[id] = 0;
     this.index.set(path, id); this.paths.push(path); this.lists.push(undefined); return id;
@@ -253,7 +254,7 @@ function* scopesPlan(owner, selection) {
   const document = yield* documentPlan(owner, "package.json"), declaration = parseBunWorkspaceDeclaration(document.semio?.workspace), paths = new Set(["package.json"]);
   if (selection.kind === "scope" && selection.owner !== ".") {
     const path = join(owner.root, selection.owner);
-    if (!declaration.owners.includes("*/package.json") || opaque.has(selection.owner) || collectionRoot(owner.root, path)) throw Error("Current authored Bun installation scope required");
+    if (!declaration.owners.includes("*/package.json") || opaque.has(selection.owner) || collectionRoot(owner.root, path)) throw refusal("invalid", "workspaces", "bun.current-authored-installation-scope-required");
     paths.clear(); paths.add(selection.owner + "/package.json");
   }
   for (const pattern of selection.kind === "all" || selection.kind === "closure" ? declaration.owners : []) {
@@ -268,7 +269,7 @@ function* scopesPlan(owner, selection) {
   const scopes = [];
   for (const path of [...paths].sort()) {
     const row = yield* documentPlan(owner, path);
-    if (row.semio?.workspace === undefined) { if (selection.kind === "scope") throw Error("Current authored Bun installation scope required"); continue; }
+    if (row.semio?.workspace === undefined) { if (selection.kind === "scope") throw refusal("invalid", "workspaces", "bun.current-authored-installation-scope-required"); continue; }
     const d = dirname(path), directory = d === "." ? "." : slash(d), admitted = parseBunWorkspaceDeclaration(row.semio.workspace);
     for (const pattern of admitted.members) bounded(owner.root, join(directory, sourcePrefix(pattern.replace(/^!/u, ""))));
     scopes.push({ directory, manifest: path, lock: directory === "." ? "bun.lock" : directory + "/bun.lock", declaration: admitted });
@@ -285,7 +286,7 @@ function deepestScopeDirectory(directories, path) {
 /** 🧬️ Narrows the declared scopes to the root scope, the requested roots and, breadth first, the deepest declaring scope of every member of a reached scope; no scope outside that closure has its members walked. */
 function* closurePlan(owner, scopes, roots) {
   const byDirectory = new Map(scopes.map(scope => [scope.directory, scope]));
-  if (!byDirectory.has(".") || roots.some(root => !byDirectory.has(root))) throw Error("Current authored Bun installation scope required");
+  if (!byDirectory.has(".") || roots.some(root => !byDirectory.has(root))) throw refusal("invalid", "workspaces", "bun.current-authored-installation-scope-required");
   const ownerOf = path => deepestScopeDirectory(scopes.map(scope => scope.directory), path);
   const reached = new Set([".", ...roots]), queue = [...reached];
   for (let index = 0; index < queue.length; index++) {
@@ -322,7 +323,7 @@ function ownershipChange(operation, path, previous, current) {
 /** 🧾️ Retains original path facts with independent path/fact bounds and global reference order. */
 function retainOwnershipObservationV1(observations, operation, path, value) {
   if (!observations) return;
-  if (operation !== "state" && operation !== "list") throw Error("Closed Bun ownership observation kind required");
+  if (operation !== "state" && operation !== "list") throw refusal("invalid", "workspaces", "bun.closed-ownership-observation-kind-required");
   const id = observations.index.get(path), listing = operation === "list" ? isListing(value) ? value : packListing(value) : undefined;
   if (id !== undefined && (operation === "state" || observations.lists[id] !== undefined)) {
     if (operation === "state" ? observations.stateEquals(id, value) : listingEquals(observations.lists[id], listing)) return;

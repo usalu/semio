@@ -1,7 +1,7 @@
 import {resolve,isAbsolute} from "node:path";
 import {checkScriptInvocation,type ScriptInvocation} from "../../📥️invocation/🟦️.ts";
 import {readCargoExecutionContractV1} from "../../../🧪️testing/🦀️cargo/🏃️execution/🟦️.ts";
-import {readCargoTestPolicyV1,type CargoTestPolicyV1} from "../../../🧪️testing/🦀️cargo/🟦️.ts";
+import {readCargoTestPolicyV1,type CargoTestPolicyV1} from "../../../🧪️testing/🦀️cargo/🔣️policy/🟦️.ts";
 import type {CommandRequestV1} from "../📥️request/🟦️.ts";
 import {isDeepStrictEqual} from "node:util";
 

@@ -9,6 +9,7 @@ import slicePolicy from"../../../../../🧠️memory/📋️slice-report/🧬️
 import{readyKillRecordLineV1}from"../../🌲️process-tree/🧹️containment/🟦️.ts";
 import{READY_TREE_POLICY_V1 as TREE,readyConfirmProcessReplacementV1,readyIdentityV1,readyProcessStartSyncV1,readyReadTableV1,readyScaledTreePolicyV1,readyStepOfV1,readyStepOverdueSecondsV1,readyStepWatchV1}from"../../🌲️process-tree/🟦️.ts";
 import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
+import launcherPolicy from"../../../../../../../🚀️launcher/🔖️current/🔣️.json"with{type:"json"};
 import{READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyEndingV1,readyRefusalV1,runReadyStageV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1}from"../../🟦️.ts";
 
 /** 🪜️ A step that declares its bound and runs far past it with nothing else moving is stuck, not waiting: the supervisor ends the stage with the typed reason `step-overdue` and starts it again on current code. Every line of the producer (the slice worker's steps in the resident texts) is read by the consumer (the supervisor), a vanished stage process says how it vanished, and a slow process table no longer turns the stage wrapper into "another process". */
@@ -17,7 +18,8 @@ import inventoryHeartbeat from "./🔣️.json" with {type:"json"};
 const scratch:string[]=[],alive:number[]=[];afterAll(()=>{for(const pid of alive)try{process.kill(pid,"SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`overdue-${label}-`));scratch.push(path);return path;};
 const posix=process.platform==="win32"?test.skip:test;
-const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);return home;};
+const CURRENT=`[ "$1" = "--version" ] && { echo "repo launcher ${launcherPolicy.minimumLauncher}"; exit 0; }\n`;
+const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script.replace(/^#![^\n]*\n/u,shebang=>shebang+CURRENT));chmodSync(join(bin,"repo"),0o755);return home;};
 const stageOf=(name:string,timeoutMilliseconds=600000)=>({...STAGES.find(stage=>stage.name===name)!,timeoutMilliseconds});
 const messages=residentSchema.definitions.Policy.const.messages as Record<"en"|"de",Record<string,string>>;
 const fill=(text:string,fields:Record<string,string|number>)=>text.replace(/\{(\w+)\}/gu,(_all,name:string)=>String(fields[name]??""));

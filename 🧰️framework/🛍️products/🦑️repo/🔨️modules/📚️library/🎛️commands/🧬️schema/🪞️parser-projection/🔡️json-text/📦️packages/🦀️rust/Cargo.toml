@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-schema-json-text"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Order-preserving JSON text and dictionary helpers shared by the native schema parser projection"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-schema-json-text"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-js-regex = { path = "../../../../../../🔍️discovery/🔡️js-regex/📦️packages/🦀️rust" }
+semio-framework-repo-discovery = { path = "../../../../../../🔍️discovery/📦️packages/🦀️rust" }

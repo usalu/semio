@@ -13,7 +13,7 @@
         "all-stuck",
         "--join",
         "http://[::1]:8123/",
-        "--lang=de"
+        "--language=de"
       ],
       "target": "all-stuck",
       "join": "http://[::1]:8123/",
@@ -29,7 +29,7 @@
       "argv": [
         "aaaabbbb",
         "--join",
-        "--lang=de"
+        "--language=de"
       ],
       "error": "value"
     },

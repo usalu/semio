@@ -6,6 +6,7 @@ import { discoverPackages } from "../../../🔍️discovery/🔭️repository-sc
 import { loadTaxonomy } from "../../../🔍️discovery/🔐️taxonomy-authority/🟦️.ts";
 import { type BreachRecord } from "../../../🚨️policy/🔖️breach/🟦️.ts";
 import { type PackageRole } from "../../../🔍️discovery/🪧️owner-markers/🟦️.ts";
+import { projectionByteCompare } from "../../../🔍️discovery/🧱️path-projection-contracts/🟦️.ts";
 import { POLICY_SKIP_DIRS } from "../../../🔍️discovery/📖️source-access/🟦️.ts";
 import { POLICY_RS_COMPONENT_LEAF_NAME, policyStripEmoji } from "../../../🧹️normalization/🧬️mutation/🪪️identity/🟦️.ts";
 import { existsSync, readFileSync, readdirSync, type Dirent } from "node:fs";
@@ -113,6 +114,7 @@ export function policyNormalizeRelPath(relPath: string): string {
 export type PolicyCrateRef = {
   dir: string;
   libRelPath: string;
+  targetRelPaths?: readonly string[];
   role: PackageRole | "";
   ownerRel: string;
   pluginId: string;
@@ -123,24 +125,33 @@ export function policyNewSurfacePriority(crate: PolicyCrateRef, pluginPriority: 
   return crate.pluginId ? pluginPriority : "low";
 }
 
-/** 🚪️Crate-root source file a `Cargo.toml` declares, resolved repo-relative: reads the `[lib]`/`[[bin]]` `path` key, falling back to the vocabulary's rust entry filenames beside the manifest and then at the owner root. */
-function policyCrateEntryPath(repoRoot: string, manifestDirRel: string, ownerRel: string): string {
+/** 🚪️Crate-root source file a `Cargo.toml` declares (`""` when the repository holds none), resolved repo-relative: reads the first `[lib]`/`[[bin]]`/`[[test]]`/`[[bench]]`/`[[example]]` `path` key, falling back to the vocabulary's rust entry filenames beside the manifest and then at the owner root. */
+function policyDeclaredTargetPaths(repoRoot: string, manifestDirRel: string): string[] {
   const manifestAbs = join(repoRoot, manifestDirRel, "Cargo.toml");
-  if (existsSync(manifestAbs)) {
-    const lines = readFileSync(manifestAbs, "utf8").split(/\r?\n/);
-    for (let i = 0; i < lines.length; i++) {
-      if (!/^\s*\[\[?(?:lib|bin)\]?\]\s*$/.test(lines[i]!)) continue;
-      for (let j = i + 1; j < lines.length && !/^\s*\[/.test(lines[j]!); j++) {
-        const declared = lines[j]!.match(/^\s*path\s*=\s*"([^"]+)"\s*$/)?.[1];
-        if (declared) return relative(repoRoot, resolve(join(repoRoot, manifestDirRel), declared)).replaceAll("\\", "/");
+  if (!existsSync(manifestAbs)) return [];
+  const lines = readFileSync(manifestAbs, "utf8").split(/\r?\n/);
+  const paths: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*\[\[?(?:lib|bin|test|bench|example)\]?\]\s*$/.test(lines[i]!)) continue;
+    for (let j = i + 1; j < lines.length && !/^\s*\[/.test(lines[j]!); j++) {
+      const declared = lines[j]!.match(/^\s*path\s*=\s*"([^"]+)"\s*$/)?.[1];
+      if (declared) {
+        paths.push(relative(repoRoot, resolve(join(repoRoot, manifestDirRel), declared)).replaceAll("\\", "/"));
+        break;
       }
     }
   }
+  return paths;
+}
+
+function policyCrateEntryPath(repoRoot: string, manifestDirRel: string, ownerRel: string): string {
+  const declared = policyDeclaredTargetPaths(repoRoot, manifestDirRel)[0];
+  if (declared) return declared;
   for (const entry of taxonomyEcosystemEntryFilenames(loadTaxonomy(), "🦀️rust")) {
     if (existsSync(join(repoRoot, manifestDirRel, entry))) return `${manifestDirRel}/${entry}`;
     if (existsSync(join(repoRoot, ownerRel, entry))) return `${ownerRel}/${entry}`;
   }
-  throw new Error(`[taxonomy] no declared Rust package entry exists below ${manifestDirRel}.`);
+  return "";
 }
 
 /**
@@ -149,7 +160,7 @@ function policyCrateEntryPath(repoRoot: string, manifestDirRel: string, ownerRel
  * `📦️packages/🦀️rust[/🎯️targets/<target>]/Cargo.toml` carrying a semio role marker — plugins and
  * framework/hub/s-module/tool packages alike; an owner that has not adopted `📦️packages` stays out of scope.
  */
-export function policyDiscoverCrateDirs(repoRoot: string): PolicyCrateRef[] {
+export function policyDiscoverCrateEntries(repoRoot: string): PolicyCrateRef[] {
   const taxonomy = loadTaxonomy();
   const found = new Map<string, PolicyCrateRef>();
 
@@ -158,13 +169,19 @@ export function policyDiscoverCrateDirs(repoRoot: string): PolicyCrateRef[] {
     found.set(pkg.packageRel, {
       dir: pkg.packageRel,
       libRelPath: policyCrateEntryPath(repoRoot, pkg.packageRel, pkg.ownerRel),
+      targetRelPaths: policyDeclaredTargetPaths(repoRoot, pkg.packageRel),
       role: pkg.role,
       ownerRel: pkg.ownerRel,
       pluginId: policyScopeKey(repoRoot, pkg.ownerRel),
     });
   }
 
-  return [...found.values()].sort((a, b) => a.dir.localeCompare(b.dir));
+  return [...found.values()].sort((a, b) => projectionByteCompare(a.dir, b.dir));
+}
+
+/** 🔎️Every rust crate that has an entry file; crates without one surface through `policyDiscoverCrateEntries` and `policyCrateEntryBreaches`. */
+export function policyDiscoverCrateDirs(repoRoot: string): PolicyCrateRef[] {
+  return policyDiscoverCrateEntries(repoRoot).filter((crate) => crate.libRelPath);
 }
 /** 🗂️ Directories whose `🟦️.ts` modules hold the logic the root `📜️script.ts` routes to, in router order. */
 export const POLICY_ROOT_SCRIPT_OWNER_DIRECTORIES: readonly string[] = [

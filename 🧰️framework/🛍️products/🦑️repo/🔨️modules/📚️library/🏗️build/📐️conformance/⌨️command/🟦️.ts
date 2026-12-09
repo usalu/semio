@@ -9,7 +9,7 @@ import {conformanceIssuesV1,renderConformanceReportV1,type ConformanceSetV1} fro
 import type {ConformanceDriverV1,ConformanceHostV1} from "../🏃️runner/🟦️.ts";
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 
-const operations=["list","plan","run"] as const,valuedOptions=Object.freeze(["--implementations","--scenario","--file","--lang"]),plainOptions=Object.freeze(["--json","--keep"]);
+const operations=["list","plan","run"] as const,valuedOptions=Object.freeze(["--implementations","--scenario","--file","--language"]),plainOptions=Object.freeze(["--json","--keep"]);
 const both=(english:string,german:string)=>`${english}\n${german}`;
 /** 📝️ The closed arguments of `repo conformance`. */
 export type ConformanceArgumentsV1=Readonly<{operation:typeof operations[number];backends:readonly string[]|"all";scenarios:readonly string[]|"all";file:string|undefined;json:boolean;keep:boolean;language:"en"|"de"|undefined}>;
@@ -30,7 +30,7 @@ export function conformanceArgumentsV1(args:readonly string[]):ConformanceArgume
   else if(plainOptions.includes(name)&&cut<0)flags.add(name);
   else throw Error(both(`Unknown conformance option: ${argument}`,`Unbekannte Option für conformance: ${argument}`));
  }
- const list=(name:string)=>values[name]?.split(",").filter(Boolean),backends=list("--implementations"),chosenScenarios=list("--scenario"),language=values["--lang"];
+ const list=(name:string)=>values[name]?.split(",").filter(Boolean),backends=list("--implementations"),chosenScenarios=list("--scenario"),language=values["--language"];
  for(const id of backends??[])if(id!=="all")buildBackendRowV1(id);
  const set=scenarios as unknown as ConformanceSetV1;
  for(const id of chosenScenarios??[])if(id!=="all"&&!set.scenarios.some(row=>row.id===id))throw Error(both(`Unknown scenario: ${id} (${set.scenarios.map(row=>row.id).join("|")})`,`Unbekanntes Szenario: ${id} (${set.scenarios.map(row=>row.id).join("|")})`));

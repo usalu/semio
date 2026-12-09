@@ -1,0 +1,685 @@
+{
+  "description": "Compatibility classes of a contract schema against the contract an installed binary embeds: a case edits its base (pointer ops set, remove, push) and says whether the installed binary keeps working. The base `cargo` is the real Cargo request contract.",
+  "bases": {
+    "small": {
+      "definitions": {
+        "Request": {
+          "type": "object",
+          "description": "the request",
+          "additionalProperties": false,
+          "required": [
+            "store"
+          ],
+          "properties": {
+            "store": {
+              "description": "where",
+              "enum": [
+                "shared",
+                "isolated"
+              ]
+            },
+            "hold": {
+              "const": true
+            },
+            "description": {
+              "type": "string"
+            }
+          }
+        },
+        "Messages": {
+          "type": "object",
+          "const": {
+            "en": {
+              "a": "text"
+            },
+            "de": {
+              "a": "Text"
+            }
+          }
+        }
+      }
+    },
+    "declaration": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$defs": {
+        "Protocol": {
+          "description": "words",
+          "const": {
+            "version": 1,
+            "directory": "node_modules"
+          }
+        },
+        "Consumer": {
+          "type": "object",
+          "description": "d",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "i"
+            }
+          }
+        },
+        "Free": {
+          "anything": 1
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "inline: nothing changed",
+      "base": "small",
+      "compatible": true,
+      "edits": []
+    },
+    {
+      "name": "inline: description text changed",
+      "base": "small",
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/description",
+          "value": "new words"
+        }
+      ]
+    },
+    {
+      "name": "inline: description removed",
+      "base": "small",
+      "compatible": true,
+      "edits": [
+        {
+          "op": "remove",
+          "at": "/definitions/Request/description"
+        }
+      ]
+    },
+    {
+      "name": "inline: property description text changed",
+      "base": "small",
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/properties/store/description",
+          "value": "elsewhere"
+        }
+      ]
+    },
+    {
+      "name": "inline: en and de message changed",
+      "base": "small",
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Messages/const/en/a",
+          "value": "other"
+        },
+        {
+          "op": "set",
+          "at": "/definitions/Messages/const/de/a",
+          "value": "andere"
+        }
+      ]
+    },
+    {
+      "name": "inline: new en and de message",
+      "base": "small",
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Messages/const/en/b",
+          "value": "more"
+        },
+        {
+          "op": "set",
+          "at": "/definitions/Messages/const/de/b",
+          "value": "mehr"
+        }
+      ]
+    },
+    {
+      "name": "inline: new optional field",
+      "base": "small",
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/properties/offload",
+          "value": {
+            "type": "string",
+            "description": "new"
+          }
+        }
+      ]
+    },
+    {
+      "name": "inline: new optional field with its own required list",
+      "base": "small",
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/properties/lane",
+          "value": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "inline: new required field",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/properties/kind",
+          "value": {
+            "type": "string"
+          }
+        },
+        {
+          "op": "push",
+          "at": "/definitions/Request/required",
+          "value": "kind"
+        }
+      ]
+    },
+    {
+      "name": "inline: optional field becomes required",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "push",
+          "at": "/definitions/Request/required",
+          "value": "hold"
+        }
+      ]
+    },
+    {
+      "name": "inline: required field becomes optional",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "remove",
+          "at": "/definitions/Request/required/0"
+        }
+      ]
+    },
+    {
+      "name": "inline: enum value added",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "push",
+          "at": "/definitions/Request/properties/store/enum",
+          "value": "remote"
+        }
+      ]
+    },
+    {
+      "name": "inline: enum value removed",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "remove",
+          "at": "/definitions/Request/properties/store/enum/1"
+        }
+      ]
+    },
+    {
+      "name": "inline: required field removed",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "remove",
+          "at": "/definitions/Request/properties/store"
+        },
+        {
+          "op": "remove",
+          "at": "/definitions/Request/required/0"
+        }
+      ]
+    },
+    {
+      "name": "inline: optional field removed",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "remove",
+          "at": "/definitions/Request/properties/hold"
+        }
+      ]
+    },
+    {
+      "name": "inline: a property named description is a field, not text",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "remove",
+          "at": "/definitions/Request/properties/description"
+        }
+      ]
+    },
+    {
+      "name": "inline: type of a known field changed",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/properties/description/type",
+          "value": "integer"
+        }
+      ]
+    },
+    {
+      "name": "inline: const of a known field changed",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/properties/hold/const",
+          "value": false
+        }
+      ]
+    },
+    {
+      "name": "inline: additionalProperties changed",
+      "base": "small",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/additionalProperties",
+          "value": true
+        }
+      ]
+    },
+    {
+      "name": "cargo: nothing changed",
+      "base": "cargo",
+      "compatible": true,
+      "edits": []
+    },
+    {
+      "name": "cargo: message text changed",
+      "base": "cargo",
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Messages/const/en/holdNeedsInput",
+          "value": "reworded"
+        },
+        {
+          "op": "set",
+          "at": "/definitions/ArgumentDiagnostics/const/missingDelimiter/de",
+          "value": "umformuliert"
+        }
+      ]
+    },
+    {
+      "name": "cargo: new optional request field",
+      "base": "cargo",
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/properties/priority",
+          "value": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cargo: new required request field",
+      "base": "cargo",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Request/properties/priority",
+          "value": {
+            "type": "string"
+          }
+        },
+        {
+          "op": "push",
+          "at": "/definitions/Request/required",
+          "value": "priority"
+        }
+      ]
+    },
+    {
+      "name": "cargo: request kind enum extended",
+      "base": "cargo",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "push",
+          "at": "/definitions/Request/properties/kind/enum",
+          "value": "install"
+        }
+      ]
+    },
+    {
+      "name": "cargo: request field removed",
+      "base": "cargo",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "remove",
+          "at": "/definitions/Request/properties/hold"
+        }
+      ]
+    },
+    {
+      "name": "cargo: new Cargo subcommand in the grammar",
+      "base": "cargo",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "push",
+          "at": "/definitions/Configuration/const/subcommands/compile",
+          "value": "install"
+        }
+      ]
+    },
+    {
+      "name": "cargo: renamed option in the grammar",
+      "base": "cargo",
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/definitions/Configuration/const/options/store",
+          "value": "--stores"
+        }
+      ]
+    }
+  ],
+  "declarations": [
+    {
+      "name": "declaration: nothing changed",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": true,
+      "edits": []
+    },
+    {
+      "name": "declaration: an unpinned part changed",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/$defs/Free/anything",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "name": "declaration: description text of a pinned definition changed",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/$defs/Protocol/description",
+          "value": "other words"
+        },
+        {
+          "op": "set",
+          "at": "/$defs/Consumer/description",
+          "value": "other"
+        }
+      ]
+    },
+    {
+      "name": "declaration: property description changed",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/$defs/Consumer/properties/id/description",
+          "value": "elsewhere"
+        }
+      ]
+    },
+    {
+      "name": "declaration: new optional property",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": true,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/$defs/Consumer/properties/note",
+          "value": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "declaration: pinned const changed",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/$defs/Protocol/const/directory",
+          "value": "modules"
+        }
+      ]
+    },
+    {
+      "name": "declaration: new required property",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/$defs/Consumer/properties/kind",
+          "value": {
+            "type": "string"
+          }
+        },
+        {
+          "op": "push",
+          "at": "/$defs/Consumer/required",
+          "value": "kind"
+        }
+      ]
+    },
+    {
+      "name": "declaration: pinned type changed",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/$defs/Consumer/properties/id/type",
+          "value": "integer"
+        }
+      ]
+    },
+    {
+      "name": "declaration: pinned definition removed",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": false,
+      "edits": [
+        {
+          "op": "remove",
+          "at": "/$defs/Consumer"
+        }
+      ]
+    },
+    {
+      "name": "declaration: schema dialect changed",
+      "base": "declaration",
+      "paths": [
+        [
+          "$schema"
+        ],
+        [
+          "$defs",
+          "Protocol"
+        ],
+        [
+          "$defs",
+          "Consumer"
+        ]
+      ],
+      "compatible": false,
+      "edits": [
+        {
+          "op": "set",
+          "at": "/$schema",
+          "value": "https://json-schema.org/draft-07/schema#"
+        }
+      ]
+    }
+  ]
+}

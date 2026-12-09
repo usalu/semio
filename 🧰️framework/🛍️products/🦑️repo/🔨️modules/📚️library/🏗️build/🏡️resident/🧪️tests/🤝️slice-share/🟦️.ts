@@ -1,7 +1,7 @@
 /** 🤝️ Contract: loads of one slice are one load. A client that asks for the slice of a running or queued load joins it, sees its counters and gets its answer without a second computation; a client that leaves leaves alone until the last one is gone; a load of another slice of the same checkout runs alongside it, bound only by the worker maximum; a stopped load leaves no process and no slot. Real processes: a worker with a detached grandchild.
  * @see ../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs */
 import {afterAll,expect,test} from "bun:test";
-import {mkdtempSync,readFileSync,existsSync,rmSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,existsSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createSlicePoolV1,shareKeyV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
@@ -13,6 +13,7 @@ const WORKER=new URL("./👷️worker.mjs",import.meta.url);
 const alive=(pid:number)=>{try{process.kill(pid,0);return true;}catch{return false;}};
 const counted=(file:string)=>existsSync(file)?readFileSync(file,"utf8").split("\n").filter(Boolean):[];
 const setup=(name:string)=>{
+ mkdirSync(join(base,name),{recursive:true});
  const counter=join(base,name+".count"),pool=createSlicePoolV1({workerUrl:WORKER,maximum:2,graceMilliseconds:300,heartbeatMilliseconds:50});
  const request=(who:string,extra:Record<string,unknown>={})=>({root:join(base,name),name:who,counter,total:12,stepMilliseconds:100,pidFile:join(base,name+"-"+who+".pid"),...extra});
  return{counter,pool,request};

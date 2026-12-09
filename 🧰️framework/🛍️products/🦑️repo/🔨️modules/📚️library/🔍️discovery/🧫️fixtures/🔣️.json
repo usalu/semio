@@ -1,0 +1,7264 @@
+{
+ "sorted": [
+  "",
+  "A",
+  "B",
+  "Beta",
+  "a",
+  "a b",
+  "a-b",
+  "a.b",
+  "a0",
+  "a10",
+  "a2",
+  "a_b",
+  "ab",
+  "ab️",
+  "alpha",
+  "a️b",
+  "b",
+  "e",
+  "é",
+  "z",
+  "}",
+  "~",
+  "é",
+  "é",
+  "✏",
+  "✏️",
+  "✏️s",
+  "",
+  "～",
+  "�",
+  "📚️library",
+  "🔌️plugins",
+  "😀",
+  "🦑️repo",
+  "🧬semio",
+  "🧬️semio",
+  "🧰",
+  "􏿿"
+ ],
+ "pairs": [
+  {
+   "left": "",
+   "right": "",
+   "order": 0
+  },
+  {
+   "left": "",
+   "right": "a",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "A",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "B",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "Beta",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "a-b",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "a.b",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "a b",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "a0",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "a10",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "a",
+   "right": "a",
+   "order": 0
+  },
+  {
+   "left": "a",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "a",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "a",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "a",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "a-b",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "a.b",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "a b",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "a0",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "a10",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "a",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "A",
+   "right": "a",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "A",
+   "order": 0
+  },
+  {
+   "left": "A",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "B",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "Beta",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "a-b",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "a.b",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "a b",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "a0",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "a10",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "A",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "b",
+   "order": 0
+  },
+  {
+   "left": "b",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "b",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "b",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "B",
+   "right": "a",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "B",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "B",
+   "order": 0
+  },
+  {
+   "left": "B",
+   "right": "Beta",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "a-b",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "a.b",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "a b",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "a0",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "a10",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "B",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "Beta",
+   "right": "a",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "Beta",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "Beta",
+   "right": "Beta",
+   "order": 0
+  },
+  {
+   "left": "Beta",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "a-b",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "a.b",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "a b",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "a0",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "a10",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "Beta",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "alpha",
+   "order": 0
+  },
+  {
+   "left": "alpha",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "alpha",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "alpha",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "a-b",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "a-b",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "a-b",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "a-b",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "a-b",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "a-b",
+   "order": 0
+  },
+  {
+   "left": "a-b",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "a.b",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "a-b",
+   "right": "a0",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "a10",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "a-b",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "a_b",
+   "order": 0
+  },
+  {
+   "left": "a_b",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "a_b",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "a_b",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "a.b",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "a.b",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "a.b",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "a.b",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "a.b",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "a.b",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "a.b",
+   "order": 0
+  },
+  {
+   "left": "a.b",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "a.b",
+   "right": "a0",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "a10",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "a.b",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "a b",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "a b",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "a b",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "a b",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "a b",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "a-b",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "a.b",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "a b",
+   "order": 0
+  },
+  {
+   "left": "a b",
+   "right": "a0",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "a10",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "a b",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "a0",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "a0",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "a0",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "a0",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "a0",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "a0",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "a0",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "a0",
+   "right": "a0",
+   "order": 0
+  },
+  {
+   "left": "a0",
+   "right": "a10",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "a0",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "a10",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "a10",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "a10",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "a10",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "a10",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "a10",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "a10",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "a10",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "a10",
+   "right": "a10",
+   "order": 0
+  },
+  {
+   "left": "a10",
+   "right": "a2",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "a10",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "a_b",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "a2",
+   "right": "a2",
+   "order": 0
+  },
+  {
+   "left": "a2",
+   "right": "ab",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "a2",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "ab",
+   "right": "ab",
+   "order": 0
+  },
+  {
+   "left": "ab",
+   "right": "ab️",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "ab",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "alpha",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "ab️",
+   "right": "ab️",
+   "order": 0
+  },
+  {
+   "left": "ab️",
+   "right": "a️b",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "ab️",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "b",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "a️b",
+   "right": "a️b",
+   "order": 0
+  },
+  {
+   "left": "a️b",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "e",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "a️b",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "z",
+   "order": 0
+  },
+  {
+   "left": "z",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "z",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "z",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "é",
+   "order": 0
+  },
+  {
+   "left": "é",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "é",
+   "order": 0
+  },
+  {
+   "left": "é",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "e",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "e",
+   "order": 0
+  },
+  {
+   "left": "e",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "e",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "é",
+   "order": 0
+  },
+  {
+   "left": "é",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "é",
+   "order": 0
+  },
+  {
+   "left": "é",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "z",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "é",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "é",
+   "order": 0
+  },
+  {
+   "left": "é",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "}",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "é",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "✏",
+   "order": 0
+  },
+  {
+   "left": "✏",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "✏",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "✏",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "✏️",
+   "order": 0
+  },
+  {
+   "left": "✏️",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "✏️",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "✏️",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "～",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "～",
+   "order": 0
+  },
+  {
+   "left": "～",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "～",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "～",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "～",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "～",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "～",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "～",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "～",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "～",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "～",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "😀",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "～",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "😀",
+   "order": 0
+  },
+  {
+   "left": "😀",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "😀",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "😀",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "😀",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "😀",
+   "right": "📚️library",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "🔌️plugins",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "😀",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "😀",
+   "right": "�",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "～",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "😀",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "🧰",
+   "order": 0
+  },
+  {
+   "left": "🧰",
+   "right": "🧬️semio",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "🧬semio",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "🦑️repo",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "📚️library",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "🔌️plugins",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "🧰",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🧰",
+   "right": "�",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "～",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "😀",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "🧬️semio",
+   "order": 0
+  },
+  {
+   "left": "🧬️semio",
+   "right": "🧬semio",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "🦑️repo",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "📚️library",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "🔌️plugins",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🧬️semio",
+   "right": "�",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "～",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "😀",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "🧬semio",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "🧬semio",
+   "right": "🧬semio",
+   "order": 0
+  },
+  {
+   "left": "🧬semio",
+   "right": "🦑️repo",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "📚️library",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "🔌️plugins",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "🧬semio",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🧬semio",
+   "right": "�",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "～",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "😀",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "🦑️repo",
+   "order": 0
+  },
+  {
+   "left": "🦑️repo",
+   "right": "📚️library",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "🔌️plugins",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🦑️repo",
+   "right": "�",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "～",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "📚️library",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "📚️library",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "📚️library",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "📚️library",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "📚️library",
+   "right": "📚️library",
+   "order": 0
+  },
+  {
+   "left": "📚️library",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "📚️library",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "📚️library",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "📚️library",
+   "right": "�",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "✏️s",
+   "order": 0
+  },
+  {
+   "left": "✏️s",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "✏️s",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "✏️s",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "～",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "📚️library",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "🔌️plugins",
+   "order": 0
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "🔌️plugins",
+   "right": "�",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "~",
+   "order": 0
+  },
+  {
+   "left": "~",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "~",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "~",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "é",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "}",
+   "right": "✏",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "✏️",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "✏️s",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "~",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "}",
+   "order": 0
+  },
+  {
+   "left": "}",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "",
+   "order": -1
+  },
+  {
+   "left": "}",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "􏿿",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "～",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "😀",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "🧰",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "🧬️semio",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "🧬semio",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "🦑️repo",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "📚️library",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "🔌️plugins",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "􏿿",
+   "order": 0
+  },
+  {
+   "left": "􏿿",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "􏿿",
+   "right": "�",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "～",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "",
+   "right": "",
+   "order": 0
+  },
+  {
+   "left": "",
+   "right": "�",
+   "order": -1
+  },
+  {
+   "left": "�",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "a",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "A",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "b",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "B",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "Beta",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "alpha",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "a-b",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "a_b",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "a.b",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "a b",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "a0",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "a10",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "a2",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "ab",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "ab️",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "a️b",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "z",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "e",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "é",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "✏",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "✏️",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "～",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "😀",
+   "order": -1
+  },
+  {
+   "left": "�",
+   "right": "🧰",
+   "order": -1
+  },
+  {
+   "left": "�",
+   "right": "🧬️semio",
+   "order": -1
+  },
+  {
+   "left": "�",
+   "right": "🧬semio",
+   "order": -1
+  },
+  {
+   "left": "�",
+   "right": "🦑️repo",
+   "order": -1
+  },
+  {
+   "left": "�",
+   "right": "📚️library",
+   "order": -1
+  },
+  {
+   "left": "�",
+   "right": "✏️s",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "🔌️plugins",
+   "order": -1
+  },
+  {
+   "left": "�",
+   "right": "~",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "}",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "􏿿",
+   "order": -1
+  },
+  {
+   "left": "�",
+   "right": "",
+   "order": 1
+  },
+  {
+   "left": "�",
+   "right": "�",
+   "order": 0
+  }
+ ]
+}

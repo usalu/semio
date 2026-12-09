@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import imageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
 import sparseSchema from"../🪶️sparse/🧬️schema/🔣️.json" with { type: "json" };
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
@@ -5,18 +6,18 @@ import{nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1}from"../🪶️s
 import{createNativeImageDarwinReclaimPortV1,nativeImageBoundedRunnerV1,type NativeImageReclaimHooksV1,type NativeImageReclaimPortV1}from"../♻️reclaim/🟦️.ts";
 import{invalidateNativeImageRosterV1}from"../📡️roster/🟦️.ts";
 const protocol=schema.definitions.Protocol.const,image=imageSchema.definitions.ImageProtocol.const,sparse=sparseSchema.definitions.Protocol.const;
-type CommandRunnerV1=(program:string,args:readonly string[])=>Promise<string>;
+type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
 /** 📈️ Names the closed protocol of growing an existing image. */
 export const NATIVE_IMAGE_GROW_V1=protocol;
 /** ⚖️ Decides what one grow does from three numbers: `already` when the image holds at least the target, `host-short` when the host volume cannot hold the whole larger envelope plus the initial extent (`hdiutil resize` refuses any size beyond the free host bytes although the backing stays sparse), else `grow`. Pure and language-agnostic. */
 export function nativeImageGrowAdmissionV1(facts:Readonly<{currentBytes:number;targetBytes:number;hostFreeBytes:number|undefined}>):"already"|"grow"|"host-short"{
- if(!Number.isSafeInteger(facts.currentBytes)||!Number.isSafeInteger(facts.targetBytes)||facts.targetBytes%image.unitBytes!==0||facts.targetBytes<image.minimumFilesystemBytes)throw Error("Unit-aligned Native image sizes required");
+ if(!Number.isSafeInteger(facts.currentBytes)||!Number.isSafeInteger(facts.targetBytes)||facts.targetBytes%image.unitBytes!==0||facts.targetBytes<image.minimumFilesystemBytes)throw refuseNativeBuildV1("invalid","storage.unit-aligned-native-image-sizes-required");
  if(facts.targetBytes<=facts.currentBytes)return"already";
  return facts.hostFreeBytes!==undefined&&facts.hostFreeBytes<nativeImageSparseAdmissionBytesV1(facts.targetBytes)-facts.currentBytes?"host-short":"grow";
 }
 /** 🧮️ Builds the closed `hdiutil resize` arguments that stretch the backing of an existing image to `filesystemBytes` without writing a byte. */
 export function nativeImageGrowArgumentsV1(filesystemBytes:number,backing:string):readonly string[]{
- if(!Number.isSafeInteger(filesystemBytes)||filesystemBytes%image.unitBytes!==0||filesystemBytes<image.minimumFilesystemBytes)throw Error("Unit-aligned Native image size required");
+ if(!Number.isSafeInteger(filesystemBytes)||filesystemBytes%image.unitBytes!==0||filesystemBytes<image.minimumFilesystemBytes)throw refuseNativeBuildV1("invalid","storage.unit-aligned-native-image-size-required");
  return Object.freeze([sparse.growVerb,sparse.growSizeFlag,String(filesystemBytes/image.unitBytes)+sparse.growUnit,backing]);
 }
 /** 🧾️ Computes the receipt fields a grown image has: the file holds the filesystem plus the trailer, the envelope is the filesystem plus one unit. Pure. */

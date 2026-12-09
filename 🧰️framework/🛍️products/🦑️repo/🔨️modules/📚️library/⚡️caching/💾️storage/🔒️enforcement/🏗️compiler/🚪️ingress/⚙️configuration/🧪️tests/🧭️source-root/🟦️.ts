@@ -13,6 +13,16 @@ test("the source root is the snapshot only for manifests inside it",()=>{
  expect(sourceRootOfV1(request("/snapshot-other/Cargo.toml","/snap"))).toBe("/live");
 });
 
+test("the source root is the overlay of a landing gate or stage for manifests inside it, including its root manifest, and never for any other manifest",()=>{
+ const environment={SEMIO_LAND_OVERLAY_ROOT:"/home/.l/3f08/st-agent-1"};
+ expect(sourceRootOfV1(request("/home/.l/3f08/st-agent-1/Cargo.toml"),environment)).toBe("/home/.l/3f08/st-agent-1");
+ expect(sourceRootOfV1(request("/home/.l/3f08/st-agent-1/✏️s/ws/Cargo.toml"),environment)).toBe("/home/.l/3f08/st-agent-1");
+ expect(sourceRootOfV1(request("/home/.l/3f08/st-agent-10/Cargo.toml"),environment)).toBe("/live");
+ expect(sourceRootOfV1(request("/live/Cargo.toml"),environment)).toBe("/live");
+ expect(sourceRootOfV1(request("/snap/a/Cargo.toml","/snap"),environment)).toBe("/snap");
+ expect(sourceRootOfV1(request("/home/.l/3f08/st-agent-1/Cargo.toml","/snap"),environment)).toBe("/home/.l/3f08/st-agent-1");
+});
+
 import {cargoConfigurationArgumentsV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts";
 import {repositoryCargoConfigurationPathV1,repositoryCargoManifestArgumentsV1} from "../../../../../../../../🏃️process/🦀️cargo/📥️dependencies/🟦️.ts";
 import {repositoryCargoStorageArgumentsV1} from "../../../📥️arguments/📋️policy/🟦️.ts";

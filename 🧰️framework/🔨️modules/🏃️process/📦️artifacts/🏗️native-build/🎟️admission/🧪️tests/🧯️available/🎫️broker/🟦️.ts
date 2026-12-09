@@ -8,6 +8,7 @@ import {join} from "node:path";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {brokerWouldWaitV1,recallProvenanceV1,replayCachedUnitV1} from "../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️broker/🟦️.ts";
+import {admissionWaitedMillisecondsV1} from "../../../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {ADMISSION_POLICY_V1,sourceKlocV1,startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type RecallRequestV1,type UnitObservationV1,type UnitRecordV1} from "../../../🟦️.ts";
 import requests from "../../🧫️fixtures/🔣️.json" with {type:"json"};
 import corpus from "./🔣️.json" with {type:"json"};
@@ -149,6 +150,22 @@ test("a warden at guard or danger holds every start, even if available memory is
  }finally{await broker.close();}
 });
 
+test("a unit held back by the warden counts as a declared admission wait, so it never spends the action's maximum duration",async()=>{
+ let level:"calm"|"guard"|"danger"="danger";const broker=await open({now:()=>1_000_000,available:()=>16*GiB,warden:()=>level,cancels:()=>[]},["semio_a"]);
+ try{
+  const client=await connect(broker.endpoint,unit("semio_a")),before=admissionWaitedMillisecondsV1();
+  expect(await client.verdict(1)).toBe(false);
+  await new Promise(accept=>setTimeout(accept,30));
+  expect(admissionWaitedMillisecondsV1()).toBeGreaterThan(before+10);
+  level="calm";resample(broker);
+  expect(await client.verdict(2)).toBe(true);
+  const settled=admissionWaitedMillisecondsV1();
+  await new Promise(accept=>setTimeout(accept,30));
+  expect(admissionWaitedMillisecondsV1()).toBe(settled);
+  client.close();
+ }finally{await broker.close();}
+});
+
 test("an idle broker holds low memory past its wait bound during active swap and resumes when it subsides",async()=>{
  let clock=1_000_000;const lines:string[]=[],broker=await open({now:()=>clock,available:()=>GiB,warden:()=>"calm",cancels:()=>[],log:line=>lines.push(line)},["semio_a"]);
  try{
@@ -262,10 +279,10 @@ test("a held-back unit is announced once in English and German with its numbers,
 
 const grantOpen=(ports:Partial<Parameters<typeof startAdmissionBrokerV1>[0]>,peaksMiB:Readonly<Record<string,number>>)=>{
  const rows=Object.entries(peaksMiB).map(([crate,peak])=>[unitKeyV1(unit(crate),pass.profile),[{v:1,key:unitKeyV1(unit(crate),pass.profile),peakRssBytes:peak*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]] as const);
- return startAdmissionBrokerV1({physicalBytes:15*GiB,totalBytes:16*GiB,history:new Map<string,readonly UnitObservationV1[]>(rows),parentMemoryAllowanceBytes:2300*MiB,available:()=>0,warden:()=>"danger",cancels:()=>[],waits:{publishMilliseconds:20,progressMilliseconds:600000},...ports}).then(broker=>{broker.registerPass(pass);return broker;});
+ return startAdmissionBrokerV1({physicalBytes:15*GiB,totalBytes:16*GiB,history:new Map<string,readonly UnitObservationV1[]>(rows),parentMemoryAllowanceBytes:2300*MiB,available:()=>0,warden:()=>"calm",cancels:()=>[],waits:{publishMilliseconds:20,progressMilliseconds:600000},...ports}).then(broker=>{broker.registerPass(pass);return broker;});
 };
 
-test("a unit that fits its grant starts at once when nothing runs, whatever the host spare and the warden level are, and the budget is the grant less what the driver holds",async()=>{
+test("a unit that fits its grant starts at once when nothing runs and the warden is calm, whatever the host spare is, and the budget is the grant less what the driver holds",async()=>{
  const broker=await grantOpen({},{memchr:200});
  try{
   broker.observe({nonRustcBytes:1772*MiB,swapOutBytesPerSecond:null});
@@ -273,6 +290,18 @@ test("a unit that fits its grant starts at once when nothing runs, whatever the 
   const client=await connect(broker.endpoint,unit("memchr"));
   expect(await client.verdict(1)).toBe(true);
   expect(broker.stats()).toMatchObject({running:1,waiting:0});
+  client.close();
+ }finally{await broker.close();}
+});
+
+test("a warden at danger sheds even a unit that fits its grant, and it starts once the warden is calm",async()=>{
+ let level:"calm"|"guard"|"danger"="danger";
+ const broker=await grantOpen({warden:()=>level},{memchr:200});
+ try{
+  const client=await connect(broker.endpoint,unit("memchr"));
+  expect(await client.verdict(1)).toBe(false);
+  level="calm";resample(broker);
+  expect(await client.verdict(2)).toBe(true);
   client.close();
  }finally{await broker.close();}
 });

@@ -31,6 +31,53 @@ def removed(case):
     return sorted(gone)
 
 
+FAILURE = json.load(open(os.path.join(HERE, "..", "🧬️schema", "🔣️.json"), encoding="utf8"))["definitions"]["Failure"]["const"]
+
+
+def hits(line, rule):
+    """One declared matcher against one line: optional prefix, ordered fragments, forbidden fragments."""
+    if "starts" in rule and not line.startswith(rule["starts"]):
+        return False
+    position = 0
+    for fragment in rule.get("contains", []):
+        found = line.find(fragment, position)
+        if found == -1:
+            return False
+        position = found + len(fragment)
+    return not any(fragment in line for fragment in rule.get("excludes", []))
+
+
+def take(line, rule):
+    start = line.find(rule["after"])
+    if start == -1:
+        return None
+    rest = line[start + len(rule["after"]):]
+    if "until" in rule and rule["until"] in rest:
+        rest = rest.split(rule["until"], 1)[0]
+    rest = rest.strip()
+    return rest or None
+
+
+def first_failure(lines):
+    for number, line in enumerate(lines):
+        rule = next((r for r in FAILURE["patterns"] if hits(line, r)), None)
+        if rule is None:
+            continue
+        message = line.strip() + (" " + lines[number + 1].strip() if rule.get("followLine") and number + 1 < len(lines) else "")
+        found = {"kind": rule["kind"], "line": message[:FAILURE["lineCharacters"]]}
+        for task in FAILURE["tasks"]:
+            if rule["kind"] not in task["kinds"]:
+                continue
+            scope = task["scope"]
+            order = [number] if scope == "same" else range(number, len(lines)) if scope == "after" else range(number, -1, -1)
+            name = next((n for n in (take(lines[i], task) for i in order if hits(lines[i], task)) if n), None)
+            if name:
+                found["task"] = name
+                break
+        return found
+    return None
+
+
 def route(case, maximum):
     root, state = Path(case["root"]), case["state"]
     default = root.joinpath(*POLICY["directory"])
@@ -82,7 +129,31 @@ def main():
         if outcome != case["outcome"]:
             mismatches += 1
             print("MISMATCH", case["name"], outcome)
-    print("%d ids, %d selections, %d mismatches" % (len(FIXTURE["ids"]), len(FIXTURE["selections"]), mismatches))
+    if POLICY["ownerToleranceMilliseconds"] != tolerance:
+        mismatches += 1
+        print("MISMATCH owner tolerance")
+    for case in FIXTURE["abandons"]:
+        record, birth = case["record"], case["birth"]
+        deadline = record["startedAtMs"] + tolerance
+        if record["state"] != "running":
+            reason = None
+        elif case["bootAtMs"] > deadline:
+            reason = "boot-changed"
+        elif birth == "gone":
+            reason = "owner-gone"
+        elif isinstance(birth, int) and birth > deadline:
+            reason = "pid-reused"
+        else:
+            reason = None
+        if reason != case["reason"]:
+            mismatches += 1
+            print("MISMATCH abandon", case["name"], reason)
+    for case in FIXTURE["failures"]:
+        got = first_failure(case["lines"])
+        if got != case["expected"]:
+            mismatches += 1
+            print("MISMATCH failure", case["name"], got)
+    print("%d ids, %d selections, %d abandons, %d failures, %d mismatches" % (len(FIXTURE["ids"]), len(FIXTURE["selections"]), len(FIXTURE["abandons"]), len(FIXTURE["failures"]), mismatches))
     return 1 if mismatches else 0
 
 

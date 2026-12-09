@@ -28,9 +28,6 @@
     "month": 1
   },
   "strictMode": false,
-  "index": {
-    "entries": []
-  },
   "geometry": {
     "geom-valve-50": {
       "id": "geom-valve-50",

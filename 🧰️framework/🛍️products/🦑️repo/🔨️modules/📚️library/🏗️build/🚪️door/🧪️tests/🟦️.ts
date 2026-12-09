@@ -4,7 +4,7 @@ import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
-import prefixCases from "../../../../⌨️cli/🧫️fixtures/🚪️entrypoint/repo-prefix.json" with {type:"json"};
+import prefixCases from "../../../../⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/repo-prefix.json" with {type:"json"};
 import {publicRepoCommandV1} from "../../📥️caller/🚪️command/🟦️.ts";
 import Ajv from "ajv";
 import yargsParser from "yargs-parser";
@@ -97,18 +97,17 @@ test("a refusal renders in every catalogue language exactly as the fixture state
 test("the front door acts on its plan: help is rendered, refusals go to the error stream with the policy exit code, light commands get their declared call, the rest asks for the full implementation",async()=>{
  const log:{write:string[];error:string[];exit:number[];load:string[];call:unknown[]}={write:[],error:[],exit:[],load:[],call:[]},environment={SEMIO_LANGUAGE:"de"} as NodeJS.ProcessEnv;
  const ports=(modules:Record<string,Record<string,unknown>>)=>({write:(line:string)=>log.write.push(line),error:(line:string)=>log.error.push(line),exit:(code:number)=>log.exit.push(code),load:async(operation:string)=>{log.load.push(operation);return modules[operation]!;}});
- const modules={leases:{runLeasesCliV1:async(...call:unknown[])=>{log.call.push(["leases",...call.slice(0,3)]);return 3;}},doctor:{runDoctorCliV1:async(...call:unknown[])=>{log.call.push(["doctor",...call.slice(0,3)]);return 4;}},capacity:{runCapacityCommandV1:async(...call:unknown[])=>{log.call.push(["capacity",call[0],(call[1] as {environment:{SEMIO_LANGUAGE:string}}).environment.SEMIO_LANGUAGE]);return 5;}}};
+ const modules={leases:{runLeasesCliV1:async(...call:unknown[])=>{log.call.push(["leases",...call.slice(0,3)]);return 3;}},capacity:{runCapacityCommandV1:async(...call:unknown[])=>{log.call.push(["capacity",call[0],(call[1] as {environment:{SEMIO_LANGUAGE:string}}).environment.SEMIO_LANGUAGE]);return 5;}}};
  expect(await runBuildDoorV1("/w",["repo","run","--help"],environment,ports(modules))).toBe("handled");
  expect(log.write).toEqual([buildHelpForArgumentsV1(["run","--help"],environment)]);
  expect(await runBuildDoorV1("/w",["repo","tools","status"],environment,ports(modules))).toBe("handled");
  expect(log.error).toEqual([rules.texts.unknownSubcommand.de!.replace("{subcommand}","status").replaceAll("{command}","tools").replace("{known}",subcommandsOf("tools"))]);
  expect(log.exit).toEqual([rules.refusedExitCode]);
  expect(await runBuildDoorV1("/w",["repo","leases","status","--json"],environment,ports(modules))).toBe("handled");
- expect(await runBuildDoorV1("/w",["repo","doctor","--json"],environment,ports(modules))).toBe("handled");
  expect(await runBuildDoorV1("/w",["repo","capacity","status"],environment,ports(modules))).toBe("handled");
- expect(log.load).toEqual(["leases","doctor","capacity"]);
- expect(log.call).toEqual([["leases","/w",["status","--json"],{...environment,SEMIO_LANGUAGE:"de"}],["doctor","/w",["--json"],{...environment,SEMIO_LANGUAGE:"de"}],["capacity",["status"],"de"]]);
- expect(log.exit).toEqual([rules.refusedExitCode,3,4,5]);
+ expect(log.load).toEqual(["leases","capacity"]);
+ expect(log.call).toEqual([["leases","/w",["status","--json"],{...environment,SEMIO_LANGUAGE:"de"}],["capacity",["status"],"de"]]);
+ expect(log.exit).toEqual([rules.refusedExitCode,3,5]);
  const loaded=log.load.length,dashboard:unknown[]=[];
  expect(await runBuildDoorV1("/w",["repo","run","@semio-tech/repo-dashboard-rs:run","--output=stream","--"],environment,{...ports(modules),dashboard:async(root,args,localized)=>{dashboard.push([root,args,localized.SEMIO_LANGUAGE]);return 0;}})).toBe("handled");
  expect(dashboard).toEqual([["/w",["run","@semio-tech/repo-dashboard-rs:run","--output=stream","--"],"de"]]);
@@ -117,7 +116,7 @@ test("the front door acts on its plan: help is rendered, refusals go to the erro
  expect(await runBuildDoorV1("/w",["repo","run","a:b"],environment,ports(modules))).toBe("full");
  expect(await runBuildDoorV1("/w",["build","x"],environment,ports(modules))).toBe("full");
  expect(log.load.length).toBe(before);
- expect(await runBuildDoorV1("/w",["repo","--lang=fr","leases","status"],{},ports(modules))).toBe("handled");
+ expect(await runBuildDoorV1("/w",["repo","--language=fr","leases","status"],{},ports(modules))).toBe("handled");
  expect(log.error.at(-1)).not.toBe("");
  expect(log.exit.at(-1)).toBe(rules.refusedExitCode);
 });
@@ -163,7 +162,7 @@ test("the real front door prints the same help as the build script, refuses befo
  const bare=run(entry,["repo"],"en");
  expect(bare.status).toBe(0);
  expect(bare.stdout).toBe(`${buildHelpForArgumentsV1([],{SEMIO_LANGUAGE:"en"})}\n`);
- const german=run(entry,["repo","run","--help","--lang=de"],"en");
+ const german=run(entry,["repo","run","--help","--language=de"],"en");
  expect(german.stdout).toContain("Verwendung");
  const refused=run(entry,["repo","tools","status"],"de");
  expect(refused.status).toBe(rules.refusedExitCode);
@@ -196,7 +195,7 @@ test("a command whose synopsis opens with a required positional is refused by th
   const placeholders = (text: string) => [...text.matchAll(/\{([A-Za-z]+)\}/gu)].map(match => match[1]).sort().join(",");
   expect(placeholders(texts.missingArgument!.en!)).toBe(placeholders(texts.missingArgument!.de!));
   expect(renderBuildDoorRefusalV1({ kind: "refused", id: "missingArgument", values: { command: "run", usage: "<project:target[:configuration]>" } }, "de")).toBe('"repo run" braucht <project:target[:configuration]>. "repo run --help" zeigt die Hilfe.');
-  const first = run(entry, ["run"], "de"), second = run(entry, ["--lang=en", "run", "--dry-run"], "en");
+  const first = run(entry, ["run"], "de"), second = run(entry, ["--language=en", "run", "--dry-run"], "en");
   expect([first.status, second.status]).toEqual([2, 2]);
   expect(first.stderr).toContain("braucht <project:target[:configuration]>");
   expect(second.stderr).toContain('needs <project:target[:configuration]>');

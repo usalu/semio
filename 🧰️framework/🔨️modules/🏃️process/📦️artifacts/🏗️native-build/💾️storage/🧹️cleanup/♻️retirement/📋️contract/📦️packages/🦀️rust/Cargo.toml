@@ -1,0 +1,21 @@
+[package]
+name = "semio-framework-native-storage-retirement-contract"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The retirement contract of native images: exact retirement journal derivation for disposable and successful-child images and the sequencing of a disposable image run."
+workspace = "../../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-retirement-contract"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+semio-framework-native-storage-journal = { path = "../../../../../📜️journal/📦️packages/🦀️rust" }

@@ -4,5 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./🟦️.ts"
+  },
+  "dependencies": {
+    "@semio-tech/s-spatial-kernel-semio-session": "workspace:*"
   }
 }

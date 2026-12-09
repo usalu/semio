@@ -1,0 +1,178 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🦀️.rs
+index 4f46760847d..d3b52b9b445 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🦀️.rs
+@@ -3,6 +3,7 @@
+ //! @see ../🧩️shard/🟦️.ts
+ 
+ use semio_framework_io_ordered_json::Json;
++use semio_framework_native_image_attach::{attach as attach_image, attempt_of};
+ use semio_framework_native_image_grow::{at, Control, ImageLease, Leased, Row};
+ use std::{collections::BTreeMap, fs, io::Write, path::{Path, PathBuf}, sync::LazyLock, time::Duration};
+ 
+@@ -96,7 +97,16 @@ pub fn append_grown(directory: &Path, id: &str, capacity_bytes: i64, at_ms: u64)
+ fn cap_bytes(platform: &str, rule: &Json) -> i64 {
+     let key = match platform { "darwin" => "darwin", "linux" => "linux", "win32" | "windows" => "windows", _ => return 0 };
+     let declared = int(at(&SHARD, &["maximumImageBytes", key]));
+-    rule.get("maximumImageBytes").and_then(Json::as_f64).map_or(declared, |limit| declared.min(limit as i64))
++    let own = rule.get("maximumImageBytes").and_then(Json::as_f64).map_or(declared, |limit| declared.min(limit as i64));
++    volume_bytes(rule).map_or(own, |total| own.min(volume_scaled(&["volume", "imageMaximum"], total)))
++}
++
++fn volume_bytes(rule: &Json) -> Option<i64> { rule.get("volumeBytes").and_then(Json::as_f64).map(|value| value as i64) }
++
++fn volume_scaled(path: &[&str], total: i64) -> i64 {
++    let node = at(&SHARD, path);
++    let (high, low) = (int(at(node, &["maximumBytes"])), int(at(node, &["minimumBytes"])));
++    if total <= 0 { high } else { high.min(low.max(total * int(at(node, &["basisPoints"])) / 10000)) }
+ }
+ 
+ fn want_bytes(rule: &Json, need: i64) -> i64 {
+@@ -130,7 +140,7 @@ pub fn plan(platform: &str, rule: &Json, facts: &Facts) -> Plan {
+     let wanted = cap.min(want_bytes(rule, peak));
+     if wanted <= facts.capacity_bytes { return no("none", "enough", facts.capacity_bytes); }
+     let keep = growth("hostKeepMaximumBytes").min(growth("hostKeepBytes").max(facts.host_keep_bytes.unwrap_or(0)));
+-    let share = facts.host_free_bytes * rule.get("hostFreeReservePercent").map_or(0, int) / 100;
++    let share = (facts.host_free_bytes - volume_bytes(rule).map_or(0, |total| volume_scaled(&["volume", "hostFloor"], total))).max(0);
+     let left = facts.host_free_bytes - keep - growth("initialBytes");
+     let allowed = align_down(0.max(share.min(left)));
+     let budget = facts.budget_room_bytes.map_or(i64::MAX / 4, |room| align_down(room.max(0)));
+@@ -271,9 +281,8 @@ impl Darwin<'_> {
+         if !mounted(&home.mount_point) { return Err(format!("Mounted home image required before a shard is mounted: {}", home.mount_point.display())); }
+         fs::create_dir_all(&layout.mount_point).map_err(|error| error.to_string())?;
+         if mounted(&layout.mount_point) { return Ok(()); }
+-        let lifecycle = at(&SHARD, &["lifecycle", "darwin"]);
+-        let arguments = fill(at(lifecycle, &["attachArguments"]), &[("mountPoint", layout.mount_point.to_string_lossy().into_owned()), ("image", layout.image.to_string_lossy().into_owned())]);
+-        call(self.run, at(lifecycle, &["attachProgram"]).as_str().unwrap_or(""), &arguments)?;
++        let run = |program: &str, args: &[String], _: Duration| attempt_of(call(self.run, program, args));
++        attach_image(&run, &layout.mount_point.to_string_lossy(), &layout.image.to_string_lossy(), Duration::from_secs(120))?;
+         if mounted(&layout.mount_point) { Ok(()) } else { Err(format!("Shard {} is not mounted at {}", layout.id, layout.mount_point.display())) }
+     }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
+index 036b1e7aa4c..6b91dde7235 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
+@@ -41,6 +41,21 @@ pub fn cap_bytes(platform: &str, maximum_image_bytes: Option<i64>) -> i64 {
+     platform_key(platform).map_or(0, |key| number(&protocol()["maximumImageBytes"], key).min(maximum_image_bytes.unwrap_or(UNBOUNDED)))
+ }
+ 
++/// 📏️ The bytes of a volume-scaled rule on a volume: its share in basis points within its minimum and maximum, the maximum when the volume is unknown.
++pub fn volume_scaled_bytes(node: &Value, total_bytes: Option<i64>) -> i64 {
++    let (high, low) = (number(node, "maximumBytes"), number(node, "minimumBytes"));
++    total_bytes.filter(|total| *total > 0).map_or(high, |total| high.min(low.max(total * number(node, "basisPoints") / 10000)))
++}
++
++/// 🧱️ The free bytes the host keeps beside the images: the declared share of the volume, none while the volume is unknown.
++pub fn host_floor_bytes(rule: &Rule) -> i64 { rule.volume_bytes.map_or(0, |total| volume_scaled_bytes(&protocol()["volume"]["hostFloor"], Some(total))) }
++
++/// 🧭️ The most bytes one image of a rule may have: the platform maximum, the rule's own maximum and the share of its volume.
++pub fn rule_cap_bytes(platform: &str, rule: &Rule) -> i64 {
++    let scaled = rule.volume_bytes.map_or(UNBOUNDED, |total| volume_scaled_bytes(&protocol()["volume"]["imageMaximum"], Some(total)));
++    cap_bytes(platform, rule.maximum_image_bytes).min(scaled)
++}
++
+ /// 🧭️ Whether the platform can create, mount and retire shards.
+ pub fn supported(platform: &str) -> bool { platform_key(platform).is_some_and(|key| protocol()["lifecycle"][key]["kind"] != "unsupported") }
+ 
+@@ -145,7 +160,8 @@ pub struct Rule {
+     #[serde(default)]
+     pub maximum_image_bytes: Option<i64>,
+     pub headroom_percent: i64,
+-    pub host_free_reserve_percent: i64,
++    #[serde(default)]
++    pub volume_bytes: Option<i64>,
+     pub roots: Vec<Root>,
+ }
+ 
+@@ -161,7 +177,7 @@ pub fn require_rule(value: &Value) -> Result<Rule, String> {
+     let rule: Rule = serde_json::from_value(value.clone()).map_err(|_| closed())?;
+     let (shape, root) = (&SCHEMA["definitions"]["Rule"], &SCHEMA["definitions"]["Root"]);
+     let ranged = bounded(&shape["properties"]["headroomPercent"], rule.headroom_percent)
+-        && bounded(&shape["properties"]["hostFreeReservePercent"], rule.host_free_reserve_percent)
++        && rule.volume_bytes.is_none_or(|bytes| bounded(&shape["properties"]["volumeBytes"], bytes))
+         && rule.maximum_image_bytes.is_none_or(|bytes| bounded(&shape["properties"]["maximumImageBytes"], bytes))
+         && (shape["properties"]["roots"]["minItems"].as_u64().unwrap_or(0)..=shape["properties"]["roots"]["maxItems"].as_u64().unwrap_or(u64::MAX)).contains(&(rule.roots.len() as u64))
+         && rule.roots.iter().all(|row| bounded(&root["properties"]["needBytes"], row.need_bytes) && utf16_len(&row.prefix) <= 100 && prefix_valid(&row.prefix) && (1..=100).contains(&utf16_len(&row.pattern)));
+@@ -212,16 +228,16 @@ pub fn want_bytes(headroom_percent: i64, need_bytes: i64) -> i64 {
+ 
+ /// 📐️ The capacity a shard is born with when its working set is known, never above the cap.
+ pub fn sized_bytes(platform: &str, rule: &Rule, need_bytes: i64, measured_bytes: Option<i64>) -> i64 {
+-    align_down(cap_bytes(platform, rule.maximum_image_bytes), align()).min(want_bytes(rule.headroom_percent, need_bytes.max(measured_bytes.unwrap_or(0))))
++    align_down(rule_cap_bytes(platform, rule), align()).min(want_bytes(rule.headroom_percent, need_bytes.max(measured_bytes.unwrap_or(0))))
+ }
+ 
+ /// 📈️ The capacity an image grows to, or `None` when it stays.
+ pub fn grow_target(platform: &str, rule: &Rule, capacity_bytes: i64, used_bytes: i64, measured_bytes: Option<i64>, host_free_bytes: i64, budget_room_bytes: Option<i64>) -> Option<i64> {
+     let peak = used_bytes.max(measured_bytes.unwrap_or(0));
+     if peak * 100 < capacity_bytes * number(protocol(), "growAtPercent") { return None; }
+-    let room = align_down(host_free_bytes * rule.host_free_reserve_percent / 100, align());
++    let room = align_down((host_free_bytes - host_floor_bytes(rule)).max(0), align());
+     let budget = budget_room_bytes.map_or(UNBOUNDED, |left| capacity_bytes + align_down(left.max(0), align()));
+-    let target = align_down(cap_bytes(platform, rule.maximum_image_bytes), align()).min(want_bytes(rule.headroom_percent, peak)).min(room).min(budget);
++    let target = align_down(rule_cap_bytes(platform, rule), align()).min(want_bytes(rule.headroom_percent, peak)).min(room).min(budget);
+     (target > capacity_bytes).then_some(target)
+ }
+ 
+@@ -237,10 +253,10 @@ pub type Refusal = &'static str;
+ 
+ /// 📏️ The capacity a shard is born with, or the reason it cannot be born.
+ pub fn capacity(platform: &str, rule: &Rule, need_bytes: i64, host_free_bytes: i64, budget_room_bytes: Option<i64>, host_room_bytes: Option<i64>) -> Result<i64, Refusal> {
+-    let cap = align_down(cap_bytes(platform, rule.maximum_image_bytes), align());
++    let cap = align_down(rule_cap_bytes(platform, rule), align());
+     let want = want_bytes(rule.headroom_percent, need_bytes);
+     if want > cap { return Err("cap"); }
+-    let room = align_down(host_free_bytes * rule.host_free_reserve_percent / 100, align());
++    let room = align_down((host_free_bytes - host_floor_bytes(rule)).max(0), align());
+     if room < want { return Err("host-free"); }
+     let budget = budget_room_bytes.map_or(UNBOUNDED, |left| align_down(left.max(0), align()));
+     if budget < want { return Err("budget"); }
+@@ -370,7 +386,7 @@ pub fn born_event(input: &Birth) -> Result<Event, String> {
+     if declared.is_none() { return Err(format!("Shard key of a declared root required: {}", input.key)); }
+     if input.live.contains_key(&id) { return Err(format!("Image shard {id} is live already")); }
+     if input.live.len() as i64 >= number(protocol(), "maximumShards") { return Err("Image shard limit reached".into()); }
+-    if input.capacity_bytes % align() != 0 || input.capacity_bytes < number(protocol(), "minimumImageBytes") || input.capacity_bytes > cap_bytes(input.platform, input.rule.maximum_image_bytes) { return Err(format!("Image shard capacity within the cap required: {}", input.capacity_bytes)); }
++    if input.capacity_bytes % align() != 0 || input.capacity_bytes < number(protocol(), "minimumImageBytes") || input.capacity_bytes > rule_cap_bytes(input.platform, input.rule) { return Err(format!("Image shard capacity within the cap required: {}", input.capacity_bytes)); }
+     if input.budget_bytes.is_some_and(|budget| committed_bytes(input.live, Some(input.root as i64)) + input.capacity_bytes > budget) { return Err(format!("Image shard capacity within the commitment budget required: {}", input.capacity_bytes)); }
+     if input.host_room_bytes.is_some_and(|room| input.capacity_bytes > room) { return Err(format!("Image shard capacity within the host commitment budget required: {}", input.capacity_bytes)); }
+     Ok(Event::Born { id, key: input.key.to_owned(), root: input.root as i64, path: path_of(input.rule, input.root, input.key)?, capacity_bytes: input.capacity_bytes, at_ms: input.at_ms })
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json
+index 475bbbda146..c304d93e780 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json
+@@ -12,6 +12,12 @@
+      "linux": 137438953472,
+      "windows": 68719476736
+     },
++    "volume": {
++      "description": "Every size that scales with the volume the images live on is a share of that volume in basis points, clamped to an absolute minimum and maximum (the same rule as the host floor of the disk watermark): the largest one image, the budget of all images together and the free bytes the host keeps beside them. A volume that is not known leaves the platform maximum and no floor.",
++      "imageMaximum": {"basisPoints": 1200, "minimumBytes": 4294967296, "maximumBytes": 137438953472},
++      "imageBudget": {"basisPoints": 4500, "minimumBytes": 25769803776, "maximumBytes": 206158430208},
++      "hostFloor": {"basisPoints": 1000, "minimumBytes": 17179869184, "maximumBytes": 103079215104}
++    },
+     "minimumImageBytes": 1073741824,
+     "alignBytes": 1073741824,
+     "birthAllocationBytes": 134217728,
+@@ -139,8 +145,7 @@
+    "required": [
+     "enabled",
+     "roots",
+-    "headroomPercent",
+-    "hostFreeReservePercent"
++    "headroomPercent"
+    ],
+    "properties": {
+     "enabled": {
+@@ -157,11 +162,7 @@
+      "minimum": 0,
+      "maximum": 1000
+     },
+-    "hostFreeReservePercent": {
+-     "type": "integer",
+-     "minimum": 1,
+-     "maximum": 99
+-    },
++    "volumeBytes": {"description": "Runtime fact, never declared: the total bytes of the volume the images live on.", "type": "integer", "minimum": 1},
+     "roots": {
+      "type": "array",
+      "minItems": 1,

@@ -17,6 +17,7 @@ import { chromeControlGroupClass, chromeControlGroupSiblingDividerClass, chromeC
 import { useLevel, type Level } from "../🌈️Surface/🟦️.tsx";
 import { Label, useControlInlineText, useControlAccessibleLabel, useControlTooltipText } from "../🏷️Label/🟦️.tsx";
 import { type ControlIcon, renderControlIcon } from "../🔣️Icons/🟦️.tsx";
+import { PropertyValueColumnContext } from "../🌳️Tree/📏️row-alignment/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 // #region 🌩️ButtonGroup
@@ -111,8 +112,9 @@ function ButtonGroupItem({ className, children, id, icon, text, asChild = false,
   const inlineText = useControlInlineText(id, text);
   const content = inlineText && typeof childContent === "string" && childContent.trim() === inlineText.trim() ? null : childContent;
   const accessibleLabel = useControlAccessibleLabel(id, text);
-  const tooltipText = useControlTooltipText(id, text);
-  const ariaLabel = inlineText ? undefined : accessibleLabel;
+  const inValueColumn = reactHostPort.useContext(PropertyValueColumnContext);
+  const tooltipText = useControlTooltipText(id, text, { always: inValueColumn });
+  const ariaLabel = inlineText && !inValueColumn ? undefined : accessibleLabel;
 
   const decorations = (
     <>

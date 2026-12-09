@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-renderer-wgpu-shell-tests-chrome-3",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m01",
+ "atMs": 1796723953695,
+ "digest": "f61042e53da0b45d",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_renderer_wgpu_shell_tests_chrome_3",
+  "message": "cannot find function `route_app_keybinding_v1` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌅️shell-tests-chrome-3/📦️packages/🦀️rust/../../../../../🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-chrome-parity/⌨️keybinding-route-laws/🦀️.rs",
+  "line": 46
+ }
+}

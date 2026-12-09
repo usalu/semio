@@ -4,14 +4,45 @@
     "output": "bin/épée",
     "argv": ["--edition=2024","--crate-type=bin","--crate-name","repo_seed","-Copt-level=2","-Cstrip=symbols","root with space/seed.rs","-o","bin/épée"]
   },
+  "flush": [
+    {"platform":"win32","access":"read-write"},
+    {"platform":"darwin","access":"read-only"},
+    {"platform":"linux","access":"read-only"}
+  ],
+  "routes": [
+    {"argv":["dev","mcp","stdio","os"],"route":"workspace"},
+    {"argv":["dev","mcp","stdio","os","--help"],"route":"workspace"},
+    {"argv":["dev","mcp","stdio","client"],"route":"build"},
+    {"argv":["mcp"],"route":"mcp"},
+    {"argv":["mcp","codex"],"route":"mcp"},
+    {"argv":["micro-commit","diff"],"route":"domain"},
+    {"argv":["--language=de","micro-commit","diff"],"route":"domain"},
+    {"argv":["--language","en","micro-commit","diff"],"route":"domain"},
+    {"argv":["--version"],"route":"version"},
+    {"argv":["-V"],"route":"version"},
+    {"argv":["run","x:y"],"route":"build"},
+    {"argv":["test-file","a.ts"],"route":"build"},
+    {"argv":[],"route":"build"}
+  ],
   "publication": [
     {"name":"absent","kind":"missing","replaceable":true},
     {"name":"current","kind":"file","replaceable":true},
+    {"name":"native-command","kind":"native","replaceable":false},
+    {"name":"unrelated-file","kind":"foreign","replaceable":false},
     {"name":"owned-link","kind":"link","target":"artifacts/repo","replaceable":true},
     {"name":"foreign-link","kind":"link","target":"../foreign","replaceable":false},
     {"name":"dangling","kind":"link","target":"missing","replaceable":false},
     {"name":"directory-link","kind":"directory-link","target":"artifacts","replaceable":false},
     {"name":"folder","kind":"directory","replaceable":false}
   ],
+  "version": {
+    "launcher": "7.8.9",
+    "lines": [
+      "repo launcher 7.8.9 (contract 1), seed, runtime {runtime}, root {root}",
+      "repo Launcher 7.8.9 (Vertrag 1), Starter-Seed, Laufzeit {runtime}, Wurzel {root}"
+    ],
+    "go": "package launcher\n\nconst Version = \"7.8.9\"\n"
+  },
+  "runtime": {"version": "1.4.2"},
   "workspace": {"path":"member with space","name":"@seed/source","entry":"./entry.js","value":"fully local seed"}
 }

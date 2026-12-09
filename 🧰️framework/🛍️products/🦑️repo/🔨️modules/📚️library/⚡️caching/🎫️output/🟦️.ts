@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, realpathSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import { refuseCachingV1 } from "../📖️texts/🟦️.ts";
 
 export interface TicketOutputOperations {
   realpath(path: string): string;
@@ -26,9 +27,9 @@ export function ticketOutput(
   if (!directory.startsWith(`${tickets}${sep}`) || !operations.exists(join(directory, "🎫️ticket.json"))) throw new Error("Diagnostic output requires an existing repository ticket");
   const generated = join(directory, "🗑️generated");
   operations.makeDirectory(generated);
-  if (operations.realpath(generated) !== generated) throw new Error("Diagnostic output requires a physical generated directory within the ticket");
+  if (operations.realpath(generated) !== generated) throw refuseCachingV1("failed","output.diagnostic-output-requires-a-physical-generated-director");
   const output = join(generated, "nx");
   operations.makeDirectory(output);
-  if (operations.realpath(output) !== output) throw new Error("Diagnostic output requires a physical output directory within the ticket");
+  if (operations.realpath(output) !== output) throw refuseCachingV1("failed","output.diagnostic-output-requires-a-physical-output-directory");
   return output;
 }

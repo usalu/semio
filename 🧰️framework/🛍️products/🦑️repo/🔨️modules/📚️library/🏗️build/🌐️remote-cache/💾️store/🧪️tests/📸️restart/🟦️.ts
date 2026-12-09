@@ -84,3 +84,18 @@ test("the next generation inherits the pins of a generation that died: written a
  expect((await readCasPinsV1(host.root,Date.now())).get(row.hashes[0]!),"inherited at open, before the index was read").toBe("remote-cache-live-next");
  await next.indexed();await next.close();await old.close();
 });
+
+test("inherited pins count against the blob bound together with the pins of the entries, newest first: a successor whose bound holds three of six blobs inherits the three newest and drops the oldest",async()=>{
+ const host=createCasStoreV1({root:directory("cas"),policy:{...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}}}),store=directory("store");
+ const options=(identity:string,bound:number)=>({...base(store),identity,host,graceMilliseconds:50,retention,startupScan:"background" as const,blobBoundBytes:()=>bound});
+ const old=await RemoteCacheStoreV1.open(options("old",2**30)),rows=[];
+ for(let at=0;at<6;at++){rows.push(await publishEntryV1(old,`e${at}`));await Bun.sleep(4);}
+ await old.pinLive();
+ const pinned=await readCasPinsV1(host.root,Date.now());
+ for(const row of rows)expect(pinned.has(row.hashes[0]!)).toBe(true);
+ await host.release("remote-cache-live-old");
+ const size=new TextEncoder().encode("e0-0-".repeat(30)).length,next=await RemoteCacheStoreV1.open(options("next",3*size));
+ const after=await readCasPinsV1(host.root,Date.now());
+ expect(rows.map(row=>after.get(row.hashes[0]!)),"the three oldest are not inherited, the three newest are").toEqual([undefined,undefined,undefined,"remote-cache-live-next","remote-cache-live-next","remote-cache-live-next"]);
+ await next.indexed();await next.close();await old.close();
+});

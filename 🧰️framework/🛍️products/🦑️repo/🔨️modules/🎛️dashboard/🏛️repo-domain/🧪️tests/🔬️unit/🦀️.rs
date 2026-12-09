@@ -70,7 +70,7 @@ fn temp_root(name: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, PathBuf::from).join(format!("semio-repo-domain-{name}-{nanos}"));
     fs::create_dir_all(&dir).expect("create temp root");
-    dir
+    if cfg!(unix) { fs::canonicalize(&dir).expect("resolve temp root symlinks") } else { dir }
 }
 
 #[test]
@@ -91,4 +91,25 @@ fn every_scenario_of_the_repo_domain_feature_is_proved_by_a_test() {
         ("Repo actions run in process against the domain crates", &["repo_actions_run_in_process_against_the_domain_crates"]),
         ("Every action has a distinct key the registry grammar accepts", &["every_action_has_a_distinct_key_the_registry_grammar_accepts"]),
     ]);
+}
+
+#[test]
+fn goal_forest_matches_the_shared_vectors_and_the_goal_tree_crate_order() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🗂️plane/🔣️.json")).unwrap();
+    let goals: Vec<GoalEntry> = fixture["goals"].as_array().unwrap().iter().map(|row| GoalEntry { id: row["id"].as_str().unwrap().into(), title: row["title"].as_str().unwrap().into(), status: row["status"].as_str().unwrap().into(), due: row["due"].as_str().unwrap().into() }).collect();
+    let tickets: Vec<TicketEntry> = fixture["tickets"].as_array().unwrap().iter().map(|row| TicketEntry { id: row["id"].as_str().unwrap().into(), status: row["status"].as_str().unwrap().into(), title: row["title"].as_str().unwrap().into(), goal: row["goal"].as_str().unwrap().into(), folder_path: row["folder"].as_str().unwrap().into() }).collect();
+    let rows = goal_forest_of(&goals, &tickets);
+    let expected = fixture["forest"].as_array().unwrap();
+    assert_eq!(rows.len(), expected.len());
+    for (row, expected) in rows.iter().zip(expected) {
+        assert_eq!((row.id.as_str(), row.depth, row.open_tickets, row.total_tickets), (expected["id"].as_str().unwrap(), expected["depth"].as_u64().unwrap() as usize, expected["open"].as_u64().unwrap() as usize, expected["total"].as_u64().unwrap() as usize));
+    }
+    let mut order = Vec::new();
+    fn walk(nodes: &[goals::GoalNode], order: &mut Vec<String>) { for node in nodes { order.push(node.id.clone()); walk(node.children.as_deref().unwrap_or_default(), order); } }
+    walk(&goals::build_goal_tree(&goal_seeds_of(&goals), &[]), &mut order);
+    assert_eq!(order, rows.iter().map(|row| row.id.clone()).collect::<Vec<_>>());
+}
+
+fn goal_seeds_of(goals: &[GoalEntry]) -> Vec<goals::GoalSeed> {
+    goals.iter().map(|goal| goals::GoalSeed { id: goal.id.clone(), title: goal.title.clone(), status: goal.status.clone(), due_date: goal.due.clone(), ..Default::default() }).collect()
 }

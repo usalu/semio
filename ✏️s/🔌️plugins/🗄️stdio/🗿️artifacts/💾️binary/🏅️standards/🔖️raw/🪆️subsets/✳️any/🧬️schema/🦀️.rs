@@ -54,14 +54,14 @@ pub fn empty_binary_snapshot() -> BinarySnapshot {
     BinarySnapshot::default()
 }
 
-/// 📄️ The demo `stdio.binary` document -- `bytes = b"hello"`, matching the companion real-format
+/// 📄️ The demo `stdio.binary` document -- `bytes` = one line of text, matching the companion real-format
 /// fixture asset (`📚️examples/🎬️demo/🖼️assets/💾️.bin`, which is literally the raw bytes
-/// `hello`). The single source of truth for `📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio`/
+/// of that line). The single source of truth for `📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio`/
 /// `🎒️.pack.semio` (both are literally this snapshot's `print_dsl`/`encode_pack` output,
 /// asserted equal by `fixture_honesty_law` in `💡️inferences/🦀️.rs`).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn demo_binary_snapshot() -> BinarySnapshot {
-    BinarySnapshot { schema: STDIO_BINARY_DOCUMENT_SCHEMA.into(), bytes: b"hello".to_vec() }
+    BinarySnapshot { schema: STDIO_BINARY_DOCUMENT_SCHEMA.into(), bytes: b"semio stdio.binary demo: raw bytes survive the codec unchanged, byte for byte, including this trailing newline.\n".to_vec() }
 }
 //#endregion 🔖️DocumentHelpers
 

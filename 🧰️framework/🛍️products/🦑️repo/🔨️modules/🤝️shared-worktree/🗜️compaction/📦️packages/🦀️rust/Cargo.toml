@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-compaction"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The compaction of a whole replica store: snapshot refs, retirement of journal segments, blob reclaim with trash, the store-wide lock, the record and the litter sweep"
+
+[package.metadata.semio]
+role = "framework"
+id = "compaction"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-journal = { path = "../../../📒️journal/📦️packages/🦀️rust" }
+semio-framework-replica-operations = { path = "../../../🔁️replica/🧮️operations/📦️packages/🦀️rust" }
+semio-framework-replica-delete-breaker = { path = "../../../🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

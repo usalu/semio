@@ -7,6 +7,7 @@ import {basename,dirname,extname,join} from "node:path";
 import {codeDigestV1} from "../../../🩺️attest/🟦️.ts";
 import {sealCodeV1} from "../../../🛡️resilience/🟦️.ts";
 import {applyQueue,closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,runV1,seedV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../../🟦️.ts";
+import {gateNativeV1,limitsV1,nativeEngineV1} from "../🟨️.mjs";
 import {admitEntryScriptV1,entryDirectoryV1,entryGuardedV1,entryScriptPathV1,maintainEntryV1,migrateAgentV1,readEntryStateV1,requireEntryShapeV1} from "../🟦️.ts";
 
 setDefaultTimeout(180_000);
@@ -328,6 +329,78 @@ test("a worktree supervisor with a broken static import falls back to the newest
  await stopShim(shim);
 });
 
+test("a machine that chose the native engine runs `repo replica run --handover` for the worktree and falls back to the script daemon when it does not start, and without the choice runs the script daemon",async()=>{
+ const native=(label:string,body:string,choose:boolean)=>{
+  const box=sandbox(label),bin=join(box.base,"bin");
+  mkdirSync(bin,{recursive:true});
+  const fake=join(bin,"repo");
+  writeFileSync(fake,body);chmodSync(fake,0o755);
+  if(choose)writeFileSync(join(box.entry,"engine"),"rust\n");
+  return {box,fake};
+ };
+ const good=`#!/bin/sh\nmkdir -p "$SEMIO_FLEET_BOOT_ROOT/.cache/f/boot"\nprintf '%s' "$*" > "$SEMIO_FLEET_BOOT_ROOT/native.txt"\nprintf '{"pid":%s,"waiting":false}' "$$" > "$SEMIO_FLEET_BOOT_ROOT/.cache/f/boot/ready.json"\ntrap 'exit 0' TERM INT\nwhile :; do sleep 0.1; done\n`;
+ const chosen=native("native-chosen",good,true);
+ const shim=startShim(chosen.box,{SEMIO_FLEET_REPO:chosen.fake});
+ await until(()=>existsSync(join(chosen.box.repo,"native.txt"))&&phaseOf(chosen.box)==="running");
+ expect(readFileSync(join(chosen.box.repo,"native.txt"),"utf8")).toBe(`replica run --handover --worktree ${chosen.box.repo}`);
+ expect(ranOf(chosen.box)).toBe("");
+ expect<unknown>([0,143]).toContain(await stopShim(shim));
+ const broken=native("native-broken","#!/bin/sh\nexit 3\n",true);
+ const second=startShim(broken.box,{SEMIO_FLEET_REPO:broken.fake});
+ await until(()=>ranOf(broken.box).startsWith("worktree")&&phaseOf(broken.box)==="running");
+ expect<unknown>([0,143]).toContain(await stopShim(second));
+ const unchosen=native("native-unchosen",good,false);
+ const third=startShim(unchosen.box,{SEMIO_FLEET_REPO:unchosen.fake});
+ await until(()=>ranOf(unchosen.box).startsWith("worktree")&&phaseOf(unchosen.box)==="running");
+ expect(existsSync(join(unchosen.box.repo,"native.txt"))).toBe(false);
+ expect<unknown>([0,143]).toContain(await stopShim(third));
+});
+
+const nativeTarget=():string=>`${{darwin:"darwin",win32:"win32"}[process.platform as string]??"linux"}-${{arm64:"aarch64",x64:"x86_64",ia32:"x86"}[process.arch as string]??process.arch}`;
+const selfChecking=(ok:boolean,counter:string):string=>`#!/bin/sh\necho x >> "${counter}"\nif [ "$1 $2" = "replica self-check" ]; then echo '{"ok":${ok}${ok?"":',"error":"broken"'}}'; ${ok?"exit 0":"exit 1"}; fi\n`;
+
+test("the health gate lets the native daemon run only for a binary whose self-check passed, once per binary, and fetches a missing binary from the sealed offer of the store",async()=>{
+ const box=sandbox("gate",{store:true}),limits={...limitsV1({}),gateMs:20_000,gateRetryMs:600_000},environment=cleanEnvironment(),counter=join(box.base,"calls.txt"),file=join(box.entry,"native","repo");
+ const calls=():number=>existsSync(counter)?readFileSync(counter,"utf8").trim().split("\n").length:0;
+ expect(await gateNativeV1(box.entry,box.store,environment,limits)).toBe(false);
+ expect(nativeEngineV1(box.entry,box.repo,environment)).toBeUndefined();
+ const offered=selfChecking(true,counter),digest=sha("native-code"),name=`bin/repo-${nativeTarget()}${process.platform==="win32"?".exe":""}`;
+ put(join(box.store,"v1","bootstrap","code",digest),`files/${name}`,offered);
+ writeFileSync(join(box.store,"v1","bootstrap","code",digest,"sealed.json"),JSON.stringify({version:1,digest,createdMs:Date.now(),moduleRoot:relative,files:[{path:name,bytes:Buffer.byteLength(offered),sha256:sha(offered)}]}));
+ rmSync(join(box.entry,"native","gate.json"),{force:true});
+ expect(await gateNativeV1(box.entry,box.store,environment,limits)).toBe(true);
+ expect(readFileSync(join(box.entry,"native","repo.digest"),"utf8")).toBe(digest);
+ expect(nativeEngineV1(box.entry,box.repo,environment)?.args).toEqual(["replica","run","--handover","--worktree",box.repo]);
+ const first=calls();expect(first).toBe(1);
+ expect(await gateNativeV1(box.entry,box.store,environment,limits)).toBe(true);
+ expect(calls()).toBe(first);
+ writeFileSync(file,selfChecking(false,counter));chmodSync(file,0o755);
+ expect(nativeEngineV1(box.entry,box.repo,environment)).toBeUndefined();
+ expect(await gateNativeV1(box.entry,box.store,environment,limits)).toBe(false);
+ expect(JSON.parse(readFileSync(join(box.entry,"native","gate.json"),"utf8")).reason).toContain("broken");
+ const after=calls();
+ expect(await gateNativeV1(box.entry,box.store,environment,limits)).toBe(false);
+ expect(calls()).toBe(after);
+ writeFileSync(join(box.entry,"engine"),"script\n");
+ writeFileSync(file,offered);
+ expect(await gateNativeV1(box.entry,box.store,environment,limits)).toBe(true);
+ expect(nativeEngineV1(box.entry,box.repo,environment)).toBeUndefined();
+});
+
+test("without an engine file a machine runs the script daemon until the health gate passes, then hands over to the native daemon by itself, and a native daemon that does not start is gated off",async()=>{
+ const daemon=(counter:string)=>`#!/bin/sh\necho x >> "${counter}"\nif [ "$1 $2" = "replica self-check" ]; then echo '{"ok":true}'; exit 0; fi\nmkdir -p "$SEMIO_FLEET_BOOT_ROOT/.cache/f/boot"\nprintf '%s' "$*" > "$SEMIO_FLEET_BOOT_ROOT/native.txt"\nprintf '{"pid":%s,"waiting":false}' "$$" > "$SEMIO_FLEET_BOOT_ROOT/.cache/f/boot/ready.json"\ntrap 'exit 0' TERM INT\nwhile :; do sleep 0.1; done\n`;
+ const box=sandbox("auto",{store:true}),counter=join(box.base,"calls.txt"),name=`bin/repo-${nativeTarget()}${process.platform==="win32"?".exe":""}`,body=daemon(counter),digest=sha("auto-native");
+ const shim=startShim(box,{SEMIO_FLEET_ENTRY_EARLY_MS:"200",SEMIO_FLEET_ENTRY_BACKOFF_MS:"100",SEMIO_FLEET_ENTRY_GATE_RETRY_MS:"300"});
+ await until(()=>ranOf(box).startsWith("worktree")&&phaseOf(box)==="running");
+ expect(existsSync(join(box.repo,"native.txt"))).toBe(false);
+ put(join(box.store,"v1","bootstrap","code",digest),`files/${name}`,body);
+ writeFileSync(join(box.store,"v1","bootstrap","code",digest,"sealed.json"),JSON.stringify({version:1,digest,createdMs:Date.now(),moduleRoot:relative,files:[{path:name,bytes:Buffer.byteLength(body),sha256:sha(body)}]}));
+ await until(()=>existsSync(join(box.repo,"native.txt"))&&phaseOf(box)==="running",60_000);
+ expect(readFileSync(join(box.repo,"native.txt"),"utf8")).toBe(`replica run --handover --worktree ${box.repo}`);
+ expect(readFileSync(join(box.entry,"native","repo.digest"),"utf8")).toBe(digest);
+ expect<unknown>([0,143]).toContain(await stopShim(shim));
+});
+
 test("a boot program whose shim was killed stops by itself and takes its daemon down with it",async()=>{
  const box=sandbox("orphan");
  const shim=startShim(box);
@@ -375,6 +448,16 @@ test("watchdog silence retains its owned running beat across missing and foreign
   }finally{await stopShim(shim);}
  }}finally{db.close();}
 },22000);
+
+test("the boot path needs no image mount: a hanging image attach never delays the daemon, which starts first and independently",async()=>{
+ const box=sandbox("image-hang");
+ put(box.repo,`${relative}/🖼️fixed-images/🟨️.mjs`,`import {spawnSync} from "node:child_process";import {writeFileSync} from "node:fs";\nexport function attachFixedImagesV1(worktree){writeFileSync(worktree+"/attach-started.txt","1");spawnSync("sleep",["25"]);}\nexport const fixedImagesNoticesV1=()=>[];\n`);
+ const shim=startShim(box);
+ await until(()=>ranOf(box).startsWith("worktree")&&phaseOf(box)==="running",8000);
+ await until(()=>existsSync(join(box.repo,"attach-started.txt")),8000);
+ expect(shim.proc.exitCode).toBeNull();
+ await stopShim(shim);
+});
 
 test("a missing worktree is a visible waiting state that never exits, and the program starts the code when the worktree appears",async()=>{
  const box=sandbox("missing",{worktree:false});
@@ -515,7 +598,7 @@ test("the real module end to end: a broken worktree script and a broken static i
  put(repo,"a.txt","alpha\n");
  const options:ReplicaOptionsV1={worktree:repo,storeRoot:store,originId:"w1",groupId:"g1",pollMilliseconds:20,scanSeconds:5,persistMilliseconds:0};
  await seedV1(options);
- const check=Bun.spawnSync([process.execPath,join(module,"🔁️replica","📜️script.ts"),"self-check","--lang","en"],{cwd:repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
+ const check=Bun.spawnSync([process.execPath,join(module,"🔁️replica","📜️script.ts"),"self-check","--language","en"],{cwd:repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
  expect(check.exitCode,check.stdout.toString()+check.stderr.toString()).toBe(0);
  const digest=await codeDigestV1(module);
  expect((await sealCodeV1({root:repo,moduleRoot:module,digest,digestOf:codeDigestV1})).created).toBe(true);

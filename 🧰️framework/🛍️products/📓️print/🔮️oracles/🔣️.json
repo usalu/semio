@@ -11,10 +11,14 @@
       "version": "8.20.0",
       "capabilities": [
         "parametrization-assignment",
+        "print-compilation-entry",
+        "print-io-ownership",
         "thesis-declaration",
         "viz-catalog-coverage",
         "viz-catalog-schema",
         "viz-catalog-validity",
+        "viz-chart-inference-result",
+        "viz-chart-specification",
         "viz-probe-schema",
         "viz-schema-conformance",
         "viz-taxonomy-schema"
@@ -150,6 +154,9 @@
         "network-placement-layouts-twin",
         "parametrization-assignment",
         "viz-array-extent",
+        "viz-chart-layout-grammar",
+        "viz-chart-transform-grammar",
+        "viz-inferred-layer-pipeline",
         "viz-array-ticks",
         "viz-charts-distribution",
         "viz-charts-statistical",
@@ -706,6 +713,10 @@
       "version": "4.0.2",
       "capabilities": [
         "viz-annotation",
+        "viz-chart-mutation-inference",
+        "viz-native-chart-grammar",
+        "viz-render-scene-graph",
+        "viz-scale-color-authored",
         "viz-charts-bar",
         "viz-charts-financial",
         "viz-charts-polar",
@@ -1086,6 +1097,8 @@
       "version": "14.0.0",
       "capabilities": [
         "parametrization-assignment",
+        "viz-frame-junctions",
+        "viz-page-chrome",
         "viz-scientific-function-sampling"
       ],
       "comparisonProfiles": [
@@ -1275,17 +1288,6 @@
       "rationale": "No package in the registry integrates an ordinary differential equation: mathjs evaluates expressions and jStat samples distributions, and d3-force steps a damped velocity-Verlet simulation of a different problem. The velocity-Verlet projectile and the fourth-order Runge-Kutta oscillator are therefore adjudicated by an independent second implementation written in the adapter over the same initial conditions, step size and step count, sharing only the published formula with the l3fp subject, and by the closed-form parabola and analytic circle the same scenarios assert. Covers no runtime mutation.",
       "substitutes": [
         "specification-vectors"
-      ]
-    },
-    {
-      "id": "render-scene",
-      "capabilities": [
-        "viz-render-scene-graph"
-      ],
-      "rationale": "The TypeScript twin of the kernel (🧬️schema/💡️inferences) renders a taxonomy §79 chart specification into the dependency-free 2D scene graph of 🧰️framework/🔨️modules/◻️2d and, from the same resolved item list, into TikZ source text. Nothing in d3 adjudicates that stage: d3 has no scene graph, no TikZ emitter and no notion of a chart specification — its shape generators stop at a path string, and vega's scenegraph is bound to its own view-composition sizing model rather than to a published algorithm, so comparing against it would measure a different specification. The arithmetic underneath the renderer is separately adjudicated against the registered d3 oracles by the kernel's own differential harness (237 checks over thirteen modules, `repo ./📜️script.ts test` in 🧬️schema/💡️inferences/📦️packages/🟦️typescript), so this decision covers only the specification-to-primitive step: the primitive census, the rectangles the scales imply, one TikZ statement per resolved item, and that two option sets of one mark do not render identically.",
-      "substitutes": [
-        "specification-vectors",
-        "metamorphic-laws"
       ]
     },
     {

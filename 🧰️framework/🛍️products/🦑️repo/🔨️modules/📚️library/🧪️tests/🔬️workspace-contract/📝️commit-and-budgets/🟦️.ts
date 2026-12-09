@@ -14,7 +14,6 @@ import { goLevelTestArgs, vitestLevelArgs } from "../../../🧪️testing/🎚�
 import { nextestArtifactLocation } from "../../../🏃️process/🦀️cargo/🔣️policy/🟦️.ts";
 import { resolveCargoPackageName, resolveCargoPackageNames } from "../../../🏃️process/🦀️cargo/🔍️package-names/🟦️.ts";
 import { runProbe } from "../../../🏃️process/🔍️probe/🟦️.ts";
-import { partitionNextestExecutionFilters } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { contractRoot } from "../🏗️shared-fixtures/🟦️.ts";
 
 /** 🧬️Reads an isolated fixture's exact current commit without depending on subprocess pipe capture. */
@@ -467,35 +466,6 @@ describe("nextest execution filters", () => {
       if (row.refused) expect(() => nextestArtifactLocation(contractRoot, { SEMIO_TEST_ARTIFACT_DIR: row.value })).toThrow("Bounded original native test evidence directory required");
       else expect(nextestArtifactLocation(contractRoot, { SEMIO_TEST_ARTIFACT_DIR: row.value })).toEqual({ directory: resolve(contractRoot, row.relative!), retain: false });
     }
-  });
-
-  test("preserves language-neutral build and execution vectors with an independent Node parser", () => {
-    const fixtureRoot = join(contractRoot, "../🧫️fixtures/🏎️nextest");
-    const fixture = JSON.parse(readFileSync(join(fixtureRoot, "🎮️command-vectors.json"), "utf8")) as {
-      schema: string;
-      cases: Array<{ name: string; input: string[]; build: string[]; execution: string[]; libtest: string[] }>;
-      rejected: string[][];
-    };
-    
-    expect(fixture["schema"]).toEqual("nextest-execution-filter-vectors/v1");
-    const runtimeKeys = ["filter-expr", "partition", "run-ignored", "ignore-default-filter", "no-fail-fast"];
-    for (const row of fixture.cases) {
-      const options = {
-        lib: { type: "boolean" }, release: { type: "boolean" }, "no-default-features": { type: "boolean" }, package: { type: "string", short: "p", multiple: true }, features: { type: "string", short: "F", multiple: true }, target: { type: "string" }, "target-dir": { type: "string" }, "build-jobs": { type: "string" }, "cargo-profile": { type: "string" }, "cargo-message-format": { type: "string", multiple: true }, timings: { type: row.input.some((arg) => arg.startsWith("--timings=")) ? "string" : "boolean" }, config: { type: "string", multiple: true }, Z: { type: "string", short: "Z", multiple: true }, test: { type: "string", multiple: true }, bin: { type: "string", multiple: true }, bench: { type: "string", multiple: true }, example: { type: "string", multiple: true },
-        "filter-expr": { type: "string", short: "E", multiple: true }, partition: { type: "string" }, "run-ignored": { type: "string" }, "ignore-default-filter": { type: "boolean" }, "no-fail-fast": { type: "boolean" },
-      } as const;
-      const actual = partitionNextestExecutionFilters(row.input);
-      expect(actual, row.name).toEqual({ buildArgs: row.build, executionArgs: row.execution, libtestArgs: row.libtest });
-      const separator = row.input.indexOf("--");
-      const original = parseArgs({ args: separator < 0 ? row.input : row.input.slice(0, separator), options, strict: true, allowPositionals: true });
-      const runtime = parseArgs({ args: actual.executionArgs, options, strict: true, allowPositionals: true });
-      const build = parseArgs({ args: actual.buildArgs, options, strict: true, allowPositionals: true });
-      expect(runtime.values, row.name).toEqual(Object.fromEntries(Object.entries(original.values).filter(([key]) => runtimeKeys.includes(key))));
-      expect(build.values, row.name).toEqual(Object.fromEntries(Object.entries(original.values).filter(([key]) => !runtimeKeys.includes(key))));
-      expect(runtime.positionals, row.name).toEqual(original.positionals);
-      expect(build.positionals, row.name).toEqual([]);
-    }
-    for (const args of fixture.rejected) expect(() => partitionNextestExecutionFilters(args)).toThrow();
   });
 });
 

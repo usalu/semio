@@ -6,7 +6,7 @@ use semio_s_artifact_raster_raster_mutations_pixels::{add_layer_asset,remove_lay
 #[derive(Default,semio_framework_value::RetireOwned)]
 struct AssetOwned{pending:Option<(String,RasterAssetChild)>,inverse_payload:Option<RasterImagePayload>,inverse:Vec<RasterMutation>}
 
-pub(super) struct RasterAssetMutationWork{
+pub struct RasterAssetMutationWork{
     owned:std::mem::ManuallyDrop<Option<AssetOwned>>,
     retirement:std::mem::ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
     hash:Option<RasterImageContentHash>,
@@ -17,7 +17,7 @@ pub(super) struct RasterAssetMutationWork{
 }
 
 impl RasterAssetMutationWork{
-    pub(super) fn new(inverse:bool)->Self{Self{owned:std::mem::ManuallyDrop::new(Some(AssetOwned::default())),retirement:std::mem::ManuallyDrop::new(None),hash:Some(RasterImageContentHash::new()),digest:None,phase:0,inverse,closing:false}}
+    pub fn new(inverse:bool)->Self{Self{owned:std::mem::ManuallyDrop::new(Some(AssetOwned::default())),retirement:std::mem::ManuallyDrop::new(None),hash:Some(RasterImageContentHash::new()),digest:None,phase:0,inverse,closing:false}}
 
     fn key(operation:&RasterMutation)->Result<&str,&'static str>{match operation{RasterMutation::AddLayerAsset(value)=>Ok(&value.asset_id),RasterMutation::RemoveLayerAsset(value)=>Ok(&value.asset_id),_=>Err("raster-store.asset-operation")}}
 
@@ -26,7 +26,7 @@ impl RasterAssetMutationWork{
     fn admit(cx:&mut dyn RasterWork,copy:usize,capacity:usize)->bool{if cx.should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return false;}let demand=semio_framework_value::RetirementDemand{copy_bytes:copy,capacity_bytes:capacity,depth:1,..Default::default()};if raster_short(cx.retained_grant(),demand){return false;}cx.consume_fuel(1);true}
     fn receipt(cx:&mut dyn RasterWork,copy:usize,capacity:usize)->Result<(),&'static str>{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:capacity,..Default::default()}).map_err(|_|"raster-store.asset-receipt")}
 
-    pub(super) fn step(&mut self,base:&RasterSnapshot,candidate:&mut RasterSnapshot,operation:&RasterMutation,retirement:&mut RasterRetirementSlot,cx:&mut dyn RasterWork)->Result<bool,&'static str>{
+    pub fn step(&mut self,base:&RasterSnapshot,candidate:&mut RasterSnapshot,operation:&RasterMutation,retirement:&mut RasterRetirementSlot,cx:&mut dyn RasterWork)->Result<bool,&'static str>{
         if self.closing{return Err("raster-store.asset-closing");}let key=Self::key(operation)?;
         if key.len()>RASTER_OWNED_FIELD_BYTES{return Err("raster-store.asset-key-capacity");}
         match self.phase{
@@ -72,40 +72,41 @@ impl RasterAssetMutationWork{
         }Ok(false)
     }
 
-    pub(super) fn take_inverse(&mut self)->Option<Vec<RasterMutation>>{if self.phase!=7{return None;}Some(std::mem::take(&mut self.owned.as_mut()?.inverse))}
-    pub(super) fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+    pub fn take_inverse(&mut self)->Option<Vec<RasterMutation>>{if self.phase!=7{return None;}Some(std::mem::take(&mut self.owned.as_mut()?.inverse))}
+    pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         raster_owned_close_work(self.retirement.as_deref(), !self.terminal_is_empty(), body)
     }
 
-    pub(super) fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if let Some(active)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(active,body);}if self.owned.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.owned);}Ok(Default::default())}
-    pub(super) fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
+    pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if let Some(active)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(active,body);}if self.owned.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.owned);}Ok(Default::default())}
+    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
         self.closing = true;
         raster_retire_owned(&mut self.owned, &mut self.retirement, effect)
     }
-    pub(super) fn terminal_is_empty(&self)->bool{self.closing&&self.owned.is_none()&&self.retirement.is_none()}
+    pub fn terminal_is_empty(&self)->bool{self.closing&&self.owned.is_none()&&self.retirement.is_none()}
 }
 impl Drop for RasterAssetMutationWork{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"asset publication must hand off or retire every owner before Drop");}}
 
-pub(super) enum RasterRetainedMutationWork{Pixel(RasterPixelMutationWork),Asset(RasterAssetMutationWork)}
+pub enum RasterRetainedMutationWork{Pixel(RasterPixelMutationWork),Asset(RasterAssetMutationWork)}
 impl RasterRetainedMutationWork{
-    pub(super) fn new(operation:&RasterMutation,inverse:bool)->Self{if pixel_target(operation).is_some(){Self::Pixel(RasterPixelMutationWork::new(inverse))}else{Self::Asset(RasterAssetMutationWork::new(inverse))}}
-    pub(super) fn step(&mut self,base:&RasterSnapshot,candidate:&mut RasterSnapshot,operation:&RasterMutation,address:Option<RasterLayerAddress>,retirement:&mut RasterRetirementSlot,cx:&mut dyn RasterWork)->Result<bool,&'static str>{if cx.should_yield(){return Ok(false);}match self{Self::Pixel(work)=>work.step(base,candidate,operation,address.ok_or("raster-store.pixel-address")?,retirement,cx),Self::Asset(work)=>work.step(base,candidate,operation,retirement,cx)}}
-    pub(super) fn demands(&self,base:&RasterSnapshot,candidate:&RasterSnapshot,operation:&RasterMutation,address:Option<RasterLayerAddress>,body:usize)->Result<semio_framework_value::RetirementDemand,&'static str>{match self{Self::Pixel(work)=>work.demands(base,candidate,operation,address.ok_or("raster-store.pixel-address")?,body),Self::Asset(work)=>work.demands(candidate,operation,body)}}
-    pub(super) fn take_inverse(&mut self)->Option<Vec<RasterMutation>>{match self{Self::Pixel(work)=>work.take_inverse(),Self::Asset(work)=>work.take_inverse()}}
-    pub(super) fn output_ready(&self)->bool{match self{Self::Pixel(work)=>work.output_ready(),Self::Asset(work)=>work.phase==7}}
-    pub(super) fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+    pub fn new(operation:&RasterMutation,inverse:bool)->Self{if pixel_target(operation).is_some(){Self::Pixel(RasterPixelMutationWork::new(inverse))}else{Self::Asset(RasterAssetMutationWork::new(inverse))}}
+    pub fn visual(&mut self,seed:RasterPreviewSeed){if let Self::Pixel(work)=self{work.visual(seed);}}
+    pub fn step(&mut self,base:&RasterSnapshot,candidate:&mut RasterSnapshot,operation:&RasterMutation,address:Option<RasterLayerAddress>,retirement:&mut RasterRetirementSlot,cx:&mut dyn RasterWork)->Result<bool,&'static str>{if cx.should_yield(){return Ok(false);}match self{Self::Pixel(work)=>work.step(base,candidate,operation,address.ok_or("raster-store.pixel-address")?,retirement,cx),Self::Asset(work)=>work.step(base,candidate,operation,retirement,cx)}}
+    pub fn demands(&self,base:&RasterSnapshot,candidate:&RasterSnapshot,operation:&RasterMutation,address:Option<RasterLayerAddress>,body:usize)->Result<semio_framework_value::RetirementDemand,&'static str>{match self{Self::Pixel(work)=>work.demands(base,candidate,operation,address.ok_or("raster-store.pixel-address")?,body),Self::Asset(work)=>work.demands(candidate,operation,body)}}
+    pub fn take_inverse(&mut self)->Option<Vec<RasterMutation>>{match self{Self::Pixel(work)=>work.take_inverse(),Self::Asset(work)=>work.take_inverse()}}
+    pub fn output_ready(&self)->bool{match self{Self::Pixel(work)=>work.output_ready(),Self::Asset(work)=>work.phase==7}}
+    pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         match self {
             Self::Pixel(work) => work.close_work_demand(body),
             Self::Asset(work) => work.close_work_demand(body),
         }
     }
 
-    pub(super) fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{match self{Self::Pixel(work)=>work.close_demands(body),Self::Asset(work)=>work.close_demands(body)}}
-    pub(super) fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
+    pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{match self{Self::Pixel(work)=>work.close_demands(body),Self::Asset(work)=>work.close_demands(body)}}
+    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
         match self {
             Self::Pixel(work) => work.close_step(effect),
             Self::Asset(work) => work.close_step(effect),
         }
     }
-    pub(super) fn terminal_is_empty(&self)->bool{match self{Self::Pixel(work)=>work.terminal_is_empty(),Self::Asset(work)=>work.terminal_is_empty()}}
+    pub fn terminal_is_empty(&self)->bool{match self{Self::Pixel(work)=>work.terminal_is_empty(),Self::Asset(work)=>work.terminal_is_empty()}}
 }

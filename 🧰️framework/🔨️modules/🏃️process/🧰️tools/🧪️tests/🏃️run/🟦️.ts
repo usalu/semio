@@ -6,7 +6,7 @@ import capacityCases from "../🧫️fixtures/🎟️capacity.json" with { type:
 import toolSchema from "../../🧬️schema/🔣️.json" with { type: "json" };
 import Ajv from "ajv";
 import { Database } from "bun:sqlite";
-import { type ToolRunOptionsV1, findToolV1, probeToolV1, readToolRegistryV1, resolveToolV1, runToolSyncV1, runToolV1, startToolV1, systemToolHostV1, toolCallerFileV1, ToolErrorV1, toolExitV1, type ToolAdmissionV1, type ToolProgressV1 } from "../../🟦️.ts";
+import { type ToolRunOptionsV1, findToolV1, probeToolAsyncV1, probeToolV1, readToolRegistryV1, resolveToolV1, runToolSyncV1, runToolV1, startToolV1, systemToolHostV1, toolCallerFileV1, ToolErrorV1, toolExitV1, type ToolAdmissionV1, type ToolProgressV1 } from "../../🟦️.ts";
 
 const row = (id: string, command: string, capacity: unknown, callers: string[]) => ({
   id, kind: "runtime", summary: { en: "Probe tool.", de: "Prüfwerkzeug." }, capabilities: ["run"], commands: [command], platforms: ["darwin", "linux", "win32"], pin: { state: "system" },
@@ -39,10 +39,12 @@ test("command capacity distinguishes format and inspection while retaining admis
         and (exists(select 1 from head where value='--frozen')
           or exists(select 1 from head where value='--locked') and exists(select 1 from head where value='--offline')) then 'tool-query'
       when ?1 in ('gofmt','rustfmt') or (?1='go' and ?2='fmt') then 'tool-format'
-      when (?1='go' and ?2 in ('version','env')) or (?1='rustc' and ?2='-vV') then 'tool-query'
+      when (?1='go' and ?2 in ('version','env')) or (?1 in ('cargo','rustc') and ?2 in ('--version','-V','-vV')) then 'tool-query'
       when ?1 in ('cargo','rustc') then 'cargo'
       else 'command' end operation`).get(row.command,row.arguments[0]??"",JSON.stringify(row.arguments))as{operation:string};
    expect(oracle.operation).toBe(row.operation);
+   const exempt=db.query("select (?1 in ('cargo','rustc') and ?2 in ('--version','-V','-vV')) as exempt").get(row.command,row.arguments[0]??"")as{exempt:number};
+   expect(exempt.exempt===1,"the registry marks exactly the compiler identity queries light-exempt").toBe(row.lightExempt===true);
    let admissions=0;
    const admission:ToolAdmissionV1=async(ask,body)=>{
     admissions++;
@@ -53,7 +55,12 @@ test("command capacity distinguishes format and inspection while retaining admis
    const result=await runToolV1(owner.id,row.arguments,{registry:selected,command:row.command,trusted:true,root:process.cwd(),env:environment,capture:true,heavy:false,admission});
    expect(result.status).toBe(0);
    expect(JSON.parse(result.stdout)).toEqual(row.arguments);
-   expect(admissions).toBe(1);
+   expect(admissions,"a light identity query takes no admission, every other run takes one").toBe(row.lightExempt===true?0:1);
+   if(row.lightExempt===true){
+    const heavy=await runToolV1(owner.id,row.arguments,{registry:selected,command:row.command,trusted:true,root:process.cwd(),env:environment,capture:true,heavy:true,admission});
+    expect(heavy.status).toBe(0);
+    expect(admissions,"a heavy run of the same query is admitted as declared").toBe(1);
+   }
   }
  }finally{db.close();}
 });
@@ -187,6 +194,13 @@ describe("caller and probe", () => {
   test("asks a resolved tool for its version", () => {
     const entry = findToolV1("light", registry)!, resolution = resolveToolV1(entry, systemToolHostV1(process.cwd(), environment), registry);
     expect(probeToolV1(entry, resolution, environment)).toBe(Bun.version);
+  });
+  test("asks a resolved tool for its version without blocking and gets the same answer", async () => {
+    const entry = findToolV1("light", registry)!, resolution = resolveToolV1(entry, systemToolHostV1(process.cwd(), environment), registry);
+    expect(await probeToolAsyncV1(entry, resolution, environment)).toBe(probeToolV1(entry, resolution, environment));
+    expect(await probeToolAsyncV1(entry, { ...resolution, command: null }, environment)).toBeNull();
+    const stopped = new AbortController(); stopped.abort();
+    expect(await probeToolAsyncV1(entry, resolution, environment, process.cwd(), stopped.signal)).toBeNull();
   });
 });
 

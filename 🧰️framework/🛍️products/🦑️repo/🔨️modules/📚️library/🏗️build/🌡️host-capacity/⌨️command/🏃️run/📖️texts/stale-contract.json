@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Stale binary contract refusals / Verweigerungen wegen veralteten Binär-Vertrags",
+  "description": "EN: The one typed refusal kind of a repo binary that is older than a contract of the checkout (Cargo ingress, capacity policy, any future one): every such refusal is raised through it, carries the marker so that a reader needs no message text, and lets the door reinstall repo once. `reasons` lists the capacity refusal reasons of this kind. DE: Die eine typisierte Verweigerungsart eines repo, das älter ist als ein Vertrag des Checkouts (Cargo-Eingang, Kapazitätsrichtlinie, jeder künftige): jede solche Verweigerung entsteht hierüber, trägt die Marke, damit ein Leser keinen Meldungstext braucht, und lässt die Tür repo einmal neu installieren. `reasons` nennt die Kapazitäts-Verweigerungsgründe dieser Art.",
+  "marker": "stale-binary-contract",
+  "reasons": [
+    "contractChanged",
+    "binaryOutdated",
+    "registryChanged"
+  ]
+}

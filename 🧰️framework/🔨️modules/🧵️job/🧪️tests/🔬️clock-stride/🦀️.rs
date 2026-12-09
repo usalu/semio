@@ -1,4 +1,4 @@
-use crate::{ClockStride,logical_now_us};
+use crate::{ClockStride,InstantDeadline,logical_now_us};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static FAKE_NOW_US: AtomicU64 = AtomicU64::new(0);
@@ -125,6 +125,34 @@ fn a_detached_work_loan_reads_the_clock_once_per_stride_and_still_sees_its_deadl
     assert!(past <= law["maxCallsPastDeadline"].as_u64().unwrap(), "{past} calls ran past the deadline");
 }
 
+/// 🪆️ A work loan opened for ONE unit inside a live step answers from the step's own reading: a nested copy of a calibrated stride reads the clock only about once per interval over thousands of one-unit loans, where a recalibrating copy read once per loan (the per-unit host clock call of every heap-sort, assembly and mesh unit of a re-solve).
+#[test]
+fn a_loan_nested_in_a_live_step_owes_no_clock_read_of_its_own() {
+    let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let law = law()["nestedLoan"].clone();
+    let mut step = ClockStride::new();
+    let _ = run_window(&mut step, 1_000_000, 2_000, 1);
+    FAKE_NOW_US.store(20_000_000, Ordering::SeqCst);
+    step.begin(Some(20_000_000));
+    FAKE_READS.store(0, Ordering::SeqCst);
+    let loans = law["loans"].as_u64().unwrap();
+    for _ in 0..loans {
+        FAKE_NOW_US.fetch_add(law["unitCostUs"].as_u64().unwrap(), Ordering::SeqCst);
+        let mut nested = step.nested();
+        for _ in 0..law["callsPerLoan"].as_u64().unwrap() {
+            assert!(nested.before_deadline(fake_now_us, u64::MAX));
+        }
+        let _ = step.read(fake_now_us);
+    }
+    assert!(FAKE_READS.load(Ordering::SeqCst) <= law["maxReads"].as_u64().unwrap(), "{} reads for {loans} one-unit loans", FAKE_READS.load(Ordering::SeqCst));
+    FAKE_READS.store(0, Ordering::SeqCst);
+    for _ in 0..loans {
+        let mut recalibrating = step.recalibrating();
+        assert!(recalibrating.before_deadline(fake_now_us, u64::MAX));
+    }
+    assert_eq!(FAKE_READS.load(Ordering::SeqCst), loans * law["recalibratingReadsPerLoan"].as_u64().unwrap(), "a recalibrating loan reads once per loan");
+}
+
 /// 🔙️ A reading that steps back answers `None` once, then the stride rebases on the new clock instead of answering `None` for every later read.
 #[test]
 fn a_regressed_clock_reading_yields_once_and_then_recovers() {
@@ -137,4 +165,29 @@ fn a_regressed_clock_reading_yields_once_and_then_recovers() {
     assert_eq!(stride.read(fake_now_us), None, "the stepped-back reading is refused once");
     FAKE_NOW_US.store(5_000_100, Ordering::SeqCst);
     assert_eq!(stride.read(fake_now_us), Some(5_000_100), "the next reading rebases on the stepped-back clock");
+}
+
+/// 🧭️ An `Instant` deadline gate reads about once per interval, owes its first answer a real reading, overshoots by at most one interval plus a unit, and a clock-less gate is reached.
+#[test]
+fn an_instant_deadline_gate_reads_once_per_stride_and_bounds_its_overshoot() {
+    let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let unit_cost_us = 8;
+    let mut warm = ClockStride::new();
+    let _ = run_window(&mut warm, 1_000_000, 4_000, unit_cost_us);
+    FAKE_NOW_US.store(2_000_000, Ordering::SeqCst);
+    FAKE_READS.store(0, Ordering::SeqCst);
+    let deadline_us = 2_000_000 + 10_000;
+    let mut gate = InstantDeadline::with_clock(deadline_us, warm, fake_now_us);
+    let mut checks = 0u64;
+    while { FAKE_NOW_US.fetch_add(unit_cost_us, Ordering::SeqCst); checks += 1; !gate.reached() } {}
+    assert!(FAKE_READS.load(Ordering::SeqCst) * 8 <= checks, "{} reads for {checks} checks", FAKE_READS.load(Ordering::SeqCst));
+    assert!(FAKE_NOW_US.load(Ordering::SeqCst) - deadline_us <= ClockStride::TARGET_READ_INTERVAL_US + unit_cost_us);
+    FAKE_READS.store(0, Ordering::SeqCst);
+    let mut next = InstantDeadline::with_clock(u64::MAX, gate.stride(), fake_now_us);
+    assert!(!next.reached());
+    assert_eq!(FAKE_READS.load(Ordering::SeqCst), 1, "a new gate never answers from a previous pass");
+    assert!(InstantDeadline::with_clock(1, ClockStride::new(), || None).reached());
+    let mut real = InstantDeadline::new(std::time::Instant::now() + std::time::Duration::from_secs(3_600), ClockStride::new());
+    assert!(!real.reached());
+    assert!(InstantDeadline::new(std::time::Instant::now() - std::time::Duration::from_millis(1), ClockStride::new()).reached());
 }

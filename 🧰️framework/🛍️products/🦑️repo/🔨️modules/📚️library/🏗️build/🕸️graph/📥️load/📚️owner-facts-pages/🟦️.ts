@@ -1,8 +1,10 @@
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{closeSync,openSync,readSync,unlinkSync,writeSync}from"node:fs";
 import{randomUUID}from"node:crypto";
 import{join}from"node:path";
 import{createScratchDirectoryV1,removeScratchDirectoryV1}from"../../../../../../../../🔨️modules/🏃️process/🧹️scratch/🟦️.ts";
 import{packRowListV1,type PackedRowListV1,type PackedRowStoreV1}from"../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
+import{encodeSharedListsV1,parseSharedListsV1}from"../🫙️shared-lists/🟦️.ts";
 
 /** 📚️ An owner memo entry whose facts the pages may keep out of the heap: the facts are resident (an object) or paged out (`undefined`), the rows are packed as numbers of a never-clearing row store when the pages have one (the `rows` of the entry then reads a fresh array of rows made from the columns, kept weakly), else they stay resident because every hit verifies them. */
 export type PagedOwnerEntryV1={facts:unknown;readonly rows:readonly unknown[]};
@@ -52,19 +54,19 @@ export function createOwnerFactsPagesV1(options:{residentCharacters:number;maxim
     if(ownedDirectory!==undefined){try{removeScratchDirectoryV1(ownedDirectory);}catch{}ownedDirectory=undefined;}
     if(exitHook!==undefined){process.removeListener("exit",exitHook);exitHook=undefined;}
   };
-  const write=(text:string):PageV1|undefined=>{
+  const write=(text:string,slots:number):PageV1|undefined=>{
     const descriptor=open();if(descriptor===undefined)return undefined;
     const bytes=Buffer.from(text);
     if(end+bytes.length>options.maximumPageBytes)return undefined;
     try{for(let at=0;at<bytes.length;)at+=writeSync(descriptor,bytes,at,bytes.length-at,end+at);}catch{broken=true;return undefined;}
-    const page={offset:end,bytes:bytes.length,characters:text.length};end+=bytes.length;paged++;return page;
+    const page={offset:end,bytes:bytes.length,characters:text.length+slots};end+=bytes.length;paged++;return page;
   };
   const readText=(page:PageV1):string=>{
     const buffer=Buffer.allocUnsafe(page.bytes);
-    for(let at=0;at<page.bytes;){const count=readSync(file!,buffer,at,page.bytes-at,page.offset+at);if(!count)throw Error("Incomplete owner facts page");at+=count;}
+    for(let at=0;at<page.bytes;){const count=readSync(file!,buffer,at,page.bytes-at,page.offset+at);if(!count)throw refuseBuildV1("failed","graph.incomplete-owner-facts-page");at+=count;}
     return buffer.toString("utf8");
   };
-  const read=(page:PageV1):unknown=>JSON.parse(readText(page));
+  const read=(page:PageV1):unknown=>parseSharedListsV1(readText(page));
   const pack=(entry:PagedOwnerEntryV1)=>{
     if(options.rows===undefined||packed.has(entry))return;
     const list=packRowListV1(options.rows,entry.rows);if(list===undefined)return;
@@ -82,12 +84,12 @@ export function createOwnerFactsPagesV1(options:{residentCharacters:number;maxim
   return{
     admit(entry){
       drop(entry);pack(entry);
-      let text:string|undefined;
-      try{text=JSON.stringify(entry.facts);}catch{text=undefined;}
+      let text:string|undefined,slots=0;
+      try{const encoded=encodeSharedListsV1(entry.facts);text=encoded.text;slots=encoded.slots;}catch{text=undefined;}
       if(typeof text!=="string")return;
       let page=pages.get(entry);
-      if(page===undefined){page=write(text);if(page!==undefined)pages.set(entry,page);}
-      resident.set(entry,text.length);residentCharacters+=text.length;
+      if(page===undefined){page=write(text,slots);if(page!==undefined)pages.set(entry,page);}
+      resident.set(entry,text.length+slots);residentCharacters+=text.length+slots;
       evict(entry);
     },
     facts(entry){

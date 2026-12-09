@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { nativeRepoActiveFrontendV1 } from "../🟦️.ts";
 import { posix, win32 } from "node:path";
 import { nativeRepoLayoutV1 } from "../✅️verification/🟨️.mjs";
 import { Database } from "bun:sqlite";
@@ -12,11 +16,11 @@ import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import { compileJsonSchemaSubset } from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("actual-native-installer.ts",source,ts.ScriptTarget.Latest,true),policy=schema.$defs.Protocol.const,generationPolicy=generationSchema.$defs.Protocol.const;
 test("native discovery stays per-user across a shared checkout",()=>{
- const db=new Database(":memory:"),validate=new Ajv({strict:true}).compile(schema.$defs.ReceiptCase);
+ const db=new Database(":memory:"),validate=new Ajv({strict:true}).compile(schema.$defs.LayoutCase);
  try{for(const compiler of ["typescript","esbuild"]as const){const plan=actual("nativeRepoInstallationPlanV1",{nativeRepoLayoutV1},compiler);
- for(const row of fixture.receiptCases){expect(validate(row)).toBe(true);const path=row.platform==="win32"?win32:posix,result=plan(row.platform,row.home,row.localAppData,"a".repeat(64)),receipt=path.join(result.root,policy.receiptFile),expected=db.query("SELECT CASE WHEN ?1='win32' THEN ?3||'\\Semio\\repo\\installed.json' ELSE ?2||'/.local/share/semio/repo/installed.json' END receipt").get(row.platform,row.home,row.localAppData)as{receipt:string};expect(receipt).toBe(row.expected);expect(receipt).toBe(expected.receipt);const record={version:1,platform:row.platform,digest:"a".repeat(64),backendDigest:"b".repeat(64),executable:result.executable,directory:result.directory,source:path.join(row.home,"source","repo"),mode:"prototype"};expect(new Ajv({strict:true}).validate(schema.$defs.Receipt,record)).toBe(true);expect(compileJsonSchemaSubset(schema.$defs.Receipt).validate(record)).toEqual([]);for(const invalid of [{...record,version:2},{...record,extra:true},{...record,executable:""}]){expect(new Ajv({strict:true}).validate(schema.$defs.Receipt,invalid)).toBe(false);expect(compileJsonSchemaSubset(schema.$defs.Receipt).validate(invalid).length).toBeGreaterThan(0);}}}
+ for(const row of fixture.layoutCases){expect(validate(row)).toBe(true);const path=row.platform==="win32"?win32:posix,result=plan(row.platform,row.home,row.localAppData,"a".repeat(64)),expected=db.query("SELECT CASE WHEN ?1='win32' THEN ?3||'\\Semio\\repo' ELSE ?2||'/.local/share/semio/repo' END root").get(row.platform,row.home,row.localAppData)as{root:string};expect(result.root).toBe(row.expected);expect(result.root).toBe(expected.root);const record={version:1,platform:row.platform,digest:"a".repeat(64),backendDigest:"b".repeat(64),executable:result.executable,directory:result.directory,source:path.join(row.home,"source","repo"),mode:"prototype"};expect(new Ajv({strict:true}).validate(schema.$defs.Receipt,record)).toBe(true);expect(compileJsonSchemaSubset(schema.$defs.Receipt).validate(record)).toEqual([]);for(const invalid of [{...record,version:2},{...record,extra:true},{...record,executable:""}]){expect(new Ajv({strict:true}).validate(schema.$defs.Receipt,invalid)).toBe(false);expect(compileJsonSchemaSubset(schema.$defs.Receipt).validate(invalid).length).toBeGreaterThan(0);}}}
  expect(source).not.toContain("native-repo-path");
- const proof=readFileSync(new URL("../../../../📚️library/🧪️testing/📦️installed-frontend/🟦️.ts",import.meta.url),"utf8");expect(proof).not.toContain("native-repo-path");expect(proof).toContain("installation.receiptFile");
+ const proof=readFileSync(new URL("../../../../📚️library/🧪️testing/📦️installed-frontend/🟦️.ts",import.meta.url),"utf8");expect(proof).not.toContain("native-repo-path");expect(proof).not.toContain("receiptFile");
  }finally{db.close();}
 });
 function actual(name:string,ports:Record<string,unknown>,compiler:"typescript"|"esbuild",program:ts.SourceFile=tree):any{
@@ -47,17 +51,17 @@ test("the installer retains Original authority through probes and publishes the 
    requireIssuedResourceControlInvocationV1:(phase:unknown,value:unknown)=>{expect(phase).toBe(control);expect(value).toBe(original);},
    checkResourceLeaseControl:(phase:unknown)=>expect(phase).toBe(control),
    checkScriptInvocation:(value:unknown)=>{expect(value).toBe(original);if(row.mode==="expired")throw failure;},
-   nativeRepoPublicationV1:(root:string,value:unknown,phase:unknown)=>{expect(root).toBe("/workspace");expect(value).toBe(original);expect(phase).toBe(control);return {mode:"prototype",binary:source};},
+   nativeRepoPublicationV1:(root:string,value:unknown,phase:unknown)=>{expect(root).toBe("/workspace");expect(value).toBe(original);expect(phase).toBe(control);return {mode:"release",binary:source};},
    repositoryLeaseDirectoryV1:()=>"/workspace/leases",
    withNativeRepoInstallationArtifactV1:async(options:any,probe:(digest:string)=>Promise<unknown>,publish:(digest:string)=>Promise<void>)=>{
-    expect(options).toMatchObject({source,mode:"prototype",platform:"darwin",leaseDirectory:"/workspace/leases",control});
+    expect(options).toMatchObject({source,mode:"release",platform:"darwin",leaseDirectory:"/workspace/leases",control});
     expect(options.expectedRelease).toBeUndefined();
     options.check();
     const digest="a".repeat(64),candidate=await probe(digest);
     await publish(digest);
     return candidate;
    },
-   randomBytes:()=>Buffer.alloc(16, 1),generationPolicy,process:{platform:"darwin",env:{PATH:"/bin",SEMIO_BUILD_MODE:"prototype"}},homedir:()=>home,nativeRepoInstallationPlanV1:()=>plan,
+   randomBytes:()=>Buffer.alloc(16, 1),generationPolicy,process:{platform:"darwin",env:{PATH:"/bin",SEMIO_BUILD_MODE:"release"}},homedir:()=>home,nativeRepoInstallationPlanV1:()=>plan,
    scriptInvocationBudget:(value:unknown,budget:number)=>{expect(value).toBe(original);return budget;},compilerAdmissionBudgetV1:()=>900,
    scriptInvocationEnvironment:(value:unknown,env:object)=>({...env,original:value}),
    scriptResourceProcessEnvironmentV1:(phase:unknown,env:object)=>({...env,phase}),
@@ -72,10 +76,11 @@ test("the installer retains Original authority through probes and publishes the 
    runOwnedCommand:async(program:string,args:string[],cwd:string,_label:string,budget:number,options:any)=>{
     expect(options.control).toBe(control);expect(options.signal).toBe(control.signal);expect(options.env.phase).toBe(control);
     expect(options.env.original).toBe(original);expect(budget).toBe(900);expect(cwd).toBe("/workspace");calls.push([program,...args]);
+    if(args[0]==="--language=en"&&row.mode==="native-help-failure")throw failure;
     if(args[0]===generationPolicy.publishFlag&&!destination.accepted)throw failure;
     if(program==="repo")expect(options.env.PATH).toBe(directory+":/bin");
    },
-   join:posix.join,installationPolicy:policy,Buffer,console:{log:()=>{}},
+   join:posix.join,installationPolicy:policy,Buffer,console:{log:()=>{}},nativeRepoActiveFrontendV1:()=>({generation:"g".repeat(64),frontend:"a".repeat(64),path:"/active/repo"}),
   };
   const text=declaration.replace(/^export /u,""),code=compiler==="typescript"?ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText:transformSync(text,{loader:"ts",target:"es2022"}).code;
   const verifyTool=actual("probeNativeRepoToolDispatchV1",ports,compiler);
@@ -85,8 +90,8 @@ test("the installer retains Original authority through probes and publishes the 
   const probeRefusal={"wrong-tool-output":"produced an incorrect response","tool-exit":"exited with 1","tool-signal":"stopped by SIGTERM"}[row.mode as string];
   if(ready)await command.run([]);else if(probeRefusal)await expect(command.run([])).rejects.toThrow(probeRefusal);else await expect(command.run([])).rejects.toBe(failure);
   const probe=[...policy.toolProbe,"01".repeat(16)];
-  const expected=[[source,"--help"],[source,...probe],[source,generationPolicy.publishFlag,"a".repeat(64),"prototype",generationPolicy.userPathFlag],["repo","--help"],["repo",...probe]];
-  expect(calls).toEqual(expected.slice(0,row.mode==="ready"&&!destination.accepted?3:row.probes));
+  const expected=[[source,"--help"],[source,...probe],[source,...policy.nativeProbe],[source,generationPolicy.publishFlag,"a".repeat(64),"release",generationPolicy.userPathFlag],["repo","--help"],["repo",...probe]];
+  expect(calls).toEqual(expected.slice(0,row.mode==="ready"&&!destination.accepted?4:row.probes));
  }
 });
 
@@ -98,7 +103,8 @@ test("recovery publishes only the verified Rust command",async()=>{
  const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8")
   .replace(/await import\("[^"]+\/🦀️cargo\/🟦️.ts"\)/u,"await loadCargo()")
   .replace('await import("./🔨️build/🎚️ui-inputs/🟦️.ts")',"await loadUiInputs()")
-  .replace('await import("./🔨️build/📦️release/🟦️.ts")',"await loadFrozenRelease()");
+  .replace('await import("./🔨️build/📦️release/🟦️.ts")',"await loadFrozenRelease()")
+  .replace(/await Promise\.all\(\[import\(.*?\)\]\)/u,"await loadShare()");
  const program=ts.createSourceFile("native-publication.ts",source,ts.ScriptTarget.Latest,true),db=new Database(":memory:");
  try {
   for(const compiler of ["typescript","esbuild"] as const)for(const row of fixture.buildPublicationCases){
@@ -107,7 +113,7 @@ test("recovery publishes only the verified Rust command",async()=>{
    const uiInputs=Object.freeze([{path:"generated.rs",content:""}]);
    let checkpoints=0;
    const build=actual("runBuildScript",{
-    process:{platform:row.platform},join:path.join,basename:path.basename,dirname:path.dirname,MODULE_DIR:"module",readNativeCallerAuthorityV1:()=>({original:{buildMode:row.mode}}),
+    process:{platform:row.platform},join:path.join,basename:path.basename,dirname:path.dirname,relative:path.relative,MODULE_DIR:"module",readNativeCallerAuthorityV1:()=>({original:{buildMode:row.mode}}),
     resolveMcpBin:()=>row.binary,scriptCompilerAdmissionControlV1:()=>control,
     checkResourceLeaseControl:(phase:unknown)=>{expect(phase).toBe(control);checkpoints++;},
     loadUiInputs:async()=>({
@@ -117,6 +123,7 @@ test("recovery publishes only the verified Rust command",async()=>{
       check();expect(checkpoints).toBe(3);events.push("ui-inputs");
      },
     }),
+    loadShare:async()=>[{sourceClosureDigestV1:()=>({digest:"s".repeat(64)})},{shareBuiltArtifactsV1:async(_options:unknown,body:()=>Promise<void>)=>body(),builtArtifactsIdentityV1:()=>"identity"},{fleetFetchContextV1:()=>({})}],
     loadFrozenRelease:async()=>({
      buildFrozenRepoReleaseV1:async (options:any)=>{
       expect(options).toEqual({workspace:root,invocation,control});
@@ -131,7 +138,7 @@ test("recovery publishes only the verified Rust command",async()=>{
     }),
     verifyCapturedCargoArtifactsV1:()=>{},repositoryLeaseDirectoryV1:()=>path.join(root,"leases"),
     stageVerifiedArtifactsV1:async(destination:string,owner:string,files:Map<string,string>,digests:Map<string,string>,options:any)=>{
-     expect(destination).toBe(path.dirname(row.binary));expect(owner).toBe("module:go:"+row.mode);
+     expect(destination).toBe(path.dirname(row.binary));expect(owner).toBe("module:native:"+row.mode);
      expect(files).toEqual(new Map([[path.basename(row.binary),"verified"]]));
      expect(digests).toEqual(new Map([[path.basename(row.binary),"c".repeat(64)]]));expect(options.control).toBe(reader);expect(options.leaseDirectory).toBe(path.join(root,"leases"));events.push("publish");
     },
@@ -143,3 +150,47 @@ test("recovery publishes only the verified Rust command",async()=>{
  } finally { db.close(); }
 });
 
+
+test("the installer names the active generation and refuses a build that is not the one dispatched to",()=>{
+ const root=mkdtempSync(join(tmpdir(),"native-active-")),sha=(text:string)=>createHash("sha256").update(text).digest("hex");
+ try{
+  const old=sha("old"),next=sha("next"),generation=(frontend:string,body:string)=>{const id=sha("g"+body),directory=join(root,generationPolicy.directory,id);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"repo"),body);writeFileSync(join(directory,generationPolicy.receipt),JSON.stringify({frontend}));return id;};
+  const first=generation(old,"old"),second=generation(next,"next");
+  writeFileSync(join(root,generationPolicy.pointer),JSON.stringify({generation:first}));
+  expect(()=>nativeRepoActiveFrontendV1("linux",root,next)).toThrow("not the built");
+  writeFileSync(join(root,generationPolicy.pointer),JSON.stringify({generation:second}));
+  expect(nativeRepoActiveFrontendV1("linux",root,next)).toMatchObject({generation:second,frontend:next});
+  writeFileSync(join(root,generationPolicy.directory,second,"repo"),"tampered");
+  expect(()=>nativeRepoActiveFrontendV1("linux",root,next)).toThrow();
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the install target is fixed to release and no launcher or publication path can install a prototype build",async()=>{
+ const project=JSON.parse(readFileSync(new URL("../../📋️project.json",import.meta.url),"utf8")),root=process.cwd(),read=(path:string)=>readFileSync(root+"/"+path,"utf8"),library="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/";
+ expect(project.targets.install.metadata.semio.buildMode).toEqual({fixed:"release"});expect(project.targets.install.dependsOn).toEqual(["build"]);
+ const setup=JSON.parse(read("📋️project.json")).targets.setup;expect(setup.dependsOn).toContain("repo-mcp:install");expect(setup.metadata.semio.buildMode).toEqual({fixed:"release"});
+ expect(project.targets.build.outputs.some((output:string)=>output.includes("{options.env.SEMIO_BUILD_MODE}"))).toBe(true);
+ const launches=[JSON.parse(read(library+"⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json")).install,JSON.parse(read(library+"🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json")).definitions.Stages.const.find((row:{name:string})=>row.name==="repo-mcp").arguments];
+ for(const words of launches){expect(words).toEqual(["run","repo-mcp:install"]);expect(words.join(" ")).not.toContain("prototype");}
+ const dispatch=read("🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/🦀️.rs");expect(dispatch).not.toContain('mode == "prototype"');
+ const declaration=tree.statements.find(node=>ts.isClassDeclaration(node)&&node.name?.text==="InstallScript")!.getText(tree).replace(/^export /u,""),control={signal:new AbortController().signal},original={};
+ const Command=new Function("BundleScript","createIssuedResourceControlV1","requireIssuedResourceControlInvocationV1","checkScriptInvocation","checkResourceLeaseControl","nativeRepoPublicationV1",transformSync(declaration,{loader:"ts",target:"es2022"}).code+";return InstallScript;")(class{},()=>control,()=>{},()=>{},()=>{},()=>({mode:"prototype",binary:"/workspace/.cache/bin/prototype/repo"}));
+ await expect(Object.assign(new Command(),{invocation:original,repoRoot:"/workspace"}).run([])).rejects.toThrow("always the optimized release build");
+});
+
+test("the stale-repo install wait is bounded by its declared policy and its scenarios hold in an independent implementation",()=>{
+ const admission="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/",read=(path:string)=>JSON.parse(readFileSync(process.cwd()+"/"+admission+path,"utf8"));
+ const policy=read("🧬️schema/🔁️reinstall.json"),vector=read("🧪️tests/🔁️reinstall/🔣️.json");
+ for(const key of ["maximumWaitSeconds","maximumHandoffs","timedOutExitCode","pollMilliseconds","progressSeconds"])expect(Number.isInteger(policy[key])&&policy[key]>0).toBe(true);
+ type Look={elapsed:number;active:string|null;cancelled?:boolean};
+ const step=(baseline:string|null,maximum:number,look:Look):string=>{
+  if(look.cancelled)return "cancelled";
+  if(look.active!==null&&look.active!==baseline)return "handoff";
+  return look.elapsed>=maximum?"timed-out":"wait";
+ };
+ for(const row of vector.cases){
+  const ended=(row.observations as Look[]).findIndex(look=>step(row.baseline,row.maximum,look)!=="wait");
+  expect([row.name,step(row.baseline,row.maximum,row.observations[ended]),ended]).toEqual([row.name,row.step,row.at]);
+ }
+ expect(new Set(vector.cases.map((row:{step:string})=>row.step))).toEqual(new Set(["handoff","timed-out","cancelled"]));
+});

@@ -8,7 +8,7 @@ extern crate semio_framework_schema as schema;
 extern crate semio_framework_value_derive as value_derive;
 
 
-use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, NormFamily, NormHost, Quantity, QuantityKind, Remedy, RemedyBound};
+use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, LiveRequest, NormFamily, NormHost, Quantity, QuantityKind, Remedy, RemedyBound};
 #[cfg(test)] use semio_s_plugin_norm_compliance::LocalizedCopy;
 use semio_framework::ToolExecutionContract;
 use semio_plugin::plugin_app_close_prelude::{InputKind};

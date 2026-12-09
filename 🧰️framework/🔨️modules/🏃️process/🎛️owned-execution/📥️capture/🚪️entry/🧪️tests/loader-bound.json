@@ -1,0 +1,6 @@
+[
+  {"name":"loader-at-closure-maximum","loaderUnits":65536,"environment":{},"accepted":true,"violation":null},
+  {"name":"loader-above-old-transport-bound","loaderUnits":35297,"environment":{},"accepted":true,"violation":null},
+  {"name":"loader-over-closure-maximum","loaderUnits":65537,"environment":{},"accepted":false,"violation":null},
+  {"name":"unadmitted-environment-name","loaderUnits":64,"environment":{"SEMIO_UNADMITTED":"1"},"accepted":false,"violation":"/environment"}
+]

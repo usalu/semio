@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-repo-agent-clients"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "MCP configuration files of the headless agent clients, derived from the root dashboard declaration"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-agent-clients"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[[test]]
+name = "agent-clients-fixture"
+path = "../../🧪️tests/🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

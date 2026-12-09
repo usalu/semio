@@ -9,6 +9,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { ownsPayload, NATIVE_DISCOVERY_OPERATIONS, type PackagePayloadOperations } from "./📦️payload/🟦️.ts";
 import { bunRepositoryPackages } from "./🟦️bun/🟦️.ts";
+import { projectionByteCompare } from "../🔍️discovery/🧱️path-projection-contracts/🟦️.ts";
 import bunSchema from "./🟦️bun/🧬️schema/🔣️.json" with { type: "json" };
 //#endregion 🔌️Adapters
 
@@ -153,7 +154,7 @@ export function computeWorkspaces(repoRoot: string, options: WorkspaceDiscoveryO
     dirByName.set(name, relDir);
   }
 
-  return results.map((r) => r.relDir).sort((a, b) => a.localeCompare(b));
+  return results.map((r) => r.relDir).sort(projectionByteCompare);
 }
 
 /** 🩺️ Diagnostic split for `--check`: entries `computeWorkspaces` wants that root `package.json` is

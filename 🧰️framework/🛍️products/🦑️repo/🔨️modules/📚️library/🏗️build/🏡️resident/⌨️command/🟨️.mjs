@@ -2,9 +2,9 @@
 import {POLICY_V1,renderTextV1} from "../📨️protocol/🎚️policy/🟨️.mjs";
 import {runHostCommandV1} from "./🌐️host/🟨️.mjs";
 
-/** 🚫 What the watcher and the state never look at: caches, VCS metadata, dependency trees and Bazel's convenience links. */
+/** 🚫 What the watcher and the state never look at: caches, VCS metadata, dependency trees and Bazel's convenience links. At most 8 rooted entries: `FSEventStreamSetExclusionPaths` takes 8 paths, the watcher drops the rest from the kernel exclusion. https://developer.apple.com/documentation/coreservices/1446932-fseventstreamsetexclusionpaths */
 export const RESIDENT_EXCLUDES_V1=Object.freeze({
- rooted:Object.freeze([".git",".cache", ".r",".🧬semio/🦑️repo/⚡️cache",".🧬semio/🦑️repo/🎫️tickets","bazel-out","bazel-bin","bazel-testlogs","bazel-semio"]),
+ rooted:Object.freeze([".git",".cache", ".r",".🧬semio/🦑️repo/⚡️cache",".🧬semio/🦑️repo/🎫️tickets","bazel-out","bazel-bin","bazel-testlogs"]),
  names:Object.freeze(["node_modules","target","__pycache__",".venv"]),
 });
 /** 🚧 Directory the service touches to fence the event stream; never excluded. */

@@ -4,13 +4,13 @@ import os
 import re
 import sys
 
-VALUED = ["--lang"]
+VALUED = ["--language", "--level"]
 PLAIN = ["--json", "--bail", "--dry-run", "--affected", "--remote-only"]
 REFUSE = "refusal"
 
 
 def parse(args):
-    seen, flags, files, language, tail, i = set(), set(), [], None, False, 0
+    seen, flags, files, language, level, tail, i = set(), set(), [], None, None, False, 0
     while i < len(args):
         a = args[i]
         i += 1
@@ -34,17 +34,22 @@ def parse(args):
                 i += 1
             if not value or value.startswith("--"):
                 return {REFUSE: "option.value"}
-            language = value
+            if name == "--level":
+                level = value
+            else:
+                language = value
         elif eq:
             return {REFUSE: "option.unknown"}
         else:
             flags.add(name)
     if language is not None and language not in ("en", "de"):
         return {REFUSE: "language.unknown"}
+    if level is not None and level not in ("quick", "long"):
+        return {REFUSE: "level.unknown"}
     if not files:
         return {REFUSE: "usage"}
     unique = list(dict.fromkeys(files))
-    return {"files": unique, "json": "--json" in flags, "bail": "--bail" in flags, "dryRun": "--dry-run" in flags, "affected": "--affected" in flags, **({"remoteOnly": True} if "--remote-only" in flags else {}), "language": language}
+    return {"files": unique, "json": "--json" in flags, "bail": "--bail" in flags, "dryRun": "--dry-run" in flags, "affected": "--affected" in flags, **({"remoteOnly": True} if "--remote-only" in flags else {}), **({"level": level} if level is not None else {}), "language": language}
 
 
 def owners(table, module):

@@ -2,6 +2,14 @@
 
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
+use semio_framework_value::{RetirementDemand, ValueError, retained_clone::{RetainedCloneBirthDemand, RetainedCloneGrant, RetainedCloneProgress}};
+use store::os_store::{ColdMutationApplyFactory, document_store_owners::{
+    DocumentStoreOwners, DocumentStoreOwnersAdmissionError, bounded_artifact_store_owners_shared_semantic_source_demands,
+    bounded_artifact_store_owners_with_shared_semantic_preparation,
+}};
+
+type FormsDocumentPreparation = ColdMutationApplyFactory<FormsSnapshot, FormMutation>;
+const FORMS_DOCUMENT_PREPARATION_CHILDREN: RetainedCloneBirthDemand = RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 };
 
 //#region 🔖️FormsPlayApp
 /// 🧪️ B1: unit struct — every former `FormsPlayRuntime` field now lives in `FormsConfig`, written through
@@ -39,11 +47,19 @@ impl ArtifactEditor for FormsPlayApp {
     const DOCUMENT_SCHEMA: &'static str = FORMS_DOCUMENT_SCHEMA;
 
     fn build_artifact_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Snapshot, Self::Mutation>>> {
-        Some(std::sync::Arc::new(FormsStorePreparationFactory::<FormsSnapshot, FormMutation>::new("forms-artifact-retained")))
+        Some(store::cold_mutation_apply_preparation_factory::<Self::Snapshot, Self::Mutation>())
+    }
+
+    fn document_store_owners_source_demands() -> Result<RetirementDemand, ValueError> {
+        bounded_artifact_store_owners_shared_semantic_source_demands::<Self::Snapshot, Self::Mutation, FormsDocumentPreparation>(FORMS_DOCUMENT_PREPARATION_CHILDREN, 0)
+    }
+
+    fn build_document_store_owners(grant: RetainedCloneGrant) -> Option<Result<(DocumentStoreOwners<Self::Snapshot, Self::Mutation>, RetainedCloneProgress), DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
+        Some(bounded_artifact_store_owners_with_shared_semantic_preparation(grant, FORMS_DOCUMENT_PREPARATION_CHILDREN, 0, FormsDocumentPreparation::default))
     }
 
     fn build_config_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Config, Self::ConfigMutation>>> {
-        Some(std::sync::Arc::new(FormsStorePreparationFactory::<FormsConfig, FormsConfigMutation>::new("forms-config-retained")))
+        Some(store::snapshot_clone_preparation::config_apply_preparation_factory::<FormsConfig, FormsConfigMutation>())
     }
 
     fn build_document_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ArtifactStore<Self::Snapshot, Self::Mutation>>>> {

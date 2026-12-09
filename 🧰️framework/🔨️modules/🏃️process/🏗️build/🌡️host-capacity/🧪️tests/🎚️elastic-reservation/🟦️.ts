@@ -9,16 +9,17 @@ import {ownProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy,pinnedPolicyFileV1} from "../📌️policy/🟦️.ts";
 import {chargedHostMegabytesV1,elasticHostMegabytesV1,evaluateHostCapacityV1,readHostCapacityPolicyV1,withUnmanagedHostV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {hostBootAtV1,readGrants} from "../../🎫️gate/📖️status/🟦️.ts";
 import fixture from "./🔣️.json";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
 type Oracle={name:string;charges:Record<string,number>;unrealizedMegabytes:number;headroomMegabytes:number;probe:"admit"|"wait"}[];
+import {chargeLawsPolicyV1} from "../🪨️unit-peak/🧰️plain.ts";
 const python=testPythonV1()??Bun.which("python3")??"python3",script=fileURLToPath(new URL("./🐍️.py",import.meta.url));
-const expected=(()=>{const done=Bun.spawnSync([python,"-I",script]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as Oracle;})();
-const now=1_000_000_000_000,policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),{memory:{elastic:_,...rigid}}=buildPolicy.hostCapacity,plain=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:rigid} as never);
+const expected=(()=>{const done=Bun.spawnSync([python,"-I",script],{env:{...process.env,POLICY:pinnedPolicyFileV1()}});if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as Oracle;})();
+const now=1_000_000_000_000,laws=chargeLawsPolicyV1(buildPolicy.hostCapacity),policy=readHostCapacityPolicyV1(laws),{memory:{elastic:_,...rigid}}=laws,plain=readHostCapacityPolicyV1({...laws,memory:rigid} as never);
 type Case=(typeof fixture)["cases"][number]&{ages?:Record<string,number>;observations?:number;overrides?:Record<string,Partial<HostGrantV1>>;elastic?:boolean};
 const ledgerOf=(row:Case):HostGrantV1[]=>fixture.grants.map(each=>{
  const grant=each as (typeof fixture)["grants"][number]&{peakMegabytes?:number;deviationMegabytes?:number;observations?:number;retain?:boolean;quiet?:boolean},age=(row.ages?.[each.id]??each.ageSeconds)*1000,over=row.overrides?.[each.id]??{};

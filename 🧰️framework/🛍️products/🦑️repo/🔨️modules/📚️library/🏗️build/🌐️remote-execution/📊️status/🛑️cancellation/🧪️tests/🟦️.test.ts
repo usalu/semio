@@ -15,7 +15,7 @@ test("the retained parser agrees with the neutral cancellation vectors",()=>{
   const plan=parseRemoteExecutionArgumentsV1(["cancel",...item.argv]);
   expect(plan.values.target).toBe(item.target);
   expect(plan.values["--join"]).toBe(item.join);
-  expect(plan.values["--lang"]).toBe("language" in item?item.language:undefined);
+  expect(plan.values["--language"]).toBe("language" in item?item.language:undefined);
  }
  expect(remoteExecutionTextV1("en","error.target")).not.toBe(remoteExecutionTextV1("de","error.target"));
 });

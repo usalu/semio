@@ -53,10 +53,11 @@ function terminate(child:ReturnType<typeof spawn>):void{
 }
 
 /** 🏃️ The local executor: runs the commands of a task in the workspace with the given environment, forwards output, reports when the first process started, and kills the process tree on abort. A scope replaces the plain environment function when the environment must be issued under held authority. */
-export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTaskV1)=>NodeJS.ProcessEnv,runtime:string=process.execPath,scope?:SemioEnvironmentScopeV1):SemioExecutorV1{
+export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTaskV1)=>NodeJS.ProcessEnv,runtime:string=process.execPath,scope?:SemioEnvironmentScopeV1,sourcePath:(path:string)=>string=path=>path):SemioExecutorV1{
  const run=async(task:BuildTaskV1,signal:AbortSignal,write:(chunk:string)=>void,started:(()=>void)|undefined,env:NodeJS.ProcessEnv):Promise<SemioExecutionV1>=>{
-  const execution=task.definition.execution,cwd=execution.cwd?resolve(workspace,execution.program===undefined?semioInterpolateV1(execution.cwd,workspace,task):execution.cwd):workspace;
-  const native=scope?nativeRepoTaskLaunchV1(workspace,cwd,task,env,execution.forwardAllArgs!==false&&!execution.ownerArguments?forwardedArguments(task):[]):undefined;
+  const execution=task.definition.execution,cwd=sourcePath(execution.cwd?resolve(workspace,execution.program===undefined?semioInterpolateV1(execution.cwd,workspace,task):execution.cwd):workspace),sourceWorkspace=sourcePath(workspace);
+  if(env.SEMIO_WORKSPACE_ROOT!==undefined)env.SEMIO_WORKSPACE_ROOT=sourcePath(env.SEMIO_WORKSPACE_ROOT);
+  const native=scope?nativeRepoTaskLaunchV1(sourceWorkspace,cwd,task,env,execution.forwardAllArgs!==false&&!execution.ownerArguments?forwardedArguments(task):[]):undefined;
   delete env[NATIVE_REPO_TASK_EXECUTABLE_V1];
   const commands=native?[native]:semioCommandsV1(task,workspace,runtime);
   let announced=false;const announce=()=>{if(!announced){announced=true;started?.();}};
@@ -78,7 +79,7 @@ export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTas
   if(signal.aborted)throw cancelled();
   return {exitCode:first};
  };
- return async(task,signal,write,started)=>withSemioTaskStoreReceiptV1(workspace,task,issued=>scope?scope(task,(env,extra)=>run(task,extra?AbortSignal.any([signal,extra]):signal,write,started,{...env,...issued})):run(task,signal,write,started,{...environment(task),...issued}));
+ return async(task,signal,write,started)=>withSemioTaskStoreReceiptV1(sourcePath(workspace),task,issued=>scope?scope(task,(env,extra)=>run(task,extra?AbortSignal.any([signal,extra]):signal,write,started,{...env,...issued})):run(task,signal,write,started,{...environment(task),...issued}));
 }
 
 /** 🧮️ Answers the output of a runtime input command, run through the runtime's portable shell in the workspace; a failing command is an error, so a cache never keys on a missing answer. */

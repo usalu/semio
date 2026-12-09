@@ -8,11 +8,12 @@ import {snapshotLinkFingerprintV1} from "../🧮️digest/📁️files/🔗️li
 import {profileMarkV1,profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import {snapshotExecutableV1,snapshotFingerprintExecutableV1,snapshotIdentityV1} from "./🪪️fingerprint/🟦️.ts";
 import type {SnapshotProgressV1} from "../📈️progress/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const protocol=transport.definitions.Protocol.const;
 const unsigned=/^(?:0|[1-9][0-9]{0,19})$/u,mtime=/^(?:0|-?[1-9][0-9]{0,23})$/u;
 const relative=(path:string)=>path.split("/").every(part=>part!==""&&part!=="."&&part!==".."&&!part.includes("\0"));
-const invalid=()=>Error("Invalid source snapshot inventory / Ungültiges Quell-Snapshot-Inventar");
+const invalid=()=>refuseBuildV1("invalid","snapshot.invalid-source-snapshot-inventory");
 
 type RequestV1={root:string;roots:readonly string[];rustRoots:readonly string[];rootInputs:readonly string[];excludedSegments:readonly string[];heavyMembers:readonly string[]};
 

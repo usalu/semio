@@ -33,6 +33,10 @@ use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiMapBuilder;
 use semio_plugin::UiText;
 use semio_plugin::UiValue;
+use semio_plugin::reference_picker_item;
+use semio_plugin::PanelTreeBuilder;
+use semio_plugin::TreeWindows;
+use semio_plugin::REFERENCE_SELECT_ITEMS_MAX;
 use semio_ui_contract as ui;
 
 //#region 🔖️Constants
@@ -95,6 +99,16 @@ fn select_row(id: &str, label: &str, value: &str, options: &[(String, String)], 
     }
     let control = bind(control.try_id(format!("{id}.control")).map_err(|_| error("ui.select.id"))?, Trigger::Change, action, control_args(field, None, window_id)?)?;
     row(id, label, control.try_build().map_err(|_| error("ui.select"))?)
+}
+
+/// 📊️ The result source: a select while every source fits it, otherwise a windowed picker hosted in a one-section tree, so no source is ever dropped.
+fn source_row(windows: &TreeWindows<'_>, id: &str, label: &str, value: &str, options: &[(String, String)], window_id: &str) -> UiAssemblyResult<BuiltNode> {
+    if options.len() <= REFERENCE_SELECT_ITEMS_MAX {
+        return select_row(id, label, value, options, DISPLAY_ACTION, "sourceId", window_id);
+    }
+    let picker = reference_picker_item(windows, &format!("{id}.picker"), ui_label(label)?, value, options, |option| fem2d_action(DISPLAY_ACTION, Some(control_args("sourceId", Some(option), window_id)?)))?;
+    let tree = PanelTreeBuilder::new(format!("{id}.tree").as_str())?.section(format!("{id}.tree.section"), None, true, ui_node_list([Ok(picker)])?)?.build()?;
+    row(id, label, tree)
 }
 
 fn slider_row(id: &str, label: &str, value: f64, minimum: f64, maximum: f64, step: f64, action: &str, field: &str, window_id: &str) -> UiAssemblyResult<BuiltNode> {
@@ -162,10 +176,6 @@ fn section(id: &str, label: &str, rows: impl IntoIterator<Item = UiAssemblyResul
 //#endregion 🔖️Controls
 
 //#region 🔖️Render
-/// 📊️ How many result sources one select offers before the rest are dropped — the bounded option
-/// list every `UiFixedList` admits.
-const RESULT_SOURCE_OPTIONS: usize = 24;
-
 /// 👁️ The wire spelling of one result mode — the `select` option value the command parses back.
 fn result_mode_value(mode: semio_s_fem_app_surface::ResultMode) -> &'static str {
     match mode {
@@ -177,7 +187,7 @@ fn result_mode_value(mode: semio_s_fem_app_surface::ResultMode) -> &'static str 
 
 /// 📊️ The result sources one document offers: every load case, then every combination.
 fn result_sources(doc: &Fem2dSnapshot) -> Vec<(String, String)> {
-    doc.load_cases.iter().map(|case| ("loadCase", case.id.as_str(), case.name.as_str())).chain(doc.combinations.iter().map(|combination| ("combination", combination.id.as_str(), combination.name.as_str()))).filter_map(|(kind, id, name)| semio_s_fem_analyses_model::encode_result_source_parts(kind, id).ok().map(|identity| (identity, name.to_owned()))).take(RESULT_SOURCE_OPTIONS).collect()
+    doc.load_cases.iter().map(|case| ("loadCase", case.id.as_str(), case.name.as_str())).chain(doc.combinations.iter().map(|combination| ("combination", combination.id.as_str(), combination.name.as_str()))).filter_map(|(kind, id, name)| semio_s_fem_analyses_model::encode_result_source_parts(kind, id).ok().map(|identity| (identity, name.to_owned()))).collect()
 }
 
 /// 📊️ Renders the panel for ONE results window. `window` is that window's captured partition, or
@@ -186,7 +196,7 @@ fn result_sources(doc: &Fem2dSnapshot) -> Vec<(String, String)> {
 /// focus for live readouts — a panel projection binds to the focused window, and nothing else can read
 /// another window's configuration. `clock` is that window's running playback clock, so the phase
 /// slider follows the animation while it plays and rests where it paused.
-pub fn render(doc: &Fem2dSnapshot, window: Option<&Fem2dResultsWindowConfig>, clock: Option<&FemPlaybackClock>, window_id: &str, labels: &Fem2dLabels) -> UiAssemblyResult<BuiltNode> {
+pub fn render(doc: &Fem2dSnapshot, window: Option<&Fem2dResultsWindowConfig>, clock: Option<&FemPlaybackClock>, window_id: &str, labels: &Fem2dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let live = window.is_some();
     let window = semio_s_artifact_fem_2d_results_state::config::effective(window.unwrap_or(&Fem2dResultsWindowConfig::default()), clock);
     let window = &window;
@@ -234,7 +244,7 @@ pub fn render(doc: &Fem2dSnapshot, window: Option<&Fem2dResultsWindowConfig>, cl
                 "fem2d-play-results.display",
                 labels.display.as_str(),
                 [
-                    select_row("fem2d-play-results.source", labels.source.as_str(), &source, &sources, DISPLAY_ACTION, "sourceId", window_id),
+                    source_row(windows, "fem2d-play-results.source", labels.source.as_str(), &source, &sources, window_id),
                     select_row("fem2d-play-results.mode", labels.mode.as_str(), result_mode_value(window.result_mode), &modes, DISPLAY_ACTION, "mode", window_id),
                     number_row("fem2d-play-results.mode-index", labels.mode_index.as_str(), f64::from(semio_s_fem_app_surface::mode_number_of_index(semio_s_fem_app_surface::supported_mode_index(window.result_mode, window.result_mode_index, doc.analysis.modal_count, doc.analysis.buckling_count))), 1.0, DISPLAY_ACTION, "modeIndex", window_id),
                 ],

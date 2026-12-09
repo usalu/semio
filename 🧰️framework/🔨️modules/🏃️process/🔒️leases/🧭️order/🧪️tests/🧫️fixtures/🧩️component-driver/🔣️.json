@@ -442,6 +442,139 @@
         }
       ],
       "violations": []
+    },
+    {
+      "id": "browser-raster-publication-inside-writer",
+      "note": "The browser stage and model publication before the fix: the compiler writer (rank 7) is held while the vendor reader, the private scratch, the capture, the destination and the model product (rank 6) are requested, the descending acquisitions that `repo leases status` listed.",
+      "steps": [
+        {
+          "op": "acquire",
+          "resource": "repo:compiler-writer:/w/.cache/b/r/m",
+          "mode": "shared"
+        },
+        {
+          "op": "acquire",
+          "resource": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/vendor",
+          "mode": "shared"
+        },
+        {
+          "op": "acquire",
+          "resource": "artifact-scratch-private:s1",
+          "mode": "exclusive"
+        },
+        {
+          "op": "acquire",
+          "resource": "artifact-capture:/w/.cache/b/p/m/c/h/browser/prototype/modules/.c/raster",
+          "mode": "exclusive"
+        },
+        {
+          "op": "acquire",
+          "resource": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/modules/.c/raster",
+          "mode": "exclusive"
+        },
+        {
+          "op": "acquire",
+          "resource": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/component-models/m/r",
+          "mode": "shared"
+        }
+      ],
+      "violations": [
+        {
+          "kind": "out-of-order",
+          "held": "repo:compiler-writer:/w/.cache/b/r/m",
+          "requested": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/vendor"
+        },
+        {
+          "kind": "out-of-order",
+          "held": "repo:compiler-writer:/w/.cache/b/r/m",
+          "requested": "artifact-scratch-private:s1"
+        },
+        {
+          "kind": "out-of-order",
+          "held": "repo:compiler-writer:/w/.cache/b/r/m",
+          "requested": "artifact-capture:/w/.cache/b/p/m/c/h/browser/prototype/modules/.c/raster"
+        },
+        {
+          "kind": "out-of-order",
+          "held": "repo:compiler-writer:/w/.cache/b/r/m",
+          "requested": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/modules/.c/raster"
+        },
+        {
+          "kind": "out-of-order",
+          "held": "repo:compiler-writer:/w/.cache/b/r/m",
+          "requested": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/component-models/m/r"
+        }
+      ]
+    },
+    {
+      "id": "browser-raster-publication-before-writer",
+      "note": "The same stages after the fix: the product lease task takes the vendor reader, the scratch, the capture and the destination first and enters the short shared stage writer last; the model product copies under its own scratch and a stage writer released before publication.",
+      "steps": [
+        {
+          "op": "acquire",
+          "resource": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/vendor",
+          "mode": "shared"
+        },
+        {
+          "op": "acquire",
+          "resource": "artifact-scratch-private:s1",
+          "mode": "exclusive"
+        },
+        {
+          "op": "acquire",
+          "resource": "artifact-capture:/w/.cache/b/p/m/c/h/browser/prototype/modules/.c/raster",
+          "mode": "exclusive"
+        },
+        {
+          "op": "acquire",
+          "resource": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/modules/.c/raster",
+          "mode": "exclusive"
+        },
+        {
+          "op": "acquire",
+          "resource": "repo:compiler-writer:/w/.cache/b/r/m",
+          "mode": "shared"
+        },
+        {
+          "op": "release",
+          "resource": "repo:compiler-writer:/w/.cache/b/r/m"
+        },
+        {
+          "op": "release",
+          "resource": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/modules/.c/raster"
+        },
+        {
+          "op": "release",
+          "resource": "artifact-capture:/w/.cache/b/p/m/c/h/browser/prototype/modules/.c/raster"
+        },
+        {
+          "op": "release",
+          "resource": "artifact-scratch-private:s1"
+        },
+        {
+          "op": "release",
+          "resource": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/vendor"
+        },
+        {
+          "op": "acquire",
+          "resource": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/component-models/m/r",
+          "mode": "shared"
+        },
+        {
+          "op": "acquire",
+          "resource": "repo:compiler-writer:/w/.cache/b/r/m",
+          "mode": "shared"
+        },
+        {
+          "op": "release",
+          "resource": "repo:compiler-writer:/w/.cache/b/r/m"
+        },
+        {
+          "op": "release",
+          "resource": "artifact:/w/.cache/b/p/m/c/h/browser/prototype/component-models/m/r"
+        }
+      ],
+      "violations": []
     }
   ]
 }

@@ -1,0 +1,504 @@
+{
+ "version": 1,
+ "tree": {
+  "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\n",
+  "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[dependencies]\nlib = { path = \"../lib\" }\nshared = { workspace = true }\n[dev-dependencies]\ndevonly = { path = \"../../vendor/devonly\" }\n[build-dependencies]\nbuilder = { path = \"../../vendor/builder\" }\n",
+  "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.1.0\"\n",
+  "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+  "crates/solo/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"0.1.0\"\n",
+  "vendor/devonly/Cargo.toml": "[package]\nname = \"devonly\"\nversion = \"0.1.0\"\n",
+  "vendor/builder/Cargo.toml": "[package]\nname = \"builder\"\nversion = \"0.1.0\"\n",
+  "own/0/📋️project.json": "{\"name\": \"p0\", \"targets\": {\"generate\": {\"executor\": \"repo:script\", \"options\": {\"cwd\": \"own/0\", \"command\": \"repo ./📜️script.ts --id=0\"}}}}",
+  "own/0/📜️script.ts": "",
+  "own/1/📋️project.json": "{\"name\": \"p1\", \"targets\": {\"generate\": {\"executor\": \"repo:script\", \"options\": {\"cwd\": \"own/1\", \"command\": \"repo ./📜️script.ts --id=1\"}}}}",
+  "own/1/📜️script.ts": "",
+  "own/2/📋️project.json": "{\"name\": \"p2\", \"targets\": {\"generate\": {\"executor\": \"repo:script\", \"options\": {\"cwd\": \"own/2\", \"command\": \"repo ./📜️script.ts --id=2\"}}}}",
+  "own/2/📜️script.ts": "",
+  "own/3/📋️project.json": "{\"name\": \"p3\", \"targets\": {\"generate\": {\"executor\": \"repo:script\", \"options\": {\"cwd\": \"own/3\", \"command\": \"repo ./📜️script.ts --id=3\"}}}}",
+  "own/3/📜️script.ts": "",
+  "own/4/📋️project.json": "{\"name\": \"p4\", \"targets\": {\"generate\": {\"executor\": \"repo:script\", \"options\": {\"cwd\": \"own/4\", \"command\": \"repo ./📜️script.ts --id=4\"}}}}",
+  "own/4/📜️script.ts": "",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": "{\"generatorContracts\": {\"tokens\": {\"ownership\": \"owned\", \"ownerPath\": \"own/0\", \"target\": \"p0:generate\", \"nativeConsumers\": [\"crates/lib\"]}, \"shared-gen\": {\"ownership\": \"owned\", \"ownerPath\": \"own/1\", \"target\": \"p1:generate\", \"nativeConsumers\": [\"crates/shared\"]}, \"dev-gen\": {\"ownership\": \"owned\", \"ownerPath\": \"own/2\", \"target\": \"p2:generate\", \"nativeConsumers\": [\"vendor/devonly\"]}, \"build-gen\": {\"ownership\": \"owned\", \"ownerPath\": \"own/3\", \"target\": \"p3:generate\", \"nativeConsumers\": [\"vendor/builder\"]}, \"solo-gen\": {\"ownership\": \"owned\", \"ownerPath\": \"own/4\", \"target\": \"p4:generate\", \"nativeConsumers\": [\"crates/solo\"]}}}"
+ },
+ "scopes": [
+  {
+   "words": [
+    "check",
+    "-p",
+    "solo"
+   ],
+   "scope": {
+    "packages": [
+     "solo"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "solo-gen"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "-p",
+    "lib"
+   ],
+   "scope": {
+    "packages": [
+     "lib"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "-p",
+    "app"
+   ],
+   "scope": {
+    "packages": [
+     "app"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "build-gen",
+    "shared-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "test",
+    "-p",
+    "app"
+   ],
+   "scope": {
+    "packages": [
+     "app"
+    ],
+    "tests": true
+   },
+   "ids": [
+    "build-gen",
+    "dev-gen",
+    "shared-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "-p",
+    "app",
+    "--all-targets"
+   ],
+   "scope": {
+    "packages": [
+     "app"
+    ],
+    "tests": true
+   },
+   "ids": [
+    "build-gen",
+    "dev-gen",
+    "shared-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "--workspace"
+   ],
+   "scope": {
+    "workspace": true
+   },
+   "ids": [
+    "build-gen",
+    "dev-gen",
+    "shared-gen",
+    "solo-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "check"
+   ],
+   "scope": {
+    "workspace": true
+   },
+   "ids": [
+    "build-gen",
+    "dev-gen",
+    "shared-gen",
+    "solo-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "-p",
+    "app",
+    "--workspace"
+   ],
+   "scope": {
+    "workspace": true
+   },
+   "ids": [
+    "build-gen",
+    "dev-gen",
+    "shared-gen",
+    "solo-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "--all",
+    "-p",
+    "lib"
+   ],
+   "scope": {
+    "workspace": true
+   },
+   "ids": [
+    "build-gen",
+    "dev-gen",
+    "shared-gen",
+    "solo-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "-p",
+    "unknown"
+   ],
+   "scope": {
+    "packages": [
+     "unknown"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "build-gen",
+    "dev-gen",
+    "shared-gen",
+    "solo-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "-p",
+    "lib",
+    "-p",
+    "solo"
+   ],
+   "scope": {
+    "packages": [
+     "lib",
+     "solo"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "solo-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "build",
+    "--package=shared"
+   ],
+   "scope": {
+    "packages": [
+     "shared"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "shared-gen"
+   ]
+  },
+  {
+   "words": [
+    "build",
+    "-pshared"
+   ],
+   "scope": {
+    "packages": [
+     "shared"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "shared-gen"
+   ]
+  },
+  {
+   "words": [
+    "build",
+    "-p",
+    "shared@0.1.0"
+   ],
+   "scope": {
+    "packages": [
+     "shared"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "shared-gen"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "-p",
+    "lib",
+    "--",
+    "-p",
+    "app"
+   ],
+   "scope": {
+    "packages": [
+     "lib"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "build",
+    "-p",
+    "app",
+    "--profile=test"
+   ],
+   "scope": {
+    "packages": [
+     "app"
+    ],
+    "tests": true
+   },
+   "ids": [
+    "build-gen",
+    "dev-gen",
+    "shared-gen",
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "+nightly",
+    "bench",
+    "-p",
+    "lib"
+   ],
+   "scope": {
+    "packages": [
+     "lib"
+    ],
+    "tests": true
+   },
+   "ids": [
+    "tokens"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "-p",
+    "devonly"
+   ],
+   "scope": {
+    "packages": [
+     "devonly"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "dev-gen"
+   ]
+  },
+  {
+   "words": [
+    "check",
+    "-p",
+    "builder",
+    "-p",
+    "shared"
+   ],
+   "scope": {
+    "packages": [
+     "builder",
+     "shared"
+    ],
+    "tests": false
+   },
+   "ids": [
+    "build-gen",
+    "shared-gen"
+   ]
+  }
+ ],
+ "digest": {
+  "patterns": [
+   "in/**/*.txt",
+   "missing.txt"
+  ],
+  "roots": [
+   "out"
+  ],
+  "salt": "p0:generate\t./📜️script.ts --id=0",
+  "files": {
+   "in/a.txt": "alpha\n",
+   "in/sub/b.txt": "beta\n",
+   "in/node_modules/c.txt": "skipped\n",
+   "out/x": "written\n",
+   "out/y/z": "deep\n"
+  },
+  "inputs": "d2253560095910e0fb71fded59f39c6b5656efe75c0570a83e7ba6661500cc5c",
+  "outputs": "ae5d986a8e49289ce78a3e82287d921775301d44543f4570151f8cd27f8fb3d6"
+ },
+ "imports": {
+  "files": {
+   "own/0/📜️script.ts": "import {a} from \"./lib/a.ts\";\nimport type {T} from \"../shared/types\";\nexport * from \"./re.js\";\nimport data from \"./data.json\" with {type:\"json\"};\nconst m = await import(\"./dyn.mjs\");\nimport {multi,\n  line} from\n  \"./lib\";\nimport fs from \"node:fs\";\nimport ajv from \"ajv\";\nimport {ws} from \"@acme/ws-lib\";\nimport {sub} from \"@acme/ws-lib/sub\";\nimport \"./missing.ts\";\nconst u = import.meta.url;\n// import \"./commented.ts\";\n",
+   "own/0/lib/a.ts": "import \"../📜️script.ts\";\nexport const a = 1;\n",
+   "own/0/lib/index.ts": "export const multi = 1;\n",
+   "own/0/re.ts": "import {deep} from \"./deep/d\";\n",
+   "own/0/deep/d.ts": "export const deep = 1;\n",
+   "own/0/data.json": "{\"k\":1}",
+   "own/0/dyn.mjs": "export default 1;\n",
+   "own/0/commented.ts": "export {};\n",
+   "own/0/unrelated.ts": "export {};\n",
+   "own/shared/types.ts": "export type T = 1;\n",
+   "package.json": "{\"workspaces\":[\"packages/*\"],\"dependencies\":{\"ajv\":\"^8.0.0\"},\"devDependencies\":{\"unrelated\":\"2.0.0\"}}",
+   "bun.lock": "{\n  \"lockfileVersion\": 1,\n  \"packages\": {\n    \"ajv\": [\"ajv@8.17.1\", \"\", { \"dependencies\": { \"fast-deep-equal\": \"^3.1.3\" } }, \"sha512-AAA\"],\n    \"unrelated\": [\"unrelated@2.0.0\", \"\", {}, \"sha512-CCC\"],\n  }\n}\n",
+   "packages/ws-lib/package.json": "{\"name\":\"@acme/ws-lib\",\"main\":\"src/main.ts\"}",
+   "packages/ws-lib/src/main.ts": "import \"./helper\";\n",
+   "packages/ws-lib/src/helper.ts": "export {};\n",
+   "packages/ws-lib/sub.ts": "export const sub = 1;\n",
+   "packages/other/package.json": "{\"name\":\"@acme/other\"}",
+   "packages/other/index.ts": "export {};\n"
+  },
+  "producer": {
+   "id": "p0",
+   "target": "p0:generate",
+   "cwd": "own/0",
+   "owner": "own/0",
+   "args": [
+    "./📜️script.ts",
+    "--id=0"
+   ]
+  },
+  "patterns": [
+   "own/0/data.json"
+  ],
+  "imported": [
+   "own/0/commented.ts",
+   "own/0/data.json",
+   "own/0/deep/d.ts",
+   "own/0/dyn.mjs",
+   "own/0/lib/a.ts",
+   "own/0/lib/index.ts",
+   "own/0/re.ts",
+   "own/0/📜️script.ts",
+   "own/shared/types.ts",
+   "packages/ws-lib/package.json",
+   "packages/ws-lib/src/helper.ts",
+   "packages/ws-lib/src/main.ts",
+   "packages/ws-lib/sub.ts"
+  ],
+  "inputs": "3851be7be62f68ff94a0d55d47ce7be0f611587b031b2b3e8ec6558feab0d997",
+  "externals": [
+   "ajv"
+  ]
+ },
+ "consumers": {
+  "files": {
+   "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n",
+   "crates/a/src/lib.rs": "mod inner;\n#[path = \"../../../gen/tokens.rs\"]\npub mod tokens;\nconst J: &str = include_str!(\"../../../gen/data.json\");\nconst F: &str = include_str!(\"../../../foreign/f.txt\");\n",
+   "crates/a/src/inner.rs": "pub mod deep;\n",
+   "crates/a/src/inner/deep.rs": "const B: &[u8] = include_bytes!(\"../../../../gen/bin.dat\");\n",
+   "crates/b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.1.0\"\n",
+   "crates/b/src/lib.rs": "// include_str!(\"../../../gen/commented.txt\")\n#[path = \"../../../gen/absent.rs\"]\nmod absent;\n",
+   "crates/c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n[lib]\npath = \"lib/main_lib.rs\"\n",
+   "crates/c/lib/main_lib.rs": "const L: &str = include_str!(\"../local.txt\");\nconst T: &str = include_str!(\"../../../tracked/t.txt\");\n",
+   "crates/d/Cargo.toml": "[package]\nname = \"d\"\nversion = \"0.1.0\"\n",
+   "crates/d/build.rs": "include!(concat!(env!(\"OUT_DIR\"), \"/x.rs\"));\nfn main(){}\n",
+   "crates/d/src/main.rs": "include!(\"../../../gen/tokens.rs\");\n",
+   "crates/d/tests/t.rs": "mod helper;\n",
+   "crates/d/tests/helper.rs": "const Z: &str = include_str!(\"../../../gen/sub/z.txt\");\n"
+  },
+  "contracts": {
+   "gen1": {
+    "ownership": "owned",
+    "nativeConsumers": [
+     "crates/a"
+    ],
+    "outputRoots": [
+     {
+      "path": "gen",
+      "inclusion": "ignored"
+     }
+    ]
+   },
+   "kept": {
+    "ownership": "owned",
+    "outputRoots": [
+     {
+      "path": "tracked",
+      "inclusion": "tracked"
+     }
+    ]
+   },
+   "other": {
+    "ownership": "foreign",
+    "outputRoots": [
+     {
+      "path": "foreign",
+      "inclusion": "ignored"
+     }
+    ]
+   }
+  },
+  "directories": [
+   "crates/a",
+   "crates/b",
+   "crates/c",
+   "crates/d"
+  ],
+  "undeclared": [
+   {
+    "directory": "crates/b",
+    "id": "gen1",
+    "file": "gen/absent.rs"
+   },
+   {
+    "directory": "crates/d",
+    "id": "gen1",
+    "file": "gen/sub/z.txt"
+   },
+   {
+    "directory": "crates/d",
+    "id": "gen1",
+    "file": "gen/tokens.rs"
+   }
+  ]
+ }
+}

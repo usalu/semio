@@ -183,6 +183,7 @@ impl std::fmt::Display for LanguageRegistryError {
 
 impl std::error::Error for LanguageRegistryError {}
 
+/// 🪪 Language equality by explicit ids and shapes: hooks are identified by their stable `lang`, never by function address, which differs per codegen unit in optimized builds.
 fn same_language(left: LanguageSpec, right: LanguageSpec) -> bool {
     left.id == right.id
         && left.extension == right.extension
@@ -192,9 +193,6 @@ fn same_language(left: LanguageSpec, right: LanguageSpec) -> bool {
         && left.protocol == right.protocol
         && left.protocol_path == right.protocol_path
         && left.hooks.lang == right.hooks.lang
-        && std::ptr::fn_addr_eq(left.hooks.canonicalize, right.hooks.canonicalize)
-        && std::ptr::fn_addr_eq(left.hooks.classify, right.hooks.classify)
-        && std::ptr::fn_addr_eq(left.hooks.complete, right.hooks.complete)
 }
 
 /// 🔬️ Verifies language specifications against established and intra-batch identities without mutation.

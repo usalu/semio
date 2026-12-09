@@ -14,7 +14,7 @@ instance that names no rule must conform, one that names a rule must break the s
 
 @see https://python-jsonschema.readthedocs.io/en/stable/validate/
 @see ../../🧬️schema/🔣️.json
-@see ../../🧫️fixtures/🧬️schema-conformance/🔣️.json
+@see ../🧫️fixtures/🧬️schema-conformance/🔣️.json
 """
 
 # region 🔖️Imports

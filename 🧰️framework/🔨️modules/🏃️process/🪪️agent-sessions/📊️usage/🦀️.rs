@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 static LEASES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🔒️leases/📋️status/🧬️schema/🔣️.json")).expect("lease report schema"));
-static CAPACITY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🏗️build/🌡️host-capacity/🧬️schema/🔣️.json")).expect("capacity schema"));
+static CAPACITY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🏗️build/🌡️host-capacity/🧬️schema/🗜️runtime/🔣️.json")).expect("capacity schema"));
 
 static IDENTITY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🔖️identity/🧬️schema/🔣️.json")).expect("process identity schema"));
 

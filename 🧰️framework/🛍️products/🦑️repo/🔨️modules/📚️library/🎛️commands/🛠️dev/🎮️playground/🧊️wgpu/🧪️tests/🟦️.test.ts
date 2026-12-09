@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import cases from "./🔣️.json";
 import witnessCases from "./🧫️renderer-witness.json";
-import { ensureWgpuBrowserPublicationsV1, ensureWgpuRendererPublicationV1, verifyWgpuCompilerStoreV1 } from "../🟦️.ts";
+import { ensureWgpuBrowserPublicationsV1, ensureWgpuRendererPublicationV1, verifyWgpuCompilerStoreV1, verifyHeldWgpuRendererV1 } from "../🟦️.ts";
 
 test("WGPU boot owners regenerate exactly the stale and missing bytes", async () => {
   using db = new Database(":memory:");
@@ -44,7 +44,7 @@ test("renderer publication reuses only a current source witness", async () => {
     let builds = 0, checks = 0, recoveries = 0;
     const recover = row.recovery ? async () => { recoveries++; } : undefined;
     const run = ensureWgpuRendererPublicationV1(async () => row.witnesses[checks++] ?? false, async () => { builds++; }, recover);
-    if (row.accepted) await expect(run).resolves.toBeUndefined(); else await expect(run).rejects.toThrow("current renderer Wasm witness");
+    if (row.accepted) await expect(run).resolves.toBeUndefined(); else await expect(run).rejects.toThrow("current-renderer-wasm-witness-required-after-build");
     expect(builds).toBe(row.builds); expect(recoveries).toBe(oracle.recoveries); expect(checks).toBe(row.witnesses.length);
   }
 });
@@ -53,4 +53,12 @@ test("renderer witness rechecks compiler storage around currentness verification
   const order: string[] = [];
   const result = await verifyWgpuCompilerStoreV1({ recheck: async () => { order.push("recheck"); } }, async () => { order.push("verify"); return true; });
   expect(result).toBe(true); expect(order).toEqual(["recheck", "verify", "recheck"]);
+});
+
+test("renderer verification finishes before its compiler lane is released", async () => {
+  const events: string[] = []; let held = true;
+  const receipt = await verifyHeldWgpuRendererV1(async () => { events.push("publish"); return "receipt"; }, async value => { expect(held).toBe(true); expect(value).toBe("receipt"); events.push("verify"); });
+  held = false; events.push("release");
+  expect(receipt).toBe("receipt"); expect(events).toEqual(["publish", "verify", "release"]);
+  await expect(verifyHeldWgpuRendererV1(async () => "receipt", async () => { throw Error("stale"); })).rejects.toThrow("stale");
 });

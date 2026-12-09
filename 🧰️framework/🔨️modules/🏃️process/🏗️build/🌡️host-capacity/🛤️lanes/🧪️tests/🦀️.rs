@@ -41,7 +41,7 @@ fn agrees_with_the_independent_python_model() {
         serde_json::to_value(decide(&parsed, &serde_json::from_value(ask.clone()).unwrap())).unwrap()
     }).collect();
     let oracle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🧪️tests/🐍️oracle/🐍️.py");
-    let mut child = Command::new("repo").args(["--lang=en", "tools", "exec", "--light", "python", "--", "-I"])
+    let mut child = Command::new("repo").args(["--language=en", "tools", "exec", "--light", "python", "--", "-I"])
         .arg(oracle).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     child.stdin.take().unwrap().write_all(&serde_json::to_vec(&json!({"policy": policy, "asks": asks})).unwrap()).unwrap();
     let output = child.wait_with_output().unwrap();

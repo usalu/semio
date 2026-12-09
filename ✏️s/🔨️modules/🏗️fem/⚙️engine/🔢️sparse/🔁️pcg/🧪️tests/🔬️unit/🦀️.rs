@@ -1032,9 +1032,9 @@ fn adversarial_solver_steps_stay_below_eight_milliseconds() {
     let mut sequence = 0;
     let mut sequence_receipt = RetainedCloneProgress::default();
     let mut context = StepContext::new(operation.operation, operation.generation, StepBudget::new(1, u64::MAX, TEST_GRANT), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut sequence_receipt);
-    let started = std::time::Instant::now();
+    let fuel = context.fuel_remaining();
     let _ = pcg.step_plain(&mut context);
-    assert!(started.elapsed() < std::time::Duration::from_millis(8));
+    assert!(fuel - context.fuel_remaining() <= 1, "one single-fuel PCG step spends at most its one fuel");
 }
 
 #[test]

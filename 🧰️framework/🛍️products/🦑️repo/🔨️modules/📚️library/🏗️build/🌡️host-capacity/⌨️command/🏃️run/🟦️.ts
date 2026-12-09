@@ -1,7 +1,9 @@
-import {execFile,spawn} from "node:child_process";
+import {execFile} from "node:child_process";
+import {awaitBlockingStdioExitV1,spawnBlockingStdioV1} from "../🌊️relay/🟦️.ts";
 import {existsSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const;
 type Dispatch=Readonly<{id:string;address:string;weight:number;language:"en"|"de";scheduler?:Readonly<{id:string;agent:string;options:readonly string[]}>}>;
@@ -10,7 +12,7 @@ type Dispatch=Readonly<{id:string;address:string;weight:number;language:"en"|"de
 export async function runPhysicalCapacityCommandV1(directory:string,dispatch:Dispatch,flags:readonly string[],command:readonly string[],
  environment:NodeJS.ProcessEnv,cwd:string|undefined,signal:AbortSignal,onChildStart?:()=>void):Promise<number>{
  const executable=environment.SEMIO_TOOL_REPO;
- if(!executable)throw Error("Missing registered repo executable / Registrierte repo-Datei fehlt");
+ if(!executable)throw refuseBuildV1("failed","host-capacity.missing-registered-repo-executable");
  if(signal.aborted)return 130;
  const control=mkdtempSync(join(directory,protocol.prefix));
  let ticker:ReturnType<typeof setInterval>|undefined,started=false;
@@ -20,16 +22,14 @@ export async function runPhysicalCapacityCommandV1(directory:string,dispatch:Dis
  const cancel=()=>writeFileSync(join(control,protocol.cancel),"",{mode:0o600});
  try{
   writeFileSync(join(control,protocol.request),JSON.stringify({version:1,parentPid:process.pid,...dispatch}),{flag:"wx",mode:0o600});
-  const child=spawn(executable,[protocol.worker,control,...flags,"--",...command],{
-   stdio:"inherit",windowsHide:true,env:{...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory},cwd
+  const child=spawnBlockingStdioV1(executable,[protocol.worker,control,...flags,"--",...command],{
+   windowsHide:true,env:{...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory},cwd
   });
   signal.addEventListener("abort",cancel,{once:true});
   if(signal.aborted)cancel();
   if(onChildStart)ticker=setInterval(announce,25);
-  const code=await new Promise<number>((resolve,reject)=>{
-   child.once("error",reject);
-   child.once("exit",(status,by)=>resolve(status??(by==="SIGINT"?130:by==="SIGTERM"?143:1)));
-  });
+  const {code:status,signal:by}=await awaitBlockingStdioExitV1(child);
+  const code=status??(by==="SIGINT"?130:by==="SIGTERM"?143:1);
   announce();
   return signal.aborted?130:code;
  }finally{

@@ -9,11 +9,18 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, mpsc};
 use std::time::UNIX_EPOCH;
 
+#[path = "🧭️segment-model/🦀️.rs"]
+pub(crate) mod model;
+
 #[path = "📜️tail/🦀️.rs"]
-pub(super) mod tail;
+pub(crate) mod tail;
+
+#[cfg(test)]
+#[path = "🧪️tests/🧭️segment-model/🦀️.rs"]
+mod model_tests;
 
 #[path = "⌛️lag/🦀️.rs"]
-pub(super) mod lag;
+pub(crate) mod lag;
 
 const WATCH_SCHEMA: &str = include_str!("../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🧬️schema/🔣️.json");
 static WATCH: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(WATCH_SCHEMA).expect("watch policy"));
@@ -166,7 +173,7 @@ fn read_origin(base: &Path, name: &str, since: u64, extensions: &[Value], prior:
     found
 }
 
-pub(super) fn collect(base: PathBuf, now: u64, cache_file: Option<PathBuf>, send: mpsc::Sender<Value>) -> io::Result<()> {
+pub(crate) fn collect(base: PathBuf, now: u64, cache_file: Option<PathBuf>, send: mpsc::Sender<Value>) -> io::Result<()> {
     let policy = &WATCH["definitions"]["Policy"]["const"]["toolOutput"];
     let since = now.saturating_sub(policy["lookbackHours"].as_u64().expect("ticket look-back").saturating_mul(3_600_000));
     let extensions = policy["extensions"].as_array().expect("ticket output extensions");

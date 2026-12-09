@@ -1,0 +1,88 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "bim.tool-latency.results/v1",
+ "title": "BIM tool interaction latency results",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "profile", "budget", "environment", "models", "runs"],
+ "properties": {
+  "schema": {"const": "bim.tool-latency.results/v1"},
+  "profile": {"enum": ["interactive", "prototype"]},
+  "budget": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["perMoveP95Ms", "perMoveMaxMs", "firstMoveMaxMs", "commitP95Ms", "scalingFactor", "scalingFloorMs"],
+   "properties": {
+    "perMoveP95Ms": {"type": "number"},
+    "perMoveMaxMs": {"type": "number"},
+    "firstMoveMaxMs": {"type": "number"},
+    "commitP95Ms": {"type": "number"},
+    "scalingFactor": {"type": "number"},
+    "scalingFloorMs": {"type": "number"}
+   }
+  },
+  "environment": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["runner", "debugAssertions", "moves", "storeys", "toolFilter", "modelFilter"],
+   "properties": {
+    "runner": {"type": "string"},
+    "debugAssertions": {"type": "boolean"},
+    "moves": {"type": "integer", "minimum": 1},
+    "storeys": {"type": "integer", "minimum": 1},
+    "toolFilter": {"type": "array", "items": {"type": "string"}},
+    "modelFilter": {"type": "array", "items": {"type": "string"}}
+   }
+  },
+  "models": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["counts", "loadMillis", "warmupMillis"],
+    "properties": {
+     "counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+     "loadMillis": {"type": "number", "minimum": 0},
+     "warmupMillis": {"type": "number", "minimum": 0}
+    }
+   }
+  },
+  "runs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["model", "tool", "utility", "window", "expectEdits", "edits", "refused", "truncated", "firstMicros", "moveDispatchMicros", "moveRenderMicros", "commitDispatchMicros", "commitRenderMicros", "stats"],
+    "properties": {
+     "model": {"type": "string"},
+     "tool": {"type": "string"},
+     "utility": {"type": "string"},
+     "window": {"enum": ["plan", "sheet"]},
+     "expectEdits": {"oneOf": [{"type": "integer", "minimum": 0}, {"const": "any"}]},
+     "edits": {"type": "integer", "minimum": 0},
+     "refused": {"type": "integer", "minimum": 0},
+     "truncated": {"type": "boolean"},
+     "firstMicros": {"type": "integer", "minimum": 0},
+     "moveDispatchMicros": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+     "moveRenderMicros": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+     "commitDispatchMicros": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+     "commitRenderMicros": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+     "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["moves", "moveP50Micros", "moveP95Micros", "moveMaxMicros", "commits", "commitP95Micros", "commitMaxMicros"],
+      "properties": {
+       "moves": {"type": "integer", "minimum": 0},
+       "moveP50Micros": {"type": "integer", "minimum": 0},
+       "moveP95Micros": {"type": "integer", "minimum": 0},
+       "moveMaxMicros": {"type": "integer", "minimum": 0},
+       "commits": {"type": "integer", "minimum": 0},
+       "commitP95Micros": {"type": "integer", "minimum": 0},
+       "commitMaxMicros": {"type": "integer", "minimum": 0}
+      }
+     }
+    }
+   }
+  }
+ }
+}

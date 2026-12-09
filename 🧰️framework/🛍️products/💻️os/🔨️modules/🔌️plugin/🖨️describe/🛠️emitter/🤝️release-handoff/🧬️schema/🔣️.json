@@ -2,9 +2,10 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/os/plugins/descriptor-emitter/release-handoff.json",
   "definitions": {
-    "Protocol": { "const": { "environment": "SEMIO_DESCRIPTOR_EMITTER_RELEASE_HANDOFF", "namespace": "er", "file": "handoff.json", "maximumBytes": 1024 } },
+    "Protocol": { "const": { "environment": "SEMIO_DESCRIPTOR_EMITTER_RELEASE_HANDOFF", "namespace": "eh", "file": "handoff.json", "maximumBytes": 1024, "leasePrefix": "descriptor-emitter-handoff:", "maximumCandidates": 256 } },
     "Digest": { "type": "string", "pattern": "^[a-f0-9]{64}$(?![\\s\\S])" },
     "Platform": { "enum": ["darwin", "linux", "win32"] },
+    "CollectionCase": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "retired"], "properties": { "id": { "type": "string", "pattern": "^[a-f0-9]{32}$(?![\\s\\S])" }, "kind": { "enum": ["owned", "held", "foreign", "mismatch"] }, "retired": { "type": "boolean" } } },
     "Request": {
       "type": "object",
       "additionalProperties": false,

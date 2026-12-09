@@ -14,7 +14,7 @@ share of the axis range; a timed challenge gives every task its seconds. numpy r
 keys (``numpy.sort``), the cards and the shares (``numpy.interp``) before a sheet is projected.
 
 @see ../../🧬️schema/🔣️.json
-@see ../../🧫️fixtures/🃏️sheet-assembly/🔣️.json
+@see ../🧫️fixtures/🃏️sheet-assembly/🔣️.json
 """
 
 # region 🔖️Imports

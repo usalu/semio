@@ -74,6 +74,10 @@
         {
           "kind": "prefix",
           "value": "javascript-dependency-pin:"
+        },
+        {
+          "kind": "prefix",
+          "value": "descriptor-emitter-handoff:"
         }
       ]
     },
@@ -216,6 +220,28 @@
       ]
     },
     {
+      "id": "native-image-attach",
+      "rank": 8,
+      "scope": "machine",
+      "owner": "native-storage",
+      "ground": {
+        "reason": {
+          "en": "The machine-wide attach slot of native images is the ground every attach stands on: its holder runs exactly one `diskutil image attach` and takes no other lease while it holds the slot, so a task that holds anything may queue for it without closing a cycle; the wait is bounded by the admission's own wait bound and ends in the typed lease timeout that names the holder.",
+          "de": "Der maschinenweite Attach-Platz nativer Images ist der Grund, auf dem jeder Attach steht: sein Halter führt genau ein `diskutil image attach` aus und nimmt solange er den Platz hält keine andere Lease; eine Task, die etwas hält, darf sich deshalb anstellen, ohne einen Zyklus zu schließen; das Warten ist durch die eigene Wartegrenze der Zulassung begrenzt und endet in der typisierten Lease-Zeitüberschreitung, die den Halter nennt."
+        }
+      },
+      "title": {
+        "en": "Machine-wide admission of native image attaches, one attach at a time",
+        "de": "Maschinenweite Zulassung der Attaches nativer Images, ein Attach nach dem anderen"
+      },
+      "match": [
+        {
+          "kind": "exact",
+          "value": "semio.native-image.attach/v1"
+        }
+      ]
+    },
+    {
       "id": "bazel-picker",
       "rank": 9,
       "scope": "checkout",
@@ -316,6 +342,22 @@
         {
           "kind": "exact",
           "value": "repository-build-reports"
+        }
+      ]
+    },
+    {
+      "id": "cache-gc-instance",
+      "rank": 0,
+      "scope": "checkout",
+      "owner": "storage",
+      "title": {
+        "en": "The single-flight lease of one `repo cache gc` of a checkout: held for the whole collection and requested by nobody but a second collection, which only waits for it before it takes anything else",
+        "de": "Die Einzelläufer-Lease eines `repo cache gc` je Checkout: für die ganze Sammlung gehalten und nur von einer zweiten Sammlung angefragt, die darauf wartet, bevor sie etwas anderes nimmt"
+      },
+      "match": [
+        {
+          "kind": "prefix",
+          "value": "cache-gc-instance:"
         }
       ]
     },
@@ -628,6 +670,14 @@
       "reason": {
         "en": "A registry resolution holds its exclusive registry lease while it takes the compiler workspace writer custody of the image; no writer holder waits for the exclusive registry lease because every writer path takes the registry first.",
         "de": "Eine Registry-Auflösung hält ihre exklusive Registry-Lease, während sie die Schreiber-Obhut des Compiler-Arbeitsbereichs im Image nimmt; kein Schreiberhalter wartet auf die exklusive Registry-Lease, weil jeder Schreiberpfad zuerst die Registry nimmt."
+      }
+    },
+    {
+      "from": "cache-gc-instance",
+      "to": "image",
+      "reason": {
+        "en": "A collection holds its single-flight lease while a pressure retirement waits its queued exclusive turn on an image for the running commands to finish (the drain of its bound): nobody holding or waiting for an image ever waits for the collection, so the drain cannot close a cycle, and refusing it after the grace would hand the image back to later holders and starve the retirement for ever.",
+        "de": "Eine Sammlung hält ihre Einzelläufer-Lease, während eine Druck-Stilllegung ihren wartenden exklusiven Zug auf einem Image abwartet, bis die laufenden Befehle fertig sind (das Abwarten ihrer Grenze): niemand, der ein Image hält oder darauf wartet, wartet je auf die Sammlung, daher kann das Abwarten keinen Zyklus schließen, und es nach der Karenz zu verweigern gäbe das Image wieder späteren Haltern und ließe die Stilllegung für immer verhungern."
       }
     },
     {

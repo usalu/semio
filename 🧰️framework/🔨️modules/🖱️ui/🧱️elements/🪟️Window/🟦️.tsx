@@ -14,7 +14,7 @@ import { ActionGroup, ActionGroupItem } from "../⚡️ActionGroup/🟦️.tsx";
 import { surfaceClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
 import { loadingBorderStateClass, waitingBorderStateClass } from "../../🔨️modules/🌀️status-border-presentation/🟦️.ts";
 import { useLabel } from "../🏷️Label/🟦️.tsx";
-import { useShellScopeOptional, NULL_SHELL_ROOT_REF, useShellKeydown } from "../🐚️ShellScope/🟦️.tsx";
+import { useShellScopeOptional, NULL_SHELL_ROOT_REF, useShellKeydown, activeShellRoot } from "../🐚️ShellScope/🟦️.tsx";
 import { SurfaceScope, getLevelZClass, useSurface } from "../🌈️Surface/🟦️.tsx";
 import { measureWindowChromeScrollClearancePx, windowChromeScrollClearanceVar, windowContentDeadLineVar } from "../🚧️WindowContentDeadLine/🟦️.tsx";
 import { interactiveActiveFillClass } from "../../🔨️modules/🖱️interaction-presentation/🟦️.ts";
@@ -22,12 +22,12 @@ import { type UiStatus, uiSpacingPx } from "@semio-tech/ui-styling";
 import { ExternalLinkIcon, Minimize2Icon, Maximize2Icon, CloseIcon } from "../🔣️Icons/🟦️.tsx";
 import { PaneHost, Pane } from "../📌️WindowPane/🟦️.tsx";
 import { type EngagementSpec, Engagement } from "../🎮️Engagement/🟦️.tsx";
-import { type SearchSpec, UI_WINDOW_SEARCH, routeWindowSearchEscape, shouldRouteKeysToWindowSearch, Search, focusActiveSearchInput } from "../🔍️WindowSearch/🟦️.tsx";
-import { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresMaxWidthPx, WINDOW_PANE_MEASURES_ICON, WINDOW_PANE_ACTIONS_ICON, WINDOW_PANE_SEARCH_ICON, WINDOW_PANE_UTILITIES_ICON, windowChromeClearedTopOffset } from "../../🔨️modules/📐️window-measures/🟦️.ts";
+import { type SearchSpec, UI_WINDOW_SEARCH, routeWindowSearchEscape, isUiTypingTarget, shouldRouteKeysToWindowSearch, Search, focusActiveSearchInput } from "../🔍️WindowSearch/🟦️.tsx";
+import { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresMaxWidthPx, windowEngagementMaxWidthPx, WINDOW_PANE_MEASURES_ICON, WINDOW_PANE_ACTIONS_ICON, WINDOW_PANE_SEARCH_ICON, WINDOW_PANE_UTILITIES_ICON, windowChromeClearedTopOffset } from "../../🔨️modules/📐️window-measures/🟦️.ts";
 import { useChromePanelSafeArea, chromePanelSafeAreaStyle, useShellChromePanelBoxes } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { windowMeasuresBodyClass, windowEngagementBodyClass, utilityBarBodyClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
 import { useUiMobile } from "../../🔨️modules/📱️ui-mobile-context/🟦️.tsx";
-import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPaneExclusiveMaxWidthPx, windowQuickActionsCovered, windowBottomDockReservePx } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
+import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPanesExclusive, windowPanePriority, windowQuickActionsCovered, windowBottomDockReservePx, registerEscapeSurfaceV1, ESCAPE_RANK_PANE_V1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 import { GhostRegionShell } from "../👻️PanelGhost/🟦️.tsx";
 import { WindowFrameHostContext } from "../🗂️WindowChrome/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -207,8 +207,7 @@ const Window: React.FC<WindowProps> = ({
     if (actionsFoldedProp === undefined) setActionsFoldedInternal(folded);
   };
   const [searchFolded, setSearchFolded] = reactHostPort.useState(true);
-  const [bodyNarrow, setBodyNarrow] = reactHostPort.useState(false);
-  const exclusive = mobile || bodyNarrow;
+  const [bodyWidthPx, setBodyWidthPx] = reactHostPort.useState(0);
   const [measuresWidthPx, setMeasuresWidthPx] = reactHostPort.useState(windowMeasuresDefaultWidthPx);
   const [measuresResizeLeftActive, setMeasuresResizeLeftActive] = reactHostPort.useState(false);
   const readMeasuresMaxWidthPx = reactHostPort.useCallback(() => {
@@ -223,6 +222,8 @@ const Window: React.FC<WindowProps> = ({
   const engagementVisible = !!(engagement || actionPane);
   const searchVisible = !!search;
   const rawOpen: WindowPaneOpen = { engagement: engagementVisible && !actionsFolded, search: searchVisible && !searchFolded, measures: !!measures && !measuresFolded, utility: !!utilityBar && !utilityBarFolded };
+  const panesExclusive = (open: WindowPaneOpen) => mobile || windowPanesExclusive(bodyWidthPx, open, { engagement: windowEngagementMaxWidthPx, measures: measuresWidthPx });
+  const exclusive = panesExclusive(rawOpen);
   const lastOpenedRef = reactHostPort.useRef<{ last: WindowPaneId | null; seen: WindowPaneOpen }>({ last: null, seen: { engagement: false, search: false, measures: false, utility: false } });
   for (const pane of ["utility", "measures", "search", "engagement"] as const) if (rawOpen[pane] && !lastOpenedRef.current.seen[pane]) lastOpenedRef.current.last = pane;
   lastOpenedRef.current.seen = rawOpen;
@@ -252,7 +253,7 @@ const Window: React.FC<WindowProps> = ({
     if (shown) return setFolded(true);
     lastOpenedRef.current.last = pane;
     setFolded(false);
-    if (!exclusive) return;
+    if (!panesExclusive({ ...rawOpen, [pane]: true })) return;
     if (pane !== "engagement" && rawOpen.engagement) setActionsFolded(true);
     if (pane !== "search" && rawOpen.search) setSearchFolded(true);
     if (pane !== "measures" && rawOpen.measures) setMeasuresFolded(true);
@@ -264,7 +265,7 @@ const Window: React.FC<WindowProps> = ({
     if (!body) return;
     const sync = () => {
       const width = body.getBoundingClientRect().width;
-      setBodyNarrow(width > 0 && width < windowPaneExclusiveMaxWidthPx);
+      setBodyWidthPx(width);
       const quickWidth = quickActionsRef.current?.getBoundingClientRect().width ?? 0;
       if (quickWidth > 0) body.style.setProperty(windowQuickActionsWidthVar, `${Math.ceil(quickWidth)}px`);
       else body.style.removeProperty(windowQuickActionsWidthVar);
@@ -287,6 +288,20 @@ const Window: React.FC<WindowProps> = ({
     },
     [active, search, searchExpanded],
   );
+
+  reactHostPort.useEffect(() => {
+    const root = shellScope?.rootRef.current ?? null;
+    if (!root) return;
+    return registerEscapeSurfaceV1(ESCAPE_RANK_PANE_V1, (event) => {
+      if (!active || event.defaultPrevented || isUiTypingTarget(event.target)) return false;
+      if (!(event.target instanceof Node && root.contains(event.target)) && activeShellRoot() !== root) return false;
+      const last = lastOpenedRef.current.last;
+      const pane = last && expanded[last] ? last : windowPanePriority.find((id) => expanded[id]);
+      if (!pane) return false;
+      togglePane(pane, true, { engagement: setActionsFolded, search: setSearchFolded, measures: setMeasuresFolded, utility: setUtilityBarFolded }[pane]);
+      return true;
+    });
+  }, [active, expanded.engagement, expanded.search, expanded.measures, expanded.utility]);
 
   useShellKeydown(
     shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,

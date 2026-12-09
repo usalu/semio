@@ -53,6 +53,11 @@ impl<F> Sink<'_,F>{
                     for index in 0..value.text_chunk_count(){let text=value.text_chunk(index).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed JSON native text chunk absent"))?;self.string_body(text,control)?;}
                     self.raw("\"",control)
                 },
+                JsonWriteNode::Octets(bytes)=>{
+                    self.raw("\"",control)?;
+                    for chunk in bytes.chunks(3){control.checkpoint()?;let word=semio_framework_value::bytes::base64_word(chunk);self.raw(std::str::from_utf8(&word).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed JSON octet word is not text"))?,control)?;}
+                    self.raw("\"",control)
+                },
                 JsonWriteNode::Array(length)|JsonWriteNode::Object(length)=>{
                     if length as u64>self.maximum_items{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"borrowed JSON collection exceeds caller item policy").into());}
                     self.raw(if object{"{"}else{"["},control)?;

@@ -13,7 +13,7 @@ use semio_renderer_wgpu_shell_commands::CommandState;
 use semio_renderer_wgpu_shell_directory::DirectoryState;
 use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, OpeningState};
 use semio_renderer_wgpu_shell_dock::{ShellDockState, ShellKeyboardStop, dock_window_order, retained_event_modifiers, retained_pointer_button};
-use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, command_host_platform, key_event_matches_chord, note_shell_command_action};
+use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, command_host_platform, key_event_matches_chord, note_shell_command_action, resolve_tool_shortcut_id_v1};
 use semio_renderer_wgpu_shell_history::HistoryState;
 use semio_renderer_wgpu_shell_input::{set_submenu_children, suggestion_rows, suggestion_submenu_target, with_suggestion_submenu, suggestion_popup_owns_window, suggestion_popup_title, SuggestionHover, SuggestionKind, SuggestionSearch, SUGGESTION_SUBMENU_CLOSE_ACTION, SUGGESTION_SUBMENU_OPEN_ACTION, ContextMenuItem, ContextMenuKeyOutcome, ContextMenuState, ContextMenuSurfaceResolution, OverlayState, PointerHitOwner, RightClickState, ShellInputState, ShellPaletteKind, context_menu_item_at_path, context_menu_path_for_item_id, text_selection_menu_items, tree_drag_handle_item_id, tree_hit_item_id};
 use semio_renderer_wgpu_shell_plugins::{PluginState, flatten_panel_tab_leaves};

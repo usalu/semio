@@ -26,7 +26,7 @@ pub fn with_commands(builder: EditorBuilder) -> EditorBuilder {
     [
         ("add-worksheet", command("add-worksheet", "Add Worksheet", "Arbeitsblatt hinzufügen", vec![name()])),
         ("rename-worksheet", command("rename-worksheet", "Rename Worksheet", "Arbeitsblatt umbenennen", vec![
-            name(), ActionArgDef::text("newName", LocalizedLabel::native("New name", "Neuer Name")).min_length(1).required(),
+            name(), ActionArgDef::text("value", LocalizedLabel::native("New name", "Neuer Name")).min_length(1).required(),
         ])),
         ("move-worksheet", command("move-worksheet", "Move Worksheet", "Arbeitsblatt verschieben", vec![
             name(), ActionArgDef::with_schema(
@@ -46,7 +46,7 @@ pub fn from_action(action: &str, args: Option<&DslValue>) -> Result<XlsxEditorCo
     let sheet_name = window_kit_required_text_argument(args, "name")?;
     Ok(match action {
         "add-worksheet" => AddWorksheet { sheet_name },
-        "rename-worksheet" => RenameWorksheet { sheet_name, new_name: window_kit_required_text_argument(args, "newName")? },
+        "rename-worksheet" => RenameWorksheet { sheet_name, new_name: window_kit_required_text_argument(args, "value")? },
         "move-worksheet" => MoveWorksheet { sheet_name, position: window_kit_required_index_argument(args, "position")? },
         "remove-worksheet" => RemoveWorksheet { sheet_name },
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("stdio.xlsx.unhandled-action"), format!("unknown workbook command '{action}'"))),

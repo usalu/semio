@@ -44,8 +44,11 @@ def admitted(e):
     op=e.get("operation");keys=set(e.keys())
     common={"version","hlc","operation","path","base"}
     if op=="put":
-        return keys==common|{"sha256","bytes","executable"} and isinstance(e["sha256"],str) and HEX.match(e["sha256"]) is not None and count_ok(e["bytes"]) and isinstance(e["executable"],bool)
-    if op=="delete": return keys==common
+        return keys in (common|{"sha256","bytes","executable"},common|{"sha256","bytes","executable","kind"}) and e.get("kind","file")=="file" and isinstance(e["sha256"],str) and HEX.match(e["sha256"]) is not None and count_ok(e["bytes"]) and isinstance(e["executable"],bool)
+    if op=="delete":
+        if keys==common: return True
+        if keys==common|{"kind","executable"}: return e["kind"]=="file" and isinstance(e["executable"],bool)
+        return keys==common|{"kind","target"} and e["kind"]=="link" and isinstance(e["target"],str) and 1<=len(e["target"])<=4096
     if op=="link": return keys==common|{"target"} and isinstance(e["target"],str) and 1<=len(e["target"])<=4096
     return False
 def entry(e):

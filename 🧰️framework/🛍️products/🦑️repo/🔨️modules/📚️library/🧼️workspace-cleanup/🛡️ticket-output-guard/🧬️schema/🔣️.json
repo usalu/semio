@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "description": "EN: The `🗑️generated` folder of a ticket belongs to that ticket. This table says who may clear it: the close of the ticket, the agent that owns the ticket, the disk-low sweep, a requested collection, the trim of idle entries of an over-cap folder and the purge command, each for a closed and for an open ticket, and what always stops a removal (a file version control tracks, a live registered writer, a ticket nobody can read). DE: Der `🗑️generated`-Ordner eines Tickets gehört diesem Ticket. Diese Tabelle sagt, wer ihn räumen darf: der Abschluss des Tickets, der Agent des Tickets, der Räumlauf bei knappem Speicher, eine angeforderte Bereinigung, das Kürzen ruhender Einträge eines Ordners über seiner Grenze und der Purge-Befehl, jeweils für ein geschlossenes und ein offenes Ticket, und was eine Entfernung immer verhindert (eine von der Versionsverwaltung verfolgte Datei, ein angemeldeter lebender Schreiber, ein Ticket, das niemand lesen kann).",
+  "description": "EN: The `🗑️generated` folder of a ticket belongs to that ticket. This table says who may clear it: the close of the ticket, the agent that owns the ticket, the disk-low sweep, a requested collection and the purge command, each for a closed and for an open ticket (nobody but the close of that very ticket clears the output of an open ticket: no actor may, whatever the pressure), and what always stops a removal (a file version control tracks, a live registered writer, a ticket nobody can read). DE: Der `🗑️generated`-Ordner eines Tickets gehört diesem Ticket. Diese Tabelle sagt, wer ihn räumen darf: der Abschluss des Tickets, der Agent des Tickets, der Räumlauf bei knappem Speicher, eine angeforderte Bereinigung und der Purge-Befehl, jeweils für ein geschlossenes und ein offenes Ticket (nur der Abschluss genau dieses Tickets räumt dessen Ausgaben: sonst darf es kein Akteur, gleich welcher Druck), und was eine Entfernung immer verhindert (eine von der Versionsverwaltung verfolgte Datei, ein angemeldeter lebender Schreiber, ein Ticket, das niemand lesen kann).",
   "definitions": {
     "Policy": {
       "const": {
@@ -13,11 +13,10 @@
         "listedTrackedFiles": 3,
         "owners": [
           { "actor": "ticket-close", "closed": "allow", "open": "refuse", "wholeFolder": false },
-          { "actor": "owner", "closed": "allow", "open": "allow", "wholeFolder": true },
+          { "actor": "owner", "closed": "allow", "open": "refuse", "wholeFolder": true },
           { "actor": "sweep", "closed": "allow", "open": "refuse", "wholeFolder": true },
           { "actor": "collect", "closed": "allow", "open": "refuse", "wholeFolder": true },
-          { "actor": "purge-command", "closed": "allow", "open": "refuse", "wholeFolder": false },
-          { "actor": "trim", "closed": "allow", "open": "allow", "wholeFolder": true }
+          { "actor": "purge-command", "closed": "allow", "open": "refuse", "wholeFolder": false }
         ]
       }
     },

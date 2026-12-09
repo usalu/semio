@@ -1,0 +1,57 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-hub-stdio-semio-presentation-apps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Mounted Stdio semio presentation app dispatch"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-tool-run = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+# 🧩️ Composition Dependencies
+semio-s-artifact-stdio-semio = { workspace = true }
+semio-s-artifact-stdio-semio-catalog = { workspace = true }
+semio-s-artifact-stdio-semio-animation = { workspace = true }
+semio-s-artifact-stdio-semio-audio = { workspace = true }
+semio-s-artifact-stdio-semio-audio-model = { workspace = true }
+semio-s-artifact-stdio-semio-audio-mutations = { workspace = true }
+semio-s-artifact-stdio-semio-brep = { workspace = true }
+semio-s-artifact-stdio-semio-cad = { workspace = true }
+semio-s-artifact-stdio-semio-document = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
+semio-s-artifact-stdio-semio-flow = { workspace = true }
+semio-s-artifact-stdio-semio-graph = { workspace = true }
+semio-s-artifact-stdio-semio-image = { workspace = true }
+semio-s-artifact-stdio-semio-kit = { workspace = true }
+semio-s-artifact-stdio-semio-mesh = { workspace = true }
+semio-s-artifact-stdio-semio-model = { workspace = true }
+semio-s-artifact-stdio-semio-object = { workspace = true }
+semio-s-artifact-stdio-semio-presentation = { workspace = true }
+semio-s-artifact-stdio-semio-table = { workspace = true }
+semio-s-artifact-stdio-semio-table-model = { workspace = true }
+semio-s-artifact-stdio-semio-table-mutations = { workspace = true }
+semio-s-artifact-stdio-semio-text = { workspace = true }
+semio-s-artifact-stdio-semio-text-model = { workspace = true }
+semio-s-artifact-stdio-semio-text-mutations = { workspace = true }
+semio-s-artifact-stdio-semio-value = { workspace = true }
+semio-s-artifact-stdio-semio-value-model = { workspace = true }
+semio-s-artifact-stdio-semio-value-mutations = { workspace = true }
+semio-s-artifact-stdio-semio-video = { workspace = true }
+semio-s-artifact-stdio-semio-video-model = { workspace = true }
+semio-s-artifact-stdio-semio-video-mutations = { workspace = true }
+# /🧩️ Composition Dependencies

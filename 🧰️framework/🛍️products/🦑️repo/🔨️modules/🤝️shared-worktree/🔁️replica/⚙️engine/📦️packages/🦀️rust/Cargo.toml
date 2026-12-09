@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-engine"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The publish and follow core of a shared-worktree replica: local changes into the journal, journal events into the worktree"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-engine"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+semio-framework-replica-boundary = { path = "../../../../🚧️boundary/📦️packages/🦀️rust" }
+semio-framework-watch-policy = { path = "../../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust" }
+semio-framework-replica-delete-breaker = { path = "../../../🧯️delete-breaker/📦️packages/🦀️rust" }
+semio-framework-replica-book = { path = "../../../📇️book/📦️packages/🦀️rust" }
+semio-framework-replica-state = { path = "../../../💾️state/📦️packages/🦀️rust" }
+semio-framework-replica-tiers = { path = "../../../../🎣️tiers/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+semio-framework-replica-git = { path = "../../../../🌿️git/📦️packages/🦀️rust" }
+semio-framework-replica-apply = { path = "../../../🛬️materialise/📦️packages/🦀️rust" }
+semio-framework-replica-packgate = { path = "../../../🧷️packgate/📦️packages/🦀️rust" }

@@ -1,0 +1,9 @@
+# gbXML opening index ownership blocker
+
+`OriginalOpenings` uses a write-once `InferenceValues` reverse next-child chain. It begins at side zero for each host and at side zero again for each paired candidate. The existing paid `OriginalMaterials` ordering is selection sort and remains quadratic.
+
+A nearby example of the required algorithm exists in Flow `🔎️read/✏️authoring/📐️reorganize/🔠️order/🦀️.rs`: private `IndexOrder` is a resumable bottom-up stable merge of mutable ordinal vectors, and `TextOrder` compares borrowed labels in paid 64-byte slices. It cannot be reused directly: both structs are scoped to that module and its original-turn owner funds and retires its mutable vectors. BIM `InferenceValues` slots cannot be overwritten for successive merge passes. An ordinary Rust map or unmetered mutable vectors would bypass the required admission/retirement and bounded work, and comparing entire arbitrary IDs in one step would break bounded progress.
+
+The safe implementation requires an explicitly funded mutable scalar-buffer owner (or equivalent separately retired immutable runs), resumable compound comparisons of room/parent and room/parent/element, exact borrowed-source validation, staged cancellation at both merge buffers and lookup, integration into `OriginalOpenings` retirement demand, and the mounted original-owner tests described in `gbxml-opening-index-design.md`. A simple parent-group sort alone is insufficient because paired duplicate membership can still rescan a large group per candidate; it must include degenerate first-side children. This is a broader ownership feature than a safe local source edit, so no production changes have been made.
+
+`gbxml-opening-index-fixture.json` and `gbxml-opening-index-parity.py` specify the scan semantics and compare a candidate indexed projection with independent SQLite joins. They do not execute the Rust original owner or prove paid complexity, cancellation or retirement.

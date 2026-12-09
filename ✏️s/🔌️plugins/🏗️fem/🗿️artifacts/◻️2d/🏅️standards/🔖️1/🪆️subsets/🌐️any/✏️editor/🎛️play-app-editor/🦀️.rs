@@ -269,21 +269,21 @@ impl ArtifactEditor for Fem2dPlayApp {
 
     fn mounted_job_maintenance_demands(instance_id: u32, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         if PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) {
-            return PARKED_PREVIEWS.with_borrow(|parked| parked.demands(instance_id, body));
+            return PARKED_PREVIEWS.with_borrow(|parked| parked.demands(instance_id, false, body));
         }
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::maintenance_demands(instance_id)
     }
 
     fn mounted_job_close_demands(instance_id: u32, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-        if PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) {
-            return PARKED_PREVIEWS.with_borrow(|parked| parked.demands(instance_id, body));
+        if PARKED_PREVIEWS.with_borrow(|parked| parked.holds(instance_id)) {
+            return PARKED_PREVIEWS.with_borrow(|parked| parked.demands(instance_id, true, body));
         }
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::close_demands(instance_id)
     }
 
     fn mounted_job_maintenance_step(instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure> {
         if PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) {
-            return PARKED_PREVIEWS.with_borrow_mut(|parked| parked.step(instance_id, cx, grant));
+            return PARKED_PREVIEWS.with_borrow_mut(|parked| parked.step(instance_id, false, cx, grant));
         }
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::maintenance_step(instance_id, cx, grant)
     }
@@ -305,14 +305,14 @@ impl ArtifactEditor for Fem2dPlayApp {
     }
 
     fn mounted_job_close_step(instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure> {
-        if PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) {
-            return PARKED_PREVIEWS.with_borrow_mut(|parked| parked.step(instance_id, cx, grant));
+        if PARKED_PREVIEWS.with_borrow(|parked| parked.holds(instance_id)) {
+            return PARKED_PREVIEWS.with_borrow_mut(|parked| parked.step(instance_id, true, cx, grant));
         }
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::close_step(instance_id, cx, grant)
     }
 
     fn mounted_jobs_terminal_is_empty(instance_id: u32) -> bool {
-        !PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) && semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::terminal_is_empty(instance_id)
+        !PARKED_PREVIEWS.with_borrow(|parked| parked.holds(instance_id)) && semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::terminal_is_empty(instance_id)
     }
 
     fn mounted_job_prepare_snapshot_read(operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &semio_plugin::WindowConfigOwnerRegistry, view: Option<&ViewModel>, grant: semio_framework_value::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
@@ -633,13 +633,15 @@ impl ArtifactEditor for Fem2dPlayApp {
         interaction: &InteractionView<'_>,
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        let instance = doc.render_operation_ref().map(|operation| operation.app_instance_id).filter(|_| PARKED_PREVIEWS.with_borrow(semio_s_fem_app_surface::ParkedPreviews::has_room));
         let clock = transient.window::<results_window::transient::Fem2dResultsWindowTransientOwner>().and_then(|window| window.clock);
-        let preview = instance.and_then(|_| transient.snapshot.preview::<Fem2dSnapshot, semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotValue, Fem2dMutation>(doc.snapshot, Fem2dSnapshot::to_reference, |value| Fem2dSnapshot::from_reference(value).ok()));
-        let tree = Self::render_body(body_key, doc, preview.as_ref(), cfg, view_state, Fem2dInteractionSnapshot::from_interaction(interaction), clock);
-        if let (Some(instance), Some(preview)) = (instance, preview) {
-            PARKED_PREVIEWS.with_borrow_mut(|parked| parked.retire(instance, preview, cx));
-        }
+        let interaction = Fem2dInteractionSnapshot::from_interaction(interaction);
+        let tree = match doc.render_operation_ref().filter(|_| matches!(body_key, model_window::BODY_KEY | results_window::BODY_KEY)) {
+            Some(operation) => PARKED_PREVIEWS.with_borrow_mut(|parked| {
+                let build = || transient.snapshot.preview::<Fem2dSnapshot, semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotValue, Fem2dMutation>(doc.snapshot, Fem2dSnapshot::to_reference, |value| Fem2dSnapshot::from_reference(value).ok());
+                parked.paint(operation.app_instance_id, transient.snapshot.preview_key(&operation.canonical_base_revision), build, |preview| Self::render_body(body_key, doc, preview, cfg, view_state, interaction, clock), cx)
+            }),
+            None => Self::render_body(body_key, doc, None, cfg, view_state, interaction, clock),
+        };
         tree.map(Some).map_err(Into::into)
         }
 
@@ -652,6 +654,12 @@ impl ArtifactEditor for Fem2dPlayApp {
 }
 
 impl Fem2dPlayApp {
+    /// 🔢️ The deterministic cost counters of preview retirement on this thread: the funded steps run so far, and how many of them the host's own maintenance or close turns drove, the rest ran inside render turns.
+    #[doc(hidden)]
+    pub fn parked_preview_counts() -> (usize, usize) {
+        PARKED_PREVIEWS.with_borrow(|parked| (parked.steps(), parked.turns()))
+    }
+
     /// 🖼️ Body-key routing table shared by both render entry points: two Canvas2d windows and the
     /// three dock panels. While a gumball gesture is open both canvas windows paint its `preview` (the committed
     /// document with the open transaction applied, never history); the panels keep the committed document. The results
@@ -692,7 +700,7 @@ impl Fem2dPlayApp {
             results_panel::BODY_KEY => {
                 let window_id = results_window_instance_id(view_state).unwrap_or_default();
                 let window = results_window::config::captured(cfg).or_else(|| results_window::config::remembered(&window_id));
-                results_panel::render(doc.snapshot, window.as_ref(), clock.as_ref(), &window_id, labels)
+                results_panel::render(doc.snapshot, window.as_ref(), clock.as_ref(), &window_id, labels, &semio_plugin::TreeWindows::for_body(view_state, results_panel::BODY_KEY))
             }
             _ => built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "fem2d unknown-body label admission failed")),
         }

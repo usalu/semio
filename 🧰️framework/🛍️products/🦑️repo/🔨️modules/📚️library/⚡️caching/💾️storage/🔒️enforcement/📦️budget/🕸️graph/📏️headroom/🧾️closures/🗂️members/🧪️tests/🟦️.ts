@@ -9,6 +9,8 @@ import ts from"typescript";
 import{MEMBER_INDEX_FILE_V1,appendMemberRowsV1,compactMemberIndexV1,encodeMemberHeaderV1,fullMemberRowV1,lightMemberRowV1,lookupMemberV1,memberGroupOfPathV1,memberGroupProtectedV1,memberHashV1,memberKindOfV1,memberStampOfRowStampV1,parseMemberIndexV1,proveGroupV1,readMemberRowV1,recordMemberLeafV1}from"../🟨️.mjs";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import cases from"./🧫️cases.json"with{type:"json"};
+import {refuseCachingV1} from "../../../../../../../../📖️texts/🟦️.ts";
+Object.assign(globalThis,{refuseCachingV1});
 
 const fs={openSync,fstatSync,readSync,writeSync,closeSync,lstatSync,readFileSync}as never,Protocol=schema.definitions.Protocol.const;
 

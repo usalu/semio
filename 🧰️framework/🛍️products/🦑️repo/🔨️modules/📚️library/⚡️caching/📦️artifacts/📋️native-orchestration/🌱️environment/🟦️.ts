@@ -1,3 +1,4 @@
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 import{sameCallerCheckoutV1}from"../📥️invocation/🟦️.ts";
 import{repositoryProcessOwnerContextV1,repositoryVitestPolicyV1}from"../../../../🏃️process/📋️context/🔣️policy/🟦️.ts";
 import{repositoryCargoArtifactBuildPolicyV1}from"../../🏗️native-build/🟦️.ts";
@@ -17,6 +18,6 @@ export function ownerEnvironmentV1(cwd: string, policies: readonly ("process" | 
 
 /** 🏠️ Projects the already-issued native owner's checkout into its child environment. */
 export function nativeOwnerWorkspaceEnvironmentV1(authority:import("../📥️invocation/🟦️.ts").NativeOwnerCapabilities,workspace:string,environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{
- if(!sameCallerCheckoutV1(authority,workspace))throw Error("Original native caller workspace required");
+ if(!sameCallerCheckoutV1(authority,workspace))throw refuseCachingV1("invalid","artifacts.original-native-caller-workspace-required");
  return {...environment,SEMIO_WORKSPACE_ROOT:workspace};
 }

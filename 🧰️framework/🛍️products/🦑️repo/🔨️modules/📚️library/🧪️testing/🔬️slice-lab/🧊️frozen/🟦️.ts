@@ -1,7 +1,9 @@
 import {spawnSync} from "node:child_process";
 import {closeSync,constants,copyFileSync,existsSync,fstatSync,ftruncateSync,futimesSync,lstatSync,mkdirSync,mkdtempSync,openSync,readdirSync,readFileSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,writeSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve,sep} from "node:path";
+import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseTestingV1 } from "../../📖️texts/🟦️.ts";
 
 const F=schema.definitions.Policy.const.frozen,MEGABYTE=1048576,CLONE_SCRIPT="import ctypes,sys\nl=ctypes.CDLL(\"/usr/lib/libSystem.B.dylib\",use_errno=True)\nr=l.clonefile(sys.argv[1].encode(),sys.argv[2].encode(),0)\nif r!=0:\n  sys.stderr.write(\"clonefile errno %d\\n\"%ctypes.get_errno())\n  sys.exit(1)\n";
 
@@ -10,7 +12,7 @@ export type FrozenRootV1=Readonly<{root:string;files:number;tracked:number;megab
 
 const git=(root:string,args:readonly string[],input?:string):Buffer=>{
  const run=spawnSync("git",["-c","core.fsmonitor=false","-c","core.quotepath=off",...args],{windowsHide:true,cwd:root,maxBuffer:1024*MEGABYTE,...input===undefined?{}:{input}});
- if(run.status!==0)throw Error(`git ${args[0]} failed in ${root}: ${String(run.stderr).trim().slice(0,300)}`);
+ if(run.status!==0)throw refuseTestingV1("failed","slice-lab.git-failed-in",{args:String(args[0]),root:String(root),String:String(String(run.stderr).trim().slice(0,300))});
  return run.stdout;
 };
 const names=(bytes:Buffer):string[]=>bytes.toString("utf8").split("\0").filter(Boolean);
@@ -73,11 +75,11 @@ export function frozenRootV1(source:string,directory:string,ambientDependencies=
  const sidecar=`${directory}.frozen.json`;
  if(existsSync(sidecar)&&existsSync(directory)){
   const prior=JSON.parse(readFileSync(sidecar,"utf8")) as FrozenRootV1;
-  if(prior.ambientDependencies!==ambientDependencies)throw Error("Frozen dependency bindings differ / Eingefrorene Abhängigkeitsbindungen unterscheiden sich");
+  if(prior.ambientDependencies!==ambientDependencies)throw refuseTestingV1("invalid","slice-lab.frozen-dependency-bindings-differ");
   return Object.freeze({...prior,root:directory,reused:true});
  }
  const existing=lstatSync(directory,{throwIfNoEntry:false});
- if(existsSync(sidecar)||existing!==undefined&&(!existing.isDirectory()||readdirSync(directory).length>0))throw Error(`Incomplete frozen root at ${directory} / Unvollständige eingefrorene Sicht unter ${directory}`);
+ if(existsSync(sidecar)||existing!==undefined&&(!existing.isDirectory()||readdirSync(directory).length>0))throw refuseTestingV1("failed","slice-lab.incomplete-frozen-root-at",{directory:String(directory)});
  mkdirSync(dirname(directory),{recursive:true});
  const staging=mkdtempSync(join(dirname(directory),".fr-"));
  try{
@@ -93,12 +95,12 @@ export function frozenRootV1(source:string,directory:string,ambientDependencies=
 /** 🧬️ Gives one machine a checkout of its own: the frozen root is cloned below `destination` (a copy-on-write clone of the whole directory in one call on macOS, so no space and no time per file; a copy elsewhere; the links keep their targets), the `.cache` of the clone is emptied (a machine starts without state, whatever an earlier run left in the frozen root) and the ambient links of a freeze are made again. The frozen root itself is never run in: a real `dependencies` stage rewrites the `node_modules` links of the root it runs in, and two machines that share one root share its `.nx` and its checkout paths, which the Nx tooling cannot tell apart. @see https://developer.apple.com/documentation/kernel/1558433-clonefile */
 export function cloneFrozenRootV1(frozen:string,live:string,destination:string,ambientDependencies=true):Readonly<{root:string;seconds:number}>{
  const started=Date.now(),target=resolve(destination);
- if(existsSync(target))throw Error(`The machine root ${target} exists / Das Maschinenverzeichnis ${target} existiert`);
+ if(existsSync(target))throw refuseTestingV1("failed","slice-lab.the-machine-root-exists",{target:String(target)});
  mkdirSync(dirname(target),{recursive:true});
  const run=process.platform==="darwin"?spawnSync("/usr/bin/python3",["-I","-c",CLONE_SCRIPT,frozen,target],{encoding:"utf8"}):spawnSync("cp",["-a","--reflink=auto",frozen,target],{encoding:"utf8"});
- if(run.status!==0)throw Error(`The clone of ${frozen} failed: ${String(run.stderr).trim().slice(0,300)} / Der Klon von ${frozen} ist fehlgeschlagen`);
- rmSync(join(target,".cache"),{recursive:true,force:true});
- mkdirSync(join(target,".cache"),{recursive:true});
+ if(run.status!==0)throw refuseTestingV1("failed","slice-lab.the-clone-of-failed",{frozen:String(frozen),String:String(String(run.stderr).trim().slice(0,300))});
+ rmSync(machinePathV1(target,".cache"),{recursive:true,force:true});
+ mkdirSync(machinePathV1(target,".cache"),{recursive:true});
  if(ambientDependencies)linkAmbientV1(live,target);
  return Object.freeze({root:target,seconds:Math.round((Date.now()-started)/100)/10});
 }
@@ -106,14 +108,14 @@ export function cloneFrozenRootV1(frozen:string,live:string,destination:string,a
 /** ✏️ Appends one line feed to a file of a frozen root (the one edited file of a two-machine run) and returns the function that writes the original bytes and times back; the write leaves the other clones of the file untouched. */
 export function editFrozenFileV1(root:string,path:string):()=>void{
  const base=realpathSync(root),file=resolve(base,path);
- if(!file.startsWith(base+sep)||realpathSync(dirname(file))!==dirname(file))throw Error("The edited file must be inside the frozen root / Die bearbeitete Datei muss in der eingefrorenen Sicht liegen");
+ if(!file.startsWith(base+sep)||realpathSync(dirname(file))!==dirname(file))throw refuseTestingV1("invalid","slice-lab.the-edited-file-must-be-inside-the");
  const named=lstatSync(file,{bigint:true});
- if(!named.isFile()||named.nlink!==1n)throw Error("A private regular file is required / Eine private reguläre Datei ist erforderlich");
+ if(!named.isFile()||named.nlink!==1n)throw refuseTestingV1("invalid","slice-lab.a-private-regular-file-is-required");
  const descriptor=openSync(file,constants.O_RDWR|constants.O_APPEND|(constants.O_NOFOLLOW??0));
  try{
   const before=fstatSync(descriptor,{bigint:true});
-  if(before.dev!==named.dev||before.ino!==named.ino||before.ctimeNs!==named.ctimeNs||realpathSync(file)!==file)throw Error("The edit target changed / Das Bearbeitungsziel hat sich geändert");
-  if(writeSync(descriptor,Buffer.from("\n"))!==1)throw Error("Incomplete lab edit / Unvollständige Laborbearbeitung");
+  if(before.dev!==named.dev||before.ino!==named.ino||before.ctimeNs!==named.ctimeNs||realpathSync(file)!==file)throw refuseTestingV1("failed","slice-lab.the-edit-target-changed");
+  if(writeSync(descriptor,Buffer.from("\n"))!==1)throw refuseTestingV1("failed","slice-lab.incomplete-lab-edit");
   const after=fstatSync(descriptor,{bigint:true});
   let closed=false;
   return()=>{

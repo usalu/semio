@@ -88,7 +88,7 @@ async fn a_new_edition_choice_is_added_then_changed_in_place() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn the_derived_index_follows_the_product_rows() {
+async fn the_derived_index_follows_the_product_rows_without_being_stored() {
     let base = Vdi3805Snapshot::default();
     let mut product = base.catalog.products[0].clone();
     product.id = "VLV-50-002".into();
@@ -97,7 +97,8 @@ async fn the_derived_index_follows_the_product_rows() {
     let forward = diff_of(&mutation, &base);
     assert!(forward.products.is_some());
     let after = protocol::apply_diff_cold(&forward, &base).expect("apply");
-    assert_eq!(after.index, semio_s_artifact_norm_vdi3805_model::CatalogIndex::from_catalog(&after.catalog));
+    assert!(after.index().entries.iter().any(|entry| entry.product_id == "VLV-50-002"));
+    assert!(!base.index().entries.iter().any(|entry| entry.product_id == "VLV-50-002"));
     assert_eq!(protocol::apply_diff_cold(&forward.inverse(&base), &after).expect("inverse"), base);
     protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &base).await;
     let sum = law(&base, &mutation, |_| Vdi3805Mutation::RemoveProduct(RemoveProduct { id: product.identity.article_number.clone() })).await;

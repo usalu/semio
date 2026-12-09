@@ -4,6 +4,7 @@ import {CLOSURE_POLICY_V1,closureReferencePairsOfTextV1,type ClosureNamespaceV1}
 import {GENERATION_POLICY_V1 as generationPolicy} from "../../🧱️guards/🟨️.mjs";
 import {REAPI_V1,decodeProtobufV1,encodeProtobufV1} from "../../../../🌐️remote-execution/📡️wire/📦️protobuf/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 const policy=schema.definitions.Policy.const,entryName=new RegExp(policy.closureEntry,"u"),shardName=new RegExp(policy.closureShard,"u"),hex=/^[a-f0-9]{64}$/u;
 const folder:Readonly<Record<ClosureNamespaceV1,string>>={"build-input-closures":"i","build-lock-closures":"l"};
@@ -73,17 +74,17 @@ export async function inventoryFragmentClosuresV1(names:readonly string[],read:(
   let references=memo?.get(name);
   if(!references){
    const bytes=await read(name);
-   if(!bytes||bytes.length>generationPolicy.maximumFragmentBytes||sha(bytes)!==name)throw Error("Generation fragment unavailable: "+name);
+   if(!bytes||bytes.length>generationPolicy.maximumFragmentBytes||sha(bytes)!==name)throw refuseBuildV1("failed","graph.generation-fragment-unavailable",{name:String(name)});
    const text=brotliDecompressSync(bytes,{maxOutputLength:generationPolicy.maximumFragmentBytes}).toString("utf8");
    references=[...new Set(Array.from(closureReferencePairsOfTextV1(text),([key,namespace])=>closureEntryV1(namespace,key)))].sort();
-   if (references.length > memoReferencesLimit) throw Error("Generation fragment exceeds its finite memo reference limit");
+   if (references.length > memoReferencesLimit) throw refuseBuildV1("invalid","graph.generation-fragment-exceeds-its-finite-memo-reference");
    memo?.set(name,references);
   }
   for(const entry of references){
    const key=entry.slice(2,-5),namespace:ClosureNamespaceV1=entry[0]==="i"?"build-input-closures":"build-lock-closures";
    let row=inventory.get(entry);
-   if(!row){if(inventory.size>=policy.maximumClosureReferences)throw Error("Generation closure inventory exceeds its finite reference limit");row={namespace,key,fragments:new Set()};inventory.set(entry,row);}
-   if(!row.fragments.has(name)){if(++links>policy.maximumClosureLinks)throw Error("Generation closure inventory exceeds its finite owner-link limit");row.fragments.add(name);}
+   if(!row){if(inventory.size>=policy.maximumClosureReferences)throw refuseBuildV1("invalid","graph.generation-closure-inventory-exceeds-its-finite-referenc");row={namespace,key,fragments:new Set()};inventory.set(entry,row);}
+   if(!row.fragments.has(name)){if(++links>policy.maximumClosureLinks)throw refuseBuildV1("invalid","graph.generation-closure-inventory-exceeds-its-finite-owner");row.fragments.add(name);}
   }
  }
  return inventory;
@@ -93,17 +94,17 @@ const encodeTree=(leaves:readonly ClosureLeafV1[])=>encodeProtobufV1(REAPI_V1.tr
 
 /** 🌳️ Packs canonical sorted closure leaves as REAPI trees whose files the cache validates and retains transitively. */
 export function packClosureShardsV1(leaves:readonly ClosureLeafV1[]):PackedClosureShardV1[]{
- if(leaves.length>policy.maximumClosures)throw Error("Generation closure transport exceeds its finite leaf limit");
+ if(leaves.length>policy.maximumClosures)throw refuseBuildV1("invalid","graph.generation-closure-transport-exceeds-its-finite-leaf");
  const ordered=[...leaves].sort((a,b)=>folder[a.namespace].localeCompare(folder[b.namespace])||(a.key<b.key?-1:a.key>b.key?1:0)),shards:PackedClosureShardV1[]=[];
  let previous="";
  for(const row of ordered){
   const name=closureEntryV1(row.namespace,row.key);
-  if(!entryName.test(name)||name<=previous||!validSize(row.size,CLOSURE_POLICY_V1.maximumLeafBytes))throw Error("Closed unique generation closure entry required");
+  if(!entryName.test(name)||name<=previous||!validSize(row.size,CLOSURE_POLICY_V1.maximumLeafBytes))throw refuseBuildV1("invalid","graph.closed-unique-generation-closure-entry-required");
   previous=name;
  }
  for(let at=0;at<ordered.length;at+=policy.closureShardEntries){
   const bytes=encodeTree(ordered.slice(at,at+policy.closureShardEntries));
-  if(bytes.length>policy.maximumClosureShardBytes)throw Error("Generation closure shard exceeds its finite byte limit");
+  if(bytes.length>policy.maximumClosureShardBytes)throw refuseBuildV1("invalid","graph.generation-closure-shard-exceeds-its-finite-byte");
   shards.push({path:shardPath(shards.length),hash:sha(bytes),size:bytes.length,bytes});
  }
  return shards;
@@ -111,30 +112,30 @@ export function packClosureShardsV1(leaves:readonly ClosureLeafV1[]):PackedClosu
 
 /** 🔍️ Reads the full closure inventory, proving every shard's identity, canonical form and position. */
 export async function readClosureShardsV1(shards:readonly ClosureShardV1[],stream:(row:ClosureShardV1)=>Promise<AsyncIterable<Uint8Array>|undefined>,signal?:AbortSignal):Promise<ReadonlyMap<string,ClosureLeafV1>>{
- if(shards.length>Math.ceil(policy.maximumClosures/policy.closureShardEntries))throw Error("Generation closure shard count exceeds its finite limit");
+ if(shards.length>Math.ceil(policy.maximumClosures/policy.closureShardEntries))throw refuseBuildV1("invalid","graph.generation-closure-shard-count-exceeds-its-finite");
  const inventory=new Map<string,ClosureLeafV1>();let previous="";
  const ordered=[...shards].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
  for(const [i,row] of ordered.entries()){
   signal?.throwIfAborted();
-  if(!shardName.test(row.path)||row.path!==shardPath(i)||!hex.test(row.hash)||!validSize(row.size,policy.maximumClosureShardBytes))throw Error("Closed generation closure shard required");
+  if(!shardName.test(row.path)||row.path!==shardPath(i)||!hex.test(row.hash)||!validSize(row.size,policy.maximumClosureShardBytes))throw refuseBuildV1("invalid","graph.closed-generation-closure-shard-required");
   const body=await stream(row);
-  if(!body)throw Error("Generation closure shard unavailable: "+row.path);
+  if(!body)throw refuseBuildV1("failed","graph.generation-closure-shard-unavailable",{path:String(row.path)});
   const bytes=Buffer.allocUnsafe(row.size);let read=0;
   for await(const chunk of body){
    signal?.throwIfAborted();
-   if(chunk.length>bytes.length-read)throw Error("Generation closure shard exceeds its declared length: "+row.path);
+   if(chunk.length>bytes.length-read)throw refuseBuildV1("invalid","graph.generation-closure-shard-exceeds-its-declared-length",{path:String(row.path)});
    bytes.set(chunk,read);read+=chunk.length;
   }
-  if(read!==row.size||sha(bytes)!==row.hash)throw Error("Generation closure shard differs from its address: "+row.path);
+  if(read!==row.size||sha(bytes)!==row.hash)throw refuseBuildV1("invalid","graph.generation-closure-shard-differs-from-its-address",{path:String(row.path)});
   const tree=decodeProtobufV1(REAPI_V1.tree,bytes),files=tree.root?.files as {name:string;digest?:{hash:string;size_bytes:number|string}}[]|undefined;
-  if(!files?.length||files.length>policy.closureShardEntries||i<ordered.length-1&&files.length!==policy.closureShardEntries)throw Error("Closed generation closure shard entries required");
+  if(!files?.length||files.length>policy.closureShardEntries||i<ordered.length-1&&files.length!==policy.closureShardEntries)throw refuseBuildV1("invalid","graph.closed-generation-closure-shard-entries-required");
   const leaves:ClosureLeafV1[]=[];
   for(const {name,digest} of files){
    const key=name.slice(2,-5),size=Number(digest?.size_bytes),namespace=name[0]==="i"?"build-input-closures":"build-lock-closures";
-   if(!entryName.test(name)||name<=previous||key!==digest?.hash||!validSize(size,CLOSURE_POLICY_V1.maximumLeafBytes))throw Error("Closed unique generation closure entry required");
+   if(!entryName.test(name)||name<=previous||key!==digest?.hash||!validSize(size,CLOSURE_POLICY_V1.maximumLeafBytes))throw refuseBuildV1("invalid","graph.closed-unique-generation-closure-entry-required");
    const leaf:ClosureLeafV1={namespace,key,size};leaves.push(leaf);inventory.set(name,leaf);previous=name;
   }
-  if(!bytes.equals(encodeTree(leaves)))throw Error("Canonical generation closure shard required");
+  if(!bytes.equals(encodeTree(leaves)))throw refuseBuildV1("invalid","graph.canonical-generation-closure-shard-required");
  }
  return inventory;
 }

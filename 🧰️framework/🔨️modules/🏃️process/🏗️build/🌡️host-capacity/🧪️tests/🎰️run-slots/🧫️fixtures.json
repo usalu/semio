@@ -1,0 +1,6 @@
+{
+ "totals": [8192, 16384, 32768, 65536],
+ "host": {"version": 1, "atMs": 1000000, "platform": "darwin", "cores": 16, "totalMegabytes": 16384, "availableMegabytes": 14000, "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0},
+ "waiting": 5,
+ "tight": {"availableMegabytes": 6000}
+}

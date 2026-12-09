@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "an apply cut off by a crash leaves NUL bytes at the recorded size", "recorded": {"operation": "put", "content": {"text": "export const a=1;\n"}}, "observed": {"zero": 18}, "verdict": "restore"},
+  {"name": "the recorded content is unchanged", "recorded": {"operation": "put", "content": {"text": "export const a=1;\n"}}, "observed": {"text": "export const a=1;\n"}, "verdict": "unchanged"},
+  {"name": "an edit of the same size is published", "recorded": {"operation": "put", "content": {"text": "export const a=1;\n"}}, "observed": {"text": "export const a=2;\n"}, "verdict": "publish"},
+  {"name": "NUL bytes of another size are an ordinary change", "recorded": {"operation": "put", "content": {"text": "export const a=1;\n"}}, "observed": {"zero": 17}, "verdict": "publish"},
+  {"name": "a file that is only partly NUL is an ordinary change", "recorded": {"operation": "put", "content": {"text": "export const a=1;\n"}}, "observed": {"zero": 9, "text": "nst a=1;\n"}, "verdict": "publish"},
+  {"name": "a recorded empty file that stays empty is unchanged", "recorded": {"operation": "put", "content": {}}, "observed": {}, "verdict": "unchanged"},
+  {"name": "a recorded empty file that gains NUL bytes is an ordinary change", "recorded": {"operation": "put", "content": {}}, "observed": {"zero": 4}, "verdict": "publish"},
+  {"name": "a file that was recorded as NUL bytes stays unchanged", "recorded": {"operation": "put", "content": {"zero": 8}}, "observed": {"zero": 8}, "verdict": "unchanged"},
+  {"name": "a new file of NUL bytes is published", "recorded": null, "observed": {"zero": 18}, "verdict": "publish"},
+  {"name": "a deleted path that returns as NUL bytes is published", "recorded": {"operation": "delete"}, "observed": {"zero": 18}, "verdict": "publish"},
+  {"name": "a symbolic link replaced by NUL bytes is published", "recorded": {"operation": "link"}, "observed": {"zero": 3}, "verdict": "publish"},
+  {"name": "a torn file larger than one read chunk is restored", "recorded": {"operation": "put", "content": {"zero": 3145727, "text": "x"}}, "observed": {"zero": 3145728}, "verdict": "restore"},
+  {"name": "a large file whose last byte is not NUL is an ordinary change", "recorded": {"operation": "put", "content": {"zero": 3145727, "text": "x"}}, "observed": {"zero": 3145727, "text": "y"}, "verdict": "publish"}
+ ],
+ "findings": [
+  {
+   "name": "one torn file",
+   "origin": "g1-m05",
+   "torn": {"count": 1, "sinceMs": 1796696538000, "sample": ["src/a.ts"]},
+   "finding": {"version": 1, "kind": "torn-restored", "origin": "g1-m05", "reason": "all-nul", "count": 1, "sinceMs": 1796696538000, "sample": ["src/a.ts"], "en": "1 file(s) held only NUL bytes at their recorded size, the trace of an apply cut off by a crash; they were restored from the store and not published. Examples: src/a.ts. The check `bugchecks` of `preflight` in the topology folder lists the kernel crashes of the machine.", "de": "1 Datei(en) enthielten in ihrer erfassten Größe nur NUL-Bytes, die Spur einer durch einen Absturz abgebrochenen Anwendung; sie wurden aus dem Speicher wiederhergestellt und nicht veröffentlicht. Beispiele: src/a.ts. Die Prüfung `bugchecks` von `preflight` im Topologie-Ordner listet die Kernel-Abstürze der Maschine."}
+  },
+  {
+   "name": "the crash of 2026-12-08 on g1-m05",
+   "origin": "g1-m05",
+   "torn": {"count": 35, "sinceMs": 1796696538000, "sample": ["a/1.ts", "a/2.ts", "b/3.rs", "c/4.semio", "d/5.ts"]},
+   "finding": {"version": 1, "kind": "torn-restored", "origin": "g1-m05", "reason": "all-nul", "count": 35, "sinceMs": 1796696538000, "sample": ["a/1.ts", "a/2.ts", "b/3.rs", "c/4.semio", "d/5.ts"], "en": "35 file(s) held only NUL bytes at their recorded size, the trace of an apply cut off by a crash; they were restored from the store and not published. Examples: a/1.ts, a/2.ts, b/3.rs, c/4.semio, d/5.ts. The check `bugchecks` of `preflight` in the topology folder lists the kernel crashes of the machine.", "de": "35 Datei(en) enthielten in ihrer erfassten Größe nur NUL-Bytes, die Spur einer durch einen Absturz abgebrochenen Anwendung; sie wurden aus dem Speicher wiederhergestellt und nicht veröffentlicht. Beispiele: a/1.ts, a/2.ts, b/3.rs, c/4.semio, d/5.ts. Die Prüfung `bugchecks` von `preflight` im Topologie-Ordner listet die Kernel-Abstürze der Maschine."}
+  }
+ ]
+}

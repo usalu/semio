@@ -1,0 +1,6 @@
+{"cases":[
+ {"name":"sealed bytes equal the loaded ones while the live file is newer","sealed":"policy-v1","loaded":"policy-v1","changes":0},
+ {"name":"sealed bytes differ from the loaded ones","sealed":"policy-v2","loaded":"policy-v1","changes":1},
+ {"name":"no seal and the live bytes equal the loaded ones","sealed":null,"loaded":null,"changes":0},
+ {"name":"no seal and the live bytes differ from the loaded ones","sealed":null,"loaded":"policy-v0","changes":1}
+]}

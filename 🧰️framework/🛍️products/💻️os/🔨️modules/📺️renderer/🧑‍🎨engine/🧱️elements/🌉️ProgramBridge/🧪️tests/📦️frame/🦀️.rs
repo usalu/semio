@@ -21,7 +21,8 @@ fn original_host_program_fault_resource_override_and_single_wire_preserve_origin
     let input = serde_json::from_value(law["input"].clone()).unwrap();
     let before = &law["dispatch"]["resourcesBefore"];
     let budget = semio_framework_actor::Budget { fuel: before["fuel"].as_u64().unwrap(), wall_ms: before["wallMs"].as_u64().unwrap() as u32, memory_bytes: before["memoryBytes"].as_u64().unwrap(), ui_nodes: before["uiNodes"].as_u64().unwrap() as u32, mailbox_len: before["mailboxLen"].as_u64().unwrap() as u16, max_effects: before["maxEffects"].as_u64().unwrap() as u32, max_patch_bytes: before["maxPatchBytes"].as_u64().unwrap() as u32,max_frames:before["maxFrames"].as_u64().unwrap() as u32 };
-    let grant = semio_framework_actor::TurnGrant { actor: semio_framework_actor::ActorId(71), shard: semio_framework_actor::ShardId(0), budget,retained:input, envelopes: Vec::new() };
+    let loan: semio_framework_actor::OriginalActorTurnLoan = serde_json::from_value(law["loan"].clone()).unwrap();
+    let grant = semio_framework_actor::TurnGrant { actor: semio_framework_actor::ActorId(71), shard: semio_framework_actor::ShardId(0), budget, retained: input, loan, envelopes: Vec::new() };
     let original = grant.original_input() as *const _;
     let after = &law["dispatch"]["resourcesAfter"];
     let resources = ShardResourceBudget { fuel: after["fuel"].as_u64().unwrap(), wall_ms: after["wallMs"].as_u64().unwrap() as u32, memory_bytes: after["memoryBytes"].as_u64().unwrap(), ui_nodes: after["uiNodes"].as_u64().unwrap() as u32, mailbox_len: after["mailboxLen"].as_u64().unwrap() as u16, max_effects: after["maxEffects"].as_u64().unwrap() as u32, max_patch_bytes: after["maxPatchBytes"].as_u64().unwrap() as u32,max_frames:after["maxFrames"].as_u64().unwrap() as u32 };
@@ -40,8 +41,9 @@ fn original_host_program_fault_resource_override_and_single_wire_preserve_origin
     let mut position = 0;
     let (decoded, physical) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_async::poll::resolve_ready(ShardFrame::pack_decode(&bytes, &mut position)));
     assert_eq!((physical.requested_bytes, physical.released_bytes), (0, 0));
-    let ShardFrame::Grant { budget, .. } = decoded.unwrap() else { unreachable!() };
-    assert_eq!(budget.retained, input);
+    let ShardFrame::Grant { budget, retained, retained_policy, work_fuel, deadline_us, .. } = decoded.unwrap() else { unreachable!() };
+    assert_eq!(retained, input);
+    assert_eq!((retained_policy, work_fuel, deadline_us), (loan.retained_policy, loan.work_fuel, loan.deadline_us));
     assert_eq!(ShardResourceBudget::from_original(&budget), resources);
     assert_eq!(position, bytes.len());
 }

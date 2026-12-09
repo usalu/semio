@@ -249,26 +249,26 @@ test("the documented flags are exactly the flags the task validator and the othe
  }
 });
 
-test("the help language follows --lang, the environment and the system, never assumes one, and refuses unknown choices",()=>{
+test("the help language follows --language, the environment and the system, never assumes one, and refuses unknown choices",()=>{
  const none=()=>[] as string[];
- expect(resolveBuildHelpLanguageV1(help.languages,["--lang=de"],{LANG:"en_US.UTF-8"},none)).toBe("de");
- expect(resolveBuildHelpLanguageV1(help.languages,["--lang","de"],{},none)).toBe("de");
+ expect(resolveBuildHelpLanguageV1(help.languages,["--language=de"],{LANG:"en_US.UTF-8"},none)).toBe("de");
+ expect(resolveBuildHelpLanguageV1(help.languages,["--language","de"],{},none)).toBe("de");
  expect(resolveBuildHelpLanguageV1(help.languages,[],{SEMIO_LANGUAGE:"de",LANG:"en_US.UTF-8"},none)).toBe("de");
  expect(resolveBuildHelpLanguageV1(help.languages,[],{LANG:"de_DE.UTF-8"},none)).toBe("de");
  expect(resolveBuildHelpLanguageV1(help.languages,[],{LC_ALL:"C",LANG:"fr_FR.UTF-8"},()=>["fr-FR","de-DE"])).toBe("de");
- expect(resolveBuildHelpLanguageV1(help.languages,["--","--lang=de"],{LANG:"en_US.UTF-8"},none)).toBe("en");
- for(const [args,environment] of [[[],{}],[["--","--lang=de"],{LANG:"C"}]] as const){
+ expect(resolveBuildHelpLanguageV1(help.languages,["--","--language=de"],{LANG:"en_US.UTF-8"},none)).toBe("en");
+ for(const [args,environment] of [[[],{}],[["--","--language=de"],{LANG:"C"}]] as const){
   let message="";try{resolveBuildHelpLanguageV1(help.languages,args,environment,none);}catch(error){message=(error as Error).message;}
   const lines=message.split("\n");
   expect(lines.length).toBe(help.languages.length);
   expect(lines[0]).toContain("No language selected");expect(lines[1]).toContain("Keine Sprache");
  }
- expect(()=>resolveBuildHelpLanguageV1(help.languages,["--lang=fr"],{},none)).toThrow("Unknown language: fr");
+ expect(()=>resolveBuildHelpLanguageV1(help.languages,["--language=fr"],{},none)).toThrow("Unknown language: fr");
  expect(readBuildHelpRequestV1(help,["--tool","bazel","cache","clear","--help"])).toEqual({operation:"cache",subcommand:"clear"});
  expect(readBuildHelpRequestV1(help,["run","a:b","--help"])).toEqual({operation:"run"});
  expect(readBuildHelpRequestV1(help,["--help"])).toEqual({});
  expect(()=>readBuildHelpRequestV1(help,["frobnicate","--help"])).toThrow("Unknown command: frobnicate");
- expect(buildHelpForArgumentsV1(["dependencies","--help","--lang=de"],{})).toContain("Verwendung:");
+ expect(buildHelpForArgumentsV1(["dependencies","--help","--language=de"],{})).toContain("Verwendung:");
 });
 
 test("exec exports the tool-neutral project environment and the catalogue never names an Nx variable",()=>{
@@ -282,7 +282,7 @@ test("exec exports the tool-neutral project environment and the catalogue never 
 test("the real CLI prints the own help of a command, also for preflight, without running it",()=>{
  const script=join(import.meta.dir,"../../📜️script.ts");
  const run=(args:string[])=>spawnSync(process.execPath,[script,"repo",...args],{cwd:root,encoding:"utf8",env:{...process.env,SEMIO_LANGUAGE:"en",LANG:"C",LC_ALL:"C"} as NodeJS.ProcessEnv});
- for(const [args,expected] of [[["preflight","--help"],"repo preflight - "],[["cache","clear","--help"],"repo cache clear - "],[["dependencies","lock","--help","--lang=de"],"Verwendung:"]] as const){
+ for(const [args,expected] of [[["preflight","--help"],"repo preflight - "],[["cache","clear","--help"],"repo cache clear - "],[["dependencies","lock","--help","--language=de"],"Verwendung:"]] as const){
   const result=run([...args]);
   expect(result.status,args.join(" ")+result.stderr).toBe(0);
   expect(result.stdout.includes(expected),args.join(" ")+"\n"+result.stdout).toBe(true);
@@ -319,7 +319,7 @@ test("a subcommand lists only the options it reads and the examples that belong 
   expect(subcommand.flags,row.operation+" "+row.subcommand).toEqual(row.flags);
   for(const name of subcommand.flags??[])expect(operation.flags.includes(name),name).toBe(true);
   for(const language of help.languages){
-   const page=renderBuildHelpV1(help,{operation:row.operation,subcommand:row.subcommand},language),optionLines=page.split("\n").filter(line=>/^  (-\w, )?--[a-z]/u.test(line)&&!/^  (--tool|--workers|-h, --help|--lang)/u.test(line));
+   const page=renderBuildHelpV1(help,{operation:row.operation,subcommand:row.subcommand},language),optionLines=page.split("\n").filter(line=>/^  (-\w, )?--[a-z]/u.test(line)&&!/^  (--tool|--workers|-h, --help|--language)/u.test(line));
    expect(optionLines.length,row.operation+" "+row.subcommand+" "+language).toBe(row.flags.length);
    for(const name of row.flags)expect(page.includes(`  ${name}`),name).toBe(true);
    for(const command of row.examples)expect(page.includes(`  ${command}`),command).toBe(true);

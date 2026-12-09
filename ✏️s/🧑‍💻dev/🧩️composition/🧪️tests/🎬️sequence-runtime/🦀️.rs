@@ -64,7 +64,7 @@ mod context {
     }
     pub fn script_window_meta() -> semio_plugin::ActionMeta {
         let window = ViewWindowInstance { id: format!("{SEQUENCE_PLAY_WINDOW_SCRIPT}#1"), window_kind_id: SEQUENCE_PLAY_WINDOW_SCRIPT.into() };
-        semio_plugin::ActionMeta { view_state: Some(ViewModel { window_id: Some(window.id.clone()), active_window_kind_id: Some(window.window_kind_id.clone()), window_instances: vec![window], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }), ..meta("local") }
+        semio_plugin::ActionMeta { view_state: Some(ViewModel { window_id: Some(window.id.clone()), active_window_kind_id: Some(window.window_kind_id.clone()), window_instances: vec![window], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into()), ..semio_plugin::artifact_app_laws::meta("local") }
     }
     pub async fn dispatch_in_script(app: &mut SequenceApp, command: SequenceCommand) {
         semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &script_window_meta(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");

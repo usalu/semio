@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "now": 1800000000000,
+  "preemptedExit": 75,
+  "oracle": "retryAdviceV1 of the retired TS client",
+  "cases": [
+    {
+      "flags": [],
+      "submitted": 1800000000000,
+      "advice": "capacity-retry --queued-since=1800000000000 / erneut mit --queued-since=1800000000000 starten, die Warteposition bleibt erhalten"
+    },
+    {
+      "flags": [
+        "--memory=1024"
+      ],
+      "submitted": 1800000000000,
+      "advice": "capacity-retry --queued-since=1800000000000 / erneut mit --queued-since=1800000000000 starten, die Warteposition bleibt erhalten"
+    },
+    {
+      "flags": [
+        "--queued-since=1799999000000"
+      ],
+      "submitted": 1799999000000,
+      "advice": "capacity-retry --queued-since=1799999000000 / erneut mit --queued-since=1799999000000 starten, die Warteposition bleibt erhalten"
+    },
+    {
+      "flags": [
+        "--cpu=2",
+        "--queued-since",
+        "1700000000000",
+        "--memory=64"
+      ],
+      "submitted": 1700000000000,
+      "advice": "capacity-retry --queued-since=1700000000000 / erneut mit --queued-since=1700000000000 starten, die Warteposition bleibt erhalten"
+    }
+  ]
+}

@@ -4,6 +4,8 @@ import{dirname}from"node:path";
 import{readBuildOwnerAdmissionV1,type BuildOwnerAdmissionV1}from"../../🚪️admission/🟦️.ts";
 import{createPackedRowListBuilderV1,createPackedRowStoreV1,sharedPackedRowStoreV1,type PackedRowListV1,type PackedRowStoreV1}from"../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import{streamJsonObjectV1}from"./🌊️json-stream/🟦️.ts";
+import{decodeSharedListsV1}from"../🫙️shared-lists/🟦️.ts";
+import{createPathRowDecoderV1,createPathTableBuilderV1}from"../📍️path-table/🟦️.ts";
 
 /** 🧠️ What a selected read remembers on the machine: the closed owner admission of one scope, every observation it was derived from and the admission facts of each owner with the rows (indexes into `observations`) that owner was observed through, under the admission format that derived them. @see ../🟦️.ts */
 export type AdmissionMemoV1={version:2;format:string;scope:string;admission:BuildOwnerAdmissionV1;observations:readonly unknown[];owners:readonly {suffix:string;facts:unknown;rows:readonly number[];factsText?():string|undefined}[]};
@@ -29,6 +31,7 @@ export async function readAdmissionMemoV1(path:string,scope:string,accept:(value
  let file:FileHandle;
  try{file=await open(path,"r");}catch{return undefined;}
  const events=streamJsonObjectV1(file,new Set(["observations","owners"])),header:Record<string,unknown>={},observations=createPackedRowListBuilderV1(store);
+ let decoder:ReturnType<typeof createPathRowDecoderV1>;
  let closed=false;
  const close=async()=>{if(closed)return;closed=true;try{await events.return(undefined);}catch{}await file.close().catch(()=>undefined);};
  try{
@@ -46,7 +49,7 @@ export async function readAdmissionMemoV1(path:string,scope:string,accept:(value
      if(!accept({...header,observations:[],owners:[]} as unknown as AdmissionMemoV1))break;
      digest=observationDigest(header as unknown as AdmissionMemoV1);
     }
-    if("element" in event){const row=event.element as {kind?:unknown;path?:unknown;fact?:unknown}|null;if(typeof row?.kind!=="string"||typeof row.path!=="string")break;addObservation(digest,row);observations.push(row.kind,row.path,row.fact);}
+    if("element" in event){decoder??=createPathRowDecoderV1(header.inventory);if(decoder===undefined)break;const row=decoder(event.element) as {kind?:unknown;path?:unknown;fact?:unknown}|undefined;if(typeof row?.kind!=="string"||typeof row.path!=="string")break;addObservation(digest,row);observations.push(row.kind,row.path,row.fact);}
     else if("end" in event){
      const owners=(async function*(){try{for(;;){const more=await events.next();if(more.done)return;const row=more.value;if(row.key!=="owners")continue;if("element" in row)yield row.element;else if("end" in row)return;}}finally{await close();}})();
      return{version:2,format:header.format as string,scope,admission:header.admission as BuildOwnerAdmissionV1,observations:observations.finish(),owners,observedDigest:digest.digest("hex"),storedAt,close};
@@ -79,7 +82,7 @@ export async function* ownersOfAdmissionMemoV1(memo:{observations:readonly unkno
   if(typeof owner?.suffix!=="string"||known?.has(owner.suffix)||!Object.hasOwn(owner,"facts")||!Array.isArray(owner.rows))continue;
   if(!owner.rows.every(at=>Number.isSafeInteger(at)&&at>=0&&at<observations.length))continue;
   const rows=owner.rows.map(index=>rowAt(index as number));
-  if(rows.every(row=>row!==undefined))yield{suffix:owner.suffix,facts:owner.facts,rows};
+  if(rows.every(row=>row!==undefined))yield{suffix:owner.suffix,facts:decodeSharedListsV1(owner.facts),rows};
  }
 }
 
@@ -99,12 +102,14 @@ export async function writeAdmissionMemoV1(path:string,value:AdmissionMemoV1,max
   let first=true;
   for(const [key,field] of Object.entries(value)){
    if(field===undefined)continue;
+   let stored:readonly unknown[]=field as readonly unknown[];
+   if(key==="observations"&&Array.isArray(field)){const builder=createPathTableBuilderV1();stored=field.map(row=>builder.encode(row));await put((first?"":",")+'"inventory":'+JSON.stringify(builder.table()));first=false;}
    await put((first?"":",")+JSON.stringify(key)+":");first=false;
    if(Array.isArray(field)&&(key==="observations"||key==="owners")){
     await put("[");
     for(let at=0;at<field.length;at++){
      const owner=field[at] as {suffix?:string;rows?:unknown;factsText?:()=>string|undefined},text=key==="owners"?owner?.factsText?.():undefined;
-     await put((at?",":"")+(text===undefined?JSON.stringify(field[at])??"null":'{"suffix":'+JSON.stringify(owner.suffix)+',"facts":'+text+',"rows":'+JSON.stringify(owner.rows)+"}"));
+     await put((at?",":"")+(text===undefined?JSON.stringify(key==="observations"?stored[at]:field[at])??"null":'{"suffix":'+JSON.stringify(owner.suffix)+',"facts":'+text+',"rows":'+JSON.stringify(owner.rows)+"}"));
     }
     await put("]");
    }else await put(JSON.stringify(field));

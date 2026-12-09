@@ -150,7 +150,7 @@ fn stable_length(c: &Context<'_>) -> (f64, f64) {
 
 /// 🧷️ Conditions of the plastic global analysis (EN 1993-1-1 5.6, V-029): class 1 at the hinges (5.6(2)), a restraint at the hinge location and the stable length L_m between hinge and next restraint (5.6(3), 6.3.5.3, Eq. 6.67); the verdict is the largest of the section class and the hinge-to-restraint distance over L_m, so 1 is the limit; without a restraint row that gives the hinge distance the gate is not applicable and names the missing input.
 fn check_plastic_analysis(document: &En1993Snapshot, annex: AnnexChoice, scope: Scope<'_>, report: &mut CheckReport) {
-    for member in document.members.iter().filter(|m| m.analysis == semio_s_artifact_norm_en1993_model::AnalysisKind::Plastic && scope.admits("members", &m.id)) {
+    for member in document.members.iter().filter(|m| m.analysis == semio_s_artifact_norm_en1993_model::AnalysisKind::Plastic && scope.admits("plasticAnalysis", &m.id)) {
         let (Some(section), Some(material)) = (document.sections.iter().find(|s| s.id == member.section_id), document.materials.iter().find(|m| m.id == member.material_id)) else { continue };
         let class = part_1_1::section_class_rolled_i(section, material.fy);
         let subject = || subject_member(member, &format!("members[id={}].analysis", member.id));

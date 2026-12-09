@@ -9,7 +9,7 @@ fn rule(id: &str) -> f64 {
 
 /// 🧱️ Appends one gate check per plastically analysed member: the governing ratio of the ductility requirements to the values of its material.
 pub fn check_ductility_gate(document: &En1993Snapshot, annex: AnnexChoice, scope: Scope<'_>, report: &mut CheckReport) {
-    for member in document.members.iter().filter(|m| m.analysis == AnalysisKind::Plastic && scope.admits("members", &m.id)) {
+    for member in document.members.iter().filter(|m| m.analysis == AnalysisKind::Plastic && scope.admits("ductilityGate", &m.id)) {
         let Some(material) = find_material(document, &member.material_id) else { continue };
         if material.fy <= 0.0 || material.fu <= 0.0 {
             continue;

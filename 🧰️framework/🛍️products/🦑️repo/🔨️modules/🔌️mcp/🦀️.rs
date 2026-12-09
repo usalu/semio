@@ -21,17 +21,7 @@ use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
 //#region 🔖️Children
 
-#[path = "🔏️digest-and-json/🦀️.rs"]
-mod digest_and_json;
-pub use digest_and_json::*;
-
-#[path = "📨️protocol/🦀️.rs"]
-mod protocol;
-pub use protocol::*;
-
-#[path = "📡️event-log/🦀️.rs"]
-mod event_log;
-pub use event_log::*;
+pub use semio_framework_repo_mcp_wire::*;
 
 #[path = "🔐️session/🦀️.rs"]
 mod session;
@@ -77,10 +67,6 @@ pub use entrypoint::*;
 #[cfg(test)]
 #[path = "./🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "🧪️tests/🏗️build-surface/🦀️.rs"]
-mod build_surface_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/⏳️tasks/🦀️.rs"]

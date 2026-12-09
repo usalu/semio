@@ -1,0 +1,196 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:sealed:status:v1",
+  "title": "Promotion state of the sealed implementation as `repo capacity status` shows it",
+  "description": "What an agent reads to know whether its files are in the sealed tree: the sealed snapshot, the last promotion attempt with its typed reason and the live files that differ from the sealed tree. Computed from the pointers, the receipts (stat stamps) and the verification record of the store; never from a walk of the tree.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "exampleLimit": 10,
+        "digestCharacters": 12,
+        "recordTailBytes": 65536,
+        "verificationFile": "verifications.jsonl",
+        "pointerFile": "current.json"
+      }
+    },
+    "Reason": {
+      "enum": [
+        "green",
+        "nothing-staged",
+        "blocked",
+        "unstable",
+        "lock-timeout",
+        "load-timeout",
+        "commit-lock-missing",
+        "moved",
+        "group-failed",
+        "commit-failed",
+        "tests-failed",
+        "tests-not-run"
+      ]
+    },
+    "View": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sealed",
+        "attempt",
+        "drift"
+      ],
+      "properties": {
+        "sealed": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "digest",
+                "files",
+                "promotedAtMs"
+              ],
+              "properties": {
+                "digest": {
+                  "type": "string"
+                },
+                "files": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "promotedAtMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          ]
+        },
+        "attempt": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "atMs",
+                "outcome",
+                "reason",
+                "digest"
+              ],
+              "properties": {
+                "atMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "outcome": {
+                  "enum": [
+                    "promoted",
+                    "not-promoted"
+                  ]
+                },
+                "reason": {
+                  "$ref": "#/definitions/Reason"
+                },
+                "digest": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "drift": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "count",
+            "examples"
+          ],
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "examples": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "sealed": "Sealed snapshot {digest} ({files} files), sealed {age} ago.",
+          "sealedNone": "No sealed snapshot exists yet.",
+          "attemptPromoted": "Last promotion attempt {age} ago: promoted ({reason}: {label}).",
+          "attemptNotPromoted": "Last promotion attempt {age} ago: not promoted ({reason}: {label}).",
+          "attemptNone": "No promotion attempt is recorded.",
+          "drift": "Live files that differ from the sealed tree: {count}.",
+          "driftNone": "No live file differs from the sealed tree.",
+          "driftExample": "  {path}",
+          "driftMore": "  ... and {more} more.",
+          "age": {
+            "second": "{count} s",
+            "minute": "{count} min",
+            "hour": "{count} h",
+            "day": "{count} d"
+          },
+          "reasons": {
+            "green": "the candidate was committed",
+            "nothing-staged": "nothing changed, nothing was staged",
+            "blocked": "the candidate is blocked",
+            "unstable": "the tree kept changing while it was captured",
+            "lock-timeout": "another promotion holds the lock",
+            "load-timeout": "the candidate was still loading when its deadline ended (a busy host, no file fault)",
+            "commit-lock-missing": "the commit found no promotion lock",
+            "moved": "a peer moved the pointer and its tree is not the tested tree",
+            "group-failed": "the partition group could not be admitted",
+            "commit-failed": "the commit failed",
+            "tests-failed": "the suites failed against the candidate",
+            "tests-not-run": "the suites could not run against the candidate"
+          }
+        },
+        "de": {
+          "sealed": "Versiegelter Schnappschuss {digest} ({files} Dateien), vor {age} versiegelt.",
+          "sealedNone": "Es gibt noch keinen versiegelten Schnappschuss.",
+          "attemptPromoted": "Letzter Beförderungsversuch vor {age}: befördert ({reason}: {label}).",
+          "attemptNotPromoted": "Letzter Beförderungsversuch vor {age}: nicht befördert ({reason}: {label}).",
+          "attemptNone": "Es ist kein Beförderungsversuch verzeichnet.",
+          "drift": "Lebende Dateien, die vom versiegelten Baum abweichen: {count}.",
+          "driftNone": "Keine lebende Datei weicht vom versiegelten Baum ab.",
+          "driftExample": "  {path}",
+          "driftMore": "  ... und {more} weitere.",
+          "age": {
+            "second": "{count} s",
+            "minute": "{count} min",
+            "hour": "{count} h",
+            "day": "{count} d"
+          },
+          "reasons": {
+            "green": "der Kandidat wurde festgeschrieben",
+            "nothing-staged": "nichts hat sich geändert, nichts wurde bereitgestellt",
+            "blocked": "der Kandidat ist blockiert",
+            "unstable": "der Baum änderte sich während der Erfassung",
+            "lock-timeout": "eine andere Beförderung hält die Sperre",
+            "load-timeout": "der Kandidat lud noch, als seine Frist endete (ein ausgelasteter Rechner, kein Dateifehler)",
+            "commit-lock-missing": "das Festschreiben fand keine Beförderungssperre",
+            "moved": "ein anderer Prozess hat den Zeiger bewegt und sein Baum ist nicht der getestete",
+            "group-failed": "die Partitionsgruppe konnte nicht zugelassen werden",
+            "commit-failed": "das Festschreiben ist fehlgeschlagen",
+            "tests-failed": "die Suiten sind gegen den Kandidaten fehlgeschlagen",
+            "tests-not-run": "die Suiten konnten nicht gegen den Kandidaten laufen"
+          }
+        }
+      }
+    }
+  }
+}

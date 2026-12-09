@@ -11,7 +11,10 @@ import contract from "./🔣️.json" with { type: "json" };
 export const COMMAND_STALL_CONTRACT_V1 = contract;
 
 /** 🏷️ What one watched turn is: the actor lane it holds, the program and the command the person asked for. `operation` names the kind of input when it is no declared command (`media-in`, `config-command`, ...) and `stage` reads where the turn is right now (offered ingress page, continuation count and guest status, acknowledgement settle), so a held lane says what it waits for. */
-export type CommandStallLabelV1 = Readonly<{ actorId: string; programId: string; commandId: string | null; operation?: string; stage?: () => string }>;
+export type CommandStallLabelV1 = Readonly<{ actorId: string; programId: string; commandId: string | null; operation?: string; stage?: () => string; progress?: () => CommandStallProgressV1 | undefined }>;
+
+/** 📶️ Monotone progress of one watched turn: `pages` is determinate (`done` of `total` ingress pages offered); `work` counts the guest's own work units (the cumulative `fuel-used` of its turns) with no total, so a bar built on it is indeterminate and only its counter moves. */
+export type CommandStallProgressV1 = Readonly<{ phase: "pages" | "work"; done: number; total?: number }>;
 
 /** 🚧️ One turn that has held its lane past the bound. */
 export type CommandStallV1 = CommandStallLabelV1 & Readonly<{ id: number; startedAtMs: number }>;
@@ -118,6 +121,12 @@ export function commandStalledMessageV1(program: string, operation: string): str
 
 export function isCommandStalledFaultV1(display: string): boolean {
   return display.includes(contract.stalledFaultCode);
+}
+
+/** 📶️ The localized sentence that names a stall's progress; it is the accessible name and the visible text of its bar. */
+export function commandStallProgressTextV1(progress: CommandStallProgressV1, locale: string): string {
+  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  return text(progress.phase === "pages" ? contract.labels.progressPages : contract.labels.progressWork, locale).replace("{done}", format.format(progress.done)).replace("{total}", format.format(progress.total ?? 0));
 }
 
 export function commandStallCancelTextV1(locale: string): string {

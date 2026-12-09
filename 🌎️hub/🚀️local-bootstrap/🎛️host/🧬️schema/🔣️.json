@@ -27,6 +27,8 @@
     }
   },
   "definitions": {
+    "IsolatedBackend": {"const": "sqlite"},
+    "IsolatedSqliteEnvironment": {"const": {"prefixes": ["OS_HUB_STORAGE_", "OS_HUB_DIRECTORY_", "OS_HUB_NEO4J_", "OS_HUB_DATABASE_", "OS_HUB_DB_"], "removed": ["OS_HUB_DATA", "OS_HUB_ADMIN_DIR"], "storage": "sqlite", "directory": "sqlite"}},
     "RetainedSource": {
       "type": "object",
       "additionalProperties": false,

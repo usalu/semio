@@ -5,7 +5,7 @@
 
 //#region 🔌️Adapters
 import { type Implementation, type TestEvidence } from "@semio-tech/framework/test/adapter";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { testFixture as protocolSchema } from "../../../../../📦️packages/🟦️typescript/🧪️test/🧬️schema/🟦️.ts";
@@ -132,17 +132,26 @@ function readContribution(repoRoot: string, owner: string, manifestPath: string)
 /**
  * 📂️ Discovers each owner's contribution at its taxonomy-declared directory and JSON kind leaf.
  * An owner-specific handpicked directory replaces the default only at that exact owner.
+ * The scan is memoized with a stamp (modification time and size) of every manifest and oracle directory it saw, checked on every read, and of every directory the walk entered, checked
+ * at most once per `CONTRIBUTION_DIRECTORY_RECHECK_MS` (a creation changes the stamp of its parent), so a manifest edited, added, removed or a whole new oracle directory is found while the process lives without a manual clear.
  */
+export const CONTRIBUTION_DIRECTORY_RECHECK_MS = 1000;
 export function discoverTestContributions(repoRoot: string): TestContribution[] {
   const cached = contributionCache.get(repoRoot);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined && cached.stamps.every(([path, stamp]) => stampOf(path) === stamp)) {
+    if (Date.now() - cached.checkedAt < CONTRIBUTION_DIRECTORY_RECHECK_MS) return cached.found;
+    if (cached.directories.every(([path, stamp]) => stampOf(path) === stamp)) { cached.checkedAt = Date.now(); return cached.found; }
+  }
   const taxonomy = testTaxonomy(repoRoot);
   const found: TestContribution[] = [];
+  const watched: string[] = [];
+  const entered: string[] = [repoRoot];
   walkDirectories(repoRoot, (abs, rel) => {
     if (isExcludedTestPath(repoRoot, rel)) return "skip";
     const owner = relative(repoRoot, dirname(abs)).split(sep).join("/") || ".";
-    if (basename(abs) !== taxonomy.testOraclesDirName) return "enter";
+    if (basename(abs) !== taxonomy.testOraclesDirName) { entered.push(abs); return "enter"; }
     const manifest = join(abs, testFilenameForKind(taxonomy, taxonomy.testContributionFileKindId));
+    watched.push(abs, manifest);
     if (existsSync(manifest)) {
       const contribution = readContribution(repoRoot, owner, relative(repoRoot, manifest).split(sep).join("/"));
       if (contribution !== null) found.push(contribution);
@@ -150,14 +159,24 @@ export function discoverTestContributions(repoRoot: string): TestContribution[] 
     return "skip";
   });
   found.sort((a, b) => a.owner.localeCompare(b.owner));
-  contributionCache.set(repoRoot, found);
+  contributionCache.set(repoRoot, { found, stamps: watched.map((path) => [path, stampOf(path)] as const), directories: entered.map((path) => [path, stampOf(path)] as const), checkedAt: Date.now() });
   return found;
 }
 
+/** 🕰️ What a watched path looked like: its modification time and size, or `absent`. */
+function stampOf(path: string): string {
+  try {
+    const stat = statSync(path);
+    return `${stat.mtimeMs}:${stat.size}`;
+  } catch {
+    return "absent";
+  }
+}
+
 /** ⚡️ Discovery walks the whole repository, and the registry is consulted per case and per role, so
- * the result is memoized for the life of the process. `clearContributionCache` exists for tests that
- * add or remove a manifest mid-run. */
-const contributionCache = new Map<string, TestContribution[]>();
+ * the result is memoized for the life of the process and revalidated against the stamps of what it read.
+ * `clearContributionCache` exists for tests that need the scan forgotten at once. */
+const contributionCache = new Map<string, { found: TestContribution[]; stamps: (readonly [string, string])[]; directories: (readonly [string, string])[]; checkedAt: number }>();
 
 /**
  * 💾️ Forgets the memoized contribution scan — of ONE root when it is named, of every root otherwise.

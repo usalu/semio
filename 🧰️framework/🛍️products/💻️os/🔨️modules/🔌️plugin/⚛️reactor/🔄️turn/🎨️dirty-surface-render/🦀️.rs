@@ -41,6 +41,13 @@ pub(super) async fn render_dirty_surfaces<PA: PluginApp>(runtime: &PluginRuntime
         if native_close_key(runtime, instance).is_err() {
             continue;
         }
+        if !semio_plugin_runtime_ops::ops_surface_render::plugin_surface_is_mounted(runtime, instance, surface.as_ref()).await? {
+            if resuming {
+                PATCHES.with(|patches| patches.claim_pending_render(surface.as_ref()));
+            }
+            ARENA_STARVED.with(|starved| starved.borrow_mut().note(instance, surface.as_ref(), 0));
+            continue;
+        }
         let blocked = PATCHES.with(|patches| patches.has_pending_render_on_original(instance) && !(resuming && patches.pending_render_matches(instance, &surface)));
         if blocked {
             PATCHES.with(|patches| patches.defer(surface)).map_err(|_| reactor_close_fault("fixed dirty surface deferred authority saturated"))?;

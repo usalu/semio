@@ -5,6 +5,7 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineOwnedTestConfig, uiReactBuildPlugin } from "@semio-tech/ui-react/build-tooling";
 import { createWorkspaceViteResolveConfig } from "../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
+import {readSpatialSessionHandoffV1} from "../🔮️spatial-kernel/🧠️semio/📦️publication/🟦️.ts";
 
 const testRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../🔌️plugins/📐️cad");
 // #endregion 🔌️Adapters
@@ -22,6 +23,7 @@ const threePackageRoot = resolve(repoRoot, "node_modules/three");
 const openCascadeRoot = dirname(realpathSync(createRequire(resolve(repoRoot, "✏️s/🔌️plugins/📐️cad/⚙️engine/🧱️brepjs/🟦️.ts")).resolve("brepjs-opencascade")));
 
 const workspaceResolve = createWorkspaceViteResolveConfig(repoRoot, [{ find: /^@semio-tech\/framework-3d-js$/u, replacement: resolve(repoRoot, "🧰️framework/🔨️modules/🧊️3d/📦️packages/🟦️typescript/🟦️.ts") }]);
+const spatialSession=process.env.SEMIO_CAD_SPATIAL_SESSION?readSpatialSessionHandoffV1(process.env.SEMIO_CAD_SPATIAL_SESSION):undefined;
 
 const ARTIFACT_EDITOR_ENGINE = "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine";
 const DOMAIN_FILES = [
@@ -51,7 +53,7 @@ export default defineOwnedTestConfig({
   assetsInclude: ["**/*.wasm"],
   server: { ...workspaceResolve.server, fs: { ...workspaceResolve.server?.fs, allow: [...(workspaceResolve.server?.fs?.allow ?? []), repoRoot, openCascadeRoot] } },
   resolve: {
-    alias: [...(workspaceResolve.resolve?.alias ?? []), { find: /^react$/, replacement: resolve(reactRoot, "index.js") }, { find: /^react\/jsx-runtime$/, replacement: resolve(reactRoot, "jsx-runtime.js") }, { find: /^react\/jsx-dev-runtime$/, replacement: resolve(reactRoot, "jsx-dev-runtime.js") }, { find: /^react-dom$/, replacement: resolve(reactDomRoot, "index.js") }, { find: /^react-dom\/client$/, replacement: resolve(reactDomRoot, "client.js") }, { find: /^three$/, replacement: threeModule }, { find: /^three\/addons\/(.*)$/, replacement: `${threePackageRoot}/examples/jsm/$1` }],
+    alias: [...(spatialSession?[{find:/^@semio-tech\/s-spatial-kernel-semio-session$/,replacement:spatialSession.entry}]:[]),...(workspaceResolve.resolve?.alias ?? []), { find: /^react$/, replacement: resolve(reactRoot, "index.js") }, { find: /^react\/jsx-runtime$/, replacement: resolve(reactRoot, "jsx-runtime.js") }, { find: /^react\/jsx-dev-runtime$/, replacement: resolve(reactRoot, "jsx-dev-runtime.js") }, { find: /^react-dom$/, replacement: resolve(reactDomRoot, "index.js") }, { find: /^react-dom\/client$/, replacement: resolve(reactDomRoot, "client.js") }, { find: /^three$/, replacement: threeModule }, { find: /^three\/addons\/(.*)$/, replacement: `${threePackageRoot}/examples/jsm/$1` }],
   },
   test: {
     root: testRoot,

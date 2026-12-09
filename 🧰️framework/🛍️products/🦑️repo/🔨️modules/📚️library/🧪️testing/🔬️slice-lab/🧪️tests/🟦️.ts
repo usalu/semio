@@ -34,7 +34,7 @@ describe("slice lab",()=>{
   const stages=sliceLabStagesV1(options);
   expect(stages.map(stage=>stage.name)).toEqual(["native","repo-mcp","dependencies","tools","workspace"]);
   expect(stages.slice(0,4).every(stage=>stage.arguments.join(" ")==="--help")).toBe(true);
-  expect(stages[4]!.arguments).toEqual(["run-many","--projects=a,b",`--targets=${P.target}`,"--dry-run","--lang=en"]);
+  expect(stages[4]!.arguments).toEqual(["run-many","--projects=a,b",`--targets=${P.target}`,"--dry-run","--language=en"]);
  });
  test("a machine declares its state root, its host and a runtime directory that fits a socket",()=>{
   const [first,second]=sliceLabPlansV1(options,"ab12","/tmp/work","/checkout"),environment=sliceLabEnvironmentV1(first!,"/tmp/overlay.ts",{FOO:"1",SEMIO_FLEET_GROUP:"live",SEMIO_REMOTE_CACHE_TOKEN:"x",TMPDIR:"/live",XDG_RUNTIME_DIR:"/live/runtime"});
@@ -159,7 +159,7 @@ print(json.dumps([[len(os.fsencode(path)), probe(path)] for path in sys.argv[1:]
  });
  test("a run that executes drops --dry-run and names the stagger in its options",()=>{
   const run=readSliceLabOptionsV1({...options,execute:true,stagger:-1});
-  expect(sliceLabStagesV1(run)[4]!.arguments).toEqual(["run-many","--projects=a,b",`--targets=${P.target}`,"--lang=en"]);
+  expect(sliceLabStagesV1(run)[4]!.arguments).toEqual(["run-many","--projects=a,b",`--targets=${P.target}`,"--language=en"]);
   expect(()=>readSliceLabOptionsV1({...options,stagger:-2})).toThrow();
   expect(()=>readSliceLabOptionsV1({...options,execute:"yes"})).toThrow();
  });

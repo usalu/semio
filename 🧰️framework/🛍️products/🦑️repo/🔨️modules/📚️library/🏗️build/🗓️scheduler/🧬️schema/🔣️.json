@@ -23,7 +23,9 @@
     "lockProgressMs": 1000,
     "commandWords": 4,
     "commandLength": 80,
-    "probeTtlMs": 2000
+    "probeTtlMs": 2000,
+    "awake": "awake.json",
+    "sleepDriftMs": 5000
    }
   },
   "Policy": {
@@ -46,6 +48,7 @@
     "maxAgents": 256,
     "heartbeatTimeoutMs": 90000,
     "liveSilenceMs": 900000,
+    "stoppedSilenceMs": 3600000,
     "pollMs": 500,
     "referenceMegabytes": 1024,
     "fairnessSlack": 1,
@@ -67,7 +70,10 @@
     "compactEveryEvents": 512,
     "minimumCostMilli": 100,
     "maxResubmits": 3,
+    "taskLogTailLines": 40,
     "breakRetries": 2,
+    "machineWideTargets": ["repo-mcp:install"],
+    "maximumFollowerReruns": 2,
     "breakDelayMs": 20000,
     "fingerprintEntries": 50000,
     "fingerprintSkips": [
@@ -103,6 +109,7 @@
     "maxAgents",
     "heartbeatTimeoutMs",
     "liveSilenceMs",
+    "stoppedSilenceMs",
     "pollMs",
     "referenceMegabytes",
     "fairnessSlack",
@@ -115,7 +122,10 @@
     "compactEveryEvents",
     "minimumCostMilli",
     "maxResubmits",
+    "taskLogTailLines",
     "breakRetries",
+    "machineWideTargets",
+    "maximumFollowerReruns",
     "breakDelayMs",
     "fingerprintEntries",
     "fingerprintSkips",
@@ -182,6 +192,11 @@
      "type": "integer",
      "minimum": 1
     },
+    "stoppedSilenceMs": {
+     "description": "How long a runner whose process the kernel reports as stopped (a Warden suspension, which the Warden always ends within its hard maximum) may stay silent before it is declared lost: a stopped process cannot heartbeat, so its silence is not evidence of death, whatever receipt or proof of the suspension exists; it equals the longest age of a Warden pause receipt.",
+     "type": "integer",
+     "minimum": 1
+    },
     "pollMs": {
      "type": "integer",
      "minimum": 1
@@ -238,9 +253,22 @@
      "type": "integer",
      "minimum": 0
     },
+    "taskLogTailLines": {
+     "type": "integer",
+     "minimum": 1
+    },
     "breakRetries": {
      "type": "integer",
      "minimum": 0
+    },
+    "maximumFollowerReruns": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "machineWideTargets": {
+     "type": "array",
+     "items": {"type": "string", "minLength": 1},
+     "uniqueItems": true
     },
     "breakDelayMs": {
      "type": "integer",
@@ -1158,6 +1186,66 @@
     }
    }
   },
+  "Refusals": {
+   "const": {
+    "protocolMissing": {
+     "en": "A protocol constant of the scheduler is missing from its schema",
+     "de": "Eine Protokollkonstante des Planers fehlt in seinem Schema"
+    },
+    "logReplaced": {
+     "en": "The scheduler journal was replaced or linked while it was opened (retried, then refused)",
+     "de": "Das Planer-Journal wurde beim Öffnen ersetzt oder verlinkt (wiederholt, dann abgelehnt)"
+    },
+    "logNotRegular": {
+     "en": "The scheduler journal is not a regular file",
+     "de": "Das Planer-Journal ist keine reguläre Datei"
+    },
+    "hostUnsampled": {
+     "en": "The host memory or capacity directory could not be sampled",
+     "de": "Speicher oder Kapazitätsverzeichnis des Rechners ließ sich nicht erfassen"
+    },
+    "checkpointUnreadable": {
+     "en": "The scheduler checkpoint is unreadable or not valid JSON",
+     "de": "Der Planer-Prüfpunkt ist unlesbar oder kein gültiges JSON"
+    },
+    "checkpointShape": {
+     "en": "The scheduler checkpoint does not have the shape of the store protocol",
+     "de": "Der Planer-Prüfpunkt hat nicht die Form des Speicherprotokolls"
+    },
+    "journalUnreadable": {
+     "en": "The scheduler journal is unreadable or too large",
+     "de": "Das Planer-Journal ist unlesbar oder zu groß"
+    },
+    "journalCorrupt": {
+     "en": "A complete scheduler journal row is not valid JSON",
+     "de": "Eine vollständige Zeile des Planer-Journals ist kein gültiges JSON"
+    },
+    "journalSequence": {
+     "en": "The scheduler journal sequence has a gap, a repeat or an invalid number",
+     "de": "Die Nummerierung des Planer-Journals hat eine Lücke, eine Wiederholung oder eine ungültige Zahl"
+    },
+    "journalUnsettled": {
+     "en": "The scheduler checkpoint kept changing while it was read",
+     "de": "Der Planer-Prüfpunkt änderte sich ständig während des Lesens"
+    },
+    "eventRejected": {
+     "en": "The scheduler state does not accept the event",
+     "de": "Der Planer-Zustand nimmt das Ereignis nicht an"
+    },
+    "tickRejected": {
+     "en": "The scheduler tick found a state it cannot advance",
+     "de": "Der Planer-Takt fand einen Zustand, den er nicht fortschreiben kann"
+    },
+    "priorityRejected": {
+     "en": "The scheduler priority is not known",
+     "de": "Die Planer-Priorität ist unbekannt"
+    },
+    "sequenceOverflow": {
+     "en": "The scheduler journal sequence is exhausted",
+     "de": "Die Nummerierung des Planer-Journals ist erschöpft"
+    }
+   }
+  },
   "Messages": {
    "const": {
     "header": {
@@ -1289,8 +1377,28 @@
      "de": "Exit-Code {code}; der Lauf hat seine Ausgabe nach {output} geschrieben"
     },
     "sharedFailed": {
-     "en": "The identical run that this request joined failed; see the output of the agent that ran it",
-     "de": "Der identische Lauf, dem diese Anfrage beigetreten ist, ist fehlgeschlagen; siehe die Ausgabe des Agenten, der ihn ausgeführt hat"
+     "en": "The identical run that this request joined failed; its output is replayed above and kept in the shared log",
+     "de": "Der identische Lauf, dem diese Anfrage beigetreten ist, ist fehlgeschlagen; seine Ausgabe wurde oben wiedergegeben und liegt im gemeinsamen Protokoll"
+    },
+    "leaderReadmitted": {
+     "en": "The run that this request joined was readmitted (stale implementation) and ended without a result; this request starts again with the current implementation",
+     "de": "Der Lauf, dem diese Anfrage beigetreten ist, wurde neu zugelassen (veraltete Implementierung) und endete ohne Ergebnis; diese Anfrage startet mit der aktuellen Implementierung neu"
+    },
+    "followerRerunsExhausted": {
+     "en": "Gave up after {max} re-runs of the machine-wide run: the inputs changed every time it finished while this request waited for it; run it again when the inputs rest",
+     "de": "Nach {max} Wiederholungen des maschinenweiten Laufs aufgegeben: die Eingaben änderten sich jedes Mal, wenn er endete, während diese Anfrage auf ihn wartete; erneut ausführen, wenn die Eingaben ruhen"
+    },
+    "inputsChanged": {
+     "en": "The inputs changed while this request waited for the machine-wide run: it is not reused, one waiting request runs it again and the others join that run",
+     "de": "Die Eingaben haben sich geändert, während diese Anfrage auf den maschinenweiten Lauf wartete: er wird nicht wiederverwendet, eine wartende Anfrage führt ihn erneut aus und die übrigen schließen sich diesem Lauf an"
+    },
+    "sharedLog": {
+     "en": "Replaying the output of the shared run from its log {path}",
+     "de": "Gebe die Ausgabe des gemeinsamen Laufs aus seinem Protokoll {path} wieder"
+    },
+    "sharedLogFailed": {
+     "en": "The shared run failed; the last {lines} lines of its output follow, the complete log is {path}",
+     "de": "Der gemeinsame Lauf ist fehlgeschlagen; es folgen die letzten {lines} Zeilen seiner Ausgabe, das vollständige Protokoll ist {path}"
     },
     "merged": {
      "en": "Merged into a queued build of the same group; one invocation serves every request in it",

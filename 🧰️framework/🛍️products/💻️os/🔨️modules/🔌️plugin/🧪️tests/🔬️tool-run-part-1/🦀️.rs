@@ -87,6 +87,13 @@ use semio_plugin_tests_06::tool_run_support_1::original_toy_emission::OriginalTo
 #[path="../🔬️tool-run/🚦️unit/🧪️tests/🦀️.rs"]
 mod original_toy_job_tests;
 
+/// 🎬️ Dispatches one action with explicit arguments and meta under the original fixture caller until its invocation result settles.
+async fn tool_run_action_with(app: &mut ToyApp, action: &str, arguments: Option<DslValue>, meta: ActionMeta, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> DslValue {
+    let mut source=arguments;let mut meta=Some(meta);
+    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if let Some(result)=app.handle_action(action,&mut source,&mut meta,&mut caller.identity,caller.context).await.unwrap_or_else(|fault|panic!("{action} dispatch: {fault:?}")){return result.output}}
+    panic!("{action} did not settle under the original fixture caller")
+}
+
 include!("🧸️toy-job-ticks-abort-and-finalize/🦀️.rs");
 include!("🚰️reclaim-ingest-pause-and-reconfigure/🦀️.rs");
 include!("🔌️integration-seams/🦀️.rs");

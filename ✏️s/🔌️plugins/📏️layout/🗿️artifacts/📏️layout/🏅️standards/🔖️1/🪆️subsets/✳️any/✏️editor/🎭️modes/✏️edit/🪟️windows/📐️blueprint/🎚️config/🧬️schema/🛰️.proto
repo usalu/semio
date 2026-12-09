@@ -7,14 +7,29 @@ message LayoutWindowCamera {
   double zoom = 3;
 }
 
+message LayoutWindowFraming {
+  uint32 revision = 1;
+  double min_x = 2;
+  double min_y = 3;
+  double max_x = 4;
+  double max_y = 5;
+  double padding = 6;
+}
+
 message LayoutWindowConfig {
   string active_page_id = 1;
   LayoutWindowCamera camera = 2;
-  string active_utility = 3;
+  LayoutWindowFraming framing = 6;
+  bool show_guides = 3;
+  bool show_margins = 4;
+  bool show_inherited_frames = 5;
 }
 
 message LayoutWindowConfigPatch {
   optional string active_page_id = 1;
   LayoutWindowCamera camera = 2;
-  optional string active_utility = 3;
+  LayoutWindowFraming framing = 6;
+  optional bool show_guides = 3;
+  optional bool show_margins = 4;
+  optional bool show_inherited_frames = 5;
 }

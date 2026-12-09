@@ -44,7 +44,7 @@ pub fn arguments<'a>(args:&'a [String],env:&dyn Fn(&str)->Option<String>,
         match flag {
             "--help" | "-h" if value.is_none() => return Invocation::Unclaimed,
             "--service" => return Invocation::Unclaimed,
-            "--tool" | "--workers" | "--lang" => {
+            "--tool" | "--workers" | "--language" => {
                 let Some(value) = value.or_else(|| head.next_if(|word| !word.starts_with('-'))) else {
                     return Invocation::Unclaimed;
                 };
@@ -154,12 +154,22 @@ pub fn cargo_operands<'a>(registry: &'a RegistryValue, entry: &'a RegistryValue,
     (owner["id"] == "cargo" && tool == "cargo").then_some(words)
 }
 
-/// 🪶️ Applies the existing light and unmetered tool ownership rules.
+/// 🎯️ The first capacity rule whose command and argument prefix open the invocation.
+fn rule_of<'a>(capacity: &'a RegistryValue, command: &str, args: &[String]) -> Option<&'a RegistryValue> {
+    array(&capacity["rules"]).iter().find(|rule| {
+        rule["command"] == command && rule["argumentsPrefix"].as_array().is_some_and(|prefix| {
+            prefix.len() <= args.len() && prefix.iter().zip(args).all(|(expected, actual)| expected == actual.as_str())
+        })
+    })
+}
+
+/// 🪶️ Applies the existing light and unmetered tool ownership rules; a light run of a `lightExempt` identity query (`cargo --version`, `rustc -vV`) is unmetered too, because it must never queue behind the build that asks it.
 pub fn admitted_here(registry: &RegistryValue, entry: &RegistryValue, command: &str, args: &[String], platform: &str, light: bool) -> bool {
     if platform == "win32" && (entry["id"] == "cc" || entry["id"] == "cargo" && command == "rustc") { return false; }
     if !light { return command != "rustup" && entry["capacity"]["mode"] == "none"; }
-    let (owner, _, _) = effective_command(registry, entry, command, args);
+    let (owner, command, args) = effective_command(registry, entry, command, args);
     matches!(text(&owner["capacity"]["mode"]), "none" | "inherit")
+        || rule_of(&owner["capacity"], command, args).is_some_and(|rule| rule["lightExempt"] == true)
 }
 
 /// 🚦 Resolves the first matching command rule or the registered owner’s ordinary admission request.
@@ -169,11 +179,7 @@ pub fn declared_request<'a>(registry:&'a RegistryValue,entry:&'a RegistryValue,c
     let capacity=&effective["capacity"];
     if !(capacity["mode"] == contract["mode"] || !light && capacity["mode"] == contract["heavyMode"]) { return None; }
     if entry["id"] == "rustup" && effective["id"] == "bun" { return None; }
-    let selected=array(&capacity["rules"]).iter().find(|rule| {
-        rule["command"]==command && rule["argumentsPrefix"].as_array().is_some_and(|prefix| {
-            prefix.len()<=args.len() && prefix.iter().zip(args).all(|(expected,actual)|expected==actual.as_str())
-        })
-    }).unwrap_or(capacity);
+    let selected=rule_of(capacity,command,args).unwrap_or(capacity);
     if light && command == "cargo" && selected["operation"] == "cargo" && cargo::frozen_lock_query(args) {
         return Some(("tool-query", "script"));
     }

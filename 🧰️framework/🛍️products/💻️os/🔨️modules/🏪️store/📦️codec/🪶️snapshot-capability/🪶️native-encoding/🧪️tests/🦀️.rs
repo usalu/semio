@@ -1,6 +1,7 @@
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use pack::snapshot::{ArtifactDsl,ArtifactPack};
 use super::*;
+use crate::receiving::*;
 use crate::original_close::CloseOriginal as _;
 use semio_os_store_text_io::ArtifactSqliteSnapshotHost;
 use semio_framework_value::DslValue;
@@ -90,7 +91,8 @@ expansion_owner!(
 );
 expansion_owner!(
     GuardedEncoding,
-    fn encode_sqlite_snapshot_native(&self, encoding: SnapshotEncoding, control: &mut SqliteSnapshotControl<'_>, native_owner: &mut NativeSnapshotEncodeOwner<'_, '_>) -> Result<semio_framework_io_schema::IoPayload, ValueError> {
+    fn encode_sqlite_snapshot_native(&self, encoding: SnapshotEncoding, control: &mut SqliteSnapshotControl<'_>, native_owner: &mut NativeSnapshotEncodeOwner<'_, '_>, output: &mut Option<Output<semio_framework_io_schema::IoPayload>>) -> Outcome {
+        adapt(control, output, |control| {
         let limits = control.limits();
         if self.output_bytes > limits.max_file_bytes {
             return Err(ValueError::new(ValueRefusalKind::OwnershipLimit, "native fixture exceeds file ceiling"));
@@ -110,6 +112,7 @@ expansion_owner!(
             SnapshotEncoding::Binary => Ok(semio_framework_io_schema::IoPayload::Binary(bytes)),
             SnapshotEncoding::Text => Ok(semio_framework_io_schema::IoPayload::Text(String::from_utf8(bytes).map_err(|_| ValueError::new(ValueRefusalKind::InvariantViolated, "generated fixture text must be UTF-8"))?)),
         }
+        })
     }
     fn preflight_sqlite_snapshot_encoding(&self, _: SnapshotEncoding, control: &mut SqliteSnapshotControl<'_>) -> Result<(), ValueError> {
         let mut bound = NativeEncodingBound::new(control)?;
@@ -119,8 +122,8 @@ expansion_owner!(
 );
 expansion_owner!(
     EstimatedEncoding,
-    fn encode_sqlite_snapshot_native(&self, encoding: SnapshotEncoding, control: &mut SqliteSnapshotControl<'_>, native_owner: &mut NativeSnapshotEncodeOwner<'_, '_>) -> Result<semio_framework_io_schema::IoPayload, ValueError> {
-        GuardedEncoding { output_bytes: self.output_bytes }.encode_sqlite_snapshot_native(encoding, control, native_owner)
+    fn encode_sqlite_snapshot_native(&self, encoding: SnapshotEncoding, control: &mut SqliteSnapshotControl<'_>, native_owner: &mut NativeSnapshotEncodeOwner<'_, '_>, output: &mut Option<Output<semio_framework_io_schema::IoPayload>>) -> Outcome {
+        GuardedEncoding { output_bytes: self.output_bytes }.encode_sqlite_snapshot_native(encoding, control, native_owner, output)
     }
     fn preflight_sqlite_snapshot_encoding(&self, _: SnapshotEncoding, control: &mut SqliteSnapshotControl<'_>) -> Result<(), ValueError> {
         let fixture: serde_json::Value = crate::fixture_json(file!(), "🧫️fixtures/🔣️.json");
@@ -160,7 +163,7 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
         assert!(snapshot.preflight_sqlite_snapshot_encoding(encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).is_err());
         ENCODER_CALLS.with(|count| count.set(0));
-        let result = (<EstimatedEncoding as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec().import)("fixture.expansion/v1", &dialect, &mut Some(database.clone()), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits),&mut snapshot_encoding_owner).unwrap();
+        let result = imported(&<EstimatedEncoding as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.expansion/v1", &dialect, &mut Some(database.clone()), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits),&mut snapshot_encoding_owner).unwrap();
         let actual = match result.value {
             semio_framework_io_schema::IoPayload::Binary(bytes) => bytes,
             semio_framework_io_schema::IoPayload::Text(text) => text.into_bytes(),
@@ -169,7 +172,7 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
         ENCODER_CALLS.with(|count| assert_eq!(count.get(), 0));
         let mut short = limits;
         short.max_file_bytes -= 1;
-        assert!((<EstimatedEncoding as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec().import)("fixture.expansion/v1", &dialect, &mut Some(database.clone()), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, short),&mut snapshot_encoding_owner).is_err());
+        assert!(imported(&<EstimatedEncoding as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.expansion/v1", &dialect, &mut Some(database.clone()), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, short),&mut snapshot_encoding_owner).is_err());
     }
 
 drop(snapshot_encoding_owner);while snapshot_encoding_native.has_retirement_owner(){snapshot_encoding_native.close_original(snapshot_caller_grant).result.unwrap();}
@@ -212,7 +215,7 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
             limits.max_file_bytes = limits.max_value_bytes;
             let cancel = case["cancelEncoding"].as_bool().unwrap();
             let mut callback = |event: semio_framework_io_sqlite_snapshot::SqliteSnapshotProgress| !cancel || event.phase != SqliteSnapshotPhase::EncodeNative;
-            let result = (codec.import)("fixture.expansion/v1", &dialect, &mut Some(database.clone()), encoding, &mut SqliteSnapshotControl::new(&mut callback, limits),&mut snapshot_encoding_owner);
+            let result = imported(&codec,"fixture.expansion/v1", &dialect, &mut Some(database.clone()), encoding, &mut SqliteSnapshotControl::new(&mut callback, limits),&mut snapshot_encoding_owner);
             let encoded = case["encoded"].as_bool().unwrap();
             assert_eq!(result.is_ok(), encoded, "{} {encoding:?}: {result:?}", case["id"]);
             ENCODER_CALLS.with(|count| assert_eq!(count.get(), 0, "ordinary encoders must never be used by SQLite import"));
@@ -267,7 +270,7 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
             true
         }
     };
-    let result = (<GuardedEncoding as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec().import)("fixture.expansion/v1", &dialect, &mut Some(database), encoding, &mut SqliteSnapshotControl::new(&mut callback, limits),&mut snapshot_encoding_owner);
+    let result = imported(&<GuardedEncoding as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.expansion/v1", &dialect, &mut Some(database), encoding, &mut SqliteSnapshotControl::new(&mut callback, limits),&mut snapshot_encoding_owner);
     assert_eq!(result.is_err(), case["expectedCanceled"].as_bool().unwrap(), "{encoding:?} encoding must stop during real output ownership");
     assert!(reached, "expected an interior EncodeNative byte checkpoint");
     ENCODER_CALLS.with(|count| assert_eq!(count.get(), 0, "ordinary printer/packer must not be called"));
@@ -315,7 +318,7 @@ fn sqlite_snapshot_native_record_owner_output_uses_one_control_through_both_enve
     macro_rules! encode_fresh {
         ($encoding:expr, $callback:expr, $limits:expr) => {
             with_fresh_encode_owner(snapshot_native_maximum, &snapshot_original_live, snapshot_caller_grant, |owner| {
-                super::encode_sqlite_snapshot_record_native(
+                record_encoded(
                     $encoding,
                     "fixture.output",
                     ControlledOutputFields::__dsl_spec_producer(),
@@ -329,11 +332,11 @@ fn sqlite_snapshot_native_record_owner_output_uses_one_control_through_both_enve
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
 let mut snapshot_decoding_progress=|_|snapshot_original_live.get();let mut snapshot_decoding_recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();let mut snapshot_decoding_native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(snapshot_native_maximum,&mut snapshot_decoding_progress);snapshot_decoding_native.install_retirement_recipient(&mut snapshot_decoding_recipient).unwrap();let mut snapshot_decoding_owner=semio_os_io::control::NativeSnapshotDecodeOwner::new(&mut snapshot_decoding_native,wallet(snapshot_caller_grant));
         let output = encode_fresh!(encoding, &mut |_| true, limits).unwrap();
-        let decoded = super::decode_sqlite_snapshot_record_native(
+        let decoded = record_decoded(
             &output,
             "fixture.output",
             ControlledOutputFields::__dsl_spec_producer(),
-            |record, snapshot_output, native,_body| { let constructed: Result<_, semio_framework_value::ValueError> = (|| {ControlledOutputFields::__dsl_from_record_controlled(record, native)})(); *snapshot_output = Some(constructed?); Ok(()) },
+            |record, snapshot_output, native| { let constructed: Result<_, semio_framework_value::ValueError> = (|| {ControlledOutputFields::__dsl_from_record_controlled(record, native)})(); *snapshot_output = Some(constructed?); Ok(()) },
             &mut SqliteSnapshotControl::new(&mut |_| true, limits),&mut snapshot_decoding_owner
         )
         .unwrap();
@@ -494,7 +497,7 @@ fn physical_pack_output_controlled(document: bool) {
     let cancel_at = case["cancelAt"].as_u64().unwrap() as usize;
     let expected: Vec<u8> = (0..length).map(|index| (index % 256) as u8).collect();
     let mut record = semio_framework_dsl_record::RecordValue::default();
-    record.fields.insert(0, semio_framework_dsl_record::FieldValue::Bytes64(expected.clone()));
+    record.fields.insert(0, semio_framework_dsl_record::FieldValue::Bytes64(semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(&expected).unwrap()));
     let spec = semio_framework_dsl_record::RecordSpec::new(Some("octets"), semio_framework_dsl_record::RecordLayout::Inline, vec![FieldSpec::new(0, "bytes", Shape::Bytes64)]);
     let emit = |control: &mut NativeEncodeControl<'_>| {
         if document { semio_os_pack::record::encode_document_controlled(&spec, &record, &PackEncodeOptions::default(), control) } else { semio_os_pack::record::encode_record_body_controlled(&spec, &record, &PackEncodeOptions::default(), control) }
@@ -551,7 +554,7 @@ fn sqlite_snapshot_native_physical_pack_document_preserves_chunk_indexes_frames_
     let maximum = case["maximumBytes"].as_u64().unwrap() as usize;
     let bytes: Vec<u8> = (0..length).map(|index| (index % 256) as u8).collect();
     let mut record = semio_framework_dsl_record::RecordValue::default();
-    record.fields.insert(0, semio_framework_dsl_record::FieldValue::Bytes64(bytes.clone()));
+    record.fields.insert(0, semio_framework_dsl_record::FieldValue::Bytes64(semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(&bytes).unwrap()));
     let spec = semio_framework_dsl_record::RecordSpec::new(Some("octets"), semio_framework_dsl_record::RecordLayout::Inline, vec![FieldSpec::new(0, "bytes", Shape::Bytes64)]);
     for codec in [semio_os_pack::CodecId(0), semio_os_pack::CodecId(1)] {
         let options = PackEncodeOptions { codec, chunk_threshold: 1, chunk_size: 8192, frame_size: 16, ..PackEncodeOptions::default() };
@@ -719,15 +722,15 @@ fn sqlite_snapshot_native_protocol_refusals_retain_control_and_text_authority_at
         assert!(matches!(&error,pack::PackRefusal::ValueRefusal(error)if error.kind==kind));
         let message = error.to_string();
         let terminal = semio_framework_io_schema::IoError::from_value_error(error.into_value_error());
-        assert_eq!(terminal.cause.kind, kind);
-        assert_eq!(format!("schema error: {}", terminal.cause.message), message);
+        assert_eq!(terminal.cause.kind(), kind);
+        assert_eq!(format!("schema error: {}", terminal.cause.message()), message);
         assert_eq!(control.owned_bytes(), 0);
         let mut callback = |_| kind != ValueRefusalKind::Canceled;
         let mut control = NativeDecodeControl::new(if kind == ValueRefusalKind::OwnershipLimit { 0 } else { 65536 }, &mut callback);
         let error = semio_os_pack::record::decode_record_body_exact_controlled(&bytes, &spec, &PackDecodeOptions::default(), &mut control).unwrap_err();
         assert!(matches!(&error,pack::PackRefusal::ValueRefusal(error)if error.kind==kind));
         let terminal = semio_framework_io_schema::IoError::from_value_error(error.into_value_error());
-        assert_eq!(terminal.cause.kind, kind);
+        assert_eq!(terminal.cause.kind(), kind);
         assert_eq!(control.owned_bytes(), 0);
     }
     let mut malformed = bytes;
@@ -742,8 +745,8 @@ fn sqlite_snapshot_native_protocol_refusals_retain_control_and_text_authority_at
     let mut yes = |_| true;
     let mut control = NativeEncodeControl::new(65536, &mut yes);
     let terminal = semio_framework_io_schema::IoError::from_text_error_controlled(text, &mut control).unwrap();
-    assert_eq!(terminal.cause.kind, ValueRefusalKind::InvalidValue);
-    assert_eq!(terminal.cause.message, message);
+    assert_eq!(terminal.cause.kind(), ValueRefusalKind::InvalidValue);
+    assert_eq!(terminal.cause.message(), message);
     assert_eq!(terminal.diagnostics.len(), 1);
     assert_eq!(terminal.diagnostics[0].span, span);
     assert_eq!(terminal.diagnostics[0].message, message);

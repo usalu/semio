@@ -13,22 +13,24 @@ import {readSchedulerJournalV1,writeSchedulerJournalV1} from "../../🗓️sched
 import {openCounterLedgerV1} from "../../../📈️counter-ledger/🟦️.ts";
 import {schedulerMetricsSourcesV1,startFleetScopeMetricsV1} from "../📈️metrics/🟦️.ts";
 import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1} from "../🧰️shared/🟦️.ts";
+import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🗓️ The scheduler of the group (run on the group server only): serves the Remote Execution API and the worker and load API on the ports of the topology row of the group with signature-checked requests (no shared secret): the origins of its own group may submit and work, the origins of the peer groups of the fleet may submit only, and the network is an access condition only when the topology says `access.enforceNetwork`, bound to the fleet interface only, publishes its origin and port in the fleet facts, republishes it while it runs and leaves when the fleet credential rotates (the supervisor restarts it with the new one). */
 export async function runScheduler(context:RemoteExecutionSidecarContextV1):Promise<void>{
  const policy=readRemoteExecutionPolicyV1(),environment={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},say=context.write,server=policy.server;
  const resolution=resolveRemoteCacheV1(environment,{root:context.root}),machine=readFleetMachineV1(context.root);
- if(resolution===undefined||machine===undefined)throw Error("no fleet facts for the scheduler yet");
+ if(resolution===undefined||machine===undefined)throw refuseBuildV1("failed","remote-execution.no-fleet-facts-for-the-scheduler-yet");
  await syncFleetIdentityV1({root:context.root});
  const cacheUrl=resolution.contract.endpoint,storeRoot=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root),view=await fleetGroupViewV1(context.root,context.environment),declared=await fleetNetworkV1(context.root,context.environment),ports=remoteExecutionPortsV1(context.environment,view?.ports);
  const hostOf=(endpoint:string):string=>{try{return new URL(endpoint).hostname;}catch{return"";}},published=[hostOf(cacheUrl),...(readLocalFleetCacheFactsV1(context.root)?.candidates.map(hostOf)??[])];
  const interfaceRows=()=>collectFleetAddressesV1(networkInterfaces()).filter(row=>row.family==="IPv4"),bound=declared===undefined?undefined:fleetInterfaceAddressV1(declared,undefined,published),networks:readonly string[]=bound!==undefined&&declared!==undefined?[declared]:serverNetworksV1({platform:"macos",protocol:"nfs"}),address=bound??published.find(host=>interfaceRows().some(row=>row.address===host))??orderFleetAddressesV1(interfaceRows(),[])[0]?.address;
- if(storeRoot===undefined||address===undefined)throw Error("the scheduler needs the group store and an interface address of this machine");
+ if(storeRoot===undefined||address===undefined)throw refuseBuildV1("failed","remote-execution.the-scheduler-needs-the-group-store-and");
  const pinned=Object.fromEntries(Object.entries(view?.links??{}).filter(([,link])=>link.serverKey!==undefined).map(([peer,link])=>[`${peer}-server`,link.serverKey!])),registry=createFleetRegistryV1({storeRoot,group:machine.group,peerStores:view?.peerStores??{},pinned,pinsPath:join(fleetIdentityDirectoryV1(context.root),"pins-execution.json")}),verifier=createFleetVerifierV1({registry,audience:"execution",adminOrigin:`${machine.group}-server`}),workerToken=context.environment[policy.environment.workerToken];
  await registry.refresh(true);
  const gate=createFleetGateV1({verifier,...(view?.enforceNetwork===true?{networks}:{}),home:machine.group,tokens:{worker:workerToken}});
  const shown=(()=>{try{return new URL(cacheUrl).hostname;}catch{return hostname();}})();
- const record=context.environment.SEMIO_FLEET_SIDECAR_RECORD,journalPath=join(record===undefined||record===""?join(context.root,".cache","f","sidecars"):dirname(record),"build-scheduler.operations.json");
+ const record=context.environment.SEMIO_FLEET_SIDECAR_RECORD,journalPath=join(record===undefined||record===""?machinePathV1(context.root,".cache","f","sidecars"):dirname(record),"build-scheduler.operations.json");
  let flushing:ReturnType<typeof setTimeout>|undefined,service:RemoteExecutionServerV1|undefined,closed=false;
  const flush=():void=>{if(flushing!==undefined)clearTimeout(flushing);flushing=undefined;if(service!==undefined&&!closed)writeSchedulerJournalV1(journalPath,service.scheduler.journal());};
  const changed=():void=>{if(flushing===undefined){flushing=setTimeout(flush,250);flushing.unref();}};

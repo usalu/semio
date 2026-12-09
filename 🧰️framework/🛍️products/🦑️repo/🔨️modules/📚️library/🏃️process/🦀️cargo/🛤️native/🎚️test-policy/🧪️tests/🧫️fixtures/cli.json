@@ -1,0 +1,235 @@
+{
+ "cases": [
+  {
+   "args": [
+    "test",
+    "--packages",
+    "a,b",
+    "--level",
+    "quick",
+    "--",
+    "--lib",
+    "x"
+   ],
+   "environment": {
+    "SEMIO_BUILD_MODE": "prototype",
+    "HOME": "x"
+   },
+   "expect": {
+    "request": {
+     "version": 1,
+     "verb": "test",
+     "packages": [
+      "a",
+      "b"
+     ],
+     "manifestPath": "/work/crate/Cargo.toml",
+     "cwd": "/work/crate",
+     "level": "quick",
+     "minimumLevel": "fundamental",
+     "runner": "nextest",
+     "extraArgs": [
+      "--lib",
+      "x"
+     ]
+    },
+    "environment": {
+     "SEMIO_BUILD_MODE": "prototype"
+    }
+   }
+  },
+  {
+   "args": [
+    "test"
+   ],
+   "environment": {},
+   "expect": {
+    "request": {
+     "version": 1,
+     "verb": "test",
+     "packages": [],
+     "manifestPath": "/work/crate/Cargo.toml",
+     "cwd": "/work/crate",
+     "minimumLevel": "fundamental",
+     "runner": "nextest",
+     "extraArgs": []
+    },
+    "environment": {}
+   }
+  },
+  {
+   "args": [
+    "lint",
+    "--packages=a",
+    "--manifest-path",
+    "../other/Cargo.toml",
+    "--cwd",
+    "sub",
+    "--minimum-level",
+    "long",
+    "--budget-ms",
+    "1000",
+    "--configuration=release",
+    "--runner",
+    "cargo"
+   ],
+   "environment": {
+    "SEMIO_TEST_LEVEL": "quick"
+   },
+   "expect": {
+    "request": {
+     "version": 1,
+     "verb": "lint",
+     "packages": [
+      "a"
+     ],
+     "manifestPath": "/work/other/Cargo.toml",
+     "cwd": "/work/crate/sub",
+     "minimumLevel": "long",
+     "runner": "cargo",
+     "configuration": "release",
+     "testBudgetMs": "1000",
+     "extraArgs": []
+    },
+    "environment": {
+     "SEMIO_TEST_LEVEL": "quick"
+    }
+   }
+  },
+  {
+   "args": [
+    "test",
+    "--packages",
+    "a",
+    "--packages",
+    "b,c",
+    "--",
+    "--",
+    "x"
+   ],
+   "environment": {},
+   "expect": {
+    "request": {
+     "version": 1,
+     "verb": "test",
+     "packages": [
+      "a",
+      "b",
+      "c"
+     ],
+     "manifestPath": "/work/crate/Cargo.toml",
+     "cwd": "/work/crate",
+     "minimumLevel": "fundamental",
+     "runner": "nextest",
+     "extraArgs": [
+      "--",
+      "x"
+     ]
+    },
+    "environment": {}
+   }
+  },
+  {
+   "args": [],
+   "environment": {},
+   "expect": {
+    "refused": "Name the verb"
+   }
+  },
+  {
+   "args": [
+    "check"
+   ],
+   "environment": {},
+   "expect": {
+    "refused": "Unknown verb"
+   }
+  },
+  {
+   "args": [
+    "test",
+    "--bogus"
+   ],
+   "environment": {},
+   "expect": {
+    "refused": "Unknown option"
+   }
+  },
+  {
+   "args": [
+    "test",
+    "--level"
+   ],
+   "environment": {},
+   "expect": {
+    "refused": "Option"
+   }
+  },
+  {
+   "args": [
+    "test",
+    "--level",
+    "fast"
+   ],
+   "environment": {},
+   "expect": {
+    "refused": "Test level must be one of"
+   }
+  },
+  {
+   "args": [
+    "test",
+    "--level",
+    "quick",
+    "--level",
+    "long"
+   ],
+   "environment": {},
+   "expect": {
+    "refused": "Option"
+   }
+  },
+  {
+   "args": [
+    "test",
+    "--packages",
+    "a,,b"
+   ],
+   "environment": {},
+   "expect": {
+    "refused": "Package names must be"
+   }
+  },
+  {
+   "args": [
+    "test",
+    "--packages=-x"
+   ],
+   "environment": {},
+   "expect": {
+    "refused": "Option"
+   }
+  },
+  {
+   "args": [
+    "test",
+    "--runner",
+    "bazel"
+   ],
+   "environment": {},
+   "expect": {
+    "refused": "Test runner must be one of"
+   }
+  },
+  {
+   "args": [
+    "test",
+    "--manifest-path"
+   ],
+   "environment": {},
+   "expect": {
+    "refused": "Option"
+   }
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/cargo/native/growth/v1",
+ "title": "Grant growth of the native admission broker",
+ "description": "The growth policy and texts of the native broker, the subset of the admission schema the broker reads: a unit above the parent memory grant asks the host to grow the grant, waits, is queued for a larger machine or runs alone. `the_growth_policy_and_texts_equal_the_admission_schema` proves every value equals the admission schema; `rounds` is the code constant `growthRounds` of the TypeScript broker.",
+ "definitions": {
+  "Growth": {
+   "const": {
+    "rounds": 8,
+    "waitMilliseconds": 900000,
+    "retryWaitMilliseconds": 30000,
+    "overheadWaitMilliseconds": 30000,
+    "progressMilliseconds": 30000,
+    "graceMilliseconds": 30000,
+    "fleetDirectory": "origins",
+    "fleetFile": "memory.json",
+    "fleetStalenessMilliseconds": 86400000,
+    "fleetStoreEnvironment": "SEMIO_FLEET_STORE_ROOT",
+    "fleetStoreVersion": "v1",
+    "origin": "local"
+   }
+  },
+  "GrowthMessages": {
+   "const": {
+    "en": {
+     "asking": "unit {unit} needs about {predicted} MB but its memory grant is {grant} MB: asking the host to grow the grant by {extra} MB (at most {minutes} min)",
+     "waiting": "unit {unit} still waits for {extra} MB of grant growth: it needs about {predicted} MB, grant {grant} MB, host {available} MB available, {reserve} MB reserved; waited {seconds} s; it queues for that room and is not refused while it fits this machine",
+     "grown": "unit {unit}: the memory grant grew to {granted} MB after {seconds} s",
+     "authentication": "unit {unit} cannot grow its grant because authenticated parent rebuild capacity is unavailable: it needs about {predicted} MB, grant {grant} MB",
+     "timeout": "unit {unit} got no grant growth within {minutes} min: it needs about {predicted} MB, grant {grant} MB; the host may be busy, retry or use a fleet worker",
+     "beyondHost": "unit {unit} needs about {predicted} MB but this host can hold at most {holdable} MB beside its reserves: it is queued for a larger machine (the largest holds {largest} MB) and never compiles here",
+     "refused": "no machine of the fleet can hold unit {unit}: it needs about {predicted} MB and the largest host ({origin}) holds at most {largest} MB",
+     "cancelled": "unit {unit}: waiting for grant growth was cancelled after {seconds} s",
+     "serial": "unit {unit}: its estimate of {predicted} MB does not fit the {grant} MB grant beside the driver and no wider grant came in time: it runs alone with the rest of the grant instead of being refused or waiting for good"
+    },
+    "de": {
+     "asking": "Einheit {unit} braucht etwa {predicted} MB, ihre Speicherzuteilung beträgt aber {grant} MB: der Host wird gebeten, die Zuteilung um {extra} MB zu vergrößern (höchstens {minutes} min)",
+     "waiting": "Einheit {unit} wartet weiter auf {extra} MB Zuteilungswachstum: sie braucht etwa {predicted} MB, Zuteilung {grant} MB, Host {available} MB verfügbar, {reserve} MB reserviert; {seconds} s gewartet; sie wartet in der Schlange auf diesen Platz und wird nicht abgelehnt, solange sie auf diese Maschine passt",
+     "grown": "Einheit {unit}: die Speicherzuteilung ist nach {seconds} s auf {granted} MB gewachsen",
+     "authentication": "Einheit {unit} kann ihre Zuteilung nicht vergrößern, weil authentifizierte Kapazität des übergeordneten Neuaufbaus nicht verfügbar ist: sie braucht etwa {predicted} MB, Zuteilung {grant} MB",
+     "timeout": "Einheit {unit} bekam innerhalb von {minutes} min kein Zuteilungswachstum: sie braucht etwa {predicted} MB, Zuteilung {grant} MB; der Host ist womöglich ausgelastet, erneut versuchen oder einen Flotten-Worker nutzen",
+     "beyondHost": "Einheit {unit} braucht etwa {predicted} MB, dieser Host kann neben seinen Reserven höchstens {holdable} MB halten: sie wird für eine größere Maschine eingereiht (die größte hält {largest} MB) und wird hier nie kompiliert",
+     "refused": "Keine Maschine der Flotte kann Einheit {unit} halten: sie braucht etwa {predicted} MB, der größte Host ({origin}) hält höchstens {largest} MB",
+     "cancelled": "Einheit {unit}: das Warten auf Zuteilungswachstum wurde nach {seconds} s abgebrochen",
+     "serial": "Einheit {unit}: ihre Schätzung von {predicted} MB passt neben dem Treiber nicht in die Zuteilung von {grant} MB und keine größere Zuteilung kam rechtzeitig: sie läuft allein mit dem Rest der Zuteilung, statt abgelehnt zu werden oder ewig zu warten"
+    }
+   }
+  }
+ }
+}

@@ -6,8 +6,13 @@ struct Stub;
 impl PluginShellHooks for Stub {
     fn choose_layout(&self, request: &ShellLayoutRequest) -> Option<ShellLayoutChoice> {
         let mobile = request.signal.width_px < 600;
+        let layout_id = match (request.mode_id.as_str(), mobile) {
+            ("", true) => "stub-mobile".to_owned(),
+            ("", false) => "stub-desktop".to_owned(),
+            (mode, _) => format!("stub-{mode}-{}", if mobile { "mobile" } else { "desktop" }),
+        };
         Some(ShellLayoutChoice {
-            layout_id: if mobile { "stub-mobile" } else { "stub-desktop" }.to_owned(),
+            layout_id,
             layout: serde_json::from_str("{\"root\":{\"kind\":\"stack\",\"children\":[]}}").unwrap(),
             sheet: (mobile && request.has_selection).then(|| ShellBottomSheet { label: "Properties".to_owned(), state: ShellSheetState::Half, height: 0.5, min_handle_px: 44 }),
         })
@@ -37,17 +42,18 @@ fn driver() -> ShellHookDriver {
 }
 
 #[test]
-fn the_tracker_names_start_resize_input_modality_and_selection_once() {
+fn the_tracker_names_start_resize_input_modality_mode_and_selection_once() {
     let mut tracker = ShellHookTracker::default();
     let wide = ShellDeviceSignal { width_px: 1200, touch: false };
-    assert_eq!(tracker.observe(wide, false), Some(ShellHookCause::Start));
-    assert_eq!(tracker.observe(wide, false), None);
-    assert_eq!(tracker.observe(ShellDeviceSignal { width_px: 390, touch: false }, false), Some(ShellHookCause::Resize));
-    assert_eq!(tracker.observe(ShellDeviceSignal { width_px: 390, touch: true }, false), Some(ShellHookCause::InputModality));
-    assert_eq!(tracker.observe(ShellDeviceSignal { width_px: 390, touch: true }, true), Some(ShellHookCause::Selection));
-    assert_eq!(tracker.observe(ShellDeviceSignal { width_px: 1200, touch: false }, true), Some(ShellHookCause::Resize));
+    assert_eq!(tracker.observe(wide, false, ""), Some(ShellHookCause::Start));
+    assert_eq!(tracker.observe(wide, false, ""), None);
+    assert_eq!(tracker.observe(ShellDeviceSignal { width_px: 390, touch: false }, false, ""), Some(ShellHookCause::Resize));
+    assert_eq!(tracker.observe(ShellDeviceSignal { width_px: 390, touch: true }, false, ""), Some(ShellHookCause::InputModality));
+    assert_eq!(tracker.observe(ShellDeviceSignal { width_px: 390, touch: true }, false, "check"), Some(ShellHookCause::Mode));
+    assert_eq!(tracker.observe(ShellDeviceSignal { width_px: 390, touch: true }, true, "check"), Some(ShellHookCause::Selection));
+    assert_eq!(tracker.observe(ShellDeviceSignal { width_px: 1200, touch: false }, true, "check"), Some(ShellHookCause::Resize));
     tracker.reset();
-    assert_eq!(tracker.observe(wide, true), Some(ShellHookCause::Start));
+    assert_eq!(tracker.observe(wide, true, "check"), Some(ShellHookCause::Start));
 }
 
 #[test]
@@ -100,9 +106,9 @@ fn the_bottom_sheet_is_a_complementary_container_node() {
 
 #[test]
 fn the_wire_spelling_is_camel_case() {
-    let request = ShellLayoutRequest { app_id: "app".to_owned(), signal: ShellDeviceSignal { width_px: 390, touch: true }, cause: ShellHookCause::InputModality, prefs: None, has_selection: true, lang: "en".to_owned() };
+    let request = ShellLayoutRequest { app_id: "app".to_owned(), mode_id: "design".to_owned(), signal: ShellDeviceSignal { width_px: 390, touch: true }, cause: ShellHookCause::InputModality, prefs: None, has_selection: true, lang: "en".to_owned() };
     let text = serde_json::to_string(&request).unwrap();
-    assert!(text.contains("\"appId\":\"app\"") && text.contains("\"widthPx\":390") && text.contains("\"hasSelection\":true") && text.contains("\"inputModality\""), "{text}");
+    assert!(text.contains("\"appId\":\"app\"") && text.contains("\"modeId\":\"design\"") && text.contains("\"widthPx\":390") && text.contains("\"hasSelection\":true") && text.contains("\"inputModality\""), "{text}");
     assert_eq!(serde_json::to_string(&ShellKeyOutcome::Action { action: "undo".to_owned() }).unwrap(), "{\"type\":\"action\",\"action\":\"undo\"}");
     let select = ShellKeyOutcome::select("norm.en1992", vec![ShellSelectTarget { granularity: "member".to_owned(), id: "b1".to_owned() }]);
     assert_eq!(serde_json::to_string(&select).unwrap(), "{\"type\":\"select\",\"domainId\":\"norm.en1992\",\"targets\":[{\"granularity\":\"member\",\"id\":\"b1\"}],\"merge\":\"replace\"}");
@@ -223,4 +229,52 @@ fn the_platform_preferences_wire_spelling_is_the_one_of_the_language_agnostic_fi
     let law: serde_json::Value = serde_json::from_str(PLATFORM_PREFS_FIXTURE).unwrap();
     let prefs = ShellPlatformPrefs { forced_colors: true, prefers_contrast_more: false, prefers_dark: true, prefers_reduced_motion: true };
     assert_eq!(serde_json::to_string(&prefs).unwrap(), law["wire"].as_str().unwrap());
+}
+
+const MODE_LAYOUT_FIXTURE: &str = include_str!("../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🎭️mode-layout/🔣️.json");
+
+fn cause_of(name: &serde_json::Value) -> Option<ShellHookCause> {
+    name.as_str().map(|name| serde_json::from_value(serde_json::Value::String(name.to_owned())).unwrap())
+}
+
+#[test]
+fn the_request_wire_spelling_is_the_one_of_the_language_agnostic_fixture() {
+    let law: serde_json::Value = serde_json::from_str(MODE_LAYOUT_FIXTURE).unwrap();
+    let request = ShellLayoutRequest { app_id: "app".to_owned(), mode_id: "design".to_owned(), signal: ShellDeviceSignal { width_px: 390, touch: true }, cause: ShellHookCause::Mode, prefs: None, has_selection: false, lang: "en".to_owned() };
+    assert_eq!(serde_json::to_string(&request).unwrap(), law["wire"].as_str().unwrap());
+    let mut parsed = law["request"].clone();
+    parsed["prefs"] = serde_json::Value::Null;
+    assert_eq!(serde_json::from_value::<ShellLayoutRequest>(parsed).unwrap(), request);
+}
+
+#[test]
+fn the_tracker_answers_the_language_agnostic_observation_rows() {
+    let law: serde_json::Value = serde_json::from_str(MODE_LAYOUT_FIXTURE).unwrap();
+    let mut tracker = ShellHookTracker::default();
+    for row in law["observations"].as_array().unwrap() {
+        let signal = ShellDeviceSignal { width_px: row["width"].as_u64().unwrap() as u32, touch: row["touch"].as_bool().unwrap() };
+        assert_eq!(tracker.observe(signal, row["selection"].as_bool().unwrap(), row["mode"].as_str().unwrap()), cause_of(&row["cause"]), "{}", row["id"]);
+    }
+}
+
+#[test]
+fn a_mode_switch_asks_the_plugin_and_a_resize_keeps_the_active_mode() {
+    let law: serde_json::Value = serde_json::from_str(MODE_LAYOUT_FIXTURE).unwrap();
+    for row in law["layouts"].as_array().unwrap() {
+        let mut driver = driver();
+        driver.note_mode(row["mode"].as_str().unwrap());
+        let choice = driver.observe("stub", "app", row["width"].as_u64().unwrap() as u32, None, "en").expect("start");
+        assert_eq!(choice.layout_id, row["layout"].as_str().unwrap(), "{}", row["id"]);
+    }
+    let mut driver = self::driver();
+    driver.note_mode("design");
+    assert_eq!(driver.observe("stub", "app", 1200, None, "en").map(|choice| choice.layout_id).as_deref(), Some("stub-design-desktop"));
+    assert!(driver.observe("stub", "app", 1200, None, "en").is_none(), "nothing changed");
+    driver.note_mode("check");
+    assert_eq!(driver.observe("stub", "app", 1200, None, "en").map(|choice| choice.layout_id).as_deref(), Some("stub-check-desktop"), "the mode switch asks the hook");
+    assert_eq!(driver.observe("stub", "app", 390, None, "en").map(|choice| choice.layout_id).as_deref(), Some("stub-check-mobile"), "a resize keeps the active mode");
+    driver.note_touch(true);
+    assert_eq!(driver.observe("stub", "app", 390, None, "en").map(|choice| choice.layout_id).as_deref(), Some("stub-check-mobile"), "the input modality keeps the active mode");
+    driver.note_selection(true);
+    assert_eq!(driver.observe("stub", "app", 390, None, "en").map(|choice| choice.layout_id).as_deref(), Some("stub-check-mobile"), "a selection keeps the active mode");
 }

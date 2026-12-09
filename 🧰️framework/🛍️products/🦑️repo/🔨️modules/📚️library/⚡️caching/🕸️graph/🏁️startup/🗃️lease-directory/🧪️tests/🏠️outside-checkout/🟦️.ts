@@ -21,17 +21,18 @@ const load=async(place:string,declared:string)=>{
  try{return await import(pathToFileURL(file).href+"?"+Math.random());}finally{if(previous===undefined)delete process.env.SEMIO_WORKSPACE_ROOT;else process.env.SEMIO_WORKSPACE_ROOT=previous;}
 };
 test("a module loaded from outside every checkout takes the declared workspace root, a module in a checkout takes its own",async()=>{
- const declared=fakeCheckout(),other=fakeCheckout(),state=realpathSync(mkdtempSync(join(outsideTemporary,"lease-state-")));
+ const declared=fakeCheckout(),other=fakeCheckout(),state=realpathSync(mkdtempSync(join(outsideTemporary,"lease-state-"))),lane=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;
+ delete process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;
  try{
   const outside=await load(join(state,"b","t","m","nx","d1"),declared),previous=process.env.SEMIO_WORKSPACE_ROOT;
   process.env.SEMIO_WORKSPACE_ROOT=declared;
   try{
    expect(outside.graphCheckoutRootV1()).toBe(declared);
-   expect(outside.graphResourceLeaseDirectoryV1()).toBe(join(declared,".cache","b","l","m","data"));
+   expect(outside.graphResourceLeaseDirectoryV1(outside.graphCheckoutRootV1())).toBe(join(declared,".cache","b","l","m","data"));
   }finally{if(previous===undefined)delete process.env.SEMIO_WORKSPACE_ROOT;else process.env.SEMIO_WORKSPACE_ROOT=previous;}
   const inside=await load(join(other,"a","b","c"),declared);
   process.env.SEMIO_WORKSPACE_ROOT=declared;
-  try{expect(inside.graphCheckoutRootV1()).toBe(other);expect(inside.graphResourceLeaseDirectoryV1()).toBe(join(other,".cache","b","l","m","data"));}
+  try{expect(inside.graphCheckoutRootV1()).toBe(other);expect(inside.graphResourceLeaseDirectoryV1(inside.graphCheckoutRootV1())).toBe(join(other,".cache","b","l","m","data"));}
   finally{if(previous===undefined)delete process.env.SEMIO_WORKSPACE_ROOT;else process.env.SEMIO_WORKSPACE_ROOT=previous;}
- }finally{for(const path of[declared,other,state])rmSync(path,{recursive:true,force:true});}
+ }finally{if(lane!==undefined)process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT=lane;for(const path of[declared,other,state])rmSync(path,{recursive:true,force:true});}
 });

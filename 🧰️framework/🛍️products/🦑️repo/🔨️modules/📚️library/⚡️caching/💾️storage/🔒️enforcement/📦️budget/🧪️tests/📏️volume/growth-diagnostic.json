@@ -1,0 +1,17 @@
+[
+  {
+    "phase": "receipt",
+    "reason": "invalid-receipt",
+    "message": null
+  },
+  {
+    "phase": "measurement",
+    "reason": "host-reserve",
+    "message": null
+  },
+  {
+    "phase": "resize",
+    "reason": "exception",
+    "message": "resize failed\ncommand aborted"
+  }
+]

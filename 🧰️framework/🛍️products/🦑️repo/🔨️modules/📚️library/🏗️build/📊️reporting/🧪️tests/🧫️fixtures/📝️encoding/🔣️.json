@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "encoding": [
+  {
+   "text": "{\n  \"modules\": 3,\n  \"compiled\": 3,\n  \"draft07Failures\": [\n  ],\n  \"dialects\": {\n    \"http://json-schema.org/draft-07/schema#\": 3\n  },\n  \"unsupportedKeywords\": {\n  }\n}\n",
+   "ok": "{\n  \"modules\": 3,\n  \"compiled\": 3,\n  \"draft07Failures\": [],\n  \"dialects\": {\n    \"http://json-schema.org/draft-07/schema#\": 3\n  },\n  \"unsupportedKeywords\": {}\n}\n"
+  },
+  {
+   "text": "{\"b\":1,\"a\":[1,2.0,1e3,-0,0.1,1.5e-7,123456789012345678901234567890,{\"z\":null,\"y\":true}],\"s\":\"é\\u0001\\n\\\"\\\\\\/  \"}",
+   "ok": "{\n  \"b\": 1,\n  \"a\": [\n    1,\n    2,\n    1000,\n    0,\n    0.1,\n    1.5e-7,\n    1.2345678901234568e+29,\n    {\n      \"z\": null,\n      \"y\": true\n    }\n  ],\n  \"s\": \"é\\u0001\\n\\\"\\\\/  \"\n}\n"
+  },
+  {
+   "text": "{\"a\":1,\"b\":2,\"a\":3}",
+   "ok": "{\n  \"a\": 3,\n  \"b\": 2\n}\n"
+  },
+  {
+   "text": "[]",
+   "ok": "[]\n"
+  },
+  {
+   "text": "{}",
+   "ok": "{}\n"
+  },
+  {
+   "text": "[[],[{}],{\"k\":[]}]",
+   "ok": "[\n  [],\n  [\n    {}\n  ],\n  {\n    \"k\": []\n  }\n]\n"
+  },
+  {
+   "text": "\"text\"",
+   "ok": "\"text\"\n"
+  },
+  {
+   "text": "3",
+   "ok": "3\n"
+  },
+  {
+   "text": "null",
+   "ok": "null\n"
+  },
+  {
+   "text": "[1, 2",
+   "error": "JSON Parse error: Expected ']'"
+  },
+  {
+   "text": "",
+   "error": "JSON Parse error: Unexpected EOF"
+  },
+  {
+   "text": "{\"a\":}",
+   "error": "JSON Parse error: Unexpected token '}'"
+  }
+ ]
+}

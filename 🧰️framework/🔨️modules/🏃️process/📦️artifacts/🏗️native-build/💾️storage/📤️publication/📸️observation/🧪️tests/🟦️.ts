@@ -77,8 +77,8 @@ test("the native stage verifies previously ready roots before creating any absen
  const batches=["j/new","j/ready"].map(path=>({version:1 as const,purpose:"stage-fresh-immutable-artifact-inputs"as const,roots:[path],files:[{root:0,path:"package.json",bytes:2,sha256:sha(bytes),data:"e30="}]}));
  const command={version:1,purpose:"stage-missing-immutable-artifact-inputs",group:{version:1,purpose:"stage-immutable-artifact-input-group",batches},retainedRoots:["j/ready"]};
  expect(admit(command)).toBe(true);
- expect(()=>readNativeProtectedArtifactInputStageV1({...command,retainedRoots:["j/foreign"]})).toThrow("Exact ordered retained roots");
- expect(()=>readNativeProtectedArtifactInputStageV1({...command,retainedRoots:["j/new","j/ready"]})).toThrow("Exact ordered retained roots");
+ expect(()=>readNativeProtectedArtifactInputStageV1({...command,retainedRoots:["j/foreign"]})).toThrow("exact-ordered-retained-roots-and-an-absent");
+ expect(()=>readNativeProtectedArtifactInputStageV1({...command,retainedRoots:["j/new","j/ready"]})).toThrow("exact-ordered-retained-roots-and-an-absent");
  try{
   for(const row of selectiveStage){
    const tree=new Map<string,string>([["","dir"],["j","dir"]]),events:string[]=[];

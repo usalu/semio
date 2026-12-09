@@ -1,11 +1,4 @@
 {
-  "commands": [
-    {
-      "field": "clearPageDrawing",
-      "value": "true",
-      "expected": "empty"
-    }
-  ],
   "locales": [
     {
       "tag": "en",
@@ -44,5 +37,8 @@
   "unavailableCapabilities": [
     "copyDocumentDrawing"
   ],
-  "artboardLaws": "../🖼️drawing/🔣️.json"
+  "artboardLaws": "../🖼️drawing/🔣️.json",
+  "removedFields": [
+    "clearPageDrawing"
+  ]
 }

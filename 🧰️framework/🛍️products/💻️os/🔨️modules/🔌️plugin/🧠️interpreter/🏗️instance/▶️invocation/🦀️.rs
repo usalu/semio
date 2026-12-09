@@ -124,7 +124,7 @@ impl CoreInstanceOpening{
   let mut fuel=Fuel::new(stride);
   macro_rules! settle{()=>{fuel.settle(cx)}}
   let start=self.actor_execution.filter(|_|execution.fuel>0&&!self.invocation_complete&&self.host_call.is_none()).map(|_|(Instant::now(),cx.fuel_remaining()));
-  let result=(||{if self.invocation_complete{return Ok(CoreOriginalInvocationStatus::Complete)}if self.host_call.is_some(){return Ok(CoreOriginalInvocationStatus::Host)}if cx.retained_grant().maximum_depth==0{return Ok(CoreOriginalInvocationStatus::Pending)}while used<execution.fuel{if checks==0{fuel.settle(cx);if cx.is_cancelled()&&!cleanup{return Ok(CoreOriginalInvocationStatus::Cancelled)}if cx.deadline_exceeded(){return Ok(CoreOriginalInvocationStatus::Deadline)}if cx.should_yield(){return Ok(CoreOriginalInvocationStatus::Pending)}checks=stride-1}else{checks-=1}let core=self.core.as_mut().unwrap();
+  let result=(||{if self.invocation_complete{return Ok(CoreOriginalInvocationStatus::Complete)}if self.host_call.is_some(){return Ok(CoreOriginalInvocationStatus::Host)}if cx.retained_grant().maximum_depth==0{return Ok(CoreOriginalInvocationStatus::Pending)}while used<execution.fuel{if checks==0{fuel.settle(cx);if cx.is_cancelled()&&!cleanup{return Ok(CoreOriginalInvocationStatus::Cancelled)}if cx.deadline_exceeded(){return Ok(CoreOriginalInvocationStatus::Deadline)}if cx.should_yield(){return Ok(CoreOriginalInvocationStatus::Pending)}checks=stride-1}else{checks-=1}let core=self.core.as_mut().unwrap();if profile::enabled(){let stack:Vec<u32>=core.machine.as_ref().map_or_else(Vec::new,|machine|machine.frames.iter().map(|frame|frame.function as u32).collect());profile::sample(Some(&stack),used)}
    if let Some(work)=self.memory_work.as_mut(){
     settle!();
     trace_work!(trace,Memory,cx,used);
@@ -151,6 +151,7 @@ impl CoreInstanceOpening{
    if let Action::Memory(opcode,address,width)=action{trace_work!(trace,Memory,cx,used);if fuel.window==0{fuel.settle(cx);fuel.window=(execution.fuel-used).min(cx.fuel_remaining()).min(stride);if fuel.window==0{return Ok(CoreOriginalInvocationStatus::Pending)}}admit_memory_instruction(&mut core.memories[0],&mut machine.values,opcode,address,width);fuel.spend(1);used+=1;machine.frames.last_mut().unwrap().pc=pc;continue}if let Action::Call(function,selector)=action{if matches!(module.functions.get(function as usize),Some(FunctionDecl::Import{..})){settle!();trace_work!(trace,HostCall,cx,used);if let Some(call)=host::admit(module,function,machine,selector,pc,cx)?{self.host_call=Some(call);used+=1;return Ok(CoreOriginalInvocationStatus::Host)}return Ok(CoreOriginalInvocationStatus::Pending)}trace_work!(trace,FrameBirth,cx,used);if !admit_defined_frame(module,function,machine,&mut core.pool,selector,cx,&mut fuel)?{return Ok(CoreOriginalInvocationStatus::Pending)}used+=1;let caller=machine.frames.len()-2;machine.frames[caller].pc=pc;continue}if opcode==0x3f{trace_work!(trace,Memory,cx,used);}else{trace_work!(trace,Scalar,cx,used);}if matches!(action,Action::Push(_))&&machine.values.len()==machine.values.capacity(){settle!();if !grow_values(&mut machine.values,cx)?||!fuel.unit(cx){return Ok(CoreOriginalInvocationStatus::Pending)}}else{if fuel.window==0{fuel.settle(cx);fuel.window=(execution.fuel-used).min(cx.fuel_remaining()).min(stride);if fuel.window==0{return Ok(CoreOriginalInvocationStatus::Pending)}}fuel.spend(1);}used+=1;match action{Action::Nop=>{},Action::Drop=>{machine.values.pop();},Action::Push(value)=>machine.values.push(value),Action::Local(index,value,pop)=>{machine.frames.last_mut().unwrap().locals[index]=value;if pop{machine.values.pop();}},Action::Global(index,value)=>{core.globals[index].value=value;machine.values.pop();},Action::Numeric(value,count)=>{machine.values.truncate(machine.values.len()-count);machine.values.push(value);},Action::Call(_,_)|Action::Memory(_,_,_)=>unreachable!()}machine.frames.last_mut().unwrap().pc=pc;
   }Ok(CoreOriginalInvocationStatus::Pending)})();
   fuel.settle(cx);
+  if profile::enabled(){profile::sample(None,used)}
   if let Some((start,_))=start.filter(|(_,fuel)|used!=0||cx.fuel_remaining()<*fuel){
    self.actor_execution=Instant::now().checked_duration_since(start).and_then(|slice|self.actor_execution?.checked_add(slice));
   }
@@ -241,3 +242,17 @@ fn admit_memory_instruction(memory:&mut MemoryState,values:&mut Vec<Value>,opcod
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;
+
+/// 🔬️ Opt-in hot-spot sampler of the guest (`SEMIO_GUEST_PROFILE=1`): attributes the instructions admitted between two loop turns to the function on top of the frame stack (`d0`) and to each of the 8 outermost callers on it (`d1` to `d8`, inclusive), and prints the busiest functions per depth to stderr every 200 M instructions.
+mod profile{
+ use std::{cell::RefCell,collections::HashMap,sync::OnceLock};
+ #[derive(Default)]
+ struct Histogram{selves:HashMap<u32,u64>,inclusive:HashMap<u32,u64>,open:Option<(Vec<u32>,u64)>,total:u64}
+ thread_local!{static HISTOGRAM:RefCell<Histogram>=RefCell::new(Histogram::default());}
+ pub(super) fn enabled()->bool{static ON:OnceLock<bool>=OnceLock::new();*ON.get_or_init(||std::env::var_os("SEMIO_GUEST_PROFILE").is_some())}
+ fn top(map:&mut HashMap<u32,u64>,take:usize)->String{let mut rows:Vec<_>=map.drain().collect();rows.sort_by(|a,b|b.1.cmp(&a.1));rows.iter().take(take).map(|(function,count)|format!(" f{function}={count}")).collect()}
+ /// 🔬️ Attributes the instructions between two interpreter loop turns to the top frame (self) and to every distinct function on the stack (inclusive); prints both every 200 M instructions.
+ pub(super) fn sample(stack:Option<&[u32]>,used:u64){HISTOGRAM.with(|cell|{let mut guard=cell.borrow_mut();let histogram=&mut *guard;if let Some((frames,since))=histogram.open.take(){let spent=used.saturating_sub(since);if let Some(top)=frames.last(){*histogram.selves.entry(*top).or_default()+=spent}let mut distinct=frames;distinct.sort_unstable();distinct.dedup();for function in distinct{*histogram.inclusive.entry(function).or_default()+=spent}histogram.total+=spent}
+  histogram.open=stack.filter(|stack|!stack.is_empty()).map(|stack|(stack.to_vec(),used));
+  if histogram.open.is_none()&&histogram.total>=200_000_000{let line=format!("[guest-profile] {} instructions: | self{} | inclusive{}",histogram.total,top(&mut histogram.selves,12),top(&mut histogram.inclusive,60));histogram.total=0;eprintln!("{line}")}})}
+}

@@ -209,7 +209,7 @@ macro_rules! norm_command_from_action {
 macro_rules! norm_context_menu {
     () => {
         fn context_menu(request: &semio_plugin::ContextMenuRequest, doc: &semio_plugin::ArtifactView<'_, Self::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel, _registry: &semio_plugin::AppActionRegistry) -> Vec<semio_plugin::ContextMenuItemSpec> {
-            $crate::live_context_menu::<Self>(request, doc.snapshot, view_state.locale == semio_ui_locale::Locale::De)
+            $crate::live_context_menu::<Self>(request, doc.snapshot, view_state.locale == semio_ui_locale::Locale::De, &semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref()))
         }
     };
 }

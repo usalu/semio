@@ -10,17 +10,17 @@ use super::*;
 /// ([`WalRef`]/[`SnapshotRef`]/[`PayloadRef`]/[`CatalogRef`]/[`IndexRef`]/[`LeaseRef`]) instead —
 /// `Send`-ness is derived STRUCTURALLY at every spawn site (ruling **R3**) — never via a `+ Send`
 /// bound on a trait method. No generic `R: HostAsyncRuntime` parameter (Phase 1 of
-/// `26/08/20/INTERACTIVE-JOB-RUNTIME-REFACTOR` deleted it): `Fs`/`Sqlite`/`Fault` never used `R`
-/// for anything but the removed `run_blocking` bridge, now [`FsStorage`]/`SqliteStorage`'s own
+/// `26/08/20/INTERACTIVE-JOB-RUNTIME-REFACTOR` deleted it): `Fs`/`Log`/`Fault` never used `R`
+/// for anything but the removed `run_blocking` bridge, now [`FsStorage`]/`LogStorage`'s own
 /// strong process `Arc<WorkerPool>` field.
 pub enum DbBackend {
     Memory(MemoryStorage),
     #[cfg(not(target_arch = "wasm32"))]
     Fs(FsStorage),
-    Sqlite(db_storage_sqlite::SqliteStorage),
+    Log(db_storage_log::LogStorage),
     Postgres(db_storage_postgres::PostgresStorage),
     Neo4j(db_storage_neo4j::Neo4jStorage),
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     Fault(Box<crate::FaultStorage>),
 }
 
@@ -31,10 +31,10 @@ impl DbBackend {
             Self::Memory(s) => WalRef::Memory(s),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => WalRef::Fs(s),
-            Self::Sqlite(s) => WalRef::Sqlite(s),
+            Self::Log(s) => WalRef::Log(s),
             Self::Postgres(s) => WalRef::Postgres(s),
             Self::Neo4j(s) => WalRef::Neo4j(s),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => WalRef::Fault(&**s),
         }
     }
@@ -46,10 +46,10 @@ impl DbBackend {
             Self::Memory(s) => s.publication_scope(),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.publication_scope(),
-            Self::Sqlite(s) => s.publication_scope(),
+            Self::Log(s) => s.publication_scope(),
             Self::Postgres(s) => s.publication_scope(),
             Self::Neo4j(s) => s.publication_scope(),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => s.publication_scope(),
         }
     }
@@ -59,10 +59,10 @@ impl DbBackend {
             Self::Memory(s) => SnapshotRef::Memory(s),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => SnapshotRef::Fs(s),
-            Self::Sqlite(s) => SnapshotRef::Sqlite(s),
+            Self::Log(s) => SnapshotRef::Log(s),
             Self::Postgres(s) => SnapshotRef::Postgres(s),
             Self::Neo4j(s) => SnapshotRef::Neo4j(s),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => SnapshotRef::Fault(&**s),
         }
     }
@@ -73,10 +73,10 @@ impl DbBackend {
             Self::Memory(s) => PayloadRef::Memory(s),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => PayloadRef::Fs(s),
-            Self::Sqlite(s) => PayloadRef::Sqlite(s),
+            Self::Log(s) => PayloadRef::Log(s),
             Self::Postgres(s) => PayloadRef::Postgres(s),
             Self::Neo4j(s) => PayloadRef::Neo4j(s),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => PayloadRef::Fault(&**s),
         }
     }
@@ -87,10 +87,10 @@ impl DbBackend {
             Self::Memory(s) => CatalogRef::Memory(s),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => CatalogRef::Fs(s),
-            Self::Sqlite(s) => CatalogRef::Sqlite(s),
+            Self::Log(s) => CatalogRef::Log(s),
             Self::Postgres(s) => CatalogRef::Postgres(s),
             Self::Neo4j(s) => CatalogRef::Neo4j(s),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => CatalogRef::Fault(&**s),
         }
     }
@@ -101,10 +101,10 @@ impl DbBackend {
             Self::Memory(s) => IndexRef::Memory(s),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => IndexRef::Fs(s),
-            Self::Sqlite(s) => IndexRef::Sqlite(s),
+            Self::Log(s) => IndexRef::Log(s),
             Self::Postgres(s) => IndexRef::Postgres(s),
             Self::Neo4j(s) => IndexRef::Neo4j(s),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => IndexRef::Fault(&**s),
         }
     }
@@ -115,10 +115,10 @@ impl DbBackend {
             Self::Memory(s) => LeaseRef::Memory(s),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => LeaseRef::Fs(s),
-            Self::Sqlite(s) => LeaseRef::Sqlite(s),
+            Self::Log(s) => LeaseRef::Log(s),
             Self::Postgres(s) => LeaseRef::Postgres(s),
             Self::Neo4j(s) => LeaseRef::Neo4j(s),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => LeaseRef::Fault(&**s),
         }
     }
@@ -129,16 +129,16 @@ impl DbBackend {
             Self::Memory(s) => s.capabilities().await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.capabilities().await,
-            Self::Sqlite(s) => s.capabilities().await,
+            Self::Log(s) => s.capabilities().await,
             Self::Postgres(s) => s.capabilities().await,
             Self::Neo4j(s) => s.capabilities().await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.capabilities()).await,
         }
     }
 
     /// 🔚️ Closes the concrete backend: every retained WAL writer is released on the backend
-    /// itself (Postgres advisory unlock, Neo4j lease release, SQLite/filesystem writer table) and the
+    /// itself (Postgres advisory unlock, Neo4j lease release, log/filesystem writer table) and the
     /// driver is torn down before this resolves, so a process that awaits it before exiting leaves no
     /// cross-process writer fence behind. Contract: `🔐️writer/🧬️schema/🔣️.json#/$defs/WalWriterFenceV1`.
     pub async fn close(&self) -> Result<(), DbError> {
@@ -146,10 +146,10 @@ impl DbBackend {
             Self::Memory(s) => s.close().await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.close().await,
-            Self::Sqlite(s) => s.close().await,
+            Self::Log(s) => s.close().await,
             Self::Postgres(s) => s.close().await,
             Self::Neo4j(s) => s.close().await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.close()).await,
         }
     }

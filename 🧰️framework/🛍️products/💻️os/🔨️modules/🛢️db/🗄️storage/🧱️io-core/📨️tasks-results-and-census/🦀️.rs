@@ -8,7 +8,7 @@ use super::*;
 pub enum DbIoBackendControl {
     Memory { slot: u16, generation: u64 },
     Filesystem { slot: u16, generation: u64 },
-    Sqlite { slot: u16, generation: u64 },
+    Log { slot: u16, generation: u64 },
     Postgres { slot: u16, generation: u64 },
     Neo4j { slot: u16, generation: u64 },
 }

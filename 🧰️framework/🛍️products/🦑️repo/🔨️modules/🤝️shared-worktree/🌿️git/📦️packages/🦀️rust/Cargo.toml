@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-replica-git"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The git module of the shared worktree: pins, working-tree view, stage plumbing, ref linearisation, fsmonitor bound and helper daemons"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-git"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-replica-boundary = { path = "../../../🚧️boundary/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

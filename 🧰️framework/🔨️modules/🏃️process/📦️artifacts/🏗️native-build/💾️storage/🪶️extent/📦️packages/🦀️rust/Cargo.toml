@@ -1,0 +1,19 @@
+[package]
+name = "semio-framework-native-storage-extent"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The pinned allocation of a native image backing is its declared extent."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-extent"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]

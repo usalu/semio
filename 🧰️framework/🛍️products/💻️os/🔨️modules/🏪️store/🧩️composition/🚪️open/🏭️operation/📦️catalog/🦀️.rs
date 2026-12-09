@@ -29,12 +29,12 @@ fn member_catalog_constructor_birth_and_retirement_match_original_system_allocat
                     else if demand.capacity_bytes > 0 { RetainedCloneGrant { maximum_capacity_bytes: demand.capacity_bytes - 1, ..grant } }
                     else if demand.release_bytes > 0 { RetainedCloneGrant { maximum_release_bytes: demand.release_bytes - 1, ..grant } }
                     else { continue };
-                let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| owners.close_uninstalled_owners_step(denied).unwrap());
+                let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::testing::fx(denied,|effect| owners.close_uninstalled_owners_step(effect)).unwrap());
                 assert_eq!(step.progress(), RetainedCloneProgress::default());
                 assert_eq!((allocated, released), (0, 0));
                 assert_eq!(owners.uninstalled_owners_demands(grant.maximum_copy_bytes).unwrap(), demand);
             }
-            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| owners.close_uninstalled_owners_step(grant).unwrap());
+            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::testing::fx(grant,|effect| owners.close_uninstalled_owners_step(effect)).unwrap());
             let progress = step.progress();
             assert!(progress.fits(grant));
             assert_eq!((allocated, released), (progress.retained_capacity_bytes, progress.released_bytes));

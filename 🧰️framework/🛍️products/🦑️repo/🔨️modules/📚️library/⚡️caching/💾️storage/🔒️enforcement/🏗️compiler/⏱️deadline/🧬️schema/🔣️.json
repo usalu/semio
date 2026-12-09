@@ -4,6 +4,7 @@
   "additionalProperties": false,
   "required": [
     "scope",
+    "mode",
     "originalMaximum",
     "expectedMaximum",
     "ancestorMaximum",
@@ -35,6 +36,12 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 86400000
+    },
+    "mode": {
+      "enum": [
+        "prototype",
+        "release"
+      ]
     }
   }
 }

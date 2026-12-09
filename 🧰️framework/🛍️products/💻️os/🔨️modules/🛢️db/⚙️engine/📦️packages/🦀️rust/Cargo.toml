@@ -18,6 +18,9 @@ maxActiveLines = 4000
 [lints]
 workspace = true
 
+[features]
+testkit = ["semio-os-kernel-db-engine-base/testkit"]
+
 [lib]
 name = "db_engine"
 path = "../../🦀️.rs"
@@ -47,6 +50,7 @@ semio-framework-async = { workspace = true }
 semio-framework-replication = { workspace = true }
 
 [dev-dependencies]
+semio-os-kernel-db-engine = { path = ".", features = ["testkit"] }
 semio-os-kernel-db-artifact = { path = "../../../🗿️artifact/📦️packages/🦀️rust", features = ["testkit"] }
 semio-os-kernel-db-artifact-contract = { path = "../../../🗿️artifact/🧬️contract/📦️packages/🦀️rust" }
 semio-os-kernel-db-artifact-history = { path = "../../../🗿️artifact/📜️history/📦️packages/🦀️rust", features = ["testkit"] }
@@ -62,8 +66,10 @@ semio-os-kernel-db-storage = { path = "../../../🗄️storage/📦️packages/�
 semio-os-kernel-db-storage-memory = { path = "../../../🗄️storage/🗃️memory/📦️packages/🦀️rust", features = ["testkit"] }
 semio-os-kernel-db-storage-neo4j = { path = "../../../🗄️storage/🌐️neo4j/📦️packages/🦀️rust" }
 semio-os-kernel-db-storage-postgres = { path = "../../../🗄️storage/🐘️postgres/📦️packages/🦀️rust" }
-semio-os-kernel-db-storage-sqlite = { path = "../../../🗄️storage/🪶️sqlite/📦️packages/🦀️rust" }
+semio-os-kernel-db-storage-log = { path = "../../../🗄️storage/📜️log/📦️packages/🦀️rust" }
 semio-os-kernel-db-sync = { path = "../../../🔄️sync/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-async = { workspace = true, features = ["testkit"] }
 semio-framework-async-macros = { path = "../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust", features = ["durable-group-testing", "mutation-testing"] }
+semio-framework-value = { workspace = true }
 serde_json = { workspace = true }

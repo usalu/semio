@@ -23,10 +23,10 @@ use crate::startup::HubError;
 /// 🧵️ Hub's ONE process-wide `WorkerPool` — Phase 1
 /// (`26/08/20/INTERACTIVE-JOB-RUNTIME-REFACTOR`) replaces `HubDbRuntime` (a `HostAsyncRuntime` bridge
 /// whose entire reason to exist was `run_blocking`, now deleted from that trait — see
-/// `db_storage`'s module doc) with this: `db::storage_sqlite::SqliteStorage::open`'s blocking body
+/// `db_storage`'s module doc) with this: `db::storage_log::LogStorage::open`'s blocking body
 /// now dispatches onto `Lane::Io` here directly, and every `db::Database` receives the same pool
 /// during construction so `ArtifactHandle::submit` shares it — no more per-submit
-/// `"db-engine-submit-bridge"` OS thread, no more sqlite-storage
+/// `"db-engine-submit-bridge"` OS thread, no more log-storage
 /// calls stalling their caller's own tokio worker thread. Hub is a headless server
 /// (`ProcessKind::HeadlessBatch`: no UI thread to reserve a core for), sized to the process's visible
 /// core count.
@@ -62,8 +62,8 @@ pub async fn connect_db(data_dir: &std::path::Path) -> Result<db::Database, HubE
         }
         "sqlite" => {
             let path = std::env::var("OS_HUB_DB_SQLITE").unwrap_or_else(|_| data_dir.join("db.sqlite3").to_string_lossy().into_owned());
-            let storage = db::storage_sqlite::SqliteStorage::open(pool.clone(), std::path::Path::new(&path)).await?;
-            Ok(db::Database::open(pool, db::DbConfig::for_profile(profile), Arc::new(db::storage::DbBackend::Sqlite(storage))).await?)
+            let storage = db::storage_log::LogStorage::open(pool.clone(), std::path::Path::new(&path)).await?;
+            Ok(db::Database::open(pool, db::DbConfig::for_profile(profile), Arc::new(db::storage::DbBackend::Log(storage))).await?)
         }
         "postgres" => {
             let database_url = std::env::var("OS_HUB_DATABASE_URL").map_err(|_| HubError::UnknownStorageBackend("postgres requires OS_HUB_DATABASE_URL".into()))?;

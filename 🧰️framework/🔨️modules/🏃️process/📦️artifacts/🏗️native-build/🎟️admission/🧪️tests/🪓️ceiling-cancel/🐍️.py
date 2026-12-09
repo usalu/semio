@@ -3,7 +3,7 @@ import json, math, sys
 
 schema = json.load(open(sys.argv[1], encoding="utf8"))
 corpus = json.load(open(sys.argv[2], encoding="utf8"))
-policy = schema["definitions"]["Policy"]["const"]["unitCeiling"]
+policy = schema["definitions"]["UnitCeilingPolicyV1"]["const"]
 budget = policy["classes"][policy["workerClass"]]
 
 def carving(crate, target):

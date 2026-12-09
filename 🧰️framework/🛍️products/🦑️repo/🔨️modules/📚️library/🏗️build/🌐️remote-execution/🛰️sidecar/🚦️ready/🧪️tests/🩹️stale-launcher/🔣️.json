@@ -1,0 +1,261 @@
+{
+ "patterns": [
+  "Source binding required",
+  "registry handoff refused",
+  "Übergabe der Repo-Laufzeitregistratur verweigert",
+  "this is the launcher only",
+  "[stale-binary-contract]"
+ ],
+ "resend": {
+  "baseMilliseconds": 120000,
+  "maximumMilliseconds": 3600000,
+  "factor": 2,
+  "delays": [
+   {
+    "count": 1,
+    "delay": 120000
+   },
+   {
+    "count": 2,
+    "delay": 240000
+   },
+   {
+    "count": 3,
+    "delay": 480000
+   },
+   {
+    "count": 5,
+    "delay": 1920000
+   },
+   {
+    "count": 6,
+    "delay": 3600000
+   },
+   {
+    "count": 20,
+    "delay": 3600000
+   }
+  ]
+ },
+ "stale": [
+  {
+   "stage": "workspace",
+   "lines": [
+    "Unexpected error: exact managed workspace Source binding required"
+   ],
+   "stale": true
+  },
+  {
+   "stage": "gate",
+   "lines": [
+    "Repository runtime registry handoff refused: root differs"
+   ],
+   "stale": true
+  },
+  {
+   "stage": "workspace",
+   "lines": [
+    "Übergabe der Repo-Laufzeitregistratur verweigert"
+   ],
+   "stale": true
+  },
+  {
+   "stage": "workspace",
+   "lines": [
+    "needs the full native command, this is the launcher only"
+   ],
+   "stale": true
+  },
+  {
+   "stage": "native",
+   "lines": [
+    "Unexpected error: exact managed workspace Source binding required"
+   ],
+   "stale": false
+  },
+  {
+   "stage": "gate",
+   "lines": [
+    "Repository Cargo cannot start natively: The capacity policy no longer fits this repo binary [stale-binary-contract]"
+   ],
+   "stale": true
+  },
+  {
+   "stage": "workspace",
+   "lines": [
+    "Repository Cargo ingress unavailable: the installed repo is older than the checkout's Cargo contract [stale-binary-contract]"
+   ],
+   "stale": true
+  },
+  {
+   "stage": "native",
+   "lines": [
+    "x [stale-binary-contract]"
+   ],
+   "stale": false
+  },
+  {
+   "stage": "gate",
+   "lines": [
+    "The capacity policy no longer fits this repo binary"
+   ],
+   "stale": false
+  }
+ ],
+ "sent": [
+  {
+   "ids": [
+    "repo"
+   ],
+   "sent": null,
+   "now": 1000,
+   "already": false
+  },
+  {
+   "ids": [
+    "repo"
+   ],
+   "sent": {
+    "atMs": 1000,
+    "count": 1
+   },
+   "now": 120999,
+   "already": true
+  },
+  {
+   "ids": [
+    "repo"
+   ],
+   "sent": {
+    "atMs": 1000,
+    "count": 1
+   },
+   "now": 121000,
+   "already": false
+  },
+  {
+   "ids": [
+    "repo"
+   ],
+   "sent": {
+    "atMs": 1000,
+    "count": 3
+   },
+   "now": 480999,
+   "already": true
+  },
+  {
+   "ids": [
+    "repo"
+   ],
+   "sent": {
+    "atMs": 1000,
+    "count": 3
+   },
+   "now": 481000,
+   "already": false
+  },
+  {
+   "ids": [
+    "rustup"
+   ],
+   "sent": null,
+   "now": 1000,
+   "already": false
+  },
+  {
+   "ids": [
+    "rustup"
+   ],
+   "sent": {
+    "atMs": 1000,
+    "count": 1
+   },
+   "now": 1000000000000,
+   "already": true
+  },
+  {
+   "ids": [
+    "repo",
+    "rustup"
+   ],
+   "sent": {
+    "atMs": 1000,
+    "count": 1
+   },
+   "now": 121000,
+   "already": false
+  }
+ ],
+ "pending": [
+  {
+   "refusal": {
+    "atMs": 100,
+    "message": "exact managed workspace Source binding required"
+   },
+   "nativeDoneMs": 50,
+   "failureAtMs": null,
+   "pending": true
+  },
+  {
+   "refusal": {
+    "atMs": 100,
+    "message": "exact managed workspace Source binding required"
+   },
+   "nativeDoneMs": null,
+   "failureAtMs": null,
+   "pending": true
+  },
+  {
+   "refusal": {
+    "atMs": 100,
+    "message": "exact managed workspace Source binding required"
+   },
+   "nativeDoneMs": 100,
+   "failureAtMs": null,
+   "pending": false
+  },
+  {
+   "refusal": {
+    "atMs": 100,
+    "message": "exact managed workspace Source binding required"
+   },
+   "nativeDoneMs": 150,
+   "failureAtMs": null,
+   "pending": false
+  },
+  {
+   "refusal": {
+    "atMs": 100,
+    "message": "exact managed workspace Source binding required"
+   },
+   "nativeDoneMs": 50,
+   "failureAtMs": 100,
+   "pending": false
+  },
+  {
+   "refusal": {
+    "atMs": 100,
+    "message": "exact managed workspace Source binding required"
+   },
+   "nativeDoneMs": 50,
+   "failureAtMs": 99,
+   "pending": true
+  },
+  {
+   "refusal": {
+    "atMs": 100,
+    "message": "the sealed snapshot is blocked"
+   },
+   "nativeDoneMs": 50,
+   "failureAtMs": null,
+   "pending": false
+  },
+  {
+   "refusal": null,
+   "nativeDoneMs": 50,
+   "failureAtMs": null,
+   "pending": false
+  }
+ ]
+}

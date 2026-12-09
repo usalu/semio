@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.build/PostLinkV1",
+  "title": "Post-link tools admitted like compile units",
+  "definitions": {
+    "PostLinkPolicyV1": {
+      "const": {
+        "description": "Post-link tools run under the same host capacity admission as a compile unit: the scheduler wrapper stands in front of each tool listed in `tools` and asks the broker for a grant as the unit `crate|target|bin`, with `target` as the target, the tool executable as the crate and the input wasm as the source. The size of such a unit is its input in `inputBytesPerLine` byte steps (the `lines` of the unit ledger), so recorded peaks are compared per input size exactly like those of a crate. Without a comparable recorded peak the cold forecast is `baseMegabytes + megabytesPerInputMegabyte * input megabytes`, never above the `postLinkMegabytes` budget of the worker class, so the budget of the class bounds every grant.",
+        "target": "post-link",
+        "inputBytesPerLine": 1024,
+        "tools": {
+          "wasm-bindgen": {"crate": "wasm_bindgen", "baseMegabytes": 512, "megabytesPerInputMegabyte": 24},
+          "wasm-opt": {"crate": "wasm_opt", "baseMegabytes": 768, "megabytesPerInputMegabyte": 32},
+          "wasm-tools": {"crate": "wasm_tools", "baseMegabytes": 384, "megabytesPerInputMegabyte": 12}
+        }
+      }
+    }
+  }
+}

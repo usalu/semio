@@ -1,5 +1,5 @@
 {
-  "schemaBytes": 10820,
+  "schemaBytes": 10309,
   "tableWidths": {
     "vdi3805_accessory": 6,
     "vdi3805_building_system": 5,
@@ -21,8 +21,6 @@
     "vdi3805_geometry": 22,
     "vdi3805_geometry_parameter": 6,
     "vdi3805_heat_generator": 12,
-    "vdi3805_index_entry": 6,
-    "vdi3805_index_tag": 4,
     "vdi3805_limits": 6,
     "vdi3805_product": 8,
     "vdi3805_product_extension": 4,
@@ -37,8 +35,8 @@
   "cases": [
     {
       "id": "full",
-      "rows": 62,
-      "valueBytes": 2965
+      "rows": 57,
+      "valueBytes": 2794
     },
     {
       "id": "emptyCollections",

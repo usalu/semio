@@ -78,6 +78,10 @@
       "accepted": false
     },
     {
+      "name": "package-json-workspace-is-not-an-anchor",
+      "accepted": false
+    },
+    {
       "name": "wrong-primary-filename",
       "accepted": false
     },
@@ -98,8 +102,8 @@
       "accepted": false
     },
     {
-      "name": "lockfile-nested-anchor",
-      "accepted": false
+      "name": "nested-crate-project-is-not-an-anchor",
+      "accepted": true
     },
     {
       "name": "symlink-ancestor",
@@ -116,24 +120,6 @@
     {
       "name": "file-parent-erasure",
       "accepted": false
-    },
-    {
-      "name": "delegated-workspace-anchor",
-      "accepted": true,
-      "workspaceRoot": "..",
-      "targetHasPair": true
-    },
-    {
-      "name": "invalid-workspace-delegation",
-      "accepted": false,
-      "workspaceRoot": "../sibling",
-      "targetHasPair": true
-    },
-    {
-      "name": "missing-workspace-delegation",
-      "accepted": false,
-      "workspaceRoot": "../..",
-      "targetHasPair": false
     }
   ]
 }

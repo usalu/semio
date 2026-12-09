@@ -2,6 +2,7 @@ import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
+import {admissionWaitedMillisecondsV1,creditedDeadlineRemainingV1} from "../../../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 import {CargoAttemptScopeV1,runPassesInJobSlotsV1,ParentComponentMemoryV1} from "../../🟦️.ts";
 const delay=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
@@ -50,4 +51,15 @@ test("a blocked sibling does not request parent grant growth",async()=>{
  const memory=new ParentComponentMemoryV1(1,0,{ceilingMegabytes:100,waitMilliseconds:1000,refresh:()=>undefined,declare:()=>{},acquire:async()=>{growth++;return {release:()=>{}};}});
  const run=runPassesInJobSlotsV1([{target:"wasm32-wasip2"}],{jobs:1,scope,check:()=>{},parentMemory:memory,local:{maximum:1,floorMegabytes:0,peak:()=>10,sample:async()=>({availableMegabytes:100,ownedMegabytes:0,pressure:"normal"}),pollMilliseconds:5},run:async()=>{}});
  await delay(30);expect(growth).toBe(0);held();await run;expect(growth).toBe(1);memory.releaseGrowth();
+});
+
+test("a pass queued for its held target scope longer than its budget counts the queueing as admission wait, so its deadline is intact when it is admitted, and it still runs",async()=>{
+ const scope=new CargoAttemptScopeV1(),release=scope.tryAcquire()!,budget=60;let ran=false;
+ const waitedAtStart=admissionWaitedMillisecondsV1(),started=performance.now();
+ const queued=runPassesInJobSlotsV1([{target:"wasm32-wasip2"}],{jobs:1,scope,check:()=>{},local:{maximum:1,floorMegabytes:0,peak:()=>1,sample:async()=>({availableMegabytes:100,ownedMegabytes:0,pressure:"normal"}),pollMilliseconds:5},run:async(_pass,_slot,done)=>{ran=true;done();}});
+ await delay(budget*3);expect(ran).toBe(false);expect(admissionWaitedMillisecondsV1()-waitedAtStart,"the open wait counts while it queues").toBeGreaterThanOrEqual(budget*2);
+ release();await queued;
+ const elapsed=performance.now()-started,waited=admissionWaitedMillisecondsV1()-waitedAtStart;
+ expect(ran).toBe(true);expect(elapsed).toBeGreaterThan(budget);
+ expect(creditedDeadlineRemainingV1(budget-elapsed,waited),"a fixed budget that started before the queue is whole again").toBeGreaterThan(budget-30);
 });

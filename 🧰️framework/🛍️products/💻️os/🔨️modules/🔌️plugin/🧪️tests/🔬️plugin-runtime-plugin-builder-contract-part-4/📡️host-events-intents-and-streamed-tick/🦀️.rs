@@ -17,16 +17,48 @@
         let mut app = contract_app(mounted_policy, &mut identity).await;
         take_test_host_events();
         let under = |view: ViewModel| ActionMeta { view_state: Some(semio_plugin_testing_laws::receive_view_fixture(view, semio_plugin_testing_laws::OriginalWorkFixture::stock())), ..meta() };
-        app.dispatch_typed(TestCommand::Increment, &under(host_event_view("main-1", Some("select"))), &mut identity,cx).await.expect("the first view");
-        app.dispatch_typed(TestCommand::Increment, &under(host_event_view("main-1", Some("select"))), &mut identity,cx).await.expect("the same utility");
+        artifact_app_laws::dispatch_fixture_action(&mut app.0, "increment", None, &under(host_event_view("main-1", Some("select"))), &mut identity, cx, mounted_policy.maintenance).await.expect("the first view");
+        artifact_app_laws::dispatch_fixture_action(&mut app.0, "increment", None, &under(host_event_view("main-1", Some("select"))), &mut identity, cx, mounted_policy.maintenance).await.expect("the same utility");
         assert_eq!(take_test_host_events(), Vec::new(), "neither the first view of a window nor an unchanged utility is a switch");
-        app.dispatch_typed(TestCommand::Increment, &under(host_event_view("main-1", Some("brush"))), &mut identity,cx).await.expect("the switch");
+        artifact_app_laws::dispatch_fixture_action(&mut app.0, "increment", None, &under(host_event_view("main-1", Some("brush"))), &mut identity, cx, mounted_policy.maintenance).await.expect("the switch");
         assert_eq!(take_test_host_events(), vec![HostEvent::UtilityChanged { window_id: "main-1".into(), from: Some("select".into()), to: Some("brush".into()) }]);
-        app.dispatch_typed(TestCommand::Increment, &under(host_event_view("main-2", None)), &mut identity,cx).await.expect("another window");
+        artifact_app_laws::dispatch_fixture_action(&mut app.0, "increment", None, &under(host_event_view("main-2", None)), &mut identity, cx, mounted_policy.maintenance).await.expect("another window");
         assert_eq!(take_test_host_events(), Vec::new(), "main-2 is seen first, and this view names no utility for main-1");
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
     
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
+    /// 🔧️ LAW: an app tool switch a dispatch's view shows is exactly one app-wide `ToolChanged`, delivered before the dispatch;
+    /// the first view and an unchanged tool deliver none (language-neutral fixture `🔧️tool-changed-host-event.json`).
+    #[semio_framework_async_macros::async_test]
+    async fn an_app_tool_switch_in_a_dispatch_view_delivers_exactly_one_host_event() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+        let fixture: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔧️tool-changed-host-event.json")).expect("language-neutral tool switch fixture");
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+
+        let mut app = contract_app(mounted_policy, &mut identity).await;
+        take_test_host_events();
+        let window = fixture["windowId"].as_str().expect("windowId");
+        let text = |value: &Value| value.as_str().map(str::to_string);
+        for step in fixture["steps"].as_array().expect("steps") {
+            let view = ViewModel { active_tool_id: text(&step["tool"]), ..host_event_view(window, Some("select")) };
+            let meta = ActionMeta { view_state: Some(semio_plugin_testing_laws::receive_view_fixture(view, semio_plugin_testing_laws::OriginalWorkFixture::stock())), ..meta() };
+            artifact_app_laws::dispatch_fixture_action(&mut app.0, "increment", None, &meta, &mut identity, cx, mounted_policy.maintenance).await.expect("the dispatch");
+            let expected: Vec<HostEvent> = step["expected"].as_array().expect("expected").iter().map(|event| HostEvent::ToolChanged { from: text(&event["from"]), to: text(&event["to"]) }).collect();
+            assert_eq!(take_test_host_events(), expected, "{}", step["why"]);
+        }
+
+        artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
+
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 

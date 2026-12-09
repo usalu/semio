@@ -27,6 +27,8 @@ import {publishCargoSourceDriftV1,watchCargoSourceDriftV1} from "../🏗️nativ
 import{withCargoCompilerInputsV1,type CargoCompilerInputsPortV1}from"../🏗️native-build/📥️inputs/🟦️.ts";
 import {withArtifactCompilerAdmissionV1} from "../🏗️native-build/🎟️admission/🏗️artifact/🟦️.ts";
 import {postLinkShimEnvironmentV1} from "../🏗️native-build/🎟️admission/🛠️post-link/🟦️.ts";
+import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
+import {cargoJobserverInheritedV1,openCargoJobPoolV1,type CargoJobPoolV1} from "../🏗️native-build/🌱️growth/🟦️.ts";
 
 export type WasmPackWebPkg = {
   name: string;
@@ -202,10 +204,10 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
     proof=await withCargoCompilerInputsV1({manifest:join(componentDir,"Cargo.toml"),cwd:componentDir,arguments:selection.cargo,environment:buildEnv,control},opts.withCargoInputs,async actual=>{
     leased=await acquireCargoBuildLeaseV1({directory:policy.leaseDirectory,buildDirectory:policy.buildDirectory,targetDirectory:cargoOutput,args:selection.cargo,signal:actual.control.signal,control:actual.control});
     const produced=await actual.withWriter(async control=>{
-    let capacity: Awaited<ReturnType<typeof acquireCompilerCapacityLeaseV1>> | undefined,retained:RetainedCargoSourcesV1|undefined,bodyFailed=false;
+    let capacity: Awaited<ReturnType<typeof acquireCompilerCapacityLeaseV1>> | undefined,retained:RetainedCargoSourcesV1|undefined,pool:CargoJobPoolV1|undefined,bodyFailed=false;
     try{
     const signal=control.signal;capacity=await acquireCompilerCapacityLeaseV1({request:{kind:"available",maximumParallelism:wasmCargoParallelismV1(Math.max(1,Math.min(availableParallelism(),4)),actual.environment)},directory:policy.leaseDirectory,control});checkResourceLeaseControl(control);
-    const environment:Record<string,string|undefined>={...actual.environment,SEMIO_COMPILER_CAPACITY_HELD:"true",SEMIO_COMPILER_PARALLELISM:String(capacity.parallelism)};if(!environment.MAKEFLAGS&&!environment.CARGO_MAKEFLAGS)environment.CARGO_BUILD_JOBS=String(wasmCargoParallelismV1(cargoJobsV1(capacity.parallelism,environment),environment));
+    const unpooled:Record<string,string|undefined>={...actual.environment,SEMIO_COMPILER_CAPACITY_HELD:"true",SEMIO_COMPILER_PARALLELISM:String(capacity.parallelism)};if(!cargoJobserverInheritedV1(unpooled))pool=await openCargoJobPoolV1({environment:unpooled,granted:cargoJobsV1(capacity.parallelism,unpooled),...report?{report}:{}});const environment:Record<string,string|undefined>=pool?{...pool.environment}:unpooled;
     const sources=await port.admit(actual.arguments,{cwd:componentDir,environment,policy,storage:opts.storage,control});
     retained=await RetainedCargoSourcesV1.admit(sources,{workspace:policy.workspaceRoot,directory:`${cargoOutput}-sources`,storage:opts.storage,control,maxSourceBytes:policy.sourceBoundary.maxSourceBytes});
     const post=opts.postLink,held=retained,withPostLinkAdmission=<T>(body:(environment:Readonly<Record<string,string|undefined>>,control:CompilerAdmissionControl)=>Promise<T>):Promise<T>=>withArtifactCompilerAdmissionV1({scheduler:post!.scheduler,environment,parallelism:capacity!.parallelism,profile:policy.mode,target:"wasm32-unknown-unknown",leaseDirectory:policy.leaseDirectory,control,historyRoot:post!.historyRoot},(admitted,admittedControl)=>body({...admitted,...postLinkShimEnvironmentV1(post!.shimDirectory,post!.scheduler,post!.tools,admitted)},admittedControl)),invoke=async(command:string,args:readonly string[],monitor?:AdmittedCargoSourceRosterV1)=>{
@@ -259,7 +261,7 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
       throw new Error(`[${logPrefix}] expected wasm output missing: ${wasmPath}`);
     }
     }catch(error){bodyFailed=true;throw error;}finally{
-      let failed=false,failure:unknown;for(const cleanup of[async()=>{const held=retained;retained=undefined;await held?.close();},async()=>{const held=capacity;capacity=undefined;held?.release();}])try{await cleanup();}catch(error){if(!failed){failed=true;failure=error;}}if(!bodyFailed&&failed)throw failure;
+      let failed=false,failure:unknown;for(const cleanup of[async()=>{const held=retained;retained=undefined;await held?.close();},async()=>{const held=pool;pool=undefined;await held?.close();},async()=>{const held=capacity;capacity=undefined;held?.release();}])try{await cleanup();}catch(error){if(!failed){failed=true;failure=error;}}if(!bodyFailed&&failed)throw failure;
     }
     });
     if("laneFull" in produced){laneFull=produced.laneFull;return undefined;}
@@ -349,7 +351,7 @@ async function consumeProducedWasmPackageV1(files:ReadonlyMap<string,string>,own
   for(const[name,fact]of facts){
    requireNativeStoragePathV1(options.storage.backing.root,fact.path);
    const actual=await observeMember(name,fact.path,fact.identity,fact.byteLength);
-   if(actual.sha256!==fact.sha256||actual.byteLength!==fact.byteLength)throw Error(`Actual WASM package bytes changed: ${JSON.stringify(name)}`);
+   if(actual.sha256!==fact.sha256||actual.byteLength!==fact.byteLength)throw refuseProcessV1("failed","artifacts.actual-wasm-package-bytes-changed",{detail:JSON.stringify(name)});
   }
  };
  const token=Object.freeze({})as ProducedWasmPackageV1,scope:PackageScope={live:true,accepting:true,view:Object.freeze({files:new Map(files),owner:Object.freeze({...owner}),sources,control:options.control,recheck}),pending:new Set(),failures:[]};producedPackages.set(token,scope);let failed=false,failure:unknown;

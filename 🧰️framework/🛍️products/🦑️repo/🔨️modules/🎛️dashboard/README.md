@@ -413,10 +413,10 @@ Rust codec and the existing Ajv library validate the same vectors. The quick sui
 Bun PTYs, Nx server/build/test targets, output replay, cancellation, restart, process-tree
 termination, singleton enforcement and reattachment: `repo run @semio-tech/repo-dashboard-rs:test -- quick`.
 
-`🧊️execution` pins the native launch vectors of `./🧪️tests/🧫️fixtures/🧊️execution`, the build-runner scheduling of
+The case `🧊️dashboard-execution` of the caching owner (`../📚️library/⚡️caching/🧪️tests/🧊️dashboard-execution`) pins the native launch vectors of its `🧫️fixtures`, the build-runner scheduling of
 `run` and `install`, the immutable installation that keeps a running executable's bytes while
 a new build is published, and the source digest that decides whether an installation is stale (the fixture names the
-files that must and must not change it): choose `@semio-tech/repo-dashboard-rs:test-execution` in New Task.
+files that must and must not change it): run it with `repo run @semio-tech/repo-test-domain:test-parity -- quick --case dashboard-execution`.
 
 An installation also records what its executable was compiled from: the `compile` intent declares `sourcesRecord`, so Cargo's own
 dep-info of the binary (every file of the dependency closure, including `include_str!` files outside the crate roots) and the build

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "tickSeconds": 30,
+  "own": {"quietMilliseconds": 90000, "maximumDeferralMilliseconds": 600000},
+  "foreign": {"quietMilliseconds": 1800000, "maximumDeferralMilliseconds": 7200000},
+  "cases": [
+    {"id": "one-library-edit-waits-the-quiet-period", "edits": [{"at": 0, "kind": "library"}], "until": 4000},
+    {"id": "a-burst-of-library-edits-restarts-once-after-the-quiet-period", "edits": [{"at": 0, "kind": "library"}, {"at": 120, "kind": "library"}, {"at": 600, "kind": "library"}, {"at": 900, "kind": "library"}], "until": 5000},
+    {"id": "library-edits-without-a-pause-restart-at-the-maximum", "edits": [{"at": 0, "kind": "library"}, {"at": 600, "kind": "library"}, {"at": 1200, "kind": "library"}, {"at": 1800, "kind": "library"}, {"at": 2400, "kind": "library"}, {"at": 3000, "kind": "library"}, {"at": 3600, "kind": "library"}, {"at": 4200, "kind": "library"}, {"at": 4800, "kind": "library"}, {"at": 5400, "kind": "library"}, {"at": 6000, "kind": "library"}, {"at": 6600, "kind": "library"}, {"at": 7200, "kind": "library"}, {"at": 7800, "kind": "library"}], "until": 9000},
+    {"id": "an-own-edit-after-a-library-edit-restarts-by-the-own-rule", "edits": [{"at": 0, "kind": "library"}, {"at": 100, "kind": "own"}], "until": 4000},
+    {"id": "an-own-edit-restarts-by-the-own-rule", "edits": [{"at": 30, "kind": "own"}], "until": 4000},
+    {"id": "nothing-edited-nothing-restarts", "edits": [], "until": 4000}
+  ]
+}

@@ -4,6 +4,7 @@ import {fleetFetchContextV1} from "../../../../⚡️caching/🚀️bootstrap/�
 import {fleetSetupOutputV1,type SetupOutcomeV1} from "../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts";
 import {captureSchedulerReceiptV1,schedulerIdentityV1,schedulerInputDigestsV1,schedulerDigestInputsV1,schedulerSourceDigestV1,schedulerReceiptSourceDigestV1,schedulerExecutableMatchesV1,schedulerReceiptFileV1,writeSchedulerReceiptV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseLibraryProcessV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored task name and executables of the shared scheduler record.
  * @see ./🧬️schema/🔣️.json */
@@ -18,7 +19,7 @@ export async function shareSchedulerBuildV1(request:Readonly<{workspace:string;t
  const sourceInputs=schedulerInputDigestsV1(request.manifest),sourceDigest=schedulerDigestInputsV1(sourceInputs),verifyExecutable=request.verifyExecutable??schedulerExecutableMatchesV1;
  const inputs:Record<string,string>={identity,profile,sourceProof:"source-bound-v1",...Object.fromEntries(sourceInputs.map((digest,index)=>["source"+index,digest]))};
  let built:ReadonlyMap<string,string>|undefined;
- const outcome:SetupOutcomeV1=await fleetSetupOutputV1(request.context??fleetFetchContextV1(request.environment,request.workspace),{task:policy.task,inputs,kind:"host",base:request.targetDirectory,roots},async()=>{built=await request.build();if(schedulerSourceDigestV1(request.manifest)!==sourceDigest||![...built.values()].every(path=>verifyExecutable(path,sourceDigest)))throw Error("Shared scheduler source proof changed or executable is stale");},{
+ const outcome:SetupOutcomeV1=await fleetSetupOutputV1(request.context??fleetFetchContextV1(request.environment,request.workspace),{task:policy.task,inputs,kind:"host",base:request.targetDirectory,roots},async()=>{built=await request.build();if(schedulerSourceDigestV1(request.manifest)!==sourceDigest||![...built.values()].every(path=>verifyExecutable(path,sourceDigest)))throw refuseLibraryProcessV1("failed","cargo.shared-scheduler-source-proof-changed-or-executable");},{
   environment:request.environment,...request.say===undefined?{}:{say:request.say},
   verify:async()=>{
    for(const path of paths.values())if(!existsSync(path))return false;
@@ -31,6 +32,6 @@ export async function shareSchedulerBuildV1(request:Readonly<{workspace:string;t
   },
  });
  const result=built??(outcome.source==="restored"?paths:await request.build());
- if(schedulerSourceDigestV1(request.manifest)!==sourceDigest||![...result.values()].every(path=>verifyExecutable(path,sourceDigest)))throw Error("Shared scheduler source proof changed or executable is stale");
+ if(schedulerSourceDigestV1(request.manifest)!==sourceDigest||![...result.values()].every(path=>verifyExecutable(path,sourceDigest)))throw refuseLibraryProcessV1("failed","cargo.shared-scheduler-source-proof-changed-or-executable");
  return result;
 }

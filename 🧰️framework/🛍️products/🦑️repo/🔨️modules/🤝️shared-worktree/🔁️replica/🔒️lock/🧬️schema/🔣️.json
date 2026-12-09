@@ -1,0 +1,16 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "description": "The single-daemon lock `.cache/f/daemon.lock` of a replica worktree and the fixtures that both the TypeScript and the Rust implementation run. The lock is a JSON record of the holder; the holder keeps its modification time fresh every `heartbeatMilliseconds`. / Die Einzel-Daemon-Sperre eines Replica-Arbeitsbaums und die Fixtures, die TypeScript und Rust gleichermassen ausfuehren.",
+ "definitions": {
+  "Policy": {"const": {"version": 1, "heartbeatMilliseconds": 5000, "staleHeartbeatMilliseconds": 60000, "stealStaleMilliseconds": 10000, "bootToleranceMilliseconds": 120000, "bootAgeMilliseconds": 30000, "unreadableStaleMilliseconds": 5000, "beatStaleMilliseconds": 20000, "attempts": 20, "retryMilliseconds": 50, "handoverMilliseconds": 30000}},
+  "Lock": {"type": "object", "required": ["version", "pid", "startMs", "originId", "bootMs", "hb"], "additionalProperties": false, "properties": {"version": {"const": 1}, "pid": {"type": "integer", "minimum": 1}, "startMs": {"type": "integer", "minimum": 0}, "originId": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"}, "bootMs": {"type": "integer", "minimum": 0}, "hb": {"type": "boolean"}}},
+  "Pid": {"anyOf": [{"type": "integer", "minimum": 0}, {"enum": ["$self", "$other", "$dead"]}]},
+  "Held": {"type": "object", "required": ["pid", "stale"], "additionalProperties": false, "properties": {"pid": {"$ref": "#/definitions/Pid"}, "stale": {"type": "boolean"}}},
+  "ReadCase": {
+   "description": "One lock file as found: `file` null (absent), a raw string, or an object whose pid is a token (`$self`, `$other`: a live foreign process, `$dead`: a pid that no process holds) and whose bootMs is `$boot` plus `bootOffsetMs`; `ageMs` is the age of its modification time; `beat` says whether a live beat of the holder exists. `held` is the expected answer, null for none.",
+   "type": "object", "required": ["name", "file", "ageMs", "beat", "held"], "additionalProperties": false,
+   "properties": {"name": {"type": "string"}, "file": {}, "ageMs": {"type": "integer", "minimum": 0}, "beat": {"type": "boolean"}, "bootOffsetMs": {"type": "integer"}, "held": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Held"}]}}
+  },
+  "Fixture": {"type": "object", "required": ["reads"], "additionalProperties": false, "properties": {"reads": {"type": "array", "items": {"$ref": "#/definitions/ReadCase"}}}}
+ }
+}

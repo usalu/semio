@@ -1,6 +1,6 @@
 use crate::list::persistent::tests::wallet;
 use semio_framework_test_fixtures::fixture_text;
-#[path="../../../../♻️retirement/🧪️tests/⏱️work/🦀️.rs"]mod close_work_policy;
+#[path="../../../../♻️retirement/🧪️tests/🔬️unit/⏱️work/🦀️.rs"]mod close_work_policy;
 use super::*;
 use crate::retained_clone::RetainedCloneCursor;
 use crate::{retained_clone::{RetainedCloneSource, retained_clone_close_demands}, retirement::controlled::ControlledRetirement, shared_issuance::{SharedIssuer,SealedShared}};

@@ -1,0 +1,31 @@
+# CAD component storage recovery
+
+Managed playground run `20261209T125457850Z-84518-omsyw0` published the exact previously refused descriptor bundle and admitted all 1,049 component source units. The first native pass, `prototype-00-lean`, stopped before compiling any unit. Its measured write-mount capacity was 20,852 MiB free in the Rust image. The admission required 22,832 MiB, including a 20,784 MiB forecast and the 2,048 MiB reserve. The mount-local shortfall was 1,980 MiB. A separate memory advisory said the controller grant left 512 MB for a pass budgeted at 3,584 MB, which also needs attention before retry.
+
+The measured Rust filesystem is its own device. At 13:12 UTC a host-volume read reported 36,933 MiB free while the Rust image remained at 20,853 MiB free. A scoped five-GiB Cargo-unit collection preview reported zero confirmed reclaimable bytes, preserved the active lane and did not identify a safe candidate with sufficient physical space. No live build cache or published artifact was deleted.
+
+The registered in-place `repo-cache-reset:cache-grow-rust` target started in `20261209T131358639Z-11642-0j5v94` with a 26 GiB minimum free request. The target uses the existing permission and exclusive image lease and reports a refusal if a build still holds the image or the host reserve would be violated. Independent work continues through its own resource grants.
+
+The first growth attempt was waiting on the only local graph-slice worker. Inspection showed that the fixed reserve of 72 GiB would have refused growth on this machine even after admission. I stopped only that owned invocation before the image owner ran. It exited 130 and did not perform a resize. The corrective change uses the repository’s existing Rust-image host reserve, the larger of 24 GiB and 5% of the actual backing volume. This machine retains 24 GiB and larger volumes retain their share. The registered target still obtains the physical exclusive lease before an in-place grow.
+
+## 13:33 UTC checkpoint
+
+The new graph-independent owner route passed focused routing, ordinary-capacity classification and custody checks. It independently reached the actual image owner on the local host. The 24 GiB free target was above this image's configured 32 GiB maximum after accounting for existing usage. The exact pass minimum was planned against current observations and should fit the cap by about 91 MiB, but its first owner run returned a generic decline. A new stage-specific diagnostic keeps the refusal and the underlying bounded error visible. The most recent exact attempt returned `held`; a real framework type-generation process held the Rust image shared. No force detach or cache eviction was used. [Growth policy regression](rust-image-growth-host-reserve.md) · [Graph-independent recovery](rust-grow-graph-independent.md) · [Growth diagnostics](rust-image-growth-diagnostic.md)
+
+## 14:02 UTC checkpoint
+
+The ordinary first pass still needs about 22.30 GiB free. A real grow diagnostic reported 3,886,800,896 bytes of additional capacity and proved that the 32 GiB parent-image platform ceiling blocked the resize. The documented macOS limit preserves future reclaim and was left in force.
+
+The supported fresh-lane playground `20261209T133858515Z-38374-33m4x2` got past source capture, reused the genuine descriptor and verified its full component source plan. The new lane refused the macOS shard cap. On this host the 12% volume cap rounds down to 27 GiB, while lane history used the unaligned number and rounded a saturated birth request up to 28 GiB. Normalizing the measured need to the actual shard capacity fixed that false refusal and passed an independent SQLite regression. The pass fell back to the main image and uncovered a second production error before it touched the image. The bounded macOS image adapter passed its synthetic signal directly into an owned capture, which correctly requires the issued Original signal. The image command now carries cancellation through its own child of the same Original. Growth and queued reclaim also drain the admitted native command before cleanup or lease release. The focused real-child/SQLite law passed in `20261209T140159650Z-84856-9qoclu`. [Lane forecast alignment](lane-aligned-cap.md)
+
+The Rust image ledger showed 13.86 GiB of host blocks potentially reclaimable, but actual Rust compiler leases protected it. I started only the registered queued Rust-image reclaim owner in `20261209T140207734Z-85227-qsebsr`, which verifies the current image and cannot detach before exclusive admission. [Safe cache allocation audit](host-allocation-compact-preflight.md)
+
+Changed the image maintenance module and added the neutral `growth-command.json` and `growth-command.test.ts` law under the repository budget volume tests.
+
+## 14:12 UTC checkpoint
+
+The queued reclaim obtained exclusive admission but executed an older sealed implementation. It stopped before detaching at the original-signal check. The documented `SEMIO_REPO_SEAL=live` author route was tried and the installed CLI refused it, explicitly allowing only `sealed` or `promote`. I queued the supported cap-admitted implementation promotion in `20261209T140856604Z-46579-fjgq01`. The current playground retry has a fresh source cut `32e77b85f899` and is in descriptor-emitter preparation. That invocation and managed Typecheck currently hold shared Rust-image leases. There is still no observed resize, compact or forced detach.
+
+## Current component teardown preflight
+
+During active run `wqmWheH`, its retained `l` directory contained only `prototype-17-lean` Cargo log and unit graph; the timeline showed continuing compiler activity and no final run report. The normal component stage finalizer in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts` removes the transient stage work directory after completion or failure. That is not a promise to retire the whole component run, its staged linked files, shared Cargo units or published products, and it does not establish a physical-byte recovery forecast. Each next pass still checks its own actual storage requirement; no safe forecast for remaining extensions was established from this sample. No collection or image operation was performed.

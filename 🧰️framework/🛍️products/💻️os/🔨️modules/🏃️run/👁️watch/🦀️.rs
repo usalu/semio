@@ -250,7 +250,7 @@ pub(super) fn confirm_studio_watch_scope(first: BTreeMap<String, Option<Vec<u8>>
 /// 🧬️ Uses the canonical Pack/SPR compatibility check before a watched workflow is admitted.
 pub async fn parse_studio_watch_workflow(pair: &StudioWatchPair) -> Result<semio_framework_artifact_workflow_workflow::WorkflowSnapshot, StudioWatchSnapshotError> {
     let parsed: semio_os_kernel::os_store::text_format::ParsedDocumentText<semio_framework_artifact_workflow_workflow::WorkflowSnapshot, semio_framework_artifact_workflow_workflow::WorkflowMutation> = semio_os_kernel::os_store::text_format::parse_document_pack(&pair.pack, pair.spr.as_deref().unwrap_or_default(), &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| StudioWatchSnapshotError::Retry(error.to_string()))?;
-    Ok(parsed.snapshot)
+    Ok(parsed.into_snapshot())
 }
 
 /// 🧳️ The exact authored bytes and workflow selected for one watched run.

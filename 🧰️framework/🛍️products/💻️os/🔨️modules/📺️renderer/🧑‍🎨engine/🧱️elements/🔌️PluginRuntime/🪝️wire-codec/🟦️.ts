@@ -58,6 +58,8 @@ export type WireTurnResult = {
   /** ✂️ Events of a host batch this answer did not cross (cut at a patch-carrying answer); `0` once a later answer crossed them. */
   readonly deferredEvents?: number;
   readonly commandIngress?: WireVariant;
+  /** 🔢️ WIT `turn-result.fuel-used`: the guest work units THIS turn spent; their running sum is the monotone work counter a drain reports as progress. */
+  readonly fuelUsed?: number;
 };
 
 /** 📥️ Defensive parse of `ShardClient.turn()`'s opaque `unknown` return (typed opaque at that
@@ -75,7 +77,7 @@ export function coerceTurnResult(raw: unknown): WireTurnResult {
   if (lifecycleReceipt !== undefined && lifecycleReceipt !== null && !(lifecycleReceipt instanceof Uint8Array)) throw new Error("actor-lifecycle.receipt-bytes");
   const uiPatchReceipt = record.uiPatchReceipt;
   if (uiPatchReceipt !== undefined && uiPatchReceipt !== null && !(uiPatchReceipt instanceof Uint8Array)) throw new Error("actor-ui-patch.receipt-bytes");
-  return { original: raw !== null && typeof raw === "object" ? raw : undefined, lifecycleReceipt: lifecycleReceipt ?? undefined, uiPatchReceipt: uiPatchReceipt ?? undefined, uiPatches, effects, presence, nextWake, status, commandIngress, ...(typeof record.deferredEvents === "number" ? { deferredEvents: record.deferredEvents } : {}) };
+  return { original: raw !== null && typeof raw === "object" ? raw : undefined, lifecycleReceipt: lifecycleReceipt ?? undefined, uiPatchReceipt: uiPatchReceipt ?? undefined, uiPatches, effects, presence, nextWake, status, commandIngress, ...(typeof record.deferredEvents === "number" ? { deferredEvents: record.deferredEvents } : {}), ...(typeof record.fuelUsed === "bigint" || typeof record.fuelUsed === "number" ? { fuelUsed: Number(record.fuelUsed) } : {}) };
 }
 
 /** 🧯️ Decodes the scalar WIT command-ingress fault envelope while retaining readable kernel

@@ -1,0 +1,1041 @@
+{
+ "$schema": "../../🧬️schema/🔣️.json#/definitions/Vector",
+ "vectors": [
+  {
+   "name": "a superseded hash goes and the newest of its crate and kind stays",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799964000000,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/2222",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/2222",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/1111",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the age guard keeps a fresh hash, exactly the guard old is no longer fresh",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799994600000,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/2222",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799998200000,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/3333",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799992800000,
+      "fingerprint": "0000000000000003",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/4444",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799992799999,
+      "fingerprint": "0000000000000004",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/1111",
+      "why": "recent"
+     },
+     {
+      "path": "p/a/2222",
+      "why": "recent"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/4444",
+      "reason": "superseded"
+     },
+     {
+      "path": "p/a/3333",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a leased hash stays however old and a leased orphan stays too",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799964000000,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": true
+     },
+     {
+      "path": "p/a/2222",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/3333",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799928000000,
+      "fingerprint": "0000000000000003",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/9999",
+      "crate": "a",
+      "kind": "",
+      "valid": false,
+      "usedMs": 1799892000000,
+      "fingerprint": null,
+      "deps": [],
+      "leased": true
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/1111",
+      "why": "leased"
+     },
+     {
+      "path": "p/a/2222",
+      "why": "newest"
+     },
+     {
+      "path": "p/a/9999",
+      "why": "leased"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/3333",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the latest build plan keeps what it wrote even when a newer hash exists",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": 1799978400000,
+    "units": [
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/2222",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799989200000,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/3333",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799971200000,
+      "fingerprint": "0000000000000003",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/b/aaaa",
+      "crate": "b",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799974800000,
+      "fingerprint": "0000000000000004",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/1111",
+      "why": "latest-plan"
+     },
+     {
+      "path": "p/a/2222",
+      "why": "latest-plan"
+     },
+     {
+      "path": "p/b/aaaa",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/3333",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the build start is inclusive, a millisecond before it is not the latest plan",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": 1799978400000,
+    "units": [
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799978400000,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/2222",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799978399999,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/3333",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "0000000000000003",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/1111",
+      "why": "latest-plan"
+     },
+     {
+      "path": "p/a/3333",
+      "why": "latest-plan"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/2222",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "orphans: a directory without a fingerprint goes unless it is fresh",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799964000000,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/7777",
+      "crate": "a",
+      "kind": "",
+      "valid": false,
+      "usedMs": 1799964000000,
+      "fingerprint": null,
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/8888",
+      "crate": "a",
+      "kind": "",
+      "valid": false,
+      "usedMs": 1799998200000,
+      "fingerprint": null,
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/1111",
+      "why": "newest"
+     },
+     {
+      "path": "p/a/8888",
+      "why": "recent"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/7777",
+      "reason": "orphan"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a kept unit keeps the older variant of the unit it was built from",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/app/aaaa",
+      "crate": "app",
+      "kind": "dep-lib-app",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "000000000000000a",
+      "deps": [
+       "0000000000000015"
+      ],
+      "leased": false
+     },
+     {
+      "path": "p/lib/b1b1",
+      "crate": "lib",
+      "kind": "dep-lib-lib",
+      "valid": true,
+      "usedMs": 1799928000000,
+      "fingerprint": "0000000000000015",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/lib/b2b2",
+      "crate": "lib",
+      "kind": "dep-lib-lib",
+      "valid": true,
+      "usedMs": 1799978400000,
+      "fingerprint": "0000000000000016",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/lib/b3b3",
+      "crate": "lib",
+      "kind": "dep-lib-lib",
+      "valid": true,
+      "usedMs": 1799892000000,
+      "fingerprint": "0000000000000017",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/app/aaaa",
+      "why": "newest"
+     },
+     {
+      "path": "p/lib/b1b1",
+      "why": "dependency"
+     },
+     {
+      "path": "p/lib/b2b2",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/lib/b3b3",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "dependencies are kept transitively",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/app/aaaa",
+      "crate": "app",
+      "kind": "dep-lib-app",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "000000000000000a",
+      "deps": [
+       "0000000000000014"
+      ],
+      "leased": false
+     },
+     {
+      "path": "p/mid/m1m1",
+      "crate": "mid",
+      "kind": "dep-lib-mid",
+      "valid": true,
+      "usedMs": 1799928000000,
+      "fingerprint": "0000000000000014",
+      "deps": [
+       "000000000000001e"
+      ],
+      "leased": false
+     },
+     {
+      "path": "p/leaf/l1l1",
+      "crate": "leaf",
+      "kind": "dep-lib-leaf",
+      "valid": true,
+      "usedMs": 1799784000000,
+      "fingerprint": "000000000000001e",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/mid/m2m2",
+      "crate": "mid",
+      "kind": "dep-lib-mid",
+      "valid": true,
+      "usedMs": 1799967600000,
+      "fingerprint": "0000000000000015",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/leaf/l2l2",
+      "crate": "leaf",
+      "kind": "dep-lib-leaf",
+      "valid": true,
+      "usedMs": 1799820000000,
+      "fingerprint": "000000000000001f",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/leaf/l3l3",
+      "crate": "leaf",
+      "kind": "dep-lib-leaf",
+      "valid": true,
+      "usedMs": 1799748000000,
+      "fingerprint": "0000000000000020",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/app/aaaa",
+      "why": "newest"
+     },
+     {
+      "path": "p/leaf/l1l1",
+      "why": "dependency"
+     },
+     {
+      "path": "p/leaf/l2l2",
+      "why": "newest"
+     },
+     {
+      "path": "p/mid/m1m1",
+      "why": "dependency"
+     },
+     {
+      "path": "p/mid/m2m2",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/leaf/l3l3",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a dependency nobody has stays unknown and changes nothing",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799964000000,
+      "fingerprint": "0000000000000001",
+      "deps": [
+       "0000000000000063"
+      ],
+      "leased": false
+     },
+     {
+      "path": "p/a/2222",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/2222",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/1111",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "kinds of one crate are separate units: each keeps its own newest",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/c/1111",
+      "crate": "c",
+      "kind": "dep-lib-c",
+      "valid": true,
+      "usedMs": 1799964000000,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/c/2222",
+      "crate": "c",
+      "kind": "dep-lib-c",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/c/3333",
+      "crate": "c",
+      "kind": "dep-build-script-build-script-build",
+      "valid": true,
+      "usedMs": 1799956800000,
+      "fingerprint": "0000000000000003",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/c/4444",
+      "crate": "c",
+      "kind": "dep-build-script-build-script-build",
+      "valid": true,
+      "usedMs": 1799971200000,
+      "fingerprint": "0000000000000004",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/c/5555",
+      "crate": "c",
+      "kind": "",
+      "valid": true,
+      "usedMs": 1799946000000,
+      "fingerprint": "0000000000000005",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/c/6666",
+      "crate": "c",
+      "kind": "",
+      "valid": true,
+      "usedMs": 1799960400000,
+      "fingerprint": "0000000000000006",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/c/2222",
+      "why": "newest"
+     },
+     {
+      "path": "p/c/4444",
+      "why": "newest"
+     },
+     {
+      "path": "p/c/6666",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/c/5555",
+      "reason": "superseded"
+     },
+     {
+      "path": "p/c/3333",
+      "reason": "superseded"
+     },
+     {
+      "path": "p/c/1111",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a leased unit keeps what it was built from",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/app/aaaa",
+      "crate": "app",
+      "kind": "dep-lib-app",
+      "valid": true,
+      "usedMs": 1799892000000,
+      "fingerprint": "000000000000000a",
+      "deps": [
+       "0000000000000014"
+      ],
+      "leased": true
+     },
+     {
+      "path": "p/lib/b1b1",
+      "crate": "lib",
+      "kind": "dep-lib-lib",
+      "valid": true,
+      "usedMs": 1799856000000,
+      "fingerprint": "0000000000000014",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/lib/b2b2",
+      "crate": "lib",
+      "kind": "dep-lib-lib",
+      "valid": true,
+      "usedMs": 1799978400000,
+      "fingerprint": "0000000000000015",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/app/aaaa",
+      "why": "leased"
+     },
+     {
+      "path": "p/lib/b1b1",
+      "why": "dependency"
+     },
+     {
+      "path": "p/lib/b2b2",
+      "why": "newest"
+     }
+    ],
+    "remove": []
+   }
+  },
+  {
+   "name": "equal last writes: the smaller path is the newest",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/a/2222",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799964000000,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799964000000,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/1111",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/2222",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "without units nothing is planned",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": []
+   },
+   "expect": {
+    "keep": [],
+    "remove": []
+   }
+  },
+  {
+   "name": "a zero age guard has no fresh hashes",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 0,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799999999999,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/2222",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1800000000000,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/2222",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/1111",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "two variants both used by different dependents both stay",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/app1/a1a1",
+      "crate": "app1",
+      "kind": "dep-lib-app1",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "000000000000000a",
+      "deps": [
+       "0000000000000015"
+      ],
+      "leased": false
+     },
+     {
+      "path": "p/app2/a2a2",
+      "crate": "app2",
+      "kind": "dep-lib-app2",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "000000000000000b",
+      "deps": [
+       "0000000000000016"
+      ],
+      "leased": false
+     },
+     {
+      "path": "p/lib/b1b1",
+      "crate": "lib",
+      "kind": "dep-lib-lib",
+      "valid": true,
+      "usedMs": 1799928000000,
+      "fingerprint": "0000000000000015",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/lib/b2b2",
+      "crate": "lib",
+      "kind": "dep-lib-lib",
+      "valid": true,
+      "usedMs": 1799892000000,
+      "fingerprint": "0000000000000016",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/lib/b3b3",
+      "crate": "lib",
+      "kind": "dep-lib-lib",
+      "valid": true,
+      "usedMs": 1799856000000,
+      "fingerprint": "0000000000000017",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/lib/b4b4",
+      "crate": "lib",
+      "kind": "dep-lib-lib",
+      "valid": true,
+      "usedMs": 1799985600000,
+      "fingerprint": "0000000000000018",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/app1/a1a1",
+      "why": "newest"
+     },
+     {
+      "path": "p/app2/a2a2",
+      "why": "newest"
+     },
+     {
+      "path": "p/lib/b1b1",
+      "why": "dependency"
+     },
+     {
+      "path": "p/lib/b2b2",
+      "why": "dependency"
+     },
+     {
+      "path": "p/lib/b4b4",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/lib/b3b3",
+      "reason": "superseded"
+     }
+    ]
+   }
+  },
+  {
+   "name": "removals come oldest first, then by path",
+   "input": {
+    "nowMs": 1800000000000,
+    "ageGuardMs": 7200000,
+    "buildStartMs": null,
+    "units": [
+     {
+      "path": "p/a/1111",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799982000000,
+      "fingerprint": "0000000000000001",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/cccc",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799892000000,
+      "fingerprint": "0000000000000003",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/bbbb",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799892000000,
+      "fingerprint": "0000000000000002",
+      "deps": [],
+      "leased": false
+     },
+     {
+      "path": "p/a/aaaa",
+      "crate": "a",
+      "kind": "dep-lib-a",
+      "valid": true,
+      "usedMs": 1799820000000,
+      "fingerprint": "0000000000000004",
+      "deps": [],
+      "leased": false
+     }
+    ]
+   },
+   "expect": {
+    "keep": [
+     {
+      "path": "p/a/1111",
+      "why": "newest"
+     }
+    ],
+    "remove": [
+     {
+      "path": "p/a/aaaa",
+      "reason": "superseded"
+     },
+     {
+      "path": "p/a/bbbb",
+      "reason": "superseded"
+     },
+     {
+      "path": "p/a/cccc",
+      "reason": "superseded"
+     }
+    ]
+   }
+  }
+ ]
+}

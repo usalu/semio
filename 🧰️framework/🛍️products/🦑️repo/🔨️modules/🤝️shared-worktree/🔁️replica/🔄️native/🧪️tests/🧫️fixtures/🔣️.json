@@ -1,0 +1,36 @@
+{
+  "targets": [
+    {
+      "os": "darwin",
+      "arch": "aarch64",
+      "name": "bin/repo-darwin-aarch64"
+    },
+    {
+      "os": "linux",
+      "arch": "x86_64",
+      "name": "bin/repo-linux-x86_64"
+    },
+    {
+      "os": "win32",
+      "arch": "x86_64",
+      "name": "bin/repo-win32-x86_64.exe"
+    }
+  ],
+  "digests": [
+    {
+      "text": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "valid": true
+    },
+    {
+      "text": "abc",
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "valid": true
+    },
+    {
+      "text": "native daemon\n",
+      "sha256": "11981dd8046dadf2b6e0c670bf4c3d8a55c6660d8de33da7521ffc306777509a",
+      "valid": true
+    }
+  ]
+}

@@ -96,6 +96,9 @@ fn exhaustive() -> ModelSnapshot {
     decode(&value.to_string())
 }
 
+static FULL_INFERRED: std::sync::LazyLock<ModelInference> = std::sync::LazyLock::new(|| ModelInference::infer(&full()).expect("infers"));
+static JOINS_INFERRED: std::sync::LazyLock<ModelInference> = std::sync::LazyLock::new(|| ModelInference::infer(&decode((*JOINS))).expect("infers"));
+
 fn house() -> ModelSnapshot {
     decode((*HOUSE))
 }
@@ -168,8 +171,7 @@ fn the_graph_is_deterministic_and_the_empty_model_infers_the_default() {
 
 #[test]
 fn every_projection_is_cache_transparent_warm_equals_cold_equals_uncached() {
-    for snapshot in [full(), decode((*JOINS))] {
-        let uncached = ModelInference::infer(&snapshot).expect("infers");
+    for (snapshot, uncached) in [(full(), &*FULL_INFERRED), (decode((*JOINS)), &*JOINS_INFERRED)] {
         let mut session = ModelInferenceSession::new();
         let cold = session.refresh(&snapshot).clone();
         assert!(session.report().computed > 0 && !session.report().gated);
@@ -189,8 +191,8 @@ fn every_projection_is_cache_transparent_warm_equals_cold_equals_uncached() {
         ] {
             assert!(equal, "{name}: cold, warm and uncached agree");
         }
-        assert_eq!(cold, uncached);
-        assert_eq!(warm, uncached);
+        assert_eq!(cold, *uncached);
+        assert_eq!(warm, *uncached);
     }
 }
 
@@ -202,8 +204,7 @@ fn the_thin_projections_equal_the_whole_inference() {
     use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework;
     use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::quantities;
     use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces;
-    for snapshot in [full(), decode((*JOINS))] {
-        let whole = ModelInference::infer(&snapshot).expect("infers");
+    for (snapshot, whole) in [(full(), &*FULL_INFERRED), (decode((*JOINS)), &*JOINS_INFERRED)] {
         assert_eq!(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::standalone::compute_storey_levels(&snapshot), whole.storey_levels);
         assert_eq!(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::standalone::compute_wall_layout(&snapshot), whole.wall_layout);
         assert_eq!(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::standalone::compute_curtain_layout(&snapshot), whole.curtain_layout);

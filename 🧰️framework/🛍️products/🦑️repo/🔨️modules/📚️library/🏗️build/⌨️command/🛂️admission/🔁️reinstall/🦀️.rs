@@ -1,0 +1,447 @@
+//! 🔁 Never makes a caller wait for an install: a `repo` whose contract or schema version the checkout outgrew refuses at once and names why, while one background flight (`repo run repo-mcp:install`, one per machine through the lock of the installation root) replaces it; the flight does not start while another one holds the lock, nor again on a source snapshot whose install already ran, only once the sources changed. A call that finds the installation already activated another generation hands off to it.
+//! @see ../🧬️schema/🔁️reinstall.json
+//! @see ../🧪️tests/🔁️reinstall/🔣️.json
+
+use crate::repo_cli::installation::{active_installation, installation_root};
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::LazyLock;
+
+const POLICY_TEXT: &str = include_str!("../🧬️schema/🔁️reinstall.json");
+static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(POLICY_TEXT).expect("reinstall policy"));
+
+const WAITING: &str = "Waiting for the repo install, {seconds} s elapsed (Ctrl-C cancels). / Warte auf die repo-Installation, {seconds} s vergangen (Strg-C bricht ab).";
+const MOVED: &str = "The installation already activates another repo generation; handing off to it. / Die Installation aktiviert bereits eine andere repo-Generation; Übergabe an sie.";
+const FAILED: &str = "The repo install failed ({status}); its last output follows. Fix it and retry, or set {variable}=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen ({status}); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder {variable}=off für die einfache Ablehnung.";
+const CANCELLED: &str = "The repo install was cancelled. / Die Installation von repo wurde abgebrochen.";
+const TIMED_OUT: &str = "Gave up waiting for the repo install after {seconds} s: waited for `repo run repo-mcp:install` to activate a generation other than {generation}, and none was activated. Retry later or run the install yourself. / Das Warten auf die repo-Installation wurde nach {seconds} s aufgegeben: gewartet wurde darauf, dass `repo run repo-mcp:install` eine andere Generation als {generation} aktiviert; keine wurde aktiviert. Später erneut versuchen oder die Installation selbst ausführen.";
+const NOT_STARTED: &str = "The repo install could not be started: {reason}. / Die Installation von repo konnte nicht gestartet werden: {reason}.";
+const NOT_REEXECUTED: &str = "The new repo could not be started: {reason}. / Das neue repo konnte nicht gestartet werden: {reason}.";
+const BACKGROUND_STARTED: &str = "The installed repo does not match the checkout's contract or schema version and cannot run this call. A reinstall now runs in the background (one per machine; log {log}); retry once it has finished. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und kann diesen Aufruf nicht ausführen. Eine Neuinstallation läuft jetzt im Hintergrund (eine pro Maschine; Protokoll {log}); nach ihrem Ende erneut versuchen.";
+const BACKGROUND_RUNNING: &str = "The installed repo does not match the checkout's contract or schema version and cannot run this call. A reinstall is already running in the background (log {log}); retry once it has finished. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und kann diesen Aufruf nicht ausführen. Eine Neuinstallation läuft bereits im Hintergrund (Protokoll {log}); nach ihrem Ende erneut versuchen.";
+const BACKGROUND_SETTLED: &str = "The installed repo does not match the checkout's contract or schema version and cannot run this call. The reinstall for this exact source snapshot already ran ({outcome}; log {log}) and does not start again until the sources change. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und kann diesen Aufruf nicht ausführen. Die Neuinstallation für genau diesen Quellstand lief bereits ({outcome}; Protokoll {log}) und startet erst nach einer Änderung der Quellen erneut.";
+const SETTLED_OK: &str = "succeeded / erfolgreich";
+const SETTLED_FAILED: &str = "failed / fehlgeschlagen";
+#[path = "✈️flight/🦀️.rs"]
+mod flight;
+
+const QUIET: &str = "Waiting for a quiet source tree before the install captures it ({path} changed within {seconds} s; a peer's edit may be half done). / Warte auf einen ruhigen Quellbaum, bevor die Installation ihn erfasst ({path} änderte sich innerhalb von {seconds} s; eine Änderung eines Kollegen ist womöglich unfertig).";
+const RECAPTURE: &str = "The install build failed in {file}, which changed after the capture; capturing the tree again and rebuilding ({attempt} of {maximum}). / Der Installationsbau scheiterte in {file}, das sich nach der Erfassung änderte; der Baum wird erneut erfasst und gebaut ({attempt} von {maximum}).";
+const CHANGED: &str = "The compile error is in {file}, which changed after the capture (still changing: {changing}); gave up after {attempts} recaptures. / Der Compilerfehler liegt in {file}, das sich nach der Erfassung änderte (ändert sich noch: {changing}); nach {attempts} Neuerfassungen aufgegeben.";
+const NO_GENERATION: &str = "none";
+
+fn text(key: &str) -> &'static str { POLICY[key].as_str().expect("reinstall policy text") }
+fn number(key: &str) -> u64 { POLICY[key].as_u64().expect("reinstall policy number") }
+
+/// 🏁 What one install run came to; `Installed` carries the binary the call continues in.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Outcome { Installed(PathBuf), Failed(String), Cancelled, TimedOut(String) }
+
+/// 🔢 How many hand-offs this call already went through: the value of the hand-off variable, none when unset or not a number.
+pub(super) fn handoffs(env: &dyn Fn(&str) -> Option<String>) -> u64 { env(text("attempted")).and_then(|value| value.parse().ok()).unwrap_or(0) }
+
+/// 🔓 Whether a stale call may reinstall: the opt-out variable is not `off` and the call has not used up its declared hand-offs.
+pub(super) fn enabled(env: &dyn Fn(&str) -> Option<String>) -> bool {
+    env(text("optOut")).is_none_or(|value| value != text("optOutValue")) && handoffs(env) < number("maximumHandoffs")
+}
+
+/// 👁 One look at a waiter of the flight lock: seconds elapsed, the generation the installation activates now, and the caller's cancellation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Observation { pub elapsed: u64, pub active: Option<String>, pub cancelled: bool }
+
+/// 🚦 What the waiter does after one look.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Step { Wait, Handoff, Cancelled, TimedOut }
+
+/// 🧮 The one rule of a flight waiter: cancellation first; then any generation other than the one the wait began on (the waiter is released the moment an installation completes, whichever process ran it); then the declared maximum.
+pub(super) fn step(baseline: &Option<String>, maximum: u64, look: &Observation) -> Step {
+    if look.cancelled { return Step::Cancelled; }
+    if look.active.is_some() && look.active != *baseline { return Step::Handoff; }
+    if look.elapsed >= maximum { Step::TimedOut } else { Step::Wait }
+}
+
+/// 🛤 What a call that the installed binary cannot serve does, decided before anything starts: refuse plainly (opted out), follow an installation that already activated another generation, leave the running background flight alone, stay quiet about a source snapshot whose install already ran, or start the one background flight.
+#[derive(Debug, PartialEq, Eq)]
+enum Route { Off, Handoff(PathBuf), Running, Settled { ok: bool }, Start }
+
+/// 🧭 The route of one stale call: it never depends on a clock, so a failed install on an unchanged snapshot is never run again however long ago it ran, and it never waits.
+fn route(enabled: bool, moved: Option<PathBuf>, held: bool, record: Option<&flight::Record>, snapshot: &str) -> Route {
+    if !enabled { return Route::Off; }
+    if let Some(binary) = moved { return Route::Handoff(binary); }
+    if held { return Route::Running; }
+    match record.filter(|last| last.snapshot == snapshot) { Some(last) => Route::Settled { ok: last.ok }, None => Route::Start }
+}
+
+/// 🔧 Starts the background flight and returns at once; the real one detaches `repo run repo-mcp:install`, a test supplies a fake.
+trait Background { fn start(&mut self) -> Result<(), String>; }
+
+/// 🩹 Acts on a route without waiting: `Some(binary)` is a hand-off, `None` the plain refusal after one line that says which of the three it is (started now, already running, or settled until the sources change); a start that fails is said and refused too.
+fn act(route: Route, background: &mut dyn Background, log: &Path, say: &mut dyn FnMut(&str)) -> Option<PathBuf> {
+    let log = log.display().to_string();
+    match route {
+        Route::Off => {}
+        Route::Handoff(binary) => { say(MOVED); return Some(binary); }
+        Route::Running => say(&BACKGROUND_RUNNING.replace("{log}", &log)),
+        Route::Settled { ok } => say(&BACKGROUND_SETTLED.replace("{outcome}", if ok { SETTLED_OK } else { SETTLED_FAILED }).replace("{log}", &log)),
+        Route::Start => match background.start() { Ok(()) => say(&BACKGROUND_STARTED.replace("{log}", &log)), Err(reason) => say(&NOT_STARTED.replace("{reason}", &reason)) },
+    }
+    None
+}
+
+/// 🧭 Whether the active generation is the one this process runs from.
+fn running(own: &Path, frontend: &Path) -> bool {
+    match (own.canonicalize(), frontend.canonicalize()) { (Ok(left), Ok(right)) => left == right, _ => own == frontend }
+}
+
+/// 🧹 Removes the build mode of the caller from the environment of an install: the install builds its own fixed configuration, so a waiting `repo cargo --configuration=prototype` call that triggered it must not make the install conflict with it.
+fn strip_caller_build(command: &mut Command) {
+    for name in POLICY["callerBuildEnvironment"].as_array().expect("caller build environment").iter().filter_map(Value::as_str) { command.env_remove(name); }
+}
+
+/// 🛠 The command of the background flight: the machine-wide install of the installed binary with the hand-off count at its maximum (so the install never heals itself again) and the install source `heal` (the install takes a newer green generation of the fleet that the checkout's contracts admit before it compiles anything, and never the installed binary it replaces), detached from the caller's terminal, session and signals, with no input.
+fn background_command(binary: &Path) -> Command {
+    let words: Vec<&str> = POLICY["install"].as_array().expect("install words").iter().filter_map(Value::as_str).collect();
+    let mut command = Command::new(binary);
+    strip_caller_build(&mut command);
+    command.args(&words).env(text("attempted"), number("maximumHandoffs").to_string()).env(text("installSource"), text("installSourceHeal")).stdin(Stdio::null());
+    #[cfg(unix)]
+    { use std::os::unix::process::CommandExt; command.process_group(0); }
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; command.creation_flags(0x0000_0008 | 0x0000_0200); }
+    command
+}
+
+/// 🛰 The real background flight: appends the output of the detached install to the log of the installation root and does not wait for it.
+struct Detached { binary: PathBuf, log: PathBuf }
+
+impl Background for Detached {
+    fn start(&mut self) -> Result<(), String> {
+        let log = std::fs::OpenOptions::new().create(true).append(true).open(&self.log).map_err(|error| error.to_string())?;
+        let other = log.try_clone().map_err(|error| error.to_string())?;
+        background_command(&self.binary).stdout(log).stderr(other).spawn().map(drop).map_err(|error| error.to_string())
+    }
+}
+
+/// 🛬 Carries the nonce of the live flight holder to its own install child, so that child runs the install instead of taking the lock its holder already holds.
+const FLIGHT: &str = "SEMIO_REPO_INSTALL_FLIGHT";
+
+/// 🔎 Whether a command line is the machine-wide install (`run repo-mcp:install` with any flags after it).
+pub(super) fn is_install(args: &[String]) -> bool {
+    let words: Vec<&str> = POLICY["install"].as_array().expect("install words").iter().filter_map(Value::as_str).collect();
+    args.len() >= words.len() && args.iter().zip(&words).all(|(argument, word)| argument == word)
+}
+
+/// 🛫 Whether this call of the install must queue in the machine-wide flight: every external start does (the launcher, the bootstrap, the sidecar, the MCP, a session hook, a person), unless its marker is proven by the live holder (`proven`): only the install child of the holder carries the holder's nonce and descends from the holder.
+pub(super) fn must_fly(args: &[String], env: &dyn Fn(&str) -> Option<String>, proven: &dyn Fn(&str) -> bool) -> bool { is_install(args) && !env(FLIGHT).is_some_and(|marker| proven(&marker)) }
+
+/// 🔢 The exit code of a flight: the install the caller waited for succeeded, failed (its output is said), was cancelled or ran out of time.
+pub(super) fn exit_code(outcome: Outcome, say: &mut dyn FnMut(&str)) -> i32 {
+    match outcome {
+        Outcome::Installed(_) => 0,
+        Outcome::Failed(output) => { say(&output); 1 }
+        Outcome::Cancelled => { say(CANCELLED); 130 }
+        Outcome::TimedOut(refusal) => { say(&refusal); number("timedOutExitCode") as i32 }
+    }
+}
+
+/// 🧭 The binary of this process, used to run the install and as the fallback when no generation is active.
+pub(super) fn binary() -> PathBuf {
+    let own = std::env::current_exe().ok().map(|path| PathBuf::from(path.to_string_lossy().trim_end_matches(" (deleted)").to_owned()));
+    own.filter(|path| path.is_file()).unwrap_or_else(|| PathBuf::from("repo"))
+}
+
+/// 🚀 Runs the same command line again in the target binary with the hand-off count raised by one, so a chain of stale binaries ends at the declared maximum instead of looping.
+pub(super) fn reexec(binary: &Path, args: &[String], used: u64) -> i32 {
+    let mut command = Command::new(binary);
+    command.args(args).env(text("attempted"), (used + 1).to_string());
+    #[cfg(unix)]
+    { use std::os::unix::process::CommandExt; let error = command.exec(); eprintln!("{}", NOT_REEXECUTED.replace("{reason}", &error.to_string())); 1 }
+    #[cfg(not(unix))]
+    { match command.status() { Ok(status) => status.code().unwrap_or(1), Err(error) => { eprintln!("{}", NOT_REEXECUTED.replace("{reason}", &error.to_string())); 1 } } }
+}
+
+/// 🏗 The command of the foreground install child of the flight holder: the call's own words and the holder's nonce, without the build mode of the caller.
+fn install_command(binary: &Path, args: &[String], nonce: &str) -> Command {
+    let mut command = Command::new(binary);
+    strip_caller_build(&mut command);
+    command.args(args).env(FLIGHT, nonce);
+    command
+}
+
+/// 🎬 Runs the install child, copying its output live to this process while keeping the last `outputKeptBytes` of it for the attribution of a compile error.
+fn run_teeing(binary: &Path, args: &[String], nonce: &str) -> std::io::Result<(std::process::ExitStatus, String)> {
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+    let mut child = install_command(binary, args, nonce).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    let (kept, maximum) = (Arc::new(Mutex::new(Vec::<u8>::new())), number("outputKeptBytes") as usize);
+    let pump = |mut stream: Box<dyn Read + Send>, error: bool| {
+        let kept = kept.clone();
+        std::thread::spawn(move || {
+            let mut buffer = [0u8; 8192];
+            while let Ok(count) = stream.read(&mut buffer) {
+                if count == 0 { break; }
+                if error { let _ = std::io::stderr().write_all(&buffer[..count]); } else { let _ = std::io::stdout().write_all(&buffer[..count]); }
+                let mut held = kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                held.extend_from_slice(&buffer[..count]);
+                if held.len() > maximum { let excess = held.len() - maximum; held.drain(..excess); }
+            }
+        })
+    };
+    let (out, err) = (pump(Box::new(child.stdout.take().expect("piped stdout")), false), pump(Box::new(child.stderr.take().expect("piped stderr")), true));
+    let status = child.wait()?;
+    let _ = (out.join(), err.join());
+    let text = String::from_utf8_lossy(&kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner())).into_owned();
+    Ok((status, text))
+}
+
+/// 🛫 The door of every external install: `repo run repo-mcp:install` queues in the machine-wide flight (one install per machine and source snapshot, every other caller waits and observes its result), whoever starts it; `None` when the call is not an install, is the holder's own child, or the installation root is unavailable.
+pub(crate) fn guard(words: &[String], args: &[String], cancelled: &dyn Fn() -> bool) -> Option<i32> {
+    let env = |name: &str| std::env::var(name).ok();
+    if !is_install(words) { return None; }
+    let directory = installation_root().filter(|path| std::fs::create_dir_all(path).is_ok())?;
+    let proof = |marker: &str| flight::proven(&directory, marker, &|pid| semio_framework_process_identity::observe_ancestor(pid).is_some());
+    if !must_fly(words, &env, &proof) { return None; }
+    let (binary, baseline) = (binary(), active_installation().map(|(id, _)| id));
+    let (active, found) = (|| active_installation().map(|(id, _)| id), || active_installation().map_or_else(|| binary.clone(), |(_, frontend)| frontend));
+    let timed_out = |seconds: u64| TIMED_OUT.replace("{seconds}", &seconds.to_string()).replace("{generation}", baseline.as_deref().unwrap_or(NO_GENERATION));
+    let root = std::env::current_dir().unwrap_or_default();
+    let root = root.ancestors().find(|path| path.join(".git").exists()).unwrap_or(&root).to_path_buf();
+    let mut say = |line: &str| eprintln!("{line}");
+    let scopes = flight::closure(&root);
+    let quiet = || {
+        let (window, poll, maximum) = (number("quietWindowSeconds") * 1000, number("quietPollSeconds"), number("quietMaximumSeconds"));
+        let began = std::time::Instant::now();
+        while let Some(edited) = flight::recent_edit(&scopes, flight::now_ms(), window) {
+            if cancelled() || began.elapsed().as_secs() >= maximum { break; }
+            eprintln!("{}", QUIET.replace("{path}", &edited.display().to_string()).replace("{seconds}", &(window / 1000).to_string()));
+            std::thread::sleep(std::time::Duration::from_secs(poll));
+        }
+    };
+    let outcome = flight::single_flight(&directory, &|| flight::snapshot(&root, flight::now_ms()), &baseline, &active, cancelled, &found, &timed_out, &mut say, &mut |nonce| {
+        let mut attempt = 0;
+        loop {
+            quiet();
+            let captured = flight::now_ms();
+            let (status, output) = match run_teeing(&binary, args, nonce) { Ok(done) => done, Err(error) => return Outcome::Failed(NOT_STARTED.replace("{reason}", &error.to_string())) };
+            if status.success() { return Outcome::Installed(found()); }
+            let window = number("quietWindowSeconds") * 1000;
+            let moved: Vec<(String, bool)> = flight::compile_error_files(&output).into_iter()
+                .filter(|file| flight::modified_ms(&root.join(file)) > captured)
+                .map(|file| { let changing = flight::modified_ms(&root.join(&file)).saturating_add(window) > flight::now_ms(); (file, changing) }).collect();
+            let Some((file, changing)) = moved.first().cloned() else { return Outcome::Failed(FAILED.replace("{status}", &status.to_string()).replace("{variable}", text("optOut"))); };
+            if attempt >= number("recaptureMaximum") {
+                return Outcome::Failed(format!("{} {}", FAILED.replace("{status}", &status.to_string()).replace("{variable}", text("optOut")), CHANGED.replace("{file}", &file).replace("{changing}", if changing { "yes / ja" } else { "no / nein" }).replace("{attempts}", &attempt.to_string())));
+            }
+            attempt += 1;
+            eprintln!("{}", RECAPTURE.replace("{file}", &file).replace("{attempt}", &attempt.to_string()).replace("{maximum}", &number("recaptureMaximum").to_string()));
+        }
+    });
+    Some(exit_code(outcome, &mut say))
+}
+
+/// 🩹 The door of a stale call: hands off (never returning on Unix) to an installation that already moved on, else starts the one background flight when it may and returns `None` at once, so the plain refusal that names the contract or schema mismatch follows; it never waits for an install.
+pub(crate) fn heal(args: &[String]) -> Option<i32> {
+    let env = |name: &str| std::env::var(name).ok();
+    let binary = binary();
+    let Some(directory) = installation_root().filter(|path| std::fs::create_dir_all(path).is_ok()) else { return None };
+    let moved = active_installation().filter(|(_, frontend)| !running(&binary, frontend)).map(|(_, frontend)| frontend);
+    let root = std::env::current_dir().unwrap_or_default();
+    let root = root.ancestors().find(|path| path.join(".git").exists()).unwrap_or(&root).to_path_buf();
+    let on = enabled(&env);
+    let (held, record) = if on && moved.is_none() { (flight::held(&directory), flight::last(&directory)) } else { (false, None) };
+    let snapshot = if on && moved.is_none() && !held { flight::snapshot(&root, flight::now_ms()) } else { String::new() };
+    let log = directory.join(text("logFile"));
+    act(route(on, moved, held, record.as_ref(), &snapshot), &mut Detached { binary, log: log.clone() }, &log, &mut |line| eprintln!("{line}")).map(|target| reexec(&target, args, handoffs(&env)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{act, background_command, Detached, enabled, exit_code, handoffs, is_install, must_fly, route, step, Background, Observation, Outcome, Route, Step};
+    use super::flight::Record;
+    use serde_json::Value;
+    use std::path::{Path, PathBuf};
+
+    fn target() -> PathBuf { PathBuf::from("/store/g/new/repo") }
+
+    fn words(text: &str) -> Vec<String> { text.split(' ').map(str::to_owned).collect() }
+
+    fn record(snapshot: &str, ok: bool, at_ms: u64) -> Record { Record { snapshot: snapshot.to_owned(), ok, at_ms, output: "error[E0432]".to_owned() } }
+
+    struct Fake { starts: usize, result: Result<(), String> }
+
+    impl Background for Fake { fn start(&mut self) -> Result<(), String> { self.starts += 1; self.result.clone() } }
+
+    fn handle(route: Route, result: Result<(), String>) -> (Option<PathBuf>, usize, Vec<String>) {
+        let mut fake = Fake { starts: 0, result };
+        let mut said = Vec::new();
+        let target = act(route, &mut fake, Path::new("/store/reinstall.log"), &mut |line| said.push(line.to_owned()));
+        (target, fake.starts, said)
+    }
+
+    #[test]
+    fn a_stale_call_starts_one_background_flight_and_returns_at_once_with_the_reason() {
+        let (target, starts, said) = handle(route(true, None, false, None, "s1"), Ok(()));
+        assert_eq!((target, starts, said.len()), (None, 1, 1));
+        assert!(said[0].contains("contract or schema version") && said[0].contains("background") && said[0].contains("/store/reinstall.log") && said[0].contains(" / "));
+    }
+
+    #[test]
+    fn a_running_flight_is_left_alone_and_never_started_twice() {
+        let (target, starts, said) = handle(route(true, None, true, Some(&record("s0", false, 1)), "s1"), Ok(()));
+        assert_eq!((target, starts, said.len()), (None, 0, 1));
+        assert!(said[0].contains("already running"));
+    }
+
+    #[test]
+    fn a_failed_install_never_runs_again_on_the_same_snapshot_however_old_it_is_but_runs_when_the_snapshot_changes() {
+        let failed = record("broken", false, 1);
+        assert_eq!(route(true, None, false, Some(&failed), "broken"), Route::Settled { ok: false });
+        let (target, starts, said) = handle(route(true, None, false, Some(&failed), "broken"), Ok(()));
+        assert_eq!((target, starts, said.len()), (None, 0, 1));
+        assert!(said[0].contains("does not start again until the sources change") && said[0].contains("failed"));
+        assert_eq!(route(true, None, false, Some(&failed), "edited"), Route::Start);
+        assert_eq!(handle(Route::Start, Ok(())).1, 1);
+    }
+
+    #[test]
+    fn an_install_that_succeeded_on_this_snapshot_is_not_repeated_either() {
+        assert_eq!(route(true, None, false, Some(&record("s1", true, 1)), "s1"), Route::Settled { ok: true });
+    }
+
+    #[test]
+    fn an_installation_that_already_moved_on_is_followed_without_starting_anything() {
+        let route = route(true, Some(target()), true, Some(&record("s1", false, 1)), "s1");
+        let (followed, starts, _) = handle(route, Ok(()));
+        assert_eq!((followed, starts), (Some(target()), 0));
+    }
+
+    #[test]
+    fn an_opted_out_call_gets_the_plain_refusal_and_nothing_starts() {
+        let (followed, starts, said) = handle(route(false, Some(target()), false, None, "s1"), Ok(()));
+        assert_eq!((followed, starts, said.len()), (None, 0, 0));
+    }
+
+    #[test]
+    fn a_background_flight_that_cannot_start_is_said_and_refused_not_waited_for() {
+        let (target, starts, said) = handle(Route::Start, Err("no such file".to_owned()));
+        assert_eq!((target, starts, said.len()), (None, 1, 1));
+        assert!(said[0].contains("could not be started") && said[0].contains("no such file"));
+    }
+
+    #[test]
+    fn the_foreground_install_child_never_inherits_the_build_mode_of_a_waiting_caller() {
+        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
+        let command = super::install_command(Path::new("/store/g/old/repo"), &["run".to_owned(), "repo-mcp:install".to_owned(), "--configuration=prototype".to_owned()], "nonce");
+        let removed = command.get_envs().filter_map(|(name, value)| value.is_none().then(|| name.to_string_lossy().into_owned())).collect::<Vec<_>>();
+        let expected = fixture["background"]["removedEnvironment"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect::<Vec<_>>();
+        assert_eq!(removed, expected);
+        assert!(command.get_envs().any(|(name, value)| name == "SEMIO_REPO_INSTALL_FLIGHT" && value.is_some()));
+    }
+
+    #[test]
+    fn the_background_flight_is_the_machine_wide_install_that_never_heals_itself_and_has_no_input() {
+        let command = background_command(Path::new("/store/g/old/repo"));
+        assert_eq!(command.get_args().map(|word| word.to_string_lossy().into_owned()).collect::<Vec<_>>(), ["run", "repo-mcp:install"]);
+        let attempted = command.get_envs().find(|(name, _)| *name == "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED").and_then(|(_, value)| value).map(|value| value.to_string_lossy().into_owned());
+        assert_eq!(attempted.as_deref(), Some("2"));
+        let source = command.get_envs().find(|(name, _)| *name == "SEMIO_REPO_INSTALL_SOURCE").and_then(|(_, value)| value).map(|value| value.to_string_lossy().into_owned());
+        assert_eq!(source.as_deref(), Some("heal"));
+        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
+        let removed = command.get_envs().filter_map(|(name, value)| value.is_none().then(|| name.to_string_lossy().into_owned())).collect::<Vec<_>>();
+        let expected = fixture["background"]["removedEnvironment"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect::<Vec<_>>();
+        assert_eq!(removed, expected);
+        assert!(!enabled(&|name| (name == "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED").then(|| "2".to_owned())));
+    }
+
+    #[test]
+    fn only_the_machine_wide_install_command_is_an_install_whatever_flags_follow() {
+        for (line, expected) in [("run repo-mcp:install", true), ("run repo-mcp:install --language=de --json", true), ("run repo-mcp:install --", true), ("run repo-mcp:test", false), ("run-many repo-mcp:install", false), ("cargo build", false), ("repo-mcp:install", false), ("", false)] {
+            let args = if line.is_empty() { Vec::new() } else { words(line) };
+            assert_eq!(is_install(&args), expected, "{line}");
+        }
+    }
+
+    #[test]
+    fn an_install_after_global_flags_is_still_an_install() {
+        for line in ["--language=de run repo-mcp:install", "--language de run repo-mcp:install --json", "--repo=/r run repo-mcp:install", "--repo /r --language=en run repo-mcp:install"] {
+            assert!(is_install(crate::repo_cli::entrypoint::command_words(&words(line))), "{line}");
+        }
+        assert!(!is_install(crate::repo_cli::entrypoint::command_words(&words("--language=de run repo-mcp:test"))));
+    }
+
+    #[test]
+    fn every_external_install_flies_unless_the_live_holder_proves_the_marker() {
+        let marked = |name: &str| (name == "SEMIO_REPO_INSTALL_FLIGHT").then(|| "nonce".to_owned());
+        let install = words("run repo-mcp:install");
+        assert!(must_fly(&install, &|_| None, &|_| true), "no marker, no exemption");
+        assert!(!must_fly(&words("run repo-mcp:test"), &|_| None, &|_| false));
+        assert!(!must_fly(&install, &marked, &|marker| marker == "nonce"), "the real child passes");
+        assert!(must_fly(&install, &marked, &|_| false), "an inherited, copied or stale marker queues");
+        let attempted = |name: &str| (name == "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED").then(|| "2".to_owned());
+        assert!(must_fly(&install, &attempted, &|_| true), "a hand-off count alone is no proof");
+        assert!(must_fly(&install, &|name: &str| (name == "SEMIO_REPO_SELF_REINSTALL").then(|| "off".to_owned()), &|_| false), "the opt-out is about the stale refusal, not about concurrent installs");
+    }
+
+    #[test]
+    fn the_exit_code_of_a_flight_follows_the_outcome() {
+        let mut said = Vec::new();
+        assert_eq!(exit_code(Outcome::Installed(target()), &mut |line| said.push(line.to_owned())), 0);
+        assert_eq!(exit_code(Outcome::Failed("boom".to_owned()), &mut |line| said.push(line.to_owned())), 1);
+        assert_eq!(exit_code(Outcome::Cancelled, &mut |line| said.push(line.to_owned())), 130);
+        assert_eq!(exit_code(Outcome::TimedOut("late".to_owned()), &mut |line| said.push(line.to_owned())), 75);
+        assert!(said.iter().any(|line| line == "boom") && said.iter().any(|line| line == "late"));
+    }
+
+    #[test]
+    fn a_timed_out_wait_is_a_typed_refusal_that_names_what_it_waited_for() {
+        assert!(super::TIMED_OUT.contains("repo-mcp:install") && super::TIMED_OUT.contains("{generation}") && super::TIMED_OUT.contains(" / "));
+    }
+
+    #[test]
+    fn the_opt_out_and_the_declared_hand_off_count_disable_the_door() {
+        let with = |name: &'static str, value: &'static str| move |asked: &str| (asked == name).then(|| value.to_owned());
+        assert!(enabled(&|_| None));
+        assert!(!enabled(&with("SEMIO_REPO_SELF_REINSTALL", "off")));
+        assert!(enabled(&with("SEMIO_REPO_SELF_REINSTALL", "on")));
+        assert!(enabled(&with("SEMIO_REPO_SELF_REINSTALL_ATTEMPTED", "")));
+        assert!(enabled(&with("SEMIO_REPO_SELF_REINSTALL_ATTEMPTED", "1")));
+        assert!(!enabled(&with("SEMIO_REPO_SELF_REINSTALL_ATTEMPTED", "2")));
+        assert!(!enabled(&with("SEMIO_REPO_SELF_REINSTALL_ATTEMPTED", "7")));
+        assert_eq!(handoffs(&with("SEMIO_REPO_SELF_REINSTALL_ATTEMPTED", "1")), 1);
+        assert_eq!(handoffs(&with("SEMIO_REPO_SELF_REINSTALL_ATTEMPTED", "x")), 0);
+    }
+
+    #[test]
+    fn the_wait_scenarios_of_the_vectors_end_where_they_declare() {
+        let vector: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
+        for case in vector["cases"].as_array().unwrap() {
+            let baseline = case["baseline"].as_str().map(str::to_owned);
+            let looks: Vec<Observation> = case["observations"].as_array().unwrap().iter().map(|row| Observation { elapsed: row["elapsed"].as_u64().unwrap(), active: row["active"].as_str().map(str::to_owned), cancelled: row["cancelled"].as_bool().unwrap_or(false) }).collect();
+            let at = looks.iter().position(|look| step(&baseline, case["maximum"].as_u64().unwrap(), look) != Step::Wait).expect("a wait that ends");
+            let name = match step(&baseline, case["maximum"].as_u64().unwrap(), &looks[at]) { Step::Handoff => "handoff", Step::Cancelled => "cancelled", Step::TimedOut => "timed-out", Step::Wait => "wait" };
+            assert_eq!((name, at), (case["step"].as_str().unwrap(), case["at"].as_u64().unwrap() as usize), "{}", case["name"]);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_detached_flight_returns_before_the_install_ends_and_its_output_lands_in_the_log() {
+        use std::os::unix::fs::PermissionsExt;
+        let directory = std::env::temp_dir().join(format!("semio-detached-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let script = directory.join("repo");
+        std::fs::write(&script, "#!/bin/sh\nsleep 2\necho \"installed $*\"\n").unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let log = directory.join("reinstall.log");
+        let began = std::time::Instant::now();
+        Detached { binary: script, log: log.clone() }.start().unwrap();
+        assert!(began.elapsed() < std::time::Duration::from_millis(1500), "the caller does not wait for the install");
+        assert!(!std::fs::read_to_string(&log).unwrap_or_default().contains("installed"));
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !std::fs::read_to_string(&log).unwrap_or_default().contains("installed run repo-mcp:install") && std::time::Instant::now() < deadline { std::thread::sleep(std::time::Duration::from_millis(100)); }
+        assert!(std::fs::read_to_string(&log).unwrap().contains("installed run repo-mcp:install"));
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+}

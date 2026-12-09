@@ -1,0 +1,182 @@
+[
+ {
+  "name": "healthy host: no lookahead above the engage mark",
+  "freeBytes": 107374182400,
+  "images": [
+   {
+    "id": "rust",
+    "capacityBytes": 103079215104,
+    "freeBytes": 90000000000,
+    "allocatedBytes": 10000000000
+   }
+  ],
+  "expected": 0,
+  "totalBytes": 1000000000000
+ },
+ {
+  "name": "tight host: a tenth of the outstanding blocks, capped",
+  "freeBytes": 17179869184,
+  "images": [
+   {
+    "id": "rust",
+    "capacityBytes": 103079215104,
+    "freeBytes": 90000000000,
+    "allocatedBytes": 10000000000
+   },
+   {
+    "id": "dependencies",
+    "capacityBytes": 34359738368,
+    "freeBytes": 20000000000,
+    "allocatedBytes": 15000000000
+   }
+  ],
+  "expected": 25769803776,
+  "totalBytes": 1000000000000
+ },
+ {
+  "name": "tight host: small outstanding share below the cap",
+  "freeBytes": 17179869184,
+  "images": [
+   {
+    "id": "tools",
+    "capacityBytes": 8589934592,
+    "freeBytes": 4000000000,
+    "allocatedBytes": 6589934592
+   }
+  ],
+  "expected": 500000000,
+  "totalBytes": 1000000000000
+ },
+ {
+  "name": "unknown allocation counts what is in use",
+  "freeBytes": 10737418240,
+  "images": [
+   {
+    "id": "products",
+    "capacityBytes": 25769803776,
+    "freeBytes": 20000000000
+   }
+  ],
+  "expected": 5000000000,
+  "totalBytes": 1000000000000
+ },
+ {
+  "name": "fully allocated images leave nothing to claim",
+  "freeBytes": 10737418240,
+  "images": [
+   {
+    "id": "graph",
+    "capacityBytes": 6442450944,
+    "freeBytes": 1000000000,
+    "allocatedBytes": 6442450944
+   }
+  ],
+  "expected": 0,
+  "totalBytes": 1000000000000
+ },
+ {
+  "name": "no images",
+  "freeBytes": 10737418240,
+  "images": [],
+  "expected": 0,
+  "totalBytes": 1000000000000
+ },
+ {
+  "name": "sparse image outside the partitions: a quarter of its unwritten capacity",
+  "freeBytes": 17179869184,
+  "images": [
+   {
+    "id": "cas",
+    "capacityBytes": 112000000000,
+    "freeBytes": 58000000000,
+    "allocatedBytes": 104300000000
+   }
+  ],
+  "expected": 1925000000,
+  "totalBytes": 1000000000000
+ },
+ {
+  "name": "sparse overlay volume with a large unwritten capacity counts a quarter of it",
+  "freeBytes": 17179869184,
+  "images": [
+   {
+    "id": "overlay",
+    "capacityBytes": 137438953472,
+    "freeBytes": 8000000000,
+    "allocatedBytes": 59055800320
+   }
+  ],
+  "expected": 19595788288,
+  "totalBytes": 1000000000000
+ },
+ {
+  "name": "256 GB volume: the floor engages at a tenth of the disk, 25.6 GB",
+  "totalBytes": 256000000000,
+  "freeBytes": 20000000000,
+  "images": [
+   {
+    "id": "rust",
+    "capacityBytes": 103079215104,
+    "freeBytes": 90000000000,
+    "allocatedBytes": 12884901888
+   }
+  ],
+  "expected": 12800000000
+ },
+ {
+  "name": "256 GB volume: 30 GB free is above its floor, so nothing is counted as spent",
+  "totalBytes": 256000000000,
+  "freeBytes": 30000000000,
+  "images": [
+   {
+    "id": "rust",
+    "capacityBytes": 103079215104,
+    "freeBytes": 90000000000,
+    "allocatedBytes": 12884901888
+   }
+  ],
+  "expected": 0
+ },
+ {
+  "name": "512 GB volume: floor 51.2 GB, lookahead capped at 24 GiB",
+  "totalBytes": 512000000000,
+  "freeBytes": 40000000000,
+  "images": [
+   {
+    "id": "rust",
+    "capacityBytes": 103079215104,
+    "freeBytes": 90000000000,
+    "allocatedBytes": 12884901888
+   }
+  ],
+  "expected": 22548578304
+ },
+ {
+  "name": "1 TB volume: floor is 100 GB, lookahead capped at 24 GiB",
+  "totalBytes": 1000000000000,
+  "freeBytes": 90000000000,
+  "images": [
+   {
+    "id": "rust",
+    "capacityBytes": 103079215104,
+    "freeBytes": 90000000000,
+    "allocatedBytes": 12884901888
+   }
+  ],
+  "expected": 22548578304
+ },
+ {
+  "name": "1 TB volume: 105 GB free is above the 100 GB floor",
+  "totalBytes": 1000000000000,
+  "freeBytes": 105000000000,
+  "images": [
+   {
+    "id": "rust",
+    "capacityBytes": 103079215104,
+    "freeBytes": 90000000000,
+    "allocatedBytes": 12884901888
+   }
+  ],
+  "expected": 0
+ }
+]

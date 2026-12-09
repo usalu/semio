@@ -146,7 +146,7 @@ test("a whole-pool probe returns partial slots while an external token is unavai
 });
 
 test("the jobserver crate, the client Cargo and rustc embed, never holds more slots than the pool and returns every token", async () => {
-  const oracle = (await schedulerBinaries()).get("jobserver-oracle")!, jobserver = await pool(fixture.oracle.tokens);
+  const oracle = (await schedulerBinaries("jobserver-oracle")).get("jobserver-oracle")!, jobserver = await pool(fixture.oracle.tokens);
   try {
     const slot = await jobserver.acquire();
     const result = await jobserver.withClient(async environment => spawnSync(oracle, [fixture.oracle.workers, fixture.oracle.holdMs, fixture.oracle.rounds].map(String), { env: { ...process.env, ...environment }, encoding: "utf8" }));
@@ -191,7 +191,7 @@ test("an external jobserver client can use the entire pool after a whole-pool re
   const row = fixture.exclusive, jobs = await pool(row.tokens);
   try {
     for (const slot of await jobs.acquireAll()) slot.release();
-    const oracle = (await schedulerBinaries()).get("jobserver-oracle")!, slot = await jobs.acquire();
+    const oracle = (await schedulerBinaries("jobserver-oracle")).get("jobserver-oracle")!, slot = await jobs.acquire();
     const result = await jobs.withClient(async environment => spawnSync(oracle, [row.workers, row.holdMs, row.rounds].map(String), { env: { ...process.env, ...environment }, encoding: "utf8" }));
     slot.release();
     expect(result.status, result.stderr).toBe(0);

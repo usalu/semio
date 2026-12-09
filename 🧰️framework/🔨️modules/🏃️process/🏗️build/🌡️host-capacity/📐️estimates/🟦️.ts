@@ -1,7 +1,7 @@
 import {mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {settleBusyFilesystemSyncV1} from "../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import {requireHostCapacityV1,isHostCapacityV1,type HostCapacityPolicyV1,type HostRequestV1} from "../📏️decision/🟦️.ts";
+import {requireHostCapacityV1,isHostCapacityV1,type HostCapacityPolicyV1,type HostGateV1,type HostRequestV1} from "../📏️decision/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🧾️ One finished run of a class: the peak its process tree held against the default size of that request, how long it was actively working and after how much of that active time the tree first came within 5 % of its peak (absent in samples written before the time to peak was learned: the peak then counts as reached at the end). */
@@ -11,11 +11,11 @@ export type HostEstimateStoreV1=Readonly<{version:1;classes:Readonly<Record<stri
 /** 🏁️ What a finished grant reports: its peak megabytes against the default megabytes of the size it was admitted at. */
 export type HostOutcomeV1=Readonly<{operation:string;jobs:number;peakMegabytes:number;defaultMegabytes:number;activeMilliseconds:number;peakAtMilliseconds:number;endedAtMs:number;keepPeak?:boolean}>;
 /** 🎯️ The learned size of one class: a share of its default size, how long its runs need to reach their peak (the time their reservation must count in full), the effective samples behind it and whether it is a quick, interactive rebuild. */
-export type HostEstimateV1=Readonly<{ratioBasisPoints:number;rampMilliseconds:number;samples:number;quick:boolean}>;
+export type HostEstimateV1=Readonly<{ratioBasisPoints:number;rampMilliseconds:number;samples:number;quick:boolean;expectedMilliseconds?:number}>;
 /** 🚦️ How a run ended: it completed, it failed, or it was cancelled. */
 export type HostRunStatusV1="ok"|"failed"|"cancelled";
 
-const UNIT=1_000_000,DEFAULT_BASIS_POINTS=10000;
+const UNIT=1_000_000,DEFAULT_BASIS_POINTS=10000,EXPECTED_MAXIMUM_MILLISECONDS=86_400_000;
 const round=(value:number):number=>Math.floor(value+0.5);
 
 /** 🌱️ The store before anything was learned. */
@@ -54,7 +54,7 @@ export {weights as hostSampleWeightsV1,quantile as hostSampleQuantileV1};
 /** 🧮️ Estimates a request from what its class learned: per class of the lineage the decayed quantile of the peak ratios plus a margin, blended with the class above by the share of trust the effective samples earn (full trust at `minimumSamples`); what a class borrows from the class above never exceeds the default, so an unknown class keeps the conservative 100 % and pooled evidence can only shave it, while a class's own evidence may rise above it; the answer stays between the authored bounds. The time to peak follows the same rule (quantile, margin, trust, an unknown class keeps `defaultRampMilliseconds`, what a class borrows never exceeds it) and stays between `memory.rampMilliseconds` and `maximumRampMilliseconds`, so the reservation of a run that peaks late is not forgotten after a minute. Evidence that a class needs less than the default (or than the class above it) keeps at least `staleTrustBasisPoints` of the share of `minimumSamples` the class stores as trust, so a class nobody ran for days does not revert to the default; evidence that it needs more earns only the trust its decayed weight gives, so an old heavy run never raises a reservation by itself. A class with enough samples whose median active time is under `quickMilliseconds` is a quick rebuild. */
 export function estimateHostRatioV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,lineage:readonly string[],nowMs:number):HostEstimateV1{
  const rules=policy.estimates;
- let ratio=DEFAULT_BASIS_POINTS,ramp=rules.defaultRampMilliseconds,learned=0,quick=false;
+ let ratio=DEFAULT_BASIS_POINTS,ramp=rules.defaultRampMilliseconds,learned=0,quick=false,expected:number|undefined;
  for(const key of lineage){
   const {samples,weight}=robustHostSamplesV1(policy,store.classes[key]?.samples??[],nowMs),total=weight.reduce((sum,row)=>sum+row,0);
   if(samples.length===0||total===0){ratio=Math.min(DEFAULT_BASIS_POINTS,ratio);ramp=Math.min(rules.defaultRampMilliseconds,ramp);quick=false;continue;}
@@ -62,8 +62,9 @@ export function estimateHostRatioV1(policy:HostCapacityPolicyV1,store:HostEstima
   const late=round(quantile(samples,weight,"peakAtMilliseconds",rules.quantileBasisPoints)*(DEFAULT_BASIS_POINTS+rules.marginBasisPoints)/DEFAULT_BASIS_POINTS);
   ratio=round(trust*peak+(1-trust)*Math.min(DEFAULT_BASIS_POINTS,ratio));ramp=round(trust*late+(1-trust)*Math.min(rules.defaultRampMilliseconds,ramp));learned=round(effective);
   quick=effective>=rules.minimumSamples&&rules.quickMilliseconds>0&&quantile(samples,weight,"activeMilliseconds",schema.definitions.Limits.const.quickQuantileBasisPoints)<=rules.quickMilliseconds;
+  if(effective>=rules.minimumSamples)expected=Math.min(EXPECTED_MAXIMUM_MILLISECONDS,round(quantile(samples,weight,"activeMilliseconds",rules.quantileBasisPoints)*(DEFAULT_BASIS_POINTS+rules.marginBasisPoints)/DEFAULT_BASIS_POINTS));
  }
- return Object.freeze({ratioBasisPoints:Math.max(rules.minimumRatioBasisPoints,Math.min(rules.maximumRatioBasisPoints,ratio)),rampMilliseconds:Math.max(policy.memory.rampMilliseconds,Math.min(rules.maximumRampMilliseconds,ramp)),samples:learned,quick});
+ return Object.freeze({ratioBasisPoints:Math.max(rules.minimumRatioBasisPoints,Math.min(rules.maximumRatioBasisPoints,ratio)),rampMilliseconds:Math.max(policy.memory.rampMilliseconds,Math.min(rules.maximumRampMilliseconds,ramp)),samples:learned,quick,...expected===undefined?{}:{expectedMilliseconds:expected}});
 }
 
 /** 🧢️ The most a class may ask for by declaration: the smallest `megabytes` of the ceilings whose pattern matches the class key, undefined when none does. */
@@ -86,6 +87,19 @@ export function hostClassBoundV1(policy:HostCapacityPolicyV1,store:HostEstimateS
  return Object.freeze(measured!==undefined?{megabytes:Math.min(measured,declared??measured),source:"measured" as const}:declared!==undefined?{megabytes:declared,source:"declared" as const}:{megabytes:policy.estimates.fallbackCeilingMegabytes,source:"fallback" as const});
 }
 
+/** 🎓️ The reservation of a command whose size is fixed (a script-sized command, a terminal hook): the flat default of its kind, or the peak its class measured when that is larger, so a command that outgrew the flat default once is admitted at what it really holds the next time and never as a surprise to the host.
+ * @see ../🧪️tests/🎓️taught-command/🔣️.json */
+export function hostTaughtFixedMegabytesV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,lineage:readonly string[],fixedMegabytes:number,nowMs:number):number{
+ const measured=measuredHostPeakV1(policy,store,lineage,nowMs);
+ return measured!==undefined&&measured>fixedMegabytes?measured:fixedMegabytes;
+}
+
+/** 🔝️ The most one run held while the warden ended it at a danger cancel above its grant: a lower bound of what the run needs, which the gate learns as a limit breach (`limited`) so a run the warden had to end can never leave its class sized below what it already held.
+ * @see ../🧪️tests/🎓️taught-command/🔣️.json */
+export function hostOutgrownPeakV1(cancels:readonly Readonly<{reason:string;megabytes:number;grantMegabytes?:number}>[]):number{
+ return Math.max(0,...cancels.filter(record=>record.reason==="danger"&&record.grantMegabytes!==undefined&&record.megabytes>record.grantMegabytes).map(record=>record.megabytes));
+}
+
 /** ✍️ Records one finished run in every class of its lineage, keeping the newest samples of each class and the most recently used classes of the store; a pure function. */
 export function recordHostOutcomeV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,lineage:readonly string[],outcome:HostOutcomeV1):HostEstimateStoreV1{
  const rules=policy.estimates,ratio=Math.max(1,round(outcome.peakMegabytes*10000/outcome.defaultMegabytes)),classes:Record<string,{samples:HostEstimateSampleV1[]}>={};
@@ -100,7 +114,7 @@ export function recordHostOutcomeV1(policy:HostCapacityPolicyV1,store:HostEstima
  return Object.freeze({version:1,classes:Object.freeze(Object.fromEntries(kept.map(key=>[key,Object.freeze({samples:Object.freeze(classes[key]!.samples)})])))});
 }
 
-/** 📐️ Sizes a request at its learned share: the reservation (fixed block and per job) shrinks or grows with the ratio, never under `minimumMegabytes` (or the constant `floorMegabytes` the learned assembly and plan phases need, which does not scale with the jobs) in total ; `planFloorMegabytes` is the least a run that plans a graph itself must hold in total: a request that may take more jobs reaches it by moving megabytes from its per-job share into its fixed block, so that floor never raises the preferred total, which stays what the class ceiling allows) and never over `maximumShareBasisPoints` of the memory above the floor (`capacityMegabytes`), so a learned peak can never ask for more than an idle machine could ever grant; the envelope the build tool may use per job stays at the default, so a tool is never starved by an estimate. */
+/** 📐️ Sizes a request at its learned share: the reservation (fixed block and per job) shrinks or grows with the ratio, never under `minimumMegabytes` (itself never over the scaled total: a least above what is asked would never be admitted) (or the constant `floorMegabytes` the learned assembly and plan phases need, which does not scale with the jobs) in total ; `planFloorMegabytes` is the least a run that plans a graph itself must hold in total: a request that may take more jobs reaches it by moving megabytes from its per-job share into its fixed block, so that floor never raises the preferred total, which stays what the class ceiling allows) and never over `maximumShareBasisPoints` of the memory above the floor (`capacityMegabytes`), so a learned peak can never ask for more than an idle machine could ever grant; the envelope the build tool may use per job stays at the default, so a tool is never starved by an estimate. */
 export function scaleHostRequestV1(policy:HostCapacityPolicyV1,request:HostRequestV1,ratioBasisPoints:number,capacityMegabytes:number,floorMegabytes:number=0,planFloorMegabytes:number=0):HostRequestV1{
  const rules=policy.estimates;
  let perJob=round(request.perJobMegabytes*ratioBasisPoints/10000),fixed=round(request.fixedMegabytes*ratioBasisPoints/10000);
@@ -111,18 +125,19 @@ export function scaleHostRequestV1(policy:HostCapacityPolicyV1,request:HostReque
   if(rebalanced<perJob){perJob=rebalanced;fixed=planFloorMegabytes-request.minimumJobs*perJob;}else fixed+=lacking;
  }else fixed+=lacking;
  const ceiling=Math.floor(capacityMegabytes*rules.maximumShareBasisPoints/10000),need=fixed+request.minimumJobs*perJob,shrink=need>ceiling?(value:number)=>Math.floor(value*ceiling/need):(value:number)=>value;
- return requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...request,fixedMegabytes:shrink(fixed),perJobMegabytes:shrink(perJob),envelopePerJobMegabytes:request.perJobMegabytes}));
+ const total=shrink(fixed)+request.minimumJobs*shrink(perJob);
+ return requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...request,fixedMegabytes:shrink(fixed),perJobMegabytes:shrink(perJob),envelopePerJobMegabytes:request.perJobMegabytes,...request.minimumMegabytes===undefined?{}:{minimumMegabytes:Math.min(request.minimumMegabytes,total)}}));
 }
 
 /** ⏱️ Gives a scaled request the time it needs to reach its peak (the measured curve of its class) and, when the class is `measured`, the peak that curve expects at the minimum jobs (`curveMegabytes`, which elastic reservations keep a share of above the resident set; for a build the rustc units of its crates), and, when its reservation was shrunk below the default (fixed block or per-job share) on evidence that is not the class's own measured peaks (`measured`: `hostClassBoundV1` answers `measured`), a ramp slot: only `memory.maximumRamping` such reservations may grow towards their peak at once, so a wrong estimate overshoots with a bounded number of runs; a class sized by the peaks its own runs measured is no guess and ramps without a slot, so concurrent agents are not capped at the slot count. */
 export function rampHostRequestV1(base:HostRequestV1,scaled:HostRequestV1,estimate:HostEstimateV1,measured:boolean=false):HostRequestV1{
- return requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...scaled,rampMilliseconds:estimate.rampMilliseconds,rampSlot:!measured&&(scaled.fixedMegabytes<base.fixedMegabytes||scaled.perJobMegabytes<base.perJobMegabytes),...measured?{curveMegabytes:Math.max(1,scaled.fixedMegabytes+scaled.minimumJobs*scaled.perJobMegabytes)}:{}}));
+ return requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...scaled,...estimate.expectedMilliseconds===undefined||scaled.expectedMilliseconds!==undefined?{}:{expectedMilliseconds:estimate.expectedMilliseconds},rampMilliseconds:estimate.rampMilliseconds,rampSlot:!measured&&(scaled.fixedMegabytes<base.fixedMegabytes||scaled.perJobMegabytes<base.perJobMegabytes),...measured?{curveMegabytes:Math.max(1,scaled.fixedMegabytes+scaled.minimumJobs*scaled.perJobMegabytes)}:{}}));
 }
 
-/** 🧹️ Whether a finished run may teach its class: only a run that completed and ran on a host that was not under memory pressure (a tree reading of a thrashing host counts shared and compressed pages many times), or a run the gate itself stopped at its memory limit (`limited`: it needed more than its limit, the peak is learned grown by the breach growth). A run that failed, was cancelled or was killed by the system teaches nothing, so no early death and no partial peak can set a reservation.
+/** 🧹️ Whether a finished run may teach its class: only a run that completed and ran on a host that was not under memory pressure (a tree reading of a thrashing host counts shared and compressed pages many times; but a run that `overran` its reservation, whose peak is above what it was booked, teaches under pressure too: it is the run that exhausts the host, so a rule that ignored it would keep the next forecast as small as the one that failed), or a run the gate itself stopped at its memory limit (`limited`: it needed more than its limit, the peak is learned grown by the breach growth). A run that failed, was cancelled or was killed by the system teaches nothing, so no early death and no partial peak can set a reservation.
  * @see ../🧪️tests/🧭️progress/🟦️.ts */
-export function learnableHostRunV1(status:HostRunStatusV1,evidence:Readonly<{limited?:boolean;pressured?:boolean}>={}):boolean{
- return evidence.pressured!==true&&(status==="ok"||evidence.limited===true);
+export function learnableHostRunV1(status:HostRunStatusV1,evidence:Readonly<{limited?:boolean;pressured?:boolean;overran?:boolean}>={}):boolean{
+ return (evidence.pressured!==true||evidence.overran===true)&&(status==="ok"||evidence.limited===true);
 }
 
 /** 🪜️ Whether a finished Cargo run may teach a lineage of classes: a completed `cargo` run whose lineage starts at `cargo` and whose every class extends the one before it by `:<name>`, measured without phases or a declared need (the same rule as the Rust owner in `✍️outcome/🦀️.rs`).
@@ -181,4 +196,32 @@ export async function updateHostEstimateStoreV1(directory:string,policy:HostCapa
   return true;
  }catch{return false;}
  finally{rmSync(lock,{recursive:true,force:true});}
+}
+
+/** 🚉️ The learned class of a land gate: `gate` and the gate name, so a cargo-heavy landing teaches only the cargo gate and a typecheck of two scripts never inherits it. */
+export function hostGateLineageV1(gate:HostGateV1):readonly string[]{return Object.freeze([`gate-${gate}`]);}
+
+/** 🚉️ What a gate may tell the one need function besides its name: the declared request when it is not the flat default of `policy.gates` (the jobs of a cargo build, the size of a test file), the class lineage when it is not the gate's own (a test file learns per suite), and how the learned class sizes it: `ratio` (the decayed quantile of the peak ratios scales the declared request) or `peak` (the absolute peak the class measured replaces the declared size, never under the declared minimum nor over the share of the capacity). */
+export type HostGateSizingV1=Readonly<{declared?:HostRequestV1;lineage?:readonly string[];strategy?:"ratio"|"peak"}>;
+
+/** 🚉️ How an operation tells the one need function more than a gate does: its phased `estimate` (the learned class otherwise), the ratio to scale by when it differs from the estimate's (growth), the floors of its phases, and the request the ramp is computed from when that is not the declared one. */
+export type HostNeedSizingV1=HostGateSizingV1&Readonly<{estimate?:HostEstimateV1;ratioBasisPoints?:number;floorMegabytes?:number;planFloorMegabytes?:number;rampFrom?:HostRequestV1}>;
+
+/** 🚉️ The one need function of the land gates and the tools they run (typecheck, test files, cargo): the request of a gate sized from its own learned class with its own cold default (`policy.gates`, or the `declared` request), never under the policy minimum nor over the maximum share of the capacity; `base` carries what the gate declares (id, operation, label, priority).
+ * @see ../🧪️tests/🚉️gate-need/🟦️.test.ts */
+export function sizeGateRequestV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,gate:HostGateV1,base:Readonly<Pick<HostRequestV1,"id"|"operation"|"priority"|"label">>,capacityMegabytes:number,nowMs:number,sizing:HostGateSizingV1={}):HostRequestV1{
+ const cold=policy.gates[gate];
+ const declared:HostRequestV1=sizing.declared??requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...base,minimumJobs:1,preferredJobs:1,fixedMegabytes:cold.megabytes,perJobMegabytes:0,cpuPerJob:cold.cpu,retainReservation:true}));
+ return sizeHostNeedV1(policy,store,declared,sizing.lineage??hostGateLineageV1(gate),capacityMegabytes,nowMs,sizing);
+}
+
+/** 🚉️ The one need function under every sizing of the build (the land gates and the operations of the run path): the `declared` request scaled by the ratio its class learned (or `peak`: by the most it measurably needed), ramped by when the class peaks, never under the policy minimum nor over the maximum share of the capacity.
+ * @see ../🧪️tests/🚉️gate-need/🟦️.test.ts */
+export function sizeHostNeedV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,declared:HostRequestV1,lineage:readonly string[],capacityMegabytes:number,nowMs:number,sizing:HostNeedSizingV1={}):HostRequestV1{
+ if(sizing.strategy==="peak"){
+  const minimum=declared.minimumMegabytes??declared.fixedMegabytes,bound=hostClassBoundV1(policy,store,lineage,nowMs),share=Math.max(minimum,Math.floor(capacityMegabytes*policy.estimates.maximumShareBasisPoints/10000));
+  return requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...declared,fixedMegabytes:Math.min(share,bound.source==="measured"?Math.max(minimum,bound.megabytes):declared.fixedMegabytes)}));
+ }
+ const estimate=sizing.estimate??estimateHostRatioV1(policy,store,lineage,nowMs);
+ return rampHostRequestV1(sizing.rampFrom??declared,scaleHostRequestV1(policy,declared,sizing.ratioBasisPoints??estimate.ratioBasisPoints,capacityMegabytes,sizing.floorMegabytes,sizing.planFloorMegabytes),estimate,hostClassBoundV1(policy,store,lineage,nowMs).source==="measured");
 }

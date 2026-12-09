@@ -1,5 +1,6 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
-import{appendNativeImageShardEventV1,nativeImageShardCapBytesV1,nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardSizedBytesV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../🧩️shard/🟦️.ts";
+import{appendNativeImageShardEventV1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardSizedBytesV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../🧩️shard/🟦️.ts";
 import{nativeImageDetachBusyV1}from"../🔁️detach/🟦️.ts";
 import{nativeImageClampV1,nativeImageShrinkV1}from"../🪫️relief/🟦️.ts";
 const protocol=schema.definitions.Protocol.const,shard=NATIVE_IMAGE_SHARD_V1,align=shard.alignBytes;
@@ -16,7 +17,7 @@ const alignDown=(value:number)=>Math.floor(value/align)*align;
 export type NativeImageGrowthPlanV1=Readonly<{action:"none"|"grow"|"wait"|"refused";mode:"online"|"detached"|"unsupported";reason:"unsupported"|"at-cap"|"below-threshold"|"enough"|"host-short"|"budget"|"held"|"ok";targetBytes:number;deltaBytes:number}>;
 /** 📈️ Decides the growth of one image from its numbers: it never shrinks (the target is above the capacity, which is at least what is used), never passes the platform cap, only starts when the peak of used and measured bytes reaches `growAtPercent` of the capacity, aims at the peak plus the rule's headroom, and is cut down to what the host can give (a share of its free bytes, the larger envelope plus the initial extent, and `hostKeepBytes` that stay free afterwards, never below the protocol's keep nor above its maximum) and to the room the commitment budget leaves; a part of the wanted growth is still growth. A detached platform whose image is held answers `wait` with the target it will take. Pure and language-agnostic.
  * @see ./🧪️tests/🐍️.py */
-export function nativeImageGrowthPlanV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"headroomPercent"|"hostFreeReservePercent">,facts:Readonly<{capacityBytes:number;usedBytes:number;measuredBytes?:number;hostFreeBytes:number;hostKeepBytes?:number;budgetRoomBytes?:number;held:boolean}>):NativeImageGrowthPlanV1{
+export function nativeImageGrowthPlanV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes"|"headroomPercent">,facts:Readonly<{capacityBytes:number;usedBytes:number;measuredBytes?:number;hostFreeBytes:number;hostKeepBytes?:number;budgetRoomBytes?:number;held:boolean}>):NativeImageGrowthPlanV1{
  const mode=nativeImageGrowthModeV1(platform),no=(action:NativeImageGrowthPlanV1["action"],reason:NativeImageGrowthPlanV1["reason"],targetBytes=facts.capacityBytes):NativeImageGrowthPlanV1=>Object.freeze({action,mode,reason,targetBytes,deltaBytes:targetBytes-facts.capacityBytes});
  if(mode==="unsupported")return no("refused","unsupported");
  const cap=alignDown(nativeImageShardCapBytesV1(platform,rule));
@@ -25,7 +26,7 @@ export function nativeImageGrowthPlanV1(platform:string,rule:Pick<NativeImageSha
  if(peak*100<facts.capacityBytes*protocol.growAtPercent)return no("none","below-threshold");
  const wanted=Math.min(cap,nativeImageShardWantBytesV1(rule,peak));
  if(wanted<=facts.capacityBytes)return no("none","enough");
- const keep=Math.min(protocol.hostKeepMaximumBytes,Math.max(protocol.hostKeepBytes,facts.hostKeepBytes??0)),share=Math.floor(facts.hostFreeBytes*rule.hostFreeReservePercent/100),left=facts.hostFreeBytes-keep-protocol.initialBytes;
+ const keep=Math.min(protocol.hostKeepMaximumBytes,Math.max(protocol.hostKeepBytes,facts.hostKeepBytes??0)),share=Math.max(0,facts.hostFreeBytes-nativeImageHostFloorBytesV1(rule.volumeBytes)),left=facts.hostFreeBytes-keep-protocol.initialBytes;
  const allowed=alignDown(Math.max(0,Math.min(share,left))),budget=facts.budgetRoomBytes===undefined?Infinity:alignDown(Math.max(0,facts.budgetRoomBytes));
  if(allowed<align)return no("refused","host-short");
  if(budget<align)return no("refused","budget");
@@ -37,7 +38,7 @@ export function nativeImageGrowthPlanV1(platform:string,rule:Pick<NativeImageSha
 export function nativeImageLaneSizingV1(rule:NativeImageShardRuleV1,root:number,samples:readonly number[],platform?:string):Readonly<{rule:NativeImageShardRuleV1;measuredNeedBytes:number|undefined;needBytes:number|undefined}>{
  const sorted=samples.filter(value=>Number.isFinite(value)&&value>0).sort((a,b)=>a-b),declared=rule.roots[root];
  if(sorted.length===0||declared===undefined)return Object.freeze({rule,measuredNeedBytes:undefined,needBytes:undefined});
- const sizing=protocol.laneSizing,reach=platform===undefined?Infinity:Math.floor(nativeImageShardCapBytesV1(platform,rule)*100/(100+sizing.headroomPercent)),needBytes=Math.min(reach,Math.max(sizing.floorBytes,sorted[Math.max(0,Math.ceil(sorted.length*sizing.percentileBasisPoints/10000)-1)]!));
+ const sizing=protocol.laneSizing,cap=platform===undefined?Infinity:nativeImageShardSizedBytesV1(platform,rule,{needBytes:nativeImageShardCapBytesV1(platform,rule)}),reach=platform===undefined?Infinity:Math.floor(cap*100/(100+sizing.headroomPercent)),needBytes=Math.min(reach,Math.max(sizing.floorBytes,sorted[Math.max(0,Math.ceil(sorted.length*sizing.percentileBasisPoints/10000)-1)]!));
  const roots=rule.roots.map((row,index)=>index===root?{...row,needBytes}:row),preferred=Math.ceil(Math.max(declared.needBytes,sorted[sorted.length-1]!)*(100+rule.headroomPercent)/(100+sizing.headroomPercent));
  return Object.freeze({rule:Object.freeze({...rule,headroomPercent:sizing.headroomPercent,roots}),measuredNeedBytes:preferred,needBytes});
 }
@@ -49,9 +50,9 @@ type RunV1=(program:string,args:readonly string[])=>Promise<string>;
 const fill=(template:readonly string[],values:Readonly<Record<string,string>>):string[]=>template.map(part=>part.replace(/<([A-Za-z]+)>/gu,(_,name)=>values[name]??_));
 /** 🐧️ Stretches a mounted image online (Linux): the sparse backing is extended by `extend` (a plain truncate to the new size), the loop device re-reads its capacity and the filesystem grows into it, all while it stays mounted and in use. Never shrinks: a size at or below the current one is refused. The commands are those of the protocol; nothing runs for another platform. */
 export async function growNativeImageOnlineV1(given:Readonly<{run:RunV1;image:string;currentBytes:number;targetBytes:number;extend(image:string,bytes:number):void}>):Promise<void>{
- if(given.targetBytes<=given.currentBytes||given.targetBytes%shard.alignBytes!==0)throw Error("Larger aligned image size required");
+ if(given.targetBytes<=given.currentBytes||given.targetBytes%shard.alignBytes!==0)throw refuseNativeBuildV1("invalid","storage.larger-aligned-image-size-required");
  const linux=protocol.online.linux,device=(await given.run(linux.findDevice.program,fill(linux.findDevice.arguments,{image:given.image}))).split("\n")[0]?.trim();
- if(!device)throw Error("Loop device of the image required: "+given.image);
+ if(!device)throw refuseNativeBuildV1("invalid","storage.loop-device-of-the-image-required",{image:String(given.image)});
  given.extend(given.image,given.targetBytes);
  await given.run(linux.setCapacity.program,fill(linux.setCapacity.arguments,{device}));
  await given.run(linux.growFilesystem.program,fill(linux.growFilesystem.arguments,{device}));

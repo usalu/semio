@@ -17,11 +17,16 @@ pub(super) fn take(rest: &mut &[u8], expected: &[u8]) -> Option<()> {
 }
 
 pub(super) fn uint(rest: &mut &[u8], end: u8) -> Option<u64> {
+    uint_of(rest, &[end]).map(|(value, _)| value)
+}
+
+/// 🔢️ Reads one canonical unsigned decimal and the terminator that ended it.
+pub(super) fn uint_of(rest: &mut &[u8], ends: &[u8]) -> Option<(u64, u8)> {
     let first = byte(rest)?.checked_sub(b'0').filter(|digit| *digit <= 9)?;
     let mut value = u64::from(first);
     loop {
         let next = byte(rest)?;
-        if next == end { return Some(value); }
+        if ends.contains(&next) { return Some((value, next)); }
         let digit = next.checked_sub(b'0').filter(|digit| *digit <= 9 && first != 0)?;
         value = value.checked_mul(10)?.checked_add(u64::from(digit))?;
     }

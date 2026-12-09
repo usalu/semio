@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native current task plan and run",
+  "description": "🗓️ A single task and its dependency closure planned from the sealed current graph generation, and the narrow class of tasks the Rust side runs itself.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "graphPolicy": "current",
+        "phase": "run.native-current-plan",
+        "executingTool": "semio",
+        "maximumRetries": 2,
+        "script": {
+          "program": "repo",
+          "prefix": "./",
+          "extensions": [
+            ".ts",
+            ".mjs",
+            ".js"
+          ],
+          "maximumBytes": 4096,
+          "forbidden": "\"'\\$`|&;<>()[]{}*?!~#"
+        },
+        "cargoDirectories": [
+          "CARGO_TARGET_DIR",
+          "CARGO_BUILD_TARGET_DIR",
+          "CARGO_BUILD_BUILD_DIR"
+        ],
+        "receiptDirectory": "{projectRoot}/.🧾️store/",
+        "interruptedExit": 130
+      }
+    },
+    "Executors": {
+      "const": {
+        "native": [
+          "command",
+          "noop"
+        ],
+        "refused": {
+          "continuous": "continuous",
+          "program": "program",
+          "commands": "commands",
+          "nativeOwnerCommand": "native-owner-command",
+          "readyWhen": "ready-when",
+          "ownerArguments": "owner-arguments",
+          "shell": "command (shell)",
+          "orchestration": "orchestration",
+          "rustUnit": "rust-unit"
+        }
+      }
+    },
+    "Reasons": {
+      "const": {
+        "en": {
+          "cached": "the task is cached and only the TypeScript door computes cache keys",
+          "receipt": "the task declares a store receipt that only the TypeScript door settles",
+          "cargo": "the task pins Cargo directories that only the TypeScript door issues",
+          "configuration": "the configuration changes more than the environment",
+          "forwarded": "arguments are forwarded to dependencies",
+          "executor": "the executor is not native yet",
+          "script": "the script file is not a regular file of the workspace",
+          "directory": "the working directory is not a directory of the workspace"
+        },
+        "de": {
+          "cached": "die Task ist gecacht und nur die TypeScript-Tür berechnet Cache-Schlüssel",
+          "receipt": "die Task deklariert einen Store-Beleg, den nur die TypeScript-Tür abschließt",
+          "cargo": "die Task legt Cargo-Verzeichnisse fest, die nur die TypeScript-Tür ausstellt",
+          "configuration": "die Konfiguration ändert mehr als die Umgebung",
+          "forwarded": "Argumente werden an Abhängigkeiten weitergereicht",
+          "executor": "der Executor ist noch nicht nativ",
+          "script": "die Skriptdatei ist keine reguläre Datei des Arbeitsbereichs",
+          "directory": "das Arbeitsverzeichnis ist kein Verzeichnis des Arbeitsbereichs"
+        }
+      }
+    },
+    "Messages": {
+      "const": {
+        "en": {
+          "running": "Running {count} task(s) natively from the sealed graph generation, without reading the graph.",
+          "step": "Native task {index}/{count}: {task}",
+          "refused": "Native run refused for {task}: the executor {executor} is not native yet ({reason}). The TypeScript door runs this command instead.",
+          "failed": "Task {task} failed with exit code {code}.",
+          "cancelled": "Cancelled while running {task}.",
+          "launch": "Cannot start {task}: {error}"
+        },
+        "de": {
+          "running": "Führt {count} Task(s) nativ aus der versiegelten Graph-Generation aus, ohne den Graphen zu lesen.",
+          "step": "Native Task {index}/{count}: {task}",
+          "refused": "Native Ausführung für {task} abgelehnt: der Executor {executor} ist noch nicht nativ ({reason}). Die TypeScript-Tür führt diesen Befehl stattdessen aus.",
+          "failed": "Task {task} ist mit Exit-Code {code} fehlgeschlagen.",
+          "cancelled": "Abgebrochen, während {task} lief.",
+          "launch": "Start von {task} fehlgeschlagen: {error}"
+        }
+      }
+    }
+  }
+}

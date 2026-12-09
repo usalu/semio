@@ -32,8 +32,9 @@ use open_rejection_and_backend_lifecycle::db_io_take_backend_cleanup_fault;
 
 #[path = "🏃️task-allocation-and-async-driver/🦀️.rs"]
 mod task_allocation_and_async_driver;
+pub use task_allocation_and_async_driver::db_io_allocate_task;
 use task_allocation_and_async_driver::{
-    db_io_allocate_task, db_io_drive_one, db_io_request_async_driver_poll, db_io_retry,
+    db_io_drive_one, db_io_request_async_driver_poll, db_io_retry,
     db_io_retry_maintenance_step, db_io_submit_job,
 };
 

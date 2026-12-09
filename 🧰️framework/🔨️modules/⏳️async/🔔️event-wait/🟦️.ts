@@ -73,7 +73,7 @@ export function sleepUnlessAborted(milliseconds: number, signal?: AbortSignal, a
  * `AbortSignal.timeout` gives) or when `signal` aborts (its reason); an already aborted `signal` hands `work` an aborted one. The timer and
  * the one abort listener on `signal` are removed when `work` settles, so thousands of calls on one long-lived signal keep nothing: a
  * composite `AbortSignal.any([AbortSignal.timeout(…), signal])` per call is retained by the runtime long after it fired (about 80 MB per
- * 20 000 calls under Bun) and its timer outlives the call.
+ * 20 000 calls under Bun) and its timer outlives the call. The own signal is aborted on release because Bun's `fetch` keeps every signal it was given alive until that signal aborts (1000 calls kept 1001 signals).
  * Führt `work` mit einem eigenen Signal aus, das nach `milliseconds` oder mit `signal` abbricht; Timer und Zuhörer werden danach entfernt.
  * @see ./🧪️tests/⏰️deadline/🔣️.json
  */
@@ -95,6 +95,7 @@ export function openDeadline(milliseconds: number, signal?: AbortSignal): Readon
     if (timer !== undefined) clearTimeout(timer);
     unlink();
     controller.signal.removeEventListener("abort", release);
+    if (!controller.signal.aborted) controller.abort(new DOMException("The deadline was released.", "AbortError"));
   };
   if (!controller.signal.aborted) {
     controller.signal.addEventListener("abort", release, { once: true });

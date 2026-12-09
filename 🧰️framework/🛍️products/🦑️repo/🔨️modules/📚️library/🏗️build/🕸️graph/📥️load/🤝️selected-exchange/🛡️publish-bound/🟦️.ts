@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{GRAPH_MEMORY_POLICY_V1}from"../../../../🧠️memory/🟨️.mjs";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 
@@ -26,7 +27,7 @@ export function publishBoundV1(input:Readonly<{environment:Readonly<Record<strin
   const at=performance.now();
   if(at-checkedAt<policy.publishCheckMilliseconds)return;
   checkedAt=at;
-  if(megabytes()>=limit)controller.abort(Object.assign(Error(`the publication reached ${megabytes()} MB of ${limit} MB / die Veröffentlichung erreichte ${megabytes()} MB von ${limit} MB`),{code:"publish-bound"}));
+  if(megabytes()>=limit)controller.abort(Object.assign(refuseBuildV1("failed","graph.the-publication-reached-mb-of-mb",{megabytes:String(megabytes()),limit:String(limit)}),{code:"publish-bound"}));
   if(controller.signal.aborted)throw controller.signal.reason;
  };
  const arm=():void=>{if(armed)return;armed=true;if(Number.isFinite(limit)){timer=setInterval(()=>{try{check();}catch{}},policy.publishSampleMilliseconds);timer.unref?.();}};

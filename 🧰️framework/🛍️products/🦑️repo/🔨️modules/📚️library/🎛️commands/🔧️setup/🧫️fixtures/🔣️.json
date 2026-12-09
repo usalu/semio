@@ -1,0 +1,213 @@
+{
+  "plans": [
+    {
+      "segments": [],
+      "plan": "full"
+    },
+    {
+      "segments": [
+        ""
+      ],
+      "plan": "full"
+    },
+    {
+      "segments": [
+        "prepare"
+      ],
+      "plan": "prepare"
+    },
+    {
+      "segments": [
+        "prepare",
+        "extra"
+      ],
+      "plan": "prepare"
+    },
+    {
+      "segments": [
+        "git"
+      ],
+      "plan": "git"
+    },
+    {
+      "segments": [
+        "postinstall"
+      ],
+      "plan": "postinstall"
+    },
+    {
+      "segments": [
+        "native"
+      ],
+      "plan": "native setup"
+    },
+    {
+      "segments": [
+        "native",
+        "rust"
+      ],
+      "plan": "native rust"
+    },
+    {
+      "segments": [
+        "native",
+        "node"
+      ],
+      "plan": "native node"
+    },
+    {
+      "segments": [
+        "native",
+        "setup"
+      ],
+      "plan": "native setup"
+    },
+    {
+      "segments": [
+        "native",
+        "rust",
+        "node"
+      ],
+      "refusal": "nativeArguments"
+    },
+    {
+      "segments": [
+        "native",
+        "cpp"
+      ],
+      "refusal": "nativeArguments"
+    },
+    {
+      "segments": [
+        "deps"
+      ],
+      "refusal": "dependencyArguments"
+    },
+    {
+      "segments": [
+        "deps",
+        "cargo"
+      ],
+      "plan": "deps cargo"
+    },
+    {
+      "segments": [
+        "deps",
+        "python-energy-oracle"
+      ],
+      "plan": "deps python-energy-oracle"
+    },
+    {
+      "segments": [
+        "deps",
+        "cargo",
+        "go"
+      ],
+      "refusal": "dependencyArguments"
+    },
+    {
+      "segments": [
+        "deps",
+        "ruby"
+      ],
+      "refusal": "dependencyArguments"
+    },
+    {
+      "segments": [
+        "devcontainer",
+        "start"
+      ],
+      "plan": "devcontainer start"
+    },
+    {
+      "segments": [
+        "devcontainer",
+        "attach"
+      ],
+      "plan": "devcontainer attach"
+    },
+    {
+      "segments": [
+        "devcontainer"
+      ],
+      "refusal": "devcontainerUsage"
+    },
+    {
+      "segments": [
+        "devcontainer",
+        "stop"
+      ],
+      "refusal": "devcontainerUsage"
+    },
+    {
+      "segments": [
+        "unknown"
+      ],
+      "refusal": "usage"
+    }
+  ],
+  "lightningcss": [
+    {
+      "platform": "darwin",
+      "architecture": "arm64",
+      "libc": "",
+      "package": "lightningcss-darwin-arm64"
+    },
+    {
+      "platform": "darwin",
+      "architecture": "x64",
+      "libc": "",
+      "package": "lightningcss-darwin-x64"
+    },
+    {
+      "platform": "win32",
+      "architecture": "x64",
+      "libc": "",
+      "package": "lightningcss-win32-x64-msvc"
+    },
+    {
+      "platform": "win32",
+      "architecture": "arm64",
+      "libc": "",
+      "package": "lightningcss-win32-arm64-msvc"
+    },
+    {
+      "platform": "linux",
+      "architecture": "x64",
+      "libc": "gnu",
+      "package": "lightningcss-linux-x64-gnu"
+    },
+    {
+      "platform": "linux",
+      "architecture": "arm64",
+      "libc": "musl",
+      "package": "lightningcss-linux-arm64-musl"
+    },
+    {
+      "platform": "linux",
+      "architecture": "ia32",
+      "libc": "gnu",
+      "package": null
+    },
+    {
+      "platform": "freebsd",
+      "architecture": "x64",
+      "libc": "",
+      "package": null
+    }
+  ],
+  "libc": [
+    {
+      "ldd": "ldd (GNU libc) 2.39",
+      "libc": "gnu"
+    },
+    {
+      "ldd": "musl libc (x86_64)\nVersion 1.2.5",
+      "libc": "musl"
+    },
+    {
+      "ldd": "",
+      "libc": "gnu"
+    }
+  ]
+}

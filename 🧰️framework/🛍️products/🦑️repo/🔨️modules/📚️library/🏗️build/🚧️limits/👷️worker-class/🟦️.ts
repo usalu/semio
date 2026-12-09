@@ -4,7 +4,7 @@ import {limitsTextFitV1,limitsTextV1} from "../📖️texts/🟦️.ts";
 import type {LimitsMeasureRowV1,LimitsReportV1} from "../🟦️.ts";
 
 /** 👷️ The memory budget of the worker class the fleet is carved for (the 16 GB worker), read from the admission policy: the one source of the limits check, the land gate and the capacity admission defaults.
- * @see ../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json (`Policy.unitCeiling.classes`) */
+ * @see ../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🧬️schema/🔣️.json (`UnitCeilingPolicyV1.classes`) */
 export type LimitsWorkerBudgetV1=Readonly<{name:string;physicalMegabytes:number;osReserveMegabytes:number;holdableMegabytes:number;unitMegabytes:number;finalLinkMegabytes:number;graphPlanMegabytes:number;fits:boolean}>;
 
 /** 🧭️ The budget of the active worker class of `admission`. */

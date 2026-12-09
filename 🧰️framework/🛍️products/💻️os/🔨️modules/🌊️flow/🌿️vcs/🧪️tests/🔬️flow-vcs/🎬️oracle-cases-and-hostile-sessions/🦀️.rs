@@ -181,7 +181,7 @@ fn flow_hostile_cursor_matches(session: &FlowRetainedVcs, handle: FlowVcsHandle,
     let operation = session.operations[usize::from(handle.slot)].as_ref().expect("hostile operation slot");
     let cursor = &operation.cursor;
     if let Some(phase) = target.get("phase").and_then(semio_framework_pack_json::Value::as_str) {
-        let actual = match cursor.phase {
+        let actual = match cursor.phase() {
             FlowVcsCursorPhase::LoadHistory => "LoadHistory",
             FlowVcsCursorPhase::Scan => "Scan",
             FlowVcsCursorPhase::Mutate => "Mutate",
@@ -208,7 +208,7 @@ fn flow_hostile_cursor_matches(session: &FlowRetainedVcs, handle: FlowVcsHandle,
         }
     }
     if let Some(kind) = target.get("kind").and_then(semio_framework_pack_json::Value::as_str) {
-        let actual = match cursor.kind {
+        let actual = match cursor.kind() {
             FlowVcsCursorKind::None => "None",
             FlowVcsCursorKind::InsertWidget => "InsertWidget",
             FlowVcsCursorKind::RemoveWidget => "RemoveWidget",
@@ -226,7 +226,7 @@ fn flow_hostile_cursor_matches(session: &FlowRetainedVcs, handle: FlowVcsHandle,
         }
     }
     if target.get("scan").is_some_and(|value| value.as_u64() != u64::try_from(cursor.scan).ok())
-        || target.get("current").is_some_and(|value| value.as_u64() != u64::try_from(cursor.current).ok())
+        || target.get("current").is_some_and(|value| value.as_u64() != u64::try_from(cursor.current()).ok())
         || target.get("redoRetired").is_some_and(|value| value.as_u64() != u64::try_from(cursor.redo_retired).ok())
         || target.get("historyLoaded").is_some_and(|value| value.as_bool() != Some(cursor.history_loaded))
         || target.get("historyTransferred").is_some_and(|value| value.as_bool() != Some(cursor.history_transferred))
@@ -237,7 +237,7 @@ fn flow_hostile_cursor_matches(session: &FlowRetainedVcs, handle: FlowVcsHandle,
     {
         return false;
     }
-    let candidate = session.document.as_ref().and_then(|document| document.versions.get(cursor.target));
+    let candidate = session.document.as_ref().and_then(|document| document.versions.get(cursor.target()));
     if target.get("candidateWidgets").is_some_and(|value| value.as_u64() != candidate.and_then(|document| u64::try_from(document.widgets.len()).ok()))
         || target.get("candidateSynapses").is_some_and(|value| value.as_u64() != candidate.and_then(|document| u64::try_from(document.synapses.len()).ok()))
         || target.get("candidateLayout").is_some_and(|value| value.as_u64() != candidate.and_then(|document| u64::try_from(document.layout.len()).ok()))

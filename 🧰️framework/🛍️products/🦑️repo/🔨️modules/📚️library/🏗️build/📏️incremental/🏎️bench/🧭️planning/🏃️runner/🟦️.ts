@@ -8,6 +8,7 @@ import {existsSync,mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {acceptanceLineV1,acceptanceMutateV1,acceptanceRestoreV1} from "../../🛂️acceptance/🟦️.ts";
 import {planningClosuresV1,planningObserveV1,planningOomKillsV1,planningScenariosV1,type PlanningLineV1,type PlanningReportV1,type PlanningResultV1,type PlanningSampleV1,type PlanningScenarioV1} from "../🟦️.ts";
+import { sayBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 export type PlanningHostV1=Readonly<{availableMb:number|null;swapUsedMb:number|null;repoRssMb:number|null}>;
 const repoProcess=/\brepo\b|runtimes\/bun|bazel|\bnx\b|cargo|rustc/u;
@@ -66,7 +67,7 @@ export async function runPlanningTargetV1(root:string,target:string,intervalMs:n
  signal.throwIfAborted();
  const lines:PlanningLineV1[]=[],begin=Date.now();
  let origin=begin,peakRss:number|null=null,peakSwap:number|null=null,minAvail:number|null=null;
- const [executable,args,env]=bootstrapRepoCommandV1(root,["run",target,"--dry-run","--output=static","--lang=en"],process.env,command);
+ const [executable,args,env]=bootstrapRepoCommandV1(root,["run",target,"--dry-run","--output=static","--language=en"],process.env,command);
  const child=spawn(executable,args,{windowsHide:true,detached:process.platform!=="win32",cwd:root,env,stdio:["ignore","pipe","pipe"]});
  const push=(text:string)=>{if(/^\[slot\] acquired/u.test(text))origin=Date.now();lines.push({atMs:Date.now()-origin,text});};
  for(const input of [child.stdout,child.stderr])createInterface({input,crlfDelay:Infinity}).on("line",push);
@@ -133,7 +134,7 @@ export async function planningRunV1(options:Readonly<{root:string;ids:readonly s
 if(import.meta.main){
  const args=process.argv.slice(2),flag=(name:string)=>args.find(a=>a.startsWith(`--${name}=`))?.slice(name.length+3)??null;
  const root=resolve(flag("root")??process.cwd()),out=flag("out");
- if(!out){console.error("usage: bun run runner.ts --out=<dir> [--scenario=<ids|all>] [--root=<checkout>]");process.exit(2);}
+ if(!out){sayBuildV1("incremental.usage-bun-run-runner-ts-out-dir",{},"error");process.exit(2);}
  const controller=new AbortController();process.on("SIGINT",()=>controller.abort());
  const report=await planningRunV1({root,ids:(flag("scenario")??"all").split(","),outDir:resolve(out),signal:controller.signal,note:line=>console.error(line)});
  console.log(JSON.stringify(report));

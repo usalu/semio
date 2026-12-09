@@ -1,6 +1,7 @@
 import {dirname,join} from "node:path";
 import {observedFs} from "../../../../👁️observation/🟨️.mjs";
 import {pinnedAuthorityReadV1} from "../../../../📥️inputs/🔏️revision/🟨️.mjs";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 const {lstatSync,readFileSync}=observedFs;
 
@@ -8,9 +9,9 @@ const {lstatSync,readFileSync}=observedFs;
 export function requirePhysicalSourceV1(path) {
   const ancestors = [];
   for (let directory = dirname(path); ; directory = dirname(directory)) { ancestors.push(directory); if (directory === dirname(directory)) break; }
-  for (const directory of ancestors.reverse()) { const value = lstatSync(directory); if (!value.isDirectory() || value.isSymbolicLink()) throw Error(`Build inference requires real authority ancestry: ${directory}`); }
+  for (const directory of ancestors.reverse()) { const value = lstatSync(directory); if (!value.isDirectory() || value.isSymbolicLink()) throw refuseBuildV1("failed","graph.build-inference-requires-real-authority-ancestry",{directory:String(directory)}); }
   const value = lstatSync(path);
-  if (!value.isFile() || value.isSymbolicLink()) throw Error(`Build inference requires real authority file: ${path}`);
+  if (!value.isFile() || value.isSymbolicLink()) throw refuseBuildV1("failed","graph.build-inference-requires-real-authority-file",{path:String(path)});
 }
 
 /** 📄️ Reads policy and implementation authority through current real ancestors and leaf. */

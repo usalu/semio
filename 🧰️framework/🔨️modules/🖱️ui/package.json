@@ -169,6 +169,7 @@
     "./modules/ui-mobile-context": "./🔨️modules/📱️ui-mobile-context/🟦️.tsx",
     "./modules/ui-terminology": "./🔨️modules/🗣️ui-terminology/🟦️.tsx",
     "./modules/window-measures": "./🔨️modules/📐️window-measures/🟦️.ts",
+    "./modules/window-pane-exclusivity": "./🔨️modules/🪟️window-pane-exclusivity/🟦️.ts",
     "./render/build/browser": "./🖌️render/🏗️build/🕸️browser/🟦️.ts",
     "./runtime/retirement/tree/testing/runtime-tree-retirement": "./🧠️runtime/♻️retirement/🌲️tree/🧪️tests/🔬️runtime-tree-retirement/🟦️.ts",
     "./runtime/testing/surface-ownership": "./🧠️runtime/🧪️tests/🔬️surface-ownership/🟦️.ts",

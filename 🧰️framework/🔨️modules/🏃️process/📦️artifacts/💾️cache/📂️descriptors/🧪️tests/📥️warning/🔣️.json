@@ -1,0 +1,19 @@
+{
+  "guard": { "pid": 9154, "fd": 7, "type": "DIR", "path": "/Users/dev/repo/.cache/b/t/m" },
+  "stdout": "p9154\u0000cbun\u0000\nf7\u0000ar\u0000tDIR\u0000n/Users/dev/repo/.cache/b/t/m\u0000\n",
+  "cases": [
+    { "name": "empty", "stderr": "", "accepted": true },
+    { "name": "unrelated-nfs-warning", "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n", "accepted": true },
+    { "name": "two-unrelated-warnings", "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/a b\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: WARNING: can't stat() smbfs file system /Volumes/c\n      Output information may be incomplete.\n      assuming \"dev=1a000004\" from mount table\n", "accepted": true },
+    { "name": "mount-is-guarded-path", "stderr": "lsof: WARNING: can't stat() nfs file system /Users/dev/repo/.cache/b/t/m\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n", "accepted": false },
+    { "name": "mount-below-guarded-path", "stderr": "lsof: WARNING: can't stat() nfs file system /Users/dev/repo/.cache/b/t/m/x\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n", "accepted": false },
+    { "name": "mount-above-guarded-path", "stderr": "lsof: WARNING: can't stat() apfs file system /Users/dev\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n", "accepted": false },
+    { "name": "root-mount", "stderr": "lsof: WARNING: can't stat() apfs file system /\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n", "accepted": false },
+    { "name": "other-warning", "stderr": "lsof: WARNING: compiled for Darwin release 1.0\n", "accepted": false },
+    { "name": "illegal-option", "stderr": "lsof: illegal option character: e\n", "accepted": false },
+    { "name": "truncated-block", "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n", "accepted": false },
+    { "name": "warning-plus-foreign-line", "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: no pwd entry for UID 5\n", "accepted": false },
+    { "name": "missing-final-newline", "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table", "accepted": false },
+    { "name": "relative-mount", "stderr": "lsof: WARNING: can't stat() nfs file system Volumes/x\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n", "accepted": false }
+  ]
+}

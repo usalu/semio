@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {spawnSync} from "node:child_process";
 import {requireTestToolV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {selectedNativeSourceWorkerV1} from "./🧵️.ts";
+import {refuseBuildV1} from "../../../../../📖️texts/🟦️.ts";
 import {snapshotCaptureV1,snapshotRunV1} from "../../../../../📸️snapshot/🟦️.ts";
 import {snapshotTestRepoV1} from "../../../../../📸️snapshot/🧪️tests/🚪️gate/🟦️.ts";
 import {withSnapshotSourceFileReaderV1} from "../../../../../📸️snapshot/🧮️digest/📁️files/🟦️.ts";
@@ -47,7 +48,7 @@ test("held Cargo observation borrows one bounded batch and stops without a verdi
   expect((await selectedNativeSourceWorkerV1(input,undefined,worker,async()=>undefined)).digest).toBe("a".repeat(64));
   const controller=new AbortController();let retired=false;
   const pending=selectedNativeSourceWorkerV1(input,controller.signal,worker,async(_,__,signal)=>{
-   queueMicrotask(()=>controller.abort(Error("cancel held batch")));
+   queueMicrotask(()=>controller.abort(refuseBuildV1("failed","remote-execution.cancel-held-batch")));
    await new Promise<void>(resolve=>signal.addEventListener("abort",()=>setTimeout(resolve,10),{once:true}));
    retired=true;signal.throwIfAborted();return undefined;
   });
@@ -100,6 +101,7 @@ print(hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(",",":")).en
    writeFileSync(entry,`import {writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
+import { refuseBuildV1 } from "../../../../../📖️texts/🟦️.ts";
 const {token}=JSON.parse(process.env.SEMIO_SNAPSHOT_TERMINAL_REQUEST);
 const result=JSON.stringify({status:"passed",files:[{file:${JSON.stringify(file)},mode:"cargo",status:"passed",pass:1,fail:0}]});
 writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,result);

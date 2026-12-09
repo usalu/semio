@@ -1,9 +1,10 @@
 /** 🏭️ Generates, or checks, the codec module of one persisted record declaration: `bun 🏭️generate/🟦️.ts <schema.json> <Definition> <codec.ts> [--check]` (through `repo tools exec --light bun -- …`). With `--check` it writes nothing and exits 1 when the codec on disk differs from what the declaration generates.
  * @see ../🟦️.ts */
-import {readFileSync,renameSync,writeFileSync} from "node:fs";
+import {readFileSync} from "node:fs";
 import {dirname,relative,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import {generatePersistedRecordCodecV1,persistedRecordErrorV1,type PersistedRecordSchemaV1} from "../🟦️.ts";
+import { writeGeneratedFileIfChanged } from "../../../🏃️process/📦️artifacts/🗂️files/🟦️.ts";
 
 const runtimeFile=fileURLToPath(new URL("../🟦️.ts",import.meta.url)),selfFile=fileURLToPath(import.meta.url);
 const specifierV1=(from:string,to:string)=>{const path=relative(dirname(from),to).split(sep).join("/");return path.startsWith(".")?path:`./${path}`;};
@@ -34,6 +35,6 @@ if(import.meta.main){
  const schemaPath=resolve(schemaFile),codecPath=resolve(codecFile);
  try{
   if(check)requireFreshPersistedRecordCodecV1(schemaPath,definition,codecPath);
-  else{const {expected}=persistedRecordCodecV1(schemaPath,definition,codecPath),temporary=`${codecPath}.${process.pid}.tmp`;writeFileSync(temporary,expected);renameSync(temporary,codecPath);}
+  else writeGeneratedFileIfChanged(codecPath,persistedRecordCodecV1(schemaPath,definition,codecPath).expected);
  }catch(error){process.stderr.write(`${(error as Error).message}\n`);process.exit(1);}
 }

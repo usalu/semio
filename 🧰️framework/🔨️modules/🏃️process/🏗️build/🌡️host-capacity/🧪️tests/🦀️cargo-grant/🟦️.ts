@@ -9,9 +9,9 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {setTimeout as sleep} from "node:timers/promises";
-import {estimateHostRatioV1,readHostCapacityPolicyV1,readHostEstimateStoreV1,type HostSampleV1} from "../../🟦️.ts";
+import {estimateHostRatioV1,evaluateHostCapacityV1,readHostCapacityPolicyV1,readHostEstimateStoreV1,type HostSampleV1} from "../../🟦️.ts";
 import {createToolAdmissionV1} from "../../../../🧰️tools/🏃️run/🟦️.ts";
-import {CARGO_GRANT_POLICY_V1,boundCargoRequestV1,capCargoGrantJobsV1,cargoMemoryJobsV1,cargoUnitsFittingV1,cargoGrantEnvironmentV1,cargoGrantJobsV1,cargoGrantLineageV1,cargoHostTripleV1,cargoPinnedToolchainV1,readCargoPinnedToolchainV1}from"../../🦀️cargo-grant/🟦️.ts";
+import {CARGO_GRANT_POLICY_V1,boundCargoRequestV1,cargoUnitMegabytesV1,cargoPeakHintOfLineageV1,cargoLargestPeakHintV1,cargoRecordedPeakMegabytesV1,cargoReducedStartMegabytesV1,readCargoPeakHintV1,writeCargoPeakHintV1,capCargoGrantJobsV1,cargoMemoryJobsV1,cargoUnitsFittingV1,cargoGrantEnvironmentV1,cargoGrantJobsV1,cargoGrantLineageV1,cargoHostTripleV1,cargoPinnedToolchainV1,readCargoPinnedToolchainV1}from"../../🦀️cargo-grant/🟦️.ts";
 import {requirePinnedTestToolV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from"../../🦀️cargo-grant/🧬️schema/🔣️.json";
 import decision from"../🧫️fixtures/🔣️.json";
@@ -61,12 +61,53 @@ test("a build fits its grant: the units follow the memory at the worst case of t
  expect(cargoMemoryJobsV1(8,1000,1536),"never below one").toBe(1);
 });
 
+test("the authored peak class of a unit is looked up by package, crate with underscores and the kind of its crate types",()=>{
+ for(const row of cases.recordedPeaks)expect(cargoRecordedPeakMegabytesV1(row.package,row.crate,row.crateTypes),row.name).toBe(row.megabytes??undefined);
+});
+
+test("a peak hint is remembered per package, the largest wins, and prices the jobs of the next sizing of the package",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"peak-hints-"));
+ try{
+  for(const row of cases.peakHints){
+   for(const megabytes of row.writes)writeCargoPeakHintV1(directory,row.package,megabytes);
+   expect(readCargoPeakHintV1(directory,row.package),row.name).toBe(row.read??undefined);
+  }
+  expect(cargoPeakHintOfLineageV1(directory,["cargo","cargo:test","cargo:test:semio-largest"])).toBe(4096);
+  expect(cargoPeakHintOfLineageV1(directory,["cargo","cargo:test","cargo:test:workspace"])).toBeUndefined();
+  expect(cargoPeakHintOfLineageV1(directory,["cargo"])).toBeUndefined();
+  const request={fixedMegabytes:1536,perJobMegabytes:300,preferredJobs:4,minimumJobs:1};
+  expect(boundCargoRequestV1(request,20000,4096).perJobMegabytes).toBe(4096);
+  expect(boundCargoRequestV1(request,20000,4096).minimumMegabytes).toBe(1536+4096);
+  expect(boundCargoRequestV1(request,20000).perJobMegabytes).toBe(1088);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("the largest peak hint of a directory is the biggest record any broker left, none for an empty directory",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"largest-hint-"));
+ try{
+  expect(cargoLargestPeakHintV1(directory)).toBeUndefined();
+  for(const row of cases.largestPeakHint.writes)writeCargoPeakHintV1(directory,row.package,row.megabytes);
+  expect(cargoLargestPeakHintV1(directory)).toBe(cases.largestPeakHint.largest);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
 test("a cargo request is priced and limited by memory: every job at least the typical rustc, the preferred jobs at most the units the ceiling carries, never below the minimum",()=>{
  const request={fixedMegabytes:1536,perJobMegabytes:300,preferredJobs:10,minimumJobs:1};
- expect(boundCargoRequestV1(request,3300)).toEqual({...request,perJobMegabytes:1088,preferredJobs:1});
- expect(boundCargoRequestV1(request,7168)).toEqual({...request,perJobMegabytes:1088,preferredJobs:3});
- expect(boundCargoRequestV1({...request,perJobMegabytes:2048,preferredJobs:2},64000)).toEqual({...request,perJobMegabytes:2048,preferredJobs:2});
+ const reduced=cargoReducedStartMegabytesV1(),least=(row:{fixedMegabytes:number;perJobMegabytes:number})=>({unitPeakMegabytes:CARGO_GRANT_POLICY_V1.typicalUnitMegabytes,minimumMegabytes:row.fixedMegabytes+row.perJobMegabytes,floorMegabytes:reduced});
+ expect(reduced).toBe(CARGO_GRANT_POLICY_V1.orchestration.floorMegabytes+CARGO_GRANT_POLICY_V1.typicalUnitMegabytes);
+ expect(boundCargoRequestV1(request,3300)).toEqual({...request,perJobMegabytes:1088,preferredJobs:1,...least({fixedMegabytes:1536,perJobMegabytes:1088})});
+ expect(boundCargoRequestV1(request,7168)).toEqual({...request,perJobMegabytes:1088,preferredJobs:3,...least({fixedMegabytes:1536,perJobMegabytes:1088})});
+ expect(boundCargoRequestV1({...request,perJobMegabytes:2048,preferredJobs:2},64000)).toEqual({...request,perJobMegabytes:2048,preferredJobs:2,...least({fixedMegabytes:1536,perJobMegabytes:2048})});
+ expect(boundCargoRequestV1({...request,fixedMegabytes:500},3300),"a request already at the reduced start has nothing to relax").not.toHaveProperty("floorMegabytes");
  expect(boundCargoRequestV1(request,0).preferredJobs).toBe(1);
+});
+
+test("a request that reserves more than the reduced start carries both, so a host that cannot give the learned reservation admits the build with what is free (vector shared with the Rust sizing and the Python oracle)",()=>{
+ const cases=JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)),"🧫️fixtures","reduced-start.json"),"utf8")).cases as readonly {name:string;subcommand:string;fixedMegabytes:number;declaredPerJobMegabytes:number;peakHintMegabytes:number;expected:{perJobMegabytes:number;minimumMegabytes?:number;floorMegabytes?:number}}[];
+ for(const row of cases){
+  const bound=boundCargoRequestV1({fixedMegabytes:row.fixedMegabytes,perJobMegabytes:row.declaredPerJobMegabytes,preferredJobs:1,minimumJobs:1},1<<30,row.peakHintMegabytes,row.subcommand);
+  expect({perJobMegabytes:bound.perJobMegabytes,...bound.minimumMegabytes===undefined?{}:{minimumMegabytes:bound.minimumMegabytes,floorMegabytes:bound.floorMegabytes}},row.name).toEqual(row.expected);
+ }
 });
 
 test("a cap never exceeds the grant and never touches the arguments of the test binary",()=>{
@@ -206,4 +247,28 @@ test("an admitted graph reserves the largest runnable compiler targets including
   expect(oracle.graphs[index],row.case).toBe(row.jobs);
   expect(cargoUnitsFittingV1(row.budget,row.targets),row.case).toBe(row.jobs);
  }
+});
+
+test("a cargo build whose learned class reserves more than the host can ever give is admitted with a reduced start instead of queueing for ever, while a build that fits is admitted in full",()=>{
+ const policy=readHostCapacityPolicyV1(decision.policy as never),now=1_000_000,total=16384;
+ const sample=(availableMegabytes:number,unmanagedMegabytes?:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0,...unmanagedMegabytes===undefined?{}:{unmanagedMegabytes}}) as never;
+ const asked={id:"cargo-wait-0001",operation:"cargo",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:8563,perJobMegabytes:1088,cpuPerJob:1};
+ const bound=boundCargoRequestV1(asked,total),waiter=(request:typeof bound)=>({request,arrivedAtMs:now-3_600_000,pid:1,startMs:1}) as never;
+ expect(bound.fixedMegabytes+bound.perJobMegabytes).toBe(9651);
+ const crowded=sample(6500,6800),plain=evaluateHostCapacityV1(policy,crowded,[],[waiter(asked as never)],now).decisions[0]!,reduced=evaluateHostCapacityV1(policy,crowded,[],[waiter(bound)],now).decisions[0]!;
+ expect(plain.verdict,"without a reduced start the request queues behind memory nobody will free").toBe("wait");
+ expect(reduced.verdict).toBe("admit");expect(reduced.reason).toBe("shrunk");
+ expect(reduced.reservedMegabytes).toBeGreaterThanOrEqual(bound.floorMegabytes!);expect(reduced.reservedMegabytes).toBeLessThan(9651);
+ const roomy=sample(14000),full=evaluateHostCapacityV1(policy,roomy,[],[waiter(bound)],now).decisions[0]!;
+ expect(full.verdict).toBe("admit");expect(full.reservedMegabytes).toBe(9651);
+});
+
+test("a check unit is charged the learned subcommand unit and every other subcommand the typical one",()=>{
+ const request={fixedMegabytes:1536,perJobMegabytes:300,preferredJobs:4,minimumJobs:1};
+ expect(cargoUnitMegabytesV1("check")).toBe(640);
+ expect(cargoUnitMegabytesV1("test")).toBe(CARGO_GRANT_POLICY_V1.typicalUnitMegabytes);
+ expect(cargoUnitMegabytesV1()).toBe(CARGO_GRANT_POLICY_V1.typicalUnitMegabytes);
+ expect(boundCargoRequestV1(request,20000,undefined,"check").perJobMegabytes).toBe(640);
+ expect(boundCargoRequestV1(request,20000,4096,"check").perJobMegabytes,"a peak hint outranks the learned unit").toBe(4096);
+ expect(cargoReducedStartMegabytesV1("check")).toBe(CARGO_GRANT_POLICY_V1.orchestration.floorMegabytes+640);
 });

@@ -1,4 +1,5 @@
-use dashboard_terminal::testing::{Action, Body, Dashboard, Effect, Flow, Link, LinkState};
+use dashboard_terminal::testing::{Body, Dashboard, Effect, Link, LinkState};
+use dashboard_terminal_keys::{Action, Flow};
 use dashboard_launch::TaskLabel;
 use dashboard_preferences::{Change, Preferences};
 use dashboard_registry::{Facts, Registry};
@@ -15,6 +16,14 @@ use semio_ui_tui_core::theme::{Status, Theme};
 
 fn fixture() -> serde_json::Value { serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🔎️launcher/🔣️.json")).unwrap() }
 
+/// 🧭️ A workspace root below the test artifact directory: a relative root would start the inventory refresh in the working directory and leave a `workspace/.🧬semio` tree at the repository root.
+fn workspace_root() -> std::path::PathBuf {
+    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+    let root = artifacts.join("semio-dashboard-terminal-tests").join(format!("workspace{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    root
+}
+
 fn registry() -> Arc<Registry> {
     let facts: Facts = serde_json::from_value(fixture()["workspace"].clone()).unwrap();
     Arc::new(Registry::build(std::path::Path::new("workspace"), &facts))
@@ -22,7 +31,8 @@ fn registry() -> Arc<Registry> {
 
 fn dashboard_with(preferences: Preferences) -> (Dashboard, Tui) {
     let mut tui = Tui::new(Size { width: 160, height: 48 }, Theme::new(AppearanceName::Dark));
-    let mut dashboard = Dashboard::new(&mut tui, "workspace".into(), preferences, std::env::temp_dir().join("unused-dashboard-preferences"), false);
+    let mut dashboard = Dashboard::new(&mut tui, workspace_root(), preferences, std::env::temp_dir().join("unused-dashboard-preferences"), false);
+    dashboard_terminal::testing::connect(&mut dashboard);
     dashboard.link = Link::offline();
     dashboard.state = LinkState::Connected;
     let loaded = registry();
@@ -33,7 +43,8 @@ fn dashboard_with(preferences: Preferences) -> (Dashboard, Tui) {
 
 fn small_view(language: &str) -> (Dashboard, Tui) {
     let mut tui = Tui::new(Size { width: 80, height: 24 }, Theme::new(AppearanceName::Dark));
-    let mut dashboard = Dashboard::new(&mut tui, "workspace".into(), Preferences { language: Some(language.into()), ..Default::default() }, std::env::temp_dir().join("unused-dashboard-preferences"), false);
+    let mut dashboard = Dashboard::new(&mut tui, workspace_root(), Preferences { language: Some(language.into()), ..Default::default() }, std::env::temp_dir().join("unused-dashboard-preferences"), false);
+    dashboard_terminal::testing::connect(&mut dashboard);
     dashboard.link = Link::offline();
     dashboard.state = LinkState::Connected;
     let loaded = registry();
@@ -110,6 +121,8 @@ include!("🖼️window-focus-and-sessions/🦀️.rs");
 include!("🩺️runtime-audit/🦀️.rs");
 
 include!("📊️fleet/🦀️.rs");
+
+include!("🗂️plane/🦀️.rs");
 
 include!("🧭️scenario-proofs-and-batching/🦀️.rs");
 

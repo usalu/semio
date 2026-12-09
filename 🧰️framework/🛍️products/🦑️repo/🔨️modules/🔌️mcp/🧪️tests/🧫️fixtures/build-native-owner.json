@@ -1,0 +1,6 @@
+{
+  "own": "/own/repo",
+  "native": "/installed/repo",
+  "nativeOperations": ["cargo", "run", "run-many", "test-file", "typecheck", "doctor", "fleet", "session", "capacity"],
+  "ownOperations": ["stage", "graph", "show", "inputs"]
+}

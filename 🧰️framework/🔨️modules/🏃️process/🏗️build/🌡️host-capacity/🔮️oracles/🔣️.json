@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../../🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The host capacity module's contribution to the repository test platform: admission policy is this repository's own law, so no third-party oracle exists.",
+  "oracles": [],
+  "noOracleDecisions": [
+    {
+      "id": "host-capacity-own-admission-law",
+      "capabilities": [
+        "host-capacity-stale-sample",
+        "host-capacity-quiet-forecast",
+        "host-capacity-blockers",
+        "host-capacity-followup",
+        "host-capacity-upgrade",
+        "host-capacity-upgrade-grow",
+        "host-capacity-upgrade-agents",
+        "host-capacity-liveness",
+        "host-capacity-handover"
+      ],
+      "rationale": "How much memory and how many cores one run of this repository may take, in which order waiting runs are admitted and what a progress line says is a policy of this repository's own. No third-party library defines it, so the scenarios are specified by the authored vectors and the executable law, not compared with a third party.",
+      "substitutes": [
+        "specification-vectors"
+      ]
+    }
+  ],
+  "comparisonProfiles": [],
+  "oracleHostPackages": [],
+  "migrationStatus": {}
+}

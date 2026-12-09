@@ -1,0 +1,4 @@
+[
+  {"manifest":"relative/Cargo.toml","words":["test","--manifest-path","relative/Cargo.toml","--offline"]},
+  {"manifest":"C:\\work space\\Cargo.toml","words":["test","--manifest-path","C:\\work space\\Cargo.toml","--offline"]}
+]

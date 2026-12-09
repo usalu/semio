@@ -15,7 +15,7 @@ static CATALOGUE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(includ
 type Metrics = BTreeMap<String, Vec<i64>>;
 
 
-pub(super) struct Section {
+pub(crate) struct Section {
     windows: Vec<u64>,
     origins: BTreeMap<String, Metrics>,
 }
@@ -36,11 +36,11 @@ impl Section {
         totals
     }
 
-    pub(super) fn value(&self) -> Value {
+    pub(crate) fn value(&self) -> Value {
         json!({"windowsSeconds":self.windows,"origins":self.origins,"fleet":self.fleet()})
     }
 
-    pub(super) fn render(&self, language: &str) -> String {
+    pub(crate) fn render(&self, language: &str) -> String {
         let fleet = self.fleet();
         if fleet.is_empty() { return String::new(); }
         let windows = self.windows.iter().map(|seconds| duration(language, *seconds)).collect::<Vec<_>>().join(" / ");
@@ -106,7 +106,7 @@ fn read_origins(base: PathBuf, names: Vec<String>, now: u64, windows: Vec<u64>, 
     })
 }
 
-pub(super) fn collect(store: PathBuf, now: u64, workspace: Option<PathBuf>, send: mpsc::Sender<Value>) -> io::Result<()> {
+pub fn collect(store: PathBuf, now: u64, workspace: Option<PathBuf>, send: mpsc::Sender<Value>) -> io::Result<()> {
     let base = store.join("v1").join("origins");
     let (names, complete) = origins(&base)?;
     let cache = workspace.as_deref().and_then(|workspace| super::observation_directory(workspace, &store, "mr", limit("maximumWitnessSlots")));
@@ -120,7 +120,7 @@ pub(super) fn collect(store: PathBuf, now: u64, workspace: Option<PathBuf>, send
     Ok(())
 }
 
-pub(super) fn read(workspace: &Path, store_root: impl FnOnce() -> Option<PathBuf> + Send + 'static, language: &str) -> (Option<Section>, Option<String>) {
+pub(crate) fn read(workspace: &Path, store_root: impl FnOnce() -> Option<PathBuf> + Send + 'static, language: &str) -> (Option<Section>, Option<String>) {
     let policy = policy();
     let duration = Duration::from_millis(policy["readers"]["timeoutMilliseconds"].as_u64().expect("status reader timeout"));
     let deadline = Instant::now() + duration;

@@ -12,6 +12,9 @@ export const windowMeasuresMinWidthPx = domSizePx("layoutPanelMinUiSpacing");
 /** 🔼️ Maximum unfolded width of the window options rail (token-derived). */
 export const windowMeasuresMaxWidthPx = domSizePx("layoutPanelMaxUiSpacing");
 
+/** 📐️ Max width cap for window engagement (token-derived). */
+export const windowEngagementMaxWidthPx = domSizePx("layoutEngagementMaxUiSpacing");
+
 /** 🚧️ Block offset that clears a window's floating chrome control row — the single rule for
  * anything a window's CONTENT anchors to a top corner (a scene overlay button, a status chip, the folded
  * engagement's quick-action rail). Reads the live clearance the enclosing {@link Window} publishes

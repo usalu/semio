@@ -1,7 +1,7 @@
-import { refuseForeignLocalOutputRemovalV1 } from "../🏠️local-outputs/🟦️.ts";
+import { auditLocalOutputV1, localOutputVerdictTextV1, refuseForeignLocalOutputRemovalV1, type LocalOutputAuditRowV1, type LocalOutputReasonV1 } from "../🏠️local-outputs/🟦️.ts";
 import { generatedOutputHasLiveLease } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
 import { existsSync, rmSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { relative, resolve, sep } from "node:path";
 import { runProbe } from "../../🏃️process/🔍️probe/🟦️.ts";
 import {
   cleanBuildArtifactRemovals,
@@ -23,6 +23,7 @@ import {
   cleanIsInsideTicketGeneratedOutput,
   cleanIsNativeImagePath,
   cleanOpenTicketGeneratedOutputProtection,
+  cleanOpenTicketProtection,
   cleanProjectRemovals,
   cleanProtectedPrefixes,
   cleanRemovalProtection,
@@ -33,27 +34,39 @@ import {
   cleanRustIncrementalSearchRoots,
 } from "../🛡️protection/🟦️.ts";
 
+const CLEAN_ACTOR = "workspace-cleanup";
+
+function cleanAuditRemoval(root: string, abs: string, outcome: LocalOutputAuditRowV1["outcome"], reason: LocalOutputReasonV1, dry: boolean, message = ""): void {
+  const path = relative(root, abs).split(sep).join("/");
+  const text = (language: "en" | "de") => outcome === "failed" ? `${path}: ${message}` : localOutputVerdictTextV1(path, { allow: outcome === "removed" || outcome === "would-remove", reason }, null, language);
+  auditLocalOutputV1(root, { version: 1, at: new Date().toISOString(), actor: CLEAN_ACTOR, path, outcome, reason, dryRun: dry, text: { en: text("en"), de: text("de") } });
+}
+
+/** 🗑️ Removes one path when every guard allows it and audits the decision; nothing inside the folder of a ticket that is not closed is ever removed. */
 export function cleanRemovePath(root: string, abs: string, dry: boolean, protectedPrefixes: readonly string[], allowWindowsIllegal = false, allowCargoIncremental = false): boolean {
-  if (refuseForeignLocalOutputRemovalV1(root, abs, "workspace-cleanup") !== undefined) return false;
-  if(cleanIntersectsProtected(abs,cleanManagedStoragePrefixes(root)))return false;
-  if (cleanIsNativeImagePath(abs) || (!allowCargoIncremental && cleanOpenTicketGeneratedOutputProtection(root, abs).length !== 0)) return false;
+  if (refuseForeignLocalOutputRemovalV1(root, abs, CLEAN_ACTOR) !== undefined) return false;
+  const refuse = (reason: LocalOutputReasonV1): false => { cleanAuditRemoval(root, abs, "refused", reason, dry); return false; };
+  if (cleanIntersectsProtected(abs, cleanManagedStoragePrefixes(root)) || cleanIsNativeImagePath(abs)) return refuse("protected");
+  if (cleanOpenTicketProtection(root, abs).length !== 0 || cleanOpenTicketGeneratedOutputProtection(root, abs).length !== 0) return refuse("open-ticket");
   if (allowCargoIncremental) {
-    if (!cleanIsRustIncrementalRemovalPath(root, abs, cleanRustIncrementalSearchRoots(root)) || cleanRustIncrementalHasWorkingSession(abs)) return false;
-    if (dry) return true;
-    if (existsSync(abs)) rmSync(abs, { recursive: true, force: true });
-    return true;
+    if (!cleanIsRustIncrementalRemovalPath(root, abs, cleanRustIncrementalSearchRoots(root)) || cleanRustIncrementalHasWorkingSession(abs)) return refuse("protected");
+  } else {
+    if (cleanIntersectsProtected(abs, protectedPrefixes) || cleanRemovalProtection(root, abs, CLEAN_PROTECTION_VIEW, cleanIsInsideTicketGeneratedOutput(root, abs) ? "unlink" : "protect").length !== 0) return refuse("protected");
+    if (cleanTicketFolderForPath(root, abs) !== undefined && generatedOutputHasLiveLease(abs)) return refuse("protected");
   }
-  if (cleanIntersectsProtected(abs, protectedPrefixes) || cleanRemovalProtection(root, abs, CLEAN_PROTECTION_VIEW, cleanIsInsideTicketGeneratedOutput(root, abs) ? "unlink" : "protect").length !== 0) return false;
-  if (cleanTicketFolderForPath(root, abs) !== undefined && generatedOutputHasLiveLease(abs)) return false;
-  if (dry) return true;
-  if (allowWindowsIllegal) {
+  if (dry) { cleanAuditRemoval(root, abs, "would-remove", "cleaned", true); return true; }
+  if (allowWindowsIllegal && !allowCargoIncremental) {
     try {
       runProbe("git", ["rm", "-f", "--", relative(root, abs)], { cwd: root });
     } catch {}
   }
-  if (existsSync(abs)) {
-    rmSync(abs, { recursive: true, force: true });
+  try {
+    if (existsSync(abs)) rmSync(abs, { recursive: true, force: true });
+  } catch (error) {
+    cleanAuditRemoval(root, abs, "failed", "protected", false, String((error as Error)?.message ?? error).slice(0, 200));
+    throw error;
   }
+  cleanAuditRemoval(root, abs, "removed", "cleaned", false);
   return true;
 }
 export function runWorkspaceClean(root: string, dry: boolean, rustIncrementalMaxBytes = CLEAN_RUST_INCREMENTAL_MAX_BYTES): { removals: CleanRemoval[]; skippedProtected: string[] } {

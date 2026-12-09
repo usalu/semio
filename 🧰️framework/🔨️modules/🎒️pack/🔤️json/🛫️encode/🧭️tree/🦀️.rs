@@ -204,12 +204,7 @@ impl<T> ArtifactCanonicalOctets<T> {
 
 impl<T: AsRef<[u8]> + Sync + 'static> ArtifactCanonicalJsonTree for ArtifactCanonicalOctets<T> {
     fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> {
-        Ok(Node::Array(self.0.as_ref().len()))
-    }
-    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn ArtifactCanonicalJsonTree, ValueError> {
-        self.0.as_ref().get(ordinal)
-            .map(|byte| byte as &dyn ArtifactCanonicalJsonTree)
-            .ok_or_else(|| refusal("canonical octet ordinal is absent"))
+        Ok(Node::Text(ArtifactCanonicalJsonText::Octets(crate::ArtifactCanonicalOctetSource::Slice(self.0.as_ref()))))
     }
     fn canonical_tree_octets(&self) -> Option<&[u8]> {
         Some(self.0.as_ref())
@@ -228,11 +223,8 @@ impl<const N: usize> ArtifactCanonicalPagedOctets<N> {
 }
 
 impl<const N: usize> ArtifactCanonicalJsonTree for ArtifactCanonicalPagedOctets<N> {
-    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> { Ok(Node::Array(self.0.len())) }
+    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> { Ok(Node::Text(ArtifactCanonicalJsonText::Octets(crate::ArtifactCanonicalOctetSource::Source(&self.0)))) }
     fn canonical_tree_octet_source(&self) -> Option<&dyn semio_framework_value::ByteReadSource> { Some(&self.0) }
-    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn ArtifactCanonicalJsonTree, ValueError> {
-        self.0.retained_bytes().get(ordinal).map(|byte| byte as &dyn ArtifactCanonicalJsonTree).ok_or_else(|| refusal("canonical octet ordinal is absent"))
-    }
 }
 
 impl<T:ArtifactCanonicalJsonTree> ArtifactCanonicalJsonTree for Vec<T> {
@@ -329,12 +321,11 @@ impl ArtifactCanonicalJsonTree for semio_framework_value::DslValue {
  fn canonical_tree_octets(&self)->Option<&[u8]>{match self{Self::Bytes(bytes)=>Some(bytes),_=>None}}
  fn canonical_tree_node(&self)->Result<Node<'_>,ValueError>{
   use semio_framework_value::DslValue;
-  Ok(match self{DslValue::Null=>Node::Null,DslValue::Bool(value)=>Node::Bool(*value),DslValue::Number(number)=>return number.canonical_tree_node(),DslValue::String(text)=>Node::String(text),DslValue::Bytes(bytes)=>Node::Array(bytes.len()),DslValue::Array(items)=>Node::Array(items.len()),DslValue::Object(entries)=>Node::Object(entries.len())})
+  Ok(match self{DslValue::Null=>Node::Null,DslValue::Bool(value)=>Node::Bool(*value),DslValue::Number(number)=>return number.canonical_tree_node(),DslValue::String(text)=>Node::String(text),DslValue::Bytes(bytes)=>Node::Text(ArtifactCanonicalJsonText::Octets(crate::ArtifactCanonicalOctetSource::Slice(bytes))),DslValue::Array(items)=>Node::Array(items.len()),DslValue::Object(entries)=>Node::Object(entries.len())})
  }
  fn canonical_tree_child(&self,ordinal:usize)->Result<&dyn ArtifactCanonicalJsonTree,ValueError>{
   use semio_framework_value::DslValue;
   match self{
-   DslValue::Bytes(bytes)=>bytes.get(ordinal).map(|byte|byte as&dyn ArtifactCanonicalJsonTree).ok_or_else(||refusal("canonical dynamic byte ordinal is absent")),
    DslValue::Array(items)=>items.get(ordinal).map(|item|item as&dyn ArtifactCanonicalJsonTree).ok_or_else(||refusal("canonical dynamic array ordinal is absent")),
    DslValue::Object(entries)=>entries.get(ordinal).map(|(_,item)|item as&dyn ArtifactCanonicalJsonTree).ok_or_else(||refusal("canonical dynamic object ordinal is absent")),
    _=>Err(refusal("canonical dynamic scalar has no child")),
@@ -352,6 +343,36 @@ const FLAT_MINIMUM_BYTES: usize = 32;
 const FLAT_MAXIMUM_BYTES: usize = 1024;
 const FLAT_BYTES_PER_WORK_UNIT: usize = 64;
 const FLAT_DEPTH: usize = 16;
+const FLAT_WINDOW_BYTES: usize = 256;
+const OCTET_PAGE_BYTES: usize = 4096;
+
+fn octet_total(source: crate::ArtifactCanonicalOctetSource<'_>) -> usize { source.byte_len().div_ceil(3) * 4 }
+
+/// 🧮️ Quotes the bytes one bulk octet text run may copy, or none when the frame is not octet text.
+fn octet_window(frame: &NativeFrame, page: usize) -> Result<Option<usize>, ValueError> {
+    let reference = frame.owner.borrow()?;
+    let Node::Text(ArtifactCanonicalJsonText::Octets(source)) = reference.get().canonical_tree_node()? else { return Ok(None); };
+    let remaining = octet_total(source).saturating_sub(frame.text.offset);
+    Ok(Some(remaining.saturating_add(2).min(page)))
+}
+
+/// 🔤️ Emits one run of the padded base64 literal of the octets, quotes included, and advances the text state.
+fn octet_text_run(state: &mut TextState, source: crate::ArtifactCanonicalOctetSource<'_>, output: &mut [u8]) -> usize {
+    let total = octet_total(source);
+    let mut at = 0;
+    if state.phase == 0 && at < output.len() { output[at] = b'"'; at += 1; state.phase = 1; }
+    while state.phase == 1 && at < output.len() {
+        if state.offset >= total { output[at] = b'"'; at += 1; state.phase = 3; break; }
+        let mut raw = [0u8; 3];
+        let count = source.read_bytes(state.offset / 4 * 3, &mut raw);
+        let word = semio_framework_value::bytes::base64_word(&raw[..count]);
+        for position in state.offset % 4..4 {
+            if at >= output.len() { break; }
+            output[at] = word[position]; at += 1; state.offset += 1;
+        }
+    }
+    at
+}
 
 fn put(output: &mut [u8], at: &mut usize, byte: u8) -> bool {
     match output.get_mut(*at) { Some(slot) => { *slot = byte; *at += 1; true } None => false }
@@ -648,7 +669,11 @@ impl ArtifactCanonicalJsonTreeCursor {
         Ok(RetirementDemand { copy_bytes, capacity_bytes: owner.next_close_capacity_byte_demand(copy_bytes)?, release_bytes: owner.next_close_release_byte_demand()?, depth: owner.next_close_depth_demand()? })
     }
 
-    pub fn next_demand(&self) -> Result<RetirementDemand, ValueError> {
+    /// 📐️ Quotes the next turn with the default octet page.
+    pub fn next_demand(&self) -> Result<RetirementDemand, ValueError> { self.next_demand_within(OCTET_PAGE_BYTES) }
+
+    /// 📐️ Quotes the next turn when a bulk octet text run may copy at most `page` bytes.
+    pub fn next_demand_within(&self, page: usize) -> Result<RetirementDemand, ValueError> {
         if self.terminal_is_empty() { return Ok(Default::default()); }
         if self.pending.is_some() {
             if self.closing { return self.pending_closure_demand(); }
@@ -664,6 +689,8 @@ impl ArtifactCanonicalJsonTreeCursor {
             let copy_bytes = match frame.phase {
                 Phase::Inspect => frame.scalar.bytes.len(),
                 Phase::ObjectNext if !self.pretty && frame.ordinal < frame.length && frame.ordinal == 0 => 0,
+                Phase::ArrayNext if !self.pretty && frame.ordinal != 0 && frame.ordinal < frame.length => FLAT_WINDOW_BYTES,
+                Phase::Text => octet_window(frame, page)?.unwrap_or(1),
                 _ => 1,
             };
             return Ok(RetirementDemand { copy_bytes, depth: 1, ..Default::default() });
@@ -717,19 +744,17 @@ impl ArtifactCanonicalJsonTreeCursor {
                     retained_alias_work_demand(frame.owner.borrow()?)?.checked_add(1).ok_or_else(|| refusal("canonical child traversal work overflow"))?
                 } else { 1 };
                 if effect.remaining_work_units()? < work { return Ok(pending()); }
-                if !self.pretty && child_pending && matches!(frame.phase,Phase::ArrayChild|Phase::ArrayNext) && output.len() >= 3 {
-                    let reference=frame.owner.borrow()?;
-                    if let Node::U64(value @ 0..=255)=reference.get().canonical_tree_child(frame.ordinal)?.canonical_tree_node()? {
-                        let mut scalar=ScalarBytes{bytes:[0;64],length:0};
-                        let copied=scalar.write_node(Node::U64(value))?.copied_bytes;
-                        let bytes=scalar.length;
-                        if bytes<=output.len() && copied+bytes<=grant.maximum_copy_bytes {
-                            pay_traversal(effect)?;
-                            output[..bytes].copy_from_slice(&scalar.bytes[..bytes]);
-                            frame.ordinal+=1;frame.phase=Phase::ArrayNext;
-                            return Ok(ArtifactCanonicalJsonTreeStep{ownership:RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:copied+bytes,..Default::default()}),written_bytes:bytes});
-                        }
-                    }
+                if frame.phase == Phase::Text {
+                    let window = output.len().min(grant.maximum_copy_bytes).min(semio_framework_value::retained_clone::RETAINED_CLONE_BULK_PAGE_BYTES);
+                    let units = window.div_ceil(FLAT_BYTES_PER_WORK_UNIT) as u64;
+                    let source = { let reference = frame.owner.borrow()?; match reference.get().canonical_tree_node()? { Node::Text(ArtifactCanonicalJsonText::Octets(source)) => Some(source), _ => None } };
+                    if let Some(source) = source { if window != 0 && effect.remaining_work_units()? >= units {
+                        if !effect.performed(units)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "canonical octet text exceeded its original Work")); }
+                        let written_bytes = octet_text_run(&mut frame.text, source, &mut output[..window]);
+                        if frame.text.phase == 3 { frame.phase = Phase::Complete; }
+                        progress.copied_bytes = written_bytes;
+                        return Ok(ArtifactCanonicalJsonTreeStep { ownership: RetainedCloneStep::Progress(progress), written_bytes });
+                    }}
                 }
                 if self.pretty { if let Some((written_bytes,copied_bytes))=pretty_run(frame,depth,self.f64_words,output,effect)? {
                     progress.copied_bytes=copied_bytes;

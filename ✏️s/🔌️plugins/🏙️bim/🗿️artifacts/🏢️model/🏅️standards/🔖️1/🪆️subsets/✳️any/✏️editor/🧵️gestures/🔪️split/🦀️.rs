@@ -1,7 +1,7 @@
 //! ✂️ The split tool: the pointer hovers a wall of the storey, the cut across it shows where the wall would part, and one click writes the `split-wall` that parts it there, the new
 //! half getting an id minted from the authoring seed. A cut at an end of the wall (or one the model would refuse) shows as a warning and writes nothing. Curtain walls do not split.
 
-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::nearest_host;
+use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::nearest_host_of;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axis_point_at, axis_tangent_at, P};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS, REJECTED};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
@@ -24,15 +24,32 @@ pub struct Split {
     hover: Option<Cut>,
 }
 
+/// ✂️ The split of `wall` at `t` as the preview asks the model about it.
+pub fn probe(wall: &str, t: f64) -> ModelMutation {
+    ModelMutation::SplitWall(semio_s_artifact_bim_model_mut_any_177::standards::v1::subsets::any::schema::mutations::split_wall::SplitWall { id: wall.to_string(), t, new_id: "probe".into() })
+}
+
+/// 🛡️ Whether the model accepts the split of `wall` at `t`, asked without a pass over the model's openings, sweeps and components on every move: what does not depend on `t` (no component carried by the wall, no id taken) is asked once per model
+/// at the middle of the wall and kept, what does (both parts keep a length) is asked of the wall alone. A wall that cannot be split at its middle cannot be split anywhere, so the middle stands for the host.
+pub fn splits(ctx: &ToolContext<'_>, wall: &str, t: f64) -> bool {
+    if ctx.identity.is_none() {
+        return ctx.accepts(&probe(wall, t));
+    }
+    let Some(row) = ctx.snapshot.walls.get(wall) else { return false };
+    let hosted = *ctx.memo("split-host", wall, || ctx.accepts(&probe(wall, 0.5)));
+    let mut alone = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot::default();
+    alone.walls.cold_insert(wall.to_string(), row.clone());
+    hosted && semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::accepts_on(&alone, &probe(wall, t))
+}
+
 impl Split {
     fn cut(ctx: &ToolContext<'_>, pointer: &Pointer) -> Option<Cut> {
-        let host = nearest_host(ctx.snapshot, ctx.storey()?, pointer.at, pointer.tolerance * PICK_PIXELS).filter(|host| ctx.snapshot.walls.contains_key(&host.host))?;
+        let host = nearest_host_of(ctx, pointer.at, pointer.tolerance * PICK_PIXELS).filter(|host| ctx.snapshot.walls.contains_key(&host.host))?;
         let t = if host.length > 0.0 { host.offset / host.length } else { 0.0 };
         let (at, tangent) = (axis_point_at(&host.axis, host.offset), axis_tangent_at(&host.axis, host.offset));
         let reach = host.thickness / 2.0 + CUT_REACH;
         let mark = [[at[0] - tangent[1] * reach, at[1] + tangent[0] * reach], [at[0] + tangent[1] * reach, at[1] - tangent[0] * reach]];
-        let probe = ModelMutation::SplitWall(semio_s_artifact_bim_model_mut_any_177::standards::v1::subsets::any::schema::mutations::split_wall::SplitWall { id: host.host.clone(), t, new_id: "probe".into() });
-        Some(Cut { valid: ctx.accepts(&probe), wall: host.host, t, mark })
+        Some(Cut { valid: splits(ctx, &host.host, t), wall: host.host, t, mark })
     }
 }
 

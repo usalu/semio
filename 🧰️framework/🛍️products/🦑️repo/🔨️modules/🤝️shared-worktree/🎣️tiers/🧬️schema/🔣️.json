@@ -10,54 +10,853 @@
   "PathCase": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["expect", "name", "raw"],
+   "required": [
+    "expect",
+    "name",
+    "raw"
+   ],
    "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "raw": {"description": "One raw hint path; {root} is the worktree, {outside} a directory beside it.", "type": "string"},
-    "expect": {"description": "The worktree-relative POSIX NFC path, or null when the path is refused.", "anyOf": [{"type": "null"}, {"type": "string", "minLength": 1}]}
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "raw": {
+     "description": "One raw hint path; {root} is the worktree, {outside} a directory beside it.",
+     "type": "string"
+    },
+    "expect": {
+     "description": "The worktree-relative POSIX NFC path, or null when the path is refused.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string",
+       "minLength": 1
+      }
+     ]
+    }
    }
   },
   "HintCase": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["expect", "name", "text"],
+   "required": [
+    "expect",
+    "name",
+    "text"
+   ],
    "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "text": {"$ref": "#/definitions/HintFile"},
-    "expect": {"type": "array", "items": {"type": "string", "minLength": 1}}
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "text": {
+     "$ref": "#/definitions/HintFile"
+    },
+    "expect": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
    }
   },
   "HookCase": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["expect", "name", "text"],
+   "required": [
+    "expect",
+    "name",
+    "text"
+   ],
    "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "text": {"description": "The standard input of the hook, valid or not.", "type": "string"},
-    "expect": {"description": "tool_input.file_path then tool_input.notebook_path, when non-empty strings.", "type": "array", "items": {"type": "string", "minLength": 1}}
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "text": {
+     "description": "The standard input of the hook, valid or not.",
+     "type": "string"
+    },
+    "expect": {
+     "description": "tool_input.file_path then tool_input.notebook_path, when non-empty strings.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
    }
   },
   "PercentileCase": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["name", "p50", "p95", "values"],
+   "required": [
+    "name",
+    "p50",
+    "p95",
+    "values"
+   ],
    "properties": {
-    "name": {"type": "string", "minLength": 1},
-    "values": {"type": "array", "items": {"type": "number", "minimum": 0}},
-    "p50": {"description": "Nearest rank: the value at rank ceil(p/100*n) of the sorted values.", "anyOf": [{"type": "null"}, {"type": "number", "minimum": 0}]},
-    "p95": {"anyOf": [{"type": "null"}, {"type": "number", "minimum": 0}]}
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "values": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "p50": {
+     "description": "Nearest rank: the value at rank ceil(p/100*n) of the sorted values.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number",
+       "minimum": 0
+      }
+     ]
+    },
+    "p95": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number",
+       "minimum": 0
+      }
+     ]
+    }
    }
   },
   "Fixture": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["hints", "hooks", "paths", "percentiles", "version"],
+   "required": [
+    "cursorTexts",
+    "delays",
+    "eventSources",
+    "hints",
+    "hooks",
+    "hotSets",
+    "latencies",
+    "paths",
+    "percentiles",
+    "recentDirectories",
+    "scanOrders",
+    "tierClocks",
+    "version"
+   ],
    "properties": {
-    "version": {"const": 1},
-    "paths": {"type": "array", "items": {"$ref": "#/definitions/PathCase"}},
-    "hints": {"type": "array", "items": {"$ref": "#/definitions/HintCase"}},
-    "hooks": {"type": "array", "items": {"$ref": "#/definitions/HookCase"}},
-    "percentiles": {"type": "array", "items": {"$ref": "#/definitions/PercentileCase"}}
+    "version": {
+     "const": 1
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/PathCase"
+     }
+    },
+    "hints": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/HintCase"
+     }
+    },
+    "hooks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/HookCase"
+     }
+    },
+    "percentiles": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/PercentileCase"
+     }
+    },
+    "delays": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/DelayCase"
+     }
+    },
+    "hotSets": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/HotCase"
+     }
+    },
+    "latencies": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/LatencyCase"
+     }
+    },
+    "tierClocks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/TierCase"
+     }
+    },
+    "scanOrders": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/ScanOrderCase"
+     }
+    },
+    "cursorTexts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/CursorTextCase"
+     }
+    },
+    "recentDirectories": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/RecentCase"
+     }
+    },
+    "eventSources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/EventSourceCase"
+     }
+    }
+   }
+  },
+  "DelayCase": {
+   "description": "EN: the wait before a tier starts again, the larger of floor and ceil(cost * (100 / duty - 1)). DE: Die Wartezeit vor dem nächsten Durchlauf einer Stufe, das Größere aus floor und ceil(cost * (100 / duty - 1)).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "cost",
+    "duty",
+    "expect",
+    "floor",
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "floor": {
+     "type": "number",
+     "minimum": 0
+    },
+    "cost": {
+     "type": "number",
+     "minimum": 0
+    },
+    "duty": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 100
+    },
+    "expect": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "LatencyStep": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "do"
+   ],
+   "properties": {
+    "do": {
+     "enum": [
+      "publish",
+      "apply",
+      "advance",
+      "expect"
+     ]
+    },
+    "ms": {
+     "type": "number"
+    },
+    "report": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "publishMs": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "p50",
+        "p95"
+       ],
+       "properties": {
+        "p50": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "type": "number",
+           "minimum": 0
+          }
+         ]
+        },
+        "p95": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "type": "number",
+           "minimum": 0
+          }
+         ]
+        }
+       }
+      },
+      "applyMs": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "p50",
+        "p95"
+       ],
+       "properties": {
+        "p50": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "type": "number",
+           "minimum": 0
+          }
+         ]
+        },
+        "p95": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "type": "number",
+           "minimum": 0
+          }
+         ]
+        }
+       }
+      },
+      "samples": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "apply",
+        "publish"
+       ],
+       "properties": {
+        "publish": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "apply": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      }
+     }
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "EN: on publish and apply the number of samples ms, ms+1, ... that are recorded. DE: Bei publish und apply die Anzahl der Proben ms, ms+1, ... die aufgenommen werden."
+    }
+   }
+  },
+  "LatencyCase": {
+   "description": "EN: the passive latency sampler: newest 100 samples, rounded, clamped at zero, dropped beyond a ten minute window, left after one hour, with a clock that only advance moves. DE: Der passive Latenzmesser: neueste 100 Proben, gerundet, bei null begrenzt, jenseits von zehn Minuten verworfen, nach einer Stunde entfernt, mit einer Uhr, die nur advance bewegt.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "steps"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/LatencyStep"
+     }
+    }
+   }
+  },
+  "HotStep": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "at",
+    "do"
+   ],
+   "properties": {
+    "do": {
+     "enum": [
+      "note",
+      "noteMany",
+      "expect"
+     ]
+    },
+    "at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "path": {
+     "type": "string"
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "snapshot": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "has": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "HotCase": {
+   "description": "EN: the hot set: newest paths up to the limit, renewed by a new note, expired after the ttl, bulk notes ignored above 500. DE: Die heiße Menge: neueste Pfade bis zur Grenze, durch eine neue Notiz erneuert, nach der Gültigkeit abgelaufen, Sammelnotizen über 500 ignoriert.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "limit",
+    "name",
+    "steps",
+    "ttl"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "ttl": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/HotStep"
+     }
+    }
+   }
+  },
+  "TierReport": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "dutyPercent",
+    "lastMs",
+    "passes"
+   ],
+   "properties": {
+    "passes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "lastMs": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "integer",
+       "minimum": 0
+      }
+     ]
+    },
+    "dutyPercent": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100
+      }
+     ]
+    }
+   }
+  },
+  "TierCase": {
+   "description": "EN: the tier clocks: every record notes cost and the wait that follows from floor and duty; the report states passes, last cost and the duty cycle that resulted. DE: Die Stufenuhren: jede Aufzeichnung hält Kosten und die aus floor und duty folgende Wartezeit fest; der Bericht nennt Durchläufe, letzte Kosten und den entstandenen Arbeitsanteil.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "expect",
+    "name",
+    "records"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "records": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "cost",
+       "duty",
+       "floor",
+       "tier"
+      ],
+      "properties": {
+       "tier": {
+        "enum": [
+         "hot",
+         "sweep",
+         "file",
+         "walk",
+         "view"
+        ]
+       },
+       "cost": {
+        "type": "number",
+        "minimum": 0
+       },
+       "floor": {
+        "type": "number",
+        "minimum": 0
+       },
+       "duty": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 100
+       }
+      }
+     }
+    },
+    "expect": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/definitions/TierReport"
+     }
+    }
+   }
+  },
+  "ScanCursor": {
+   "description": "EN: where a pass over the recency order stopped: the pass start and the recorded time and id of the last file it covered. DE: Wo ein Durchlauf der Aktualitätsreihenfolge stehen blieb: Beginn des Durchlaufs sowie Zeit und Id der zuletzt erfassten Datei.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "mtimeMs",
+    "startedMs",
+    "version"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "startedMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "mtimeMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "id": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "ScanOrderCase": {
+   "description": "EN: files are scanned newest recorded modification time first, equal times by id; a cursor resumes behind its last file unless its pass is older than maxAgeMs. DE: Dateien werden nach neuester Änderungszeit zuerst geprüft, bei gleicher Zeit nach Id; ein Cursor setzt hinter seiner letzten Datei fort, außer sein Durchlauf ist älter als maxAgeMs.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "cursorAt",
+    "ids",
+    "mtimes",
+    "name",
+    "order",
+    "resumes"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "mtimes": {
+     "description": "The recorded time of each id, by id.",
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "ids": {
+     "description": "The ids that are scanned.",
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "order": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "resumes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "cursor",
+       "expect",
+       "maxAgeMs",
+       "now"
+      ],
+      "properties": {
+       "cursor": {
+        "anyOf": [
+         {
+          "type": "null"
+         },
+         {
+          "$ref": "#/definitions/ScanCursor"
+         }
+        ]
+       },
+       "now": {
+        "type": "number"
+       },
+       "maxAgeMs": {
+        "type": "number"
+       },
+       "expect": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
+     }
+    },
+    "cursorAt": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "done",
+       "expect",
+       "startedMs"
+      ],
+      "properties": {
+       "done": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "startedMs": {
+        "type": "number"
+       },
+       "expect": {
+        "anyOf": [
+         {
+          "type": "null"
+         },
+         {
+          "$ref": "#/definitions/ScanCursor"
+         }
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "CursorTextCase": {
+   "description": "EN: a kept cursor text is read only when it is exactly a cursor. DE: Ein gespeicherter Cursor wird nur gelesen, wenn er genau ein Cursor ist.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "expect",
+    "name",
+    "text"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "text": {
+     "type": "string"
+    },
+    "expect": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/definitions/ScanCursor"
+      }
+     ]
+    }
+   }
+  },
+  "RecentCase": {
+   "description": "EN: the directories to list first are the parents of the newest recently written files, newest first, each once. DE: Zuerst werden die Verzeichnisse der zuletzt geschriebenen Dateien gelistet, die neuesten zuerst, jedes einmal.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "dirLimit",
+    "expect",
+    "fileLimit",
+    "name",
+    "rows",
+    "sinceMs"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "mtimeMs",
+       "path"
+      ],
+      "properties": {
+       "path": {
+        "type": "string",
+        "minLength": 1
+       },
+       "mtimeMs": {
+        "type": "number",
+        "minimum": 0
+       }
+      }
+     }
+    },
+    "sinceMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "fileLimit": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "dirLimit": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "expect": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "EventSourceCase": {
+   "description": "EN: the canary probe of the event source from the start state at the first step time; each step gives the time, the newest event time (null: none) and the state after it. DE: Die Kanarienvogel-Sonde der Ereignisquelle ab dem Startzustand zur Zeit des ersten Schritts; jeder Schritt nennt die Zeit, die Zeit des neuesten Ereignisses (null: keines) und den Zustand danach.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "steps"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "steps": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "misses",
+       "now",
+       "probe",
+       "seenMs",
+       "state"
+      ],
+      "properties": {
+       "now": {
+        "type": "number",
+        "minimum": 0
+       },
+       "seenMs": {
+        "anyOf": [
+         {
+          "type": "null"
+         },
+         {
+          "type": "number",
+          "minimum": 0
+         }
+        ]
+       },
+       "state": {
+        "enum": [
+         "unknown",
+         "live",
+         "dead"
+        ]
+       },
+       "misses": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "probe": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
    }
   }
  }

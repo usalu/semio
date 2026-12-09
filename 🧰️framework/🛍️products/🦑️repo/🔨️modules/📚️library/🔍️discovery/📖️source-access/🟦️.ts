@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync, readdirSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { listModuleTree, readModuleTreeSource, type ModuleTreeOptions } from "../../../../../../🔨️modules/📚️compiler/📦️packages/🦀️rust/📖️syntax/🌳️module-tree/🟦️.ts";
 
@@ -6,6 +6,7 @@ export type PolicySourceEntry = Readonly<{ name: string; isFile: boolean; isDire
 
 export type PolicySourceOperations = Readonly<{
   lstat: (path: string) => Readonly<{ isFile: boolean; isDirectory: boolean; isSymbolicLink: boolean }>;
+  stat?: (path: string) => Readonly<{ isFile: boolean }>;
   readFile: (path: string) => string;
   readdir: (path: string) => readonly PolicySourceEntry[];
 }>;
@@ -21,6 +22,7 @@ export const POLICY_SOURCE_OPERATIONS: PolicySourceOperations = {
     const stat = lstatSync(path);
     return { isFile: stat.isFile(), isDirectory: stat.isDirectory(), isSymbolicLink: stat.isSymbolicLink() };
   },
+  stat: (path) => ({ isFile: statSync(path).isFile() }),
   readFile: (path) => readFileSync(path, "utf8"),
   readdir: (path) => readdirSync(path, { withFileTypes: true }).map((entry) => ({ name: entry.name, isFile: entry.isFile(), isDirectory: entry.isDirectory(), isSymbolicLink: entry.isSymbolicLink() })),
 };
@@ -220,7 +222,7 @@ export const POLICY_SPLIT_SOURCE_ROOTS: readonly string[] = [
   "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🧱️io-core/🦀️.rs",
   "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📁️fs/🦀️.rs",
   "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🗃️memory/🦀️.rs",
-  "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🪶️sqlite/🦀️.rs",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📜️log/🦀️.rs",
   "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🐘️postgres/🦀️.rs",
   "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/🧬️contract/🦀️.rs",
   "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs",

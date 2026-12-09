@@ -22,7 +22,7 @@ const facts=(item:Case)=>{
 
 for(const item of fixture.cases)test(`resolution: ${item.name} equals the oracle`,()=>{
  const verdict=resolveHostHoldAndWaitV1(policy,facts(item)),want=expected[item.name]!;
- expect(verdict.kind).toBe(want.kind);
+ expect<string>(verdict.kind).toBe(want.kind);
  if(verdict.kind==="preempt"){expect(verdict.victims).toEqual(want.victims!);expect(verdict.releasedMegabytes).toBe(want.releasedMegabytes!);}
 });
 

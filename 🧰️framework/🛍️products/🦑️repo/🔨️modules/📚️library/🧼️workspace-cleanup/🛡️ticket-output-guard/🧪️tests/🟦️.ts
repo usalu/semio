@@ -24,6 +24,14 @@ test("every ownership vector holds",()=>{
  for(const row of fixture.cases)expect(decideTicketOutputOwnershipV1({actor:row.actor,status:row.status as TicketOutputStatusV1,tracked:row.tracked,writers:row.writers}),JSON.stringify(row)).toEqual({allow:row.allow,reason:row.reason as never});
 });
 
+test("no actor of the table may clear any file of an open ticket, with nothing tracked and no writer alive",()=>{
+ for(const owner of policy.owners){
+  expect(owner.open,owner.actor).toBe("refuse");
+  expect(decideTicketOutputOwnershipV1({actor:owner.actor,status:"open",tracked:[],writers:[]}),owner.actor).toEqual({allow:false,reason:"not-owner"});
+ }
+ expect(policy.owners.map(owner=>owner.actor)).not.toContain("trim");
+});
+
 test("the independent Python oracle reaches the same verdicts and the same writer keys",()=>{
  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{encoding:"utf8"});
  expect(run.stderr).toBe("");expect(run.stdout).toContain(" 0 mismatches");expect(run.status).toBe(0);
@@ -87,9 +95,9 @@ test("a refused folder costs no git call, a tracked file or a live writer refuse
  expect(tracked.verdict).toEqual({allow:false,reason:"tracked"});expect(calls).toBe(1);
  const text=ticketOutputVerdictTextV1("sweep","t/🗑️generated","closed",tracked.verdict,{tracked:tracked.tracked});
  expect(text).toContain("version control tracks");expect(text).toContain("Versionsverwaltung");expect(text).toContain("keep.md, t/🗑️generated/a.md, t/🗑️generated/b.md");expect(text).not.toContain("c.md");
- const live=await guardTicketOutputV1({...base,tracked:async()=>[],writers:()=>[31,42],actor:"owner",status:"open"});
+ const live=await guardTicketOutputV1({...base,tracked:async()=>[],writers:()=>[31,42],actor:"owner",status:"closed"});
  expect(live.verdict).toEqual({allow:false,reason:"writers-live"});
- expect(ticketOutputVerdictTextV1("owner","p","open",live.verdict,{writers:live.writers})).toContain("pids 31, 42");
+ expect(ticketOutputVerdictTextV1("owner","p","closed",live.verdict,{writers:live.writers})).toContain("pids 31, 42");
  expect((await guardTicketOutputV1({...base,tracked:async()=>[],actor:"ticket-close",status:"closed"})).verdict).toEqual({allow:true,reason:"permitted"});
  expect((await guardTicketOutputV1({...base,tracked:async()=>["t/🗑️generated/x"],actor:"ticket-close",status:"closed"})).verdict.allow).toBe(true);
 });

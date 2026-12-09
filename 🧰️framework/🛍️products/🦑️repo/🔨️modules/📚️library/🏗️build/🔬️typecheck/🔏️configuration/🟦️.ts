@@ -3,6 +3,7 @@ import {constants,copyFileSync,lstatSync,readFileSync,renameSync,rmSync} from "n
 import {dirname,join} from "node:path";
 import {isDeepStrictEqual} from "node:util";
 import schema from "./🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const layout=schema.definitions.Layout.const;
 const variantPattern=new RegExp(schema.definitions.Selection.pattern,"u");
@@ -15,7 +16,7 @@ export function typecheckSelectionV1(project:Readonly<{tsconfig:string}>,files:r
 
 /** 📁️ Names the canonical config and incremental state for a closed local selection. */
 export function typecheckSelectionPathsV1(cache:string,project:string,selection:string){
- if(!/^[a-z][a-z-]*$/u.test(project)||!variantPattern.test(selection))throw Error("Invalid typecheck selection");
+ if(!/^[a-z][a-z-]*$/u.test(project)||!variantPattern.test(selection))throw refuseBuildV1("invalid","typecheck.invalid-typecheck-selection");
  const base=join(cache,project+"-"+selection);
  return {configuration:base+layout.configurationSuffix,incremental:base+layout.buildInfoSuffix};
 }
@@ -40,7 +41,7 @@ export function publishTypecheckConfigurationV1(path:string,body:string,write:(p
  const present=()=>{
   const existing=lstatSync(path,{throwIfNoEntry:false});
   if(!existing)return false;
-  if(!existing.isFile()||existing.isSymbolicLink())throw Error("Invalid typecheck configuration file");
+  if(!existing.isFile()||existing.isSymbolicLink())throw refuseBuildV1("invalid","typecheck.invalid-typecheck-configuration-file");
   if(existing.size>maximum)return false;
   let text:string;
   try{text=readFileSync(path,"utf8");}

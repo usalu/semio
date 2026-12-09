@@ -18,7 +18,7 @@ pub(crate) fn fixture_json(relative: &str) -> serde_json::Value {
 
 #[path = "../⏱️effect/🦀️.rs"]
 mod effect_harness;
-pub(crate) use effect_harness::driven;
+pub(crate) use effect_harness::{driven, funded_copy};
 
 #[path = "🧾️receipt/🦀️.rs"]
 mod mounted_child_group_receipt;

@@ -61,8 +61,7 @@ fn bolt_group(d: &En1993Snapshot, report: &CheckReport, p: &JointPlate) -> Optio
             column("Bolt x", "Schraube x", "mm", view.points.iter().map(|q| q.0).collect()),
             column("Bolt y", "Schraube y", "mm", view.points.iter().map(|q| q.1).collect()),
             column("Elastic force", "Elastische Kraft", "N", view.elastic.iter().map(force).collect()),
-            column("Plastic force", "Plastische Kraft", "N", view.plastic.as_ref().map_or_else(|| vec![f64::NAN; view.points.len()], |v| v.iter().map(force).collect())),
-        ] },
+        ].into_iter().chain(view.plastic.as_ref().map(|v| column("Plastic force", "Plastische Kraft", "N", v.iter().map(force).collect()))).collect() },
     })
 }
 

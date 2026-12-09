@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../../../📖️texts/🟦️.ts";
 import{relative,resolve,sep}from"node:path";
 import{fileURLToPath}from"node:url";
 import manifest from"../../../../🗂️components/🔣️.json"with{type:"json"};
@@ -27,12 +28,12 @@ export async function collectCatalogueDataV1(root,port){
   for(let turn=walk.next();;){
    if(turn.done){for(const name of turn.value)required.add(resolve(library,name));break;}
    const name=path(turn.value.path);
-   if(++probes>policy.maximumSourceProbes)throw Error("Catalogue conformance membership bound exceeded");
+   if(++probes>policy.maximumSourceProbes)throw refuseBuildV1("invalid","graph.catalogue-conformance-membership-bound-exceeded");
    if(turn.value.kind==="file"){turn=walk.next(await port.exists(name));continue;}
    const source=await port.read(name);
    bytes+=source.byteLength;
    if(source.byteLength>policy.maximumSourceTextFileBytes||bytes>policy.maximumSourceTextBytes)
-    throw Error("Catalogue conformance text bound exceeded");
+    throw refuseBuildV1("invalid","graph.catalogue-conformance-text-bound-exceeded");
    turn=walk.next(decoder.decode(source));
   }
   for(const name of [...provider.schemas,...Object.values(provider.fixtures)])required.add(resolve(library,name));

@@ -39,7 +39,7 @@ use std::hash::Hash;
 /// 🔑️ A row with a stable identity inside its list.
 pub trait Keyed {
     /// 🏷️ The identity type, unique within one list.
-    type Key: Clone + Eq + Hash + std::fmt::Debug;
+    type Key: Clone + Eq + Ord + Hash + std::fmt::Debug;
     /// 🏷️ The row's key.
     fn key(&self) -> Self::Key;
     /// 🧊️ Disposes a row the algebra displaced or dropped. The default is a plain drop; a row that owns a fail-closed root (it aborts
@@ -56,7 +56,7 @@ pub trait Keyed {
 /// `Clone, Debug, PartialEq`. [`ByKeyed`] is the marker of every row that implements [`Keyed`].
 pub trait KeyOf<R> {
     /// 🏷️ The identity type, unique within one list.
-    type Key: Clone + Eq + Hash + std::fmt::Debug;
+    type Key: Clone + Eq + Ord + Hash + std::fmt::Debug;
     /// 🏷️ The key of `row`.
     fn key_of(row: &R) -> Self::Key;
     /// 🧊️ Disposes a row the algebra displaced or dropped; the default is a plain drop.
@@ -103,7 +103,7 @@ pub fn supplied_value_retire<T: semio_framework_value::FromValue>(value: Option<
 }
 
 /// 🔑️ A `(key, value)` pair is keyed by its first member: the rows of an ordered map kept as a list.
-impl<K: Clone + Eq + Hash + std::fmt::Debug, V> Keyed for (K, V) {
+impl<K: Clone + Eq + Ord + Hash + std::fmt::Debug, V> Keyed for (K, V) {
     type Key = K;
     fn key(&self) -> K {
         self.0.clone()
@@ -314,12 +314,13 @@ impl<R: Clone + PartialEq, Q: RowPatch<R>, K: KeyOf<R>> Parts<R, Q, K> {
         Self { removed: indices.iter().filter_map(|index| base.at(*index).map(|row| (K::key_of(row), *index))).collect(), ..Self::default() }.canonical()
     }
 
-    /// 🧭️ The canonical row order: every coordinate set is unique, so ordering by coordinate (`removed` and `moved` by base index, `inserted` by after index) makes
+    /// 🧭️ The canonical row order: every coordinate set is unique, so ordering by coordinate (`removed` and `moved` by base index, `inserted` by after index, `modified` by key) makes
     /// two deltas that name the same coordinates equal whichever order their rows were built in.
     fn canonical(mut self) -> Self {
         self.removed.sort_by_key(|(_, at)| *at);
         self.inserted.sort_by_key(|(at, _)| *at);
         self.moved.sort_by_key(|(_, from, _)| *from);
+        self.modified.sort_by(|(left, _), (right, _)| left.cmp(right));
         self
     }
 
@@ -543,8 +544,6 @@ impl<R: Clone + PartialEq, Q: RowPatch<R>, K: KeyOf<R>> Parts<R, Q, K> {
                 moved.push((id.clone(), base_of_mid(*mid), *to));
             }
         }
-        inserted.extend(later.inserted);
-
         let mut modified: Vec<(KeyOfRow<R, K>, Q)> = Vec::new();
         for (id, patch) in earlier.modified {
             if removed_later.contains(&id) {
@@ -554,11 +553,21 @@ impl<R: Clone + PartialEq, Q: RowPatch<R>, K: KeyOf<R>> Parts<R, Q, K> {
             }
         }
         for (id, patch) in later.modified {
+            if let Some((_, row)) = inserted.iter_mut().find(|(_, row)| K::key_of(row) == id) {
+                let mut folded = row.clone();
+                if patch.commit_into(&mut folded, semio_framework_mutation_diff::composition_capability()).is_ok() && K::key_of(&folded) == id {
+                    K::retire_cold(std::mem::replace(row, folded));
+                    patch.retire_cold();
+                    continue;
+                }
+                K::retire_cold(folded);
+            }
             match modified.iter_mut().find(|(existing, _)| *existing == id) {
                 Some((_, existing)) => existing.absorb(patch),
                 None => modified.push((id, patch)),
             }
         }
+        inserted.extend(later.inserted);
         *self = Self { removed, inserted, moved, modified }.canonical();
     }
 }

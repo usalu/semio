@@ -327,3 +327,142 @@ fn shared_handler_queue_reserves_each_available_slot_once() {
         }
     }
 }
+
+mod build_surface {
+    use crate::*;
+    use serde_json::{json, Value};
+
+    #[test]
+    fn published_surface_lists_exactly_the_shared_tools_through_mcp() {
+        let vectors: Value = serde_json::from_str(include_str!("../🧫️fixtures/🏗️build-surface.json")).unwrap();
+        let mut server = repository_server(RecordingRepository::new(), Profile::Generic, Limits::default()).unwrap();
+        let surface = BuildSurface::embedded().unwrap();
+        assert_eq!(json!(surface.tools.iter().map(|tool| &tool.schema.name).collect::<Vec<_>>()), vectors["tools"]);
+        surface.register(&mut server, |tool, _, _, _, _| {
+            Err(HandlerError::tool(&format!("registered {}", tool.schema.name)))
+        }).unwrap();
+        let session = Arc::new(server).connect("catalogue", None).unwrap();
+        assert!(session.server.tools.values().all(|tool| tool.discovery.get().is_none()));
+        let send = |payload: Value| -> Value {
+            let response = session.dispatch(payload.to_string().as_bytes()).unwrap();
+            response.map_or(Value::Null, |frame| serde_json::from_str(&frame).unwrap())
+        };
+        send(json!({"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion": PROTOCOL_VERSION,"capabilities":{},"clientInfo":{"name":"catalogue","version":"1"}}}));
+        send(json!({"jsonrpc":"2.0","method":"notifications/initialized","params":{}}));
+        let mut tools = Vec::new();
+        let mut cursor = Value::Null;
+        for id in 1..=3 {
+            let params = if cursor.is_null() { json!({}) } else { json!({"cursor": cursor}) };
+            let result = send(json!({"jsonrpc":"2.0","id":id,"method":"tools/list","params":params}));
+            tools.extend(result["result"]["tools"].as_array().unwrap().iter().cloned());
+            assert_eq!(session.server.tools.values().filter(|tool| tool.discovery.get().is_some()).count(), tools.len());
+            cursor = result["result"]["nextCursor"].clone();
+            if cursor.is_null() { break; }
+        }
+        let published: Vec<&str> = tools.iter().filter(|tool| tool["annotations"].is_object()).map(|tool| tool["name"].as_str().unwrap()).collect();
+        assert_eq!(json!(published), vectors["tools"]);
+        let run = tools.iter().find(|row| row["name"] == "run").unwrap();
+        assert_eq!(run["inputSchema"]["properties"]["tool"]["enum"], json!(["nx", "bazel", "semio"]));
+        assert_eq!(run["inputSchema"]["required"], json!(["target"]));
+        assert_eq!(run["inputSchema"]["additionalProperties"], false);
+        assert_eq!(run["annotations"]["readOnlyHint"], false);
+        assert_eq!(run["execution"]["taskSupport"], "optional");
+        let graph = tools.iter().find(|row| row["name"] == "graph").unwrap();
+        assert_eq!(graph["inputSchema"]["properties"]["graph_policy"]["default"], "current");
+        assert!(graph["inputSchema"]["properties"]["json"].is_null());
+
+        let result = send(json!({"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"repo://build-surface"}}));
+        let listing: Value = serde_json::from_str(result["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(listing["version"], 1);
+        assert_eq!(json!(listing["tools"].as_array().unwrap().iter().map(|row| row["tool"].as_str().unwrap()).collect::<Vec<_>>()), vectors["tools"]);
+        assert!(listing["excluded"].as_array().unwrap().iter().all(|row| row["reason"]["en"].is_string() && row["reason"]["de"].is_string()));
+        let registered = send(json!({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"run","arguments":{}}}));
+        assert_eq!(registered["error"]["message"], "registered run");
+        let unknown = send(json!({"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"nonexistent_operation","arguments":{}}}));
+        assert_eq!(unknown["error"]["code"], CODE_INVALID_PARAMS);
+        let pagination: Value = serde_json::from_str(include_str!("../🧫️fixtures/pagination.json")).unwrap();
+        let mut id = 6;
+        for method in ["tools/list", "resources/list", "resources/templates/list", "prompts/list", "tasks/list"] {
+            for row in pagination["cursorTypes"].as_array().unwrap() {
+                id += 1;
+                let frame = send(json!({"jsonrpc":"2.0","id":id,"method":method,"params":row["params"]}));
+                if row["accepted"] == true {
+                    assert!(frame.get("result").is_some(), "{method} {frame}");
+                } else {
+                    assert_eq!(frame["error"]["code"], -32602, "{method} {frame}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn list_renders_only_items_visible_in_the_requested_page() {
+        let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/pagination.json")).unwrap();
+        let mut limits = Limits::default();
+        limits.max_page_items = fixture["pageSize"].as_u64().unwrap() as usize;
+        let server = repository_server(RecordingRepository::new(), Profile::Generic, limits).unwrap();
+        let session = Arc::new(server).connect("pagination", None).unwrap();
+        for row in fixture["cursorTypes"].as_array().unwrap() {
+            let mut accessed = false;
+            let result = session.list(&row["params"], "items", || {
+                accessed = true;
+                std::iter::empty::<J>()
+            }, std::convert::identity);
+            assert_eq!(result.is_ok(), row["accepted"].as_bool().unwrap(), "{row}");
+            assert_eq!(accessed, result.is_ok(), "{row}");
+        }
+        let items = fixture["items"].as_array().unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let mut rendered = Vec::new();
+            let result = session.list(&json!({"cursor": row["cursor"]}), "items", || items.iter(), |item| {
+                rendered.push(item.clone());
+                J::Str(item.as_str().unwrap().to_string())
+            });
+            if row["invalid"] == true {
+                assert!(result.is_err());
+                assert!(rendered.is_empty());
+                continue;
+            }
+            let mut wire = String::new();
+            result.unwrap().write(&mut wire);
+            let page: Value = serde_json::from_str(&wire).unwrap();
+            assert_eq!(json!(rendered), row["items"]);
+            assert_eq!(page["items"], row["items"]);
+            assert_eq!(page["nextCursor"], row["next"]);
+        }
+    }
+
+    #[test]
+    fn every_native_owned_operation_is_dispatched_through_the_installed_native_entry() {
+        let vectors: Value = serde_json::from_str(include_str!("../🧫️fixtures/build-native-owner.json")).unwrap();
+        let catalogue: Value = serde_json::from_str(&semio_framework_repo_build_catalogue::JSON.replace("{backends}", "nx|bazel|semio")).unwrap();
+        let owned = |name: &str| catalogue["operations"].as_array().unwrap().iter().find(|row| row["name"] == name)
+            .is_some_and(|row| row["nativeHandlers"].as_array().is_some_and(|handlers| !handlers.is_empty()));
+        let (own, native) = (std::path::Path::new(vectors["own"].as_str().unwrap()), std::path::Path::new(vectors["native"].as_str().unwrap()));
+        for name in vectors["nativeOperations"].as_array().unwrap() { assert!(owned(name.as_str().unwrap()), "{name}"); }
+        for name in vectors["ownOperations"].as_array().unwrap() { assert!(!owned(name.as_str().unwrap()), "{name}"); }
+        let surface = BuildSurface::embedded().unwrap();
+        assert!(surface.tools.iter().any(|tool| tool.native) && surface.tools.iter().any(|tool| !tool.native));
+        for tool in &surface.tools {
+            let expected = if owned(&tool.operation) { native } else { own };
+            assert_eq!(build_runner::executable(tool, own, native), expected, "{}", tool.schema.name);
+            assert_eq!(tool.native, owned(&tool.operation), "{}", tool.schema.name);
+        }
+        let cargo = surface.tools.iter().find(|tool| tool.schema.name == "cargo").unwrap();
+        assert_eq!(build_runner::executable(cargo, own, native), native);
+    }
+}
+
+#[test]
+fn the_build_runner_prefers_the_installed_launcher_over_its_own_replaceable_executable() {
+    let home = std::env::temp_dir().join(format!("semio-launcher-{}", std::process::id()));
+    let bin = home.join(".local").join("bin");
+    std::fs::create_dir_all(&bin).expect("launcher directory");
+    let own = home.join("generation").join("repo");
+    assert_eq!(launcher_binary(Some(&home), &own), own, "an absent launcher falls back to the running executable");
+    assert_eq!(launcher_binary(None, &own), own, "an unknown home falls back to the running executable");
+    let launcher = bin.join(if cfg!(windows) { "repo.exe" } else { "repo" });
+    std::fs::write(&launcher, b"launcher").expect("launcher file");
+    assert_eq!(launcher_binary(Some(&home), &own), launcher, "an installed launcher outlives every generation");
+    let _ = std::fs::remove_dir_all(&home);
+}

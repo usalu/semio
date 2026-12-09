@@ -5,6 +5,7 @@ import {repositoryCacheStoreProductsWriterV1,type RepositoryCacheStoreV1} from "
 import {profileMarkV1} from "../../../../⏱️profile/🟨️.mjs";
 import {project} from "../../../../🕸️graph/🔍️projection/👓️reader/🟦️.ts";
 import schema from "./retirement.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 const policy=schema.definitions.Policy.const;
 export const maximumNativeRetirementRowsV1=policy.maximumRows;
 export const nativeProductsRetirementAvailableV1=()=>process.platform==="darwin"&&process.env[policy.environment]==="1";
@@ -26,7 +27,7 @@ export async function retireOriginalProductsFilesV1(root:string,invocation:Scrip
  if(Buffer.byteLength(JSON.stringify(request))>policy.maximumRequestBytes)return new Set();
  const response=await project(root,request,invocation,phase);
  if(response===undefined)return new Set();
- if(response.retired!==rows.length)throw Error("Exact native Products retirement result required / Exaktes natives Produkt-Reset-Ergebnis erforderlich");
+ if(response.retired!==rows.length)throw refuseBuildV1("invalid","tools.exact-native-products-retirement-result-required");
  profileMarkV1("semio.products-reset.native-retired");
  return new Set(selected.map(row=>row.index));
 }

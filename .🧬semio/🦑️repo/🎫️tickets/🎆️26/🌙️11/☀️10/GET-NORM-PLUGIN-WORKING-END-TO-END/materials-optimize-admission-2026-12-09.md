@@ -1,0 +1,9 @@
+# Materials Optimize Admission (2026-12-09)
+
+The held unit is `semio-hub-norm-eurocode-materials-component optimize`: 8024 MB predicted, 6765 MB host availability, 2457 MB margin, calm warden. It needs approximately 10481 MB available under the current host decision. The log shows two stage-cache misses and a local optimization wait.
+
+`stageMemoryBytesV1` uses comparable recorded peaks when present; otherwise the unbounded cold estimate is 768 MiB + 32 times input MiB. The input is one extracted core (not the sum of all cores), and the code iterates cores sequentially. An 8024 MB cold estimate corresponds to about 226.75 MiB input, but this run's measured input and whether history replaced the cold estimate were not established.
+
+The authored optimizer chooses `-Oz --low-memory-unused` at or below 128 MiB; above that it omits both and keeps only common strip/feature flags. It still runs Binaryen and no streamed path was found. The `SEMIO_WASM_OPT=0` switch appears in the generic materializer but the shipped component driver unconditionally calls `optimizeComponentCoresV1`; it is not an evidenced switch for this release stage.
+
+Stage cache keys include core digest and optimizer version, binary digest and arguments; a verified local or fleet hit skips the optimizer. Fleet offload uses the same tool digest and arguments. Its attempt is inside the shared stage-cache fleet branch: no usable client or declined/offline worker falls back once to the local producer, which then waits in admission and does not retry offload while held. The log does not reveal the precise offload refusal. Check cache/fleet client health and eligible matching-tool workers, or free enough memory for the existing admission; do not lower the estimate without representative measurements. No source was changed.

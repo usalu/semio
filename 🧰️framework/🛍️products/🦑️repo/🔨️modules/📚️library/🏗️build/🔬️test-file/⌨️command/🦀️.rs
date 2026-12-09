@@ -53,7 +53,7 @@ static TABLE: LazyLock<Option<OwnedJsonSchemaValidator>> = LazyLock::new(|| {
 
 pub enum Outcome { EmptyRun { output: String, notices: Vec<String>, json: bool }, Output(String), Affected { output: String, notices: Vec<String> }, Refused(String), RefusedPlan { output: String, notices: Vec<String> }, Cancelled }
 
-struct Options<'a> { files: Vec<&'a str>, json: bool, affected: bool, dry_run: bool, bail: bool }
+struct Options<'a> { files: Vec<&'a str>, json: bool, affected: bool, dry_run: bool, bail: bool, level: Option<&'a str> }
 
 enum ArgumentRefusal<'a> {
     Usage,
@@ -75,8 +75,8 @@ impl ArgumentRefusal<'_> {
 
 fn arguments(args: &[String]) -> Option<Result<Options<'_>, ArgumentRefusal<'_>>> {
     let operation = match args.first()?.as_str() {
-        "--lang" => 2,
-        flag if flag.starts_with("--lang=") => 1,
+        "--language" => 2,
+        flag if flag.starts_with("--language=") => 1,
         _ => 0,
     };
     if args.get(operation)? != "test-file" { return None; }
@@ -86,6 +86,7 @@ fn arguments(args: &[String]) -> Option<Result<Options<'_>, ArgumentRefusal<'_>>
     let mut words = args[..operation].iter().chain(&args[operation + 1..]).map(String::as_str);
     let mut files = Vec::new();
     let mut flags = HashSet::new();
+    let mut level = None;
     while let Some(word) = words.next() {
         if word == "--" {
             files.extend(words);
@@ -98,12 +99,14 @@ fn arguments(args: &[String]) -> Option<Result<Options<'_>, ArgumentRefusal<'_>>
         let (key, value) = word.split_once('=').map_or((word, None), |(key,value)| (key, Some(value)));
         let first = flags.insert(key);
         match key {
-            "--lang" if first && matches!(value.or_else(||words.next()), Some("en"|"de")) => {},
+            "--language" if first && matches!(value.or_else(||words.next()), Some("en"|"de")) => {},
             "--dry-run" | "--json" | "--bail" | "--remote-only" | "--affected" => {
                 if !first { return Some(Err(ArgumentRefusal::Repeated(key))); }
                 if value.is_some() { return Some(Err(ArgumentRefusal::UnknownOption(word))); }
             },
-            "--lang" => return None,
+            "--language" => return None,
+            "--level" if first => match value.or_else(|| words.next()) { Some(chosen @ ("quick" | "long")) => level = Some(chosen), _ => return None },
+            "--level" => return None,
             _ => {
                 static CATALOGUE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(BUILD_CATALOGUE).expect("build operation catalogue"));
                 if CATALOGUE["flags"].as_array()?.iter().any(|flag| flag["name"].as_str() == Some(key)
@@ -117,7 +120,7 @@ fn arguments(args: &[String]) -> Option<Result<Options<'_>, ArgumentRefusal<'_>>
     if files.len() > maximum { return Some(Err(ArgumentRefusal::TooMany { maximum, count: files.len() })); }
     (flags.contains("--dry-run") || flags.contains("--affected")).then(|| Ok(Options {
         files, json: flags.contains("--json"), affected: flags.contains("--affected"),
-        dry_run: flags.contains("--dry-run"), bail: flags.contains("--bail"),
+        dry_run: flags.contains("--dry-run"), bail: flags.contains("--bail"), level,
     }))
 }
 
@@ -371,7 +374,8 @@ impl PlannedRoute {
         let (file, mode, suite, typecheck, budget, extras) = match self {
             Self::Suite(row) => return row.render(language),
             Self::Declared(row) => (&row.file, row.mode, row.suite, row.typecheck, row.budget + row.preparation.unwrap_or(0),
-                if row.python { text(language, "plan.extra-python", &[]) } else { String::new() }),
+                format!("{}{}", if row.python { text(language, "plan.extra-python", &[]) } else { String::new() },
+                    row.target.as_ref().and_then(|target| target.arguments.get(3)).map_or_else(String::new, |level| text(language, "plan.extra-level", &[("level", level)])))),
             Self::Runner(row) => {
                 let extras = if let Some(selected) = &row.selection {
                     text(language, "plan.extra-selection", &[("command", &selected.command())])
@@ -475,17 +479,18 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
     };
     let budget = POLICY["native"]["budgetMs"].as_u64()?;
     let mut projects = vitest::Projects::default();
+    let level = cases::resolve_level(options.level, std::env::var("SEMIO_TEST_LEVEL").ok().as_deref());
     let (files, mut cases) = if options.affected {
         let declared = |file: &str| tables.iter().any(|(root, _, table)| {
             file.strip_prefix(*root).and_then(|tail| tail.strip_prefix('/'))
                 .is_some_and(|module| matches!(table_ownership(table, module), TableOwnership::Suite(_)))
         });
-        match affected::select(root, &workspace, files, tests, &mut projects, &tables, budget, language, &declared, cancelled, notices)? {
+        match affected::select(root, &workspace, files, tests, level, &mut projects, &tables, budget, language, &declared, cancelled, notices)? {
             Ok(selection) => selection,
             Err(limit) => return Some(Outcome::Refused(limit.message(language))),
         }
     } else {
-        let cases = cases::plan(root, &workspace, &files, tests, budget, cancelled)?;
+        let cases = cases::plan(root, &workspace, &files, tests, level, budget, cancelled)?;
         (files, cases)
     };
     if !options.dry_run {

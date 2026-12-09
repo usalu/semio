@@ -6,7 +6,7 @@
 //! storey height (`set-storey-height`) and every wall, opening and stair that follows the storey follows by inference.
 
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Modifiers, Surface};
-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::{cut_outline, fitted_offset, nearest_host, HostHit};
+use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::{cut_outline, fitted_offset, nearest_host_of, HostHit};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axis_ends, axis_length, axis_of, axis_point_at, bounds, bulge_through, dist, flatten, from_point2, point2, same, P};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{length_label, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
@@ -213,7 +213,7 @@ impl Select {
                 return Step::default();
             }
         }
-        let hit = linework(ctx).and_then(|linework| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, (pointer.at[0], pointer.at[1]), reach));
+        let hit = ctx.pick_element(pointer.at, reach);
         let merge = pointer.modifiers.merge();
         match hit.and_then(|id| target_of(ctx, &id)) {
             Some((kind, id)) => {
@@ -231,7 +231,7 @@ impl Select {
 
     fn slide(&self, ctx: &ToolContext<'_>, id: &str, from: &(String, f64), at: P, reach: f64) -> Option<(HostHit, f64, ModelMutation, bool)> {
         let opening = ctx.snapshot.openings.get(id)?;
-        let host = nearest_host(ctx.snapshot, ctx.storey()?, at, reach)?;
+        let host = nearest_host_of(ctx, at, reach)?;
         let width = width_of(ctx.snapshot, opening)?;
         let offset = fitted_offset(host.length, width, host.offset)?;
         let mutation = ModelMutation::MoveOpening(semio_s_artifact_bim_model_mut_any_79::standards::v1::subsets::any::schema::mutations::move_opening::MoveOpening { id: id.to_string(), offset, host: (host.host != opening.host).then(|| host.host.clone()) });

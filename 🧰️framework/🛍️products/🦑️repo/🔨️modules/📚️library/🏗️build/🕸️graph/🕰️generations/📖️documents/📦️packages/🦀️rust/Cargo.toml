@@ -21,9 +21,13 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-repo-suites-aggregate = { path = "../../../../../../⚡️caching/🗂️suites/🧮️aggregate/📦️packages/🦀️rust" }
+semio-framework-repo-graph-tree-epoch = { path = "../../🌳️tree-epoch/📦️packages/🦀️rust" }
+semio-framework-repo-graph-pinned-snapshot = { path = "../../📌️pinned-snapshot/📦️packages/🦀️rust" }
 semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-process-identity = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
 semio-framework-process-stdio = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
-semio-framework-repo-cache-store = { path = "../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📦️packages/🦀️rust" }
+semio-framework-repo-cache-custody = { path = "../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust" }
 semio-framework-io-base64 = { path = "../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-framework-repo-graph-registry = { path = "../../../../🚪️admission/📇️registry/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }

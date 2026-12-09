@@ -116,7 +116,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     if self.docs.workspace_paste.is_some() {
                         return Err("clipboard.paste-pending".into());
                     }
-                    match semio_renderer_wgpu_shell_docs::WorkspacePasteRequest::capture(invocation, std::mem::take(&mut live_view_state.0), session.instance_id, surface) {
+                    match semio_renderer_wgpu_shell_docs::WorkspacePasteRequest::capture(invocation, std::mem::replace(&mut live_view_state.0, semio_framework::ViewModel::new(self.prefs.active_locale(), self.prefs.active_terminology())), session.instance_id, surface) {
                         Ok(request) => {
                             self.docs.workspace_paste = Some(request);
                             return Ok(());

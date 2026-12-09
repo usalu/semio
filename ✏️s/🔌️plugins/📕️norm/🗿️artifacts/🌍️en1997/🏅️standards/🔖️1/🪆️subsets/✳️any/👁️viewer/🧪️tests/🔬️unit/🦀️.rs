@@ -51,3 +51,10 @@ fn the_viewer_maps_the_stepping_shortcuts_to_its_view_action() {
     assert!(<En1997Viewer as ArtifactViewer>::command_from_action("norm.unknown", &mut None, &mut None).is_err());
     assert!(En1997Viewer::READ_ONLY);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn the_viewer_is_built_from_the_registered_workspace() {
+    let definition = create_en1997_viewer();
+    let workspace = handcrafted::workspace(true);
+    assert_eq!(workspace.app_disagreement(true, &definition.default_mode_id, definition.modes.iter(), &definition.named_layouts), None);
+}

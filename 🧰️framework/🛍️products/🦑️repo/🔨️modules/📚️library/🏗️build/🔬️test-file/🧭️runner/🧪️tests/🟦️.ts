@@ -110,6 +110,7 @@ test("a Rust test file maps to the smallest cargo selection through the manifest
   const expected=theirs[at]!;
   if("refusal" in expected){expect(refusal(()=>testFileCargoSelectionV1(row.file,reader,rules)),row.id).toBe(expected.refusal as string);continue;}
   const mine=testFileCargoSelectionV1(row.file,reader,rules);
+  expect(mine.arguments.slice(4,7),row.id).toEqual(["test","--manifest-path",mine.manifest]);
   expect({crate:mine.crate,kind:mine.kind,target:mine.target,manifest:mine.manifest,arguments:mine.arguments},row.id).toEqual(expected as never);
   expect(mine.program).toBe("repo");
   expect(mine.arguments.slice(0,4)).toEqual(["cargo","--store=shared","--configuration=prototype","--"]);
@@ -181,7 +182,7 @@ test("a Rust file routes to a cargo selection of `repo cargo` and the dry-run pl
  expect(route).toMatchObject({mode:"cargo",runner:"cargo-test",environment:"native",suite:"cargo-test",selection:{crate:"semio-a",kind:"test",target:"original-b"}});
  expect(validateTestFileDocumentV1("Plan",{version:1,files:[route]})).toEqual([]);
  const line=renderTestFilePlanV1({version:1,files:[route!]},"en");
- expect(line).toContain("repo cargo --store=shared --configuration=prototype -- test -p semio-a --test original-b");
+ expect(line).toContain("repo cargo --store=shared --configuration=prototype -- test --manifest-path crates/a/📦️packages/🦀️rust/Cargo.toml -p semio-a --test original-b");
  expect(renderTestFilePlanV1({version:1,files:[route!]},"de")).toContain("führt `repo cargo");
 });
 
@@ -244,7 +245,7 @@ test("every test file of the checkout resolves to exactly one rule, no exception
  }
  const wholeRoots=["🧰️framework",".storybook"];
  for(const row of policy.exceptions)if(wholeRoots.includes(row.file.split("/")[0]!)){expect(existsSync(join(root,row.file)),row.file).toBe(true);expect(found.includes(row.file),row.file+" is a test file").toBe(true);}
- const manifests=new Map<string,string|null>(),manifest=(path:string):string|null=>{if(!manifests.has(path))manifests.set(path,existsSync(join(root,path))?readFileSync(join(root,path),"utf8"):null);return manifests.get(path)!;};
+ const manifests=new Map<string,string|null>(),named=new Set<string>([policy.native.cargo.manifest,policy.native.go.manifest]),manifest=(path:string):string|null=>{const cached=manifests.get(path);if(cached!==undefined)return cached;const text=existsSync(join(root,path))?readFileSync(join(root,path),"utf8"):null;if(text===null||named.has(path.split("/").pop()!))manifests.set(path,text);return text;};
  const native=found.filter(file=>file.endsWith(".rs")||file.endsWith("_test.go"));
  const uncompiled=policy.native.cargo.uncompiled,whole=present.length===policy.discovery.roots.length;
  const refused=(file:string)=>refusal(()=>file.endsWith(".rs")?testFileCargoSelectionV1(file,manifest,policy as never):testFileGoSelectionV1(file,manifest,policy as never));

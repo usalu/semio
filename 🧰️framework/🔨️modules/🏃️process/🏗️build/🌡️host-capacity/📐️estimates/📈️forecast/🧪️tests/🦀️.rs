@@ -14,6 +14,7 @@ fn check(rows:&[Value],base:&Value){
             ratio_basis_points:wanted["ratioBasisPoints"].as_u64().unwrap(),
             ramp_milliseconds:wanted["rampMilliseconds"].as_u64().unwrap(),
             measured:wanted["measured"].as_bool().unwrap_or(false),
+            expected_milliseconds:wanted["expectedMilliseconds"].as_u64(),
         };
         assert_eq!(forecast(&policy,&row["store"],&lineage,row["nowMs"].as_u64().unwrap()),Some(expected),"{}",row["name"]);
     }

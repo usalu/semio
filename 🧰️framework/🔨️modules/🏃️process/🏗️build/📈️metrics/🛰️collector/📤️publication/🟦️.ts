@@ -3,6 +3,7 @@ import {join} from "node:path";
 import {METRICS_FILES_V1,METRICS_RING_V1,METRICS_TIERS_V1} from "../../🟦️.ts";
 import {processPidExistsV1} from "../../../../🔖️identity/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 
 const P=schema.definitions.Policy.const,TEMPORARY=new RegExp(P.temporaryPattern,"u"),TEXTS=schema.definitions.Texts.const,R=METRICS_RING_V1;
 const TWO32=4294967296,HEAD=40,STAMP=R.stampBytes,IDENTITY=[[0,40],[48,56]] as const,CHUNK_ROWS=64,COPY_BYTES=262144,APPLE_DOUBLE=P.appleDoublePrefix;
@@ -11,7 +12,7 @@ export interface MetricsPublicationOutcomeV1{readonly copied:number;readonly row
 export interface MetricsPublisherV1{publish(atMs:number,force?:boolean):MetricsPublicationOutcomeV1;sweep():readonly string[]}
 
 const message=(file:string,reason:string):string=>`${TEXTS.en.publication.replace("{file}",file).replace("{reason}",reason)} / ${TEXTS.de.publication.replace("{file}",file).replace("{reason}",reason)}`;
-const refuse=():never=>{throw new Error("not a metrics ring / kein Metrikring");};
+const refuse=():never=>{throw refuseProcessV1("invalid","build.not-a-metrics-ring");};
 const get64=(buffer:Buffer,at:number):number=>buffer.readUInt32LE(at)+buffer.readUInt32LE(at+4)*TWO32;
 const put64=(buffer:Buffer,at:number,value:number):void=>{buffer.writeUInt32LE(value%TWO32,at);buffer.writeUInt32LE(Math.floor(value/TWO32),at+4);};
 

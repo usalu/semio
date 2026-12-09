@@ -7,7 +7,7 @@
     "version",
     "manifest",
     "package",
-    "test",
+    "target",
     "arguments"
   ],
   "definitions": {
@@ -149,9 +149,14 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]+$"
     },
-    "test": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_-]+$"
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "name"],
+      "properties": {
+        "kind": {"enum": ["test", "lib"]},
+        "name": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"}
+      }
     },
     "arguments": {
       "type": "array",

@@ -1,4 +1,5 @@
 import catalogue from "../🔣️catalog.json" with { type: "json" };
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🚩️ The part of one catalogue flag that decides how its value is spelled. */
 export type BuildOptionFlagV1 = Readonly<{ name: string; aliases?: readonly string[]; value: string; operations?: readonly string[] }>;
@@ -6,7 +7,7 @@ export type BuildOptionFlagV1 = Readonly<{ name: string; aliases?: readonly stri
 /** 📚️ The part of the neutral operations catalogue that names the options. */
 export type BuildOptionCatalogV1 = Readonly<{ flags: readonly BuildOptionFlagV1[] }>;
 
-/** 🔤️ Rewrites every `--option value` of an option the catalogue declares with a required value (enumerations, numbers, paths, lists; the global `--tool`, `--workers` and `--lang` among them) to `--option=value`, under the canonical long name and before the `--` separator, so that every later reader sees one spelling; options that take their value only separately, optionally or not at all, and everything after `--` stay as typed. */
+/** 🔤️ Rewrites every `--option value` of an option the catalogue declares with a required value (enumerations, numbers, paths, lists; the global `--tool`, `--workers` and `--language` among them) to `--option=value`, under the canonical long name and before the `--` separator, so that every later reader sees one spelling; options that take their value only separately, optionally or not at all, and everything after `--` stay as typed. */
 export function normalizeBuildOptionsV1(args: readonly string[], catalog: BuildOptionCatalogV1 = catalogue as BuildOptionCatalogV1): string[] {
   const required = new Map<string, string>();
   for (const flag of catalog.flags) if (flag.value === "required") for (const spelling of [flag.name, ...(flag.aliases ?? [])]) required.set(spelling, flag.name);
@@ -23,7 +24,7 @@ export function normalizeBuildOptionsV1(args: readonly string[], catalog: BuildO
 /** 🩹️ The command line the neutral operations catalogue declares to repair one named drift (`repairs`), the single source every message that advises a repair spells its command from; an undeclared repair is a programming error, never a guessed command. */
 export function buildRepairCommandV1(id:string):string{
  const row=(catalogue as unknown as {repairs?:readonly {id:string;command:string}[]}).repairs?.find(candidate=>candidate.id===id);
- if(row===undefined)throw Error("Declared repair required: "+id);
+ if(row===undefined)throw refuseBuildV1("invalid","operations.declared-repair-required",{id:String(id)});
  return row.command;
 }
 

@@ -18,12 +18,12 @@
     {
       "id": "directory-partition",
       "source": "../../../../🧱️fixed/🟦️.ts",
-      "entry": "openNativeFixedPlatformV1"
+      "entry": "openNativeFixedPlatformOnceV1"
     },
     {
       "id": "mounted-image",
       "source": "../../../🎛️command/🟦️.ts",
-      "entry": "openPersistentNativeImageV1"
+      "entry": "openPersistentNativeImageModeV1"
     }
   ]
 }

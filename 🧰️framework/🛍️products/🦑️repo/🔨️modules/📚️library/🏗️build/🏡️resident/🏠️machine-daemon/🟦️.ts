@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 import{userInfo}from"node:os";
 import{join}from"node:path";
@@ -47,7 +48,7 @@ export function daemonEndpointsV1(snapshot:string,options:Readonly<{environment?
  if(platform==="win32"){const directory=join(environment.LOCALAPPDATA||"C:\\Users\\Public","semio","repo","daemon");return files(directory,`\\\\.\\pipe\\semio-repo-daemon-${owner}-${tag}`);}
  const base=(environment.XDG_RUNTIME_DIR||(environment.TMPDIR||"/tmp").replace(/\/+$/u,"")),socket=`${prefix}${tag}.sock`;
  const found=[join(base,policy.identity.directoryName,owner),join(base,`${policy.identity.shortDirectoryPrefix}${owner}`)].find(candidate=>Buffer.byteLength(join(candidate,socket))<=policy.identity.socketMaximumBytes);
- if(found===undefined)throw new Error(`The machine daemon has no usable socket path below ${base} (at most ${policy.identity.socketMaximumBytes} bytes) / Der Maschinen-Dienst hat unter ${base} keinen nutzbaren Socket-Pfad (höchstens ${policy.identity.socketMaximumBytes} Bytes)`);
+ if(found===undefined)throw refuseBuildV1("failed","resident.the-machine-daemon-has-no-usable-socket",{base:String(base),socketMaximumBytes:String(policy.identity.socketMaximumBytes)});
  return files(found,join(found,socket));
 }
 
@@ -99,7 +100,7 @@ export function createDaemonClientsV1(options:Readonly<{policy?:DaemonPolicyV1;n
    connections.set(connection,{...hello,operations:new Map()});
   },
   begin(connection:string,id:number|string,command:string):DaemonOperationV1{
-   const row=connections.get(connection);if(row===undefined)throw new Error(`unknown connection ${connection}`);
+   const row=connections.get(connection);if(row===undefined)throw refuseBuildV1("invalid","resident.unknown-connection",{connection:String(connection)});
    const key=`${connection}:${id}`,controller=Object.assign(new AbortController(),{info:{key,agent:row.agent,connection,worktree:row.worktree,command,startedAtMilliseconds:now()}});
    row.operations.set(String(id),controller);return{...controller.info,signal:controller.signal};
   },

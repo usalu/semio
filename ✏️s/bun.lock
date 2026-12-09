@@ -804,7 +804,7 @@
         "@semio-tech/framework-transient": "workspace:*",
         "@semio-tech/repo-server-library": "workspace:*",
         "@semio-tech/schema-validator-ts": "workspace:*",
-        "next": "^15.3.3",
+        "next": "15.5.28",
         "pg": "^8.16.0",
         "pg-boss": "^10.3.2",
         "react": "^19.1.0",
@@ -826,7 +826,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@semio-tech/framework-transient": "workspace:*",
-        "next": "^15.3.3",
+        "next": "15.5.28",
         "pg": "^8.16.0",
         "pg-boss": "^10.3.2"
       }
@@ -2327,7 +2327,13 @@
       }
     },
     "🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/s-spatial-kernel-semio-session-ts"
+      "name": "@semio-tech/s-spatial-kernel-semio-session-ts",
+      "dependencies": {
+        "@semio-tech/s-spatial-kernel-semio-session": "workspace:*"
+      }
+    },
+    "🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust": {
+      "name": "@semio-tech/s-spatial-kernel-semio-session"
     },
     "🔨️modules/🏗️fem/⚙️engine/📦️packages/🟦️typescript": {
       "name": "@semio-tech/s-fem-engine-ts"
@@ -2450,16 +2456,6 @@
         "@semio-tech/process": "workspace:*"
       }
     },
-    "🧑‍💻dev/🧩️catalog/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/s-dev-catalog-ts",
-      "dependencies": {
-        "@semio-tech/plugin-registry-publication": "workspace:*",
-        "@semio-tech/ui-react": "workspace:*"
-      },
-      "devDependencies": {
-        "@semio-tech/framework-manifest": "workspace:*"
-      }
-    },
     "../🧰️framework/🔨️modules/⏪️time-travel/📦️packages/🦀️rust": {
       "name": "@semio-tech/framework-time-travel-rs",
       "version": "0.1.0",
@@ -2483,6 +2479,16 @@
         "@semio-tech/schema-ts": "workspace:*",
         "immer": "10.1.1",
         "tree-sitter-wasms": "0.1.13"
+      }
+    },
+    "🧑‍💻dev/🧩️catalog/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/s-dev-catalog-ts",
+      "dependencies": {
+        "@semio-tech/plugin-registry-publication": "workspace:*",
+        "@semio-tech/ui-react": "workspace:*"
+      },
+      "devDependencies": {
+        "@semio-tech/framework-manifest": "workspace:*"
       }
     },
     "🧑‍💻dev/🧩️puzzle/📦️packages/🟦️typescript": {
@@ -8480,6 +8486,9 @@
     ],
     "@semio-tech/s-space-composition-tests": [
       "@semio-tech/s-space-composition-tests@workspace:🧑‍💻dev/🪐️space/📦️packages/🟦️typescript"
+    ],
+    "@semio-tech/s-spatial-kernel-semio-session": [
+      "@semio-tech/s-spatial-kernel-semio-session@workspace:🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust"
     ],
     "@semio-tech/s-spatial-kernel-semio-session-ts": [
       "@semio-tech/s-spatial-kernel-semio-session-ts@workspace:🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🟦️typescript"

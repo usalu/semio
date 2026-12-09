@@ -15,5 +15,5 @@ test("the split of a nested plan equals the oracle on the named and 500 seeded c
  cases.forEach((row,index)=>expect(nestedExtensionPlanV1(row),JSON.stringify(row)).toEqual(expected[index]));
  expect(nestedExtensionPlanV1({asked:2048,minimum:2048,free:768})).toEqual({kind:"extend",withinMegabytes:768,extraMegabytes:1280,extraMinimumMegabytes:1280});
  expect(nestedExtensionPlanV1({asked:2048,minimum:2048,free:1638}).extraMinimumMegabytes,"the 1638 MB command grant of the log lacks 410 MB").toBe(410);
- expect(P.waitMilliseconds).toBe(2000);
+ expect(P.waitMilliseconds,"a loaded 16 GB worker needs seconds, not 2 s, to lend the few hundred megabytes a nested plan lacks (12-07 m16: 1689 of 2048 MB refused)").toBe(30000);
 });

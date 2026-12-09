@@ -1,0 +1,7 @@
+# Held c9f8 Activation Concurrency
+
+The held c9f8 guest is now published; the active official React launch owns the same prepared cut. Inspection of the held source found no supported activation-only route that uses this cut guest with the separate normal font publication while writing into a distinct ticket-owned area.
+
+`🧑‍💻dev/♻️activation/📸️prepared/🟦️.ts:20–43` requires the live `PreparedComponentCutV1`, matching Original checkout authority and owned playground cut request. It derives both the browser modules and React activation receipt roots from that exact cut identity, stages its selected session, reads prepared fonts, and publishes to the same cut runtime activation root. The first-party `withPreparedInfiniteFontArtifactV1` in `♾️infinite/🔤️fonts/📸️prepared/🟦️.ts` derives its font root from the same cut and mounted products root and opens the owner-checked prepared artifact. Thus the independently verified normal fonts do not satisfy this prepared-cut reader, and a second invocation would target the same cut runtime publication as the active official launch.
+
+The regular activation target in `🧑‍💻dev/♻️activation/🏃️execution/🟦️.ts:75–120` uses normal module, font and runtime roots and checks live workspace source; it does not select the c9f8 cut guest. No activation was run and no receipt or product was changed. The clean route is to allow the official held launch to finish its own cut font publication and activation.

@@ -68,7 +68,6 @@
         "maximumSourceBytes": 67108864,
         "maximumSnapshotBytes": 100663296,
         "snapshotAttempts": 3,
-        "maximumLoaderBytes": 65536,
         "readChunkBytes": 65536,
         "progressFiles": 16,
         "traceLines": 65536
@@ -85,6 +84,23 @@
           "date": "2026-12-06",
           "files": 3343,
           "sourceBytes": 34476631
+        }
+      }
+    },
+    "KernelHeadroom": {
+      "description": "EN: The share of the admission bounds (maximumFiles, maximumSourceBytes) a verb kernel closure may use before the landing that grows it is named. Measured on 2026-12-06 with the census of the authorizers (installed packages included): the ten kernels hold 3393 to 3620 files and 33431666 to 36714254 source bytes (49.8 to 54.7 percent of maximumSourceBytes, 20.7 to 22.1 percent of maximumFiles); a common base of 33.4 MB is reached by every kernel through the shared libraries of all command families (1297 files, 14.4 MB below the build library, 1366 files, 11.3 MB outside the library, 9.9 MB of data files the discovery reads), and the runtime (36.7 MB), utility (36.4 MB), task (35.2 MB), cache-ledger (35.0 MB) and cache (34.9 MB) kernels add what their command family reaches; the earlier share of one half was therefore crossed by every kernel above the base through steady organic growth of the shared libraries, and the share of three fifths (40.3 MB) leaves 3.6 MB of headroom for the largest kernel. A literal dynamic import does not shrink a closure, only an edge no kernel module reaches does; the way to shrink the base is to cut the edges of the shared libraries (the light-command law of the front door does it for the door), not to raise the bound. DE: Der Anteil der Zulassungsgrenzen (maximumFiles, maximumSourceBytes), den die Hülle eines Verb-Kerns belegen darf, bevor die Landung, die sie vergrößert, benannt wird. Gemessen am 2026-12-06 mit der Zählung der Autorisierer (installierte Pakete eingeschlossen): die zehn Kerne halten 3393 bis 3620 Dateien und 33431666 bis 36714254 Quellbytes (49,8 bis 54,7 Prozent von maximumSourceBytes, 20,7 bis 22,1 Prozent von maximumFiles); eine gemeinsame Basis von 33,4 MB erreicht jeder Kern über die gemeinsamen Bibliotheken aller Befehlsfamilien (1297 Dateien, 14,4 MB unterhalb der Build-Bibliothek, 1366 Dateien, 11,3 MB außerhalb der Bibliothek, 9,9 MB Datendateien, die die Entdeckung liest), und die Kerne runtime (36,7 MB), utility (36,4 MB), task (35,2 MB), cache-ledger (35,0 MB) und cache (34,9 MB) fügen hinzu, was ihre Befehlsfamilie erreicht; der frühere Anteil von einer Hälfte wurde daher von jedem Kern über der Basis durch stetiges, organisches Wachstum der gemeinsamen Bibliotheken überschritten, und der Anteil von drei Fünfteln (40,3 MB) lässt dem größten Kern 3,6 MB Spielraum. Ein literaler dynamischer Import verkleinert eine Hülle nicht, nur eine Kante, die kein Kernmodul erreicht; die Basis wird durch das Kappen der Kanten der gemeinsamen Bibliotheken kleiner (das Gesetz der leichten Befehle der Tür tut es für die Tür), nicht durch Anheben der Grenze.",
+      "const": {
+        "share": {
+          "numerator": 3,
+          "denominator": 5
+        },
+        "measured": {
+          "date": "2026-12-06",
+          "kernel": "runtime",
+          "files": 3611,
+          "sourceBytes": 36714254,
+          "smallestSourceBytes": 33431666,
+          "largestFiles": 3620
         }
       }
     },

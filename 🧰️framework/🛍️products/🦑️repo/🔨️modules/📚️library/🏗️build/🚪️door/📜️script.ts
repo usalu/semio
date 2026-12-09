@@ -5,9 +5,10 @@ const mainEntryV1=():boolean=>{const entry=process.argv[1];if(entry===undefined|
 
 if(mainEntryV1()){
  {const state=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts"),{findBuildDoorRootV1}=await import("./🟦️.ts"),root=findBuildDoorRootV1(import.meta.dirname);
-  state.machineStateDeclareV1(root);
-  const directory=state.machineStateDirectoryV1()??root+"/.cache",program=state.machineStateProtectedV1(directory)?state.machineStateProbeProgramV1(directory):undefined,probe=program===undefined?undefined:await state.machineStateExecProbeV1(program,{folder:directory,language:"both"});
-  if(probe&&!probe.ok){process.stderr.write(probe.message+"\n");process.exit(1);}}
+  (await import("../📸️snapshot/🧷️origin/🟨️.mjs")).snapshotAdoptOriginV1(root,process.env);
+  const resolved=await state.machineStateResolveV1(root);
+  if(resolved.notice!==undefined)process.stderr.write(resolved.notice+"\n");
+  if(resolved.failure!==undefined){process.stderr.write(resolved.failure+"\n");process.exit(1);}}
  if(process.env.SEMIO_RUN_DIRECTORY!==undefined){const{teeRunOutputV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🧵️tee/🟦️.ts");teeRunOutputV1(process.env);}
  const argv=process.argv.slice(2);
  const status=argv.includes("service")&&argv.includes("host")&&argv.includes("status")?(await import("./🔭️status/🟦️.ts")).preSealHostStatusV1(argv,process.env):undefined;

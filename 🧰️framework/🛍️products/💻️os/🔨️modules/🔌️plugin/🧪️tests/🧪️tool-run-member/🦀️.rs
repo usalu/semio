@@ -59,7 +59,7 @@ store::space_members! {
     history_limits:semio_os_kernel::os_store::HistoryReadLimits{file_bytes:67108864,frame_body_bytes:1048576,records:8192,maximum_fields:128,maximum_text_bytes:1048576,maximum_binary_bytes:1048576,maximum_json_bytes:1048576,maximum_json_allocation_bytes:8388608,maximum_json_items:65536,maximum_json_depth:64},
     maximum_history_allocation_bytes:8388608,
     pub enum ToolRunMembers, ToolRunMembersOpen {
-        Child("s.test.child", "native", "*", "semio.test/v1") => (TestSnapshot, TestMutation, semio_plugin_testing_fixtures::test_app_mutation_fixture::TestMemberStoreProducer, semio_plugin_testing_fixtures::test_app_mutation_fixture::TestMemberStoreProducer),
+        Child("s.test.child", "native", "*", "semio.test/v1") => (TestSnapshot, TestMutation, semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMemberStoreProducer, semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMemberStoreProducer),
     }
 }
 
@@ -86,7 +86,7 @@ pub async fn member_store() -> ToolRunMembers {
     let mut envelope = store::os_store::document_materialize::create_document_envelope::<TestSnapshot, TestMutation>("semio.test/v1", text(&member_fixture()["childId"]), TestSnapshot::default(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     envelope.dialect = Some(member_dialect());
     let mut child = ArtifactStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope, protocol::ActorId(text(&fixture()["actor"]).into())).await.expect("the member store opens");
-    store::install_funded_member_store_owners(&mut child,&semio_plugin_testing_fixtures::test_app_mutation_fixture::TestMemberStoreProducer).expect("the original member catalog is funded and installed");
+    store::install_funded_member_store_owners(&mut child,&semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMemberStoreProducer).expect("the original member catalog is funded and installed");
     ToolRunMembers::Child(Box::new(child))
 }
 
@@ -95,7 +95,8 @@ async fn member_app(target: u64, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> Memb
 use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactReferenceText as _};
 
     let mut app = artifact_app_laws::new_registered_app_with_members::<ToyRunApp, ToolRunMembers, _>(toy_manifest(), protocol::ActorId(text(&fixture()["actor"]).into()), caller.policy, &mut caller.identity).await;
-    app.stores.config_store.dispatch(ArtifactCommand::Apply { mutations: vec![ChangeTestConfigSelection { selected: Some(target.to_string()) }.into()], transaction: None }, &mut caller.identity).await.expect("the member target config applies");
+    let selection = || ArtifactCommand::Apply { mutations: vec![ChangeTestConfigSelection { selected: Some(target.to_string()) }.into()], transaction: None };
+    caller.in_original_loan(|identity| semio_framework_async::poll::resolve_ready(app.stores.config_store.dispatch(selection(), identity))).expect("the member target config applies");
     let (slot, child_id) = member_key();
     let declared = ArtifactRef { artifact_id: child_id.clone(), dialect: member_dialect() }.to_uri();
     app.stores.store.dispatch(ArtifactCommand::Apply { mutations: vec![TestMutation::SetSlotChildren(SetSlotChildren { children: vec![declared] })], transaction: None }, &mut caller.identity).await.expect("the parent declares its member");
@@ -133,7 +134,7 @@ fn fresh_fold(base: &TestSnapshot, ops: &[Vec<u8>]) -> TestSnapshot {
 
 async fn member_action(app: &mut MemberApp, action: &str, arguments: Vec<(String, DslValue)>, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> DslValue {
     let mut input=Some(DslValue::Object(arguments));
-    app.handle_action(action, &mut input, &toy_meta(), &mut caller.identity,caller.context).await.unwrap_or_else(|fault| panic!("{action} dispatch: {fault:?}")).expect("actual member action admitted under its original caller").output
+    app.handle_action(action, &mut input, &mut Some(toy_meta()), &mut caller.identity,caller.context).await.unwrap_or_else(|fault| panic!("{action} dispatch: {fault:?}")).expect("actual member action admitted under its original caller").output
 }
 
 async fn member_run_action(app: &mut MemberApp, action: &str, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> DslValue {

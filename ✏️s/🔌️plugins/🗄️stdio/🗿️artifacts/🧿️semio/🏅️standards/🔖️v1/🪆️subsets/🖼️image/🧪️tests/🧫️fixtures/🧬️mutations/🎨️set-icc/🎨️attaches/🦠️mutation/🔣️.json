@@ -1,9 +1,4 @@
 {
   "mutation": "setIcc",
-  "icc": [
-    0,
-    1,
-    2,
-    3
-  ]
+  "icc": "AAECAw=="
 }

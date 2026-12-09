@@ -1,0 +1,20 @@
+{
+  "title": "Build Semio-Tech Play on Worker",
+  "emoji": "🎡",
+  "status": "open",
+  "description": "Make this worker machine able to build semio-tech play (repo run @semio-tech/semio-tech-play:build) zero-touch and return the build. Fix every blocker with a clean long-term solution, since most of the work fleet consists of identical workers.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-07 04:42:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "Make sure this machine is able to build semio-tech play and return the build. Do whatever is necessary to achieve this. Only come up with clean long-term solutions. The majority of the workfleet consists of workers such as this one.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

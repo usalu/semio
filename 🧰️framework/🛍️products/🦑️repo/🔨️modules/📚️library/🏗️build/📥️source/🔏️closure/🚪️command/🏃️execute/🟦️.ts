@@ -1,4 +1,5 @@
 import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../../🍞️bun/🚚️launch/🟨️.mjs";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{prepareRepoCpuProfileArgumentsV1}from"../../../../⏱️profile/📊️cpu/🟨️.mjs";
 import{resolve}from"node:path";
 import{captureCompilerBuildSourceClosureV1,captureCompilerBuildSourceInventoryV1}from"../../🏗️compiler/🟦️.ts";
@@ -17,7 +18,7 @@ export async function executeCapturedBuildSourceV1(workspace:string,entry:string
  await withIssuedResourceOperationV1(control,async()=>{
   const launch=async(sha256:string,size:number,source:{file:string}|{text:string},tap:(line:string)=>void)=>{
    const argv=[...prepareRepoCpuProfileArgumentsV1(environment),...capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[sha256,...args])];
-   if(size>schema.definitions.Policy.const.maximumSnapshotBytes||!capturedCommandLineFitsV1(process.execPath,argv))throw Error("Bounded captured command publication required");
+   if(size>schema.definitions.Policy.const.maximumSnapshotBytes||!capturedCommandLineFitsV1(process.execPath,argv))throw refuseBuildV1("invalid","source.bounded-captured-command-publication-required");
    requireIssuedResourceControlInvocationV1(control,original);
    const env={...implementationProcessEnvironmentV1(args,scriptResourceProcessEnvironmentV1(control,environment),environment),[sourceSnapshotFileVariableV1]:"file" in source?source.file:undefined};
    await runOwnedCommand(process.execPath,argv,process.cwd(),"repository:command",scriptInvocationBudget(original,0),{

@@ -47,12 +47,12 @@ test("installed dependency path scan refuses every directory change between list
  });
 },120000);
 
-/** ⏱️ Publishes one bounded progress frame per scan work batch and still answers cancellation inside every continuation. */
+/** ⏱️ Publishes bounded progress frames by elapsed time, never by work batch, and still answers cancellation inside every continuation. */
 test("installed dependency path scan publishes bounded progress frames and honours cancellation",async()=>{
  const ts=await import("typescript"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("dependency-path.ts",source,ts.ScriptTarget.Latest,true),fn=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="scanJavascriptDependencyInstalledPathsV1")!,
  code=ts.transpileModule(fn.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,routing=await import("../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),leases=await import("../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),descriptors=await import("@semio-tech/framework-filesystem/observation/descriptor"),capture=await import("../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/📥️capture/🟦️.ts"),artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Original dependency path artifact root required");
  const policy=installSchema.$defs.InstalledPathProtocol.const,scan=new Function("installSchema","createHash","lstatSync","withArtifactReadDirectoryV1","join","requireIssuedResourceControlV1","checkResourceLeaseControl",code+";return scanJavascriptDependencyInstalledPathsV1;")(installSchema,createHash,lstatSync,descriptors.withArtifactReadDirectoryV1,join,routing.requireIssuedResourceControlV1,leases.checkResourceLeaseControl)as Scan;
- expect(policy.scanProgressWorkUnits).toBeGreaterThan(policy.progressWorkUnits);expect(policy.scanProgressWorkUnits).toBeLessThanOrEqual(65536);
+ expect(policy.progressIntervalMilliseconds).toBeGreaterThanOrEqual(50);expect(policy.progressIntervalMilliseconds).toBeLessThanOrEqual(1000);expect(policy.turnOverheadRatio).toBeGreaterThanOrEqual(4);
  const root=mkdtempSync(join(artifacts,"pp-"));
  try{
   for(let directory=0;directory<25;directory++){mkdirSync(join(root,"d"+directory));for(let file=0;file<100;file++)writeFileSync(join(root,"d"+directory,"file-"+file+".js"),"x");}
@@ -61,8 +61,10 @@ test("installed dependency path scan publishes bounded progress frames and honou
    const result=await scan(root,control,()=>routing.requireIssuedResourceControlV1(control));expect(result.sha256).toBe(oracle.sha256);expect(result.entries).toBe(oracle.entries);
    let frames=0;const published={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async(progress:{resource:string})=>{if(progress.resource.startsWith("javascript-installed-paths:"))frames++;},yieldContinuation:async()=>{}}as unknown as Parameters<Scan>[1];
    const counted=new Function("installSchema","createHash","lstatSync","withArtifactReadDirectoryV1","join","requireIssuedResourceControlV1","checkResourceLeaseControl",code+";return scanJavascriptDependencyInstalledPathsV1;")(installSchema,createHash,lstatSync,descriptors.withArtifactReadDirectoryV1,join,()=>{},()=>{})as Scan;
-   expect((await counted(root,published,()=>{})).sha256).toBe(oracle.sha256);
-   const expected=Math.floor(oracle.work/policy.scanProgressWorkUnits);expect(frames).toBeGreaterThanOrEqual(Math.max(1,expected-1));expect(frames).toBeLessThanOrEqual(expected+1);
+   const t0=performance.now();expect((await counted(root,published,()=>{})).sha256).toBe(oracle.sha256);
+   const wall=performance.now()-t0,paced=frames;expect(paced).toBeLessThanOrEqual(1+Math.ceil(wall/policy.progressIntervalMilliseconds));
+   frames=0;const eager=new Function("installSchema","createHash","lstatSync","withArtifactReadDirectoryV1","join","requireIssuedResourceControlV1","checkResourceLeaseControl",code+";return scanJavascriptDependencyInstalledPathsV1;")({...installSchema,$defs:{...installSchema.$defs,InstalledPathProtocol:{...installSchema.$defs.InstalledPathProtocol,const:{...policy,progressIntervalMilliseconds:0,turnOverheadRatio:0}}}},createHash,lstatSync,descriptors.withArtifactReadDirectoryV1,join,()=>{},()=>{})as Scan;
+   expect((await eager(root,published,()=>{})).sha256).toBe(oracle.sha256);expect(frames,"an interval of zero publishes at every opportunity").toBeGreaterThan(paced);
    const stop=new AbortController(),marker=Object.freeze(Error("Expected installed path cancellation")),stopped=routing.createIssuedResourceControlV1(original,"dependency-path:cancel",0,stop.signal);let seen=0;
    const counting=((path:string,options:unknown)=>{if(++seen===500)stop.abort(marker);return(lstatSync as any)(path,options);});
    const cancelling=new Function("installSchema","createHash","lstatSync","withArtifactReadDirectoryV1","join","requireIssuedResourceControlV1","checkResourceLeaseControl",code+";return scanJavascriptDependencyInstalledPathsV1;")(installSchema,createHash,counting,descriptors.withArtifactReadDirectoryV1,join,routing.requireIssuedResourceControlV1,leases.checkResourceLeaseControl)as Scan;

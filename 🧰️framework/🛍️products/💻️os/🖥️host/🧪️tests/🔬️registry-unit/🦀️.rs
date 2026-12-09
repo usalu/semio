@@ -71,6 +71,7 @@ mod tests {
             )),
             tutorials: Vec::new(),
             fault_notices: Vec::new(),
+            scopes: Default::default(),
         };
         register_app_io("draw", &app);
         let registration = os_app_registration("draw", "draw").expect("registration");

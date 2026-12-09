@@ -1,10 +1,10 @@
 import {nativeImageVolumeUsedBytesSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
 import {nativeImageRotationDrainMillisecondsV1,nativeImageRotationV1,type NativeImageRotationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts";
-import {nativeImageShardFoldV1,nativeImageShardLayoutsV1,readNativeImageShardLedgerV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import {nativeImageBudgetBytesV1,nativeImageShardCapBytesV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,readNativeImageShardLedgerV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {statSync,statfsSync} from "node:fs";
+import {readdirSync,statSync,statfsSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
-import {effectiveCapacityV1,imageCapBytesV1,imageOversizeV1,elasticBelowFloorDueV1,elasticBloatedV1,elasticCapacityV1,elasticGrowthV1,elasticMinimumV1,hostFreeForSizingV1,hostShareCapacityV1,hostSharePercentV1,partitionNeedBytesV1,pinnedCapacityV1,readImageReceiptBytesV1,requireImageFitsHostV1,writeElasticGrowthV1,type ElasticPartitionIdV1,type ElasticRuleV1} from "./📐️elastic/🟦️.ts";
+import {volumeForSizingV1,pinVolumeBytesForSizingV1,effectiveCapacityV1,imageCapBytesV1,imageOversizeV1,elasticBelowFloorDueV1,elasticBloatedV1,elasticCapacityV1,elasticGrowthV1,elasticMinimumV1,hostFreeForSizingV1,hostShareCapacityV1,hostSharePercentV1,partitionNeedBytesV1,pinnedCapacityV1,readImageReceiptBytesV1,requireImageFitsHostV1,writeElasticGrowthV1,type ElasticPartitionIdV1,type ElasticRuleV1} from "./📐️elastic/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {requireMaterializedPathV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {nativeImageUsableBytesV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📏️capacity/🟦️.ts";
@@ -16,7 +16,7 @@ import policy from "./🔣️policy.json" with {type:"json"};
 /** 📦️ Identifies the complete closed set of managed generated-storage owners. */
 export type RepositoryCachePartitionIdV1="rust"|"tools"|"graph"|"dependencies"|"products"|"diagnostics"|"nx"|"leases";
 /** 🗜️ Declares physical funding, the payload bytes left after filesystem overhead, and independent logical publication observation limits. */
-export interface RepositoryCachePartitionV1 {readonly directory:string;readonly capacityBytes:number;readonly filesystemBytes:number;readonly maximumArtifactBytes:number;readonly maximumLogicalBytes:number;readonly usableBytes:number;readonly hostSharePercent?:number;readonly needBytes?:Readonly<Record<string,number>>;readonly imageShards?:Readonly<{enabled:boolean;maximumImageBytes?:number;headroomPercent:number;hostFreeReservePercent:number;roots:readonly Readonly<{prefix:string;pattern:string;needBytes:number}>[]}>}
+export interface RepositoryCachePartitionV1 {readonly directory:string;readonly capacityBytes:number;readonly filesystemBytes:number;readonly maximumArtifactBytes:number;readonly maximumLogicalBytes:number;readonly usableBytes:number;readonly hostSharePercent?:number;readonly needBytes?:Readonly<Record<string,number>>;readonly imageShards?:Readonly<{enabled:boolean;maximumImageBytes?:number;headroomPercent:number;hostFreeReservePercent?:number;volumeBytes?:number;roots:readonly Readonly<{prefix:string;pattern:string;needBytes:number}>[]}>}
 /** 📏️ Accounts all fixed backing envelopes plus their finite bootstrap-control allowance. */
 export interface RepositoryCacheBudgetV1 {readonly version:1;readonly maximumBytes:number;readonly maximumControlBytes:number;readonly partitionBytes:number;readonly headroomBytes:number;readonly partitions:Readonly<Record<RepositoryCachePartitionIdV1,RepositoryCachePartitionV1>>}
 /** 🧱️ The declaration as its schema judges an existing image: a partition of one image whose published receipt exceeds the image cap is judged at the cap, because the cap bounds the images the policy births, never the published envelope of an image already born (it keeps working until its governed recreation). */
@@ -25,6 +25,14 @@ function withoutExistingImageOversizeV1(value:unknown):unknown{
  if(!declaration||typeof declaration!=="object"||!declaration.partitions||typeof declaration.partitions!=="object")return value;
  return {...declaration,partitions:Object.fromEntries(Object.entries(declaration.partitions).map(([id,row])=>[id,row&&typeof row==="object"&&typeof row.capacityBytes==="number"&&!row.imageShards?.enabled?{...row,capacityBytes:Math.min(row.capacityBytes,cap)}:row]))};
 }
+/** 🧱️ The partitions whose declared capacity exceeds the most one image may have on the platform and the volume (the platform maximum lowered by the volume-scaled `imageMaximum`) and that declare no enabled image shards: such a partition would be one image above the limit its platform returns freed blocks from, so evicting inside it never gives host bytes back. Pure.
+ * @see ./🧪️tests/🧩️shards/🟦️.ts */
+export function repositoryPartitionsOverImageCapV1(platform:string,volumeBytes?:number):readonly RepositoryCachePartitionIdV1[]{
+ const cap=nativeImageShardCapBytesV1(platform,volumeBytes===undefined?{}:{volumeBytes});
+ return(Object.keys(policy.partitions) as RepositoryCachePartitionIdV1[]).filter(id=>{const row=policy.partitions[id] as {capacityBytes:number;imageShards?:{enabled?:boolean}};return cap>0&&row.capacityBytes>cap&&row.imageShards?.enabled!==true;});
+}
+/** 🔒️ The partitions the authored policy marks `essential`: every read needs their published image, and any other partition keeps its authored capacity when its image is missing. */
+export function essentialRepositoryCachePartitionsV1(policy:{readonly partitions:Readonly<Record<string,{readonly essential?:boolean}>>}):readonly RepositoryCachePartitionIdV1[]{return Object.entries(policy.partitions).filter(([,row])=>row.essential===true).map(([id])=>id as RepositoryCachePartitionIdV1);}
 /** 📋️ Validates the entire partition ledger before any physical provisioning or cache write. */
 export function readRepositoryCacheBudgetV1(value:unknown,existing:boolean=false):RepositoryCacheBudgetV1{
  if(validateJsonSchemaSubset(schema,existing?withoutExistingImageOversizeV1(value):value).length)throw Error("Closed repository cache partition declaration required");
@@ -41,7 +49,7 @@ export function readRepositoryCacheBudgetV1(value:unknown,existing:boolean=false
 }
 /** 🚦️ Declares the one bounded queued whole-image maintenance wait that ordinary commands use instead of refusing concurrent invocations; callers start it before taking their own shared pin on that partition because later readers queue behind it. */
 export function repositoryCacheOrdinaryMaintenanceV1():Readonly<{version:1;mode:"queued";maximumWaitMilliseconds:number}>{const row=schema.$defs.ordinaryMaintenance.const;return Object.freeze({version:1 as const,mode:"queued" as const,maximumWaitMilliseconds:row.maximumWaitMilliseconds});}
-export {effectiveCapacityV1,imageCapBytesV1,imageOversizeV1,elasticBelowFloorDueV1,elasticBloatedV1,elasticCapacityV1,elasticGrowthV1,elasticMinimumV1,hostShareCapacityV1,hostSharePercentV1,ImageBelowFloorErrorV1,ImageDoesNotFitHostErrorV1,partitionNeedBytesV1,pinHostFreeBytesForSizingV1,pinnedCapacityV1,requireImageAtFloorV1,requireImageFitsHostV1,writeElasticGrowthV1,type ElasticPartitionIdV1,type ElasticRuleV1} from "./📐️elastic/🟦️.ts";
+export {volumeForSizingV1,pinVolumeBytesForSizingV1,effectiveCapacityV1,imageCapBytesV1,imageOversizeV1,elasticBelowFloorDueV1,elasticBloatedV1,elasticCapacityV1,elasticGrowthV1,elasticMinimumV1,hostShareCapacityV1,hostSharePercentV1,ImageBelowFloorErrorV1,ImageDoesNotFitHostErrorV1,partitionNeedBytesV1,pinHostFreeBytesForSizingV1,pinnedCapacityV1,requireImageAtFloorV1,requireImageFitsHostV1,writeElasticGrowthV1,type ElasticPartitionIdV1,type ElasticRuleV1} from "./📐️elastic/🟦️.ts";
 /** 🧾️ The bytes the image of a partition must at least have to be of use on this host (see `partitionNeedBytesV1`). */
 export function repositoryPartitionNeedBytesV1(partition:RepositoryCachePartitionIdV1):number{return partitionNeedBytesV1(policy as never,partition);}
 /** 🛑️ Refuses, before anything is created, a partition whose image is not born yet when the honest free bytes of the host volume cannot hold its declared need (an elastic image its floor, a fixed one its need with the ledger share); a born image is never refused here, so the commands that free space still open it. */
@@ -60,7 +68,20 @@ export function repositoryPartitionBornV1(workspace:string,partition:RepositoryC
 }
 /** 🏋️ Whether the image of a partition was born above the cap of its platform (macOS returns freed blocks of a mounted APFS image only up to 2^35 bytes), so it can never give back its slack and is to be retired whole at the first quiescent moment and born again within the cap; any partition, elastic or fixed, a missing or unreadable receipt is not oversize. */
 export function repositoryPartitionOversizeV1(workspace:string,partition:RepositoryCachePartitionIdV1):boolean{
- try{return imageOversizeV1(readImageReceiptBytesV1(machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory)));}catch{return false;}
+ try{const directory=machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory);return imageOversizeV1(readImageReceiptBytesV1(directory),process.platform,volumeForSizingV1(directory));}catch{return false;}
+}
+/** 🧮️ The images to retire whole so the rest fits the budget: the largest candidate first (ties by name) until the allocated bytes of all images are at most the budget. Pure and language-agnostic. */
+export function imageBudgetRetireV1<P extends string>(rows:readonly Readonly<{partition:P;bytes:number}>[],candidates:readonly P[],budgetBytes:number):readonly P[]{
+ const retire:P[]=[];let left=rows.reduce((sum,row)=>sum+row.bytes,0);
+ for(const row of rows.filter(row=>candidates.includes(row.partition)).sort((a,b)=>b.bytes-a.bytes||(a.partition<b.partition?-1:1))){if(left<=budgetBytes)break;retire.push(row.partition);left-=row.bytes;}
+ return retire;
+}
+/** 🧮️ The host bytes the images of every partition hold together (the allocated blocks of each backing file, the shards included) against the budget the volume allows them (`nativeImageBudgetBytesV1`), and the partitions to retire whole, largest first, until the rest fits: a fixed or sharded image is retired whole by the idle collection, which is the only way its host blocks come back. Only the partitions of `candidates` are proposed; the others are counted. */
+export function repositoryImageBudgetV1(workspace:string,candidates:readonly RepositoryCachePartitionIdV1[]):Readonly<{budgetBytes:number;allocatedBytes:number;retire:readonly RepositoryCachePartitionIdV1[]}>{
+ const root=requireMaterializedPathV1(resolve(workspace)),held=(directory:string):number=>{let bytes=0;const add=(file:string):void=>{try{bytes+=statSync(file).blocks*512;}catch{}};add(join(directory,"fixed.dmg"));try{for(const id of readdirSync(join(directory,"s")))add(join(directory,"s",id,"fixed.dmg"));}catch{}return bytes;};
+ const rows=(Object.keys(policy.partitions) as RepositoryCachePartitionIdV1[]).map(partition=>({partition,bytes:held(machinePathV1(root,policy.partitions[partition].directory))})),volume=volumeForSizingV1(machinePathV1(root,policy.partitions.rust.directory)),budgetBytes=nativeImageBudgetBytesV1(volume),allocatedBytes=rows.reduce((sum,row)=>sum+row.bytes,0),retire:RepositoryCachePartitionIdV1[]=[];
+ if(volume===undefined)return Object.freeze({budgetBytes,allocatedBytes,retire});
+ return Object.freeze({budgetBytes,allocatedBytes,retire:imageBudgetRetireV1(rows,candidates,budgetBytes)});
 }
 /** 🔄️ How the host blocks of one image of a partition come back (`nativeImageRotationV1`): its declared capacity, the host allocation of its backing, the bytes used inside and the free bytes of the host volume against `hostReserveBytes`; an image that is not attached, has no readable receipt or cannot be measured is kept. A sharded partition is judged by its home image, because the shards are born within the cap. @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts */
 export function repositoryPartitionRotationV1(workspace:string,partition:RepositoryCachePartitionIdV1,hostReserveBytes:number,platform:string=process.platform):NativeImageRotationV1{
@@ -79,7 +100,7 @@ export function repositoryPartitionDrainMillisecondsV1(workspace:string,partitio
 export function repositoryPartitionRegrowDueV1(workspace:string,partition:ElasticPartitionIdV1|"dependencies"):boolean{
  if(repositoryPartitionOversizeV1(workspace,partition))return true;
  const rule=policy.elastic?.[partition as ElasticPartitionIdV1];if(!rule?.automatic)return false;
- try{const declared=policy.partitions[partition],directory=machinePathV1(requireMaterializedPathV1(resolve(workspace)),declared.directory),mount=join(directory,"m"),image=statfsSync(mount);if(statSync(mount).dev===statSync(directory).dev)return false;const host=statfsSync(dirname(directory)),receipt=readImageReceiptBytesV1(directory);if(elasticBelowFloorDueV1(receipt,rule.floorBytes,host.bavail*host.bsize,statSync(join(directory,"fixed.dmg")).blocks*512))return true;if(image.bavail*image.bsize>=rule.pressureFreeBytes)return false;const capacity=effectiveCapacityV1(directory,rule.minimumBytes,rule);return elasticGrowthV1(rule,capacity,host.bavail*host.bsize,statSync(join(directory,"fixed.dmg")).blocks*512)>capacity;}catch{return false;}
+ try{const declared=policy.partitions[partition],directory=machinePathV1(requireMaterializedPathV1(resolve(workspace)),declared.directory),mount=join(directory,"m"),image=statfsSync(mount);if(statSync(mount).dev===statSync(directory).dev)return false;const host=statfsSync(dirname(directory)),receipt=readImageReceiptBytesV1(directory);if(elasticBelowFloorDueV1(receipt,rule.floorBytes,host.bavail*host.bsize,statSync(join(directory,"fixed.dmg")).blocks*512))return true;if(image.bavail*image.bsize>=rule.pressureFreeBytes)return false;const capacity=effectiveCapacityV1(directory,rule.minimumBytes,rule);return elasticGrowthV1(rule,capacity,host.bavail*host.bsize,statSync(join(directory,"fixed.dmg")).blocks*512,volumeForSizingV1(directory))>capacity;}catch{return false;}
 }
 /** ♻️ The bloat rule of a partition: its elastic rule when it has one, else the policy's common `reclaim` rule. */
 export function repositoryPartitionReclaimRuleV1(partition:RepositoryCachePartitionIdV1):Readonly<{reclaimFloorBytes:number;reclaimRatioPercent:number;reclaimTightHostFreeBytes:number}>{
@@ -105,7 +126,7 @@ export function repositoryPartitionReclaimDueV1(workspace:string,partition:Repos
 /** 📏️ The size a pressed elastic partition grows to (`elasticGrowthV1` from its capacity, the host free bytes and the host allocation of its image), or 0 when its image is not pressed, the rule is not automatic or it cannot grow. */
 export function repositoryPartitionGrowthTargetV1(workspace:string,partition:ElasticPartitionIdV1):number{
  const rule=policy.elastic?.[partition];if(!rule?.automatic)return 0;
- try{const declared=policy.partitions[partition],directory=machinePathV1(requireMaterializedPathV1(resolve(workspace)),declared.directory),image=statfsSync(join(directory,"m"));if(image.bavail*image.bsize>=rule.pressureFreeBytes)return 0;const host=statfsSync(dirname(directory)),capacity=effectiveCapacityV1(directory,rule.minimumBytes,rule),grown=elasticGrowthV1(rule,capacity,host.bavail*host.bsize,statSync(join(directory,"fixed.dmg")).blocks*512);return grown>capacity?grown:0;}catch{return 0;}
+ try{const declared=policy.partitions[partition],directory=machinePathV1(requireMaterializedPathV1(resolve(workspace)),declared.directory),image=statfsSync(join(directory,"m"));if(image.bavail*image.bsize>=rule.pressureFreeBytes)return 0;const host=statfsSync(dirname(directory)),capacity=effectiveCapacityV1(directory,rule.minimumBytes,rule),grown=elasticGrowthV1(rule,capacity,host.bavail*host.bsize,statSync(join(directory,"fixed.dmg")).blocks*512,volumeForSizingV1(directory));return grown>capacity?grown:0;}catch{return 0;}
 }
 /** 🛗️ Plans the free bytes a gate requires of the mounted image of an elastic partition against the live host (its free bytes, the host allocation of the image and its receipt), so every gate asks the one question: admit, grow to a target, or refuse because the host cannot give the space or the image maximum is reached. @see ./📐️elastic/🚦️headroom/🟦️.ts */
 export function repositoryPartitionHeadroomPlanV1(workspace:string,partition:ElasticPartitionIdV1,availableBytes:number,requiredBytes:number):ElasticHeadroomPlanV1{
@@ -113,7 +134,7 @@ export function repositoryPartitionHeadroomPlanV1(workspace:string,partition:Ela
  let hostFreeBytes:number|undefined,allocatedBytes=0;
  try{const host=statfsSync(dirname(directory));hostFreeBytes=host.bavail*host.bsize;allocatedBytes=statSync(join(directory,"fixed.dmg")).blocks*512;}catch{}
  if(typeof receipt!=="number")return Object.freeze({kind:"refuse",reason:"image-unknown",needBytes:Math.max(0,requiredBytes-availableBytes),hostFreeBytes,imageMaximumBytes:rule.maximumBytes});
- return elasticHeadroomPlanV1(rule,{availableBytes,requiredBytes,imageBytes:receipt-1048576,hostFreeBytes,allocatedBytes});
+ return elasticHeadroomPlanV1(rule,{availableBytes,requiredBytes,imageBytes:receipt-1048576,hostFreeBytes,allocatedBytes,volumeBytes:volumeForSizingV1(directory)});
 }
 /** 📝️ Records the size the next image of a pressed elastic partition is born with (the image that is about to be recreated has less free space than the pressure floor), so the recreation grows instead of repeating the same size; answers the recorded bytes, or 0 when the image is not pressed or cannot grow. */
 export function repositoryPartitionGrowthRecordV1(workspace:string,partition:ElasticPartitionIdV1):number{
@@ -130,7 +151,7 @@ export function repositoryCacheBudgetV1(workspace:string):RepositoryCacheBudgetV
    try{readRepositoryCacheBudgetV1({...policy,maximumBytes:policy.maximumBytes+capacity-declared.capacityBytes,partitions:{...policy.partitions,[id]:candidate}},true);maximumBytes+=capacity-declared.capacityBytes;partitions[id]=candidate;}catch{}
   }
  }
- const budget=readRepositoryCacheBudgetV1(maximumBytes===policy.maximumBytes?policy:{...policy,maximumBytes,partitions},true),resolved=Object.fromEntries(Object.entries(budget.partitions).map(([id,partition])=>[id,Object.freeze({...partition,directory:requireMaterializedPathV1(machinePathV1(root,partition.directory))})])) as Record<RepositoryCachePartitionIdV1,RepositoryCachePartitionV1>,rust=repositoryStrictStorageV1(root);
+ const imageShardsOf=(partition:{directory:string;imageShards?:RepositoryCachePartitionV1["imageShards"]}):{imageShards?:RepositoryCachePartitionV1["imageShards"]}=>{const volumeBytes=partition.imageShards===undefined?undefined:volumeForSizingV1(machinePathV1(root,partition.directory));return volumeBytes===undefined||partition.imageShards===undefined?{}:{imageShards:{...partition.imageShards,volumeBytes}};},budget=readRepositoryCacheBudgetV1(maximumBytes===policy.maximumBytes?policy:{...policy,maximumBytes,partitions},true),resolved=Object.fromEntries(Object.entries(budget.partitions).map(([id,partition])=>[id,Object.freeze({...partition,directory:requireMaterializedPathV1(machinePathV1(root,partition.directory)),...imageShardsOf(partition)})])) as Record<RepositoryCachePartitionIdV1,RepositoryCachePartitionV1>,rust=repositoryStrictStorageV1(root);
  if(resolved.rust.directory!==rust.directory||resolved.rust.capacityBytes!==rust.capacityBytes||resolved.rust.filesystemBytes!==rust.filesystemBytes)throw Error("Rust cache envelope disagrees with repository total budget");
  return Object.freeze({...budget,partitions:Object.freeze(resolved),controlDirectory:requireMaterializedPathV1(machinePathV1(root,".cache/b/c"))});
 }

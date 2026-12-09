@@ -1,4 +1,4 @@
-"""🐍️ Independent Python oracle (standard library only) of the starvation scenario of host admission: a heavy agent session holds 4000 MB and asks for 3500 MB more (over its session cap) while a light session streams small requests that keep the room saturated. The oracle models the contract, not the implementation: before the heavy request has waited `agingSeconds` the light stream is served first; from then on the heavy request is the head of the line, no later request is admitted and it is admitted the first step the room carries it. `python3 🐍️.py` prints the second at which the heavy request is admitted. The room arithmetic (floor, interactive reserve, session cap) is restated here from the fixture; it shares no code with the TypeScript implementation."""
+"""🐍️ Independent Python oracle (standard library only) of the starvation scenarios of host admission. Contract modelled, not the implementation. (1) A heavy agent session holds 4000 MB and asks for 3500 MB more (over its session cap) while a light session streams small requests that keep the room saturated: until the heavy request has waited `agingSeconds` the cap holds it and the stream is served; from then on the cap no longer applies and it is served first whenever the room carries it, but it does not block the stream (a stuck head stops holding the line at aging, so smaller requests that fit may backfill); once it has waited `headOfLineSeconds` it holds the line again: a later request is admitted only while it fits beside the memory the head needs, so the stream drains and the head is admitted the first step the room carries it, which bounds its wait by `headOfLineSeconds` plus one run of the stream. Without a head of the line the same stream starves it for the whole horizon. (2) A large request that foreign memory keeps from fitting except for one step a period reserves the line once it waited the bypass time and before aging. `python3 🐍️.py` prints the seconds at which the requests are admitted. The room arithmetic (floor, interactive reserve, session cap) is restated here from the fixture; it shares no code with the TypeScript or the Rust implementation."""
 import json
 import os
 
@@ -7,7 +7,7 @@ FIX = json.load(open(os.path.join(HERE, "🧫️fixtures", "🔣️.json"), enco
 POLICY = json.load(open(os.path.join(HERE, "..", "🧫️fixtures", "🔣️.json"), encoding="utf-8"))["policy"]["memory"]
 
 
-def run():
+def run(head_of_line):
     total = FIX["totalMegabytes"]
     floor = min(total, max(POLICY["floorMinimumMegabytes"], min(POLICY["floorMaximumMegabytes"], total * POLICY["floorBasisPoints"] // 10000)))
     mem = FIX["memory"]
@@ -21,11 +21,12 @@ def run():
         if t >= light["firstArrivalSecond"] and (t - light["firstArrivalSecond"]) % light["arrivalEverySeconds"] == 0:
             queue.append(t)
         room = share - heavy["heldMegabytes"] - len(ends) * light["requestMegabytes"]
+        holds = False
         if t >= FIX["agingSeconds"]:
             if room >= heavy["bigMegabytes"]:
                 return {"admittedAtSecond": t}
-            continue
-        while queue and room >= light["requestMegabytes"]:
+            holds = head_of_line and t >= FIX["headOfLineSeconds"]
+        while queue and room >= light["requestMegabytes"] and (not holds or room - heavy["bigMegabytes"] >= light["requestMegabytes"]):
             queue.pop(0)
             ends.append(t + light["runSeconds"])
             room -= light["requestMegabytes"]
@@ -54,8 +55,9 @@ def run_foreign():
         since = len([row for row in live if row[1] >= 0])
         drains = big <= total - foreign - floor and big <= share
         patient = t * 1000 >= wait["bypassMilliseconds"] or since >= wait["maximumBypasses"]
-        blocked = patient and drains
-        reserved = patient and not drains
+        young = t * 1000 < wait["agingMilliseconds"]
+        blocked = patient and drains and young
+        reserved = patient and not drains and young
         bypasses = since
         admitted = 0
         while queue:
@@ -67,11 +69,11 @@ def run_foreign():
             queue.pop(0)
             live.append((t + cfg["runSeconds"], t))
             admitted += 1
-            if not patient and drains:
+            if not patient and drains and young:
                 bypasses += 1
                 if bypasses >= wait["maximumBypasses"]:
                     blocked = True
     return {"admittedAtSecond": None}
 
 
-print(json.dumps({**run(), "foreignAdmittedAtSecond": run_foreign()["admittedAtSecond"]}))
+print(json.dumps({**run(True), "withoutHeadOfLineAdmittedAtSecond": run(False)["admittedAtSecond"], "foreignAdmittedAtSecond": run_foreign()["admittedAtSecond"]}))

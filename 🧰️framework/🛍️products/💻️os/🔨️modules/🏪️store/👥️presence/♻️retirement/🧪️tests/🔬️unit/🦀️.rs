@@ -114,7 +114,7 @@ impl semio_framework_job::InteractiveJob for CapturedLocalJob {
         let Some(read) = self.read.as_mut() else { return Ok(semio_framework_job::InteractiveJobCloseStep::Complete { progress: Default::default() }); };
         let copy=cx.retained_grant().maximum_copy_bytes;
         let demand=semio_framework_value::RetirementDemand{copy_bytes:read.next_copy_byte_demand()?,capacity_bytes:read.next_capacity_byte_demand(copy)?,release_bytes:read.next_release_byte_demand()?,depth:read.next_depth_demand()?};
-        let step=semio_framework_job::close_original_retained_step(cx,demand,|grant|semio_framework_value::RetainedWorkOutcome { result: read.step(grant), work: 1 })?;
+        let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|read.step(copy,effect))?;
         if read.terminal_is_empty(){self.read.take();}
         Ok(if self.terminal_is_empty(){semio_framework_job::InteractiveJobCloseStep::Complete{progress:step.progress()}}else{step})
     }
@@ -203,7 +203,7 @@ fn retained_presence_local_capture_cancel_closes_mounted_worker_while_store_rema
         assert_eq!(caller.receipt(), step.progress());
         assert!(step.progress().fits(CLOSE_GRANT));
         if witnessed && !session.has_original_cancel_alias_witness(&cancel).unwrap() { cancel_handbacks += 1; }
-        observed_step(CLOSE_GRANT, || semio_framework_value::RetainedWorkOutcome { result: owner.maintenance_local_reads_step(CLOSE_GRANT), work: 1 });
+        observed_step(CLOSE_GRANT, |effect| semio_framework_value::testing::settled(owner.maintenance_local_reads_step(effect)));
         if session.terminal_is_empty() && owner.local_read_maintenance_is_idle() {
             break;
         }
@@ -248,7 +248,7 @@ fn publish_original_presence(owner: &mut PresenceStore<Value, ValueMutation>, ex
     }
     assert!(published);
     assert!(publication.acknowledge());
-    for _ in 0..4096 { if publication.terminal_is_empty() { break; } assert!(publication.close_step(grant).unwrap().progress().fits(CLOSE_GRANT)); }
+    for _ in 0..4096 { if publication.terminal_is_empty() { break; } assert!(semio_framework_value::poll_turn!(publication,close_step,grant.retained_grant()).result.unwrap().progress().fits(CLOSE_GRANT)); }
     assert!(publication.terminal_is_empty());
 }
 
@@ -278,10 +278,10 @@ fn retained_presence_local_replacements_release_shared_aliases_and_retire_exact_
     first.join().unwrap();
     second.join().unwrap();
     let guard = owner.local_reads.as_ref().unwrap().try_lock_state().unwrap();
-    assert_eq!(advance_returned_local(owner.local_reads.as_ref().unwrap(), &mut owner.active_returned_local, owner.local_retirement_factory.as_ref(), CLOSE_GRANT).unwrap(), RetainedCloneStep::Progress(RetainedCloneProgress::default()));
+    assert_eq!(semio_framework_value::testing::fx(CLOSE_GRANT, |effect| advance_returned_local(owner.local_reads.as_ref().unwrap(), &mut owner.active_returned_local, owner.local_retirement_factory.as_ref(), effect)).ok().unwrap(), RetainedCloneStep::Progress(RetainedCloneProgress::default()));
     drop(guard);
     for _ in 0..4096 {
-        if matches!(observed_step(CLOSE_GRANT, || semio_framework_value::RetainedWorkOutcome { result: owner.maintenance_local_reads_step(CLOSE_GRANT), work: 1 }), RetainedCloneStep::Complete(_)) {
+        if matches!(observed_step(CLOSE_GRANT, |effect| semio_framework_value::testing::settled(owner.maintenance_local_reads_step(effect))), RetainedCloneStep::Complete(_)) {
             break;
         }
     }
@@ -377,8 +377,8 @@ fn original_peer_publication_refuses_before_birth_and_settles_actual_original_re
         assert!(actor.is_none() && presence.is_none());
         let before = publication.candidate.as_ref().unwrap().len;
         let pointer = publication.candidate.as_ref().unwrap().entries[0].as_ref().unwrap().actor.as_ptr();
-        let (denied, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| publication.close_step(RetainedCloneGrant { maximum_items: 0, ..grant }));
-        assert_eq!(denied.unwrap().progress(), RetainedCloneProgress::default());
+        let (denied, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value::testing::fx(RetainedCloneGrant { maximum_items: 0, ..grant }, |effect| publication.close_step(effect)));
+        assert_eq!(denied.ok().unwrap().progress(), RetainedCloneProgress::default());
         assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
         assert_eq!(publication.candidate.as_ref().unwrap().len, before);
         assert_eq!(publication.candidate.as_ref().unwrap().entries[0].as_ref().unwrap().actor.as_ptr(), pointer);

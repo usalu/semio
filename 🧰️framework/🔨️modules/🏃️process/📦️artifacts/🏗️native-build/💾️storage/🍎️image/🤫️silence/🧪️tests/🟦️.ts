@@ -1,6 +1,6 @@
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
+import{chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
 import{testScratchRootV1}from"../../../../../../🧪️testing/🏖️sandbox/🟦️.ts";
 import{join}from"node:path";
 import fixture from"./🔣️.json"with{type:"json"};
@@ -121,3 +121,38 @@ test.skipIf(process.platform!=="darwin")("a legacy image with an accumulated log
  }finally{for(const mount of attached.reverse())run("/usr/bin/hdiutil",["detach","-force",mount]);rmSync(scratch,{recursive:true,force:true});}
 },120000);
 
+test("observation derives writability from mode bits and never calls the access system call",()=>{
+ const root=scratchRoot(),directory=join(root,protocol.serviceDirectory);
+ try{
+  mkdirSync(directory,{mode:0o700});chmodSync(directory,0o700);
+  const owned=process.getuid?.()===0||observeNativeImageVolumeSilenceV1(root).writable;expect(owned).toBe(true);
+  chmodSync(directory,0o500);const refused=process.getuid?.()===0||!observeNativeImageVolumeSilenceV1(root).writable;expect(refused).toBe(true);
+  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8");expect(source).not.toMatch(/\baccess(?:Sync)?\s*\(/u);expect(source).not.toContain("constants.R_OK");
+ }finally{try{chmodSync(directory,0o700);}catch{}rmSync(root,{recursive:true,force:true});}
+});
+import{ensureNativeImageVolumeMarkersV1}from"../🟦️.ts";
+test("the declared markers are created at a volume root, idempotently, and an independent reader sees the same tree",()=>{
+ const root=scratchRoot();
+ try{
+  expect(protocol.markers).toEqual([".fseventsd/no_log",".metadata_never_index"]);
+  const first=ensureNativeImageVolumeMarkersV1(root);
+  expect({created:[...first.created],present:[...first.present],failed:[...first.failed]}).toEqual({created:[...protocol.markers],present:[],failed:[]});
+  const second=ensureNativeImageVolumeMarkersV1(root);
+  expect({created:[...second.created],present:[...second.present],failed:[...second.failed]}).toEqual({created:[],present:[...protocol.markers],failed:[]});
+  const seen=JSON.parse(run("/usr/bin/python3",["-I","-c","import os,sys,json\nr=sys.argv[1]\nout=[]\nfor m in json.loads(sys.argv[2]):\n  p=os.path.join(r,m)\n  st=os.lstat(p)\n  out.append([m,os.path.isfile(p) and not os.path.islink(p),st.st_size])\nprint(json.dumps(out))",root,JSON.stringify(protocol.markers)]).stdout);
+  expect(seen).toEqual(protocol.markers.map(marker=>[marker,true,0]));
+  expect(lstatSync(join(root,protocol.serviceDirectory)).isDirectory()).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("the markers never fail the caller: a missing root, a link in place of the service directory and a directory in place of a marker are reported by code",()=>{
+ const root=scratchRoot();
+ try{
+  expect(ensureNativeImageVolumeMarkersV1(join(root,"absent")).failed.map(row=>row.code)).toEqual(["ENOENT"]);
+  const linked=join(root,"linked");mkdirSync(linked);symlinkSync(root,join(linked,protocol.serviceDirectory));
+  const linkedResult=ensureNativeImageVolumeMarkersV1(linked);
+  expect(linkedResult.failed.map(row=>row.path)).toEqual([protocol.markers[0]]);expect(linkedResult.created).toEqual([protocol.markers[1]]);
+  const blocked=join(root,"blocked");mkdirSync(join(blocked,protocol.spotlightMarker),{recursive:true});
+  const blockedResult=ensureNativeImageVolumeMarkersV1(blocked);
+  expect(blockedResult.failed).toEqual([{path:protocol.spotlightMarker,code:"EEXIST"}]);expect(blockedResult.created).toEqual([protocol.markers[0]]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

@@ -1,4 +1,16 @@
-export const editorCoreNames = product => Object.keys(product).filter(name => /^semio_hub_stdio_pdf_1_7_editors_component\.core\d*\.wasm$/u.test(name)).sort();
+/** 📥️ Selects the editor cores from an aggregate or split component publication. */
+export function editorCoreNames(product) {
+  const editorCore = /^(semio_hub_stdio_pdf(?:_1_7_editors)?_component)\.core\d*\.wasm$/u;
+  const factories = new Set();
+  const names = [];
+  for (const name of Object.keys(product)) {
+    const match = editorCore.exec(name);
+    if (!match) continue;
+    factories.add(match[1]);
+    names.push(name);
+  }
+  return factories.size === 1 ? names.sort() : [];
+}
 
 /** 🧾️ Requires each expected core and every successful browser delivery to match its verified digest. */
 export function verifiedCoreReceipts(expected, expectedCores, served) {

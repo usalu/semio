@@ -451,7 +451,7 @@ impl<I:NativeValueSource+?Sized,N:'static,F:NativeRecordArms<I,N,C>,const C:usiz
  unsafe fn seed_all_size(target:*mut MaybeUninit<Self>,index:usize)->Option<usize>{if index!=0{return None}let mut total=0usize;for part in 0..Self::CORE_SEEDS+F::seed_count(){total=total.checked_add(unsafe{Self::seed_size(target,part)}?)?}Some(total)}
  unsafe fn seed_all_write<const SUBSET:bool>(target:*mut MaybeUninit<Self>,index:usize)->bool{index==0&&(0..Self::CORE_SEEDS+F::seed_count()).all(|part|unsafe{Self::seed_write::<SUBSET>(target,part)})}
  /// 🪙️ One funded step writes every vacant part of the receiver: the parts carry no custody, so they need no separate receipts.
- pub fn template(subset:bool)->Option<NativeSeedTemplate<Self>>{let write:unsafe fn(*mut MaybeUninit<Self>,usize)->bool=if subset{Self::seed_all_write::<true>}else{Self::seed_all_write::<false>};Some(unsafe{NativeSeedTemplate::fields(1,Self::seed_all_size,write)})}
+ pub fn template(subset:bool)->Option<NativeSeedTemplate<Self>>{let write:unsafe fn(*mut MaybeUninit<Self>,usize)->bool=if subset{Self::seed_all_write::<true>}else{Self::seed_all_write::<false>};Some(unsafe{NativeSeedTemplate::fields(if subset{"decode.record-machine.subset"}else{"decode.record-machine.full"},1,Self::seed_all_size,write)})}
 }
 
 impl<I:NativeValueSource+?Sized,N:RetireOwned+'static,F:NativeRecordArms<I,N,C>,const C:usize> NativeReceiver<I,N> for NativeRecordReceiver<I,N,F,C>{

@@ -150,7 +150,7 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
   }
   await dismissIntroduction(page);
   const { isCommand, press, fieldSelector, executeSelector, field, submit } = pdfPaneControls(page);
-  const open = async (path: string, timeout = OPEN_BOUND_MS, options?: { abort?: () => string | undefined; progress?: (phase: string, elapsedMs: number) => void }) => {
+  const open = async (path: string, timeout = OPEN_BOUND_MS, options?: { abort?: () => string | undefined; progress?: (phase: string, elapsedMs: number) => void; beforeChoose?: () => Promise<void> }) => {
     const started = Date.now();
     const status = (phase: string) => options?.progress?.(phase, Date.now() - started);
     const stopped = () => options?.abort?.();
@@ -177,7 +177,13 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
     if ("timeout" in initialNotices) return { pressed: "not pressed", notice: "notice read timed out", readTimeout: true };
     const cursor = initialNotices.value.length;
     status("choose-file");
-    const [chooser, pressed] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30_000 }), press("openArtifactFile")]);
+    const choose = async () => {
+      await options?.beforeChoose?.();
+      return Promise.all([page.waitForEvent("filechooser", { timeout: 30_000 }).catch(() => undefined), press("openArtifactFile")]);
+    };
+    let [chooser, pressed] = await choose();
+    if (!chooser) { status(`choose-file retry (first press: ${pressed})`); [chooser, pressed] = await choose(); }
+    if (!chooser) throw new Error(`Open File showed no file chooser after two presses (last press: ${pressed})`);
     await chooser.setFiles(path);
     status("wait-open-notice");
     let notice: string | undefined;
@@ -294,6 +300,10 @@ export const consoleVerdict = (language: string, pane: { faults: string[] }, all
 /** 🔮️ Runs the third-party oracle (`journey-oracle.py`, pymupdf and pypdf) with `args`; returns its exit and output. */
 export const oracle = (...args: string[]) => { const run = Bun.spawnSync([...python, join(import.meta.dir, "journey-oracle.py"), ...args], { stdout: "pipe", stderr: "pipe" }); return { ok: run.exitCode === 0, output: `${run.stdout.toString()}${run.stderr.toString()}`.slice(-2000) }; };
 
+/** 🖥️ Launch arguments of every journey browser: the headless shell's out-of-process GPU process leaves the first 2D-canvas draw (`fillRect`, hit by the bundled lottie probe of three-stdlib during boot) blocked forever with an idle renderer on this macOS, so the page never reaches ready and every step runs into its deadline; the in-process GPU draws normally.
+ * @see ./📓️journey-step-hang.md */
+export const BROWSER_ARGS = ["--in-process-gpu"];
+
 /** ⏱️ Wall-clock bound of one journey step: a step that does not finish in this time fails with a verdict instead of holding the suite (`PDF_STEP_DEADLINE_MS`, default 20 minutes). */
 const STEP_DEADLINE_MS = Number(process.env.PDF_STEP_DEADLINE_MS ?? 1_200_000);
 
@@ -324,7 +334,7 @@ export async function runSteps(defaults: string[], handlers: Record<string, (bro
         const handler = handlers[step];
         if (handler === undefined) throw new Error(`Unknown journey step: ${step}`);
         console.log(`RUN ${step}`);
-        active = await chromium.launch({ handleSIGHUP: false, handleSIGINT: false, handleSIGTERM: false });
+        active = await chromium.launch({ args: BROWSER_ARGS, handleSIGHUP: false, handleSIGINT: false, handleSIGTERM: false });
         active.on("disconnected", () => {
           if (!closing && !stopping) signals.push(`${new Date().toISOString()} ${step}: browser disconnected`);
         });

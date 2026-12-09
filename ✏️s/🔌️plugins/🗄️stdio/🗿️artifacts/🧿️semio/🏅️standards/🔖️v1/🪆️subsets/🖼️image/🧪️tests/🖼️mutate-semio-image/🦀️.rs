@@ -79,18 +79,45 @@ mod subject {
     fn usize_field(json: &Json, key: &str) -> Result<usize, String> {
         u32_field(json, key).map(|value| value as usize)
     }
+    const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    fn encode_octets(bytes: &[u8]) -> String {
+        let mut text = String::with_capacity(bytes.len().div_ceil(3) * 4);
+        for part in bytes.chunks(3) {
+            let word = (u32::from(part[0]) << 16) | (u32::from(*part.get(1).unwrap_or(&0)) << 8) | u32::from(*part.get(2).unwrap_or(&0));
+            for position in 0..4 {
+                text.push(if position <= part.len() { BASE64[((word >> (18 - 6 * position)) & 63) as usize] as char } else { '=' });
+            }
+        }
+        text
+    }
+    fn decode_octets(text: &str) -> Result<Vec<u8>, String> {
+        let bytes = text.as_bytes();
+        if bytes.len() % 4 != 0 { return Err("base64 octets need a multiple of four characters".to_string()); }
+        let mut octets = Vec::with_capacity(bytes.len() / 4 * 3);
+        for (group, quad) in bytes.chunks(4).enumerate() {
+            let last = (group + 1) * 4 == bytes.len();
+            let padding = quad.iter().rev().take_while(|byte| **byte == b'=').count();
+            if padding > 2 || padding > 0 && !last { return Err("base64 octets carry misplaced padding".to_string()); }
+            let mut word = 0u32;
+            for (position, byte) in quad[..4 - padding].iter().enumerate() {
+                let sextet = BASE64.iter().position(|candidate| candidate == byte).ok_or_else(|| format!("{:?} is not a base64 character", *byte as char))? as u32;
+                word |= sextet << (18 - 6 * position);
+            }
+            let produced = 3 - padding;
+            if word & ((1u32 << (8 * (3 - produced))) - 1) != 0 { return Err("base64 octets carry non-canonical trailing bits".to_string()); }
+            octets.extend_from_slice(&word.to_be_bytes()[1..1 + produced]);
+        }
+        Ok(octets)
+    }
     fn bytes_field(json: &Json, key: &str) -> Result<Vec<u8>, String> {
-        json.array(key)
-            .iter()
-            .map(|entry| match entry {
-                Json::Number(value) => Ok(*value as u8),
-                other => Err(format!("expected a byte number in {key:?}, found {other:?}")),
-            })
-            .collect()
+        match json.get(key) {
+            Some(Json::String(text)) => decode_octets(text).map_err(|error| format!("expected base64 octets in {key:?}: {error}")),
+            other => Err(format!("expected base64 octets in {key:?}, found {other:?}")),
+        }
     }
     fn optional_bytes_field(json: &Json, key: &str) -> Result<Option<Vec<u8>>, String> {
         match json.get(key) {
-            Some(Json::Array(_)) => bytes_field(json, key).map(Some),
+            Some(Json::String(_)) => bytes_field(json, key).map(Some),
             _ => Ok(None),
         }
     }
@@ -162,7 +189,7 @@ mod subject {
         }
     }
     fn bytes_json(bytes: &[u8]) -> Json {
-        Json::Array(bytes.iter().map(|byte| Json::Number(*byte as f64)).collect())
+        Json::String(encode_octets(bytes))
     }
     fn number(value: usize) -> Json {
         Json::Number(value as f64)

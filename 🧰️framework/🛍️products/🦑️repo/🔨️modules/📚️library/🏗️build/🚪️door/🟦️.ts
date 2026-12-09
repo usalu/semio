@@ -40,7 +40,6 @@ export type BuildDoorSourcesV1=Readonly<{catalogue?:BuildDoorCatalogueV1;policy?
 /** 🛄️ The only place a light command is named by module: each loader is a literal import, so bundlers and the closure laws see it. */
 export const buildDoorLightLoadersV1:Readonly<Record<string,()=>Promise<Readonly<Record<string,unknown>>>>>=Object.freeze({
  leases:()=>import("../🔒️leases/⌨️command/🟦️.ts"),
- doctor:()=>import("../🩺️doctor/⌨️command/🟦️.ts"),
  capacity:()=>import("../🌡️host-capacity/⌨️command/🟦️.ts"),
  fleet:()=>import("../🚢️fleet-status/⌨️command/🟦️.ts"),
  scheduler:()=>import("../🗓️scheduler/⌨️command/🟦️.ts"),

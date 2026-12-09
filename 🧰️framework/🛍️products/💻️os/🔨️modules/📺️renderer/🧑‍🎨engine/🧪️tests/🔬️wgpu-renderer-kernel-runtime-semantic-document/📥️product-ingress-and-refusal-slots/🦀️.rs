@@ -158,10 +158,10 @@ fn product_refusal_slot_max_plus_one_stops_before_exchange_and_drop_publishes_ex
     drop(refusal);
     {
         let registry = mounted_product_replay_refusal_registry().lock().expect("product replay refusal lock");
-        let owner = registry.slots[token.index].owner.as_ref().expect("ordinary refusal Drop publishes exact owner");
-        assert_eq!((registry.slots[token.index].generation, owner.instance, owner.cause, owner.selected_index), (token.generation, 157, MountedProductReplayRefusalCause::KindCapacity, 1));
-        assert!(matches!(owner.spawn.as_ref(), Some(Effect::SpawnJob { job: 151, input, placement: JobPlacement::Exclusive, .. }) if input == &[23, 29]));
-        assert_eq!(owner.remaining_effects.as_ref().map(Vec::len), Some(2));
+        let owner = registry.slot_owner_view(token.index).expect("ordinary refusal Drop publishes exact owner");
+        assert_eq!((registry.slot_generation(token.index), owner.instance, owner.cause, owner.selected_index), (token.generation, 157, MountedProductReplayRefusalCause::KindCapacity, 1));
+        assert_eq!((owner.spawn_job, owner.spawn_placement, owner.spawn_input.as_deref()), (Some(151), Some(JobPlacement::Exclusive), Some(&[23u8, 29][..])));
+        assert_eq!(owner.remaining_effect_count, Some(2));
     }
     let mut opportunities = 0;
     while mounted_product_replay_refusal_registry().lock().expect("product replay refusal lock").has_work() {

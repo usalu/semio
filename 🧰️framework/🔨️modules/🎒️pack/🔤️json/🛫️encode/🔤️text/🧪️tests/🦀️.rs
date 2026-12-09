@@ -46,3 +46,21 @@ let (_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||dr
 }
 }
 }
+
+fn octet_text(source:crate::ArtifactCanonicalOctetSource<'_>)->String {
+let (mut cursor,_)=ArtifactCanonicalJsonTextCursor::admit(ArtifactCanonicalJsonText::Octets(source),grant(usize::MAX)).unwrap();
+let (mut text,mut buffer)=(Vec::new(),[0u8;8]);
+while !cursor.is_complete() {let step=cursor.advance(&mut buffer,RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1}).unwrap();text.extend_from_slice(&buffer[..step.written_bytes]);}
+close(&mut cursor);
+String::from_utf8(text).unwrap()
+}
+#[test]
+fn canonical_octet_text_cursor_matches_the_base64_crate_for_slices_and_paged_sources() {
+use base64::Engine;
+for length in (0..=40).chain([255,256,257,1000,4097]) {
+let bytes:Vec<u8>=(0..length).map(|index|(index*37+11) as u8).collect();
+let expected=format!("\"{}\"",base64::engine::general_purpose::STANDARD.encode(&bytes));
+assert_eq!(octet_text(crate::ArtifactCanonicalOctetSource::Slice(&bytes)),expected,"slice {length}");
+assert_eq!(octet_text(crate::ArtifactCanonicalOctetSource::Source(&bytes)),expected,"source {length}");
+}
+}

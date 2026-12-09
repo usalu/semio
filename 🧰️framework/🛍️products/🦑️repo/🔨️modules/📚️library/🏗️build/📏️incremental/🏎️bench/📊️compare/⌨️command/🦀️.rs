@@ -1,6 +1,6 @@
 //! ⌨️ Runs native benchmark comparison against files or the host's bench history.
 
-use super::{build_queries, entrypoint, host_profile, latency, run_record::Run, script_runtime, version};
+use super::{build_queries, host_profile, latency, run_record::Run, script_runtime, version};
 use semio_framework_repo_bench_comparison::{self as bench, ReportError, StoredReport};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -37,7 +37,7 @@ fn options(args: Vec<&str>) -> Result<Options<'_>, String> {
         let (name, value) = argument.split_once('=').map_or((argument, None), |(name, value)| (name, Some(value)));
         if !seen.insert(name) { return Err(both(format!("Repeated option: {name}"), format!("Wiederholte Option: {name}"))); }
         let value = match name {
-            "--slo" | "--runs" | "--baseline" | "--save-baseline" | "--current" | "--history" | "--markdown" | "--max-load" | "--implementations" | "--root" | "--file" | "--lang" =>
+            "--slo" | "--runs" | "--baseline" | "--save-baseline" | "--current" | "--history" | "--markdown" | "--max-load" | "--implementations" | "--root" | "--file" | "--language" =>
                 value.or_else(|| args.next()).filter(|value| !value.is_empty() && !value.starts_with("--")).ok_or_else(|| {
                     both(format!("Option {name} needs a value"), format!("Option {name} braucht einen Wert"))
                 })?,
@@ -50,7 +50,7 @@ fn options(args: Vec<&str>) -> Result<Options<'_>, String> {
     if let Some(tool) = value("--implementations").and_then(|list| list.split(',').find(|tool| !matches!(*tool, "" | "nx" | "bazel"))) {
         return Err(both(format!("Unknown implementation: {tool} (nx|bazel)"), format!("Unbekannte Implementierung: {tool} (nx|bazel)")));
     }
-    if let Some(language) = value("--lang").filter(|lang| !matches!(*lang, "en" | "de")) {
+    if let Some(language) = value("--language").filter(|lang| !matches!(*lang, "en" | "de")) {
         return Err(both(format!("Unknown language: {language} (en|de)"), format!("Unbekannte Sprache: {language} (en|de)")));
     }
     let runs = bench::maximum_runs();
@@ -81,7 +81,7 @@ fn options(args: Vec<&str>) -> Result<Options<'_>, String> {
 }
 
 fn repository(cwd: &Path) -> Result<PathBuf, String> {
-    let selected = entrypoint::selected_repository().map(Path::to_path_buf).or_else(|| {
+    let selected = version::selected_repository().map(Path::to_path_buf).or_else(|| {
         ["SEMIO_WORKSPACE_ROOT", "REPO_ROOT"].into_iter().find_map(|name| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from))
     });
     semio_framework_repo_workspace::select_repo_root(cwd, selected.as_deref())
@@ -196,10 +196,10 @@ pub fn try_run(argv: &[String]) -> Option<i32> {
     let mut words = remaining.into_iter().peekable();
     let mut args = Vec::new();
     for action in ["bench", "compare"] {
-        while words.peek().is_some_and(|word| *word == "--lang" || word.starts_with("--lang=")) {
+        while words.peek().is_some_and(|word| *word == "--language" || word.starts_with("--language=")) {
             let word = words.next().unwrap();
             args.push(word);
-            if word == "--lang" { args.push(words.next()?); }
+            if word == "--language" { args.push(words.next()?); }
         }
         if words.next() != Some(action) { return None; }
     }

@@ -1,9 +1,70 @@
 {
   "activeWindowId": "editor-left",
   "clickedWindowId": "editor-right",
+  "emitters": [
+    {
+      "emitter": "rail",
+      "action": "setSnapshotValue",
+      "args": {
+        "path": "/info/title",
+        "value": "x"
+      }
+    },
+    {
+      "emitter": "body-field",
+      "action": "setValue",
+      "args": {
+        "nodeId": "f1"
+      }
+    },
+    {
+      "emitter": "utility-bar",
+      "action": "setActiveUtility",
+      "args": {
+        "windowId": "editor-left"
+      }
+    },
+    {
+      "emitter": "media-transport",
+      "action": "play",
+      "args": null
+    }
+  ],
   "cases": [
-    { "args": null, "expected": { "windowId": "editor-right" } },
-    { "args": { "value": 7 }, "expected": { "value": 7, "windowId": "editor-right" } },
-    { "args": { "windowId": "editor-left", "nodeId": "n1" }, "expected": { "windowId": "editor-right", "nodeId": "n1" } }
+    {
+      "args": null,
+      "expected": {
+        "windowId": "editor-right"
+      }
+    },
+    {
+      "args": {
+        "value": 7
+      },
+      "expected": {
+        "value": 7,
+        "windowId": "editor-right"
+      }
+    },
+    {
+      "args": {
+        "windowId": "editor-left",
+        "nodeId": "n1"
+      },
+      "expected": {
+        "windowId": "editor-right",
+        "nodeId": "n1"
+      }
+    }
+  ],
+  "windowless": [
+    {
+      "emitter": "command-panel",
+      "action": "setSnapshotValue",
+      "args": {
+        "path": "/info/title",
+        "value": "x"
+      }
+    }
   ]
 }

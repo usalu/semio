@@ -3,6 +3,7 @@ import type { TestSource } from "./🧰️tree-windows-test-kit/🟦️.tsx";
 import { registerHistoryScrollLayoutTests } from "./📖️history-scroll-layout/🟦️.tsx";
 import { registerInterpretedTreeWindowsSuite } from "./🪟️interpreted-tree-windows/🟦️.tsx";
 import { registerNeutralViewportVectorTests } from "./📐️neutral-viewport-vectors/🟦️.tsx";
+import { registerPinnedOffscreenAskTests } from "./🧷️pinned-offscreen-asks/🟦️.tsx";
 import { registerShortAnswerWindowTests } from "./🧠️short-answer-window/🟦️.tsx";
 
 /** 🪟️ The interpreter's half of the virtualised panel tree (🎫️ 26/09/16
@@ -15,4 +16,5 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   registerInterpretedTreeWindowsSuite(kit);
   await registerNeutralViewportVectorTests(kit);
   registerShortAnswerWindowTests(kit);
+  registerPinnedOffscreenAskTests(kit);
 }

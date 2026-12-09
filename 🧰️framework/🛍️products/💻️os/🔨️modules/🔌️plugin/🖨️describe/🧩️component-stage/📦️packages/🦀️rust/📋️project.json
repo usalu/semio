@@ -1,0 +1,8 @@
+{
+  "name": "@semio-tech/plugin-describe-stage-rs",
+  "tags": [
+    "lang:rust",
+    "role:library",
+    "family:plugin-describe-stage"
+  ]
+}

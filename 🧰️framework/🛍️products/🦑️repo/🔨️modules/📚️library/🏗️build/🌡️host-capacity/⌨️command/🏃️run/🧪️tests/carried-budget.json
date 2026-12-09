@@ -1,0 +1,7 @@
+[
+  {"name": "the carried plan of the same grant wins", "id": "rr2ookHUkhH8sTeg1HdBcA", "plan": "{\"version\":1,\"id\":\"rr2ookHUkhH8sTeg1HdBcA\",\"jobs\":4,\"cpu\":4,\"memoryMegabytes\":8192}", "row": [2, 4446], "expected": [4, 8192]},
+  {"name": "a plan of another grant is ignored", "id": "rr2ookHUkhH8sTeg1HdBcA", "plan": "{\"version\":1,\"id\":\"JdhAMKdvPMSu6ebqNXwH5Q\",\"jobs\":4,\"cpu\":4,\"memoryMegabytes\":8192}", "row": [2, 4446], "expected": [2, 4446]},
+  {"name": "no plan takes the grant row", "id": "rr2ookHUkhH8sTeg1HdBcA", "plan": null, "row": [4, 4446], "expected": [4, 4446]},
+  {"name": "a plan without jobs takes the grant row", "id": "rr2ookHUkhH8sTeg1HdBcA", "plan": "{\"id\":\"rr2ookHUkhH8sTeg1HdBcA\",\"jobs\":0,\"memoryMegabytes\":8192}", "row": [4, 4446], "expected": [4, 4446]},
+  {"name": "an unreadable plan takes the grant row", "id": "rr2ookHUkhH8sTeg1HdBcA", "plan": "{", "row": [4, 4446], "expected": [4, 4446]}
+]

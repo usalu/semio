@@ -17,13 +17,14 @@ fn jobs(state: &Value) -> Option<Vec<&Value>> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Owner { Gone, Queued, Alive, Unknown }
+pub enum Owner { Gone, Queued, Alive, Stopped, Unknown }
 
-pub fn due(age: u64, owner: Owner, load: Option<f64>, timeout: u64, cap: u64, grace: u64) -> bool {
+pub fn due(age: u64, owner: Owner, load: Option<f64>, timeout: u64, cap: u64, grace: u64, stopped: u64) -> bool {
     match owner {
         Owner::Gone => age >= grace,
         Owner::Queued => false,
         Owner::Unknown => age >= timeout,
+        Owner::Stopped => age >= stopped.max(timeout),
         Owner::Alive => {
             let cap = cap.max(timeout);
             let bound = load.filter(|value| value.is_finite()).map_or(cap, |value| {
@@ -34,12 +35,12 @@ pub fn due(age: u64, owner: Owner, load: Option<f64>, timeout: u64, cap: u64, gr
     }
 }
 
-pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u64, budget: u64, available: u64, shedding: bool, pause: &impl Fn(&Value) -> Option<warden_pause::Pause>, owner: &impl Fn(&Value) -> Owner, load: Option<f64>) -> Option<()> {
+pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u64, budget: u64, available: u64, shedding: bool, pause: &impl Fn(&Value) -> Option<warden_pause::Pause>, owner: &impl Fn(&Value) -> Owner, load: Option<f64>, awake: Option<u64>) -> Option<()> {
     let active: Vec<Value> = jobs(state)?.into_iter().cloned().collect();
     for job in &active {
         for ticket in store::ordered_keys(&job["tickets"])? {
             let row = &job["tickets"][&ticket];
-            let seen = row["lastSeen"].as_u64()?;
+            let seen = row["lastSeen"].as_u64()?.max(awake.unwrap_or(0));
             let timeout = number(&policy["heartbeatTimeoutMs"]);
             let age = at.saturating_sub(seen);
             if row["state"] == "live" {
@@ -47,12 +48,13 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
                 let grace = number(&LIVENESS["definitions"]["Policy"]["const"]["deadOwnerGraceMilliseconds"]);
                 if age < grace.min(timeout) { continue; }
                 let owner_state = row.get("process").map_or(Owner::Unknown, owner);
-                if !due(age, owner_state, load, timeout, number(&policy["liveSilenceMs"]), grace) { continue; }
+                if !due(age, owner_state, load, timeout, number(&policy["liveSilenceMs"]), grace, number(&policy["stoppedSilenceMs"])) { continue; }
                 let proof = if owner_state == Owner::Gone { None } else { row.get("process").and_then(pause) };
                 let evidence = if proof.is_some() { "accepted" } else { "unavailable" };
                 if owner_state != Owner::Gone && warden_pause::elapsed(seen, at, timeout, proof) < timeout { continue; }
                 record(policy, state, written, json!({"type":"lost","at":at,"ticket":ticket,"pauseEvidence":evidence}))?;
-            } else if age >= timeout && row["state"] == "cancelled" && job["runner"] == ticket && job["stopping"] == true {
+            } else if age >= timeout && row["state"] == "cancelled" && job["runner"] == ticket && job["stopping"] == true
+                && !(age < number(&policy["stoppedSilenceMs"]) && row.get("process").is_some_and(|process| owner(process) == Owner::Stopped)) {
                 record(policy, state, written, json!({"type":"completed","at":at,"jobId":job["id"],"exit":"runner-lost"}))?;
             }
         }

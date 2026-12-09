@@ -68,41 +68,27 @@ test("a lane whose holder died is free at once, whether its pid is gone or reuse
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("the wait for a twin is bounded: it says what it waits for, repeats it, and starts an own lane once the bound has run out although the holder still lives",async()=>{
+test("the wait for a twin lasts as long as its holder lives: it says what it waits for, repeats it past any former bound, and takes the lane of the twin warm once that is free",async()=>{
  const root=area(),said:Array<[string,Record<string,string|number>]>=[];let offset=0;
- try{
-  const first=await acquirePooledLaneV1(root,{crates:[],quotaBytes:Number.MAX_SAFE_INTEGER,owner}),bound=UNIT_CACHE_POLICY_V1.pool.twinWaitMilliseconds;
-  const second=acquirePooledLaneV1(root,{crates:[],quotaBytes:Number.MAX_SAFE_INTEGER,owner},{now:()=>Date.now()+offset,report:(kind,parameters)=>{said.push([kind,{...parameters}]);}});
-  const settled=new Promise<string>(done=>{second.then(()=>done("acquired"),()=>done("failed"));});
-  await new Promise(done=>setTimeout(done,300));
-  expect(said.map(row=>row[0])).toEqual(["poolSameCrates"]);expect(said[0]![1]).toMatchObject({lane:first.paths.id,bound:bound/1000});expect(String(said[0]![1].holders)).toContain("pid "+process.pid);
-  offset=UNIT_CACHE_POLICY_V1.pool.twinNoticeMilliseconds+1000;await new Promise(done=>setTimeout(done,400));
-  expect(said.map(row=>row[0])).toEqual(["poolSameCrates","poolSameCratesWaiting"]);expect(said[1]![1]).toMatchObject({lane:first.paths.id,bound:bound/1000});
-  offset=bound+1000;
-  const lane=await second;
-  expect(await settled).toBe("acquired");expect(lane.choice).toBe("new");expect(lane.paths.id).not.toBe(first.paths.id);
-  expect(said.map(row=>row[0])).toEqual(["poolSameCrates","poolSameCratesWaiting","poolSameCratesGaveUp"]);
-  for(const kind of["poolSameCrates","poolSameCratesWaiting","poolSameCratesGaveUp"]as const)for(const language of["en","de"]as const)expect(laneMessageV1(kind,{lane:"p1",holders:"pid 1",seconds:61,bound:300},language)).toContain("300");
-  lane.release();first.release();
- }finally{rmSync(root,{recursive:true,force:true});}
-});
-
-test("a twin whose wait ran out never enters the lane of its holder: the holder keeps its claim and its live marker alone, its files stay untouched and the newcomer holds a claim of its own",async()=>{
- const root=area();let offset=0;
  try{
   const first=await acquirePooledLaneV1(root,{crates:[],quotaBytes:Number.MAX_SAFE_INTEGER,owner}),locks=join(root,UNIT_CACHE_POLICY_V1.layout.locks),claimText=(id:string)=>readFileSync(join(locks,"lane-"+id+".lock"),"utf8");
   writeFileSync(join(first.paths.build,"holder.rlib"),"holder bytes");
   const before={claim:claimText(first.paths.id),markers:readdirSync(first.paths.live).sort()};
-  const second=acquirePooledLaneV1(root,{crates:[],quotaBytes:Number.MAX_SAFE_INTEGER,owner},{now:()=>Date.now()+offset});
+  const second=acquirePooledLaneV1(root,{crates:[],quotaBytes:Number.MAX_SAFE_INTEGER,owner},{now:()=>Date.now()+offset,report:(kind,parameters)=>{said.push([kind,{...parameters}]);}});
+  let settled="waiting";void second.then(()=>{settled="acquired";},()=>{settled="failed";});
   await new Promise(done=>setTimeout(done,300));
-  offset=UNIT_CACHE_POLICY_V1.pool.twinWaitMilliseconds+1000;
-  const lane=await second;
-  expect(lane.paths.id).not.toBe(first.paths.id);
+  expect(said.map(row=>row[0])).toEqual(["poolSameCrates"]);expect(said[0]![1]).toMatchObject({lane:first.paths.id});expect(String(said[0]![1].holders)).toContain("pid "+process.pid);
+  for(const step of[1,2]){offset=step*UNIT_CACHE_POLICY_V1.pool.twinNoticeMilliseconds*60;await new Promise(done=>setTimeout(done,400));}
+  expect(settled).toBe("waiting");
+  expect(said.map(row=>row[0])).toEqual(["poolSameCrates","poolSameCratesWaiting","poolSameCratesWaiting"]);expect(said[2]![1]).toMatchObject({lane:first.paths.id});expect(Number(said[2]![1].seconds)).toBeGreaterThan(3600);
   expect(claimText(first.paths.id)).toBe(before.claim);expect(readdirSync(first.paths.live).sort()).toEqual(before.markers);
   expect(readFileSync(join(first.paths.build,"holder.rlib"),"utf8")).toBe("holder bytes");
-  expect(JSON.parse(claimText(lane.paths.id)).token).not.toBe(JSON.parse(before.claim).token);
-  expect(readPoolV1(root,Date.now()).filter(row=>row.claimed).map(row=>row.id).sort()).toEqual([first.paths.id,lane.paths.id].sort());
-  lane.release();first.release();
+  expect(readPoolV1(root,Date.now()).filter(row=>row.claimed).map(row=>row.id)).toEqual([first.paths.id]);
+  first.release();
+  const lane=await second;
+  expect(lane.choice).toBe("warm");expect(lane.paths.id).toBe(first.paths.id);
+  for(const kind of["poolSameCrates","poolSameCratesWaiting"]as const)for(const language of["en","de"]as const)expect(laneMessageV1(kind,{lane:"p1",holders:"pid 1",seconds:61},language)).toContain("p1");
+  lane.release();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test("whole-workspace acquisitions of two Cargo workspaces of one owner run side by side, never twins or warm for each other, and the workspace is recorded in the lane",async()=>{
@@ -132,7 +118,7 @@ test("two idle lanes of one owner and crate set never coexist after a trim: the 
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-const rule:NativeImageShardRuleV1={enabled:true,headroomPercent:100,hostFreeReservePercent:66,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:8*GIB}]};
+const rule:NativeImageShardRuleV1={enabled:true,headroomPercent:100,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:8*GIB}]};
 function world(input:Readonly<{hostFreeGiB:number;floorGiB:number;budgetGiB?:number;hostCeilingGiB?:number;foreignGiB?:number}>){
  const directory=area(),root=join(directory,"m","u"),retired:string[]=[],free={bytes:input.hostFreeGiB*GIB},sizes=new Map<string,number>();
  mkdirSync(join(root,"l"),{recursive:true});mkdirSync(join(root,UNIT_CACHE_POLICY_V1.layout.locks),{recursive:true});

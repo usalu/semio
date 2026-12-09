@@ -1,0 +1,81 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/shared-worktree/replica/durable/v1",
+ "title": "Crash durability of the shared worktree replica: the verdict on a local change of a recorded file, the finding of restored torn files and the language-agnostic cases that the TypeScript module, the Rust engine and the Python oracle decide alike",
+ "definitions": {
+  "Policy": {
+   "description": "`findingMilliseconds`: how long a restore of torn files stays a finding of the health record after the last one. `sampleLimit`: how many paths a finding names. `sentinel`: the file below `.cache/f` whose rename and fsync close a durability barrier on volumes whose directories cannot be fsynced (NTFS): the flush of the volume log it forces covers every earlier rename and unlink of the volume.",
+   "const": {"findingMilliseconds": 86400000, "sampleLimit": 5, "sentinel": "durable"}
+  },
+  "Count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+  "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "Path": {"type": "string", "minLength": 1, "maxLength": 1024},
+  "Verdict": {
+   "description": "`unchanged`: the file still holds the recorded content. `publish`: an ordinary local change. `restore`: a recorded non-empty file that now holds only NUL bytes at the recorded size, the trace of an apply whose bytes never reached the disk before a crash; it is re-applied from the store and never published.",
+   "enum": ["unchanged", "publish", "restore"]
+  },
+  "Content": {
+   "description": "Bytes of a case: `zero` NUL bytes followed by the UTF-8 bytes of `text`.",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {"zero": {"$ref": "#/definitions/Count"}, "text": {"type": "string"}}
+  },
+  "Recorded": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["operation"],
+   "properties": {"operation": {"enum": ["put", "delete", "link"]}, "content": {"$ref": "#/definitions/Content"}}
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "recorded", "observed", "verdict"],
+   "properties": {
+    "name": {"type": "string", "minLength": 1},
+    "recorded": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Recorded"}]},
+    "observed": {"$ref": "#/definitions/Content"},
+    "verdict": {"$ref": "#/definitions/Verdict"}
+   }
+  },
+  "Torn": {
+   "description": "The restores of torn files that a finding reports: how many, since when, the first paths.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["count", "sinceMs", "sample"],
+   "properties": {"count": {"$ref": "#/definitions/Count"}, "sinceMs": {"$ref": "#/definitions/Count"}, "sample": {"type": "array", "maxItems": 5, "items": {"$ref": "#/definitions/Path"}}}
+  },
+  "Finding": {
+   "description": "The bilingual finding of the health record (`Finding` of the resilience schema) after torn files were restored.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "kind", "origin", "reason", "count", "sinceMs", "sample", "en", "de"],
+   "properties": {
+    "version": {"const": 1},
+    "kind": {"const": "torn-restored"},
+    "origin": {"type": "string", "minLength": 1},
+    "reason": {"const": "all-nul"},
+    "count": {"$ref": "#/definitions/Count"},
+    "sinceMs": {"$ref": "#/definitions/Count"},
+    "sample": {"type": "array", "maxItems": 5, "items": {"$ref": "#/definitions/Path"}},
+    "en": {"type": "string", "minLength": 1},
+    "de": {"type": "string", "minLength": 1}
+   }
+  },
+  "FindingCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "origin", "torn", "finding"],
+   "properties": {"name": {"type": "string"}, "origin": {"type": "string"}, "torn": {"$ref": "#/definitions/Torn"}, "finding": {"$ref": "#/definitions/Finding"}}
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "cases", "findings"],
+   "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Case"}},
+    "findings": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/FindingCase"}}
+   }
+  }
+ }
+}

@@ -139,8 +139,8 @@ test("the prerequisite rebuilds only an absent selected publication before the r
  const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
  const driver=readFileSync(new URL("../../../../🏗️build/🧩️driver-stages/🟦️.ts",import.meta.url),"utf8"),run=driver.split("async function runRepositoryComponentDriverV1")[1]!;
  const guard=run.indexOf("!options.emitterHeld&&!options.releaseEmitter&&!planEmitterJobV1(repoRoot,plan)");
- const pinned=run.indexOf('if(mode==="prototype")selectedEmitterPin=await ensureFreshPinnedDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,sourceRoot)');
- const prerequisite=run.indexOf("else await ensureFreshDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,undefined,sourceRoot)");
+ const pinned=run.indexOf('if(mode==="prototype")selectedEmitterPin=await ensureFreshPinnedDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,sourceRoot,lane)');
+ const prerequisite=run.indexOf("else await ensureFreshDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,undefined,sourceRoot,lane)");
  const store=run.indexOf('withRepositoryCacheStoreV1(repoRoot,"dependencies"');
  expect(guard).toBeGreaterThan(0);
  expect(pinned).toBeGreaterThan(guard);

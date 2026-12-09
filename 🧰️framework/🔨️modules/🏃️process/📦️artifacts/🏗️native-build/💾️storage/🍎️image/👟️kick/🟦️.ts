@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{closeSync,fsyncSync,lstatSync,mkdtempSync,openSync,rmSync,rmdirSync,statfsSync,writeSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
@@ -5,7 +6,7 @@ import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
 import{nativeImageBoundedRunnerV1,nativeImageReclaimDueV1,type NativeImageReclaimRuleV1}from"../♻️reclaim/🟦️.ts";
 const protocol=schema.definitions.Protocol.const;
-type CommandRunnerV1=(program:string,args:readonly string[])=>Promise<string>;
+type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
 type MechanismV1=Readonly<{kind:string}>;
 /** 👟️ The authored protocol of the in-place return of freed blocks.
  * @see ./🧬️schema/🔣️.json */
@@ -32,6 +33,15 @@ export function nativeImageKickBackoffUntilV1(nowMs:number,backoffMilliseconds:n
 export function nativeImageKickIneffectiveTextV1(language:"en"|"de",values:Readonly<{image:string;returned:string;written:string}>):string{return protocol.messages.ineffective[language].replace(/\{(\w+)\}/gu,(_,key:string)=>values[key as keyof typeof values]??"");}
 const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
 const fill=(template:readonly string[],values:Readonly<Record<string,string>>):string[]=>template.map(part=>part.replace(/<([A-Za-z]+)>/gu,(_,key)=>values[key]??_));
+/** ⏳️ Polls the host allocation until it is unchanged for `settleStablePolls` polls or `maximumSettleMilliseconds` passed; every sample is appended and the result tells whether it stopped moving. */
+async function settle(port:NativeImageKickPortV1,hooks:NativeImageKickHooksV1,sleep:(milliseconds:number)=>Promise<void>,samples:number[]):Promise<boolean>{
+ let last=port.allocatedBytes(),stable=0,waited=0;samples.push(last);
+ while(stable<protocol.settleStablePolls&&waited<protocol.maximumSettleMilliseconds){
+  hooks.check();await sleep(protocol.settlePollMilliseconds);waited+=protocol.settlePollMilliseconds;
+  const now=port.allocatedBytes();samples.push(now);stable=now===last?stable+1:0;last=now;
+ }
+ return stable>=protocol.settleStablePolls;
+}
 /** 👟️ Returns the blocks the mounted image freed without detaching it, resizing it or touching its busy volume: prepares the platform, kicks, waits until the host allocation stops shrinking, and always disposes. Cancellation is honored between steps and polls; a failure of the kick and of the disposal are both retained. */
 export async function kickNativeImageV1(port:NativeImageKickPortV1,hooks:NativeImageKickHooksV1):Promise<NativeImageKickOutcomeV1>{
  const total=protocol.progressSteps,sleep=hooks.sleep??pause,progress=hooks.progress??(()=>{}),failures:unknown[]=[],samples:number[]=[];
@@ -40,18 +50,14 @@ export async function kickNativeImageV1(port:NativeImageKickPortV1,hooks:NativeI
  try{
   await port.ensure();hooks.check();progress(1,total);
   await port.kick();progress(2,total);
-  let last=port.allocatedBytes(),stable=0,waited=0;samples.push(last);
-  while(stable<protocol.settleStablePolls&&waited<protocol.maximumSettleMilliseconds){
-   hooks.check();await sleep(protocol.settlePollMilliseconds);waited+=protocol.settlePollMilliseconds;
-   const now=port.allocatedBytes();samples.push(now);stable=now===last?stable+1:0;last=now;
-  }
-  settled=stable>=protocol.settleStablePolls;
+  settled=await settle(port,hooks,sleep,samples);
  }catch(error){failures.push(error);}
  try{await port.dispose();}catch(error){failures.push(error);}
  if(failures.length>1)throw new AggregateError(failures,"Native image kick and disposal failed",{cause:failures[0]});
  if(failures.length===1)throw failures[0];
  progress(total,total);
- const afterBytes=port.allocatedBytes(),canary=port.canary?.(),returned=canary===undefined?0:nativeImageKickReturnedBytesV1(canary.allocatedAfterWrite,[...samples,afterBytes]);
+ if(settled)await settle(port,hooks,sleep,samples);
+ const afterBytes=samples[samples.length-1]??port.allocatedBytes(),canary=port.canary?.(),returned=canary===undefined?0:nativeImageKickReturnedBytesV1(canary.allocatedAfterWrite,[...samples,afterBytes]);
  return Object.freeze({beforeBytes,afterBytes,settled,effective:canary===undefined?afterBytes<beforeBytes:nativeImageKickCanaryReturnedV1(canary,returned),...canary===undefined?{}:{canaryBytes:canary.bytes,canaryReturnedBytes:returned}});
 }
 /** 🍎️ Builds the macOS port: `diskutil info` names the APFS container of the mount point, `diskutil apfs list` finds the sibling volume `semio-trim` and `diskutil apfs addVolume -nomount` creates it online when absent (a container below the minimum size refuses). The kick mounts that sibling at a private scratch mount point and unmounts it: the unmount makes the container flush its trim to the UNMAP-capable image stack while the main volume stays mounted and in use. Disposal unmounts the sibling again (forced: only this cycle ever uses it), deletes it (an image with a second volume cannot be attached at a mount point again: `diskutil image attach --mountPoint` works only for an image with a single mountable entity) and removes the scratch directory. See https://ss64.com/mac/diskutil.html */
@@ -76,15 +82,15 @@ export function createNativeImageDarwinKickPortV1(given:Readonly<{image:string;m
  return Object.freeze({
   async ensure(){
    const container=nativeImageInformationV1(await run(mechanism.program,fill(mechanism.infoArguments,{mountPoint:given.mountPoint})))[mechanism.containerKey];
-   if(typeof container!=="string"||!/^disk\d+$/u.test(container))throw Error("APFS container of "+given.mountPoint+" required");
+   if(typeof container!=="string"||!/^disk\d+$/u.test(container))throw refuseNativeBuildV1("invalid","storage.apfs-container-of-required",{mountPoint:String(given.mountPoint)});
    const rows=nativeImageInformationV1(await run(mechanism.ownerProgram,[...mechanism.ownerArguments]))[mechanism.imagesKey],image=(Array.isArray(rows)?rows as Record<string,unknown>[]:[]).find(row=>row[mechanism.imagePathKey]===given.image),entities=image?.[mechanism.entitiesKey];
-   if(!Array.isArray(entities)||!(entities as Record<string,unknown>[]).some(entity=>entity[mechanism.entryKey]==="/dev/"+container))throw Error("APFS container "+container+" does not belong to the image "+given.image);
+   if(!Array.isArray(entities)||!(entities as Record<string,unknown>[]).some(entity=>entity[mechanism.entryKey]==="/dev/"+container))throw refuseNativeBuildV1("invalid","storage.apfs-container-does-not-belong-to-the",{container:String(container),image:String(given.image)});
    device=await find(container);
    if(device===undefined){await run(mechanism.program,fill(mechanism.addArguments,{container,filesystem:mechanism.filesystem,name:mechanism.volumeName}));device=await find(container);}
-   if(device===undefined)throw Error("Sibling volume "+mechanism.volumeName+" required in "+container);
+   if(device===undefined)throw refuseNativeBuildV1("invalid","storage.sibling-volume-required-in",{volumeName:String(mechanism.volumeName),container:String(container)});
   },
   async kick(){
-   if(device===undefined)throw Error("Ensured sibling volume required");
+   if(device===undefined)throw refuseNativeBuildV1("invalid","storage.ensured-sibling-volume-required");
    scratch=mkdtempSync(join(tmpdir(),protocol.scratchPrefix));
    await run(mechanism.program,fill(mechanism.mountArguments,{scratch,device}));mounted=true;
    try{probe(scratch);}catch{measured=undefined;}

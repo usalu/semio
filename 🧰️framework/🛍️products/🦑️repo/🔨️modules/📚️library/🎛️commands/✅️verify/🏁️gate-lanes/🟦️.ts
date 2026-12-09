@@ -25,6 +25,7 @@ import { policyHistoryClosureBreaches } from "../../../⚖️laws/🔬️interac
 import { VerifyToolJobLane } from "../🎯️tool-job-lane/🟦️.ts";
 import { runtimeExecutableV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import {sayVerifyV1,refuseVerifyV1} from "../📖️texts/🟦️.ts";
+import { runRootHygieneV1 } from "../🧹️root-hygiene/🟦️.ts";
 
 /** 🏁️ Dependency-freeze, layering, canonical-architecture and whole-gate verification lanes. */
 export abstract class VerifyGateLanes extends VerifyToolJobLane {
@@ -97,6 +98,7 @@ export abstract class VerifyGateLanes extends VerifyToolJobLane {
         throw refuseVerifyV1("breach","gates.indexed-generated-output-breach",{breaches:generatedBreaches.length});
       }
     }
+    runRootHygieneV1(this.root);
     sayVerifyV1("gates.raw-process-spawns");
     {
       const spawnBreaches = policyRawProcessSpawnBreaches(this.root);

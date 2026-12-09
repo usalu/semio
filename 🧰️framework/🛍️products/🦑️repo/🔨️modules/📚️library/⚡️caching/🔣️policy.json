@@ -700,7 +700,16 @@
           "packageName": "semio-framework-host-capacity-tests",
           "target": "semio_framework_host_capacity_tests",
           "kind": "test",
-          "maxSourceBytes": 1572864,
+          "maxSourceBytes": 2621440,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌱️growth-companion/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-host-capacity-growth-tests",
+          "target": "semio_framework_host_capacity_growth_tests",
+          "kind": "test",
+          "maxSourceBytes": 2097152,
           "maxSourceFiles": 32,
           "maxActiveLines": 4000
         },
@@ -726,6 +735,15 @@
           "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📦️packages/🦀️rust/Cargo.toml",
           "packageName": "semio-framework-repo-cache-store",
           "target": "semio_framework_repo_cache_store",
+          "kind": "library",
+          "maxSourceBytes": 311296,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-cache-custody",
+          "target": "semio_framework_repo_cache_custody",
           "kind": "library",
           "maxSourceBytes": 311296,
           "maxSourceFiles": 32,
@@ -773,6 +791,42 @@
           "target": "semio_framework_repo_cache_status",
           "kind": "library",
           "maxSourceBytes": 319488,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-fleet-status",
+          "target": "semio_framework_repo_fleet_status",
+          "kind": "test",
+          "maxSourceBytes": 1572864,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-fleet-status-reader-workers",
+          "target": "semio_framework_repo_fleet_status_reader_workers",
+          "kind": "test",
+          "maxSourceBytes": 983040,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-fleet-status-reader-fleet",
+          "target": "semio_framework_repo_fleet_status_reader_fleet",
+          "kind": "test",
+          "maxSourceBytes": 458752,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-fleet-status-readers",
+          "target": "semio_framework_repo_fleet_status_readers",
+          "kind": "test",
+          "maxSourceBytes": 327680,
           "maxSourceFiles": 32,
           "maxActiveLines": 4000
         }

@@ -1,26 +1,52 @@
 import{afterAll,expect,spyOn,test}from"bun:test";
-import{chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+import{chmodSync,copyFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync,utimesSync,writeFileSync}from"node:fs";
 import{cpus,loadavg,tmpdir}from"node:os";
-import{join}from"node:path";
+import{dirname,join}from"node:path";
 import{spawnSync}from"node:child_process";
 import{findWorkspaceRoot}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 const workspaceRootV1=findWorkspaceRoot(import.meta.dir);
 import{READY_CONTAINMENT_POLICY_V1 as CONTAIN,readyContainmentStatusV1}from"../🌲️process-tree/🧹️containment/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import launcherPolicy from"../../../../../../🚀️launcher/🔖️current/🔣️.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
+import{consentBlockedFaultV1}from"../../../../🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs";
 import heartbeatFixture from"./💓️heartbeat/🔣️.json"with{type:"json"};
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{READY_TREE_POLICY_V1 as TREE}from"../🌲️process-tree/🟦️.ts";
-import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,READY_STATUS_SCHEMA_V1,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,readyWriteStoreFileV1,readyInputHashV1,readyReasonV1,readyRepoBinaryV1,emptyReadyStateV1,readyBackoffV1,readyDecideV1,readyDigestsV1,readyHumanActiveV1,readyHumanRecordV1,readyHumanVerdictV1,readyIsServerV1,readyJobsV1,readyRefusalV1,readyStoreFullV1,mirrorLinesV1,readyTreeMegabytesV1,runReadyStageV1,runReadyV1,type ReadyCodeV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1}from"../🟦️.ts";
+import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,readyLocalPlanBusyV1,readyReplicaBacklogV1,READY_STAGES_V1 as STAGES,READY_STATUS_SCHEMA_V1,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,readyWriteStoreFileV1,readyInputHashV1,readyReasonV1,readyRepoBinaryV1,emptyReadyStateV1,readyBackoffV1,readyDecideV1,readyDigestsV1,readyHumanActiveV1,readyHumanRecordV1,readyHumanVerdictV1,readyIsServerV1,readyJobsV1,readyRefusalV1,readyStoreFullV1,mirrorLinesV1,readyTreeMegabytesV1,runReadyStageV1,runReadyV1,type ReadyCodeV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1,readyBootstrapRefusalsV1,readyBootstrapRerunV1,readyStageCommandV1,readyStageSourceEnvironmentV1}from"../🟦️.ts";
 
 /** 🚦️ Readiness that drives itself: a ready machine does nothing, a machine that is not ready runs its stages and records them, a failed stage waits for its back-off and is recorded, the group server never runs, and two runners on one machine never overlap. */
 /** ⚖️ How many times slower a process gets on this host: the one-minute load per core halved, from 1 to 4. The documented load of the fleet coordinator is 60 to 70 on 16 cores, where a child needs seconds to start and a busy loop gets a fraction of a core, so a timing bound that holds at load 1 is the wrong bound there. */
 const slow=Math.max(1,Math.min(4,Math.ceil(loadavg()[0]/Math.max(1,cpus().length)/2)));
+/** ⏳️ Polls every 25 ms until `done()` holds: the ceiling only ends a hang, so a slow host delays the check and never fails it. */
+const until=async(done:()=>boolean,ceilingMilliseconds:number=60000):Promise<void>=>{for(let waited=0;!done()&&waited<ceilingMilliseconds;waited+=25)await new Promise<void>(accept=>setTimeout(accept,25));};
+/** 🪦️ Whether the process no longer exists. */
+const exited=(pid:number):boolean=>{try{process.kill(pid,0);return false;}catch{return true;}};
 const scratch:string[]=[];
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`ready-${label}-`));scratch.push(path);return path;};
 const settledTemp=async(label:string):Promise<string>=>{const path=temp(label);await storeGateV1.settle(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const fixtureFile=join(import.meta.dir,"🧫️fixtures","🔣️.json"),schemaFile=join(import.meta.dir,"..","🧬️schema","🔣️.json"),nativeSchemaFile=join(import.meta.dir,"../../../../../../🔩️native/🥾️bootstrap/🧬️schema/🔣️.json");
+
+test("a stage after native that meets the signature of a launcher older than the checkout sends the loop back to native once, and a stage of kind bootstrap runs install-only without the stages that follow",()=>{
+ for(const line of["Unexpected error: exact managed workspace Source binding required","Repository runtime registry handoff refused. / Übergabe der Repo-Laufzeitregistratur verweigert.","repo --semio-repo-registry-handoff={} needs the full native command, this is the launcher only."]){
+  expect(readyBootstrapRefusalsV1("workspace",[line]),line).toEqual(["repo"]);
+  expect(readyBootstrapRefusalsV1("native",[line]),"native itself is never sent back to native").toEqual([]);
+ }
+ expect(readyBootstrapRefusalsV1("workspace",["error TS2322"])).toEqual([]);
+ expect(readyBootstrapRerunV1({stage:"workspace",ids:["repo"],native:{doneMs:1},sent:false})).toBe(true);
+ const command=readyStageCommandV1({name:"native",kind:"bootstrap",arguments:["setup"],timeoutMilliseconds:1000,inputs:[],bootstrapInput:true},"/checkout","/home/me",{PATH:"/bin"});
+ expect(command?.env.REPO_BOOTSTRAP_INSTALL_ONLY).toBe("1");
+ expect(command?.env.SKIP_REPO_BOOTSTRAP,"the bootstrap is no longer skipped").toBeUndefined();
+ expect(command?.args.includes("-SkipRepoBootstrap")).toBe(false);
+});
+
+test("only the stage that installs the binary takes the newest green generation before it compiles",()=>{
+ expect(readyStageSourceEnvironmentV1({installsBinary:true})).toEqual({SEMIO_REPO_INSTALL_SOURCE:"green"});
+ expect(readyStageSourceEnvironmentV1({})).toEqual({});
+ expect(STAGES.filter(stage=>stage.installsBinary===true).map(stage=>stage.name)).toEqual(["repo-mcp"]);
+ expect(STAGES.find(stage=>stage.name==="repo-mcp")!.arguments).toEqual(["run","repo-mcp:install"]);
+});
 
 test("digests, back-off, jobs, tree size and the decision equal an independent implementation on the authored fixture",()=>{
  const fixture=JSON.parse(readFileSync(fixtureFile,"utf8")) as {digests:{platform:"linux"|"macos"|"windows";files:Record<string,string>}[];backoff:{attempts:number;unit:number}[];jobs:{cores:number;availableMegabytes:number|null}[];tree:{rows:string;root:number}[];decide:{name:string;input:Parameters<typeof readyDecideV1>[0]}[];human:{name:string;input:Parameters<typeof readyHumanVerdictV1>[0]}[]};
@@ -100,7 +126,7 @@ test("every refusal code has its text in English and German and the stage table 
 });
 
 type Outcome=Partial<ReadyRunResultV1>;
-function world(options:Readonly<{outcomes?:Outcome[];server?:boolean;human?:boolean;memory?:number|null;state?:ReadyLocalStateV1;marker?:boolean;repo?:boolean;stopAfterSleeps?:number;store?:string;leaseDirectory?:string;owner?:string;shared?:{state:ReadyLocalStateV1;marker:boolean;now:number;calls:string[];running:number;maximum:number}}>={}){
+function world(options:Readonly<{outcomes?:Outcome[];server?:boolean;human?:boolean;planBusy?:boolean;replicaBacklog?:number|null;memory?:number|null;state?:ReadyLocalStateV1;marker?:boolean;repo?:boolean;stopAfterSleeps?:number;store?:string;leaseDirectory?:string;owner?:string;shared?:{state:ReadyLocalStateV1;marker:boolean;now:number;calls:string[];running:number;maximum:number}}>={}){
  const shared=options.shared??{state:options.state??emptyReadyStateV1(),marker:options.marker??false,now:1_000_000,calls:[],running:0,maximum:0};
  const controller=new AbortController(),sleeps:number[]=[],said:string[]=[],updates:Partial<ReadyStatusV1>[]=[],queue=[...options.outcomes??[]];
  const digest=readyDigestsV1({platform:"linux",hash:path=>path==="bun.lock"?"a".repeat(64):"b".repeat(64)});
@@ -111,7 +137,7 @@ function world(options:Readonly<{outcomes?:Outcome[];server?:boolean;human?:bool
   digests:async()=>digest,
   state:{read:()=>structuredClone(shared.state),write:state=>{shared.state=structuredClone(state);}},
   marker:{exists:()=>shared.marker,write:()=>{shared.marker=true;}},
-  repoPresent:()=>options.repo??true,human:()=>options.human??false,
+  repoPresent:()=>options.repo??true,human:()=>options.human??false,planBusy:()=>options.planBusy??false,replicaBacklog:()=>options.replicaBacklog??null,
   lease:createReadyLeaseV1({directory:options.leaseDirectory??temp("lease"),owner:options.owner??"one",now:()=>Date.now()}),
   memory:()=>({availableMegabytes:options.memory===undefined?8192:options.memory,ok:options.memory===undefined||options.memory===null||options.memory>=P.memoryFloorMegabytes}),
   run:async stage=>{
@@ -213,6 +239,41 @@ test("the group server never runs a stage and writes nothing",async()=>{
  expect(readyDecideV1({server:true,digest:"d".repeat(64),stages:[],done:{},marker:false,repo:false,human:false,lease:"free",inflight:null,memoryOk:true,failure:null,now:1}).action).toBe("server");
 });
 
+test("a replica that still has a backlog of fleet events holds every stage back, because the checkout is incomplete, and the stage runs once it has caught up",async()=>{
+ const behind=world({replicaBacklog:57654,stopAfterSleeps:2});
+ await runReadyV1(behind.ports,behind.controller.signal);
+ expect(behind.shared.calls).toEqual([]);expect(behind.last().state).toBe("waiting");expect(behind.last().refusal!.code).toBe("replica-catching-up");expect(behind.last().refusal!.en).toContain("57654");expect(behind.last().refusal!.de).toContain("Replikat");
+ const input={server:false,digest:"e".repeat(64),stages:[{name:"native",digest:"1".repeat(64)}],done:{},marker:false,repo:false,human:false,lease:"free" as const,inflight:null,memoryOk:true,failure:null,now:1};
+ expect(readyDecideV1({...input,replicaBehind:true})).toMatchObject({action:"wait",code:"replica-catching-up"});
+ expect(readyDecideV1({...input,replicaBehind:false}).action).toBe("run");
+ expect(readyDecideV1({...input,replicaBehind:true,inflight:"native"}).action).toBe("run");
+ expect(readyDecideV1({...input,replicaBehind:true,human:true}).code).toBe("human-running");
+});
+
+test("the replica backlog counts only from a fresh attestation of a running replica and only from the declared size",()=>{
+ const now=2_000_000,record=(patch:object)=>JSON.stringify({sync:true,wallMs:now-1000,queue:{incoming:P.replicaBacklogEvents},...patch});
+ expect(readyReplicaBacklogV1(record({}),now)).toBe(P.replicaBacklogEvents);
+ expect(readyReplicaBacklogV1(record({queue:{incoming:P.replicaBacklogEvents-1}}),now)).toBeNull();
+ expect(readyReplicaBacklogV1(record({sync:false}),now)).toBeNull();
+ expect(readyReplicaBacklogV1(record({wallMs:now-P.replicaAttestationFreshMilliseconds-1}),now)).toBeNull();
+ expect(readyReplicaBacklogV1(record({queue:{}}),now)).toBeNull();
+ expect(readyReplicaBacklogV1("{",now)).toBeNull();
+ expect(readyReplicaBacklogV1(undefined,now)).toBeNull();
+});
+
+test("a graph plan of this machine that is queued or still growing holds every stage back, and the stage runs once it has settled",async()=>{
+ const busy=world({planBusy:true,stopAfterSleeps:2});
+ await runReadyV1(busy.ports,busy.controller.signal);
+ expect(busy.shared.calls).toEqual([]);expect(busy.last().state).toBe("waiting");expect(busy.last().refusal!.code).toBe("plan-busy");expect(busy.last().refusal!.de).toContain("Graphplan");
+ const input={server:false,digest:"e".repeat(64),stages:[{name:"native",digest:"1".repeat(64)}],done:{},marker:false,repo:false,human:false,lease:"free" as const,inflight:null,memoryOk:true,failure:null,now:1};
+ expect(readyDecideV1({...input,planBusy:true})).toMatchObject({action:"wait",code:"plan-busy"});
+ expect(readyDecideV1({...input,planBusy:false}).action).toBe("run");
+ expect(readyDecideV1({...input,planBusy:true,inflight:"native"}).action).toBe("run");
+ expect(readyDecideV1({...input,planBusy:true,human:true}).code).toBe("human-running");
+ const idle=temp("capacity");
+ expect(readyLocalPlanBusyV1(idle)).toBe(false);
+});
+
 test("a person running the setup and too little free memory are observed or waited for, never fought",async()=>{
  const human=world({human:true,stopAfterSleeps:2});
  await runReadyV1(human.ports,human.controller.signal);
@@ -300,7 +361,8 @@ posix("workspace watchdog receives advancing source observations and stops repea
 },90000);
 function fakeHome(script:string):{home:string;restore:()=>void}{
  const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});
- writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);
+ const current=`#!/bin/sh\n[ "$1" = "--version" ] && { echo "repo launcher ${launcherPolicy.minimumLauncher}"; exit 0; }\n`;
+ writeFileSync(join(bin,"repo"),current+script.replace(/^#!\/bin\/sh\n/u,""));chmodSync(join(bin,"repo"),0o755);
  return{home,restore:()=>undefined};
 }
 const stageOf=(name:string,timeoutMilliseconds?:number)=>({...STAGES.find(stage=>stage.name===name)!,...timeoutMilliseconds===undefined?{}:{timeoutMilliseconds}});
@@ -321,13 +383,13 @@ posix("a real stage runs the account's repo binary with its tools on PATH, the l
  }finally{restore();}
 });
 
-posix("a real stage runs its commands at interactive capacity priority, whatever the supervisor was started with, so a worker that is also a dev workstation does not queue them behind agent jobs",async()=>{
- const {home,restore}=fakeHome('#!/bin/sh\necho "priority=$SEMIO_HOST_CAPACITY_PRIORITY"\nexit 0\n');
+posix("a real stage runs its commands at batch capacity priority and under the current seal, whatever the supervisor was started with, so a stage never pins an older sealed snapshot nor competes with a plan",async()=>{
+ const {home,restore}=fakeHome('#!/bin/sh\necho "priority=$SEMIO_HOST_CAPACITY_PRIORITY sealed=${SEMIO_SEALED_DOOR_DIGEST:-none}${SEMIO_SEALED_PARTITION_PIN:-}"\nexit 0\n');
  try{
   const root=temp("root");
-  for(const inherited of [undefined,"batch"]){
-   const result=await runReadyStageV1({home,root,environment:{PATH:"/usr/bin:/bin",...inherited===undefined?{}:{SEMIO_HOST_CAPACITY_PRIORITY:inherited}},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
-   expect(result.tail[0]).toBe("priority=interactive");
+  for(const inherited of [undefined,"interactive"]){
+   const result=await runReadyStageV1({home,root,environment:{PATH:"/usr/bin:/bin",SEMIO_SEALED_DOOR_DIGEST:"old",SEMIO_SEALED_PARTITION_PIN:"pin",...inherited===undefined?{}:{SEMIO_HOST_CAPACITY_PRIORITY:inherited}},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
+   expect(result.tail[0]).toBe("priority=batch sealed=none");
   }
  }finally{restore();}
 });
@@ -349,7 +411,7 @@ posix("a stage outlives the runner that started it: aborting the signal detaches
  const root=temp("root"),first=new AbortController(),lines:string[]=[];
  const run=(signal:AbortSignal,timeout?:number)=>runReadyStageV1({home,root,environment:{},stage:stageOf("tools",timeout),signal,jobs:1,onLine:line=>lines.push(line)});
  const running=run(first.signal);
- for(let waited=0;!existsSync(pidFile)&&waited<5000*slow;waited+=25)await new Promise<void>(done=>setTimeout(done,25));
+ await until(()=>existsSync(pidFile));
  const sleeper=Number(readFileSync(pidFile,"utf8").trim());
  first.abort();
  const detached=await running;
@@ -363,7 +425,7 @@ posix("a stage outlives the runner that started it: aborting the signal detaches
  writeFileSync(join(root,...P.directory,P.cancelName),"");
  const cancelled=await second;
  expect(cancelled.cancelled).toBe(true);expect(cancelled.detached).toBe(false);expect(cancelled.exit).not.toBe(0);
- for(let waited=0;!gone(sleeper)&&waited<3000*slow;waited+=50)await new Promise<void>(done=>setTimeout(done,50));
+ await until(()=>gone(sleeper));
  const survivor=spawnSync("ps",["-p",String(sleeper),"-o","pid=,ppid=,pgid=,stat=,command="],{encoding:"utf8"});
  expect(gone(sleeper),"the cancel ended the whole process group: "+survivor.stdout.trim()).toBe(true);
  expect(existsSync(join(root,...P.directory,P.inflightName))).toBe(false);
@@ -373,15 +435,19 @@ posix("a stage outlives the runner that started it: aborting the signal detaches
 });
 
 posix("a silent stage that spends processor time is alive and is not stopped as stalled, a silent stage that spends none is, and the kill is recorded with its killer in both languages",async()=>{
- const busy=fakeHome(`#!/bin/bash\nwhile [ $SECONDS -lt ${17*slow} ]; do :; done\nexit 0\n`),idle=fakeHome("#!/bin/sh\nexec sleep 400\n"),rootBusy=temp("root"),rootIdle=temp("root");
+ const gate=join(temp("gate"),"release"),busy=fakeHome(`#!/bin/sh\nwhile [ ! -f ${gate} ]; do sleep 0.1; done\nexit 0\n`),idle=fakeHome("#!/bin/sh\nexec sleep 400\n"),rootBusy=temp("root"),rootIdle=temp("root");
  const moves:string[]=[];
- const run=(home:string,root:string)=>runReadyStageV1({home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onActivity:()=>moves.push(root),onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:11000*slow}});
- const [alive,silent]=await Promise.all([run(busy.home,rootBusy),run(idle.home,rootIdle)]);
- expect(moves).toContain(rootBusy);
- expect(alive.stalled,"a busy compile is alive without any output").toBe(false);expect(alive.exit).toBe(0);
+ const sampled:Record<string,number>={},world=(spend:boolean,key:string)=>{let calls=0;const base=Date.now();return{now:()=>base+calls*5000,table:async(root:number):Promise<string>=>{calls++;sampled[key]=calls;return `${root} 1 1024 0:${String((spend?calls*5:1)%60).padStart(2,"0")}.00\n`;}};};
+ const run=(home:string,root:string,spend:boolean,key:string)=>runReadyStageV1({home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onActivity:()=>moves.push(root),onLine:()=>undefined,...world(spend,key),tree:{...TREE,stallStopMilliseconds:11000}});
+ const working=run(busy.home,rootBusy,true,"busy"),silent=await run(idle.home,rootIdle,false,"idle");
+ for(let waited=0;(sampled.busy??0)<=(sampled.idle??0)&&waited<60000;waited+=100)await new Promise<void>(done=>setTimeout(done,100));
+ writeFileSync(gate,"");
+ const alive=await working;
+ expect(sampled.busy,"the busy stage was sampled as often as the idle one, whose skewed clock passed the stall limit").toBeGreaterThanOrEqual(sampled.idle!);
+ expect(alive.stalled,"a stage whose tree spends processor time is alive without any output").toBe(false);expect(alive.exit).toBe(0);
  expect(silent.stalled,"no output and no processor time is a stall").toBe(true);
  const record=readFileSync(join(rootIdle,".cache","f","ready",CONTAIN.killRecordName),"utf8");
- expect(record).toContain("received SIGTERM from the ready stage runner of this worker");expect(record).toContain("owner ready:");expect(record).toContain(`showed no output and no processor time for ${11*slow} second(s)`);expect(record).toContain(" / Prozess ");expect(record).toContain("weder Ausgabe noch Prozessorzeit");
+ expect(record).toContain("received SIGTERM from the ready stage runner of this worker");expect(record).toContain("owner ready:");expect(record).toContain("showed no output and no processor time for 11 second(s)");expect(record).toContain(" / Prozess ");expect(record).toContain("weder Ausgabe noch Prozessorzeit");
  expect(existsSync(join(rootBusy,".cache","f","ready",CONTAIN.killRecordName))).toBe(false);
 },120000);
 
@@ -391,9 +457,24 @@ posix("a stage that runs too long is stopped as timed out, with its group",async
  const timed=await runReadyStageV1({home,root:temp("root"),environment:{},stage:stageOf("tools",600),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
  expect(timed.timedOut).toBe(true);expect(timed.exit).not.toBe(0);
  const sleeper=Number(readFileSync(pidFile,"utf8").trim());
- for(let waited=0;!gone(sleeper)&&waited<3000*slow;waited+=50)await new Promise<void>(done=>setTimeout(done,50));
+ await until(()=>gone(sleeper));
  expect(gone(sleeper)).toBe(true);
 },30000*slow);
+
+test("a stage in flight that installs the binary is superseded once when a newer green generation can be installed, and no other stage is",async()=>{
+ const store=await settledTemp("green"),root=temp("green-root"),home=temp("green-home"),{greenTripleV1,GREEN_GENERATION_POLICY_V1:G}=await import("../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts"),triple=greenTripleV1()!;
+ const {GREEN_CONTRACTS_V1:CONTRACTS,greenContractsV1}=await import("../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts"),realRoot=(()=>{let d=import.meta.dir;for(let i=0;i<30;i++){if(CONTRACTS.every(c=>existsSync(join(d,...c.path.split("/")))))return d;d=dirname(d);}throw new Error("repo root");})();
+ for(const c of CONTRACTS){const f=join(root,...c.path.split("/"));mkdirSync(dirname(f),{recursive:true});copyFileSync(join(realRoot,...c.path.split("/")),f);}
+ const contracts=greenContractsV1(root)!;
+ const ports=await createReadyPortsV1({root,home,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",say:()=>undefined}),cancel=join(root,...P.directory,P.cancelName);
+ expect(ports.supersede!("repo-mcp"),"no receipt, nothing to install instead").toBe(false);
+ const directory=join(store,...G.directory,triple);mkdirSync(directory,{recursive:true});
+ const row={version:1,triple,kind:"native-repo",name:"repo-release",sourceClosure:"a".repeat(64),identity:"i",toolchain:"t",generation:"d".repeat(64),binary:{name:"repo",sha256:"b".repeat(64),bytes:9},release:{name:"release-source.json",sha256:"c".repeat(64),bytes:5},smoke:{help:true,toolDispatch:true},contracts,publishedAtMs:Date.now(),publisher:"g1-server"};
+ writeFileSync(join(directory,"000000000000001-bbbb.json"),JSON.stringify(row));
+ expect(ports.supersede!("tools")).toBe(false);expect(existsSync(cancel)).toBe(false);
+ expect(ports.supersede!("repo-mcp")).toBe(true);expect(existsSync(cancel)).toBe(true);
+ rmSync(cancel);expect(ports.supersede!("repo-mcp"),"once per supervisor").toBe(false);
+});
 
 test("the output of a stage and its timings are mirrored into the store: at most 200 lines and 64 KiB per stage, rotated by stage, timings capped, both validated",async()=>{
  const store=await settledTemp("mirror"),root=temp("mirror-root");
@@ -424,12 +505,21 @@ test("a native stage that ends 0 without leaving the repo binary is a failure wi
  expect(w.shared.calls).toEqual(["native"]);
  expect(w.shared.state.failure!.stage).toBe("native");expect(w.shared.state.failure!.code).toBe("stage-failed");
  expect(w.shared.marker).toBe(false);
- const home=temp("repohome"),local=temp("localappdata");
- expect(readyRepoBinaryV1(home,{},"linux")).toBeUndefined();
- mkdirSync(join(home,".local","share","semio","launcher","bin"),{recursive:true});writeFileSync(join(home,".local","share","semio","launcher","bin","repo"),"");
- expect(readyRepoBinaryV1(home,{},"linux")).toBe(join(home,".local","share","semio","launcher","bin","repo"));
- mkdirSync(join(local,"semio","launcher","bin"),{recursive:true});writeFileSync(join(local,"semio","launcher","bin","repo.exe"),"");
- expect(readyRepoBinaryV1(temp("emptyhome"),{LOCALAPPDATA:local},"win32")).toBe(join(local,"semio","launcher","bin","repo.exe"));
+ const home=temp("repohome"),local=temp("localappdata"),launcher=join(home,".local","share","semio","launcher","bin","repo"),tools=join(home,".local","bin","repo"),versions=new Map<string,string>();
+ const probe=(program:string)=>versions.get(program),write=(path:string,content:string)=>{mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,content);};
+ expect(readyRepoBinaryV1(home,{},"linux",probe)).toBeUndefined();
+ write(launcher,"a");versions.set(launcher,"repo launcher 1.1.0 (contract 1)\n");
+ expect(readyRepoBinaryV1(home,{},"linux",probe)).toBe(launcher);
+ write(tools,"bb");versions.set(tools,"repo launcher 1.1.0 (contract 1)\n");
+ expect(readyRepoBinaryV1(home,{},"linux",probe)).toBe(launcher);
+ versions.set(launcher,"repo launcher seed (contract 1), runtime /x, root /y\n");write(launcher,"aaa");
+ expect(readyRepoBinaryV1(home,{},"linux",probe),"a seed in the launcher directory loses to the current launcher in the tool directory").toBe(tools);
+ versions.set(launcher,"repo launcher 1.1.0 (contract 1)\n");versions.set(tools,"repo launcher seed (contract 1)\n");write(launcher,"aaaa");write(tools,"bbbb");
+ expect(readyRepoBinaryV1(home,{},"linux",probe),"a seed in the tool directory loses to the current launcher in the launcher directory").toBe(launcher);
+ versions.set(launcher,"repo launcher 1.0.0 (contract 1)\n");write(launcher,"a5");
+ expect(readyRepoBinaryV1(home,{},"linux",probe),"no current launcher at all is no binary, never a seed or an older launcher").toBeUndefined();
+ const windowsLauncher=join(local,"semio","launcher","bin","repo.exe");write(windowsLauncher,"w");versions.set(windowsLauncher,"repo launcher 1.1.0 (contract 1)\n");
+ expect(readyRepoBinaryV1(temp("emptyhome"),{LOCALAPPDATA:local},"win32",probe)).toBe(windowsLauncher);
 });
 
 test("provisioning hashes track tool pins independently of descriptions and package scripts",()=>{
@@ -524,7 +614,7 @@ posix("a stage past its soft cap goes on while a counter of its log moves and is
   const root=temp("root"),began=Date.now(),result=await runReadyStageV1({home:still.home,root,environment:{},stage:stageOf("tools",800),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,hardCapMultiplier:10,stallMilliseconds:2500}});
   expect(result.timedOut).toBe(true);expect(Date.now()-began).toBeGreaterThan(3500);expect(Date.now()-began).toBeLessThan(20000);
   const sleeper=Number(readFileSync(pidFile,"utf8").trim());
-  for(let waited=0;waited<3000*slow;waited+=50){try{process.kill(sleeper,0);}catch{break;}await new Promise<void>(done=>setTimeout(done,50));}
+  await until(()=>exited(sleeper));
   expect((()=>{try{process.kill(sleeper,0);return false;}catch{return true;}})(),"the sleeper below the stage is gone").toBe(true);
  }finally{still.restore();}
 },60000);
@@ -565,7 +655,7 @@ posix("a stage that only counts seconds is stopped with every process below it a
   const root=temp("root"),began=Date.now(),result=await runReadyStageV1({home:counting.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:3000}});
   expect(result.stalled).toBe(true);expect(result.timedOut).toBe(false);expect(Date.now()-began).toBeGreaterThan(3000);expect(Date.now()-began).toBeLessThan(25000);
   const sleeper=Number(readFileSync(pidFile,"utf8").trim());
-  for(let waited=0;waited<3000*slow;waited+=50){try{process.kill(sleeper,0);}catch{break;}await new Promise<void>(done=>setTimeout(done,50));}
+  await until(()=>exited(sleeper));
   expect((()=>{try{process.kill(sleeper,0);return false;}catch{return true;}})(),"the sleeper below the stage is gone").toBe(true);
  }finally{counting.restore();}
 },90000);
@@ -969,4 +1059,30 @@ test("the memory mirror keeps the warden alive and writes memory.json at most ev
  clock.now+=P.memoryMirrorMilliseconds;expect(mirror.tick()).toBe(true);
  expect(createReadyMemoryMirrorV1({store:undefined,origin:"w1",ensure:()=>{ensured++;}}).tick()).toBe(false);
  expect(createReadyMemoryMirrorV1({store,origin:"w2",ensure:()=>{throw Error("x");},current:()=>{throw Error("y");}}).tick()).toBe(false);
+});
+
+test("a blocked consent door keeps every stage from starting, publishes the typed fault in ready.json and starts the stages once the consent is given",async()=>{
+ const store=await settledTemp("store"),w=world({store,stopAfterSleeps:14,repo:false});
+ const fault=consentBlockedFaultV1({state:"waiting",folder:"Documents",cause:"timeout",step:"read",place:"/p/package.json",error:"no answer"},{root:"/p",binary:"/Users/w/.local/bin/repo",door:"worker-stage",now:()=>7});
+ let blocked=true,seen=0;
+ const ports:ReadyPortsV1={...w.ports,repoPresent:()=>w.shared.calls.length>0,consent:async()=>{seen++;return blocked?fault:undefined;},sleep:async(milliseconds,signal)=>{if(blocked&&milliseconds===P.consentRecheckMilliseconds)blocked=false;await w.ports.sleep(milliseconds,signal);}};
+ await runReadyV1(ports,w.controller.signal);
+ const waiting=w.updates.find(update=>update.consentBlocked!==undefined&&update.consentBlocked!==null);
+ expect(waiting?.refusal?.code).toBe("consent-blocked");
+ expect(waiting?.refusal?.en).toContain("/Users/w/.local/bin/repo");expect(waiting?.refusal?.de).toContain("Dateien & Ordner");
+ expect(waiting).toMatchObject({state:"waiting",ready:false,consentBlocked:{fault:"consent-blocked",cause:"timeout",binary:"/Users/w/.local/bin/repo"}});
+ expect(w.sleeps[0]).toBe(P.consentRecheckMilliseconds);
+ expect(w.shared.calls).toEqual(STAGES.map(stage=>stage.name));
+ expect(seen).toBeGreaterThan(STAGES.length);
+ const file=JSON.parse(readFileSync(join(store,"v1","origins","g1-m99","ready.json"),"utf8")) as ReadyStatusV1;
+ expect(file.consentBlocked).toBeNull();expect(validateJsonSchemaSubset(READY_STATUS_SCHEMA_V1,file,schema)).toEqual([]);
+});
+
+test("the status of a worker that waits for the consent validates against its schema and keeps the fault whole",async()=>{
+ const store=await settledTemp("store"),status=createReadyStatusV1({store,origin:"g1-m98",platform:"macos"});
+ const fault=consentBlockedFaultV1({state:"denied",folder:"Documents",cause:"denied",step:"write",place:"/p/.cache",error:"EPERM"},{root:"/p",binary:"/Users/w/.local/bin/repo",door:"worker-stage",identity:"changed",now:()=>7});
+ status.update({state:"waiting",ready:false,refusal:readyRefusalV1("consent-blocked",{stage:"native",binary:fault.binary,folder:fault.folder,cause:{en:"refused with EPERM",de:"mit EPERM verweigert"},step:fault.userStep}),consentBlocked:fault});
+ const file=JSON.parse(readFileSync(join(store,"v1","origins","g1-m98","ready.json"),"utf8")) as ReadyStatusV1;
+ expect(file.refusal?.code).toBe("consent-blocked");expect(file.consentBlocked).toEqual(fault as never);
+ expect(validateJsonSchemaSubset(READY_STATUS_SCHEMA_V1,file,schema)).toEqual([]);
 });

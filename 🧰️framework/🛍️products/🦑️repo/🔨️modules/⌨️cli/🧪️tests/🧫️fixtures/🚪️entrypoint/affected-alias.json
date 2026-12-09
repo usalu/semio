@@ -1,0 +1,30 @@
+[
+  {
+    "args": [
+      "test",
+      "--dry-run",
+      "--json"
+    ],
+    "owner": "test-file"
+  },
+  {
+    "args": [
+      "--language=de",
+      "test",
+      "--affected",
+      "--dry-run"
+    ],
+    "owner": "test-file"
+  },
+  {
+    "args": [
+      "test",
+      "--language=en",
+      "--affected",
+      "--remote-only",
+      "--dry-run",
+      "--json"
+    ],
+    "owner": "test-file"
+  }
+]

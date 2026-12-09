@@ -12,8 +12,7 @@ import { getRepoMetaDir } from "../../🗂️workspaces/🧬️metadata/🟦️.
 import { goLevelTestArgs } from "../../🧪️testing/🎚️levels/🟦️.ts";
 import { goProfileToLcov, mergeLcov, parseLcov, renderLcov, type LcovFileRecord } from "../../🧪️testing/🗄️lcov/🟦️.ts";
 import { orchestratorBudgetOpts, runCmd } from "../../🏃️process/🟦️.ts";
-import { resolveMcpBin } from "../../🚨️policy/🖥️cli/🟦️.ts";
-import { runCanonicalGoBuild, runCanonicalGoTests } from "../../🧪️testing/🐹️go-plan/🟦️.ts";
+import { runCanonicalGoTests } from "../../🧪️testing/🐹️go-plan/🟦️.ts";
 import { runRepositoryTestCommand } from "../../🧪️testing/🎛️repository-command/🟦️.ts";
 import { spawnDaemon } from "../../🏃️process/👹️daemon/🟦️.ts";
 import { Script, scriptInvocationEnvironment, scriptInvocationBudget } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -23,11 +22,11 @@ import { join } from "node:path";
 import { createServer } from "node:net";
 import { repoTaxonomy } from "../../🧹️normalization/🔣️taxonomy/🏷️filenames/🟦️.ts";
 import { runtimeExecutableV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
+import { refuseTestV1 } from "./📖️texts/🟦️.ts";
 
 const REPO_CLIENT_DIR = join("🧰️framework", "🛍️products", "🦑️repo", "🔨️modules", "💻️client");
 const REPO_CLIENT_GO = join(REPO_CLIENT_DIR, "⌨️cli");
 const REPO_CLI_ENTRY_GO = join(REPO_CLIENT_GO, "cmd", "repo");
-const REPO_MCP_GO = join(REPO_CLIENT_DIR, "🔌️mcp");
 //#region 🔖️TestScript
 
 
@@ -69,18 +68,6 @@ export class TestScript extends Script {
     }
     if (rest[0] === "repo-client") {
       await this.runRepoGoTest(`./${REPO_CLIENT_GO}`, level, rest.slice(1));
-      return;
-    }
-    if (rest[0] === "repo-mcp") {
-      await this.runRepoGoTest(`./${REPO_MCP_GO}`, level, rest.slice(1));
-      const mcpOut = resolveMcpBin(this.root);
-      await runCanonicalGoBuild(join(this.root, REPO_MCP_GO), ["-o", mcpOut, "."], {
-        invocation:this.invocation,
-        env: { ...process.env, GOWORK: join(this.root, "go.work") },
-        budgetMs: buildBudgetMs(),
-        control: scriptCompilerAdmissionControlV1(this.invocation, "repo-mcp:go-build", buildBudgetMs()),
-      });
-      await this.runRepoGoTest(`./${REPO_CLIENT_GO}`, level, ["-run", "Mcp|MCP|mcp", ...rest.slice(1)]);
       return;
     }
     // 🧪️ Owner-root test phases, routed through the testing domain's own router.
@@ -210,7 +197,7 @@ export class TestScript extends Script {
  */
 export class BenchScript extends Script {
   run(): void {
-    throw new Error("Select the benchmark through repo run workspace:bench -- plugins");
+    throw refuseTestV1("failed","test.select-the-benchmark-through-repo-run-workspace");
   }
 }
 //#endregion 🔖️BenchScript

@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-repo-workspace-cleanup"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Workspace cleaner: misplaced emoji mounts, closed-ticket generated output, oversized artifacts and rustc incremental caches"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-workspace-cleanup"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[[test]]
+name = "workspace-cleanup-fixture"
+path = "../../🧪️tests/🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

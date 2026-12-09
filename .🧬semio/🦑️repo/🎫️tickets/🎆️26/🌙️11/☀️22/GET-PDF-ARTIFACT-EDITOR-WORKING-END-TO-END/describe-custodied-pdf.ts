@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
+import { pdfCustodyNames, validatePdfCustody } from "./pdf-custody.ts";
 
 const root = process.cwd();
 const generated = join(import.meta.dir, "🗑️generated");
@@ -15,25 +16,9 @@ if (![custody, described].every(path => path.startsWith(generated + sep))) {
   throw new Error("Both directories must be inside the ticket generated folder");
 }
 
-const input = JSON.parse(await readFile(join(custody, "receipt.json"), "utf8")) as {
-  version: number;
-  state: string;
-  cargoFinished: string;
-  files: { name: string; sha256: string }[];
-};
-const expected = [
-  "stdio_pdf", "stdio_pdf_1_4", "stdio_pdf_1_7_editors",
-  "stdio_pdf_1_7_viewers",
-].map(name => "semio_hub_" + name + "_component.wasm");
-const roster = input.files.length === expected.length ? expected : [...expected, "semio_hub_space_component.wasm", "semio_hub_stdio_component.wasm"];
-if (input.version !== 1 || input.state !== "complete" || input.cargoFinished !== "prototype" ||
-    input.files.length !== roster.length || new Set(input.files.map(file => file.name)).size !== roster.length) {
-  throw new Error("The native owner must complete custody of the selected PDF component roster");
-}
-for (const file of input.files) {
-  if (!roster.includes(file.name) || !/^[a-f0-9]{64}$/u.test(file.sha256)) {
-    throw new Error("Unexpected native component receipt " + file.name);
-  }
+const files = validatePdfCustody(JSON.parse(await readFile(join(custody, "receipt.json"), "utf8")));
+const expected = pdfCustodyNames.slice(0, 4);
+for (const file of files) {
   const digest = createHash("sha256");
   for await (const chunk of createReadStream(join(custody, file.name))) digest.update(chunk);
   if (digest.digest("hex") !== file.sha256) throw new Error("Captured component changed " + file.name);

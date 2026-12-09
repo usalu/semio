@@ -1,0 +1,6 @@
+{
+  "id": "_4tq8qAfPJ_Nl082joIlVQ",
+  "row": {"id": "_4tq8qAfPJ_Nl082joIlVQ", "operation": "run", "jobs": 5, "cpu": 5, "reservedMegabytes": 5382, "admittedAtMs": 1796675202226, "observedMegabytes": 2999, "pid": 67963, "startMs": 1796675176000, "bootAtMs": 1796662067000, "checkout": "/work/semio", "session": "a3fba9d52db0.a1smeo68jqs", "label": "semio-hub-note-component:component:prototype", "rampMilliseconds": 60000, "rampSlot": true, "arrivedAtMs": 1796675202226, "priority": "batch", "admission": {"reason": "fits", "rule": "room", "availableMegabytes": 6995, "spareMegabytes": 1070, "ahead": 0}, "rebuildScope": "HljYQE-qdSBUeQNwIoJjwA", "wantedMegabytes": 2925, "resumedAtMs": 1796676575147, "upgradedAtMs": 1796676570389, "phase": "execution"},
+  "sidecars": {"upgrade": "{\"pid\":67963,\"askedAtMs\":1796676436366}", "phases": "execution 1796676575089\n", "stats": "{\"peakMegabytes\":3368,\"observations\":101,\"deviationMegabytes\":434,\"riseMegabytes\":1670}"},
+  "expected": [5, 5382]
+}

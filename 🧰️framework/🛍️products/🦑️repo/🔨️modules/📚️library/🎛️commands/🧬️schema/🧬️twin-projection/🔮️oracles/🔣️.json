@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "oracles": [
+    {
+      "id": "schema-layout-python-json-deepdiff",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "deepdiff",
+      "version": "9.1.0",
+      "source": { "repository": "https://github.com/seperman/deepdiff", "license": "MIT" },
+      "engine": { "family": "cpython-deepdiff", "implementation": "CPython json.dumps writing the indented and the compact layout, DeepDiff deciding that the parsed text holds the document", "version": "9.1.0" },
+      "capabilities": ["schema-layout"],
+      "comparisonProfiles": ["ordered-json-v1"],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://zepworks.com/deepdiff/current/",
+      "rationale": "The canonical text of an embedded schema document is judged by a writer that shares no code with the twin projection: CPython's json library lays out the two-space indented text and the compact text, the line limit is counted on the text it writes, and DeepDiff proves that parsing the produced text gives back the document, so a layout that changed a value could not agree with it."
+    }
+  ],
+  "probes": [],
+  "noOracleDecisions": []
+}

@@ -26,7 +26,7 @@ order scores where the keys show, which is the reading scipy's Kendall τ judges
 
 @see https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kendalltau.html
 @see https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.spearmanr.html
-@see ../../🧫️fixtures/📏️sorting-concordance/🔣️.json
+@see ../🧫️fixtures/📏️sorting-concordance/🔣️.json
 """
 
 # region 🔖️Imports

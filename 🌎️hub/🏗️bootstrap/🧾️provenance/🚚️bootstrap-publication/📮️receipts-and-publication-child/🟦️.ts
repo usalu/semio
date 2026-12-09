@@ -42,14 +42,14 @@ export class TrustedBootstrapPublicationUnconfirmed extends Error {
 export type TrustedPublicationChildResultV1 = Readonly<{ bytes: Buffer; status: number | null; signal: string | null; failed: string }>;
 
 /** 👶️ Retains one direct publication child until close with bounded evidence and cancellation. */
-export async function runTrustedPublicationChild(binaryPath:string,args:readonly string[],input:Uint8Array,dataRoot:string,evidenceRoot:string,control:Pick<FreshBuildControlV1,"cancelled"|"remainingMs">&{progressed?:()=>void}):Promise<TrustedPublicationChildResultV1>{
+export async function runTrustedPublicationChild(binaryPath:string,args:readonly string[],input:Uint8Array,dataRoot:string,evidenceRoot:string,control:Pick<FreshBuildControlV1,"cancelled"|"remainingMs">&{progressed?:()=>void},environment:Readonly<Record<string,string|undefined>>=process.env):Promise<TrustedPublicationChildResultV1>{
  if(!isAbsolute(binaryPath)||!isAbsolute(dataRoot)||!isAbsolute(evidenceRoot)||input.byteLength===0||input.byteLength>4096)throw Error("publication child authority exceeds its boundary");
  return new Promise((accept,reject)=>{
   let stdout:number|undefined,stderr:number|undefined,child:ReturnType<typeof spawn>,timer:ReturnType<typeof setInterval>|undefined,closed=false,outputBytes=0,diagnosticBytes=0,failed="";const chunks:Buffer[]=[],failures:unknown[]=[];
   const record=(error:unknown)=>{if(!failures.some(value=>Object.is(value,error)))failures.push(error);};
   const closeFiles=()=>{for(const descriptor of[stdout,stderr])if(descriptor!==undefined)try{closeSync(descriptor);}catch(error){record(error);}stdout=stderr=undefined;};
   const settleFailure=()=>failures.length>1?new AggregateError(failures,"Publication operation and evidence close failed"):failures[0];
-  try{stdout=openSync(join(evidenceRoot,"publication.stdout.json"),"wx",0o600);stderr=openSync(join(evidenceRoot,"publication.stderr.txt"),"wx",0o600);child=spawn(binaryPath,[...args],{env:{...process.env,OS_HUB_DATA:dataRoot},shell:false,windowsHide:true,stdio:["pipe","pipe","pipe"]});}catch(error){record(error);closeFiles();reject(settleFailure());return;}
+  try{stdout=openSync(join(evidenceRoot,"publication.stdout.json"),"wx",0o600);stderr=openSync(join(evidenceRoot,"publication.stderr.txt"),"wx",0o600);child=spawn(binaryPath,[...args],{env:{...environment,OS_HUB_DATA:dataRoot},shell:false,windowsHide:true,stdio:["pipe","pipe","pipe"]});}catch(error){record(error);closeFiles();reject(settleFailure());return;}
   child.once("close",(status,signal)=>{closed=true;clearInterval(timer);closeFiles();if(failures.length){for(const chunk of chunks)chunk.fill(0);reject(settleFailure());return;}const bytes=Buffer.concat(chunks);for(const chunk of chunks)chunk.fill(0);accept({bytes,status,signal,failed});});
   const terminate=(reason:string)=>{failed||=reason;if(!closed)try{terminateOwnedChildTree(child);}catch(error){record(error);}};
   const guard=(body:()=>void)=>{if(closed)return;try{body();}catch(error){record(error);terminate("publication phase or evidence setup failed");}};

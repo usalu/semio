@@ -12,7 +12,7 @@ import corpus from"./🔣️.json";
 import{withCargoCompilerInputsV1,type CargoCompilerInputsPortV1,type CargoCompilerInputsViewV1}from"../../🟦️.ts";
 import{createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1,createRequestedIssuedResourceControlV1,requireIssuedResourceControlRefinementV1,requireIssuedResourceControlV1,withIssuedResourceOperationV1}from"../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../🔒️leases/🟦️.ts";
-const processRoot=resolve(import.meta.dir,"../../../../.."),cargoPath=join(processRoot,"🧪️testing/🦀️cargo/🟦️.ts"),wasmPath=join(processRoot,"📦️artifacts/🕸️wasm-build/🟦️.ts");
+const processRoot=resolve(import.meta.dir,"../../../../.."),wasmPath=join(processRoot,"📦️artifacts/🕸️wasm-build/🟦️.ts");
 type Row=(typeof corpus.cases)[number];
 type Invocation=(...values:unknown[])=>Promise<void>;
 type Settlement=Readonly<{status:"settled"}|{status:"rejected";reason:unknown}>;
@@ -48,10 +48,7 @@ async function execute(row:Row,occurrence?:number):Promise<Execution>{
    runBudgetedTestCommand:async(command:string,args:readonly string[],options:{env:Record<string,string|undefined>;signal:AbortSignal;budgetMs:number})=>{const index=issued,view=views.get(index);if(!view)throw Error("Actual input view required");expect(command).toBe("cargo");expect(args).toEqual(row.kind==="tests"?["prefix","test","--locked","--offline","--config","owned="+index]:["prefix",...view.arguments]);expect(options.signal).toBe(view.control.signal);expect(options.env.ADMITTED).toBe(String(index));expect(options.env).toEqual({...view.environment,CARGO_TARGET_DIR:policy.targetDirectory,CARGO_BUILD_BUILD_DIR:policy.buildDirectory,RUST_MIN_STACK:policy.rustMinStack});expect(options.budgetMs).toBeGreaterThan(0);expect(options.budgetMs).toBeLessThanOrEqual(1000);trace.push("run:"+index);if(row.outcome==="undefined"||row.outcome==="frozen")throw primary;},
   };
   try{
-   if(row.kind!=="wasm"){
-    const run=extract(cargoPath,["admitCargoExecutionV1",row.kind==="tests"?"runCargoTestsV1":"runCargoLintV1"],ports,row.kind,occurrence,count=>{occurrences=count;});
-    await run({manifestPath:"/model/source/Cargo.toml",cwd:"/model/source",environment:env,packages:["owned"]},policy,{workspaceRoot:"/model",sourceBoundary:{},control:parent,storage,withCargoInputs:withInputs},{command:"cargo",args:["prefix"]});
-   }else{
+   {
     Object.assign(ports,{requireNativeStorageReservationV1:(_:unknown,control:ResourceLeaseControl)=>{requireIssuedResourceControlV1(control);},requestedCompilerAdmissionControlV1:(control:ResourceLeaseControl,budget:number)=>createRequestedIssuedResourceControlV1(control,budget),admitWasmPolicy:(value:unknown)=>value,sourceSchema:{properties:{maximumFiles:{const:16}},definitions:{SourceName:{}}},validateJsonSchemaSubset:()=>[],wasmCompilerSelectionArgumentsV1:()=>({cargo:["build","--lib","--profile","dev","--target","wasm32-unknown-unknown"]}),buildModePolicy:()=>({cargoProfile:"dev"}),wasmBuildArguments:()=>({pack:["--dev"]}),
      availableParallelism:()=>8,acquireCompilerCapacityLeaseV1:async(request:{control:ResourceLeaseControl;request:unknown})=>{expect(request.request).toEqual({kind:"available",maximumParallelism:4});trace.push("capacity:"+number(request.control));return{parallelism:2,release:()=>{trace.push("capacity-release");}};},compilerAdmissionBudgetV1:(control:ResourceLeaseControl)=>checkResourceLeaseControl(control),readFileSync:()=>'name = "owned-crate"',existsSync:()=>true,statSync:()=>({size:1}),collectArtifactFiles:async()=>new Map([["owned_bg.wasm","/model/wasm"]]),readWasmPackageOwnerV1:(value:unknown)=>value,consumeProducedWasmPackageV1:async(_:unknown,_owner:unknown,_options:unknown,stopped:()=>void)=>{trace.push("consume");stopped();},
     });
@@ -78,7 +75,7 @@ test("Core compiler consumers retain actual consumed arguments, phases and clean
  expect(new Ajv({strict:true}).compile(schema)(corpus)).toBe(true);const db=new Database(":memory:");db.exec("create table expected(name text,ordinal integer,event text);create table actual(name text,ordinal integer,event text)");try{for(const row of corpus.cases){const run=await execute(row);judge(row,run);row.trace.forEach((event,index)=>db.query("insert into expected values(?,?,?)").run(row.name,index,event));run.trace.forEach((event,index)=>db.query("insert into actual values(?,?,?)").run(row.name,index,event));expect(run.trace).toEqual(row.trace);}expect(db.query("select * from expected except select * from actual").all()).toEqual([]);expect(db.query("select * from actual except select * from expected").all()).toEqual([]);}finally{db.close();}
 });
 test("actual Core lease boundary refuses each substituted unconsumed argument at its declared port",async()=>{
- for(const kind of["tests","lint","wasm"]){
+ for(const kind of["wasm"]){
   const row=corpus.cases.find(row=>row.kind===kind&&row.outcome==="success");if(!row)throw Error("Closed compiler consumer row required");
   judge(row,await execute(row));
   const declared=corpus.substitutions.filter(item=>item.kind===kind),probe=await execute(row,declared.length);

@@ -134,12 +134,13 @@ pub struct TicketService<'a, S: TicketStore, T: IssueTracker, C: Clock, E: Event
     pub roots: PlanRoots,
     pub mcp_client: McpClientKind,
     pub interaction_metadata: InteractionMetadata,
+    pub index: Option<String>,
 }
 
 impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<'a, S, T, C, E> {
     /// 🆕️ Binds the domain to its ports.
     pub fn new(layout: TicketLayout, store: &'a S, tracker: &'a T, clock: &'a C, events: &'a E) -> TicketService<'a, S, T, C, E> {
-        TicketService { layout, store, tracker, clock, events, roots: PlanRoots { repo_root: String::new(), home_dir: String::new() }, mcp_client: McpClientKind::Generic, interaction_metadata: InteractionMetadata::default() }
+        TicketService { layout, store, tracker, clock, events, roots: PlanRoots { repo_root: String::new(), home_dir: String::new() }, mcp_client: McpClientKind::Generic, interaction_metadata: InteractionMetadata::default(), index: None }
     }
 
     /// 🗺️ Sets the roots plan resolution reads.
@@ -151,6 +152,12 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
     /// 🔌️ Sets the MCP surface a plan or spec id is resolved against.
     pub fn with_mcp_client(mut self, mcp_client: McpClientKind) -> Self {
         self.mcp_client = mcp_client;
+        self
+    }
+
+    /// 🛰️ Keeps the persisted listing index at this path current after every lifecycle event.
+    pub fn with_index(mut self, path: impl Into<String>) -> Self {
+        self.index = Some(path.into());
         self
     }
 
@@ -258,7 +265,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         (stopped.is_none() && permit()).then_some(tickets)
     }
 
-    fn read_visible_day(&self, root: &TicketId, path: &str, matches: &impl Fn(&str) -> bool, permit: &impl Fn() -> bool) -> Option<Vec<Ticket>> {
+    pub(super) fn read_visible_day(&self, root: &TicketId, path: &str, matches: &impl Fn(&str) -> bool, permit: &impl Fn() -> bool) -> Option<Vec<Ticket>> {
         if !permit() { return None; }
         let mut tickets = Vec::new();
         if drafts::existing_ancestry(self.store, path).is_err() { return Some(tickets); }
@@ -370,7 +377,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         true
     }
 
-    fn visit_ticket_days<R>(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, newest: bool, visit: impl FnMut(i64, i64, i64, &str) -> Option<R>) -> Option<R> {
+    pub(super) fn visit_ticket_days<R>(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, newest: bool, visit: impl FnMut(i64, i64, i64, &str) -> Option<R>) -> Option<R> {
         self.visit_ticket_days_from(year, month, day, newest, [i64::MIN; 3], visit)
     }
 
@@ -740,7 +747,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         self.store.remove_tree(&directory)
     }
 
-    fn hydrate(&self, ticket: &mut Ticket, id: &TicketId) {
+    pub(super) fn hydrate(&self, ticket: &mut Ticket, id: &TicketId) {
         ticket.year = id.year;
         ticket.month = id.month;
         ticket.day = id.day;
@@ -763,6 +770,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             }
         }
         self.events.emit(kind, EVENT_SOURCE, &payload.to_string());
+        self.refresh_index(id);
     }
 
     fn dated_children(&self, path: &str, prefix: &str, pinned: Option<i64>) -> Vec<i64> {
@@ -778,7 +786,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
 
 }
 
-fn visible_ticket_segment(segment: &str) -> bool {
+pub(super) fn visible_ticket_segment(segment: &str) -> bool {
     drafts::segment(segment) && !segment.starts_with('.') && segment != TICKET_GENERATED_DIRECTORY
         && segment != IMPORTANT_DIR_NAME && !SKIPPED_WALK_DIRS.contains(&segment)
 }

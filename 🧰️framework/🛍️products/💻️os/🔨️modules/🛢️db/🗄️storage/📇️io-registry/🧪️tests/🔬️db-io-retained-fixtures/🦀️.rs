@@ -24,7 +24,7 @@ fn drain_pages(mut pages: DbIoPages) {
 }
 
 #[test]
-fn db_io_page_writer_seal_memory_sqlite_neo_state_wal_index_max_cancel_fault_drop_is_one_opportunity() {
+fn db_io_page_writer_seal_memory_log_neo_state_wal_index_max_cancel_fault_drop_is_one_opportunity() {
     let _owner = fixture_owner();
     let before = ledger_witness();
     let waker = std::task::Waker::noop();

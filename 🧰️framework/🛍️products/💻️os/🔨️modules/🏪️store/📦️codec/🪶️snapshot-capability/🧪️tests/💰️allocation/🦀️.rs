@@ -1,5 +1,6 @@
 use crate::original_close::CloseOriginal as _;
 use super::store;
+use crate::receiving::{record_decoded,record_encoded};
 use store::io_schema::IoPayload;
 use store::sqlite_snapshot::{SnapshotEncoding, SqliteDatabaseLimits, SqliteSnapshotControl, SqliteSnapshotPhase};
 use semio_framework_diagnostic::{TextError, TextSpan};
@@ -14,7 +15,7 @@ fn literal() -> String { let case = fixture(); case["literal"]["unit"].as_str().
 fn limits() -> SqliteDatabaseLimits { SqliteDatabaseLimits { max_allocation_bytes: fixture()["maximumAllocationBytes"].as_u64().unwrap() as usize, ..SqliteDatabaseLimits::default() } }
 
 fn encode(source: &AllocationRecord, encoding: SnapshotEncoding, control: &mut SqliteSnapshotControl<'_>,snapshot_encoding_owner:&mut store::NativeSnapshotEncodeOwner<'_,'_>) -> Result<IoPayload, ValueError> {
-    store::encode_sqlite_snapshot_record_native(encoding, fixture()["envelopeId"].as_str().unwrap(), AllocationRecord::__dsl_spec_producer(), |native| source.__dsl_to_record_controlled(native), control,snapshot_encoding_owner)
+    record_encoded(encoding, fixture()["envelopeId"].as_str().unwrap(), AllocationRecord::__dsl_spec_producer(), |native| source.__dsl_to_record_controlled(native), control,snapshot_encoding_owner)
 }
 fn decode(payload: &IoPayload, control: &mut SqliteSnapshotControl<'_>,snapshot_decoding_owner:&mut store::NativeSnapshotDecodeOwner<'_,'_>) -> Result<AllocationRecord, ValueError> {
     decode_at_binding(payload,control,&Cell::new(false),snapshot_decoding_owner)
@@ -23,7 +24,7 @@ fn drain_decode(owner:&mut store::NativeSnapshotDecodeOwner<'_,'_>){let grant=ow
 fn drain_encode(owner:&mut store::NativeSnapshotEncodeOwner<'_,'_>){let grant=owner.grant();while owner.native().has_retirement_owner(){owner.native().close_original(grant).result.unwrap();}}
 fn drain_phase(phase:SqliteSnapshotPhase,decoding:&mut store::NativeSnapshotDecodeOwner<'_,'_>,encoding:&mut store::NativeSnapshotEncodeOwner<'_,'_>){match phase{SqliteSnapshotPhase::DecodeNative=>drain_decode(decoding),_=>drain_encode(encoding)}}
 fn decode_at_binding(payload:&IoPayload,control:&mut SqliteSnapshotControl<'_>,binding:&Cell<bool>,snapshot_decoding_owner:&mut store::NativeSnapshotDecodeOwner<'_,'_>)->Result<AllocationRecord,ValueError>{
-    store::decode_sqlite_snapshot_record_native(payload, fixture()["envelopeId"].as_str().unwrap(), AllocationRecord::__dsl_spec_producer(), |record, snapshot_output, native,_body| { let constructed: Result<_, semio_framework_value::ValueError> = (|| {binding.set(true);let result=AllocationRecord::__dsl_from_record_controlled(record,native);binding.set(false);result})(); *snapshot_output = Some(constructed?); Ok(()) }, control,snapshot_decoding_owner)
+    record_decoded(payload, fixture()["envelopeId"].as_str().unwrap(), AllocationRecord::__dsl_spec_producer(), |record, snapshot_output, native| { let constructed: Result<_, semio_framework_value::ValueError> = (|| {binding.set(true);let result=AllocationRecord::__dsl_from_record_controlled(record,native);binding.set(false);result})(); *snapshot_output = Some(constructed?); Ok(()) }, control,snapshot_decoding_owner)
 }
 
 #[test]
@@ -40,7 +41,7 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
         let exact = SqliteDatabaseLimits { max_allocation_bytes: used, ..limits }; let mut yes = |_| true; let mut control = SqliteSnapshotControl::new(&mut yes, exact);
         assert_eq!(encode(&source, encoding, &mut control,&mut snapshot_encoding_owner).unwrap(), output); assert_eq!(control.allocation_remaining_bytes(), 0);
         let mut entered = false;
-        let result = store::encode_sqlite_snapshot_record_native(encoding, "fixture.allocation", AllocationRecord::__dsl_spec_producer(), |native| { entered = true; source.__dsl_to_record_controlled(native) }, &mut control,&mut snapshot_encoding_owner);
+        let result = record_encoded(encoding, "fixture.allocation", AllocationRecord::__dsl_spec_producer(), |native| { entered = true; source.__dsl_to_record_controlled(native) }, &mut control,&mut snapshot_encoding_owner);
         assert!(result.is_err()); assert!(!entered, "metadata must refuse before subsequent literal construction"); assert_eq!(control.allocation_remaining_bytes(), 0);
         let mut yes = |_| true; let mut control = SqliteSnapshotControl::new(&mut yes, SqliteDatabaseLimits { max_value_bytes: fixture()["semanticBytes"].as_u64().unwrap() as usize, ..limits });
         assert_eq!(encode(&source, encoding, &mut control,&mut snapshot_encoding_owner).unwrap(), output, "native backing is independent of semantic SQL payload");
@@ -63,7 +64,7 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
         let used = limits.max_allocation_bytes - control.allocation_remaining_bytes(); assert!(used >= source.literal.len(), "{encoding:?}: parser and binding admission must settle");
         let mut yes = |_| true; let mut control = SqliteSnapshotControl::new(&mut yes, SqliteDatabaseLimits { max_allocation_bytes: used, ..limits });
         assert_eq!(decode(&payload, &mut control,&mut snapshot_decoding_owner).unwrap().literal, source.literal); assert_eq!(control.allocation_remaining_bytes(), 0);
-        let mut entered = false; let result = store::decode_sqlite_snapshot_record_native(&payload, "fixture.allocation", AllocationRecord::__dsl_spec_producer(), |record, snapshot_output, native,_body| { let constructed: Result<_, semio_framework_value::ValueError> = (|| { entered = true; AllocationRecord::__dsl_from_record_controlled(record, native) })(); *snapshot_output = Some(constructed?); Ok(()) }, &mut control,&mut snapshot_decoding_owner);
+        let mut entered = false; let result = record_decoded(&payload, "fixture.allocation", AllocationRecord::__dsl_spec_producer(), |record, snapshot_output, native| { let constructed: Result<_, semio_framework_value::ValueError> = (|| { entered = true; AllocationRecord::__dsl_from_record_controlled(record, native) })(); *snapshot_output = Some(constructed?); Ok(()) }, &mut control,&mut snapshot_decoding_owner);
         assert!(result.is_err()); assert!(!entered); assert_eq!(control.allocation_remaining_bytes(), 0);
         let mut yes = |_| true; let mut control = SqliteSnapshotControl::new(&mut yes, SqliteDatabaseLimits { max_value_bytes: fixture()["semanticBytes"].as_u64().unwrap() as usize, ..limits });
         assert_eq!(decode(&payload, &mut control,&mut snapshot_decoding_owner).unwrap().literal, source.literal);
@@ -124,11 +125,11 @@ let mut snapshot_encoding_progress=|_|snapshot_original_live.get();let mut snaps
         for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
             let limits=limits();let payload=encode(&source,encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits),&mut snapshot_encoding_owner).unwrap();
             let mut yes=|_|true;let mut control=SqliteSnapshotControl::new(&mut yes,limits);
-            let result=store::encode_sqlite_snapshot_record_native(encoding,"fixture.allocation",AllocationRecord::__dsl_spec_producer(),|native|{let owned=native.copy_text(&source.literal)?;drop(owned);Err(ValueError::new(kind,message))},&mut control,&mut snapshot_encoding_owner);
-            let refusal=result.unwrap_err();drain_encode(&mut snapshot_encoding_owner);assert_eq!(refusal.kind,kind);assert_eq!(refusal.message,message);let terminal=store::io_schema::IoError::from_value_error(refusal);assert_eq!(terminal.cause.kind,kind);assert_eq!(terminal.cause.message,message);assert!(limits.max_allocation_bytes-control.allocation_remaining_bytes()>=source.literal.len());
+            let result=record_encoded(encoding,"fixture.allocation",AllocationRecord::__dsl_spec_producer(),|native|{let owned=native.copy_text(&source.literal)?;drop(owned);Err(ValueError::new(kind,message))},&mut control,&mut snapshot_encoding_owner);
+            let refusal=result.unwrap_err();drain_encode(&mut snapshot_encoding_owner);assert_eq!(refusal.kind,kind);assert_eq!(refusal.message,message);let terminal=store::io_schema::IoError::from_value_error(refusal);assert_eq!(terminal.cause.kind(),kind);assert_eq!(terminal.cause.message(),message);assert!(limits.max_allocation_bytes-control.allocation_remaining_bytes()>=source.literal.len());
             let mut yes=|_|true;let mut control=SqliteSnapshotControl::new(&mut yes,limits);
-            let result:Result<String,ValueError>=store::decode_sqlite_snapshot_record_native(&payload,"fixture.allocation",AllocationRecord::__dsl_spec_producer(),|_,snapshot_output,native,body|{*snapshot_output=Some(String::new());body.copy_text_into(native,&source.literal,snapshot_output.as_mut().unwrap(),1)?;Err(ValueError::new(kind,message))},&mut control,&mut snapshot_decoding_owner);
-            let refusal=result.unwrap_err();drain_decode(&mut snapshot_decoding_owner);assert_eq!(refusal.kind,kind);assert_eq!(refusal.message,message);let terminal=store::io_schema::IoError::from_value_error(refusal);assert_eq!(terminal.cause.kind,kind);assert_eq!(terminal.cause.message,message);assert!(limits.max_allocation_bytes-control.allocation_remaining_bytes()>=source.literal.len());
+            let result:Result<String,ValueError>=record_decoded(&payload,"fixture.allocation",AllocationRecord::__dsl_spec_producer(),|_,snapshot_output,native|{*snapshot_output=Some(String::new());native.copy_text_into(&source.literal,snapshot_output.as_mut().unwrap())?;Err(ValueError::new(kind,message))},&mut control,&mut snapshot_decoding_owner);
+            let refusal=result.unwrap_err();drain_decode(&mut snapshot_decoding_owner);assert_eq!(refusal.kind,kind);assert_eq!(refusal.message,message);let terminal=store::io_schema::IoError::from_value_error(refusal);assert_eq!(terminal.cause.kind(),kind);assert_eq!(terminal.cause.message(),message);assert!(limits.max_allocation_bytes-control.allocation_remaining_bytes()>=source.literal.len());
         }
     }
 

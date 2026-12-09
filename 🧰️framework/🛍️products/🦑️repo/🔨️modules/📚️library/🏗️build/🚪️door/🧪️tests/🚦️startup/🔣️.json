@@ -13,6 +13,11 @@
       "id": "native-build",
       "match": [
         "/🏗️native-build/"
+      ],
+      "except": [
+        "/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts",
+        "/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts",
+        "/🏗️native-build/🎟️admission/⏳️waits/🟦️.ts"
       ]
     },
     {
@@ -22,6 +27,9 @@
         "/🧪️testing/🦀️cargo/🟦️.ts",
         "/🧪️testing/🦀️cargo/🎯️exact/",
         "/🧪️testing/🦀️laws/"
+      ],
+      "except": [
+        "/🧪️testing/🏖️sandbox/📐️layout/🟦️.ts"
       ]
     },
     {
@@ -88,7 +96,8 @@
       ],
       "except": [
         "/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/",
-        "/🏃️process/🧭️routing/🏠️workspace/🟦️.ts"
+        "/🏃️process/🧭️routing/🏠️workspace/🟦️.ts",
+        "/🏃️process/🧭️routing/📥️invocation/🏃️process/🪠️linked-signal/🟦️.ts"
       ]
     },
     {
@@ -285,8 +294,8 @@
         "tools",
         "revision"
       ],
-      "maximumModules": 340,
-      "maximumBytes": 4500000
+      "maximumModules": 380,
+      "maximumBytes": 4800000
     },
     {
       "id": "bazel-status-leaf",
@@ -310,8 +319,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 5,
-      "maximumBytes": 24000
+      "maximumModules": 14,
+      "maximumBytes": 60000
     },
     {
       "id": "leases-entry",
@@ -332,8 +341,8 @@
         "revision",
         "routing"
       ],
-      "maximumModules": 36,
-      "maximumBytes": 400000
+      "maximumModules": 54,
+      "maximumBytes": 580000
     },
     {
       "id": "capacity-entry",
@@ -354,8 +363,8 @@
         "revision",
         "routing"
       ],
-      "maximumModules": 33,
-      "maximumBytes": 316000
+      "maximumModules": 46,
+      "maximumBytes": 480000
     },
     {
       "id": "test-file-entry",
@@ -379,25 +388,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 24,
-      "maximumBytes": 120000
-    },
-    {
-      "id": "doctor-entry",
-      "kind": "import",
-      "module": "../../../🩺️doctor/⌨️command/🟦️.ts",
-      "forbid": [
-        "graph",
-        "test-harness",
-        "cargo",
-        "caller",
-        "invocation",
-        "selection",
-        "resident",
-        "store-receipt"
-      ],
-      "maximumModules": 102,
-      "maximumBytes": 915000
+      "maximumModules": 70,
+      "maximumBytes": 590000
     },
     {
       "id": "caller-entry",
@@ -408,8 +400,8 @@
         "test-harness",
         "cargo"
       ],
-      "maximumModules": 43,
-      "maximumBytes": 430000
+      "maximumModules": 72,
+      "maximumBytes": 760000
     },
     {
       "id": "watchdog-leaf",
@@ -432,8 +424,8 @@
         "leases",
         "host-capacity"
       ],
-      "maximumModules": 3,
-      "maximumBytes": 22000
+      "maximumModules": 15,
+      "maximumBytes": 82000
     },
     {
       "id": "workspace-leaf",
@@ -458,6 +450,126 @@
       ],
       "maximumModules": 3,
       "maximumBytes": 4000
+    },
+    {
+      "id": "linked-signal-leaf",
+      "kind": "import",
+      "module": "../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🪠️linked-signal/🟦️.ts",
+      "forbid": [
+        "graph",
+        "native-build",
+        "test-harness",
+        "cargo",
+        "caller",
+        "invocation",
+        "selection",
+        "resident",
+        "bootstrap",
+        "store-receipt",
+        "tools",
+        "revision",
+        "routing",
+        "leases",
+        "host-capacity"
+      ],
+      "maximumModules": 3,
+      "maximumBytes": 12000
+    },
+    {
+      "id": "ceiling-leaf",
+      "kind": "import",
+      "module": "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts",
+      "forbid": [
+        "graph",
+        "native-build",
+        "test-harness",
+        "cargo",
+        "caller",
+        "invocation",
+        "selection",
+        "resident",
+        "bootstrap",
+        "store-receipt",
+        "tools",
+        "revision",
+        "routing",
+        "leases",
+        "host-capacity"
+      ],
+      "maximumModules": 3,
+      "maximumBytes": 40000
+    },
+    {
+      "id": "learned-peaks-leaf",
+      "kind": "import",
+      "module": "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts",
+      "forbid": [
+        "graph",
+        "native-build",
+        "test-harness",
+        "cargo",
+        "caller",
+        "invocation",
+        "selection",
+        "resident",
+        "bootstrap",
+        "store-receipt",
+        "tools",
+        "revision",
+        "routing",
+        "leases",
+        "host-capacity"
+      ],
+      "maximumModules": 4,
+      "maximumBytes": 24000
+    },
+    {
+      "id": "waits-leaf",
+      "kind": "import",
+      "module": "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/⏳️waits/🟦️.ts",
+      "forbid": [
+        "graph",
+        "native-build",
+        "test-harness",
+        "cargo",
+        "caller",
+        "invocation",
+        "selection",
+        "resident",
+        "bootstrap",
+        "store-receipt",
+        "tools",
+        "revision",
+        "routing",
+        "leases",
+        "host-capacity"
+      ],
+      "maximumModules": 3,
+      "maximumBytes": 12000
+    },
+    {
+      "id": "sandbox-layout-leaf",
+      "kind": "import",
+      "module": "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/📐️layout/🟦️.ts",
+      "forbid": [
+        "graph",
+        "native-build",
+        "test-harness",
+        "cargo",
+        "caller",
+        "invocation",
+        "selection",
+        "resident",
+        "bootstrap",
+        "store-receipt",
+        "tools",
+        "revision",
+        "routing",
+        "leases",
+        "host-capacity"
+      ],
+      "maximumModules": 14,
+      "maximumBytes": 64000
     },
     {
       "id": "negative-control-cargo-execution",

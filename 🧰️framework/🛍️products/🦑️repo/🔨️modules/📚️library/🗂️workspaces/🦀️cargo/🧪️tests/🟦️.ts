@@ -282,3 +282,19 @@ test("reachable inherited development aliases match Cargo metadata without expan
  test("controlled native owner resolution preserves original cancellation and independent Cargo ownership",async()=>{
  for(const row of fixture.controlledSelection){const root=mkdtempSync(join(artifactRoot!,"ctrl-"));put(root,"Cargo.toml",workspace(["framework/*"]));put(root,"framework/kernel/Cargo.toml",pkg("neutral-kernel"));put(root,"framework/kernel/🦀️.rs","pub fn kernel() {}\n");const controller=new AbortController(),reason=Error("neutral original cancellation");let completed=0;if(row.cancelAfter===0)controller.abort(reason);const control={signal:controller.signal,async advance(){completed++;if(row.cancelAfter===completed)controller.abort(reason);}};if(row.expectedOwner===null){await expect(cargoWorkspaceForManifestControlledV1(root,row.manifest,control)).rejects.toBe(reason);expect(completed).toBe(row.cancelAfter);}else{const selected=await cargoWorkspaceForManifestControlledV1(root,row.manifest,control);expect(selected.directory).toBe(row.expectedOwner);const independent=cargo(root,selected.manifest);expect(independent.status,independent.text).toBe(0);expect(JSON.parse(independent.text).workspace_root.replaceAll("\\","/")).toBe(root.replaceAll("\\","/"));expect(completed).toBeGreaterThan(0);}}
 });
+
+test("a member without a package name and a name claimed twice are refused apart, and the duplicate names both manifests", () => {
+  const root = mkdtempSync(join(artifactRoot!, "cargo-member-names-"));
+  put(root, "Cargo.toml", workspace(["packages/*"]));
+  put(root, "packages/a/Cargo.toml", pkg("shared-name")); put(root, "packages/a/🦀️.rs", "");
+  put(root, "packages/b/Cargo.toml", pkg("shared-name")); put(root, "packages/b/🦀️.rs", "");
+  const owner = cargoWorkspaceForManifest(root, "Cargo.toml");
+  const refusal = (): { key: string; values: Record<string, unknown> } => { try { cargoWorkspaceMembers(root, owner); } catch (error) { return error as { key: string; values: Record<string, unknown> }; } throw new Error("a refusal was expected"); };
+  const duplicate = refusal();
+  expect(duplicate.key).toBe("workspaces.cargo.member-name-duplicate");
+  expect(duplicate.values).toEqual({ name: "shared-name", first: "packages/a/Cargo.toml", manifest: "packages/b/Cargo.toml" });
+  put(root, "packages/b/Cargo.toml", pkg("other-name").replace('name="other-name"', 'name=""'));
+  const missing = refusal();
+  expect(missing.key).toBe("workspaces.cargo.member-name-missing");
+  expect(missing.values).toEqual({ manifest: "packages/b/Cargo.toml" });
+});

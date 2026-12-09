@@ -1,6 +1,6 @@
 //! 🧪️ Real outline publication keeps relative inset widths, layer order and original snapshot identity.
 use super::*;
-use semio_framework_value::{RetainedCloneGrant,retirement::controlled::ControlledRetirement};
+use semio_framework_value::{RetainedCloneGrant,RetirementDemand,retirement::controlled::ControlledRetirement};
 const STOCK:RetainedCloneGrant=RetainedCloneGrant{maximum_items:usize::MAX/4,maximum_copy_bytes:usize::MAX/4,maximum_capacity_bytes:usize::MAX/4,maximum_release_bytes:usize::MAX/4,maximum_depth:128};
 const TURN:RetainedCloneGrant=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:65536,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:64};
 fn caller()->semio_framework_job::OriginalJobFixtureCaller{semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(472),semio_framework_job::Generation(2),STOCK,semio_framework_job::default_now_us,u64::MAX,u64::MAX)}
@@ -11,16 +11,29 @@ fn drive(work:&mut LayoutRenderWork,doc:&LayoutSnapshot){
     }
     panic!("original live render did not terminate")
 }
+/// 📐️ The grant that pays exactly one retirement quote and nothing beyond it.
+fn quoted_grant(demand:RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:TURN.maximum_items,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth}}
+/// 📏️ Every grant one unit below the quote in exactly one currency the quote spends.
+fn short_quotes(demand:RetirementDemand)->Vec<RetirementDemand>{
+    [(demand.copy_bytes,0),(demand.capacity_bytes,1),(demand.release_bytes,2),(demand.depth,3)].into_iter().filter(|(value,_)|*value>0).map(|(_,field)|{
+        let mut short=demand;
+        match field{0=>short.copy_bytes-=1,1=>short.capacity_bytes-=1,2=>short.release_bytes-=1,_=>short.depth-=1}
+        short
+    }).collect()
+}
+/// ♻️ Retires the owner only with its exact quote and proves that a grant one unit short of the quote in any currency never progresses.
 fn retire(work:LayoutRenderWork){
     let mut owner=ControlledRetirement::new(work).unwrap_or_else(|_|panic!("controlled render"));
     let mut payer=caller();
     for _ in 0..1_000_000{
         if owner.terminal_is_empty(){payer.retire(STOCK);return}
-        payer.turn(TURN,|cx|{
-            let demand=owner.selected_demand(4096)?;
-            semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(4096,effect))?;
-            Ok(())
-        }).unwrap();
+        let demand=owner.selected_demand(4096).unwrap();
+        for short in short_quotes(demand){
+            payer.retirement_turn(quoted_grant(short),|cx|{semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(4096,effect))?;Ok(())}).unwrap();
+            assert_eq!(payer.receipt(),Default::default(),"a grant short of the quote {demand:?} by {short:?} progressed");
+        }
+        payer.retirement_turn(quoted_grant(demand),|cx|{semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(4096,effect))?;Ok(())}).unwrap();
+        assert!(payer.receipt()!=Default::default()||owner.terminal_is_empty(),"the exact quote {demand:?} did not progress");
     }
     panic!("render retirement did not terminate")
 }
@@ -76,7 +89,7 @@ fn preview_prepares_flow_only_when_a_story_is_visible() {
 
 #[test]
 fn gesture_preview_translates_real_text_and_keeps_live_snapshot_identity() {
-    let fixture: Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🎭️modes/✏️edit/🪟️windows/📐️blueprint/🪛️utilities/🔄️transform/🧪️tests/🔬️unit/🔣️.json")).unwrap();
+    let fixture: Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🎭️modes/✏️edit/🛠️tools/🔄️transform/🧪️tests/🔬️unit/🔣️.json")).unwrap();
     let motion=fixture["previews"][0]["motion"].as_array().unwrap();
     let dx=motion[1].as_f64().unwrap();
     let dy=motion[2].as_f64().unwrap();
@@ -166,7 +179,7 @@ fn blueprint_emits_one_funded_page_row_before_entering_frame_ordering() {
     let layers: Vec<Value> = serde_json::from_str(&work.owners.output).unwrap();
     let page = &document.pages[0];
     let direct = crate::scene::layout_engine_and_views::build_interactive_display_list(&document, page, &page.id, &[], None, true, 0.0, 0.0, 1.0, None);
-    assert_eq!(layers, crate::scene::canvas_layers::page_layers(&direct, true));
+    assert_eq!(layers, crate::scene::canvas_layers::page_layers(&direct, true, Default::default()));
     let rows = layers.iter().map(|layer| {
         let as_point = |point: &Value| [number(&point[0]) as i32, number(&point[1]) as i32];
         json!([layer["id"], as_point(&layer["segments"][0]["to"]), as_point(&layer["segments"][1]["to"])])

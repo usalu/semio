@@ -52,3 +52,12 @@ test("a test file that nests `repo run` books the task prior beside its own size
  expect(nested!.request.fixedMegabytes,"the nested plan adds the prior of the task kind").toBe(Math.max(plain!.request.fixedMegabytes,suite+Math.max(HOST_POLICY_V1.sliceUnlearnedMegabytes,elasticity.unmeasuredMegabytes)));
  expect(nested!.request.fixedMegabytes,"before: the host-wide history").toBeLessThan(suite+wholeWorkspace);
 });
+
+test("an exact read answers only the peaks recorded under the scope itself: another scope of the same kind is never lent to a warm booking",async()=>{
+ const {environment,clock}=await record(join(base,"exact"),fixture.history),own=fixture.history[0]!,warm=own.scope+"\u0000warm";
+ expect(learnedHostSlicePeakV1(environment,fixture.ceilingMegabytes,clock,warm,own.kind??undefined)).toBeGreaterThan(0);
+ expect(learnedHostSlicePeakV1(environment,fixture.ceilingMegabytes,clock,warm,own.kind??undefined,true)).toBe(0);
+ for(const peak of own.peaks)await recordHostSlicePeakV1(environment,peak,fixture.ceilingMegabytes,clock,warm,own.kind??undefined);
+ expect(learnedHostSlicePeakV1(environment,fixture.ceilingMegabytes,clock,warm,own.kind??undefined,true)).toBeGreaterThan(0);
+ expect(learnedHostSlicePeakV1(environment,fixture.ceilingMegabytes,clock,own.scope,own.kind??undefined,true)).toBeGreaterThan(0);
+});

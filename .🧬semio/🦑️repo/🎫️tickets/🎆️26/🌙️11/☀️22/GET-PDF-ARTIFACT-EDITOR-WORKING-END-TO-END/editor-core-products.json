@@ -1,0 +1,22 @@
+[
+  {
+    "name": "managed aggregate component",
+    "files": ["semio_hub_stdio_pdf_component.core2.wasm", "🌉️bridge.js", "semio_hub_stdio_pdf_component.core.wasm", "semio_hub_stdio_pdf_component.core3.wasm", "semio_hub_stdio_pdf_component.js"],
+    "cores": ["semio_hub_stdio_pdf_component.core.wasm", "semio_hub_stdio_pdf_component.core2.wasm", "semio_hub_stdio_pdf_component.core3.wasm"]
+  },
+  {
+    "name": "split editor with viewer and PDF 1.4 siblings",
+    "files": ["semio_hub_stdio_pdf_1_7_viewers_component.core.wasm", "semio_hub_stdio_pdf_1_7_editors_component.core2.wasm", "semio_hub_stdio_pdf_1_4_component.core.wasm", "semio_hub_stdio_pdf_1_7_editors_component.core.wasm"],
+    "cores": ["semio_hub_stdio_pdf_1_7_editors_component.core.wasm", "semio_hub_stdio_pdf_1_7_editors_component.core2.wasm"]
+  },
+  {
+    "name": "ambiguous installed editor factories",
+    "files": ["semio_hub_stdio_pdf_component.core.wasm", "semio_hub_stdio_pdf_1_7_editors_component.core.wasm"],
+    "cores": []
+  },
+  {
+    "name": "viewer and unrelated names",
+    "files": ["semio_hub_stdio_pdf_1_7_viewers_component.core.wasm", "semio_hub_stdio_pdf_component.core٢.wasm", "semio_hub_stdio_pdf_component.core2x.wasm", "semio_hub_stdio_pdf_component.core.wasm.map"],
+    "cores": []
+  }
+]

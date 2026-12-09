@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "args": [
+        "cargo-unit-hashes-lease",
+        "--store=/safe",
+        "--language=en"
+      ],
+      "route": "lease"
+    },
+    {
+      "args": [
+        "cargo-unit-hashes-lease",
+        "--store=/safe",
+        "--language=de"
+      ],
+      "route": "lease"
+    },
+    {
+      "args": [
+        "cargo-unit-hashes-lease",
+        "--store=/safe",
+        "--reclaim=1"
+      ],
+      "route": "refuse"
+    },
+    {
+      "args": [
+        "cargo-unit-hashes-lease",
+        "--store=/safe",
+        "--dry-run"
+      ],
+      "route": "refuse"
+    },
+    {
+      "args": [
+        "cargo-unit-hashes-lease",
+        "--language=en"
+      ],
+      "route": "refuse"
+    },
+    {
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes",
+        "--lease",
+        "--store=/safe"
+      ],
+      "route": "refuse"
+    },
+    {
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes",
+        "--store=/safe"
+      ],
+      "route": "collect"
+    },
+    {
+      "args": [
+        "unknown",
+        "--store=/safe"
+      ],
+      "route": "unclaimed"
+    },
+    {
+      "args": [
+        "gc",
+        "--area=cargo-unit-hashes",
+        "--lease=1"
+      ],
+      "route": "refuse"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import {existsSync,readFileSync,readdirSync,realpathSync,statSync} from "node:fs";
+import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,statSync} from "node:fs";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {parseDepInfoV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadCrateTypesOfV1,offloadLinkArgumentV1,offloadLinkLibraryRefusalV1,offloadSystemDirectoryV1,offloadWasmLinkArgumentV1,type OffloadReasonV1} from "../📐️policy/🟦️.ts";
@@ -21,18 +21,58 @@ const within=(parent:string,path:string):boolean=>path===parent||path.startsWith
 const commonAncestor=(left:string,right:string):string=>{let at=left;while(!within(at,right)){const up=dirname(at);if(up===at)return at;at=up;}return at;};
 const INLINE_MODULES=/^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{/gmu;
 const INCLUDES=/#\s*\[\s*path\s*=\s*"([^"\n]{1,512})"\s*\]|\bcfg_attr\s*\([^\]"]*(?:"[^"\n]*"[^\]"]*)*,\s*path\s*=\s*"([^"\n]{1,512})"|include(?:_[A-Za-z0-9_]+)?!\s*\(\s*(?:r(#*)"([^"\n]{1,512})"\3|"([^"\n]{1,512})")|include(?:_[A-Za-z0-9_]+)?!\s*\(\s*concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*"([^"\n]{1,512})"/gu,BINDINGS=/\b(?:bindgen|generate|from_witx|wasmtime_integration)!\s*\(\s*\{[\s\S]{0,8192}?\b(?:path|witx)\s*:\s*(\[[^\]]{0,2048}\]|"[^"\n]{1,512}")/gu,QUOTED=/"([^"\n]{1,512})"/gu,MODULES=/^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*;/gmu;
+const TEMPLATES=/\b(?:quote|quote_spanned|parse_quote|parse_quote_spanned)!\s*[({[]/gu;
+const ATTRIBUTES="(?:#\\s*\\[[^\\]\\n]{0,1024}\\]\\s*)*",CFG_TEST="#\\s*\\[\\s*cfg\\s*\\(\\s*test\\s*\\)\\s*\\]\\s*",VISIBILITY="(?:pub(?:\\([^)]*\\))?\\s+)?";
+const TEST_DECLARATIONS=new RegExp(ATTRIBUTES+CFG_TEST+ATTRIBUTES+"(?:"+VISIBILITY+"mod\\s+[A-Za-z_][A-Za-z0-9_]*\\s*;|include(?:_[A-Za-z0-9_]+)?!\\s*\\([^;]{0,1024}\\)\\s*;)","gu");
+const TEST_BLOCKS=new RegExp(ATTRIBUTES+CFG_TEST+ATTRIBUTES+VISIBILITY+"(?:mod\\s+[A-Za-z_][A-Za-z0-9_]*|fn\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\([^)]*\\))\\s*\\{","gu");
+const CLOSERS:Readonly<Record<string,string>>={"(":")","{":"}","[":"]"};
+
+/** 🧱️ The index just behind the delimiter that closes the one at `open` (strings, raw strings, character literals and comments are skipped), `undefined` when the text ends first. */
+function closingV1(text:string,open:number):number|undefined{
+ let depth=0;
+ for(let index=open;index<text.length;index++){
+  const character=text[index]!;
+  if(character==="/"&&text[index+1]==="/"){const end=text.indexOf("\n",index);if(end<0)return undefined;index=end;continue;}
+  if(character==="/"&&text[index+1]==="*"){const end=text.indexOf("*/",index+2);if(end<0)return undefined;index=end+1;continue;}
+  if(character==="r"&&/^r#*"/u.test(text.slice(index,index+12))&&!/[A-Za-z0-9_]/u.test(text[index-1]??"")){const hashes=/^r(#*)"/u.exec(text.slice(index,index+12))![1]!,end=text.indexOf('"'+hashes,index+hashes.length+2);if(end<0)return undefined;index=end+hashes.length;continue;}
+  if(character==='"'){for(index++;index<text.length&&text[index]!=='"';index++)if(text[index]==="\\")index++;if(index>=text.length)return undefined;continue;}
+  if(character==="'"){const literal=/^'(?:\\.[^']{0,8}|[^\\'])'/u.exec(text.slice(index,index+12));if(literal)index+=literal[0].length-1;continue;}
+  if(character==="("||character==="{"||character==="[")depth++;
+  else if(character===")"||character==="}"||character==="]"){depth--;if(depth===0)return index+1;}
+ }
+ return undefined;
+}
+
+export function withoutV1(text:string,pattern:RegExp):string{
+ let result="",last=0;
+ for(const match of text.matchAll(pattern)){
+  const at=match.index!;if(at<last)continue;
+  const open=at+match[0].length-1,end=CLOSERS[text[open]!]===undefined?undefined:closingV1(text,open);
+  if(end===undefined)continue;
+  result+=text.slice(last,at);last=end;
+ }
+ return result+text.slice(last);
+}
+
+/** 🧩️ The text without the bodies of token templates (`quote!`, `quote_spanned!`, `parse_quote!`): what stands in them is code of the crate that EXPANDS the macro, never a value of this one, so an `env!("CARGO_MANIFEST_DIR")` there bakes nothing into this unit. A template that does not close leaves the text as it is. */
+export const withoutTemplatesV1=(text:string):string=>withoutV1(text,TEMPLATES);
+
+/** 🧪️ The text without `#[cfg(test)]` modules and functions: they are not compiled unless the unit is a test harness. A block that does not close stays. */
+export const withoutTestBlocksV1=(text:string):string=>withoutV1(text.replace(TEST_DECLARATIONS,""),TEST_BLOCKS);
+
 /** 🔗️ Every file that rustc reads for the root source, found without compiling: the files of `mod name;` declarations (`name.rs` or `name/mod.rs` below the directory the declaring file owns), the targets of `#[path = "..."]` and of the `path = "..."` of a `#[cfg_attr(..., path = "...")]` (their children live beside them) and the literal paths of `include!` and of any `include_<name>!` (`include_str!`, `include_bytes!`, `include_wgsl!`, `include_spirv!`, `include_glsl!`, including a `macro_rules!` of that shape), as a plain `"..."`, a raw `r#*"..."#*`, or `concat!(env!("CARGO_MANIFEST_DIR"), "...")` (the last relative to the manifest), the `path` of a `bindgen!` or `generate!` WIT binding macro and the `witx` of a `from_witx!` or `wasmtime_integration!` one (files or directories of files, relative to the manifest; the directory of a file whose `use` declarations name its siblings travels with it), transitively through Rust files, existing files only, bounded; `undefined` beyond the bound. Only `.rs` targets are queued. The module layout of this repository keeps the code of a crate in the module directory above its manifest and includes it from a one-line shim, so a directory walk would ship whole module trees (tests, generators, other crates) for a few source files. */
-export function reachedFilesV1(entry:string,read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}},maximumFiles:number=512,manifest?:string):readonly string[]|undefined{
+export function reachedFilesV1(entry:string,read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}},maximumFiles:number=512,manifest?:string,options:Readonly<{tests?:boolean;data?:Set<string>}>={}):readonly string[]|undefined{
  const seen=new Set<string>([entry]),queue:{file:string;children:string;outer:readonly string[]}[]=[{file:entry,children:dirname(entry),outer:[]}],found:string[]=[];
- const take=(target:string,children:string,outer:readonly string[]):void=>{if(seen.has(target)||!existsSync(target))return;seen.add(target);if(statSync(target).isDirectory()){for(const name of readdirSync(target).sort())if(seen.size<=maximumFiles)take(join(target,name),children,outer);return;}found.push(target);if(target.endsWith(".rs"))queue.push({file:target,children,outer});else if(target.endsWith(".witx"))for(const name of readdirSync(dirname(target)).sort())take(join(dirname(target),name),children,outer);};
+ const dataOnly=new Set<string>();
+ const take=(target:string,children:string,outer:readonly string[],code:boolean=true):void=>{if(seen.has(target)){if(code&&dataOnly.delete(target)&&target.endsWith(".rs"))queue.push({file:target,children,outer});return;}if(!existsSync(target))return;seen.add(target);if(statSync(target).isDirectory()){for(const name of readdirSync(target).sort())if(seen.size<=maximumFiles)take(join(target,name),children,outer,false);return;}found.push(target);if(!code)dataOnly.add(target);if(target.endsWith(".rs")){if(code||options.data===undefined)queue.push({file:target,children,outer});}else if(target.endsWith(".witx"))for(const name of readdirSync(dirname(target)).sort())take(join(dirname(target),name),children,outer,code);};
  while(queue.length>0){
   if(seen.size>maximumFiles)return undefined;
-  const {file,children,outer}=queue.shift()!,text=read(file),owned=[children,...outer];
+  const {file,children,outer}=queue.shift()!,raw=read(file),text=raw!==undefined&&options.tests===false?withoutTestBlocksV1(raw):raw,owned=[children,...outer];
   if(text===undefined)continue;
   for(const match of text.matchAll(INCLUDES)){
-   if(match[6]!==undefined){if(manifest!==undefined){const target=resolve(manifest,"."+(match[6].startsWith("/")?"":"/")+match[6]);take(target,dirname(target),owned);}continue;}
+   if(match[6]!==undefined){if(manifest!==undefined){const target=resolve(manifest,"."+(match[6].startsWith("/")?"":"/")+match[6]);take(target,dirname(target),owned,!/^include_/u.test(match[0]));}continue;}
    const literal=match[1]??match[2]??match[4]??match[5];if(literal===undefined)continue;
-   const target=resolve(dirname(file),literal);take(target,dirname(target),owned);
+   const target=resolve(dirname(file),literal);take(target,dirname(target),owned,!/^include_/u.test(match[0]));
   }
   if(manifest!==undefined)for(const match of text.matchAll(BINDINGS))for(const quoted of match[1]!.matchAll(QUOTED)){const target=resolve(manifest,"."+(quoted[1]!.startsWith("/")?"":"/")+quoted[1]!);take(target,dirname(target),owned);}
   const inline=[...text.matchAll(INLINE_MODULES)].map(match=>match[1]!);
@@ -41,6 +81,7 @@ export function reachedFilesV1(entry:string,read:(path:string)=>string|undefined
    for(const home of homes){const flat=join(home,match[1]!+".rs"),nested=join(home,match[1]!,"mod.rs");if(existsSync(flat)){take(flat,join(home,match[1]!),owned);break;}if(existsSync(nested)){take(nested,join(home,match[1]!),owned);break;}}
   }
  }
+ if(options.data)for(const path of dataOnly)options.data.add(path);
  return found;
 }
 /** 🪜️ How many directories above `shipped` a textual path of the reached sources climbs before it descends again (`#[path = "../../../module/lib.rs"]` of a shim climbs out of the module directory and back into it by name); the virtual root keeps that many real directory names so that such a path resolves on the other machine, where rustc reads the text, not the real file system. */
@@ -56,9 +97,9 @@ export function climbAboveV1(entry:string,reached:readonly string[],shipped:stri
  return climb;
 }
 const DERIVES=/(?<![A-Za-z0-9_])derive\s*\(([^()]*)\)/gu,WORKSPACE_DERIVES=/(?<![A-Za-z0-9_])(?:MutationLeaf|Mutations)(?![A-Za-z0-9_])/u;
-/** 🔖️ The workspace file that the mutation derive names itself in, the file name of its generated authority projection (`MUTATION_AUTHORITY_LOCATOR` of `🔖️mutation-source-authority`, checked against that source by a test). */
-export const MUTATION_AUTHORITY_FILE_V1="🔣️mutation-authority.json";
-/** 🔖️ The files of `files` that apply the mutation derive (`#[derive(MutationLeaf)]`, `#[derive(Mutations)]`, also inside a `cfg_attr`): the derive finds its workspace by the `package.json` and `📋️project.json` markers above each of them and reads the generated authority projection, the schema index, the leaf descriptors and the schema documents by workspace-relative locators; its output names only workspace-relative paths and the digest of the authority, so another root gives the same bytes. Empty when no file applies it. */
+/** 🔖️ The workspace file that the mutation derive names itself in, the exact workspace-relative locator of its generated authority projection (`MUTATION_AUTHORITY_LOCATOR` of `🔖️mutation-source-authority`, checked against that source by a test). */
+export const MUTATION_AUTHORITY_LOCATOR_V1="🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔣️mutation-authority.json";
+/** 🔖️ The files of `files` that apply the mutation derive (`#[derive(MutationLeaf)]`, `#[derive(Mutations)]`, also inside a `cfg_attr`): the derive finds its workspace by the `📋️build-owners.json` and `📋️project.json` markers above each of them and reads the generated authority projection, the schema index, the leaf descriptors and the schema documents by workspace-relative locators; its output names only workspace-relative paths and the digest of the authority, so another root gives the same bytes. Empty when no file applies it. */
 export function workspaceDeriveFilesV1(files:Iterable<string>,read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}}):readonly string[]{
  const found:string[]=[];
  for(const file of files){
@@ -68,33 +109,18 @@ export function workspaceDeriveFilesV1(files:Iterable<string>,read:(path:string)
  }
  return found;
 }
-/** 🧭️ The workspace root the derive finds for `file`: the nearest ancestor whose `package.json` declares `workspaces` and that holds a `📋️project.json`, following the exact-ancestor delegation `semio.mutationSourceAuthority.workspaceRoot` (`..` segments) of a nested one; `undefined` when there is none. Its location is the one the unit must find again in the sandbox, because the derive names every path relative to it. */
-export function deriveWorkspaceRootV1(file:string,read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}}):string|undefined{
- const anchor=(at:string):string|null|undefined=>{
-  const text=read(join(at,"package.json"));
-  if(text===undefined)return null;
-  let json:{workspaces?:unknown;semio?:{mutationSourceAuthority?:{workspaceRoot?:unknown}}}|null;
-  try{json=JSON.parse(text);}catch{return undefined;}
-  if(typeof json!=="object"||json===null||typeof json.workspaces!=="object"||json.workspaces===null)return null;
-  const delegation=json.semio?.mutationSourceAuthority?.workspaceRoot;
-  if(delegation!==undefined){
-   if(typeof delegation!=="string"||delegation==="")return undefined;
-   let target=at;for(const part of delegation.split("/")){if(part!=="..")return undefined;target=dirname(target);}
-   const found=anchor(target);return found===null?undefined:found;
-  }
-  return read(join(at,"📋️project.json"))!==undefined?at:undefined;
- };
- for(let at=dirname(file);;at=dirname(at)){
-  const found=anchor(at);
-  if(found!==null)return found;
+/** 🧭️ The nearest ancestor holding both regular repository root markers, as the mutation derive requires. */
+export function deriveWorkspaceRootV1(file:string,read:(path:string)=>string|undefined=path=>{try{if(!lstatSync(path).isFile())throw Error("marker is not a regular file");return "";}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}}):string|undefined{
+ try{for(let at=dirname(file);;at=dirname(at)){
+  if(read(join(at,"📋️build-owners.json"))!==undefined)return read(join(at,"📋️project.json"))!==undefined?at:undefined;
   if(dirname(at)===at)return undefined;
- }
+ }}catch{return undefined;}
 }
-/** 🧭️ The workspace markers the derive looks for on the way from `file` up to `root` (both included): the `package.json` and `📋️project.json` that exist there, whose content is deliberately not a compile input (an edit of either never invalidates a derive user). */
+/** 🧭️ The workspace markers the derive looks for on the way from `file` up to `root` (both included), whose content is not a compile input. */
 export function deriveMarkersV1(file:string,root:string):readonly string[]{
  const found:string[]=[];
  for(let at=dirname(file);within(root,at);at=dirname(at)){
-  for(const name of["package.json","📋️project.json"]){const marker=join(at,name);if(existsSync(marker))found.push(marker);}
+  for(const name of["📋️build-owners.json","📋️project.json"]){const marker=join(at,name);if(existsSync(marker))found.push(marker);}
   if(at===root||dirname(at)===at)break;
  }
  return found;
@@ -257,21 +283,20 @@ export function planOffloadV1(input:Readonly<{args:readonly string[];environment
  const manifest=environment.CARGO_MANIFEST_DIR,remaps=remapsOfV1(args),nameOf=(path:string):string=>remappedNameV1(remaps,path);
  if(manifest===undefined||!isAbsolute(manifest))return decline("unmapped-path","CARGO_MANIFEST_DIR");
  const sourceReal=resolve(cwd,pass.source),reached=[sourceReal,...includedSourcesV1(sourceReal,undefined,REACHED_FILES,manifest)];
- const infoPath=join(resolve(cwd,pass.outDir),pass.crate+pass.extra+".d"),textual=workspaceDeriveFilesV1(reached);
- const applied=textual.length>0&&exactReadsV1(infoPath,cwd,input.recorded??[]).some(path=>basename(path)===MUTATION_AUTHORITY_FILE_V1),deriving=applied||textual.length>0&&!existsSync(infoPath)?textual:[];
+ const infoPath=join(resolve(cwd,pass.outDir),pass.crate+pass.extra+".d"),deriving=workspaceDeriveFilesV1(reached),reads=exactReadsV1(infoPath,cwd,input.recorded??[]);
  const roots=deriving.map(file=>deriveWorkspaceRootV1(file));
  const where=deriving.length===0?"":relative(cwd,deriving[0]!).split(sep).join("/");
- if(roots.some(root=>root===undefined))return decline("not-portable","the mutation derive in "+where+" finds no workspace (a package.json declaring workspaces and a 📋️project.json side by side) above its source");
+ if(roots.some(root=>root===undefined))return decline("not-portable","the mutation derive in "+where+" finds no workspace (📋️build-owners.json and 📋️project.json side by side) above its source");
  const shipped=[...reached,...roots as string[]].reduce((root,path)=>within(root,path)?root:commonAncestor(root,path),manifest),anchored=within(cwd,shipped);
  if(!anchored&&shipped!==manifest&&(depthOf(shipped)<MINIMUM_SHIPPED_DEPTH||reachedFilesV1(sourceReal,undefined,REACHED_FILES,manifest)===undefined))return decline("unmapped-path","source outside CARGO_MANIFEST_DIR: working directory "+cwd+", manifest "+manifest+", sources up to "+shipped);
- if(deriving.length>0&&!applied)return decline("not-portable","the mutation derive in "+where+" reads workspace files that no compile of this unit has recorded yet (no dependency file, no input manifest): it compiles here first, then it offloads");
+ if(deriving.length>0&&!roots.every(root=>root!==undefined&&reads.includes(join(root,MUTATION_AUTHORITY_LOCATOR_V1))))return decline("not-portable","the mutation derive in "+where+" reads workspace files that no compile of this unit has recorded yet (no dependency file, no input manifest): it compiles here first, then it offloads");
  const climb=anchored?0:climbAboveV1(sourceReal,reached.slice(1),shipped,manifest),above=climb>0?shipped.split(/[\\/]/u).filter(part=>part!=="").slice(-climb):[],root=[virtual.package,...above].join("/");
  const packageVirtual=anchored?relative(cwd,manifest).split(sep).join("/"):shipped===manifest?root:root+"/"+relative(shipped,manifest).split(sep).join("/"),shippedVirtual=anchored?relative(cwd,shipped).split(sep).join("/"):root,files=new Map<string,string>(),mappings:OffloadMappingV1[]=[];
  const ignored=["target",".git","node_modules",".cache",virtual.base];
  const reachedAll=reachedFilesV1(sourceReal,undefined,REACHED_FILES,manifest),closure=new Map<string,string>();
  if(reachedAll!==undefined&&[sourceReal,...reachedAll].every(path=>within(shipped,path))){
   for(const path of [sourceReal,...reachedAll,join(manifest,"Cargo.toml")])if(existsSync(path))closure.set(relative(shipped,path).split(sep).join("/"),path);
-  for(const real of exactReadsV1(join(resolve(cwd,pass.outDir),pass.crate+pass.extra+".d"),cwd,input.recorded??[]))if(within(shipped,real))closure.set(relative(shipped,real).split(sep).join("/"),real);
+  for(const real of reads)if(within(shipped,real))closure.set(relative(shipped,real).split(sep).join("/"),real);
   if(shipped===manifest&&existsSync(join(manifest,"src"))){const embedded=walkFilesV1(join(manifest,"src"),ignored);if(embedded!==undefined)for(const real of embedded.values())if(!real.endsWith(".rs"))closure.set(relative(shipped,real).split(sep).join("/"),real);}
  }
  const walked=closure.size>0?closure:walkFilesV1(shipped,ignored);

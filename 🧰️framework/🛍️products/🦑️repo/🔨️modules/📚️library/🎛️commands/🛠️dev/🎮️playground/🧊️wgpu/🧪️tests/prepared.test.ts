@@ -22,6 +22,6 @@ test("prepared WGPU exposes separate input, renderer and received-server phases"
 test("renderer and server reject copied cut data before launching work", async () => {
   const cut = { version: 1 as const, sourceRoot: resolve("fixture-cut"), sourceDigest: "a".repeat(64) };
   const invocation = {} as never, control = { signal: new AbortController().signal } as never;
-  await expect(playground.ensurePreparedWgpuRendererV1(process.cwd(), invocation, "prototype", cut, control)).rejects.toThrow("Actual held playground source cut required");
-  await expect(playground.serveReceivedWgpuPlaygroundV1(process.cwd(), invocation, "generation3d", "prototype", cut, control)).rejects.toThrow("Actual received playground source cut required");
+  await expect(playground.ensurePreparedWgpuRendererV1(process.cwd(), invocation, "prototype", cut, control)).rejects.toThrow("actual-held-playground-source-cut-required");
+  await expect(playground.serveReceivedWgpuPlaygroundV1(process.cwd(), invocation, "generation3d", "prototype", cut, control)).rejects.toThrow("actual-received-playground-source-cut-required");
 });

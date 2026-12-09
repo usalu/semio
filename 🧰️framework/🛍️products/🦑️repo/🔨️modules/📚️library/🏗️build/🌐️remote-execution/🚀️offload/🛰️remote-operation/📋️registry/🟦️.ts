@@ -1,9 +1,10 @@
 import {mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {REMOTE_OPERATION_POLICY_V1 as policy,remoteOperationProblemV1,type RemoteProgressV1,type RemoteRunningV1} from "../📐️policy/🟦️.ts";
+import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 
 /** 📋️ The folder of the requester-side records of running remote operations (`<machine state>/f/remote-operations/requests`). */
-export const remoteRunningDirectoryV1=(root:string):string=>resolve(root,".cache",...policy.registry.directory.split("/"),"requests");
+export const remoteRunningDirectoryV1=(root:string):string=>machinePathV1(root,".cache",...policy.registry.directory.split("/"),"requests");
 
 /** 🏁️ Records one running remote operation for `repo fleet status` and updates its progress; `end` removes it. Atomic writes; a failing disk never fails the operation. */
 export function openRemoteRunningV1(input:Readonly<{directory:string;nonce:string;operation:string;worker:string;pid?:number;now?:()=>number}>):Readonly<{progress(value:RemoteProgressV1):void;worker(name:string):void;end():void}>{

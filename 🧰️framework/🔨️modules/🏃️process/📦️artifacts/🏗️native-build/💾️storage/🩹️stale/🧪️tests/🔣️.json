@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "id": "pre-sibling-namespaces",
+      "recognised": true,
+      "targets": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],
+      "lines": [
+        {"type": "reserved", "allocation": {"id": "11111111111111111111111111111111", "owner": "repository:nx-store", "kind": "artifact-publication", "bytes": 1024, "phase": "reserved"}},
+        {"type": "committed", "id": "11111111111111111111111111111111"},
+        {"type": "reserved", "allocation": {"id": "22222222222222222222222222222222", "owner": "repository:nx-namespace", "kind": "compiler-state", "bytes": 2048, "phase": "reserved", "child": {"directory": "@ROOT@/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/native", "filesystemBytes": 1024}}},
+        {"type": "namespace-created", "id": "22222222222222222222222222222222", "namespace": {"directory": "@ROOT@/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes": 65536}},
+        {"type": "committed", "id": "22222222222222222222222222222222"},
+        {"type": "reserved", "allocation": {"id": "33333333333333333333333333333333", "owner": "repository:nx-namespace", "kind": "compiler-state", "bytes": 2048, "phase": "reserved", "child": {"directory": "@ROOT@/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/native", "filesystemBytes": 1024}}}
+      ]
+    },
+    {
+      "id": "outside-and-root-are-never-targets",
+      "recognised": true,
+      "targets": [],
+      "lines": [
+        {"type": "reserved", "allocation": {"id": "11111111111111111111111111111111", "owner": "o", "kind": "compiler-state", "bytes": 1, "phase": "reserved", "child": {"directory": "/elsewhere/native", "filesystemBytes": 1}}},
+        {"type": "namespace-created", "id": "11111111111111111111111111111111", "namespace": {"directory": "@ROOT@", "bytes": 1}}
+      ]
+    },
+    {
+      "id": "not-json-is-corruption",
+      "recognised": false,
+      "targets": [],
+      "raw": "{\"type\":\"reserved\"\nnot json\n"
+    },
+    {
+      "id": "line-without-type-is-corruption",
+      "recognised": false,
+      "targets": [],
+      "lines": [{"id": "x"}]
+    }
+  ]
+}

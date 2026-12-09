@@ -56,6 +56,16 @@ pub const SESSION_STEP_CEILING_MS: u64 = 8;
 
 pub const SESSION_UNITS_PER_STEP: usize = 65_536;
 
+/// 💤️ Consecutive units that spent no fuel and no retained grant after which the job bridge hands the step back: such a unit waits for the next turn's grant or handshake, so driving it on only burns the step's wall ceiling (the Graph stage did so for 8 ms per host crossing, about one useful unit each).
+pub const SESSION_IDLE_UNITS_PER_STEP: usize = 4;
+
+/// 📡️ The least wall time between two progress frames one job reports to the host (the host throttles its own refresh at 120 ms and a frame ends the host crossing that carries it), and the byte length of one frame: a version byte, the stage ordinal, then the completed and total counts of the stage as little-endian `u64`.
+pub const SESSION_PROGRESS_INTERVAL_US: u64 = 250_000;
+
+pub const SESSION_PROGRESS_FRAME_BYTES: usize = 18;
+
+pub const SESSION_PROGRESS_FRAME_VERSION: u8 = 1;
+
 pub const INPUT_BYTES: usize = 63;
 
 pub const FEM2D_JOB_TAG: u64 = 0xf2d0_0000_0000_0000;

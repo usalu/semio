@@ -17,6 +17,13 @@ def refresh(stages,done,done_ms,now,maximum,marker,repo,ready_ms,failure):
 if sys.argv[1]=="digests":
     a=json.loads(sys.argv[2])
     print(json.dumps(digests(a["platform"],a["stages"],a["hashes"])))
+elif sys.argv[1]=="patch":
+    a=json.loads(sys.argv[2])
+    def patch(row):
+        if row["state"]!="backoff" or row["stage"] is None:return {"ready":row.get("ready"),"refreshing":row["state"] not in("ready","server") and row["stage"] is not None and row["state"]!="backoff" or None,"code":None}
+        if row["attempts"]>=a["limit"]:return {"ready":False,"refreshing":False,"code":"refresh-exhausted"}
+        return {"ready":True,"refreshing":True,"code":"refreshing"}
+    print(json.dumps([patch(r) for r in a["rows"]]))
 else:
     a=json.loads(sys.argv[2])
     print(json.dumps([refresh([tuple(s) for s in r["stages"]],r["done"],r["doneMs"],r["now"],r["maximum"],r["marker"],r["repo"],r["readyMs"],r["failure"]) for r in a]))

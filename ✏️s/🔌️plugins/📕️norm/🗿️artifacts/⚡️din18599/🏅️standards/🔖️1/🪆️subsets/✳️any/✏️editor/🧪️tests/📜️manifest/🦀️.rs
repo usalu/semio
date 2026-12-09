@@ -10,11 +10,10 @@ pub(crate) mod unit_tests {
 
 use crate::unit_tests::context;
 use semio_plugin::PluginApp;
-use semio_s_artifact_norm_din18599_editor::modes::edit::windows::checks;
-use semio_s_artifact_norm_din18599_editor::modes::edit::windows::diagrams;
-use semio_s_artifact_norm_din18599_editor::modes::edit::windows::outliner;
-use semio_s_artifact_norm_din18599_editor::modes::edit::windows::properties;
-use semio_s_artifact_norm_din18599_editor::modes::edit::windows::viewport;
+use semio_s_artifact_norm_din18599_editor::windows::diagrams;
+use semio_s_artifact_norm_din18599_editor::windows::standard::standard;
+use semio_s_plugin_norm_app_surface::StandardWindow;
+use semio_s_artifact_norm_din18599_editor::windows::viewport;
 use semio_s_artifact_norm_din18599_editor::panels::catalogue as catalogue_panel;
 use semio_s_artifact_norm_din18599_editor::panels::document as document_panel;
 use semio_s_artifact_norm_din18599_editor::panels::inspection as inspection_panel;
@@ -23,8 +22,8 @@ use semio_s_artifact_norm_din18599_editor::panels::inspection as inspection_pane
 #[semio_framework_async_macros::async_test]
 async fn the_manifest_stitches_every_taxonomy_node() {
     let definition = create_din18599_app();
-    assert_eq!(definition.modes.len(), 1);
-    assert_eq!(definition.window_kinds.len(), 5);
+    assert_eq!(definition.modes.len(), 3);
+    assert_eq!(definition.window_kinds.len(), 9);
     for body_key in [document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION] {
         assert!(definition.panel_tabs.iter().any(|tab| tab.body_key.as_deref() == Some(body_key)), "panel tab {body_key} is stitched into the manifest");
     }
@@ -51,7 +50,10 @@ async fn an_unknown_body_key_falls_back_to_a_text_node() {
 #[semio_framework_async_macros::async_test]
 async fn every_declared_body_key_renders() {
     let mut app = context::app_with_registry().await;
-    for body_key in [outliner::BODY_OUTLINER, properties::BODY_PROPERTIES, viewport::BODY_VIEWPORT, diagrams::BODY_DIAGRAMS, checks::BODY_CHECKS, document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION] {
+    for body_key in semio_s_artifact_norm_din18599_editor::handcrafted::SIGNATURE.iter().map(|(role, ..)| semio_s_plugin_norm_app_surface::blocks::body_key(semio_s_artifact_norm_din18599_editor::handcrafted::VARIANT, false, role)) {
+        assert!(!context::render(&mut app, &body_key).await.contains("Unknown body"), "{body_key} must render its own node");
+    }
+    for body_key in [standard().body_key(StandardWindow::Outliner, false), standard().body_key(StandardWindow::Properties, false), viewport::BODY_VIEWPORT, diagrams::BODY_DIAGRAMS, standard().body_key(StandardWindow::Checks, false), document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION] {
         assert!(!context::render(&mut app, body_key).await.contains("Unknown body"), "{body_key} must render its own node");
     }
     context::close(&mut app);

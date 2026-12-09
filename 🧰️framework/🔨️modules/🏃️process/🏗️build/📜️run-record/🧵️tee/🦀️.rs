@@ -107,3 +107,38 @@ fn ready(pipe: &impl Pipe) -> io::Result<bool> {
     std::thread::sleep(POLL);
     Ok(false)
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// 🧪️ Shared vector `pump-vector.json`: a child writing far above the pipe buffer to both streams ends with exit 0 and every byte on its own stream.
+    /// @see ../🧪️tests/pump-vector.json
+    #[test]
+    fn the_pump_drains_both_streams_completely_far_above_the_pipe_buffer() {
+        let vector: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/pump-vector.json")).unwrap();
+        for case in vector["cases"].as_array().unwrap() {
+            let (bytes, out, err) = (case["bytes"].as_u64().unwrap(), case["stdout"].as_str().unwrap(), case["stderr"].as_str().unwrap());
+            let (stdout, write_stdout) = io::pipe().unwrap();
+            let (stderr, write_stderr) = io::pipe().unwrap();
+            let mut command = Command::new("sh");
+            command.args(["-c", &format!("head -c {bytes} /dev/zero | tr '\\0' {out} & head -c {bytes} /dev/zero | tr '\\0' {err} >&2 & wait")]).stdout(write_stdout).stderr(write_stderr);
+            let exited = AtomicBool::new(false);
+            let (seen_out, seen_err) = (Mutex::new(Vec::new()), Mutex::new(Vec::new()));
+            let (mut total_out, mut total_err) = (Vec::new(), Vec::new());
+            let status = std::thread::scope(|scope| {
+                scope.spawn(|| relay(stdout, &mut total_out, &exited, |chunk| seen_out.lock().unwrap().extend_from_slice(chunk)));
+                scope.spawn(|| relay(stderr, &mut total_err, &exited, |chunk| seen_err.lock().unwrap().extend_from_slice(chunk)));
+                let status = command.spawn().and_then(|mut child| { drop(command); child.wait() }).unwrap();
+                exited.store(true, Ordering::Release);
+                status
+            });
+            assert_eq!(status.code(), Some(case["exit"].as_i64().unwrap() as i32), "{}", case["name"]);
+            assert_eq!(total_out.len() as u64, bytes, "{}", case["name"]);
+            assert_eq!(total_err.len() as u64, bytes, "{}", case["name"]);
+            assert!(total_out.iter().all(|byte| *byte == out.as_bytes()[0]) && total_err.iter().all(|byte| *byte == err.as_bytes()[0]));
+            assert_eq!((seen_out.lock().unwrap().len(), seen_err.lock().unwrap().len()), (total_out.len(), total_err.len()));
+        }
+    }
+}

@@ -1,0 +1,9 @@
+[
+ {"projects":1143,"base":512,"perProject":4,"floor":1536,"fallback":4096},
+ {"projects":40,"base":512,"perProject":4,"floor":1536,"fallback":4096},
+ {"projects":1,"base":512,"perProject":4,"floor":1536,"fallback":4096},
+ {"projects":0,"base":512,"perProject":4,"floor":1536,"fallback":4096},
+ {"projects":null,"base":512,"perProject":4,"floor":1536,"fallback":4096},
+ {"projects":300,"base":512,"perProject":0,"floor":1536,"fallback":4096},
+ {"projects":300,"base":0,"perProject":2.5,"floor":0,"fallback":4096}
+]

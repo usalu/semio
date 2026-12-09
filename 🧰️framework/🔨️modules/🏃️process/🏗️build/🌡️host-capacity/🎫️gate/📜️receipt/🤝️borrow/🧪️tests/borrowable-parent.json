@@ -1,0 +1,19 @@
+{
+  "base": {
+    "id": "parent-1234",
+    "operation": "command",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 768,
+    "retainReservation": true
+  },
+  "cases": [
+    {"name": "retained grant without a scope", "patch": {}, "borrowable": true},
+    {"name": "policy-sized grant that carries its issued plan", "patch": {"retainReservation": null, "plan": {"version":1,"id":"parent-1234","jobs":1,"cpu":1,"memoryMegabytes":0,"fixedMegabytes":768,"floorMegabytes":256}}, "borrowable": true},
+    {"name": "policy-sized grant without an issued plan", "patch": {"retainReservation": null}, "borrowable": false},
+    {"name": "retained grant that owns a resizable rebuild scope of the TypeScript holder", "patch": {"rebuildScope": "scope-5678"}, "borrowable": false},
+    {"name": "retained grant that books a rebuild", "patch": {"rebuildScope": "scope-5678", "rebuildBookedAtMs": 150010}, "borrowable": false},
+    {"name": "fixed native scope", "patch": {"rebuildScope": "parent-1234", "rebuildScopeMode": "fixed-retained", "priority": "interactive", "plan": {"version":1,"id":"parent-1234","jobs":1,"cpu":1,"memoryMegabytes":768,"fixedMegabytes":0,"floorMegabytes":256}}, "borrowable": true},
+    {"name": "scope mode without the issuer scope", "patch": {"rebuildScopeMode": "fixed-retained"}, "borrowable": false}
+  ]
+}

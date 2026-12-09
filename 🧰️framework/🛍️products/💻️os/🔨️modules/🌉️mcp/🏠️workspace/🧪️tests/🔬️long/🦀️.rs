@@ -219,7 +219,7 @@ fn plugin_artifact_channel_mutation_verbs_are_real_round_trips_never_not_wired()
         }
     };
 
-    let pure = exchange_blocking(&mut channel, 0, vec![AppCommand::PureCommand {  capability_id: "note.editor.noop".to_string(), input: serde_json::json!({}), view_state: None }]);
+    let pure = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::PureCommand {  capability_id: "note.editor.noop".to_string(), input: serde_json::json!({}), view_state: None }]);
     println!("[W3] real PureCommand round trip: {pure:?}");
     assert!(pure.as_ref().err().map(|fault| fault.code.as_str()) != Some("channel.not-wired"), "PureCommand must be a real round trip, not the old host-side short-circuit: {pure:?}");
 
@@ -234,22 +234,22 @@ fn plugin_artifact_channel_mutation_verbs_are_real_round_trips_never_not_wired()
     println!("[W3] real TransactionPrepare round trip: {prepare:?}");
     assert!(prepare.as_ref().err().map(|fault| fault.code.as_str()) != Some("channel.not-wired"), "TransactionPrepare must be a real round trip: {prepare:?}");
 
-    let commit = exchange_blocking(&mut channel, 0, vec![AppCommand::TransactionCommit { txn_id: "w3-unknown-txn".to_string() }]);
+    let commit = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionCommit { txn_id: "w3-unknown-txn".to_string() }]);
     println!("[W3] real TransactionCommit round trip (unknown txn_id): {commit:?}");
     let commit_error = commit.expect_err("committing an unknown txn_id must be a real, typed rejection, never a fabricated success");
     assert_ne!(commit_error.code, "channel.not-wired", "must be the guest's OWN real rejection: {commit_error:?}");
 
-    let rollback = exchange_blocking(&mut channel, 0, vec![AppCommand::TransactionRollback { txn_id: "w3-unknown-txn".to_string() }]);
+    let rollback = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionRollback { txn_id: "w3-unknown-txn".to_string() }]);
     println!("[W3] real TransactionRollback round trip (unknown txn_id): {rollback:?}");
     let rollback_error = rollback.expect_err("rolling back an unknown txn_id must be a real, typed rejection");
     assert_ne!(rollback_error.code, "channel.not-wired");
 
-    let undo = exchange_blocking(&mut channel, 0, vec![AppCommand::TransactionUndo { group_id: "w3-unknown-group".to_string() }]);
+    let undo = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionUndo { group_id: "w3-unknown-group".to_string() }]);
     println!("[W3] real TransactionUndo round trip (unknown group_id): {undo:?}");
     let undo_error = undo.expect_err("undoing an unknown group_id must be a real, typed rejection");
     assert_ne!(undo_error.code, "channel.not-wired");
 
-    let redo = exchange_blocking(&mut channel, 0, vec![AppCommand::TransactionRedo { group_id: "w3-unknown-group".to_string() }]);
+    let redo = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionRedo { group_id: "w3-unknown-group".to_string() }]);
     println!("[W3] real TransactionRedo round trip (unknown group_id): {redo:?}");
     let redo_error = redo.expect_err("redoing an unknown group_id must be a real, typed rejection");
     assert_ne!(redo_error.code, "channel.not-wired");
@@ -289,7 +289,7 @@ fn a_real_app_command_is_answered_over_the_shell_message_lane_not_the_respond_la
     let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:command-response-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
     let mut channel = workspace.open_artifact_channel("note").expect("a real channel to `note`");
 
-    let read = exchange_blocking(&mut channel, 0, vec![AppCommand::ReadArtifact]);
+    let read = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::ReadArtifact]);
     println!("[WR2] real ReadArtifact round trip: {read:?}");
     let fault = read.as_ref().err();
     assert!(
@@ -449,7 +449,7 @@ fn a_prepared_action_applies_nothing_and_its_commit_applies_exactly_once() {
 
     let baseline = document_witness(&mut channel, 0);
     assert_eq!(history_stamp(&mut channel, 0), "0@", "a freshly opened `note` has no recorded command yet");
-    let prepared = exchange_blocking(&mut channel, 0, vec![AppCommand::PureCommand {  capability_id: capability_id.clone(), input: input.clone(), view_state: None }]);
+    let prepared = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::PureCommand {  capability_id: capability_id.clone(), input: input.clone(), view_state: None }]);
     println!("[WR4] prepare {capability_id}: {prepared:?}");
     let ops = match prepared.expect("the guest previews its own verb").into_iter().next() {
         Some(AppFrame::Emit { ops, .. }) => ops,
@@ -474,17 +474,17 @@ fn a_prepared_action_applies_nothing_and_its_commit_applies_exactly_once() {
     let staged = document_witness(&mut channel, 0);
     assert_eq!(baseline, staged, "STAGING APPLIED: TransactionPrepare must stash, never apply ({baseline} → {staged})");
 
-    let committed = exchange_blocking(&mut channel, 0, vec![AppCommand::TransactionCommit { txn_id: txn.clone() }]).expect("the guest commits the staged ops");
+    let committed = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionCommit { txn_id: txn.clone() }]).expect("the guest commits the staged ops");
     println!("[WR4] commit: {committed:?}");
     let after_commit = document_witness(&mut channel, 0);
     assert_ne!(baseline, after_commit, "COMMIT APPLIED NOTHING: the one phase that is supposed to mutate left the document at {baseline}");
     assert_eq!(history_stamp(&mut channel, 0), format!("1@transaction:{txn}"), "APPLIED MORE THAN ONCE: exactly one transaction was committed, so exactly one command row may exist");
 
-    let undone = exchange_blocking(&mut channel, 0, vec![AppCommand::TransactionUndo { group_id: txn.clone() }]).expect("the guest undoes its own transaction group");
+    let undone = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionUndo { group_id: txn.clone() }]).expect("the guest undoes its own transaction group");
     println!("[WR4] undo: {undone:?}");
     let after_undo = document_witness(&mut channel, 0);
     println!("[WR4] after undo: {after_undo} (commit was {after_commit}, baseline {baseline})");
-    let twice = exchange_blocking(&mut channel, 0, vec![AppCommand::TransactionUndo { group_id: txn.clone() }]);
+    let twice = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionUndo { group_id: txn.clone() }]);
     println!("[WR4] second undo of the same group: {twice:?}");
     let refusal = twice.expect_err("a group with one application left has nothing for a second undo to walk back");
     assert!(
@@ -495,7 +495,7 @@ fn a_prepared_action_applies_nothing_and_its_commit_applies_exactly_once() {
     );
 
     let settled = document_witness(&mut channel, 0);
-    let abandoned = exchange_blocking(&mut channel, 0, vec![AppCommand::PureCommand {  capability_id: capability_id.clone(), input, view_state: None }]).expect("a second preview answers");
+    let abandoned = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::PureCommand {  capability_id: capability_id.clone(), input, view_state: None }]).expect("a second preview answers");
     println!("[WR4] abandoned prepare: {abandoned:?}");
     let after_abandon = document_witness(&mut channel, 0);
     assert_eq!(settled, after_abandon, "A PREPARED HANDLE THAT IS NEVER INVOKED LEFT AN EFFECT: the document moved from {settled} to {after_abandon}");
@@ -549,17 +549,17 @@ fn a_long_history_document_loads_through_polls_and_a_cancel_restores_the_previou
     let started = std::time::Instant::now();
     for index in 0..LONG_HISTORY_TRANSACTIONS {
         let input = serde_json::json!({ "kind": "text", "x": 40 + index, "y": 40 + index });
-        let ops = match exchange_blocking(&mut channel, 0, vec![AppCommand::PureCommand {  capability_id: capability_id.clone(), input, view_state: None }]).expect("the guest previews addBlock").into_iter().next() {
+        let ops = match exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::PureCommand {  capability_id: capability_id.clone(), input, view_state: None }]).expect("the guest previews addBlock").into_iter().next() {
             Some(AppFrame::Emit { ops, .. }) => ops,
             other => panic!("PureCommand must answer Emit, received {other:?}"),
         };
         let txn = format!("stepped-load-{index}");
         let origin = MutationOrigin::Agent { principal: "agent:stepped-load-law".to_string(), invocation_id: txn.clone() };
-        exchange_blocking(&mut channel, 0, vec![AppCommand::TransactionPrepare { txn_id: txn.clone(), ops: PreparedOps { document: ops.document, config: Vec::new(), draft: Vec::new(), children: ops.children }, origin }]).expect("the guest stages");
-        exchange_blocking(&mut channel, 0, vec![AppCommand::TransactionCommit { txn_id: txn }]).expect("the guest commits");
+        exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionPrepare { txn_id: txn.clone(), ops: PreparedOps { document: ops.document, config: Vec::new(), draft: Vec::new(), children: ops.children }, origin }]).expect("the guest stages");
+        exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionCommit { txn_id: txn }]).expect("the guest commits");
     }
     println!("[S3-LOAD] {LONG_HISTORY_TRANSACTIONS} transactions committed in {:?}", started.elapsed());
-    let (pack, spr) = match exchange_blocking(&mut channel, 0, vec![AppCommand::ReadArtifact]).expect("the long document reads back").into_iter().next() {
+    let (pack, spr) = match exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::ReadArtifact]).expect("the long document reads back").into_iter().next() {
         Some(AppFrame::Artifact { pack, spr }) => (pack, spr),
         other => panic!("ReadArtifact must answer Artifact, received {other:?}"),
     };
@@ -607,3 +607,85 @@ fn a_long_history_document_loads_through_polls_and_a_cancel_restores_the_previou
 }
 
 //#endregion 🔖️SteppedDocumentLoad
+
+//#region 🔖️HeadlessGeometryExport
+
+/// 📖️ The vertices and fan-triangulated faces of Wavefront OBJ text, read with no code shared with the exporter.
+fn obj_mesh(text: &str) -> (Vec<[f64; 3]>, Vec<[usize; 3]>) {
+    let (mut vertices, mut triangles) = (Vec::new(), Vec::new());
+    for line in text.lines() {
+        let mut words = line.split_whitespace();
+        match words.next() {
+            Some("v") => {
+                let point: Vec<f64> = words.take(3).map(|word| word.parse().expect("obj vertex coordinate")).collect();
+                vertices.push([point[0], point[1], point[2]]);
+            }
+            Some("f") => {
+                let corners: Vec<usize> = words.map(|word| word.split('/').next().and_then(|head| head.parse::<usize>().ok()).expect("positive obj face index") - 1).collect();
+                for pair in corners.windows(2).skip(1) { triangles.push([corners[0], pair[0], pair[1]]); }
+            }
+            _ => {}
+        }
+    }
+    (vertices, triangles)
+}
+
+/// 🧭️ The capability id of `command_id` as the plugin's own manifest declares it.
+fn declared_command(channel: &PluginArtifactChannel, command_id: &str) -> Option<String> {
+    let plugin = channel.plugin_id.as_str();
+    channel.descriptor.manifest.apps.iter().find_map(|app| {
+        app.commands.iter().find(|command| command.id == command_id).map(|command| format!("{plugin}.{}.cmd.{}", app.id, command.id))
+            .or_else(|| app.modes.iter().find_map(|mode| mode.commands.iter().find(|command| command.id == command_id).map(|command| format!("{plugin}.{}.mode.{}.{}", app.id, mode.id, command.id))))
+    })
+}
+
+/// ⚖️ LAW (GATEWAY REPLAY): `rectangle-extrude-volume` selected through the real `setActiveExample` command and exported through `geometry:obj` by the real procedural guest, headless, is the analytic box the example fixture states. The OBJ is re-parsed here by an independent reader and its volume (divergence theorem) and bounds are held to the committed fixture `📚️examples/📦️rectangle-extrude-volume/🧪️tests/🧫️fixtures/🧩️example/🔣️.json`, the same numbers the `generation3d-example-geometry` lane holds `parry3d` to.
+///
+/// Skipped with a clear message while the launcher has no retained procedural component model, never a fabricated pass.
+#[test]
+fn a_headless_geometry_obj_export_replays_the_example_fixture_through_the_gateway() {
+    let Ok(repo_root) = find_repo_root() else { eprintln!("skipped: repo root not found"); return; };
+    let Ok(registry) = load_plugin_registry(&repo_root) else { eprintln!("skipped: plugin registry not generated"); return; };
+    let Ok(entry) = find_plugin_entry(&registry, "procedural") else { eprintln!("skipped: `procedural` not in the plugin registry"); return; };
+    if resolve_plugin_wasm_path(&repo_root, entry).is_err() {
+        eprintln!("skipped: the launcher has no retained procedural component model");
+        return;
+    }
+    let fixture_path = repo_root.join("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦️rectangle-extrude-volume/🧪️tests/🧫️fixtures/🧩️example/🔣️.json");
+    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&fixture_path).expect("the example fixture is committed")).expect("fixture parses");
+    let expect = &fixture["expect"];
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:geometry-replay-test".to_string(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
+    let mut channel = workspace.open_artifact_channel("procedural").expect("a real channel to `procedural`");
+    let capability_id = declared_command(&channel, "setActiveExample").expect("the manifest declares setActiveExample");
+
+    let prepared = exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::PureCommand { capability_id, input: serde_json::json!({ "exampleId": fixture["example"] }), view_state: None }]).expect("the guest previews setActiveExample");
+    let ops = match prepared.into_iter().next() {
+        Some(AppFrame::Emit { ops, .. }) => ops,
+        other => panic!("PureCommand must answer a real Emit frame, received {other:?}"),
+    };
+    let txn = "geometry-replay".to_string();
+    exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionPrepare { txn_id: txn.clone(), ops: PreparedOps { document: ops.document.clone(), config: ops.config.clone(), draft: Vec::new(), children: ops.children.clone() }, origin: MutationOrigin::Agent { principal: "agent:geometry-replay-test".to_string(), invocation_id: "geometry-replay-1".to_string() } }]).expect("the guest stages the example");
+    exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::TransactionCommit { txn_id: txn }]).expect("the guest commits the example");
+    let (pack, spr) = match exchange_blocking(&mut channel, PluginArtifactChannel::FIRST_GUEST_INSTANCE, vec![AppCommand::ReadArtifact]).expect("reads the committed document").into_iter().next() {
+        Some(AppFrame::Artifact { pack, spr }) => (pack, spr),
+        other => panic!("ReadArtifact must answer an Artifact frame, received {other:?}"),
+    };
+
+    let exported = channel.export_media_scoped(PluginArtifactChannel::FIRST_GUEST_INSTANCE, "geometry:obj".to_string(), pack, spr, &ActivationScope::detached()).expect("geometry:obj exports headless");
+    let AppFrame::Exported { data, .. } = exported else { panic!("export answers an Exported frame, received {exported:?}") };
+    let text = String::from_utf8(data).expect("an OBJ is text");
+    let (vertices, triangles) = obj_mesh(&text);
+    assert!(triangles.len() >= expect["minTriangles"].as_u64().unwrap() as usize, "{} exported triangles", triangles.len());
+    let volume: f64 = triangles.iter().map(|[a, b, c]| { let (a, b, c) = (vertices[*a], vertices[*b], vertices[*c]); (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0 }).sum();
+    assert!((volume.abs() - expect["volume"].as_f64().unwrap()).abs() <= expect["volumeTolerance"].as_f64().unwrap(), "exported volume {volume} vs fixture {}", expect["volume"]);
+    for axis in 0..3 {
+        let low = vertices.iter().map(|vertex| vertex[axis]).fold(f64::INFINITY, f64::min);
+        let high = vertices.iter().map(|vertex| vertex[axis]).fold(f64::NEG_INFINITY, f64::max);
+        let tolerance = expect["boundingBoxTolerance"].as_f64().unwrap();
+        assert!((low - expect["boundingBoxMin"][axis].as_f64().unwrap()).abs() <= tolerance, "bbox min axis {axis} is {low}");
+        assert!((high - expect["boundingBoxMax"][axis].as_f64().unwrap()).abs() <= tolerance, "bbox max axis {axis} is {high}");
+    }
+}
+
+//#endregion 🔖️HeadlessGeometryExport

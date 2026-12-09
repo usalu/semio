@@ -1,0 +1,87 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
+@@ -13,6 +13,7 @@
+ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import wireSchema from "./🧬️schema/📨️child.json" with {type:"json"};
++import acquisitionSchema from "./🤝️acquisition/🧬️schema/🔣️.json" with {type:"json"};
+ import overlaySchema from "./🪟️overlay/🧬️schema/🔣️.json" with {type:"json"};
+ import preparationOverlaySchema from "./🧬️schema/🪟️preparation.json" with {type:"json"};
+ import {playgroundSourceEntriesV1} from "./🔤️entries/🟦️.ts";
+@@ -26,6 +27,7 @@
+ export type PlaygroundSourceCutV1=Readonly<{version:1;sourceRoot:string;sourceDigest:string}>;
+ const cuts=new WeakMap<object,Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;workspace:string;argv:readonly string[];retained:boolean}>>();
+ const receivedCuts=new WeakMap<object,Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl}>>();
++const receivedNonces=new WeakMap<object,string>();
+ const receivedRoots=new WeakMap<object,string>();
+ const receivedDemands=new WeakMap<object,Readonly<{name:string;endpoint:string;secret:string}>>();
+ const overlays=new WeakMap<object,Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;cut:PlaygroundSourceCutV1;dev:bigint;ino:bigint}>>();
+@@ -262,6 +264,7 @@
+  const proof=await requireCheckoutSnapshotRootV1(frame.cut.sourceRoot,original.workspaceRoot);
+  if(proof.digest!==frame.cut.sourceDigest)throw refuseDevV1("failed","cut.playground-child-source-proof-changed");
+  const cut=Object.freeze({...frame.cut});
++ receivedNonces.set(cut,nonce);
+  if(frame.overlayRoot!==undefined){
+   const root=await realpath(frame.overlayRoot),cwd=await realpath(process.cwd()),entry=await realpath(process.argv[1]??""),expected=await realpath(join(root,"📜️script.ts"));
+   if(root!==resolve(frame.overlayRoot)||cwd!==root||entry!==expected)throw refuseDevV1("invalid","cut.exact-playground-overlay-child-execution-required");
+@@ -288,6 +291,20 @@
+  if(receivedCuts.get(value as object)?.control!==control)throw refuseDevV1("invalid","cut.exact-received-playground-source-control-required");
+ }
+ 
++/** 🤝️ Holds an independently acquired snapshot while reporting snapshot custody, without transferring the parent or demand authority. */
++export async function withReceivedPlaygroundSnapshotAcquisitionV1<T>(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,control:ResourceLeaseControl,body:(ack:Readonly<{version:1;kind:"snapshot-acquired";pid:number;nonce:string;sourceDigest:string}>)=>Promise<T>):Promise<T>{
++ requireReceivedPlaygroundCutControlV1(invocation,cut,control);checkResourceLeaseControl(control);
++ const nonce=receivedNonces.get(cut),workspace=(invocation.capabilities as {workspaceRoot?:unknown}).workspaceRoot;
++ if(!nonce||typeof workspace!=="string"||typeof body!=="function")throw refuseDevV1("invalid","cut.actual-received-playground-source-cut-required");
++ return withExistingCheckoutSnapshotV1(workspace,cut.sourceRoot,control.signal,async snapshot=>{
++  requireReceivedPlaygroundCutControlV1(invocation,cut,control);checkResourceLeaseControl(control);
++  if(snapshot.digest!==cut.sourceDigest)throw refuseDevV1("failed","cut.playground-child-source-proof-changed");
++  const ack=Object.freeze({version:1 as const,kind:"snapshot-acquired" as const,pid:process.pid,nonce,sourceDigest:snapshot.digest});
++  if(validateJsonSchemaSubset(acquisitionSchema,ack).length)throw refuseDevV1("invalid","cut.actual-received-playground-source-cut-required");
++  const result=await body(ack);requireReceivedPlaygroundCutControlV1(invocation,cut,control);checkResourceLeaseControl(control);return result;
++ });
++}
++
+ /** 🪞️ Reads the verified execution root only while the child retains its source cut. */
+ export function requireReceivedPlaygroundExecutionRootV1(invocation:ScriptInvocation,value:unknown):string{
+  requireReceivedPlaygroundCutV1(invocation,value);const root=receivedRoots.get(value as object);
+@@ -307,6 +324,6 @@
+  try{return await withIssuedResourceControlV1(invocation,"dev:playground:received-cut",0,async control=>{
+   const cut=await receiveOwnedPlaygroundCutV1(invocation,argv);
+   checkResourceLeaseControl(control);receivedCuts.set(cut,{invocation,control});process.stdin.on("data",unexpected);process.stdin.resume();
+-  try{const result=await body(cut,control);checkResourceLeaseControl(control);return result;}finally{receivedCuts.delete(cut);receivedRoots.delete(cut);receivedDemands.delete(cut);process.stdin.off("data",unexpected);process.stdin.pause();}
++  try{const result=await body(cut,control);checkResourceLeaseControl(control);return result;}finally{receivedCuts.delete(cut);receivedNonces.delete(cut);receivedRoots.delete(cut);receivedDemands.delete(cut);process.stdin.off("data",unexpected);process.stdin.pause();}
+  },stop.signal);}finally{process.stdin.off("end",lost);process.stdin.off("close",lost);}
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🤝️acquisition/🧬️schema/🔣️.json
+@@ -0,0 +1 @@
++{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","required":["version","kind","pid","nonce","sourceDigest"],"properties":{"version":{"const":1},"kind":{"const":"snapshot-acquired"},"pid":{"type":"integer","minimum":1},"nonce":{"type":"string","pattern":"^[a-f0-9]{64}$"},"sourceDigest":{"type":"string","pattern":"^[a-f0-9]{64}$"}},"additionalProperties":false}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🤝️acquisition/🧪️tests/🔣️.json
+@@ -0,0 +1 @@
++{"version":1,"cases":[{"name":"exact","received":true,"nonce":true,"sameDigest":true,"aborted":false,"accept":true},{"name":"forged","received":false,"nonce":true,"sameDigest":true,"aborted":false,"accept":false},{"name":"missingNonce","received":true,"nonce":false,"sameDigest":true,"aborted":false,"accept":false},{"name":"wrongDigest","received":true,"nonce":true,"sameDigest":false,"aborted":false,"accept":false},{"name":"cancelled","received":true,"nonce":true,"sameDigest":true,"aborted":true,"accept":false}]}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🤝️acquisition/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,21 @@
++import {test,expect} from "bun:test";
++import {Database} from "bun:sqlite";
++import {readFileSync} from "node:fs";
++import ts from "typescript";
++import cases from "./🔣️.json" with {type:"json"};
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++
++test("received snapshot acknowledgement exists only inside independently held exact custody",async()=>{
++ const text=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("cut.ts",text,ts.ScriptTarget.Latest,true),node=tree.statements.find(value=>ts.isFunctionDeclaration(value)&&value.name?.text==="withReceivedPlaygroundSnapshotAcquisitionV1");
++ if(!node||!ts.isFunctionDeclaration(node))throw Error("Actual snapshot acquisition required");
++ const code=ts.transpileModule(node.getText(tree).replace("export async function","async function")+";return withReceivedPlaygroundSnapshotAcquisitionV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
++ const db=new Database(":memory:");
++ try{for(const row of cases.cases){
++  const cut={version:1,sourceRoot:"/cut",sourceDigest:"a".repeat(64)},control={signal:{aborted:row.aborted}},invocation={capabilities:{workspaceRoot:"/workspace"}},nonces=new WeakMap<object,string>();if(row.nonce)nonces.set(cut,"b".repeat(64));let active=false,seen=false;
++  const ports={receivedNonces:nonces,requireReceivedPlaygroundCutControlV1:()=>{if(!row.received)throw Error("forged");},checkResourceLeaseControl:()=>{if(row.aborted)throw Error("cancelled");},withExistingCheckoutSnapshotV1:async(w:string,r:string,_s:unknown,body:Function)=>{expect([w,r]).toEqual(["/workspace","/cut"]);active=true;try{return await body({digest:(row.sameDigest?"a":"c").repeat(64)});}finally{active=false;}},validateJsonSchemaSubset,acquisitionSchema:schema,process:{pid:123},refuseDevV1:(_a:unknown,b:unknown)=>Error(String(b))};
++  const run=new Function(...Object.keys(ports),code)(...Object.values(ports));let accepted=false;
++  try{await run(invocation,cut,control,async(ack:unknown)=>{expect(active).toBe(true);expect(validateJsonSchemaSubset(schema,ack)).toEqual([]);seen=true;});accepted=true;}catch{}
++  const oracle=Boolean(db.query("select ?1 and ?2 and ?3 and not ?4").values(Number(row.received),Number(row.nonce),Number(row.sameDigest),Number(row.aborted))[0]![0]);expect(oracle).toBe(row.accept);expect(accepted,row.name).toBe(oracle);expect(seen,row.name).toBe(oracle);expect(active).toBe(false);
++ }}finally{db.close();}
++});

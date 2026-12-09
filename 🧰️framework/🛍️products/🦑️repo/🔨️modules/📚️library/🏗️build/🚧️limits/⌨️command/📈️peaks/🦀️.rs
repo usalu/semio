@@ -4,9 +4,9 @@ use super::{policy,inventory,report::{field,number},store_gate};
 use serde_json::Value;
 use std::{collections::HashMap,fs,io::{BufRead,BufReader,Read},path::{Path,PathBuf},sync::LazyLock};
 
-static ADMISSION:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json")).unwrap());
+static LEARNED_PEAKS:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json")).unwrap());
 
-pub(super) fn admission()->&'static Value{&ADMISSION["definitions"]["Policy"]["const"]}
+pub(super) fn admission()->&'static Value{&LEARNED_PEAKS["definitions"]["LearnedPeaksPolicyV1"]["const"]}
 
 fn time(value:&Value,now:u64)->Option<f64> {
     let at=value.as_f64().or_else(||value.as_str()?.parse().ok()).unwrap_or_default();

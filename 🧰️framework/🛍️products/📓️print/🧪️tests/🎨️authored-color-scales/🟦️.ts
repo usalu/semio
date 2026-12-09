@@ -5,10 +5,10 @@ import { renderVizPresetTikz } from "../../🚪️io/📝️text/💡️inferenc
 import {vizParseColor} from "@semio-tech/print-viz-inference/theme";
 import colorContract from "../../🧬️schema/📸️snapshot/📊️chart/🎨️color/🔣️.json";
 import type { VizScaleSpec } from "../../🧬️schema/📸️snapshot/📊️chart/🟦️.ts";
-import vectors from "./🔣️.json";
-import unknownVectors from "./❔️unknown.json";
-import niceVectors from "./✨️nice.json";
-import missingRenderVectors from "./❔️render.json";
+import vectors from "./🧫️fixtures/🔣️.json";
+import unknownVectors from "./🧫️fixtures/❔️unknown.json";
+import niceVectors from "./🧫️fixtures/✨️nice.json";
+import missingRenderVectors from "./🧫️fixtures/❔️render.json";
 import chartSchema from "../../🧬️schema/🔣️.json";
 import { validateVizChartSpecification } from "@semio-tech/print-viz-inference/validation";
 import {inferVizChart} from "../../🔨️modules/🏠️host/💡️inferences/🟦️.ts";;
@@ -102,13 +102,28 @@ export async function authoredNiceScaleChecks() {
     return {module:"scale",name:"nice/"+entry.name,subject:()=>{const scale=buildVizScale({...entry,name:entry.name} as unknown as VizScaleSpec).nice!(entry.count).nice!(4);return {domain:scale.domain(),range:scale.range(),ticks:scale.ticks!(),labels:[0.2,0.8].map(scale.tickFormat!()),values:[null,0.2,0.8].map(value=>normalize(scale(value as never)))};},oracle:()=>({domain:reference.domain(),range:reference.range(),ticks:"tickValues" in entry.options?entry.options.tickValues:reference.ticks(entry.options.ticks),labels:[0.2,0.8].map(reference.tickFormat(entry.options.ticks,entry.options.tickFormat)),values:[null,0.2,0.8].map(value=>normalize(reference(value as never)))}),tolerance:1e-9};
   });
 }
-export default defineTestAdapter({ implementation: "typescript", scenarios: { "nice-scale-contract": { subject: async () => ({projection:Object.fromEntries(await Promise.all((await authoredNiceScaleChecks()).map(async check=>[check.name,await check.subject()]))) }), oracle: async () => ({projection:Object.fromEntries(await Promise.all((await authoredNiceScaleChecks()).map(async check=>[check.name,await check.oracle()]))) }) }, "scale-unknown-contract": { subject: async () => ({projection:Object.fromEntries(await Promise.all((await authoredUnknownScaleChecks()).map(async check=>[check.name,await check.subject()]))) }), oracle: async () => ({projection:Object.fromEntries(await Promise.all((await authoredUnknownScaleChecks()).map(async check=>[check.name,await check.oracle()]))) }) }, "missing-render-contract": { subject: async () => ({projection:Object.fromEntries(await Promise.all((await authoredMissingRenderChecks()).map(async check=>[check.name,await check.subject()]))) }), oracle: async () => ({projection:Object.fromEntries(await Promise.all((await authoredMissingRenderChecks()).map(async check=>[check.name,await check.oracle()]))) }) }, "color-scale-contract": { subject: async () => ({ projection: Object.fromEntries(await Promise.all((await authoredColorScaleChecks()).map(async check => [check.name, await check.subject()]))) }), oracle: async () => ({ projection: Object.fromEntries(await Promise.all((await authoredColorScaleChecks()).map(async check => [check.name, await check.oracle()]))) }) } } });
+const PRESET = "authored-preset-paints";
+const CONTROLS = new Set(vectors.controls.map((entry) => `authored-${entry.name}`));
 
+type Check = { readonly module: string; readonly name: string; readonly subject: () => unknown; readonly oracle: () => unknown };
 
+/** 🧮️ The projection of the checks one scenario owns, computed by one role. */
+async function projectionOf(select: (check: Check) => boolean, role: "subject" | "oracle") {
+  const checks = (await authoredColorScaleChecks()).filter(select);
+  return { projection: Object.fromEntries(await Promise.all(checks.map(async (check) => [check.name, await check[role]()]))) };
+}
 
+const base = (check: Check) => check.name.startsWith("authored-") && check.name !== PRESET && !CONTROLS.has(check.name);
+const family = (module: string, prefix: string) => (check: Check) => check.module === module && check.name.startsWith(prefix);
 
-
-
-
-
-
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "color-scale-contract": { subject: () => projectionOf(base, "subject"), oracle: () => projectionOf(base, "oracle") },
+    "preset-paints": { subject: () => projectionOf((check) => check.name === PRESET, "subject"), oracle: () => projectionOf((check) => check.name === PRESET, "oracle") },
+    "utc-intervals": { subject: () => projectionOf((check) => CONTROLS.has(check.name), "subject"), oracle: () => projectionOf((check) => CONTROLS.has(check.name), "oracle") },
+    "scale-unknown-contract": { subject: () => projectionOf(family("scale", "unknown/"), "subject"), oracle: () => projectionOf(family("scale", "unknown/"), "oracle") },
+    "missing-render-contract": { subject: () => projectionOf(family("render", "unknown/"), "subject"), oracle: () => projectionOf(family("render", "unknown/"), "oracle") },
+    "nice-scale-contract": { subject: () => projectionOf(family("scale", "nice/"), "subject"), oracle: () => projectionOf(family("scale", "nice/"), "oracle") },
+  },
+});

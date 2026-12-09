@@ -1,7 +1,7 @@
 //! 🧩️ Sourcing windows module — contributes the windows typology and demo catalogue kinds to the sourcing app.
 
 use semio_plugin::{ExecutionMode, ExtensionBundle};
-use semio_s_artifact_sourcing_curation::schema::{windows::WindowsModule, SourcingModule};
+use semio_s_artifact_sourcing_curation_catalog::{windows::WindowsModule, SourcingModule};
 
 //#region 🔖️Bundle
 const EXTENSION_ID: &str = "sourcing-module-windows";

@@ -85,6 +85,10 @@ fn discovers_authored_wasm_outputs_in_physical_project_roots() {
         assert_eq!(producer.target,expected["target"].as_str().unwrap());
         assert_eq!(producer.record,expected["record"].as_str().unwrap());
         assert_eq!(producer.declarations.as_deref(),expected["declarations"].as_str());
+        assert_eq!(
+            producer.managed_declaration.as_ref().map(|(owner, file)| (owner.as_str(),file.as_str())),
+            expected["managedDeclaration"]["sourceOwner"].as_str().zip(expected["managedDeclaration"]["file"].as_str())
+        );
     }
     assert_eq!(wasm::discover(&root,&paths(&fixture["roots"]),&[],&||true).err().unwrap().kind(),io::ErrorKind::Interrupted);
 }

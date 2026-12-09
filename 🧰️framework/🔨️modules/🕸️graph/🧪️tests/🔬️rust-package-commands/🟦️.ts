@@ -1,7 +1,7 @@
 import type { ScriptInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { createIssuedResourceControlV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { checkResourceLeaseControl } from "@semio-tech/process/leases";
-import { runAdmittedCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runNativeCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { GRAPH_PACKAGES } from "../../🛂️manifest/🏃️execution/🟦️.ts";
 import { resolve } from "node:path";
 
@@ -11,5 +11,5 @@ export async function runNativeTestScript(context: Readonly<{ root: string; repo
   const phaseControl = createIssuedResourceControlV1(context.invocation, "graph:native-tests", 0);
   const { readCargoTestPolicyV1 } = await import("../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts");
   checkResourceLeaseControl(phaseControl);
-  await runAdmittedCargoTestsV1({manifestPath:resolve(context.repoRoot,"🧰️framework/Cargo.toml"),packages:GRAPH_PACKAGES,cwd:context.root,extraArgs:["--lib","--no-fail-fast"]},readCargoTestPolicyV1(process.env),context.repoRoot,context.invocation,phaseControl);
+  await runNativeCargoTestsV1({manifestPath:resolve(context.repoRoot,"🧰️framework/Cargo.toml"),packages:GRAPH_PACKAGES,cwd:context.root,extraArgs:["--lib","--no-fail-fast"]});
 }

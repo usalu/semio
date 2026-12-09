@@ -4,6 +4,7 @@ import capture from "./📥️capture/🔣️.json";
 import { constants } from "node:os";
 import { createToolAdmissionV1, findToolV1, resolveRegisteredToolV1, runToolV1, setDefaultToolAdmissionV1, toolLanguageV1, toolCommandNameV1, toolForCommandV1, toolMessageV1, toolRootV1, ToolErrorV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolResolutionV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { BUILD_HOST_CAPACITY_POLICY_V1 } from "../../🌡️host-capacity/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{createRequestedIssuedResourceControlV1,type ScriptInvocation}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type{ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
@@ -87,7 +88,7 @@ async function exec(head: readonly string[], tail: readonly string[], context: T
   try {
     if(controller.signal.aborted)throw controller.signal.reason;
     const run=(environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal,owned:boolean)=>runToolV1(entry.id,tail,{root,cwd,command:entry.id===id?undefined:id,env:environment,signal,check:false,heavy:!light,...(owned?{admission:false as const}:{}),...(captured?{capture:true,expectedProbe,firstProbeLine:probeLine!==undefined,maxBuffer:capture.definitions.Limits.const.maximumStreamBytes,timeout:capture.definitions.Limits.const.executionMilliseconds}:{stdout:"inherit" as const}),trusted:true,onProgress:event=>{if(event.phase==="admitting")process.stderr.write(toolMessageV1("admitting",{tool:event.tool},language)+"\n");}});
-    const result=managed?await(async()=>{if(!context.issued)throw Error("Original issued native toolchain invocation required");const control=createRequestedIssuedResourceControlV1(context.issued.control,0,controller.signal),{withRepositoryNativeToolchainV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛠️native-toolchain/🟦️.ts");return withRepositoryNativeToolchainV1(root,context.issued.original,control,context.environment,(scope,actual)=>run(scope.environment,actual.signal,true));})():await run(context.environment,controller.signal,false);
+    const result=managed?await(async()=>{if(!context.issued)throw refuseBuildV1("invalid","tool-registry.original-issued-native-toolchain-invocation-required");const control=createRequestedIssuedResourceControlV1(context.issued.control,0,controller.signal),{withRepositoryNativeToolchainV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛠️native-toolchain/🟦️.ts");return withRepositoryNativeToolchainV1(root,context.issued.original,control,context.environment,(scope,actual)=>run(scope.environment,actual.signal,true));})():await run(context.environment,controller.signal,false);
     if (captured) {
       const {status,signal,stdout,stderr}=result;
       context.write(JSON.stringify({version:1,status,signal,stdout,stderr}));

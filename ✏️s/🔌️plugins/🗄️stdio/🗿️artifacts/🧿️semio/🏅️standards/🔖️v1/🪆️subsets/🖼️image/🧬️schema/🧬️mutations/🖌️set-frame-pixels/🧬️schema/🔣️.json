@@ -34,12 +34,7 @@
       }
     },
     "rgba8": {
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 255
-      },
+      "type": "string",
       "x-semio-ui": {
         "label": {
           "en": "RGBA pixels",
@@ -49,7 +44,8 @@
           "en": "8-bit red, green, blue, alpha per pixel, row by row.",
           "de": "8 Bit Rot, Grün, Blau, Alpha je Pixel, zeilenweise."
         }
-      }
+      },
+      "format": "base64"
     }
   }
 }

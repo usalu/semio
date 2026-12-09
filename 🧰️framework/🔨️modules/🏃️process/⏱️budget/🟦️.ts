@@ -35,6 +35,14 @@ export function orchestratorBudgetMs(environment: ProcessBudgetEnvironment = pro
   return readBudget("SEMIO_ORCHESTRATOR_BUDGET_MS", ORCHESTRATOR_BUDGET_MS, environment);
 }
 
+/** 🧾️ Grants a test file child a finite Original: a declared finite orchestrator budget stands, otherwise its per-file timeout plus the elapsed slack. @see ./🧬️schema/🔣️.json */
+export function testFileOriginalBudgetMs(timeoutMilliseconds: number, slackMilliseconds: number, environment: ProcessBudgetEnvironment = process.env): number {
+  const declared = orchestratorBudgetMs(environment);
+  if (declared > 0) return declared;
+  if (!Number.isSafeInteger(timeoutMilliseconds) || timeoutMilliseconds < schema.$defs.TestFileOriginalBudget.const.minimumTimeoutMilliseconds) throw refuseBudgetV1("invalidBudget", { name: "test-file timeout" });
+  return readBudget("slack", slackMilliseconds, {}) + timeoutMilliseconds;
+}
+
 /** 🖥️ Resolves a long-lived process budget supplied by its caller's environment. */
 export function daemonBudgetMs(environment: ProcessBudgetEnvironment = process.env): number {
   return readBudget("SEMIO_DAEMON_BUDGET_MS", DAEMON_BUDGET_MS, environment);
@@ -65,6 +73,11 @@ export function progressDeadlinePolicyV1(kind: ProgressDeadlineKindV1, units: nu
   if (!Number.isSafeInteger(idleMilliseconds) || idleMilliseconds < progressPolicy.minimumIdleMilliseconds || idleMilliseconds > progressPolicy.ceilingMilliseconds) throw refuseBudgetV1("deadlineIdleWindowInvalid", { minimum: progressPolicy.minimumIdleMilliseconds, ceiling: progressPolicy.ceilingMilliseconds, environment: progressPolicy.idleEnvironment });
   if (!Number.isSafeInteger(maximumMilliseconds) || maximumMilliseconds < 1) throw refuseBudgetV1("deadlineMaximumInvalid");
   return Object.freeze({ idleMilliseconds: Math.min(idleMilliseconds, maximumMilliseconds), maximumMilliseconds });
+}
+
+/** 🏔️ The loan of a long action whose cost is only known later: the class idle window inside the schema ceiling, so only observable progress (never a wall clock below the ceiling) decides its end. @see ./🧬️schema/🔣️.json */
+export function progressDeadlineCeilingPolicyV1(kind: ProgressDeadlineKindV1, environment: ProcessBudgetEnvironment = process.env): ProgressDeadlinePolicyV1 {
+  return progressDeadlinePolicyV1(kind, 0, environment, { maximumMilliseconds: progressPolicy.ceilingMilliseconds });
 }
 
 /** ⚖️ The single law: the smaller of the maximum minus the elapsed time and the idle window minus the time since the last progress (never more than the elapsed time itself). */

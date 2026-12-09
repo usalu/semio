@@ -22,7 +22,7 @@ test("managed CAD suite carries only its exact signed serve target",async()=>{
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"cad-managed-suite-law",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async invocation=>{
   expect(()=>readOwnedBuildInvocationV1(root,invocation,["run",fixture.target])).not.toThrow();
   const reference=processTestSuiteLaunchesV1(suite,root).find(args=>args[2]==="@semio-tech/framework-os-dev:plugin-reference")!;expect(reference).toBeDefined();expect(()=>readOwnedBuildInvocationV1(root,invocation,reference.slice(1))).not.toThrow();expect(()=>readOwnedBuildInvocationV1(root,invocation,[...reference.slice(1),"--extra"])).toThrow();
-  for(const args of [["run",fixture.target,"--exclude-dependencies"],["run","@semio-tech/framework-os-dev:dev-other-react-prototype"],["run",fixture.target,"--","--port","1"],["cargo","--","check"]])expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).toThrow("Undeclared original Repo build selection");
+  for(const args of [["run",fixture.target,"--exclude-dependencies"],["run","@semio-tech/framework-os-dev:dev-other-react-prototype"],["run",fixture.target,"--","--port","1"],["cargo","--","check"]])expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).toThrow("undeclared-original-repo-build-selection");
  });
  expect(()=>readProcessTestTableV1({...tableDocument,suites:[{...tableDocument.suites[0],launches:[{command:"run",arguments:[fixture.target,"--exclude-dependencies"],paths:[]}]}]})).toThrow();
 });

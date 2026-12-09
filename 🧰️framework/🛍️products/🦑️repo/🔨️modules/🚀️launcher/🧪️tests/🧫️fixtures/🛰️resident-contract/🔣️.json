@@ -1,0 +1,86 @@
+{
+  "capabilities": [
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "id": "0123456789abcdef",
+      "caveats": [],
+      "token": "v1.eyJpZCI6IjAxMjM0NTY3ODlhYmNkZWYiLCJjYXZlYXRzIjpbXX0.dd6Aigqs91uD8RWOwqTTwtYL0ZD0OKmlgNK7J8MgBdc"
+    },
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "id": "0123456789abcdf0",
+      "caveats": [
+        {
+          "k": "scope",
+          "v": [
+            "run",
+            "status"
+          ]
+        }
+      ],
+      "token": "v1.eyJpZCI6IjAxMjM0NTY3ODlhYmNkZjAiLCJjYXZlYXRzIjpbeyJrIjoic2NvcGUiLCJ2IjpbInJ1biIsInN0YXR1cyJdfV19.zuAwPNyS7bksEJX7w3hBM8Bz7VeFMt6btdkjzD7T2i4"
+    },
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "id": "0123456789abcdf1",
+      "caveats": [
+        {
+          "k": "scope",
+          "v": [
+            "status",
+            "query",
+            "run",
+            "watch"
+          ]
+        },
+        {
+          "k": "notAfter",
+          "v": 1792537630001
+        }
+      ],
+      "token": "v1.eyJpZCI6IjAxMjM0NTY3ODlhYmNkZjEiLCJjYXZlYXRzIjpbeyJrIjoic2NvcGUiLCJ2IjpbInN0YXR1cyIsInF1ZXJ5IiwicnVuIiwid2F0Y2giXX0seyJrIjoibm90QWZ0ZXIiLCJ2IjoxNzkyNTM3NjMwMDAxfV19.370_FF3TUES8Z7yBqLl1RzUgPP0x4yeSfrwiU4nqRHM"
+    },
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "id": "0123456789abcdf2",
+      "caveats": [
+        {
+          "k": "projects",
+          "v": [
+            "ä*",
+            "p:b"
+          ]
+        },
+        {
+          "k": "cwd",
+          "v": "/w"
+        },
+        {
+          "k": "scope",
+          "v": [
+            "admin"
+          ]
+        }
+      ],
+      "token": "v1.eyJpZCI6IjAxMjM0NTY3ODlhYmNkZjIiLCJjYXZlYXRzIjpbeyJrIjoicHJvamVjdHMiLCJ2IjpbIsOkKiIsInA6YiJdfSx7ImsiOiJjd2QiLCJ2IjoiL3cifSx7ImsiOiJzY29wZSIsInYiOlsiYWRtaW4iXX1dfQ.MhABRIIJgXvzqKQJWz2apR9SJFbDgm-wN6sBG6yjWUM"
+    }
+  ],
+  "endpoints": [
+    {
+      "root": "/work/semio",
+      "id": "99f1a043ef1a"
+    },
+    {
+      "root": "/w",
+      "id": "73ebeda4d571"
+    },
+    {
+      "root": "/ünï/çode",
+      "id": "7917ea2a4803"
+    },
+    {
+      "root": "/a/b c/d",
+      "id": "6d5fef678c32"
+    }
+  ]
+}

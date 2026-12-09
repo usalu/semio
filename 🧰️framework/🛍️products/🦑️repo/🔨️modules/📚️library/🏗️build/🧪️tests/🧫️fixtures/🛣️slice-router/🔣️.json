@@ -1,0 +1,20 @@
+{
+  "plans": [
+    {"segments": [], "mode": "prototype", "plan": "complete"},
+    {"segments": [], "mode": "release", "plan": "complete"},
+    {"segments": ["assets"], "mode": "prototype", "plan": "run @semio-tech/assets:build --configuration=prototype"},
+    {"segments": ["repo-cli", "--flag", "value"], "mode": "release", "plan": "run @semio-tech/repo-client:build --configuration=release -- --flag value"},
+    {"segments": ["repo-server"], "mode": "release", "plan": "run @semio-tech/repo-coordinator:build --configuration=release"},
+    {"segments": ["canvas", "fonts"], "mode": "prototype", "plan": "owner canvas"},
+    {"segments": ["canvas"], "mode": "prototype", "refusal": "Expected build canvas fonts"},
+    {"segments": ["canvas", "fonts", "more"], "mode": "prototype", "refusal": "Expected build canvas fonts"},
+    {"segments": ["canvas", "icons"], "mode": "prototype", "refusal": "Expected build canvas fonts"},
+    {"segments": ["storybook"], "mode": "release", "plan": "owner storybook"},
+    {"segments": ["storybook", "extra"], "mode": "release", "refusal": "Storybook build accepts only its declared intent"},
+    {"segments": ["repo-vscode"], "mode": "prototype", "refusal": "Unknown build slice: repo-vscode"},
+    {"segments": ["__proto__"], "mode": "prototype", "refusal": "Unknown build slice: __proto__"},
+    {"segments": ["constructor"], "mode": "prototype", "refusal": "Unknown build slice: constructor"},
+    {"segments": [], "mode": "debug", "refusal": "Build mode must be prototype or release"},
+    {"segments": ["assets"], "mode": "Release", "refusal": "Build mode must be prototype or release"}
+  ]
+}

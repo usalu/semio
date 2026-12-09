@@ -13,7 +13,7 @@ design text only; they consume the library's stream and nothing else.
 
 @see https://numpy.org/doc/stable/reference/random/bit_generators/mt19937.html
 @see https://eel.is/c++draft/rand.predef
-@see ../../🧫️fixtures/🎲️seeded-randomness/🔣️.json
+@see ../🧫️fixtures/🎲️seeded-randomness/🔣️.json
 """
 
 # region 🔖️Imports

@@ -147,8 +147,16 @@ function useGhostController(): GhostController {
       if (pointerEvent.button !== 0) return;
       pendingRef.current = { x: pointerEvent.clientX, y: pointerEvent.clientY, target: pointerEvent.target };
     };
+    const release = () => {
+      pendingRef.current = null;
+      if (beganViaPointerDragRef.current) {
+        beganViaPointerDragRef.current = false;
+        controllerRef.current?.end();
+      }
+    };
     const onMove = (event: Event) => {
       const pointerEvent = event as PointerEvent;
+      if (beganViaPointerDragRef.current && pointerEvent.buttons === 0) return release();
       const pending = pendingRef.current;
       if (!pending || sessionActiveRef.current) return;
       const dx = pointerEvent.clientX - pending.x;
@@ -162,17 +170,11 @@ function useGhostController(): GhostController {
       beganViaPointerDragRef.current = true;
       pendingRef.current = null;
     };
-    const onUp = () => {
-      pendingRef.current = null;
-      if (beganViaPointerDragRef.current) {
-        beganViaPointerDragRef.current = false;
-        controllerRef.current?.end();
-      }
-    };
     bindings.listen(document, "pointerdown", onDown, capture);
     bindings.listen(document, "pointermove", onMove, capture);
-    bindings.listen(document, "pointerup", onUp, capture);
-    bindings.listen(document, "pointercancel", onUp, capture);
+    bindings.listen(document, "pointerup", release, capture);
+    bindings.listen(document, "pointercancel", release, capture);
+    bindings.listen(window, "blur", release, capture);
     return () => bindings.dispose();
   }, []);
 

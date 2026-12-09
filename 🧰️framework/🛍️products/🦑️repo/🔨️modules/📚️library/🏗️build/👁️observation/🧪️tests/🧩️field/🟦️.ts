@@ -4,7 +4,7 @@ import{mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import{fileURLToPath}from"node:url";
 import corpus from"./🔣️.json";
-import{fieldFactV1}from"../../🧩️field/🟨️.mjs";
+import{fieldFactV1,sampleFieldV1}from"../../🧩️field/🟨️.mjs";
 import{captureObservedSourceInputsV1,observationsHold,observedFieldV1,registerFieldExtractorV1}from"../../🟨️.mjs";
 
 const artifactRoot=process.env.SEMIO_TEST_ARTIFACT_DIR;
@@ -77,4 +77,10 @@ test("the field receipt and returned value come from one extraction during a liv
   const row=result.observations.find(row=>row.kind==="field")!;
   expect(row.fact.digest).toBe(fieldFactV1(path,"json","",()=>JSON.stringify(vector.before)).digest);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("an absent field carries the stable refusal key and its own digest",()=>{
+ const sample=sampleFieldV1("/x.json","json","/missing",()=>"{}",()=>"",[]);
+ expect(sample.fact.digest).toBe("!missing");
+ expect((sample.error as {key?:string}).key).toBe("build.observation.field-absent");
 });

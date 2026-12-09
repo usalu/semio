@@ -7,7 +7,7 @@ import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
-import {DirectoryTableV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+import {type ScanCursorV1,decodeScanCursorV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
 
 const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
  const receipts=await readHintsV1(root,limit);
@@ -51,6 +51,36 @@ for(const row of fixture.hooks)test(`hook payload vector: ${row.name}`,()=>{expe
 for(const row of fixture.percentiles)test(`percentile vector: ${row.name}`,()=>{
  expect(percentileV1(row.values,50)).toBe(row.p50);
  expect(percentileV1(row.values,95)).toBe(row.p95);
+});
+
+for(const row of fixture.delays)test(`tier delay vector: ${row.name}`,()=>{expect(nextDelayV1(row.floor,row.cost,row.duty)).toBe(row.expect);});
+
+for(const row of fixture.latencies)test(`latency vector: ${row.name}`,()=>{
+ let clock=1_000_000;
+ const latency=new LatencyV1(100,600_000,3_600_000,()=>clock);
+ for(const step of row.steps as {do:string;ms?:number;count?:number;report?:Record<string,unknown>}[]){
+  if(step.do==="advance")clock+=step.ms!;
+  else if(step.do==="expect")expect(latency.report()).toMatchObject(step.report!);
+  else for(let index=0;index<(step.count??1);index++)(step.do==="publish"?latency.publish:latency.apply).call(latency,step.ms!+index);
+ }
+});
+
+for(const row of fixture.hotSets)test(`hot set vector: ${row.name}`,()=>{
+ const hot=new HotSetV1(row.limit,row.ttl);
+ for(const step of row.steps as {do:string;at:number;path?:string;paths?:string[];count?:number;snapshot?:string[];has?:Record<string,boolean>}[]){
+  if(step.do==="note")hot.note(step.path!,step.at);
+  else if(step.do==="noteMany")hot.noteMany(step.paths!,step.count!,step.at);
+  else{
+   if(step.snapshot!==undefined)expect(hot.snapshot(step.at)).toEqual(step.snapshot);
+   for(const [path,present] of Object.entries(step.has??{}))expect(hot.has(path),path).toBe(present);
+  }
+ }
+});
+
+for(const row of fixture.tierClocks)test(`tier clock vector: ${row.name}`,()=>{
+ const clocks=new TierClocksV1();
+ for(const record of row.records)clocks.record(record.tier as "hot",record.cost,nextDelayV1(record.floor,record.cost,record.duty));
+ expect(clocks.report()).toMatchObject(row.expect);
 });
 
 test("the latency sampler keeps the newest 100 samples, rounds, clamps small skew and drops edits older than ten minutes",()=>{
@@ -292,4 +322,59 @@ test("the checked-in project settings register the hook command of the tiers mod
  const settings=JSON.parse(readFileSync(file,"utf8")) as {hooks:{PostToolUse:{matcher:string;hooks:Record<string,unknown>[]}[]}};
  const entry=settings.hooks.PostToolUse.find(item=>item.matcher==="Write|Edit|MultiEdit|NotebookEdit")!;
  expect(entry.hooks[0]).toMatchObject({type:"command",command:hookCommandV1,shell:"bash",async:true});
+});
+
+for(const row of fixture.scanOrders)test(`scan order vector: ${row.name}`,()=>{
+ const mtimeOf=(id:number):number=>row.mtimes[id]!,order=recencyOrderV1(row.ids,mtimeOf);
+ expect([...order]).toEqual(row.order);
+ for(const resume of row.resumes)expect(scanResumeV1(order,mtimeOf,(resume.cursor??undefined) as ScanCursorV1|undefined,resume.now,resume.maxAgeMs),JSON.stringify(resume)).toBe(resume.expect);
+ for(const cut of row.cursorAt)expect<unknown>(scanCursorAtV1(order,mtimeOf,cut.done,cut.startedMs)??null).toEqual(cut.expect);
+});
+
+for(const row of fixture.cursorTexts)test(`scan cursor text vector: ${row.name}`,()=>{
+ const got=decodeScanCursorV1(row.text);
+ expect<unknown>(got??null).toEqual(row.expect);
+ if(got!==undefined)expect(decodeScanCursorV1(encodeScanCursorV1(got))).toEqual(got);
+});
+
+test("a pass interrupted at every position resumes exactly behind the files it covered, also after those files were edited",()=>{
+ const base=[50,10,40,40,30,20,60,10],ids=[0,1,2,3,4,5,6,7];
+ for(let done=0;done<=ids.length;done++){
+  const mtimes=[...base],mtimeOf=(id:number):number=>mtimes[id]!,order=recencyOrderV1(ids,mtimeOf),cursor=scanCursorAtV1(order,mtimeOf,done,1000);
+  expect(scanResumeV1(order,mtimeOf,cursor,1001,5000)).toBe(done);
+  for(const id of order.slice(0,done))mtimes[id]=1_000_000+id;
+  expect(scanResumeV1(recencyOrderV1(ids,mtimeOf),mtimeOf,cursor,1001,5000)).toBe(done);
+ }
+});
+
+for(const row of fixture.recentDirectories)test(`recent directories vector: ${row.name}`,()=>{
+ expect(recentDirectoriesV1(row.rows,row.sinceMs,row.fileLimit,row.dirLimit)).toEqual(row.expect);
+});
+
+for(const row of fixture.eventSources)test(`event source vector: ${row.name}`,()=>{
+ let state=eventSourceStartV1(row.steps[0]!.now);
+ for(const step of row.steps){
+  const moved=eventSourceStepV1(state,step.now,step.seenMs);
+  state=moved.next;
+  expect<unknown>({state:state.state,misses:state.misses,probe:moved.probe},`at ${step.now}`).toEqual({state:step.state,misses:step.misses,probe:step.probe});
+ }
+});
+
+test("a directory pass resumes behind the member it stopped at only while the learnt order is the same",()=>{
+ const book=new ReplicaBookV1(),table=new DirectoryTableV1(book);
+ for(const name of ["","a","a/b","c","c/d"])table.set(name,1);
+ table.begin();table.next();table.next();table.next();
+ const stop=table.position();
+ expect(stop.position).toBe(3);
+ const again=new DirectoryTableV1(book);
+ for(const name of ["","a","a/b","c","c/d","e"])again.set(name,1);
+ again.begin();
+ expect(again.resume(stop.position,stop.lastId)).toBe(true);
+ expect(again.nameAt(again.next())).toBe("c");
+ const other=new DirectoryTableV1(book);
+ for(const name of ["","c","a","a/b"])other.set(name,1);
+ other.begin();
+ expect(other.resume(stop.position,stop.lastId)).toBe(false);
+ expect(other.nameAt(other.next())).toBe("");
+ expect(again.resume(0,-1)).toBe(false);
 });

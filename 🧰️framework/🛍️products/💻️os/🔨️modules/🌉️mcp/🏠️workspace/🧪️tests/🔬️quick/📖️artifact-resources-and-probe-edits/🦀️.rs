@@ -9,11 +9,15 @@ fn read_artifact_resource_validation_rejects_unknown_documents() {
 }
 
 #[test]
-fn read_artifact_resource_schema_is_real_for_an_open_probe_and_plugin_unavailable_otherwise() {
+fn reading_a_missing_artifact_is_not_found_for_every_sub_resource() {
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
     let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:test".to_string(), Vec::new(), empty_catalog(), crate::test_host_driver_policy(), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
-    let missing = workspace.read_resource("semio://artifact/does-not-exist/schema").expect_err("no schema query command exists on the real wire yet");
-    assert_eq!(missing.code, GatewayErrorCode::PluginUnavailable);
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/missing-artifact-resources.json")).expect("neutral missing-artifact reads");
+    for read in fixture["reads"].as_array().expect("reads") {
+        let uri = read["uri"].as_str().expect("uri");
+        let error = workspace.read_resource(uri).expect_err(uri);
+        assert_eq!(error.code.wire_name(), read["code"].as_str().expect("code"), "{uri}");
+    }
 }
 
 #[tokio::test]

@@ -6,8 +6,8 @@ use super::*;
 use semio_s_plugin_norm_structural_scene::projection::ViewOptions;
 use semio_s_plugin_norm_structural_scene::StructuralScene;
 
-/// 📋️ The settled check report a viewer steps over, as the shared handle of the live session (stepping copies nothing).
-pub type NormViewReport = std::sync::Arc<CheckReport>;
+/// 📋️ The check report a viewer steps over with its settled or pending state: the shared handle of the owner's live session (stepping copies nothing) and whether it is the full evaluation.
+pub type NormViewReport = PaintedReport;
 
 /// 🧾️ The one tool id of a norm viewer.
 pub const NORM_VIEWER_TOOL_IDS: &[&str] = &["viewportAct"];
@@ -23,7 +23,7 @@ pub trait NormViewerSurface: semio_plugin::ArtifactViewer<Config = NoConfig, Con
     const VIEWPORT_BODY: &'static str;
     const CHECKS_BODY: &'static str;
     const DIAGRAMS_BODY: &'static str;
-    fn view_report(document: &Self::Snapshot) -> NormViewReport;
+    fn view_report(document: &Self::Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest) -> NormViewReport;
     fn view_scene(document: &Self::Snapshot, report: &NormViewReport, view: &ViewOptions) -> StructuralScene;
     fn view_diagrams(document: &Self::Snapshot, report: &NormViewReport, focus: Option<&str>) -> Vec<semio_s_plugin_norm_structural_scene::Diagram2d>;
     fn view_lane(transient: &Self::Transient) -> ViewLane;
@@ -41,7 +41,7 @@ pub fn viewer_interaction_topology<V: NormViewerSurface>(document: &V::Snapshot)
 where
     V::Snapshot: semio_framework_value::ToValue,
 {
-    let report = V::view_report(document);
+    let report = V::view_report(document, &instance_request());
     let scene = V::view_scene(document, &report, ViewOptions::none());
     crate::norm_interaction_topology(V::INTERACTION_DOMAIN, &semio_framework_value::ToValue::to_value(document), &scene, &report)
 }
@@ -70,7 +70,7 @@ impl NormViewerFrame {
     }
 
     pub fn render_checks(&self, windows: &semio_plugin::TreeWindows<'_>, domain: &'static str, controller: &'static str, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-        crate::render_checks_with(&self.report, &self.selection.checks_state(&self.report, ChecksViewState::default()), &ChecksWindowSpec { controller_id: Some(controller), interaction_domain: Some(domain), ..Default::default() }, windows, locale)
+        crate::render_checks_with(&self.report, &ChecksViewState { pending: self.report.pending(), ..self.selection.checks_state(&self.report, ChecksViewState::default()) }, &ChecksWindowSpec { controller_id: Some(controller), interaction_domain: Some(domain), ..Default::default() }, windows, locale)
     }
 
     pub fn render_diagrams(&self, body: &str, diagrams: &[semio_s_plugin_norm_structural_scene::Diagram2d], windows: &semio_plugin::TreeWindows<'_>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
@@ -80,7 +80,7 @@ impl NormViewerFrame {
 
 /// 👁️ Paints every readonly Eurocode window from the same report, interaction selection and local view lane.
 pub fn render_norm_viewer<V: NormViewerSurface>(body_key: &str, doc: &ArtifactView<'_, V::Snapshot>, cfg: &ConfigView<'_, V::Config>, view: &semio_plugin::ViewModel, transient: &semio_plugin::TransientView<'_, V::Transient>, interaction: &semio_plugin::app::InteractionView<'_>) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-    let frame = NormViewerFrame::new(V::view_report(doc.snapshot), V::view_lane(transient.snapshot), &interaction.selection(V::INTERACTION_DOMAIN).ids);
+    let frame = NormViewerFrame::new(V::view_report(doc.snapshot, &semio_s_plugin_norm_compliance::LiveRequest::painting(view.window_id.as_deref())), V::view_lane(transient.snapshot), &interaction.selection(V::INTERACTION_DOMAIN).ids);
     let rendered = match body_key {
         key if key == V::VIEWPORT_BODY => frame.render_viewport(body_key, &V::view_scene(doc.snapshot, &frame.report, &view_options_of(&frame.lane)), V::INTERACTION_DOMAIN, V::CONTROLLER, view),
         key if key == V::CHECKS_BODY => frame.render_checks(&semio_plugin::TreeWindows::for_body(view, body_key), V::INTERACTION_DOMAIN, V::CONTROLLER, view.locale),
@@ -110,7 +110,7 @@ where
     V::Transient: LaneTransient<Mutation = V::TransientMutation>,
 {
     let Some(event) = V::lane_event(command) else { return (Vec::new(), Vec::new()) };
-    (Vec::new(), view_lane_mutations(event, transient.snapshot, || V::view_report(doc.snapshot), |report, lane| V::view_scene(doc.snapshot, report, &view_options_of(lane))))
+    (Vec::new(), view_lane_mutations(event, transient.snapshot, || V::view_report(doc.snapshot, &instance_request()), |report, lane| V::view_scene(doc.snapshot, report, &view_options_of(lane))))
 }
 
 /// 🔎️ The check the view selected, if the report has it.
@@ -136,7 +136,7 @@ pub fn norm_view_reduce<V: NormViewerSurface>(
     }
     let mut emit = Emit::default();
     if let (Some(context), Some(event)) = (context, V::lane_event(command)) {
-        let report = V::view_report(snapshot);
+        let report = V::view_report(snapshot, &instance_request());
         let lane = V::view_lane(context.transient.get());
         let picked = interaction.selection.get(V::INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()).unwrap_or_default();
         emit.effects.extend(crate::check_step_selection_effect(V::INTERACTION_DOMAIN, &report, &lane, picked, event, || V::view_scene(snapshot, &report, &view_options_of(&lane))));
@@ -320,8 +320,8 @@ macro_rules! norm_viewer_surface {
             const CHECKS_BODY: &'static str = concat!("norm.", $variant, ".view.checks");
             const DIAGRAMS_BODY: &'static str = concat!("norm.", $variant, ".view.diagrams");
 
-            fn view_report(document: &<$viewer as semio_plugin::ArtifactViewer>::Snapshot) -> $crate::NormViewReport {
-                ($report)(document)
+            fn view_report(document: &<$viewer as semio_plugin::ArtifactViewer>::Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest) -> $crate::NormViewReport {
+                ($report)(document, request)
             }
 
             fn view_scene(document: &<$viewer as semio_plugin::ArtifactViewer>::Snapshot, report: &$crate::NormViewReport, view: &semio_s_plugin_norm_structural_scene::projection::ViewOptions) -> semio_s_plugin_norm_structural_scene::StructuralScene {

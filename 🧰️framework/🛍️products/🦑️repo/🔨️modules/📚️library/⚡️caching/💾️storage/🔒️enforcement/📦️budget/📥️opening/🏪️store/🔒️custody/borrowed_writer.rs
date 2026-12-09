@@ -1,6 +1,6 @@
 //! 🔐️ Observes the exact Original's already-held POSIX SQLite writer.
 
-use crate::StoreIdentityError;
+use semio_framework_repo_cache_store::StoreIdentityError;
 use semio_framework_process_lease_transaction::{database_path,is_original_lease_header};
 use std::fs::{File, OpenOptions};
 use std::io::Read;

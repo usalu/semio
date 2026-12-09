@@ -1,13 +1,48 @@
 {
  "version": 1,
  "routing": [
-  {"root":"worktree","state":null,"markers":false,"expected":"worktree/.cache/f/runs"},
-  {"root":"lane/c/406864338958","state":null,"markers":true,"expected":"lane/.cache/f/runs"},
-  {"root":"lane/c/406864338958","state":"declared","markers":true,"expected":"declared/f/runs"},
-  {"root":"lane/c/406864338958","state":"lane/c/406864338958/private","markers":true,"expected":"lane/.cache/f/runs"},
-  {"root":"lane/c/406864338958","state":"relative","markers":true,"expected":"lane/.cache/f/runs"},
-  {"root":"lane/c/406864338958","state":"sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","markers":true,"expected":"lane/.cache/f/runs"},
-  {"root":"lane/c/406864338958","state":null,"markers":false,"expected":"lane/c/406864338958/.cache/f/runs"}
+  {
+   "root": "worktree",
+   "state": null,
+   "markers": false,
+   "expected": "worktree/.cache/f/runs"
+  },
+  {
+   "root": "lane/c/406864338958",
+   "state": null,
+   "markers": true,
+   "expected": "lane/.cache/f/runs"
+  },
+  {
+   "root": "lane/c/406864338958",
+   "state": "declared",
+   "markers": true,
+   "expected": "declared/f/runs"
+  },
+  {
+   "root": "lane/c/406864338958",
+   "state": "lane/c/406864338958/private",
+   "markers": true,
+   "expected": "lane/.cache/f/runs"
+  },
+  {
+   "root": "lane/c/406864338958",
+   "state": "relative",
+   "markers": true,
+   "expected": "lane/.cache/f/runs"
+  },
+  {
+   "root": "lane/c/406864338958",
+   "state": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+   "markers": true,
+   "expected": "lane/.cache/f/runs"
+  },
+  {
+   "root": "lane/c/406864338958",
+   "state": null,
+   "markers": false,
+   "expected": "lane/c/406864338958/.cache/f/runs"
+  }
  ],
  "ids": [
   {
@@ -429,6 +464,224 @@
    "birth": "gone",
    "bootAtMs": 16000,
    "outcome": "finished"
+  }
+ ],
+ "abandons": [
+  {
+   "name": "a running record whose pid is gone is owner-gone",
+   "record": {
+    "version": 1,
+    "id": "20261206T124303378Z-32504-5l9mg5",
+    "command": "repo cache gc --idle",
+    "pid": 32504,
+    "startedAtMs": 1796560983378,
+    "state": "running"
+   },
+   "birth": "gone",
+   "bootAtMs": 0,
+   "reason": "owner-gone"
+  },
+  {
+   "name": "a pid reborn after the run started is reused",
+   "record": {
+    "version": 1,
+    "id": "20261206T124303378Z-32504-5l9mg5",
+    "command": "repo cache gc --idle",
+    "pid": 32504,
+    "startedAtMs": 1796560983378,
+    "state": "running"
+   },
+   "birth": 1796561983378,
+   "bootAtMs": 0,
+   "reason": "pid-reused"
+  },
+  {
+   "name": "a pid born within the tolerance of the start is the owner",
+   "record": {
+    "version": 1,
+    "id": "20261206T124303378Z-32504-5l9mg5",
+    "command": "repo cache gc --idle",
+    "pid": 32504,
+    "startedAtMs": 1796560983378,
+    "state": "running"
+   },
+   "birth": 1796560984378,
+   "bootAtMs": 0,
+   "reason": null
+  },
+  {
+   "name": "an unreadable process table never abandons",
+   "record": {
+    "version": 1,
+    "id": "20261206T124303378Z-32504-5l9mg5",
+    "command": "repo cache gc --idle",
+    "pid": 32504,
+    "startedAtMs": 1796560983378,
+    "state": "running"
+   },
+   "birth": "unknown",
+   "bootAtMs": 0,
+   "reason": null
+  },
+  {
+   "name": "a machine booted after the run started abandons it",
+   "record": {
+    "version": 1,
+    "id": "20261206T124303378Z-32504-5l9mg5",
+    "command": "repo cache gc --idle",
+    "pid": 32504,
+    "startedAtMs": 1796560983378,
+    "state": "running"
+   },
+   "birth": "unknown",
+   "bootAtMs": 1796570000000,
+   "reason": "boot-changed"
+  },
+  {
+   "name": "a finished record is never abandoned",
+   "record": {
+    "version": 1,
+    "id": "20261206T124303378Z-32504-5l9mg5",
+    "command": "repo cache gc --idle",
+    "pid": 32504,
+    "startedAtMs": 1796560983378,
+    "state": "finished",
+    "exitCode": 0
+   },
+   "birth": "gone",
+   "bootAtMs": 0,
+   "reason": null
+  }
+ ],
+ "failures": [
+  {
+   "name": "cargo coded compact error names its crate from the following could-not-compile line",
+   "lines": [
+    "   Compiling a v1",
+    "warning: x",
+    "🧰️x/🦀️.rs:23:329: error[E0308]: mismatched types",
+    "🧰️x/🦀️.rs:24:1: error[E0599]: no method",
+    "error: could not compile `semio-a` (lib test) due to 2 previous errors"
+   ],
+   "expected": {
+    "kind": "cargo",
+    "task": "semio-a",
+    "line": "🧰️x/🦀️.rs:23:329: error[E0308]: mismatched types"
+   }
+  },
+  {
+   "name": "cargo plain coded error comes before the could-not-compile summary",
+   "lines": [
+    "error[E0432]: unresolved import `x`",
+    " --> src/lib.rs:1:5",
+    "error: could not compile `b` (lib) due to 1 previous error"
+   ],
+   "expected": {
+    "kind": "cargo",
+    "task": "b",
+    "line": "error[E0432]: unresolved import `x`"
+   }
+  },
+  {
+   "name": "cargo without a coded error falls back to the could-not-compile line",
+   "lines": [
+    "Compiling c",
+    "error: could not compile `c` (build script) due to 1 previous error"
+   ],
+   "expected": {
+    "kind": "cargo",
+    "task": "c",
+    "line": "error: could not compile `c` (build script) due to 1 previous error"
+   }
+  },
+  {
+   "name": "tsc error names its file as the task",
+   "lines": [
+    "bun x",
+    "🧰️y/🟦️.ts(25,213): error TS2769: No overload matches this call.",
+    "  Overload 1 of 2",
+    "🧰️z/🟦️.ts(1,1): error TS1005: ';' expected."
+   ],
+   "expected": {
+    "kind": "tsc",
+    "task": "🧰️y/🟦️.ts",
+    "line": "🧰️y/🟦️.ts(25,213): error TS2769: No overload matches this call."
+   }
+  },
+  {
+   "name": "bun test names the first failing test and its first error line",
+   "lines": [
+    "bun test v1",
+    "error: expect(received).toBe(expected)",
+    "",
+    "Expected: 1",
+    "Received: 2",
+    "(fail) a stage on older code is stopped [5033.41ms]",
+    "error: expect(received).toBe(expected)",
+    "(fail) second [1.0ms]",
+    "error: Test suite x failed in 1 test file(s)"
+   ],
+   "expected": {
+    "kind": "bun-test",
+    "task": "a stage on older code is stopped",
+    "line": "error: expect(received).toBe(expected)"
+   }
+  },
+  {
+   "name": "a rust panic names its thread and carries the message of the next line",
+   "lines": [
+    "running 1 test",
+    "thread 'tests::grown' (121799930) panicked at 🧰️a/🦀️.rs:5:9:",
+    "assertion `left == right` failed",
+    "  left: 1",
+    "test tests::grown ... FAILED"
+   ],
+   "expected": {
+    "kind": "panic",
+    "task": "tests::grown",
+    "line": "thread 'tests::grown' (121799930) panicked at 🧰️a/🦀️.rs:5:9: assertion `left == right` failed"
+   }
+  },
+  {
+   "name": "an nx task header before an untasked error names the task",
+   "lines": [
+    "> nx run proj:build",
+    "error: boom"
+   ],
+   "expected": {
+    "kind": "bun-test",
+    "task": "proj:build",
+    "line": "error: boom"
+   }
+  },
+  {
+   "name": "an error without any task has no task",
+   "lines": [
+    "error: boom"
+   ],
+   "expected": {
+    "kind": "bun-test",
+    "line": "error: boom"
+   }
+  },
+  {
+   "name": "warnings and a clean log have no failure",
+   "lines": [
+    "warning: unused",
+    "Compiling x",
+    "Finished"
+   ],
+   "expected": null
+  },
+  {
+   "name": "an overlong line is cut at the declared characters",
+   "lines": [
+    "error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ],
+   "expected": {
+    "kind": "bun-test",
+    "line": "error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
   }
  ]
 }

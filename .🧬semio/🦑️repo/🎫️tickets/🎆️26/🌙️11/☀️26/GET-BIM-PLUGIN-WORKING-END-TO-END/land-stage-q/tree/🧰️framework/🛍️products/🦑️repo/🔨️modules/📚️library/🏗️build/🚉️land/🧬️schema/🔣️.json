@@ -1,0 +1,286 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/land/v1",
+  "title": "Land: a changeset staged in a scratch overlay, checked against that overlay and applied atomically under the area locks",
+  "definitions": {
+    "Status": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "fixed", "reads", "locks"],
+      "properties": {
+        "version": {"const": 1},
+        "fixed": {
+          "type": "object", "additionalProperties": false, "required": ["open", "next"],
+          "properties": {"open": {"type": "boolean"}, "next": {"type": "string", "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"}}
+        },
+        "reads": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "command", "etaMs"],
+            "properties": {"id": {"type": "string", "pattern": "^pid [1-9][0-9]*$"}, "command": {"type": "string"}, "etaMs": {"type": ["integer", "null"], "minimum": 0}}
+          }
+        },
+        "locks": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["area", "owner"],
+            "properties": {"area": {"type": "string"}, "owner": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "Sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "Area": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "Path": {"type": "string", "minLength": 1, "maxLength": 256},
+    "AreaRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prefix", "area", "cadence"],
+      "properties": {
+        "prefix": {"type": "string", "minLength": 1},
+        "area": {"type": "string", "minLength": 1},
+        "prefixLabel": {"type": "string"},
+        "cadence": {"$ref": "#/definitions/Cadence"}
+      }
+    },
+    "Cadence": {"enum": ["closure", "fixed"]},
+    "Minutes": {"type": "integer", "minimum": 1, "maximum": 60},
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "rechecks", "verify", "overlay", "gates", "limits", "refusedSegments"],
+      "properties": {
+        "version": {"const": 1},
+        "areas": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/AreaRule"}},
+        "fallbackArea": {"$ref": "#/definitions/Area"},
+        "cadence": {
+          "description": "What a landing waits for, by class. `closure`: the landing is admitted when no running long operation (a graph read holding the door) has a staged path in the import closure it runs, else it waits for that operation to end or at most maximumWaitMinutes, and the waiting names the operations and their estimated end; when the running operations cannot be read it falls back to the class named by `unknown`. `fixed`: the landing is admitted in the first windowMinutes of every everyMinutes (local clock), a landing that began inside a window may finish within overrunMinutes after it. A path in no class (tests, documents) lands at any time. batch bounds how many file-disjoint changesets one `repo land batch` judges and applies together (maximumChangesets) and how many gate runs the judging may spend on bisecting a red (maximumRuns).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["exemptSegments", "exemptExtensions", "basenames", "fixed", "closure", "batch"],
+          "properties": {
+            "exemptSegments": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "exemptExtensions": {"type": "array", "items": {"type": "string", "pattern": "^\\."}},
+            "basenames": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Cadence"}},
+            "fixed": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["everyMinutes", "windowMinutes", "overrunMinutes"],
+              "properties": {"everyMinutes": {"enum": [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60]}, "windowMinutes": {"$ref": "#/definitions/Minutes"}, "overrunMinutes": {"type": "integer", "minimum": 0, "maximum": 60}}
+            },
+            "closure": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["maximumWaitMinutes", "pollSeconds", "unknown"],
+              "properties": {"maximumWaitMinutes": {"$ref": "#/definitions/Minutes"}, "pollSeconds": {"type": "integer", "minimum": 1, "maximum": 600}, "unknown": {"$ref": "#/definitions/Cadence"}}
+            },
+            "batch": {"type": "object", "additionalProperties": false, "required": ["maximumChangesets", "maximumRuns"], "properties": {"maximumChangesets": {"type": "integer", "minimum": 1, "maximum": 64}, "maximumRuns": {"type": "integer", "minimum": 1, "maximum": 64}}}
+          }
+        },
+        "locks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["root", "directoryPrefix", "ownerFile", "generationPrefix", "queuePrefix", "admissionQueueFile", "waitMilliseconds", "pollMilliseconds", "staleMinutes"],
+          "properties": {
+            "root": {"type": "string", "minLength": 1},
+            "directoryPrefix": {"type": "string", "minLength": 1},
+            "ownerFile": {"type": "string", "minLength": 1},
+            "generationPrefix": {"type": "string", "minLength": 1},
+            "queuePrefix": {"type": "string", "minLength": 1},
+            "admissionQueueFile": {"type": "string", "minLength": 1},
+            "waitMilliseconds": {"type": "integer", "minimum": 0},
+            "pollMilliseconds": {"type": "integer", "minimum": 1},
+            "staleMinutes": {"type": "integer", "minimum": 1}
+          }
+        },
+        "verify": {
+          "description": "How the apply is read back while the landing locks are held. A read that fails or returns other bytes is read again up to `attempts` times, `backoffMilliseconds` times the attempt number apart, because the replica and the fleet touch the live tree at any moment; a file that holds other bytes at the end still counts as landed when a three-way merge of the staged before, the landed after and the live bytes keeps every landed hunk and adds only an edit of someone else.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["attempts", "backoffMilliseconds"],
+          "properties": {"attempts": {"type": "integer", "minimum": 1}, "backoffMilliseconds": {"type": "integer", "minimum": 0}}
+        },
+        "rechecks": {
+          "description": "How often a landing whose staged files moved on the live tree while its gates ran merges again and checks only what the change touches, before it refuses.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maximum"],
+          "properties": {"maximum": {"type": "integer", "minimum": 0}}
+        },
+        "landings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "defaultWave"],
+          "properties": {"file": {"type": "string", "minLength": 1}, "defaultWave": {"type": "string", "minLength": 1}}
+        },
+        "overlay": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "materialized", "heavyMembers", "rootFiles", "links", "inputs", "cacheDirectory", "variable", "retain", "removal"],
+          "properties": {
+            "roots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "rustRoots": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "ownerRegistry": {"type": "string", "minLength": 1},
+            "manifestFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "mirrors": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+            "materialized": {"description": "File names inside a mirrored folder that the overlay holds as physical single-link files, cloned from the live ones and brought up to date at every binding, not as links: the receipt of a cache partition is observed without following links, so a link in its place refuses the reset observation of the stage lock. The other entries of the partition stay links.", "type": "array", "items": {"type": "string", "minLength": 1}},
+            "heavyMembers": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "rootFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "links": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "inputs": {"description": "Files and folders below the root that tests read and no cloned root holds (a pin file or setup script of the tool table, the dev container definition): copied into the overlay, never linked, so a staged write never reaches the live tree. A declared input that is absent from the live tree is not copied; the law test of the overlay inputs names it.", "type": "array", "items": {"type": "string", "minLength": 1}},
+            "cacheDirectory": {"type": "string", "minLength": 1},
+            "variable": {"type": "string", "minLength": 1},
+            "retain": {"description": "Whether the scratch overlay of a lane stays between runs and is brought up to date in place (only the files whose size or modification time differ from the live tree are cloned again, files the live tree no longer holds are removed) instead of being removed after a run and cloned whole at the next one. A whole clone and a whole removal write one file system event per file (about 95 thousand for the cloned roots), which the system event daemon keeps in memory and never gives back; the in-place update writes only the difference. A build that dies keeps the marker of a warm overlay, because the in-place update is safe to repeat and a cold clone of the whole tree and its removal are the events the daemon never gives back; only a cold build that dies leaves the overlay cold. With a change journal the in-place update replays only the journalled changes of the live tree and the folders the journal never reports (see the refresh policy under the overlay); a journal that cannot vouch leads to the walk. false restores the clone per run.", "type": "boolean"},
+            "removal": {
+              "description": "How the removal of a scratch overlay treats a late child: a mounted image still being detached or a test process still closing its files holds a folder busy for a moment, so a refusal whose code is in retryCodes is tried again up to `attempts` times with `retryMilliseconds` between them; the last refusal is reported and never thrown.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "retryMilliseconds", "retryCodes"],
+              "properties": {
+                "attempts": {"type": "integer", "minimum": 1, "maximum": 64},
+                "retryMilliseconds": {"type": "integer", "minimum": 0, "maximum": 60000},
+                "retryCodes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^E[A-Z0-9]+$"}}
+              }
+            }
+          }
+        },
+        "gates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scriptExtensions", "rustExtensions", "suiteLaw", "maximumTests", "affected", "testBudgetMs", "offloadEnvironment", "workspaceBound", "grantWait", "benchCommand", "remote"],
+          "properties": {
+            "scriptExtensions": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^\\."}},
+            "rustExtensions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "suiteLaw": {"description": "Which landings put the suite laws (every test file routed by exactly one suite, every platform verdict following its evidence) under check: a staged path ending in one of `paths` (a route table, a project target file, the platform evidence rules), or a staged test file (a path holding `testSegment` and ending in `testExtension`) that is added, removed or changed, a move being a removal and an addition. `tests` are the law files they run.", "type": "object", "additionalProperties": false, "required": ["paths", "testSegment", "testExtension", "tests"], "properties": {"paths": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^/"}}, "testSegment": {"type": "string", "pattern": "^/.+/$"}, "testExtension": {"type": "string", "pattern": "^\\."}, "tests": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}},
+            "maximumTests": {"type": "integer", "minimum": 1},
+            "affected": {"type": "boolean"},
+            "testBudgetMs": {"type": "integer", "minimum": 1000},
+            "offloadEnvironment": {"type": "object", "additionalProperties": {"type": "string"}},
+            "workspaceBound": {"type": "array", "items": {"type": "string", "minLength": 3}},
+            "grantWait": {"type": "object", "additionalProperties": false, "description": "The capacity wait of the test files of one gate run: they queue once, in order, and wait together until they are admitted or the landing is cancelled, with no deadline (a landing check must not fail because the host is busy); while a file waits the gate says every `progressMilliseconds` where it stands, and after `offloadAfterMilliseconds` it asks the fleet to run that file instead.", "required": ["progressMilliseconds", "offloadAfterMilliseconds", "waiting", "repeated", "admitted"], "properties": {"progressMilliseconds": {"type": "integer", "minimum": 1000}, "offloadAfterMilliseconds": {"type": "integer", "minimum": 1000}, "repeated": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "waiting": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "admitted": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}}},
+            "benchCommand": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "remote": {"type": "object", "additionalProperties": false, "required": ["variable", "modes", "typecheckSeconds", "testSeconds", "parallel", "waitSeconds", "pollSeconds"], "properties": {"variable": {"type": "string", "minLength": 1}, "modes": {"type": "array", "minItems": 1, "items": {"enum": ["auto", "never"]}}, "typecheckSeconds": {"type": "integer", "minimum": 1}, "testSeconds": {"type": "integer", "minimum": 1}, "parallel": {"type": "integer", "minimum": 1}, "waitSeconds": {"type": "integer", "minimum": 0}, "pollSeconds": {"type": "integer", "minimum": 1}}}
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maximumEntries", "maximumBytes", "maximumPathCharacters", "diagnosticCharacters"],
+          "properties": {
+            "maximumEntries": {"type": "integer", "minimum": 1},
+            "maximumBytes": {"type": "integer", "minimum": 1},
+            "maximumPathCharacters": {"type": "integer", "minimum": 1},
+            "diagnosticCharacters": {"type": "integer", "minimum": 1}
+          }
+        },
+        "refusedSegments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "verbs": {"description": "The options each verb of `repo land` honours; the parser refuses every other option for that verb, so no option is accepted and then ignored.", "type": "object", "minProperties": 1, "additionalProperties": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^--[a-z-]+$"}}}
+      }
+    },
+    "Stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "id", "lane", "title", "bases", "deletes"],
+      "properties": {
+        "version": {"const": 1},
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},
+        "lane": {"type": "string", "minLength": 1, "maxLength": 64},
+        "title": {"type": "string", "maxLength": 200},
+        "bases": {"type": "object", "additionalProperties": {"oneOf": [{"$ref": "#/definitions/Sha"}, {"type": "null"}]}},
+        "deletes": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+        "after": {"description": "The ids of the stages of the same batch this stage needs landed before it: a batch lands them first whatever the listed order, judges the stage on the overlay that holds those stages, compares a base on a file one of them writes with its output instead of the live file, and leaves the stage out when one of them is left out.", "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}
+      }
+    },
+    "Waiting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "command", "paths", "etaMs"],
+      "properties": {"id": {"type": "string", "minLength": 1}, "command": {"type": "string"}, "paths": {"type": "integer", "minimum": 1}, "etaMs": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}}
+    },
+    "Admission": {
+      "description": "The cadence verdict of a landing: whether any of its paths is bound, whether it may apply now, the next opening (`now`, a local HH:MM or `when the operations end`) and the running operations it waits for.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bound", "open", "next", "waiting"],
+      "properties": {"bound": {"type": "boolean"}, "open": {"type": "boolean"}, "next": {"type": "string"}, "waiting": {"type": "array", "items": {"$ref": "#/definitions/Waiting"}}}
+    },
+    "Entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "op", "base", "after", "area"],
+      "properties": {
+        "path": {"$ref": "#/definitions/Path"},
+        "op": {"enum": ["write", "delete"]},
+        "base": {"oneOf": [{"$ref": "#/definitions/Sha"}, {"type": "null"}]},
+        "after": {"oneOf": [{"$ref": "#/definitions/Sha"}, {"type": "null"}]},
+        "area": {"type": "string", "minLength": 1}
+      }
+    },
+    "Gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "status", "seconds", "detail"],
+      "properties": {
+        "id": {"enum": ["debug-lines", "dangling-imports", "limits", "typecheck", "rust", "suite-law", "tests", "bench"]},
+        "status": {"enum": ["passed", "failed", "skipped", "unverified"]},
+        "seconds": {"type": "number", "minimum": 0},
+        "detail": {"type": "array", "items": {"type": "string"}},
+        "verdict": {"description": "The one typed verdict of a gate that ran: passed, caused (failed because of the stage, or too large to verify), live-red (passed, every red fails on the live tree too) or unverified (an infrastructure cause, see cause); a skipped gate has none.", "enum": ["passed", "caused", "live-red", "unverified"]},
+        "cause": {"description": "Why an unverified gate is unverified: capacity (test files waited past the capacity bound), baseline (the baseline of the live tree did not complete), fleet (no fleet worker verified it and this machine did not either) or host (the host budget or machinery ended the run).", "enum": ["capacity", "baseline", "fleet", "host"]},
+        "notVerified": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "reason": {"description": "Why an unverified gate is unverified when it is not its host budget: its test files waited past the capacity bound and did not run (retry later), its Rust scope exceeds the crate cap (too-large: split the stage), or the baseline of the live tree for its reds did not complete (baseline: no red is proven to be the stage's, retry later without restaging).", "enum": ["capacity", "too-large", "baseline"]},
+        "ran": {"description": "Where the gate ran: on a fleet worker (the detail names it) or on this machine (the detail names why no worker verified it, empty when no worker was asked); absent for a gate that is always local or skipped.", "type": "object", "additionalProperties": false, "required": ["kind", "detail"], "properties": {"kind": {"enum": ["fleet", "local"]}, "detail": {"type": "string"}}}
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "mode", "status", "id", "lane", "seconds", "areas", "admission", "entries", "gates", "rollback", "landings"],
+      "properties": {
+        "version": {"const": 1},
+        "mode": {"enum": ["land", "check", "rollback"]},
+        "status": {"enum": ["landed", "checked", "failed", "refused", "queued", "rolled-back"]},
+        "id": {"type": "string"},
+        "lane": {"type": "string"},
+        "seconds": {"type": "number", "minimum": 0},
+        "areas": {"type": "array", "items": {"type": "string"}},
+        "admission": {"$ref": "#/definitions/Admission"},
+        "entries": {"type": "array", "items": {"$ref": "#/definitions/Entry"}},
+        "gates": {"type": "array", "items": {"$ref": "#/definitions/Gate"}},
+        "rollback": {"type": "string"},
+        "landings": {"type": "boolean"},
+        "reason": {"type": "string"},
+        "deferred": {"type": "array", "items": {"type": "string"}},
+        "refusal": {"description": "Why a failed landing was refused: caused (a gate failed because of the stage: restage it) or infrastructure (every gate that did not pass is unverified for a cause of the host, the fleet or the capacity: nothing was judged against the stage, requeue it as it is without a restage).", "enum": ["caused", "infrastructure"]},
+        "causes": {"description": "The causes of an infrastructure refusal, sorted, each once.", "type": "array", "items": {"enum": ["capacity", "baseline", "fleet", "host"]}}
+      }
+    },
+    "BatchResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "status", "results", "landed", "left", "runs", "admission"],
+      "properties": {
+        "version": {"const": 1},
+        "status": {"enum": ["landed", "checked", "failed", "refused", "queued"]},
+        "results": {"type": "array", "items": {"$ref": "#/definitions/Result"}},
+        "landed": {"type": "array", "items": {"type": "string"}},
+        "left": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "reason"], "properties": {"id": {"type": "string"}, "reason": {"enum": ["red", "bound-tests", "overlap", "limit", "stale", "invalid", "order", "dependency", "budget"]}, "detail": {"type": "string"}}}},
+        "runs": {"description": "The gate runs of the judging in order: the stages each run held (the cumulative overlay of the stages in landing order) and whether it was green.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["ids", "passed"], "properties": {"ids": {"type": "array", "items": {"type": "string"}}, "passed": {"type": "boolean"}}}},
+        "admission": {"$ref": "#/definitions/Admission"},
+        "reason": {"type": "string"}
+      }
+    },
+    "RollbackPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "id", "lane", "title", "atMs", "entries"],
+      "properties": {
+        "version": {"const": 1},
+        "id": {"type": "string", "minLength": 1},
+        "lane": {"type": "string"},
+        "title": {"type": "string"},
+        "atMs": {"type": "integer", "minimum": 0},
+        "entries": {"type": "array", "items": {"$ref": "#/definitions/Entry"}}
+      }
+    }
+  }
+}

@@ -100,7 +100,7 @@ test("retained Cargo observations bind current inputs and staging after capture 
   expect(runtimeCargoUnitInputsV1(observation!,{...observed,message:{...observed.message,profile:{test:true}}},"/workspace",digest).verified).toBe(false);
   expect(()=>runtimeCargoProvenanceV1(lostStatus)).toThrow("completed invocation");
   expect(()=>runtimeCargoProvenanceV1(lostBinding)).toThrow("artifact binding");
-  expect(()=>runtimeCargoProvenanceV1(JSON.stringify(receipt))).toThrow("Cargo provenance receipt");
+  expect(()=>runtimeCargoProvenanceV1(JSON.stringify(receipt))).toThrow("cargo-provenance-receipt");
 });
 
 for (const row of examples) test(`runtime graph ${row.id}`, () => {
@@ -283,10 +283,12 @@ test("a large completed invocation is published as an interned receipt that the 
   mkdirSync(source, { recursive: true }); mkdirSync(build, { recursive: true }); writeFileSync(manifest, '[workspace]\n[package]\nname="large"\nversion="0.0.0"\n');
   const files = Array.from({ length: 300 }, (_, index) => ({ path: join(source, `m${index}.rs`), bytes: Buffer.from(`pub const V${index}: u32 = ${index};\n`) }));
   for (const file of files) writeFileSync(file.path, file.bytes);
+  const registryManifest = join(cargoHome, "registry", "src", "index", "dependency", "Cargo.toml");
+  mkdirSync(dirname(registryManifest), { recursive: true }); writeFileSync(registryManifest, '[package]\nname="dependency"\nversion="0.0.0"\n');
   const units = Array.from({ length: 6 }, (_, unit) => {
     const artifact = join(build, `libunit${unit}.rmeta`); writeFileSync(artifact, `artifact ${unit}`);
     writeFileSync(join(build, `libunit${unit}.d`), `${artifact}: ${files.map(file => file.path).join(" ")}\n${files.map(file => `# checksum:blake3=${Buffer.from(blake3(file.bytes)).toString("hex")} file_len:${file.bytes.length} ${file.path}`).join("\n")}\n`);
-    return { message: { reason: "compiler-artifact", package_id: `path+file:///large#unit${unit}@0.0.0`, manifest_path: manifest, features: [], profile: { test: false }, target: { name: `unit${unit}`, kind: ["lib"], src_path: files[0]!.path }, filenames: [artifact] }, evidence: { version: 1, kind: "discovery", paths: [], producer: null } };
+    return { message: { reason: "compiler-artifact", package_id: `path+file:///large#unit${unit}@0.0.0`, manifest_path: unit === 0 ? registryManifest : manifest, features: [], profile: { test: false }, target: { name: `unit${unit}`, kind: ["lib"], src_path: files[0]!.path }, filenames: [artifact] }, evidence: { version: 1, kind: "discovery", paths: [], producer: null } };
   });
   const control = () => cargoProvenancePhysicalControlV1({ cancelled: () => false, onProgress: () => undefined }), receipt = join(root, "cargo-unit-provenance-large.json");
   await writeCompletedCargoInvocationProvenanceV1(receipt, { manifest, cwd: root, command: "cargo", args: ["build", "--manifest-path", manifest], buildDirectory: build, builtAtMs: Date.now() - 1000, status: 0, cancelled: false, units, buildScripts: [] }, new Map(), cargoHome, () => new CurrentPhysicalOwnerV1(root, control()));
@@ -301,6 +303,9 @@ test("a large completed invocation is published as an interned receipt that the 
     expect(await runtimeCargoObservationCurrentV1(current, { ...context, physical: new CurrentPhysicalOwnerV1(root, control()) }), row.case).toBe(row.current);
     if (row.case === "created-config") rmSync(config);
   }
+  writeFileSync(registryManifest, '[package]\nname="changed"\nversion="0.0.0"\n');
+  expect(await runtimeCargoObservationCurrentV1(selected, { ...context, physical: new CurrentPhysicalOwnerV1(root, control()) })).toBe(false);
+  writeFileSync(registryManifest, '[package]\nname="dependency"\nversion="0.0.0"\n');
   writeFileSync(files[150]!.path, files[150]!.bytes.toString("utf8").replace("V150", "W150"));
   expect(await runtimeCargoObservationCurrentV1(observation!, { ...context, physical: new CurrentPhysicalOwnerV1(root, control()) })).toBe(false);
 }, 120_000);

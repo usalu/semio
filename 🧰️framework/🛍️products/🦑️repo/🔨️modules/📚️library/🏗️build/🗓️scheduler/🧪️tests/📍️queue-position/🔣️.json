@@ -1,0 +1,123 @@
+{
+ "description": "Two concurrent requests of one owner (one shared session identity) queue behind a running job: every queued ticket has a position, the first in line is 1.",
+ "at": 4000,
+ "state": {
+  "version": 1,
+  "seq": 3,
+  "virtualTime": 0,
+  "jobs": {
+   "run": {
+    "id": "run",
+    "key": "k-run",
+    "class": "compile",
+    "estimateClass": "capacity:explicit",
+    "owner": "shared-session",
+    "weight": 1,
+    "priority": "agent",
+    "depth": 0,
+    "reserveMegabytes": 2048,
+    "submittedAt": 1000,
+    "seq": 1,
+    "status": "running",
+    "tickets": {
+     "run": {
+      "agent": "shared-session",
+      "workspace": "/w",
+      "priority": "agent",
+      "depth": 0,
+      "lastSeen": 1000,
+      "order": 1,
+      "process": {
+       "pid": 101,
+       "start": "Mon Dec  7 16:19:37 2026"
+      },
+      "state": "live"
+     }
+    },
+    "runner": "run",
+    "startedAt": 1000
+   },
+   "first": {
+    "id": "first",
+    "key": "k-first",
+    "class": "compile",
+    "estimateClass": "capacity:explicit",
+    "owner": "shared-session",
+    "weight": 1,
+    "priority": "agent",
+    "depth": 0,
+    "reserveMegabytes": 2048,
+    "submittedAt": 2000,
+    "seq": 2,
+    "status": "queued",
+    "tickets": {
+     "first": {
+      "agent": "shared-session",
+      "workspace": "/w",
+      "priority": "agent",
+      "depth": 0,
+      "lastSeen": 2000,
+      "order": 2,
+      "process": {
+       "pid": 102,
+       "start": "Mon Dec  7 16:19:37 2026"
+      },
+      "state": "live"
+     }
+    }
+   },
+   "second": {
+    "id": "second",
+    "key": "k-second",
+    "class": "compile",
+    "estimateClass": "capacity:explicit",
+    "owner": "shared-session",
+    "weight": 1,
+    "priority": "agent",
+    "depth": 0,
+    "reserveMegabytes": 2048,
+    "submittedAt": 3000,
+    "seq": 3,
+    "status": "queued",
+    "tickets": {
+     "second": {
+      "agent": "shared-session",
+      "workspace": "/w",
+      "priority": "agent",
+      "depth": 0,
+      "lastSeen": 3000,
+      "order": 3,
+      "process": {
+       "pid": 103,
+       "start": "Mon Dec  7 16:19:37 2026"
+      },
+      "state": "live"
+     }
+    }
+   }
+  },
+  "ticketJob": {
+   "run": "run",
+   "first": "first",
+   "second": "second"
+  },
+  "keyJob": {
+   "k-run": "run",
+   "k-first": "first",
+   "k-second": "second"
+  },
+  "groupJob": {},
+  "agents": {
+   "shared-session": {
+    "vt": 2000,
+    "served": 1,
+    "lastActive": 3000
+   }
+  },
+  "finished": []
+ },
+ "positions": {
+  "first": 1,
+  "second": 2
+ }
+}

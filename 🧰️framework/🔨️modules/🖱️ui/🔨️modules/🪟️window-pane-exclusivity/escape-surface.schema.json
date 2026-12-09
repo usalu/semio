@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Escape Surface Cases",
+  "type": "object",
+  "required": ["schema", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "escape-surface/v1" },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "surfaces", "winner"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "surfaces": { "type": "array", "items": { "type": "object", "required": ["id", "rank", "claims"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "rank": { "enum": ["pane", "panel"] }, "claims": { "type": "boolean" } } } },
+          "winner": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

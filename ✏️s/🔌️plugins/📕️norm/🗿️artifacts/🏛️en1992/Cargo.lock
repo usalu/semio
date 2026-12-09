@@ -230,9 +230,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "prettyplease"
@@ -3611,6 +3611,7 @@ dependencies = [
  "semio-os-store-cursor",
  "semio-os-store-document",
  "semio-os-store-durable-group",
+ "semio-os-store-durable-group-commit",
  "semio-os-store-durable-group-wire",
  "semio-os-store-engine",
  "semio-os-store-engine-branch",
@@ -4023,6 +4024,41 @@ dependencies = [
 
 [[package]]
 name = "semio-os-store-durable-group"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-os-dsl",
+ "semio-os-pack",
+ "semio-os-semio",
+ "semio-os-spr",
+ "semio-os-store-durable-group-commit",
+ "semio-os-store-durable-group-wire",
+ "semio-os-store-engine",
+ "semio-os-store-engine-stage",
+ "semio-os-store-envelope",
+ "semio-os-store-ledger",
+ "semio-os-store-one-item",
+ "semio-os-store-one-item-batch",
+ "semio-os-store-one-item-publication",
+ "semio-os-store-read",
+ "semio-os-store-space-schema",
+ "semio-os-store-text-io",
+ "semio-os-vcs",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-os-store-durable-group-commit"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
@@ -5073,6 +5109,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-original-slot",
  "semio-os-vcs-entity-identity",
+ "semio-os-vcs-history-page-stack",
 ]
 
 [[package]]
@@ -5080,6 +5117,13 @@ name = "semio-os-vcs-entity-identity"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-os-vcs-history-page-stack"
+version = "0.1.0"
+dependencies = [
  "semio-framework-value",
 ]
 
@@ -5532,6 +5576,7 @@ name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
+ "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
  "semio-framework-replication-command-ingress",
@@ -8354,6 +8399,7 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-os-store-test-support",
  "semio-plugin",
  "semio-s-artifact-norm-en1992-inferences",
  "semio-s-artifact-norm-en1992-io",
@@ -9198,6 +9244,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-norm-en1992-checks",
  "semio-s-artifact-norm-en1992-inferences",
  "semio-s-artifact-norm-en1992-model",
  "semio-s-artifact-norm-en1992-mutations",
@@ -9206,6 +9253,7 @@ dependencies = [
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-structural-scene",
  "semio-ui-locale",
+ "serde_json",
 ]
 
 [[package]]

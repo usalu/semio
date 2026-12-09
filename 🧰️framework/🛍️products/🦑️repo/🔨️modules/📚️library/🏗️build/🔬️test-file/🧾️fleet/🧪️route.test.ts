@@ -59,3 +59,11 @@ test.skipIf(!worker)("aborting while the worker is pending cannot publish a reta
   expect(await pending).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("the retained verdict matches every neutral receipt case when no native reader is provided",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"fleet-receipt-retained-"));
+ try{
+  for(const file of ["a.rs","b.rs"])writeFileSync(join(root,file),"");
+  for(const {id,requested,result,verified} of cases)expect(await verifyFleetTestReceiptV1(root,requested,result,{},new AbortController().signal),id).toBe(verified);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

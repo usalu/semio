@@ -1,5 +1,6 @@
 //! 📜️ Carries a conditional physical admission through a child lifetime.
 
+use super::holder_lend::{action, Action, Facts};
 use super::{bounded, grant_id, invalid, parse_record, record_schema, rows::{same_grant,PhaseMark}, LedgerTransaction, HOST_SCHEMA, LAYOUT};
 use semio_framework_capacity_run_child::{self as child, HeldAdmission, Inheritance, Reservation};
 pub use semio_framework_capacity_run_child::{CommandScope,Minimum,ScopeError,Stop};
@@ -14,6 +15,10 @@ static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_s
 
 fn protocol(name: &str) -> &'static Value { &HOST_SCHEMA["definitions"]["Protocol"]["const"][name] }
 fn field(row: &Value, name: &str) -> io::Result<u64> { row[name].as_u64().ok_or_else(invalid) }
+fn lost_grant() -> io::Error {
+    super::refusal("The capacity grant vanished from the ledger while its command ran: another process reclaimed it as stale",
+        "Die Kapazitätszusage ist während der Ausführung aus dem Register verschwunden: ein anderer Prozess hat sie als veraltet eingezogen")
+}
 fn closed_marker(row: &Value) -> bool { record_schema::validates(row, &SCHEMA["definitions"]["Preemption"], &SCHEMA) }
 
 fn matches_marker(marker: &Value, owner: &Value) -> bool {
@@ -22,8 +27,11 @@ fn matches_marker(marker: &Value, owner: &Value) -> bool {
 
 fn stable_reservation(row: &Value, owner: &Value) -> bool {
     same_grant(row, owner) && ["operation", "jobs", "cpu", "reservedMegabytes", "plan", "rebuildScope", "rebuildScopeMode", "processAttachmentMode"].iter().all(|key| row[*key] == owner[*key])
-        && (row["retainReservation"] == true) == (owner["retainReservation"] == true) && row["quiet"] != true && row.get("lentSinceMs").is_none()
+        && (row["retainReservation"] == true) == (owner["retainReservation"] == true) && row["quiet"] != true
+        && (row.get("lentSinceMs").is_none() || lends(owner) && owner.get("lentSinceMs").is_none())
 }
+
+fn lends(owner: &Value) -> bool { owner["retainReservation"] == true && owner.get("rebuildScopeMode").is_none() }
 
 fn grant_plan_agrees(plan:&Value,grant:&Value) -> bool {
     record_schema::validates(plan, &HOST_SCHEMA["definitions"]["Plan"], &HOST_SCHEMA)
@@ -109,14 +117,24 @@ fn current(row: &Value, modified: SystemTime, observed: HolderSample, stale: Dur
 pub type AttachmentMeter = fn(HolderSample, &[super::GrantProcessAttachment], &dyn Fn() -> bool) -> Option<u64>;
 
 /// ⏱️ The existing gate owner's polling and heartbeat schedule.
-pub struct MonitorPolicy { heartbeat: Duration, poll: Duration, stale: Duration, lock_wait: Duration }
+pub struct MonitorPolicy { heartbeat: Duration, poll: Duration, stale: Duration, lock_wait: Duration, custody_lost: Duration, lend_after: Option<Duration>, table: fn() -> Option<super::holder_lend::Children> }
 
 impl MonitorPolicy {
-    pub fn new(heartbeat: Duration, poll: Duration, stale: Duration, lock_wait: Duration) -> io::Result<Self> {
-        if heartbeat.is_zero() || poll.is_zero() || lock_wait.is_zero() || heartbeat >= stale || poll > stale || lock_wait > stale
-            || [heartbeat, poll, stale, lock_wait].iter().any(|duration| Instant::now().checked_add(*duration).is_none())
+    pub fn new(heartbeat: Duration, poll: Duration, stale: Duration, lock_wait: Duration, custody_lost: Duration) -> io::Result<Self> {
+        if heartbeat.is_zero() || poll.is_zero() || lock_wait.is_zero() || heartbeat >= stale || poll > stale || lock_wait > stale || custody_lost < lock_wait || custody_lost > stale
+            || [heartbeat, poll, stale, lock_wait, custody_lost].iter().any(|duration| Instant::now().checked_add(*duration).is_none())
         { return Err(io::ErrorKind::InvalidInput.into()); }
-        Ok(Self { heartbeat, poll, stale, lock_wait })
+        Ok(Self { heartbeat, poll, stale, lock_wait, custody_lost, lend_after: None, table: super::holder_lend::children_table })
+    }
+
+    /// 🌳️ Reads the process table through another source (a law pins the tree of the holder without the other children of its process).
+    #[cfg(test)]
+    pub(crate) fn with_process_table(self, table: fn() -> Option<super::holder_lend::Children>) -> Self { Self { table, ..self } }
+
+    /// 🫳️ Lets the holder of a retained grant lend its reservation after its whole process tree waited this long (see `holder_lend`); without it the holder never lends.
+    pub fn with_lend_after(self, lend_after: Duration) -> io::Result<Self> {
+        if lend_after.is_zero() || Instant::now().checked_add(lend_after).is_none() { return Err(io::ErrorKind::InvalidInput.into()); }
+        Ok(Self { lend_after: Some(lend_after), ..self })
     }
 }
 
@@ -223,7 +241,7 @@ impl LedgerTransaction {
         let wire = if fixed_rebuild || attachment_meter.is_some() {
             serde_json::to_vec(&admitted).map_err(io::Error::other)?
         } else { grant.to_vec() };
-        if self.read_grant(&id)?.is_some() { return Err(io::ErrorKind::AlreadyExists.into()); }
+        if self.grant_present(&id)? { return Err(io::ErrorKind::AlreadyExists.into()); }
         let anchor = GrantAnchor::open(&self.root)?;
         self.admit_record(waiter, &wire, attachment_meter.is_some())?;
         Ok(AdmissionReceipt { anchor, admitted, wire, nominal, attachment_meter })
@@ -273,9 +291,15 @@ impl AdmissionReceipt {
     fn check(&self, policy: &MonitorPolicy, sample: &dyn Fn(u64) -> Option<HolderSample>, beat: bool, minimum_revision: u64, cancelled: &dyn Fn() -> bool) -> io::Result<Option<Checked>> {
         let pid = field(&self.admitted, "pid")?;
         let mut observation = sample(pid).ok_or_else(invalid)?;
+        let waiting = policy.lend_after.filter(|_| lends(&self.admitted)).map(|after| {
+            let alive = |waiter: u64, start: u64| semio_framework_process_identity::process_start(waiter) == Some(start);
+            let since = super::holder_lend::tree_since(&self.anchor.root.join(&LAYOUT.grants), self.id(), pid, protocol("waitSuffix").as_str().expect("wait suffix"),
+                protocol("maximumWaitMarkers").as_u64().expect("wait marker bound") as usize, &alive, &policy.table);
+            (after, since)
+        });
         let Some(mut transaction) = self.transaction()? else { return Ok(None); };
         let id = self.id();
-        let (row, modified) = transaction.read_grant_stamped(id)?.ok_or_else(invalid)?;
+        let (row, modified) = transaction.read_grant_stamped(id)?.ok_or_else(lost_grant)?;
         self.anchor.verify()?;
         if !stable_reservation(&row, &self.admitted) || !current(&row, modified, observation, policy.stale)?
             || self.admitted.get("rebuildScopeMode").is_some() && !fixed_rebuild_scope(&row)
@@ -310,16 +334,27 @@ impl AdmissionReceipt {
             }
         }
         let preempted = transaction.preemption(id)?.is_some_and(|marker| matches_marker(&marker, &row));
-        if beat {
+        let verdict = waiting.map_or(Action::Keep, |(after, tree_since)| {
+            let at = observation.now_ms;
+            let started = row["resumedAtMs"].as_u64().or(row["admittedAtMs"].as_u64()).unwrap_or(at);
+            action(&Facts { lent: row.get("lentSinceMs").is_some(), retained: true, own: 0, tree_since, at, since_ms: at.saturating_sub(started),
+                lend_after_ms: u64::try_from(after.as_millis()).unwrap_or(u64::MAX), rebuild_booked: row.get("rebuildBookedAtMs").is_some() }, || false)
+        });
+        if beat || verdict != Action::Keep {
             let previous = serde_json::to_vec(&row).map_err(io::Error::other)?;
             let mut next = row.clone();
             revision = revision.checked_add(1).ok_or_else(invalid)?;
             next["revision"] = revision.into();
-            if let Some(megabytes) = observation.observed_megabytes {
-                next["observedMegabytes"] = if overlapping {
-                    Value::Null
-                } else { megabytes.into() };
-            } else if attached { next["observedMegabytes"] = Value::Null; }
+            match verdict {
+                Action::Lend => { next["lentSinceMs"] = observation.now_ms.into(); }
+                Action::Resume => { next.as_object_mut().expect("grant row").remove("lentSinceMs"); next["resumedAtMs"] = observation.now_ms.into(); }
+                Action::Keep => {}
+            }
+            if beat {
+                if let Some(megabytes) = observation.observed_megabytes {
+                    next["observedMegabytes"] = if overlapping { Value::Null } else { megabytes.into() };
+                } else if attached { next["observedMegabytes"] = Value::Null; }
+            }
             self.anchor.verify()?;
             if !transaction.revise_grant(&previous, &serde_json::to_vec(&next).map_err(io::Error::other)?)? { return Err(invalid()); }
         }
@@ -466,7 +501,7 @@ impl AdmissionReceipt {
             .map_err(|source| ExecuteError::Retirement { completion, source })?;
         match (pulse.lost, retired) {
             (Some(error), _) => Err(ExecuteError::Custody(error)),
-            (None, false) => Err(ExecuteError::Custody(invalid())),
+            (None, false) => Err(ExecuteError::Custody(lost_grant())),
             (None, true) => outcome.map(|code|{
                 let evidence=started.zip(ended).zip(sidecars).map(|((started_ms,ended_ms),sidecars)|Finished{
                     started_ms,ended_ms,need_megabytes:sidecars.need,phases:sidecars.phases,readings:pulse.readings.unwrap_or_default(),
@@ -523,7 +558,7 @@ impl Runtime<'_> {
                 pulse.preempted |= checked.preempted;
                 Some(checked.reservation)
             }
-            Ok(None) if now.duration_since(pulse.checked) < self.policy.lock_wait => None,
+            Ok(None) if now.duration_since(pulse.checked) < self.policy.custody_lost => None,
             Ok(None) => { pulse.lost = Some(io::ErrorKind::TimedOut.into()); None }
             Err(error) => { pulse.lost = Some(error); None }
         }
@@ -561,7 +596,7 @@ impl HeldAdmission for Runtime<'_> {
 
 #[path = "🤝️borrow/🦀️.rs"]
 mod borrow;
-pub use borrow::{BorrowedAdmission, BorrowError, Purpose as BorrowPurpose};
+pub use borrow::{borrowable_parent, BorrowedAdmission, BorrowError, Purpose as BorrowPurpose};
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

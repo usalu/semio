@@ -28,8 +28,8 @@ fn diagnostics_arrive_before_the_child_finishes_and_respect_capture_bounds() {
     let directory = std::env::temp_dir().join(format!("repo-child-diagnostics-{}", std::process::id()));
     fs::create_dir(&directory).unwrap();
     let receipt = directory.join("ack");
-    let mut child = Command::new("repo");
-    child.args(["--lang=en","tools","exec","--light","python","--","-c", r#"
+    let mut child = Command::new(if cfg!(windows) { "python" } else { "python3" });
+    child.args(["-c", r#"
 from pathlib import Path
 import os,sys,time
 progress,output,excess,ack=sys.argv[1:]

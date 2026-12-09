@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: Declared folder watch. A view subscribes to folders and is told once, after a short quiet period, that something it cares about changed; it reads again itself. The operating system tells (FSEvents on macOS, inotify on Linux, ReadDirectoryChangesW on Windows). Filesystems that cannot tell (network mounts) are compared by a cheap fingerprint at a slow interval instead. DE: Angemeldete Ordnerbeobachtung. Eine Ansicht abonniert Ordner und erfährt nach einer kurzen Ruhezeit genau einmal, dass sich etwas Relevantes geändert hat; neu lesen tut sie selbst. Das Betriebssystem meldet es (FSEvents unter macOS, inotify unter Linux, ReadDirectoryChangesW unter Windows). Dateisysteme, die nichts melden können (Netzlaufwerke), werden stattdessen in langsamem Takt über einen günstigen Fingerabdruck verglichen.",
+  "definitions": {
+    "History": {
+      "$comment": "📜️ Replay of what changed below a root since a cursor. Cursor: `volume` (macOS volume UUID, Windows journal id, Linux journal id) and `id` (FSEvents event id, USN, journal byte offset). A replay is barriered: it repeats until a marker written after the cursor was reported. `everything` means the history was lost and the reader must scan.",
+      "type": "object",
+      "properties": {
+        "cursor": { "type": "object", "properties": { "volume": { "type": "string" }, "id": { "type": "integer" } }, "required": ["volume", "id"] },
+        "changes": { "type": "array", "items": { "type": "object", "properties": { "path": { "type": "string" }, "folder": { "type": "boolean" }, "appeared": { "type": "boolean" }, "rescan": { "type": "boolean" } }, "required": ["path", "folder", "appeared", "rescan"] } },
+        "everything": { "type": "boolean" }
+      },
+      "required": ["changes", "everything"]
+    },
+    "HistoryJournal": {
+      "$comment": "📒️ history.journal: append-only, UTF-8 lines `kind TAB d|f TAB path`, newline terminated, path relative to the root with backslash, newline and tab escaped. Kinds: a appeared, m modified, r removed, s rescan the subtree, ! everything was lost. A cursor is the journal id and the byte offset after the last whole line.",
+      "type": "string",
+      "pattern": "^[amrs!]\\t[df]\\t.*$"
+    },
+    "HistoryLease": {
+      "$comment": "🔑️ history.lease: JSON written atomically by the recorder every few seconds; a reader trusts the journal only while now - beatMs is below 10 seconds. A new journal id starts whenever a recorder starts. `complete` is false when the recorder could not watch every folder.",
+      "type": "object",
+      "properties": { "version": { "const": 1 }, "journal": { "type": "string" }, "pid": { "type": "integer" }, "beatMs": { "type": "integer" }, "complete": { "type": "boolean" } },
+      "required": ["version", "journal", "pid", "beatMs", "complete"]
+    },
+    "Policy": {
+      "const": {
+        "version": 1,
+        "debounceMilliseconds": 120,
+        "fingerprintIntervalMilliseconds": 2000,
+        "maximumFingerprintEntries": 50000,
+        "maximumNativeDirectories": 8192,
+        "maximumScanDepth": 8,
+        "remoteFilesystems": {
+          "darwin": ["nfs", "smbfs", "afpfs", "webdav", "autofs", "macfuse", "osxfuse"],
+          "linux": [26985, 20859, 4283649346, 4266872130, 1702057286, 1397113167, 12805120, 16914839],
+          "windows": ["remote"]
+        }
+      }
+    },
+    "Backends": {
+      "enum": ["native", "fingerprint"]
+    }
+  }
+}

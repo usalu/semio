@@ -3,8 +3,8 @@
   "title": "Fleet store gate",
   "definitions": {
     "Policy": {
-      "description": "How long one probe of the shared store may take, how long its verdict counts and after how much of that time a new probe starts in the background.",
-      "const": { "probeDeadlineMilliseconds": 5000, "secondaryReadDelayMilliseconds": 3, "verdictMilliseconds": 30000, "renewShare": 0.5 }
+      "description": "How long one probe of the shared store may take, how long its verdict counts and after how much of that time a new probe starts in the background; `sharedVerdictMilliseconds` is how long a verdict that another process of this machine wrote (ephemeral, local-only, one file per store under the temporary directory) is adopted without probing again.",
+      "const": { "probeDeadlineMilliseconds": 5000, "secondaryReadDelayMilliseconds": 3, "verdictMilliseconds": 30000, "renewShare": 0.5, "sharedVerdictMilliseconds": 5000 }
     },
     "Access": {
       "description": "How a probe of the store root ended; `unknown` before the first probe has ended.",

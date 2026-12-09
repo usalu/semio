@@ -32,6 +32,6 @@ test("a lookup whose timeout fired late is confirmed once before the breaker is 
   }) as unknown as typeof fetch});
   const answer=await client.getResult("0".repeat(64)),result=answer==="miss"?"miss":typeof answer==="string"?"down":"bytes";
   expect({name:row.name,requests,result,marked:existsSync(join(directory,"down"))},row.name).toEqual(expected[index]!);
-  expect(client.usable(),row.name).toBe(!expected[index]!.marked);
+  expect(client.open(),row.name).toBe(expected[index]!.marked);
  }
 },60000);

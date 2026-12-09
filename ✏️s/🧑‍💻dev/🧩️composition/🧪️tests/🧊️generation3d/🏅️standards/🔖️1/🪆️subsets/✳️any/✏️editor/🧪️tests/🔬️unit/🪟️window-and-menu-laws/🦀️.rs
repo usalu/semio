@@ -210,11 +210,8 @@ async fn context_menu_reads_the_framework_owned_graph_selection() {
 /// domains respectively — the projection `context_menu_body` hands `selection_domains_from_surface`.
 #[test]
 fn graph_selection_splits_into_node_and_edge_domains() {
-    let mut fixture = semio_framework_artifact_flow_flow::FlowHostSnapshot::default();
-    fixture.widgets.push(semio_framework_artifact_flow_flow::Widget::InputNote { id: "note".into(), text: "n".into() });
-    fixture.synapses.push(semio_framework_artifact_flow_flow::SynapseSpec { id: "wire".into(), from: "note".into(), to: "note".into(), from_port: String::new(), to_port: String::new() });
-    let marks = PreviewInteractionMarks { hovered: Default::default(), selected: ["note@out#2".to_string(), "wire".to_string()].into_iter().collect(), ..Default::default() };
-    assert_eq!(marks.graph_selection_domains(&fixture), (vec!["note".to_string()], vec!["wire".to_string()]));
+    let marks = PreviewInteractionMarks { hovered: Default::default(), selected: ["n:note".to_string(), "e:wire".to_string()].into_iter().collect(), ..Default::default() };
+    assert_eq!(marks.graph_selection_domains(), (vec!["note".to_string()], vec!["wire".to_string()]));
 }
 
 /// 🕹️ `worldPointerDown`/`graphPointerDown` are gone: the world host reports a pick through the

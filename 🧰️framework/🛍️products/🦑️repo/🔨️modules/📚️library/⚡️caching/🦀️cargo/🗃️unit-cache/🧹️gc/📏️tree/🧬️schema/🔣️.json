@@ -1,0 +1,35 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio.cargo.unit-cache.gc.tree/v1",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "cacheRoots": [
+     ".cache",
+     ".🧬semio/🦑️repo/⚡️cache"
+    ],
+    "worktreeMarker": ".git"
+   }
+  },
+  "Messages": {
+   "const": {
+    "outside": {
+     "en": "[repo cache] refused to remove {path}: it resolves outside the cache root {root}",
+     "de": "[repo cache] Entfernen von {path} verweigert: der Pfad liegt außerhalb der Cache-Wurzel {root}"
+    },
+    "root": {
+     "en": "[repo cache] refused to remove {path}: it is the cache root itself",
+     "de": "[repo cache] Entfernen von {path} verweigert: der Pfad ist die Cache-Wurzel selbst"
+    },
+    "worktree": {
+     "en": "[repo cache] refused to remove {path}: it lies in a git worktree outside the cache directories and may hold tracked files",
+     "de": "[repo cache] Entfernen von {path} verweigert: der Pfad liegt in einem Git-Arbeitsbaum außerhalb der Cache-Verzeichnisse und kann versionierte Dateien enthalten"
+    },
+    "unverifiable": {
+     "en": "[repo cache] refused to remove {path}: the path or the cache root {root} cannot be verified",
+     "de": "[repo cache] Entfernen von {path} verweigert: der Pfad oder die Cache-Wurzel {root} lässt sich nicht prüfen"
+    }
+   }
+  }
+ }
+}

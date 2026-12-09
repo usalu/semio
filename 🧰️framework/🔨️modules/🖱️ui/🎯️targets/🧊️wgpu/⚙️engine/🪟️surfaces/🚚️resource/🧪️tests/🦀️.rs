@@ -48,6 +48,8 @@ fn accumulated_page_requires_paid_storage_and_verified_content() {
     let mut verified = VerifiedWorldLanes::default();
     let lane_kind = semio_ui_scene::World3dSceneLane::Meshes;
     let progress = verified.store(7, ui_contract::UiNodeId(1), "surface", lane_kind, &mut lane, quote.turn_grant()).unwrap();
+    assert!(verified.matches_kind(semio_ui_scene::SceneResourceKind::World3d));
+    assert!(!verified.matches_kind(semio_ui_scene::SceneResourceKind::Canvas2d));
     let source = verified.get_mut(lane_kind).unwrap().owner.take_original().unwrap();
     assert_eq!(source, "héllo");
     assert!(progress.copied_bytes >= std::mem::size_of::<String>());
@@ -77,4 +79,17 @@ fn segments_require_order_and_clearing_before_handoff() {
     lane.finish_page().unwrap();
     let (source, _) = lane.take(quote.turn_grant()).unwrap();
     assert_eq!(source, "ab");
+}
+
+#[test]
+fn scene_carrier_keys_are_bound_to_their_surface_kind() {
+    let canvas = semio_ui_scene::Canvas2dSceneLane::Layers.body_key();
+    let world = semio_ui_scene::World3dSceneLane::Meshes.body_key();
+    assert!(is_scene_resource_lane_key(canvas));
+    assert!(is_scene_resource_lane_key(world));
+    assert!(scene_lane_matches_surface(canvas, ui_contract::SurfaceKind::Canvas2d));
+    assert!(scene_lane_matches_surface(world, ui_contract::SurfaceKind::World3d));
+    assert!(!scene_lane_matches_surface(canvas, ui_contract::SurfaceKind::World3d));
+    assert!(!scene_lane_matches_surface(world, ui_contract::SurfaceKind::Canvas2d));
+    assert!(!is_scene_resource_lane_key("framework.resource.v1.0000000000000001.0000000000000002.1.1"));
 }

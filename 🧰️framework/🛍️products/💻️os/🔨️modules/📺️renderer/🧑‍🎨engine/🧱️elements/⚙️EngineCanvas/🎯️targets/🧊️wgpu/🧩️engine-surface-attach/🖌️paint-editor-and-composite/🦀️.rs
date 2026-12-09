@@ -49,7 +49,7 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
     }
     if cache.assets_json.as_deref() != Some(paint.assets_json.as_str()) {
         for (key, bytes) in paint2d_asset_bytes(&paint.assets_json) {
-            let _ = host.upload_raster_image_key(&key, &bytes);
+            let _ = host.begin_upload_image_key(&key, &bytes);
         }
         cache.assets_json = Some(paint.assets_json.clone());
         changed = true;
@@ -83,6 +83,7 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
     }
     let navigator = paint.view_mode == "navigator";
     if cache.view_mode.as_deref() != Some(paint.view_mode.as_str()) {
+        host.set_show_selection_chrome(paint.view_mode != "navigator" && paint.view_mode != "viewer");
         cache.view_mode = Some(paint.view_mode.clone());
         changed = true;
     }
@@ -296,29 +297,33 @@ pub fn stage_engine_scene_paint(scene: &UiComponentSceneNode, bounds: Rect, clea
 
 #[derive(Clone, Copy)]
 pub struct RasterCompositeProgress {
+    pub stage: u8,
+    pub generation: u64,
     pub completed: u64,
+    pub total: u64,
     pub done: bool,
 }
 
 /// 🧩️ Advances raster preparation within one frame-build grant, retaining the previous presented image.
 pub fn advance_raster_composite(scene: &UiComponentSceneNode) -> RasterCompositeProgress {
     if scene.component_kind != SurfaceKind::Paint2d {
-        return RasterCompositeProgress { completed: 0, done: true };
+        return RasterCompositeProgress { stage: 1, generation: 0, completed: 0, total: 0, done: true };
     }
     ENGINE_SURFACES.with(|cell| {
         let mut registry = cell.borrow_mut();
         let Some(host) = registry.get_mut(&scene.host_id).and_then(|entry| entry.raster_host.as_mut()) else {
-            return RasterCompositeProgress { completed: 0, done: true };
+            return RasterCompositeProgress { stage: 1, generation: 0, completed: 0, total: 0, done: true };
         };
         if let Some(paint) = &scene.paint_2d {
             let selection: Vec<String> = serde_json::from_str(&paint.selection_json).unwrap_or_default();
             host.set_composite_view(&paint.view_mode, selection.first().map(String::as_str));
         }
+        let stage = u8::from(!host.uploads_pending());
         match host.advance_composite(65536) {
-            Ok(progress) => RasterCompositeProgress { completed: progress.completed as u64, done: progress.done },
+            Ok(progress) => RasterCompositeProgress { stage, generation: host.upload_generation(), completed: progress.completed as u64, total: progress.total as u64, done: progress.done },
             Err(error) => {
                 engine_canvas_debug_log(&format!("Raster composite failed: {error}"));
-                RasterCompositeProgress { completed: 0, done: true }
+                RasterCompositeProgress { stage: 1, generation: 0, completed: 0, total: 0, done: true }
             }
         }
     })

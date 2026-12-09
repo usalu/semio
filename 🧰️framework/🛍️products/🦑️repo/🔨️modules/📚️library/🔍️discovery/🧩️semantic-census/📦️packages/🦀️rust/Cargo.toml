@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-semantic-census"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native taxonomy census: the deterministic semantic component inventory, its consumer graph and duplicate evidence"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-semantic-census"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-command-context = { path = "../../../../🎛️commands/🧰️context/📦️packages/🦀️rust" }
+semio-framework-repo-discovery = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

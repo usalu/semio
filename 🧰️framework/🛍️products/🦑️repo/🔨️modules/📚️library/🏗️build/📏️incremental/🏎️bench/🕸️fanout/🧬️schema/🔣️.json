@@ -16,7 +16,7 @@
         "metadataArguments": ["cargo", "--store=shared", "--configuration=prototype", "--", "metadata", "--format-version", "1", "--offline"],
         "maximumOutputBytes": 268435456,
         "timeoutMilliseconds": 600000,
-        "options": {"valued": ["--crate", "--metadata"], "plain": [], "shared": ["--root", "--lang", "--file", "--json"]}
+        "options": {"valued": ["--crate", "--metadata"], "plain": [], "shared": ["--root", "--language", "--file", "--json"]}
       }
     }
   }

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "description": "Where the pin of one command comes from. `environment` lists the inherited variables (token, digest), `ports` what the store answers (`read`: the token is still pinned, `repin`: the digest names a restorable group, `establish`: the store holds a coherent promoted group), `expected` the route or the refusal text id and whether the process holds a lease it must release.",
+  "cases": [
+    {"name": "sealed door child with a live pin", "environment": {"token": true, "digest": true}, "ports": {"read": true, "repin": true, "establish": true}, "expected": {"route": "inherited", "lease": false}},
+    {"name": "sealed door child whose pin vanished but whose group is restorable", "environment": {"token": true, "digest": true}, "ports": {"read": false, "repin": true, "establish": true}, "expected": {"route": "restored", "lease": true}},
+    {"name": "sealed door child whose pin and group are gone", "environment": {"token": true, "digest": true}, "ports": {"read": false, "repin": false, "establish": true}, "expected": {"refusal": "pinLost"}},
+    {"name": "token without digest whose pin vanished", "environment": {"token": true, "digest": false}, "ports": {"read": false, "repin": false, "establish": true}, "expected": {"refusal": "pinLost"}},
+    {"name": "digest without token that cannot be restored", "environment": {"token": false, "digest": true}, "ports": {"read": false, "repin": false, "establish": true}, "expected": {"refusal": "pinAbsent"}},
+    {"name": "digest without token that can be restored", "environment": {"token": false, "digest": true}, "ports": {"read": false, "repin": true, "establish": true}, "expected": {"route": "restored", "lease": true}},
+    {"name": "workspace route or script route with a promoted store", "environment": {"token": false, "digest": false}, "ports": {"read": false, "repin": false, "establish": true}, "expected": {"route": "established", "lease": true}},
+    {"name": "workspace route or script route without a coherent store", "environment": {"token": false, "digest": false}, "ports": {"read": false, "repin": false, "establish": false}, "expected": {"refusal": "pinAbsent"}},
+    {"name": "a nested child of a workspace route inherits the pin the route established", "environment": {"token": true, "digest": true}, "ports": {"read": true, "repin": false, "establish": false}, "expected": {"route": "inherited", "lease": false}}
+  ]
+}

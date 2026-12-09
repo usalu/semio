@@ -1,7 +1,7 @@
 /** 🟢️ The shared declarations of the 🐾️ pet companions suite tests. */
 import type { CourseView, RunResult, RunView, Sheet, SheetClassificationTask, SheetMatchingTask, SheetSortingTask } from "@semio-tech/course";
 import { initialCourseState, type CourseSession, type CourseState, type CourseStep } from "@semio-tech/course-react";
-import sheets from "../../../🧫️fixtures/🃏️sheet-assembly/🔣️.json";
+import sheets from "../../🧫️fixtures/🃏️sheet-assembly/🔣️.json";
 import { COURSE, text } from "../../🪛️pet-companions-kit/🟦️.tsx";
 
 export const SHEET = sheets.sheets.find((vector) => vector.id === "icons-1")!.sheet as unknown as Sheet;

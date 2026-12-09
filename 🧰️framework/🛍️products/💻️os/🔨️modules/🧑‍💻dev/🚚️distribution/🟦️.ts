@@ -1,8 +1,11 @@
 import {isAbsolute,join,relative,resolve} from "node:path";
-import {frameworkOsEngineDeliveriesV1} from "../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import {frameworkOsEngineDeliveriesV1,frameworkOsSelectedEngineDeliveriesV1} from "../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import {flowBrowserPackageRequestV1} from "@semio-tech/framework-os/modules/flow/wasm/browser/publication/contract";
 import { runtimeFixturePathV1 } from "@semio-tech/repo-lib/inventory";
 import catalog from "./📇️layout.json" with { type: "json" };
+import selectedCatalog from "./📇️selected-layout.json" with { type: "json" };
+import selectedSchema from "./🧬️selected-layout.json" with { type: "json" };
+import {validateJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { installationDirectoryEmoji } from "@semio-tech/framework/identity/installation";
 
 export type DistributionChunkOwner = { readonly kind: "facade" | "module"; readonly source: string; readonly output: string };
@@ -66,6 +69,11 @@ export const DISTRIBUTION_LAYOUT = parseDistributionLayout(catalog);
 /** 🗺️ Binds symbolic engine coordinates to exactly the same selected immutable files as the retained input readers. */
 export function distributionLayoutForModeV1(workspace:string,productsRoot:string,mode:"prototype"|"release"):DistributionLayout{
  if(!isAbsolute(workspace)||resolve(workspace)!==workspace)throw Error("Canonical distribution workspace DATA required");const engines=frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode,facet:"distribution"}),flow=flowBrowserPackageRequestV1(productsRoot,{version:1,mode}),coordinates=new Map<string,string>();for(const row of engines){coordinates.set("@engine/"+row.id+"/main",row.entry);const wasm=row.files.find(name=>name.endsWith(".wasm"));if(!wasm)throw Error("Declared engine binary required");coordinates.set("@engine/"+row.id+"/wasm",join(row.root,wasm));}for(const[key,file]of[["native","flow_core.js"],["browser","🌐️browser/🟨️.js"],["wasm","flow_core_bg.wasm"]]as const)coordinates.set("@engine/flow/"+key,join(flow.path,file));const source=(value:string)=>{if(!value.startsWith("@engine/"))return value;const path=coordinates.get(value);if(!path||path.length>256)throw Error("Exact bounded distribution engine coordinate required");return sourceCoordinate(relative(workspace,path).replaceAll("\\","/"));};return parseDistributionLayout({...DISTRIBUTION_LAYOUT,chunks:DISTRIBUTION_LAYOUT.chunks.map(row=>({...row,source:source(row.source)})),assets:DISTRIBUTION_LAYOUT.assets.map(row=>({...row,source:row.kind==="source"?source(row.source):row.source}))});
+}
+
+/** 🎯️ Adds only the selected variant's explicitly owned engine output names. */
+export function distributionLayoutForVariantV1(workspace:string,productsRoot:string,mode:"prototype"|"release",variant:string):DistributionLayout{
+ if(validateJsonSchemaSubset(selectedSchema,selectedCatalog).length)throw Error("Closed selected distribution DATA required");const layout=distributionLayoutForModeV1(workspace,productsRoot,mode),selected=frameworkOsSelectedEngineDeliveriesV1(productsRoot,{version:1,mode,variant}),chunks=[...layout.chunks],assets=[...layout.assets];for(const engine of selected){const rows=selectedCatalog.engines.filter(row=>row.id===engine.id);if(rows.length!==1)throw Error("Exact selected distribution engine owner required");const wasm=engine.files.filter(file=>file.endsWith(".wasm"));if(wasm.length!==1)throw Error("Exact selected distribution engine binary required");const source=(path:string)=>sourceCoordinate(relative(workspace,path).replaceAll("\\","/"));chunks.push({kind:"facade",source:source(engine.entry),output:rows[0]!.chunk});assets.push({kind:"source",source:source(join(engine.root,wasm[0]!)),output:rows[0]!.wasm});}return parseDistributionLayout({...layout,chunks,assets});
 }
 
 

@@ -134,6 +134,7 @@ pub fn gesture_host_event(event: &HostEvent) -> GestureHostEvent {
         HostEvent::WindowBlurred { .. } => GestureHostEvent::Blur,
         HostEvent::PointerCaptureLost { .. } => GestureHostEvent::CaptureLost,
         HostEvent::UtilityChanged { .. } => GestureHostEvent::UtilityChanged,
+        HostEvent::ToolChanged { .. } => GestureHostEvent::ToolChanged,
         HostEvent::Retiring { .. } => GestureHostEvent::Retiring,
         HostEvent::TimeTravelFrozen { .. } => GestureHostEvent::TimeTravelFrozen,
         HostEvent::BaseMoved { .. } => GestureHostEvent::BaseMoved,
@@ -417,7 +418,7 @@ pub use original_follow::{OriginalToolMachineFollow,OriginalToolMachineFollowSlo
 
 #[path="🧵️settlement/🦀️.rs"]
 mod original_press_settlement;
-pub use original_press_settlement::{OriginalPressSettlement,PressWait};
+pub use original_press_settlement::{OriginalPressSettlement,PressWait,unit_settled_items};
 
 #[path="🏷️tag/🧵️original/🦀️.rs"]
 mod original_tool_tag;

@@ -1,0 +1,445 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "quiet-tree-left-broken",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999990000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999990000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {
+    "a.ts": 999999880000
+   },
+   "quietInMs": 0
+  },
+  {
+   "id": "edit-in-progress",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999998000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999998000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {
+    "a.ts": 999999990000
+   },
+   "quietInMs": 50000
+  },
+  {
+   "id": "latest-of-several-files",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999998000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999998000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [
+        "a.ts",
+        "b.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {
+    "a.ts": 999999900000,
+    "b.ts": 999999995000
+   },
+   "quietInMs": 55000
+  },
+  {
+   "id": "gone-file-old-break",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999999000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999999000,
+       "sinceMs": 999999800000,
+       "agent": "H1",
+       "files": [
+        "gone.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {},
+   "quietInMs": 0
+  },
+  {
+   "id": "gone-file-fresh-break",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999999000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999999000,
+       "sinceMs": 999999995000,
+       "agent": "H1",
+       "files": [
+        "gone.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {},
+   "quietInMs": 55000
+  },
+  {
+   "id": "stale-record-ignored",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999800000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999800000,
+       "sinceMs": 999999600000,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {
+    "a.ts": 999999999000
+   },
+   "quietInMs": 0
+  },
+  {
+   "id": "write-in-the-future-counts-as-now",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999999000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999999000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {
+    "a.ts": 1000000030000
+   },
+   "quietInMs": 60000
+  },
+  {
+   "id": "slowest-lane-decides",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999999000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "rust",
+       "status": "broken",
+       "atMs": 999999999000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [
+        "c.rs"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      },
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999999000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {
+    "c.rs": 999999800000,
+    "a.ts": 999999980000
+   },
+   "quietInMs": 40000
+  },
+  {
+   "id": "healthy-lane-never-waits",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999999000,
+     "status": "ok",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "ok",
+       "atMs": 999999999000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {
+    "a.ts": 999999999000
+   },
+   "quietInMs": 0
+  },
+  {
+   "id": "no-files-use-break-time",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999999000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999999000,
+       "sinceMs": 999999970000,
+       "agent": "H1",
+       "files": [],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {},
+   "quietInMs": 30000
+  },
+  {
+   "id": "two-origins-slowest-decides",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999999000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999999000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    },
+    {
+     "version": 1,
+     "origin": "m2",
+     "atMs": 999999999000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999999000,
+       "sinceMs": 999999700000,
+       "agent": "H2",
+       "files": [
+        "z.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {
+    "a.ts": 999999900000,
+    "z.ts": 999999955000
+   },
+   "quietInMs": 15000
+  },
+  {
+   "id": "exactly-settled",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999999000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999999000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [
+        "a.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {
+    "a.ts": 999999940000
+   },
+   "quietInMs": 0
+  },
+  {
+   "id": "no-records",
+   "nowMs": 1000000000000,
+   "records": [],
+   "written": {},
+   "quietInMs": 0
+  },
+  {
+   "id": "truncated-list-counts-last-check",
+   "nowMs": 1000000000000,
+   "records": [
+    {
+     "version": 1,
+     "origin": "m1",
+     "atMs": 999999995000,
+     "status": "broken",
+     "lanes": [
+      {
+       "lane": "typescript",
+       "status": "broken",
+       "atMs": 999999995000,
+       "sinceMs": 999999700000,
+       "agent": "H1",
+       "files": [
+        "f0.ts",
+        "f1.ts",
+        "f2.ts",
+        "f3.ts",
+        "f4.ts",
+        "f5.ts",
+        "f6.ts",
+        "f7.ts",
+        "f8.ts",
+        "f9.ts",
+        "f10.ts",
+        "f11.ts",
+        "f12.ts",
+        "f13.ts",
+        "f14.ts",
+        "f15.ts",
+        "f16.ts",
+        "f17.ts",
+        "f18.ts",
+        "f19.ts"
+       ],
+       "diagnostics": [],
+       "reason": ""
+      }
+     ]
+    }
+   ],
+   "written": {},
+   "quietInMs": 55000
+  }
+ ]
+}

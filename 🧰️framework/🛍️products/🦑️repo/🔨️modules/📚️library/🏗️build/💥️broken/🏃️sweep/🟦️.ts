@@ -21,7 +21,7 @@ export type BrokenSweepPortsV1=Readonly<{
  peers?:(store:string,nowMs:number,self:BrokenSelfV1)=>readonly BrokenPeerV1[];self?:BrokenSelfV1;
  boards?:(store:string)=>readonly BrokenBoardV1[]|Promise<readonly BrokenBoardV1[]>;
  journal?:(store:string,cursor:JournalCursorV1|undefined)=>Readonly<{events:readonly JournalEventV1[];cursor:JournalCursorV1;fresh:readonly string[]}>;
- snapshot?:(root:string)=>Promise<Readonly<{root:string;digest:string}>>;
+ snapshot?:(root:string)=>Promise<Readonly<{root:string;digest:string;environment?:Readonly<Record<string,string>>}>>;
  check?:(request:Readonly<{argv:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;timeoutMilliseconds:number;priority:number}>)=>Promise<Readonly<{code:number;stdout:string;stderr:string}|undefined>>;
  typecheck?:(request:Readonly<{argv:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;timeoutMilliseconds:number;priority:number}>)=>Promise<Readonly<{code:number;stdout:string;stderr:string}>|undefined>;
  editor?:(store:string,path:string)=>JournalEditorV1|undefined;
@@ -95,8 +95,8 @@ export async function brokenSweepOnceV1(request:Readonly<{root:string;origin:str
  }
  const closure=brokenDependentsV1(rustReady,index),crates=workspace||closure.size>limits.sweep.workspaceThreshold?undefined:[...closure].sort(),checkedSet=new Set(!workspace&&!rustReady.length?[]:crates??index.byDirectory.values());
  const mode:"workspace"|"crates"=crates===undefined&&checkedSet.size>0?"workspace":"crates";
- const view=await (ports.snapshot??(async root=>({root,digest:""})))(request.root),digestText=view.digest===""?"-":view.digest.slice(0,19);
- const binary=environment[limits.check.environment]??limits.check.binary,base={cwd:view.root,environment:{...environment,SEMIO_AGENT:"broken-sweep",SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest},signal:ports.signal,priority:limits.sweep.priority,timeoutMilliseconds:limits.sweep.timeoutSeconds*1000};
+ const view:Awaited<ReturnType<NonNullable<BrokenSweepPortsV1["snapshot"]>>>=await (ports.snapshot??(async root=>({root,digest:""})))(request.root),digestText=view.digest===""?"-":view.digest.slice(0,19);
+ const binary=environment[limits.check.environment]??limits.check.binary,base={cwd:view.root,environment:{...environment,SEMIO_AGENT:"broken-sweep",...view.environment??{SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest}},signal:ports.signal,priority:limits.sweep.priority,timeoutMilliseconds:limits.sweep.timeoutSeconds*1000};
  const available=peers.find(peer=>peer.origin===request.origin)?.availableMegabytes??self.freeMegabytes,jobs=brokenJobsV1(available,limits);
  let rustRows:readonly BrokenRowV1[]=(prior?.rows??[]).filter(row=>row.kind!=="typescript"),rustCode:number|undefined,rustDone=false,checkedNow=new Set<string>();
  if(checkedSet.size>0){

@@ -1,0 +1,199 @@
+{
+  "cases": [
+    {
+      "name": "the red move axis streams and commits one x offset",
+      "ticks": [
+        {
+          "action": "streamTranslateSelection",
+          "args": {
+            "ids": [
+              "frame-1"
+            ],
+            "dx": 10,
+            "dy": 0,
+            "dz": 0,
+            "phase": "stream"
+          }
+        },
+        {
+          "action": "streamTranslateSelection",
+          "args": {
+            "ids": [
+              "frame-1"
+            ],
+            "dx": 24,
+            "dy": 0,
+            "dz": 0,
+            "phase": "stream"
+          }
+        }
+      ],
+      "preview": [
+        24,
+        0
+      ],
+      "commit": {
+        "action": "translateSelection",
+        "args": {
+          "ids": [
+            "frame-1"
+          ],
+          "dx": 30,
+          "dy": 0,
+          "dz": 0,
+          "phase": "commit"
+        }
+      },
+      "moved": [
+        30,
+        0
+      ]
+    },
+    {
+      "name": "the green move axis streams and commits one y offset",
+      "ticks": [
+        {
+          "action": "streamTranslateSelection",
+          "args": {
+            "ids": [
+              "frame-1"
+            ],
+            "dx": 0,
+            "dy": -8,
+            "dz": 0,
+            "phase": "stream"
+          }
+        }
+      ],
+      "preview": [
+        0,
+        -8
+      ],
+      "commit": {
+        "action": "translateSelection",
+        "args": {
+          "ids": [
+            "frame-1"
+          ],
+          "dx": 0,
+          "dy": -12,
+          "dz": 0,
+          "phase": "commit"
+        }
+      },
+      "moved": [
+        0,
+        -12
+      ]
+    },
+    {
+      "name": "a body press streams and commits one free move along both axes",
+      "ticks": [
+        {
+          "action": "streamTranslateSelection",
+          "args": {
+            "ids": [
+              "frame-1"
+            ],
+            "dx": 10,
+            "dy": 5,
+            "dz": 0,
+            "phase": "stream"
+          }
+        },
+        {
+          "action": "streamTranslateSelection",
+          "args": {
+            "ids": [
+              "frame-1"
+            ],
+            "dx": 20,
+            "dy": -15,
+            "dz": 0,
+            "phase": "stream"
+          }
+        }
+      ],
+      "preview": [
+        20,
+        -15
+      ],
+      "commit": {
+        "action": "translateSelection",
+        "args": {
+          "ids": [
+            "frame-1"
+          ],
+          "dx": 25,
+          "dy": -18,
+          "dz": 0,
+          "phase": "commit"
+        }
+      },
+      "moved": [
+        25,
+        -18
+      ]
+    },
+    {
+      "name": "the turn ring streams and commits one rotation",
+      "ticks": [
+        {
+          "action": "streamRotateSelection",
+          "args": {
+            "ids": [
+              "frame-1"
+            ],
+            "ax": 0,
+            "ay": 0,
+            "az": 1,
+            "angle": 0.3,
+            "phase": "stream"
+          }
+        }
+      ],
+      "commit": {
+        "action": "rotateSelection",
+        "args": {
+          "ids": [
+            "frame-1"
+          ],
+          "ax": 0,
+          "ay": 0,
+          "az": 1,
+          "angle": 0.5,
+          "phase": "commit"
+        }
+      }
+    },
+    {
+      "name": "a scale knob streams and commits one scaling",
+      "ticks": [
+        {
+          "action": "streamScaleSelection",
+          "args": {
+            "ids": [
+              "frame-1"
+            ],
+            "sx": 1.2,
+            "sy": 1.2,
+            "sz": 1,
+            "phase": "stream"
+          }
+        }
+      ],
+      "commit": {
+        "action": "scaleSelection",
+        "args": {
+          "ids": [
+            "frame-1"
+          ],
+          "sx": 1.5,
+          "sy": 1.5,
+          "sz": 1,
+          "phase": "commit"
+        }
+      }
+    }
+  ]
+}

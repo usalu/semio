@@ -73,7 +73,9 @@ fn definition_is_the_first_workbench_artifact_tab_bound_to_this_body_key() {
 
 #[test]
 fn the_tree_lists_entity_rows_with_one_tree_level_interaction_select_and_no_row_bindings() {
-    let tree = render_with(&graph(3, 2), &geometry(2), &TreeWindows::unhosted());
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let model = ViewModel { tree_windows: vec![window_request(MATH_PLAY_ARTIFACT_EDGES, Some(true), 0, 32), window_request(MATH_PLAY_ARTIFACT_POINTS, Some(true), 0, 32)], ..view() };
+    let tree = render_with(&graph(3, 2), &geometry(2), &TreeWindows::for_body(&model, MATH_PLAY_BODY_ARTIFACT));
     assert_eq!(tree.bindings.len(), 1);
     assert_eq!(tree.bindings.iter().next().expect("the tree binding").action.name.as_str(), INTERACTION_SELECT_ACTION_ID);
     let Component::Tree(props) = &tree.component else { panic!("the root is a tree") };
@@ -91,6 +93,7 @@ fn the_tree_lists_entity_rows_with_one_tree_level_interaction_select_and_no_row_
 
 #[test]
 fn an_empty_document_shows_only_empty_state_hints() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let tree = render_with(&graph(0, 0), &geometry(0), &TreeWindows::unhosted());
     for section in [MATH_PLAY_ARTIFACT_NODES, MATH_PLAY_ARTIFACT_EDGES, MATH_PLAY_ARTIFACT_POINTS] {
         assert!(find(&tree, section).children.len() <= 1, "{section} holds at most its hint");
@@ -106,6 +109,7 @@ fn labels_resolve_in_english_and_german() {
 
 #[test]
 fn an_oversized_document_stamps_the_full_total_and_materialises_at_most_its_slice() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let tree = render_with(&graph(OVERSIZED, 0), &geometry(0), &TreeWindows::unhosted());
     let nodes = find(&tree, MATH_PLAY_ARTIFACT_NODES);
     assert_eq!(extent(nodes), (OVERSIZED as u32, 0));
@@ -114,6 +118,7 @@ fn an_oversized_document_stamps_the_full_total_and_materialises_at_most_its_slic
 
 #[test]
 fn a_closed_section_stamps_its_total_and_builds_no_children() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let model = ViewModel { tree_windows: vec![window_request(MATH_PLAY_ARTIFACT_NODES, Some(false), 0, 32)], ..view() };
     let tree = render_with(&graph(OVERSIZED, 0), &geometry(0), &TreeWindows::for_body(&model, MATH_PLAY_BODY_ARTIFACT));
     let nodes = find(&tree, MATH_PLAY_ARTIFACT_NODES);
@@ -123,6 +128,7 @@ fn a_closed_section_stamps_its_total_and_builds_no_children() {
 
 #[test]
 fn a_window_request_materialises_exactly_its_slice_keyed_by_the_raw_id() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let model = ViewModel { tree_windows: vec![window_request(MATH_PLAY_ARTIFACT_NODES, Some(true), 120, 5)], ..view() };
     let tree = render_with(&graph(OVERSIZED, 0), &geometry(0), &TreeWindows::for_body(&model, MATH_PLAY_BODY_ARTIFACT));
     let nodes = find(&tree, MATH_PLAY_ARTIFACT_NODES);

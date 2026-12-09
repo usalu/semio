@@ -42,8 +42,9 @@ use output::{OutputWork,OUTPUT_BODY_BYTES,OUTPUT_COPY_BYTES};
 #[path = "📜️export-contract-and-state/🦀️.rs"]
 mod export_contract_and_state;
 pub use export_contract_and_state::{LAYOUT_EXPORT_PAYLOAD_SCHEMA, LAYOUT_EXPORT_TOOL_IDS, LAYOUT_MEDIA_EXPORT_PAYLOAD_SCHEMA, LAYOUT_MEDIA_EXPORT_SCHEMA, LAYOUT_MEDIA_EXPORT_TOOL_ID, LayoutExportCheckpoint, LayoutExportKind, LayoutExportPublication, LayoutExportPublicationKind, LayoutExportRequest, LayoutExportTurn, LayoutPublicationSlot, MAX_LAYOUT_EXPORT_CHECKPOINT_BYTES, MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES, MAX_LAYOUT_EXPORT_DIMENSION, MAX_LAYOUT_EXPORT_FILES, MAX_LAYOUT_EXPORT_GUIDES_PER_PAGE, MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE, MAX_LAYOUT_EXPORT_LINKS, MAX_LAYOUT_EXPORT_OUTPUT_BYTES, MAX_LAYOUT_EXPORT_PAGES, MAX_LAYOUT_EXPORT_PARENT_PAGES, MAX_LAYOUT_EXPORT_PIXELS, MAX_LAYOUT_EXPORT_RAW_BYTES, MAX_LAYOUT_EXPORT_SPREADS, MAX_LAYOUT_EXPORT_SPREAD_PAGE_IDS, MAX_LAYOUT_EXPORT_STORIES, MAX_LAYOUT_EXPORT_STYLES};
+pub use export_contract_and_state::LayoutPackageAssets;
 #[cfg(any(test, feature = "testkit"))]
-pub use export_contract_and_state::{LayoutExportCommit, LayoutPackageAssets};
+pub use export_contract_and_state::LayoutExportCommit;
 use export_contract_and_state::{BASE64_INPUT_BYTES_PER_UNIT, ChunkRope, ExportStage, FramePlanTurn, NestedValidationCursor, LAYOUT_EXPORT_CHECKPOINT_MAGIC, LayoutCloseTurn, LayoutExportCloseStage, MAX_LAYOUT_EXPORT_AUTHORITY_BYTES, OUTPUT_CHUNK_BYTES, PackageSection, PdfItem, PdfPagePlan, PdfRaster, PdfSection, PngRowSection, ZipEntry, ZipState, PackageMember, layout_close_step};
 #[cfg(any(test, feature = "testkit"))]
 use export_contract_and_state::MAX_LAYOUT_EXPORT_OUTPUT_CHUNKS;
@@ -78,7 +79,7 @@ use advance_commit_and_codec::decode_checkpoint;
 mod test_oracle;
 #[cfg(test)]use semio_s_artifact_layout_layout_engine_export_primitives::test_oracle::{append_plan_fixture,close_plan_fixture,close_original_fixture,fixture_effect};
 #[cfg(any(test, feature = "testkit"))]
-pub use test_oracle::{encode_export_checkpoint_fixture,decode_export_checkpoint_fixture,append_offset_fixture,append_output_fixture,close_output_fixture,output_append_refused_fixture,LAYOUT_EXPORT_FIXTURE_STOCK, LAYOUT_EXPORT_FIXTURE_TURN, LAYOUT_EXPORT_FIXTURE_TURN_BUDGET, LayoutExportObserved, drive_job_batch, export_document_pdf_headless_batch, export_document_png_headless_batch, export_document_svg_headless_batch, export_package_zip_headless_batch, headless_batch_export, layout_export_fixture_caller, run_layout_export_headless_batch};
+pub use test_oracle::{encode_export_checkpoint_fixture,decode_export_checkpoint_fixture,append_offset_fixture,append_output_fixture,close_output_fixture,output_append_refused_fixture,LAYOUT_EXPORT_FIXTURE_STOCK, LAYOUT_EXPORT_FIXTURE_TURN, LAYOUT_EXPORT_FIXTURE_TURN_BUDGET, LayoutExportObserved, drive_job_batch, export_document_pdf_headless_batch, export_document_png_headless_batch, export_document_svg_headless_batch, export_package_zip_headless_batch, headless_batch_export, layout_export_fixture_caller, run_layout_export_headless_batch, begin_media_projection_fixture, media_projection_position_fixture, export_stage_fixture, stage_fault_publication_fixture, publication_slot_fixture};
 
 /// 🧪️ The white-box surface of the companion laws: every module the job record, its stages and its codecs live in.
 #[cfg(any(test, feature = "testkit"))]

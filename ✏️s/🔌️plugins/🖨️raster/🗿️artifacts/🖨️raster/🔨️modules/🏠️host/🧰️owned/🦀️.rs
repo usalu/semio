@@ -34,30 +34,6 @@ use semio_s_artifact_raster_raster_host_retirement_bounds::snapshot_clone::{
 mod mutation_candidate;
 pub use mutation_candidate::*;
 
-#[path = "🔲️pixel-source/🦀️.rs"]
-mod pixel_source;
-pub use pixel_source::*;
-
-#[path = "🖼️image-copy/🦀️.rs"]
-mod image_copy;
-pub use image_copy::*;
-
-#[path = "🔲️pixel-compute/🦀️.rs"]
-mod pixel_compute;
-use pixel_compute::*;
-
-#[path = "🔲️pixel-result/🦀️.rs"]
-mod pixel_result;
-use pixel_result::*;
-
-#[path = "🔲️pixel-publication/🦀️.rs"]
-mod pixel_publication;
-use pixel_publication::*;
-
-#[path = "🖼️asset-publication/🦀️.rs"]
-mod asset_publication;
-use asset_publication::*;
-
 
 
 
@@ -69,6 +45,4 @@ mod tests;
 pub use semio_s_artifact_raster_raster_host_retirement_bounds::retirement::*;
 use semio_s_artifact_raster_raster_host_retirement_bounds::bounds_census::*;
 use semio_s_artifact_raster_raster_host_retirement_bounds::{RASTER_MAXIMUM_NESTED_BYTES, RASTER_MAXIMUM_NESTED_DEPTH, RASTER_MAXIMUM_NESTED_ITEMS, RASTER_COMBINED_DEPTH_CAPACITY};
-
-#[path = "🧭️navigation/🦀️.rs"]
-pub mod navigation;
+use semio_s_artifact_raster_raster_host_pixel_pipeline::*;

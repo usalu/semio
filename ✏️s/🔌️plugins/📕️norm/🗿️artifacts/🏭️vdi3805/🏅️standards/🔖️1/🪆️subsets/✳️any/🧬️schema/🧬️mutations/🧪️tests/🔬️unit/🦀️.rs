@@ -77,7 +77,7 @@ async fn create_rename_replace_configuration_remove_product_round_trip() {
     let create = Vdi3805Mutation::AddProduct(add_product::AddProduct { product: product.clone(), index: None });
     let after_create = round_trip(&base, &create);
     assert!(after_create.catalog.products.iter().any(|p| p.identity.article_number == "VLV-NEW"));
-    assert!(after_create.index.entries.iter().any(|e| e.product_id == "VLV-NEW"));
+    assert!(after_create.index().entries.iter().any(|e| e.product_id == "VLV-NEW"));
 
     let undo = create.inverse(&base).expect("valid retained mutation inverse fixture");
     assert_eq!(undo, vec![Vdi3805Mutation::RemoveProduct(remove_product::RemoveProduct { id: "VLV-NEW".into() })]);
@@ -85,7 +85,7 @@ async fn create_rename_replace_configuration_remove_product_round_trip() {
     let rename = Vdi3805Mutation::RenameProduct(rename_product::RenameProduct { id: "VLV-NEW".into(), new_title: semio_s_artifact_norm_vdi3805_model::bilingual("Umbenannt", "Renamed") });
     let after_rename = round_trip(&after_create, &rename);
     assert_eq!(semio_s_artifact_norm_vdi3805_model::text_in(&after_rename.catalog.products.iter().find(|p| p.identity.article_number == "VLV-NEW").unwrap().title, "en"), "Renamed");
-    assert_eq!(after_rename.index.entries.iter().find(|e| e.product_id == "VLV-NEW").unwrap().tags, vec!["Umbenannt".to_string(), "Renamed".to_string()]);
+    assert_eq!(after_rename.index().entries.iter().find(|e| e.product_id == "VLV-NEW").unwrap().tags, vec!["Umbenannt".to_string(), "Renamed".to_string()]);
 
     let replace = Vdi3805Mutation::ChangeProductConfiguration(change_product_configuration::ChangeProductConfiguration {
         id: "VLV-NEW".into(),
@@ -97,12 +97,12 @@ async fn create_rename_replace_configuration_remove_product_round_trip() {
         },
     });
     let after_replace = round_trip(&after_create, &replace);
-    assert_eq!(after_replace.index.entries.iter().find(|e| e.product_id == "VLV-NEW").unwrap().dn, Some(80));
+    assert_eq!(after_replace.index().entries.iter().find(|e| e.product_id == "VLV-NEW").unwrap().dn, Some(80));
 
     let delete = Vdi3805Mutation::RemoveProduct(remove_product::RemoveProduct { id: "VLV-50-001".into() });
     let after_delete = round_trip(&base, &delete);
     assert!(!after_delete.catalog.products.iter().any(|p| p.identity.article_number == "VLV-50-001"));
-    assert!(!after_delete.index.entries.iter().any(|e| e.product_id == "VLV-50-001"));
+    assert!(!after_delete.index().entries.iter().any(|e| e.product_id == "VLV-50-001"));
 }
 
 #[semio_framework_async_macros::async_test]

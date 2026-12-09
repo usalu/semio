@@ -6,9 +6,9 @@ import { printTemplatePdfNames, withPublishedPrintDocumentV1 } from "../../../�
 import { readPrintMaterialFileV1 } from "../../../📦️artifacts/📥️material/📤️producer/🟦️.ts";
 import { inspectPrintPdfV1, rasterPrintPdfV1 } from "../../../📦️artifacts/📖️pdf/🟦️.ts";
 import { withPrintScratchV1, type PrintExecutionV1 } from "../../../📦️artifacts/🎛️operation/🟦️.ts";
-import fixture from "../🔣️.json";
+import fixture from "../🧫️fixtures/🔣️.json";
 import contrast from "../../../🔨️modules/🎨print-design-token-paints/🧪️tests/🔣️.json";
-import { thesisPdfPaintFactsV1, thesisHeadingNumberPaintV1 } from "./🎨️paint/🟦️.ts";
+import { thesisPdfPaintFactsV1, thesisHeadingNumberPaintV1 } from "../../../🔨️modules/🎨print-design-token-paints/🎓️thesis-heading-paint/🟦️.ts";
 import { contrastRatio } from "@semio-tech/ui-styling";
 import { colord, extend } from "colord";
 import a11yPlugin from "colord/plugins/a11y";

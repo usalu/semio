@@ -192,7 +192,7 @@ async fn png_import_retains_source_color_and_metadata_and_produces_preview_pixel
     let composite = raster_composite_image(&document);
     retire(document);
     let (source, preview) = source.expect("the import materializes its pixel layer");
-    let expected: Vec<u8> = serde_json::from_value(fixture["rgba8"].clone()).unwrap();
+    let expected = semio_framework_value::bytes::decode_base64(fixture["rgba8"].as_str().unwrap()).unwrap();
     assert_eq!(source.bit_depth, fixture["sourceBitDepth"].as_u64().unwrap() as u8);
     assert_eq!(source.colorspace, SemioColorspace::Grayscale);
     assert!(source.metadata.iter().any(|entry| {
@@ -227,8 +227,8 @@ fn parity_fixture(text: &str) -> (u32, u32, Vec<u8>, String) {
     };
     let width = number(&member("width"));
     let height = number(&member("height"));
-    let JsonValue::Array { items } = member("rgba8") else { panic!("parity fixture rgba8 must be an array") };
-    let rgba8 = items.iter().map(|item| number(item) as u8).collect();
+    let JsonValue::String { value: rgba8_base64 } = member("rgba8") else { panic!("parity fixture rgba8 must be a base64 string") };
+    let rgba8 = semio_framework_value::bytes::decode_base64(&rgba8_base64).expect("parity fixture rgba8 is canonical base64");
     let JsonValue::String { value: bmp_hex } = member("bmpHex") else { panic!("parity fixture bmpHex must be a string") };
     (width, height, rgba8, bmp_hex)
 }

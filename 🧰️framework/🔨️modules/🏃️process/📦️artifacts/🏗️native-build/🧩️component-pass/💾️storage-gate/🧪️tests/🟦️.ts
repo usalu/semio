@@ -357,8 +357,8 @@ test("each distinct write mount bounds the corrected root and host headroom",()=
 test("write mounts resolve missing leaves and measure each device once",()=>{
  const paths=new Map([["/", "home"],["/root", "home"],["/lane", "lane"],["/lane/build", "lane"]]),reads:string[]=[];
  const result=measureWriteMountsV1("home",["/lane/build/missing","/lane/target","/root/report"],path=>{const dev=paths.get(path);return dev===undefined?undefined:{dev};},path=>{reads.push(path);return 3;});
- expect(result).toEqual([{device:"lane",available:3}]);expect(reads).toEqual(["/lane/build"]);
- expect(()=>measureWriteMountsV1("home",["/missing"],()=>undefined,()=>0)).toThrow("Existing write mount ancestor required");
+ expect(result).toEqual([{device:"lane",available:3,path:"/lane/build"}]);expect(reads).toEqual(["/lane/build"]);
+ expect(()=>measureWriteMountsV1("home",["/missing"],()=>undefined,()=>0)).toThrow("existing-write-mount-ancestor-required");
 });
 
 
@@ -378,4 +378,10 @@ test("confirmed in-flight reserve refusal retains measured facts and ENOSPC sema
       if(error){expect(error).toBeInstanceOf(NativeBuildReserveShortfallV1);expect(error.code).toBe("ENOSPC");expect(error.availableBytes).toBe(row.confirmed);expect(error.reserveBytes).toBe(row.reserve);}
     }
   } finally { db.close(); }
+});
+
+test("a refusal names the tightest write mount in both languages, and says nothing of one when the port knows none",async()=>{
+ const state=world({headroom:96*MiB}),refuse=(over:Partial<StorageGatePortsV1>={})=>admitPassStorageV1(ports(state,{predictedBytes:3*GiB,...over}));
+ await expect(refuse({limit:()=>({mount:"/cache/b/l/m",freeBytes:96*MiB})})).rejects.toThrow(/96 MiB remain.*the tightest write mount is \/cache\/b\/l\/m with 96 MiB free.*Speicher des Native-Builds abgelehnt.*der engste Schreib-Mount ist \/cache\/b\/l\/m mit 96 MiB frei/su);
+ await expect(refuse()).rejects.not.toThrow(/tightest write mount/u);
 });

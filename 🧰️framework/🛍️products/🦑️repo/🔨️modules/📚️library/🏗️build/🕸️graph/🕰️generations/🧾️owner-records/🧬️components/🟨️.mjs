@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import{canonicalJsonV1,compareCodePointsV1 as cp}from"../../🧮️fact-codec/🟨️.mjs";
@@ -9,15 +10,15 @@ const HEX=/^[0-9a-f]{64}$/u;
 /** 🧬️ Admits a vector `{component: digest}`: exactly the declared components, each a SHA-256 hex digest. */
 export function componentVectorV1(vector){
  const declared=Object.keys(IMPLEMENTATION_COMPONENTS_V1.components).sort(cp),found=Object.keys(vector??{}).sort(cp);
- if(declared.join()!==found.join())throw Error("Exactly the declared components required: "+declared.join(","));
- for(const name of declared)if(!HEX.test(vector[name]))throw Error("Hex digest required for component "+name);
+ if(declared.join()!==found.join())throw refuseBuildV1("invalid","graph.exactly-the-declared-components-required",{declared:declared.join(",")});
+ for(const name of declared)if(!HEX.test(vector[name]))throw refuseBuildV1("invalid","graph.hex-digest-required-for-component",{name:String(name)});
  return Object.freeze({...vector});
 }
 
 /** 🪪️ The implementation id of one language: the digest of the sorted [component, digest] pairs the language uses. */
 export function implementationOfV1(vector,language){
  const used=IMPLEMENTATION_COMPONENTS_V1.languages[language];
- if(!used)throw Error("Declared language required: "+language);
+ if(!used)throw refuseBuildV1("invalid","graph.declared-language-required",{language:String(language)});
  componentVectorV1(vector);
  return createHash("sha256").update(canonicalJsonV1([...used].sort(cp).map(name=>[name,vector[name]]))).digest("hex");
 }

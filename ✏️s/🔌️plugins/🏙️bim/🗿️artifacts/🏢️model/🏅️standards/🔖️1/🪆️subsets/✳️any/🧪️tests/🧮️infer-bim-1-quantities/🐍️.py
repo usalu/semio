@@ -503,7 +503,7 @@ def adapter():
     """🧭️ Registration in the ORACLE role only, by the feature's scenario id."""
     from semio_repo_test import Adapter
 
-    return Adapter("python").oracle("quantities-building", quantities_handler).oracle("quantities-storey-move", storey_move_handler)
+    return Adapter("python").oracle("quantities-building", quantities_handler).oracle("quantities-frame-joins", quantities_handler).oracle("quantities-storey-move", storey_move_handler)
 
 
 # endregion 🔖️Handlers

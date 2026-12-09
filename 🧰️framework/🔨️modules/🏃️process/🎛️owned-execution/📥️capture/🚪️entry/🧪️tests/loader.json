@@ -1,0 +1,7 @@
+[
+  {"name":"previous bound","loaderBytes":32768,"accepted":true},
+  {"name":"above previous bound","loaderBytes":32769,"accepted":true},
+  {"name":"current Bun stdin loader size","loaderBytes":35297,"accepted":true},
+  {"name":"exact bound","loaderBytes":65536,"accepted":true},
+  {"name":"bound exceeded","loaderBytes":65537,"accepted":false}
+]

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-kernel-db-sync-laws",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796749836468,
+ "digest": "1ae644e9ef238bb8",
+ "firstError": {
+  "code": "E0308",
+  "target": "lib:semio_os_kernel_db_sync_laws",
+  "message": "mismatched types",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🔄️sync/🧪️tests/🔬️laws/📦️packages/🦀️rust/../../../🔬️unit/🔁️wal-command-decoder-and-replay-laws/🦀️.rs",
+  "line": 218
+ }
+}

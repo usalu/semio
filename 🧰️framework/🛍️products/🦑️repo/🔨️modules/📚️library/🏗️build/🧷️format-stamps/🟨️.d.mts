@@ -12,7 +12,7 @@ export class StaleImplementationErrorV1 extends Error{constructor(moved:readonly
 export function createFormatStampsV1(options?:{base:string;table?:FormatStampTableV1;environment?:Readonly<Record<string,string|undefined>>;read?:(path:string)=>unknown}):FormatStampsV1;
 export function registerFormatStampGuardV1(registry:Pick<FormatStampsV1,"guard">,target?:object):()=>boolean;
 export function isHalfEditedModuleLoadV1(error:unknown):boolean;
-export function staleImplementationOfV1(error:unknown,environment?:Readonly<Record<string,string|undefined>>):{origin:"error"|"load"|"exit"|"edit";moved:readonly FormatStampRowV1[];message:string;dependencyReadmission?:true;edit?:Readonly<{reason:string;path:string;rank:number}>}|undefined;
+export function staleImplementationOfV1(error:unknown,environment?:Readonly<Record<string,string|undefined>>):{origin:"error"|"load"|"exit"|"edit";moved:readonly FormatStampRowV1[];message:string;path?:string;dependencyReadmission?:true;edit?:Readonly<{reason:string;path:string;rank:number}>}|undefined;
 export function danglingDependencyStoreOfV1(error:unknown,options?:{lstat?:(path:string)=>{isSymbolicLink():boolean};exists?:(path:string)=>boolean;readlink?:(path:string)=>string;cwd?:()=>string}):Readonly<{package:string;link:string;target:string}>|undefined;
 export class DanglingDependencyStoreErrorV1 extends Error{constructor(facts:Readonly<{package:string;link:string;target:string}>,languages:readonly string[],cause?:unknown);readonly code:string;readonly package:string;readonly link:string;readonly target:string}
 export function renderEditRestartV1(languages:readonly string[],edit:Readonly<{reason:string;path:string}>,values:Readonly<Record<string,string|number>>,diagnostic?:unknown):string;

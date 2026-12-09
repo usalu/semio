@@ -1,0 +1,12 @@
+[
+  {"stage":0,"generation":1,"completed":0,"total":80,"done":false,"changed":false},
+  {"stage":0,"generation":1,"completed":12,"total":80,"done":false,"changed":true},
+  {"stage":0,"generation":1,"completed":12,"total":80,"done":false,"changed":false},
+  {"stage":0,"generation":2,"completed":0,"total":40,"done":false,"changed":true},
+  {"stage":0,"generation":3,"completed":0,"total":40,"done":false,"changed":true},
+  {"stage":0,"generation":3,"completed":5,"total":40,"done":false,"changed":true},
+  {"stage":0,"generation":4,"completed":0,"total":0,"done":false,"changed":true},
+  {"stage":1,"generation":4,"completed":0,"total":100,"done":false,"changed":true},
+  {"stage":1,"generation":4,"completed":1,"total":100,"done":false,"changed":true},
+  {"stage":1,"generation":4,"completed":1,"total":100,"done":false,"changed":false}
+]

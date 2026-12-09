@@ -1,0 +1,11 @@
+# Hub-bound gateway: run with HUB_URL/HUB_SPACE/HUB_CREDENTIAL_FILE set (`eval "$(python3 🐍️hub-credential.py)"`), against `repo run os-hub:dev --detach --wait-ready`.
+{"name":"context_resolve","attempts":60,"interval":20,"arguments":{"locale":"en"},"expect":"ok"}
+{"name":"artifact_create","attempts":40,"interval":20,"arguments":{"artifactId":"hub-gis-${run}","kind":"s.gis.gismap"},"expect":"ok"}
+{"name":"inference_list","arguments":{"artifactId":"hub-gis-${run}"},"expect":"ok"}
+{"name":"inference_get","arguments":{"artifactId":"hub-gis-${run}","inferenceSchema":"s.gis.gismap.inference"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/hub-gis-${run}/inference/s.gis.gismap.inference"},"expect":"ok"}
+{"name":"inference_run","arguments":{"artifactId":"hub-gis-${run}","artifactKind":"s.gis.gismap","inferenceSchema":"s.gis.gismap.inference","documentGeneration":0,"revision":0,"cancellationId":"hub-run-${run}","workUnits":100000,"maximumElapsedMilliseconds":60000,"retainedPolicy":{"maximumItems":100000,"maximumCopyBytes":50000000,"maximumCapacityBytes":50000000,"maximumReleaseBytes":50000000,"maximumDepth":64}},"expect":"ok"}
+{"name":"inference_submit","as":"sub","arguments":{"documentId":"hub-gis-${run}","inferenceSchema":"s.gis.gismap.inference","documentGeneration":0,"revision":0,"cancellationId":"hub-sub-${run}","workUnits":100000,"maximumElapsedMilliseconds":60000,"retainedPolicy":{"maximumItems":100000,"maximumCopyBytes":50000000,"maximumCapacityBytes":50000000,"maximumReleaseBytes":50000000,"maximumDepth":64}},"expect":"ok"}
+{"name":"inference_events","as":"done","attempts":30,"interval":10,"until":"\"proposal\"","arguments":{"jobHandle":"${sub.jobHandle}"},"expect":"ok"}
+{"name":"inference_approve","arguments":{"jobHandle":"${sub.jobHandle}","proposalHash":"${done.job.proposal.hash}"},"expect":"ok"}
+{"name":"inference_approve","arguments":{"jobHandle":"${sub.jobHandle}","proposalHash":"${done.job.proposal.hash}"},"expect":"PRECONDITION_FAILED"}

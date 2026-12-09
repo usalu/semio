@@ -92,3 +92,25 @@ fn reset_plan_uses_shared_inventory_and_pointer_contracts() {
     assert_eq!(run(&changed),Err(75));
     assert_eq!(project_reset(&request.to_string(),75,&||true),Err(130));
 }
+
+#[test]
+fn a_missing_partition_image_is_named_in_both_languages_and_every_store_refusal_has_a_message() {
+    use semio_framework_repo_cache_custody::{GraphReservationError, UnavailableCheck};
+    let missing = GraphReservationError::ImageMissing("products").reason();
+    assert_eq!(missing, "store-ImageMissing:products");
+    assert_eq!(public_catalogue::unsupported_reason("en", &missing), "partition image `products` is missing on this machine");
+    assert_eq!(public_catalogue::unsupported_reason("de", &missing), "das Partitions-Image `products` fehlt auf dieser Maschine");
+    assert_eq!(GraphReservationError::Unavailable(UnavailableCheck::RecordShape).reason(), "store-Unavailable:record-shape");
+    for check in UnavailableCheck::ALL {
+        let code = GraphReservationError::Unavailable(check).reason();
+        assert_eq!(code, format!("store-Unavailable:{}", check.name()));
+        for language in ["en", "de"] {
+            let text = public_catalogue::unsupported_reason(language, &code);
+            assert!(text != code && text != public_catalogue::unsupported_reason(language, "store-Unavailable"), "{code} {language}");
+        }
+    }
+    assert_eq!(public_catalogue::unsupported_reason("en", "store-Unavailable:record-shape"), "a storage record of the graph partition has an unexpected shape");
+    for error in [GraphReservationError::Unavailable(UnavailableCheck::Identity), GraphReservationError::LeaseBusy] {
+        for language in ["en", "de"] { assert_ne!(public_catalogue::unsupported_reason(language, &error.reason()), error.reason(), "{error:?} {language}"); }
+    }
+}

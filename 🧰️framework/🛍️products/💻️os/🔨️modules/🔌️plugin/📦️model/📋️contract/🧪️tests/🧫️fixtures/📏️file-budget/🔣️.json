@@ -1,0 +1,8 @@
+{
+  "intent": { "version": 1, "pluginId": "fixture", "cratePath": "components/fixture" },
+  "generation": "0123456789abcdef01234567",
+  "roster": {
+    "prototype": ["📦️component.wasm", "🔣️.json", "🛂️.descriptor.semio", "🧾️receipt.json", "🧾️sources.json", "semio-host-guest-contract.json", "📦️actor.semio", "🌱️actor.json", "emitter.json"],
+    "release": ["📦️component.wasm", "🔣️.json", "🛂️.descriptor.semio", "🧾️receipt.json", "🧾️sources.json", "semio-host-guest-contract.json", "📦️actor.semio", "🌱️actor.json"]
+  }
+}

@@ -1,32 +1,39 @@
 #!/usr/bin/env bash
 # 🏭️ Native FEM component pipeline: non-incremental wasm build (thin LTO + incremental left undefined `.llvm.*` symbols after disk-full crashes), retried across peers' transient breakage, then describe + materialize + restart of both vite servers.
-# Usage: fem-wasm-pipeline.sh [attempts] [--no-publish|--publish-only]
-T="/c/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END"; G="$T/🗑️generated/pipe"; mkdir -p "$G" /c/t/wd /c/t/wdb /c/t/wdtmp
+# Usage: [FEM_JOBS=4] [FEM_PROFILE=browser] fem-wasm-pipeline.sh [attempts] [--no-publish|--publish-only]  (FEM_JOBS caps rustc parallelism: the Windows workers bugcheck under a full build plus a browser matrix)
 D="/c/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️25/GET-FEM-3D-WORKING-END-TO-END-ON-EVERY-FEATURE"
+T="/c/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END"; G="$T/🗑️generated/pipe"; P="${FEM_PROFILE:-prototype}"; case "$P" in prototype) WD=wd; CFG="$D/native-fem-profile.toml";; *) WD=wf; CFG="$T/native-fem-fast-profile.toml";; esac
+[ "$P" = prototype ] || G="$G-$P"
+mkdir -p "$G" /c/t/$WD /c/t/${WD}b /c/t/wdtmp
 R=/c/semio
 export TMP='C:\t\wdtmp' TEMP='C:\t\wdtmp' TMPDIR='C:\t\wdtmp' CARGO_INCREMENTAL=0
-export CARGO_TARGET_DIR='C:\t\wd' CARGO_BUILD_BUILD_DIR='C:\t\wdb'
+export CARGO_TARGET_DIR="$(cygpath -w /c/t/$WD)" CARGO_BUILD_BUILD_DIR="$(cygpath -w /c/t/${WD}b)" FEM_WASM="$(cygpath -w /c/t/$WD/wasm32-wasip2/$P/semio_hub_fem_component.wasm)"
 export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= RUSTC_WRAPPER= SEMIO_BUILD_MODE=prototype RUST_MIN_STACK=134217728
 export CARGO_UNSTABLE_FEATURE_UNIFICATION=true CARGO_RESOLVER_FEATURE_UNIFICATION=selected
+free_gb() { df -BG --output=avail /c | tail -1 | tr -dc 0-9; }
+[ "$(free_gb)" -lt 30 ] && { echo "low disk $(free_gb) GB: dropping native lanes idle for a day $(date +%H:%M)" >> "$G/attempts.log"; find /c/t -mindepth 1 -maxdepth 1 -type d ! -name wd ! -name wdb ! -name wf ! -name wfb ! -name wdtmp -mtime +0 -exec rm -rf {} +; }
 if [ "$2" != "--publish-only" ]; then
-rm -rf /c/t/wdb/wasm32-wasip2/prototype/incremental
-wipe_fem() { rm -rf /c/t/wdb/wasm32-wasip2/prototype/build/semio-hub-fem-* /c/t/wdb/wasm32-wasip2/prototype/deps/*semio_hub_fem* /c/t/wdb/wasm32-wasip2/prototype/.fingerprint/semio-hub-fem-*; }
+rm -rf /c/t/${WD}b/wasm32-wasip2/$P/incremental
+wipe_fem() { rm -rf /c/t/${WD}b/wasm32-wasip2/$P/build/semio-hub-fem-* /c/t/${WD}b/wasm32-wasip2/$P/deps/*semio_hub_fem* /c/t/${WD}b/wasm32-wasip2/$P/.fingerprint/semio-hub-fem-*; }
 wipe_fem
-touch /c/t/wdtmp/pipeline.stamp
+F=/c/t/${WD}b/.build-in-flight; boot=$(powershell -NoProfile -c "[int64](((Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime())-[datetime]'1970-01-01').TotalSeconds" | tr -d '\r')
+[ -f "$F" ] && [ -n "$boot" ] && [ "$(stat -c %Y "$F")" -lt "$boot" ] && { echo "build cut off by a reboot: wiping the wasm and host prototype lanes $(date +%H:%M)" >> "$G/attempts.log"; rm -rf /c/t/${WD}b/wasm32-wasip2/$P /c/t/$WD/wasm32-wasip2/$P /c/t/${WD}b/$P /c/t/$WD/$P; }
+touch "$F" /c/t/wdtmp/pipeline-$P.stamp
 for i in $(seq 1 "${1:-40}"); do
   echo "attempt $i start $(date +%H:%M)" >> "$G/attempts.log"
-  (cd "$R/🌎️hub" && cargo build --offline -j 6 --manifest-path "$R/🌎️hub/Cargo.toml" --profile prototype --target wasm32-wasip2 \
-    -p semio-hub-fem-component --lib --config "$(cygpath -m "$D/native-fem-profile.toml")") > "$G/wasm.log" 2>&1
+  (cd "$R/🌎️hub" && cargo build --offline -j "${FEM_JOBS:-4}" --manifest-path "$R/🌎️hub/Cargo.toml" --profile "$P" --target wasm32-wasip2 \
+    -p semio-hub-fem-component --lib --config "$(cygpath -m "$CFG")") > "$G/wasm.log" 2>&1
   rc=$?; echo "rc=$rc" >> "$G/wasm.log"
-  [ $rc -eq 0 ] && { echo "attempt $i rc=0 $(date +%H:%M)" >> "$G/attempts.log"; break; }
+  [ $rc -eq 0 ] && { rm -f "$F"; echo "attempt $i rc=0 $(date +%H:%M)" >> "$G/attempts.log"; break; }
   echo "attempt $i failed $(date +%H:%M): $(grep -a -m3 -E '^error(\[E[0-9]+\])?:|rust-lld: error' "$G/wasm.log" | cut -c1-300 | tr '\n' ' ')" >> "$G/attempts.log"
   grep -aq "rust-lld: error\|not enough space\|unexpectedly panicked" "$G/wasm.log" && wipe_fem
+  grep -aoE "corrupt (PDB )?file '[^']+'" "$G/wasm.log" | sed -E "s/^corrupt (PDB )?file '//; s/'$//" | while read -r f; do d=$(dirname "$(cygpath -u "$f")"); case "$d" in */out) d=$(dirname "$d");; esac; echo "corrupt artifact after a crash: wiping $d $(date +%H:%M)" >> "$G/attempts.log"; rm -rf "$d"; done
   grep -aq "failed to write .*Cargo.lock" "$G/wasm.log" && { sleep 10; continue; }
   sleep 120
 done
 [ $rc -eq 0 ] || exit 1
 fi
-mapfile -t RL < <(find /c/t/wdb/wasm32-wasip2/prototype/build -name '*.rlib' -newer /c/t/wdtmp/pipeline.stamp)
+mapfile -t RL < <(find /c/t/${WD}b/wasm32-wasip2/$P/build -name '*.rlib' -newer /c/t/wdtmp/pipeline-$P.stamp)
 [ "$2" = "--publish-only" ] || [ ${#RL[@]} -gt 0 ] || { echo "locals guard found no rebuilt rlibs $(date +%H:%M)" >> "$G/attempts.log"; exit 1; }
 [ ${#RL[@]} -eq 0 ] || bash "$T/wasm-locals-guard.sh" 40000 "${RL[@]}" > "$G/locals-guard.out" 2>&1 || { echo "locals guard failed $(date +%H:%M): $(tail -3 "$G/locals-guard.out" | tr -s '[:space:]' ' ')" >> "$G/attempts.log"; exit 1; }
 [ "$2" = "--no-publish" ] && exit 0

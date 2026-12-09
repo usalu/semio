@@ -1,0 +1,90 @@
+[
+  {
+    "args": [],
+    "probeWorkers": false
+  },
+  {
+    "args": [
+      "doctor",
+      "--build-routes"
+    ],
+    "probeWorkers": false
+  },
+  {
+    "args": [
+      "fleet",
+      "status"
+    ],
+    "probeWorkers": false
+  },
+  {
+    "args": [
+      "--version"
+    ],
+    "probeWorkers": false
+  },
+  {
+    "args": [
+      "--help"
+    ],
+    "probeWorkers": false
+  },
+  {
+    "args": [
+      "-h"
+    ],
+    "probeWorkers": false
+  },
+  {
+    "args": [
+      "--language=de",
+      "graph"
+    ],
+    "probeWorkers": false
+  },
+  {
+    "args": [
+      "--repo",
+      "checkout",
+      "doctor"
+    ],
+    "probeWorkers": false
+  },
+  {
+    "args": [
+      "--read-fleet",
+      "workers"
+    ],
+    "probeWorkers": true
+  },
+  {
+    "args": [
+      "--project-graph-v1"
+    ],
+    "probeWorkers": true
+  },
+  {
+    "args": [
+      "--run-owned-test-file-go-v1"
+    ],
+    "probeWorkers": true
+  },
+  {
+    "args": [
+      "--compile-repo-typecheck-v1"
+    ],
+    "probeWorkers": true
+  },
+  {
+    "args": [
+      "--future-worker-port"
+    ],
+    "probeWorkers": true
+  },
+  {
+    "args": [
+      "--native-fleet-output-stream"
+    ],
+    "probeWorkers": true
+  }
+]

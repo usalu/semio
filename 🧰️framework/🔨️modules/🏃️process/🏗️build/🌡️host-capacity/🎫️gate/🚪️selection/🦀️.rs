@@ -7,6 +7,11 @@ mod policy;
 
 mod learning;
 
+pub mod current;
+
+pub mod notice;
+pub use notice::{Cadence,Capacity,Facts,Notice};
+
 use semio_framework_capacity_lanes as lanes;
 use semio_framework_capacity_ledger::{AdmissionReceipt, BorrowedAdmission, HolderSample, LedgerTransaction, Value};
 use semio_framework_capacity_run_request::{self as request, Plan, Policy, Prepared, ReservationMode};
@@ -14,6 +19,21 @@ use semio_framework_capacity_sampling::{self as sampling, Sample};
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use serde_json::json;
 use std::{io, path::Path, sync::LazyLock, time::{Duration, Instant}};
+
+/// 🔬 Identifies a stable, readable incompatible pair of capacity contract documents.
+pub fn stable_contract_mismatch(schema:&Path,policy:&Path,incompatible:impl Fn(&Value,&Value)->bool)->bool{
+    fn document(path:&Path)->Option<Vec<u8>>{
+        use std::io::Read;
+        let mut bytes=Vec::new();
+        std::fs::File::open(path).ok()?.take((1<<20)+1).read_to_end(&mut bytes).ok()?;
+        (bytes.len()<=1<<20).then_some(bytes)
+    }
+    let read=||Some((document(schema)?,document(policy)?));
+    let Some((schema,policy))=read() else{return false};
+    if read().as_ref()!=Some(&(schema.clone(),policy.clone())){return false;}
+    let (Ok(schema),Ok(policy))=(serde_json::from_slice::<Value>(&schema),serde_json::from_slice::<Value>(&policy)) else{return false};
+    incompatible(&schema,&policy)
+}
 
 /// 📐️ The authored host gate policy used for the request, lane and plan together.
 pub struct GatePolicy {
@@ -24,6 +44,7 @@ pub struct GatePolicy {
     lock_wait: Duration,
     maximum_sample_age: u64,
     maximum_waiters: usize,
+    current: Option<current::Current>,
 }
 
 impl GatePolicy {
@@ -49,15 +70,18 @@ impl GatePolicy {
             poll: Duration::from_millis(positive("pollMilliseconds")?), progress: Duration::from_millis(positive("progressMilliseconds")?),
             lock_wait: Duration::from_millis(positive("lockStaleMilliseconds")?), maximum_sample_age: positive("sampleMaximumAgeMilliseconds")?,
             maximum_waiters: usize::try_from(positive("maximumWaiters")?).map_err(io::Error::other).map_err(Error::Ledger)?,
-            plan, lanes: policy::lanes_policy(),
+            plan, lanes: policy::lanes_policy(), current: None,
         })
     }
+
+    /// 🔁️ Evaluates admissions with the decision code that is current (see `current`): a waiter whose loaded version is not the one on disk asks a fresh process, with the whole queue as data.
+    pub fn with_current_decision(self, current: current::Current) -> Self { Self { current: Some(current), ..self } }
 
     pub fn monitor(&self) -> Result<semio_framework_capacity_ledger::MonitorPolicy, Error> {
         let wait = &self.plan.document()["wait"];
         let duration = |name| wait[name].as_u64().map(Duration::from_millis).ok_or(Error::InvalidObservation("holder timing"));
         Ok(semio_framework_capacity_ledger::MonitorPolicy::new(duration("heartbeatMilliseconds")?, self.poll,
-            duration("staleMilliseconds")?, self.lock_wait)?)
+            duration("staleMilliseconds")?, self.lock_wait, duration("custodyLostMilliseconds")?)?.with_lend_after(duration("lendAfterMilliseconds")?)?)
     }
 
     pub fn sample_host(&self, previous: &Value, total: Option<u64>, cores: Option<u64>, now: &dyn Fn() -> u64,
@@ -110,7 +134,7 @@ pub enum Wait {
     FreshSample,
     Ledger,
     Warden,
-    Capacity(String),
+    Capacity(Capacity),
     Lane,
     Loan,
     ExactReservation,
@@ -140,18 +164,34 @@ pub struct Grant {
     pub plan: Plan,
     pub reserved_megabytes: u64,
     available_megabytes:u64,
+    reason:&'static str,
+    preferred_jobs:u64,
+    waited_seconds:u64,
+    soft_reason:&'static str,
     wire_plan: String,
     minimum: semio_framework_capacity_ledger::Minimum,
     learning: Option<learning::Class>,
+    wanted_megabytes: u64,
+    minimum_megabytes: u64,
 }
 
+/// 🧮️ The memory the compiler broker of a cargo launch may spread over its units: the whole reservation the launch holds in the ledger, never less than the nominal plan, so a unit that the reservation already pays for never asks the host for growth again.
+pub fn compiler_grant_megabytes(plan_megabytes: u64, reserved_megabytes: u64) -> u64 { plan_megabytes.max(reserved_megabytes) }
+
 impl Grant {
+    /// 🧮️ The memory the compiler broker of this launch may spread over its units (`compiler_grant_megabytes`); a launch admitted with less than it asked (`shrunk`) may spread only what it holds and grows its grant unit by unit.
+    pub fn compiler_megabytes(&self) -> u64 { if self.reason == "shrunk" { self.reserved_megabytes } else { compiler_grant_megabytes(self.plan.memory_megabytes, self.reserved_megabytes) } }
+
     /// 📣 Describes this physical booking using the sample from its admission decision.
     pub fn admission_message(&self,operation:&str,language:&str)->Option<String>{
-        Some(sampling::SCHEMA["definitions"]["Messages"]["const"][language]["admitted"].as_str()?
+        let messages=&sampling::SCHEMA["definitions"]["Messages"]["const"][language];
+        let key=match self.reason{"reduced"=>"reduced","override"=>"override","shrunk"=>"shrunk",_=>"admitted"};
+        Some(messages[key].as_str()?
             .replace("{operation}",operation).replace("{jobs}",&self.plan.jobs.to_string())
             .replace("{reserved}",&self.reserved_megabytes.to_string()).replace("{available}",&self.available_megabytes.to_string())
-            .replace("{floor}",&self.plan.floor_megabytes.to_string()))
+            .replace("{floor}",&self.plan.floor_megabytes.to_string()).replace("{preferred}",&self.preferred_jobs.to_string())
+            .replace("{wanted}",&self.wanted_megabytes.to_string()).replace("{spare}",&self.reserved_megabytes.to_string()).replace("{minimum}",&self.minimum_megabytes.to_string())
+            .replace("{seconds}",&self.waited_seconds.to_string()).replace("{reason}",messages["reasons"][self.soft_reason].as_str().unwrap_or(self.soft_reason)))
     }
 
     pub fn run_with_start(
@@ -191,6 +231,7 @@ struct Pending<'a> {
     retained: bool,
     published: bool,
     ownership: Ownership<'a>,
+    unreachable_since: Option<u64>,
 }
 
 impl<'a> Pending<'a> {
@@ -236,7 +277,7 @@ impl<'a> Pending<'a> {
             waiter["weight"] = session.weight.into();
         }
         let wire = serde_json::to_vec(&waiter).map_err(io::Error::other)?;
-        Ok(Self { root, prepared, waiter, wire, owner, arrived_at, minimum_memory, retained, published:false, ownership })
+        Ok(Self { root, prepared, waiter, wire, owner, arrived_at, minimum_memory, retained, published:false, ownership, unreachable_since:None })
     }
 
     fn withdraw(&self, policy: &GatePolicy) -> io::Result<()> {
@@ -267,22 +308,18 @@ impl<'a> Pending<'a> {
             return Err(Error::InvalidObservation("holder changed"));
         }
         checkpoint(ports)?;
+        if self.published { LedgerTransaction::keep_waiter(self.root, &self.wire)?; }
         let Some(mut transaction) = LedgerTransaction::try_acquire(self.root)? else { return Ok(Err(Wait::Ledger)); };
         let mut roster = match transaction.roster(ports.cancelled) {
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => return Ok(Err(Wait::Ledger)),
             result => result?,
         };
-        let owner_may_live = |row: &Value| {
-            row["pid"].as_u64().is_none_or(|pid| !semio_framework_process_identity::process_is_absent(pid))
-        };
-        roster.waiters.retain(owner_may_live);
-        if policy::competing_ownership(&roster) {
-            if self.published {
-                transaction.withdraw(&self.wire)?;
-                self.published = false;
-            }
-            return Ok(Err(Wait::Loan));
-        }
+        let vanished = policy::without_vanished(&mut roster, &semio_framework_process_identity::process_is_absent);
+        let mut reclaimed = false;
+        for row in vanished.iter().filter(|row| row.get("foreign").is_none()) { reclaimed |= transaction.retire(&serde_json::to_vec(row).map_err(io::Error::other)?)?; }
+        if reclaimed { transaction.sweep_strays(0)?; }
+        transaction.reconcile_boot(holder.boot_at_ms)?;
+        if self.published && !roster.waiters.iter().any(|row| row == &self.waiter) { self.published = false; }
         if let Ownership::Supplemental(parent) = self.ownership {
             if !roster.grants.iter().any(|grant| parent.matches_fixed_rebuild_scope(grant)) {
                 return Err(Error::Unavailable("fixed rebuild reservation lost"));
@@ -297,9 +334,16 @@ impl<'a> Pending<'a> {
         let at = (ports.now)();
         if !self.fresh(host, at, policy) { return Ok(Err(Wait::FreshSample)); }
         if policy::warden_holds(warden.as_ref(), self.minimum_memory, &self.prepared.request.operation, at)? { return Ok(Err(Wait::Warden)); }
-        let (jobs, memory) = match policy::pick(policy, self, host, &roster, at, ports.cancelled)? {
-            policy::Choice::Admit {jobs,memory} => (jobs,memory),
-            policy::Choice::Wait(reason) => return Ok(Err(reason)),
+        let held_host = policy::with_warden_held(host, warden.as_ref(), at);
+        let (jobs, memory, reason) = match policy::pick(policy, self, &held_host, &roster, at, ports.cancelled)? {
+            policy::Choice::Admit {jobs,memory,reason} => { self.unreachable_since = None; (jobs,memory,reason) }
+            policy::Choice::Wait(reason) => { self.unreachable_since = None; return Ok(Err(reason)); }
+            policy::Choice::Unreachable {capacity,facts} => {
+                let since = *self.unreachable_since.get_or_insert(at);
+                let limit = policy.plan.document()["wait"]["unreachableMilliseconds"].as_u64();
+                if limit.is_some_and(|limit| at.saturating_sub(since) >= limit) { return Err(Error::Refused(notice::unreachable_refusal(&self.prepared.request.operation, &facts, at.saturating_sub(since)))); }
+                return Ok(Err(Wait::Capacity(capacity)));
+            }
         };
         let current = (ports.now)();
         if !self.fresh(host, current, policy) { return Ok(Err(Wait::FreshSample)); }
@@ -316,7 +360,7 @@ impl<'a> Pending<'a> {
             "jobs":jobs,"cpu":plan.cpu,"reservedMegabytes":memory,"admittedAtMs":current,"observedMegabytes":null,
             "pid":holder.pid,"startMs":holder.start_ms,"bootAtMs":holder.boot_at_ms,
             "priority":self.waiter["request"]["priority"],"arrivedAtMs":self.arrived_at,"plan":serde_json::from_str::<Value>(&wire_plan).map_err(io::Error::other)?});
-        for name in ["rampMilliseconds","rampSlot","curveMegabytes","label"] {
+        for name in ["rampMilliseconds","rampSlot","curveMegabytes","unitPeakMegabytes","expectedMilliseconds","label"] {
             if let Some(value)=self.waiter["request"].get(name) {row[name]=value.clone();}
         }
         if self.retained { row["retainReservation"]=true.into(); }
@@ -329,11 +373,15 @@ impl<'a> Pending<'a> {
             Ownership::GraphPlan => transaction.admit_graph_plan(&self.wire, &wire, learning::measure_attached),
             _ if self.retained => transaction.admit_held(&self.wire, &wire, Some(learning::measure_attached)),
             _ => transaction.admit_planned(&self.wire, &wire),
-        }?;
+        };
+        let receipt = match receipt {
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => { self.published = false; return Ok(Err(Wait::Ledger)); }
+            result => result?,
+        };
         self.published = false;
         let minimum=semio_framework_capacity_ledger::Minimum {memory,cpu:plan.cpu};
         let learning=learning::Class::new(self.prepared,policy,host,jobs,total);
-        Ok(Ok(Grant { receipt,plan,reserved_megabytes:memory,available_megabytes,wire_plan,minimum,learning }))
+        Ok(Ok(Grant { receipt,plan,reserved_megabytes:memory,available_megabytes,reason,preferred_jobs:self.prepared.request.preferred_jobs,waited_seconds:(current.saturating_sub(self.arrived_at) as f64/1000.).round() as u64,soft_reason:semio_framework_capacity_decision::soft_reason(policy.plan.document(),host).unwrap_or("load"),wire_plan,minimum,learning,wanted_megabytes:self.prepared.request.booking(jobs).map_err(Error::Request)?,minimum_megabytes:self.minimum_memory }))
     }
 }
 

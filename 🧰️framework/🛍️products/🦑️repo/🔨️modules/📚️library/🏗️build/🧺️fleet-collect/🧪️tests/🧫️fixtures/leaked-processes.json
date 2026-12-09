@@ -1,0 +1,346 @@
+{
+ "decisions": [
+  {
+   "name": "this collection is never ended",
+   "facts": {
+    "self": true,
+    "listed": true,
+    "orphaned": true,
+    "granted": false,
+    "identified": true,
+    "ageMs": 1800000,
+    "kilobytes": 524288
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "self"
+   }
+  },
+  {
+   "name": "a kind outside the list stays",
+   "facts": {
+    "self": false,
+    "listed": false,
+    "orphaned": true,
+    "granted": false,
+    "identified": true,
+    "ageMs": 1800000,
+    "kilobytes": 524288
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "kind-kept"
+   }
+  },
+  {
+   "name": "a living owner keeps it",
+   "facts": {
+    "self": false,
+    "listed": true,
+    "orphaned": false,
+    "granted": false,
+    "identified": true,
+    "ageMs": 1800000,
+    "kilobytes": 524288
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "owner-alive"
+   }
+  },
+  {
+   "name": "unreadable grants keep it",
+   "facts": {
+    "self": false,
+    "listed": true,
+    "orphaned": true,
+    "granted": null,
+    "identified": true,
+    "ageMs": 1800000,
+    "kilobytes": 524288
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "grants-unknown"
+   }
+  },
+  {
+   "name": "a live grant covers it",
+   "facts": {
+    "self": false,
+    "listed": true,
+    "orphaned": true,
+    "granted": true,
+    "identified": true,
+    "ageMs": 1800000,
+    "kilobytes": 524288
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "granted"
+   }
+  },
+  {
+   "name": "an unreadable creation time keeps it",
+   "facts": {
+    "self": false,
+    "listed": true,
+    "orphaned": true,
+    "granted": false,
+    "identified": false,
+    "ageMs": 1800000,
+    "kilobytes": 524288
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "identity-unknown"
+   }
+  },
+  {
+   "name": "one millisecond too young",
+   "facts": {
+    "self": false,
+    "listed": true,
+    "orphaned": true,
+    "granted": false,
+    "identified": true,
+    "ageMs": 899999,
+    "kilobytes": 524288
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "young"
+   }
+  },
+  {
+   "name": "exactly old enough",
+   "facts": {
+    "self": false,
+    "listed": true,
+    "orphaned": true,
+    "granted": false,
+    "identified": true,
+    "ageMs": 900000,
+    "kilobytes": 524288
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "owner-gone"
+   }
+  },
+  {
+   "name": "one kilobyte too small",
+   "facts": {
+    "self": false,
+    "listed": true,
+    "orphaned": true,
+    "granted": false,
+    "identified": true,
+    "ageMs": 1800000,
+    "kilobytes": 65535
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "small"
+   }
+  },
+  {
+   "name": "exactly big enough",
+   "facts": {
+    "self": false,
+    "listed": true,
+    "orphaned": true,
+    "granted": false,
+    "identified": true,
+    "ageMs": 1800000,
+    "kilobytes": 65536
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "owner-gone"
+   }
+  },
+  {
+   "name": "self wins over everything",
+   "facts": {
+    "self": true,
+    "listed": false,
+    "orphaned": false,
+    "granted": true,
+    "identified": false,
+    "ageMs": 0,
+    "kilobytes": 0
+   },
+   "expect": {
+    "action": "keep",
+    "reason": "self"
+   }
+  },
+  {
+   "name": "a gone owner, old and big",
+   "facts": {
+    "self": false,
+    "listed": true,
+    "orphaned": true,
+    "granted": false,
+    "identified": true,
+    "ageMs": 1800000,
+    "kilobytes": 524288
+   },
+   "expect": {
+    "action": "remove",
+    "reason": "owner-gone"
+   }
+  }
+ ],
+ "orphans": [
+  {
+   "name": "init is no owner",
+   "parent": 1,
+   "command": "/sbin/init",
+   "expect": true
+  },
+  {
+   "name": "a gone parent is no owner",
+   "parent": 4242,
+   "command": null,
+   "expect": true
+  },
+  {
+   "name": "systemd user manager is a reaper",
+   "parent": 1733,
+   "command": "/usr/lib/systemd/systemd --user",
+   "expect": true
+  },
+  {
+   "name": "bare systemd is a reaper",
+   "parent": 1733,
+   "command": "systemd",
+   "expect": true
+  },
+  {
+   "name": "launchd is a reaper",
+   "parent": 1,
+   "command": "/sbin/launchd",
+   "expect": true
+  },
+  {
+   "name": "tini is a reaper",
+   "parent": 50,
+   "command": "/usr/bin/tini -- sh",
+   "expect": true
+  },
+  {
+   "name": "a shell is a living owner",
+   "parent": 4000,
+   "command": "bash",
+   "expect": false
+  },
+  {
+   "name": "a daemon named like systemd is not a reaper",
+   "parent": 80,
+   "command": "/usr/lib/systemd/systemd-logind",
+   "expect": false
+  },
+  {
+   "name": "a repository process is a living owner",
+   "parent": 2000,
+   "command": "/home/deck/semio/.cache/b/t/m/bun/bin/bun --eval work",
+   "expect": false
+  },
+  {
+   "name": "an init script is not init",
+   "parent": 70,
+   "command": "/usr/bin/initializer --x",
+   "expect": false
+  }
+ ],
+ "scan": {
+  "root": "/home/deck/semio",
+  "self": [
+   2600
+  ],
+  "grants": [
+   2400
+  ],
+  "unidentified": [
+   2700
+  ],
+  "expect": [
+   {
+    "pid": 2000,
+    "kind": "bun-eval",
+    "action": "remove",
+    "reason": "owner-gone",
+    "bytes": 1153433600,
+    "processes": 2
+   },
+   {
+    "pid": 2100,
+    "kind": "bun-eval",
+    "action": "keep",
+    "reason": "young",
+    "bytes": 524288000,
+    "processes": 1
+   },
+   {
+    "pid": 2200,
+    "kind": "bun-eval",
+    "action": "keep",
+    "reason": "owner-alive",
+    "bytes": 629145600,
+    "processes": 1
+   },
+   {
+    "pid": 2300,
+    "kind": "bun-eval",
+    "action": "keep",
+    "reason": "small",
+    "bytes": 10485760,
+    "processes": 1
+   },
+   {
+    "pid": 2400,
+    "kind": "bun-eval",
+    "action": "keep",
+    "reason": "granted",
+    "bytes": 943718400,
+    "processes": 1
+   },
+   {
+    "pid": 2500,
+    "kind": "stage",
+    "action": "keep",
+    "reason": "kind-kept",
+    "bytes": 419430400,
+    "processes": 1
+   },
+   {
+    "pid": 2600,
+    "kind": "bun-eval",
+    "action": "keep",
+    "reason": "self",
+    "bytes": 0,
+    "processes": 0
+   },
+   {
+    "pid": 2700,
+    "kind": "bun-eval",
+    "action": "keep",
+    "reason": "identity-unknown",
+    "bytes": 681574400,
+    "processes": 1
+   },
+   {
+    "pid": 2900,
+    "kind": "bun-eval",
+    "action": "remove",
+    "reason": "owner-gone",
+    "bytes": 545259520,
+    "processes": 1
+   }
+  ],
+  "freedBytes": 1698693120,
+  "table": "      1       0       1    12288 S 09:00:00 00:00:10 Tue Dec  8 11:00:00 2026 /sbin/init\n   1733       1    1733    61440 S 09:00:00 00:00:10 Tue Dec  8 11:00:00 2026 /usr/lib/systemd/systemd --user\n   4000    1733    4000    10240 S 08:00:00 00:00:10 Tue Dec  8 11:00:00 2026 bash\n   2000    1733    2000   819200 S 02:10:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun /home/deck/semio/.cache/impl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js repo test\n   2001    2000    2001   307200 S 02:09:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun --eval work\n   2100       1    2100   512000 S 00:05:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun /home/deck/semio/.cache/impl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js repo test\n   2200    4000    2200   614400 S 02:10:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun /home/deck/semio/.cache/impl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js repo test\n   2300       1    2300    10240 S 02:10:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun /home/deck/semio/.cache/impl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js repo test\n   2400       1    2400   921600 S 02:10:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun /home/deck/semio/.cache/impl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js repo test\n   2500       1    2500   409600 S 02:10:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun /home/deck/semio/🚦️ready/🏃️wrapper/🟦️.ts native\n   2600       1    2600   716800 S 02:10:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun /home/deck/semio/.cache/impl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js repo test\n   2700       1    2700   665600 S 02:10:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun /home/deck/semio/.cache/impl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js repo test\n   2800       1    2800  3072000 S 05:00:00 00:00:10 Tue Dec  8 11:00:00 2026 python3 heavy.py\n   2900   99999    2900   532480 S 03:00:00 00:00:10 Tue Dec  8 11:00:00 2026 /home/deck/semio/.cache/b/t/m/bun/bin/bun /home/deck/semio/.cache/impl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.loader.js repo test\n"
+ }
+}

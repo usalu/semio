@@ -2,8 +2,8 @@
 
 use semio_framework_hash::{hex_lower,Sha256};
 use semio_framework_io_base64::base64_standard_decode;
-pub use semio_framework_repo_cache_store::GraphGenerationFiles;
-use semio_framework_repo_cache_store::GraphReservationError;
+pub use semio_framework_repo_cache_custody::GraphGenerationFiles;
+use semio_framework_repo_cache_custody::GraphReservationError;
 pub use semio_framework_schema_validator::JsonValue;
 use semio_framework_schema_validator::{parse_bounded_buffer,JsonBufferBounds,OwnedJsonSchemaValidator,SchemaError,ValidationControl};
 use std::sync::LazyLock;
@@ -12,6 +12,20 @@ use std::time::Duration;
 /// 🚧️ Separates local selection from restore, integrity failure and interruption.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HeadError { NoLocalGeneration, Corrupt, Incomplete, Unsupported, Changed, Cancelled }
+
+thread_local! { static REASON: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) }; }
+
+/// 🧾️ Declines a read as `Unsupported` and records the exact reason code of this decline for the caller that reports it.
+pub(crate) fn unsupported(reason:impl Into<String>) -> HeadError {
+    REASON.with(|slot|*slot.borrow_mut()=reason.into());
+    HeadError::Unsupported
+}
+
+/// 🔎️ Whether the latest `Unsupported` decline of this thread recorded exactly this reason code.
+pub fn unsupported_reason_is(code:&str) -> bool { REASON.with(|slot|*slot.borrow()==code) }
+
+/// 🧾️ Takes the reason code recorded by the latest `Unsupported` decline of this thread.
+pub fn take_unsupported_reason() -> String { REASON.with(|slot|std::mem::take(&mut *slot.borrow_mut())) }
 
 /// 📇️ The manifest and implementation freshness of a fully witnessed local catalogue.
 pub struct CatalogueHead {
@@ -31,13 +45,14 @@ struct Policy {
 }
 
 static SCHEMA: LazyLock<JsonValue> = LazyLock::new(|| {
-    let source = include_str!("../🧬️schema/🔣️.json");
+    let source = include_str!("../🧬️schema/🗜️runtime/🔣️.json");
     parse_bounded_buffer(source, JsonBufferBounds::for_bytes(source.len()), &|| false)
         .expect("generation schema")
 });
 
 fn validator(definition: &str) -> OwnedJsonSchemaValidator {
     let mut schema = SCHEMA.clone();
+    schema.as_object_mut().unwrap().remove("sha256");
     schema.as_object_mut().unwrap().insert("$ref", JsonValue::from(format!("#/definitions/{definition}")));
     OwnedJsonSchemaValidator::compile_value(&schema).expect("generation document schema")
 }
@@ -59,7 +74,7 @@ fn document(bytes: &[u8], schema: &OwnedJsonSchemaValidator, cancelled: &dyn Fn(
     let control = ValidationControl::new(bytes.len().saturating_mul(4).clamp(65536,16777216));
     schema.validate_document_observing(text,&control,cancelled).map(|(value,_)|value).map_err(|error|match error {
         SchemaError::Cancelled => HeadError::Cancelled,
-        SchemaError::LimitExceeded(_) => HeadError::Unsupported,
+        SchemaError::LimitExceeded(_) => unsupported("schema-limit"),
         _ => HeadError::Corrupt,
     })
 }
@@ -68,6 +83,19 @@ fn document(bytes: &[u8], schema: &OwnedJsonSchemaValidator, cancelled: &dyn Fn(
 pub fn decode_manifest(bytes: &[u8], cancelled: &dyn Fn() -> bool) -> Result<JsonValue, HeadError> {
     let manifest = document(bytes, &MANIFEST, cancelled)?;
     admission::manifest(&manifest, cancelled)?;
+    Ok(manifest)
+}
+
+mod verdict;
+
+fn decode_sealed_manifest(bytes: &[u8], digest: &str, cancelled: &dyn Fn() -> bool) -> Result<JsonValue, HeadError> {
+    let known = verdict::path(digest);
+    if known.as_deref().is_some_and(verdict::holds) {
+        let text = std::str::from_utf8(bytes).map_err(|_| HeadError::Corrupt)?;
+        return parse_bounded_buffer(text, JsonBufferBounds::for_bytes(bytes.len()), cancelled).map_err(|_| HeadError::Corrupt);
+    }
+    let manifest = decode_manifest(bytes, cancelled)?;
+    if let Some(path) = known { verdict::record(&path); }
     Ok(manifest)
 }
 
@@ -117,7 +145,7 @@ fn read_head(identity:&str, implementation:&str, cancelled:&dyn Fn()->bool, visi
             continue;
         }
         if hex_lower(&hash.finalize())!=digest { return Err(HeadError::Corrupt); }
-        let manifest = decode_manifest(&bytes,cancelled).map_err(|error|match error {
+        let manifest = decode_sealed_manifest(&bytes,digest,cancelled).map_err(|error|match error {
             HeadError::Corrupt => HeadError::NoLocalGeneration,
             other => other,
         })?;
@@ -131,7 +159,7 @@ fn read_head(identity:&str, implementation:&str, cancelled:&dyn Fn()->bool, visi
 fn read_with(identity:&str, implementation:&str, cancelled:&dyn Fn()->bool, visit:&mut Visit<'_>) -> Result<CatalogueHead,HeadError> {
     let head=read_head(identity,implementation,cancelled,visit)?;
     let manifest=&head.document;
-    if manifest.get("catalogueUnavailable").is_none() { return Err(HeadError::Unsupported); }
+    if manifest.get("catalogueUnavailable").is_none() { return Err(unsupported("catalogue-unavailable-absent")); }
     fragment(visit,manifest["global"].as_str().ok_or(HeadError::Corrupt)?,u64::MAX,HeadError::Incomplete,&mut |_|())?;
     for (_,row) in manifest["owners"].as_object().ok_or(HeadError::Corrupt)?.iter() {
         if cancelled() { return Err(HeadError::Cancelled); }
@@ -145,7 +173,7 @@ fn read_error(error:GraphReservationError) -> HeadError {
     match error {
         GraphReservationError::Cancelled => HeadError::Cancelled,
         GraphReservationError::Changed => HeadError::Changed,
-        _ => HeadError::Unsupported,
+        other => unsupported(other.reason()),
     }
 }
 
@@ -175,11 +203,8 @@ mod implementation;
 pub use implementation::WorkspaceImplementation;
 mod classification;
 
-#[path = "../../../../⚡️caching/🗂️suites/🧮️aggregate/🦀️.rs"]
-pub mod canonical_aggregate;
 pub mod public_catalogue;
 pub mod current_assembly;
-pub mod pinned_snapshot;
 
 mod reset;
 pub use reset::project_reset;

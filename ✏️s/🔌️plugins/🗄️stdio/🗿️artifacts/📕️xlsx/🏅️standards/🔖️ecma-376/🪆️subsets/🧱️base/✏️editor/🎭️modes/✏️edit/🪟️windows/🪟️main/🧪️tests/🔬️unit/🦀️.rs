@@ -76,24 +76,85 @@ async fn neutral_sparse_blank_and_formula_cases_render_as_real_editable_grids() 
     }
 }
 
+fn array_selection_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/🧮️array-selection/🔣️.json")).expect("third-party JSON parser reads the array selection fixture")
+}
+
 #[semio_framework_async_macros::async_test]
-async fn creation_action_targets_the_displayed_window_and_sheet() {
-    for (window, id, sheet) in [("left", "rId1", "First"), ("right", "rId2", "Second")] {
-        let engagement = array_engagement(window, id, sheet, Locale::En, BASE_CONTROLLER_ID);
-        let input = engagement.input.unwrap();
-        assert_eq!(input.id.as_deref(), Some(format!("xlsx-array/{window}/{id}").as_str()));
-        let action = input.on_submit.unwrap();
-        assert_eq!(action.action, "create-array-formula");
-        assert_eq!(action.controller_id, BASE_CONTROLLER_ID);
-        assert_eq!(action.args, Some(semio_plugin::DslValue::object([("sheetName".into(), semio_plugin::DslValue::String(sheet.into())), ("windowId".into(), semio_plugin::DslValue::String(window.into()))])));
+async fn picked_cells_bound_the_array_range_of_their_worksheet() {
+    let fixture = array_selection_fixture();
+    for case in fixture["ranges"].as_array().unwrap() {
+        let selected: Vec<String> = case["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().into()).collect();
+        let range = crate::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::selected_range(fixture["sheetId"].as_str().unwrap(), &selected);
+        assert_eq!(range.as_deref(), case["expected"].as_str(), "{}", case["id"]);
     }
-    let Some(semio_plugin::kernel::UiDirtyScope::Partial { engagements, window_bodies, .. }) = worksheet_interaction_scope(semio_plugin::InteractionVerb::Select, &[crate::worksheet_pin::SHEETS_DOMAIN]) else { panic!("selection scope") };
+}
+
+#[semio_framework_async_macros::async_test]
+async fn array_line_follows_the_tool_and_authors_the_command_from_the_picked_range() {
+    use crate::editor::xlsx::standards::v_ecma_376::subsets::base::{clipboard::selected_range, xlsx_array_create_fields, xlsx_cell_command_from_action, XlsxEditorCommand};
+    let fixture = array_selection_fixture();
+    let (window, sheet_id, sheet) = (fixture["window"].as_str().unwrap(), fixture["sheetId"].as_str().unwrap(), fixture["sheetName"].as_str().unwrap());
+    for case in fixture["engagements"].as_array().unwrap() {
+        let selected: Vec<String> = case["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().into()).collect();
+        let range = selected_range(sheet_id, &selected);
+        let locale = if case["locale"] == "de" { Locale::De } else { Locale::En };
+        let engagement = array_engagement(case["tool"].as_str(), window, sheet_id, sheet, range.as_deref(), locale, BASE_CONTROLLER_ID);
+        if case["engagement"] == false {
+            assert!(engagement.is_none(), "{}", case["id"]);
+            continue;
+        }
+        let engagement = engagement.unwrap_or_else(|| panic!("{} offers the array line", case["id"]));
+        match case["status"].as_str() {
+            Some(text) => {
+                assert!(engagement.input.is_none(), "{}", case["id"]);
+                assert_eq!(engagement.status.unwrap().iter().map(|status| status.text.as_str()).collect::<Vec<_>>(), [text], "{}", case["id"]);
+            }
+            None => {
+                assert!(engagement.status.is_none(), "{}", case["id"]);
+                let input = engagement.input.unwrap();
+                assert_eq!(input.id.as_deref(), Some(format!("xlsx-array/{window}/{sheet_id}").as_str()));
+                assert_eq!(input.placeholder.as_deref(), case["placeholder"].as_str(), "{}", case["id"]);
+                let action = input.on_submit.unwrap();
+                assert_eq!((action.action.as_str(), action.controller_id.as_str()), (CREATE_ARRAY_FORMULA, BASE_CONTROLLER_ID));
+                let bound = semio_plugin::DslValue::object([("sheetName".into(), semio_plugin::DslValue::String(sheet.into())), ("range".into(), semio_plugin::DslValue::String(case["args"]["range"].as_str().unwrap().into()))]);
+                assert_eq!(action.args, Some(bound), "{}", case["id"]);
+                let formula = case["formula"].as_str().unwrap();
+                let submitted = semio_plugin::DslValue::object([("sheetName".into(), semio_plugin::DslValue::String(sheet.into())), ("range".into(), semio_plugin::DslValue::String(case["args"]["range"].as_str().unwrap().into())), ("value".into(), semio_plugin::DslValue::String(formula.into()))]);
+                assert_eq!(xlsx_cell_command_from_action(CREATE_ARRAY_FORMULA, Some(&submitted)).unwrap(), XlsxEditorCommand::CreateArrayFormula { sheet_name: sheet.into(), range: case["args"]["range"].as_str().unwrap().into(), value: formula.into() }, "{}", case["id"]);
+                xlsx_array_create_fields(case["args"]["range"].as_str().unwrap(), formula, None).unwrap_or_else(|fault| panic!("{}: the authored range is refused: {fault:?}", case["id"]));
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn cell_selection_and_sheet_navigation_refresh_the_array_line() {
+    use semio_plugin::kernel::UiDirtyScope;
+    use semio_plugin::InteractionVerb::{ClearSelection, Select};
+    let Some(UiDirtyScope::Partial { engagements, window_bodies, .. }) = worksheet_interaction_scope(Select, &[crate::worksheet_pin::SHEETS_DOMAIN]) else { panic!("sheet selection scope") };
     assert!(engagements && window_bodies.contains(&BODY_KEY.into()));
-    assert!(worksheet_interaction_scope(semio_plugin::InteractionVerb::Select, &["cells"]).is_none());
-    assert_eq!(
-        worksheet_interaction_scope(semio_plugin::InteractionVerb::ClearSelection, &[crate::worksheet_pin::SHEETS_DOMAIN, "cells"]),
-        Some(semio_plugin::kernel::UiDirtyScope::Full),
-    );
+    let Some(UiDirtyScope::Partial { engagements, window_bodies, .. }) = worksheet_interaction_scope(Select, &[CELLS_DOMAIN]) else { panic!("cell selection scope") };
+    assert!(engagements && window_bodies.is_empty());
+    assert!(worksheet_interaction_scope(semio_plugin::InteractionVerb::Hover, &[CELLS_DOMAIN]).is_none());
+    assert!(worksheet_interaction_scope(Select, &["artifact-tree"]).is_none());
+    assert_eq!(worksheet_interaction_scope(ClearSelection, &[crate::worksheet_pin::SHEETS_DOMAIN, CELLS_DOMAIN]), Some(UiDirtyScope::Full));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn cell_edits_are_palette_hidden_app_commands_and_the_grid_declares_no_actions() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let definition = crate::editor::xlsx::standards::v_ecma_376::subsets::base::create_xlsx_editor();
+    assert!(self::definition().actions.is_empty());
+    for (id, args) in [(SET_CELL, vec!["sheetName", "row", "column", "revision", "value", "locale"]), (SET_ARRAY_FORMULA, vec!["sheetName", "row", "column", "revision", "value", "locale", "range"]), (CREATE_ARRAY_FORMULA, vec!["sheetName", "range", "value"])] {
+        let command = definition.commands.iter().find(|command| command.id == id).unwrap_or_else(|| panic!("{id} is an app command"));
+        assert_eq!((command.category.as_str(), command.kind, command.in_palette), ("document", semio_plugin::ActionKind::Mutation, false), "{id}");
+        assert_eq!(command.args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), args, "{id}");
+        assert_eq!(command.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated, "{id}");
+    }
+    let tools: Vec<_> = definition.tools.iter().map(|tool| (tool.id.as_str(), tool.icon_id.as_str(), tool.keys.as_deref())).collect();
+    assert_eq!(tools, [("selectCells", "mouse-pointer", Some("v")), ("arrayFormula", "sigma", Some("a"))]);
+    assert_eq!(definition.modes[0].tools.iter().map(|tool| tool.as_str()).collect::<Vec<_>>(), ["selectCells", "arrayFormula"]);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -115,7 +176,7 @@ async fn german_grid_localizes_axes_without_rewriting_column_coordinates() {
 
 fn grid_shape_under_requests(rows: u32, requested: &[(&str, u32)]) -> (usize, usize, usize) {
     use semio_plugin::{TreeWindowRequest, ViewModel};
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxWorkbook};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCell, XlsxCellValue, XlsxWorkbook};
     let cells = (1..=rows).flat_map(|row| (0..3).map(move |col| XlsxCell { row, col, value: XlsxCellValue::InlineString(format!("v{row}-{col}")) })).collect();
     let document = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Big".into(), cells }], ..Default::default() });
     let key = |name: &str| match name {

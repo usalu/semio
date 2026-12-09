@@ -9,7 +9,7 @@ extern crate semio_s_artifact_norm_en1993_scene_members as scene_members;
 extern crate semio_s_artifact_norm_en1993_scene_members_projection as projection;
 
 use checks::{part_1_1, part_1_2, part_1_9, AnnexParams};
-use model::{En1993Snapshot, FatigueDetail, FireExposure, SteelMaterial, SteelMember, SteelSection};
+use model::{En1993Snapshot, FatigueDetail, FireExposure, SteelJoint, SteelMaterial, SteelMember, SteelSection};
 use norm::{AnnexChoice, CheckReport, CheckResult};
 use projection::{detail_sketches, fatigue_views};
 use scene::diagram_kit::{curves, interaction_polygon, sn_curves, Xy};
@@ -28,6 +28,9 @@ mod design_diagrams;
 
 #[path = "../📈️norm-diagrams/🦀️.rs"]
 mod norm_diagrams;
+
+#[path = "🖐️signature/🦀️.rs"]
+pub mod signature;
 
 const LAMBDA_MAX: f64 = 3.0;
 const SAMPLES: usize = 60;
@@ -105,7 +108,7 @@ fn buckling(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -> O
         let mut binding = FieldBinding::new(format!("members[id={}].{field}", member.id), Affine { base: 0.0, k: lambda_1 * radius }, "m");
         binding.quantise = Some(Quantise::Round { step: 0.05 });
         markers.push(Marker {
-            id: format!("marker-{axis_name}"),
+            id: if nb.is_some() { format!("marker-{axis_name}") } else { format!("reference:marker-{axis_name}") },
             at: Vec2::new(lambda.min(LAMBDA_MAX), chi),
             shape: MarkerShape::Circle,
             tone: utilisation.map_or(Tone::Neutral, utilisation_tone),
@@ -126,7 +129,7 @@ fn buckling(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -> O
     table.extend(CURVES.iter().zip(columns).map(|(c, v)| column(&format!("χ curve {}", curve_name(*c)), &format!("χ Linie {}", curve_name(*c)), "1", v)));
     Some(Diagram2d {
         id: format!("buckling:{}", member.id),
-        title: loc(&format!("Flexural buckling curves – {}", member.label), &format!("Knicklinien – {}", member.label)),
+        title: loc(&format!("Flexural buckling curves – {}", member.id), &format!("Knicklinien – {}", member.id)),
         description: loc("Reduction factor χ over relative slenderness λ̄ for the buckling curves a₀ to d (EN 1993-1-1, 6.3.1.2); markers show this member about both axes.", "Abminderungsfaktor χ über dem bezogenen Schlankheitsgrad λ̄ für die Knicklinien a₀ bis d (EN 1993-1-1, 6.3.1.2); die Marker zeigen dieses Bauteil um beide Achsen."),
         axes: vec![axis("Relative slenderness λ̄", "Bezogener Schlankheitsgrad λ̄", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, LAMBDA_MAX))), axis("Reduction factor χ", "Abminderungsfaktor χ", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.1)))],
         series,
@@ -165,11 +168,11 @@ fn ltb(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -> Option
     let (series, columns) = curve_series("chi-lt", basis.curve);
     let chi_diagram = Diagram2d {
         id: format!("ltb:{}", member.id),
-        title: loc(&format!("Lateral-torsional buckling curves – {}", member.label), &format!("Biegedrillknicklinien – {}", member.label)),
+        title: loc(&format!("Lateral-torsional buckling curves – {}", member.id), &format!("Biegedrillknicklinien – {}", member.id)),
         description: loc("Reduction factor χ_LT over λ̄_LT for the buckling curves (EN 1993-1-1, 6.3.2.2); the marker is this member.", "Abminderungsfaktor χ_LT über λ̄_LT für die Knicklinien (EN 1993-1-1, 6.3.2.2); der Marker ist dieses Bauteil."),
         axes: vec![axis("Relative slenderness λ̄_LT", "Bezogener Schlankheitsgrad λ̄_LT", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, LAMBDA_MAX))), axis("Reduction factor χ_LT", "Abminderungsfaktor χ_LT", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.1)))],
         series,
-        markers: vec![Marker { id: "marker-ltb".into(), at: Vec2::new(lambda_lt.min(LAMBDA_MAX), chi_lt), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}"), &format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}")), utilisation, bound_check: check.map(|c| c.id.clone()), binding: None }],
+        markers: vec![Marker { id: if check.is_some() { "marker-ltb" } else { "reference:marker-ltb" }.into(), at: Vec2::new(lambda_lt.min(LAMBDA_MAX), chi_lt), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}"), &format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}")), utilisation, bound_check: check.map(|c| c.id.clone()), binding: None }],
         annotations: Vec::new(),
         focus: focus.clone(),
         legend: true,
@@ -187,11 +190,11 @@ fn ltb(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -> Option
     binding.quantise = Some(Quantise::Round { step: 0.05 });
     let spacing_diagram = Diagram2d {
         id: format!("ltb-spacing:{}", member.id),
-        title: loc(&format!("Buckling resistance over restraint spacing – {}", member.label), &format!("Biegedrillknickwiderstand über Halterungsabstand – {}", member.label)),
+        title: loc(&format!("Buckling resistance over restraint spacing – {}", member.id), &format!("Biegedrillknickwiderstand über Halterungsabstand – {}", member.id)),
         description: loc("M_b,Rd over the lateral restraint spacing with the design moment as limit; drag the marker to change the spacing.", "M_b,Rd über dem Abstand der seitlichen Halterungen mit dem Bemessungsmoment als Grenze; den Marker ziehen, um den Abstand zu ändern."),
         axes: vec![axis("Restraint spacing", "Halterungsabstand", QuantityKind::Length, "m", AxisScale::Linear, None), axis("Resistance M_b,Rd", "Widerstand M_b,Rd", QuantityKind::Moment, "kN·m", AxisScale::Linear, None)],
         series: [Series::Polyline { id: "mb-rd".into(), label: loc("M_b,Rd", "M_b,Rd"), points: points.iter().copied().map(p).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) }].into_iter().chain((demand > 0.0).then(|| Series::Limit { id: "m-ed".into(), label: loc("Design moment M_y,Ed", "Bemessungsmoment M_y,Ed"), axis: AxisRef::Y, value: demand, style: stroke(Tone::Warning, 1.5, Dash::Dashed) })).collect(),
-        markers: vec![Marker { id: "marker-spacing".into(), at: Vec2::new(l_lt, m_now), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&format!("L = {l_lt:.2} m, M_b,Rd = {m_now:.1} kN·m"), &format!("L = {l_lt:.2} m, M_b,Rd = {m_now:.1} kN·m")), utilisation, bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }],
+        markers: vec![Marker { id: if check.is_some() { "marker-spacing" } else { "reference:marker-spacing" }.into(), at: Vec2::new(l_lt, m_now), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&format!("L = {l_lt:.2} m, M_b,Rd = {m_now:.1} kN·m"), &format!("L = {l_lt:.2} m, M_b,Rd = {m_now:.1} kN·m")), utilisation, bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }],
         annotations: Vec::new(),
         focus,
         legend: true,
@@ -233,7 +236,7 @@ fn interaction(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -
     }
     Some(Diagram2d {
         id: format!("mn:{}", member.id),
-        title: loc(&format!("M–N interaction – {}", member.label), &format!("M–N-Interaktion – {}", member.label)),
+        title: loc(&format!("M–N interaction – {}", member.id), &format!("M–N-Interaktion – {}", member.id)),
         description: loc("Plastic bending resistance M_N,y,Rd over the axial force N (EN 1993-1-1, 6.2.9) with the governing design effect and the utilisation ray.", "Plastische Biegetragfähigkeit M_N,y,Rd über der Normalkraft N (EN 1993-1-1, 6.2.9) mit der maßgebenden Beanspruchung und dem Ausnutzungsstrahl."),
         axes: vec![axis("Axial force N", "Normalkraft N", QuantityKind::Force, "kN", AxisScale::Linear, None), axis("Bending moment M_y", "Biegemoment M_y", QuantityKind::Moment, "kN·m", AxisScale::Linear, None)],
         series,
@@ -256,7 +259,7 @@ fn classification(d: &En1993Snapshot, member: &SteelMember) -> Option<Diagram2d>
     let c_web = section.h - 2.0 * section.tf - 2.0 * section.r;
     Some(Diagram2d {
         id: format!("class:{}", member.id),
-        title: loc(&format!("Cross-section classification – {}", member.label), &format!("Querschnittsklassifizierung – {}", member.label)),
+        title: loc(&format!("Cross-section classification – {}", member.id), &format!("Querschnittsklassifizierung – {}", member.id)),
         description: loc(&format!("Class {class} section: {} stress distribution over the height under bending (EN 1993-1-1, 5.5).", if class <= 2 { "plastic" } else { "elastic" }), &format!("Querschnittsklasse {class}: {} Spannungsverteilung über die Höhe bei Biegung (EN 1993-1-1, 5.5).", if class <= 2 { "plastische" } else { "elastische" })),
         axes: vec![axis("Stress σ", "Spannung σ", QuantityKind::Stress, "MPa", AxisScale::Linear, Some((-1.3 * fy, 1.3 * fy))), axis("Height z", "Höhe z", QuantityKind::Length, "m", AxisScale::Linear, Some((-0.7 * section.h, 0.7 * section.h)))],
         series: vec![Series::Section { id: "section".into(), label: loc(&section.designation, &section.designation), shape: kit::section_shape(section), strain: None, stress: Some(SectionProfile { points: stress, unit: "MPa".into() }), neutral_axis: Some(Line2 { origin: Vec2::ZERO, direction: Vec2::new(1.0, 0.0) }) }],
@@ -320,7 +323,7 @@ fn fire(d: &En1993Snapshot, report: &CheckReport, exposure: &FireExposure) -> Op
     let focus = Some(EntityRef::new(EntityKind::Load, &exposure.id, format!("fireExposures[id={}]", exposure.id)));
     let temperature = Diagram2d {
         id: format!("fire:{}", exposure.id),
-        title: loc(&format!("Fire temperature curves – {}", member.label), &format!("Brandtemperaturverläufe – {}", member.label)),
+        title: loc(&format!("Fire temperature curves – {}", member.id), &format!("Brandtemperaturverläufe – {}", member.id)),
         description: loc("ISO 834 gas temperature and steel temperature over time against the critical temperature (EN 1993-1-2, 4.2.4 and 4.2.5).", "ISO-834-Gastemperatur und Stahltemperatur über der Zeit gegenüber der kritischen Temperatur (EN 1993-1-2, 4.2.4 und 4.2.5)."),
         axes: vec![axis("Time t", "Zeit t", QuantityKind::Time, "min", AxisScale::Linear, Some((0.0, end))), axis("Temperature θ", "Temperatur θ", QuantityKind::Temperature, "°C", AxisScale::Linear, Some((0.0, 1100.0)))],
         series: vec![
@@ -338,7 +341,7 @@ fn fire(d: &En1993Snapshot, report: &CheckReport, exposure: &FireExposure) -> Op
     let thetas: Vec<f64> = (0..=SAMPLES).map(|i| 20.0 + 1180.0 * i as f64 / SAMPLES as f64).collect();
     let reduction = Diagram2d {
         id: format!("fire-k:{}", exposure.id),
-        title: loc(&format!("Strength and stiffness reduction – {}", member.label), &format!("Festigkeits- und Steifigkeitsabminderung – {}", member.label)),
+        title: loc(&format!("Strength and stiffness reduction – {}", member.id), &format!("Festigkeits- und Steifigkeitsabminderung – {}", member.id)),
         description: loc("Reduction factors k_y,θ and k_E,θ of carbon steel over the steel temperature (EN 1993-1-2, Table 3.1) with the critical temperature.", "Abminderungsfaktoren k_y,θ und k_E,θ von Baustahl über der Stahltemperatur (EN 1993-1-2, Tabelle 3.1) mit der kritischen Temperatur."),
         axes: vec![axis("Steel temperature θ_a", "Stahltemperatur θ_a", QuantityKind::Temperature, "°C", AxisScale::Linear, Some((20.0, 1200.0))), axis("Reduction factor k", "Abminderungsfaktor k", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.05)))],
         series: vec![
@@ -361,7 +364,7 @@ fn fire(d: &En1993Snapshot, report: &CheckReport, exposure: &FireExposure) -> Op
         }
         Diagram2d {
             id: format!("fire-utilisation:{}", exposure.id),
-            title: loc(&format!("Utilisation in fire over time – {}", member.label), &format!("Ausnutzung im Brandfall über der Zeit – {}", member.label)),
+            title: loc(&format!("Utilisation in fire over time – {}", member.id), &format!("Ausnutzung im Brandfall über der Zeit – {}", member.id)),
             description: loc("Degree of utilisation μ0 / k_y,θ(t) of the cross-section resistance over time from the steel temperature history (EN 1993-1-2, 4.2.3.2 with Table 3.1); the member fails when it reaches 1, the critical temperature of 4.2.4 marks the same instant by its fitted formula.", "Ausnutzungsgrad μ0 / k_y,θ(t) des Querschnittswiderstands über der Zeit aus dem Stahltemperaturverlauf (EN 1993-1-2, 4.2.3.2 mit Tabelle 3.1); das Bauteil versagt bei 1, die kritische Temperatur nach 4.2.4 kennzeichnet denselben Zeitpunkt mit ihrer Näherungsformel."),
             axes: vec![axis("Time t", "Zeit t", QuantityKind::Time, "min", AxisScale::Linear, Some((0.0, end))), axis("Utilisation μ0 / k_y,θ", "Ausnutzung μ0 / k_y,θ", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, UTILISATION_CAP * 1.05)))],
             series: vec![
@@ -398,6 +401,10 @@ fn diagrams_unbased(document: &En1993Snapshot, report: &CheckReport, focus: Opti
             out.extend(ltb(document, report, member).into_iter().flatten());
             out.extend(interaction(document, report, member));
             out.extend(classification(document, member));
+            out.extend(signature::profile(document, member));
+        }
+        for joint in document.joints.iter().filter(|joint| joint.member_id == member.id && focus.is_none_or(|x| x == joint.id || x == member.id)) {
+            out.push(signature::bolt_layout(joint));
         }
         for detail in document.fatigue_details.iter().filter(|f| f.member_id == member.id && focus.is_none_or(|x| x == f.id || x == member.id)) {
             out.extend(fatigue(report, detail, document.annex));

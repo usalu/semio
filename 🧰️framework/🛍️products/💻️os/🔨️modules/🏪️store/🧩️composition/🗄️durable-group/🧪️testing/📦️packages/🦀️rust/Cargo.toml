@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-os-store-durable-group-testing"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Durable owned-group testing helpers: canonical three-member journal records for downstream package law suites"
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "os-store-durable-group-testing"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-pack = { path = "../../../../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-spr = { path = "../../../../../../📡️spr/📦️packages/🦀️rust" }
+semio-os-store-durable-group = { path = "../../../📦️packages/🦀️rust" }
+semio-os-store-durable-group-wire = { path = "../../../📜️wire/📦️packages/🦀️rust", features = ["durable-group-testing"] }
+semio-os-store-envelope = { path = "../../../../../✉️envelope/📦️packages/🦀️rust" }
+semio-os-store-text-io = { path = "../../../../../🚪️io/📦️packages/🦀️rust" }
+serde_json = "1.0.140"

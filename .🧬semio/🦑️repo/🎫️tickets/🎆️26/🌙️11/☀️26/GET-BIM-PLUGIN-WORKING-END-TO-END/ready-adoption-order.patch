@@ -1,0 +1,15 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+@@ -456,11 +456,11 @@
+  if(input.server)return act("server",-1,"server",P.idlePollMilliseconds);
+  const stale=input.stages.findIndex(stage=>input.done[stage.name]!==stage.digest);
+  if(stale<0&&input.repo)return input.marker?act("idle",-1,null,P.idlePollMilliseconds):act("mark",-1,null,0);
+- if(input.yield===true&&stale>=0&&input.repo)return act("idle",-1,null,P.idlePollMilliseconds);
+  const index=readyStaleIndexV1(input.stages,input.done,input.repo);
+  if(input.human)return act("observe",index,"human-running",P.observePollMilliseconds);
+  if(input.lease==="other")return act("observe",index,"lease-held",P.observePollMilliseconds);
+  if(input.inflight!==null)return act("run",index,null,0);
++ if(input.yield===true&&stale>=0&&input.repo)return act("idle",-1,null,P.idlePollMilliseconds);
+  if(input.failure!==null&&input.failure.digest===input.digest){const retry=readySourceRetryV1(input.failure,input.tree??null);if(retry>input.now)return act("backoff",index,null,input.failure.code==="source-transient"?Math.min(retry-input.now,P.sourceTransientPollMilliseconds):retry-input.now);}
+  if(input.planBusy===true)return act("wait",index,"plan-busy",P.memoryPollMilliseconds);
+  if(input.replicaBehind===true)return act("wait",index,"replica-catching-up",P.memoryPollMilliseconds);

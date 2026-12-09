@@ -3,13 +3,13 @@ use super::*;
 
 use semio_framework_value_testing_allocator as _;
 
-fn close(owner:&mut DurableStorePreparedOwnerV1<bool,bool>,grant:RetainedCloneGrant)->bool{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.retire_originals_step(grant));let done=result.unwrap();assert!(owner.retirement_progress.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(owner.retirement_progress.retained_capacity_bytes,owner.retirement_progress.released_bytes));done}
+fn close(owner:&mut DurableStorePreparedOwnerV1<bool,bool>,grant:RetainedCloneGrant)->bool{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value::testing::fx(grant,|effect|owner.retire_originals_step(effect)));let done=result.unwrap();assert!(owner.retirement_progress.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(owner.retirement_progress.retained_capacity_bytes,owner.retirement_progress.released_bytes));done}
 
 #[test]
 fn original_candidate_cancellation_retains_exact_issuers_and_refuses_unfunded_birth(){
     let fixture:serde_json::Value=serde_json::from_str(include_str!("./🔣️.json")).unwrap();
     let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:fixture["maximumBodyBytes"].as_u64().unwrap()as usize,maximum_capacity_bytes:fixture["maximumBodyBytes"].as_u64().unwrap()as usize,maximum_release_bytes:fixture["maximumBodyBytes"].as_u64().unwrap()as usize,maximum_depth:fixture["maximumDepth"].as_u64().unwrap()as usize};
-    let actor=semio_framework_value::SharedUtf8::admit(fixture["actor"].as_str().unwrap().to_owned(),grant).result.unwrap_or_else(|_|panic!("funded fixture identity")).0;
+    let actor=semio_framework_value::SharedUtf8::admit(fixture["actor"].as_str().unwrap().to_owned(),grant,&mut None).result.unwrap_or_else(|_|panic!("funded fixture identity")).0;
     let authority=Arc::new(ArtifactStoreOneItemLiveAuthority::mint(semio_framework_job::OperationId(fixture["operation"].as_u64().unwrap()),semio_framework_job::Generation(fixture["generation"].as_u64().unwrap()),[fixture["revisionByte"].as_u64().unwrap()as u8;32],0,1,HybridLogicalTimestamp{actor:1,physical_ms:1,logical:0},actor,None,None,None));
     let edit=authority.next_edit(fixture["forward"].as_bool().unwrap(),vec![fixture["inverse"].as_bool().unwrap()]);
     let prepared=authority.prepare_one_item(edit,Arc::new(fixture["post"].as_bool().unwrap())).unwrap_or_else(|_|panic!("actual sealed fixture candidate"));

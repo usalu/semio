@@ -1,0 +1,7 @@
+# Fleet Head Policy Fail Closed
+
+The published-head reader now checks both runtime projection bounds before consuming input. Missing, non-unsigned, or overflowing input bounds return `InvalidData` naming the affected field. No substitute limit is used. The existing bounded input and declined partial-record behavior remain in place. The worker tree path propagates the reader error to the worker status result instead of discarding it as an unavailable comparison.
+
+The language-neutral fixture contains valid, absent, string, negative, fractional, and overflowing bounds. The Rust regression uses each fixture against an injected projection and asserts the exact affected field in errors. Before implementation a lightweight source precondition failed because the injectable reader did not exist; this is not a Rust test execution. An independent AJV schema check passed the nine valid/missing/type cases. The overflow case was excluded from AJV parity because JavaScript numbers cannot distinguish adjacent u64 limits. Python `jsonschema` was unavailable.
+
+Rust compilation and tests were not run because the host is reserved for the ongoing Wasm gate and this task forbids heavy builds. The installed binary was not rebuilt or republished, so its live panic remains until a normally verified publication. Existing empty, missing, and partial head tests must run along with the new regression after the gate permits a native test.

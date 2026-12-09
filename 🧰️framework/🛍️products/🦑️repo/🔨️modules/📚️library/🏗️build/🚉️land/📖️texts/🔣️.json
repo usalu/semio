@@ -186,6 +186,10 @@
       "en": "{gate}: the fleet store is full, so this was not verified remotely; running here",
       "de": "{gate}: der Flottenspeicher ist voll, daher nicht entfernt geprüft; läuft hier"
     },
+    "remote.circuit": {
+      "en": "the fleet refused {count} times in a row for lack of infrastructure; this run stops asking it and runs here",
+      "de": "die Flotte hat {count} Mal in Folge wegen fehlender Infrastruktur abgelehnt; dieser Lauf fragt sie nicht mehr und läuft hier"
+    },
     "remote.retry": {
       "en": "{gate}: the host budget expired; asking the fleet again",
       "de": "{gate}: das Hostbudget ist abgelaufen; frage die Flotte erneut"
@@ -286,6 +290,14 @@
       "en": "{file}: NOT RUN (capacity): no capacity grant within the {seconds} s the gate waits in total (its capacity deadline), no test ran and nothing failed; waiting: {holder}",
       "de": "{file}: NICHT AUSGEFÜHRT (Kapazität): keine Kapazitätszusage innerhalb der {seconds} s, die das Gate insgesamt wartet (seine Kapazitätsfrist), kein Test lief und nichts ist fehlgeschlagen; wartet: {holder}"
     },
+    "tests.expired-open": {
+      "en": "{file}: NOT RUN (capacity): the wait for a capacity grant ended before a grant came, no test ran and nothing failed; waiting: {holder}",
+      "de": "{file}: NICHT AUSGEFÜHRT (Kapazität): das Warten auf eine Kapazitätszusage endete vor einer Zusage, kein Test lief und nichts ist fehlgeschlagen; wartet: {holder}"
+    },
+    "tests.queue-waiting-open": {
+      "en": "tests: {file} ({index}/{total}) waits for a capacity grant in its place of the line since {waited} s, without a deadline; {line}",
+      "de": "tests: {file} ({index}/{total}) wartet auf eine Kapazitätszusage an seinem Platz in der Schlange seit {waited} s, ohne Frist; {line}"
+    },
     "tests.queue-waiting": {
       "en": "tests: {file} ({index}/{total}) waits for a capacity grant in its place of the line since {waited} s ({remaining} s of {deadline} s left); {line}",
       "de": "tests: {file} ({index}/{total}) wartet auf eine Kapazitätszusage an seinem Platz in der Schlange seit {waited} s (noch {remaining} s von {deadline} s); {line}"
@@ -343,8 +355,12 @@
       "de": "Das Scratch-Overlay {directory} kann nicht entfernt werden ({code}): ein eingehängtes Image oder ein laufender Test hält es noch"
     },
     "overlay.busy": {
-      "en": "The overlay of lane {lane} is in use by another run",
-      "de": "Das Overlay der Spur {lane} wird von einem anderen Lauf benutzt"
+      "en": "Every warm overlay of the pool {lane} is in use by another run",
+      "de": "Jedes warme Overlay des Pools {lane} wird von einem anderen Lauf benutzt"
+    },
+    "overlay.queued": {
+      "en": "All {size} warm overlays are in use; waiting in the queue at place {place} of {waiting} (only the final apply is serialised, checks run side by side)",
+      "de": "Alle {size} warmen Overlays sind belegt; wartet in der Schlange auf Platz {place} von {waiting} (nur das abschließende Anwenden ist serialisiert, Prüfungen laufen nebeneinander)"
     },
     "overlay.failed": {
       "en": "The overlay could not be built: {reason}",
@@ -355,8 +371,12 @@
       "de": "Anwenden von {path} schlug fehl ({reason}); jede frühere Datei wurde wiederhergestellt"
     },
     "apply.verify-failed": {
-      "en": "{path} no longer has the landed content",
-      "de": "{path} hat nicht mehr den gelandeten Inhalt"
+      "en": "{path} no longer has the landed content (read back: {observed})",
+      "de": "{path} hat nicht mehr den gelandeten Inhalt (zurückgelesen: {observed})"
+    },
+    "apply.verify-unreadable": {
+      "en": "{path} could not be read back after the apply ({reason})",
+      "de": "{path} konnte nach dem Anwenden nicht zurückgelesen werden ({reason})"
     },
     "rollback.recorded": {
       "en": "Rollback point {id} recorded",
@@ -429,6 +449,10 @@
     "skip.roots": {
       "en": "no written file under a checked root",
       "de": "keine geschriebene Datei unter einer geprüften Wurzel"
+    },
+    "skip.earlier-red": {
+      "en": "an earlier gate of this run is red",
+      "de": "ein früheres Gate dieses Laufs ist rot"
     },
     "skip.bench": {
       "en": "not requested (use --bench)",

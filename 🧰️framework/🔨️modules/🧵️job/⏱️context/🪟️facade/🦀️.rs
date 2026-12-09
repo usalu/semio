@@ -2,7 +2,7 @@
 //!
 //! See `README.md`.
 pub use semio_framework_job_context_step::{
-    BACKGROUND_LANE_FUEL, BACKGROUND_LANE_WALL_US, CancelToken, CancelTokenAlias, CancelTokenRetirement, CancelTokenRetirementError, Checkpoint, ClockStride,
+    BACKGROUND_LANE_FUEL, BACKGROUND_LANE_WALL_US, CancelToken, CancelTokenAlias, CancelTokenRetirement, CancelTokenRetirementError, Checkpoint, ClockStride, InstantDeadline,
     CommitCandidate, CommitPolicy, CommitValidation, Generation, INTERACTIVE_LANE_FUEL, INTERACTIVE_LANE_WALL_US,
     INTERACTIVE_STEP_CEILING_US, InteractiveJobCloseStep, InteractiveStage, JOB_PAYLOAD_OPERATION_BYTES, JOB_PAYLOAD_OPERATION_PAGES,
     JOB_PAYLOAD_PAGE_BYTES, JOB_PAYLOAD_PROCESS_BYTES, JOB_PAYLOAD_PROCESS_OWNED_BYTES, JobFault, JobOutcomeAdmission, JobOutcomeBorrow, JobOutcomeDescriptor,
@@ -28,7 +28,7 @@ pub use semio_framework_job_context_step::{
     install_microsecond_clock, interactive_step_contract_violated, key_original_fault,
     key_original_receiving_primary, key_original_retirement_failure, key_original_retirement_receiving, key_original_source_close_failure,
     key_original_turn_failure, key_original_value_error, logical_now_us, microseconds_from_milliseconds, original_domain_failure_demand,
-    original_receiving_scope_headroom, original_receiving_service_scope_headroom, original_return_source, project_original_fault,
+    original_receiving_scope_headroom, original_receiving_service_scope_headroom, original_receiving_step_items, retained_items_held_back, release_bytes_held_back, TurnFloor, TurnReserve, original_return_source, project_original_fault,
     project_original_receiving_primary, project_original_retirement_failure, project_original_retirement_receiving,
     project_original_source_close_failure, project_original_turn_failure, project_original_value_error, receive_original_receiving_work,
     receive_original_retained_work, retained_work, root_cancel_token, runtime_diagnostics_enabled, set_runtime_diagnostics,

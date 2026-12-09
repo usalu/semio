@@ -643,6 +643,108 @@
     },
     "reload": {
      "$ref": "#/definitions/ReloadStatus"
+    },
+    "sliceWorkers": {
+     "type": "array",
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/definitions/SliceWorkerStatus"
+     }
+    }
+   }
+  },
+  "SliceWorkerStatus": {
+   "description": "SliceWorkerStatusV1: one running slice worker process of the host service, its phase and the progress it reported.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "pid",
+    "startedAt",
+    "phase"
+   ],
+   "properties": {
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "startedAt": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "phase": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "done": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "total": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "inference": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "active",
+      "longestSeconds",
+      "listed",
+      "looks",
+      "present",
+      "fetched",
+      "stale",
+      "incomplete",
+      "miss",
+      "fault",
+      "inferredListed"
+     ],
+     "properties": {
+      "active": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "longestSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "listed": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "looks": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "present": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "fetched": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "stale": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "incomplete": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "miss": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "fault": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "inferredListed": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
     }
    }
   },
@@ -1845,6 +1947,7 @@
     "startTimeoutMilliseconds": 60000,
     "statusReplyMilliseconds": 5000,
     "startCeilingMilliseconds": 3600000,
+    "startStallMilliseconds": 600000,
     "unavailableConnectErrors": ["ENOENT", "ECONNREFUSED", "ECONNRESET"],
     "startLivenessMilliseconds": 3000,
     "reattachMaximum": 5,
@@ -1854,6 +1957,7 @@
     "capabilityRetryMaximum": 4,
     "quietProbeMilliseconds": 5000,
     "quietHoldMilliseconds": 1800000,
+    "replacedQuietMilliseconds": 600000,
     "workerQuietNoticeMilliseconds": 30000,
     "generationFollowMaximum": 64,
     "generationFollowMilliseconds": 2000,
@@ -1909,8 +2013,11 @@
      "hostFloorMegabytes": 1536,
      "hostCapBasisPoints": 4000,
      "minimumMegabytes": 2048,
+     "oneOwnerMegabytes": 768,
      "learnedGrowthBasisPoints": 12500,
      "unmeasuredMegabytes": 4096,
+     "closureBaseMegabytes": 512,
+     "megabytesPerProject": 4,
      "measuredBookingBasisPoints": 11500,
      "leanBasisPoints": 4000
     }
@@ -1966,7 +2073,7 @@
     ],
     "eligibleFlags": [
      "--service=",
-     "--lang=",
+     "--language=",
      "--output=stream",
      "--no-color"
     ],
@@ -2089,6 +2196,7 @@
       "host-silent-branch-hold-expired": "the hold for a service that answers nothing ran out",
       "host-silent-branch-probe-answered": "a fresh connection was answered at once, so the service lives but no longer holds this plan",
       "host-silent-branch-probe-dead": "a fresh connection was not answered and the service process is gone",
+      "host-silent-branch-replaced-quiet": "the service of this code was replaced and the worker of this plan has reported no original work for a long time, so the plan is asked again of the service that follows",
       "host-silent-alive-yes": "process alive",
       "host-silent-alive-no": "process gone",
       "host-load": "Loading the project graph of {workspace}.",
@@ -2172,7 +2280,7 @@
       "host-slice-owners-warden-held": "Waited {used} s to read the project graph slice. The host warden is holding the worker ({kind}, signal {cause}).",
       "host-slice-owners-predecessor": "Reading the project graph slice ({seconds} s): waiting for the previous service generation (pid {kind}) to finish its {limit} running slice read of this machine; only one generation reads the graph at a time, and this read then continues from what that one stored.",
       "host-slice-owners-killed": "Reading the project graph slice ({seconds} s): the slice worker was ended from outside (most likely the memory guard of the host) while it held {kind} MB, within the {limit} MB granted to it, so it is not too large; the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues from the owners already inferred and the owner checks already completed.",
-      "host-slice-owners-cut-grant": "Reading the project graph slice ({seconds} s): the slice worker needs {kind} MB, but the capacity grant it got is only {limit} MB (not the plan limit of this machine), so the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues; the next admission books at least the measured need. It reuses saved results when validation succeeds.",
+      "host-slice-owners-cut-grant": "Reading the project graph slice ({seconds} s): the slice worker needs {kind} MB, but the capacity grant it got is only {limit} MB (not the plan limit of this machine), so the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues with a smaller estimated booking. It reuses saved results when validation succeeds.",
       "host-slice-owners-cut": "Reading the project graph slice ({seconds} s): the slice worker grew to {kind} MB, more than the {limit} MB a plan may take on this machine, so the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues. It reuses saved results when validation succeeds.",
       "host-slice-owners-readmitted": "Reading the project graph slice ({seconds} s): the worker used {kind} MB against its {limit} MB reservation and requested a larger reservation (attempt {used} of {budget}).",
       "host-slice-owners-recycled": "Reading the project graph slice ({seconds} s): the live heap of the slice worker reached {kind} MB, above the {limit} MB threshold, so the read continues in a fresh worker at the boundary between two passes (handover {used} of {budget}); what the read finished is kept on disk and is taken again from there.",
@@ -2274,6 +2382,7 @@
       "host-silent-branch-hold-expired": "die Wartezeit für einen Dienst, der nichts antwortet, ist abgelaufen",
       "host-silent-branch-probe-answered": "eine frische Verbindung wurde sofort beantwortet, der Dienst lebt also, hält diesen Plan aber nicht mehr",
       "host-silent-branch-probe-dead": "eine frische Verbindung blieb unbeantwortet und der Dienstprozess ist weg",
+      "host-silent-branch-replaced-quiet": "der Dienst dieses Codes wurde ersetzt und der Worker dieses Plans meldet seit langem keine eigene Arbeit, der Plan wird daher beim nachfolgenden Dienst erneut angefragt",
       "host-silent-alive-yes": "Prozess lebt",
       "host-silent-alive-no": "Prozess weg",
       "host-load": "Lese den Projektgraphen von {workspace}.",
@@ -2357,7 +2466,7 @@
       "host-slice-owners-warden-held": "Warte seit {used} s auf das Lesen des Projektgraph-Ausschnitts. Der Host-Wächter hält den Worker zurück ({kind}, Signal {cause}).",
       "host-slice-owners-predecessor": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte, bis die vorherige Dienstgeneration (pid {kind}) ihre {limit} laufenden Ausschnitt-Lesevorgänge dieses Rechners beendet hat; es liest immer nur eine Generation den Graphen, und dieses Lesen setzt danach mit dem fort, was jene gespeichert hat.",
       "host-slice-owners-killed": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker wurde von außen beendet (vermutlich vom Speicherwächter des Rechners), als er {kind} MB hielt, innerhalb der ihm zugesagten {limit} MB, er ist also nicht zu groß; die Arbeit wird kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft mit den bereits abgeleiteten Projekten und den bereits abgeschlossenen Projektprüfungen weiter.",
-      "host-slice-owners-cut-grant": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker benötigt {kind} MB, aber die erhaltene Kapazitätszusage beträgt nur {limit} MB (nicht das Planlimit dieses Rechners); die Arbeit wird daher kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft weiter; die nächste Zulassung bucht mindestens den gemessenen Bedarf. Gespeicherte Ergebnisse werden nach erfolgreicher Prüfung wiederverwendet.",
+      "host-slice-owners-cut-grant": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker benötigt {kind} MB, aber die erhaltene Kapazitätszusage beträgt nur {limit} MB (nicht das Planlimit dieses Rechners); die Arbeit wird daher kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und mit einer kleineren geschätzten Buchung fortgesetzt. Gespeicherte Ergebnisse werden nach erfolgreicher Prüfung wiederverwendet.",
       "host-slice-owners-cut": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker ist auf {kind} MB gewachsen, mehr als die {limit} MB, die ein Plan auf diesem Rechner nehmen darf; die Arbeit wird daher kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft weiter. Gespeicherte Ergebnisse werden nach erfolgreicher Prüfung wiederverwendet.",
       "host-slice-owners-readmitted": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker benötigte {kind} MB bei einer Reservierung von {limit} MB und hat eine größere Reservierung angefordert (Versuch {used} von {budget}).",
       "host-slice-owners-recycled": "Lese den Projektgraph-Ausschnitt ({seconds} s): der lebende Heap des Ausschnitt-Workers erreichte {kind} MB, über der Schwelle von {limit} MB; das Lesen läuft daher an der Grenze zwischen zwei Durchgängen in einem frischen Worker weiter (Übergabe {used} von {budget}); was das Lesen fertigte, bleibt auf der Platte und wird von dort wieder genommen.",

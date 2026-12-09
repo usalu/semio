@@ -2,8 +2,8 @@
   "schema": null,
   "name": null,
   "grid": {
-    "baselineGrid": 18,
-    "baselineOffset": 4,
+    "baselineGrid": 18.0,
+    "baselineOffset": 4.0,
     "snapToBaseline": false
   },
   "paragraphStyles": null,

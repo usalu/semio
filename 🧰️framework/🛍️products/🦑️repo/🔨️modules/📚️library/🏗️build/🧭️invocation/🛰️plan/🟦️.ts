@@ -103,7 +103,7 @@ export function scopedPlanOfReplyV1(request:InvocationPlanRequestV1,tasks:PlanRe
  for(const task of tasks){
   projects.add(ref(task.id).project);
   for(const dependency of task.dependsOn){
-   if(!known.has(dependency))throw Error("Plan task depends outside the plan: "+task.id+" -> "+dependency+"\nPlan-Aufgabe hängt von außerhalb des Plans ab: "+task.id+" -> "+dependency);
+   if(!known.has(dependency))throw refuseBuildV1("invalid","invocation.plan-task-depends-outside-the-plan",{id:String(task.id),dependency:String(dependency)});
    const key=task.id+"\0"+dependency;if(seen.has(key))continue;seen.add(key);edges.push({from:ref(task.id),to:ref(dependency)});
   }
  }
@@ -140,7 +140,7 @@ export function successorSpawnV1({original,sealed,spawn,starting,graceMillisecon
 export const planPriorityV1=(environment:NodeJS.ProcessEnv):number=>environment.SEMIO_GRAPH_BACKGROUND==="1"?8:1;
 
 /** 🛰️ Asks the host service for the plan of one invocation: first probes the checkout (a machine without the macOS file access consent ends here with the typed refusal `consent`, exit status 4, before a service is started or asked), starts the service when none runs (a service that is denied after all is retired and replaced once by a service under the access of the caller, when the caller can read the checkout itself; a second denial is exit status 4 only when the caller cannot read the checkout either, otherwise the failure `graph.service-denied` that carries the place, route, pid and parent of the service), reports its progress and withdraws the request when the signal aborts. */
-async function requestInvocationPlanInnerV1(options:Readonly<{root:string;request:InvocationPlanRequestV1;environment:NodeJS.ProcessEnv;agent:string;signal?:AbortSignal;write:(line:string)=>void}>&{ports?:Readonly<{requestPlanV1?:(options:any)=>Promise<any>;spawnHostServiceV1?:(options:any)=>any;probeConsentV1?:(root:string)=>Promise<ConsentProbeV1>;retireHostServiceV1?:(options:{implementation:string;environment:NodeJS.ProcessEnv;only?:number;signal?:AbortSignal})=>Promise<unknown>;lastAccessDenialV1?:(options:{implementation:string;environment:NodeJS.ProcessEnv;since?:number})=>Readonly<{route?:string;place?:string}>|undefined;rememberLaunchdRefusalV1?:(root:string,options:{place:string})=>void;restartOwnerV1?:(options:{implementation:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal},owned:()=>Promise<any>,joined:()=>Promise<any>)=>Promise<any>;writeAccessReceiptV1?:(directory:string,receipt:any)=>void;invalidateLauncherMarkerV1?:(root:string)=>void}>}):Promise<InvocationPlanV1>{
+async function requestInvocationPlanInnerV1(options:Readonly<{root:string;request:InvocationPlanRequestV1;environment:NodeJS.ProcessEnv;agent:string;signal?:AbortSignal;write:(line:string)=>void}>&{ports?:Readonly<{gateConsentBlockedV1?:(root:string,options:{door:"cli";environment:NodeJS.ProcessEnv})=>Promise<{fault?:unknown}>;requestPlanV1?:(options:any)=>Promise<any>;spawnHostServiceV1?:(options:any)=>any;probeConsentV1?:(root:string)=>Promise<ConsentProbeV1>;retireHostServiceV1?:(options:{implementation:string;environment:NodeJS.ProcessEnv;only?:number;signal?:AbortSignal})=>Promise<unknown>;lastAccessDenialV1?:(options:{implementation:string;environment:NodeJS.ProcessEnv;since?:number})=>Readonly<{route?:string;place?:string}>|undefined;rememberLaunchdRefusalV1?:(root:string,options:{place:string})=>void;restartOwnerV1?:(options:{implementation:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal},owned:()=>Promise<any>,joined:()=>Promise<any>)=>Promise<any>;writeAccessReceiptV1?:(directory:string,receipt:any)=>void;invalidateLauncherMarkerV1?:(root:string)=>void}>}):Promise<InvocationPlanV1>{
  const{root,request,environment,agent,signal,write}=options,resident=await import("../../🏡️resident/🟨️.mjs"),ask=options.ports?.requestPlanV1??resident.requestPlanV1,spawn=options.ports?.spawnHostServiceV1??resident.spawnHostServiceV1;
  const language=resolveLanguageV1(["en","de"] as const,request.arguments,environment).language,implementation=options.ports?.requestPlanV1===undefined?await settledHostImplementationV1(root,environment,hostImplementationV1(root,environment)):hostImplementationV1(root,environment),script=join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts");
  const probeOf=options.ports?.probeConsentV1??resident.probeConsentV1,launcherSha=():Record<string,string>=>{const identity=resident.consentIdentityV1(),sha=identity&&resident.launcherDigestV1(identity.path);return sha?{launcherSha256:sha}:{};};
@@ -148,6 +148,14 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
  const began=Date.now()-5000,probe=await probeOf(root);
  if(probe.state!=="unprotected")try{(options.ports?.writeAccessReceiptV1??resident.writeAccessReceiptV1)(resident.accessDirectoryV1(root),{version:1,role:"client",pid:process.pid,state:probe.state,root,folder:probe.folder,identity:resident.consentIdentityV1()?.path??"",at:Date.now(),...launcherSha()});}catch{}
  if(probe.state==="denied"||probe.state==="waiting"){const fields={folder:probe.folder,root,identity:resident.consentIdentityV1()?.path??"repo"};throw probe.state==="denied"?refuseBuildV1("consent","graph.consent-denied",{...fields,place:(probe as {place?:string}).place??root}):refuseBuildV1("consent","graph.consent-waiting",fields);}
+ if(probe.state==="ok"){
+  const gate=await(options.ports?.gateConsentBlockedV1??(options.ports?.requestPlanV1===undefined?resident.gateConsentBlockedV1:async()=>({fault:undefined})))(root,{door:"cli",environment});
+  if(gate.fault!==undefined){
+   const fault=gate.fault as Parameters<typeof resident.refuseConsentBlockedV1>[0];
+   try{(options.ports?.writeAccessReceiptV1??resident.writeAccessReceiptV1)(resident.accessDirectoryV1(root),{version:1,role:"client",pid:process.pid,state:fault.cause==="denied"?"denied":"waiting",root,folder:fault.folder,identity:fault.binary,at:Date.now(),place:fault.place,...launcherSha()});}catch{}
+   throw resident.refuseConsentBlockedV1(fault);
+  }
+ }
  const followImplementation=async()=>{
   const {hostReloadIdentityV1}=await import("../🔄️reload/🟦️.ts"),{verifiedHostSuccessorV1}=await import("../🔄️reload/📡️successor/🟦️.ts");
   const identity=resident.hostEndpointsV1(implementation,environment,undefined,undefined,root).identity;
@@ -200,7 +208,7 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
   },()=>askWith(starting,previous(denied)).catch(again2));
  });
  const reply=result.reply as PlanReplyV1;
- if(!reply.slice)throw Error("The host service answered without a graph slice\nDer Host-Dienst antwortete ohne Graph-Ausschnitt");
+ if(!reply.slice)throw refuseBuildV1("failed","invocation.the-host-service-answered-without-a-graph");
  const handoff={path:join(result.runtime.directory,"plans-"+result.runtime.tag,reply.slice.hash+".json"),hash:reply.slice.hash,size:reply.slice.size};
  const body=readVerifiedSliceBytesV1(handoff),document=JSON.parse(body) as ReturnType<typeof readSliceV1>,plan=result.plan as PlanReplyV1["plan"];
  const residentWorker=residentInputs.definitions.Worker.const;
@@ -226,7 +234,7 @@ export function readSliceV1(handoff:Readonly<{path:string;hash:string;size:numbe
 
 function readVerifiedSliceBytesV1(handoff:Readonly<{path:string;hash:string;size:number}>):string{
  const body=readFileSync(handoff.path,"utf8");
- if(Buffer.byteLength(body)!==handoff.size||createHash("sha256").update(body).digest("hex")!==handoff.hash)throw Error("Plan slice does not match its digest; ask again\nPlan-Ausschnitt passt nicht zu seiner Prüfsumme; erneut anfragen");
+ if(Buffer.byteLength(body)!==handoff.size||createHash("sha256").update(body).digest("hex")!==handoff.hash)throw refuseBuildV1("invalid","invocation.plan-slice-does-not-match-its-digest");
  return body;
 }
 
@@ -236,7 +244,7 @@ export function planHandoffEnvironmentV1(plan:InvocationPlanV1):Record<string,st
 /** 🕸️ The graph of the handed-over plan, read and validated by the graph reader; records the generation pin the service served so descendants pin the same generation. */
 export async function takePlannedGraphV1(environment:NodeJS.ProcessEnv):Promise<BuildGraphV1>{
  const wire=environment[PLAN_HANDOFF_V1];
- if(wire===undefined)throw Error("A host service plan is required; run the command through repo\nEin Plan des Host-Dienstes ist erforderlich; den Befehl über repo ausführen");
+ if(wire===undefined)throw refuseBuildV1("invalid","invocation.a-host-service-plan-is-required-run");
  const document=readSliceV1(JSON.parse(wire)),{readBuildGraphV1,recordSealedGenerationPinV1}=await import("../../🕸️graph/🟦️.ts");
  recordSealedGenerationPinV1(document.generationPin);
  return readBuildGraphV1(document.graph);

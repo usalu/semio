@@ -1,0 +1,16 @@
+import{resolve}from"node:path";
+import{capturedLoaderArgumentsV1}from"/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
+import{buildSourceClosureStreamLoaderV1}from"/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟦️.ts";
+import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedImportsV1}from"/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+import{sealedHashV1}from"/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts";
+const workspace="/Users/ueli/Documents/semio",entry=process.argv[2]!;
+const captured=await captureNxAuthorizerSourcesV1(workspace,entry,new AbortController().signal,{installed:true});
+const bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(workspace,captured);
+const files=captured.manifest.sources.map((row:any)=>({...row,base64:Buffer.from(bytes.get(row.path)!).toString("base64"),imports:imports.get(row.path)!}));
+const text=JSON.stringify({version:1,root:workspace,entry,files}),digest=sealedHashV1(text);
+console.log("files",files.length,"digest",digest.slice(0,12));
+import{spawn}from"node:child_process";
+const child=spawn(process.execPath,capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[digest,"--semio-implementation-check="+digest]),{cwd:workspace,stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});
+let out="",err="";child.stdout!.on("data",b=>out+=b);child.stderr!.on("data",b=>err+=b);
+(child.stdio[3] as any).on("error",()=>{});(child.stdio[3] as any).end(text,"utf8");
+child.on("close",(code,signal)=>{console.log("status",code,"signal",signal);console.log("stdout",out.slice(0,2000));console.log("stderr",err.slice(0,4000));});

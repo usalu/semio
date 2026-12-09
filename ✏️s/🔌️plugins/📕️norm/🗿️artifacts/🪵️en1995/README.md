@@ -17,6 +17,17 @@ Written, not yet compiled or run (audits of 2026-11-02). The kernel is reachable
 
 Catalogue T-01 to T-124: strength tables (EN 338, EN 14080, LVL, CLT lamellae), k_mod, gamma_M per product (EN and NA-DE), k_def, k_h/k_l/k_vol; tension, compression (k_c,90 from Table 6.1.5), bending, shear with notches (6.60 to 6.62), torsion, combined stresses, net section; stability (k_c, k_crit, lateral restraints); varying sections; serviceability (w_fin = wG(1 + k_def) + wQ(1 + psi2 k_def), slip, floor vibration f1 and velocity response); connections (Johansen modes a to m, rope effect with caps, spacing Tables 8.2/8.4/8.5, axial loads, splitting, block shear, steel plates, split rings, toothed and nail plates); components (gamma method, wall methods A/B, diaphragms, CLT); fire (charring, reduced cross-section, zero-strength layer); bridges (Miner fatigue, pedestrian comfort). The member checks check every ultimate combination per effect.
 
+### Workspace
+
+The editor and the read-only viewer open in three handcrafted modes, each with its own window layout on desktop, tablet and mobile: Members (notched member, k_mod matrix), Connections (dowel and nail layout) and Fire (charring depth). Each mode has one signature window next to the shared outliner, properties, 3D model, checks and diagrams:
+
+- k_mod matrix: service class by load duration (Table 3.1) with the member's class and governing duration marked, a service-class picker and the load-duration class of every action.
+- Notched member: elevation with the end notch and typed notches, h_ef, reach and alpha, with rows for depth, span, bearing and notch values and add or remove for notches.
+- Fastener layout: plan with a1, a2, a3,t and a4,t, the connection's fastener rows and explicit fastener positions with add or remove.
+- Charring depth: the charred cross-section after the fire duration, the char depth curve and the fire duration, section and strength class rows.
+
+Every signature window has a text alternative and a table twin, works by keyboard and marks status with a glyph and a word, never colour alone. The editor changes the document only through `setField`, `setFields`, `insertItem`, `removeItem` and `applyRemedy`; the viewer shows the same windows read-only. Labels and norm terms are available in English and German.
+
 ### Not covered
 
 Catalogue cases are document entities (`cases`: catalogue entry `T-nn`, numeric and text inputs, all editable, drawn in 3D with draggable dimensions, spacings and char depth); the ULS equation (`ulsEquation`: 6.10 or 6.10a/6.10b with xi = 0.85) is selectable; M_crit is always computed from the 6.31 eigenvalue (the `mCritNm` override is gone). Tapered, curved and pitched-cambered beams, CLT layers, holes, trusses and diaphragms are catalogue entries (T-30 to T-46, T-97, T-94) available as cases but without their own member model. Not representable: tapered, curved and pitched-cambered beams, CLT layers, notches at both ends, split rings and shear plates in the scene, trusses, diaphragms, shear walls, footbridge deck, connection-to-member reference, a2 (the table minimum is drawn). The floor model assumes a square panel and a 22 mm deck.
@@ -56,6 +67,17 @@ Geschrieben, noch nicht kompiliert oder ausgeführt (Berichte vom 02.11.2026). D
 ### Was abgedeckt ist
 
 Katalog T-01 bis T-124: Festigkeitstabellen (EN 338, EN 14080, Furnierschichtholz, BSP-Lamellen), k_mod, gamma_M je Produkt (EN und NA-DE), k_def, k_h/k_l/k_vol; Zug, Druck (k_c,90 nach Tabelle 6.1.5), Biegung, Schub mit Ausklinkungen (6.60 bis 6.62), Torsion, kombinierte Beanspruchung, Nettoquerschnitt; Stabilität (k_c, k_crit, seitliche Halterungen); veränderliche Querschnitte; Gebrauchstauglichkeit (w_fin = wG(1 + k_def) + wQ(1 + psi2 k_def), Schlupf, Deckenschwingung f1 und Schwinggeschwindigkeit); Verbindungen (Johansen-Brucharten a bis m, Einhängeeffekt mit Obergrenzen, Abstände nach Tabellen 8.2/8.4/8.5, Axiallast, Spalten, Blockversagen, Stahlbleche, Ringdübel, Nagelplatten und Zahnplatten); Bauteile (Gamma-Verfahren, Wandverfahren A/B, Scheiben, BSP); Brand (Abbrand, reduzierter Querschnitt, Schicht ohne Festigkeit); Brücken (Miner-Ermüdung, Fußgängerkomfort). Die Bauteilnachweise prüfen jede Grenzzustandskombination je Beanspruchung.
+
+### Arbeitsbereich
+
+Editor und schreibgeschützter Betrachter öffnen in drei handgefertigten Modi mit je eigenem Fensterlayout für Desktop, Tablet und Mobilgerät: Bauteile (ausgeklinktes Bauteil, k_mod-Matrix), Verbindungen (Stabdübel- und Nagelbild) und Brand (Abbrandtiefe). Jeder Modus hat ein Signaturfenster neben den gemeinsamen Fenstern Gliederung, Eigenschaften, 3D-Modell, Nachweise und Diagramme:
+
+- k_mod-Matrix: Nutzungsklasse mal Lasteinwirkungsdauer (Tabelle 3.1) mit markierter Klasse und maßgebender Dauer des Bauteils, Auswahl der Nutzungsklasse und Dauerklasse jeder Einwirkung.
+- Ausgeklinktes Bauteil: Ansicht mit Endausklinkung und typisierten Ausklinkungen, h_ef, Reichweite und Alpha, mit Zeilen für Höhe, Spannweite, Auflager und Ausklinkungswerte sowie Hinzufügen und Entfernen von Ausklinkungen.
+- Verbindungsmittelbild: Grundriss mit a1, a2, a3,t und a4,t, die Verbindungsmittelzeilen der Verbindung und explizite Lagen mit Hinzufügen und Entfernen.
+- Abbrandtiefe: der verkohlte Querschnitt nach der Branddauer, die Abbrandkurve und Zeilen für Branddauer, Querschnitt und Festigkeitsklasse.
+
+Jedes Signaturfenster hat eine Textalternative und einen Tabellenzwilling, ist per Tastatur bedienbar und kennzeichnet den Status mit Zeichen und Wort, nie nur mit Farbe. Der Editor ändert das Dokument nur über `setField`, `setFields`, `insertItem`, `removeItem` und `applyRemedy`; der Betrachter zeigt dieselben Fenster schreibgeschützt. Beschriftungen und Normbegriffe gibt es auf Englisch und Deutsch.
 
 ### Nicht abgedeckt
 

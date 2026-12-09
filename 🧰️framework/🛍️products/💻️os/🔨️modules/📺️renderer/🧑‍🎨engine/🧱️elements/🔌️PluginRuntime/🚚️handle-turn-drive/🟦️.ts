@@ -26,14 +26,16 @@ import {
   beginIsolatedJobDrive,
   DEFAULT_SHARD_BUDGET,
   endIsolatedJobDrive,
+  ISOLATED_JOB_STEP_LANE,
   isolatedJobStepsPerSerializedAdmission,
   isolatedJobUiPollEverySteps,
+  isolatedJobYieldsLane,
   requestIsolatedJobUiPoll
 } from "../🛰️runtime-singletons/🟦️.ts";
-import { commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor } from "../🧵️turn-dispatch/🟦️.ts";
-import { commandStalledMessageV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
+import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor } from "../🧵️turn-dispatch/🟦️.ts";
+import { commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
 import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
-import { commandIngressContinuationCeilingV1, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
 import {
   partitionChannelHostEffectsV1,
@@ -253,7 +255,8 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
         const progressed = { value: false };
         const requestedMs = performance.now();
         const outcome = await serializeCommandIngressForActor(actorId, async () => {
-          settleSpawnedJobLaneWait(key, performance.now() - requestedMs);
+          const admittedMs = performance.now();
+          settleSpawnedJobLaneWait(key, admittedMs - requestedMs);
           let last: ShardJobStep | undefined;
           for (let i = 0; i < batch; i += 1) {
             last = await shardClient.stepJob(actorId, job, jobStepBudget);
@@ -263,9 +266,10 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
               runningJobs.delete(key);
               return last;
             }
+            if (isolatedJobYieldsLane(commandIngressQueuedV1(actorId), performance.now() - admittedMs)) break;
           }
           return last ?? { status: "failed" as const, value: new TextEncoder().encode("plugin.job-step-empty") };
-        });
+        }, ISOLATED_JOB_STEP_LANE);
         if (outcome.status !== "running") {
           if (live()) {
             await deliverJobCompletion(instanceId, actorId, job, outcome);
@@ -412,7 +416,9 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       if (inspected.operation === "SubmitMediaExport" || inspected.operation === "PollMediaExport") exportTiming = { operation: inspected.operation, started: performance.now() };
       const importSignal = inspected.mediaIn ? queuedImportSignal : undefined;
       let stage = "queued behind the actor's ingress lane";
-      const result = await withTypedOperationCall(actorId, `command#${instanceId}`, (call) => runCommandIngress(actorId, () => commandStallWatch.watch({ actorId, programId: pluginId, commandId: inspected.actionId, operation: inspected.operation, stage: () => stage }, async (): Promise<WireTurnResult> => {
+      let progress: CommandStallProgressV1 | undefined;
+      let workUnits = 0;
+      const result = await withTypedOperationCall(actorId, `command#${instanceId}`, (call) => runCommandIngress(actorId, () => commandStallWatch.watch({ actorId, programId: pluginId, commandId: inspected.actionId, operation: inspected.operation, stage: () => stage, progress: () => progress }, async (): Promise<WireTurnResult> => {
         if (exportTiming) exportTiming.admitted = performance.now();
         activation.assertActive();
         documentTurn.port ??= documentBindings.get(instanceId)?.port.acquireTurn() ?? null;
@@ -440,8 +446,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
         };
         for (let commandIndex = 0; commandIndex < events.length; commandIndex += 1) {
           state.eventSeq += 1;
-          // ⏱️ The reactor keeps the command while it makes progress (a slow example load + evaluation takes many slices), so the turn-count ceiling is a floor and the continuation is bounded by wall time.
-          const COMMAND_CONTINUATION_WALL_MS = 300_000;
+          // ⏱️ The reactor keeps the command while it makes progress (a slow example load + evaluation takes many slices), so the turn-count ceiling is a floor; a guest still answering `more-work` is never cut by a clock (`commandIngressDrainContinuesV1`), only completed, faulted or cancelled.
           const pages = createShardCommandIngressPages({
             owner: BigInt(instanceId),
             generation: 1n,
@@ -470,7 +475,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           let offeredStatus = "";
           for (let pageIndex = 0; pageIndex < pages.length;) {
             if (importSignal?.aborted) await cancelImportAtBoundary();
-            if (performance.now() - crossingStartedMs >= COMMAND_CONTINUATION_WALL_MS) throw new Error(`plugin ${pluginId}: command ingress plugin.command-page-stalled: page ${pageIndex}/${pages.length} stayed refused (action=${inspected.actionId ?? "none"})`);
+            if (performance.now() - crossingStartedMs >= COMMAND_INGRESS_IDLE_WALL_MS) throw new Error(`plugin ${pluginId}: command ingress plugin.command-page-stalled: page ${pageIndex}/${pages.length} stayed refused (action=${inspected.actionId ?? "none"})`);
             stage = `offering ingress page ${pageIndex + 1}/${pages.length}${offeredStatus}`;
             const offered = await submitTurn(actorId, acknowledgements, { commandPage: pages[pageIndex]!, activation });
             await acceptTurn(offered);
@@ -489,6 +494,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
             if (terminal !== "page-accepted") break;
             offeredStatus = "";
             pageIndex += 1;
+            progress = { phase: "pages", done: pageIndex, total: pages.length };
           }
           const COMMAND_CONTINUATION_PAUSE_MS = 25;
           const COMMAND_CONTINUATION_BACKOFF_MAX_MS = 250;
@@ -497,7 +503,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           const ceiling = commandIngressContinuationCeilingV1(pages.length);
           let lastTurnStatus = wireTurnStatusTag(results.at(-1)?.status);
           let continuations = 0;
-          for (; terminal !== "command-complete" && (continuations < ceiling || performance.now() - crossingStartedMs < COMMAND_CONTINUATION_WALL_MS); continuations += 1) {
+          for (; commandIngressDrainContinuesV1(terminal, lastTurnStatus, continuations, ceiling, performance.now() - crossingStartedMs); continuations += 1) {
             if (terminal === "fault") {
               const display = commandIngressFaultDisplay(results.at(-1)?.commandIngress);
               if (isCommandStalledFaultV1(display)) throw new Error(commandStalledMessageV1(pluginId, inspected.operation));
@@ -514,6 +520,8 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
             if (importSignal?.aborted) await cancelImportAtBoundary();
             stage = `continuation ${continuations + 1}/${ceiling} (guest status ${lastTurnStatus}, ingress ${terminal ?? "none"}, ${acknowledgements.length} acknowledgements pending)`;
             const continued = await submitTurn(actorId, acknowledgements, { activation });
+            workUnits += continued.fuelUsed ?? 0;
+            progress = { phase: "work", done: workUnits };
             const previousIngress = terminal;
             await acceptTurn(continued);
             if (importSignal?.aborted) await cancelImportAtBoundary();
@@ -547,7 +555,8 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       }
       const promoted = promoteShellSendMessages(instanceId, leftover, outFrames);
       const partition = partitionChannelHostEffectsV1(promoted, inspected.actionId !== null, inspected.mediaIn === true);
-      pendingTurnEffects.set(instanceId, [...partition.reply]);
+      if (partition.reply.length > 0) pendingTurnEffects.set(instanceId, [...partition.reply]);
+      else pendingTurnEffects.delete(instanceId);
       scope.unsolicitedHostEffects.publish(instanceId, partition.unsolicited.map(wireEffectToFriendly).filter((effect) => effect !== null));
       documentTurn.port?.release();
       await flushReservedJobDrives();

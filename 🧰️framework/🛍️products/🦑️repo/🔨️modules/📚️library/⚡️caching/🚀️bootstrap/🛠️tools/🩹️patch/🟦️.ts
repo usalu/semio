@@ -2,6 +2,7 @@ import patchSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {isAbsolute,join} from "node:path";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🧷️ Requires one original SDK file section with exact unified hunk counts and cumulative coordinates. */
 export function assertToolingPatchV1(patch:string):void{
@@ -75,5 +76,5 @@ export function applyToolingPatchImagesV1(source:ReadonlyMap<string,Uint8Array>,
 
 /** 🔬️ Compares every patched file against its complete pristine-derived post-image. */
 export function verifyToolingPatchImagesV1(source:ReadonlyMap<string,Uint8Array>,patch:string,actual:ReadonlyMap<string,Uint8Array>):void{
- const expected=applyToolingPatchImagesV1(source,patch);if(actual.size!==expected.size)throw Error("Exact SDK patched image set required");for(const[path,bytes]of expected){const observed=actual.get(path);if(!observed||!Buffer.from(observed).equals(Buffer.from(bytes)))throw Error("Exact pristine-derived SDK patch image required: "+path);}
+ const expected=applyToolingPatchImagesV1(source,patch);if(actual.size!==expected.size)throw refuseCachingV1("invalid","bootstrap.exact-sdk-patched-image-set-required");for(const[path,bytes]of expected){const observed=actual.get(path);if(!observed||!Buffer.from(observed).equals(Buffer.from(bytes)))throw refuseCachingV1("invalid","bootstrap.exact-pristine-derived-sdk-patch-image-required",{path:String(path)});}
 }

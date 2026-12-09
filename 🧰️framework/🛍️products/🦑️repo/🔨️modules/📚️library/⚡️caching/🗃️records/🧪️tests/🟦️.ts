@@ -199,7 +199,7 @@ test("retirement reconciles before publication and charges only physically commi
         physicalBefore=size();write();commits++;delta+=plan.retainedDeltaBytes;expect(size()-physicalBefore).toBe(plan.retainedDeltaBytes);return true;
       }});
       if(row.id==="nonfile"){const path=join(directory,names.find(name=>name.endsWith(".idx"))!);rmSync(path);mkdirSync(path);expect(()=>late!.compact()).toThrow("Ordinary finite record retirement leaf required");expect(statSync(path).isDirectory()).toBe(true);}
-      else if(row.outcome==="unstable")expect(()=>late!.compact()).toThrow("Record retirement snapshot did not stabilize");
+      else if(row.outcome==="unstable")expect(()=>late!.compact()).toThrow("record-retirement-snapshot-did-not-stabilize");
       else{late.compact();expect(Buffer.from(late.get(key)!).toString()).toBe("alpha");}
       expect(attempts,row.id).toBe(row.attempts);expect(commits,row.id).toBe(row.commits);if(!commits)expect(delta).toBe(0);
       if(row.id==="continuous")expect(fg.sync("*.{idx,pack}",{cwd:directory})).toEqual([]);

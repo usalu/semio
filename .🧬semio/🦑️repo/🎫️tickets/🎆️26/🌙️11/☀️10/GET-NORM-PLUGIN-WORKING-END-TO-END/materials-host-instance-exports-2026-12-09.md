@@ -1,0 +1,7 @@
+# Materials Host Instance Exports (2026-12-09)
+
+The 6055 browser failed before EN 1995 shell startup because `instance-layers/🟦️.tsx` imported `WORLD_NO_COMPONENT_IDS` and `worldInstancePosition`, but the live `instance-node/🟦️.tsx` exported neither. Both were absent, so fixing only the first reported name would leave a second ESM failure. The signed guest cut 48e974305b8e and live EN 1995, EN 1996 and EN 1999 handcrafted workspaces are byte-identical; each desktop default displays a standalone viewport. Desktop starts at 1024 px; the route probe's 1280 px is desktop absent a user tablet preference.
+
+Restored the shared read-only empty selection and stable fallback-position cache; explicit poses are returned unchanged, and the fallback preserves the pinned expression `[x ?? index, y ?? 0, z ?? 0]` including recomputation when effective values change. Added a permanent renderer instance-delta regression and a ticket-local Bun regression. The latter passed 1 test / 7 assertions and native ESM import of the actual instance-layer module also passed.
+
+`repo test-file` selected the existing Vitest suite but did not reach tests: its Node config loader rejected a TypeScript parameter property in process/interruption (strip-only syntax). The tool captured a pre-fix snapshot; this is an infrastructure startup failure, not a result of the fixed test. The browser replay was stopped and requires a fresh host restart to validate the repair end to end.

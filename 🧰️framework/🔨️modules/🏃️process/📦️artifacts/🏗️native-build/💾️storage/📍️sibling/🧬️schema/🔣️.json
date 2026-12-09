@@ -1,0 +1,52 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "definitions": {
+  "Protocol": {
+   "const": {
+    "version": 1,
+    "description": "A funded child image never lives inside its parent image: it is the host-level sibling `<parent directory>-<hash>` next to the parent directory, served by exactly one image layer from the host volume. The parent keeps funding it in its journal; the parent root holds no child directory.",
+    "separator": "-",
+    "hashPattern": "^[a-f0-9]{40}$",
+    "mountDirectory": "m"
+   }
+  },
+  "Placement": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["parent", "hash", "directory"],
+   "properties": {
+    "parent": {"type": "string", "minLength": 1},
+    "hash": {"type": "string"},
+    "directory": {"type": "string", "minLength": 1}
+   }
+  },
+  "Refusal": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["parent", "directory"],
+   "properties": {
+    "parent": {"type": "string", "minLength": 1},
+    "directory": {"type": "string", "minLength": 1}
+   }
+  },
+  "BadHash": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["parent", "hash"],
+   "properties": {
+    "parent": {"type": "string", "minLength": 1},
+    "hash": {"type": "string"}
+   }
+  },
+  "Corpus": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["placement", "refused", "badHash"],
+   "properties": {
+    "placement": {"type": "array", "items": {"$ref": "#/definitions/Placement"}},
+    "refused": {"type": "array", "items": {"$ref": "#/definitions/Refusal"}},
+    "badHash": {"type": "array", "items": {"$ref": "#/definitions/BadHash"}}
+   }
+  }
+ }
+}

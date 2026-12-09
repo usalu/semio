@@ -9,11 +9,12 @@ import{publishOwnerCostsV1}from"../💰️cost/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import parserSchema from"../../../🚀️bootstrap/📦️parsers/🧬️schema/🔣️.json"with{type:"json"};
 import{platformClassV1}from"../../🌍️platform-class/🟦️.ts";
+import{nextRefreshBackoffV1,readSizeMegabytesV1,type ReadFailureCauseV1,type RefreshBackoffV1}from"../⏱️backoff/🟦️.ts";
 
 /** 🛠️ The numbers of the serving machine: round length, how long the worktree must be quiet before a background refresh (with a maximum age that overrides it), the stall limit and the maximum of one graph read, the pauses of a background refresh, the free memory a refresh needs, the smaller free memory a requested read needs (the read runs in waves that give way, so a 16 GB machine serves) and the physical memory a machine must have to serve at all (15000 MB: the 16 GB machines the fleet consists of). See `../🧬️schema/🔣️.json`. */
 export const wantedServerPolicyV1=Object.freeze({...schema.definitions.Server.const});
 export type WantedServerPolicyV1=typeof wantedServerPolicyV1;
-export type WantedInferV1=Readonly<{ok:boolean;status:number;seconds:number;generation:number|null;detail:string}>;
+export type WantedInferV1=Readonly<{ok:boolean;status:number;seconds:number;generation:number|null;detail:string;cause?:ReadFailureCauseV1;peakMegabytes?:number}>;
 
 /** 🩺️ The verdict over one background graph read: it goes on while it makes progress and ends only when it does not. */
 export type GraphReadWatchV1=Readonly<{feed(text:string):void;verdict(at?:number):"go"|"stalled"|"too-long";generation():number|null;observation():ReadWatchObservationV1;progressAt():number;silentMilliseconds():number;counters():Readonly<Record<string,readonly number[]>>}>;
@@ -185,15 +186,17 @@ export function serveStateFileV1(file:string):Readonly<{load():ServeStateV1|unde
 export type GraphServeWorkV1=Readonly<{restartPending():boolean;report(busy:boolean):void}>;
 
 /** 🔁️ The long-lived serving loop of a machine with headroom. It serves the requests of every machine of its platform class (a slot is per requester, the request names the platform) and counts the others. A machine that may not serve (`mayServe` answers false: it could never run the read) claims no request, so the request stays for a machine that can. It never blocks on a graph read: every round (seconds) it takes over the live requests of the other machines, tells the running read which projects to infer first (the priority file of `steerDirectory`), tells each requester which of its projects are fresh already (the read writes which asked-for projects are still dirty; every other asked-for project is fresh in this machine's tree) and keeps a sign of life on the answer, so a request is seen within one round, answered at once from what exists, and answered again as waves publish. Every answer carries the progress record of its request (how many projects, when the work last advanced: a read started or a wave published, and the time left estimated from what this read has finished or else from the measured cost table), so the requester waits for as long as it advances and not for a fixed time. A request is idempotent: the requester renews it (same creation time, later expiry, fewer projects) and the server keeps its claim, its running read and its position; a request asked again as a new one joins the held one (what is fresh stays fresh, nothing is inferred twice); the claims of the held requests are renewed so no other machine serves them meanwhile; the projects are ordered by how many held requests ask for them, so a project two workers wait for is inferred once and first. When no read runs and a request is held it starts one with the priority (headroom and pressure permitting; a failing read answers nobody and is held off for the quiet time); a read that ends well answers every held request completely with its generation. When no request is held it refreshes the fleet generation in the background after the worktree went quiet for `refreshQuietMilliseconds` (or the generation is older than `refreshIntervalMilliseconds`: edits arrive constantly, so a trailing debounce with a maximum age), only while its headroom allows it and no other machine holds the refresh slot of the interval (`mayRefresh`). The loop never throws except on cancellation. */
-export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV1;owner:string;platform:string;language:"en"|"de";steerDirectory:string;requesters():Promise<readonly string[]>;headroom():Promise<WantedHeadroomV1>;mayServe?():Promise<boolean>;infer(reason:"request"|"refresh",signal:AbortSignal|undefined,published?:readonly string[]):Promise<WantedInferV1>;adopt?(signal:AbortSignal|undefined):Readonly<{reason:"request"|"refresh";done:Promise<WantedInferV1>}>|undefined;state?:Readonly<{load():ServeStateV1|undefined;save(state:ServeStateV1):void}>;quietMilliseconds():Promise<number>;refreshDeferred?():boolean|Promise<boolean>;mayRefresh?():Promise<boolean>;costs?():OwnerCostTableV1|undefined;say(line:string):void;signal:AbortSignal;sleep(milliseconds:number,signal:AbortSignal):Promise<void>;now?:()=>number;rounds?:number;policy?:WantedPolicyV1;server?:WantedServerPolicyV1;work?:GraphServeWorkV1}>):Promise<void>{
+export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV1;owner:string;platform:string;language:"en"|"de";steerDirectory:string;requesters():Promise<readonly string[]>;headroom():Promise<WantedHeadroomV1>;mayServe?():Promise<boolean>;infer(reason:"request"|"refresh",signal:AbortSignal|undefined,published?:readonly string[],megabytes?:number):Promise<WantedInferV1>;adopt?(signal:AbortSignal|undefined):Readonly<{reason:"request"|"refresh";done:Promise<WantedInferV1>}>|undefined;state?:Readonly<{load():ServeStateV1|undefined;save(state:ServeStateV1):void}>;quietMilliseconds():Promise<number>;refreshDeferred?():boolean|Promise<boolean>;mayRefresh?():Promise<boolean>;costs?():OwnerCostTableV1|undefined;say(line:string):void;signal:AbortSignal;sleep(milliseconds:number,signal:AbortSignal):Promise<void>;now?:()=>number;rounds?:number;policy?:WantedPolicyV1;server?:WantedServerPolicyV1;work?:GraphServeWorkV1}>):Promise<void>{
  const now=input.now??Date.now,policy=input.policy??wantedPolicyV1,server=input.server??wantedServerPolicyV1,{language}=input;
  type Held={request:WantedRequestV1;list:readonly string[];told:boolean;toldAt:number;toldProgressAt:number;heldAt:number;claimedAt:number};
  type Running={reason:"request"|"refresh";startedAt:number;controller:AbortController;finished:boolean;done:Promise<void>};
  const held=new Map<string,Held>(),told=new Set<string>();
+ let backoff:RefreshBackoffV1|undefined,peak=0,deferredKey="";
  const persisted=input.state?.load();
  if(persisted!==undefined&&persisted.owner===input.owner&&persisted.platform===input.platform){
   for(const row of persisted.held)if(row.request.expiresMs>now())held.set(row.request.requester,{request:row.request,list:row.list,told:row.told,toldAt:row.toldAt,toldProgressAt:-Infinity,heldAt:row.heldAt,claimedAt:-Infinity});
   for(const key of persisted.told)told.add(key);
+  backoff=persisted.backoff[0];peak=persisted.peakMegabytes;
   if(held.size>0)input.say(wantedTextV1("resumed",language,{held:held.size,fresh:[...held.values()].reduce((sum,entry)=>sum+entry.list.length,0)}));
  }
  let refreshedAt=-Infinity,progressAt=-Infinity,dirtyCount=-1,round=0,holdUntil=-Infinity,running:Running|undefined,priorityKey="",priorityAt=0,tick=0,seen=0,costsKey="",costsAt=-Infinity;
@@ -204,7 +207,7 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
  let savedKey="";
  const persist=():void=>{
   if(input.state===undefined)return;
-  const state:ServeStateV1={version:1,owner:input.owner,platform:input.platform,savedMs:0,held:[...held.values()].map(entry=>({request:entry.request,list:entry.list,told:entry.told,toldAt:Number.isFinite(entry.toldAt)?entry.toldAt:0,heldAt:entry.heldAt})),told:[...told].slice(-4096),reading:running===undefined||running.finished?"none":running.reason},key=JSON.stringify(state);
+  const state:ServeStateV1={version:1,owner:input.owner,platform:input.platform,savedMs:0,held:[...held.values()].map(entry=>({request:entry.request,list:entry.list,told:entry.told,toldAt:Number.isFinite(entry.toldAt)?entry.toldAt:0,heldAt:entry.heldAt})),told:[...told].slice(-4096),reading:running===undefined||running.finished?"none":running.reason,backoff:backoff===undefined?[]:[backoff],peakMegabytes:peak},key=JSON.stringify(state);
   if(key===savedKey)return;
   savedKey=key;input.state.save({...state,savedMs:now()});
  };
@@ -222,11 +225,19 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
   if(adopted===undefined)clearSteeringV1(input.steerDirectory);priorityKey="";progressAt=now();dirtyCount=-1;
   const controller=new AbortController(),forward=()=>controller.abort(input.signal.reason);input.signal.addEventListener("abort",forward,{once:true});
   const state:Running={reason,startedAt:now(),controller,finished:false,done:Promise.resolve()};
-  state.done=(adopted??input.infer(reason,controller.signal,[...new Set([...held.values()].flatMap(entry=>entry.list))].sort())).catch((error):WantedInferV1=>({ok:false,status:1,seconds:(now()-state.startedAt)/1000,generation:null,detail:String((error as Error)?.message??error).slice(0,200)})).then(async result=>{
+  state.done=(adopted??input.infer(reason,controller.signal,[...new Set([...held.values()].flatMap(entry=>entry.list))].sort(),readSizeMegabytesV1(peak))).catch((error):WantedInferV1=>({ok:false,status:1,seconds:(now()-state.startedAt)/1000,generation:null,detail:String((error as Error)?.message??error).slice(0,200)})).then(async result=>{
    input.signal.removeEventListener("abort",forward);state.finished=true;
    if(input.signal.aborted)return;
-   if(!result.ok){holdUntil=now()+server.refreshQuietMilliseconds;failed(result);if(reason==="refresh")refreshedAt=now();tell();return;}
-   refreshedAt=now();
+   if(!result.ok){
+    holdUntil=now()+server.refreshQuietMilliseconds;failed(result);
+    if(result.peakMegabytes!==undefined&&result.peakMegabytes>0&&(result.cause==="memory-kill"||result.cause==="killed"))peak=Math.ceil(result.peakMegabytes);
+    if(reason==="refresh"){
+     refreshedAt=now();backoff=nextRefreshBackoffV1(backoff,{cause:result.cause??"failed",atMs:now()});
+     input.say(wantedTextV1("backedOff",language,{reason,cause:backoff.reason,status:result.status,peak,failures:backoff.failures,minutes:Math.ceil((backoff.untilMs-now())/60000),sized:readSizeMegabytesV1(peak)??"-"}));
+    }
+    tell();return;
+   }
+   backoff=undefined;peak=Math.ceil(result.peakMegabytes??0);refreshedAt=now();
    for(const entry of held.values()){await answer(entry,entry.request.projects,result.generation);told.add(wantedClaimKeyV1(entry.request));input.say(wantedTextV1("served",language,{count:entry.request.projects.length,requester:entry.request.requester,seconds:Math.round(result.seconds)}));}
    if(reason==="refresh")input.say(wantedTextV1("refreshed",language,{seconds:Math.round(result.seconds)}));
    held.clear();tell();
@@ -305,7 +316,10 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
     if(held.size>0&&room.pressure==="normal"&&room.freeMegabytes>=server.requestHeadroomMegabytes)start("request");
     else if(held.size===0&&input.work?.restartPending()!==true&&room.pressure==="normal"&&room.freeMegabytes>=server.refreshHeadroomMegabytes){
      const age=now()-refreshedAt,quiet=await input.quietMilliseconds();
-     if((age>=server.refreshIntervalMilliseconds||(age>=server.refreshQuietMilliseconds&&quiet>=server.refreshQuietMilliseconds))&&!input.signal.aborted&&await input.refreshDeferred?.()!==true){
+     const sized=readSizeMegabytesV1(peak);
+     if(now()>=(backoff?.untilMs??0)&&(age>=server.refreshIntervalMilliseconds||(age>=server.refreshQuietMilliseconds&&quiet>=server.refreshQuietMilliseconds))&&!input.signal.aborted&&await input.refreshDeferred?.()!==true){
+      if(sized!==undefined&&room.freeMegabytes<sized){if(deferredKey!==String(sized)){deferredKey=String(sized);input.say(wantedTextV1("sizeDeferred",language,{free:room.freeMegabytes,sized}));}}
+      else
       if(input.mayRefresh!==undefined&&!await input.mayRefresh())refreshedAt=now();
       else{
        input.say(wantedTextV1("refreshing",language,{reason:`${Math.round(quiet/1000)} s quiet, ${Number.isFinite(age)?Math.round(age/1000)+" s":"never"} since the last`}));

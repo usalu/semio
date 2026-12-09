@@ -1,7 +1,8 @@
 import registryDocument from "../🔣️.json" with { type: "json" };
 import registrySchema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { validateJsonSchemaSubset } from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { resolveHostCapacityLanguageV1 } from "../../🏗️build/🌡️host-capacity/🟦️.ts";
+import { resolveLanguageV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🗣️ A text in every declared language. */
 export type ToolTextV1 = Readonly<{ en: string; de: string }>;
@@ -34,7 +35,7 @@ export type ToolLocatorV1 =
 /** 🌿️ The environment policy of one tool. */
 export type ToolEnvironmentSpecV1 = Readonly<{ mode: "inherit" | "allowlist"; pass: readonly string[]; deny: readonly string[]; set: Readonly<Record<string, string>>; rootVariables?: readonly string[]; cacheDirectories?: Readonly<Record<string, readonly string[]>> }>;
 /** 🎟️ How a tool takes part in machine capacity admission. */
-export type ToolCapacitySpecV1 = Readonly<{ mode: "none" | "inherit" | "admit"; operation?: string; kind?: "test" | "check" | "generate" | "build" | "script" | "service"; rules?: readonly Readonly<{ command: string; argumentsPrefix: readonly string[]; operation: string; kind: "test" | "check" | "generate" | "build" | "script" | "service" }>[] }>;
+export type ToolCapacitySpecV1 = Readonly<{ mode: "none" | "inherit" | "admit"; operation?: string; kind?: "test" | "check" | "generate" | "build" | "script" | "service"; rules?: readonly Readonly<{ command: string; argumentsPrefix: readonly string[]; operation: string; kind: "test" | "check" | "generate" | "build" | "script" | "service"; lightExempt?: boolean }>[] }>;
 /** 🧩️ One registered external tool. */
 export type ToolEntryV1 = Readonly<{
   id: string; kind: string; summary: ToolTextV1; capabilities: readonly string[]; commands: readonly string[]; platforms: readonly ToolPlatformV1[];
@@ -79,11 +80,11 @@ export function readToolRegistryV1(document: unknown): ToolRegistryV1 {
     const rules = new Set<string>();
     for (const rule of tool.capacity.rules ?? []) {
       const key = JSON.stringify([rule.command, rule.argumentsPrefix]);
-      if (!tool.commands.includes(rule.command) || rules.has(key)) throw new Error(`Tool registry invalid: undeclared or duplicate capacity command for ${tool.id}`);
+      if (!tool.commands.includes(rule.command) || rules.has(key)) throw refuseProcessV1("invalid","tools.tool-registry-invalid-undeclared-or-duplicate-capacity",{id:String(tool.id)});
       rules.add(key);
     }
   }
-  for (const tool of registry.tools) for (const locator of tool.locate) if ("via" in locator && !ids.has(locator.via)) throw new Error(`Tool registry invalid: ${tool.id} locates through unknown tool ${locator.via}`);
+  for (const tool of registry.tools) for (const locator of tool.locate) if ("via" in locator && !ids.has(locator.via)) throw refuseProcessV1("invalid","tools.tool-registry-invalid-locates-through-unknown-tool",{id:String(tool.id),via:String(locator.via)});
   return freeze(registry);
 }
 
@@ -106,7 +107,7 @@ export function toolForCommandV1(command: string, registry: ToolRegistryV1 = TOO
 
 /** 🪪️ Picks the message language from the environment (SEMIO_LANGUAGE, then the locale), restricted to the registry languages. */
 export function toolLanguageV1(environment: Readonly<Record<string, string | undefined>> = process.env): ToolLanguageV1 {
-  return resolveHostCapacityLanguageV1(environment);
+  return resolveLanguageV1(["en","de"],[],environment).language as "en"|"de";
 }
 
 /** 🔖️ Renders one registry message in a language, filling `{placeholder}` values. */

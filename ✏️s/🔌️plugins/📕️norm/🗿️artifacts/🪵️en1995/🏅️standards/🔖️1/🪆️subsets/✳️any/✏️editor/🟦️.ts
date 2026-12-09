@@ -4,5 +4,6 @@
 
 export const EN1995_EDITOR_DIALECT = { artifactKind: "s.norm-eurocode-materials.en1995", standard: "1", subset: "*" } as const;
 
-export const EN1995_EDIT_MODE_ID = "edit" as const;
+export const EN1995_MODE_IDS = ["members", "connections", "fire"] as const;
+export const EN1995_DEFAULT_MODE_ID = "members" as const;
 

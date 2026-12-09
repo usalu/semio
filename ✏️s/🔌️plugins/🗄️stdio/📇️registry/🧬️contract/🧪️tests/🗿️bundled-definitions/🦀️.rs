@@ -17,7 +17,6 @@ fn bundled() -> Vec<(String, &'static str)> {
     found
 }
 
-fn placeholder() {}
 
 fn independent_ownership_violations(directory: &str, text: &str) -> Vec<String> {
     let document: serde_json::Value = serde_json::from_str(text).unwrap_or_else(|error| panic!("{directory}: {error}"));
@@ -50,7 +49,7 @@ fn every_bundled_artifact_definition_assembles_without_violations() {
         match source(text) {
             Err(error) => report.push(format!("{directory}: {}", error.message)),
             Ok(parsed) => {
-                let executables = expected_executable_ids(&parsed).into_iter().map(|identity| ArtifactExecutable::from_function_pointer(identity, placeholder as *const ()));
+                let executables = expected_executable_ids(&parsed).into_iter().map(|identity| ArtifactExecutable::named(identity));
                 if let Err(error) = definition_from_schema_with_executables(text, executables) {
                     report.push(format!("{directory}: build: {}", error.message));
                 }

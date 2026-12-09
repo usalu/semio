@@ -6,6 +6,7 @@ import {startRemoteCacheServerV1} from "../../../../🌐️remote-cache/🖥️s
 import {httpRemoteExecutionContentV1} from "../../../../🌐️remote-execution/🗄️content/🟦️.ts";
 import {startRemoteExecutionServerV1} from "../../../../🌐️remote-execution/🖥️server/🟦️.ts";
 import type {HostProbeV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🧰️ The pinned compiler the probes run, named by environment so requester and workers see the same build. */
 export const FLEET_TOOLCHAIN_V1="nightly-2026-07-20";
@@ -27,7 +28,7 @@ export function createFleetCheckoutV1(label:string,scratch:string):FleetCheckout
  const compile=(name:string,source:string,externs:readonly string[]=[])=>{
   crate(name,source);
   const result=spawnSync("rustc",args(name,externs),{windowsHide:true,cwd:root,encoding:"utf8",env:rustEnvironmentV1(environment(name))});
-  if(result.status!==0)throw Error(`rustc failed for ${name}: ${result.stderr}`);
+  if(result.status!==0)throw refuseBuildV1("failed","incremental.rustc-failed-for",{name:String(name),stderr:String(result.stderr)});
  };
  return Object.freeze({base,root,deps,crate,compile,arguments:args,environment});
 }
@@ -48,7 +49,7 @@ export function countingRustcV1(directory:string):Readonly<{path:string;calls:()
 /** ⏳️ Polls until the check holds or the time is spent. */
 export async function eventuallyV1(check:()=>Promise<boolean>,milliseconds:number,what:string):Promise<void>{
  for(const end=Date.now()+milliseconds;Date.now()<end;await new Promise(done=>setTimeout(done,250)))if(await check().catch(()=>false))return;
- throw Error(`Timed out waiting for ${what}\nZeitüberschreitung beim Warten auf ${what}`);
+ throw refuseBuildV1("failed","incremental.timed-out-waiting-for",{what:String(what)});
 }
 /** ⏱️ Answers the work's value, or `timeout` when it does not finish in time. */
 export function withinV1<T>(work:Promise<T>,milliseconds:number):Promise<T|"timeout">{

@@ -87,3 +87,18 @@ test("a probe that never answers is orphaned after three deadlines and a new pro
  await capped.reachable();
  await expect(capped.call(async () => 1)).rejects.toThrow("Store call refused");
 });
+
+test("four calls that never return refuse the next call only for thirty deadlines, then the guard works again while the store answers its probe", async () => {
+  let clock = 1_000_000;
+  const guard = createStoreGuardV1({deadlineMs: 20, now: () => clock, changed: () => {}, probe: async () => true});
+  const hung = (): Promise<void> => new Promise<void>(() => {});
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await expect(guard.call(hung)).rejects.toThrow("Store call refused");
+    clock += 6 * 20;
+    await guard.reachable();
+  }
+  expect(guard.state()).toBe("ok");
+  await expect(guard.call(async () => "refused while four hung calls are fresh")).rejects.toThrow("Store call refused");
+  clock += 31 * 20;
+  expect(await guard.call(async () => "works")).toBe("works");
+});

@@ -102,3 +102,7 @@ pub fn collect(store: &Path, now: u64, origin: Option<String>, local: Option<Str
     let _ = output.send(json!({"type":"complete","complete":Instant::now() < deadline}));
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

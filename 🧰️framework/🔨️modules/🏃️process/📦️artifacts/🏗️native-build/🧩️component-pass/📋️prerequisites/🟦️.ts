@@ -1,6 +1,7 @@
 import type {NativeBuildJobV1,NativeBuildPlanV1} from "../📋️contract/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 const policy=structuredClone(schema);
 /** 🗺️ Orders finite job-only prerequisites in declaration-stable dependency waves. */
 export function nativeBuildPrerequisiteOrderV1(jobs:readonly Readonly<{id:string;after:readonly string[]}>[]):readonly string[]{
@@ -23,7 +24,7 @@ export function nativeBuildIndependentJobPlanV1(plan:NativeBuildPlanV1,cores:num
  if(cores>1||!owners.length)return Object.freeze({plan,before:Object.freeze([]),independentJobs:owners.length>0});
  const byId=new Map(owners.map(job=>[job.id,job]));
  const completed=new Set(owners.map(job=>`job:${job.id}`));
- if(owners.some(job=>job.after.some(dependency=>!completed.has(dependency))))throw Error("Single-core repository prerequisites need their own prerequisites before compiler admission");
+ if(owners.some(job=>job.after.some(dependency=>!completed.has(dependency))))throw refuseNativeBuildV1("failed","component-pass.single-core-repository-prerequisites-need-their-own");
  const before=nativeBuildPrerequisiteOrderV1(jobs).flatMap(id=>{const owner=byId.get(id);return owner?[owner]:[];});
  const after=(dependencies:readonly string[])=>dependencies.filter(dependency=>!completed.has(dependency));
  const remaining=jobs.filter(job=>!byId.has(job.id)).map(job=>({...job,after:after(job.after)}));

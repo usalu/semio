@@ -287,7 +287,7 @@ pub struct Parsed<'a> {
 impl<'a> Parsed<'a> {
     /// 🗣️ The language supplied to this command before forwarded child arguments.
     pub fn explicit_language(&self) -> Option<&str> {
-        match self.flags.get("lang") {
+        match self.flags.get("language") {
             Some((FlagValue::Text(value), true)) => Some(value),
             _ => None,
         }
@@ -318,7 +318,17 @@ pub fn parse<'a>(root: &'a Command, argv: &[String]) -> Result<Parsed<'a>, Strin
         let arg = &argv[index];
         let selected = *chain.last().expect("the chain holds the root");
         if selected.raw {
-            positional.extend(argv[index..].iter().cloned());
+            let mut tail = argv[index..].iter();
+            while let Some(word) = tail.next() {
+                if word == "--" { positional.push(word.clone()); positional.extend(tail.cloned()); break; }
+                let language = lookup_flag(&chain, "language", false).filter(|_| word == "--language" || word.starts_with("--language="));
+                let Some(flag) = language else { positional.push(word.clone()); continue };
+                let raw = match word.strip_prefix("--language=") { Some(value) => value.to_owned(), None => tail.next().cloned().ok_or_else(|| format!("flag needs an argument: {word}"))? };
+                let value = flag.parse(&raw)?;
+                let key: *const Flag = flag;
+                changed.retain(|(existing, _)| *existing != key);
+                changed.push((key, value));
+            }
             break;
         }
         if arg == "--help" || arg == "-h" {

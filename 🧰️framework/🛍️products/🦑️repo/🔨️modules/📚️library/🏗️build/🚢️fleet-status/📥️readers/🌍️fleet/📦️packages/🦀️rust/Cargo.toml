@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-fleet-status-reader-fleet"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The fleet reader of repo fleet status: the machines, the load and the cache of the fleet from the signed answers of the scheduler and the cache."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+context = { package = "semio-framework-repo-fleet-status-reader-context", path = "../../../🔌️context/📦️packages/🦀️rust" }
+contract = { package = "semio-framework-repo-fleet-status-reader-fleet-contract", path = "../../📜️contract/📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-http = { path = "../../../../../🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-identity = { path = "../../../../../🌐️remote-cache/🛰️fleet/🪪️identity/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-sealed = { path = "../../../../../🌐️remote-cache/🔐️sealed/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-repo-fleet-tls = { path = "../../../../../🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }

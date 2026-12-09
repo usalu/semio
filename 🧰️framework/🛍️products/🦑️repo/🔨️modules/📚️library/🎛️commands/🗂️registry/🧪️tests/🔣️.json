@@ -2,60 +2,20 @@
   "version": 1,
   "expectedIds": [
     "repo",
-    "os",
-    "components",
-    "semio",
-    "examples",
-    "setup",
-    "agents",
     "dev",
-    "generate",
-    "scale-fixture",
-    "new",
-    "schema",
-    "lint",
     "verify",
-    "format",
     "test",
-    "bench",
-    "stdio",
-    "build",
-    "release",
-    "cpp",
-    "publish",
-    "clean",
-    "micro-commit",
-    "commit"
+    "bench"
   ],
   "expectedRequires": {
     "none": [
-      "repo",
-      "os",
-      "semio",
-      "examples",
-      "setup",
-      "agents",
-      "generate",
-      "scale-fixture",
-      "new",
-      "stdio",
-      "build",
-      "cpp",
-      "micro-commit",
-      "commit"
+      "repo"
     ],
     "dependencies": [
-      "components",
       "dev",
-      "schema",
-      "lint",
       "verify",
-      "format",
       "test",
-      "bench",
-      "release",
-      "publish",
-      "clean"
+      "bench"
     ],
     "staged": []
   },
@@ -228,7 +188,7 @@
           "op": "set",
           "path": [
             "commands",
-            7,
+            4,
             "routes"
           ],
           "value": [
@@ -264,7 +224,7 @@
           "op": "set",
           "path": [
             "commands",
-            7,
+            4,
             "routes",
             0,
             "requires"
@@ -281,7 +241,7 @@
           "op": "set",
           "path": [
             "commands",
-            7,
+            4,
             "routes",
             0,
             "segments"
@@ -324,7 +284,7 @@
     },
     {
       "argv": [
-        "--lang",
+        "--language",
         "de"
       ],
       "request": {}
@@ -350,7 +310,7 @@
     },
     {
       "argv": [
-        "--lang",
+        "--language",
         "de",
         "lint",
         "--help"
@@ -377,7 +337,7 @@
     {
       "argv": [
         "lint",
-        "--lang=de"
+        "--language=de"
       ],
       "request": null
     }
@@ -414,7 +374,7 @@
         "SEMIO_LANGUAGE": "de"
       },
       "argv": [
-        "--lang=en"
+        "--language=en"
       ],
       "language": "en"
     }
@@ -696,6 +656,12 @@
       "Abhängigkeiten nach"
     ]
   },
+  "provisionCommandLine": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts",
+    "repo",
+    "dependencies",
+    "ensure"
+  ],
   "gateFailure": [
     "verify",
     "repo dependencies ensure",

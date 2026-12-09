@@ -86,11 +86,15 @@
       "expected": null
     }
   ],
-  "gridActions": [
+  "cellCommands": [
     "set-cell",
     "set-array-formula",
-    "create-array-formula",
-    "set-worksheet-pin",
+    "create-array-formula"
+  ],
+  "gridOptions": [
+    "set-worksheet-pin"
+  ],
+  "transferCommands": [
     "copy",
     "cut",
     "paste"

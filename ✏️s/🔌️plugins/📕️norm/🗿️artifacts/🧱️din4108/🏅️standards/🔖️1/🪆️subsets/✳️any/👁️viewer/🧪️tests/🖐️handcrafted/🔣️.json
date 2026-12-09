@@ -1,0 +1,110 @@
+{
+  "norm": "din4108",
+  "defaultMode": "buildup",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "modes": [
+    {
+      "id": "buildup",
+      "windows": [
+        "layer-stack",
+        "viewport",
+        "checks"
+      ],
+      "signature": [
+        "layer-stack"
+      ]
+    },
+    {
+      "id": "moisture",
+      "windows": [
+        "moisture",
+        "checks"
+      ],
+      "signature": [
+        "moisture"
+      ]
+    },
+    {
+      "id": "summer",
+      "windows": [
+        "solar-input",
+        "viewport",
+        "checks"
+      ],
+      "signature": [
+        "solar-input"
+      ]
+    },
+    {
+      "id": "bridges",
+      "windows": [
+        "thermal-bridges",
+        "diagrams",
+        "checks"
+      ],
+      "signature": [
+        "thermal-bridges"
+      ]
+    }
+  ],
+  "signatureWindows": [
+    {
+      "role": "layer-stack",
+      "vocabulary": {
+        "en": [
+          "Layer build-up with U-value",
+          "Design thermal conductivity λ"
+        ],
+        "de": [
+          "Bauteilaufbau mit U-Wert",
+          "Bemessungswärmeleitfähigkeit λ"
+        ]
+      }
+    },
+    {
+      "role": "moisture",
+      "vocabulary": {
+        "en": [
+          "Moisture protection (Glaser)",
+          "Indoor climate (DIN 4108-3)",
+          "Vapour resistance of the layers"
+        ],
+        "de": [
+          "Feuchteschutz (Glaser-Verfahren)",
+          "Raumklima (DIN 4108-3)",
+          "Dampfdiffusionswiderstand der Schichten"
+        ]
+      }
+    },
+    {
+      "role": "solar-input",
+      "vocabulary": {
+        "en": [
+          "Solar input value S",
+          "Summer climate region (DIN 4108-2, figure 1)"
+        ],
+        "de": [
+          "Sonneneintragskennwert S",
+          "Sommerklimaregion (DIN 4108-2, Bild 1)"
+        ]
+      }
+    },
+    {
+      "role": "thermal-bridges",
+      "vocabulary": {
+        "en": [
+          "Thermal bridges ψ",
+          "Surcharge ΔU_WB (Beiblatt 2)"
+        ],
+        "de": [
+          "Wärmebrücken ψ",
+          "Zuschlag ΔU_WB (Beiblatt 2)"
+        ]
+      }
+    }
+  ]
+}

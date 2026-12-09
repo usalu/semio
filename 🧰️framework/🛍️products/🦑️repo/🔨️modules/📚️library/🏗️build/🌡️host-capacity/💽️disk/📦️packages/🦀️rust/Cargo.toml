@@ -1,0 +1,25 @@
+[package]
+name = "semio-framework-repo-disk-admission"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../.."
+description = "Disk admission of generic heavy children against the selected disk warden publication."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-repo-cache-status = { path = "../../../../🧹️cache-gc/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-cas-status = { path = "../../../../🗄️cas/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status-readers = { path = "../../../../🚢️fleet-status/📥️readers/📦️packages/🦀️rust" }
+semio-framework-repo-preflight = { path = "../../../../🩺️preflight/📦️packages/🦀️rust" }
+semio-framework-repo-profile = { path = "../../../../⏱️profile/📦️packages/🦀️rust" }
+semio-framework-repo-sealed-status = { path = "../../../../🏛️sealed/📊️status/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -45,7 +45,7 @@ export function readRustPolicyV1(value:unknown=policy):RustPolicyV1{
 }
 
 /** ✅️ Checks a document (`Verdict`, `Held`, `Failure`) against the closed schema; the empty list means valid. */
-export function validateRustDocumentV1(definition:"Verdict"|"Held"|"Failure"|"Error",value:unknown):readonly string[]{
+export function validateRustDocumentV1(definition:"Verdict"|"Held"|"Failure"|"Error"|"Fanout",value:unknown):readonly string[]{
  return validateJsonSchemaSubset({$ref:"#/definitions/"+definition},value,schema as never).map(error=>String(typeof error==="string"?error:(error as {message?:string}).message??JSON.stringify(error)));
 }
 
@@ -198,16 +198,16 @@ export function rustPropagateV1(graph:RustGraphV1,start:ReadonlyMap<string,Reado
  return [...reached.values()].sort((a,b)=>a.depth-b.depth||(a.crate<b.crate?-1:1));
 }
 
-/** 🎯️ The crates a changeset puts under check, and for a changed interface the extra family passes of its touched crates and direct dependents (see `rustFamilyPassesV1`). Body-only edits (no interface change) check the touched crates alone: a dependant cannot observe them. Changes whose names are known check the dependents that mention them (with the names that travel on); an unknown change (manifest, build script, unreadable file) checks every dependent. More crates than the cap cannot be verified in one landing: the scope is `unverified` with the reason. */
+/** 🎯️ The crates a changeset puts under check, and for a changed interface the extra family passes of its touched crates and direct dependents (see `rustFamilyPassesV1`). Body-only edits (no interface change) check the touched crates alone: a dependant cannot observe them. Changes whose names are known check the dependents that mention them (with the names that travel on); an unknown change (manifest, build script, unreadable file) checks every dependent. The cap is not judged here: `rustFanoutV1` decides from the groups of the plan whether the crates are checked inline, fanned out over the fleet or refused. */
 export function rustScopeV1(graph:RustGraphV1,changes:readonly RustChangeV1[],port:RustSourcePortV1,limits:RustPolicyV1=rules):RustScopeV1{
  const touched=changes.map(change=>change.crate).sort(),open=changes.filter(change=>!change.resolved).map(change=>change.crate),known=new Map(changes.filter(change=>change.resolved&&!change.bodyOnly&&change.names.length).map(change=>[change.crate,new Set(change.names)]));
  const found=new Map<string,RustReachV1>();
  for(const row of rustPropagateV1(graph,known,port))found.set(row.crate,row);
  for(const row of rustClosureV1(graph,open)){const old=found.get(row.crate);if(old===undefined||row.depth<old.depth)found.set(row.crate,row);}
  for(const crate of touched)found.delete(crate);
- const dependents=[...found.values()].sort((a,b)=>a.depth-b.depth||(a.crate<b.crate?-1:1)),mode=open.length?"closure":known.size?"callers":"touched",total=touched.length+dependents.length;
+ const dependents=[...found.values()].sort((a,b)=>a.depth-b.depth||(a.crate<b.crate?-1:1)),mode=open.length?"closure":known.size?"callers":"touched";
  const families=mode==="touched"?[]:rustFamilyPassesV1(graph,{touched,dependents},port,limits),extra=families.length?{families}:{};
- return total>limits.gate.maximumCrates?{touched,dependents,mode,...extra,unverified:`${total} crates > ${limits.gate.maximumCrates}`}:{touched,dependents,mode,...extra};
+ return {touched,dependents,mode,...extra};
 }
 
 /** 💾️ The compile jobs a check may run next to each other: the memory cap (or the free memory when known) over the per-unit ceiling, at least one and at most the maximum. */
@@ -241,11 +241,18 @@ export function rustArgumentsV1(group:RustGroupV1,phase:"check"|"suites",limits:
  return [...limits.gate.prefix,...(phase==="check"?group.family===undefined?rustKindOfWorkspaceV1(group.workspace,limits).checkArguments:rustFamilyArgumentsV1(group.family,limits):limits.gate.suiteArguments),...group.workspace===limits.rootManifest?[]:[limits.manifestArgument,group.workspace],"--jobs",String(group.jobs),...group.crates.flatMap(crate=>["-p",crate])];
 }
 
-/** 🧾️ Merges what the groups said into one verdict. `errors` are the first compile errors by crate, `built` the crates that produced an artifact, `faults` the groups that failed without naming a crate (cargo itself failed: manifest, lock file, resolution). A failing crate is `preexisting` when `known` (the broken board) lists it with the same error code and file; only other failures fail the verdict. A scope that cannot be verified is `unverified`. A planned crate that neither failed nor built is `blocked`. */
-export function rustVerdictV1(input:Readonly<{scope:RustScopeV1;errors:ReadonlyMap<string,RustErrorV1>;built:ReadonlySet<string>;faults:readonly string[];groups:RustVerdictV1["groups"];known?:ReadonlyMap<string,RustErrorV1>}>,limits:RustPolicyV1=rules):RustVerdictV1{
+/** 🟰️ Whether a failure on the baseline is the same failure after the change: the same error code, the same file and the same first line of the message (cut to `gate.diagnosticCharacters`, one a prefix of the other so a cut board record still matches). A failure whose code, file or message differs was changed by the change, so it is a regression. */
+export function rustSameErrorV1(before:RustErrorV1,after:RustErrorV1,limits:RustPolicyV1=rules):boolean{
+ const line=(error:RustErrorV1):string=>error.message.split("\n")[0]!.trim().slice(0,limits.gate.diagnosticCharacters);
+ const one=line(before),two=line(after);
+ return before.code===after.code&&before.file===after.file&&(one.startsWith(two)||two.startsWith(one));
+}
+
+/** 🧾️ Merges what the groups said into one verdict. `errors` are the first compile errors by crate, `built` the crates that produced an artifact, `faults` the groups that failed without naming a crate (cargo itself failed: manifest, lock file, resolution). A failing crate is `preexisting` when `known` (the broken board and the live baseline run) lists it with the same error (see {@link rustSameErrorV1}) and the change touches neither the crate nor the directory of the file that fails; a touched crate and a changed error are regressions, and only regressions fail the verdict. A scope that cannot be verified is `unverified`. A planned crate that neither failed nor built is `blocked`. */
+export function rustVerdictV1(input:Readonly<{scope:RustScopeV1;errors:ReadonlyMap<string,RustErrorV1>;built:ReadonlySet<string>;faults:readonly string[];groups:RustVerdictV1["groups"];known?:ReadonlyMap<string,RustErrorV1>;touchedDirectories?:readonly string[]}>,limits:RustPolicyV1=rules):RustVerdictV1{
  const touched=new Set(input.scope.touched),via=new Map(input.scope.dependents.map(row=>[row.crate,row.via] as const)),failures:RustFailureV1[]=[];
  for(const [crate,error] of [...input.errors].sort((a,b)=>(touched.has(a[0])===touched.has(b[0])?(a[0]<b[0]?-1:1):touched.has(a[0])?-1:1))){
-  const old=input.known?.get(crate),preexisting=old!==undefined&&old.code===error.code&&old.file===error.file;
+  const old=input.known?.get(crate),preexisting=old!==undefined&&!touched.has(crate)&&rustSameErrorV1(old,error,limits)&&!(input.touchedDirectories??[]).some(directory=>error.file?.startsWith(directory+"/")===true);
   failures.push({crate,role:touched.has(crate)?"touched":"dependent",...touched.has(crate)||via.get(crate)===undefined?{}:{via:[via.get(crate)!]},...preexisting?{preexisting:true}:{},error});
  }
  for(const fault of input.faults)failures.push({crate:"(cargo)",role:"touched",error:{message:fault.slice(0,limits.gate.diagnosticCharacters)}});

@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import admissionSchema from "../../../🎟️admission/🧬️schema/🔣️.json";
+import postLinkSchema from "../../../🎟️admission/🛠️post-link/🧬️schema/🔣️.json";
 import {STAGE_MEMORY_POLICY_V1,createStageMemoryV1,decideStageMemoryV1,stageMemoryBytesV1,stageMemoryPeaksV1,type StageMemoryHostV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import corpus from "./🔣️.json";
@@ -53,8 +53,10 @@ test("the verdicts and scenarios equal the independent Python oracle",()=>{
 });
 
 test("the stage estimates are the schema-declared ones, wasm-opt as the broker scales it, and a recorded peak replaces the cold estimate",()=>{
- expect(admissionSchema.definitions.Policy.const.postLink.tools["wasm-opt"]).toMatchObject({baseMegabytes:768,megabytesPerInputMegabyte:32});
+ expect(postLinkSchema.definitions.PostLinkPolicyV1.const.tools["wasm-opt"]).toMatchObject({baseMegabytes:768,megabytesPerInputMegabyte:32});
  expect(stageMemoryBytesV1("optimize",105*MEBI)).toBe((768+32*105)*MEBI);
+ expect(stageMemoryBytesV1("strip-metadata",227*MEBI)).toBe(128*MEBI);
+ expect(stageMemoryBytesV1("strip-metadata",512*MEBI)).toBe(128*MEBI);
  expect(stageMemoryBytesV1("transpile",10*MEBI)).toBe(STAGE_MEMORY_POLICY_V1.stages.transpile.baseMegabytes*MEBI+STAGE_MEMORY_POLICY_V1.stages.transpile.megabytesPerInputMegabyte*10*MEBI);
  expect(stageMemoryBytesV1("unheard-of",0)).toBe(STAGE_MEMORY_POLICY_V1.unknown.baseMegabytes*MEBI);
  expect(stageMemoryBytesV1("optimize",105*MEBI,[5000*MEBI])).toBeGreaterThanOrEqual(5000*MEBI);

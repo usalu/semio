@@ -21,7 +21,7 @@ fn shared_scheduler_books_the_policy_selected_jobs_and_actual_memory() {
             "swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":0});
         let roster=Roster{grants:vec![],waiters:vec![pending.waiter.clone()]};
         let picked=policy::pick(&gate,&pending,&host,&roster,now,&||false).unwrap();
-        let policy::Choice::Admit{jobs,memory}=picked else { panic!("policy should admit {}",row["name"]); };
+        let policy::Choice::Admit{jobs,memory,..}=picked else { panic!("policy should admit {}",row["name"]); };
         let plan=prepared.request.plan(n("total"),jobs,&gate.plan).unwrap();
         assert_eq!((jobs,memory,plan.cpu,plan.fixed_megabytes,plan.memory_megabytes),
             (n("jobs"),n("booked"),n("cpu"),n("fixed"),n("variable")),"{}",row["name"]);

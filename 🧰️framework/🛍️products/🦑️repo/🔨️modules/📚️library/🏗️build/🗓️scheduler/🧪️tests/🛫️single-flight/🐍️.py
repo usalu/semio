@@ -32,7 +32,11 @@ def key(args,print_):
     normalized=normalize(args)
     head=normalized[:normalized.index("--")] if "--" in normalized else normalized
     label=" ".join(head[:2])[:200]
-    return label+"#"+hashlib.sha256(json.dumps([normalized,print_],separators=(",",":"),ensure_ascii=False).encode("utf8")).hexdigest()
+    wide=next((row for row in SCHEDULER["machineWideTargets"] if normalized[1:2] in ([row],[row+":release"])),None) if normalized[:1]==["run"] else None
+    if wide: label="run "+wide
+    return label+"#"+hashlib.sha256(json.dumps([["run",wide]] if wide else [normalized,print_],separators=(",",":"),ensure_ascii=False).encode("utf8")).hexdigest()
+
+def follow(row): return "reuse" if row["installed"] is not None and row["installed"]==row["current"] else "rerun"
 
 def verdict(row): return "retry" if row["attempt"]<row["breakRetries"] and row["failed"]!=row["current"] else "fail"
 
@@ -116,4 +120,4 @@ if __name__=="__main__":
         print(command_fingerprint(sys.argv[2]));sys.exit(0)
     fixture=json.load(open(sys.argv[1],encoding="utf8"));scope=fixture["scopes"]["core:build"]
     prints={r["id"]:fingerprint(r,scope) for r in fixture["requests"]}
-    print(json.dumps({"keys":{r["id"]:key(r["args"],prints[r["id"]]) for r in fixture["requests"]},"fingerprints":prints,"retries":{r["id"]:verdict(r) for r in fixture["retries"]}},ensure_ascii=False))
+    print(json.dumps({"keys":{r["id"]:key(r["args"],prints[r["id"]]) for r in fixture["requests"]},"fingerprints":prints,"retries":{r["id"]:verdict(r) for r in fixture["retries"]},"follows":{r["id"]:follow(r) for r in fixture["follows"]}},ensure_ascii=False))

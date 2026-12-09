@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "workspaces": [
+    {
+      "directory": ".",
+      "members": [
+        "kernel"
+      ]
+    },
+    {
+      "directory": "plugin",
+      "members": [
+        "crate"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "repository workspace manifest",
+      "manifest": "Cargo.toml",
+      "lock": "workspace",
+      "suffix": ":Cargo.toml"
+    },
+    {
+      "id": "member of the repository workspace",
+      "manifest": "kernel/Cargo.toml",
+      "lock": "workspace",
+      "suffix": ":Cargo.toml"
+    },
+    {
+      "id": "nested workspace manifest",
+      "manifest": "plugin/Cargo.toml",
+      "lock": "workspace",
+      "suffix": ":plugin/Cargo.toml"
+    },
+    {
+      "id": "member of the nested workspace",
+      "manifest": "plugin/crate/Cargo.toml",
+      "lock": "workspace",
+      "suffix": ":plugin/Cargo.toml"
+    },
+    {
+      "id": "recipes and batches take the checkout",
+      "manifest": "plugin/crate/Cargo.toml",
+      "lock": "repository",
+      "suffix": ""
+    }
+  ]
+}

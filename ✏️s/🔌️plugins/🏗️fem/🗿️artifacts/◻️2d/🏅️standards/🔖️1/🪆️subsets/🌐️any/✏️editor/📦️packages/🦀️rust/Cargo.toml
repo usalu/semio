@@ -64,6 +64,7 @@ semio-s-artifact-fem-2d-editor-commands = { workspace = true }
 semio-s-artifact-fem-2d-editor-interaction = { workspace = true }
 semio-s-artifact-fem-2d-editor-model-window = { workspace = true }
 semio-s-artifact-fem-2d-editor-panels = { workspace = true }
+semio-s-artifact-fem-2d-editor-result-commands = { workspace = true }
 semio-s-artifact-fem-2d-editor-results-window = { workspace = true }
 semio-s-artifact-fem-2d-editor-session = { workspace = true }
 semio-s-artifact-fem-2d-editor-terminology = { workspace = true }

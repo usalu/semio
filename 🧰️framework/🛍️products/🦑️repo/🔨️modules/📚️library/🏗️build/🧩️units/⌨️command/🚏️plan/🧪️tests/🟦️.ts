@@ -50,7 +50,7 @@ test.skipIf(!binary||!artifacts)("public native WIT plans match the retained com
   expect(result.stdout.toString()).toBe(JSON.stringify(oracle,null,2)+"\n");
   expect(readFileSync(out,"utf8")).toBe(JSON.stringify(oracle));
   expect(check(JSON.parse(result.stdout.toString()))).toBe(true);
-  const german=Bun.spawnSync([...args,"--lang=de"],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
+  const german=Bun.spawnSync([...args,"--language=de"],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
   expect(german.exitCode,german.stderr.toString()).toBe(0);
   const stats=fixture.stats;
   expect(german.stdout.toString()).toBe(`Kompilationseinheiten: ${stats.units}, Kanten: ${stats.edges}, Ebenen: ${stats.layers}\n`);
@@ -81,7 +81,7 @@ test.skipIf(!binary||!artifacts)("public native TeX plans retain recursive input
   expect(returned.units.find((row:{label:string})=>row.label===tex.scope).inputs).toEqual(tex.includes);
   expect(result.stdout.toString()).toBe(JSON.stringify(oracle,null,2)+"\n");
   expect(readFileSync(out,"utf8")).toBe(JSON.stringify(oracle));
-  const stats=tex.stats,german=Bun.spawnSync([...args,"--lang=de"],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
+  const stats=tex.stats,german=Bun.spawnSync([...args,"--language=de"],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
   expect(german.exitCode,german.stderr.toString()).toBe(0);
   expect(german.stdout.toString()).toBe(`Kompilationseinheiten: ${stats.units}, Kanten: ${stats.edges}, Ebenen: ${stats.layers}\n`);
  }finally{rmSync(area,{force:true,recursive:true});}
@@ -135,7 +135,7 @@ test.skipIf(!binary||!artifacts)("public native Go graph matches the retained pl
    expect(actions.get("go:"+id)).toBe(own!);
    if(tests)expect(actions.get("go:"+id+"#test")).toBe(tests);
   }
-  const german=invoke([...args,"--lang=de"],root);
+  const german=invoke([...args,"--language=de"],root);
   expect(german.exitCode,german.stderr.toString()).toBe(0);
   expect(german.stdout.toString()).toBe(`Kompilationseinheiten: ${go.units.length}, Kanten: ${go.edges}, Ebenen: ${go.layers}\n`);
  }finally{rmSync(area,{force:true,recursive:true});}
@@ -223,7 +223,7 @@ test.skipIf(!binary||!artifacts)("public native Go emission matches retained Baz
   for(const [path,text] of Object.entries(go.files)){const file=join(source,path);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);}
   writeFixtureIndex(source,files);
   for(const [format,out] of [["bazel",bazel],["nx",nx]] as const){
-   const result=invoke([binary!,"units","emit",format,"--for=go","--lang=de","--root",source,"--out",out],root);
+   const result=invoke([binary!,"units","emit",format,"--for=go","--language=de","--root",source,"--out",out],root);
    expect(result.exitCode,result.stderr.toString()).toBe(0);
    expect(result.stderr.toString()).toContain("units.native-go-plan.served");
    if(format==="bazel")expect(result.stderr.toString()).toContain("units.native-bazel-emit.served");
@@ -280,7 +280,7 @@ test.skipIf(!binary||!artifacts)("native indexed WIT emission publishes exact Ba
   writeFileSync(join(source,".gitignore"),indexed.ignore);
   writeFixtureIndex(source,[indexed.staged,indexed.removed]);
   const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_REPO_PROFILE:"1"};
-  const result=Bun.spawnSync([binary!,"units","emit","bazel","--for=wit","--root",source,"--out",out,"--lang=de"],{
+  const result=Bun.spawnSync([binary!,"units","emit","bazel","--for=wit","--root",source,"--out",out,"--language=de"],{
    cwd:root,env,stdout:"pipe",stderr:"pipe",timeout:30000,
   });
   expect(result.exitCode,result.stderr.toString()).toBe(0);
@@ -337,7 +337,7 @@ for (const language of ["wit","python"] as const) {
    writeFixtureIndex(source,language==="wit"?[indexed.staged,indexed.removed]:python.indexed);
    const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_REPO_PROFILE:"1"};
    const locale=language==="wit"?"de":"en";
-   const emit=(destination:string,environment:typeof env)=>Bun.spawnSync([binary!,"units","emit","nx",`--for=${language}`,"--root",source,"--out",destination,`--lang=${locale}`],{
+   const emit=(destination:string,environment:typeof env)=>Bun.spawnSync([binary!,"units","emit","nx",`--for=${language}`,"--root",source,"--out",destination,`--language=${locale}`],{
     cwd:root,env:environment,stdout:"pipe",stderr:"pipe",timeout:30000,
    });
    const result=emit(out,env),reference=emit(retained,{...env,SEMIO_BUILD_WORKERS:"off"} as typeof env);
@@ -388,7 +388,7 @@ for (const language of ["wit","python"] as const) {
    writeFixtureIndex(source,language==="wit"?[indexed.staged,indexed.removed]:python.indexed);
    const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_REPO_PROFILE:"1"};
    const locale=language==="wit"?"de":"en";
-   const emit=(destination:string,environment:NodeJS.ProcessEnv)=>Bun.spawnSync([binary!,"units","emit","nx",`--for=${language}`,"--root",source,"--out",destination,`--lang=${locale}`],{
+   const emit=(destination:string,environment:NodeJS.ProcessEnv)=>Bun.spawnSync([binary!,"units","emit","nx",`--for=${language}`,"--root",source,"--out",destination,`--language=${locale}`],{
     cwd:root,env:environment,stdout:"pipe",stderr:"pipe",timeout:30000,
    });
    const began=performance.now(),result=emit(out,env),nativeElapsed=performance.now()-began;
@@ -402,7 +402,7 @@ for (const language of ["wit","python"] as const) {
    if(language==="wit")expect(toolchain).toBe("owned wit parser v1");
    else expect(toolchain).toMatch(/^Python 3\.\d+\.\d+/);
    const retainedLines:string[]=[];
-   await runUnitsCommandV1(root,["emit","nx",`--for=${language}`,"--root",source,"--out",retained,`--lang=${locale}`],{
+   await runUnitsCommandV1(root,["emit","nx",`--for=${language}`,"--root",source,"--out",retained,`--language=${locale}`],{
     write:line=>retainedLines.push(line),language:preferred=>preferred??locale,
     progress:async()=>{},check:()=>{},signal:new AbortController().signal,
     files:async directory=>{expect(directory).toBe(source);return language==="wit"?indexed.inventory:Object.keys(files);},

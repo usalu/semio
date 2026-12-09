@@ -1,0 +1,6 @@
+{
+  "law": "A framework verb commits against the live document revision and generation under one of two policies. A history move (undo, redo) and a host-only verb that records shell history without reading the document (noteShellCommand, setHistoryCommandFilter, recordTutorial) rebase on the live root, so a typed operation that committed while they were admitted never makes them stale and never loses their completion. Every other verb stays strict: it commits what it computed against its base or is refused as stale.",
+  "movedOn": { "baseRevision": 7, "generation": 2, "liveRevision": 9, "liveGeneration": 3 },
+  "rebaseOnLive": ["undo", "redo", "noteShellCommand", "setHistoryCommandFilter", "recordTutorial"],
+  "strict": ["deleteElement", "commitCheckpoint", "solve", "copy", "cut", "paste", "import-media", "interactionSelect", "noteShellCommands", "NoteShellCommand"]
+}

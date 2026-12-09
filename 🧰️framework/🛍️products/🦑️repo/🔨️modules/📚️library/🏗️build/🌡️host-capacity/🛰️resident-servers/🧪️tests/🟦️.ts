@@ -3,16 +3,16 @@
  * @see ./🐍️oracle/🐍️.py */
 import {afterAll,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {mkdtempSync,readFileSync,readdirSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {PassThrough} from "node:stream";
 import Ajv from "ajv";
 import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {readHostCapacityPolicyV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {readHostCapacityPolicyV1,readHostEstimateStoreV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
 import {withRootCommandCapacityV1} from "../../🟦️.ts";
-import {residentServerNoticeV1,residentServerV1,type ResidentServerTableV1} from "../🟦️.ts";
+import {residentServerNoticeV1,residentServerV1,residentServiceLineageV1,residentServiceMegabytesV1,residentServiceReservationV1,type ResidentServerTableV1} from "../🟦️.ts";
 import table from "../🔣️.json" with {type:"json"};
 import tableSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json";
@@ -70,6 +70,27 @@ test("every row is read like the independent Python implementation and holds its
  }
 });
 
+test("a stdio server books its measured footprint as a retained interactive service, every other root command the flat command grant, as the independent Python implementation reads it",async()=>{
+ const run=spawnSync(python,["-I",oracle],{input:JSON.stringify({table,service:true,rows:corpus.rows.map(row=>row.args)}),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const answers=JSON.parse(run.stdout) as (number|null)[];
+ for(const [index,row] of corpus.rows.entries()){
+  expect(residentServiceMegabytesV1(row.args)??null,row.name).toBe(answers[index]!);
+  expect(answers[index],`authored expectation of ${row.name}`).toBe(row.serviceMegabytes);
+ }
+ const directory=fresh(),open=new PassThrough(),sink=new PassThrough();
+ const calm=async()=>({host:{...host(9000),pressure:"normal" as const},swappedOutMegabytes:0});
+ const server=withRootCommandCapacityV1("root:dev mcp stdio os",serve(open,sink),{environment:{SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"} as NodeJS.ProcessEnv,directory,policy,write:()=>undefined,sample:calm,background:true,noticeMilliseconds:50,service:true,megabytes:residentServiceMegabytesV1(["dev","mcp","stdio","os"])});
+ server.catch(()=>undefined);
+ let row:Record<string,unknown>|undefined;
+ for(let tries=0;tries<100&&row===undefined;tries++){row=grants(directory)[0];if(row===undefined)await Bun.sleep(20);}
+ expect(row?.operation).toBe("interactive-service");
+ expect(row?.reservedMegabytes).toBe(320);
+ expect(row?.retainReservation).toBe(true);
+ open.write(JSON.stringify({jsonrpc:"2.0",method:"shutdown"})+"\n");
+ await server;
+});
+
 test("the notice is written in English and in German with the label filled in",()=>{
  expect(residentServerNoticeV1("root:dev mcp stdio os",{LANG:"en_US.UTF-8"})).toContain("root:dev mcp stdio os answers first");
  expect(residentServerNoticeV1("root:dev mcp stdio os",{LANG:"de_DE.UTF-8"})).toContain("antwortet zuerst");
@@ -97,4 +118,23 @@ test("without pressure a resident server still holds a labelled grant of this pr
  await withRootCommandCapacityV1("root:dev hub",async()=>{await Bun.sleep(300);inside=grants(directory).map(row=>({label:row.label,pid:row.pid}));},{environment,directory,policy,write:()=>undefined,sample:async()=>({host:{...host(9000),pressure:"normal"},swappedOutMegabytes:0}),background:true});
  expect(inside).toEqual([{label:"root:dev hub",pid:process.pid}]);
  expect(grants(directory)).toEqual([]);
+});
+
+test("a resident stdio service learns the resident memory it held and the next start books that, never the flat prior and never under the idle floor of services",async()=>{
+ const directory=fresh(),stdio=["dev","mcp","stdio","os"],calm=async()=>({host:{...host(9000),pressure:"normal" as const},swappedOutMegabytes:0});
+ expect(residentServiceReservationV1(stdio,policy,{version:1,classes:{}},Date.now())).toBe(320);
+ expect(residentServiceReservationV1(["dev","hub"],policy,{version:1,classes:{}},Date.now())).toBeUndefined();
+ for(let run=0;run<5;run++){
+  const server=withRootCommandCapacityV1("root:dev mcp stdio",async(_environment,pending)=>{
+   await pending;let row:Record<string,unknown>|undefined;
+   for(let tries=0;tries<100&&row===undefined;tries++){row=grants(directory)[0];if(row===undefined)await Bun.sleep(20);}
+   writeFileSync(join(directory,"grants",`${row!.id}.json`),JSON.stringify({...row,observedMegabytes:36}));
+  },{environment:{SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"} as NodeJS.ProcessEnv,directory,policy,write:()=>undefined,sample:calm,service:true,megabytes:320,retainReservation:true});
+  await server;
+ }
+ const store=readHostEstimateStoreV1(directory),learned=residentServiceReservationV1(stdio,policy,store,Date.now());
+ expect(Object.keys(store.classes)).toContain(residentServiceLineageV1(stdio).at(-1)!);
+ expect(learned).toBeLessThan(320);
+ expect(learned).toBeGreaterThanOrEqual(policy.memory.idle!.serviceKeepMegabytes!);
+ expect(residentServiceReservationV1(["dev","mcp","stdio"],policy,store,Date.now())).toBe(learned);
 });

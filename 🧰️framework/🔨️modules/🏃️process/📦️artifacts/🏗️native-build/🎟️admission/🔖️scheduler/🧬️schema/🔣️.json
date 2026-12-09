@@ -3,6 +3,7 @@
   "definitions": {
     "ProcessOwnerInputs": {
       "const": [
+        "🦀️.rs",
         "../../../🪓️termination/🎟️admitted/🦀️.rs",
         "../../../🪓️termination/🎟️admitted/🐧️unix/🦀️.rs",
         "../../../🪓️termination/🎟️admitted/🪟️windows/🦀️.rs",

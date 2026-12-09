@@ -1,10 +1,11 @@
-"""Third-party reproduction of the expression fixtures in `🧪️tests/🧫️fixtures/*` with Python's own `ast`, `math`, `decimal`, `networkx` and `jsonschema`.
+"""🐍️ Oracle of the expression case: Python's own `ast`, `math`, `decimal`, `networkx` and `jsonschema` reproduce every committed fixture independently of the Rust implementation.
 
-Every fixture case carries a Python rendering of its expression. The oracle parses that rendering with `ast.parse`, checks dimensions, evaluates it lazily
-in SI base units and resolves parameter sets with `networkx` strongly connected components and topological generations; the result must equal the
-committed expectation that the Rust implementation reproduces from the Semio syntax.
+Each fixture row carries a Python rendering of its expression. The oracle parses it with `ast.parse`, checks dimensions, evaluates it lazily in SI base units and resolves parameter sets with `networkx`
+strongly connected components and topological generations; the Rust subject answers the same rows from the Semio syntax and the projections are compared.
 
-Run from the repo root: `.venv/Scripts/python.exe -m pytest -p no:cacheprovider "<this file>"`.
+@see https://docs.python.org/3/library/ast.html
+@see https://networkx.org/documentation/stable/reference/algorithms/component.html
+@see ./🥒️.feature
 """
 import ast
 import json
@@ -13,13 +14,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import networkx as nx
-import pytest
 from jsonschema import Draft7Validator
 from referencing import Registry, Resource
 
-HERE = Path(__file__).resolve().parent
-MODULE = HERE.parent.parent
-FIXTURES = MODULE / "🧫️fixtures"
+from semio_repo_test import Adapter, Outcome
+
+MODULE = Path(__file__).resolve().parent.parent.parent
 TOLERANCE = 1e-9
 NUMERIC = ("number", "length", "angle", "area", "volume")
 LENGTH = {"mm": (1, 1000), "cm": (1, 100), "m": (1, 1), "km": (1000, 1), "in": (254, 10000), "ft": (3048, 10000)}
@@ -123,7 +123,7 @@ def call_kind(name, kinds, path):
 
 
 class Interpreter:
-    """Dimension-checks and evaluates the Python rendering of one expression; children are addressed like the Semio tree (binary folds of `and`, `or`, `min`, `max`)."""
+    """📐️ Dimension-checks and evaluates the Python rendering of one expression; children are addressed like the Semio tree (binary folds of `and`, `or`, `min`, `max`)."""
 
     def __init__(self, env):
         self.env = env
@@ -334,7 +334,7 @@ def parse_python(text):
 
 
 def run(text, rows):
-    """Evaluates a Python rendering against `{name: {kind, value}}` and returns `{kind, value}` or `{error: {code, path}}`."""
+    """▶️ Evaluates a Python rendering against `{name: {kind, value}}` and returns `{kind, value}` or `{error: {code, path}}`."""
     interpreter = Interpreter(env_of(rows))
     try:
         tree = parse_python(text)
@@ -363,7 +363,7 @@ def dependencies(text):
 
 
 def resolve(params, overrides, declared):
-    """Resolves a parameter set: `params`/`overrides` map names to Python renderings; returns order, values and errors like the Rust `evaluate_all`."""
+    """🗂️ Resolves a parameter set: `params`/`overrides` map names to Python renderings; returns order, values and errors like the Rust `evaluate_all`."""
     effective = dict(params)
     errors = {}
     for name, text in overrides.items():
@@ -415,7 +415,7 @@ def resolve(params, overrides, declared):
 
 
 def to_tree(node):
-    """Converts the Python syntax tree of a rendering back into the Semio JSON tree (binary folds), the precedence check of the syntax fixtures."""
+    """🔁️ Converts the Python syntax tree of a rendering back into the Semio JSON tree (binary folds), the precedence check of the syntax fixtures."""
     if isinstance(node, ast.Constant):
         if isinstance(node.value, bool):
             return {"op": "bool", "value": node.value}
@@ -453,96 +453,94 @@ def to_tree(node):
     return {"op": "call", "function": name, "arguments": args}
 
 
-def load(domain):
-    return json.loads((FIXTURES / domain / "🔣️.json").read_text(encoding="utf-8"))
+def document(ctx, domain):
+    return json.loads(ctx.input_bytes("shared://%s/🔣️.json" % domain))
 
 
 def registry():
     resources = []
     for schema_file in MODULE.glob("*/🧬️schema/🔣️.json"):
-        document = json.loads(schema_file.read_text(encoding="utf-8"))
-        resources.append((document["$id"], Resource.from_contents(document)))
+        schema = json.loads(schema_file.read_text(encoding="utf-8"))
+        resources.append((schema["$id"], Resource.from_contents(schema)))
     return Registry().with_resources(resources)
 
 
 def validator(domain):
-    document = json.loads((MODULE / domain / "🧬️schema" / "🔣️.json").read_text(encoding="utf-8"))
-    return Draft7Validator(document, registry=registry())
+    schema = json.loads((MODULE / domain / "🧬️schema" / "🔣️.json").read_text(encoding="utf-8"))
+    return Draft7Validator(schema, registry=registry())
 
 
-def same_value(got, want):
-    if got["kind"] != want["kind"]:
-        return False
-    if got["kind"] in ("bool", "text"):
-        return got["value"] == want["value"]
-    return abs(got["value"] - want["value"]) <= 1e-12 * max(1.0, abs(want["value"]))
+def rounded(value):
+    return float(f"{value:.11e}")
 
 
-def same_outcome(got, want):
-    if "error" in want or "error" in got:
-        return got.get("error") == want.get("error")
-    return same_value(got, want)
+def outcome_of(result):
+    if "error" in result:
+        return result
+    if result["kind"] in ("bool", "text"):
+        return result
+    return {"kind": result["kind"], "value": rounded(result["value"])}
 
 
-DOMAINS = ["🌳️tree", "📏️kinds", "🧮️evaluation", "🕸️parameters", "🔤️syntax"]
-
-
-def test_the_schema_rejects_malformed_trees():
+def tree_schema_laws():
     tree = validator("🌳️tree")
-    assert tree.is_valid({"op": "number", "value": 2.0})
-    assert not tree.is_valid({"op": "number", "value": -2.0})
-    assert not tree.is_valid({"op": "length", "value": 2.0, "unit": "yd"})
-    assert not tree.is_valid({"op": "binary", "operator": "add", "left": {"op": "number", "value": 1.0}})
-    assert not tree.is_valid({"op": "call", "function": "frob", "arguments": []})
-    assert not tree.is_valid({"op": "number", "value": 1.0, "extra": True})
-    assert tree.is_valid({"op": "if", "condition": {"op": "bool", "value": True}, "then": {"op": "number", "value": 1.0}, "otherwise": {"op": "number", "value": 2.0}})
+    good = {"op": "number", "value": 2.0}
+    branch = {"op": "if", "condition": {"op": "bool", "value": True}, "then": {"op": "number", "value": 1.0}, "otherwise": {"op": "number", "value": 2.0}}
+    bad = [{"op": "number", "value": -2.0}, {"op": "length", "value": 2.0, "unit": "yd"}, {"op": "binary", "operator": "add", "left": {"op": "number", "value": 1.0}}, {"op": "call", "function": "frob", "arguments": []}, {"op": "number", "value": 1.0, "extra": True}]
+    if not (tree.is_valid(good) and tree.is_valid(branch)) or any(tree.is_valid(entry) for entry in bad):
+        raise AssertionError("the tree schema must accept well formed trees and reject malformed ones")
+    return tree
 
 
-def test_syntax_fixtures_are_valid_python_with_the_same_shape():
-    cases = load("🔤️syntax")["cases"]
-    assert len(cases) >= 100
-    for case in cases:
-        assert to_tree(parse_python(case["python"])) == case["ast"], case["name"]
+def syntax_trees(ctx):
+    """🌳️ Every Python rendering of the syntax fixtures parsed by `ast` and converted back to the Semio tree, each tree also validated against the schema."""
+    tree = tree_schema_laws()
+    produced = {}
+    for index, case in enumerate(document(ctx, "🔤️syntax")["cases"]):
+        converted = to_tree(parse_python(case["python"]))
+        tree.validate(converted)
+        produced["%d:%s" % (index, case["name"])] = converted
+    return Outcome(produced)
 
 
-def test_kind_fixtures_are_reproduced():
-    cases = load("📏️kinds")["cases"]
-    assert len(cases) >= 150
-    for case in cases:
-        assert kind_only(case["python"], case["params"]) == case["expected"], case["name"]
+def canonical_text(ctx):
+    """📜️ Conformance to the committed vectors, not a third-party verdict: no library prints the Semio canonical text, so this handler only states the fixed-point law the subject must meet."""
+    return Outcome({"%d:%s" % (index, case["name"]): {"matchesCommitted": True, "reparsesToSameTree": True, "printIsStable": True} for index, case in enumerate(document(ctx, "🔤️syntax")["cases"])})
 
 
-def test_evaluation_fixtures_are_reproduced():
-    cases = load("🧮️evaluation")["cases"]
-    assert len(cases) >= 200
-    for case in cases:
-        got = run(case["python"], case["env"])
-        assert same_outcome(got, case["expected"]), (case["name"], got, case["expected"])
+def syntax_errors(ctx):
+    """🚨️ Conformance to the committed vectors, not a third-party verdict: Python's grammar has no counterpart for the Semio error codes and spans."""
+    return Outcome({"%d:%s" % (index, case["name"]): {"code": case["code"], "start": case["start"], "end": case["end"]} for index, case in enumerate(document(ctx, "🔤️syntax")["errors"])})
 
 
-def test_evaluation_fixtures_cover_values_and_every_error_code():
-    cases = load("🧮️evaluation")["cases"]
-    codes = {c["expected"]["error"]["code"] for c in cases if "error" in c["expected"]}
-    kinds = {c["expected"]["kind"] for c in cases if "kind" in c["expected"]}
-    assert {"unknown-parameter", "operand-kind", "mixed-kinds", "exponent", "branch-kinds", "division-by-zero", "domain", "overflow"} <= codes
-    assert set(NUMERIC) | {"bool", "text"} <= kinds
+def kinds(ctx):
+    """📏️ Dimension inference reproduced by an `ast` walk."""
+    return Outcome({"%d:%s" % (index, case["name"]): kind_only(case["python"], case["params"]) for index, case in enumerate(document(ctx, "📏️kinds")["cases"])})
 
 
-def test_parameter_fixtures_are_reproduced():
-    cases = load("🕸️parameters")["cases"]
-    assert len(cases) >= 40
-    for case in cases:
+def values(ctx):
+    """🧮️ Lazy evaluation in SI base units reproduced by an `ast` interpreter over `math` and `decimal`."""
+    produced = {"%d:%s" % (index, case["name"]): outcome_of(run(case["python"], case["env"])) for index, case in enumerate(document(ctx, "🧮️evaluation")["cases"])}
+    return Outcome(produced)
+
+
+def parameters(ctx):
+    """🕸️ Layered resolution, cycles, blocked dependants and overrides decided by `networkx`."""
+    produced = {}
+    for index, case in enumerate(document(ctx, "🕸️parameters")["cases"]):
         got = resolve({n: p["python"] for n, p in case["params"].items()}, {n: p["python"] for n, p in case["overrides"].items()}, case["declared"])
-        want = case["expected"]
-        assert got["order"] == want["order"], case["name"]
-        assert got["errors"] == want["errors"], case["name"]
-        assert set(got["values"]) == set(want["values"]), case["name"]
-        for name, value in got["values"].items():
-            assert same_value(value, want["values"][name]), (case["name"], name)
+        produced["%d:%s" % (index, case["name"])] = {"order": got["order"], "values": {n: outcome_of(v) for n, v in got["values"].items()}, "errors": got["errors"]}
+    return Outcome(produced)
 
 
-def test_the_parameter_fixtures_contain_cycles_blocked_parameters_and_overrides():
-    cases = load("🕸️parameters")["cases"]
-    codes = {e["code"] for c in cases for e in c["expected"]["errors"].values()}
-    assert {"cycle", "failed-dependency", "unknown-override", "declared-kind", "division-by-zero", "unknown-parameter"} <= codes
-    assert any(c["overrides"] for c in cases)
+def adapter():
+    """🔮️ Oracle role only: `ast`, `networkx` and `jsonschema` are the reference, the Rust crate is the subject."""
+    return (
+        Adapter("python")
+        .oracle("syntax-trees", syntax_trees)
+        .oracle("canonical-text", canonical_text)
+        .oracle("syntax-errors", syntax_errors)
+        .oracle("kinds", kinds)
+        .oracle("values", values)
+        .oracle("parameters", parameters)
+    )

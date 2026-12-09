@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-fleet-status-readers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native readers of repo fleet status: facts of the machine and of the fleet store, read at once with bounds and cancellation."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+context = { package = "semio-framework-repo-fleet-status-reader-context", path = "../../🔌️context/📦️packages/🦀️rust" }
+fleet = { package = "semio-framework-repo-fleet-status-reader-fleet", path = "../../🌍️fleet/📦️packages/🦀️rust" }
+workers = { package = "semio-framework-repo-fleet-status-reader-workers", path = "../../🩺️workers/📦️packages/🦀️rust" }
+replica = { package = "semio-framework-repo-fleet-status-reader-replica", path = "../../🌊️backlog/📦️packages/🦀️rust" }
+signals = { package = "semio-framework-repo-fleet-status-reader-signals", path = "../../📊️signals/📦️packages/🦀️rust" }
+build_state = { package = "semio-framework-repo-fleet-status-reader-build-state", path = "../../🏗️build-state/📦️packages/🦀️rust" }
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-process-lease-status = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+semio-framework-repo-dashboard-fleet = { path = "../../../../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-output = { path = "../../../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🌊️stream/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-worker-memory = { path = "../../../🛡️memory/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-worker-report = { path = "../../../📝️worker-report/📦️packages/🦀️rust" }
+semio-framework-repo-test-runner = { path = "../../../../../../🏃️test-runner/📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status = { path = "../../../📦️packages/🦀️rust" }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -28,3 +28,9 @@ semio-framework-value-retained-clone = { path = "../../../../../../🧬️retain
 semio-framework-value-retirement = { path = "../../../../../../♻️retirement/📦️packages/🦀️rust" }
 semio-framework-value-native-schema-engine = { path = "../../../../🧩️record/📦️packages/🦀️rust" }
 semio-framework-value-native-receiver-protocol = { path = "../../../../🧬️protocol/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-value-native-owned = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-value-testing-admission = { path = "../../../../../../🧪️testing/📥️admission/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

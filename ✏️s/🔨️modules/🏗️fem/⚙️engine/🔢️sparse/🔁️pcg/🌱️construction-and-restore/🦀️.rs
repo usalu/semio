@@ -3,6 +3,9 @@
 use super::*;
 use semio_framework_value::value::ValueRefusalKind;
 
+/// 📦️ Scalar units one PCG run may advance before it re-reads clock, fuel and cancellation, for publishing and mounted jobs alike: a publishing job used to run ONE unit per run, so a 3D solve spent a whole run (ledger, quote and cut checks) per scalar. Previews and checkpoints stay cut at the same iteration boundaries because a run still ends the moment one is due.
+const PCG_BATCH_UNITS: usize = 1024;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum PcgConstructionStage {
     ReserveB,
@@ -219,7 +222,7 @@ impl PcgJobConstruction {
                             x: std::mem::take(&mut self.x),
                             tol_rel: 1.0e-8,
                             max_iter: n.max(512),
-                            batch_units: if self.publishes { 1 } else { 1024 },
+                            batch_units: PCG_BATCH_UNITS,
                             preconditioner: self.preconditioner,
                             stage: PcgStage::InitializeDiagonal,
                             diag: std::mem::take(&mut self.diag),

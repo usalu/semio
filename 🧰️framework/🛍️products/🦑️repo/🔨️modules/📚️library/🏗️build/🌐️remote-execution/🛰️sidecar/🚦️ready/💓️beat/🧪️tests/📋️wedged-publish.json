@@ -5,5 +5,11 @@
   {"silentMs":6300000,"heartbeat":4000,"loop":500,"age":86400000,"ready":false,"action":"restart","notice":"wedged"},
   {"silentMs":900000,"heartbeat":4000,"loop":500,"age":100000,"ready":false,"action":"wait","notice":null},
   {"silentMs":900000,"heartbeat":300000,"loop":0,"age":86400000,"ready":false,"action":"restart","notice":"hung"},
-  {"silentMs":6300000,"heartbeat":4000,"loop":500,"age":86400000,"ready":true,"action":"wait","notice":null}
+  {"silentMs":6300000,"heartbeat":4000,"loop":500,"age":86400000,"ready":true,"action":"wait","notice":null},
+  {"silentMs":299999,"heartbeat":4000,"loop":500,"age":86400000,"ready":false,"pressure":true,"action":"busy","notice":"busy"},
+  {"silentMs":300000,"heartbeat":4000,"loop":500,"age":86400000,"ready":false,"pressure":true,"action":"restart","notice":"wedged"},
+  {"silentMs":2566967,"heartbeat":4000,"loop":5000,"age":86400000,"ready":false,"pressure":true,"action":"restart","notice":"wedged"},
+  {"silentMs":300000,"heartbeat":4000,"loop":500,"age":86400000,"ready":false,"pressure":false,"action":"busy","notice":"busy"},
+  {"silentMs":300000,"heartbeat":4000,"loop":500,"age":100000,"ready":false,"pressure":true,"action":"wait","notice":null},
+  {"silentMs":300000,"heartbeat":300000,"loop":0,"age":86400000,"ready":false,"pressure":true,"action":"restart","notice":"hung"}
 ]

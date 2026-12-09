@@ -294,6 +294,31 @@
     }
    }
   },
+  "NormalizeTable": {
+   "description": "Canonical normalization tables computed from the case-free canonical mappings of the runtime's ICU (script `🔤️normalize/📜️script.ts`): the full canonical decomposition of every decomposable code point except Hangul syllables, the combining order of the non-starters as ranks (equal rank, equal class; only the order is observable) and every primary composition pair. Hangul syllables are algorithmic.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["compose", "decompose", "icu", "order", "unicode", "version"],
+   "properties": {
+    "version": {"const": 1},
+    "unicode": {"type": "string", "minLength": 1},
+    "icu": {"type": "string", "minLength": 1},
+    "decompose": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": [{"type": "integer", "minimum": 0, "maximum": 1114111}, {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0, "maximum": 1114111}}]}},
+    "order": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": [{"type": "integer", "minimum": 0, "maximum": 1114111}, {"type": "integer", "minimum": 0}]}},
+    "compose": {"type": "array", "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 0, "maximum": 1114111}}}
+   }
+  },
+  "NormalizeVectors": {
+   "description": "Language-agnostic vectors of NFC: the input and the NFC of the reference runtime, both as strings.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["cases", "unicode", "version"],
+   "properties": {
+    "version": {"const": 1},
+    "unicode": {"type": "string", "minLength": 1},
+    "cases": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}}
+   }
+  },
   "FoldTable": {
    "type": "object",
    "additionalProperties": false,

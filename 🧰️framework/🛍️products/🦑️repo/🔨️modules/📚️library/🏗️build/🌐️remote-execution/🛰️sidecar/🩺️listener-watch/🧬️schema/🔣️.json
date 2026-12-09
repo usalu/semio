@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:remote-execution:sidecar:listener-watch:v1",
+  "title": "How the launcher of the cache role notices a listener that no longer answers",
+  "description": "The launcher already starts a child again that ends, with a back-off. A child that stays alive but whose listener no longer answers (an event loop that is blocked for good, a scan that never ends under load) is not an exit, so nothing restarted it and the fleet had no cache server for twenty minutes. The child announces its address over the launcher channel once it listens (`serving`); the launcher asks `GET /healthz` of that address every intervalMilliseconds, each answer within timeoutMilliseconds. failuresToRestart failures in a row, or no announcement within announceGraceMilliseconds of the start of the child, end the child (SIGTERM, then SIGKILL after the shutdown bound), and the loop of the launcher starts the next one. A child that reports the progress of its index read (`progress`, the entries it has read) and whose count does not advance for stallMilliseconds is ended too: its listener may be closed or open, a main thread that spins in one call answers neither. A launcher that waits for a successor to listen does not judge the child. What counts as progress of the index read: the events `scan` (a directory walk), `work` (a collection or a snapshot write yielded the event loop, or entered or left a phase) and `ready`; the child sends at most one message a throttleMilliseconds apart, `ready` always, and every message after `ready` stays `done`, so a maintenance pass of a serving child is never judged a stalled index read. Incident 12/07: the policy counted only `scan` and `ready`, the collection and snapshot write after a snapshot-fed scan work for 130 s without either, so the launcher ended a healthy child every 2.5 minutes (96 restarts, 35 s without a listener each) and no index read ever finished.",
+  "definitions": {
+    "Policy": {
+      "const": {"intervalMilliseconds": 15000, "timeoutMilliseconds": 8000, "failuresToRestart": 4, "announceGraceMilliseconds": 240000, "stallMilliseconds": 120000}
+    },
+    "Progress": {
+      "const": {"stages": ["scan", "work", "ready"], "throttleMilliseconds": 1000}
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "silent": "{role}: the process did not announce its address within {seconds} s of its start, it is ended and started again",
+          "stalled": "{role}: the index read stood at {entries} entries for {seconds} s, the process is ended and started again",
+          "unresponsive": "{role}: {url} did not answer {failures} health probes in a row ({seconds} s), the process is ended and started again"
+        },
+        "de": {
+          "silent": "{role}: der Prozess hat seine Adresse nicht innerhalb von {seconds} s nach dem Start gemeldet, er wird beendet und neu gestartet",
+          "stalled": "{role}: das Lesen des Index stand {seconds} s lang bei {entries} Einträgen, der Prozess wird beendet und neu gestartet",
+          "unresponsive": "{role}: {url} hat {failures} Gesundheitsabfragen in Folge nicht beantwortet ({seconds} s), der Prozess wird beendet und neu gestartet"
+        }
+      }
+    }
+  }
+}

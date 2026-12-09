@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-renderer-wgpu-host-plumbing",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796761526170,
+ "digest": "e1e66332b26cc852",
+ "firstError": {
+  "code": "E0308",
+  "target": "test:original_native_frame_caller",
+  "message": "mismatched types",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔧️host-plumbing/📦️packages/🦀️rust/../../../🎟️native-caller/🧪️tests/🦀️.rs",
+  "line": 45
+ }
+}

@@ -1,6 +1,7 @@
 use super::*;
 #[test]
 fn layout_inspection_summary_matches_the_json_oracle() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️summary.json")).expect("neutral inspector vectors");
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     snapshot.name = fixture["name"].as_str().expect("document name").into();
@@ -30,32 +31,31 @@ fn layout_inspection_summary_matches_the_json_oracle() {
 
 #[test]
 fn every_run_and_structural_operation_has_an_accessible_localized_control() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️controls.json")).expect("neutral controls");
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"enabled","value":true}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("typed dictionary"));
+    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"enabled","value":{"kind":"boolean","value":true}}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("typed dictionary"));
     let frame_id = snapshot.pages[0].frames.iter().find_map(|frame| match frame { Frame::Text { id, .. } => Some(id.clone()), _ => None }).expect("text frame");
     let story_id = snapshot.pages[0].frames.iter().find_map(|frame| match frame { Frame::Text { story_id, .. } => Some(story_id.clone()), _ => None }).expect("story");
     let story = snapshot.stories.iter_mut().find(|story| story.id == story_id).expect("story");
     story.style_runs = (0..fixture["runCount"].as_u64().unwrap()).map(|_| semio_s_artifact_layout_layout_model::TextStyleRun { start: 0, end: 0, paragraph_style_id: None, character_style_id: None }).collect();
     for locale in fixture["locales"].as_array().unwrap() {
-        let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::from_language_tag(locale.as_str().unwrap()).unwrap(), semio_ui_locale::Terminology::Native);
-        let labels = crate::terminology::layout_labels(&view);
         let config = LayoutWindowConfig { active_page_id: snapshot.pages[0].id.clone(), ..Default::default() };
         let mut projections = String::new();
         for id in [frame_id.clone(), "frame-1".into()] {
             let interaction = LayoutInteractionSnapshot { ids: vec![id], ..Default::default() };
-            let node = render(&snapshot, &config, &interaction, labels, &semio_plugin::TreeWindows::for_body(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), LAYOUT_PLAY_BODY_INSPECTION)).expect("inspector");
-            projections.push_str(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project"));
+            let scrolled = semio_plugin::TreeWindowRequest { body_key: LAYOUT_PLAY_BODY_INSPECTION.into(), node_key: "layout-play-inspector.runs".into(), open: Some(true), offset: fixture["runCount"].as_u64().unwrap() as u32 - 1, rows: 1 };
+            projections.push_str(&super::tests::every_section(&snapshot, &config, &interaction, semio_ui_locale::Locale::from_language_tag(locale.as_str().unwrap()).unwrap(), &[scrolled]));
         }
         assert!(!projections.contains("patchDocument.dataFields"), "data values use typed controls");
-        for control in fixture["controls"].as_array().unwrap() {
-            assert!(projections.contains(&format!("layout-play-inspector.{}", control.as_str().unwrap())), "missing {control} in {locale}");
-        }
+        let missing: Vec<_> = fixture["controls"].as_array().unwrap().iter().filter(|control| !projections.contains(&format!("layout-play-inspector.{}", control.as_str().unwrap()))).collect();
+        assert!(missing.is_empty(), "missing {missing:?} in {locale}");
     }
 }
 
 #[test]
 fn large_stories_render_as_complete_unicode_safe_windows() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️capacity.json")).unwrap();
     for case in fixture["texts"].as_array().unwrap() {
         let content = case["unit"].as_str().unwrap().repeat(case["repeat"].as_u64().unwrap() as usize);
@@ -80,6 +80,7 @@ fn large_stories_render_as_complete_unicode_safe_windows() {
 
 #[test]
 fn a_choice_after_the_fixed_select_limit_remains_reachable_and_selected() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️capacity.json")).unwrap();
     let count = fixture["choiceCount"].as_u64().unwrap() as usize;
     let offset = fixture["choiceOffset"].as_u64().unwrap() as u32;
@@ -100,6 +101,7 @@ fn a_choice_after_the_fixed_select_limit_remains_reachable_and_selected() {
 
 #[test]
 fn every_large_relationship_collection_renders_without_fixed_select_admission() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️capacity.json")).unwrap();
     let count = fixture["choiceCount"].as_u64().unwrap() as usize;
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
@@ -128,6 +130,7 @@ fn every_large_relationship_collection_renders_without_fixed_select_admission() 
 
 #[test]
 fn inherited_configuration_is_an_explicit_shared_parent_editor() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️capacity.json")).unwrap();
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     let frame = snapshot.pages[0].frames.iter().find(|frame| matches!(frame, Frame::Text { .. })).unwrap().clone();
@@ -136,12 +139,10 @@ fn inherited_configuration_is_an_explicit_shared_parent_editor() {
     snapshot.pages[0].parent_page_id = Some(snapshot.parent_pages[0].id.clone());
     snapshot.pages[0].frames.clear();
     for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
-        let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
-        let labels = crate::terminology::layout_labels(&view);
+        let labels = crate::terminology::layout_labels(&semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native));
         let config = LayoutWindowConfig { active_page_id: snapshot.pages[0].id.clone(), ..Default::default() };
         let interaction = LayoutInteractionSnapshot { ids: vec!["frame-text-1".into()], ..Default::default() };
-        let node = render(&snapshot, &config, &interaction, labels, &semio_plugin::TreeWindows::for_body(&view, LAYOUT_PLAY_BODY_INSPECTION)).unwrap();
-        let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+        let json = super::tests::every_section(&snapshot, &config, &interaction, locale, &[]);
         assert!(json.contains(labels.shared_parent_frame.as_str()));
         for field in fixture["parentFields"].as_array().unwrap().iter().filter(|field| field.as_str() != Some("parent.fill")) { assert!(json.contains(field.as_str().unwrap())); }
         assert!(!json.contains("patchFrame.columns.input"));
@@ -150,24 +151,28 @@ fn inherited_configuration_is_an_explicit_shared_parent_editor() {
 
 #[test]
 fn selected_and_global_story_editors_have_distinct_surface_keys() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️concurrency.json")).unwrap();
     let snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
     let config = LayoutWindowConfig { active_page_id: snapshot.pages[0].id.clone(), ..Default::default() };
     let interaction = LayoutInteractionSnapshot { ids: vec!["frame-text-1".into()], ..Default::default() };
-    let node = render(&snapshot, &config, &interaction, crate::terminology::layout_labels(&view), &semio_plugin::TreeWindows::for_body(&view, LAYOUT_PLAY_BODY_INSPECTION)).unwrap();
     let mut keys = std::collections::HashSet::new();
-    let mut pending = vec![&node];
-    while let Some(row) = pending.pop() { assert!(keys.insert(row.key.as_str().to_string()), "duplicate UI key: {}", row.key.as_str()); pending.extend(row.children.iter()); }
+    for node in super::tests::section_nodes(&snapshot, &config, &interaction, semio_ui_locale::Locale::En, &[]) {
+        let mut seen = std::collections::HashSet::new();
+        let mut pending = vec![&node];
+        while let Some(row) = pending.pop() { assert!(seen.insert(row.key.as_str().to_string()), "duplicate UI key: {}", row.key.as_str()); pending.extend(row.children.iter()); }
+        keys.extend(seen);
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    }
     for location in fixture["locations"].as_array().unwrap() { assert!(keys.contains(location.as_str().unwrap()), "missing editor location"); }
-    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
 }
 
 #[test]
 fn a_257_byte_dictionary_value_uses_typed_windowed_hex_inputs() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️concurrency.json")).unwrap();
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"bytes","value":null}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"bytes","value":{"kind":"null"}}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
     let byte_spans: Vec<_> = text_chunks::byte_ranges(fixture["byteValues"].as_array().unwrap().len()).iter().map(|span| serde_json::json!({ "start": span.start, "end": span.end })).collect();
     assert_eq!(serde_json::to_value(byte_spans).unwrap(), fixture["byteSpans"]);
     snapshot.data_fields.as_mut().unwrap().entries[0].value = semio_framework_value::DslValue::Bytes(fixture["byteValues"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect());
@@ -180,6 +185,7 @@ fn a_257_byte_dictionary_value_uses_typed_windowed_hex_inputs() {
 
 #[test]
 fn story_editor_locations_scroll_independently_over_the_same_semantic_field() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️concurrency.json")).unwrap();
     let locations: Vec<_> = fixture["locations"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
     let view = semio_plugin::ViewModel { tree_windows: locations.iter().enumerate().map(|(index, location)| semio_plugin::TreeWindowRequest { body_key: LAYOUT_PLAY_BODY_INSPECTION.into(), node_key: (*location).into(), open: Some(true), offset: (index * 2) as u32, rows: 1 }).collect(), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
@@ -198,6 +204,7 @@ fn story_editor_locations_scroll_independently_over_the_same_semantic_field() {
 
 #[test]
 fn the_nonfirst_typed_byte_window_remains_reachable() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️concurrency.json")).unwrap();
     let bytes: Vec<_> = fixture["byteValues"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
     let location = "layout-play-inspector.dictionary.data.0.value.bytes";
@@ -210,4 +217,4 @@ fn the_nonfirst_typed_byte_window_remains_reachable() {
 }
 
 #[test]
-fn a_long_story_materializes_only_its_requested_last_text_window(){let law:serde_json::Value=serde_json::from_str(include_str!("../../../../🎮️commands/📄️patch-document/🧵️text-chunks/🔣️.json")).unwrap();let row=&law["cases"][2];let content=row["unit"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap()as usize);let location="layout-play-inspector.long-story";let count=text_chunks::ranges(&content).len();let view=semio_plugin::ViewModel{tree_windows:vec![semio_plugin::TreeWindowRequest{body_key:LAYOUT_PLAY_BODY_INSPECTION.into(),node_key:location.into(),open:Some(true),offset:(count-1)as u32,rows:1}],..semio_plugin::ViewModel::new(semio_ui_locale::Locale::De,semio_ui_locale::Terminology::Native)};let labels=crate::terminology::layout_labels(&view);let node=chunked_text(&semio_plugin::TreeWindows::for_body(&view,LAYOUT_PLAY_BODY_INSPECTION),location,"story.long.content",&content,labels.story,&text_chunks::fingerprint(content.as_bytes())).unwrap();assert_eq!(node.children.len(),1);let semio_plugin::Component::TreeItem(props)=&node.component else{panic!("text window")};assert_eq!(props.window.as_ref().map(|window|(window.total,window.offset)),Some((count as u32,(count-1)as u32)));semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();}
+fn a_long_story_materializes_only_its_requested_last_text_window(){ let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit(); let law:serde_json::Value=serde_json::from_str(include_str!("../../../../🎮️commands/📄️patch-document/🧵️text-chunks/🔣️.json")).unwrap();let row=&law["cases"][2];let content=row["unit"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap()as usize);let location="layout-play-inspector.long-story";let count=text_chunks::ranges(&content).len();let view=semio_plugin::ViewModel{tree_windows:vec![semio_plugin::TreeWindowRequest{body_key:LAYOUT_PLAY_BODY_INSPECTION.into(),node_key:location.into(),open:Some(true),offset:(count-1)as u32,rows:1}],..semio_plugin::ViewModel::new(semio_ui_locale::Locale::De,semio_ui_locale::Terminology::Native)};let labels=crate::terminology::layout_labels(&view);let node=chunked_text(&semio_plugin::TreeWindows::for_body(&view,LAYOUT_PLAY_BODY_INSPECTION),location,"story.long.content",&content,labels.story,&text_chunks::fingerprint(content.as_bytes())).unwrap();assert_eq!(node.children.len(),1);let semio_plugin::Component::TreeItem(props)=&node.component else{panic!("text window")};assert_eq!(props.window.as_ref().map(|window|(window.total,window.offset)),Some((count as u32,(count-1)as u32)));semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();}

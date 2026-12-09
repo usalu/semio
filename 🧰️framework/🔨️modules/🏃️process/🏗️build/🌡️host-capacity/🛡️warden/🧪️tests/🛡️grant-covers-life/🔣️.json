@@ -1,22 +1,140 @@
 {
+  "replacement": {
+    "syntheticMegabytes": 512,
+    "explicitMegabytes": 768,
+    "expectedMegabytes": [512, 768, 512]
+  },
   "births": [
-    {"name": "same holder", "startMs": 1796251193000, "observed": 1796251193000, "admit": true},
-    {"name": "reused PID", "startMs": 1796251193000, "observed": 1796251194000, "admit": false},
-    {"name": "vanished holder", "startMs": 1796251193000, "observed": "gone", "admit": false},
-    {"name": "unreadable holder", "startMs": 1796251193000, "observed": "unknown", "admit": false},
-    {"name": "missing birth", "startMs": 0, "observed": 0, "admit": false}
+    {
+      "name": "same holder",
+      "startMs": 1796251193000,
+      "observed": 1796251193000,
+      "admit": true
+    },
+    {
+      "name": "reused PID",
+      "startMs": 1796251193000,
+      "observed": 1796251194000,
+      "admit": false
+    },
+    {
+      "name": "vanished holder",
+      "startMs": 1796251193000,
+      "observed": "gone",
+      "admit": false
+    },
+    {
+      "name": "unreadable holder",
+      "startMs": 1796251193000,
+      "observed": "unknown",
+      "admit": false
+    },
+    {
+      "name": "missing birth",
+      "startMs": 0,
+      "observed": 0,
+      "admit": false
+    }
   ],
   "graphScopes": {
     "resident": 72508,
     "worker": 77482,
     "members": [
-      {"pid": 72508, "parent": 72430, "rssKilobytes": 307200},
-      {"pid": 72509, "parent": 72508, "rssKilobytes": 51200},
-      {"pid": 77482, "parent": 72508, "rssKilobytes": 2979840},
-      {"pid": 77483, "parent": 77482, "rssKilobytes": 277504}
+      {
+        "pid": 72508,
+        "parent": 72430,
+        "rssKilobytes": 307200
+      },
+      {
+        "pid": 72509,
+        "parent": 72508,
+        "rssKilobytes": 51200
+      },
+      {
+        "pid": 77482,
+        "parent": 72508,
+        "rssKilobytes": 2979840
+      },
+      {
+        "pid": 77483,
+        "parent": 77482,
+        "rssKilobytes": 277504
+      }
     ],
     "workerMegabytes": 3181,
     "residentMegabytes": 350,
     "wholeMegabytes": 3531
-  }
+  },
+  "coverage": [
+    {
+      "name": "same birth and boot",
+      "pid": 42,
+      "startMs": 1001,
+      "bootAtMs": 900,
+      "operation": "command",
+      "active": true,
+      "foreign": false,
+      "expected": true
+    },
+    {
+      "name": "reused pid",
+      "pid": 42,
+      "startMs": 1002,
+      "bootAtMs": 900,
+      "operation": "command",
+      "active": true,
+      "foreign": false,
+      "expected": false
+    },
+    {
+      "name": "other boot",
+      "pid": 42,
+      "startMs": 1001,
+      "bootAtMs": 899,
+      "operation": "command",
+      "active": true,
+      "foreign": false,
+      "expected": false
+    },
+    {
+      "name": "other process",
+      "pid": 43,
+      "startMs": 1001,
+      "bootAtMs": 900,
+      "operation": "command",
+      "active": true,
+      "foreign": false,
+      "expected": false
+    },
+    {
+      "name": "synthetic grant",
+      "pid": 42,
+      "startMs": 1001,
+      "bootAtMs": 900,
+      "operation": "unadmitted-run",
+      "active": true,
+      "foreign": false,
+      "expected": false
+    },
+    {
+      "name": "lent grant",
+      "pid": 42,
+      "startMs": 1001,
+      "bootAtMs": 900,
+      "operation": "command",
+      "active": false,
+      "foreign": false,
+      "expected": false
+    },
+    {
+      "name": "foreign row",
+      "pid": 42,
+      "startMs": 1001,
+      "bootAtMs": 900,
+      "operation": "command",
+      "active": true,
+      "foreign": true,
+      "expected": false
+    }
+  ]
 }

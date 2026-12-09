@@ -1,0 +1,50 @@
+{
+ "hour": 3600000,
+ "laneBytes": 10000,
+ "cases": [
+  {
+   "name": "one image is full while the sum of the images has room: the idle lanes go oldest first, a live lane and a restart hold stay",
+   "imageNeedBytes": 25000,
+   "demandBytes": 0,
+   "lanes": [
+    {"id": "pa", "kind": "idle", "ageHours": 5},
+    {"id": "pb", "kind": "idle", "ageHours": 3},
+    {"id": "pc", "kind": "live", "ageHours": 9},
+    {"id": "pd", "kind": "restart", "ageHours": 8},
+    {"id": "pe", "kind": "idle", "ageHours": 1}
+   ],
+   "expect": ["pa", "pb", "pe"]
+  },
+  {
+   "name": "no image need and no demand removes nothing",
+   "imageNeedBytes": 0,
+   "demandBytes": 0,
+   "lanes": [
+    {"id": "pa", "kind": "idle", "ageHours": 5},
+    {"id": "pb", "kind": "idle", "ageHours": 3}
+   ],
+   "expect": []
+  },
+  {
+   "name": "a need of one byte removes only the oldest lane",
+   "imageNeedBytes": 1,
+   "demandBytes": 0,
+   "lanes": [
+    {"id": "pa", "kind": "idle", "ageHours": 5},
+    {"id": "pb", "kind": "idle", "ageHours": 3}
+   ],
+   "expect": ["pa"]
+  },
+  {
+   "name": "the larger of the demand and the image need counts",
+   "imageNeedBytes": 1,
+   "demandBytes": 15000,
+   "lanes": [
+    {"id": "pa", "kind": "idle", "ageHours": 5},
+    {"id": "pb", "kind": "idle", "ageHours": 3},
+    {"id": "pc", "kind": "idle", "ageHours": 1}
+   ],
+   "expect": ["pa", "pb"]
+  }
+ ]
+}

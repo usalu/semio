@@ -1,0 +1,3 @@
+A OK
+B ['chain-conflict:area@A']
+C ['chain-add-add:fresh@A']

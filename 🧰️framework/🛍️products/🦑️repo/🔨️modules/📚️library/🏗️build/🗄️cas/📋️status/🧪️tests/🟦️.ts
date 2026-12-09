@@ -24,7 +24,7 @@ for (const row of fixture.cases) test(row.name, async () => {
         const source = {workspace:directory,environment:{SEMIO_CAS_ROOT:root},partition:() => row.partition as CasPartitionV1 | undefined};
         const output:string[] = [];
         const ports = {signal:new AbortController().signal,progress:async () => {}};
-        expect(await runCasCommandV1(["status", "--json", "--lang="+row.language], {...source,write:line=>output.push(line)}, ports)).toBe(0);
+        expect(await runCasCommandV1(["status", "--json", "--language="+row.language], {...source,write:line=>output.push(line)}, ports)).toBe(0);
         const parsed = JSON.parse(output[0]!);
         expect(parsed.effectiveCapBytes).toBe(row.effectiveCapBytes);
         expect(parsed.holders.length).toBe(row.holders);

@@ -1,4 +1,4 @@
-import {afterAll,expect,test} from "bun:test";
+import {expect} from "bun:test";
 import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -9,7 +9,7 @@ import laneWait from "../../🧾️blockers/🧫️fixtures/lane-wait.json";
 
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:600000},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hu-"));roots.push(root);return root;};
-afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
+export const sweep=()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});};
 const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
 const control=(signal=new AbortController().signal)=>({signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 const sized=(id:string,fixed:number,over:object={}):HostRequestV1=>({id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1,...over});
@@ -19,7 +19,7 @@ const environmentOf=(directory:string,handle:HostCapacityHandleV1)=>({LANG:"en_U
 const grants=async(directory:string)=>(await readHostCapacityStatusV1({directory,policy,control:control(),sample:async()=>({host:host(),swappedOutMegabytes:0})}));
 const holdBig=(directory:string)=>{let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});const done=withHostCapacityV1(options(directory,sized(newHostCapacityIdV1(),8000)),async()=>hold);return{release,done};};
 
-test("A quiet grant answers at once beside a full machine and its handle carries the full envelope",async()=>{
+export async function gate1(){
  const directory=fresh(),big=holdBig(directory),lines:string[]=[];
  await sleep(40);
  const full=sized(newHostCapacityIdV1(),9000,{preferredJobs:3,perJobMegabytes:100,minimumJobs:1}),started=Date.now();
@@ -29,9 +29,9 @@ test("A quiet grant answers at once beside a full machine and its handle carries
  expect(seen!.reservedMegabytes).toBe(500);expect(seen!.jobs).toBe(3);expect(seen!.plan.jobs).toBe(3);expect(seen!.plan.memoryMegabytes).toBe(300);
  expect(lines.at(-1)).toMatch(/^\[capacity\] admitted run: 1 job\(s\), 500 MB reserved/u);
  big.release();await big.done;
-});
+}
 
-test("Work that has to run grows the quiet reservation in the fair queue, with progress in English and German, and the run starts only when it fits",async()=>{
+export async function gate2(){
  const directory=fresh(),big=holdBig(directory),english:string[]=[],german:string[]=[];
  await sleep(40);
  const full=sized(newHostCapacityIdV1(),9000);
@@ -60,9 +60,9 @@ test("Work that has to run grows the quiet reservation in the fair queue, with p
  await big2.done;
  expect(german.some(line=>/^\[capacity\] run: es muss Arbeit laufen, wartet seit \d+ s darauf, die Reservierung von 500 MB auf 9000 MB zu vergrößern: nicht genug freier Speicher/u.test(line))).toBe(true);
  expect(german.at(-1)).toMatch(/^\[capacity\] run: Reservierung nach \d+ s von 500 MB auf 9000 MB vergrößert/u);
-},30000);
+}
 
-test("The upgrade is served in the order the run arrived: a request that came after the run, but before its upgrade, waits behind it",async()=>{
+export async function gate3(){
  const directory=fresh(),big=holdBig(directory);
  await sleep(40);
  const full=sized(newHostCapacityIdV1(),9000),order:string[]=[];
@@ -76,9 +76,9 @@ test("The upgrade is served in the order the run arrived: a request that came af
  });
  await run;await late;await big.done;
  expect(order,"the upgrade is admitted first although it asked later").toEqual(["upgraded","late"]);
-},30000);
+}
 
-test("Cancelling the wait withdraws the request, keeps the small grant and says so",async()=>{
+export async function gate4(){
  const directory=fresh(),big=holdBig(directory),lines:string[]=[];
  await sleep(40);
  const full=sized(newHostCapacityIdV1(),9000);
@@ -96,9 +96,9 @@ test("Cancelling the wait withdraws the request, keeps the small grant and says 
  });}finally{big.release();await big.done;}
  expect(lines.some(line=>/^\[capacity\] run: the request to grow the reservation was withdrawn after \d+s; the run keeps its 500 MB/u.test(line))).toBe(true);
  expect(readdirSync(join(directory,"grants"))).toEqual([]);expect(readdirSync(join(directory,"queue"))).toEqual([]);
-},30000);
+}
 
-test("A peer publication ends a quiet upgrade without growing, and a failed restore can ask again",async()=>{
+export async function gate5(){
  const directory=fresh(),big=holdBig(directory);
  await sleep(40);
  const full=sized(newHostCapacityIdV1(),9000);
@@ -117,9 +117,9 @@ test("A peer publication ends a quiet upgrade without growing, and a failed rest
    expect((await grants(directory)).grants.find(row=>row.id===handle.id)!.reservedMegabytes).toBe(9000);
   });
  }finally{big.release();await big.done;}
-},10000);
+}
 
-test("A cancelled peer check preserves another in-process upgrade asker",async()=>{
+export async function gate6(){
  const directory=fresh(),big=holdBig(directory);
  await sleep(40);
  const full=sized(newHostCapacityIdV1(),9000);
@@ -134,9 +134,9 @@ test("A cancelled peer check preserves another in-process upgrade asker",async()
    expect(await other).toBe("upgraded");
   });
  }finally{big.release();await big.done;}
-},10000);
+}
 
-test("A run that asks for work on a full grant only records that it executed, and a quiet run that never asks and stays within its quiet reservation is learned as quiet with the full jobs",async()=>{
+export async function gate7(){
  const directory=fresh(),learned:HostRunV1[]=[];
  const full=sized(newHostCapacityIdV1(),9000,{preferredJobs:2,perJobMegabytes:10});
  await withHostCapacityV1(options(directory,full,{upgrade:full,learn:run=>{learned.push(run);},observe:async()=>1200}),async handle=>{
@@ -150,9 +150,9 @@ test("A run that asks for work on a full grant only records that it executed, an
  expect(learned.map(run=>[run.executed,run.jobs,run.peakMegabytes])).toEqual([[true,2,1200],[false,2,450],[undefined,1,800]]);
  expect(await requestHostCapacityUpgradeV1({},control())).toBe("absent");
  expect(await requestHostCapacityUpgradeV1({SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_GRANT:"missing-grant-1"},control())).toBe("absent");
-});
+}
 
-test("A nested invocation that inherits a quiet grant runs its body at once and leaves the growth to the executors",async()=>{
+export async function gate8(){
  const directory=fresh(),big=holdBig(directory);
  await sleep(40);
  const full=sized(newHostCapacityIdV1(),9000);let nestedRan=0;
@@ -162,16 +162,16 @@ test("A nested invocation that inherits a quiet grant runs its body at once and 
   await nested;
  });
  big.release();await big.done;
-},30000);
+}
 
-test("A failing quiet run is never parked for a restart and gives its small grant back",async()=>{
+export async function gate9(){
  const directory=fresh(),full=sized(newHostCapacityIdV1(),9000);let asked=0;
  await expect(withHostCapacityV1(options(directory,quietOf(full),{upgrade:full,park:()=>{asked++;return true;}}),async()=>{throw Error("body failed");})).rejects.toThrow("body failed");
  expect(asked).toBe(0);expect(readdirSync(join(directory,"grants"))).toEqual([]);
  const grantFile=readdirSync(join(directory,"grants"));expect(grantFile.some(name=>name.endsWith(".upgrade"))).toBe(false);void readFileSync;void ({} as HostGrantV1);
-});
+}
 
-test("A quiet request without the full request it may grow into is refused in English and German, and a bypassed gate hands the full envelope",async()=>{
+export async function gate10(){
  const directory=fresh(),full=sized(newHostCapacityIdV1(),9000,{preferredJobs:3});
  await expect(withHostCapacityV1(options(directory,quietOf(full),{environment:{LANG:"en_US.UTF-8"}}),async()=>undefined)).rejects.toThrow("a quiet request needs the full request it may grow into, under the same id");
  await expect(withHostCapacityV1(options(directory,quietOf(full),{environment:{LANG:"de_DE.UTF-8"},upgrade:sized(newHostCapacityIdV1(),9000)}),async()=>undefined)).rejects.toThrow("eine ruhige Anfrage braucht die volle Anfrage, in die sie wachsen darf, unter derselben Kennung");
@@ -180,9 +180,9 @@ test("A quiet request without the full request it may grow into is refused in En
  await withHostCapacityV1(options(directory,quietOf(full),{upgrade:full,environment:{SEMIO_HOST_CAPACITY:"off",LANG:"en_US.UTF-8"},write:line=>lines.push(line)}),async handle=>{expect(handle.bypassed).toBe(true);expect(handle.jobs).toBe(3);expect(handle.plan.jobs).toBe(3);expect(handle.environment).toEqual({});});
  expect(lines.length).toBe(1);
  expect(existsSync(join(directory,"grants")),"a bypassed gate leaves no ledger").toBe(false);
-});
+}
 
-test("A quiet grant whose process only waited in a queue is taken back from the lenders before it asks for work",async()=>{
+export async function gate11(){
  const directory=fresh(),lender=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...policy.wait,lendAfterMilliseconds:1000}});
  const full=sized(newHostCapacityIdV1(),9000);
  await withHostCapacityV1(options(directory,quietOf(full),{policy:lender,upgrade:full,waited:()=>10000,children:()=>[]}),async handle=>{
@@ -193,13 +193,13 @@ test("A quiet grant whose process only waited in a queue is taken back from the 
   const row=(await grants(directory)).grants.find(row=>row.id===handle.id)!;
   expect(row.quiet).toBeUndefined();expect(row.reservedMegabytes).toBe(9000);expect(row.resumedAtMs).toBeGreaterThan(0);
  });
-},30000);
+}
 
 
-test("Activating a quiet reservation of the same size describes activation in both languages",async()=>{
+export async function gate12(){
  for(const [language,word] of [["en",laneWait.activation.en],["de",laneWait.activation.de]] as const){
   const directory=fresh(),lines:string[]=[],full=sized(newHostCapacityIdV1(),500);
   await withHostCapacityV1(options(directory,quietOf(full),{upgrade:full,environment:{SEMIO_LANGUAGE:language},write:line=>lines.push(line)}),async handle=>{expect(await requestHostCapacityUpgradeV1(environmentOf(directory,handle),control())).toBe("upgraded");});
   expect(lines.some(line=>line.includes(word))).toBe(true);expect(lines.some(line=>line.includes(language==="en"?"grown from 500 MB to 500 MB":"von 500 MB auf 500 MB vergrößert"))).toBe(false);
  }
-},30000);
+}

@@ -1,7 +1,8 @@
 //! 🏃️ Owns the admitted local TypeScript check using bounded workspace services.
 
 use super::{configuration as layout, declarations, planner::{self, Refusal}, policy, text};
-use crate::repo_cli::{script_runtime, version};
+use semio_framework_repo_cli_launcher_context as version;
+use semio_framework_repo_launcher_workspaces as namespace;
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use semio_framework_repo_typecheck_observations as generated;
 use serde_json::{json, Value};
@@ -26,7 +27,7 @@ static CONTRACT: LazyLock<Value> = LazyLock::new(|| {
 fn port() -> &'static Value { &CONTRACT["definitions"]["Port"]["const"] }
 
 /// 🎟️ Binds the workflow port to this exact public launcher.
-pub(crate) fn configure(command: &mut Command, executable: &Path) {
+pub fn configure(command: &mut Command, executable: &Path) {
     command.env(port()["environment"].as_str().unwrap(), executable);
 }
 
@@ -91,7 +92,7 @@ fn lexical_relative(root: &Path, path: &Path) -> String {
     planner::slash(&result)
 }
 
-fn diagnostics(output: &str, root: &Path, checked: &HashSet<&str>, maximum: usize) -> Vec<Value> {
+pub(super) fn diagnostics(output: &str, root: &Path, checked: &HashSet<&str>, maximum: usize) -> Vec<Value> {
     let mut rows: Vec<Value> = Vec::new();
     for line in output.lines() {
         let diagnostic = (|| {
@@ -133,7 +134,7 @@ fn configuration(root: &Path, cache: &Path, project: &Value, files: &[&str], pat
         "include":[],"files":files.iter().map(|file| root.join(file)).collect::<Vec<_>>()});
     let body=serde_json::to_vec(&document).map_err(io::Error::other)?;
     if fs::symlink_metadata(&path).is_ok_and(|metadata| !metadata.is_file()) {return Err(io::Error::other("Invalid typecheck configuration file"));}
-    let present=||script_runtime::namespace::bounded_file(&path,body.len().saturating_mul(2) as u64)
+    let present=||namespace::bounded_file(&path,body.len().saturating_mul(2) as u64)
         .is_some_and(|bytes|bytes==body||serde_json::from_slice::<Value>(&bytes).is_ok_and(|value|value==document));
     if present(){return Ok(selection);}
     let suffix = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
@@ -237,6 +238,9 @@ fn execute(
                     if let Some(producer)=wasm.as_ref().and_then(|index|index.get(specifier)) {
                         let mut row=json!({"specifier":specifier,"target":producer.target,"record":producer.record});
                         if let Some(declarations)=&producer.declarations { row["declarations"]=json!(declarations); }
+                        if let Some((source_owner,file))=&producer.managed_declaration {
+                            row["managedDeclaration"]=json!({"sourceOwner":source_owner,"file":file});
+                        }
                         producers.push(row);
                     }
                 }
@@ -300,7 +304,7 @@ fn run() -> io::Result<()> {
     }
     let now = Instant::now();
     let limit = Duration::from_millis(policy()["budgetMs"].as_u64().unwrap());
-    let signal = script_runtime::observe_cancellation().ok_or_else(||io::Error::other("Typecheck cancellation unavailable"))?;
+    let signal = version::observe_cancellation().ok_or_else(||io::Error::other("Typecheck cancellation unavailable"))?;
     let expired = || local_budget_reached(now.elapsed(),service_time.get(),limit);
     let result = execute(&mut channel,&root,&cache,&start,now,&|| signal() || expired()).map_err(|error| {
         if error.key=="cancelled" && !signal() && expired() { Refusal::new("planner.timeout",json!({"seconds":limit.as_secs()})) } else { error }

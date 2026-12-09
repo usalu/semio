@@ -43,6 +43,13 @@ function watch(page:Page,origin:string){
  return{faults,failedRequests};
 }
 
+async function selectViewportMode(page:Page,id:string,mode:string|undefined,timeout:number):Promise<void>{
+ if(mode===undefined)return;
+ const button=page.locator(`[data-layered-pane="${id}"] [id="playground.navbar.modes.${mode}"]`);
+ await button.click({timeout});
+ await button.and(page.locator('[aria-pressed="true"]')).waitFor({timeout});
+}
+
 async function waitForDraw(page:Page,id:string,previous:readonly string[],timeout:number){
  const witness=await page.waitForFunction(({id,previous})=>{
   const pane=document.querySelector(`[data-layered-pane="${id}"]`),observed=(globalThis as any).__normDrawSurfaces??={ids:new WeakMap(),next:0},drawn:{canvas:Element;key:string}[]=[];
@@ -62,7 +69,7 @@ async function waitForDraw(page:Page,id:string,previous:readonly string[],timeou
 
 /** 🛣️ Opens one standard route of the served Play instance in its own browser and collects the evidence of the route checks: shell state, drawn geometry, the fixture picker round trip (select a distinct example, restore the curated one, each with a new geometry revision and an acknowledged archive load), runtime faults, failed requests and the pane state. A failure of the run itself is evidence too (`error`), never an exception.
  * @see ../⚖️verdict/🟦️.ts */
-export async function probeNormRouteV1(input:Readonly<{browser:Browser;origin:string;row:Pick<NormRouteRowV1,"id"|"picker">;locale:NormLocaleV1}>):Promise<NormRouteEvidenceV1>{
+export async function probeNormRouteV1(input:Readonly<{browser:Browser;origin:string;row:Pick<NormRouteRowV1,"id"|"picker"|"viewportMode">;locale:NormLocaleV1}>):Promise<NormRouteEvidenceV1>{
  const {id}=input.row,page=await input.browser.newPage({locale:input.locale}),{faults,failedRequests}=watch(page,input.origin);
  let receipts=0,archiveSite=true;
  const evidence:{shell:{shellReady?:string;shellError?:string};draw:{revision:string;vertices:number}|null;picker:NormRouteEvidenceV1["picker"];pane:{errors:number;overviewButton:boolean;windows:number};lang:string;texts:string[];unnamed:number;error?:string}={shell:{},draw:null,picker:null,pane:{errors:0,overviewButton:false,windows:0},lang:"",texts:[],unnamed:0};
@@ -82,6 +89,7 @@ export async function probeNormRouteV1(input:Readonly<{browser:Browser;origin:st
   evidence.shell={...state.shellReady===undefined?{}:{shellReady:state.shellReady},...state.shellError===undefined?{}:{shellError:state.shellError}};
   const received=async(count:number)=>{await page.waitForFunction(target=>((globalThis as any).__normArchiveReceipts??0)>=target,count,{timeout:policy.pickerWaitMs}).catch(()=>undefined);receipts=await page.evaluate(()=>(globalThis as any).__normArchiveReceipts??0);};
   await received(1);
+  await selectViewportMode(page,id,input.row.viewportMode,policy.actionWaitMs);
   let paint=await waitForDraw(page,id,[],policy.shellWaitMs);
   evidence.draw={revision:paint.key,vertices:paint.vertices};
   const overviewButton=await page.locator("[data-layered-overview-button]").first().isVisible().catch(()=>false);
@@ -99,7 +107,8 @@ export async function probeNormRouteV1(input:Readonly<{browser:Browser;origin:st
   const picked:{initial:string;selected:string;restored:string;draws:{selected:string;restored:string}}={initial,selected:"",restored:"",draws:{selected:"",restored:""}};
   for(const[stage,option,count]of[["selected",alternative,2],["restored",curated,3]]as const){
    await options.and(page.locator(`[data-value=${JSON.stringify(option.value)}]`)).click({timeout:10000});
-   await page.waitForFunction(([selectorText,text])=>document.querySelector(selectorText!)?.textContent?.trim()===text,[selector,option.label],{timeout:policy.pickerWaitMs});
+   try{await page.waitForFunction(([selectorText,text])=>document.querySelector(selectorText!)?.textContent?.trim()===text,[selector,option.label],{timeout:policy.pickerWaitMs});}
+   catch(cause){const actual=await picker.innerText({timeout:2000}).catch(()=>"<missing>"),pressed=input.row.viewportMode===undefined?"<none>":await page.locator(`[data-layered-pane="${id}"] [id="playground.navbar.modes.${input.row.viewportMode}"]`).getAttribute("aria-pressed",{timeout:2000}).catch(()=>"<missing>");throw Error(`Picker ${stage} expected ${JSON.stringify(option.label)}, rendered ${JSON.stringify(actual)}; viewport mode pressed=${pressed}: ${String(cause)}`);}
    await received(count);
    picked[stage]=option.label;
    paint=await waitForDraw(page,id,paint.keys,policy.pickerWaitMs).catch(()=>({key:evidence.draw!.revision,keys:paint.keys,vertices:0}));
@@ -139,9 +148,11 @@ export async function probeNormRemedyV1(input:Readonly<{browser:Browser;origin:s
   await shell.locator("xpath=self::*[@data-shell-ready]").waitFor({timeout});
   const skip=shell.locator('[id="ui.introduction.skip"]');
   if(await skip.isVisible())await skip.click({timeout});
+  await selectViewportMode(page,remedy.id,remedy.viewportMode,wait);
   const issued=()=>page.evaluate(()=>(globalThis as any).__semioInputLedger?.issued as number|undefined);
-  const applied=async(after:number,action:string,windowId?:string)=>{
-   const outcome=await(await page.waitForFunction(({after,action,windowId})=>(globalThis as any).__semioInputLedger?.recent?.find((entry:any)=>entry.inputSeq>after&&entry.action===action&&(windowId===undefined||entry.windowId===windowId)&&entry.outcome)?.outcome,{after,action,windowId},{timeout:wait})).jsonValue() as {kind:string};
+  const applied=async(after:number,action:string,windowId?:string,timeout:number=wait)=>{
+   const handle=await page.waitForFunction(({after,action,windowId})=>(globalThis as any).__semioInputLedger?.recent?.find((entry:any)=>entry.inputSeq>after&&entry.action===action&&(windowId===undefined||entry.windowId===windowId)&&entry.outcome)?.outcome,{after,action,windowId},{timeout}).catch(async cause=>{const state=await page.evaluate(()=>({recent:(globalThis as any).__semioInputLedger?.recent?.slice(-8)??[],world:[...document.querySelectorAll(".semio-world-3d-host")].map(node=>node.getAttribute("data-status-json"))}));throw Error(`Action ${action} after ${after} missing outcome; state ${JSON.stringify(state)}: ${String(cause)}`)});
+   const outcome=await handle.jsonValue() as {kind:string};
    actions[action]=outcome.kind==="applied"?"applied":"refused";
   };
   const model=shell.locator('[data-ui-node-key="norm.en1992.play.viewport"] .semio-world-3d-host').first();
@@ -157,7 +168,7 @@ export async function probeNormRemedyV1(input:Readonly<{browser:Browser;origin:s
   const beforeFixture=await issued()??0;
   await shell.locator('[id="playground.navbar.fixture"]').click({timeout});
   await page.getByRole("option",{name:remedy.fixtureOption,exact:true}).click({timeout});
-  await applied(beforeFixture,"setActiveExample");
+  await applied(beforeFixture,"setActiveExample",undefined,policy.pickerWaitMs);
   await geometry(opening);
   const anchor=shell.getByText(new RegExp(remedy.anchorPattern,"u")).first();
   await anchor.click({timeout});

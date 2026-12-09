@@ -211,7 +211,7 @@ impl RasterSession {
         let mut g = self.mutate();
         g.view_mode = mode.to_string();
         g.isolated_view = layer_id;
-        g.host.set_show_selection_chrome(mode != "navigator");
+        g.host.set_show_selection_chrome(mode != "navigator" && mode != "viewer");
     }
 
     #[wasm_bindgen(js_name = pickTargetsAtScreenJson)]

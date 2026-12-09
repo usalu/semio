@@ -89,3 +89,54 @@ export function sliceConcurrencyV1({hostMegabytes=0,floorMegabytes=0,peakMegabyt
  const each=Math.max(peakMegabytes>0?peakMegabytes:unlearnedMegabytes,largestMegabytes,minimumMegabytes,1),give=availableMegabytes===undefined?hostMegabytes:Math.min(hostMegabytes,availableMegabytes+heldMegabytes),carry=Math.floor(Math.max(0,give-floorMegabytes)/each);
  return Math.max(1,Math.min(maximum,carry));
 }
+
+/** 🚦️ Whether one more slice read may start beside the running ones: nothing runs, or the reads run stay below `maximum` and what the running reads hold (`runningMegabytes`: for each the larger of its grant and its measured tree) plus what this read needs (`needMegabytes`: its own learned peak, never the largest peak of any scope) fits in the memory the host can give them above the floor (what is available now plus what the running reads hold, the whole memory where `availableMegabytes` is not given). A small read (a single project) therefore runs beside a large one (the whole closure) that a count by the largest peak would have kept waiting; equal reads are admitted exactly as `sliceConcurrencyV1` counts them. A host that cannot say its memory runs one read.
+ * @see sliceConcurrencyV1
+ * @see ../../../../../🧪️tests/🧮️slice-admission/🟦️.ts */
+export function sliceAdmitsV1({hostMegabytes=0,floorMegabytes=0,availableMegabytes=undefined,heldMegabytes=0,runningMegabytes=0,runningLoads=0,needMegabytes=0,maximum=2}){
+ if(runningLoads<=0)return true;
+ if(!(hostMegabytes>0)||runningLoads>=maximum)return false;
+ const give=availableMegabytes===undefined?hostMegabytes:Math.min(hostMegabytes,availableMegabytes+heldMegabytes);
+ return runningMegabytes+Math.max(0,needMegabytes)<=Math.max(0,give-floorMegabytes);
+}
+
+/** 🧮️ The most slice reads one host may run at once, from its cores and memory: a read keeps about `coresPerRead` cores busy and a read of the host's own scale holds `megabytesPerRead`, so the cap is the smaller share, at least `lowest` and at most `highest`. The memory still decides per read (`sliceAdmitsV1`); the cap only bounds how many processes a host with room for many small reads starts.
+ * @see ../../../../../🧪️tests/🧮️slice-admission/🟦️.ts */
+export function sliceWorkerCapV1({hostMegabytes=0,cores=0,megabytesPerRead=4096,coresPerRead=2,lowest=2,highest=8}){
+ if(!(hostMegabytes>0))return 1;
+ const byMemory=Math.floor(hostMegabytes/megabytesPerRead),byCores=cores>0?Math.floor(cores/coresPerRead):highest;
+ return Math.max(lowest,Math.min(highest,byMemory,byCores));
+}
+
+/** 📏 What a load of a scope never measured books, sized by the projects of its closure instead of one constant: a base for the worker plus `megabytesPerProject` for each project, never below `floorMegabytes`; a closure of unknown size books the flat `fallbackMegabytes`. The rate is calibrated on the measured peaks of whole-closure reads (1143 projects held 5393 to 6526 MB, a closure of tens of projects 355 to 617 MB).
+ * @see ../🟨️.mjs
+ * @see ../../../../../🧬️schema/🔣️.json `sliceHostElasticity` */
+export function sliceClosureMegabytesV1({projects,baseMegabytes=0,megabytesPerProject=0,floorMegabytes=0,fallbackMegabytes=0}){
+ return Number.isFinite(projects)&&projects>0&&megabytesPerProject>0?Math.max(floorMegabytes,Math.ceil(baseMegabytes+projects*megabytesPerProject)):fallbackMegabytes;
+}
+
+/** 🔥 The scope under which the peaks of loads that started from a warm memo are learned: the plain scope and a suffix, so a warm peak never mixes with the cold one.
+ * @see ../🟨️.mjs */
+export const SLICE_WARM_SCOPE_SUFFIX_V1="\u0000warm";
+
+/** 🔥 What a load books when an earlier load of the same scope finished: that load sealed its memo and owner checkpoints, so this one restores them and reads only what changed. It books the peak measured for such warm loads (the memo restore plus the delta); until one is measured it books the cold peak, never a guess. A scope without a finished load is cold.
+ * @see ../../../../../🧪️tests/🔥️warm-booking/🟦️.ts */
+export function sliceWarmBookingV1({coldMegabytes=0,warmMegabytes=0}){
+ const warm=coldMegabytes>0;
+ return{warm,measuredMegabytes:warm&&warmMegabytes>0?warmMegabytes:coldMegabytes};
+}
+
+/** 📉 What a load does when its measured need outgrows its grant: shrink when the need (with `headroomBasisPoints`) is above what the host can ever give tracked work (`reachableMegabytes`), by one cut level per doubling it is over and never past the last level, instead of waiting for memory that will not be free; a host of unknown size or the last level never shrinks. The finished owners survive the restart in the owner checkpoint.
+ * @see ../../../../../🧪️tests/📉️shrink-verdict/🟦️.ts */
+export function sliceShrinkVerdictV1({needMegabytes=0,reachableMegabytes=Infinity,headroomBasisPoints=10000,level=0,levels=0}){
+ const wanted=Math.ceil(needMegabytes*headroomBasisPoints/10000);
+ if(!Number.isFinite(reachableMegabytes)||!(reachableMegabytes>0)||level>=levels||!(wanted>reachableMegabytes))return Object.freeze({shrink:false,level});
+ return Object.freeze({shrink:true,level:Math.min(levels,level+Math.max(1,Math.ceil(Math.log2(wanted/reachableMegabytes))))});
+}
+
+/** ✂️ What a booking of `megabytes` made at cut level `from` needs once the work is cut to level `level`: each level halves the projects read at once, so it halves the heap (rounded up), never below `floorMegabytes` (one owner per batch) and never above the uncut booking; a level at or below `from` leaves it alone. A replacement worker carries the heap that ended its predecessor and the learned peak of the scope: both name the need of the cut they were measured at, so a refusal of the gate that cuts deeper must lower both, or the next booking asks the gate for the same megabytes again.
+ * @see ./🧪️tests/✂️cut-booking */
+export function sliceCutBookingV1({megabytes=0,level=0,from=0,floorMegabytes=0}){
+ if(!(megabytes>0)||!(level>from))return megabytes;
+ return Math.min(megabytes,Math.max(floorMegabytes,Math.ceil(megabytes/2**(level-from))));
+}

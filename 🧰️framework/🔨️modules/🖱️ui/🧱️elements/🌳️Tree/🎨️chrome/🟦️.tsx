@@ -21,9 +21,9 @@ export const treeRowShellClassName = "relative h-[var(--tree-row-height,var(--si
 const detailPanelPropertyLabelColumnWidthPx = domSizePx("propertyLabelColumnUiSpacing");
 const detailPanelPropertyStackedRowGapPx = domSizePx("propertyStackedGapUiSpacing");
 export const treePropertyHeaderGridClassName = "grid min-w-0 w-full items-center gap-x-tiny min-h-[var(--tree-row-min-height,var(--tree-row-height))]";
-export const treePropertyHeaderGridStyle: React.CSSProperties = { gridTemplateColumns: `minmax(0, 1fr) var(--tree-value-column, ${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing)})` };
+export const treePropertyHeaderGridStyle: React.CSSProperties = { gridTemplateColumns: `minmax(0, 1fr) minmax(min(var(--tree-value-column, ${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing)}), 60%), 60%) max-content` };
 export const treeItemControlClassName =
-  "min-w-0 w-full self-stretch flex items-stretch [justify-content:var(--tree-value-justify,flex-end)] [&_[data-detail-panel-control='fill']]:min-w-0 [&_[data-detail-panel-control='fill']]:w-full [&_[data-detail-panel-control='fit']]:ms-auto [&_[data-detail-panel-control='fit']]:max-w-full [&_[data-detail-panel-control='fit']]:shrink-0";
+  "min-w-0 w-full max-w-full self-stretch flex items-stretch overflow-x-clip [justify-content:var(--tree-value-justify,flex-end)] [&_[data-detail-panel-control='fill']]:min-w-0 [&_[data-detail-panel-control='fill']]:w-full [&_[data-detail-panel-control='fit']]:ms-auto [&_[data-detail-panel-control='fit']]:max-w-full [&_[data-detail-panel-control='fit']]:shrink-0 [&_:is(input,textarea,select):not([type=checkbox],[type=radio],[type=range])]:min-w-[48px] [&[data-captions=icons]_[data-slot=inline-label]]:hidden [&[data-captions=icons]_[data-slot=control-hotkey]]:hidden [&[data-captions=icons]_[data-slot=button-group-item]]:px-single";
 /** 🌳️ Continue the owning non-final sibling through its children; outer branches already paint earlier ancestors, and rows own their terminating parent connector. */
 const treeBranchGuideIndices = (level: number, isLastAtLevel: readonly boolean[]): number[] => level > 1 && !isLastAtLevel[level - 1] ? [level - 2] : [];
 const treeRowInlineGapPx = domSizePx("propertyInlineGapUiSpacing");
@@ -38,7 +38,14 @@ const treeGutterToContentGapPx = treeRowInlineGapPx;
 export const treePresentationLabelStyle: React.CSSProperties = { fontSize: "var(--tree-label-size, var(--text-xs))", lineHeight: "var(--tree-label-line-height, 1)" };
 export const treeItemLabelSlotClassName = "flex h-full min-w-0 flex-1 items-center overflow-hidden text-xs font-normal leading-none select-text";
 export const treeItemSecondaryTextClassName = "text-2xs leading-none text-muted-foreground";
-export const treeSectionLabelSlotClassName = "flex h-full min-w-0 flex-1 items-center truncate text-xs font-semibold uppercase leading-none tracking-wide text-element transition-colors select-text";
+
+
+/** 🏷️ The ONE read-only value text of a tree row, shared by the label-plus-description row and the data-view string control: it contributes its full width to the row, truncates only at the row's cap, never shrinks before its label, and carries its full text as a tooltip. */
+export const TreeValueText: React.FC<{ children: React.ReactNode; id?: string; secondary?: boolean }> = ({ children, id, secondary = false }) => (
+  <span id={id} data-slot={secondary ? "tree-description" : "tree-value-text"} title={typeof children === "string" || typeof children === "number" ? String(children) : undefined} className={cn(secondary && treeItemSecondaryTextClassName, "min-w-0 max-w-[60%] shrink-0 truncate")}>
+    {children}
+  </span>
+);export const treeSectionLabelSlotClassName = "flex h-full min-w-0 flex-1 items-center truncate text-xs font-semibold uppercase leading-none tracking-wide text-element transition-colors select-text";
 export const treeSectionChevronClassName = "size-small flex-shrink-0 text-element transition-colors";
 const treeRowDefaultIconClassName = "size-tiny flex-shrink-0 transition-colors";
 

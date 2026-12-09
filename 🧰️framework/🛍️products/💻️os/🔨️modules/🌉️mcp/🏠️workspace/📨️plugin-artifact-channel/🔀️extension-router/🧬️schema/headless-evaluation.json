@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "note": "Per plugin, the one command that starts the guest's own evaluation chain when no window is attached, and the export ports that need that chain settled first. The gateway dispatches the command, answers every InvokeExtension, redispatches every DispatchAction the guest raises, and stops when a turn is idle with nothing left to answer.",
+  "wallBudgetMilliseconds": 600000,
+  "kicks": [
+    {
+      "pluginId": "procedural",
+      "commandId": "flowEvalTick",
+      "arguments": { "windowId": "procedural-preview", "windowKindId": "procedural-preview" },
+      "portPrefixes": ["geometry:"]
+    }
+  ]
+}

@@ -10,13 +10,22 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=schema.definitions.Policy.const;
 const sha256=(value:string)=>createHash("sha256").update(value).digest("hex");
-const fill=(text:{en:string;de:string},values:Record<string,string|number>)=>[text.en,text.de].map(row=>row.replace(/\{(\w+)\}/gu,(_all,name:string)=>String(values[name]))).join(" | ");
+const render=(row:string,values:Record<string,string|number>)=>row.replace(/\{(\w+)\}/gu,(_all,name:string)=>String(values[name]));
+const fill=(text:{en:string;de:string},values:Record<string,string|number>)=>[text.en,text.de].map(row=>render(row,values)).join(" | ");
+const bilingual=(text:{en:string;de:string},values:Record<string,string|number>)=>Object.freeze({en:render(text.en,values),de:render(text.de,values)});
+
+/** 🚫️ The typed refusal of an incomplete command implementation: a boundary renders `texts` in the chosen language and exits non-zero, so a refused gate can never end a command with status 0 and no output.
+ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🧬️schema/🔣️.json TypedRefusals */
+export class ImportClosureRefusedV1 extends Error{
+ readonly texts:Readonly<{en:string;de:string}>;
+ constructor(texts:Readonly<{en:string;de:string}>){super(texts.en);this.name="ImportClosureRefused";this.texts=texts;}
+}
 const defaultRoot=fileURLToPath(new URL("../../../../../../../",import.meta.url));
 
 /** 🔌️ The one way the gate walks the closure: the root it is relative to and the walk of its files, which throws (a missing relative import throws the loader's refusal text). */
 export type ImportClosurePortV1=Readonly<{root:string;files:()=>readonly string[]}>;
 /** 🚧️ The verdict of one gate run: `unchanged` when every file of the stamped closure is as it was, `passed` after a complete walk, `failed` with the bilingual text, `skipped` when the walk failed for a reason that is no missing import (the graph read stays the authority). */
-export type ImportGateOutcomeV1=Readonly<{state:"unchanged"|"passed"|"failed"|"skipped";attempts:number;files?:number;importer?:string;missing?:string;text?:string}>;
+export type ImportGateOutcomeV1=Readonly<{state:"unchanged"|"passed"|"failed"|"skipped";attempts:number;files?:number;importer?:string;missing?:string;text?:string;texts?:Readonly<{en:string;de:string}>}>;
 /** 🎛️ Everything the gate reads: the invocation root (machine state, display), the closure port, the quiet policy, the author lookup, cancellation and a progress sink. */
 export type ImportGateOptionsV1=Readonly<{root:string;closure?:ImportClosurePortV1;quiet?:Readonly<{milliseconds:number;maximumMilliseconds:number}>;heartbeatMilliseconds?:number;lastChange?:typeof lastChangeOfV1;signal?:AbortSignal;write?:(line:string)=>void;stateRoot?:string}>;
 
@@ -60,8 +69,8 @@ export async function importClosureGateV1(options:ImportGateOptionsV1):Promise<I
    signal?.throwIfAborted();
    waited+=arrival.waited;
    if((arrival.outcome==="settled"||arrival.outcome==="exhausted")){
-    const changed=lastChange(missing.importer),text=fill(changed.author===undefined?policy.texts.failedUnattributed:policy.texts.failed,{importer,missing:target,waited:Math.round(waited/1000),at:changed.at??"",author:changed.author??""});
-    return {state:"failed",attempts:attempt,importer,missing:target,text};
+    const changed=lastChange(missing.importer),row=changed.author===undefined?policy.texts.failedUnattributed:policy.texts.failed,values={importer,missing:target,waited:Math.round(waited/1000),at:changed.at??"",author:changed.author??""},text=fill(row,values);
+    return {state:"failed",attempts:attempt,importer,missing:target,text,texts:bilingual(row,values)};
    }
   }
  }

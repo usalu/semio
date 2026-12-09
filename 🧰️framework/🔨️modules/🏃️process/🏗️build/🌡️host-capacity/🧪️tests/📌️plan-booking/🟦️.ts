@@ -3,7 +3,7 @@
  * @see ../../🎫️gate/🟦️.ts */
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import {evaluateHostCapacityV1,readHostCapacityPolicyV1,withUnmanagedHostV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 
 const now=1_000_000_000,policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),TOTAL=16384;

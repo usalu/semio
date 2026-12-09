@@ -7,7 +7,7 @@ use semio_framework_pack_json_output_receiving::{NativeReceivingFailure,Original
 use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,ValueError,ValueRefusalKind,retirement::controlled::ControlledRetirement};
 use semio_plugin_abi::owned_abi::ActorInput;
 use semio_plugin_actor_input_decoder::advance as advance_json;
-use semio_plugin_actor_input_wire::{decode,empty_poll,lifecycle_ack,ordinary_open};
+use semio_plugin_actor_input_wire::{command_page_poll,decode,empty_poll,lifecycle_ack,ordinary_open,wake_poll};
 use std::mem::ManuallyDrop;
 
 #[path="💼️job.rs"]
@@ -28,6 +28,8 @@ pub struct OriginalActorInputReceiving {
     job_retirement:ManuallyDrop<Option<ControlledRetirement<semio_framework_actor::OriginalJobSource>>>, job_id:Option<u64>,
     job_frame:Option<job_frame::JobFrame>,
     empty_poll_bytes:Option<u64>,
+    wake_poll_bytes:Option<u64>,
+    command_page_poll_bytes:Option<u64>,
     lifecycle_ack_bytes:Option<u64>,
     ordinary_open_limits:Option<ordinary_open::Limits>,
     failed:bool, closing:bool, returning:bool, returned:bool,
@@ -44,7 +46,7 @@ fn charge(cx:&mut StepContext<'_>,retiring:bool,bytes:usize)->Result<bool,Origin
 }
 impl OriginalActorInputReceiving {
     /// 🌱️ Construction declares limits but admits no parser, source loan or byte owner.
-    pub const fn new(policy:OriginalNativeDecodePolicy,limits:JsonReadLimits)->Self{Self{binding:None,pointer:0,length:0,capture:OriginalCallerReturnPlace::empty(),decoder:ManuallyDrop::new(OriginalJsonOutputSource::new(policy,limits)),input:ManuallyDrop::new(None),outcome:ManuallyDrop::new(None),settlement:ManuallyDrop::new(None),retirement:ManuallyDrop::new(None),event:ManuallyDrop::new(None),job:ManuallyDrop::new(None),job_retirement:ManuallyDrop::new(None),job_id:None,job_frame:None,empty_poll_bytes:empty_poll::select(limits),lifecycle_ack_bytes:lifecycle_ack::select(policy,limits),ordinary_open_limits:ordinary_open::select(policy,limits),failed:false,closing:false,returning:false,returned:false}}
+    pub const fn new(policy:OriginalNativeDecodePolicy,limits:JsonReadLimits)->Self{Self{binding:None,pointer:0,length:0,capture:OriginalCallerReturnPlace::empty(),decoder:ManuallyDrop::new(OriginalJsonOutputSource::new(policy,limits)),input:ManuallyDrop::new(None),outcome:ManuallyDrop::new(None),settlement:ManuallyDrop::new(None),retirement:ManuallyDrop::new(None),event:ManuallyDrop::new(None),job:ManuallyDrop::new(None),job_retirement:ManuallyDrop::new(None),job_id:None,job_frame:None,empty_poll_bytes:empty_poll::select(limits),wake_poll_bytes:wake_poll::select(limits),command_page_poll_bytes:command_page_poll::select(limits),lifecycle_ack_bytes:lifecycle_ack::select(policy,limits),ordinary_open_limits:ordinary_open::select(policy,limits),failed:false,closing:false,returning:false,returned:false}}
     /// 🎟️ The containing Source pays the frame before binding its exact wire and caller.
     pub fn new_bound(policy:OriginalNativeDecodePolicy,limits:JsonReadLimits,wire:&[u8],cx:&StepContext<'_>)->Self{let mut owner=Self::new(policy,limits);owner.binding=Some(OriginalSourceBinding::borrow(cx));owner.pointer=wire.as_ptr() as usize;owner.length=wire.len();owner.job_frame=job_frame::JobFrame::select(wire,limits.maximum_bytes,policy.maximum_owned_bytes);owner}
     fn validate(&self,wire:Option<&[u8]>,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{
@@ -234,6 +236,8 @@ impl OriginalActorInputReceiving {
     fn advance_json(&mut self,wire:&[u8],cx:&mut StepContext<'_>)->Result<Option<OriginalJsonOutputOutcome>,OriginalTurnFailure>{
         if self.decoder.receiver().is_none(){
             if empty_poll::advance(wire,&mut self.empty_poll_bytes,&mut self.input,cx)?{return Ok(None)}
+            if let Some(wake)=wake_poll::advance(wire,&mut self.wake_poll_bytes,&mut self.input,cx)?{return Ok(wake.err().map(input_refusal))}
+            if let Some(page)=command_page_poll::advance(wire,&mut self.command_page_poll_bytes,&mut self.input,cx)?{return Ok(page.err().map(input_refusal))}
             if let Some(opening)=ordinary_open::advance(wire,&mut self.ordinary_open_limits,&mut self.input,cx)?{return Ok(opening.err().map(input_refusal))}
             if let Some(acknowledgment)=lifecycle_ack::advance(wire,&mut self.lifecycle_ack_bytes,&mut self.input,cx)?{
                 return Ok(acknowledgment.err().map(input_refusal))

@@ -65,6 +65,9 @@ impl MountedOwnerPolicyV1 {
         if covering < 32_768 { 32_768 } else { covering }
     }
 
+    /// 🍰️ The release bytes of one turn that each of the two phases sharing it is guaranteed: command ingress before the typed-operation continuation, which a turn reserve holds back for the continuation. One indivisible backing retires whole in a single step, so every backing either phase reserves must fit this share or its retirement can never be funded.
+    pub const fn turn_release_share(self) -> usize { self.preparation.maximum_release_bytes / 2 }
+
     /// 📏️ Checks the schema's portable target-width bounds without granting omitted authority.
     pub fn validate(self) -> Result<Self, ValueError> {
         for grant in [self.preparation, self.maintenance, self.close] {
@@ -114,7 +117,7 @@ impl<'turn, 'context> MountedOwnerTurnV1<'turn, 'context> {
         if if phase==MountedOwnerPhaseV1::Close {context.retirement_should_yield()}else{context.should_yield()} { context.note_silent_gate("mounted:admit-should-yield",None);return Ok(None); }
         let policy_grant=policy.grant(phase);let original=context.retained_grant();
         let grant=RetainedCloneGrant {maximum_items:policy_grant.maximum_items.min(original.maximum_items),maximum_copy_bytes:policy_grant.maximum_copy_bytes.min(original.maximum_copy_bytes),maximum_capacity_bytes:policy_grant.maximum_capacity_bytes.min(original.maximum_capacity_bytes),maximum_release_bytes:policy_grant.maximum_release_bytes.min(original.maximum_release_bytes),maximum_depth:policy_grant.maximum_depth.min(original.maximum_depth)};
-        if grant.maximum_items == 0 { context.note_silent_gate("mounted:admit-no-items",None);return Ok(None); }
+        if grant.maximum_items == 0 { context.note_silent_gate_detail("mounted:admit-no-items",||format!("phase={phase:?} policy={policy_grant:?} turn={original:?}"));return Ok(None); }
         let ceiling=RetainedCloneGrant{maximum_items:grant.maximum_items,..original};
         Ok(Some(Self { identity: expected, phase, grant, ceiling, progress: RetainedCloneProgress::default(), current_progress: RetainedCloneProgress::default(), context }))
     }

@@ -7,6 +7,7 @@ import { CARGO_TARGET_DIR_PATTERN, type DiscoveredPackage, readdirSafe, stripEmo
 import { exactContractFilename, fixedContractFilename } from "../🎯️taxonomy-path-matching/🟦️.ts";
 import { loadTaxonomy, pathIsExcluded, validateTaxonomy } from "../🔐️taxonomy-authority/🟦️.ts";
 import { discoverPackageProblems, discoverPackages } from "../🔭️repository-scan/🟦️.ts";
+import { projectionByteCompare } from "../🧱️path-projection-contracts/🟦️.ts";
 import { componentFilenames } from "../⚖️fixed-contract-resolution/🟦️.ts";
 import { fileKindIdForFilename, semanticManifestFilenameForCollection } from "../🗂️file-kind-resolution/🟦️.ts";
 import { runtimeIdsV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
@@ -127,12 +128,8 @@ const SEMANTIC_SKIP_DIRS = new Set(["node_modules", "target", "dist", ".git", ".
 
 const SEMANTIC_NON_PRODUCTION_SEGMENTS = new Set(["🧪️tests", "tests", "test", "__tests__", "📚️examples", "🧪️examples", "examples", "fixtures", "🧫️fixtures", "🤖️generated"]);
 
-function semanticCompare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
 function semanticUnique(values: Iterable<string>): string[] {
-  return [...new Set(values)].sort(semanticCompare);
+  return [...new Set(values)].sort(projectionByteCompare);
 }
 
 function semanticRel(repoRoot: string, path: string): string {
@@ -170,7 +167,7 @@ function semanticWalk(repoRoot: string, root: string, taxonomy: Taxonomy): strin
     }
     if (visited.has(real)) return;
     visited.add(real);
-    for (const entry of readdirSafe(real).sort((a, b) => semanticCompare(a.name, b.name))) {
+    for (const entry of readdirSafe(real).sort((a, b) => projectionByteCompare(a.name, b.name))) {
       const path = join(real, entry.name);
       if (pathIsExcluded(repoRoot, path, taxonomy)) continue;
       if (entry.isDirectory()) {
@@ -179,7 +176,7 @@ function semanticWalk(repoRoot: string, root: string, taxonomy: Taxonomy): strin
     }
   };
   walk(root);
-  return files.sort(semanticCompare);
+  return files.sort(projectionByteCompare);
 }
 
 function semanticCollectionAncestors(repoRoot: string, file: string, taxonomy: Taxonomy): string[] {
@@ -195,7 +192,7 @@ function semanticCollectionAncestors(repoRoot: string, file: string, taxonomy: T
 /** 🧭️ Chooses the most-specific declared collection suffix for one on-disk collection root. */
 function semanticCollectionSpec(path: string, taxonomy: Taxonomy): SemanticCollectionSpec | null {
   const segments = path.replaceAll("\\", "/").split("/").filter(Boolean);
-  for (const [key, spec] of Object.entries(taxonomy.semanticCollections).sort(([a], [b]) => b.split("/").length - a.split("/").length || semanticCompare(a, b))) {
+  for (const [key, spec] of Object.entries(taxonomy.semanticCollections).sort(([a], [b]) => b.split("/").length - a.split("/").length || projectionByteCompare(a, b))) {
     const suffix = key.split("/");
     if (suffix.length <= segments.length && suffix.every((segment, index) => segments[segments.length - suffix.length + index] === segment)) return spec;
   }
@@ -208,7 +205,7 @@ export function semanticActiveRoots(repoRoot: string, taxonomy: Taxonomy = loadT
     .map(([path]) => path)
     .filter((path) => !pathIsExcluded(repoRoot, join(repoRoot, path), taxonomy))
     .filter((path) => existsSync(join(repoRoot, path)))
-    .sort((a, b) => a.split("/").length - b.split("/").length || semanticCompare(a, b));
+    .sort((a, b) => a.split("/").length - b.split("/").length || projectionByteCompare(a, b));
   return active.filter((path, index) => !active.some((candidate, other) => other < index && (path === candidate || path.startsWith(`${candidate}/`))));
 }
 
@@ -221,7 +218,7 @@ function semanticOwnerAncestry(path: string): string[] {
   for (let index = 0; index < segments.length - 1; index += 1) {
     if (collections.has(segments[index]!)) owners.push(segments.slice(0, index + 2).join("/"));
   }
-  return semanticUnique(owners).sort((a, b) => a.split("/").length - b.split("/").length || semanticCompare(a, b));
+  return semanticUnique(owners).sort((a, b) => a.split("/").length - b.split("/").length || projectionByteCompare(a, b));
 }
 
 function semanticOwnerLevel(path: string): SemanticOwnerLevel | null {
@@ -241,7 +238,7 @@ function semanticOwnerLevel(path: string): SemanticOwnerLevel | null {
 function semanticLowestCommonOwner(records: readonly SemanticRecordDraft[]): string | null {
   if (records.length === 0) return null;
   const common = records[0]!.ownerAncestry.filter((owner) => records.every((record) => record.ownerAncestry.includes(owner)));
-  return common.sort((a, b) => b.split("/").length - a.split("/").length || semanticCompare(a, b))[0] ?? null;
+  return common.sort((a, b) => b.split("/").length - a.split("/").length || projectionByteCompare(a, b))[0] ?? null;
 }
 
 function semanticReadManifest(path: string, taxonomy: Taxonomy, problems: SemanticProblem[], collectionPath: string): SemanticManifestExtension | null {
@@ -403,7 +400,7 @@ function semanticResolverIndex(allFiles: readonly string[], taxonomy: Taxonomy):
       }
     }
   }
-  return { packageRoots, packageExports, goModules, pythonRoots: semanticUnique(pythonRoots), tsPaths: tsPaths.sort((a, b) => b.root.length - a.root.length || semanticCompare(a.pattern, b.pattern)) };
+  return { packageRoots, packageExports, goModules, pythonRoots: semanticUnique(pythonRoots), tsPaths: tsPaths.sort((a, b) => b.root.length - a.root.length || projectionByteCompare(a.pattern, b.pattern)) };
 }
 
 function semanticRuntimeEvidence(source: SemanticSource, pattern: RegExp): string[] {
@@ -436,7 +433,7 @@ export function resolveRustPathAttributes(sourcePath: string, content: string): 
     depth += (line.match(/\{/gu) ?? []).length - (line.match(/\}/gu) ?? []).length;
     while (scopes.length > 1 && scopes.at(-1)!.depth > depth) scopes.pop();
   }
-  return resolved.sort((a, b) => semanticCompare(a.target, b.target));
+  return resolved.sort((a, b) => projectionByteCompare(a.target, b.target));
 }
 
 /** 🗂️ Resolves `use super::…` through emoji-prefixed sibling directories to immediate semantic component leaves. */
@@ -476,7 +473,7 @@ function resolveRustRelativeUses(source: SemanticSource, componentRoot: string, 
       }
     }
   }
-  return [...new Map(resolved.map((target) => [`${target.specifier}\0${target.target}`, target])).values()].sort((a, b) => semanticCompare(`${a.specifier}\0${a.target}`, `${b.specifier}\0${b.target}`));
+  return [...new Map(resolved.map((target) => [`${target.specifier}\0${target.target}`, target])).values()].sort((a, b) => projectionByteCompare(`${a.specifier}\0${a.target}`, `${b.specifier}\0${b.target}`));
 }
 
 function semanticResolveCandidate(from: SemanticSource, specifier: string, fileIndex: ReadonlyMap<string, string>, extensions: ReadonlySet<string>, resolvers: SemanticResolverIndex, taxonomy: Taxonomy): string | null {
@@ -485,14 +482,14 @@ function semanticResolveCandidate(from: SemanticSource, specifier: string, fileI
   const bases: string[] = [];
   if (normalized.startsWith(".") || normalized.startsWith("/")) bases.push(resolve(dirname(from.abs), normalized));
   else {
-    for (const [name, root] of [...resolvers.packageRoots.entries()].sort((a, b) => b[0].length - a[0].length || semanticCompare(a[0], b[0]))) {
+    for (const [name, root] of [...resolvers.packageRoots.entries()].sort((a, b) => b[0].length - a[0].length || projectionByteCompare(a[0], b[0]))) {
       if (normalized !== name && !normalized.startsWith(`${name}/`)) continue;
       const subpath = normalized === name ? "." : `./${normalized.slice(name.length + 1)}`;
       const defaultEntry = taxonomy.ecosystems["🟦️typescript"]?.entryContractIds.map((id) => exactContractFilename(id, taxonomy)).find((filename): filename is string => Boolean(filename));
       const target = resolvers.packageExports.get(name)?.get(subpath) ?? (subpath === "." && defaultEntry ? `./${defaultEntry}` : subpath);
       bases.push(resolve(root, target));
     }
-    for (const [name, root] of [...resolvers.goModules.entries()].sort((a, b) => b[0].length - a[0].length || semanticCompare(a[0], b[0]))) if (normalized === name || normalized.startsWith(`${name}/`)) bases.push(resolve(root, normalized.slice(name.length).replace(/^\//u, "")));
+    for (const [name, root] of [...resolvers.goModules.entries()].sort((a, b) => b[0].length - a[0].length || projectionByteCompare(a[0], b[0]))) if (normalized === name || normalized.startsWith(`${name}/`)) bases.push(resolve(root, normalized.slice(name.length).replace(/^\//u, "")));
     for (const mapping of resolvers.tsPaths) {
       if (!from.abs.startsWith(`${mapping.root}/`) && !from.abs.startsWith(`${dirname(mapping.root)}/`)) continue;
       const star = mapping.pattern.indexOf("*");
@@ -604,7 +601,7 @@ export function buildSemanticCensus(repoRoot: string, options: { readonly scope?
   const sourceFiles: SemanticSource[] = allFiles
     .filter((path) => extensions.has(extname(path)))
     .map((abs) => ({ abs: realpathSync(abs), rel: semanticRel(repoRoot, abs), content: readFileSync(abs, "utf8"), production: semanticProductionPath(semanticRel(repoRoot, abs)) }))
-    .sort((a, b) => semanticCompare(a.rel, b.rel));
+    .sort((a, b) => projectionByteCompare(a.rel, b.rel));
   const collectionDirs = semanticUnique(allFiles.flatMap((file) => semanticCollectionAncestors(repoRoot, file, taxonomy)).map((dir) => realpathSync(dir)));
   const packages = discoverPackages(repoRoot, taxonomy);
   const drafts: SemanticRecordDraft[] = [];
@@ -617,7 +614,7 @@ export function buildSemanticCensus(repoRoot: string, options: { readonly scope?
     const actualChildren = readdirSafe(collectionAbs)
       .filter((entry) => entry.isDirectory() && !entry.name.startsWith(".") && !SEMANTIC_SKIP_DIRS.has(entry.name) && !CARGO_TARGET_DIR_PATTERN.test(entry.name) && entry.name !== taxonomy.packagesDirName && entry.name !== "🤖️generated")
       .map((entry) => entry.name)
-      .sort(semanticCompare);
+      .sort(projectionByteCompare);
     const declaredMembers = manifest?.members ?? [];
     const declaredDirs = declaredMembers.map((member) => member.directory);
     if (actualChildren.length === 0) problems.push({ code: "collection-empty", severity: "error", path: collectionPath, message: "Semantic collection has no specific members." });
@@ -642,7 +639,7 @@ export function buildSemanticCensus(repoRoot: string, options: { readonly scope?
       drafts.push({ id: member?.id || currentPath, currentPath, collectionPath, collectionDirectory, kind: member?.kind ?? spec.kind, responsibility: member?.responsibility ?? stripEmoji(directory), member, sourceFiles: memberSources, currentOwner, ownerAncestry: semanticOwnerAncestry(currentPath) });
     }
   }
-  const memberRoots = drafts.map((draft) => [realpathSync(join(repoRoot, draft.currentPath)), draft.id] as const).sort((a, b) => b[0].length - a[0].length || semanticCompare(a[0], b[0]));
+  const memberRoots = drafts.map((draft) => [realpathSync(join(repoRoot, draft.currentPath)), draft.id] as const).sort((a, b) => b[0].length - a[0].length || projectionByteCompare(a[0], b[0]));
   const sourceToComponent = new Map<string, string>();
   const sourceComponentRoots = new Map<string, string>();
   const componentLeaves = new Map<string, string>();
@@ -690,7 +687,7 @@ export function buildSemanticCensus(repoRoot: string, options: { readonly scope?
       if (to && to !== from) edges.push({ from, to, source: source.rel, target: semanticRel(repoRoot, useTarget.target), mechanism: "static-import", production });
     }
   }
-  const uniqueEdges = [...new Map(edges.map((edge) => [`${edge.from}\0${edge.to}\0${edge.source}\0${edge.target}\0${edge.mechanism}`, edge])).values()].sort((a, b) => semanticCompare(`${a.from}\0${a.to}\0${a.source}`, `${b.from}\0${b.to}\0${b.source}`));
+  const uniqueEdges = [...new Map(edges.map((edge) => [`${edge.from}\0${edge.to}\0${edge.source}\0${edge.target}\0${edge.mechanism}`, edge])).values()].sort((a, b) => projectionByteCompare(`${a.from}\0${a.to}\0${a.source}`, `${b.from}\0${b.to}\0${b.source}`));
   const duplicateFiles = new Map<string, SemanticSource[]>();
   for (const source of sourceFiles) {
     const normalized = semanticNormalizeDuplicate(source.content);
@@ -702,7 +699,7 @@ export function buildSemanticCensus(repoRoot: string, options: { readonly scope?
     .map(([hash, sources]) => ({ hash, componentIds: semanticUnique(sources.map((source) => sourceToComponent.get(source.abs)!).filter(Boolean)), paths: semanticUnique(sources.map((source) => source.rel)) }))
     .filter((cluster) => cluster.componentIds.length > 1)
     .map((cluster) => ({ id: `duplicate-${cluster.hash.slice(0, 16)}`, ...cluster }))
-    .sort((a, b) => semanticCompare(a.id, b.id));
+    .sort((a, b) => projectionByteCompare(a.id, b.id));
   const records: SemanticCensusRecord[] = drafts.map((draft) => {
     const incoming = uniqueEdges.filter((edge) => edge.to === draft.id);
     const productionConsumers = draft.kind === "module"
@@ -755,7 +752,7 @@ export function buildSemanticCensus(repoRoot: string, options: { readonly scope?
       runtimeSurfaces: semanticUnique([...runtimeMounts, ...registrations]),
       leaseId: null,
     };
-  }).sort((a, b) => semanticCompare(a.id, b.id));
+  }).sort((a, b) => projectionByteCompare(a.id, b.id));
   const scopedRecords = options.scope ? records.filter((record) => semanticScopeMatchesId(record.id, options.scope!) || record.currentPath === options.scope || record.currentPath.startsWith(`${options.scope}/`)) : records;
   const scopedIds = new Set(scopedRecords.map((record) => record.id));
   const scopedRoots = options.scope ? semanticScopeRoots(records, options.scope) : [];
@@ -763,7 +760,7 @@ export function buildSemanticCensus(repoRoot: string, options: { readonly scope?
   return {
     records: scopedRecords,
     graph: { nodes: scopedRecords.map((record) => record.id), edges: uniqueEdges.filter((edge) => scopedIds.has(edge.from) || scopedIds.has(edge.to)) },
-    problems: scopedProblems.sort((a, b) => semanticCompare(`${a.path}\0${a.code}\0${a.message}`, `${b.path}\0${b.code}\0${b.message}`)),
+    problems: scopedProblems.sort((a, b) => projectionByteCompare(`${a.path}\0${a.code}\0${a.message}`, `${b.path}\0${b.code}\0${b.message}`)),
     duplicates: duplicates.filter((cluster) => cluster.componentIds.some((id) => scopedIds.has(id))),
   };
 }

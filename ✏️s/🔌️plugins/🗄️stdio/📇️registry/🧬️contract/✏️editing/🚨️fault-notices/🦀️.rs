@@ -23,6 +23,7 @@ pub fn snapshot_edit_fault_notices() -> &'static [(&'static str, LocalizedLabel)
             ("stdio.snapshot-edit.arguments-required", "This edit needs a value.", "Diese Bearbeitung braucht einen Wert."),
             ("stdio.snapshot-edit.constraint-invalid", "The value breaks a rule of the document.", "Der Wert verstößt gegen eine Regel des Dokuments."),
             ("stdio.snapshot-edit.schema-invalid", "The edit would make the document invalid.", "Die Bearbeitung würde das Dokument ungültig machen."),
+            ("stdio.snapshot-edit.invalid-name", "A name must not be empty or contain spaces or markup characters.", "Ein Name darf nicht leer sein und keine Leerzeichen oder Markup-Zeichen enthalten."),
             ("stdio.snapshot-edit.invalid-source", "The source text is not a valid document.", "Der Quelltext ist kein gültiges Dokument."),
             ("stdio.snapshot-edit.lossy-conversion", "The value cannot be stored without losing information.", "Der Wert kann nicht ohne Informationsverlust gespeichert werden."),
             ("stdio.snapshot-edit.non-finite-number", "Numbers must be finite.", "Zahlen müssen endlich sein."),

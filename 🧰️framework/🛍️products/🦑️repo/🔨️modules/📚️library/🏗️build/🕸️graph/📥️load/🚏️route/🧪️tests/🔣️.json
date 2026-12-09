@@ -1,0 +1,18 @@
+{
+ "version":1,
+ "authorityRoot":[
+  {"id":"live","root":"/w","sourceRoot":null,"expect":"/w"},
+  {"id":"bound","root":"/w","sourceRoot":"/w/.cache/s/cut","expect":"/w/.cache/s/cut"}
+ ],
+ "generation":[
+  {"id":"live-read","baseline":false,"sourceRoot":null,"expect":true},
+  {"id":"live-baseline","baseline":true,"sourceRoot":null,"expect":false},
+  {"id":"bound-read","baseline":false,"sourceRoot":"/w/.cache/s/cut","expect":false},
+  {"id":"bound-baseline","baseline":true,"sourceRoot":"/w/.cache/s/cut","expect":false}
+ ],
+ "registryCalls":{
+  "file":"../../🟦️.ts",
+  "callee":"readBuildOwnerRegistrySourceV1(",
+  "allowedArguments":["projectRoot","buildGraphAuthorityRootV1(root,options.sourceRoot)","buildGraphAuthorityRootV1(root,sourceRoot)"]
+ }
+}

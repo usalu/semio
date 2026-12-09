@@ -56,7 +56,7 @@ fn operation() -> Operation { Operation::new(semio_framework_job::OperationId(92
 #[test]
 fn glyph_preparation_checkpoint_replays_and_cancels_with_funded_retirement() {
     let operation = operation(); let request = artifact_request(LayoutExportKind::Svg); let mut caller = layout_export_fixture_caller(operation, operation.generation); let mut job = LayoutExportJob::from_admitted(operation, (operation.operation, operation.generation), request.clone(), ArtifactOutputChunks::new(MAX_LAYOUT_EXPORT_OUTPUT_BYTES));
-    let capture_turn=semio_framework_value::RetainedCloneGrant{maximum_items:32,maximum_copy_bytes:32768,..LAYOUT_EXPORT_FIXTURE_TURN};
+    let capture_turn=semio_framework_value::RetainedCloneGrant{maximum_items:64,..LAYOUT_EXPORT_FIXTURE_TURN};
     let mut checkpoint = None;
     for _ in 0..100_000 { let mut observed = None; caller.turn(capture_turn, |cx| cx.with_original_work_loan(1, u64::MAX, |same| { observed = job.step_with_drawing_read(same, None)?.as_ref().map(LayoutExportObserved::of_borrow); Ok(()) })).unwrap(); if let Some(LayoutExportObserved::Checkpoint { state, .. }) = observed { if job.fidelity.as_ref().is_some_and(|state| !state.prepared) { checkpoint = Some(state); break; } } }
     let checkpoint=checkpoint.expect("font admission and contours must yield work-progress checkpoints");let decoded=decode_checkpoint(&operation,&request,&checkpoint).unwrap();assert!(decoded.work_units>decoded.committed_units); caller.cancel().cancel_now(); let mut cancelled = false;

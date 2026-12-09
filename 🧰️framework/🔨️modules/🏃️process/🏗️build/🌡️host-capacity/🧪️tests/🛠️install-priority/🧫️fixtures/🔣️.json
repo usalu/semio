@@ -1,0 +1,266 @@
+{
+ "_comment": "Hand-authored inputs. A host whose 14 GB of memory is really free but whose ledger holds reservations that were never observed (reserved, not resident). `admitted` is derived by the independent Python oracle (`🐍️.py`, from the contract, not from the code); the TypeScript and Rust evaluators must agree with it.",
+ "totalMegabytes": 32768,
+ "grantAgeSeconds": 30,
+ "cases": [
+  {
+   "name": "control: an ordinary request of 2 GB waits behind unobserved reservations",
+   "availableMegabytes": 14000,
+   "grants": [
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    }
+   ],
+   "waiters": [
+    {
+     "id": "ordinary",
+     "megabytes": 4096,
+     "waitedSeconds": 600,
+     "install": false
+    }
+   ],
+   "admitted": []
+  },
+  {
+   "name": "the install request of the same size starts at once and is served first",
+   "availableMegabytes": 14000,
+   "grants": [
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    }
+   ],
+   "waiters": [
+    {
+     "id": "ordinary",
+     "megabytes": 4096,
+     "waitedSeconds": 600,
+     "install": false
+    },
+    {
+     "id": "install",
+     "megabytes": 4096,
+     "waitedSeconds": 1,
+     "install": true
+    }
+   ],
+   "admitted": [
+    "install"
+   ]
+  },
+  {
+   "name": "a head that has waited past aging and cannot fit never blocks the small requests that fit",
+   "availableMegabytes": 10500,
+   "grants": [
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    }
+   ],
+   "waiters": [
+    {
+     "id": "head",
+     "megabytes": 8192,
+     "waitedSeconds": 6600,
+     "install": false
+    },
+    {
+     "id": "small0",
+     "megabytes": 1549,
+     "waitedSeconds": 600,
+     "install": false
+    },
+    {
+     "id": "small1",
+     "megabytes": 1549,
+     "waitedSeconds": 599,
+     "install": false
+    },
+    {
+     "id": "small2",
+     "megabytes": 1549,
+     "waitedSeconds": 598,
+     "install": false
+    }
+   ],
+   "admitted": [
+    "small0"
+   ]
+  },
+  {
+   "name": "an install request that does not fit even on the reclaimable memory waits, and an ordinary request that would fit the room does not start beside it",
+   "availableMegabytes": 12000,
+   "grants": [
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    }
+   ],
+   "waiters": [
+    {
+     "id": "install",
+     "megabytes": 8000,
+     "waitedSeconds": 5,
+     "install": true
+    },
+    {
+     "id": "ordinary",
+     "megabytes": 3000,
+     "waitedSeconds": 50,
+     "install": false
+    }
+   ],
+   "admitted": []
+  },
+  {
+   "name": "control: the same ordinary request starts when no install request waits",
+   "availableMegabytes": 12000,
+   "grants": [
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    }
+   ],
+   "waiters": [
+    {
+     "id": "ordinary",
+     "megabytes": 3000,
+     "waitedSeconds": 50,
+     "install": false
+    }
+   ],
+   "admitted": [
+    "ordinary"
+   ]
+  },
+  {
+   "name": "two install requests: the older starts on the reclaimable memory, the younger waits for the room that is left",
+   "availableMegabytes": 14000,
+   "grants": [
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    }
+   ],
+   "waiters": [
+    {
+     "id": "first",
+     "megabytes": 4096,
+     "waitedSeconds": 10,
+     "install": true
+    },
+    {
+     "id": "second",
+     "megabytes": 8000,
+     "waitedSeconds": 5,
+     "install": true
+    }
+   ],
+   "admitted": [
+    "first"
+   ]
+  },
+  {
+   "name": "an install request starts ahead of an ordinary head that waited past the head of the line time",
+   "availableMegabytes": 14000,
+   "grants": [
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    },
+    {
+     "reservedMegabytes": 2048
+    }
+   ],
+   "waiters": [
+    {
+     "id": "head",
+     "megabytes": 4096,
+     "waitedSeconds": 100,
+     "install": false
+    },
+    {
+     "id": "install",
+     "megabytes": 4096,
+     "waitedSeconds": 1,
+     "install": true
+    }
+   ],
+   "admitted": [
+    "install"
+   ]
+  }
+ ]
+}

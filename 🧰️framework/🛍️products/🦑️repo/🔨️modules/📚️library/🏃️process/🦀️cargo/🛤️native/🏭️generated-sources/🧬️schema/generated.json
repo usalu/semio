@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native generated Cargo sources: the producers a compile runs before Cargo reads the ignored sources it mounts",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "taxonomy": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json",
+        "projectFile": "📋️project.json",
+        "executor": "repo:script",
+        "program": "repo",
+        "scriptPrefix": "./",
+        "scriptExtensions": [".ts", ".mjs", ".js"],
+        "forbiddenArgumentCharacters": "\"'`$&|;<>\\",
+        "forbiddenSegmentCharacters": ":\\\u0000",
+        "maximumPathCharacters": 256,
+        "taskEnvironment": "SEMIO_TASK_PROJECT",
+        "ancestryEnvironment": "SEMIO_GENERATED_SOURCE_ANCESTRY",
+        "maximumAncestry": 64,
+        "workspaceEnvironment": ["SEMIO_WORKSPACE_ROOT", "REPO_ROOT"],
+        "fixedEnvironment": {"BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0"},
+        "maximumOutputBytes": 1048576,
+        "maximumTailLines": 40,
+        "logDirectory": "logs",
+        "manifest": "Cargo.toml",
+        "dependencyKinds": ["dependencies", "build-dependencies", "dev-dependencies"],
+        "maximumCrates": 16384,
+        "workspaceFlags": ["--workspace", "--all"],
+        "testFlags": ["--tests", "--all-targets", "--benches", "--examples", "--test", "--bench", "--example", "--profile=test"],
+        "testVerbs": ["test", "bench", "t"],
+        "skippedDirectories": ["node_modules", ".git", "target"],
+        "maximumInputFiles": 65536,
+        "maximumReportedPaths": 8,
+        "recordDirectory": "generated-sources",
+        "recordVersion": 2,
+        "codeExtensions": [".ts", ".mts", ".cts", ".tsx", ".js", ".mjs", ".cjs"],
+        "resolveExtensions": [".ts", ".mjs", ".js", ".tsx", ".json", ".mts", ".cjs", ".cts"],
+        "builtinPrefixes": ["node:", "bun:"],
+        "lockFile": "bun.lock",
+        "dependencySections": ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"],
+        "workspaceManifest": "package.json",
+        "rustModuleKeywords": ["mod"],
+        "rustIncludeMacros": ["include", "include_str", "include_bytes"],
+        "rustCargoTargets": ["bin", "test", "bench", "example"],
+        "envelopeEnvironment": "SEMIO_SCRIPT_PROCESS_INVOCATION",
+        "scriptProvidersEnvironment": "SEMIO_SCRIPT_PROVIDERS",
+        "scriptProvidersDeclaration": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🔣️.json",
+        "envelope": {"version": 1, "policy": {"version": 1, "owner": "{owner}", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {}}
+      }
+    },
+    "Contract": {
+      "type": "object",
+      "properties": {
+        "ownership": {"type": "string"},
+        "ownerPath": {"type": "string"},
+        "target": {"type": "string"},
+        "nativeConsumers": {"type": "array", "items": {"type": "string"}},
+        "inputPatterns": {"type": "array", "items": {"type": "string"}},
+        "outputRoots": {"type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "inclusion": {"type": "string"}}}}
+      }
+    },
+    "Messages": {
+      "const": {
+        "ancestryInvalid": {"en": "Generated source producer ancestry is invalid", "de": "Die Generator-Producer-Abstammung ist ungültig"},
+        "ancestryCycle": {"en": "Generated source producer dependency cycle reaches {id}", "de": "Der Generator-Producer-Abhängigkeitszyklus erreicht {id}"},
+        "reasonUnstamped": {"en": "Generated source producer {id} runs: its inputs cannot be stamped (more files than the limit)", "de": "Der Generator-Producer {id} läuft: seine Eingaben lassen sich nicht stempeln (mehr Dateien als erlaubt)"},
+        "reasonNoRecord": {"en": "Generated source producer {id} runs: no record of an earlier run", "de": "Der Generator-Producer {id} läuft: keine Aufzeichnung eines früheren Laufs"},
+        "reasonCommand": {"en": "Generated source producer {id} runs: its target or arguments differ from the recorded run", "de": "Der Generator-Producer {id} läuft: Ziel oder Argumente weichen vom aufgezeichneten Lauf ab"},
+        "reasonInputs": {"en": "Generated source producer {id} runs: input digests differ from the recorded run at {paths}", "de": "Der Generator-Producer {id} läuft: Eingabe-Digests weichen vom aufgezeichneten Lauf ab bei {paths}"},
+        "reasonOutputsMissing": {"en": "Generated source producer {id} runs: an output root is missing", "de": "Der Generator-Producer {id} läuft: eine Ausgabewurzel fehlt"},
+        "reasonOutputs": {"en": "Generated source producer {id} runs: output digests differ from the recorded run at {paths}", "de": "Der Generator-Producer {id} läuft: Ausgabe-Digests weichen vom aufgezeichneten Lauf ab bei {paths}"},
+        "escapesOwner": {"en": "Generated source producer path escapes its declared owner", "de": "Der Pfad des Generator-Producers verlässt seinen deklarierten Eigentümer"},
+        "rootNotPhysical": {"en": "Generated source producer root must be a physical directory", "de": "Die Wurzel des Generator-Producers muss ein physisches Verzeichnis sein"},
+        "tooLong": {"en": "Generated source producer path exceeds 256 characters: {path}", "de": "Der Pfad des Generator-Producers überschreitet 256 Zeichen: {path}"},
+        "notPhysical": {"en": "Generated source producer requires a physical {kind}: {path}", "de": "Der Generator-Producer erfordert ein physisches {kind}: {path}"},
+        "needsPlainTarget": {"en": "Generated source producer {id} needs a plain \"repo ./<script> <args>\" repo:script target: {target}", "de": "Der Generator-Producer {id} braucht ein einfaches repo:script-Ziel \"repo ./<script> <args>\": {target}"},
+        "workingDirectoryEscapes": {"en": "Generated source producer working directory escapes its declared owner", "de": "Das Arbeitsverzeichnis des Generator-Producers verlässt seinen deklarierten Eigentümer"},
+        "needsRuntime": {"en": "Generated source preparation requires the admitted Bun runtime", "de": "Die Vorbereitung generierter Quellen erfordert die zugelassene Bun-Laufzeit"},
+        "noOutput": {"en": "the producer wrote no output", "de": "der Producer hat keine Ausgabe geschrieben"},
+        "failed": {"en": "Generated source producer {id} failed with {status}: {output}", "de": "Der Generator-Producer {id} ist mit {status} fehlgeschlagen: {output}"},
+        "failedLogged": {"en": "Generated source producer {id} failed with {status}: {output}\nFull output: {log}", "de": "Der Generator-Producer {id} ist mit {status} fehlgeschlagen: {output}\nVollständige Ausgabe: {log}"},
+        "cancelled": {"en": "Generated source preparation was cancelled", "de": "Die Vorbereitung generierter Quellen wurde abgebrochen"},
+        "closureEscapes": {"en": "A Cargo path dependency leaves the repository: {path}", "de": "Eine Cargo-Pfadabhängigkeit verlässt das Repository: {path}"},
+        "closureMissing": {"en": "A Cargo path dependency has no manifest: {path}", "de": "Eine Cargo-Pfadabhängigkeit hat kein Manifest: {path}"},
+        "providersUnreadable": {"en": "Generated source producers need the script provider declaration {path}: {reason}", "de": "Die Generator-Producer brauchen die Skript-Provider-Deklaration {path}: {reason}"},
+        "closureLimit": {"en": "The Cargo closure exceeds {limit} crates", "de": "Der Cargo-Abschluss überschreitet {limit} Crates"}
+      }
+    }
+  }
+}

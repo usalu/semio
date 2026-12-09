@@ -8,6 +8,7 @@ import { BundleScript, withHandledScriptInvocationSignalV1 } from "../../../../.
 import { captureOwnedCommandV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { currentAgentSessionV1 } from "../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
 import { exposeServiceToFleetV1, FLEET_SERVICE_ENVIRONMENT_V1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🛰️fleet-service/🟦️.ts";
+import { adoptCatalogProjectionRootV1, requiredRuntimeCatalogProjectionRootV1 } from "../../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import { developmentRuntimeRoot, readActivationReceipt } from "../../../♻️activation/🟦️.ts";
 import { ActivationScript } from "../../../♻️activation/🏃️execution/🟦️.ts";
 import { readServeInstanceLeaseV1, serveInstanceLayoutV1, type ServeInstanceLayoutV1, type ServeInstanceLeaseV1 } from "../../../♻️activation/🪪️instance/🟦️.ts";
@@ -34,9 +35,17 @@ export function changedPathsV1(workspace: string, prefixes: readonly string[]): 
   return [...new Set([...git(["diff", "--name-only", "-z", "HEAD"]), ...git(["ls-files", "--others", "--exclude-standard", "-z"])])].sort();
 }
 
+/** 📚️ Hands the generated plugin catalog to the whole run: the rebuild, the serve and every test child read the process `SEMIO_PLUGIN_CATALOG` the launcher supplied, else the published one; a repository without any generated catalog refuses with the catalog owner's English and German message instead of building against an empty one.
+ * @see ../../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts */
+export function adoptJourneyCatalogV1(repoRoot: string): string {
+  adoptCatalogProjectionRootV1(repoRoot);
+  return requiredRuntimeCatalogProjectionRootV1();
+}
+
 /** 🧭️ Runs one app's affected journeys on this agent's own serve instance, once per artifact identity: every case keeps its own receipt (source and publication digests, steps, errors, fault attribution, phase timing) in `--receipts` (default: beside the instance), a run executes only the cases without a valid receipt of this identity (`--fresh` runs all, `--retry-product` also replays product failures, `--cases` names the cases) and a cancelled or transport-failed case is retried alone. */
 export class JourneysScript extends BundleScript {
   async run(args: string[]): Promise<void> {
+    adoptJourneyCatalogV1(this.repoRoot);
     const lang = language(process.env), say = (key: string, values: Readonly<Record<string, string | number>> = {}) => console.log(textV1(TEXTS.catalog, key, lang, values));
     const [suitePath, ...rest] = args, flags = new Map<string, string | true>();
     for (let index = 0; index < rest.length; index++) { const flag = rest[index]!; if (["--all", "--keep", "--fresh", "--retry-product"].includes(flag)) flags.set(flag, true); else if (["--files", "--offload", "--receipts", "--cases"].includes(flag) && rest[index + 1] !== undefined) flags.set(flag, rest[++index]!); else throw Error(textV1(TEXTS.catalog, "usage", lang)); }

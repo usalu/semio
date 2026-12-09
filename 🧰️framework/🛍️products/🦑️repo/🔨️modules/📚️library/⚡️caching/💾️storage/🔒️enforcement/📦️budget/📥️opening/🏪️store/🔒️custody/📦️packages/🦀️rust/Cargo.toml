@@ -1,0 +1,41 @@
+[package]
+name = "semio-framework-repo-cache-custody"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+workspace = "../../../../../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-cache-custody"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-capacity-run-request = { path = "../../../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
+semio-framework-repo-cache-budget = { path = "../../../../../📦️packages/🦀️rust" }
+semio-framework-repo-cache-store = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+semio-framework-process-lease-transaction = { path = "../../../../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🗃️transaction/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+semio-framework-filesystem-workspace = { path = "../../../../../../../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+rusqlite = { version = "=0.38.0", features = ["bundled"] }
+
+[[example]]
+name = "graph-store-custody-interop"
+path = "../../🧪️tests/worker.rs"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "=0.2.190"

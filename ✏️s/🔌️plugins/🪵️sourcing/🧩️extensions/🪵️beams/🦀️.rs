@@ -1,7 +1,7 @@
 //! 🧩️ Sourcing beams module — contributes the beams typology and demo catalogue kinds to the sourcing app.
 
 use semio_plugin::{ExecutionMode, ExtensionBundle};
-use semio_s_artifact_sourcing_curation::schema::{beams::BeamsModule, SourcingModule};
+use semio_s_artifact_sourcing_curation_catalog::{beams::BeamsModule, SourcingModule};
 
 //#region 🔖️Bundle
 const EXTENSION_ID: &str = "sourcing-module-beams";

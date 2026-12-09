@@ -1,0 +1,3 @@
+# Ready Install Log Location
+
+The active log is `.cache/f/ready/repo-mcp.log`, with supervisor state and watchdog under `.cache/f/ready/running.json`; `.cache/f/ready/state.json` contains stage and previous failure state, and `.cache/f/ready/repo-mcp.previous.log` retains the previous attempt log. At the `20261209T103930692Z-90973-em45ih` sample, the active supervisor PID was 87270, launch digest `f752d5d8e3f76f79ee6670acb00a0777e2e4a4c4cfbe2d83dda56141b709bf64`, watchdog progress was fresh, and its snapshot copy had reached 77,824 files. This is a point-in-time state, not an installation verdict.

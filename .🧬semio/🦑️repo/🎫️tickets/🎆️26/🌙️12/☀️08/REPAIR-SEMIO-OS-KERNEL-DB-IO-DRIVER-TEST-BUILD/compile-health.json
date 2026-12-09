@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-kernel-db-io-driver",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796749836646,
+ "digest": "a17db18e551336a1",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:db_io_driver",
+  "message": "cannot find module or crate `serde` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🚦️io-driver/📦️packages/🦀️rust/../../🧪️tests/🔬️db-io-retained-fixtures/🧪️law-executors-and-fault-fixtures/🦀️.rs",
+  "line": 77
+ }
+}

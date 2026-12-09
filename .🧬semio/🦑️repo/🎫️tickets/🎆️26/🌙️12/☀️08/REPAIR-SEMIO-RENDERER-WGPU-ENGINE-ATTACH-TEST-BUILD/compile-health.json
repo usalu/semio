@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-renderer-wgpu-engine-attach",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796761526096,
+ "digest": "86f7116d9a91ac65",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_renderer_wgpu_engine_attach",
+  "message": "unresolved import `semio_renderer_wgpu_engine_registry::fixtures`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔗️engine-attach/📦️packages/🦀️rust/../../🧰️fixtures/🦀️.rs",
+  "line": 7
+ }
+}

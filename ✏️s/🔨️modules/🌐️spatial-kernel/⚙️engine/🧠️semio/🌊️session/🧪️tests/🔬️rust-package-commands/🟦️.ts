@@ -11,6 +11,7 @@ import { buildRepositoryWasmWebV1 } from "../../../../../../../../🧰️framewo
 import { scriptInvocationBudget } from "@semio-tech/process/routing";
 import { sessionLaws } from "../🏷️ownership/🟦️.ts";
 import { browserSessionLaws } from "../🌐️browser/🟦️.ts";
+import {withPublishedSpatialSessionV1} from "../🌐️browser/📦️publication/🟦️.ts";
 
 async function buildSessionWasm(rsDir:string,invocation:ScriptInvocation,control:CompilerAdmissionControl): Promise<void> {
   await buildRepositoryWasmWebV1({producer:"browser-module",invocation,consume:verifyProducedWasmPackageV1,control, rsDir, componentDir: resolve(rsDir, "../../🧩️component/📦️packages/🦀️rust"), logPrefix: "s/spatial-kernel/semio/session", wasmBaseName: "semio_session", pkg: { name: "@semio-tech/s-spatial-kernel-semio-session", files: ["semio_session.js","semio_session_bg.wasm","semio_session.d.ts"], main: "semio_session.js", module: "semio_session.js", types: "semio_session.d.ts" } });
@@ -34,5 +35,5 @@ export async function runCanonicalScript(context: Readonly<{ root: string; repoR
   if (args.length !== 0) throw new Error("canonical-architecture takes no arguments");
   await runAdmittedExactCargoLawsV1({control:exactCargoCallerControlV1(context.invocation,"exact-cargo:caller",0), invocation: context.invocation, policy: { ...configuredExactCargoLawPolicyV1(), buildMilliseconds: scriptInvocationBudget(context.invocation,buildBudgetMs()), lawMilliseconds: 600_000 }, cwd:context.repoRoot, cargoArgs:["--locked"], groups:sessionLaws() });
   await buildSessionWasm(context.root,context.invocation,scriptCompilerAdmissionControlV1(context.invocation, "wasm:build", 0));
-  await browserSessionLaws();
+  await withPublishedSpatialSessionV1(context.invocation,scriptCompilerAdmissionControlV1(context.invocation,"spatial:browser-laws",0),browserSessionLaws);
 }

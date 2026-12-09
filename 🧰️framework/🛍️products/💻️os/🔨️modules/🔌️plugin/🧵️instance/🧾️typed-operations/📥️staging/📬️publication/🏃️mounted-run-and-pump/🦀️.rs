@@ -23,9 +23,53 @@ fn publication_turn_funds_step(phase_items: usize, receiving_scope_items: Option
     receiving_scope_items.is_none_or(|scope_items| phase_items > scope_items)
 }
 
+/// 🤝️ The turn's answer to a step that settles through ONE indivisible construction quoting `quote_items`: it runs while the turn still owns the whole quote, hands the turn back once an earlier unit of the same pump left less (the next exchange issues a fresh grant that funds it whole), and is a typed refusal when not even a fresh policy grant could ever fund it.
+fn publication_turn_funds_quote(policy_items: usize, remaining_items: usize, quote_items: usize) -> Result<bool, (usize, usize)> {
+    if quote_items > policy_items { return Err((quote_items, policy_items)) }
+    Ok(remaining_items >= quote_items)
+}
+
+/// 🧮️ The retained items the mounted operation's next settlement step reserves before it charges anything, when it settles through a construction quote.
+fn publication_settled_quote_items<A: ArtifactApp>(mounted: &MountedTypedCommandFullOperation<A>) -> Result<Option<usize>, ValueError> {
+    use semio_plugin_retained_command_operation::typed_operation::OriginalToolSettlementStage as Stage;
+    if !matches!(mounted.tool_stage, Stage::Scrub | Stage::Typing) { return Ok(None) }
+    semio_plugin_tool_machine::unit_settled_items().map(Some)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{publication_pump_counts_as_attempt, publication_turn_funds_step, publication_unit_advanced, RetainedCloneProgress};
+    use super::{publication_pump_counts_as_attempt, publication_turn_funds_quote, publication_turn_funds_step, publication_unit_advanced, RetainedCloneProgress};
+
+    /// 🧪️ The starving step of the browser trace: a press phase quotes 21 items and spends 15, the interactive policy grants 64. Every turn funds three phases, hands the fourth back, and the next turn funds it whole, so the settlement completes instead of retrying unfunded forever.
+    #[test]
+    fn an_indivisible_quote_is_handed_back_and_funded_whole_by_the_next_turn() {
+        let (policy, quote, cost) = (64usize, 21usize, 15usize);
+        let (mut phases, mut turns) = (0usize, 0usize);
+        while phases < 30 {
+            turns += 1;
+            let mut remaining = policy;
+            while publication_turn_funds_quote(policy, remaining, quote).expect("the policy covers the quote") {
+                remaining -= cost;
+                phases += 1;
+            }
+            assert!(remaining < quote && remaining == 19, "the fourth phase is handed back with {remaining} items left");
+            assert!(turns < 100, "a handed-back turn must make the next turn's progress");
+        }
+        assert_eq!((phases, turns), (30, 10));
+        assert_eq!(publication_turn_funds_quote(21, 21, 21), Ok(true));
+        assert_eq!(publication_turn_funds_quote(20, 20, 21), Err((21, 20)), "a policy below the quote can never fund it and is refused, not retried");
+    }
+
+    /// 🧪️ A fresh interactive turn always funds one receiving step: the policy grants more phase items than the scope headroom, so a publication cannot livelock before its first unit and only a unit that leaves the turn short hands it back.
+    #[test]
+    fn a_fresh_interactive_turn_funds_a_receiving_step_and_a_short_tail_is_handed_back() {
+        let policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation.maximum_items;
+        let scope = semio_framework_job::original_receiving_scope_headroom().0;
+        assert!(publication_turn_funds_step(policy, Some(scope)), "a fresh turn of {policy} items funds a receiving step beyond {scope} headroom items");
+        assert!(publication_turn_funds_step(policy, None));
+        assert!(!publication_turn_funds_step(scope, Some(scope)), "a short tail is handed back to the next fresh turn");
+        assert!(publication_pump_counts_as_attempt(true, true, true), "a turn that moved before its tail counts as progress");
+    }
 
     #[test]
     fn a_turn_without_items_beyond_the_scope_headroom_ends_unfunded_and_uncounted() {
@@ -36,6 +80,43 @@ mod tests {
         }
         assert!(!publication_pump_counts_as_attempt(true, false, true));
         assert!(publication_pump_counts_as_attempt(true, true, true));
+    }
+
+    /// 🧪️ A still-pending command page re-offered every turn before the continuation must not starve it: the turn holds one receiving step back from ingress, ingress keeps at least one item, and both the page and the continuation progress within the fixture's turn bound. See `🔣️.json`.
+    #[test]
+    fn a_pending_command_page_and_an_admitted_continuation_both_progress_under_the_interactive_grant() {
+        let scope = semio_framework_job::original_receiving_scope_headroom().0;
+        let reserve = semio_framework_job::original_receiving_step_items();
+        assert!(publication_turn_funds_step(reserve, Some(scope)) && !publication_turn_funds_step(reserve - 1, Some(scope)), "the reserve is exactly one funded receiving step");
+        assert_eq!(semio_framework_job::retained_items_held_back(64, reserve), reserve);
+        assert_eq!(semio_framework_job::retained_items_held_back(1, reserve), 0, "ingress is never starved");
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let name = case["name"].as_str().unwrap();
+            let grant = case["grant_items"].as_u64().unwrap() as usize;
+            let demand = match &case["page_items_per_turn"] {
+                serde_json::Value::String(kind) if kind == "all_but_scope_headroom" => grant - scope,
+                serde_json::Value::String(kind) if kind == "everything" => grant,
+                number => number.as_u64().unwrap() as usize,
+            };
+            let (page_turns, mut steps_left, step_items) = (case["page_turns"].as_u64().unwrap() as usize, case["steps"].as_u64().unwrap() as usize, case["step_items"].as_u64().unwrap() as usize);
+            let held = if case["reserve"].as_bool().unwrap() { semio_framework_job::retained_items_held_back(grant, reserve) } else { 0 };
+            let (mut page_left, mut every_turn, mut completed_at) = (page_turns * demand, true, None);
+            for turn in 1..=case["within_turns"].as_u64().unwrap() as usize {
+                let (page_pending, steps_before) = (page_left > 0, steps_left);
+                let page_share = grant - held;
+                let page_spent = page_left.min(demand).min(page_share);
+                assert!(!page_pending || page_spent > 0, "{name}: ingress is starved in turn {turn}");
+                page_left -= page_spent;
+                let mut phase = grant - page_spent;
+                while steps_left > 0 && publication_turn_funds_step(phase, Some(scope)) { phase -= step_items; steps_left -= 1; }
+                if steps_before > 0 && steps_left == steps_before { every_turn = false }
+                if steps_left == 0 && page_left == 0 && completed_at.is_none() { completed_at = Some(turn) }
+            }
+            assert_eq!(every_turn, case["every_pending_turn_progresses"].as_bool().unwrap(), "{name}");
+            assert_eq!(steps_left == 0, case.get("continuation_completes").and_then(|v| v.as_bool()).unwrap_or(true), "{name}");
+            if case.get("continuation_completes").is_none() { assert!(completed_at.is_some() && page_left == 0, "{name}: page and continuation must both complete within the bound") }
+        }
     }
 
     #[test]
@@ -197,6 +278,19 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 );
                 return Ok(publication_pump_counts_as_attempt(attempted, moved, true));
             }
+            if let Some(quote_items) = publication_settled_quote_items(mounted).map_err(|error| plugin_sdk_fault(error.to_string()))? {
+                let remaining_items = semio_plugin_reactor_app::remaining_plugin_turn_grant(turn, *spent).maximum_items;
+                let funded = publication_turn_funds_quote(self.mounted_policy.preparation.maximum_items, remaining_items, quote_items)
+                    .map_err(|(quote, policy)| plugin_sdk_fault(format!("tool settlement quotes {quote} retained items, the mounted policy grants {policy}")))?;
+                if !funded {
+                    note_publication_wait(
+                        mounted.operation.operation.0,
+                        "the turn left fewer items than one settled construction quotes; handed back to the next turn (remaining items, quote items, fuel)",
+                        [remaining_items as u64, quote_items as u64, cx.fuel_remaining()],
+                    );
+                    return Ok(publication_pump_counts_as_attempt(attempted, moved, true));
+                }
+            }
             attempted = true;
             semio_plugin_retained_command_operation::typed_operation::clear_publication_wait(mounted.operation.operation.0);
             let before = cx.retained_progress();
@@ -223,7 +317,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 staged = true;
                 let before = (mounted.publication_progress, mounted.publication.is_some(), mounted.pending_artifact_publication.is_some(), mounted.stage);
                 let remaining = semio_plugin_reactor_app::remaining_plugin_turn_grant(turn, *spent);
-                let (diag_res, diag_heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(remaining, |cx| {
+                let trace_started=std::time::Instant::now();
+                let (receipt, unit) = cx.with_retained_loan(remaining, |cx| {
                     let original_before = cx.retained_progress();
                     let grant = cx.retained_grant();
                     self.publish_mounted_typed_operation_unit(mounted, grant, cx).map_err(semio_framework_job::OriginalTurnFailure::from)?;
@@ -240,7 +335,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(original_before, after)?
                     };
                     Ok((receipt, unit))
-                }));let (receipt, unit) = diag_res?;eprintln!("[DIAG-UNIT] heap=({},{}) unit=({},{}) receipt_some={} stage={:?}",diag_heap.requested_bytes,diag_heap.released_bytes,unit.retained_capacity_bytes,unit.released_bytes,receipt.is_some(),mounted.stage);
+                })?;
                 *spent=spent.checked_add(unit)?;
                 if self.stores.store.backbone_ref().is_some() {
                     self.stores.store.flush_announcements().await.map_err(|error| plugin_sdk_fault(error.to_string()))?;
@@ -249,6 +344,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     }
                 }
                 record_typed_operation_unit(if mounted.result_page.is_some() { TypedOperationUnitKind::Page } else { TypedOperationUnitKind::Store });
+                if std::env::var_os("SEMIO_STROKE_TRACE").is_some(){eprintln!("[unit] us={} stage={:?} items={} bytes={}",trace_started.elapsed().as_micros(),mounted.stage,unit.copied_items,unit.copied_bytes);}
                 let after = (mounted.publication_progress, mounted.publication.is_some(), mounted.pending_artifact_publication.is_some(), mounted.stage);
                 if !publication_unit_advanced(receipt.is_some(), unit, before != after) {
                     if cx.fuel_remaining()==fuel{cx.consume_fuel(1)}

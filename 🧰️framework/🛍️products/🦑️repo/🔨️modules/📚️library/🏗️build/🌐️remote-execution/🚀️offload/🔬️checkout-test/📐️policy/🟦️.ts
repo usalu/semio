@@ -4,6 +4,7 @@ import {remoteExecutionHostPropertiesV1,type RemoteExecutionPropertyV1} from "..
 import {OFFLOAD_POLICY_V1} from "../../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {remoteExecutionNeedMegabytesV1,REMOTE_EXECUTION_NEED_POLICY_V1,type RemoteExecutionNeedClassV1} from "../../../🌡️load/🧮️need/🟦️.ts";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored checkout test offload policy.
  * @see ../🧬️schema/🔣️.json */
@@ -72,7 +73,7 @@ export function checkoutTestModeV1(environment:Readonly<Record<string,string|und
 /** 💬️ Renders one catalogue text in one language. */
 export function checkoutTestTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>={}):string{
  const message=(schema.messages[language] as Readonly<Record<string,string>>)[key];
- if(message===undefined)throw Error(`Declared checkout test text required: ${key}`);
+ if(message===undefined)throw refuseBuildV1("invalid","remote-execution.declared-checkout-test-text-required",{key:String(key)});
  return message.replace(/\{(\w+)\}/gu,(_,name:string)=>String(variables[name]??""));
 }
 
@@ -99,7 +100,7 @@ export function checkoutExecutionPlatformIsV1(value:string):value is CheckoutExe
 /** 🎯 Selects worker requirements for the current host or the explicitly requested platform. */
 export function checkoutExecutionHostV1(platform?:CheckoutExecutionPlatformV1):readonly RemoteExecutionPropertyV1[]{
  if(platform===undefined)return remoteExecutionHostPropertiesV1();
- if(!checkoutExecutionPlatformIsV1(platform))throw Error("Unsupported checkout execution platform");
+ if(!checkoutExecutionPlatformIsV1(platform))throw refuseBuildV1("invalid","remote-execution.unsupported-checkout-execution-platform");
  const [os,arch]=platform.split("-");
  return remoteExecutionHostPropertiesV1(os,arch);
 }
@@ -111,8 +112,8 @@ export function checkoutReadyPlatformV1(platform:CheckoutExecutionPlatformV1,rec
 }
 
 /** 🏷️ The platform of a checkout test action: the machine kind of the requester, the control properties of the scheduler (`if-idle`: a machine that has no headroom or refuses the file ends the action at once, the requester's origin, which never runs its own request), the machine the action is pinned to (`pin`, which only that machine offers), the gate class the action declares (`semio-need-class`: the typecheck gate or one test file) with its own need in megabytes (`semio-peak-mb`: the row of a test file in the file budget table, the megabytes of its class when the file is unmeasured), so that placement and worker judge it by the memory physically free against that need, not as an undeclared build unit and the checkout test format only workers that run checkout tests offer. */
-export function checkoutTestPlatformV1(host:readonly RemoteExecutionPropertyV1[],origin:string|undefined,pin?:string,gate?:RemoteExecutionNeedClassV1,needMegabytes?:number):readonly RemoteExecutionPropertyV1[]{
- const p=OFFLOAD_POLICY_V1.property,rows=[...host,{name:p.offload,value:p.offloadValue},{name:CHECKOUT_TEST_POLICY_V1.property.format,value:CHECKOUT_TEST_POLICY_V1.property.formatValue},...origin?[{name:p.origin,value:origin}]:[],...pin===undefined?[]:[{name:p.pin,value:pin}],...gate===undefined?[]:[{name:p.peak,value:String(remoteExecutionNeedMegabytesV1(gate,needMegabytes))},{name:REMOTE_EXECUTION_NEED_POLICY_V1.property,value:gate}]];
+export function checkoutTestPlatformV1(host:readonly RemoteExecutionPropertyV1[],origin:string|undefined,pin?:string,gate?:RemoteExecutionNeedClassV1,needMegabytes?:number,queue:boolean=false):readonly RemoteExecutionPropertyV1[]{
+ const p=OFFLOAD_POLICY_V1.property,rows=[...host,{name:p.offload,value:queue?p.queueValue:p.offloadValue},{name:CHECKOUT_TEST_POLICY_V1.property.format,value:CHECKOUT_TEST_POLICY_V1.property.formatValue},...origin?[{name:p.origin,value:origin}]:[],...pin===undefined?[]:[{name:p.pin,value:pin}],...gate===undefined?[]:[{name:p.peak,value:String(remoteExecutionNeedMegabytesV1(gate,needMegabytes))},{name:REMOTE_EXECUTION_NEED_POLICY_V1.property,value:gate}]];
  return rows.sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0);
 }
 

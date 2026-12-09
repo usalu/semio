@@ -4,15 +4,149 @@
   "stallMilliseconds": 1800000,
   "idleConnectionMilliseconds": 300000,
   "cases": [
-    {"name": "a service nobody superseded never drains", "supersededSinceMs": null, "nowMs": 9000000, "lastProgressMs": 0, "connections": 0, "inFlight": 0, "due": false},
-    {"name": "an idle superseded service waits for the grace", "supersededSinceMs": 1000000, "nowMs": 1030000, "lastProgressMs": 0, "connections": 0, "inFlight": 0, "due": false},
-    {"name": "an idle superseded service ends after the grace", "supersededSinceMs": 1000000, "nowMs": 1060000, "lastProgressMs": 0, "connections": 0, "inFlight": 0, "due": true},
-    {"name": "an open connection without a plan and with recent traffic keeps it (a run that uses its cache endpoint)", "supersededSinceMs": 1000000, "nowMs": 9000000, "lastProgressMs": 0, "lastActivityMs": 8900000, "connections": 1, "inFlight": 0, "due": false},
-    {"name": "an idle connection holder does not block the hand-over once it was quiet for the idle bound", "supersededSinceMs": 1000000, "nowMs": 9000000, "lastProgressMs": 0, "lastActivityMs": 8700000, "connections": 3, "inFlight": 0, "due": true},
-    {"name": "the quiet time of a connection is measured from the supersession when its last traffic is older", "supersededSinceMs": 8800000, "nowMs": 9000000, "lastProgressMs": 0, "lastActivityMs": 100000, "connections": 3, "inFlight": 0, "due": false},
-    {"name": "a load that progresses drains to its answer however long it takes", "supersededSinceMs": 1000000, "nowMs": 9000000, "lastProgressMs": 8990000, "connections": 1, "inFlight": 1, "due": false},
-    {"name": "a load without original progress for the stall bound is handed over", "supersededSinceMs": 1000000, "nowMs": 9000000, "lastProgressMs": 7000000, "connections": 1, "inFlight": 1, "due": true},
-    {"name": "the stall is measured from the supersession when the last progress is older", "supersededSinceMs": 8000000, "nowMs": 9000000, "lastProgressMs": 0, "connections": 1, "inFlight": 1, "due": false},
-    {"name": "a stalled load is not handed over before the grace", "supersededSinceMs": 8999000, "nowMs": 9000000, "lastProgressMs": 0, "connections": 1, "inFlight": 1, "due": false}
+    {
+      "name": "a service nobody superseded never drains",
+      "supersededSinceMs": null,
+      "nowMs": 9000000,
+      "lastProgressMs": 0,
+      "connections": 0,
+      "inFlight": 0,
+      "due": false
+    },
+    {
+      "name": "an idle superseded service waits for the grace",
+      "supersededSinceMs": 1000000,
+      "nowMs": 1030000,
+      "lastProgressMs": 0,
+      "connections": 0,
+      "inFlight": 0,
+      "due": false
+    },
+    {
+      "name": "an idle superseded service ends after the grace",
+      "supersededSinceMs": 1000000,
+      "nowMs": 1060000,
+      "lastProgressMs": 0,
+      "connections": 0,
+      "inFlight": 0,
+      "due": true
+    },
+    {
+      "name": "an open connection without a plan and with recent traffic keeps it (a run that uses its cache endpoint)",
+      "supersededSinceMs": 1000000,
+      "nowMs": 9000000,
+      "lastProgressMs": 0,
+      "lastActivityMs": 8900000,
+      "connections": 1,
+      "inFlight": 0,
+      "due": false
+    },
+    {
+      "name": "an idle connection holder does not block the hand-over once it was quiet for the idle bound",
+      "supersededSinceMs": 1000000,
+      "nowMs": 9000000,
+      "lastProgressMs": 0,
+      "lastActivityMs": 8700000,
+      "connections": 3,
+      "inFlight": 0,
+      "due": true
+    },
+    {
+      "name": "the quiet time of a connection is measured from the supersession when its last traffic is older",
+      "supersededSinceMs": 8800000,
+      "nowMs": 9000000,
+      "lastProgressMs": 0,
+      "lastActivityMs": 100000,
+      "connections": 3,
+      "inFlight": 0,
+      "due": false
+    },
+    {
+      "name": "a load that progresses drains to its answer however long it takes",
+      "supersededSinceMs": 1000000,
+      "nowMs": 9000000,
+      "lastProgressMs": 8990000,
+      "connections": 1,
+      "inFlight": 1,
+      "due": false
+    },
+    {
+      "name": "a load without original progress for the stall bound is handed over",
+      "supersededSinceMs": 1000000,
+      "nowMs": 9000000,
+      "lastProgressMs": 7000000,
+      "connections": 1,
+      "inFlight": 1,
+      "due": true
+    },
+    {
+      "name": "the stall is measured from the supersession when the last progress is older",
+      "supersededSinceMs": 8000000,
+      "nowMs": 9000000,
+      "lastProgressMs": 0,
+      "connections": 1,
+      "inFlight": 1,
+      "due": false
+    },
+    {
+      "name": "a stalled load is not handed over before the grace",
+      "supersededSinceMs": 8999000,
+      "nowMs": 9000000,
+      "lastProgressMs": 0,
+      "connections": 1,
+      "inFlight": 1,
+      "due": false
+    }
+  ],
+  "heartbeatMilliseconds": 5000,
+  "stamps": [
+    {
+      "name": "an idle service whose busy count did not change is not stamped",
+      "busy": 0,
+      "lastBusy": 0,
+      "lastTickAt": 90000,
+      "stampedAt": 0,
+      "due": false
+    },
+    {
+      "name": "a service whose busy count rose is stamped",
+      "busy": 1,
+      "lastBusy": 0,
+      "lastTickAt": 1000,
+      "stampedAt": 1000,
+      "due": true
+    },
+    {
+      "name": "a service whose busy count fell is stamped",
+      "busy": 0,
+      "lastBusy": 1,
+      "lastTickAt": 1000,
+      "stampedAt": 1000,
+      "due": true
+    },
+    {
+      "name": "a busy service with a tick newer than the heartbeat is stamped",
+      "busy": 1,
+      "lastBusy": 1,
+      "lastTickAt": 16000,
+      "stampedAt": 10000,
+      "due": true
+    },
+    {
+      "name": "a busy service with a tick inside the heartbeat is not stamped",
+      "busy": 1,
+      "lastBusy": 1,
+      "lastTickAt": 14000,
+      "stampedAt": 10000,
+      "due": false
+    },
+    {
+      "name": "a busy service whose tick is exactly one heartbeat newer is not stamped",
+      "busy": 1,
+      "lastBusy": 1,
+      "lastTickAt": 15000,
+      "stampedAt": 10000,
+      "due": false
+    }
   ]
 }

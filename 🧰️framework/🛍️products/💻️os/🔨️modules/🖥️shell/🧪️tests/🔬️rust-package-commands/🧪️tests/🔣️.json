@@ -23,10 +23,11 @@
     },
     {
       "method": "runPreviewGeneratedScript",
-      "callee": "readRepositoryCargoLaunchV1",
+      "callee": "captureNativeCargoWordsV1",
       "argument": 0,
       "mode": "prototype",
       "expected": [
+        "cargo",
         "--store=shared",
         "--configuration=prototype",
         "--",
@@ -37,10 +38,11 @@
     },
     {
       "method": "runPreviewGeneratedScript",
-      "callee": "readRepositoryCargoLaunchV1",
+      "callee": "captureNativeCargoWordsV1",
       "argument": 0,
       "mode": "release",
       "expected": [
+        "cargo",
         "--store=shared",
         "--configuration=release",
         "--",

@@ -1,0 +1,138 @@
+{
+  "now": 200000,
+  "door": 100,
+  "grant": 768,
+  "total": 32768,
+  "available": 100,
+  "largeCount": 388,
+  "largeMegabytes": 62,
+  "cases": [
+    {
+      "name": "incident",
+      "expected": 101
+    },
+    {
+      "name": "normal",
+      "pressure": "normal",
+      "expected": null
+    },
+    {
+      "name": "ample",
+      "available": 5000,
+      "expected": null
+    },
+    {
+      "name": "stale holder",
+      "stale": true,
+      "expected": null
+    },
+    {
+      "name": "interactive grant",
+      "interactive": true,
+      "expected": null
+    },
+    {
+      "name": "protected worker",
+      "protected": true,
+      "expected": null
+    },
+    {
+      "name": "nested grant",
+      "nested": true,
+      "expected": null
+    },
+    {
+      "name": "sibling dominates",
+      "siblingMegabytes": 20000,
+      "expected": null
+    },
+    {
+      "name": "below threshold",
+      "largeCount": 10,
+      "expected": null
+    },
+    {
+      "name": "service inside",
+      "service": true,
+      "expected": null
+    },
+    {
+      "name": "never root",
+      "neverRoot": true,
+      "expected": null
+    },
+    {
+      "name": "missing identity",
+      "emptyStart": true,
+      "expected": null
+    },
+    {
+      "name": "shared door grant",
+      "shared": true,
+      "expected": null
+    },
+    {
+      "name": "excluded worker",
+      "excluded": true,
+      "expected": null
+    },
+    {
+      "name": "interactive ancestor",
+      "interactiveAncestor": true,
+      "expected": null
+    },
+    {
+      "name": "recorded high swap",
+      "total": 16384,
+      "available": 2455,
+      "swapOut": 151.03,
+      "compressed": 8187,
+      "swap": 10696,
+      "expected": 101
+    },
+    {
+      "name": "recorded earlier",
+      "total": 16384,
+      "available": 2267,
+      "swapOut": 682.74,
+      "compressed": 8826,
+      "swap": 3888,
+      "expected": 101
+    },
+    {
+      "name": "idle backing",
+      "total": 16384,
+      "available": 2455,
+      "swapOut": 0,
+      "compressed": 8187,
+      "swap": 10696,
+      "expected": null
+    },
+    {
+      "name": "active swap without backing danger",
+      "total": 16384,
+      "available": 2455,
+      "swapOut": 151,
+      "compressed": 1000,
+      "swap": 2000,
+      "expected": null
+    },
+    {
+      "name": "active swap unknown backing",
+      "total": 16384,
+      "available": 2455,
+      "swapOut": 151,
+      "expected": null
+    },
+    {
+      "name": "recorded service preserved",
+      "total": 16384,
+      "available": 2455,
+      "swapOut": 151.03,
+      "compressed": 8187,
+      "swap": 10696,
+      "service": true,
+      "expected": null
+    }
+  ]
+}

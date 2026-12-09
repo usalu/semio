@@ -38,14 +38,9 @@ pub fn check_entity(document: &En1993Snapshot, collection: &str, id: &str) -> Ve
     report.checks
 }
 
-fn check_scoped(document: &En1993Snapshot, scope: Scope<'_>, integrity: bool, report: &mut CheckReport) {
-    let annex = document.annex;
-    let mut params = AnnexParams::for_choice(annex);
-    if integrity {
-        push_referential_integrity(report, document);
-    }
-
-    if integrity && document.members.is_empty()
+/// 🫙️ Whether the document carries no row of any checked collection: its one verdict is `en1993.empty` and no row is checked.
+pub fn subject_is_empty(document: &En1993Snapshot) -> bool {
+    document.members.is_empty()
         && document.joints.is_empty()
         && document.fatigue_details.is_empty()
         && document.fire_exposures.is_empty()
@@ -73,6 +68,16 @@ fn check_scoped(document: &En1993Snapshot, scope: Scope<'_>, integrity: bool, re
         && document.forming_gains.is_empty()
         && document.fastened_joints.is_empty()
         && document.material_ductility.is_empty()
+}
+
+fn check_scoped(document: &En1993Snapshot, scope: Scope<'_>, integrity: bool, report: &mut CheckReport) {
+    let annex = document.annex;
+    let mut params = AnnexParams::for_choice(annex);
+    if integrity {
+        push_referential_integrity(report, document);
+    }
+
+    if integrity && subject_is_empty(document)
     {
         report.push(
             CheckResult::assess(

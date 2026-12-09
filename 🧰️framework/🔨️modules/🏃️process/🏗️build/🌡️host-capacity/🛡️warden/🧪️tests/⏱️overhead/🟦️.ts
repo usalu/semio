@@ -1,3 +1,4 @@
+import {TEST_WARDEN_INPUT_V1} from "../🎛️policy/🟦️.ts";
 /** ⏱️ Measurement: the overhead of the host warden on the real machine. 60 real ticks run in observe mode against this machine with a private directory (the signal port throws, nothing can be signalled): the test prints the median and 95th percentile of the tick, the CPU time one tick costs (the whole process tree of the warden: the loop and the `ps`, `vm_stat` and `sysctl` it starts, from the difference of a 65-tick and a 5-tick run under `time -p`) and its share at the calm interval, and the resident megabytes of the warden. Run as a plain script with `WARDEN_OVERHEAD_TICKS=<n>` it is the driver the test measures.
  * @see ../../🔁️loop/🟦️.ts */
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
@@ -12,7 +13,7 @@ import {defaultHostWardenPortsV1,runHostWardenLoopV1} from "../../🔁️loop/�
 const ticks=Number(process.env.WARDEN_OVERHEAD_TICKS??0),directory=process.env.WARDEN_OVERHEAD_DIRECTORY??"";
 if(ticks>0){
  const hostPolicy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity),real=defaultHostWardenPortsV1({hostPolicy,directory,observe:true});
- await runHostWardenLoopV1({ports:{...real,write:()=>undefined,sleep:milliseconds=>Bun.sleep(Math.min(milliseconds,100)),signal:()=>{throw Error("the overhead measurement never signals");}},maxTicks:ticks,code:"overhead",policy:{...HOST_WARDEN_POLICY_V1,idleMilliseconds:3600000}});
+ await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:{...real,write:()=>undefined,sleep:milliseconds=>Bun.sleep(Math.min(milliseconds,100)),signal:()=>{throw Error("the overhead measurement never signals");}},maxTicks:ticks,code:"overhead",policy:{...HOST_WARDEN_POLICY_V1,idleMilliseconds:3600000}});
  process.exit(0);
 }else{
  const {expect,test}=await import("bun:test");

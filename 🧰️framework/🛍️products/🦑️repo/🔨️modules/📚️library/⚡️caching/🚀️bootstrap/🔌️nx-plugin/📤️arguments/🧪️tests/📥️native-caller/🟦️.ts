@@ -1,9 +1,10 @@
 import {registeredToolExecutableV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
 /** 📥️ Proves actual Nx dispatch issues exact original native child authority. */
 import {test,expect} from "bun:test";
+import {privateRepositoryWorkspaceV1} from "../../../../../../🧪️testing/🧫️private-repository/🟦️.ts";
 import {closeLingeringNxPipesV1} from "../../../../../../🏗️build/🔧️tools/🧶️nx/🧷️pipe-linger/🟦️.ts";
 import Ajv from "ajv";
-import {readFileSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {readFileSync,mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {createRequire} from "node:module";
 import {dirname,resolve,join,relative} from "node:path";
@@ -196,9 +197,9 @@ test("actual native private argument transport preserves selected child argv",as
 test("actual native owner process receives original build mode policy and deadline",async()=>{
  const {NativeScript}=await import(new URL("../../../../../📦️artifacts/📋️native-orchestration/🟦️.ts",import.meta.url).href),processApi=await import(new URL("../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts",import.meta.url).href);
  const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Original generated test output directory required");
- const root=process.cwd(),directory=mkdtempSync(join(artifacts,"native-handoff-")),saved=process.env.SEMIO_SCRIPT_PROCESS_INVOCATION,savedTarget=process.env.CARGO_TARGET_DIR;
- const originalRoot=realpathSync(mkdtempSync(join(tmpdir(),"semio-original-"))),artifactDirectory=resolve(root,process.env.CARGO_TARGET_DIR??(Bun.TOML.parse(readFileSync(join(root,".cargo/config.toml"),"utf8"))as any).build["target-dir"]),schemaOracle=new Ajv({strict:true}).addSchema(cargoExecutionSchema).compile(nativeSchema);
- try{process.env.CARGO_TARGET_DIR=artifactDirectory;
+ const repository=await privateRepositoryWorkspaceV1(),root=process.cwd(),savedLive=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT,directory=mkdtempSync(join(artifacts,"native-handoff-")),saved=process.env.SEMIO_SCRIPT_PROCESS_INVOCATION,savedTarget=process.env.CARGO_TARGET_DIR;
+ const originalRoot=repository.root,artifactDirectory=resolve(root,process.env.CARGO_TARGET_DIR??(Bun.TOML.parse(readFileSync(join(root,".cargo/config.toml"),"utf8"))as any).build["target-dir"]),schemaOracle=new Ajv({strict:true}).addSchema(cargoExecutionSchema).compile(nativeSchema);
+ try{process.env.CARGO_TARGET_DIR=artifactDirectory;delete process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;
   for(const mode of fixture.buildModes){
    const output=join(directory,mode+".json"),program="const fs=require('node:fs');fs.writeFileSync(process.argv[1],JSON.stringify(JSON.parse(process.env.SEMIO_SCRIPT_PROCESS_INVOCATION)));",arguments_=["-e",program,output],command={kind:"native-owner-command",manifest:fixture.ownerHandoff.manifest,workingDirectory:".",program:"node",arguments:arguments_};
    const capabilities={version:1,buildMode:mode,repositoryRoot:root,originalRoot,codeRoot:root,artifactDirectory,command,transport:fixture.resources.transport,child:fixture.resources.child,network:fixture.resources.network};
@@ -207,7 +208,7 @@ test("actual native owner process receives original build mode policy and deadli
    await processApi.withScriptProcessEnvelope(original,async(invocation:any)=>{await new NativeScript(root,root,invocation).run(["owner-command","--manifest",command.manifest,"--cwd",".","--",command.program,...arguments_]);});
    const observed=JSON.parse(readFileSync(output,"utf8"));expect(schemaOracle(observed.capabilities),JSON.stringify(schemaOracle.errors)).toBe(true);expect(observed.capabilities).toEqual(capabilities);expect(observed.policy).toEqual(original.policy);expect(observed.deadlineEpochMilliseconds).toBeLessThanOrEqual(original.deadlineEpochMilliseconds);expect(observed.deadlineEpochMilliseconds).toBeGreaterThan(Date.now());expect(JSON.stringify(original)).toBe(before);
   }
- }finally{if(savedTarget===undefined)delete process.env.CARGO_TARGET_DIR;else process.env.CARGO_TARGET_DIR=savedTarget;if(saved===undefined)delete process.env.SEMIO_SCRIPT_PROCESS_INVOCATION;else process.env.SEMIO_SCRIPT_PROCESS_INVOCATION=saved;rmSync(directory,{recursive:true,force:true});rmSync(originalRoot,{recursive:true,force:true});}
+ }finally{if(savedLive===undefined)delete process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;else process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT=savedLive;if(savedTarget===undefined)delete process.env.CARGO_TARGET_DIR;else process.env.CARGO_TARGET_DIR=savedTarget;if(saved===undefined)delete process.env.SEMIO_SCRIPT_PROCESS_INVOCATION;else process.env.SEMIO_SCRIPT_PROCESS_INVOCATION=saved;rmSync(directory,{recursive:true,force:true});}
 });
 
 /** 🧊️ The original checkout of a command snapshot reaches the native owner and the Cargo grant check through every closed capability schema. */
@@ -232,4 +233,22 @@ test("original root travels from the issued Nx caller through the native owner i
   for(const[path,same]of Object.entries(row.same) as [string,boolean][])expect(invocation.sameCallerCheckoutV1(fromOwner.original,path),row.id+" owner "+path).toBe(same);
   expect(()=>invocation.readNativeCallerAuthorityV1({...issued,originalRoot:"relative/live"}).original&&invocation.sameCallerCheckoutV1({...issued,originalRoot:"relative/live"},row.root)).toThrow();
  }}finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a snapshot lane issues and verifies Nx artifact directories against the live machine root",async()=>{
+ const producer=await import(new URL("../../../../../📦️artifacts/📋️native-orchestration/📥️caller/🟦️.ts",import.meta.url).href),digest="sha256:"+"b".repeat(64),artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
+ if(!artifacts)throw Error("Original generated test output directory required");
+ const directory=mkdtempSync(join(artifacts,"snapshot-lane-")),live=join(directory,"live"),snapshot=join(directory,"s","source-1"),selected=["run",fixture.selected],artifact=".cache/b/r/m/u/l/d/t";
+ try{
+  for(const root of[live,snapshot]){mkdirSync(join(root,".cargo"),{recursive:true});writeFileSync(join(root,".cargo","config.toml"),'[build]\ntarget-dir = "'+artifact+'"\n');}
+  const file=join(directory,"receipt.json");writeFileSync(file,JSON.stringify({version:1,digest,liveRoot:live,snapshotRoot:snapshot}));
+  const environment={SEMIO_SOURCE_SNAPSHOT:digest,SEMIO_SOURCE_SNAPSHOT_RECEIPT:file},caller=producer.createNativeNxCallerCapabilitiesV1(snapshot,["nx",...selected],selected,environment);
+  expect(caller.workspaceRoot).toBe(snapshot);expect(caller.originalRoot).toBe(live);expect(caller.native.artifactDirectory).toBe(join(live,artifact));
+  const envelope={version:1,policy:{version:1,owner:"actual-nx-parent",maximumElapsedMilliseconds:0},deadlineEpochMilliseconds:null,capabilities:caller};
+  for(const root of[live,snapshot]){
+   const observed=producer.nativeNxChildEnvironmentV1(root,envelope,selected,{...environment,SEMIO_SCRIPT_PROCESS_INVOCATION:JSON.stringify(envelope)});
+   expect(observed.CARGO_TARGET_DIR,root).toBe(join(live,artifact));expect(observed.CARGO_BUILD_BUILD_DIR,root).toBe(join(live,artifact));
+  }
+  expect(()=>producer.nativeNxChildEnvironmentV1(join(directory,"other"),envelope,selected,environment)).toThrow();
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

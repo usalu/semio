@@ -1,0 +1,18 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-sealed-status"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The promotion state of the sealed implementation as repo capacity status shows it: the sealed snapshot, the last promotion attempt and the live files that differ from the sealed trees."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-repo-dashboard-fleet = { path = "../../../../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "registry-checksum-from-original-workspace",
+    "origin": "/workspace",
+    "base": "/workspace/.cache/cargo/registry/pkg",
+    "source": "/workspace/.cache/cargo/registry/pkg/src/lib.rs",
+    "checksum": ".cache/cargo/registry/pkg/src/lib.rs",
+    "bytes": "abc",
+    "valid": true
+  },
+  {
+    "id": "wrong-checksum",
+    "origin": "/workspace",
+    "base": "/workspace/.cache/cargo/registry/pkg",
+    "source": "/workspace/.cache/cargo/registry/pkg/src/lib.rs",
+    "checksum": ".cache/cargo/registry/pkg/src/lib.rs",
+    "bytes": "abc",
+    "valid": false
+  },
+  {
+    "id": "wrong-workspace",
+    "origin": "/other",
+    "base": "/workspace/.cache/cargo/registry/pkg",
+    "source": "/workspace/.cache/cargo/registry/pkg/src/lib.rs",
+    "checksum": ".cache/cargo/registry/pkg/src/lib.rs",
+    "bytes": "abc",
+    "valid": false
+  },
+  {
+    "id": "outside-workspace",
+    "origin": "/workspace",
+    "base": "/unrelated/sub",
+    "source": "/elsewhere/src/lib.rs",
+    "checksum": "../elsewhere/src/lib.rs",
+    "bytes": "abc",
+    "valid": false
+  },
+  {
+    "id": "normalized-within-workspace",
+    "origin": "/workspace",
+    "base": "/workspace/.cache/cargo/registry/pkg",
+    "source": "/workspace/.cache/cargo/registry/pkg/README.md",
+    "checksum": ".cache/cargo/registry/pkg/src/../README.md",
+    "bytes": "abc",
+    "valid": true
+  }
+]

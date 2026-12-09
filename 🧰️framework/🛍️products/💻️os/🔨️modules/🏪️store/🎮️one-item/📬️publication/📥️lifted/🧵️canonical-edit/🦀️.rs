@@ -331,8 +331,10 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
         if self.replay.is_some(){self.cancelled=true;return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"canonical-edit.native-checkpoint-unsupported"));}
         let demand=match self.preparation_demands(){Ok(demand)=>demand,Err(error)=>{self.cancelled=true;self.ownership=error.retained_progress();return Err(error)}};
         if demand.copy_bytes>grant.maximum_copy_bytes||demand.capacity_bytes>grant.maximum_capacity_bytes||demand.release_bytes>grant.maximum_release_bytes||demand.depth>grant.maximum_depth{trace_sealer_block(0,"grant",self.phase,self.turns,grant,demand,None);return Ok(ArtifactStoreOneItemPreparationStep::Blocked);}
-        let work_demand=match self.native.as_ref(){Some(owner)if !owner.terminal_is_empty()&&!owner.ready()=>owner.next_work_demand()?,_=>1};
         let retained=grant.retained_grant();
+        let mut wide=true;
+        let (ran,work_demand)=loop{
+        let work_demand=match self.native.as_ref(){Some(owner)if !owner.terminal_is_empty()&&!owner.ready()=>owner.next_work_demand_for(retained,wide)?,_=>1};
         let ran=receiving.with_allocated_effect_reported(demand,work_demand,|_,effect|{
             let result=(||->Result<RetainedCloneProgress,ValueError>{
                 if let Some(owner)=self.native.as_mut(){
@@ -343,7 +345,7 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
                         let(edit,identities,digest,receipt)=owner.take(&mut effect.nested(child))?.ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"canonical-edit.original-return-refused"))?;
                         self.edit=Some(edit);self.native_identities=Some(identities);self.prepared_digest=Some(digest);return Ok(receipt);
                     }
-                    return Ok(owner.advance(&mut effect.nested(child))?.progress());
+                    return Ok(owner.advance_for(&mut effect.nested(child),wide)?.progress());
                 }
                 pay(effect,1)?;
                 if self.authority.is_none()||self.edit.is_none()||self.post.is_none()||self.native_identities.is_none()||self.prepared_digest.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"canonical-edit.original-prepared-owners-missing"));}
@@ -359,6 +361,8 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
             if progress.retained_capacity_bytes!=0&&effect.actual().is_none(){*effect.actual()=Some(progress.retained_capacity_bytes);}
             result
         });
+        if wide&&matches!(&ran,Ok(None)){wide=false;continue}
+        break (ran,work_demand)};
         let (result,work)=match ran{Ok(Some(ran))=>ran,Ok(None)=>{trace_sealer_block(1,"work",self.phase,self.turns,grant,demand,Some(work_demand));return Ok(ArtifactStoreOneItemPreparationStep::Blocked)},Err(error)=>{self.cancelled=true;self.ownership=error.retained_progress();return Err(error)}};
         self.last_work=u64::try_from(work).unwrap_or(u64::MAX);
         let (progress,error)=match result{Ok(progress)=>(progress,None),Err(error)=>(error.retained_progress(),Some(error))};

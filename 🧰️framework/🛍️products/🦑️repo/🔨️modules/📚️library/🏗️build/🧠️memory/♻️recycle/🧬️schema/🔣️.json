@@ -14,6 +14,9 @@
         "minimumEvictedBasisPoints": 2500,
         "ceilingBasisPoints": 15000,
         "futileBasisPoints": 9000,
+        "needHeadroomBasisPoints": 12500,
+        "grantHeapShareBasisPoints": 7000,
+        "hostCeilingBasisPoints": 2500,
         "heapEnvironment": "SEMIO_SLICE_RECYCLE_HEAP_MB",
         "stateEnvironment": "SEMIO_SLICE_RECYCLE_STATE"
       }
@@ -28,7 +31,8 @@
         "round": {"type": "integer", "minimum": 0, "maximum": 64},
         "passes": {"type": "integer", "minimum": 0, "maximum": 4096},
         "owners": {"type": "integer", "minimum": 0},
-        "heapMegabytes": {"type": "integer", "minimum": 0}
+        "heapMegabytes": {"type": "integer", "minimum": 0},
+        "limitMegabytes": {"type": "integer", "minimum": 0}
       }
     },
     "Messages": {

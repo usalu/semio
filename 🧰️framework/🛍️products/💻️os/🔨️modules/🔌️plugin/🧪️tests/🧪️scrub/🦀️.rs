@@ -26,7 +26,6 @@ use semio_plugin_decl_views::tool_run_contract::ToolRunRetargetableJob;
 use serde_json::Value;
 use semio_plugin_window_config::WindowConfigOwner;
 #[cfg(test)]
-use semio_plugin_testing_laws::artifact_app_laws;
 use semio_ui_contract::*;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_label::SetLabel;
@@ -153,7 +152,7 @@ fn the_input_commit_lint_answers_the_fixture() {
     let law: Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️input-commit-lint/🔣️.json")).expect("lint fixture");
     let verbs: Vec<&str> = law["documentVerbs"].as_array().expect("verbs").iter().filter_map(Value::as_str).collect();
     for case in law["cases"].as_array().expect("cases") {
-        let findings = artifact_app_laws::document_input_commit_findings(&case["tree"], &|verb| verbs.contains(&verb));
+        let findings = semio_plugin_testing_instance_laws::document_input_commit_findings(&case["tree"], &|verb| verbs.contains(&verb));
         assert_eq!(serde_json::json!(findings), case["findings"], "{}", case["name"]);
     }
 }

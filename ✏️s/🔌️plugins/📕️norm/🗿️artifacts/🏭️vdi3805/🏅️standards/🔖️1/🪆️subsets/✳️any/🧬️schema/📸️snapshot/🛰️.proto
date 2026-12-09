@@ -66,8 +66,6 @@ message Product {
 }
 message ManufacturerCatalog { ManufacturerFile file = 1; repeated Product products = 2; ExtensionFields extensions = 3; }
 message EditionId { int32 year = 1; int32 month = 2; }
-message CatalogIndexEntry { string product_id = 1; uint32 sheet = 2; repeated string tags = 3; optional uint32 dn = 4; }
-message CatalogIndex { repeated CatalogIndexEntry entries = 1; }
 message BoundingBox { double min_x = 1; double min_y = 2; double min_z = 3; double max_x = 4; double max_y = 5; double max_z = 6; }
 message GeometryConnection { string id = 1; string medium = 2; repeated double position = 3; repeated double direction = 4; optional double diameter_mm = 5; }
 message ParametricGeometry { string id = 1; BoundingBox bbox = 2; repeated GeometryConnection connections = 3; map<string, double> parameters = 4; }
@@ -84,8 +82,6 @@ message Vdi3805Snapshot {
   EditionId correction_as_of = 4;
   // @state artifact
   bool strict_mode = 5;
-  // @state artifact
-  CatalogIndex index = 6;
   // @state artifact
   map<string, ParametricGeometry> geometry = 7;
   // @state artifact

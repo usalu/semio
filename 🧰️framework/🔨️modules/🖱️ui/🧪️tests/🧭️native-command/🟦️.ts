@@ -13,18 +13,20 @@ const ui = resolve(import.meta.dir, "../.."), packageRoot = join(ui, "📦️pac
 const corpus = JSON.parse(readFileSync(join(ui, "🧪️tests/🧫️fixtures/🧭️native-command/🔣️.json"), "utf8")) as { cases: Case[] };
 let calls: Call[] = [];
 let script: typeof import("../../📦️packages/🦀️rust/📜️script.ts");
-const cargoModule = resolve(ui, "../🏃️process/🧪️testing/🦀️cargo/🟦️.ts"), cargoActual = await import(cargoModule);
-mock.module(cargoModule, () => ({ ...cargoActual, readCargoTestPolicyV1: () => ({}) }));
+const nativeModule = resolve(ui, "../🏃️process/🧪️testing/🦀️cargo/🛤️native/🟦️.ts"), nativeActual = await import(nativeModule);
+mock.module(nativeModule, () => ({
+  ...nativeActual,
+  runNativeCargoTestsV1: async (options: { manifestPath: string; cwd: string; packages: string[]; extraArgs?: string[] }) => {
+    const extraArgs = options.extraArgs ?? [];
+    expect(options.manifestPath).toBe(join(packageRoot, "Cargo.toml"));
+    expect(options.cwd).toBe(packageRoot);
+    expect(options.packages).toEqual(extraArgs.includes("--lib") ? script.UI_WGPU_PACKAGES : script.UI_TEST_PACKAGES);
+    calls.push({ kind: "test", args: extraArgs, level: process.env.SEMIO_TEST_LEVEL, coverage: process.env.SEMIO_COVERAGE === "1" });
+  },
+}));
 const providerModule = resolve(ui, "../🏃️process/🧪️testing/🦀️cargo/🔌️provider/🟦️.ts"), providerActual = await import(providerModule);
 mock.module(providerModule, () => ({
   ...providerActual,
-  runAdmittedCargoTestsV1: async (options: { manifestPath: string; cwd: string; packages: string[]; extraArgs: string[] }, _policy: unknown, workspace: string) => {
-    expect(workspace).toBe(root);
-    expect(options.manifestPath).toBe(join(packageRoot, "Cargo.toml"));
-    expect(options.cwd).toBe(packageRoot);
-    expect(options.packages).toEqual(options.extraArgs.includes("--lib") ? script.UI_WGPU_PACKAGES : script.UI_TEST_PACKAGES);
-    calls.push({ kind: "test", args: options.extraArgs, level: process.env.SEMIO_TEST_LEVEL, coverage: process.env.SEMIO_COVERAGE === "1" });
-  },
   runAdmittedCargoCommandV1: async (_invocation: unknown, _control: unknown, workspace: string, args: string[], cwd: string, _environment: unknown, budgetMs: number) => {
     expect(workspace).toBe(root);
     expect(args.slice(0, 3)).toEqual(["check", "--manifest-path", join(packageRoot, "Cargo.toml")]);

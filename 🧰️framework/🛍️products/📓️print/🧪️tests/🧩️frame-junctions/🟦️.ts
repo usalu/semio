@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { evaluate } from "mathjs";
 import Ajv from "ajv";
-import fixture from "./🔣️.json";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import fixture from "./🧫️fixtures/🔣️.json";
 
 const schema = {
   type: "object",
@@ -191,3 +192,85 @@ export function verifyFrameJunctions(): void {
   assert.match(table, /\\endhead\s*\\semio@table@long@break@foot\s*\\endfoot\s*\\endlastfoot/);
   assert.ok(table.includes(String.raw`\textcolor{semio-chrome-interior}{\rule{\dimexpr\linewidth-2\arrayrulewidth\relax}{\arrayrulewidth}}`));
 }
+
+const lint = (): { ok: boolean; reason: string | null } => {
+  try {
+    verifyFrameJunctions();
+    return { ok: true, reason: null };
+  } catch (error) {
+    return { ok: false, reason: String(error) };
+  }
+};
+const accepted = { ok: true, reason: null };
+const round = (value: number): number => Math.round(value * 1e6) / 1e6;
+const coarse = (value: number): number => Math.round(value * 10) / 10;
+const tiles = (): number[][] => {
+  const total = Number(evaluate("sum(weights)", { weights: fixture.row.weights })), usable = Number(evaluate("width + (tiles - 1) * stroke", { width: fixture.row.width, tiles: fixture.row.weights.length, stroke: fixture.stroke }));
+  let left = 0;
+  return fixture.row.weights.map((weight) => {
+    const width = usable * weight / total, placed = [left, width];
+    left += width - fixture.stroke;
+    return placed;
+  });
+};
+
+const handlers = {
+  "junction-top": {
+    /** 🧩️ Where each following frame lands and the colour of its shared and own edges. */
+    subject: () => ({ projection: fixture.junctions.map((row) => [row.name, round(frameJunctionTop(row.previousBottom, row.gap, fixture.stroke)), frameEdgeColor("horizontal", row.previousColor, fixture.neutral), frameEdgeColor("horizontal", row.ownColor, fixture.neutral), frameEdgeColor("vertical", row.ownColor, fixture.neutral)]) }),
+    /** 🔮️ mathjs arithmetic, with the fixture admitted by AJV. */
+    oracle: () => {
+      const admitted = new Ajv({ strict: true }).compile(schema)(fixture) === true;
+      return { projection: admitted ? fixture.junctions.map((row) => [row.name, round(Number(evaluate("bottom + gap + (-gap - stroke)", { bottom: row.previousBottom, gap: row.gap, stroke: fixture.stroke }))), fixture.neutral, fixture.neutral, row.ownColor]) : null };
+    },
+  },
+  "accent-edges": {
+    /** 🎨️ The colour of each orientation of an accented frame. */
+    subject: () => ({ projection: fixture.junctions.map((row) => ({ horizontal: frameEdgeColor("horizontal", row.ownColor, fixture.neutral), vertical: frameEdgeColor("vertical", row.ownColor, fixture.neutral) })) }),
+    /** 🔮️ The neutral colour for shared horizontal edges and the accent for vertical ones, from the AJV-admitted fixture. */
+    oracle: () => ({ projection: new Ajv({ strict: true }).compile(schema)(fixture) === true ? fixture.junctions.map((row) => ({ horizontal: fixture.neutral, vertical: row.ownColor })) : null }),
+  },
+  "text-column": {
+    /** 📄️ The page geometry the running bars close. */
+    subject: () => ({ projection: { headSeparation: fixture.page.headSeparation, footSkip: fixture.page.footSkip, lint: lint() } }),
+    /** 🔮️ mathjs arithmetic on the hairline, footer height and padding. */
+    oracle: () => ({ projection: { headSeparation: -fixture.stroke, footSkip: round(Number(evaluate("height - stroke + padding", { height: fixture.page.footerHeight, stroke: fixture.stroke, padding: fixture.page.footPadding }))), lint: accepted } }),
+  },
+  "edge-samples": {
+    /** 📄️ Whether each bottom edge is closed by the footer rule. */
+    subject: () => ({ projection: fixture.edge.samples.map((sample) => [sample.name, edgeClosedByFooter(sample.edge, sample.bottom, fixture.edge.reach)]) }),
+    /** 🔮️ mathjs evaluation of the reach comparison. */
+    oracle: () => ({ projection: fixture.edge.samples.map((sample) => [sample.name, Boolean(evaluate("edge - bottom < reach", { edge: sample.edge, bottom: sample.bottom, reach: Number(evaluate("2 * 2^16")) }))]) }),
+  },
+  "list-cells": {
+    /** 📋️ The dividers a list of points draws. */
+    subject: () => ({ projection: { dividers: fixture.list.dividers, lint: lint() } }),
+    /** 🔮️ mathjs: one divider more than points. */
+    oracle: () => ({ projection: { dividers: Number(evaluate("points + 1", { points: fixture.list.points })), lint: accepted } }),
+  },
+  "row-tiles": {
+    /** 🧱️ Where each tile of a row starts and how wide it is. */
+    subject: () => ({ projection: { tiles: fixture.row.lefts.map((left, index) => [coarse(left), coarse(fixture.row.widths[index]!)]), lint: lint() } }),
+    /** 🔮️ mathjs: weights share the width plus the overlaps, consecutive tiles overlap by one hairline. */
+    oracle: () => ({ projection: { tiles: tiles().map((pair) => pair.map(coarse)), lint: accepted } }),
+  },
+  "latex-frame-sources": {
+    /** 🖋️ The LaTeX sources keep the frame, seal, edge and chip definitions of the junction rules. */
+    subject: () => ({ projection: lint() }),
+    /** 🔮️ The rules hold. */
+    oracle: () => ({ projection: accepted }),
+  },
+};
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    ...handlers,
+    "breakable-window": handlers["latex-frame-sources"],
+    "list-opening": handlers["latex-frame-sources"],
+    "release-record": handlers["latex-frame-sources"],
+    "heading-chips": handlers["latex-frame-sources"],
+    "table-break": handlers["latex-frame-sources"],
+    "arrangement-height": handlers["latex-frame-sources"],
+  },
+});

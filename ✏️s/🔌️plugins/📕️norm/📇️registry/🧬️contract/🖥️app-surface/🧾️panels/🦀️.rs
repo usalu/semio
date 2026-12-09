@@ -39,3 +39,7 @@ mod viewport_panel_tests;
 #[cfg(test)]
 #[path = "../🧪️tests/🔬️inspection/🦀️.rs"]
 mod inspection_tests;
+
+#[path = "🖐️handcrafted-signature/🦀️.rs"]
+mod handcrafted_signature;
+pub use handcrafted_signature::*;

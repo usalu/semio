@@ -1,5 +1,6 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {ArtifactRelativeDirectoryV1,ArtifactRelativeEntryV1} from "@semio-tech/framework-filesystem/observation/descriptor";
+import { refuseNativeBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🧮️ How much of a staged input group a read proves by hashing; see the schema description. */
 export type ProtectedArtifactInputHashModeV1="all"|"root"|"changed";
@@ -25,7 +26,7 @@ export function protectedArtifactInputHashedV1(mode:ProtectedArtifactInputHashMo
 /** 🔍 Reports the first refused directory component under the retained input root. */
 export function immutableInputDirectoryErrorV1(path:string,entry:ArtifactRelativeEntryV1|null):Error{
  const observed=entry?.kind==="directory"?"different device":entry?.kind??"missing";
- return Error(`Actual same-device immutable input directory required at ${JSON.stringify(path)} (observed ${observed})`);
+ return refuseNativeBuildV1("invalid","storage.actual-same-device-immutable-input-directory-required",{detail:JSON.stringify(path),observed:String(observed)});
 }
 
 /** 🌳️ Calls `visit` once for each requested directory path, descending from each parent instead of from the root for every path; every step re-reads the entry and refuses anything but a same-device directory. */
@@ -68,7 +69,7 @@ export async function copyProtectedArtifactInputV1(file:Readonly<{write(buffer:U
  let position=0;
  for(let offset=0;offset<data.length;offset+=chunk.encoded){
   const bytes=Buffer.from(data.slice(offset,offset+chunk.encoded),"base64");
-  for(let consumed=0;consumed<bytes.length;){ports.check();const count=file.write(bytes,consumed,bytes.length-consumed,position);if(!count)throw Error("Immutable input write made no progress");consumed+=count;position+=count;}
+  for(let consumed=0;consumed<bytes.length;){ports.check();const count=file.write(bytes,consumed,bytes.length-consumed,position);if(!count)throw refuseNativeBuildV1("failed","storage.immutable-input-write-made-no-progress");consumed+=count;position+=count;}
   await ports.step();
  }
  return position;
@@ -78,6 +79,6 @@ export async function copyProtectedArtifactInputV1(file:Readonly<{write(buffer:U
 export async function readProtectedArtifactInputV1(file:Readonly<{read(buffer:Uint8Array,offset:number,length:number,position:number):number}>,bytes:number,chunk:Readonly<{decoded:number}>,update:(buffer:Uint8Array)=>void,ports:Readonly<{check():void;step():Promise<void>}>):Promise<number>{
  const buffer=Buffer.alloc(Math.max(1,Math.min(chunk.decoded,bytes)));
  let offset=0;
- while(offset<bytes){ports.check();const count=file.read(buffer,0,Math.min(buffer.length,bytes-offset),offset);if(!count)throw Error("Complete staged input read extent required");offset+=count;update(buffer.subarray(0,count));await ports.step();}
+ while(offset<bytes){ports.check();const count=file.read(buffer,0,Math.min(buffer.length,bytes-offset),offset);if(!count)throw refuseNativeBuildV1("invalid","storage.complete-staged-input-read-extent-required");offset+=count;update(buffer.subarray(0,count));await ports.step();}
  return offset;
 }

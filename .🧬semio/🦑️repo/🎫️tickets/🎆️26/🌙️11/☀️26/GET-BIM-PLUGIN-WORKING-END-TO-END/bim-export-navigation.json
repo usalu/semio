@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "hidden-issues",
+      "kind": "bcf",
+      "initial": false,
+      "actions": [
+        "inspection",
+        "issues"
+      ]
+    },
+    {
+      "id": "shown-issues",
+      "kind": "bcf",
+      "initial": true,
+      "actions": [
+        "issues"
+      ]
+    },
+    {
+      "id": "hidden-command",
+      "kind": "pdf",
+      "initial": false,
+      "actions": [
+        "command",
+        "transfer",
+        "exportSheets"
+      ]
+    },
+    {
+      "id": "shown-command",
+      "kind": "pdf",
+      "initial": true,
+      "actions": [
+        "transfer",
+        "exportSheets"
+      ]
+    }
+  ],
+  "viewer": [
+    {
+      "format": null,
+      "viewer": true
+    },
+    {
+      "format": "gbxml",
+      "viewer": false
+    },
+    {
+      "format": "pdf",
+      "viewer": false
+    }
+  ]
+}

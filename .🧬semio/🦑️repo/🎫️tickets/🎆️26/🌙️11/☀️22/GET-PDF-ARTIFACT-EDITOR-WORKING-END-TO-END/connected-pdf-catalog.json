@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "id": "live", "fresh": false, "rejectPublication": false, "events": ["live", "publish-live", "journey"] },
+    { "id": "fresh", "fresh": true, "rejectPublication": false, "events": ["retained", "publish-retained", "journey"] },
+    { "id": "fresh-refused", "fresh": true, "rejectPublication": true, "events": ["retained", "publish-retained"] },
+    { "id": "live-refused", "fresh": false, "rejectPublication": true, "events": ["live", "publish-live"] }
+  ]
+}

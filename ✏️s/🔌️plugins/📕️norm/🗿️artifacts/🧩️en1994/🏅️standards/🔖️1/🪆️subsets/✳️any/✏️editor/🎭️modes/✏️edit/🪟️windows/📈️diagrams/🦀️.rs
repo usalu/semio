@@ -1,4 +1,4 @@
-//! 📈️ EN 1994 play app — the diagrams window: buckling curves, LTB, M–N interaction, classification, S–N and fire curves of the selected check's entity.
+//! 📈️ EN 1994 play app — the diagrams window: plastic stress blocks, effective width, partial connection M(η), stud load–slip, deflection, shear flow and M–N interaction of the selected check's composite entity.
 
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, WindowKindDefinition};
 use semio_ui_locale::{Locale, LocalizedLabel};

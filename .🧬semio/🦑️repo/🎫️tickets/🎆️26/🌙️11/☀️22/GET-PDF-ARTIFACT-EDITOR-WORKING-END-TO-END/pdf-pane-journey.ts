@@ -121,6 +121,7 @@ async function details(browser: Browser, language: "en" | "de") {
   try {
     const title = language === "en" ? "Details Title" : "Detailtitel";
     const before = await pane.titleValue(language);
+    await pane.page.locator('[data-window-id="s.stdio.window.snapshot-details"]').click({ position: { x: 8, y: 8 } });
     await pane.press("setSnapshotValue");
     for (const [key, entry] of Object.entries({ path: "/info/title", value: title })) await (await pane.field("setSnapshotValue", key)).fill(entry);
     await pane.submit("setSnapshotValue");
@@ -241,8 +242,9 @@ async function accessibility(browser: Browser, language: "en" | "de") {
     await pane.page.keyboard.press("ArrowLeft");
     const collapsed = await secondRow.getAttribute("aria-expanded");
     verdicts.push({ step: `${language}: the last page offers only its earlier move and ArrowLeft collapses its row again`, pass: earlierCount === 1 && expandedSecond === "true" && collapsed === "false", evidence: { earlierCount, expandedSecond, collapsed, secondTree: secondTree.slice(0, 1200) } });
-    const rail = pane.page.locator('[id="framework.window.pdfThumbnails.engagement.toggle"]');
-    if (!(await rail.evaluate(element => element.closest('[data-folded="true"]') !== null))) await rail.click();
+    const rail = pane.page.locator('[data-slot="window-body"]').filter({ has: strip })
+      .locator(':scope > [data-slot="window-engagement-overlay"]:not([data-folded="true"]) [id$=".engagement.toggle"]');
+    if (await rail.isVisible()) await rail.click();
     await secondRow.hover();
     const handle = secondRow.locator('[data-slot="drag-handle"][data-drag-role="transfer"]').first();
     await handle.dragTo(row);
@@ -396,20 +398,38 @@ const language = (step: string) => step.endsWith("de") ? "de" : "en";
 /** 📱️ Opens via touch, edits, saves and reopens the two-page file with the active device's window layout. */
 async function touchDocument(browser: Browser, language: "en" | "de") {
   const pane = await session(browser, language === "en" ? "en-US" : "de-DE", "touch");
+  const panel = pane.page.locator('[id="ui.mobilePanel.toggle"]');
+  const footerCommand = pane.page.locator('[id="ui.footer"] [id="framework.category.command"] svg:visible').first();
+  const categories = pane.page.locator('[id^="command.category."]:not([id$=".form"]):not([id$=".list"]):visible').first();
+  const showCommandPanel = async (visible: boolean) => {
+    if (await panel.isVisible()) {
+      if ((await panel.getAttribute("aria-pressed") === "true") !== visible) await panel.tap();
+    } else if (visible) {
+      await footerCommand.or(categories).first().waitFor({ state: "visible", timeout: 5000 });
+      if (await footerCommand.isVisible()) {
+        await footerCommand.tap();
+        await categories.waitFor({ state: "visible", timeout: 5000 });
+      }
+    }
+  };
   try {
     const points = await pane.page.evaluate(() => navigator.maxTouchPoints);
-    const opened = await pane.open(fixture);
+    const openFromCommandPanel = { beforeChoose: () => showCommandPanel(true) };
+    const opened = await pane.open(fixture, undefined, openFromCommandPanel);
     const ok = opened.notice.startsWith("shell.documentTransfer.file-opened|");
     verdicts.push({ step: `${language}: touch opens the two-page PDF`, pass: points > 0 && ok, evidence: { points, opened, viewport: pane.page.viewportSize() } });
     if (!ok) return;
     const marker = language === "en" ? "Phone edition" : "Tablet-Ausgabe";
+    await showCommandPanel(await pane.isCommand("insert-text"));
     await pane.insertText(marker);
     const verify = (path: string) => Bun.spawnSync([...python, join(import.meta.dir, "oracle-content.py"), "live-export", path, marker]);
+    await showCommandPanel(true);
     const saved = await pane.save(`${language}-touch.pdf`);
     const read = verify(saved.path);
     verdicts.push({ step: `${language}: touch edit survives Save`, pass: read.exitCode === 0, evidence: { file: saved.path, reader: read.stdout.toString(), error: read.stderr.toString() } });
-    const reopened = await pane.open(saved.path);
+    const reopened = await pane.open(saved.path, undefined, openFromCommandPanel);
     if (!reopened.notice.startsWith("shell.documentTransfer.file-opened|")) throw new Error(reopened.notice);
+    await showCommandPanel(true);
     const repeated = verify((await pane.save(`${language}-touch-reopened.pdf`)).path);
     verdicts.push({ step: `${language}: reopened touch document retains edited text`, pass: repeated.exitCode === 0, evidence: { reopened, reader: repeated.stdout.toString(), error: repeated.stderr.toString() } });
     consoleVerdict(language, pane);

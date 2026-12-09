@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🔮️ Test-only references of the Cargo workspace owner: case 🪆️ownership judges the exact package ownership of nested workspaces with Ajv, two TOML readers, fast-glob and SQLite.",
+  "oracles": [
+    {
+      "id": "cargo-workspace-ownership-toml-glob",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "Ajv JSON Schema validator with iarna TOML, Bun's built-in TOML reader, fast-glob and an in-memory SQLite database deciding workspace membership",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "cargo-workspace-ownership"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "🪆️ A Cargo package names its owning workspace through `package.workspace`, so membership and exclusion are a join the Cargo workspace library must reproduce: iarna TOML reads every manifest and Bun's own TOML reader must agree with it, fast-glob admits the manifests an owner's source inputs name without following links, each owner path is resolved with the standard path library, and an in-memory SQLite database decides the members, the exclusions and the retained authored exclusions as SQL, while Ajv holds the committed ownership vectors to their schema. The references share no code with the library, so a nested workspace claiming an ancestor's package, a lost authored exclusion or a reordered member list is judged by readers that never saw the implementation."
+    }
+  ],
+  "probes": [],
+  "noOracleDecisions": []
+}

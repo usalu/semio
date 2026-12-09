@@ -92,7 +92,7 @@ impl Arguments {
             let (name, value) = word.split_once('=').map_or((word, None), |(key,value)| (key, Some(value)));
             if seen.contains(name) { return Err(both("error.repeated", &[("option", name)])); }
             match name {
-                "--directory" | "--lang" => {
+                "--directory" | "--language" => {
                     let value = value.or_else(|| words.next()).filter(|value| !value.is_empty() && !value.starts_with("--"))
                         .ok_or_else(|| both("error.value", &[("option", name)]))?;
                     if name == "--directory" { result.directory = Some(value.to_owned()); }
@@ -123,7 +123,7 @@ pub fn arguments(prefix: &[String], tail: &[String], env: impl Fn(&str) -> Optio
             "--" => { options.push(word.clone());options.extend(words.cloned());break; }
             _ => {
                 options.push(word.clone());
-                if value.is_none() && matches!(name,"--lang"|"--directory") && words.peek().is_some_and(|word| !word.starts_with("--")) {
+                if value.is_none() && matches!(name,"--language"|"--directory") && words.peek().is_some_and(|word| !word.starts_with("--")) {
                     options.push(words.next().unwrap().clone());
                 }
                 continue;

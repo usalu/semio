@@ -1,0 +1,10 @@
+{
+ "description": {
+  "en": "Link repair on checkouts whose dependency store does not exist yet: nothing is unbound and the command goes on to install it.",
+  "de": "Verknüpfungsreparatur in Checkouts, deren Abhängigkeitsspeicher noch nicht existiert: nichts wird gelöst und der Befehl fährt mit der Installation fort."
+ },
+ "cases": [
+  {"id": "new-checkout", "directories": []},
+  {"id": "cache-root-without-dependency-partition", "directories": [".cache/b/l", ".cache/b/o"]}
+ ]
+}

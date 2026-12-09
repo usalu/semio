@@ -11,6 +11,7 @@ pub const CORPUS: &str = include_str!("../🧫️fixtures/🧫️gumball-dispatc
 /// 🏷️ A handle's corpus name (`moveX`, …).
 fn handle_name(kind: GumballHandle) -> &'static str {
     match kind {
+        GumballHandle::MoveBody => "moveBody",
         GumballHandle::MoveX => "moveX",
         GumballHandle::MoveY => "moveY",
         GumballHandle::Rotate => "rotate",
@@ -97,4 +98,30 @@ fn a_meta_layer_parses_only_when_active() {
     assert!(meta.live_dispatch && meta.model_to_layer.is_none() && meta.pivot_layer == [3.0, 4.0]);
     assert!(parse_meta(&armed.replace("\"active\":true", "\"active\":false")).is_none(), "an inactive gumball is not armed");
     assert!(parse_meta("[]").is_none() && parse_meta("not json").is_none());
+}
+
+pub const BODY_CORPUS: &str = include_str!("../🧫️fixtures/🧫️gumball-body/🔣️.json");
+
+/// 🧱️ The shared body corpus (`🧫️fixtures/🧫️gumball-body`) replayed through the wgpu twin: the same presses grab the same
+/// handle or body, and the same drag streams and commits the same offset of both axes.
+#[test]
+fn the_shared_body_corpus_grabs_and_moves_exactly_as_react_does() {
+    let corpus: Value = serde_json::from_str(BODY_CORPUS).expect("body corpus");
+    let view = view(&corpus);
+    let meta: GumballMeta = serde_json::from_value(corpus["layer"]["gumball"].clone()).expect("meta");
+    for case in corpus["cases"].as_array().expect("cases") {
+        let mut armed = meta.clone();
+        if let Some(config) = case.get("config") {
+            armed.config = serde_json::from_value(config.clone()).expect("config");
+        }
+        let grabbed = handle_at(&armed, &view, number(&case["press"], "x"), number(&case["press"], "y")).map_or(Value::Null, |kind| Value::from(handle_name(kind)));
+        assert_eq!(grabbed, case["handle"], "{}", case["name"]);
+    }
+    let drag_case = &corpus["drag"];
+    let (press, release_at) = (&drag_case["press"], &drag_case["release"]);
+    let mut gesture = begin(&meta, GumballHandle::MoveBody, number(press, "x"), number(press, "y"));
+    let streamed = drag(&mut gesture, &view, number(release_at, "x"), number(release_at, "y")).expect("a stream tick");
+    assert_close(&json!({ "action": streamed.verb, "args": streamed.args() }), &drag_case["stream"], 1e-9, "stream");
+    let committed = release(&gesture, &view, number(release_at, "x"), number(release_at, "y")).expect("a commit");
+    assert_close(&json!({ "action": committed.verb, "args": committed.args() }), &drag_case["commit"], 1e-9, "commit");
 }

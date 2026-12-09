@@ -100,7 +100,7 @@ test("exported test results are summed per file and the index names the failed t
 
 test("the language is the flag, then SEMIO_LANGUAGE, then the locale; none resolved is refused",()=>{
  for(const row of fixture.languages){
-  const pick=()=>resolveLanguageV1(CATALOG_LANGUAGES_V1,row.flag===null?[]:["--lang",row.flag],row.environment,()=>[]).language;
+  const pick=()=>resolveLanguageV1(CATALOG_LANGUAGES_V1,row.flag===null?[]:["--language",row.flag],row.environment,()=>[]).language;
   if(row.expected===null)expect(pick,JSON.stringify(row)).toThrow("en|de");
   else expect(pick(),JSON.stringify(row)).toBe(row.expected as CiLanguageV1);
  }
@@ -141,7 +141,7 @@ test("the command line reads the files the neutral entry wrote and exits 0, 1 or
  const good=fixture.proofs.find(row=>row.name==="bazel-activity-rule-real-logs")!,bad=fixture.proofs.find(row=>row.name==="nx-miss")!;
  const proofArgs=(row:typeof good)=>["proof","--tool",row.tool,...row.statuses.flatMap((text,index)=>[`--status${index}`,file(`${row.name}-s${index}`,text)]),"--log1",file(`${row.name}-l1`,row.logs[0]!),"--log2",file(`${row.name}-l2`,row.logs[1]!)];
  expect(run(...proofArgs(good))).toMatchObject({code:0});
- const failed=run(...proofArgs(bad),"--lang","de");
+ const failed=run(...proofArgs(bad),"--language","de");
  expect(failed.code).toBe(1);expect(failed.out).toContain("Cache-Beweis unter nx fehlgeschlagen");expect(failed.out).toContain("::error::proof failed");
  const delta=fixture.deltas[1]!;
  expect(run("cache-delta","--tool","bazel","--before",file("b",delta.before),"--after",file("a",delta.after),"--label","bazel linux")).toMatchObject({code:0});

@@ -4,6 +4,7 @@ import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import { actorPreparationPolicyV1 } from "../🌱️actor-preparation/🟦️.ts";
 import { descriptorEmitterBindingPolicyV1 } from "../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
+import { HOST_GUEST_CONTRACT_RECORD_FILE } from "../../🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
 import {createHash} from "node:crypto";
 import {isAbsolute,join,resolve} from "node:path";
 const layoutPolicy=schema.definitions.Layout.const;
@@ -36,4 +37,4 @@ export function componentModelGenerationPathV1(layout:ComponentModelLayoutV1,gen
 }
 
 /** 👓️ Describes the complete model read extent as DATA; only the actual generic reader can retain it. */
-export function componentModelRequestV1(productsRoot:string,value:unknown,generation:string):RepositoryArtifactRequestV1{const intent=readComponentModelIntentV1(value),layout=componentModelLayoutV1(productsRoot,intent),policy=publicationSchema.definitions.Protocol.const;const names=[...Object.values(schema.definitions.Protocol.const),actorPreparationPolicyV1.image,actorPreparationPolicyV1.receipt,...(intent.mode==="prototype"?[descriptorEmitterBindingPolicyV1.name]:[])];return Object.freeze({version:1,path:componentModelGenerationPathV1(layout,generation),owner:layout.owner,maximumBytes:policy.maximumOutputBytes,maximumFiles:names.length});}
+export function componentModelRequestV1(productsRoot:string,value:unknown,generation:string):RepositoryArtifactRequestV1{const intent=readComponentModelIntentV1(value),layout=componentModelLayoutV1(productsRoot,intent),policy=publicationSchema.definitions.Protocol.const;const names=[...Object.values(schema.definitions.Protocol.const),HOST_GUEST_CONTRACT_RECORD_FILE,actorPreparationPolicyV1.image,actorPreparationPolicyV1.receipt,...(intent.mode==="prototype"?[descriptorEmitterBindingPolicyV1.name]:[])];return Object.freeze({version:1,path:componentModelGenerationPathV1(layout,generation),owner:layout.owner,maximumBytes:policy.maximumOutputBytes,maximumFiles:names.length});}

@@ -346,3 +346,35 @@ fn the_in_place_filler_equals_the_whole_image_job() {
     assert!(!fill_in_place(&mut untouched, &PixelOperation::Fill([1, 2, 3, 255]), &vec![0; (width * height) as usize]).unwrap());
     assert_eq!(untouched, source, "an empty region changes nothing");
 }
+
+/// ⏱️ A stroke sweep never spends more work than the budget of its turn — its pixel's own unit included — and still equals the in-place painter at every budget (ticket 26/09/05/RASTER-PLUGIN-END-TO-END: one unit over the 256-unit apply quote refused every Brush stroke).
+#[test]
+fn the_stroke_sweep_stays_within_every_turn_budget_and_equals_the_in_place_painter() {
+    let fixture = &fixture()["strokeSweepBudget"].clone();
+    let (width, height) = (fixture["width"].as_u64().unwrap() as u32, fixture["height"].as_u64().unwrap() as u32);
+    let source = RasterImage { width, height, pixels: (0..width * height * 4).map(|index| ((index * 37 + index / 7) % 256) as u8).collect() };
+    let number = |value: &serde_json::Value| value.as_f64().unwrap();
+    for brush in fixture["brushes"].as_array().unwrap() {
+        let color = brush["color"].as_array().unwrap();
+        let operation = PixelOperation::Stroke(PixelBrush {
+            points: brush["points"].as_array().unwrap().iter().map(|point| [number(&point[0]), number(&point[1])]).collect(),
+            size: number(&brush["size"]), opacity: number(&brush["opacity"]), hardness: number(&brush["hardness"]),
+            color: [0, 1, 2, 3].map(|channel| color[channel].as_u64().unwrap() as u8), erase: brush["erase"].as_bool().unwrap(),
+        });
+        let mut expected = source.clone();
+        paint_stroke_in_place(&mut expected, &operation, None).unwrap();
+        for budget in fixture["budgets"].as_array().unwrap().iter().map(|budget| budget.as_u64().unwrap() as usize) {
+            let (mut painted, mut segments) = (source.clone(), Vec::new());
+            let (sweep, _) = StrokeSweep::begin(&painted, &operation, number(&brush["size"]), 0, false, &mut segments).unwrap();
+            let mut sweep = sweep.expect("the stroke reaches the image");
+            let mut turns = 0_usize;
+            while !sweep.advance(&mut painted, None, &operation, &|_| 255, &mut segments, budget, 1 << 20, &mut || false) {
+                assert!(sweep.last_work_units() <= budget, "{} budget {budget}: {} units", brush["name"], sweep.last_work_units());
+                turns += 1;
+                assert!(turns < 4_000_000, "{} budget {budget} stalls", brush["name"]);
+            }
+            assert!(sweep.last_work_units() <= budget, "{} budget {budget}: final turn {} units", brush["name"], sweep.last_work_units());
+            assert_eq!(painted, expected, "{} budget {budget}", brush["name"]);
+        }
+    }
+}

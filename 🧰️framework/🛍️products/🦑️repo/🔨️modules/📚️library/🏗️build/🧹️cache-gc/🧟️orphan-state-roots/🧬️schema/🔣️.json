@@ -1,0 +1,21 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Orphan machine state roots",
+ "description": "A machine state root (`<home>/Library/Caches/semio/state/<id>`, the stand-in of a checkout's `.cache`) whose checkout is gone keeps its images attached and its blocks allocated. The gc detaches its images (`hdiutil` only, polite first, then `-force`) and removes it when it was not written for the declared age, no live process mentions its path and no process holds a file of its volumes. / Ein Maschinen-Zustandsverzeichnis (`<home>/Library/Caches/semio/state/<id>`, Stellvertreter des `.cache` eines Checkouts), dessen Checkout fehlt, hält seine Images angehängt und seine Blöcke belegt. Der gc hängt seine Images ab (nur `hdiutil`, zuerst höflich, dann `-force`) und entfernt es, wenn es über das festgelegte Alter nicht beschrieben wurde, kein lebender Prozess seinen Pfad nennt und kein Prozess eine Datei seiner Volumes hält.",
+ "type": "object",
+ "required": ["policy"],
+ "properties": {
+  "policy": {
+   "type": "object",
+   "required": ["minimumAgeMilliseconds", "maximumRoots", "entryBudget", "idPattern", "commandMilliseconds"],
+   "properties": {
+    "minimumAgeMilliseconds": {"const": 86400000, "description": "No write for at least this long. / Mindestens so lange nicht beschrieben."},
+    "maximumRoots": {"const": 8, "description": "Roots removed per sweep. / Pro Sweep entfernte Verzeichnisse."},
+    "entryBudget": {"const": 200000, "description": "Entries inspected per root for its newest write. / Pro Verzeichnis geprüfte Einträge für den neuesten Schreibzugriff."},
+    "idPattern": {"const": "^[0-9a-f]{8,64}$", "description": "Only directories named like a state identity are touched. / Nur wie eine Zustandskennung benannte Verzeichnisse werden berührt."},
+    "commandMilliseconds": {"const": 20000, "description": "Bound of the process table read. / Grenze des Lesens der Prozesstabelle."}
+   }
+  }
+ },
+ "policy": {"minimumAgeMilliseconds": 86400000, "maximumRoots": 8, "entryBudget": 200000, "idPattern": "^[0-9a-f]{8,64}$", "commandMilliseconds": 20000}
+}

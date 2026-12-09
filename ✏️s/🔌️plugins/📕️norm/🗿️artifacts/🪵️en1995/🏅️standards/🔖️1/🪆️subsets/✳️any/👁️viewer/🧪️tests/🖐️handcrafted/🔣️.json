@@ -1,0 +1,103 @@
+{
+  "norm": "en1995",
+  "defaultMode": "members",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "modes": [
+    {
+      "id": "members",
+      "windows": [
+        "viewport",
+        "notch",
+        "kmod",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "notch",
+        "kmod"
+      ]
+    },
+    {
+      "id": "connections",
+      "windows": [
+        "fasteners",
+        "viewport",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "fasteners"
+      ]
+    },
+    {
+      "id": "fire",
+      "windows": [
+        "charring",
+        "diagrams",
+        "viewport",
+        "checks"
+      ],
+      "signature": [
+        "charring"
+      ]
+    }
+  ],
+  "signatureWindows": [
+    {
+      "role": "notch",
+      "vocabulary": {
+        "en": [
+          "Member with end notch — EN 1995-1-1, 6.5.2",
+          "Member and end notch (6.5.2)"
+        ],
+        "de": [
+          "Bauteil mit Endausklinkung — EN 1995-1-1, 6.5.2",
+          "Bauteil und Endausklinkung (6.5.2)"
+        ]
+      }
+    },
+    {
+      "role": "kmod",
+      "vocabulary": {
+        "en": [
+          "k_mod matrix — service class × load duration",
+          "Service class of the member (3.1.3)"
+        ],
+        "de": [
+          "k_mod-Matrix — Nutzungsklasse × Lasteinwirkungsdauer",
+          "Nutzungsklasse des Bauteils (3.1.3)"
+        ]
+      }
+    },
+    {
+      "role": "fasteners",
+      "vocabulary": {
+        "en": [
+          "Dowel and nail connection layout — EN 1995-1-1, Section 8",
+          "Fasteners and distances (8.1, 8.3)"
+        ],
+        "de": [
+          "Anordnung der Stabdübel und Nägel — EN 1995-1-1, Abschnitt 8",
+          "Verbindungsmittel und Abstände (8.1, 8.3)"
+        ]
+      }
+    },
+    {
+      "role": "charring",
+      "vocabulary": {
+        "en": [
+          "Charring depth — EN 1995-1-2",
+          "Fire design (EN 1995-1-2, 4.2)"
+        ],
+        "de": [
+          "Abbrandtiefe — EN 1995-1-2",
+          "Brandbemessung (EN 1995-1-2, 4.2)"
+        ]
+      }
+    }
+  ]
+}

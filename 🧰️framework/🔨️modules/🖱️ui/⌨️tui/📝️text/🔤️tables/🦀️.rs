@@ -1,7 +1,7 @@
 //! 🔤️ Unicode 17.0 data behind the terminal text model: grapheme cluster break classes (UAX #29),
 //! `InCB` conjunct data, scalar cell widths (UAX #11 plus emoji presentation) and emoji presentation bases.
 //! Extracted once from unicode-segmentation 1.13.2 and unicode-width 0.2.2; the oracle tests in
-//! `🧪️tests/📏️text-width` re-derive every entry from those crates, so a Unicode upgrade fails loudly.
+//! `🧪️tests/📏️text-width` judge every scalar against the Python `wcwidth` library, so a Unicode upgrade fails loudly.
 
 /// 🏷️ Grapheme_Cluster_Break class of a scalar (`InCBConsonant` and `ExtendedPictographic` join the UAX #29 classes).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -17,6 +17,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework-filesystem-workspace = { path = "../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+semio-framework-filesystem-folder-watch = { path = "../../../../../../🔨️modules/📁️filesystem/👀️folder-watch/📦️packages/🦀️rust" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 semio-framework-repo-workspace = { path = "../../../🏠️workspace/📦️packages/🦀️rust" }

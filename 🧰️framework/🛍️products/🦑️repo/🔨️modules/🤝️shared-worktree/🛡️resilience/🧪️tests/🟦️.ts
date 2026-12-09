@@ -11,10 +11,10 @@ import attestSchema from "../../🩺️attest/🧬️schema/🔣️.json" with {
 import replicaSchema from "../../🔁️replica/🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {codeDigestV1} from "../../🩺️attest/🟦️.ts";
-import {codeDirectoryV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
+import {codeDirectoryV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 
-import {activityNamesV1,activityV1,blockedFailuresV1,installBootStageV1,listStoreCodeV1,publishCodeSnapshotV1,pruneStoreCodeV1,readBeatV1,readFallbackV1,storeCodeDirectoryV1,yieldingV1} from "../🟦️.ts";
+import { activityNamesV1, activityV1, installBootStageV1, listStoreCodeV1, publishCodeSnapshotV1, pruneStoreCodeV1, readBeatV1, readFallbackV1, storeCodeDirectoryV1, yieldingV1 } from "../🟦️.ts";
 import {createHash} from "node:crypto";
 import {utimesSync} from "node:fs";
 import {ownProcessIdentityV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -499,4 +499,14 @@ test("the refused-path record keeps the 200 newest distinct paths exactly like a
  expect(()=>requireResilienceShapeV1("RefusedPaths",{version:1,total:0,recent:Array.from({length:201},(_,index)=>({path:`p${index}`,reason:"too-long",wallMs:1}))},"x")).toThrow();
  expect(()=>requireResilienceShapeV1("RefusedPaths",{version:1,total:0,recent:[{path:"",reason:"too-long",wallMs:1}]},"x")).toThrow();
  expect(noteRefusedPathV1(NO_REFUSED_PATHS_V1,"p".repeat(5000),"r".repeat(500),1).recent[0]).toEqual({path:"p".repeat(4096),reason:"r".repeat(200),wallMs:1});
+});
+
+test("the end of a stalled daemon is reported as stalled-restart and stalled-restart-in-<activity>, and a beat with turns is a closed beat",()=>{
+ const key=Symbol.for("semio.fleet.blockedRestart"),holder=globalThis as unknown as Record<symbol,unknown>,before=holder[key];
+ holder[key]={count:2,lastMs:42,activity:"file",stalled:true};
+ try{expect(blockedFailuresV1()).toEqual([{kind:"stalled-restart",count:2,lastMs:42},{kind:"stalled-restart-in-file",count:2,lastMs:42}]);}finally{holder[key]=before;}
+ const beat={version:1,pid:1,startMs:1,parent:1,startedMs:1,wallMs:1,phase:"run",base:"/x",source:"worktree",lagMs:0,turns:7};
+ expect(()=>requireResilienceShapeV1("Beat",beat,"closed")).not.toThrow();
+ expect(()=>requireResilienceShapeV1("Beat",{...beat,turns:-1},"closed")).toThrow();
+ expect(()=>progressV1(3)).not.toThrow();
 });

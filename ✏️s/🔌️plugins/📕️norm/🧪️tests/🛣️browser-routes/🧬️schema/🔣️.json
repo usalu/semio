@@ -9,7 +9,7 @@
         "idsVariable": "NORM_ROUTE_IDS",
         "browsersPath": ".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright",
         "shellWaitMs": 240000,
-        "pickerWaitMs": 30000,
+        "pickerWaitMs": 75000,
         "settleMs": 3000,
         "actionWaitMs": 20000,
         "faultPattern": "semantic failure|cleanup job body unreachable|authority failure|boot failed|input #\\d+ .*refused|load-failed|plugin\\.internal\\.zero-progress",
@@ -330,6 +330,7 @@
         "shared"
       ],
       "properties": {
+        "viewportMode": {"type": "string", "minLength": 1},
         "id": {
           "enum": [
             "din4108",
@@ -403,6 +404,7 @@
       "additionalProperties": false,
       "required": [
         "id",
+        "viewportMode",
         "fixtureOption",
         "checkId",
         "anchorPattern",
@@ -413,6 +415,7 @@
         "actions"
       ],
       "properties": {
+        "viewportMode": {"type": "string", "minLength": 1},
         "id": {
           "const": "en1992"
         },

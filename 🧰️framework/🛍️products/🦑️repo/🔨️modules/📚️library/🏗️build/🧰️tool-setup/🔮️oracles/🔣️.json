@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "oracles": [
+    {
+      "id": "tools-dispatch-tree-sitter",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "web-tree-sitter",
+      "version": "0.20.8",
+      "packages": [
+        { "package": "tree-sitter-wasms", "version": "0.1.13", "license": "Unlicense", "homepage": "https://github.com/Gregoor/tree-sitter-wasms", "role": "The prebuilt tree-sitter-typescript grammar the parser loads." }
+      ],
+      "source": { "repository": "https://github.com/tree-sitter/tree-sitter", "license": "MIT" },
+      "engine": { "family": "web-tree-sitter", "implementation": "web-tree-sitter Parser with the tree-sitter-typescript grammar", "version": "0.20.8" },
+      "capabilities": ["tools-dispatch"],
+      "comparisonProfiles": ["ordered-json-v1"],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://github.com/tree-sitter/tree-sitter/tree/master/lib/binding_web",
+      "rationale": "Whether a subcommand of repo tools reaches its implementation is decided by the build sources. The subject reads their text; the reference parses the same sources into a tree-sitter syntax tree and finds the dispatch site as an if condition whose string literals name the subcommand and the implementation as an identifier of the tree, so a name that only appears in a comment or a string outside a condition cannot count as a dispatch site."
+    }
+  ],
+  "probes": [],
+  "noOracleDecisions": []
+}

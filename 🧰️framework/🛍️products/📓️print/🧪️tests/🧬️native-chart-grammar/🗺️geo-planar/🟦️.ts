@@ -17,7 +17,7 @@ import { sum } from "d3-array";
 import { hexbin } from "d3-hexbin";
 import { contours } from "d3-contour";
 import { parseProbeJsonLines, compileVizProbeDocument, inspectVizProbeDocumentRefusalV1, withCompiledVizProbeDocumentV1 } from "../../../🔨️modules/🧪️viz-probe/🟦️.ts";
-import fixture from "../🔣️.json";
+import fixture from "../🧫️fixtures/🔣️.json";
 import chartSchema from "../../../🧬️schema/🔣️.json";
 import Ajv2020 from "ajv";
 import { equal } from "../🧰️grammar-kit/🟦️.ts";

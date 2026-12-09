@@ -1,12 +1,14 @@
 //! 📔️ Projects measured native compiler history under existing machine image custody.
 
-use crate::{GraphReservationError,GraphStoreBackend};
+use crate::GraphStoreBackend;
+use semio_framework_repo_cache_store::GraphReservationError;
 use semio_framework_capacity_run_request::unit_ceiling;
 use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_schema_validator::{JsonBufferBounds,JsonValue,parse_bounded_buffer};
 use std::{ffi::OsString,path::Path,sync::LazyLock,time::Instant};
 
-const AUTHORITY:&str="🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json";
+const CEILING:&str="🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🧬️schema/🔣️.json";
+const LEARNED_PEAKS:&str="🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json";
 const SOURCE:&str="🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json";
 const STORAGE:&str=include_str!("../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json");
 static BACKENDS:LazyLock<JsonValue>=LazyLock::new(||parse_bounded_buffer(STORAGE,JsonBufferBounds::for_bytes(STORAGE.len()),&||false).expect("native storage backend contract"));
@@ -52,9 +54,9 @@ pub fn observe_repository_compiler_peak(root:&Path,budget:&Path,env:&dyn Fn(&str
 
 /// 🧮️ Requires the checked-out unit registry to match the compiled compiler admission contract.
 pub fn compiler_registry_holds(root:&Path)->bool{
-    Workspace::new(root).ok().and_then(|workspace|{
-        workspace.read_opened_record(AUTHORITY,semio_framework_filesystem_workspace::MAXIMUM_FILE_BYTES,&||false).ok()?
-    }).as_deref().is_some_and(unit_ceiling::registry_matches)
+    let Ok(workspace)=Workspace::new(root) else {return false;};
+    let read=|path:&str|workspace.read_opened_record(path,semio_framework_filesystem_workspace::MAXIMUM_FILE_BYTES,&||false).ok().flatten();
+    matches!((read(CEILING),read(LEARNED_PEAKS)),(Some(ceiling),Some(learned_peaks)) if unit_ceiling::registry_matches(&ceiling,&learned_peaks))
 }
 
 /// 🚪️ Serves the finite unit observation wire on the explicitly selected installed tool.

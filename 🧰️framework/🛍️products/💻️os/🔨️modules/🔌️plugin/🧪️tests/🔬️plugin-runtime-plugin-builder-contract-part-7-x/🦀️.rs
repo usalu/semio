@@ -7,6 +7,52 @@
 /// constructs, and why it needs its own mode rather than the full one.
 const TEST_APP_TOOLS_FACTORIES: u8 = 1;
 const TEST_APP_COMMAND_WORK_ITEMS: usize = 1;
+const COMPOSITION_MAINTENANCE_GRANT:store::RetainedCloneGrant=store::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:262144,maximum_release_bytes:262144,maximum_depth:656};
+
+/// 🏦️ Seats one finite fixture bank whose stock covers every turn grant these laws issue.
+fn funded_bank() -> semio_framework_value_testing_admission::EffectBank {
+    semio_framework_value_testing_admission::EffectBank::new(semio_framework_value_testing_admission::BankWallet::new(semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 1 << 16 }, 1 << 30))
+}
+
+/// 🧵️ Runs one Result-shaped effect closer under the bank as one funded original turn.
+fn closed_with<T, E>(bank: &mut semio_framework_value_testing_admission::EffectBank, grant: semio_framework_value::retained_clone::RetainedCloneGrant, close: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<T, E>) -> Result<T, E> {
+    bank.run_outcome(grant, 1 << 20, |effect| { let result = close(effect); semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() } }).result
+}
+
+/// 🎟️ Admits one job return origin until its body is ready, as the host does at job birth.
+fn prepare_job_origin(origin: &mut semio_framework_job::OriginalJobReturnOrigin, cx: &mut semio_framework_job::StepContext<'_>) {
+    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
+        if origin.body_ready() { return }
+        let grant = cx.retained_grant();
+        cx.with_retained_loan(grant, |same| origin.admit(same).map(|_| ())).expect("original job return origin admission");
+    }
+    assert!(origin.body_ready(), "the job return origin admits within its turn bound");
+}
+
+/// ▶️ One fixture job step whose outcome travels the job's own paid return origin.
+fn job_origin_step<J: semio_framework_job::InteractiveJob + ?Sized>(job: &mut J, origin: &mut semio_framework_job::OriginalJobReturnOrigin, cx: &mut semio_framework_job::StepContext<'_>) -> artifact_app_laws::FixtureStepOutcome {
+    prepare_job_origin(origin, cx);
+    let grant = cx.retained_grant();
+    let mut outcome = None;
+    cx.with_retained_loan(grant, |same| { outcome = Some(artifact_app_laws::fixture_step(job, same, origin.receiver()?)); Ok(()) }).expect("original job step");
+    if !cx.is_cancelled() { prepare_job_origin(origin, cx) }
+    outcome.expect("original job step returned")
+}
+
+/// 🧹️ Closes one job return origin within its turn bound.
+fn close_job_origin(origin: &mut semio_framework_job::OriginalJobReturnOrigin, cx: &mut semio_framework_job::StepContext<'_>) {
+    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
+        if origin.terminal_is_empty() { break }
+        let grant = cx.retained_grant();
+        cx.with_retained_loan(grant, |same| origin.close_step(same).map(|_| ())).expect("original job return origin close");
+    }
+    assert!(origin.terminal_is_empty(), "the job return origin closes within its turn bound");
+}
+
+/// 🧵️ [`closed_with`] under one fresh funded bank.
+fn closed<T, E>(grant: semio_framework_value::retained_clone::RetainedCloneGrant, close: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<T, E>) -> Result<T, E> {
+    closed_with(&mut funded_bank(), grant, close)
+}
 
 #[test]
 fn checkpoint_restart_transient_close_retains_the_exact_store_until_granted() {
@@ -24,6 +70,7 @@ fn checkpoint_restart_transient_close_retains_the_exact_store_until_granted() {
     assert_eq!(serde_json::to_value(source.as_ref()).unwrap(), json!({ "revision": law["sourceRevision"] }));
     drop(source);
     assert_eq!(close.terminal_is_empty(&owner), law["initiallyTerminal"].as_bool().unwrap());
+    let mut bank = funded_bank();
     let mut births = 0usize;
     let mut releases = 0usize;
     let mut complete = false;
@@ -41,7 +88,7 @@ fn checkpoint_restart_transient_close_retains_the_exact_store_until_granted() {
                 _ => panic!("declared independent grant axis"),
             };
             if !positive { continue; }
-            let (step, heap) = observe_heap_allocations_on_this_thread(|| close.close_step(&mut owner, denied));
+            let (step, heap) = observe_heap_allocations_on_this_thread(|| closed_with(&mut bank, denied, |effect| close.close_step(&mut owner, effect)));
             assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
             if let Ok(step) = step { assert_eq!(step.progress().unwrap_or_default(), Default::default()); }
             if !owner.detached_terminal_is_empty() {
@@ -49,7 +96,7 @@ fn checkpoint_restart_transient_close_retains_the_exact_store_until_granted() {
                 assert_eq!(std::sync::Arc::as_ptr(&source), pointer);
             }
         }
-        let (step, heap) = observe_heap_allocations_on_this_thread(|| close.close_step(&mut owner, grant).unwrap());
+        let (step, heap) = observe_heap_allocations_on_this_thread(|| closed_with(&mut bank, grant, |effect| close.close_step(&mut owner, effect)).unwrap());
         let progress = step.progress().expect("physical transient lifecycle receipt");
         assert!(progress.fits(grant));
         assert_eq!((heap.requested_bytes, heap.released_bytes), (progress.retained_capacity_bytes, progress.released_bytes));
@@ -88,7 +135,8 @@ fn reactor_turn_future_bytes() -> usize {
     let budget = Budget::from_retained(semio_plugin_testing_laws::artifact_app_laws::fixture_retained_turn(), 64, 16, 65536, 16);
     let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
     let mut context = semio_plugin_testing_laws::artifact_app_laws::fixture_step_context();
-    let future = semio_plugin_reactor_turn::poll_kernel(&runtime, turn_state.as_ref(), &mut None, &mut None, None, budget, &mut identity, &mut context);
+    let (mut first, mut second) = (None, None);
+    let future = semio_plugin_reactor_turn::poll_kernel(&runtime, turn_state.as_ref(), &mut first, &mut second, None, budget, &mut identity, &mut context);
     let bytes = size_of_val(&future);
     drop(future);
     bytes

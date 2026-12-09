@@ -1,24 +1,52 @@
 import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import {snapshotFillHashesV1} from "../🧮️digest/📁️files/🟦️.ts";
-import {createHash} from "node:crypto";
-import {appendFileSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {createHash,randomBytes} from "node:crypto";
+import {appendFileSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
 import digestSchema from "../🧮️digest/🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import {journalReadV1,type JournalCursorV1} from "../../📜️change-journal/🟦️.ts";
-import {snapshotCaptureV1,snapshotEffectiveLimitsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotExcludedV1,snapshotLaneNameV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPolicyV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
+import {snapshotCaptureV1,snapshotRemoveFileV1,snapshotEffectiveLimitsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotExcludedV1,snapshotLaneNameV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPolicyV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
 import {snapshotLeaseGuardV1,snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
 import {snapshotEntryMaterializedV1,snapshotUnmaterializedEntriesV1} from "../📋️inventory/🟦️.ts";
 import {NEVER_INPUT_V1} from "../../🕸️graph/🧭️roster/🟨️.mjs";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const rules=policy as SnapshotPolicyV1;
 
 /** 🧱️ The persistent snapshot of a machine: one tree advanced from the replica journal, its state (generation, digest, journal cursor, moment of the last full verification) and the generation log the lane roots refresh from. */
-export type SnapshotBaseStateV1=Readonly<{version:1;generation:number;digest:string;files:number;cursor:JournalCursorV1;verifiedAtMs:number;changelogFrom:number;updating?:true;closure?:string;workspaceRoots?:readonly string[];pending?:Readonly<Record<string,Readonly<{deadlineMs:number;operation:string;sha256?:string}>>>}>;
+export type SnapshotBaseStateV1=Readonly<{version:1;generation:number;digest:string;files:number;cursor:JournalCursorV1;verifiedAtMs:number;advancedAtMs?:number;changelogFrom:number;updating?:true;closure?:string;workspaceRoots?:readonly string[];pending?:Readonly<Record<string,Readonly<{operation:string;sha256?:string}>>>}>;
 /** 📸️ What advancing the persistent snapshot did. */
 export type SnapshotAdvanceV1=Readonly<{generation:number;digest:string;files:number;via:"journal"|"listing";changed:number;rounds:number;consistent:boolean;moved?:readonly string[];seconds:number;lagSeconds:number;pending:number}>;
+/** 🤝️ The shared generation: the generation a peer advanced while the caller waited for the lease is the caller's own advance when that advance began reading the journal after the caller arrived (strictly: within one millisecond the order is unknown) (every change made before the arrival was in the journal before the peer's first read, so the generation holds it, with exactly the lag of a solo advance), ended consistent (`advancedAtMs` is written only then), is not mid-update, belongs to the same closure rule and the caller names no paths of its own and did not ask for a fresh verification. Anything else returns undefined and the caller advances itself (the full walk when the journal cannot prove the cut).
+ * @see ../🧪️tests/🤝️shared-generation/🟦️.ts */
+export function snapshotSharedAdvanceV1(state:SnapshotBaseStateV1|undefined,arrivedMs:number,request:Readonly<{heavy:readonly string[];fresh?:boolean;named?:boolean}>,limits:SnapshotPolicyV1=rules,now:()=>number=Date.now):SnapshotAdvanceV1|undefined{
+ if(state===undefined||state.updating===true||request.fresh===true||request.named===true||state.advancedAtMs===undefined||state.advancedAtMs<=arrivedMs||state.workspaceRoots===undefined||state.closure===undefined)return undefined;
+ const effective={...limits,roots:[...new Set([...limits.roots,...state.workspaceRoots])]} as SnapshotPolicyV1;
+ if(closureKey(effective,request.heavy)!==state.closure||now()-state.verifiedAtMs>limits.incremental.fullVerifySeconds*1000)return undefined;
+ return {generation:state.generation,digest:state.digest,files:state.files,via:"journal",changed:0,rounds:0,consistent:true,seconds:0,lagSeconds:0,pending:Object.keys(state.pending??{}).length};
+}
+/** 🎯️ Whether every path the caller names that belongs to the closure is exactly what the persistent snapshot holds (same identity as the manifest row, or absent on both sides): the files the caller just edited are then verified against the live tree, so a peer's generation that began after the caller arrived stays the caller's own and the caller does not advance the snapshot again behind the queue of the base lease.
+ * @see ../🧪️tests/🤝️shared-generation/🟦️.ts */
+export function snapshotNamedInSyncV1(root:string,manifest:string,named:readonly string[],heavy:readonly string[],limits:SnapshotPolicyV1=rules):boolean{
+ const wanted=named.filter(path=>snapshotInClosureV1(path,heavy,limits));
+ if(wanted.length===0)return true;
+ let entries:ManifestV1["entries"];
+ try{entries=snapshotRequireManifestV1(manifest).entries;}catch{return false;}
+ return wanted.every(path=>{
+  const live=snapshotStatV1(join(root,path)),known=entries[path];
+  return live===undefined?known===undefined:known!==undefined&&known[0]===snapshotFingerprintV1(live);
+ });
+}
+/** ⏳️ Whether a journal event of a peer has reached this checkout: a delete when the path is gone, a put when the live file has the event's content (an event without content is settled). A pending row lives until this holds or a newer event for the path replaces it; it never expires, because the replica delivers content arbitrarily long after the event. */
+export function pendingSettledV1(root:string,path:string,row:Readonly<{operation:string;sha256?:string}>):boolean{
+ if(row.operation==="delete")return snapshotStatV1(join(root,path))===undefined;
+ if(row.sha256===undefined)return true;
+ try{return createHash("sha256").update(readFileSync(join(root,path))).digest("hex")===row.sha256;}catch{return false;}
+}
+
 /** 🔌️ The seams of advance and refresh. */
 export type SnapshotAdvancePortsV1=SnapshotPortsV1&Readonly<{nativeSourceMeasure?:(input:Readonly<{root:string;cwd:string;file:string;receipt:SnapshotReceiptV1;manifest:number}>)=>Promise<import("../../🧭️invocation/🗓️schedule/🦀️source/🟦️.ts").CargoSourceIdentityV1>;store?:string;extraPaths?:readonly string[];extraDirectories?:readonly string[];fresh?:boolean;journal?:typeof journalReadV1;liveRoot?:string;phase?:(name:SnapshotAdvancePhaseV1)=>void}>;
 /** 🪤️ The places of an advance where a crash is simulated in tests and where the next run must recover. */
@@ -29,21 +57,48 @@ export const snapshotBasePathsV1=(base:string,limits:SnapshotPolicyV1=rules)=>{c
 
 /** 🧬️ The identity of the closure rule (roots, Rust roots, excluded segments and the never-input roster): a base saved under another rule is verified whole, so a root added to the policy reaches the lanes at the next command. */
 const closureKey=(limits:SnapshotPolicyV1,heavy:readonly string[]):string=>createHash("sha256").update(JSON.stringify([digestSchema.definitions.Protocol.const.order,heavy,limits.roots,limits.rustRoots,limits.rootInputs,limits.excludedSegments,NEVER_INPUT_V1.directoryNames,NEVER_INPUT_V1.directoryPrefixes,NEVER_INPUT_V1.fileInfixes])).digest("hex").slice(0,16);
+export const snapshotClosureKeyV1=closureKey;
 const readState=(path:string):SnapshotBaseStateV1|undefined=>{try{const value=JSON.parse(readFileSync(path,"utf8")) as SnapshotBaseStateV1;return value.version===1&&typeof value.generation==="number"?value:undefined;}catch{return undefined;}};
 
 /** 🔒️ Holds the lease of the persistent snapshot for one piece of work (the lease of a dead owner is reclaimed, a live one is waited for).
  * @see ../🔒️lease/🟦️.ts */
-export async function snapshotWithBaseLockV1<T>(base:string,work:()=>Promise<T>,ports:Pick<SnapshotPortsV1,"sleep"|"now"|"signal">={},limits:SnapshotPolicyV1=rules):Promise<T>{
- const sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))),now=ports.now??Date.now,limit=now()+limits.incremental.lockWaitSeconds*1000;
+export async function snapshotWithBaseLockV1<T>(base:string,work:()=>Promise<T>,ports:Pick<SnapshotPortsV1,"sleep"|"now"|"signal">&Readonly<{alive?:(pid:number)=>boolean}>={},limits:SnapshotPolicyV1=rules):Promise<T>{
+ const sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))),now=ports.now??Date.now,limit=now()+limits.incremental.lockWaitSeconds*1000,poll=limits.incremental.queuePollMilliseconds;
  ports.signal?.throwIfAborted();
- let release=await snapshotLeaseTakeV1(base,limits.incremental.lane,limits.storage.lockSuffix,process.pid,false);
- while(release===undefined){
-  if(now()>limit)throw Error("snapshot-base-lock-busy");
-  await sleep(100);
-  ports.signal?.throwIfAborted();
-  release=await snapshotLeaseTakeV1(base,limits.incremental.lane,limits.storage.lockSuffix,process.pid,false);
+ const queue=join(base,limits.incremental.lane+limits.incremental.queueSuffix),ticket=join(queue,String(now()).padStart(16,"0")+"-"+process.pid+"-"+randomBytes(3).toString("hex"));
+ mkdirSync(queue,{recursive:true});writeFileSync(ticket,"");
+ try{
+  for(;;){
+   ports.signal?.throwIfAborted();
+   if(snapshotQueueHeadV1(queue,ticket,now(),limits,ports.alive)){
+    const release=await snapshotLeaseTakeV1(base,limits.incremental.lane,limits.storage.lockSuffix,process.pid,false);
+    if(release!==undefined){
+     rmSync(ticket,{force:true});
+     try{return await work();}finally{release();}
+    }
+   }
+   if(now()>limit)throw Error("snapshot-base-lock-busy");
+   try{const at=new Date(now());utimesSync(ticket,at,at);}catch{}
+   await sleep(poll);
+  }
+ }finally{rmSync(ticket,{force:true});}
+}
+
+/** 🎟️ Whether `ticket` is the oldest live ticket of the waiting queue of the persistent snapshot: tickets are named by arrival time, then pid; a ticket is live while its owner process exists and it was touched within `queueStaleSeconds` (a waiter touches it on every poll), so a crashed waiter never blocks the ones behind it and a waiter that arrived first is served first, whoever polls next. A queue that cannot be read admits the caller, since the lease alone is still correct.
+ * @see ../🧪️tests/🎟️queue/🟦️.ts */
+export function snapshotQueueHeadV1(queue:string,ticket:string,nowMs:number,limits:SnapshotPolicyV1=rules,alive:(pid:number)=>boolean=pid=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}}):boolean{
+ let names:string[];
+ try{names=readdirSync(queue).sort();}catch{return true;}
+ for(const name of names){
+  const path=join(queue,name);
+  if(path===ticket)return true;
+  const pid=Number(name.split("-")[1]);
+  let touched:number;
+  try{touched=statSync(path).mtimeMs;}catch{continue;}
+  if(Number.isInteger(pid)&&alive(pid)&&nowMs-touched<limits.incremental.queueStaleSeconds*1000)return false;
+  rmSync(path,{force:true});
  }
- try{return await work();}finally{release();}
+ return true;
 }
 
 /** 🎯️ Whether a journal path belongs to the closure the snapshot copies (the same rule as the listing). */
@@ -143,7 +198,7 @@ async function recoverBaseV1(paths:ReturnType<typeof snapshotBasePathsV1>,state:
  try{
   const previous=snapshotRequireManifestV1(paths.backup);
   if((await snapshotSealedDigestV1(paths.backup,previous.entries,signal)).digest!==state.digest)return undefined;
-  for(const path of touched){delete previous.entries[path];rmSync(join(paths.directory,path),{force:true});}
+  for(const path of touched){delete previous.entries[path];snapshotRemoveFileV1(paths.directory,path);}
   const rows=existsSync(paths.changelog)?readFileSync(paths.changelog,"utf8").split("\n").filter(line=>{if(line==="")return false;try{return (JSON.parse(line) as {g:number}).g<=state.generation;}catch{return false;}}):[];
   snapshotWriteAtomicV1(paths.changelog,rows.length?rows.join("\n")+"\n":"");
   snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:false,entries:previous.entries}));
@@ -192,10 +247,10 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
   beginUpdate();
   if(state?.updating)snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:true,entries:{}}));
   const receipt=await snapshotCaptureV1({root,lane:limits.incremental.lane},{...ports,base:request.base,heavyMembers:heavy,link:async()=>{},changed:(copied,removed)=>{changedPaths.push(...copied,...removed);}},limits);
-  const generation=(state?.generation??0)+1,from=appendChangelog(paths,generation,changedPaths,state===undefined||state.updating===true,state,limits);
-  snapshotWriteAtomicV1(paths.state,JSON.stringify({version:1,generation,digest:receipt.digest,files:receipt.files,cursor:state?.cursor??start?.cursor??{},verifiedAtMs:now(),changelogFrom:from,closure:closureKey(limits,heavy),workspaceRoots,...state?.pending?{pending:state.pending}:{}} satisfies SnapshotBaseStateV1));
+  const unresolved=Object.entries(state?.pending??{}).filter(([path,row])=>!pendingSettledV1(root,path,row)),generation=(state?.generation??0)+1,from=appendChangelog(paths,generation,changedPaths,state===undefined||state.updating===true,state,limits);
+  snapshotWriteAtomicV1(paths.state,JSON.stringify({version:1,generation,digest:receipt.digest,files:receipt.files,cursor:state?.cursor??start?.cursor??{},verifiedAtMs:now(),...receipt.consistent?{advancedAtMs:began}:{},changelogFrom:from,closure:closureKey(limits,heavy),workspaceRoots,...unresolved.length?{pending:Object.fromEntries(unresolved)}:{}} satisfies SnapshotBaseStateV1));
   settle();
-  return {generation,digest:receipt.digest,files:receipt.files,via:"listing",changed:receipt.copied+receipt.removed,rounds:receipt.rounds,consistent:receipt.consistent,...receipt.moved===undefined?{}:{moved:receipt.moved},seconds:Math.round((now()-began)/10)/100,lagSeconds:0,pending:0};
+  return {generation,digest:receipt.digest,files:receipt.files,via:"listing",changed:receipt.copied+receipt.removed,rounds:receipt.rounds,consistent:receipt.consistent,...receipt.moved===undefined?{}:{moved:receipt.moved},seconds:Math.round((now()-began)/10)/100,lagSeconds:0,pending:unresolved.length};
  }
  let intentStarted=false,cursor=state.cursor,rounds=0,consistent=false,newest=0,relist=false,loaded:ManifestV1|undefined;
  const changed=new Set<string>(),removed=new Set<string>(),extra=new Set((ports.extraPaths??[]).filter(path=>snapshotInClosureV1(path,heavy,limits))),unstable=new Set<string>();
@@ -209,11 +264,10 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
    if(snapshotPhysicalPathV1(selected)===selected)snapshotWalkDirectoryV1(physical,explicit,limits,path=>{if(belongs(path))extra.add(path);},path=>belongs(path+"/Cargo.toml"));
   }
  }
- const pending=new Map<string,{deadlineMs:number;operation:string;sha256?:string}>(Object.entries(state.pending??{}));
- const manifest=():ManifestV1=>loaded??=snapshotRequireManifestV1(paths.manifest);
+ const pending=new Map<string,{operation:string;sha256?:string}>(Object.entries(state.pending??{}));
+ const manifest=():ManifestV1=>loaded??=profilePhaseV1("snapshot.base.manifest.load",()=>snapshotRequireManifestV1(paths.manifest));
  snapshotThawLinksV1(paths.directory,heavy,limits,path=>Object.hasOwn(manifest().entries,path));
- const contentSha=(path:string):string|undefined=>{try{return createHash("sha256").update(readFileSync(join(root,path))).digest("hex");}catch{return undefined;}};
- const settled=(path:string,row:{operation:string;sha256?:string}):boolean=>row.operation==="delete"?snapshotStatV1(join(root,path))===undefined:row.sha256===undefined||contentSha(path)===row.sha256;
+ const settled=(path:string,row:{operation:string;sha256?:string}):boolean=>pendingSettledV1(root,path,row);
  const cargoRoster=(path:string):boolean=>{
   const parts=path.split("/");
   return parts.at(-1)==="Cargo.toml"&&parts.every(part=>part!==""&&part!=="."&&part!==".."&&!/[\\:\0]/u.test(part))
@@ -224,7 +278,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
   ports.beforeRound?.(round);
   const journal=read(ports.store!,cursor);cursor=journal.cursor;
   const batch=new Set<string>(round===1?[...extra,...pending.keys(),...redo]:unstable);
-  for(const event of journal.events)if(snapshotInClosureV1(event.path,heavy,limits)||cargoRoster(event.path)){batch.add(event.path);newest=Math.max(newest,event.atMs);pending.set(event.path,{deadlineMs:now()+limits.incremental.pendingSeconds*1000,operation:event.operation,...event.sha256===undefined?{}:{sha256:event.sha256}});}
+  for(const event of journal.events)if(snapshotInClosureV1(event.path,heavy,limits)||cargoRoster(event.path)){batch.add(event.path);newest=Math.max(newest,event.atMs);pending.set(event.path,{operation:event.operation,...event.sha256===undefined?{}:{sha256:event.sha256}});}
   if(!batch.size){consistent=unstable.size===0;break;}
   (intentStarted?appendFileSync:writeFileSync)(paths.intent,JSON.stringify({g:state.generation,paths:[...batch]})+"\n");
   intentStarted=true;
@@ -239,19 +293,22 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
    }
    if(physicalDirectoryV1(join(root,path))){
     if(known!==undefined)return snapshotAdvanceV1(request,{...ports,fresh:true},declared);
+    const inside:string[]=[];
+    snapshotWalkDirectoryV1(root,path,limits,child=>{if(belongs(child)&&!batch.has(child))inside.push(child);},child=>belongs(child+"/Cargo.toml"));
+    if(inside.length){appendFileSync(paths.intent,JSON.stringify({g:state.generation,paths:inside})+"\n");for(const child of inside)batch.add(child);}
     pending.delete(path);continue;
    }
    const row=pending.get(path),materialized=row!==undefined&&settled(path,row);
-   if(row!==undefined&&(materialized||now()>row.deadlineMs))pending.delete(path);
+   if(materialized)pending.delete(path);
    if(materialized&&cargoRoster(path))relist=true;
    if(!snapshotInClosureV1(path,heavy,limits))continue;
    const live=snapshotStatV1(join(root,path));
    if(live&&known===undefined&&physicalDirectoryV1(join(paths.directory,path)))return snapshotAdvanceV1(request,{...ports,fresh:true},declared);
-   if(live===undefined){unstable.delete(path);if(known!==undefined){beginUpdate();rmSync(join(paths.directory,path),{force:true});delete entries[path];removed.add(path);changed.delete(path);}}
+   if(live===undefined){unstable.delete(path);if(known!==undefined){beginUpdate();snapshotRemoveFileV1(paths.directory,path);delete entries[path];removed.add(path);changed.delete(path);}}
     else if(!known||known[0]!==snapshotFingerprintV1(live)||!snapshotEntryMaterializedV1(paths.directory,path,known)){
     beginUpdate();
     const result=snapshotCopyFileV1(root,paths.directory,path,limits.capture.fileRetries,ports.afterCopy);
-    if(result===null){unstable.delete(path);rmSync(join(paths.directory,path),{force:true});delete entries[path];removed.add(path);changed.delete(path);}
+    if(result===null){unstable.delete(path);snapshotRemoveFileV1(paths.directory,path);delete entries[path];removed.add(path);changed.delete(path);}
     else if(result===undefined){unstable.add(path);}
     else{entries[path]=[result,null];changed.add(path);removed.delete(path);unstable.delete(path);}
     phase("mutated");
@@ -260,7 +317,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
   }
   if(round===limits.incremental.maximumRounds)consistent=false;
  }
- if(unstable.size)throw Error("Source changed during snapshot copy / Quelle beim Kopieren geändert");
+ if(unstable.size)throw refuseBuildV1("failed","snapshot.source-changed-during-snapshot-copy");
  const touched=new Set([...changed,...removed,...redo]),total=touched.size;
  let generation=state.generation,digest=state.digest,files=state.files;
  if(total>0){
@@ -268,17 +325,17 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
   await snapshotFillHashesV1(paths.directory,root,entries,changed,ports.signal,ports.progress);
   phase("hashed");
   generation=state.generation+1;
-  snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:false,entries}));
+  profilePhaseV1("snapshot.base.manifest.write",()=>snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:false,entries})));
   phase("manifest");
-  const sealed=await snapshotSealedDigestV1(paths.manifest,entries,ports.signal);
+  const sealed=await profilePhaseV1("snapshot.base.manifest.digest",()=>snapshotSealedDigestV1(paths.manifest,entries,ports.signal));
   digest=sealed.digest;files=sealed.files;
   const from=appendChangelog(paths,generation,[...touched],false,state,limits);
   phase("changelog");
-  snapshotWriteAtomicV1(paths.state,JSON.stringify({version:1,generation,digest,files,cursor,verifiedAtMs:state.verifiedAtMs,changelogFrom:from,closure:closureKey(limits,heavy),workspaceRoots,...pending.size?{pending:Object.fromEntries(pending)}:{}} satisfies SnapshotBaseStateV1));
+  snapshotWriteAtomicV1(paths.state,JSON.stringify({version:1,generation,digest,files,cursor,verifiedAtMs:state.verifiedAtMs,...consistent?{advancedAtMs:began}:{},changelogFrom:from,closure:closureKey(limits,heavy),workspaceRoots,...pending.size?{pending:Object.fromEntries(pending)}:{}} satisfies SnapshotBaseStateV1));
   phase("state");
  }else{
   if(updating)snapshotWriteAtomicV1(paths.manifest,JSON.stringify(manifest()));
-  snapshotWriteAtomicV1(paths.state,JSON.stringify({...state,cursor,pending:pending.size?Object.fromEntries(pending):undefined} satisfies SnapshotBaseStateV1));
+  snapshotWriteAtomicV1(paths.state,JSON.stringify({...state,cursor,...consistent?{advancedAtMs:began}:{},pending:pending.size?Object.fromEntries(pending):undefined} satisfies SnapshotBaseStateV1));
  }
  settle();
  if(relist&&closureKey(snapshotEffectiveLimitsV1(root,declared),heavy)!==state.closure)return snapshotAdvanceV1(request,{...ports,fresh:true},declared);
@@ -321,8 +378,8 @@ function laneDeltaV1(laneManifest:string,base:ManifestV1["entries"]):readonly st
 async function refreshLaneV1(request:Readonly<{base:string;lane:string;generation:number}>,ports:SnapshotAdvancePortsV1,limits:SnapshotPolicyV1):Promise<Readonly<{directory:string;copied:number;removed:number;whole:boolean}>>{
  const paths=snapshotBasePathsV1(request.base,limits),directory=join(request.base,snapshotLaneNameV1(request.lane)),laneFile=join(request.base,snapshotLaneNameV1(request.lane)+".lane.json"),state=readState(paths.state);
  ports.signal?.throwIfAborted();
- if(state?.updating||state?.generation!==request.generation)throw Error("Exact source snapshot generation required");
- let lane:{generation:number;cutGeneration?:number}|undefined;
+ if(state?.updating||state?.generation!==request.generation)throw refuseBuildV1("invalid","snapshot.exact-source-snapshot-generation-required");
+ let lane:{generation:number;cutGeneration?:number;verifiedAtMs?:number;cursor?:number}|undefined;
  try{
   const pin=JSON.parse(readFileSync(laneFile,"utf8"));
   if(Number.isSafeInteger(pin?.generation)&&pin.generation>=1&&pin.generation<=state.generation)lane=pin;
@@ -385,50 +442,59 @@ async function refreshLaneV1(request:Readonly<{base:string;lane:string;generatio
  }else for(const path of todo){
   ports.signal?.throwIfAborted();
   const source=join(paths.directory,path);
-  if(!snapshotStatV1(source)){rmSync(join(directory,path),{force:true});removed++;ports.progress?.(1);continue;}
+  if(!snapshotStatV1(source)){snapshotRemoveFileV1(directory,path);removed++;ports.progress?.(1);continue;}
   const result=snapshotCopyFileV1(paths.directory,directory,path,limits.capture.fileRetries);
-  if(typeof result!=="string")throw Error("Source snapshot copy incomplete / Kopie der Quellmomentaufnahme unvollständig");
+  if(typeof result!=="string")throw refuseBuildV1("failed","snapshot.source-snapshot-copy-incomplete");
   copied++;ports.progress?.(1);
  }
- await (ports.link??defaultLink)(ports.liveRoot??"",directory);
- const incomplete=await profilePhaseV1("snapshot.lane.materialization",()=>snapshotUnmaterializedEntriesV1(directory,entries,ports.signal,ports.progress));
+ await (ports.link??defaultLink)(ports.liveRoot??"",directory,(await import("../../🚉️land/🪟️overlay/🟦️.ts")).landDependencyFoldersV1(Object.keys(entries)));
+ const verifiedNow=(ports.now??Date.now)(),verifiedAt=lane?.verifiedAtMs,trusted=!whole&&lane!==undefined&&lane.cutGeneration===lane.generation&&existsSync(manifest)&&Number.isSafeInteger(verifiedAt)&&verifiedNow>=verifiedAt!&&verifiedNow-verifiedAt!<limits.incremental.fullVerifySeconds*1000;
+ const observed:ManifestV1["entries"]=trusted?Object.create(null):entries;
+ let cursor=0;
+ if(trusted){
+  const keys=Object.keys(entries),count=Math.min(keys.length,limits.incremental.materializationBudget),start=Number.isSafeInteger(lane?.cursor)&&lane!.cursor!>=0&&lane!.cursor!<keys.length?lane!.cursor!:0;
+  for(let offset=0;offset<count;offset++){const path=keys[(start+offset)%keys.length]!;observed[path]=entries[path]!;}
+  cursor=keys.length===0?0:(start+count)%keys.length;
+  for(const path of todo)if(entries[path]!==undefined)observed[path]=entries[path]!;
+ }
+ const incomplete=await profilePhaseV1("snapshot.lane.materialization",()=>snapshotUnmaterializedEntriesV1(directory,observed,ports.signal,ports.progress));
  if(incomplete.length){
   if(!mutating){unseal();snapshotWriteAtomicV1(manifest,JSON.stringify({version:1,open:true,entries:{}}));mutating=true;}
   const unavailable=incomplete.filter(path=>!snapshotEntryMaterializedV1(paths.directory,path,entries[path]!));
   if(unavailable.length)throw new SnapshotBaseCopyIncomplete(unavailable);
   for(const path of incomplete){
    ports.signal?.throwIfAborted();
-   if(typeof snapshotCopyFileV1(paths.directory,directory,path,limits.capture.fileRetries)!=="string")throw Error("Source snapshot copy incomplete / Kopie der Quellmomentaufnahme unvollständig");
+   if(typeof snapshotCopyFileV1(paths.directory,directory,path,limits.capture.fileRetries)!=="string")throw refuseBuildV1("failed","snapshot.source-snapshot-copy-incomplete");
    copied++;ports.progress?.(1);
   }
  }
- if(mutating||lane?.cutGeneration!==request.generation||!existsSync(manifest)){
-  pinLaneManifestV1(paths.manifest,manifest);
-  snapshotWriteAtomicV1(laneFile,JSON.stringify({generation:request.generation,cutGeneration:request.generation}));
- }
+ if(mutating||lane?.cutGeneration!==request.generation||!existsSync(manifest))pinLaneManifestV1(paths.manifest,manifest);
+ snapshotWriteAtomicV1(laneFile,JSON.stringify({generation:request.generation,cutGeneration:request.generation,verifiedAtMs:trusted?verifiedAt:verifiedNow,cursor}));
  return {directory,copied,removed,whole};
 }
 
-const defaultLink=async(liveRoot:string,directory:string):Promise<void>=>{
+const defaultLink=async(liveRoot:string,directory:string,folders?:readonly string[]):Promise<void>=>{
  if(liveRoot==="")return;
  const {landLinkWorkspaceV1}=await import("../../🚉️land/🪟️overlay/🟦️.ts");
- await landLinkWorkspaceV1(liveRoot,directory);
+ await profilePhaseV1("snapshot.lane.link",()=>landLinkWorkspaceV1(liveRoot,directory,undefined,undefined,undefined,undefined,folders));
 };
 
 /** 📌️ Pins the source of one command: advances the persistent snapshot (a fleet store makes that O(changes)), refreshes the lane root to that generation and returns the receipt (digest, generation, how it was verified, the lag of the newest change the journal showed). Without a fleet store the whole closure is captured into the lane as before. `build:false` refuses to build a missing persistent snapshot (nothing is returned), so a command that only reports a digest never pays for the first full capture. */
 export async function snapshotAcquireV1(request:Readonly<{root:string;lane:string;mode:SnapshotModeV1;base:string;build:boolean}>,ports:SnapshotAdvancePortsV1={},limits:SnapshotPolicyV1=rules):Promise<SnapshotReceiptV1|undefined>{
- const now=ports.now??Date.now,began=now(),root=resolve(request.root);
+ const now=ports.now??Date.now,began=now(),arrived=began,root=resolve(request.root);
  if(ports.store===undefined){
   return snapshotCaptureV1({root,lane:request.lane,mode:request.mode},{...ports,base:request.base},limits);
  }
- if(snapshotLaneNameV1(request.lane)===limits.incremental.lane)throw Error("Dedicated source snapshot run lane required");
+ if(snapshotLaneNameV1(request.lane)===limits.incremental.lane)throw refuseBuildV1("invalid","snapshot.dedicated-source-snapshot-run-lane-required");
  const paths=snapshotBasePathsV1(request.base,limits);
  if(!request.build&&readState(paths.state)===undefined)return undefined;
  return snapshotWithBaseLockV1(request.base,async()=>{
   const heavy=ports.heavyMembers??(await import("../../🚉️land/🟦️.ts")).readLandPolicyV1().overlay.heavyMembers;
   const refresh=(generation:number)=>profilePhaseV1("snapshot.lane.refresh",()=>snapshotRefreshLaneV1({base:request.base,lane:request.lane,generation},{...ports,liveRoot:root,heavyMembers:heavy},limits));
   const advanceBase=(options:SnapshotAdvancePortsV1)=>profilePhaseV1("snapshot.base.advance",()=>snapshotAdvanceV1({root,base:request.base},options,limits));
-  let advance=await advanceBase({...ports,heavyMembers:heavy});
+  const shareable=snapshotSharedAdvanceV1(readState(paths.state),arrived,{heavy,...ports.fresh===undefined?{}:{fresh:ports.fresh},named:(ports.extraDirectories?.length??0)>0},limits,now);
+  const shared=shareable!==undefined&&snapshotNamedInSyncV1(root,paths.manifest,ports.extraPaths??[],heavy,limits)?shareable:undefined;
+  let advance=shared??await advanceBase({...ports,heavyMembers:heavy});
   let lane:Awaited<ReturnType<typeof snapshotRefreshLaneV1>>;
   try{lane=await refresh(advance.generation);}
   catch(error){

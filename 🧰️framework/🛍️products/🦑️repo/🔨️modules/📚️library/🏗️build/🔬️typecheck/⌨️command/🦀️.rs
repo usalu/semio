@@ -1,6 +1,6 @@
 //! 🔬️ Runs the public typecheck dry-run on its native source planner.
 
-use crate::repo_cli::{entrypoint, script_runtime, version};
+use semio_framework_repo_cli_launcher_context as version;
 use serde_json::{json, Value};
 use std::cell::Cell;
 use std::io::{self, Write};
@@ -15,6 +15,9 @@ pub mod compiler;
 
 #[path = "../🏃️local/🦀️.rs"]
 pub mod local;
+
+#[path = "../📊️library/🦀️.rs"]
+pub mod library;
 
 #[path = "../🔏️configuration/🦀️.rs"]
 mod configuration;
@@ -41,7 +44,7 @@ fn render(catalogue: &Value, language: &str, key: &str, fields: &Value) -> Strin
 }
 
 fn operation(args: &[String]) -> Option<(&str, &[String])> {
-    let index = entrypoint::build_operation_index(args)?;
+    let index = version::build_operation_index(args)?;
     if args[..index].iter().any(|arg| matches!(arg.split('=').next(), Some("--tool" | "--graph-policy" | "--workers" | "--service"))) {
         return None;
     }
@@ -71,7 +74,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
     let registry = version::registry(&root).ok()?;
     let protocol = version::language_protocol(&root, &registry).ok()?;
     let language = version::language(&protocol, registry["languages"].as_array()?, args, &env, version::system_languages).ok()?;
-    let policy = crate::repo_cli::lease_status::snapshot::document(&root.join(DOMAIN).join("🔣️.json"))?;
+    let policy = semio_framework_process_lease_status::snapshot::document(&root.join(DOMAIN).join("🔣️.json"))?;
     if policy != *POLICY { return None; }
     let options = match planner::options(words, policy["limits"]["maximumFiles"].as_u64()?) {
         Ok(options) => options,
@@ -84,7 +87,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
     let current = std::env::current_dir().ok()?;
     let cache = planner::cache(&root, &current, &policy, &env)?;
     let live = std::env::var_os("SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT");
-    let signal = script_runtime::observe_cancellation()?;
+    let signal = version::observe_cancellation()?;
     let started = Instant::now();
     let deadline = Duration::from_millis(policy["budgetMs"].as_u64()?);
     let next_notice = Cell::new(Duration::from_millis(1500));

@@ -1,4 +1,5 @@
 import {Buffer} from "node:buffer";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🗜️ The shape of a table member: `value` is `"key":"text"|null`, `pair` is `"key":["text","text"|null]`. */
 export type PackedShapeV1="value"|"pair";
@@ -8,7 +9,7 @@ export type PackedDocumentV1<Names extends string>=Readonly<{scalars:ReadonlyMap
 
 const QUOTE=34,BACKSLASH=92,COMMA=44,COLON=58,OPEN_OBJECT=123,CLOSE_OBJECT=125,OPEN_ARRAY=91,CLOSE_ARRAY=93,NONE=0xFFFFFFFF;
 const ESCAPED_KEY=1,ESCAPED_FIRST=2,ESCAPED_SECOND=4,NULL_FIRST=8,NULL_SECOND=16;
-const invalid=():never=>{throw Error("Invalid packed JSON table / Ungültige gepackte JSON-Tabelle");};
+const invalid=():never=>{throw refuseBuildV1("invalid","snapshot.invalid-packed-json-table");};
 const fnv=(bytes:Uint8Array,from:number,to:number):number=>{let hash=0x811C9DC5;for(let at=from;at<to;at++)hash=Math.imul(hash^bytes[at]!,0x01000193);return hash>>>0;};
 
 /** 🗜️ A JSON object of small rows held as offsets into the bytes of its file: sixteen to twenty-four bytes of index and one hash slot per row instead of a string and an array per row; text exists only while a caller reads a row.

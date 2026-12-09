@@ -12,6 +12,7 @@ import {compileIgnoreV1,refusePathV1,sharedV1} from "../../../../🤝️shared-w
 import {decideTrustV1,requireTrustShapeV1,trustPolicyV1,type TrustV1} from "../../../../🤝️shared-worktree/🔏️trust/🟦️.ts";
 import {createVerdictMemoV1,verdictCodeDigestV1,verdictKeyV1} from "./🧠️verdicts/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📍️ The authored limits of the manifest cursor.
  * @see ./🧬️schema/🔣️.json */
@@ -36,7 +37,7 @@ export function snapshotOfFilesV1(files:Iterable<SharedFileV1>):SnapshotV1{
  const rows:[string,string][]=[];
  for(const [path,sha] of files){
   if(classifyGraphInputV1(path)==="ignored")continue;
-  if(path.includes("\t")||path.includes("\n")||path.includes("\r"))throw Error("unsafe path");
+  if(path.includes("\t")||path.includes("\n")||path.includes("\r"))throw refuseBuildV1("failed","graph-state.unsafe-path");
   rows.push([path,sha.slice(0,policy.shaLength)]);
  }
  rows.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
@@ -63,11 +64,11 @@ export function encodeSnapshotV1(snapshot:SnapshotV1):Uint8Array{
 export function decodeSnapshotV1(bytes:Uint8Array,expected?:string):SnapshotV1{
  const text=brotliDecompressSync(bytes,{maxOutputLength:policy.maximumBytes}).toString("utf8"),lines=text.split("\n");
  if(lines.at(-1)==="")lines.pop();
- if(lines[0]!==policy.header||lines.length-1>policy.maximumFiles)throw Error("graph snapshot required");
+ if(lines[0]!==policy.header||lines.length-1>policy.maximumFiles)throw refuseBuildV1("invalid","graph-state.graph-snapshot-required");
  const paths:string[]=[],shas:string[]=[];
- for(let at=1;at<lines.length;at++){const line=lines[at]!,cut=line.lastIndexOf("\t");if(cut<0)throw Error("graph snapshot line required");paths.push(line.slice(0,cut));shas.push(line.slice(cut+1));}
+ for(let at=1;at<lines.length;at++){const line=lines[at]!,cut=line.lastIndexOf("\t");if(cut<0)throw refuseBuildV1("invalid","graph-state.graph-snapshot-line-required");paths.push(line.slice(0,cut));shas.push(line.slice(cut+1));}
  const instance=instanceOfV1(paths,shas);
- if(expected!==undefined&&instance!==expected)throw Error("graph snapshot differs from its name");
+ if(expected!==undefined&&instance!==expected)throw refuseBuildV1("invalid","graph-state.graph-snapshot-differs-from-its-name");
  return Object.freeze({instance,paths,shas});
 }
 

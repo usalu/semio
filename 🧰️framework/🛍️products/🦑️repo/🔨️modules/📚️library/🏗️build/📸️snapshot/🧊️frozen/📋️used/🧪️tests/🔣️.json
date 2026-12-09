@@ -1,0 +1,24 @@
+{
+ "version":1,
+ "files":{
+  "✏️s/Cargo.toml":"[workspace]\nmembers = [\"a\", \"b\", \"c\"]\nresolver = \"2\"\n",
+  "✏️s/Cargo.lock":"# lock\n",
+  "✏️s/a/Cargo.toml":"[package]\nname = \"a\"\nversion = \"0.1.0\"\n\n[dependencies]\nb = { path = \"../b\" }\n",
+  "✏️s/a/src/lib.rs":"pub fn a() {}\n",
+  "✏️s/b/Cargo.toml":"[package]\nname = \"b\"\nversion = \"0.1.0\"\n\n[dev-dependencies]\nd = { path = \"../../ext/d\" }\n",
+  "✏️s/b/src/lib.rs":"pub fn b() {}\n",
+  "✏️s/c/Cargo.toml":"[package]\nname = \"c\"\nversion = \"0.1.0\"\n",
+  "✏️s/c/src/lib.rs":"pub fn c() {}\n",
+  "ext/d/Cargo.toml":"[package]\nname = \"d\"\nversion = \"0.1.0\"\n",
+  "ext/d/src/lib.rs":"pub fn d() {}\n",
+  "other/z.rs":"fn z() {}\n",
+  ".cargo/config.toml":"[build]\n"
+ },
+ "cases":[
+  {"id":"package-with-path-dependency","cwd":"✏️s","operation":["cargo","check","-p","a"],"packages":["a"]},
+  {"id":"dev-dependency-of-the-selected-root","cwd":"✏️s","operation":["cargo","test","-p","b"],"packages":["b"]},
+  {"id":"manifest-path","cwd":".","operation":["cargo","build","--manifest-path","✏️s/c/Cargo.toml"],"packages":["c"]},
+  {"id":"workspace-wide-is-unselected","cwd":"✏️s","operation":["cargo","check"],"packages":null},
+  {"id":"unknown-flag-is-unselected","cwd":"✏️s","operation":["cargo","check","-p","a","--timings"],"packages":null}
+ ]
+}

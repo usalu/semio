@@ -124,6 +124,9 @@ func TestLauncherReadsItsStateBelowTheDeclaredDirectory(t *testing.T) {
 // 🏠️The generations of the managed workspace namespace are looked up below the declared state directory: the launcher refuses a root `node_modules` link into the dependency store of a machine whose state is not in the checkout, unless its store is read from the same place the build writes it.
 func TestManagedWorkspaceGenerationsAreReadBelowTheDeclaredState(t *testing.T) {
 	sandbox, policy := launcherSandbox(t), workspaceLinksPolicy(t)
+	if err := os.MkdirAll(filepath.Join(sandbox, ".cache", "b"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	plain, err := readWorkspaceManagedContract(sandbox, policy)
 	if err != nil {
 		t.Fatal(err)
@@ -132,11 +135,7 @@ func TestManagedWorkspaceGenerationsAreReadBelowTheDeclaredState(t *testing.T) {
 	if err != nil || strings.HasPrefix(relative, "..") {
 		t.Fatalf("without a declaration the store is below the checkout: %s (%v)", plain.generationRoot, err)
 	}
-	state, err := os.MkdirTemp("", "ms-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer os.RemoveAll(state)
+	state := shortStateDirectory(t)
 	t.Setenv(machineStateEnvironment, state)
 	moved, err := readWorkspaceManagedContract(sandbox, policy)
 	if err != nil {

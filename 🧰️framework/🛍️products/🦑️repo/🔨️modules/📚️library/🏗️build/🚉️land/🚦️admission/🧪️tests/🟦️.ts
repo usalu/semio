@@ -126,7 +126,7 @@ test("land status reports active reads independently of graph import resolution"
  let resolved=0;
  const closure=():never=>{resolved++;throw Error("unavailable source graph");};
  const lines:string[]=[];
- expect(await runLandCliV1(import.meta.dir,["--lang=en","--json","status"],{},line=>lines.push(line),{reads:{read,now,closure}})).toBe(0);
+ expect(await runLandCliV1(import.meta.dir,["--language=en","--json","status"],{},line=>lines.push(line),{reads:{read,now,closure}})).toBe(0);
  expect(JSON.parse(lines[0]!).reads).toEqual(fixture.reads);
  expect(resolved).toBe(0);
 });

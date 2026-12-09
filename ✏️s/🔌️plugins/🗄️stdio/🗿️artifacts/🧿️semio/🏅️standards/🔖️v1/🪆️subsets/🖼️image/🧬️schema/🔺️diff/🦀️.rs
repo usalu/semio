@@ -30,7 +30,7 @@ use protocol::MutationDiff;
 pub struct SemioImageFrameDiff {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub delay_ms: Option<u32>,
-    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none", with = "semio_framework_value::bytes::optional", serialize_controlled_with = "semio_framework_value::bytes::optional::to_value_controlled")]
     pub rgba8: Option<Vec<u8>>,
 }
 

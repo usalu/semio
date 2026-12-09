@@ -6,7 +6,7 @@
   "nodeEnvironment": "test"
  },
  "sandbox": {
-  "environment": ["SEMIO_TEST_SANDBOX", "SEMIO_TEST_ARTIFACT_DIR", "SEMIO_TEST_IMAGE_ROOT", "SEMIO_TEST_CACHE_ROOT"],
+  "environment": ["SEMIO_TEST_SANDBOX", "SEMIO_TEST_ARTIFACT_DIR", "SEMIO_TEST_IMAGE_ROOT", "SEMIO_TEST_CACHE_ROOT", "SEMIO_PRIVATE_REPOSITORY"],
   "temporaryRoots": ["/private/tmp", "/private/var/folders", "/var/tmp", "/tmp"],
   "checkoutSandboxRoots": [[".cache", "test-sandbox"], [".cache", "scratch"]]
  },

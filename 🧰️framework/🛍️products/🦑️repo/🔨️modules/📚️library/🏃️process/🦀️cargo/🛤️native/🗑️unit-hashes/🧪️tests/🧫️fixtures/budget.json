@@ -1,0 +1,291 @@
+{
+  "comment": "Budget collection vectors: after the superseded hashes are gone, the least recently used unit goes first (newest variants of a crate last), never a locked unit or one younger than the minimum age, until the planned bytes cover the need.",
+  "vectors": [
+    {
+      "name": "nothing needed",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 86400000,
+        "needBytes": 0,
+        "units": [
+          {
+            "path": "a",
+            "usedMs": 3600000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "oldest first until covered",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 86400000,
+        "needBytes": 15,
+        "units": [
+          {
+            "path": "c",
+            "usedMs": 108000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          },
+          {
+            "path": "a",
+            "usedMs": 36000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          },
+          {
+            "path": "b",
+            "usedMs": 72000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          }
+        ]
+      },
+      "expect": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "younger than the minimum age stays",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 86400000,
+        "needBytes": 100,
+        "units": [
+          {
+            "path": "a",
+            "usedMs": 3596400000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          },
+          {
+            "path": "b",
+            "usedMs": 3513600000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          },
+          {
+            "path": "c",
+            "usedMs": 3510000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          }
+        ]
+      },
+      "expect": [
+        "c",
+        "b"
+      ]
+    },
+    {
+      "name": "locked units stay",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 86400000,
+        "needBytes": 100,
+        "units": [
+          {
+            "path": "a",
+            "usedMs": 3600000,
+            "bytes": 10,
+            "leased": true,
+            "newest": false
+          },
+          {
+            "path": "b",
+            "usedMs": 7200000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "newest variants go last",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 86400000,
+        "needBytes": 100,
+        "units": [
+          {
+            "path": "n1",
+            "usedMs": 3600000,
+            "bytes": 10,
+            "leased": false,
+            "newest": true
+          },
+          {
+            "path": "o1",
+            "usedMs": 180000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          },
+          {
+            "path": "n2",
+            "usedMs": 7200000,
+            "bytes": 10,
+            "leased": false,
+            "newest": true
+          },
+          {
+            "path": "o2",
+            "usedMs": 144000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          }
+        ]
+      },
+      "expect": [
+        "o2",
+        "o1",
+        "n1",
+        "n2"
+      ]
+    },
+    {
+      "name": "need covered by the old ones keeps the newest",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 86400000,
+        "needBytes": 20,
+        "units": [
+          {
+            "path": "n1",
+            "usedMs": 3600000,
+            "bytes": 10,
+            "leased": false,
+            "newest": true
+          },
+          {
+            "path": "o1",
+            "usedMs": 180000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          },
+          {
+            "path": "o2",
+            "usedMs": 144000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          }
+        ]
+      },
+      "expect": [
+        "o2",
+        "o1"
+      ]
+    },
+    {
+      "name": "tie on use goes by path",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 86400000,
+        "needBytes": 5,
+        "units": [
+          {
+            "path": "b",
+            "usedMs": 36000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          },
+          {
+            "path": "a",
+            "usedMs": 36000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          }
+        ]
+      },
+      "expect": [
+        "a"
+      ]
+    },
+    {
+      "name": "short of the need removes everything eligible",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 86400000,
+        "needBytes": 1000,
+        "units": [
+          {
+            "path": "a",
+            "usedMs": 36000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          },
+          {
+            "path": "b",
+            "usedMs": 39600000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          }
+        ]
+      },
+      "expect": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "zero age guard allows the freshest",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 0,
+        "needBytes": 10,
+        "units": [
+          {
+            "path": "a",
+            "usedMs": 3600000000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          },
+          {
+            "path": "b",
+            "usedMs": 3596400000,
+            "bytes": 10,
+            "leased": false,
+            "newest": false
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "empty",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 86400000,
+        "needBytes": 10,
+        "units": []
+      },
+      "expect": []
+    }
+  ]
+}

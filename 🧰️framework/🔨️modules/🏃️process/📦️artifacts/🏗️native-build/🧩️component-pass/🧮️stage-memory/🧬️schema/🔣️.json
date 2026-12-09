@@ -13,6 +13,10 @@
           "optimize": {
             "postLink": "wasm-opt"
           },
+          "strip-metadata": {
+            "baseMegabytes": 128,
+            "megabytesPerInputMegabyte": 0
+          },
           "browser": {
             "baseMegabytes": 384,
             "megabytesPerInputMegabyte": 8

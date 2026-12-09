@@ -45,7 +45,6 @@
         "runNestedCargoPackageAdapter"
       ],
       "consumers": [
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🏭️generate/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/🎛️commands/🧪️source-and-native-tests/🟦️.ts"
       ]
     },

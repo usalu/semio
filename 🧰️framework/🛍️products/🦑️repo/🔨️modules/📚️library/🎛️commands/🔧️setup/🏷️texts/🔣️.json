@@ -1,0 +1,118 @@
+{
+  "usage": {
+    "en": "usage: repo setup [postinstall|git|native|deps|prepare|devcontainer <start|attach>]",
+    "de": "Verwendung: repo setup [postinstall|git|native|deps|prepare|devcontainer <start|attach>]"
+  },
+  "devcontainerUsage": {
+    "en": "usage: repo setup devcontainer <start|attach>",
+    "de": "Verwendung: repo setup devcontainer <start|attach>"
+  },
+  "nativeArguments": {
+    "en": "Native bootstrap requires setup, rust or node and accepts no additional arguments",
+    "de": "Der native Bootstrap verlangt setup, rust oder node und akzeptiert keine weiteren Argumente"
+  },
+  "dependencyArguments": {
+    "en": "Native dependency synchronization requires one environment and accepts no installer overrides",
+    "de": "Die native Abhängigkeitssynchronisierung verlangt genau eine Umgebung und akzeptiert keine Installer-Überschreibungen"
+  },
+  "full": {
+    "en": "[setup] locked dependency environments are ready through the repository build graph",
+    "de": "[setup] gesperrte Abhängigkeitsumgebungen sind über den Build-Graphen des Repositorys bereit"
+  },
+  "fullStaging": {
+    "en": "[setup] staging semio-os-mcp so `.mcp.json` initialize never waits on a cold build",
+    "de": "[setup] semio-os-mcp wird bereitgestellt, damit `.mcp.json` initialize nie auf einen Kaltstart-Build wartet"
+  },
+  "prepare": {
+    "en": "[prepare] Build prerequisites completed",
+    "de": "[prepare] Build-Voraussetzungen abgeschlossen"
+  },
+  "gitConfigFailed": {
+    "en": "[setup] git config --local {key} {value} exited with status {status}",
+    "de": "[setup] git config --local {key} {value} endete mit Status {status}"
+  },
+  "readiness": {
+    "en": "[setup] readiness LongPathsEnabled={enabled} core.longpaths=true",
+    "de": "[setup] Bereitschaft LongPathsEnabled={enabled} core.longpaths=true"
+  },
+  "longPathsDisabled": {
+    "en": "[setup] Windows long paths are disabled: tracked fixtures and build outputs exceed 260 characters. Run once in an elevated PowerShell, then open a new terminal: New-ItemProperty -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem\" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force",
+    "de": "[setup] Lange Windows-Pfade sind deaktiviert: versionierte Fixtures und Build-Ausgaben überschreiten 260 Zeichen. Einmal in einer PowerShell mit Administratorrechten ausführen, dann ein neues Terminal öffnen: New-ItemProperty -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem\" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force"
+  },
+  "aliasFailed": {
+    "en": "[setup] cannot link {alias} to {target}: {reason}",
+    "de": "[setup] {alias} kann nicht mit {target} verknüpft werden: {reason}"
+  },
+  "nativeMissing": {
+    "en": "[native] missing {path}; expected repo/native/bootstrap/{name}.",
+    "de": "[native] {path} fehlt; erwartet wird repo/native/bootstrap/{name}."
+  },
+  "nativeRunning": {
+    "en": "[native] running the {command} bootstrap (Ctrl+C cancels)",
+    "de": "[native] der Bootstrap {command} läuft (Strg+C bricht ab)"
+  },
+  "nativeUnsupported": {
+    "en": "[native] unsupported platform {platform}",
+    "de": "[native] nicht unterstützte Plattform {platform}"
+  },
+  "ticketInvalid": {
+    "en": "Diagnostic output requires an existing repository ticket ({reason})",
+    "de": "Diagnoseausgaben erfordern ein vorhandenes Repository-Ticket ({reason})"
+  },
+  "startFailed": {
+    "en": "Cannot start {program}: {reason}",
+    "de": "{program} kann nicht gestartet werden: {reason}"
+  },
+  "delegating": {
+    "en": "[setup] {command} runs in the TypeScript owner (Ctrl+C cancels)",
+    "de": "[setup] {command} läuft im TypeScript-Eigentümer (Strg+C bricht ab)"
+  },
+  "staleBinary": {
+    "en": "[semio-os-mcp] staging binary ({reason}); progress on stderr",
+    "de": "[semio-os-mcp] Binärdatei wird bereitgestellt ({reason}); Fortschritt auf stderr"
+  },
+  "freshBinary": {
+    "en": "[semio-os-mcp] staged binary is fresh ({reason})",
+    "de": "[semio-os-mcp] bereitgestellte Binärdatei ist aktuell ({reason})"
+  },
+  "stagedBinary": {
+    "en": "[semio-os-mcp] staged {path}",
+    "de": "[semio-os-mcp] bereitgestellt: {path}"
+  },
+  "stagingFailed": {
+    "en": "semio-os-mcp staging via {target} exited with status {status}",
+    "de": "Die Bereitstellung von semio-os-mcp über {target} endete mit Status {status}"
+  },
+  "binaryGate": {
+    "en": "semio-os-mcp binary gate failed at {path}: {reason}",
+    "de": "Die semio-os-mcp-Binärprüfung ist bei {path} fehlgeschlagen: {reason}"
+  },
+  "reasonNoBinary": {
+    "en": "no staged binary",
+    "de": "keine bereitgestellte Binärdatei"
+  },
+  "reasonNoRecord": {
+    "en": "the staged binary carries no sources record",
+    "de": "die bereitgestellte Binärdatei hat keinen Quellenbeleg"
+  },
+  "reasonMalformed": {
+    "en": "the staged binary's sources record is malformed",
+    "de": "der Quellenbeleg der bereitgestellten Binärdatei ist fehlerhaft"
+  },
+  "reasonFresh": {
+    "en": "{count} sources unchanged",
+    "de": "{count} Quellen unverändert"
+  },
+  "reasonChanged": {
+    "en": "{source} changed after the staged build",
+    "de": "{source} wurde nach dem bereitgestellten Build geändert"
+  },
+  "reasonNotFile": {
+    "en": "path is not a file",
+    "de": "der Pfad ist keine Datei"
+  },
+  "homeMissing": {
+    "en": "The devcontainer lifecycle needs HOME or USERPROFILE.",
+    "de": "Der Devcontainer-Lebenszyklus braucht HOME oder USERPROFILE."
+  }
+}

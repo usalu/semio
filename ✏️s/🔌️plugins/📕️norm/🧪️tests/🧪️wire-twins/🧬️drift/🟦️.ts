@@ -1,4 +1,4 @@
-/** 🧬️ Norm wire twin drift gate: every committed TypeScript twin of the norm plugin equals, byte for byte, what the framework twin generator (`repo ./📜️script.ts schema twins generate --only typescript`) produces from its JSON Schema, so a twin is never edited by hand.
+/** 🧬️ Norm wire twin drift gate: every committed TypeScript twin of the norm plugin equals, byte for byte, what the framework twin generator (`repo schema twins generate --only typescript`) produces from its JSON Schema, so a twin is never edited by hand.
  * @see ../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️.ts */
 import { expect, test } from "bun:test";
 import { join } from "node:path";

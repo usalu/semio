@@ -7,11 +7,11 @@ import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️asyn
 /** 🧷️ The closed arguments of `repo fleet collect`: a request for named workers or all of them, or `status <id>`. */
 export type FleetCollectArgumentsV1=Readonly<{kind:"status";id:string;json:boolean}>|Readonly<{kind:"cancel";id:string;resultSha256:string;json:boolean}>|Readonly<{kind:"request";targets:readonly string[];all:boolean;classes:readonly string[];dryRun:boolean;wait:boolean;waitSeconds:number;json:boolean}>;
 
-/** 🧷️ Reads `collect [<worker>...|--all] [--what=<class>[,<class>]...] [--dry-run] [--no-wait] [--wait=<seconds>] [--json]` and `collect status <id> [--json]`; the global `--lang` is consumed here; every unknown, repeated or contradicting option is refused in both languages. Without `--what` every class of the closed set is asked.
+/** 🧷️ Reads `collect [<worker>...|--all] [--what=<class>[,<class>]...] [--dry-run] [--no-wait] [--wait=<seconds>] [--json]` and `collect status <id> [--json]`; the global `--language` is consumed here; every unknown, repeated or contradicting option is refused in both languages. Without `--what` every class of the closed set is asked.
  * @see ./🧪️tests/🟦️.ts */
 export function fleetCollectArgumentsV1(args:readonly string[]):FleetCollectArgumentsV1{
  const syntax=():never=>{throw Error(fleetCollectBothV1("error.syntax"));},rest=args.slice(1);
- for(let at=0;at<rest.length;at++)if(rest[at]==="--lang")rest.splice(at,2);else if(rest[at]!.startsWith("--lang="))rest.splice(at--,1);
+ for(let at=0;at<rest.length;at++)if(rest[at]==="--language")rest.splice(at,2);else if(rest[at]!.startsWith("--language="))rest.splice(at--,1);
  const json=rest.includes("--json"),words=rest.filter(word=>!word.startsWith("--")),flags=rest.filter(word=>word.startsWith("--")&&word!=="--json");
  if(rest.filter(word=>word==="--json").length>1)syntax();
  if(words[0]==="cancel"){if(words.length!==3||flags.length>0||!new RegExp(`^[a-z0-9]{${P.idLength}}$`,"u").test(words[1]!)||!/^[a-f0-9]{64}$/u.test(words[2]!))syntax();return{kind:"cancel",id:words[1]!,resultSha256:words[2]!,json};}

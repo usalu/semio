@@ -10,7 +10,12 @@ export type HostIdentityV1=Readonly<{implementation:string;blocked?:string}>;
 export type HostIdentityPortsV1=Readonly<{entry?:string;revision?:()=>string;syntaxRows?:(root:string,paths:readonly string[])=>Promise<readonly Readonly<{path:string;line:number;column:number;message:string}>[]>}>;
 
 const SHA256=/^[0-9a-f]{64}$/u,library=fileURLToPath(new URL("../../",import.meta.url));
-const sealedEntryPathV1=(root:string):string=>relative(root,fileURLToPath(new URL("../../🏛️sealed/🚪️entry/🟦️.ts",import.meta.url))).split("\\").join("/");
+/** 🔑️ The key under which the promoter publishes its pointer: the path of the sealed entry below the checkout that owns this module, never below the root of the asking client (a client that runs a snapshot of another checkout than the one it asks about would otherwise look under a key nobody published and never follow the service that came up).
+ * @see ../../⌨️command/🧭️selection/🟦️.ts `repositoryCommandKernelKeyV1` */
+export async function hostSealedEntryKeyV1():Promise<string>{
+ const{repositoryCommandKernelKeyV1}=await import("../../⌨️command/🧭️selection/🟦️.ts");
+ return repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🏛️sealed/🚪️entry/🟦️.ts",import.meta.url)));
+}
 
 /** 🧭️ The identity a running host service compares itself with, from the tree it was started in. A sealed host (the sealed door digest is in its environment) follows the pointer of the store: a pointer exists only for a snapshot that was parsed, booted and checked by the promoter, and it is read back intact (snapshot, loader and receipt) before it counts, so a promotion that failed or a damaged store never moves it. A live host recomputes its identity from the files that make up the service (`HostPolicy.serviceRevisionFiles`) and accepts a changed one only when every named file still parses, so a half-finished edit never replaces a working service. The answer keeps `running` as the implementation whenever nothing newer is wanted.
  * @see ../🛰️plan/🟦️.ts `hostImplementationV1`, ../../🏛️sealed/🟦️.ts the store, ../../🏡️resident/🔄️reload/🟨️.mjs the caller */
@@ -18,7 +23,7 @@ export function hostReloadIdentityV1(root:string,environment:NodeJS.ProcessEnv,r
  return async()=>{
   const door=environment.SEMIO_SEALED_DOOR_DIGEST;
   if(door!==undefined&&SHA256.test(door)){
-   const store=sealedEntryOfV1(root,ports.entry??sealedEntryPathV1(root)),pointer=readSealedPointerV1(store);
+   const store=sealedEntryOfV1(root,ports.entry??await hostSealedEntryKeyV1()),pointer=readSealedPointerV1(store);
    if(pointer===undefined)return{implementation:running,blocked:"no sealed snapshot is published / kein versiegelter Schnappschuss veröffentlicht"};
    if(pointer.digest===running)return{implementation:running};
    const named=pointer.digest.slice(0,12);

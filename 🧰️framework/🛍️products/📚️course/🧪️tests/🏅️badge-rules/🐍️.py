@@ -11,7 +11,7 @@ or ``perfect-tasks`` rule may name a ``challenge`` (challenge design §3.6): the
 counts — only results played at that challenge or a more demanding one (easy < medium < hard < expert)
 are looked at, every result without it.
 
-@see ../../🧫️fixtures/🏅️badge-rules/🔣️.json
+@see ../🧫️fixtures/🏅️badge-rules/🔣️.json
 """
 
 # region 🔖️Imports

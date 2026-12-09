@@ -1,0 +1,11 @@
+# Stdio BIM MCP Test Attempt
+
+The read-only `repo test-file` MCP dry run classified `🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🏠️bim/🧪️tests/🗂️registered-surfaces/🦀️.rs` as a native host Cargo integration suite: `semio-hub-stdio-bim --test registered_surfaces`, through the managed repo test-file interface. One actual MCP `test_file` request was submitted with that exact file, with normal admission and no explicit memory override.
+
+The request entered managed `repo-2` and tool verification (`20261209T101342267Z-52630-w40g8x`). Its checkout receipt named digest `sha256:0c5470664bfd365a9048636690d3ffb363bf743654881ffba7040d228c792f3d`, generation 149 and consistent capture, but also reported 39 pending changes and 51 seconds of journal lag (`20261209T101531434Z-55191-qndzd1`). The process tree subsequently showed the suite launch its managed nested `repo cargo ... --test registered_surfaces` (`20261209T101659477Z-57657-zt8cec`). This does not establish that compiler admission or tests completed.
+
+The MCP call ended with `timed out awaiting tools/call after 300s`, without a test result or assertion count. Immediately afterward neither the identified test-file PID 51038 nor nested Cargo PID 57262 appeared in the process sample (`20261209T101745564Z-58832-p9z7bm`); this is not a recorded suite exit status. No passing or failing native test verdict is claimed, and no retry, local bypass or intervention in another process was performed.
+
+The read-only classification and managed Stdio call reached nested Cargo, then the MCP transport timed out at its 300-second caller deadline. The identified processes ended without an assertion verdict. The same normal registered-surfaces `repo test-file` target was then started through the managed CLI as `20261209T101829129Z-59870-fy5kee`, avoiding the caller transport limit while retaining the scheduler and snapshot path. This is separate from the live dacf Wasm build.
+
+The managed run receipt was subsequently recovered: `20261209T101237537Z-51038-vc73nf` ended exit 130, state `cancelled`. Its output identifies owned execution PID 52042 sending SIGTERM to nested PIDs 57262 and 57275, followed by SIGINT and lease release; no assertions ran (`20261209T102712976Z-72005-x4hbag`). This is the earlier timed-out MCP request, distinct from the later CLI exit 1.

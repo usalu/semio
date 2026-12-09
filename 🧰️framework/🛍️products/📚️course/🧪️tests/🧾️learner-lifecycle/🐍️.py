@@ -24,7 +24,7 @@ alone, so a device whose clock runs less than five minutes ahead is never lowere
 run started, open, submitted or voided alike. A timed run is submitted with tasks unanswered or partly answered,
 what is missing scoring as a miss, and an untimed run is submitted the same way: the points are those of the tasks already answered.
 
-@see ../../🧫️fixtures/🧾️learner-lifecycle/🔣️.json
+@see ../🧫️fixtures/🧾️learner-lifecycle/🔣️.json
 """
 
 # region 🔖️Imports

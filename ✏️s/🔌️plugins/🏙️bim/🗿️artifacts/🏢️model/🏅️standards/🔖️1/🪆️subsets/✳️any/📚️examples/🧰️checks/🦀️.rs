@@ -1,7 +1,7 @@
 //! 🧰️ Shared checks of the bundled examples: strict decode, schema validation by the third-party jsonschema library, text and pack
 //! round trips, referential integrity, inference sanity, and the replay of a whole example through the mutation API.
 
-use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::{apply_model_mutation, ModelMutation, KINDS};
+use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::{apply_model_mutation_owned, ModelMutation, KINDS};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::binary::snapshot as pack;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::{decode_model_snapshot_json, parse_dsl, print_dsl};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
@@ -477,9 +477,9 @@ families!(
     ("create-mep-element", "createMepElement", "mep", mep_elements),
 );
 
-fn apply_json(state: &ModelSnapshot, json: &str) -> ModelSnapshot {
+fn apply_json(state: ModelSnapshot, json: &str) -> ModelSnapshot {
     let mutation: ModelMutation = semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|error| panic!("{json} decodes: {error}"));
-    apply_model_mutation(state, &mutation).unwrap_or_else(|error| panic!("{json} applies: {error:?}"))
+    apply_model_mutation_owned(state, &mutation).unwrap_or_else(|error| panic!("{json} applies: {error:?}"))
 }
 
 /// 🔁️ The result of replaying a snapshot as creates: the mutations applied and the create kinds that do not exist yet.
@@ -543,14 +543,14 @@ pub fn replay_derived(model: &ModelSnapshot, derivations: &str) -> Replay {
                 }
                 None => record,
             };
-            state = apply_json(&state, &format!("{{\"mutation\":\"{variant}\",\"id\":{id},\"{field}\":{record}}}"));
+            state = apply_json(state, &format!("{{\"mutation\":\"{variant}\",\"id\":{id},\"{field}\":{record}}}"));
             applied += 1;
         }
         if kind == "create-family" && KINDS.contains(&"set-family-parameter") {
             for family in model.families.keys() {
                 for row in semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::mutations::family_rules::parameters_in_order(model, family) {
                     let quoted = |text: &String| semio_framework_pack_json::to_json_string(text);
-                    state = apply_json(&state, &format!("{{\"mutation\":\"setFamilyParameter\",\"family\":{},\"name\":{},\"kind\":{},\"value\":{}}}", quoted(&row.family), quoted(&row.name), semio_framework_pack_json::to_json_string(&row.kind), quoted(&row.value)));
+                    state = apply_json(state, &format!("{{\"mutation\":\"setFamilyParameter\",\"family\":{},\"name\":{},\"kind\":{},\"value\":{}}}", quoted(&row.family), quoted(&row.name), semio_framework_pack_json::to_json_string(&row.kind), quoted(&row.value)));
                     applied += 1;
                 }
             }
@@ -559,16 +559,16 @@ pub fn replay_derived(model: &ModelSnapshot, derivations: &str) -> Replay {
     if set_override {
         for row in model.component_overrides.values() {
             let quoted = |text: &String| semio_framework_pack_json::to_json_string(text);
-            state = apply_json(&state, &format!("{{\"mutation\":\"setComponentOverride\",\"component\":{},\"name\":{},\"value\":{}}}", quoted(&row.component), quoted(&row.name), quoted(&row.value)));
+            state = apply_json(state, &format!("{{\"mutation\":\"setComponentOverride\",\"component\":{},\"name\":{},\"value\":{}}}", quoted(&row.component), quoted(&row.name), quoted(&row.value)));
             applied += 1;
         }
     }
     for (element, _, to) in &moved {
-        state = apply_json(&state, &format!("{{\"mutation\":\"setElementStorey\",\"id\":\"{element}\",\"storey\":\"{to}\"}}"));
+        state = apply_json(state, &format!("{{\"mutation\":\"setElementStorey\",\"id\":\"{element}\",\"storey\":\"{to}\"}}"));
         applied += 1;
     }
     for mutation in rows_of("mutations") {
-        state = apply_json(&state, &mutation.to_string());
+        state = apply_json(state, &mutation.to_string());
         applied += 1;
     }
     let quoted = |text: &String| semio_framework_pack_json::to_json_string(text);
@@ -576,7 +576,7 @@ pub fn replay_derived(model: &ModelSnapshot, derivations: &str) -> Replay {
         for (id, sets) in &model.properties {
             for (pset, properties) in sets {
                 for (property, value) in properties {
-                    state = apply_json(&state, &format!("{{\"mutation\":\"setElementProperty\",\"id\":{},\"pset\":{},\"property\":{},\"value\":{}}}", quoted(id), quoted(pset), quoted(property), semio_framework_pack_json::to_json_string(value)));
+                    state = apply_json(state, &format!("{{\"mutation\":\"setElementProperty\",\"id\":{},\"pset\":{},\"property\":{},\"value\":{}}}", quoted(id), quoted(pset), quoted(property), semio_framework_pack_json::to_json_string(value)));
                     applied += 1;
                 }
             }
@@ -585,7 +585,7 @@ pub fn replay_derived(model: &ModelSnapshot, derivations: &str) -> Replay {
     if set_classification {
         for (id, classified) in &model.classifications {
             for (system, code) in classified {
-                state = apply_json(&state, &format!("{{\"mutation\":\"setElementClassification\",\"id\":{},\"system\":{},\"code\":{}}}", quoted(id), quoted(system), quoted(code)));
+                state = apply_json(state, &format!("{{\"mutation\":\"setElementClassification\",\"id\":{},\"system\":{},\"code\":{}}}", quoted(id), quoted(system), quoted(code)));
                 applied += 1;
             }
         }
@@ -593,7 +593,7 @@ pub fn replay_derived(model: &ModelSnapshot, derivations: &str) -> Replay {
     if KINDS.contains(&"set-space-conditions") {
         for (id, record) in &model.space_conditions {
             let mutation = ModelMutation::SetSpaceConditions(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_space_conditions::SetSpaceConditions::stating(id, record));
-            state = apply_model_mutation(&state, &mutation).unwrap_or_else(|error| panic!("the conditions of {id} apply: {error:?}"));
+            state = apply_model_mutation_owned(state, &mutation).unwrap_or_else(|error| panic!("the conditions of {id} apply: {error:?}"));
             applied += 1;
         }
     } else {

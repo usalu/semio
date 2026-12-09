@@ -191,6 +191,22 @@ pub fn base_flange_compression(j: &SteelJoint) -> (f64, f64) {
     if t > 0.0 { (0.0, (t - n).max(0.0)) } else { ((-t).max(0.0), (t - n).max(0.0)) }
 }
 
+/// 🧮 The least base normal force (tension positive) at which no flange T-stub carries more than `fc`; `None` when no force within the scanned range does.
+fn base_normal_remedy(j: &SteelJoint, fc: f64) -> Option<Remedy> {
+    let compression = |n: f64| {
+        let (left, right) = base_flange_compression(&SteelJoint { base_normal_force: n, ..j.clone() });
+        left.max(right)
+    };
+    let step = j.base_normal_force.abs().max(fc) / 100.0;
+    let (mut bad, mut ok) = (j.base_normal_force, (1..=400).map(|i| j.base_normal_force + step * f64::from(i)).find(|n| compression(*n) <= fc)?);
+    for _ in 0..60 {
+        let mid = 0.5 * (ok + bad);
+        if compression(mid) <= fc { ok = mid } else { bad = mid }
+    }
+    let required = (ok * 10.0).ceil() / 10.0;
+    Some(Remedy::at_least(SubjectRef::new(&j.id, format!("joints[id={}].baseNormalForce", j.id), loc("Base normal force", "Fußnormalkraft")), force_n(j.base_normal_force), force_n(required), loc(&format!("Limit the compression: base normal force at least {:.1} kN, or enlarge the block or the plate.", required / 1e3), &format!("Druck begrenzen: Fußnormalkraft mindestens {:.1} kN, oder Block oder Platte vergrößern.", required / 1e3))))
+}
+
 /// 🧱️ Appends the grout, bearing, anchor tension and anchor shear checks of every admitted foundation block.
 pub fn check_foundation_blocks(document: &En1993Snapshot, annex: AnnexChoice, params: AnnexParams, scope: Scope<'_>, report: &mut CheckReport) {
     let (gm0, gm2) = (params.gamma_m0, params.gamma_m2);
@@ -229,7 +245,7 @@ pub fn check_foundation_blocks(document: &En1993Snapshot, annex: AnnexChoice, pa
         };
         if u_grout <= 1.0 && c > 0.0 {
             let jc::CStrip { beta_j: beta, k_j: kj, f_jd: fjd, b_eff, l_eff, fc_rd: fc, .. } = base_bearing(b, j, bfc, b.concrete_fck / 1e6 / gamma_c, gm0);
-            report.push(
+            let mut bearing =
                 CheckResult::assess(format!("en1993.1-8.6.2.bearing.{}", b.id), "DIN EN 1993-1-8", ClauseId::new("EN 1993-1-8", "6", "6.2.5"), at("concreteFck", "Concrete strength", "Betonfestigkeit"), loc("Base plate bearing on grout and concrete", "Fußplatte auf Mörtel und Beton: Pressung"))
                     .annex(annex)
                     .ndps(&[AnnexParams::GAMMA_M0, GAMMA_C])
@@ -238,9 +254,13 @@ pub fn check_foundation_blocks(document: &En1993Snapshot, annex: AnnexChoice, pa
                         &format!("f_jd=β_j F_Rdu/(b_eff l_eff)={fjd:.1} MPa with β_j={beta:.3}, k_j={kj:.2} from the block spreading (EN 1992-1-1 6.7, F_Rdu ≤ 3 f_cd A_c0), f_cd={:.1} MPa; flange T-stub b_eff=t_fc+2c={b_eff:.0} mm, l_eff=b_fc+2c={l_eff:.0} mm (limited by the plate edges), b_fc={:.0} mm, F_c,Rd={:.1} kN against C_Ed={:.1} kN.", b.concrete_fck / 1e6 / gamma_c, bfc * 1e3, fc / 1e3, c / 1e3),
                         &format!("f_jd=β_j F_Rdu/(b_eff l_eff)={fjd:.1} MPa mit β_j={beta:.3}, k_j={kj:.2} aus der Lastausbreitung im Block (EN 1992-1-1 6.7, F_Rdu ≤ 3 f_cd A_c0), f_cd={:.1} MPa; Flansch-T-Stummel b_eff=t_fc+2c={b_eff:.0} mm, l_eff=b_fc+2c={l_eff:.0} mm (durch die Plattenränder begrenzt), b_fc={:.0} mm, F_c,Rd={:.1} kN gegen C_Ed={:.1} kN.", b.concrete_fck / 1e6 / gamma_c, bfc * 1e3, fc / 1e3, c / 1e3),
                     ))
-                    .remedy(Remedy::at_most(SubjectRef::new(&j.id, format!("joints[id={}].baseNormalForce", j.id), loc("Base normal force", "Fußnormalkraft")), force_n(j.base_normal_force), force_n(j.base_normal_force * fc / c), loc(&format!("Limit the compression to {:.1} kN or enlarge the block or the plate.", c.min(fc) / 1e3), &format!("Druck auf {:.1} kN begrenzen oder Block oder Platte vergrößern.", c.min(fc) / 1e3))))
-                    .build(),
-            );
+                    ;
+            if c > fc {
+                if let Some(remedy) = base_normal_remedy(j, fc) {
+                    bearing = bearing.remedy(remedy);
+                }
+            }
+            report.push(bearing.build());
         }
         if t > 0.0 && b.anchor_count > 0 && b.anchor_stress_area > 0.0 {
             let (fub, a_s) = (jt::bolt_fub(&b.anchor_class), b.anchor_stress_area * 1e6);

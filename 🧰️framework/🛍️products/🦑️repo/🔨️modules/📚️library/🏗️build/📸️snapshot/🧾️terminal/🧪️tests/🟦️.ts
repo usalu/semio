@@ -7,7 +7,7 @@ import {join} from "node:path";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {snapshotReceiptSetV1,snapshotTerminalIssueV1,publishSnapshotTerminalV1,writeSnapshotChildV1,reserveSnapshotTerminalV1} from "../🟦️.ts";
-import {publishProvisionalCargoReceiptV1} from "../../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts";
+import {publishProvisionalCargoReceiptV1} from "../../../🔬️test-file/🧾️provisional/📮️transport/🟦️.ts";
 import {snapshotRunV1} from "../../🟦️.ts";
 import {snapshotTestRepoV1} from "../../🧪️tests/🚪️gate/🟦️.ts";
 import {snapshotDoorV1} from "../../🚪️door/🟦️.ts";

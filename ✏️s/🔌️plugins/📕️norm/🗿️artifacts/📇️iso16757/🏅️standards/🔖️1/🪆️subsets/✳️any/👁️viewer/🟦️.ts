@@ -4,8 +4,6 @@
 
 export const ISO16757_VIEWER_DIALECT = { artifactKind: "s.norm.iso16757", standard: "1", subset: "*" } as const;
 
-export const ISO16757_VIEW_MODE_ID = "view" as const;
+export const ISO16757_VIEWER_MODE_IDS = ["catalogue", "product", "ports"] as const;
 
-export * as viewportWindow from "./🎭️modes/👁️view/🪟️windows/🧊️viewport/🟦️";
-export * as diagramsWindow from "./🎭️modes/👁️view/🪟️windows/📈️diagrams/🟦️";
-export * as checksWindow from "./🎭️modes/👁️view/🪟️windows/✅️checks/🟦️";
+export * as viewportWindow from "./🪟️windows/🧊️viewport/🟦️";

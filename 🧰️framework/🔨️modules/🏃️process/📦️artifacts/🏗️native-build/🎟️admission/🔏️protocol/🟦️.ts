@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {runtimeParseTomlV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const annotations=new Set(["description","title","$comment"]);
 
@@ -32,7 +33,7 @@ export function admissionProtocolOfManifestV1(text:string):string|undefined{
 /** 🛡️ Requires the protocol of the running broker to equal the protocol the selected scheduler manifest declares. Unrelated edits of the schema file never matter: only the manifest, which is the compiler source generation, is read. */
 export function requireAdmissionProtocolAtManifestV1(manifest:string,read:(path:string)=>string=path=>readFileSync(path,"utf8"),running:string=ADMISSION_PROTOCOL_DIGEST_V1):void{
  let declared:string|undefined;
- try{declared=admissionProtocolOfManifestV1(read(resolve(manifest)));}catch{throw Error("Selected scheduler manifest is unavailable");}
- if(declared===undefined)throw Error("Selected scheduler manifest declares no admission protocol");
- if(declared!==running)throw Error(`Running broker protocol ${running.slice(0,12)} differs from selected compiler source generation ${declared.slice(0,12)}`);
+ try{declared=admissionProtocolOfManifestV1(read(resolve(manifest)));}catch{throw refuseNativeBuildV1("failed","admission.selected-scheduler-manifest-is-unavailable");}
+ if(declared===undefined)throw refuseNativeBuildV1("failed","admission.selected-scheduler-manifest-declares-no-admission-protoc");
+ if(declared!==running)throw refuseNativeBuildV1("invalid","admission.running-broker-protocol-differs-from-selected-compiler",{running:String(running.slice(0,12)),declared:String(declared.slice(0,12))});
 }

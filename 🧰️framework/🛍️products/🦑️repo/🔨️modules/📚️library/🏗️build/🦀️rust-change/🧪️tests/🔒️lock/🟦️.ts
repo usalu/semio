@@ -104,7 +104,7 @@ test("a workspace manifest edit confined to workspace.dependencies selects the i
 }));
 
 test("a scope past the crate cap is a typed too-large refusal with its own text in both languages, never a host budget expiry",scratch(async directory=>{
- const row=fixture.lock.find(item=>item.id==="leaf-bump")!,limits=readRustPolicyV1({...policy,gate:{...policy.gate,maximumCrates:2}});
+ const row=fixture.lock.find(item=>item.id==="leaf-bump")!,limits=readRustPolicyV1({...policy,gate:{...policy.gate,maximumCrates:2,groupCrates:1,fanout:{workers:1,rounds:1}}});
  const live=checkout(directory,"live","0.1.0",row.base!),overlay=checkout(directory,"overlay","0.1.0",row.staged!);
  const result=await rustGateV1({root:live,overlay,changeset:{stage:{version:1 as const,id:"lock",lane:"RG1",title:"t",bases:{},deletes:[]},entries:[entry("Cargo.lock")],bytes:new Map([["Cargo.lock",new TextEncoder().encode(row.staged!)]])} as never,language:"en"},{known:async()=>new Map(),fleet:async()=>{throw Error("no group may run");},local:async()=>{throw Error("no group may run");}},limits);
  expect(result.unverified).toBe(true);

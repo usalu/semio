@@ -11,6 +11,7 @@ import {fleetSignedFetchV1,loadFleetSignerV1,readFleetOriginKeyV1,syncFleetIdent
 import {countRemoteCacheClientV1} from "./🧮️client-counters/🟦️.ts";
 import {createSealedFetchV1} from "../🔐️sealed/🟦️.ts";
 import {fleetEndpointCandidatesV1,fleetTcpProbeV1,readFleetAddressMirrorV1,readFleetAddressSetV1,readFleetLastGoodV1,resolveFleetEndpointV1,type FleetAddressLanguageV1,type FleetResolutionPathV1} from "../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🛰️ The facts of one fleet group, shaped by `🧬️schema/🔣️.json` (`Facts`): where its cache answers, under which namespace, with which fleet-scope credential, and (reserved) where its execution scheduler listens. */
 export type FleetCacheFactsV1=Readonly<{version:1;group:string;generation:number;publishedAtMs:number;publisher:Readonly<{origin:string;directory:string;port:number}>;cache:Readonly<{instance:string;access:"read-write";protocols:readonly ["bazel-http","nx-self-hosted"];protocolVersion:1;transport?:"sealed"|"trusted-lan"}>;auth:Readonly<{scheme:"semio-fleet-v1";roles:readonly ["cache-read","cache-write","submit","worker","admin"]}>;execution?:Readonly<{origin:string;port:number;protocolVersion:number}>}>;
@@ -125,7 +126,8 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
  }) as typeof fetch;
  return ((input:RequestInfo|URL,init?:RequestInit)=>{
   const pending=send(input,init);
-  return root===undefined?pending:pending.then(response=>{countRemoteCacheClientV1(root,typeof input==="string"||input instanceof URL?String(input):input.url,init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET",response.status);return response;});
+  if(root===undefined)return pending;
+  const target=typeof input==="string"||input instanceof URL?String(input):input.url,method=init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET";return pending.then(response=>{countRemoteCacheClientV1(root,target,method,response.status);return response;},error=>{if((error as {name?:string}|null)?.name!=="AbortError")countRemoteCacheClientV1(root,target,method,0);throw error;});
  }) as typeof fetch;
 }
 const sealedFetchers=new Map<string,typeof fetch>();
@@ -157,7 +159,7 @@ export function readFleetExecutionV1(environment:Readonly<Record<string,string|u
 
 async function bounded<T>(work:Promise<T>,milliseconds:number,what:string):Promise<T>{
  let timer:ReturnType<typeof setTimeout>|undefined;
- try{return await Promise.race([work,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error(`${what} took longer than ${milliseconds} ms`)),milliseconds);})]);}
+ try{return await Promise.race([work,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(refuseBuildV1("failed","remote-cache.took-longer-than-ms",{what:String(what),milliseconds:String(milliseconds)})),milliseconds);})]);}
  finally{if(timer)clearTimeout(timer);work.catch(()=>{});}
 }
 
@@ -189,7 +191,7 @@ export function fleetGroupIdV1(root:string):string|undefined{
 async function ensureMountedStoreReachable(root:string,storeRoot:string,milliseconds:number):Promise<void>{
  const group=fleetGroupIdV1(root);
  if(group===undefined||!FLEET_STORE_MOUNTS.has(storeRoot)||await readFleetAddressMirrorV1(root,`${group}-server`)===undefined)return;
- if(await resolveFleetEndpointV1({root,origin:`${group}-server`,service:"store",port:2049,probe:fleetTcpProbeV1,timeoutMs:Math.min(milliseconds,500)})===undefined)throw Error(`fleet store server ${group}-server:2049 is unreachable`);
+ if(await resolveFleetEndpointV1({root,origin:`${group}-server`,service:"store",port:2049,probe:fleetTcpProbeV1,timeoutMs:Math.min(milliseconds,500)})===undefined)throw refuseBuildV1("failed","remote-cache.fleet-store-server-server-2049-is-unreachable",{group:String(group)});
 }
 
 async function refresh(options:FleetCacheRefreshOptionsV1):Promise<FleetCacheRefreshV1>{
@@ -197,7 +199,7 @@ async function refresh(options:FleetCacheRefreshOptionsV1):Promise<FleetCacheRef
  if(options.force!==true&&local!==undefined&&now-local.checkedAtMs<(options.ttlMilliseconds??TTL))return {state:"fresh",copy:local};
  try{
   const storeRoot=fleetStoreRootV1(options.root);
-  if(storeRoot===undefined)throw Error("no store root in .cache/f/machine.json");
+  if(storeRoot===undefined)throw refuseBuildV1("failed","remote-cache.no-store-root-in-cache-f-machine");
   await ensureMountedStoreReachable(options.root,storeRoot,options.timeoutMilliseconds??TIMEOUT);
   await syncFleetIdentityV1({root:options.root,...(options.timeoutMilliseconds===undefined?{}:{timeoutMilliseconds:options.timeoutMilliseconds})});
   const text=await bounded(readFile(fleetCacheFactsPathV1(storeRoot),"utf8"),options.timeoutMilliseconds??TIMEOUT,"reading the fleet cache facts"),facts=parseFleetCacheFactsV1(text),unchanged=local!==undefined&&JSON.stringify(local.facts)===JSON.stringify(facts);

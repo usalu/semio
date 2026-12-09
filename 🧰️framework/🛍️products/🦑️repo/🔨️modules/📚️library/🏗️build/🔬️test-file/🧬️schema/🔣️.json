@@ -688,6 +688,7 @@
           "required": [
             "system",
             "conditions",
+            "sources",
             "files"
           ],
           "properties": {
@@ -780,6 +781,38 @@
                   "floorMegabytes": {
                     "type": "integer",
                     "minimum": 0
+                  }
+                }
+              }
+            },
+            "sources": {
+              "description": "Managed tools a test file needs because its source says so: a source whose text matches `pattern` needs every tool of `managed`, provisioned through the repository tool setup before the file runs (a file that launches Chromium needs the pinned browser, wherever it lives).",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "pattern",
+                  "managed"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]*$"
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "managed": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]*$"
+                    }
                   }
                 }
               }
@@ -1190,7 +1223,7 @@
               "type": "array", "minItems": 6, "maxItems": 6,
               "items": [
                 {"const": "./🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📜️script.ts"}, {"const": "cases"},
-                {"type": "string", "minLength": 1}, {"const": "quick"}, {"const": "--case"}, {"type": "string", "minLength": 1}
+                {"type": "string", "minLength": 1}, {"enum": ["quick", "long"]}, {"const": "--case"}, {"type": "string", "minLength": 1}
               ]
             }
           }

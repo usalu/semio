@@ -8,6 +8,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import type {BuildPreflightFactsV1} from "../🟦️.ts";
 import {graphLawOutputObservationsV1,graphLawSegmentsV1,type GraphLawCycleV1,type GraphLawDeclarationV1,type GraphLawEdgeV1,type GraphLawExecutorV1,type GraphLawFindingV1,type GraphLawStepV1,type GraphLawWorldV1} from "../🔁️graph-laws/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const port=schema.definitions.NativeWorker.const;
 type Messages=readonly Readonly<{en:string;de:string}>[];
@@ -36,7 +37,7 @@ export function nativePreflightV1(root:string,invocation:ScriptInvocation) {
   const outputs=phase==="outputs"?input as OutputInput:undefined;
   const request=Buffer.from(JSON.stringify({version:1,phase,input:outputs?.table??input})+(outputs?"\n":""));
   const maximumBytes=phase==="cycles"||phase==="preparation"||phase==="published"||outputs?port.maximumGraphBytes:port.maximumBytes;
-  if(request.byteLength>maximumBytes)throw Error("Bounded preflight request required / Begrenzte Vorprüfungsanfrage erforderlich");
+  if(request.byteLength>maximumBytes)throw refuseBuildV1("invalid","preflight.bounded-preflight-request-required");
   const maximumFrame=ownedInput.definitions.Policy.const.maximumBinaryBytes,frames:{version:1;base64:string}[]=[];
   for(let begin=0;begin<request.length;begin+=maximumFrame)frames.push({version:1,base64:request.subarray(begin,begin+maximumFrame).toString("base64")});
   const options={control,env:{},output:{maximumBytes,maximumLines:port.maximumLines}};
@@ -44,7 +45,7 @@ export function nativePreflightV1(root:string,invocation:ScriptInvocation) {
    let stdout="",stderr="",bytes=0;
    const sink=(append:(text:string)=>void)=>({write(text:string,complete:(error?:Error|null)=>void){
     bytes+=Buffer.byteLength(text);
-    if(bytes>maximumBytes){complete(Error("Bounded preflight reply required / Begrenzte Vorprüfungsantwort erforderlich"));return;}
+    if(bytes>maximumBytes){complete(refuseBuildV1("invalid","preflight.bounded-preflight-reply-required"));return;}
     append(text);complete();
    }});
    const {capture}=await withOwnedCommandChannelV1(executable,[port.argument,port.sourceArgument],root,options,async channel=>{
@@ -61,7 +62,7 @@ export function nativePreflightV1(root:string,invocation:ScriptInvocation) {
      checkResourceLeaseControl(control);
      const length=Buffer.byteLength(path)+1;
      total+=length;
-     if(length>port.maximumSourcePathBytes||total>port.maximumSourceBytes||path.includes("\0"))throw Error("Bounded preflight source paths required / Begrenzte Vorprüfungsquellpfade erforderlich");
+     if(length>port.maximumSourcePathBytes||total>port.maximumSourceBytes||path.includes("\0"))throw refuseBuildV1("invalid","preflight.bounded-preflight-source-paths-required");
      if(used+length>buffer.length)await flush();
      used+=buffer.write(path,used,length-1,"utf8");
      buffer[used++]=0;
@@ -78,7 +79,7 @@ export function nativePreflightV1(root:string,invocation:ScriptInvocation) {
    throw Error([summary,result.stderr.trim()].filter(Boolean).join("\n"));
   }
   const answer=JSON.parse(result.stdout);
-  if(validateJsonSchemaSubset(schema.definitions.NativeReply,answer,schema).length||answer.phase!==phase)throw Error("Invalid preflight observation / Ungültige Vorprüfungsbeobachtung");
+  if(validateJsonSchemaSubset(schema.definitions.NativeReply,answer,schema).length||answer.phase!==phase)throw refuseBuildV1("invalid","preflight.invalid-preflight-observation");
   return answer.result;
  });
 }
@@ -112,7 +113,7 @@ export async function nativeGraphCyclesV1(reader:NonNullable<ReturnType<typeof n
  return reported.map(cycle=>{
   const component=cycle.component.map((at):string|undefined=>nodes[at]),chain=cycle.edges.map(at=>edges[at]);
   const members=new Set(component);
-  if(component.includes(undefined)||members.size!==component.length||chain.some((edge,at)=>!edge||!members.has(edge.from)||edge.to!==chain[(at+1)%chain.length]?.from))throw Error("Invalid graph cycle observation / Ungültige Graphzyklusbeobachtung");
+  if(component.includes(undefined)||members.size!==component.length||chain.some((edge,at)=>!edge||!members.has(edge.from)||edge.to!==chain[(at+1)%chain.length]?.from))throw refuseBuildV1("invalid","preflight.invalid-graph-cycle-observation");
   return {component:component as string[],edges:chain as GraphLawEdgeV1[]};
  });
 }

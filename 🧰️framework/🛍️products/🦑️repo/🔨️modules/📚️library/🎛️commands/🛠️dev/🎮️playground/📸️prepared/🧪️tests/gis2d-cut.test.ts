@@ -26,9 +26,9 @@ test("renderer owners enter the held batch before the same proof builds them",()
  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("prepared.ts",source,ts.ScriptTarget.Latest,true),calls:{name:string;args:string[];at:number}[]=[];
  const visit=(node:import("typescript").Node)=>{if(ts.isCallExpression(node))calls.push({name:node.expression.getText(tree),args:node.arguments.map(arg=>arg.getText(tree)),at:node.getStart(tree)});ts.forEachChild(node,visit);};visit(tree);
  const selected=calls.find(row=>row.name==="rendererEngines.preparedRendererCargoSelectionsV1"),batch=calls.find(row=>row.name==="withPreparedNativeCargoBatchV1"),capture=calls.find(row=>row.name==="capture"),build=calls.find(row=>row.name==="buildPreparedRendererEnginesV1"),activate=calls.find(row=>row.name==="publishPreparedPlaygroundActivationV1");
- expect(selected?.args).toEqual(["workspace"]);expect(batch?.args[1]).toBe("selections");expect(capture?.args).toEqual(["held","batch","phase.leaseControl"]);
+ expect(selected?.args).toEqual(["sourceRoot","request"]);expect(batch?.args[1]).toBe("selections");expect(capture?.args).toEqual(["held","batch","phase.leaseControl","selected"]);
  expect(build?.args).toEqual(["workspace","invocation","cutControl","proof"]);
- expect(selected!.at).toBeLessThan(batch!.at);expect(batch!.at).toBeLessThan(capture!.at);expect(capture!.at).toBeLessThan(build!.at);expect(build!.at).toBeLessThan(activate!.at);
+ expect(selected!.at).toBeLessThan(batch!.at);expect(batch!.at).toBeLessThan(capture!.at);expect(build!.at).toBeLessThan(activate!.at);expect(source).toContain("requirePreparedComponentCutV1(proof,invocation,cutControl)");
 });
 
 test("renderer tools are synchronized before any prepared cut or Cargo hold",()=>{

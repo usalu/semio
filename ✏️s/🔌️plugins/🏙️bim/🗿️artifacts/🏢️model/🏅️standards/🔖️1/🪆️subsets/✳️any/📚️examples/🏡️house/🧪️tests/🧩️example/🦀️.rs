@@ -305,19 +305,36 @@ async fn the_house_has_a_sheet_set_of_plans_sections_and_elevations_without_find
 #[semio_framework_async_macros::async_test]
 async fn debug_stages() {
     use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{infer_selected, kinds};
-    let model = ASSET.model();
-    macro_rules! stage {
-        ($name:expr, $mask:expr) => {{
-            let _ = infer_selected::<{ $mask }>(&model);
-        }};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    type Stage = (&'static str, fn(&ModelSnapshot) -> ModelInference, fn(&ModelInference, &ModelInference));
+    fn staged(name: &'static str, run: fn(&ModelSnapshot) -> ModelInference, check: fn(&ModelInference, &ModelInference)) -> Stage {
+        (name, run, check)
     }
-    stage!("levels", kinds::LEVELS);
-    stage!("surfaces", kinds::SURFACES);
-    stage!("layouts", kinds::LAYOUTS);
-    stage!("frames", kinds::FRAMES);
-    stage!("solids", kinds::SOLIDS);
-    stage!("rooms", kinds::ROOMS);
-    stage!("quantities", kinds::QUANTITIES);
-    stage!("zones", kinds::ZONES);
-    stage!("diagnostics", kinds::DIAGNOSTICS);
+    macro_rules! stage {
+        ($name:expr, $mask:expr, $($field:ident),*) => {
+            staged($name, |model: &ModelSnapshot| infer_selected::<{ $mask }>(model), |staged: &ModelInference, full: &ModelInference| {
+                let _ = (staged, full);
+                $(assert_eq!(staged.$field, full.$field, concat!($name, " stage: ", stringify!($field), " equals the full inference"));)*
+            })
+        };
+    }
+    let stages: [Stage; 9] = [
+        stage!("levels", kinds::LEVELS, storey_levels),
+        stage!("surfaces", kinds::SURFACES,),
+        stage!("layouts", kinds::LAYOUTS, wall_layout),
+        stage!("frames", kinds::FRAMES, opening_frames),
+        stage!("solids", kinds::SOLIDS, element_solids),
+        stage!("rooms", kinds::ROOMS, spaces),
+        stage!("quantities", kinds::QUANTITIES, quantities),
+        stage!("zones", kinds::ZONES, zone_totals, scheme_totals),
+        stage!("diagnostics", kinds::DIAGNOSTICS, diagnostics),
+    ];
+    let model = &EXAMPLE.model;
+    std::thread::scope(|scope| {
+        let runs: Vec<_> = stages.iter().map(|(name, run, check)| (name, scope.spawn(move || run(model)), check)).collect();
+        for (name, run, check) in runs {
+            let staged = run.join().unwrap_or_else(|_| panic!("the {name} stage infers"));
+            check(&staged, &EXAMPLE.inferred);
+        }
+    });
 }

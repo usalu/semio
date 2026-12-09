@@ -1,0 +1,6 @@
+[
+  {"holder":"shared","attempt":"shared","result":"held"},
+  {"holder":"shared","attempt":"exclusive","result":"busy"},
+  {"holder":"exclusive","attempt":"shared","result":"busy"},
+  {"holder":"exclusive","attempt":"exclusive","result":"busy"}
+]

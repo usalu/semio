@@ -1,0 +1,22 @@
+[package]
+name = "semio-framework-native-storage-port"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The native storage port contracts: the enforcing port, its cleanup capture and the detached journal observation."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-port"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-native-storage-journal = { path = "../../../📜️journal/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

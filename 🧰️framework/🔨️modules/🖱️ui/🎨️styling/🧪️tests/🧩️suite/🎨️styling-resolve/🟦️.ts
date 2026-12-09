@@ -5,9 +5,9 @@ import { clearColorResolveCache, resolveColorHex, resolveSemanticColorHex, resol
 import { paletteCss, uiCss } from "../🧰️suite-build-server/🟦️.ts";
 
 describe("styling resolve", () => {
-  it("selection fill uses accent with emphasized text color so muted gray stays readable", () => {
-    expect(uiCss).toMatch(/::selection\s*\{\s*background-color:\s*var\(--accent\);\s*color:\s*var\(--border-emphasized-color\);/);
-    expect(uiCss).toMatch(/::-moz-selection\s*\{\s*background-color:\s*var\(--accent\);\s*color:\s*var\(--border-emphasized-color\);/);
+  it("selection fill uses accent with its paired accent-foreground so text stays readable on any theme accent", () => {
+    expect(uiCss).toMatch(/::selection\s*\{\s*background-color:\s*var\(--accent\);\s*color:\s*var\(--accent-foreground\);/);
+    expect(uiCss).toMatch(/::-moz-selection\s*\{\s*background-color:\s*var\(--accent\);\s*color:\s*var\(--accent-foreground\);/);
   });
 
   it("scoped roots resolve their own authored emphasis palette", async () => {
@@ -84,6 +84,15 @@ describe("styling resolve", () => {
     );
     expect(uiCss).toMatch(
       /\.window-frame-content-plane:has\(\s*\[data-window-content-layout="edgeless"\],\s*\[data-slot="window-dead-line-scroll"\]\s*\):not\(:has\(\[data-slot="window"\]\)\)\s*\{\s*padding-block-start: 0;\s*padding-block-end: 0;/,
+    );
+  });
+
+  it("keeps scrolled-into-view rows of a panel clear of the tab strip it scrolls under", () => {
+    expect(uiCss).toMatch(
+      /\[data-slot="panel-content"\] > \[data-slot="scroll-area"\],\s*\[data-slot="panel-content"\] > \[data-slot="panel-body-stack"\] > \[data-slot="scroll-area"\]\s*\{\s*scroll-padding-block-end: var\(--window-frame-bottom-clearance, 0px\);/,
+    );
+    expect(uiCss).toMatch(
+      /\[data-slot="panel-content"\] > \[data-slot="panel-body-stack"\] > \[data-slot="scroll-area"\] > \[data-slot="scroll-area-viewport"\]\s*\{\s*padding-block: var\(--window-frame-top-clearance, 0px\) var\(--window-frame-bottom-clearance, 0px\);/,
     );
   });
 

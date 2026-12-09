@@ -13,7 +13,7 @@ export const descriptorEmitterBindingPolicyV1=Object.freeze({name:schema.definit
 export const DESCRIPTOR_EMITTER_MANIFEST_V1="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust/Cargo.toml";
 /** 📋️ Selects the exact emitter owner when a prepared prototype has no explicit pin. */
 export function descriptorEmitterPreparedSelectionV1(mode:"prototype"|"release",pinned:boolean,variant:string):Readonly<{manifest:string;packages:readonly string[]}>|undefined{
- return (variant==="generation3d"||variant==="stdio-xlsx")&&mode==="prototype"&&!pinned?Object.freeze({manifest:DESCRIPTOR_EMITTER_MANIFEST_V1,packages:Object.freeze([schema.definitions.Protocol.const.binary])}):undefined;
+ return schema.definitions.Protocol.const.preparedVariants.includes(variant)&&mode==="prototype"&&!pinned?Object.freeze({manifest:DESCRIPTOR_EMITTER_MANIFEST_V1,packages:Object.freeze([schema.definitions.Protocol.const.binary])}):undefined;
 }
 /** 🛠️ Copies closed tool selection DATA without issuing an executable reader. */
 export function readDescriptorEmitterIntentV1(value:unknown):DescriptorEmitterIntentV1{if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed descriptor emitter intent required");return Object.freeze({...value as DescriptorEmitterIntentV1});}

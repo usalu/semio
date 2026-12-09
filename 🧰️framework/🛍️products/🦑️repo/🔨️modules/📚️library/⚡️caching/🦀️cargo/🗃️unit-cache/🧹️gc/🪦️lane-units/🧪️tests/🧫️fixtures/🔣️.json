@@ -287,5 +287,87 @@
         ]
       }
     }
+  ],
+  "counted": [
+    {
+      "name": "builds that ended on their own all count, newest first",
+      "startedMs": [
+        100,
+        300,
+        200
+      ],
+      "interruptedMs": [],
+      "expected": [
+        300,
+        200,
+        100
+      ]
+    },
+    {
+      "name": "an interrupted build counts for no reference build",
+      "startedMs": [
+        500,
+        400,
+        300,
+        200,
+        100
+      ],
+      "interruptedMs": [
+        400,
+        200
+      ],
+      "expected": [
+        500,
+        300,
+        100
+      ]
+    },
+    {
+      "name": "the builds of a killed pass and of the attempts that died before compiling leave the window where it was",
+      "startedMs": [
+        900,
+        800,
+        700,
+        600,
+        500,
+        400,
+        300,
+        200
+      ],
+      "interruptedMs": [
+        900,
+        800,
+        700,
+        600,
+        500
+      ],
+      "expected": [
+        400,
+        300,
+        200
+      ]
+    },
+    {
+      "name": "an interruption of an unrecorded build changes nothing",
+      "startedMs": [
+        30,
+        20
+      ],
+      "interruptedMs": [
+        10
+      ],
+      "expected": [
+        30,
+        20
+      ]
+    },
+    {
+      "name": "nothing recorded counts nothing",
+      "startedMs": [],
+      "interruptedMs": [
+        5
+      ],
+      "expected": []
+    }
   ]
 }

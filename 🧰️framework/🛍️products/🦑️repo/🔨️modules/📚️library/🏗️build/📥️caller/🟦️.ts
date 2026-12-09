@@ -6,7 +6,7 @@ import executionPolicy from "../../⚡️caching/📦️artifacts/📋️native-
 import { canonicalArchitectureEnvironment } from "../../⚡️caching/🦀️cargo/🌿️environment/🟦️.ts";
 import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { resolve } from "node:path";
-import {frozenOriginOfV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
+import {frozenOriginOfV1,machineRootOfV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 
 /** 🔎️ Reports bounded schema diagnostics without serializing caller capabilities. */
 function nativeCapabilityRefusalV1(label:string,errors:readonly string[]):Error {
@@ -17,9 +17,9 @@ function nativeCapabilityRefusalV1(label:string,errors:readonly string[]):Error 
 /** 🎟️ Creates the configured native grant before the build process envelope is issued. */
 export function createNativeBuildCallerCapabilitiesV1(root:string,args:readonly string[],tool:string,environment:NodeJS.ProcessEnv):NativeBuildCallerCapabilitiesV1 {
   const policyErrors=validateJsonSchemaSubset(nativeSchema.$defs.NativeOwnerExecutionPolicyV1,executionPolicy);if(policyErrors.length)throw nativeCapabilityRefusalV1("Build native execution policy refused",policyErrors);
-  const canonical=canonicalArchitectureEnvironment(root,environment),offline=canonical.CARGO_NET_OFFLINE??"false";
+  const original=frozenOriginOfV1(root,environment),canonical=canonicalArchitectureEnvironment(original??root,environment),offline=canonical.CARGO_NET_OFFLINE??"false";
   if(!["true","false"].includes(offline))throw Error("Build native network selection refused");
-  const original=frozenOriginOfV1(root,environment),capabilities={tool,workspaceRoot:resolve(root),codeRoot:resolve(root),...original===undefined||original===resolve(root)?{}:{originalRoot:original},arguments:["repo",...args],selection:["repo",...args],buildMode:(environment.SEMIO_BUILD_MODE??"prototype") as "prototype"|"release",native:{artifactDirectory:canonical.CARGO_TARGET_DIR!,transport:executionPolicy.transport,child:executionPolicy.child,network:{offline:offline==="true"}},launches:[["repo",...args]]};
+  const capabilities={tool,workspaceRoot:resolve(root),codeRoot:resolve(root),...original===undefined||original===resolve(root)?{}:{originalRoot:original},arguments:["repo",...args],selection:["repo",...args],buildMode:(environment.SEMIO_BUILD_MODE??"prototype") as "prototype"|"release",native:{artifactDirectory:canonical.CARGO_TARGET_DIR!,transport:executionPolicy.transport,child:executionPolicy.child,network:{offline:offline==="true"}},launches:[["repo",...args]]};
   const issues=validateJsonSchemaSubset(schema,capabilities);if(issues.length)throw nativeCapabilityRefusalV1("Build native caller capabilities refused",issues);
   return capabilities;
 }
@@ -29,7 +29,7 @@ export function readBuildAuthoringCapabilitiesV1(root:string,args:readonly strin
   if(validateJsonSchemaSubset(authoringSchema,value).length)throw Error("Build authoring capabilities refused");
   const declared=value as NativeBuildCallerCapabilitiesV1,request=["repo",...args],workspaceRoot=resolve(root);
   if(resolve(workspaceRoot,declared.workspaceRoot)!==workspaceRoot||resolve(workspaceRoot,declared.codeRoot)!==workspaceRoot||declared.tool!==undefined&&declared.tool!==tool||JSON.stringify(declared.arguments)!==JSON.stringify(request)||JSON.stringify(declared.selection)!==JSON.stringify(request)||!declared.launches.some(launch=>JSON.stringify(launch)===JSON.stringify(request)))throw Error("Original authored build request changed");
-  const original=frozenOriginOfV1(workspaceRoot,environment),capabilities={...declared,tool,workspaceRoot,codeRoot:workspaceRoot,...original===undefined||original===workspaceRoot?{}:{originalRoot:original},native:{...declared.native,artifactDirectory:resolve(workspaceRoot,declared.native.artifactDirectory)}};
+  const original=frozenOriginOfV1(workspaceRoot,environment),capabilities={...declared,tool,workspaceRoot,codeRoot:workspaceRoot,...original===undefined||original===workspaceRoot?{}:{originalRoot:original},native:{...declared.native,artifactDirectory:resolve(original??workspaceRoot,declared.native.artifactDirectory)}};
   if(validateJsonSchemaSubset(schema,capabilities).length)throw Error("Initial build caller capabilities refused");
   return capabilities;
 }

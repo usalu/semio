@@ -1,4 +1,5 @@
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored rustc offload policy.
  * @see ../🧬️schema/🔣️.json */
@@ -179,7 +180,7 @@ export const offloadPinV1=(environment:Environment):string|undefined=>offloadSet
 /** 💬️ Renders one catalogue text in one language. */
 export function offloadTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>={}):string{
  const message=(schema.messages[language] as Readonly<Record<string,string>>)[key];
- if(message===undefined)throw Error(`Declared offload text required: ${key}`);
+ if(message===undefined)throw refuseBuildV1("invalid","remote-execution.declared-offload-text-required",{key:String(key)});
  return message.replace(/\{(\w+)\}/gu,(_,name:string)=>String(variables[name]??""));
 }
 

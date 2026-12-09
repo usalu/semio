@@ -59,6 +59,9 @@ test("Law: only completed runs on a host without memory pressure teach a class, 
  }
  expect(learnableHostRunV1("ok")).toBe(true);
  expect(learnableHostRunV1("ok",{pressured:true})).toBe(false);
+ expect(learnableHostRunV1("ok",{pressured:true,overran:true}),"a pressured run that overran its booking is the evidence the next forecast needs").toBe(true);
+ expect(learnableHostRunV1("ok",{pressured:true,overran:false})).toBe(false);
+ for(const status of["failed","cancelled"] as const)expect(learnableHostRunV1(status,{pressured:true,overran:true}),`${status} overran under pressure`).toBe(false);
 });
 
 test("Request scaling and priority equal the oracle on every stored vector",()=>{

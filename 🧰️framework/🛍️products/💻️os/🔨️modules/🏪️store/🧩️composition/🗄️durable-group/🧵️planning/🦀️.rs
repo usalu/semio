@@ -24,6 +24,9 @@ pub use decision::DurableDecisionIdentityV1;
 mod budget;
 pub use budget::DurableJsonBudgetV1;
 
+/// 📦️ The most canonical bytes one planning item measures or writes: a bulk octet array or text run costs one item per chunk, not one per byte.
+pub const DURABLE_CANONICAL_CHUNK_BYTES: usize = semio_os_store_canonical_json::ARTIFACT_CANONICAL_JSON_BULK_BYTES;
+
 #[derive(Default)]
 pub struct DurableCanonicalOutputV1 {
     pub(super) cursor: Option<Box<ArtifactCanonicalJsonCursor>>,
@@ -61,14 +64,20 @@ impl DurableCanonicalOutputV1 {
         match self.phase {
             0 => { native.admit_turn_capacity(grant.maximum_capacity_bytes)?;native.charge(size_of::<ArtifactCanonicalJsonCursor>())?;self.cursor = Some(Box::new(ArtifactCanonicalJsonCursor::with_maximum_depth(DURABLE_OWNED_GROUP_JSON_MAX_DEPTH)?)); self.phase = 1;progress.retained_capacity_bytes=size_of::<ArtifactCanonicalJsonCursor>(); }
             1 | 3 if !self.cursor.as_ref().unwrap().is_complete() => {
-                let child = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - size_of::<usize>() - self.cursor.as_ref().unwrap().next_encode_output_bound()-size_of::<DurableJsonBudgetV1>(), ..grant };
-                let mut byte = [0];
-                let step = self.cursor.as_mut().unwrap().encode_chunk_admitted(source, &mut byte, child).map_err(|error| error.reason)?;
+                let bound = self.cursor.as_ref().unwrap().next_encode_output_bound();
+                let fixed = size_of::<usize>() + size_of::<DurableJsonBudgetV1>();
+                let chunk = if bound == 0 { 1 } else { (grant.maximum_copy_bytes - fixed - self.cursor.as_ref().unwrap().next_encode_demand().copy_bytes).clamp(1, DURABLE_CANONICAL_CHUNK_BYTES) };
+                let child = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - fixed - if bound == 0 { 0 } else { chunk }, ..grant };
+                let mut buffer = [0u8; DURABLE_CANONICAL_CHUNK_BYTES];
+                let step = self.cursor.as_mut().unwrap().encode_chunk_admitted(source, &mut buffer[..chunk], child).map_err(|error| error.reason)?;
                 progress = step.ownership.progress();
                 if step.written_bytes != 0 {
-                    if self.phase==1{self.budget.advance_byte(byte[0]).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"durable canonical output exceeds declared JSON structure budget").with_retained_progress(progress))?;}
-                    if self.phase == 1 { self.length = self.length.checked_add(1).filter(|length| *length <= maximum).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "durable canonical output exceeds its exact carrier limit").with_retained_progress(progress))?; }
-                    else { let output = self.output.as_mut().unwrap(); if output.len() >= self.length { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "durable canonical source changed after measurement").with_retained_progress(progress)); } output.push(byte[0]); }
+                    let written = &buffer[..step.written_bytes];
+                    if self.phase == 1 {
+                        for byte in written { self.budget.advance_byte(*byte).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"durable canonical output exceeds declared JSON structure budget").with_retained_progress(progress))?; }
+                        self.length = self.length.checked_add(written.len()).filter(|length| *length <= maximum).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "durable canonical output exceeds its exact carrier limit").with_retained_progress(progress))?;
+                    }
+                    else { let output = self.output.as_mut().unwrap(); if output.len() + written.len() > self.length { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "durable canonical source changed after measurement").with_retained_progress(progress)); } output.extend_from_slice(written); }
                     progress.copied_bytes += step.written_bytes + size_of::<usize>()+size_of::<DurableJsonBudgetV1>();
                 }
             }

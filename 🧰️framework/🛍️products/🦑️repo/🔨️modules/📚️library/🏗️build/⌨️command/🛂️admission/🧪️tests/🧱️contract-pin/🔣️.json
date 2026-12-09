@@ -1,0 +1,91 @@
+{
+  "embedded": "{\"properties\":{\"launcher\":{\"const\":\"contract of the binary\",\"description\":\"words\"}},\"required\":[]}\n",
+  "embeddedSha256": "91147e701bba2d9bda2ebe264d7c9276ff52fc599b6cc480c28b14ab55fbf81c",
+  "otherSha256": "804f51f71254c4081e37e7c887073560f4a6fa6cdad202e9ac67e032c43ed1e1",
+  "cases": [
+    {
+      "name": "no pin, live equals the embedded contract",
+      "pin": null,
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"contract of the binary\",\"description\":\"words\"}},\"required\":[]}\n",
+      "admitted": true
+    },
+    {
+      "name": "no pin, live differs only in whitespace",
+      "pin": null,
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"contract of the binary\",\"description\":\"words\"}},\"required\":[]}\n ",
+      "admitted": true
+    },
+    {
+      "name": "no pin, live differs only in description text",
+      "pin": null,
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"contract of the binary\",\"description\":\"other words\"}},\"required\":[]}\n",
+      "admitted": true
+    },
+    {
+      "name": "no pin, live adds an optional field",
+      "pin": null,
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"contract of the binary\",\"description\":\"words\"},\"added\":{\"type\":\"string\"}},\"required\":[]}\n",
+      "admitted": true
+    },
+    {
+      "name": "no pin, live changes a behavioural value",
+      "pin": null,
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"another contract\",\"description\":\"words\"}},\"required\":[]}\n",
+      "admitted": false
+    },
+    {
+      "name": "no pin, live is not JSON",
+      "pin": null,
+      "live": "not json",
+      "admitted": false
+    },
+    {
+      "name": "no pin, live missing",
+      "pin": null,
+      "live": null,
+      "admitted": false
+    },
+    {
+      "name": "pin of the embedded contract, live edited mid-run",
+      "pin": "embedded",
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"another contract\",\"description\":\"words\"}},\"required\":[]}\n",
+      "admitted": true
+    },
+    {
+      "name": "pin of the embedded contract, live missing",
+      "pin": "embedded",
+      "live": null,
+      "admitted": true
+    },
+    {
+      "name": "pin of another contract, live compatible with the binary",
+      "pin": "other",
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"contract of the binary\",\"description\":\"other words\"}},\"required\":[]}\n",
+      "admitted": true
+    },
+    {
+      "name": "pin of another contract, live incompatible with the binary",
+      "pin": "other",
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"another contract\",\"description\":\"words\"}},\"required\":[]}\n",
+      "admitted": false
+    },
+    {
+      "name": "pin of another contract, live missing",
+      "pin": "other",
+      "live": null,
+      "admitted": false
+    },
+    {
+      "name": "empty pin counts as none",
+      "pin": "",
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"contract of the binary\",\"description\":\"words\"}},\"required\":[]}\n",
+      "admitted": true
+    },
+    {
+      "name": "empty pin counts as none, live incompatible",
+      "pin": "",
+      "live": "{\"properties\":{\"launcher\":{\"const\":\"another contract\",\"description\":\"words\"}},\"required\":[]}\n",
+      "admitted": false
+    }
+  ]
+}

@@ -5,6 +5,7 @@
   "Policy": {
    "const": {
     "installedScheme": "installed:",
+    "absentVersion": "absent",
     "rootScheme": "semio-root:",
     "catalogPath": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧬️schema/🔣️.json",
     "maximumSitesPerFile": 16384,

@@ -1,12 +1,19 @@
 //! 🧲️ Snapping of the authoring tools: the model point a pointer means, drawn from the wall endpoints and axis midpoints, the column positions, the beam, slab and roof corners, the
 //! grid lines with their intersections and the orthogonal directions from the last point of a chain. Candidates compete by kind (a corner beats a midpoint beats a grid line ...)
 //! inside a pixel tolerance expressed in metres; nothing within reach leaves the pointer free.
+//!
+//! The candidates of a storey are not rebuilt per pointer move: a [`SnapIndex`] holds every endpoint, midpoint, corner and intersection once, in a uniform grid of the framework (`SpatialGrid`), together with the
+//! segments whose nearest point is a candidate too. A [`SnapCache`] keeps the index per storey until the model changes and a move queries only the cells around the pointer. Winners are chosen by
+//! `(kind, distance, generation order)`, which is exactly the choice of the brute-force enumeration that the tests keep as their oracle.
 
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, axis_ends, dist, from_point2, polar, pt, P};
 use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::segment_of;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_framework_geometry::bulge::{intersect, BulgeSeg, Extent};
+use semio_framework_geometry::bulge::{intersect, BulgeSeg, Extent, SegHit};
+use semio_framework_geometry::spatial_grid::{QueryCost, SpatialGrid};
+use semio_framework_geometry::Rect;
+use std::hash::{Hash, Hasher};
 use std::f64::consts::FRAC_PI_4;
 use value_derive::{FromValue, ToValue};
 
@@ -42,80 +49,334 @@ pub struct SnapRequest<'a> {
     pub extra: &'a [P],
 }
 
-struct Candidate {
+
+const NONE: u32 = u32::MAX;
+const LAST_OF_ELEMENT: u32 = u32::MAX;
+const REACH_SLACK: f64 = 1e-5;
+const SLOTS: usize = 4;
+
+/// 🧮️ The place of a candidate in the generation order (extras, the elements, the grid lines, the intersections), which breaks ties between equally near candidates of one kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Seq(u8, u32, u32, u32);
+
+#[derive(Clone, Copy, Debug)]
+enum Source {
+    Name(u32),
+    Pair(u32, u32),
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Anchor {
     point: P,
     kind: SnapKind,
-    source: String,
+    seq: Seq,
+    source: Source,
+    owners: [u32; 2],
 }
 
-fn candidate(point: P, kind: SnapKind, source: &str) -> Candidate {
-    Candidate { point, kind, source: source.to_string() }
+#[derive(Clone, Copy, Debug)]
+struct Edge {
+    segment: BulgeSeg,
+    name: u32,
+    kind: SnapKind,
+    seq: Seq,
+    owner: u32,
 }
 
-fn storey_elements(snapshot: &ModelSnapshot, storey: &str) -> Vec<(String, Vec<P>, Option<BulgeSeg>)> {
+struct Row {
+    id: Box<str>,
+    corners: Vec<P>,
+    segment: Option<BulgeSeg>,
+}
+
+struct Carrier {
+    segment: BulgeSeg,
+    unbounded: bool,
+    name: u32,
+    owner: u32,
+}
+
+fn rows_of(snapshot: &ModelSnapshot, storey: &str) -> Vec<Row> {
     let mut rows = Vec::new();
+    let mut push = |id: &String, corners: Vec<P>, segment: Option<BulgeSeg>| rows.push(Row { id: id.as_str().into(), corners, segment });
     for (id, wall) in snapshot.walls.iter().filter(|(_, wall)| wall.storey == storey) {
         let (start, end) = axis_ends(&wall.axis);
-        rows.push((id.clone(), vec![start, end], Some(segment_of(&wall.axis))));
+        push(id, vec![start, end], Some(segment_of(&wall.axis)));
     }
     for (id, wall) in snapshot.curtain_walls.iter().filter(|(_, wall)| wall.storey == storey) {
         let (start, end) = axis_ends(&wall.axis);
-        rows.push((id.clone(), vec![start, end], Some(segment_of(&wall.axis))));
+        push(id, vec![start, end], Some(segment_of(&wall.axis)));
     }
     for (id, column) in snapshot.columns.iter().filter(|(_, column)| column.storey == storey) {
-        rows.push((id.clone(), vec![from_point2(column.position)], None));
+        push(id, vec![from_point2(column.position)], None);
     }
     for (id, beam) in snapshot.beams.iter().filter(|(_, beam)| beam.storey == storey) {
         let (start, end) = axis_ends(&beam.axis);
-        rows.push((id.clone(), vec![start, end], Some(segment_of(&beam.axis))));
+        push(id, vec![start, end], Some(segment_of(&beam.axis)));
     }
     for (id, slab) in snapshot.slabs.iter().filter(|(_, slab)| slab.storey == storey) {
-        rows.push((id.clone(), slab.boundary.iter().map(|vertex| from_point2(vertex.point)).collect(), None));
+        push(id, slab.boundary.iter().map(|vertex| from_point2(vertex.point)).collect(), None);
     }
     for (id, roof) in snapshot.roofs.iter().filter(|(_, roof)| roof.storey == storey) {
-        rows.push((id.clone(), roof.footprint.iter().map(|vertex| from_point2(vertex.point)).collect(), None));
+        push(id, roof.footprint.iter().map(|vertex| from_point2(vertex.point)).collect(), None);
     }
     for (id, stair) in snapshot.stairs.iter().filter(|(_, stair)| stair.storey == storey) {
-        rows.push((id.clone(), vec![from_point2(stair.start)], None));
+        push(id, vec![from_point2(stair.start)], None);
     }
     rows
 }
 
-fn grid_segments(snapshot: &ModelSnapshot, storey: &str) -> Vec<(String, BulgeSeg)> {
+fn grids_of(snapshot: &ModelSnapshot, storey: &str) -> Vec<(Box<str>, BulgeSeg)> {
     let Some(building) = snapshot.storeys.get(storey).map(|row| row.building.as_str()) else { return Vec::new() };
-    snapshot.grids.iter().filter(|(_, grid)| grid.building == building).map(|(id, grid)| (id.clone(), BulgeSeg::line(pt(from_point2(grid.start)), pt(from_point2(grid.end))))).collect()
+    snapshot.grids.iter().filter(|(_, grid)| grid.building == building).map(|(id, grid)| (id.as_str().into(), BulgeSeg::line(pt(from_point2(grid.start)), pt(from_point2(grid.end))))).collect()
 }
 
-fn candidates(snapshot: &ModelSnapshot, request: &SnapRequest<'_>, raw: P) -> Vec<Candidate> {
-    let mut found: Vec<Candidate> = request.extra.iter().map(|point| candidate(*point, SnapKind::Endpoint, "")).collect();
-    let Some(storey) = request.storey else { return found };
-    let elements: Vec<_> = storey_elements(snapshot, storey).into_iter().filter(|(id, ..)| !request.exclude.contains(id)).collect();
-    for (id, corners, segment) in &elements {
-        found.extend(corners.iter().map(|corner| candidate(*corner, SnapKind::Endpoint, id)));
-        if let Some(segment) = segment {
-            let middle = segment.point_at(0.5);
-            found.push(candidate([middle.x, middle.y], SnapKind::Midpoint, id));
-            let closest = segment.closest(pt(raw));
-            found.push(candidate([closest.point.x, closest.point.y], SnapKind::Edge, id));
+fn fingerprint(rows: &[Row], grids: &[(Box<str>, BulgeSeg)]) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let mut put = |point: P| (point[0].to_bits(), point[1].to_bits()).hash(&mut hasher);
+    let mut ids = Vec::with_capacity(rows.len() + grids.len());
+    for row in rows {
+        ids.push(&*row.id);
+        row.corners.iter().for_each(|corner| put(*corner));
+        if let Some(segment) = row.segment {
+            put([segment.bulge, 0.0]);
         }
     }
-    let grids = grid_segments(snapshot, storey);
-    for (id, segment) in &grids {
-        found.extend([segment.start, segment.end].map(|end| candidate([end.x, end.y], SnapKind::Endpoint, id)));
-        let closest = segment.closest(pt(raw));
-        found.push(candidate([closest.point.x, closest.point.y], SnapKind::Grid, id));
+    for (id, segment) in grids {
+        ids.push(&**id);
+        put([segment.start.x, segment.start.y]);
+        put([segment.end.x, segment.end.y]);
     }
-    let carriers: Vec<(&str, BulgeSeg, Extent)> = grids.iter().map(|(id, segment)| (id.as_str(), *segment, Extent::Unbounded)).chain(elements.iter().filter_map(|(id, _, segment)| segment.map(|segment| (id.as_str(), segment, Extent::Bounded)))).collect();
-    for (index, (left_id, left, left_extent)) in carriers.iter().enumerate() {
-        for (right_id, right, right_extent) in carriers.iter().skip(index + 1) {
-            let extent = if *left_extent == Extent::Unbounded || *right_extent == Extent::Unbounded { Extent::Unbounded } else { Extent::Bounded };
-            let bounded = |hit: &semio_framework_geometry::bulge::SegHit| (*left_extent == Extent::Unbounded || (-1e-9..=1.0 + 1e-9).contains(&hit.ta)) && (*right_extent == Extent::Unbounded || (-1e-9..=1.0 + 1e-9).contains(&hit.tb));
-            for hit in intersect(left, right, extent).into_iter().filter(bounded) {
-                found.push(candidate([hit.point.x, hit.point.y], SnapKind::Intersection, &format!("{left_id}+{right_id}")));
+    ids.hash(&mut hasher);
+    hasher.finish()
+}
+
+fn rect_of(segment: &BulgeSeg) -> Rect {
+    segment.bounds()
+}
+
+/// 🗂️ The snap candidates of one storey, built once per model: the points (endpoints, corners, midpoints and every intersection of two carriers) and the segments whose nearest point to the pointer is a candidate, each in a spatial grid.
+pub struct SnapIndex {
+    names: Vec<Box<str>>,
+    elements: u32,
+    points: Vec<Anchor>,
+    point_grid: SpatialGrid,
+    edges: Vec<Edge>,
+    edge_grid: SpatialGrid,
+}
+
+struct Best<'a> {
+    anchor: Option<&'a Anchor>,
+    edge: Option<(P, &'a Edge)>,
+    point: P,
+    kind: SnapKind,
+    distance: f64,
+    seq: Seq,
+}
+
+impl SnapIndex {
+    /// 🏗️ Builds the index of `storey` of `snapshot`.
+    pub fn of(snapshot: &ModelSnapshot, storey: &str) -> Self {
+        Self::from_rows(&rows_of(snapshot, storey), &grids_of(snapshot, storey))
+    }
+
+    fn from_rows(rows: &[Row], grids: &[(Box<str>, BulgeSeg)]) -> Self {
+        let mut names: Vec<Box<str>> = rows.iter().map(|row| row.id.clone()).chain(grids.iter().map(|(id, _)| id.clone())).collect();
+        names.shrink_to_fit();
+        let elements = rows.len() as u32;
+        let mut points = Vec::new();
+        let mut edges = Vec::new();
+        let mut carriers: Vec<Carrier> = grids.iter().enumerate().map(|(index, (_, segment))| Carrier { segment: *segment, unbounded: true, name: elements + index as u32, owner: NONE }).collect();
+        for (index, (_, segment)) in grids.iter().enumerate() {
+            let name = elements + index as u32;
+            let seq = |local: u32| Seq(2, index as u32, local, 0);
+            for (local, end) in [segment.start, segment.end].into_iter().enumerate() {
+                points.push(Anchor { point: [end.x, end.y], kind: SnapKind::Endpoint, seq: seq(local as u32), source: Source::Name(name), owners: [NONE, NONE] });
+            }
+            edges.push(Edge { segment: *segment, name, kind: SnapKind::Grid, seq: seq(2), owner: NONE });
+        }
+        for (index, row) in rows.iter().enumerate() {
+            let owner = index as u32;
+            let seq = |local: u32| Seq(1, owner, local, 0);
+            for (local, corner) in row.corners.iter().enumerate() {
+                points.push(Anchor { point: *corner, kind: SnapKind::Endpoint, seq: seq(local as u32), source: Source::Name(owner), owners: [owner, NONE] });
+            }
+            if let Some(segment) = row.segment {
+                let middle = segment.point_at(0.5);
+                points.push(Anchor { point: [middle.x, middle.y], kind: SnapKind::Midpoint, seq: seq(LAST_OF_ELEMENT - 1), source: Source::Name(owner), owners: [owner, NONE] });
+                edges.push(Edge { segment, name: owner, kind: SnapKind::Edge, seq: seq(LAST_OF_ELEMENT), owner });
+                carriers.push(Carrier { segment, unbounded: false, name: owner, owner });
+            }
+        }
+        Self::intersect_into(&carriers, &mut points);
+        let point_grid = SpatialGrid::build(points.iter().map(|anchor| Rect::new(anchor.point[0], anchor.point[1], anchor.point[0], anchor.point[1])).collect(), None);
+        let edge_grid = SpatialGrid::build(edges.iter().map(|edge| rect_of(&edge.segment)).collect(), None);
+        Self { names, elements, points, point_grid, edges, edge_grid }
+    }
+
+    fn intersect_into(carriers: &[Carrier], points: &mut Vec<Anchor>) {
+        let reach = |carrier: &Carrier| rect_of(&carrier.segment).inflate(REACH_SLACK, REACH_SLACK);
+        let first_bounded = carriers.iter().position(|carrier| !carrier.unbounded).unwrap_or(carriers.len());
+        let bounded_grid = SpatialGrid::build(carriers[first_bounded..].iter().map(reach).collect(), None);
+        let mut cross = |left_index: usize, right_index: usize, points: &mut Vec<Anchor>| {
+            let (left, right) = (&carriers[left_index], &carriers[right_index]);
+            let extent = if left.unbounded || right.unbounded { Extent::Unbounded } else { Extent::Bounded };
+            let inside = |hit: &SegHit| (left.unbounded || (-1e-9..=1.0 + 1e-9).contains(&hit.ta)) && (right.unbounded || (-1e-9..=1.0 + 1e-9).contains(&hit.tb));
+            for (order, hit) in intersect(&left.segment, &right.segment, extent).into_iter().filter(inside).enumerate() {
+                points.push(Anchor { point: [hit.point.x, hit.point.y], kind: SnapKind::Intersection, seq: Seq(3, left_index as u32, right_index as u32, order as u32), source: Source::Pair(left.name, right.name), owners: [left.owner, right.owner] });
+            }
+        };
+        for left_index in 0..carriers.len() {
+            if carriers[left_index].unbounded {
+                for right_index in left_index + 1..carriers.len() {
+                    cross(left_index, right_index, points);
+                }
+                continue;
+            }
+            let mut partners = Vec::new();
+            bounded_grid.query(reach(&carriers[left_index]), |item| partners.push(first_bounded + item as usize));
+            partners.retain(|right_index| *right_index > left_index);
+            partners.sort_unstable();
+            for right_index in partners {
+                cross(left_index, right_index, points);
             }
         }
     }
-    found
+
+    /// 🔢️ The number of candidate points and segments the index holds.
+    pub fn len(&self) -> usize {
+        self.points.len() + self.edges.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    fn excluded(&self, owners: &[u32], exclude: &[String]) -> bool {
+        !exclude.is_empty() && owners.iter().any(|owner| *owner < self.elements && exclude.iter().any(|id| id.as_str() == &*self.names[*owner as usize]))
+    }
+
+    fn best<'a>(&'a self, reference: P, tolerance: f64, exclude: &[String]) -> (Option<Best<'a>>, QueryCost) {
+        let window = Rect::new(reference[0] - tolerance, reference[1] - tolerance, reference[0] + tolerance, reference[1] + tolerance);
+        let mut best: Option<Best<'a>> = None;
+        let better = |best: &Option<Best<'_>>, kind: SnapKind, distance: f64, seq: Seq| best.as_ref().is_none_or(|held| kind.cmp(&held.kind).then(distance.total_cmp(&held.distance)).then(seq.cmp(&held.seq)).is_lt());
+        let mut cost = self.point_grid.query(window, |index| {
+            let anchor = &self.points[index as usize];
+            let distance = dist(anchor.point, reference);
+            if distance <= tolerance && better(&best, anchor.kind, distance, anchor.seq) && !self.excluded(&anchor.owners, exclude) {
+                best = Some(Best { anchor: Some(anchor), edge: None, point: anchor.point, kind: anchor.kind, distance, seq: anchor.seq });
+            }
+        });
+        let edge_cost = self.edge_grid.query(window, |index| {
+            let edge = &self.edges[index as usize];
+            let closest = edge.segment.closest(pt(reference)).point;
+            let point = [closest.x, closest.y];
+            let distance = dist(point, reference);
+            if distance <= tolerance && better(&best, edge.kind, distance, edge.seq) && !self.excluded(&[edge.owner], exclude) {
+                best = Some(Best { anchor: None, edge: Some((point, edge)), point, kind: edge.kind, distance, seq: edge.seq });
+            }
+        });
+        cost.visited += edge_cost.visited;
+        cost.reported += edge_cost.reported;
+        (best, cost)
+    }
+
+    fn hit_of(&self, best: &Best<'_>) -> SnapHit {
+        let source = match (best.anchor.map(|anchor| anchor.source), best.edge) {
+            (Some(Source::Name(index)), _) => self.names[index as usize].to_string(),
+            (Some(Source::Pair(left, right)), _) => format!("{}+{}", self.names[left as usize], self.names[right as usize]),
+            (_, Some((_, edge))) => self.names[edge.name as usize].to_string(),
+            _ => String::new(),
+        };
+        SnapHit { point: best.point, kind: best.kind, source }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stamp {
+    Supplied(u64),
+    Derived(u64),
+}
+
+struct Slot {
+    storey: String,
+    stamp: Stamp,
+    index: SnapIndex,
+}
+
+/// 🧊️ The snap indices a gesture keeps between pointer moves, one per storey, rebuilt only when the model they were built from changed.
+#[derive(Default)]
+pub struct SnapCache {
+    slots: Vec<Slot>,
+    cost: QueryCost,
+}
+
+impl SnapCache {
+    /// 🧲️ [`snap`] through the cached index of the request's storey. `identity` names the model cheaply (a revision counter of the session); without it the geometry of the storey is read and compared (linear, never quadratic).
+    pub fn snap(&mut self, snapshot: &ModelSnapshot, identity: Option<u64>, raw: P, request: &SnapRequest<'_>) -> SnapHit {
+        let index = request.storey.map(|storey| self.index(snapshot, identity, storey));
+        let (hit, cost) = snap_in(index, raw, request);
+        self.cost = cost;
+        hit
+    }
+
+    /// 📏️ What the last [`snap`](Self::snap) visited: the cost of a move, independent of the size of the storey.
+    pub fn last_cost(&self) -> QueryCost {
+        self.cost
+    }
+
+    fn index(&mut self, snapshot: &ModelSnapshot, identity: Option<u64>, storey: &str) -> &SnapIndex {
+        let position = self.slots.iter().position(|slot| slot.storey == storey);
+        let (stamp, read) = match identity {
+            Some(identity) => (Stamp::Supplied(identity), None),
+            None => {
+                let (rows, grids) = (rows_of(snapshot, storey), grids_of(snapshot, storey));
+                (Stamp::Derived(fingerprint(&rows, &grids)), Some((rows, grids)))
+            }
+        };
+        if let Some(at) = position.filter(|at| self.slots[*at].stamp == stamp) {
+            return &self.slots[at].index;
+        }
+        let index = match read {
+            Some((rows, grids)) => SnapIndex::from_rows(&rows, &grids),
+            None => SnapIndex::of(snapshot, storey),
+        };
+        let slot = Slot { storey: storey.to_string(), stamp, index };
+        let at = match position {
+            Some(at) => {
+                self.slots[at] = slot;
+                at
+            }
+            None => {
+                if self.slots.len() >= SLOTS {
+                    self.slots.remove(0);
+                }
+                self.slots.push(slot);
+                self.slots.len() - 1
+            }
+        };
+        &self.slots[at].index
+    }
+}
+
+fn snap_in(index: Option<&SnapIndex>, raw: P, request: &SnapRequest<'_>) -> (SnapHit, QueryCost) {
+    let locked = request.anchor.and_then(|anchor| orthogonal(anchor, raw, request.tolerance, true)).filter(|_| request.lock_orthogonal);
+    let reference = locked.as_ref().map_or(raw, |hit| hit.point);
+    let extra = request.extra.iter().enumerate().map(|(order, point)| (dist(*point, reference), order, *point)).filter(|(distance, ..)| *distance <= request.tolerance).min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    let (found, cost) = index.map_or((None, QueryCost::default()), |index| index.best(reference, request.tolerance, request.exclude));
+    let best = match (extra, found.as_ref().map(|best| (best.kind, best.distance))) {
+        (Some((distance, _, _)), found) if found.is_none_or(|(kind, nearest)| SnapKind::Endpoint < kind || (SnapKind::Endpoint == kind && distance <= nearest)) => extra.map(|(_, _, point)| SnapHit { point, kind: SnapKind::Endpoint, source: String::new() }),
+        _ => found.as_ref().and_then(|best| index.map(|index| index.hit_of(best))),
+    };
+    if let Some(best) = best {
+        if locked.is_none() || best.kind <= SnapKind::Intersection {
+            return (best, cost);
+        }
+    }
+    if let Some(hit) = locked {
+        return (hit, cost);
+    }
+    (request.anchor.and_then(|anchor| orthogonal(anchor, raw, request.tolerance, false)).unwrap_or(SnapHit { point: raw, kind: SnapKind::Free, source: String::new() }), cost)
 }
 
 fn orthogonal(anchor: P, raw: P, tolerance: f64, locked: bool) -> Option<SnapHit> {
@@ -132,24 +393,9 @@ fn orthogonal(anchor: P, raw: P, tolerance: f64, locked: bool) -> Option<SnapHit
     (locked || dist(point, raw) <= tolerance).then(|| SnapHit { point, kind: SnapKind::Orthogonal, source: String::new() })
 }
 
-/// 🧲️ The point `raw` snaps to under `request`: the strongest candidate within reach (nearest among equals), else the orthogonal direction from the anchor, else `raw` itself.
+/// 🧲️ The point `raw` snaps to under `request`: the strongest candidate within reach (nearest among equals, the earlier generated first), else the orthogonal direction from the anchor, else `raw` itself. Builds the index of the storey
+/// for this one call; a gesture that snaps again and again goes through its [`SnapCache`].
 pub fn snap(snapshot: &ModelSnapshot, raw: P, request: &SnapRequest<'_>) -> SnapHit {
-    let locked = request.anchor.and_then(|anchor| orthogonal(anchor, raw, request.tolerance, true)).filter(|_| request.lock_orthogonal);
-    let reference = locked.as_ref().map_or(raw, |hit| hit.point);
-    let best = candidates(snapshot, request, reference)
-        .into_iter()
-        .filter(|candidate| dist(candidate.point, reference) <= request.tolerance)
-        .min_by(|a, b| a.kind.cmp(&b.kind).then(dist(a.point, reference).total_cmp(&dist(b.point, reference))));
-    if let Some(best) = best {
-        if !locked.is_some() || best.kind <= SnapKind::Intersection {
-            return SnapHit { point: best.point, kind: best.kind, source: best.source };
-        }
-    }
-    if let Some(hit) = locked {
-        return hit;
-    }
-    request.anchor.and_then(|anchor| orthogonal(anchor, raw, request.tolerance, false)).unwrap_or(SnapHit { point: raw, kind: SnapKind::Free, source: String::new() })
+    let index = request.storey.map(|storey| SnapIndex::of(snapshot, storey));
+    snap_in(index.as_ref(), raw, request).0
 }
-
-
-

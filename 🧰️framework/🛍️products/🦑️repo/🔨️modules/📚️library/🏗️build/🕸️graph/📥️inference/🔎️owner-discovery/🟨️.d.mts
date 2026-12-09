@@ -6,6 +6,8 @@ export { discoverBuildOwnerAdmissionFactsV1 } from "../🟨️.d.mts";
 export const ADMISSION_GENERATOR_CONTRACTS_FACT_V1: "owner-admission-generator-contracts";
 /** 📚️ A catalog provider: the owner root and the source path of its provider module. */
 export type CatalogProviderV1=Readonly<{ownerRoot:string;sourcePath:string}>;
+/** 🪗️ Names the file a catalog provider module is imported from: under the captured image root when one runs, else under the project source. */
+export function catalogProviderModuleV1(path:string,workspaceRoot:string,captured?:Readonly<{root:string}>):string;
 /** 📖️ Loads only the caller-declared optional providers and verifies current producer authority. */
 export function catalogBuildContributionsV1(workspaceRoot: string, providers: readonly CatalogProviderV1[]): Promise<readonly import("../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts").CatalogBuildContributionV1[]>;
 /** 🦉️ Projects native catalog manifest candidates from canonical owner identities. */

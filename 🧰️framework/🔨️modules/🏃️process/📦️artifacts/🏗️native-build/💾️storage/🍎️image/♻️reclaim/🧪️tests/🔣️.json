@@ -385,6 +385,34 @@
       "throws": false
     },
     {
+      "name": "the incident: a busy refusal under the lease proof is never forced while a process still holds a file of the image",
+      "quiescent": true,
+      "latched": false,
+      "holders": 1,
+      "failures": {
+        "detach /dev/d": "Resource busy"
+      },
+      "goneAfter": null,
+      "expected": [
+        "detach /dev/d"
+      ],
+      "throws": true
+    },
+    {
+      "name": "a latched volume is never forced while a process still holds a file of the image",
+      "quiescent": false,
+      "latched": true,
+      "holders": 3,
+      "failures": {
+        "detach /dev/d": "Resource busy"
+      },
+      "goneAfter": null,
+      "expected": [
+        "detach /dev/d"
+      ],
+      "throws": true
+    },
+    {
       "name": "a forced detach that is still busy forces the unmount first",
       "quiescent": true,
       "latched": false,

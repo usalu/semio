@@ -5,6 +5,7 @@ import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/�
 import {manifestProfileSha256V1} from "./🪪️profile/🟦️.ts";
 import {javascriptGenerationSchemaV1 as schema} from "../💾️storage/🧱️schemas/🟦️.ts";
 import type {DependencyFrontierV1} from "../🧭️ownership/🧾️frontier/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 const protocol=schema.$defs.Protocol.const,receiptSchema=compileJsonSchemaSubset(schema.$defs.Receipt,schema);
 
@@ -253,7 +254,7 @@ export async function verifyGenerationReceiptV1(input:GenerationVerifyInputV1):P
    if((facts?(full?generationStampV1(facts):generationAnchorV1(facts)):null)!==expected&&!(facts?.isFile()===true&&profiled.has(resolve(path))))return mismatch("provider-changed",row[1]as string,"identity");
    if(row[2]==="l"&&readlinkSync(path)!==row[5])return mismatch("provider-changed",row[1]as string,"target");
   }
-  const receipts=receipt.required.map(scope=>{const ready=receipt.ready.find(row=>row.scope===scope);if(!ready)throw Error("Complete ready rows required");return Object.freeze({scope,generation:ready.generation,fingerprint:fingerprints.get(scope)!});}),
+  const receipts=receipt.required.map(scope=>{const ready=receipt.ready.find(row=>row.scope===scope);if(!ready)throw refuseCachingV1("invalid","bootstrap.complete-ready-rows-required");return Object.freeze({scope,generation:ready.generation,fingerprint:fingerprints.get(scope)!});}),
    sha256=generationSha256V1(JSON.stringify([receipts,receipt.required.map(scope=>[scope,observed.get(scope)]),receipt.execution.scopes]));
   if(sha256!==receipt.scopeReadSha256)return mismatch("sha-changed");
   control.check();

@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from "node:crypto";
-import {staleImplementationOfV1} from "../../🧷️format-stamps/🟨️.mjs";
-import {existsSync,lstatSync,readdirSync,readFileSync} from "node:fs";
+import {formatStampProtocolV1,staleImplementationOfV1} from "../../🧷️format-stamps/🟨️.mjs";
+import {staleImplementationV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {existsSync,lstatSync,readdirSync,readFileSync,writeFileSync} from "node:fs";
 import {dirname,isAbsolute,join,relative} from "node:path";
 import {rustCrateOfPathV1,rustGraphV1,rustMountedRootsByCrateV1,type RustGraphV1} from "../../🦀️rust-change/🟦️.ts";
 import {rustCrateFilesV1} from "../../🦀️rust-change/🛡️guard/🟦️.ts";
@@ -11,6 +12,7 @@ import {openHostSchedulerStoreV1,scheduledEstimateV1} from "../../🗓️schedul
 import {runScheduledV1,SCHEDULED_JOB_V1,type ScheduledContextV1,type ScheduledResultV1} from "../../🗓️scheduler/🎟️ticket/🟦️.ts";
 import {SCHEDULER_POLICY_V1,schedulerTextV1,type JobMergeV1,type JobRequestV1,type SchedulerLanguageV1,type SchedulerPolicyV1} from "../../🗓️scheduler/🟦️.ts";
 import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
+import {appendTaskLogV1,followTaskLogV1,openTaskLogV1,taskLogPathV1} from "./📜️task-log/🟦️.ts";
 import {cargoCommandIsLightV1,cargoLightScheduledEstimateV1,cargoScheduledEstimateV1} from "./🏷️work-class/🟦️.ts";
 import {UNIT_CEILING_POLICY_V1,unitGrantMegabytesV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
 
@@ -124,10 +126,19 @@ export function cargoFingerprintV1(root:string,cwd:string,args:readonly string[]
  }catch{return unique();}
 }
 
-/** 🔑️ The single-flight key of a job: the command line without presentation flags (language, agent, JSON, progress) plus the input fingerprint of the planned work, both hashed whole (SHA-256 over their JSON, never a truncated prefix, so two different fingerprints can never share a key), so whatever agent or launcher asks for the same build of the same inputs joins the one run. */
-export function scheduledKeyV1(args:readonly string[],fingerprint:string):string{
- const normalized=queueRequestArgumentsV1(args),boundary=normalized.indexOf("--"),label=(boundary<0?normalized:normalized.slice(0,boundary)).slice(0,2).join(" ").slice(0,200);
- return label+"#"+createHash("sha256").update(JSON.stringify([normalized,fingerprint])).digest("hex");
+/** 🌐️ Whether a command line is a machine-wide target of the scheduler policy (`repo-mcp:install`, which replaces the host's installed command). */
+export function machineWideV1(args:readonly string[],policy:Pick<SchedulerPolicyV1,"machineWideTargets">=SCHEDULER_POLICY_V1):boolean{return machineWideIdentityV1(args,policy)!==undefined;}
+
+/** 🏷️ The canonical machine-wide identity of a command line (`run repo-mcp:install`): the one release configuration these targets are fixed to names the same run as the bare target, so every spelling shares one lease. */
+export function machineWideIdentityV1(args:readonly string[],policy:Pick<SchedulerPolicyV1,"machineWideTargets">=SCHEDULER_POLICY_V1):readonly [string,string]|undefined{const normalized=queueRequestArgumentsV1(args),target=normalized[1]??"";if(normalized[0]!=="run")return undefined;const bare=policy.machineWideTargets.find(row=>target===row||target===row+":release");return bare===undefined?undefined:["run",bare];}
+
+/** 🔄️ What a waiter does when the machine-wide run it waited for has finished: it reuses the result only when the input digest the holder installed equals the current one; otherwise it runs again, and as the scheduler admits exactly one such run at a time under the one key, the other waiters join that run (and compare again when it finishes). */
+export function machineWideFollowV1(installed:string|undefined,current:string):"reuse"|"rerun"{return installed!==undefined&&installed===current?"reuse":"rerun";}
+
+/** 🔑️ The single-flight key of a job: the command line without presentation flags (language, agent, JSON, progress) plus the input fingerprint of the planned work, both hashed whole (SHA-256 over their JSON, never a truncated prefix, so two different fingerprints can never share a key), so whatever agent or launcher asks for the same build of the same inputs joins the one run. A machine-wide target (`machineWideTargets` of the scheduler policy, e.g. `repo-mcp:install`, which replaces the host's installed command) is keyed by its operation and target alone (`run repo-mcp:install`, whatever flags tune that run, e.g. `--parallel`): whatever the inputs, one run holds the machine-wide lease for the whole flow, compile included, and every later caller waits for it and reuses its result. */
+export function scheduledKeyV1(args:readonly string[],fingerprint:string,policy:Pick<SchedulerPolicyV1,"machineWideTargets">=SCHEDULER_POLICY_V1):string{
+ const normalized=queueRequestArgumentsV1(args),boundary=normalized.indexOf("--"),label=(boundary<0?normalized:normalized.slice(0,boundary)).slice(0,2).join(" ").slice(0,200),identity=machineWideIdentityV1(args,policy);
+ return (identity?identity.join(" "):label)+"#"+createHash("sha256").update(JSON.stringify(identity?[identity]:[normalized,fingerprint])).digest("hex");
 }
 
 const capacityRunHeadV1=(args:readonly string[]):readonly string[]|undefined=>{
@@ -188,21 +199,27 @@ type InvocationWorkContextV1=Pick<ScheduledContextV1,"jobId"|"signal"|"progress"
 /** 🧩️ What the work of a merged job answers: the exit of every part by ticket. */
 export type InvocationWorkResultV1=void|Readonly<{parts?:ScheduledResultV1["parts"];code?:number;output?:string}>;
 
+/** 🚧 The typed refusal of a machine-wide follower whose inputs changed at the end of every run it waited for, `maximumFollowerReruns` times (scheduler policy): it neither waits nor re-runs forever. */
+export class FollowerRerunsExhaustedV1 extends Error{readonly code="follower-reruns-exhausted";}
+
 /** 🗓️ Runs one heavy invocation through the host-wide scheduler: dedupe by key, merge by `merge.group` into a queued job (the work then serves every part and answers per ticket), fair order by agent, admission by the learned estimate, cancellation by signal; nested calls of a running job run inside it (with only their own part). */
-export async function runScheduledInvocationV1(options:Readonly<{args:readonly string[];fingerprint:string|(()=>string);workspace:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;write:(line:string)=>void;work:(context:InvocationWorkContextV1)=>Promise<InvocationWorkResultV1>;onAttached?:()=>void;store?:SchedulerStoreV1;depth?:number;privateOutput?:true;merge?:JobMergeV1;class?:JobRequestV1["class"];estimate?:Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>}>):Promise<{exit:string;shared:boolean;jobId?:string;ticket?:string;code?:number;output?:string}>{
+export async function runScheduledInvocationV1(options:Readonly<{args:readonly string[];fingerprint:string|(()=>string);workspace:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;write:(line:string)=>void;work:(context:InvocationWorkContextV1)=>Promise<InvocationWorkResultV1>;onAttached?:()=>void;store?:SchedulerStoreV1;depth?:number;followerReruns?:number;privateOutput?:true;merge?:JobMergeV1;class?:JobRequestV1["class"];estimate?:Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>}>):Promise<{exit:string;shared:boolean;jobId?:string;ticket?:string;code?:number;output?:string}>{
  const{args,environment,write}=options;
  if(environment[SCHEDULED_JOB_V1]!==undefined){await options.work({jobId:environment[SCHEDULED_JOB_V1]!,signal:options.signal??new AbortController().signal,progress:()=>undefined});return{exit:"ok",shared:false};}
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language,session=currentAgentSessionV1({environment}),store=options.store??openHostSchedulerStoreV1(environment,Date.now,wait=>write(wait.line[language]));
  const className=args[0]==="inputs"?"phase:plan":"phase:compile",estimate=options.estimate??await scheduledInvocationEstimateV1(args,()=>scheduledEstimateV1(className,512,environment));
- const id=randomUUID(),key=scheduledKeyV1(args,typeof options.fingerprint==="function"?options.fingerprint():options.fingerprint);
+ const id=randomUUID(),current=():string=>typeof options.fingerprint==="function"?options.fingerprint():options.fingerprint,started=current(),key=scheduledKeyV1(args,started),wide=machineWideV1(args);
  const request:JobRequestV1={id,agent:session.agent.id,workspace:options.workspace,class:options.class??scheduledInvocationClassV1(args),priority:"agent",depth:options.depth??0,key:options.privateOutput?key+"/"+id:key,weight:Math.max(1,Math.round(session.budget.weight)),estimate,...options.merge===undefined?{}:{merge:options.merge}};
  let joined=false;
+ const log=taskLogPathV1(options.workspace,request.key),follow=followTaskLogV1(log,store.policy.taskLogTailLines),replay=(lines:readonly string[]):void=>{for(const line of lines)write(line);};
  const outcome=await runScheduledV1(store,request,async(context):Promise<ScheduledResultV1>=>{
   const previous=environment[SCHEDULED_JOB_V1];environment[SCHEDULED_JOB_V1]=context.jobId;
-  try{const answer=await options.work(context);return{exit:"ok",...answer?.parts===undefined?{}:{parts:answer.parts},...answer?.code===undefined?{}:{code:answer.code},...answer?.output===undefined?{}:{output:answer.output}};}
-  catch(error){if(context.signal.aborted)return{exit:"cancelled"};throw error;}
+  try{openTaskLogV1(log,environment);if(wide)writeFileSync(log+".installed",started);const answer=await options.work(context);return{exit:"ok",...answer?.parts===undefined?{}:{parts:answer.parts},...answer?.code===undefined?{}:{code:answer.code},...answer?.output===undefined?{}:{output:answer.output}};}
+  catch(error){if(context.signal.aborted)return{exit:"cancelled"};try{appendTaskLogV1(log,error instanceof Error?error.stack??error.message:String(error));}catch{}throw error;}
   finally{if(previous===undefined)delete environment[SCHEDULED_JOB_V1];else environment[SCHEDULED_JOB_V1]=previous;}
- },{...options.signal?{signal:options.signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},onMerged:()=>write(schedulerTextV1(language,"merged")),onSplit:()=>write(schedulerTextV1(language,"split")),onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position})),onWatching:progress=>{if(!joined){joined=true;write(schedulerTextV1(language,"joined"));}if(progress!==undefined)write(schedulerTextV1(language,"watchProgress",progress));},onResubmitted:attempt=>write(schedulerTextV1(language,"resubmitted",{attempt,max:store.policy.maxResubmits}))});
+ },{codeOf:error=>staleImplementationOfV1(error)===undefined?undefined:formatStampProtocolV1().exitCode,...options.signal?{signal:options.signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},onMerged:()=>write(schedulerTextV1(language,"merged")),onSplit:()=>write(schedulerTextV1(language,"split")),onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position})),onWatching:progress=>{if(!joined){joined=true;write(schedulerTextV1(language,"joined"));write(schedulerTextV1(language,"sharedLog",{path:log}));}if(progress!==undefined)write(schedulerTextV1(language,"watchProgress",progress));},onWatchPoll:()=>replay(follow.read()),onResubmitted:attempt=>{follow.reset();write(schedulerTextV1(language,"resubmitted",{attempt,max:store.policy.maxResubmits}));}});
+ if(outcome.shared&&outcome.exit!=="cancelled"){replay(follow.flush());if(outcome.exit==="failed"&&outcome.code===formatStampProtocolV1().exitCode){write(schedulerTextV1(language,"leaderReadmitted"));throw staleImplementationV1(schedulerTextV1("en","leaderReadmitted")+" | "+schedulerTextV1("de","leaderReadmitted"));}if(outcome.exit==="failed"){write(schedulerTextV1(language,"sharedLogFailed",{lines:store.policy.taskLogTailLines,path:log}));write(follow.tail());}}
+ if(wide&&outcome.shared&&outcome.exit==="ok"){const installed=existsSync(log+".installed")?readFileSync(log+".installed","utf8"):undefined;if(machineWideFollowV1(installed,current())==="rerun"){const used=options.followerReruns??0,max=store.policy.maximumFollowerReruns;if(used>=max)throw new FollowerRerunsExhaustedV1(schedulerTextV1("en","followerRerunsExhausted",{max})+" | "+schedulerTextV1("de","followerRerunsExhausted",{max}));write(schedulerTextV1(language,"inputsChanged"));return runScheduledInvocationV1({...options,followerReruns:used+1});}}
  return{exit:outcome.exit,shared:outcome.shared,jobId:outcome.jobId,ticket:outcome.ticket,...outcome.code===undefined?{}:{code:outcome.code},...outcome.output===undefined?{}:{output:outcome.output}};
 }
 

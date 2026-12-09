@@ -1,6 +1,7 @@
 import {spawn} from "node:child_process";
 import {createInterface} from "node:readline";
 import {pipeline} from "node:stream/promises";
+import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
 
 type BoundedLineOptionsV1=Readonly<{maximumLineBytes:number;maximumLines:number;environment?:Readonly<Record<string,string|undefined>>}>;
 
@@ -13,7 +14,7 @@ export async function* boundedLinesV1(output:AsyncIterable<Buffer>,limits:Bounde
   while(start<part.length){
    const newline=part.indexOf(10,start),end=newline===-1?part.length:newline;
    const length=used+end-start;
-   if(length>limits.maximumLineBytes)throw Error("Child output line exceeds its bound");
+   if(length>limits.maximumLineBytes)throw refuseProcessV1("invalid","capture.child-output-line-exceeds-its-bound");
    const next=part.subarray(start,end);
    let bytes=next;
    if(used>0||newline===-1){
@@ -28,13 +29,13 @@ export async function* boundedLinesV1(output:AsyncIterable<Buffer>,limits:Bounde
     bytes=scratch.subarray(0,used);
    }
    if(newline===-1)break;
-   if(++lines>limits.maximumLines)throw Error("Child output exceeds its line count");
+   if(++lines>limits.maximumLines)throw refuseProcessV1("invalid","capture.child-output-exceeds-its-line-count");
    yield decoder.decode(bytes);
    used=0;
    start=newline+1;
   }
  }
- if(used>0)throw Error("Incomplete child output line");
+ if(used>0)throw refuseProcessV1("failed","capture.incomplete-child-output-line");
 }
 
 /** 📄️ Streams the stdout records of an owned executable under its caller's cancellation signal. */

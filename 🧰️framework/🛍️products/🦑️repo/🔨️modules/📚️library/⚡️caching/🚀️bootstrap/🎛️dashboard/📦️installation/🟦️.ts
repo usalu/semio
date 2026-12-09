@@ -23,6 +23,7 @@ import { spawn } from "node:child_process";
 import { planNxToolingRetentionV1 } from "../../🛠️tools/🧹️retention/🟦️.ts";
 import { terminateOwnedChildTree } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 const cache=(root:string)=>join(root,".🧬semio/🦑️repo/⚡️cache");
 const manifest=(root:string,mode:BuildMode)=>join(cache(root),"🎛️dashboard",readBuildMode(mode),"installed.json");
@@ -267,7 +268,7 @@ export async function compileDashboardControlPlaneV1(packageRoot:string,options:
  const file=join(packageRoot,"📋️project.json"),facts=lstatSync(file);
  if(file.length>256||!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||facts.size>4194304)throw Error("Physical dashboard compile owner required");
  const declaration=JSON.parse(readFileSync(file,"utf8"));
- if(declaration.name!=="@semio-tech/repo-dashboard-rs")throw Error("Exact dashboard compile owner required");
+ if(declaration.name!=="@semio-tech/repo-dashboard-rs")throw refuseCachingV1("invalid","bootstrap.exact-dashboard-compile-owner-required");
  const [{readRustBuildIntentV1,rustBuildIntentArgumentsV1},{buildRepositoryCargoArtifacts},{verifyCapturedCargoArtifactsV1}]=await Promise.all([
   import("../../../../🏗️build/🕸️graph/🦀️rust/📥️intent/🟦️.ts"),
   import("../../../📦️artifacts/🏗️native-build/🟦️.ts"),
@@ -290,7 +291,7 @@ export async function launchDashboard(root:string,args:readonly string[],options
   const mode=readBuildMode(options.mode),control=options.control;compilerAdmissionBudgetV1(control);
   const reason=mayRunStale(args)&&dashboardInstalled(root,mode)?undefined:await staleDashboard(root,mode);compilerAdmissionBudgetV1(control);
   if(reason)await withRenewableIssuedResourceControlV1(control,progressDeadlinePolicyV1("native-child",0,process.env,{maximumMilliseconds:buildPreparationBudgetMs()}),0,preparation=>rebuildDashboard(reason,{...options,control:preparation}));
-  const controller=new AbortController(),signal=AbortSignal.any([control.signal,controller.signal]),budget=compilerAdmissionBudgetV1(control),stopTimeout=startOwnedCommandTimeoutV1(budget,()=>controller.abort(Error("Original dashboard launch deadline exhausted")));
+  const controller=new AbortController(),signal=AbortSignal.any([control.signal,controller.signal]),budget=compilerAdmissionBudgetV1(control),stopTimeout=startOwnedCommandTimeoutV1(budget,()=>controller.abort(refuseCachingV1("failed","bootstrap.original-dashboard-launch-deadline-exhausted")));
   try{return await withInstalledDashboardV1(root,options,executable=>new Promise<number>((accept,reject)=>{
     const child=spawn(executable,args,{cwd:root,env:scriptInvocationEnvironment(options.invocation,{...process.env,SEMIO_BUILD_MODE:mode}),signal,stdio:"inherit",windowsHide:true});
     child.once("error",reject);child.once("close",(code,closedSignal)=>accept(code??(closedSignal==="SIGINT"?130:1)));

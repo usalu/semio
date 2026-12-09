@@ -60,7 +60,7 @@ test("inode pressure stops at the freshly measured floor and refuses a changed b
  await expect(collectCacheV1(workspace,owned,{dryRun:false,only:selected,inodePressure:target},ports({inodeFacts:()=>1,inodeBoundary:()=>()=>{if(++checks===2)throw Error("remounted");}}),lines(),partitions)).rejects.toThrow("remounted");
  expect(existsSync(join(workspace,"r/cache/t1/older/a"))).toBe(true);
  let freshReads=0;await collectCacheV1(workspace,owned,{dryRun:false,only:selected,inodePressure:target},ports({inodeFacts:()=>++freshReads===1?1:null,inodeBoundary:()=>()=>{}}),lines(),partitions);expect(existsSync(join(workspace,"r/cache/t1/older/a"))).toBe(true);
- await expect(collectCacheV1(workspace,owned,{dryRun:false,only:selected,inodePressure:target},ports({inodeFacts:()=>null}),lines(),partitions)).rejects.toThrow("volume or scope");
+ await expect(collectCacheV1(workspace,owned,{dryRun:false,only:selected,inodePressure:target},ports({inodeFacts:()=>null}),lines(),partitions)).rejects.toThrow("inode-pressure-volume-or-scope-unavailable");
 });
 
 test("the cache command accepts inode pressure only for its declared owner",async()=>{
@@ -102,7 +102,7 @@ test("a cancelled walk stops at once and reports through progress",async()=>{
  for(let index=0;index<300;index++)file("c/f"+index,1,DAY);
  const controller=new AbortController(),seen:ReturnType<typeof ports>=ports({progress:async stage=>{seen.stages.push(stage);controller.abort(Error("stop"));}},controller);
  await expect(measureCacheTreeV1(join(workspace,"c"),seen,1000,"walk")).rejects.toThrow("stop");
- expect(seen.stages).toContain("walk");
+ expect(seen.stages.some(stage=>/^walk-\d+-entries-\d+-MiB$/u.test(stage))).toBe(true);
 });
 
 test("a held SQLite lease file is detected by the kernel lock and released locks free it",async()=>{
@@ -338,11 +338,11 @@ test("the command refuses unknown, repeated and misplaced options in both langua
   expect(()=>cacheArgumentsV1(args,ledger),args.join(" ")).toThrow(english);
   expect(()=>cacheArgumentsV1(args,ledger),args.join(" ")).toThrow("\n");
  }
- const parsed=cacheArgumentsV1(["gc","--dry-run","--area=t1,retired","--lang","de","--json"],ledger);
+ const parsed=cacheArgumentsV1(["gc","--dry-run","--area=t1,retired","--language","de","--json"],ledger);
  expect(parsed.dryRun&&parsed.json&&parsed.language==="de").toBe(true);
  expect([...parsed.only!]).toEqual(["t1","retired"]);
  reset();file("r/cache/old/a.bin",100,30*DAY);
- const german:string[]=[],code=await runCacheLedgerCommandV1(["status","--lang=de"],{workspace,environment:{LANG:"en_US.UTF-8"},write:line=>german.push(line),ledger,partitions},ports());
+ const german:string[]=[],code=await runCacheLedgerCommandV1(["status","--language=de"],{workspace,environment:{LANG:"en_US.UTF-8"},write:line=>german.push(line),ledger,partitions},ports());
  expect(code).toBe(0);
  expect(german[0]).toBe("Cache-Bilanz von "+workspace);
  const json:string[]=[];
@@ -380,7 +380,7 @@ test("the default status walks nothing: unmeasured sizes are unknown, recorded o
  expect(second.retired[0]).toMatchObject({source:"recorded"});
  expect(second.undeclared[0]).toMatchObject({source:"recorded"});
  expect(second.roots.find(row=>row.id==="repository")!.usedBytes).toBe(deep.roots.find(row=>row.id==="repository")!.usedBytes);
- const lines:string[]=[],code=await runCacheLedgerCommandV1(["status","--lang=de"],{workspace,environment:{SEMIO_LANGUAGE:"en"},write:line=>lines.push(line),ledger,partitions},later);
+ const lines:string[]=[],code=await runCacheLedgerCommandV1(["status","--language=de"],{workspace,environment:{SEMIO_LANGUAGE:"en"},write:line=>lines.push(line),ledger,partitions},later);
  expect(code).toBe(0);
  expect(lines.some(line=>line.includes("(vor 3 h erfasst)"))).toBe(true);
  expect(lines.some(line=>line.startsWith("Als erfasst oder nicht gemessen"))).toBe(true);

@@ -9,7 +9,7 @@ import { ToolMissingError, repoToolPort, type ToolPort } from "../../🔨️modu
 import { requireTool, withScratch } from "../🧰️support/🧰️.ts";
 import { ffmpegBytes, ffmpegExecutable, oracleToolPort, probeVideo, type VideoReport } from "../🧰️support/🐍️.ts";
 
-const CLI = (format: string, out: string): string[] => ["--style", "realistic", "--asset", "walking-commuter", "--clip", "walk-cycle", "--view", "dark-solid", "--viewpoint", "elevation", "--scale", "50", "--fps", "12", "--format", format, "--out", out, "--lang", "en", "--px-per-mm", "4"];
+const CLI = (format: string, out: string): string[] => ["--style", "realistic", "--asset", "walking-commuter", "--clip", "walk-cycle", "--view", "dark-solid", "--viewpoint", "elevation", "--scale", "50", "--fps", "12", "--format", format, "--out", out, "--language", "en", "--px-per-mm", "4"];
 
 function rate(file: VideoReport): number {
   const [numerator, denominator] = file.rFrameRate.split("/").map(Number);

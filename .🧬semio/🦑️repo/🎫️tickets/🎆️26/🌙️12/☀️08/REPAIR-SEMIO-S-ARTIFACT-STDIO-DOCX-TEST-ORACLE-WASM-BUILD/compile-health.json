@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-stdio-docx-test-oracle",
+ "family": "wasm",
+ "workspace": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🔮️oracles/📦️packages/🦀️rust/Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796737451024,
+ "digest": "a0c31af88dcac5f5",
+ "firstError": {
+  "target": "lib:semio_s_artifact_stdio_docx_test_oracle",
+  "message": "type `DPath` is private",
+  "file": "../../././././../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🔮️oracles/./🔁️forward-inverse-and-routing/🦀️.rs",
+  "line": 11
+ }
+}

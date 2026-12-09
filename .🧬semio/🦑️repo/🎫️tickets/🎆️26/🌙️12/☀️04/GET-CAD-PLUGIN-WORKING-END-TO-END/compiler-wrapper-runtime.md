@@ -1,0 +1,7 @@
+# Compiler Wrapper Runtime
+
+The authenticated Node-origin Hub run 20261209T033047065Z-26434-1vytex reached the Cargo compiler setup probe, but its source-sealed wrapper used Node and failed on Bun-specific TypeScript. The unit-cache launch owner now resolves registered Bun for Node-origin sealing, compiler shims, and collector processes; a Bun owner retains its own runtime. POSIX sealed shim names also include the runtime path identity so concurrent sessions cannot overwrite one another's shim. Removed sealed generations clean up their associated names. Explicit runtime injection remains available.
+
+The ticket probe run 20261209T034635877Z-48286-v2h6gh failed before the change with Bun undefined. Run 20261209T034724068Z-48929-i0bvvs passed the compiler-argument, collector, and runtime-identity checks under registered Node. Run 20261209T034741595Z-49165-xmhaw5 used the actual sealed production implementation from Node and successfully executed rustc -vV. The existing launcher test was updated to check its runtime-specific identity. These focused results do not assert the full authenticated Hub scenario.
+
+The filtered existing Bun launcher test could not initialize its scratch workspace under the light repo tool environment: the configured temporary directory is inside the checkout and its Cargo configuration is an ancestor (run 20261209T034842497Z-50007-rz3kvb). The standalone focused probes above ran successfully and did not invoke a Cargo build.

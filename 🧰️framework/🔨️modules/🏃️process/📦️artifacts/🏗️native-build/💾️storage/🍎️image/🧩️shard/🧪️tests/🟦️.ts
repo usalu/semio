@@ -38,14 +38,14 @@ test("the capacity at birth equals the oracle: the cap and the host share bound 
  expect(ours).toEqual(answers.capacity);expect(ours).toEqual(corpus.capacity.map(row=>row.capacityBytes));
  expect(nativeImageShardCapBytesV1("darwin")).toBe(2**35);expect(nativeImageShardCapBytesV1("linux")).toBe(128*GiB);expect(nativeImageShardCapBytesV1("win32")).toBe(64*GiB);expect(nativeImageShardCapBytesV1("freebsd")).toBe(0);
  expect(nativeImageShardCapBytesV1("darwin",{maximumImageBytes:8*GiB})).toBe(8*GiB);expect(nativeImageShardCapBytesV1("darwin",{maximumImageBytes:99*GiB})).toBe(2**35);
- expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:20*GiB})).toEqual({capacityBytes:13*GiB});
+ expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:40e9+13*GiB})).toEqual({capacityBytes:13*GiB});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:20*GiB})).toEqual({refused:"host-free"});
  expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:40*GiB,hostFreeBytes:900*GiB})).toEqual({refused:"cap"});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:10*GiB})).toEqual({refused:"host-free"});
 });
 test("the capacity a shard is born with follows the measured need and the growth target of a filling image equals the oracle, bounded by cap, host and commitment room",()=>{
  expect(corpus.sizing.map(row=>nativeImageShardSizedBytesV1(row.platform,rule,{needBytes:row.need,...row.measuredBytes===null?{}:{measuredBytes:row.measuredBytes}}))).toEqual(answers.sizing);expect(answers.sizing).toEqual(corpus.sizing.map(row=>row.sizedBytes));
  const ours=corpus.growth.map(row=>nativeImageShardGrowTargetV1(row.platform,rule,{capacityBytes:row.capacityBytes,usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes,...row.measuredBytes===null?{}:{measuredBytes:row.measuredBytes},...row.budgetRoomBytes===null?{}:{budgetRoomBytes:row.budgetRoomBytes}}));
  expect(ours).toEqual(answers.growth);expect(answers.growth).toEqual(corpus.growth.map(row=>row.targetBytes));
- expect(ours.filter(row=>row!==null).length).toBe(6);expect(ours.every(row=>row===null||row%GiB===0)).toBe(true);
+ expect(ours.filter(row=>row!==null).length).toBe(5);expect(ours.every(row=>row===null||row%GiB===0)).toBe(true);
  for(const[index,row]of corpus.growth.entries())if(ours[index]!==null&&row.platform==="darwin")expect(ours[index]).toBeLessThanOrEqual(nativeImageShardCapBytesV1("darwin"));
 });
 test("a shard is born at its measured need, grows once its need outgrows it, logs the growth and is mounted again whatever the grow does",async()=>{
@@ -67,8 +67,8 @@ test("a shard is born at its measured need, grows once its need outgrows it, log
   expect(await growNativeImageShardV1({...base,id:"nobody",measure:()=>({usedBytes:9*GiB,hostFreeBytes:400*GiB})})).toBeNull();
   expect(log).toEqual(["create lanexx 10","attach lanexx","create laneyy 25","attach laneyy","grow lanexx 12","grow lanexx 12"]);
   const events=readNativeImageShardLedgerV1(directory);expect(events.map(row=>row.type)).toEqual(["born","born","grown"]);
-  expect(()=>nativeImageShardFoldV1([{type:"grown",id:"zz",capacityBytes:2*GiB,atMs:1}])).toThrow("Live image shard required to grow zz");
-  expect(()=>nativeImageShardFoldV1([{type:"grown",id:"zz",capacityBytes:GiB-1,atMs:1}as NativeImageShardEventV1])).toThrow("Closed image shard event required");
+  expect(()=>nativeImageShardFoldV1([{type:"grown",id:"zz",capacityBytes:2*GiB,atMs:1}])).toThrow("live-image-shard-required-to-grow");
+  expect(()=>nativeImageShardFoldV1([{type:"grown",id:"zz",capacityBytes:GiB-1,atMs:1}as NativeImageShardEventV1])).toThrow("closed-image-shard-event-required");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 test("the host-wide commitment room bounds every birth and growth over all roots: a birth above it is refused, one within it is cut to it, a growth stops at it",async()=>{
@@ -79,7 +79,7 @@ test("the host-wide commitment room bounds every birth and growth over all roots
   expect(nativeImageShardSelectV1({rule,platform:"darwin",live,path:"u/l/lanexx",hostFreeBytes:400*GiB,hostRoomBytes:4*GiB})).toMatchObject({kind:"refused",reason:"commitment"});
   expect(nativeImageShardSelectV1({rule,platform:"darwin",live,path:"u/l/lanexx",hostFreeBytes:400*GiB,hostRoomBytes:40*GiB})).toMatchObject({kind:"birth",capacityBytes:32*GiB});
   expect(nativeImageShardSelectV1({rule,platform:"darwin",live,path:"u/l/lanexx",hostFreeBytes:400*GiB,hostRoomBytes:20*GiB})).toMatchObject({kind:"birth",capacityBytes:20*GiB});
-  expect(()=>nativeImageShardBirthEventV1({rule,platform:"darwin",live,key:"lanexx",root:0,capacityBytes:20*GiB,atMs:1,hostRoomBytes:19*GiB})).toThrow("host commitment budget");
+  expect(()=>nativeImageShardBirthEventV1({rule,platform:"darwin",live,key:"lanexx",root:0,capacityBytes:20*GiB,atMs:1,hostRoomBytes:19*GiB})).toThrow("image-shard-capacity-within-the-host-commitment");
   const refused=await ensureNativeImageShardV1({directory,rule,platform:"darwin",path:"u/l/lanexx",hostFreeBytes:()=>400*GiB,hostRoomBytes:()=>4*GiB,now:()=>1,lifecycle,lock});
   expect(refused).toMatchObject({kind:"refused",reason:"commitment"});expect(log).toEqual([]);
   const born=await ensureNativeImageShardV1({directory,rule,platform:"darwin",path:"u/l/lanexx",hostFreeBytes:()=>400*GiB,hostRoomBytes:()=>14*GiB,measuredNeedBytes:()=>3*GiB,now:()=>2,lifecycle,lock});
@@ -206,7 +206,7 @@ test("the commitment budget of a root equals the oracle: births shrink to the ro
  expect(nativeImageShardWantBytesV1(rule,8*GiB)).toBe(10*GiB);expect(nativeImageShardWantBytesV1(rule,1)).toBe(GiB);
  expect(nativeImageShardSelectV1({rule,platform:"darwin",live,path:"u/l/pnew1",hostFreeBytes:100*GiB})).toMatchObject({kind:"birth",capacityBytes:32*GiB});
  expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:100*GiB,budgetRoomBytes:-5})).toEqual({refused:"budget"});
- expect(()=>nativeImageShardBirthEventV1({rule,platform:"darwin",live,key:"pnew1",root:0,capacityBytes:32*GiB,atMs:1,budgetBytes:40*GiB})).toThrow("commitment budget");
+ expect(()=>nativeImageShardBirthEventV1({rule,platform:"darwin",live,key:"pnew1",root:0,capacityBytes:32*GiB,atMs:1,budgetBytes:40*GiB})).toThrow("image-shard-capacity-within-the-commitment-budget");
  expect(nativeImageShardBirthEventV1({rule,platform:"darwin",live,key:"pnew1",root:0,capacityBytes:20*GiB,atMs:1,budgetBytes:40*GiB})).toMatchObject({type:"born",id:"pnew1",capacityBytes:20*GiB});
  for(const language of["en","de"]as const)expect(nativeImageShardOvercommittedTextV1(language,{key:"pnew1",partition:"rust",committed:"30 GiB",budget:"40 GiB",need:"10 GiB"})).toContain("30 GiB");
 });
@@ -219,12 +219,12 @@ test("selection is stable: the same key always selects the same image whatever i
 });
 test("a rule with overlapping roots or an unanchored pattern is refused",()=>{
  const root=(prefix:string,pattern="^[a-z]+$")=>({prefix,pattern,needBytes:GiB});
- const make=(roots:ReturnType<typeof root>[])=>({enabled:true,headroomPercent:0,hostFreeReservePercent:50,roots});
- expect(()=>requireNativeImageShardRuleV1(make([root("u/l"),root("u")]))).toThrow("Disjoint shard roots");
- expect(()=>requireNativeImageShardRuleV1(make([root(""),root("j")]))).toThrow("Disjoint shard roots");
- expect(()=>requireNativeImageShardRuleV1(make([root("u/l","[a-z]+")]))).toThrow("Anchored shard key pattern");
+ const make=(roots:ReturnType<typeof root>[])=>({enabled:true,headroomPercent:0,roots});
+ expect(()=>requireNativeImageShardRuleV1(make([root("u/l"),root("u")]))).toThrow("disjoint-shard-roots-required-and");
+ expect(()=>requireNativeImageShardRuleV1(make([root(""),root("j")]))).toThrow("disjoint-shard-roots-required-and");
+ expect(()=>requireNativeImageShardRuleV1(make([root("u/l","[a-z]+")]))).toThrow("anchored-shard-key-pattern-required");
  expect(requireNativeImageShardRuleV1(make([root("u/l"),root("u","^(sealed|w)$"),root("","^(cargo|components)$")])).roots.length).toBe(3);
- expect(()=>requireNativeImageShardRuleV1({...make([root("u/l")]),extra:1})).toThrow("Closed image shard rule");
+ expect(()=>requireNativeImageShardRuleV1({...make([root("u/l")]),extra:1})).toThrow("closed-image-shard-rule-required");
  expect(requireNativeImageShardRuleV1(make([root("u/l"),root("j")])).roots.length).toBe(2);
 });
 test("the layout mounts every shard at the logical path of its key, so no path below it changes or grows, and every image has its own lease",()=>{
@@ -265,21 +265,21 @@ const born=(key:string,at=1,root=0,capacityBytes=GiB):NativeImageShardBornEventV
 test("the event log folds into the live shards: births are idempotent, a foreign key under a live id and the retirement of an unknown shard are errors",()=>{
  expect([...nativeImageShardFoldV1([born("abc"),born("def"),{type:"retired",id:"abc",atMs:3}]).keys()]).toEqual(["def"]);
  expect(nativeImageShardFoldV1([born("abc"),born("abc",2)]).size).toBe(1);
- expect(()=>nativeImageShardFoldV1([born("abc"),{...born("zzz"),id:"abc"}])).toThrow("belongs to abc");expect(()=>nativeImageShardFoldV1([{type:"retired",id:"abc",atMs:1}])).toThrow("Live image shard required");
- expect(()=>nativeImageShardFoldV1([{type:"born",id:"A",key:"k",root:0,path:"u/l/k",capacityBytes:GiB,atMs:1}]as never)).toThrow("Closed image shard event");expect(nativeImageShardFoldV1([born("abc"),{type:"retired",id:"abc",atMs:3},born("abc",4)]).size).toBe(1);
+ expect(()=>nativeImageShardFoldV1([born("abc"),{...born("zzz"),id:"abc"}])).toThrow("image-shard-id-belongs-to");expect(()=>nativeImageShardFoldV1([{type:"retired",id:"abc",atMs:1}])).toThrow("live-image-shard-required-to-retire");
+ expect(()=>nativeImageShardFoldV1([{type:"born",id:"A",key:"k",root:0,path:"u/l/k",capacityBytes:GiB,atMs:1}]as never)).toThrow("closed-image-shard-event-required");expect(nativeImageShardFoldV1([born("abc"),{type:"retired",id:"abc",atMs:3},born("abc",4)]).size).toBe(1);
 });
 test("a birth event is validated against the rule, the cap and the limits, and the ledger file survives a torn last line",()=>{
  const live=nativeImageShardFoldV1([born("abc")]),input={rule,platform:"darwin",live,key:"def",root:0,capacityBytes:32*GiB,atMs:7};
  expect(nativeImageShardBirthEventV1(input)).toEqual({type:"born",id:"def",key:"def",root:0,path:"u/l/def",capacityBytes:32*GiB,atMs:7});
- expect(()=>nativeImageShardBirthEventV1({...input,key:"abc"})).toThrow("live already");expect(()=>nativeImageShardBirthEventV1({...input,capacityBytes:33*GiB})).toThrow("within the cap");expect(()=>nativeImageShardBirthEventV1({...input,capacityBytes:GiB+1})).toThrow("within the cap");
- expect(()=>nativeImageShardBirthEventV1({...input,capacityBytes:GiB/2})).toThrow("within the cap");expect(()=>nativeImageShardBirthEventV1({...input,key:"UPPER"})).toThrow("declared root");expect(()=>nativeImageShardBirthEventV1({...input,root:1})).toThrow("declared root");
- expect(nativeImageShardBirthEventV1({...input,platform:"linux",capacityBytes:100*GiB}).capacityBytes).toBe(100*GiB);
+ expect(()=>nativeImageShardBirthEventV1({...input,key:"abc"})).toThrow("image-shard-is-live-already");expect(()=>nativeImageShardBirthEventV1({...input,capacityBytes:33*GiB})).toThrow("image-shard-capacity-within-the-cap-required");expect(()=>nativeImageShardBirthEventV1({...input,capacityBytes:GiB+1})).toThrow("image-shard-capacity-within-the-cap-required");
+ expect(()=>nativeImageShardBirthEventV1({...input,capacityBytes:GiB/2})).toThrow("image-shard-capacity-within-the-cap-required");expect(()=>nativeImageShardBirthEventV1({...input,key:"UPPER"})).toThrow("shard-key-of-a-declared-root-required");expect(()=>nativeImageShardBirthEventV1({...input,root:1})).toThrow("shard-key-of-a-declared-root-required");
+ expect(nativeImageShardBirthEventV1({...input,rule:{...rule,volumeBytes:undefined},platform:"linux",capacityBytes:100*GiB}).capacityBytes).toBe(100*GiB);
  const directory=mkdtempSync(join(testScratchRootV1("shard"),"ledger-"));
  try{
   expect(readNativeImageShardLedgerV1(directory)).toEqual([]);appendNativeImageShardEventV1(directory,born("abc"));appendNativeImageShardEventV1(directory,born("def",2));
   writeFileSync(join(directory,"shards.jsonl"),readFileSync(join(directory,"shards.jsonl"),"utf8")+"{\"type\":\"born\",\"id\":\"gh");
   expect(readNativeImageShardLedgerV1(directory).map(row=>row.type==="born"?row.key:"")).toEqual(["abc","def"]);
-  expect(()=>appendNativeImageShardEventV1(directory,{...born("abc"),key:"k".repeat(2000)})).toThrow("line bound");
+  expect(()=>appendNativeImageShardEventV1(directory,{...born("abc"),key:"k".repeat(2000)})).toThrow("image-shard-event-exceeds-its-line-bound");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 test("the volume the collector sees for a sharded partition is the budget, the used bytes of all images and the honest free bytes, and a path outside a sharded partition is not measured",()=>{
@@ -363,7 +363,7 @@ const mountTable=()=>run("/sbin/mount",[]);
 const backing=(layout:NativeImageShardLayoutV1)=>lstatSync(layout.image).blocks*512;
 test.skipIf(process.platform!=="darwin")("two real shards are born lazily at their logical paths and each one gives its own deleted blocks back while all stay mounted; retiring a shard returns everything, and a repair mounts or retires after a restart",async()=>{
  const directory=realpathSync(mkdtempSync(join(testScratchRootV1("shard"),"shards-"))),home=nativeImageShardHomeLayoutV1(directory),lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>run(program,args)}),lock=serial();
- const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:GiB,headroomPercent:0,hostFreeReservePercent:90,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
+ const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:GiB,headroomPercent:0,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
  const ensure=(path:string)=>ensureNativeImageShardV1({directory,rule:small,platform:"darwin",path,hostFreeBytes:()=>64*GiB,now:()=>Date.now(),lifecycle,lock});
  const kickLog:string[]=[];
  try{
@@ -393,13 +393,14 @@ test.skipIf(process.platform!=="darwin")("two real shards are born lazily at the
    const measured=layouts.map(measureNativeImageShardV1);expect(measured.every(row=>row!==undefined)).toBe(true);
    const aggregate=nativeImageShardAggregateV1(measured as never);expect(aggregate.shards).toBe(3);expect(aggregate.allocatedBytes).toBe(layouts.map(backing).reduce((sum,value)=>sum+value,0));
    expect(layouts.map(row=>Number(oracle("allocated",row.image)))).toEqual(layouts.map(backing));expect(new Set(measured.map(row=>row!.volume)).size).toBe(1);expect(aggregate.freeBytes).toBeLessThanOrEqual(aggregate.hostFreeBytes);
+   const lastRead=new Map<string,{mine:number;theirs:number}>();
    const outcome=await reclaimNativeImageShardsV1({layouts,rule:{reclaimFloorBytes:64*MiB,reclaimRatioPercent:101,reclaimTightHostFreeBytes:0},hooks:{check:()=>{}},ports:{
     measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{allocatedBytes:row.allocatedBytes,usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes,sinceLastKickMilliseconds:Infinity};},
     lease:async layout=>{kickLog.push("lease "+layout.id);return()=>{kickLog.push("release "+layout.id);};},
-    port:layout=>createNativeImageDarwinKickPortV1({image:layout.image,mountPoint:layout.mountPoint,run:async(program,args)=>run(program,args)})
+    port:layout=>createNativeImageDarwinKickPortV1({image:layout.image,mountPoint:layout.mountPoint,run:async(program,args)=>run(program,args),allocated:image=>{const mine=lstatSync(image).blocks*512;lastRead.set(image,{mine,theirs:Number(oracle("allocated",image))});return mine;}})
    }});
    const row=(id:string)=>outcome.rows.find(item=>item.id===id)!;
-   for(const[index,layout]of[a.layout,b.layout].entries()){const after=backing(layout);expect(row(layout.id).status).toBe("kicked");expect(row(layout.id).outcome?.effective).toBe(true);expect(after).toBeLessThan(stale[index]!-100*MiB);expect(Number(oracle("allocated",layout.image))).toBe(after);expect(row(layout.id).outcome?.afterBytes).toBe(after);}
+   for(const[index,layout]of[a.layout,b.layout].entries()){const after=backing(layout);expect(row(layout.id).status).toBe("kicked");expect(row(layout.id).outcome?.effective).toBe(true);expect(after).toBeLessThan(stale[index]!-100*MiB);const read=lastRead.get(layout.image)!;expect(read.mine).toBe(read.theirs);expect(row(layout.id).outcome?.afterBytes).toBe(read.mine);}
    expect(outcome.effective).toBe(true);expect(outcome.beforeBytes-outcome.afterBytes).toBeGreaterThan(200*MiB);expect(kickLog.filter(line=>line.startsWith("lease")).length).toBe(outcome.rows.filter(item=>item.status!=="unmeasured"&&item.status!=="not-due").length);
    writeSync(open,"still writable");expect(readFileSync(join(home.mountPoint,"keep")).equals(Buffer.alloc(2*MiB,5))).toBe(true);expect(readFileSync(join(a.layout.mountPoint,"stay")).equals(Buffer.alloc(MiB,9))).toBe(true);
    expect(mountTable()).not.toContain("semio-kick-");expect(mountTable()).toContain(" on "+a.layout.mountPoint+" ");
@@ -416,7 +417,7 @@ test.skipIf(process.platform!=="darwin")("two real shards are born lazily at the
 },600000);
 test.skipIf(process.platform!=="darwin")("a real shard grows in place: its volume takes the larger size, its files and its mount survive, and the growth is logged",async()=>{
  const directory=realpathSync(mkdtempSync(join(testScratchRootV1("shard"),"grow-real-"))),home=nativeImageShardHomeLayoutV1(directory),lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>run(program,args)}),lock=serial();
- const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:4*GiB,headroomPercent:100,hostFreeReservePercent:90,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
+ const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:4*GiB,headroomPercent:100,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
  try{
   mkdirSync(home.mountPoint,{recursive:true});
   const seed=join(directory,"seed");mkdirSync(seed);run("/usr/bin/hdiutil",["create","-size","1280m","-format","UDRW","-nospotlight","-fs","Case-sensitive APFS","-volname","semio","-srcfolder",seed,home.image]);rmSync(seed,{recursive:true});

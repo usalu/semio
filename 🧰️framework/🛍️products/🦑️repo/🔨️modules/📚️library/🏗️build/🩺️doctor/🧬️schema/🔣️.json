@@ -226,6 +226,8 @@
         "leases",
         "capacity",
         "host",
+        "diskArbitration",
+        "eventDaemons",
         "storage",
         "tools",
         "sessions",
@@ -246,6 +248,8 @@
           "required": [
             "timeoutMilliseconds",
             "parallelism",
+            "toolParallelism",
+            "toolMemoryMilliseconds",
             "timeoutOverrides"
           ],
           "properties": {
@@ -258,6 +262,16 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 16
+            },
+            "toolParallelism": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "toolMemoryMilliseconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
             },
             "timeoutOverrides": {
               "type": "object",
@@ -392,6 +406,97 @@
             "imagesError": {
               "type": "integer",
               "minimum": 1
+            }
+          }
+        },
+        "diskArbitration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "listProbeSeconds",
+            "inventorySeconds",
+            "hungAgeSeconds",
+            "hungProcessesWarn",
+            "orphanImageHelpersWarn",
+            "hungPrograms",
+            "helperProgram",
+            "recoveryCommand"
+          ],
+          "properties": {
+            "listProbeSeconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "inventorySeconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "hungAgeSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "hungProcessesWarn": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "orphanImageHelpersWarn": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "hungPrograms": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              }
+            },
+            "helperProgram": {
+              "type": "string",
+              "pattern": "^[a-z]+$"
+            },
+            "recoveryCommand": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "eventDaemons": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "programs",
+            "rssWarnMegabytes",
+            "rssErrorMegabytes",
+            "cpuWarnPercent",
+            "recoveryCommand"
+          ],
+          "properties": {
+            "programs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "rssWarnMegabytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "rssErrorMegabytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "cpuWarnPercent": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "recoveryCommand": {
+              "type": "string",
+              "minLength": 1
             }
           }
         },
@@ -654,6 +759,70 @@
           "items": {
             "$ref": "#/definitions/Repair"
           }
+        }
+      }
+    },
+    "EventDaemonFacts": {
+      "description": "One macOS event or metadata daemon (fseventsd, mds, mds_stores) with the resident memory and the CPU share the process table reports; the build-cache images with millions of files make these leak into swap unless their volumes carry the `.fseventsd/no_log` and `.metadata_never_index` markers.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "program",
+        "pid",
+        "rssMegabytes",
+        "cpuPercent"
+      ],
+      "properties": {
+        "program": {
+          "type": "string",
+          "pattern": "^[a-z_]+$"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rssMegabytes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cpuPercent": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "DiskArbitrationFacts": {
+      "description": "What a bounded `diskutil list` probe and the process table say about the macOS disk arbitration daemon; absent where the platform has none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "probe",
+        "probeSeconds",
+        "hungProcesses",
+        "orphanImageHelpers"
+      ],
+      "properties": {
+        "probe": {
+          "enum": [
+            "answered",
+            "timedOut",
+            "failed"
+          ]
+        },
+        "probeSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hungProcesses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orphanImageHelpers": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     },
@@ -1327,7 +1496,8 @@
       "description": "The replication backlog and the ticket tool output of the group store: replicas behind the declared bound with the busiest source of the events they still have to read, and ticket files that look like tool output with size and rewrite count.",
       "properties": {
         "over": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "events", "bound", "source", "share"], "properties": {"origin": {"type": "string", "minLength": 1}, "events": {"type": "integer", "minimum": 0}, "bound": {"type": "integer", "minimum": 0}, "source": {"type": "string", "minLength": 1}, "share": {"type": "integer", "minimum": 0, "maximum": 100}}}},
-        "toolOutput": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "bytes", "rewrites", "hours"], "properties": {"path": {"type": "string", "minLength": 1}, "bytes": {"type": "integer", "minimum": 0}, "rewrites": {"type": "integer", "minimum": 0}, "hours": {"type": "integer", "minimum": 1}}}}
+        "toolOutput": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "bytes", "rewrites", "hours"], "properties": {"path": {"type": "string", "minLength": 1}, "bytes": {"type": "integer", "minimum": 0}, "rewrites": {"type": "integer", "minimum": 0}, "hours": {"type": "integer", "minimum": 1}}}},
+        "status": {"description": "Present when no fresh local status record served the reading and the store was walked: the reason, as the record names it.", "type": "object", "additionalProperties": false, "required": ["reason"], "properties": {"reason": {"enum": ["missing", "stale", "damaged"]}}}
       }
     },
     "TypecheckFacts": {
@@ -1703,6 +1873,15 @@
         },
         "host": {
           "$ref": "#/definitions/HostFacts"
+        },
+        "diskArbitration": {
+          "$ref": "#/definitions/DiskArbitrationFacts"
+        },
+        "eventDaemons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EventDaemonFacts"
+          }
         },
         "storage": {
           "$ref": "#/definitions/StorageFacts"

@@ -1,0 +1,240 @@
+{
+  "handles": [
+    "move-axes",
+    "rotate",
+    "scale-axes",
+    "scale-uniform"
+  ],
+  "hostKeys": [
+    "moveAxes",
+    "rotate",
+    "scaleAxes",
+    "scaleUniform"
+  ],
+  "cases": [
+    {
+      "name": "defaults arm every handle",
+      "toggles": [],
+      "changes": 0,
+      "handles": {
+        "moveAxes": true,
+        "rotate": true,
+        "scaleAxes": true,
+        "scaleUniform": true
+      },
+      "gumball": true
+    },
+    {
+      "name": "rotate off",
+      "toggles": [
+        {
+          "handle": "rotate",
+          "enabled": false
+        }
+      ],
+      "changes": 1,
+      "handles": {
+        "moveAxes": true,
+        "rotate": false,
+        "scaleAxes": true,
+        "scaleUniform": true
+      },
+      "gumball": true
+    },
+    {
+      "name": "move axes off",
+      "toggles": [
+        {
+          "handle": "move-axes",
+          "enabled": false
+        }
+      ],
+      "changes": 1,
+      "handles": {
+        "moveAxes": false,
+        "rotate": true,
+        "scaleAxes": true,
+        "scaleUniform": true
+      },
+      "gumball": true
+    },
+    {
+      "name": "both scale handles off",
+      "toggles": [
+        {
+          "handle": "scale-axes",
+          "enabled": false
+        },
+        {
+          "handle": "scale-uniform",
+          "enabled": false
+        }
+      ],
+      "changes": 2,
+      "handles": {
+        "moveAxes": true,
+        "rotate": true,
+        "scaleAxes": false,
+        "scaleUniform": false
+      },
+      "gumball": true
+    },
+    {
+      "name": "only uniform scale stays",
+      "toggles": [
+        {
+          "handle": "move-axes",
+          "enabled": false
+        },
+        {
+          "handle": "rotate",
+          "enabled": false
+        },
+        {
+          "handle": "scale-axes",
+          "enabled": false
+        }
+      ],
+      "changes": 3,
+      "handles": {
+        "moveAxes": false,
+        "rotate": false,
+        "scaleAxes": false,
+        "scaleUniform": true
+      },
+      "gumball": true
+    },
+    {
+      "name": "every handle off",
+      "toggles": [
+        {
+          "handle": "move-axes",
+          "enabled": false
+        },
+        {
+          "handle": "rotate",
+          "enabled": false
+        },
+        {
+          "handle": "scale-axes",
+          "enabled": false
+        },
+        {
+          "handle": "scale-uniform",
+          "enabled": false
+        }
+      ],
+      "changes": 4,
+      "handles": {
+        "moveAxes": false,
+        "rotate": false,
+        "scaleAxes": false,
+        "scaleUniform": false
+      },
+      "gumball": false
+    },
+    {
+      "name": "off then on again",
+      "toggles": [
+        {
+          "handle": "rotate",
+          "enabled": false
+        },
+        {
+          "handle": "rotate",
+          "enabled": true
+        }
+      ],
+      "changes": 2,
+      "handles": {
+        "moveAxes": true,
+        "rotate": true,
+        "scaleAxes": true,
+        "scaleUniform": true
+      },
+      "gumball": true
+    },
+    {
+      "name": "switching an armed handle on is idempotent",
+      "toggles": [
+        {
+          "handle": "scale-axes",
+          "enabled": true
+        },
+        {
+          "handle": "scale-axes",
+          "enabled": true
+        }
+      ],
+      "changes": 0,
+      "handles": {
+        "moveAxes": true,
+        "rotate": true,
+        "scaleAxes": true,
+        "scaleUniform": true
+      },
+      "gumball": true
+    },
+    {
+      "name": "switching a disarmed handle off is idempotent",
+      "toggles": [
+        {
+          "handle": "move-axes",
+          "enabled": false
+        },
+        {
+          "handle": "move-axes",
+          "enabled": false
+        }
+      ],
+      "changes": 1,
+      "handles": {
+        "moveAxes": false,
+        "rotate": true,
+        "scaleAxes": true,
+        "scaleUniform": true
+      },
+      "gumball": true
+    },
+    {
+      "name": "all off then one back on",
+      "toggles": [
+        {
+          "handle": "move-axes",
+          "enabled": false
+        },
+        {
+          "handle": "rotate",
+          "enabled": false
+        },
+        {
+          "handle": "scale-axes",
+          "enabled": false
+        },
+        {
+          "handle": "scale-uniform",
+          "enabled": false
+        },
+        {
+          "handle": "scale-uniform",
+          "enabled": true
+        }
+      ],
+      "changes": 5,
+      "handles": {
+        "moveAxes": false,
+        "rotate": false,
+        "scaleAxes": false,
+        "scaleUniform": true
+      },
+      "gumball": true
+    }
+  ],
+  "invalid": [
+    "",
+    "spin",
+    "Rotate",
+    "move_axes",
+    "scale"
+  ]
+}

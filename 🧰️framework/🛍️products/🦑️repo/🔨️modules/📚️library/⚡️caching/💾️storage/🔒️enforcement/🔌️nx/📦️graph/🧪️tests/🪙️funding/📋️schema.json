@@ -28,10 +28,19 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["availableBytes", "capacityBytes"],
+        "required": [
+          "availableBytes",
+          "capacityBytes"
+        ],
         "properties": {
-          "availableBytes": { "type": "integer", "minimum": 1 },
-          "capacityBytes": { "type": "integer", "minimum": 1 }
+          "availableBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "capacityBytes": {
+            "type": "integer",
+            "minimum": 1
+          }
         }
       }
     },
@@ -148,9 +157,7 @@
               "state",
               "parentIdentity",
               "childDirectory",
-              "namespaceDirectory",
-              "childPresent",
-              "birthDirectoryPresent"
+              "childPresent"
             ],
             "properties": {
               "effectiveCapacityBytes": {
@@ -171,18 +178,7 @@
                 "minLength": 1,
                 "maxLength": 256
               },
-              "namespaceDirectory": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1,
-                "maxLength": 256
-              },
               "childPresent": {
-                "type": "boolean"
-              },
-              "birthDirectoryPresent": {
                 "type": "boolean"
               }
             }

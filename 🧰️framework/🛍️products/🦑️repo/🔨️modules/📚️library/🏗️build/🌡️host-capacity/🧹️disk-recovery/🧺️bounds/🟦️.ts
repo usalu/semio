@@ -1,7 +1,10 @@
+import type {Stats} from "node:fs";
 import {lstat,readdir,realpath,rm,stat} from "node:fs/promises";
 import {join,sep} from "node:path";
 import type {RunBoundV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {lstatEachV1} from "../../../⚡️concurrent-stat/🟦️.ts";
+import {CACHE_RUNTIME_V1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 
 /** 📐️ The bounds of the writers that had none: waves, footprint logs, read verdicts, temporary directories and the files the replica overwrote (single source: the schema document of the recovery, definition `Bounds`). */
 export type DiskBoundsV1=Readonly<{version:1;waves:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;footprintLogs:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;readVerdicts:Readonly<{maximumAgeMilliseconds:number;directoryPattern:string}>;temporaryDirectories:Readonly<{minimumAgeMilliseconds:number;maximumAgeMilliseconds:number;prefix:string}>;replicaLost:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;runRecords:RunBoundV1;landOverlays:Readonly<{maximumAgeMilliseconds:number;keepNewest:number}>;compiledCache:Readonly<{maximumBytes:number;maximumAgeMilliseconds:number;minimumIdleMilliseconds:number;scratchGraceMilliseconds:number}>}>;
@@ -43,28 +46,33 @@ export function selectTemporaryV1(entries:readonly (BoundEntryV1&Readonly<{direc
  }).map(entry=>entry.name);
 }
 
-/** 📏️ The allocated bytes below a path, counted with a bounded number of entries (`limit`); symbolic links are counted, not followed. */
-export async function boundedBytesV1(path:string,limit:number,signal?:AbortSignal):Promise<Readonly<{bytes:number;newestMs:number;complete:boolean}>>{
+/** 📏️ The allocated bytes below a path, counted with a bounded number of entries (`limit`); symbolic links are counted, not followed. The entries of a directory are read a few at a time, and with `recentMs` the walk ends as soon as a write younger than that is found (`complete` is then false and `newestMs` is the newest write seen, which already proves the entry recent), so judging an entry by its age never walks a tree that is plainly in use. */
+export async function boundedBytesV1(path:string,limit:number,signal?:AbortSignal,recentMs?:number):Promise<Readonly<{bytes:number;newestMs:number;complete:boolean}>>{
  let bytes=0,newestMs=0,seen=0;
- const stack=[path];
+ const first=await lstat(path).catch(()=>undefined);
+ if(first===undefined)return{bytes,newestMs,complete:true};
+ const visit=(info:Stats):boolean=>{bytes+=info.blocks*512;newestMs=Math.max(newestMs,info.mtimeMs);return recentMs!==undefined&&Date.now()-newestMs<recentMs;};
+ if(visit(first)||++seen>=limit)return{bytes,newestMs,complete:false};
+ const stack=first.isDirectory()?[path]:[];
  while(stack.length){
   signal?.throwIfAborted();
-  const current=stack.pop()!,info=await lstat(current).catch(()=>undefined);
+  const current=stack.pop()!,names=await readdir(current).catch(()=>[] as string[]);
   signal?.throwIfAborted();
-  if(info===undefined)continue;
-  bytes+=info.blocks*512;newestMs=Math.max(newestMs,info.mtimeMs);
-  if(++seen>=limit)return{bytes,newestMs,complete:false};
-  if(info.isDirectory()){
-   const names=await readdir(current).catch(()=>[] as string[]);
+  for(let from=0;from<names.length;from+=CACHE_RUNTIME_V1.checkEvery){
+   const batch=names.slice(from,from+CACHE_RUNTIME_V1.checkEvery),paths=batch.map(name=>join(current,name)),answers=await lstatEachV1(paths,CACHE_RUNTIME_V1.statConcurrency);
    signal?.throwIfAborted();
-   for(const name of names)stack.push(join(current,name));
+   for(const [index,answer] of answers.entries()){
+    if(answer instanceof Error)continue;
+    if(visit(answer)||++seen>=limit)return{bytes,newestMs,complete:false};
+    if(answer.isDirectory())stack.push(paths[index]!);
+   }
   }
  }
  return{bytes,newestMs,complete:true};
 }
 
 /** 👀️ Reads the entries of a directory with the newest write below each and its bytes, never following links. */
-export async function boundEntriesV1(directory:string,limit:number,signal?:AbortSignal,candidate?:(entry:BoundDirectoryEntryV1)=>boolean):Promise<readonly BoundDirectoryEntryV1[]>{
+export async function boundEntriesV1(directory:string,limit:number,signal?:AbortSignal,candidate?:(entry:BoundDirectoryEntryV1)=>boolean,recentMs?:number):Promise<readonly BoundDirectoryEntryV1[]>{
  const names=await readdir(directory).catch(()=>[] as string[]),rows:BoundDirectoryEntryV1[]=[];
  for(const name of names){
   signal?.throwIfAborted();
@@ -72,7 +80,7 @@ export async function boundEntriesV1(directory:string,limit:number,signal?:Abort
   if(info===undefined)continue;
   const entry={name,newestMs:info.mtimeMs,bytes:info.blocks*512,directory:info.isDirectory()&&!info.isSymbolicLink()};
   if(candidate!==undefined&&!candidate(entry))continue;
-  const walked=await boundedBytesV1(join(directory,name),limit,signal);
+  const walked=await boundedBytesV1(join(directory,name),limit,signal,recentMs);
   rows.push({...entry,newestMs:Math.max(walked.newestMs,entry.newestMs),bytes:walked.bytes});
  }
  return rows;
@@ -96,8 +104,8 @@ export async function removeBoundEntriesV1(directory:string,names:readonly strin
 }
 
 /** 🧺️ One bound applied to a real directory: reads its entries, selects by the rule and removes them inside the directory only. */
-export async function applyBoundV1(input:Readonly<{directory:string;limit:number;dryRun:boolean;signal?:AbortSignal;candidate?:(entry:BoundDirectoryEntryV1)=>boolean;select(entries:readonly BoundDirectoryEntryV1[]):readonly string[]}>):Promise<Readonly<{removed:readonly string[];freedBytes:number}>>{
- const entries=await boundEntriesV1(input.directory,input.limit,input.signal,input.candidate),names=input.select(entries);
+export async function applyBoundV1(input:Readonly<{directory:string;limit:number;dryRun:boolean;signal?:AbortSignal;candidate?:(entry:BoundDirectoryEntryV1)=>boolean;recentMs?:number;select(entries:readonly BoundDirectoryEntryV1[]):readonly string[]}>):Promise<Readonly<{removed:readonly string[];freedBytes:number}>>{
+ const entries=await boundEntriesV1(input.directory,input.limit,input.signal,input.candidate,input.recentMs),names=input.select(entries);
  return{removed:names,freedBytes:await removeBoundEntriesV1(input.directory,names,entries,input.dryRun)};
 }
 

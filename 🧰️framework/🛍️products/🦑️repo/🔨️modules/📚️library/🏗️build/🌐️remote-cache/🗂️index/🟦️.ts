@@ -1,6 +1,7 @@
 import type {DeclarationV1} from "../../🪢️slots/🟦️.ts";
 import type {RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
 import type {StalenessVerdictV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const DIGEST=/^[0-9a-f]{64}$/u,WIDTH=32,NONE=-1;
 
@@ -8,6 +9,27 @@ const spread=(bytes:Buffer,offset:number):number=>{let hash=0;for(let at=0;at<WI
 const grownFloat=(array:Float64Array,length:number,fill:number):Float64Array<ArrayBuffer>=>{const next=new Float64Array(length).fill(fill);next.set(array);return next;};
 const grownInt=(array:Int32Array,length:number,fill:number):Int32Array<ArrayBuffer>=>{const next=new Int32Array(length).fill(fill);next.set(array);return next;};
 const grownByte=(array:Uint8Array,length:number):Uint8Array<ArrayBuffer>=>{const next=new Uint8Array(length);next.set(array);return next;};
+
+/** 🅿️ Where the ids freed during a pass wait: a pass is a token, an id freed while a pass is open is stamped and given out again as soon as every pass that was open when it was freed has ended (the passes that began after it can never hold it), so overlapping passes delay the reuse of an id by the length of the passes older than its freeing and never pin every id freed since the first of them, which would grow the columns, the keys and the digest bytes with every put for as long as one pass is always open.
+ * @see ./🧪️tests/🧠️overlapping-passes/🟦️.ts */
+class RemoteCacheParkingV1{
+ private serial=0;
+ private readonly open=new Set<number>();
+ private ids:number[]=[];
+ private stamps:number[]=[];
+ private head=0;
+ begin():number{const token=++this.serial;this.open.add(token);return token;}
+ end(token:number):void{this.open.delete(token);}
+ get paused():boolean{return this.open.size>0;}
+ get size():number{return this.ids.length-this.head;}
+ park(id:number):void{this.ids.push(id);this.stamps.push(++this.serial);}
+ drain(give:(id:number)=>void):void{
+  const oldest:number=this.open.values().next().value??Infinity;
+  while(this.head<this.ids.length&&this.stamps[this.head]!<oldest)give(this.ids[this.head++]!);
+  if(this.head===this.ids.length){this.ids=[];this.stamps=[];this.head=0;}
+  else if(this.head>4096&&this.head*2>this.ids.length){this.ids=this.ids.slice(this.head);this.stamps=this.stamps.slice(this.head);this.head=0;}
+ }
+}
 
 /** 🔢️ The SHA-256 digests of one index, each held once as 32 raw bytes under a small integer id: an open-addressing table (every word of the digest spreads its home, so digests that share a prefix never pile up) finds the id of a hex digest without allocating, a use count frees the id when nothing names the digest any more, and per id the table keeps the size of the blob (`-1` until it was measured; a content-addressed blob never changes size) and how many reference lists of entries name it. A name that is no lowercase SHA-256 hex digest (a slot or toolchain a test or an old client wrote) gets an id of the same space and is held as text. Ids freed while a pass holds the table are parked and reused only after the last hold ends, so a pass that copied ids never reads the digest of another blob under an old id.
  * @see ./🧪️tests/🟦️.ts */
@@ -18,13 +40,12 @@ export class RemoteCacheDigestTableV1{
  private holders=new Int32Array(1024);
  private slots=new Int32Array(2048).fill(NONE);
  private readonly free:number[]=[];
- private readonly parked:number[]=[];
+ private readonly parking=new RemoteCacheParkingV1();
  private readonly scratch=Buffer.alloc(WIDTH);
  private readonly textIds=new Map<string,number>();
  private readonly texts=new Map<number,string>();
  private top=0;
  private live=0;
- private holds=0;
  private home(id:number):number{return spread(this.raw,id*WIDTH)&(this.slots.length-1);}
  private parse(hex:string):boolean{return hex.length===64&&this.scratch.write(hex,0,WIDTH,"hex")===WIDTH;}
  private locate():number{
@@ -69,7 +90,7 @@ export class RemoteCacheDigestTableV1{
   if(--this.uses[id]!>0)return;
   const text=this.texts.get(id);if(text===undefined)this.unlink(id);else this.textIds.delete(text);
   this.live--;this.holders[id]=0;
-  (this.holds>0?this.parked:this.free).push(id);
+  if(this.parking.paused)this.parking.park(id);else this.free.push(id);
  }
  /** 🔤️ The name of an id: its hex digest, or the text it was interned as. */
  hex(id:number):string{return this.texts.size>0&&this.texts.has(id)?this.texts.get(id)!:this.raw.toString("hex",id*WIDTH,id*WIDTH+WIDTH);}
@@ -81,16 +102,16 @@ export class RemoteCacheDigestTableV1{
  referencedBy(id:number):number{return this.holders[id]!;}
  /** 🪪️ Adds to how many reference lists of entries name the digest. */
  reference(id:number,delta:number):void{this.holders[id]!+=delta;}
- /** ⏸️ Parks the ids freed from now on until `resume` was called as often. */
- pause():void{this.holds++;}
- /** ▶️ Ends one `pause`; the last one makes the parked ids reusable. */
- resume():void{if(--this.holds===0)while(this.parked.length>0)this.free.push(this.parked.pop()!);}
+ /** ⏸️ Begins a pass: the ids freed from now on are parked until this pass and every pass older than their freeing ended; answers the token of the pass. */
+ pause():number{return this.parking.begin();}
+ /** ▶️ Ends the pass of a token; the parked ids no open pass can hold become reusable. */
+ resume(token:number):void{this.parking.end(token);this.parking.drain(id=>this.free.push(id));}
  /** 🧮️ How many digests the table holds. */
  get count():number{return this.live;}
  /** 🎟️ One more than the highest id ever handed out (the length a per-id array needs). */
  get extent():number{return this.top;}
  /** 💾️ The bytes the table occupies. */
- get bytes():number{return this.raw.byteLength+this.uses.byteLength+this.sizes.byteLength+this.holders.byteLength+this.slots.byteLength+(this.free.length+this.parked.length)*8+this.texts.size*160;}
+ get bytes():number{return this.raw.byteLength+this.uses.byteLength+this.sizes.byteLength+this.holders.byteLength+this.slots.byteLength+(this.free.length+this.parking.size)*8+this.texts.size*160;}
 }
 
 /** 📎️ Digests of one {@link RemoteCacheDigestTableV1} held by id with a value each (the blobs a store follows for its pins: put and not yet pinned, superseded until a time, adopted, released, pinned): every member counts one use of its id, so the id never names another digest while the map holds it, and a member costs one entry of a `Map` of small integers instead of a 64-character string.
@@ -124,8 +145,7 @@ export class RemoteCacheTextTableV1{
  private readonly texts:(string|undefined)[]=[];
  private uses=new Int32Array(256);
  private readonly free:number[]=[];
- private readonly parked:number[]=[];
- private holds=0;
+ private readonly parking=new RemoteCacheParkingV1();
  private characters=0;
  /** 🔮️ The id of a text, added when new; counts one use. */
  intern(text:string):number{
@@ -134,15 +154,15 @@ export class RemoteCacheTextTableV1{
   this.texts[id]=text;this.ids.set(text,id);this.uses[id]=1;this.characters+=text.length;return id;
  }
  /** 🪐️ Gives back one use; the last one frees the id (parked while held). */
- release(id:number):void{if(--this.uses[id]!>0)return;const text=this.texts[id]!;this.ids.delete(text);this.characters-=text.length;(this.holds>0?this.parked:this.free).push(id);}
+ release(id:number):void{if(--this.uses[id]!>0)return;const text=this.texts[id]!;this.ids.delete(text);this.characters-=text.length;if(this.parking.paused)this.parking.park(id);else this.free.push(id);}
  /** 🌡️ The text of an id. */
  text(id:number):string{return this.texts[id]!;}
  /** 🧬️ One more than the highest id ever handed out. */
  get extent():number{return this.texts.length;}
  /** 🪵️ Whether an id names a text in use. */
  used(id:number):boolean{return this.uses[id]!>0;}
- pause():void{this.holds++;}
- resume():void{if(--this.holds===0)while(this.parked.length>0)this.free.push(this.parked.pop()!);}
+ pause():number{return this.parking.begin();}
+ resume(token:number):void{this.parking.end(token);this.parking.drain(id=>this.free.push(id));}
  get bytes():number{return this.uses.byteLength+this.texts.length*8+this.ids.size*48+this.characters*2;}
 }
 
@@ -153,6 +173,9 @@ const KINDS:readonly DeclarationV1["kind"][]=["rust-unit","build-script-run","st
 const VERDICTS=[undefined,{state:"live"},{state:"grace"},undefined,{state:"unreached",reason:"unreached",detail:"no live consumer"},{state:"undeclared"}] as const;
 const STATES:Readonly<Record<StalenessVerdictV1["state"],number>>={live:1,grace:2,stale:3,unreached:4,undeclared:5};
 const META=1,KNOWN=2,UNITS=4,ALIVE=8;
+
+/** ⚓️ One open pass of an index: the tokens of its rows, digests and paths. */
+export type RemoteCacheIndexPassV1=Readonly<{rows:number;digests:number;paths:number}>;
 
 /** 🧾️ What an index row holds besides its key, size and use: when its sidecar stored or claimed it, its slot, the blobs it references and its declaration; the form of {@link RemoteCacheMetaV1} the index takes in. */
 export type RemoteCacheIndexEntryV1=Readonly<{slot?:string;storedAt:number;refs:readonly string[];declaration?:DeclarationV1|undefined}>;
@@ -169,10 +192,9 @@ export class RemoteCacheIndexV1{
  private readonly heads=new Map<number,number>();
  private readonly causes=new Map<number,StalenessVerdictV1>();
  private readonly free:number[]=[];
- private readonly parked:number[]=[];
+ private readonly parking=new RemoteCacheParkingV1();
  private capacity=0;
  private top=0;
- private holds=0;
  private sizes=new Float64Array(0);
  private used=new Float64Array(0);
  private stored=new Float64Array(0);
@@ -298,7 +320,7 @@ export class RemoteCacheIndexV1{
   if(known!==undefined){this.total+=size-this.sizes[known]!;this.sizes[known]=size;this.used[known]=accessed;return known;}
   let row=this.free.pop();if(row===undefined){if(this.top===this.capacity)this.grow();row=this.top++;}
   const parts=key.split("/"),namespace=parts.length===4?parts[0]!:"",space=REMOTE_CACHE_INDEX_KEYSPACES_V1.indexOf(parts.length===4?parts[1] as "ac":"other");
-  let id=this.spaces.get(namespace);if(id===undefined){if(this.spaceNames.length>=65536)throw Error("At most 65 536 namespaces per index");id=this.spaceNames.length;this.spaces.set(namespace,id);this.spaceNames.push(namespace);}
+  let id=this.spaces.get(namespace);if(id===undefined){if(this.spaceNames.length>=65536)throw refuseBuildV1("failed","remote-cache.at-most-65-536-namespaces-per-index");id=this.spaceNames.length;this.spaces.set(namespace,id);this.spaceNames.push(namespace);}
   this.byKey.set(key,row);this.names[row]=key;this.keyCharacters+=key.length;
   this.sizes[row]=size;this.used[row]=accessed;this.stored[row]=Number.NaN;this.written[row]=Number.NaN;this.space[row]=id;this.keyspace[row]=space<0?3:space;
   this.slot[row]=NONE;this.self[row]=NONE;this.toolchain[row]=NONE;this.kind[row]=0;this.verdicts[row]=0;this.flags[row]=ALIVE;this.at[row]=0;
@@ -314,7 +336,7 @@ export class RemoteCacheIndexV1{
  remove(key:string):number{
   const row=this.byKey.get(key);if(row===undefined)return NONE;
   this.dropLists(row);this.byKey.delete(key);this.keyCharacters-=key.length;this.total-=this.sizes[row]!;this.flags[row]=0;
-  if(this.holds>0)this.parked.push(row);else this.retire(row);
+  if(this.parking.paused)this.parking.park(row);else this.retire(row);
   return row;
  }
  /** 🦋️ Takes in the sidecar of a row: its slot, the time it was stored, its references and declaration (a declaration of another version than 2 counts as none); replaces what the row held. */
@@ -370,10 +392,12 @@ export class RemoteCacheIndexV1{
  verdictOf(row:number):StalenessVerdictV1|undefined{const state=this.verdicts[row]!;return state===3?this.causes.get(row):VERDICTS[state] as StalenessVerdictV1|undefined;}
  /** 🛟️ How many rows carry a verdict. */
  get judged():number{let count=0;for(const row of this.byKey.values())if(this.verdicts[row]!==0)count++;return count;}
- /** ⚓️ Starts a pass that keeps row, digest or path ids across an `await`. */
- pause():void{this.holds++;this.digests.pause();this.paths.pause();}
- /** 🪣️ Ends a pass; the last one frees what was removed meanwhile. */
- resume():void{this.digests.resume();this.paths.resume();if(--this.holds>0)return;while(this.parked.length>0)this.retire(this.parked.pop()!);}
+ /** ⚓️ Starts a pass that keeps row, digest or path ids across an `await`; answers the pass to end. */
+ pause():RemoteCacheIndexPassV1{return Object.freeze({rows:this.parking.begin(),digests:this.digests.pause(),paths:this.paths.pause()});}
+ /** 🪣️ Ends a pass; what was removed meanwhile is freed as soon as no open pass can hold it. */
+ resume(pass:RemoteCacheIndexPassV1):void{this.digests.resume(pass.digests);this.paths.resume(pass.paths);this.parking.end(pass.rows);this.parking.drain(row=>this.retire(row));}
+ /** 🧮️ How many removed rows wait for a pass to end before their row is reused. */
+ get parked():number{return this.parking.size;}
  /** 🧺️ Gives the holes of the arena back (what `shed` asks under memory pressure). */
- shrink():void{if(this.holds===0&&this.holes>0)this.compact(0);}
+ shrink():void{if(!this.parking.paused&&this.holes>0)this.compact(0);}
 }

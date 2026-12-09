@@ -1,0 +1,5 @@
+# Browser Static Alternative Audit
+
+No supported lower-memory static or preview route was established for the same attested BIM React application and isolated data backend. The normal root `dev playground bim react prototype --serve-existing` branch in `🎛️commands/🛠️dev/🎮️playground/🟦️.ts` invokes activation and `ServeScript.runExisting`. That method enters `♻️activation/🌐️serve/🟦️.ts`, checks the activation identity, claims/seeds the isolated serve instance, connects its local hub session and ultimately invokes `runViteBunxDev` with the mounted artifacts, runtime channels and instance environment. The dev server also owns activation, local data and other Vite middleware routes.
+
+Production build machinery and static asset plugins exist, but this inspection did not establish a registered static launcher that composes those same routes, receipt checks, source authority and isolated backend for this exact held component. Static files alone and a generic Vite preview are therefore not evidence of equivalent acceptance. No server, browser, test, source edit or process change was started.

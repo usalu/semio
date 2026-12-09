@@ -1,4 +1,6 @@
+import {callerSourcePathV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {withBuildOrchestrationTaskEnvironmentV1} from "../../../📥️caller/📤️orchestration/🟦️.ts";
+import {repositoryCacheStorePartitionRootV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {createHash} from "node:crypto";
 import {repoProfileV1} from "../../../⏱️profile/🟨️.mjs";
 import {join,resolve} from "node:path";
@@ -45,7 +47,7 @@ type StoreBodyV1<T>=(store:SemioStoreV1,products:Awaited<Parameters<Parameters<t
 function productsBodyV1<T>(context:BackendContextV1,body:StoreBodyV1<T>):Parameters<typeof withRepositoryCacheStoreV1<T>>[4]{
  return async(products,actual)=>{
   await products.recheck();
-  if(products.root!==repositoryCachePartitionRootV1(context.root,"products"))throw Error(both("The original declared products partition is required","Die ursprünglich deklarierte Produkt-Partition ist erforderlich"));
+  if(products.root!==repositoryCacheStorePartitionRootV1(products,context.root,"products"))throw Error(both("The original declared products partition is required","Die ursprünglich deklarierte Produkt-Partition ist erforderlich"));
   return body(new SemioStoreV1(semioStoreDirectoryV1(products.root)),products,actual);
  };
 }
@@ -112,6 +114,7 @@ export async function semioOriginalReachableTasksV1(root:string,graph:BackendExe
 
 async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,watch?:string,prepared?:BuildTaskPlanV1):Promise<void>{
  const {root,invocation,graph,phase}=context,caller=await import("../../../📥️caller/🟦️.ts"),orchestration=await import("../../../📥️caller/📤️orchestration/🟨️.mjs") as {buildOrchestrationContextV1(projects:unknown,selection:unknown):unknown;buildOrchestrationDelegatesV1(execution:unknown):boolean};
+ const sourceWorkspace=callerSourcePathV1(invocation.capabilities,root);
  await refreshFleetCacheFactsV1({root});
  const resolved=resolveRemoteCacheV1({...process.env,SEMIO_WORKSPACE_ROOT:process.env.SEMIO_WORKSPACE_ROOT??root}),contract=resolved?.contract,token=resolved?.token;
  const client:SemioRemoteV1|undefined=contract?semioHttpRemoteV1({url:remoteCacheBaseUrlV1(contract),timeoutMilliseconds:contract.timeoutSeconds*1000,retries:contract.retries,...(token?{token}:{}),fetch:remoteCacheFetchV1({...process.env,SEMIO_WORKSPACE_ROOT:process.env.SEMIO_WORKSPACE_ROOT??root},{root})}):undefined,upload=contract?remoteCacheEffectiveUploadV1(contract):false;
@@ -124,7 +127,7 @@ async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,
  if(chain.includes(namespace))throw Error(both("Recursive build task selection refused","Rekursive Build-Task-Auswahl abgelehnt"));
  const base=(task:BuildTaskV1)=>({...semioTaskBaseEnvironmentV1(root,task,process.env),SEMIO_BUILD_SELECTION_CHAIN:[...chain,namespace].join(":")});
  const issued=(task:BuildTaskV1,environment:NodeJS.ProcessEnv=base(task))=>{
-  const result={...caller.issueBuildTaskEnvironmentV1(root,invocation,task.definition.execution,task.args,environment),...semioCargoDirectoriesV1(root,task)};
+  const result={...caller.issueBuildTaskEnvironmentV1(sourceWorkspace,invocation,task.definition.execution,task.args,environment),...semioCargoDirectoriesV1(root,task)};
   if((task.configuration==="prototype"||task.configuration==="release")&&task.configuration!==result.SEMIO_BUILD_MODE)throw Error(both(`Conflicting build modes: task ${task.id} is ${task.configuration}, the original caller is ${result.SEMIO_BUILD_MODE}`,`Widersprüchliche Build-Modi: Task ${task.id} ist ${task.configuration}, der ursprüngliche Aufrufer ist ${result.SEMIO_BUILD_MODE}`));
   return result;
  };
@@ -143,8 +146,8 @@ async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,
   return body(issued(task));
  };
  const execute=async(store:SemioStoreV1,controller:AbortController,startWatch?:()=>void)=>{
-  const cacheInputs=authorized.skipCache?undefined:await nativeSemioCacheInputsV1(root,invocation,phase);
-  const schedule=(actionKey?:SemioActionKeyPortV1,cacheSelection?:SemioCacheSelectionPortV1)=>runPlannedSemioTasksV1(graph,authorized,plan,{actionKey,cacheInputs,cacheSelection,workspace:root,store,...(remoteClient?{remote:remoteClient}:{}),inventory:signal=>semioInventoryV1(root,signal),execute:semioLocalExecutorV1(root,task=>issued(task),process.execPath,scope),environment:process.env,now:Date.now,write:chunk=>{process.stdout.write(chunk);},runtime:semioRuntimeOutputV1(root,process.env)},{signal:AbortSignal.any([phase.signal,invocation.control.signal,controller.signal]),onEvent:async event=>{
+  const cacheInputs=authorized.skipCache?undefined:await nativeSemioCacheInputsV1(root,invocation,phase,sourceWorkspace);
+  const schedule=(actionKey?:SemioActionKeyPortV1,cacheSelection?:SemioCacheSelectionPortV1)=>runPlannedSemioTasksV1(graph,authorized,plan,{actionKey,cacheInputs,cacheSelection,workspace:sourceWorkspace,store,...(remoteClient?{remote:remoteClient}:{}),inventory:signal=>semioInventoryV1(sourceWorkspace,signal),execute:semioLocalExecutorV1(root,task=>issued(task),process.execPath,scope,path=>callerSourcePathV1(invocation.capabilities,path)),environment:process.env,now:Date.now,write:chunk=>{process.stdout.write(chunk);},runtime:semioRuntimeOutputV1(sourceWorkspace,{...process.env,SEMIO_WORKSPACE_ROOT:sourceWorkspace})},{signal:AbortSignal.any([phase.signal,invocation.control.signal,controller.signal]),onEvent:async event=>{
    checkResourceLeaseControl(phase);
    await advanceScriptInvocation(invocation,`build:semio:${event.kind}`,"running");
    if(event.kind==="end")console.log(`[semio] ${event.status} ${event.task} (${event.done}/${event.total})`);
@@ -268,6 +271,6 @@ export const backend:BuildBackendV1=Object.freeze({
   const request=selection??await choose();
   if(command==="affected"&&!request.tasks.length){console.log("[semio] no affected tasks");return;}
   const {storeReceiptTasksV1,withStoreReceiptsV1}=await import("../../../🧾️store-receipt/🟦️.ts");
-  await withStoreReceiptsV1({root,tasks:await storeReceiptTasksV1(root,graph,args,invocation,readBuildMode(process.env.SEMIO_BUILD_MODE),request),run:()=>run(context,request,context.watch,prepared?.plan),repair:task=>run(context,{...request,tasks:[task.id],args:request.tasks.includes(task.id)?request.args:[],skipCache:true,excludeDependencies:true})});
+  await withStoreReceiptsV1({root,tasks:(await storeReceiptTasksV1(root,graph,args,invocation,readBuildMode(process.env.SEMIO_BUILD_MODE),request)).map(task=>({...task,receipt:callerSourcePathV1(invocation.capabilities,task.receipt)})),run:()=>run(context,request,context.watch,prepared?.plan),repair:task=>run(context,{...request,tasks:[task.id],args:request.tasks.includes(task.id)?request.args:[],skipCache:true,excludeDependencies:true})});
  }
 });

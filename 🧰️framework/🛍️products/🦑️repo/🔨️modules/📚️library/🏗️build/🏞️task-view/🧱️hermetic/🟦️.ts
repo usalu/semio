@@ -7,6 +7,7 @@ import {digestTaskViewInputsV1,taskViewInputsDigestV1,type TaskViewEnvironmentV1
 import {runOnTaskRootV1} from "../🏃️executor/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧱️ The authored policy of hermetic tasks: the layout of the state root, the environment a task may see, the Cargo closure rules and the bounds.
  * @see ./🧬️schema/🔣️.json */
@@ -58,7 +59,7 @@ async function walk(workspace:string,directory:string,ignored:ReadonlySet<string
   const path=directory===""?entry.name:directory+"/"+entry.name;
   if(entry.isDirectory()){if(!ignored.has(entry.name))await walk(workspace,path,ignored,rows,limit);}
   else rows.push(path);
-  if(rows.length>limit)throw Error("Too many files in the closure");
+  if(rows.length>limit)throw refuseBuildV1("failed","task-view.too-many-files-in-the-closure");
  }
 }
 
@@ -67,7 +68,7 @@ async function walk(workspace:string,directory:string,ignored:ReadonlySet<string
 export async function cargoInputClosureV1(workspace:string,environment:TaskViewEnvironmentV1=process.env,policy:HermeticPolicyV1=HERMETIC_POLICY_V1):Promise<Readonly<{paths:readonly string[];outside:readonly string[]}>>{
  const cargo=policy.cargo,root=await realpath(workspace),ignored=new Set<string>(cargo.ignoredDirectories);
  const metadata=await capture("cargo",["metadata","--format-version","1","--offline","--locked"],root,cleanEnvironment({...process.env,...environment},{},policy));
- if(metadata.code!==0)throw Error("cargo metadata failed: "+metadata.stderr.trim());
+ if(metadata.code!==0)throw refuseBuildV1("failed","task-view.cargo-metadata-failed",{stderr:metadata.stderr.trim()});
  const packages=(JSON.parse(metadata.stdout) as {packages:{source:string|null;manifest_path:string}[]}).packages.filter(row=>row.source===null);
  const rows=new Set<string>(),outside:string[]=[];
  for(const name of cargo.workspaceFiles)if(await lstatOrNothing(join(root,name))!==undefined)rows.add(name);
@@ -138,7 +139,7 @@ async function sweepView(root:string,declared:ReadonlySet<string>,limit:number):
  const go=async(directory:string):Promise<void>=>{
   for(const entry of await readdir(join(root,directory),{withFileTypes:true})){
    const path=directory===""?entry.name:directory+"/"+entry.name;
-   if(++seen>limit)throw Error("Too many files in the view");
+   if(++seen>limit)throw refuseBuildV1("failed","task-view.too-many-files-in-the-view");
    if(entry.isDirectory()){
     if(directories.has(path))await go(path);
     else{removed.push(path+"/");await rm(join(root,path),{recursive:true,force:true});}
@@ -155,7 +156,7 @@ async function listFiles(root:string,limit:number):Promise<string[]>{
   for(const entry of await readdir(join(root,directory),{withFileTypes:true})){
    const path=directory===""?entry.name:directory+"/"+entry.name;
    if(entry.isDirectory())await go(path);else rows.push(path);
-   if(rows.length>limit)throw Error("Too many files in the output");
+   if(rows.length>limit)throw refuseBuildV1("failed","task-view.too-many-files-in-the-output");
   }
  };
  await go("");

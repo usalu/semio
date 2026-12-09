@@ -143,7 +143,7 @@ export const OBSERVATION_LIMITS_V1 = Object.freeze({...sourceAnalysisSchemaV1.$d
 const RACY_MS = OBSERVATION_LIMITS_V1.racyMilliseconds;
 
 const scopes = new AsyncLocalStorage();
-const inferenceValidationScopes = new AsyncLocalStorage();
+const inferenceValidationScopes = new AsyncLocalStorage(),roundTablesV1=[];
 const sourceCaptures = new AsyncLocalStorage();
 const recordScopes = new AsyncLocalStorage();
 const plainRecordReads = new AsyncLocalStorage();
@@ -202,7 +202,7 @@ function sourceAnalysisProviderV1(provider){const registered=sourceAnalyses.get(
 
 /** ♻️ Shares a physical validation only within the same original parent inference whose final receipt still rechecks every fact. */
 /** 📁️ Directories one inference round already proved real; the round's final receipt still rechecks every recorded fact. */
-const roundDirectories=new WeakMap();
+const roundDirectories=createRoundTableV1();
 const rowChecks=new WeakMap();
 function residentFactV1(fact){
  if(fact===null||typeof fact!=="object")return true;
@@ -347,7 +347,8 @@ class PackedSettleScopeV1 extends SettlementScopeV1{
   this.seenLayers.add(rows);
   for(const row of rows)this.set(0,row);
  }
- *values(){for(let at=0;at<this.count;at++)yield this.loose.get(at)??this.store.row(this.ids[at]);}
+ rowAt(at){return this.loose.get(at)??this.store.row(this.ids[at]);}
+ *values(){for(let at=0;at<this.count;at++)yield this.rowAt(at);}
  distinct(){return new PackedRowsViewV1(this);}
  packUnit(rows){
   if(rows?.ids instanceof Uint32Array)return rows;
@@ -368,17 +369,15 @@ class PackedRowsViewV1{
  reduce(step,initial){return[...this].reduce(step,initial);}
 }
 
-/** 🚫️ {@link firstObservationConflictV1} over a packed round: only a digest of each identity and meaning is kept (not the rows), the first contradiction found by digest is then named exactly from the rows themselves. */
+/** 🚫️ {@link firstObservationConflictV1} over a packed round: only a digest of each identity and the position of its first row are kept, and a meaning is read only for a row whose identity was seen before, as in the unpacked form. */
 function firstConflictStreamV1(rows){
- const seen=new Map(),digest=text=>createHash("sha1").update(text).digest("base64");
+ const seen=new Map(),scope=rows.scope,digest=text=>createHash("sha1").update(text).digest("base64");
+ let at=0;
  for(const row of rows){
-  const identity=observationIdentityV1(row,false),key=digest(identity),meaning=digest(observationMeaningV1(row,false)),known=seen.get(key);
-  if(known===undefined){seen.set(key,meaning);continue;}
-  if(known===meaning)continue;
-  for(const first of rows){
-   if(observationIdentityV1(first,false)!==identity)continue;
-   return{row,key:identity,previous:observationMeaningV1(first,false),meaning:observationMeaningV1(row,false)};
-  }
+  const index=at++,identity=observationIdentityV1(row,false),key=digest(identity),known=seen.get(key);
+  if(known===undefined){seen.set(key,index);continue;}
+  const first=scope.rowAt(known),previous=observationMeaningV1(first,false),meaning=observationMeaningV1(row,false);
+  if(previous!==meaning)return{row,key:identity,previous,meaning};
  }
 }
 
@@ -424,7 +423,7 @@ function sharedObservationsHoldV1(rows,parent){
 }
 
 /** 🪸️ The verdict on the stored rows of one shared computation, remembered per validation round by array identity, so thousands of detached or nested users of one closure validate its rows once. */
-const memoRowChecksV1=new WeakMap();
+const memoRowChecksV1=createRoundTableV1();
 function memoRowsKnownV1(rows){if(rows.length<DETACHED_LAYER_ROWS)return undefined;const round=inferenceValidationScopes.getStore();return round?memoRowChecksV1.get(round)?.get(rows):undefined;}
 function memoRowsRememberV1(rows,holds){if(rows.length<DETACHED_LAYER_ROWS)return;const round=inferenceValidationScopes.getStore();if(!round)return;let checks=memoRowChecksV1.get(round);if(!checks)memoRowChecksV1.set(round,checks=new WeakMap());checks.set(rows,holds);}
 function memoRowsHoldV1(rows,parent){const known=memoRowsKnownV1(rows);if(known!==undefined)return known;const holds=rows.every(row=>projectObservationHoldsV1(row,parent));memoRowsRememberV1(rows,holds);return holds;}
@@ -712,7 +711,7 @@ export function observedFieldV1(path,format,pointer,{paths=[]}={}){
 export{jsonPointerValueV1,registerFieldExtractorV1};
 
 /** 🧐️ Validates the facts one analysis consumed through the round's shared checks, so a fact that thousands of analyses consumed is probed once per inference round. */
-const nestedChecks=new WeakMap();
+const nestedChecks=createRoundTableV1();
 function nestedObservationsHoldV1(rows){
  const round=inferenceValidationScopes.getStore();if(!round)return current(rows);
  let checks=nestedChecks.get(round);if(!checks){checks=new Map();nestedChecks.set(round,checks);}
@@ -762,7 +761,7 @@ function sourceAnalysisFailureV1(path,fact){
 }
 
 /** 🔁️ What one validation round has read of the tree: typed listings (or the error they failed with) and hollow verdicts by path. A round is one consistent snapshot, so a directory is read once however many facts walk below it (the top level of a slice lists thousands of directories, each fact of each owner walked below every one of them); outside a round every read is fresh. The seal verifies outside any round. */
-const roundTreeReadsV1=new WeakMap();
+const roundTreeReadsV1=createRoundTableV1();
 function roundReadsV1(){const round=inferenceValidationScopes.getStore();if(round===undefined)return undefined;let reads=roundTreeReadsV1.get(round);if(reads===undefined){reads={stamps:new Map(),listings:new Map(),hollow:new Map(),answers:new Map()};roundTreeReadsV1.set(round,reads);}return reads;}
 /** 🗂️ Answers one pure filesystem question (existence, type, module resolution) once per round: every owner of a round asks the same few thousand questions, and a stale answer is caught by the verification of the round's rows, which re-probes the disk without this cache. */
 function roundAnswerV1(key,run){
@@ -1006,7 +1005,19 @@ export function observationRowsHoldV1(rows){return sharedObservationsHoldV1(rows
 export function withObservationPassRoundV1(round,compute){return inferenceValidationScopes.run(round,compute);}
 export function observationRoundV1(){return inferenceValidationScopes.getStore();}
 /** 🔂️ Runs `compute` inside one validation round (the round already open when there is one): the verdict on a stored fact or a memoized computation is reached once per round instead of once per consumer, as a snapshot pass does; a fact that changes during the round is stale in the next verification. */
-export function withObservationRoundV1(compute){return inferenceValidationScopes.run(inferenceValidationScopes.getStore()??new Map(),compute);}
+/** 🧹️ Creates a table keyed by observation round whose entries are released the moment the round that created them ends, so a round kept alive by a pending async context never keeps its answers.
+ * @see ./🟨️.d.mts */
+export function createRoundTableV1(){const table=new WeakMap();roundTablesV1.push(table);return table;}
+/** 🧹️ Drops every entry the round-keyed tables hold for `round`. */
+export function releaseObservationRoundV1(round){for(const table of roundTablesV1)table.delete(round);}
+/** 🔄️ Runs `compute` inside the current observation round, or inside a new one that releases its tables when `compute` settles. */
+export function withObservationRoundV1(compute){
+ const held=inferenceValidationScopes.getStore();if(held!==undefined)return inferenceValidationScopes.run(held,compute);
+ const round=new Map();let result;
+ try{result=inferenceValidationScopes.run(round,compute);}catch(error){releaseObservationRoundV1(round);throw error;}
+ if(typeof result?.then!=="function"){releaseObservationRoundV1(round);return result;}
+ return result.finally(()=>releaseObservationRoundV1(round));
+}
 /** 🫧️ Runs `compute` with its observations detached from the running inference: they are returned, not recorded into the project that asked, so a shared computation (the closure of a command) is stored once and every project that uses it records one question instead of its rows. */
 export async function observeDetachedV1(compute){
  const rows=new DetachedScopeV1(),captured=new DetachedScopeV1(),taken=()=>({rows:[...rows.values()],layers:[...new Set([...rows.layers,...captured.layers])]});
@@ -1084,13 +1095,13 @@ function*witnessVerdictV1(witness,{tuples=new Map(),verdicts=new Map()}){
  for(const[key,revision]of witness.code){if(key.startsWith("f\0")){if(fieldExtractorIdentityV1(key.slice(2))!==revision)return false;continue;}const[provider,recorded]=key.split("\0");if(registeredAnalysisV1({provider,revision:recorded})?.provider.revision!==revision)return false;}
  const{paths,tuples:recorded}=witness;
  for(let at=0;at<paths.length;at++){
-  let now=tuples.get(paths[at]);
-  if(now===undefined){now=witnessTupleV1(paths[at]);tuples.set(paths[at],now);}
-  if(now!==recorded[at])return false;
+  const path=paths.at(at);let now=tuples.get(path);
+  if(now===undefined){now=witnessTupleV1(path);tuples.set(path,now);}
+  if(now!==recorded.at(at))return false;
   if((at&1023)===1023)yield;
  }
  for(let at=0;at<witness.typed.length;at++){
-  const[kind,path,fact]=witness.typed[at],key="\0"+kind+"\0"+path;
+  const[kind,path,fact]=witness.typed.at(at),key="\0"+kind+"\0"+path;
   let holds=verdicts.get(key);
   if(holds===undefined){holds=recordedFactHoldsV1(kind,path,fact);verdicts.set(key,holds);}
   if(!holds)return false;

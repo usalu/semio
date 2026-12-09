@@ -178,3 +178,50 @@ fn original_job_failed_receipt_ingress_keeps_actual_external_recipient(){
  let stock=RetainedCloneGrant{maximum_copy_bytes:TEST_RETAINED_POLICY.maximum_copy_bytes+OriginalJobFixtureCaller::birth_copy_bytes(),..TEST_RETAINED_POLICY};let mut caller=OriginalJobFixtureCaller::admit(OperationId(98146),Generation(17),stock,now,u64::MAX,100000);let(step,heap)=observe_heap(||caller.turn(grant,|cx|probe.close_step(cx)));let step=step.unwrap();assert_eq!(caller.receipt(),step.progress());assert_eq!(step.progress().released_bytes,actual.retained_capacity_bytes);assert_eq!((heap.0,heap.1),(0,actual.retained_capacity_bytes));assert!(probe.terminal_is_empty());caller.retire(stock);while !owner.terminal_is_empty(){assert!(!matches!(owner.close_step(TEST_RETAINED_POLICY),InteractiveJobCloseStep::Blocked),"owner close blocked: its ledger is still shared");}
 }
 fn observe_heap<T>(run:impl FnOnce()->T)->(T,(usize,usize)){let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(run);(value,(heap.requested_bytes,heap.released_bytes))}
+
+/// 🔬️ A silent gate keeps its detail only under runtime diagnostics; with diagnostics off the detail closure never runs.
+#[test]
+fn a_silent_gate_detail_is_computed_only_under_runtime_diagnostics() {
+    static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut sequence = 0;
+    let mut progress = RetainedCloneProgress::default();
+    let budget = StepBudget::new(u64::MAX / 2, 61_000_000, TEST_RETAINED_POLICY);
+    let cx = StepContext::new(allocate_operation_id(), Generation(1), budget, root_cancel_token(), now, &mut sequence, &mut progress);
+    set_runtime_diagnostics(false);
+    StepContext::clear_silent_gate();
+    cx.note_silent_gate_detail("test:off", || panic!("the detail is costly and must not run with diagnostics off"));
+    assert!(StepContext::silent_gate_text().starts_with("gate=test:off"));
+    assert_eq!(StepContext::silent_gate_detail_text(), "");
+    set_runtime_diagnostics(true);
+    StepContext::clear_silent_gate();
+    cx.note_silent_gate_detail("test:on", || "copy=9/4!".to_string());
+    cx.note_silent_gate_detail("test:later", || "ignored".to_string());
+    assert!(StepContext::silent_gate_text().starts_with("gate=test:on"));
+    assert_eq!(StepContext::silent_gate_detail_text(), "copy=9/4!");
+    StepContext::note_silent_gate_unscoped("test:ignored", TEST_RETAINED_POLICY, || "ignored".to_string());
+    assert_eq!(StepContext::silent_gate_detail_text(), "copy=9/4!");
+    StepContext::clear_silent_gate();
+    assert_eq!(StepContext::silent_gate_detail_text(), "");
+    StepContext::note_silent_gate_unscoped("test:bare", TEST_RETAINED_POLICY, || "demand 9 grant 4".to_string());
+    assert!(StepContext::silent_gate_text().starts_with("gate=test:bare"));
+    assert_eq!(StepContext::silent_gate_detail_text(), "demand 9 grant 4");
+    StepContext::clear_silent_gate();
+    set_runtime_diagnostics(false);
+}
+
+/// 🔬️ A grant whose items axis alone is spent still shows large byte axes, and the axes text names the zero layer.
+#[test]
+fn the_axes_text_names_the_layer_that_zeroes_the_items_axis() {
+    let mut sequence = 0;
+    let mut progress = RetainedCloneProgress { copied_items: TEST_RETAINED_POLICY.maximum_items, ..Default::default() };
+    let budget = StepBudget::new(u64::MAX / 2, 61_000_000, TEST_RETAINED_POLICY);
+    let cx = StepContext::new(allocate_operation_id(), Generation(1), budget, root_cancel_token(), now, &mut sequence, &mut progress);
+    let grant = cx.retained_grant();
+    assert_eq!(grant.maximum_items, 0);
+    assert!(grant.maximum_copy_bytes > 0);
+    let text = cx.retained_axes_text();
+    assert!(text.contains(&format!("issued=0/{}/", TEST_RETAINED_POLICY.maximum_copy_bytes)), "{text}");
+    assert!(text.contains(&format!("posted_items={}", TEST_RETAINED_POLICY.maximum_items)), "{text}");
+    assert!(text.contains("holds=[none]"), "{text}");
+}

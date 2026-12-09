@@ -1,11 +1,12 @@
 import schema from "./🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 export const policy = schema.definitions.Policy.const;
 export const operation = schema.definitions.Request.properties.operation.const;
 export type Row = Readonly<{path:string;kind:"directory"|"read-only-directory"|"leaf"}>;
 export type Plan = Readonly<{permissions:number[];remove:number[]}>;
 
-const invalid = () => Error("Invalid Semio Products reset census or plan / Ungültiges Semio-Produkt-Reset-Inventar oder -Plan");
+const invalid = () => refuseBuildV1("invalid","tools.invalid-semio-products-reset-census-or-plan");
 const depth = (path:string) => path.split("/").length - 1;
 const pathPattern = new RegExp(schema.definitions.Request.properties.rows.items.properties.path.pattern, "u");
 

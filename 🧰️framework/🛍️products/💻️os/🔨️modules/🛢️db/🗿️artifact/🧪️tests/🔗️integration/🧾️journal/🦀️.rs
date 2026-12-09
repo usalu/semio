@@ -31,7 +31,7 @@ impl OriginalWorkRecipient for BoundedWork {
 }
 
 fn decision_fixture() -> store::durable_group::DurableOwnedGroupJournalRecordV1 {
-    let record=store::durable_group::durable_owned_group_journal_test_record(include_str!("../../../../../🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🧫️fixtures/🔣️.json"));
+    let record=semio_os_store_durable_group_testing::durable_owned_group_journal_test_record(include_str!("../../../../../🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🧫️fixtures/🔣️.json"));
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🧫️fixtures/📓️durable-group-journal/🔣️.json")).unwrap();
     assert_eq!(record.decision_sha256(),fixture["record"]["decisionSha256"].as_str().unwrap());
     assert_eq!(record.anchor_sha256(),fixture["record"]["anchorSha256"].as_str().unwrap());

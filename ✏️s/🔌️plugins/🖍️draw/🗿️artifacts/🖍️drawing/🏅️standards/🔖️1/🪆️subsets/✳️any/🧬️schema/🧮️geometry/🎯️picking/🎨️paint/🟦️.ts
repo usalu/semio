@@ -25,7 +25,7 @@ export class PaintedPathHitJob{
  static fromPrepared(node:ScenePlanNode,point:Point,tolerance:number,flatness:number):PaintedPathHitJob{const c=node.content;if(c.kind!=="path")throw new RangeError("Painted query requires a resolved path leaf");const s=c.stroke;return new PaintedPathHitJob({point,transform:node.transform,tolerance,flatness,fill:c.fill!==null,fillRule:c.fillRule,stroke:s?{width:s.width,cap:s.cap,join:s.join,dash:s.dash?Array.from({length:s.dash.length},(_,at)=>s.dash!.at(at)!):[]}:null});}
  private query:PaintedPathQuery;private style:StrokeGeometryStyle|null;private segments:PathGeometrySegment[]=[];private flat:FlatContours|null=null;private flatCursor:RetainedWorkRetirementCursor|null=null;private contours:OwnedContour[]=[];private polygons:StrokeContours|null=null;private polygonCursor:RetainedWorkRetirementCursor|null=null;
  private flatten:PathFlattenJob|null=null;private flattenRetirement:RetainedWorkRetirementCursor|null=null;private outline:StrokeOutlineJob|null=null;private outlineRetirement:RetainedWorkRetirementCursor|null=null;
- private phase:PaintedPathProgress["phase"]="admitting";private next=0;private at=0;private edge=0;private work=0;private winding=0;private boundary=false;private strokeHit=false;private bounds:[number,number,number,number]=[Infinity,Infinity,-Infinity,-Infinity];private output:PaintedPathHit|null=null;private cancelled=false;private failure:unknown=null;private cleanup=0;private transferred=false;#runtime=new RetainedWorkProducerRuntime();#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
+ private phase:PaintedPathProgress["phase"]="admitting";private next=0;private at=0;private edge=0;private work=0;private winding=0;private boundary=false;private bounds:[number,number,number,number]=[Infinity,Infinity,-Infinity,-Infinity];private output:PaintedPathHit|null=null;private cancelled=false;private failure:unknown=null;private cleanup=0;private transferred=false;#runtime=new RetainedWorkProducerRuntime();#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
  constructor(query:PaintedPathQuery){
   if(query.point.length!==2||query.transform.length!==6||![...query.point,...query.transform,query.tolerance].every(valid)||query.tolerance<0||!Number.isFinite(query.flatness)||query.flatness<1e-6||query.flatness>16||typeof query.fill!=="boolean"||!["nonzero","evenodd"].includes(query.fillRule))invalid("Invalid painted query contract");
   const s=query.stroke;if(s&&(!valid(s.width)||s.width<0||!["butt","round","square"].includes(s.cap)||!["miter","round","bevel"].includes(s.join)||s.dash.length>1024||!s.dash.every(v=>valid(v)&&v>=0)))invalid("Invalid painted query stroke");
@@ -62,7 +62,22 @@ export class PaintedPathHitJob{
     case "admitting":{const segment=source(this.next);if(segment){if(this.next>=65536)invalid("Painted query exceeds segment limit");this.segments.push(own(segment));this.next++;}else{this.flatten=new PathFlattenJob({segments:this.segments,transform:this.query.transform,tolerance:this.query.flatness});this.phase="flattening";}break;}
     case "fill":{const c=this.flat!.at(this.at);if(c){if(!this.query.fill||c.points.length<2){this.at++;this.edge=0;}else if(this.edge<c.points.length){const a=map(c.points.at(this.edge)!,this.query.transform),b=map(c.points.at((this.edge+1)%c.points.length)!,this.query.transform);this.edge++;this.line(a,b);}else{this.at++;this.edge=0;}}else{this.at=0;this.edge=0;this.phase="contours";}break;}
     case "contours":{if(!this.style){this.publish();this.phase="cleanup";break;}const c=this.flat!.at(this.at);if(!c){this.outline=new StrokeOutlineJob({contours:this.contours,transform:this.query.transform,tolerance:this.query.flatness,style:this.style});this.phase="stroke";}else if(this.edge===0){this.contours.push({points:[],closed:c.closed});this.edge++;}else if(this.edge<=c.points.length){this.contours.at(-1)!.points.push([...c.points.at(this.edge-1)!]as[number,number]);this.edge++;}else{this.at++;this.edge=0;}break;}
-    case "polygons":{const polygon=this.polygons!.at(this.at);if(polygon){if(this.edge<polygon.length){const a=map(polygon.at(this.edge)!,this.query.transform),b=map(polygon.at((this.edge+1)%polygon.length)!,this.query.transform);this.edge++;this.line(a,b);}else{this.strokeHit ||=this.boundary||this.winding!==0;this.winding=0;this.boundary=false;this.at++;this.edge=0;}}else{this.output={contains:this.output!.contains||this.strokeHit,bounds:Number.isFinite(this.bounds[0])?[...this.bounds]:null};this.phase="cleanup";}break;}
+    case "polygons": {
+      const polygon = this.polygons!.at(this.at);
+      if (!polygon) {
+        this.output = {contains: this.output!.contains || this.boundary || this.winding !== 0, bounds: Number.isFinite(this.bounds[0]) ? [...this.bounds] : null};
+        this.phase = "cleanup";
+      } else if (this.edge < polygon.length) {
+        const a = map(polygon.at(this.edge)!, this.query.transform);
+        const b = map(polygon.at((this.edge + 1) % polygon.length)!, this.query.transform);
+        this.edge++;
+        this.line(a, b);
+      } else {
+        this.at++;
+        this.edge = 0;
+      }
+      break;
+    }
     default:throw Error("Unknown painted query phase");
    }
   }

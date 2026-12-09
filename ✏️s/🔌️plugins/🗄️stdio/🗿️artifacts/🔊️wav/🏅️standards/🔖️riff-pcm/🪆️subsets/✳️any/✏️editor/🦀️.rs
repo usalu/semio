@@ -518,6 +518,12 @@ impl ArtifactEditor for WavEditor {
                 &semio_plugin::TreeWindows::for_body(view_state, editing::SNAPSHOT_DETAILS_BODY_KEY),
             )
             .map(semio_plugin::built_to_component_tree),
+            editing::SNAPSHOT_SOURCE_BODY_KEY => editing::render_snapshot_source_provider_revisioned(
+                &WavDetailsProvider::new(doc.snapshot),
+                semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?,
+                view_state.locale
+            )
+            .map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -554,7 +560,7 @@ pub fn create_wav_editor() -> semio_plugin::AppDefinition {
         .mode_def(edit::definition())
         .default_mode_id(edit::MODE_ID)
         .window_kind_def(main::definition())
-        .window_kind_def(editing::snapshot_details_window_definition())
+        .window_kind_def(editing::snapshot_details_window_definition()).window_kind_def(editing::snapshot_source_window_definition())
         .default_layout(edit::layout())
         .command(semio_s_artifact_stdio_contract::set_active_example_command())
         .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))

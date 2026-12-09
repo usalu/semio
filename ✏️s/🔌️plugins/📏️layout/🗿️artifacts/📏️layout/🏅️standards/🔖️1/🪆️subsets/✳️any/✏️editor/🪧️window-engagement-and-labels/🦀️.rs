@@ -3,14 +3,20 @@
 use super::*;
 
 //#region 🔖️WindowEngagement
-pub(super) fn layout_window_engagement(config: &LayoutWindowConfig, label: &str, labels: &LayoutLabels) -> WindowEngagement {
+/// 📄️ The name of the active page, or the page word with its one-based number when the name is blank; the first page stands in for a stale id like the page measure does.
+pub fn layout_active_page_text(document: &LayoutSnapshot, page_id: &str, labels: &LayoutLabels) -> Option<String> {
+    let (index, page) = document.pages.iter().enumerate().find(|(_, page)| page.id == page_id).or_else(|| document.pages.first().map(|page| (0, page)))?;
+    Some(if page.name.trim().is_empty() { format!("{} {}", labels.page.as_str(), index + 1) } else { page.name.clone() })
+}
+
+pub(super) fn layout_window_engagement(document: &LayoutSnapshot, page_id: &str, label: &str, labels: &LayoutLabels) -> WindowEngagement {
     WindowEngagement {
         session_active: Some(false),
         options: None,
         input: None,
         control: None,
         controls: None,
-        status: Some(vec![WindowEngagementStatus { id: format!("layout-status-{label}"), text: format!("{} {}", labels.page.as_str(), config.active_page_id) }]),
+        status: layout_active_page_text(document, page_id, labels).map(|text| vec![WindowEngagementStatus { id: format!("layout-status-{label}"), text }]),
         possible_engagements: None,
         requested_utility: None,
     }

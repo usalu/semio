@@ -6,6 +6,7 @@ import {pythonEnvironmentInterpreterV1,pythonEnvironmentOfProjectV1,toolchainRoo
 import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {rootDevPlaygroundRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
 import {requireReceivedPlaygroundCutControlV1,requireReceivedPlaygroundExecutionRootV1,withReceivedPlaygroundCutV1,type PlaygroundSourceCutV1} from "../🟦️.ts";
+import { refuseDevV1 } from "../../📖️texts/🟦️.ts";
 
 type RootPlaygroundCutV1=Readonly<{cut:PlaygroundSourceCutV1;control:ResourceLeaseControl;root:string;workspace:string}>;
 const received=new WeakMap<ScriptInvocation,RootPlaygroundCutV1>();
@@ -17,7 +18,7 @@ export async function withRootReceivedPlaygroundV1<T>(root:string,argv:readonly 
  if(resolve(root)===workspace)return dispatch();
  return withReceivedPlaygroundCutV1(invocation,argv,async(cut,control)=>{
   const actual=requireReceivedPlaygroundExecutionRootV1(invocation,cut);
-  if(actual!==resolve(root)||received.has(invocation))throw Error("Exact captured playground router required");
+  if(actual!==resolve(root)||received.has(invocation))throw refuseDevV1("invalid","cut.exact-captured-playground-router-required");
   received.set(invocation,Object.freeze({cut,control,root:actual,workspace}));
   try{return await dispatch();}finally{received.delete(invocation);}
  });
@@ -35,9 +36,9 @@ export function admitRootReceivedPlaygroundDependenciesV1(invocation:ScriptInvoc
  const scope=rootReceivedPlaygroundV1(invocation);
  if(!scope)return false;
  const {root,workspace}=scope;
- if(!lstatSync(join(root,"node_modules"),{throwIfNoEntry:false})?.isDirectory())throw Error("Captured workspace dependency bindings required");
+ if(!lstatSync(join(root,"node_modules"),{throwIfNoEntry:false})?.isDirectory())throw refuseDevV1("invalid","cut.captured-workspace-dependency-bindings-required");
  const project=existsSync(join(root,"pyproject.toml")),lock=existsSync(join(root,"uv.lock"));
- if(project!==lock)throw Error("Complete captured Python dependency declaration required");
- if(project&&!existsSync(pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(root,"workspace",toolchainRootsV1(workspace)))))throw Error("Prepared Python environment for captured workspace lock required");
+ if(project!==lock)throw refuseDevV1("invalid","cut.complete-captured-python-dependency-declaration-required");
+ if(project&&!existsSync(pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(root,"workspace",toolchainRootsV1(workspace)))))throw refuseDevV1("invalid","cut.prepared-python-environment-for-captured-workspace-lock");
  return true;
 }

@@ -1,3 +1,4 @@
+import { refuseProcessV1 } from "../../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 import{lstat,readFile}from"node:fs/promises";
 import{basename}from"node:path";
@@ -85,7 +86,7 @@ const canonical=(value:unknown):string=>{
  if(value instanceof Date)return JSON.stringify(value.toISOString());
  if(Array.isArray(value))return"["+value.map(canonical).join(",")+"]";
  if(typeof value==="object")return"{"+Object.keys(value as object).sort().map(key=>JSON.stringify(key)+":"+canonical((value as Record<string,unknown>)[key])).join(",")+"}";
- throw Error("Closed manifest value required");
+ throw refuseProcessV1("invalid","cargo-workspace.closed-manifest-value-required");
 };
 
 /** 🧷️ The part of a `Cargo.toml` one build depends on: the digest of its parsed value without comments, formatting, key order and the workspace's `members`, `exclude` and `default-members` lists (a new crate in the workspace is one more line there, and the compilation plan, which is rechecked on its own, decides whether the build's closure moved). A file that does not parse gives the digest of its bytes. */

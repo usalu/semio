@@ -14,7 +14,7 @@ for(const row of cases.cases){
   const base=(row as {environment?:Record<string,string>}).environment??cases.environment,state=(row as {state?:{recycles:number;round:number;passes:number;owners:number;heapMegabytes:number}}).state;
   const environment={...base,...state===undefined?{}:sliceRecycleEnvironmentV1(state)};
   let flushes=0,thrownAt:number|undefined,error:unknown;
-  const recycle=createOwnerRecycleV1({environment,heapBytes:()=>row.heapMegabytes*1048576,flush:()=>{flushes++;}});
+  const recycle=createOwnerRecycleV1({environment,heapBytes:()=>row.heapMegabytes*1048576,flush:()=>{flushes++;return true;}});
   for(let owner=1;owner<=row.owners;owner++){
    try{recycle.afterOwner();}catch(raised){thrownAt=owner;error=raised;break;}
   }
@@ -38,7 +38,7 @@ test("memory bound: a closure of 1116 owners is read by workers that never pass 
   workers++;
   const environment={...cases.environment,...state===undefined?{}:sliceRecycleEnvironmentV1(state),SEMIO_SLICE_RECYCLE_HEAP_MB:String(limitMegabytes)};
   let heap=baseMegabytes+finished*restoredOwnerMegabytes,count=0,durable=finished;
-  const recycle=createOwnerRecycleV1({environment,heapBytes:()=>heap*1048576,flush:()=>{durable=finished;}});
+  const recycle=createOwnerRecycleV1({environment,heapBytes:()=>heap*1048576,flush:()=>{durable=finished;return true;}});
   try{
    while(finished<owners){heap+=ownerMegabytes;finished++;count++;peak=Math.max(peak,heap);recycle.afterOwner();}
   }catch(raised){
@@ -59,3 +59,16 @@ for(const row of cases.handover as {name:string;state?:{recycles:number;round:nu
   if(row.thrown)expect(sliceRecycleOfV1(error)?.recycles).toBe((row.state?.recycles??0)+1);
  });
 }
+
+test("a handover is refused while the checkpoint cannot hold what the owners finished, and happens at the next check once it can",()=>{
+ const environment={...cases.environment};
+ let durable=false,flushes=0;
+ const recycle=createOwnerRecycleV1({environment,heapBytes:()=>5000*1048576,flush:()=>{flushes++;return durable;}});
+ let thrownAt:number|undefined;
+ for(let owner=1;owner<=40;owner++){
+  if(owner===24)durable=true;
+  try{recycle.afterOwner();}catch{thrownAt=owner;break;}
+ }
+ expect(thrownAt).toBe(24);
+ expect(flushes).toBe(2);
+});

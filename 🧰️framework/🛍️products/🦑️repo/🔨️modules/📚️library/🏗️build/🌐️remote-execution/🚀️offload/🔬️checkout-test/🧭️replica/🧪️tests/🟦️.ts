@@ -4,12 +4,12 @@ import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {checkoutReplicaIncompleteV1,fleetCheckoutReplicaV1} from "../🟦️.ts";
+import {checkoutReplicaIncompleteV1,fleetCheckoutReplicaV1,type CheckoutPollReadV1} from "../🟦️.ts";
 import {checkoutTestGateV1} from "../../🚦️gate/🟦️.ts";
 
 /** 🧭️ Contract: the replica view observes the fleet from the fleet store itself, so no machine is "not Ready (Incomplete fleet observation)" because of the `repo` binary an account happens to have; an observation that cannot finish names the missing part and the source in English and German. */
 const now=1_700_000_000_000,oracle=join(import.meta.dir,"🐍️.py"),roots:string[]=[];
-const fleet=(origins:Readonly<Record<string,{platform:string;ready:boolean;state:string;ageMs:number}|null>>,self:string)=>{
+const fleet=(origins:Readonly<Record<string,{platform:string;ready:boolean;state:string;ageMs:number;refusal?:Readonly<{code:string;en:string;de:string}>}|null>>,self:string)=>{
  const root=mkdtempSync(join(tmpdir(),"fr2-")),store=join(root,"store");
  roots.push(root);
  mkdirSync(join(root,".cache","f"),{recursive:true});
@@ -17,7 +17,7 @@ const fleet=(origins:Readonly<Record<string,{platform:string;ready:boolean;state
  for(const [name,row] of Object.entries(origins)){
   const directory=join(store,"v1","origins",name);
   mkdirSync(directory,{recursive:true});
-  if(row!==null)writeFileSync(join(directory,"ready.json"),JSON.stringify({version:1,origin:name,platform:row.platform,ready:row.ready,state:row.state,updatedMs:now-row.ageMs,stage:"workspace"}));
+  if(row!==null)writeFileSync(join(directory,"ready.json"),JSON.stringify({version:1,origin:name,platform:row.platform,ready:row.ready,state:row.state,updatedMs:now-row.ageMs,stage:"workspace",...row.refusal===undefined?{}:{refusal:row.refusal}}));
  }
  return {root,store};
 };
@@ -99,4 +99,38 @@ test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("named readiness remains avail
  expect(await replica.peers!("win32-x64",undefined,"g1-peer")).toEqual(expected.peers["win32-x64"].filter((origin:string)=>origin==="g1-peer"));
  expect(await replica.peers!("linux-x64",undefined,"g1-peer")).toEqual([]);
  expect(await replica.peers!("win32-x64",undefined,"g1-missing")).toEqual([]);
+});
+
+const livePolls=(rows:Record<string,{ageSeconds:number;code:string|null;platform:string|null}>,own={code:"c0aeea5b1a458143",platform:"k1"}):CheckoutPollReadV1=>async()=>({own,polls:new Map(Object.entries(rows))});
+
+test("a worker whose record is stale is eligible while it polls live with the code and platform of this machine, and never by its stale record alone",async()=>{
+ const {root}=fleet(origins,"g1-self");
+ const current={ageSeconds:2,code:"c0aeea5b1a458143",platform:"k1"};
+ const view=fleetCheckoutReplicaV1(root,()=>now,undefined,livePolls({"g1-gone":current,"g1-busy":{...current,code:"fefdaabb1a64af6a"},"g1-peer":{...current,code:"fefdaabb1a64af6a"}}))!;
+ expect([...await view.peers!("win32-x64")].sort(),"a stale record with a current poll joins; a record that is not ready with other code stays out; other code never excludes a ready record").toEqual(["g1-gone","g1-peer","g1-peer2"]);
+ const without=fleetCheckoutReplicaV1(root,()=>now,undefined,async()=>undefined)!;
+ expect([...await without.peers!("win32-x64")].sort(),"no poll evidence: only fresh records").toEqual(["g1-peer","g1-peer2"]);
+ const stale=fleetCheckoutReplicaV1(root,()=>now,undefined,livePolls({"g1-gone":{...current,ageSeconds:400}}))!;
+ expect([...await stale.peers!("win32-x64")].sort()).toEqual(["g1-peer","g1-peer2"]);
+ const unknown=fleetCheckoutReplicaV1(root,()=>now,undefined,livePolls({"g1-gone":{...current,code:null}}))!;
+ expect([...await unknown.peers!("win32-x64")].sort(),"a poll without a digest is not trusted").toEqual(["g1-peer","g1-peer2"]);
+ const failing=fleetCheckoutReplicaV1(root,()=>now,undefined,async()=>{throw Error("scheduler down");})!;
+ expect([...await failing.peers!("win32-x64")].sort()).toEqual(["g1-peer","g1-peer2"]);
+});
+
+test("a fleet store that answers empty for a moment is read again before the observation is called incomplete",async()=>{
+ const {root,store}=fleet({"g1-server":null},"g1-self"),view=fleetCheckoutReplicaV1(root,()=>now)!;
+ setTimeout(()=>{const directory=join(store,"v1","origins","g1-peer");mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"ready.json"),JSON.stringify({version:1,origin:"g1-peer",platform:"windows",ready:true,state:"ready",updatedMs:now-1000,stage:"workspace"}));},150);
+ expect(await view.peers!("win32-x64")).toEqual(["g1-peer"]);
+});
+
+test("a worker whose record publishes a stale launcher is no peer although it polls with the current code; without the refusal it is",async()=>{
+ const own={code:"c0aeea5b1a458143",platform:"macos-arm64-312cc5b2932fbb31"},poll:CheckoutPollReadV1=async()=>({own,polls:new Map([["g1-peer",{ageSeconds:2,...own}]])});
+ const peers=async(refusal?:{code:string;en:string;de:string}):Promise<readonly string[]>=>{
+  const {root}=fleet({"g1-self":{platform:"windows",ready:true,state:"ready",ageMs:4000},"g1-peer":{platform:"windows",ready:false,state:"backoff",ageMs:2000,...refusal===undefined?{}:{refusal}}},"g1-self");
+  return await fleetCheckoutReplicaV1(root,()=>now,undefined,poll)!.peers!("win32-x64");
+ };
+ expect(await peers(),"a polling worker with the current code is a peer").toEqual(["g1-peer"]);
+ expect(await peers({code:"stage-failed",en:"e",de:"d"}),"another refusal does not block").toEqual(["g1-peer"]);
+ expect(await peers({code:"stale-launcher",en:"e",de:"d"}),"a stale launcher blocks").toEqual([]);
 });

@@ -1,2 +1,12 @@
 semio architect.architect.cmd v1
+# Demo session: load the demo program, add two rooms, then search for one
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addElement name="Lobby"
+  addElement name="Kitchen"
+  search query="lobby"
+]
+actor=example
+started="0"

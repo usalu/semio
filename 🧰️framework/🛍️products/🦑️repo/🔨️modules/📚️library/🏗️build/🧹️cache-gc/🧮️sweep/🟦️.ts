@@ -1,4 +1,5 @@
 import budgetPolicy from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
+import unitHashes from "../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json" with {type:"json"};
 import {CACHE_RUNTIME_V1,cacheAreaBudgetBytesV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 
 /** 🚦️ What a command that just looked at the size ledger does about caches over their budget: nothing, wait for the interval, or start the background sweep of `areas` (why: the periodic interval or a recorded excess). */
@@ -22,4 +23,13 @@ export function budgetSweepDecisionV1(input:Readonly<{ledger:CacheLedgerV1;sizes
  if(age>=runtime.sweepIntervalMs)return Object.freeze({decision:"launch" as const,reason:"interval" as const,areas:budgetSweepAreasV1(input.ledger)});
  if(over.length&&age>=runtime.overBudgetIntervalMs)return Object.freeze({decision:"launch" as const,reason:"over-budget" as const,areas:over});
  return Object.freeze({decision:over.length?"throttled" as const:"enough" as const,reason:"none" as const,areas:Object.freeze([])});
+}
+
+/** 🗓️ The collectors the sweep schedules besides the ledger areas, declared by their own schema (the unit hashes and idle incremental sessions of the lanes are no ledger area: the ledger forbids areas nested in another, and the lane trees live inside `unit-cache`). Each runs natively as its own single-flight `repo cache gc` once per interval.
+ * @see ../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json */
+export const SCHEDULED_COLLECTORS_V1:readonly Readonly<{name:string;arguments:readonly string[];intervalMilliseconds:number}>[]=Object.freeze([unitHashes.definitions.Policy.const.schedule]);
+
+/** 🗓️ Pure rule of one scheduled collector: due when it never ran or its interval has passed since the stamp of its last launch. */
+export function scheduledCollectorDecisionV1(input:Readonly<{nowMs:number;lastLaunchMs:number|null;intervalMilliseconds:number}>):"launch"|"throttled"{
+ return input.lastLaunchMs===null||input.nowMs-input.lastLaunchMs>=input.intervalMilliseconds?"launch":"throttled";
 }

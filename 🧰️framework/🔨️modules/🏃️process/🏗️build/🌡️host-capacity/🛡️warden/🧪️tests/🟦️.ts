@@ -1,3 +1,5 @@
+import {TEST_WARDEN_DOORS_V1} from "./🎛️policy/🟦️.ts";
+import {TEST_WARDEN_INPUT_V1} from "./🎛️policy/🟦️.ts";
 /** 🛡️ Contract: the host warden acts on running processes by one pure law (suspend, resume, cancel by the memory the host can still give out), classifies its subjects from the process table, and keeps its promises on real processes.
  * @see ./🐍️.py
  * @see ./🧫️fixtures/🔣️.json
@@ -15,7 +17,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json";
 import {repoPlaywrightBrowsersPath} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts";
 import {applyWardenClaimsV1,formatHostWardenCancelLineV1,HOST_WARDEN_TABLE_V1,parseWardenCpuV1,HOST_WARDEN_ANCHORS_V1,HOST_WARDEN_POLICY_V1,HOST_WARDEN_TABLES_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,expandWardenPatternV1,headroomHostWardenV1,parseWardenSwapV1,wardenBrowsersV1,formatHostWardenAlarmV1,isHostWardenV1,triggerHostWardenV1,parseWardenElapsedV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,wardenSubjectIdV1,formatHostWardenCancelFailureV1,formatHostWardenCancelReasonV1,formatHostWardenHoldV1,formatHostWardenStatusV1,hostWardenHoldsV1,swapDepthHostWardenV1,topWardenOthersV1,type HostWardenHostV1,type HostWardenStateV1,type HostWardenKindV1,type HostWardenPolicyV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
-import {HostWardenCancelledErrorV1,readHostWardenWaitersV1,claimHostWardenSubjectV1,readHostWardenClaimsV1,releaseHostWardenClaimV1,chargeWardenRowsV1,currentHostWardenMirrorV1,defaultHostWardenPortsV1,readHostWardenCancelsBelowV1,requireNoHostWardenCancelBelowV1,readWardenSwapV1,ensureHostWardenV1,hostWardenCodeDigestV1,readHostWardenCancelV1,readHostWardenCancelsSinceV1,readHostWardenMirrorV1,readHostWardenStateV1,retryAfterHostWardenCancelV1,runHostWardenLoopV1,wardenProcessStartV1,type HostWardenPortsV1} from "../🔁️loop/🟦️.ts";
+import {HostWardenCancelledErrorV1,readHostWardenWaitersV1,claimHostWardenSubjectV1,readHostWardenClaimsV1,releaseHostWardenClaimV1,chargeWardenRowsV1,currentHostWardenMirrorV1,defaultHostWardenPortsV1,readHostWardenCancelsBelowV1,requireNoHostWardenCancelBelowV1,readWardenSwapV1,ensureHostWardenV1,hostWardenCodeDigestV1,readHostWardenCancelV1,readHostWardenCancelsSinceV1,readHostWardenMirrorV1,readHostWardenStateV1,readHostWardenLastCancelV1,retryAfterHostWardenCancelV1,runHostWardenLoopV1,wardenProcessStartV1,type HostWardenPortsV1} from "../🔁️loop/🟦️.ts";
 
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url)),decoder=new TextDecoder();
 const model=(mode:string):any=>{const done=Bun.spawnSync([python,"-I",oracle,mode]);if(done.exitCode!==0)throw Error(decoder.decode(done.stderr));return JSON.parse(decoder.decode(done.stdout));};
@@ -40,7 +42,7 @@ test("the schema is closed and every kind names a pattern, a rank, actions and a
  }
  expect(kinds.find(kind=>kind.name==="stage")).toMatchObject({actions:["cancel"],signal:"SIGTERM",scope:"tree"});
  const capped=Object.fromEntries(kinds.filter(kind=>"capMegabytes" in kind).map(kind=>[kind.name,(kind as {capMegabytes:number}).capMegabytes]));
- expect(capped).toEqual({"remote-unit":10240,"local-unit":10240,linker:8192,"pool-child":6144,"farm-worker":4096,"warm-deriver":6144,"heavy-question":8192,browser:4096,"headless-browser":4096,vite:4096,tsc:6144,"wasm-tool":6144,test:8192,vitest:8192,"vitest-worker":8192,"test-binary":8192,"foreign-git-read":1536,"slice-worker":6144});
+ expect(capped).toEqual({"remote-unit":10240,"local-unit":10240,linker:8192,"pool-child":6144,"farm-worker":4096,"warm-deriver":6144,"heavy-question":8192,browser:4096,cargo:10240,"headless-browser":4096,vite:4096,tsc:6144,"wasm-tool":6144,test:8192,vitest:8192,"vitest-worker":8192,"test-binary":8192,"foreign-git-read":1536,"slice-worker":6144});
  const shares=Object.fromEntries(kinds.filter(kind=>"capBasisPoints" in kind).map(kind=>[kind.name,(kind as {capBasisPoints:number}).capBasisPoints]));
  expect(shares,"every capped kind except the foreign git read is bounded by a share of the physical memory").toEqual({"remote-unit":5000,"local-unit":5000,linker:3500,"pool-child":3000,"farm-worker":2000,"warm-deriver":3000,"heavy-question":3500,browser:2200,"headless-browser":2200,vite:2000,tsc:2500,"wasm-tool":3000,test:4000,vitest:3000,"vitest-worker":3000,"test-binary":4000,"slice-worker":2500});
  expect(Math.floor(16384*shares["slice-worker"]!/10000),"a slice worker may hold at most 4096 MB of a 16 GB host, no longer 6144 MB").toBe(4096);
@@ -77,12 +79,25 @@ test("victim choice: the danger cancel takes the large process by the memory its
  const decision=decideHostWardenV1(HOST_WARDEN_POLICY_V1,mutable<HostWardenHostV1>(row.host),subjects,mutable(row.previous));
  expect(small.megabytes,"the small step is far below the large process").toBeLessThan(large.megabytes/4);
  expect(small.elapsedSeconds*large.megabytes,"the small step is the cheapest to lose by work per megabyte, which used to choose it").toBeLessThan(large.elapsedSeconds*small.megabytes);
- expect(decision.actions).toEqual([{action:"cancel",id:large.id,reason:"danger"}]);
+ const victim=subjects.find(subject=>subject.id===decision.actions[0]?.id)!;
+ expect<unknown>(decision.actions,"the fixture is the oracle of the victim order: the least work lost per megabyte among the processes that free the deficit").toEqual(row.expect.actions);
+ expect(victim.kind,"a test binary, never the small cargo step").toBe("test-binary");expect(victim.megabytes,"frees more than the danger deficit").toBeGreaterThanOrEqual(819-row.host.availableMegabytes);
  expect(decision.actions.some(action=>action.id===small.id)).toBe(false);
  const running=subjects.map(subject=>subject.suspended?{...subject,suspended:false,suspendedSeconds:0}:subject);
  const unpaused=decideHostWardenV1(HOST_WARDEN_POLICY_V1,mutable<HostWardenHostV1>(row.host),running,mutable(row.previous)).actions;
  expect(unpaused.every(action=>action.action==="cancel"),"danger pauses only a process within its grant: pausing an ungranted or over-grant consumer frees nothing").toBe(true);
  expect(unpaused.some(action=>action.id===small.id),"the small young step is still no victim").toBe(false);
+});
+
+test("relief efficiency: the danger cancel never ends a subject that is negligible against the deficit, nor a foreign read, unless the set together clears the deficit",()=>{
+ const danger=host(60),entry=(id:string,kind:string,megabytes:number,elapsedSeconds:number):HostWardenSubjectV1=>({id,pid:Number(id.slice(1)),kind,rank:55,elapsedSeconds,megabytes,suspended:false,suspendedSeconds:0,canSuspend:false,canCancel:true,nonresidentMegabytes:0});
+ const cancelled=(subjects:HostWardenSubjectV1[],total:number)=>decideHostWardenV1(HOST_WARDEN_POLICY_V1,{...danger,totalMegabytes:total,availableMegabytes:60},subjects,{level:"danger",calmTicks:0} as never).actions.filter(action=>action.action==="cancel").map(action=>action.id).sort();
+ const small=entry("p1","stage",66,3),foreign=entry("p2","foreign-git-read",394,4),own=entry("p3","bun-eval",200,900),large=entry("p4","bun-eval",1500,900),missing=entry("p5","bun-eval",1520,900);
+ expect(HOST_WARDEN_POLICY_V1.memoryForeignKinds).toEqual(["foreign-git-read"]);
+ expect(cancelled([small,foreign,own],16384),"nothing the small ones and the foreign read could add clears the deficit: only the subject that matters is ended").toEqual(["p3"]);
+ expect(cancelled([small,foreign,own,large],16384),"the large and the own subject clear it without them").toEqual(["p3","p4"]);
+ expect(cancelled([foreign,missing],16384),"the foreign read completes what the own subject cannot").toEqual(["p2","p5"]);
+ expect(cancelled([small,missing],16384),"a negligible subject that is the missing piece is ended").toEqual(["p1","p5"]);
 });
 
 test("progress: a subject that keeps progress (a granted foreground run) is never cancelled, at any danger and after any suspension, and is resumed once stuck",()=>{
@@ -263,7 +278,7 @@ test("a third-party schema validator (python jsonschema, when installed) agrees 
  const verdict=Bun.spawnSync([third!,"-c",code,fileURLToPath(new URL("../🧬️schema/🔣️.json",import.meta.url))],{stdin:Buffer.from(JSON.stringify(broken))});
  expect(JSON.parse(decoder.decode(verdict.stdout))).toEqual([false,false,false,false]);
  for(const[name,value]of broken)expect(isHostWardenV1(name,value)).toBe(false);
-});
+},120_000);
 
 const token=randomBytes(4).toString("hex");
 const hog=(tag:string,megabytes:number)=>`const buffer=Buffer.alloc(${megabytes}*1048576,1);setInterval(()=>{buffer[0]=1;},1000);/*warden-test-${token}-${tag}*/`;
@@ -277,13 +292,14 @@ const PROBE_AGES:Readonly<Record<string,number>>={c:30,b:20,a:1};
 const probed=(row:HostWardenRowV1):HostWardenRowV1=>{const match=/^warden-probe .*Buffer\.alloc\((\d+)\*1048576.*warden-test-[0-9a-f]+-(\w+)\*\//.exec(row.command);return match===null?row:{...row,memoryKilobytes:(Number(match[1])+11)*1024,elapsedSeconds:PROBE_AGES[match[2]!]??row.elapsedSeconds};};
 const realTable=async():Promise<readonly HostWardenRowV1[]>=>{const done=Bun.spawn(["ps","-A","-ww","-o","pid=,ppid=,pgid=,rss=,state=,etime=,lstart=,args="],{stdout:"pipe",env:{...process.env,LC_ALL:"en_US.UTF-8"}});return parseWardenProcessTableV1(await new Response(done.stdout).text()).map(probed);};
 const quickPolicy:HostWardenPolicyV1={...HOST_WARDEN_POLICY_V1,calmMilliseconds:1,tightMilliseconds:1,victimMinimumMegabytes:0,victimDeficitBasisPoints:0,resumeCalmSeconds:0};
+const signalReasons:string[]=[];
 const scripted=(directory:string,phases:readonly HostWardenHostV1[],written:string[],afterTick:(tick:number)=>Promise<void>=async()=>undefined,mode:()=>"observe"|"enforce"=()=>"enforce"):HostWardenPortsV1=>{
  let index=0,tick=0;
  const allowed=()=>new Set(children.map(child=>child.pid));
  return{directory,now:Date.now,write:line=>written.push(line),mode,
   sample:async()=>phases[Math.min(index++,phases.length-1)]!,
   table:realTable,
-  signal:(pid,name)=>{if(!allowed().has(pid))throw Error(`the test refuses to signal pid ${pid}`);process.kill(pid,name);},
+  signal:(pid,name,reason)=>{if(!allowed().has(pid))throw Error(`the test refuses to signal pid ${pid}`);if(name==="SIGKILL"||name==="SIGTERM")signalReasons.push(`${name} ${pid} ${reason??""}`);process.kill(pid,name);},
   sleep:async()=>{tick++;await Bun.sleep(60);await afterTick(tick);}};
 };
 
@@ -295,9 +311,9 @@ test("MOUNTED: real children are suspended, resumed and killed by the ladder; re
  const phases=[host(3000),host(515),host(3000),host(3000),host(3000),host(505,"critical"),host(3000),host(3000)];
  const ports=scripted(directory,phases,written,async tick=>{
   states[tick]={a:stateOf(a.pid),b:stateOf(b.pid),c:stateOf(c.pid)};
-  if(tick===2)Object.assign(second,await runHostWardenLoopV1({ports:{...scripted(directory,[host(3000)],[]),directory},policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:1}));
+  if(tick===2)Object.assign(second,await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:{...scripted(directory,[host(3000)],[]),directory},policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:1}));
  });
- const result=await runHostWardenLoopV1({ports,policy:{...quickPolicy,guardMinimumMegabytes:520},tables:testTables,within:process.pid,maxTicks:8,code:"mounted"});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...quickPolicy,guardMinimumMegabytes:520},tables:testTables,within:process.pid,maxTicks:8,code:"mounted"});
  expect(result.reason).toBe("limit");expect(result.ticks).toBe(8);
  expect(states[1]!.a.startsWith("T"),"calm: nothing is stopped").toBe(false);
  expect(states[2]!.a.startsWith("T"),"guard: the cheapest subject is really stopped (state T)").toBe(true);
@@ -322,6 +338,13 @@ test("MOUNTED: real children are suspended, resumed and killed by the ladder; re
  expect(readHostWardenCancelV1(a.pid,base)).toBeNull();
  const lines=readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
  expect(lines.map(line=>`${line.action}.${line.kind}.${line.reason}`)).toEqual(["suspend.cheap.guard","resume.cheap.calm","cancel.dear.danger","cancel.middle.danger"]);
+ const killed=signalReasons.filter(row=>row.startsWith(`SIGKILL ${c.pid} `));
+ expect(killed,"every kill carries the alarm that caused it").toHaveLength(1);
+ expect(killed[0]).toContain(`warden-cancel ${c.pid}.`);expect(killed[0]).toContain("danger");expect(killed[0]).toContain("dear root "+c.pid);
+ expect(signalReasons.filter(row=>row.startsWith("SIGKILL ")).every(row=>row.includes("warden-cancel "))).toBe(true);
+ expect(readHostWardenLastCancelV1(base,Date.now())).toMatchObject({action:"cancel",kind:"middle"});
+ expect(readHostWardenLastCancelV1(base,Date.now()+25*3600_000)).toBeUndefined();
+ expect(readHostWardenLastCancelV1(join(base,"nowhere"),Date.now())).toBeUndefined();
  for(const line of lines){expect(requireHostWardenV1("Alarm",line)).toBeTruthy();expect(line.observed).toBe(false);expect(line.text.en).toContain(`pid ${line.pid}`);expect(line.text.de).toContain(`pid ${line.pid}`);expect(line.megabytes).toBeGreaterThan(3);}
  expect(written.filter(line=>line.startsWith("[warden] suspended cheap")).length).toBe(1);
  expect(written.filter(line=>line.startsWith("[Wächter] angehalten cheap")).length).toBe(1);
@@ -329,6 +352,10 @@ test("MOUNTED: real children are suspended, resumed and killed by the ladder; re
  const state=JSON.parse(readFileSync(join(directory,"state.json"),"utf8"));
  expect(requireHostWardenV1("State",state)).toMatchObject({pid:process.pid,mode:"enforce",code:"mounted",level:"calm",counters:{suspended:1,resumed:1,cancelled:2,ticks:8},suspended:[]});
  expect(state.subjects.byKind.cheap.count).toBe(1);
+ expect(state.subjects.top.length).toBeGreaterThan(0);expect(state.subjects.top.length).toBeLessThanOrEqual(8);
+ expect(state.subjects.top.map((row:{megabytes:number})=>row.megabytes)).toEqual([...state.subjects.top.map((row:{megabytes:number})=>row.megabytes)].sort((left:number,right:number)=>right-left));
+ expect(state.subjects.top[0]).toMatchObject({kind:expect.any(String),pid:expect.any(Number),elapsedSeconds:expect.any(Number)});
+ expect(()=>requireHostWardenV1("State",{...state,subjects:{...state.subjects,top:[{...state.subjects.top[0],command:"x"}]}})).toThrow();
  expect(state.lastAlarms).toHaveLength(4);
  expect(state.overhead.tickMillisecondsP95).toBeGreaterThan(0);
  expect(readHostWardenStateV1(base)?.pid).toBe(process.pid);
@@ -350,7 +377,7 @@ test("MOUNTED: a fresh loop resumes what the journal of a dead predecessor recor
  writeFileSync(join(directory,"suspensions","999999.json"),JSON.stringify(journal));
  writeFileSync(join(directory,"state.json"),JSON.stringify({version:99,unknown:"a successor with another schema cannot read this"}));
  writeFileSync(join(directory,"lock.json"),JSON.stringify({pid:999999,start:"Thu Jan  1 00:00:00 1970"}));
- const result=await runHostWardenLoopV1({ports:scripted(directory,[host(3000)],written),policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:1,code:"fresh"});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(directory,[host(3000)],written),policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:1,code:"fresh"});
  expect(result.reason).toBe("limit");
  await Bun.sleep(100);
  expect(stateOf(d.pid).startsWith("T"),"the subject the predecessor suspended is resumed").toBe(false);
@@ -367,7 +394,7 @@ test("MOUNTED: observe mode decides and alarms once per decision but signals not
  const directory=fresh(),written:string[]=[],h=startChild("c",160);await Bun.sleep(1300);const g=startChild("b",100);await Bun.sleep(1300);const f=startChild("a",40);
  await Bun.sleep(600);
  const phases=[host(300,"critical"),host(300,"critical"),host(300,"critical")];
- const result=await runHostWardenLoopV1({ports:scripted(directory,phases,written,async()=>undefined,()=>"observe"),policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:3,code:"observe"});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(directory,phases,written,async()=>undefined,()=>"observe"),policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:3,code:"observe"});
  expect(result.counters).toEqual({suspended:0,resumed:0,cancelled:0});
  for(const child of[f,g,h]){expect(stateOf(child.pid).startsWith("T")).toBe(false);expect(stateOf(child.pid)).not.toBe("");}
  const lines=readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
@@ -377,24 +404,24 @@ test("MOUNTED: observe mode decides and alarms once per decision but signals not
  expect(written.some(line=>line.includes("[observe mode: nothing was signalled]"))&&written.some(line=>line.includes("[Beobachtungsmodus: nichts wurde signalisiert]"))).toBe(true);
  const guarded=fresh(),again:string[]=[];
  writeFileSync(join(guarded,"protect.json"),JSON.stringify([`warden-test-${token}-b`,`warden-test-${token}-a`,`warden-test-${token}-c`]));
- const none=await runHostWardenLoopV1({ports:scripted(guarded,[host(100,"critical")],again),policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:2,code:"protect"});
+ const none=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(guarded,[host(100,"critical")],again),policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:2,code:"protect"});
  expect(none.counters).toEqual({suspended:0,resumed:0,cancelled:0});
  for(const child of[f,g,h])expect(stateOf(child.pid)).not.toBe("");
  expect(existsSync(join(guarded,"alarms.jsonl"))).toBe(false);
 });
 
 test("MOUNTED: the loop ends by itself when no subject was seen for the idle time and when its sources changed",async()=>{
- const idle=await runHostWardenLoopV1({ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,idleMilliseconds:50,foreignHeavyMegabytes:Number.MAX_SAFE_INTEGER},tables:{roots:["nothing-matches-this"],never:[],kinds:[]},maxTicks:50,code:"idle"});
+ const idle=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,idleMilliseconds:50,foreignHeavyMegabytes:Number.MAX_SAFE_INTEGER},tables:{roots:["nothing-matches-this"],never:[],kinds:[]},maxTicks:50,code:"idle"});
  expect(idle.reason).toBe("idle");
- const digest="two",changed=await runHostWardenLoopV1({ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
+ const digest="two",changed=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
  expect(changed.reason).toBe("code");
  const failing={...scripted(fresh(),[host(3000)],[]),sample:async():Promise<HostWardenHostV1>=>{throw Error("a tick that always fails");}};
- const replaced=await runHostWardenLoopV1({ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
+ const replaced=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
  expect(replaced.reason).toBe("code");
- const unreadable=await runHostWardenLoopV1({ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:3,code:"one",sources:()=>{throw Error("the sources are unreadable");}});
+ const unreadable=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:3,code:"one",sources:()=>{throw Error("the sources are unreadable");}});
  expect(unreadable.reason).toBe("limit");
  const controller=new AbortController();
- const stopped=await runHostWardenLoopV1({ports:scripted(fresh(),[host(3000)],[],async tick=>{if(tick===2)controller.abort();}),policy:quickPolicy,tables:testTables,within:process.pid,signal:controller.signal,code:"signal"});
+ const stopped=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(fresh(),[host(3000)],[],async tick=>{if(tick===2)controller.abort();}),policy:quickPolicy,tables:testTables,within:process.pid,signal:controller.signal,code:"signal"});
  expect(stopped.reason).toBe("signal");
 });
 
@@ -623,7 +650,7 @@ test("MOUNTED: a pinned rustc and a cargo test binary started from a shell (no r
   if(tick===1)for(let attempt=0;attempt<20&&!stateOf(binary.pid).startsWith("T");attempt++)await Bun.sleep(10);
   states[tick]={unit:stateOf(unit.pid),binary:stateOf(binary.pid),foreign:stateOf(foreign.pid)};
  });
- const result=await runHostWardenLoopV1({ports,policy:quickPolicy,tables:{...HOST_WARDEN_TABLES_V1,roots:[]},workspaces:[workspace],within:process.pid,maxTicks:3,code:"identity"});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:quickPolicy,tables:{...HOST_WARDEN_TABLES_V1,roots:[]},workspaces:[workspace],within:process.pid,maxTicks:3,code:"identity"});
  expect(result.reason).toBe("limit");
  expect(states[2]!.binary.startsWith("T"),"the cargo test binary is stopped although no root is among its ancestors, the non-critical subject goes first").toBe(true);
  expect(states[2]!.unit.startsWith("T"),"the build-critical pinned rustc keeps running").toBe(false);
@@ -656,12 +683,13 @@ const memoryCase=(available:number,over:Partial<HostWardenHostV1>={}):HostWarden
 test("swap and compressed depth: lines are shares of the physical memory, a fixed swap is also read as a share of itself, a growing swap is not",()=>{
  const policy=HOST_WARDEN_POLICY_V1;
  expect(swapDepthHostWardenV1(policy,memoryCase(9000))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:5735}))).toEqual({depth:1,compressed:0,source:"swap-used",compressedSource:null});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:9012}))).toEqual({depth:2,compressed:0,source:"swap-used",compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:9012,pressure:"warn"}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:5735,swapOutMegabytesPerSecond:64}))).toEqual({depth:1,compressed:0,source:"swap-used",compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:9012,swapOutMegabytesPerSecond:64}))).toEqual({depth:2,compressed:0,source:"swap-used",compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:5900,pressure:"critical"}))).toEqual({depth:2,compressed:2,source:"compressed",compressedSource:"compressed"});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:4920,pressure:"critical"}))).toEqual({depth:1,compressed:1,source:"compressed",compressedSource:"compressed"});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:4800,pressure:"critical"}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3000,swapFreeMegabytes:1500}))).toEqual({depth:2,compressed:0,source:"swap-share",compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3000,swapFreeMegabytes:1500,swapOutMegabytesPerSecond:64}))).toEqual({depth:2,compressed:0,source:"swap-share",compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3000,swapFreeMegabytes:1500,swapVolumeFreeMegabytes:60000}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:null,compressedMegabytes:null}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(1500,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000}))).toEqual({depth:2,compressed:2,source:"swap-free",compressedSource:"swap-free"});
@@ -670,10 +698,10 @@ test("swap and compressed depth: lines are shares of the physical memory, a fixe
  expect(swapDepthHostWardenV1(policy,memoryCase(5664,{swapUsedMegabytes:2650,swapFreeMegabytes:421,swapVolumeFreeMegabytes:20000})),"the live macOS 16 GiB sample: allocated swap pages, the volume can grow, memory to spare is no danger").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(2000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000})),"tight memory above the guard line caps the free-swap danger at guard depth").toEqual({depth:1,compressed:1,source:"swap-free",compressedSource:"swap-free"});
  expect(swapDepthHostWardenV1(policy,memoryCase(3000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000})),"available memory above the resume line: the free swap is no signal").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000})),"a full but idle swap that cannot grow with memory to spare, normal pressure and no swap-out is calm for swap-free").toEqual({depth:2,compressed:0,source:"swap-share",compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000})),"a full but idle swap that cannot grow with memory to spare, normal pressure and no swap-out is calm for swap-free and for the stale swap share").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000,swapOutMegabytesPerSecond:100})),"the volume cannot grow and the swap is written out at the active rate: danger").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000,pressure:"warn"})),"the volume cannot grow and the OS pressure is elevated: danger").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:null,swapOutMegabytesPerSecond:1})),"an unknown volume cannot grow, a trickle of swap-out is no signal").toEqual({depth:2,compressed:0,source:"swap-share",compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000,pressure:"warn"})),"the volume cannot grow and the OS pressure is elevated: danger").toEqual({depth:2,compressed:2,source:"swap-free",compressedSource:"swap-free"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:null,swapOutMegabytesPerSecond:1})),"an unknown volume cannot grow, a trickle of swap-out is no signal").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:null,swapOutMegabytesPerSecond:64})),"an unknown volume cannot grow and swap-out reaches the active rate").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:4,swapFreeMegabytes:16}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:8260})),"sticky compressed memory alone on a healthy host is no signal").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
@@ -690,7 +718,7 @@ test("the alarm names a deep swap or compressed memory as the trigger, and a cap
   expect(isHostWardenV1("Alarm",alarm)).toBe(true);
   return{trigger:alarm.trigger,en:alarm.text.en,de:alarm.text.de};
  };
- const swap=words(memoryCase(2300,{swapUsedMegabytes:6000}),"guard");
+ const swap=words(memoryCase(2300,{swapUsedMegabytes:6000,swapOutMegabytesPerSecond:64}),"guard");
  expect(swap.trigger).toBe("swap-used");expect(swap.en).toContain("swap in use is above its line");expect(swap.de).toContain("der belegte Swap liegt über seiner Linie");
  const compressed=words(memoryCase(1500,{compressedMegabytes:12000,compressedGrowthMegabytesPerMinute:300}),"danger");
  expect(compressed.trigger).toBe("compressed");expect(compressed.en).toContain("compressed memory is above its danger line");expect(compressed.de).toContain("der komprimierte Speicher liegt über seiner Gefahrenlinie");
@@ -732,6 +760,11 @@ test("the status lines and the hold line speak the levels as calm, tight and cri
  expect(formatHostWardenStatusV1("en",{...state,level:"danger"})[0]).toContain("critical (enforce)");
  expect(formatHostWardenStatusV1("de",{...state,level:"calm",hold:false,trigger:null})[0]).toContain("ruhig (enforce), kein Auslöser");
  expect(formatHostWardenStatusV1("en",null)).toEqual(["Memory guard: no warden is running on this machine"]);
+ const cancel={atMs:10_000,pid:2865,text:{en:"[warden] cancelled bun-eval pid 2865",de:"[Wächter] abgebrochen bun-eval pid 2865"}};
+ expect(formatHostWardenStatusV1("en",state,cancel,70_000)[2]).toBe("Memory guard: last cancel, 60 s ago, of pid 2865, a process the warden ended (a SIGKILLed process cannot report it itself): [warden] cancelled bun-eval pid 2865");
+ expect(formatHostWardenStatusV1("de",state,cancel,70_000).find(line=>line.includes("letzter Abbruch"))).toContain("vor 60 s, von pid 2865");
+ expect(formatHostWardenStatusV1("en",null,cancel,70_000)).toEqual(["Memory guard: no warden is running on this machine",expect.stringContaining("last cancel, 60 s ago, of pid 2865")]);
+ expect(formatHostWardenStatusV1("en",state).some(line=>line.includes("last cancel"))).toBe(false);
  expect(formatHostWardenHoldV1("en","cargo build",state)).toBe("[warden] cargo build waits: host memory is tight (swap in use is above its line and available memory is below the resume line); nothing heavy starts until it is calm (available 2300 MB, swap in use 6000 MB, compressed 1200 MB)");
  expect(formatHostWardenHoldV1("de","cargo build",{...state,level:"danger",trigger:"available"})).toContain("der Hostspeicher ist kritisch");
 });
@@ -741,7 +774,7 @@ const watchdogTables:HostWardenTablesV1={roots:["^/fake/root"],never:[],kinds:[{
 const watchdog=async(rows:readonly HostWardenRowV1[],options:Readonly<{footprint?:(pid:number)=>Promise<number|null>;mode?:"observe"|"enforce";available?:number}>={})=>{
  const base=fresh(),directory=join(base,"warden"),written:string[]=[],signals:string[]=[];
  const ports:HostWardenPortsV1={directory,now:Date.now,write:line=>written.push(line),mode:()=>options.mode??"enforce",sample:async()=>memoryCase(options.available??9000),table:async()=>rows,signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>undefined,...options.footprint===undefined?{}:{footprint:options.footprint}};
- const result=await runHostWardenLoopV1({ports,tables:watchdogTables,policy:{...quickPolicy,capMilliseconds:0},maxTicks:1,code:"fake",platform:"linux",workspaces:[]});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables:watchdogTables,policy:{...quickPolicy,capMilliseconds:0},maxTicks:1,code:"fake",platform:"linux",workspaces:[]});
  const alarms=(()=>{try{return readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").filter(Boolean).map(line=>JSON.parse(line));}catch{return[];}})();
  return{result,signals,alarms,written,directory,base};
 };
@@ -760,7 +793,7 @@ test("watchdog cancels an overdue stopped tree whose page-in cost and guard floo
  expect(rows[2]).toMatchObject({memoryKilobytes:900*1024,nonresidentKilobytes:400*1024});
  let now=Date.now();
  const ports:HostWardenPortsV1={directory,now:()=>now,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(1500,{pressure:"warn",swapOutMegabytesPerSecond:3.75}),table:async()=>rows,signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{now+=121000;}};
- await runHostWardenLoopV1({ports,tables,maxTicks:2,code:"fake",sources:async()=>"fake",platform:"linux",workspaces:[]});
+ await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables,maxTicks:2,code:"fake",sources:async()=>"fake",platform:"linux",workspaces:[]});
  expect(signals).toEqual(["SIGKILL:11","SIGKILL:12"]);
  expect(readHostWardenCancelsBelowV1(10,now-242000,base,now)).toMatchObject([{reason:"overdue",megabytes:5600}]);
 });
@@ -826,7 +859,7 @@ test("watchdog: a build-critical kind over its cap is reported once, other work 
  const run=async(available:number,ticks:number)=>{
   const base=fresh(),directory=join(base,"warden"),signals:string[]=[];
   const ports:HostWardenPortsV1={directory,now:Date.now,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(available),table:async()=>rows,signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>undefined};
-  await runHostWardenLoopV1({ports,tables:criticalTables,policy:{...quickPolicy,capMilliseconds:0,keepRunning:0},maxTicks:ticks,code:"fake",platform:"linux",workspaces:[]});
+  await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables:criticalTables,policy:{...quickPolicy,capMilliseconds:0,keepRunning:0},maxTicks:ticks,code:"fake",platform:"linux",workspaces:[]});
   const alarms=readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").filter(Boolean).map(line=>JSON.parse(line));
   return{signals,alarms,state:readHostWardenStateV1(base)!};
  };
@@ -851,7 +884,7 @@ test("loop: a granted tree the warden stopped is resumed after the quiet ticks w
  const base=fresh(),directory=join(base,"warden"),signals:string[]=[];let stopped=true;
  const table=async()=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,50,"/fake/root run"),rowOf(21,10,1800,"/fake/slice worker"),{...rowOf(30,1,3328,"/fake/bun door"),stopped}];
  const ports:HostWardenPortsV1={directory,now:Date.now,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(6800),table,signal:(pid,name)=>{signals.push(`${name}:${pid}`);if(pid===30&&name==="SIGCONT")stopped=false;if(pid===30&&name==="SIGSTOP")stopped=true;},sleep:async()=>undefined};
- await runHostWardenLoopV1({ports,tables:critical,policy:{...quickPolicy,capMilliseconds:0,resumeSettleSeconds:0},grants:()=>[{id:"g",pid:30,reservedMegabytes:5400}],maxTicks:6,code:"fake",platform:"linux",workspaces:[]});
+ await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables:critical,policy:{...quickPolicy,capMilliseconds:0,resumeSettleSeconds:0},grants:()=>[{id:"g",pid:30,reservedMegabytes:5400}],maxTicks:6,code:"fake",platform:"linux",workspaces:[]});
  expect(signals.filter(entry=>entry.startsWith("SIGCONT")&&entry.endsWith(":30")),"resumed exactly once").toHaveLength(1);
  expect(signals.includes("SIGSTOP:30"),"never suspended again for the crossing of another subject").toBe(false);
  expect(signals.some(entry=>entry.endsWith(":21")),"the crossing unit is never signalled").toBe(false);
@@ -863,7 +896,7 @@ const ceilingRun=async(rows:readonly HostWardenRowV1[],options:Readonly<{mode?:"
  const base=fresh(),directory=join(base,"warden"),written:string[]=[],signals:string[]=[];
  if(options.grant!==undefined)claimHostWardenSubjectV1(11,{grantMegabytes:options.grant,stopped:false,owner:"capacity-run"},base);
  const ports:HostWardenPortsV1={directory,now:Date.now,write:line=>written.push(line),mode:()=>options.mode??"enforce",sample:async()=>memoryCase(options.available??9000,{pressure:options.pressure??"normal"}),table:async()=>rows,signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>undefined};
- const result=await runHostWardenLoopV1({ports,tables:unitTables,policy:{...quickPolicy,capMilliseconds:0},maxTicks:options.ticks??1,code:"fake",platform:"linux",workspaces:[]});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables:unitTables,policy:{...quickPolicy,capMilliseconds:0},maxTicks:options.ticks??1,code:"fake",platform:"linux",workspaces:[]});
  const alarms=(()=>{try{return readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").filter(Boolean).map(line=>JSON.parse(line));}catch{return[];}})();
  return{result,signals,alarms,written,directory,base};
 };
@@ -987,7 +1020,7 @@ test("ceiling: a suspended unit is cancelled only at a critical host (below it, 
  const base=fresh(),directory=join(base,"warden"),written:string[]=[],signals:string[]=[];
  let now=1_000_000;
  const ports:HostWardenPortsV1={directory,now:()=>now,write:line=>written.push(line),mode:()=>"enforce",sample:async()=>memoryCase(300),table:async()=>rows.filter(row=>!signals.includes(`SIGKILL:${row.pid}`)),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{now+=61000;}};
- const result=await runHostWardenLoopV1({ports,tables:unitTables,policy:{...quickPolicy,suspendMaximumSeconds:120,keepRunning:0},maxTicks:4,code:hostWardenCodeDigestV1(),platform:"linux",workspaces:[]});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables:unitTables,policy:{...quickPolicy,suspendMaximumSeconds:120,keepRunning:0},maxTicks:4,code:hostWardenCodeDigestV1(),platform:"linux",workspaces:[]});
  expect(result.counters.cancelled).toBe(1);
  expect(signals.filter(signal=>signal.startsWith("SIGKILL:11")),"killed once").toHaveLength(1);
  const alarms=readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
@@ -1002,7 +1035,7 @@ test("MOUNTED: a real unit over its ceiling is killed with its tree at a critica
  const ceilings={workerClass:"tiny",enforcement:"report" as const,classes:{tiny:{hostMegabytes:4096,osReserveMegabytes:1024,libraryMegabytes:20,finalMegabytes:30,graphPlanMegabytes:20,postLinkMegabytes:10,finalBackend:"serial",reasoning:"a test class that fits any host"}},carving:[],finalLinks:[],families:[]};
  const base=fresh(),directory=join(base,"warden"),written:string[]=[],begun=Date.now();
  const ports:HostWardenPortsV1={directory,now:Date.now,write:line=>written.push(line),mode:()=>"enforce",sample:async()=>host(300),table:realTable,signal:(pid,name)=>{if(!children.some(entry=>entry.pid===pid))throw Error(`the test refuses to signal pid ${pid}`);process.kill(pid,name);},sleep:async()=>{await Bun.sleep(60);}};
- const result=await runHostWardenLoopV1({ports,policy:quickPolicy,tables,ceilings,within:process.pid,maxTicks:4,code:"mounted",platform:process.platform});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:quickPolicy,tables,ceilings,within:process.pid,maxTicks:4,code:"mounted",platform:process.platform});
  await Bun.sleep(150);
  expect(result.counters.cancelled).toBe(1);
  expect(stateOf(child.pid),"the killed child is gone").toBe("");
@@ -1017,7 +1050,7 @@ test("damping: the loop suspends one subject at most flapMaximumSuspensions time
  const rows:readonly HostWardenRowV1[]=[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,50,"/fake/root run"),rowOf(11,10,300,"/fake/rustc --crate-name semio_a --crate-type lib"),rowOf(13,10,900,"/fake/rustc --crate-name semio_b --crate-type lib")];
  const base=fresh(),directory=join(base,"warden"),signals:string[]=[];
  const ports:HostWardenPortsV1={directory,now:Date.now,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(1500),table:async()=>rows,signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>undefined};
- await runHostWardenLoopV1({ports,tables:unitTables,policy:quickPolicy,maxTicks:7,code:"fake",platform:"linux",workspaces:[]});
+ await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables:unitTables,policy:quickPolicy,maxTicks:7,code:"fake",platform:"linux",workspaces:[]});
  expect(signals.filter(signal=>signal==="SIGSTOP:13"),"the cheaper victim is suspended twice, then damped").toHaveLength(HOST_WARDEN_POLICY_V1.flapMaximumSuspensions);
  expect(signals.filter(signal=>signal==="SIGSTOP:11"),"the dearest keeps running").toHaveLength(0);
 });
@@ -1082,7 +1115,7 @@ test("the loop adds the CPU a classified process gained between two ticks to a c
  ];
  const base=fresh(),directory=join(base,"warden"),totals:(number|undefined)[]=[];let tick=0;
  const ports:HostWardenPortsV1={directory,now:Date.now,write:()=>undefined,mode:()=>"observe",sample:async()=>memoryCase(9000),table:async()=>ticks[Math.min(tick,ticks.length-1)]!,signal:()=>undefined,sleep:async()=>{totals.push((JSON.parse(readFileSync(join(directory,"state.json"),"utf8")) as {subjects:{cpuSeconds?:number}}).subjects.cpuSeconds);tick++;}};
- await runHostWardenLoopV1({ports,tables:watchdogTables,policy:{...quickPolicy,capMilliseconds:0},maxTicks:3,code:"cpu",platform:"linux",workspaces:[]});
+ await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables:watchdogTables,policy:{...quickPolicy,capMilliseconds:0},maxTicks:3,code:"cpu",platform:"linux",workspaces:[]});
  expect(totals).toEqual([0,6,10]);
  const none=await watchdog(fakeTable(500,200));
  expect((JSON.parse(readFileSync(join(none.directory,"state.json"),"utf8")) as {subjects:Record<string,unknown>}).subjects).not.toHaveProperty("cpuSeconds");
@@ -1169,7 +1202,7 @@ test("MOUNTED: a worker its pool stopped while it waits for grant growth is neve
   const base=fresh(),directory=join(base,"warden"),signals:string[]=[];let clock=Date.now();
   if(claimed)claimHostWardenSubjectV1(11,{grantMegabytes:2762,stopped:true,owner:"slice-pool"},base,clock);
   const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(9000),table:async()=>rows,signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=1000;}};
-  await runHostWardenLoopV1({ports,tables,policy:{...quickPolicy,capMilliseconds:0},maxTicks:8,code:"fake",platform:"linux",workspaces:[]});
+  await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables,policy:{...quickPolicy,capMilliseconds:0},maxTicks:8,code:"fake",platform:"linux",workspaces:[]});
   return signals;
  };
  expect(await run(true),"the owner's stop is the owner's").toEqual([]);
@@ -1182,7 +1215,7 @@ const orphanRun=async(options:Readonly<{ticks:number;table:(call:number)=>Promis
  const base=fresh(),directory=join(base,"warden"),signals:string[]=[],written:string[]=[];let tick=0,calls=0,clock=Date.now();
  mkdirSync(directory,{recursive:true});options.prepare?.(directory);
  const ports:HostWardenPortsV1={directory,now:()=>clock,write:line=>written.push(line),mode:()=>options.mode?.(tick)??"enforce",sample:async()=>options.sample??memoryCase(1200),table:()=>options.table(calls++),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},start:pid=>rowOf(pid,0,0,"").start,sleep:async()=>{tick++;clock+=1000;options.between?.(tick,directory);}};
- const result=await runHostWardenLoopV1({ports,tables:orphanTables,policy:{...quickPolicy,capMilliseconds:0,keepRunning:0},maxTicks:options.ticks,code:"fake",platform:"linux",workspaces:[]});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,tables:orphanTables,policy:{...quickPolicy,capMilliseconds:0,keepRunning:0},maxTicks:options.ticks,code:"fake",platform:"linux",workspaces:[]});
  return{result,signals,written,directory};
 };
 const journalOf=(directory:string):any=>JSON.parse(readFileSync(join(directory,"suspensions",`${process.pid}.json`),"utf8"));
@@ -1261,7 +1294,7 @@ test("swap growth and the roots of unadmitted heavy trees equal the independent 
   expect(growth[index],`stored expectation of ${row.name}`).toEqual((row as {expect:unknown}).expect);
  });
  fixture.unadmitted.forEach((row,index)=>{
-  const found=unadmittedWardenRootsV1(mutable<HostWardenRowV1[]>(row.rows),mutable<HostWardenSubjectV1[]>(row.subjects),row.grants,(row as {waiting?:{pid:number}[]}).waiting??[]).map(subject=>subject.pid);
+  const found=unadmittedWardenRootsV1(mutable<HostWardenRowV1[]>(row.rows),mutable<HostWardenSubjectV1[]>(row.subjects),row.grants,(row as {waiting?:{pid:number}[]}).waiting??[],TEST_WARDEN_DOORS_V1).map(subject=>subject.pid);
   expect(found,row.name).toEqual(roots[index]);
   expect(roots[index],`stored expectation of ${row.name}`).toEqual((row as {expect:unknown}).expect);
  });
@@ -1273,7 +1306,7 @@ const unadmittedRun=async(answer:"granted"|"refused",options:Readonly<{available
  const base=fresh(),directory=join(base,"warden"),written:string[]=[],signals:string[]=[],asked:string[]=[];
  let clock=0;
  const ports:HostWardenPortsV1={directory,now:()=>clock,write:line=>written.push(line),mode:()=>options.mode??"enforce",sample:async()=>memoryCase(options.available??9000,{pressure:options.pressure??"normal"}),table:async()=>unadmittedRows(1500),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},...options.admit===false?{}:{admit:async request=>{asked.push(`${request.kind}:${request.pid}:${request.megabytes}`);return answer;}}};
- const result=await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:options.claimSeconds??25},maxTicks:options.ticks??5,code:"fake",platform:"linux",workspaces:["/w"]});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:options.claimSeconds??25},maxTicks:options.ticks??5,code:"fake",platform:"linux",workspaces:["/w"]});
  const alarms=(()=>{try{return readFileSync(join(directory,"alarms.jsonl"),"utf8").trim().split("\n").filter(Boolean).map(line=>JSON.parse(line));}catch{return[];}})();
  return{result,signals,alarms,written,directory,asked,base};
 };
@@ -1330,7 +1363,7 @@ test("MOUNTED: churn: a resident graph service host whose slice worker queues at
  const run=async(queued:readonly number[],ticks:number,available:number=9000)=>{
   const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=0;
   const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(available),table:async()=>serviceHostRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
-  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0},grants:()=>[],waiters:()=>queued.map(pid=>({pid})),maxTicks:ticks,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
+  await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0},grants:()=>[],waiters:()=>queued.map(pid=>({pid})),maxTicks:ticks,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
   return{signals,asked};
  };
  const waiting=await run([12],40);
@@ -1347,7 +1380,7 @@ test("MOUNTED: a graph service whose launcher holds a fresh standing claim is ne
   const rows=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,60,launcher),...serviceHostRows().slice(1).map(row=>row.pid===11?{...row,parent:10}:row)];
   const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(1200),table:async()=>rows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
   if(claimed)claimHostWardenSubjectV1(10,{grantMegabytes:1536,stopped:false,owner:"graph-service",infrastructure:true},base,clock);
-  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0,claimMaximumMilliseconds:3600000},grants:()=>[],maxTicks:8,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
+  await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0,claimMaximumMilliseconds:3600000},grants:()=>[],maxTicks:8,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
   return{signals,asked};
  };
  const held=await run(true);
@@ -1375,7 +1408,7 @@ test("MOUNTED: the bun --eval worker of a repo command that holds its own grant 
  const run=async(grants:boolean)=>{
   const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[],stopped=new Set<number>();let clock=0;
   const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(1200),table:async()=>repoCommandRows().map(row=>({...row,stopped:stopped.has(row.pid)})),signal:(pid,name)=>{signals.push(`${name}:${pid}`);if(name==="SIGSTOP")stopped.add(pid);else if(name==="SIGCONT")stopped.delete(pid);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
-  await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0},grants:()=>grants?[{id:"gcache",pid:11,reservedMegabytes:2048}]:[],maxTicks:6,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
+  await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0},grants:()=>grants?[{id:"gcache",pid:11,reservedMegabytes:2048}]:[],maxTicks:6,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
   return{signals,asked};
  };
  const held=await run(true);

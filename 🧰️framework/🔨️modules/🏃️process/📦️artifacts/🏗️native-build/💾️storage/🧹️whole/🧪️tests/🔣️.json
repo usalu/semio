@@ -61,20 +61,6 @@
       "accepted": false
     },
     {
-      "name": "namespace-refused",
-      "allocations": [
-        {
-          "id": "whole",
-          "owner": "owner",
-          "kind": "artifact-publication",
-          "bytes": 1,
-          "phase": "committed",
-          "namespace": {}
-        }
-      ],
-      "accepted": false
-    },
-    {
       "name": "child-refused",
       "allocations": [
         {

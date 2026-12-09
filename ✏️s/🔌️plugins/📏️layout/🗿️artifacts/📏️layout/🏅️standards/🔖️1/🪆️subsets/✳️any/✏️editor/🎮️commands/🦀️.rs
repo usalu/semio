@@ -9,6 +9,7 @@ extern crate semio_framework_schema as schema;
 
 
 
+pub use semio_s_artifact_layout_layout_editor_commands_2::config;
 pub use semio_s_artifact_layout_layout_editor_commands_2::{LAYOUT_PLAY_APP_ID, layout_action, ui_label, ui_value_text, ui_value_map, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_GRANULARITY_ELEMENT, LayoutInteractionSnapshot, layout_select_action_args, layout_hover_action_args, layout_select_effect, layout_hover_effect, layout_clear_selection_effect, NATIVE_PLACEMENTS, native_artifact_kind, NATIVE_OPEN, native_open};
 //#region 🪢️TaxonomyMounts
 #[path = "🖼️add-frame/🦀️.rs"]
@@ -31,6 +32,12 @@ pub mod gumball;
 pub mod patch_frame;
 #[path = "🧵️patch-page/🦀️.rs"]
 pub mod patch_page;
+#[path = "☑️set-window-option/🦀️.rs"]
+pub mod set_window_option;
+#[path = "🔭️zoom-to-page/🦀️.rs"]
+pub mod zoom_to_page;
+#[path = "🎯️zoom-to-selection/🦀️.rs"]
+pub mod zoom_to_selection;
 #[path = "🔄️rotate-selection/🦀️.rs"]
 pub mod rotate_selection;
 #[path = "📏scale-selection/🦀️.rs"]
@@ -48,4 +55,5 @@ pub mod modes {
 }
 //#endregion 🪢️TaxonomyMounts
 
-pub use semio_s_artifact_layout_layout_editor_commands_2::{canvas_drag_leave, canvas_pointer_up, delete_selection, export_package, export_pdf, export_step, export_idml, export_png, export_svg, patch_document, set_active_page, set_camera};
+pub use semio_s_artifact_layout_layout_editor_commands_3::{export_package, export_pdf, export_step, export_idml, export_png, export_svg};
+pub use semio_s_artifact_layout_layout_editor_commands_2::{clear_page_drawing, faults, canvas_drag_leave, set_transform_handle, canvas_pointer_up, delete_selection, patch_document, set_active_page, set_camera};

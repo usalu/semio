@@ -2443,7 +2443,8 @@
         "fullFenceInterval": 64,
         "maximumWork": 16777216,
         "progressWorkUnits": 64,
-        "scanProgressWorkUnits": 4096,
+        "progressIntervalMilliseconds": 250,
+        "turnOverheadRatio": 10,
         "scanCustodyMilliseconds": 20,
         "maximumScanAttempts": 3
       }
@@ -5625,7 +5626,8 @@
         "sourceBindingOwner": "unique",
         "legacy": false,
         "workUnit": "semantic-entry-or-chunk-attempt",
-        "progressWorkUnits": 64
+        "progressIntervalMilliseconds": 250,
+        "turnOverheadRatio": 10
       }
     },
     "SourceOwnerStoreCase": {

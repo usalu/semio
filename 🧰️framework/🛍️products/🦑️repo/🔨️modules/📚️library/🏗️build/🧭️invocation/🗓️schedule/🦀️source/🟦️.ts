@@ -12,6 +12,7 @@ import {snapshotLinkTargetV1,snapshotRequireManifestV1,type SnapshotReceiptV1} f
 import {snapshotDigestRowsV1,snapshotDigestValueV1} from "../../../📸️snapshot/🧮️digest/🟦️.ts";
 import {snapshotExecutableV1,snapshotFingerprintExecutableV1} from "../../../📸️snapshot/📋️inventory/🪪️fingerprint/🟦️.ts";
 import {cargoSelectionV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🧾️ A portable identity over sorted checkout-relative source paths and their SHA-256 content hashes. */
 export type CargoSourceIdentityV1=Readonly<{version:1;algorithm:"sha256-path-content-v1";digest:string;files:number}>;
@@ -29,35 +30,35 @@ type SourceObservationV1=Awaited<ReturnType<NativeSourceFileReaderV1>>;
 
 function selectedCargoSourceV1(request:SourceRequestV1){
  const {receipt}=request,root=resolve(request.root),stat=request.stat??lstatSync,read=request.read??readFileSync;
- if(receipt.mode!=="root"||!receipt.consistent||realpathSync(receipt.snapshotRoot)!==realpathSync(root))throw Error("Cargo source requires a consistent root snapshot");
- const before=fstatSync(request.manifest,{bigint:true});if(!before.isFile())throw Error("Held source manifest is not a file");
+ if(receipt.mode!=="root"||!receipt.consistent||realpathSync(receipt.snapshotRoot)!==realpathSync(root))throw refuseBuildV1("failed","invocation.cargo-source-requires-a-consistent-root-snapshot");
+ const before=fstatSync(request.manifest,{bigint:true});if(!before.isFile())throw refuseBuildV1("invalid","invocation.held-source-manifest-is-not-a-file");
  const cut=snapshotRequireManifestV1(request.manifest).entries,keys=Object.keys(cut);
  if(keys.length!==receipt.files||snapshotDigestRowsV1(keys,path=>{
   const row=cut[path];
-  if(!Array.isArray(row)||typeof row[0]!=="string"||typeof row[1]!=="string")throw Error("Incomplete held source manifest");
+  if(!Array.isArray(row)||typeof row[0]!=="string"||typeof row[1]!=="string")throw refuseBuildV1("failed","invocation.incomplete-held-source-manifest");
   return snapshotDigestValueV1(row[1],snapshotFingerprintExecutableV1(row[0]));
- }).digest!==receipt.digest)throw Error("Held source manifest does not match receipt");
+ }).digest!==receipt.digest)throw refuseBuildV1("invalid","invocation.held-source-manifest-does-not-match-receipt");
  keys.sort();
  const descendants=function*(directory:string){const prefix=directory+"/";let low=0,high=keys.length;while(low<high){const mid=low+Math.floor((high-low)/2);if(keys[mid]!<prefix)low=mid+1;else high=mid;}for(let i=low;i<keys.length&&keys[i]!.startsWith(prefix);i++)yield keys[i]!;};
- const boundary=request.args.indexOf("--");if(boundary<0)throw Error("Cargo selection missing");
+ const boundary=request.args.indexOf("--");if(boundary<0)throw refuseBuildV1("failed","invocation.cargo-selection-missing");
  const graph=request.graph??rustGraphV1(root),selection=cargoSelectionV1(request.args.slice(boundary+1));
  const seeds=selection.workspace?[...graph.directories.keys()]:[...selection.packages];
- if(!selection.workspace&&seeds.length===0){const owner=rustCrateOfPathV1(relative(root,resolve(request.cwd)).split(sep).join("/"),graph);if(!owner)throw Error("Cargo package unresolved");seeds.push(owner.crate);}
- if(seeds.some(name=>!graph.directories.has(name)))throw Error("Cargo package unresolved");
+ if(!selection.workspace&&seeds.length===0){const owner=rustCrateOfPathV1(relative(root,resolve(request.cwd)).split(sep).join("/"),graph);if(!owner)throw refuseBuildV1("failed","invocation.cargo-package-unresolved");seeds.push(owner.crate);}
+ if(seeds.some(name=>!graph.directories.has(name)))throw refuseBuildV1("failed","invocation.cargo-package-unresolved");
  const reach=new Set(seeds.filter(name=>!selection.excluded.includes(name))),pending=[...reach];
- while(pending.length)for(const dep of graph.dependencies.get(pending.pop()!)??[])if(!reach.has(dep)){if(!graph.directories.has(dep))throw Error("Cargo dependency unresolved");reach.add(dep);pending.push(dep);}
- if(!reach.size)throw Error("Cargo selection empty");
+ while(pending.length)for(const dep of graph.dependencies.get(pending.pop()!)??[])if(!reach.has(dep)){if(!graph.directories.has(dep))throw refuseBuildV1("failed","invocation.cargo-dependency-unresolved");reach.add(dep);pending.push(dep);}
+ if(!reach.size)throw refuseBuildV1("failed","invocation.cargo-selection-empty");
  const paths=new Set<string>(),expected=new Set<string>(),projected=new Set<string>(),excluded=new Set<string>(rustPolicy.excludedSegments);
- const clean=(path:string)=>{const normalized=path.split("\\").join("/");if(!normalized||isAbsolute(path)||normalized.split("/").some(part=>part===".."||part==="."||part===""))throw Error("Invalid Cargo source path");return normalized;};
+ const clean=(path:string)=>{const normalized=path.split("\\").join("/");if(!normalized||isAbsolute(path)||normalized.split("/").some(part=>part===".."||part==="."||part===""))throw refuseBuildV1("invalid","invocation.invalid-cargo-source-path");return normalized;};
  const checked=(path:string)=>{
   let full=root,info:SourceStatV1|undefined;
   for(const part of clean(path).split("/")){
    full=join(full,part);info=stat(full);
-   if(info.isSymbolicLink())throw Error("Linked Cargo source "+JSON.stringify(relative(root,full).split(sep).join("/").slice(0,1024)));
+   if(info.isSymbolicLink())throw refuseBuildV1("failed","invocation.linked-cargo-source",{detail:JSON.stringify(relative(root,full).split(sep).join("/").slice(0,1024))});
   }
   return {full,info:info!};
  };
- const add=(path:string,required:boolean)=>{path=clean(path);const held=Object.hasOwn(cut,path);let present=true;try{checked(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"&&!held&&!required)present=false;else throw error;}if(present){if(!held)throw Error("Cargo source outside held cut");paths.add(path);}else if(held||required)throw Error("Cargo source missing");};
+ const add=(path:string,required:boolean)=>{path=clean(path);const held=Object.hasOwn(cut,path);let present=true;try{checked(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"&&!held&&!required)present=false;else throw error;}if(present){if(!held)throw refuseBuildV1("invalid","invocation.cargo-source-outside-held-cut");paths.add(path);}else if(held||required)throw refuseBuildV1("failed","invocation.cargo-source-missing");};
  const directories=new Set<string>(),requiredDirectories=new Set<string>(),mounts=rustMountedRootsByCrateV1(graph,reach);
  for(const name of reach){
   const own=clean(graph.directories.get(name)!);directories.add(own);requiredDirectories.add(own);
@@ -70,28 +71,28 @@ function selectedCargoSourceV1(request:SourceRequestV1){
  for(const directory of directories){
   try{checked(directory);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"&&!requiredDirectories.has(directory)&&!Object.hasOwn(cut,directory)&&descendants(directory).next().done)continue;throw error;}
   for(const path of descendants(directory))if(belongs(directory,path))expected.add(path);
-  const walk=(path:string)=>{const {full,info}=checked(path);if(!info.isDirectory())throw Error("Cargo source directory missing");for(const name of readdirSync(full).sort()){if(excluded.has(name))continue;const child=path+"/"+name;if(graph.byDirectory.has(child)&&child!==directory)continue;const target=join(full,name),entry=stat(target);if(entry.isSymbolicLink()){const refuse=()=>{throw Error("Linked Cargo source "+JSON.stringify(child.slice(0,1024)));};if(!new RegExp(sourceSchema.definitions.StageName.pattern,"u").test(name)||!Object.hasOwn(cut,path+"/package.json"))refuse();const link=readlinkSync(target),held=snapshotLinkTargetV1(cut[child]?.[1]??"",root);if(held===undefined||!sameStageTargetV1(held,link)||!cargoGeneratedStageTargetV1(root,link))refuse();projected.add(child);continue;}checked(child);if(entry.isDirectory())walk(child);else if(entry.isFile())paths.add(child);else throw Error("Unsupported Cargo source");}};
+  const walk=(path:string)=>{const {full,info}=checked(path);if(!info.isDirectory())throw refuseBuildV1("failed","invocation.cargo-source-directory-missing");for(const name of readdirSync(full).sort()){if(excluded.has(name))continue;const child=path+"/"+name;if(graph.byDirectory.has(child)&&child!==directory)continue;const target=join(full,name),entry=stat(target);if(entry.isSymbolicLink()){const refuse=()=>{throw refuseBuildV1("failed","invocation.linked-cargo-source",{detail:JSON.stringify(child.slice(0,1024))});};if(!new RegExp(sourceSchema.definitions.StageName.pattern,"u").test(name)||!Object.hasOwn(cut,path+"/package.json"))refuse();const link=readlinkSync(target),held=snapshotLinkTargetV1(cut[child]?.[1]??"",root);if(held===undefined||!sameStageTargetV1(held,link)||!cargoGeneratedStageTargetV1(root,link))refuse();projected.add(child);continue;}checked(child);if(entry.isDirectory())walk(child);else if(entry.isFile())paths.add(child);else throw refuseBuildV1("invalid","invocation.unsupported-cargo-source");}};
   walk(directory);
  }
- for(const path of expected)if(!paths.has(path)&&!projected.has(path))throw Error("Held Cargo source missing");
+ for(const path of expected)if(!paths.has(path)&&!projected.has(path))throw refuseBuildV1("failed","invocation.held-cargo-source-missing");
  const selected=[...paths].sort((a,b)=>Buffer.compare(Buffer.from(a),Buffer.from(b)));
- if(!selected.length)throw Error("Cargo source empty");
+ if(!selected.length)throw refuseBuildV1("failed","invocation.cargo-source-empty");
  const completion=(files?:SourceObservationV1):CargoSourceIdentityV1=>{
-  if(files&&files.length!==selected.length)throw Error("Incomplete Cargo source observations");
+  if(files&&files.length!==selected.length)throw refuseBuildV1("failed","invocation.incomplete-cargo-source-observations");
   const rows=selected.map((path,index)=>{
    const row=cut[path];
-   if(row===undefined)throw Error("Cargo source differs from held cut");
+   if(row===undefined)throw refuseBuildV1("invalid","invocation.cargo-source-differs-from-held-cut");
    const facts=files?files[index]:(()=>{
     const {full,info}=checked(path);
     if(!info.isFile())return null;
     return {sha256:createHash("sha256").update(read(full)).digest("hex"),executable:snapshotExecutableV1(info.mode)};
    })();
-   if(!facts)throw Error("Cargo source differs from held cut");
-   if(facts.executable!==snapshotFingerprintExecutableV1(row[0]))throw Error("Cargo source mode differs from held cut");
-   if(row[1]!==facts.sha256)throw Error("Cargo source differs from held cut");
+   if(!facts)throw refuseBuildV1("invalid","invocation.cargo-source-differs-from-held-cut");
+   if(facts.executable!==snapshotFingerprintExecutableV1(row[0]))throw refuseBuildV1("invalid","invocation.cargo-source-mode-differs-from-held-cut");
+   if(row[1]!==facts.sha256)throw refuseBuildV1("invalid","invocation.cargo-source-differs-from-held-cut");
    return[path,facts.sha256];
   });
-  const after=fstatSync(request.manifest,{bigint:true});if(before.dev!==after.dev||before.ino!==after.ino||before.size!==after.size||before.mtimeNs!==after.mtimeNs)throw Error("Held source manifest changed");
+  const after=fstatSync(request.manifest,{bigint:true});if(before.dev!==after.dev||before.ino!==after.ino||before.size!==after.size||before.mtimeNs!==after.mtimeNs)throw refuseBuildV1("failed","invocation.held-source-manifest-changed");
   return{version:1,algorithm:"sha256-path-content-v1",digest:createHash("sha256").update(JSON.stringify(rows)).digest("hex"),files:rows.length};
  };
  return {root,selected,completion,nativeExtent:()=>selected.every(path=>{

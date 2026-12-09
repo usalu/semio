@@ -119,6 +119,9 @@ pub(super) enum MeshPayloadStage {
     Done,
 }
 
+/// 📦️ Most payload bytes one publication turn writes in its single page write.
+const MESH_PAYLOAD_WRITE_BYTES: usize = 1_024;
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct MeshPayloadCursor {
     pub(super) stage: MeshPayloadStage,
@@ -628,8 +631,8 @@ impl MeshJob {
         Ok(false)
     }
 
-    fn advance_mesh_payload(&mut self, context: &mut StepContext<'_>) -> Result<bool, ValueError> {
-        let writer = self.publication_writer.as_deref_mut().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "mesh publication writer is absent"))?;
+    /// 🔢️ The next scalar entry of the payload at the cursor, or `None` where the cursor sits on no entry (commit, done, or past the last point or triangle).
+    fn payload_scalar(&self) -> Option<([u8; 8], usize)> {
         let mut scalar = [0; 8];
         let length = match self.publication_cursor.stage {
             MeshPayloadStage::Magic => {
@@ -674,11 +677,11 @@ impl MeshJob {
             }),
             MeshPayloadStage::CommitPage | MeshPayloadStage::Done => None,
         };
-        if let Some(length) = length {
-            if !write_numerical_entry(writer, &scalar[..length], context)? {
-                return Ok(false);
-            }
-        }
+        length.map(|length| (scalar, length))
+    }
+
+    /// ➡️ Moves the cursor past the entry it names (a scalar stage only).
+    fn step_payload_cursor(&mut self) {
         self.publication_cursor.stage = match self.publication_cursor.stage {
             MeshPayloadStage::Magic => MeshPayloadStage::Tier,
             MeshPayloadStage::Tier => MeshPayloadStage::Complete,
@@ -716,15 +719,49 @@ impl MeshJob {
                     }
                 }
             }
-            MeshPayloadStage::CommitPage => {
-                if !numerical_commit_page(writer, context)? {
-                    return Ok(false);
-                }
-                MeshPayloadStage::Done
-            }
-            MeshPayloadStage::Done => MeshPayloadStage::Done,
+            MeshPayloadStage::CommitPage | MeshPayloadStage::Done => self.publication_cursor.stage,
         };
-        Ok(self.publication_cursor.stage == MeshPayloadStage::Done)
+    }
+
+    /// ✍️ Writes the payload one page operation per turn (the framework grants one payload write per turn): every scalar that fits the page goes into ONE write of at most `MESH_PAYLOAD_WRITE_BYTES`, so a publication costs a handful of turns instead of one turn per scalar (about 45 host crossings each).
+    fn advance_mesh_payload(&mut self, context: &mut StepContext<'_>) -> Result<bool, ValueError> {
+        let absent = || ValueError::literal(ValueRefusalKind::InvariantViolated, "mesh publication writer is absent");
+        if matches!(self.publication_cursor.stage, MeshPayloadStage::CommitPage) {
+            if !numerical_commit_page(self.publication_writer.as_deref_mut().ok_or_else(absent)?, context)? {
+                return Ok(false);
+            }
+            self.publication_cursor.stage = MeshPayloadStage::Done;
+            return Ok(true);
+        }
+        if matches!(self.publication_cursor.stage, MeshPayloadStage::Done) {
+            return Ok(true);
+        }
+        let saved = self.publication_cursor;
+        let capacity = self.publication_writer.as_deref().ok_or_else(absent)?.staged_page_remaining().min(MESH_PAYLOAD_WRITE_BYTES);
+        let mut chunk = [0u8; MESH_PAYLOAD_WRITE_BYTES];
+        let mut filled = 0;
+        while !matches!(self.publication_cursor.stage, MeshPayloadStage::CommitPage | MeshPayloadStage::Done) {
+            match self.payload_scalar() {
+                Some((scalar, length)) if filled + length <= capacity => {
+                    chunk[filled..filled + length].copy_from_slice(&scalar[..length]);
+                    filled += length;
+                }
+                Some(_) => break,
+                None => {}
+            }
+            self.step_payload_cursor();
+        }
+        if filled == 0 {
+            if let Some((scalar, length)) = self.payload_scalar() {
+                write_numerical_entry(self.publication_writer.as_deref_mut().ok_or_else(absent)?, &scalar[..length], context)?;
+            }
+            return Ok(false);
+        }
+        if !write_numerical_entry(self.publication_writer.as_deref_mut().ok_or_else(absent)?, &chunk[..filled], context)? {
+            self.publication_cursor = saved;
+            return Ok(false);
+        }
+        Ok(false)
     }
 
     pub(super) fn advance_publication(&mut self, context: &mut StepContext<'_>, kind: MeshPublicationKind) -> Result<bool, ()> {

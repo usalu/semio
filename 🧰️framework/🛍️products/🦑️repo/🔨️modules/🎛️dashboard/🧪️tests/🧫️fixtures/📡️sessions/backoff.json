@@ -1,0 +1,6 @@
+{
+  "failures": 6,
+  "firstWaitMs": 1000,
+  "lastWaitMs": 8000,
+  "afterSuccessMs": 500
+}

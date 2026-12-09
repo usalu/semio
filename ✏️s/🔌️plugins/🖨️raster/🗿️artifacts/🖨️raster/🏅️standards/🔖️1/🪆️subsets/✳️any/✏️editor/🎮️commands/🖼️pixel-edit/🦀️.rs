@@ -4,7 +4,7 @@ use crate::commands::work_app::RasterWorkApp;
 use semio_s_artifact_raster_raster_model::{snapshot::RasterSnapshot,RASTER_OWNED_FIELD_BYTES};
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_s_artifact_raster_raster_mutations_pixels::{fill_region as fill_leaf,fill_selection as selection_leaf,apply_filter as filter_leaf,transform_image as transform_leaf};
-use semio_s_artifact_raster_raster_host::RasterPixelSourceWork;
+use semio_s_artifact_raster_raster_host_pixel_pipeline::RasterPixelSourceWork;
 use semio_plugin::{Emit,retained_command::{ArtifactCommandInputs,ArtifactCommandWork,ArtifactCommandWorkStep}};
 use semio_framework_job::{StepContext,OriginalTurnFailure,OriginalSourceBinding,InteractiveJobCloseStep,receive_original_retained_work};
 use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,retained_clone::retained_clone_grant_admits};

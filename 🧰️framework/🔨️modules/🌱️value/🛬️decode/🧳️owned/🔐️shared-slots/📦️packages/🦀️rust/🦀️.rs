@@ -14,3 +14,5 @@ pub use semio_framework_value_native_receiver_protocol::NativeReceiverSeed;
 #[cfg(test)]pub(crate) use semio_framework_value_intrinsic::DslValue;
 #[cfg(test)]pub(crate) use semio_framework_value_testing_admission as source_fixture;
 #[cfg(test)]pub(crate) use semio_framework_value_testing_allocator::observe_retirement_allocations;
+#[cfg(test)]pub(crate) use semio_framework_value_native_owned::owned;
+#[cfg(test)]#[path="../../../../../🧪️testing/📥️admission/receiver-driver.rs"]pub(crate) mod driver;

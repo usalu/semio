@@ -5,6 +5,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import {createCasSlicerV1,type CasSlicerV1} from "../⏳️slices/🟦️.ts";
 import {processIdentityForPidV1,requireProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const HOLDER=new RegExp(schema.definitions.PinFile.properties.holder.pattern,"u"),DIGEST=new RegExp(schema.definitions.Digest.pattern,"u");
 
@@ -13,10 +14,10 @@ export const casPinDirectoryV1=(root:string):string=>join(root,"v1","p");
 
 /** 📌️ Pins `digests` for `holder` until `nowMs + ttlMs` (capped by the policy's lease maximum); a pin or lease protects objects from eviction, and a holder that died loses it at once. Re-pinning with the same holder replaces its earlier set (renewal). The set may hold a few hundred thousand digests: it is validated, deduplicated and ordered in slices of `slicer` (bucketed by the first two hex digits, so the order is the plain sorted one) and written as one piece, so the event loop of a server that pins its whole index is never held for seconds. */
 export async function pinCasV1(root:string,policy:Pick<CasPolicyV1,"leaseMaxMs">,holder:string,digests:readonly string[],ttlMs:number,nowMs:number,pid:number=process.pid,slicer?:CasSlicerV1):Promise<void>{
- if(!HOLDER.test(holder))throw Error("Valid pin holder required / Gültiger Pin-Halter erforderlich");
+ if(!HOLDER.test(holder))throw refuseBuildV1("invalid","cas.valid-pin-holder-required");
  const turn=slicer??createCasSlicerV1(8),buckets=new Map<string,Set<string>>();
  for(const digest of digests){
-  if(!DIGEST.test(digest))throw Error("Valid digest required / Gültiger Digest erforderlich");
+  if(!DIGEST.test(digest))throw refuseBuildV1("invalid","cas.valid-digest-required");
   const prefix=digest.slice(0,2);let bucket=buckets.get(prefix);if(bucket===undefined)buckets.set(prefix,bucket=new Set());bucket.add(digest);
   await turn.turn();
  }
@@ -29,7 +30,7 @@ export async function pinCasV1(root:string,policy:Pick<CasPolicyV1,"leaseMaxMs">
 
 /** 🔓️ Releases every pin of a holder. */
 export async function releaseCasPinsV1(root:string,holder:string):Promise<void>{
- if(!HOLDER.test(holder))throw Error("Valid pin holder required / Gültiger Pin-Halter erforderlich");
+ if(!HOLDER.test(holder))throw refuseBuildV1("invalid","cas.valid-pin-holder-required");
  await unlink(join(casPinDirectoryV1(root),holder+".json")).catch(()=>undefined);
 }
 
@@ -125,9 +126,9 @@ export async function releaseCasTransientV1(root:string,policy:Pick<CasPolicyV1,
 }
 
 async function appendCasTransientsV1(root:string,policy:Pick<CasPolicyV1,"transientLeaseMs">&Partial<Pick<CasPolicyV1,"transientSegmentBytes">>,writer:string,digests:readonly string[],nowMs:number,ttlMs:number,action:string,release:boolean):Promise<void>{
- if(!HOLDER.test(writer))throw Error("Valid lease writer required / Gültiger Lease-Halter erforderlich");
- if(action!==""&&!HOLDER.test(action))throw Error("Valid lease action required / Gültige Lease-Aktion erforderlich");
- for(const digest of digests)if(!DIGEST.test(digest))throw Error("Valid digest required / Gültiger Digest erforderlich");
+ if(!HOLDER.test(writer))throw refuseBuildV1("invalid","cas.valid-lease-writer-required");
+ if(action!==""&&!HOLDER.test(action))throw refuseBuildV1("invalid","cas.valid-lease-action-required");
+ for(const digest of digests)if(!DIGEST.test(digest))throw refuseBuildV1("invalid","cas.valid-digest-required");
  if(digests.length===0)return;
  const directory=casTransientDirectoryV1(root),until=nowMs+Math.min(Math.max(ttlMs,0),policy.transientLeaseMs*4);
  await mkdir(directory,{recursive:true});

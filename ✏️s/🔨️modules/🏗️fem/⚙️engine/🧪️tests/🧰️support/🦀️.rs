@@ -148,10 +148,12 @@ macro_rules! fixture {
 }
 
 /// 🎟️ A finite native numerical source owns its original caller and decoder through every child lifetime.
-pub struct OriginalNumericalFixture{caller:semio_framework_job::OriginalJobFixtureCaller,decoder:semio_framework_job::OriginalJobDecodeOwner}
+pub struct OriginalNumericalFixture{caller:semio_framework_job::OriginalJobFixtureCaller,decoder:semio_framework_job::OriginalJobDecodeOwner,last_fuel:u64}
 impl OriginalNumericalFixture{
     pub const STOCK:RetainedCloneGrant=RetainedCloneGrant{maximum_items:100_000_000,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:128};
-    pub fn new(operation:Operation)->Self{Self{caller:semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation,operation.generation,Self::STOCK,||Some(0),u64::MAX,100_000_000),decoder:semio_framework_job::OriginalJobDecodeOwner::empty()}}
+    pub fn new(operation:Operation)->Self{Self{caller:semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation,operation.generation,Self::STOCK,||Some(0),u64::MAX,100_000_000),decoder:semio_framework_job::OriginalJobDecodeOwner::empty(),last_fuel:0}}
+    /// 🕰️ A fixture whose turns read `clock`, so a law can count the host clock reads of a job.
+    pub fn with_clock(operation:Operation,clock:fn()->Option<u64>)->Self{Self{caller:semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation,operation.generation,Self::STOCK,clock,u64::MAX,100_000_000),decoder:semio_framework_job::OriginalJobDecodeOwner::empty(),last_fuel:0}}
     pub fn receipt(&self)->RetainedCloneProgress{self.caller.receipt()}
     pub fn remaining_grant(&self)->RetainedCloneGrant{self.caller.remaining_grant()}
     pub fn cancel(&self){self.caller.cancel().cancel_now()}
@@ -161,7 +163,9 @@ impl OriginalNumericalFixture{
     }
     pub fn close_turn(&mut self,job:&mut impl InteractiveJob,grant:RetainedCloneGrant)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{self.turn(grant,1,u64::MAX,|cx|cx.with_original_retirement(|cx|job.close_step(cx)))}
     pub fn close(&mut self,job:&mut impl InteractiveJob){job.begin_close();for _ in 0..10_000_000{if job.terminal_is_empty(){return}let grant=close_grant(job_close_demand(job));let step=self.close_turn(job,grant).expect("same original numerical close");assert!(!matches!(step,InteractiveJobCloseStep::Blocked));}panic!("same original numerical close stalled")}
-    pub fn step_seen(&mut self,job:&mut impl NumericalStep,grant:RetainedCloneGrant,fuel:u64,deadline:u64)->Seen{self.turn(grant,fuel,deadline,|cx|Ok(seen_of(job.step_plain(cx)))).expect("same original numerical observation")}
+    pub fn step_seen(&mut self,job:&mut impl NumericalStep,grant:RetainedCloneGrant,fuel:u64,deadline:u64)->Seen{let mut spent=0;let seen=self.turn(grant,fuel,deadline,|cx|{let before=cx.fuel_remaining();let seen=seen_of(job.step_plain(cx));spent=before-cx.fuel_remaining();Ok(seen)}).expect("same original numerical observation");self.last_fuel=spent;seen}
+    /// ⛽️ Fuel the last `step_seen` spent: the deterministic cost of a step, in place of its wall time.
+    pub fn last_step_fuel(&self)->u64{self.last_fuel}
     /// 🔁️ Re-enters one shared funded builder turn under fresh original turns until it reports completion.
     pub fn until_done(&mut self,mut run:impl FnMut(&mut StepContext<'_>)->Result<bool,ValueError>){
         for _ in 0..10_000{

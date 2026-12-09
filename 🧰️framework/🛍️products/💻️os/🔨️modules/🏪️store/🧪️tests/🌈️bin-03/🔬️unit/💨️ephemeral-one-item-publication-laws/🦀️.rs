@@ -21,7 +21,7 @@ impl ArtifactEphemeralPreparationTask<DemoSnapshot, DemoMutation> for FaultingEp
 
 impl ErasedSnapshotRetirement for FaultingEphemeralTask {
         fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() })}
-fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
+fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
         assert!(self.closing);
         let empty = RetainedCloneProgress::default();
         Ok(if grant.maximum_items == 0 { RetainedCloneStep::Progress(empty) } else { RetainedCloneStep::Complete(empty) })
@@ -80,7 +80,7 @@ fn ephemeral_transfer_preparation_faults_close_presence_and_transient_owners() {
         for publication in [&mut presence_publication, &mut transient_publication] {
             assert_eq!(publication.fault(), Some(presence_error.as_str()));
             assert_eq!(format!("{:?}", publication.phase()), fixture["phase"].as_str().unwrap());
-            assert_eq!(publication.close_step(ArtifactStoreOneItemGrant { maximum_items: 0,maximum_copy_bytes: 4096,maximum_capacity_bytes: 4096,maximum_release_bytes: 4096,maximum_depth: 64 }).result.unwrap().progress(), RetainedCloneProgress::default());
+            assert_eq!(semio_framework_value::poll_turn!(publication,close_step,ArtifactStoreOneItemGrant { maximum_items: 0,maximum_copy_bytes: 4096,maximum_capacity_bytes: 4096,maximum_release_bytes: 4096,maximum_depth: 64 }.retained_grant()).result.unwrap().progress(), RetainedCloneProgress::default());
             close_ephemeral_publication(publication);
             assert!(publication.terminal_is_empty());
         }
@@ -129,7 +129,7 @@ let grant = ephemeral_test_close_grant();
     assert!(published.completed_items > 0, "a published ephemeral gesture reports the work it actually did, not zero");
     assert!(publication.acknowledge());
     for _ in 0..2048 {
-        let step = publication.close_step(ephemeral_test_close_grant()).result.expect("ephemeral close advances");
+        let step = semio_framework_value::poll_turn!(publication,close_step,ephemeral_test_close_grant().retained_grant()).result.expect("ephemeral close advances");
         check(publication.progress(), &mut seen, "close");
         if matches!(step, RetainedCloneStep::Complete(_)) {
             break;
@@ -160,11 +160,11 @@ let grant = ephemeral_test_close_grant();
     assert!(std::ptr::eq(presence_root.as_ref(), presence.local()));
     assert!(presence_publication.acknowledge());
     assert!(old_presence_root.upgrade().is_some(), "displaced presence root remains retained before bounded close");
-    let _ = presence_publication.close_step(ephemeral_test_close_grant()).result.expect("presence close advances one owner");
+    let _ = semio_framework_value::poll_turn!(presence_publication,close_step,ephemeral_test_close_grant().retained_grant()).result.expect("presence close advances one owner");
     assert!(old_presence_root.upgrade().is_some(), "first close unit cannot destroy the displaced root");
     close_ephemeral_publication(&mut presence_publication);
     for _ in 0..2048 {
-        if matches!(presence.maintenance_local_reads_step(physical_test_close_grant()).unwrap(), RetainedCloneStep::Complete(_)) {
+        if matches!(semio_framework_value::testing::settled(semio_framework_value::testing::fx(physical_test_close_grant(),|effect|presence.maintenance_local_reads_step(effect))).result.unwrap(), RetainedCloneStep::Complete(_)) {
             break;
         }
     }
@@ -194,7 +194,7 @@ let grant = ephemeral_test_close_grant();
     assert!(Arc::ptr_eq(&transient_root, &transient.current_root()));
     assert!(transient_publication.acknowledge());
     assert!(old_transient_root.upgrade().is_some(), "displaced transient root remains retained before bounded close");
-    let _ = transient_publication.close_step(ephemeral_test_close_grant()).result.expect("transient close advances one owner");
+    let _ = semio_framework_value::poll_turn!(transient_publication,close_step,ephemeral_test_close_grant().retained_grant()).result.expect("transient close advances one owner");
     assert!(old_transient_root.upgrade().is_some(), "first close unit cannot destroy the displaced transient root");
     close_ephemeral_publication(&mut transient_publication);
     assert!(old_transient_root.upgrade().is_none(), "bounded retirement releases the displaced transient root");

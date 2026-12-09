@@ -80,7 +80,7 @@ pub struct DbIoPageLease {
     pub slot: u16,
     pub generation: u64,
     pub operation: u64,
-    pub(super) used: u16,
+    pub used: u16,
     pub returned: bool,
 }
 

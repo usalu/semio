@@ -48,13 +48,13 @@ test("the real cad playground row declares both browser engines and reaches thei
  expect(preparation).toEqual(["@semio-tech/s-spatial-kernel-semio-session-rs:wasm","@semio-tech/s-cad-composition-rs:wasm"]);
  for(const id of preparation)expect(real.has(id),id).toBe(true);
  const engines = row.engines as string[];
- const bindings = engines.map(engine => frameworkOsEngineBindingsV1(engine.slice(2))!);
- expect(bindings.map(binding => binding.files[0])).toEqual(["semio_session.js","cad_geometry.js"]);
+ const bindings = engines.map(engine => frameworkOsEngineBindingsV1(engine.slice(2)));
+ expect(bindings.map(binding => binding?.files[0])).toEqual([undefined,"cad_geometry.js"]);
  for (const [paths, root] of [[posix, "/semio"], [win32, "C:\\semio"]] as const) {
    const nativeOwners = engines.map(engine => paths.relative(root, paths.resolve(root, engine)));
    expect(nativeOwners.map(owner => frameworkOsEngineBindingsV1(owner))).toEqual(bindings);
    for (const owner of nativeOwners) {
-     const {sourceOwner} = frameworkOsEngineBindingsV1(owner)!;
+     const sourceOwner = owner.replaceAll("\\", "/");
      const project = JSON.parse(readFileSync(join(workspace, sourceOwner, "📋️project.json"), "utf8"));
      expect(engineWasmProducerScriptV1(project, sourceOwner)).toBe(posix.join(sourceOwner, "../../🏗️build/📜️script.ts"));
    }

@@ -28,10 +28,16 @@ test("cold Wasm promises agree with strict schema and relational metadata withou
 });
 test("foreign, escaping, ambiguous and unlisted Wasm outputs refuse",()=>{
  const files=data(),read=(path:string)=>files.get(canonical(path)),index=wasmCompileOutputIndexV1(root,owners,read);
- expect(wasmCompileOutputV1(index,fixture.unlisted[0])).toBeUndefined();expect(()=>wasmCompileOutputV1(index,join(root,fixture.unlisted[1]))).toThrow("Unlisted");
+ expect(wasmCompileOutputV1(index,fixture.unlisted[0])).toBeUndefined();expect(()=>wasmCompileOutputV1(index,join(root,fixture.unlisted[1]))).toThrow("build.graph.unlisted-managed-wasm-compile-output");
  for(const row of fixture.invalid){const project=structuredClone(fixture.project),tag=project.targets.wasm.metadata.semio.wasmPackageSourceV1;if("sourceOwner" in row)tag.sourceOwner=row.sourceOwner!;if("path" in row)tag.compileOutputs[0]!.path=row.path!;const invalid=data(project);expect(()=>wasmCompileOutputIndexV1(root,owners,path=>invalid.get(canonical(path))),row.name).toThrow();}
- const wrong=[{...fixture.owner,name:"@fixture/other"}];expect(()=>wasmCompileOutputIndexV1(root,wrong,read)).toThrow("Exact authored");
- const project=structuredClone(fixture.project) as any;project.targets.second=structuredClone(project.targets.wasm);project.targets.second.outputs=["{projectRoot}/.🧾️store/second.json"];const ambiguous=data(project);expect(()=>wasmCompileOutputIndexV1(root,owners,path=>ambiguous.get(canonical(path)))).toThrow("Ambiguous");
+ const managed=structuredClone(fixture.project);
+ const protocol=managed.targets.wasm.metadata.semio.wasmPackageSourceV1,validate=new Ajv({strict:true}).compile({$defs:schema.$defs,$ref:"#/$defs/Producer"});
+ Object.assign(protocol.compileOutputs[0]!,{managedDeclaration:"engine.d.ts"});
+ expect(validate(protocol)).toBe(false);
+ const undeclared=data(managed);
+ expect(()=>wasmCompileOutputIndexV1(root,owners,path=>undeclared.get(canonical(path)))).toThrow("build.graph.exact-authored-wasm-compile-producer-required");
+ const wrong=[{...fixture.owner,name:"@fixture/other"}];expect(()=>wasmCompileOutputIndexV1(root,wrong,read)).toThrow("build.graph.exact-authored-wasm-compile-producer-required");
+ const project=structuredClone(fixture.project) as any;project.targets.second=structuredClone(project.targets.wasm);project.targets.second.outputs=["{projectRoot}/.🧾️store/second.json"];const ambiguous=data(project);expect(()=>wasmCompileOutputIndexV1(root,owners,path=>ambiguous.get(canonical(path)))).toThrow("build.graph.ambiguous-wasm-compile-output-producer");
 });
 
 test("the authored Wasm package inventory resolves its public modules without generated files",()=>{

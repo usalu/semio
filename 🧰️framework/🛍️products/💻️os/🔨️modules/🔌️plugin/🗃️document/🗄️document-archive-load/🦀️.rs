@@ -326,6 +326,11 @@ pub fn document_archive_load_completed(settled: u64, fold: u64, stage: u64, memb
     settled.saturating_add(fold).saturating_add(stage).saturating_add(members_done).saturating_add(decoded)
 }
 
+/// 🛑️ The encoded fault a status carries: only the terminal `Fault` status reports it, so the host receives the roughly 1.6 KB failure once instead of with every poll while a faulted load still retires what it held. Cases: `🧫️fixtures/🛑️fault-once/🔣️.json`.
+pub fn reported_fault(state: ActiveDocumentArchiveLoadState, fault: &[u8]) -> Vec<u8> {
+    if state == ActiveDocumentArchiveLoadState::Fault { fault.to_vec() } else { Vec::new() }
+}
+
 impl<P, Mutation> ActiveDocumentArchiveLoad<P, Mutation>
 where
     P: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + ::semio_os_kernel::StoreState,
@@ -396,7 +401,7 @@ where
             ActiveDocumentArchiveLoadState::Cancelled => protocol::DocumentArchiveLoadState::Cancelled,
             ActiveDocumentArchiveLoadState::Fault => protocol::DocumentArchiveLoadState::Fault,
         };
-        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded), total: self.total.saturating_add(self.fold.1).saturating_add(decoded), ahead: self.ahead, fault: self.fault.clone() }
+        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded), total: self.total.saturating_add(self.fold.1).saturating_add(decoded), ahead: self.ahead, fault: reported_fault(self.state, &self.fault) }
     }
 
     pub fn terminal(&self) -> bool {
@@ -690,6 +695,29 @@ mod stall_wait_laws {
                 assert_eq!(waited, step["waitedUs"].as_u64().unwrap(), "{sequence}");
             }
             assert_eq!(expired, sequence["expires"].as_bool().unwrap(), "{sequence}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod fault_once_laws {
+    use super::{reported_fault, ActiveDocumentArchiveLoadState as State};
+
+    fn state(name: &str) -> State {
+        match name { "Pending" => State::Pending, "Running" => State::Running, "Ready" => State::Ready, "Cancelled" => State::Cancelled, "Fault" => State::Fault, other => panic!("unknown state {other}") }
+    }
+
+    /// 🛑️ LAW (vectors `🛑️fault-once`): a status carries the encoded fault only in the terminal `Fault` state, so a faulted load that still retires what it held emits it once, not with every host poll.
+    #[test]
+    fn the_failure_is_reported_once_with_the_terminal_status_and_never_while_the_load_still_retires() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🔬️plugin-runtime-runtime-close-budget/🧫️fixtures/🛑️fault-once/🔣️.json")).unwrap();
+        let fault: Vec<u8> = fixture["fault"].as_array().unwrap().iter().map(|byte| byte.as_u64().unwrap() as u8).collect();
+        for (name, reports) in fixture["states"].as_object().unwrap() {
+            assert_eq!(reported_fault(state(name), &fault), if reports.as_bool().unwrap() { fault.clone() } else { Vec::new() }, "{name}");
+        }
+        for row in fixture["polls"].as_array().unwrap() {
+            let reported = row["states"].as_array().unwrap().iter().filter(|name| !reported_fault(state(name.as_str().unwrap()), &fault).is_empty()).count();
+            assert_eq!(reported as u64, row["reportedPolls"].as_u64().unwrap(), "{}", row["id"]);
         }
     }
 }

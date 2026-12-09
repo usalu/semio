@@ -1,7 +1,5 @@
 #!/usr/bin/env repo
-import {type ResourceLeaseControl} from "../../../../🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import{createIssuedResourceControlV1}from"../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1}from"../../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import type {ScriptInvocation} from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { configuredExactCargoLawPolicyV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
@@ -9,7 +7,7 @@ import { receiveScriptProcessInvocation } from "../../../../🏃️process/📦�
 
 import { runOwnedCommand,resolveTypescriptCompilerV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { resolve } from "node:path";
-import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, runAdmittedCargoCommandV1, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runAdmittedExactCargoLawsV1 as runExactCargoLaws, runAdmittedCargoCommandV1, runNativeCargoTestsV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { buildBudgetMs } from "../../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 /** ⚙️ Runs the `semio-ui-contract` test suite and the guest-target compile gates.
@@ -18,11 +16,11 @@ import { buildBudgetMs } from "../../../../🏃️process/📦️packages/🟦�
  * and `wasm32-unknown-unknown` browser renderers both speak, so a dependency that fails either target
  * is a design error, not a build error. Native `cargo check` cannot see that — it never compiles
  * `#[cfg(target_arch = "wasm32")]` code — which is why these run on every acceptance. */
-import { basename, dirname, join, relative } from "node:path";
-import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { seedGeneratedFile } from "../../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/🗂️files/🟦️.ts";
+import { readFileSync } from "node:fs";
+import { writeGeneratedFileIfChanged } from "../../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/🗂️files/🟦️.ts";
+import { renderUiContractTypegenV1 } from "../../🧬️schema/🟦️projection/🖨️render/🟦️.ts";
 
 import { BundleScript, ScriptRouter,scriptInvocationBudget } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -57,7 +55,6 @@ class BuiltTreeRetirementScript extends BundleScript {
 
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const { rest } = resolveTestLevel(segments);
     console.log(`fixed-list-page-oracle checks=${fixedListStorageSelfTests()}`);
     console.log(`accessibility-projection-twin checks=${accessibilityProjectionSelfTests()}`);
@@ -66,7 +63,7 @@ class TestScript extends BundleScript {
     console.log(`color-input-twin checks=${colorInputSelfTests()}`);
     console.log(`text-controls-twin checks=${textControlsSelfTests()}`);
     console.log(`text-field-editing-twin checks=${textFieldEditingSelfTests()}`);
-    await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: [], cwd: this.root, extraArgs: ["--all-features", ...rest] }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: [], cwd: this.root, extraArgs: ["--all-features", ...rest] });
   }
 }
 //#endregion 🔖️test
@@ -81,10 +78,9 @@ class TestScript extends BundleScript {
  * the whole crate's suite. */
 class ConformanceScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const { rest } = resolveTestLevel(segments);
     console.log(`conformance-corpus-catalog cases=${conformanceCorpusSelfTests()}`);
-    await runCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-contract-validation"], cwd: this.root, extraArgs: ["--all-features", ...rest, "--", "conformance::"] }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-contract-validation"], cwd: this.root, extraArgs: ["--all-features", ...rest, "--", "conformance::"] });
   }
 }
 //#endregion 🔖️conformance
@@ -102,49 +98,32 @@ class CheckWasmScript extends BundleScript {
 //#endregion 🔖️check-wasm
 
 //#region 🔖️typegen
-const TYPEGEN_TEST_NAME = "typegen_export";
-
 function generatedUiContractPath(root: string): string {
   return join(root, "..", "..", "..", "..", "🛂️manifest", "🤖️generated", "📜️ui-contract", "🟦️.ts");
 }
 
-/** 🧬️ Runs the owned schema export test, optionally writing its deterministic projection. */
-async function runTypegenExportTest(original:ScriptInvocation,phaseControl:ResourceLeaseControl,workspace:string,root: string, outPath?: string): Promise<void> {
-  const env = outPath === undefined ? process.env : { ...process.env, SEMIO_TYPEGEN_OUT: outPath };
-  await runAdmittedCargoCommandV1(original,phaseControl,workspace,["test","--manifest-path",resolve(root,"Cargo.toml"),"-p","semio-ui-contract-typegen","--test",TYPEGEN_TEST_NAME],root,env,buildBudgetMs());
-}
-
+/** 🧬️ Refreshes the mirror in process from the versioned schema table; the native `typegen_export` test checks the same table against the published mirror. */
 class GenerateScript extends BundleScript {
   async run(_segments: string[]): Promise<void> {
     const outPath = generatedUiContractPath(this.root);
-    seedGeneratedFile(outPath);
-    await runTypegenExportTest(this.invocation,createIssuedResourceControlV1(this.invocation,"cargo:typegen",0),this.repoRoot,this.root, outPath);
-    console.log(`ui-contract typescript mirror refreshed -> ${outPath}`);
+    const written = writeGeneratedFileIfChanged(outPath, renderUiContractTypegenV1());
+    console.log(`ui-contract typescript mirror ${written ? "refreshed" : "unchanged"} -> ${outPath}`);
   }
 }
 
-/** 🧾️ Runs the exact schema exporter outside the workspace and emits its canonical output bytes. */
+/** 🧾️ Emits the canonical output bytes rendered in process from the versioned schema table. */
 class PreviewGeneratedScript extends BundleScript {
   async run(_segments: string[]): Promise<void> {
     const targetPath = generatedUiContractPath(this.root);
-    const temp = mkdtempSync(join(tmpdir(), "semio-ui-contract-typegen-"));
-    let content: Buffer;
-    try {
-      const outPath = join(temp, basename(targetPath));
-      await runAdmittedCargoCommandV1(this.invocation,scriptCompilerAdmissionControlV1(this.invocation,"cargo:caller",0),this.repoRoot,["test","--locked","--manifest-path",join(this.root,"Cargo.toml"),"-p","semio-ui-contract-typegen","--test",TYPEGEN_TEST_NAME],this.root,{...process.env,SEMIO_TYPEGEN_OUT:outPath},buildBudgetMs(),false);
-      content = readFileSync(outPath);
-    } finally {
-      rmSync(temp, { recursive: true, force: true });
-    }
-    const nodes = [{ bytesBase64: content.toString("base64"), mode: 0o644, nodeKind: "file" as const, path: relative(this.repoRoot, targetPath).replaceAll("\\", "/").normalize("NFC") }];
+    const nodes = [{ bytesBase64: Buffer.from(renderUiContractTypegenV1()).toString("base64"), mode: 0o644, nodeKind: "file" as const, path: relative(this.repoRoot, targetPath).replaceAll("\\", "/").normalize("NFC") }];
     process.stdout.write(`${JSON.stringify({ contractId: "ui-contract", nodes, schemaVersion: 1, staleRemovals: [] })}\n`);
   }
 }
 
-/** 🔎️ Validates metadata and byte-compares the owned projection with the committed mirror. */
+/** 🔎️ Byte-compares the in-process rendering with the committed mirror. */
 class CheckScript extends BundleScript {
   async run(_segments: string[]): Promise<void> {
-    await runTypegenExportTest(this.invocation,createIssuedResourceControlV1(this.invocation,"cargo:typegen",0),this.repoRoot,this.root);
+    if (readFileSync(generatedUiContractPath(this.root), "utf8") !== renderUiContractTypegenV1()) throw new Error("ui-contract typescript mirror is stale: run `repo run @semio-tech/ui-contract-rs:generate`");
     console.log("ui-contract typescript mirror is fresh.");
   }
 }

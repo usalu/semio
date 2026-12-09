@@ -113,7 +113,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             &[frame.origin.clone(), end.clone()],
         );
         for (mode, shape) in shapes {
-            tracks::push_mode(out, mode, "members", &member.id, &member.label, section_shape(section), &frame, member.length, shape, release);
+            tracks::push_mode(out, mode, "members", &member.id, (&member.label, &format!("Bauteil {}", member.label)), section_shape(section), &frame, member.length, shape, release);
         }
         let entity = entity_ref(EntityKind::Member, &member.id, "members");
         let mid = along(&frame.origin, &frame.x, member.length / 2.0);

@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {startRemoteCacheServerV1} from "../../🖥️server/🟦️.ts";
-import {CLAIM_POLICY_V1,createClaimTableV1,parseClaimPathV1,type ClaimKindV1} from "../🟦️.ts";
+import {CLAIM_POLICY_V1,answerClaimRequestV1,createClaimTableV1,parseClaimPathV1,type ClaimKindV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 
@@ -105,6 +105,36 @@ test("a long poll returns stored when the entry is stored, lapsed when the claim
  const quiet=Date.now();expect(await table.await("m","nx","d",120,async()=>false)).toEqual({state:"timeout"});expect(Date.now()-quiet).toBeGreaterThanOrEqual(100);
  expect(await table.await("m","nx","nothing",5000,async()=>false)).toEqual({state:"lapsed"});
  expect(await table.await("m","nx","d",5000,async()=>true)).toEqual({state:"stored"});
+ table.close();
+});
+
+async function waitUntil(condition:()=>boolean,boundMilliseconds=5000):Promise<void>{const end=Date.now()+boundMilliseconds;while(!condition()&&Date.now()<end)await new Promise(resolve=>setTimeout(resolve,1));}
+
+test("a long poll whose request ends frees its waiter at once instead of holding it for the whole timeout",async()=>{
+ const table=createClaimTableV1({sweepMilliseconds:0});
+ table.claim("m","nx","a",{owner:"x:1",ttlMilliseconds:300000});
+ const gone=new AbortController(),started=Date.now(),waiting=table.await("m","nx","a",20000,async()=>false,gone.signal);
+ await waitUntil(()=>table.summary().waiting===1);expect(table.summary().waiting).toBe(1);
+ gone.abort();
+ expect(await waiting).toEqual({state:"timeout"});expect(Date.now()-started).toBeLessThan(2000);
+ expect(table.summary().waiting).toBe(0);
+ const before=new AbortController();before.abort();
+ expect(await table.await("m","nx","a",20000,async()=>false,before.signal)).toEqual({state:"timeout"});
+ expect(table.summary().waiting).toBe(0);
+ const kept=table.await("m","nx","a",20000,async()=>false,new AbortController().signal);void waitUntil(()=>table.summary().waiting===1).then(()=>table.stored("m","nx","a"));
+ expect(await kept).toEqual({state:"stored"});expect(table.summary().waiting).toBe(0);
+ table.close();
+});
+
+test("the claim route hands the signal of the request to the long poll: a client that hangs up leaves no waiter behind",async()=>{
+ const table=createClaimTableV1({sweepMilliseconds:0});
+ table.claim("m","nx","a",{owner:"x:1",ttlMilliseconds:300000});
+ const gone=new AbortController(),request=new Request("http://cache/m/claim/nx/a/await?timeoutMilliseconds=20000",{signal:gone.signal});
+ const answered=answerClaimRequestV1({request,url:new URL(request.url),table,defaultInstance:"main",authorize:()=>undefined,readOnly:false,has:async()=>false,readBody:async()=>undefined});
+ await waitUntil(()=>table.summary().waiting===1);expect(table.summary().waiting).toBe(1);
+ const started=Date.now();gone.abort();
+ const response=await answered;expect(await response!.json()).toEqual({state:"timeout"});expect(Date.now()-started).toBeLessThan(2000);
+ expect(table.summary().waiting).toBe(0);
  table.close();
 });
 

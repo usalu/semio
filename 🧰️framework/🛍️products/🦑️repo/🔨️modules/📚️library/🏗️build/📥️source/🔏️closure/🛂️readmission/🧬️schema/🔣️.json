@@ -16,6 +16,7 @@
       "const": {
         "version": 1,
         "maximumAttempts": 6,
+        "attemptMilliseconds": 600000,
         "backoffMs": [250, 500, 1000, 2000, 4000],
         "maximumListedFiles": 4,
         "maximumMovedFiles": 256,
@@ -33,7 +34,8 @@
           { "value": "Authorizer DATA directory changed" },
           { "value": "Implementation Source changed during capture" },
           { "value": "Implementation Source ancestry changed" },
-          { "value": "Implementation Source shortened" }
+          { "value": "Implementation Source shortened" },
+          { "value": "build.source.implementation-source-changed-during-capture" }
         ]
       }
     }

@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The replication I/O owner's contribution to the repository test platform: protobufjs is the wire reference of the binary codecs, minimatch the path reference of the ownership boundary and Ajv the schema reference of the neutral fixtures.",
+  "oracles": [
+    {
+      "id": "replication-io-protobufjs",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "protobufjs",
+      "version": "8.8.1",
+      "packages": [
+        {
+          "package": "minimatch",
+          "version": "9.0.3",
+          "license": "ISC",
+          "homepage": "https://github.com/isaacs/minimatch",
+          "role": "decides every path boundary of the ownership facts"
+        },
+        {
+          "package": "ajv",
+          "version": "8.20.0",
+          "license": "MIT",
+          "homepage": "https://ajv.js.org",
+          "role": "validates the neutral ownership fixture and the bootstrap corpus against their closed schemas"
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/protobufjs/protobuf.js",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "protobufjs",
+        "implementation": "protobufjs Reader and Writer, with node:crypto SHA-256 for the digests",
+        "version": "8.8.1"
+      },
+      "capabilities": [
+        "replication-representation-ownership"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://protobufjs.github.io/protobuf.js",
+      "rationale": "🏛️ The binary codecs write the protobuf wire format by hand (varints, length-delimited strings and byte vectors, fixed doubles), so a transcription slip would be repeated by a second hand-written reader. protobufjs is a separate, widely deployed implementation of the same encoding: it re-encodes every committed frame, primitive, backbone batch and presence peer and decodes the repository's bytes. minimatch decides which owner a path belongs to, Ajv validates the closed neutral schemas, and node:crypto digests the bootstrap payloads, so the ownership boundary, the schemas and the digests are never judged by the code that implements them."
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": []
+}

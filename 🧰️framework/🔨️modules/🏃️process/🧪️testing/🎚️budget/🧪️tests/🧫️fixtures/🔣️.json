@@ -146,11 +146,6 @@
       "suite": "cargo-overlap",
       "reason": "runs two real Cargo builders at once",
       "minimum": "quick"
-    },
-    {
-      "suite": "cargo-test-leases",
-      "reason": "holds leases across processes while Cargo tests run",
-      "minimum": "quick"
     }
   ]
 }

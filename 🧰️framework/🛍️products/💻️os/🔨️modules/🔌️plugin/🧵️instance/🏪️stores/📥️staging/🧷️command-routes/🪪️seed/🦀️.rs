@@ -7,6 +7,7 @@ pub struct AuthoringSeedWork {
     source: semio_framework::action_bus::OriginalToolSourceBinding,
     actor: (usize, usize),
     clock: semio_framework::HybridLogicalTimestamp,
+    sequence: u64,
     hash: Option<semio_framework_hash::Sha256>,
     cursor: usize,
     complete: bool,
@@ -15,8 +16,8 @@ pub struct AuthoringSeedWork {
 impl AuthoringSeedWork {
     pub(super) fn birth_bytes() -> usize { size_of::<Self>() }
 
-    pub(super) fn new(actor: &str, clock: semio_framework::HybridLogicalTimestamp, cx: &StepContext<'_>) -> Self {
-        Self { source: semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx), actor: (actor.as_ptr() as usize, actor.len()), clock, hash: Some(Default::default()), cursor: 0, complete: false }
+    pub(super) fn new(actor: &str, clock: semio_framework::HybridLogicalTimestamp, sequence: u64, cx: &StepContext<'_>) -> Self {
+        Self { source: semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx), actor: (actor.as_ptr() as usize, actor.len()), clock, sequence, hash: Some(Default::default()), cursor: 0, complete: false }
     }
 
     pub(super) fn advance(&mut self, actor: &str, output: &mut Option<String>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
@@ -40,8 +41,8 @@ impl AuthoringSeedWork {
         if grant.maximum_copy_bytes < 256 || grant.maximum_capacity_bytes < LENGTH || cx.fuel_remaining() < 256 { return Ok(false); }
         let mut result = String::new();
         result.try_reserve_exact(LENGTH).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "authoring seed output allocation refused"))?;
-        let mut tail = [0_u8; 64];
-        let count = clock_tail(self.clock, &mut tail);
+        let mut tail = [0_u8; 96];
+        let count = clock_tail(self.clock, self.sequence, &mut tail);
         let mut hash = self.hash.take().unwrap();
         hash.update(&tail[..count]);
         let digest = hash.finalize();
@@ -59,9 +60,9 @@ impl AuthoringSeedWork {
     }
 }
 
-fn clock_tail(clock: semio_framework::HybridLogicalTimestamp, output: &mut [u8; 64]) -> usize {
+fn clock_tail(clock: semio_framework::HybridLogicalTimestamp, sequence: u64, output: &mut [u8; 96]) -> usize {
     let mut at = 0;
-    for (separator, mut number) in [(0x1f, clock.actor), (b':', clock.physical_ms), (b':', clock.logical)] {
+    for (separator, mut number) in [(0x1f, clock.actor), (b':', clock.physical_ms), (b':', clock.logical), (b':', sequence)] {
         output[at] = separator;
         at += 1;
         let start = at;
@@ -81,9 +82,9 @@ mod tests {
     use super::*;
     #[test]
     fn authoring_seed_recipe_matches_independent_sha256_vectors() {
-        for (actor, clock, expected) in [("alice", semio_framework::HybridLogicalTimestamp { actor: 1, physical_ms: 42, logical: 0 }, "a8fb2c456b588351"), ("💧/Ä", semio_framework::HybridLogicalTimestamp { actor: u64::MAX, physical_ms: 9223372036854775807, logical: 65535 }, "a726d4b887f4d8b4")] {
-            let mut bytes = [0; 64];
-            let count = clock_tail(clock, &mut bytes);
+        for (actor, clock, sequence, expected) in [("alice", semio_framework::HybridLogicalTimestamp { actor: 1, physical_ms: 42, logical: 0 }, 0, "cbd80c20b1568812"), ("💧/Ä", semio_framework::HybridLogicalTimestamp { actor: u64::MAX, physical_ms: 9223372036854775807, logical: 65535 }, u64::MAX, "cf610583c99730fb")] {
+            let mut bytes = [0; 96];
+            let count = clock_tail(clock, sequence, &mut bytes);
             let mut hash = semio_framework_hash::Sha256::new();
             for page in actor.as_bytes().chunks(1) { hash.update(page); }
             hash.update(&bytes[..count]);

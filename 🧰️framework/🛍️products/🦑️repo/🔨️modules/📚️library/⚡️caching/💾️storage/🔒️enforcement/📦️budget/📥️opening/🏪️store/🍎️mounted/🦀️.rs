@@ -95,6 +95,9 @@ mod kernel;
 mod receipt;
 
 #[cfg(target_os = "macos")]
+#[path = "witness.rs"]
+mod witness;
+#[cfg(target_os = "macos")]
 #[path = "attachment.rs"]
 mod attachment;
 #[cfg(target_os = "macos")]

@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {observeGlobalFactV1,registerGlobalFactV1} from "../../👁️observation/🟨️.mjs";
 import {implementationPinnedV1,pinnedAuthorityReadV1,settledAuthorityTextV1} from "../../📥️inputs/🔏️revision/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const POLICY=schema.definitions.Policy.const,WORKSPACE_ROOT=".",REGISTRY_FILE="📋️build-owners.json";
 const handlers=new Map(),indexes=new WeakMap(),disk=new Map(),pinnedParses=new Map();
@@ -77,7 +78,7 @@ export function registerOwnerRegistryQuestionV1(kind,answer){handlers.set(kind,a
 /** ❓️ What `registry` answers to one question, `segments` = [kind, ...arguments]. */
 export function answerOwnerRegistryQuestionV1(registry,segments,workspaceRoot=""){
  const[kind,...rest]=segments,answer=handlers.get(kind)??core[kind];
- if(answer===undefined)throw Error("Known owner registry question required: "+kind);
+ if(answer===undefined)throw refuseBuildV1("invalid","graph.known-owner-registry-question-required",{kind:String(kind)});
  return answer(registry,rest,workspaceRoot);
 }
 

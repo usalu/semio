@@ -129,7 +129,7 @@
         },
         "temporaries": {
           "directory": "tmp",
-          "namePattern": "^\\.[0-9a-f]+-[0-9]+\\.(?:nx|tmp)$",
+          "namePattern": "^\\.[0-9a-f]+-[0-9A-F]+\\.[^/]+$",
           "staleMilliseconds": 86400000,
           "pressureStaleMilliseconds": 3600000
         }

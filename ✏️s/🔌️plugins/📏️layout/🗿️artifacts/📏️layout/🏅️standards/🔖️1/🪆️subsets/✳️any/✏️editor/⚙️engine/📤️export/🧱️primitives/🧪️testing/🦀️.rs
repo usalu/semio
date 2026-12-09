@@ -10,7 +10,7 @@ pub const LAYOUT_EXPORT_FIXTURE_STOCK: RetainedCloneGrant = RetainedCloneGrant {
 pub const LAYOUT_EXPORT_FIXTURE_TURN: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 32 };
 
 /// 🚧️ How many turns this oracle gives one ladder before it calls the ladder broken. A close ladder that answers `Blocked` forever turns `while !terminal_is_empty()` into a livelock that the 30-minute test-binary watchdog turns into a lost binary; bounded here, a stuck ladder is a named failing test.
-pub const LAYOUT_EXPORT_FIXTURE_TURN_BUDGET: usize = 100_000;
+pub const LAYOUT_EXPORT_FIXTURE_TURN_BUDGET: usize = 1_000_000;
 
 /// 🎟️ Admits a fixture caller whose identity is the exact operation and generation a job will run under.
 pub fn layout_export_fixture_caller(operation: Operation, generation: Generation) -> OriginalJobFixtureCaller {

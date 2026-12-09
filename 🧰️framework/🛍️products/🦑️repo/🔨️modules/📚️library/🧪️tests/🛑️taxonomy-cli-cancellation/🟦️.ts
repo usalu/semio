@@ -14,7 +14,7 @@ const artifactRoot = process.env.SEMIO_TEST_ARTIFACT_DIR;
 if (!artifactRoot) throw new Error("SEMIO_TEST_ARTIFACT_DIR is required for taxonomy cancellation output.");
 const ticket = join(artifactRoot, "taxonomy-cli-cancellation");
 const workflowPath = resolve(import.meta.dir, "../../🧹️normalization/🎮️command-contract/🔁️workflow/🟦️.ts");
-const commandPath = resolve(import.meta.dir, "../../🧼️workspace-cleanup/🎮️command/🟦️.ts");
+const commandPath = resolve(import.meta.dir, "../../🧼️workspace-cleanup/📜️script.ts");
 const schemaPath = `${library}/🔣️taxonomy.json`;
 const vector = JSON.parse(readFileSync(join(root, library, "🧪️tests/🧫️fixtures/🛑️taxonomy-cli-cancellation/🔣️.json"), "utf8"));
 
@@ -51,10 +51,10 @@ function planOptionFactories(): ((baseline: string, cancel: string | undefined, 
   return [new Bun.Transpiler({ loader: "ts" }).transformSync(code), ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText].map((compiled) => new Function(`${compiled}\nreturn capture;`)());
 }
 
-test("the clean command delegates taxonomy arguments to the extracted workflow owner", () => {
+test("the clean taxonomy script delegates taxonomy arguments to the extracted workflow owner", () => {
   const source = readFileSync(commandPath, "utf8");
   const syntax = ts.createSourceFile("🟦️.ts", source, ts.ScriptTarget.Latest, true);
-  const owner = syntax.statements.find((node) => ts.isClassDeclaration(node) && node.name?.text === "CleanScript") as ts.ClassDeclaration;
+  const owner = syntax.statements.find((node) => ts.isClassDeclaration(node) && node.name?.text === "TaxonomyScript") as ts.ClassDeclaration;
   const run = owner.members.find((node) => ts.isMethodDeclaration(node) && node.name.getText(syntax) === "run")!;
   const calls: ts.CallExpression[] = [];
   const visit = (node: ts.Node): void => {
@@ -63,7 +63,7 @@ test("the clean command delegates taxonomy arguments to the extracted workflow o
   };
   visit(run);
   expect(calls).toHaveLength(1);
-  expect(calls[0]!.arguments.map((argument) => argument.getText(syntax))).toEqual(["this.root", "segments.slice(1)"]);
+  expect(calls[0]!.arguments.map((argument) => argument.getText(syntax))).toEqual(["this.repoRoot", "segments"]);
 });
 
 test("the CLI forwards its guarded cancellation path to every planning implementation", () => {

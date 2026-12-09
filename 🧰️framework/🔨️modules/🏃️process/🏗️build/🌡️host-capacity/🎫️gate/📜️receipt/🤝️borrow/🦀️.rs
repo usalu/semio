@@ -1,5 +1,6 @@
 //! 🤝️ Reads a strict ancestor's live retained admission without revising or retiring it.
 use super::*;
+use crate::refusal;
 
 type Ancestor<'a> = dyn Fn(u64) -> Option<(HolderSample, bool)> + Sync + 'a;
 type Cancellation<'a> = dyn Fn() -> Option<Stop> + Sync + 'a;
@@ -29,7 +30,7 @@ fn resolve_plan(grant:&Value,carried:Option<&str>)->io::Result<Value> {
         offered.unwrap_or_else(||json!({"version":1,"id":grant["id"],"jobs":grant["jobs"],"cpu":grant["cpu"],
             "memoryMegabytes":grant["reservedMegabytes"],"fixedMegabytes":0,"floorMegabytes":0}))
     } else {
-        return Err(invalid());
+        return Err(unborrowable("The parent capacity grant is not retained and carries no issued plan, so it gives no authority to borrow", "Die übergeordnete Kapazitätszusage ist nicht gehalten und trägt keinen ausgegebenen Plan, sie gibt also keine Berechtigung zum Borgen"));
     };
     if !grant_plan_agrees(&plan,grant) || retained && (plan["fixedMegabytes"]!=0 || plan["memoryMegabytes"]!=grant["reservedMegabytes"]) {
         return Err(invalid());
@@ -41,6 +42,14 @@ fn borrowable_scope(grant: &Value) -> bool {
     if grant.get("rebuildScope").is_none() && grant.get("rebuildScopeMode").is_none() { return true; }
     fixed_rebuild_scope(grant)
 }
+
+/// 🧷️ Whether a worker may borrow this grant as the parent of a supplemental booking: its scope is plain or the fixed native one, and it carries or retains the plan it issued.
+/// @see ./🧪️tests/borrowable-parent.json
+pub fn borrowable_parent(grant: &Value) -> bool {
+    borrowable_scope(grant) && (grant.get("plan").is_some() || grant["retainReservation"] == true)
+}
+
+fn unborrowable(english: &str, german: &str) -> io::Error { refusal(english, german) }
 
 /// 🧷️ A read-only binding to the same physical grant and a positively observed ancestor.
 pub struct BorrowedAdmission {
@@ -62,7 +71,7 @@ impl BorrowedAdmission {
             if stop().is_some() { return Err(io::ErrorKind::Interrupted.into()); }
             anchor.verify()?;
             if let Some(transaction) = LedgerTransaction::try_acquire(root)? {
-                break transaction.read_grant_stamped(id)?.ok_or_else(invalid)?;
+                break transaction.read_grant_stamped(id)?.ok_or_else(|| unborrowable("The parent capacity grant is not in the ledger", "Die übergeordnete Kapazitätszusage steht nicht im Register"))?;
             }
             let remaining=expires.saturating_duration_since(Instant::now());
             if remaining.is_zero() { return Err(io::ErrorKind::TimedOut.into()); }
@@ -70,10 +79,16 @@ impl BorrowedAdmission {
         };
         field(&admitted,"revision")?;
         let pid = field(&admitted,"pid")?;
+        if !borrowable_scope(&admitted) {
+            return Err(unborrowable("The parent capacity grant owns a rebuild scope that is not the fixed native scope, so it cannot be borrowed",
+                "Die übergeordnete Kapazitätszusage besitzt einen Neuaufbau-Bereich, der nicht der feste native Bereich ist, und kann nicht geborgt werden"));
+        }
         if pid == u64::from(std::process::id()) || !stable_reservation(&admitted, &admitted) || admitted.get("handover").is_some()
-            || !borrowable_scope(&admitted) || admitted.get("holder").is_some() { return Err(invalid()); }
-        let (observed, phase_marks) = ancestor(pid).ok_or_else(invalid)?;
-        if !current(&admitted, modified, observed, policy.stale)? { return Err(invalid()); }
+            || admitted.get("holder").is_some() { return Err(invalid()); }
+        let (observed, phase_marks) = ancestor(pid).ok_or_else(|| unborrowable("The owner of the parent capacity grant is not an ancestor of this process", "Der Eigentümer der übergeordneten Kapazitätszusage ist kein Vorfahre dieses Prozesses"))?;
+        if !current(&admitted, modified, observed, policy.stale)? {
+            return Err(unborrowable("The parent capacity grant is not current: its owner changed or stopped refreshing it", "Die übergeordnete Kapazitätszusage ist nicht aktuell: ihr Eigentümer hat gewechselt oder sie nicht mehr erneuert"));
+        }
         if fixed_rebuild_scope(&admitted) && plan.is_none() { return Err(invalid()); }
         let retained=admitted["retainReservation"]==true;
         let actual=reservation(&admitted,id)?;
@@ -106,7 +121,7 @@ impl BorrowedAdmission {
         let id=self.id();
         self.anchor.verify()?;
         let row = if let Some(transaction) = LedgerTransaction::try_acquire(&self.anchor.root)? {
-            let (row, modified) = transaction.read_grant_stamped(id)?.ok_or_else(invalid)?;
+            let (row, modified) = transaction.read_grant_stamped(id)?.ok_or_else(lost_grant)?;
             let marker = transaction.preemption(id)?;
             Some((row, modified, marker))
         } else {
@@ -172,7 +187,7 @@ impl BorrowRuntime<'_> {
                 state.preempted|=checked.preempted;
                 Some(checked.reservation)
             }
-            Ok(None) if now.duration_since(state.checked)<self.policy.lock_wait => None,
+            Ok(None) if now.duration_since(state.checked)<self.policy.custody_lost => None,
             Ok(None) => { state.lost=Some(io::ErrorKind::TimedOut.into()); None }
             Err(error) => { state.lost=Some(error); None }
         }

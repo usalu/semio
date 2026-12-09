@@ -244,62 +244,102 @@ pub fn scene_surface<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, s
     surface.try_children(carriers).map_err(|_| ui_assembly_error("scene-surface.lanes"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))
 }
 
-/// 🚚️ Publishes one bounded resource page across all scene lanes for an addressed window.
-pub fn scene_surface_with_resources<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: &T, name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
-    let (spine, lanes) = scene.split_lanes();
-    let props = semio_ui_scene::encode(kind, &spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?;
-    let overhead = 1 + lanes.len() + lanes.iter().filter(|lane| lane.payload.is_empty()).count() + WindowResourceRequests::image_page_nodes();
-    let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(overhead).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
-    let mut resources = Vec::new();
-    for lane in &lanes {
+/// 🧊️ One scene split for one window: the lane-free spine, every lane and the exact resource segment of each, derived once so consecutive page requests of one scene pay for the requested page only (the split clones, serialises and hashes the whole lane, seconds for a 6.7 MB document).
+pub struct PreparedScenePages<T: semio_ui_scene::SceneDoc> {
+    id: String,
+    window_id: String,
+    spine: T,
+    lanes: Vec<(&'static str, String)>,
+    segments: Vec<SceneResourceSegment>,
+}
+
+struct SceneResourceSegment {
+    lane: usize,
+    start: usize,
+    end: usize,
+    resource: window_resource::WindowResource,
+}
+
+impl<T: semio_ui_scene::SceneDoc> PreparedScenePages<T> {
+    /// 🪟️ The window these pages were hashed for.
+    pub fn window_id(&self) -> &str { &self.window_id }
+
+    /// 📏️ Total bytes of every lane.
+    pub fn payload_bytes(&self) -> usize { self.lanes.iter().map(|(_, payload)| payload.len()).sum() }
+}
+
+fn scene_overhead(lanes: &[(&'static str, String)]) -> usize {
+    1 + lanes.len() + lanes.iter().filter(|(_, payload)| payload.is_empty()).count() + WindowResourceRequests::image_page_nodes()
+}
+
+/// 🧊️ Splits `scene` once and hashes every resource segment for `window_id`; see [`scene_surface_from_pages`].
+pub fn prepare_scene_pages<T: semio_ui_scene::SceneDoc>(id: &str, scene: &T, window_id: &str) -> UiAssemblyResult<PreparedScenePages<T>> {
+    let (spine, split) = scene.split_lanes();
+    let lanes: Vec<(&'static str, String)> = split.into_iter().map(|lane| (lane.key, lane.payload)).collect();
+    let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(&lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
+    let mut segments = Vec::new();
+    for (lane_index, (key, payload)) in lanes.iter().enumerate() {
         let mut start = 0;
         let mut segment = 0;
-        while start < lane.payload.len() {
-            if resources.len() >= resource_limit || segment >= UI_BUILT_CHILDREN_MAX {
+        while start < payload.len() {
+            if segments.len() >= resource_limit || segment >= UI_BUILT_CHILDREN_MAX {
                 return Err(ui_assembly_error("scene-resource.metadata-capacity"));
             }
-            let mut end = (start + window_resource::WINDOW_RESOURCE_MAX_BYTES).min(lane.payload.len());
-            while !lane.payload.is_char_boundary(end) { end -= 1; }
-            let text = &lane.payload[start..end];
-            let owner = format!("{id}/{}/{segment}", lane.key);
-            let resource = window_resource::WindowResource::new(requests.window_id, &owner, text).ok_or_else(|| ui_assembly_error("scene-resource.size"))?;
-            resources.push((lane.key, text, resource));
+            let mut end = (start + window_resource::WINDOW_RESOURCE_MAX_BYTES).min(payload.len());
+            while !payload.is_char_boundary(end) { end -= 1; }
+            let owner = format!("{id}/{key}/{segment}");
+            let resource = window_resource::WindowResource::new(window_id, &owner, &payload[start..end]).ok_or_else(|| ui_assembly_error("scene-resource.size"))?;
+            segments.push(SceneResourceSegment { lane: lane_index, start, end, resource });
             start = end;
             segment += 1;
         }
     }
+    Ok(PreparedScenePages { id: id.to_owned(), window_id: window_id.to_owned(), spine, lanes, segments })
+}
+
+/// 🚚️ Publishes one bounded resource page across all scene lanes for an addressed window.
+pub fn scene_surface_with_resources<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: &T, name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    scene_surface_from_pages(id, kind, &prepare_scene_pages(id, scene, requests.window_id)?, name, description, requests)
+}
+
+/// 🚚️ Publishes the page `requests` ask for from scene pages prepared once ([`prepare_scene_pages`]); refuses pages prepared for another surface or window.
+pub fn scene_surface_from_pages<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, pages: &PreparedScenePages<T>, name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    if pages.id != id || pages.window_id != requests.window_id { return Err(ui_assembly_error("scene-resource.prepared-owner")); }
+    let (lanes, segments) = (&pages.lanes, &pages.segments);
+    let props = semio_ui_scene::encode(kind, &pages.spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?;
+    let resource_limit = TREE_WINDOW_BODY_NODE_BUDGET.checked_sub(scene_overhead(lanes)).ok_or_else(|| ui_assembly_error("scene-resource.metadata-capacity"))?;
     let mut inline = vec![false; lanes.len()];
-    let mut remaining = (resource_limit - resources.len()).min(WindowResourceRequests::image_page_nodes());
-    let mut candidates: Vec<_> = lanes.iter().enumerate().filter(|(_, lane)| !lane.payload.is_empty()).map(|(index, lane)| {
-        let segments = resources.iter().filter(|(key, _, _)| *key == lane.key).count();
-        (paged_text_carrier_nodes(&lane.payload).saturating_sub(1 + segments), index)
+    let mut remaining = (resource_limit - segments.len()).min(WindowResourceRequests::image_page_nodes());
+    let mut candidates: Vec<_> = lanes.iter().enumerate().filter(|(_, (_, payload))| !payload.is_empty()).map(|(index, (_, payload))| {
+        let owned = segments.iter().filter(|segment| segment.lane == index).count();
+        (paged_text_carrier_nodes(payload).saturating_sub(1 + owned), index)
     }).collect();
     candidates.sort_unstable();
     for (cost, index) in candidates {
         if cost <= remaining { inline[index] = true; remaining -= cost; }
     }
-    let paged = |key: &str| lanes.iter().position(|lane| lane.key == key).is_some_and(|index| !inline[index]);
+    let paged = |lane: usize| !inline[lane];
     let active = requests.requests.iter().filter(|request| request.body_key == requests.body_key && request.open.is_none() && request.rows == 1)
-        .find_map(|request| resources.iter().position(|(key, _, resource)| paged(key) && resource.request_key() == request.node_key).map(|index| (index, request.offset)));
-    let active = active.or_else(|| resources.iter().position(|(key, _, _)| paged(key)).map(|index| (index, 1)));
+        .find_map(|request| segments.iter().position(|segment| paged(segment.lane) && segment.resource.request_key() == request.node_key).map(|index| (index, request.offset)));
+    let active = active.or_else(|| segments.iter().position(|segment| paged(segment.lane)).map(|index| (index, 1)));
     let mut carriers = Vec::new();
-    for (lane_index, lane) in lanes.iter().enumerate() {
-        if lane.payload.is_empty() || inline[lane_index] {
-            carriers.push(paged_text_carrier(lane.key, &lane.payload)?);
+    for (lane_index, (key, payload)) in lanes.iter().enumerate() {
+        if payload.is_empty() || inline[lane_index] {
+            carriers.push(paged_text_carrier(key, payload)?);
             continue;
         }
-        let mut pages = Vec::new();
-        for (index, (_, text, resource)) in resources.iter().enumerate().filter(|(_, (key, _, _))| *key == lane.key) {
+        let mut children = Vec::new();
+        for (index, segment) in segments.iter().enumerate().filter(|(_, segment)| segment.lane == lane_index) {
             let selected = active.is_some_and(|(current, _)| current == index);
-            let page = window_resource::WindowResourcePage { resource: *resource, index: if selected { active.unwrap().1.clamp(1, resource.pages()) } else { 1 } };
+            let page = window_resource::WindowResourcePage { resource: segment.resource, index: if selected { active.unwrap().1.clamp(1, segment.resource.pages()) } else { 1 } };
             let child = if selected {
-                paged_text_carrier(&page.key(), page.text(text).ok_or_else(|| ui_assembly_error("scene-resource.page"))?)?
+                paged_text_carrier(&page.key(), page.text(&payload[segment.start..segment.end]).ok_or_else(|| ui_assembly_error("scene-resource.page"))?)?
             } else {
                 column().try_id(page.key()).map_err(|_| ui_assembly_error("scene-resource.id"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?
             };
-            pages.push(child);
+            children.push(child);
         }
-        carriers.push(column().try_id(lane.key).map_err(|_| ui_assembly_error("scene-resource.lane"))?.try_children(pages).map_err(|_| ui_assembly_error("scene-resource.segments"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?);
+        carriers.push(column().try_id(*key).map_err(|_| ui_assembly_error("scene-resource.lane"))?.try_children(children).map_err(|_| ui_assembly_error("scene-resource.segments"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?);
     }
     let surface = surface(props).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_label(name).map_err(|_| ui_assembly_error("scene-surface.label"))?;
     let surface = match description { Some(description) => surface.try_describe(description).map_err(|_| ui_assembly_error("scene-surface.description"))?, None => surface };

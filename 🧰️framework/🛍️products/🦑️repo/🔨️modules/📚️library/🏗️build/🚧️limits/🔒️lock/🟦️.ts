@@ -3,6 +3,7 @@ import {join,posix} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import {readLimitsFileV1} from "../📁️inventory/🟦️.ts";
 import {cargoLockMemberManifestsV1} from "../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/members.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🔒️ One difference between a `Cargo.toml` and the `Cargo.lock` that must resolve it: a typed code, the manifest, the item and the facts a message names. */
 export type LockFindingV1=Readonly<{code:"missing"|"member"|"version"|"dependency"|"stale"|"requirement"|"manifest"|"workspace-dependency"|"member-duplicate"|"path";file:string;item:string;detail:Readonly<Record<string,string|number>>}>;
@@ -76,7 +77,7 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
  const parse=ports.toml??bunToml,findings:LockFindingV1[]=[],parsedFiles=new Map<string,Table|null>(),locks=new Map<string,Lock|null>(),reported=new Set<string>();
  const readPhysical=(file:string):unknown=>{
   const data=readLimitsFileV1(root,file,policy.limits.maximumFileBytes);
-  if(data===null)throw Error("Physical Cargo input unavailable");
+  if(data===null)throw refuseBuildV1("failed","limits.physical-cargo-input-unavailable");
   return parse(new TextDecoder().decode(data));
  };
  const read=(file:string):Table|undefined=>{
@@ -134,9 +135,10 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
   checked.add(workspace+"|"+file);
   const lock=lockOf(workspace),lockFile=posix.join(workspace,rules.lock);
   if(lock===undefined){if(!untracked(workspace)&&!reported.has(lockFile)){reported.add(lockFile);findings.push({code:"missing",file,item:workspace,detail:{lock:lockFile,command:command(workspace)}});}return;}
+  const owner=read(posix.join(workspace,rules.manifest)),member=posix.dirname(file)===workspace||owner!==undefined&&table(owner.workspace)!==undefined&&members(workspace,owner).includes(posix.dirname(file));
   const inherited=table(table(space?.workspace)?.package),name=String(pack.name),declared=table(pack.version)?.workspace===true?text(inherited?.version):text(pack.version);
   const candidates=(lock.byName.get(name)??[]).filter(one=>one.source===undefined),entry=candidates.find(one=>one.version===declared)??candidates[0];
-  if(entry===undefined){findings.push({code:"member",file,item:name,detail:{version:declared??"?",lock:lockFile,command:command(workspace)}});return;}
+  if(entry===undefined){if(member)findings.push({code:"member",file,item:name,detail:{version:declared??"?",lock:lockFile,command:command(workspace)}});return;}
   if(declared!==undefined&&entry.version!==declared){findings.push({code:"version",file,item:name,detail:{version:declared,locked:String(entry.version),lock:lockFile,command:command(workspace)}});return;}
   const shared=table(table(space?.workspace)?.dependencies),want=new Map<string,{section:string;requirement?:string}>(),paths:{dependency:string;path:string;from:string}[]=[];
   const collect=(owner:Table|undefined,prefix:string):void=>{
@@ -160,7 +162,7 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
   for(const row of (entry.dependencies as string[]|undefined)??[])listed.set(entryName(row),row);
   for(const [dependency,fact] of want){
    const row=listed.get(dependency);
-   if(row===undefined){findings.push({code:"dependency",file,item:`${name} -> ${dependency}`,detail:{package:name,dependency,section:fact.section,lock:lockFile,command:command(workspace)}});continue;}
+   if(row===undefined){if(member)findings.push({code:"dependency",file,item:`${name} -> ${dependency}`,detail:{package:name,dependency,section:fact.section,lock:lockFile,command:command(workspace)}});continue;}
    if(fact.requirement===undefined)continue;
    const chosen=entryVersion(row),versions=chosen!==undefined?[chosen]:(lock.byName.get(dependency)??[]).map(one=>String(one.version));
    if(versions.length>0&&!versions.some(version=>lockSatisfiesV1(version,fact.requirement!)))findings.push({code:"requirement",file,item:`${name} -> ${dependency}`,detail:{package:name,dependency,requirement:fact.requirement,locked:versions.join(", "),lock:lockFile,command:command(workspace)}});

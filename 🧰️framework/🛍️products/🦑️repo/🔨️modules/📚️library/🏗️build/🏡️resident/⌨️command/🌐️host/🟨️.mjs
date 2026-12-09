@@ -13,7 +13,7 @@ const sleep=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds))
 
 /** ⌨ Runs one host subcommand and returns the process exit code. `runForeground()` runs the service in this process; `command` is the argument vector that does so in a detached child. */
 export async function runHostCommandV1({services=liveServicesV1,kill=(pid,signal)=>process.kill(pid,signal),aliveService=pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}},args,languages,implementation,runForeground,command,environment=process.env,platform=process.platform,cwd=process.cwd(),stdout=process.stdout,stderr=process.stderr,signal,policy,probe=probeConsentV1,launchctl=(program,list)=>{const result=spawnSync(program,list,{windowsHide:true,encoding:"utf8",timeout:10000});return{status:result.status??1,stdout:result.stdout??""};}}){
- const say=(key,fields)=>{const text=renderTextV1(key,fields,languages);return text?text[languages[0]]??Object.values(text)[0]:key;};
+ const say=(key,fields)=>{const text=renderTextV1(key,fields,languages);return text?Object.values(text).join("\n"):key;};
  const print=text=>stdout.write(text+"\n"),fail=text=>stderr.write(text+"\n"),sub=args[0];
  const listed=()=>{try{return services({directory:hostEndpointsV1(implementation,environment,platform).directory,root:cwd});}catch{return[];}};
  const statusLimit=policy?.statusReplyMilliseconds??HOST_POLICY_V1.statusReplyMilliseconds;
@@ -27,7 +27,7 @@ export async function runHostCommandV1({services=liveServicesV1,kill=(pid,signal
    try{
     const{socket}=await connectHostV1({implementation,environment,platform,spawnService:spawnHostServiceV1({command,environment,cwd}),signal,languages,...policy?{policy}:{}});
     socket.destroy();
-   }catch(error){fail(say("host-unavailable",{reason:error instanceof HostUnavailableErrorV1?error.notice(languages[0]??"en"):String(error?.message??error)}));return 1;}
+   }catch(error){fail(say("host-unavailable",{reason:error instanceof HostUnavailableErrorV1?languages.map(language=>error.notice(language)).join("\n"):String(error?.message??error)}));return 1;}
    const found=await status();
    print(say("host-started",{pid:found?.pid??"?",workspaces:found?.workspaces.length??0,megabytes:found?.rssMb??0}));return 0;
   }

@@ -87,7 +87,7 @@ async fn declared_outcome_holds() {
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "delete-link/removes-link-2: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let delta = produced.diff().links.as_ref().expect("delete-link fills the links delta");
-    assert_eq!(delta.removed, vec![semio_s_artifact_layout_layout_mutations_content::diff::LayoutLinkRemoval { id: "link-2".to_string(), index: 1 }], "delete-link's diff carries the id and base index in `removed`");
+    assert_eq!(delta.removed, vec![semio_s_artifact_layout_layout_diff::LayoutLinkRemoval { id: "link-2".to_string(), index: 1 }], "delete-link's diff carries the id and base index in `removed`");
     assert!(delta.inserted.is_empty() && delta.moved.is_empty() && delta.modified.is_empty(), "delete-link touches only the `removed` arm of the links delta");
 }
 

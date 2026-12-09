@@ -679,8 +679,8 @@ pub(super) fn check_plated(annex: AnnexChoice, params: AnnexParams, p: &PlatedPa
             gammas: &[],
         };
         emit(report, annex, case, || {
-            let req = afc * u * u;
-            vec![lift(subject("flangeArea", "Compression flange", "Druckgurt"), area_m2(p.flange_area), area_m2(req / 1e6), &format!("Increase the compression flange area to at least {:.0} mm².", req), &format!("Druckgurtfläche auf mindestens {:.0} mm² erhöhen.", req))]
+            let req = afc / (u * u);
+            vec![cap(subject("flangeArea", "Compression flange", "Druckgurt"), area_m2(p.flange_area), area_m2(req / 1e6), &format!("Limit the compression flange area to {:.0} mm² (the limit h_w/t_w falls with √A_fc).", req), &format!("Druckgurtfläche auf {:.0} mm² begrenzen (die Grenze h_w/t_w sinkt mit √A_fc).", req))]
         });
     }
     if p.alpha_cr > 0.0 && (p.stress_x > 0.0 || p.stress_z > 0.0 || p.shear_stress > 0.0) {

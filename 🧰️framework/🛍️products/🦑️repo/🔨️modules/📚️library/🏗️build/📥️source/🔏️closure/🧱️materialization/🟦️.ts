@@ -9,6 +9,7 @@ import {profileMarkV1,profilePhaseV1} from "../../../⏱️profile/🟨️.mjs";
 import type {SourceInventoryV1} from "../🏗️compiler/🟦️.ts";
 import policy from "../🧬️schema/🔣️.json" with {type:"json"};
 import transport from "./🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const port = transport.definitions.Port.const;
 export const sourceSnapshotFileVariableV1 = port.snapshotEnvironment;
@@ -36,10 +37,10 @@ export async function withNativeSourceSnapshotV1(executable:string, inventory:So
   }));
   checkResourceLeaseControl(control);
   if(result.status===port.unavailable&&result.signal===null)return false;
-  if(result.status!==0||result.signal!==null||result.stderr!=="")throw Error("Native source materialization failed");
+  if(result.status!==0||result.signal!==null||result.stderr!=="")throw refuseBuildV1("failed","source.native-source-materialization-failed");
   const receipt=JSON.parse(result.stdout);
   if(!receipt||Object.keys(receipt).length!==3||receipt.version!==1||typeof receipt.sha256!=="string"||!/^[a-f0-9]{64}$/u.test(receipt.sha256)
-     ||!Number.isSafeInteger(receipt.bytes)||receipt.bytes<1||receipt.bytes>policy.definitions.Policy.const.maximumSnapshotBytes)throw Error("Bounded materialized source receipt required");
+     ||!Number.isSafeInteger(receipt.bytes)||receipt.bytes<1||receipt.bytes>policy.definitions.Policy.const.maximumSnapshotBytes)throw refuseBuildV1("invalid","source.bounded-materialized-source-receipt-required");
   requireIssuedResourceControlInvocationV1(control,original);
   profileMarkV1("source.materialized","native:"+receipt.bytes);
   await use({file,sha256:receipt.sha256,bytes:receipt.bytes});

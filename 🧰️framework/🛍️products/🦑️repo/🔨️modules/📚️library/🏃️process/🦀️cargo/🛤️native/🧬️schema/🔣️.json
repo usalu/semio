@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/cargo-base/v1",
+  "title": "Native repository Cargo session: session texts in English and German.",
+  "definitions": {
+    "Messages": {
+      "const": {
+        "en": {
+          "lane": "[repo cargo] building in lane {lane} ({choice}), {live} of {maximum} lanes held",
+          "laneWaiting": "[repo cargo] every lane is held, waiting for a free one: {holders}",
+          "laneUnavailable": "[repo cargo] cannot open a lane in {root}: {reason}",
+          "pool": "[repo cargo] {tokens} job tokens, memory broker budget {budget} GiB for compiler units",
+          "poolUnavailable": "[repo cargo] job tokens and memory broker unavailable ({reason}); compiling on Cargo's own scheduler",
+          "growthUnavailable": "[repo cargo] internal fault: the memory broker has no growth port ({reason}); a compiler unit above its grant could never grow it",
+          "swept": "[repo cargo] removed {count} session directories of ended builds",
+          "collected": "[repo cargo] released {lanes} idle lanes ({gib} GiB) under disk pressure",
+          "fullRetry": "[repo cargo] the disk is full; collected and running Cargo again ({attempt})",
+          "retentionFailed": "[repo cargo] the outputs of lane {lane} could not be retained: {reason}"
+        },
+        "de": {
+          "lane": "[repo cargo] Build in Spur {lane} ({choice}), {live} von {maximum} Spuren belegt",
+          "laneWaiting": "[repo cargo] alle Spuren sind belegt, warte auf eine freie: {holders}",
+          "laneUnavailable": "[repo cargo] in {root} kann keine Spur geöffnet werden: {reason}",
+          "pool": "[repo cargo] {tokens} Job-Tokens, Speicherbudget des Brokers {budget} GiB für Compiler-Einheiten",
+          "poolUnavailable": "[repo cargo] Job-Tokens und Speicher-Broker nicht verfügbar ({reason}); Kompilierung mit dem eigenen Scheduler von Cargo",
+          "growthUnavailable": "[repo cargo] interner Fehler: der Speicher-Broker hat keinen Wachstumsanschluss ({reason}); eine Compiler-Einheit über ihrer Zusage könnte sie nie vergrößern",
+          "swept": "[repo cargo] {count} Sitzungsverzeichnisse beendeter Builds entfernt",
+          "collected": "[repo cargo] {lanes} ruhende Spuren ({gib} GiB) unter Plattendruck freigegeben",
+          "fullRetry": "[repo cargo] die Platte ist voll; aufgeräumt und Cargo läuft erneut ({attempt})",
+          "retentionFailed": "[repo cargo] die Ausgaben der Spur {lane} konnten nicht aufbewahrt werden: {reason}"
+        }
+      }
+    }
+  }
+}

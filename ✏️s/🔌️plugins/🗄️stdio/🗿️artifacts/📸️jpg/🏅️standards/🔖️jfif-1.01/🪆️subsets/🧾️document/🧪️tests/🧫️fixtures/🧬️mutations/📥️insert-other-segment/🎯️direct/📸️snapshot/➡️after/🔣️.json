@@ -3,12 +3,7 @@
   "image": {
     "width": 1,
     "height": 1,
-    "pixels": [
-      18,
-      52,
-      86,
-      255
-    ],
+    "pixels": "EjRW/w==",
     "jfifVersion": [
       1,
       1
@@ -18,25 +13,11 @@
     "jfifYDensity": 1,
     "otherSegments": [
       {
-        "data": [
-          83,
-          119,
-          97,
-          116,
-          99,
-          104
-        ],
+        "data": "U3dhdGNo",
         "marker": 254
       },
       {
-        "data": [
-          68,
-          105,
-          114,
-          101,
-          99,
-          116
-        ],
+        "data": "RGlyZWN0",
         "marker": 254
       }
     ]

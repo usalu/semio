@@ -3,7 +3,7 @@ import schemaContract from"./🧬️schema/🔣️.json"with{type:"json"};
 import dependencyAdmission from"../📥️source/🔏️closure/🔁️dependencies/🧬️schema/🔣️.json"with{type:"json"};
 import{createHash}from"node:crypto";
 import{closeSync,constants,existsSync,fstatSync,lstatSync,openSync,readlinkSync,readSync,writeSync}from"node:fs";
-import{dirname,join,resolve}from"node:path";
+import{dirname,isAbsolute,join,resolve}from"node:path";
 import{fileURLToPath}from"node:url";
 import{abortLeaseRootV1,registerLeaseImplementationProviderV1,registerLeaseYieldHandlerV1}from"../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/🟦️.ts";
 import{implementationPinnedV1,physicalSourceOriginV1}from"../📥️inputs/🔏️revision/🟨️.mjs";
@@ -101,6 +101,7 @@ export function isHalfEditedModuleLoadV1(error){
  return policy.names.includes(error.name)||error.name==="SyntaxError"&&String(error.message).startsWith(policy.syntaxErrorPrefix);
 }
 const missingPackage=/Cannot find (?:package|module) '([^']+)'/u,importerOf=/(?:imported )?from '?([^'\s]+)'?/u;
+const moduleOfLoadV1=value=>{const named=typeof value.position?.file==="string"?value.position.file:typeof value.referrer==="string"?value.referrer:importerOf.exec(String(value.message))?.[1];return typeof named==="string"&&isAbsolute(named)?named:undefined;};
 const entryOf=(lstat,path)=>{try{return lstat(path);}catch{return undefined;}};
 /** 🏚️ Tells whether a module-resolution failure is the footprint of a dependency store that is not attached: the missing bare package resolves through a `node_modules` (or a package link inside it) found above the importing file that is a link whose target does not exist, as after the storage image behind it was detached. Returns the package, the dangling link and its target, `undefined` for any other failure (a relative specifier, a missing package behind a healthy link). The file system access is injectable so the rule runs on a fake tree.
  * @see ./🧪️tests/🏚️dangling-store/🟦️.ts */
@@ -142,7 +143,7 @@ export function staleImplementationOfV1(error,environment=process.env){
    return{origin:"error",moved:[],message,dependencyReadmission:true};
   }
   if(STALE_IMPLEMENTATION_CODES_V1.has(value.code))return{origin:"error",moved:value.moved??[],message:String(value.message)};
-  if(!bundled&&isHalfEditedModuleLoadV1(value)&&!danglingDependencyStoreOfV1(value))return{origin:"load",moved:[],message:String(value.message).split("\n")[0].slice(0,300)+(typeof value.position?.file==="string"?" ("+value.position.file+(Number.isInteger(value.position.line)?":"+value.position.line:"")+")":"")};
+  if(!bundled&&isHalfEditedModuleLoadV1(value)&&!danglingDependencyStoreOfV1(value)){const module=moduleOfLoadV1(value);return{origin:"load",moved:[],message:String(value.message).split("\n")[0].slice(0,300)+(typeof value.position?.file==="string"?" ("+value.position.file+(Number.isInteger(value.position.line)?":"+value.position.line:"")+")":""),...module===undefined?{}:{path:module}};}
   if(value.name==="OwnedCommandFailure"&&value.outcome?.status===protocol.exitCode)return{origin:"exit",moved:[],message:""};
   for(const inner of[value.cause,...(Array.isArray(value.errors)?value.errors:[])]){const found=walk(inner,depth+1,bundled||Array.isArray(value.errors));if(found)return found;}
   return undefined;

@@ -29,6 +29,9 @@ mod row_curves;
 #[path = "📊️outcomes/🦀️.rs"]
 mod outcomes;
 
+#[path = "❄️snow-shape/🦀️.rs"]
+mod snow_shape;
+
 const SAMPLES: usize = 48;
 const SNOW_MU2_CAP: f64 = 1.6;
 const PARAMETRIC_T_LIM_H: f64 = 20.0 / 60.0;
@@ -1104,6 +1107,7 @@ fn diagrams_unbased(document: &En1991Snapshot, report: &CheckReport, focus: Opti
     }
     if want(Group::Snow) {
         out.extend(snow_mu(document, report).into_iter().flatten());
+        out.extend(snow_shape::shapes(document, report));
         out.extend(roof_snow_loads(document, report));
         out.extend(row_curves::roof_surface_mu(document, report));
     }

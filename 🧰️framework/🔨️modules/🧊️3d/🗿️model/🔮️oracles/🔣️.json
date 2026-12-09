@@ -205,10 +205,12 @@
       "capabilities": [
         "model.solids.tessellation",
         "model.pose.skinning",
-        "model.viewer.projection"
+        "model.viewer.projection",
+        "model.viewer.stage"
       ],
       "comparisonProfiles": [
-        "ordered-json-v1"
+        "ordered-json-v1",
+        "model-viewer-float-v1"
       ],
       "license": "MIT",
       "testOnly": true,
@@ -401,6 +403,12 @@
     }
   ],
   "noOracleDecisions": [],
-  "comparisonProfiles": [],
+  "comparisonProfiles": [
+    {
+      "id": "model-viewer-float-v1",
+      "description": "Structural identity with an absolute numeric tolerance of 5e-5, the single precision of three.js against the double precision of the viewer. Ids, flags and orders compare exactly.",
+      "tolerance": 5e-05
+    }
+  ],
   "oracleHostPackages": []
 }

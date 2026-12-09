@@ -2,7 +2,7 @@ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typ
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {affectedChangedFilesV1,renderAffectedRowV1,selectAffectedTestsV1,type AffectedPortsV1} from "../🎯️affected/🟦️.ts";
-import {readCheckoutTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,testFileResultV1,renderTestFileResultV1,resolveTestFilesV1,testFileSuiteMembershipV1,routeTestFilesEachV1,testFileArgumentsV1,validateTestFileDocumentV1,type TestFilePlanV1,type TestFileResultV1} from "../🟦️.ts";
+import {testFileRoutesAtLevelV1,testFileLevelV1,readCheckoutTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,testFileResultV1,renderTestFileResultV1,resolveTestFilesV1,testFileResolutionRootV1,testFileSuiteMembershipV1,routeTestFilesEachV1,testFileArgumentsV1,validateTestFileDocumentV1,type TestFilePlanV1,type TestFileResultV1} from "../🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import type {TestFileRunPortsV1} from "../🏃️run/🟦️.ts";
 import {readTestFileVitestOwnersV1,type TestFileVitestOwnerV1,type TestFileVitestLoadV1} from "../🧪️vitest/🟦️.ts";
@@ -14,6 +14,7 @@ import snapshotPolicy from "../../📸️snapshot/🔣️.json" with {type:"json
 import type {TestFilePolicyV1} from "../🟦️.ts";
 import {profileMarkV1,profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import goWire from "../🏃️run/🐹️go/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📮️ Writes the JSON verdict of `repo test-file --json` to its own channel: the file named by the environment variable of the policy, written whole beside it and renamed into place, so nothing a child process prints to the standard output can ever mix into it.
  * @see ../🧬️schema/🔣️.json */
@@ -35,9 +36,9 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
    &&ports.run?.policy===undefined&&ports.run?.tables===undefined&&ports.vitest===undefined;
   const loadTables=()=>ports.run?.tables??readTestFileTablesV1(root,rules);
   let tables=eligibleGoPlan?undefined:loadTables();
-  const {snapshotTerminalRequestOfV1,writeSnapshotChildV1}=await import("../../📸️snapshot/🧾️terminal/🟦️.ts"),terminal=snapshotTerminalRequestOfV1(environment),artifactDirectory=environment.SEMIO_TEST_ARTIFACT_DIR,provisional=new Map<string,import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1>();
+  const {snapshotTerminalRequestOfV1,writeSnapshotChildV1}=await import("../../📸️snapshot/🧾️terminal/🟦️.ts"),terminal=snapshotTerminalRequestOfV1(environment),artifactDirectory=environment.SEMIO_TEST_ARTIFACT_DIR,provisional=new Map<string,import("../🧾️provisional/📮️transport/🟦️.ts").CargoReceiptReplyV1>();
   let snapshotReceipt:import("../../📸️snapshot/🟦️.ts").SnapshotReceiptV1|undefined;
-  if(terminal){tables??=loadTables();const {snapshotReceiptOfV1}=await import("../../📸️snapshot/🟦️.ts");snapshotReceipt=snapshotReceiptOfV1(environment);if(!options.json||options.dryRun||options.affected||options.remoteOnly||!artifactDirectory||!snapshotReceipt||snapshotReceipt.mode!=="root"||!snapshotReceipt.consistent||environment.SEMIO_SOURCE_SNAPSHOT!==snapshotReceipt.digest||realpathSync(snapshotReceipt.snapshotRoot)!==realpathSync(root)||ports.run?.remote||ports.run?.provisionalCargoReceipt)throw Error("Original local test-file result on its held root snapshot required");}
+  if(terminal){tables??=loadTables();const {snapshotReceiptOfV1}=await import("../../📸️snapshot/🟦️.ts");snapshotReceipt=snapshotReceiptOfV1(environment);if(!options.json||options.dryRun||options.affected||options.remoteOnly||!artifactDirectory||!snapshotReceipt||snapshotReceipt.mode!=="root"||!snapshotReceipt.consistent||environment.SEMIO_SOURCE_SNAPSHOT!==snapshotReceipt.digest||realpathSync(snapshotReceipt.snapshotRoot)!==realpathSync(root)||ports.run?.remote||ports.run?.provisionalCargoReceipt)throw refuseBuildV1("invalid","test-file.original-local-test-file-result-on-its");}
   let nativePlan:TestFilePlanV1|undefined;
   if(eligibleGoPlan&&terminal===undefined){
    const {createCapacityControlV1}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts");
@@ -63,12 +64,12 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
     if(!selection.tests.length)notice(testFileTextV1(shown,"affected.none"));
     files=selection.tests;
     for(const [file,owner] of selection.vitest)owners.set(file,owner);
-   }else files=resolveTestFilesV1(root,directory,options.files,rules,environment[snapshotPolicy.environment.liveRoot]);
+   }else files=resolveTestFilesV1(testFileResolutionRootV1(root,environment,environment[snapshotPolicy.environment.liveRoot]),directory,options.files,rules,environment[snapshotPolicy.environment.liveRoot]);
    const candidates=files.filter(file=>!owners.has(file)&&!testFileSuiteMembershipV1(file,suiteTables,rules));
    for(const [file,owner] of await readTestFileVitestOwnersV1(root,candidates,rules,ports.vitest))owners.set(file,owner);
    return routeTestFilesEachV1(root,files,suiteTables,rules,process.platform,undefined,owners);
   };
-  const {routes,refusals}=await selectedRoutes();
+  const {routes:routed,refusals}=await selectedRoutes(),routes=testFileRoutesAtLevelV1(routed,testFileLevelV1(options,environment));
   for(const refusal of refusals)notice(renderRepoErrorV1(refusal.error,language));
   const refused=refusals.length>0;
   const plan:TestFilePlanV1={version:1,files:routes},planProblems=validateTestFileDocumentV1("Plan",plan);
@@ -77,12 +78,12 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
   let result:TestFileResultV1;
   if(routes.length){
    const {runTestFileRoutesV1}=await import("../🏃️run/🟦️.ts"),{createTestFileRemoteV1}=await import("../🌐️remote/🟦️.ts"),remote=terminal?undefined:ports.run?.remote??await createTestFileRemoteV1(root,options.remoteOnly?{...environment,SEMIO_TEST_FILE_OFFLOAD:"always"}:environment);
-   result=await runTestFileRoutesV1(root,routes,{bail:options.bail,json:options.json,language:shown,...(options.remoteOnly?{remoteOnly:true}:{})},{...ports.run,policy:rules,tables:tables??new Map(),notice,capacity:ports.run?.capacity??(await import("../🛂️capacity/🟦️.ts")).createTestFileCapacityV1(),...remote===undefined?{}:{remote},...terminal&&terminal.scope!=="held"?{provisionalCargoReceipt:async(file,receipt)=>{if(receipt.token!==terminal.token||provisional.has(file))throw Error("Unique same-invocation Cargo observation required");provisional.set(file,receipt);}}:{}});
+   result=await runTestFileRoutesV1(root,routes,{bail:options.bail,json:options.json,language:shown,...(options.remoteOnly?{remoteOnly:true}:{}),level:testFileLevelV1(options,environment)},{...ports.run,policy:rules,tables:tables??new Map(),notice,capacity:ports.run?.capacity??(await import("../🛂️capacity/🟦️.ts")).createTestFileCapacityV1(),...remote===undefined?{}:{remote},...terminal&&terminal.scope!=="held"?{provisionalCargoReceipt:async(file,receipt)=>{if(receipt.token!==terminal.token||provisional.has(file))throw refuseBuildV1("invalid","test-file.unique-same-invocation-cargo-observation-required");provisional.set(file,receipt);}}:{}});
   }else result=testFileResultV1([],0,options.bail);
   const published:string[]=[];let committed=false;
   try{
    if(terminal&&terminal.scope!=="held"){
-    const {attachProvisionalCargoReceiptsV1}=await import("../🧾️provisional/🟦️.ts"),{publishProvisionalCargoReceiptV1}=await import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts");
+    const {attachProvisionalCargoReceiptsV1}=await import("../🧾️provisional/🟦️.ts"),{publishProvisionalCargoReceiptV1}=await import("../🧾️provisional/📮️transport/🟦️.ts");
     result=await attachProvisionalCargoReceiptsV1(result,terminal.token,provisional,async reply=>{const reference=await publishProvisionalCargoReceiptV1(terminal,artifactDirectory!,reply);published.push(reference.name);return reference;});
    }
    const problems=validateTestFileDocumentV1("Result",result);

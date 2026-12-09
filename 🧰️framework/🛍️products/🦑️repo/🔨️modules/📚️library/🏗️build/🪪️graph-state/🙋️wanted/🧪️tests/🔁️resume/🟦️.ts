@@ -90,7 +90,7 @@ test("a damaged state file, the state of another owner and an expired request ar
  try{
   const path=join(temp("state"),"serve-state.json"),store=serveStateFileV1(path),serving=client("serving"),lines:string[]=[];
   const request={version:1 as const,requester:"g1-m06",platform:PLATFORM,graphKey:KEY,projects:names,createdMs:1,expiresMs:1000};
-  const state={version:1 as const,owner:"g1-server",platform:PLATFORM,savedMs:5,held:[{request,list:["p0"],told:true,toldAt:2,heldAt:1}],told:["k".repeat(64)],reading:"request" as const};
+  const state={version:1 as const,owner:"g1-server",platform:PLATFORM,savedMs:5,held:[{request,list:["p0"],told:true,toldAt:2,heldAt:1}],told:["k".repeat(64)],reading:"request" as const,backoff:[],peakMegabytes:0};
   const run=(owner:string)=>runWantedServerV1({client:serving,owner,platform:PLATFORM,steerDirectory:temp("steer"),language:"en",requesters:async()=>[],headroom:async()=>({freeMegabytes:0,pressure:"normal"}),state:store,infer:async()=>({ok:true,status:0,seconds:1,generation:1,detail:""}),quietMilliseconds:async()=>0,say:line=>lines.push(line),signal:new AbortController().signal,now:()=>5_000,sleep:async()=>{},rounds:1});
   store.save(state);expect(store.load()).toEqual(state);expect(existsSync(path+"."+process.pid+".tmp")).toBe(false);
   await run("g1-other");expect(lines,"another owner's state is not ours").toEqual([]);

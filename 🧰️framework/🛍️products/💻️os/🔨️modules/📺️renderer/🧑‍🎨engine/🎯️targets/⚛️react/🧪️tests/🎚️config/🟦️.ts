@@ -160,6 +160,7 @@ const engineTestSuites = [
   engineSuite("📣️command-categories-and-dispatch"),
   engineSuite("🧭️command-funnel"),
   engineSuite("⌨️keybinding-route"),
+  engineSuite("🛠️tool-shortcuts"),
   engineSuite("🧲️pane-eligibility"),
   engineSuite("💾️save-unavailable-hint", "tsx"),
   engineSuite("🗂️settings-and-marketplace-tabs"),

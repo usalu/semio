@@ -78,6 +78,15 @@
     },
     "graph-generate": {
       "executor": "repo:script",
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          },
+          "sourceInputObservation": "freshness"
+        }
+      },
       "cache": true,
       "options": {
         "cwd": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/📦️packages/🦀️rust",

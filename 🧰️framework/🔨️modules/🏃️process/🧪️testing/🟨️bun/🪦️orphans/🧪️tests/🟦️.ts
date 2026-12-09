@@ -1,6 +1,9 @@
 /** 🪦️ Laws of the orphan and open files guard of `bun test` processes: the ceiling follows an independent Python model, the descriptor count equals what `lsof` lists, the soft limit of a real process stops it at the ceiling, a real test process whose runner is killed ends itself and what it started (and survives without the guard), the runner side stops a real process above its ceiling by name (EN and DE) and stops and names a real process a file left behind. */
 import{expect,test}from"bun:test";
 import{spawn,spawnSync}from"node:child_process";
+import{existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{dirname,join,resolve}from"node:path";
 import{createInterface}from"node:readline";
 import{fileURLToPath}from"node:url";
 import Ajv from"ajv";
@@ -138,3 +141,37 @@ test.skipIf(!lsofAvailable)("a real process above its open files ceiling is stop
 test("the guard is off with SEMIO_TEST_ORPHAN_GUARD=off and a process handed to init has no parent to watch",()=>{
  expect(startTestOrphanGuardV1({SEMIO_TEST_ORPHAN_GUARD:"off"})).toBeUndefined();
 });
+
+const projectRoot=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"bunfig.toml"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
+const projectPreloads=():string[]=>((Bun.TOML.parse(readFileSync(join(projectRoot,"bunfig.toml"),"utf8")) as{test:{preload:string[]}}).test.preload).map(file=>resolve(projectRoot,file));
+const preloadedRun=(preloads:readonly string[],boundMilliseconds:number)=>new Promise<{status:number|null;timedOut:boolean;seconds:number;text:string}>(accept=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-preload-")),started=Date.now();
+ writeFileSync(join(directory,"bunfig.toml"),`[test]\npreload = ${JSON.stringify(preloads)}\n`);
+ writeFileSync(join(directory,"a.test.ts"),'import{expect,test}from"bun:test";\ntest("trivial",()=>{expect(1).toBe(1);});\n');
+ const child=spawn(process.execPath,["test","-c",join(directory,"bunfig.toml"),join(directory,"a.test.ts")],{cwd:directory,stdio:["ignore","pipe","pipe"],env:{...process.env,SEMIO_RUNTIME_GUARD:undefined}});
+ let text="",timedOut=false;
+ child.stdout.on("data",chunk=>{text+=chunk;});child.stderr.on("data",chunk=>{text+=chunk;});
+ const timer=setTimeout(()=>{timedOut=true;child.kill("SIGKILL");},boundMilliseconds);
+ child.once("close",status=>{clearTimeout(timer);rmSync(directory,{recursive:true,force:true});accept({status,timedOut,seconds:(Date.now()-started)/1000,text});});
+});
+
+test("a preload that never settles is reported as a hang within the bound, so the load law below has teeth",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-preload-stuck-")),stuck=join(directory,"stuck.ts");
+ writeFileSync(stuck,"await new Promise(()=>{});\n");
+ try{
+  const run=await preloadedRun([stuck],3000);
+  expect(run.timedOut).toBe(true);expect(run.status).not.toBe(0);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+},30000);
+
+test("every test preload of the project bunfig loads in a bare test process, alone and all together, within the bound, whatever the load, and none of them queues at the host capacity gate",async()=>{
+ const preloads=projectPreloads();
+ expect(preloads.length).toBeGreaterThan(0);
+ for(const set of[...preloads.map(file=>[file]),preloads]){
+  const run=await preloadedRun(set,60000);
+  expect(run.timedOut,set.join(" ")+"\n"+run.text).toBe(false);
+  expect(run.status,run.text).toBe(0);
+  expect(run.text).not.toContain("[capacity]");
+  expect(run.seconds).toBeLessThan(60);
+ }
+},360000);

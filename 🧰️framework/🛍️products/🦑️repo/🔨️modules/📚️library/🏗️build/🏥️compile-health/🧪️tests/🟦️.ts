@@ -172,15 +172,15 @@ test("the fleet status merges the records of all machines to the newest revision
  const read=await readFleetHealthV1({root:directory,environment:{SEMIO_FLEET_STORE_ROOT:store},now:()=>2_200_000} as never);
  expect((read.health as {revision:{id:string}}).revision.id).toBe("L3");
  const lines:string[]=[];
- expect(await runFleetCliV1(directory,["status","--section=health","--lang=en"],{},line=>lines.push(line),{readers:{health:async()=>({health:section})},now:()=>2_200_000})).toBe(0);
+ expect(await runFleetCliV1(directory,["status","--section=health","--language=en"],{},line=>lines.push(line),{readers:{health:async()=>({health:section})},now:()=>2_200_000})).toBe(0);
  expect(lines.join("\n")).toContain("Compile health at revision L3");
  expect(lines.join("\n")).toContain("changed by: H2: b body");
  const json:string[]=[];
  await runFleetCliV1(directory,["status","--section=health","--json"],{},line=>json.push(line),{readers:{health:async()=>({health:section})},now:()=>2_200_000});
  expect(JSON.parse(json.join("\n")).sections.health.rows[0].crate).toBe("b");
  const usage:string[]=[];
- expect(await runHealthCliV1(directory,["schedule","--bogus","--lang=en"],{},line=>usage.push(line))).toBe(2);
+ expect(await runHealthCliV1(directory,["schedule","--bogus","--language=en"],{},line=>usage.push(line))).toBe(2);
  expect(usage[0]).toBe("Usage: repo fleet schedule [--once|--watch|--now] [--plan] [--family=<family>]");
- expect(await runHealthCliV1(directory,["schedule","--once","--watch","--lang=de"],{},line=>usage.push(line))).toBe(2);
+ expect(await runHealthCliV1(directory,["schedule","--once","--watch","--language=de"],{},line=>usage.push(line))).toBe(2);
  expect(usage[1]).toBe("Aufruf: repo fleet schedule [--once|--watch|--now] [--plan] [--family=<Familie>]");
 }));

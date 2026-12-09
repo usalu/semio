@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { parseProbeJsonLines, type ProbeRecord } from "../../🔨️modules/🧪️viz-probe/🟦️.ts";
-import vectors from "./🔣️.json";
+import vectors from "./🧫️fixtures/🔣️.json";
 
 type Check = { readonly module: string; readonly name: string; readonly subject: () => unknown; readonly oracle: () => unknown; readonly tolerance: number };
 

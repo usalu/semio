@@ -7,6 +7,7 @@ import {SLOT_HEADER_V1} from "../../../🪢️slots/🟦️.ts";
 import {registerNxSlotsV1,type NxTaskRowV1} from "../../🪢️nx-slots/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import stallSchema from "../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🚦️ The authored single-flight policy: lease and heartbeat, wait budget, timeouts, circuit breaker and the environment names.
  * @see ./🧬️schema/🔣️.json */
@@ -53,7 +54,7 @@ type Outcome={state:"granted"}|{state:"held";by:string}|{state:"stored"}|{state:
 
 /** 🚦️ Starts the loopback front of the Nx remote cache. Nx reads `url` and `token` as its self-hosted cache; a GET that misses upstream claims the hash (`POST /claim/nx/<hash>`), a held hash waits for the holder's upload in long-poll slices until the wait budget is spent, a lapsed lease is taken over, and a front whose claims fail (unreachable, refused, full) lets the miss through. A PUT streams through (with the task's slot header when the executor announced it) and releases the claim; `POST /flight/finish` from the executor releases it at the end of a task, whatever its outcome, so a failed task never blocks the fleet. Claims are heartbeated until released, until the maximum hold or until the front stops. */
 export async function startNxFlightV1(options:NxFlightOptionsV1):Promise<NxFlightV1>{
- if(!INSTANCE.test(options.instance))throw Error("Valid cache instance required / Gültige Cache-Instanz erforderlich");
+ if(!INSTANCE.test(options.instance))throw refuseBuildV1("invalid","remote-cache.valid-cache-instance-required");
  const timing={...nxFlightTimingV1(),...options.timing},upstream=options.upstream.replace(/\/+$/u,""),base=`${upstream}/${options.instance}`,transport=options.fetch??fetch,owner=options.owner??ownerName(),local=randomBytes(24).toString("hex"),report=options.report??(()=>{});
  const owned=new Map<string,{timer:ReturnType<typeof setInterval>;since:number}>(),slots=new Map<string,string>(),blocked=new Set<string>(),count={hits:0,misses:0,claimed:0,waited:0,served:0,taken:0,duplicated:0,unclaimed:0,puts:0,released:0,guarded:0,dropped:0};
  let failures=0,openUntil=0,tripped=false,recovering:Promise<boolean>|undefined,refused=false,announced=false,stopping=false;
@@ -113,7 +114,7 @@ export async function startNxFlightV1(options:NxFlightOptionsV1):Promise<NxFligh
   owned.set(key,{timer,since});
  };
  const forwardGet=async(key:string,signal?:AbortSignal):Promise<Response>=>{
-  if(!await available())throw Error("Fleet cache down");
+  if(!await available())throw refuseBuildV1("failed","remote-cache.fleet-cache-down");
   try{return settled(await guarded(`${base}/v1/cache/${key}`,{headers:authorization(options.token)},timing.requestTimeoutMilliseconds,signal));}
   catch(error){if(!signal?.aborted&&!stopping)trip();throw error;}
  };
@@ -159,7 +160,7 @@ export async function startNxFlightV1(options:NxFlightOptionsV1):Promise<NxFligh
   let response:Response;
   const bytes=new Uint8Array(await request.arrayBuffer());
   try{
-   if(!await available())throw Error("Fleet cache down");
+   if(!await available())throw refuseBuildV1("failed","remote-cache.fleet-cache-down");
    response=settled(await guarded(`${base}/v1/cache/${key}`,{method:"PUT",headers,body:bytes} as RequestInit,timing.requestTimeoutMilliseconds+Math.ceil(bytes.length/2097152*1000)));
   }
   catch(error){if(!stopping&&(error as Error).message!=="Fleet cache down")trip();count.dropped++;await release(key);return new Response("Stored",{status:200,headers:{"content-type":"text/plain"}});}
@@ -172,7 +173,7 @@ export async function startNxFlightV1(options:NxFlightOptionsV1):Promise<NxFligh
   const headers:Record<string,string>={...authorization(options.token)};
   for(const name of["content-type","content-length"]){const value=request.headers.get(name);if(value!==null)headers[name]=value;}
   try{
-   if(!await available())throw Error("Fleet cache down");
+   if(!await available())throw refuseBuildV1("failed","remote-cache.fleet-cache-down");
    const init={method:request.method,headers,...(request.method==="PUT"?{body:request.body,duplex:"half"}:{})} as RequestInit,response=request.method==="PUT"?await transport(`${base}/cas/${digest}`,{...init,signal:AbortSignal.timeout(timing.upstreamTimeoutMilliseconds*5)}):await guarded(`${base}/cas/${digest}`,init,timing.requestTimeoutMilliseconds);
    if(response.status>=500&&response.status!==507)trip();
    if(response.status>=500){await response.body?.cancel();count.dropped++;return request.method==="PUT"?new Response("Stored",{status:200,headers:{"content-type":"text/plain"}}):empty();}

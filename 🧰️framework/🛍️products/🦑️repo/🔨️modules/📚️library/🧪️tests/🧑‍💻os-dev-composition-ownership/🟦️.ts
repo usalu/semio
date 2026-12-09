@@ -15,7 +15,7 @@ type Fixture = Readonly<{
   consumers: readonly Readonly<{ id: string; mode: "direct-import" | "dynamic-import" | "source-data" | "detached-import"; path: string; requiredTokens: readonly string[]; forbiddenTokens: readonly string[]; minimumOccurrences?: number }>[];
   projectInputs: readonly Readonly<{ project: string; inputs: readonly string[] }>[];
   generatorContracts: readonly Readonly<{ id: "dev-distribution-bundle" | "playground-session" | "scale-fixture"; ownerPath: string; ownerIds: readonly string[] }>[];
-  generatedBoundaries: readonly Readonly<{ id: "shard-worker" | "module-bridge"; filename: string; constant: "SHARD_WORKER_FILE" | "MODULE_BRIDGE_FILE"; authorityPath: string; producerOwner: "browser-host-staging"; producerToken: string }>[];
+  generatedBoundaries: readonly Readonly<{ id: "shard-worker" | "module-bridge"; filename: string; constant: "SHARD_WORKER_FILE" | "MODULE_BRIDGE_FILE"; authorityPath: string; producerPath: string; producerToken: string }>[];
   routerForbiddenSymbols: readonly string[];
   registration: Readonly<{ target: string; command: string; packagePath: string; projectPath: string }>;
 }>;
@@ -30,9 +30,9 @@ describe("OS development composition ownership", () => {
     
     expect(fixture["schemaVersion"]).toEqual(1);expect(fixture["contractContext"]["name"]).toEqual("🧑‍💻os-dev-composition-ownership");expect(fixture["contractContext"]["kind"]).toEqual("os-dev-composition-ownership");expect(fixture["contractContext"]["parentKinds"]).toEqual(["fixtures","schema","tests"]);expect(fixture["routerPath"]).toEqual("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts");expect(fixture["ownerImporterPath"]).toEqual("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🧰️test-kit/🟦️.ts");expect(fixture["registration"]["target"]).toEqual("test-os-dev-composition-ownership");expect(fixture["registration"]["command"]).toEqual("repo run @semio-tech/repo-lib:test-os-dev-composition-ownership");expect(fixture["registration"]["packagePath"]).toEqual("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/package.json");expect(fixture["registration"]["projectPath"]).toEqual("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📋️project.json");
     
-    expect(fixture.owners).toHaveLength(47);
-    expect(new Set(fixture.owners.map(({ id }) => id)).size).toBe(47);
-    expect(new Set(fixture.owners.map(({ path }) => path)).size).toBe(47);
+    expect(fixture.owners).toHaveLength(46);
+    expect(new Set(fixture.owners.map(({ id }) => id)).size).toBe(46);
+    expect(new Set(fixture.owners.map(({ path }) => path)).size).toBe(46);
     expect(fixture.contextChains.map(({ owner }) => owner).sort()).toEqual(fixture.owners.map(({ id }) => id).sort());
     expect(new Set(fixture.consumers.map(({ id }) => id)).size).toBe(fixture.consumers.length);
     expect(new Set(fixture.projectInputs.map(({ project }) => project)).size).toBe(fixture.projectInputs.length);
@@ -53,8 +53,9 @@ describe("OS development composition ownership", () => {
     for (const symbol of fixture.routerForbiddenSymbols) expect(router, symbol).not.toMatch(new RegExp(`(?:class|function|const|type|interface)\\s+${symbol}\\b`));
     expect(router).not.toContain("import.meta.vitest");
     expect(router).not.toContain("export { blake3Hex, Blake3Hasher }");
-    expect(router).toContain("new ScriptRouter(import.meta.dir)");
-    expect(router).toContain("receiveScriptProcessInvocation(process.env, original => runScriptMain(router, { invocation: original");
+    expect(router).toContain("new ScriptRouter(import.meta.dirname)");
+    expect(router).toContain('receiveOrOpenScriptProcessInvocationV1(process.env, "os-dev", original => {');
+    expect(router).toContain("runScriptMain(router,{invocation:original");
   });
 
   test("resolves every owner through its complete registered semantic ancestry", () => {
@@ -71,17 +72,33 @@ describe("OS development composition ownership", () => {
     }
   });
 
-  test("imports all 47 behavior owners directly into their existing verification concern", () => {
+  test("imports all 46 behavior owners into their existing verification concern, directly or through one explicit public package entry", () => {
     const importerPath = resolve(repoRoot, fixture.ownerImporterPath);
-    const source = ts.createSourceFile(importerPath, readFileSync(importerPath, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const ownerPaths = new Set(fixture.owners.map(({ path }) => resolve(repoRoot, path)));
-    const importedOwners = source.statements.flatMap((statement) => {
-      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || !statement.moduleSpecifier.text.startsWith(".")) return [];
-      const imported = resolve(dirname(importerPath), statement.moduleSpecifier.text);
-      return ownerPaths.has(imported) ? [imported] : [];
+    const parse = (path: string) => ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const resolveModule = (specifier: string, from: string): string | undefined => {
+      try {
+        return specifier.startsWith(".") ? resolve(from, specifier) : Bun.resolveSync(specifier, from);
+      } catch {
+        return undefined;
+      }
+    };
+    const ownersReachedBy = (module: string): string[] => {
+      if (ownerPaths.has(module)) return [module];
+      if (!module.endsWith(".ts") || !existsSync(module)) return [];
+      return [...new Set(parse(module).statements.flatMap((statement) => {
+        if (!ts.isExportDeclaration(statement) || !statement.moduleSpecifier || !ts.isStringLiteral(statement.moduleSpecifier)) return [];
+        const target = resolveModule(statement.moduleSpecifier.text, dirname(module));
+        return target && ownerPaths.has(target) ? [target] : [];
+      }))];
+    };
+    const importedOwners = parse(importerPath).statements.flatMap((statement) => {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) return [];
+      const module = resolveModule(statement.moduleSpecifier.text, dirname(importerPath));
+      return module ? ownersReachedBy(module) : [];
     });
     expect(new Set(importedOwners)).toEqual(ownerPaths);
-    expect(importedOwners).toHaveLength(47);
+    expect(importedOwners).toHaveLength(46);
   });
 
   test("publishes every declared owner API and binds router imports to that public map", () => {
@@ -142,7 +159,7 @@ describe("OS development composition ownership", () => {
     const registration = fixture.registration;
     const packageManifest = JSON.parse(readFileSync(resolve(repoRoot, registration.packagePath), "utf8")) as { scripts?: Record<string, string> };
     expect(packageManifest.scripts?.[registration.target]).toBe(`repo run @semio-tech/repo-lib:${registration.target}`);
-    expect(registration.command).toBe(`repo ${packageManifest.scripts?.[registration.target]}`);
+    expect(registration.command).toBe(packageManifest.scripts?.[registration.target]);
     const project = JSON.parse(readFileSync(resolve(repoRoot, registration.projectPath), "utf8")) as { targets?: Record<string, { inputs?: string[]; options?: { command?: string } }> };
     const target = project.targets?.[registration.target];
     expect(target?.options?.command).toBe("repo ./📜️script.ts test os-dev-composition-ownership");
@@ -157,20 +174,19 @@ describe("OS development composition ownership", () => {
       ...fixture.owners.map(({ path }) => path),
       ...fixture.consumers.map(({ path }) => path),
       ...fixture.projectInputs.map(({ project }) => project),
-      ...fixture.generatedBoundaries.map(({ authorityPath }) => authorityPath),
+      ...fixture.generatedBoundaries.flatMap(({ authorityPath, producerPath }) => [authorityPath, producerPath]),
     ]);
     const expectedInputs = ["sharedGlobals", ...[...contractPaths].map((path) => `{workspaceRoot}/${path}`)].sort();
     expect([...(target?.inputs ?? [])].sort()).toEqual(expectedInputs);
-    const packageRouter = readFileSync(resolve(repoRoot, dirname(registration.projectPath), "📜️script.ts"), "utf8");
+    const packageRouter = readFileSync(resolve(libraryRoot, "🧪️tests/🔬️typescript-package-commands/⚖️ownership-law-routes/🟦️.ts"), "utf8");
     expect(packageRouter).toContain('segments[0] === "os-dev-composition-ownership"');
     expect(packageRouter).toContain("🧪️tests/🧑‍💻os-dev-composition-ownership/🟦️.ts");
   });
 
-  test("keeps exact generated boundary names visible to their staging producer", () => {
-    const owners = new Map(fixture.owners.map((owner) => [owner.id, owner]));
+  test("keeps exact generated boundary names visible to their producer", () => {
     for (const boundary of fixture.generatedBoundaries) {
       const authority = readFileSync(resolve(repoRoot, boundary.authorityPath), "utf8");
-      const producer = readFileSync(resolve(repoRoot, owners.get(boundary.producerOwner)!.path), "utf8");
+      const producer = readFileSync(resolve(repoRoot, boundary.producerPath), "utf8");
       expect(authority, boundary.id).toContain(`export const ${boundary.constant} = ${JSON.stringify(boundary.filename)}`);
       expect(producer, boundary.id).toContain(boundary.constant);
       expect(producer, boundary.id).toContain(boundary.producerToken);

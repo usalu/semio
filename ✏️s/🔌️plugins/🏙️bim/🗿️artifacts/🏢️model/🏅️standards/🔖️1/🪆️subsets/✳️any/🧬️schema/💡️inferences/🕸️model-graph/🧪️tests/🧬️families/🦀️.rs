@@ -82,6 +82,9 @@ fn table() -> ModelSnapshot {
     from_json_str((*TABLE), JsonMemberPolicy::Reject).expect("the table decodes")
 }
 
+static FRAME_INFERRED: std::sync::LazyLock<ModelInference> = std::sync::LazyLock::new(|| ModelInference::infer(&frame()).expect("infers"));
+static TABLE_INFERRED: std::sync::LazyLock<ModelInference> = std::sync::LazyLock::new(|| ModelInference::infer(&table()).expect("infers"));
+
 fn settle(session: &mut ModelInferenceSession, snapshot: &ModelSnapshot) {
     session.update(snapshot, &ModelDiff::default());
 }
@@ -99,7 +102,7 @@ const HEA_AREA: f64 = 2.0 * 0.2 * 0.01 + (0.19 - 2.0 * 0.01) * 0.0065;
 #[test]
 fn families_are_cache_transparent_warm_equals_cold_equals_uncached() {
     let snapshot = frame();
-    let uncached = ModelInference::infer(&snapshot).expect("infers");
+    let uncached = &*FRAME_INFERRED;
     assert_eq!(uncached.families.keys().collect::<Vec<_>>(), ["fam-hea", "fam-rhs", "fam-table"]);
     take_hashed();
     let mut session = ModelInferenceSession::new();
@@ -108,25 +111,29 @@ fn families_are_cache_transparent_warm_equals_cold_equals_uncached() {
     assert_eq!(cold.families, uncached.families);
     let warm = session.refresh(&snapshot).clone();
     assert_eq!(session.report().computed, 0, "a second refresh is all cache hits");
-    assert_eq!(warm, uncached);
-    assert_eq!(cold, uncached);
+    assert_eq!(warm, *uncached);
+    assert_eq!(cold, *uncached);
 }
 
 #[test]
 fn a_family_profile_is_what_the_solid_of_a_column_a_beam_and_a_railing_is_built_from() {
-    let inference = ModelInference::infer(&frame()).expect("infers");
-    close(volume(&inference, "col-hea"), HEA_AREA * 3.0);
-    close(volume(&inference, "col-plain"), 0.2 * 0.2 * 3.0);
+    let inference = &*FRAME_INFERRED;
+    close(volume(inference, "col-hea"), HEA_AREA * 3.0);
+    close(volume(inference, "col-plain"), 0.2 * 0.2 * 3.0);
     let mut plain = frame();
     plain.beam_types.get_mut("bt-rhs").expect("type").profile = Profile::Rectangle { width: 0.1, depth: 0.06 };
     plain.railings.get_mut("rail-rhs").expect("railing").profile = Profile::Rectangle { width: 0.1, depth: 0.06 };
-    let reference = ModelInference::infer(&plain).expect("infers");
-    close(volume(&inference, "beam-rhs"), volume(&reference, "beam-rhs"));
-    close(volume(&inference, "rail-rhs"), volume(&reference, "rail-rhs"));
-    assert!(volume(&inference, "beam-rhs") > 0.0 && volume(&inference, "rail-rhs") > 0.0);
     let mut by_shape = frame();
     by_shape.column_types.get_mut("ct-hea").expect("type").profile = Profile::IShape { width: 0.2, depth: 0.19, web: 0.0065, flange: 0.01 };
-    close(volume(&inference, "col-hea"), volume(&ModelInference::infer(&by_shape).expect("infers"), "col-hea"));
+    let (reference, by_shape) = std::thread::scope(|scope| {
+        let reference = scope.spawn(|| ModelInference::infer(&plain).expect("infers"));
+        let by_shape = ModelInference::infer(&by_shape).expect("infers");
+        (reference.join().expect("the plain reference infers"), by_shape)
+    });
+    close(volume(inference, "beam-rhs"), volume(&reference, "beam-rhs"));
+    close(volume(inference, "rail-rhs"), volume(&reference, "rail-rhs"));
+    assert!(volume(inference, "beam-rhs") > 0.0 && volume(inference, "rail-rhs") > 0.0);
+    close(volume(inference, "col-hea"), volume(&by_shape, "col-hea"));
     close(inference.quantities.elements["col-hea"].gross_area, HEA_AREA);
 }
 
@@ -193,10 +200,17 @@ fn every_authored_input_of_a_family_recomputes_it_and_equals_a_fresh_inference()
             model.family_solids.cold_remove("s-top");
         }),
     ];
-    for (index, edit) in edits.iter().enumerate() {
+    let stages: Vec<ModelSnapshot> = edits.iter().map(|edit| {
         edit(&mut current);
-        let incremental = session.refresh(&current).clone();
-        assert_eq!(incremental, ModelInference::infer(&current).expect("infers"), "edit {index}");
+        current.clone()
+    }).collect();
+    let fresh: Vec<ModelInference> = std::thread::scope(|scope| {
+        let runs: Vec<_> = stages.iter().map(|stage| scope.spawn(|| ModelInference::infer(stage).expect("infers"))).collect();
+        runs.into_iter().map(|run| run.join().expect("the fresh reference infers")).collect()
+    });
+    for (index, (stage, fresh)) in stages.iter().zip(&fresh).enumerate() {
+        let incremental = session.refresh(stage).clone();
+        assert_eq!(incremental, *fresh, "edit {index}");
     }
     assert!(session.inference().families["fam-table"].parameters.is_empty());
 }
@@ -227,7 +241,7 @@ fn a_family_that_is_no_profile_is_a_dangling_profile_too() {
 
 #[test]
 fn every_kind_of_fault_of_a_family_is_a_diagnostic_naming_the_family_and_the_part() {
-    let inference = ModelInference::infer(&table()).expect("infers");
+    let inference = &*TABLE_INFERRED;
     let slugs: std::collections::BTreeSet<&str> = inference.diagnostics.iter().map(|found| found.code.slug()).filter(|slug| slug.starts_with("family.")).collect();
     for want in ["family.syntax", "family.kind", "family.cycle", "family.unknown", "family.division-by-zero", "family.negative", "family.dependency"] {
         assert!(slugs.contains(want), "{want} missing in {slugs:?}");
@@ -240,7 +254,7 @@ fn every_kind_of_fault_of_a_family_is_a_diagnostic_naming_the_family_and_the_par
 
 #[test]
 fn the_text_projection_of_the_families_is_the_oracle_table() {
-    let inference = ModelInference::infer(&table()).expect("infers");
+    let inference = &*TABLE_INFERRED;
     let text = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families::metrics::table_json(&inference.families);
     let parsed: serde_json::Value = serde_json::from_str(&text).expect("JSON");
     assert_eq!(parsed.as_object().expect("object").len(), 5);

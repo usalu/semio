@@ -387,7 +387,161 @@
         "de": "Stdio Semio"
       },
       "main": false,
-      "shards": []
+      "shards": [],
+      "appLibraries": [
+        {
+          "root": "🗃️apps/🧿️semio/🧊️brep/🦀️.rs",
+          "enum": "StdioSemioBrepApps",
+          "variants": [
+            "SemioBrepEditor",
+            "SemioBrepViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🖊️drawing/🦀️.rs",
+          "enum": "StdioSemioDrawingApps",
+          "variants": [
+            "SemioDrawingEditor",
+            "SemioDrawingViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🕸️graph/🦀️.rs",
+          "enum": "StdioSemioGraphApps",
+          "variants": [
+            "SemioGraphEditor",
+            "SemioGraphViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🧰️kit/🦀️.rs",
+          "enum": "StdioSemioKitApps",
+          "variants": [
+            "SemioKitEditor",
+            "SemioKitViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🔺️mesh/🦀️.rs",
+          "enum": "StdioSemioMeshApps",
+          "variants": [
+            "SemioMeshEditor",
+            "SemioMeshViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/📦️object/🦀️.rs",
+          "enum": "StdioSemioObjectApps",
+          "variants": [
+            "SemioObjectEditor",
+            "SemioObjectViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/📊️table/🦀️.rs",
+          "enum": "StdioSemioTableApps",
+          "variants": [
+            "SemioTableEditor",
+            "SemioTableViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🔤️text/🦀️.rs",
+          "enum": "StdioSemioTextApps",
+          "variants": [
+            "SemioTextEditor",
+            "SemioTextViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🎞️animation/🦀️.rs",
+          "enum": "StdioSemioAnimationApps",
+          "variants": [
+            "SemioAnimationEditor",
+            "SemioAnimationViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🌐️any/🦀️.rs",
+          "enum": "StdioSemioAnyApps",
+          "variants": [
+            "SemioAnyEditor",
+            "SemioAnyViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🔊️audio/🦀️.rs",
+          "enum": "StdioSemioAudioApps",
+          "variants": [
+            "SemioAudioEditor",
+            "SemioAudioViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/📐️cad/🦀️.rs",
+          "enum": "StdioSemioCadApps",
+          "variants": [
+            "SemioCadEditor",
+            "SemioCadViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/📑️document/🦀️.rs",
+          "enum": "StdioSemioDocumentApps",
+          "variants": [
+            "SemioDocumentEditor",
+            "SemioDocumentViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🌊️flow/🦀️.rs",
+          "enum": "StdioSemioFlowApps",
+          "variants": [
+            "SemioFlowEditor",
+            "SemioFlowViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🖼️image/🦀️.rs",
+          "enum": "StdioSemioImageApps",
+          "variants": [
+            "SemioImageEditor",
+            "SemioImageViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🏛️model/🦀️.rs",
+          "enum": "StdioSemioModelApps",
+          "variants": [
+            "SemioModelEditor",
+            "SemioModelViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/📽️presentation/🦀️.rs",
+          "enum": "StdioSemioPresentationApps",
+          "variants": [
+            "SemioPresentationEditor",
+            "SemioPresentationViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🔢️value/🦀️.rs",
+          "enum": "StdioSemioValueApps",
+          "variants": [
+            "SemioValueEditor",
+            "SemioValueViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧿️semio/🎬️video/🦀️.rs",
+          "enum": "StdioSemioVideoApps",
+          "variants": [
+            "SemioVideoEditor",
+            "SemioVideoViewer"
+          ]
+        }
+      ]
     },
     {
       "id": "stdio-media",
@@ -420,7 +574,67 @@
         "de": "Stdio Bild"
       },
       "main": false,
-      "shards": []
+      "shards": [],
+      "appLibraries": [
+        {
+          "root": "🗃️apps/📷️png/🦀️.rs",
+          "enum": "StdioPngApps",
+          "variants": [
+            "PngEditor",
+            "PngViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/📸️jpg/🦀️.rs",
+          "enum": "StdioJpgApps",
+          "variants": [
+            "JpgAnyEditor",
+            "JpgAnyViewer",
+            "JpgBaselineEditor",
+            "JpgBaselineViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🪟️bmp/🦀️.rs",
+          "enum": "StdioBmpApps",
+          "variants": [
+            "BmpEditor",
+            "BmpViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🖼️tiff/🦀️.rs",
+          "enum": "StdioTiffApps",
+          "variants": [
+            "TiffAnyEditor",
+            "TiffAnyViewer",
+            "TiffBaselineEditor",
+            "TiffBaselineViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🎞️gif/🦀️.rs",
+          "enum": "StdioGifApps",
+          "variants": [
+            "Gif87aEditor",
+            "Gif87aViewer",
+            "Gif89aEditor",
+            "Gif89aViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🎨️svg/🦀️.rs",
+          "enum": "StdioSvgApps",
+          "variants": [
+            "SvgAnyEditor",
+            "SvgAnyViewer",
+            "SvgBasicEditor",
+            "SvgBasicViewer",
+            "SvgTinyEditor",
+            "SvgTinyViewer"
+          ]
+        }
+      ]
     },
     {
       "id": "stdio-binary",

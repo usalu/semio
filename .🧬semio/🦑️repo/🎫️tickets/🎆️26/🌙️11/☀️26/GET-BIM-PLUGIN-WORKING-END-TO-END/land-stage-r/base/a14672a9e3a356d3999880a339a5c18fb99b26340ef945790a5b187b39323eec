@@ -1,0 +1,382 @@
+import {FLEET_STORE_FULL_REASON_V1,fleetStoreRefusalV1} from "../../🌐️remote-execution/🚀️offload/🈵️store-refusal/🟦️.ts";
+import {LAND_SCRIPT_EXTENSIONS_V1,landResolveSpecifierV1} from "../🧭️resolver/🟦️.ts";
+import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
+import {landSpawnWaitV1} from "../🪟️overlay/🟦️.ts";
+import {debugProbeAlternativeV1,debugProbesOfV1,type DebugProbeHitV1} from "../../🚧️limits/🐞️probes/🟦️.ts";
+import {limitsTextFitV1,limitsTextV1} from "../../🚧️limits/📖️texts/🟦️.ts";
+import {existsSync,readFileSync,realpathSync} from "node:fs";
+import {availableParallelism,loadavg} from "node:os";
+import {dirname,join,resolve} from "node:path";
+import {readTypecheckPolicyV1,resolveTypecheckPathsV1,renderTypecheckResultV1,runTypecheckV1,typecheckCacheDirectoryV1,typecheckImportersV1,type TypecheckPolicyV1} from "../../🔬️typecheck/🟦️.ts";
+import {readTestFilePolicyV1,readTestFileTablesV1} from "../../🔬️test-file/🟦️.ts";
+import {selectAffectedTestsV1} from "../../🔬️test-file/🎯️affected/🟦️.ts";
+import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {writeDiagnosticLineV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📤️output/🟦️.ts";
+import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
+import {rustGraphV1,rustSelectionsV1,rustTouchedCratesV1} from "../../🦀️rust-change/🟦️.ts";
+import {landCopyInputsV1,landMissingInputsV1} from "../📥️inputs/🟦️.ts";
+import {writeLandCheckoutRecordV1} from "../🏷️checkout/🟦️.ts";
+import {landTestSourceV1} from "../🎯️declared/🟦️.ts";
+import {landTextV1,landUnverifiedKeyV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
+import {landLiveLawsV1} from "../🏝️live-laws/🟦️.ts";
+import type {LandRemoteOutcomeV1,LandRemotePortV1} from "../🛰️remote/🟦️.ts";
+import type {LandRecheckScopeV1} from "../🔁️recheck/🟦️.ts";
+import {landGrantWaitV1} from "../⏳️grant-wait/🟦️.ts";
+import {landSuiteLawReasonsV1,type LandSuiteLawReasonV1} from "../⚖️suite-law/🟦️.ts";
+import {landBaselineSplitV1,type LandBaselineHostV1,type LandBaselinePortV1} from "../📒️baseline/🟦️.ts";
+import {landTypecheckSplitV1,type LandTypecheckBaselinePortV1,type LandTypecheckRunV1} from "../📒️baseline/🔬️typecheck/🟦️.ts";
+import {staleImplementationOfV1} from "../../🧷️format-stamps/🟨️.mjs";
+
+/** 🔑️ The text of each reason the suite laws are selected. */
+const LAW_REASON_KEYS={table:"law.reason.table","test-added":"law.reason.test-added","test-removed":"law.reason.test-removed","test-changed":"law.reason.test-changed"} as const satisfies Record<LandSuiteLawReasonV1,LandTextKeyV1>;
+
+/** 🚦️ The checks of a landing in the order they run. */
+export type LandGateIdV1="debug-lines"|"dangling-imports"|"limits"|"typecheck"|"rust"|"suite-law"|"tests"|"bench";
+/** 📍️ Where a gate ran: on a fleet worker (`detail` names it) or on this machine (`detail` names why no worker verified it, empty when none was asked). */
+export type LandRanV1=Readonly<{kind:"fleet"|"local";detail:string}>;
+/** ⚖️ The one typed verdict of a gate that ran: `passed`, `caused` (it failed because of the stage, or the stage cannot be verified as it is: too large), `live-red` (it passed, every red it saw fails on the live tree too) or `unverified` (an infrastructure `cause`, see `LandGateCauseV1`: never a refusal that needs a restage and never a pass). A skipped gate has none. */
+export type LandGateVerdictV1="passed"|"caused"|"live-red"|"unverified";
+/** 🩺️ Why a gate is unverified: its test files waited past the capacity bound (`capacity`), the baseline of the live tree did not complete (`baseline`), no fleet worker could verify it and the machine did not either (`fleet`), or the host budget or machinery ended the run (`host`). Every cause is an outcome of the infrastructure, never of the stage. */
+export type LandGateCauseV1="capacity"|"baseline"|"fleet"|"host";
+/** 🧾️ The verdict of one check. */
+export type LandGateRowV1=Readonly<{id:LandGateIdV1;status:"passed"|"failed"|"skipped"|"unverified";verdict?:LandGateVerdictV1;cause?:LandGateCauseV1;seconds:number;detail:readonly string[];notVerified?:readonly string[];ran?:LandRanV1;reason?:"capacity"|"too-large"|"baseline"}>;
+/** 🧪️ The outcome of a test run: the lines to show and, per failing file, the names of its failing tests (empty when the file failed without naming one, then `detail` holds the tail of its output). `bound` marks a failure caused by the live workspace binding of the file. */
+export type LandTestFailureV1=Readonly<{file:string;names:readonly string[];detail:string;bound?:boolean;timedOut?:readonly string[]}>;
+/** 🙈️ A test file that was not verified: its declared needs are unmet on the machine that ran it (`missing` says which), so it neither passed nor failed. */
+export type LandNotVerifiedV1=Readonly<{file:string;missing:string}>;
+/** ⏱️ A test file that did not run because its wait for a capacity grant outlasted the declared bound (stopped by the gate, or reported not run by `repo test-file`); `holder` is the wait line it printed (who it was waiting behind). It is not a failure: no test ran. */
+export type LandExpiredV1=Readonly<{file:string;holder:string}>;
+export type LandTestOutcomeV1=Readonly<{passed:boolean;lines:readonly string[];failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[];ran?:LandRanV1;unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";tail?:string;seconds?:number}>;
+
+/** 🔌️ The seams of the checks; tests replace them, the defaults run the real tools against the overlay. */
+export type LandGatePortsV1=Readonly<{
+ clone?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;
+ typecheck?:(overlay:string,paths:readonly string[],language:LandLanguageV1,signal?:AbortSignal)=>Promise<Readonly<{passed:boolean;lines:readonly string[]}>>;
+ rust?:(request:Readonly<{root:string;overlay:string;changeset:LandChangesetV1;language:LandLanguageV1;crates:readonly string[];notice:(line:string)=>void;environment?:NodeJS.ProcessEnv;signal?:AbortSignal}>)=>Promise<Readonly<{passed:boolean;lines:readonly string[];unverified?:boolean}>>;
+ tests?:(request:LandTestRequestV1)=>Promise<LandTestOutcomeV1>;
+ bench?:(request:Readonly<{root:string;signal?:AbortSignal}>)=>Promise<Readonly<{passed:boolean;lines:readonly string[]}>>;
+ remote?:LandRemotePortV1;
+ remove?:(path:string)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;
+ affected?:(request:Readonly<{overlay:string;paths:readonly string[]}>)=>Promise<readonly string[]>;
+ baseline?:LandBaselinePortV1;
+ host?:()=>LandBaselineHostV1;
+ typecheckBaseline?:LandTypecheckBaselinePortV1;
+ /** ⏩️ A judging run of a batch: the first red gate skips every gate after it, because the planner only needs to know that the run is red and which stage a gate names; the slow gates run again on the next, smaller list anyway. */
+ failFast?:boolean;
+ deferred?:string[];notice?:(line:string)=>void;now?:()=>number;signal?:AbortSignal;environment?:NodeJS.ProcessEnv;
+}>;
+
+const SKIPPED=new Set(["node_modules","dist","target",".cache","🤖️generated","🗑️generated"]);
+const resolves=(directory:string,specifier:string):boolean=>landResolveSpecifierV1(directory,specifier)!==undefined;
+
+/** 🔎️ Lists the relative imports of the given files (checkout-relative) that resolve to no existing file under the root. */
+export function landDanglingImportsV1(root:string,files:readonly string[]):readonly Readonly<{file:string;specifier:string}>[]{
+ const rows:{file:string;specifier:string}[]=[];
+ for(const file of files){
+  const path=resolve(root,file);
+  if(!existsSync(path)||!LAND_SCRIPT_EXTENSIONS_V1.some(extension=>file.endsWith(extension))||file.endsWith(".d.ts"))continue;
+  for(const specifier of landSpecifiersV1(readFileSync(path,"utf8")))if(!resolves(dirname(path),specifier))rows.push({file,specifier});
+ }
+ return Object.freeze(rows);
+}
+
+const isScript=(path:string,limits:LandPolicyV1):boolean=>limits.gates.scriptExtensions.some(extension=>path.endsWith(extension));
+const keyOf=(file:string):string=>file.replace(/(?:\.d\.mts|\.mts|\.mjs|\.tsx|\.ts|\.js|\.jsx|\.cjs|\.cts)$/u,"");
+
+/** 📐️ The type-check policy of an overlay: the declared scan roots when the overlay holds them, else the cloned roots, so importers are found wherever the overlay was cloned. */
+export function landTypecheckPolicyV1(overlay:string,limits:LandPolicyV1=readLandPolicyV1()):TypecheckPolicyV1{
+ const base=readTypecheckPolicyV1();
+ return base.scanRoots.some(scan=>existsSync(join(overlay,scan)))?base:{...base,scanRoots:[...limits.overlay.roots]};
+}
+
+/** 🧭️ The scripts a changeset puts under check: every written script plus the importers of every deleted one. */
+export function landCheckedScriptsV1(overlay:string,changeset:LandChangesetV1,cacheDirectory:string,limits:LandPolicyV1=readLandPolicyV1()):readonly string[]{
+ const written=changeset.entries.filter(entry=>entry.op==="write"&&isScript(entry.path,limits)).map(entry=>entry.path),removed=changeset.entries.filter(entry=>entry.op==="delete"&&isScript(entry.path,limits)).map(entry=>entry.path);
+ const importers=removed.length?typecheckImportersV1(overlay,removed.map(keyOf),cacheDirectory,landTypecheckPolicyV1(overlay,limits)).filter(file=>existsSync(resolve(overlay,file))):[];
+ return Object.freeze([...new Set([...written,...importers])].sort());
+}
+
+/** 🦀️ The crate names a changeset puts under check: the owners (`🦀️rust-change` ownership, so a module mounted into a crate from outside its manifest directory counts) of every Rust source, build script, manifest and `Cargo.lock` it touches, in the overlay and, for a crate the overlay does not hold, in the live tree `root`; a lock file selects the members whose resolved dependency set changed (the changed `[[package]]` entries of members and the members that use a changed package; the scope closure adds their dependents), a workspace manifest edit confined to `[workspace.dependencies]` the members that inherit a changed entry, any other workspace manifest edit every member of its workspace. Never empty for a changeset that touches Rust of a crate. */
+export function landTouchedCratesV1(overlay:string,changeset:LandChangesetV1,limits:LandPolicyV1=readLandPolicyV1(),root:string=overlay):readonly string[]{
+ const paths=changeset.entries.map(entry=>entry.path).filter(path=>limits.gates.rustExtensions.some(extension=>path.endsWith(extension)));
+ if(paths.length===0)return Object.freeze([]);
+ const graph=rustGraphV1(overlay),selections=rustSelectionsV1(graph,paths,{before:root,after:overlay}),crates=new Set(rustTouchedCratesV1(graph,paths,undefined,selections)),lost=paths.filter(path=>!selections.has(path)&&rustTouchedCratesV1(graph,[path]).length===0);
+ if(lost.length>0)for(const crate of rustTouchedCratesV1(rustGraphV1(root),lost))crates.add(crate);
+ return Object.freeze([...crates].sort());
+}
+
+/** 🧪️ The declared tests of the touched members: a written test file itself (a source that imports a test API and that no suite table names a helper, see `landTestSourceV1`), the `🧪️tests/🟦️.ts` entry beside any other written path below a `🧪️tests` folder (a fixture, a helper), else the `🧪️tests/🟦️.ts` entry of the nearest member above every other touched path. The tests that import a written helper are selected by the affected tests gate. */
+export function landDeclaredTestsV1(overlay:string,changeset:LandChangesetV1):readonly string[]{
+ const tests=new Set<string>(),decoder=new TextDecoder();let rules:ReturnType<typeof readTestFilePolicyV1>|undefined,helpers:ReadonlySet<string>|undefined;
+ const isTest=(path:string):boolean=>{
+  rules??=readTestFilePolicyV1();
+  if(helpers===undefined){
+   const found=new Set<string>();
+   try{const tables=readTestFileTablesV1(overlay,rules);for(const row of rules.tables)for(const helper of tables.get(row.id)?.helpers??[])found.add(row.root+"/"+helper);}catch{}
+   helpers=found;
+  }
+  const bytes=changeset.bytes.get(path);
+  let text:string;
+  try{text=bytes===undefined?readFileSync(join(overlay,path),"utf8"):decoder.decode(bytes);}catch{return false;}
+  return landTestSourceV1(path,text,helpers,rules);
+ };
+ for(const entry of changeset.entries){
+  if(entry.op!=="write")continue;
+  if(entry.path.includes("/🧪️tests/")){
+   if(entry.path.endsWith(".ts")&&isTest(entry.path)){tests.add(entry.path);continue;}
+   const entryTest=entry.path.slice(0,entry.path.indexOf("/🧪️tests/"))+"/🧪️tests/🟦️.ts";
+   if(existsSync(join(overlay,entryTest)))tests.add(entryTest);
+   continue;
+  }
+  for(let directory=dirname(entry.path);directory!=="."&&directory!=="";directory=dirname(directory)){
+   const file=join(directory,"🧪️tests","🟦️.ts");
+   if(existsSync(join(overlay,file))){tests.add(file.split("\\").join("/"));break;}
+  }
+ }
+ return Object.freeze([...tests].sort());
+}
+
+/** 🎯️ The test files the changed paths of a changeset affect, selected through the import graph and the suite tables of the overlay (the same selection as `repo test-file --affected`): a leaf module selects its importing tests, a widely imported module the declared suite that owns it. */
+export const landAffectedTestsV1:NonNullable<LandGatePortsV1["affected"]>=request=>selectAffectedTestsV1(request.overlay,request.paths,readTestFileTablesV1(request.overlay),readTestFilePolicyV1()).then(selection=>selection.tests);
+
+/** 🛑️ A compiler run that ended in an abort nobody on this machine asked for (the host, a worker or a budget cut it) says nothing about the change, so it is unverified and never caused: a `typecheck.compiler.failed` refusal whose reason names an abort, or a bare abort error, qualifies; the cancellation of the land itself and every other compiler failure do not. */
+export const landCompilerAbortedV1=(error:unknown,cancelled:boolean):boolean=>{
+ const row=error as {name?:unknown;code?:unknown;key?:unknown;values?:{reason?:unknown}}|null;
+ if(cancelled||typeof row!=="object"||row===null)return false;
+ if(row.name==="AbortError")return true;
+ const reason=row.values?.reason;
+ return row.code==="failed"&&row.key==="typecheck.compiler.failed"&&typeof reason==="string"&&/\babort(?:ed)?\b/iu.test(reason);
+};
+
+const typecheckRunV1=async(overlay:string,paths:readonly string[],language:LandLanguageV1,noImporters:boolean,signal?:AbortSignal):Promise<Readonly<{passed:boolean;lines:readonly string[]}>>=>{
+ const real=realpathSync(overlay),rules=landTypecheckPolicyV1(real),touched=resolveTypecheckPathsV1(real,real,paths,rules),result=await runTypecheckV1(real,touched,{paths,json:false,dryRun:false,noImporters,allErrors:false,declarations:false,language},language,{cacheDirectory:typecheckCacheDirectoryV1(real),signal},rules);
+ return {passed:result.status==="passed",lines:renderTypecheckResultV1(result,language).split("\n")};
+};
+
+/** ⚙️ The default type check: `repo typecheck` of the checked scripts and their importers in the overlay. */
+export const landTypecheckV1:NonNullable<LandGatePortsV1["typecheck"]>=(overlay,paths,language,signal)=>typecheckRunV1(overlay,paths,language,false,signal);
+
+/** 🪞️ The default live type check of the typecheck baseline: `repo typecheck` of the named files alone (no importers) on the live checkout, the same compiler run as the gate without the stage. */
+export const landTypecheckLiveV1:LandTypecheckRunV1=request=>typecheckRunV1(request.root,request.files,request.language,true,request.signal);
+
+/** 🐞️ The temporary debug probes a changeset writes under the checked roots (the markers, `dbg!` and print macros of library code, `debugger` statements, see the limits policy): every probe of every written file below an area root, read from `root` (the overlay) for the crate manifests. Scoped to the changeset, so a peer's in-flight line elsewhere never blocks a landing. */
+export function landDebugLinesV1(changeset:LandChangesetV1,limits:LandPolicyV1=readLandPolicyV1(),root?:string):readonly DebugProbeHitV1[]{
+ const rows:DebugProbeHitV1[]=[],decoder=new TextDecoder(),cache=new Map<string,boolean>();
+ for(const entry of changeset.entries){
+  const bytes=changeset.bytes.get(entry.path);
+  if(entry.op!=="write"||bytes===undefined||!limits.areas.some(rule=>entry.path.startsWith(rule.prefix+"/")))continue;
+  rows.push(...debugProbesOfV1(entry.path,decoder.decode(bytes),{cache,...root===undefined?{}:{root}}));
+ }
+ return Object.freeze(rows);
+}
+
+/** ⚙️ The default latency check: `repo bench latency --strict` on the live checkout (the budgets measure the installed commands, not the overlay). */
+export const landBenchV1:NonNullable<LandGatePortsV1["bench"]>=async request=>{
+ const run=await landSpawnWaitV1(process.env.SEMIO_REPO_BINARY??"repo",[...readLandPolicyV1().gates.benchCommand],{cwd:request.root,signal:request.signal});
+ return {passed:run.status===0,lines:run.output.split("\n").filter(line=>/breach|warn|over/iu.test(line)).slice(0,10)};
+};
+
+/** ⚙️ The default Rust check: the dependents scope of the changeset (`🦀️rust-change`) checked as `cargo check --tests` in groups on idle fleet workers with the changeset delta, in the overlay when no worker takes a group; a failing crate that fails the same way on the live tree is a pre-existing failure, not a regression. A refusal goes on the broken board (author, crate, failing dependents), a passing landing takes its own refusal off again. */
+export const landRustV1:NonNullable<LandGatePortsV1["rust"]>=async request=>{
+ const [{rustGateV1,rustBaselineV1},{rustPublishOutcomeV1}]=await Promise.all([import("../../🦀️rust-change/🚦️gate/🟦️.ts"),import("../../🦀️rust-change/🛡️guard/🟦️.ts")]);
+ const environment=request.environment??process.env,skipped=await (await import("../../📜️change-journal/🟦️.ts")).journalSettleV1(request.root,environment);
+ if(skipped!==undefined)request.notice(skipped[request.language]);
+ const result=await rustGateV1({root:request.root,overlay:request.overlay,changeset:request.changeset,language:request.language},{notice:request.notice,environment,baseline:rustBaselineV1(),...request.signal?{signal:request.signal}:{}});
+ rustPublishOutcomeV1({root:request.root,environment,changeset:request.changeset,verdict:result.verdict,nowMs:Date.now()});
+ return {passed:result.passed,lines:result.lines,unverified:result.unverified,...result.reason===undefined?{}:{reason:result.reason}};
+};
+
+/** 🧾️ The names of the failing tests in a runner output: every `(fail) <name>` line, timing removed, each name once, sorted. */
+export function landFailedTestNamesV1(output:string):readonly string[]{
+ return Object.freeze([...new Set([...output.matchAll(/^\s*\(fail\) (.*?)(?: \[[\d.]+m?s\])?\s*$/gmu)].map(match=>match[1]!.trim()).filter(Boolean))].sort());
+}
+
+/** 🧪️ The lines and typed failures of one `repo test-file --json` document: a file whose declared needs are unmet is not verified (listed with what is missing, neither passed nor failed); a file that was not run for lack of capacity is expired (its wait line is the holder), also neither passed nor failed; every other file that did not pass names its failing tests, its status and the tail of its output. */
+export function landTestRowsV1(result:unknown,limits:LandPolicyV1=readLandPolicyV1()):Readonly<{lines:readonly string[];failures:readonly LandTestFailureV1[];notVerified:readonly LandNotVerifiedV1[];expired:readonly LandExpiredV1[]}>{
+ const lines:string[]=[],failures:LandTestFailureV1[]=[],notVerified:LandNotVerifiedV1[]=[],expired:LandExpiredV1[]=[];
+ for(const row of (result as {files:readonly {file:string;status:string;error?:string;tail?:string;unverified?:readonly unknown[];notRun?:string}[]}).files)if(row.unverified!==undefined)notVerified.push({file:row.file,missing:row.error??""});
+ else if(row.notRun==="capacity")expired.push({file:row.file,holder:row.error??""});
+ else if(row.status!=="passed"){
+  const output=(row.error??"")+"\n"+(row.tail??""),detail=row.status+" "+output.split("\n").filter(Boolean).slice(-6).join(" | ");
+  lines.push(row.file+": "+detail);
+  failures.push({file:row.file,names:landFailedTestNamesV1(output),timedOut:landTimedOutTestNamesV1(output),detail,bound:limits.gates.workspaceBound.some(marker=>output.includes(marker))});
+ }
+ return {lines,failures,notVerified,expired};
+}
+
+/** ⏱️ The names of the failing tests of a runner output that failed by their per-test timeout: a `(fail) <name>` line followed by `this test timed out after <n>ms`, each name once, sorted. */
+export function landTimedOutTestNamesV1(output:string):readonly string[]{
+ const found=new Set<string>();let current:string|undefined;
+ for(const line of output.split("\n")){
+  const failed=/^\s*\(fail\) (.*?)(?: \[[\d.]+m?s\])?\s*$/u.exec(line);
+  if(failed!==null)current=failed[1]!.trim();
+  else if(current!==undefined&&/^\s*\^ this test timed out after \d+ms/u.test(line)){found.add(current);current=undefined;}
+ }
+ return Object.freeze([...found].sort());
+}
+
+/** 🚫️ The typed failure of a test file whose run printed no result document: the command refused it before running (a file no rule of the test-file table gives a runner, a plan that does not validate) or crashed. Such a file is a red like any other, so the baseline can excuse it when the live tree is red the same way; its `detail` is `refused` (exit 2) or `failed` and the last six lines the command printed, so the summary always names why. */
+export function landUnansweredRowsV1(file:string,exit:number,printed:readonly string[],limits:LandPolicyV1=readLandPolicyV1()):Readonly<{lines:readonly string[];failures:readonly LandTestFailureV1[];notVerified:readonly LandNotVerifiedV1[];expired:readonly LandExpiredV1[]}>{
+ const output=printed.filter(Boolean).join("\n"),detail=(exit===2?"refused":"failed")+" "+output.split("\n").slice(-6).join(" | ");
+ return {lines:[file+": "+detail],failures:[{file,names:[],detail,bound:limits.gates.workspaceBound.some(marker=>output.includes(marker))}],notVerified:[],expired:[]};
+}
+
+/** 👂️ Watches the lines written to stderr for a wait on a capacity grant: `waiting()` is the first wait line since the last admission (and when it was seen), or undefined while nothing waits; `latest()` the newest wait line that says something new (one that only repeats the line before does not count), `closed()` the milliseconds of the waits that ended with an admission. */
+export function landTapWaitsV1(rule:LandPolicyV1["gates"]["grantWait"],now:()=>number=Date.now):Readonly<{waiting:()=>Readonly<{since:number;line:string}>|undefined;latest:()=>string;closed:()=>number;release:()=>void}>{
+ const original=process.stderr.write.bind(process.stderr);let held:{since:number;line:string}|undefined,newest="",closed=0;
+ process.stderr.write=((chunk:string|Uint8Array,...rest:unknown[])=>{
+  for(const line of String(chunk).split("\n")){
+   if(rule.admitted.some(marker=>line.includes(marker))){if(held!==undefined)closed+=Math.max(0,now()-held.since);held=undefined;newest="";}
+   else if(rule.waiting.some(marker=>line.includes(marker))){held={since:held?.since??now(),line:held?.line??line.trim()};if(!rule.repeated.some(marker=>line.includes(marker)))newest=line.trim();}
+  }
+  return (original as (...values:unknown[])=>boolean)(chunk,...rest);
+ }) as typeof process.stderr.write;
+ return {waiting:()=>held,latest:()=>newest||held?.line||"",closed:()=>closed,release:()=>{process.stderr.write=original;}};
+}
+
+/** 🔌️ The seams of the default test run; tests replace the command, the clock and the capacity rule. */
+export type LandTestSeamsV1=Readonly<{run?:typeof import("../../🔬️test-file/⌨️command/🟦️.ts").runTestFileCliV1;grantWait?:Partial<LandPolicyV1["gates"]["grantWait"]>;now?:()=>number}>;
+
+/** 🧪️ What a test run of the gates is asked: the files in the overlay, the progress notice and its language, and `offload`, which asks the fleet to run one file (a verdict ends the local wait of that file). */
+export type LandTestRequestV1=Readonly<{overlay:string;files:readonly string[];state?:string;machineRoot?:string;signal?:AbortSignal;language?:LandLanguageV1;notice?:(line:string)=>void;offload?:(file:string,signal:AbortSignal)=>Promise<LandRemoteOutcomeV1|undefined>}>;
+
+/** ⚙️ The default test run: `repo test-file --json` per file, in the overlay, with the checkout-test offload switched off (a worker would run the live copy of the files, not the overlay). The files queue for capacity as one caller: the gate takes its place in the line when its first file asks and every later file asks from that same place (`capacityQueuedSinceMs`), so newer arrivals never overtake a landing that is half through its files, and they wait together for at most `gates.grantWait.deadlineMilliseconds` of waiting (the time a file runs never counts, a running file is bounded by the runner only). While a file waits the gate says every `progressMilliseconds` where it stands (position and holders as the capacity gate prints them); a file that waited past `offloadAfterMilliseconds` is offered to the fleet (`offload`) and a verdict ends its local wait. Files that find the deadline spent are reported expired with the last wait named, so nothing ran and nothing failed; a file whose declared needs this machine cannot meet is reported as not verified with the missing needs, and neither passes silently nor refuses the landing.
+ * @see ../⏳️grant-wait/🟦️.ts */
+export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSeamsV1={}):Promise<LandTestOutcomeV1>{
+ const run=seams.run??(await import("../../🔬️test-file/⌨️command/🟦️.ts")).runTestFileCliV1,policy=readLandPolicyV1(),real=realpathSync(request.overlay),rule={...policy.gates.grantWait,...seams.grantWait},now=seams.now??Date.now,language=request.language??"en",say=request.notice??(()=>{});
+ const name=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[name],queuedSinceMs=now();
+ if(request.state!==undefined)process.env[name]=request.state;
+ const lines:string[]=[],failures:LandTestFailureV1[]=[],notVerified:LandNotVerifiedV1[]=[],expired:LandExpiredV1[]=[];let red=false,finished=0,last="";
+ try{
+  for(const [at,file] of request.files.entries()){
+   if(request.signal?.aborted)break;
+   const before=landGrantWaitV1(rule,{finishedMs:finished,nowMs:now(),offloaded:false});
+   if(before.expired){expired.push({file,holder:last});continue;}
+   let code:number|"expired"|"offloaded"=0;const out:string[]=[],printed:string[]=[],tap=landTapWaitsV1(rule,now),own=new AbortController();let handle:ReturnType<typeof setInterval>|undefined,offered=false,lapsed=false,progressed:number|undefined,verdict:Extract<LandRemoteOutcomeV1,{kind:"verdict"}>|undefined;
+   const spent=():number=>tap.closed()+(tap.waiting()===undefined?0:Math.max(0,now()-tap.waiting()!.since));
+   try{
+    const stopped=new Promise<"expired"|"offloaded">(accept=>{handle=setInterval(()=>{
+     const held=tap.waiting();
+     if(held===undefined)return;
+     const state=landGrantWaitV1(rule,{finishedMs:finished+tap.closed(),waitingSinceMs:held.since,nowMs:now(),offloaded:offered,...progressed===undefined?{}:{progressedAtMs:progressed}});
+     last=tap.latest();
+     if(state.expired){lapsed=true;own.abort();accept("expired");return;}
+     if(state.offload&&request.offload!==undefined){offered=true;void request.offload(file,own.signal).then(outcome=>{if(outcome?.kind==="verdict"){verdict=outcome;own.abort();accept("offloaded");}},()=>{});}
+     if(state.progress){progressed=now();say(landTextV1(language,"tests.queue-waiting",{file,index:at+1,total:request.files.length,waited:Math.round((now()-held.since)/1000),remaining:Math.round(state.remainingMs/1000),deadline:Math.round(rule.deadlineMilliseconds/1000),line:last||"-"}));}
+    },Math.max(5,Math.min(1000,Math.floor(Math.min(rule.progressMilliseconds,rule.deadlineMilliseconds)/4))));});
+    code=await Promise.race([run(real,["--json","--",file],{...process.env,...policy.gates.offloadEnvironment},line=>out.push(line),{directory:real,notice:line=>{printed.push(line);writeDiagnosticLineV1(line);},run:{...request.machineRoot===undefined?{}:{toolRoot:request.machineRoot},capacityWaitMs:before.remainingMs,capacityQueuedSinceMs:queuedSinceMs,capacitySignal:own.signal}}),stopped]);
+    finished+=spent();
+    if(verdict!==undefined){
+     const done=verdict as Extract<LandRemoteOutcomeV1,{kind:"verdict"}>;
+     lines.push(landTextV1(language,"tests.offloaded",{file,waited:Math.round(spent()/1000),worker:done.worker}),...done.lines);failures.push(...done.failures??[]);notVerified.push(...done.notVerified??[]);expired.push(...done.expired??[]);
+     if(!done.passed&&(done.failures?.length??0)+(done.expired?.length??0)+(done.notVerified?.length??0)===0)red=true;
+     continue;
+    }
+    if(lapsed||code==="expired"){expired.push({file,holder:tap.latest()||last});continue;}
+    if(code!==0&&code!==3)red=true;
+   }finally{clearInterval(handle);tap.release();}
+   let rows:ReturnType<typeof landTestRowsV1>;
+   try{rows=landTestRowsV1(JSON.parse(out.join("\n")),policy);}catch{rows=typeof code==="number"&&code!==0&&code!==3?landUnansweredRowsV1(file,code,[...printed,...out],policy):{lines:out.slice(-6),failures:[],notVerified:[],expired:[]};}
+   lines.push(...rows.lines);failures.push(...rows.failures);notVerified.push(...rows.notVerified);expired.push(...rows.expired);
+  }
+ }finally{if(saved===undefined)delete process.env[name];else process.env[name]=saved;}
+ return {passed:!red&&failures.length===0&&expired.length===0,lines,failures,notVerified,expired};
+}
+
+/** ⚙️ The default test run of the gates: the files one by one, each inside its bound (see `landTestFilesV1`). */
+export const landTestsV1:NonNullable<LandGatePortsV1["tests"]>=request=>landTestFilesV1(request);
+
+/** 🗒️ Explains incomplete test results for both staged runs and landing gates. */
+export function landIncompleteTestLinesV1(language:LandLanguageV1,missing:readonly LandNotVerifiedV1[],deferred:readonly string[],expired:readonly LandExpiredV1[],deadlineMilliseconds:number):string[]{
+ return [
+  ...missing.map(row=>landTextV1(language,"tests.not-verified",{file:row.file,missing:row.missing})),
+  ...deferred.map(file=>landTextV1(language,"tests.deferred-live",{file})),
+  ...expired.map(row=>landTextV1(language,"tests.expired",{file:row.file,seconds:Math.round(deadlineMilliseconds/1000),holder:row.holder||"-"}))
+ ];
+}
+
+/** 🚦️ Runs the checks of a landing against the overlay and returns one verdict per check; a check with nothing to look at is skipped, never passed. A check that fails because a module of the running implementation was half edited by a peer while this process held an older image of it (`Export named … not found`, a vanished or moved module) is not a verdict on the stage: it is thrown, so the front door starts the landing again with a new snapshot. */
+export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;cacheDirectory:string;changeset:LandChangesetV1;language:LandLanguageV1;bench:boolean;scope?:LandRecheckScopeV1}>,ports:LandGatePortsV1={},limits:LandPolicyV1=readLandPolicyV1()):Promise<readonly LandGateRowV1[]>{
+ const now=ports.now??Date.now,notice=ports.notice??(()=>{}),rows:LandGateRowV1[]=[],language=input.language,text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(language,key,values),cut=(lines:readonly string[])=>lines.slice(0,20).map(line=>line.slice(0,limits.limits.diagnosticCharacters));
+ const judge=async(outcome:LandTestOutcomeV1&Readonly<{unverified?:boolean}>):Promise<LandTestOutcomeV1&Readonly<{unverified?:boolean}>>=>{
+  const laws=ports.deferred===undefined?[]:landLiveLawsV1((outcome.notVerified??[]).map(row=>row.file),readTestFilePolicyV1()).filter(file=>existsSync(join(input.root,file)));
+  for(const file of laws)ports.deferred!.push(file);
+  const waiting=(fresh:readonly unknown[],open:readonly unknown[]):Readonly<{unverified?:true;reason?:"capacity"|"too-large"|"baseline"}>=>fresh.length>0?{}:expired.length>0?{unverified:true,reason:"capacity"}:open.length>0?{unverified:true,reason:"baseline"}:{};
+  const notVerified=(outcome.notVerified??[]).filter(row=>!laws.includes(row.file)),expired=outcome.expired??[],shown=landIncompleteTestLinesV1(language,notVerified,laws,expired,limits.gates.grantWait.deadlineMilliseconds);
+  if(outcome.passed||outcome.failures===undefined)return {...outcome,notVerified,lines:[...shown,...outcome.lines]};
+  if(outcome.failures.length===0&&notVerified.length===0&&expired.length===0)return {...outcome,notVerified,lines:[...shown,...outcome.lines.length?outcome.lines:[text("tests.unexplained")]]};
+  const bound=outcome.failures.filter(row=>row.bound===true&&existsSync(join(input.root,row.file))&&ports.deferred!==undefined),red=outcome.failures.filter(row=>!bound.includes(row));
+  for(const row of bound)ports.deferred!.push(row.file);
+  const split=ports.baseline===undefined||red.length===0?undefined:await landBaselineSplitV1({failures:red,fresh:limits.gates.suiteLaw.tests,port:ports.baseline,language,notice,retry:async files=>{const again=await (ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files,signal:ports.signal,language,notice});const rows=[...again.failures??[],...again.notVerified??[],...again.expired??[]];return new Set(files.filter(file=>again.passed||(rows.length>0&&!rows.some(row=>row.file===file))));},host:ports.host??(()=>({load:loadavg()[0]??0,cpus:availableParallelism()})),...ports.signal?{signal:ports.signal}:{}}),fresh=split?.refused??red,open=split?.unverified??[],excused=(split?.preexisting.length??0)+(split?.flaky.length??0)+(split?.loadTimeouts.length??0);
+  for(const line of split?.warnings??[])notice(line);
+  const named=(row:LandTestFailureV1)=>{const why=split?.suffix.get(row.file)??"",missing=landMissingInputsV1(row.detail,input.overlay,input.root),hint=missing.length?" "+text("tests.missing-input",{paths:missing.join(", ")}):"";return (row.names.length?text("tests.failed",{file:row.file,count:row.names.length,names:row.names.join("; ")})+why:text("tests.crashed",{file:row.file,detail:(why.trim()+" "+row.detail).trim()}))+hint;};
+  return {passed:fresh.length===0&&open.length===0&&expired.length===0&&bound.length+excused>0,liveRed:excused>0,lines:[...fresh.map(named),...open.map(named),...shown,...bound.map(row=>text("tests.deferred",{file:row.file})),...split?.warnings??[]],failures:fresh,notVerified,expired,...waiting(fresh,open),...outcome.ran?{ran:outcome.ran}:{},...outcome.seconds===undefined?{}:{seconds:outcome.seconds}};
+ };
+ const judgeTypecheck=async(outcome:LandTestOutcomeV1&Readonly<{unverified?:boolean}>):Promise<LandTestOutcomeV1&Readonly<{unverified?:boolean}>>=>{
+  if(outcome.passed||outcome.unverified===true||ports.typecheckBaseline===undefined)return outcome;
+  const split=await landTypecheckSplitV1({lines:outcome.tail===undefined?outcome.lines:outcome.tail.split("\n"),root:input.root,overlay:input.overlay,port:ports.typecheckBaseline,language,notice,...ports.signal?{signal:ports.signal}:{}});
+  if(split===undefined)return outcome;
+  for(const line of split.warnings)notice(line);
+  return {...outcome,passed:split.passed,lines:split.lines,liveRed:split.preexisting.length>0,...split.outcome==="unverified"?{unverified:true,reason:"baseline" as const}:{}};
+ };
+ const unverified=(error:unknown):boolean=>(error as {code?:string})?.code==="timeout"||landCompilerAbortedV1(error,ports.signal?.aborted===true);
+ const timed=async(id:LandGateIdV1,skip:LandTextKeyV1|undefined,work:()=>Promise<{passed:boolean;lines:readonly string[];unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";notVerified?:readonly LandNotVerifiedV1[];ran?:LandRanV1;seconds?:number}>,key:string=id):Promise<void>=>{
+  if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");
+  if(skip!==undefined){rows.push({id,status:"skipped",seconds:0,detail:[text(skip)]});notice(text("gate.skipped",{gate:id,reason:text(skip)}));return;}
+  if(ports.failFast===true&&rows.some(row=>row.status==="failed")){rows.push({id,status:"skipped",seconds:0,detail:[text("skip.earlier-red")]});notice(text("gate.skipped",{gate:id,reason:text("skip.earlier-red")}));return;}
+  const before=input.scope?.previous.find(row=>row.id===id);
+  if(input.scope!==undefined&&before!==undefined&&!input.scope.stale.has(key)){rows.push({...before,detail:[text("recheck.kept"),...before.detail.slice(0,19)]});notice(text("gate.skipped",{gate:id,reason:text("recheck.kept")}));return;}
+  notice(text("progress.gate",{gate:id}));
+  const begin=now();let outcome:{passed:boolean;lines:readonly string[];unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";notVerified?:readonly LandNotVerifiedV1[];ran?:LandRanV1;seconds?:number};
+  try{outcome=await work();}catch(error){if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");if(staleImplementationOfV1(error)!==undefined)throw error;outcome={passed:false,lines:[String((error as Error).message??error)]};}
+  const seconds=Math.max(Math.round((now()-begin)/10)/100,outcome.seconds??0),files=outcome.notVerified?.map(row=>row.file)??[];
+  const open=outcome.unverified===true&&outcome.reason!=="too-large",cause:LandGateCauseV1=outcome.reason==="capacity"?"capacity":outcome.reason==="baseline"?"baseline":outcome.ran?.kind==="local"&&(outcome.ran.detail==="infrastructure"||outcome.ran.detail===FLEET_STORE_FULL_REASON_V1)?"fleet":"host";
+  rows.push({id,status:outcome.unverified?"unverified":outcome.passed?"passed":"failed",verdict:open?"unverified":outcome.unverified||!outcome.passed?"caused":outcome.liveRed===true?"live-red":"passed",...open?{cause}:{},seconds,detail:cut(outcome.lines),...files.length?{notVerified:files}:{},...outcome.ran?{ran:outcome.ran}:{},...outcome.unverified&&outcome.reason!==undefined?{reason:outcome.reason}:{}});
+  notice(outcome.unverified?text(landUnverifiedKeyV1(id,outcome.reason),{gate:id,seconds,running:outcome.lines[0]??""}):text(outcome.passed?"gate.passed":"gate.failed",{gate:id,seconds}));
+ };
+ const fleet=(gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>,signal:AbortSignal|undefined=ports.signal):Promise<LandRemoteOutcomeV1|undefined>=>ports.remote===undefined?Promise.resolve(undefined):(notice(text("remote.progress",{gate:gate.kind,files:gate.paths.length})),ports.remote({gate,changeset:input.changeset,language,notice,...signal?{signal}:{}}).catch((error:unknown):LandRemoteOutcomeV1=>({kind:"unavailable",reason:"fault",detail:String((error as Error)?.message??error)})));
+ const offload:LandTestRequestV1["offload"]=ports.remote===undefined?undefined:(file,signal)=>fleet({kind:"tests",paths:[file]},ports.signal===undefined?signal:AbortSignal.any([ports.signal,signal]));
+ const viaFleet=async(id:LandGateIdV1,gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>,pending:Promise<LandRemoteOutcomeV1|undefined>,local:()=>Promise<LandTestOutcomeV1>):Promise<LandTestOutcomeV1>=>{
+  const verdict=(row:Extract<LandRemoteOutcomeV1,{kind:"verdict"}>):LandTestOutcomeV1=>({passed:row.passed,seconds:row.seconds,ran:{kind:"fleet",detail:row.worker},...row.tail===undefined?{}:{tail:row.tail},lines:[text("gate.remote",{gate:id,worker:row.worker,seconds:row.seconds}),...row.lines],...row.failures?{failures:row.failures}:{},...row.notVerified?.length?{notVerified:row.notVerified}:{},...row.expired?.length?{expired:row.expired}:{}});
+  let first=await pending;
+  if(first?.kind==="verdict")return verdict(first);
+  const full=first!==undefined&&first.reason==="infrastructure"&&fleetStoreRefusalV1(first.detail),reason=full?FLEET_STORE_FULL_REASON_V1:first?.reason??"";
+  if(first!==undefined)notice(full?text("remote.store-full",{gate:id}):text("remote.local",{gate:id,reason:first.reason+": "+first.detail}));
+  const ran:LandRanV1={kind:"local",detail:reason};
+  try{return {...await local(),ran};}catch(error){
+   if(!unverified(error))throw error;
+   if(first!==undefined){notice(text("remote.retry",{gate:id}));first=await fleet(gate);if(first?.kind==="verdict")return verdict(first);}
+   return {passed:false,unverified:true,ran,lines:[gate.kind+": "+gate.paths.slice(0,3).join(", ")+(gate.paths.length>3?" +"+(gate.paths.length-3):""),String((error as Error).message??error)]};
+  }
+ };
+ const state=join(realpathSync(input.root),".cache"),scripts=landCheckedScriptsV1(input.overlay,input.changeset,input.cacheDirectory,limits),crates=landTouchedCratesV1(input.overlay,input.changeset,limits,input.root),lawReasons=landSuiteLawReasonsV1(input.changeset.entries,limits.gates.suiteLaw),law=lawReasons.length>0;
+ const limitPaths=input.changeset.entries.filter(entry=>entry.op==="write").map(entry=>entry.path),limitRemoved=input.changeset.entries.filter(entry=>entry.op==="delete"&&entry.path.endsWith(".rs")).map(entry=>entry.path);
+ const declared=landDeclaredTestsV1(input.overlay,input.changeset);
+ let affected:readonly string[]=[];
+ if(limits.gates.affected)try{
+  affected=(await (ports.affected??landAffectedTestsV1)({overlay:input.overlay,paths:input.changeset.entries.map(entry=>entry.path)})).filter(file=>!declared.includes(file));
+  if(affected.length)notice(text("tests.affected",{count:affected.length}));
+ }catch(error){notice(text("tests.affected-refused",{reason:String((error as Error).message??error).split("\n",1)[0]!.slice(0,limits.limits.diagnosticCharacters)}));}
+ const all=[...declared,...affected],chosen=all.slice(0,limits.gates.maximumTests),wanted=(key:string,file?:string):boolean=>input.scope===undefined||input.scope.stale.has(file===undefined?key:"test:"+file);
+ const typecheckGate={kind:"typecheck" as const,paths:scripts},lawGate={kind:"tests" as const,paths:limits.gates.suiteLaw.tests},testsGate={kind:"tests" as const,paths:chosen.filter(file=>wanted("tests",file))};
+ const pendingTypecheck=scripts.length&&wanted("typecheck")?fleet(typecheckGate):Promise.resolve(undefined),pendingLaw=law&&wanted("suite-law")?fleet(lawGate):Promise.resolve(undefined),pendingTests=testsGate.paths.length?fleet(testsGate):Promise.resolve(undefined);
+ const debugRoots=input.changeset.entries.some(entry=>entry.op==="write"&&limits.areas.some(rule=>entry.path.startsWith(rule.prefix+"/")));
+ await timed("debug-lines",debugRoots?undefined:"skip.roots",async()=>{const found=landDebugLinesV1(input.changeset,limits,input.overlay);return {passed:!found.length,lines:found.map(row=>limitsTextFitV1(language,`debug.${row.rule}`,{status:limitsTextV1(language,"status.over"),file:row.file,line:row.line,item:row.item,alternative:debugProbeAlternativeV1(row.file)}))};});
+ await timed("dangling-imports",scripts.length?undefined:"skip.scripts",async()=>{const found=landDanglingImportsV1(input.overlay,scripts);return {passed:!found.length,lines:found.map(row=>text("dangling.row",{file:row.file,specifier:row.specifier}))};});
+ await timed("limits",limitPaths.length||limitRemoved.length?undefined:"skip.limits",async()=>{
+  const {limitsRunV1,limitsFormatV1,limitsRefusalsV1,limitsTelemetryDirectoryV1}=await import("../../🚧️limits/🟦️.ts"),{limitsBudgetRefusalsV1,limitsBudgetLinesV1}=await import("../../🚧️limits/👷️worker-class/🟦️.ts"),{journalMachineV1,journalSettleV1}=await import("../../📜️change-journal/🟦️.ts"),skipped=await journalSettleV1(input.root,ports.environment??process.env),machine=journalMachineV1(input.root,ports.environment??process.env);
+  if(skipped!==undefined)notice(skipped[language]);
+  const run=(root:string)=>limitsRunV1(root,limitPaths,{...machine===undefined?{}:{store:machine.store},telemetry:limitsTelemetryDirectoryV1(input.root),debug:false,removed:limitRemoved,pathRoot:input.root,environment:ports.environment??process.env});
+  const report=await run(input.overlay),over=report.rows.some(row=>(row.kind==="estimate"||row.kind==="predict")&&row.status==="over"),refused=over?limitsBudgetRefusalsV1(report,await run(input.root)):[],lines=[...limitsFormatV1(report,language),...limitsBudgetLinesV1(refused,language)];
+  for(const line of lines)notice(line);
+  return {passed:!report.rows.some(row=>row.kind==="path"&&row.status==="over")&&!refused.length&&!limitsRefusalsV1(report).length,lines};
+ });
+ await timed("typecheck",scripts.length?undefined:"skip.scripts",async()=>judgeTypecheck(await viaFleet("typecheck",typecheckGate,pendingTypecheck,()=>(ports.typecheck??landTypecheckV1)(input.overlay,scripts,language,ports.signal))),"typecheck");
+ await timed("rust",crates.length?undefined:"skip.rust",()=>(ports.rust??landRustV1)({root:input.root,overlay:input.overlay,changeset:input.changeset,language,crates,notice,...ports.environment?{environment:ports.environment}:{},signal:ports.signal}));
+ if(law&&wanted("suite-law"))notice(text("law.selected",{reasons:lawReasons.map(reason=>text(LAW_REASON_KEYS[reason])).join(", ")}));
+ await timed("suite-law",law?undefined:"skip.law",async()=>judge(await viaFleet("suite-law",lawGate,pendingLaw,()=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files:limits.gates.suiteLaw.tests,signal:ports.signal,language,notice,offload}))));
+ if(all.length>chosen.length)notice(text("tests.truncated",{count:all.length,maximum:limits.gates.maximumTests}));
+ await timed("tests",chosen.length?undefined:"skip.tests",async()=>judge(await viaFleet("tests",testsGate,pendingTests,()=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files:testsGate.paths,signal:ports.signal,language,notice,offload}))));
+ await timed("bench",input.bench?undefined:"skip.bench",()=>(ports.bench??landBenchV1)({root:input.root,signal:ports.signal}));
+ return Object.freeze(rows);
+}

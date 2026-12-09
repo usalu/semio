@@ -3611,9 +3611,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "piper"
@@ -6042,10 +6042,6 @@ dependencies = [
 [[package]]
 name = "semio-framework-expression"
 version = "0.1.0"
-dependencies = [
- "semio-framework-test-fixtures",
- "serde_json",
-]
 
 [[package]]
 name = "semio-framework-filesystem-workspace"
@@ -6328,6 +6324,13 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-owned",
+]
+
+[[package]]
+name = "semio-framework-io-ordered-json"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -7565,6 +7568,7 @@ dependencies = [
 name = "semio-framework-pack-json"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "semio-framework-pack-json-canonical",
  "semio-framework-pack-json-core",
  "semio-framework-pack-json-float",
@@ -7589,6 +7593,7 @@ dependencies = [
 name = "semio-framework-pack-json-canonical"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "semio-framework-pack-json-float",
  "semio-framework-trace",
  "semio-framework-value",
@@ -7695,6 +7700,7 @@ dependencies = [
 name = "semio-framework-pack-json-tests"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "semio-framework-pack-json",
  "semio-framework-pack-json-source-sink",
  "semio-framework-test-fixtures",
@@ -7938,6 +7944,7 @@ dependencies = [
 name = "semio-framework-replication"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "semio-framework-deflate",
  "semio-framework-diagnostic",
  "semio-framework-hash",
@@ -8539,6 +8546,7 @@ version = "0.1.0"
 dependencies = [
  "image",
  "js-sys",
+ "kurbo 0.13.1",
  "semio-framework-async",
  "semio-framework-canvas",
  "semio-framework-pixels",
@@ -9266,6 +9274,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-owned",
  "semio-framework-value-native-receiver-protocol",
  "semio-framework-value-native-storage",
  "semio-framework-value-ordered",
@@ -9364,6 +9373,7 @@ dependencies = [
 name = "semio-framework-value-native-owned"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-io-base64",
  "semio-framework-test-fixtures",
  "semio-framework-value-clone-source-testing",
  "semio-framework-value-control-contract",
@@ -9639,10 +9649,14 @@ dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-intrinsic",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-owned",
  "semio-framework-value-native-receiver-protocol",
  "semio-framework-value-native-schema-engine",
  "semio-framework-value-retained-clone",
  "semio-framework-value-retirement",
+ "semio-framework-value-testing-admission",
+ "semio-framework-value-testing-allocator",
+ "serde_json",
 ]
 
 [[package]]
@@ -10544,6 +10558,7 @@ dependencies = [
  "semio-os-store-cursor",
  "semio-os-store-document",
  "semio-os-store-durable-group",
+ "semio-os-store-durable-group-commit",
  "semio-os-store-durable-group-wire",
  "semio-os-store-engine",
  "semio-os-store-engine-branch",
@@ -10955,6 +10970,41 @@ dependencies = [
 
 [[package]]
 name = "semio-os-store-durable-group"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-os-dsl",
+ "semio-os-pack",
+ "semio-os-semio",
+ "semio-os-spr",
+ "semio-os-store-durable-group-commit",
+ "semio-os-store-durable-group-wire",
+ "semio-os-store-engine",
+ "semio-os-store-engine-stage",
+ "semio-os-store-envelope",
+ "semio-os-store-ledger",
+ "semio-os-store-one-item",
+ "semio-os-store-one-item-batch",
+ "semio-os-store-one-item-publication",
+ "semio-os-store-read",
+ "semio-os-store-space-schema",
+ "semio-os-store-text-io",
+ "semio-os-vcs",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-os-store-durable-group-commit"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
@@ -12007,6 +12057,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-original-slot",
  "semio-os-vcs-entity-identity",
+ "semio-os-vcs-history-page-stack",
 ]
 
 [[package]]
@@ -12014,6 +12065,13 @@ name = "semio-os-vcs-entity-identity"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-os-vcs-history-page-stack"
+version = "0.1.0"
+dependencies = [
  "semio-framework-value",
 ]
 
@@ -12128,6 +12186,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
  "semio-framework-kernel",
+ "semio-framework-kernel-identity",
  "semio-framework-kernel-json",
  "semio-framework-pack-json-source",
  "semio-framework-pack-record-encode-cursor",
@@ -13248,16 +13307,6 @@ version = "0.1.0"
 dependencies = [
  "semio-ui-locale",
  "semio-ui-tui-core",
-]
-
-[[package]]
-name = "semio-ui-tui-charts-laws"
-version = "0.1.0"
-dependencies = [
- "semio-ui-styling",
- "semio-ui-tui-charts",
- "semio-ui-tui-core",
- "serde_json",
 ]
 
 [[package]]

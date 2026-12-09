@@ -10,7 +10,7 @@ mod scalar_lifecycle_tests;
 #[path="../../🔮️demands/🧪️tests/🦀️.rs"]
 mod normal_demand_tests;
 
-#[path="../../../♻️retirement/🧪️tests/⏱️work/🦀️.rs"]
+#[path="../../../♻️retirement/🧪️tests/🔬️unit/⏱️work/🦀️.rs"]
 mod work;
 
 #[path="../../🧺️std-collections/🧪️tests/🌐️integration/🦀️.rs"]

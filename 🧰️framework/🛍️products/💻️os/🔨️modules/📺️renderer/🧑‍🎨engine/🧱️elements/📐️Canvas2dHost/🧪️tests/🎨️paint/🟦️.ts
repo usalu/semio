@@ -45,6 +45,25 @@ for (const example of fixture.zoomCases) it(`scales the authored stroke at zoom 
   oracle.dispose();
 });
 
+for (const example of fixture.screenSpace.cases) it(`keeps the screen-space stroke ${example.screenWidth} px wide at zoom ${example.zoom} and pixel ratio ${example.pixelRatio}`, () => {
+  const scale = example.zoom * example.pixelRatio;
+  const ctx = {...context(), getTransform: () => ({a: scale, b: 0, c: 0, d: scale})};
+  const layer = {segments: fixture.segments, stroke: fixture.screenSpace.stroke} as Parameters<typeof drawSceneNode>[1];
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D, layer, new Map(), example.pixelRatio);
+  const oracle = SVGLoader.pointsToStroke([new Vector2(0, 0), new Vector2(10, 0)], SVGLoader.getStrokeStyle(ctx.lineWidth, "#000", fixture.screenSpace.stroke.join, fixture.screenSpace.stroke.cap))!;
+  oracle.computeBoundingBox();
+  expect((oracle.boundingBox!.max.y - oracle.boundingBox!.min.y) * example.zoom).toBeCloseTo(example.screenWidth, 12);
+  expect(ctx.lineWidth * example.zoom).toBeCloseTo(example.screenWidth, 12);
+  expect(ctx.setLineDash).toHaveBeenCalledWith(fixture.screenSpace.stroke.dash.map((length) => length / example.zoom));
+  oracle.dispose();
+});
+
+it("scales a stroke without the screen-space flag with the camera", () => {
+  const ctx = {...context(), getTransform: () => ({a: 8, b: 0, c: 0, d: 8})};
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D, {segments: fixture.segments, stroke: {...fixture.screenSpace.stroke, screenSpace: false}} as Parameters<typeof drawSceneNode>[1], new Map());
+  expect(ctx.lineWidth).toBe(fixture.screenSpace.stroke.width);
+});
+
 for (const example of fixture.unpainted) it(`leaves ${example.id} invisible`, () => {
   const ctx = context();
   const layer = {segments: fixture.segments, ...example} as Parameters<typeof drawSceneNode>[1];

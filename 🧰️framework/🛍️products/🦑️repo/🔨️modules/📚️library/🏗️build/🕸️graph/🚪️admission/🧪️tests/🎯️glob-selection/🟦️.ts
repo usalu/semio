@@ -23,7 +23,7 @@ test("pattern expansion over declared names equals an independent picomatch orac
  expect(selectBuildNamesV1(entries,["!app"])).toEqual(names.filter(name=>name!=="app").sort());
  expect(selectBuildNamesV1(entries,["name:app","directory:owner1"])).toEqual(["app","semio-s-plugin-flow-math-component"]);
  expect(selectBuildNamesV1([{name:"a",root:"a",tags:["scope:x"]},{name:"b",root:"b",tags:[]}],["tag:scope:*"])).toEqual(["a"]);
- expect(()=>selectBuildNamesV1(entries,["a[b]"])).toThrow("Unsupported build selector pattern");
+ expect(()=>selectBuildNamesV1(entries,["a[b]"])).toThrow("unsupported-build-selector-pattern");
 });
 
 test("a glob selection requests the same owner set and closure as the equivalent exact list",async()=>{

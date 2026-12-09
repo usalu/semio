@@ -9,7 +9,7 @@ snapshot = "schema" "=" text "id" "=" text "version" "=" text {"title" "=" text}
 child = "child_id" "=" text "target" "=" reference
 reference = "artifact-id" "=" text "artifact-kind" "=" text "standard" "=" text "subset" "=" text
 step = "{" "id" "=" text "title" "=" text {"description" "=" text}? "questions" "=" "[" question* "]" "}"
-question = "{" "id" "=" text "label" "=" text "kind" "=" text {"description" "=" text}? {"required" "=" boolean}? {"placeholder" "=" text}? {"default" "=" INT}? {"min" "=" number}? {"max" "=" number}? {"step" "=" number}? {"unit" "=" text}? {"text" "=" text}? {"options" "=" "[" option* "]"}? {"fields" "=" "[" vector* "]"}? {"schema" "=" text}? {"src" "=" text}? {"accept" "=" text}? {"fixture-slug" "=" text}? {"params" "=" INT}? {"condition" "=" INT}? "}"
+question = "{" "id" "=" text "label" "=" text "kind" "=" text {"description" "=" text}? {"required" "=" boolean}? {"placeholder" "=" text}? {"default" "=" INT}? {"min" "=" number}? {"max" "=" number}? {"step" "=" number}? {"unit" "=" text}? {"text" "=" text}? {"options" "=" "[" option* "]"}? {"fields" "=" "[" vector* "]"}? {"schema" "=" text}? {"src" "=" text}? {"accept" "=" text}? {"example-id" "=" text}? {"params" "=" INT}? {"condition" "=" INT}? "}"
 option = "{" "value" "=" text "label" "=" text "}"
 vector = "{" "key" "=" text {"label" "=" text}? {"value" "=" number}? "}"
 response = "{" "id" "=" text "submitted-at" "=" INT "definition-version" "=" text "answers" "=" "[" answer* "]" "}"

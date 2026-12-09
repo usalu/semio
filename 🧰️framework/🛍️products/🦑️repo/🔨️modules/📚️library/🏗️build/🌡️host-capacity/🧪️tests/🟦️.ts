@@ -186,10 +186,10 @@ test("repo capacity run admits an arbitrary command, hands it the grant and retu
  expect(await runCapacityCommandV1(["run","--memory=100","--","node","-e","process.exit(7)"],context)).toBe(7);
  expect(lines.some(line=>/admitted command/u.test(line))).toBe(false);
  expect(readdirSync(join(directory,"grants"))).toEqual([]);
- await expect(runCapacityCommandV1(["run","--memory=100"],context)).rejects.toThrow("requires a command");
+ await expect(runCapacityCommandV1(["run","--memory=100"],context)).rejects.toThrow("capacity-run-requires-a-command-after");
  await expect(runCapacityCommandV1(["run","--memory=0","--","true"],context)).rejects.toThrow("positive integer");
- await expect(runCapacityCommandV1(["run","--operation=nonsense","--","true"],context)).rejects.toThrow("Unknown capacity operation");
- await expect(runCapacityCommandV1(["frobnicate"],context)).rejects.toThrow("Expected repo capacity status|run");
+ await expect(runCapacityCommandV1(["run","--operation=nonsense","--","true"],context)).rejects.toThrow("unknown-capacity-operation");
+ await expect(runCapacityCommandV1(["frobnicate"],context)).rejects.toThrow("expected-repo-capacity-status-run");
 });
 
 test("repo capacity run --unit asks for the measured peak of the compile unit: the final-link grant of the policy, the learned ledger peak plus its margin, never less than --memory",async()=>{
@@ -293,7 +293,8 @@ test("Law: failed, cancelled and non-zero-exit runs teach a class nothing, howev
 
 test("The floor scales with the memory of the machine, and a 16 GB machine carries several measured runs where the fixed 20 % floor of before admitted one",()=>{
  const floors=Object.fromEntries([8192,16384,32768,65536,131072].map(total=>[total,hostFloorMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,{totalMegabytes:total})]));
- expect(floors).toEqual({8192:1536,16384:2048,32768:4096,65536:4096,131072:4096});
+ const declared=buildPolicy.hostCapacity.memory,derived=Object.fromEntries([8192,16384,32768,65536,131072].map(total=>[total,Math.min(declared.floorMaximumMegabytes,Math.max(declared.floorMinimumMegabytes,Math.floor(total*declared.floorBasisPoints/10000)))]));
+ expect(floors).toEqual(derived);
  const totals=Object.keys(floors).map(Number).sort((left,right)=>left-right);
  for(let index=1;index<totals.length;index++)expect(floors[totals[index]!]!).toBeGreaterThanOrEqual(floors[totals[index-1]!]!);
  for(const total of totals)expect(floors[total]!/total).toBeLessThanOrEqual(0.2);

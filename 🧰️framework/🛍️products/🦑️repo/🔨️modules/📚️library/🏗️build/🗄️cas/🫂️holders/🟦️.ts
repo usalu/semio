@@ -7,6 +7,7 @@ import {dirname,join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {readCasPinsV1,readCasTransientsV1} from "../📌️pins/🟦️.ts";
 import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 export {planCasHolderEvictionV1,protectCasHolderEntriesV1} from "./🧮️plan.ts";
 export type {CasHolderPlanBlobV1,CasHolderPlanEntryV1,CasHolderPlanV1} from "./🧮️plan.ts";
@@ -37,7 +38,7 @@ const renewed=new Map<string,number>();
 export function registerCasHolderSyncV1(root:string,policy:Pick<CasPolicyV1,"holderTtlMs"|"holderRenewMs">,holder:CasHolderDeclarationV1,nowMs:number=Date.now()):string{
  const id=casHolderIdV1(holder.kind,holder.root),key=root+"\0"+id,last=renewed.get(key);
  if(last!==undefined&&nowMs-last<policy.holderRenewMs)return id;
- if(!HOLDER.test(id)||!KIND.test(holder.kind))throw Error("Valid holder required / Gültiger Halter erforderlich");
+ if(!HOLDER.test(id)||!KIND.test(holder.kind))throw refuseBuildV1("invalid","cas.valid-holder-required");
  const directory=casHolderDirectoryV1(root);mkdirSync(directory,{recursive:true});
  const temporary=join(directory,`.${id}.${process.pid}.${Math.random().toString(36).slice(2)}`);
  writeFileSync(temporary,JSON.stringify({version:1,holder:id,kind:holder.kind,root:holder.root,renewedAtMs:nowMs,expiresAtMs:nowMs+policy.holderTtlMs,indexes:holder.indexes,evictionLog:holder.evictionLog}));
@@ -47,7 +48,7 @@ export function registerCasHolderSyncV1(root:string,policy:Pick<CasPolicyV1,"hol
 
 /** 🫂️ Removes the holder record of a root. */
 export async function releaseCasHolderV1(root:string,holder:string):Promise<void>{
- if(!HOLDER.test(holder))throw Error("Valid holder required / Gültiger Halter erforderlich");
+ if(!HOLDER.test(holder))throw refuseBuildV1("invalid","cas.valid-holder-required");
  renewed.delete(root+"\0"+holder);await unlink(join(casHolderDirectoryV1(root),holder+".json")).catch(()=>undefined);
 }
 
@@ -173,6 +174,10 @@ export function keepCasObjectsSyncV1(root:string,policy:Pick<CasPolicyV1,"fanOut
  }
  return created;
 }
+
+/** 🔗️ Whether the links of an object beyond its own are foreign: an object with one link has none, so its keepers (a directory read and one `lstat` per holder, on the main thread) are not counted at all. Pure.
+ * @see ./🧪️tests/🟦️.ts */
+export const casLinksBeyondKeepersV1=(links:number,keepers:()=>number):number=>links<=1?links:links-keepers();
 
 /** 🔗️ The keeper links of one object: how many of its hard links belong to holders (those are not foreign links). */
 export function casKeeperCountSyncV1(root:string,policy:Pick<CasPolicyV1,"fanOutHexLength">,hash:string):number{

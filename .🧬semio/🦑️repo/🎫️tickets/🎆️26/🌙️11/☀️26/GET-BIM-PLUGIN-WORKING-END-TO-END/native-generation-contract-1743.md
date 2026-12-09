@@ -1,0 +1,7 @@
+# Native Generation Contract At 17:43 UTC
+
+The active `current.json` selected `d15eeb45c1ffbe6dad668ca424fee25c080f55efe150e25937709198ba8b8124`. Its 68,734,176-byte executable independently hashes to `a3a7a21a4277e1a7bfa288a0904f44229ab65e5b03cf9bf9b0123dfeb0ce6a48`, matching its pair and release receipt; the receipt source digest is `62913dd350c8bc662de5c4cc0fca867092ca150152320d94c3e326e89279f906` (`20261209T174359335Z-86827-gvby5i`).
+
+The live Cargo request schema is embedded byte-for-byte in this executable. The live host-capacity schema is not; applying the authored schema reducer to the parsed embedded and live documents found the same declared pointer list and one material contract difference: `/definitions/Protocol/const/grantFormat` is 7 in the executable and 8 live (`20261209T174412133Z-87165-00dgyf`, `20261209T174423151Z-87448-7124t1`). Under the current native equality gate this is stale, not descriptive drift; a live Cargo or capacity admission was not executed in this check.
+
+Retained generation `e90052468c06211f164ddd93f89a12b09c018ba112f162057015a35430b42201` was present but not selected. Its 68,733,856-byte binary hash `056326656e347e4563e3014c7f76ec8de9a19c573ac35aa0d871f6f2f213653b` matched its receipt; its embedded Cargo schema was exact but its reduced capacity contract had the same grant-format 7 versus live 8 difference (`20261209T174434303Z-87755-ssnrrg`, `20261209T174446932Z-88017-vtoql0`). No installation, build, test, gate or state mutation was initiated.

@@ -1,2 +1,11 @@
 semio playbook.playbook.cmd v1
+# Demo session: load the demo playbook, add a step, then put a text block in it
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addStep
+  addBlock kind=text
+]
+actor=example
+started="0"

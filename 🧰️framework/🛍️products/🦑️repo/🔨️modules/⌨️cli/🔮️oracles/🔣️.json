@@ -2,7 +2,43 @@
   "$schema": "../../../../../🔨️modules/🧪️test/🧬️schema/🔣️.json",
   "schemaVersion": 2,
   "_comment": "🧩️ Oracle wiring for ⌨️cli. Every capability of this owner is a presentation or grammar decision this repository makes about its own command surface — an argv grammar, an event-stream presentation, a usage layout, the documents its verbs build and the way its `mcp` verb wires the production repository behind a protocol another owner already tests. No third party produces or consumes any of them, so every decision below is recorded honestly as a no-oracle decision with its substitutes, and the evidence is the committed specification vectors plus the reference Go implementation the vectors were read off.",
-  "oracles": [],
+  "oracles": [
+    {
+      "id": "repo-cli-entrypoint-sqlite",
+      "kind": "standards-reference-tool",
+      "ecosystem": "javascript",
+      "package": "bun:sqlite",
+      "version": "builtin",
+      "source": {
+        "repository": "https://sqlite.org",
+        "license": "blessing"
+      },
+      "engine": {
+        "family": "sqlite",
+        "implementation": "SQLite recursive common table expressions and JSON functions through bun:sqlite",
+        "version": "builtin"
+      },
+      "capabilities": [
+        "repo-cli-entrypoint-routing"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "blessing",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://sqlite.org/lang_with.html",
+      "rationale": "The native entrypoint selects one of six routes for every argument vector before any command parses its flags: it skips the process port options, recognises the build verbs, the test operand rules and the script options, and rewrites only what its contract names. SQLite is an independent engine that shares no code with the crate: the argument vector is a JSON array, the port-option prefix and the test operand scan are recursive common table expressions, the build verbs are a table, and the route is a CASE expression over them. Its outcome is computed from the vector alone, never from the crate's planner."
+    }
+  ],
   "noOracleDecisions": [
     {
       "id": "repo-cli-owned-command-grammar",
@@ -97,6 +133,16 @@
         "metamorphic-laws"
       ],
       "coversMutations": false
+    },
+    {
+      "id": "repo-cli-owned-workspace-entrypoint",
+      "capabilities": [
+        "repo-cli-workspace-entrypoint"
+      ],
+      "rationale": "The developer client declaration, the help pages of the workspace script router and the schema of the frozen entrypoint vectors are declarations this repository makes about its own documents: which build the client depends on, which invocations are the unmodified root script, which usage text a command prints. No third party produces or consumes any of them, so the case rests on the committed specification vectors the documents are read against.",
+      "substitutes": [
+        "specification-vectors"
+      ]
     }
   ],
   "oracleHostPackages": []

@@ -345,3 +345,54 @@ fn the_committed_files_are_the_current_export() {
         assert_eq!(committed, text, "{case}: the committed export drifted: rewrite it with BIM_BLESS=1");
     }
 }
+
+#[test]
+fn original_names_memo_preserves_global_collisions_and_retires_after_cancel() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+    use semio_s_artifact_bim_model_gbxml::standards::v1::subsets::any::io::export::gbxml::{GbxmlNameSource, GbxmlText, GbxmlTextPart, OriginalNames};
+
+    struct Source(Vec<Option<&'static str>>);
+    impl GbxmlNameSource for Source {
+        fn name_source_identity(&self) -> usize { std::ptr::from_ref(self) as usize }
+        fn name_count(&self) -> usize { self.0.len() }
+        fn with_name<R>(&self, index: usize, read: impl FnOnce(GbxmlText<'_>) -> R) -> Option<R> {
+            let raw = self.0.get(index).copied().flatten()?;
+            let parts = [GbxmlTextPart::Text("id-"), GbxmlTextPart::Name(raw)];
+            Some(read(GbxmlText::Parts(&parts)))
+        }
+    }
+    let mut inputs = vec![Some("foo"), Some("foo-2"), Some("other"), Some("foo"), Some("foo-3"), Some("foo"), Some("a/b"), None, Some("a_b")];
+    inputs.extend(std::iter::repeat_n(Some("repeat"), 64));
+    let source = Source(inputs);
+    let stock = RetainedCloneGrant { maximum_items: 1 << 19, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 256 };
+    let grant = RetainedCloneGrant { maximum_items: 256, maximum_copy_bytes: 1 << 17, maximum_capacity_bytes: 1 << 17, maximum_release_bytes: 1 << 17, maximum_depth: 128 };
+    for operation in [1, 2] {
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(operation), Generation(1), stock, || Some(1), 1000, 1 << 22);
+        let mut names = OriginalNames::default();
+        let denied = RetainedCloneGrant { maximum_capacity_bytes: 0, ..grant };
+        for _ in 0..16 { assert!(!caller.turn(denied, |cx| Ok(names.advance(&source, cx).unwrap())).unwrap()); }
+        let mut done = false;
+        for turn in 0..100_000 {
+            if operation == 2 && turn == 150 {
+                caller.cancel().cancel_now();
+                assert!(caller.turn(grant, |cx| Ok(names.advance(&source, cx).is_err())).unwrap());
+                break;
+            }
+            done = caller.turn(grant, |cx| Ok(names.advance(&source, cx).unwrap())).unwrap();
+            if done { break; }
+        }
+        assert_eq!(done, operation == 1);
+        if done {
+            for (index, expected) in [Some(1), Some(1), Some(1), Some(3), Some(2), Some(4), Some(1), None, Some(2)].into_iter().enumerate() {
+                assert_eq!(names.suffix(index), expected, "name {index}");
+            }
+            for index in 0..64 { assert_eq!(names.suffix(9 + index), Some(index + 1)); }
+        }
+        for _ in 0..100_000 {
+            if names.terminal_is_empty() { break; }
+            caller.retirement_turn(grant, |cx| Ok(names.close_step(cx).unwrap())).unwrap();
+        }
+        assert!(names.terminal_is_empty());
+        caller.retire(stock);
+    }
+}

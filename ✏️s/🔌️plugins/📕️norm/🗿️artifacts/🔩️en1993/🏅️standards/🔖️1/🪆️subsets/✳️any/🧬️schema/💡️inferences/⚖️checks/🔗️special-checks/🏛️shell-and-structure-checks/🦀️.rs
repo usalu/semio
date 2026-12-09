@@ -305,15 +305,16 @@ pub(super) fn check_bridge_tower_pile_and_crane(document: &En1993Snapshot, annex
                 options.clone(),
                 loc(&format!("Upsize tower section: {}.", options.join(", ")), &format!("Turmquerschnitt vergrößern: {}.", options.join(", "))),
             ));
-            b = b.remedy(Remedy::at_most(
-                SubjectRef::new(&tower.id, &format!("towerLegs[id={}].forceCoefficient", tower.id), loc("Force coefficient", "Kraftbeiwert")),
-                dimensionless(tower.force_coefficient),
-                dimensionless((tower.force_coefficient * n_rd / n_ed.max(1e-9)).max(0.5)),
-                loc(
-                    &format!("Or reduce force coefficient c_f."),
-                    &format!("Oder Kraftbeiwert c_f verringern."),
-                ),
-            ));
+            let amplification = (tower.force_coefficient.max(0.1) * tower.dynamic_factor.max(0.1)).max(1.0);
+            let required = (amplification * n_rd / n_ed.max(1e-9)) / tower.dynamic_factor.max(0.1);
+            if required >= 0.1 && required * tower.dynamic_factor.max(0.1) >= 1.0 {
+                b = b.remedy(Remedy::at_most(
+                    SubjectRef::new(&tower.id, &format!("towerLegs[id={}].forceCoefficient", tower.id), loc("Force coefficient", "Kraftbeiwert")),
+                    dimensionless(tower.force_coefficient),
+                    dimensionless(required),
+                    loc(&format!("Or reduce force coefficient c_f to {required:.2}."), &format!("Oder Kraftbeiwert c_f auf {required:.2} verringern.")),
+                ));
+            }
         }
         report.push(b.build());
         let point = tower_design_point(document, tower);

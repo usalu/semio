@@ -72,7 +72,7 @@ impl ArtifactViewer for RasterViewer {
     }
 
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
-        navigation::jobs::Proofs::bounded_first_step_tool_proofs()
+        navigation::jobs::proofs()
     }
 
     fn register_tool_job_factories(registry: &mut semio_plugin::ArtifactToolFactoryRegistry<'_, semio_plugin::ViewerApp<Self>>) -> Result<(), Fault> {

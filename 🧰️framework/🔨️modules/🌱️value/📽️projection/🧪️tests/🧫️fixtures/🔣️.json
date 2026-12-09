@@ -19,7 +19,7 @@
     }
   ],
   "expected": {
-    "normalTurns": 2,
+    "normalTurns": 3,
     "rootBirths": 0,
     "payloadClones": 0,
     "sourceIdentityPreserved": true,

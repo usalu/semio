@@ -1,0 +1,216 @@
+[
+ {
+  "args": [
+   "scene.studio"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": true,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--watch",
+   "--node",
+   "a"
+  ],
+  "watch": true,
+  "policyFlag": false,
+  "valid": true,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--host-driver-policy",
+   "custom.json"
+  ],
+  "watch": false,
+  "policyFlag": true,
+  "valid": true,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--host-driver-policy"
+  ],
+  "watch": false,
+  "policyFlag": true,
+  "valid": false,
+  "bundle": null
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--node",
+   "--host-driver-policy"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": true,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--node",
+   "--watch"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": true,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--node",
+   "--watch",
+   "--watch"
+  ],
+  "watch": true,
+  "policyFlag": false,
+  "valid": true,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--param",
+   "bad",
+   "--watch"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": false,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--policy",
+   "bad",
+   "--watch"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": false,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--policy",
+   "normal",
+   "--watch"
+  ],
+  "watch": true,
+  "policyFlag": false,
+  "valid": true,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--",
+   "--watch"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": false,
+  "bundle": null
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--help",
+   "--watch"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": false,
+  "bundle": null
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--watch",
+   "--unknown"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": false,
+  "bundle": null
+ },
+ {
+  "args": [
+   "scene.studio",
+   "--dry"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": true,
+  "bundle": "scene.studio"
+ },
+ {
+  "args": [
+   "--watch"
+  ],
+  "watch": true,
+  "policyFlag": false,
+  "valid": false,
+  "bundle": null
+ },
+ {
+  "args": [],
+  "watch": false,
+  "policyFlag": false,
+  "valid": false,
+  "bundle": null
+ },
+ {
+  "args": [
+   "a.studio",
+   "--param",
+   "k=v",
+   "--watch"
+  ],
+  "watch": true,
+  "policyFlag": false,
+  "valid": true,
+  "bundle": "a.studio"
+ },
+ {
+  "args": [
+   "--node"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": false,
+  "bundle": null
+ },
+ {
+  "args": [
+   "--unknown",
+   "x.studio"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": false,
+  "bundle": null
+ },
+ {
+  "args": [
+   "x.studio",
+   "--policy",
+   "vigilant",
+   "--dry"
+  ],
+  "watch": false,
+  "policyFlag": false,
+  "valid": true,
+  "bundle": "x.studio"
+ }
+]

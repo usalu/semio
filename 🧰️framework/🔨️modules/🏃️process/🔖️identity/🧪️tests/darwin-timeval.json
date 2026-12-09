@@ -1,0 +1,24 @@
+{
+  "samples": [
+    {
+      "seconds": 1796770115,
+      "microseconds": 148000,
+      "milliseconds": 1796770115148
+    },
+    {
+      "seconds": 1796085569,
+      "microseconds": 320999,
+      "milliseconds": 1796085569320
+    },
+    {
+      "seconds": 2,
+      "microseconds": 999,
+      "milliseconds": 2000
+    },
+    {
+      "seconds": 2,
+      "microseconds": 999999,
+      "milliseconds": 2999
+    }
+  ]
+}

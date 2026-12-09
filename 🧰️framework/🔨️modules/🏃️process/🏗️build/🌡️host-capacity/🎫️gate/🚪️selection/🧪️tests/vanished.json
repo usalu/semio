@@ -1,0 +1,44 @@
+[
+  {
+    "name": "a vanished owner's upgrade waiter and quiet grant are ignored and reclaimed",
+    "absent": [
+      95289
+    ],
+    "grants": [
+      {
+        "id": "dead-grant-1",
+        "pid": 95289,
+        "quiet": true
+      }
+    ],
+    "waiters": [
+      {
+        "pid": 95289,
+        "upgrade": true,
+        "request": {
+          "id": "dead-grant-1"
+        }
+      }
+    ],
+    "reclaimed": 1,
+    "competing": false
+  },
+  {
+    "name": "a living owner's upgrade waiter still competes",
+    "absent": [
+      95289
+    ],
+    "grants": [],
+    "waiters": [
+      {
+        "pid": 321,
+        "upgrade": true,
+        "request": {
+          "id": "live-grant-1"
+        }
+      }
+    ],
+    "reclaimed": 0,
+    "competing": true
+  }
+]

@@ -454,7 +454,7 @@ async fn reorder_nodes_inverse_diffs_sum_to_the_negative_diff() {
 async fn replace_node_kind_inverse_diffs_sum_to_the_negative_diff() {
     let mut cases = vec![self::witness_mutation(9)];
     cases.extend([
-        DagMutation::ReplaceNodeKind(ReplaceNodeKind { id: "b".into(), new_kind: DagNodeKind::Note { text: "middle".into(), output: crate::pack::snapshot::IoPortSpec::default() } }),
+        DagMutation::ReplaceNodeKind(ReplaceNodeKind { id: "b".into(), new_kind: DagNodeKind::Note { text: "middle".into(), output: IoPortSpec::default() } }),
     ]);
     for mutation in cases {
         crate::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &self::base()).await;

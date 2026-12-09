@@ -5,9 +5,11 @@ import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{spawn}from"node:child_process";
 import Ajv from"ajv";
-import{ensureCargoLockV1,cargoLockDeduplicatedV1,cargoLockMissingPathManifestV1,cargoLockStaleOutputV1,cargoLockMissingCrateV1,CargoLockRefusedV1,type CargoLockOutcomeV1,type CargoLockPortV1,type CargoLockRunV1}from"../🟦️.ts";
+import{ensureCargoLockV1,ensureCargoRegistryV1,cargoLockedArchivesV1,cargoRegistryMissingV1,cargoLockDeduplicatedV1,cargoLockMissingPathManifestV1,cargoLockStaleOutputV1,cargoLockMissingCrateV1,CargoLockRefusedV1,type CargoLockOutcomeV1,type CargoLockPortV1,type CargoLockRunV1}from"../🟦️.ts";
 import schema from"../🧬️schema/🔣️.json";
 import corpus from"./🧫️fixtures/🔣️.json";
+import vectors from"../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/📥️registry/🧪️tests/🧫️fixtures/🔣️.json";
+import nativeSchema from"../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/🧬️schema/lock.json";
 
 type Expectation={outcomes?:CargoLockOutcomeV1[];cargoCalls?:number;oracle?:"locked-ok"|"locked-stale";refusedCrate?:string};
 type LockCase={name:string;files:Readonly<Record<string,string>>;manifest?:string;online?:boolean;steps:readonly{do:string;files?:Readonly<Record<string,string>>;expect:Expectation}[]};
@@ -15,7 +17,7 @@ const cases=corpus.cases as unknown as readonly LockCase[];
 
 const cargo=(args:readonly string[],cwd:string,env:Record<string,string>):Promise<CargoLockRunV1>=>new Promise(done=>{
  const child=spawn(registeredToolExecutableV1("cargo"),[...args],{cwd,env:{...process.env,...env},stdio:["ignore","pipe","pipe"]});let stdout="",stderr="";
- child.stdout.on("data",chunk=>{stdout+=chunk;});child.stderr.on("data",chunk=>{stderr+=chunk;});child.on("close",status=>done({status,stdout,stderr}));
+ child.stdout.on("data",chunk=>{stdout+=chunk;});child.stderr.on("data",chunk=>{stderr+=chunk;});child.on("close",(status,signal)=>done({status,signal,stdout,stderr}));
 });
 const lease=new Set<string>();
 const portFor=(root:string,env:Record<string,string>,calls:{count:number},lines:string[]):CargoLockPortV1=>({
@@ -81,21 +83,27 @@ test("lock refusal retains bounded original resolver streams and nested causes",
  const ajv=new Ajv({strict:true}),validCase=ajv.compile(schema.definitions.DiagnosticCase),validDiagnostic=ajv.compile(schema.definitions.Diagnostic),db=new Database(":memory:"),policy=schema.definitions.Policy.const;
  const oracle=db.query("WITH RECURSIVE ends(n,pos) AS (SELECT 0,0 UNION ALL SELECT n+1,pos+instr(substr(?1,pos+1),char(10)) FROM ends WHERE n<?3 AND instr(substr(?1,pos+1),char(10))>0) SELECT substr(?1,1,min(?2,coalesce((SELECT pos FROM ends WHERE n=?3),length(?1)))) AS value");
  try{for(const row of diagnostics.cases){
-  expect(validCase(row)).toBe(true);const run={status:row.status,stderr:row.stderr.repeat(row.repeat),stdout:row.stdout.repeat(row.repeat)};let released=0;
+  expect(validCase(row)).toBe(true);const run={status:row.status,signal:row.signal,stderr:row.stderr.repeat(row.repeat),stdout:row.stdout.repeat(row.repeat)};let released=0;
   const updates:boolean[]=[],reports:string[]=[];
   const port:CargoLockPortV1={run:async args=>{if(args[0]==="locate-project")return{status:0,stdout:"/original/Cargo.toml\n",stderr:""};updates.push(!args.includes("--locked"));return run;},tryHold:async()=>({release:()=>{released++;}}),pause:async()=>{},report:line=>reports.push(line)};
   const failure=await ensureCargoLockV1({workspaceRoot:"/original",manifest:"/original/Cargo.toml",receiptDirectory:null,language:"en",offline:false,force:true},port).then(()=>null,error=>error);
   expect(failure).toBeInstanceOf(CargoLockRefusedV1);const cause=failure.cause;
-  expect(validDiagnostic(cause)).toBe(true);expect(Object.isFrozen(cause)).toBe(true);expect(cause.status).toBe(run.status);
+  expect(validDiagnostic(cause)).toBe(true);expect(Object.isFrozen(cause)).toBe(true);expect(cause.status).toBe(run.status);expect(cause.signal).toBe(run.signal);
   for(const stream of["stderr","stdout"]as const){const expected=oracle.get(run[stream],policy.diagnosticCharacters,policy.diagnosticLines)as{value:string};expect(cause[stream]).toBe(expected.value);expect(Buffer.from(cause[stream],"utf8").toString("utf8")).toBe(cause[stream]);expect([...cause[stream]].length).toBeLessThanOrEqual(policy.diagnosticCharacters);}
   expect(Buffer.from(failure.texts.en,"utf8").toString("utf8")).toBe(failure.texts.en);expect(Buffer.from(failure.texts.de,"utf8").toString("utf8")).toBe(failure.texts.de);expect(cause.truncated).toBe(cause.stderr!==run.stderr||cause.stdout!==run.stdout);expect(released).toBe(1);
   const refresh=db.query("SELECT ? IS NOT NULL AS allowed").get(row.status) as {allowed:0|1};
   expect(updates.includes(true)).toBe(Boolean(refresh.allowed));
-  if(row.status===null){expect(reports).toEqual([]);expect(failure.texts.en).toContain("was interrupted");expect(failure.texts.de).toContain("wurde unterbrochen");}
+  if(row.status===null){expect(reports).toEqual([]);expect(failure.texts.en).toContain("was interrupted");expect(failure.texts.de).toContain("wurde unterbrochen");if(row.signal){expect(failure.texts.en).toContain(row.signal);expect(failure.texts.de).toContain(row.signal);if(!run.stderr&&!run.stdout)expect(failure.texts.en).toEndWith(row.signal);}}
   if(row.name==="nested-manifest-cause"){expect(Bun.inspect(failure)).toContain("package workspace root is missing");expect(failure.diagnostic).toBe(cause);expect(cause.stderr).toContain("package workspace root is missing");expect(failure.texts.en).not.toContain("package workspace root is missing");}
  }}finally{db.close();}
 });
 
+
+test("registry discovery retains an interrupted child signal",async()=>{
+ const calls:string[][]=[],port:CargoLockPortV1={run:async args=>{calls.push([...args]);return{status:null,signal:"SIGKILL",stdout:"",stderr:""};},tryHold:async()=>{throw Error("no lease after interruption");},pause:async()=>{},report:()=>{}};
+ const failure=await ensureCargoRegistryV1({manifest:"/w/Cargo.toml",home:"/home",language:"en",offline:false},port).then(()=>null,error=>error);
+ expect(failure).toBeInstanceOf(CargoLockRefusedV1);expect(failure.diagnostic.signal).toBe("SIGKILL");expect(failure.message).toContain("SIGKILL");expect(calls).toHaveLength(1);
+});
 
 test("the missing path manifest is recognised from the OS error code, not from the English text, on every platform",()=>{
  const wrap=(cause:string)=>"error: failed to get `x` as a dependency\n\nCaused by:\n  failed to read `C:\\w\\x\\Cargo.toml`\n\nCaused by:\n  "+cause+"\n";
@@ -141,4 +149,39 @@ test("a refresh of a current lock is a no-op: no write, no resolving update, no 
   expect(await ensureCargoLockV1(request,port)).toBe("current");expect(calls).toEqual([]);
   expect({bytes:readFileSync(lock,"utf8"),mtimeMs:statSync(lock).mtimeMs}).toEqual(before);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+type RegistryVectorV1={name:string;home:string;offline:boolean;fetch:{status:number|null;adds:string|unknown[];stderr?:string};calls:string[][];lines:string[];result:{fetched?:number;crate?:string;marker?:string[];cancelled?:boolean}};
+type RegistryFilesV1=Readonly<Record<string,string|undefined>>;
+type RegistryHomeV1={name:string;files:RegistryFilesV1;missing:string[]};
+const homes:readonly RegistryHomeV1[]=vectors.homes;
+const homeFiles=(name:string):RegistryFilesV1=>homes.find(row=>row.name===name)!.files;
+const writeHome=(home:string,files:RegistryFilesV1):void=>{for(const[path,body]of Object.entries(files)){if(body===undefined)continue;mkdirSync(dirname(join(home,path)),{recursive:true});writeFileSync(join(home,path),body);}};
+
+/** 🧪️ Both routes read one data source: the registry vectors the native Rust test also drives, and the one lock schema both copies must keep equal. */
+test("the TypeScript registry route equals the language-agnostic vectors the native route is tested with",async()=>{
+ expect(nativeSchema.definitions.Policy).toEqual(schema.definitions.Policy);expect(nativeSchema.definitions.Messages).toEqual(schema.definitions.Messages);
+ const found=cargoLockedArchivesV1(vectors.lock);expect(found.map(row=>[...row])).toEqual(vectors.archives);
+ const regex=[...vectors.lock.matchAll(/^name = "([^"]+)"\nversion = "([^"]+)"\nsource = "(?:registry|sparse)\+/gmu)].map(row=>[row[1]!,row[2]!] as const).sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:left[1]<right[1]?-1:left[1]>right[1]?1:0);
+ expect(regex.filter((row,at)=>at===0||row[0]!==regex[at-1]![0]||row[1]!==regex[at-1]![1]).map(row=>[...row])).toEqual(found.map(row=>[...row]));
+ for(const row of homes){const home=mkdtempSync(join(tmpdir(),"registry-home-"));try{writeHome(home,row.files);expect(cargoRegistryMissingV1(home,found),row.name).toEqual(row.missing);}finally{rmSync(home,{recursive:true,force:true});}}
+ for(const language of["en","de"] as const)for(const row of vectors.ensure as unknown as readonly RegistryVectorV1[]){
+  const root=mkdtempSync(join(tmpdir(),"registry-root-")),home=mkdtempSync(join(tmpdir(),"registry-home-")),manifest=join(root,"Cargo.toml"),lock=join(root,"Cargo.lock"),calls:string[][]=[],lines:string[]=[];
+  try{
+   writeFileSync(lock,vectors.lock);writeFileSync(manifest,"[workspace]\n");writeHome(home,homeFiles(row.home));
+   const before=readFileSync(lock,"utf8"),adds=typeof row.fetch.adds==="string"?homeFiles(row.fetch.adds):{};
+   const port:CargoLockPortV1={
+    async run(args){calls.push([...args]);if(args[0]==="locate-project")return{status:0,stdout:manifest+"\n",stderr:""};writeHome(home,adds);return{status:row.fetch.status,stdout:"",stderr:row.fetch.stderr??""};},
+    async tryHold(){return{release:()=>{}};},pause:async()=>{},report:line=>{lines.push(line);}
+   };
+   let count:number|undefined,failure:unknown;try{count=await ensureCargoRegistryV1({manifest,home,language,offline:row.offline},port);}catch(error){failure=error;}
+   const expand=(value:string)=>value.replaceAll("<manifest>",manifest).replaceAll("<root>",root);
+   expect(calls,row.name).toEqual(row.calls.map(call=>call.map(expand)));
+   expect(lines,row.name).toEqual(row.lines.map(line=>expand(line.split(" / ")[language==="en"?0:1]!)));
+   expect(readFileSync(lock,"utf8"),row.name).toBe(before);
+   if(row.result.fetched!==undefined){expect(failure,row.name).toBeUndefined();expect(count,row.name).toBe(row.result.fetched);}
+   else if(row.result.cancelled){expect(failure,row.name).toBeInstanceOf(CargoLockRefusedV1);expect((failure as CargoLockRefusedV1).diagnostic.status,row.name).toBeNull();}
+   else{expect(failure,row.name).toBeInstanceOf(CargoLockRefusedV1);const refused=failure as CargoLockRefusedV1;expect(refused.crate,row.name).toBe(row.result.crate??null);expect(refused.texts.en,row.name).toContain(row.result.marker![0]!);expect(refused.texts.de,row.name).toContain(row.result.marker![1]!);}
+  }finally{rmSync(root,{recursive:true,force:true});rmSync(home,{recursive:true,force:true});}
+ }
 });

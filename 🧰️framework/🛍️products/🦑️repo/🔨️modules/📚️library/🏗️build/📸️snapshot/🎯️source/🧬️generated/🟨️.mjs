@@ -1,7 +1,8 @@
 import table from "./🔣️.json" with { type: "json" };
 import { storeReceiptOutputV1 } from "../../../🧾️store-receipt/🟨️.mjs";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
-const family = id => { const row = table.families.find(candidate => candidate.id === id); if (!row) throw Error("Unknown generated target family: " + id); return row; };
+const family = id => { const row = table.families.find(candidate => candidate.id === id); if (!row) throw refuseBuildV1("invalid","snapshot.unknown-generated-target-family",{id:String(id)}); return row; };
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 const fill = (template, values) => template.replace(/\{(\w+)\}/gu, (whole, key) => Object.hasOwn(values, key) ? values[key] : whole);
 const expression = row => new RegExp("^" + row.name.split(/(\{\w+\})/u).map(part => /^\{\w+\}$/u.test(part) ? "(?<" + part.slice(1, -1) + ">" + table.variables[part.slice(1, -1)] + ")" : escape(part)).join("") + "$", "u");

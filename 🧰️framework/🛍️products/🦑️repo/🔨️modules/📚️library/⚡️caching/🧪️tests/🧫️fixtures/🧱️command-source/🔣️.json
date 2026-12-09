@@ -235,7 +235,7 @@
       ]
     },
     {
-      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🟦️.ts",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🦀️.rs",
       "owners": [
         "🧹️pruning/📋️orchestration/🟦️.ts"
       ]
@@ -328,6 +328,6 @@
   "coordinates": {
     "policy": "🔣️policy.json",
     "bootstrap": "🚀️bootstrap/📜️script.ts",
-    "rootPruneConsumer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🟦️.ts"
+    "rootPruneConsumer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🦀️.rs"
   }
 }

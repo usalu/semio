@@ -52,7 +52,6 @@ exclude = [
     "**/🏭️bridge/**",
     "**/👽️guest/**",
     "**/🔮️oracles/**",
-    "🗿️artifacts",
     "🗿️artifacts/**",
     "🗿️artifacts/⚖️en1990",
     "🗿️artifacts/⚡️din18599",
@@ -69,7 +68,6 @@ exclude = [
     "🗿️artifacts/🪵️en1995",
     "🗿️artifacts/🪶️en1999",
     "🗿️artifacts/🫨️en1998",
-    "🧩️extensions",
     "🧩️extensions/**",
 ]
 

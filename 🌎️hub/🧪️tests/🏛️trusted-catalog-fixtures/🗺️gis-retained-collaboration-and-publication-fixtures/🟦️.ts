@@ -208,7 +208,7 @@ export async function proveTrustedGisPublicationFixture(repoRoot: string, fixtur
     return source.slice(first, last);
   };
   const candidate = body("\nasync function validateAndPublishTrustedStdioGisCandidate", "\n}\n");
-  const proof="await proveTrustedGisColdMapComponentV1(invocation,control,repoRoot,receipt);";
+  const proof="await proveTrustedGisColdMapComponentV1(invocation,control,repoRoot,receipt,sourceRoot);";
   const stage="stageTrustedBootstrapCandidateCurrent(candidateContext.dataRoot,receipt,()=>{checkResourceLeaseControl(candidateContext.control);});";
   const conforms = (value: string): boolean => value.includes(proof)
     && value.indexOf(proof) < value.indexOf(stage)

@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:semio:owned-command-consent-stall",
+  "description": "A native child tree (cargo, rustc, clang, bun) that uses no CPU and writes no output for noProgressMilliseconds may be parked in the kernel behind a pending macOS Files & Folders consent dialog: any access(R_OK|W_OK) below a protected folder blocks until the dialog is answered and no signal ends it. The runner then asks the consent check (never more often than checkCooldownMilliseconds); a pending or denied consent ends the tree with the retryable refusal code consent and does not wait for a child that cannot die; any other answer keeps the child running. The CPU work threshold is the one of the script process watchdog.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "noProgressMilliseconds": 90000,
+        "noProgressEnvironment": "SEMIO_CONSENT_STALL_MS",
+        "sampleMilliseconds": 10000,
+        "checkCooldownMilliseconds": 60000,
+        "abandonGraceMilliseconds": 3000,
+        "accessProbeMilliseconds": 5000,
+        "nativeStallMilliseconds": 1200000,
+        "nativeStallEnvironment": "SEMIO_NATIVE_STALL_MS",
+        "nativePrograms": ["cargo", "rustc", "rustdoc", "cc", "c++", "clang", "clang++", "gcc", "g++", "ld", "ld64", "lld", "rust-lld", "wasm-ld", "link", "cl", "mold", "wasm-opt"],
+        "processStateRows": 8,
+        "processStateCharacters": 200
+      }
+    },
+    "Verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "folder"],
+      "properties": {
+        "state": { "enum": ["waiting", "denied", "stalled"] },
+        "folder": { "type": "string", "description": "The protected folder of a consent verdict; empty for a stall." },
+        "place": { "type": "string" },
+        "processState": { "type": "string", "description": "The rows of the process table of the stalled tree (pid, parent, state, wait channel, elapsed and CPU time, command), at most processStateRows of at most processStateCharacters." }
+      }
+    },
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "work"],
+      "properties": {
+        "at": { "type": "integer", "minimum": 0, "description": "The clock in milliseconds of one sample." },
+        "work": { "type": "boolean", "description": "Whether the child tree used CPU (at least the watchdog's work minimum) or wrote output since the previous sample." },
+        "consent": { "enum": ["ok", "waiting", "denied"], "description": "What the consent check answers when it is asked at this sample." }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "noProgressMilliseconds", "checkCooldownMilliseconds", "steps", "checkedAt", "refusedAt"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "noProgressMilliseconds": { "type": "integer", "minimum": 1 },
+        "checkCooldownMilliseconds": { "type": "integer", "minimum": 0 },
+        "steps": { "type": "array", "items": { "$ref": "#/definitions/Step" } },
+        "checkedAt": { "type": "array", "items": { "type": "integer" }, "description": "The clocks at which the consent check is asked." },
+        "refusedAt": { "type": ["integer", "null"], "description": "The clock at which the tree is ended, null when it never is." }
+      }
+    }
+  }
+}

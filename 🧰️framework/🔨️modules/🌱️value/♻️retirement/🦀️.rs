@@ -431,6 +431,16 @@ impl RetireOwned for std::path::PathBuf {
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<Bytes>()) }
     fn controlled_retirement_supported() -> bool { true }
 }
+/// 🧱️ Owned octets whose canonical JSON form is one padded base64 text, received in bulk text pages.
+#[repr(transparent)]
+pub struct NativeOctets(pub Vec<u8>);
+impl RetireOwned for NativeOctets {
+    type RetirementCursor=Bytes;
+    fn retirement_seed(self)->Self::RetirementCursor{bytes(self.0)}
+    fn retirement_cold_bytes(&self)->Option<usize>{Some(self.0.capacity())}
+    fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<Bytes>()) }
+    fn controlled_retirement_supported() -> bool { true }
+}
 /// 📦️ Quotes the actual byte-buffer cursor birth independently of any UTF8 completeness.
 pub const fn bytes_birth_bytes()->usize{size_of::<Bytes>()}
 /// 📩️ Retains the original byte allocation after its receiving parent admits this natural cursor birth.
@@ -713,6 +723,9 @@ impl<T: RetireOwned, const N: usize> RetireOwned for [T; N] {
  fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}
  fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}
  fn retirement_element_copy_bytes()->usize{if plain_elements::<T>(){size_of::<Self>()}else{0}}
+ /// ❄️ A fixed array is cold when every element is: the elements release together in one step, so a persistent page of sealed rows retires without one ladder step per row.
+ fn retirement_cold_bytes(&self)->Option<usize>{if !std::mem::needs_drop::<Self>(){return (Self::retirement_element_copy_bytes()!=0||size_of::<Self>()==0).then_some(0)}self.iter().try_fold(0usize,|sum,element|sum.checked_add(element.retirement_cold_bytes()?))}
+ fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}if !std::mem::needs_drop::<Self>(){drop(self);return Ok(0)}let mut sum=0usize;for element in self{sum=sum.saturating_add(match element.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")})}Ok(sum)}
 }
 
 struct Sequence(ManuallyDrop<Vec<Box<dyn RetirementCursor>>>);

@@ -15,6 +15,6 @@ test("WASM Cargo ceiling restricts admission and effective jobs",()=>{
  }}finally{db.close();}
  const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
  expect(source).toContain("maximumParallelism:wasmCargoParallelismV1(");
- expect(source).toContain("wasmCargoParallelismV1(cargoJobsV1(capacity.parallelism,environment),environment)");
- expect(source).toContain("if(!environment.MAKEFLAGS&&!environment.CARGO_MAKEFLAGS)");
+ expect(source).toContain("granted:cargoJobsV1(capacity.parallelism,unpooled)");
+ expect(source).toContain("if(!cargoJobserverInheritedV1(unpooled))pool=await openCargoJobPoolV1(");
 });

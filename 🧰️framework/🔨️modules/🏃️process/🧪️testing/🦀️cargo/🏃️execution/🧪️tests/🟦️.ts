@@ -11,7 +11,7 @@ import {join,resolve} from "node:path";
 import cargoCorpus from "../../🧪️tests/🧫️fixtures/🔣️.json";
 import {parseCommandArgumentsV1,resolveCommandConfigurationV1} from "../../../../🧭️routing/🎛️command/⚙️configuration/🟦️.ts";
 import {executeCommandV1} from "../../../../🧭️routing/🎛️command/🟦️.ts";
-import {readCargoTestPolicyV1} from "../../🟦️.ts";
+import {readCargoTestPolicyV1} from "../../🔣️policy/🟦️.ts";
 import {captureOwnedProcess} from "../../../../📥️capture/🟦️.ts";
 
 test("Cargo execution portable contracts agree with independent strict Ajv",()=>{

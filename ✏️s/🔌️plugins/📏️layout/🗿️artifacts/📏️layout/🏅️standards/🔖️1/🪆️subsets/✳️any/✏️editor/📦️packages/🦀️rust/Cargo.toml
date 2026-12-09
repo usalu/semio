@@ -41,6 +41,7 @@ semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-plugin = { workspace = true }
 semio-framework-schema = { workspace = true }
+semio-framework-schema-registry = { workspace = true }
 semio-framework-tool-machine = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
@@ -65,6 +66,8 @@ semio-framework-pixels = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-layout-layout-engine-export = { workspace = true, features = ["testkit"] }
+semio-framework-trace = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true, features = ["testkit"] }
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }

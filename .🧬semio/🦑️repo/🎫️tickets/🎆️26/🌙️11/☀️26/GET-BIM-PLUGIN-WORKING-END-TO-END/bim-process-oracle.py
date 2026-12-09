@@ -1,0 +1,2 @@
+import json,sqlite3,sys
+f=json.load(sys.stdin);db=sqlite3.connect(":memory:");db.execute("create table p(pid integer, parent integer)");db.executemany("insert into p values (?,?)",[(r["pid"],r["ppid"]) for r in f["rows"]]);q="with recursive tree(pid) as (select pid from p where pid=? union select p.pid from p join tree on p.parent=tree.pid) select pid from tree order by pid";json.dump([r[0] for r in db.execute(q,(f["root"],))],sys.stdout)

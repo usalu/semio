@@ -13,5 +13,5 @@ export async function withCapturedPlanV1<T>(options:CapturedPlanOptionsV1,body:(
  const result=await withObservedWorldV1(capture.fs,body);
  const pinned=await capture.seal({workspace:options.workspace,holder:options.holder,journalCursor:options.journalCursor,...options.parent===undefined?{}:{parent:options.parent},...options.ttlMs===undefined?{}:{ttlMs:options.ttlMs},...options.signal===undefined?{}:{signal:options.signal}});
  const stats=capture.stats();
- return Object.freeze({result,pinned,probes:stats.probes,unstaged:stats.unstaged});
+ return Object.freeze({result,pinned,probes:stats.probes,unstaged:stats.unstaged,footprint:stats.footprint});
 }

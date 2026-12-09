@@ -917,5 +917,43 @@
         }
       ]
     }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-raster-raster-mutations",
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+      "rationale": "The Raster subject applies typed mutations through its mutation crate."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-raster-raster-model",
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+      "rationale": "The Raster subject reads and prints snapshots through its model crate."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-os-kernel",
+      "path": "🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust",
+      "rationale": "The Raster subject retires typed mutations after applying their computed inverse."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-raster-raster-mutations-pixels",
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/📦️packages/🦀️rust",
+      "rationale": "The Rust subject constructs original owned asset and selection mutation fixtures."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-pack-json",
+      "path": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust",
+      "rationale": "The Rust subject decodes the authored image fixture into its typed value."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-pixels",
+      "path": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust",
+      "rationale": "The Rust subject funds original selection coverage construction."
+    }
   ]
 }

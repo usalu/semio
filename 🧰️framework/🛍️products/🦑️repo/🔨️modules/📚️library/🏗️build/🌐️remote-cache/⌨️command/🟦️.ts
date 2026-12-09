@@ -34,11 +34,11 @@ type Operation="serve"|"status"|"gc"|"rotate"|"evidence";
 
 const LANGUAGES=texts.languages as readonly RemoteCacheLanguageV1[],
  OPTIONS:Readonly<Record<Operation,Readonly<{valued:readonly string[];plain:readonly string[]}>>>={
-  serve:{valued:["--port","--host","--directory","--max-bytes","--grace-seconds","--tls-certificate","--tls-key","--lang","--mirror-directory","--staleness"],plain:["--read-only","--no-mirror"]},
-  status:{valued:["--directory","--lang"],plain:["--text"]},
-  gc:{valued:["--directory","--max-bytes","--grace-seconds","--current-keys","--lang"],plain:["--dry-run","--json"]},
-  rotate:{valued:["--lang"],plain:[]},
-  evidence:{valued:["--lang"],plain:[]}
+  serve:{valued:["--port","--host","--directory","--max-bytes","--grace-seconds","--tls-certificate","--tls-key","--language","--mirror-directory","--staleness"],plain:["--read-only","--no-mirror"]},
+  status:{valued:["--directory","--language"],plain:["--text"]},
+  gc:{valued:["--directory","--max-bytes","--grace-seconds","--current-keys","--language"],plain:["--dry-run","--json"]},
+  rotate:{valued:["--language"],plain:[]},
+  evidence:{valued:["--language"],plain:[]}
  };
 
 /** 💬️ Renders one catalogue message in one language. */
@@ -111,7 +111,7 @@ function reporter(context:RemoteCacheCommandContextV1,languages:readonly RemoteC
 
 /** 🚀️ Runs the repository's own cache server until the phase is cancelled; progress covers the store scan, listening and every eviction. */
 export async function serveRemoteCacheV1(args:readonly string[],context:RemoteCacheCommandContextV1):Promise<RemoteCacheCommandResultV1>{
- const parsed=parseRemoteCacheArgumentsV1(["serve",...args]),flags=parsed.values,languages=remoteCacheLanguagesV1(flags["--lang"],context.environment),say=reporter(context,languages);
+ const parsed=parseRemoteCacheArgumentsV1(["serve",...args]),flags=parsed.values,languages=remoteCacheLanguagesV1(flags["--language"],context.environment),say=reporter(context,languages);
  const all=readRemoteCachePolicyV1(),policy=all.server,names=policy.environment,read=context.environment[policy.tokenEnvironment.read],write=context.environment[policy.tokenEnvironment.write];
  for(const token of[read,write])if(token!==undefined&&token!=="")requireRemoteCacheShapeV1("Token",token,"Closed remote cache server token required");
  const variable=(name:string):string|undefined=>{const value=context.environment[name];return value===undefined||value===""?undefined:value;};
@@ -190,7 +190,7 @@ export async function remoteCacheStatusV1(args:readonly string[],context:RemoteC
  const status={version:1,configured:true,contract,effectiveUpload:remoteCacheEffectiveUploadV1(contract),token,renderings,probes,server,serverFault,divergenceHours,store,resolution,
   remote:{endpoint:contract.endpoint,reachable:probes.some(probe=>probe.reachable),authorised,entries:server?.entries??null,bytes:server?.bytes??null,maximumBytes:server?.maximumBytes??null,hits:sum("hits"),misses:sum("misses"),fleetGeneration:resolution.factsGeneration}};
  requireRemoteCacheShapeV1("Status",status,"Closed remote cache status required");
- if(parsed.flags.has("--text"))for(const language of remoteCacheLanguagesV1(parsed.values["--lang"],context.environment)){
+ if(parsed.flags.has("--text"))for(const language of remoteCacheLanguagesV1(parsed.values["--language"],context.environment)){
   if(fault!==null)context.write(remoteCacheTextV1(language,`status.fault.${fault.reason}`,{status:fault.status??0}));
   else for(const line of remoteCacheStatusTextV1(language,server))context.write(line);
  }
@@ -258,7 +258,7 @@ export function remoteCacheVerifyTextV1(language:RemoteCacheLanguageV1,report:Re
 
 /** 🔄️ Rotates the signing keys of this machine: new keys for every role (the origin key stays, so servers keep recognising the machine), published to the machine's own directory of the group store at once. Servers pick the new registration up within seconds; requests signed with an old key are refused from then on. Run it on any machine whose keys may have leaked; to cut a machine off for good, retire its origin instead. */
 export async function rotateRemoteCacheV1(args:readonly string[],context:RemoteCacheCommandContextV1):Promise<RemoteCacheCommandResultV1>{
- const parsed=parseRemoteCacheArgumentsV1(["rotate",...args]),languages=remoteCacheLanguagesV1(parsed.values["--lang"],context.environment),say=reporter(context,languages),machine=readFleetMachineV1(context.root);
+ const parsed=parseRemoteCacheArgumentsV1(["rotate",...args]),languages=remoteCacheLanguagesV1(parsed.values["--language"],context.environment),say=reporter(context,languages),machine=readFleetMachineV1(context.root);
  if(machine===undefined){say("rotate.not-joined");return {exitCode:1};}
  const registration=await rotateFleetIdentityV1({root:context.root,originId:machine.originId,group:machine.group,roles:["cache-read","cache-write","submit","worker","admin"]});
  const synced=await syncFleetIdentityV1({root:context.root});
@@ -280,7 +280,7 @@ async function hostCollectionBlobsV1(environment:Readonly<Record<string,string|u
 
 /** 🧹️ Collects the store directory like a running server would, from outside (the directory the machine serves, so the flagless command works on the running server's store): removes unusable action results, entries idle for too long and the least recently used entries beyond the bound, under the collector lock; `--dry-run` only plans. Progress is published and cancelling stops at the next checkpoint. */
 export async function collectRemoteCacheV1(args:readonly string[],context:RemoteCacheCommandContextV1):Promise<RemoteCacheCommandResultV1>{
- const parsed=parseRemoteCacheArgumentsV1(["gc",...args]),languages=remoteCacheLanguagesV1(parsed.values["--lang"],context.environment),say=reporter(context,languages),policy=readRemoteCachePolicyV1().server;
+ const parsed=parseRemoteCacheArgumentsV1(["gc",...args]),languages=remoteCacheLanguagesV1(parsed.values["--language"],context.environment),say=reporter(context,languages),policy=readRemoteCachePolicyV1().server;
  const served=await remoteCacheServedHomeV1(context.root,parsed.values["--directory"]),directory=served.directory,maximumBytes=parsed.values["--max-bytes"]===undefined?served.maximumBytes:whole("--max-bytes",parsed.values["--max-bytes"],1048576,Number.MAX_SAFE_INTEGER),dryRun=parsed.flags.has("--dry-run"),json=parsed.flags.has("--json");
  const talk=json?()=>{}:say;
  if(parsed.values["--current-keys"]!==undefined){

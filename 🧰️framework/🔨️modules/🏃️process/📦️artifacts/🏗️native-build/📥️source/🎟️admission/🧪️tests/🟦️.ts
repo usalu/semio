@@ -4,7 +4,7 @@ import{isRepoErrorV1,renderRepoErrorV1}from"../../../../../🏗️build/🗣️l
 import{concurrentEditV1}from"../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import Ajv from"ajv";
 import{Database}from"bun:sqlite";
-import{admitCargoSourceBoundariesV1,effectiveCargoSourceBoundaryV1,type DeferredCargoSourcesV1}from"../🟦️.ts";
+import{admitCargoSourceBoundariesV1,cargoSourceBoundaryPressureV1,cargoSourceBoundaryWarningV1,effectiveCargoSourceBoundaryV1,type DeferredCargoSourcesV1}from"../🟦️.ts";
 import{readCargoCompilationGraphV1}from"../../../🕸️units/🟦️.ts";
 import{receiveScriptProcessInvocation,createIssuedResourceControlV1}from"../../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import graphSchema from"../../../🕸️units/🧬️schema/🔣️.json"with{type:"json"};
@@ -108,4 +108,13 @@ test("authored active-line overflow carries the crate and both counts before com
   if(!isRepoErrorV1(refusal))throw Error("Expected a structured source refusal");
   for(const [language,message] of Object.entries(row.messages))expect(renderRepoErrorV1(refusal,language)).toBe(message);
  }finally{db.close();}
+});
+
+test("source boundary pressure names only the counts between ninety percent and the limit",()=>{
+  const limits={version:1 as const,maxSourceBytes:1000,maxSourceFiles:32,maxActiveLines:4000};
+  expect(cargoSourceBoundaryPressureV1(limits,{files:10,bytes:900,lines:3600})).toEqual([]);
+  expect(cargoSourceBoundaryPressureV1(limits,{files:30,bytes:901,lines:3601})).toEqual([{count:"files",observed:30,limit:32},{count:"bytes",observed:901,limit:1000},{count:"lines",observed:3601,limit:4000}]);
+  expect(cargoSourceBoundaryPressureV1(limits,{files:33,bytes:1001,lines:4001})).toEqual([]);
+  expect(cargoSourceBoundaryPressureV1(limits,{files:1,bytes:500,lines:1},0.4)).toEqual([{count:"bytes",observed:500,limit:1000}]);
+  expect(cargoSourceBoundaryWarningV1("demo",{count:"bytes",observed:950,limit:1000})).toBe("warning: Rust crate demo uses 950 of 1000 bytes (95%); split it before it exceeds the limit");
 });

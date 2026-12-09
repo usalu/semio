@@ -11,6 +11,7 @@ import {fleetRemoteEnvironmentV1} from "../🦀️cargo/🗃️unit-cache/🚪�
 import {decodeActionResultV1,encodeActionResultV1,wireDigestOfV1,type WireFileV1} from "../🦀️cargo/🗃️unit-cache/🛰️fleet/📦️wire/🟦️.ts";
 import {obtainFleetEntryV1,type FlightHoldV1} from "./🎟️flight/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseCachingV1 } from "../📖️texts/🟦️.ts";
 
 /** ☁️ The authored limits, timeouts and names of the stage cache's fleet tier.
  * @see ./🧬️schema/🔣️.json */
@@ -63,7 +64,7 @@ async function filesOf(directory:string):Promise<StageFileV1[]>{
    const path=prefix===""?entry.name:`${prefix}/${entry.name}`;
    if(entry.isDirectory())await walk(path);
    else if(entry.isFile())rows.push({path,sha256:await fileSha256V1(join(directory,path)),bytes:(await stat(join(directory,path))).size});
-   else throw Error("Stage output must hold regular files only: "+path);
+   else throw refuseCachingV1("invalid","stage-fleet.stage-output-must-hold-regular-files-only",{path:String(path)});
   }
  };
  await walk("");
@@ -77,17 +78,17 @@ async function pool<T>(items:readonly T[],limit:number,work:(item:T)=>Promise<vo
 }
 
 function readManifest(bytes:Uint8Array,digest:string):Manifest{
- if(bytes.length>policy.limits.maximumManifestBytes)throw Error("manifest too large");
+ if(bytes.length>policy.limits.maximumManifestBytes)throw refuseCachingV1("failed","stage-fleet.manifest-too-large");
  const value=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)) as Manifest;
- if(value.version!==1||value.digest!==digest||!Array.isArray(value.files)||value.files.length>policy.limits.maximumFiles)throw Error("manifest header invalid");
- if(stageKeyDigestV1(value.key)!==digest)throw Error("manifest names another key");
+ if(value.version!==1||value.digest!==digest||!Array.isArray(value.files)||value.files.length>policy.limits.maximumFiles)throw refuseCachingV1("invalid","stage-fleet.manifest-header-invalid");
+ if(stageKeyDigestV1(value.key)!==digest)throw refuseCachingV1("failed","stage-fleet.manifest-names-another-key");
  const seen=new Set<string>();
  for(const file of value.files){
-  if(typeof file.path!=="string"||!SAFE.test(file.path)||file.path.split("/").some((part:string)=>part==="."||part===".."||part===""))throw Error("file path unsafe");
-  if(!HEX.test(file.sha256)||!Number.isSafeInteger(file.bytes)||file.bytes<0||file.bytes>policy.limits.maximumFileBytes||seen.has(file.path))throw Error("file row invalid");
+  if(typeof file.path!=="string"||!SAFE.test(file.path)||file.path.split("/").some((part:string)=>part==="."||part===".."||part===""))throw refuseCachingV1("failed","stage-fleet.file-path-unsafe");
+  if(!HEX.test(file.sha256)||!Number.isSafeInteger(file.bytes)||file.bytes<0||file.bytes>policy.limits.maximumFileBytes||seen.has(file.path))throw refuseCachingV1("invalid","stage-fleet.file-row-invalid");
   seen.add(file.path);
  }
- if(value.files.reduce((sum,file)=>sum+file.bytes,0)>policy.limits.maximumEntryBytes)throw Error("entry too large");
+ if(value.files.reduce((sum,file)=>sum+file.bytes,0)>policy.limits.maximumEntryBytes)throw refuseCachingV1("failed","stage-fleet.entry-too-large");
  return value;
 }
 
@@ -106,7 +107,7 @@ async function fetchStage(client:FleetClientV1,remote:string,digest:string,direc
   await pool(manifest.files,policy.limits.downloadConcurrency,async file=>{
    signal.throwIfAborted();
    const bytes=await client.getBlob(file.sha256,file.bytes);
-   if(bytes===undefined)throw Error("blob absent");
+   if(bytes===undefined)throw refuseCachingV1("failed","stage-fleet.blob-absent");
    const target=join(directory,...file.path.split("/"));await mkdir(dirname(target),{recursive:true});await writeFile(target,bytes);
   });
   return {state:"hit",files:manifest.files};
@@ -125,9 +126,9 @@ async function publishStage(client:FleetClientV1,remote:string,key:StageKeyV1,di
  await pool([...blobs],policy.limits.uploadConcurrency,async([hash,source])=>{
   signal.throwIfAborted();
   const present=await client.hasBlob(hash);
-  if(present===undefined)throw Error("fleet cache unreachable");
+  if(present===undefined)throw refuseCachingV1("failed","stage-fleet.fleet-cache-unreachable");
   if(present)return;
-  if(!await client.putBlob(hash,typeof source==="string"?new Uint8Array(await readFile(source)):source))throw Error("blob refused");
+  if(!await client.putBlob(hash,typeof source==="string"?new Uint8Array(await readFile(source)):source))throw refuseCachingV1("failed","stage-fleet.blob-refused");
  });
  signal.throwIfAborted();
  const stored=await client.putResult(remote,encodeActionResultV1({files:wire,slot:slotId}),slotId);

@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-plugin-describe-stage"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Pure describe stage of the component build: the `components describe` argument law, the one Cargo invocation of a component, the canonical descriptor diff, the settlement of an emitted descriptor pair against the committed pair and the profile independence sample"
+
+[package.metadata.semio]
+role = "library"
+id = "plugin-describe-stage"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-plugin-describe-emitter = { path = "../../../🛠️emitter/📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }

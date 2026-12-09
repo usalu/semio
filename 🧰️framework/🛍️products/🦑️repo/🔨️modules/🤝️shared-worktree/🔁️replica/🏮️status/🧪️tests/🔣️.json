@@ -1,0 +1,16 @@
+{
+ "description": "Language-agnostic cases of the daemon status publisher: each step notes a state, advances the clock by `advance` ms, ticks, and states whether a record was written and how many store reads were made so far.",
+ "heartbeatMilliseconds": 20000,
+ "factsMilliseconds": 15000,
+ "start": 1000000,
+ "facts": {"over": [{"origin": "w", "events": 9, "bound": 5, "source": "vcs", "share": 100}], "toolOutput": []},
+ "steps": [
+  {"note": "ok", "advance": 0, "published": true, "reads": 1},
+  {"note": "ok", "advance": 5000, "published": false, "reads": 1},
+  {"note": "store-down", "advance": 1000, "published": true, "reads": 1},
+  {"note": "store-down", "advance": 21000, "published": true, "reads": 2},
+  {"note": "store-down", "advance": 1000, "published": false, "reads": 2},
+  {"note": "ok", "advance": 1000, "published": true, "reads": 2}
+ ],
+ "failure": {"note": "ok", "published": false}
+}

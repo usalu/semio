@@ -1,0 +1,36 @@
+{
+  "title": "Repair Semio Plugin Tests 03 Test Build",
+  "emoji": "🩹",
+  "status": "closed",
+  "description": "`semio-plugin-tests-03` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0616 field `inner` of struct `semio_plugin_decl_media::ArtifactOutputChunks` is private (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍊️tests-03/../../🪝️mounts/📜️wp2-declaration/🧪️hosts/📤️export-credit/../../../../🧪️tests/🔬️app-artifact-media-export-credit/🦀️.rs:92). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-plugin-instance-typed-ops -p semio-plugin-instance-children -p semio-plugin-instance-members -p semio-plugin-retained-command -p semio-plugin-retained-command-operation -p semio-plugin-retained-work -p semio-plugin-retained-command-tests -p semio-plugin-tests-17 -p semio-plugin-tests-19 -p semio-plugin-tests-07 -p semio-plugin-tests-10 -p semio-plugin-tests-06 -p semio-plugin-tests-03 -p semio-plugin-tests-04 -p semio-plugin-tests-05 -p semio-plugin-tests-14 -p semio-plugin-tests-01 -p semio-plugin-tests-02 -p semio-plugin-tests-12 -p semio-plugin-tests-11 -p semio-plugin-tests-08 -p semio-plugin-tests-11-2 -p semio-plugin-tests-05-2 -p semio-plugin-tests-18`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-plugin-tests-03` compiles its tests check again at revision OPS1c-20261208T120747-79edd9 (fleet compile health).",
+  "goal": "🎯runningframework",
+  "sessions": [
+    "b86fa9ee-fedf-40a4-91bd-e395325db01b"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-07 20:14:53",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-plugin-tests-03` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0616 field `inner` of struct `semio_plugin_decl_media::ArtifactOutputChunks` is private (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍊️tests-03/../../🪝️mounts/📜️wp2-declaration/🧪️hosts/📤️export-credit/../../../../🧪️tests/🔬️app-artifact-media-export-credit/🦀️.rs:92). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-plugin-instance-typed-ops -p semio-plugin-instance-children -p semio-plugin-instance-members -p semio-plugin-retained-command -p semio-plugin-retained-command-operation -p semio-plugin-retained-work -p semio-plugin-retained-command-tests -p semio-plugin-tests-17 -p semio-plugin-tests-19 -p semio-plugin-tests-07 -p semio-plugin-tests-10 -p semio-plugin-tests-06 -p semio-plugin-tests-03 -p semio-plugin-tests-04 -p semio-plugin-tests-05 -p semio-plugin-tests-14 -p semio-plugin-tests-01 -p semio-plugin-tests-02 -p semio-plugin-tests-12 -p semio-plugin-tests-11 -p semio-plugin-tests-08 -p semio-plugin-tests-11-2 -p semio-plugin-tests-05-2 -p semio-plugin-tests-18`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-09 02:12:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "`semio-plugin-tests-03` compiles its tests check again at revision OPS1c-20261208T120747-79edd9 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-03-TEST-BUILD/compile-health.json"
+        }
+      ]
+    }
+  ]
+}

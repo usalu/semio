@@ -1,6 +1,7 @@
 //! 🧰️ The fixture app of the editor unit suites: the real registry, one original caller scope, dispatch, settle, render and close.
 
-use crate::modes::edit::windows::checks;
+use crate::modes::edit::windows::standard::standard;
+use semio_s_plugin_norm_app_surface::StandardWindow;
 use crate::*;
 use semio_plugin::artifact_app_laws::{meta, new_app_with_registry};
 use semio_plugin::{EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
@@ -47,9 +48,9 @@ pub async fn dispatch(app: &mut NormApp, command: En1993Command) -> InvocationRe
     let mut action_meta = meta("local");
     if command.command_id() == "setSelectedCheckId" {
         action_meta.view_state = Some(ViewModel {
-            window_id: Some(checks::WINDOW_CHECKS.into()),
-            focused_window_id: Some(checks::WINDOW_CHECKS.into()),
-            window_instances: vec![ViewWindowInstance { id: checks::WINDOW_CHECKS.into(), window_kind_id: checks::WINDOW_CHECKS.into() }],
+            window_id: Some(standard().window_id(StandardWindow::Checks).into()),
+            focused_window_id: Some(standard().window_id(StandardWindow::Checks).into()),
+            window_instances: vec![ViewWindowInstance { id: standard().window_id(StandardWindow::Checks).into(), window_kind_id: standard().window_id(StandardWindow::Checks).into() }],
             ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
         }.into());
     }
@@ -70,6 +71,6 @@ pub async fn render(app: &mut NormApp, body_key: &str) -> String {
 }
 
 pub async fn render_with_windows(app: &mut NormApp, body_key: &str, tree_windows: Vec<semio_framework::TreeWindowRequest>) -> String {
-    let view = ViewModel { tree_windows, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let view = ViewModel { tree_windows, ..semio_s_plugin_norm_app_surface::headless_view(body_key) };
     semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &view, app.1.cx()).await.expect("render projection")
 }

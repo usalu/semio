@@ -52,7 +52,7 @@ impl Transform {
         if !selected.is_empty() {
             return (selected, None);
         }
-        let hit = ctx.storey().and_then(|storey| ctx.inference.plan_linework.get(storey)).and_then(|linework| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, (pointer.at[0], pointer.at[1]), pointer.tolerance * PICK_PIXELS)).filter(placed);
+        let hit = ctx.pick_element(pointer.at, pointer.tolerance * PICK_PIXELS).filter(placed);
         let target = hit.as_ref().and_then(|id| kind_holding(ctx.snapshot, id).map(|row| (row.kind.to_string(), id.clone())));
         (hit.into_iter().collect(), target)
     }

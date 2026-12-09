@@ -1,2 +1,14 @@
 semio flow.flow.cmd v1
+# Demo session: load the demo flow, add a slider, tidy the graph and evaluate it
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addWidget kind=inputSlider x=40 y=40
+  setGridVisible pressed=true
+  setGridFactor value=10
+  reorganize
+  evaluate
+]
+actor=example
+started="0"

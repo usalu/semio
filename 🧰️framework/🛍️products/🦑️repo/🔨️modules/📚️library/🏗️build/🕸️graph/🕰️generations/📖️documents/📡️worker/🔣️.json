@@ -30,12 +30,15 @@
       "const": {
         "operation": "show",
         "graphOperation": "graph",
+        "inputsOperation": "inputs",
         "projectSubject": "project",
         "reportOption": "--file",
         "subjects": ["projects", "targets"],
-        "backends": ["nx", "semio"],
+        "backends": ["nx", "semio", "bazel"],
+        "inputsBackend": "semio",
+        "freshPolicy": "fresh",
         "options": {
-          "--lang": ["en", "de"],
+          "--language": ["en", "de"],
           "--graph-policy": ["current"],
           "--workers": ["on", "off"]
         },

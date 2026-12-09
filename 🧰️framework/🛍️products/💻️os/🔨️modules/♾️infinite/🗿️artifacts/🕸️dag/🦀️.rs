@@ -8,7 +8,7 @@ pub use semio_os_kernel::{os_dsl, os_pack, os_spr, os_store};
 #[path = "🧵️retained/🦀️.rs"]
 mod retained;
 pub use retained::DagMemberStoreProducer;
-#[path = "🖼️assets/🎬️demo/🦀️.rs"]
+#[path = "📚️examples/🎬️demo/🦀️.rs"]
 mod demo;
 pub use demo::dag_demo_host_snapshot;
 use crate::os_store::document_materialize::create_document_envelope;
@@ -105,7 +105,7 @@ mod dag_direct_tests;
 mod dag_leaf_contract_tests;
 
 /// 🎬️ Canonical generic DAG example owned by the framework artifact and shared with its editors.
-pub const DAG_DEMO_TEXT: &str = include_str!("🖼️assets/🎬️demo/🗣️.dsl.semio");
+pub const DAG_DEMO_TEXT: &str = include_str!("📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio");
 
 #[cfg(test)]
 #[path = "./🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]

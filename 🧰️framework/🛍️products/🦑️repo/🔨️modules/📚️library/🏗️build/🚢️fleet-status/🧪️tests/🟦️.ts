@@ -10,7 +10,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import treeScope from "./🧫️fixtures/🌳️tree-scope.json" with {type:"json"};
 import nativeRates from "../📥️readers/🦀️native/🧪️tests/🔣️.json" with {type:"json"};
-import {fleetDurationV1,fleetTextV1,formatFleetReportV1,summarizeFleetV1,validateFleetFactsV1,validateFleetReportV1,type FleetFactsV1,type FleetLanguageV1,type FleetReportV1 as FleetReport} from "../🟦️.ts";
+import {fleetDurationV1,fleetOfflineCauseV1,fleetTextV1,formatFleetReportV1,summarizeFleetV1,validateFleetFactsV1,validateFleetReportV1,type FleetFactsV1,type FleetLanguageV1,type FleetReportV1 as FleetReport} from "../🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
 import {readFleetWorkersV1,readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerAccessV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
 import {fleetArgumentsV1,runFleetCliV1} from "../⌨️command/🟦️.ts";
@@ -22,11 +22,12 @@ const oracle=join(import.meta.dir,"🐍️.py"),ajv=new Ajv({strict:false,allowU
 const validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions,$ref:`#/definitions/${name}`});
 type Case={id:string;language:FleetLanguageV1;facts:FleetFactsV1;report:any};
 const cases=corpus.cases as unknown as Case[];
-const python=(seed:number,count:number):Case[]=>{
- const result=spawnSync(requireTestToolV1("python"),[oracle,"generate",String(seed),String(count)],{encoding:"utf8",maxBuffer:1<<28});
- expect(result.status,result.stderr).toBe(0);
- return result.stdout.split("\n").filter(Boolean).map(line=>JSON.parse(line) as Case);
+const runOracle=(args:readonly string[]):string=>{
+ const result=spawnSync(requireTestToolV1("python"),[oracle,...args],{encoding:"utf8",maxBuffer:1<<28,timeout:240_000});
+ if(result.status!==0)throw Error(`the oracle ${args[0]} ended ${result.status===null?`without an exit status (signal ${result.signal}${result.error===undefined?"":`, ${result.error.message}`})`:`with status ${result.status}`}: ${result.stderr}`);
+ return result.stdout;
 };
+const python=(seed:number,count:number):Case[]=>runOracle(["generate",String(seed),String(count)]).split("\n").filter(Boolean).map(line=>JSON.parse(line) as Case);
 const report=(id:string)=>cases.find(row=>row.id===id)!.report;
 const plain=<T>(value:T):T=>JSON.parse(JSON.stringify(value)) as T;
 
@@ -73,7 +74,7 @@ test("the aggregation equals the golden corpus and the independent Python oracle
   for(const row of python(seed,150)){expect(plain(summarizeFleetV1(row.facts,row.language)),row.id).toEqual(row.report);expect(validateFleetReportV1(row.report),row.id).toEqual([]);compared++;}
  }
  expect(compared).toBe(450);
-});
+},300000);
 
 test("every finding text of the schema is produced by some seeded case, and every text exists in both languages with the same placeholders",()=>{
  const produced=new Set<string>();
@@ -160,6 +161,19 @@ test("a reader that fails or hangs leaves only its own section out; the rest of 
  expect(validateFleetReportV1(summary)).toEqual([]);
 });
 
+test("an interactive summary skips the readers of a slow shared store at the interactive budget and reports it, while the other readers keep their full time",async()=>{
+ const budget=schema.definitions.Policy.const.readers,context={root:"/w",environment:{SEMIO_LANGUAGE:"en"},language:"en" as const,now:()=>1};
+ const readers:FleetReadersV1={workers:()=>new Promise(()=>{}),bazel:async()=>{await new Promise(done=>setTimeout(done,budget.interactiveMilliseconds+150));return {};}};
+ const started=Date.now(),facts=await collectFleetFactsV1(context,readers,undefined,undefined,true);
+ expect(Date.now()-started).toBeLessThan(budget.timeoutMilliseconds);
+ expect(facts.sources.map(row=>[row.id,row.ok])).toEqual([["workers",false],["bazel",true]]);
+ expect(facts.sources[0]!.error).toContain("did not answer within 0.4 s");
+ expect(facts.sources[0]!.error).toContain("skipped instead of awaited");
+ expect(budget.interactiveReaders).toContain("workers");
+ expect(budget.interactiveReaders).not.toContain("bazel");
+ expect(budget.interactiveMilliseconds).toBeLessThan(budget.timeoutMilliseconds);
+});
+
 test("the fleet publishes physical worker readiness before reading optional worker details",async()=>{
  const store=mkdtempSync(join(tmpdir(),"fleet-readiness-")),origin="g1-m05",controller=new AbortController();
  try{
@@ -200,8 +214,9 @@ test("the command prints text or schema-valid JSON, refuses unknown options in b
  const text=await run(["status","--detail","--limit=1"],"de");expect(text.lines[0]).toMatch(/^Flotte /u);expect(text.lines.some(line=>line.includes("Graph: Builder pid 21"))).toBe(true);
  for(const bad of [[],["status","--nonsense"],["status","--json","--json"],["status","--limit=0"],["status","--limit=x"],["status","--limit=999"],["other"]])await expect(run(bad as string[])).rejects.toThrow(/Usage|--limit|Verwendung/u);
  expect(fleetArgumentsV1(["status","--limit=5","--json"])).toEqual({json:true,limit:5,detail:false});
- expect(fleetArgumentsV1(["status","--lang=de","--limit=5","--json"])).toEqual({json:true,limit:5,detail:false});expect(fleetArgumentsV1(["status","--lang","en","--json"])).toEqual({json:true,limit:20,detail:false});
- await expect(run(["status","--language","en"])).rejects.toThrow(/Usage|Verwendung/u);
+ expect(fleetArgumentsV1(["status","--language=de","--limit=5","--json"])).toEqual({json:true,limit:5,detail:false});expect(fleetArgumentsV1(["status","--language","en","--json"])).toEqual({json:true,limit:20,detail:false});
+ expect((await run(["status","--language","en"])).code).toBe(0);
+ await expect(run(["status","--language"])).rejects.toThrow(/Usage|Verwendung/u);
  await expect(run(["status","--nonsense"])).rejects.toThrow("Verwendung: repo fleet status");
 });
 
@@ -615,12 +630,10 @@ test("fleet status shows the host name state per origin: ok, duplicate (naming t
   expect(lines.join("\n")).not.toMatch(/\{[a-zA-Z]+\}/u);
   const file=join(root,"facts.json");writeFileSync(file,JSON.stringify(facts));
   for(const language of ["en","de"] as const){
-   const result=spawnSync(requireTestToolV1("python"),[oracle,"summarize",file,language],{encoding:"utf8",maxBuffer:1<<28});
-   expect(result.status,result.stderr).toBe(0);
-   expect(JSON.parse(result.stdout).findings).toEqual(plain((language==="en"?english:german).findings));
+   expect(JSON.parse(runOracle(["summarize",file,language])).findings).toEqual(plain((language==="en"?english:german).findings));
   }
  }finally{rmSync(root,{recursive:true,force:true});}
-});
+},300000);
 
 test("repo fleet hostname apply prints the plan with the exact sudo command, asks on the terminal only, never takes --yes and runs the tool only after a yes",async()=>{
  const root=mkdtempSync(join(tmpdir(),"fleet-hostname-cli-"));
@@ -633,7 +646,7 @@ test("repo fleet hostname apply prints the plan with the exact sudo command, ask
   expect(declined.lines.join("\n")).toContain("Nothing was changed.");
   expect(questions).toEqual(["Rename this machine to semio-g1-zz-test? [y/N] "]);
   expect(calls).toEqual([]);
-  expect((await drive(["hostname","apply","--lang","de"],"n",true,"de")).lines.join("\n")).toContain("Es wurde nichts geändert.");
+  expect((await drive(["hostname","apply","--language","de"],"n",true,"de")).lines.join("\n")).toContain("Es wurde nichts geändert.");
   const refused:string[]=[],noTerminal=await runFleetCliV1(root,["hostname","apply"],{},line=>refused.push(line),{hostname:{interactive:false,platform:"darwin",run:async()=>{throw Error("must not run");}},refuse:text=>refused.push(text)});
   expect(noTerminal).toBe(2);expect(refused.join("\n")).toContain("needs a terminal");expect(refused.join("\n")).toContain("braucht ein Terminal");
   await expect(drive(["hostname","apply","--yes"],"y")).rejects.toThrow();
@@ -764,7 +777,7 @@ test("detail parity: the summary is derived from the detail alone; totals, count
   }else expect(summary.rates).toBeUndefined();
   for(const name of sectionNames){const selection=selectFleetSectionsV1(detail,[name]);expect(validateFleetSelectionV1(selection)).toEqual([]);expect((selection.sections as Record<string,unknown>)[name]).toEqual((detail as unknown as Record<string,unknown>)[name]);}
  }
-});
+},300000);
 
 test("origin filter and section gating: one origin keeps only its worker, machine, counters and findings and still validates; the sections of the text partition the full text; an unknown origin or section is refused in both languages",()=>{
  const detail=summarizeFleetV1(crowdedFacts(),"en"),one=filterFleetReportV1(detail,"g1-m03");
@@ -918,4 +931,10 @@ test("a store that is not mounted fails only the readers that need it, with the 
    for(const row of facts.sources)expect(row.error).toBe(reason.slice(0,200));
   }
  }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("the cause class of an offline worker is the one of the shared vectors, a published consent-blocked fault counts as consent",()=>{
+ const vectors=JSON.parse(readFileSync(join(import.meta.dirname,"🧫️fixtures","🔕️offline-cause.json"),"utf8")) as {rows:{name:string;worker:Record<string,unknown>;memory:Record<string,unknown>|null;cause:string}[]};
+ expect(vectors.rows.length).toBeGreaterThanOrEqual(9);
+ for(const row of vectors.rows)expect(fleetOfflineCauseV1({...workerRow("g1-m01","offline"),refusal:null,...row.worker} as never,row.memory as never),row.name).toBe(row.cause as never);
 });

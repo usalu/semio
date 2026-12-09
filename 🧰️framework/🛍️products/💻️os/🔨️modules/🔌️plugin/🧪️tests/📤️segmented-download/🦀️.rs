@@ -88,7 +88,7 @@ fn segmented_output_original_full_grant_physical_retirement() {
         let birth = owner.next_capacity_byte_demand(copy).unwrap();
         assert_ne!(birth, 0);
         for grant in [RetainedCloneGrant::default(), RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: birth - 1, maximum_release_bytes: owner.next_release_byte_demand().unwrap(), maximum_depth: owner.next_depth_demand().unwrap() }] {
-            let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| owner.step(grant).unwrap());
+            let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value_clone_source_testing::drive::drive(grant, owner.next_computational_work(grant.maximum_copy_bytes).unwrap(), |effect| owner.step(grant.maximum_copy_bytes, effect)).result.unwrap());
             assert_eq!(step.progress(), Default::default());
             assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
             assert_eq!(alias.chunks_remaining(), 2);
@@ -98,7 +98,7 @@ fn segmented_output_original_full_grant_physical_retirement() {
             let ((capacity, release, depth), heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| (owner.next_capacity_byte_demand(copy).unwrap(), owner.next_release_byte_demand().unwrap(), owner.next_depth_demand().unwrap()));
             assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
             let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: capacity, maximum_release_bytes: release, maximum_depth: depth };
-            let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| owner.step(grant).unwrap());
+            let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value_clone_source_testing::drive::drive(grant, owner.next_computational_work(grant.maximum_copy_bytes).unwrap(), |effect| owner.step(grant.maximum_copy_bytes, effect)).result.unwrap());
             assert!(step.progress().fits(grant));
             assert_eq!((step.progress().retained_capacity_bytes, step.progress().released_bytes), (heap.requested_bytes, heap.released_bytes));
             if matches!(step, RetainedCloneStep::Complete(_)) { break; }
@@ -113,11 +113,11 @@ fn segmented_output_original_full_grant_physical_retirement() {
             let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: owner.next_capacity_byte_demand(copy).unwrap(), maximum_release_bytes: owner.next_release_byte_demand().unwrap(), maximum_depth: owner.next_depth_demand().unwrap() };
             if grant.maximum_release_bytes != 0 {
                 let denied = RetainedCloneGrant { maximum_release_bytes: grant.maximum_release_bytes - 1, ..grant };
-                let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| owner.step(denied).unwrap());
+                let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value_clone_source_testing::drive::drive(denied, owner.next_computational_work(denied.maximum_copy_bytes).unwrap(), |effect| owner.step(denied.maximum_copy_bytes, effect)).result.unwrap());
                 assert_eq!(step.progress(), Default::default());
                 assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
             }
-            let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| owner.step(grant).unwrap());
+            let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value_clone_source_testing::drive::drive(grant, owner.next_computational_work(grant.maximum_copy_bytes).unwrap(), |effect| owner.step(grant.maximum_copy_bytes, effect)).result.unwrap());
             assert!(step.progress().fits(grant));
             assert_eq!((step.progress().retained_capacity_bytes, step.progress().released_bytes), (heap.requested_bytes, heap.released_bytes));
             released += heap.released_bytes;

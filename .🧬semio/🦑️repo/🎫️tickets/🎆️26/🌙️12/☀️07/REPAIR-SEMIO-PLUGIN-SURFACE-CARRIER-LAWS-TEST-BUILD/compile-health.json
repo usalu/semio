@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-surface-carrier-laws",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e",
+ "origin": "g1-m06",
+ "atMs": 1796670397330,
+ "digest": "a97c98cb33e02a9c",
+ "firstError": {
+  "code": "E0425",
+  "target": "test:surface-carrier-pages",
+  "message": "cannot find function `project_and_retire_fixture_tree` in module `artifact_app_laws`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🪟️surface-carriers/🦀️.rs",
+  "line": 20
+ }
+}

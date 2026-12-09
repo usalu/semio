@@ -1,4 +1,5 @@
 import {join} from "node:path";
+import {errorTextV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {CAS_ADMISSION_V1,unitRetirementBackoffV1,unitRetirementDueV1,unitRetirementPressureV1,type UnitRetirementFutileV1,type UnitRetirementReasonV1} from "../../../../../🏗️build/🗄️cas/⚖️budget/🟦️.ts";
 import {readCasUsageHintV1} from "../../../../../🏗️build/🗄️cas/🧹️collector/🟦️.ts";
 import {casEffectiveCapBytesV1,casReserveBytesV1,measureCasPartitionV1} from "../../../../../🏗️build/🗄️cas/🌡️partition/🟦️.ts";
@@ -45,9 +46,9 @@ export function createUnitRetirementScheduleV1(options:Readonly<{root:string;wor
       futile={passes:(futile?.passes??0)+1,usedBytes:known.usedBytes,capBytes:known.capBytes,atMs:now()};
       const wait=Math.round(unitRetirementBackoffV1(futile.passes)/1000),futileLine=(language:"en"|"de")=>casTextV1("retirementFutile",language,{usedGib:gib(known.usedBytes),capGib:gib(known.capBytes),passes:futile!.passes,waitSeconds:wait});
       options.say(futileLine("en")+" / "+futileLine("de"));
-      if(options.relieve!==undefined)await options.relieve().catch((error:unknown)=>options.say(`cache store relief failed: ${(error as Error).message} / Entlastung des Cache-Speichers fehlgeschlagen: ${(error as Error).message}`));
+      if(options.relieve!==undefined)await options.relieve().catch((error:unknown)=>options.say(`cache store relief failed: ${errorTextV1(error,"en")} / Entlastung des Cache-Speichers fehlgeschlagen: ${errorTextV1(error,"de")}`));
      }
-    }catch(error){options.say(`unit cache retirement failed: ${(error as Error).message} / Ausmusterung des Einheiten-Caches fehlgeschlagen: ${(error as Error).message}`);}
+    }catch(error){options.say(`unit cache retirement failed: ${errorTextV1(error,"en")} / Ausmusterung des Einheiten-Caches fehlgeschlagen: ${errorTextV1(error,"de")}`);}
     finally{running=undefined;}
    })();
    return reason;

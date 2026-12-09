@@ -1,0 +1,1112 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "the deletes of the window come back: files with their mode, a link, nested directories; present, blocked, unknown, missing and damaged ones are counted and left",
+   "request": {
+    "origin": "g1-m06",
+    "sinceMs": 1788000000100,
+    "untilMs": 1788000000200,
+    "dryRun": false
+   },
+   "blobs": {
+    "a": "alpha",
+    "run": "#!/bin/sh\n",
+    "x": "xx",
+    "u": "legacy content",
+    "d": "D",
+    "p": "pee",
+    "c": "expected c",
+    "b": "bee",
+    "r": "re"
+   },
+   "events": [
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000010,
+     "counter": 0,
+     "operation": "put",
+     "path": "keep/a.txt",
+     "content": "A"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000050,
+     "counter": 1,
+     "operation": "delete",
+     "path": "outside/early.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000105,
+     "counter": 2,
+     "operation": "put",
+     "path": "p.txt",
+     "content": "pee"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000110,
+     "counter": 3,
+     "operation": "delete",
+     "path": "src/a.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000110,
+     "counter": 4,
+     "operation": "delete",
+     "path": "twice.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000115,
+     "counter": 5,
+     "operation": "delete",
+     "path": "p.txt",
+     "base": "blob:p",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000120,
+     "counter": 6,
+     "operation": "delete",
+     "path": "bin/run.sh",
+     "base": "blob:run",
+     "kind": "file",
+     "executable": true
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000130,
+     "counter": 7,
+     "operation": "delete",
+     "path": "CLAUDE.md",
+     "base": null,
+     "kind": "link",
+     "target": "AGENTS.md"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000135,
+     "counter": 8,
+     "operation": "delete",
+     "path": "deep/er/x.txt",
+     "base": "blob:x",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000140,
+     "counter": 9,
+     "operation": "delete",
+     "path": "old/unknown.txt",
+     "base": "blob:u"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000141,
+     "counter": 10,
+     "operation": "delete",
+     "path": "legacy/nobase.txt",
+     "base": null
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000142,
+     "counter": 11,
+     "operation": "delete",
+     "path": "gone/b.txt",
+     "base": "missing:b",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000143,
+     "counter": 12,
+     "operation": "delete",
+     "path": "bad/c.txt",
+     "base": "corrupt:c",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000144,
+     "counter": 13,
+     "operation": "delete",
+     "path": "here/d.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000145,
+     "counter": 14,
+     "operation": "delete",
+     "path": "blocked/link/f.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000146,
+     "counter": 15,
+     "operation": "delete",
+     "path": "file/under.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000150,
+     "counter": 16,
+     "operation": "delete",
+     "path": "reput.txt",
+     "base": "blob:r",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000160,
+     "counter": 17,
+     "operation": "put",
+     "path": "reput.txt",
+     "content": "re"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000170,
+     "counter": 18,
+     "operation": "delete",
+     "path": "twice.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000300,
+     "counter": 19,
+     "operation": "delete",
+     "path": "outside/late.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "peer",
+     "ms": 1788000000150,
+     "counter": 0,
+     "operation": "delete",
+     "path": "other/p.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    }
+   ],
+   "before": {
+    "here/d.txt": {
+     "file": "D",
+     "executable": false
+    },
+    "blocked/link": {
+     "link": "elsewhere"
+    },
+    "file": {
+     "file": "x",
+     "executable": false
+    },
+    "keep/a.txt": {
+     "file": "A",
+     "executable": false
+    }
+   },
+   "after": {
+    "here/d.txt": {
+     "file": "D",
+     "executable": false
+    },
+    "blocked/link": {
+     "link": "elsewhere"
+    },
+    "file": {
+     "file": "x",
+     "executable": false
+    },
+    "keep/a.txt": {
+     "file": "A",
+     "executable": false
+    },
+    "src/a.txt": {
+     "file": "alpha",
+     "executable": false
+    },
+    "bin/run.sh": {
+     "file": "#!/bin/sh\n",
+     "executable": true
+    },
+    "CLAUDE.md": {
+     "link": "AGENTS.md"
+    },
+    "deep/er/x.txt": {
+     "file": "xx",
+     "executable": false
+    },
+    "old/unknown.txt": {
+     "file": "legacy content",
+     "executable": false
+    },
+    "twice.txt": {
+     "file": "alpha",
+     "executable": false
+    },
+    "p.txt": {
+     "file": "pee",
+     "executable": false
+    }
+   },
+   "report": {
+    "version": 1,
+    "dryRun": false,
+    "cancelled": false,
+    "scanned": 17,
+    "candidates": 13,
+    "present": 1,
+    "blocked": 2,
+    "unknown": 1,
+    "missingBlob": 1,
+    "mismatch": 1,
+    "restored": 7,
+    "links": 1
+   }
+  },
+  {
+   "name": "a dry run counts exactly the same and writes nothing",
+   "request": {
+    "origin": "g1-m06",
+    "sinceMs": 1788000000100,
+    "untilMs": 1788000000200,
+    "dryRun": true
+   },
+   "blobs": {
+    "a": "alpha",
+    "run": "#!/bin/sh\n",
+    "x": "xx",
+    "u": "legacy content",
+    "d": "D",
+    "p": "pee",
+    "c": "expected c",
+    "b": "bee",
+    "r": "re"
+   },
+   "events": [
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000010,
+     "counter": 0,
+     "operation": "put",
+     "path": "keep/a.txt",
+     "content": "A"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000050,
+     "counter": 1,
+     "operation": "delete",
+     "path": "outside/early.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000105,
+     "counter": 2,
+     "operation": "put",
+     "path": "p.txt",
+     "content": "pee"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000110,
+     "counter": 3,
+     "operation": "delete",
+     "path": "src/a.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000110,
+     "counter": 4,
+     "operation": "delete",
+     "path": "twice.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000115,
+     "counter": 5,
+     "operation": "delete",
+     "path": "p.txt",
+     "base": "blob:p",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000120,
+     "counter": 6,
+     "operation": "delete",
+     "path": "bin/run.sh",
+     "base": "blob:run",
+     "kind": "file",
+     "executable": true
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000130,
+     "counter": 7,
+     "operation": "delete",
+     "path": "CLAUDE.md",
+     "base": null,
+     "kind": "link",
+     "target": "AGENTS.md"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000135,
+     "counter": 8,
+     "operation": "delete",
+     "path": "deep/er/x.txt",
+     "base": "blob:x",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000140,
+     "counter": 9,
+     "operation": "delete",
+     "path": "old/unknown.txt",
+     "base": "blob:u"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000141,
+     "counter": 10,
+     "operation": "delete",
+     "path": "legacy/nobase.txt",
+     "base": null
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000142,
+     "counter": 11,
+     "operation": "delete",
+     "path": "gone/b.txt",
+     "base": "missing:b",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000143,
+     "counter": 12,
+     "operation": "delete",
+     "path": "bad/c.txt",
+     "base": "corrupt:c",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000144,
+     "counter": 13,
+     "operation": "delete",
+     "path": "here/d.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000145,
+     "counter": 14,
+     "operation": "delete",
+     "path": "blocked/link/f.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000146,
+     "counter": 15,
+     "operation": "delete",
+     "path": "file/under.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000150,
+     "counter": 16,
+     "operation": "delete",
+     "path": "reput.txt",
+     "base": "blob:r",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000160,
+     "counter": 17,
+     "operation": "put",
+     "path": "reput.txt",
+     "content": "re"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000170,
+     "counter": 18,
+     "operation": "delete",
+     "path": "twice.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000300,
+     "counter": 19,
+     "operation": "delete",
+     "path": "outside/late.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "peer",
+     "ms": 1788000000150,
+     "counter": 0,
+     "operation": "delete",
+     "path": "other/p.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    }
+   ],
+   "before": {
+    "here/d.txt": {
+     "file": "D",
+     "executable": false
+    },
+    "blocked/link": {
+     "link": "elsewhere"
+    },
+    "file": {
+     "file": "x",
+     "executable": false
+    },
+    "keep/a.txt": {
+     "file": "A",
+     "executable": false
+    }
+   },
+   "after": {
+    "here/d.txt": {
+     "file": "D",
+     "executable": false
+    },
+    "blocked/link": {
+     "link": "elsewhere"
+    },
+    "file": {
+     "file": "x",
+     "executable": false
+    },
+    "keep/a.txt": {
+     "file": "A",
+     "executable": false
+    }
+   },
+   "report": {
+    "version": 1,
+    "dryRun": true,
+    "cancelled": false,
+    "scanned": 17,
+    "candidates": 13,
+    "present": 1,
+    "blocked": 2,
+    "unknown": 1,
+    "missingBlob": 1,
+    "mismatch": 1,
+    "restored": 7,
+    "links": 1
+   }
+  },
+  {
+   "name": "a window without deletes of the origin restores nothing",
+   "request": {
+    "origin": "g1-m06",
+    "sinceMs": 1788000000400,
+    "untilMs": 1788000000500,
+    "dryRun": false
+   },
+   "blobs": {
+    "a": "alpha",
+    "run": "#!/bin/sh\n",
+    "x": "xx",
+    "u": "legacy content",
+    "d": "D",
+    "p": "pee",
+    "c": "expected c",
+    "b": "bee",
+    "r": "re"
+   },
+   "events": [
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000010,
+     "counter": 0,
+     "operation": "put",
+     "path": "keep/a.txt",
+     "content": "A"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000050,
+     "counter": 1,
+     "operation": "delete",
+     "path": "outside/early.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000105,
+     "counter": 2,
+     "operation": "put",
+     "path": "p.txt",
+     "content": "pee"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000110,
+     "counter": 3,
+     "operation": "delete",
+     "path": "src/a.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000110,
+     "counter": 4,
+     "operation": "delete",
+     "path": "twice.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000115,
+     "counter": 5,
+     "operation": "delete",
+     "path": "p.txt",
+     "base": "blob:p",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000120,
+     "counter": 6,
+     "operation": "delete",
+     "path": "bin/run.sh",
+     "base": "blob:run",
+     "kind": "file",
+     "executable": true
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000130,
+     "counter": 7,
+     "operation": "delete",
+     "path": "CLAUDE.md",
+     "base": null,
+     "kind": "link",
+     "target": "AGENTS.md"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000135,
+     "counter": 8,
+     "operation": "delete",
+     "path": "deep/er/x.txt",
+     "base": "blob:x",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000140,
+     "counter": 9,
+     "operation": "delete",
+     "path": "old/unknown.txt",
+     "base": "blob:u"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000141,
+     "counter": 10,
+     "operation": "delete",
+     "path": "legacy/nobase.txt",
+     "base": null
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000142,
+     "counter": 11,
+     "operation": "delete",
+     "path": "gone/b.txt",
+     "base": "missing:b",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000143,
+     "counter": 12,
+     "operation": "delete",
+     "path": "bad/c.txt",
+     "base": "corrupt:c",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000144,
+     "counter": 13,
+     "operation": "delete",
+     "path": "here/d.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000145,
+     "counter": 14,
+     "operation": "delete",
+     "path": "blocked/link/f.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000146,
+     "counter": 15,
+     "operation": "delete",
+     "path": "file/under.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000150,
+     "counter": 16,
+     "operation": "delete",
+     "path": "reput.txt",
+     "base": "blob:r",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000160,
+     "counter": 17,
+     "operation": "put",
+     "path": "reput.txt",
+     "content": "re"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000170,
+     "counter": 18,
+     "operation": "delete",
+     "path": "twice.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000300,
+     "counter": 19,
+     "operation": "delete",
+     "path": "outside/late.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "peer",
+     "ms": 1788000000150,
+     "counter": 0,
+     "operation": "delete",
+     "path": "other/p.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    }
+   ],
+   "before": {
+    "here/d.txt": {
+     "file": "D",
+     "executable": false
+    },
+    "blocked/link": {
+     "link": "elsewhere"
+    },
+    "file": {
+     "file": "x",
+     "executable": false
+    },
+    "keep/a.txt": {
+     "file": "A",
+     "executable": false
+    }
+   },
+   "after": {
+    "here/d.txt": {
+     "file": "D",
+     "executable": false
+    },
+    "blocked/link": {
+     "link": "elsewhere"
+    },
+    "file": {
+     "file": "x",
+     "executable": false
+    },
+    "keep/a.txt": {
+     "file": "A",
+     "executable": false
+    }
+   },
+   "report": {
+    "version": 1,
+    "dryRun": false,
+    "cancelled": false,
+    "scanned": 0,
+    "candidates": 0,
+    "present": 0,
+    "blocked": 0,
+    "unknown": 0,
+    "missingBlob": 0,
+    "mismatch": 0,
+    "restored": 0,
+    "links": 0
+   }
+  },
+  {
+   "name": "an origin without a journal restores nothing",
+   "request": {
+    "origin": "nobody",
+    "sinceMs": 1788000000100,
+    "untilMs": 1788000000200,
+    "dryRun": false
+   },
+   "blobs": {
+    "a": "alpha",
+    "run": "#!/bin/sh\n",
+    "x": "xx",
+    "u": "legacy content",
+    "d": "D",
+    "p": "pee",
+    "c": "expected c",
+    "b": "bee",
+    "r": "re"
+   },
+   "events": [
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000010,
+     "counter": 0,
+     "operation": "put",
+     "path": "keep/a.txt",
+     "content": "A"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000050,
+     "counter": 1,
+     "operation": "delete",
+     "path": "outside/early.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000105,
+     "counter": 2,
+     "operation": "put",
+     "path": "p.txt",
+     "content": "pee"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000110,
+     "counter": 3,
+     "operation": "delete",
+     "path": "src/a.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000110,
+     "counter": 4,
+     "operation": "delete",
+     "path": "twice.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000115,
+     "counter": 5,
+     "operation": "delete",
+     "path": "p.txt",
+     "base": "blob:p",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000120,
+     "counter": 6,
+     "operation": "delete",
+     "path": "bin/run.sh",
+     "base": "blob:run",
+     "kind": "file",
+     "executable": true
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000130,
+     "counter": 7,
+     "operation": "delete",
+     "path": "CLAUDE.md",
+     "base": null,
+     "kind": "link",
+     "target": "AGENTS.md"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000135,
+     "counter": 8,
+     "operation": "delete",
+     "path": "deep/er/x.txt",
+     "base": "blob:x",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000140,
+     "counter": 9,
+     "operation": "delete",
+     "path": "old/unknown.txt",
+     "base": "blob:u"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000141,
+     "counter": 10,
+     "operation": "delete",
+     "path": "legacy/nobase.txt",
+     "base": null
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000142,
+     "counter": 11,
+     "operation": "delete",
+     "path": "gone/b.txt",
+     "base": "missing:b",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000143,
+     "counter": 12,
+     "operation": "delete",
+     "path": "bad/c.txt",
+     "base": "corrupt:c",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000144,
+     "counter": 13,
+     "operation": "delete",
+     "path": "here/d.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000145,
+     "counter": 14,
+     "operation": "delete",
+     "path": "blocked/link/f.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000146,
+     "counter": 15,
+     "operation": "delete",
+     "path": "file/under.txt",
+     "base": "blob:d",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000150,
+     "counter": 16,
+     "operation": "delete",
+     "path": "reput.txt",
+     "base": "blob:r",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000160,
+     "counter": 17,
+     "operation": "put",
+     "path": "reput.txt",
+     "content": "re"
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000170,
+     "counter": 18,
+     "operation": "delete",
+     "path": "twice.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "g1-m06",
+     "ms": 1788000000300,
+     "counter": 19,
+     "operation": "delete",
+     "path": "outside/late.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    },
+    {
+     "origin": "peer",
+     "ms": 1788000000150,
+     "counter": 0,
+     "operation": "delete",
+     "path": "other/p.txt",
+     "base": "blob:a",
+     "kind": "file",
+     "executable": false
+    }
+   ],
+   "before": {
+    "here/d.txt": {
+     "file": "D",
+     "executable": false
+    },
+    "blocked/link": {
+     "link": "elsewhere"
+    },
+    "file": {
+     "file": "x",
+     "executable": false
+    },
+    "keep/a.txt": {
+     "file": "A",
+     "executable": false
+    }
+   },
+   "after": {
+    "here/d.txt": {
+     "file": "D",
+     "executable": false
+    },
+    "blocked/link": {
+     "link": "elsewhere"
+    },
+    "file": {
+     "file": "x",
+     "executable": false
+    },
+    "keep/a.txt": {
+     "file": "A",
+     "executable": false
+    }
+   },
+   "report": {
+    "version": 1,
+    "dryRun": false,
+    "cancelled": false,
+    "scanned": 0,
+    "candidates": 0,
+    "present": 0,
+    "blocked": 0,
+    "unknown": 0,
+    "missingBlob": 0,
+    "mismatch": 0,
+    "restored": 0,
+    "links": 0
+   }
+  }
+ ]
+}

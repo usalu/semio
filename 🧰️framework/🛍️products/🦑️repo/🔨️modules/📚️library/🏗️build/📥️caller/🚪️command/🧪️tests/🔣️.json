@@ -52,7 +52,7 @@
       "/work/snapshot/door.ts",
       "repo",
       "test-file",
-      "--lang=en",
+      "--language=en",
       "--remote-only",
       "--json",
       "--",

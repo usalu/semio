@@ -22,7 +22,7 @@ impl WorkbookPostGate {
     /// 🌱 Describes vacant gate metadata as bounded nested seed parts.
     pub fn seed_template()->semio_framework_value_native_storage::NativeSeedTemplate<Self>{
         let parts=4+WorkbookPostCompare::seed_template().part_count();
-        unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields(parts,Self::seed_size,Self::seed_write)}
+        unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields("xlsx.post-gate",parts,Self::seed_size,Self::seed_write)}
     }
     unsafe fn seed_size(target:*mut std::mem::MaybeUninit<Self>,part:usize)->Option<usize>{
         fn size<T>(_:*mut T)->usize{size_of::<T>()}

@@ -1,0 +1,7 @@
+# Green Generation Import Evidence
+
+The cache-clear and repo reinstall logs report ENOENT on the live `🛰️fleet-fetch/🟢️green-generation` directory during source capture. The directory is absent, while the live sidecar readiness module imports both its `🟦️.ts` and `🧬️schema/🔣️.json`; MCP release code also imports its policy. The symbols `greenReceiptsV1`, `greenSelectV1`, `greenTripleV1` and `GREEN_GENERATION_POLICY_V1` have callers but no live implementation. The path was absent in HEAD and read-only Git history, and no copy was found in the repository `.cache` inventory.
+
+A lightweight live import of the sidecar (run `20261209T143448544Z-57836-xua9jg`) independently failed first on another absent owner: `💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts`, which must export `greenInstalledV1` and `publishGreenRepoReleaseV1` for the readiness and MCP install callers. This is a wider in-flight green-generation change, not a stale single import.
+
+The independently authored `GET-NORM-PLUGIN-WORKING-END-TO-END/green-generation-recovery-2026-12-09.md` reached the same conclusion: no authoritative original owner exists in tracked history, and current callers and test fixtures do not establish the authentication, freshness, selection, installation and publication contracts. No code, cache, installation or disk state was altered; inventing a replacement or bypassing the missing trust checks would be unsafe. The peer owning the green-generation change must provide the original owners and schema before a fresh source capture can succeed.

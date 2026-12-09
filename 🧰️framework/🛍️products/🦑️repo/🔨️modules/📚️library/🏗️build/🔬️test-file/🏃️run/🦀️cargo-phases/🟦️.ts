@@ -1,12 +1,13 @@
 import {StringDecoder} from "node:string_decoder";
 import wire from "./🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🦀️ Preserves the selected Cargo test and requests Cargo's machine-readable build boundary. */
 export function cargoTestArgumentsV1(args:readonly string[]):readonly string[]{
  const cargo=args.indexOf("--"),boundary=args.indexOf("--",cargo+1);
- if(args[0]!=="cargo"||cargo<1||args[cargo+1]!=="test")throw Error("Exact Cargo test selection required");
+ if(args[0]!=="cargo"||cargo<1||args[cargo+1]!=="test")throw refuseBuildV1("invalid","test-file.exact-cargo-test-selection-required");
  const head=args.slice(0,boundary<0?undefined:boundary);
- if(head.includes("--no-run")||head.some(arg=>arg==="--message-format"||arg.startsWith("--message-format=")))throw Error("Cargo test execution requires its own message format");
+ if(head.includes("--no-run")||head.some(arg=>arg==="--message-format"||arg.startsWith("--message-format=")))throw refuseBuildV1("failed","test-file.cargo-test-execution-requires-its-own-message");
  return Object.freeze([...head,"--message-format=json-render-diagnostics",...(boundary<0?[]:args.slice(boundary))]);
 }
 
@@ -39,7 +40,7 @@ export function observeCargoTestStartV1(onStart:()=>void):(bytes:Uint8Array)=>vo
 
 /** ⏱️ Enforces distinct monotonic preparation and execution budgets from Cargo's exact successful build boundary; each `compiler-artifact` event renews the preparation window up to `ceilingMs`. */
 export function cargoTestDeadlineV1(preparationMs:number,executionMs:number,onStart:()=>void,now:()=>number=()=>performance.now(),ceilingMs:number=preparationMs){
- if(![preparationMs,executionMs,ceilingMs].every(value=>Number.isSafeInteger(value)&&value>0)||ceilingMs<preparationMs)throw Error("Finite Cargo phase budgets required");
+ if(![preparationMs,executionMs,ceilingMs].every(value=>Number.isSafeInteger(value)&&value>0)||ceilingMs<preparationMs)throw refuseBuildV1("invalid","test-file.finite-cargo-phase-budgets-required");
  const controller=new AbortController();const limit=now()+ceilingMs;let deadline=now()+preparationMs,started=false,failed=false,timer:ReturnType<typeof setTimeout>;
  const fail=(message:string)=>{if(!controller.signal.aborted)controller.abort(Error(message));};
  const arm=()=>{clearTimeout(timer);const left=deadline-now();if(left<=0){fail(started?"Cargo test execution deadline exhausted":"Cargo test preparation deadline exhausted");return;}timer=setTimeout(arm,left);};

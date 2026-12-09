@@ -1,10 +1,8 @@
-import { readCargoTestPolicyV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
-import { createIssuedResourceControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { runNativeCargoTestsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import Ajv from "ajv";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { runAdmittedCargoTestsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { SCHEMA_INDEX_DIRECTORY, schemaIndexShardPlanV1 } from "../../🗂️schema-index/🟦️.ts";
 import { BundleScript } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve as scriptDirectoryResolve } from "node:path";
@@ -85,7 +83,7 @@ export class CheckGeneratedScript extends BundleScript {
 export class ColdReferenceTestScript extends BundleScript {
   async run(segments:string[]):Promise<void>{
     const {rest}=resolveTestLevel(segments);
-    await runAdmittedCargoTestsV1({manifestPath:join(this.root,"Cargo.toml"),packages:["semio-os-kernel-dsl-derive"],cwd:this.root,extraArgs:["--lib","cold_reference_",...rest],signal:this.invocation.control.signal,remainingMilliseconds:()=>this.invocation.control.remainingMilliseconds()},readCargoTestPolicyV1(process.env),this.root,this.invocation,createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0));
+    await runNativeCargoTestsV1({manifestPath:join(this.root,"Cargo.toml"),packages:["semio-os-kernel-dsl-derive"],cwd:this.root,extraArgs:["--lib","cold_reference_",...rest],signal:this.invocation.control.signal,remainingMilliseconds:()=>this.invocation.control.remainingMilliseconds()});
   }
 }
 

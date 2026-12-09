@@ -22,7 +22,6 @@
         "utility": "🧰️utility/🟦️.ts",
         "cache": "💾️cache/🟦️.ts",
         "cache-ledger": "💾️cache/📋️ledger/🟦️.ts",
-        "cargo": "🦀️cargo/🟦️.ts",
         "task": "🏃️task/🟦️.ts"
       }
     },
@@ -31,8 +30,8 @@
       "const": {"kinds": ["runtime", "task", "graph-current", "graph-pinned"], "freeVerbs": ["tools", "reset", "remote-execution", "leases", "doctor", "capacity", "fleet", "scheduler", "test-file", "typecheck", "land", "limits"]}
     },
     "capped": {
-      "description": "EN: The kernels whose process runs under the same collector cap and allocator purge as a graph child although they never load the graph: the cargo kernel keeps a Cargo build alive for minutes and, uncapped, sized its garbage by the memory of the host (measured 0.8 to 1.2 GB resident for one small crate), and the cache kernels run the reclaim that the cargo kernel starts beside it (measured 0.6 GB). DE: Die Kerne, deren Prozess unter derselben Speicherobergrenze des Sammlers und derselben Rückgabe freier Seiten läuft wie ein Graph-Kindprozess, obwohl sie den Graphen nie laden: der Cargo-Kern hält einen Cargo-Lauf minutenlang am Leben und bemaß seinen Abfall unbegrenzt nach dem Speicher des Rechners (gemessen 0,8 bis 1,2 GB belegt für eine kleine Crate), und die Cache-Kerne führen die Rückgewinnung aus, die der Cargo-Kern neben sich startet.",
-      "const": {"kinds": ["cargo", "cache", "cache-ledger"]}
+      "description": "EN: The kernels whose process runs under the same collector cap and allocator purge as a graph child although they never load the graph: the cache kernels run the reclaim that keeps a long run alive (measured 0.6 GB uncapped). DE: Die Kerne, deren Prozess unter derselben Speicherobergrenze des Sammlers und derselben Rückgabe freier Seiten läuft wie ein Graph-Kindprozess, obwohl sie den Graphen nie laden: die Cache-Kerne führen die Rückgewinnung aus, die einen langen Lauf am Leben hält (ungedeckelt gemessen 0,6 GB).",
+      "const": {"kinds": ["cache", "cache-ledger"]}
     },
     "cases": {
       "type": "array",
@@ -60,7 +59,6 @@
               "utility",
               "cache",
               "cache-ledger",
-              "cargo",
               "task"
             ]
           }

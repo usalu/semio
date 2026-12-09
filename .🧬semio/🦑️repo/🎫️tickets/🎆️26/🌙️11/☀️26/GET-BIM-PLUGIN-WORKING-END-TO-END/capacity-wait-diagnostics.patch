@@ -1,0 +1,143 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -1980,6 +1980,8 @@
+         "waitingShort",
+         "waitingUnreachable",
+         "waitingBudget",
++        "waitingLane",
++        "waitingPressure",
+         "foreignGrant",
+         "grantForeign",
+         "foreignRelations",
+@@ -2356,6 +2358,12 @@
+           "type": "string"
+         },
+         "waitingBudget": {
++          "type": "string"
++        },
++        "waitingLane": {
++          "type": "string"
++        },
++        "waitingPressure": {
+           "type": "string"
+         },
+         "foreignGrant": {
+@@ -2526,6 +2534,8 @@
+           "waitingShort": ", short by {megabytes} MB",
+           "waitingUnreachable": "; the request exceeds the {reachable} MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most {reachable} MB, smaller requests run meanwhile",
+           "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
++          "waitingLane": " - {megabytes} MB kept for small requests",
++          "waitingPressure": " - {megabytes} MB charged for memory pressure",
+           "foreignGrant": "[capacity] grant {id}: {relation}; held by pid {pid}, isolated instead of refused: counted as {reserved} MB ({basis}) until that process ends, every other admission goes on",
+           "grantForeign": "[capacity]   held {id}: {relation}; held by pid {pid}, {reserved} MB counted ({basis}), since {seconds}s",
+           "foreignRelations": {
+@@ -2651,6 +2661,8 @@
+           "waitingShort": ", es fehlen {megabytes} MB",
+           "waitingUnreachable": "; die Anfrage übersteigt die {reachable} MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens {reachable} MB senken, kleinere Anfragen laufen derweil",
+           "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",
++          "waitingLane": " - {megabytes} MB für kleine Anfragen vorbehalten",
++          "waitingPressure": " - {megabytes} MB für Speicherdruck angerechnet",
+           "foreignGrant": "[capacity] Zusage {id}: {relation}; gehalten von pid {pid}, isoliert statt abgelehnt: zählt mit {reserved} MB ({basis}), bis dieser Prozess endet, alle anderen Zulassungen laufen weiter",
+           "grantForeign": "[capacity]   gehalten {id}: {relation}; gehalten von pid {pid}, {reserved} MB gezählt ({basis}), seit {seconds} s",
+           "foreignRelations": {
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -472,6 +472,11 @@
+  }
+  const admitted=new Set(decisions.map(row=>row.id));
+  return Object.freeze({decisions:Object.freeze(decisions),host:Object.freeze({...host,availableMegabytes:Math.max(0,host.availableMegabytes-Math.max(0,room-held))}),waiters:Object.freeze(waiters.filter(waiter=>!admitted.has(waiter.request.id)))});
++}
++
++export function hostWaitAdjustmentsV1(policy:HostCapacityPolicyV1,host:HostSampleV1,ledger:readonly HostGrantV1[],waiters:readonly HostWaiterV1[]):Readonly<{lane:number;pressure:number}>{
++ const heavy=hostLightLaneV1(policy,host,ledger.filter(row=>row.nestedIn===undefined),hostInstallTopV1(waiters))?.host??host,adjusted=admissionHostV1(policy,heavy);
++ return Object.freeze({lane:host.availableMegabytes-heavy.availableMegabytes,pressure:heavy.availableMegabytes-adjusted.availableMegabytes});
+ }
+ 
+ function evaluateWithoutLaneV1(policy:HostCapacityPolicyV1,host:HostSampleV1,granted:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],nowMs:number):HostEvaluationV1{
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -12,7 +12,7 @@
+ import {isAbsolute,join} from "node:path";
+ import {beginAdmissionWaitV1,liveChildPidsV1,onScriptProcessWaitEdgeV1,scriptProcessWaitEpisodeV1,waitingDelayV1 as delay} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+ import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
+-import {hostEnvironmentPriorityV1,hostStageRequestV1,hostStageAncestryV1,decideHostHandoverV1,describeHostBlockersV1,hostBlockersV1,hostBootAnchorV1,hostUnderPressureV1,type HostBootAnchorV1,describeHostHandoverRefusalV1,describeHostReasonV1,evaluateHostCapacityV1,withUnmanagedHostV1,followHostGrantPlanV1,formatHostCapacityV1,hostCapacityErrorV1,isCurrentHostGrantV1,isHostCapacityV1,planHostCapacityV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,softHostReasonV1,hostWaitDeadlineMillisecondsV1,hostRequestNeverFitsV1,hostAncestorDeadlockV1,creditHostRequestV1,hostNestedLeaseV1,resolveHostWaitDeadlockV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostGrowthSettleV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostDecisionV1,unsatisfiableHostRequestV1} from "../📏️decision/🟦️.ts";
++import {hostEnvironmentPriorityV1,hostStageRequestV1,hostStageAncestryV1,decideHostHandoverV1,describeHostBlockersV1,hostBlockersV1,hostBootAnchorV1,hostUnderPressureV1,type HostBootAnchorV1,describeHostHandoverRefusalV1,describeHostReasonV1,evaluateHostCapacityV1,hostWaitAdjustmentsV1,withUnmanagedHostV1,followHostGrantPlanV1,formatHostCapacityV1,hostCapacityErrorV1,isCurrentHostGrantV1,isHostCapacityV1,planHostCapacityV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,softHostReasonV1,hostWaitDeadlineMillisecondsV1,hostRequestNeverFitsV1,hostAncestorDeadlockV1,creditHostRequestV1,hostNestedLeaseV1,resolveHostWaitDeadlockV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostGrowthSettleV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostDecisionV1,unsatisfiableHostRequestV1} from "../📏️decision/🟦️.ts";
+ import {currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,type HostSampleRecordV1} from "../📡️sampling/🟦️.ts";
+ import {blockerKeyV1,describeForeignHostGrantV1,hostAdmissionOfV1,hostRegrowMegabytesV1,hostWaitNoticeV1,retainsHostReservationV1,type HostWaitNoticeStateV1} from "../📏️decision/🟦️.ts";
+ import {hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostUnreachableSinceV1,resolveHostHoldAndWaitV1} from "../⛓️hold-and-wait/🟦️.ts";
+@@ -421,10 +421,11 @@
+ /** ⏳️ The progress line of a waiting request: physical room, the tighter managed limit when it applies, the shortage and its blockers.
+  * @see ../🧪️tests/🧾️blockers/🟦️.ts */
+ export function hostWaitingLineV1(language:"en"|"de",request:HostRequestV1,host:HostSampleV1,evaluation:HostEvaluationV1,running:number,seconds:number,policy:HostCapacityPolicyV1,ledger:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],nowMs:number,capture?:(facts:HostCapacityWaitV1)=>void,effectiveReason?:HostCapacityWaitV1["reason"]):string{
+- const cap=Math.max(0,host.totalMegabytes-evaluation.floorMegabytes),position=evaluation.decisions.findIndex(row=>row.id===request.id),mine=evaluation.decisions[position]!,before=evaluation.decisions.slice(0,position),taken=before.reduce((sum,row)=>sum+row.reservedMegabytes,0),spare=evaluation.headroomMegabytes-taken,need=Math.min(request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,cap);
++ const cap=Math.max(0,host.totalMegabytes-evaluation.floorMegabytes),position=evaluation.decisions.findIndex(row=>row.id===request.id),mine=evaluation.decisions[position]!,before=evaluation.decisions.slice(0,position),taken=before.reduce((sum,row)=>sum+(row.reason==="light-lane"?0:row.reservedMegabytes),0),spare=evaluation.headroomMegabytes-taken,need=Math.min(request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,cap);
+  const reason=effectiveReason??mine.reason as HostCapacityWaitV1["reason"];
+  if(["fits","reduced","override","shrunk","lent"].includes(reason))throw refuseProcessV1("failed","build.waiting-line-requires-a-wait-reason");
+- const budget=evaluation.binding==="budget"?formatHostCapacityV1(language,"waitingBudget",{megabytes:host.availableMegabytes-evaluation.floorMegabytes-evaluation.unrealizedMegabytes-evaluation.headroomMegabytes}):"";
++ const {lane,pressure}=hostWaitAdjustmentsV1(policy,host,ledger,waiters);
++ const budget=(lane>0?formatHostCapacityV1(language,"waitingLane",{megabytes:lane}):"")+(pressure>0?formatHostCapacityV1(language,"waitingPressure",{megabytes:pressure}):"")+(evaluation.binding==="budget"?formatHostCapacityV1(language,"waitingBudget",{megabytes:host.availableMegabytes-lane-pressure-evaluation.floorMegabytes-evaluation.unrealizedMegabytes-evaluation.headroomMegabytes}):"");
+  capture?.(Object.freeze({reason,waitedSeconds:Math.max(0,seconds),active:running,queued:waiters.length,spareMegabytes:Math.max(0,Math.floor(spare)),floorMegabytes:evaluation.floorMegabytes,minimumMegabytes:request.minimumMegabytes??need}));
+  return formatHostCapacityV1(language,"waiting",{seconds,operation:request.operation,reason:describeHostReasonV1(language,reason),need,spare,available:host.availableMegabytes,held:evaluation.unrealizedMegabytes,taken,budget,short:(mine.reason==="memory"&&need>spare?formatHostCapacityV1(language,"waitingShort",{megabytes:need-spare}):"")+(mine.reason==="memory"&&need>evaluation.reachableMegabytes?formatHostCapacityV1(language,"waitingUnreachable",{reachable:Math.max(0,Math.floor(evaluation.reachableMegabytes))}):""),floor:evaluation.floorMegabytes,load:host.load===null?"n/a":host.load,running,ahead:position,behind:describeHostBlockersV1(language,hostBlockersV1(policy,ledger,waiters,evaluation,request.id,nowMs))});
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🦀️.rs
+@@ -138,6 +138,14 @@
+     }).collect()
+ }
+ 
++/// 📏️ Replays the admission sample transformations for an explanatory wait notice.
++pub fn wait_adjustments(policy:&Value,host:&Value,ledger:&[Value],asked:&[Value])->(f64,f64){
++    let waiters=install_top(asked);
++    let heavy=light_lane::light_lane(policy,host,&charged(ledger),&waiters).map_or_else(||host.clone(),|(_,heavy,_)|heavy);
++    let adjusted=admission_host(policy,&heavy);
++    (host.number("availableMegabytes")-heavy.number("availableMegabytes"),heavy.number("availableMegabytes")-adjusted.number("availableMegabytes"))
++}
++
+ /// 🧮️ Applies the complete deterministic admission policy to a host sample and roster.
+ pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], asked:&[Value], now:Number, cancelled:&dyn Fn()->bool) -> Option<Value> {
+     let waiters=&install_top(asked)[..];
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
+@@ -47,6 +47,8 @@
+     floor: f64,
+     held: f64,
+     taken: f64,
++    lane: f64,
++    pressure: f64,
+     budget: Option<f64>,
+     shortfall: Option<f64>,
+     unreachable: Option<f64>,
+@@ -77,11 +79,12 @@
+     let mine = &decisions[position];
+     let number = |value: &Value, key: &str| value[key].as_f64().unwrap_or_default();
+     let (floor, total) = (number(full, "floorMegabytes"), number(host, "totalMegabytes"));
+-    let taken: f64 = decisions[..position].iter().map(|row| number(row, "reservedMegabytes")).sum();
++    let taken: f64 = decisions[..position].iter().filter(|row| row["reason"] != "light-lane").map(|row| number(row, "reservedMegabytes")).sum();
+     let spare = number(full, "headroomMegabytes") - taken;
+     let need = (number(request, "fixedMegabytes") + number(request, "minimumJobs") * number(request, "perJobMegabytes")).min((total - floor).max(0.));
+     let available = number(host, "availableMegabytes");
+     let held = number(full, "unrealizedMegabytes");
++    let (lane, pressure) = decision::wait_adjustments(policy,host,&roster.grants,&roster.waiters);
+     let memory = mine["reason"] == "memory";
+     let reachable = number(full, "reachableMegabytes");
+     let wait = &policy["wait"];
+@@ -89,8 +92,8 @@
+     let waited = now.saturating_sub(arrived_at);
+     Some(Box::new(Facts {
+         operation: request["operation"].as_str()?.to_owned(), seconds: (waited as f64 / 1000.).round() as u64,
+-        need, spare, available, floor, held, taken,
+-        budget: (full["binding"] == "budget").then(|| available - floor - held - number(full, "headroomMegabytes")),
++        need, spare, available, floor, held, taken, lane, pressure,
++        budget: (full["binding"] == "budget").then(|| available - lane - pressure - floor - held - number(full, "headroomMegabytes")),
+         shortfall: (memory && need > spare).then(|| need - spare),
+         unreachable: (memory && need > reachable).then(|| reachable.floor().max(0.)),
+         load: host["load"].as_f64(), running: roster.grants.len(), ahead: position,
+@@ -117,7 +120,7 @@
+ 
+     /// 📣️ The whole progress line of the tick.
+     pub fn line(&self, language: &str, reason: &str) -> String {
+-        let budget = self.budget.map_or_else(String::new, |megabytes| fill(&text(language, "waitingBudget"), &[("megabytes", number(megabytes))]));
++        let budget = (if self.lane > 0. { fill(&text(language, "waitingLane"), &[("megabytes", number(self.lane))]) } else { String::new() }) + &(if self.pressure > 0. { fill(&text(language, "waitingPressure"), &[("megabytes", number(self.pressure))]) } else { String::new() }) + &self.budget.map_or_else(String::new, |megabytes| fill(&text(language, "waitingBudget"), &[("megabytes", number(megabytes))]));
+         let short = self.shortfall.map_or_else(String::new, |megabytes| fill(&text(language, "waitingShort"), &[("megabytes", number(megabytes))]))
+             + &self.unreachable.map_or_else(String::new, |reachable| fill(&text(language, "waitingUnreachable"), &[("reachable", number(reachable))]));
+         let mut line = fill(&text(language, "waiting"), &[("seconds", self.seconds.to_string()), ("operation", self.operation.clone()),

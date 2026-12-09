@@ -1,0 +1,13 @@
+{
+  "modes": [
+    { "id": "combinations", "windows": ["actions", "properties", "combination-matrix", "diagrams", "checks", "viewport", "outliner"], "signature": ["combination-matrix"] },
+    { "id": "reliability", "windows": ["reliability", "properties", "diagrams", "checks", "viewport", "outliner"], "signature": ["reliability"] },
+    { "id": "fatigue", "windows": ["fatigue", "properties", "outliner", "diagrams", "viewport", "checks"], "signature": ["fatigue"] }
+  ],
+  "signatureBodies": {
+    "actions": "norm.en1990.play.actions",
+    "combination-matrix": "norm.en1990.play.combination-matrix",
+    "reliability": "norm.en1990.play.reliability",
+    "fatigue": "norm.en1990.play.fatigue"
+  }
+}

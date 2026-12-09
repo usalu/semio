@@ -5,6 +5,7 @@ import { canonicalFilenameForKind, canonicalPrimaryFilenameForKind, loadTaxonomy
 import { schemaFacetFormatEntries } from "../../../🔍️discovery/⚖️fixed-contract-resolution/🟦️.ts";
 import { type BreachRecord } from "../../../🚨️policy/🔖️breach/🟦️.ts";
 import { subsetIdForDirectoryName } from "../../../🔍️discovery/🗂️file-kind-resolution/🟦️.ts";
+import { projectionByteCompare } from "../../../🔍️discovery/🧱️path-projection-contracts/🟦️.ts";
 import { policyReadFileSafe, policyReaddirSafe } from "../../../🔍️discovery/📖️source-access/🟦️.ts";
 import { policyWalkRelFiles } from "../../../🔍️discovery/🚶️file-walk/🟦️.ts";
 import { policyListPluginArtifactDirs } from "../../../🔍️discovery/🗿️artifact/🏠️roots/🟦️.ts";
@@ -18,25 +19,28 @@ import { taxonomyMappedFilename } from "../../../🧹️normalization/🔣️tax
 //#region 🔧️PolicyRuleSubsetConformance
 /** 🪆️ Subset ownership + roundtrip readiness policies (ticket 26/08/12/SUBSET-CONFORMANCE-AND-INTEGRATED-ROUNDTRIPS). Medium until seal. */
 
+const byteSorted = <Entry extends { name: string }>(entries: Entry[]): Entry[] => entries.sort((left, right) => projectionByteCompare(left.name, right.name));
+
+/** 🪆️ Every top-level subset directory below the plugin artifact standards, visited in UTF-8 byte order. */
 export function policyListTopLevelSubsetDirs(repoRoot: string): string[] {
   const taxonomy = loadTaxonomy();
   const out: string[] = [];
   const pluginsRoot = join(repoRoot, "✏️s/🔌️plugins");
   if (!existsSync(pluginsRoot)) return out;
-  for (const plugin of readdirSync(pluginsRoot, { withFileTypes: true })) {
+  for (const plugin of byteSorted(readdirSync(pluginsRoot, { withFileTypes: true }))) {
     if (!plugin.isDirectory()) continue;
     const arts = join(pluginsRoot, plugin.name, taxonomy.artifactsDirName ?? "🗿️artifacts");
     if (!existsSync(arts)) continue;
-    for (const art of readdirSync(arts, { withFileTypes: true })) {
+    for (const art of byteSorted(readdirSync(arts, { withFileTypes: true }))) {
       if (!art.isDirectory()) continue;
       const standards = join(arts, art.name, taxonomy.standardsDirName ?? "🏅️standards");
       if (!existsSync(standards)) continue;
-      for (const std of readdirSync(standards, { withFileTypes: true })) {
+      for (const std of byteSorted(readdirSync(standards, { withFileTypes: true }))) {
         if (!std.isDirectory() || !std.name.startsWith(taxonomy.standardDirPrefix ?? "🔖️")) continue;
         const subsets = join(standards, std.name, taxonomy.subsetsDirName ?? "🪆️subsets");
         if (!existsSync(subsets)) continue;
         const subsetsRel = relative(repoRoot, subsets).replaceAll("\\", "/");
-        for (const sub of readdirSync(subsets, { withFileTypes: true })) {
+        for (const sub of byteSorted(readdirSync(subsets, { withFileTypes: true }))) {
           if (!sub.isDirectory() || subsetIdForDirectoryName(subsetsRel, sub.name, taxonomy) === null) continue;
           out.push(join("✏️s/🔌️plugins", plugin.name, taxonomy.artifactsDirName ?? "🗿️artifacts", art.name, taxonomy.standardsDirName ?? "🏅️standards", std.name, taxonomy.subsetsDirName ?? "🪆️subsets", sub.name).replaceAll("\\", "/"));
         }

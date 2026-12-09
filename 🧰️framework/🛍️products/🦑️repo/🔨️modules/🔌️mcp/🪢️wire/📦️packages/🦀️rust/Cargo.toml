@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-repo-mcp-wire"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "semio repo Model Context Protocol wire: digest and JSON helpers, protocol types and the hash-chained event log"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

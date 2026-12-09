@@ -23,8 +23,8 @@ import { webSha256Hex } from "../../../../🚀️local-relay/🛰️servers/🟦
 import { trustedBootstrapReadCurrentBundle } from "../🧱️materialized-bundle/🟦️.ts";
 import { stageTrustedBootstrapProbePointer, trustedBootstrapCurrent, trustedBootstrapVerifyPublication } from "../🔄️rotation-and-current-pointer/🟦️.ts";
 
-/** 🌉️ Executes the cold-map laws against the exact verified GIS bytes retained by one generation. */
-export async function proveTrustedGisColdMapComponentV1(invocation: ScriptInvocation, phaseControl:CompilerAdmissionControl, repoRoot: string, current: TrustedBootstrapMaterializationV1): Promise<void> {
+/** 🌉️ Executes the cold-map laws against the exact verified GIS bytes retained by one generation, inside the retained cut when one is in force. */
+export async function proveTrustedGisColdMapComponentV1(invocation: ScriptInvocation, phaseControl:CompilerAdmissionControl, repoRoot: string, current: TrustedBootstrapMaterializationV1, sourceRoot?: string): Promise<void> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);
   const check = () => {
     if (phaseControl.signal.aborted || (checkResourceLeaseControl(phaseControl)??Infinity) <= 0) throw new Error("trusted GIS cold-map law cancelled");
@@ -66,7 +66,7 @@ export async function proveTrustedGisColdMapComponentV1(invocation: ScriptInvoca
       }
     };
     verifyRetainedBytes();
-    const receipts = await runAdmittedExactCargoLawsV1({control:phaseControl,cwd: repoRoot,groups: [
+    const receipts = await runAdmittedExactCargoLawsV1({control:phaseControl,cwd: sourceRoot ?? repoRoot,...(sourceRoot===undefined?{}:{sourceRoot}),groups: [
         {
           package: "semio-hub-gis",
           target: { kind: "test", name: "component_cold_map_patch" },

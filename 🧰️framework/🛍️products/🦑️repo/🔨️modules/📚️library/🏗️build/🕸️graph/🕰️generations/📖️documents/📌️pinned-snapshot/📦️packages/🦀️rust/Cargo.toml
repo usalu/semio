@@ -1,0 +1,20 @@
+[package]
+name = "semio-framework-repo-graph-pinned-snapshot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../../.."
+description = "The pinned task-input snapshot read of the repository graph generation store."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-repo-cache-custody = { path = "../../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust" }
+semio-framework-repo-graph-registry = { path = "../../../../../🚪️admission/📇️registry/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

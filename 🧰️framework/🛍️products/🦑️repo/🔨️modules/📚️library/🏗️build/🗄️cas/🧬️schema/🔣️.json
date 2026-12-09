@@ -71,6 +71,9 @@
         "lockWaitMs": 120000,
         "progressMs": 250,
         "checkEvery": 256,
+        "statConcurrency": 64,
+        "walkConcurrency": 8,
+        "walkBuffer": 8192,
         "fanOutHexLength": 2,
         "areas": [
           {
@@ -365,31 +368,36 @@
             "id": "bun-cache",
             "path": ".cache/b/d/m/bun-cache",
             "mode": "reflink",
+            "exclude": [],
             "reason": "Bun copies cached packages with their mode and patches the copies in place, so a shared read-only hard link makes every patch fail with EACCES; only copy-on-write clones keep every file private and writable."
           },
           {
             "id": "tool-downloads",
             "path": ".cache/b/t/m/downloads",
             "mode": "hardlink",
+            "exclude": [],
             "reason": "Pinned tool archives are written once under their digest."
           },
           {
             "id": "bazel-cas",
             "path": ".🧬semio/🦑️repo/⚡️cache/bazel/actions/cas",
             "mode": "hardlink",
+            "exclude": [],
             "reason": "The Bazel disk cache CAS names every file by its digest and replaces, never edits, it."
           },
           {
             "id": "dependency-installs",
             "path": ".cache/b/d/m/j",
             "mode": "reflink",
+            "exclude": [],
             "reason": "Installed trees can be patched or rewritten by their tools, so only copy-on-write clones are safe."
           },
           {
             "id": "tool-installs",
             "path": ".cache/b/t/m",
             "mode": "reflink",
-            "reason": "Installed toolchains can be updated in place by their tools, so only copy-on-write clones are safe."
+            "exclude": ["sdk", "nx"],
+            "reason": "Installed toolchains can be updated in place by their tools, so only copy-on-write clones are safe; the Nx SDK bases and their projections are left alone because their owners authenticate the exact inode and change time of every file while a reader holds them."
           }
         ]
       }

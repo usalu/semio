@@ -101,26 +101,3 @@ async fn codec_retention_law() {
     assert_eq!(reparsed, snap, "re-parsing the re-encoded text must yield the identical snapshot");
 }
 //#endregion 🔖️CodecRetentionLaw
-
-//#region 🔖️ScratchFixtureGen
-/// 🧪️[TRACE] one-shot scratch generator — writes real `encode_pack`/`encode_op` bytes to the
-/// committed fixture paths. Run once via `--ignored`, then this region is deleted (never a
-/// permanent side-effecting test; CLAUDE.md bans migration scripts left behind).
-#[semio_framework_async_macros::async_test]
-#[ignore]
-async fn zzz_generate_p2p1_fixtures() {
-    let repo_root = semio_framework_test_fixtures::repo_root!();
-    let mut assets = repo_root.clone();
-    assets.push("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/📚️examples/🎬️demo/🖼️assets");
-    let demo = demo_csv_snapshot();
-    let pack_bytes = <CsvSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&demo);
-    let mut pack_path = assets.clone();
-    pack_path.push("🎒️.pack.semio");
-    std::fs::write(pack_path, &pack_bytes).unwrap();
-    let mutation = CsvMutation::InsertRecord(crate::schema::mutations::insert_record::InsertRecord { index: 1, record: CsvRecord { fields: vec![CsvField { value: "brand-new".into(), quoted: true }] } });
-    let op_bytes = <CsvMutation as protocol::OpBinary>::encode_op(&mutation).unwrap();
-    let mut op_path = assets.clone();
-    op_path.push("📡️example.spr.semio");
-    std::fs::write(op_path, &op_bytes).unwrap();
-}
-//#endregion 🔖️ScratchFixtureGen

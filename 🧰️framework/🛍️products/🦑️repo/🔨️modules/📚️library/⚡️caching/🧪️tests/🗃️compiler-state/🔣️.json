@@ -434,28 +434,12 @@
             "filesystemBytes": 33554432,
             "maximumPhysicalBytes": 34603008,
             "policySha256": "6666666666666666666666666666666666666666666666666666666666666666"
-          },
-          "namespace": {
-            "directory": "/repo/charged",
-            "bytes": 65536,
-            "parent": {
-              "dev": "1",
-              "ino": "2",
-              "mode": 16832
-            },
-            "entry": {
-              "dev": "1",
-              "ino": "3",
-              "mode": 16832
-            }
           }
         }
       ]
     },
     "mutations": {
-      "childDirectory": "/changed/child",
-      "parentInode": "4",
-      "entryInode": "5"
+      "childDirectory": "/changed/child"
     }
   },
   "memo": {

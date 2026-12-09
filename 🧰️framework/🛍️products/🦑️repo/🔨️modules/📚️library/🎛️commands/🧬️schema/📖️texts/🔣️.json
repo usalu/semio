@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "id": "schema",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "schema.schema-docs-scopes": {
+      "en": "[schema docs] {rel}: {count} scopes.",
+      "de": "[schema docs] {rel}: {count} Bereiche."
+    },
+    "schema.schema-audit-modules-findings": {
+      "en": "[schema audit] {count} modules, {count2} findings -> {target}",
+      "de": "[schema audit] {count} Module, {count2} Befunde -> {target}"
+    },
+    "schema.schema-audit-out-directory-is-required": {
+      "en": "[schema audit] --out <directory> is required.",
+      "de": "[schema audit] --out <directory> erforderlich."
+    },
+    "twin-projection.schema-twins-unknown-argument": {
+      "en": "[schema twins] unknown argument {detail}.",
+      "de": "[schema twins] unbekanntes Argument {detail}."
+    },
+    "twin-projection.schema-twins-requires-a-value": {
+      "en": "[schema twins] {flag} requires a value.",
+      "de": "[schema twins] {flag} erfordert einen Wert."
+    },
+    "twin-projection.schema-twins-unknown-command-expected-generate-check": {
+      "en": "[schema twins] unknown command {detail} (expected generate | check | annotate).",
+      "de": "[schema twins] unbekannter Befehl {detail} (erwartet generate | check | annotate)."
+    },
+    "twin-projection.schema-twins-record-is-annotated-for-rust": {
+      "en": "[schema twins] {jsonPath}: record {value} is annotated for Rust but a property has no Rust type.",
+      "de": "[schema twins] {jsonPath}: Datensatz {value} ist für Rust annotiert, aber eine Eigenschaft hat keinen Rust-Typ."
+    },
+    "twin-projection.schema-twins-rust-record-file-for-is": {
+      "en": "[schema twins] {jsonPath}: Rust record file for {value} is missing or owned elsewhere.",
+      "de": "[schema twins] {jsonPath}: Rust-Datensatzdatei für {value} fehlt oder gehört einem anderen Eigentümer."
+    },
+    "twin-projection.schema-twins-invalid-rust-record-file-for": {
+      "en": "[schema twins] {jsonPath}: invalid Rust record file for {value}.",
+      "de": "[schema twins] {jsonPath}: ungültige Rust-Datensatzdatei für {value}."
+    },
+    "twin-projection.schema-twins-unsupported-type": {
+      "en": "[schema twins] {context}: unsupported type {types}",
+      "de": "[schema twins] {context}: nicht unterstützter Typ {types}"
+    },
+    "twin-projection.schema-twins-unresolved-pointer": {
+      "en": "[schema twins] {context}: unresolved pointer {ref}",
+      "de": "[schema twins] {context}: nicht aufgelöster Zeiger {ref}"
+    },
+    "twin-projection.schema-twins-unresolved-reference": {
+      "en": "[schema twins] {context}: unresolved reference {ref}",
+      "de": "[schema twins] {context}: nicht aufgelöste Referenz {ref}"
+    },
+    "twin-projection.schema-twins-snapshot-record-derives-default-snapshot": {
+      "en": "[schema twins] {jsonPath}: snapshot record {rustName} derives Default; snapshot entities are constructed explicitly (NO-DEFAULTS).",
+      "de": "[schema twins] {jsonPath}: Snapshot-Datensatz {rustName} leitet Default ab; Snapshot-Entitäten werden explizit konstruiert (NO-DEFAULTS)."
+    },
+    "twin-projection.schema-twins-has-no-derivable-rust-type": {
+      "en": "[schema twins] {record}.{key} has no derivable Rust type (an inline enum or an unresolved reference): state it with \"x-semio-rust\": {{ \"type\": \"<Rust type>\" }}.",
+      "de": "[schema twins] {record}.{key} hat keinen ableitbaren Rust-Typ (ein Inline-Enum oder eine nicht aufgelöste Referenz): mit \"x-semio-rust\": {{ \"type\": \"<Rust type>\" }} angeben."
+    },
+    "parser-projection.the-helper-block-of-is-unclosed": {
+      "en": "the helper block of {portable} is unclosed",
+      "de": "der Hilfsblock von {portable} ist nicht geschlossen"
+    },
+    "parser-projection.the-guard-prefix-of-is-not": {
+      "en": "the guard prefix of {portable} is not {helper}",
+      "de": "das Guard-Präfix von {portable} ist nicht {helper}"
+    },
+    "parser-projection.the-current-helper-region-repeats": {
+      "en": "The current helper region repeats {name}",
+      "de": "Der aktuelle Hilfsbereich wiederholt {name}"
+    },
+    "parser-projection.the-current-helper-region-is-absent-or": {
+      "en": "The current helper region is absent or unclosed",
+      "de": "Der aktuelle Hilfsbereich fehlt oder ist nicht geschlossen"
+    },
+    "twin-projection.schema-twins-unknown-language-expected": {
+      "en": "[schema twins] unknown language {detail} (expected {LANGUAGES}).",
+      "de": "[schema twins] unbekannte Sprache {detail} (erwartet: {LANGUAGES})."
+    }
+  }
+}

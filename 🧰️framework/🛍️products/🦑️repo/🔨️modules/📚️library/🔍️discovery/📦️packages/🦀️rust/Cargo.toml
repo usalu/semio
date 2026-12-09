@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-repo-discovery"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Repository discovery foundation: taxonomy document, source access, owner markers, package scan, surface roots and crate entries"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-discovery"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-js-regex = { path = "../../🔡️js-regex/📦️packages/🦀️rust" }
+semio-framework-repo-ecma-command-routes = { path = "../../🛣️ecma-command-routes/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+semio-framework-hash = { workspace = true }

@@ -209,13 +209,13 @@ test("the command arguments are closed, bilingual and match the operations catal
  expect(conformanceRequestV1(["conformance","run","--json"])).toEqual(conformanceArgumentsV1(["run","--json"]));
  expect(()=>conformanceRequestV1(["run","--json"])).toThrow("Erwartet");
  expect(conformanceArgumentsV1(["list"])).toMatchObject({operation:"list",backends:"all",scenarios:"all",json:false});
- expect(conformanceArgumentsV1(["run","--implementations=semio","--scenario=run-cold,cache-restore","--json","--keep","--lang=de"])).toMatchObject({operation:"run",backends:["semio"],scenarios:["run-cold","cache-restore"],json:true,keep:true,language:"de"});
- for(const bad of [[],["go"],["run","--nope"],["run","--json","--json"],["run","--implementations"],["run","--implementations=nobody"],["run","--scenario=nope"],["run","--lang=fr"],["run","--json=1"]])expect(()=>conformanceArgumentsV1(bad),JSON.stringify(bad)).toThrow();
+ expect(conformanceArgumentsV1(["run","--implementations=semio","--scenario=run-cold,cache-restore","--json","--keep","--language=de"])).toMatchObject({operation:"run",backends:["semio"],scenarios:["run-cold","cache-restore"],json:true,keep:true,language:"de"});
+ for(const bad of [[],["go"],["run","--nope"],["run","--json","--json"],["run","--implementations"],["run","--implementations=nobody"],["run","--scenario=nope"],["run","--language=fr"],["run","--json=1"]])expect(()=>conformanceArgumentsV1(bad),JSON.stringify(bad)).toThrow();
  try{conformanceArgumentsV1(["run","--implementations=nobody"]);}catch(error){expect(String(error)).toContain("Unbekannt");}
  const operation=(catalog as any).operations.find((row:any)=>row.name==="conformance");
  if(operation){
   const names=conformanceOptionNamesV1(),declared=new Set(operation.flags as string[]);
-  for(const flag of [...names.valued,...names.plain])if(flag!=="--lang")expect(declared.has(flag),flag).toBe(true);
+  for(const flag of [...names.valued,...names.plain])if(flag!=="--language")expect(declared.has(flag),flag).toBe(true);
   for(const flag of declared)expect([...names.valued,...names.plain],flag).toContain(flag);
  }
 });

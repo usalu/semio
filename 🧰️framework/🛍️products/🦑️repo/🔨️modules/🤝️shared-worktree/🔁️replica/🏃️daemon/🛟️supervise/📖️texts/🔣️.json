@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "supervise.checking": {
+      "en": "New code {digest} is being checked.",
+      "de": "Neuer Code {digest} wird geprüft."
+    },
+    "supervise.refused": {
+      "en": "New code {digest} was refused: {reason}",
+      "de": "Neuer Code {digest} wurde abgelehnt: {reason}"
+    },
+    "supervise.restart": {
+      "en": "Restarting for new code {digest}.",
+      "de": "Neustart für neuen Code {digest}."
+    },
+    "supervise.sealed": {
+      "en": "The running code {digest} is sealed as a fallback.",
+      "de": "Der laufende Code {digest} ist als Rückfall versiegelt."
+    },
+    "supervise.published": {
+      "en": "The running code {digest} is published to the store.",
+      "de": "Der laufende Code {digest} ist im Speicher veröffentlicht."
+    },
+    "supervise.seal.failed": {
+      "en": "Sealing or publishing the code failed: {reason}",
+      "de": "Das Versiegeln oder Veröffentlichen des Codes ist fehlgeschlagen: {reason}"
+    },
+    "supervise.entry.installed": {
+      "en": "Boot program {version} installed.",
+      "de": "Bootprogramm {version} installiert."
+    },
+    "supervise.entry.refused": {
+      "en": "The boot program was not updated ({action}): {reason}",
+      "de": "Das Bootprogramm wurde nicht aktualisiert ({action}): {reason}"
+    }
+  }
+}

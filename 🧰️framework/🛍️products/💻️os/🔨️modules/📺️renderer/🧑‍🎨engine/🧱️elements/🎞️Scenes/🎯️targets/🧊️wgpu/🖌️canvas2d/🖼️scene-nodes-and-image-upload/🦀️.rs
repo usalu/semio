@@ -122,6 +122,7 @@ pub(super) fn render_canvas_scene_node(scene: &UiComponentSceneNode, layer: &Can
             dash_offset: stroke.dash_offset.unwrap_or(0.0),
             miter_limit: stroke.miter_limit.unwrap_or(crate::canvas2d_paint::MITER_LIMIT),
         };
+        let geometry = if stroke.screen_space { geometry.screen_space(&map) } else { geometry };
         let color = canvas_apply_blend_mode(blend, backdrop, scene_rgba(stroke.color.as_deref(), opacity));
         for polygon in affine_stroke_polygons(&contours, &geometry, &map) {
             ctx.draw.push_triangle_fan(&screen_points(&polygon), color);

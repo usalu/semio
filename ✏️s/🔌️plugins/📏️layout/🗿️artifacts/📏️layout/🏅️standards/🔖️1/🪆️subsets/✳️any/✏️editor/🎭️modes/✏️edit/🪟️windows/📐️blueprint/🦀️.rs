@@ -2,6 +2,7 @@
 //! margins, dashed inherited-frame strokes) — the only window content-authoring actions are scoped to.
 
 use crate::canvas::canvas_layers;
+use crate::config::LayoutConfig;
 use crate::LayoutInteractionSnapshot;
 use crate::modes::edit::windows::blueprint::config::LayoutWindowConfig;
 use crate::modes::edit::windows::blueprint::transient::LayoutWindowTransient;
@@ -12,11 +13,6 @@ use semio_plugin::SurfaceKind;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
 
-#[path = "🪛️utilities/🖱️select/🦀️.rs"]
-pub mod select;
-#[path = "🪛️utilities/🔄️transform/🦀️.rs"]
-pub mod transform;
-
 //#region 🔖️Constants
 pub const LAYOUT_PLAY_WINDOW_BLUEPRINT: &str = "layout-blueprint";
 pub const LAYOUT_PLAY_BODY_BLUEPRINT: &str = "layout.play.blueprint";
@@ -24,8 +20,8 @@ pub const LAYOUT_PLAY_SURFACE_BLUEPRINT: &str = "layout.play.blueprint";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
-/// 🧱️ Stitched into the app manifest by `crate::editor::layout::create_layout_app`. `options.measures`
-/// stays empty: layout declares no config-derived chrome measures for this window.
+/// 🧱️ Stitched into the app manifest by `create_layout_app`. The static `options` carry no measures: the live
+/// page select of this window is published per window by `LayoutPlayApp::window_measures`, and `setActivePage` writes it back to this window's config.
 pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition {
         initial_utility_id: None,
@@ -36,7 +32,7 @@ pub fn definition() -> WindowKindDefinition {
         icon_id: "layout".into(),
         options: WindowOptions::default(),
         actions: Vec::new(),
-        utilities: vec![select::UTILITY_ID.into(), transform::UTILITY_ID.into()],
+        utilities: vec![crate::modes::edit::windows::pan::UTILITY_ID.into()],
         interactions: Vec::new(),
         params_schema: None,
         artifact_snapshot_schema: None,
@@ -53,12 +49,12 @@ pub fn canvas_name(locale: semio_plugin::Locale) -> &'static str {
     semio_plugin::surface_name(locale, "Layout blueprint", "Layoutentwurf")
 }
 
-pub fn render(doc: &LayoutSnapshot, config: &LayoutWindowConfig, transient: &LayoutWindowTransient, interaction: &LayoutInteractionSnapshot, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(doc: &LayoutSnapshot, app: &LayoutConfig, config: &LayoutWindowConfig, transient: &LayoutWindowTransient, interaction: &LayoutInteractionSnapshot, active_tool: &str, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let camera = &config.camera;
     semio_plugin::scene_surface(
         LAYOUT_PLAY_SURFACE_BLUEPRINT,
         semio_ui_contract::SurfaceKind::Canvas2d,
-        &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: canvas_layers(doc, config, transient, interaction, true), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
+        &Canvas2dScene { framing: crate::modes::edit::windows::zoom::window_framing(doc, &config.active_page_id, &config.framing), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: canvas_layers(doc, app, &config.canvas(), Some(transient), interaction, active_tool), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
         canvas_name(locale),
         None,
     )
@@ -71,6 +67,8 @@ pub fn render(doc: &LayoutSnapshot, config: &LayoutWindowConfig, transient: &Lay
 pub mod config;
 #[path = "🫧️transient/🦀️.rs"]
 pub mod transient;
+#[path = "☑️options/🦀️.rs"]
+pub mod options;
 //#endregion 🪢️TaxonomyMounts
 
 /// 🪟 The addressed window is a mounted Blueprint instance.

@@ -1,7 +1,7 @@
 //! 📥️ Bounded, read-only observations of published lease state.
 
 use super::{array, hash, number, text, Snapshot, Ticket, STANDING, STATUS};
-use crate::repo_cli::session_store;
+use semio_framework_agent_sessions as session_store;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::fs::{self, File};
@@ -15,7 +15,7 @@ const MAX_SCAN: usize = 65_536;
 const IDENTITY: &str = include_str!("../../../🔖️identity/🧬️schema/🔣️.json");
 type Environment<'a> = &'a dyn Fn(&str) -> Option<String>;
 
-pub(crate) fn registry_root(env: Environment<'_>) -> PathBuf {
+pub fn registry_root(env: Environment<'_>) -> PathBuf {
     if let Some(path) = env("SEMIO_LEASE_REGISTRY_DIRECTORY").filter(|path| !path.is_empty()) { return path.into(); }
     let home = env(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_default();
     let base = if cfg!(target_os="macos") { home.join("Library/Caches") }
@@ -24,7 +24,7 @@ pub(crate) fn registry_root(env: Environment<'_>) -> PathBuf {
     base.join("semio/lease-registry")
 }
 
-pub(crate) fn folder(root: &Path, directory: &str) -> PathBuf { root.join(&hash(directory)[..24]) }
+pub fn folder(root: &Path, directory: &str) -> PathBuf { root.join(&hash(directory)[..24]) }
 
 fn names(path: &Path, cancelled: &dyn Fn()->bool) -> Option<Vec<String>> {
     let list = match fs::read_dir(path) { Ok(list)=>list,Err(_)=>return Some(Vec::new()) };
@@ -56,15 +56,15 @@ fn document_bytes(path:&Path)->Option<Vec<u8>>{
     (bytes.len()<=MAX_DOCUMENT).then_some(bytes)
 }
 
-pub(crate) fn document(path:&Path)->Option<Value>{
+pub fn document(path:&Path)->Option<Value>{
     serde_json::from_slice(&document_bytes(path)?).ok()
 }
 
-pub(crate) fn agrees(bytes:&[u8],expected:&[u8],semantic:impl FnOnce(&Value)->bool)->bool{
+pub fn agrees(bytes:&[u8],expected:&[u8],semantic:impl FnOnce(&Value)->bool)->bool{
     bytes==expected || serde_json::from_slice(bytes).is_ok_and(|document|semantic(&document))
 }
 
-pub(crate) fn matches_document(path:&Path,expected:&[u8],semantic:impl FnOnce(&Value)->bool)->bool{
+pub fn matches_document(path:&Path,expected:&[u8],semantic:impl FnOnce(&Value)->bool)->bool{
     document_bytes(path).is_some_and(|bytes|agrees(&bytes,expected,semantic))
 }
 
@@ -89,7 +89,7 @@ fn tail(path: &Path, cancelled: &dyn Fn()->bool) -> Option<(Vec<u8>,bool)> {
     Some((bytes,cut!=0))
 }
 
-pub(crate) fn directories(root: &Path, cancelled: &dyn Fn()->bool) -> Option<Vec<String>> {
+pub fn directories(root: &Path, cancelled: &dyn Fn()->bool) -> Option<Vec<String>> {
     let mut found=Vec::new();
     for name in names(root,cancelled)? {
         if cancelled(){return None;}
@@ -106,7 +106,7 @@ fn registry_row(name: &str) -> bool {
     })
 }
 
-pub(crate) fn alive(pid:u64,start:u64, starts:&mut HashMap<u64,Option<u64>>)->bool {
+pub fn alive(pid:u64,start:u64, starts:&mut HashMap<u64,Option<u64>>)->bool {
     static TOLERANCE:std::sync::LazyLock<u64>=std::sync::LazyLock::new(|| {
         let policy:Value=serde_json::from_str(IDENTITY).unwrap();
         number(&policy["definitions"]["Policy"]["const"]["toleranceMilliseconds"])
@@ -126,7 +126,7 @@ fn ticket_time(name:&str)->Option<u64>{
         .then(||u64::from_str_radix(stamp,36).ok()).flatten()
 }
 
-pub(crate) fn read(root:&Path,directory:&str,env:Environment<'_>,now:u64,limit:usize,cancelled:&dyn Fn()->bool)->Option<Snapshot>{
+pub fn read(root:&Path,directory:&str,env:Environment<'_>,now:u64,limit:usize,cancelled:&dyn Fn()->bool)->Option<Snapshot>{
     let base=folder(root,directory);
     let mut entries=Vec::new();
     let mut requests=HashMap::new();
@@ -197,5 +197,5 @@ pub(crate) fn read(root:&Path,directory:&str,env:Environment<'_>,now:u64,limit:u
         violations.truncate(limit);
         violations.reverse();
     }
-    Some(Snapshot{directory:directory.to_owned(),now,entries,tickets,violations,history,requests,agents})
+    Some(Snapshot{directory:directory.to_owned(),now,entries,tickets,violations,history,requests,agents,bound:None})
 }

@@ -1,0 +1,34 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-fem-2d-editor-result-commands"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "FEM 2d result display and playback commands"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+pack = { workspace = true }
+semio-framework = { workspace = true }
+semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-s-artifact-fem-2d-editor-panels = { workspace = true }
+semio-s-artifact-fem-2d-model = { workspace = true }
+semio-s-fem-analyses-model = { path = "../../../../../../../../../../../../../🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🗂️model/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-fem-2d-editor-results-window = { workspace = true }
+semio-s-artifact-fem-2d-mutations = { workspace = true }
+semio-s-artifact-fem-2d-results-state = { path = "../../../../🎭️modes/✏️edit/🪟️windows/📊️results/🎚️config/📦️packages/🦀️rust" }
+semio-s-fem-app-surface = { workspace = true }
+semio-ui-locale = { workspace = true }

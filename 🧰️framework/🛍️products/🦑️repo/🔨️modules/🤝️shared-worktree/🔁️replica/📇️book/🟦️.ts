@@ -5,6 +5,7 @@ import {indexRealmV1} from "../../🌿️git/🟦️.ts";
 import {bucketOfV1,bucketsHexV1,digestHexV1,emptyBucketsV1,foldBucketV1,foldTermV1,manifestTermV1} from "../../🩺️attest/🟦️.ts";
 import type {ReplicaQueueV1} from "../🟦️.ts";
 import {packDirectoryV1} from "../🧷️packgate/🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🧾️ One entry of the replica state: the manifest entry and the times the tree was seen with it. */
 export type ReplicaStateEntryV1=FleetManifestEntryV1&Readonly<{mtimeMs:number;seenMs?:number}>;
@@ -190,6 +191,10 @@ export class ReplicaBookV1{
  stageIds():IterableIterator<number>{return this.stage.values();}
  /** 📦️ Enumerates the interned Git pack-index IDs in intern order. */
  packIndexIds():IterableIterator<number>{return this.packIndexes.values();}
+ /** 📄️ The page that holds the UTF-8 bytes of the path of `id`, with `offsetOf` and `lengthOf` the place of the bytes in it. */
+ pageOf(id:number):Buffer{return this.pages[Math.floor(this.starts[id]!/pageBytes)]!;}
+ offsetOf(id:number):number{return this.starts[id]!%pageBytes;}
+ lengthOf(id:number):number{return this.lengths[id]!;}
  name(id:number):string{
   const start=this.starts[id]!,from=start%pageBytes;
   return this.pages[Math.floor(start/pageBytes)]!.toString("utf8",from,from+this.lengths[id]!);
@@ -246,6 +251,47 @@ export class ReplicaBookV1{
  }
 }
 
+/** 🪣️ Counts, per folded directory, the live local entries below it, in two hashed arrays of `FoldedDirectories` of the replica schema (a count of a directory is the smaller of its two slots, so a collision can only raise it, never lower it): the filter that tells a case-folded path whether an exact scan for files below a directory of that name can find anything. It holds no string, costs a fixed `2 << slotBits` words however many directories the tree has, is kept by the table that owns the entries (so no writer can bypass it) and is built by one pass over the live rows on the first question after the table was adopted or cleared.
+ * @see ../🧬️schema/🔣️.json */
+export class FoldedDirectoriesV1{
+ private slots:Int32Array=new Int32Array(0);
+ private readonly mask=(1<<schema.definitions.FoldedDirectories.const.slotBits)-1;
+ ready=false;
+ /** 🏁️ Allocates the arrays and starts counting. */
+ begin():void{this.slots=new Int32Array(2<<schema.definitions.FoldedDirectories.const.slotBits);this.ready=true;}
+ /** 🔢️ How many live entries lie below the directory whose folded name is `key`, or more on a collision. */
+ count(key:string):number{
+  let first=2166136261,second=0x9e3779b9;
+  for(let index=0;index<key.length;index++){const code=key.charCodeAt(index);first=Math.imul(first^code,16777619);second=Math.imul(second^code,0x85ebca6b);}
+  return Math.min(this.slots[(first>>>0)&this.mask]!,this.slots[this.mask+1+((second>>>0)&this.mask)]!);
+ }
+ /** ➕️ Counts one entry with the folded name `key` into every directory above it (`step` 1) or takes it out again (`step` -1). */
+ note(key:string,step:number):void{
+  if(!this.ready)return;
+  let first=2166136261,second=0x9e3779b9;
+  for(let index=0;index<key.length;index++){
+   const code=key.charCodeAt(index);
+   if(code===47&&index>0){this.slots[(first>>>0)&this.mask]!+=step;this.slots[this.mask+1+((second>>>0)&this.mask)]!+=step;}
+   first=Math.imul(first^code,16777619);second=Math.imul(second^code,0x85ebca6b);
+  }
+ }
+ /** ➕️ Counts the path of `id` like `note` does with its folded name, reading the bytes in the path book and making no string for a path of ASCII characters only (where the fold is the lower-casing), the way every path of the tree is spelled but a few. */
+ noteId(book:ReplicaBookV1,id:number,step:number):void{
+  if(!this.ready)return;
+  const page=book.pageOf(id),from=book.offsetOf(id),length=book.lengthOf(id);
+  for(let index=0;index<length;index++)if(page[from+index]!>127){this.note(foldNameV1(book.name(id)),step);return;}
+  let first=2166136261,second=0x9e3779b9;
+  for(let index=0;index<length;index++){
+   let code=page[from+index]!;
+   if(code>=65&&code<=90)code+=32;
+   if(code===47&&index>0){this.slots[(first>>>0)&this.mask]!+=step;this.slots[this.mask+1+((second>>>0)&this.mask)]!+=step;}
+   first=Math.imul(first^code,16777619);second=Math.imul(second^code,0x85ebca6b);
+  }
+ }
+ /** 🧹️ Drops the arrays; the next question counts afresh. */
+ reset():void{this.slots=new Int32Array(0);this.ready=false;}
+}
+
 /** 🧊️ A `Map<path, entry>` stored as typed columns instead of one object and two strings per path: hlc as milliseconds, counter and origin index, sha256 as 32 raw bytes, sizes and times as numbers. `get` builds a plain entry on demand; the `*At(id)` readers never allocate. */
 export class CompactTableV1{
  flags:Uint8Array=new Uint8Array(0);
@@ -257,6 +303,7 @@ export class CompactTableV1{
  mtime:Float64Array=new Float64Array(0);
  seen:Float64Array=new Float64Array(0);
  readonly targets=new Map<number,string>();
+ readonly directories=new FoldedDirectoriesV1();
  size=0;
  readonly fold=new Uint8Array(32);
  readonly buckets=emptyBucketsV1();
@@ -273,6 +320,16 @@ export class CompactTableV1{
   const bucket=bucketOfV1(this.book.name(id));
   if(before!==undefined){foldTermV1(this.fold,before);foldBucketV1(this.buckets,bucket,before);this.shared--;}
   if(after!==undefined){foldTermV1(this.fold,after);foldBucketV1(this.buckets,bucket,after);this.shared++;}
+ }
+ private counted(id:number):boolean{const flag=this.flags[id]!;return (flag&1)===1&&(flag&6)!==4;}
+ private recount(id:number,was:boolean):void{
+  if(this.directories.ready&&was!==this.counted(id))this.directories.noteId(this.book,id,was?-1:1);
+ }
+ /** 🪣️ How many live entries that are no delete lie below the directory with the folded name `key` (or more on a hash collision), counted on the first question and kept by every write after it. */
+ foldedBelow(key:string):number{
+  const directories=this.directories;
+  if(!directories.ready){directories.begin();for(let id=0;id<this.flags.length;id++)if(this.counted(id))directories.noteId(this.book,id,1);}
+  return directories.count(key);
  }
  /** 🧮️ The order-independent digest of the shared files, kept incrementally; a delete and a realm path contribute nothing. */
  manifestHex():string{return digestHexV1(this.fold);}
@@ -334,7 +391,7 @@ export class CompactTableV1{
  }
  write(id:number,entry:FleetManifestEntryV1&Partial<Readonly<{mtimeMs:number;seenMs:number}>>):void{
   this.writes++;this.grow(id+1);
-  const before=this.term(id),hlc=entry.hlc;
+  const before=this.term(id),was=this.counted(id),hlc=entry.hlc;
   let ms=0,counter=0,valid=hlc.length>=22&&hlc.charCodeAt(13)===45&&hlc.charCodeAt(20)===45;
   for(let index=0;valid&&index<13;index++){const digit=hlc.charCodeAt(index)-48;if(digit<0||digit>9)valid=false;else ms=ms*10+digit;}
   for(let index=14;valid&&index<20;index++){const digit=hlc.charCodeAt(index)-48;if(digit<0||digit>9)valid=false;else counter=counter*10+digit;}
@@ -361,11 +418,11 @@ export class CompactTableV1{
   }
   if(!this.live(id))this.size++;
   this.flags[id]=flag;this.ms[id]=ms;this.counter[id]=counter;this.origin[id]=this.book.originOf(hlc);
-  if(this.local)this.swap(before,this.term(id),id);
+  if(this.local){this.swap(before,this.term(id),id);this.recount(id,was);}
  }
  copyRow(from:CompactTableV1,id:number):void{
   this.grow(id+1);
-  const before=this.term(id);
+  const before=this.term(id),was=this.counted(id);
   if(!this.live(id))this.size++;
   this.flags[id]=(from.flags[id]!&~16)|(this.local&&from.local?from.flags[id]!&16:0);
   this.ms[id]=from.ms[id]!;this.counter[id]=from.counter[id]!;this.origin[id]=from.origin[id]!;this.bytes[id]=from.bytes[id]!;
@@ -373,21 +430,22 @@ export class CompactTableV1{
   const target=from.targets.get(id);
   if(target===undefined)this.targets.delete(id);else this.targets.set(id,target);
   if(this.local&&from.local){this.mtime[id]=from.mtime[id]!;this.seen[id]=from.seen[id]!;}
-  if(this.local)this.swap(before,this.term(id),id);
+  if(this.local){this.swap(before,this.term(id),id);this.recount(id,was);}
  }
  clearId(id:number):boolean{
   if(!this.live(id))return false;
   this.writes++;
-  const before=this.term(id);
+  const before=this.term(id),was=this.counted(id);
   this.flags[id]=0;this.targets.delete(id);this.size--;
   this.swap(before,undefined,id);
+  this.recount(id,was);
   return true;
  }
  columns(rows:number):Readonly<{flags:Uint8Array;ms:Float64Array;counter:Uint32Array;origin:Uint16Array;bytes:Float64Array;sha:Uint8Array;mtime:Float64Array;seen:Float64Array}>{
   return {flags:this.flags.subarray(0,rows),ms:this.ms.subarray(0,rows),counter:this.counter.subarray(0,rows),origin:this.origin.subarray(0,rows),bytes:this.bytes.subarray(0,rows),sha:this.sha.subarray(0,rows*32),mtime:this.mtime.subarray(0,this.local?rows:0),seen:this.seen.subarray(0,this.local?rows:0)};
  }
  adopt(columns:Readonly<{flags:Uint8Array;ms:Float64Array;counter:Uint32Array;origin:Uint16Array;bytes:Float64Array;sha:Uint8Array;mtime:Float64Array;seen:Float64Array}>,fold:Uint8Array,shared:number):void{
-  this.writes++;
+  this.writes++;this.directories.reset();
   this.flags=columns.flags;this.ms=columns.ms;this.counter=columns.counter;this.origin=columns.origin;this.bytes=columns.bytes;this.sha=columns.sha;this.mtime=columns.mtime;this.seen=columns.seen;
   let size=0;
   for(let id=0;id<this.flags.length;id++)size+=this.flags[id]!&1;
@@ -441,7 +499,7 @@ export class CompactTableV1{
   this.targets.clear();
   for(const [id,target] of targets){const next=map[id]??-1;if(next>=0&&this.live(next))this.targets.set(next,target);}
  }
- clear():void{this.writes++;this.flags.fill(0);this.targets.clear();this.size=0;this.fold.fill(0);this.buckets.fill(0);this.shared=0;}
+ clear():void{this.writes++;this.directories.reset();this.flags.fill(0);this.targets.clear();this.size=0;this.fold.fill(0);this.buckets.fill(0);this.shared=0;}
  idOf(path:string):number|undefined{return this.book.find(path);}
  has(path:string):boolean{const id=this.book.find(path);return id!==undefined&&this.live(id);}
  get(path:string):ReplicaStateEntryV1|undefined{const id=this.book.find(path);return id===undefined||!this.live(id)?undefined:this.entryAt(id);}

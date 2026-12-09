@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SchemaCatalogJsonErrors",
+  "description": "🧬️ The outcome of the runtime JSON.parse of the TypeScript owner for a fixed list of inputs: the re-serialised value or the error message.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "generatedBy", "rows"],
+  "properties": {
+    "version": { "const": 1 },
+    "generatedBy": { "type": "string" },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          { "type": "object", "additionalProperties": false, "required": ["input", "ok", "value"], "properties": { "input": { "type": "string" }, "ok": { "const": true }, "value": { "type": ["string", "null"] } } },
+          { "type": "object", "additionalProperties": false, "required": ["input", "ok", "message"], "properties": { "input": { "type": "string" }, "ok": { "const": false }, "message": { "type": "string", "minLength": 1 } } }
+        ]
+      }
+    }
+  }
+}

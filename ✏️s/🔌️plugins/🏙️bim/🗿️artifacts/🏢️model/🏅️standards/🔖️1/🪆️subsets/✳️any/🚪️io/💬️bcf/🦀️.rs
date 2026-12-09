@@ -443,6 +443,7 @@ pub fn box_of(planes: &[Plane]) -> Option<SectionBox> {
 pub fn issues_of(document: &Document, resolve: &dyn Fn(&str) -> Option<String>) -> ImportedIssues {
     let mut imported = ImportedIssues::default();
     let mut dropped = 0usize;
+    let mut dropped_isolate = 0usize;
     for topic in &document.topics {
         let mut elements: Vec<String> = Vec::new();
         let mut isolate: Vec<String> = Vec::new();
@@ -459,9 +460,11 @@ pub fn issues_of(document: &Document, resolve: &dyn Fn(&str) -> Option<String>) 
                 }
             }
             if !viewpoint.default_visibility {
-                for id in viewpoint.exceptions.iter().filter_map(|guid| resolve(guid)) {
-                    if !isolate.contains(&id) {
-                        isolate.push(id);
+                for guid in &viewpoint.exceptions {
+                    match resolve(guid) {
+                        Some(id) if !isolate.contains(&id) => isolate.push(id),
+                        Some(_) => {}
+                        None => dropped_isolate += 1,
                     }
                 }
             }
@@ -498,6 +501,9 @@ pub fn issues_of(document: &Document, resolve: &dyn Fn(&str) -> Option<String>) 
     }
     if dropped > 0 {
         imported.notes.push(format!("{dropped} selected component(s) name no element of the model and were dropped."));
+    }
+    if dropped_isolate > 0 {
+        imported.notes.push(format!("{dropped_isolate} isolated component(s) name no element of the model and were dropped."));
     }
     imported
 }
@@ -569,6 +575,14 @@ impl Serializer<ModelSnapshot> for ModelIntoBcf {
     }
 }
 
+/// 📥️ Imports BCF without a model and reports unresolved selected components.
+pub fn import_standalone(bytes: &[u8]) -> IoResult<ModelSnapshot> {
+    let imported = import_bcf(bytes, &|_| None).map_err(|message| refused("BcfIntoModel", message))?;
+    let model = ModelSnapshot { issues: imported.issues, issue_comments: imported.comments, ..ModelSnapshot::default() };
+    let diagnostics = imported.notes.into_iter().map(|message| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new("bim.bcf.import.skipped"), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message, expected: None, scope: Default::default() }).collect();
+    Ok(IoOutcome { value: model, diagnostics })
+}
+
 /// 💬️ The BCF 2.1 deserializer into the BIM model: a model that holds only the issues and comments of the container (elements cannot be resolved without a model, so the references are dropped and counted).
 pub struct BcfIntoModel;
 
@@ -585,9 +599,7 @@ impl Deserializer<ModelSnapshot> for BcfIntoModel {
 
     async fn deserialize(payload: &IoPayload, _: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<ModelSnapshot> {
         let IoPayload::Binary(bytes) = payload else { return Err(refused("BcfIntoModel", "a BCF container is binary")) };
-        let imported = import_bcf(bytes, &|_| None).map_err(|message| refused("BcfIntoModel", message))?;
-        let model = ModelSnapshot { issues: imported.issues, issue_comments: imported.comments, ..ModelSnapshot::default() };
-        Ok(IoOutcome { value: model, diagnostics: Vec::new() })
+        import_standalone(bytes)
     }
 }
 //#endregion 🔖️Serializer

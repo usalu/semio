@@ -8,4 +8,3 @@ export const EN1998_VIEW_MODE_ID = "view" as const;
 
 export * as viewportWindow from "./🎭️modes/👁️view/🪟️windows/🧊️viewport/🟦️";
 export * as diagramsWindow from "./🎭️modes/👁️view/🪟️windows/📈️diagrams/🟦️";
-export * as checksWindow from "./🎭️modes/👁️view/🪟️windows/✅️checks/🟦️";

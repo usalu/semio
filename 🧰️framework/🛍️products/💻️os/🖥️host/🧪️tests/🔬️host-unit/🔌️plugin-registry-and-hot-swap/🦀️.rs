@@ -55,6 +55,7 @@
                 io: semio_framework::AppIo::default(),
                 tutorials: Vec::new(),
                 fault_notices: Vec::new(),
+                scopes: Default::default(),
             }],
             capabilities: vec![],
             topic_contributions: vec![],
@@ -120,6 +121,7 @@
             io: semio_framework::AppIo::default(),
             tutorials: Vec::new(),
             fault_notices: Vec::new(),
+            scopes: Default::default(),
         };
         let note_app = AppDefinition {
             id: "note-play".into(),
@@ -169,6 +171,7 @@
             io: semio_framework::AppIo::default(),
             tutorials: Vec::new(),
             fault_notices: Vec::new(),
+            scopes: Default::default(),
         };
         host.load_plugin(LoadedProgram {
             plugin_id: "draw".into(),

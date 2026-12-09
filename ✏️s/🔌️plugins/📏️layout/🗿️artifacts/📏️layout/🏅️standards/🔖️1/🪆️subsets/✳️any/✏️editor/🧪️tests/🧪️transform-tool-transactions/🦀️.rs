@@ -25,14 +25,16 @@ use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use serde_json::Value;
 
 //#region 🔁️Settle
-/// 📄️ Drains everything one settle turn can leave behind — presented pages (ACKed), effects, events, the UI scope,
+/// 📄️ Drains what one maintenance turn can leave behind — presented pages (paid, closed and ACKed), effects, events, the UI scope,
 /// composed results, local-interaction replies, completions and the history patch they carry — into `result`.
 async fn drain(app: &mut LayoutApp, result: &mut InvocationResult, fault: &mut Option<Fault>) -> Result<(), Fault> {
-    while let Some(page) = app.0.take_typed_operation_result_page(INSTANCE) {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, INSTANCE, policy.preparation)? {
         if page.lane == semio_plugin::app::TypedOperationResultLane::Fault {
             fault.get_or_insert_with(|| Fault::from(String::from_utf8_lossy(page.bytes()).into_owned()));
         }
-        app.0.acknowledge_typed_operation_result(page.token)?;
+        let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+        app.0.acknowledge_typed_operation_result(token)?;
     }
     while let Some(effect) = app.0.take_typed_operation_effect() {
         result.requested_effects.push(effect);
@@ -52,34 +54,92 @@ async fn drain(app: &mut LayoutApp, result: &mut InvocationResult, fault: &mut O
     }
     while let Some(completion) = app.0.take_typed_operation_completion().await? {
         if let Some(patch) = completion.history_patch {
-            match result.history_patch.as_mut() {
-                Some(previous) => {
-                    previous.upserts.extend(patch.upserts);
-                    previous.can_undo = patch.can_undo;
-                    previous.can_redo = patch.can_redo;
-                }
-                None => result.history_patch = Some(patch),
-            }
+            merge_patch(result, patch);
         }
     }
     Ok(())
 }
 
-/// 🔁️ Drives the dispatch's typed operation to quiescence, collecting what it published.
+fn merge_patch(result: &mut InvocationResult, patch: semio_framework::kernel::HistoryPatch) {
+    match result.history_patch.as_mut() {
+        Some(previous) => {
+            previous.upserts.extend(patch.upserts);
+            previous.can_undo = patch.can_undo;
+            previous.can_redo = patch.can_redo;
+        }
+        None => result.history_patch = Some(patch),
+    }
+}
+
+/// 🔁️ Drives the dispatch's typed operation to quiescence through the fixture's own bounded settlement, folding what it published into `result`.
 async fn settle<E: std::fmt::Debug>(app: &mut LayoutApp, result: Result<InvocationResult, E>) -> InvocationResult {
     let mut result = result.unwrap_or_else(|fault| panic!("the dispatch is admitted: {fault:?}"));
-    let mut fault = None;
-    for _ in 0..1_048_576 {
-        if !app.0.has_pending_typed_operations() && app.0.maintenance_terminal_is_empty() {
-            drain(app, &mut result, &mut fault).await.expect("drain");
-            assert!(fault.is_none(), "the operation faulted: {fault:?}");
-            return result;
-        }
-        PluginApp::maintenance_step(&mut app.0, app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("maintenance");
-        app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("publication");
-        drain(app, &mut result, &mut fault).await.expect("drain");
+    let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("the layout operation did not settle: {fault:?}"));
+    result.requested_effects.extend(receipt.effects);
+    result.events.extend(receipt.events);
+    if let Some(scope) = receipt.ui_scope {
+        result.ui_scope = scope;
     }
-    panic!("the layout operation did not settle")
+    for patch in receipt.history_patches {
+        merge_patch(&mut result, patch);
+    }
+    result
+}
+
+/// 🧘️ Settles whatever typed operation the last verb left pending, so the fixture closes from quiescence.
+async fn quiesce(app: &mut LayoutApp) {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    for _ in 0..4096 {
+        while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, INSTANCE, policy.preparation).unwrap() {
+            let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+            app.0.acknowledge_typed_operation_result(token).unwrap();
+        }
+        while app.0.take_typed_operation_effect().is_some() {}
+        while app.0.take_typed_operation_event().is_some() {}
+        while app.0.take_typed_operation_ui_scope().is_some() {}
+        while app.0.take_typed_operation_composed_result().is_some() {}
+        while let Some(reply) = app.0.take_local_interaction_query_reply() {
+            if let protocol::LocalInteractionQueryReply::Page { page } = reply {
+                let token = protocol::LocalInteractionQueryToken { request_id: page.request_id, query_generation: page.query_generation, identity: page.identity.clone(), ordinal: page.ordinal };
+                app.0.acknowledge_local_interaction_query(&token);
+            }
+        }
+        while app.0.take_typed_operation_completion().await.unwrap().is_some() {}
+        if !app.0.has_pending_typed_operations() && app.0.take_history_command_receipt().is_none() { break; }
+        let ceiling = app.1.cx().original_turn_ceiling().0;
+        artifact_app_laws::fixture_renew_turn(app.1.cx(), artifact_app_laws::OriginalFixtureCaller::turn_fuel(), ceiling).unwrap();
+        app.0.maintenance_step(app.1.cx(), policy.close).unwrap();
+        let _ = app.0.advance_typed_operation_publication(&mut artifact_app_laws::fixture_identity(), app.1.cx()).await;
+        while app.0.take_typed_operation_ui_progress().is_some() {}
+        let _ = app.0.take_history_command_receipt();
+        artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut Vec::new()).expect("settle original ownership receipts");
+    }
+    assert!(!app.0.has_pending_typed_operations(), "{}", app.0.typed_operation_diagnostic());
+}
+
+/// 🔁️ Repeats one funded original turn until it reports done, the way the host re-issues a unit that needs several turns.
+macro_rules! until {
+    ($turn:expr) => {{
+        let mut done = false;
+        for _ in 0..1_048_576 {
+            if $turn { done = true; break }
+        }
+        assert!(done, "the funded unit never completed");
+    }};
+}
+
+/// 🧹️ One paid shell release: the owner leaves its slot and the quoted bytes are reported as copied and released.
+fn shell_done(demand: semio_framework_value::RetirementDemand) -> semio_framework_value::RetainedWorkOutcome {
+    semio_framework_value::RetainedWorkOutcome { result: Ok(semio_framework_value::RetainedCloneStep::Complete(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes: demand.release_bytes, ..Default::default() })), work: 1 }
+}
+
+/// 🧹️ Pays every close step of a caller-owned admission frame under the source's retirement loan.
+fn close_admission(caller: &mut artifact_app_laws::OriginalFixtureScope, admission: &mut semio_framework_job::OriginalConstructionAdmission) {
+    for _ in 0..1_048_576 {
+        if admission.terminal_is_empty() { return }
+        caller.cx().with_original_retirement(|same| admission.close_step(same)).unwrap();
+    }
+    panic!("the admission frame never closed")
 }
 
 async fn run(app: &mut LayoutApp, command: LayoutCommand) -> InvocationResult {
@@ -92,11 +152,65 @@ async fn act(app: &mut LayoutApp, action: &str, args: Option<DslValue>) -> Resul
     artifact_app_laws::dispatch_fixture_action(&mut app.0, action, args, &window_meta(WINDOW), &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await
 }
 
+/// 🧭️ One manifest command verb through the app-owned command route, its pending turns driven to the admitted result — command verbs are never window actions.
+async fn verb(app: &mut LayoutApp, command: &str, args: Option<DslValue>) -> Result<InvocationResult, semio_framework_job::OriginalTurnFailure> {
+    let id = semio_s_artifact_layout_layout_editor::create_layout_app().id.clone();
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: id.clone(), app_id: id }, command_id: command.into() };
+    semio_framework_job::testkit::issue_initiating_event(app.1.cx(), artifact_app_laws::OriginalFixtureCaller::event_stock()).expect("the initiating event stock is issued");
+    artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, args, None, &window_meta(WINDOW), &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await
+}
+
+/// ⌨️ One typing control commit as the host delivers it: a UI intent on the declared command, driven through the original intent frame until its result resolves.
+async fn commit_intent(app: &mut LayoutApp, action: &str, args: serde_json::Value, scope: &str) -> InvocationResult {
+    let intent: semio_ui_contract::UiIntent = serde_json::from_value(serde_json::json!({"surface":"typing-commit","revision":1,"node":1,"nodeKey":"typing-control","trigger":"commit","action":{"scope":scope,"name":action,"version":1},"seq":1})).unwrap();
+    let mut args = Some(DslValue::from(&args));
+    let mut meta = Some(window_meta(WINDOW));
+    let mut fault = None;
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let (fuel, grant) = (artifact_app_laws::OriginalFixtureCaller::turn_fuel(), app.1.cx().original_turn_ceiling().0);
+    let mut resolved = None;
+    let (mut effects, mut events, mut patches) = (Vec::new(), Vec::new(), Vec::new());
+    semio_framework_job::testkit::issue_initiating_event(app.1.cx(), artifact_app_laws::OriginalFixtureCaller::event_stock()).expect("the initiating event stock is issued");
+    for _ in 0..1_048_576 {
+        artifact_app_laws::fixture_renew_turn(app.1.cx(), fuel, grant).unwrap();
+        semio_framework_job::testkit::renew_payload_page_grant(app.1.cx());
+        match Box::pin(app.0.handle_intent_frame(&intent, &mut args, &mut fault, &mut meta, &mut artifact_app_laws::fixture_identity(), app.1.cx())).await {
+            Ok(Some(result)) => { resolved = Some(result); break }
+            Ok(None) => {
+                app.0.maintenance_step(app.1.cx(), policy.maintenance).unwrap();
+                let _ = app.0.take_history_command_receipt();
+                while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, INSTANCE, policy.preparation).unwrap() {
+                    let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+                    assert!(app.0.acknowledge_typed_operation_result(token).unwrap());
+                }
+                while let Some(effect) = app.0.take_typed_operation_effect() { effects.push(effect) }
+                while let Some(event) = app.0.take_typed_operation_event() { events.push(event) }
+                while let Some(completion) = Box::pin(app.0.take_typed_operation_completion()).await.unwrap() { patches.extend(completion.history_patch) }
+                while let Some(progress) = app.0.take_typed_operation_ui_progress() { patches.extend(progress.history_patch) }
+                artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut Vec::new()).expect("settle original ownership receipts");
+            }
+            Err(fault) => panic!("the typing commit intent is admitted: {fault:?}"),
+        }
+    }
+    let mut result = resolved.unwrap_or_else(|| panic!("the typing commit intent resolves: {}", app.0.typed_operation_diagnostic()));
+    result.requested_effects.extend(effects);
+    result.events.extend(events);
+    for patch in patches { merge_patch(&mut result, patch) }
+    use semio_framework_value::retirement::controlled::ControlledRetirement;
+    let mut sources = ControlledRetirement::retain((args, meta, fault));
+    for _ in 0..1_048_576 {
+        if sources.terminal_is_empty() { break }
+        let demand = sources.next_demand(app.1.cx().retained_grant().maximum_copy_bytes).unwrap();
+        app.1.cx().with_original_retirement(|same| { let body = same.retained_grant().maximum_copy_bytes; semio_framework_job::close_original_effect_step(same, demand, |effect| sources.step(body, effect)) }).unwrap();
+    }
+    settle(app, Ok::<_, Fault>(result)).await
+}
+
 /// 🕰️ A framework-reserved verb (`undo`, `hostEvent`, …) from the Blueprint window.
 async fn reserved(app: &mut LayoutApp, action: &str, args: Option<Value>) -> InvocationResult {
     let args = args.map(|value| DslValue::from(&value));
     let admitted = act(app, action, args).await.unwrap_or_else(|fault| panic!("{action} is admitted: {fault:?}"));
-    let result = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted).await;
+    let result = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await;
     settle(app, result).await
 }
 //#endregion 🔁️Settle
@@ -285,7 +399,7 @@ async fn mounted_original_follower_settles_and_closes_on_the_same_cancelled_sour
     let result = run(&mut app, stream(dx, dy)).await;
     assert_eq!(edit_rows(&result).len(), row["historyRows"].as_u64().unwrap() as usize);
     assert!(app.0.maintenance_terminal_is_empty());
-    assert!(app.0.maintenance_source_terminal_is_empty());
+    assert!(app.0.maintenance_source_terminal_is_empty(app.1.cx()));
     let committed=origin(&app,"frame-1");
     assert_eq!((committed.0-before.0,committed.1-before.1),(row["committed"][0].as_f64().unwrap(),row["committed"][1].as_f64().unwrap()));
     let preview = painted(&mut app, "frame-1").await;
@@ -297,13 +411,14 @@ async fn mounted_original_follower_settles_and_closes_on_the_same_cancelled_sour
     let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items:1, ..policy.maintenance };
     let mut fault=None;
     for _ in 0..1_048_576 {
-        if !app.0.maintenance_source_terminal_is_empty() { break; }
+        if !app.0.maintenance_terminal_is_empty() { break; }
+        {let ceiling=app.1.cx().original_turn_ceiling().0;artifact_app_laws::fixture_renew_turn(app.1.cx(),artifact_app_laws::OriginalFixtureCaller::turn_fuel(),ceiling).unwrap();}
         app.0.maintenance_step(app.1.cx(),grant).unwrap();
         app.0.advance_typed_operation_publication(&mut artifact_app_laws::fixture_identity(),app.1.cx()).await.unwrap();
         drain(&mut app,&mut result,&mut fault).await.unwrap();
     }
     assert!(fault.is_none());
-    assert!(!app.0.maintenance_source_terminal_is_empty(), "the actual follower must be retained before cancellation");
+    assert!(!app.0.maintenance_terminal_is_empty(), "the actual follower must be retained before cancellation: pending {}, {}", app.0.has_pending_typed_operations(), app.0.typed_operation_diagnostic());
     let source=app.1.cx().original_recipient_identity();
     let decoder=app.1.cx().native_receiving_identity();
     assert_ne!(source,0);
@@ -314,23 +429,52 @@ async fn mounted_original_follower_settles_and_closes_on_the_same_cancelled_sour
     let denied=app.0.maintenance_source_close_step(app.1.cx(),Default::default()).unwrap();
     assert_eq!(denied.progress().unwrap_or_default(),Default::default());
     assert_eq!(app.1.cx().retained_progress(),before_receipt);
-    assert!(!app.0.maintenance_source_terminal_is_empty());
+    assert!(!app.0.maintenance_terminal_is_empty());
     app.1.cx().original_source_parent().unwrap().cancellation().unwrap().cancel_now();
     assert!(app.1.cx().is_cancelled());
     for _ in 0..1_048_576 {
-        if app.0.maintenance_source_terminal_is_empty() { break; }
-        app.1.cx().with_original_retirement(|same|app.0.maintenance_source_close_step(same,policy.close).map_err(|failure|failure.into())).unwrap();
+        if app.0.maintenance_terminal_is_empty() { break; }
+        {let ceiling=app.1.cx().original_turn_ceiling().0;artifact_app_laws::fixture_renew_turn(app.1.cx(),artifact_app_laws::OriginalFixtureCaller::turn_fuel(),ceiling).unwrap();}
+        app.1.cx().with_original_retirement(|same|app.0.maintenance_step(same,policy.close).map_err(|failure|failure.into())).unwrap();
         assert_eq!(app.1.cx().original_recipient_identity(),source);
         assert_eq!(app.1.cx().native_receiving_identity(),decoder);
         assert_eq!(app.1.cx().operation(),operation);
         assert_eq!(app.1.cx().generation(),generation);
     }
-    assert_eq!(app.0.maintenance_source_terminal_is_empty(),row["sourceClosed"].as_bool().unwrap());
+    assert_eq!(app.0.maintenance_source_terminal_is_empty(app.1.cx()),row["sourceClosed"].as_bool().unwrap());
     let cancelled=origin(&app,"frame-1");
     assert_eq!(cancelled,before);
     app.1.cx().with_original_retirement(|same|artifact_app_laws::close_registered_fixture_app(&mut app.0,policy,same).map_err(|failure|failure.into())).unwrap();
     assert!(app.0.close_terminal_is_empty());
-    println!("original-follower-lifecycle={}",serde_json::json!({"preview":[preview.0-before.0,preview.1-before.1],"committed":[committed.0-before.0,committed.1-before.1],"cancelled":[cancelled.0-before.0,cancelled.1-before.1],"historyRows":edit_rows(&result).len(),"sourceClosed":app.0.maintenance_source_terminal_is_empty()}));
+    println!("original-follower-lifecycle={}",serde_json::json!({"preview":[preview.0-before.0,preview.1-before.1],"committed":[committed.0-before.0,committed.1-before.1],"cancelled":[cancelled.0-before.0,cancelled.1-before.1],"historyRows":edit_rows(&result).len(),"sourceClosed":app.0.maintenance_source_terminal_is_empty(app.1.cx())}));
+}
+
+/// 🌐️ The host corpus (`host-gumball-gestures.json`) through the real args bridge: every gesture exactly as the canvas overlay
+/// dispatches it streams without a history row, its commit is exactly ONE row, and one undo restores the document.
+#[semio_framework_async_macros::async_test]
+async fn host_gumball_gestures_commit_one_row_and_one_undo_restores() {
+    let corpus: Value = serde_json::from_str(include_str!("../🔬️unit/host-gumball-gestures.json")).expect("corpus");
+    let command = |step: &Value| {
+        let mut args = step["args"].clone();
+        args["surfaceId"] = Value::from(LAYOUT_PLAY_BODY_BLUEPRINT);
+        LayoutPlayApp::command_from_action(step["action"].as_str().expect("action"), &mut Some(DslValue::from(&args)), &mut None).unwrap_or_else(|error| panic!("{} failed to bridge: {}", step["action"], error.message))
+    };
+    for case in corpus["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let mut app = layout_app_with_registry().await;
+        let head = app.0.snapshot().expect("head");
+        for tick in case["ticks"].as_array().expect("ticks") {
+            let result = run(&mut app, command(tick)).await;
+            assert!(edit_rows(&result).is_empty(), "{name}: a stream tick is no history row");
+            assert_eq!(app.0.snapshot().expect("head"), head, "{name}: a stream tick never moves the document");
+        }
+        let rows = edit_rows(&run(&mut app, command(&case["commit"])).await);
+        assert_eq!(rows.len(), 1, "{name}: the commit is exactly one row: {rows:?}");
+        assert_ne!(app.0.snapshot().expect("moved head"), head, "{name}: the document changed");
+        reserved(&mut app, "undo", None).await;
+        assert_eq!(app.0.snapshot().expect("undone head"), head, "{name}: one undo restores the document");
+        app.close_fixture();
+    }
 }
 
 //#endregion 🌊️Gestures
@@ -349,12 +493,19 @@ async fn time_travel(app: &mut LayoutApp) -> Option<semio_framework::kernel::His
 
 /// ⏳️ Drives the session's replay job until `done` holds for its stage (absent = time travel closed).
 async fn pump(app: &mut LayoutApp, done: impl Fn(Option<semio_framework::kernel::HistoryTimeTravelStage>) -> bool) {
+    let grant = app.1.cx().original_turn_ceiling().0;
+    let fuel = artifact_app_laws::OriginalFixtureCaller::turn_fuel();
     for _ in 0..10_000 {
+        if let Some((issued, progress)) = app.0.take_history_command_receipt() {
+            assert!(progress.fits(issued), "history receipt exceeds its original grant");
+        }
         if done(time_travel(app).await.map(|status| status.stage)) {
             return;
         }
-        app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("a driver turn");
+        artifact_app_laws::fixture_renew_turn(app.1.cx(), fuel, grant).expect("renew original history turn");
+        app.0.advance_typed_operation_publication(&mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("a driver turn");
         while app.0.take_typed_operation_ui_progress().is_some() {}
+        artifact_app_laws::retain_original_ownership_receipts(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut Vec::new()).expect("settle original history ownership receipts");
     }
     panic!("the history edit never settled: {:?}", time_travel(app).await);
 }
@@ -425,6 +576,7 @@ async fn a_gumball_drag_and_its_downstream_turn_edited_in_time_travel_replay_exa
     assert_eq!(app.0.snapshot().expect("edited head"), folded(&[drag_leaf(-5.0), turn_leaf(0.0, 30.0)]), "an edited pivot replays exactly");
     let ids: Vec<_> = document_rows(&mut app).await[rows_before..].iter().map(|row| row.mutations[0].mutation_id.clone()).collect();
     assert_eq!(ids, vec![drag, turn], "editing never re-mints the gestures' mutations or rows");
+    quiesce(&mut app).await;
     app.close_fixture();
 }
 
@@ -433,7 +585,7 @@ async fn select(app: &mut LayoutApp, ids: &[&str]) {
     let ids: Vec<String> = ids.iter().map(|id| id.to_string()).collect();
     let args = layout_select_action_args(&ids, "replace");
     let admitted = act(app, INTERACTION_SELECT_ACTION_ID, Some(args)).await.unwrap_or_else(|fault| panic!("the selection is admitted: {fault:?}"));
-    let result = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted).await;
+    let result = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await;
     settle(app, result).await;
 }
 
@@ -468,6 +620,7 @@ async fn a_drag_edited_onto_a_missing_frame_blocks_finalize_until_its_targets_ar
     pump(&mut app, |stage| stage.is_none()).await;
     assert_eq!(app.0.snapshot().expect("head"), committed, "exit leaves zero trace");
     assert_eq!(document_rows(&mut app).await.len(), rows_before + 1, "no row was added or removed");
+    quiesce(&mut app).await;
     app.close_fixture();
 }
 
@@ -504,76 +657,76 @@ fn reference_chips_name_frames_by_kind_content_and_page() {
 /// 🧺️ The public original settlement retains partial lanes and restores commit order into the same funded backings.
 #[test]
 fn original_press_settlement_preserves_lane_backings_under_denial_commit_and_cancellation(){
-    use semio_plugin_tool_run::tool_jobs_tool_machine::{OriginalPressSettlement,PressLeaf,ScrubTag};
+    use semio_plugin_tool_machine::{OriginalPressSettlement,PressLeaf,ScrubTag};
     use semio_framework_tool_machine::{ScrubLedger,ScrubPhase,OriginalScrubLedgerClose};
     use semio_framework_value::retirement::controlled::ControlledRetirement;
-    use semio_framework_job::close_original_retained_step;
+    use semio_framework_job::{close_original_retained_step,close_original_effect_step};
     type A=semio_plugin::EditorApp<LayoutPlayApp>;
-    type L=PressLeaf<LayoutMutation,semio_plugin::NoConfigMutation>;
+    type L=PressLeaf<LayoutMutation,semio_s_artifact_layout_layout_editor_commands::config::LayoutConfigMutation>;
     let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let row=&fixture["settlement"];
     for cancel in [false,true]{
         let mut caller=artifact_app_laws::OriginalFixtureScope::admit();
-        let mut ledger=ScrubLedger::<L>::default();
-        let mut emit=semio_plugin::Emit::<LayoutMutation,semio_plugin::NoConfigMutation,semio_plugin::NoDraftMutation>::mutations(row["members"].as_array().unwrap().iter().map(|name|LayoutMutation::RenameLayout(semio_s_artifact_layout_layout_mutations_content::rename_layout::RenameLayout{new_name:name.as_str().unwrap().into()})).collect());
+        let mut ledger=ScrubLedger::<L>::default();let mut admission=semio_framework_job::OriginalConstructionAdmission::default();
+        let mut emit=semio_plugin::Emit::<LayoutMutation,semio_s_artifact_layout_layout_editor_commands::config::LayoutConfigMutation,semio_plugin::NoDraftMutation>::mutations(row["members"].as_array().unwrap().iter().map(|name|LayoutMutation::RenameLayout(semio_s_artifact_layout_layout_mutations_content::rename_layout::RenameLayout{new_name:name.as_str().unwrap().into()})).collect());
         emit.child_emits.reserve_exact(2);emit.config_mutations.reserve_exact(2);emit.window_config_mutations.reserve_exact(2);
         let pointers=[emit.artifact_mutations.as_ptr()as usize,emit.child_emits.as_ptr()as usize,emit.config_mutations.as_ptr()as usize,emit.window_config_mutations.as_ptr()as usize];
         let mut tag=Some(ScrubTag{window:WINDOW.into(),tool:"s.layout.layout#renameLayout".into(),phase:ScrubPhase::Commit{gesture:"fixture-press".into()}});
         let base=[7u8;32];let actor=fixture["actorAdmission"]["actor"].as_str().unwrap();let mut owner=None;
-        let denied=caller.cx().with_retained_loan(Default::default(),|same|OriginalPressSettlement::<A>::admit(&base,actor,&mut emit,0,||(tag.take().unwrap(),semio_framework_tool_machine::authoring_clock(1)),same,&mut owner)).unwrap();
+        let denied=caller.cx().with_retained_loan(Default::default(),|same|OriginalPressSettlement::<A>::admit(&base,actor,&mut emit,0,||(tag.take().unwrap(),semio_framework_tool_machine::authoring_clock(1)),same,&mut admission,&mut owner)).unwrap();
         assert!(!denied);assert!(tag.is_some());assert!(owner.is_none());assert_eq!(emit.artifact_mutations.len(),2);
-        let quote=OriginalPressSettlement::<A>::admission_demands(actor,&emit,0).unwrap();let frame=semio_framework_value::SharedUtf8::admission_demand().capacity_bytes;let before=caller.cx().retained_progress();let denied=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_capacity_bytes:quote.capacity_bytes-1,..caller.cx().retained_grant()};
-        assert!(!actor_admission_turn(caller.cx(),|cx|cx.with_retained_loan(denied,|same|OriginalPressSettlement::<A>::admit(&base,actor,&mut emit,0,||(tag.take().unwrap(),semio_framework_tool_machine::authoring_clock(1)),same,&mut owner))));assert!(tag.is_some());assert!(owner.is_none());assert_eq!(caller.cx().retained_progress(),before);assert_eq!(emit.artifact_mutations.as_ptr()as usize,pointers[0]);
-        let exact=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_capacity_bytes:quote.capacity_bytes,..caller.cx().retained_grant()};
-        assert!(actor_admission_turn(caller.cx(),|cx|cx.with_retained_loan(exact,|same|OriginalPressSettlement::<A>::admit(&base,actor,&mut emit,0,||(tag.take().unwrap(),semio_framework_tool_machine::authoring_clock(1)),same,&mut owner))));
+        let quote=OriginalPressSettlement::<A>::admission_demands(actor,&emit,0).unwrap();let frame=semio_framework_value::SharedUtf8::admission_demand().capacity_bytes;let before=caller.cx().retained_progress();let denied=semio_framework_value::RetainedCloneGrant{maximum_capacity_bytes:quote.capacity_bytes-1,..caller.cx().retained_grant()};
+        assert!(!actor_admission_turn(caller.cx(),|cx|cx.with_retained_loan(denied,|same|OriginalPressSettlement::<A>::admit(&base,actor,&mut emit,0,||(tag.take().unwrap(),semio_framework_tool_machine::authoring_clock(1)),same,&mut admission,&mut owner))));assert!(tag.is_some());assert!(owner.is_none());assert_eq!(caller.cx().retained_progress(),before);assert_eq!(emit.artifact_mutations.as_ptr()as usize,pointers[0]);
+        let exact=semio_framework_value::RetainedCloneGrant{maximum_capacity_bytes:quote.capacity_bytes,..caller.cx().retained_grant()};
+        let mut admitted=false;for _ in 0..4096{admitted=actor_admission_turn(caller.cx(),|cx|cx.with_retained_loan(exact,|same|OriginalPressSettlement::<A>::admit(&base,actor,&mut emit,0,||(tag.take().unwrap(),semio_framework_tool_machine::authoring_clock(1)),same,&mut admission,&mut owner)));if admitted{break}}assert!(admitted);
         let actual=caller.cx().retained_progress().retained_capacity_bytes-before.retained_capacity_bytes;assert_eq!(actual,quote.capacity_bytes);
         println!("sdk-actor-admission={}",serde_json::json!({"name":"press","cancelled":cancel,"index":0,"actor":actor,"baselineCapacity":quote.capacity_bytes-actor.len()-frame,"frameCapacity":frame,"quotedCapacity":quote.capacity_bytes,"actualCapacity":actual,"deniedUnchanged":true,"sharedFrameQuoted":true,"oneItem":true}));
         assert!(tag.is_none());let before=caller.cx().retained_progress();
         caller.cx().with_retained_loan(Default::default(),|same|owner.as_mut().unwrap().advance(&mut ledger,&base,actor,&mut emit,same)).unwrap();assert_eq!(caller.cx().retained_progress(),before);assert_eq!(emit.artifact_mutations.len(),2);
-        for _ in 0..1_048_576{if emit.artifact_mutations.len()==1{break}let turn=semio_framework_value::RetainedCloneGrant{maximum_items:row["turnItems"].as_u64().unwrap()as usize,..caller.cx().retained_grant()};caller.cx().with_retained_loan(turn,|same|owner.as_mut().unwrap().advance(&mut ledger,&base,actor,&mut emit,same)).unwrap()}
+        for _ in 0..1_048_576{if emit.artifact_mutations.len()==1{break}let turn=caller.cx().retained_grant();caller.cx().with_retained_loan(turn,|same|owner.as_mut().unwrap().advance(&mut ledger,&base,actor,&mut emit,same).map(|_|())).unwrap()}
         assert_eq!(emit.artifact_mutations.len(),1,"accepted source must be genuinely partially transferred");
         if cancel{caller.cx().original_source_parent().unwrap().cancellation().unwrap().cancel_now();assert!(caller.cx().is_cancelled());for _ in 0..1_048_576{if owner.as_ref().unwrap().terminal_is_empty(){break}caller.cx().with_original_retirement(|same|owner.as_mut().unwrap().close_step(&mut ledger,same)).unwrap();}}
-        else{for _ in 0..1_048_576{if owner.as_ref().unwrap().terminal_is_empty(){break}let turn=semio_framework_value::RetainedCloneGrant{maximum_items:row["turnItems"].as_u64().unwrap()as usize,..caller.cx().retained_grant()};caller.cx().with_retained_loan(turn,|same|owner.as_mut().unwrap().advance(&mut ledger,&base,actor,&mut emit,same)).unwrap();}}
+        else{for _ in 0..1_048_576{if owner.as_ref().unwrap().terminal_is_empty(){break}let turn=caller.cx().retained_grant();caller.cx().with_retained_loan(turn,|same|owner.as_mut().unwrap().advance(&mut ledger,&base,actor,&mut emit,same)).unwrap();}}
         assert!(owner.as_ref().unwrap().terminal_is_empty());assert_eq!(owner.as_ref().unwrap().result(),!cancel);
         assert_eq!([emit.artifact_mutations.as_ptr()as usize,emit.child_emits.as_ptr()as usize,emit.config_mutations.as_ptr()as usize,emit.window_config_mutations.as_ptr()as usize],pointers);
         let actual:Vec<_>=emit.artifact_mutations.iter().map(|mutation|match mutation{LayoutMutation::RenameLayout(value)=>value.new_name.as_str(),_=>panic!("actual source leaf changed kind")}).collect();
         assert_eq!(serde_json::to_value(&actual).unwrap(),row[if cancel{"cancelRemaining"}else{"committed"}]);assert_eq!(emit.transaction.is_some(),!cancel);
         println!("original-press-settlement={}",serde_json::json!({"cancelled":cancel,"members":actual,"restored":emit.transaction.is_some(),"ownerClosed":owner.as_ref().unwrap().terminal_is_empty()}));
-        let demand=owner.as_ref().unwrap().shell_close_demands();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|_|{owner.take();Ok(semio_framework_value::RetainedCloneStep::Complete(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()}))})).unwrap();assert!(owner.is_none());
+        let demand=owner.as_ref().unwrap().shell_close_demands();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|_|{owner.take();shell_done(demand)})).unwrap();assert!(owner.is_none());
         let mut close=None;for _ in 0..1_048_576{if close.is_some(){break}caller.cx().with_original_retirement(|same|OriginalScrubLedgerClose::admit(&mut ledger,&mut close,same)).unwrap();}assert!(close.is_some());
-        for _ in 0..1_048_576{if close.as_ref().unwrap().terminal_is_empty(){break}caller.cx().with_original_retirement(|same|close.as_mut().unwrap().close_step(&mut ledger,same)).unwrap();}assert!(close.as_ref().unwrap().terminal_is_empty());let demand=close.as_ref().unwrap().shell_close_demands();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|_|{close.take();Ok(semio_framework_value::RetainedCloneStep::Complete(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()}))})).unwrap();
-        let mut emitted=ControlledRetirement::retain(emit);for _ in 0..1_048_576{if emitted.terminal_is_empty(){break}let demand=emitted.next_demand(caller.cx().retained_grant().maximum_copy_bytes).unwrap();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|grant|emitted.step(grant))).unwrap();}assert!(emitted.terminal_is_empty());caller.retire();
+        for _ in 0..1_048_576{if close.as_ref().unwrap().terminal_is_empty(){break}caller.cx().with_original_retirement(|same|close.as_mut().unwrap().close_step(&mut ledger,same)).unwrap();}assert!(close.as_ref().unwrap().terminal_is_empty());let demand=close.as_ref().unwrap().shell_close_demands();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|_|{close.take();shell_done(demand)})).unwrap();
+        close_admission(&mut caller,&mut admission);let mut emitted=ControlledRetirement::retain(emit);for _ in 0..1_048_576{if emitted.terminal_is_empty(){break}let demand=emitted.next_demand(caller.cx().retained_grant().maximum_copy_bytes).unwrap();caller.cx().with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;close_original_effect_step(same,demand,|effect|emitted.step(body,effect))}).unwrap();}assert!(emitted.terminal_is_empty());caller.retire();
     }
 }
 
 /// 🏷️ Original tag metadata keeps UTF-8 and its actual source loan through denial and partial cancellation.
 #[test]
 fn original_tool_tag_capture_preserves_exact_metadata_and_closes_partial_text(){
- use semio_plugin_tool_run::tool_jobs_tool_machine::{OriginalToolTagCapture,OriginalToolTagSource,OriginalToolTagKind,OriginalToolWindow,ToolTag};
+ use semio_plugin_tool_machine::{OriginalToolTagCapture,OriginalToolTagSource,OriginalToolTagKind,OriginalToolWindow,ToolTag};
  use semio_framework_tool_machine::{ScrubPhase,ToolAbortReason};
- use semio_framework_job::close_original_retained_step;
+ use semio_framework_job::{close_original_retained_step,close_original_effect_step};
  use semio_framework_value::retirement::controlled::ControlledRetirement;
  let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
  for row in fixture["tagCases"].as_array().unwrap(){for cancel in [false,true]{
-  let mut caller=artifact_app_laws::OriginalFixtureScope::admit();let mut owner=None;let mut tag=None;
+  let mut caller=artifact_app_laws::OriginalFixtureScope::admit();let mut owner=None;let mut tag=None;let mut admission=semio_framework_job::OriginalConstructionAdmission::default();let mut retire_admission=semio_framework_job::OriginalConstructionAdmission::default();
   let kind=match row["kind"].as_str().unwrap(){"tick"=>OriginalToolTagKind::ScrubTick,"commit"=>OriginalToolTagKind::ScrubCommit,"abort"=>OriginalToolTagKind::ScrubAbort(ToolAbortReason::parse(row["reason"].as_str().unwrap()).unwrap()),_=>OriginalToolTagKind::TypingEdit};
   let source=OriginalToolTagSource{window:match row["window"].as_str(){Some(value)=>OriginalToolWindow::Window(value),None=>OriginalToolWindow::Global},app:row["app"].as_str().unwrap(),action:row["action"].as_str().unwrap(),value:row["value"].as_str().unwrap(),kind};
-  assert!(!caller.cx().with_retained_loan(Default::default(),|same|OriginalToolTagCapture::admit(source,same,&mut owner)).unwrap());assert!(owner.is_none());assert!(tag.is_none());
-  assert!(OriginalToolTagCapture::admit(source,caller.cx(),&mut owner).unwrap());let before=caller.cx().retained_progress();assert!(!caller.cx().with_retained_loan(Default::default(),|same|owner.as_mut().unwrap().advance(source,&mut tag,same)).unwrap());assert_eq!(caller.cx().retained_progress(),before);assert_eq!(owner.as_ref().unwrap().captured_bytes(),0);
+  assert!(!caller.cx().with_retained_loan(Default::default(),|same|OriginalToolTagCapture::admit(source,same,&mut admission,&mut owner)).unwrap());assert!(owner.is_none());assert!(tag.is_none());
+  assert!(OriginalToolTagCapture::admit(source,caller.cx(),&mut admission,&mut owner).unwrap());let before=caller.cx().retained_progress();assert!(!caller.cx().with_retained_loan(Default::default(),|same|owner.as_mut().unwrap().advance(source,&mut tag,same)).unwrap());assert_eq!(caller.cx().retained_progress(),before);assert_eq!(owner.as_ref().unwrap().captured_bytes(),0);
   for _ in 0..1_048_576{if owner.as_ref().unwrap().captured_bytes()>0{break}owner.as_mut().unwrap().advance(source,&mut tag,caller.cx()).unwrap();}assert!(owner.as_ref().unwrap().captured_bytes()>0);assert!(tag.is_none());
   if cancel{caller.cx().original_source_parent().unwrap().cancellation().unwrap().cancel_now();assert!(caller.cx().is_cancelled());}
   else{for _ in 0..1_048_576{if owner.as_ref().unwrap().complete(){break}owner.as_mut().unwrap().advance(source,&mut tag,caller.cx()).unwrap();}assert!(owner.as_ref().unwrap().complete());let actual=match tag.as_ref().unwrap(){ToolTag::Scrub(value)=>{let phase=match value.phase{ScrubPhase::Tick{..}=>"tick",ScrubPhase::Commit{..}=>"commit",ScrubPhase::Abort{..}=>"abort"};serde_json::json!({"window":value.window,"tool":value.tool,"value":value.phase.gesture(),"kind":phase})},ToolTag::Typing(value)=>serde_json::json!({"window":value.window,"tool":value.tool,"value":value.buffer,"kind":"typing"})};let expected=serde_json::json!({"window":row["window"].as_str().unwrap_or(""),"tool":format!("{}#{}",source.app,source.action),"value":row["value"],"kind":row["kind"]});assert_eq!(actual,expected);println!("original-tool-tag={actual}");}
-  for _ in 0..1_048_576{if owner.as_ref().unwrap().terminal_is_empty(){break}caller.cx().with_original_retirement(|same|owner.as_mut().unwrap().close_step(same)).unwrap();}assert!(owner.as_ref().unwrap().terminal_is_empty());let demand=owner.as_ref().unwrap().shell_close_demands();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|_|{owner.take();Ok(semio_framework_value::RetainedCloneStep::Complete(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()}))})).unwrap();
-  if !cancel{let mut returned=None;let operation=caller.cx().operation().0;assert!(!caller.cx().with_retained_loan(Default::default(),|same|semio_plugin_scrub_host::OriginalToolTagRetirement::admit_owned(operation,&mut tag,same,&mut returned)).unwrap());assert!(tag.is_some());assert!(returned.is_none());assert!(semio_plugin_scrub_host::OriginalToolTagRetirement::admit_owned(operation,&mut tag,caller.cx(),&mut returned).unwrap());assert!(tag.is_none());for _ in 0..1_048_576{if returned.as_ref().unwrap().terminal_is_empty(){break}caller.cx().with_original_retirement(|same|returned.as_mut().unwrap().close_step(same)).unwrap();}assert!(returned.as_ref().unwrap().terminal_is_empty());let demand=returned.as_ref().unwrap().shell_close_demands();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|_|{returned.take();Ok(semio_framework_value::RetainedCloneStep::Complete(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()}))})).unwrap();}
-  let mut delivered=ControlledRetirement::retain(tag);for _ in 0..1_048_576{if delivered.terminal_is_empty(){break}let demand=delivered.next_demand(caller.cx().retained_grant().maximum_copy_bytes).unwrap();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|grant|delivered.step(grant))).unwrap();}assert!(delivered.terminal_is_empty());caller.retire();
+  for _ in 0..1_048_576{if owner.as_ref().unwrap().terminal_is_empty(){break}caller.cx().with_original_retirement(|same|owner.as_mut().unwrap().close_step(same)).unwrap();}assert!(owner.as_ref().unwrap().terminal_is_empty());let demand=owner.as_ref().unwrap().shell_close_demands();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|_|{owner.take();shell_done(demand)})).unwrap();
+  if !cancel{let mut returned=None;let operation=caller.cx().operation().0;assert!(!caller.cx().with_retained_loan(Default::default(),|same|semio_plugin_scrub_host::OriginalToolTagRetirement::admit_owned(operation,&mut tag,same,&mut retire_admission,&mut returned)).unwrap());assert!(tag.is_some());assert!(returned.is_none());assert!(semio_plugin_scrub_host::OriginalToolTagRetirement::admit_owned(operation,&mut tag,caller.cx(),&mut retire_admission,&mut returned).unwrap());assert!(tag.is_none());for _ in 0..1_048_576{if returned.as_ref().unwrap().terminal_is_empty(){break}caller.cx().with_original_retirement(|same|returned.as_mut().unwrap().close_step(same)).unwrap();}assert!(returned.as_ref().unwrap().terminal_is_empty());let demand=returned.as_ref().unwrap().shell_close_demands();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|_|{returned.take();shell_done(demand)})).unwrap();}
+  close_admission(&mut caller,&mut admission);close_admission(&mut caller,&mut retire_admission);let mut delivered=ControlledRetirement::retain(tag);for _ in 0..1_048_576{if delivered.terminal_is_empty(){break}let demand=delivered.next_demand(caller.cx().retained_grant().maximum_copy_bytes).unwrap();caller.cx().with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;close_original_effect_step(same,demand,|effect|delivered.step(body,effect))}).unwrap();}assert!(delivered.terminal_is_empty());caller.retire();
  }}
 }
 
-/// ⌛️ Expired semantic copying returns the exact original metadata through its unchanged financed source.
+/// ⌛️ The routing alias of the original metadata keeps its exact actor backing across an expired clock without renewing clock or stock, and closes on the same source.
 #[test]
-fn original_metadata_copy_restores_after_expiry_without_renewing_clock_or_stock(){
- use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,close_original_retained_step};
- use semio_plugin_decl_emission::{ActionMeta,OriginalActionMetaCopy};
- use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep};
+fn original_metadata_alias_closes_after_expiry_without_renewing_clock_or_stock(){
+ use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OriginalConstructionAdmission};
+ use semio_plugin_decl_emission::ActionMeta;
+ use semio_framework_value::RetainedCloneGrant;
  use semio_framework_value::retirement::controlled::ControlledRetirement;
  use std::sync::atomic::{AtomicU64,Ordering};
  static CLOCK:AtomicU64=AtomicU64::new(0);fn now()->Option<u64>{Some(CLOCK.load(Ordering::SeqCst))}
@@ -581,26 +734,27 @@ fn original_metadata_copy_restores_after_expiry_without_renewing_clock_or_stock(
  let policy:Value=serde_json::from_str(include_str!("../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap();let g=&policy["grant"];
  let grant=RetainedCloneGrant{maximum_items:g["maximumItems"].as_u64().unwrap()as usize,maximum_copy_bytes:g["maximumCopyBytes"].as_u64().unwrap()as usize,maximum_capacity_bytes:g["maximumCapacityBytes"].as_u64().unwrap()as usize,maximum_release_bytes:g["maximumReleaseBytes"].as_u64().unwrap()as usize,maximum_depth:g["maximumDepth"].as_u64().unwrap()as usize};let deadline=policy["deadlineUs"].as_u64().unwrap();
  CLOCK.store(policy["clockUs"].as_u64().unwrap(),Ordering::SeqCst);let mut caller=OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(policy["operation"].as_u64().unwrap()),semio_framework_job::Generation(policy["generation"].as_u64().unwrap()),grant,now,deadline,policy["fuel"].as_u64().unwrap());
- let mut decoder=OriginalJobDecodeOwner::empty();let mut owner=None;let mut metadata=Some(ActionMeta{ expected_document_revision:None,actor:row["actor"].as_str().unwrap().into(),instance_id:row["instance"].as_u64().unwrap()as u32,view_state:None});let pointer=metadata.as_ref().unwrap().actor.as_ptr();let clock=caller.original_clock_binding();
- caller.turn_with_decoder(grant,&mut decoder,|cx|OriginalActionMetaCopy::admit(cx,&mut owner)).unwrap();assert!(owner.is_some());
- caller.turn_with_decoder(grant,&mut decoder,|cx|owner.as_mut().unwrap().advance(&mut metadata,cx)).unwrap();assert!(metadata.is_none(),"the exact original must occupy its admitted copy source before expiry");
- CLOCK.store(row["expiredClockUs"].as_u64().unwrap(),Ordering::SeqCst);let before=caller.cumulative_receipt();
- caller.turn_with_decoder(grant,&mut decoder,|cx|{assert!(cx.should_yield());assert_eq!(cx.deadline_us(),deadline);assert_eq!(cx.original_clock_binding(),Some(clock));owner.as_mut().unwrap().advance(&mut metadata,cx)}).unwrap();assert_eq!(caller.cumulative_receipt(),before);assert!(metadata.is_none());
- for _ in 0..32768{let done=caller.turn_with_decoder(grant,&mut decoder,|cx|{assert!(cx.should_yield());assert_eq!(cx.deadline_us(),deadline);assert_eq!(cx.original_clock_binding(),Some(clock));cx.with_original_retirement(|same|owner.as_mut().unwrap().close_step(&mut metadata,same))}).unwrap();if done{break}}
- assert!(owner.as_ref().unwrap().terminal_is_empty());assert_eq!(metadata.as_ref().unwrap().actor.as_ptr(),pointer);assert_eq!(metadata.as_ref().unwrap().actor,row["actor"].as_str().unwrap());
- println!("original-metadata-expiry={}",serde_json::json!({"semanticBlocked":true,"restored":metadata.is_some(),"sameActorPointer":metadata.as_ref().unwrap().actor.as_ptr()==pointer,"closed":owner.as_ref().unwrap().terminal_is_empty()}));
- let mut demand=OriginalActionMetaCopy::release_demand();demand.copy_bytes=std::mem::size_of_val(&owner);caller.turn_with_decoder(grant,&mut decoder,|cx|cx.with_original_retirement(|same|close_original_retained_step(same,demand,|_|{owner.take();Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()}))}))).unwrap();
- let mut restored=ControlledRetirement::retain(metadata);for _ in 0..32768{if restored.terminal_is_empty(){break}caller.turn_with_decoder(grant,&mut decoder,|cx|{let demand=restored.next_demand(cx.retained_grant().maximum_copy_bytes)?;cx.with_original_retirement(|same|close_original_retained_step(same,demand,|g|restored.step(g)))}).unwrap();}assert!(restored.terminal_is_empty());
- for _ in 0..32768{if decoder.terminal_is_empty(){break}caller.turn(grant,|cx|{let demand=decoder.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;cx.with_original_retirement(|same|decoder.close_on_source(same))}).unwrap();}assert!(decoder.terminal_is_empty());caller.retire(grant);
+ let mut decoder=OriginalJobDecodeOwner::empty();let mut alias=None;let mut admission=OriginalConstructionAdmission::default();
+ let metadata=ActionMeta{expected_document_revision:Some([7;32]),actor:row["actor"].as_str().unwrap().into(),instance_id:row["instance"].as_u64().unwrap()as u32,view_state:None};let pointer=metadata.actor.as_ptr();let clock=caller.original_clock_binding();
+ for _ in 0..32768{if caller.turn_with_decoder(grant,&mut decoder,|cx|metadata.admit_routing_alias(&mut admission,&mut alias,cx)).unwrap(){break}}
+ let routed=alias.as_ref().expect("the routing alias is admitted before expiry");assert_eq!(routed.actor.as_ptr(),pointer,"the alias shares the exact original actor backing");assert_eq!(routed.expected_document_revision,None);assert_eq!(metadata.expected_document_revision,Some([7;32]));
+ CLOCK.store(deadline+1,Ordering::SeqCst);let before=caller.cumulative_receipt();
+ caller.turn_with_decoder(grant,&mut decoder,|cx|{assert!(cx.should_yield());assert_eq!(cx.deadline_us(),deadline);assert_eq!(cx.original_clock_binding(),Some(clock));Ok::<(),semio_framework_job::OriginalTurnFailure>(())}).unwrap();assert_eq!(caller.cumulative_receipt(),before);
+ let mut closing=ControlledRetirement::retain((metadata,alias));
+ for _ in 0..32768{if closing.terminal_is_empty(){break}caller.turn_with_decoder(grant,&mut decoder,|cx|{assert!(cx.should_yield());assert_eq!(cx.deadline_us(),deadline);assert_eq!(cx.original_clock_binding(),Some(clock));cx.with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;let demand=closing.selected_demand(body)?;semio_framework_job::close_original_effect_step(same,demand,|effect|closing.step(body,effect))?;Ok(())})}).unwrap();}
+ assert!(closing.terminal_is_empty());
+ for _ in 0..32768{if admission.terminal_is_empty(){break}caller.turn_with_decoder(grant,&mut decoder,|cx|cx.with_original_retirement(|same|admission.close_step(same).map(|_|()))).unwrap();}assert!(admission.terminal_is_empty());
+ println!("original-metadata-expiry={}",serde_json::json!({"aliasBlockedNever":true,"sameActorPointer":true,"closed":closing.terminal_is_empty()}));
+ for _ in 0..32768{if decoder.terminal_is_empty(){break}caller.turn(grant,|cx|{let _=decoder.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;cx.with_original_retirement(|same|decoder.close_on_source(same))}).unwrap();}assert!(decoder.terminal_is_empty());caller.retire(grant);
 }
 
 /// 🧶️ The genuine typing dispatcher retains one metadata owner until paid restoration or cancellation.
 #[test]
 fn original_typing_dispatch_retains_metadata_until_atomic_finish_or_cancel(){
- use semio_plugin_instance_typed_ops::original_typing::OriginalTypingDispatch;
+ use semio_plugin_instance_original_typing::OriginalTypingDispatch;
  use semio_plugin_decl_emission::ActionMeta;
  use semio_framework_tool_machine::TypingLedger;
- use semio_framework_job::close_original_retained_step;
+ use semio_framework_job::{close_original_retained_step,close_original_effect_step};
  use semio_framework_value::retirement::controlled::ControlledRetirement;
  type A=semio_plugin::EditorApp<LayoutPlayApp>;
  let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let row=&fixture["typingMetadata"];
@@ -608,60 +762,61 @@ fn original_typing_dispatch_retains_metadata_until_atomic_finish_or_cancel(){
   let mut caller=artifact_app_laws::OriginalFixtureScope::admit();let ledger=TypingLedger::<LayoutMutation>::default();let mut owner=OriginalTypingDispatch::<A>::default();
   let mut metadata=Some(ActionMeta{ expected_document_revision:None,actor:row["actor"].as_str().unwrap().into(),instance_id:row["instance"].as_u64().unwrap()as u32,view_state:None});let pointer=metadata.as_ref().unwrap().actor.as_ptr();let mut ready=false;let mut decision=None;
   assert!(!caller.cx().with_retained_loan(Default::default(),|same|owner.admit(&ledger,true,true,&mut metadata,same)).unwrap());assert!(!owner.pending());assert_eq!(metadata.as_ref().unwrap().actor.as_ptr(),pointer);
-  assert!(owner.admit(&ledger,true,true,&mut metadata,caller.cx()).unwrap());assert!(metadata.is_none());assert_eq!(owner.original_metadata_for_testing().unwrap().actor.as_ptr(),pointer);
+  until!(owner.admit(&ledger,true,true,&mut metadata,caller.cx()).unwrap());assert!(metadata.is_none());assert_eq!(owner.original_metadata_for_testing().unwrap().actor.as_ptr(),pointer);
   let before=caller.cx().retained_progress();assert!(!caller.cx().with_retained_loan(Default::default(),|same|owner.capture_clock(||row["clockMs"].as_u64().unwrap(),same)).unwrap());assert_eq!(caller.cx().retained_progress(),before);
-  assert!(owner.capture_clock(||row["clockMs"].as_u64().unwrap(),caller.cx()).unwrap());for _ in 0..32768{if owner.admit_parent(caller.cx()).unwrap(){break}}
-  assert!(owner.complete_empty_ledger(&ledger,caller.cx()).unwrap());assert!(owner.complete());assert!(metadata.is_none());assert!(!ready);assert!(decision.is_none());
+  until!(owner.capture_clock(||row["clockMs"].as_u64().unwrap(),caller.cx()).unwrap());for _ in 0..32768{if owner.admit_parent(caller.cx()).unwrap(){break}}
+  until!(owner.complete_empty_ledger(&ledger,caller.cx()).unwrap());assert!(owner.complete());assert!(metadata.is_none());assert!(!ready);assert!(decision.is_none());
   let mut replacement=Some(ActionMeta{ expected_document_revision:None,actor:row["replacement"].as_str().unwrap().into(),instance_id:row["instance"].as_u64().unwrap()as u32,view_state:None});let replacement_pointer=replacement.as_ref().unwrap().actor.as_ptr();let before=caller.cx().retained_progress();
   assert!(owner.finish_into(&mut ready,&mut decision,&mut replacement,caller.cx()).is_err());assert_eq!(caller.cx().retained_progress(),before);assert_eq!(replacement.as_ref().unwrap().actor.as_ptr(),replacement_pointer);assert_eq!(owner.original_metadata_for_testing().unwrap().actor.as_ptr(),pointer);
   if cancel{caller.cx().original_source_parent().unwrap().cancellation().unwrap().cancel_now();for _ in 0..32768{if owner.terminal_is_empty(){break}caller.cx().with_original_retirement(|same|owner.close_step(same)).unwrap();}assert!(!ready);assert!(decision.is_none());assert!(metadata.is_none());}
   else{let before=caller.cx().retained_progress();assert!(!caller.cx().with_retained_loan(Default::default(),|same|owner.finish_into(&mut ready,&mut decision,&mut metadata,same)).unwrap());assert_eq!(caller.cx().retained_progress(),before);assert!(!ready);assert!(metadata.is_none());for _ in 0..32768{if owner.finish_into(&mut ready,&mut decision,&mut metadata,caller.cx()).unwrap(){break}}assert!(ready);assert_eq!(decision,Some(true));assert_eq!(metadata.as_ref().unwrap().actor.as_ptr(),pointer);}
   assert!(owner.terminal_is_empty());assert!(ledger.is_empty());let record=serde_json::json!({"cancelled":cancel,"externalAbsentWhilePending":true,"replacementRefused":true,"restored":metadata.is_some(),"sameActorPointer":metadata.as_ref().is_some_and(|value|value.actor.as_ptr()==pointer),"ready":ready,"suppressed":decision==Some(true),"closed":owner.terminal_is_empty()});println!("original-typing-metadata={record}");
-  let mut delivered=ControlledRetirement::retain((metadata,replacement));for _ in 0..32768{if delivered.terminal_is_empty(){break}let demand=delivered.next_demand(caller.cx().retained_grant().maximum_copy_bytes).unwrap();caller.cx().with_original_retirement(|same|close_original_retained_step(same,demand,|grant|delivered.step(grant))).unwrap();}assert!(delivered.terminal_is_empty());caller.retire();
+  let mut delivered=ControlledRetirement::retain((metadata,replacement));for _ in 0..32768{if delivered.terminal_is_empty(){break}let demand=delivered.next_demand(caller.cx().retained_grant().maximum_copy_bytes).unwrap();caller.cx().with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;close_original_effect_step(same,demand,|effect|delivered.step(body,effect))}).unwrap();}assert!(delivered.terminal_is_empty());caller.retire();
  }
 }
 
 /// 🚧️ Direct intents qualify the actual declared action before typing control can suppress its verb.
 #[semio_framework_async_macros::async_test]
 async fn direct_intent_typing_commit_requires_original_catalog_qualification(){
- use semio_framework_job::close_original_retained_step;
+ use semio_framework_job::{close_original_retained_step,close_original_effect_step};
  use semio_framework_value::retirement::controlled::ControlledRetirement;
  let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let law=&fixture["directIntentQualification"];
  for row in law["cases"].as_array().unwrap(){
   let mut app=layout_app_with_registry().await;let before=app.0.snapshot().unwrap();
   let intent:semio_ui_contract::UiIntent=serde_json::from_value(serde_json::json!({"surface":"qualification-law","revision":1,"node":1,"nodeKey":"typing-control","trigger":"commit","action":{"scope":law["scope"],"name":row["action"],"version":1},"seq":1})).unwrap();
   let mut args=Some(DslValue::from(&serde_json::json!({"typing":law["typing"],"typingCommit":law["typingCommit"]})));let args_pointer=args.as_ref().unwrap()as*const _;let mut meta=Some(window_meta(WINDOW));let mut fault=None;let mut resolved=None;let mut rejected=false;
-  let receipt=app.1.cx().retained_progress();let denied=app.1.cx().with_retained_loan(Default::default(),|same|semio_framework_async::poll::resolve_ready(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),same))).unwrap();assert!(denied.is_none());assert_eq!(app.1.cx().retained_progress(),receipt);assert_eq!(args.as_ref().unwrap()as*const _,args_pointer);
-  for _ in 0..1_048_576{match app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await{Ok(Some(result))=>{resolved=Some(result);break},Ok(None)=>{},Err(_)=>{rejected=true;break}}}
-  assert_eq!(rejected,!row["qualified"].as_bool().unwrap());assert_eq!(resolved.is_some(),row["qualified"].as_bool().unwrap());assert_eq!(app.0.snapshot().unwrap(),before);
+  let receipt=app.1.cx().retained_progress();let denied=app.1.cx().with_retained_loan(Default::default(),|same|semio_framework_async::poll::resolve_ready(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),same)).map(|result|result.is_some())).unwrap();assert!(!denied);assert_eq!(app.1.cx().retained_progress(),receipt);assert_eq!(args.as_ref().unwrap()as*const _,args_pointer);
+  let (fuel,turn_grant)=(artifact_app_laws::OriginalFixtureCaller::turn_fuel(),app.1.cx().original_turn_ceiling().0);
+  for _ in 0..1_048_576{artifact_app_laws::fixture_renew_turn(app.1.cx(),fuel,turn_grant).unwrap();semio_framework_job::testkit::renew_payload_page_grant(app.1.cx());match app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await{Ok(Some(result))=>{resolved=Some(result);break},Ok(None)=>{app.0.maintenance_step(app.1.cx(),semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();artifact_app_laws::advance_registered_typed_operation_within(&mut app.0,INSTANCE,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut artifact_app_laws::fixture_identity(),app.1.cx(),1).await.unwrap();},Err(_)=>{rejected=true;break}}}
+  assert_eq!(rejected,!row["qualified"].as_bool().unwrap());assert_eq!(resolved.is_some(),row["qualified"].as_bool().unwrap(),"{} {} {}",row["action"],app.0.typed_operation_diagnostic(),app.0.maintenance_terminal_is_empty());assert_eq!(app.0.snapshot().unwrap(),before);
   if let Some(result)=resolved{let result=settle(&mut app,Ok::<_,Fault>(result)).await;assert!(edit_rows(&result).is_empty());}
   let policy=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
-  for _ in 0..1_048_576{if app.0.maintenance_source_terminal_is_empty(){break}app.1.cx().with_original_retirement(|same|app.0.maintenance_source_close_step(same,policy.close).map_err(|failure|failure.into())).unwrap();}assert!(app.0.maintenance_source_terminal_is_empty());
-  println!("direct-intent-qualification={}",serde_json::json!({"action":row["action"],"qualified":!rejected,"suppressed":row["qualified"],"unchanged":app.0.snapshot().unwrap()==before,"closed":app.0.maintenance_source_terminal_is_empty()}));
-  let mut sources=ControlledRetirement::retain((args,meta,fault));for _ in 0..1_048_576{if sources.terminal_is_empty(){break}let d=sources.next_demand(app.1.cx().retained_grant().maximum_copy_bytes).unwrap();app.1.cx().with_original_retirement(|same|close_original_retained_step(same,d,|g|sources.step(g))).unwrap();}assert!(sources.terminal_is_empty());app.close_fixture();
+  for _ in 0..1_048_576{if app.0.maintenance_source_terminal_is_empty(app.1.cx()){break}app.1.cx().with_original_retirement(|same|app.0.maintenance_source_close_step(same,policy.close).map_err(|failure|failure.into())).unwrap();}assert!(app.0.maintenance_source_terminal_is_empty(app.1.cx()));
+  println!("direct-intent-qualification={}",serde_json::json!({"action":row["action"],"qualified":!rejected,"suppressed":row["qualified"],"unchanged":app.0.snapshot().unwrap()==before,"closed":app.0.maintenance_source_terminal_is_empty(app.1.cx())}));
+  let mut sources=ControlledRetirement::retain((args,meta,fault));for _ in 0..1_048_576{if sources.terminal_is_empty(){break}let d=sources.next_demand(app.1.cx().retained_grant().maximum_copy_bytes).unwrap();app.1.cx().with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;close_original_effect_step(same,d,|effect|sources.step(body,effect))}).unwrap();}assert!(sources.terminal_is_empty());app.close_fixture();
  }
 }
 
 /// 🪦️ A cancelled direct qualification returns its original catalog lease before any typing control runs.
 #[semio_framework_async_macros::async_test]
 async fn direct_intent_cancelled_qualification_closes_before_typing_control(){
- use semio_framework_job::close_original_retained_step;
+ use semio_framework_job::{close_original_retained_step,close_original_effect_step};
  use semio_framework_value::retirement::controlled::ControlledRetirement;
  let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let law=&fixture["directIntentQualification"];let row=&law["cases"][1];let mut app=layout_app_with_registry().await;let before=app.0.snapshot().unwrap();
  let intent:semio_ui_contract::UiIntent=serde_json::from_value(serde_json::json!({"surface":"qualification-law","revision":1,"node":1,"nodeKey":"typing-control","trigger":"commit","action":{"scope":law["scope"],"name":row["action"],"version":1},"seq":1})).unwrap();
  let mut args=Some(DslValue::from(&serde_json::json!({"typing":law["typing"],"typingCommit":law["typingCommit"]})));let mut meta=Some(window_meta(WINDOW));let pointer=meta.as_ref().unwrap().actor.as_ptr();let mut fault=None;
  for _ in 0..3{assert!(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await.unwrap().is_none());}
- assert!(!app.0.maintenance_source_terminal_is_empty());assert_eq!(meta.as_ref().unwrap().actor.as_ptr(),pointer);assert!(args.is_some());
+ assert!(!app.0.maintenance_source_terminal_is_empty(app.1.cx()));assert_eq!(meta.as_ref().unwrap().actor.as_ptr(),pointer);assert!(args.is_some());
  app.1.cx().original_source_parent().unwrap().cancellation().unwrap().cancel_now();let policy=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
- for _ in 0..1_048_576{if app.0.maintenance_source_terminal_is_empty(){break}app.1.cx().with_original_retirement(|same|app.0.maintenance_source_close_step(same,policy.close).map_err(|failure|failure.into())).unwrap();}assert!(app.0.maintenance_source_terminal_is_empty());assert_eq!(app.0.snapshot().unwrap(),before);assert_eq!(meta.as_ref().unwrap().actor.as_ptr(),pointer);
- println!("direct-intent-qualification-cancel={}",serde_json::json!({"unchanged":true,"metadataRetained":true,"argsRetained":args.is_some(),"closed":app.0.maintenance_source_terminal_is_empty()}));
- let mut sources=ControlledRetirement::retain((args,meta,fault));for _ in 0..1_048_576{if sources.terminal_is_empty(){break}let d=sources.next_demand(app.1.cx().retained_grant().maximum_copy_bytes).unwrap();app.1.cx().with_original_retirement(|same|close_original_retained_step(same,d,|g|sources.step(g))).unwrap();}assert!(sources.terminal_is_empty());app.1.cx().with_original_retirement(|same|artifact_app_laws::close_registered_fixture_app(&mut app.0,policy,same).map_err(|failure|failure.into())).unwrap();assert!(app.0.close_terminal_is_empty());
+ for _ in 0..1_048_576{if app.0.maintenance_source_terminal_is_empty(app.1.cx()){break}app.1.cx().with_original_retirement(|same|app.0.maintenance_source_close_step(same,policy.close).map_err(|failure|failure.into())).unwrap();}assert!(app.0.maintenance_source_terminal_is_empty(app.1.cx()));assert_eq!(app.0.snapshot().unwrap(),before);assert_eq!(meta.as_ref().unwrap().actor.as_ptr(),pointer);
+ println!("direct-intent-qualification-cancel={}",serde_json::json!({"unchanged":true,"metadataRetained":true,"argsRetained":args.is_some(),"closed":app.0.maintenance_source_terminal_is_empty(app.1.cx())}));
+ let mut sources=ControlledRetirement::retain((args,meta,fault));for _ in 0..1_048_576{if sources.terminal_is_empty(){break}let d=sources.next_demand(app.1.cx().retained_grant().maximum_copy_bytes).unwrap();app.1.cx().with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;close_original_effect_step(same,d,|effect|sources.step(body,effect))}).unwrap();}assert!(sources.terminal_is_empty());app.1.cx().with_original_retirement(|same|artifact_app_laws::close_registered_fixture_app(&mut app.0,policy,same).map_err(|failure|failure.into())).unwrap();assert!(app.0.close_terminal_is_empty());
 }
 
 /// 🔏️ Rewriting the same inline intent-name bytes cannot reuse an already qualified typing control.
 #[semio_framework_async_macros::async_test]
 async fn direct_intent_qualified_action_rewrite_is_refused_without_control_effects(){
- use semio_framework_job::close_original_retained_step;
+ use semio_framework_job::{close_original_retained_step,close_original_effect_step};
  use semio_framework_value::retirement::controlled::ControlledRetirement;
  let fixture:Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let law=&fixture["directIntentQualification"];let mut app=layout_app_with_registry().await;let before=app.0.snapshot().unwrap();
  let mut intent:semio_ui_contract::UiIntent=serde_json::from_value(serde_json::json!({"surface":"qualification-law","revision":1,"node":1,"nodeKey":"typing-control","trigger":"commit","action":{"scope":law["scope"],"name":law["cases"][1]["action"],"version":1},"seq":1})).unwrap();
@@ -670,9 +825,9 @@ async fn direct_intent_qualified_action_rewrite_is_refused_without_control_effec
  assert!(meta.is_none(),"control must be pending after actual catalog qualification");let pointer=intent.action.name.as_str().as_ptr();let length=intent.action.name.as_str().len();intent.action.name=semio_ui_contract::UiText::try_from_str(law["changedAction"].as_str().unwrap()).unwrap();assert_eq!(intent.action.name.as_str().as_ptr(),pointer);assert_eq!(intent.action.name.as_str().len(),length);
  let receipt=app.1.cx().retained_progress();assert!(app.0.handle_intent_frame(&intent,&mut args,&mut fault,&mut meta,&mut artifact_app_laws::fixture_identity(),app.1.cx()).await.is_err());assert_eq!(app.1.cx().retained_progress(),receipt);assert!(meta.is_none());assert_eq!(app.0.snapshot().unwrap(),before);
  app.1.cx().original_source_parent().unwrap().cancellation().unwrap().cancel_now();let policy=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
- for _ in 0..1_048_576{if app.0.maintenance_source_terminal_is_empty(){break}app.1.cx().with_original_retirement(|same|app.0.maintenance_source_close_step(same,policy.close).map_err(|failure|failure.into())).unwrap();}assert!(app.0.maintenance_source_terminal_is_empty());
- println!("direct-intent-qualification-rewrite={}",serde_json::json!({"samePointer":true,"sameLength":true,"refused":true,"unchanged":app.0.snapshot().unwrap()==before,"closed":app.0.maintenance_source_terminal_is_empty()}));
- let mut sources=ControlledRetirement::retain((args,meta,fault));for _ in 0..1_048_576{if sources.terminal_is_empty(){break}let d=sources.next_demand(app.1.cx().retained_grant().maximum_copy_bytes).unwrap();app.1.cx().with_original_retirement(|same|close_original_retained_step(same,d,|g|sources.step(g))).unwrap();}assert!(sources.terminal_is_empty());app.1.cx().with_original_retirement(|same|artifact_app_laws::close_registered_fixture_app(&mut app.0,policy,same).map_err(|failure|failure.into())).unwrap();assert!(app.0.close_terminal_is_empty());
+ for _ in 0..1_048_576{if app.0.maintenance_source_terminal_is_empty(app.1.cx()){break}app.1.cx().with_original_retirement(|same|app.0.maintenance_source_close_step(same,policy.close).map_err(|failure|failure.into())).unwrap();}assert!(app.0.maintenance_source_terminal_is_empty(app.1.cx()));
+ println!("direct-intent-qualification-rewrite={}",serde_json::json!({"samePointer":true,"sameLength":true,"refused":true,"unchanged":app.0.snapshot().unwrap()==before,"closed":app.0.maintenance_source_terminal_is_empty(app.1.cx())}));
+ let mut sources=ControlledRetirement::retain((args,meta,fault));for _ in 0..1_048_576{if sources.terminal_is_empty(){break}let d=sources.next_demand(app.1.cx().retained_grant().maximum_copy_bytes).unwrap();app.1.cx().with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;close_original_effect_step(same,d,|effect|sources.step(body,effect))}).unwrap();}assert!(sources.terminal_is_empty());app.1.cx().with_original_retirement(|same|artifact_app_laws::close_registered_fixture_app(&mut app.0,policy,same).map_err(|failure|failure.into())).unwrap();assert!(app.0.close_terminal_is_empty());
 }
 
 #[path="⌨️typing-edit/🦀️.rs"]

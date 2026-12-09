@@ -260,16 +260,6 @@ impl AppBuilder {
                 }
             }
         }
-        for tool in &self.tools {
-            if let Some(keys) = &tool.keys {
-                if bound_keys.insert(keys.clone()) {
-                    keybindings.push(Keybinding {
-                        keys: keys.clone(),
-                        action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: SET_ACTIVE_TOOL_ACTION_ID.to_string(), args: Some(DslValue::Object(vec![("toolId".into(), DslValue::String(tool.id.clone()))])) },
-                    });
-                }
-            }
-        }
         if app_declared_actions {
             for binding in &keybindings {
                 if !(declared_action_ids.contains(&binding.action.action) || command_scope_ids.contains(&binding.action.action)) {
@@ -559,7 +549,11 @@ impl AppBuilder {
             command_grammar: self.command_grammar,
             io: self.io,
             fault_notices: Vec::new(),
+            scopes: self.scopes,
         };
+        if let Some(violation) = definition.scope_violations().into_iter().find(|violation| BUILDER_SCOPE_CODES.contains(&violation.code)) {
+            return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} declares a broken scope {}", definition.id, violation)));
+        }
         for action in semio_framework::interaction_action_definitions(&definition)
             .into_iter()
             .chain(semio_framework::reserved_window_actions(&reserved, &definition))

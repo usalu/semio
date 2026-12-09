@@ -92,7 +92,7 @@ fn read_opt_usize_bin(reader: &mut store::ByteReader<'_>) -> Result<Option<usize
     }
 }
 protocol::original_decoded_operation_receiving!(FormMutation);
-protocol::artifact_persisted_binary_operation!(FormMutation);
+protocol::artifact_persisted_encoded_binary_operation!(FormMutation);
 
 impl protocol::OpBinary for FormMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {

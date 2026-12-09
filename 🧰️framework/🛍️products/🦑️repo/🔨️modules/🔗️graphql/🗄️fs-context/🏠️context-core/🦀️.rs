@@ -59,8 +59,23 @@ impl FsRepoContext {
         let events = CoordinatorEventSink;
         let roots = PlanRoots { repo_root: self.slash_root(), home_dir: std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_default().replace('\\', "/") };
         let metadata = InteractionMetadata { author: self.author(), system: (if cfg!(target_os = "macos") { "mac" } else if cfg!(windows) { "windows" } else { "linux" }).into(), checkpoint: VersionControlProvider::current_checkpoint(&semio_framework_repo_providers::system_version_control_provider(), &self.slash_root()).unwrap_or_default() };
-        let service = TicketService::new(self.layout(), &store, &tracker, &clock, &events).with_roots(roots).with_mcp_client(kind).with_interaction_metadata(metadata);
+        let service = TicketService::new(self.layout(), &store, &tracker, &clock, &events).with_roots(roots).with_mcp_client(kind).with_interaction_metadata(metadata).with_index(self.ticket_index_path());
         body(&service)
+    }
+
+    fn cache_file(&self, prefix: &str) -> std::path::PathBuf {
+        let identity = self.slash_root().bytes().fold(0xcbf29ce484222325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
+        machine_state::path(&self.root, [".cache", "t", &format!("{prefix}-{identity:016x}.json")], &|name| std::env::var(name).ok())
+    }
+
+    /// 🧭️ Where the persisted ticket listing index of this repository lives, routed with the machine's other caches and named by the checkout it describes.
+    pub fn ticket_index_path(&self) -> String {
+        self.cache_file("tickets").to_string_lossy().replace('\\', "/")
+    }
+
+    /// 📇️ Where the persisted todo index and its stamp table live, named like the ticket listing index.
+    pub fn todo_index_files(&self) -> IndexFiles {
+        IndexFiles { index: self.cache_file("todos"), stamps: self.cache_file("todo-stamps") }
     }
 
     /// 📚️ Reads ticket storage without assembling interaction metadata or management ports.
@@ -76,7 +91,8 @@ impl FsRepoContext {
 
     /// 🔍️ Finds a ticket by its full slug or leaf name without opening a management connection.
     pub fn ticket_for_slug(&self, slug: &str) -> Result<Ticket, ContextError> {
-        self.with_ticket_reads(|service| service.find_by_slug(slug)).map_err(|error| ContextError::new(error.message))
+        let cache = self.ticket_index_path();
+        self.with_ticket_reads(|service| service.find_by_slug_indexed(&cache, slug)).map_err(|error| ContextError::new(error.message))
     }
 
     /// 🎯️ Runs one operation against the goal aggregate bound to this repository.
@@ -91,10 +107,56 @@ impl FsRepoContext {
         }
     }
 
+    fn start_recorder(&self, folder: &std::path::Path) {
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::process::CommandExt;
+            let mark = folder.join("history.spawn");
+            let fresh = std::fs::metadata(&mark).and_then(|metadata| metadata.modified()).ok().and_then(|time| time.elapsed().ok()).is_some_and(|age| age < std::time::Duration::from_secs(120));
+            if fresh { return; }
+            let _ = std::fs::create_dir_all(folder);
+            let _ = std::fs::write(&mark, b"");
+            if let Ok(program) = std::env::current_exe() {
+                let _ = std::process::Command::new(program).args(["todo", "watch"]).current_dir(&self.root).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).process_group(0).spawn();
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = folder;
+    }
+
+    /// 🎙️ Records the changes of this checkout into the file journal until nobody asks for it, for the `todo watch` process every listing starts where the system keeps no journal of its own.
+    pub fn record_changes(&self, stop: &std::sync::atomic::AtomicBool) -> std::io::Result<()> {
+        let files = self.todo_index_files();
+        semio_framework_repo_todos::record_changes(&self.root, files.index.parent().unwrap_or(&self.root), std::time::Duration::from_secs(21_600), stop)
+    }
+
+    pub(super) fn listed_todos(&self) -> Result<Vec<Todo>, semio_framework_repo_todos::TodoError> {
+        use std::io::{IsTerminal, Write};
+        use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+        let (started, shown, entered) = (std::time::Instant::now(), AtomicBool::new(false), AtomicU64::new(0));
+        let terminal = std::io::stderr().is_terminal();
+        let observe = |path: &str| {
+            if !self.may_read() { return false; }
+            let count = entered.fetch_add(1, Ordering::Relaxed) + 1;
+            if terminal && count % 64 == 0 && started.elapsed() > std::time::Duration::from_secs(1) {
+                shown.store(true, Ordering::Relaxed);
+                let _ = write!(std::io::stderr(), "\r\x1b[K🔎️ {count} 📁️ {path}");
+            }
+            true
+        };
+        let ensure = |folder: &std::path::Path| self.start_recorder(folder);
+        let found = TodoIndex::new(&self.root, self.todo_index_files()).with_observer(&observe).with_recorder(&ensure).list();
+        if shown.load(Ordering::Relaxed) { let _ = write!(std::io::stderr(), "\r\x1b[K"); }
+        found
+    }
+
     pub(super) fn with_todos<R>(&self, body: impl FnOnce(&Todos<'_>) -> R) -> R {
         let tree = FsTodoTree::new(&self.root);
         let emitter = CoordinatorEmitter;
-        body(&Todos::new(&tree, &emitter, &self.author()).with_observer(&|_| self.may_read()))
+        let observe = |_: &str| self.may_read();
+        let ensure = |folder: &std::path::Path| self.start_recorder(folder);
+        let index = TodoIndex::new(&self.root, self.todo_index_files()).with_observer(&observe).with_recorder(&ensure);
+        body(&Todos::new(&tree, &emitter, &self.author()).with_observer(&|_| self.may_read()).with_locator(&index))
     }
 
     pub(super) fn considered(&self) -> CodebaseContext<'_> {

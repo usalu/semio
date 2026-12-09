@@ -1,6 +1,6 @@
 /** 🧩️ Tests for the split of a partition into several images: the schema bound of 32 GiB per image, the re-layout plan and the physical move below a fake image lifecycle, all checked against an independent Python model. */
 import{test,expect}from"bun:test";
-import{mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync,existsSync}from"node:fs";
+import{linkSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync,existsSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{validateJsonSchemaSubset}from"../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -67,7 +67,7 @@ function fixture(){
   async detach(layout:NativeImageShardLayoutV1){mounted.delete(layout.mountPoint);},
   async retire(layout:NativeImageShardLayoutV1){mounted.delete(layout.mountPoint);rmSync(layout.directory,{recursive:true,force:true});}
  };
- const run=(reserveBytes=0)=>relayoutRepositoryPartitionV1({directory,rule,platform:"darwin",lifecycle:lifecycle as never,lock:body=>body(),hostFreeBytes:()=>200*GiB,reserveBytes,now:()=>1,mounted:path=>mounted.has(path)});
+ const run=(reserveBytes=0,check:()=>void=()=>{})=>relayoutRepositoryPartitionV1({directory,rule,platform:"darwin",lifecycle:lifecycle as never,lock:body=>body(),hostFreeBytes:()=>200*GiB,reserveBytes,now:()=>1,check,mounted:path=>mounted.has(path)});
  return{directory,home,put,run,mounted};
 }
 test("the re-layout gives every declared sub-area its own image at its logical path, keeps every file where it was and is repeatable",async()=>{
@@ -109,4 +109,17 @@ test("a volume below its reserve stops the move cleanly and a repeat resumes it;
   const resumed=await run();expect(resumed.status).toBe("done");expect(readFileSync(join(home.mountPoint,"u/l/p4fa76d/t/b.bin"),"utf8")).toBe("lane-b");expect(existsSync(join(home.mountPoint,"u/l/.relayout-p4fa76d"))).toBe(false);
   mounted.delete(home.mountPoint);expect((await run()).status).toBe("unmounted");
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("hard-linked aliases survive completed and interrupted relayout",async()=>{
+ let observedPartialRemoval=false;
+ for(const row of cases.hardlinks)for(let stop=1;stop<=100;stop++){
+  const {directory,home,run}=fixture();try{const paths=row.paths.map(path=>join(home.mountPoint,path));mkdirSync(join(paths[1]!,".."),{recursive:true});linkSync(paths[0]!,paths[1]!);let checks=0;try{await run(0,()=>{if(++checks===stop)throw Error("cancel");});}catch(error){expect((error as Error).message).toBe("cancel");const aside=join(home.mountPoint,"u/l/.relayout-pdf7c0a"),remaining=[existsSync(join(aside,"t/a.bin")),existsSync(join(aside,"deep/alias.bin"))];if(remaining[0]!==remaining[1]){observedPartialRemoval=true;expect(paths.every(existsSync)).toBe(true);}}const result=await run();expect(result.status).toBe("done");const actual=python(`import json,os,sys\np=json.loads(sys.argv[1]);s=[os.stat(x) for x in p];print(json.dumps({"same":len({(x.st_dev,x.st_ino) for x in s})==1,"contents":[open(x).read() for x in p]}))`,paths);expect(actual,row.id).toEqual({same:true,contents:row.paths.map(()=>row.content)});}
+  finally{rmSync(directory,{recursive:true,force:true});}
+ }
+ expect(observedPartialRemoval).toBe(true);
+},30000);
+
+test("short mount-root staging survives cancellation beside a deep leaf",async()=>{
+ const{directory,home,run}=fixture();try{const root=join(home.mountPoint,"u/l/pdf7c0a"),parent=join(root,"t"),leaf="p".repeat(240-parent.length-1),target=join(parent,leaf);expect(target.length).toBeLessThanOrEqual(256);expect((target+".relayout-"+"0".repeat(24)).length).toBeGreaterThan(256);writeFileSync(target,"deep content");let seen=false;try{await run(0,()=>{if(existsSync(root)){const stages=readdirSync(root).filter(name=>name.startsWith(".r-"));if(stages.length){expect(join(root,stages[0]!).length).toBeLessThanOrEqual(256);seen=true;throw Error("cancel-stage");}}});}catch(error){expect((error as Error).message).toBe("cancel-stage");}expect(seen).toBe(true);expect(readdirSync(root).filter(name=>name.startsWith(".r-"))).toEqual([]);expect((await run()).status).toBe("done");expect(readFileSync(target,"utf8")).toBe("deep content");}finally{rmSync(directory,{recursive:true,force:true});}
 });

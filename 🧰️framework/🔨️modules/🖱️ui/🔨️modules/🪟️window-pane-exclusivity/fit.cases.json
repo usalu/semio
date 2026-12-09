@@ -1,0 +1,10 @@
+{
+  "schema": "window-pane-fit/v1",
+  "cases": [
+    { "name": "an unmeasured window never takes turns", "bodyWidthPx": 0, "open": { "engagement": true, "search": false, "measures": true, "utility": false }, "widthsPx": { "engagement": 448, "measures": 300 }, "exclusive": false },
+    { "name": "a narrow window always takes turns", "bodyWidthPx": 420, "open": { "engagement": false, "search": false, "measures": true, "utility": false }, "widthsPx": { "engagement": 448, "measures": 300 }, "exclusive": true },
+    { "name": "actions and options that do not fit side by side take turns", "bodyWidthPx": 640, "open": { "engagement": true, "search": false, "measures": true, "utility": false }, "widthsPx": { "engagement": 448, "measures": 300 }, "exclusive": true },
+    { "name": "actions and options that fit side by side stay together", "bodyWidthPx": 800, "open": { "engagement": true, "search": false, "measures": true, "utility": false }, "widthsPx": { "engagement": 448, "measures": 300 }, "exclusive": false },
+    { "name": "one open corner pane needs no turns in a mid-sized window", "bodyWidthPx": 640, "open": { "engagement": true, "search": false, "measures": false, "utility": true }, "widthsPx": { "engagement": 448, "measures": 300 }, "exclusive": false }
+  ]
+}

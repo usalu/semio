@@ -13,6 +13,7 @@ pub enum Notice {
     Attached,
     Queued(usize),
     Watching(Option<Progress>),
+    Polled,
     Resubmitted(u64),
     Writer { key:String, values:Value },
 }
@@ -245,6 +246,7 @@ pub fn run_merged<T>(ledger:&impl Ledger,request:TicketRequest,ports:TicketPorts
                     (ports.notice)(Notice::Watching(progress.clone()));
                     watched=Some(progress);
                 }
+                (ports.notice)(Notice::Polled);
                 None
             }
             Ok(Position::Finished(exit))=>{

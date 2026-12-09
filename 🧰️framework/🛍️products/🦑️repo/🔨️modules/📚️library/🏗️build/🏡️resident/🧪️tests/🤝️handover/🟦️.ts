@@ -42,7 +42,7 @@ test("a read that keeps progressing is asked again after every hand-over, howeve
   if(asked++<slices){options.onProgress({phase:"slice",done:1,total:0,observed:true,message:{en:"reading",de:"lese"}});throw new PlanRefusedErrorV1(frame as never);}
   return{reply:{},runtime:{directory:"/unused",tag:"t"},plan:{tasks:[]}};
  },spawnHostServiceV1:()=>undefined,probeConsentV1:async()=>({state:"unprotected",folder:"Documents"})}}).then(()=>undefined,(error:unknown)=>error);
- expect(asked).toBe(slices+1);expect(String((outcome as Error).message)).toContain("answered without a graph slice");
+ expect(asked).toBe(slices+1);expect((outcome as {key?:string}).key).toBe("build.invocation.the-host-service-answered-without-a-graph");
  expect(written.filter(line=>line.includes("handed over to current code")).length).toBe(slices);
  let idle=0;
  const stalled=await requestInvocationPlanV1({root:process.cwd(),request,environment,agent:"agent-1",write:()=>undefined,ports:{requestPlanV1:async(options:any)=>{

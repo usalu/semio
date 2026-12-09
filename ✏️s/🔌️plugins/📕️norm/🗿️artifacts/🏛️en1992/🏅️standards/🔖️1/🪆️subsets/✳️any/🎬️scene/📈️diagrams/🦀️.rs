@@ -11,6 +11,9 @@ use foundation::{kit, layout, mechanics, reinforcement, tracks, SceneInput};
 #[path = "🔗️bond/🦀️.rs"]
 pub mod bond;
 
+#[path = "🖐️signature/🦀️.rs"]
+pub mod signature;
+
 #[path = "🧷️ties/🦀️.rs"]
 pub mod ties;
 
@@ -177,7 +180,7 @@ fn moment_curvature(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: E
         return None;
     }
     let (m_cr, k_cr) = sec.cracking(d.n);
-    let state_one: Vec<[f64; 2]> = sec.moment_curvature(d.n, 48, true).into_iter().take_while(|p| p.1 <= m_cr).map(|p| [p.0, p.1 / 1e6]).chain(std::iter::once([k_cr, m_cr / 1e6])).collect();
+    let state_one: Vec<[f64; 2]> = std::iter::once([0.0, 0.0]).chain(sec.moment_curvature(d.n, 48, true).into_iter().take_while(|p| p.1 <= m_cr).filter(|p| p.0 > 0.0).map(|p| [p.0, p.1 / 1e6])).chain(std::iter::once([k_cr, m_cr / 1e6])).collect();
     let curve: Vec<[f64; 2]> = cracked.iter().map(|p| [p.0, p.1 / 1e6]).collect();
     let mut g = base(m, "moment-curvature", titled(m, "Moment-curvature", "Moment-Krümmung"), loc("Cracked-section moment-curvature relation at the displayed normal force with the uncracked branch up to the cracking moment (parabola-rectangle concrete, bilinear steel, tension in concrete neglected).", "Moment-Krümmungs-Beziehung des gerissenen Querschnitts bei der angezeigten Normalkraft mit dem ungerissenen Ast bis zum Rissmoment (Parabel-Rechteck-Beton, bilinearer Stahl, Betonzugfestigkeit vernachlässigt)."), vec![axis("Curvature κ", "Krümmung κ", QuantityKind::Dimensionless, "1/m"), axis("Moment My", "Moment My", QuantityKind::Moment, "kN·m")], kind, path);
     g.series.push(Series::Polyline { id: "state-i".into(), label: loc("Uncracked (state I)", "Ungerissen (Zustand I)"), points: xy(&state_one), style: stroke(2.0, Dash::Dashed, Tone::Info) });
@@ -342,6 +345,7 @@ pub fn diagrams(input: &SceneInput, layout: &Layout) -> Vec<Diagram2d> {
         out.extend(second_order::diagram(input, m, &sec, kind, &path));
         out.extend(crack_width_moment::diagram(input, m, &sec, kind, &path));
         out.push(section_geometry(input, m, &sec, kind, &path));
+        out.push(signature::rc_section(m, &sec, kind, &path));
         out.extend(fire(input, m, &sec, kind, &path));
         out.extend(fire_capacity::diagram(input, m, &sec, kind, &path));
         out.extend(liquid_pressure::diagram(input, m, kind, &path));

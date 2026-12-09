@@ -75,7 +75,7 @@ test("actual inference honors only fresh no-follow supplied candidates", async (
       symlinkSync(process.platform === "win32" ? root : target, path, process.platform === "win32" ? "junction" : "file");
       try {
         expect(lstatSync(path).isSymbolicLink()).toBe(true);
-        await expect(actual.createNodesV2[1]([], {}, { workspaceRoot: root })).rejects.toThrow("real authority file");
+        await expect(actual.createNodesV2[1]([], {}, { workspaceRoot: root })).rejects.toThrow("build-inference-requires-real-authority-file");
       } finally { rmSync(path); writeFileSync(path, source); rmSync(target); }
     }
   } finally { rmSync(root, { recursive: true, force: true }); }

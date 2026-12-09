@@ -72,6 +72,7 @@ pub(super) async fn fixture_app(id: &str, dialect: semio_framework_artifact_refe
         )
         .await,
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 
@@ -82,7 +83,7 @@ async fn fixture_manifest(plugin_id: &str, dependency_ids: Vec<&str>, artifact_k
     }
     PluginManifest {
         plugin_id: plugin_id.into(),
-        label: plugin_id.into(),
+        label: semio_ui_locale::LocalizedLabel::data(plugin_id),
         version: "0.1.0".into(),
         apps,
         examples: Vec::new(),

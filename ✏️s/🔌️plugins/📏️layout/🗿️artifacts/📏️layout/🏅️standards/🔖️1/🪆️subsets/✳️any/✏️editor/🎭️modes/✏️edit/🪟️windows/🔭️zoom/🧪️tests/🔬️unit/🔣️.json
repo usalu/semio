@@ -1,0 +1,630 @@
+{
+  "schema": "semio.layout.window-actions/v2",
+  "fit": {
+    "paddingPx": 24,
+    "zoomMin": 0.05,
+    "zoomMax": 32
+  },
+  "pages": [
+    {
+      "id": "page-1",
+      "width": 400,
+      "height": 500,
+      "frames": [
+        {
+          "id": "frame-1",
+          "x": 10,
+          "y": 10,
+          "w": 40,
+          "h": 40
+        },
+        {
+          "id": "frame-text-1",
+          "x": 156,
+          "y": 220,
+          "w": 80,
+          "h": 40
+        },
+        {
+          "id": "frame-image-1",
+          "x": 136,
+          "y": 435,
+          "w": 60,
+          "h": 40
+        }
+      ]
+    },
+    {
+      "id": "page-2",
+      "width": 400,
+      "height": 500,
+      "frames": []
+    }
+  ],
+  "refusals": [
+    {
+      "name": "an empty selection cannot be framed",
+      "kind": "selection",
+      "page": "page-1",
+      "selection": [],
+      "code": "layout-selection-required"
+    },
+    {
+      "name": "a selection off the page cannot be framed",
+      "kind": "selection",
+      "page": "page-2",
+      "selection": [
+        "frame-1"
+      ],
+      "code": "layout-selection-required"
+    }
+  ],
+  "routing": [
+    {
+      "name": "zoomToPage frames only the addressed preview",
+      "window": "preview",
+      "command": "zoomToPage",
+      "args": {},
+      "expected": {
+        "blueprint": {
+          "page": "page-1",
+          "camera": {
+            "x": 0,
+            "y": 0,
+            "zoom": 1
+          },
+          "framingRevision": 0,
+          "framingBounds": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "preview": {
+          "page": "page-1",
+          "camera": {
+            "x": 0,
+            "y": 0,
+            "zoom": 1
+          },
+          "framingRevision": 1,
+          "framingBounds": [
+            0,
+            0,
+            400,
+            500
+          ]
+        }
+      }
+    },
+    {
+      "name": "setCamera moves only the addressed blueprint and keeps its framing",
+      "window": "blueprint",
+      "command": "setCamera",
+      "args": {
+        "camera": {
+          "x": 5,
+          "y": -5,
+          "zoom": 3
+        }
+      },
+      "expected": {
+        "blueprint": {
+          "page": "page-1",
+          "camera": {
+            "x": 5,
+            "y": -5,
+            "zoom": 3
+          },
+          "framingRevision": 0,
+          "framingBounds": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "preview": {
+          "page": "page-1",
+          "camera": {
+            "x": 0,
+            "y": 0,
+            "zoom": 1
+          },
+          "framingRevision": 1,
+          "framingBounds": [
+            0,
+            0,
+            400,
+            500
+          ]
+        }
+      }
+    },
+    {
+      "name": "setCamera on the preview keeps its framing revision",
+      "window": "preview",
+      "command": "setCamera",
+      "args": {
+        "camera": {
+          "x": 7,
+          "y": 8,
+          "zoom": 2
+        }
+      },
+      "expected": {
+        "blueprint": {
+          "page": "page-1",
+          "camera": {
+            "x": 5,
+            "y": -5,
+            "zoom": 3
+          },
+          "framingRevision": 0,
+          "framingBounds": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "preview": {
+          "page": "page-1",
+          "camera": {
+            "x": 7,
+            "y": 8,
+            "zoom": 2
+          },
+          "framingRevision": 1,
+          "framingBounds": [
+            0,
+            0,
+            400,
+            500
+          ]
+        }
+      }
+    },
+    {
+      "name": "setActivePage switches only the addressed preview",
+      "window": "preview",
+      "command": "setActivePage",
+      "args": {
+        "page_id": "page-2"
+      },
+      "expected": {
+        "blueprint": {
+          "page": "page-1",
+          "camera": {
+            "x": 5,
+            "y": -5,
+            "zoom": 3
+          },
+          "framingRevision": 0,
+          "framingBounds": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "preview": {
+          "page": "page-2",
+          "camera": {
+            "x": 7,
+            "y": 8,
+            "zoom": 2
+          },
+          "framingRevision": 1,
+          "framingBounds": [
+            0,
+            0,
+            400,
+            500
+          ]
+        }
+      }
+    },
+    {
+      "name": "a second zoomToPage advances the revision",
+      "window": "preview",
+      "command": "zoomToPage",
+      "args": {},
+      "expected": {
+        "blueprint": {
+          "page": "page-1",
+          "camera": {
+            "x": 5,
+            "y": -5,
+            "zoom": 3
+          },
+          "framingRevision": 0,
+          "framingBounds": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "preview": {
+          "page": "page-2",
+          "camera": {
+            "x": 7,
+            "y": 8,
+            "zoom": 2
+          },
+          "framingRevision": 2,
+          "framingBounds": [
+            0,
+            0,
+            400,
+            500
+          ]
+        }
+      }
+    },
+    {
+      "name": "zoomToPage frames the addressed blueprint",
+      "window": "blueprint",
+      "command": "zoomToPage",
+      "args": {},
+      "expected": {
+        "blueprint": {
+          "page": "page-1",
+          "camera": {
+            "x": 5,
+            "y": -5,
+            "zoom": 3
+          },
+          "framingRevision": 1,
+          "framingBounds": [
+            0,
+            0,
+            400,
+            500
+          ]
+        },
+        "preview": {
+          "page": "page-2",
+          "camera": {
+            "x": 7,
+            "y": 8,
+            "zoom": 2
+          },
+          "framingRevision": 2,
+          "framingBounds": [
+            0,
+            0,
+            400,
+            500
+          ]
+        }
+      }
+    }
+  ],
+  "routingRefusals": [
+    {
+      "name": "an unknown page is refused",
+      "window": "blueprint",
+      "command": "setActivePage",
+      "args": {
+        "page_id": "missing"
+      },
+      "code": "layout-page-unknown"
+    },
+    {
+      "name": "a camera with a non-positive zoom is refused",
+      "window": "preview",
+      "command": "setCamera",
+      "args": {
+        "camera": {
+          "x": 0,
+          "y": 0,
+          "zoom": 0
+        }
+      },
+      "code": "layout-camera-invalid"
+    },
+    {
+      "name": "the preview has no chrome options",
+      "window": "preview",
+      "command": "setWindowOption",
+      "args": {
+        "option": "showGuides",
+        "enabled": false
+      },
+      "code": "layout-window-option-unsupported"
+    },
+    {
+      "name": "an unknown chrome option is refused",
+      "window": "blueprint",
+      "command": "setWindowOption",
+      "args": {
+        "option": "showRulers",
+        "enabled": false
+      },
+      "code": "layout-window-option-unknown"
+    }
+  ],
+  "chrome": {
+    "marginLayer": "layout.guide.margin",
+    "rows": [
+      {
+        "name": "all chrome is on by default",
+        "window": "blueprint",
+        "option": null,
+        "enabled": null,
+        "marginLayer": true
+      },
+      {
+        "name": "margins off hides the margin layer",
+        "window": "blueprint",
+        "option": "showMargins",
+        "enabled": false,
+        "marginLayer": false
+      },
+      {
+        "name": "margins on shows the margin layer again",
+        "window": "blueprint",
+        "option": "showMargins",
+        "enabled": true,
+        "marginLayer": true
+      },
+      {
+        "name": "guides off keeps the margin layer",
+        "window": "blueprint",
+        "option": "showGuides",
+        "enabled": false,
+        "marginLayer": true
+      }
+    ]
+  },
+  "framingCases": [
+    {
+      "name": "page framing is the page rect",
+      "kind": "page",
+      "page": "page-1",
+      "previousRevision": 0,
+      "expected": {
+        "revision": 1,
+        "bounds": [
+          0,
+          0,
+          400,
+          500
+        ],
+        "padding": 24
+      }
+    },
+    {
+      "name": "page framing advances the previous revision",
+      "kind": "page",
+      "page": "page-2",
+      "previousRevision": 4,
+      "expected": {
+        "revision": 5,
+        "bounds": [
+          0,
+          0,
+          400,
+          500
+        ],
+        "padding": 24
+      }
+    },
+    {
+      "name": "selection framing is the union of the selected frames",
+      "kind": "selection",
+      "page": "page-1",
+      "selection": [
+        "frame-1",
+        "frame-text-1"
+      ],
+      "previousRevision": 1,
+      "expected": {
+        "revision": 2,
+        "bounds": [
+          10,
+          10,
+          236,
+          260
+        ],
+        "padding": 24
+      }
+    },
+    {
+      "name": "selection framing ignores ids that are not on the page",
+      "kind": "selection",
+      "page": "page-1",
+      "selection": [
+        "frame-image-1",
+        "elsewhere"
+      ],
+      "previousRevision": 0,
+      "expected": {
+        "revision": 1,
+        "bounds": [
+          136,
+          435,
+          196,
+          475
+        ],
+        "padding": 24
+      }
+    }
+  ],
+  "viewportCases": [
+    {
+      "name": "page in 800x600",
+      "bounds": [
+        0,
+        0,
+        400,
+        500
+      ],
+      "viewport": [
+        800,
+        600
+      ],
+      "expected": {
+        "x": 200,
+        "y": 250,
+        "zoom": 1.104
+      }
+    },
+    {
+      "name": "page in 1280x800",
+      "bounds": [
+        0,
+        0,
+        400,
+        500
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "expected": {
+        "x": 200,
+        "y": 250,
+        "zoom": 1.504
+      }
+    },
+    {
+      "name": "two frames in 800x600",
+      "bounds": [
+        10,
+        10,
+        236,
+        260
+      ],
+      "viewport": [
+        800,
+        600
+      ],
+      "expected": {
+        "x": 123,
+        "y": 135,
+        "zoom": 2.208
+      }
+    },
+    {
+      "name": "zoom clamps to the maximum",
+      "bounds": [
+        10,
+        10,
+        50,
+        50
+      ],
+      "viewport": [
+        10000,
+        10000
+      ],
+      "expected": {
+        "x": 30,
+        "y": 30,
+        "zoom": 32
+      }
+    },
+    {
+      "name": "zoom clamps to the minimum",
+      "bounds": [
+        0,
+        0,
+        400,
+        500
+      ],
+      "viewport": [
+        30,
+        30
+      ],
+      "expected": {
+        "x": 200,
+        "y": 250,
+        "zoom": 0.05
+      }
+    },
+    {
+      "name": "image frame in 468x600",
+      "bounds": [
+        136,
+        435,
+        196,
+        475
+      ],
+      "viewport": [
+        468,
+        600
+      ],
+      "expected": {
+        "x": 166,
+        "y": 455,
+        "zoom": 7
+      }
+    },
+    {
+      "name": "zero extent stays centred at zoom 1",
+      "bounds": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "viewport": [
+        800,
+        600
+      ],
+      "expected": {
+        "x": 5,
+        "y": 5,
+        "zoom": 1
+      }
+    }
+  ],
+  "safeFitCases": {
+    "story": "A default-framed window fits its page inside the content rect left by the chrome pill rows plus the padding, so the page top never hides under the header row. Blueprint and Preview read the same rule.",
+    "page": "page-1",
+    "windows": [
+      {
+        "name": "blueprint",
+        "viewport": [
+          1000,
+          700
+        ],
+        "insets": {
+          "top": 28,
+          "right": 0,
+          "bottom": 28,
+          "left": 0
+        }
+      },
+      {
+        "name": "preview",
+        "viewport": [
+          900,
+          640
+        ],
+        "insets": {
+          "top": 28,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      {
+        "name": "blueprint-wide",
+        "viewport": [
+          1600,
+          500
+        ],
+        "insets": {
+          "top": 28,
+          "right": 0,
+          "bottom": 28,
+          "left": 0
+        }
+      }
+    ]
+  }
+}

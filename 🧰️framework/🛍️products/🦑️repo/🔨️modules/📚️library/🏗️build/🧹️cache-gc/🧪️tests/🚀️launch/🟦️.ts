@@ -76,7 +76,7 @@ test("retained graph quota triggers the existing collector with physical space t
   const reference=choose.get({$used:row.used,$target:row.target,$age:row.lastLaunchAgeMs,$interval:GRAPH_COLLECTOR_INTERVAL_MS_V1});
   expect(reference).toEqual({decision:row.expected});
   const result=await launchGraphOptionalCollectorV1(workspace,reclaim.softAvailableBytes+1,ports(state),ledger,{usedBytes:row.used,targetBytes:row.target});
-  expect(result).toBe(row.expected);
+  expect<string>(result).toBe(row.expected);
   expect(state.started.length).toBe(Number(row.expected==="launch"));
  }
 });
@@ -250,7 +250,7 @@ test("the public build door leaves a duplicate detached collector outside capaci
  expect(first).toBeDefined();
  try{
   const source=`const {runBuildCliV1}=await import(${JSON.stringify(entry)});
-  await runBuildCliV1(process.argv.at(-1),["repo","cache","gc","--area=graph-inference","--lang=en"],{...process.env,SEMIO_CACHE_BACKGROUND:"1"});`;
+  await runBuildCliV1(process.argv.at(-1),["repo","cache","gc","--area=graph-inference","--language=en"],{...process.env,SEMIO_CACHE_BACKGROUND:"1"});`;
   const child=Bun.spawnSync([process.execPath,"-e",source,"--",workspace],{timeout:10000});
   expect(child.exitCode,child.stderr.toString()).toBe(0);
   expect(child.stdout.toString().trim()).toBe("Another graph cache collector is running");

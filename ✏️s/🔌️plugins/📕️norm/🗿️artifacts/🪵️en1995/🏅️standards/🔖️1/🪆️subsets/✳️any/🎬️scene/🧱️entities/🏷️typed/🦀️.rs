@@ -173,6 +173,21 @@ pub fn creep_diagram(document: &super::model::En1995Snapshot, report: &CheckRepo
     })
 }
 
+/// 🔁️ Re-points a binding written in case-input units to the entity field `home` it stands for: path, affine map, unit and the quantisation, whose steps and choices are rescaled with the map so a step of 10 mm stays 10 mm after the field is stored in metres.
+pub fn rehome_binding(binding: &mut FieldBinding, home: &t::Home) {
+    let (base, k) = home.stored(binding.map.base, binding.map.k);
+    binding.path = home.path.clone();
+    binding.map = Affine { base, k };
+    binding.quantise = binding.quantise.take().map(|quantise| match quantise {
+        Quantise::Round { step } => Quantise::Round { step: step / home.scale.abs() },
+        Quantise::Choice { values } => Quantise::Choice { values: values.into_iter().map(|value| (value - home.offset) / home.scale).collect() },
+        other => other,
+    });
+    if let Some(unit) = home.unit() {
+        binding.unit = unit.into();
+    }
+}
+
 /// 🔁️ Re-points the focus and the draggable markers of a diagram drawn for a case row to the entity fields the inputs stand for; markers on inputs without a field of their own keep their value but lose the grip.
 pub fn rehome(mut diagram: Diagram2d, table: &str, row: &CaseRow, homes: &[t::Home]) -> Diagram2d {
     let prefix = format!("cases[id={}].numbers[id=", row.id);
@@ -181,12 +196,7 @@ pub fn rehome(mut diagram: Diagram2d, table: &str, row: &CaseRow, homes: &[t::Ho
         marker.binding = marker.binding.take().and_then(|mut binding| {
             let key = binding.path.strip_prefix(&prefix)?.split(']').next()?.to_string();
             let home = homes.iter().find(|home| home.key == key && home.scale != 0.0)?;
-            let (base, k) = home.stored(binding.map.base, binding.map.k);
-            binding.path = home.path.clone();
-            binding.map = Affine { base, k };
-            if let Some(unit) = home.unit() {
-                binding.unit = unit.into();
-            }
+            rehome_binding(&mut binding, home);
             Some(binding)
         });
     }

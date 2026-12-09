@@ -54,7 +54,10 @@
               }
             },
             "iconId": "pencil",
-            "tools": [],
+            "tools": [
+              "select",
+              "transform"
+            ],
             "commands": []
           }
         ],
@@ -364,11 +367,460 @@
                     "interactiveJob": "migrated"
                   }
                 }
+              },
+              {
+                "id": "zoomToPage",
+                "label": {
+                  "native": {
+                    "en": "Zoom to Page",
+                    "de": "Auf Seite zoomen"
+                  },
+                  "reuse": {
+                    "en": "Zoom to Page",
+                    "de": "Auf Seite zoomen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "scan",
+                "args": [],
+                "keys": "shift+1",
+                "inPalette": true,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Fits the active page into the window.",
+                      "de": "Passt die aktive Seite in das Fenster ein."
+                    },
+                    "reuse": {
+                      "en": "Fits the active page into the window.",
+                      "de": "Passt die aktive Seite in das Fenster ein."
+                    }
+                  },
+                  "useWhen": [
+                    "fit the page",
+                    "show the whole page"
+                  ]
+                }
+              },
+              {
+                "id": "zoomToSelection",
+                "label": {
+                  "native": {
+                    "en": "Zoom to Selection",
+                    "de": "Auf Auswahl zoomen"
+                  },
+                  "reuse": {
+                    "en": "Zoom to Selection",
+                    "de": "Auf Auswahl zoomen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "zoom-in",
+                "args": [],
+                "keys": "shift+2",
+                "inPalette": true,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Fits the selected frames into the window.",
+                      "de": "Passt die ausgewählten Rahmen in das Fenster ein."
+                    },
+                    "reuse": {
+                      "en": "Fits the selected frames into the window.",
+                      "de": "Passt die ausgewählten Rahmen in das Fenster ein."
+                    }
+                  },
+                  "useWhen": [
+                    "zoom to the selected frames",
+                    "frame the selection"
+                  ]
+                }
+              },
+              {
+                "id": "setWindowOption",
+                "label": {
+                  "native": {
+                    "en": "Set Window Option",
+                    "de": "Fensteroption festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Window Option",
+                    "de": "Fensteroption festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "settings",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Switches one chrome option of the Blueprint window: guides, margins or inherited-frame strokes.",
+                      "de": "Schaltet eine Anzeigeoption des Entwurfsfensters um: Hilfslinien, Ränder oder Striche geerbter Rahmen."
+                    },
+                    "reuse": {
+                      "en": "Switches one chrome option of the Blueprint window: guides, margins or inherited-frame strokes.",
+                      "de": "Schaltet eine Anzeigeoption des Entwurfsfensters um: Hilfslinien, Ränder oder Striche geerbter Rahmen."
+                    }
+                  }
+                }
+              },
+              {
+                "id": "canvasPointerDown",
+                "label": {
+                  "native": {
+                    "en": "Canvas Pointer Down",
+                    "de": "Leinwand-Zeiger gedrückt"
+                  },
+                  "reuse": {
+                    "en": "Canvas Pointer Down",
+                    "de": "Leinwand-Zeiger gedrückt"
+                  }
+                },
+                "kind": "view",
+                "iconId": "mouse-pointer",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "audience": "input"
+                }
+              },
+              {
+                "id": "canvasPointerMove",
+                "label": {
+                  "native": {
+                    "en": "Canvas Pointer Move",
+                    "de": "Leinwand-Zeiger bewegen"
+                  },
+                  "reuse": {
+                    "en": "Canvas Pointer Move",
+                    "de": "Leinwand-Zeiger bewegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "mouse-pointer",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "audience": "input"
+                }
+              },
+              {
+                "id": "canvasPointerUp",
+                "label": {
+                  "native": {
+                    "en": "Canvas Pointer Up",
+                    "de": "Leinwand-Zeiger losgelassen"
+                  },
+                  "reuse": {
+                    "en": "Canvas Pointer Up",
+                    "de": "Leinwand-Zeiger losgelassen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "mouse-pointer",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "audience": "input"
+                }
+              },
+              {
+                "id": "canvasDragOver",
+                "label": {
+                  "native": {
+                    "en": "Canvas Drag Over",
+                    "de": "Ziehen über Leinwand"
+                  },
+                  "reuse": {
+                    "en": "Canvas Drag Over",
+                    "de": "Ziehen über Leinwand"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "audience": "input"
+                }
+              },
+              {
+                "id": "canvasDragLeave",
+                "label": {
+                  "native": {
+                    "en": "Canvas Drag Leave",
+                    "de": "Ziehen verlässt Leinwand"
+                  },
+                  "reuse": {
+                    "en": "Canvas Drag Leave",
+                    "de": "Ziehen verlässt Leinwand"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "audience": "input"
+                }
+              },
+              {
+                "id": "canvasDrop",
+                "label": {
+                  "native": {
+                    "en": "Canvas Drop",
+                    "de": "Ablegen auf Leinwand"
+                  },
+                  "reuse": {
+                    "en": "Canvas Drop",
+                    "de": "Ablegen auf Leinwand"
+                  }
+                },
+                "kind": "mutation",
+                "iconId": "sparkles",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "writes": [
+                      "artifact:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": true
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.write"
+                    ],
+                    "approval": "whenDestructive"
+                  },
+                  "execution": {
+                    "preview": "diff",
+                    "undo": {
+                      "kind": "inverse"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": true,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "audience": "input"
+                }
               }
             ],
             "utilities": [
-              "select",
-              "transform"
+              "pan"
             ],
             "interactions": [
               "elements"
@@ -495,244 +947,76 @@
                     "interactiveJob": "migrated"
                   }
                 }
+              },
+              {
+                "id": "zoomToPage",
+                "label": {
+                  "native": {
+                    "en": "Zoom to Page",
+                    "de": "Auf Seite zoomen"
+                  },
+                  "reuse": {
+                    "en": "Zoom to Page",
+                    "de": "Auf Seite zoomen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "scan",
+                "args": [],
+                "keys": "shift+1",
+                "inPalette": true,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  },
+                  "description": {
+                    "native": {
+                      "en": "Fits the active page into the window.",
+                      "de": "Passt die aktive Seite in das Fenster ein."
+                    },
+                    "reuse": {
+                      "en": "Fits the active page into the window.",
+                      "de": "Passt die aktive Seite in das Fenster ein."
+                    }
+                  },
+                  "useWhen": [
+                    "fit the page",
+                    "show the whole page"
+                  ]
+                }
               }
             ],
-            "utilities": [],
+            "utilities": [
+              "pan"
+            ],
             "interactions": [],
             "capabilities": []
           }
         ],
         "actions": [
-          {
-            "id": "canvasPointerDown",
-            "label": {
-              "native": {
-                "en": "Canvas Pointer Down",
-                "de": "Leinwand-Zeiger gedrückt"
-              },
-              "reuse": {
-                "en": "Canvas Pointer Down",
-                "de": "Leinwand-Zeiger gedrückt"
-              }
-            },
-            "kind": "view",
-            "iconId": "mouse-pointer",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "audience": "input"
-            }
-          },
-          {
-            "id": "canvasPointerMove",
-            "label": {
-              "native": {
-                "en": "Canvas Pointer Move",
-                "de": "Leinwand-Zeiger bewegen"
-              },
-              "reuse": {
-                "en": "Canvas Pointer Move",
-                "de": "Leinwand-Zeiger bewegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "mouse-pointer",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "audience": "input"
-            }
-          },
-          {
-            "id": "canvasPointerUp",
-            "label": {
-              "native": {
-                "en": "Canvas Pointer Up",
-                "de": "Leinwand-Zeiger losgelassen"
-              },
-              "reuse": {
-                "en": "Canvas Pointer Up",
-                "de": "Leinwand-Zeiger losgelassen"
-              }
-            },
-            "kind": "view",
-            "iconId": "mouse-pointer",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "audience": "input"
-            }
-          },
-          {
-            "id": "canvasDragOver",
-            "label": {
-              "native": {
-                "en": "Canvas Drag Over",
-                "de": "Ziehen über Leinwand"
-              },
-              "reuse": {
-                "en": "Canvas Drag Over",
-                "de": "Ziehen über Leinwand"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "audience": "input"
-            }
-          },
-          {
-            "id": "canvasDragLeave",
-            "label": {
-              "native": {
-                "en": "Canvas Drag Leave",
-                "de": "Ziehen verlässt Leinwand"
-              },
-              "reuse": {
-                "en": "Canvas Drag Leave",
-                "de": "Ziehen verlässt Leinwand"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "audience": "input"
-            }
-          },
           {
             "id": "commitCheckpoint",
             "label": {
@@ -2397,6 +2681,69 @@
             }
           },
           {
+            "id": "setActiveTool",
+            "label": {
+              "native": {
+                "en": "Set Active Tool",
+                "de": "Aktives Werkzeug festlegen"
+              },
+              "reuse": {
+                "en": "Set Active Tool",
+                "de": "Aktives Werkzeug festlegen"
+              }
+            },
+            "kind": "view",
+            "iconId": "hammer",
+            "args": [
+              {
+                "id": "toolId",
+                "label": {
+                  "native": {
+                    "en": "Tool",
+                    "de": "Werkzeug"
+                  },
+                  "reuse": {
+                    "en": "Tool",
+                    "de": "Werkzeug"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              }
+            ],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
             "id": "recordTutorial",
             "label": {
               "native": {
@@ -3631,6 +3978,36 @@
             }
           },
           {
+            "keys": "h",
+            "action": {
+              "controllerId": "s.layout.layout@1/*#editor",
+              "action": "setActiveUtility",
+              "args": {
+                "utilityId": "pan"
+              }
+            }
+          },
+          {
+            "keys": "v",
+            "action": {
+              "controllerId": "s.layout.layout@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "select"
+              }
+            }
+          },
+          {
+            "keys": "t",
+            "action": {
+              "controllerId": "s.layout.layout@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "transform"
+              }
+            }
+          },
+          {
             "keys": "escape",
             "action": {
               "controllerId": "s.layout.layout@1/*#editor",
@@ -3647,6 +4024,26 @@
         ],
         "utilities": [
           {
+            "id": "pan",
+            "label": {
+              "native": {
+                "en": "Pan",
+                "de": "Verschieben"
+              },
+              "reuse": {
+                "en": "Pan",
+                "de": "Verschieben"
+              }
+            },
+            "iconId": "hand",
+            "keys": "h",
+            "cursor": "grab",
+            "category": "utilities",
+            "allowsActionsWhileActive": true
+          }
+        ],
+        "tools": [
+          {
             "id": "select",
             "label": {
               "native": {
@@ -3659,8 +4056,7 @@
               }
             },
             "iconId": "mouse-pointer",
-            "category": "selection",
-            "allowsActionsWhileActive": true
+            "keys": "v"
           },
           {
             "id": "transform",
@@ -3675,10 +4071,9 @@
               }
             },
             "iconId": "move",
-            "allowsActionsWhileActive": true
+            "keys": "t"
           }
         ],
-        "tools": [],
         "commands": [
           {
             "id": "addFrame",
@@ -3869,8 +4264,30 @@
             "category": "document",
             "iconId": "sparkles",
             "kind": "mutation",
-            "args": [],
-            "keybindings": [],
+            "args": [
+              {
+                "id": "afterPageId",
+                "label": {
+                  "native": {
+                    "en": "After Page",
+                    "de": "Nach Seite"
+                  },
+                  "reuse": {
+                    "en": "After Page",
+                    "de": "Nach Seite"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              }
+            ],
+            "keybindings": [
+              {
+                "chord": "mod+alt+n"
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -3935,14 +4352,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": true,
+                "destructive": false,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "whenDestructive"
+                "approval": "never"
               },
               "execution": {
                 "preview": "none",
@@ -3988,14 +4405,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": true,
+                "destructive": false,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "whenDestructive"
+                "approval": "never"
               },
               "execution": {
                 "preview": "none",
@@ -4041,14 +4458,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": true,
+                "destructive": false,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "whenDestructive"
+                "approval": "never"
               },
               "execution": {
                 "preview": "none",
@@ -4098,14 +4515,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": true,
+                "destructive": false,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "whenDestructive"
+                "approval": "never"
               },
               "execution": {
                 "preview": "none",
@@ -4151,14 +4568,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": true,
+                "destructive": false,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "whenDestructive"
+                "approval": "never"
               },
               "execution": {
                 "preview": "none",
@@ -4204,14 +4621,14 @@
             "semantics": {
               "effects": {
                 "external": false,
-                "destructive": true,
+                "destructive": false,
                 "reversible": false
               },
               "policy": {
                 "scopes": [
                   "shell.navigate"
                 ],
-                "approval": "whenDestructive"
+                "approval": "never"
               },
               "execution": {
                 "preview": "none",
@@ -4432,7 +4849,14 @@
             "iconId": "sparkles",
             "kind": "mutation",
             "args": [],
-            "keybindings": [],
+            "keybindings": [
+              {
+                "chord": "delete"
+              },
+              {
+                "chord": "backspace"
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -4470,53 +4894,6 @@
                   "de": "Entfernt die ausgewählten Rahmen aus dem Layout."
                 }
               }
-            }
-          },
-          {
-            "id": "canvasDrop",
-            "label": {
-              "native": {
-                "en": "Canvas Drop",
-                "de": "Ablegen auf Leinwand"
-              },
-              "reuse": {
-                "en": "Canvas Drop",
-                "de": "Ablegen auf Leinwand"
-              }
-            },
-            "category": "document",
-            "iconId": "sparkles",
-            "kind": "mutation",
-            "args": [],
-            "keybindings": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "audience": "input"
             }
           },
           {
@@ -4566,12 +4943,12 @@
               },
               "description": {
                 "native": {
-                  "en": "Scrolls to and highlights one reported preflight issue.",
-                  "de": "Springt zu einem gemeldeten Preflight-Problem und hebt es hervor."
+                  "en": "Selects the frame of one reported preflight issue and frames it in every Blueprint window.",
+                  "de": "Wählt den Rahmen eines gemeldeten Preflight-Problems aus und zeigt ihn in jedem Blueprint-Fenster."
                 },
                 "reuse": {
-                  "en": "Scrolls to and highlights one reported preflight issue.",
-                  "de": "Springt zu einem gemeldeten Preflight-Problem und hebt es hervor."
+                  "en": "Selects the frame of one reported preflight issue and frames it in every Blueprint window.",
+                  "de": "Wählt den Rahmen eines gemeldeten Preflight-Problems aus und zeigt ihn in jedem Blueprint-Fenster."
                 }
               }
             }
@@ -4744,6 +5121,118 @@
                 "reuse": {
                   "en": "Scales the selected frames by a factor per axis about the centroid of their centres.",
                   "de": "Skaliert die ausgewählten Rahmen um einen Faktor je Achse um den Schwerpunkt ihrer Mittelpunkte."
+                }
+              }
+            }
+          },
+          {
+            "id": "clearPageDrawing",
+            "label": {
+              "native": {
+                "en": "Clear Page Drawing",
+                "de": "Seitenzeichnung entfernen"
+              },
+              "reuse": {
+                "en": "Clear Page Drawing",
+                "de": "Seitenzeichnung entfernen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes the Drawing of one named page from the layout.",
+                  "de": "Entfernt die Zeichnung einer benannten Seite aus dem Layout."
+                },
+                "reuse": {
+                  "en": "Removes the Drawing of one named page from the layout.",
+                  "de": "Entfernt die Zeichnung einer benannten Seite aus dem Layout."
+                }
+              }
+            }
+          },
+          {
+            "id": "setTransformHandle",
+            "label": {
+              "native": {
+                "en": "Set Transform Handle",
+                "de": "Transformationsgriff festlegen"
+              },
+              "reuse": {
+                "en": "Set Transform Handle",
+                "de": "Transformationsgriff festlegen"
+              }
+            },
+            "category": "settings",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Arms or disarms one handle of the Transform tool's gumball (move axes, rotate, scale axes or uniform scale) for every window.",
+                  "de": "Schaltet einen Griff des Transformieren-Werkzeugs (Verschiebeachsen, Drehen, Skalierachsen oder gleichmäßiges Skalieren) für alle Fenster ein oder aus."
+                },
+                "reuse": {
+                  "en": "Arms or disarms one handle of the Transform tool's gumball (move axes, rotate, scale axes or uniform scale) for every window.",
+                  "de": "Schaltet einen Griff des Transformieren-Werkzeugs (Verschiebeachsen, Drehen, Skalierachsen oder gleichmäßiges Skalieren) für alle Fenster ein oder aus."
                 }
               }
             }
@@ -5576,7 +6065,203 @@
             "componentKind": "layout"
           }
         },
-        "faultNotices": []
+        "faultNotices": [
+          {
+            "code": "layout.export.package.original-source-unavailable",
+            "label": {
+              "native": {
+                "en": "A linked original asset is unavailable for packaging.",
+                "de": "Eine verknüpfte Originaldatei ist für die Paketerstellung nicht verfügbar."
+              },
+              "reuse": {
+                "en": "A linked original asset is unavailable for packaging.",
+                "de": "Eine verknüpfte Originaldatei ist für die Paketerstellung nicht verfügbar."
+              }
+            }
+          },
+          {
+            "code": "layout.transform.handle-invalid",
+            "label": {
+              "native": {
+                "en": "This transform handle does not exist.",
+                "de": "Dieser Transformationsgriff existiert nicht."
+              },
+              "reuse": {
+                "en": "This transform handle does not exist.",
+                "de": "Dieser Transformationsgriff existiert nicht."
+              }
+            }
+          },
+          {
+            "code": "layout.window.required",
+            "label": {
+              "native": {
+                "en": "This action belongs to one window. Run it from the window it should change.",
+                "de": "Diese Aktion gehört zu einem Fenster. Führe sie in dem Fenster aus, das sie ändern soll."
+              },
+              "reuse": {
+                "en": "This action belongs to one window. Run it from the window it should change.",
+                "de": "Diese Aktion gehört zu einem Fenster. Führe sie in dem Fenster aus, das sie ändern soll."
+              }
+            }
+          },
+          {
+            "code": "layout.window.stale",
+            "label": {
+              "native": {
+                "en": "This window is no longer open.",
+                "de": "Dieses Fenster ist nicht mehr geöffnet."
+              },
+              "reuse": {
+                "en": "This window is no longer open.",
+                "de": "Dieses Fenster ist nicht mehr geöffnet."
+              }
+            }
+          },
+          {
+            "code": "layout.window.kind-required",
+            "label": {
+              "native": {
+                "en": "This action needs a Blueprint or Preview window.",
+                "de": "Diese Aktion braucht ein Blueprint- oder Vorschaufenster."
+              },
+              "reuse": {
+                "en": "This action needs a Blueprint or Preview window.",
+                "de": "Diese Aktion braucht ein Blueprint- oder Vorschaufenster."
+              }
+            }
+          },
+          {
+            "code": "layout.window.blueprint-required",
+            "label": {
+              "native": {
+                "en": "This action needs a Blueprint window. Open or focus one and try again.",
+                "de": "Diese Aktion braucht ein Blueprint-Fenster. Öffne oder fokussiere eines und versuche es erneut."
+              },
+              "reuse": {
+                "en": "This action needs a Blueprint window. Open or focus one and try again.",
+                "de": "Diese Aktion braucht ein Blueprint-Fenster. Öffne oder fokussiere eines und versuche es erneut."
+              }
+            }
+          },
+          {
+            "code": "layout.window.option-unsupported",
+            "label": {
+              "native": {
+                "en": "This window does not offer this option.",
+                "de": "Dieses Fenster bietet diese Option nicht an."
+              },
+              "reuse": {
+                "en": "This window does not offer this option.",
+                "de": "Dieses Fenster bietet diese Option nicht an."
+              }
+            }
+          },
+          {
+            "code": "layout.window.option-unknown",
+            "label": {
+              "native": {
+                "en": "This window option does not exist.",
+                "de": "Diese Fensteroption existiert nicht."
+              },
+              "reuse": {
+                "en": "This window option does not exist.",
+                "de": "Diese Fensteroption existiert nicht."
+              }
+            }
+          },
+          {
+            "code": "layout.page.unknown",
+            "label": {
+              "native": {
+                "en": "This page does not exist in the document.",
+                "de": "Diese Seite existiert im Dokument nicht."
+              },
+              "reuse": {
+                "en": "This page does not exist in the document.",
+                "de": "Diese Seite existiert im Dokument nicht."
+              }
+            }
+          },
+          {
+            "code": "layout.page.required",
+            "label": {
+              "native": {
+                "en": "Name the page this change applies to.",
+                "de": "Nenne die Seite, auf die sich diese Änderung bezieht."
+              },
+              "reuse": {
+                "en": "Name the page this change applies to.",
+                "de": "Nenne die Seite, auf die sich diese Änderung bezieht."
+              }
+            }
+          },
+          {
+            "code": "layout.camera.invalid",
+            "label": {
+              "native": {
+                "en": "This camera position is not valid.",
+                "de": "Diese Kameraposition ist ungültig."
+              },
+              "reuse": {
+                "en": "This camera position is not valid.",
+                "de": "Diese Kameraposition ist ungültig."
+              }
+            }
+          },
+          {
+            "code": "layout.selection.required",
+            "label": {
+              "native": {
+                "en": "Select one or more frames first.",
+                "de": "Wähle zuerst einen oder mehrere Rahmen aus."
+              },
+              "reuse": {
+                "en": "Select one or more frames first.",
+                "de": "Wähle zuerst einen oder mehrere Rahmen aus."
+              }
+            }
+          },
+          {
+            "code": "layout.preflight.issue-unknown",
+            "label": {
+              "native": {
+                "en": "This preflight issue no longer points to a frame or page in the document.",
+                "de": "Dieses Preflight-Problem verweist auf keinen Rahmen und keine Seite im Dokument mehr."
+              },
+              "reuse": {
+                "en": "This preflight issue no longer points to a frame or page in the document.",
+                "de": "Dieses Preflight-Problem verweist auf keinen Rahmen und keine Seite im Dokument mehr."
+              }
+            }
+          },
+          {
+            "code": "layout.transform.phase-invalid",
+            "label": {
+              "native": {
+                "en": "This transform step is not valid here.",
+                "de": "Dieser Transformationsschritt ist hier nicht gültig."
+              },
+              "reuse": {
+                "en": "This transform step is not valid here.",
+                "de": "Dieser Transformationsschritt ist hier nicht gültig."
+              }
+            }
+          },
+          {
+            "code": "layout.layer.locked",
+            "label": {
+              "native": {
+                "en": "Every layer of this page is locked. Unlock one first.",
+                "de": "Alle Ebenen dieser Seite sind gesperrt. Entsperre zuerst eine."
+              },
+              "reuse": {
+                "en": "Every layer of this page is locked. Unlock one first.",
+                "de": "Alle Ebenen dieser Seite sind gesperrt. Entsperre zuerst eine."
+              }
+            }
+          }
+        ]
       },
       {
         "id": "s.layout.layout@1/*#viewer",

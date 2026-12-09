@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "tool": "🧰️framework/🔨️modules/tool.ts",
+  "product": "data.txt",
+  "cases": [
+    {
+      "id": "tool program differs, product equal",
+      "toolLive": "a",
+      "toolCut": "b",
+      "dataLive": "x",
+      "dataCut": "x",
+      "throws": false
+    },
+    {
+      "id": "tool program equal, product differs",
+      "toolLive": "a",
+      "toolCut": "a",
+      "dataLive": "x",
+      "dataCut": "y",
+      "throws": true
+    },
+    {
+      "id": "both differ",
+      "toolLive": "a",
+      "toolCut": "b",
+      "dataLive": "x",
+      "dataCut": "y",
+      "throws": true
+    }
+  ],
+  "owned": [
+    {
+      "path": "🧰️framework/🔨️modules/tool.ts",
+      "owned": true
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/x.ts",
+      "owned": true
+    },
+    {
+      "path": "✏️s/🔌️plugins/p/📜️script.ts",
+      "owned": false
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/x.ts",
+      "owned": false
+    },
+    {
+      "path": "../outside.ts",
+      "owned": false
+    }
+  ]
+}

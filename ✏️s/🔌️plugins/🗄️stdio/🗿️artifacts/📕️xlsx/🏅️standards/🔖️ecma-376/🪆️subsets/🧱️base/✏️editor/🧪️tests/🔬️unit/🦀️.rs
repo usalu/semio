@@ -796,3 +796,76 @@ async fn worksheet_navigator_and_grid_are_distinct_registered_windows() {
         assert!(window.interactions.iter().any(|interaction| interaction.as_str() == "worksheets"));
     }
 }
+
+#[test]
+fn navigator_lifecycle_fixture_replays_through_the_workbook_commands_in_the_order_calamine_reads() {
+    use calamine::Reader;
+    use semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../📌️worksheet-pin/🧪️tests/🧫️fixtures/🔁️lifecycle.json")).unwrap();
+    for sequence in fixture["sequences"].as_array().unwrap() {
+        let sheets = sequence["initial"].as_array().unwrap().iter().map(|name| XlsxSheet { name: name.as_str().unwrap().into(), cells: Vec::new() }).collect();
+        let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() });
+        for step in sequence["steps"].as_array().unwrap() {
+            let action = step["command"].as_str().unwrap();
+            let args = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(&step["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            let command = XlsxEditor::command_from_action(action, &mut Some(args), &mut None).unwrap();
+            let SnapshotEditingCommand::Native(native) = &command else { panic!("expected native command") };
+            for mutation in xlsx_set_cell_emit(&snapshot, native, None).unwrap().artifact_mutations {
+                assert!(apply_xlsx_mutation(&mut snapshot, &mutation).messages().is_empty(), "{mutation:?}");
+            }
+            let bytes = XlsxEditor::encode_natural_file(&snapshot).unwrap();
+            let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+            let expected: Vec<_> = step["after"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
+            assert_eq!(reference.sheet_names(), expected, "{} {action}", sequence["name"]);
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn editor_navigator_binds_lifecycle_controls_to_app_commands_and_the_viewer_navigator_stays_read_only() {
+    use semio_s_artifact_stdio_xlsx_base::worksheet_pin::windows::{render_editor_navigator, render_navigator};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+
+    fn descendants<'a>(node: &'a semio_plugin::BuiltNode, out: &mut Vec<&'a semio_plugin::BuiltNode>) {
+        out.push(node);
+        for child in &node.children { descendants(child, out); }
+    }
+    fn argument(args: &Option<semio_plugin::UiValue>, name: &str) -> Option<String> {
+        let Some(semio_plugin::UiValue::Map(map)) = args else { return None };
+        map.iter().find_map(|(key, value)| (key.as_str() == name).then(|| match value { semio_plugin::UiValue::Text(text) => text.as_str().to_string(), semio_plugin::UiValue::Number(number) => number.to_string(), _ => String::new() }))
+    }
+    fn controls(tree: semio_plugin::ComponentTree) -> Vec<(String, String, bool, Option<String>, Option<String>)> {
+        semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(tree, |root| {
+            let mut nodes = Vec::new();
+            descendants(root, &mut nodes);
+            nodes.iter().flat_map(|node| node.bindings.iter().map(move |binding| (binding.action.name.as_str().to_string(), format!("{:?}", binding.trigger), node.disabled, argument(&binding.args, "name"), argument(&binding.args, "position")))).collect()
+        })
+    }
+
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let workbook = |names: &[&str]| build_minimal_xlsx(XlsxWorkbook { sheets: names.iter().map(|name| XlsxSheet { name: (*name).into(), cells: Vec::new() }).collect(), ..Default::default() });
+    let render = |document: &XlsxSnapshot, locale| semio_plugin::built_to_component_tree(render_editor_navigator(document, &semio_plugin::TreeWindows::unhosted(), "s.stdio.xlsx@ecma-376/*#editor", "Sheets", locale, None).unwrap());
+    let of = |found: &[(String, String, bool, Option<String>, Option<String>)], action: &str| found.iter().filter(|control| control.0 == action).cloned().collect::<Vec<_>>();
+
+    let found = controls(render(&workbook(&["Alpha", "Beta", "Gamma"]), Locale::En));
+    let renames = of(&found, "rename-worksheet");
+    assert_eq!(renames.iter().map(|control| (control.1.as_str(), control.3.as_deref())).collect::<Vec<_>>(), vec![("Commit", Some("Alpha")), ("Commit", Some("Beta")), ("Commit", Some("Gamma"))]);
+    let moves = of(&found, "move-worksheet").into_iter().map(|control| (control.3.unwrap(), control.4.unwrap())).collect::<Vec<_>>();
+    assert_eq!(moves, [("Alpha", "2"), ("Beta", "1"), ("Beta", "3"), ("Gamma", "2")].map(|(name, position)| (name.to_string(), position.to_string())));
+    assert!(of(&found, "remove-worksheet").iter().all(|control| !control.2) && of(&found, "remove-worksheet").len() == 3);
+    assert_eq!(of(&found, "add-worksheet").iter().map(|control| control.3.as_deref()).collect::<Vec<_>>(), vec![Some("Sheet4")]);
+
+    let found = controls(render(&workbook(&["Solo"]), Locale::De));
+    assert!(of(&found, "move-worksheet").is_empty());
+    assert_eq!(of(&found, "remove-worksheet").iter().map(|control| control.2).collect::<Vec<_>>(), vec![true]);
+    assert_eq!(of(&found, "add-worksheet").iter().map(|control| control.3.as_deref()).collect::<Vec<_>>(), vec![Some("Tabelle2")]);
+
+    let viewer = semio_plugin::built_to_component_tree(render_navigator(&workbook(&["Alpha", "Beta"]), &semio_plugin::TreeWindows::unhosted(), "s.stdio.xlsx@ecma-376/*#viewer", "Sheets").unwrap());
+    assert!(controls(viewer).iter().all(|control| !matches!(control.0.as_str(), "rename-worksheet" | "move-worksheet" | "remove-worksheet" | "add-worksheet")));
+}
+
+/// 🔬️ The worksheet lifecycle commands through the real plugin runtime, driven like the browser shell (palette and pressed controls, mounted interactive grant).
+#[path = "../🔬️shell-commands/🦀️.rs"]
+mod shell_commands;

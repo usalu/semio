@@ -1,0 +1,14 @@
+{
+  "policy": {"minBytes": 1000, "quietMs": 60000, "clearWriteBits": true, "skipPattern": "^\\."},
+  "clock": 2000000000000,
+  "place": {"id": "tools", "path": "tools", "mode": "reflink", "exclude": ["sdk"], "reason": "test"},
+  "files": [
+    {"path": "first/same.bin", "size": 5000, "fill": 3, "adopted": true},
+    {"path": "second/same.bin", "size": 5000, "fill": 3, "adopted": true},
+    {"path": "sdk/held/same.bin", "size": 5000, "fill": 3, "adopted": false}
+  ],
+  "runs": [
+    {"linked": 2, "objects": 1, "skippedLinked": 0},
+    {"linked": 0, "objects": 0, "skippedLinked": 2}
+  ]
+}

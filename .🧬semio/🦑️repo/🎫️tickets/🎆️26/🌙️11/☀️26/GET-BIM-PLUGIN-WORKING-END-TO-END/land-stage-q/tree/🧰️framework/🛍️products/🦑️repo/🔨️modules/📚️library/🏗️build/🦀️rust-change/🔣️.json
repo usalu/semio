@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "roots": [""],
+  "dependencyTables": ["dependencies", "dev-dependencies", "build-dependencies"],
+  "workspaceKinds": [
+    {"prefix": "✏️s/🔌️plugins/", "kind": "artifact", "checkArguments": ["check", "--keep-going", "--lib", "--message-format=json"]}
+  ],
+  "families": {
+    "passes": {
+      "tests": {"target": "native", "checkArguments": ["check", "--keep-going", "--tests", "--message-format=json"]},
+      "wasm": {"target": "wasm32-wasip2", "checkArguments": ["check", "--keep-going", "--lib", "--target", "wasm32-wasip2", "--message-format=json"]}
+    },
+    "cfg": {
+      "wasm": ["target_arch=wasm32", "target_family=wasm", "target_os=wasi"],
+      "native": ["unix", "windows", "target_family=unix", "target_family=windows", "target_os=linux", "target_os=macos", "target_os=windows", "target_arch=x86_64", "target_arch=aarch64"]
+    }
+  },
+  "rootManifest": "Cargo.toml",
+  "manifestArgument": "--manifest-path",
+  "excludedSegments": ["target", "node_modules", ".cache", ".git", ".🧬semio", "bazel-out", "dist", "tmp", "temp", "test-results", "🗑️generated", "🤖️generated"],
+  "observableExclusions": ["tests", "benches", "examples"],
+  "rustExtension": ".rs",
+  "limits": {"maximumMountedFiles": 64},
+  "manifestName": "Cargo.toml",
+  "buildScriptName": "build.rs",
+  "gate": {
+    "prefix": ["cargo", "--store=shared", "--configuration=prototype", "--"],
+    "checkArguments": ["check", "--keep-going", "--tests", "--message-format=json"],
+    "suiteArguments": ["test", "--no-fail-fast", "--message-format=json"],
+    "groupCrates": 24,
+    "parallel": 4,
+    "maximumCrates": 400,
+    "fanout": {"workers": 75, "rounds": 6, "native": {"crateMegabytes": 4, "coalesceMilliseconds": 2000}},
+    "budgetSeconds": 1500,
+    "grantPollMilliseconds": 15000,
+    "door": {"variable": "SEMIO_LAND_RUST_DOOR", "store": [".🧬semio", "🦑️repo", "⚡️cache", "implementation"], "pointer": "current.json", "digestCharacters": 12},
+    "cores": {"secondsPerUnit": 5, "maximumSeconds": 600, "waitMilliseconds": 1200000, "pollMilliseconds": 30000, "languageVariable": "SEMIO_LANGUAGE", "language": "en", "admission": "\\[capacity\\] admitted .*? with (\\d+) of (\\d+) job\\(s\\)"},
+    "memory": {"ceilingMegabytes": 1536, "capMegabytes": 6144, "jobsMaximum": 8},
+    "remoteVariable": "SEMIO_LAND_RUST_REMOTE",
+    "suitesVariable": "SEMIO_LAND_RUST_SUITES",
+    "binaryVariable": "SEMIO_REPO_BINARY",
+    "diagnosticCharacters": 400,
+    "listedFailures": 20,
+    "tailPlainLines": 4,
+    "tailCompilerLines": 2,
+    "tailLineCharacters": 160
+  },
+  "affected": {"maximumListed": 200, "maximumFiles": 20000, "maximumBytes": 268435456},
+  "shared": {"directDependentsThreshold": 20, "declared": [], "exempt": []},
+  "held": {"directory": ["v1", "origins"], "file": "held.json", "maximumRows": 50, "timeToLiveMinutes": 240}
+}

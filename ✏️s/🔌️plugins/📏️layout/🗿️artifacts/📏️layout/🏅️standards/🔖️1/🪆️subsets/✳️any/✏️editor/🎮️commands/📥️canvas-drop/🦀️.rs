@@ -1,8 +1,8 @@
 //! 🖱️ 🖱️ Layout play app commands command — `canvas-drop`.
 
 use crate::{add_frame, add_page};
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
+use crate::config::LayoutConfig;
+use crate::config::LayoutConfigMutation;
 use crate::modes::edit::windows::blueprint::config::{current, LayoutWindowConfig};
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
@@ -56,14 +56,14 @@ fn native_artifact_kind(kind: &str) -> Option<&'static str> {
     crate::native_artifact_kind(kind)
 }
 
-fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>, x: f64, y: f64) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>, x: f64, y: f64) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     use semio_plugin::{FaultCode, FaultOrigin};
     use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
     use semio_s_artifact_layout_layout_mutations_content::create_link::CreateLink;
     use semio_s_artifact_layout_layout_model::{Frame, ImageLink, LayoutBounds};
 
     let config = current(cfg);
-    let Some(page) = crate::canvas::active_page(doc.snapshot, &config) else { return Ok(Emit::default()) };
+    let Some(page) = crate::canvas::page_or_first(doc.snapshot, &config.active_page_id) else { return Ok(Emit::default()) };
     let operation = doc.operation()?;
     let document_id = operation.parent_document_id.as_str();
     let mut artifact_mutations = Vec::new();
@@ -97,7 +97,7 @@ fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("layout.catalogue.source-missing"), "The source link is unavailable in this Layout document.")),
     };
     let frame_id = operation.entity_id("frame", "canvas-drop-frame")?;
-    let layer_id = page.layer_ids.first().cloned().unwrap_or_else(|| "layer-1".into());
+    let layer_id = crate::canvas::owning_layer(page, &mut artifact_mutations).ok_or_else(|| crate::faults::LAYER_LOCKED.fault())?;
     let frame = Frame::Image {
         id: frame_id.clone(),
         layer_id: layer_id.clone(),
@@ -116,9 +116,14 @@ fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg
     })
 }
 
+/// 📄️ The page the dropping window shows, which the delegated add commands are addressed to.
+fn window_page_id(doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>) -> Option<String> {
+    crate::canvas::page_or_first(doc.snapshot, &current(cfg).active_page_id).map(|page| page.id.clone())
+}
+
 /// 🐛️ Delegates document creation to `add_page`/`add_frame`'s own handlers so "drop adds content"
 /// has one implementation, then always clears the drag-ghost regardless of surface/outcome.
-pub fn handle(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     let blueprint = surface_is_blueprint(payload.surface_id.as_deref());
     if !blueprint {
         return Ok(Emit::default());
@@ -127,9 +132,9 @@ pub fn handle(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg:
     if payload.source_link_id.is_some() || payload.source_document_id.is_some() || native_artifact_kind(&payload.kind).is_some() {
         place_image(payload, doc, cfg, wx, wy)
     } else if payload.kind == "page" {
-        add_page::handle(&add_page::AddPage {}, doc, cfg)
+        add_page::handle(&add_page::AddPage { after_page_id: window_page_id(doc, cfg) }, doc, cfg)
     } else {
-        add_frame::handle(&add_frame::AddFrame { kind: payload.kind.clone(), x: Some(wx), y: Some(wy), page_id: None }, doc, cfg)
+        add_frame::handle(&add_frame::AddFrame { kind: payload.kind.clone(), x: Some(wx), y: Some(wy), page_id: window_page_id(doc, cfg) }, doc, cfg)
     }
 }
 

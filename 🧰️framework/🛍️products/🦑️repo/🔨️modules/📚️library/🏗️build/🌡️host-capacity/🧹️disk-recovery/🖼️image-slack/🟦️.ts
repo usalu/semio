@@ -9,7 +9,7 @@ import {diskTextV1,type DiskLanguageV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🖼️ What the gate may return from the fixed cache images: the floors of a candidate, the filesystem overhead that is not slack, the elastic partitions that the product's regrow may retire and the command that does it. */
-export type ImageSlackPolicyV1=Readonly<{version:1;minimumSlackBytes:number;minimumSlackPercent:number;filesystemOverheadBytes:number;regrowProfiles:readonly string[];command:string;reclaimCommand:string;reclaimProfiles:readonly string[]}>;
+export type ImageSlackPolicyV1=Readonly<{version:1;minimumSlackBytes:number;minimumSlackPercent:number;filesystemOverheadBytes:number;regrowProfiles:readonly string[];servingProfiles:readonly string[];command:string;reclaimCommand:string;reclaimProfiles:readonly string[]}>;
 export const IMAGE_SLACK_V1:ImageSlackPolicyV1=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.ImageSlack.const)));
 
 /** 📏️ One fixed image of the machine: the bytes it holds on the host volume, the bytes its filesystem uses inside, their difference less the filesystem overhead (the slack no collector inside the image can return) and whether it is attached. */
@@ -18,8 +18,8 @@ export type ImageRowV1=Readonly<{id:string;directory:string;device?:number;mount
 export type ImageReclaimOutcomeV1=Readonly<{kind:"reclaimed"|"unchanged"|"unconfirmed"|"failed";message?:string}|{kind:"skipped";reason:ImageReclaimSkipReasonV1}>;
 /** 📏️ The slack below which an image is not worth a cycle: the larger of the bytes floor and the percentage of its allocation. */
 export function slackFloorV1(row:ImageRowV1,policy:ImageSlackPolicyV1=IMAGE_SLACK_V1):number{return Math.max(policy.minimumSlackBytes,Math.ceil(row.allocatedBytes*policy.minimumSlackPercent/100));}
-/** 🧭️ What the gate does with one image and why: `retire` it, or skip it because it is not an elastic recomputable partition (`not-elastic`), its slack is below the floor (`below-floor`), the volume is already served by larger ones (`not-needed`) or it is not attached so its inside is unknown (`unmounted`). */
-export type ImageVerdictV1=Readonly<{id:string;slackBytes:number;action:"retire"|"skip";reason:"slack"|"not-elastic"|"below-floor"|"not-needed"|"unmounted"}>;
+/** 🧭️ What the gate does with one image and why: `retire` it, or skip it because it is not an elastic recomputable partition (`not-elastic`), it holds the sealed store that readers serve from (`serving`), its slack is below the floor (`below-floor`), the volume is already served by larger ones (`not-needed`) or it is not attached so its inside is unknown (`unmounted`). */
+export type ImageVerdictV1=Readonly<{id:string;slackBytes:number;action:"retire"|"skip";reason:"slack"|"not-elastic"|"serving"|"below-floor"|"not-needed"|"unmounted"}>;
 /** 🏁️ What the product's regrow answered for one image: `retired` (a fresh image is born by the next opener), `held` (a command holds the image mapped, the exclusive non-waiting try ended silently), `journal` (the journal does not admit whole retirement) or `failed`. */
 export type ImageOutcomeV1=Readonly<{kind:"retired"|"held"|"journal"|"skipped"|"failed";message?:string}>;
 
@@ -48,7 +48,8 @@ export function decideImageSlackV1(rows:readonly ImageRowV1[],needBytes:number,p
  let remaining=needBytes;const verdicts:ImageVerdictV1[]=[];
  for(const row of [...rows].sort((first,second)=>second.slackBytes-first.slackBytes||(first.id<second.id?-1:1))){
   const base={id:row.id,slackBytes:row.slackBytes},floor=Math.max(policy.minimumSlackBytes,Math.ceil(row.allocatedBytes*policy.minimumSlackPercent/100));
-  if(!policy.regrowProfiles.includes(row.id))verdicts.push({...base,action:"skip",reason:"not-elastic"});
+  if(policy.servingProfiles.includes(row.id))verdicts.push({...base,action:"skip",reason:"serving"});
+  else if(!policy.regrowProfiles.includes(row.id))verdicts.push({...base,action:"skip",reason:"not-elastic"});
   else if(!row.mounted)verdicts.push({...base,action:"skip",reason:"unmounted"});
   else if(row.slackBytes<floor)verdicts.push({...base,action:"skip",reason:"below-floor"});
   else if(remaining<=0)verdicts.push({...base,action:"skip",reason:"not-needed"});
@@ -76,7 +77,7 @@ export async function collectImageSlackV1(input:Readonly<{rows:readonly ImageRow
    if(answer.kind==="unconfirmed"){if(free!==undefined&&free>=input.targetFreeBytes)break;continue;}
   }
   const need=Math.max(0,input.targetFreeBytes-(free??0)),verdict=decideImageSlackV1([row],need,input.policy)[0];
-  const inspectDetached=input.inspectDetached!==false&&input.pressureDevice!==undefined&&free!==undefined&&need>0&&!row.mounted&&policy.regrowProfiles.includes(row.id)&&row.allocatedBytes>=policy.filesystemOverheadBytes+slackFloorV1(row,policy);
+  const inspectDetached=input.inspectDetached!==false&&input.pressureDevice!==undefined&&free!==undefined&&need>0&&!row.mounted&&policy.regrowProfiles.includes(row.id)&&!policy.servingProfiles.includes(row.id)&&row.allocatedBytes>=policy.filesystemOverheadBytes+slackFloorV1(row,policy);
   if(verdict===undefined||verdict.action!=="retire"&&!inspectDetached)continue;
   const before=free??0,outcome=await input.retire(row.id,input.signal).catch(error=>{if(input.signal?.aborted)throw error;return{kind:"failed",message:String((error as Error)?.message??error).slice(0,200)} as ImageOutcomeV1;});
   free=input.freeBytes()??free;

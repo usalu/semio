@@ -1,0 +1,101 @@
+{
+  "title": "Align XLSX UI With the Semio Window Model",
+  "emoji": "🪟",
+  "status": "open",
+  "description": "The xlsx app is not consistent with the semio philosophy: Tools are app-wide (multi window) interactive tools. Utility is a window-specific tool. Commands are app-wide (affecting multiple windows) effects. Actions are window-specific effects (affecting only one window). Window options are window-specific for any setting that affects exactly one window. Windows have exactly one purpose (e.g. just clean infinite canvas, table, 3d model, etc and not split with multi different ui elements). Absolutely every feature must be thought as interactive as possible, be fast and work end to end from user perspective.",
+  "summary": "XLSX UI aligned with the semio window model: the select-cells and array-formula tools are app-wide; set-cell, array formula and the worksheet add, rename, reorder and remove are commands; the worksheet pin is a window option set by the set-worksheet-pin action; Details and Source are single-purpose windows; raw-XML commands are hidden from the palette; Details has inline inputs to add attributes, elements and text. Framework fixes found through the live stall, each with a law or fixture: intent route repeats, TurnReserve/TurnFloor, release-share limits, the soft-quote scope clamp, named receiving exit gates, CommitPolicy::for_verb (rebases for undo, redo, noteShellCommand and others), the shared draft render Set and adoptDraftState, and faultRefusalDetailV1 in the input ledger. Locale fallbacks in the grid are now exhaustive. The Playwright journey passes all 8 steps in en and de on the final office build and matches the openpyxl oracle. 9 of 11 stdio hub descriptor pairs regenerated, with descriptor_is_fresh green. semio and image remain stale: their aggregate lib's rustc exceeds the warden's 9830 MB local-unit cap (60% of 16 GiB), which needs the split-app-fleet carve; the hub editor_catalog is blocked by the same units. Open follow-ups: framework taxonomy V2–V6, and protocol op ids for refusals of strict reserved verbs. The full list of 203 changed repo files is in changed-files.md; the descriptor work is in descriptor-regeneration.md; status is in 📓️progress.md. Build caches (43 GiB) and 🗑️generated are deleted; scripts and reports are kept.",
+  "goal": "runningxlsx",
+  "sessions": [
+    "ffe4907a-68a1-44ba-84ad-9cf44d1f0961",
+    "4a7b109f-85a1-4e4b-9b77-2547047cdd3b"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-06 16:04:12",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "The xlsx app is not consistent with the semio philosophy: Tools are app-wide (multi window) interactive tools. Utility is a window-specific tool. Commands are app-wide (affecting multiple windows) effects. Actions are window-specific effects (affecting only one window). Window options are window-specific for any setting that affects exactly one window. Windows have exactly one purpose (e.g. just clean infinite canvas, table, 3d model, etc and not split with multi different ui elements). Absolutely every feature must be thought as interactive as possible, be fast and work end to end from user perspective.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-08 19:14:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "XLSX UI aligned with the semio window model: the select-cells and array-formula tools are app-wide; set-cell, array formula and the worksheet add, rename, reorder and remove are commands; the worksheet pin is a window option set by the set-worksheet-pin action; Details and Source are single-purpose windows; raw-XML commands are hidden from the palette; Details has inline inputs to add attributes, elements and text. Framework fixes found through the live stall, each with a law or fixture: intent route repeats, TurnReserve/TurnFloor, release-share limits, the soft-quote scope clamp, named receiving exit gates, CommitPolicy::for_verb (rebases for undo, redo, noteShellCommand and others), the shared draft render Set and adoptDraftState, and faultRefusalDetailV1 in the input ledger. Locale fallbacks in the grid are now exhaustive. The Playwright journey passes all 8 steps in en and de on the final office build and matches the openpyxl oracle. 9 of 11 stdio hub descriptor pairs regenerated, with descriptor_is_fresh green. semio and image remain stale: their aggregate lib's rustc exceeds the warden's 9830 MB local-unit cap (60% of 16 GiB), which needs the split-app-fleet carve; the hub editor_catalog is blocked by the same units. Open follow-ups: framework taxonomy V2–V6, and protocol op ids for refusals of strict reserved verbs. The full list of 203 changed repo files is in changed-files.md; the descriptor work is in descriptor-regeneration.md; status is in 📓️progress.md. Build caches (43 GiB) and 🗑️generated are deleted; scripts and reports are kept.",
+      "files": [
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️📘️pdf🗃️🧩️component⚙️🔣️"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🔤️text🗃️🧩️component⚙️🔣️"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️component💾🛂️descriptor"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🔢️binary🗃️🧩️component⚙️🔣️"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🛠️cad🗃️🧩️component⚙️🔣️"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🛠️cad🗃️🧩️component💾🛂️descriptor"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️component⚙️🔣️"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🔤️text🗃️🧩️component💾🛂️descriptor"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🎵️media🗃️🧩️component⚙️🔣️"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🎵️media🗃️🧩️component💾🛂️descriptor"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🏠️bim🗃️🧩️component💾🛂️descriptor"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️💼️office🗃️🧩️component💾🛂️descriptor"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️📘️pdf🗃️🧩️component💾🛂️descriptor"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🔢️binary🗃️🧩️component💾🛂️descriptor"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🔺️mesh🗃️🧩️component⚙️🔣️"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🔺️mesh🗃️🧩️component💾🛂️descriptor"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️🏠️bim🗃️🧩️component⚙️🔣️"
+        },
+        {
+          "path": "🛅🌎️hub🗃️🧩️compositions🗃️🗄️stdio🗃️🧩️extensions🗃️💼️office🗃️🧩️component⚙️🔣️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-08 19:14:20",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Finish the remaining items end to end. Classify interactions V2–V4 (worksheet pick, cell pick, artifact tree) and panels V5–V6 (Activity, Artifact tab) into the Tool, Utility, Command, Action and Window option taxonomy. Make the semio and image hub units compile under the warden's local-unit cap (the split-app-fleet carve), then regenerate their descriptors and run the hub editor_catalog.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

@@ -312,7 +312,7 @@ test("the cache decision fails closed",()=>{
  expect(buildCacheDecisionV1(task({outputs:[],metadata:{semio:{cache:{version:1,class:"deterministic",reason:"pure-function-of-inputs"}}}}),false)).toEqual({cache:true});
  expect(buildCacheDecisionV1(task({outputs:[],metadata:{semio:{cache:{version:1,class:"side-effecting",reason:"publishes-remote"}}}}),false).cache).toBe(false);
  expect(()=>buildCacheDecisionV1(task({cache:true,outputs:[],metadata:{semio:{cache:{version:1,class:"live",reason:"exercises-host-resources"}}}}),false)).toThrow();
- expect(()=>buildCacheDecisionV1(task({outputs:[],metadata:{semio:{cache:{class:"nonsense"}}}}),false)).toThrow("Closed repository cache decision");
+ expect(()=>buildCacheDecisionV1(task({outputs:[],metadata:{semio:{cache:{class:"nonsense"}}}}),false)).toThrow("closed-repository-cache-decision-required");
 });
 
 const workspace=(name:string,files:Record<string,string>)=>{const directory=fresh(name);for(const[path,body]of Object.entries(files)){mkdirSync(dirname(join(directory,path)),{recursive:true});writeFileSync(join(directory,path),body);}return directory;};

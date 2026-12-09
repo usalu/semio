@@ -31,7 +31,7 @@ describe("tool registry document", () => {
     const shared = clone(); shared.tools[2].commands.push("bun");
     expect(() => readToolRegistryV1(shared)).toThrow("belongs to");
     const via = clone(); via.tools.find((tool: any) => tool.id === "tsc").locate[1].via = "nope";
-    expect(() => readToolRegistryV1(via)).toThrow("unknown tool nope");
+    expect(() => readToolRegistryV1(via)).toThrow("tool-registry-invalid-locates-through-unknown-tool");
     const bad = clone(); bad.tools[0].id = "Bad Id";
     expect(() => readToolRegistryV1(bad)).toThrow("invalid");
   });

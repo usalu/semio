@@ -8,7 +8,7 @@
 //! An engine fault never shows as an empty model: a read keeps the last complete inference and adds the finding [`DiagnosticCode::InferenceFault`], which the diagnostics panel and the problem counters show in English and German
 //! ([`shown`]); the calls whose caller can refuse (`try_*`, exports, jobs) hand the fault over as a value.
 
-use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, ModelInferenceSession, RunProgress, SessionRun, UpdateReport};
+use crate::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
 use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::{ordered, Diagnostic, DiagnosticCode, DiagnosticIndex};
 use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::SpaceRoom;
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
@@ -68,6 +68,19 @@ pub fn with_inference<R>(instance: Instance<'_>, snapshot: &ModelSnapshot, read:
     })
 }
 
+/// 🪪️ The revision the committed snapshot of `doc` is: the render's committed revision or the revision a command is admitted at (a view that shows a running tool's provisional state names none).
+pub fn stamp_of(doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>) -> Option<SnapshotStamp> {
+    doc.committed_render_operation().map(|operation| operation.canonical_base_revision).or_else(|| doc.operation_optional().filter(|_| doc.tool_run().is_none()).map(|operation| operation.canonical_base_revision)).map(SnapshotStamp)
+}
+
+/// 💡️ [`with_inference`] for the snapshot of `doc`: its revision answers an unchanged document without comparing or cloning the model.
+pub fn with_document_inference<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, read: impl FnOnce(&ModelInference) -> R) -> R {
+    lend(instance, DOCUMENT, |session| {
+        let result = session.try_sync_at(stamp_of(doc), doc.snapshot).map(|_| ());
+        read(&shown(session, result))
+    })
+}
+
 /// 🪟️ Associates the mounted view's authenticated document revision with its completed inference.
 pub fn with_view_inference<R>(instance: Instance<'_>, doc: &semio_plugin::ArtifactView<'_, ModelSnapshot>, read: impl FnOnce(&ModelInference) -> R) -> R {
     let Some(operation) = doc.committed_render_operation() else {
@@ -77,7 +90,7 @@ pub fn with_view_inference<R>(instance: Instance<'_>, doc: &semio_plugin::Artifa
         });
     };
     lend(instance, DOCUMENT, |session| {
-        let result = session.try_sync(doc.snapshot).map(|_| ());
+        let result = session.try_sync_at(Some(SnapshotStamp(operation.canonical_base_revision)), doc.snapshot).map(|_| ());
         if result.is_ok() {
             session.record_rendered_revision(operation.canonical_base_revision);
         }
@@ -91,19 +104,15 @@ pub fn try_with_inference<R>(instance: Instance<'_>, snapshot: &ModelSnapshot, r
 }
 
 /// 📝️ Records the concrete diffs of `mutations` the editor emits against `snapshot`, in order, for the instance's next sync. Each mutation's diff is read against the state the ones
-/// before it leave; a mutation whose diff does not apply records nothing and the next sync walks the plan.
+/// before it leave; a mutation whose diff does not apply records nothing and the next sync walks the plan. One mutation costs its diff; a sequence costs one working copy.
 pub fn record_mutations<Op: ColdMutation<ModelSnapshot, ReferenceDiff = ModelDiff>>(instance: Instance<'_>, snapshot: &ModelSnapshot, mutations: &[Op]) {
     let Some(handle) = instance else { return };
     let mut sum = ModelDiff::default();
     let mut state: Option<ModelSnapshot> = None;
     for (index, mutation) in mutations.iter().enumerate() {
-        let base = state.as_ref().unwrap_or(snapshot);
-        let (diff, _) = mutation.diff(base).into_parts();
-        if index + 1 < mutations.len() {
-            match protocol::apply_diff_cold(&diff, base) {
-                Ok(next) => state = Some(next),
-                Err(_) => return,
-            }
+        let (diff, _) = mutation.diff(state.as_ref().unwrap_or(snapshot)).into_parts();
+        if index + 1 < mutations.len() && protocol::apply_diff_cold_into(&diff, state.get_or_insert_with(|| snapshot.clone())).is_err() {
+            return;
         }
         sum.absorb(diff);
     }
@@ -165,18 +174,29 @@ pub struct Analysis {
     local: Option<ModelInferenceSession>,
     run: Option<SessionRun>,
     rendered_revision: Option<[u8; 32]>,
+    stamp: Option<SnapshotStamp>,
     done: bool,
 }
 
 impl Analysis {
     /// 🏗️ An analysis of the document that `instance` shows.
     pub fn new(instance: Instance<'_>) -> Self {
-        Self { access:Default::default(),instance: instance.cloned(), local: None, run: None, rendered_revision: None, done: false }
+        Self { access:Default::default(),instance: instance.cloned(), local: None, run: None, rendered_revision: None, stamp: None, done: false }
     }
 
     /// 🪪️ Uses an already rendered projection only for the admitted command's exact document revision.
     pub fn for_rendered_revision(instance: &ArtifactInstanceOperationOwnerHandle, revision: [u8; 32]) -> Self {
         Self { rendered_revision: Some(revision), ..Self::new(Some(instance)) }
+    }
+
+    /// 🧭️ An analysis that drives the session to the committed snapshot of `revision` itself, in bounded steps, instead of waiting for a render to do it.
+    pub fn driving(instance: &ArtifactInstanceOperationOwnerHandle, revision: [u8; 32]) -> Self {
+        Self { stamp: Some(SnapshotStamp(revision)), ..Self::new(Some(instance)) }
+    }
+
+    /// 🪹️ Whether the analysis holds no pending typed ownership of the mounted session.
+    pub fn terminal_is_empty(&self) -> bool {
+        self.access.terminal_is_empty() && self.run.as_ref().is_none_or(|run| run.instance_access.terminal_is_empty())
     }
 
     /// 📖️ Lends the completed projection for this exact revision under the original caller.
@@ -224,11 +244,15 @@ impl Analysis {
             return Ok(RunProgress { fraction: 1.0, done: true, ..RunProgress::default() });
         }
         let rendered_revision = self.rendered_revision;
+        let stamp = self.stamp;
         let progress = self.session(cx,|session,slot,cx| {
-            if rendered_revision.is_some_and(|revision| session.has_rendered_revision(revision)) {
+            if let Some(revision) = rendered_revision {
+                if !session.has_rendered_revision(revision) {
+                    return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, PROJECTION_UNAVAILABLE).into());
+                }
                 return Ok(if cx.charge_work_unit() { RunProgress { fraction: 1.0, done: true, ..RunProgress::default() } } else { RunProgress::default() });
             }
-            let Some(mut run)=slot.take()else{*slot=session.begin_sync_funded(cx)?;return Ok(RunProgress::default())};
+            let Some(mut run)=slot.take()else{*slot=session.begin_sync_funded(stamp,cx)?;return Ok(RunProgress::default())};
             match session.step(&mut run,snapshot,cx) {
                 Ok(progress) if progress.done=>{let result=session.finish(&mut run,snapshot,cx).map(|_|progress);if result.is_err(){*slot=Some(run)}result},
                 Ok(progress) => {
@@ -236,6 +260,7 @@ impl Analysis {
                     Ok(progress)
                 }
                 Err(error) => {
+                    let _=session.finish(&mut run,snapshot,cx);
                     *slot=Some(run);
                     Err(error)
                 }

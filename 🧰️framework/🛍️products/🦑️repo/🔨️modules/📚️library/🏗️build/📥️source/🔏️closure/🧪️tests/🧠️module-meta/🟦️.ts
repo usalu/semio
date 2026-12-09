@@ -1,3 +1,4 @@
+import{capturedLoaderPrefixV1}from"../../🍞️bun/🚚️launch/🟨️.mjs";
 import{test,expect}from"bun:test";
 import{createHash}from"node:crypto";
 import{closeSync as closeFileV1,mkdirSync as makeDirectoryV1,mkdtempSync as makeTemporaryV1,openSync as openFileV1,realpathSync as realPathV1,rmSync as removeTreeV1,writeFileSync as writeFileSyncV1}from"node:fs";
@@ -19,7 +20,7 @@ function snapshotOfV1(root:string,files:Readonly<Record<string,string>>):{text:s
 /** 🏃️ Runs the tree under the aux loader, the snapshot an inherited file descriptor 3 as the command publishes it. */
 function runLoadedV1(area:string,files:Readonly<Record<string,string>>):{status:number|null;out:string;err:string}{
  const root=join(area,"loaded"),{text,sha256}=snapshotOfV1(root,files),file=join(area,"snapshot.json");writeFileSyncV1(file,text);const descriptor=openFileV1(file,"r");
- try{const run=spawnSyncV1(process.execPath,["--eval",buildSourceClosureStreamLoaderV1,"--",sha256],{encoding:"utf8",env:environmentV1,stdio:["ignore","pipe","pipe",descriptor]});return{status:run.status,out:run.stdout,err:run.stderr};}finally{closeFileV1(descriptor);}
+ try{const run=spawnSyncV1(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),sha256],{encoding:"utf8",env:environmentV1,stdio:["ignore","pipe","pipe",descriptor]});return{status:run.status,out:run.stdout,err:run.stderr};}finally{closeFileV1(descriptor);}
 }
 
 /** 🌍️ Runs the same tree natively from disk by Bun's own module loader, the independent implementation the loader is checked against. */

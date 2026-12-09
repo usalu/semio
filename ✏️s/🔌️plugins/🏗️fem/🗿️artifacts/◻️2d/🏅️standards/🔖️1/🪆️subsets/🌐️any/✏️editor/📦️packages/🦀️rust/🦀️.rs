@@ -31,10 +31,9 @@ pub mod editor {
         mod wasm;
         #[path = "."]
         pub mod commands {
+            pub use semio_s_artifact_fem_2d_editor_result_commands::editor::fem2d::commands::{result_animation_tick, set_result_animation, set_result_display};
             #[path = "../../🎮️commands/🎥️set-camera/🦀️.rs"]
             pub mod set_camera;
-            #[path = "../../🎮️commands/👁️set-result-display/🦀️.rs"]
-            pub mod set_result_display;
             #[path = "../../🎮️commands/🖱️canvas-pointer-down/🦀️.rs"]
             pub mod canvas_pointer_down;
             #[path = "../../🎮️commands/🖱️canvas-pointer-move/🦀️.rs"]
@@ -43,10 +42,6 @@ pub mod editor {
             pub mod canvas_pointer_up;
             #[path = "../../🎮️commands/🎯️focus-entity/🦀️.rs"]
             pub mod focus_entity;
-            #[path = "../../🎮️commands/⏱️result-animation-tick/🦀️.rs"]
-            pub mod result_animation_tick;
-            #[path = "../../🎮️commands/⏯️set-result-animation/🦀️.rs"]
-            pub mod set_result_animation;
             #[path = "../../🎮️commands/🧭️gumball/🦀️.rs"]
             pub mod gumball;
         }

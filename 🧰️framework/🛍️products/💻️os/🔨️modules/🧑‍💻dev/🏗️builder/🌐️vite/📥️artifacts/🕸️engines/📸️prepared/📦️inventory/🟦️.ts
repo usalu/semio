@@ -1,0 +1,2 @@
+/** 📋️ Requires the exact renderer package manifest and published file roster. */
+export function exactPreparedRendererPackageV1(value:Readonly<{packageName:string;files:readonly string[];declaredFiles:readonly string[]}>,name:string,base:string):boolean{const files=[base+"_bg.wasm",base+".js",base+".d.ts",base+"_bg.wasm.d.ts"],same=(a:readonly string[],b:readonly string[])=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());return value.packageName===name&&same(value.declaredFiles,files)&&same(value.files,[...files,"package.json",".gitignore"]);}

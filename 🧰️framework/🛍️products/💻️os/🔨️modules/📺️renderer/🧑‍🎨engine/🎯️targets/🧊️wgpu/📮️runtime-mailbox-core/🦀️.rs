@@ -79,7 +79,6 @@ impl<T, const CAPACITY: usize> BoundedCompletionQueue<T, CAPACITY> {
         true
     }
 
-    #[cfg(any(not(target_arch = "wasm32"), test))]
     pub fn cancel_interaction_reservation(&mut self) -> bool {
         let Some(next) = self.in_flight.checked_sub(1) else { return false };
         self.in_flight = next;

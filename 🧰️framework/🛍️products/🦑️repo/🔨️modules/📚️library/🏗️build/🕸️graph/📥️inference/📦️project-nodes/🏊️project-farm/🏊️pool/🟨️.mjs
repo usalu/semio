@@ -183,6 +183,9 @@ function holdForExitV1(child) {
 
 const reclaimedDirectoriesV1 = createBoundedCacheV1({ name: "inference:reclaimed-directories", maxEntries: 256, maxBytes: 256 });
 
+/** ⏱️ The reason an outcome carries when a job waited past `projectDeadlineMilliseconds` of the policy for a child: the parent refuses the project with the typed `graph.farm-job-failed` and never asks again. */
+export const QUEUE_DEADLINE_LOST_V1 = "queue deadline";
+
 /**
  * 🧵️ A pool of worker processes, each running one service module (`open(session, where)` once, then `run(job)` per job, one at a time). Every job ends as `{ reply }`, `{ failure }` (the service threw) or `{ lost }` (the process died or timed out on every attempt), so a caller decides what a failed job means; nothing is thrown except the abort reason of the signal.
  * A lost job is sent again to a fresh process up to `maximumAttempts` times; more than `maximumRestarts` lost processes disable the pool. `accept(identity)` decides whether a worker that announced its identity may serve; a refusal disables the pool. A worker that grew past its memory budget is replaced after its job; `retired(slot, generation)` tells the caller that a process is gone, so it can reclaim what that process left.
@@ -201,7 +204,7 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
   const childEnvironment = { ...environment, ...graphFarmRuntimeEnvironmentV1(runtime, megabytes, policy), SEMIO_GRAPH_WORKER: "1", ...(auxiliaryFile === undefined ? {} : { SEMIO_GRAPH_WORKER_SNAPSHOT: auxiliaryFile }) };
   delete childEnvironment[policy.workersEnvironment];
 
-  const settle = (job, value) => { if (job.settled) return; job.settled = true; clearTimeout(job.timer); job.release?.(); job.resolve(value); };
+  const settle = (job, value) => { if (job.settled) return; job.settled = true; clearTimeout(job.timer); clearTimeout(job.deadline); job.release?.(); job.resolve(value); };
   const retire = (slot, graceful) => {
     const child = slot.child, generation = slot.generation;
     clearTimeout(slot.timer);
@@ -412,7 +415,7 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
       const job = queue.shift();
       if (job.settled) continue;
       busy++;
-      job.attempts++; job.dispatched = performance.now(); if (!job.begun) { job.begun = true; stats.queuedMilliseconds += job.dispatched - job.queued; }
+      job.attempts++; job.dispatched = performance.now(); if (!job.begun) { job.begun = true; clearTimeout(job.deadline); stats.queuedMilliseconds += job.dispatched - job.queued; }
       slot.state = "busy"; slot.job = job;
       armJob(slot, job);
       try { const jobFile = join(sessionDirectory, "job-" + job.id + ".json"); writeFileSync(jobFile, JSON.stringify(job.payload)); slot.child.send({ type: "run", id: job.id, jobFile }); } catch (error) { lose(slot, String(error?.message ?? error)); continue; }
@@ -473,6 +476,13 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
       return new Promise(resolve => {
         const job = { id: nextId++, payload, signal: options.signal, attempts: 0, alone: false, resolve, settled: false, timer: undefined, queued: performance.now(), dispatched: 0, expected: farmJobExpectedMillisecondsV1(payload, policy), front: false };
         queue.push(job);
+        job.deadline = setTimeout(() => {
+          if (job.begun || job.settled) return;
+          const at = queue.indexOf(job);
+          if (at >= 0) queue.splice(at, 1);
+          settle(job, { lost: QUEUE_DEADLINE_LOST_V1 });
+        }, scaledMillisecondsV1(policy.projectDeadlineMilliseconds, speed));
+        job.deadline.unref?.();
         if (options.signal) {
           const cancel = () => {
             if (job.settled) return;

@@ -7,16 +7,7 @@
   "frames": [
     {
       "delayMs": 40,
-      "rgba8": [
-        0,
-        0,
-        0,
-        255,
-        0,
-        0,
-        0,
-        255
-      ]
+      "rgba8": "AAAA/wAAAP8="
     }
   ],
   "icc": null,

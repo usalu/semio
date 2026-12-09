@@ -35,6 +35,9 @@ fn pretty_fixture_counted<T:ArtifactCanonicalJsonTree+semio_framework_value::ret
 
 fn pretty_fixture_bytes<T:ArtifactCanonicalJsonTree+semio_framework_value::retirement::RetireOwned>(root:T,words:bool,pause:Option<PrettyCancellation>,width:usize)->Vec<u8>{pretty_fixture_counted(root,words,pause,width).0}
 
+fn serde_octets<S:serde::Serializer>(bytes:&Vec<u8>,serializer:S)->Result<S::Ok,S::Error>{use base64::Engine;serializer.serialize_str(&base64::engine::general_purpose::STANDARD.encode(bytes))}
+fn serde_optional_octets<S:serde::Serializer>(bytes:&Option<Vec<u8>>,serializer:S)->Result<S::Ok,S::Error>{match bytes{Some(bytes)=>serde_octets(bytes,serializer),None=>serializer.serialize_none()}}
+
 #[test]
 fn pretty_nested_scalar_batch_has_bounded_paid_items(){crate::warm();
  fn object(width:usize,words:bool)->serde_json::Value{
@@ -453,11 +456,13 @@ quote:DerivedQuote,
 #[serde(skip_serializing_if="is_zero",serialize_with="decimal_to_serde")]
 position:u64,
 #[value(with="semio_framework_value::bytes",serialize_controlled_with="semio_framework_value::bytes::to_value_controlled")]
+#[serde(serialize_with="serde_octets")]
 octets:Vec<u8>,
 #[value(with="semio_framework_value::bytes::optional",serialize_controlled_with="semio_framework_value::bytes::optional::to_value_controlled",skip_serializing_if="Option::is_none")]
-#[serde(skip_serializing_if="Option::is_none")]
+#[serde(skip_serializing_if="Option::is_none",serialize_with="serde_optional_octets")]
 tail:Option<Vec<u8>>,
 #[value(with="semio_framework_value::bytes::optional")]
+#[serde(serialize_with="serde_optional_octets")]
 maybe:Option<Vec<u8>>,
 }
 
@@ -472,6 +477,7 @@ Mark {
 #[serde(skip_serializing_if="is_zero",serialize_with="decimal_to_serde")]
 prolog_position:u64,
 #[value(with="pack::value::bytes",serialize_controlled_with="pack::value::bytes::to_value_controlled")]
+#[serde(serialize_with="serde_octets")]
 payload:Vec<u8>,
 #[value(skip_serializing_if="is_zero_byte")]
 #[serde(skip_serializing_if="is_zero_byte")]
@@ -483,7 +489,7 @@ Bare,
 #[test]
 fn canonical_native_field_roles_match_serde_json_and_to_value_wire() {crate::warm();
 let rows:serde_json::Value=serde_json::from_str(crate::text("../../🌱️value/✨️derive/🧵️canonical/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
-let octets=|value:&serde_json::Value|->Vec<u8>{value.as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect()};
+let octets=|value:&serde_json::Value|->Vec<u8>{use base64::Engine;base64::engine::general_purpose::STANDARD.decode(value.as_str().unwrap()).unwrap()};
 let optional=|value:&serde_json::Value|(!value.is_null()).then(||octets(value));
 for row in rows["roles"].as_array().unwrap() {
 let roles=DerivedRoles{
@@ -756,6 +762,7 @@ header:FlatHeader,
 #[serde(serialize_with="serde_word")]
 weight:f32,
 #[value(with="pack::value::bytes")]
+#[serde(serialize_with="serde_octets")]
 payload:Vec<u8>,
 #[value(skip)]
 #[serde(skip)]
@@ -1028,8 +1035,38 @@ fn compact_octet_arrays_match_serde_with_bounded_copy_receipts(){crate::warm();
  let(mut source,_)=admit_source(values,grant);let projection=project_tree(&source).0;
  let(mut cursor,_)=ArtifactCanonicalJsonTreeCursor::admit(projection,admitted(ArtifactCanonicalJsonTreeCursor::constructor_demand())).unwrap_or_else(|(error,_)|panic!("tree admission: {error}"));
  let(mut output,mut copied)=(Vec::new(),0usize);
- for turn in 0..100_000{if cursor.terminal_is_empty(){break}let mut bytes=[0u8;8];let grant=admitted(cursor.next_demand().unwrap());let step=crate::fx(grant,|effect|cursor.advance(&mut bytes,effect)).unwrap();copied+=step.ownership.progress().copied_bytes;output.extend_from_slice(&bytes[..step.written_bytes]);assert!(turn<99_999);}
+ for turn in 0..100_000{if cursor.terminal_is_empty(){break}let mut bytes=[0u8;1024];let grant=admitted(cursor.next_demand().unwrap());let step=crate::fx(grant,|effect|cursor.advance(&mut bytes,effect)).unwrap();copied+=step.ownership.progress().copied_bytes;output.extend_from_slice(&bytes[..step.written_bytes]);assert!(turn<99_999);}
  assert_eq!(output,expected);assert!(copied<expected.len()*20,"{copied} copied bytes for {} output bytes",expected.len());
  for turn in 0..100_000{if source.terminal_is_empty(){break}let copy=source.next_close_copy_byte_demand().unwrap();let grant=admitted_cold_source(RetirementDemand{copy_bytes:copy,capacity_bytes:source.next_close_capacity_byte_demand(copy).unwrap(),release_bytes:source.next_close_release_byte_demand().unwrap(),depth:source.next_close_depth_demand().unwrap()});crate::fp(grant,|effect|source.close_step(effect.grant().maximum_copy_bytes,effect)).result.unwrap();assert!(turn<99_999);}
  assert!(source.terminal_is_empty());
+}
+
+#[test]
+fn one_mebibyte_octet_field_streams_as_bulk_base64_runs_within_quote_sized_grants(){crate::warm();
+use base64::Engine;
+let bytes:Vec<u8>=(0..1usize<<20).map(|index|(index.wrapping_mul(31)^(index>>8)) as u8).collect();
+let oracle=format!("\"{}\"",base64::engine::general_purpose::STANDARD.encode(&bytes)).into_bytes();
+let wide=RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:1<<40,maximum_capacity_bytes:1<<40,maximum_release_bytes:1<<40,maximum_depth:1<<20};
+let(mut source,_)=admit_source(semio_framework_value::DslValue::Bytes(bytes),wide);
+let projection=project_tree(&source).0;
+let demand=ArtifactCanonicalJsonTreeCursor::constructor_demand();
+let(mut cursor,_)=ArtifactCanonicalJsonTreeCursor::admit(projection,RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth}).unwrap_or_else(|(error,_)|panic!("octet tree admission: {error}"));
+let mut output=Vec::new();let mut copied_items=0usize;let mut buffer=vec![0u8;1<<16];
+while !cursor.terminal_is_empty(){
+assert!(copied_items<4096,"octet tree cursor did not settle within 4096 paid items");
+let quote=cursor.next_demand().unwrap();
+let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:quote.copy_bytes,maximum_capacity_bytes:quote.capacity_bytes,maximum_release_bytes:quote.release_bytes,maximum_depth:quote.depth};
+let step=crate::fx(grant,|e|cursor.advance(&mut buffer,e)).unwrap();
+let progress=step.ownership.progress();
+assert!(progress.fits(grant));
+copied_items+=progress.copied_items;
+output.extend_from_slice(&buffer[..step.written_bytes]);
+}
+assert!(cursor.is_complete());
+assert_eq!(output.len(),oracle.len());
+assert!(output==oracle,"octet tree bytes differ from the base64 reference");
+assert!(copied_items<4096,"{copied_items} paid items for 1 MiB of octets");
+drop(cursor);
+for _ in 0..100_000{if source.terminal_is_empty(){break;}let demand=source.next_close_demand(wide.maximum_copy_bytes).unwrap();let grant=RetainedCloneGrant{maximum_items:wide.maximum_items,maximum_copy_bytes:demand.copy_bytes.max(1),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};crate::fp(grant,|e|source.close_step(e.grant().maximum_copy_bytes,e)).result.unwrap();}
+assert!(source.terminal_is_empty());
 }

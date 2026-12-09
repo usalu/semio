@@ -222,6 +222,28 @@
         "command": "repo ./📜️script.ts verify cad-document-contract native",
         "forwardAllArgs": true
       }
+    },
+    "test-browser-acceptance": {
+      "executor": "repo:script",
+      "dependsOn": [
+        "@semio-tech/framework-os-dev:activate-cad-react-prototype"
+      ],
+      "cache": false,
+      "outputs": [],
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "drives-running-process"
+          }
+        }
+      },
+      "options": {
+        "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript",
+        "command": "repo ./📜️script.ts verify time-travel --activated --scenario ✏️s/🔌️plugins/📐️cad/🧪️tests/⏪️time-travel/🟦️.ts --renderer react --locales en,de",
+        "forwardAllArgs": true
+      }
     }
   }
 }

@@ -130,7 +130,7 @@ pub use super::{FixtureUiArena, OriginalFixtureCaller, OriginalFixtureScope, Ori
 mod fixture_dispatch_steps_and_document_loading;
 pub use fixture_dispatch_steps_and_document_loading::{
     assert_editor_genesis_children_declared, assert_viewer_genesis_children_declared,
-    admit_document_archive_load, admit_document_archive_merge, arm_host_lifetime, arm_host_turn_fuel, arm_host_turn_grant, fixture_end_turn, fixture_next_host_turn, fixture_renew_turn, settle_framework_reserved_admission, fixture_succeed_event_stock, HostLifetimeGuard, HostLifetimeStock, HostTurnFuelGuard, HostTurnGrantGuard,
+    admit_document_archive_load, admit_document_archive_merge, arm_host_lifetime, arm_host_turn_fuel, arm_host_turn_grant, fixture_end_turn, fixture_next_host_turn, fixture_renew_turn, settle_framework_reserved_admission, settle_framework_reserved_admission_counted, fixture_succeed_event_stock, HostLifetimeGuard, HostLifetimeStock, HostTurnFuelGuard, HostTurnGrantGuard,
     dispatch_fixture_action, dispatch_original_fixture_command, ensure_fixture_cancellation_issuer, FixtureOriginalJob, dispatch_fixture_command, dispatch_fixture_response_action, poll_fixture_media_export, produce_fixture_media, retain_fixture_media_export_result, submit_fixture_media_export, take_fixture_media_export_chunk, drain_maintenance_pressure, export_fixture_media,
     fixture_identity, CallerIdentityWork, fixture_job_outcome, fixture_mounted_policy, fixture_payload_bytes, fixture_pending_effects,
     fixture_progress, fixture_retained_turn, fixture_step, fixture_step_context,
@@ -150,8 +150,9 @@ pub use registered_app_construction_and_typed_operation_settlement::{
     register_framework_reserved_action_factories, retain_original_ownership_receipts,
     settle_extension_invocations, settle_registered_typed_operation, settle_registered_typed_operation_within, settle_store_constructor,
     settle_store_constructor_close, PendingExtensionInvocation, SettledExtensionInvocations, ExtensionDeliveryCost,
-    TypedOperationFixtureOwnershipReceipt, TypedOperationFixtureReceipt,
+    TypedOperationFixtureOwnershipReceipt, TypedOperationFixtureReceipt, TypedOperationTurnCost,
 };
+pub use semio_plugin_reactor_app::{take_maintenance_unit_costs, MaintenanceUnitCost};
 
 
 #[path = "🔁️live-cleanup-zero-progress-law/🦀️.rs"]

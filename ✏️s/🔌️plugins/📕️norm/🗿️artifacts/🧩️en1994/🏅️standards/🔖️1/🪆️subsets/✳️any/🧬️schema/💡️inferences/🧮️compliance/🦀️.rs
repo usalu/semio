@@ -87,10 +87,16 @@ pub fn evaluate(document: &En1994Snapshot) -> CheckReport {
     evaluate_scoped(document, Scope::All)
 }
 
+/// 🧹️ Drops the NDP reads logged outside any check, so the next check reports only its own reads whatever ran before it on this thread.
+fn discard_ndp_reads() {
+    let _ = semio_s_plugin_norm_compliance::drain_ndp_reads();
+}
+
 /// 🎯️ The evaluation restricted to `scope`: the parts `empty`, `fire-rating`, `bridge-kind` (verdicts) or one row of `beams`, `columns`, `slabs`, `cases`, `fireBeams`, `fireSlabs`, `fireColumns`, `bridgeBeams`; the ordered concatenation of the units in [`En1994Units`] is [`evaluate`].
 pub fn evaluate_scoped(document: &En1994Snapshot, scope: Scope<'_>) -> CheckReport {
     let mut report = CheckReport::default();
     let annex = document.annex;
+    discard_ndp_reads();
     if document.beams.is_empty() && document.columns.is_empty() && document.slabs.is_empty() {
         if scope.part("empty") {
             report.push(head(annex, "en1994.subject.empty".into(), "1994-1-1", "1", SubjectRef::whole(lc("Composite structure", "Verbundtragwerk")), "Subject presence", "Gegenstand vorhanden").not_applicable(lc("No beams, columns or slabs to assess.", "Keine Träger, Stützen oder Decken zur Bewertung.")).build());
@@ -99,6 +105,7 @@ pub fn evaluate_scoped(document: &En1994Snapshot, scope: Scope<'_>) -> CheckRepo
         return report;
     }
     for (_, beam) in document.beams.iter().enumerate().filter(|(index, _)| scope.admits("beams", *index)) {
+        discard_ndp_reads();
         for action in &beam.actions {
             push_dual_source_action_check(&mut report, annex, &beam.id, &format!("beams[id={}].actions[id={}]", beam.id, action.id), action);
         }
@@ -106,17 +113,22 @@ pub fn evaluate_scoped(document: &En1994Snapshot, scope: Scope<'_>) -> CheckRepo
         extensions::beam_extensions(&mut report, document, beam);
     }
     for (_, col) in document.columns.iter().enumerate().filter(|(index, _)| scope.admits("columns", *index)) {
+        discard_ndp_reads();
         columns::evaluate_column(&mut report, document, col);
         extensions::column_extensions(&mut report, document, col);
     }
     for (_, slab) in document.slabs.iter().enumerate().filter(|(index, _)| scope.admits("slabs", *index)) {
+        discard_ndp_reads();
         for action in &slab.actions {
             push_dual_source_action_check(&mut report, annex, &slab.id, &format!("slabs[id={}].actions[id={}]", slab.id, action.id), &CharacteristicAction::from(action));
         }
         slabs::evaluate_slab(&mut report, document, slab);
     }
+    discard_ndp_reads();
     fire_and_bridge::evaluate_fire(&mut report, document, scope);
+    discard_ndp_reads();
     fire_and_bridge::evaluate_bridge(&mut report, document, scope);
+    discard_ndp_reads();
     report.extend(case_catalogue::evaluate_design_cases(annex, &document.cases, scope).checks);
     report
 }

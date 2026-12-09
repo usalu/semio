@@ -1,0 +1,22 @@
+[package]
+name = "semio-framework-filesystem-folder-watch"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+workspace = "../../../../../.."
+description = "Event-driven folder watch over the operating system's own change notification, with a fingerprint fallback for filesystems that cannot notify."
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "filesystem-folder-watch"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[dependencies]
+serde_json = { workspace = true }

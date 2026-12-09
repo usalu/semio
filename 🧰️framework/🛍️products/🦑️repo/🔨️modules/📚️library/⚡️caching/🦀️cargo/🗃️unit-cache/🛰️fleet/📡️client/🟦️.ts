@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {appendFileSync,mkdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
-import {join} from "node:path";
+import {isAbsolute,join} from "node:path";
 import {sleepUnlessAborted,withDeadline} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {FLEET_POLICY_V1} from "../🪪️identity/🟦️.ts";
 import {createFleetOutageCheckV1} from "./🧯️outage/🟦️.ts";
@@ -26,9 +26,10 @@ function instanceOfV1(environment:Environment):string{
  return named??"main";
 }
 
-/** ⚙️ Reads the fleet tier's settings from the environment the launcher exports (`SEMIO_REMOTE_CACHE_*`, the variables of the remote cache contract); `undefined` when the tier is off: no endpoint, `SEMIO_UNIT_CACHE_REMOTE=off`, or a read-only access that never claims or uploads still downloads, so only the endpoint decides. */
+/** ⚙️ Reads the fleet tier's settings from the environment the launcher exports (`SEMIO_REMOTE_CACHE_*`, the variables of the remote cache contract); `undefined` when the tier is off: a state root that is not absolute (the state directory `fl` would land in the working directory, the source tree), no endpoint, `SEMIO_UNIT_CACHE_REMOTE=off`, or a read-only access that never claims or uploads still downloads, so only the endpoint decides. */
 export function readFleetSettingsV1(root:string,environment:Environment):FleetSettingsV1|undefined{
  const endpoint=environment.SEMIO_REMOTE_CACHE_ENDPOINT;
+ if(!isAbsolute(root))return undefined;
  if(!endpoint||environment.SEMIO_UNIT_CACHE_REMOTE==="off"||environment.SEMIO_UNIT_CACHE==="off")return undefined;
  const access=environment.SEMIO_REMOTE_CACHE_ACCESS||accessOfFactsV1(environment)||"read-only";
  return Object.freeze({endpoint:endpoint.replace(/\/+$/u,""),instance:instanceOfV1(environment),token:environment.SEMIO_REMOTE_CACHE_TOKEN||undefined,upload:access==="read-write"&&environment.SEMIO_REMOTE_CACHE_UPLOAD!=="false",timeoutMilliseconds:whole(environment.SEMIO_REMOTE_CACHE_TIMEOUT_SECONDS,1)===undefined?undefined:whole(environment.SEMIO_REMOTE_CACHE_TIMEOUT_SECONDS,1)!*1000,retries:whole(environment.SEMIO_REMOTE_CACHE_RETRIES,0),stateDirectory:join(root,fleet.layout.state),signedRoot:environment.SEMIO_REMOTE_CACHE_SIGNED==="1"?environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined:undefined,identity:endpoint+"|"+(environment.SEMIO_REMOTE_CACHE_GENERATION??"")+"|"+(environment.SEMIO_REMOTE_CACHE_TOKEN?createHash("sha256").update(environment.SEMIO_REMOTE_CACHE_TOKEN).digest("hex").slice(0,8):"")});
@@ -44,7 +45,7 @@ export type FleetClaimV1={state:"granted";untilMilliseconds:number}|{state:"held
 /** 📤️ The bytes or blob uploaded to the fleet cache. */
 export type UploadBlobV1=Uint8Array|Blob;
 
-/** 📡️ The fleet cache as the unit cache uses it. Every call is bounded by a timeout and never throws, and a server that was reachable a moment ago and is not now (a restart takes a few seconds) is retried with jittered back-off for `rideThroughMilliseconds` before the call counts as a fault: a fault is an answer, and the client remembers it beside the cache so the next processes skip the tier for a while instead of each paying the timeout. */
+/** 📡️ The fleet cache as the unit cache uses it. A busy server (429, 503) is not a fault of the server: the lookup is a miss and the claim is unavailable for this unit, nothing is written to the down record, so a server that refuses 770 requests a second is not declared down for 15 seconds by its own clients after two refusals each (12/06: that turned every busy second into a fleet-wide pause of the cache and the unit builds fell back to local compiles). Every call is bounded by a timeout and never throws, and a server that was reachable a moment ago and is not now (a restart takes a few seconds) is retried with jittered back-off for `rideThroughMilliseconds` before the call counts as a fault: a fault is an answer, and the client remembers it beside the cache so the next processes skip the tier for a while instead of each paying the timeout. */
 export interface FleetClientV1{
  readonly settings:FleetSettingsV1;
  usable():boolean;
@@ -83,6 +84,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
   else if(fault==="denied")stamp(settings.stateDirectory,fleet.layout.denied,settings.identity);
   else stamp(settings.stateDirectory,fleet.layout.noClaims);
  };
+ const busyNow=(status:number):boolean=>status===429||status===503;
  const faultOf=(status:number):FleetFaultV1=>status===401||status===403?"denied":status===404||status===405?"unsupported":"down";
  const reachablePath=join(settings.stateDirectory,fleet.layout.reachable);
  const reachableNow=():boolean=>fresh(reachablePath,fleet.breaker.reachableMilliseconds);
@@ -127,6 +129,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    const answer=await call("GET",`${base}/ac/${key}`,fleet.timeouts.lookupMilliseconds);
    if(typeof answer==="string")return answer;
    if(answer.status===404)return "miss";
+   if(busyNow(answer.status))return "miss";
    if(answer.status!==200){const fault=faultOf(answer.status);mark(fault==="unsupported"?"down":fault);return fault==="unsupported"?"down":fault;}
    return answer.body;
   },
@@ -169,6 +172,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    if(answer.status===200&&body?.state==="stored")return {state:"stored"};
    if(answer.status===409&&body?.state==="held")return {state:"held",by:String((body as {by?:string}).by),untilMilliseconds:Number(body.untilMilliseconds),...((body as {expectedMilliseconds?:number}).expectedMilliseconds===undefined?{}:{expectedMilliseconds:Number((body as {expectedMilliseconds?:number}).expectedMilliseconds)})};
    if(answer.status===503&&body?.state==="full")return {state:"full"};
+   if(busyNow(answer.status))return {state:"unavailable",fault:"down"};
    const fault=faultOf(answer.status);mark(fault);
    return {state:"unavailable",fault};
   },

@@ -1,9 +1,9 @@
 import {AsyncLocalStorage} from "node:async_hooks";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,rmSync,writeSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,relative,resolve} from "node:path";
 import {stripVTControlCharacters} from "node:util";
-import {ISOLATED_BUILD_TEST_PROTOCOL_V1,readIsolatedBuildTestPolicyV1,isolatedBuildTestBudgetV1,isolatedBuildTestPrimaryMatchesV1,isolatedBuildTestFailureReasonV1,type IsolatedBuildTestPolicyV1,type IsolatedBuildTestFailureV1} from "./🪟️isolation/🟦️.ts";
+import {ISOLATED_BUILD_TEST_PROTOCOL_V1,readIsolatedBuildTestPolicyV1,isolatedBuildTestBudgetV1,withCreditedBodyBudgetV1,isolatedBuildTestPrimaryMatchesV1,isolatedBuildTestFailureReasonV1,type IsolatedBuildTestPolicyV1,type IsolatedBuildTestFailureV1} from "./🪟️isolation/🟦️.ts";
 export {isolatedBuildTestBudgetV1,type IsolatedBuildTestPolicyV1} from "./🪟️isolation/🟦️.ts";
 import { afterAll, test } from "../../../../📦️packages/🟦️typescript/⚙️runtime/🧪️test/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -50,7 +50,7 @@ export function declareBuildTestEnvelopeV1(envelope:BuildTestEnvelopeV1):void{
 /** 🐣️ Receives the parent's envelope, or, when no parent issued one and the file declared its birth, issues that declared birth in process. */
 function receiveBuildTestBirthV1(body:(original:IssuedScriptInvocationV1)=>Promise<void>):Promise<void>{
  const envelope=declared;
- if(envelope===undefined)return receiveScriptProcessInvocation(process.env,body);
+ if(envelope===undefined)return receiveScriptProcessInvocation(process.env,body,observeIsolatedTerminalFailureV1);
  const grant=envelope.capabilities.grant,issuer=grant===undefined?undefined:issuers.get(grant.kind);
  if(grant!==undefined&&issuer===undefined)return Promise.reject(refuseProcessV1("invalid","testing.grant-issuer-required",{kind:grant.kind,owner:envelope.owner}));
  if(process.env[SCRIPT_PROCESS_INVOCATION_ENV]!==undefined)return receiveScriptProcessInvocation(process.env,async original=>{
@@ -58,7 +58,7 @@ function receiveBuildTestBirthV1(body:(original:IssuedScriptInvocationV1)=>Promi
   if(actual.command!==envelope.capabilities.command||(envelope.capabilities.artifacts===true)!==(typeof actual.artifacts==="string"))throw differ();
   if(grant!==undefined){const{artifacts:_artifacts,command:_command,...inherited}=actual;if(!await issuer!.matches(grant,inherited,process.env))throw differ();}
   return body(original);
- });
+ },observeIsolatedTerminalFailureV1);
  return bornInProcessV1(envelope,issuer,body);
 }
 /** 🌿️ Prepares the environment of a declared grant at declaration time, in file scope, because a sandbox registers its cleanup for the end of the file it is created in (created inside the first callback it would end with that test), and remembers what to undo. */
@@ -91,6 +91,15 @@ const recordIsolationFailure=(error:unknown,phase:IsolatedBuildTestFailureV1["ph
  const identity=error!==null&&(typeof error==="object"||typeof error==="function")?error:phase+":"+typeof error+":"+reason;if(seenIsolationFailures.has(identity))return;seenIsolationFailures.add(identity);
  if(isolationFailures.length>=ISOLATED_BUILD_TEST_PROTOCOL_V1.maximumFailures){isolationOverflow=true;return;}isolationFailures.push({phase,reason:reason.slice(0,ISOLATED_BUILD_TEST_PROTOCOL_V1.maximumReasonCharacters)});
 };
+let isolationPublished=false;
+/** 📤️ Publishes the settled primary of an isolated child exactly once and synchronously, so the parent reads it however the process ends afterwards. */
+function publishIsolationPrimaryV1():void{
+ if(isolationName===undefined||isolationPublished)return;isolationPublished=true;
+ const record=ISOLATED_BUILD_TEST_PROTOCOL_V1.primaryPrefix+JSON.stringify({version:1,test:isolationName,overflow:isolationOverflow,failures:isolationFailures})+"\n";
+ try{writeSync(1,record);}catch{process.stdout.write(record);}
+}
+/** 🛑️ Settles an isolated child before the process-level restart handler ends it: a production refusal that is a concurrent edit (`from: snapshot`) escapes the birth like any command, and the installed handler exits the process for a fresh one, which would take the child's own primary record with it. */
+function observeIsolatedTerminalFailureV1(error:unknown):void{if(isolationName===undefined)return;failure(error,"receiver");publishIsolationPrimaryV1();}
 const pending=new Set<Pending>(),suites=new Set<Suite>(),cleanups:(()=>Promise<void>)[]=[],failure=(error:unknown,phase:IsolatedBuildTestFailureV1["phase"]="callback")=>{recordIsolationFailure(error,phase);if(!failed){failed=true;primary=error;}};
 /** 🧷️ Shares one actual process birth while retaining each privately issued cancellable callback through settlement. */
 function enqueue<T>(body:(original:IssuedScriptInvocationV1)=>Promise<T>,additionalSignal?:AbortSignal):Promise<T>{
@@ -112,11 +121,13 @@ export function registerBuildTestLawV1(name:string,plan:BuildTestLawPlanV1,body:
  },budget.totalMilliseconds);
 }
 /** 🧬️ Runs one test in its own actual process birth, because any rejected issued operation closes the shared Original of its process; a `rejection` pattern declares that the process must end with that primary failure after the body reports its own settled post-conditions through `checkpoint`. */
+/** 🧱️ The runner's own wall clock of one isolated child is only an outer clamp (the original's remaining time, else the longest timer): the body budget is `withCreditedBodyBudgetV1`. */
+const ISOLATED_OUTER_WALL_CLOCK_MILLISECONDS=2147483647;
 export function registerIsolatedBuildTestV1(file:string,name:string,value:IsolatedBuildTestPolicyV1,body:(checkpoint:()=>void)=>Promise<unknown>,rejection?:RegExp):void{
- const declaredPolicy=readIsolatedBuildTestPolicyV1(value),policy=readIsolatedBuildTestPolicyV1({bodyMilliseconds:stretchedBudgetMillisecondsV1(declaredPolicy.bodyMilliseconds),scope:declaredPolicy.scope.kind==="file"?{kind:"file",maximumElapsedMilliseconds:stretchedBudgetMillisecondsV1(declaredPolicy.scope.maximumElapsedMilliseconds)}:declaredPolicy.scope}),marker="[isolated-settled] "+name;
- if(isolationName!==undefined){if(isolationName===name)test(name,async()=>{try{return await body(()=>{process.stdout.write(marker+"\n");});}catch(error){failure(error,"body");throw error;}},policy.bodyMilliseconds);return;}
+ const declaredPolicy=readIsolatedBuildTestPolicyV1(value),policy=declaredPolicy,marker="[isolated-settled] "+name;
+ if(isolationName!==undefined){if(isolationName===name)test(name,async()=>{try{return await withCreditedBodyBudgetV1(policy.bodyMilliseconds,()=>body(()=>{process.stdout.write(marker+"\n");}) as Promise<unknown>);}catch(error){failure(error,"body");throw error;}},ISOLATED_OUTER_WALL_CLOCK_MILLISECONDS);return;}
  test(name,async()=>{
-  const result=await withBuildTestInvocationV1(original=>{const maximum=isolatedBuildTestBudgetV1(policy,process.uptime()*1000,original.control.remainingMilliseconds());return captureOwnedCommandResultV1(process.execPath,["test","--timeout",String(policy.bodyMilliseconds),"./"+relative(process.cwd(),file).replaceAll("\\","/"),"--test-name-pattern","^"+name.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&")+"$"],process.cwd(),{control:createIssuedResourceControlV1(original,"fixture:isolated-test",maximum),env:scriptInvocationEnvironment(original,{...process.env,SEMIO_ISOLATED_BUILD_TEST:name}),output:{maximumBytes:1048576,maximumLines:8192}});}),tail="\n"+result.stderr.slice(-8000)+result.stdout.slice(-2000);
+  const result=await withBuildTestInvocationV1(original=>{const remaining=original.control.remainingMilliseconds(),checked=isolatedBuildTestBudgetV1(policy,process.uptime()*1000,remaining),maximum=policy.scope.kind==="file"?checked:Math.floor(Math.min(remaining??ISOLATED_OUTER_WALL_CLOCK_MILLISECONDS,ISOLATED_OUTER_WALL_CLOCK_MILLISECONDS));return captureOwnedCommandResultV1(process.execPath,["test","--timeout",String(maximum),"./"+relative(process.cwd(),file).replaceAll("\\","/"),"--test-name-pattern","^"+name.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&")+"$"],process.cwd(),{control:createIssuedResourceControlV1(original,"fixture:isolated-test",maximum),env:scriptInvocationEnvironment(original,{...process.env,SEMIO_ISOLATED_BUILD_TEST:name}),output:{maximumBytes:1048576,maximumLines:8192}});}),tail="\n"+result.stderr.slice(-8000)+result.stdout.slice(-2000);
   if(result.signal!==null)throw Error("Isolated build test was killed: "+name+tail);
   const stderr=stripVTControlCharacters(result.stderr);
   if(rejection===undefined){if(result.status!==0||!/^\s*1 pass$/mu.test(stderr)||/^\s*[1-9]\d* fail$/mu.test(stderr))throw Error("Isolated build test failed: "+name+tail);return;}
@@ -134,4 +145,4 @@ export function registerBuildTestFixtureV1<T>(open:FixtureOpen<T>):BuildTestFixt
 }
 /** 🧹️ Registers physical fixture cleanup before the receiver closes callback admission. */
 export function registerBuildTestCleanupV1(cleanup:()=>Promise<void>):void{if(!accepting)throw Error("Build test cleanup admission closed");cleanups.push(cleanup);}
-try{afterAll(async()=>{accepting=false;if(activeLaw)activeLaw.completionOpen=false;for(const entry of pending)entry.controller.abort(Error("Build test receiver closed with active callback"));while(pending.size)await Promise.allSettled([...pending].map(entry=>entry.work));for(const entry of suites)while(entry.users.size)await Promise.allSettled([...entry.users]);for(const entry of suites)entry.close();await Promise.allSettled([...suites].map(entry=>entry.work));for(const cleanup of cleanups.reverse())try{await cleanup();}catch(error){failure(error,"cleanup");}finish?.();try{await lifetime;}catch(error){failure(error,"receiver");}if(failed){if(isolationName!==undefined)process.stdout.write(ISOLATED_BUILD_TEST_PROTOCOL_V1.primaryPrefix+JSON.stringify({version:1,test:isolationName,overflow:isolationOverflow,failures:isolationFailures})+"\n");throw primary;}},stretchedBudgetMillisecondsV1(150_000));}catch(error){if(!(error instanceof Error)||!/outside of the test runner/u.test(error.message))throw error;}
+try{afterAll(async()=>{accepting=false;if(activeLaw)activeLaw.completionOpen=false;for(const entry of pending)entry.controller.abort(Error("Build test receiver closed with active callback"));while(pending.size)await Promise.allSettled([...pending].map(entry=>entry.work));for(const entry of suites)while(entry.users.size)await Promise.allSettled([...entry.users]);for(const entry of suites)entry.close();await Promise.allSettled([...suites].map(entry=>entry.work));for(const cleanup of cleanups.reverse())try{await cleanup();}catch(error){failure(error,"cleanup");}finish?.();try{await lifetime;}catch(error){failure(error,"receiver");}if(failed){publishIsolationPrimaryV1();throw primary;}},stretchedBudgetMillisecondsV1(150_000));}catch(error){if(!(error instanceof Error)||!/outside of the test runner/u.test(error.message))throw error;}

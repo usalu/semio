@@ -1,0 +1,10 @@
+{
+  "hiddenFromPalette": [
+    "setSnapshotValue",
+    "insertSnapshotValue",
+    "removeSnapshotValue",
+    "moveSnapshotValue",
+    "renameSnapshotKey",
+    "replaceSnapshotSource"
+  ]
+}

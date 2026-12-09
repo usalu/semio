@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🧬 Schema-sync fixer: JSON schema := intended current Rust model. The TS, proto and GraphQL twins are generator output (`repo ./📜️script.ts schema twins generate`), never written here.
+"""🧬 Schema-sync fixer: JSON schema := intended current Rust model. The TS, proto and GraphQL twins are generator output (`repo schema twins generate`), never written here.
 
 Usage: python3 -I 🐍️sync.py [--apply] [--artifact en1991 ...] [--no-shared] [--report FILE]
 Dry-run by default. Every file is re-read right before it is written; unchanged files are never touched.

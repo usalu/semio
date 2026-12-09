@@ -15,7 +15,6 @@
     "maximumPhysicalBytes": 167772160,
     "filesystemBytes": 166723584,
     "relative": [
-      "native",
       "m"
     ],
     "namespace": {

@@ -31,7 +31,7 @@ test("a named fleet task attributes a CAS preparation outage to the scheduler in
   for(const [language,expected] of Object.entries(fixture.languages)){
    for(const wire of [false,true]){
     const output:string[]=[],progress:string[]=[],stages:string[]=[];
-    const code=await runFleetRunCliV1(root,["run","--on",fixture.worker,"--platform=linux-x64","--lang="+language,"leases","status"],wire?{SEMIO_FLEET_RUN_WIRE:"1"}:{},line=>output.push(line),{
+    const code=await runFleetRunCliV1(root,["run","--on",fixture.worker,"--platform=linux-x64","--language="+language,"leases","status"],wire?{SEMIO_FLEET_RUN_WIRE:"1"}:{},line=>output.push(line),{
      scratch:root,registry:join(root,"registry"),progress:line=>progress.push(line),ports:{
       replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>[fixture.worker]},
       openSession:async()=>({endpoint:cluster.server.grpcUrl,content,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),

@@ -194,6 +194,36 @@ pub struct MountedProductReplayRefusalRegistry {
     pub(super) abandoned_cursor: usize,
 }
 
+/// 🔭️ Copies the observable identity of one retained refusal without exposing the refusal owner or its spawn backing.
+#[cfg(any(test, feature = "testkit"))]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProductReplayRefusalOwnerView {
+    pub instance: u32,
+    pub cause: MountedProductReplayRefusalCause,
+    pub selected_index: usize,
+    pub spawn_job: Option<u64>,
+    pub spawn_placement: Option<JobPlacement>,
+    pub spawn_input: Option<Vec<u8>>,
+    pub remaining_effect_count: Option<usize>,
+}
+
+#[cfg(any(test, feature = "testkit"))]
+impl MountedProductReplayRefusalRegistry {
+    pub fn slot_generation(&self, index: usize) -> u64 {
+        self.slots[index].generation
+    }
+
+    pub fn slot_owner_view(&self, index: usize) -> Option<ProductReplayRefusalOwnerView> {
+        self.slots[index].owner.as_ref().map(|owner| {
+            let (spawn_job, spawn_placement, spawn_input) = match owner.spawn.as_ref() {
+                Some(Effect::SpawnJob { job, input, placement, .. }) => (Some(*job), Some(*placement), Some(input.clone())),
+                _ => (None, None, None),
+            };
+            ProductReplayRefusalOwnerView { instance: owner.instance, cause: owner.cause, selected_index: owner.selected_index, spawn_job, spawn_placement, spawn_input, remaining_effect_count: owner.remaining_effects.as_ref().map(Vec::len) }
+        })
+    }
+}
+
 pub struct MountedProductReplayRefusalStep {
     pub request: Option<MountedProductReplayRequest>,
     pub progressed: bool,

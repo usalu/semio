@@ -1,4 +1,5 @@
 import AjvDraft07 from "ajv";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 /** 🧪️ Schema-first chart replay checks with independent AJV and D3 output oracles. */
 import { scaleLinear } from "d3-scale";
 import { color as d3Color } from "d3-color";
@@ -106,3 +107,28 @@ export function chartMutationInferenceChecks(): readonly Check[] {
   ];
 }
 
+const SCENARIOS: Readonly<Record<string, readonly string[]>> = {
+  "customization-replay": ["replayed-customization", "diff-inverse-restores", "inferred-d3-scale-placement"],
+  "invalid-edits-rejected": ["invalid-addresses-rejected"],
+  "inference-cancellation-checkpoint": ["cancellation-no-partial-result"],
+  "css-paint-semantics": ["native-paint-vectors-d3"],
+  "closed-inference-output": ["shared-inference-output-contract", "total-inference-invalid-input", "schema-validation-ajv"],
+  "event-loop-cancellation": ["event-loop-cancellation-no-partial-result"],
+  "layout-cancellation": ["event-loop-cancellation-during-layout"],
+  "async-deterministic-publication": ["asynchronous-progress-and-deterministic-publication"],
+  "cancellation-at-completion": ["cancellation-before-final-publication"],
+  "early-cancellation-no-work": ["early-cancellation-no-work"],
+  "browser-worker-parity": ["real-browser-worker-and-timer-cancellation"],
+  "progress-observer-failure": ["progress-callback-failure-atomic"],
+};
+
+/** 🧮️ The projection of the checks one scenario owns, computed by one role. */
+async function projectionOf(names: readonly string[], role: "subject" | "oracle") {
+  const checks = chartMutationInferenceChecks().filter((check) => names.includes(check.name));
+  return { projection: Object.fromEntries(await Promise.all(checks.map(async (check) => [check.name, await check[role]()]))) };
+}
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: Object.fromEntries(Object.entries(SCENARIOS).map(([id, names]) => [id, { subject: () => projectionOf(names, "subject"), oracle: () => projectionOf(names, "oracle") }])),
+});

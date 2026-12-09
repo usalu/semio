@@ -1,0 +1,138 @@
+[
+  {
+    "name": "valid",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {
+          "maximumInputBytes": 65536
+        }
+      },
+      "NativeReplicaHeadRequest": {
+        "maxItems": 512
+      }
+    },
+    "error": null
+  },
+  {
+    "name": "maximumInputBytes-missing",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {}
+      },
+      "NativeReplicaHeadRequest": {
+        "maxItems": 512
+      }
+    },
+    "error": "maximumInputBytes"
+  },
+  {
+    "name": "maximumInputBytes-string",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {
+          "maximumInputBytes": "512"
+        }
+      },
+      "NativeReplicaHeadRequest": {
+        "maxItems": 512
+      }
+    },
+    "error": "maximumInputBytes"
+  },
+  {
+    "name": "maximumInputBytes-negative",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {
+          "maximumInputBytes": -1
+        }
+      },
+      "NativeReplicaHeadRequest": {
+        "maxItems": 512
+      }
+    },
+    "error": "maximumInputBytes"
+  },
+  {
+    "name": "maximumInputBytes-fraction",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {
+          "maximumInputBytes": 1.5
+        }
+      },
+      "NativeReplicaHeadRequest": {
+        "maxItems": 512
+      }
+    },
+    "error": "maximumInputBytes"
+  },
+  {
+    "name": "maxItems-missing",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {
+          "maximumInputBytes": 65536
+        }
+      },
+      "NativeReplicaHeadRequest": {}
+    },
+    "error": "maxItems"
+  },
+  {
+    "name": "maxItems-string",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {
+          "maximumInputBytes": 65536
+        }
+      },
+      "NativeReplicaHeadRequest": {
+        "maxItems": "512"
+      }
+    },
+    "error": "maxItems"
+  },
+  {
+    "name": "maxItems-negative",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {
+          "maximumInputBytes": 65536
+        }
+      },
+      "NativeReplicaHeadRequest": {
+        "maxItems": -1
+      }
+    },
+    "error": "maxItems"
+  },
+  {
+    "name": "maxItems-fraction",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {
+          "maximumInputBytes": 65536
+        }
+      },
+      "NativeReplicaHeadRequest": {
+        "maxItems": 1.5
+      }
+    },
+    "error": "maxItems"
+  },
+  {
+    "name": "maximumInputBytes-overflow",
+    "definitions": {
+      "NativeReplicaHeadPolicy": {
+        "const": {
+          "maximumInputBytes": 18446744073709551615
+        }
+      },
+      "NativeReplicaHeadRequest": {
+        "maxItems": 512
+      }
+    },
+    "error": "maximumInputBytes"
+  }
+]

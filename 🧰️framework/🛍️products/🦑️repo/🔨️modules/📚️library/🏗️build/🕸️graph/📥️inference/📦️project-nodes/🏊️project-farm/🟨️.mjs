@@ -63,10 +63,12 @@ import { leanFarmPolicyV1, renderLeanSliceMessageV1 } from "../../../../🧠️m
 import { registryAskV1 } from "../../../🧾️registry-reads/🟨️.mjs";
 import { warmThroughV1 } from "../🔱️warm/🟨️.mjs";
 import { queuedJobTextV1 } from "../../../../../🏗️build/👁️observation/🚧️read-parent/🟨️.mjs";
-import { GraphFarmOverrunErrorV1, choosePoolV1, createFarmTemporaryDirectoryV1, createFarmV1, grantedPoolV1, ownGrantPoolV1, retireOwnedGraphPoolV1, planGraphFarmV1, renderGraphFarmMessagesV1, GRAPH_FARM_POLICY_V1 } from "./🏊️pool/🟨️.mjs";
+import { GraphFarmOverrunErrorV1, QUEUE_DEADLINE_LOST_V1, choosePoolV1, createFarmTemporaryDirectoryV1, createFarmV1, grantedPoolV1, ownGrantPoolV1, retireOwnedGraphPoolV1, planGraphFarmV1, renderGraphFarmMessagesV1, GRAPH_FARM_POLICY_V1 } from "./🏊️pool/🟨️.mjs";
 
 /** 🛑️ The refusal of a job that no farm child could do after its tries: the parent does not infer it in their place. */
 const jobFailedV1 = (project, reason, tries) => { const text = language => language === "de" ? `Farm-Kindprozesse konnten ${project} in ${tries} Versuchen nicht ableiten (${reason}); der Elternprozess leitet es nicht ab` : `farm children could not infer ${project} in ${tries} tries (${reason}); the parent does not infer it`; return Object.assign(new Error(text("en") + " / " + text("de")), { code: "graph.farm-job-failed", semioProject: project }); };
+/** ⏱️ The refusal of a project that waited `policy.projectDeadlineMilliseconds` for a farm child: the same typed `graph.farm-job-failed` as any refused job, so the read sets the project aside and goes on instead of waiting behind a starved farm. */
+const jobDeadlineV1 = (project, milliseconds) => { const seconds = Math.round(milliseconds / 1000), text = language => language === "de" ? `Farm-Kindprozesse haben ${project} in ${seconds} s nicht abgeleitet (Frist des Projekts); der Elternprozess leitet es nicht ab` : `farm children did not infer ${project} within its deadline of ${seconds} s; the parent does not infer it`; return Object.assign(new Error(text("en") + " / " + text("de")), { code: "graph.farm-job-failed", semioProject: project }); };
 const EMPTY_ATTEMPTS_V1 = 5, QUEUE_TELL_MILLISECONDS_V1 = 60000;
 const ORIGIN = physicalSourceOriginV1(import.meta.url, import.meta.semioPhysicalSourceURL), ENTRY = fileURLToPath(new URL("./👷️worker/🟨️.mjs", ORIGIN)), SERVICE = new URL("./👷️service/🟨️.mjs", ORIGIN).href, REPORTED_FAILURES = 8;
 
@@ -136,7 +138,7 @@ export function farmAccountingV1(stats, cpuMilliseconds, projects) {
  * The session hands every worker what the parent keyed its projects with (the registry, the command inputs and the generator contracts it read once), so a peer edit between the parent's read and a worker's start can never put content of other contracts under the parent's key.
  * In a process that runs from a captured snapshot (`launch`, by default the snapshot this process adopted; `null` starts workers from the files) every worker is started from that same snapshot, written once to a private file its environment names, and serves only when it reports the captured implementation and the record identity of this process, under the sealed load authority this process sends it (a worker never repeats what this command read before its first project); a worker loaded from the files on disk, which peers may have changed since the capture, is refused.
  */
-export function openProjectFarmV1({ workspaceRoot, context, contracts, closureStore, projects, commandInputs, lateClosures = false, projectsByRoot, componentRoots, environment = process.env, signal = undefined, onOwnerRegistryFailure, processed = () => 0, launch = adoptedCapturedBuildLaunchV1(), command = undefined, commandArguments = undefined, spawnProcess = undefined, request = requestBuildFarmCapacityV1, adopt = adoptStagedGraphLeavesV1, relieve = relieveBuildGraphOptionalQuotaV1, cores = availableParallelism(), maximumWorkers = Infinity, availableMegabytes = undefined, liveMegabytes = undefined, fundedNow = true, engage = false, immediate = false, releaseCaches = undefined, policy: declaredPolicy = GRAPH_FARM_POLICY_V1, write = line => { process.stderr.write(line + "\n"); } }) {
+export function openProjectFarmV1({ workspaceRoot, context, contracts, closureStore, projects, commandInputs, lateClosures = false, projectsByRoot, componentRoots, environment = process.env, signal = undefined, onOwnerRegistryFailure, processed = () => 0, launch = adoptedCapturedBuildLaunchV1(), command = undefined, commandArguments = undefined, spawnProcess = undefined, request = requestBuildFarmCapacityV1, adopt = adoptStagedGraphLeavesV1, relieve = relieveBuildGraphOptionalQuotaV1, cores = availableParallelism(), maximumWorkers = Infinity, availableMegabytes = undefined, liveMegabytes = undefined, hostMegabytes = undefined, fundedNow = true, engage = false, immediate = false, releaseCaches = undefined, policy: declaredPolicy = GRAPH_FARM_POLICY_V1, write = line => { process.stderr.write(line + "\n"); } }) {
   const lean = leanSliceV1({ environment, cores, residentMegabytes: process.memoryUsage().rss / 1048576 }), policy = leanFarmPolicyV1(declaredPolicy, lean);
   if (lean.lean) engage = true;
   const say = (key, fields) => { for (const line of renderGraphFarmMessagesV1(key, fields, environment)) write(line); };
@@ -148,7 +150,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
   if (hub === undefined && REFUSED.has(key)) { say("serial", { projects, reason: "identity" }); return undefined; }
   if (hub === undefined) {
     if (plan.workers === 0) { if (plan.reason === "work" || plan.reason === "cpu" || plan.reason === "memory") say("serial", { projects, reason: plan.reason }); return undefined; }
-    const lease = reserveFarmV1({ kind: "project-farm", workerMegabytes: policy.workerMegabytes, wanted: plan.workers, environment, ...availableMegabytes === undefined ? {} : { availableMegabytes }, ...liveMegabytes === undefined ? {} : { liveMegabytes } });
+    const lease = reserveFarmV1({ kind: "project-farm", workerMegabytes: policy.workerMegabytes, wanted: plan.workers, environment, ...availableMegabytes === undefined ? {} : { availableMegabytes }, ...liveMegabytes === undefined ? {} : { liveMegabytes }, ...hostMegabytes === undefined ? {} : { hostMegabytes } });
     if (lease.workers < 1) { lease.release(); if (lean.lean) for (const line of renderLeanSliceMessageV1("tooSmall", { child: lean.childMegabytes, parent: lean.parentMegabytes, ceiling: Math.round(lean.limitMegabytes ?? 0) }, environment)) write(line); say("serial", { projects, reason: "memory" }); return undefined; }
     plan.workers = Math.min(plan.workers, lease.workers);
     hub = createHubV1(key);
@@ -249,6 +251,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
     const outcome = await pool.farm.run({ ...job, ...registryAsk() }, { signal });
     if (outcome.failure) { forwardOwnerRegistryFailure(outcome.failure); if (++counts.failed <= REPORTED_FAILURES) say("failed", { project: job.name, reason: outcome.failure.message.slice(0, 200) }); note.reason = outcome.failure.message.slice(0, 200); return AGAIN; }
     if (outcome.overrun !== undefined) { counts.overruns++; throw new GraphFarmOverrunErrorV1({ ...outcome.overrun, project: job.name }, environment); }
+    if (outcome.lost === QUEUE_DEADLINE_LOST_V1) throw jobDeadlineV1(job.name, policy.projectDeadlineMilliseconds);
     if (outcome.lost !== undefined) { counts.lostJobs++; (counts.lostReasons ??= {})[outcome.lost] = (counts.lostReasons[outcome.lost] ?? 0) + 1; note.reason = "lost: " + outcome.lost; return AGAIN; }
     const adopting = performance.now(), staged = join(pool.base, "w" + outcome.slot + "-g" + outcome.generation);
     let adoption = adopt(workspaceRoot, staged, outcome.reply.names);
@@ -271,7 +274,9 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
   const exists = () => hub.state !== "off" && !hub.closing && !call.closed && signal?.aborted !== true && !(hub.unavailable && hub.waiting === undefined && !pools.some(pool => !pool.ready && !pool.closing && pool.farm.usable));
   const waitForChild = async name => {
     let told = -Infinity;
+    const until = performance.now() + policy.projectDeadlineMilliseconds;
     for (;;) {
+      if (performance.now() >= until) throw jobDeadlineV1(name, policy.projectDeadlineMilliseconds);
       if (hub.state === "off" || hub.closing || call.closed || signal?.aborted) return false;
       if (pools.some(pool => pool.ready && pool.farm.usable)) return true;
       const granting = hub.waiting !== undefined, booting = pools.some(pool => !pool.ready && !pool.closing && pool.farm.usable);
@@ -305,12 +310,14 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
     describe() { return pools.filter(pool => !pool.closing && pool.farm?.snapshot !== undefined).map(pool => { const s = pool.farm.snapshot; return "children busy " + s.busy + ", idle " + s.idle + ", starting " + s.starting + ", not started " + s.empty + (s.settling || s.retiring ? ", " + renderGraphFarmMessagesV1("poolSettlement", s, environment).join(" / ") : "") + (s.refused ? ", refused " + s.refused : "") + ", queued jobs " + s.queued + (s.alone ? ", a job runs alone and the others wait" : "") + ", restarts " + s.restarts; }).join("; ") || (hub.state === "off" ? "the farm is off" + (hub.refusal ? ": " + hub.refusal : "") : "no children"); },
     async observe(job) {
       let failures = 0, lost = 0, told = -Infinity;
+      const until = performance.now() + policy.projectDeadlineMilliseconds;
       for (;;) {
         warmGaveUp = false;
         const result = await askChild(job);
         if (result.reply !== undefined) { counts.workerCpuMilliseconds += result.reply.cpuMilliseconds ?? 0; return result.reply; }
         if (!exists()) return undefined;
         const why = String(result.why);
+        if (why.includes(QUEUE_DEADLINE_LOST_V1) || performance.now() >= until) throw jobDeadlineV1(job.name, policy.projectDeadlineMilliseconds);
         if (why.startsWith("failure:") && ++failures > policy.maximumAttempts) throw jobFailedV1(job.name, why, failures);
         if (why.startsWith("lost:") && ++lost > EMPTY_ATTEMPTS_V1) throw jobFailedV1(job.name, why, lost);
         if (performance.now() - told >= QUEUE_TELL_MILLISECONDS_V1) { told = performance.now(); write(queuedJobTextV1(job.name, why)); }

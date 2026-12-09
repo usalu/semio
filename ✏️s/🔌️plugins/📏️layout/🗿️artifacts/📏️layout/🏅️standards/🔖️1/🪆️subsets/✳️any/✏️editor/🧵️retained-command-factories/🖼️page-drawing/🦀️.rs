@@ -24,7 +24,7 @@ fn add_demand(a:RetirementDemand,b:RetirementDemand)->Result<RetirementDemand,Va
 pub(super) type PageCommandSource=RetainedCloneSource<PatchPage>;
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
-pub(super) struct PageDrawingOwners{pub output:Option<Emit<LayoutMutation,NoConfigMutation>>,pub preparation:Option<ChildEmitPreparation>,pub mutation:Option<DrawingMutation>,pub authority:Option<OriginalChildEditorCommandAuthority>,pub qualifier:Option<OriginalChildEditorCommandCursor>,pub lookup:Option<OriginalChildMemberLookup>,pub drawing:Option<OriginalPageDrawingSource>,pub command:Option<PageCommandSource>,pub staged:Option<StagedSourceAdmission<PatchPage,PatchPage>>}
+pub(super) struct PageDrawingOwners{pub output:Option<Emit<LayoutMutation,LayoutConfigMutation>>,pub preparation:Option<ChildEmitPreparation>,pub mutation:Option<DrawingMutation>,pub authority:Option<OriginalChildEditorCommandAuthority>,pub qualifier:Option<OriginalChildEditorCommandCursor>,pub lookup:Option<OriginalChildMemberLookup>,pub drawing:Option<OriginalPageDrawingSource>,pub command:Option<PageCommandSource>,pub staged:Option<StagedSourceAdmission<PatchPage,PatchPage>>}
 pub(super) struct PageDrawingWork{pub owners:ControlledRetirement<PageDrawingOwners>,pub closing:bool,pub qualified:bool}
 impl PageDrawingWork{
  pub fn new()->Self{Self{owners:ControlledRetirement::retain(PageDrawingOwners{output:None,preparation:None,mutation:None,authority:None,qualifier:None,lookup:None,drawing:None,command:None,staged:None}),closing:false,qualified:false}}
@@ -65,8 +65,8 @@ impl PageDrawingWork{
  pub fn demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
   let owners=self.owners.original().ok_or_else(||invalid_page("Drawing command is closing"))?;
   let Some(source)=owners.drawing.as_ref().filter(|source|source.ready())else{return self.read_demand(body)};
-  if owners.output.is_some(){return Ok(RetirementDemand{copy_bytes:2*std::mem::size_of::<Emit<LayoutMutation,NoConfigMutation>>(),depth:1,..Default::default()})}
-  if owners.preparation.is_some(){return Ok(RetirementDemand{copy_bytes:2*std::mem::size_of::<Emit<LayoutMutation,NoConfigMutation>>()+std::mem::size_of::<ChildEmitPreparation>(),capacity_bytes:std::mem::size_of::<ChildEmitPreparation>(),depth:1,..Default::default()})}
+  if owners.output.is_some(){return Ok(RetirementDemand{copy_bytes:2*std::mem::size_of::<Emit<LayoutMutation,LayoutConfigMutation>>(),depth:1,..Default::default()})}
+  if owners.preparation.is_some(){return Ok(RetirementDemand{copy_bytes:2*std::mem::size_of::<Emit<LayoutMutation,LayoutConfigMutation>>()+std::mem::size_of::<ChildEmitPreparation>(),capacity_bytes:std::mem::size_of::<ChildEmitPreparation>(),depth:1,..Default::default()})}
   if owners.mutation.is_some(){let parent=source.original_parent()?;let member=semio_s_artifact_layout_layout_model::drawing_member_at(parent.get(),source.source())?.ok_or_else(||invalid_page("Original page member disappeared"))?;return ChildEmitPreparation::owned_qualified_birth_demand::<DrawingMutation>("pages".len(),member.handle.child_id.len())}
   if owners.authority.is_some(){let command=owners.command.as_ref().unwrap().try_borrow()?;return Ok(RetirementDemand{copy_bytes:2*std::mem::size_of::<DrawingMutation>()+command.get().field.len()+command.get().value.len(),depth:1,..Default::default()})}
   let Some(qualifier)=owners.qualifier.as_ref()else{return Ok(OriginalChildEditorCommandCursor::birth_demand())};let quote=if self.qualified{qualifier.take_authority_demand()?}else{qualifier.next_demand()?};add_demand(owners.lookup.as_ref().unwrap().demand::<DrawingSnapshot>(),quote)
@@ -79,8 +79,8 @@ impl PageDrawingWork{
   if owners.drawing.is_none(){
    if cx.retained_grant().maximum_items<2{return Ok(false)}
    let command=owners.command.as_ref().ok_or_else(||invalid_page("Original page command is absent"))?.try_borrow()?;
-   let configured=input.context.and_then(|context|context.window_config.as_ref());let fallback=blueprint::config::from_snapshot(configured);
-   let page_id=command.get().page_id.as_deref().unwrap_or(&fallback.active_page_id);
+   let configured=input.context.and_then(|context|context.window_config.as_ref());let fallback=semio_s_artifact_layout_layout_editor_commands::canvas::window_page_id(configured);
+   let page_id=command.get().page_id.as_deref().unwrap_or(fallback);
    let index=input.snapshot.pages.iter().position(|page|page.id==page_id).ok_or_else(||invalid_page("Original page Drawing target is absent"))?;
    if input.snapshot.pages[index].background_drawing.is_none(){return Err(invalid_page("Original page has no Drawing member").into())}
    cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Self>()*2,..Default::default()})?;
@@ -100,7 +100,7 @@ impl PageDrawingWork{
  }
 
 
- pub fn step(&mut self,input:&semio_plugin::retained_command::ArtifactCommandInputs<'_,EditorApp<LayoutPlayApp>>,cx:&mut StepContext<'_>)->Result<Option<Emit<LayoutMutation,NoConfigMutation>>,semio_framework_job::OriginalTurnFailure>{
+ pub fn step(&mut self,input:&semio_plugin::retained_command::ArtifactCommandInputs<'_,EditorApp<LayoutPlayApp>>,cx:&mut StepContext<'_>)->Result<Option<Emit<LayoutMutation,LayoutConfigMutation>>,semio_framework_job::OriginalTurnFailure>{
   if !self.prepare(input,cx)?{return Ok(None)}let demand=self.demand(cx.retained_grant().maximum_copy_bytes)?;if cx.should_yield()||cx.is_cancelled()||!cx.retained_work_can_enter(demand){return Ok(None)}
   let owners=self.owners.original_mut().ok_or_else(||invalid_page("Original page Drawing work is closing"))?;
   if owners.output.is_some(){cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(owners.output.take())}

@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "vectors": [
+    {
+      "name": "a case names only the crates it uses",
+      "sources": [
+        "use semio_repo_test_host::Adapter;\nuse semio_s_artifact_bim_model_ifc::standards::v1::projection::projection;"
+      ],
+      "packages": [
+        {
+          "name": "semio-s-artifact-bim-model",
+          "library": "semio_s_artifact_bim_model"
+        },
+        {
+          "name": "semio-s-artifact-bim-model-ifc",
+          "library": "semio_s_artifact_bim_model_ifc"
+        },
+        {
+          "name": "semio-s-artifact-bim-model-bim",
+          "library": "semio_s_artifact_bim_model_bim"
+        }
+      ],
+      "linked": [
+        "semio-s-artifact-bim-model-ifc"
+      ]
+    },
+    {
+      "name": "a package whose name is a prefix of a used crate is not linked",
+      "sources": [
+        "use semio_s_artifact_bim_model_snapshot::decode;"
+      ],
+      "packages": [
+        {
+          "name": "semio-s-artifact-bim-model",
+          "library": "semio_s_artifact_bim_model"
+        },
+        {
+          "name": "semio-s-artifact-bim-model-snapshot",
+          "library": "semio_s_artifact_bim_model_snapshot"
+        }
+      ],
+      "linked": [
+        "semio-s-artifact-bim-model-snapshot"
+      ]
+    },
+    {
+      "name": "every source of the case counts",
+      "sources": [
+        "mod helper;",
+        "fn f() { semio_framework_geometry::area(); }"
+      ],
+      "packages": [
+        {
+          "name": "semio-framework-geometry",
+          "library": "semio_framework_geometry"
+        },
+        {
+          "name": "semio-framework-value",
+          "library": "semio_framework_value"
+        }
+      ],
+      "linked": [
+        "semio-framework-geometry"
+      ]
+    },
+    {
+      "name": "a case that names no subject crate links none",
+      "sources": [
+        "fn main() {}"
+      ],
+      "packages": [
+        {
+          "name": "semio-s-artifact-bim-model",
+          "library": "semio_s_artifact_bim_model"
+        },
+        {
+          "name": "semio-framework-value",
+          "library": "semio_framework_value"
+        }
+      ],
+      "linked": []
+    },
+    {
+      "name": "a declared library name is the identifier a case uses",
+      "sources": [
+        "use semio_s_artifact_norm_en1998_schema_formulas_catalogue::table;"
+      ],
+      "packages": [
+        {
+          "name": "semio-s-artifact-norm-en1998-schema-formulas-catalogue",
+          "library": "semio_s_artifact_norm_en1998_schema_formulas_catalogue"
+        },
+        {
+          "name": "semio-s-artifact-norm-en1998",
+          "library": "semio_s_artifact_norm_en1998"
+        }
+      ],
+      "linked": [
+        "semio-s-artifact-norm-en1998-schema-formulas-catalogue"
+      ]
+    },
+    {
+      "name": "the package name is not an identifier when a library name replaces it",
+      "sources": [
+        "use semio_s_artifact_norm_en1998_schema_formulas_catalogue::table;"
+      ],
+      "packages": [
+        {
+          "name": "catalogue-package",
+          "library": "semio_s_artifact_norm_en1998_schema_formulas_catalogue"
+        }
+      ],
+      "linked": [
+        "catalogue-package"
+      ]
+    }
+  ]
+}

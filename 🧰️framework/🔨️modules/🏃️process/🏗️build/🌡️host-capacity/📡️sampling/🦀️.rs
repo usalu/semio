@@ -7,7 +7,7 @@ use serde_json::json;
 #[path="../🪞️profile/🦀️.rs"]
 pub mod profile;
 
-pub use semio_framework_capacity_schema::{DOCUMENT as SCHEMA,SOURCE as SCHEMA_SOURCE};
+pub use semio_framework_capacity_schema::{contract as schema_contract,without_annotations,DOCUMENT as SCHEMA,SOURCE as SCHEMA_SOURCE};
 
 /// 🌡 A fresh observation and the cumulative counter needed for its next swap-rate measurement.
 pub struct Sample {
@@ -78,12 +78,16 @@ fn reduce(policy:&Value,facts:Facts,available_bytes:u64,previous:&Value,total:Op
     let level=|name:&str|limits[name].as_f64().unwrap_or_default();
     let from_available=if share<level("availableCriticalBasisPoints"){2}else if share<level("availableWarnBasisPoints"){1}else{0};
     let from_stall=c.stall.map(|stall|if stall>=level("psiCriticalPercent"){2}else if stall>=level("psiWarnPercent"){1}else{0});
+    let beyond=|value:f64,warn:&str,critical:&str|match(limits[warn].as_f64(),limits[critical].as_f64()){(Some(warn),Some(critical)) if share<level("availableWarnBasisPoints")=>if value>=critical{2}else if value>=warn{1}else{0},_=>0};
+    let swapped=c.swap.unwrap_or(0)as f64*10_000./(physical as f64*MIB as f64);
+    let from_swap=beyond(swapped,"swapWarnBasisPoints","swapCriticalBasisPoints");
+    let from_backing=beyond(squeeze+swapped,"backingWarnBasisPoints","backingCriticalBasisPoints");
     let from_compressed=if share>=level("availableWarnBasisPoints"){0}else if squeeze>=level("compressedCriticalBasisPoints"){2}else if squeeze>=level("compressedWarnBasisPoints"){1}else{0};
     let probed=c.pressure.and_then(|pressure|PRESSURE.iter().position(|&word|word==pressure)).or(from_stall).unwrap_or_default();
     let traffic=scale(c.traffic);
     let rate=previous["host"]["atMs"].as_u64().zip(previous["swappedOutMegabytes"].as_u64()).zip(traffic)
         .and_then(|((last,counter),current)|now.checked_sub(last).filter(|time|*time>0).map(|time|round((current as f64-counter as f64)*1000./time as f64).max(0.)));
-    let worst=probed.max(from_available).max(from_compressed);
+    let worst=probed.max(from_available).max(from_compressed).max(from_swap).max(from_backing);
     let reclaimable=policy["memory"]["compressedReclaimBasisPoints"].as_u64().zip(scale(c.compressed)).filter(|_|worst==0).map_or(0,|(basis,compressed)|compressed*basis/10_000);
     let available=total.min((available_bytes/MIB).saturating_add(reclaimable));
     let mut host=json!({"version":1,"atMs":now,"platform":facts.platform,"cores":facts.cores.min(cores.unwrap_or(facts.cores)),

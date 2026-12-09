@@ -4,7 +4,7 @@ import AjvDraft07 from "ajv";
  * @see ../🧰️grammar-kit/🟦️.ts — the equality check
  * @see ../🟦️.ts — the native grammar run that calls these compilations
  */
-import { nativeControlPdfPaint, type NativeControlPdfPath } from "../🎨️paint/🟦️.ts";
+import { nativeControlPdfPaint, type NativeControlPdfPath } from "../../../🔨️modules/🎨️native-pdf-paint/🟦️.ts";
 import { PRINT_PDF_OPS_V1 as OPS, printPdfPageV1, printPdfNameV1 } from "../../../📦️artifacts/📖️pdf/🟦️.ts";
 import { basename } from "node:path";
 import { withPrintScratchV1, type PrintExecutionV1 } from "../../../📦️artifacts/🎛️operation/🟦️.ts";
@@ -24,7 +24,7 @@ import { sort, sum, max, extent, group as d3Group } from "d3-array";
 import { polygonContains } from "d3-polygon";
 import { contours } from "d3-contour";
 import { compileVizProbeDocument, inspectVizProbeDocumentRefusalV1, type VizProbeDocumentSpec, withCompiledVizProbeDocumentV1 } from "../../../🔨️modules/🧪️viz-probe/🟦️.ts";
-import fixture from "../🔣️.json";
+import fixture from "../🧫️fixtures/🔣️.json";
 import chartSchema from "../../../🧬️schema/🔣️.json";
 import Ajv2020 from "ajv/dist/2020.js";
 import { equal } from "../🧰️grammar-kit/🟦️.ts";

@@ -17,9 +17,9 @@ import {verifyNativeReleaseReceiptV1} from "../../../💻️client/🔌️mcp/�
 const installation = Object.freeze(installationSchema.$defs.Protocol.const);
 const generation = generationSchema.$defs.Protocol.const;
 const receiptValidator = compileJsonSchemaSubset(installationSchema.$defs.Receipt);
-type Receipt = Readonly<{ version: 1; platform: "darwin" | "linux" | "win32"; digest: string; backendDigest: string | null; executable: string; directory: string; source: string; mode: "prototype" | "release" }>;
+type Receipt = Readonly<{ version: 1; platform: "darwin" | "linux" | "win32"; digest: string; executable: string; directory: string; source: string; mode: "prototype" | "release" }>;
 type FileProof = Readonly<{ path: string; ancestry: readonly string[]; stamp: string; digest: string; bytes: number; header: string; text?: string }>;
-type Provenance = Readonly<{ receipt: FileProof; executable: FileProof; profile?: FileProof; releaseReceipt?: FileProof; backend?: FileProof; backendProfile?: FileProof; record: Receipt; dispatcher?: FileProof }>;
+type Provenance = Readonly<{ receipt: FileProof; executable: FileProof; profile?: FileProof; releaseReceipt?: FileProof; record: Receipt; dispatcher?: FileProof }>;
 
 function physicalPath(value: string): string {
   assert.equal(resolve(value), value, "Absolute canonical path required");
@@ -90,11 +90,11 @@ async function selectedGeneration(root: string, publicEntry: string, platform: R
   const release = Object.hasOwn(pair,"release");
   assert.deepEqual(compileJsonSchemaSubset(release ? generationSchema.$defs.ReleasePair : generationSchema.$defs.Pair, generationSchema).validate(pair), []);
   assert.equal(pair.platform, platform);
-  const key=release?[generation.releaseDomain,platform,pair.frontend,pair.release]:[generation.domain,platform,pair.frontend,pair.backend];
+  const key=release?[generation.releaseDomain,platform,pair.frontend,pair.release]:[generation.domain,platform,pair.frontend];
   const identity = createHash("sha256").update(key.join("\0")).digest("hex");
   assert.equal(active.generation, identity);
   const executable = join(directory, platform === "win32" ? "repo.exe" : "repo");
-  const record: Receipt = { version: 1, platform, digest: pair.frontend, backendDigest: pair.backend, executable, directory, source: active.source, mode: active.mode };
+  const record: Receipt = { version: 1, platform, digest: pair.frontend, executable, directory, source: active.source, mode: active.mode };
   return { receipt, record, dispatcher, releaseDigest:release?pair.release as string:undefined };
 }
 
@@ -107,8 +107,8 @@ export async function captureInstalledFrontendProofV1(root: string, control: Res
   const publicDirectory = platform === "win32" ? join(installationRoot, installation.windowsPublicDirectory) : join(home, ...installation.unixDirectory);
   const publicEntry = join(publicDirectory, platform === "win32" ? "repo.exe" : "repo");
   const selected = await selectedGeneration(installationRoot, publicEntry, platform, control);
-  const receipt = selected?.receipt ?? await fileProof(join(installationRoot, installation.receiptFile), 4096, control, true);
-  const record = selected?.record ?? JSON.parse(receipt.text!) as Receipt;
+  assert.ok(selected, "Active installation generation required");
+  const { receipt, record } = selected;
   assert.deepEqual(receiptValidator.validate(record), [], "Closed per-user installation receipt required");
   assert.equal(record.version, 1); assert.equal(record.platform, platform); assert.match(record.digest, /^[a-f0-9]{64}$/u); assert.ok(record.mode === "prototype" || record.mode === "release");
   assert.equal(record.mode === "release", Boolean(selected?.releaseDigest), "Release activation mode requires a matching source receipt");
@@ -127,20 +127,10 @@ export async function captureInstalledFrontendProofV1(root: string, control: Res
   }
   const profile=releaseReceipt?undefined:await fileProof(record.source,installation.maximumBinaryBytes,control);
   if(profile){assert.equal(profile.digest,record.digest);assert.ok(nativeHeader(profile.header,platform),"Native profile required");}
-  const backendName = installation.backendName + (platform === "win32" ? ".exe" : "");
-  const proof = { receipt, executable, record: Object.freeze(record), ...(profile?{profile}:{}), ...(releaseReceipt?{releaseReceipt}:{}), ...(selected ? {dispatcher: selected.dispatcher} : {}) };
-  if (record.backendDigest === null) {
-    await assert.rejects(lstat(join(directory, backendName)), {code:"ENOENT"});
-    return Object.freeze(proof);
-  }
-  const backendProfile = await fileProof(join(dirname(record.source), backendName), installation.maximumBinaryBytes, control);
-  const backend = await fileProof(join(directory, backendName), installation.maximumBinaryBytes, control);
-  assert.equal(backendProfile.digest, record.backendDigest); assert.equal(backend.digest, record.backendDigest);
-  assert.ok(nativeHeader(backendProfile.header, platform) && nativeHeader(backend.header, platform), "Native build backend required");
-  return Object.freeze({ ...proof, backend, backendProfile });
+  return Object.freeze({ receipt, executable, record: Object.freeze(record), ...(profile?{profile}:{}), ...(releaseReceipt?{releaseReceipt}:{}), ...(selected ? {dispatcher: selected.dispatcher} : {}) });
 }
 export function assertSameInstalledFrontendProofV1(before: Provenance, after: Provenance): void {
   assert.deepEqual(after.record, before.record);
-  for (const key of ["receipt", "profile", "releaseReceipt", "executable", "backend", "backendProfile", "dispatcher"] as const) assert.deepEqual(after[key], before[key], "Canonical publication changed during protocol probe");
+  for (const key of ["receipt", "profile", "releaseReceipt", "executable", "dispatcher"] as const) assert.deepEqual(after[key], before[key], "Canonical publication changed during protocol probe");
 }
 

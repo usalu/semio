@@ -1,0 +1,393 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "probe answers and nothing hangs",
+   "platform": "darwin",
+   "list": "answered",
+   "attachedImages": 2,
+   "processes": [
+    {
+     "command": "/usr/libexec/diskimagesiod a",
+     "ageSeconds": 5000
+    },
+    {
+     "command": "/usr/libexec/diskimagesiod b",
+     "ageSeconds": 5000
+    },
+    {
+     "command": "/usr/sbin/diskutil list",
+     "ageSeconds": 1
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": 0
+    },
+    "finding": null
+   }
+  },
+  {
+   "name": "probe times out",
+   "platform": "darwin",
+   "list": "timedOut",
+   "attachedImages": 1,
+   "processes": [
+    {
+     "command": "/usr/sbin/diskutil list",
+     "ageSeconds": 400
+    },
+    {
+     "command": "/usr/bin/hdiutil attach x.dmg",
+     "ageSeconds": 900
+    },
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    },
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    },
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "timedOut",
+     "probeSeconds": 10,
+     "hungProcesses": 2,
+     "orphanImageHelpers": 2
+    },
+    "finding": [
+     "host.disk-arbitration-wedged",
+     "error"
+    ]
+   }
+  },
+  {
+   "name": "probe times out with no leftovers",
+   "platform": "darwin",
+   "list": "timedOut",
+   "attachedImages": 0,
+   "processes": [],
+   "expect": {
+    "facts": {
+     "probe": "timedOut",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": 0
+    },
+    "finding": [
+     "host.disk-arbitration-wedged",
+     "error"
+    ]
+   }
+  },
+  {
+   "name": "probe answers but hung processes remain",
+   "platform": "darwin",
+   "list": "answered",
+   "attachedImages": 0,
+   "processes": [
+    {
+     "command": "/usr/sbin/diskutil mount disk4s1",
+     "ageSeconds": 300
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 1,
+     "orphanImageHelpers": 0
+    },
+    "finding": [
+     "host.disk-arbitration-hung-processes",
+     "warn"
+    ]
+   }
+  },
+  {
+   "name": "a young diskutil is not hung",
+   "platform": "darwin",
+   "list": "answered",
+   "attachedImages": 0,
+   "processes": [
+    {
+     "command": "diskutil list",
+     "ageSeconds": 119
+    },
+    {
+     "command": "/usr/bin/hdiutil info",
+     "ageSeconds": 5
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": 0
+    },
+    "finding": null
+   }
+  },
+  {
+   "name": "the age threshold is inclusive",
+   "platform": "darwin",
+   "list": "answered",
+   "attachedImages": 0,
+   "processes": [
+    {
+     "command": "/usr/bin/hdiutil detach disk5",
+     "ageSeconds": 120
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 1,
+     "orphanImageHelpers": 0
+    },
+    "finding": [
+     "host.disk-arbitration-hung-processes",
+     "warn"
+    ]
+   }
+  },
+  {
+   "name": "only diskutil and hdiutil count as hung",
+   "platform": "darwin",
+   "list": "answered",
+   "attachedImages": 0,
+   "processes": [
+    {
+     "command": "/usr/bin/diskutilx list",
+     "ageSeconds": 900
+    },
+    {
+     "command": "sleep 900 diskutil",
+     "ageSeconds": 900
+    },
+    {
+     "command": "/bin/zsh -c diskutil",
+     "ageSeconds": 900
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": 0
+    },
+    "finding": null
+   }
+  },
+  {
+   "name": "two orphan helpers warn",
+   "platform": "darwin",
+   "list": "answered",
+   "attachedImages": 1,
+   "processes": [
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    },
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    },
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": 2
+    },
+    "finding": [
+     "host.disk-arbitration-hung-processes",
+     "warn"
+    ]
+   }
+  },
+  {
+   "name": "one orphan helper is tolerated",
+   "platform": "darwin",
+   "list": "answered",
+   "attachedImages": 1,
+   "processes": [
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    },
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": 1
+    },
+    "finding": null
+   }
+  },
+  {
+   "name": "more images than helpers leave no orphan",
+   "platform": "darwin",
+   "list": "answered",
+   "attachedImages": 3,
+   "processes": [
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": 0
+    },
+    "finding": null
+   }
+  },
+  {
+   "name": "an unreadable image inventory leaves orphans unknown",
+   "platform": "darwin",
+   "list": "answered",
+   "attachedImages": null,
+   "processes": [
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    },
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    },
+    {
+     "command": "/usr/libexec/diskimagesiod",
+     "ageSeconds": 900
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "answered",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": null
+    },
+    "finding": null
+   }
+  },
+  {
+   "name": "an unreadable inventory does not hide a timeout",
+   "platform": "darwin",
+   "list": "timedOut",
+   "attachedImages": null,
+   "processes": [],
+   "expect": {
+    "facts": {
+     "probe": "timedOut",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": null
+    },
+    "finding": [
+     "host.disk-arbitration-wedged",
+     "error"
+    ]
+   }
+  },
+  {
+   "name": "a failing diskutil is not a wedge",
+   "platform": "darwin",
+   "list": "failed",
+   "attachedImages": 0,
+   "processes": [],
+   "expect": {
+    "facts": {
+     "probe": "failed",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": 0
+    },
+    "finding": null
+   }
+  },
+  {
+   "name": "a failing diskutil still reports hung processes",
+   "platform": "darwin",
+   "list": "failed",
+   "attachedImages": 0,
+   "processes": [
+    {
+     "command": "diskutil image attach x",
+     "ageSeconds": 600
+    }
+   ],
+   "expect": {
+    "facts": {
+     "probe": "failed",
+     "probeSeconds": 10,
+     "hungProcesses": 1,
+     "orphanImageHelpers": 0
+    },
+    "finding": [
+     "host.disk-arbitration-hung-processes",
+     "warn"
+    ]
+   }
+  },
+  {
+   "name": "linux is not applicable",
+   "platform": "linux",
+   "list": "timedOut",
+   "attachedImages": 0,
+   "processes": [
+    {
+     "command": "diskutil list",
+     "ageSeconds": 900
+    }
+   ],
+   "expect": {
+    "facts": null,
+    "finding": null
+   }
+  },
+  {
+   "name": "windows is not applicable",
+   "platform": "win32",
+   "list": "timedOut",
+   "attachedImages": 0,
+   "processes": [
+    {
+     "command": "diskutil list",
+     "ageSeconds": 900
+    }
+   ],
+   "expect": {
+    "facts": null,
+    "finding": null
+   }
+  }
+ ]
+}

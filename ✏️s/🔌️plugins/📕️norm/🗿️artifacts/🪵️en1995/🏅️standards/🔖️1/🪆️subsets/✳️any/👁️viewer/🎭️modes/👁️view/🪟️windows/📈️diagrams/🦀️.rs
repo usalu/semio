@@ -21,8 +21,8 @@ pub fn definition() -> WindowKindDefinition {
 
 //#region 🔖️Render
 /// 📈️ Every diagram of the document.
-pub fn render(document: &En1995Snapshot, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    let report = crate::paint_report(document);
+pub fn render(document: &En1995Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let report = crate::paint_report(document, request);
     let shown = memo_diagrams("en1995", document, &report, "\u{0}", || diagrams(document, &report, None));
     render_diagrams(BODY_DIAGRAMS, &shown, &DiagramsWindowSpec::default(), windows, locale)
 }

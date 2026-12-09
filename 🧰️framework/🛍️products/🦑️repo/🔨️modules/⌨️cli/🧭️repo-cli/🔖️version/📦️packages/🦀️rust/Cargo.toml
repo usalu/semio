@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-cli-launcher-context"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The launcher context native repo commands resolve first: bound repository, registry, languages, runtime stores and cancellation observation."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+semio-framework-runtime-language = { path = "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+semio-framework-repo-launcher-workspaces = { path = "../../../../../🚀️launcher/📦️workspaces/📦️packages/🦀️rust" }
+semio-framework-store-gate = { path = "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+semio-framework-hash.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+semio-framework-process-owned-child = { path = "../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }

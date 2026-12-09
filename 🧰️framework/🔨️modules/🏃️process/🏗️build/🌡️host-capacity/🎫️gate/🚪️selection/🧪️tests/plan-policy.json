@@ -26,7 +26,7 @@
     "booked": 15872,
     "fixed": 1536,
     "variable": 14336,
-    "minimum": 3584,
+    "minimum": 2304,
     "reason": "reduced"
   },
   {
@@ -38,7 +38,7 @@
     "cores": 4,
     "jobs": 1,
     "cpu": 2,
-    "booked": 2964,
+    "booked": 2862,
     "fixed": 3072,
     "variable": 0,
     "minimum": 2304,

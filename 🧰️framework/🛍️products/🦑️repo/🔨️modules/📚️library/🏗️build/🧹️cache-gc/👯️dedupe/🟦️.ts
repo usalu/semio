@@ -1,9 +1,10 @@
 import {createHash} from "node:crypto";
 import {constants} from "node:fs";
+import {lstatEachV1} from "../../⚡️concurrent-stat/🟦️.ts";
 import {chmod,copyFile,lstat,open,readdir,rename,unlink,utimes,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
-import {cacheRecencyMsV1,cacheTextV1,formatCacheBytesV1,type CacheLanguageV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {CACHE_RUNTIME_V1,cacheRecencyMsV1,cacheTextV1,formatCacheBytesV1,type CacheLanguageV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import type {CacheRunnerPortsV1} from "../🏃️runner/🟦️.ts";
 import type {NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
 
@@ -77,13 +78,12 @@ async function* filesV1(base:string,ports:CacheRunnerPortsV1,reader:DedupeReader
   for(let from=0;from<children.length;from+=CACHE_GC_LIMITS_V1.dedupeEntriesPerHold){
    ports.signal.throwIfAborted();
    const rows=await reader.run(async()=>{
-    const found:FileRowV1[]=[];
-    for(const child of children.slice(from,from+CACHE_GC_LIMITS_V1.dedupeEntriesPerHold)){
+    const found:FileRowV1[]=[],batch=children.slice(from,from+CACHE_GC_LIMITS_V1.dedupeEntriesPerHold),files=batch.filter(child=>child.isFile()),answers=await lstatEachV1(files.map(child=>join(directory,child.name)),CACHE_RUNTIME_V1.statConcurrency),facts=new Map(files.map((child,index)=>[child,answers[index]!]));
+    for(const child of batch){
      const path=join(directory,child.name);
      if(child.isDirectory()){stack.push(path);continue;}
-     if(!child.isFile())continue;
-     let info;try{info=await lstat(path,{bigint:false});}catch{continue;}
-     if(!info.isFile())continue;
+     const info=facts.get(child);
+     if(info===undefined||info instanceof Error||!info.isFile())continue;
      found.push({path,size:info.size,identity:info.dev+":"+info.ino,links:info.nlink,recencyMs:cacheRecencyMsV1(info,ports.now()),mtimeMs:info.mtimeMs,mode:info.mode&0o7777,ino:info.ino});
     }
     return found;

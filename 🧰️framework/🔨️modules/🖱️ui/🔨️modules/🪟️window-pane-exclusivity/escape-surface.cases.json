@@ -1,0 +1,9 @@
+{
+  "schema": "escape-surface/v1",
+  "cases": [
+    { "name": "a pane wins over a panel registered before it", "surfaces": [{ "id": "history", "rank": "panel", "claims": true }, { "id": "actions", "rank": "pane", "claims": true }], "winner": "actions" },
+    { "name": "a pane with nothing to close passes the key to the panel", "surfaces": [{ "id": "actions", "rank": "pane", "claims": false }, { "id": "history", "rank": "panel", "claims": true }], "winner": "history" },
+    { "name": "registration order decides within a rank", "surfaces": [{ "id": "first", "rank": "pane", "claims": true }, { "id": "second", "rank": "pane", "claims": true }], "winner": "first" },
+    { "name": "nothing open leaves the key alone", "surfaces": [{ "id": "actions", "rank": "pane", "claims": false }, { "id": "history", "rank": "panel", "claims": false }], "winner": null }
+  ]
+}

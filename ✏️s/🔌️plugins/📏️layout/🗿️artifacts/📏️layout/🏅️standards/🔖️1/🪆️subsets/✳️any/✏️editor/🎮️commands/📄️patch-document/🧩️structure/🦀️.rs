@@ -60,7 +60,7 @@ pub(super) fn mutation(document: &LayoutSnapshot, field: &str, value: &str) -> O
 }
 
 /// 🧵️ Story span commits carry the exact content fingerprint of the rendered draft.
-pub(super) fn guarded_text(document: &LayoutSnapshot, field: &str, value: &str) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub(super) fn guarded_text(document: &LayoutSnapshot, field: &str, value: &str) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     let missing = || super::text_chunks::stale();
     let rest = field.strip_prefix("story.").ok_or_else(missing)?;
     let (id, span) = rest.rsplit_once(".content.chunk.").ok_or_else(missing)?;

@@ -3,7 +3,7 @@ import {cp} from "node:fs/promises";
 import {join,relative,sep} from "node:path";
 import {writeJavascriptDependencyGenerationFilesV1} from "../../🧾️generation/💾️storage/🟦️.ts";
 import {generationSha256V1} from "../../🧾️generation/🟦️.ts";
-import {adoptClonedRootsV1,adoptCloneCommandV1,adoptDonorQualifiesV1,adoptCurrentGenerationQualifiesV1,adoptProtocolV1 as protocol,installProjectionSha256V1,parseAdoptReceiptV1,sealAdoptReceiptV1,type AdoptFileV1,type AdoptReceiptV1,type AdoptRuntimeV1} from "../🟦️.ts";
+import {adoptClonedRootsV1,adoptCloneCommandV1,adoptDonorQualifiesV1,adoptCurrentGenerationQualifiesV1,adoptProtocolV1 as protocol,installProjectionSha256V1,parseAdoptReceiptV1,parseExportsAttestationV1,sealAdoptReceiptV1,sealExportsAttestationV1,type AdoptFileV1,type AdoptReceiptV1,type AdoptRuntimeV1} from "../🟦️.ts";
 
 const directory=(storeRoot:string)=>join(storeRoot,protocol.directory);
 const names=(storeRoot:string,prefix:string):string[]=>{
@@ -26,6 +26,20 @@ export async function sealJavascriptDependencyAdoptReceiptV1(storeRoot:string,bo
  const alive=present(storeRoot);
  for(const other of names(storeRoot,""))if(other!==name&&(other.slice(0,20)===body.generation.slice(0,20)||!alive.has(other.slice(0,20))))try{unlinkSync(join(directory(storeRoot),other));}catch{}
  return receipt.sha256;
+}
+const exportNames=(storeRoot:string,prefix:string):string[]=>{try{return readdirSync(directory(storeRoot)).filter(name=>name.startsWith(prefix)&&name.endsWith(protocol.exports.receiptSuffix));}catch{return[];}};
+const exportsAttested=(storeRoot:string,wanted:Readonly<{generation:string;installed:string;mappingsSha256:string}>):boolean=>{
+ for(const name of exportNames(storeRoot,wanted.generation.slice(0,20)+".")){
+  try{const path=join(directory(storeRoot),name),facts=lstatSync(path);if(!facts.isFile()||facts.size>protocol.exports.maximumReceiptBytes)continue;const row=parseExportsAttestationV1(readFileSync(path));if(row.generation===wanted.generation&&row.installed===wanted.installed&&row.mappingsSha256===wanted.mappingsSha256)return true;}catch{}
+ }
+ return false;
+};
+/** 📜️ Seals the exports attestation of a generation whose exports were just observed and retires its earlier attestations and those of vanished generations; failure only costs a later observation. */
+async function sealExportsAttestation(storeRoot:string,body:Omit<import("../🟦️.ts").ExportsAttestationV1,"sha256">,checkpoint:()=>void):Promise<void>{
+ const row=sealExportsAttestationV1(body),name=body.generation.slice(0,20)+"."+row.sha256+protocol.exports.receiptSuffix;
+ await writeJavascriptDependencyGenerationFilesV1(storeRoot,[{name,bytes:Buffer.from(JSON.stringify(row)+"\n")}],checkpoint,async()=>undefined);
+ const alive=present(storeRoot);
+ for(const other of exportNames(storeRoot,""))if(other!==name&&(other.slice(0,20)===body.generation.slice(0,20)||!alive.has(other.slice(0,20))))try{unlinkSync(join(directory(storeRoot),other));}catch{}
 }
 /** 🔍️ Lists the receipts of earlier generations that qualify as donors, newest first. */
 export function findJavascriptDependencyAdoptDonorsV1(storeRoot:string,wanted:Readonly<{generation:string;projectionSha256:string;runtime:AdoptRuntimeV1}>):readonly AdoptReceiptV1[]{
@@ -79,14 +93,18 @@ export const adoptReceiptBodyV1=(generation:string,projectionSha256:string,runti
 export const adoptRecipeSha256V1=(recipe:unknown):string=>generationSha256V1(JSON.stringify(recipe));
 
 /** 🏁️ Reuses completed current-generation work only after live installed and export verification under the caller's retained custody. */
-export async function reuseJavascriptDependencyInstalledGenerationV1(request:Readonly<{storeRoot:string;generation:string;directory:string;files:readonly AdoptFileV1[];runtime:AdoptRuntimeV1;check:()=>void;verifyInstalled:()=>Promise<Readonly<{sha256:string;shape:import("../../🧾️incremental/🟦️.ts").InstalledShapeV1}>|undefined>;verifyExports:(shape:import("../../🧾️incremental/🟦️.ts").InstalledShapeV1)=>Promise<boolean>}>):Promise<boolean>{
+export async function reuseJavascriptDependencyInstalledGenerationV1(request:Readonly<{storeRoot:string;generation:string;directory:string;files:readonly AdoptFileV1[];runtime:AdoptRuntimeV1;mappingsSha256:string;check:()=>void;verifyInstalled:()=>Promise<Readonly<{sha256:string;shape:import("../../🧾️incremental/🟦️.ts").InstalledShapeV1}>|undefined>;verifyExports:(shape:import("../../🧾️incremental/🟦️.ts").InstalledShapeV1)=>Promise<boolean>}>):Promise<boolean>{
  request.check();const wanted={generation:request.generation,projectionSha256:adoptProjectionOfV1(request.directory,request.files),runtime:request.runtime};
  for(const name of names(request.storeRoot,request.generation.slice(0,20)+".")){
   request.check();const receipt=read(request.storeRoot,name);
   if(!receipt||!adoptCurrentGenerationQualifiesV1(receipt,wanted))continue;
   const installed=await request.verifyInstalled();request.check();
   if(!installed||installed.sha256!==receipt.installed)continue;
-  if(!await request.verifyExports(installed.shape)){request.check();continue;}
+  const attestation={generation:request.generation,installed:installed.sha256,mappingsSha256:request.mappingsSha256};
+  if(!exportsAttested(request.storeRoot,attestation)){
+   if(!await request.verifyExports(installed.shape)){request.check();continue;}
+   request.check();try{await sealExportsAttestation(request.storeRoot,{version:1,purpose:"dependency-exports-attestation",...attestation},request.check);}catch{request.check();}
+  }
   request.check();return true;
  }
  request.check();return false;

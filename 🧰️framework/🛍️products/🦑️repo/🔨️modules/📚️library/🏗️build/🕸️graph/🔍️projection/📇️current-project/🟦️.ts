@@ -10,18 +10,19 @@ import transport from "../../🕰️generations/📖️documents/📡️worker/�
 import {nativeBuildProjectDocumentV1,nativeCurrentProjectSourceV1,type CurrentProjectInventoryRefV1,type CurrentProjectInventoryV1,type CurrentProjectMemberV1,type CurrentProjectSourceV1} from "../👓️reader/🟦️.ts";
 import {checkScriptInvocation,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const policy=transport.definitions.Policy.const;
 function decode(input:CurrentProjectSourceV1["member"]):unknown{
  const bytes=Buffer.from(input.base64,"base64");
- if(bytes.length>policy.maximumProjectPackedBytes||bytes.toString("base64")!==input.base64||sha256(bytes)!==input.sha256)throw Error("Exact retained graph fragment required");
+ if(bytes.length>policy.maximumProjectPackedBytes||bytes.toString("base64")!==input.base64||sha256(bytes)!==input.sha256)throw refuseBuildV1("invalid","graph.exact-retained-graph-fragment-required");
  return unpack(bytes,policy.maximumProjectExpandedBytes);
 }
 
 function decodeInventory(input:CurrentProjectInventoryV1,root:string):string[]{
  const bytes=Buffer.from(input.base64,"base64");
  if(bytes.length>policy.maximumProjectInventoryBytes||bytes.toString("base64")!==input.base64||sha256(bytes)!==input.digest)
-  throw Error("Exact retained graph inventory required");
+  throw refuseBuildV1("invalid","graph.exact-retained-graph-inventory-required");
  const value=JSON.parse(new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes));
  return input.namespace==="build-input-closures"?captureSourceInputInventoryV1(value,root).value.files.map(path=>"{workspaceRoot}/"+path):
   ["{workspaceRoot}/Cargo.lock","{workspaceRoot}/"+captureCargoLockInventoryV1(value,root).value.manifest];
@@ -32,10 +33,10 @@ async function portableProjects(root:string,projects:Record<string,unknown>,chec
  captureInferenceInventoryReferencesV1(projects);
  const tokens=[...collectPortableGraphInputsV1(projects,check).values()];
  if(tokens.length===0)return projects;
- if(tokens.length>policy.maximumProjectInventories)throw Error("Bounded project inventory required");
+ if(tokens.length>policy.maximumProjectInventories)throw refuseBuildV1("invalid","graph.bounded-project-inventory-required");
  await pinPortableGraphInputsV1(tokens);
  const inventories=await load(tokens.map(({directory,digest})=>({namespace:directory,digest})));
- if(inventories===undefined)throw Error("Held project inventories unavailable");
+ if(inventories===undefined)throw refuseBuildV1("failed","graph.held-project-inventories-unavailable");
  const expanded=new Map<string,readonly string[]>(),extents=new Map<readonly string[],number>();
  for(const [index,inventory] of inventories.entries()){
   check();
@@ -47,7 +48,7 @@ async function portableProjects(root:string,projects:Record<string,unknown>,chec
  return expandPortableGraphInputsV1(projects,expanded,check,files=>{
   entries+=files.length;
   bytes+=extents.get(files)!;
-  if(entries>policy.maximumProjectExpandedInputEntries||bytes>policy.maximumProjectExpandedInputBytes)throw Error("Bounded portable project inputs required");
+  if(entries>policy.maximumProjectExpandedInputEntries||bytes>policy.maximumProjectExpandedInputBytes)throw refuseBuildV1("invalid","graph.bounded-portable-project-inputs-required");
  });
 }
 
@@ -55,7 +56,7 @@ function decodeMember(source:CurrentProjectMemberV1){
  const member=readGenerationFragmentV1(decode(source.member));
  if(member.kind!=="project"||member.name!==source.name||member.root!==source.root||member.node?.root!==member.root||
     !member.edges.every((edge:unknown)=>isObject(edge)&&typeof edge.target==="string"))
-  throw Error("Scoped portable project required");
+  throw refuseBuildV1("invalid","graph.scoped-portable-project-required");
  return member;
 }
 
@@ -68,13 +69,13 @@ export async function readNativeCurrentProjectV1(root:string,name:string,invocat
    const byName=new Map([[name,decodeMember({name,root:projectSource.root,member:projectSource.member})]]);
    const names=await walkGenerationClosureV1([name],{
     has:()=>true,
-    ownerNames:()=>{throw Error("Bounded project closure required");},
+    ownerNames:()=>{throw refuseBuildV1("invalid","graph.bounded-project-closure-required");},
     async read(batch){
      checkResourceLeaseControl(control);
      const needed=batch.filter(owner=>!byName.has(owner));
      if(needed.length){
       const fetched=await loadMembers(needed);
-      if(fetched===undefined)throw Error("Held project members unavailable");
+      if(fetched===undefined)throw refuseBuildV1("failed","graph.held-project-members-unavailable");
       for(const row of fetched)byName.set(row.name,decodeMember(row));
      }
      return batch.map(owner=>byName.get(owner));

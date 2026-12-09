@@ -27,13 +27,18 @@ pub struct Vdi3805Snapshot {
     #[state(artifact)]
     pub strict_mode: bool,
     #[state(artifact)]
-    pub index: CatalogIndex,
-    #[state(artifact)]
     pub geometry: RetainedOrderedMap<String, ParametricGeometry>,
     #[state(artifact)]
     pub curves: RetainedOrderedMap<String, CharacteristicCurve>,
     #[state(artifact)]
     pub limits: SecurityLimits,
+}
+
+impl Vdi3805Snapshot {
+    /// 🔍️ The searchable catalogue index, derived from `catalog.products` on every call and never stored or persisted.
+    pub fn index(&self) -> CatalogIndex {
+        CatalogIndex::from_catalog(&self.catalog)
+    }
 }
 
 impl Default for Vdi3805Snapshot {
@@ -85,7 +90,7 @@ pub use diagnostics_and_edition_profile::{Diagnostic, EditionProfileChoice, Seve
 mod reference_dataset;
 pub use reference_dataset::{
     all_conforming_blatt_examples, conforming_radiator_dataset, conforming_pump_dataset, conforming_heat_generator_dataset, conforming_blatt_dataset, conforming_valve_dataset, nonconforming_radiator_dataset,
-    nonconforming_pump_dataset, nonconforming_heat_generator_dataset, nonconforming_blatt_dataset, nonconforming_valve_dataset, reference_fixture, ASSESSED_BLATT_SHEETS,
+    nonconforming_pump_dataset, nonconforming_heat_generator_dataset, nonconforming_blatt_dataset, nonconforming_valve_dataset, reference_fixture, scaled_valve_dataset, ASSESSED_BLATT_SHEETS,
 };
 
 //#region 🍃️FacetLeaves

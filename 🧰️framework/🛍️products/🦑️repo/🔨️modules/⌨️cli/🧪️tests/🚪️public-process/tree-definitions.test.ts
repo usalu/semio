@@ -32,13 +32,13 @@ test("the public tree exposes every definition and its source range", () => {
             fn.name!.text, [fn.getStart(file), fn.getEnd()].map(pos => file.getLineAndCharacterOfPosition(pos).line + 1),
         ]));
         expect(ranges).toEqual(fixture.definitions);
-        const run = Bun.spawnSync([binary, "--lang=en", "--repo", root, "--json", "tree", "monorepo", "--only-definition"], { cwd: root, timeout: 10000 });
+        const run = Bun.spawnSync([binary, "--language=en", "--repo", root, "--json", "tree", "monorepo", "--only-definition"], { cwd: root, timeout: 10000 });
         expect(run.exitCode).toBe(0);
         const found = definitions(JSON.parse(run.stdout.toString()));
         expect(Object.fromEntries(found.map(n => [n.Label, [n.Data!.startLine, n.Data!.endLine]]))).toEqual(ranges);
         expect(new Set(found.map(n => n.ID)).size).toBe(found.length);
         expect(found.every(n => n.ID.length > 0)).toBe(true);
-        const nested = Bun.spawnSync([binary, "--lang=en", "--repo", root, "--json", "tree", "monorepo", "--only-definition", "--only-section"], { cwd: root, timeout: 10000 });
+        const nested = Bun.spawnSync([binary, "--language=en", "--repo", root, "--json", "tree", "monorepo", "--only-definition", "--only-section"], { cwd: root, timeout: 10000 });
         expect(nested.exitCode).toBe(0);
         const parents: Record<string, string[]> = {};
         function visit(node: Node, ancestors: string[]) {

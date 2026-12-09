@@ -1,11 +1,10 @@
 #!/usr/bin/env repo
-import{createIssuedResourceControlV1}from"../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve } from "node:path";
 import { BundleScript, ScriptRouter } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runBudgetedTestCommand } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
-import { readCargoTestPolicyV1, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runNativeCargoTestsV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel, testLevelBudgetMs } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 
 import { resolveTypescriptCompilerV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -33,12 +32,10 @@ class RefusalsScript extends BundleScript {
 /** 🪆️ Runs every canonical generic record, notation and native construction law. */
 class NativeScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const {rest} = resolveTestLevel(segments);
     const manifestPath=resolve(this.root,"../../../📦️packages/🦀️rust/Cargo.toml");
-    const policy=readCargoTestPolicyV1(process.env);
-    await runCargoTestsV1({manifestPath,packages:["semio-framework-pack-record-schema","semio-framework-pack-record-retained","semio-framework-pack-record-encode","semio-framework-pack-record-encode-cursor","semio-framework-pack-record-preflight","semio-framework-pack-record"],cwd:resolve(this.root,"../../../📦️packages/🦀️rust"),extraArgs:["--lib",...rest]},policy,this.repoRoot, this.invocation,cargoPhase);
-    await runCargoTestsV1({manifestPath,packages:["semio-framework-pack"],cwd:resolve(this.root,"../../../📦️packages/🦀️rust"),extraArgs:["--test","pack_record_laws","--test","pack_record_schema_laws",...rest]},policy,this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({manifestPath,packages:["semio-framework-pack-record-schema","semio-framework-pack-record-retained","semio-framework-pack-record-encode","semio-framework-pack-record-encode-cursor","semio-framework-pack-record-preflight","semio-framework-pack-record"],cwd:resolve(this.root,"../../../📦️packages/🦀️rust"),extraArgs:["--lib",...rest]});
+    await runNativeCargoTestsV1({manifestPath,packages:["semio-framework-pack"],cwd:resolve(this.root,"../../../📦️packages/🦀️rust"),extraArgs:["--test","pack_record_laws","--test","pack_record_schema_laws",...rest]});
   }
 }
 

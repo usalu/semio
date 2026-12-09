@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { runTypescriptVerification } from "./🔷️typescript-project/🟦️.ts";
 import { runAgnosticGate, runDebugTagCensusGate, runDocstringCensusGate, runDocstringEmojiGate, runInterfaceImportGate, runMutationCapGate, runSourceCensusGate } from "./🚦️gates/🟦️.ts";
 import { VerifyGateLanes } from "./🏁️gate-lanes/🟦️.ts";
+import { runRootHygieneV1 } from "./🧹️root-hygiene/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {sayVerifyV1,refuseVerifyV1} from "./📖️texts/🟦️.ts";
 
@@ -65,6 +66,10 @@ export abstract class VerifyScript extends VerifyGateLanes {
     if (segments[0] === "tool-spawns") {
       const { runToolSpawnLawsV1 } = await import("../../⚖️laws/🚷️raw-process-spawn/⌨️command/🟦️.ts");
       process.exitCode = runToolSpawnLawsV1(this.root, segments.slice(1));
+      return;
+    }
+    if (segments[0] === "root-hygiene") {
+      runRootHygieneV1(this.root);
       return;
     }
     if (segments[0] === "generated-corruption") {

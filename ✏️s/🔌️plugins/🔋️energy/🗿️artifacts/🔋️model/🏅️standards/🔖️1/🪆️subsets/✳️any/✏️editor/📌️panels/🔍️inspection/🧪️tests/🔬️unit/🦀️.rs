@@ -426,23 +426,84 @@ async fn loads_and_infiltration_expose_adjustable_details() {
     assert!(infiltration.contains(SET_LOAD_PROPERTY_ACTION_ID));
 }
 
-/// 🔢️ Large reference catalogues remain editable past the select's fixed item capacity.
+fn windowed_tree(snapshot: &EnergyModelSnapshot, ids: &[&str], requests: Vec<semio_plugin::TreeWindowRequest>) -> serde_json::Value {
+    let view = semio_plugin::ViewModel { tree_windows: requests, ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let built = render(snapshot, &selecting(ids), &EnergyModelConfig::default(), Locale::En, &TreeWindows::for_body(&view, BODY_KEY)).expect("energy inspector assembly");
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(built)).expect("energy inspector projection");
+    serde_json::from_str(&json).expect("the inspector projection is JSON")
+}
+
+/// 🎯️ Every `(option id, action name, args)` the picker `key` offers, paging its window 16 rows at a time.
+fn picker_choices(snapshot: &EnergyModelSnapshot, ids: &[&str], key: &str, total: usize) -> Vec<(String, String, serde_json::Value)> {
+    let mut choices = Vec::new();
+    for offset in (0..total as u32).step_by(16) {
+        let request = semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: key.into(), open: Some(true), offset, rows: 16 };
+        let page = windowed_tree(snapshot, ids, vec![request]);
+        for row in node_at(&page, key).expect("the open picker")["children"].as_array().expect("open picker rows") {
+            let option = row["key"].as_str().and_then(|row_key| row_key.strip_prefix(&format!("{key}.option."))).expect("option row key").to_owned();
+            let target = &row["component"]["target"];
+            choices.push((option, target["activation"].as_str().expect("the row names its action").to_owned(), target["args"].clone()));
+        }
+    }
+    choices
+}
+
+fn action_args(args: &serde_json::Value) -> semio_plugin::DslValue {
+    let entries = args.as_object().expect("the row carries an argument map").iter().map(|(key, value)| (key.clone(), semio_plugin::DslValue::String(value.as_str().map_or_else(|| value.to_string(), str::to_owned)))).collect();
+    semio_plugin::DslValue::Object(entries)
+}
+
+/// 🎯️ LAW: a reference catalogue beyond the select capacity is a windowed picker spanning every target;
+/// every row decodes through the action bridge to the command that re-points the reference.
 #[semio_framework_async_macros::async_test]
-async fn reference_catalogues_larger_than_twenty_four_offer_admitted_id_inputs() {
+async fn reference_catalogues_beyond_the_select_capacity_are_windowed_pickers_reaching_every_target() {
     let mut model = crate::examples::demo::model();
-    for id in 1000..1030 {
+    for id in 1000..1130 {
         let mut construction = model.constructions[0].clone();
         construction.id = crate::model::EntityId(id);
         construction.name = format!("Construction {id}");
         model.constructions.push(construction);
     }
-    model.surfaces.iter_mut().find(|row| row.id.0 == 40).unwrap().construction_id = crate::model::EntityId(1029);
-    let json = panel(&snapshot_of(&model), &["40"], Locale::En);
-    let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
-    let input = node_at(&tree, "energy-model-inspection.surface.construction.input").unwrap();
-    assert_eq!(input["component"]["kind"].as_str(), Some("number"));
-    assert!(input.to_string().contains("1029"));
-    assert!(input["bindings"].to_string().contains(SET_SURFACE_PROPERTY_ACTION_ID));
+    model.surfaces.iter_mut().find(|row| row.id.0 == 40).unwrap().construction_id = crate::model::EntityId(1129);
+    let snapshot = snapshot_of(&model);
+    let total = model.constructions.len();
+    let key = "energy-model-inspection.surface.construction";
+    let closed = windowed_tree(&snapshot, &["40"], Vec::new());
+    let picker = node_at(&closed, key).expect("the construction reference");
+    assert_eq!(picker["component"]["type"].as_str(), Some("treeItem"), "{picker}");
+    assert_eq!(picker["component"]["window"]["total"].as_u64(), Some(total as u64), "the window spans every construction");
+    assert!(picker["component"]["description"].as_str().is_some_and(|text| text.contains("1129")), "the current choice is shown: {picker}");
+    let choices = picker_choices(&snapshot, &["40"], key, total);
+    let reached: std::collections::BTreeSet<String> = choices.iter().map(|(option, _, _)| option.clone()).collect();
+    assert_eq!(reached, model.constructions.iter().map(|construction| construction.id.0.to_string()).collect(), "every construction is reachable");
+    for (option, action, args) in &choices {
+        assert_eq!(args["value"].as_str(), Some(option.as_str()), "the row carries its own id as the value");
+        assert_eq!(args["field"].as_str(), Some("construction"));
+    }
+    let (_, action, args) = &choices[0];
+    crate::editor_commands::args_bridge::command_from_action(action, Some(&action_args(args))).unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+}
+
+/// 🌡️ LAW: the thermostat's zone reference past the select capacity is a picker whose rows carry the whole
+/// setpoint payload and decode to a `SetThermostatSetpoints` naming the chosen zone.
+#[semio_framework_async_macros::async_test]
+async fn a_thermostat_zone_picker_decodes_every_zone_to_its_setpoint_command() {
+    let mut model = crate::examples::demo::model();
+    for id in 2000..2040 {
+        let mut zone = model.zones[0].clone();
+        zone.id = crate::model::EntityId(id);
+        zone.name = format!("Zone {id}");
+        model.zones.push(zone);
+    }
+    let snapshot = snapshot_of(&model);
+    let total = model.zones.len();
+    let choices = picker_choices(&snapshot, &["62"], "energy-model-inspection.thermostat.zone", total);
+    assert_eq!(choices.len(), total, "every zone is reachable");
+    for (option, action, args) in &choices {
+        let command = crate::editor_commands::args_bridge::command_from_action(action, Some(&action_args(args))).unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+        let crate::editor_commands::EnergyModelEditorCommand::SetThermostatSetpoints { zone, .. } = command else { panic!("a zone pick must emit a thermostat command") };
+        assert_eq!(zone.to_string(), *option);
+    }
 }
 
 /// 🌡️ The zone selector carries the typed replacement through the original action binding.

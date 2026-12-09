@@ -260,3 +260,29 @@ async fn the_turn_runs_the_oracle_summed_replay_through_the_keys_to_the_same_rot
         assert!(close(rotation, expected) || close((rotation - expected).abs(), 360.0), "{case}: {rotation}");
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn the_indexed_mount_is_the_wall_the_scan_mounts_on_and_the_counts_are_the_scanned_counts() {
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Surface, ToolContext};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::place::{family_counts, mount, mount_of};
+    for (name, snapshot) in [("furnished", semio_s_artifact_bim_model_bim::editor::bim::fixture::placed()), ("lattice", semio_s_artifact_bim_model_bim::editor::bim::fixture::lattice(8, 6))] {
+        let inference = ModelInference::default();
+        let mut indexed = ToolContext::new(&snapshot, &inference, Surface::Plan { storey: "st-ground".into() }, "seed");
+        indexed.identity = Some(11);
+        let scanning = ToolContext::new(&snapshot, &inference, Surface::Plan { storey: "st-ground".into() }, "seed");
+        for reach in [0.02, 0.1, 0.6] {
+            for step_x in -8..=36 {
+                for step_y in -8..=28 {
+                    let at = [step_x as f64 * 0.31 + 0.011, step_y as f64 * 0.29 - 0.013];
+                    assert_eq!(mount_of(&indexed, at, reach), mount(&snapshot, "st-ground", at, reach), "{name} reach {reach} at {at:?}");
+                    assert_eq!(mount_of(&scanning, at, reach), mount(&snapshot, "st-ground", at, reach));
+                }
+            }
+        }
+        let counts = family_counts(&snapshot);
+        for family in snapshot.families.keys() {
+            assert_eq!(counts.get(family).copied().unwrap_or(0), snapshot.components.values().filter(|component| &component.family == family).count(), "{name} {family}");
+        }
+    }
+}

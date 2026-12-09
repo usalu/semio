@@ -619,6 +619,25 @@
         }
       }
     },
+    "StatusFailure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "error"],
+      "description": "A reader of the fleet status that failed or missed its budget, with the reason it gave.",
+      "properties": {"id": {"type": "string"}, "error": {"type": "string"}}
+    },
+    "StatusView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atMs", "lines"],
+      "description": "The fleet status the daemon read natively: the summary lines by language, the readers still running and the readers whose last read failed; the sections of a failed reader keep their last good facts.",
+      "properties": {
+        "atMs": {"type": "integer", "minimum": 0},
+        "lines": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "refreshing": {"type": "array", "items": {"type": "string"}},
+        "failed": {"type": "array", "items": {"$ref": "#/definitions/StatusFailure"}}
+      }
+    },
     "Totals": {
       "type": "object",
       "additionalProperties": false,

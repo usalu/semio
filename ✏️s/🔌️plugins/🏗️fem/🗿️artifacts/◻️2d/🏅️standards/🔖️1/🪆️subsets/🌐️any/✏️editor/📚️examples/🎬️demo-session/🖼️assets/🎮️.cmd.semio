@@ -1,2 +1,13 @@
 semio fem.2d.cmd v1
+# Demo session: load the demo frame, add a steel material, a section and a load case, then tune the analysis
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addMaterial name=Steel e=210000000000
+  addSection name=IPE200 area=0.00285 iy=0.0000194
+  addLoadCase name=Snow selfWeight=false
+  setAnalysisSettings modalCount=6 deformationScale=50
+]
+actor=example
+started="0"

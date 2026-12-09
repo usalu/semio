@@ -22,7 +22,7 @@ matrix, and guesses without a miss must score what cards of the same values scor
 scipy's Kendall τ judges.
 
 @see https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kendalltau.html
-@see ../../🧫️fixtures/🔀️matching-concordance/🔣️.json
+@see ../🧫️fixtures/🔀️matching-concordance/🔣️.json
 """
 
 # region 🔖️Imports

@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { dirname, join } from "node:path";
 import { actorTypegenPlan, actorTypegenTarget } from "../../🧬️typegen/📋️plan/🟦️.ts";
 import { publishActorTypegen } from "../../🧬️typegen/📤️publication/🟦️.ts";
-import { waitForActorTypegenProcess } from "../../🧬️typegen/🏃️execution/🟦️.ts";
+import { actorTypegenContent } from "../../🧬️typegen/🏃️execution/🟦️.ts";
+import { renderActorTypegenV1, validateActorSchemaV1, type ActorSchemaTableV1 } from "../../🧬️typegen/🖨️render/🟦️.ts";
 
 const repoRoot = join(import.meta.dir, "../../../../..");
 const artifacts = process.env.SEMIO_TEST_ARTIFACT_DIR;
@@ -42,6 +43,20 @@ describe("actor typegen ownership", () => {
     }
   });
 
+  test("the mirror is rendered in process from the schema table and equals the published mirror byte for byte", () => {
+    const mirror = readFileSync(actorTypegenTarget(repoRoot), "utf8");
+    expect(actorTypegenContent().toString("utf8")).toBe(mirror);
+    expect(renderActorTypegenV1()).toBe(mirror);
+  });
+
+  test("the table validation refuses unversioned, duplicate and mismatched rows", () => {
+    const table = (types: ActorSchemaTableV1["types"]): ActorSchemaTableV1 => ({ version: 1, header: "", types });
+    expect(() => validateActorSchemaV1(table([{ name: "A", version: 1, typescript: "export type A = 1;" }]))).not.toThrow();
+    expect(() => validateActorSchemaV1(table([{ name: "A", version: 0, typescript: "export type A = 1;" }]))).toThrow("positive version");
+    expect(() => validateActorSchemaV1(table([{ name: "A", version: 1, typescript: "export type A = 1;" }, { name: "A", version: 1, typescript: "export type A = 2;" }]))).toThrow("duplicate");
+    expect(() => validateActorSchemaV1(table([{ name: "A", version: 1, typescript: "export type B = 1;" }]))).toThrow("mismatched");
+  });
+
   test.skipIf(process.platform==="win32")("publication refuses a linked output root before any write or prune", () => {
     const root = mkdtempSync(join(artifacts, "semio-actor-typegen-link-"));
     try {
@@ -58,23 +73,6 @@ describe("actor typegen ownership", () => {
     }
   });
 
-  test("native export waiting enforces cancellation and deadline by killing its child", async () => {
-    const pending = () => {
-      let killed = false;
-      return {
-        child: { exited: new Promise<number>(() => {}), kill: () => { killed = true; } },
-        killed: () => killed,
-      };
-    };
-    const cancelled = pending();
-    await expect(waitForActorTypegenProcess(cancelled.child, { deadlineMs: 1_000, isCancelled: () => true, pollMs: 1 })).rejects.toThrow("cancelled");
-    expect(cancelled.killed()).toBe(true);
-    const timedOut = pending();
-    let now = 0;
-    await expect(waitForActorTypegenProcess(timedOut.child, { deadlineMs: 2, now: () => now++, pollMs: 1 })).rejects.toThrow("deadline");
-    expect(timedOut.killed()).toBe(true);
-  });
-
   test("the generated actor root places TypeScript sources in semantic owners", () => {
     const generated = dirname(dirname(actorTypegenTarget(repoRoot)));
     expect(readdirSync(generated, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".ts")).map((entry) => entry.name)).toEqual([]);
@@ -82,9 +80,9 @@ describe("actor typegen ownership", () => {
 
   test("Nx inputs, native exporter and TypeScript consumers close over the semantic owners", () => {
     const project = JSON.parse(readFileSync(join(repoRoot, "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/📋️project.json"), "utf8")) as { namedInputs: { default: (string | object)[] } };
-    for (const suffix of ["🧬️typegen/📋️plan/🟦️.ts", "🧬️typegen/📤️publication/🟦️.ts", "🧬️typegen/🏃️execution/🟦️.ts", "🧪️tests/🧬️typegen/🟦️.ts"]) expect(project.namedInputs.default.some((path) => typeof path === "string" && path.endsWith(suffix))).toBe(true);
+    for (const suffix of ["🧬️typegen/📋️plan/🟦️.ts", "🧬️typegen/📤️publication/🟦️.ts", "🧬️typegen/🏃️execution/🟦️.ts", "🧬️typegen/🖨️render/🟦️.ts", "🧬️typegen/🧬️schema/🔣️.json", "🧪️tests/🧬️typegen/🟦️.ts"]) expect(project.namedInputs.default.some((path) => typeof path === "string" && path.endsWith(suffix))).toBe(true);
     const nativeExporter = readFileSync(join(repoRoot, "🧰️framework/🔨️modules/🎭️actor/🧪️tests/🧬️typegen/🦀️.rs"), "utf8");
-    expect(nativeExporter).toContain("SEMIO_TYPEGEN_OUT");
+    expect(nativeExporter).toContain("🧬️typegen/🧬️schema/🔣️.json");
     expect(nativeExporter).toContain("include_str!(\"../../🤖️generated/🎭️actor/🟦️.ts\")");
     for (const consumer of ["📬️mailbox/🟦️.ts", "📮️shard-client/📜️wire/🟦️.ts"]) expect(readFileSync(join(repoRoot, "🧰️framework/🔨️modules/🎭️actor", consumer), "utf8")).toContain("../🤖️generated/🎭️actor/🟦️.ts");
 

@@ -4,5 +4,7 @@
 
 export const EN1994_VIEWER_DIALECT = { artifactKind: "s.norm-eurocode-structural.en1994", standard: "1", subset: "*" } as const;
 
-export const EN1994_VIEW_MODE_ID = "view" as const;
+export const EN1994_VIEW_MODE_IDS = ["beams", "shear-connection", "slabs"] as const;
+
+export const EN1994_VIEW_SIGNATURE_WINDOW_IDS = ["norm-en1994-composite", "norm-en1994-studs", "norm-en1994-slab"] as const;
 

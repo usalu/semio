@@ -1,2 +1,10 @@
 semio norm.en1990.cmd v1
+# Demo session: load the high-consequence office, then re-run every check unit
 action=demo
+exampleId=high-consequence-office
+steps=[
+  setActiveExample exampleId=high-consequence-office
+  evaluateUnits reason=manual
+]
+actor=example
+started="0"

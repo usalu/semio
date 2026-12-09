@@ -2,7 +2,18 @@
 //!
 //! Holds items of the module; the root re-exports them.
 
-use super::*;
+use semio_framework_value::{DslValue, FromValue, ToValue, ValueError};
+#[cfg(test)]
+use semio_framework_trace_memory_testing as test_allocation;
+#[cfg(test)]
+use semio_framework_value_testing_allocator as _;
+
+#[path = "♻️retirement/🦀️.rs"]
+mod retirement;
+
+#[cfg(test)]
+#[path = "../🧪️tests/⏱️effect/🦀️.rs"]
+mod effect_harness;
 
 /// 📄 Slots in one history page. One page is the largest contiguous slot allocation.
 pub const ARTIFACT_HISTORY_PAGE_SLOTS: usize = 64;
@@ -13,30 +24,30 @@ pub const ARTIFACT_HISTORY_RELEASE_PAGE_BYTES: usize = 4096;
 pub const ARTIFACT_HISTORY_DIRECTORY_PAGES: usize = (ARTIFACT_HISTORY_RELEASE_PAGE_BYTES / 4 - 2 * size_of::<usize>()) / size_of::<usize>();
 /// 📄 Page size of every artifact history ledger. The name is the page, not a session ceiling.
 pub const ARTIFACT_HISTORY_LEDGER_CAPACITY: usize = ARTIFACT_HISTORY_PAGE_SLOTS;
-pub(super) const ARTIFACT_HISTORY_CONTIGUOUS_CEILING: usize = 64 * 1024;
+pub const ARTIFACT_HISTORY_CONTIGUOUS_CEILING: usize = 64 * 1024;
 
 /// 📄 Dense append/pop catalog paged so a full page opens another fixed page instead of growing one buffer.
 pub struct HistoryPageStack<T> {
-    pub(super) head: Option<Box<HistoryPageChunk<T>>>,
+    pub(crate) head: Option<Box<HistoryPageChunk<T>>>,
     detached: Option<Box<HistoryValuePage<T>>>,
-    pub(super) pages: u32,
-    pub(super) len: usize,
+    pub(crate) pages: u32,
+    pub(crate) len: usize,
 }
 
-pub(super) struct HistoryPageChunk<T> {
-    pub(super) pages: [Option<Box<HistoryValuePage<T>>>; ARTIFACT_HISTORY_DIRECTORY_PAGES],
-    pub(super) count: u16,
-    pub(super) next: Option<Box<HistoryPageChunk<T>>>,
+pub(crate) struct HistoryPageChunk<T> {
+    pub(crate) pages: [Option<Box<HistoryValuePage<T>>>; ARTIFACT_HISTORY_DIRECTORY_PAGES],
+    pub(crate) count: u16,
+    pub(crate) next: Option<Box<HistoryPageChunk<T>>>,
 }
 
 const _: () = assert!(size_of::<HistoryPageChunk<()>>() <= ARTIFACT_HISTORY_RELEASE_PAGE_BYTES);
 
-pub(super) struct HistoryValuePage<T> {
-    pub(super) slots: Box<[Option<T>]>,
+pub(crate) struct HistoryValuePage<T> {
+    pub(crate) slots: Box<[Option<T>]>,
 }
 
 impl<T> HistoryPageChunk<T> {
-    pub(super) fn blank() -> Self {
+    pub(crate) fn blank() -> Self {
         Self { pages: std::array::from_fn(|_| None), count: 0, next: None }
     }
 }
@@ -127,7 +138,7 @@ impl<T> HistoryPageStack<T> {
         Ok(stack)
     }
 
-    pub(super) fn open_page(&mut self) -> Result<(), ()> {
+    pub(crate) fn open_page(&mut self) -> Result<(), ()> {
         if self.pages == u32::MAX {
             return Err(());
         }
@@ -431,8 +442,8 @@ impl<'a, T> IntoIterator for &'a HistoryPageStack<T> {
 
 pub struct HistoryPageIter<'a, T> {
     stack: &'a HistoryPageStack<T>,
-    pub(super) index: usize,
-    pub(super) end: usize,
+    pub(crate) index: usize,
+    pub(crate) end: usize,
 }
 
 impl<'a, T> Iterator for HistoryPageIter<'a, T> {
@@ -481,9 +492,9 @@ impl<T: ToValue> ToValue for HistoryPageStack<T> {
 impl<T: FromValue> FromValue for HistoryPageStack<T> {
     fn from_value(value: DslValue) -> Result<Self, ValueError> {
         let values = Vec::<T>::from_value(value)?;
-        let mut stack = Self::try_new().map_err(|reason|ValueError::new(protocol::value::ValueRefusalKind::AllocationFailed,reason))?;
+        let mut stack = Self::try_new().map_err(|reason|ValueError::new(semio_framework_value::ValueRefusalKind::AllocationFailed,reason))?;
         for value in values {
-            stack.try_push(value).map_err(|_| ValueError::new(protocol::value::ValueRefusalKind::OwnershipLimit,"history catalog address space exhausted"))?;
+            stack.try_push(value).map_err(|_| ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit,"history catalog address space exhausted"))?;
         }
         Ok(stack)
     }

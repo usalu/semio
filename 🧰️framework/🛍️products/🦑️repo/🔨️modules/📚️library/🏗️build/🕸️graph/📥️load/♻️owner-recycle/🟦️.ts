@@ -6,9 +6,9 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 export const OWNER_RECYCLE_POLICY_V1=Object.freeze({...schema.$defs.Policy.const});
 
 type EnvironmentV1=Readonly<Record<string,string|undefined>>;
-type OwnerRecyclePortsV1=Readonly<{environment?:EnvironmentV1;heapBytes:()=>number;flush:()=>void;owners?:()=>number}>;
+type OwnerRecyclePortsV1=Readonly<{environment?:EnvironmentV1;heapBytes:()=>number;flush:()=>boolean;owners?:()=>number}>;
 
-/** 🤝 Hands the read of a large closure to a fresh worker between two owners: every `everyOwners` completed owners (and never before `minimumOwners`) it measures the live heap and, when the recycle decision says the worker is above its threshold, flushes the owner checkpoint (the fresh worker takes the finished owners from it instead of observing them again) and throws the recycle handover the worker reports to its pool. A fresh worker whose first measurement is not smaller than the handover that created it (`futileBasisPoints`: restoring the finished owners is as heavy as observing them) never hands over again, so a read costs at most the declared recycles. Never without a checkpoint to flush: `flush` is the proof that what the owners finished is durable.
+/** 🤝 Hands the read of a large closure to a fresh worker between two owners: every `everyOwners` completed owners (and never before `minimumOwners`) it measures the live heap and, when the recycle decision says the worker is above its threshold, flushes the owner checkpoint (the fresh worker takes the finished owners from it instead of observing them again) and throws the recycle handover the worker reports to its pool. A fresh worker whose first measurement is not smaller than the handover that created it (`futileBasisPoints`: restoring the finished owners is as heavy as observing them) never hands over again, so a read costs at most the declared recycles. Never without a checkpoint to flush: `flush` answers whether everything the owners finished is durable, and a handover that would make the fresh worker observe a finished owner again (an owner too large for the checkpoint, a record that was dropped) is refused: the worker stays, because the fresh one would need the same heap for the same scan again.
  * @see ../../../🧠️memory/♻️recycle/🟨️.mjs
  * @see ./🧪️tests/🟦️.ts */
 export function createOwnerRecycleV1(ports:OwnerRecyclePortsV1,policy=OWNER_RECYCLE_POLICY_V1){
@@ -25,7 +25,7 @@ export function createOwnerRecycleV1(ports:OwnerRecyclePortsV1,policy=OWNER_RECY
    }
    const decision=sliceRecycleDecisionV1({environment,heapBytes,kept:0,evicted:0,carried:open});
    if(decision===undefined)return;
-   ports.flush();
+   if(!ports.flush())return;
    throw sliceRecycleErrorV1({decision,round:0,passes:0,owners:ports.owners?.()??completed,carried});
   },
  });

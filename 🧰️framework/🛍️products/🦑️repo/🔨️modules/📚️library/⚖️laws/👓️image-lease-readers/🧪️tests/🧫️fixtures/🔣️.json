@@ -33,7 +33,7 @@
       "^(censusNxToolingStoreV1|collectUnpinnedDependencyGenerationsV1|dedupeTreeV1)$"
     ],
     "leaseCallees": [
-      "^(withNativeImageSharedReadV1|readUnderImageLeaseV1|withRepositoryCacheStoreV1|withRepositoryCacheStoreMaintenanceV1)$",
+      "^(withNativeImageSharedReadV1|withRepositoryCacheStoreV1|withRepositoryCacheStoreMaintenanceV1)$",
       "(^|\\.)(reader|peek)\\.run$",
       "^held$",
       "^createNativeImageSharedSampleV1$"
@@ -157,12 +157,6 @@
     {
       "name": "a method definition is not a call",
       "source": "const root=join(partitions.graph.directory,\"m\",\"generations\");const port={stat(path){return 1;}};",
-      "named": true,
-      "unleased": []
-    },
-    {
-      "name": "a doctor helper callback holds the lease",
-      "source": "await readUnderImageLeaseV1(ports,\".cache/b/d\",()=>readdirSync(\".cache/b/d/m\"));",
       "named": true,
       "unleased": []
     },

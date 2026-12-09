@@ -163,8 +163,8 @@ fn arguments(args: &[String]) -> Option<bool> {
     let mut json = false;
     let mut args = args.iter().map(String::as_str);
     while let Some(word) = args.next() {
-        if word == "--lang" { if !matches!(args.next(), Some("en" | "de")) { return None; } }
-        else if matches!(word, "--lang=en" | "--lang=de") {}
+        if word == "--language" { if !matches!(args.next(), Some("en" | "de")) { return None; } }
+        else if matches!(word, "--language=en" | "--language=de") {}
         else if position == 3 && matches!(word, "--output=json" | "--json") { json = true; }
         else if ["service", "host", "status"].get(position) == Some(&word) { position += 1; }
         else { return None; }

@@ -9,12 +9,14 @@ Feature: Pointer reports follow the child's reporting level and encoding and dec
   event it was made from, and the Rust encoder must produce exactly those bytes. Events the child did not ask for
   (reporting off, drag below level 1002, release at level 9, a column beyond 223 in X10) produce nothing.
 
-  The cases are the ones `shared://🔣️.json` pins for every language twin.
+  The cases are the ones `shared://⌨️tui-terminal-mouse/🔣️.json` pins for every language twin. A case whose
+  `decodes` is false (an X10 or urxvt report with modifiers, an urxvt button) lies outside prompt_toolkit's tables:
+  only the bytes of such a case are compared.
 
   @id-pointer-reports-round-trip
   @level-fundamental
   @mode-differential
   Scenario: Each shared pointer event encodes to a report prompt_toolkit decodes to the same event
-    Given every case of `shared://🔣️.json` with a reporting level, an encoding, an event and a pane-local cell
+    Given every case of `shared://⌨️tui-terminal-mouse/🔣️.json` with a reporting level, an encoding, an event and a pane-local cell
     When prompt_toolkit decodes the fixture's report bytes and the Rust encoder encodes the event
     Then the decoded button, event type, modifiers and cell equal the event, and the encoded bytes equal the fixture bytes

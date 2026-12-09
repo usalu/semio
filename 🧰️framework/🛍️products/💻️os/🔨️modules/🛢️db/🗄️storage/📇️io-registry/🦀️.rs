@@ -62,7 +62,7 @@ pub(crate) use backend_registration_and_executor::{
 #[path = "🧹️task-faults-and-close/🦀️.rs"]
 mod task_faults_and_close;
 pub use task_faults_and_close::{
-    db_io_cancel_requested, db_io_literal_fault, db_io_lost_owner_close_opportunity,
+    db_io_cancel_requested, DB_IO_LOST_OWNER_CURSOR, db_io_literal_fault, db_io_lost_owner_close_opportunity,
     db_io_lost_owner_close_step, db_io_maintenance_turn, db_io_task_close_step, db_io_task_fault,
     db_io_wake, DB_IO_BACKEND_CONTROLS_EXHAUSTED, DB_IO_BACKEND_ROLLBACK_EXHAUSTED,
     DB_IO_EXECUTOR_TURN_MICROS, DB_IO_EXECUTOR_TURN_STEPS, DB_IO_MAINTENANCE_CURSOR,

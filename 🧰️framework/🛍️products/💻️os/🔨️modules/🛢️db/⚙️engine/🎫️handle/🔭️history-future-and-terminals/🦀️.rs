@@ -60,7 +60,7 @@ impl HistoryFuture {
             abandoned: std::sync::atomic::AtomicBool::new(false),
             finished: std::sync::atomic::AtomicBool::new(false),
             progress: std::sync::atomic::AtomicU8::new(if generation == 0 { HistoryProgress::Fault as u8 } else { HistoryProgress::Admitted as u8 }),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             controlled_completion_hook: Mutex::new(None),
             #[cfg(any(test, feature = "testkit"))]
             controlled_publication_before_waker_hook: Mutex::new(None),
@@ -206,7 +206,7 @@ impl Future for HistoryFuture {
         if let Some(result) = self.take_completion() {
             return std::task::Poll::Ready(result);
         }
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testkit"))]
         {
             let hook = self.state.controlled_publication_before_waker_hook.lock().unwrap().take();
             if let Some(hook) = hook {

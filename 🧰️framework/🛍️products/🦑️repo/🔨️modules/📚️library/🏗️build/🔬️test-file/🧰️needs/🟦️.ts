@@ -6,6 +6,7 @@ import {freemem,homedir,tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {type TestFileNeedV1,type TestFilePolicyV1,type TestFileUnmetV1} from "../🟦️.ts";
 import toolPolicy from "../🔣️.json" with {type:"json"};
+import snapshotPolicy from "../../📸️snapshot/🔣️.json" with {type:"json"};
 
 type Conditions=TestFilePolicyV1["needs"]["conditions"];
 type Condition=Conditions[keyof Conditions];
@@ -85,10 +86,10 @@ export async function trackedCheckoutV1(root:string,home:string=toolPolicy.home,
  return (await run(["ls-files","--error-unmatch","--",home],real,guarded,signal)).status===0;
 }
 
-/** 🏠️ The needs ports of this machine with its own `repo` binary (the one of the account, as the worker finds it). */
+/** 🏠️ The needs ports of this machine with its own `repo` binary (the one of the account, as the worker finds it). The binary runs in `toolRoot`, else in the live checkout a run reads through a source snapshot (the front door's `liveRoot`), with that checkout as its workspace root: the runtime registry refuses a handoff whose workspace is the snapshot. */
 export async function localTestFileNeedsPortsV1(root:string,environment:Readonly<Record<string,string|undefined>>,toolRoot?:string):Promise<TestFileNeedsPortsV1>{
- const ready=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts");
- return machineTestFileNeedsPortsV1({root,repo:ready.readyRepoBinaryV1(homedir(),environment),environment,...toolRoot===undefined?{}:{toolRoot}});
+ const ready=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts"),folder=toolRoot??environment[snapshotPolicy.environment.liveRoot];
+ return machineTestFileNeedsPortsV1({root,repo:ready.readyRepoBinaryV1(homedir(),environment),environment:folder===undefined?environment:{...environment,SEMIO_WORKSPACE_ROOT:folder},...folder===undefined?{}:{toolRoot:folder}});
 }
 
 /** 🧠️ Whether the memory a machine has free covers a declared headroom: the megabytes the file asks for on top of the floor the host keeps for itself, the measure the Cargo admission of the checkout applies before it grants a compile job. */

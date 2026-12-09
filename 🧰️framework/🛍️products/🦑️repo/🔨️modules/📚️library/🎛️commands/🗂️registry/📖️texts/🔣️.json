@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "registry",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "registry.root-command-loaders-must-match-the-registry": {
+      "en": "Root command loaders must match the registry (missing: {value}; unknown: {value2})",
+      "de": "Loader der Stammbefehle müssen mit der Registry übereinstimmen (fehlend: {value}; unbekannt: {value2})"
+    },
+    "registry.declared-root-route-command-required": {
+      "en": "Declared root route command required",
+      "de": "Deklarierter Stamm-Routenbefehl erforderlich"
+    },
+    "registry.declared-root-route-package-loader-required": {
+      "en": "Declared root route package loader required",
+      "de": "Deklarierter Paket-Loader der Stammroute erforderlich"
+    },
+    "registry.physical-root-route-package-owner-required": {
+      "en": "Physical root route package owner required",
+      "de": "Physischer Paketeigentümer der Stammroute erforderlich"
+    },
+    "registry.declared-root-route-package-owner-required": {
+      "en": "Declared root route package owner required",
+      "de": "Deklarierter Paketeigentümer der Stammroute erforderlich"
+    },
+    "provision.anchored-dependency-control-directory-required": {
+      "en": "Anchored dependency control directory required",
+      "de": "Verankertes Steuerverzeichnis für Abhängigkeiten erforderlich"
+    },
+    "provision.valid-dependency-stamp-key-required": {
+      "en": "Valid dependency stamp key required",
+      "de": "Gültiger Schlüssel des Abhängigkeitsstempels erforderlich"
+    },
+    "provision.complete-dependency-stamp-required": {
+      "en": "Complete dependency stamp required",
+      "de": "Vollständiger Abhängigkeitsstempel erforderlich"
+    },
+    "provision.declared-dependency-stamp-required": {
+      "en": "Declared dependency stamp required",
+      "de": "Deklarierter Abhängigkeitsstempel erforderlich"
+    },
+    "provision.dependency-stamp-contract-invalid": {
+      "en": "Dependency stamp contract invalid",
+      "de": "Vertrag des Abhängigkeitsstempels ungültig"
+    }
+  }
+}

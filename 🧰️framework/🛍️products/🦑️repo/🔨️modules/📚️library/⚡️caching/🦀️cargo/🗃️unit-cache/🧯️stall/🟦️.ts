@@ -43,6 +43,9 @@ export function processTreeV1(rows:readonly ProcessRowV1[],root:number):readonly
  return tree;
 }
 
+/** 🏃️ How many descendants of the process still run (every one of the tree but the root and the zombies that only wait to be reaped); a holder with none has no cargo or rustc child at work. */
+export function activeDescendantsV1(rows:readonly ProcessRowV1[],root:number):number{return processTreeV1(rows,root).filter(row=>row.pid!==root&&!row.state.startsWith("Z")).length;}
+
 /** 👪️ The ancestors of a process, nearest first. */
 export function processAncestorsV1(rows:readonly ProcessRowV1[],pid:number):readonly ProcessRowV1[]{
  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),chain:ProcessRowV1[]=[];
@@ -91,6 +94,12 @@ export function readProcessTableV1(platform:NodeJS.Platform=process.platform):Pr
   const[command,...args]=PROCESS_TABLE_COMMAND_V1(platform) as string[];let text="";
   try{const child=spawn(command!,args,{stdio:["ignore","pipe","ignore"],windowsHide:true});child.stdout.on("data",chunk=>{text+=String(chunk);});child.once("error",()=>done([]));child.once("close",()=>done(parseProcessTableV1(text,platform)));}catch{done([]);}
  });
+}
+
+/** 📸️ Reads the live process table at once (the lane lease needs it inside synchronous collector decisions); an unreadable table is an empty one. */
+export function readProcessTableSyncV1(platform:NodeJS.Platform=process.platform):readonly ProcessRowV1[]{
+ const[command,...args]=PROCESS_TABLE_COMMAND_V1(platform) as string[];
+ try{const run=spawnSync(command!,args,{encoding:"utf8",windowsHide:true,stdio:["ignore","pipe","ignore"],maxBuffer:64*1048576});return run.status===0?parseProcessTableV1(run.stdout,platform):[];}catch{return[];}
 }
 
 /** 🔪️ Kills the tree, descendants first, so no orphan keeps the build directory locked; the Windows tree goes through `taskkill`. */

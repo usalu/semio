@@ -141,11 +141,13 @@ const OWNED_TURN_UNITS: usize = 256;
 
 pub struct JsonGrammarCursor<V:JsonParsedValue> {
     #[doc(hidden)] pub position: usize, validated_position:usize, #[doc(hidden)] pub limits:JsonReadLimits, #[doc(hidden)] pub policy: JsonMemberPolicy, #[doc(hidden)] pub frames: JsonCandidates<JsonFrame<V>>, #[doc(hidden)] pub lexeme: Option<JsonLexeme>,
-    #[doc(hidden)] pub pending: Option<V>, #[doc(hidden)] pub result: Option<V>, retired: JsonCandidates<V>, obsolete:Option<V>, pub(super) complete: bool, pub(super) normal_step_progress:RetainedCloneProgress, normal_step_work:u64,
+    #[doc(hidden)] pub pending: Option<V>, #[doc(hidden)] pub result: Option<V>, retired: JsonCandidates<V>, obsolete:Option<V>, pub(super) complete: bool, pub(super) normal_step_progress:RetainedCloneProgress, normal_step_work:u64, copy_ceiling:usize,
 }
 
 impl<V:JsonParsedValue> JsonGrammarCursor<V> {
-    pub fn new(policy: JsonMemberPolicy) -> Self { Self { position:0, validated_position:0, limits:JsonReadLimits{maximum_bytes:u64::MAX,maximum_allocation_bytes:usize::MAX,maximum_depth:MAX_DEPTH as usize,maximum_items:u64::MAX}, policy, frames:Default::default(), lexeme:None, pending:None, result:None, retired:Default::default(),obsolete:None,complete:false,normal_step_progress:Default::default(),normal_step_work:0 } }
+    pub fn new(policy: JsonMemberPolicy) -> Self { Self { position:0, validated_position:0, limits:JsonReadLimits{maximum_bytes:u64::MAX,maximum_allocation_bytes:usize::MAX,maximum_depth:MAX_DEPTH as usize,maximum_items:u64::MAX}, policy, frames:Default::default(), lexeme:None, pending:None, result:None, retired:Default::default(),obsolete:None,complete:false,normal_step_progress:Default::default(),normal_step_work:0,copy_ceiling:usize::MAX } }
+    /// 🧮️ Bounds one normal turn's copied bytes by the caller's own grant, which a widened effect grant may exceed.
+    pub fn bound_copy_bytes(&mut self,ceiling:usize){self.copy_ceiling=ceiling}
     pub fn position(&self) -> usize { self.position }
     /// 🔬️ Reports how many source bytes the scalar validation frontier has already covered.
     pub fn validated_position(&self) -> usize { self.validated_position }
@@ -266,12 +268,24 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
         let grant=effect.grant();self.normal_step_progress=Default::default();
         self.normal_step_work=0;
         let result=(||{
-        for _ in 0..maximum_units{
-            let remaining=normal_remaining(grant,self.normal_step_progress)?;let demand=self.normal_step_demands(input)?;
+        let mut left=maximum_units;
+        while left>0{
+            let remaining=normal_remaining(grant,self.normal_step_progress)?;let remaining=if self.copy_ceiling==usize::MAX{remaining}else{RetainedCloneGrant{maximum_copy_bytes:remaining.maximum_copy_bytes.min(self.copy_ceiling.saturating_sub(self.normal_step_progress.copied_bytes)).saturating_sub(size_of::<Option<V>>()),..remaining}};let demand=self.normal_step_demands(input)?;
             if !normal_permit(demand,remaining,self.normal_step_progress!=RetainedCloneProgress::default())?{break;}
             control.checkpoint()?;
             if self.complete{if self.result.is_some(){let work=self.normal_step_work.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON grammar work counter overflow"))?;self.normal_step_progress=self.normal_step_progress.checked_add(RetainedCloneProgress{copied_items:1,..Default::default()})?;self.normal_step_work=work;}return Ok(self.result.take());}
             control.admit_turn_capacity(remaining.maximum_capacity_bytes)?;
+            let (run,run_bytes,run_items)=self.bulk_run(input,left,remaining);
+            if run>0{
+                let work=self.normal_step_work.checked_add(run_items as u64).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON grammar work counter overflow"))?;
+                self.normal_step_progress=self.normal_step_progress.checked_add(RetainedCloneProgress{copied_items:run_items,copied_bytes:run_bytes,..Default::default()})?;
+                self.normal_step_work=work;
+                normal_remaining(grant,self.normal_step_progress)?;
+                control.advance(run)?;
+                left-=run_items;
+                continue;
+            }
+            left-=1;
             let next_work=self.normal_step_work.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON grammar work counter overflow"))?;
             let mut receipt=RetainedCloneProgress{copied_items:1,..Default::default()};
             let operation_result=(||{
@@ -294,6 +308,48 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
                 Err(JsonError::Native(error.with_retained_progress(self.normal_step_progress)))
             },
             result=>result,
+        }
+    }
+    /// 🏃️ Consumes a run of plain grammar steps (ordinary string bytes, digits, whitespace) that each carry the same one-unit quote, so a document costs its bytes once rather than a full metering round per byte; returns the steps and copied bytes.
+    fn bulk_run<S:JsonReadSource+?Sized>(&mut self,input:&S,limit:usize,remaining:RetainedCloneGrant)->(usize,usize,usize){
+        let page=semio_framework_value::retained_clone::RETAINED_CLONE_BULK_PAGE_BYTES;
+        let limit=limit.min(remaining.maximum_items);
+        if limit==0||remaining.maximum_depth<self.frames.len()+1||self.complete||self.obsolete.is_some()||self.pending.is_some()||self.result.is_some()||self.frames.last().is_some_and(|frame|matches!(frame.state,8)){return (0,0,0);}
+        if self.validated_position<input.byte_len(){
+            let end=input.byte_len().min(self.validated_position.saturating_add(limit.saturating_mul(page)));
+            let mut count=0;
+            while self.validated_position+count<end&&input.byte_at(self.validated_position+count).is_some_and(|byte|byte<0x80){count+=1;}
+            self.validated_position+=count;
+            return (count,0,count.div_ceil(page));
+        }
+        match &mut self.lexeme{
+            Some(JsonLexeme::String(scan)) if scan.writing=>{
+                if !scan.admitted||scan.pending_index<scan.pending_width{return (0,0,0);}
+                let limit=limit.saturating_mul(page).min(remaining.maximum_copy_bytes).min(scan.bytes.saturating_sub(scan.output.len()));
+                let mut count=0;
+                while count<limit{match input.byte_at(scan.position){Some(byte) if ordinary_string_byte(byte)=>{scan.output.push(byte);scan.position+=1;count+=1;scan.pending_scalar=u32::from(byte);},_=>break}}
+                if count>0{scan.pending_width=1;scan.pending_index=1;}
+                (count,count,count.div_ceil(page))
+            },
+            Some(JsonLexeme::String(scan))=>{
+                let limit=limit.saturating_mul(page);let mut count=0;
+                while count<limit&&input.byte_at(self.position+count).is_some_and(ordinary_string_byte){count+=1;}
+                scan.bytes+=count;self.position+=count;
+                (count,0,count.div_ceil(page))
+            },
+            Some(JsonLexeme::Number(number))=>{
+                let mut count=0;
+                while count<limit{let mut next=*number;if !matches!(next.step(input),Ok(None)){break;}*number=next;count+=1;}
+                self.position=number.position;
+                (count,0,count)
+            },
+            None=>{
+                if self.frames.last().is_some_and(|frame|frame.state==KEY_SEARCH){return (0,0,0);}
+                let mut count=0;
+                while count<limit&&matches!(input.byte_at(self.position+count),Some(b' '|b'\t'|b'\n'|b'\r')){count+=1;}
+                self.position+=count;
+                (count,0,count)
+            },
         }
     }
     pub(super) fn advance<S:JsonReadSource+?Sized>(&mut self,input:&S,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,receipt:&mut RetainedCloneProgress)->Result<(),JsonError> {

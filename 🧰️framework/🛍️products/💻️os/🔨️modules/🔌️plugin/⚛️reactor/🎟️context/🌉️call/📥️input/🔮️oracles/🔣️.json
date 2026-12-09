@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../../../../../../🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "⚛️ The reactor's input decoder contribution to the repository test platform: the reference that decides, independently of the serde actor wire and of the inline decoder, which wires are a Poll.",
+  "oracles": [
+    {
+      "id": "python-json",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "json",
+      "version": "3.13",
+      "source": {
+        "repository": "https://github.com/python/cpython",
+        "license": "PSF-2.0"
+      },
+      "engine": {
+        "family": "cpython",
+        "implementation": "CPython 3.13 json module (RFC 8259 parser) judging whether a wire is a valid Poll document",
+        "version": "3.13"
+      },
+      "capabilities": [
+        "guest-poll-input-fast-path-law"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "PSF-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://docs.python.org/3/library/json.html",
+      "rationale": "Whether a wake or command-page wire is a valid Poll is decided by a JSON parser that shares no code with the serde actor wire or the inline decoder: the fixtures list each wire with its valid flag, and Python's json module must agree before either decoder is judged."
+    }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-plugin-actor-input-wire",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📡️wire/📦️packages/🦀️rust",
+      "rationale": "📡️ The inline Wake and command-page Poll decoders the case drives."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-plugin-abi",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/📦️packages/🦀️rust",
+      "rationale": "🚪️ The owned ABI: the actor input a decoder builds and the receipt that retires it."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-job",
+      "path": "🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust",
+      "rationale": "🧵️ The step context a decoder spends its work units in."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-job-testing-caller",
+      "path": "🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust",
+      "rationale": "🎟️ The fixture caller that admits one metered original turn."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-value",
+      "path": "🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust",
+      "rationale": "🌱️ The retained-clone grant a turn is funded with and the retirement of a decoded input."
+    }
+  ]
+}

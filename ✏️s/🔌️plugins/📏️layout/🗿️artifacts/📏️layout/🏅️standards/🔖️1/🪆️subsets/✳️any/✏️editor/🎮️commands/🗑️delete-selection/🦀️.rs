@@ -1,11 +1,13 @@
 //! 🗑️ `delete-selection` — removes every frame in the live `"elements"` domain selection.
 
 use crate::LAYOUT_INTERACTION_ELEMENTS;
+use crate::config::{LayoutConfigMutation, LayoutConfig};
+use crate::faults::SELECTION_REQUIRED;
 use semio_s_artifact_layout_layout_mutations_frames::delete_frame::DeleteFrame;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::app::InteractionView;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
@@ -18,15 +20,15 @@ fn frame_page_id(doc: &LayoutSnapshot, frame_id: &str) -> Option<String> {
 
 /// 🕹️ `app_commands!`'s generated `dispatch` has no `interaction` slot — `LayoutPlayApp::handle` and
 /// the retained window work route here instead (ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM).
-pub fn handle(_payload: &DeleteSelection, _doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
-    Ok(Emit::default())
+pub fn handle(_payload: &DeleteSelection, _doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
+    Err(SELECTION_REQUIRED.fault())
 }
 
-pub fn apply(_payload: &DeleteSelection, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, NoConfig>, interaction: &InteractionView<'_>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn apply(_payload: &DeleteSelection, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>, interaction: &InteractionView<'_>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     apply_frame_ids(doc, &interaction.selection(LAYOUT_INTERACTION_ELEMENTS).ids)
 }
 
-pub fn apply_frame_ids(doc: &ArtifactView<'_, LayoutSnapshot>, selected: &[String]) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn apply_frame_ids(doc: &ArtifactView<'_, LayoutSnapshot>, selected: &[String]) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     let mutations = selected
         .iter()
         .filter_map(|frame_id| {

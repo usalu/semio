@@ -80,7 +80,7 @@ async fn geometry_bbox_volume() {
 #[semio_framework_async_macros::async_test]
 async fn catalog_index_filters_by_dn() {
     let doc = Vdi3805Snapshot::default();
-    let matches = doc.index.filter_by_dn(50);
+    let matches = doc.index().filter_by_dn(50);
     assert_eq!(matches.len(), 2);
     let ids: Vec<_> = matches.iter().map(|m| m.product_id.as_str()).collect();
     assert!(ids.contains(&"VLV-50-001"));
@@ -90,11 +90,11 @@ async fn catalog_index_filters_by_dn() {
 #[semio_framework_async_macros::async_test]
 async fn catalog_index_filter_by_sheet_and_tag() {
     let doc = Vdi3805Snapshot::default();
-    let by_sheet = doc.index.filter_by_sheet(SheetId(2));
+    let by_sheet = doc.index().filter_by_sheet(SheetId(2));
     assert_eq!(by_sheet.len(), 2);
-    let by_tag = doc.index.filter_by_tag("control valve");
+    let by_tag = doc.index().filter_by_tag("control valve");
     assert_eq!(by_tag.len(), 1);
-    assert!(doc.index.filter_by_tag("nonexistent-tag").is_empty());
+    assert!(doc.index().filter_by_tag("nonexistent-tag").is_empty());
 }
 
 #[semio_framework_async_macros::async_test]

@@ -19,6 +19,7 @@ producer.add_argument("--inspect-linked-component", type=Path)
 parser.add_argument("--build-log", type=Path, required=True)
 options = parser.parse_args()
 sys.dont_write_bytecode = True
+from puzzle_source_snapshot import snapshot_base
 from puzzle_source_witness import require_source_identity
 
 base = "semio_hub_puzzle_component"
@@ -48,7 +49,9 @@ if expected_digest is not None and digest != expected_digest:
 if options.source_stamp:
     expected_sources = {filename: expected for expected, filename in
                         (line.split("\t", 1) for line in options.source_stamp.read_text(encoding="utf-8").splitlines())}
-    require_source_identity(root, expected_sources, (ticket / "p5-profile.ts",), component.with_suffix(".d"))
+    source = snapshot_base(root, "p2") / "tree"
+    require_source_identity(source, expected_sources, (source / (ticket / "p5-profile.ts").relative_to(root),),
+                            component.with_suffix(".d"))
 
 output = Path(mkdtemp(prefix="guest-current-" if options.source_stamp else "guest-linked-", dir=generated))
 print("Verification output", output, flush=True)

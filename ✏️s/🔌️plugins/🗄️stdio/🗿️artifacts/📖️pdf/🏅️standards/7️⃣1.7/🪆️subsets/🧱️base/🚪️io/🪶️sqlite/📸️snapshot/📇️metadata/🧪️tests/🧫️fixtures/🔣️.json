@@ -6,11 +6,7 @@
       "fileName": "ü.txt",
       "description": "attachment description",
       "mimeType": "text/plain",
-      "data": [
-        0,
-        255,
-        42
-      ],
+      "data": "AP8q",
       "creationDate": {
         "year": -2147483648,
         "month": 4294967295,

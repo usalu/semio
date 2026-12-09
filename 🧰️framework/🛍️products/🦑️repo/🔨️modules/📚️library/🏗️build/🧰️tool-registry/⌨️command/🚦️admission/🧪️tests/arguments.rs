@@ -19,7 +19,7 @@ fn rejects_every_shared_option_boundary_before_the_literal_tail() {
 fn distinguishes_help_routing_from_syntax_and_registered_tool_errors() {
     for words in [
         &["tools", "exec", "cc", "--help"][..], &["--service", "tools", "exec"],
-        &["tools", "list"], &["tools", "exec", "--lang"],
+        &["tools", "list"], &["tools", "exec", "--language"],
     ] {
         assert!(matches!(select(&words.iter().map(|word| word.to_string()).collect::<Vec<_>>()), Invocation::Unclaimed), "{words:?}");
     }
@@ -31,7 +31,7 @@ fn distinguishes_help_routing_from_syntax_and_registered_tool_errors() {
 
 #[test]
 fn separates_global_selections_local_values_and_the_child_tail() {
-    let args = ["--lang", "de", "tools", "exec", "--expect-tool-probe", "sample", "--cwd", "-directory",
+    let args = ["--language", "de", "tools", "exec", "--expect-tool-probe", "sample", "--cwd", "-directory",
         "cc", "--capture-tool-v1", "--workers=off", "--", "--help", "", "🎫️"].map(String::from);
     let Invocation::Ready(parsed) = select(&args) else { panic!("native tool syntax refused"); };
     assert_eq!((parsed.tool, parsed.cwd, parsed.expected, parsed.tail), ("cc", Some("-directory"), Some(("sample", false)), &args[12..]));

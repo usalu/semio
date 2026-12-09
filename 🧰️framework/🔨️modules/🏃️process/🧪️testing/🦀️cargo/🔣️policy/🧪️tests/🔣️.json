@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "policies": [
+    {
+      "version": 1,
+      "nextest": true,
+      "configPath": "/owner/nextest.toml",
+      "level": "fundamental",
+      "buildBudgetMs": 0,
+      "assertionThreads": 3,
+      "artifactDirectory": "/owner/results",
+      "retainArtifacts": true,
+      "coveragePath": null,
+      "rustMinStack": "134217728",
+      "manifestPath": "/owner/Cargo.toml",
+      "assertionBudgets": {
+        "fundamental": 15000,
+        "quick": 120000,
+        "long": 3600000,
+        "exhaustive": 86400000
+      },
+      "coverageEnabled": false,
+      "targetDirectory": "/owner/compiler-output",
+      "buildDirectory": "/owner/compiler-build",
+      "leaseDirectory": "/owner/resource-leases",
+      "mode": "prototype"
+    },
+    {
+      "version": 1,
+      "nextest": false,
+      "configPath": "/owner/nextest.toml",
+      "level": "quick",
+      "buildBudgetMs": 0,
+      "assertionThreads": 3,
+      "artifactDirectory": "/owner/results",
+      "retainArtifacts": true,
+      "coveragePath": null,
+      "rustMinStack": "134217728",
+      "manifestPath": "/owner/Cargo.toml",
+      "assertionBudgets": {
+        "fundamental": 15000,
+        "quick": 120000,
+        "long": 3600000,
+        "exhaustive": 86400000
+      },
+      "coverageEnabled": false,
+      "targetDirectory": "/owner/compiler-output",
+      "buildDirectory": "/owner/compiler-build",
+      "leaseDirectory": "/owner/resource-leases",
+      "mode": "prototype"
+    },
+    {
+      "version": 1,
+      "nextest": true,
+      "configPath": "/owner/nextest.toml",
+      "level": "long",
+      "buildBudgetMs": 0,
+      "assertionThreads": 3,
+      "artifactDirectory": "/owner/results",
+      "retainArtifacts": true,
+      "coveragePath": "/owner/coverage.lcov",
+      "rustMinStack": "134217728",
+      "manifestPath": "/owner/Cargo.toml",
+      "assertionBudgets": {
+        "fundamental": 15000,
+        "quick": 120000,
+        "long": 3600000,
+        "exhaustive": 86400000
+      },
+      "coverageEnabled": true,
+      "targetDirectory": "/owner/compiler-output",
+      "buildDirectory": "/owner/compiler-build",
+      "leaseDirectory": "/owner/resource-leases",
+      "mode": "prototype"
+    },
+    {
+      "version": 1,
+      "nextest": false,
+      "configPath": "/owner/nextest.toml",
+      "level": "exhaustive",
+      "buildBudgetMs": 0,
+      "assertionThreads": 3,
+      "artifactDirectory": "/owner/results",
+      "retainArtifacts": true,
+      "coveragePath": "/owner/coverage.lcov",
+      "rustMinStack": "134217728",
+      "manifestPath": "/owner/Cargo.toml",
+      "assertionBudgets": {
+        "fundamental": 15000,
+        "quick": 120000,
+        "long": 3600000,
+        "exhaustive": 86400000
+      },
+      "coverageEnabled": true,
+      "targetDirectory": "/owner/compiler-output",
+      "buildDirectory": "/owner/compiler-build",
+      "leaseDirectory": "/owner/resource-leases",
+      "mode": "prototype"
+    }
+  ],
+  "overrides": [
+    {
+      "name": "the level the environment names wins over the stored one",
+      "level": "quick",
+      "coverage": null,
+      "expectedLevel": "quick",
+      "expectedCoverage": null
+    },
+    {
+      "name": "the coverage flag the environment names wins over the stored one",
+      "level": "exhaustive",
+      "coverage": "1",
+      "expectedLevel": "exhaustive",
+      "expectedCoverage": true
+    },
+    {
+      "name": "the coverage flag zero switches coverage off",
+      "level": null,
+      "coverage": "0",
+      "expectedLevel": null,
+      "expectedCoverage": false
+    }
+  ],
+  "refusals": [
+    {
+      "name": "an absent policy",
+      "environment": {},
+      "message": "Explicit Cargo test policy required"
+    },
+    {
+      "name": "an unknown member",
+      "mutation": {
+        "unknown": true
+      }
+    },
+    {
+      "name": "a negative assertion budget",
+      "mutation": {
+        "assertionBudgets": {
+          "fundamental": -1,
+          "quick": 120000,
+          "long": 3600000,
+          "exhaustive": 86400000
+        }
+      }
+    },
+    {
+      "name": "a mode that is neither prototype nor release",
+      "mutation": {
+        "mode": "debug"
+      }
+    }
+  ]
+}

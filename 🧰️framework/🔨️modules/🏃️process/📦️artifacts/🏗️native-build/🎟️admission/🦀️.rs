@@ -9,7 +9,6 @@
 //! `RssReportV1` and `DoneReportV1`.
 //! @see ../../📓️2026-10-13-scalable-build-architecture.md §6.2 (ticket BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT)
 
-#![cfg_attr(windows, feature(windows_process_extensions_raw_attribute))]
 
 #[allow(dead_code)]
 #[path = "../../../🪓️termination/🎟️admitted/🦀️.rs"]
@@ -187,19 +186,25 @@ fn json_string(value: &str) -> String {
     out
 }
 
-/// 📨️ The canonical `AdmitRequestV1` line of a unit.
+/// 📨️ The canonical `AdmitRequestV1` line of a unit, `alone` when its requester already offered it to the fleet and `SEMIO_RUSTC_UNIT_ALONE` says it compiles here alone.
 fn admit_request(unit: &Unit, pass: &str, pid: u32) -> String {
+    admit_line(unit, pass, pid, env::var("SEMIO_RUSTC_UNIT_ALONE").is_ok_and(|value| value == "1"))
+}
+
+/// 📨️ The `AdmitRequestV1` line of a unit with the explicit `alone` flag (`AdmitRequestV1.alone` of the schema).
+fn admit_line(unit: &Unit, pass: &str, pid: u32, alone: bool) -> String {
     let list = |values: &[String]| values.iter().map(|value| json_string(value)).collect::<Vec<_>>().join(",");
     let local_input = env::var("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").ok()
         .filter(|key| key.len() == 64 && key.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
         .map(|key| format!(",\"localInputKey\":{}", json_string(&key))).unwrap_or_default();
     let codegen = unit.codegen_units.map(|count| format!(",\"codegenUnits\":{count}")).unwrap_or_default();
     let lto = unit.lto.as_deref().map(|value| format!(",\"lto\":{}", json_string(value))).unwrap_or_default();
+    let alone = if alone { ",\"alone\":true" } else { "" };
     format!(
-        "{{\"v\":1,\"op\":\"admit\",\"pass\":{},\"pid\":{},\"crate\":{},\"package\":{},\"version\":{},\"target\":{},\"crateTypes\":[{}],\"outDir\":{},\"extraFilename\":{},\"source\":{},\"manifestDir\":{},\"primary\":{},\"emitsLink\":{},\"buildScriptOutDir\":{},\"externs\":[{}]{}{}{}}}\n",
+        "{{\"v\":1,\"op\":\"admit\",\"pass\":{},\"pid\":{},\"crate\":{},\"package\":{},\"version\":{},\"target\":{},\"crateTypes\":[{}],\"outDir\":{},\"extraFilename\":{},\"source\":{},\"manifestDir\":{},\"primary\":{},\"emitsLink\":{},\"buildScriptOutDir\":{},\"externs\":[{}]{}{}{}{}}}\n",
         json_string(pass), pid, json_string(&unit.crate_name), json_string(&unit.package), json_string(&unit.version), json_string(&unit.target), list(&unit.crate_types),
         json_string(&unit.out_dir), json_string(&unit.extra_filename), json_string(&unit.source), json_string(&unit.manifest_dir), unit.primary, unit.emits_link,
-        unit.build_script_out_dir.as_deref().map(json_string).unwrap_or_else(|| "null".to_string()), list(&unit.externs), local_input, codegen, lto
+        unit.build_script_out_dir.as_deref().map(json_string).unwrap_or_else(|| "null".to_string()), list(&unit.externs), local_input, codegen, lto, alone
     )
 }
 
@@ -540,6 +545,16 @@ impl Drop for Broker {
 const PARENT_MEMORY_EXIT: u8 = 75;
 const PARENT_MEMORY_TAG: &str = "[parent-memory] ";
 
+/// 🛑️ The exit status of a unit whose parent memory grant is smaller than the unit and cannot grow (`EX_CONFIG`): no retry, fleet offload or queue round can admit it, so the caller reports it as final and never waits for the queue budget.
+/// @see ./🧬️schema/🔣️.json (`RefusalV1.retryable`)
+const PARENT_MEMORY_FINAL_EXIT: u8 = 78;
+const PARENT_MEMORY_FINAL_TAG: &str = "[parent-memory-final] ";
+
+/// 🚦️ The exit status of a failed admission message: the final parent-memory refusal first, then the retryable one, else a plain failure.
+fn exit_status(message: &str) -> u8 {
+    if message.contains(PARENT_MEMORY_FINAL_TAG) { PARENT_MEMORY_FINAL_EXIT } else if message.contains(PARENT_MEMORY_TAG) { PARENT_MEMORY_EXIT } else { 1 }
+}
+
 /// 🧾️ Interprets a queue reply or a terminal refusal from the owning compiler broker.
 fn decode_verdict(line: &str) -> std::io::Result<bool> {
     match line {
@@ -548,10 +563,12 @@ fn decode_verdict(line: &str) -> std::io::Result<bool> {
         _ => {}
     }
     if let Some((reason, value)) = line.strip_prefix(r#"{"v":1,"op":"refused","reason":""#).and_then(|wire| wire.strip_suffix('}')).and_then(|wire| wire.split_once(r#"","predictedBytes":"#)) {
+        let (value, retryable) = value.strip_suffix(r#","retryable":false"#).map_or((value, true), |rest| (rest, false));
         if let Some((predicted, allowance)) = value.split_once(r#","allowanceBytes":"#).and_then(|(peak, limit)| Some((peak.parse::<u64>().ok()?, limit.parse::<u64>().ok()?))) {
             let mib = 1 << 20;
             let message = match reason {
                 "physical-memory" => Some(format!("compiler needs an estimated {} MiB but measured physical headroom is {} MiB or the host is under pressure; retry when memory pressure subsides / Der Compiler benötigt geschätzt {} MiB, der gemessene physische Spielraum beträgt {} MiB oder der Host steht unter Druck; bei geringerem Speicherdruck erneut versuchen", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
+                "parent-memory" if !retryable => Some(format!("{PARENT_MEMORY_FINAL_TAG}NOT RETRYABLE: compiler needs an estimated {} MiB but its parent memory grant allows {} MiB and cannot grow; no retry can admit it, start the build with a grant of at least {} MiB, use a fleet worker, or carve the unit smaller / NICHT WIEDERHOLBAR: Der Compiler benötigt geschätzt {} MiB, die übergeordnete Speicherzuteilung erlaubt {} MiB und kann nicht wachsen; keine Wiederholung kann ihn zulassen, den Build mit mindestens {} MiB Zuteilung starten, einen Flotten-Worker verwenden oder die Einheit kleiner schneiden", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib))),
                 "parent-memory" => Some(format!("{PARENT_MEMORY_TAG}compiler needs an estimated {} MiB but its parent memory grant allows {} MiB; retry with a larger active grant, a fleet worker, or a smaller compiler unit / Der Compiler benötigt geschätzt {} MiB, die übergeordnete Speicherzuteilung erlaubt {} MiB; mit größerer aktiver Zuteilung, einem Flotten-Worker oder einer kleineren Compiler-Einheit erneut versuchen", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
                 "beyond-host" => Some(format!("compiler needs an estimated {} MiB but this host can hold at most {} MiB beside its reserves; the unit belongs to a larger machine of the fleet and is queued there, never compiled here / Der Compiler benötigt geschätzt {} MiB, dieser Host kann neben seinen Reserven höchstens {} MiB halten; die Einheit gehört auf eine größere Maschine der Flotte, wird dort eingereiht und hier nie kompiliert", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
                 "no-host-fits" => Some(format!("compiler needs an estimated {} MiB but the largest host of the fleet can hold at most {} MiB; no machine can run this unit / Der Compiler benötigt geschätzt {} MiB, der größte Host der Flotte kann höchstens {} MiB halten; keine Maschine kann diese Einheit ausführen", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
@@ -833,7 +850,7 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, p
     let stop = || terminal.stop().or_else(|| broker.lost.load(Ordering::Acquire).then_some(Stop::Preempted));
     let start_ms = now_ms();
     let mut command = Command::new(rustc);
-    command.args(args).env_remove("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::piped());
+    command.args(args).env_remove("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").env_remove("SEMIO_RUSTC_UNIT_ALONE").stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::piped());
     let rmeta_ms = Arc::new(Mutex::new(None::<u64>));
     let finished = Arc::new(AtomicBool::new(false));
     let mut forwarder = None;
@@ -899,7 +916,7 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, p
 }
 
 /// 🚀️ Entry: `semio-build-scheduler <rustc> <args…>`.
-fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     let process: Vec<OsString> = env::args_os().collect();
     if let Some((program, args)) = post_link_run(&process) {
         let text: Vec<String> = args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
@@ -907,15 +924,10 @@ fn main() -> ExitCode {
         return match (unit, env::var("SEMIO_BUILD_BROKER").ok(), env::var("SEMIO_BUILD_PASS").ok()) {
             (Some(unit), Some(endpoint), Some(pass)) => scheduled(&program, &args, &unit, &endpoint, &pass).unwrap_or_else(|error| {
                 eprintln!("semio-build-scheduler: {error}");
-                ExitCode::from(if error.contains(PARENT_MEMORY_TAG) { PARENT_MEMORY_EXIT } else { 1 })
+                ExitCode::from(exit_status(&error))
             }),
             _ => passthrough(&program, &args, false),
         };
-    }
-    let mut arguments = env::args_os().skip(1);
-    if matches!(arguments.next().as_deref(), Some(value) if value == "--semio-scheduler-source") {
-        println!("{}", option_env!("SEMIO_SCHEDULER_SOURCE_DIGEST").unwrap_or(""));
-        return ExitCode::SUCCESS;
     }
     let mut arguments = env::args_os().skip(1);
     let Some(rustc) = arguments.next() else {
@@ -936,7 +948,7 @@ fn main() -> ExitCode {
     let code = match (unit, env::var("SEMIO_BUILD_BROKER").ok(), env::var("SEMIO_BUILD_PASS").ok()) {
         (Some(unit), Some(endpoint), Some(pass)) => scheduled(&rustc, &args, &unit, &endpoint, &pass).unwrap_or_else(|error| {
             eprintln!("semio-build-scheduler: {error}");
-            ExitCode::from(if error.contains(PARENT_MEMORY_TAG) { PARENT_MEMORY_EXIT } else { 1 })
+            ExitCode::from(exit_status(&error))
         }),
         _ => passthrough(&rustc, &args, !copies.is_empty()),
     };
@@ -951,7 +963,7 @@ mod tests {
     /// 🧪️ The post-link tool list is the one the admission schema declares, and a tool unit is the `post-link` binary of its input wasm.
     #[test]
     fn post_link_units_follow_the_schema() {
-        let schema = include_str!("🧬️schema/🔣️.json");
+        let schema = include_str!("🛠️post-link/🧬️schema/🔣️.json");
         for (tool, crate_name) in POST_LINK_TOOLS {
             assert!(schema.contains(&format!("\"{tool}\": {{\"crate\": \"{crate_name}\"")), "{tool}");
             assert_eq!(post_link_tool(std::ffi::OsStr::new(&format!("/bin/{tool}.exe"))), Some((tool, crate_name)));
@@ -1068,6 +1080,16 @@ mod tests {
             assert_eq!(request.contains("\"lto\""), expected != "-");
             if expected != "-" { assert!(request.contains(&format!("\"lto\":\"{expected}\""))); }
         }
+    }
+
+    /// 🧍️ A unit the unit cache already offered to the fleet and compiles locally says so in its admit request; any other unit never carries the field.
+    #[test]
+    fn announces_a_local_fallback_as_alone() {
+        let args = "--crate-name a --crate-type lib --edition=2021 src/lib.rs".split_whitespace().map(str::to_string).collect::<Vec<_>>();
+        let unit = parse_unit(&args, &|_| None).unwrap();
+        assert!(admit_line(&unit, "pass", 1, true).contains(",\"alone\":true"));
+        assert!(!admit_line(&unit, "pass", 1, false).contains("alone"));
+        assert_eq!(admit_line(&unit, "pass", 1, false), admit_request(&unit, "pass", 1));
     }
 
     /// 📋️ Response-file units receive the same broker identity and dependencies as direct arguments.
@@ -1244,6 +1266,11 @@ mod tests {
         let regression = decode_verdict(r#"{"v":1,"op":"refused","reason":"parent-memory","predictedBytes":2402287616,"allowanceBytes":2392850432}"#).unwrap_err();
         assert!(regression.to_string().contains("2291 MiB") && regression.to_string().contains("2282 MiB"));
         assert!(unreachable_broker("c", "host", "e", &parent).contains(PARENT_MEMORY_TAG));
+        let fixed = decode_verdict(r#"{"v":1,"op":"refused","reason":"parent-memory","predictedBytes":4294967296,"allowanceBytes":2147483648,"retryable":false}"#).unwrap_err();
+        assert_eq!(fixed.kind(), std::io::ErrorKind::PermissionDenied);
+        assert!(fixed.to_string().starts_with(PARENT_MEMORY_FINAL_TAG) && fixed.to_string().contains("NOT RETRYABLE") && fixed.to_string().contains("4096 MiB") && fixed.to_string().contains("2048 MiB"));
+        assert_eq!((exit_status(&fixed.to_string()), exit_status(&parent.to_string()), exit_status("other")), (PARENT_MEMORY_FINAL_EXIT, PARENT_MEMORY_EXIT, 1));
+        assert!(!parent.to_string().contains(PARENT_MEMORY_FINAL_TAG));
         let placement = decode_verdict(r#"{"v":1,"op":"refused","reason":"fleet-placement","predictedBytes":2469606196,"allowanceBytes":0}"#).unwrap_err();
         assert_eq!(placement.kind(), std::io::ErrorKind::PermissionDenied);
         assert!(placement.to_string().contains("fleet-only pass refused local compilation"));

@@ -31,7 +31,7 @@ fn report() -> NormViewReport {
     for (id, entity, utilization, status) in [("a", "B1", 0.64, CheckStatus::Pass), ("b", "B2", 1.12, CheckStatus::Fail), ("c", "B1", 0.95, CheckStatus::Warning), ("d", "B3", 0.0, CheckStatus::NotApplicable), ("e", "B2", 0.3, CheckStatus::Pass)] {
         report.push(check(id, entity, utilization, status));
     }
-    std::sync::Arc::new(report)
+    PaintedReport::settled(std::sync::Arc::new(report))
 }
 
 fn scene(report: &NormViewReport, _lane: &ViewLane) -> StructuralScene {

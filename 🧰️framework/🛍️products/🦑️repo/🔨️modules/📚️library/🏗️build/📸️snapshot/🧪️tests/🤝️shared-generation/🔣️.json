@@ -1,0 +1,19 @@
+{
+ "arrivedMs": 1000,
+ "nowMs": 5000,
+ "base": {"generation": 7, "digest": "sha256:aa", "files": 10, "advancedAtMs": 1500, "verifiedAtMs": 4000, "pending": {"a": {"operation": "write"}}},
+ "cases": [
+  {"name": "a generation whose advance began after the arrival is the caller's own", "patch": {}, "request": {}, "shared": {"generation": 7, "pending": 1}},
+  {"name": "an advance that began within the millisecond of the arrival has an unknown order and is not shared", "patch": {"advancedAtMs": 1000}, "request": {}, "shared": null},
+  {"name": "an advance one millisecond after the arrival is shared", "patch": {"advancedAtMs": 1001}, "request": {}, "shared": {"generation": 7, "pending": 1}},
+  {"name": "an advance that began before the arrival may have missed a change", "patch": {"advancedAtMs": 999}, "request": {}, "shared": null},
+  {"name": "an advance that did not end consistent wrote no moment", "patch": {"advancedAtMs": null}, "request": {}, "shared": null},
+  {"name": "a base in the middle of an update is never shared", "patch": {"updating": true}, "request": {}, "shared": null},
+  {"name": "a fresh verification is the caller's own work", "patch": {}, "request": {"fresh": true}, "shared": null},
+  {"name": "paths named by the caller need an advance of their own", "patch": {}, "request": {"named": true}, "shared": null},
+  {"name": "another closure rule is verified whole", "patch": {"closure": "0000000000000000"}, "request": {}, "shared": null},
+  {"name": "a base without a closure rule is not shared", "patch": {"closure": null}, "request": {}, "shared": null},
+  {"name": "a base past its full verification interval is advanced by the caller", "patch": {"verifiedAtMs": -2000000}, "request": {}, "shared": null},
+  {"name": "no base at all", "patch": {"absent": true}, "request": {}, "shared": null}
+ ]
+}

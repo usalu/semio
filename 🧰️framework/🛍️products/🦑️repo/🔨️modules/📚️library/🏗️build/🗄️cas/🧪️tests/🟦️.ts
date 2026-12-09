@@ -254,18 +254,18 @@ test("the command reports and collects the host store and the workspace and memo
  const old=new Date(Date.now()-30*86_400_000);utimesSync(join(home,".cache","semio","repo","wt1","journal","graph-memo","old.plan"),old,old);
  expect((await casAreasOfWorkspaceV1(workspace,home)).map(area=>area.id)).toEqual(["build-input-closures","graph-memo"]);
  const context={workspace,home,partition:()=>undefined,environment:{SEMIO_CAS_ROOT:root},write:(line:string)=>{lines.push(line);}},ports={signal:new AbortController().signal,progress:async(stage:string)=>{stages.push(stage);}};
- expect(await runCasCommandV1(["status","--lang=de"],context,ports)).toBe(0);expect(lines.join("\n")).toContain("Objekte");expect(lines.join("\n")).toContain("Wirksame Grenze");
+ expect(await runCasCommandV1(["status","--language=de"],context,ports)).toBe(0);expect(lines.join("\n")).toContain("Objekte");expect(lines.join("\n")).toContain("Wirksame Grenze");
  expect(await runCasCommandV1(["status","--json"],context,ports)).toBe(0);expect(JSON.parse(lines.at(-1)!)).toMatchObject({version:1,incrementBytes:CAS_POLICY_V1.incrementBytes,transientLeaseMs:CAS_POLICY_V1.transientLeaseMs,effectiveCapBytes:CAS_POLICY_V1.capBytes,transient:{leased:0,expired:0}});
  for(const [language,planned,adopted] of [["en","would remove 1","could share"],["de","Einträge zur Entfernung: 1","könnten"]] as const){
-  expect(await runCasCommandV1(["gc","--dry-run","--lang="+language],context,ports)).toBe(0);
+  expect(await runCasCommandV1(["gc","--dry-run","--language="+language],context,ports)).toBe(0);
   expect(lines.at(-1)).toContain(planned);
   expect(readFileSync(join(home,".cache","semio","repo","wt1","journal","graph-memo","old.plan"),"utf8")).toBe("x");
-  expect(await runCasCommandV1(["adopt","--dry-run","--lang="+language],context,ports)).toBe(0);
+  expect(await runCasCommandV1(["adopt","--dry-run","--language="+language],context,ports)).toBe(0);
   expect(lines.at(-1)).toContain(adopted);
  }
  expect(await runCasCommandV1(["gc","--json"],context,ports)).toBe(0);expect(JSON.parse(lines.at(-1)!)).toMatchObject({version:1,status:"collected",evicted:1,byReason:{age:1}});
  expect(await runCasCommandV1(["gc"],context,ports)).toBe(0);expect(lines.at(-1)).toContain("nothing to collect");
- expect(await runCasCommandV1(["gc","--lang=de"],context,ports)).toBe(0);expect(lines.at(-1)).toContain("nichts zu bereinigen");
+ expect(await runCasCommandV1(["gc","--language=de"],context,ports)).toBe(0);expect(lines.at(-1)).toContain("nichts zu bereinigen");
  await expect(runCasCommandV1(["gc","--bogus"],context,ports)).rejects.toThrow();
 });
 
@@ -290,7 +290,7 @@ test("the remote cache fronts the host store: blobs of two cache directories sha
 });
 
 test("adoption makes equal finished files of two workspaces one stored object, leaves young, small, volatile and differently-moded files alone, is idempotent, and an independent Python census agrees",async()=>{
- const {adoptCasV1,casPlacesOfWorkspaceV1}=await import("../🧲️adopt/🟦️.ts"),root=scratch("adopt-cas"),first=scratch("wsA"),second=scratch("wsB"),policy={minBytes:1000,quietMs:60_000,clearWriteBits:true,skipPattern:"(^\\.|\\.(db|log|tmp)$)",places:[{id:"deps",path:"deps",mode:"hardlink" as const,reason:"test"}]};
+ const {adoptCasV1,casPlacesOfWorkspaceV1}=await import("../🧲️adopt/🟦️.ts"),root=scratch("adopt-cas"),first=scratch("wsA"),second=scratch("wsB"),policy={minBytes:1000,quietMs:60_000,clearWriteBits:true,skipPattern:"(^\\.|\\.(db|log|tmp)$)",places:[{id:"deps",path:"deps",mode:"hardlink" as const,exclude:[],reason:"test"}]};
  const clock=2_000_000_000_000,old=new Date(clock-86_400_000),put=(workspace:string,name:string,body:Buffer|string,mode=0o644,time=old)=>{const path=join(workspace,"deps",name);mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,body);chmodSync(path,mode);utimesSync(path,time,time);return path;};
  const same=Buffer.alloc(5000,3),other=Buffer.alloc(7000,4);
  const a1=put(first,"a/same.bin",same),a2=put(first,"b/copy.bin",same),a3=put(first,"only.bin",other),a4=put(first,"small.bin",Buffer.alloc(10,1)),a5=put(first,"x.log",same),a6=put(first,"young.bin",Buffer.alloc(3000,9),0o644,new Date(clock-1000)),a7=put(first,"tool.sh",same,0o755);
@@ -364,7 +364,7 @@ test("a write to an adopted file never reaches another workspace: hard-linked fi
  const put=(workspace:string,place:string,name:string)=>{const path=join(workspace,place,name);mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,body);utimesSync(path,old,old);return path;};
  const rules={minBytes:1000,quietMs:60_000,clearWriteBits:true,skipPattern:"^\\.",places:[]};
  const a=put(one,"cas","f.bin"),b=put(two,"cas","g.bin");
- const places=(workspace:string)=>[{id:"immutable",directory:join(workspace,"cas"),mode:"hardlink" as const},{id:"mutable",directory:join(workspace,"inst"),mode:"reflink" as const}];
+ const places=(workspace:string)=>[{id:"immutable",directory:join(workspace,"cas"),mode:"hardlink" as const,exclude:[]},{id:"mutable",directory:join(workspace,"inst"),mode:"reflink" as const,exclude:[]}];
  await adoptCasV1({root,policy:rules,places:places(one),now:()=>clock});const second=await adoptCasV1({root,policy:rules,places:places(two),now:()=>clock});
  expect(second.linked).toBe(1);expect(statSync(a).ino).toBe(statSync(b).ino);
  if(process.getuid?.()!==0){expect(()=>writeFileSync(b,"tampered")).toThrow();expect(()=>appendFileSync(a,"x")).toThrow();}
@@ -552,9 +552,9 @@ test("the command reports the partition of the store and collects it down to the
  const clock=Date.now(),old=new Date(clock-86_400_000);
  for(let index=0;index<8;index++){const path=join(root,"v1","o","a"+index);mkdirSync(path,{recursive:true});const file=join(path,"f".repeat(61)+index);writeFileSync(file,Buffer.alloc(MIB,index));utimesSync(file,old,old);}
  const context={workspace,home,environment:{SEMIO_CAS_ROOT:root},write:(line:string)=>{lines.push(line);},partition:()=>({partition:"/volume",totalBytes:100*MIB,freeBytes:5*MIB})},ports={signal:new AbortController().signal,progress:async()=>undefined};
- expect(await runCasCommandV1(["status","--lang=en"],context,ports)).toBe(0);expect(lines.at(-1)).toContain("Partition /volume: 95% used, 0 GiB free");
+ expect(await runCasCommandV1(["status","--language=en"],context,ports)).toBe(0);expect(lines.at(-1)).toContain("Partition /volume: 95% used, 0 GiB free");
  expect(await runCasCommandV1(["status","--json"],context,ports)).toBe(0);expect(JSON.parse(lines.at(-1)!).partition).toMatchObject({partition:"/volume",usedFraction:0.95});
- expect(await runCasCommandV1(["gc","--lang=de"],context,ports)).toBe(0);expect(lines.at(-1)).toContain("Partition /volume war zu 95 % belegt");
+ expect(await runCasCommandV1(["gc","--language=de"],context,ports)).toBe(0);expect(lines.at(-1)).toContain("Partition /volume war zu 95 % belegt");
  expect((await casUsageV1(root)).objects).toBe(0);
 });
 
@@ -744,8 +744,8 @@ test("on a 228 GiB volume the cap in force is the volume-scaled reserve term, ne
  expect((await casJudgementV1(root,partition)).policy).toEqual(judged);
  await runCasCommandV1(["status","--json"],context,ports);const status=JSON.parse(lines.at(-1)!);
  expect(status).toMatchObject({effectiveCapBytes:judged.capBytes,heldCapBytes:judged.heldCapBytes,budgetCapBytes:casBudgetCapBytesV1(CAS_POLICY_V1,partition)});
- await runCasCommandV1(["status","--lang=en"],context,ports);expect(lines.at(-1)).toContain(`${Math.round(judged.capBytes/gib*100)/100} GiB cap in force`);expect(lines.at(-1)).toContain(`${Math.round(judged.heldCapBytes!/gib*100)/100} GiB for held entries`);
- await runCasCommandV1(["gc","--unreferenced","--dry-run","--lang=en"],context,ports);expect(stages.join("\n")).not.toContain(" cap in force");expect(lines.at(-1)).toContain("held entries evicted: 0");
+ await runCasCommandV1(["status","--language=en"],context,ports);expect(lines.at(-1)).toContain(`${Math.round(judged.capBytes/gib*100)/100} GiB cap in force`);expect(lines.at(-1)).toContain(`${Math.round(judged.heldCapBytes!/gib*100)/100} GiB for held entries`);
+ await runCasCommandV1(["gc","--unreferenced","--dry-run","--language=en"],context,ports);expect(stages.join("\n")).not.toContain(" cap in force");expect(lines.at(-1)).toContain("held entries evicted: 0");
 });
 
 test("a machine's role is declared by the environment or by a live record the fleet cache server renews, the strongest live role wins, and a record expires",()=>{
@@ -1038,7 +1038,7 @@ test("the status answers from the census without walking the store, in both lang
  for(let index=0;index<3;index++)await put(index);
  await collectCasV1({root,policy:small,unreferencedOnly:true,unreferencedStepBytes:MIB,now:()=>clock.value});
  const {runCasCommandV1}=await import("../⌨️command/🟦️.ts"),lines:string[]=[],ports={signal:new AbortController().signal,progress:async()=>{}};
- const run=async(language:"en"|"de")=>{lines.length=0;await runCasCommandV1(["status",`--lang=${language}`],{workspace:home,environment:{SEMIO_CAS_ROOT:root,HOME:home},write:line=>{lines.push(line);},home,partition:()=>undefined},ports);return lines.join("\n");};
+ const run=async(language:"en"|"de")=>{lines.length=0;await runCasCommandV1(["status",`--language=${language}`],{workspace:home,environment:{SEMIO_CAS_ROOT:root,HOME:home},write:line=>{lines.push(line);},home,partition:()=>undefined},ports);return lines.join("\n");};
  const english=await run("en");expect(english).toContain("2 objects");expect(english).toContain("Census of the last complete scan");expect(english).toContain("unreferenced 0 GiB");
  expect(await run("de")).toContain("Zählung des letzten vollständigen Durchgangs");
 });
@@ -1064,7 +1064,7 @@ test("the bun cache place of the adoption policy is private and writable",async(
  try{
   mkdirSync(cache,{recursive:true});for(const name of["a","b"])writeFileSync(join(cache,name),"x".repeat(5000));
   const old=new Date(Date.now()-3_600_000);for(const name of["a","b"])utimesSync(join(cache,name),old,old);
-  await adoptCasV1({root:join(root,"store"),places:[{id:"bun-cache",directory:cache,mode:bun.mode}],policy:{...CAS_ADOPTION_V1,minBytes:1000,quietMs:60_000}});
+  await adoptCasV1({root:join(root,"store"),places:[{id:"bun-cache",directory:cache,mode:bun.mode,exclude:[]}],policy:{...CAS_ADOPTION_V1,minBytes:1000,quietMs:60_000}});
   for(const name of["a","b"]){const facts=statSync(join(cache,name));expect(facts.nlink).toBe(1);if(process.platform!=="win32")expect(facts.mode&0o200).toBe(0o200);}
  }finally{rmSync(root,{recursive:true,force:true});}
 });

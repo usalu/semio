@@ -15,6 +15,7 @@
     "stampedFiles",
     "keepPrevious",
     "quietMilliseconds",
+    "stageLeaseMilliseconds",
     "maximumBytes",
     "maximumTextCharacters",
     "maximumPathCharacters",
@@ -112,6 +113,10 @@
       "type": "integer",
       "minimum": 0
     },
+    "stageLeaseMilliseconds": {
+      "type": "integer",
+      "minimum": 1
+    },
     "maximumBytes": {
       "type": "integer",
       "minimum": 67108864
@@ -179,13 +184,15 @@
       }
     },
     "promotion": {
-      "description": "🧷️ When a command promotes the live tree. `explicit`: it runs the promoted snapshot; only a `promote` run, a store without a snapshot or a snapshot older than `agedMilliseconds` whose tree drifted promote, and the drift is announced at most once per `noticeMilliseconds`. `drift`: a heavy command promotes every drifted tree before it runs, light commands follow `light`.",
+      "description": "🧷️ When a command promotes the live tree. `explicit`: it runs the promoted snapshot; only a `promote` run, a store without a snapshot, a tree that drifted and stayed quiet for `settleMilliseconds`, or a snapshot older than `agedMilliseconds` whose tree drifted promote, and the drift is announced at most once per `noticeMilliseconds`. `drift`: a heavy command promotes every drifted tree before it runs, light commands follow `light`.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "rule",
         "agedMilliseconds",
-        "noticeMilliseconds"
+        "settleMilliseconds",
+        "noticeMilliseconds",
+        "verify"
       ],
       "properties": {
         "rule": {
@@ -198,9 +205,45 @@
           "type": "integer",
           "minimum": 0
         },
+        "settleMilliseconds": {
+          "description": "⏱️ How long the drifted closure must have been quiet (the newest local change time, `ctime`, of every changed path, so a replicated file counts from the moment it arrived here) before a command promotes it without waiting for `agedMilliseconds`; a drift that was seen and not yet quiet is looked at again after this window instead of `noticeMilliseconds`. A tree that is still being written or replicated is never sealed half-way: the promotion captures it again in consistent rounds.",
+          "type": "integer",
+          "minimum": 1
+        },
         "noticeMilliseconds": {
           "type": "integer",
           "minimum": 0
+        },
+        "verify": {
+          "description": "🧪️ A promotion tests before it seals: it stages a candidate for every entry, runs the start that asked for it against the candidate when that start is one of these test operations (the suites it names), and moves the pointers only when they pass; any failure moves none. The promotion record of the entry says what was tested.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operations",
+            "maximumMilliseconds",
+            "restageAttempts"
+          ],
+          "properties": {
+            "operations": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "maximumMilliseconds": {
+              "type": "integer",
+              "minimum": 1000
+            },
+            "restageAttempts": {
+              "description": "🔁️ How many times a promotion stages an entry again when its candidate group lacks the receipt, snapshot or loader of that entry (a peer that rolled back the same content-addressed tree, or a collection, removed it) before it refuses; 0 refuses at once.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8
+            }
+          }
         }
       }
     },
@@ -237,7 +280,8 @@
       "required": [
         "pollMilliseconds",
         "busyTimeoutMilliseconds",
-        "waitMaximumMilliseconds"
+        "waitMaximumMilliseconds",
+        "leaderMaximumMilliseconds"
       ],
       "properties": {
         "pollMilliseconds": {
@@ -252,6 +296,10 @@
         "waitMaximumMilliseconds": {
           "type": "integer",
           "minimum": 1000
+        },
+        "leaderMaximumMilliseconds": {
+          "type": "integer",
+          "minimum": 1000
         }
       }
     },
@@ -260,7 +308,12 @@
       "additionalProperties": false,
       "required": [
         "argument",
-        "maximumMilliseconds",
+        "floorMilliseconds",
+        "ceilingMilliseconds",
+        "baselineMultiplierBasisPoints",
+        "loadStretchMaximumBasisPoints",
+        "loadAttempts",
+        "loadRetryGrowthBasisPoints",
         "maximumOutputBytes",
         "commands",
         "commandMilliseconds"
@@ -270,9 +323,33 @@
           "type": "string",
           "pattern": "^--[a-z-]+=$"
         },
-        "maximumMilliseconds": {
+        "floorMilliseconds": {
+          "description": "⏳️ The least time a candidate gets to load and answer its check, however fast its predecessor loaded. The time actually allowed is measured: the larger of this floor and baselineMultiplierBasisPoints of the load time the predecessor measured, stretched by the load per core of the host up to loadStretchMaximumBasisPoints, and never above ceilingMilliseconds, so a slow host is waited for and a hang is still cut off.",
           "type": "integer",
           "minimum": 1000
+        },
+        "ceilingMilliseconds": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "baselineMultiplierBasisPoints": {
+          "type": "integer",
+          "minimum": 10000
+        },
+        "loadStretchMaximumBasisPoints": {
+          "type": "integer",
+          "minimum": 10000
+        },
+        "loadAttempts": {
+          "description": "🔁️ How many times a candidate is loaded when its load is ended by our own deadline or killed from outside without a word (a busy host, never a fault of a file) before the promotion reports a typed `load-timeout` and keeps the running snapshot.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "loadRetryGrowthBasisPoints": {
+          "description": "⏳ How much longer each further load attempt may take than the one before, in basis points (20000 doubles it); not bounded by the ceiling, which limits the first deadline of a load.",
+          "type": "integer",
+          "minimum": 10000
         },
         "maximumOutputBytes": {
           "type": "integer",
@@ -321,6 +398,25 @@
       "required": [
         "promoter",
         "promoteDone",
+        "rebased",
+        "adopted",
+        "retired",
+        "superseded",
+        "movedRefused",
+        "verifying",
+        "verifiedCommitted",
+        "rolledBackBlocked",
+        "rolledBackUnstable",
+        "rolledBackLockTimeout",
+        "rolledBackLoadTimeout",
+        "loadTimeout",
+        "rolledBackCommitLockMissing",
+        "rolledBackStageMissing",
+        "rolledBackMoved",
+        "rolledBackGroupFailed",
+        "rolledBackCommitFailed",
+        "rolledBackTestsFailed",
+        "rolledBackTestsNotRun",
         "blocked",
         "blockedRow",
         "blockedMore",
@@ -329,11 +425,14 @@
         "waiting",
         "promoted",
         "unstable",
+        "treeInFlux",
+        "partitionFallback",
         "mode",
         "startup",
         "candidateLoader",
         "candidateNotLoaded",
         "candidateNotLoadedWithin",
+        "candidateEnded",
         "selfCheckNotEnded",
         "selfCheckEnded",
         "stale",
@@ -347,6 +446,7 @@
         "pinAbsent",
         "pinLost",
         "partitionIncomplete",
+        "partitionKernelMissing",
         "pinDisagrees"
       ],
       "properties": {
@@ -356,6 +456,63 @@
         "promoteDone": {
           "$ref": "#/definitions/Text"
         },
+        "rebased": {
+          "$ref": "#/definitions/Text"
+        },
+        "adopted": {
+          "$ref": "#/definitions/Text"
+        },
+        "retired": {
+          "$ref": "#/definitions/Text"
+        },
+        "superseded": {
+          "$ref": "#/definitions/Text"
+        },
+        "movedRefused": {
+          "$ref": "#/definitions/Text"
+        },
+        "verifying": {
+          "$ref": "#/definitions/Text"
+        },
+        "verifiedCommitted": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackBlocked": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackUnstable": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackLockTimeout": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackLoadTimeout": {
+          "$ref": "#/definitions/Text"
+        },
+        "loadTimeout": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackCommitLockMissing": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackStageMissing": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackMoved": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackGroupFailed": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackCommitFailed": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackTestsFailed": {
+          "$ref": "#/definitions/Text"
+        },
+        "rolledBackTestsNotRun": {
+          "$ref": "#/definitions/Text"
+        },
         "candidateLoader": {
           "$ref": "#/definitions/Text"
         },
@@ -363,6 +520,9 @@
           "$ref": "#/definitions/Text"
         },
         "candidateNotLoadedWithin": {
+          "$ref": "#/definitions/Text"
+        },
+        "candidateEnded": {
           "$ref": "#/definitions/Text"
         },
         "selfCheckNotEnded": {
@@ -378,6 +538,12 @@
           "$ref": "#/definitions/Text"
         },
         "blockedMore": {
+          "$ref": "#/definitions/Text"
+        },
+        "treeInFlux": {
+          "$ref": "#/definitions/Text"
+        },
+        "partitionFallback": {
           "$ref": "#/definitions/Text"
         },
         "none": {
@@ -432,6 +598,9 @@
           "$ref": "#/definitions/Text"
         },
         "partitionIncomplete": {
+          "$ref": "#/definitions/Text"
+        },
+        "partitionKernelMissing": {
           "$ref": "#/definitions/Text"
         },
         "pinDisagrees": {
@@ -804,7 +973,8 @@
         "entry",
         "atMs",
         "rows",
-        "tree"
+        "tree",
+        "transient"
       ],
       "properties": {
         "version": {
@@ -833,6 +1003,9 @@
               "type": "null"
             }
           ]
+        },
+        "transient": {
+          "type": "boolean"
         }
       }
     }

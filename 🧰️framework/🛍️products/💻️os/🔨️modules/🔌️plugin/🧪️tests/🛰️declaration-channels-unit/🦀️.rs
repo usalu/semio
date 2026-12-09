@@ -52,8 +52,8 @@ where
 pub(super) fn assert_laws<S, M>(snapshot: fn(i32) -> S, operation: fn(i32) -> M)
 where
     S: Clone + Debug + PartialEq,
-    M: Mutation<S> + Debug + PartialEq,
-    M::Diff: ToValue + FromValue,
+    M: Mutation<S> + protocol::ColdMutation<S> + Debug + PartialEq,
+    M::Diff: ToValue + FromValue + protocol::ColdMutationDiff<S>,
 {
     for row in cases()["cases"].as_array().expect("assignment cases") {
         let base = snapshot(i32_value(&row["base"]));

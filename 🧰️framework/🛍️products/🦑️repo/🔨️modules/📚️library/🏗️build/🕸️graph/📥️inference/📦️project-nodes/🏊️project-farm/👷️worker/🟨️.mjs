@@ -40,5 +40,5 @@ process.on("message", message => {
 });
 const text = process.env[INIT];
 delete process.env[INIT];
-opened = text === undefined ? Promise.reject(Error("Graph farm worker init required: " + INIT)) : open(text);
+opened = text === undefined ? import("../../../../../📖️texts/🟦️.ts").then(({ refuseBuildV1 }) => { throw refuseBuildV1("invalid", "graph.graph-farm-worker-init-required", { INIT: String(INIT) }); }) : open(text);
 opened.catch(error => { try { process.send({ type: "fatal", name: String(error?.name ?? "Error"), message: String(error?.message ?? error) }); } finally { process.exit(1); } });

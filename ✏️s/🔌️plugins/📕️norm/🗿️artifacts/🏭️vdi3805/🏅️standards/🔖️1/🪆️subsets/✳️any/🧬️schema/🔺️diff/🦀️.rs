@@ -725,9 +725,6 @@ impl protocol::ColdMutationDiff<Vdi3805Snapshot> for Vdi3805Diff {
         if let Some(patch) = &self.limits {
             patch.apply_to_row(&mut next.limits).map_err(|error| error.under(["limits"]))?;
         }
-        if self.products.is_some() {
-            next.index = semio_s_artifact_norm_vdi3805_model::CatalogIndex::from_catalog(&next.catalog);
-        }
         *unpublished = next;
         Ok(())
     }

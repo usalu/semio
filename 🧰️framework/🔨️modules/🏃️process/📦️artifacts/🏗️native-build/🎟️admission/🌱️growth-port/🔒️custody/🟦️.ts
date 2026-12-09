@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 type HeldGrowth = Readonly<{release:()=>void;revoked?:AbortSignal}>;
 export type SettleRevokedCompilerV1 = (reason:unknown)=>Promise<void>;
 export type CompilerGrowthCustodyV1 = Readonly<{release:()=>void;revoke?:(reason:unknown)=>void}>;
@@ -8,7 +9,7 @@ export function retainCompilerGrowthV1(lease:HeldGrowth, settle: SettleRevokedCo
  if(signal===undefined)return {release:lease.release};
  if(!settle){
   lease.release();
-  throw Error("Native growth requires a compiler owner that can stop and reap the work. / Native Wachstumskapazität benötigt einen Besitzer, der den Compiler stoppen und abwarten kann.");
+  throw refuseNativeBuildV1("failed","admission.native-growth-requires-a-compiler-owner-that");
  }
  let settlement:Promise<void>|undefined,released=false;
  const revoke=(reason:unknown):void=>{if(!released)settlement??=settle(reason);};

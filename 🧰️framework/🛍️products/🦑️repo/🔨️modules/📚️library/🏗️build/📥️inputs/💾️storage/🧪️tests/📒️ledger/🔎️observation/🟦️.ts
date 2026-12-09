@@ -49,6 +49,9 @@ test("optional ledger treats only unlinked sidecars as absent and refuses an unl
   for (const row of (fixture as unknown as { unlinkedLeaves: { id: string; leaf: string; links: number; outcome: string }[] }).unlinkedLeaves) {
     const facts = { isFile: () => true, isSymbolicLink: () => false, nlink: row.links, dev: 7, size: 0 };
     const optional = new Function("lstatSync", "parent", "optionalLedgerFileObservationV1", "const regular=" + found.regular!.getText(tree) + ";const optional=" + found.optional!.getText(tree) + ";return optional;")(() => facts, { dev: 7 }, observe);
+    let reads = 0; const once = new Function("lstatSync", "parent", "optionalLedgerFileObservationV1", "const regular=" + found.regular!.getText(tree) + ";const optional=" + found.optional!.getText(tree) + ";return optional;")(() => { reads++; return facts; }, { dev: 7 }, observe);
+    try { once("/root/" + row.leaf, 0); } catch {}
+    expect(reads, row.id + " reads").toBe(1);
     if (row.outcome === "absent") expect(optional("/root/" + row.leaf, 0), row.id).toBeUndefined();
     else expect(() => optional("/root/" + row.leaf, 0), row.id).toThrow("Original bounded optional ledger file required");
   }

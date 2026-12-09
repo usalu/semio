@@ -10,7 +10,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import mergeEnvironment from "./merge-environment.json" with {type:"json"};
 import automaticTargets from "./automatic-targets.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
-import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustGroupV1,testRustPackagesV1,testRustPartsV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,type TestRustPackageV1,type TestRustPartV1,type TestRustTargetV1} from "../🟦️.ts";
+import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustGroupV1,testRustPackagesV1,testRustPartsV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,testRustWorkspaceKeyV1,testRustWorkspacesV1,type TestRustPackageV1,type TestRustPartV1,type TestRustTargetV1} from "../🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
@@ -27,6 +27,7 @@ test("every vector: selection, merged command line and per-part verdict",()=>{
  for(const row of vectors.selections)expect(answer(row.path),row.path).toEqual("expected" in row?{expected:row.expected}:{error:row.error});
  for(const row of vectors.arguments)expect(testRustArgumentsV1(row.target as TestRustTargetV1,row.parts),row.id).toEqual(row.expected);
  for(const row of vectors.verdicts)expect(testRustVerdictsV1(row.output,row.parts,TEST_RUST_POLICY_V1,new Map(Object.entries(row.owners??{}).filter((pair):pair is [string,string]=>typeof pair[1]==="string"))).map(part=>part.verdict),row.id).toEqual(row.expected as never);
+ for(const row of vectors.workspaces)expect(testRustWorkspacesV1(row.crates,row.known,row.paths),row.id).toEqual(row.expected);
 });
 
 test("the independent Python oracle answers every vector the same way",()=>{
@@ -36,6 +37,7 @@ test("the independent Python oracle answers every vector the same way",()=>{
  expect(oracle.sharing).toEqual(mergeEnvironment.map(row=>row.share));
  expect(oracle.selections).toEqual(vectors.selections.map(row=>answer(row.path)));
  expect(oracle.arguments).toEqual(vectors.arguments.map(row=>[...testRustArgumentsV1(row.target as TestRustTargetV1,row.parts)]));
+ expect((oracle as {workspaces?:unknown}).workspaces).toEqual(vectors.workspaces.map(row=>[...testRustWorkspacesV1(row.crates,row.known,row.paths)]));
  expect(oracle.verdicts).toEqual(vectors.verdicts.map(row=>testRustVerdictsV1(row.output,row.parts,TEST_RUST_POLICY_V1,new Map(Object.entries(row.owners??{}).filter((pair):pair is [string,string]=>typeof pair[1]==="string"))).map(part=>part.verdict)));
 });
 
@@ -65,7 +67,7 @@ let cargoForComparison:string|undefined;
 const metadataOf=(root:string)=>{
  if(cargoForComparison===undefined){
   const repo=readyRepoBinaryV1(homedir(),process.env)??"repo";
-  const resolved=spawnSync(repo,["--lang=en","tools","exec","--light","rustup","--","which","cargo"],{cwd:import.meta.dir,encoding:"utf8",timeout:10000});
+  const resolved=spawnSync(repo,["--language=en","tools","exec","--light","rustup","--","which","cargo"],{cwd:import.meta.dir,encoding:"utf8",timeout:10000});
   expect(resolved.status,resolved.stderr).toBe(0);
   const program=resolved.stdout.trim();
   expect(isAbsolute(program)).toBe(true);
@@ -117,7 +119,7 @@ test("Cargo automatic integration targets include nested main files and exclude 
 test("one Cargo discovery serves a batch and the scheduler receives its exact test target",async()=>{
  const seen:string[][]=[],output:string[]=[];
  let reads=0;
- const result=await runTestRustCliV1("/workspace",["test-rust","--lang=en","--json","custom_crate::nested::one","example-crate::nested::two"],{},line=>output.push(line),{
+ const result=await runTestRustCliV1("/workspace",["test-rust","--language=en","--json","custom_crate::nested::one","example-crate::nested::two"],{},line=>output.push(line),{
   packages:async()=>{reads++;return [{id:"fixture",package:"example-crate",lib:"custom_crate",tests:["nested"]}];},
   fingerprint:async()=>"test-fingerprint",notice:()=>undefined,
   schedule:async request=>{await request.work({jobId:"test",signal:request.signal!,progress:()=>undefined});return {exit:"ok",shared:false};},
@@ -134,17 +136,29 @@ test("one Cargo discovery serves a batch and the scheduler receives its exact te
 
 test("a cancelled request never opens the workspace or schedules a child",async()=>{
  const controller=new AbortController();controller.abort();
- const result=await runTestRustCliV1("/workspace",["test-rust","--lang=en","custom_crate::test"],{},()=>undefined,{
+ const result=await runTestRustCliV1("/workspace",["test-rust","--language=en","custom_crate::test"],{},()=>undefined,{
   signal:controller.signal,packages:async()=>{throw Error("unexpected discovery");},notice:()=>undefined,
  });
  expect(result).toBe(130);
+});
+
+test("the Cargo child of a ticket never claims the ticket job, which holds no capacity grant",async()=>{
+ const seen:(string|undefined)[]=[];
+ const result=await runTestRustCliV1("/workspace",["--language=en","custom_crate::nested::one"],{},()=>undefined,{
+  packages:async()=>[{id:"custom-crate",package:"custom-crate",lib:"custom_crate",tests:[]}],
+  fingerprint:async()=>"identity",notice:()=>undefined,
+  schedule:async request=>{request.environment.SEMIO_SCHEDULED_JOB="ticket-job";await request.work({jobId:"ticket-job",signal:request.signal!,progress:()=>undefined});return {exit:"ok",shared:false};},
+  run:async(_args,_root,environment,_signal,line)=>{seen.push(environment.SEMIO_SCHEDULED_JOB);line("     Running unittests src/lib.rs (target/debug/deps/custom_crate-0123456789abcdef)");line("test nested::one ... ok");return 0;},
+ });
+ expect(result).toBe(0);
+ expect(seen).toEqual([undefined]);
 });
 
 test("a request retries only packages with unresolved colliding binaries",async()=>{
  const fixture=vectors.verdicts.find(row=>row.id==="same-binary-with-cargo-artifacts")!;
  for(const withArtifacts of [true,false]){
   const calls:string[][]=[];
-  const result=await runTestRustCliV1("/workspace",["--lang=en","fixture-left::laws::check","fixture-right::laws::check"],{},()=>undefined,{
+  const result=await runTestRustCliV1("/workspace",["--language=en","fixture-left::laws::check","fixture-right::laws::check"],{},()=>undefined,{
    packages:async()=>Object.entries(fixture.owners!).map(([id,name])=>({id,package:name!,lib:name!,tests:["laws"]})),
    fingerprint:async()=>"identity",notice:()=>undefined,
    schedule:async request=>{await request.work({jobId:"fixture",signal:request.signal!,progress:()=>undefined});return {exit:"ok",shared:false};},
@@ -163,7 +177,7 @@ test("a request retries only packages with unresolved colliding binaries",async(
 test("concurrent requests share only matching declared test environments",async()=>{
  const group=async(environment:NodeJS.ProcessEnv)=>{
   let recorded:string|undefined;
-  await runTestRustCliV1("/workspace",["--lang=en","crate::check"],environment,()=>undefined,{
+  await runTestRustCliV1("/workspace",["--language=en","crate::check"],environment,()=>undefined,{
    packages:async()=>[{id:"fixture",package:"crate",lib:"crate",tests:[]}],
    fingerprint:async()=>"fingerprint",notice:()=>undefined,
    schedule:async request=>{recorded=request.merge?.group;return {exit:"ok",shared:false};},
@@ -174,4 +188,19 @@ test("concurrent requests share only matching declared test environments",async(
   const left=await group(row.left),right=await group(row.right);
   expect(left!==undefined&&left===right,row.name).toBe(row.share);
  }
+});
+
+test("requests of different Cargo workspaces never share a merge group",async()=>{
+ const group=async(path:string)=>{
+  let recorded:string|undefined;
+  await runTestRustCliV1("/workspace",["--language=en",path],{},()=>undefined,{
+   packages:async()=>[{id:"a",package:"root-crate",lib:"root_crate",tests:[]},{id:"b",package:"nested-crate",lib:"nested_crate",tests:[],workspace:"nested/Cargo.toml"}],
+   fingerprint:async()=>"fingerprint",notice:()=>undefined,
+   schedule:async request=>{recorded=request.merge?.group;return {exit:"ok",shared:false};},
+  });
+  return recorded;
+ };
+ const root=await group("root_crate::check"),nested=await group("nested_crate::check");
+ expect(root).toBeDefined();expect(nested).toBeDefined();expect(nested).not.toBe(root);
+ expect(testRustWorkspaceKeyV1([testRustSelectionV1("nested_crate::check",[{package:"nested-crate",lib:"nested_crate",tests:[],workspace:"nested/Cargo.toml"}])],[{package:"nested-crate",lib:"nested_crate",tests:[],workspace:"nested/Cargo.toml"}])).toBe("nested/Cargo.toml");
 });

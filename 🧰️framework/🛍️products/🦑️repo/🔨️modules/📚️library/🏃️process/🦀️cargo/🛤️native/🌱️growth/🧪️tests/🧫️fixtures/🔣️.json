@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "description": "Host facts of growth hosts of several sizes under the host-capacity policy, from the TypeScript functions (`growth-host-facts-oracle.ts` of the REPO-RUST-CONTROL-PLANE-END-TO-END ticket).",
+ "hosts": [
+  {
+   "totalMegabytes": 4096,
+   "floorMegabytes": 1536,
+   "interactiveReserveMegabytes": 2048,
+   "budgetBasisPoints": 10000,
+   "holdableMegabytes": 512
+  },
+  {
+   "totalMegabytes": 8192,
+   "floorMegabytes": 1638,
+   "interactiveReserveMegabytes": 2048,
+   "budgetBasisPoints": 10000,
+   "holdableMegabytes": 4506
+  },
+  {
+   "totalMegabytes": 12288,
+   "floorMegabytes": 2457,
+   "interactiveReserveMegabytes": 3072,
+   "budgetBasisPoints": 10000,
+   "holdableMegabytes": 6759
+  },
+  {
+   "totalMegabytes": 16384,
+   "floorMegabytes": 3276,
+   "interactiveReserveMegabytes": 4096,
+   "budgetBasisPoints": 10000,
+   "holdableMegabytes": 9012
+  },
+  {
+   "totalMegabytes": 24576,
+   "floorMegabytes": 4096,
+   "interactiveReserveMegabytes": 6144,
+   "budgetBasisPoints": 10000,
+   "holdableMegabytes": 14336
+  },
+  {
+   "totalMegabytes": 32768,
+   "floorMegabytes": 4096,
+   "interactiveReserveMegabytes": 8192,
+   "budgetBasisPoints": 10000,
+   "holdableMegabytes": 20480
+  },
+  {
+   "totalMegabytes": 65536,
+   "floorMegabytes": 4096,
+   "interactiveReserveMegabytes": 8192,
+   "budgetBasisPoints": 10000,
+   "holdableMegabytes": 53248
+  },
+  {
+   "totalMegabytes": 131072,
+   "floorMegabytes": 4096,
+   "interactiveReserveMegabytes": 8192,
+   "budgetBasisPoints": 10000,
+   "holdableMegabytes": 118784
+  }
+ ]
+}

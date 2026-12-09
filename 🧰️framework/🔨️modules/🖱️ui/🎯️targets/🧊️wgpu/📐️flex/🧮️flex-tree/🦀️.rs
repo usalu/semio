@@ -201,6 +201,17 @@ impl FlexTree {
         true
     }
 
+    /// 🗜️ Restyles node `index` as an icon cell `width` by `height`: no text, no padding, never shrinking, its intrinsic size already final.
+    pub fn collapse_to_icon(&mut self, index: usize, width: f32, height: f32) -> bool {
+        let Some(flow) = self.flows.get_mut(index) else { return false };
+        *flow = FlowStyle { text: false, padding: EdgePx::default(), width: Dim::Length(width), height: Dim::Length(height), min_width: width, min_height: height, shrink: 0.0, ..*flow };
+        match self.intrinsic.get_mut(index) {
+            Some(slot) => *slot = (width, height),
+            None => return false,
+        }
+        true
+    }
+
     /// 🗂️ Node `index`'s intrinsic (max-content) size, from its `children`'s already-measured intrinsic
     /// sizes — the bottom-up half. `children` must be in document order, and every one of them must be
     /// measured already (reverse admission order guarantees it). A `Wrapped` container measures at max-content,

@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "languages": ["en", "de"],
+ "messages": {
+  "undo.scan": {
+   "en": "Reading the journal of {origin}: segment {done} of {total}.",
+   "de": "Lese das Journal von {origin}: Segment {done} von {total}."
+  },
+  "undo.restore": {
+   "en": "Restoring: {done} of {total} paths.",
+   "de": "Stelle wieder her: {done} von {total} Pfaden."
+  },
+  "undo.report": {
+   "en": "{mode}: {candidates} paths last deleted by {origin} in the window, {present} already present, {restored} restored ({links} links), {blocked} blocked by a file or link in the way, {missing} without blob, {mismatch} with a damaged blob, {unknown} of unknown content, {scanned} events read.",
+   "de": "{mode}: {candidates} Pfade zuletzt von {origin} im Zeitfenster gelöscht, {present} bereits vorhanden, {restored} wiederhergestellt ({links} Links), {blocked} durch eine Datei oder einen Link blockiert, {missing} ohne Blob, {mismatch} mit beschädigtem Blob, {unknown} mit unbekanntem Inhalt, {scanned} Ereignisse gelesen."
+  },
+  "undo.mode.dry": {"en": "Dry run (nothing written)", "de": "Probelauf (nichts geschrieben)"},
+  "undo.mode.apply": {"en": "Undone", "de": "Rückgängig gemacht"},
+  "undo.cancelled": {
+   "en": "Cancelled; the paths restored so far stay restored, run the command again to continue.",
+   "de": "Abgebrochen; die bisher wiederhergestellten Pfade bleiben bestehen, den Befehl erneut ausführen, um fortzufahren."
+  },
+  "undo.origin": {
+   "en": "Give --origin=<origin>, the origin whose deletes are taken back.",
+   "de": "--origin=<Ursprung> angeben, den Ursprung, dessen Löschungen zurückgenommen werden."
+  },
+  "undo.window": {
+   "en": "Give --since and optionally --until as an ISO time (2026-12-08T08:05:00Z) or epoch milliseconds, since before until.",
+   "de": "--since und optional --until als ISO-Zeit (2026-12-08T08:05:00Z) oder Epochen-Millisekunden angeben, since vor until."
+  }
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "description": "The event at byte 248117 of segment 312 of g1-server, where the replica of g1-m03 stopped following (2026-12-09), and the faults a replica must survive.",
+ "stalledEvent": {
+  "origin": "g1-server",
+  "segment": 312,
+  "byte": 248117,
+  "line": "{\"version\":1,\"hlc\":\"1796807499126-000000-g1-server\",\"operation\":\"put\",\"path\":\"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts\",\"sha256\":\"59872c24ca0179cbb2f2148f7a61dae36eb7fc7ffa417ad69143a06b506a6320\",\"bytes\":234702,\"executable\":false,\"base\":\"23f3f1e0b743dcf622a3f28fb1c125208dc5c806437fdcea0a402c02ae2209ab\"}",
+  "hlc": "1796807499126-000000-g1-server",
+  "bytes": 234702
+ },
+ "unreadableLine": "{\"version\":1,\"hlc\":\"truncated"
+}

@@ -26,7 +26,10 @@
         "configurations": ["prototype", "release"],
         "defaultStore": "shared",
         "defaultConfiguration": "prototype",
-        "tailLines": 40
+        "tailLines": 40,
+        "noise": ["^\\[script\\] \\{\"owner\"", "remains active on ", "^\\[repository:command\\] still running", "^\\[capacity\\] waiting "],
+        "runLine": "^Run (\\S+): output and log are kept on this machine in (.+?)(?: / Lauf |$)",
+        "runVariables": ["SEMIO_RUN_ID", "SEMIO_RUN_DIRECTORY"]
       }
     },
     "Lock": {

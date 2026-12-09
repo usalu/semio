@@ -1,9 +1,9 @@
 //! 🖥️ Layout play app — the `ArtifactEditor` impl (dispatch-only), the aggregated command enum and the
 //! manifest stitch.
 //!
-//! Everything substantive lives in a taxonomy node: command bodies in `🎮️commands/*`, window renders in
-//! `🎭️modes/✏️edit/🪟️windows/*`, panel trees in `📌️panels/*`, labels in `🦀️terminology.rs`, view state in
-//! `🦀️config.rs`, shared canvas chrome in `🦀️canvas.rs`, headless compute in the artifact's `⚙️engine`.
+//! Everything substantive lives in a taxonomy node: command bodies in `🎮️commands/*`, window renders and window
+//! configs in `🎭️modes/✏️edit/🪟️windows/*`, panel trees in `📌️panels/*`, labels in `🗣️terminology`, app config in
+//! `🎚️config`, shared canvas helpers in `🖼️canvas`, headless compute in `⚙️engine`.
 //! This file is a routing table: `handle` → `LayoutCommand::dispatch`, `render` → body-key → node, and a
 //! `🔖️Manifest` region that calls one `definition()` per node.
 
@@ -51,7 +51,7 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as schema;
 
 use semio_s_artifact_layout_layout_editor_commands::modes::edit;
-use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint, preview, blueprint::config::from_snapshot, blueprint::config::addressed};
+use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint, preview};
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::LayoutWindowConfig;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::transient::LayoutWindowTransient;
 use semio_s_artifact_layout_layout_editor_panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel, preflight as preflight_panel};
@@ -94,8 +94,8 @@ use semio_plugin::Media;
 use semio_plugin::MediaError;
 use semio_plugin::MediaPayload;
 use semio_plugin::MergeMode;
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
+use semio_s_artifact_layout_layout_editor_commands::config::LayoutConfig;
+use semio_s_artifact_layout_layout_editor_commands::config::LayoutConfigMutation;
 use semio_plugin::NoDraft;
 use semio_plugin::NoDraftMutation;
 use semio_plugin::OsMediaCapability;
@@ -168,7 +168,7 @@ pub use media_export_job_and_factories::{LayoutMediaExportJob, LayoutMediaExport
 
 //#endregion 🔖️Constants
 
-fn local_transform_without_window<T>(_: &T, _: &ArtifactView<'_, LayoutSnapshot>, _: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> { Err(Fault::from("layout-window-view-required")) }
+fn local_transform_without_window<T>(_: &T, _: &ArtifactView<'_, LayoutSnapshot>, _: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> { Err(semio_s_artifact_layout_layout_editor_commands::faults::WINDOW_REQUIRED.fault()) }
 mod stream_translate { pub type StreamTranslateSelection = super::gumball::TranslateSelection; pub(super) use super::local_transform_without_window as handle; }
 mod stream_rotate { pub type StreamRotateSelection = super::gumball::RotateSelection; pub(super) use super::local_transform_without_window as handle; }
 mod stream_scale { pub type StreamScaleSelection = super::gumball::ScaleSelection; pub(super) use super::local_transform_without_window as handle; }
@@ -181,7 +181,7 @@ semio_plugin::app_commands! {
     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
     /// `#[dsl(key = ..)]` the binary/text codec uses) — they are genuinely different vocabularies.
     /// **Row order is the binary variant ordinal: appending is safe, reordering is a wire-format break.**
-    pub enum LayoutCommand for LayoutSnapshot, LayoutMutation, NoConfig, NoConfigMutation {
+    pub enum LayoutCommand for LayoutSnapshot, LayoutMutation, LayoutConfig, LayoutConfigMutation {
         "setActivePage" as "active-page" => set_active_page::SetActivePage,
         "focusPreflightIssue" as "focus-preflight-issue" => focus_preflight_issue::FocusPreflightIssue,
         "canvasPointerDown" as "canvas-pointer-down" => canvas_pointer_down::CanvasPointerDown,
@@ -210,6 +210,11 @@ semio_plugin::app_commands! {
         "streamRotateSelection" as "stream-rotate-selection" => stream_rotate::StreamRotateSelection,
         "streamScaleSelection" as "stream-scale-selection" => stream_scale::StreamScaleSelection,
         "abortTransform" as "abort-transform" => abort_transform::AbortTransform,
+        "zoomToPage" as "zoom-to-page" => zoom_to_page::ZoomToPage,
+        "zoomToSelection" as "zoom-to-selection" => zoom_to_selection::ZoomToSelection,
+        "setWindowOption" as "set-window-option" => set_window_option::SetWindowOption,
+        "setTransformHandle" as "set-transform-handle" => set_transform_handle::SetTransformHandle,
+        "clearPageDrawing" as "clear-page-drawing" => clear_page_drawing::ClearPageDrawing,
     }
 }
 
@@ -220,6 +225,7 @@ use semio_s_artifact_layout_layout_editor_commands::add_page;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_leave;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_over;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drop;
+use semio_s_artifact_layout_layout_editor_commands::clear_page_drawing;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up;
@@ -238,6 +244,10 @@ use semio_s_artifact_layout_layout_editor_commands::scale_selection;
 use semio_s_artifact_layout_layout_editor_commands::set_active_page;
 use semio_s_artifact_layout_layout_editor_commands::set_camera;
 use semio_s_artifact_layout_layout_editor_commands::gumball;
+use semio_s_artifact_layout_layout_editor_commands::set_window_option;
+use semio_s_artifact_layout_layout_editor_commands::set_transform_handle;
+use semio_s_artifact_layout_layout_editor_commands::zoom_to_page;
+use semio_s_artifact_layout_layout_editor_commands::zoom_to_selection;
 //#endregion 🔖️Commands
 
 //#region 🔖️ActionBridge

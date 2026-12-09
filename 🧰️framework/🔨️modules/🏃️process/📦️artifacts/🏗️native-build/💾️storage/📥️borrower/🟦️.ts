@@ -1,4 +1,5 @@
 import {bindNativeStorageVerificationObservationV1} from "../⏱️verification/🟦️.ts";
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 import{requireArtifactDescriptorClosureV1}from"../../../../../📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import{AsyncLocalStorage}from"node:async_hooks";
 import{resolve}from"node:path";
@@ -55,4 +56,4 @@ function nativeBorrowerOperationFrameV1(owner:NativeImageBorrowerV1,control:Reso
 /** 🪆️ Captures the outermost real same-owner operation through its admitted descendant drain. */
 export function captureNativeImageBorrowerOperationV1(owner:NativeImageBorrowerV1,control:ResourceLeaseControl):NativeImageBorrowerOperationV1{const outer=nativeBorrowerOperationFrameV1(owner,control,true);let token=nativeBorrowerOperationIdentitiesV1.get(outer);if(!token){token=Object.freeze({})as NativeImageBorrowerOperationV1;nativeBorrowerOperationIdentitiesV1.set(outer,token);}return token;}
 /** 🔎️ Checks an existing name through its genuine drain without new identity or admission. */
-export function requireNativeImageBorrowerOperationV1(token:NativeImageBorrowerOperationV1,owner:NativeImageBorrowerV1,control:ResourceLeaseControl):void{if(nativeBorrowerOperationIdentitiesV1.get(nativeBorrowerOperationFrameV1(owner,control,false))!==token)throw Error("Exact current Native borrower operation identity required");}
+export function requireNativeImageBorrowerOperationV1(token:NativeImageBorrowerOperationV1,owner:NativeImageBorrowerV1,control:ResourceLeaseControl):void{if(nativeBorrowerOperationIdentitiesV1.get(nativeBorrowerOperationFrameV1(owner,control,false))!==token)throw refuseNativeBuildV1("invalid","storage.exact-current-native-borrower-operation-identity-require");}

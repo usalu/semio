@@ -35,7 +35,7 @@
           "callee": {
             "enum": [
               "runAdmittedCargoCommandV1",
-              "readRepositoryCargoLaunchV1"
+              "captureNativeCargoWordsV1"
             ]
           },
           "argument": {

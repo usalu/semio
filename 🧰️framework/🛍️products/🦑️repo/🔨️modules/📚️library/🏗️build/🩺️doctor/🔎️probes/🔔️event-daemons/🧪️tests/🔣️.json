@@ -1,0 +1,333 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a calm machine reports its daemons and no finding",
+   "platform": "darwin",
+   "processes": [
+    {
+     "pid": 31607,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 120,
+     "cpuPercent": 0.5,
+     "command": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd"
+    },
+    {
+     "pid": 300,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 300,
+     "cpuPercent": 1,
+     "command": "/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mds"
+    },
+    {
+     "pid": 4,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 99999,
+     "cpuPercent": 0,
+     "command": "/usr/bin/bun run x"
+    }
+   ],
+   "expect": {
+    "facts": [
+     {
+      "program": "fseventsd",
+      "pid": 31607,
+      "rssMegabytes": 120,
+      "cpuPercent": 0.5
+     },
+     {
+      "program": "mds",
+      "pid": 300,
+      "rssMegabytes": 300,
+      "cpuPercent": 1
+     }
+    ],
+    "findings": []
+   }
+  },
+  {
+   "name": "fseventsd at the warn bound",
+   "platform": "darwin",
+   "processes": [
+    {
+     "pid": 31607,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 2048,
+     "cpuPercent": 0,
+     "command": "/usr/libexec/fseventsd"
+    }
+   ],
+   "expect": {
+    "facts": [
+     {
+      "program": "fseventsd",
+      "pid": 31607,
+      "rssMegabytes": 2048,
+      "cpuPercent": 0
+     }
+    ],
+    "findings": [
+     [
+      "host.event-daemon-heavy",
+      "warn",
+      "fseventsd"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "fseventsd just under the warn bound",
+   "platform": "darwin",
+   "processes": [
+    {
+     "pid": 31607,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 2047,
+     "cpuPercent": 0,
+     "command": "/usr/libexec/fseventsd"
+    }
+   ],
+   "expect": {
+    "facts": [
+     {
+      "program": "fseventsd",
+      "pid": 31607,
+      "rssMegabytes": 2047,
+      "cpuPercent": 0
+     }
+    ],
+    "findings": []
+   }
+  },
+  {
+   "name": "fseventsd at the error bound",
+   "platform": "darwin",
+   "processes": [
+    {
+     "pid": 31607,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 8192,
+     "cpuPercent": 1,
+     "command": "/usr/libexec/fseventsd"
+    }
+   ],
+   "expect": {
+    "facts": [
+     {
+      "program": "fseventsd",
+      "pid": 31607,
+      "rssMegabytes": 8192,
+      "cpuPercent": 1
+     }
+    ],
+    "findings": [
+     [
+      "host.event-daemon-heavy",
+      "error",
+      "fseventsd"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mds_stores far above the error bound",
+   "platform": "darwin",
+   "processes": [
+    {
+     "pid": 34110,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 279552,
+     "cpuPercent": 40,
+     "command": "/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Versions/A/Support/mds_stores"
+    }
+   ],
+   "expect": {
+    "facts": [
+     {
+      "program": "mds_stores",
+      "pid": 34110,
+      "rssMegabytes": 279552,
+      "cpuPercent": 40
+     }
+    ],
+    "findings": [
+     [
+      "host.event-daemon-heavy",
+      "error",
+      "mds_stores"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mds busy on the CPU with little memory",
+   "platform": "darwin",
+   "processes": [
+    {
+     "pid": 300,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 400,
+     "cpuPercent": 90,
+     "command": "/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mds"
+    }
+   ],
+   "expect": {
+    "facts": [
+     {
+      "program": "mds",
+      "pid": 300,
+      "rssMegabytes": 400,
+      "cpuPercent": 90
+     }
+    ],
+    "findings": [
+     [
+      "host.event-daemon-heavy",
+      "warn",
+      "mds"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mds just under the CPU bound",
+   "platform": "darwin",
+   "processes": [
+    {
+     "pid": 300,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 400,
+     "cpuPercent": 89.9,
+     "command": "/usr/libexec/mds"
+    }
+   ],
+   "expect": {
+    "facts": [
+     {
+      "program": "mds",
+      "pid": 300,
+      "rssMegabytes": 400,
+      "cpuPercent": 89.9
+     }
+    ],
+    "findings": []
+   }
+  },
+  {
+   "name": "two mds processes are two rows",
+   "platform": "darwin",
+   "processes": [
+    {
+     "pid": 300,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 3000,
+     "cpuPercent": 0,
+     "command": "/usr/libexec/mds"
+    },
+    {
+     "pid": 301,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 10,
+     "cpuPercent": 0,
+     "command": "/usr/libexec/mds"
+    }
+   ],
+   "expect": {
+    "facts": [
+     {
+      "program": "mds",
+      "pid": 300,
+      "rssMegabytes": 3000,
+      "cpuPercent": 0
+     },
+     {
+      "program": "mds",
+      "pid": 301,
+      "rssMegabytes": 10,
+      "cpuPercent": 0
+     }
+    ],
+    "findings": [
+     [
+      "host.event-daemon-heavy",
+      "warn",
+      "mds"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "a similar name is not a daemon",
+   "platform": "darwin",
+   "processes": [
+    {
+     "pid": 5,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 99999,
+     "cpuPercent": 99,
+     "command": "/usr/bin/mdsync --fseventsd-watch"
+    },
+    {
+     "pid": 6,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 99999,
+     "cpuPercent": 99,
+     "command": "/usr/bin/fseventsd_helper"
+    }
+   ],
+   "expect": {
+    "facts": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "no daemon running",
+   "platform": "darwin",
+   "processes": [],
+   "expect": {
+    "facts": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "linux has none",
+   "platform": "linux",
+   "processes": [
+    {
+     "pid": 31607,
+     "parent": 1,
+     "ageSeconds": 100000,
+     "rssMegabytes": 9000,
+     "cpuPercent": 99,
+     "command": "/usr/libexec/fseventsd"
+    }
+   ],
+   "expect": {
+    "facts": null,
+    "findings": []
+   }
+  },
+  {
+   "name": "windows has none",
+   "platform": "win32",
+   "processes": [],
+   "expect": {
+    "facts": null,
+    "findings": []
+   }
+  }
+ ]
+}

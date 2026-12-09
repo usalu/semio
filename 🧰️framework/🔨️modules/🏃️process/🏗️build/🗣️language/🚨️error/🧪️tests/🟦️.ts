@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { LanguageTextErrorV1, bindCatalogV1 } from "../../📖️catalog/🟦️.ts";
 import { reportRepoErrorV1 } from "../../📣️progress/🟦️.ts";
-import { REPO_ERROR_CODES_V1, RepoErrorV1, isRepoErrorV1, readRepoErrorDataV1, renderRepoErrorV1, repoErrorDataV1, repoErrorExitCodeV1, repoErrorV1, type RepoErrorCodeV1 } from "../🟦️.ts";
+import { errorTextV1, errorTextsV1, foreignRepoErrorTextV1, REPO_ERROR_CODES_V1, RepoErrorV1, isRepoErrorV1, readRepoErrorDataV1, renderRepoErrorV1, repoErrorDataV1, repoErrorExitCodeV1, repoErrorV1, type RepoErrorCodeV1 } from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "./🔣️.json" with { type: "json" };
 
@@ -63,7 +63,7 @@ test("a refusal cannot be rendered without a language: the boundary refuses in b
   try { reportRepoErrorV1(repoErrorV1(faults, "stale", "stale"), { environment: {}, osLanguages: () => [], write: () => undefined }); } catch (caught) { message = (caught as Error).message; }
   const lines = message.split("\n");
   expect(lines).toHaveLength(2);
-  for (const line of lines) for (const choice of ["--lang=en|de", "SEMIO_LANGUAGE=en|de"]) expect(line).toContain(choice);
+  for (const line of lines) for (const choice of ["--language=en|de", "SEMIO_LANGUAGE=en|de"]) expect(line).toContain(choice);
   expect(lines[0]).toContain("No language selected");
   expect(lines[1]).toContain("Keine Sprache");
 });
@@ -72,4 +72,30 @@ test("the refusal class is a real error with a stack", () => {
   const error = new RepoErrorV1("failed", "faults.stale");
   expect(error.stack).toBeDefined();
   expect(error.name).toBe("RepoError");
+});
+
+test("a refusal from a process on newer code renders as its key and values instead of throwing", () => {
+  const wire = readRepoErrorDataV1({ version: 1, code: "failed", key: "faults.from-the-future", values: { zeta: 2, alpha: "a".repeat(200) } });
+  const expected = `faults.from-the-future {alpha=${"a".repeat(120)}, zeta=2}`;
+  for (const language of ["en", "de"]) expect(renderRepoErrorV1(wire, language)).toBe(expected);
+  expect(foreignRepoErrorTextV1({ key: "faults.from-the-future", values: {} })).toBe("faults.from-the-future");
+  expect(renderRepoErrorV1({ key: "unregistered-space.key", values: { n: 1 } }, "en")).toBe("unregistered-space.key {n=1}");
+  expect(renderRepoErrorV1({ key: "faults.stale", values: { surplus: 1 } }, "de")).toBe("faults.stale {surplus=1}");
+});
+
+test("rendering still refuses a caller that names no language", () => {
+  expect(() => renderRepoErrorV1({ key: "faults.from-the-future", values: {} }, "")).toThrow(LanguageTextErrorV1);
+  expect(() => renderRepoErrorV1({ key: "faults.stale", values: {} }, "")).toThrow(LanguageTextErrorV1);
+});
+
+test("a refusal renders per language and never as its machine line, any other error is its own message", () => {
+  for (const row of errors) {
+    const refusal = repoErrorV1(faults, row.code, row.key, row.values);
+    expect(errorTextV1(refusal, "en")).toBe(row.en);
+    expect(errorTextV1(refusal, "de")).toBe(row.de);
+    expect(errorTextsV1(refusal)).toBe(`${row.en} / ${row.de}`);
+    expect(errorTextsV1(refusal)).not.toBe(refusal.message);
+  }
+  expect(errorTextV1(new Error("disk full"), "de")).toBe("disk full");
+  expect(errorTextsV1("plain")).toBe("plain");
 });

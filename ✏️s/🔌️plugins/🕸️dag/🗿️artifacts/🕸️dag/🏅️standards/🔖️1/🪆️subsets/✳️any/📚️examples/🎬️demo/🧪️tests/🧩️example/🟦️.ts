@@ -6,6 +6,6 @@ import { frameworkSourcePath } from "@semio-tech/framework/test/source-text";
 const here = dirname(fileURLToPath(import.meta.url));
 describe("demo", () => {
   it("ships primary asset", () => {
-    expect(readFileSync(frameworkSourcePath("🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🖼️assets/🎬️demo/🗣️.dsl.semio"), "utf8").length).toBeGreaterThan(8);
+    expect(readFileSync(frameworkSourcePath("🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio"), "utf8").length).toBeGreaterThan(8);
   });
 });

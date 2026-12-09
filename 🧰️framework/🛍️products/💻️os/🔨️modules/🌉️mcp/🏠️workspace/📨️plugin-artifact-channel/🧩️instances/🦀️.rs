@@ -72,7 +72,16 @@ impl PluginArtifactChannel {
         self.ensure_instance_with_source_scope(instance, scope, &ActivationScope::detached())
     }
 
+    /// 🚧️ The lowest guest instance id a host may open: the mounted-owner schema pins `instanceId >= 1` (`MountedOwnerIdentityV1`), so the guest's live cleanup refuses instance 0 on every turn and a document load behind it never starts.
+    pub const FIRST_GUEST_INSTANCE: u32 = 1;
+
+    /// 🛂️ Refuses the reserved instance id before any guest is opened under it.
+    pub(crate) fn guest_instance_refusal(instance: u32) -> Option<Fault> {
+        (instance < Self::FIRST_GUEST_INSTANCE).then(|| Self::not_wired("instance opening", format!("guest instance ids start at {}, got {instance}", Self::FIRST_GUEST_INSTANCE)))
+    }
+
     fn ensure_instance_with_source_scope(&mut self, instance: u32, scope: &ActivationScope, source_scope: &ActivationScope) -> Result<(), Fault> {
+        if let Some(refusal) = Self::guest_instance_refusal(instance) { return Err(refusal); }
         if self.closing_instances.contains(&instance) { return Err(Self::not_wired("instance retirement", "previous instance retains its original Source")); }
         if self.instances.contains_key(&instance) {
             return Ok(());

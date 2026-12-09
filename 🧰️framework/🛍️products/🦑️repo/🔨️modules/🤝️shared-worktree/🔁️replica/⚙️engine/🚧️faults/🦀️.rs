@@ -1,0 +1,54 @@
+//! 🚧️ The typed faults of one replica: a journal that cannot be read, a line set aside, a blob that is missing or corrupt, a path that cannot be applied. One bad record never freezes the replica; it becomes a bilingual finding with the origin, the byte or the event and the reason, published with the health of the daemon.
+//! @see ../🧬️schema/🔣️.json `Policy`
+
+use serde_json::{json, Value};
+use std::{collections::BTreeMap, sync::LazyLock};
+
+static MESSAGES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("📖️texts/🔣️.json")).expect("fault texts")["messages"].clone());
+
+/// 🚧️ One open fault.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fault { pub kind: &'static str, pub origin: String, pub path: Option<String>, pub segment: Option<String>, pub byte: Option<u64>, pub event: Option<String>, pub reason: String, pub since_ms: u64, pub last_ms: u64, pub count: u64 }
+
+/// 📒️ The open faults of a replica by key.
+#[derive(Default)]
+pub struct Faults { rows: BTreeMap<String, Fault> }
+
+fn key(kind: &str, origin: &str, path: Option<&str>, byte: Option<u64>) -> String { format!("{kind}\u{1}{origin}\u{1}{}\u{1}{}", path.unwrap_or(""), byte.map_or_else(String::new, |byte| byte.to_string())) }
+
+impl Faults {
+    /// 🚧️ Notes a fault again or for the first time; the reason of the latest note stays.
+    pub fn note(&mut self, mut fault: Fault, now: u64) -> &Fault {
+        let id = key(fault.kind, &fault.origin, fault.path.as_deref(), fault.byte);
+        let row = self.rows.entry(id).or_insert_with(|| { fault.since_ms = now; fault.count = 0; fault.clone() });
+        row.count += 1;
+        row.last_ms = now;
+        row.reason = fault.reason;
+        row.segment = fault.segment;
+        row.event = fault.event;
+        row
+    }
+
+    /// ✅️ A path applied or left the queue: its faults end.
+    pub fn resolve_path(&mut self, path: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| fault.path.as_deref() != Some(path)); } }
+
+    /// ✅️ An origin was read again: its read faults end.
+    pub fn resolve_reads(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && matches!(fault.kind, "read-failed" | "newer-code"))); } }
+
+    /// 🔎️ The open faults.
+    pub fn open(&self) -> impl Iterator<Item = &Fault> { self.rows.values() }
+
+    /// 🩺️ The bilingual findings, at most `limit`; a line set aside stays listed until the operator replays it.
+    pub fn findings(&self, limit: usize) -> Vec<Value> { self.rows.values().take(limit).map(finding).collect() }
+}
+
+/// 🩺️ The finding of one fault.
+pub fn finding(fault: &Fault) -> Value {
+    let say = |language: &str| {
+        let after = (fault.last_ms.saturating_sub(fault.since_ms) / 1000).to_string();
+        MESSAGES[format!("fault.{}", fault.kind)][language].as_str().expect("fault message")
+            .replace("{origin}", &fault.origin).replace("{segment}", fault.segment.as_deref().unwrap_or("?")).replace("{byte}", &fault.byte.map_or_else(|| "?".into(), |byte| byte.to_string()))
+            .replace("{reason}", &fault.reason).replace("{event}", fault.event.as_deref().unwrap_or("?")).replace("{path}", fault.path.as_deref().unwrap_or("?")).replace("{after}", &after)
+    };
+    json!({"version": 1, "kind": fault.kind, "origin": fault.origin, "path": fault.path, "segment": fault.segment, "byte": fault.byte, "event": fault.event, "reason": fault.reason, "count": fault.count, "sinceMs": fault.since_ms, "lastMs": fault.last_ms, "en": say("en"), "de": say("de")})
+}

@@ -1,0 +1,370 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native project graph producer / Nativer Projektgraph-Erzeuger",
+  "description": "EN: The documents of the native graph producer. A Graph holds the project roster, the project nodes (the pure answers of the derived-node kinds project-set and project over the manifests of a project root), the resolved project edges and the external package names. The producer seals one Graph as a generation whose manifest follows the generation schema. DE: Die Dokumente des nativen Graph-Erzeugers. Ein Graph enthält die Projektliste, die Projektknoten (die reinen Antworten der Derived-Node-Arten project-set und project über die Manifeste einer Projektwurzel), die aufgelösten Projektkanten und die externen Paketnamen. Der Erzeuger versiegelt einen Graph als Generation, deren Manifest dem Generationsschema folgt.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "configFiles": [
+          "📋️project.json",
+          "project.json",
+          "package.json",
+          "Cargo.toml",
+          "go.mod"
+        ],
+        "rosterSuffixes": [
+          "📋️project.json",
+          "Cargo.toml"
+        ],
+        "sourceExtensions": [
+          ".ts",
+          ".tsx",
+          ".mts",
+          ".cts",
+          ".js",
+          ".jsx",
+          ".mjs",
+          ".cjs"
+        ],
+        "testDirectories": [
+          "🧪️tests",
+          "tests",
+          "__tests__",
+          "test"
+        ],
+        "testInfixes": [
+          ".test.",
+          ".spec."
+        ],
+        "extensionHostPrefix": "extension-host-build-",
+        "ownerlessProject": "workspace",
+        "cargoTargets": [
+          "build",
+          "check",
+          "test"
+        ],
+        "racyMilliseconds": 2000,
+        "maximumFileBytes": 4194304,
+        "maximumThreads": 64,
+        "progressStride": 256,
+        "storedBlockBytes": 65536,
+        "generationDirectory": "generations",
+        "cacheDirectory": ".cache/b/g/native",
+        "stampsFile": "stamps-v3.json",
+        "directoriesFile": "directories.json",
+        "retainGenerations": 4,
+        "lockDirectory": "build-lock-closures"
+      }
+    },
+    "Hex": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "name",
+        "unavailable",
+        "files"
+      ],
+      "properties": {
+        "root": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unavailable": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ProjectSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projects",
+        "names",
+        "duplicates"
+      ],
+      "properties": {
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Entry"
+          }
+        },
+        "names": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "duplicates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ProjectNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "name",
+        "dependencies",
+        "namedInputs",
+        "targets"
+      ],
+      "properties": {
+        "root": {
+          "type": "string"
+        },
+        "name": {},
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "namedInputs": {
+          "type": "object"
+        },
+        "targets": {
+          "type": "object"
+        }
+      }
+    },
+    "Edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "kind"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "implicit",
+            "package",
+            "dev-package",
+            "cargo",
+            "dev-cargo",
+            "build-cargo",
+            "go",
+            "import",
+            "test-import"
+          ]
+        }
+      }
+    },
+    "Graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "set",
+        "nodes",
+        "edges",
+        "externals"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "set": {
+          "$ref": "#/definitions/ProjectSet"
+        },
+        "nodes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/ProjectNode"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Edge"
+          }
+        },
+        "externals": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "Stamps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "entries"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "entries": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mtime",
+              "size",
+              "value"
+            ],
+            "properties": {
+              "mtime": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "value": {}
+            }
+          }
+        }
+      }
+    },
+    "Messages": {
+      "const": {
+        "discovering": {
+          "en": "Discovering projects: {0} files",
+          "de": "Projekte werden gesucht: {0} Dateien"
+        },
+        "reading": {
+          "en": "Reading manifests: {0} of {1}",
+          "de": "Manifeste werden gelesen: {0} von {1}"
+        },
+        "scanning": {
+          "en": "Scanning sources: {0} of {1}",
+          "de": "Quellen werden gelesen: {0} von {1}"
+        },
+        "sealing": {
+          "en": "Sealing generation {0}",
+          "de": "Generation {0} wird versiegelt"
+        },
+        "sealed": {
+          "en": "Sealed generation {0}: {1} projects, {2} targets, {3} edges ({4} reused, {5} read) in {6} ms",
+          "de": "Generation {0} versiegelt: {1} Projekte, {2} Targets, {3} Kanten ({4} wiederverwendet, {5} gelesen) in {6} ms"
+        },
+        "unchanged": {
+          "en": "Generation {0} still holds: {1} projects, {2} targets, {3} edges in {4} ms",
+          "de": "Generation {0} gilt weiter: {1} Projekte, {2} Targets, {3} Kanten in {4} ms"
+        },
+        "waiting": {
+          "en": "Waiting for {0}",
+          "de": "Warten auf {0}"
+        },
+        "servingFailed": {
+          "en": "The sealed generation could not be retained for readers of a detached store: {0}",
+          "de": "Die versiegelte Generation konnte nicht für Leser eines ausgehängten Speichers behalten werden: {0}"
+        },
+        "deposed": {
+          "en": "Another command asked this graph builder to hand over",
+          "de": "Ein anderer Befehl hat diesen Graph-Erzeuger um Übergabe gebeten"
+        },
+        "published": {
+          "en": "Published generation {0} into the graph store",
+          "de": "Generation {0} im Graph-Speicher veröffentlicht"
+        },
+        "cancelled": {
+          "en": "Graph production cancelled",
+          "de": "Graph-Erzeugung abgebrochen"
+        },
+        "never": {
+          "en": "No native generation sealed yet; run repo graph --graph-policy=fresh",
+          "de": "Noch keine native Generation versiegelt; repo graph --graph-policy=fresh ausführen"
+        }
+      }
+    },
+    "Assembly": {
+      "description": "EN: The assembly the native producer writes beside a generation. DE: Die Zusammenstellung, die der native Produzent neben eine Generation schreibt.",
+      "const": {
+        "cargoScript": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts"
+      }
+    },
+    "Targets": {
+      "description": "EN: The constants of the target inference the native producer ports from the TypeScript inference (target policy, native input groups, build modes; a dependency input of a native target is the compact symbolic reference `{input, projects: {closureOf, tests}}`, resolved at read time from the assembly's `nativeClosures`, because the expanded project lists would add hundreds of megabytes to the assembly); the cache classes, defaults and negation groups are read from the shared workspace policies. A cache claim whose key needs a command closure is withdrawn. DE: Die Konstanten der Target-Inferenz, die der native Produzent aus der TypeScript-Inferenz übernimmt (Target-Richtlinie, native Eingabegruppen, Build-Modi; die Abhängigkeitseingabe eines nativen Targets ist die kompakte symbolische Referenz `{input, projects: {closureOf, tests}}`, zur Lesezeit aus den `nativeClosures` der Zusammenstellung aufgelöst, weil die ausgeschriebenen Projektlisten die Zusammenstellung um Hunderte Megabyte vergrößern würden); Cache-Klassen, Vorgaben und Negationsgruppen kommen aus den gemeinsamen Workspace-Richtlinien. Ein Cache-Anspruch, dessen Schlüssel einen Befehlsabschluss braucht, wird zurückgezogen.",
+      "const": {
+        "defaultExecutor": "repo:script",
+        "scriptBasename": "📜️script.ts",
+        "buildModes": [
+          "prototype",
+          "release"
+        ],
+        "modeVariable": "SEMIO_BUILD_MODE",
+        "schedulingGroup": "schedulingSourceExclusions",
+        "cargoDriver": "⚡️caching/🦀️cargo/📜️script.ts",
+        "nativeHeads": [
+          "build",
+          "wasm",
+          "native",
+          "test",
+          "lint",
+          "check",
+          "verify"
+        ],
+        "replacedInputs": [
+          "default",
+          "^default",
+          "production",
+          "^production",
+          "nativeSources",
+          "^nativeSources",
+          "nativeTestSources",
+          "^nativeTestSources"
+        ],
+        "recipeNative": "native-target",
+        "recipeGeneric": "generic-target",
+        "recipeFallback": "native-command",
+        "lockTool": "cargo-lock-owner",
+        "cargoScript": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts"
+      }
+    },
+    "Native": {
+      "description": "EN: The constants of the native crate stage that the TypeScript inference reads from its closure policy: the Cargo driver script, the tool view and the providers project that holds the shared tool closures. DE: Die Konstanten der nativen Crate-Stufe, die die TypeScript-Inferenz aus ihrer Abschluss-Richtlinie liest: das Cargo-Treiberskript, die Werkzeugsicht und das Anbieterprojekt, das die gemeinsamen Werkzeugabschlüsse hält.",
+      "const": {
+        "cargoDriver": "⚡️caching/🦀️cargo/📜️script.ts",
+        "toolView": "native",
+        "providerProject": "@semio-tech/repo-script-providers",
+        "lockTool": "cargo-lock-owner",
+        "taxonomy": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json",
+        "commandRecipe": {
+          "native": "native-target",
+          "generic": "generic-target",
+          "fallback": "native-command"
+        }
+      }
+    }
+  }
+}

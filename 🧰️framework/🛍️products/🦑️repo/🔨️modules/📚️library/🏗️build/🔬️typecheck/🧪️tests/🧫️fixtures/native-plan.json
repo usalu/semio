@@ -30,7 +30,7 @@
       "expected": {"version":1,"touched":["lib/leaf.ts","other/leaf.ts"],"importers":[],"truncated":false,"project":"mini,workspace","files":["lib/leaf.ts","other/leaf.ts"]}
     },
     {
-      "args": ["--dry-run", "--lang=de", "lib/script.mjs"],
+      "args": ["--dry-run", "--language=de", "lib/script.mjs"],
       "maximumImporters": 400,
       "expected": {"version":1,"touched":["lib/script.d.mts"],"importers":["lib/user.mts"],"truncated":false,"project":"mini","files":["lib/script.d.mts","lib/user.mts"]}
     }

@@ -36,8 +36,8 @@ mod long {
                             dependencies: previous.iter().cloned().collect(),
                             observed: None,
                             target: Vec::new(),
-                            diff: protocol::ArtifactDiff { schema: protocol::SchemaId("storm.v1".to_string()), payload: vec![0x5a; 256] },
-                            inverse: protocol::InverseMutation { schema: protocol::SchemaId("storm.v1".to_string()), payload: Vec::new() },
+                            diff: protocol::ArtifactDiff { schema: protocol::SchemaId("storm.v1".to_string()), payload: protocol::CausalPayload::try_from_slice(&[0x5a; 256]).unwrap() },
+                            inverse: protocol::InverseMutation { schema: protocol::SchemaId("storm.v1".to_string()), payload: protocol::CausalPayload::default() },
                             timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
                             transaction: None, verb: None, line: None,
                         });
@@ -90,16 +90,16 @@ mod long {
         database.shutdown(&DatabaseShutdownControl::for_timeout(std::time::Duration::from_secs(60))).await.unwrap();
     }
 
-    /// 📈️ The same growth over SQLite storage, the hub's storage backend of choice: past every former
+    /// 📈️ The same growth over log storage, the hub's storage backend of choice: past every former
     /// wall (the eighth index entry, the 128th replaced value) with a small payload.
     #[semio_framework_async_macros::async_test]
-    async fn a_sqlite_document_keeps_accepting_edits_past_every_former_wall() {
+    async fn a_log_document_keeps_accepting_edits_past_every_former_wall() {
         const EDITS: usize = 150;
-        let root = tempdir("growing-sqlite-document").await;
+        let root = tempdir("growing-log-document").await;
         let pool = test_worker_pool();
-        let storage = db_storage_sqlite::SqliteStorage::open(pool.clone(), &root.join("db.sqlite3")).await.unwrap();
-        let mut database = Database::open(pool, DbConfig::for_profile(Profile::Prod), Arc::new(db_storage::DbBackend::Sqlite(storage))).await.unwrap();
-        let document = protocol::ArtifactId("growing-sqlite-doc".to_string());
+        let storage = db_storage_log::LogStorage::open(pool.clone(), &root.join("db.log")).await.unwrap();
+        let mut database = Database::open(pool, DbConfig::for_profile(Profile::Prod), Arc::new(db_storage::DbBackend::Log(storage))).await.unwrap();
+        let document = protocol::ArtifactId("growing-log-doc".to_string());
         let handle = database.create_document(ArtifactSpec::new(document.clone()).await).await.unwrap();
         let mut previous: Option<String> = None;
         for index in 0..EDITS {
@@ -215,8 +215,7 @@ mod long {
 //#region 🔖️Source laws
 #[test]
 fn retained_sync_hello_engine_production_has_zero_blocking_waits_and_no_eager_follow_up() {
-    let engine = include_str!("../../../🦀️.rs");
-    let production = engine.rsplit_once("\n//#region 🧪️Tests").unwrap().0;
+    let production = include_str!("../../../🛠️database-catalog-shutdown-and-hello/🦀️.rs");
     assert!(!production.contains("db_actor::block_on(db_sync::handle_hello"));
     assert!(production.contains("DatabaseSyncHelloFuture::try_submit"));
 }

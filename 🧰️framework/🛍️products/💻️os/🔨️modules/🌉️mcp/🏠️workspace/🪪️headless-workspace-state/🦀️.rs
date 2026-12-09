@@ -196,10 +196,10 @@ impl HeadlessWorkspace {
                 } else if let Some(binding) = self.plugin_artifact_binding(artifact_id) {
                     serde_json::json!({ "artifactId": artifact_id, "schema": binding.schema, "artifactKind": binding.artifact_kind, "pluginId": binding.plugin_id, "appId": binding.app_id })
                 } else {
-                    let schema = match self.read_open_artifact_bytes(artifact_id)? {
-                        Some((_, spr)) => semio_framework_async::block_on(store::os_store::codec_registry::lane_schema_from_spr(&spr)),
-                        None => None,
+                    let Some((_, spr)) = self.read_open_artifact_bytes(artifact_id)? else {
+                        return Err(GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact: {artifact_id}")));
                     };
+                    let schema = semio_framework_async::block_on(store::os_store::codec_registry::lane_schema_from_spr(&spr));
                     let Some(schema) = schema else {
                         return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("`{artifact_id}` has no schema this workspace can answer for — the real wire protocol has no schema/describe/manifest query command yet, and this is neither an open probe artifact nor one created here with a declared kind")).retryable());
                     };

@@ -59,3 +59,14 @@
 - `repo run repo-mcp:install` (agent `norm-maintenance`, log `scratchpad/launcher/mcp-install-3.log`) was started after the seed fix.
 - At the time of writing it was still queued at `door.capacity` for over 15 minutes. The host was short of memory and swapping, and I did not kill any other job.
 - Until it publishes, `~/.local/bin/repo` stays the stand-alone launcher (9.6 MB). The old full native binary is the backup `repo.backup-nov15` in the scratch launcher directory. If the running MCP server must restart before the install lands, copy the backup back with an atomic `mv`.
+
+### Install attempts after the seed fix (all external, none succeeded)
+
+| Run | Log (scratch launcher dir) | Result |
+| --- | --- | --- |
+| 3 | `mcp-install-3.log` | Cancelled by SIGINT from the coordinator (host overloaded), exit 130 |
+| 4 | `mcp-install-4.log` | Stopped by me at the coordinator's request, deferred behind the release build |
+| 5 | `mcp-install-5.log` | Started by the waiter after the release build wrote `release-live-build exit=1 at 15:21:18`. Failed with `Closed captured runtime entry command required`. The check is `readCapturedRuntimeEntryCommandV1` in `🏃️process/🎛️owned-execution/📥️capture/🚪️entry/🟦️.ts`. That file was edited by another agent at 15:21:39, 11 s after the run started. The cause is probably an in-flight edit, not yet confirmed. |
+| 6 | `mcp-install-6.log` | Source snapshot took 180 s, then it waited 1079 s for 2048 MB at `door.capacity` (load 16, swap 9.8 GB). It ended with exit 137 (SIGKILL) at about 15:51. It was not killed by me. |
+
+State: `~/.local/bin/repo` is still the stand-alone launcher. The seed at `~/.local/share/semio/launcher/bin/repo` is fresh. The probe of the built native binary passes. The official install has not yet completed. It needs a quiet host with 2 GB free for `door.capacity`, and a consistent `owned-execution/📥️capture` tree.

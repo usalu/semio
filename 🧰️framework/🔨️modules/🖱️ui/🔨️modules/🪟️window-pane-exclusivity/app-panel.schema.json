@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "App Panel Exclusivity Cases",
+  "type": "object",
+  "required": ["schema", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "app-panel-exclusivity/v1" },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "host", "opening", "open", "closes", "escape"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "host": { "type": "object", "required": ["leftPx", "widthPx"], "additionalProperties": false, "properties": { "leftPx": { "type": "number" }, "widthPx": { "type": "number", "exclusiveMinimum": 0 } } },
+          "opening": { "$ref": "#/$defs/panel" },
+          "open": { "type": "array", "items": { "$ref": "#/$defs/panel" } },
+          "closes": { "type": "array", "items": { "$ref": "#/$defs/anchor" } },
+          "escape": { "type": "object", "required": ["order", "target"], "additionalProperties": false, "properties": { "order": { "type": "array", "items": { "$ref": "#/$defs/anchor" } }, "target": { "oneOf": [{ "$ref": "#/$defs/anchor" }, { "type": "null" }] } } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "anchor": { "enum": ["top-left", "top-middle", "top-right", "right-middle", "bottom-right", "bottom-middle", "bottom-left", "left-middle"] },
+    "panel": { "type": "object", "required": ["anchor", "widthPx"], "additionalProperties": false, "properties": { "anchor": { "$ref": "#/$defs/anchor" }, "widthPx": { "type": "number", "minimum": 0 } } }
+  }
+}

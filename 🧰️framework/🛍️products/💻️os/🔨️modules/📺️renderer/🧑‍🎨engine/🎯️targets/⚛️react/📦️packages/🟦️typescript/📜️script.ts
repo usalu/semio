@@ -234,6 +234,15 @@ class HistoryKeyRouteCheckScript extends BundleScript {
   }
 }
 
+/** 🛠️ Executes the mode tool shortcut laws (bare key, modifiers, editable focus, mode switch, duplicate keys) over the language-neutral fixture. */
+class ToolShortcutsCheckScript extends BundleScript {
+  async run(segments: string[]): Promise<void> {
+    if (segments.length !== 0) throw new Error("tool-shortcuts-check accepts no arguments");
+    process.env.SEMIO_TEST_LEVEL = "long";
+    await runVitest(this.root, ["../../../../🧪️tests/🛠️tool-shortcuts/🟦️.ts", "--silent=false", "--reporter=verbose"], "../../🧪️tests/🎚️config/🟦️.ts");
+  }
+}
+
 /** 📌️ Runs the view-state carriage laws: contributions are not a view-state field, and `panelJson`
  * is the one long field, bounded at the schema capacity. */
 class ViewStateCarriageCheckScript extends BundleScript {
@@ -347,6 +356,7 @@ const router = new ScriptRouter(fileURLToPath(new URL(".", import.meta.url)))
   .register("input-ledger-check", InputLedgerCheckScript)
   .register("window-scope-check", WindowScopeCheckScript)
   .register("history-key-route-check", HistoryKeyRouteCheckScript)
+  .register("tool-shortcuts-check", ToolShortcutsCheckScript)
   .register("surface-retention-check", SurfaceRetentionCheckScript)
   .register("document-opening-scope-check", DocumentOpeningScopeCheckScript)
   .register("view-state-carriage-check", ViewStateCarriageCheckScript);

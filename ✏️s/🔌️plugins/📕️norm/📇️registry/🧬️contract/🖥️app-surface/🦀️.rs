@@ -27,6 +27,10 @@ pub use semio_s_plugin_norm_app_surface_panels::*;
 pub use semio_s_plugin_norm_app_surface_live_editor::*;
 pub use semio_s_plugin_norm_app_surface_visual_chrome::diagrams2d::{render_diagrams, DiagramsWindowSpec};
 
+#[path = "🖐️handcrafted-windows/🦀️.rs"]
+mod handcrafted_windows;
+pub use handcrafted_windows::*;
+
 /// 🧊️ The 3D viewport module path: the viewport3d crate plus the panels crate's toolbar and lane overlays.
 pub mod viewport3d {
     pub use semio_s_plugin_norm_app_surface_panels::{lane_overlays, toolbar};

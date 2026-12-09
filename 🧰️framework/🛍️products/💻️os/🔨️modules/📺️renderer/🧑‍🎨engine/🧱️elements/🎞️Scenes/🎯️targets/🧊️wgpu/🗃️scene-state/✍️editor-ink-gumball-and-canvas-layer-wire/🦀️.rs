@@ -118,6 +118,7 @@ impl GumballView {
 /// ✋️ One gumball handle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GumballHandle {
+    MoveBody,
     MoveX,
     MoveY,
     Rotate,
@@ -130,7 +131,7 @@ impl GumballHandle {
     /// 🎚️ The verb the handle drags with.
     pub fn verb(self) -> &'static str {
         match self {
-            Self::MoveX | Self::MoveY => "translateSelection",
+            Self::MoveBody | Self::MoveX | Self::MoveY => "translateSelection",
             Self::Rotate => "rotateSelection",
             Self::ScaleX | Self::ScaleY | Self::ScaleUniform => "scaleSelection",
         }
@@ -138,7 +139,7 @@ impl GumballHandle {
 
     pub fn enabled(self, config: &GumballConfig) -> bool {
         match self {
-            Self::MoveX | Self::MoveY => config.move_axes,
+            Self::MoveBody | Self::MoveX | Self::MoveY => config.move_axes,
             Self::ScaleX | Self::ScaleY => config.scale_axes,
             Self::ScaleUniform => config.scale_uniform,
             Self::Rotate => config.rotate,
@@ -192,11 +193,11 @@ pub fn total(gesture: &GumballGesture, view: &GumballView, x: f64, y: f64) -> Op
     let pivot = pivot_screen(gesture.pivot_layer, view);
     let (start_x, start_y) = gesture.start;
     match gesture.kind {
-        GumballHandle::MoveX | GumballHandle::MoveY => {
+        GumballHandle::MoveBody | GumballHandle::MoveX | GumballHandle::MoveY => {
             let before = layer_to_model(&gesture.model_to_layer, view.screen_to_world(start_x, start_y));
             let after = layer_to_model(&gesture.model_to_layer, view.screen_to_world(x, y));
-            let dx = if gesture.kind == GumballHandle::MoveX { after.0 - before.0 } else { 0.0 };
-            let dy = if gesture.kind == GumballHandle::MoveY { after.1 - before.1 } else { 0.0 };
+            let dx = if gesture.kind != GumballHandle::MoveY { after.0 - before.0 } else { 0.0 };
+            let dy = if gesture.kind != GumballHandle::MoveX { after.1 - before.1 } else { 0.0 };
             (dx.abs() >= MOVE_EPSILON || dy.abs() >= MOVE_EPSILON).then_some(GumballMotion::Translate { dx, dy })
         }
         GumballHandle::Rotate => {
@@ -307,6 +308,8 @@ pub struct CanvasStrokeJson {
     pub cap: Option<String>,
     #[serde(default)]
     pub join: Option<String>,
+    #[serde(default)]
+    pub screen_space: bool,
 }
 
 #[derive(Deserialize, Clone, Default)]

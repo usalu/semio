@@ -5,7 +5,7 @@ import {captureOwnedProcess,type OwnedProcessCaptureResult} from "../../📥️c
 import {checkScriptInvocation,type ScriptInvocation} from "../📥️invocation/🟦️.ts";
 import {readProcessOwnerContextV1} from "../../📋️context/🟦️.ts";
 import type {ProcessOwnerContextV1} from "../../📋️context/📋️contract/🟦️.ts";
-import {readCargoTestPolicyV1,type CargoTestPolicyV1} from "../../🧪️testing/🦀️cargo/🟦️.ts";
+import {readCargoTestPolicyV1,type CargoTestPolicyV1} from "../../🧪️testing/🦀️cargo/🔣️policy/🟦️.ts";
 import {readVitestPolicyV1,type VitestPolicyV1} from "../../🧪️testing/🧪️vitest/🟦️.ts";
 import {readCargoArtifactBuildPolicyV1,type CargoArtifactBuildPolicyV1} from "../../📦️artifacts/🏗️native-build/🟦️.ts";
 import {inheritedCargoExecutionCustodyV1} from "./🎟️custody/🟦️.ts";

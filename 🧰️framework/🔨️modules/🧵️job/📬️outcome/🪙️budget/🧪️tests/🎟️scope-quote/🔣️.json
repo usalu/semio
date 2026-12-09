@@ -11,5 +11,42 @@
   "heldCapacity": 2000,
   "heldRelease": 1900,
   "expectedCapacity": 2000,
-  "expectedRelease": 1900
+  "expectedRelease": 1900,
+  "wholeFreshItems": 64,
+  "wholeFreshCopy": 1048576,
+  "wholeHeldItems": 2,
+  "wholeHeldCopy": 211,
+  "wholeHeldWork": 100,
+  "wholeQuotedWork": 24999995,
+  "wholeFreshWork": 49999989,
+  "wholeSetupItems": 1,
+  "wholeControlItems": 2,
+  "wholeFundableItems": 63,
+  "liveGrantItems": 64,
+  "liveGrantCopy": 1048576,
+  "liveCapacity": 16777216,
+  "liveRelease": 1048576,
+  "liveDepth": 64,
+  "liveQuotedWork": 24999995,
+  "liveFuel": 50000000,
+  "liveHeldItems": 2,
+  "liveHeldCopy": 211,
+  "liveHeldWorks": [
+    0,
+    1,
+    100,
+    4096,
+    24999995,
+    49999989
+  ],
+  "liveHeldCapacities": [
+    0,
+    2048,
+    16777216
+  ],
+  "liveHeldReleases": [
+    0,
+    2048,
+    1048576
+  ]
 }

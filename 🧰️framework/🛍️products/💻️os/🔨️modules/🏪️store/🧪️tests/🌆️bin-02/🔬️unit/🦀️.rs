@@ -930,7 +930,7 @@ fn returned_snapshot_read_releases_an_alias_before_the_displaced_root_and_retire
             let _ = ReturnedSnapshotReadRetirement::admit_original_into(&mut original, &mut issuer, &mut owner, effect, reply).expect("admit original returned read");
         }).expect("returned read admission effect");
         assert!(original.is_none() && issuer.is_none());
-        assert_eq!(answer.expect("returned read admission receipt").result.unwrap().progress().retained_capacity_bytes, ReturnedSnapshotReadRetirement::<DemoSnapshot>::constructor_capacity_bytes());
+        assert_eq!(answer.expect("returned read admission receipt").unwrap().progress().retained_capacity_bytes, ReturnedSnapshotReadRetirement::<DemoSnapshot>::constructor_capacity_bytes());
         owner
     };
     let mut returned = admit(canonical);

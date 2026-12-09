@@ -1,5 +1,5 @@
 import { testkitLeaksOfRepository } from "../🚧️testkit-leaks/🟦️.ts";
-import { refuseDependencyV1 } from "../📖️texts/🟦️.ts";
+import { refuseDependencyV1, sayDependencyV1 } from "../📖️texts/🟦️.ts";
 import { existsSync } from "node:fs";
 import {selectPackageManagerV1,packageManagerRegistryV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📚️catalog/🟦️.ts";
 const javascriptManagerV1=selectPackageManagerV1("javascript"),javascriptLockV1=javascriptManagerV1.primaryLockName();
@@ -311,5 +311,5 @@ export function runDependencyVerification(repoRoot: string, args: string[], self
     throw refuseDependencyV1("breach", "verify.new-dependencies", { count: result.newDeps.length });
   }
   dependencyTestkitGate(repoRoot);
-  console.log("[verify dependencies] clean — no new third-party dependencies.");
+  sayDependencyV1("verify.clean");
 }

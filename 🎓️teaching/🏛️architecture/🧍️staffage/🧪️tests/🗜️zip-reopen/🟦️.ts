@@ -14,7 +14,7 @@ const reopen = (file: string): Report => JSON.parse(python(`${STAFFAGE_ROOT}/�
 describe("🗜️ PNG sequence ZIP", () => {
   it("is a valid stored ZIP with manifest.json and every frame", async () => {
     await withScratch(async (out) => {
-      const [file] = await runExport(parseArguments(["--style", "realistic", "--asset", "walking-commuter", "--clip", "walk-cycle", "--view", "dark-line", "--viewpoint", "plan", "--scale", "100", "--fps", "12", "--format", "png-sequence", "--out", out, "--lang", "en", "--px-per-mm", "2"]), oracleToolPort);
+      const [file] = await runExport(parseArguments(["--style", "realistic", "--asset", "walking-commuter", "--clip", "walk-cycle", "--view", "dark-line", "--viewpoint", "plan", "--scale", "100", "--fps", "12", "--format", "png-sequence", "--out", out, "--language", "en", "--px-per-mm", "2"]), oracleToolPort);
       const report = reopen(file!);
       expect(report.bad).toBeNull();
       expect(report.stored).toBe(true);

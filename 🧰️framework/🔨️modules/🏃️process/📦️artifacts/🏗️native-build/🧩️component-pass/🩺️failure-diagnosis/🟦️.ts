@@ -1,5 +1,6 @@
 import {constants} from "node:os";
 import {churnProtocolV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🏷️ The error code of a build unit that the host killed under it; the churn protocol lists it with the codes that end the process with the restart exit code (75), so the outermost command runs the pass again. */
 export const UNIT_KILLED_CODE_V1="SEMIO_UNIT_KILLED";
@@ -37,7 +38,7 @@ export class UnitKilledErrorV1 extends Error{
  constructor(units:readonly UnitKillV1[]){
   super(`${units.length} compile unit(s) were killed by the host and the pass restarts: ${units.map(row=>row.text).join("; ")}`);
   this.name="UnitKilledErrorV1";this.units=units;
-  if(!churnProtocolV1().staleImplementationCodes.includes(UNIT_KILLED_CODE_V1))throw Error("Declared restart code of a killed unit required");
+  if(!churnProtocolV1().staleImplementationCodes.includes(UNIT_KILLED_CODE_V1))throw refuseNativeBuildV1("invalid","component-pass.declared-restart-code-of-a-killed-unit");
  }
 }
 

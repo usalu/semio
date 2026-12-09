@@ -25,7 +25,7 @@ export function previewArgumentsV1(args:readonly string[]):PreviewArgumentsV1{
   else if(name==="--json"&&cut<0)flags.add(name);
   else throw Error(both(`Unknown bench preview option: ${argument}`,`Unbekannte Option für bench preview: ${argument}`));
  }
- const language=values["--lang"],picked=values["--scenarios"]?.split(",").filter(Boolean),runs=values["--runs"]===undefined?policy.defaultRuns:Number(values["--runs"]);
+ const language=values["--language"],picked=values["--scenarios"]?.split(",").filter(Boolean),runs=values["--runs"]===undefined?policy.defaultRuns:Number(values["--runs"]);
  if(values["--project"]===undefined)throw Error(both("Option --project <project:target> is required","Option --project <Projekt:Ziel> ist erforderlich"));
  if(language!==undefined&&language!=="en"&&language!=="de")throw Error(both(`Unknown language: ${language} (en|de)`,`Unbekannte Sprache: ${language} (en|de)`));
  if(values["--runs"]!==undefined&&(!/^[1-9][0-9]*$/u.test(values["--runs"])||runs>policy.maximumRuns))throw Error(both(`Runs must be a whole number from 1 to ${policy.maximumRuns}`,`Läufe müssen eine ganze Zahl von 1 bis ${policy.maximumRuns} sein`));

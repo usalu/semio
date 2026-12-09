@@ -3,6 +3,7 @@ import {utimesSync} from "node:fs";
 import {decideHostHandoverV1,describeHostHandoverRefusalV1,formatHostCapacityV1,isCurrentHostGrantV1,isHostCapacityV1,requireHostCapacityV1,type HostGrantV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1} from "../../📏️decision/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import type {HostCapacityOptionsV1,HostLedgerPrimitivesV1,HostProcessIdentityV1} from "../📋️contract/🟦️.ts";
+import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🪪️ The identity of the parent process, read from the system process table when no test replaces it. */
 const parentIdentityV1=async():Promise<HostProcessIdentityV1|undefined>=>{const row=(await import("../../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts")).systemAncestryV1()[0];return row?{pid:row.pid,started:row.started}:undefined;};
@@ -27,7 +28,7 @@ export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,opt
   const{handover:_,...rest}=grant!,taken=requireHostCapacityV1<HostGrantV1>("Grant",{...rest,pid,bootAtMs:bootAt(directory,at)});
   if(!fence.holds())return undefined;
   await writeGrant(directory,taken,{signal:options.control.signal,check:()=>{
-   checkResourceLeaseControl(options.control);if(!fence.holds())throw Error("Host grant writer lost ledger custody");
+   checkResourceLeaseControl(options.control);if(!fence.holds())throw refuseProcessV1("failed","build.host-grant-writer-lost-ledger-custody");
   }});
   write(formatHostCapacityV1(language,"adopted",{operation:taken.operation,jobs:taken.jobs,reserved:taken.reservedMegabytes}));
   return taken;

@@ -453,7 +453,14 @@ pub fn apply_raster_mutation_json(snapshot_json: &str, mutation_json: &str) -> R
 pub fn undo_raster_mutation_json(snapshot_json: &str, mutation_json: &str) -> Result<String, String> {
     use protocol::{ColdMutation, Mutation};
     let (base, mutation) = bridge_decode_pair(snapshot_json, mutation_json)?;
-    let inverse = <RasterMutation as ColdMutation<RasterSnapshot>>::inverse(&mutation, &base).map_err(semio_framework_value::ValueError::into_message)?;
+    let inverse = match <RasterMutation as ColdMutation<RasterSnapshot>>::inverse(&mutation, &base) {
+        Ok(inverse) => inverse,
+        Err(error) => {
+            Mutation::retire_cold(mutation);
+            retire_bridge_snapshot(base);
+            return Err(error.into_message());
+        }
+    };
     let stepped = bridge_step(&base, &mutation);
     Mutation::retire_cold(mutation);
     retire_bridge_snapshot(base);

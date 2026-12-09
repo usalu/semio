@@ -4,35 +4,162 @@
   "title": "Layout Window Config",
   "type": "object",
   "additionalProperties": false,
-  "required": ["activePageId", "activeUtility", "camera"],
+  "required": [
+    "activePageId",
+    "camera",
+    "framing",
+    "showGuides",
+    "showMargins",
+    "showInheritedFrames"
+  ],
   "properties": {
-    "activePageId": { "type": "string" },
-    "activeUtility": { "type": "string" },
+    "activePageId": {
+      "type": "string"
+    },
     "camera": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["x", "y", "zoom"],
+      "required": [
+        "x",
+        "y",
+        "zoom"
+      ],
       "properties": {
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "zoom": { "type": "number", "exclusiveMinimum": 0 }
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "zoom": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       }
+    },
+    "framing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "minX",
+        "minY",
+        "maxX",
+        "maxY",
+        "padding"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minX": {
+          "type": "number"
+        },
+        "minY": {
+          "type": "number"
+        },
+        "maxX": {
+          "type": "number"
+        },
+        "maxY": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "showGuides": {
+      "type": "boolean",
+      "default": true
+    },
+    "showMargins": {
+      "type": "boolean",
+      "default": true
+    },
+    "showInheritedFrames": {
+      "type": "boolean",
+      "default": true
     }
   },
   "$defs": {
     "Update": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "patch"],
+      "required": [
+        "kind",
+        "patch"
+      ],
       "properties": {
-        "kind": { "const": "update" },
+        "kind": {
+          "const": "update"
+        },
         "patch": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "activePageId": { "anyOf": [{ "$ref": "#/properties/activePageId" }, { "type": "null" }] },
-            "activeUtility": { "anyOf": [{ "$ref": "#/properties/activeUtility" }, { "type": "null" }] },
-            "camera": { "anyOf": [{ "$ref": "#/properties/camera" }, { "type": "null" }] }
+            "activePageId": {
+              "anyOf": [
+                {
+                  "$ref": "#/properties/activePageId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "camera": {
+              "anyOf": [
+                {
+                  "$ref": "#/properties/camera"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "framing": {
+              "anyOf": [
+                {
+                  "$ref": "#/properties/framing"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "showGuides": {
+              "anyOf": [
+                {
+                  "$ref": "#/properties/showGuides"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "showMargins": {
+              "anyOf": [
+                {
+                  "$ref": "#/properties/showMargins"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "showInheritedFrames": {
+              "anyOf": [
+                {
+                  "$ref": "#/properties/showInheritedFrames"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         }
       }

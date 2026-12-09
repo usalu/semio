@@ -1,0 +1,7108 @@
+{
+ "version": 1,
+ "scenarios": [
+  {
+   "name": "seeded chaos trace 1: 3 machines edit disjoint paths over 7 rounds and every round ends on one tree",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "k.txt",
+     "text": "k.txt r0 t1700000001\n",
+     "mtime": 1700000001,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "h",
+     "text": "target-0"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "d0/e/f.txt",
+     "text": "target-3"
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "b.txt",
+     "text": "target-5"
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "d1/g.txt",
+     "text": "target-2"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r0 t1700000001\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "->target-3",
+      "b.txt": "->target-5",
+      "d1/g.txt": "->target-2"
+     },
+     "executable": {
+      "k.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r0 t1700000001\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "->target-3",
+      "b.txt": "->target-5",
+      "d1/g.txt": "->target-2"
+     },
+     "executable": {
+      "k.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r0 t1700000001\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "->target-3",
+      "b.txt": "->target-5",
+      "d1/g.txt": "->target-2"
+     },
+     "executable": {
+      "k.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "b.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "a.txt",
+     "text": "a.txt r1 t1700000007\n",
+     "mtime": 1700000007,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "m",
+     "text": "m r1 t1700000008\n",
+     "mtime": 1700000008,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d1/g.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r1 t1700000009\n",
+     "mtime": 1700000009,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r1 t1700000010\n",
+     "mtime": 1700000010,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r0 t1700000001\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "a.txt": "a.txt r1 t1700000007\n",
+      "m": "m r1 t1700000008\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "d1/g.txt": false,
+      "a.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r0 t1700000001\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "a.txt": "a.txt r1 t1700000007\n",
+      "m": "m r1 t1700000008\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "d1/g.txt": false,
+      "a.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r0 t1700000001\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "a.txt": "a.txt r1 t1700000007\n",
+      "m": "m r1 t1700000008\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "d1/g.txt": false,
+      "a.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d1/g.txt"
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "d1/g.txt",
+     "text": "target-0"
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "k.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "k.txt",
+     "text": "k.txt r2 t1700000012\n",
+     "mtime": 1700000012,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "m",
+     "text": "m r2 t1700000013\n",
+     "mtime": 1700000013,
+     "executable": false
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "target-5"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "a.txt"
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "d2/i/j.bin",
+     "text": "target-6"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r2 t1700000012\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "->target-0",
+      "m": "m r2 t1700000013\n",
+      "d0/c.txt": "->target-5",
+      "d2/i/j.bin": "->target-6"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r2 t1700000012\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "->target-0",
+      "m": "m r2 t1700000013\n",
+      "d0/c.txt": "->target-5",
+      "d2/i/j.bin": "->target-6"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r2 t1700000012\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "->target-0",
+      "m": "m r2 t1700000013\n",
+      "d0/c.txt": "->target-5",
+      "d2/i/j.bin": "->target-6"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "k.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "k.txt",
+     "text": "k.txt r3 t1700000017\n",
+     "mtime": 1700000017,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "m"
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d2/i/j.bin"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r3 t1700000020\n",
+     "mtime": 1700000020,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "->target-0",
+      "d0/c.txt": "->target-5",
+      "d1/l.txt": "d1/l.txt r3 t1700000020\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "->target-0",
+      "d0/c.txt": "->target-5",
+      "d1/l.txt": "d1/l.txt r3 t1700000020\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "->target-0",
+      "d0/c.txt": "->target-5",
+      "d1/l.txt": "d1/l.txt r3 t1700000020\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d0/c.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "b.txt",
+     "text": "b.txt r4 t1700000022\n",
+     "mtime": 1700000022,
+     "executable": false
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "a.txt",
+     "text": "target-3"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "m",
+     "text": "m r4 t1700000024\n",
+     "mtime": 1700000024,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r3 t1700000020\n",
+      "b.txt": "b.txt r4 t1700000022\n",
+      "a.txt": "->target-3",
+      "m": "m r4 t1700000024\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": false,
+      "b.txt": false,
+      "m": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r3 t1700000020\n",
+      "b.txt": "b.txt r4 t1700000022\n",
+      "a.txt": "->target-3",
+      "m": "m r4 t1700000024\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": false,
+      "b.txt": false,
+      "m": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000010\n",
+      "d1/g.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r3 t1700000020\n",
+      "b.txt": "b.txt r4 t1700000022\n",
+      "a.txt": "->target-3",
+      "m": "m r4 t1700000024\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": false,
+      "b.txt": false,
+      "m": true
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "a.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "a.txt",
+     "text": "a.txt r5 t1700000025\n",
+     "mtime": 1700000025,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r5 t1700000026\n",
+     "mtime": 1700000026,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "b.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r5 t1700000028\n",
+     "mtime": 1700000028,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r5 t1700000029\n",
+     "mtime": 1700000029,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r5 t1700000029\n",
+      "d1/g.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r5 t1700000028\n",
+      "a.txt": "a.txt r5 t1700000025\n",
+      "m": "m r4 t1700000024\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000026\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "a.txt": false,
+      "m": true,
+      "d0/c.txt": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r5 t1700000029\n",
+      "d1/g.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r5 t1700000028\n",
+      "a.txt": "a.txt r5 t1700000025\n",
+      "m": "m r4 t1700000024\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000026\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "a.txt": false,
+      "m": true,
+      "d0/c.txt": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "->target-0",
+      "d0/e/f.txt": "d0/e/f.txt r5 t1700000029\n",
+      "d1/g.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r5 t1700000028\n",
+      "a.txt": "a.txt r5 t1700000025\n",
+      "m": "m r4 t1700000024\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000026\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "a.txt": false,
+      "m": true,
+      "d0/c.txt": true
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r6 t1700000030\n",
+     "mtime": 1700000030,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "h"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "h",
+     "text": "h r6 t1700000031\n",
+     "mtime": 1700000031,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r6 t1700000032\n",
+     "mtime": 1700000032,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "a.txt",
+     "text": "a.txt r6 t1700000033\n",
+     "mtime": 1700000033,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "b.txt",
+     "text": "b.txt r6 t1700000034\n",
+     "mtime": 1700000034,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "h r6 t1700000031\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000030\n",
+      "d1/g.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r6 t1700000032\n",
+      "a.txt": "a.txt r6 t1700000033\n",
+      "m": "m r4 t1700000024\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000026\n",
+      "b.txt": "b.txt r6 t1700000034\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "h": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": true,
+      "a.txt": false,
+      "m": true,
+      "d0/c.txt": true,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "h r6 t1700000031\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000030\n",
+      "d1/g.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r6 t1700000032\n",
+      "a.txt": "a.txt r6 t1700000033\n",
+      "m": "m r4 t1700000024\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000026\n",
+      "b.txt": "b.txt r6 t1700000034\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "h": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": true,
+      "a.txt": false,
+      "m": true,
+      "d0/c.txt": true,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r3 t1700000017\n",
+      "h": "h r6 t1700000031\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000030\n",
+      "d1/g.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r6 t1700000032\n",
+      "a.txt": "a.txt r6 t1700000033\n",
+      "m": "m r4 t1700000024\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000026\n",
+      "b.txt": "b.txt r6 t1700000034\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "h": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": true,
+      "a.txt": false,
+      "m": true,
+      "d0/c.txt": true,
+      "b.txt": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "seeded chaos trace 2: 3 machines edit disjoint paths over 7 rounds and every round ends on one tree",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r0 t1700000001\n",
+     "mtime": 1700000001,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "k.txt",
+     "text": "k.txt r0 t1700000002\n",
+     "mtime": 1700000002,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r0 t1700000003\n",
+     "mtime": 1700000003,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "b.txt",
+     "text": "b.txt r0 t1700000004\n",
+     "mtime": 1700000004,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r0 t1700000005\n",
+     "mtime": 1700000005,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "k.txt": "k.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000003\n",
+      "b.txt": "b.txt r0 t1700000004\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "k.txt": "k.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000003\n",
+      "b.txt": "b.txt r0 t1700000004\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "k.txt": "k.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000003\n",
+      "b.txt": "b.txt r0 t1700000004\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "a.txt",
+     "text": "a.txt r1 t1700000006\n",
+     "mtime": 1700000006,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "b.txt"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "h",
+     "text": "h r1 t1700000008\n",
+     "mtime": 1700000008,
+     "executable": false
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "d1/g.txt",
+     "text": "target-5"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "k.txt": "k.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000003\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "h": "h r1 t1700000008\n",
+      "d1/g.txt": "->target-5"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "d0/c.txt": false,
+      "a.txt": true,
+      "h": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "k.txt": "k.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000003\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "h": "h r1 t1700000008\n",
+      "d1/g.txt": "->target-5"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "d0/c.txt": false,
+      "a.txt": true,
+      "h": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "k.txt": "k.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000003\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "h": "h r1 t1700000008\n",
+      "d1/g.txt": "->target-5"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "d0/c.txt": false,
+      "a.txt": true,
+      "h": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r2 t1700000010\n",
+     "mtime": 1700000010,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "b.txt",
+     "text": "b.txt r2 t1700000011\n",
+     "mtime": 1700000011,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d1/g.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r2 t1700000012\n",
+     "mtime": 1700000012,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d2/i/j.bin"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "k.txt"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "h": "h r1 t1700000008\n",
+      "d1/g.txt": "d1/g.txt r2 t1700000012\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r2 t1700000011\n"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "d0/c.txt": false,
+      "a.txt": true,
+      "h": false,
+      "d1/g.txt": false,
+      "m": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "h": "h r1 t1700000008\n",
+      "d1/g.txt": "d1/g.txt r2 t1700000012\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r2 t1700000011\n"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "d0/c.txt": false,
+      "a.txt": true,
+      "h": false,
+      "d1/g.txt": false,
+      "m": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "h": "h r1 t1700000008\n",
+      "d1/g.txt": "d1/g.txt r2 t1700000012\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r2 t1700000011\n"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "d0/c.txt": false,
+      "a.txt": true,
+      "h": false,
+      "d1/g.txt": false,
+      "m": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "k.txt",
+     "text": "k.txt r3 t1700000015\n",
+     "mtime": 1700000015,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d1/g.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r3 t1700000016\n",
+     "mtime": 1700000016,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "h"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r3 t1700000018\n",
+     "mtime": 1700000018,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000016\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r2 t1700000011\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000018\n"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "d0/c.txt": false,
+      "a.txt": true,
+      "d1/g.txt": false,
+      "m": false,
+      "b.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000016\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r2 t1700000011\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000018\n"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "d0/c.txt": false,
+      "a.txt": true,
+      "d1/g.txt": false,
+      "m": false,
+      "b.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000001\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000016\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r2 t1700000011\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000018\n"
+     },
+     "executable": {
+      "d0/e/f.txt": true,
+      "d0/c.txt": false,
+      "a.txt": true,
+      "d1/g.txt": false,
+      "m": false,
+      "b.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r4 t1700000019\n",
+     "mtime": 1700000019,
+     "executable": true
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "d1/l.txt",
+     "text": "target-6"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "a.txt",
+     "text": "a.txt r4 t1700000021\n",
+     "mtime": 1700000021,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r4 t1700000022\n",
+     "mtime": 1700000022,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r4 t1700000021\n",
+      "d1/g.txt": "d1/g.txt r4 t1700000022\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r2 t1700000011\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000019\n",
+      "d1/l.txt": "->target-6"
+     },
+     "executable": {
+      "d0/c.txt": false,
+      "a.txt": true,
+      "d1/g.txt": false,
+      "m": false,
+      "b.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r4 t1700000021\n",
+      "d1/g.txt": "d1/g.txt r4 t1700000022\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r2 t1700000011\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000019\n",
+      "d1/l.txt": "->target-6"
+     },
+     "executable": {
+      "d0/c.txt": false,
+      "a.txt": true,
+      "d1/g.txt": false,
+      "m": false,
+      "b.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "a.txt": "a.txt r4 t1700000021\n",
+      "d1/g.txt": "d1/g.txt r4 t1700000022\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r2 t1700000011\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000019\n",
+      "d1/l.txt": "->target-6"
+     },
+     "executable": {
+      "d0/c.txt": false,
+      "a.txt": true,
+      "d1/g.txt": false,
+      "m": false,
+      "b.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": true
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "b.txt",
+     "text": "b.txt r5 t1700000024\n",
+     "mtime": 1700000024,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r5 t1700000025\n",
+     "mtime": 1700000025,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d1/l.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r5 t1700000026\n",
+     "mtime": 1700000026,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "a.txt"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "d1/g.txt"
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r5 t1700000028\n",
+     "mtime": 1700000028,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000028\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r5 t1700000024\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000019\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000026\n",
+      "d0/e/f.txt": "d0/e/f.txt r5 t1700000025\n"
+     },
+     "executable": {
+      "d0/c.txt": false,
+      "d1/g.txt": true,
+      "m": false,
+      "b.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000028\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r5 t1700000024\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000019\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000026\n",
+      "d0/e/f.txt": "d0/e/f.txt r5 t1700000025\n"
+     },
+     "executable": {
+      "d0/c.txt": false,
+      "d1/g.txt": true,
+      "m": false,
+      "b.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000028\n",
+      "m": "m r2 t1700000010\n",
+      "b.txt": "b.txt r5 t1700000024\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000019\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000026\n",
+      "d0/e/f.txt": "d0/e/f.txt r5 t1700000025\n"
+     },
+     "executable": {
+      "d0/c.txt": false,
+      "d1/g.txt": true,
+      "m": false,
+      "b.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r6 t1700000029\n",
+     "mtime": 1700000029,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "b.txt"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r6 t1700000031\n",
+     "mtime": 1700000031,
+     "executable": false
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "a.txt",
+     "text": "target-6"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000028\n",
+      "m": "m r2 t1700000010\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000019\n",
+      "d1/l.txt": "d1/l.txt r6 t1700000031\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000029\n",
+      "a.txt": "->target-6"
+     },
+     "executable": {
+      "d0/c.txt": false,
+      "d1/g.txt": true,
+      "m": false,
+      "k.txt": false,
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000028\n",
+      "m": "m r2 t1700000010\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000019\n",
+      "d1/l.txt": "d1/l.txt r6 t1700000031\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000029\n",
+      "a.txt": "->target-6"
+     },
+     "executable": {
+      "d0/c.txt": false,
+      "d1/g.txt": true,
+      "m": false,
+      "k.txt": false,
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000028\n",
+      "m": "m r2 t1700000010\n",
+      "k.txt": "k.txt r3 t1700000015\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000019\n",
+      "d1/l.txt": "d1/l.txt r6 t1700000031\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000029\n",
+      "a.txt": "->target-6"
+     },
+     "executable": {
+      "d0/c.txt": false,
+      "d1/g.txt": true,
+      "m": false,
+      "k.txt": false,
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d0/e/f.txt": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "seeded chaos trace 3: 3 machines edit disjoint paths over 7 rounds and every round ends on one tree",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r0 t1700000001\n",
+     "mtime": 1700000001,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "k.txt",
+     "text": "target-5"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "b.txt",
+     "text": "b.txt r0 t1700000003\n",
+     "mtime": 1700000003,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "m": "m r0 t1700000001\n",
+      "k.txt": "->target-5",
+      "b.txt": "b.txt r0 t1700000003\n"
+     },
+     "executable": {
+      "m": true,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "m": "m r0 t1700000001\n",
+      "k.txt": "->target-5",
+      "b.txt": "b.txt r0 t1700000003\n"
+     },
+     "executable": {
+      "m": true,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "m": "m r0 t1700000001\n",
+      "k.txt": "->target-5",
+      "b.txt": "b.txt r0 t1700000003\n"
+     },
+     "executable": {
+      "m": true,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "a.txt",
+     "text": "target-6"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r1 t1700000005\n",
+     "mtime": 1700000005,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "m"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "k.txt"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000003\n",
+      "a.txt": "->target-6",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000005\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000003\n",
+      "a.txt": "->target-6",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000005\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000003\n",
+      "a.txt": "->target-6",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000005\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "a.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "a.txt",
+     "text": "a.txt r2 t1700000008\n",
+     "mtime": 1700000008,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r2 t1700000009\n",
+     "mtime": 1700000009,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "b.txt"
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "k.txt",
+     "text": "k.txt r2 t1700000011\n",
+     "mtime": 1700000011,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000005\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000009\n",
+      "k.txt": "k.txt r2 t1700000011\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": true,
+      "k.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000005\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000009\n",
+      "k.txt": "k.txt r2 t1700000011\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": true,
+      "k.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000005\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000009\n",
+      "k.txt": "k.txt r2 t1700000011\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": true,
+      "k.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r3 t1700000012\n",
+     "mtime": 1700000012,
+     "executable": true
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "k.txt"
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "k.txt",
+     "text": "target-2"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r3 t1700000014\n",
+     "mtime": 1700000014,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r3 t1700000015\n",
+     "mtime": 1700000015,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "h",
+     "text": "h r3 t1700000016\n",
+     "mtime": 1700000016,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000005\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000009\n",
+      "k.txt": "->target-2",
+      "m": "m r3 t1700000012\n",
+      "d0/c.txt": "d0/c.txt r3 t1700000014\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000015\n",
+      "h": "h r3 t1700000016\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": true,
+      "m": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "h": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000005\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000009\n",
+      "k.txt": "->target-2",
+      "m": "m r3 t1700000012\n",
+      "d0/c.txt": "d0/c.txt r3 t1700000014\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000015\n",
+      "h": "h r3 t1700000016\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": true,
+      "m": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "h": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d0/e/f.txt": "d0/e/f.txt r1 t1700000005\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000009\n",
+      "k.txt": "->target-2",
+      "m": "m r3 t1700000012\n",
+      "d0/c.txt": "d0/c.txt r3 t1700000014\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000015\n",
+      "h": "h r3 t1700000016\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": true,
+      "m": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "h": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "h",
+     "text": "h r4 t1700000017\n",
+     "mtime": 1700000017,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "m"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r4 t1700000019\n",
+     "mtime": 1700000019,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r4 t1700000020\n",
+     "mtime": 1700000020,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "b.txt",
+     "text": "b.txt r4 t1700000021\n",
+     "mtime": 1700000021,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r4 t1700000022\n",
+     "mtime": 1700000022,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d0/e/f.txt": "d0/e/f.txt r4 t1700000020\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000022\n",
+      "k.txt": "->target-2",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000015\n",
+      "h": "h r4 t1700000017\n",
+      "b.txt": "b.txt r4 t1700000021\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "h": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d0/e/f.txt": "d0/e/f.txt r4 t1700000020\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000022\n",
+      "k.txt": "->target-2",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000015\n",
+      "h": "h r4 t1700000017\n",
+      "b.txt": "b.txt r4 t1700000021\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "h": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d0/e/f.txt": "d0/e/f.txt r4 t1700000020\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000022\n",
+      "k.txt": "->target-2",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000015\n",
+      "h": "h r4 t1700000017\n",
+      "b.txt": "b.txt r4 t1700000021\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "h": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "m",
+     "text": "target-0"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "h",
+     "text": "h r5 t1700000025\n",
+     "mtime": 1700000025,
+     "executable": true
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "b.txt"
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "b.txt",
+     "text": "target-0"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000022\n",
+      "k.txt": "->target-2",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000015\n",
+      "h": "h r5 t1700000025\n",
+      "b.txt": "->target-0",
+      "m": "->target-0"
+     },
+     "executable": {
+      "a.txt": false,
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "h": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000022\n",
+      "k.txt": "->target-2",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000015\n",
+      "h": "h r5 t1700000025\n",
+      "b.txt": "->target-0",
+      "m": "->target-0"
+     },
+     "executable": {
+      "a.txt": false,
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "h": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "a.txt": "a.txt r2 t1700000008\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000022\n",
+      "k.txt": "->target-2",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000015\n",
+      "h": "h r5 t1700000025\n",
+      "b.txt": "->target-0",
+      "m": "->target-0"
+     },
+     "executable": {
+      "a.txt": false,
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "h": true
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r6 t1700000027\n",
+     "mtime": 1700000027,
+     "executable": true
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "h"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r6 t1700000029\n",
+     "mtime": 1700000029,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "a.txt"
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "a.txt",
+     "text": "target-0"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "a.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r6 t1700000029\n",
+      "k.txt": "->target-2",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d2/i/j.bin": "d2/i/j.bin r6 t1700000027\n",
+      "b.txt": "->target-0",
+      "m": "->target-0"
+     },
+     "executable": {
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "a.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r6 t1700000029\n",
+      "k.txt": "->target-2",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d2/i/j.bin": "d2/i/j.bin r6 t1700000027\n",
+      "b.txt": "->target-0",
+      "m": "->target-0"
+     },
+     "executable": {
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "a.txt": "->target-0",
+      "d1/l.txt": "d1/l.txt r6 t1700000029\n",
+      "k.txt": "->target-2",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d2/i/j.bin": "d2/i/j.bin r6 t1700000027\n",
+      "b.txt": "->target-0",
+      "m": "->target-0"
+     },
+     "executable": {
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "d2/i/j.bin": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "seeded chaos trace 4: 3 machines edit disjoint paths over 7 rounds and every round ends on one tree",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "k.txt",
+     "text": "k.txt r0 t1700000001\n",
+     "mtime": 1700000001,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r0 t1700000002\n",
+     "mtime": 1700000002,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r0 t1700000003\n",
+     "mtime": 1700000003,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r0 t1700000001\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000002\n",
+      "d1/g.txt": "d1/g.txt r0 t1700000003\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/c.txt": false,
+      "d1/g.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r0 t1700000001\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000002\n",
+      "d1/g.txt": "d1/g.txt r0 t1700000003\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/c.txt": false,
+      "d1/g.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r0 t1700000001\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000002\n",
+      "d1/g.txt": "d1/g.txt r0 t1700000003\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/c.txt": false,
+      "d1/g.txt": false
+     }
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "a.txt",
+     "text": "target-4"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r1 t1700000005\n",
+     "mtime": 1700000005,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "k.txt",
+     "text": "k.txt r1 t1700000006\n",
+     "mtime": 1700000006,
+     "executable": true
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "d0/e/f.txt",
+     "text": "target-0"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000002\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000005\n",
+      "a.txt": "->target-4",
+      "d0/e/f.txt": "->target-0"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000002\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000005\n",
+      "a.txt": "->target-4",
+      "d0/e/f.txt": "->target-0"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000002\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000005\n",
+      "a.txt": "->target-4",
+      "d0/e/f.txt": "->target-0"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r2 t1700000008\n",
+     "mtime": 1700000008,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "m",
+     "text": "target-5"
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "b.txt",
+     "text": "target-6"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r2 t1700000011\n",
+     "mtime": 1700000011,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "a.txt"
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "a.txt",
+     "text": "a.txt r2 t1700000012\n",
+     "mtime": 1700000012,
+     "executable": true
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "d0/c.txt"
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r2 t1700000013\n",
+     "mtime": 1700000013,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r2 t1700000011\n",
+      "a.txt": "a.txt r2 t1700000012\n",
+      "d0/e/f.txt": "->target-0",
+      "d2/i/j.bin": "d2/i/j.bin r2 t1700000008\n",
+      "m": "->target-5",
+      "b.txt": "->target-6"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "a.txt": true,
+      "d2/i/j.bin": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r2 t1700000011\n",
+      "a.txt": "a.txt r2 t1700000012\n",
+      "d0/e/f.txt": "->target-0",
+      "d2/i/j.bin": "d2/i/j.bin r2 t1700000008\n",
+      "m": "->target-5",
+      "b.txt": "->target-6"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "a.txt": true,
+      "d2/i/j.bin": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r2 t1700000011\n",
+      "a.txt": "a.txt r2 t1700000012\n",
+      "d0/e/f.txt": "->target-0",
+      "d2/i/j.bin": "d2/i/j.bin r2 t1700000008\n",
+      "m": "->target-5",
+      "b.txt": "->target-6"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "a.txt": true,
+      "d2/i/j.bin": true
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r3 t1700000014\n",
+     "mtime": 1700000014,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r3 t1700000015\n",
+     "mtime": 1700000015,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "m"
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "m",
+     "text": "m r3 t1700000016\n",
+     "mtime": 1700000016,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "a.txt": "a.txt r2 t1700000012\n",
+      "d0/e/f.txt": "->target-0",
+      "d2/i/j.bin": "d2/i/j.bin r2 t1700000008\n",
+      "m": "m r3 t1700000016\n",
+      "b.txt": "->target-6",
+      "d1/l.txt": "d1/l.txt r3 t1700000014\n"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "a.txt": true,
+      "d2/i/j.bin": true,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "a.txt": "a.txt r2 t1700000012\n",
+      "d0/e/f.txt": "->target-0",
+      "d2/i/j.bin": "d2/i/j.bin r2 t1700000008\n",
+      "m": "m r3 t1700000016\n",
+      "b.txt": "->target-6",
+      "d1/l.txt": "d1/l.txt r3 t1700000014\n"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "a.txt": true,
+      "d2/i/j.bin": true,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "a.txt": "a.txt r2 t1700000012\n",
+      "d0/e/f.txt": "->target-0",
+      "d2/i/j.bin": "d2/i/j.bin r2 t1700000008\n",
+      "m": "m r3 t1700000016\n",
+      "b.txt": "->target-6",
+      "d1/l.txt": "d1/l.txt r3 t1700000014\n"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "a.txt": true,
+      "d2/i/j.bin": true,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r4 t1700000017\n",
+     "mtime": 1700000017,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "a.txt",
+     "text": "a.txt r4 t1700000018\n",
+     "mtime": 1700000018,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "b.txt"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r4 t1700000020\n",
+     "mtime": 1700000020,
+     "executable": true
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "d0/e/f.txt",
+     "text": "target-3"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "a.txt": "a.txt r4 t1700000018\n",
+      "d0/e/f.txt": "->target-3",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000020\n",
+      "m": "m r3 t1700000016\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000017\n"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "a.txt": true,
+      "d2/i/j.bin": true,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "a.txt": "a.txt r4 t1700000018\n",
+      "d0/e/f.txt": "->target-3",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000020\n",
+      "m": "m r3 t1700000016\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000017\n"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "a.txt": true,
+      "d2/i/j.bin": true,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r1 t1700000006\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "a.txt": "a.txt r4 t1700000018\n",
+      "d0/e/f.txt": "->target-3",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000020\n",
+      "m": "m r3 t1700000016\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000017\n"
+     },
+     "executable": {
+      "k.txt": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "a.txt": true,
+      "d2/i/j.bin": true,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "k.txt"
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "k.txt",
+     "text": "target-0"
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "a.txt"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "m"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "m",
+     "text": "m r5 t1700000024\n",
+     "mtime": 1700000024,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d0/c.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r5 t1700000025\n",
+     "mtime": 1700000025,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "h",
+     "text": "target-6"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "->target-0",
+      "d0/c.txt": "d0/c.txt r5 t1700000025\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "d0/e/f.txt": "->target-3",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000020\n",
+      "m": "m r5 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000017\n",
+      "h": "->target-6"
+     },
+     "executable": {
+      "d0/c.txt": true,
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "->target-0",
+      "d0/c.txt": "d0/c.txt r5 t1700000025\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "d0/e/f.txt": "->target-3",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000020\n",
+      "m": "m r5 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000017\n",
+      "h": "->target-6"
+     },
+     "executable": {
+      "d0/c.txt": true,
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "->target-0",
+      "d0/c.txt": "d0/c.txt r5 t1700000025\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "d0/e/f.txt": "->target-3",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000020\n",
+      "m": "m r5 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000017\n",
+      "h": "->target-6"
+     },
+     "executable": {
+      "d0/c.txt": true,
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "h"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r6 t1700000028\n",
+     "mtime": 1700000028,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "k.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "k.txt",
+     "text": "k.txt r6 t1700000029\n",
+     "mtime": 1700000029,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d2/i/j.bin"
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "d2/i/j.bin",
+     "text": "target-5"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r6 t1700000031\n",
+     "mtime": 1700000031,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "k.txt": "k.txt r6 t1700000029\n",
+      "d0/c.txt": "d0/c.txt r6 t1700000031\n",
+      "d1/g.txt": "d1/g.txt r6 t1700000028\n",
+      "d0/e/f.txt": "->target-3",
+      "d2/i/j.bin": "->target-5",
+      "m": "m r5 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000017\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/c.txt": true,
+      "d1/g.txt": false,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "k.txt": "k.txt r6 t1700000029\n",
+      "d0/c.txt": "d0/c.txt r6 t1700000031\n",
+      "d1/g.txt": "d1/g.txt r6 t1700000028\n",
+      "d0/e/f.txt": "->target-3",
+      "d2/i/j.bin": "->target-5",
+      "m": "m r5 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000017\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/c.txt": true,
+      "d1/g.txt": false,
+      "m": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "k.txt": "k.txt r6 t1700000029\n",
+      "d0/c.txt": "d0/c.txt r6 t1700000031\n",
+      "d1/g.txt": "d1/g.txt r6 t1700000028\n",
+      "d0/e/f.txt": "->target-3",
+      "d2/i/j.bin": "->target-5",
+      "m": "m r5 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000017\n"
+     },
+     "executable": {
+      "k.txt": false,
+      "d0/c.txt": true,
+      "d1/g.txt": false,
+      "m": false,
+      "d1/l.txt": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "seeded chaos trace 5: 3 machines edit disjoint paths over 7 rounds and every round ends on one tree",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r0 t1700000001\n",
+     "mtime": 1700000001,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r0 t1700000002\n",
+     "mtime": 1700000002,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r0 t1700000003\n",
+     "mtime": 1700000003,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "b.txt",
+     "text": "b.txt r0 t1700000004\n",
+     "mtime": 1700000004,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r0 t1700000005\n",
+     "mtime": 1700000005,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d1/l.txt": "d1/l.txt r0 t1700000001\n",
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000003\n",
+      "b.txt": "b.txt r0 t1700000004\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n"
+     },
+     "executable": {
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d1/l.txt": "d1/l.txt r0 t1700000001\n",
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000003\n",
+      "b.txt": "b.txt r0 t1700000004\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n"
+     },
+     "executable": {
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d1/l.txt": "d1/l.txt r0 t1700000001\n",
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000003\n",
+      "b.txt": "b.txt r0 t1700000004\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000005\n"
+     },
+     "executable": {
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d2/i/j.bin"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r1 t1700000006\n",
+     "mtime": 1700000006,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d1/l.txt"
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "d1/l.txt",
+     "text": "target-5"
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "a.txt",
+     "text": "target-4"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r1 t1700000009\n",
+     "mtime": 1700000009,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "k.txt",
+     "text": "k.txt r1 t1700000010\n",
+     "mtime": 1700000010,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d1/l.txt": "->target-5",
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r0 t1700000004\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000009\n",
+      "a.txt": "->target-4",
+      "k.txt": "k.txt r1 t1700000010\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "d0/c.txt": false,
+      "k.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d1/l.txt": "->target-5",
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r0 t1700000004\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000009\n",
+      "a.txt": "->target-4",
+      "k.txt": "k.txt r1 t1700000010\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "d0/c.txt": false,
+      "k.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d1/l.txt": "->target-5",
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r0 t1700000004\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000009\n",
+      "a.txt": "->target-4",
+      "k.txt": "k.txt r1 t1700000010\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "d0/c.txt": false,
+      "k.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r2 t1700000011\n",
+     "mtime": 1700000011,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d1/l.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r2 t1700000012\n",
+     "mtime": 1700000012,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "b.txt",
+     "text": "b.txt r2 t1700000013\n",
+     "mtime": 1700000013,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "a.txt"
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "a.txt",
+     "text": "a.txt r2 t1700000014\n",
+     "mtime": 1700000014,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d1/l.txt": "d1/l.txt r2 t1700000012\n",
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r2 t1700000013\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000009\n",
+      "a.txt": "a.txt r2 t1700000014\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/e/f.txt": "d0/e/f.txt r2 t1700000011\n"
+     },
+     "executable": {
+      "d1/l.txt": true,
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "d0/c.txt": false,
+      "a.txt": false,
+      "k.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d1/l.txt": "d1/l.txt r2 t1700000012\n",
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r2 t1700000013\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000009\n",
+      "a.txt": "a.txt r2 t1700000014\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/e/f.txt": "d0/e/f.txt r2 t1700000011\n"
+     },
+     "executable": {
+      "d1/l.txt": true,
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "d0/c.txt": false,
+      "a.txt": false,
+      "k.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d1/l.txt": "d1/l.txt r2 t1700000012\n",
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r2 t1700000013\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000009\n",
+      "a.txt": "a.txt r2 t1700000014\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/e/f.txt": "d0/e/f.txt r2 t1700000011\n"
+     },
+     "executable": {
+      "d1/l.txt": true,
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "d0/c.txt": false,
+      "a.txt": false,
+      "k.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "k.txt"
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "a.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "a.txt",
+     "text": "a.txt r3 t1700000016\n",
+     "mtime": 1700000016,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d0/c.txt"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d1/l.txt"
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r3 t1700000019\n",
+     "mtime": 1700000019,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "m",
+     "text": "m r3 t1700000020\n",
+     "mtime": 1700000020,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "b.txt"
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "b.txt",
+     "text": "b.txt r3 t1700000021\n",
+     "mtime": 1700000021,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r3 t1700000021\n",
+      "a.txt": "a.txt r3 t1700000016\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r3 t1700000020\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r3 t1700000021\n",
+      "a.txt": "a.txt r3 t1700000016\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r3 t1700000020\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r3 t1700000021\n",
+      "a.txt": "a.txt r3 t1700000016\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r3 t1700000020\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "a.txt": false,
+      "d0/e/f.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "h",
+     "text": "h r4 t1700000022\n",
+     "mtime": 1700000022,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "m"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "m",
+     "text": "m r4 t1700000023\n",
+     "mtime": 1700000023,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "k.txt",
+     "text": "k.txt r4 t1700000024\n",
+     "mtime": 1700000024,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "a.txt"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r4 t1700000026\n",
+     "mtime": 1700000026,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r3 t1700000021\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r4 t1700000023\n",
+      "h": "h r4 t1700000022\n",
+      "k.txt": "k.txt r4 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000026\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "d0/e/f.txt": false,
+      "m": true,
+      "h": true,
+      "k.txt": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r3 t1700000021\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r4 t1700000023\n",
+      "h": "h r4 t1700000022\n",
+      "k.txt": "k.txt r4 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000026\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "d0/e/f.txt": false,
+      "m": true,
+      "h": true,
+      "k.txt": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000006\n",
+      "b.txt": "b.txt r3 t1700000021\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r4 t1700000023\n",
+      "h": "h r4 t1700000022\n",
+      "k.txt": "k.txt r4 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000026\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": false,
+      "d0/e/f.txt": false,
+      "m": true,
+      "h": true,
+      "k.txt": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "m"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r5 t1700000027\n",
+     "mtime": 1700000027,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "b.txt",
+     "text": "b.txt r5 t1700000028\n",
+     "mtime": 1700000028,
+     "executable": true
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "h"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d1/l.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r5 t1700000030\n",
+     "mtime": 1700000030,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r5 t1700000031\n",
+     "mtime": 1700000031,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r5 t1700000032\n",
+     "mtime": 1700000032,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000031\n",
+      "b.txt": "b.txt r5 t1700000028\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r5 t1700000027\n",
+      "k.txt": "k.txt r4 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000030\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000032\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": true,
+      "d0/e/f.txt": false,
+      "m": true,
+      "k.txt": false,
+      "d1/l.txt": true,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000031\n",
+      "b.txt": "b.txt r5 t1700000028\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r5 t1700000027\n",
+      "k.txt": "k.txt r4 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000030\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000032\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": true,
+      "d0/e/f.txt": false,
+      "m": true,
+      "k.txt": false,
+      "d1/l.txt": true,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d1/g.txt": "d1/g.txt r0 t1700000002\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000031\n",
+      "b.txt": "b.txt r5 t1700000028\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r5 t1700000027\n",
+      "k.txt": "k.txt r4 t1700000024\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000030\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000032\n"
+     },
+     "executable": {
+      "d1/g.txt": false,
+      "d2/i/j.bin": true,
+      "b.txt": true,
+      "d0/e/f.txt": false,
+      "m": true,
+      "k.txt": false,
+      "d1/l.txt": true,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "b.txt",
+     "text": "b.txt r6 t1700000033\n",
+     "mtime": 1700000033,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "h",
+     "text": "h r6 t1700000034\n",
+     "mtime": 1700000034,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d1/g.txt"
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "target-0"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "k.txt",
+     "text": "k.txt r6 t1700000036\n",
+     "mtime": 1700000036,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "a.txt",
+     "text": "a.txt r6 t1700000037\n",
+     "mtime": 1700000037,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d1/g.txt": "->target-0",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000031\n",
+      "b.txt": "b.txt r6 t1700000033\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r5 t1700000027\n",
+      "k.txt": "k.txt r6 t1700000036\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000030\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000032\n",
+      "h": "h r6 t1700000034\n",
+      "a.txt": "a.txt r6 t1700000037\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "b.txt": true,
+      "d0/e/f.txt": false,
+      "m": true,
+      "k.txt": true,
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "h": false,
+      "a.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d1/g.txt": "->target-0",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000031\n",
+      "b.txt": "b.txt r6 t1700000033\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r5 t1700000027\n",
+      "k.txt": "k.txt r6 t1700000036\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000030\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000032\n",
+      "h": "h r6 t1700000034\n",
+      "a.txt": "a.txt r6 t1700000037\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "b.txt": true,
+      "d0/e/f.txt": false,
+      "m": true,
+      "k.txt": true,
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "h": false,
+      "a.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d1/g.txt": "->target-0",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000031\n",
+      "b.txt": "b.txt r6 t1700000033\n",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000019\n",
+      "m": "m r5 t1700000027\n",
+      "k.txt": "k.txt r6 t1700000036\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000030\n",
+      "d0/c.txt": "d0/c.txt r5 t1700000032\n",
+      "h": "h r6 t1700000034\n",
+      "a.txt": "a.txt r6 t1700000037\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "b.txt": true,
+      "d0/e/f.txt": false,
+      "m": true,
+      "k.txt": true,
+      "d1/l.txt": true,
+      "d0/c.txt": false,
+      "h": false,
+      "a.txt": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "seeded chaos trace 6: 3 machines edit disjoint paths over 7 rounds and every round ends on one tree",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "b.txt",
+     "text": "b.txt r0 t1700000001\n",
+     "mtime": 1700000001,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "k.txt",
+     "text": "k.txt r0 t1700000002\n",
+     "mtime": 1700000002,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "h",
+     "text": "h r0 t1700000003\n",
+     "mtime": 1700000003,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r0 t1700000004\n",
+     "mtime": 1700000004,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r0 t1700000002\n",
+      "h": "h r0 t1700000003\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000004\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": false,
+      "h": false,
+      "d2/i/j.bin": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r0 t1700000002\n",
+      "h": "h r0 t1700000003\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000004\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": false,
+      "h": false,
+      "d2/i/j.bin": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r0 t1700000002\n",
+      "h": "h r0 t1700000003\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000004\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": false,
+      "h": false,
+      "d2/i/j.bin": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r1 t1700000005\n",
+     "mtime": 1700000005,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "a.txt",
+     "text": "a.txt r1 t1700000006\n",
+     "mtime": 1700000006,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "h"
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "h",
+     "text": "target-3"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r1 t1700000008\n",
+     "mtime": 1700000008,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "k.txt",
+     "text": "k.txt r1 t1700000009\n",
+     "mtime": 1700000009,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "h": "->target-3",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000008\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d2/i/j.bin": false,
+      "d0/c.txt": true,
+      "a.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "h": "->target-3",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000008\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d2/i/j.bin": false,
+      "d0/c.txt": true,
+      "a.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "h": "->target-3",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000008\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d2/i/j.bin": false,
+      "d0/c.txt": true,
+      "a.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "h"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r2 t1700000011\n",
+     "mtime": 1700000011,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r2 t1700000012\n",
+     "mtime": 1700000012,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000008\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r2 t1700000011\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000012\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d2/i/j.bin": false,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000008\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r2 t1700000011\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000012\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d2/i/j.bin": false,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000008\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r2 t1700000011\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000012\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d2/i/j.bin": false,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r3 t1700000013\n",
+     "mtime": 1700000013,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r3 t1700000014\n",
+     "mtime": 1700000014,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r3 t1700000015\n",
+     "mtime": 1700000015,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "m",
+     "text": "m r3 t1700000016\n",
+     "mtime": 1700000016,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000014\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000013\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r3 t1700000016\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d2/i/j.bin": false,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000014\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000013\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r3 t1700000016\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d2/i/j.bin": false,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000014\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000013\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r3 t1700000016\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d2/i/j.bin": false,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r4 t1700000017\n",
+     "mtime": 1700000017,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r4 t1700000018\n",
+     "mtime": 1700000018,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d2/i/j.bin"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r4 t1700000018\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r4 t1700000017\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r4 t1700000018\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r4 t1700000017\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "b.txt": "b.txt r0 t1700000001\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r1 t1700000006\n",
+      "d1/g.txt": "d1/g.txt r4 t1700000018\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r4 t1700000017\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r5 t1700000020\n",
+     "mtime": 1700000020,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r5 t1700000021\n",
+     "mtime": 1700000021,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r5 t1700000022\n",
+     "mtime": 1700000022,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "a.txt",
+     "text": "a.txt r5 t1700000023\n",
+     "mtime": 1700000023,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "b.txt",
+     "text": "b.txt r5 t1700000024\n",
+     "mtime": 1700000024,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "b.txt": "b.txt r5 t1700000024\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r5 t1700000023\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r5 t1700000020\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000021\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": true,
+      "d2/i/j.bin": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "b.txt": "b.txt r5 t1700000024\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r5 t1700000023\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r5 t1700000020\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000021\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": true,
+      "d2/i/j.bin": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "b.txt": "b.txt r5 t1700000024\n",
+      "k.txt": "k.txt r1 t1700000009\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r5 t1700000023\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r5 t1700000020\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000021\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": true,
+      "d2/i/j.bin": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "a.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "a.txt",
+     "text": "a.txt r6 t1700000025\n",
+     "mtime": 1700000025,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "b.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "b.txt",
+     "text": "b.txt r6 t1700000026\n",
+     "mtime": 1700000026,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "k.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "k.txt",
+     "text": "k.txt r6 t1700000027\n",
+     "mtime": 1700000027,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "h",
+     "text": "h r6 t1700000028\n",
+     "mtime": 1700000028,
+     "executable": true
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "b.txt": "b.txt r6 t1700000026\n",
+      "k.txt": "k.txt r6 t1700000027\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r6 t1700000025\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r5 t1700000020\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000021\n",
+      "h": "h r6 t1700000028\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": true,
+      "d2/i/j.bin": false,
+      "h": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "b.txt": "b.txt r6 t1700000026\n",
+      "k.txt": "k.txt r6 t1700000027\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r6 t1700000025\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r5 t1700000020\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000021\n",
+      "h": "h r6 t1700000028\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": true,
+      "d2/i/j.bin": false,
+      "h": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "b.txt": "b.txt r6 t1700000026\n",
+      "k.txt": "k.txt r6 t1700000027\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "a.txt": "a.txt r6 t1700000025\n",
+      "d1/g.txt": "d1/g.txt r5 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r3 t1700000015\n",
+      "m": "m r5 t1700000020\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000021\n",
+      "h": "h r6 t1700000028\n"
+     },
+     "executable": {
+      "b.txt": false,
+      "k.txt": true,
+      "d0/c.txt": true,
+      "a.txt": false,
+      "d1/g.txt": false,
+      "d1/l.txt": false,
+      "m": true,
+      "d2/i/j.bin": false,
+      "h": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "seeded chaos trace 8: 3 machines edit disjoint paths over 7 rounds and every round ends on one tree",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r0 t1700000001\n",
+     "mtime": 1700000001,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "a.txt",
+     "text": "a.txt r0 t1700000002\n",
+     "mtime": 1700000002,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r0 t1700000003\n",
+     "mtime": 1700000003,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r0 t1700000004\n",
+     "mtime": 1700000004,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r0 t1700000005\n",
+     "mtime": 1700000005,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "m": "m r0 t1700000001\n",
+      "a.txt": "a.txt r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000003\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r0 t1700000005\n"
+     },
+     "executable": {
+      "m": false,
+      "a.txt": true,
+      "d0/c.txt": false,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "m": "m r0 t1700000001\n",
+      "a.txt": "a.txt r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000003\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r0 t1700000005\n"
+     },
+     "executable": {
+      "m": false,
+      "a.txt": true,
+      "d0/c.txt": false,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "m": "m r0 t1700000001\n",
+      "a.txt": "a.txt r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000003\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r0 t1700000005\n"
+     },
+     "executable": {
+      "m": false,
+      "a.txt": true,
+      "d0/c.txt": false,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r1 t1700000006\n",
+     "mtime": 1700000006,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r1 t1700000007\n",
+     "mtime": 1700000007,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d0/c.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r1 t1700000009\n",
+     "mtime": 1700000009,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "k.txt",
+     "text": "k.txt r1 t1700000010\n",
+     "mtime": 1700000010,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "m": "m r0 t1700000001\n",
+      "a.txt": "a.txt r0 t1700000002\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r1 t1700000006\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000007\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n"
+     },
+     "executable": {
+      "m": false,
+      "a.txt": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "d2/i/j.bin": false,
+      "d1/g.txt": false,
+      "k.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "m": "m r0 t1700000001\n",
+      "a.txt": "a.txt r0 t1700000002\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r1 t1700000006\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000007\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n"
+     },
+     "executable": {
+      "m": false,
+      "a.txt": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "d2/i/j.bin": false,
+      "d1/g.txt": false,
+      "k.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "m": "m r0 t1700000001\n",
+      "a.txt": "a.txt r0 t1700000002\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r1 t1700000006\n",
+      "d2/i/j.bin": "d2/i/j.bin r1 t1700000007\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n"
+     },
+     "executable": {
+      "m": false,
+      "a.txt": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "d2/i/j.bin": false,
+      "d1/g.txt": false,
+      "k.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r2 t1700000011\n",
+     "mtime": 1700000011,
+     "executable": true
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d2/i/j.bin"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r2 t1700000013\n",
+     "mtime": 1700000013,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r2 t1700000014\n",
+     "mtime": 1700000014,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "h",
+     "text": "h r2 t1700000015\n",
+     "mtime": 1700000015,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "m": "m r2 t1700000011\n",
+      "a.txt": "a.txt r0 t1700000002\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000014\n",
+      "h": "h r2 t1700000015\n"
+     },
+     "executable": {
+      "m": true,
+      "a.txt": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d0/c.txt": false,
+      "h": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "m": "m r2 t1700000011\n",
+      "a.txt": "a.txt r0 t1700000002\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000014\n",
+      "h": "h r2 t1700000015\n"
+     },
+     "executable": {
+      "m": true,
+      "a.txt": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d0/c.txt": false,
+      "h": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "m": "m r2 t1700000011\n",
+      "a.txt": "a.txt r0 t1700000002\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000014\n",
+      "h": "h r2 t1700000015\n"
+     },
+     "executable": {
+      "m": true,
+      "a.txt": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d0/c.txt": false,
+      "h": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "h"
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "h",
+     "text": "target-8"
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "a.txt"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "m",
+     "text": "m r3 t1700000018\n",
+     "mtime": 1700000018,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r3 t1700000019\n",
+     "mtime": 1700000019,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "b.txt",
+     "text": "b.txt r3 t1700000020\n",
+     "mtime": 1700000020,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "m": "m r3 t1700000018\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000014\n",
+      "h": "->target-8",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000019\n",
+      "b.txt": "b.txt r3 t1700000020\n"
+     },
+     "executable": {
+      "m": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "m": "m r3 t1700000018\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000014\n",
+      "h": "->target-8",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000019\n",
+      "b.txt": "b.txt r3 t1700000020\n"
+     },
+     "executable": {
+      "m": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "m": "m r3 t1700000018\n",
+      "d0/e/f.txt": "d0/e/f.txt r0 t1700000004\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000014\n",
+      "h": "->target-8",
+      "d2/i/j.bin": "d2/i/j.bin r3 t1700000019\n",
+      "b.txt": "b.txt r3 t1700000020\n"
+     },
+     "executable": {
+      "m": true,
+      "d0/e/f.txt": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "b.txt",
+     "text": "b.txt r4 t1700000021\n",
+     "mtime": 1700000021,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r4 t1700000022\n",
+     "mtime": 1700000022,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "h"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r4 t1700000024\n",
+     "mtime": 1700000024,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "m": "m r4 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000014\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000024\n",
+      "b.txt": "b.txt r4 t1700000021\n"
+     },
+     "executable": {
+      "m": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "m": "m r4 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000014\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000024\n",
+      "b.txt": "b.txt r4 t1700000021\n"
+     },
+     "executable": {
+      "m": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "m": "m r4 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r2 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d0/c.txt": "d0/c.txt r2 t1700000014\n",
+      "d2/i/j.bin": "d2/i/j.bin r4 t1700000024\n",
+      "b.txt": "b.txt r4 t1700000021\n"
+     },
+     "executable": {
+      "m": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d0/c.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": true
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r5 t1700000026\n",
+     "mtime": 1700000026,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d2/i/j.bin"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r5 t1700000027\n",
+     "mtime": 1700000027,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d0/c.txt"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "m": "m r4 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000026\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000027\n",
+      "b.txt": "b.txt r4 t1700000021\n"
+     },
+     "executable": {
+      "m": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "m": "m r4 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000026\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000027\n",
+      "b.txt": "b.txt r4 t1700000021\n"
+     },
+     "executable": {
+      "m": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": true
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "m": "m r4 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000026\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d2/i/j.bin": "d2/i/j.bin r5 t1700000027\n",
+      "b.txt": "b.txt r4 t1700000021\n"
+     },
+     "executable": {
+      "m": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": true
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r6 t1700000029\n",
+     "mtime": 1700000029,
+     "executable": false
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r6 t1700000030\n",
+     "mtime": 1700000030,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r6 t1700000031\n",
+     "mtime": 1700000031,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "b.txt",
+     "text": "b.txt r6 t1700000032\n",
+     "mtime": 1700000032,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "m": "m r4 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000026\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d2/i/j.bin": "d2/i/j.bin r6 t1700000029\n",
+      "b.txt": "b.txt r6 t1700000032\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000030\n",
+      "d0/c.txt": "d0/c.txt r6 t1700000031\n"
+     },
+     "executable": {
+      "m": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": true,
+      "d0/e/f.txt": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "m": "m r4 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000026\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d2/i/j.bin": "d2/i/j.bin r6 t1700000029\n",
+      "b.txt": "b.txt r6 t1700000032\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000030\n",
+      "d0/c.txt": "d0/c.txt r6 t1700000031\n"
+     },
+     "executable": {
+      "m": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": true,
+      "d0/e/f.txt": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "m": "m r4 t1700000022\n",
+      "d1/l.txt": "d1/l.txt r5 t1700000026\n",
+      "d1/g.txt": "d1/g.txt r1 t1700000009\n",
+      "k.txt": "k.txt r1 t1700000010\n",
+      "d2/i/j.bin": "d2/i/j.bin r6 t1700000029\n",
+      "b.txt": "b.txt r6 t1700000032\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000030\n",
+      "d0/c.txt": "d0/c.txt r6 t1700000031\n"
+     },
+     "executable": {
+      "m": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "k.txt": false,
+      "d2/i/j.bin": false,
+      "b.txt": true,
+      "d0/e/f.txt": false,
+      "d0/c.txt": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "seeded chaos trace 9: 3 machines edit disjoint paths over 7 rounds and every round ends on one tree",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "a.txt",
+     "text": "a.txt r0 t1700000001\n",
+     "mtime": 1700000001,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d2/i/j.bin",
+     "text": "d2/i/j.bin r0 t1700000002\n",
+     "mtime": 1700000002,
+     "executable": true
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r0 t1700000003\n",
+     "mtime": 1700000003,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "d1/l.txt",
+     "text": "target-4"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "a.txt": "a.txt r0 t1700000001\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000003\n",
+      "d1/l.txt": "->target-4"
+     },
+     "executable": {
+      "a.txt": false,
+      "d2/i/j.bin": true,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "a.txt": "a.txt r0 t1700000001\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000003\n",
+      "d1/l.txt": "->target-4"
+     },
+     "executable": {
+      "a.txt": false,
+      "d2/i/j.bin": true,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "a.txt": "a.txt r0 t1700000001\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r0 t1700000003\n",
+      "d1/l.txt": "->target-4"
+     },
+     "executable": {
+      "a.txt": false,
+      "d2/i/j.bin": true,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r1 t1700000005\n",
+     "mtime": 1700000005,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "m",
+     "text": "target-8"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "d0/e/f.txt",
+     "text": "target-2"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "a.txt": "a.txt r0 t1700000001\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "d1/l.txt": "->target-4",
+      "m": "->target-8",
+      "d0/e/f.txt": "->target-2"
+     },
+     "executable": {
+      "a.txt": false,
+      "d2/i/j.bin": true,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "a.txt": "a.txt r0 t1700000001\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "d1/l.txt": "->target-4",
+      "m": "->target-8",
+      "d0/e/f.txt": "->target-2"
+     },
+     "executable": {
+      "a.txt": false,
+      "d2/i/j.bin": true,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "a.txt": "a.txt r0 t1700000001\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "d1/l.txt": "->target-4",
+      "m": "->target-8",
+      "d0/e/f.txt": "->target-2"
+     },
+     "executable": {
+      "a.txt": false,
+      "d2/i/j.bin": true,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r2 t1700000008\n",
+     "mtime": 1700000008,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "b.txt",
+     "text": "b.txt r2 t1700000009\n",
+     "mtime": 1700000009,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "a.txt": "a.txt r0 t1700000001\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "d1/l.txt": "->target-4",
+      "m": "->target-8",
+      "d0/e/f.txt": "->target-2",
+      "d1/g.txt": "d1/g.txt r2 t1700000008\n",
+      "b.txt": "b.txt r2 t1700000009\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d2/i/j.bin": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "a.txt": "a.txt r0 t1700000001\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "d1/l.txt": "->target-4",
+      "m": "->target-8",
+      "d0/e/f.txt": "->target-2",
+      "d1/g.txt": "d1/g.txt r2 t1700000008\n",
+      "b.txt": "b.txt r2 t1700000009\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d2/i/j.bin": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "a.txt": "a.txt r0 t1700000001\n",
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d0/c.txt": "d0/c.txt r1 t1700000005\n",
+      "d1/l.txt": "->target-4",
+      "m": "->target-8",
+      "d0/e/f.txt": "->target-2",
+      "d1/g.txt": "d1/g.txt r2 t1700000008\n",
+      "b.txt": "b.txt r2 t1700000009\n"
+     },
+     "executable": {
+      "a.txt": false,
+      "d2/i/j.bin": true,
+      "d0/c.txt": false,
+      "d1/g.txt": false,
+      "b.txt": false
+     }
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "h",
+     "text": "h r3 t1700000010\n",
+     "mtime": 1700000010,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d0/c.txt"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "b.txt"
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r3 t1700000013\n",
+     "mtime": 1700000013,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "a.txt"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/g.txt",
+     "text": "d1/g.txt r3 t1700000015\n",
+     "mtime": 1700000015,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "->target-4",
+      "m": "->target-8",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d0/e/f.txt": false,
+      "d1/g.txt": false,
+      "h": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "->target-4",
+      "m": "->target-8",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d0/e/f.txt": false,
+      "d1/g.txt": false,
+      "h": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "->target-4",
+      "m": "->target-8",
+      "d0/e/f.txt": "d0/e/f.txt r3 t1700000013\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d0/e/f.txt": false,
+      "d1/g.txt": false,
+      "h": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "b.txt",
+     "text": "target-0"
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "k.txt",
+     "text": "target-6"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r4 t1700000019\n",
+     "mtime": 1700000019,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "d1/l.txt"
+    },
+    {
+     "do": "write",
+     "who": "c",
+     "path": "d1/l.txt",
+     "text": "d1/l.txt r4 t1700000020\n",
+     "mtime": 1700000020,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000020\n",
+      "m": "->target-8",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n",
+      "b.txt": "->target-0",
+      "k.txt": "->target-6",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "h": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000020\n",
+      "m": "->target-8",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n",
+      "b.txt": "->target-0",
+      "k.txt": "->target-6",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "h": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000020\n",
+      "m": "->target-8",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n",
+      "b.txt": "->target-0",
+      "k.txt": "->target-6",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "h": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "d0/e/f.txt",
+     "text": "target-5"
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "link",
+     "who": "b",
+     "path": "a.txt",
+     "text": "target-0"
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "c",
+     "path": "k.txt"
+    },
+    {
+     "do": "link",
+     "who": "c",
+     "path": "k.txt",
+     "text": "target-1"
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000020\n",
+      "m": "->target-8",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n",
+      "b.txt": "->target-0",
+      "k.txt": "->target-1",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d0/e/f.txt": "->target-5",
+      "a.txt": "->target-0"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "h": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000020\n",
+      "m": "->target-8",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n",
+      "b.txt": "->target-0",
+      "k.txt": "->target-1",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d0/e/f.txt": "->target-5",
+      "a.txt": "->target-0"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "h": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000020\n",
+      "m": "->target-8",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n",
+      "b.txt": "->target-0",
+      "k.txt": "->target-1",
+      "d0/c.txt": "d0/c.txt r4 t1700000019\n",
+      "d0/e/f.txt": "->target-5",
+      "a.txt": "->target-0"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "d1/g.txt": false,
+      "h": false,
+      "d0/c.txt": false
+     }
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "m"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "m",
+     "text": "m r6 t1700000024\n",
+     "mtime": 1700000024,
+     "executable": false
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "b.txt"
+    },
+    {
+     "do": "link",
+     "who": "a",
+     "path": "b.txt",
+     "text": "target-1"
+    },
+    {
+     "do": "delete",
+     "who": "a",
+     "path": "d0/c.txt"
+    },
+    {
+     "do": "write",
+     "who": "a",
+     "path": "d0/c.txt",
+     "text": "d0/c.txt r6 t1700000026\n",
+     "mtime": 1700000026,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "a",
+     "expect": {}
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "a.txt"
+    },
+    {
+     "do": "delete",
+     "who": "b",
+     "path": "d0/e/f.txt"
+    },
+    {
+     "do": "write",
+     "who": "b",
+     "path": "d0/e/f.txt",
+     "text": "d0/e/f.txt r6 t1700000028\n",
+     "mtime": 1700000028,
+     "executable": false
+    },
+    {
+     "do": "publish",
+     "who": "b",
+     "expect": {}
+    },
+    {
+     "do": "publish",
+     "who": "c",
+     "expect": {}
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "follow",
+     "who": "b"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "a",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000020\n",
+      "m": "m r6 t1700000024\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n",
+      "b.txt": "->target-1",
+      "k.txt": "->target-1",
+      "d0/c.txt": "d0/c.txt r6 t1700000026\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000028\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "m": false,
+      "d1/g.txt": false,
+      "h": false,
+      "d0/c.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "b",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000020\n",
+      "m": "m r6 t1700000024\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n",
+      "b.txt": "->target-1",
+      "k.txt": "->target-1",
+      "d0/c.txt": "d0/c.txt r6 t1700000026\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000028\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "m": false,
+      "d1/g.txt": false,
+      "h": false,
+      "d0/c.txt": false,
+      "d0/e/f.txt": false
+     }
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "d2/i/j.bin": "d2/i/j.bin r0 t1700000002\n",
+      "d1/l.txt": "d1/l.txt r4 t1700000020\n",
+      "m": "m r6 t1700000024\n",
+      "d1/g.txt": "d1/g.txt r3 t1700000015\n",
+      "h": "h r3 t1700000010\n",
+      "b.txt": "->target-1",
+      "k.txt": "->target-1",
+      "d0/c.txt": "d0/c.txt r6 t1700000026\n",
+      "d0/e/f.txt": "d0/e/f.txt r6 t1700000028\n"
+     },
+     "executable": {
+      "d2/i/j.bin": true,
+      "d1/l.txt": false,
+      "m": false,
+      "d1/g.txt": false,
+      "h": false,
+      "d0/c.txt": false,
+      "d0/e/f.txt": false
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 use semio_ui_declaration::ui::{SurfaceKind, UiComponentSceneNode, UiPresence};
-use semio_ui_retained_tree_tree::reconcile::{handoff_verified_world3d_lane, handoff_verified_world3d_lane_digest};
+use semio_ui_retained_tree_tree::reconcile::{handoff_verified_world3d_lane, handoff_verified_world3d_lane_digest, handoff_verified_canvas2d_lane_digest};
 
     fn node() -> UiComponentSceneNode {
         UiComponentSceneNode {
@@ -46,3 +46,35 @@ use semio_ui_retained_tree_tree::reconcile::{handoff_verified_world3d_lane, hand
         assert!(!handoff_verified_world3d_lane(&mut node, "framework.scene.world3d.annotations", &optional, &mut replacement, grant).is_some());
     }
 
+
+#[test]
+fn verified_canvas_lane_requires_its_unique_reference_and_moves_owner() {
+    let mut node = node();
+    node.component_kind = SurfaceKind::Canvas2d;
+    node.world_3d = None;
+    node.canvas_2d = Some(ui_scene::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into()));
+    let bytes = String::from("[{\"id\":\"section\"}]");
+    let reference = ui_scene::SceneLaneRef { lane: "layers".into(), bytes: bytes.len() as u32, hash: ui_scene::scene_lane_hash(&bytes) };
+    node.canvas_2d.as_mut().unwrap().lanes.push(reference.clone());
+    let mut source = Some(bytes);
+    let original = source.as_ref().unwrap().as_ptr();
+    let old = node.canvas_2d.as_ref().unwrap().layers_json.as_ptr();
+    let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 2 * std::mem::size_of::<String>(), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    let hash = u64::from_str_radix(&reference.hash,16).unwrap();
+    assert!(handoff_verified_canvas2d_lane_digest(&mut node, ui_scene::Canvas2dSceneLane::Layers, reference.bytes as usize, hash, &mut source, semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, ..grant }).is_none());
+    assert!(handoff_verified_canvas2d_lane_digest(&mut node, ui_scene::Canvas2dSceneLane::Layers, reference.bytes as usize, 0, &mut source, grant).is_none());
+    assert_eq!(source.as_ref().unwrap().as_ptr(), original);
+    assert!(handoff_verified_canvas2d_lane_digest(&mut node, ui_scene::Canvas2dSceneLane::Layers, reference.bytes as usize, hash, &mut source, grant).is_some());
+    assert_eq!(node.canvas_2d.as_ref().unwrap().layers_json.as_ptr(), original);
+    assert_eq!(source.as_ref().unwrap().as_ptr(), old);
+    node.canvas_2d.as_mut().unwrap().lanes.push(reference.clone());
+    let mut duplicate=Some(String::from("[{\"id\":\"section\"}]"));
+    assert!(handoff_verified_canvas2d_lane_digest(&mut node, ui_scene::Canvas2dSceneLane::Layers, reference.bytes as usize, hash, &mut duplicate, grant).is_none());
+    let mut trace = Some(String::from("trace"));
+    let trace_ptr = trace.as_ref().unwrap().as_ptr();
+    let trace_reference = ui_scene::SceneLaneRef { lane: "toolRunTrace".into(), bytes: 5, hash: ui_scene::scene_lane_hash("trace") };
+    node.canvas_2d.as_mut().unwrap().lanes.push(trace_reference.clone());
+    assert!(handoff_verified_canvas2d_lane_digest(&mut node, ui_scene::Canvas2dSceneLane::ToolRunTrace, 5, u64::from_str_radix(&trace_reference.hash,16).unwrap(), &mut trace, grant).is_some());
+    assert!(trace.is_none());
+    assert_eq!(node.canvas_2d.as_ref().unwrap().tool_run_trace.as_ref().unwrap().as_ptr(), trace_ptr);
+}

@@ -1,11 +1,12 @@
-import {spawn,type ChildProcess} from "node:child_process";
+import {spawn,spawnSync,type ChildProcess} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
-import {closeSync,mkdirSync,openSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {closeSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {readdir,readFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {processHolderAliveV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {machinePathV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {rotateLogV1} from "../../🛡️resilience/🟦️.ts";
 
 /** 🧷️ One child the replica daemon supervises, as the topology declares it: a script below the worktree with its arguments, the machines it runs on (`member`: every machine, `server`: the group server only) and what it needs (`platform-peer`: at least one other machine of the same platform has attested). */
@@ -21,7 +22,13 @@ export type SidecarStateV1=Readonly<{name:string;state:"off"|"waiting"|"running"
 export type SidecarFactsV1=Readonly<{worktree:string;storeRoot:string;originId:string;groupId:string;platform:"linux"|"macos"|"windows"}>;
 
 /** 🔌️ The running supervisor: `tick` is called by the daemon on every round and never throws or blocks, `report` is what `health.json` carries, `stop` ends every child (SIGTERM, kill after the grace) and resolves when they are gone, `release` lets go of them without ending them so that the next daemon adopts them (the daemon restarts for new code or is ended by its watchdog). */
-export type SidecarsV1=Readonly<{tick:(healthy:boolean)=>void;report:()=>readonly SidecarStateV1[];stop:()=>Promise<void>;release:()=>void}>;
+/** 🚪️ Whether the supervisor loop may tick: once the attester finished booting, or, when its code probe or first git observation hangs, after `Protocol.bootGraceMilliseconds` since the daemon started, so a wedged boot never leaves the roles unsupervised. */
+export const sidecarGateOpenV1=(attesterReady:boolean,startedMs:number,nowMs:number,graceMs:number=sidecarProtocolV1.bootGraceMilliseconds):boolean=>attesterReady||nowMs-startedMs>=graceMs;
+
+/** 🩺️ What the daemon publishes as `origins/<origin>/sidecars.json` (see `Health` of the schema). */
+export type SidecarHealthV1=Readonly<{version:1;originId:string;wallMs:number;tickMs:number|null;ticks:number;gate:Readonly<{healthy:boolean;attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>;roles:readonly Readonly<{name:string;state:SidecarStateV1["state"];pid:number|null;startedMs:number|null;recordAgeMs:number|null;lastExit:string|null;restarts:number;tail:readonly string[]}>[]}>;
+
+export type SidecarsV1=Readonly<{tick:(healthy:boolean)=>void;health:(gate:Readonly<{attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>)=>SidecarHealthV1;report:()=>readonly SidecarStateV1[];stop:()=>Promise<void>;release:()=>void}>;
 
 /** 🪪️ What the launcher of a sidecar keeps fresh in `.cache/f/sidecars/<name>.json` (see `🧬️schema/🔣️.json`): who runs, since when, when it last wrote, and the hash of the entry script it runs. */
 export type SidecarRecordV1=Readonly<{version:1;name:string;pid:number;startMs:number;startedMs:number;wallMs:number;entrySha256:string}>;
@@ -30,10 +37,10 @@ export type SidecarRecordV1=Readonly<{version:1;name:string;pid:number;startMs:n
 export type SidecarLeaseV1=Readonly<{version:1;pid:number;wallMs:number}>;
 
 /** ⏳️ The times of the adoption protocol in milliseconds (and the bound of a log: a log file of a sidecar above `logMaximumBytes` keeps its last `logKeepBytes`, checked every `logCheckMilliseconds`, in place, so a launcher that runs for days never grows it): the daemon renews the lease every 5 s, the launcher writes its record every 2 s, a record counts as alive for 15 s and a launcher without a renewed lease ends itself after 2 h (a daemon that restarts within that time adopts the sidecar instead of starting another). */
-export const sidecarProtocolV1=Object.freeze({renewMilliseconds:5_000,recordMilliseconds:2_000,aliveMilliseconds:15_000,leaseMilliseconds:7_200_000,logMaximumBytes:4*1048576,logKeepBytes:1048576,logCheckMilliseconds:60_000});
+export const sidecarProtocolV1=Object.freeze({renewMilliseconds:5_000,recordMilliseconds:2_000,aliveMilliseconds:15_000,leaseMilliseconds:7_200_000,logMaximumBytes:4*1048576,logKeepBytes:1048576,logCheckMilliseconds:60_000,staleMilliseconds:900_000,heartbeatCheckMilliseconds:30_000,healthPublishMilliseconds:30_000,bootGraceMilliseconds:120_000,startDeadlineMilliseconds:600_000,tailLines:20,tailLineCharacters:240,tailBytes:16_384});
 
 const validators=new Map<string,CompiledJsonSchemaSubset>();
-const requireShape=(definition:"Record"|"Lease",value:unknown):void=>{
+const requireShape=(definition:"Record"|"Lease"|"Health",value:unknown):void=>{
  let validator=validators.get(definition);
  if(validator===undefined){validator=compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},schema);validators.set(definition,validator);}
  const errors=validator.validate(value);
@@ -106,13 +113,87 @@ export async function countPlatformPeersV1(facts:Pick<SidecarFactsV1,"storeRoot"
  try{return await Promise.race([work,new Promise<undefined>(done=>{timer=setTimeout(()=>{done(undefined);},timeoutMilliseconds);})]);}catch{return undefined;}finally{clearTimeout(timer);}
 }
 
-type Slot={spec:SidecarChildV1;state:SidecarStateV1["state"];proc?:ChildProcess;adopted?:ReturnType<typeof setInterval>;pid:number|null;startedMs:number;sinceMs:number;failures:number;restarts:number;lastExit:string|null;nextStartMs:number|null;ending?:Promise<void>;halt?:SidecarStateV1["state"]};
+/** 💓️ The freshest heartbeat a child wrote, from the records `Heartbeats` of the schema declares for it below `<store>/v1/origins/<origin>/`: its age and file; `undefined` when none is declared or none is readable (a store that does not answer never ends a child). */
+export function sidecarHeartbeatAgeV1(storeRoot:string,origin:string,name:string,nowMs:number):Readonly<{ageMs:number;file:string}>|undefined{
+ const declared=(schema.definitions.Heartbeats.const as Readonly<Record<string,readonly Readonly<{file:string;field:string}>[]>>)[name];
+ let best:{ageMs:number;file:string}|undefined;
+ for(const row of declared??[])try{
+  const at=(JSON.parse(readFileSync(join(storeRoot,"v1","origins",origin,row.file),"utf8")) as Record<string,unknown>)[row.field];
+  if(typeof at!=="number"||!Number.isFinite(at))continue;
+  const ageMs=Math.max(0,nowMs-at);
+  if(best===undefined||ageMs<best.ageMs)best={ageMs,file:row.file};
+ }catch{}
+ return best;
+}
+
+/** 💓️ The beat file of a child: process, wall clock of the last write and age of its main loop then. */
+export type SidecarBeatV1=Readonly<{file:string;pid:number;atMs:number;loopAgeMs:number}>;
+
+/** 💓️ Reads the beat file the schema declares (`Beats`) for a child below the machine path of the worktree; `undefined` when none is declared, readable or a beat. */
+export function readSidecarBeatV1(worktree:string,name:string):SidecarBeatV1|undefined{
+ const declared=(schema.definitions.Beats.const as Readonly<Record<string,Readonly<{file:string;directory:readonly string[]}>>>)[name];
+ if(declared===undefined)return undefined;
+ try{
+  const row=JSON.parse(readFileSync(machinePathV1(worktree,...declared.directory,declared.file),"utf8")) as Partial<SidecarBeatV1>&{version?:number};
+  return row.version===1&&Number.isInteger(row.pid)&&Number.isFinite(row.atMs)&&Number.isFinite(row.loopAgeMs)?{file:declared.file,pid:row.pid!,atMs:row.atMs!,loopAgeMs:row.loopAgeMs!}:undefined;
+ }catch{return undefined;}
+}
+
+/** 🩺️ The verdict on a running child, a pure function shared with the Rust twin through the language-agnostic fixture: `heartbeat-stale <file> <n> s old, bound <n> s` when the child runs longer than the bound and its own launcher record has been silent (`record`), a beat written since it started (by it or by the process it supervises) is the proof of life: a record silent while that beat ticks is a busy child, left alone; the beat standing still (loop age grown by the time since the write) or the freshest of its declared records is as old as `staleMs`, in this order; `undefined` otherwise. */
+export function sidecarStaleNoteV1(input:Readonly<{pid:number;startedMs:number;nowMs:number;staleMs:number;recordSilentMs:number|null;beat:SidecarBeatV1|null;heartbeat:Readonly<{file:string;ageMs:number}>|null}>):string|undefined{
+ if(input.nowMs-input.startedMs<input.staleMs)return undefined;
+ const own=input.beat!==null&&input.beat.atMs>=input.startedMs?{file:input.beat.file,ageMs:input.beat.loopAgeMs+Math.max(0,input.nowMs-input.beat.atMs)}:null;
+ if(own!==null&&own.ageMs<input.staleMs)return undefined;
+ const found=input.recordSilentMs!==null&&input.recordSilentMs>=input.staleMs?{file:"record",ageMs:input.recordSilentMs}:own!==null?own:input.heartbeat!==null&&input.heartbeat.ageMs>=input.staleMs?input.heartbeat:undefined;
+ return found===undefined?undefined:`heartbeat-stale ${found.file} ${Math.round(found.ageMs/1000)} s old, bound ${Math.round(input.staleMs/1000)} s`;
+}
+
+/** 🪪️ What a daemon does with the record of a living sidecar process: `free` (silent for longer than alive but not yet stale: start another), `adopted` (alive and its entry script unchanged), `retire-stale` (silent for the stale bound: end it, noting why) or `retire` (end it for other code). A pure function shared with the Rust twin through the fixture. */
+export function sidecarClaimVerdictV1(input:Readonly<{silentMs:number;entryMatches:boolean;aliveMs:number;staleMs:number}>):"free"|"adopted"|"retire"|"retire-stale"{
+ if(input.silentMs>input.aliveMs&&input.silentMs<input.staleMs)return "free";
+ if(input.silentMs<=input.aliveMs&&input.entryMatches)return "adopted";
+ return input.silentMs>=input.staleMs?"retire-stale":"retire";
+}
+
+/** 🪓️ Signals a child and everything it started: on POSIX the child is its own process group leader (it was launched detached), so the signal goes to the whole group (`-pid`), which ends an install or compiler it left running instead of orphaning it with the locks it holds; on Windows `taskkill /T` ends the tree. Falls back to the single process when it is no group leader. */
+export function signalSidecarTreeV1(pid:number,signal:NodeJS.Signals):void{
+ if(process.platform==="win32"){try{spawnSync("taskkill",["/PID",String(pid),"/T",...signal==="SIGKILL"?["/F"]:[]],{stdio:"ignore",windowsHide:true});}catch{}return;}
+ try{process.kill(-pid,signal);return;}catch{}
+ try{process.kill(pid,signal);}catch{}
+}
+
+/** 🛑️ A child that never beat: `start-stalled no beat <n> s after start, bound <n> s` when it runs for the start deadline and no beat of its own (a declared record or its process beat) was written since it started (`beatMs` is the wall clock of the freshest one, `null` when none is readable); `undefined` otherwise. A pure function shared with the Rust twin through the fixture. */
+export function sidecarStartStalledNoteV1(input:Readonly<{startedMs:number;nowMs:number;deadlineMs:number;beatMs:number|null}>):string|undefined{
+ const ran=input.nowMs-input.startedMs;
+ if(ran<input.deadlineMs||(input.beatMs!==null&&input.beatMs>=input.startedMs))return undefined;
+ return `start-stalled no beat ${Math.round(ran/1000)} s after start, bound ${Math.round(input.deadlineMs/1000)} s`;
+}
+
+/** 📜️ The last lines of a log text: at most `lines`, each without control characters and cut to `characters`, empty lines dropped. A pure function shared with the Rust twin through the fixture. */
+export function sidecarTailLinesV1(text:string,lines:number,characters:number):string[]{
+ return text.split("\n").map(line=>line.replace(/[\u0000-\u001f\u007f]/gu,"").trim()).filter(line=>line!=="").map(line=>[...line].slice(0,characters).join("")).slice(-lines);
+}
+
+/** 📜️ The tail of a child's log file: the last `Protocol.tailBytes` read, then `sidecarTailLinesV1`; empty when the file is not there. */
+export function readSidecarTailV1(file:string):string[]{
+ try{
+  const handle=openSync(file,"r");
+  try{
+   const size=fstatSync(handle).size,length=Math.min(size,sidecarProtocolV1.tailBytes),buffer=Buffer.alloc(length);
+   readSync(handle,buffer,0,length,size-length);
+   return sidecarTailLinesV1(buffer.toString("utf8"),sidecarProtocolV1.tailLines,sidecarProtocolV1.tailLineCharacters);
+  }finally{closeSync(handle);}
+ }catch{return [];}
+}
+
+type Slot={stalled?:boolean;spec:SidecarChildV1;state:SidecarStateV1["state"];proc?:ChildProcess;adopted?:ReturnType<typeof setInterval>;pid:number|null;startedMs:number;sinceMs:number;failures:number;restarts:number;lastExit:string|null;nextStartMs:number|null;checkedMs?:number;note?:string;ending?:Promise<void>;halt?:SidecarStateV1["state"]};
 
 /** 🚀️ Starts the supervisor of the daemon. Children are crash-isolated from the daemon (own processes, their failures only schedule a restart with back-off and are visible in `report`), start only once `tick(true)` says the daemon is healthy and `startAfterSeconds` have passed, follow the wanted set as the number of platform peers changes, write their output to `.cache/f/sidecars/<name>.log` (kept below 4 MiB by rotating in place, a minute at most after it grew) and run detached, owned by a lease file (`SEMIO_FLEET_SIDECAR_LEASE`) that the daemon renews every 5 s: a child outlives the daemon, so a daemon that restarts for whatever reason (code switch, killed by its watchdog, crash) *adopts* a child whose record (`SEMIO_FLEET_SIDECAR_RECORD`, written by its launcher) is alive and whose entry script is unchanged, instead of stopping and starting it; a child whose entry script changed is ended and started again, and a child whose lease nobody renews for 2 hours ends itself. `launch` replaces the process start in tests. */
 export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;facts:SidecarFactsV1;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;peers?:()=>Promise<number|undefined>;launch?:(command:string,args:readonly string[],env:NodeJS.ProcessEnv,log:number)=>ChildProcess;peersMilliseconds?:number;protocol?:Partial<Record<keyof typeof sidecarProtocolV1,number>>}>):SidecarsV1{
  const now=options.now??Date.now,environment=options.environment??process.env,server=options.facts.originId===`${options.facts.groupId}-server`,bootedMs=now(),restart=options.settings.restart;
  const slots=options.settings.children.map((spec):Slot=>({spec,state:"off",pid:null,startedMs:0,sinceMs:bootedMs,failures:0,restarts:0,lastExit:null,nextStartMs:null}));
  const directory=join(options.facts.worktree,".cache","f","sidecars"),read=options.peers??(()=>countPlatformPeersV1(options.facts,now()));
+ let tickedMs:number|null=null,ticks=0,lastHealthy=false;
  let peers:number|undefined,peersAt=-Infinity,reading=false,stopping=false,lastTick=-Infinity,zeroReads=0;
  const set=(slot:Slot,state:Slot["state"]):void=>{if(slot.state!==state){slot.state=state;slot.sinceMs=now();}};
  const refreshPeers=():void=>{
@@ -130,10 +211,11 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
  let leasedAt=-Infinity,loggedAt=-Infinity;
  const entryOf=(slot:Slot):string=>join(options.facts.worktree,...slot.spec.script.split("/"));
  const settle=(slot:Slot,why:string):void=>{
-  const ran=now()-slot.startedMs,ended=slot.pid;delete slot.proc;slot.pid=null;slot.lastExit=why;revoke(slot,ended);
+  const ran=now()-slot.startedMs,ended=slot.pid;delete slot.proc;slot.pid=null;slot.lastExit=slot.note===undefined?why:`${slot.note} (${why})`;delete slot.note;revoke(slot,ended);
   if(slot.adopted!==undefined){clearInterval(slot.adopted);delete slot.adopted;}
   if(stopping||slot.halt!==undefined){set(slot,slot.halt??"stopped");delete slot.halt;slot.nextStartMs=null;}
-  else{slot.failures=ran>=restart.stableMilliseconds?1:slot.failures+1;slot.restarts++;slot.nextStartMs=now()+sidecarBackoffMillisecondsV1(restart,slot.failures);set(slot,"backoff");}
+  else{slot.failures=slot.stalled===true?slot.failures+1:ran>=restart.stableMilliseconds?1:slot.failures+1;slot.restarts++;slot.nextStartMs=now()+sidecarBackoffMillisecondsV1(restart,slot.failures);set(slot,"backoff");}
+  delete slot.stalled;
  };
  const renew=(slot:Slot):void=>{if(slot.pid===null)return;try{writeSidecarLeaseV1(sidecarLeaseOfV1(sidecarFilesV1(options.facts.worktree,slot.spec.name).lease,slot.pid),process.pid,Date.now());}catch{}};
  const revoke=(slot:Slot,pid:number|null):void=>{const base=sidecarFilesV1(options.facts.worktree,slot.spec.name).lease;try{rmSync(base,{force:true});if(pid!==null)rmSync(sidecarLeaseOfV1(base,pid),{force:true});}catch{}};
@@ -171,11 +253,13 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
  const claim=(slot:Slot,at:number):"adopted"|"waiting"|"free"=>{
   const record=readSidecarRecordV1(sidecarFilesV1(options.facts.worktree,slot.spec.name).record);
   if(record===undefined||record.name!==slot.spec.name||!sidecarRecordLivesV1(record))return "free";
-  if(Date.now()-record.wallMs>protocol.aliveMilliseconds)return "free";
-  if(record.entrySha256===sidecarEntryHashV1(entryOf(slot))){adopt(slot,record);return "adopted";}
+  const silent=Date.now()-record.wallMs,verdict=sidecarClaimVerdictV1({silentMs:silent,entryMatches:record.entrySha256===sidecarEntryHashV1(entryOf(slot)),aliveMs:protocol.aliveMilliseconds,staleMs:protocol.staleMilliseconds});
+  if(verdict==="free")return "free";
+  if(verdict==="adopted"){adopt(slot,record);return "adopted";}
+  if(verdict==="retire-stale")slot.lastExit=`heartbeat-stale record ${Math.round(silent/1000)} s old, bound ${Math.round(protocol.staleMilliseconds/1000)} s (process ${record.pid} alive, ended before the restart)`;
   const first=retiring.get(record.pid);
-  if(first===undefined){retiring.set(record.pid,at);try{process.kill(record.pid,"SIGTERM");}catch{}}
-  else if(at-first>=options.settings.graceSeconds*1000)try{process.kill(record.pid,"SIGKILL");}catch{}
+  if(first===undefined){retiring.set(record.pid,at);signalSidecarTreeV1(record.pid,"SIGTERM");}
+  else if(at-first>=options.settings.graceSeconds*1000)signalSidecarTreeV1(record.pid,"SIGKILL");
   slot.nextStartMs=at+250;
   return "waiting";
  };
@@ -184,7 +268,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
   if(done===undefined)return Promise.resolve();
   const pid=proc?.pid??slot.pid;
   if(proc===undefined&&pid===null)return Promise.resolve();
-  const send=(signal:NodeJS.Signals):void=>{try{if(proc!==undefined)proc.kill(signal);else process.kill(pid!,signal);}catch{}};
+  const send=(signal:NodeJS.Signals):void=>{if(pid!==null&&pid!==undefined)signalSidecarTreeV1(pid,signal);else try{proc?.kill(signal);}catch{}};
   send("SIGTERM");
   const timer=setTimeout(()=>{send("SIGKILL");},options.settings.graceSeconds*1000);
   return done.finally(()=>{clearTimeout(timer);});
@@ -194,7 +278,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
    try{
     const at=now();
     if(stopping||at-lastTick<200)return;
-    lastTick=at;refreshPeers();
+    lastTick=at;tickedMs=at;ticks++;lastHealthy=healthy;refreshPeers();
     const ready=healthy&&at-bootedMs>=options.settings.startAfterSeconds*1000,wanted=new Set(wantedSidecarsV1(options.settings,server,peers??0,environment.SEMIO_FLEET_SIDECARS).map(child=>child.name));
     const renewing=at-leasedAt>=protocol.renewMilliseconds;
     if(renewing)leasedAt=at;
@@ -204,6 +288,16 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
      if(slot.state==="running"){
       if(!keep){slot.halt="off";void end(slot);continue;}
       if(renewing)renew(slot);
+      if(slot.note===undefined&&at-(slot.checkedMs??-Infinity)>=protocol.heartbeatCheckMilliseconds){
+       slot.checkedMs=at;
+       const own=readSidecarRecordV1(sidecarFilesV1(options.facts.worktree,name).record),young=at-slot.startedMs<protocol.staleMilliseconds;
+       const beat=readSidecarBeatV1(options.facts.worktree,name)??null,heartbeat=sidecarHeartbeatAgeV1(options.facts.storeRoot,options.facts.originId,name,at)??null;
+       const beatMs=Math.max(...[heartbeat===null?-Infinity:at-heartbeat.ageMs,beat!==null?beat.atMs:-Infinity]);
+       const never=sidecarStartStalledNoteV1({startedMs:slot.startedMs,nowMs:at,deadlineMs:protocol.startDeadlineMilliseconds,beatMs:Number.isFinite(beatMs)?beatMs:null});
+       if(never!==undefined)slot.stalled=true;
+       const note=never??(young||slot.pid===null?undefined:sidecarStaleNoteV1({pid:slot.pid,startedMs:slot.startedMs,nowMs:at,staleMs:protocol.staleMilliseconds,recordSilentMs:own===undefined?null:Date.now()-own.wallMs,beat,heartbeat}));
+       if(note!==undefined){slot.note=note;void end(slot);}
+      }
       continue;
      }
      if(slot.state==="stopped")continue;
@@ -215,6 +309,13 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
      begin(slot);
     }
    }catch{}
+  },
+  health:(gate):SidecarHealthV1=>{
+   const wall=now(),value:SidecarHealthV1={version:1,originId:options.facts.originId,wallMs:wall,tickMs:tickedMs,ticks,gate:{healthy:lastHealthy,...gate},roles:slots.map(slot=>{
+    const record=readSidecarRecordV1(sidecarFilesV1(options.facts.worktree,slot.spec.name).record);
+    return {name:slot.spec.name,state:slot.state,pid:slot.pid,startedMs:slot.pid===null?null:slot.startedMs,recordAgeMs:record===undefined?null:Math.max(0,Date.now()-record.wallMs),lastExit:slot.lastExit===null?null:slot.lastExit.slice(0,300),restarts:slot.restarts,tail:readSidecarTailV1(join(directory,`${slot.spec.name}.log`))};
+   })};
+   requireShape("Health",value);return value;
   },
   report:():readonly SidecarStateV1[]=>slots.map(slot=>({name:slot.spec.name,state:slot.state,pid:slot.pid,restarts:slot.restarts,sinceMs:slot.sinceMs,lastExit:slot.lastExit,nextStartMs:slot.nextStartMs})),
   stop:async():Promise<void>=>{stopping=true;await Promise.all(slots.map(slot=>end(slot).catch(()=>{})));},

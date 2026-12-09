@@ -1,0 +1,21 @@
+[package]
+name = "semio-framework-native-storage-journal"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The native storage custody journal: allocation records, the event projection and replacement funding."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-journal"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

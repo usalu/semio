@@ -4,7 +4,8 @@ use std::{path::Path, time::{Duration, Instant}};
 
 fn fixture(mode: &str, marker: &Path) -> Command {
     let mut command = Command::new(std::env::current_exe().unwrap());
-    command.args(["--exact", "admitted::tests::owned_tree_fixture"])
+    let test = format!("{}::owned_tree_fixture", module_path!().split_once("::").map_or(module_path!(), |(_, path)| path));
+    command.args(["--exact", &test])
         .env("SEMIO_NATIVE_ADMITTED_TEST_MODE", mode)
         .env("SEMIO_NATIVE_ADMITTED_TEST_MARKER", marker);
     command

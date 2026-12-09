@@ -32,7 +32,7 @@ test("the files of the suites tables are every discovered test file without the 
  expect(real).toContain("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🟦️.ts");
 });
 
-test("a run checks every file in chunks with progress, a second run knows every verdict and runs nothing, and the summary satisfies its schema",scratch(async root=>{
+test("a run checks every file in chunks with progress, a second run knows every firm verdict and runs only the file that crashed without a named test, and the summary satisfies its schema",scratch(async root=>{
  world(root);const ran:string[]=[],lines:string[]=[],out:string[]=[],port=measuring(root,ran);
  await runLandBaselineV1(root,common(root,port,text=>out.push(text),line=>lines.push(line),{json:true}),{files:()=>FILES,chunk:2});
  const summary=JSON.parse(out[0]!);
@@ -41,7 +41,7 @@ test("a run checks every file in chunks with progress, a second run knows every 
  expect(ran).toEqual(FILES);expect(lines.filter(line=>line.includes("test file(s) checked")).map(line=>line.slice(0,26))).toEqual(["baseline: 2 of 5 test file","baseline: 4 of 5 test file","baseline: 5 of 5 test file"]);
  ran.length=0;out.length=0;
  await runLandBaselineV1(root,common(root,port,text=>out.push(text),()=>{},{json:true}),{files:()=>FILES,chunk:2});
- expect(ran).toEqual([]);expect(JSON.parse(out[0]!)).toMatchObject({total:5,cached:5,passed:3,red:2});
+ expect(ran).toEqual(["n/🧪️tests/d.ts"]);expect(JSON.parse(out[0]!)).toMatchObject({total:5,cached:4,passed:3,red:2});
 }));
 
 test("a cancelled run keeps the chunks it finished and the next run resumes with the remaining files only",scratch(async root=>{
@@ -83,9 +83,9 @@ test("the list prints the live reds with their tests in both languages and as th
 test("the command takes the baseline word and the list flag, hands the ports over and prints through the result channel",scratch(async root=>{
  expect(landArgumentsV1(["baseline","--list"])).toMatchObject({words:["baseline"],list:true});expect(landArgumentsV1(["baseline"]).list).toBe(false);expect(landOptionNamesV1().plain).toContain("--list");
  world(root);const ran:string[]=[],out:string[]=[],notes:string[]=[];
- const code=await runLandCliV1(root,["baseline","--json","--lang","en"],{},text=>out.push(text),{notice:line=>notes.push(line),run:{baseline:measuring(root,ran)},baseline:{files:()=>FILES,chunk:3}});
+ const code=await runLandCliV1(root,["baseline","--json","--language","en"],{},text=>out.push(text),{notice:line=>notes.push(line),run:{baseline:measuring(root,ran)},baseline:{files:()=>FILES,chunk:3}});
  expect(code).toBe(0);expect(JSON.parse(out[0]!)).toMatchObject({total:5,red:2});expect(ran).toEqual(FILES);
- const listed=await runLandCliV1(root,["baseline","--list","--lang","de"],{},text=>out.push(text),{notice:()=>{},run:{baseline:measuring(root,ran)}});
+ const listed=await runLandCliV1(root,["baseline","--list","--language","de"],{},text=>out.push(text),{notice:()=>{},run:{baseline:measuring(root,ran)}});
  expect(listed).toBe(0);expect(out[1]).toContain("Testdatei(en) auf dem Live-Baum rot");
- expect(await runLandCliV1(root,["baseline","extra","--lang","en"],{},text=>out.push(text),{notice:line=>notes.push(line)})).toBe(2);
+ expect(await runLandCliV1(root,["baseline","extra","--language","en"],{},text=>out.push(text),{notice:line=>notes.push(line)})).toBe(2);
 }));

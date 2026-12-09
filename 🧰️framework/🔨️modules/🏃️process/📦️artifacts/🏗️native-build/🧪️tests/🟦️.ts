@@ -390,12 +390,18 @@ for(const vector of fixture.resourceReads)test(`in-place resource read authority
 test("actual compiler resource read consumes in-place bytes and tracks only original authority",async()=>{
  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"h-")),input=join(root,"i"),capture=join(root,"c"),source=join(root,"m.rs"),binary=join(root,process.platform==="win32"?"m.exe":"m");
  const compilerOwner=fileURLToPath(new URL("../📥️resources/🧮️compiler/🦀️.rs",import.meta.url)),hashOwner=fileURLToPath(new URL("../../../../🔏️hash/🦀️.rs",import.meta.url));writeFileSync(input,Buffer.from("00ff0180","hex"));
- const program=`extern crate self as semio_framework_hash;#[path=${JSON.stringify(hashOwner)}]mod hash_owner;pub use hash_owner::sha256_hex;#[path=${JSON.stringify(compilerOwner)}]mod compiler_owner;fn track(path:&std::path::Path){println!("TRACK:{}",path.display());}fn main(){let args:Vec<String>=std::env::args().collect();let path=std::path::PathBuf::from(&args[1]);let bytes=compiler_owner::with_compiler_resources_v1(&args[4],&args[5],Some(path.clone()),Some(args[2].clone()),track,||compiler_owner::read(&path).unwrap());assert_eq!(bytes,vec![0,255,1,128]);println!("DIGEST:{}",sha256_hex(&bytes));}`;
+ const program=`extern crate self as semio_framework_hash;#[path=${JSON.stringify(hashOwner)}]mod hash_owner;pub use hash_owner::sha256_hex;#[path=${JSON.stringify(compilerOwner)}]mod compiler_owner;fn track(path:&std::path::Path){println!("TRACK:{}",path.display());}fn main(){let args:Vec<String>=std::env::args().collect();let path=std::path::PathBuf::from(&args[1]);let bytes=compiler_owner::with_compiler_resources_v1(&args[5],".",Some(path.clone()),Some(args[2].clone()),track,||compiler_owner::read(&path).unwrap());assert_eq!(bytes,vec![0,255,1,128]);println!("DIGEST:{}",sha256_hex(&bytes));}`;
  writeFileSync(source,program);const built=spawnSync("rustc",["--edition=2024",source,"-o",binary],{cwd:root,encoding:"utf8",timeout:60000});expect(built.status,built.stderr+String(built.error??"")).toBe(0);
  const ran=spawnSync(binary,[input,capture,"unused",root,compilerOwner],{cwd:root,encoding:"utf8",timeout:10000,env:{...process.env,CARGO_MANIFEST_DIR:root,CARGO_CRATE_NAME:"harness",SEMIO_COMPILER_RESOURCE_ROOT:capture}});expect(ran.status).toBe(0);
  const captures=readdirSync(capture);expect(captures.length).toBe(1);const observationPath=join(capture,captures[0],"observation.json"),observation=JSON.parse(readFileSync(observationPath,"utf8")),row=observation.resources[0];expect(readdirSync(join(capture,captures[0]))).toEqual(["observation.json"]);
  const digest=Buffer.from(await crypto.subtle.digest("SHA-256",readFileSync(input))).toString("hex");expect(row.path).toBe(input);expect(row.bytes).toBe(4);expect(row.sha256).toBe(digest);expect(new Ajv({strict:true}).compile(resourceReadSchema)(row)).toBe(true);expect(row.operation.source).toBe(compilerOwner);expect(row.callsite.source).toBe(source);
  expect(ran.stdout.trim().split("\n")).toEqual(["TRACK:"+input,"TRACK:"+observationPath,"DIGEST:"+digest]);expect(observation.completed).toBe(true);
+ mkdirSync(join(root,"x"));
+ for(const name of ["m.rs","/semio/workspace/m.rs"]){
+  const other=join(root,"c-"+(name.startsWith("/")?"v":"r"));mkdirSync(other);
+  const again=spawnSync(binary,[input,other,"unused",root,name],{cwd:join(root,"x"),encoding:"utf8",timeout:10000,env:{...process.env,CARGO_MANIFEST_DIR:join(root,"x"),CARGO_CRATE_NAME:"harness",SEMIO_COMPILER_RESOURCE_ROOT:other}});expect(again.status).toBe(0);
+  const moved=JSON.parse(readFileSync(join(other,readdirSync(other)[0]!,"observation.json"),"utf8"));expect(moved.producer).toEqual({manifest:join(root,"Cargo.toml"),source:source});
+ }
 });
 
 

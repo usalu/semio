@@ -1,5 +1,9 @@
 {
   "version": 1,
-  "count": 2,
-  "prefix": "warm"
+  "count": 8,
+  "minimum": 2,
+  "prefix": "warm",
+  "perSlot": {"memoryMegabytes": 4096, "diskMegabytes": 8192},
+  "memoryShare": 0.5,
+  "queue": {"directory": "queue", "pollMilliseconds": 5000, "reportMilliseconds": 60000}
 }

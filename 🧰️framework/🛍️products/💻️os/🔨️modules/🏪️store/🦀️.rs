@@ -118,6 +118,7 @@ pub use semio_os_store_config::retained_config_hydration::{ConfigStoreHydrationD
 
 pub mod durable_group {
     pub use semio_os_store_durable_group::*;
+    pub use semio_os_store_durable_group_commit::*;
     pub use semio_os_store_engine_stage::lifted_durable_group::*;
     pub use semio_os_store_durable_group_wire::lifted_durable_group::*;
 }

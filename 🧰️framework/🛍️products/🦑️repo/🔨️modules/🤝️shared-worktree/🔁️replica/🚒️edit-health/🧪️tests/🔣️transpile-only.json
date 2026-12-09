@@ -1,0 +1,15 @@
+{
+ "version": 1,
+ "cases": [
+  {"id": "a type error does not stop a test run", "operation": "test-file", "lane": "typescript", "codes": ["TS2322"], "kept": true, "expected": false},
+  {"id": "several type errors do not stop a test run", "operation": "test-file", "lane": "typescript", "codes": ["TS2322", "TS7006", "TS2345"], "kept": true, "expected": false},
+  {"id": "a syntax error stops a test run", "operation": "test-file", "lane": "typescript", "codes": ["TS1005"], "kept": true, "expected": true},
+  {"id": "a missing module stops a test run", "operation": "test-file", "lane": "typescript", "codes": ["TS2322", "TS2307"], "kept": true, "expected": true},
+  {"id": "a missing export stops a test run", "operation": "test-file", "lane": "typescript", "codes": ["TS2305"], "kept": true, "expected": true},
+  {"id": "a lane with no diagnostic may hide anything", "operation": "test-file", "lane": "typescript", "codes": [], "kept": true, "expected": true},
+  {"id": "a record cut at the diagnostic cap may hide a breaking code", "operation": "test-file", "lane": "typescript", "codes": ["TS2322", "TS2322", "TS2322", "TS2322", "TS2322", "TS2322", "TS2322", "TS2322", "TS2322", "TS2322"], "kept": true, "expected": true},
+  {"id": "a type check run is stopped by a type error", "operation": "typecheck", "lane": "typescript", "codes": ["TS2322"], "kept": true, "expected": true},
+  {"id": "a landing is stopped by a type error", "operation": "land", "lane": "typescript", "codes": ["TS2322"], "kept": true, "expected": true},
+  {"id": "the rust lane is never touched", "operation": "test-file", "lane": "rust", "codes": ["rustc"], "kept": true, "expected": true}
+ ]
+}

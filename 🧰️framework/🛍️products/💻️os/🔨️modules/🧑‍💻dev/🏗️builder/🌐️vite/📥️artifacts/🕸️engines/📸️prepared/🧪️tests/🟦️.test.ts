@@ -5,7 +5,7 @@ import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {join,resolve,sep} from "node:path";
 import {tmpdir} from "node:os";
 import fixture from "./🔣️.json" with {type:"json"};
-import {preparedRendererCargoSelectionsV1,preparedRendererRequestV1} from "../📋️contract/🟦️.ts";
+import {preparedRendererCargoSelectionsV1,preparedRendererRequestV1,preparedRendererRowsV1} from "../📋️contract/🟦️.ts";
 
 test("Vite serves only selected prepared engine packages",async()=>{
  const {createServer}=await import("vite"),{frameworkOsEngineDeliveriesV1}=await import("../../🟦️.ts"),{frameworkOsViteServeAllowV1}=await import("../../../../🟦️.ts");
@@ -17,11 +17,11 @@ test("Vite serves only selected prepared engine packages",async()=>{
 },30000);
 
 test("prepared React renderer selects exactly the authored engines",()=>{
- const schema={type:"object",required:["version","expected","variants","browser"],additionalProperties:false,properties:{version:{const:1},expected:{type:"array",minItems:3},variants:{type:"array",minItems:4},browser:{type:"object",required:["source","filter","owner"]}}};expect(new Ajv().validate(schema,fixture)).toBe(true);
+ const schema={type:"object",required:["version","expected","variants","browser","producers"],additionalProperties:false,properties:{producers:{type:"array",minItems:4},version:{const:1},expected:{type:"array",minItems:3},variants:{type:"array",minItems:4},browser:{type:"object",required:["source","filter","owner"]}}};expect(new Ajv().validate(schema,fixture)).toBe(true);
  const db=new Database(":memory:");try{db.exec("create table wanted (manifest text primary key, package text)");for(const row of fixture.expected)db.query("insert into wanted values (?,?)").run(row.manifest,row.packages[0]);const expected=db.query("select manifest,package from wanted order by manifest").all() as {manifest:string;package:string}[];
- const actual=preparedRendererCargoSelectionsV1(process.cwd());expect(actual.map(row=>({manifest:row.manifest,package:row.packages[0]})).sort((a,b)=>a.manifest.localeCompare(b.manifest))).toEqual(expected.sort((a,b)=>a.manifest.localeCompare(b.manifest)));
+ const actual=preparedRendererCargoSelectionsV1(process.cwd(),{variant:"gis2d"});expect(actual.map(row=>({manifest:row.manifest,package:row.packages[0]})).sort((a,b)=>a.manifest.localeCompare(b.manifest))).toEqual(expected.sort((a,b)=>a.manifest.localeCompare(b.manifest)));
  for(const row of actual){const manifest=Bun.TOML.parse(readFileSync(join(process.cwd(),row.manifest),"utf8")) as {package:{name:string}};expect(manifest.package.name).toBe(row.packages[0]);}
- for(const row of fixture.variants){const sql=db.query("select (? in ('gis2d','layout','raster') and ?='react' and ?='prototype' and ?=1) ok").get(row.variant,row.renderer,row.profile,Number(row.sourceCut)) as {ok:number};expect(preparedRendererRequestV1(row)).toBe(Boolean(sql.ok));expect(preparedRendererRequestV1(row)).toBe(row.accept);}
+ for(const row of fixture.variants){const sql=db.query("select (? in ('gis2d','layout','raster','bim','cad','draw') and ?='react' and ?='prototype' and ?=1) ok").get(row.variant,row.renderer,row.profile,Number(row.sourceCut)) as {ok:number};expect(preparedRendererRequestV1(row)).toBe(Boolean(sql.ok));expect(preparedRendererRequestV1(row)).toBe(row.accept);}
  }finally{db.close();}
 });
 
@@ -44,4 +44,14 @@ test("retained Surface check executes as an explicit path relative to the retain
   const path=(db.query("select './' || ? path").get(declaration.source) as {path:string}).path;
   expect(actual.cwd).toBe(root);expect(actual.arguments.at(-1)).toBe(path);expect(actual.arguments.at(-1)).toBe(declaration.filter);
  }finally{db.close();}
+});
+
+test("prepared renderer uses each authored Cargo producer",()=>{
+ const db=new Database(":memory:");try{db.exec("create table producers(id text, producer text)");for(const row of fixture.producers)db.query("insert into producers values (?,?)").run(row.id,row.producer);const expected=db.query("select id,producer from producers order by id").all();const rows=preparedRendererRowsV1("cad");expect(rows.map(row=>({id:row.id,producer:row.producer})).sort((a,b)=>a.id.localeCompare(b.id))).toEqual(expected);expect(preparedRendererRowsV1("gis2d").every(row=>row.producer==="browser-canvas")).toBe(true);}finally{db.close();}
+});
+
+test("selected spatial producer fits the closed Cargo planner",async()=>{
+ const base=join(process.cwd(),"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library"),{renderCargoProfileConfigurationV1,cargoProfileInvocationArgumentsV1}=await import(join(base,"🏗️build/🎚️mode/🦀️profile/🟦️.ts")),{cargoWorkspaceForManifest}=await import(join(base,"🗂️workspaces/🦀️cargo/🟦️.ts"));
+ const root=process.cwd(),row=preparedRendererRowsV1("cad").find(row=>row.id==="spatial-session");if(!row)throw Error("Actual spatial owner required");const selection=preparedRendererCargoSelectionsV1(root,{variant:"cad"}).find(item=>item.manifest===row.manifest);if(!selection)throw Error("Actual selected manifest required");const actual=join(root,selection.manifest),workspace=cargoWorkspaceForManifest(root,actual).manifest,rendered=renderCargoProfileConfigurationV1({version:1,mode:"prototype",target:"wasm32-unknown-unknown",producer:row.producer,operation:"build",selectedManifest:selection.manifest},workspace,"repository"),args=cargoProfileInvocationArgumentsV1(["build","--locked","--lib","--manifest-path",actual,"--target","wasm32-unknown-unknown","--profile","prototype","--config",join(root,".cargo/config.toml"),"--config","build.build-dir=\"/managed/repo/rust\""],rendered);
+ const db=new Database(":memory:");try{const oracle=db.query("select count(*) n from json_each(?)").get(JSON.stringify(args)) as {n:number};expect(oracle.n).toBe(args.length);expect(oracle.n).toBeLessThanOrEqual(512);expect(row.producer).toBe("browser-module");}finally{db.close();}
 });

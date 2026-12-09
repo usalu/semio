@@ -19,12 +19,13 @@ for(const row of fixture.cases)test(`Law: ${row.name}`,()=>{
  expect(hostAncestorDeadlockV1(policy,{totalMegabytes:row.totalMegabytes,floorMegabytes:row.floorMegabytes,minimumMegabytes:row.minimumMegabytes,ancestors:row.ancestors,ancestorMegabytes:row.ancestorMegabytes,otherRunning:row.otherRunning,waitedMilliseconds:row.waitedMilliseconds})).toEqual({deadlocked:row.deadlocked,possibleMegabytes:row.possibleMegabytes});
 });
 
+/** 🪢️ The enclosing grant uses its whole reservation (`resident`): memory the ancestor does not use is credited to the nested request (the nested-grant credit), so only a fully used reservation can leave too little. */
 test("a request naming the grant it runs in is refused at once when that grant leaves too little, never queued behind it",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
  const outer=request(8000,"outer");
  const started=Date.now();
  await withHostCapacityV1(options(directory,outer),async()=>{
-  await expect(withHostCapacityV1(options(directory,request(6553,"nested"),{parentGrant:outer.id}),async()=>undefined)).rejects.toThrow(/enclosing command outer holds 8000 MB.*wait for itself for ever/su);
+  await expect(withHostCapacityV1(options(directory,request(6553,"nested"),{parentGrant:outer.id,resident:async()=>8000}),async()=>undefined)).rejects.toThrow(/enclosing command outer holds 8000 MB.*wait for itself for ever/su);
  });
  expect(Date.now()-started).toBeLessThan(5000);
 });
@@ -32,7 +33,7 @@ test("a request naming the grant it runs in is refused at once when that grant l
 test("the grant of a parent process is found without being named, so a nested request in the process tree never waits for it",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
  await withHostCapacityV1(options(directory,request(8000,"outer")),async()=>{
-  await expect(withHostCapacityV1(options(directory,request(6553,"nested"),{ppid:process.pid}),async()=>undefined)).rejects.toThrow(/enclosing command outer/u);
+  await expect(withHostCapacityV1(options(directory,request(6553,"nested"),{ppid:process.pid,resident:async()=>8000}),async()=>undefined)).rejects.toThrow(/enclosing command outer/u);
  });
 });
 

@@ -29,7 +29,7 @@ test("command help names the command and what it needs without loading it", () =
     const result = spawnSync(process.execPath, [entry, id!, ...argument], { cwd: root, encoding: "utf8", timeout: 15_000 });
     expect(result.error).toBeUndefined();
     expect(result.status, result.stderr).toBe(0);
-    const row = registry.commands.find((command) => command.id === id)!, language = argument.includes("--lang=de") ? "de" : "en";
+    const row = registry.commands.find((command) => command.id === id)!, language = argument.includes("--language=de") ? "de" : "en";
     expect(result.stdout.split("\n")[0]).toBe(`${id} - ${row.summary[language]}`);
   }
 });
@@ -65,7 +65,7 @@ test("independent bundler confirms eager startup uses only platform, routing and
   const source = readFileSync(entry, "utf8");
   expect(registry.commands.map((command) => command.id)).toEqual(fixture.commands);
   for (const command of registry.commands) expect(source.includes(`import("./${command.module}")`), command.id).toBe(true);
-  const result = spawnSync(process.execPath, ["-", "--help", "--lang=en"], { cwd: root, encoding: "utf8", input: compiled.outputFiles[0]!.text, timeout: 15_000 });
+  const result = spawnSync(process.execPath, ["-", "--help", "--language=en"], { cwd: root, encoding: "utf8", input: compiled.outputFiles[0]!.text, timeout: 15_000 });
   expect(result.status, result.stderr).toBe(0);
   checkHelp(result.stdout);
 }, 30_000);

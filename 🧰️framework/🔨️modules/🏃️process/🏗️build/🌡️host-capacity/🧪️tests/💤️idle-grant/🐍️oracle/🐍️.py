@@ -25,7 +25,10 @@ def charged(case):
     short_window = child is not None and child >= rules["childlessAfterMilliseconds"] and low >= rules["childlessAfterMilliseconds"]
     if not (long_window or short_window):
         return None
-    return min(reserved, max(rules["keepMegabytes"], math.ceil(observed * rules["keepBasisPoints"] / 10000)))
+    if observed <= 0 and grant.get("retainReservation"):
+        return 0
+    keep = rules.get("serviceKeepMegabytes", rules["keepMegabytes"]) if grant["operation"] == "interactive-service" else rules["keepMegabytes"]
+    return min(reserved, max(keep, math.ceil(observed * rules["keepBasisPoints"] / 10000)))
 
 
 print(json.dumps([charged(case) for case in fixture["cases"]]))

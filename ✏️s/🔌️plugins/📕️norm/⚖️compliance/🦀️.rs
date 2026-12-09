@@ -36,6 +36,7 @@ pub use norm_error_and_family::*;
 
 #[path = "⚡️incremental-evaluation/🦀️.rs"]
 pub mod incremental_evaluation;
+pub use incremental_evaluation::LiveRequest;
 
 pub use semio_s_plugin_norm_design_case::{design_case, spec_trace};
 

@@ -1,5 +1,6 @@
 import{randomBytes}from"node:crypto";
 import{mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{readdir,readFile,stat}from"node:fs/promises";
 import{join}from"node:path";
 import{bindCatalogV1,handleTextV1}from"../../🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{storeGateV1,type StoreSkipV1}from"../🔌️store-gate/🟦️.ts";
@@ -127,12 +128,14 @@ export function appendClaimEventV1(directory:string,event:ClaimEventV1):string|u
  try{mkdirSync(directory,{recursive:true});const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,JSON.stringify(event),{flag:"wx"});renameSync(temporary,path);return path;}catch{return undefined;}
 }
 
+const eventFile=(name:string):boolean=>name.endsWith(".json")&&!name.startsWith(".");
+
 /** 📖️ Reads the events of every folder, newest first up to `maximumEvents`; a file that is oversize, damaged or not an event is skipped and counted. */
 export function readClaimEventsV1(directories:readonly string[]):Readonly<{events:readonly ClaimEventV1[];damaged:number}>{
  const events:ClaimEventV1[]=[];
  let damaged=0;
  for(const directory of directories){
-  let names:string[];try{names=readdirSync(directory).filter(name=>name.endsWith(".json")).sort().reverse();}catch{continue;}
+  let names:string[];try{names=readdirSync(directory).filter(eventFile).sort().reverse();}catch{continue;}
   for(const name of names){
    if(events.length>=FILE_CLAIMS_POLICY_V1.maximumEvents)return Object.freeze({events:Object.freeze(events),damaged});
    const path=join(directory,name);
@@ -144,6 +147,52 @@ export function readClaimEventsV1(directories:readonly string[]):Readonly<{event
   }
  }
  return Object.freeze({events:Object.freeze(events),damaged});
+}
+
+/** 🧠️ Events already read, by file path: an event file is never edited, so a path is read once (`null` marks a damaged one). */
+export type ClaimEventMemoV1=Map<string,ClaimEventV1|null>;
+
+/** 📖️ The asynchronous form of `readClaimEventsV1` for a slow store (a network mount): it lists each folder without blocking the event loop, skips hidden names (the AppleDouble `._*` files a macOS client leaves on a network share), reads at most `concurrency` files at a time and, with a `known` memo, only the files it has not read before, so a refresh of a folder with thousands of events costs one listing. Same order, same cap, same result as the synchronous reader.
+ * @see https://nodejs.org/api/fs.html#fspromisesreaddirpath-options */
+export async function readClaimEventsAsyncV1(directories:readonly string[],options:Readonly<{signal?:AbortSignal;known?:ClaimEventMemoV1;concurrency?:number}>={}):Promise<Readonly<{events:readonly ClaimEventV1[];damaged:number}>>{
+ const events:ClaimEventV1[]=[],known=options.known,width=Math.max(1,options.concurrency??FILE_CLAIMS_POLICY_V1.readConcurrency),seen=new Set<string>();
+ let damaged=0;
+ const load=async(path:string):Promise<ClaimEventV1|null>=>{
+  const held=known?.get(path);
+  if(held!==undefined)return held;
+  let value:ClaimEventV1|null=null;
+  try{
+   if((await stat(path)).size<=FILE_CLAIMS_POLICY_V1.maximumEventBytes){const parsed:unknown=JSON.parse(await readFile(path,"utf8"));if(valid(parsed))value=parsed;}
+  }catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return null;}
+  known?.set(path,value);
+  return value;
+ };
+ scan:for(const directory of directories){
+  options.signal?.throwIfAborted();
+  let names:string[];try{names=(await readdir(directory)).filter(eventFile).sort().reverse();}catch{continue;}
+  for(let start=0;start<names.length;start+=width){
+   options.signal?.throwIfAborted();
+   const batch=names.slice(start,start+width).map(name=>join(directory,name));
+   for(const path of batch)seen.add(path);
+   for(const value of await Promise.all(batch.map(load))){
+    if(events.length>=FILE_CLAIMS_POLICY_V1.maximumEvents)break scan;
+    if(value===null)damaged++;else events.push(value);
+   }
+  }
+ }
+ if(known!==undefined&&known.size>FILE_CLAIMS_POLICY_V1.maximumEvents*2)for(const path of known.keys())if(!seen.has(path))known.delete(path);
+ return Object.freeze({events:Object.freeze(events),damaged});
+}
+
+/** 📍️ The asynchronous form of `claimDirectoriesV1`: the same folders, the listing of the origins without blocking the event loop. */
+export async function claimDirectoriesAsyncV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;origin?:string}>):Promise<ClaimDirectoriesV1>{
+ const local=join(input.root,...FILE_CLAIMS_POLICY_V1.localDirectory),store=input.environment.SEMIO_FLEET_STORE_ROOT;
+ if(store===undefined||store===""||input.origin===undefined||input.origin==="")return Object.freeze({write:local,read:Object.freeze([local])});
+ if(!storeGateV1.open(store))return Object.freeze({write:local,read:Object.freeze([local]),skipped:storeGateV1.skip(store)});
+ const origins=join(store,...FILE_CLAIMS_POLICY_V1.fleetOriginsDirectory),own=join(origins,input.origin,FILE_CLAIMS_POLICY_V1.fleetClaimsDirectory);
+ let names:string[]=[];
+ try{names=await readdir(origins);}catch{}
+ return Object.freeze({write:own,read:Object.freeze([...new Set([own,...names.sort().map(name=>join(origins,name,FILE_CLAIMS_POLICY_V1.fleetClaimsDirectory))])])});
 }
 
 /** 🧹️ Removes the event files older than the retention (a day, longer than any claim lives, so no live claim loses an event); returns how many. */

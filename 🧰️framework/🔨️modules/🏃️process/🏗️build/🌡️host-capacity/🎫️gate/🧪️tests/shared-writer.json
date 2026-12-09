@@ -4,5 +4,12 @@
   "ownerFile": "owner",
   "contended": false,
   "unlocked": true,
-  "activeMegabytes": 64
+  "activeMegabytes": 64,
+  "replacedWhileWaiting": {
+    "predecessor": "123:100000:gate-owner",
+    "successor": "123:100001:gate-heir",
+    "hardLinkName": "alias",
+    "successorContends": true,
+    "hardLinkRefused": true
+  }
 }

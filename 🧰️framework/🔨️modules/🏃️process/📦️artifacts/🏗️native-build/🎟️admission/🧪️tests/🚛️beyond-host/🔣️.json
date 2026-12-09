@@ -5,6 +5,10 @@
   "classHostMegabytes": 16384,
   "finalMegabytes": 4096,
   "cases": [
+    {"name": "cad lean does not inherit thin measurement", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "lto": "off", "learned": null, "host": 16384, "beyond": false, "kind": null},
+    {"name": "cad thin keeps measured peak", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "lto": "thin", "learned": null, "host": 16384, "beyond": true, "kind": "budget"},
+    {"name": "cad unknown lto stays conservative", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "lto": "unknown", "learned": null, "host": 16384, "beyond": true, "kind": "budget"},
+    {"name": "cad lean learned peak still applies", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "lto": "off", "learned": 5000, "host": 16384, "beyond": true, "kind": "budget"},
     {"name": "the cad final on a 16 GB worker", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": true, "kind": "budget"},
     {"name": "the cad final on the 32 GB coordinator", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 32768, "beyond": false, "kind": null},
     {"name": "the puzzle final on a 16 GB worker", "crate": "semio_hub_puzzle_component", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": true, "kind": "budget"},
@@ -17,6 +21,8 @@
     {"name": "a machine just above the class host carries it", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 16385, "beyond": false, "kind": null},
     {"name": "an unlisted unit learned above the final budget belongs to a bigger machine", "crate": "unknown_crate", "target": "wasm32-unknown-unknown", "learned": 5000, "host": 16384, "beyond": true, "kind": "budget"},
     {"name": "a unit above what the machine can ever hold is larger than the machine, not merely over its budget", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 9000, "host": 16384, "holdable": 8000, "beyond": true, "kind": "larger"},
-    {"name": "a unit below what the machine can hold keeps the budget kind", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 6144, "host": 16384, "holdable": 8000, "beyond": true, "kind": "budget"}
+    {"name": "a unit below what the machine can hold keeps the budget kind", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 6144, "host": 16384, "holdable": 8000, "beyond": true, "kind": "budget"},
+    {"name": "a unit whose forecast with the admission headroom is above what the machine can hold is larger, though its raw peak is below", "crate": "unknown_crate", "target": "host", "learned": 7883, "host": 16384, "holdable": 9012, "beyond": true, "kind": "larger"},
+    {"name": "a unit whose forecast with the admission headroom still fits what the machine can hold keeps the budget kind", "crate": "unknown_crate", "target": "host", "learned": 7800, "host": 16384, "holdable": 9012, "beyond": true, "kind": "budget"}
   ]
 }

@@ -11,8 +11,8 @@
         "horizonMs": 86400000,
         "backfill": true,
         "historyKeep": 8,
-        "presentationFlags": ["--json", "--lang", "--language", "--agent", "--progress", "--no-color", "--quiet", "--verbose", "--file"],
-        "valueFlags": ["--lang", "--language", "--agent", "--file"]
+        "presentationFlags": ["--json", "--language", "--language", "--agent", "--progress", "--no-color", "--quiet", "--verbose", "--file"],
+        "valueFlags": ["--language", "--language", "--agent", "--file"]
       }
     },
     "Source": {"type": "string", "enum": ["progress", "history", "class", "fallback"]},

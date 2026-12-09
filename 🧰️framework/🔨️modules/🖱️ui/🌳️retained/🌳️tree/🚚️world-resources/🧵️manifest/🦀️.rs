@@ -10,7 +10,7 @@ struct Marker { page: Option<WindowResourcePage>, id: UiNodeId, active: bool }
 pub struct WorldManifestCursor {
     source: usize, generation: u64, revision: ui_contract::UiRevision, window_generation: u64,
     surface_id: UiNodeId, target: UiNodeId, window: ui_contract::UiText, surface: ui_contract::UiText,
-    lane: ui_scene::World3dSceneLane, bytes: usize, expected_hash: u64,
+    lane: ui_scene::SceneResourceLane, bytes: usize, expected_hash: u64,
     phase: u8, search: usize, surface_index: usize, child: usize, root_index: usize, root_found: bool,
     marker_index: usize, ordinal: usize, count: usize, active: usize, total: usize,
     pos: usize, part: u8, digits: usize, number: u64, owner: u64, digest: u64, extent: u32,
@@ -37,8 +37,9 @@ impl WorldManifestCursor {
         (grant.maximum_items >= 1 && grant.maximum_depth >= 1 && grant.maximum_copy_bytes >= Self::step_copy_bytes()).then_some(RetainedCloneProgress { copied_items: 1, copied_bytes: Self::step_copy_bytes(), ..Default::default() })
     }
     /// 🪪️ The caller authenticates the scene reference against this exact mounted surface before birth.
-    pub fn new(document: &UiDocumentTree, window_generation: u64, surface_id: UiNodeId, window: &str, surface: &str, lane: ui_scene::World3dSceneLane, reference: &ui_scene::SceneLaneRef, grant: RetainedCloneGrant) -> Result<Option<(Self, RetainedCloneProgress)>, WorldResourceScanFault> {
+    pub fn new(document: &UiDocumentTree, window_generation: u64, surface_id: UiNodeId, window: &str, surface: &str, lane: impl Into<ui_scene::SceneResourceLane>, reference: &ui_scene::SceneLaneRef, grant: RetainedCloneGrant) -> Result<Option<(Self, RetainedCloneProgress)>, WorldResourceScanFault> {
         if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_copy_bytes < Self::birth_copy_bytes() { return Ok(None); }
+        let lane = lane.into();
         if window_generation == 0 || window.is_empty() || reference.lane != lane.name() || reference.hash.len() != 16 || !reference.hash.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) { return Err(WorldResourceScanFault::Identity); }
         let window = ui_contract::UiText::try_from_str(window).ok_or(WorldResourceScanFault::Identity)?;
         let surface = ui_contract::UiText::try_from_str(surface).ok_or(WorldResourceScanFault::Identity)?;
@@ -53,7 +54,7 @@ impl WorldManifestCursor {
     /// 🔑️ Borrows the semantic surface key authenticated at cursor birth.
     pub fn surface_key(&self) -> &str { self.surface.as_str() }
     /// 🛤️ Identifies the lane authenticated at manifest birth.
-    pub fn lane(&self) -> ui_scene::World3dSceneLane { self.lane }
+    pub fn lane(&self) -> ui_scene::SceneResourceLane { self.lane }
     pub fn expected_hash(&self) -> u64 { self.expected_hash }
     pub fn bytes(&self) -> usize { self.bytes }
     pub fn len(&self) -> usize { self.count }
@@ -89,7 +90,7 @@ impl WorldManifestCursor {
             0 => {
                 let Some(record) = document.nodes.get_index(self.search) else { return Ok(WorldManifestStep::Pending) };
                 if record.id == self.surface_id {
-                    if record.key != self.surface || !matches!(&record.component, ui_contract::Component::Surface(props) if props.kind == ui_contract::SurfaceKind::World3d) { return Err(WorldResourceScanFault::Identity); }
+                    if record.key != self.surface || !matches!(&record.component, ui_contract::Component::Surface(props) if matches!((self.lane.kind(), props.kind), (ui_scene::SceneResourceKind::World3d, ui_contract::SurfaceKind::World3d) | (ui_scene::SceneResourceKind::Canvas2d, ui_contract::SurfaceKind::Canvas2d))) { return Err(WorldResourceScanFault::Identity); }
                     self.surface_index = self.search; self.child = 0; self.phase = 1;
                 } else { self.search += 1; }
             }

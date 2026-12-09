@@ -1,0 +1,424 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index f881fb8e549..1a1765a5c76 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -21,12 +21,33 @@ members = [
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🎟️owner/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📈️grow/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📏️measurement/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📜️journal/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🪶️extent/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️retirement-backend/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/⚖️decisions/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️port/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧾️metadata/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔒️mapping/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📄️retirement-file/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/⏱️verification/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📋️state/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📥️borrower/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/📋️contract/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/📦️packages/🦀️rust",
+-    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust",
+@@ -682,6 +703,7 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⚙️preferences/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📦️packages/🦀️rust",
+@@ -748,7 +770,12 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/📸️capture/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/👟️kick/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🪫️relief/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🏦️headroom/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/📦️packages/🦀️rust",
+@@ -756,6 +783,7 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⏱️profile/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🔐️sealed/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust",
+@@ -764,6 +792,8 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/📊️status/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🌊️stream/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏷️claims/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📊️reporting/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/📊️compare/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust",
+@@ -771,19 +801,27 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🏭️generated-inputs/📊️observations/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/📋️plan/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧮️aggregate/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🌳️tree-epoch/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📌️pinned-snapshot/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🪧️door-board/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/📇️registry/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/📋️catalogues/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📋️status/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📋️status/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📋️status/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🗃️staging/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📝️worker-report/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌊️backlog/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/📜️contract/📦️packages/🦀️rust",
+@@ -795,14 +833,19 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🛡️memory/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📊️status/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/📁️inventory/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏃️exec/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏗️emit/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/📁️inventory/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/📋️plan/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️native-tools/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/📋️report/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🎬️tasks/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/📦️packages/🦀️rust",
+@@ -838,6 +881,7 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📇️book/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/📦️packages/🦀️rust",
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust/Cargo.toml
+index 90e0f64c2a7..01f444b0187 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,7 @@ path = "../../🦀️.rs"
+ 
+ [dependencies]
+ semio-framework-io-ordered-json = { path = "../../../../../../../../🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
++semio-framework-native-image-attach = { path = "../../../🔗️attach/📦️packages/🦀️rust" }
+ semio-framework-native-image-grow = { path = "../../../📈️grow/📦️packages/🦀️rust" }
+ 
+ [[test]]
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🟦️.ts
+index 09b07145e69..e13ea505b3c 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🟦️.ts
+@@ -1,6 +1,6 @@
+ import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
+ import schema from"./🧬️schema/🔣️.json" with { type: "json" };
+-import{appendNativeImageShardEventV1,nativeImageShardCapBytesV1,nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardSizedBytesV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../🧩️shard/🟦️.ts";
++import{appendNativeImageShardEventV1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardSizedBytesV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../🧩️shard/🟦️.ts";
+ import{nativeImageDetachBusyV1}from"../🔁️detach/🟦️.ts";
+ import{nativeImageClampV1,nativeImageShrinkV1}from"../🪫️relief/🟦️.ts";
+ const protocol=schema.definitions.Protocol.const,shard=NATIVE_IMAGE_SHARD_V1,align=shard.alignBytes;
+@@ -17,7 +17,7 @@ const alignDown=(value:number)=>Math.floor(value/align)*align;
+ export type NativeImageGrowthPlanV1=Readonly<{action:"none"|"grow"|"wait"|"refused";mode:"online"|"detached"|"unsupported";reason:"unsupported"|"at-cap"|"below-threshold"|"enough"|"host-short"|"budget"|"held"|"ok";targetBytes:number;deltaBytes:number}>;
+ /** 📈️ Decides the growth of one image from its numbers: it never shrinks (the target is above the capacity, which is at least what is used), never passes the platform cap, only starts when the peak of used and measured bytes reaches `growAtPercent` of the capacity, aims at the peak plus the rule's headroom, and is cut down to what the host can give (a share of its free bytes, the larger envelope plus the initial extent, and `hostKeepBytes` that stay free afterwards, never below the protocol's keep nor above its maximum) and to the room the commitment budget leaves; a part of the wanted growth is still growth. A detached platform whose image is held answers `wait` with the target it will take. Pure and language-agnostic.
+  * @see ./🧪️tests/🐍️.py */
+-export function nativeImageGrowthPlanV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"headroomPercent"|"hostFreeReservePercent">,facts:Readonly<{capacityBytes:number;usedBytes:number;measuredBytes?:number;hostFreeBytes:number;hostKeepBytes?:number;budgetRoomBytes?:number;held:boolean}>):NativeImageGrowthPlanV1{
++export function nativeImageGrowthPlanV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes"|"headroomPercent">,facts:Readonly<{capacityBytes:number;usedBytes:number;measuredBytes?:number;hostFreeBytes:number;hostKeepBytes?:number;budgetRoomBytes?:number;held:boolean}>):NativeImageGrowthPlanV1{
+  const mode=nativeImageGrowthModeV1(platform),no=(action:NativeImageGrowthPlanV1["action"],reason:NativeImageGrowthPlanV1["reason"],targetBytes=facts.capacityBytes):NativeImageGrowthPlanV1=>Object.freeze({action,mode,reason,targetBytes,deltaBytes:targetBytes-facts.capacityBytes});
+  if(mode==="unsupported")return no("refused","unsupported");
+  const cap=alignDown(nativeImageShardCapBytesV1(platform,rule));
+@@ -26,7 +26,7 @@ export function nativeImageGrowthPlanV1(platform:string,rule:Pick<NativeImageSha
+  if(peak*100<facts.capacityBytes*protocol.growAtPercent)return no("none","below-threshold");
+  const wanted=Math.min(cap,nativeImageShardWantBytesV1(rule,peak));
+  if(wanted<=facts.capacityBytes)return no("none","enough");
+- const keep=Math.min(protocol.hostKeepMaximumBytes,Math.max(protocol.hostKeepBytes,facts.hostKeepBytes??0)),share=Math.floor(facts.hostFreeBytes*rule.hostFreeReservePercent/100),left=facts.hostFreeBytes-keep-protocol.initialBytes;
++ const keep=Math.min(protocol.hostKeepMaximumBytes,Math.max(protocol.hostKeepBytes,facts.hostKeepBytes??0)),share=Math.max(0,facts.hostFreeBytes-nativeImageHostFloorBytesV1(rule.volumeBytes)),left=facts.hostFreeBytes-keep-protocol.initialBytes;
+  const allowed=alignDown(Math.max(0,Math.min(share,left))),budget=facts.budgetRoomBytes===undefined?Infinity:alignDown(Math.max(0,facts.budgetRoomBytes));
+  if(allowed<align)return no("refused","host-short");
+  if(budget<align)return no("refused","budget");
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🦀️.rs
+index 4f46760847d..d3b52b9b445 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🦀️.rs
+@@ -3,6 +3,7 @@
+ //! @see ../🧩️shard/🟦️.ts
+ 
+ use semio_framework_io_ordered_json::Json;
++use semio_framework_native_image_attach::{attach as attach_image, attempt_of};
+ use semio_framework_native_image_grow::{at, Control, ImageLease, Leased, Row};
+ use std::{collections::BTreeMap, fs, io::Write, path::{Path, PathBuf}, sync::LazyLock, time::Duration};
+ 
+@@ -96,7 +97,16 @@ pub fn append_grown(directory: &Path, id: &str, capacity_bytes: i64, at_ms: u64)
+ fn cap_bytes(platform: &str, rule: &Json) -> i64 {
+     let key = match platform { "darwin" => "darwin", "linux" => "linux", "win32" | "windows" => "windows", _ => return 0 };
+     let declared = int(at(&SHARD, &["maximumImageBytes", key]));
+-    rule.get("maximumImageBytes").and_then(Json::as_f64).map_or(declared, |limit| declared.min(limit as i64))
++    let own = rule.get("maximumImageBytes").and_then(Json::as_f64).map_or(declared, |limit| declared.min(limit as i64));
++    volume_bytes(rule).map_or(own, |total| own.min(volume_scaled(&["volume", "imageMaximum"], total)))
++}
++
++fn volume_bytes(rule: &Json) -> Option<i64> { rule.get("volumeBytes").and_then(Json::as_f64).map(|value| value as i64) }
++
++fn volume_scaled(path: &[&str], total: i64) -> i64 {
++    let node = at(&SHARD, path);
++    let (high, low) = (int(at(node, &["maximumBytes"])), int(at(node, &["minimumBytes"])));
++    if total <= 0 { high } else { high.min(low.max(total * int(at(node, &["basisPoints"])) / 10000)) }
+ }
+ 
+ fn want_bytes(rule: &Json, need: i64) -> i64 {
+@@ -130,7 +140,7 @@ pub fn plan(platform: &str, rule: &Json, facts: &Facts) -> Plan {
+     let wanted = cap.min(want_bytes(rule, peak));
+     if wanted <= facts.capacity_bytes { return no("none", "enough", facts.capacity_bytes); }
+     let keep = growth("hostKeepMaximumBytes").min(growth("hostKeepBytes").max(facts.host_keep_bytes.unwrap_or(0)));
+-    let share = facts.host_free_bytes * rule.get("hostFreeReservePercent").map_or(0, int) / 100;
++    let share = (facts.host_free_bytes - volume_bytes(rule).map_or(0, |total| volume_scaled(&["volume", "hostFloor"], total))).max(0);
+     let left = facts.host_free_bytes - keep - growth("initialBytes");
+     let allowed = align_down(0.max(share.min(left)));
+     let budget = facts.budget_room_bytes.map_or(i64::MAX / 4, |room| align_down(room.max(0)));
+@@ -271,9 +281,8 @@ impl Darwin<'_> {
+         if !mounted(&home.mount_point) { return Err(format!("Mounted home image required before a shard is mounted: {}", home.mount_point.display())); }
+         fs::create_dir_all(&layout.mount_point).map_err(|error| error.to_string())?;
+         if mounted(&layout.mount_point) { return Ok(()); }
+-        let lifecycle = at(&SHARD, &["lifecycle", "darwin"]);
+-        let arguments = fill(at(lifecycle, &["attachArguments"]), &[("mountPoint", layout.mount_point.to_string_lossy().into_owned()), ("image", layout.image.to_string_lossy().into_owned())]);
+-        call(self.run, at(lifecycle, &["attachProgram"]).as_str().unwrap_or(""), &arguments)?;
++        let run = |program: &str, args: &[String], _: Duration| attempt_of(call(self.run, program, args));
++        attach_image(&run, &layout.mount_point.to_string_lossy(), &layout.image.to_string_lossy(), Duration::from_secs(120))?;
+         if mounted(&layout.mount_point) { Ok(()) } else { Err(format!("Shard {} is not mounted at {}", layout.id, layout.mount_point.display())) }
+     }
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🐍️.py b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🐍️.py
+index 0549e472930..2aeb93556fa 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🐍️.py
+@@ -5,6 +5,13 @@ CAPS={"darwin":32*GIB,"linux":128*GIB,"win32":64*GIB}
+ MODES={"darwin":"detached","linux":"online","win32":"detached"}
+ GROW_AT=85;KEEP=3*GIB;KEEP_MAX=8*GIB;INITIAL=64*(1<<20)
+ FLOOR=4*GIB;PERCENTILE=9500;HEADROOM=50
++def scaled(rule,total):
++    return rule[2] if total is None else min(rule[2],max(rule[1],total*rule[0]//10000))
++HOST_FLOOR=(1000,16*GIB,96*GIB);IMAGE_MAXIMUM=(1200,4*GIB,128*GIB)
++def floor_of(rule):
++    return 0 if rule.get("volumeBytes") is None else scaled(HOST_FLOOR,rule["volumeBytes"])
++def volume_cap(rule):
++    return 1<<62 if rule.get("volumeBytes") is None else scaled(IMAGE_MAXIMUM,rule["volumeBytes"])
+ def down(v):return v//GIB*GIB
+ def want(rule,need):return max(GIB,-(-(need*(100+rule["headroomPercent"])//100)//GIB)*GIB)
+ def plan(platform,rule,f):
+@@ -13,14 +20,14 @@ def plan(platform,rule,f):
+         t=f["capacityBytes"] if target is None else target
+         return {"action":action,"mode":mode,"reason":reason,"targetBytes":t,"deltaBytes":t-f["capacityBytes"]}
+     if mode=="unsupported":return out("refused","unsupported")
+-    cap=down(min(CAPS[platform],rule.get("maximumImageBytes",1<<62)))
++    cap=down(min(CAPS[platform],rule.get("maximumImageBytes",1<<62),volume_cap(rule)))
+     if f["capacityBytes"]>=cap:return out("none","at-cap")
+     peak=max(f["usedBytes"],f.get("measuredBytes",0))
+     if peak*100<f["capacityBytes"]*GROW_AT:return out("none","below-threshold")
+     wanted=min(cap,want(rule,peak))
+     if wanted<=f["capacityBytes"]:return out("none","enough")
+     keep=min(KEEP_MAX,max(KEEP,f.get("hostKeepBytes",0)))
+-    share=f["hostFreeBytes"]*rule["hostFreeReservePercent"]//100
++    share=max(0,f["hostFreeBytes"]-floor_of(rule))
+     left=f["hostFreeBytes"]-keep-INITIAL
+     allowed=down(max(0,min(share,left)))
+     budget=down(max(0,f["budgetRoomBytes"])) if "budgetRoomBytes" in f else None
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🔣️.json
+index f65f7d271aa..c0e0964edc1 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🔣️.json
+@@ -2,7 +2,6 @@
+ "rule": {
+ "enabled": true,
+ "headroomPercent": 100,
+-"hostFreeReservePercent": 66,
+ "roots": [
+ {
+ "prefix": "u/l",
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🟦️.ts
+index 0e1858eef51..9720e718101 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🧪️tests/🟦️.ts
+@@ -27,8 +27,8 @@ test("the corpus is schema-valid and the sizing rule is closed",()=>{
+ test("the growth plan of every corpus row equals the independent oracle, and the hand-checked rows say what the fleet needs",()=>{
+  const ours=corpus.growth.map(plan);expect(ours).toEqual(answers.growth);
+  const by=(name:string)=>ours[corpus.growth.findIndex(row=>row.name===name)]!;
+- expect(by("m12 cargo shard full, host 15 GB")).toMatchObject({action:"grow",targetBytes:25*GiB,deltaBytes:9*GiB});
+- expect(by("same but held by cargo")).toMatchObject({action:"wait",reason:"held",targetBytes:25*GiB});
++ expect(by("m12 cargo shard full, host 15 GB")).toMatchObject({action:"grow",targetBytes:27*GiB,deltaBytes:11*GiB});
++ expect(by("same but held by cargo")).toMatchObject({action:"wait",reason:"held",targetBytes:27*GiB});
+  expect(by("host keeps 3 GiB")).toMatchObject({action:"refused",reason:"host-short",deltaBytes:0});
+  expect(by("at cap")).toMatchObject({action:"none",reason:"at-cap"});expect(by("below threshold").action).toBe("none");
+  expect(by("budget room only 2 GiB")).toMatchObject({action:"grow",deltaBytes:2*GiB});expect(by("budget exhausted")).toMatchObject({action:"refused",reason:"budget"});
+@@ -53,9 +53,10 @@ test("the lane sizing equals the oracle, lowers the gate of a small host to the
+  expect(ours).toEqual(answers.lane);
+  const sized=nativeImageLaneSizingV1(rule,0,[5*GiB,6*GiB,6*GiB,7*GiB]);requireNativeImageShardRuleV1(sized.rule);expect(sized.rule.roots[1]).toEqual(rule.roots[1]);expect(sized.needBytes).toBe(7*GiB);
+  const choose=(given:NativeImageShardRuleV1,hostFreeBytes:number)=>nativeImageShardSelectV1({rule:given,platform:"darwin",live:new Map(),path:"u/l/lane1/x",hostFreeBytes});
+- expect(choose(rule,21*GiB)).toMatchObject({kind:"refused",reason:"host-free"});
+- const small=choose(sized.rule,21*GiB);expect(small).toMatchObject({kind:"birth",capacityBytes:13*GiB});
+- const roomy=choose(sized.rule,200*GiB);expect(roomy).toMatchObject({kind:"birth",capacityBytes:32*GiB});
++ const scaled=(given:NativeImageShardRuleV1)=>({...given,volumeBytes:400e9});
++ expect(choose(scaled(rule),21*GiB)).toMatchObject({kind:"refused",reason:"host-free"});
++ const small=choose(scaled(sized.rule),40e9+13*GiB);expect(small).toMatchObject({kind:"birth",capacityBytes:13*GiB});
++ const roomy=choose(scaled(sized.rule),200*GiB);expect(roomy).toMatchObject({kind:"birth",capacityBytes:32*GiB});
+  expect(nativeImageLaneSizingV1(rule,0,[]).rule).toBe(rule);
+ });
+ test("a lane need above what the cap holds with its headroom is cut to it, so the lane is born at the cap instead of being refused for a size it can never have",()=>{
+@@ -107,7 +108,7 @@ test("an online platform grows without any lease while the image stays mounted a
+ const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+": "+row.stderr+row.stdout);return row.stdout;};
+ test.skipIf(process.platform!=="darwin")("on macOS a mounted image cannot be stretched (measured), a holder makes the planned growth wait with the image untouched and writable, and a quiet image grows to the planned size with its data and mount intact",async()=>{
+  const directory=realpathSync(mkdtempSync(join(testScratchRootV1("growth"),"real-"))),home=nativeImageShardHomeLayoutV1(directory),lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>run(program,args)}),lock=serial();
+- const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:2*GiB,headroomPercent:0,hostFreeReservePercent:90,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
++ const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:2*GiB,headroomPercent:0,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
+  try{
+   mkdirSync(home.mountPoint,{recursive:true});
+   const seed=join(directory,"seed");mkdirSync(seed);run("/usr/bin/hdiutil",["create","-size","1280m","-format","UDRW","-nospotlight","-fs","Case-sensitive APFS","-volname","semio","-srcfolder",seed,home.image]);rmSync(seed,{recursive:true});
+@@ -160,7 +161,7 @@ test("a planned shrink that fails for another reason raises and logs nothing",as
+ });
+ test.skipIf(process.platform!=="darwin")("on macOS a real image that declares more than it should is shrunk in place with its files and its mount, and the smaller capacity is logged",async()=>{
+  const directory=realpathSync(mkdtempSync(join(testScratchRootV1("growth"),"shrink-real-"))),home=nativeImageShardHomeLayoutV1(directory),lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>run(program,args)}),lock=serial();
+- const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:4*GiB,headroomPercent:0,hostFreeReservePercent:90,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
++ const small:NativeImageShardRuleV1={enabled:true,maximumImageBytes:4*GiB,headroomPercent:0,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:256*MiB}]};
+  try{
+   mkdirSync(home.mountPoint,{recursive:true});
+   const seed=join(directory,"seed");mkdirSync(seed);run("/usr/bin/hdiutil",["create","-size","1280m","-format","UDRW","-nospotlight","-fs","Case-sensitive APFS","-volname","semio","-srcfolder",seed,home.image]);rmSync(seed,{recursive:true});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+index 6495615c96c..99cee7221a2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -28,7 +28,7 @@ name = "raw-verb-help"
+ path = "../../🧪️tests/🧰️raw-verb-help/🦀️.rs"
+ 
+ [dependencies]
+-semio-framework-filesystem-file-claims = { path = "../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/📦️packages/🦀️rust" }
++semio-framework-repo-graph-pinned-snapshot = { path = "../../../📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📌️pinned-snapshot/📦️packages/🦀️rust" }
+ semio-framework-print-tectonic-custody = { path = "../../../../../📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/📦️packages/🦀️rust" }
+ semio-framework-repo-scheduler-identity = { path = "../../../📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust" }
+ semio-framework-repo-scheduler-ticket = { path = "../../../📚️library/🏗️build/🗓️scheduler/🎟️ticket/📦️packages/🦀️rust" }
+@@ -46,6 +46,7 @@ semio-framework-repo-bench-comparison = { path = "../../../📚️library/🏗
+ semio-framework-repo-build-catalogue = { path = "../../../📚️library/🏗️build/⚙️operations/📦️packages/🦀️rust" }
+ semio-framework-repo-build-query-catalogues = { path = "../../../📚️library/🏗️build/🗂️queries/📋️catalogues/📦️packages/🦀️rust" }
+ semio-framework-repo-installation = { path = "../../../💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust" }
++semio-framework-repo-capacity-command = { path = "../../../📚️library/🏗️build/🌡️host-capacity/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cache-status = { path = "../../../📚️library/🏗️build/🧹️cache-gc/📋️status/📦️packages/🦀️rust" }
+ semio-framework-repo-cache-custody = { path = "../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust" }
+ semio-framework-repo-task-cache-status = { path = "../../../📚️library/🏗️build/🧹️cache-gc/📋️status/🎬️tasks/📦️packages/🦀️rust" }
+@@ -94,6 +95,7 @@ semio-framework-repo-stage-lock = { path = "../../../📚️library/🏗️build
+ semio-framework-repo-profile = { path = "../../../📚️library/🏗️build/⏱️profile/📦️packages/🦀️rust" }
+ semio-framework-repo-preflight = { path = "../../../📚️library/🏗️build/🩺️preflight/📦️packages/🦀️rust" }
+ semio-framework-repo-doctor = { path = "../../../📚️library/🏗️build/🩺️doctor/📦️packages/🦀️rust" }
++semio-framework-native-image-attach = { path = "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/📦️packages/🦀️rust" }
+ semio-framework-native-image-grow = { path = "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/📦️packages/🦀️rust" }
+ semio-framework-native-directory-grow = { path = "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📈️grow/📦️packages/🦀️rust" }
+ semio-framework-native-image-shard-growth = { path = "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust" }
+@@ -125,6 +127,12 @@ semio-framework-schema-validator = { workspace = true }
+ semio-framework-process-owned-child = { path = "../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
+ semio-framework-process-stdio = { path = "../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
+ semio-framework-process-lease-status = { path = "../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust" }
++semio-framework-repo-run-record = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
++semio-framework-repo-tool-process = { path = "../../🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust" }
++semio-framework-repo-typecheck-command = { path = "../../../📚️library/🏗️build/🔬️typecheck/⌨️command/📦️packages/🦀️rust" }
++semio-framework-repo-scheduler-command = { path = "../../../📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust" }
++semio-framework-repo-claim-command = { path = "../../../📚️library/🏗️build/🏷️claims/⌨️command/📦️packages/🦀️rust" }
++semio-framework-repo-cargo-unit-hashes-policy = { path = "../../../📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-launcher-context = { path = "../../🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+ semio-framework-repo-limits-command = { path = "../../../📚️library/🏗️build/🚧️limits/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-store-gate = { path = "../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+@@ -134,6 +142,7 @@ semio-framework-warden-pause = { path = "../../../../../../🔨️modules/🏃
+ serde_json = { workspace = true }
+ 
+ [target.'cfg(unix)'.dependencies]
++semio-framework-repo-compiler-scheduler = { path = "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️embedded" }
+ semio-os-mcp-warm-ingress = { path = "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🚪️gateway/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔌️ports/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔌️ports/🦀️.rs
+index 9ed90e401f6..9883cbc2d6b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔌️ports/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔌️ports/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! @see ../🔌️ports/🟦️.ts
+ 
+ use crate::repo_cli::owned_child;
++use semio_framework_native_image_attach::{attach as attach_image, attempt_of, Attempt};
+ use semio_framework_repo_doctor::{Json, Q};
+ use std::{process::Command, time::Duration};
+ 
+@@ -21,6 +22,31 @@ pub fn run(program: &str, args: &[&str], timeout: Duration, cancelled: &(dyn Fn(
+     Ok(String::from_utf8_lossy(&result.stdout).into_owned())
+ }
+ 
++/// 🏁️ How a bounded run of a program ended.
++#[derive(Clone, Debug, PartialEq)]
++pub enum Ran { Done { exit: Option<i32>, stdout: String }, TimedOut, Unavailable }
++
++/// 🏃️ Runs a program under a deadline, kills it when the deadline passes and never leaves it behind.
++pub trait Runner: Send + Sync {
++    fn run(&self, program: &str, args: &[&str], timeout: Duration, cancelled: &(dyn Fn() -> bool + Sync)) -> Ran;
++}
++
++/// 🖥️ The programs of this machine.
++pub struct System;
++
++impl Runner for System {
++    fn run(&self, program: &str, args: &[&str], timeout: Duration, cancelled: &(dyn Fn() -> bool + Sync)) -> Ran {
++        let mut command = Command::new(program);
++        command.args(args).env("LC_ALL", "en_US.UTF-8");
++        match owned_child::capture_output_scoped(command, timeout, 16 << 20, Some(cancelled), || {}) {
++            Err(_) => Ran::Unavailable,
++            Ok(result) if result.timed_out => Ran::TimedOut,
++            Ok(result) if result.interruption.is_some() => Ran::Unavailable,
++            Ok(result) => Ran::Done { exit: result.exit, stdout: String::from_utf8_lossy(&result.stdout).into_owned() },
++        }
++    }
++}
++
+ /// 📏️ The total and available bytes of the volume that holds a path; `None` when the platform cannot say.
+ pub fn free_space(path: &std::path::Path, cancelled: &(dyn Fn() -> bool + Sync)) -> Option<(u64, u64)> {
+     if cfg!(windows) { return None; }
+@@ -102,7 +128,8 @@ impl DiskImages for Hdiutil {
+     }
+     fn detach(&self, device: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String> { run(HDIUTIL, &["detach", device], Duration::from_secs(60), cancelled).map(|_| ()) }
+     fn attach(&self, image: &str, mount: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
+-        run("/usr/sbin/diskutil", &["image", "attach", "--nobrowse", "--mountOptions", "owners", "--mountPoint", mount, image], Duration::from_secs(120), cancelled).map(|_| ())
++        let bounded = |program: &str, args: &[String], timeout: Duration| { let args: Vec<&str> = args.iter().map(String::as_str).collect(); if cancelled() { return Attempt::Failed("cancelled".to_owned()); } attempt_of(run(program, &args, timeout, cancelled)) };
++        attach_image(&bounded, mount, image, Duration::from_secs(120))
+     }
+ }
+ 

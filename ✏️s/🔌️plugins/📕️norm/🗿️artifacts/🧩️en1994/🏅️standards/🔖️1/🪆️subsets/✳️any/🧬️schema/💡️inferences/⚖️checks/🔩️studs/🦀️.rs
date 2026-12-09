@@ -167,9 +167,13 @@ impl BeamStuds {
         out
     }
 
-    /// 📍️ The position of the next stud to insert: the middle of the widest gap of the weaker half, or the middle of that half when it holds no stud.
+    /// 📍️ The position of the next stud to insert: the span middle when both halves are equally strong (a stud there adds half its resistance to each half, one in a single half would leave the weaker half equal), otherwise the middle of the widest gap of the weaker half, or the middle of that half when it holds no stud.
     pub fn next_position_m(&self) -> f64 {
-        let left = self.half_resistance_n(true) <= self.half_resistance_n(false);
+        let (left_n, right_n) = (self.half_resistance_n(true), self.half_resistance_n(false));
+        if (left_n - right_n).abs() <= 1e-9 * left_n.max(right_n) {
+            return self.mid_m();
+        }
+        let left = left_n <= right_n;
         let (lo, hi) = if left { (self.origin_m, self.mid_m()) } else { (self.mid_m(), self.end_m()) };
         let mut xs: Vec<f64> = self.in_span().filter(|r| self.weight(r, left) > 0.0).map(|r| r.x_m.clamp(lo, hi)).collect();
         xs.insert(0, lo);

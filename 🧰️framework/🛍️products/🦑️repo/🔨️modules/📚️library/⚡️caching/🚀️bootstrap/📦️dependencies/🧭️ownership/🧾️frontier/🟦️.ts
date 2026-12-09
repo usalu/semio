@@ -7,6 +7,7 @@ import type {GenerationEvidenceV1} from "../../🧾️generation/🟦️.ts";
 import {checkJavascriptDependencyReadContextV1,type JavascriptDependencyReadContextV1} from "../../💾️storage/📥️read-context/🟦️.ts";
 import owners from "../🔣️.json" with {type:"json"};
 import schema from "./🔣️.json" with {type:"json"};
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 const port=schema.definitions.Port.const,contract=compileJsonSchemaSubset(schema.definitions.Reply);
 export type DependencyFrontierV1=Readonly<{rows:readonly (readonly unknown[])[];flags:readonly (readonly [string,number])[]}>;
@@ -27,9 +28,9 @@ export async function nativeDependencyFrontierV1(workspace:string,context:Javasc
   });
   checkJavascriptDependencyReadContextV1(context,control);
   if(child.status===port.unavailable&&child.signal===null)return undefined;
-  if(child.status!==0||child.signal!==null)throw Error("Native dependency membership verification failed");
+  if(child.status!==0||child.signal!==null)throw refuseCachingV1("failed","bootstrap.native-dependency-membership-verification-failed");
   const result=JSON.parse(child.stdout) as DependencyFrontierV1&{sha256:string};
-  if(contract.validate(result).length||result.sha256!==evidence.sha256||result.rows.length>evidence.rows)throw Error("Exact sealed generation frontier response required");
+  if(contract.validate(result).length||result.sha256!==evidence.sha256||result.rows.length>evidence.rows)throw refuseCachingV1("invalid","bootstrap.exact-sealed-generation-frontier-response-required");
   profileMarkV1("dependencies.frontier.filtered",`${result.rows.length}/${evidence.rows}`);
   await activity(evidence.rows);
   return result;

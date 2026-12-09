@@ -1,0 +1,23 @@
+[package]
+name = "semio-framework-repo-cargo-base"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../.."
+description = "Base of the native Cargo session: bilingual texts, process liveness and command helpers."
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-cargo-base"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+serde_json.workspace = true

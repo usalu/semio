@@ -19,24 +19,24 @@ pub use semio_s_artifact_stdio_json_schema::{STDIO_JSON_DOCUMENT_SCHEMA};
 
 pub use semio_s_artifact_stdio_json_number::{JSON_ARTIFACT_SCHEMA_ID};
 
-pub use semio_s_artifact_stdio_json_tests::{ARTIFACT_DEFINITION_SCHEMA};
+pub use semio_s_artifact_stdio_json_io::{ARTIFACT_DEFINITION_SCHEMA};
 
-pub use semio_s_artifact_stdio_json_tests::{definition};
+pub use semio_s_artifact_stdio_json_io::{definition};
 
-pub use semio_s_artifact_stdio_json_tests::{formats};
+pub use semio_s_artifact_stdio_json_io::{formats};
 
-pub use semio_s_artifact_stdio_json_tests::{native_codec};
+pub use semio_s_artifact_stdio_json_io::{native_codec};
 
-pub use semio_s_artifact_stdio_json_tests::{native_codecs};
+pub use semio_s_artifact_stdio_json_io::{native_codecs};
 
-pub use semio_s_artifact_stdio_json_tests::{contribution};
+pub use semio_s_artifact_stdio_json_io::{contribution};
 
-pub use semio_s_artifact_stdio_json_tests::{artifact_kind};
+pub use semio_s_artifact_stdio_json_io::{artifact_kind};
 
-pub use semio_s_artifact_stdio_json_tests::{assembly, declaration, pilot_languages, pilot_subset_validators};
+pub use semio_s_artifact_stdio_json_io::{assembly, declaration, pilot_languages, pilot_subset_validators};
 
 //#region 🚪️DerivedIoRegistry
-pub use semio_s_artifact_stdio_json_tests::io_registry;
+pub use semio_s_artifact_stdio_json_io::io_registry;
 //#endregion 🚪️DerivedIoRegistry
 
 #[path = "."]
@@ -59,9 +59,9 @@ pub mod standards {
                 }
                 #[path = "."]
                 pub mod io {
-                    pub use semio_s_artifact_stdio_json_tests::standards::v_rfc8259::subsets::base::io::*;
+                    pub use semio_s_artifact_stdio_json_io::standards::v_rfc8259::subsets::base::io::*;
 pub mod binary {
-    pub use semio_s_artifact_stdio_json_tests::standards::v_rfc8259::subsets::base::io::binary::*;
+    pub use semio_s_artifact_stdio_json_io::standards::v_rfc8259::subsets::base::io::binary::*;
     pub use semio_s_artifact_stdio_json_number::standards::v_rfc8259::subsets::base::io::binary::inferences;
 }
 pub mod sqlite {
@@ -76,7 +76,7 @@ pub mod sqlite {
             #[path = "."]
             pub mod geojson {
                 pub use semio_s_artifact_stdio_json_schema::standards::v_rfc8259::subsets::geojson::schema;
-                pub use semio_s_artifact_stdio_json_tests::standards::v_rfc8259::subsets::geojson::io;
+                pub use semio_s_artifact_stdio_json_io::standards::v_rfc8259::subsets::geojson::io;
             }
             #[path = "."]
             pub mod i_json {
@@ -87,7 +87,7 @@ pub mod sqlite {
 
                     pub use semio_s_artifact_stdio_json_mutations_2::standards::v_rfc8259::subsets::i_json::schema::mutations;
                 }
-                pub use semio_s_artifact_stdio_json_tests::standards::v_rfc8259::subsets::i_json::io;
+                pub use semio_s_artifact_stdio_json_io::standards::v_rfc8259::subsets::i_json::io;
             }
         }
     }

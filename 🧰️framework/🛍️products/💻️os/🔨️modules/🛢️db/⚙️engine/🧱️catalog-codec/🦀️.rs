@@ -699,9 +699,9 @@ pub struct DatabaseDocumentMountOwner {
     pub driver: std::sync::atomic::AtomicU8,
     pub wake_requested: std::sync::atomic::AtomicBool,
     pub resume_requested: std::sync::atomic::AtomicBool,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     cleanup_fault_hook: Arc<Mutex<Option<DatabaseDocumentMountCleanupFaultHook>>>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     parked_hook: Arc<Mutex<Option<DatabaseDocumentMountParkedHook>>>,
     pub terminal: std::sync::atomic::AtomicBool,
 }
@@ -748,8 +748,8 @@ impl DatabaseDocumentMountOwner {
         document: String,
         generation: u64,
         future: DatabaseDocumentMountFuture,
-        #[cfg(test)] cleanup_fault_hook: Arc<Mutex<Option<DatabaseDocumentMountCleanupFaultHook>>>,
-        #[cfg(test)] parked_hook: Arc<Mutex<Option<DatabaseDocumentMountParkedHook>>>,
+        #[cfg(any(test, feature = "testkit"))] cleanup_fault_hook: Arc<Mutex<Option<DatabaseDocumentMountCleanupFaultHook>>>,
+        #[cfg(any(test, feature = "testkit"))] parked_hook: Arc<Mutex<Option<DatabaseDocumentMountParkedHook>>>,
     ) -> Arc<Self> {
         DATABASE_DOCUMENT_MOUNT_WORK_LIVE.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
         Arc::new(Self {
@@ -764,9 +764,9 @@ impl DatabaseDocumentMountOwner {
             driver: std::sync::atomic::AtomicU8::new(DatabaseDocumentMountDriver::Idle as u8),
             wake_requested: std::sync::atomic::AtomicBool::new(false),
             resume_requested: std::sync::atomic::AtomicBool::new(false),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             cleanup_fault_hook,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             parked_hook,
             terminal: std::sync::atomic::AtomicBool::new(false),
         })
@@ -857,7 +857,7 @@ impl DatabaseDocumentMountOwner {
         let waker = std::task::Waker::from(Arc::new(DatabaseDocumentMountWake { owner: Arc::downgrade(&self), generation: self.generation }));
         let mut context = std::task::Context::from_waker(&waker);
         loop {
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             let mut parked_hook = None;
             let outcome = {
                 let mut work = self.work.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -890,12 +890,12 @@ impl DatabaseDocumentMountOwner {
                             None => DatabaseDocumentMountPoll::Complete(Err(error)),
                         },
                         std::task::Poll::Ready(Err(rejected)) => {
-                            #[cfg(test)]
+                            #[cfg(any(test, feature = "testkit"))]
                             if let Some(hook) = self.cleanup_fault_hook.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
                                 hook();
                             }
                             *work = DatabaseDocumentMountWork::Parked { rejected, resume };
-                            #[cfg(test)]
+                            #[cfg(any(test, feature = "testkit"))]
                             {
                                 parked_hook = self.parked_hook.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
                             }
@@ -909,7 +909,7 @@ impl DatabaseDocumentMountOwner {
                     DatabaseDocumentMountWork::Empty => DatabaseDocumentMountPoll::Pending,
                 }
             };
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             if let Some(hook) = parked_hook {
                 hook();
             }

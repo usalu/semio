@@ -95,19 +95,24 @@ fn allowed(root: &Path, owner: &str, tests: &str, taxonomy: &Taxonomy) -> bool {
     collections == 1
 }
 
-fn route(file: String, owner: &str, case: &str, domain: &str, budget: u64, preparation: u64) -> DeclaredRoute {
+/// 🎚️ The level a run takes its cases at: the `--level` flag, else a valid `SEMIO_TEST_LEVEL`, else quick; the same rule and fixture (`🧪️tests/case-selection.json`) as the TypeScript `testFileLevelV1`.
+pub(super) fn resolve_level(flag: Option<&str>, environment: Option<&str>) -> &'static str {
+    match flag.or(environment) { Some("long") => "long", _ => "quick" }
+}
+
+fn route(file: String, owner: &str, case: &str, domain: &str, level: &str, budget: u64, preparation: u64) -> DeclaredRoute {
     DeclaredRoute {
         file, mode: "case", runner: "repo-case", environment: "native", table: None,
         suite: "repo-case", owner: owner.to_owned(), typecheck: "none", budget, preparation: Some(preparation), python: false,
         launcher: None, runs_on_host: true,
         target: Some(CaseTarget {
             project: project(owner),
-            arguments: vec![format!("./{domain}/📜️script.ts"), "cases".into(), owner.into(), "quick".into(), "--case".into(), case.into()],
+            arguments: vec![format!("./{domain}/📜️script.ts"), "cases".into(), owner.into(), level.into(), "--case".into(), case.into()],
         }),
     }
 }
 
-pub(super) fn plan(root: &Path, workspace: &Workspace, files: &[String], tests: &str, budget: u64, cancelled: &dyn Fn() -> bool) -> Option<BTreeMap<String, DeclaredRoute>> {
+pub(super) fn plan(root: &Path, workspace: &Workspace, files: &[String], tests: &str, level: &str, budget: u64, cancelled: &dyn Fn() -> bool) -> Option<BTreeMap<String, DeclaredRoute>> {
     if !files.iter().any(|file| candidate(file, tests)) { return Some(BTreeMap::new()); }
     let mut bytes = Vec::new();
     if !workspace.observe_optional_bytes(TAXONOMY, MAXIMUM_BYTES, cancelled, &mut |part| bytes.extend_from_slice(part)).ok()? {
@@ -135,7 +140,7 @@ pub(super) fn plan(root: &Path, workspace: &Workspace, files: &[String], tests: 
             || !fs::symlink_metadata(root.join(&source)).is_ok_and(|info| info.is_file()) {
             continue;
         }
-        routes.insert(file.clone(), route(source, owner, name, &taxonomy.test_domain_path, budget, preparation));
+        routes.insert(file.clone(), route(source, owner, name, &taxonomy.test_domain_path, level, budget, preparation));
     }
     Some(routes)
 }
@@ -156,13 +161,31 @@ mod tests {
         }).collect::<Vec<_>>();
         for file in files {
             let (resolved_owner, resolved_case, _) = parts(&file, "🧪️tests").unwrap();
-            let route = route(format!("{owner}/🧪️tests/{name}/{feature}"), resolved_owner, resolved_case, TEST_DOMAIN, 900_000, 7_200_000);
+            let route = route(format!("{owner}/🧪️tests/{name}/{feature}"), resolved_owner, resolved_case, TEST_DOMAIN, fixture["level"].as_str().unwrap(), 900_000, 7_200_000);
             let target = route.target.unwrap();
             assert_eq!(target.project, fixture["project"]);
             assert_eq!(target.arguments, [
                 fixture["entry"].as_str().unwrap(), "cases", owner,
                 fixture["level"].as_str().unwrap(), "--case", name,
             ]);
+        }
+    }
+
+    #[test]
+    fn every_level_source_of_the_shared_fixture_resolves_as_in_typescript() {
+        let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/case-selection.json")).unwrap();
+        for row in fixture["levels"].as_array().unwrap() {
+            assert_eq!(resolve_level(row["flag"].as_str(), row["environment"].as_str()), row["expected"].as_str().unwrap(), "{row}");
+        }
+    }
+
+    #[test]
+    fn the_plan_of_a_case_shows_the_level_it_runs_at() {
+        for level in ["quick", "long"] {
+            let planned = route("o/🧪️tests/c/🥒️.feature".into(), "o", "c", TEST_DOMAIN, level, 1, 2).target.unwrap();
+            assert_eq!(planned.arguments[3], level);
+            assert_eq!(planned.arguments[2], "o");
+            assert_eq!(planned.arguments[5], "c");
         }
     }
 }

@@ -13,13 +13,14 @@ import { join, resolve } from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import localHistory from "./🧫️fixtures/local-history.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+import learnedPeaks from "../📒️learned-peaks/🧬️schema/🔣️.json" with { type: "json" };
 import { stretchedBudgetMillisecondsV1 } from "../../../../📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { buildThroughBrokerV1, tinyCargoWorkspaceV1 } from "../../🧪️tests/🦀️cargo/🟦️.ts";
 import { appendUnitHistoryV1, compactUnitHistoryV1, admissionFrozenV1, componentFinalCratePeaksV1, componentFinalPeaksV1, admissionOrderV1, admitWaitersV1, expectedWallMsV1, externArtifactsV1, predictPeakBytesV1, quantileR7V1, readUnitHistoryV1, recordUnitHistoryV1, unitArtifactV1, unitKeyV1, unitOutputBytesV1, type UnitObservationV1, type UnitRecordV1 } from "../🟦️.ts";
 
 const artifacts = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!);
-const ajv = new Ajv({ strict: true, allowUnionTypes: true }).addSchema(schema);
-const definition = (name: string) => ajv.getSchema(`${schema.$id}#/definitions/${name}`)!;
+const ajv = new Ajv({ strict: true, allowUnionTypes: true }).addSchema(schema).addSchema(learnedPeaks);
+const definition = (name: string) => ajv.getSchema(`${name in learnedPeaks.definitions ? learnedPeaks.$id : schema.$id}#/definitions/${name}`)!;
 
 test("the wire protocol and observations are schema-first and agree with Ajv", () => {
   for (const [name, rows] of [["AdmitRequestV1", fixture.requests], ["DoneReportV1", fixture.done], ["ObservationV1", fixture.observations]] as const) {
@@ -52,7 +53,7 @@ test("the peaks that size a final for the fleet are the largest recorded peak of
 });
 
 test("the forecast history keeps only the rows recorded for a source of comparable size, as an independent size-ratio oracle sees it", () => {
-  const tolerance = schema.definitions.Policy.const.forecastSizeToleranceBasisPoints / 10000;
+  const tolerance = learnedPeaks.definitions.LearnedPeaksPolicyV1.const.forecastSizeToleranceBasisPoints / 10000;
   for (const row of fixture.forecasts) {
     const kept = admission.forecastHistoryV1(row.history as never, row.lines);
     expect(kept.map((entry) => row.history.indexOf(entry as never)), row.name).toEqual(row.kept);
@@ -211,8 +212,8 @@ test("memory capacity respects actual process bounds and agrees with SQLite inde
  const api=admission as unknown as{admissionMemoryBytesV1?:(physical:number,constraint:number)=>number;admissionMemoryShareV1?:(effective:number,tokens:number,parallelism:number)=>number};expect(typeof api.admissionMemoryBytesV1).toBe("function");expect(typeof api.admissionMemoryShareV1).toBe("function");const db=new Database(":memory:");try{for(const row of fixture.memory){expect(definition("MemoryCapacityV1")({physicalBytes:row.physicalBytes,constrainedBytes:row.constrainedBytes})).toBe(true);const oracle=db.query("select case when ?2=0 then ?1 else min(?1,?2) end bytes").get(row.physicalBytes,row.constrainedBytes)as{bytes:number};expect(api.admissionMemoryBytesV1!(row.physicalBytes,row.constrainedBytes),row.name).toBe(row.effectiveBytes);expect(oracle.bytes,row.name).toBe(row.effectiveBytes);}for(const row of fixture.memoryShares){expect(definition("MemoryShareV1")({effectiveBytes:row.effectiveBytes,tokens:row.tokens,parallelism:row.parallelism})).toBe(true);const oracle=db.query("select min(?1,min(?4,cast(floor(?1*?5/10000.0) as integer))+cast(floor((?1-min(?4,cast(floor(?1*?5/10000.0) as integer)))*1.0*?2/?3) as integer)) bytes").get(row.effectiveBytes,row.tokens,row.parallelism,admission.ADMISSION_POLICY_V1.maximumReserveBytes,admission.ADMISSION_POLICY_V1.reserveBasisPoints)as{bytes:number};expect(api.admissionMemoryShareV1!(row.effectiveBytes,row.tokens,row.parallelism)).toBe(row.bytes);expect(oracle.bytes).toBe(row.bytes);}for(const value of[-1,NaN,Infinity,0.5])expect(()=>api.admissionMemoryBytesV1!(8589934592,value)).toThrow();for(const value of[0,-1,NaN,Infinity,0.5])expect(()=>api.admissionMemoryBytesV1!(value,0)).toThrow();expect(()=>api.admissionMemoryShareV1!(8589934592,2,1)).toThrow();expect(admission.ADMISSION_POLICY_V1.maximumReserveBytes).toBe(6442450944);expect(admission.ADMISSION_POLICY_V1.reserveBasisPoints).toBe(2500);for(const[total,reserve]of[[8*2**30,2*2**30],[16*2**30,4*2**30],[32*2**30,6*2**30],[64*2**30,6*2**30]])expect(admission.admissionReserveBytesV1(total),String(total)).toBe(reserve);}finally{db.close();}
 });
 
-test("both actual production broker inputs apply memory bounds and preserve explicit driver observations",()=>{
- const files=["../../🧩️component-pass/🟦️.ts", "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts"];
+test("the actual production broker input applies memory bounds and preserves explicit driver observations",()=>{
+ const files=["../../🧩️component-pass/🟦️.ts"];
  for(const[index,path]of files.entries()){
   const tree=ts.createSourceFile(path,readFileSync(new URL(path,import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),brokers:ts.ObjectLiteralExpression[]=[],parent:ts.Expression[]=[];
   const visit=(node:ts.Node):void=>{

@@ -20,7 +20,7 @@ pub use elements::{role_of, u_value_of};
 
 #[path = "📈️diagrams/🦀️.rs"]
 pub mod diagrams;
-pub use diagrams::diagrams;
+pub use diagrams::{diagrams, layer_stack};
 
 #[path = "🕹️handles/🦀️.rs"]
 pub mod handles;

@@ -160,6 +160,35 @@ pub fn numerical_writer_demand(slot: &NumericalPayloadSlot) -> Option<Result<Ret
 /// 🔁️ Most bounded units one interactive turn runs back to back across every numerical job and staged step; sized to the session's own `UNITS_PER_STEP` so a turn stays within a few milliseconds while its fuel, deadline and cancellation still stop it sooner.
 pub const NUMERICAL_UNITS_PER_TURN: usize = 65_536;
 
+/// 💤️ Consecutive runs without retained or fuel progress after which a turn stops repeating `run`: only the next turn's grant or the host can unblock them.
+pub const NUMERICAL_IDLE_RUNS_PER_TURN: usize = 16;
+
+/// 💤️ Counts the consecutive idle runs of one turn: a run that spent neither retained progress nor more than its own one fuel waited for a grant or handshake that only the NEXT turn brings, so a turn that keeps repeating `run` spins its whole unit stock (65 536 runs, about 20 ms of guest time per step, a mesh preview write needs about 45 such steps) instead of handing the turn back. Law: `idle_runs_end_a_turn_after_the_idle_run_budget`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NumericalIdle {
+    runs: usize,
+    fuel: u64,
+    progress: RetainedCloneProgress,
+}
+
+impl NumericalIdle {
+    /// 📍️ Marks the turn's fuel and retained progress before one run.
+    pub fn begin(&mut self, cx: &StepContext<'_>) {
+        self.fuel = cx.fuel_remaining();
+        self.progress = cx.retained_progress();
+    }
+
+    /// 🧮️ Counts the run that just ended as idle or resets the count.
+    pub fn end(&mut self, cx: &StepContext<'_>) {
+        self.runs = if cx.retained_progress() == self.progress && self.fuel.saturating_sub(cx.fuel_remaining()) <= 1 { self.runs + 1 } else { 0 };
+    }
+
+    /// 🛑️ Whether the idle budget of the turn is spent.
+    pub fn spent(&self) -> bool {
+        self.runs >= NUMERICAL_IDLE_RUNS_PER_TURN
+    }
+}
+
 /// 🦶️ A numerical job exposes its plain step outcome so contract tests and the claim-taking `InteractiveJob::step` share one body.
 pub trait NumericalStep: InteractiveJob {
     /// ▶️ Advances one original step and lends its borrowed outcome to the caller.

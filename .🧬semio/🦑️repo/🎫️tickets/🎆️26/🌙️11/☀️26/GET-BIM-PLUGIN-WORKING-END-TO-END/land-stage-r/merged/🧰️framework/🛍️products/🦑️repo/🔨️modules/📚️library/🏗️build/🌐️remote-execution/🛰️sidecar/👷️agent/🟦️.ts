@@ -1,0 +1,131 @@
+import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {cacheAreaHomeV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {existsSync} from "node:fs";
+import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+import {availableParallelism,homedir,hostname,networkInterfaces} from "node:os";
+import {delimiter,join} from "node:path";
+import {refreshFleetCacheFactsV1,remoteCacheFetchV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
+import {readFleetMachineV1,syncFleetIdentityV1} from "../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
+import {advertiseFleetServiceV1,fleetServiceRecordV1,readFleetAddressSetV1,watchFleetAddressSetV1} from "../../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts";
+import {fleetGroupViewV1} from "../../../🌐️remote-cache/🛰️fleet/📣️publication/🟦️.ts";
+import {graphChildEnvironmentV1} from "../../../🧠️memory/🐏️child-environment/🟨️.mjs";
+import {runRemoteExecutionAgentV1} from "../../🛰️agent/🟦️.ts";
+import {remoteExecutionSidecarWatchV1} from "../🟦️.ts";
+import {fleetFetchContextV1} from "../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
+import {refreshFleetMirrorStateV1} from "../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🪞️mirror/🟦️.ts";
+import {detectWorkerRustcV1} from "../../🚀️offload/🧰️toolchain/🟦️.ts";
+import {detectWorkerCommandsV1} from "../../🚀️offload/🧰️command/🛠️worker-tools/🟦️.ts";
+import {detectWorkerCheckoutTestsV1} from "../../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
+import {remoteExecutionWorkerWhyV1} from "../../🌡️load/🔎️why/🟦️.ts";
+import {checkRemoteExecutionAgentReadinessV1} from "../../🛰️agent/🩺️readiness/🟦️.ts";
+import {readRemoteExecutionPolicyV1,type RemoteExecutionSandboxV1} from "../../🟦️.ts";
+import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,remoteExecutionWorkerApiV1} from "../🧰️shared/🟦️.ts";
+import {resolveRemoteExecutionEndpointV1} from "../../🧭️endpoint/🟦️.ts";
+import {readySidecarSilenceV1,readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "../🚦️ready/💔️silence/🟦️.ts";
+import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1} from "../🚦️ready/💓️beat/🟦️.ts";
+import {createReadyWatchStatusV1,publishReadyWedgeV1} from "../🚦️ready/💓️beat/📖️watch-status/🟦️.ts";
+import {READY_DRAIN_V1} from "../🤝️ready-drain/🟦️.ts";
+
+/** 🌱️ Runs the graph server as a child process of the agent with a closure of its own: an edit of the graph code (hundreds of files) restarts only this child, never the agent and its workers, and the child resumes from its state file. It is started again with a back-off when it ends (at once after status 75, which means new code), is asked to end (SIGTERM, it saves its state) when the agent stops or restarts, and is not started at all with `SEMIO_GRAPH_SERVER=off`. */
+export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number}>={}):Readonly<{stop():Promise<void>}>{
+ const grace=options.graceMilliseconds??5000;
+ const ended=new AbortController(),signal=AbortSignal.any([context.signal,ended.signal]);
+ let child:ReturnType<typeof Bun.spawn>|undefined;
+ let drainingChild:ReturnType<typeof Bun.spawn>|undefined,finishDrain:(()=>void)|undefined,drained:Promise<void>|undefined;
+ const settleDrain=():void=>{drainingChild=undefined;if(context.work!==undefined)context.work.childDraining=false;finishDrain?.();finishDrain=undefined;};
+ const requestDrain=():void=>{if(role!=="ready"||child===undefined||signal.aborted||drained!==undefined)return;drainingChild=child;drained=new Promise(done=>{finishDrain=done;});if(context.work!==undefined)context.work.childDraining=true;try{child.send({type:READY_DRAIN_V1.request});}catch{}};
+ const finished=(async():Promise<void>=>{
+  if(context.environment[role==="graph"?"SEMIO_GRAPH_SERVER":role==="pool"?"SEMIO_OWNER_POOL":role==="spool"?"SEMIO_SPOOL":"SEMIO_READY"]==="off")return;
+  const store=context.environment.SEMIO_FLEET_STORE_ROOT;
+  if(role==="ready"&&store!==undefined&&store!=="")await storeGateV1.settle(store);
+  let delay=1000,startedMs=Date.now();
+  const statusFile=role==="ready"?readySilenceStatusFileV1(context.environment):undefined,watch=readySilenceChildWatchV1({...readySilencePolicyV1,silenceChildGraceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
+  const beatFile=role==="ready"?readyBeatFileV1(machinePathV1(context.root,...readySilencePolicyV1.directory)):undefined;let busySaid=-Infinity;
+  const readStatus=statusFile===undefined?undefined:createReadyWatchStatusV1(statusFile);
+  const watchdog=statusFile===undefined||beatFile===undefined||readStatus===undefined?undefined:setInterval(()=>{
+   const old=child;
+   if(old===undefined||signal.aborted)return;
+   try{
+    const available=storeGateV1.open(store),status=readStatus(available),now=Date.now(),decision=readyRestartDecisionV1({watch,status,beat:readReadyBeatV1(beatFile),pid:old.pid,nowMs:now,childStartedMs:startedMs,graceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
+    if(decision.action==="busy"&&now-busySaid>=600_000){busySaid=now;context.write(`ready ${decision.notice} [record: ${status?.state??"-"}/${status?.stage??"-"}]`);}
+    if(decision.action!=="restart")return;
+    const silence=readySidecarSilenceV1({status,nowMs:now}),text=decision.notice!;
+    context.write(`ready ${text}`);
+     void endReadyChildV1(old);
+     if(available)void publishReadyWedgeV1(statusFile,now,{version:1,pid:old.pid,atMs:now,state:status?.state??null,stage:status?.stage??null,silentMs:silence.ageMs,missedBeats:silence.missedBeats,en:text.split(" / ")[0],de:text.split(" / ")[1]});
+   }catch{}
+  },options.silencePollMilliseconds??5000);
+  watchdog?.unref?.();
+  while(!signal.aborted&&!(role==="ready"&&context.drain?.aborted===true)){
+   const started=Date.now();
+   let code=1;
+   startedMs=started;
+   try{let spawned:ReturnType<typeof Bun.spawn>;spawned=Bun.spawn([process.execPath,entry,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...context.environment,...role==="pool"?graphChildEnvironmentV1():{},...role==="ready"?{SEMIO_READY_AGENT_CHANNEL:"1"}:{},SEMIO_SIDECAR_CHILD:"1"} as Record<string,string>,...role==="ready"?{ipc:(message:unknown)=>{if(spawned===drainingChild&&(message as {type?:string}|null)?.type===READY_DRAIN_V1.acknowledgment)settleDrain();}}:{}});child=spawned;code=await spawned.exited;}catch{}
+   if(child===drainingChild)settleDrain();
+   child=undefined;
+   if(signal.aborted){if(watchdog!==undefined)clearInterval(watchdog);return;}
+    if(role==="ready"&&context.drain?.aborted===true){if(watchdog!==undefined)clearInterval(watchdog);return;}
+   if(code===75){delay=1000;await sleep(500,signal);continue;}
+   if(Date.now()-started>=60_000)delay=1000;
+   context.write(`${role} ended with status ${code}, starting again in ${delay/1000} s`);
+   await sleep(delay,signal);
+   delay=Math.min(15_000,delay*2);
+  }
+ })();
+ const end=():void=>{const old=child;if(old===undefined)return;try{old.kill("SIGTERM");}catch{}const timer=setTimeout(()=>{try{old.kill("SIGKILL");}catch{}},grace);timer.unref();void old.exited.then(()=>clearTimeout(timer));};
+ signal.addEventListener("abort",end,{once:true});
+ context.drain?.addEventListener("abort",requestDrain,{once:true});if(context.drain?.aborted)requestDrain();
+ signal.addEventListener("abort",settleDrain,{once:true});
+ return Object.freeze({async stop():Promise<void>{if(drained!==undefined)await drained;ended.abort();await Promise.race([finished,new Promise<void>(done=>{setTimeout(done,Math.max(15_000,grace+5000)).unref();})]);try{child?.kill("SIGKILL");}catch{}}});
+}
+
+/** 👷️ The build agent (worker and load reporter) of this machine (which also keeps the fleet mirror state of the machine fresh, so a machine that has nothing to install still learns whether the mirror is healthy): finds the scheduler through the fleet facts (waiting, with the facts refreshed, until one is published), joins it with the fleet credential and runs the worker and the load reporter until the scheduler moves or the signal aborts. A worker that cannot be offered for a reason that is not the disk (no policy, no worker key, no sandbox, no compiler) is looked at again every 15 seconds and joins as soon as the reason is gone; free disk space is judged by the running worker with every admission, not here. */
+export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<void>{
+ const policy=readRemoteExecutionPolicyV1(),environment:Record<string,string|undefined>={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},say=context.write,code=remoteExecutionSidecarWatchV1("agent").baseline.slice(0,16);
+ const graph=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts")),pool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"pool"),spool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"spool");
+ const ready=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"ready");
+ await syncFleetIdentityV1({root:context.root}).then(result=>{if(result.error!==undefined)say(`fleet identity: ${result.error}`);},()=>undefined);
+ const own=readFleetMachineV1(context.root),addressStop=new AbortController(),addressWatch=own?.storeRoot===undefined?Promise.resolve():watchFleetAddressSetV1({storeRoot:own.storeRoot,origin:own.originId,hostname:hostname(),interfaces:networkInterfaces,signal:AbortSignal.any([context.signal,addressStop.signal]),language:context.environment.SEMIO_LANGUAGE==="de"?"de":"en",report:say});
+ const language=context.environment.SEMIO_LANGUAGE==="de"?"de" as const:"en" as const;
+ const startedAt=Date.now(),advertised=own?.storeRoot===undefined?Promise.resolve():(async():Promise<void>=>{const ports=(await fleetGroupViewV1(context.root,context.environment))?.ports,store=own.storeRoot!;return advertiseFleetServiceV1({record:fleetServiceRecordV1({origin:own.originId,group:own.group,roles:own.originId===`${own.group}-server`&&ports!==undefined?{cache:ports.cache,relay:0,scheduler:ports.scheduler,store:2049}:{member:0}}),signal:AbortSignal.any([context.signal,addressStop.signal]),language,report:say,enabled:async()=>{const published=await readFleetAddressSetV1(store,own.originId);return Date.now()-startedAt>30_000&&published!==undefined&&published.set.advertise.enabled;}});})();
+ while(!context.signal.aborted){
+  let endpoint=resolveRemoteExecutionEndpointV1(context)?.endpoint;
+  while(endpoint===undefined&&!context.signal.aborted){
+   say("waiting for the fleet facts to name a scheduler");
+   await refreshFleetCacheFactsV1({root:context.root,force:true,report:say,language}).catch(()=>undefined);
+   endpoint=resolveRemoteExecutionEndpointV1(context)?.endpoint;
+   if(endpoint===undefined)await sleep(15_000,context.signal);
+  }
+  if(endpoint===undefined)return;
+  const token=context.environment[policy.environment.workerToken],schedulerCall=remoteCacheFetchV1(environment,{root:context.root,audience:"execution",roleOf:()=>"worker"}),cacheCall=remoteCacheFetchV1(environment,{root:context.root});
+  const scheduler=context.environment[policy.environment.scheduler]??remoteExecutionWorkerApiV1(endpoint,remoteExecutionPortsV1(context.environment,(await fleetGroupViewV1(context.root,context.environment))?.ports).worker),controller=new AbortController(),stop=():void=>{controller.abort();};
+  context.signal.addEventListener("abort",stop,{once:true});
+  const mirror=():void=>{void refreshFleetMirrorStateV1(fleetFetchContextV1(environment,context.root)).catch(()=>undefined);};
+  mirror();
+  const watch=setInterval(()=>{
+   mirror();
+   void syncFleetIdentityV1({root:context.root}).then(result=>{if(result.published)say("fleet identity: registration re-published");else if(result.error!==undefined)say(`fleet identity: ${result.error}`);},()=>undefined);
+   void refreshFleetCacheFactsV1({root:context.root,report:say,language}).catch(()=>undefined).then(()=>{
+    const next=resolveRemoteExecutionEndpointV1(context)?.endpoint;
+    if(next!==undefined&&next!==endpoint){say("the scheduler moved, joining the new one");controller.abort();}
+   });
+  },30_000);
+  const rustc=detectWorkerRustcV1(context.root,{...environment,PATH:[environment.PATH,join(homedir(),".cargo","bin")].filter(Boolean).join(delimiter)}),commands=await detectWorkerCommandsV1(context.root,environment),checkoutTests=await detectWorkerCheckoutTestsV1(context.root,environment);
+  let directory=machinePathV1(context.root,".cache"),detached:Error|undefined;
+  try{directory=cacheAreaHomeV1(context.root,"remote-execution-worker").directory;}catch(error){if((error as Error).name!=="CacheAreaDetachedError")throw error;detached=error as Error;}
+  const why=detached!==undefined?remoteExecutionWorkerWhyV1("partition-detached",detached.message.split(" / ")[0]):checkRemoteExecutionAgentReadinessV1({root:context.root,policy:policy.worker})??(rustc===undefined?remoteExecutionWorkerWhyV1("no-toolchain","no rustc answers in the checkout"):undefined);
+  say(`joining ${scheduler}${why!==undefined?` without a worker: ${why.en}`:` offering rustc for ${rustc!.toolchain.targets.length} target(s)`}`);
+  const recheck=why===undefined?undefined:setTimeout(()=>{controller.abort();},15_000);
+  try{
+   await runRemoteExecutionAgentV1({
+    root:context.root,code,environment,scheduler,token,cacheToken:token,fetch:schedulerCall,cacheFetch:cacheCall,actions:policy.worker.actions as "rustc"|"any"|"none",concurrency:policy.worker.concurrency===0?availableParallelism():policy.worker.concurrency,
+    directory,sandbox:policy.worker.sandbox as "auto"|RemoteExecutionSandboxV1,materialize:policy.worker.materialize as "clone"|"copy",maximumBlobBytes:policy.worker.maximumBlobBytes,inlineOutputBytes:policy.worker.inlineOutputBytes,
+    network:policy.worker.network as "deny"|"allow",confinement:policy.worker.confinement as "required"|"best-effort",loadIntervalSeconds:policy.worker.loadIntervalSeconds,extraProperties:[...rustc?.properties??[],...commands.properties,...checkoutTests?.properties??[]],...rustc?{tools:rustc.tools}:{},commands:commands.tools,...checkoutTests?{checkoutTests}:{},worker:why===undefined,ready:()=>rustc!==undefined&&rustc.toolchain.targets.length>0&&Object.values(rustc.tools).every(tool=>existsSync(tool.path)),disk:policy.worker.disk,...why===undefined?{retryWorkerSeconds:30}:{why},signal:controller.signal,...context.drain?{drain:context.drain}:{},...context.work?{onRunning:running=>{context.work!.busy=running>0;context.work!.running=running;}}:{},
+    onEvent:event=>{say(`worker ${event.stage}: ${event.detail}`);},onReport:event=>{say(`load report ${event.stage}: ${event.detail}`);},
+   });
+  }finally{clearInterval(watch);if(recheck!==undefined)clearTimeout(recheck);context.signal.removeEventListener("abort",stop);}
+  if(context.drain?.aborted)break;
+ }
+ addressStop.abort();
+ await Promise.all([graph.stop(),pool.stop(),ready?.stop(),spool.stop(),addressWatch,advertised]);
+}

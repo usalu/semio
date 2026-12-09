@@ -38,11 +38,12 @@ export type Canvas2dGumballMeta = {
   readonly gestureActions?: { readonly translate: string; readonly rotate: string; readonly scale: string; readonly abort: string };
   readonly pivotLayer: readonly [number, number];
   readonly modelToLayer?: Canvas2dGumballModelToLayer;
+  readonly bodies?: readonly (readonly [number, number, number, number])[];
   readonly selectionIds: readonly string[];
   readonly config: Canvas2dGumballConfig;
 };
 
-export type Canvas2dGumballHandleKind = "moveX" | "moveY" | "rotate" | "scaleX" | "scaleY" | "scaleUniform";
+export type Canvas2dGumballHandleKind = "moveBody" | "moveX" | "moveY" | "rotate" | "scaleX" | "scaleY" | "scaleUniform";
 
 /** 🔭️ The host view the gumball is painted and measured in: its camera and logical viewport size. */
 export type Canvas2dGumballView = {
@@ -125,24 +126,35 @@ export function canvas2dGumballKnobs(pivot: { readonly x: number; readonly y: nu
 }
 
 function handleEnabled(kind: Canvas2dGumballHandleKind, config: Canvas2dGumballConfig): boolean {
-  if (kind === "moveX" || kind === "moveY") return config.moveAxes;
+  if (kind === "moveBody" || kind === "moveX" || kind === "moveY") return config.moveAxes;
   if (kind === "scaleX" || kind === "scaleY") return config.scaleAxes;
   return kind === "scaleUniform" ? config.scaleUniform : config.rotate;
 }
 
+/** 🧱️ A body's screen rectangle under `view`. */
+function bodyScreen(body: readonly [number, number, number, number], view: Canvas2dGumballView): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+  const from = worldToScreen(body[0], body[1], view);
+  const zoom = view.camera.zoom || 1;
+  return { x: from.x, y: from.y, width: body[2] * zoom, height: body[3] * zoom };
+}
+
 /** 👆️ The handle a press at screen `(x, y)` grabs: the topmost enabled knob within its hit radius, else the turn ring
- * within its band, else `null`. */
+ * within its band, else a selected body, else `null`. */
 export function canvas2dGumballHandleAt(meta: Canvas2dGumballMeta, view: Canvas2dGumballView, x: number, y: number): Canvas2dGumballHandleKind | null {
   if (!meta.active) return null;
   const pivot = canvas2dGumballPivotScreen(meta.pivotLayer, view);
   const knob = canvas2dGumballKnobs(pivot).find((candidate) => handleEnabled(candidate.kind, meta.config) && Math.hypot(x - candidate.x, y - candidate.y) <= CANVAS2D_GUMBALL_HIT_RADIUS);
   if (knob) return knob.kind;
-  return meta.config.rotate && Math.abs(Math.hypot(x - pivot.x, y - pivot.y) - CANVAS2D_GUMBALL_ROTATE_RADIUS) <= CANVAS2D_GUMBALL_RING_HIT_BAND ? "rotate" : null;
+  if (meta.config.rotate && Math.abs(Math.hypot(x - pivot.x, y - pivot.y) - CANVAS2D_GUMBALL_ROTATE_RADIUS) <= CANVAS2D_GUMBALL_RING_HIT_BAND) return "rotate";
+  return handleEnabled("moveBody", meta.config) && (meta.bodies ?? []).some((body) => {
+    const box = bodyScreen(body, view);
+    return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+  }) ? "moveBody" : null;
 }
 
 /** 🎚️ The verb one handle drags with. */
 export function canvas2dGumballVerb(kind: Canvas2dGumballHandleKind): "translateSelection" | "rotateSelection" | "scaleSelection" {
-  if (kind === "moveX" || kind === "moveY") return "translateSelection";
+  if (kind === "moveBody" || kind === "moveX" || kind === "moveY") return "translateSelection";
   return kind === "rotate" ? "rotateSelection" : "scaleSelection";
 }
 
@@ -166,13 +178,13 @@ export function canvas2dGumballTotal(gesture: Canvas2dGumballGesture, view: Canv
   const ids = [...gesture.ids];
   const pivot = canvas2dGumballPivotScreen(gesture.pivotLayer, view);
   const { kind, start } = gesture;
-  if (kind === "moveX" || kind === "moveY") {
+  if (kind === "moveBody" || kind === "moveX" || kind === "moveY") {
     const before = screenToWorld(start.x, start.y, view);
     const after = screenToWorld(x, y, view);
     const beforeModel = layerToModel(gesture.modelToLayer, before.x, before.y);
     const afterModel = layerToModel(gesture.modelToLayer, after.x, after.y);
-    const dx = kind === "moveX" ? afterModel.x - beforeModel.x : 0;
-    const dy = kind === "moveY" ? afterModel.y - beforeModel.y : 0;
+    const dx = kind === "moveX" || kind === "moveBody" ? afterModel.x - beforeModel.x : 0;
+    const dy = kind === "moveY" || kind === "moveBody" ? afterModel.y - beforeModel.y : 0;
     if (Math.abs(dx) < MOVE_EPSILON && Math.abs(dy) < MOVE_EPSILON) return null;
     return { action: "translateSelection", args: { ids, dx, dy, dz: 0 } };
   }
@@ -356,9 +368,13 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
   const knobs = canvas2dGumballKnobs(pivotScreen);
   const knob = (kind: Exclude<Canvas2dGumballHandleKind, "rotate">) => knobs.find((candidate) => candidate.kind === kind) ?? { x: cx, y: cy };
   const ghost = preview && !preview.gesture.live ? preview : null;
+  const bodies = handleEnabled("moveBody", config) ? (meta.bodies ?? []).map((body) => bodyScreen(body, view)) : [];
 
   return (
     <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onLostPointerCapture={onPointerCancel}>
+      {bodies.map((box, index) => (
+        <rect key={index} className="cursor-move" style={{ pointerEvents: "all" }} x={box.x} y={box.y} width={box.width} height={box.height} fill="none" onPointerDown={(event) => onPointerDown("moveBody", event)} />
+      ))}
       {config.rotate ? (
         <>
           <circle cx={cx} cy={cy} r={CANVAS2D_GUMBALL_ROTATE_RADIUS} fill="none" stroke={SPATIAL_AXIS_COLOR_REFS.y} strokeWidth={1.5} strokeDasharray="4 4" />
@@ -404,9 +420,9 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
 function Canvas2dGumballGhost({ preview, pivot }: { readonly preview: LocalPreview; readonly pivot: { readonly x: number; readonly y: number } }) {
   const { gesture, pointer } = preview;
   const stroke = "var(--warning-border)";
-  if (gesture.kind === "moveX" || gesture.kind === "moveY") {
-    const x = gesture.kind === "moveX" ? pivot.x + pointer.x - gesture.start.x : pivot.x;
-    const y = gesture.kind === "moveY" ? pivot.y + pointer.y - gesture.start.y : pivot.y;
+  if (gesture.kind === "moveBody" || gesture.kind === "moveX" || gesture.kind === "moveY") {
+    const x = gesture.kind !== "moveY" ? pivot.x + pointer.x - gesture.start.x : pivot.x;
+    const y = gesture.kind !== "moveX" ? pivot.y + pointer.y - gesture.start.y : pivot.y;
     return (
       <>
         <line x1={pivot.x} y1={pivot.y} x2={x} y2={y} stroke={stroke} strokeOpacity={0.9} strokeWidth={1.5} strokeDasharray="3 3" />

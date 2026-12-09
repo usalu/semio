@@ -3,7 +3,6 @@ import {chmod,mkdir,open,readdir,readFile,rename,rm,stat,writeFile} from "node:f
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {codeDirectoryV1,companionsCurrentV1,executableBitV1,sealCodeV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
-import type {ReplicaSinkV1} from "../../🔁️replica/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
@@ -143,8 +142,14 @@ export async function maintainKitV1(options:Readonly<{root:string;moduleRoot:str
  }catch(error){return {outcome:"skipped",reason:(error instanceof Error?error.message:String(error)).slice(0,256),code:options.digest};}
 }
 
+/** 🔔️ One notice of the kit refresh: the stage that failed and why. */
+export type KitEventV1=Readonly<{version:1;event:"error";stage:"kit";message:string}>;
+
+/** 🔔️ Where the kit refresh reports its notices. */
+export type KitSinkV1=(event:KitEventV1)=>void;
+
 /** 🔄️ The kit loop of a group server: every minute it compares the attested digest with the receipt of the kit and publishes when they differ; every `minutes` it also re-verifies the kit and the companions (a provision script edited without a new digest) and publishes again when anything differs. It runs until `signal` aborts and reports a failure as an `error` event. */
-export async function refreshKitV1(options:Readonly<{root:string;moduleRoot:string;store:string;originId:string;digestOf:(moduleRoot:string)=>Promise<string>;attested:()=>Promise<string|undefined>;minutes:number;pollMilliseconds?:number;sink?:ReplicaSinkV1}>,signal:AbortSignal):Promise<void>{
+export async function refreshKitV1(options:Readonly<{root:string;moduleRoot:string;store:string;originId:string;digestOf:(moduleRoot:string)=>Promise<string>;attested:()=>Promise<string|undefined>;minutes:number;pollMilliseconds?:number;sink?:KitSinkV1}>,signal:AbortSignal):Promise<void>{
  const poll=options.pollMilliseconds??60_000,every=options.minutes*60_000,sink=options.sink??(()=>{});
  let last=-Infinity,known="",retry=0;
  while(!signal.aborted){

@@ -10,6 +10,7 @@ import {createSidecarClosureWatchV1,createSidecarRestartDebounceV1} from "../../
 import {superviseGraphChildV1} from "../../👷️agent/🟦️.ts";
 import {createSidecarRestartV1,sidecarRestartPolicyForV1,sidecarRestartPolicyV1,sidecarRestartTextV1} from "../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+import sealedPolicy from "../../../../🏛️sealed/🔣️.json" with {type:"json"};
 import type {SidecarWorkV1} from "../../🧰️shared/🟦️.ts";
 
 const scratch:string[]=[];
@@ -23,7 +24,7 @@ const tree=()=>{
 };
 const policy={quietMilliseconds:90_000,maximumDeferralMilliseconds:600_000,graceMilliseconds:300_000,serveDeferralMilliseconds:3_600_000,minimumIntervalMilliseconds:0};
 const SECOND=1000;
-const rig=(role:"agent"|"cache"|"graph"|"ready"|"pool",watch:ReturnType<typeof tree>["watch"],overrides:Partial<typeof policy>={},work?:{busy:boolean;restartPending:boolean;wake?:()=>void})=>{
+const rig=(role:"agent"|"cache"|"graph"|"ready"|"pool",watch:ReturnType<typeof tree>["watch"],overrides:Partial<typeof policy>={},work?:{busy:boolean;running?:number;collecting?:()=>boolean;restartPending:boolean;wake?:()=>void})=>{
  let clock=1_000_000;const lines:string[]=[],events:string[]=[],timers:{ms:number;run:()=>void}[]=[];
  const restart=createSidecarRestartV1({role,watch,...work===undefined?{}:{work},policy:{...policy,...overrides},begin:()=>events.push(`begin@${clock}`),drain:()=>events.push(`drain@${clock}`),abort:()=>events.push(`abort@${clock}`),write:line=>lines.push(line),now:()=>clock,after:(ms,run)=>{timers.push({ms,run});}});
  return{lines,events,timers,restart,at:()=>clock,advance:(ms:number)=>{clock+=ms;restart.tick();}};
@@ -191,13 +192,40 @@ test("the agent runs the graph server as a child of its own: new code (75) start
 
 test("a ready role restarts for new code even in the middle of a stage, because the next child adopts the detached stage: it takes no new stage while the restart waits, restarts when the quiet period is over and never waits for the stage",()=>{
  expect(sidecarRestartPolicyForV1("ready").serveDeferralMilliseconds).toBe(0);expect(sidecarRestartPolicyForV1("graph").serveDeferralMilliseconds).toBe(28_800_000);expect(sidecarRestartPolicyForV1("pool").serveDeferralMilliseconds).toBe(600_000);
- expect(sidecarRestartPolicyForV1("ready").quietMilliseconds).toBe(90_000);
+ expect(sidecarRestartPolicyForV1("ready").quietMilliseconds).toBe(sealedPolicy.promotion.settleMilliseconds);
  const world=tree(),work={busy:true,restartPending:false} as {busy:boolean;restartPending:boolean;wake?:()=>void},test=rig("ready",world.watch,{serveDeferralMilliseconds:sidecarRestartPolicyForV1("ready").serveDeferralMilliseconds},work);
  appendFileSync(world.inside,"// edit\n");test.advance(30*SECOND);
  expect(test.events).toEqual([]);expect(work.restartPending).toBe(true);expect(test.lines.length).toBe(1);expect(test.lines[0]).toContain("ready:");expect(test.lines[0]).not.toContain("serve in flight");
  for(let tick=0;tick<4;tick++)test.advance(30*SECOND);
  expect(test.events.map(event=>event.split("@")[0])).toEqual(["begin","drain"]);expect(test.timers[0]!.ms,"a stage in flight is no step: nothing to wait for").toBe(0);test.timers[0]!.run();
  expect(test.events.map(event=>event.split("@")[0])).toEqual(["begin","drain","abort"]);expect(work.busy).toBe(true);expect(test.lines.some(line=>line.includes("quiet period over"))).toBe(true);
+});
+
+test("a ready role drains a collect request or promotion in flight before it restarts: no new request meanwhile, one deferral line in both languages, repeated edits coalesce into one restart, and the drain is bounded by the declared drainMilliseconds",()=>{
+ const ready=sidecarRestartPolicyForV1("ready");
+ expect(ready.quietMilliseconds,"the settle window of the sealed promotion").toBe(sealedPolicy.promotion.settleMilliseconds);
+ expect(ready.drainMilliseconds,"longer than the 128 s promotion that was cut on g1-m03, inside the 15 min reload law").toBeGreaterThanOrEqual(240_000);expect(ready.maximumDeferralMilliseconds+ready.drainMilliseconds!).toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
+ for(const finishes of[true,false]){
+  const world=tree();let collecting=true;const work={busy:false,running:0,collecting:()=>collecting,restartPending:false},test=rig("ready",world.watch,ready,work);
+  appendFileSync(world.inside,"// first\n");
+  for(let tick=0;tick<8;tick++)test.advance(30*SECOND);
+  expect(test.events.map(event=>event.split("@")[0]),"due: begin and drain").toEqual(["begin","drain"]);
+  const run=()=>{const next=test.timers.shift()!;test.advance(next.ms);next.run();};
+  run();
+  expect(test.events.map(event=>event.split("@")[0]),"the collect in flight holds the restart").toEqual(["begin","drain"]);
+  const deferral=test.lines.filter(line=>line.includes("coalesced"));
+  expect(deferral).toHaveLength(1);expect(deferral[0]).toContain(" / ");expect(deferral[0]).toContain("Bereinigungsanfrage");expect(deferral[0]).toContain("collect request");
+  const started=Number(test.events.find(event=>event.startsWith("drain"))!.split("@")[1]);
+  for(let polls=0;polls<400&&!test.events.some(event=>event.startsWith("abort"))&&test.timers.length>0;polls++){
+   if(polls%7===0)appendFileSync(world.inside,`// more ${polls}\n`);
+   if(finishes&&test.at()-started>=130_000)collecting=false;
+   run();
+  }
+  const aborts=test.events.filter(event=>event.startsWith("abort")),waited=test.at()-started;
+  expect(aborts,"one restart however many edits came in").toHaveLength(1);expect(test.events.filter(event=>event.startsWith("begin"))).toHaveLength(1);
+  if(finishes){expect(waited).toBeGreaterThanOrEqual(130_000);expect(waited).toBeLessThan(130_000+ready.drainPollMilliseconds!*2);expect(test.lines.some(line=>line.includes("still run after"))).toBe(false);}
+  else{expect(waited).toBeGreaterThanOrEqual(ready.drainMilliseconds!-ready.drainPollMilliseconds!);expect(waited).toBeLessThanOrEqual(ready.drainMilliseconds!+ready.drainPollMilliseconds!*2);expect(test.lines.some(line=>line.includes("still run after"))).toBe(true);}
+ }
 });
 
 test("a graph role in the middle of a serve still waits for it, up to the serve deferral",()=>{
@@ -220,7 +248,7 @@ test("the pool role never stops taking work for a pending restart, waits 90 s of
 });
 
 const drainRun=(row:(typeof fixture.drain)[number]):{abortAt:number;lines:string[];events:string[]}=>{
- const world=tree(),work={busy:true,running:2,restartPending:false},test=rig("agent",world.watch,{graceMilliseconds:row.graceMs,drainMaximumMilliseconds:row.drainMaxMs,drainPollMilliseconds:row.pollMs} as never,work);
+ const world=tree(),work={busy:true,running:2,restartPending:false},test=rig("agent",world.watch,{graceMilliseconds:row.graceMs,drainMilliseconds:row.drainMaxMs,drainPollMilliseconds:row.pollMs} as never,work);
  appendFileSync(world.inside,"// x\n");
  for(let tick=0;tick<8&&test.events.length===0;tick++)test.advance(30*SECOND);
  let elapsed=0,abortAt=-1;
@@ -241,7 +269,7 @@ test("an agent that serves actions for other agents is drained, never aborted: i
  expect(waited.events.filter(event=>event.startsWith("abort@")).length).toBe(1);
  const bounded=results[3]!;expect(bounded.lines.some(line=>line.includes("the bound of the drain")&&line.includes("Grenze des Auslaufens"))).toBe(true);
  expect(results[0]!.lines.some(line=>line.includes("never aborted"))).toBe(false);
- expect(sidecarRestartPolicyForV1("agent").drainMaximumMilliseconds).toBe(360_000);
+ expect(sidecarRestartPolicyForV1("agent").drainMilliseconds).toBe(360_000);
 });
 
 test("the Python oracle derives the same abort times of the drain",()=>{
@@ -286,7 +314,7 @@ test("the cache server, whose restart is a hand-over, restarts for landings at m
 
 test("every role reloads within the bound of the schema after the first edit of its closure: the deferral plus the drain of the role never exceeds it, only the graph server serving a read is exempt",()=>{
  for(const role of ["agent","scheduler","spool","pool","ready","cache"] as const){
-  const policy=sidecarRestartPolicyForV1(role),drain=role==="agent"||role==="ready"?policy.drainMaximumMilliseconds!:role==="cache"||role==="pool"?0:policy.graceMilliseconds;
+  const policy=sidecarRestartPolicyForV1(role),drain=role==="agent"||role==="ready"?policy.drainMilliseconds!:role==="cache"||role==="pool"?0:policy.graceMilliseconds;
   expect(policy.maximumDeferralMilliseconds+drain,role).toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
   expect(policy.quietMilliseconds,role).toBeLessThanOrEqual(policy.maximumDeferralMilliseconds);
  }

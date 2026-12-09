@@ -1,2 +1,15 @@
 semio shooting.shooting.cmd v1
+# Demo session: load the base icon scene, light it from the side, add a PNG shot and label it
 action=demo
+exampleId=base-icon
+steps=[
+  setActiveExample exampleId=base-icon
+  setSunAzimuth value=135
+  setSunIntensity value=1.2
+  setAmbientIntensity value=0.4
+  setShadowEnabled value=true
+  addShot format=png shape=rectangle
+  setActiveShotLabel value="Hero Shot"
+]
+actor=example
+started="0"

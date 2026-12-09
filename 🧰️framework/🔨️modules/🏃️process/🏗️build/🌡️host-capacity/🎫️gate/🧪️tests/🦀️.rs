@@ -1,5 +1,5 @@
 use super::*;
-use std::fs;
+use std::{fs, time::Duration};
 
 struct Scratch(PathBuf);
 
@@ -94,6 +94,14 @@ fn preserves_other_owners_and_completes_the_queue_to_grant_transition() {
 
 }
 
+/// 🪦 The id of a process that has already ended: a reaped child of this test binary.
+fn ended_pid() -> u32 {
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap()).arg("--list").stdout(std::process::Stdio::null()).spawn().unwrap();
+    let pid = child.id();
+    child.wait().unwrap();
+    pid
+}
+
 #[test]
 fn locked_roster_matches_neutral_states() {
     use serde_json::{json, to_vec, Value};
@@ -114,9 +122,14 @@ fn locked_roster_matches_neutral_states() {
                 if state == "other-waiter" { row["pid"] = json!(321); }
                 tx.write_grant("test_job-1", &to_vec(&row).unwrap()).unwrap();
             }
-            "admitted" | "bad-format" => {
+            "admitted" | "bad-format" | "bad-format-ended" => {
                 tx.admit(&waiter, &grant).unwrap();
-                if state == "bad-format" { fs::write(root.join("grants/test_job-1.format"), b"{}").unwrap(); }
+                if state != "admitted" {
+                    let mut row = data["grant"].clone();
+                    row["pid"] = json!(if state == "bad-format" { std::process::id() } else { ended_pid() });
+                    fs::write(root.join("grants/test_job-1.json"), to_vec(&row).unwrap()).unwrap();
+                    fs::write(root.join("grants/test_job-1.format"), b"{}").unwrap();
+                }
             }
             "duplicate-id" => {
                 let mut later = data["waiter"].clone();
@@ -216,6 +229,103 @@ fn phase_marks_follow_the_current_grant_and_preserve_order() {
 }
 
 #[test]
+fn a_foreign_unmarked_or_invalid_grant_row_is_isolated_for_every_caller() {
+    use serde_json::Value;
+    let case: Value = serde_json::from_str(include_str!("transitions.json")).unwrap();
+    let variants: Vec<Value> = serde_json::from_str(include_str!("foreign-rows.json")).unwrap();
+    let current = HOST_SCHEMA["definitions"]["Protocol"]["const"]["grantFormat"].to_string();
+    let grant = serde_json::to_vec(&case["grant"]).unwrap();
+    let waiter = serde_json::to_vec(&case["waiter"]).unwrap();
+    let mut revised = case["grant"].clone();
+    revised["revision"] = 2.into();
+    let revised = serde_json::to_vec(&revised).unwrap();
+    for variant in &variants {
+        let scratch = Scratch::new("foreign");
+        let root = scratch.0.join("gate");
+        LedgerTransaction::initialize(&root).unwrap();
+        let grants = root.join("grants");
+        let mut other = case["grant"].clone();
+        other["id"] = "other_id".into();
+        match variant["row"].as_str() {
+            Some("valid") => fs::write(grants.join("test_job-1.json"), &grant).unwrap(),
+            Some("other_id") => fs::write(grants.join("test_job-1.json"), serde_json::to_vec(&other).unwrap()).unwrap(),
+            Some(text) => fs::write(grants.join("test_job-1.json"), text).unwrap(),
+            None => {}
+        }
+        match variant["marker"].as_str() {
+            Some("current") => fs::write(grants.join("test_job-1.format"), format!("{{\"format\":{current}}}")).unwrap(),
+            Some(text) => fs::write(grants.join("test_job-1.format"), text).unwrap(),
+            None => {}
+        }
+        let name = variant["name"].as_str().unwrap();
+        let expect = variant["expect"].as_str().unwrap();
+        assert_eq!(LedgerTransaction::parent_grant_held(&root, "test_job-1"), expect == "held", "a child borrows only a current parent grant: {name}");
+        let mut tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+        assert!(LedgerTransaction::parent_grant_held(&root, "test_job-1"), "a busy ledger keeps the inheritance: {name}");
+        assert_eq!(tx.read_grant("test_job-1").unwrap().is_some(), expect == "held", "{name}");
+        assert_eq!(tx.grant_identity("test_job-1").unwrap().is_some(), expect == "held", "{name}");
+        assert_eq!(tx.versioned_grant("test_job-1").unwrap(), expect == "held", "{name}");
+        assert_eq!(tx.unversioned_grant("test_job-1").unwrap(), None, "{name}");
+        assert_eq!(tx.grant_present("test_job-1").unwrap(), expect != "absent", "{name}");
+        assert!(tx.roster(&|| false).is_ok(), "{name}");
+        if expect == "held" { continue; }
+        assert!(!tx.revise_grant(&grant, &revised).unwrap(), "{name}");
+        assert!(!tx.declare_need("test_job-1", 10).unwrap(), "{name}");
+        assert!(!tx.mark_phase("test_job-1", "plan", 0).unwrap(), "{name}");
+        assert!(!tx.retire(&grant).unwrap(), "{name}");
+        if expect == "isolated" {
+            assert_eq!(tx.write_grant("test_job-1", &grant).unwrap_err().kind(), io::ErrorKind::AlreadyExists, "{name}");
+            assert_eq!(tx.enqueue(&waiter).unwrap_err().kind(), io::ErrorKind::AlreadyExists, "{name}");
+        }
+    }
+}
+
+#[test]
+fn a_foreign_waiter_row_is_skipped_by_the_roster() {
+    use serde_json::Value;
+    let case: Value = serde_json::from_str(include_str!("transitions.json")).unwrap();
+    let scratch = Scratch::new("foreign-waiter");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let queue = root.join("queue");
+    let mut extra = case["waiter"].clone();
+    extra["request"]["fromAnotherFormat"] = true.into();
+    fs::write(queue.join("000000000001000-test_job-1.json"), serde_json::to_vec(&extra).unwrap()).unwrap();
+    fs::write(queue.join("000000000002000-other_job-2.json"), "{not json").unwrap();
+    let mut anonymous = case["waiter"].clone();
+    anonymous["request"].as_object_mut().unwrap().remove("id");
+    fs::write(queue.join("000000000003000-nameless.json"), serde_json::to_vec(&anonymous).unwrap()).unwrap();
+    let valid = serde_json::to_vec(&case["waiter"]).unwrap();
+    let mut tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    assert!(tx.roster(&|| false).unwrap().waiters.is_empty());
+    fs::remove_file(queue.join("000000000001000-test_job-1.json")).unwrap();
+    tx.enqueue(&valid).unwrap();
+    assert_eq!(tx.roster(&|| false).unwrap().waiters.len(), 1);
+    let own = queue.read_dir().unwrap().map(|entry| entry.unwrap().path()).find(|path| path.to_str().unwrap().contains("test_job")).unwrap();
+    fs::write(queue.join("000000000009000-test_job.json"), "{not json").unwrap();
+    assert!(tx.roster(&|| false).is_ok());
+    fs::write(&own, "{not json").unwrap();
+    assert_eq!(tx.enqueue(&valid).unwrap_err().kind(), io::ErrorKind::AlreadyExists);
+    assert!(!tx.withdraw(&valid).unwrap());
+    assert!(tx.roster(&|| false).unwrap().waiters.is_empty());
+}
+
+#[test]
+fn retiring_a_row_without_a_revision_or_of_a_foreign_owner_retires_nothing_and_fails_nothing() {
+    use serde_json::Value;
+    let case: Value = serde_json::from_str(include_str!("transitions.json")).unwrap();
+    let scratch = Scratch::new("retire-foreign");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let mut tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    let mut grant = case["grant"].clone();
+    grant.as_object_mut().unwrap().remove("revision");
+    assert!(!tx.retire(&serde_json::to_vec(&grant).unwrap()).unwrap());
+    grant["foreign"] = serde_json::json!({"format": 7, "relation": "newer", "declared": false});
+    assert!(!tx.retire(&serde_json::to_vec(&grant).unwrap()).unwrap());
+}
+
+#[test]
 fn stray_grant_files_follow_the_shared_vector() {
     let fixture:Value=serde_json::from_str(include_str!("../../🧪️tests/🧹️stray-grant-files/🔣️.json")).unwrap();
     let ages=fixture["files"].as_object().unwrap();
@@ -290,5 +400,141 @@ fn shared_writer_peer_entry() {
     if guard.is_some() && std::env::var_os("SEMIO_TEST_GATE_HOLD").is_some() {
         let mut release = [0];
         std::io::Read::read_exact(&mut std::io::stdin(), &mut release).unwrap();
+    }
+}
+
+fn anchor_cases() -> Value { serde_json::from_str(include_str!("../../🧪️tests/⚓️boot-anchor/reconcile.json")).unwrap() }
+
+#[test]
+fn boot_anchor_reconciliation_follows_the_shared_vector() {
+    let cases = anchor_cases();
+    let tolerance = cases["toleranceMilliseconds"].as_u64().unwrap();
+    assert_eq!(tolerance, HOST_SCHEMA["definitions"]["Protocol"]["const"]["bootToleranceMilliseconds"].as_u64().unwrap());
+    for row in cases["reconcile"].as_array().unwrap() {
+        let stored = (!row["stored"].is_null()).then(|| BootAnchor { boot_at_ms: row["stored"]["bootAtMs"].as_u64().unwrap(), uptime_ms: row["stored"]["uptimeMs"].as_u64().unwrap() });
+        let expected = (!row["expected"].is_null()).then(|| BootAnchor { boot_at_ms: row["expected"]["bootAtMs"].as_u64().unwrap(), uptime_ms: row["expected"]["uptimeMs"].as_u64().unwrap() });
+        assert_eq!(BootAnchor::reconciled(stored, row["bootAtMs"].as_u64().unwrap(), row["uptimeMs"].as_u64().unwrap(), tolerance), expected, "{}", row["name"]);
+    }
+}
+
+#[test]
+fn a_stale_boot_anchor_is_repaired_once_under_the_writer_lock() {
+    let scratch = Scratch::new("anchor");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let file = root.join(HOST_SCHEMA["definitions"]["Protocol"]["const"]["bootFile"].as_str().unwrap());
+    let boot = semio_framework_process_identity::boot_epoch().unwrap();
+    let mut tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    for stale in [&b"{\"bootAtMs\":1000000000000,\"uptimeMs\":115000}"[..], b"not json", b""] {
+        fs::write(&file, stale).unwrap();
+        assert!(tx.reconcile_boot(boot).unwrap());
+        let stored = BootAnchor::parse(&fs::read(&file).unwrap()).unwrap();
+        assert!(stored.boot_at_ms.abs_diff(boot) <= 500 && stored.uptime_ms > 0);
+        assert!(!tx.reconcile_boot(boot).unwrap());
+    }
+    assert!(fs::read_dir(&root).unwrap().all(|entry| !entry.unwrap().file_name().to_string_lossy().starts_with(".ledger-")));
+}
+
+#[test]
+fn a_waiter_row_is_refreshed_without_the_writer_lock_and_only_while_it_exists() {
+    let case: Value = serde_json::from_str(include_str!("transitions.json")).unwrap();
+    let scratch = Scratch::new("touch");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let waiter = serde_json::to_vec(&case["waiter"]).unwrap();
+    assert!(!LedgerTransaction::keep_waiter(&root, &waiter).unwrap());
+    let mut tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    tx.enqueue(&waiter).unwrap();
+    let file = root.join("queue").join(case["queueFile"].as_str().unwrap());
+    let old = std::time::SystemTime::now() - Duration::from_secs(3600);
+    fs::OpenOptions::new().write(true).open(&file).unwrap().set_modified(old).unwrap();
+    assert!(LedgerTransaction::keep_waiter(&root, &waiter).unwrap());
+    assert!(fs::metadata(&file).unwrap().modified().unwrap().duration_since(old).unwrap() > Duration::from_secs(3000));
+    assert_eq!(fs::read(&file).unwrap(), waiter);
+    assert!(tx.withdraw(&waiter).unwrap());
+    assert!(!LedgerTransaction::keep_waiter(&root, &waiter).unwrap());
+}
+
+#[test]
+fn a_lock_owner_that_is_still_being_published_is_contention_and_a_stuck_one_is_a_bilingual_refusal() {
+    let contract: Value = serde_json::from_str(include_str!("shared-writer.json")).unwrap();
+    let scratch = Scratch::new("torn-owner");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let lock = root.join(contract["lock"].as_str().unwrap());
+    let owner = lock.join(contract["ownerFile"].as_str().unwrap());
+    fs::create_dir(&lock).unwrap();
+    for torn in ["", "123", "123:100000"] {
+        fs::write(&owner, torn).unwrap();
+        assert!(LedgerTransaction::try_acquire(&root).unwrap().is_none(), "{torn:?}");
+    }
+    let old = std::time::SystemTime::now() - LAYOUT.owner_grace - Duration::from_secs(5);
+    fs::OpenOptions::new().write(true).open(&owner).unwrap().set_modified(old).unwrap();
+    let error = LedgerTransaction::try_acquire(&root).err().unwrap();
+    let text = error.to_string();
+    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    assert!(text.contains("owner") && text.contains("Besitzer"), "{text}");
+}
+
+#[test]
+fn an_upgraded_grant_without_a_revision_is_carried_with_its_sidecars() {
+    use serde_json::Value;
+    let case: Value = serde_json::from_str(include_str!("upgraded-unversioned-grant.json")).unwrap();
+    let id = case["id"].as_str().unwrap();
+    let scratch = Scratch::new("upgraded");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let grants = root.join("grants");
+    let current = HOST_SCHEMA["definitions"]["Protocol"]["const"]["grantFormat"].to_string();
+    fs::write(grants.join(format!("{id}.json")), serde_json::to_vec(&case["row"]).unwrap()).unwrap();
+    fs::write(grants.join(format!("{id}.format")), format!("{{\"format\":{current}}}")).unwrap();
+    for (suffix, text) in case["sidecars"].as_object().unwrap() { fs::write(grants.join(format!("{id}.{suffix}")), text.as_str().unwrap()).unwrap(); }
+    assert!(LedgerTransaction::parent_grant_held(&root, id));
+    let tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    assert!(!tx.versioned_grant(id).unwrap());
+    let expected = (case["expected"][0].as_u64().unwrap(), case["expected"][1].as_u64().unwrap());
+    assert_eq!(tx.unversioned_grant(id).unwrap(), Some(expected));
+}
+
+#[cfg(unix)]
+#[test]
+fn an_owner_replaced_while_a_waiter_inspects_it_is_contention_and_a_hard_link_stays_refused() {
+    let contract: Value = serde_json::from_str(include_str!("shared-writer.json")).unwrap();
+    let case = &contract["replacedWhileWaiting"];
+    let scratch = Scratch::new("replaced-owner");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let lock = root.join(contract["lock"].as_str().unwrap());
+    let owner = lock.join(contract["ownerFile"].as_str().unwrap());
+    fs::create_dir(&lock).unwrap();
+    let mut finished = std::process::Command::new("true").spawn().unwrap();
+    let dead = finished.id();
+    finished.wait().unwrap();
+    let with_pid = |template: &str, pid: u32| template.replacen("123", &pid.to_string(), 1);
+    fs::write(&owner, with_pid(case["predecessor"].as_str().unwrap(), dead)).unwrap();
+    let held = physical::PhysicalLock::open_existing(&owner).unwrap();
+    fs::remove_file(&owner).unwrap();
+    let heir = with_pid(case["successor"].as_str().unwrap(), std::process::id());
+    fs::write(&owner, &heir).unwrap();
+    let outcome = writer::Writer::reclaim_opened(&lock, &owner, &held);
+    assert_eq!(outcome.is_ok(), case["successorContends"]);
+    assert_eq!(fs::read_to_string(&owner).unwrap(), heir);
+    drop(held);
+    fs::remove_file(&owner).unwrap();
+    fs::write(&owner, with_pid(case["predecessor"].as_str().unwrap(), dead)).unwrap();
+    let held = physical::PhysicalLock::open_existing(&owner).unwrap();
+    fs::hard_link(&owner, lock.join(case["hardLinkName"].as_str().unwrap())).unwrap();
+    let refused = writer::Writer::reclaim_opened(&lock, &owner, &held).unwrap_err();
+    assert_eq!(!physical::PhysicalLock::is_replaced(&refused) && refused.kind() == io::ErrorKind::InvalidData, case["hardLinkRefused"]);
+    assert!(owner.exists());
+}
+
+
+#[test]
+fn growth_contract_exit_matches_the_shared_fixture() {
+    let fixture: serde_json::Value=serde_json::from_str(include_str!("../🌱️growth-worker/🧪️tests/contract-exit.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mismatch=row["exit"].as_i64().unwrap()==i64::from(growth_protocol::contract_mismatch_exit());
+        assert_eq!(mismatch,row["reason"]=="contract-mismatch");
     }
 }

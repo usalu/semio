@@ -128,6 +128,8 @@
           "refreshing": "graph-server: refreshing the fleet generation in the background ({reason})",
           "refreshed": "graph-server: fleet generation refreshed in {seconds} s",
           "failed": "graph-server: the graph read ended with status {status} after {seconds} s: {detail}",
+          "backedOff": "graph-server: the {reason} read ended as {cause} (status {status}, peak {peak} MB), {failures} in a row: the next refresh waits {minutes} min and asks the capacity gate for {sized} MB",
+          "sizeDeferred": "graph-server: the next refresh waits: the host has {free} MB free and the read is sized {sized} MB from its measured peak",
           "stalled": "nothing advanced for {minutes} min (no wave, no counter of any phase); the read is stopped and the next one starts from what is stored",
           "tooLong": "the read ran longer than the maximum of {hours} h and is stopped; the next one starts from the waves published so far",
           "paused": "graph: paused after generation {generation}: {waiters} command(s) wait for memory on this machine ({seconds} s)",
@@ -183,6 +185,8 @@
           "refreshing": "Graph-Server: aktualisiere die Flotten-Generation im Hintergrund ({reason})",
           "refreshed": "Graph-Server: Flotten-Generation in {seconds} s aktualisiert",
           "failed": "Graph-Server: das Lesen des Graphen endete nach {seconds} s mit Status {status}: {detail}",
+          "backedOff": "Graph-Server: das Lesen ({reason}) endete als {cause} (Status {status}, Spitze {peak} MB), {failures} in Folge: die nächste Aktualisierung wartet {minutes} min und bittet das Kapazitätstor um {sized} MB",
+          "sizeDeferred": "Graph-Server: die nächste Aktualisierung wartet: der Host hat {free} MB frei und das Lesen ist nach seiner gemessenen Spitze auf {sized} MB bemessen",
           "stalled": "seit {minutes} min hat sich nichts bewegt (keine Welle, kein Zähler einer Phase); das Lesen wird beendet und das nächste beginnt bei dem, was gespeichert ist",
           "tooLong": "das Lesen dauerte länger als das Maximum von {hours} h und wird beendet; das nächste beginnt bei den bisher veröffentlichten Wellen",
           "paused": "Graph: pausiert nach Generation {generation}: {waiters} Befehl(e) warten auf Speicher auf diesem Rechner ({seconds} s)",
@@ -302,7 +306,9 @@
         "savedMs",
         "held",
         "told",
-        "reading"
+        "reading",
+        "backoff",
+        "peakMegabytes"
       ],
       "description": "What the graph server of a machine keeps in serve-state.json between two of its processes: the requests it holds with the projects it already reported fresh, the claim keys it completed (at most 4096, the newest) and the kind of read that was running. A new process of the same owner and platform renews the claims, answers with at least these projects and tells its read which projects are published already.",
       "properties": {
@@ -379,6 +385,45 @@
             "request",
             "refresh"
           ]
+        },
+        "backoff": {
+          "type": "array",
+          "maxItems": 1,
+          "description": "The refresh backoff in force: why the last read failed, how many reads failed that way in a row and until when no background refresh starts. Empty after a read that ended well.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reason",
+              "failures",
+              "untilMs"
+            ],
+            "properties": {
+              "reason": {
+                "enum": [
+                  "memory-kill",
+                  "killed",
+                  "overrun",
+                  "stalled",
+                  "too-long",
+                  "failed"
+                ]
+              },
+              "failures": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "untilMs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "peakMegabytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The largest footprint of the last graph read that finished or that the host killed for memory (its log, its tree samples or the warden record); a read that stalled, ran too long or failed otherwise measures its pathology, not what a read needs, and leaves it as it was; 0 when none is known. The next read asks the capacity gate for this figure plus the declared margin."
         }
       }
     },
@@ -487,6 +532,44 @@
         "aliveRounds": 60,
         "refreshQuietMilliseconds": 180000,
         "refreshIntervalMilliseconds": 600000,
+        "refreshBackoff": {
+          "memory-kill": {
+            "initialMilliseconds": 1800000,
+            "factorBasisPoints": 20000,
+            "maximumMilliseconds": 21600000
+          },
+          "killed": {
+            "initialMilliseconds": 900000,
+            "factorBasisPoints": 20000,
+            "maximumMilliseconds": 14400000
+          },
+          "overrun": {
+            "initialMilliseconds": 900000,
+            "factorBasisPoints": 20000,
+            "maximumMilliseconds": 14400000
+          },
+          "stalled": {
+            "initialMilliseconds": 600000,
+            "factorBasisPoints": 20000,
+            "maximumMilliseconds": 7200000
+          },
+          "too-long": {
+            "initialMilliseconds": 1800000,
+            "factorBasisPoints": 20000,
+            "maximumMilliseconds": 14400000
+          },
+          "failed": {
+            "initialMilliseconds": 180000,
+            "factorBasisPoints": 20000,
+            "maximumMilliseconds": 3600000
+          }
+        },
+        "readSizing": {
+          "marginBasisPoints": 11000,
+          "minimumMegabytes": 2048,
+          "maximumMegabytes": 32768,
+          "roundMegabytes": 256
+        },
         "refreshCustody": {"maximumCandidates": 8, "maximumClaimBytes": 65536, "startToleranceMilliseconds": 2000},
         "readProgress": {
           "maximumLineCharacters": 4096,
@@ -510,6 +593,7 @@
         },
         "inferStallMilliseconds": 1500000,
         "inferMaximumMilliseconds": 14400000,
+        "refreshMaximumMilliseconds": 3600000,
         "watchMilliseconds": 5000,
         "yieldPollMilliseconds": 5000,
         "yieldNoticeMilliseconds": 60000,

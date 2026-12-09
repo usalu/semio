@@ -1,7 +1,7 @@
 /** 🪞️ Contract: a graph plan is never charged for the unrealized reservation of a graph plan its own process already holds (one process never double-charges itself), so a plan whose minimum fits the spare memory is admitted at once, while the same ask from another process still waits behind that reservation.
  * @see ../../📏️decision/🟦️.ts `evaluateHostCapacityV1` */
 import {expect,test} from "bun:test";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import {evaluateHostCapacityV1,hostFloorMegabytesV1,readHostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=1_000_000_000,total=16384;

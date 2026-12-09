@@ -345,13 +345,37 @@
     "CargoPreparationSourceEditV1": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "reason", "path"],
+      "required": [
+        "version",
+        "reason",
+        "path"
+      ],
       "properties": {
-        "version": {"const": 1},
-        "reason": {"enum": ["bytes", "vanished"]},
-        "implementation": { "const": true },
-        "path": {"type": "string", "minLength": 1, "maxLength": 256}
+        "version": {
+          "const": 1
+        },
+        "reason": {
+          "enum": [
+            "bytes",
+            "vanished"
+          ]
+        },
+        "implementation": {
+          "const": true
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
       }
+    },
+    "ImplementationRootsV1": {
+      "description": "The repository folders whose files are the tooling that runs a recipe: their bytes are the identity of the pinned implementation, never product custody.",
+      "const": [
+        "🧰️framework/🛍️products/🦑️repo/",
+        "🧰️framework/🔨️modules/"
+      ]
     }
   },
   "$ref": "#/$defs/CargoPreparationObservationV1"

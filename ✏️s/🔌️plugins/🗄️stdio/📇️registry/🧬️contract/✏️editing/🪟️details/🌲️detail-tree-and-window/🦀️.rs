@@ -349,17 +349,6 @@ fn detail_child<P: SnapshotDetailsProvider + ?Sized>(
     detail_node(provider, &child_path, &title, key.as_deref(), array_index, labels, controller_id, windows, publication_revision)
 }
 
-pub(super) fn source_row(source: String, labels: Labels, publication_revision: Option<ui_contract::UiPublicationRevision>) -> UiAssemblyResult<BuiltNode> {
-    let controls = text_draft("stdio-snapshot-details-source-draft", source, None, labels, publication_revision)?;
-    ui_contract::tree_item(label(labels.source)?)
-        .try_id(SOURCE_ROW_ID)
-        .map_err(|_| error("ui.snapshot-details.source-id"))?
-        .try_child(controls)
-        .map_err(|_| error("ui.snapshot-details.source-controls"))?
-        .try_build()
-        .map_err(|_| error("ui.snapshot-details.source"))
-}
-
 pub fn snapshot_details_window_definition() -> WindowKindDefinition {
     let mut definition = TreeWindowKit::window_kind();
     definition.id = SNAPSHOT_DETAILS_WINDOW_KIND_ID.into();
@@ -369,15 +358,25 @@ pub fn snapshot_details_window_definition() -> WindowKindDefinition {
     definition
 }
 
-/// 🪟 Split layout of one main window and the details window; both titles fall back to the localized window-kind labels from the catalog.
+/// 📜️ The raw-source window kind: one purpose, the whole document as editable text with Apply and Discard, reading the same document as the details window.
+pub fn snapshot_source_window_definition() -> WindowKindDefinition {
+    let mut definition = TextWindowKit::window_kind();
+    definition.id = SNAPSHOT_SOURCE_WINDOW_KIND_ID.into();
+    definition.body_key = SNAPSHOT_SOURCE_BODY_KEY.into();
+    definition.label = LocalizedLabel::native("Source", "Quelle");
+    definition.icon_id = "file-code".into();
+    definition
+}
+
+/// 🪟 Split layout of one main window and one tab stack holding the details and source windows; titles fall back to the localized window-kind labels from the catalog.
 pub fn snapshot_details_split_layout(main_window_kind_id: &str) -> WindowLayout {
-    let stack = |size, window_kind_id: &str| {
+    let stack = |size, window_kind_ids: &[&str]| {
         WindowLayoutNode::Stack { size: Some(size),
             active_window_id: None,
-            children: vec![WindowLayoutNode::Window { window_kind_id: window_kind_id.into(), title: None, instance_id: None, template_id: None, corner: None }],
+            children: window_kind_ids.iter().map(|window_kind_id| WindowLayoutNode::Window { window_kind_id: (*window_kind_id).into(), title: None, instance_id: None, template_id: None, corner: None }).collect(),
         }
     };
-    WindowLayout { root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![stack(0.68, main_window_kind_id), stack(0.32, SNAPSHOT_DETAILS_WINDOW_KIND_ID)] } }
+    WindowLayout { root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![stack(0.68, &[main_window_kind_id]), stack(0.32, &[SNAPSHOT_DETAILS_WINDOW_KIND_ID, SNAPSHOT_SOURCE_WINDOW_KIND_ID])] } }
 }
 
 fn render_snapshot_details_provider_at_revision<P: SnapshotDetailsProvider + ?Sized>(
@@ -388,14 +387,7 @@ fn render_snapshot_details_provider_at_revision<P: SnapshotDetailsProvider + ?Si
     publication_revision: Option<ui_contract::UiPublicationRevision>,
 ) -> UiAssemblyResult<BuiltNode> {
     let labels = labels(locale);
-    let mut builder = ui_contract::tree().try_id(ROOT_ID).map_err(|_| error("ui.snapshot-details.root-id"))?;
-    if provider.has_source() {
-        let source = semio_plugin::tree_window_section(windows, SOURCE_ID, label(labels.source)?, false, &[()], |_| {
-            let source = provider.source().ok_or_else(|| error("ui.snapshot-details.source-unavailable"))?;
-            source_row(source, labels, publication_revision)
-        })?;
-        builder = builder.try_child(source).map_err(|_| error("ui.snapshot-details.source-section"))?;
-    }
+    let builder = ui_contract::tree().try_id(ROOT_ID).map_err(|_| error("ui.snapshot-details.root-id"))?;
     let value = provider.value(&[]).ok_or_else(|| error("ui.snapshot-details.root-value"))?;
     let fields = if matches!(value, SnapshotDetailValue::Object | SnapshotDetailValue::Array) {
         let controls = provider.item_capabilities(&[]).edit && (provider.variant_count(&[], locale) > 0
@@ -435,4 +427,19 @@ pub fn render_snapshot_details_provider_revisioned<P: SnapshotDetailsProvider + 
 pub fn render_snapshot_details<S: ArtifactDsl + ToValue>(doc: &semio_plugin::ArtifactView<'_, S>, locale: Locale, controller_id: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let publication_revision = window_kit_artifact_publication_revision(doc)?;
     render_snapshot_details_provider_at_revision(&DslSnapshotDetailsProvider::new_with_schema_hint(doc.snapshot, Some(controller_id)), locale, controller_id, windows, Some(publication_revision))
+}
+
+/// 📜️ Renders the whole document's source as one draft with Apply and Discard routed through `replace-source`; the draft is keyed by the window's own surface, never shared with another window.
+pub fn render_snapshot_source_provider_revisioned<P: SnapshotDetailsProvider + ?Sized>(provider: &P, publication_revision: ui_contract::UiPublicationRevision, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let source = provider.source().ok_or_else(|| error("ui.snapshot-source.unavailable"))?;
+    source_draft(source, labels(locale), Some(publication_revision))
+}
+
+/// 📜️ Renders the document's source window from its snapshot.
+pub fn render_snapshot_source<S: ArtifactDsl + ToValue>(doc: &semio_plugin::ArtifactView<'_, S>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    source_draft(snapshot_edit_source(doc.snapshot), labels(locale), Some(window_kit_artifact_publication_revision(doc)?))
+}
+
+pub(super) fn source_draft(source: String, labels: Labels, publication_revision: Option<ui_contract::UiPublicationRevision>) -> UiAssemblyResult<BuiltNode> {
+    text_draft(SOURCE_DRAFT_ID, source, None, labels, publication_revision)
 }

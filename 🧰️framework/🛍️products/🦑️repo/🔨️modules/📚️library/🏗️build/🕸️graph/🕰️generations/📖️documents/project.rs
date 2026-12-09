@@ -27,7 +27,7 @@ fn read_member_batch(head:&CatalogueHead,names:&[&str],limit:u64,transfer_limit:
         if cancelled() { return Err(HeadError::Cancelled); }
         let (root,member,_)=paths(head,name)?;
         let payload=packed(visit,member,limit.min((remainder/4*3) as u64),cancelled)?;
-        remainder=remainder.checked_sub(payload["base64"].as_str().ok_or(HeadError::Corrupt)?.len()).ok_or(HeadError::Unsupported)?;
+        remainder=remainder.checked_sub(payload["base64"].as_str().ok_or(HeadError::Corrupt)?.len()).ok_or_else(||crate::unsupported("payload-bounds"))?;
         values.push(json!({"name":name,"root":root,"member":payload}));
     }
     Ok(Value::Array(values))
@@ -42,8 +42,8 @@ pub(super) fn attest_current(files:&GraphGenerationFiles<'_>,identity:&str,imple
 
 pub(super) fn paths<'a>(head:&'a CatalogueHead,name:&str) -> Result<(&'a str,&'a str,&'a str),HeadError> {
     let manifest=&head.document;
-    let owner=manifest["owners"].get(name).ok_or(HeadError::Unsupported)?;
-    if owner["kind"]!="project" { return Err(HeadError::Unsupported); }
+    let owner=manifest["owners"].get(name).ok_or_else(||crate::unsupported("project-unknown"))?;
+    if owner["kind"]!="project" { return Err(crate::unsupported("not-a-project-owner")); }
     Ok((owner["root"].as_str().ok_or(HeadError::Corrupt)?,
         owner["fragment"].as_str().ok_or(HeadError::Corrupt)?,
         manifest["global"].as_str().ok_or(HeadError::Corrupt)?))

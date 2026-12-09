@@ -6,7 +6,7 @@ import{testPythonV1}from"../../../../../../📦️packages/🟦️typescript/�
 import texts from"../../../../../../📖️texts/🔣️.json"with{type:"json"};
 import{nativeImageInformationV1}from"../../📥️information/🟦️.ts";
 import fixture from"./🔣️.json"with{type:"json"};
-import{nativeImageStrandedMountV1,recoverNativeImageStrandedV1}from"../🟦️.ts";
+import{nativeImageStrandedMountV1,nativeImageStrandedVolumesV1,recoverNativeImageStrandedV1}from"../🟦️.ts";
 const oracle=()=>{
  const python=testPythonV1();
  if(python===null)throw Error("Python required by the stranded oracle");
@@ -34,4 +34,37 @@ test("a busy device refuses in both languages naming the image, the mount, the d
  expect(error.values).toEqual({image:fixture.image,device:"/dev/disk4",mountPoints:row.expected!.mountPoints.join(", "),canonical:fixture.root});
  const entry=texts.messages["nativeBuild.image-stranded"];
  for(const text of[entry.en,entry.de])for(const name of["image","device","mountPoints","canonical"])expect(text).toContain("{"+name+"}");
+});
+
+const wedged=()=>{
+ const information=nativeImageInformationV1(fixture.cases[2]!.plist.replace("<string>/dev/disk5</string></dict>","<string>/dev/disk5</string></dict><dict><key>dev-entry</key><string>/dev/disk5s1</string></dict><dict><key>dev-entry</key><string>/dev/disk6</string></dict><dict><key>dev-entry</key><string>/dev/disk6s1</string></dict>"));
+ return {information,inventory:async()=>information};
+};
+test("an image attached with devices but without any kernel mount is remounted at its canonical mount point and not detached",async()=>{
+ const{information,inventory}=wedged(),mounted:string[][]=[],detached:string[]=[];
+ const image=fixture.image;
+ expect(nativeImageStrandedVolumesV1(information,"/w/other.dmg")).toEqual([]);
+ expect(nativeImageStrandedVolumesV1(information,image)).toEqual(["/dev/disk6s1","/dev/disk5s1"]);
+ const result=await recoverNativeImageStrandedV1({inventory,detach:async device=>{detached.push(device);},remount:async(volume,root)=>{mounted.push([volume,root]);return volume==="/dev/disk6s1";}},image,fixture.root);
+ expect(mounted).toEqual([["/dev/disk6s1",fixture.root]]);
+ expect(detached).toEqual([]);
+ expect(result).toEqual({device:"/dev/disk5",mountPoints:[],remounted:true});
+});
+test("a remount the kernel did not take falls back to the polite detach and a busy detach refuses with the unmounted-image text in both languages",async()=>{
+ const{inventory}=wedged(),image=fixture.image,tried:string[]=[],cause=Error("hdiutil: couldn't unmount - Resource busy");
+ const error=await recoverNativeImageStrandedV1({inventory,detach:async()=>{throw cause;},remount:async volume=>{tried.push(volume);return false;}},image,fixture.root).catch(failure=>failure);
+ expect(tried).toEqual(["/dev/disk6s1","/dev/disk5s1"]);
+ expect(error.key).toBe("process.nativeBuild.image-unmounted");
+ expect(error.cause).toBe(cause);
+ const entry=texts.messages["nativeBuild.image-unmounted"];
+ for(const text of[entry.en,entry.de])for(const name of["image","device","canonical"])expect(text).toContain("{"+name+"}");
+ const detached:string[]=[];
+ expect(await recoverNativeImageStrandedV1({inventory,detach:async device=>{detached.push(device);},remount:async()=>{throw Error("diskutil failed");}},image,fixture.root)).toEqual({device:"/dev/disk5",mountPoints:[]});
+ expect(detached).toEqual(["/dev/disk5"]);
+});
+test("an image attached at a foreign mount is detached and never remounted",async()=>{
+ const row=fixture.cases[0]!,remounts:string[]=[],detached:string[]=[];
+ await recoverNativeImageStrandedV1({inventory:async()=>nativeImageInformationV1(row.plist),detach:async device=>{detached.push(device);},remount:async volume=>{remounts.push(volume);return true;}},fixture.image,fixture.root);
+ expect(remounts).toEqual([]);
+ expect(detached).toEqual([row.expected!.device]);
 });

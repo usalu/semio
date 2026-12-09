@@ -3,7 +3,7 @@
 use super::{read_error,read_head,reserved_visit,CatalogueHead,GraphGenerationFiles,HeadError,JsonValue};
 use semio_framework_hash::{hex_lower,Sha256};
 use semio_framework_io_base64::base64_standard_encode;
-use semio_framework_repo_cache_store::GraphInputInventory;
+use semio_framework_repo_cache_custody::GraphInputInventory;
 use serde_json::{json,Value};
 
 #[derive(Clone,Copy)]
@@ -68,7 +68,7 @@ fn read_verified(inputs:&[InventoryRef<'_>],limits:Limits,cancelled:&dyn Fn()->b
         })?;
         if !found { return Err(HeadError::Incomplete); }
         if length==0||hex_lower(&hash.finalize())!=input.digest { return Err(HeadError::Corrupt); }
-        remainder=remainder.checked_sub(length).ok_or(HeadError::Unsupported)?;
+        remainder=remainder.checked_sub(length).ok_or_else(||crate::unsupported("inventory-bounds"))?;
         if retain { result.push(bytes); }
     }
     if cancelled() { return Err(HeadError::Cancelled); }

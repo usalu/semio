@@ -157,11 +157,7 @@ for q in landing_order(L,len(L) if TIP or PROOF else n):
 if PROOF:
     import shutil
     out=PROOF[1];os.makedirs(out,exist_ok=True);bases={};deletes=[]
-    def put(src,dst):
-        os.makedirs(os.path.dirname(dst),exist_ok=True)
-        if os.path.exists(dst):os.remove(dst)
-        try:os.link(src,dst)
-        except OSError:shutil.copyfile(src,dst)
+    from clone import put
     ent=[]
     for p in sorted(touched):
         v=cur.get(p);lv=rd(R+p);lh=None if lv is None else sha(lv)

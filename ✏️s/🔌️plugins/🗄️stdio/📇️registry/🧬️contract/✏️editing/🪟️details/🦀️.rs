@@ -2,6 +2,7 @@
 
 use semio_s_artifact_stdio_contract_editing::{
     INSERT_SNAPSHOT_VALUE_ACTION_ID, MOVE_SNAPSHOT_VALUE_ACTION_ID, REMOVE_SNAPSHOT_VALUE_ACTION_ID, RENAME_SNAPSHOT_KEY_ACTION_ID, REPLACE_SNAPSHOT_SOURCE_ACTION_ID, SET_SNAPSHOT_VALUE_ACTION_ID,
+    XML_ATTRIBUTE_NAME_VALUE_ENCODING, XML_ELEMENT_NAME_VALUE_ENCODING, XML_TEXT_VALUE_ENCODING,
 };
 use pack::snapshot::ArtifactDsl;
 use semio_os_kernel as kernel;
@@ -35,11 +36,12 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 pub const SNAPSHOT_DETAILS_WINDOW_KIND_ID: &str = "s.stdio.window.snapshot-details";
 pub const SNAPSHOT_DETAILS_BODY_KEY: &str = SNAPSHOT_DETAILS_WINDOW_KIND_ID;
+pub const SNAPSHOT_SOURCE_WINDOW_KIND_ID: &str = "s.stdio.window.snapshot-source";
+pub const SNAPSHOT_SOURCE_BODY_KEY: &str = SNAPSHOT_SOURCE_WINDOW_KIND_ID;
 const ROOT_ID: &str = "stdio-snapshot-details";
 const ROOT_SECTION_ID: &str = "stdio-snapshot-details-fields";
 const ROOT_PATH_ID: &str = "stdio-snapshot-details-root";
-const SOURCE_ID: &str = "stdio-snapshot-details-source";
-const SOURCE_ROW_ID: &str = "stdio-snapshot-details-source-row";
+const SOURCE_DRAFT_ID: &str = "stdio-snapshot-source-draft";
 
 #[path = "📐️detail-model/🦀️.rs"]
 mod detail_model;

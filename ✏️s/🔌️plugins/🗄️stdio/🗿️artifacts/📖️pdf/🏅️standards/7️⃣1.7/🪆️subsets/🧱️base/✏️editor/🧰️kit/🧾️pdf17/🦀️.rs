@@ -218,6 +218,11 @@ impl ArtifactEditor for $editor {
                 &semio_plugin::TreeWindows::for_body(view_state, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY),
             )
             .map(built_to_component_tree),
+            semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_source(
+                doc,
+                view_state.locale
+            )
+            .map(built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(crate::editor::page::pdf_editor_labels(view_state.locale).unknown_body.fill(&[("body", body_key)])),
         }
     }
@@ -317,7 +322,7 @@ pub fn $create() -> semio_plugin::AppDefinition {
     let builder = builder.window_kind_def(crate::editor::page::inspector_window_definition());
     let builder = builder.window_kind_def(crate::editor::page::text_layer_window_definition());
     let builder = builder.window_kind_def(crate::editor::page::thumbnails_window_definition());
-    let builder = builder.window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition());
+    let builder = builder.window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition()).window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_source_window_definition());
     let builder = builder.default_layout(crate::editor::page::document_layout(main::WINDOW_KIND_ID));
     let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(crate::editor::page::edit_commands_with(builder)).build_definition();
     definition.commands.retain(|command| command.id != "insert-image");

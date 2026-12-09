@@ -1,3 +1,4 @@
+import{capturedLoaderPrefixV1}from"../../../🍞️bun/🚚️launch/🟨️.mjs";
 import{test,expect}from"bun:test";
 import Ajv from"ajv";
 import{createHash}from"node:crypto";
@@ -21,7 +22,7 @@ test("a snapshot refusal is reported in both languages and the command runs agai
 test("the actual loader names its source and writer when a stream ends early, and the retry helper reads that line",async()=>{
  const text=JSON.stringify({version:1,root:"/r",entry:"e.ts",files:[]}),digest=createHash("sha256").update(text).digest("hex");
  const err=await new Promise<string>(accept=>{
-  const child=spawn(process.execPath,["--eval",buildSourceClosureStreamLoaderV1,"--",digest],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});
+  const child=spawn(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),digest],{stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}});
   let out="";child.stderr!.on("data",data=>out+=data);child.stdio[3]!.on("error",()=>{});(child.stdio[3] as NodeJS.WritableStream).end(text.slice(0,text.length-4096>0?text.length-4096:text.length-3));child.on("close",()=>accept(out));
  });
  expect(err).toContain("snapshot-changed: {}");

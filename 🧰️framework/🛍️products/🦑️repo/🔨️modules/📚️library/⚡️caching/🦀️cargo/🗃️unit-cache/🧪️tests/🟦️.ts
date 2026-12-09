@@ -17,7 +17,7 @@ import {enterLaneV1,lanePathsV1,readLaneV1} from "../🧵️lane/🟦️.ts";
 import {acquirePooledLaneV1} from "../🧵️lane/🏊️pool/🟦️.ts";
 import {foreignLanePathV1,lookupBuildRunV1,missingLinkSearchPathV1,pruneEntriesV1,publishBuildRunV1} from "../💾️store/🟦️.ts";
 import {admissionMemoKeyV1,recallAdmissionV1,rememberAdmissionV1,unitAdmissionMemoV1} from "../📖️admission/🟦️.ts";
-import {checkoutRootFromV1,ensureUnitCacheShimV1,focusFromCargoArgumentsV1,unitCacheChainEnvironmentV1,laneMessageV1,sealedUnitCacheV1,unitCacheEnvironmentV1,unitCacheRootV1,unitCacheShimPathV1,unitCacheShimSourceV1} from "../🚪️launch/🟦️.ts";
+import {checkoutRootFromV1,ensureUnitCacheShimV1,focusFromCargoArgumentsV1,unitCacheChainEnvironmentV1,laneMessageV1,sealedUnitCacheV1,unitCacheEnvironmentV1,unitCacheRootV1,unitCacheShimPathV1,unitCacheShimSourceV1,unitCacheSealedShimIdV1} from "../🚪️launch/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {cargoScratchBaseV1} from "./🏖️scratch/🟦️.ts";
 import {CATALOG_LANGUAGES_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -301,7 +301,7 @@ test("the launcher block selects the wrapper chain and the focus follows the pac
  expect(focusFromCargoArgumentsV1(["check","-p","a","--package","b@1.0.0","--package=c","-pd","--","-p","zzz"])).toEqual(["a","b","c","d"]);
  expect(focusFromCargoArgumentsV1(["build","--workspace"])).toEqual([]);
  const cacheRoot=join(scratch(),"u"),block=unitCacheEnvironmentV1({cacheRoot,lane:"abc",laneRoot:join(cacheRoot,"l","abc"),scheduler:"/t/scheduler",compiler:"rustc",toolchain:"tc",focus:["a","b"],slots:6,runtime:process.execPath}),sealed=sealedUnitCacheV1(cacheRoot);
- expect(block.RUSTC_WRAPPER).toBe(unitCacheShimPathV1(cacheRoot,process.platform,sealed.digest));expect("RUSTC" in block,"the compiler stays the real one").toBe(false);
+ expect(block.RUSTC_WRAPPER).toBe(unitCacheShimPathV1(cacheRoot,process.platform,unitCacheSealedShimIdV1(sealed.digest,process.execPath)));expect(unitCacheSealedShimIdV1(sealed.digest,"/other/bun")).not.toBe(unitCacheSealedShimIdV1(sealed.digest,process.execPath));expect("RUSTC" in block,"the compiler stays the real one").toBe(false);
  expect(readFileSync(block.RUSTC_WRAPPER,"utf8")).toBe(unitCacheShimSourceV1(process.execPath,sealed.entries[0]!));expect(statSync(block.RUSTC_WRAPPER).mode&0o111).toBe(0o111);
  expect(ensureUnitCacheShimV1(cacheRoot)).toBe(block.RUSTC_WRAPPER);
  const quoted=unitCacheShimSourceV1("/o'p/bun","/s/it's.ts");expect(quoted.startsWith("#!/bin/sh\n")).toBe(true);expect(quoted.endsWith("exec '/o'\\''p/bun' '/s/it'\\''s.ts' \"$@\"\n")).toBe(true);expect(unitCacheShimPathV1("/u","win32","abc").endsWith("rustc-wrapper-abc.exe"),"a native executable, never a batch file").toBe(true);
@@ -331,8 +331,8 @@ test("an admission memo holds until a probed path changes, appears, vanishes or 
 });
 
 test("operator messages exist in English and German and fill every placeholder", () => {
- const pick=(environment:Record<string,string>)=>resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment,()=>[]).language;expect(pick({SEMIO_LANGUAGE:"de"})).toBe("de");expect(pick({LANG:"de_DE.UTF-8"})).toBe("de");expect(pick({LANG:"en_US.UTF-8"})).toBe("en");expect(()=>pick({})).toThrow("--lang=en|de");
- for(const kind of["overflow","collected","trimmed","poolBusy"] as const)for(const language of["en","de"] as const){const text=laneMessageV1(kind,{busy:1,total:2,lane:"a1",lanes:1,incremental:2,objects:3,count:4,quotaMib:5,removed:6,live:7,maximum:8,sessions:0,units:0},language);expect(text).not.toMatch(/\{\w+\}/u);expect(text.length).toBeGreaterThan(20);}
+ const pick=(environment:Record<string,string>)=>resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment,()=>[]).language;expect(pick({SEMIO_LANGUAGE:"de"})).toBe("de");expect(pick({LANG:"de_DE.UTF-8"})).toBe("de");expect(pick({LANG:"en_US.UTF-8"})).toBe("en");expect(()=>pick({})).toThrow("--language=en|de");
+ for(const kind of["overflow","collected","trimmed","poolBusy"] as const)for(const language of["en","de"] as const){const text=laneMessageV1(kind,{busy:1,total:2,lane:"a1",lanes:1,incremental:2,objects:3,count:4,quotaMib:5,removed:6,live:7,maximum:8,sessions:0,units:0,mebibytes:0},language);expect(text).not.toMatch(/\{\w+\}/u);expect(text.length).toBeGreaterThan(20);}
  expect(laneMessageV1("overflow",{busy:1,total:2,lane:"a1"},"de")).toContain("neue Lane a1");
 });
 

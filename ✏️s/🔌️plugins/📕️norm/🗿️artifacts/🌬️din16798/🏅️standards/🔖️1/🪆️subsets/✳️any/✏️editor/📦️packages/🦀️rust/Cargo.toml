@@ -19,6 +19,10 @@ path = "../../🦀️.rs"
 name = "integration"
 path = "../../🧪️tests/🧩️integration/🦀️.rs"
 
+[[test]]
+name = "handcrafted"
+path = "../../🧪️tests/🖐️handcrafted/🦀️.rs"
+
 [dependencies]
 semio-framework-job = { workspace = true }
 semio-framework-action-bus = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }

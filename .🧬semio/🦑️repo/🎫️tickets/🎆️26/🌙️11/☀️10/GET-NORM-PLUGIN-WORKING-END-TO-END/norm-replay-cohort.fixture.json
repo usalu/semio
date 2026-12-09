@@ -3,10 +3,15 @@
  {"scope":"full","ids":["en1992"],"accepted":true,"components":["norm","norm-energy","norm-eurocode","norm-eurocode-materials","norm-eurocode-structural"]},
  {"scope":"structural","ids":["en1992","en1994"],"accepted":true,"components":["norm-eurocode-structural"]},
  {"scope":"structural","ids":["en1992"],"accepted":true,"components":["norm-eurocode-structural"]},
- {"scope":"structural","ids":["en1993"],"accepted":false,"components":[]},
+ {"scope":"structural","ids":["en1993"],"accepted":true,"components":["norm-eurocode-structural"]},
  {"scope":"structural","ids":["en1992","din4108"],"accepted":false,"components":[]},
  {"scope":"structural","ids":["en1992","en1992"],"accepted":false,"components":[]},
  {"scope":"structural","ids":[],"accepted":false,"components":[]},
+ {"scope":"root","ids":["din16798","iso16757"],"accepted":true,"components":["norm"]},
+ {"scope":"energy","ids":["din18599"],"accepted":true,"components":["norm-energy"]},
+ {"scope":"eurocode","ids":["en1991","en1997"],"accepted":true,"components":["norm-eurocode"]},
+ {"scope":"materials","ids":["en1995","en1996","en1999"],"accepted":true,"components":["norm-eurocode-materials"]},
+ {"scope":"materials","ids":["en1995","en1994"],"accepted":false,"components":[]},
  {"scope":"other","ids":["en1992"],"accepted":false,"components":[]},
  {"scope":null,"ids":["other"],"accepted":false,"components":[]}
 ]

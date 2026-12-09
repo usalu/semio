@@ -11,7 +11,7 @@ use semio_framework_value_retained_clone::retained_clone::RetainedCloneSource;
 use semio_framework_value_retirement::{retirement::{RetireOwned,controlled::ControlledRetirement},RetirementDemand};
 use semio_framework_value_shared_issuance::{SealedShared,SharedIssuer};
 use semio_framework_value_testing_allocator::observe_retirement_allocations;
-#[path="../../../../../♻️retirement/🧪️tests/⏱️work/🦀️.rs"]pub(crate) mod close_work_policy;
+#[path="../../../../../♻️retirement/🧪️tests/🔬️unit/⏱️work/🦀️.rs"]pub(crate) mod close_work_policy;
 pub(crate) const ADMISSION_STAGE_COPY_BYTES:usize=4096;
 /// 📬️ Runs one native child reply to completion inside the caller's own action; a pending reply is a fixture fault.
 pub(crate) fn settle_reply<T,E:From<ValueError>>(effect:&mut RetainedAllocationEffect<'_>,call:impl for<'r,'e,'a> FnOnce(&'e mut RetainedAllocationEffect<'a>,OriginalEffectReply<'r,T,E>)->Result<OriginalEffectReplyComplete<'r,T,E>,ValueError>)->RetainedWorkOutcome<T,E>{

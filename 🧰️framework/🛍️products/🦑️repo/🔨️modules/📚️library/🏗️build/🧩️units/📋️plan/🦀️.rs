@@ -8,8 +8,7 @@ use std::sync::LazyLock;
 
 #[path = "📥️admitted/🦀️.rs"]
 pub mod admitted;
-#[path = "../📁️inventory/🦀️.rs"]
-pub mod source_inventory;
+pub use semio_framework_repo_library_build_unit_inventory as source_inventory;
 
 #[path = "../🕸️graph/🦀️.rs"]
 mod graph;

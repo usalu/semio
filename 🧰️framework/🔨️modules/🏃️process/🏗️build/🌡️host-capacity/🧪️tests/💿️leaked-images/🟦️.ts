@@ -21,10 +21,10 @@ const none=async()=>({total:0,ours:0,leaked:0,foreign:0,detached:0});
 test("A leaked-image count is swept before the gate refuses: images of dead sandboxes are detached, the request is admitted at once and the line says so in both languages",async()=>{
  for(const [language,sentence] of [["en","detached 12 leaked disk image(s) of dead test sandboxes"],["de","12 verwaiste Disk-Image(s) toter Test-Sandboxes ausgehängt"]] as const){
   const directory=fresh(),lines:string[]=[];let swept=0;
-  const started=Date.now();
-  await withHostCapacityV1(options(directory,{environment:{LANG:language==="de"?"de_CH.UTF-8":"en_US.UTF-8",SEMIO_LANGUAGE:language},sample:sampler(()=>({attachedImages:40})),write:line=>lines.push(line),sweepImages:async()=>{swept++;return {total:40,ours:20,leaked:12,foreign:8,detached:12};}}),async handle=>expect(handle.jobs).toBe(1));
+  let samples=0;const counted=sampler(()=>({attachedImages:40}));
+  await withHostCapacityV1(options(directory,{environment:{LANG:language==="de"?"de_CH.UTF-8":"en_US.UTF-8",SEMIO_LANGUAGE:language},sample:async()=>{samples++;return counted();},write:line=>lines.push(line),sweepImages:async()=>{swept++;return {total:40,ours:20,leaked:12,foreign:8,detached:12};}}),async handle=>expect(handle.jobs).toBe(1));
   expect(swept).toBe(1);
-  expect(Date.now()-started).toBeLessThan(140);
+  expect(samples,"admitted by the first sample: no wait loop took a second one").toBe(1);
   expect(lines.some(line=>line.includes(sentence)),language).toBe(true);
   expect(lines.some(line=>line.includes("waiting")||line.includes("wartet")),language).toBe(false);
  }
@@ -54,9 +54,8 @@ test("A waiting line names the dead sandboxes that still hold images in English 
 
 test("A request blocked on the image cap sweeps again within two polls, not once per progress interval",async()=>{
  const directory=fresh(),slow=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:150},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:600000,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
- let swept=0;
- const started=Date.now();
- await withHostCapacityV1(options(directory,{policy:slow,sample:sampler(()=>({attachedImages:swept>=3?5:40})),sweepImages:async()=>{swept++;return {total:40,ours:40,leaked:0,foreign:0,detached:0};}}),async handle=>expect(handle.jobs).toBe(1));
+ let swept=0;const origin=Date.now();let clock=origin;const tick=()=>{clock+=1;return clock;};
+ await withHostCapacityV1(options(directory,{policy:slow,now:tick,sample:async()=>({host:host({attachedImages:swept>=3?5:40,atMs:clock}),swappedOutMegabytes:0}),sweepImages:async()=>{swept++;return {total:40,ours:40,leaked:0,foreign:0,detached:0};}}),async handle=>expect(handle.jobs).toBe(1));
  expect(swept).toBeGreaterThanOrEqual(3);
- expect(Date.now()-started).toBeLessThan(10000);
+ expect(clock-origin,"the injected clock admits it before the override time, never by load").toBeLessThan(slow.load.overrideAfterMilliseconds);
 },30000);

@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 
 const sha256=text=>createHash("sha256").update(text).digest("hex");
@@ -10,7 +11,7 @@ export const fieldDigestV1=value=>sha256(canonical(value));
 /** 📍️ The value at an RFC 6901 JSON pointer, `undefined` when a step is absent. */
 export function jsonPointerValueV1(document,pointer){
  if(pointer==="")return document;
- if(!pointer.startsWith("/"))throw Error("JSON pointer required: "+pointer);
+ if(!pointer.startsWith("/"))throw refuseBuildV1("invalid","observation.json-pointer-required",{pointer:String(pointer)});
  let value=document;
  for(const raw of pointer.slice(1).split("/")){
   const key=raw.replaceAll("~1","/").replaceAll("~0","~");
@@ -28,8 +29,8 @@ export const installedPackageFileV1=path=>STORE_PATTERN.test(path);
 
 /** 🔌️ Registers one more extraction format (a TOML key path, a validated designation): `extract(text, pointer, path, readOther)` returns the JSON value the observer depends on, or `undefined` when it is absent; every other file it reads goes through `readOther` and is named in the `paths` of the row. */
 export function registerFieldExtractorV1(format,extract,{text=true}={}){
- if(typeof format!=="string"||!format||typeof extract!=="function")throw Error("Closed field extractor required");
- const known=extractors.get(format);if(known!==undefined&&known.extract!==extract)throw Error("Field extractor already registered: "+format);
+ if(typeof format!=="string"||!format||typeof extract!=="function")throw refuseBuildV1("invalid","observation.closed-field-extractor-required");
+ const known=extractors.get(format);if(known!==undefined&&known.extract!==extract)throw refuseBuildV1("failed","observation.field-extractor-already-registered",{format:String(format)});
  extractors.set(format,{extract,text});
 }
 
@@ -47,20 +48,20 @@ export function fieldExtractorIdentityV1(format){const registered=extractors.get
 
 /** 🧮️ The fact of one field: its format, pointer and the digest of the value extracted from `read()` (the file text, or `undefined` when the file is absent); `!absent-file`, `!unparsable` and `!missing` digests keep every failure distinct from every value.
  * @param {string} path @param {string} format @param {string} pointer @param {() => string | undefined} read @param {(path: string) => string} [readOther] @param {readonly string[]} [paths] */
-export function fieldFactV1(path,format,pointer,read,readOther=()=>{throw Error("No other reads");},paths=[]){
+export function fieldFactV1(path,format,pointer,read,readOther=()=>{throw refuseBuildV1("failed","observation.no-other-reads");},paths=[]){
  return sampleFieldV1(path,format,pointer,read,readOther,paths).fact;
 }
 
 /** 🔬️ Extracts once so a field value and its recorded digest refer to the same read. */
 export function sampleFieldV1(path,format,pointer,read,readOther,paths){
  const registered=extractors.get(format);
- if(!registered)return{fact:{format,pointer,digest:"!unregistered"},error:Error("Registered field extractor required: "+format)};
+ if(!registered)return{fact:{format,pointer,digest:"!unregistered"},error:refuseBuildV1("invalid","observation.registered-field-extractor-required",{format:String(format)})};
  const fact=digest=>paths.length?{format,pointer,digest,paths}:{format,pointer,digest};
  let text;
  try{text=registered.text?read():undefined;}catch(error){return{fact:fact("!absent-file"),error};}
  try{
   const value=registered.extract(text,pointer,path,readOther);
-  if(value===undefined)return{fact:fact("!missing"),error:Error("Field absent: "+pointer)};
+  if(value===undefined)return{fact:fact("!missing"),error:refuseBuildV1("failed","observation.field-absent",{pointer:String(pointer)})};
   return{fact:fact(fieldDigestV1(value)),value};
  }catch(error){return{fact:fact("!unparsable"),error};}
 }

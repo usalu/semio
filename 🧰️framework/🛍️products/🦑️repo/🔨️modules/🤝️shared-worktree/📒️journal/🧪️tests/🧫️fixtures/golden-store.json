@@ -1,0 +1,49 @@
+{
+ "origin": "alpha",
+ "batches": [
+  [
+   {
+    "version": 1,
+    "hlc": "1788000000100-000000-alpha",
+    "operation": "put",
+    "path": "a.txt",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 3,
+    "executable": false,
+    "base": null
+   },
+   {
+    "version": 1,
+    "hlc": "1788000000100-000001-alpha",
+    "operation": "put",
+    "path": "dir/ü \"q\".txt",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "bytes": 10,
+    "executable": true,
+    "base": null
+   }
+  ],
+  [
+   {
+    "version": 1,
+    "hlc": "1788000000200-000000-alpha",
+    "operation": "link",
+    "path": "l",
+    "target": "dir/a.txt",
+    "base": null
+   },
+   {
+    "version": 1,
+    "hlc": "1788000000300-000000-alpha",
+    "operation": "delete",
+    "path": "a.txt",
+    "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ]
+ ],
+ "files": {
+  "v1/heads/alpha_0_680_4_1788000000300-000000-alpha": "",
+  "v1/origins/alpha/head.json": "{\"version\":1,\"segment\":0,\"bytes\":680,\"events\":4,\"hlc\":\"1788000000300-000000-alpha\"}",
+  "v1/origins/alpha/segments/000000000000.jsonl": "{\"version\":1,\"hlc\":\"1788000000100-000000-alpha\",\"operation\":\"put\",\"path\":\"a.txt\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":3,\"executable\":false,\"base\":null}\n{\"version\":1,\"hlc\":\"1788000000100-000001-alpha\",\"operation\":\"put\",\"path\":\"dir/ü \\\"q\\\".txt\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"bytes\":10,\"executable\":true,\"base\":null}\n{\"version\":1,\"hlc\":\"1788000000200-000000-alpha\",\"operation\":\"link\",\"path\":\"l\",\"target\":\"dir/a.txt\",\"base\":null}\n{\"version\":1,\"hlc\":\"1788000000300-000000-alpha\",\"operation\":\"delete\",\"path\":\"a.txt\",\"base\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}\n"
+ }
+}

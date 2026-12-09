@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-native"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The native daemon binary of a machine: staging a verified binary atomically, fetching it from the sealed code of the store and building it with the toolchain of the machine"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-native"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-replica-supervisor = { path = "../../../🛟️supervisor/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+serde_json = { workspace = true }

@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../../📖️texts/🟦️.ts";
 import{randomBytes}from"node:crypto";
 import{validateJsonSchemaSubset}from"../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{checkScriptInvocation,requireIssuedResourceControlInvocationV1,type ScriptInvocation}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -19,17 +20,17 @@ export async function handoffCapacityV1(original:ScriptInvocation,control:Resour
  try{
   requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);checkScriptInvocation(original);
   const row=readLiveHostGrantV1(environment,grant.id,policy);
-  if(!Number.isSafeInteger(worker.pid)||worker.pid<1||!Number.isSafeInteger(timeoutMilliseconds)||timeoutMilliseconds<1||!row||row.pid!==process.pid||grant.inherited||grant.adopted||grant.bypassed||grant.reservedMegabytes<=0||row.reservedMegabytes<grant.reservedMegabytes)throw Error("Independent live graph grant required");
+  if(!Number.isSafeInteger(worker.pid)||worker.pid<1||!Number.isSafeInteger(timeoutMilliseconds)||timeoutMilliseconds<1||!row||row.pid!==process.pid||grant.inherited||grant.adopted||grant.bypassed||grant.reservedMegabytes<=0||row.reservedMegabytes<grant.reservedMegabytes)throw refuseBuildV1("invalid","resident.independent-live-graph-grant-required");
   const offer:Offer={version:1,kind:"capacity-offer",pid:worker.pid,grant:grant.id,nonce,megabytes:grant.reservedMegabytes};
-  if(validateJsonSchemaSubset(schema,offer).length||!attachHostCapacityProcessV1({...environment,SEMIO_HOST_CAPACITY_GRANT:grant.id},worker.pid)||!verifyHostCapacityAttachmentV1(environment,grant.id,worker.pid,policy,grant.reservedMegabytes))throw Error("Worker capacity attachment required");
+  if(validateJsonSchemaSubset(schema,offer).length||!attachHostCapacityProcessV1({...environment,SEMIO_HOST_CAPACITY_GRANT:grant.id},worker.pid)||!verifyHostCapacityAttachmentV1(environment,grant.id,worker.pid,policy,grant.reservedMegabytes))throw refuseBuildV1("invalid","resident.worker-capacity-attachment-required");
   await new Promise<void>((resolve,reject)=>{
    let done=false,sent=false,off=()=>{},timer:ReturnType<typeof setTimeout>|undefined;
    const finish=(error?:unknown)=>{if(done)return;done=true;clearTimeout(timer);control.signal.removeEventListener("abort",aborted);off();error===undefined?resolve():reject(error);};
-   const aborted=()=>finish(control.signal.reason??Error("handoff cancelled"));
-   off=worker.listen(message=>{if(!sent||validateJsonSchemaSubset(schema,message).length)return;const ack=message as Offer;if(ack.kind!=="capacity-verified")return;if(ack.pid!==offer.pid||ack.grant!==offer.grant||ack.nonce!==offer.nonce||ack.megabytes!==offer.megabytes)finish(Error("Worker capacity acknowledgement mismatch"));else finish();});
-   if(done){off();return;}timer=setTimeout(()=>finish(Error("Worker capacity acknowledgement timed out")),timeoutMilliseconds);
-   control.signal.addEventListener("abort",aborted,{once:true});if(control.signal.aborted){aborted();return;}try{sent=true;if(worker.send(offer)===false)finish(Error("Worker capacity offer failed"));}catch(error){finish(error);}
+   const aborted=()=>finish(control.signal.reason??refuseBuildV1("failed","resident.handoff-cancelled"));
+   off=worker.listen(message=>{if(!sent||validateJsonSchemaSubset(schema,message).length)return;const ack=message as Offer;if(ack.kind!=="capacity-verified")return;if(ack.pid!==offer.pid||ack.grant!==offer.grant||ack.nonce!==offer.nonce||ack.megabytes!==offer.megabytes)finish(refuseBuildV1("invalid","resident.worker-capacity-acknowledgement-mismatch"));else finish();});
+   if(done){off();return;}timer=setTimeout(()=>finish(refuseBuildV1("failed","resident.worker-capacity-acknowledgement-timed-out")),timeoutMilliseconds);
+   control.signal.addEventListener("abort",aborted,{once:true});if(control.signal.aborted){aborted();return;}try{sent=true;if(worker.send(offer)===false)finish(refuseBuildV1("failed","resident.worker-capacity-offer-failed"));}catch(error){finish(error);}
   });
-  checkResourceLeaseControl(control);checkScriptInvocation(original);if(!verifyHostCapacityAttachmentV1(environment,grant.id,worker.pid,policy,grant.reservedMegabytes))throw Error("Worker capacity grant ended");
+  checkResourceLeaseControl(control);checkScriptInvocation(original);if(!verifyHostCapacityAttachmentV1(environment,grant.id,worker.pid,policy,grant.reservedMegabytes))throw refuseBuildV1("failed","resident.worker-capacity-grant-ended");
  }catch(error){try{await worker.stop();}catch(failure){throw new AggregateError([error,failure],"Worker stop failed; capacity remains held");}release();throw error;}
 }

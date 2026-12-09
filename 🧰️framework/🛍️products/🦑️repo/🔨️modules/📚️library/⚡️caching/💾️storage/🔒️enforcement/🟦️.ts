@@ -7,6 +7,7 @@ import type {CargoSourceBoundaryPolicyV1} from "../../../../../../../🔨️modu
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import budget from "./📦️budget/🔣️policy.json" with {type:"json"};
 import {effectiveCapacityV1} from "./📦️budget/📐️elastic/🟦️.ts";
+import { refuseCachingV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🗜️ Resolves the backing envelope and lease directory that fixes the sole queue catalog; the capacity is the one the rust image was created with (its receipt) or, for a new image, the elastic size the budget policy gives it. */
 export interface RepositoryStrictStorageV1 {readonly version:1;readonly directory:string;readonly leaseDirectory:string;readonly capacityBytes:number;readonly filesystemBytes:number;readonly maximumWorkspaceBytes:number;readonly maximumArtifactBytes:number;readonly sourceBoundary:CargoSourceBoundaryPolicyV1}
@@ -19,6 +20,6 @@ export function repositoryCargoArtifactSourceBoundaryV1():CargoSourceBoundaryPol
 /** 📏️ Admits the authored fixed backing, preserving headroom independently from cache eviction. */
 export function repositoryStrictStorageV1(workspace:string):RepositoryStrictStorageV1{
  const authored=policy.storage.strictStorage,{unitLimits:_,...boundary}=repositoryCargoArtifactSourceBoundaryV1(),errors=validateJsonSchemaSubset(schema.properties.storage.properties.strictStorage,authored);if(errors.length)throw Error("Invalid repository strict storage: "+errors.join("; "));
- if(authored.filesystemBytes%1048576!==0||authored.capacityBytes<authored.filesystemBytes+1048576||authored.maximumWorkspaceBytes>authored.filesystemBytes||authored.maximumArtifactBytes>authored.filesystemBytes)throw Error("Repository strict storage envelope exceeds physical capacity");
+ if(authored.filesystemBytes%1048576!==0||authored.capacityBytes<authored.filesystemBytes+1048576||authored.maximumWorkspaceBytes>authored.filesystemBytes||authored.maximumArtifactBytes>authored.filesystemBytes)throw refuseCachingV1("invalid","storage.repository-strict-storage-envelope-exceeds-physical-capa");
  const root=resolve(workspace),directory=requireMaterializedPathV1(machinePathV1(root,...authored.directory.split("/"))),leaseDirectory=requireMaterializedPathV1(machinePathV1(root,".cache/b/l/m/data")),capacityBytes=effectiveCapacityV1(directory,budget.elastic.rust.minimumBytes,budget.elastic.rust);return Object.freeze({...authored,version:1,directory,leaseDirectory,capacityBytes,filesystemBytes:authored.filesystemBytes+capacityBytes-authored.capacityBytes,sourceBoundary:Object.freeze({...boundary,version:1 as const})});
 }

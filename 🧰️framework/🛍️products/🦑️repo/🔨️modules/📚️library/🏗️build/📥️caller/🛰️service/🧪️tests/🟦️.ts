@@ -284,7 +284,7 @@ describe("the real launch checks of the authority core",()=>{
   await withScriptProcessEnvelope(createScriptProcessEnvelope(policyOf(),held,Date.now()),async invocation=>{
    const admission=holdServiceInvocationV1(realRoot,invocation,{key:realKey,revocations:registry,audit:{record:row=>{rows.push(row);}},bootstrap:createBuildBootstrapCapabilitiesV1,now,environment:()=>({...environment})});
    const selection=["nx",...door.launches.find(launch=>launch[0]==="nx")!.slice(1)];
-   expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,args)).toThrow("Undeclared original Repo build selection");
+   expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,args)).toThrow("undeclared-original-repo-build-selection");
    expect(()=>projectOwnedNxProcessEnvelopeV1(realRoot,invocation,selection.slice(1))).toThrow("build.nx.child-selection-undeclared");
    const token=mintCapabilityV1(realKey,[{k:"scope",v:["run"]},{k:"worktree",v:worktreeIdV1(realRoot)},{k:"agent",v:"codex-1"},{k:"notAfter",v:at+60_000}]);
    const{readBuildGraphAncestorSelectionV1}=await import("../../../🧭️invocation/🟦️.ts"),carried=()=>JSON.parse(issueBuildTaskEnvironmentV1(realRoot,invocation,{} as never,args,{...environment}).SEMIO_SCRIPT_PROCESS_INVOCATION!).capabilities as object;
@@ -296,11 +296,11 @@ describe("the real launch checks of the authority core",()=>{
     expect(ticket.launches).toEqual(door.launches);
     expect(readOwnedBuildInvocationV1(realRoot,invocation,args)).toMatchObject({tool:"nx",workspaceRoot:realRoot});
     expect(projectOwnedNxProcessEnvelopeV1(realRoot,invocation,selection.slice(1)).capabilities).toMatchObject({selection});
-    expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,["run","other:build"])).toThrow("Undeclared original Repo build selection");
-    expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,["exec","app:build"])).toThrow("Undeclared original Repo build selection");
+    expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,["run","other:build"])).toThrow("undeclared-original-repo-build-selection");
+    expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,["exec","app:build"])).toThrow("undeclared-original-repo-build-selection");
     expect(()=>projectOwnedNxProcessEnvelopeV1(realRoot,invocation,["run","other:build"])).toThrow("build.nx.child-selection-undeclared");
    });
-   expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,args)).toThrow("Undeclared original Repo build selection");
+   expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,args)).toThrow("undeclared-original-repo-build-selection");
    expect(await refused(admission.admit({token,agent:"codex-1",cwd:realRoot,args:[...args,"--tool=bazel"]}))).toBe("tool");
    expect(rows.map(row=>row.event)).toEqual(["admit","finish","refuse"]);
   });
@@ -325,7 +325,7 @@ describe("the real launch checks of the authority core",()=>{
   const caller=createNativeBuildCallerCapabilitiesV1(realRoot,["service","executor"],"nx",{...environment,SEMIO_SCRIPT_CAPABILITIES:undefined} as never);
   await withScriptProcessEnvelope(createScriptProcessEnvelope(policyOf(),caller,Date.now()),async invocation=>{
    expect(()=>holdServiceInvocationV1(realRoot,invocation,{key:realKey,revocations:createRevocationRegistryV1(join(runtime,"r2.jsonl")),audit:{record(){}},bootstrap:createBuildBootstrapCapabilitiesV1})).toThrow(/Service request refused \(grant\)/u);
-   expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,args)).toThrow("Undeclared original Repo build selection");
+   expect(()=>readOwnedBuildInvocationV1(realRoot,invocation,args)).toThrow("undeclared-original-repo-build-selection");
   });
  });
 

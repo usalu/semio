@@ -27,7 +27,7 @@ test("the spanning reader admits the same host selection and retains the host wr
 test("the running broker matches its actual schema and rejects a different generation", () => {
   const selected = nativeBuildSchedulerSelectionV1(schedulerCargoSelectionV1(), { cwd: "/snap", originCwd: process.cwd() });
   expect(() => requireAdmissionProtocolAtManifestV1(selected.manifest)).not.toThrow();
-  expect(() => requireAdmissionProtocolAtManifestV1(selected.manifest, () => foreign)).toThrow("Running broker protocol");
+  expect(() => requireAdmissionProtocolAtManifestV1(selected.manifest, () => foreign)).toThrow("running-broker-protocol-differs-from-selected-compiler");
 });
 
 test("schema drift fails before the emitter or at the retained late guard",()=>{
@@ -53,7 +53,7 @@ test("an explicitly prepared scheduler uses the same cut for preflight, input ad
   const views=[first,request,late].map(view=>[view.manifest,view.cwd,"arguments" in view?view.arguments:view.args]);
   const independent=db.query("SELECT count(*) AS matching FROM json_each(?1) AS view WHERE json_extract(view.value,'$[0]')=?2 AND json_extract(view.value,'$[1]')=?3 AND EXISTS (SELECT 1 FROM json_each(json_extract(view.value,'$[2]')) a JOIN json_each(json_extract(view.value,'$[2]')) b ON b.key=a.key+1 WHERE a.value='--manifest-path' AND b.value=?2)").get(JSON.stringify(views),manifest,cut);
   expect(independent).toEqual({matching:fixture.preparedCut.matchingViews});
-  expect(()=>requireNativeBuildSchedulerCompatibilityV1(options,()=>foreign)).toThrow("Running broker protocol");
+  expect(()=>requireNativeBuildSchedulerCompatibilityV1(options,()=>foreign)).toThrow("running-broker-protocol-differs-from-selected-compiler");
   expect(()=>nativeBuildSchedulerSelectionV1(live,{...options,originCwd:join(cwd,"different")})).toThrow("must project");
  }finally{db.close();}
 });

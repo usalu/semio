@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{existsSync}from"node:fs";
 import{spawn}from"node:child_process";
 import{fileURLToPath,pathToFileURL}from"node:url";
@@ -14,7 +15,7 @@ const P=READ_BUDGET_POLICY_V1,MEGABYTE=1048576,REASONS=["memory","segment","time
 /** 💬️ Renders one message in the language the caller resolved; no language is assumed; a `reason` of `memory`, `segment` or `time` is rendered in the same language. */
 export function renderReadBudgetMessageV1(key,fields,language){
  const table=READ_BUDGET_MESSAGES_V1[language],template=table?.[key];
- if(template===undefined)throw Error("Known message and language required: "+key+" "+language);
+ if(template===undefined)throw refuseBuildV1("invalid","graph.known-message-and-language-required",{key:String(key),language:String(language)});
  return template.replace(/\{(\w+)\}/gu,(_,name)=>name==="reason"&&REASONS.includes(fields.reason)?table["reason."+fields.reason]:String(fields[name]));
 }
 
@@ -34,7 +35,7 @@ export function createReadBudgetV1({policy=P,now=Date.now,startedAt=now(),reside
  const check=()=>{
   if(verdict!==undefined)return verdict;
   const at=now(),found=decideReadBudgetV1({policy,elapsedSeconds:(at-startedAt)/1000,segmentSeconds:(at-segmentStartedAt)/1000,residentMegabytes:resident()});
-  if(found!==undefined){verdict=found;controller.abort(Error("Read budget used up: "+found));}
+  if(found!==undefined){verdict=found;controller.abort(refuseBuildV1("failed","graph.read-budget-used-up",{found:String(found)}));}
   return verdict;
  };
  const stop=schedule(check,policy.sampleMilliseconds);
@@ -118,7 +119,7 @@ export function importProbeV1({execPath=process.execPath,spawnProcess=spawn,envi
 /** 🚦️ Loads the farm modules once before a long read: `probe(urls, {signal})` answers `{ok}` or `{ok:false, module, detail}`; a failed import refuses within `seconds` with code `GRAPH_READ_PREFLIGHT` and the text in `language`, a probe that takes longer refuses with `GRAPH_READ_PREFLIGHT_TIMEOUT`, the caller's cancellation is rethrown, and nothing is run when no module exists here. */
 export async function preflightImportsV1({urls=preflightModulesV1(),probe=importProbeV1(),seconds=P.preflight.seconds,signal,language}){
  if(urls.length===0)return Object.freeze({ok:true,checked:0});
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(Object.assign(Error("preflight timeout"),{timeout:true})),seconds*1000);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(Object.assign(refuseBuildV1("failed","graph.preflight-timeout"),{timeout:true})),seconds*1000);
  timer.unref?.();
  const active=signal?AbortSignal.any([signal,controller.signal]):controller.signal;
  try{

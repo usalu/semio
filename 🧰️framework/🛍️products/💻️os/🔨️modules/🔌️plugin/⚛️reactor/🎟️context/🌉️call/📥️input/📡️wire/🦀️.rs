@@ -6,6 +6,12 @@ use semio_plugin_abi::owned_abi::ActorInput;
 #[path="🌀️empty-poll.rs"]
 pub mod empty_poll;
 
+#[path="🌀️wake-poll.rs"]
+pub mod wake_poll;
+
+#[path="📄️command-page-poll.rs"]
+pub mod command_page_poll;
+
 #[path="🌀️poll-wire.rs"]
 mod poll_wire;
 

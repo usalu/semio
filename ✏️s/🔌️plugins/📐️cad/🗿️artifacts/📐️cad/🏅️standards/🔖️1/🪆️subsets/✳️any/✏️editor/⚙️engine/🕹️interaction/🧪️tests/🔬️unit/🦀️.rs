@@ -35,7 +35,7 @@ async fn catalog_lists_every_model_definition_asset() {
     assert!(interaction_by_id("energy.energy.constructExternalWall").is_some());
     assert!(interaction_by_id("structure.structure.constructReinforcedConcreteColumn").is_some());
     assert!(interaction_by_id("building.building.placeWall").is_some());
-    assert_eq!(list_interactions_for_model_definition("spatial.shape").len(), 37);
+    assert_eq!(list_interactions_for_model_definition("spatial.shape").len(), 38);
     assert_eq!(list_interactions_for_model_definition("aec.building").len(), 11);
     assert_eq!(catalog().len(), RAW_INTERACTION_ASSETS.iter().map(|assets| assets.len()).sum::<usize>(), "every embedded asset parses into a catalog entry");
 }

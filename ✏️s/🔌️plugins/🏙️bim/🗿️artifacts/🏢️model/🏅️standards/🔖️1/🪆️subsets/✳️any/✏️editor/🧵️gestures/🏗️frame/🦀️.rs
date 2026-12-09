@@ -5,7 +5,7 @@
 
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::nearest_host;
+use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::nearest_host_of;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, axis_ends, dist, P};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Pointer, Step, Surface, Tool, ToolContext, ToolEvent, PICK_PIXELS, REJECTED};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
@@ -104,7 +104,7 @@ struct Hit<'a> {
 fn hit<'a>(ctx: &'a ToolContext<'_>, pointer: &Pointer) -> Option<Hit<'a>> {
     match &ctx.surface {
         Surface::Plan { .. } | Surface::World { .. } => {
-            let found = nearest_host(ctx.snapshot, ctx.storey()?, pointer.at, pointer.tolerance * PICK_PIXELS).filter(|host| ctx.snapshot.curtain_walls.contains_key(&host.host))?;
+            let found = nearest_host_of(ctx, pointer.at, pointer.tolerance * PICK_PIXELS).filter(|host| ctx.snapshot.curtain_walls.contains_key(&host.host))?;
             Some(Hit { layout: ctx.inference.curtain_layout.get(&found.host)?, wall: found.host, u: found.offset, v: None })
         }
         Surface::Section { start, end } => {

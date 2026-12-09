@@ -58,6 +58,7 @@
             ),
             tutorials: Vec::new(),
             fault_notices: Vec::new(),
+            scopes: Default::default(),
         }
     }
 

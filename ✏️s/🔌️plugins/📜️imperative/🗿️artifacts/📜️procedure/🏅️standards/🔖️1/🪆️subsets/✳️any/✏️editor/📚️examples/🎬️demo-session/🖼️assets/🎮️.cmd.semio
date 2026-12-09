@@ -1,2 +1,11 @@
 semio imperative.procedure.cmd v1
+# Demo session: load the demo procedure, then append two steps
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addStep
+  addStep
+]
+actor=example
+started="0"

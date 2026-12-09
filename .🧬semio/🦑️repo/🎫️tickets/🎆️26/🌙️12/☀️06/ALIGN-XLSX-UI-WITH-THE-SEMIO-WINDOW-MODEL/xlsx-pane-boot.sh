@@ -1,0 +1,134 @@
+#!/bin/zsh
+# 🚀 Boots the standalone XLSX pane (stdio-xlsx, port 6272) with native tools only: optional catalog, stdio and office component cargo builds (XLSX runs in the office component, so both rebuild by default; Cargo makes an unchanged one a no-op), publish, support, activate, serve, optional journey. Heavy steps run under resource-guard.sh; logs and status go to 🗑️generated/pane/.
+# Usage: zsh xlsx-pane-boot.sh   Env: DRY=1 (print steps only), SKIP_STDIO=1 / SKIP_OFFICE=1 (reuse that built component), GUARD_SLOTS=2, REGEN_CATALOG=1, ENGINES=1, JOURNEY=1, JOBS=2, PORT=6272, XLSX_PANE_TARGET=<cargo target dir, ASCII path>
+emulate -L zsh
+setopt pipefail
+
+T=${0:A:h}
+R=/Users/ueli/Documents/semio
+PRIOR=$R/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR
+G=$T/🗑️generated/pane
+BUN=$R/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun
+CAT=$R/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated
+HUB=$R/🌎️hub
+PORT=${PORT:-6272}
+JOBS=${JOBS:-2}
+DRY=${DRY:-0}
+TARGET=${XLSX_PANE_TARGET:-$R/.cache/b/tmp/xlsx-align/target}
+PROFILE_DIR=$TARGET/wasm32-wasip2/wasm-prototype
+STDIO_WASM=$PROFILE_DIR/semio_hub_stdio_component.wasm
+OFFICE_WASM=$PROFILE_DIR/semio_hub_stdio_office_component.wasm
+STATUS=$G/boot.status
+mkdir -p "$G"
+
+say() { print -r -- "$(date +%H:%M:%S) $*" | tee -a "$STATUS"; }
+
+# step <name> <cmd...>: one logged command, log in $G/<name>.log
+step() {
+  local name=$1; shift
+  say "$name: start"
+  if [ "$DRY" = 1 ]; then say "$name: DRY $*"; return 0; fi
+  "$@" > "$G/$name.log" 2>&1
+  local code=$?
+  say "$name: exit $code"
+  return $code
+}
+
+# heavy <name> <cmd...>: same, admitted by resource-guard.sh (one job, disk >= 30 GiB, memory >= 30% free)
+heavy() {
+  local name=$1; shift
+  step "$name" env SLOTS=${GUARD_SLOTS:-2} MIN_DISK_GIB=${MIN_DISK_GIB:-30} MIN_MEM_PCT=30 ABORT_DISK_GIB=12 "$T/resource-guard.sh" "$@"
+}
+
+preflight() {
+  local miss=0 f
+  for f in "$BUN" "$T/resource-guard.sh" "$PRIOR/claude-pane-generate.ts" "$PRIOR/claude-pane-publish.ts" "$PRIOR/claude-pane-support.ts" "$PRIOR/claude-pane-activate.ts" "$PRIOR/claude-fulls-serve.sh" "$T/xlsx-window-model-journey.ts" "$HUB/Cargo.toml" "$CAT/🎠️playgrounds.json"; do
+    [ -e "$f" ] || { say "preflight: missing $f"; miss=1; }
+  done
+  local disk free
+  disk=$(df -g "$R" | tail -1 | awk '{print $4}')
+  free=$(memory_pressure | tail -1 | grep -oE '[0-9]+')
+  say "preflight: disk ${disk:-?} GiB free, memory ${free:-?}% free"
+  [ "${disk:-0}" -ge ${MIN_DISK_GIB:-30} ] || { say "preflight: needs ${MIN_DISK_GIB:-30} GiB free disk"; miss=1; }
+  [ "${free:-0}" -ge 30 ] || { say "preflight: needs 30% free memory"; miss=1; }
+  if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+    say "preflight: port $PORT already listens; stop that process (lsof -nP -iTCP:$PORT -sTCP:LISTEN) and rerun"
+    miss=1
+  fi
+  return $miss
+}
+
+# cargo_component <package>: wasm32-wasip2 prototype build of one component, at most 3 tries (other agents' in-flight edits break builds)
+cargo_component() {
+  local pkg=$1 tries=0 code=1
+  while [ $code -ne 0 ] && [ $tries -lt 3 ]; do
+    tries=$((tries + 1))
+    (
+      export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_TARGET_DIR=$TARGET CARGO_BUILD_BUILD_DIR=$TARGET/build
+      export CARGO_BUILD_JOBS=$JOBS CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+      export CARGO_UNSTABLE_FEATURE_UNIFICATION=true CARGO_RESOLVER_FEATURE_UNIFICATION=package
+      export CARGO_ENCODED_RUSTFLAGS="$(printf -- '-Z\x1fthreads=1\x1f-Z\x1fshare-generics=y\x1f-C\x1flink-arg=--max-memory=536870912\x1f-C\x1flink-arg=-zstack-size=8388608')"
+      cd "$HUB" && heavy "cargo-$pkg-$tries" cargo build -p "$pkg" --lib --target wasm32-wasip2 --profile wasm-prototype \
+        --config 'profile.wasm-prototype.inherits="dev"' --config 'profile.wasm-prototype.opt-level="s"' \
+        --config 'profile.wasm-prototype.codegen-units=16' --config 'profile.wasm-prototype.lto="off"' \
+        --config 'profile.wasm-prototype.incremental=false' --config 'profile.wasm-prototype.debug=0' \
+        --config 'profile.wasm-prototype.strip="symbols"'
+    )
+    code=$?
+    [ $code -eq 0 ] || sleep 120
+  done
+  return $code
+}
+
+serve() {
+  if [ "$DRY" = 1 ]; then say "serve: DRY bash $PRIOR/claude-fulls-serve.sh stdio-xlsx $PORT"; return 0; fi
+  say "serve: start on $PORT (detached, not guarded: it runs until stopped)"
+  ( cd "$R" && nohup bash "$PRIOR/claude-fulls-serve.sh" stdio-xlsx "$PORT" > "$G/vite-$PORT.log" 2>&1 & echo $! > "$G/vite.pid" )
+  local i=0
+  while [ $i -lt 450 ]; do
+    if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then say "serve: listening on $PORT (pid $(cat "$G/vite.pid"))"; return 0; fi
+    sleep 2; i=$((i + 1))
+  done
+  say "serve: not listening after 900 s, see $G/vite-$PORT.log"
+  return 1
+}
+
+main() {
+  say "boot: start (DRY=$DRY JOBS=$JOBS PORT=$PORT target=$TARGET)"
+  preflight || { say "boot: preflight failed, nothing built"; exit 1; }
+  export SEMIO_PLUGIN_CATALOG=$CAT
+
+  if [ "${REGEN_CATALOG:-0}" = 1 ]; then
+    ( cd "$R" && heavy catalog "$BUN" "$PRIOR/claude-pane-generate.ts" ) || { say "boot: catalog failed"; exit 10; }
+  fi
+
+  if [ "${ENGINES:-0}" = 1 ]; then
+    ( cd "$R" && heavy engines zsh "$PRIOR/claude-pane-engines.sh" ) || { say "boot: engines failed (wasm-pack missing?)"; exit 11; }
+    ( cd "$R" && step engines-publish "$BUN" "$PRIOR/claude-pane-engines-publish.ts" ) || { say "boot: engines publish failed"; exit 12; }
+  fi
+
+  if [ "${SKIP_STDIO:-0}" != 1 ]; then
+    cargo_component semio-hub-stdio-component || { say "boot: stdio component build failed"; exit 20; }
+  fi
+  if [ "${SKIP_OFFICE:-0}" != 1 ]; then
+    cargo_component semio-hub-stdio-office-component || { say "boot: office component build failed"; exit 21; }
+  fi
+
+  if [ "$DRY" != 1 ]; then
+    [ -f "$STDIO_WASM" ] && [ -f "$OFFICE_WASM" ] || { say "boot: component wasm missing in $PROFILE_DIR"; exit 22; }
+    long=$(find "$TARGET" -type f 2>/dev/null | awk 'length > 256' | wc -l | tr -d ' ')
+    say "boot: target files over 256 bytes: $long"
+  fi
+
+  ( cd "$R" && heavy publish "$BUN" "$PRIOR/claude-pane-publish.ts" stdio "$STDIO_WASM" stdio-office "$OFFICE_WASM" ) || { say "boot: publish failed"; exit 30; }
+  ( cd "$R" && step support "$BUN" "$PRIOR/claude-pane-support.ts" ) || { say "boot: support failed"; exit 40; }
+  ( cd "$R" && step activate "$BUN" "$PRIOR/claude-pane-activate.ts" ) || { say "boot: activate failed"; exit 50; }
+  serve || exit 60
+
+  if [ "${JOURNEY:-0}" = 1 ]; then
+    ( cd "$R" && XLSX_ORACLE_PYTHON=${XLSX_ORACLE_PYTHON:-$R/.venv/bin/python} step journey "$BUN" "$T/xlsx-window-model-journey.ts" en de --url=http://127.0.0.1:$PORT/ ) || say "boot: journey reported failure, see $G/journey.log"
+  fi
+  say "boot: done, pane at http://127.0.0.1:$PORT/"
+}
+
+main "$@"

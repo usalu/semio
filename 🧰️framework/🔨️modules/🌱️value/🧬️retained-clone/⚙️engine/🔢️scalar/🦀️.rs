@@ -14,7 +14,7 @@ pub struct ScalarCursor<T> {
 }
 
 impl<T> ScalarCursor<T>{
- const fn native_seed_template()->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::fields(1,Self::native_seed_size,Self::native_seed_write)}}
+ const fn native_seed_template(id:&'static str)->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::fields(id,1,Self::native_seed_size,Self::native_seed_write)}}
  unsafe fn native_seed_size(_: *mut std::mem::MaybeUninit<Self>,index:usize)->Option<usize>{(index==0).then_some(size_of::<Self>())}
  unsafe fn native_seed_write(target:*mut std::mem::MaybeUninit<Self>,index:usize)->bool{if index!=0{return false}unsafe{target.write(std::mem::MaybeUninit::new(Self::default()))}true}
 }
@@ -91,7 +91,7 @@ macro_rules! retained_clone_scalar {
     ($d ($d type:ty),+ $d (,)?) => {$d  (
         impl RetainedClone for $d type {
             type Cursor = ScalarCursor<Self>;
-            const NATIVE_CURSOR_SEED:Option<NativeSeedTemplate<Self::Cursor>>=Some(ScalarCursor::<Self>::native_seed_template());
+            const NATIVE_CURSOR_SEED:Option<NativeSeedTemplate<Self::Cursor>>=Some(ScalarCursor::<Self>::native_seed_template(concat!("retained-clone.scalar.",stringify!($d type))));
             fn retained_clone_cursor() -> Self::Cursor { ScalarCursor::default() }
             fn native_copy()->Option<RetainedCopy<Self>>{Some(RetainedCopy::new())}
         }

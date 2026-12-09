@@ -123,21 +123,21 @@ test("every message exists in English and German with the same placeholders, and
  const names=(text:string)=>[...text.matchAll(/\{([a-z]+)\}/gu)].map(match=>match[1]!).sort();
  for(const[key,row]of Object.entries(texts.messages)){expect(names(row.en),key).toEqual(names(row.de));expect(typeof row.en).toBe("string");expect(typeof row.de).toBe("string");}
  for(const key of Object.keys(texts.messages).filter(key=>!key.startsWith("gc.mode.")))expect((texts.messages as any)[key].en.length>0&&(texts.messages as any)[key].de.length>0,key).toBe(true);
- expect(()=>cacheTextV1("en","nothing.here")).toThrow("Declared cache message required");
- expect(()=>cacheTextV1("en","gc.scan",{id:"x"})).toThrow("Cache message variable missing");
+ expect(()=>cacheTextV1("en","nothing.here")).toThrow("declared-cache-message-required");
+ expect(()=>cacheTextV1("en","gc.scan",{id:"x"})).toThrow("cache-message-variable-missing");
  const used=new Set<string>();for(const area of ledger.areas){expect(area.purpose.en.length>0&&area.purpose.de.length>0).toBe(true);used.add(area.id);}
  expect(used.size).toBe(ledger.areas.length);
 });
 
 test("the language is the flag, then the environment, and nothing is assumed",()=>{
  const pick=(args:string[],environment:Record<string,string>)=>resolveLanguageV1(CATALOG_LANGUAGES_V1,args,environment,()=>[]).language;
- expect(pick(["--lang","de"],{LANG:"en_US.UTF-8"})).toBe("de");
+ expect(pick(["--language","de"],{LANG:"en_US.UTF-8"})).toBe("de");
  expect(pick([],{SEMIO_LANGUAGE:"de",LANG:"en_US.UTF-8"})).toBe("de");
  expect(pick([],{LC_ALL:"de_DE.UTF-8"})).toBe("de");
  expect(pick([],{LANG:"en_GB.UTF-8"})).toBe("en");
- expect(()=>pick([],{LANG:"fr_FR.UTF-8"})).toThrow("--lang=en|de");
+ expect(()=>pick([],{LANG:"fr_FR.UTF-8"})).toThrow("--language=en|de");
  expect(()=>pick([],{})).toThrow("SEMIO_LANGUAGE=en|de");
- expect(()=>pick(["--lang","fr"],{})).toThrow("Unknown language: fr (en|de)");
+ expect(()=>pick(["--language","fr"],{})).toThrow("Unknown language: fr (en|de)");
 });
 
 test("the status report renders the same in both languages from the same data",()=>{

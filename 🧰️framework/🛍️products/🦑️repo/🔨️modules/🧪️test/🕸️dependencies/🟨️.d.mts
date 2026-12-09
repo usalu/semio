@@ -23,6 +23,15 @@ export function ownerAncestors(owner: string): string[];
 /** 🧪️ Selects the same subject package for graph inference and generated host execution. */
 export function rustSubjectPackage(workspaceRoot: string, owner: string): { readonly name: string; readonly path: string } | null;
 
+/** 🔗️ The crate identifiers a Rust source mentions: every identifier token. */
+export function rustIdentifiersOf(sources: Iterable<string>): Set<string>;
+
+/** 🔗️ The library identifier a Cargo package is named by in Rust source. */
+export function cargoLibraryIdentifier(workspaceRoot: string, path: string, packageName: string): string;
+
+/** 🔗️ Whether the identifiers of a case name a package through its library identifier. */
+export function rustPackageReferenced(libraryIdentifier: string, identifiers: ReadonlySet<string>): boolean;
+
 /** 🔖️ Whether an oracle pin names an installable release rather than a lock marker. */
 export function isInstallablePin(version: unknown): version is string;
 

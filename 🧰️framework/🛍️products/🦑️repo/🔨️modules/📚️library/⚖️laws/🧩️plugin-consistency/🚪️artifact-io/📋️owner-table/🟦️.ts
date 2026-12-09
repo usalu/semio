@@ -1,7 +1,7 @@
 import { canonicalPrimaryFilenameForKind, loadCatalogTaxonomy, loadTaxonomy } from "../../../../🔍️discovery/🔐️taxonomy-authority/🟦️.ts";
 import { POLICY_RS_COMPONENT_LEAF } from "../../✍️handcrafted-mutation/🟦️.ts";
 import { POLICY_TS_COMPONENT_LEAF } from "../../../../🧹️normalization/🧬️mutation/🪪️identity/🟦️.ts";
-import { stdioArtifactLedger } from "../../../../🗄️stdio-ledger/🟦️.ts";
+import { execFileSync } from "node:child_process";
 import { policyStripRustCommentsAndStrings } from "../../../../🔍️discovery/📖️source-access/🦀️rust-evidence/🟦️.ts";
 
 /** 🧾 Schema-derived stdio definition view for policy checks. */
@@ -59,9 +59,16 @@ type PolicyStdioDefinitionTable = {
   counts?: { stdio_artifacts?: number };
 };
 
+type PolicyStdioLedger = Readonly<{ artifacts: readonly Readonly<{ id: string; directory: string; depends: readonly string[] }>[]; counts: Readonly<{ artifacts: number }> }>;
+
+/** 🗄️ The definition ledger the native `repo stdio ledger` verb prints; the TypeScript ledger it replaced is gone. */
+function policyStdioLedger(repoRoot: string): PolicyStdioLedger {
+  return JSON.parse(execFileSync(process.env.SEMIO_REPO_BINARY ?? "repo", ["--language=en", "stdio", "ledger"], { cwd: repoRoot, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] })) as PolicyStdioLedger;
+}
+
 export function policyLoadStdioOwnerTable(repoRoot: string): PolicyStdioDefinitionTable | null {
   try {
-    const ledger = stdioArtifactLedger(repoRoot);
+    const ledger = policyStdioLedger(repoRoot);
     const artifacts = Object.fromEntries(ledger.artifacts.map((artifact) => [artifact.id, { dir: artifact.directory, depends: [...artifact.depends] }]));
     return { artifacts, dependency_edges: ledger.artifacts.flatMap((artifact) => artifact.depends.map((to) => ({ from: artifact.id, to }))), owners: [], counts: { stdio_artifacts: ledger.counts.artifacts } };
   } catch {

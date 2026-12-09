@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cache gc tool pins and single instance / Werkzeug-Pins und Einzelinstanz der Cache-Sammlung",
+  "definitions": {
+    "Policy": {
+      "description": "EN: The paths of the rust image the registered tools resolve through (the Cargo home, relative to the image root) that are checked after every collection and repaired through tools setup, the lease that makes `repo cache gc` single-instance per machine and how long a second invocation waits. DE: Die Pfade des Rust-Images, durch die die registrierten Werkzeuge aufgelöst werden (das Cargo-Home, relativ zur Image-Wurzel), die nach jeder Sammlung geprüft und über Tools-Setup repariert werden, die Sperre, die `repo cache gc` je Maschine zur Einzelinstanz macht, und wie lange ein zweiter Aufruf wartet.",
+      "const": {
+        "partition": "rust",
+        "pins": [
+          "cargo/home/bin",
+          "cargo/home/.semio-ready",
+          "cargo/home/.global-cache"
+        ],
+        "instanceResource": "cache-gc-instance:",
+        "waitMilliseconds": 600000,
+        "setupSelection": [],
+        "setupExcluded": [
+          "bazel"
+        ],
+        "messages": {
+          "waiting": {
+            "en": "Another `repo cache gc` already runs on this machine ({holder}); waiting up to {seconds} s for it",
+            "de": "Auf dieser Maschine läuft bereits ein anderes `repo cache gc` ({holder}); warte bis zu {seconds} s darauf"
+          },
+          "refused": {
+            "en": "Another `repo cache gc` still runs on this machine ({holder}) after {seconds} s; run it again when that one has finished",
+            "de": "Auf dieser Maschine läuft nach {seconds} s noch ein anderes `repo cache gc` ({holder}); nach dessen Ende erneut starten"
+          },
+          "unknownHolder": {
+            "en": "holder unknown",
+            "de": "Halter unbekannt"
+          },
+          "skipped": {
+            "en": "Tool kinds left out of the check and the repair because reclaiming disk does not need them ({kinds}); their installers own them",
+            "de": "Werkzeugarten, die Prüfung und Reparatur auslassen, weil das Freigeben von Speicher sie nicht braucht ({kinds}); ihre Installer verantworten sie"
+          },
+          "ready": {
+            "en": "Tool registry and Cargo home are intact after the collection",
+            "de": "Werkzeugregister und Cargo-Home sind nach der Sammlung unversehrt"
+          },
+          "repairing": {
+            "en": "The collection left the tool registry or Cargo home incomplete ({missing}); repairing through `repo tools setup all`",
+            "de": "Die Sammlung hat Werkzeugregister oder Cargo-Home unvollständig hinterlassen ({missing}); Reparatur durch `repo tools setup all`"
+          },
+          "repaired": {
+            "en": "Repaired the tool registry and Cargo home",
+            "de": "Werkzeugregister und Cargo-Home repariert"
+          },
+          "failed": {
+            "en": "The tool registry or Cargo home is still incomplete after the repair ({missing}): {reason}",
+            "de": "Werkzeugregister oder Cargo-Home sind nach der Reparatur noch unvollständig ({missing}): {reason}"
+          }
+        }
+      }
+    }
+  }
+}

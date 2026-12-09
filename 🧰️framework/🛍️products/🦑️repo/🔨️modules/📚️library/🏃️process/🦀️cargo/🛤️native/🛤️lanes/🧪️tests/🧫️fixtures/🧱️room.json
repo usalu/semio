@@ -1,0 +1,986 @@
+{
+ "version": 1,
+ "description": "Pool budget vectors: the room the pool makes before a lane is placed and after it ran (`plan_room`), from the TypeScript pool laws (`lanes-room-oracle.ts` of the REPO-RUST-CONTROL-PLANE-END-TO-END ticket); the refusal rule is the native one.",
+ "room": [
+  {
+   "name": "a pool inside its bounds makes room by removing nothing",
+   "lanes": [
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 1000
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 1000
+    },
+    {
+     "id": "i2",
+     "claimed": false,
+     "lastUsedMs": 1020,
+     "crateKey": "ki2",
+     "bytes": 1000
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 10485760
+   },
+   "need": {
+    "capacityBytes": 104857600,
+    "requested": [],
+    "wantedBytes": 1000,
+    "placing": true
+   },
+   "expect": {
+    "victims": [],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "the new lane would pass the byte quota: the least recently used idle lane goes first",
+   "lanes": [
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 1000
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 1000
+    },
+    {
+     "id": "i2",
+     "claimed": false,
+     "lastUsedMs": 1020,
+     "crateKey": "ki2",
+     "bytes": 1000
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 3500
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [],
+    "wantedBytes": 1000,
+    "placing": true
+   },
+   "expect": {
+    "victims": [
+     "i0"
+    ],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "a quota below what the new lane needs removes every idle lane",
+   "lanes": [
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 1000
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 1000
+    },
+    {
+     "id": "i2",
+     "claimed": false,
+     "lastUsedMs": 1020,
+     "crateKey": "ki2",
+     "bytes": 1000
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 1500
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [],
+    "wantedBytes": 1000,
+    "placing": true
+   },
+   "expect": {
+    "victims": [
+     "i0",
+     "i1",
+     "i2"
+    ],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "a full count bound removes one idle lane for the new lane",
+   "lanes": [
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 10
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 10
+    },
+    {
+     "id": "i2",
+     "claimed": false,
+     "lastUsedMs": 1020,
+     "crateKey": "ki2",
+     "bytes": 10
+    },
+    {
+     "id": "i3",
+     "claimed": false,
+     "lastUsedMs": 1030,
+     "crateKey": "ki3",
+     "bytes": 10
+    },
+    {
+     "id": "i4",
+     "claimed": false,
+     "lastUsedMs": 1040,
+     "crateKey": "ki4",
+     "bytes": 10
+    },
+    {
+     "id": "i5",
+     "claimed": false,
+     "lastUsedMs": 1050,
+     "crateKey": "ki5",
+     "bytes": 10
+    },
+    {
+     "id": "i6",
+     "claimed": false,
+     "lastUsedMs": 1060,
+     "crateKey": "ki6",
+     "bytes": 10
+    },
+    {
+     "id": "i7",
+     "claimed": false,
+     "lastUsedMs": 1070,
+     "crateKey": "ki7",
+     "bytes": 10
+    },
+    {
+     "id": "i8",
+     "claimed": false,
+     "lastUsedMs": 1080,
+     "crateKey": "ki8",
+     "bytes": 10
+    },
+    {
+     "id": "i9",
+     "claimed": false,
+     "lastUsedMs": 1090,
+     "crateKey": "ki9",
+     "bytes": 10
+    },
+    {
+     "id": "i10",
+     "claimed": false,
+     "lastUsedMs": 1100,
+     "crateKey": "ki10",
+     "bytes": 10
+    },
+    {
+     "id": "i11",
+     "claimed": false,
+     "lastUsedMs": 1110,
+     "crateKey": "ki11",
+     "bytes": 10
+    },
+    {
+     "id": "i12",
+     "claimed": false,
+     "lastUsedMs": 1120,
+     "crateKey": "ki12",
+     "bytes": 10
+    },
+    {
+     "id": "i13",
+     "claimed": false,
+     "lastUsedMs": 1130,
+     "crateKey": "ki13",
+     "bytes": 10
+    },
+    {
+     "id": "i14",
+     "claimed": false,
+     "lastUsedMs": 1140,
+     "crateKey": "ki14",
+     "bytes": 10
+    },
+    {
+     "id": "i15",
+     "claimed": false,
+     "lastUsedMs": 1150,
+     "crateKey": "ki15",
+     "bytes": 10
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 10485760
+   },
+   "need": {
+    "capacityBytes": 104857600,
+    "requested": [],
+    "wantedBytes": 0,
+    "placing": true
+   },
+   "expect": {
+    "victims": [
+     "i0"
+    ],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "after a run the pool is trimmed to its bound without making room for a new lane",
+   "lanes": [
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 10
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 10
+    },
+    {
+     "id": "i2",
+     "claimed": false,
+     "lastUsedMs": 1020,
+     "crateKey": "ki2",
+     "bytes": 10
+    },
+    {
+     "id": "i3",
+     "claimed": false,
+     "lastUsedMs": 1030,
+     "crateKey": "ki3",
+     "bytes": 10
+    },
+    {
+     "id": "i4",
+     "claimed": false,
+     "lastUsedMs": 1040,
+     "crateKey": "ki4",
+     "bytes": 10
+    },
+    {
+     "id": "i5",
+     "claimed": false,
+     "lastUsedMs": 1050,
+     "crateKey": "ki5",
+     "bytes": 10
+    },
+    {
+     "id": "i6",
+     "claimed": false,
+     "lastUsedMs": 1060,
+     "crateKey": "ki6",
+     "bytes": 10
+    },
+    {
+     "id": "i7",
+     "claimed": false,
+     "lastUsedMs": 1070,
+     "crateKey": "ki7",
+     "bytes": 10
+    },
+    {
+     "id": "i8",
+     "claimed": false,
+     "lastUsedMs": 1080,
+     "crateKey": "ki8",
+     "bytes": 10
+    },
+    {
+     "id": "i9",
+     "claimed": false,
+     "lastUsedMs": 1090,
+     "crateKey": "ki9",
+     "bytes": 10
+    },
+    {
+     "id": "i10",
+     "claimed": false,
+     "lastUsedMs": 1100,
+     "crateKey": "ki10",
+     "bytes": 10
+    },
+    {
+     "id": "i11",
+     "claimed": false,
+     "lastUsedMs": 1110,
+     "crateKey": "ki11",
+     "bytes": 10
+    },
+    {
+     "id": "i12",
+     "claimed": false,
+     "lastUsedMs": 1120,
+     "crateKey": "ki12",
+     "bytes": 10
+    },
+    {
+     "id": "i13",
+     "claimed": false,
+     "lastUsedMs": 1130,
+     "crateKey": "ki13",
+     "bytes": 10
+    },
+    {
+     "id": "i14",
+     "claimed": false,
+     "lastUsedMs": 1140,
+     "crateKey": "ki14",
+     "bytes": 10
+    },
+    {
+     "id": "i15",
+     "claimed": false,
+     "lastUsedMs": 1150,
+     "crateKey": "ki15",
+     "bytes": 10
+    },
+    {
+     "id": "i16",
+     "claimed": false,
+     "lastUsedMs": 1160,
+     "crateKey": "ki16",
+     "bytes": 10
+    },
+    {
+     "id": "i17",
+     "claimed": false,
+     "lastUsedMs": 1170,
+     "crateKey": "ki17",
+     "bytes": 10
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 10485760
+   },
+   "need": {
+    "capacityBytes": 104857600,
+    "requested": [
+     "i17"
+    ],
+    "wantedBytes": 0,
+    "placing": false
+   },
+   "expect": {
+    "victims": [
+     "i0",
+     "i1"
+    ],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "a running lane is never removed and counts against the quota",
+   "lanes": [
+    {
+     "id": "run",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "krun",
+     "bytes": 2000
+    },
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 1000
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 1000
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 3500
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [],
+    "wantedBytes": 1000,
+    "placing": true
+   },
+   "expect": {
+    "victims": [
+     "i0",
+     "i1"
+    ],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "a requested lane is never removed",
+   "lanes": [
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 1000
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 1000
+    },
+    {
+     "id": "i2",
+     "claimed": false,
+     "lastUsedMs": 1020,
+     "crateKey": "ki2",
+     "bytes": 1000
+    },
+    {
+     "id": "i3",
+     "claimed": false,
+     "lastUsedMs": 1030,
+     "crateKey": "ki3",
+     "bytes": 1000
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 3500
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [
+     "i0"
+    ],
+    "wantedBytes": 1000,
+    "placing": true
+   },
+   "expect": {
+    "victims": [
+     "i1",
+     "i2"
+    ],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "a retained product lane is neither counted nor removed",
+   "lanes": [
+    {
+     "id": "qret",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kqret",
+     "bytes": 9000,
+     "product": true,
+     "retained": true
+    },
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 1000
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 1000
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 3500
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [],
+    "wantedBytes": 1000,
+    "placing": true
+   },
+   "expect": {
+    "victims": [],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "idle copies of one lane go whatever the bounds say",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 10,
+     "crateKey": "same",
+     "bytes": 100,
+     "owner": "s|a",
+     "flavour": "f"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 20,
+     "crateKey": "same",
+     "bytes": 100,
+     "owner": "s|a",
+     "flavour": "f"
+    },
+    {
+     "id": "c",
+     "claimed": false,
+     "lastUsedMs": 30,
+     "crateKey": "same",
+     "bytes": 100,
+     "owner": "s|a",
+     "flavour": "f"
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 10485760
+   },
+   "need": {
+    "capacityBytes": 104857600,
+    "requested": [],
+    "flavour": "f",
+    "wantedBytes": 0,
+    "placing": false
+   },
+   "expect": {
+    "victims": [
+     "a",
+     "b"
+    ],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "recent lanes of the flavour stay while the volume has room",
+   "lanes": [
+    {
+     "id": "r1",
+     "claimed": false,
+     "lastUsedMs": 100,
+     "crateKey": "kr1",
+     "bytes": 400,
+     "recent": true,
+     "flavour": "f"
+    },
+    {
+     "id": "r2",
+     "claimed": false,
+     "lastUsedMs": 200,
+     "crateKey": "kr2",
+     "bytes": 400,
+     "recent": true,
+     "flavour": "f"
+    },
+    {
+     "id": "o1",
+     "claimed": false,
+     "lastUsedMs": 50,
+     "crateKey": "ko1",
+     "bytes": 100
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 600
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [],
+    "flavour": "f",
+    "wantedBytes": 0,
+    "placing": false,
+    "volume": [
+     100000,
+     90000
+    ]
+   },
+   "expect": {
+    "victims": [
+     "o1"
+    ],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "recent lanes of the flavour go under free-space pressure",
+   "lanes": [
+    {
+     "id": "r1",
+     "claimed": false,
+     "lastUsedMs": 100,
+     "crateKey": "kr1",
+     "bytes": 400,
+     "recent": true,
+     "flavour": "f"
+    },
+    {
+     "id": "r2",
+     "claimed": false,
+     "lastUsedMs": 200,
+     "crateKey": "kr2",
+     "bytes": 400,
+     "recent": true,
+     "flavour": "g"
+    },
+    {
+     "id": "o1",
+     "claimed": false,
+     "lastUsedMs": 50,
+     "crateKey": "ko1",
+     "bytes": 100
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 300
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [],
+    "flavour": "f",
+    "wantedBytes": 0,
+    "placing": false,
+    "volume": [
+     1000,
+     50
+    ]
+   },
+   "expect": {
+    "victims": [
+     "o1",
+     "r2"
+    ],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "running lanes that keep most of the image refuse a new lane and remove nothing",
+   "lanes": [
+    {
+     "id": "run",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "krun",
+     "bytes": 3000
+    },
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 1000
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 1000
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 100000
+   },
+   "need": {
+    "capacityBytes": 5000,
+    "requested": [],
+    "wantedBytes": 3000,
+    "placing": true
+   },
+   "expect": {
+    "victims": [],
+    "shortage": {
+     "wantedBytes": 3000,
+     "keptBytes": 3000,
+     "capacityBytes": 5000,
+     "freeBytes": null,
+     "reclaimableBytes": 2000
+    },
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "a volume without room for the lane even after every idle lane goes refuses it",
+   "lanes": [
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 1000
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 1000
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 100000
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [],
+    "wantedBytes": 5000,
+    "placing": true,
+    "volume": [
+     1000000,
+     1000
+    ]
+   },
+   "expect": {
+    "victims": [],
+    "shortage": {
+     "wantedBytes": 5000,
+     "keptBytes": 0,
+     "capacityBytes": 100000,
+     "freeBytes": 1000,
+     "reclaimableBytes": 2000
+    },
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "a volume whose idle lanes would free enough does not refuse",
+   "lanes": [
+    {
+     "id": "i0",
+     "claimed": false,
+     "lastUsedMs": 1000,
+     "crateKey": "ki0",
+     "bytes": 1000
+    },
+    {
+     "id": "i1",
+     "claimed": false,
+     "lastUsedMs": 1010,
+     "crateKey": "ki1",
+     "bytes": 1000
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 3500
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [],
+    "wantedBytes": 1500,
+    "placing": true,
+    "volume": [
+     1000000,
+     600
+    ]
+   },
+   "expect": {
+    "victims": [],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "an image that cannot hold the largest flavour below its high-water mark removes nothing",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 10,
+     "crateKey": "ka",
+     "bytes": 900,
+     "flavour": "f"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 20,
+     "crateKey": "kb",
+     "bytes": 10
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 1,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 10
+   },
+   "need": {
+    "capacityBytes": 100000,
+    "requested": [],
+    "flavour": "f",
+    "wantedBytes": 0,
+    "placing": false,
+    "volume": [
+     1000,
+     500
+    ]
+   },
+   "expect": {
+    "victims": [],
+    "shortage": null,
+    "cannotHold": {
+     "needBytes": 900,
+     "highBytes": 875
+    }
+   }
+  }
+ ],
+ "expected": [
+  {
+   "name": "the largest size of the lanes of the flavour",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 10,
+     "flavour": "f"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 2,
+     "crateKey": "kb",
+     "bytes": 30,
+     "flavour": "f"
+    },
+    {
+     "id": "c",
+     "claimed": false,
+     "lastUsedMs": 3,
+     "crateKey": "kc",
+     "bytes": 99,
+     "flavour": "g"
+    },
+    {
+     "id": "d",
+     "claimed": false,
+     "lastUsedMs": 4,
+     "crateKey": "kd",
+     "bytes": 50
+    }
+   ],
+   "flavour": "f",
+   "expect": 30
+  },
+  {
+   "name": "no lane of the flavour",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 10,
+     "flavour": "f"
+    }
+   ],
+   "flavour": "g",
+   "expect": 0
+  },
+  {
+   "name": "lanes without a flavour for a build without one",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 10,
+     "flavour": "f"
+    },
+    {
+     "id": "d",
+     "claimed": false,
+     "lastUsedMs": 4,
+     "crateKey": "kd",
+     "bytes": 50
+    },
+    {
+     "id": "e",
+     "claimed": false,
+     "lastUsedMs": 5,
+     "crateKey": "ke",
+     "bytes": null
+    }
+   ],
+   "expect": 50
+  }
+ ]
+}

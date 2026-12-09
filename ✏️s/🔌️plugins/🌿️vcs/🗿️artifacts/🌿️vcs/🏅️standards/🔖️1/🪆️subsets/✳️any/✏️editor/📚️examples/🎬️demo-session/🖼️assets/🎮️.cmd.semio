@@ -1,2 +1,14 @@
 semio vcs.vcs.cmd v1
+# Demo session: load the demo record, rename it, count two changes, write notes and move it to review
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  renameVcs title="Release Plan"
+  incrementCounter
+  incrementCounter
+  changeNotes notes="Counter bumped twice before review"
+  changeStatus status=review
+]
+actor=example
+started="0"

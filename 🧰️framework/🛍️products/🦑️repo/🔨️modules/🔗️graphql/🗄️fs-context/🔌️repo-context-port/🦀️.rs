@@ -106,6 +106,13 @@ impl RepoContext for FsRepoContext {
         Ok(tickets.into_iter().filter(|ticket| status.is_none_or(|status| ticket.status == status)).collect())
     }
 
+    fn ticket_summaries(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, status: Option<TicketStatus>, matches: &dyn Fn(&str) -> bool) -> Result<Option<Vec<Ticket>>, ContextError> {
+        let cache = self.ticket_index_path();
+        let summaries = self.with_ticket_reads(|service| service.summaries_parallel_while(&cache, year, month, day, matches, || self.may_read()));
+        let Some(tickets) = summaries else { return if self.may_read() { Ok(None) } else { Err(ContextError::new("request cancelled")) } };
+        Ok(Some(tickets.into_iter().filter(|ticket| status.is_none_or(|status| ticket.status == status)).collect()))
+    }
+
     fn first_ticket(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, slug: &str) -> Result<Option<Ticket>, ContextError> {
         Ok(self.with_ticket_reads(|service| service.first_listed(year, month, day, slug)))
     }
@@ -123,7 +130,7 @@ impl RepoContext for FsRepoContext {
     }
 
     fn todos(&self, filter: Option<&FilterInput>) -> Result<Vec<Todo>, ContextError> {
-        let all = self.with_todos(|todos| todos.list()).map_err(|error| ContextError::new(error.to_string()))?;
+        let all = self.listed_todos().map_err(|error| ContextError::new(error.to_string()))?;
         let Some(search) = filter.and_then(|filter| filter.filter.as_ref()).map(|search| search.to_lowercase()) else { return Ok(all) };
         Ok(all.into_iter().filter(|todo| todo.name.to_lowercase().contains(&search) || todo.description.to_lowercase().contains(&search)).collect())
     }
@@ -133,7 +140,12 @@ impl RepoContext for FsRepoContext {
     }
 
     fn interactions(&self) -> Result<Vec<InteractionResource>, ContextError> {
-        let tickets = self.tickets(None, None, None, None)?;
+        let cache = self.ticket_index_path();
+        let tickets = match self.with_ticket_reads(|service| service.interactions_parallel_while(&cache, || self.may_read())) {
+            Some(tickets) => tickets,
+            None if self.may_read() => self.tickets(None, None, None, None)?,
+            None => return Err(ContextError::new("request cancelled")),
+        };
         Ok(tickets
             .into_iter()
             .flat_map(|ticket| {

@@ -1,0 +1,116 @@
+{
+ "cases": [
+  {
+   "name": "a changed description is the same contract",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"other\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "equal": true
+  },
+  {
+   "name": "a changed title is the same contract",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"title\": \"U\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "equal": true
+  },
+  {
+   "name": "changed message texts are the same contract",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hallo\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "equal": true
+  },
+  {
+   "name": "a new message definition is the same contract",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\", \"z\": \"new\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "equal": true
+  },
+  {
+   "name": "key order is the same contract",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"properties\": {\"a\": {\"description\": \"d\", \"enum\": [\"x\", \"y\"]}, \"b\": {\"type\": \"string\"}}, \"required\": [\"a\"], \"type\": \"object\"}}, \"description\": \"d\", \"title\": \"T\"}",
+   "equal": true
+  },
+  {
+   "name": "a changed enum value is another contract",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"z\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "equal": false
+  },
+  {
+   "name": "an enum member added is another contract",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\", \"w\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "equal": false
+  },
+  {
+   "name": "a new required field is another contract",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\", \"b\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "equal": false
+  },
+  {
+   "name": "an added optional property is another contract, the rule is exact",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}, \"c2\": {\"type\": \"string\"}}}}}",
+   "equal": false
+  },
+  {
+   "name": "a changed type is another contract",
+   "kind": "facts",
+   "left": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"string\"}}}}}",
+   "right": "{\"$schema\": \"x\", \"title\": \"T\", \"description\": \"d\", \"definitions\": {\"Messages\": {\"const\": {\"a\": \"hello\"}}, \"Op\": {\"type\": \"object\", \"required\": [\"a\"], \"properties\": {\"a\": {\"enum\": [\"x\", \"y\"], \"description\": \"d\"}, \"b\": {\"type\": \"number\"}}}}}",
+   "equal": false
+  },
+  {
+   "name": "ledger: prose and other definitions are free",
+   "kind": "ledger",
+   "left": "{\"x-contract\": [\"/definitions/A\"], \"description\": \"p\", \"definitions\": {\"A\": {\"type\": \"string\"}, \"B\": {\"type\": \"string\"}}}",
+   "right": "{\"x-contract\": [\"/definitions/A\"], \"description\": \"q\", \"definitions\": {\"A\": {\"type\": \"string\"}, \"B\": {\"type\": \"number\"}}}",
+   "equal": true
+  },
+  {
+   "name": "ledger: a named subtree changes the contract",
+   "kind": "ledger",
+   "left": "{\"x-contract\": [\"/definitions/A\"], \"description\": \"p\", \"definitions\": {\"A\": {\"type\": \"string\"}, \"B\": {\"type\": \"string\"}}}",
+   "right": "{\"x-contract\": [\"/definitions/A\"], \"description\": \"p\", \"definitions\": {\"A\": {\"type\": \"number\"}, \"B\": {\"type\": \"string\"}}}",
+   "equal": false
+  },
+  {
+   "name": "ledger: another pointer list is another contract",
+   "kind": "ledger",
+   "left": "{\"x-contract\": [\"/definitions/A\"], \"description\": \"p\", \"definitions\": {\"A\": {\"type\": \"string\"}, \"B\": {\"type\": \"string\"}}}",
+   "right": "{\"x-contract\": [\"/definitions/A\", \"/definitions/B\"], \"description\": \"p\", \"definitions\": {\"A\": {\"type\": \"string\"}, \"B\": {\"type\": \"string\"}}}",
+   "equal": false
+  },
+  {
+   "name": "ledger: key order is free",
+   "kind": "ledger",
+   "left": "{\"x-contract\": [\"/definitions/A\"], \"description\": \"p\", \"definitions\": {\"A\": {\"type\": \"string\"}, \"B\": {\"type\": \"string\"}}}",
+   "right": "{\"definitions\": {\"A\": {\"type\": \"string\"}, \"B\": {\"type\": \"string\"}}, \"description\": \"p\", \"x-contract\": [\"/definitions/A\"]}",
+   "equal": true
+  },
+  {
+   "name": "capacity policy: other keys are free",
+   "kind": "capacity-policy",
+   "left": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {\"a\": 2}}, \"other\": 1}",
+   "right": "{\"hostCapacity\": {\"nested\": {\"a\": 2}, \"floor\": 1}, \"other\": 9}",
+   "equal": true
+  },
+  {
+   "name": "capacity policy: a changed host value is another contract",
+   "kind": "capacity-policy",
+   "left": "{\"hostCapacity\": {\"floor\": 1, \"nested\": {\"a\": 2}}, \"other\": 1}",
+   "right": "{\"hostCapacity\": {\"floor\": 2, \"nested\": {\"a\": 2}}, \"other\": 1}",
+   "equal": false
+  }
+ ]
+}

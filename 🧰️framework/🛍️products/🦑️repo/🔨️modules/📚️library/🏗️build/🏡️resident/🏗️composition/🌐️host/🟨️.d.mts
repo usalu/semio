@@ -10,6 +10,8 @@ export function armServiceExitV1(code:number,exit:ServiceExitV1):ReturnType<type
 /** 🍎️ The launchd route of a service start and the ports it uses: route facts, the remembered refusal, the command runner, the consent and the caller read check. */
 export type HostLaunchdPortsV1=Readonly<{route?:Readonly<{platform?:string;home?:string}&Record<string,unknown>>;refused?:(cwd:string)=>unknown;run?:LaunchdRunV1;ensure?:(options:Readonly<Record<string,unknown>>)=>{state:string;reason?:string}&Record<string,unknown>;callerCanRead?:(root:string)=>boolean;consent?:Readonly<Record<string,unknown>>;options?:Readonly<Record<string,unknown>>}>;
 export function spawnHostServiceV1(options:{command:readonly string[];environment?:Readonly<Record<string,string|undefined>>;cwd?:string;launchd?:HostLaunchdPortsV1}):(request:{runtime:Pick<HostEndpointsV1,"directory"|"log">&Partial<HostEndpointsV1>})=>{pid?:number;alive():boolean}|undefined;
+/** 🪦 Ends a service a start abandoned: sends it a termination signal, waits up to `graceMilliseconds` for it to leave and kills it when it stays; `false` when the signal reaches no process. */
+export function abandonServiceV1(pid:number,options?:{kill?:(pid:number,signal:string)=>unknown;lives?:(pid:number)=>boolean;graceMilliseconds?:number;sleep?:(milliseconds:number)=>void}):boolean;
 export function writeHostServiceLogV1(event:string,detail?:string):void;
 export function writeHostServiceLogV1(event:string,detail?:string):void;
 

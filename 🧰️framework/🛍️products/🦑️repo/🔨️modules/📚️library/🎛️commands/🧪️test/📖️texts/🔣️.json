@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "test",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "test.select-the-benchmark-through-repo-run-workspace": {
+      "en": "Select the benchmark through repo run workspace:bench -- plugins",
+      "de": "Benchmark über repo run workspace:bench -- plugins auswählen"
+    }
+  }
+}

@@ -18,13 +18,4 @@ workspace = true
 name = "semio_framework_expression"
 path = "🦀️.rs"
 
-[[test]]
-name = "expression_conformance"
-path = "../../🧪️tests/📜️conformance/🦀️.rs"
-
 [dependencies]
-
-[dev-dependencies]
-# 🧪️ Language-agnostic fixtures (`🧪️tests/🧫️fixtures/*/🔣️.json`) are parsed by tests only.
-semio-framework-test-fixtures = { path = "../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
-serde_json = { workspace = true, features = ["float_roundtrip"] }

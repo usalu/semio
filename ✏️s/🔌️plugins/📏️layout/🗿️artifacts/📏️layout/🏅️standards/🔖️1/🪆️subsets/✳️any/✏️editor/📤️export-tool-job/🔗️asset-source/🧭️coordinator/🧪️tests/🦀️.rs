@@ -40,7 +40,7 @@ fn fixture(first_address: Option<&str>) -> (FixtureSource<LayoutSnapshot>, Provi
 
 #[test]
 fn held_source_survives_provider_change_and_cancelled_coordinator_closes() {
-    let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let checks=&fixture["scopedOwnerChecks"];
+    let corpus:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let checks=&corpus["scopedOwnerChecks"];
     let (parent,provider)= fixture(None);let mut caller=OriginalJobFixtureCaller::admit(OperationId(3102),Generation(1),grant(),semio_framework_job::default_now_us,u64::MAX,1<<20);caller.retain_dispatch().unwrap();
     let mut output=ChunkRope::new();let mut zip=metadata(&mut output,&mut caller);let mut archive=ZipAssetState::default();
     let coordinator=PackageAssetCoordinator::<5>::new(parent.borrow(),&provider,[7;32],OperationId(3102),Generation(1)).unwrap();

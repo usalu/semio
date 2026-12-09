@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "template": "{count} files at {path}",
+      "values": {
+        "count": 3,
+        "path": "tree"
+      },
+      "expected": "3 files at tree"
+    },
+    {
+      "template": "{missing} {ok} {ok}",
+      "values": {
+        "ok": "yes"
+      },
+      "expected": "{missing} yes yes"
+    },
+    {
+      "template": "{a} {b} {c}",
+      "values": {
+        "a": true,
+        "b": null,
+        "c": -2
+      },
+      "expected": "true null -2"
+    },
+    {
+      "template": "unclosed {name",
+      "values": {
+        "name": "x"
+      },
+      "expected": "unclosed {name"
+    },
+    {
+      "template": 42,
+      "values": {
+        "name": "x"
+      },
+      "expected": ""
+    }
+  ]
+}

@@ -982,3 +982,35 @@ fn guest_refusal_maps_to_a_typed_plugin_fault_with_an_en_and_de_remedy() {
     }
     assert_ne!(GUEST_REFUSED_REMEDY.0, GUEST_REFUSED_REMEDY.1, "de is a translation, not a copy");
 }
+
+fn plugin_capability(id: &str, plugin_id: &str, app_id: &str) -> CapabilityDefinition {
+    let mut capability = synthetic_capability(id, &[], ApprovalMode::Never, false);
+    capability.owner = CapabilityOwner::Plugin { plugin_id: plugin_id.into(), label: None, app_id: Some(app_id.into()), window_kind_id: None, mode_id: None };
+    capability
+}
+
+/// 🪪️ Law: every request target resolving to one guest shares one session instance, so `artifact_instance` answers it unambiguously.
+#[test]
+fn request_targets_resolving_to_one_guest_share_one_session_instance() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/guest-identity.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+        let guests = row["guests"].as_array().unwrap();
+        for guest in guests { channel.register_artifact(guest["artifact"].as_str().unwrap(), guest["plugin"].as_str().unwrap(), guest["app"].as_str().unwrap()); }
+        let catalog = two_capability_catalog(synthetic_capability("framework.createAlternative", &[], ApprovalMode::Never, false), plugin_capability("note.addBlock", "note", "note"));
+        let principal = principal(&[]);
+        let instances: Vec<u32> = row["requests"].as_array().unwrap().iter().map(|request| {
+            let target = semio_os_mcp_port::channel_port::ActionTarget { artifact_ref: Some(request["artifact"].as_str().unwrap().into()), ..Default::default() };
+            adapter.target_instance(&catalog, &principal, request["capability"].as_str().unwrap(), &target).unwrap()
+        }).collect();
+        let distinct: std::collections::BTreeSet<u32> = instances.iter().copied().collect();
+        assert_eq!(distinct.len() as u64, row["distinctInstances"].as_u64().unwrap(), "{}", row["id"]);
+        for answer in row["answers"].as_array().unwrap() {
+            let resolved = adapter.artifact_instance(answer["artifact"].as_str().unwrap(), "note", "note");
+            match answer["instanceOfRequest"].as_u64() {
+                Some(index) => assert_eq!(resolved.unwrap(), Some(instances[index as usize]), "{}", row["id"]),
+                None => assert_eq!(resolved.unwrap(), None, "{}", row["id"]),
+            }
+        }
+    }
+}

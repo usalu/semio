@@ -4,7 +4,7 @@
 import type { IconName } from "@semio-tech/assets";
 import { type UtilityCategory, type UtilityNode } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
 import { type ActionDefinition } from "@semio-tech/framework-manifest/action-types-and-semantics";
-import { type ToolDefinition, type ToolRef, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID } from "../🛂️manifest/🔘️definitions-action-ids-and-shell-brand/🟦️.ts";
+import { type ToolDefinition, type ToolRef, CLEAR_SELECTION_ACTION_ID, INTERACTION_HOVER_ACTION_ID, INTERACTION_SELECT_ACTION_ID, SELECT_ALL_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID, SET_SELECTION_MODE_ACTION_ID } from "../🛂️manifest/🔘️definitions-action-ids-and-shell-brand/🟦️.ts";
 import { type WindowMeasure } from "@semio-tech/framework-manifest/app-definition-refresh-and-context-menu";
 
 //#region 🧰️ActionUtilities
@@ -77,6 +77,13 @@ export function partitionWindowMeasures(measures: readonly WindowMeasure[], acti
   return { general, utilityOptions };
 }
 
+const INTERACTION_VERB_IDS: ReadonlySet<string> = new Set([INTERACTION_SELECT_ACTION_ID, INTERACTION_HOVER_ACTION_ID, CLEAR_SELECTION_ACTION_ID, SELECT_ALL_ACTION_ID, SET_SELECTION_MODE_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID]);
+
+/** 🎯️ Whether a window kind has selection: it declares at least one interaction domain. Hand-written twin of Rust `window_kind_has_selection` (`🛂️manifest/🧱️app-surface/🧭️layout-and-action-resolution/🦀️.rs`). */
+export function windowKindHasSelection(windowKind: { readonly interactions?: readonly unknown[] }): boolean {
+  return (windowKind.interactions?.length ?? 0) > 0;
+}
+
 /**
  * 🕹️ Every action dispatchable in one window kind, in declaration order: the window kind's OWN
  * roster first, then every `AppDefinition.actions` row that no window kind of this app claims for
@@ -85,11 +92,14 @@ export function partitionWindowMeasures(measures: readonly WindowMeasure[], acti
  * (`🛂️manifest/🦀️.rs`); the roster lives on the app because copying it into every window kind made
  * the package descriptor grow as `apps × window kinds × actions`. `app` is a RESOLVED app
  * (`resolveManifestApp`, `🛂️manifest/🧺️action-sets/🟦️.ts`): the action sets of its plugin are already part of its roster.
+ * A window kind that declares no `interactions` has no selection ({@link windowKindHasSelection}), so the six framework
+ * interaction verbs of the roster are not offered there.
  */
 export function resolveWindowActions(
   app: { readonly windowKinds: readonly { readonly actions?: readonly ActionDefinition[] }[]; readonly actions?: readonly ActionDefinition[] },
-  windowKind: { readonly actions?: readonly ActionDefinition[] },
+  windowKind: { readonly actions?: readonly ActionDefinition[]; readonly interactions?: readonly unknown[] },
 ): ActionDefinition[] {
+  const selectable = windowKindHasSelection(windowKind);
   const claimed = new Set<string>();
   for (const kind of app.windowKinds ?? []) for (const action of kind.actions ?? []) if (action) claimed.add(action.id);
   const resolved: ActionDefinition[] = [];
@@ -101,7 +111,7 @@ export function resolveWindowActions(
     }
   }
   for (const action of app.actions ?? []) {
-    if (action && !claimed.has(action.id) && !seen.has(action.id)) {
+    if (action && !claimed.has(action.id) && !seen.has(action.id) && (selectable || !INTERACTION_VERB_IDS.has(action.id))) {
       seen.add(action.id);
       resolved.push(action);
     }

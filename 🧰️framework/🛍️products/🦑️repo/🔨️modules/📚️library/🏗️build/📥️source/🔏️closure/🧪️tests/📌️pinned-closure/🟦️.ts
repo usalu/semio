@@ -1,3 +1,4 @@
+import{capturedLoaderPrefixV1}from"../../🍞️bun/🚚️launch/🟨️.mjs";
 /** 📌️ Contract: the real closure loader runs the real Source revision reader and its whole dependency closure in a pinned child; after the live copy of every admitted file is overwritten, every captured path (the reader module itself included) is still read with its admitted digest, under the current loader and under a sealed loader generation that predates the pinned reader. Checked against Python's hashlib. */
 import{expect,test}from"bun:test";
 import{createHash}from"node:crypto";
@@ -43,7 +44,7 @@ console.log(JSON.stringify({answers,errors}));}`;
   const sorted=[...rows].sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b))),admitted=Object.fromEntries(sorted.map(([name,row])=>[name,sha(row.bytes)]));
   const text=JSON.stringify({version:1,root,entry:"entry.ts",files:sorted.map(([name,row])=>({path:name,sha256:sha(row.bytes),base64:row.bytes.toString("base64"),imports:row.imports}))}),file=join(area,"snapshot.json");
   writeFileSync(file,text);const descriptor=openSync(file,"r");
-  try{const run=spawnSync(process.execPath,["--eval",loader,"--",sha(text)],{encoding:"utf8",env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},stdio:["ignore","pipe","pipe",descriptor]});return{status:run.status,out:run.stdout,err:run.stderr,admitted,root};}finally{closeSync(descriptor);}
+  try{const run=spawnSync(process.execPath,[...capturedLoaderPrefixV1(loader),sha(text)],{encoding:"utf8",env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},stdio:["ignore","pipe","pipe",descriptor]});return{status:run.status,out:run.stdout,err:run.stderr,admitted,root};}finally{closeSync(descriptor);}
  }finally{rmSync(area,{recursive:true,force:true});}
 }
 

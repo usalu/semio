@@ -343,7 +343,7 @@ impl<'ctx> PointerCtx<'ctx> {
             if let Some(window_view) = view_state.for_window_instance(&window_id) {
                 let mut window_view = semio_renderer_wgpu_shell_session::LiveViewState(window_view);
                 #[cfg(not(target_arch = "wasm32"))]
-                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key);
+                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key, kind.surface_kind);
                 jobs.push((window_id, kind.body_key.clone(), window_view));
             }
         }

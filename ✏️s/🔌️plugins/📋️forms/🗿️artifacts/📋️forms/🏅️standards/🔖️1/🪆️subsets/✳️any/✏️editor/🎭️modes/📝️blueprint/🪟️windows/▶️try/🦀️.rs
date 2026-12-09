@@ -274,6 +274,7 @@ pub fn render(
     let visible = visible_questions(step, &validation_values);
     let errors = step_errors(step, &validation_values);
     let advance = can_advance(step, &validation_values);
+    validation_values.retire_cold();
     let errors_by_question: HashMap<&str, &str> = errors.iter().map(|error| (error.question_id.as_str(), labels.answer_error(&error.code))).collect();
     let mut children = vec![
         display("forms-try.title", spec.title.as_deref().unwrap_or(labels.form_fallback_title.as_str()), true)?,

@@ -1,0 +1,17 @@
+{"method":"tools/list","attempts":12,"interval":10,"until":"artifact_create","params":{},"expect":"ok"}
+{"method":"resources/list","params":{},"expect":"ok"}
+{"method":"prompts/list","params":{},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"explore_workspace","arguments":{}},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://workspace"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://capability"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://window"},"expect":"PLUGIN_UNAVAILABLE"}
+{"method":"resources/read","params":{"uri":"semio://ui/active-context"},"expect":"PLUGIN_UNAVAILABLE"}
+{"name":"context_resolve","arguments":{"locale":"en"},"expect":"ok"}
+{"name":"context_resolve","arguments":{"locale":"de"},"expect":"ok"}
+{"name":"capabilities_search","arguments":{"query":"create alternative","limit":3},"expect":"ok"}
+{"name":"capabilities_describe","arguments":{"capabilityId":"framework.createAlternative"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"e2e-note-1"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"e2e-note-1"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/e2e-note-1/history"},"expect":"ok"}
+{"name":"inference_list","arguments":{"artifactId":"e2e-note-1"},"expect":"ok"}
+{"name":"conversation_reply","arguments":{"text":"framework flow done","complete":true},"expect":"ok"}

@@ -48,7 +48,7 @@
   },
   "callEnvelope": {
     "operation": "original operation refusal",
-    "context": "native decode continuation lacks valid cumulative accounting",
+    "context": "native decode continuation has unresolved Work outside its resident receiving frame and Source",
     "output": "original completed value",
     "receipt": "original final receipt refusal"
   },

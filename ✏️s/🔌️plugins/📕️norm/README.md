@@ -41,6 +41,15 @@ An editor has five windows. The viewer (read-only) has three of them: 3D model, 
 
 Desktop layout: outline above properties on the left (22 %), 3D model in the centre (50 %), checks above diagrams on the right (28 %). The read-only viewer uses 50 % / 25 % / 25 %. On mobile one window is shown at a time through a tab bar (Model, Properties, Checks, Diagrams); on tablet two panes are shown. You can dock, float or hide windows with the framework layout; layouts persist per user.
 
+### Handcrafted workspaces (EN 1990, EN 1991)
+
+EN 1990 and EN 1991 replace the generic five-window shell with a workspace handcrafted for the standard: modes with their own window tree per device class (desktop, tablet, mobile), declared with the shared `Workspace` building block and registered with `register_workspace` for the editor and the read-only viewer.
+
+- EN 1990: Combinations (actions, combination matrix with γ and ψ, editable cells), Reliability (CC, RC, target β, K_FI), Fatigue (spectrum bins, N, n/N and the Miner sum D).
+- EN 1991: Imposed (category table with q_k and Q_k, floors), Snow (zone, s_k, roof areas with μ₁ and μ₂), Wind (zones A to J with c_pe, q_p, w_e), Thermal and accidental (air temperatures, thermal sections, impact actions).
+- Every signature window has a text alternative and a table twin, names its states in words and glyphs, and commits through the event-sourced commands `setField`, `insertItem` and `removeItem`; the viewer shows the same windows without any command.
+- Window and mode ids are fixed by the language-agnostic fixture `🧪️tests/🖐️handcrafted/🔣️.json` of each editor and viewer.
+
 ### Selection
 
 There is one selection for all windows.

@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.installation.retirement/v1",
+  "description": "Preserves generations referenced by installation records, in use by a process or through a shared generation hold, and younger than the grace period. Retires other generations under the installer lock.",
+  "version": 1,
+  "references": [
+    "pointer",
+    "dispatch",
+    "nativeDispatch",
+    "pendingDispatch"
+  ],
+  "graceSeconds": 600,
+  "holdDirectory": "holds"
+}

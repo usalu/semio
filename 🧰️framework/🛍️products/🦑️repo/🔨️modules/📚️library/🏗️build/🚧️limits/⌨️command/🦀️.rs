@@ -1,6 +1,8 @@
 //! 🚧️ Routes the repository source and Cargo limits checks through the native owner.
 
-use crate::repo_cli::{limits_inventory as inventory,session_store,script_runtime,store_gate,version};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_repo_cli_launcher_context::{self as version,observe_cancellation,store_gate};
+use semio_framework_repo_limits_inventory as inventory;
 use serde_json::{Value,json};
 use std::{io::{self,Write},path::{Component,Path,PathBuf},sync::LazyLock};
 
@@ -41,8 +43,8 @@ fn arguments(args:&[String])->Option<Request<'_>> {
     let mut result=Request::default();
     while let Some(word)=words.next(){
         match word{
-            "--lang"=>{ words.next()?; }
-            "--lang=en"|"--lang=de"=>{},
+            "--language"=>{ words.next()?; }
+            "--language=en"|"--language=de"=>{},
             "limits" if !seen=>seen=true,
             "--watch"=>result.watch+=1,
             value if matches!(value.split('=').next(),Some("--tool"|"--workers"|"--graph-policy"))=>return None,
@@ -89,8 +91,8 @@ pub fn try_run(args:&[String])->Option<i32> {
         if request.json{eprintln!("{line}");}else{println!("{line}");}
     };
     if request.usage{notice("usage",&Value::Null);return Some(2);}
-    if crate::repo_cli::lease_status::snapshot::document(&root.join(POLICY_PATH)).as_ref()!=Some(policy()){return None;}
-    let cancelled=script_runtime::observe_cancellation()?;
+    if semio_framework_process_lease_status::snapshot::document(&root.join(POLICY_PATH)).as_ref()!=Some(policy()){return None;}
+    let cancelled=observe_cancellation()?;
     let canonical=root.canonicalize().ok()?;
     if request.watch>0{
         let Some(machine)=change_journal::machine(&canonical,&env)else{notice("machine.missing",&Value::Null);return Some(2);};

@@ -1,0 +1,433 @@
+{
+  "version": 1,
+  "crc": [
+    {
+      "input": "",
+      "crc32": 0
+    },
+    {
+      "input": "123456789",
+      "crc32": 3421780262
+    },
+    {
+      "input": "semio",
+      "crc32": 1570086503
+    }
+  ],
+  "headers": [
+    {
+      "generation": 1,
+      "headerHex": "53454d494f4c4f4701000000010000000000000000000000d8bd8daa00000000"
+    },
+    {
+      "generation": 7,
+      "headerHex": "53454d494f4c4f47010000000700000000000000000000003818b04500000000"
+    }
+  ],
+  "frames": [
+    {
+      "name": "single-set",
+      "events": [
+        {
+          "op": "set",
+          "table": 1,
+          "keyHex": "61",
+          "valueHex": "68656c6c6f",
+          "flags": 3,
+          "aux": 9
+        }
+      ],
+      "frameHex": "1b0000008e2064cb0100000001010301000900000000000000050000006168656c6c6f"
+    },
+    {
+      "name": "batch",
+      "events": [
+        {
+          "op": "set",
+          "table": 1,
+          "keyHex": "61",
+          "valueHex": "78"
+        },
+        {
+          "op": "add",
+          "table": 1,
+          "keyHex": "61",
+          "valueHex": "797a"
+        },
+        {
+          "op": "cut",
+          "table": 1,
+          "keyHex": "61",
+          "valueHex": "",
+          "aux": 2
+        },
+        {
+          "op": "mark",
+          "table": 2,
+          "keyHex": "62",
+          "valueHex": "",
+          "flags": 1,
+          "aux": 5
+        },
+        {
+          "op": "remove",
+          "table": 1,
+          "keyHex": "61",
+          "valueHex": ""
+        }
+      ],
+      "frameHex": "610000005804dcfd0500000001010001000000000000000000010000006178020100010000000000000000000200000061797a030100010002000000000000000000000061040201010005000000000000000000000062050100010000000000000000000000000061"
+    },
+    {
+      "name": "empty-value-and-binary-key",
+      "events": [
+        {
+          "op": "set",
+          "table": 255,
+          "keyHex": "00ff80",
+          "valueHex": ""
+        }
+      ],
+      "frameHex": "180000003f5ec5cb0100000001ff00030000000000000000000000000000ff80"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wal-segment-lifecycle",
+      "steps": [
+        {
+          "commit": [
+            {
+              "op": "set",
+              "table": 1,
+              "keyHex": "646f630000",
+              "valueHex": "",
+              "flags": 0,
+              "aux": 0
+            }
+          ]
+        },
+        {
+          "commit": [
+            {
+              "op": "add",
+              "table": 1,
+              "keyHex": "646f630000",
+              "valueHex": "616263",
+              "flags": 0,
+              "aux": 0
+            }
+          ]
+        },
+        {
+          "commit": [
+            {
+              "op": "add",
+              "table": 1,
+              "keyHex": "646f630000",
+              "valueHex": "64656667",
+              "flags": 0,
+              "aux": 0
+            }
+          ]
+        },
+        {
+          "query": {
+            "kind": "entry",
+            "table": 1,
+            "keyHex": "646f630000"
+          },
+          "expect": {
+            "flags": 0,
+            "aux": 0,
+            "len": 7
+          }
+        },
+        {
+          "query": {
+            "kind": "read",
+            "table": 1,
+            "keyHex": "646f630000",
+            "offset": 0,
+            "length": 7
+          },
+          "expect": "abcdefg"
+        },
+        {
+          "query": {
+            "kind": "read",
+            "table": 1,
+            "keyHex": "646f630000",
+            "offset": 2,
+            "length": 4
+          },
+          "expect": "cdef"
+        },
+        {
+          "commit": [
+            {
+              "op": "cut",
+              "table": 1,
+              "keyHex": "646f630000",
+              "valueHex": "",
+              "flags": 0,
+              "aux": 5
+            }
+          ]
+        },
+        {
+          "query": {
+            "kind": "read",
+            "table": 1,
+            "keyHex": "646f630000",
+            "offset": 0,
+            "length": 5
+          },
+          "expect": "abcde"
+        },
+        {
+          "commit": [
+            {
+              "op": "mark",
+              "table": 1,
+              "keyHex": "646f630000",
+              "valueHex": "",
+              "flags": 1,
+              "aux": 0
+            }
+          ]
+        },
+        {
+          "query": {
+            "kind": "entry",
+            "table": 1,
+            "keyHex": "646f630000"
+          },
+          "expect": {
+            "flags": 1,
+            "aux": 0,
+            "len": 5
+          }
+        },
+        {
+          "commit": [
+            {
+              "op": "remove",
+              "table": 1,
+              "keyHex": "646f630000",
+              "valueHex": "",
+              "flags": 0,
+              "aux": 0
+            }
+          ]
+        },
+        {
+          "query": {
+            "kind": "entry",
+            "table": 1,
+            "keyHex": "646f630000"
+          },
+          "expect": null
+        }
+      ]
+    },
+    {
+      "name": "ordered-scan-and-latest",
+      "steps": [
+        {
+          "commit": [
+            {
+              "op": "set",
+              "table": 2,
+              "keyHex": "64000000000000000002",
+              "valueHex": "74776f",
+              "flags": 0,
+              "aux": 0
+            },
+            {
+              "op": "set",
+              "table": 2,
+              "keyHex": "6400000000000000000a",
+              "valueHex": "74656e",
+              "flags": 0,
+              "aux": 0
+            },
+            {
+              "op": "set",
+              "table": 2,
+              "keyHex": "64000000000000000001",
+              "valueHex": "6f6e65",
+              "flags": 0,
+              "aux": 0
+            },
+            {
+              "op": "set",
+              "table": 2,
+              "keyHex": "65000000000000000007",
+              "valueHex": "6f74686572",
+              "flags": 0,
+              "aux": 0
+            },
+            {
+              "op": "set",
+              "table": 3,
+              "keyHex": "64000000000000000009",
+              "valueHex": "74626c33",
+              "flags": 0,
+              "aux": 0
+            }
+          ]
+        },
+        {
+          "query": {
+            "kind": "scan",
+            "table": 2,
+            "prefixHex": "6400"
+          },
+          "expect": [
+            {
+              "keyHex": "64000000000000000001",
+              "len": 3
+            },
+            {
+              "keyHex": "64000000000000000002",
+              "len": 3
+            },
+            {
+              "keyHex": "6400000000000000000a",
+              "len": 3
+            }
+          ]
+        },
+        {
+          "query": {
+            "kind": "latest",
+            "table": 2,
+            "prefixHex": "6400"
+          },
+          "expect": {
+            "keyHex": "6400000000000000000a"
+          }
+        },
+        {
+          "query": {
+            "kind": "latest",
+            "table": 2,
+            "prefixHex": "7a"
+          },
+          "expect": null
+        },
+        {
+          "query": {
+            "kind": "scan",
+            "table": 3,
+            "prefixHex": ""
+          },
+          "expect": [
+            {
+              "keyHex": "64000000000000000009",
+              "len": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "set-replaces-and-binary-values",
+      "steps": [
+        {
+          "commit": [
+            {
+              "op": "set",
+              "table": 4,
+              "keyHex": "00",
+              "valueHex": "00ff80c328",
+              "flags": 2,
+              "aux": 42
+            }
+          ]
+        },
+        {
+          "commit": [
+            {
+              "op": "set",
+              "table": 4,
+              "keyHex": "00",
+              "valueHex": "01",
+              "flags": 0,
+              "aux": 43
+            }
+          ]
+        },
+        {
+          "query": {
+            "kind": "entry",
+            "table": 4,
+            "keyHex": "00"
+          },
+          "expect": {
+            "flags": 0,
+            "aux": 43,
+            "len": 1
+          }
+        },
+        {
+          "query": {
+            "kind": "readHex",
+            "table": 4,
+            "keyHex": "00",
+            "offset": 0,
+            "length": 1
+          },
+          "expect": "01"
+        },
+        {
+          "commit": [
+            {
+              "op": "add",
+              "table": 4,
+              "keyHex": "01",
+              "valueHex": "c328",
+              "flags": 0,
+              "aux": 0
+            }
+          ]
+        },
+        {
+          "query": {
+            "kind": "readHex",
+            "table": 4,
+            "keyHex": "01",
+            "offset": 0,
+            "length": 2
+          },
+          "expect": "c328"
+        },
+        {
+          "commit": [
+            {
+              "op": "set",
+              "table": 4,
+              "keyHex": "02",
+              "valueHex": "",
+              "flags": 0,
+              "aux": 0
+            }
+          ]
+        },
+        {
+          "query": {
+            "kind": "entry",
+            "table": 4,
+            "keyHex": "02"
+          },
+          "expect": {
+            "flags": 0,
+            "aux": 0,
+            "len": 0
+          }
+        }
+      ]
+    }
+  ]
+}

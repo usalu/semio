@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../../../../🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🏃️ The Script process owner's contribution to the repository test platform: its admission, funding and progress presentation rules are its own law, recorded as a no-oracle decision.",
+  "oracles": [],
+  "noOracleDecisions": [
+    {
+      "id": "script-process-own-law",
+      "capabilities": [
+        "script-process-drain",
+        "script-process-renewable-cleanup-funding",
+        "script-process-progress"
+      ],
+      "rationale": "The admission rules of a draining Original, the funding arithmetic of a renewable physical cleanup and the presentation and coalescing of process progress are policies of this repository. No third-party library defines them, and a rule table restated in SQL is the same law written twice, so the scenarios are specified by the authored vectors and the executable law, not compared with a third party.",
+      "substitutes": [
+        "specification-vectors"
+      ]
+    }
+  ],
+  "comparisonProfiles": [],
+  "oracleHostPackages": []
+}

@@ -44,7 +44,7 @@ semio-framework-job-testing-caller = { path = "../../../../../../../🔨️modul
 semio-framework-job = { path = "../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-trace-memory-testing = { path = "../../../../../../../🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
 semio-framework-trace={path="../../../../../../../🔨️modules/⏱️trace/📦️packages/🦀️rust"}
-semio-framework-async={path="../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust"}
+semio-framework-async={path="../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust",features=["entrypoint"]}
 
 [[test]]
 name = "app-frame-reply-prefix"

@@ -19,7 +19,7 @@ fn decoded_terminal_keys_resolve_through_the_keymap_exactly_as_written() {
     let mut events = Vec::new();
     parser.feed(&bytes, &mut events);
     let keymap = Preferences::default().keymap().0;
-    let specs: Vec<String> = events.iter().filter_map(|event| if let Event::Key(key) = event { dashboard_terminal::testing::spec_of(key) } else { None }).map(|spec| spec.to_string()).collect();
+    let specs: Vec<String> = events.iter().filter_map(|event| if let Event::Key(key) = event { dashboard_terminal_keys::spec_of(key) } else { None }).map(|spec| spec.to_string()).collect();
     assert_eq!(specs, ["ctrl+b", "p", "ctrl+r", "Ü", "ctrl+space"]);
     assert!(keymap.is_prefix(&dashboard_preferences::keymap::KeySpec::parse(&specs[0]).unwrap()));
     assert_eq!(keymap.resolve(dashboard_preferences::keymap::Scope::Prefix, &dashboard_preferences::keymap::KeySpec::parse(&specs[1]).unwrap()), Some("show-settings"));
@@ -33,7 +33,7 @@ fn terminal_bytes_become_the_keymaps_canonical_spellings() {
         let mut parser = semio_ui_tui_terminal::ansi::AnsiParser::new();
         let mut events = Vec::new();
         parser.feed(&bytes, &mut events);
-        let specs: Vec<String> = events.iter().filter_map(|event| if let Event::Key(key) = event { dashboard_terminal::testing::spec_of(key).map(|spec| spec.to_string()) } else { None }).collect();
+        let specs: Vec<String> = events.iter().filter_map(|event| if let Event::Key(key) = event { dashboard_terminal_keys::spec_of(key).map(|spec| spec.to_string()) } else { None }).collect();
         assert_eq!(specs, [row["spec"].as_str().unwrap().to_string()], "{row}");
     }
 }

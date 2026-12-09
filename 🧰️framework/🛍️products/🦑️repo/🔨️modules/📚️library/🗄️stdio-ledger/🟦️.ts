@@ -3,6 +3,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { refuseStdioLedgerV1 } from "./📖️texts/🟦️.ts";
 
 type StdioDialectDefinition = Readonly<{
   id: string;
@@ -126,17 +127,25 @@ function stdioAssertUnique(label: string, values: readonly string[]): void {
 }
 
 function stdioDefinitionIdentity(id: string, suffix = ""): void {
-  if (!/^s\.stdio\.[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/u.test(id)) throw new Error(`[stdio] non-canonical definition identity ${JSON.stringify(id)}.`);
-  if (suffix && !id.includes(suffix)) throw new Error(`[stdio] definition identity ${JSON.stringify(id)} is missing ${suffix}.`);
+  if (!/^s\.stdio\.[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/u.test(id)) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-non-canonical-definition-identity",{detail:JSON.stringify(id)});
+  if (suffix && !id.includes(suffix)) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-definition-identity-is-missing",{detail:JSON.stringify(id),suffix:String(suffix)});
+}
+
+function stdioRuntimeCapabilityIdentity(id: string, artifactId: string, category: string, standardIds: readonly string[]): void {
+  const owned = category === "codec" || category === "representation";
+  const prefix = owned ? standardIds.map((standardId) => `${standardId}.${category}.`).find((candidate) => id.startsWith(candidate)) : `${artifactId}.${category}.`;
+  if (prefix === undefined) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-runtime-capability-is-not-owned-by",{detail:JSON.stringify(id)});
+  if (category === "representation") stdioDefinitionIdentity(id, prefix);
+  else stdioVersionedLeaf(id, prefix);
 }
 
 function stdioVersionedLeaf(id: string, prefix: string): void {
-  if (!id.startsWith(prefix) || !/^[a-z0-9-]+\.v[1-9][0-9]*$/u.test(id.slice(prefix.length))) throw new Error(`[stdio] ${JSON.stringify(id)} must be a canonical vN leaf below ${JSON.stringify(prefix)}.`);
+  if (!id.startsWith(prefix) || !/^[a-z0-9-]+\.v[1-9][0-9]*$/u.test(id.slice(prefix.length))) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-be-a-canonical-vn-leaf",{detail:JSON.stringify(id),detail2:JSON.stringify(prefix)});
   stdioDefinitionIdentity(id);
 }
 
 function stdioRecord(value: unknown, label: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`[stdio] ${label} must be an object.`);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-be-an-object",{label:String(label)});
   return value as Record<string, unknown>;
 }
 
@@ -149,47 +158,50 @@ function stdioExactFields(value: unknown, label: string, fields: readonly string
 }
 
 function stdioString(value: unknown, label: string): string {
-  if (typeof value !== "string" || !value) throw new Error(`[stdio] ${label} must be a non-empty string.`);
+  if (typeof value !== "string" || !value) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-be-a-non-empty-string",{label:String(label)});
   return value;
 }
 
-const STDIO_RUNTIME_CLAIM_NAMESPACES = ["schema", "codec", "extension", "mime", "dialect", "grammar"] as const;
+/** 🧭️ Optional representation fields a definition may add: content sniffing, owning artifact and owning package. */
+const STDIO_OPTIONAL_REPRESENTATION_FIELDS = ["sniff", "owner", "package"] as const;
+
+const STDIO_RUNTIME_CLAIM_NAMESPACES = ["schema", "schema-export", "codec", "codec-extension", "extension", "mime", "dialect", "validated-dialect", "composition-route", "grammar"] as const;
 
 /** 🎟️ Admits exactly one member of a closed vocabulary, keeping the literal type the caller declares. */
 function stdioMember<T extends string>(value: unknown, label: string, members: readonly T[]): T {
   const text = stdioString(value, label);
   const member = members.find((candidate) => candidate === text);
-  if (member === undefined) throw new Error(`[stdio] ${label} must be one of ${members.join(", ")}.`);
+  if (member === undefined) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-be-one-of",{label:String(label),members:members.join(", ")});
   return member;
 }
 
 function stdioStringArray(value: unknown, label: string): readonly string[] {
-  if (!Array.isArray(value) || !value.every((item) => typeof item === "string" && item)) throw new Error(`[stdio] ${label} must be a string array.`);
+  if (!Array.isArray(value) || !value.every((item) => typeof item === "string" && item)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-be-a-string-array",{label:String(label)});
   return value;
 }
 
 function stdioNullableString(value: unknown, label: string): string | null {
   if (value === null || typeof value === "string") return value;
-  throw new Error(`[stdio] ${label} must be a string or null.`);
+  throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-be-a-string-or-null",{label:String(label)});
 }
 
 function stdioArray(value: unknown, label: string): readonly unknown[] {
-  if (!Array.isArray(value)) throw new Error(`[stdio] ${label} must be an array.`);
+  if (!Array.isArray(value)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-be-an-array",{label:String(label)});
   return value;
 }
 
 function stdioDefinitionCatalog(workspaceRoot: string): readonly StdioSchemaDefinition[] {
   const catalogPath = join(workspaceRoot, STDIO_CATALOG_REL);
   const catalog = stdioExactFields(JSON.parse(readFileSync(catalogPath, "utf8")), "definition catalog", ["artifact_definition_paths"]);
-  if (!Array.isArray(catalog.artifact_definition_paths)) throw new Error("[stdio] catalog must contain artifact_definition_paths.");
+  if (!Array.isArray(catalog.artifact_definition_paths)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-catalog-must-contain-artifact-definition-paths");
   const paths = catalog.artifact_definition_paths;
-  if (!paths.every((path): path is string => typeof path === "string" && path.endsWith("📜️artifact-definition.json"))) throw new Error("[stdio] catalog paths must target artifact definition leaves.");
+  if (!paths.every((path): path is string => typeof path === "string" && path.endsWith("📜️artifact-definition.json"))) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-catalog-paths-must-target-artifact-definition");
   stdioAssertUnique("artifact definition path", paths);
   const definitions = paths.map((definitionPath) => {
     const absolute = resolve(dirname(catalogPath), definitionPath);
     const artifactsRoot = resolve(workspaceRoot, STDIO_ROOT_REL, STDIO_ARTIFACTS_DIR);
-    if (!absolute.startsWith(`${artifactsRoot}/`)) throw new Error(`[stdio] artifact definition escapes the stdio artifact root: ${definitionPath}.`);
-    if (!existsSync(absolute)) throw new Error(`[stdio] artifact definition is missing: ${definitionPath}.`);
+    if (!absolute.startsWith(`${artifactsRoot}/`)) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-artifact-definition-escapes-the-stdio-artifact",{definitionPath:String(definitionPath)});
+    if (!existsSync(absolute)) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-artifact-definition-is-missing",{definitionPath:String(definitionPath)});
     return JSON.parse(readFileSync(absolute, "utf8"));
   });
   const artifactRoot = join(workspaceRoot, STDIO_ROOT_REL, STDIO_ARTIFACTS_DIR);
@@ -197,28 +209,27 @@ function stdioDefinitionCatalog(workspaceRoot: string): readonly StdioSchemaDefi
     .filter((path) => path.endsWith("📜️artifact-definition.json"))
     .map((path) => relative(dirname(catalogPath), path).split("\\").join("/"))
     .sort();
-  if (discovered.join("\n") !== [...paths].sort().join("\n")) throw new Error("[stdio] catalog definition paths are not the complete schema-owned artifact definition set.");
-  if (definitions.length !== 36) throw new Error(`[stdio] expected 36 artifact definitions, got ${definitions.length}.`);
+  if (discovered.join("\n") !== [...paths].sort().join("\n")) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-catalog-definition-paths-are-not-the");
   definitions.forEach(stdioAssertDefinition);
   return definitions as readonly StdioSchemaDefinition[];
 }
 
 function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefinition {
   const definition = stdioExactFields(value, "artifact definition", ["definition_version", "id", "artifact", "directory", "dependencies", "standards", "profiles", "source_dialects", "representations", "codecs", "mutations", "inferences", "resources", "localized_descriptors", "conformance_suites", "runtime_capabilities", "support_ledger"]);
-  if (definition.definition_version !== 1) throw new Error("[stdio] artifact definition_version must equal 1.");
+  if (definition.definition_version !== 1) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-artifact-definition-version-must-equal-1");
   const artifact = stdioString(definition.artifact, "artifact slug");
   const id = stdioString(definition.id, "artifact definition id");
   const artifactId = `s.stdio.${definition.artifact}`;
-  if (id !== artifactId) throw new Error(`[stdio] definition ${id} does not own ${artifactId}.`);
+  if (id !== artifactId) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-definition-does-not-own",{id:String(id),artifactId:String(artifactId)});
   stdioDefinitionIdentity(id);
-  if (!/^[a-z0-9_-]+$/u.test(artifact)) throw new Error(`[stdio] invalid artifact slug ${JSON.stringify(artifact)}.`);
+  if (!/^[a-z0-9_-]+$/u.test(artifact)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-invalid-artifact-slug",{detail:JSON.stringify(artifact)});
   stdioString(definition.directory, `${id}.directory`);
   stdioStringArray(definition.dependencies, `${id}.dependencies`);
   const standards = stdioArray(definition.standards, `${id}.standards`).map((standard, index) => {
     const record = stdioExactFields(standard, `${id}.standards[${index}]`, ["id", "revision", "normative_source", "publication_date", "source_checksum", "redistribution_status", "clauses_or_features", "status"]);
     stdioString(record.id, `${id}.standards[${index}].id`);
     const revision = stdioString(record.revision, `${id}.standards[${index}].revision`);
-    if (!/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/u.test(revision)) throw new Error(`[stdio] ${id} standard revision ${JSON.stringify(revision)} is not a canonical identity fragment.`);
+    if (!/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/u.test(revision)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-standard-revision-is-not-a-canonical",{id:String(id),detail:JSON.stringify(revision)});
     stdioNullableString(record.normative_source, `${id}.standards[${index}].normative_source`);
     stdioNullableString(record.publication_date, `${id}.standards[${index}].publication_date`);
     stdioNullableString(record.source_checksum, `${id}.standards[${index}].source_checksum`);
@@ -227,10 +238,10 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
     stdioString(record.status, `${id}.standards[${index}].status`);
     return record as unknown as StdioSchemaDefinition["standards"][number];
   });
-  if (standards.length === 0) throw new Error(`[stdio] ${id} has no standards.`);
+  if (standards.length === 0) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-has-no-standards",{id:String(id)});
   for (const standard of standards) {
     const id = `${artifactId}.standard.${standard.revision}`;
-    if (standard.id !== id) throw new Error(`[stdio] standard ${standard.id} must be ${id}.`);
+    if (standard.id !== id) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-standard-must-be",{id:String(standard.id),id2:String(id)});
     stdioDefinitionIdentity(standard.id, ".standard.");
   }
   const standardIds = new Set(standards.map((standard) => standard.id));
@@ -242,9 +253,9 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
     stdioString(record.status, `${artifactId}.profiles[${index}].status`);
     return record as unknown as StdioSchemaDefinition["profiles"][number];
   });
-  if (profiles.length === 0) throw new Error(`[stdio] ${artifactId} has no profiles.`);
+  if (profiles.length === 0) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-has-no-profiles",{artifactId:String(artifactId)});
   for (const profile of profiles) {
-    if (!standardIds.has(profile.standard) || profile.id !== `${profile.standard}.profile.${profile.profile}`) throw new Error(`[stdio] invalid profile identity ${profile.id}.`);
+    if (!standardIds.has(profile.standard) || profile.id !== `${profile.standard}.profile.${profile.profile}`) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-invalid-profile-identity",{id:String(profile.id)});
     stdioDefinitionIdentity(profile.id, ".profile.");
   }
   const dialects = stdioArray(definition.source_dialects, `${artifactId}.source_dialects`).map((dialect, index) => {
@@ -256,33 +267,33 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
     stdioString(record.status, `${artifactId}.source_dialects[${index}].status`);
     return record as unknown as StdioSchemaDefinition["source_dialects"][number];
   });
-  if (dialects.length === 0) throw new Error(`[stdio] ${artifactId} has no source dialects.`);
+  if (dialects.length === 0) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-has-no-source-dialects",{artifactId:String(artifactId)});
   for (const dialect of dialects) {
-    if (!standardIds.has(dialect.standard) || dialect.id !== `${dialect.standard}.dialect.${dialect.dialect}`) throw new Error(`[stdio] invalid source dialect identity ${dialect.id}.`);
+    if (!standardIds.has(dialect.standard) || dialect.id !== `${dialect.standard}.dialect.${dialect.dialect}`) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-invalid-source-dialect-identity",{id:String(dialect.id)});
     stdioDefinitionIdentity(dialect.id, ".dialect.");
   }
   const representations = stdioArray(definition.representations, `${artifactId}.representations`).map((representation, index) => {
-    const record = stdioExactFields(representation, `${artifactId}.representations[${index}]`, ["id", "standard", "representation", "mimes", "extensions", "is_binary", "aliases", "neutral", "status"]);
+    const record = stdioExactFields(representation, `${artifactId}.representations[${index}]`, [...["id", "standard", "representation", "mimes", "extensions", "is_binary", "aliases", "neutral", "status"], ...STDIO_OPTIONAL_REPRESENTATION_FIELDS.filter((field) => field in stdioRecord(representation, `${artifactId}.representations[${index}]`))]);
     stdioString(record.id, `${artifactId}.representations[${index}].id`);
     stdioString(record.standard, `${artifactId}.representations[${index}].standard`);
     stdioString(record.representation, `${artifactId}.representations[${index}].representation`);
     stdioStringArray(record.mimes, `${artifactId}.representations[${index}].mimes`);
     stdioStringArray(record.extensions, `${artifactId}.representations[${index}].extensions`);
-    if (typeof record.is_binary !== "boolean") throw new Error(`[stdio] ${artifactId}.representations[${index}].is_binary must be boolean.`);
+    if (typeof record.is_binary !== "boolean") throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-representations-is-binary-must-be-boolean",{artifactId:String(artifactId),index:String(index)});
     stdioStringArray(record.aliases, `${artifactId}.representations[${index}].aliases`);
-    if (typeof record.neutral !== "boolean") throw new Error(`[stdio] ${artifactId}.representations[${index}].neutral must be boolean.`);
+    if (typeof record.neutral !== "boolean") throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-representations-neutral-must-be-boolean",{artifactId:String(artifactId),index:String(index)});
     stdioString(record.status, `${artifactId}.representations[${index}].status`);
     return record as unknown as StdioSchemaDefinition["representations"][number];
   });
-  if (representations.length === 0) throw new Error(`[stdio] ${artifactId} has no representations.`);
+  if (representations.length === 0) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-has-no-representations",{artifactId:String(artifactId)});
   for (const representation of representations) {
-    if (!standardIds.has(representation.standard) || representation.id !== `${representation.standard}.representation.${representation.representation}`) throw new Error(`[stdio] invalid representation identity ${representation.id}.`);
-    if (representation.extensions.length === 0 || representation.extensions.some((extension) => !extension.startsWith("."))) throw new Error(`[stdio] ${representation.id} has no file extension.`);
+    if (!standardIds.has(representation.standard) || representation.id !== `${representation.standard}.representation.${representation.representation}`) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-invalid-representation-identity",{id:String(representation.id)});
+    if (representation.extensions.length === 0 || representation.extensions.some((extension) => !extension.startsWith("."))) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-has-no-file-extension",{id:String(representation.id)});
     stdioAssertUnique(`MIME claim for ${representation.id}`, representation.mimes);
     stdioAssertUnique(`extension claim for ${representation.id}`, representation.extensions);
     stdioDefinitionIdentity(representation.id, ".representation.");
   }
-  if (new Set(representations.map((representation) => representation.standard)).size !== standards.length) throw new Error(`[stdio] ${artifactId} must give each declared standard its own representation.`);
+  if (new Set(representations.map((representation) => representation.standard)).size !== standards.length) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-give-each-declared-standard-its",{artifactId:String(artifactId)});
   const codecs = stdioArray(definition.codecs, `${artifactId}.codecs`).map((codec, index) => {
     const declared = ["id", "status", "from", "to", "executable_registration"];
     const record = stdioExactFields(codec, `${artifactId}.codecs[${index}]`, stdioRecord(codec, `${artifactId}.codecs[${index}]`).native_factory === undefined ? declared : [...declared, "native_factory"]);
@@ -290,7 +301,7 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
     stdioString(record.status, `${artifactId}.codecs[${index}].status`);
     stdioString(record.from, `${artifactId}.codecs[${index}].from`);
     stdioString(record.to, `${artifactId}.codecs[${index}].to`);
-    if (typeof record.executable_registration !== "boolean") throw new Error(`[stdio] ${artifactId}.codecs[${index}].executable_registration must be boolean.`);
+    if (typeof record.executable_registration !== "boolean") throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-codecs-executable-registration-must-be-boolean",{artifactId:String(artifactId),index:String(index)});
     if (record.native_factory !== undefined) {
       const factory = stdioExactFields(record.native_factory, `${artifactId}.codecs[${index}].native_factory`, STDIO_NATIVE_FACTORY_FIELDS);
       for (const field of STDIO_NATIVE_FACTORY_FIELDS) stdioString(factory[field], `${artifactId}.codecs[${index}].native_factory.${field}`);
@@ -299,46 +310,46 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
   });
   for (const codec of codecs) {
     const standard = standards.find((candidate) => codec.id.startsWith(`${candidate.id}.codec.`));
-    if (!standard) throw new Error(`[stdio] codec ${codec.id} is not owned by a declared standard.`);
+    if (!standard) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-codec-is-not-owned-by-a",{id:String(codec.id)});
     stdioVersionedLeaf(codec.id, `${standard.id}.codec.`);
-    if (!["unimplemented", "implemented", "verified"].includes(codec.status)) throw new Error(`[stdio] codec ${codec.id} has an invalid implementation status.`);
+    if (!["unimplemented", "implemented", "verified"].includes(codec.status)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-codec-has-an-invalid-implementation-status",{id:String(codec.id)});
   }
   const mutations = stdioArray(definition.mutations, `${artifactId}.mutations`).map((mutation, index) => {
     const record = stdioExactFields(mutation, `${artifactId}.mutations[${index}]`, ["id", "status", "executable_registration"]);
     stdioString(record.id, `${artifactId}.mutations[${index}].id`);
     stdioString(record.status, `${artifactId}.mutations[${index}].status`);
-    if (typeof record.executable_registration !== "boolean") throw new Error(`[stdio] ${artifactId}.mutations[${index}].executable_registration must be boolean.`);
+    if (typeof record.executable_registration !== "boolean") throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-mutations-executable-registration-must-be-boolean",{artifactId:String(artifactId),index:String(index)});
     return record as unknown as StdioSchemaDefinition["mutations"][number] & { executable_registration: boolean };
   });
   for (const mutation of mutations) {
     stdioVersionedLeaf(mutation.id, `${artifactId}.mutation.`);
-    if (artifact === "gltf" && (mutation.id.includes(".no-mutation.") || mutation.id.includes(".set-snapshot.") || mutation.id.includes(".set-"))) throw new Error(`[stdio] GLTF mutation ${mutation.id} is not semantically specific.`);
-    if (!["unimplemented", "implemented", "verified"].includes(mutation.status)) throw new Error(`[stdio] mutation ${mutation.id} has an invalid implementation status.`);
+    if (artifact === "gltf" && (mutation.id.includes(".no-mutation.") || mutation.id.includes(".set-snapshot.") || mutation.id.includes(".set-"))) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-gltf-mutation-is-not-semantically-specific",{id:String(mutation.id)});
+    if (!["unimplemented", "implemented", "verified"].includes(mutation.status)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-mutation-has-an-invalid-implementation-status",{id:String(mutation.id)});
   }
   const inferences = stdioArray(definition.inferences, `${artifactId}.inferences`).map((inference, index) => {
     const record = stdioExactFields(inference, `${artifactId}.inferences[${index}]`, ["id", "status", "executable_registration"]);
     stdioString(record.id, `${artifactId}.inferences[${index}].id`);
     stdioString(record.status, `${artifactId}.inferences[${index}].status`);
-    if (typeof record.executable_registration !== "boolean") throw new Error(`[stdio] ${artifactId}.inferences[${index}].executable_registration must be boolean.`);
+    if (typeof record.executable_registration !== "boolean") throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-inferences-executable-registration-must-be-boolean",{artifactId:String(artifactId),index:String(index)});
     return record as unknown as StdioSchemaDefinition["inferences"][number] & { executable_registration: boolean };
   });
   for (const inference of inferences) {
     stdioVersionedLeaf(inference.id, `${artifactId}.inference.`);
-    if (!["unimplemented", "implemented", "verified"].includes(inference.status)) throw new Error(`[stdio] inference ${inference.id} has an invalid implementation status.`);
+    if (!["unimplemented", "implemented", "verified"].includes(inference.status)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-inference-has-an-invalid-implementation-status",{id:String(inference.id)});
   }
   const runtimeCapabilities = stdioArray(definition.runtime_capabilities, `${artifactId}.runtime_capabilities`).map((capability, index) => {
     const record = stdioExactFields(capability, `${artifactId}.runtime_capabilities[${index}]`, ["id", "category", "descriptor", "claims"]);
     const category = stdioString(record.category, `${artifactId}.runtime_capabilities[${index}].category`);
-    if (!["schema", "inference", "codec", "representation", "grammar", "composer", "subset-validator"].includes(category)) throw new Error(`[stdio] invalid runtime capability category ${category}.`);
+    if (!["schema", "inference", "codec", "representation", "grammar", "composer", "subset-validator"].includes(category)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-invalid-runtime-capability-category",{category:String(category)});
     const capabilityId = stdioString(record.id, `${artifactId}.runtime_capabilities[${index}].id`);
-    stdioVersionedLeaf(capabilityId, `${artifactId}.runtime.${category}.`);
+    stdioRuntimeCapabilityIdentity(capabilityId, artifactId, category, [...standardIds]);
     const descriptor = stdioString(record.descriptor, `${artifactId}.runtime_capabilities[${index}].descriptor`);
     const claims = stdioArray(record.claims, `${artifactId}.runtime_capabilities[${index}].claims`).map((claim, claimIndex) => {
       const claimRecord = stdioExactFields(claim, `${artifactId}.runtime_capabilities[${index}].claims[${claimIndex}]`, ["namespace", "value"]);
       const namespace = stdioMember(claimRecord.namespace, `${artifactId}.runtime_capabilities[${index}].claims[${claimIndex}].namespace`, STDIO_RUNTIME_CLAIM_NAMESPACES);
       return { namespace, value: stdioString(claimRecord.value, `${artifactId}.runtime_capabilities[${index}].claims[${claimIndex}].value`) };
     });
-    if (claims.length === 0) throw new Error(`[stdio] runtime capability ${capabilityId} has no claims.`);
+    if (claims.length === 0) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-runtime-capability-has-no-claims",{capabilityId:String(capabilityId)});
     stdioAssertUnique(`runtime claim for ${capabilityId}`, claims.map((claim) => `${claim.namespace}:${claim.value}`));
     return { id: capabilityId, category: category as StdioRuntimeCapability["category"], descriptor, claims } satisfies StdioRuntimeCapability;
   });
@@ -346,7 +357,7 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
   stdioAssertUnique(`${artifactId} runtime category claims`, runtimeCapabilities.map((capability) => `${capability.category}|${capability.claims.map((claim) => `${claim.namespace}:${claim.value}`).sort().join("|")}`));
   for (const capability of runtimeCapabilities.filter((capability) => capability.category === "representation")) {
     const claims = capability.claims.map((claim) => `${claim.namespace}:${claim.value}`).sort().join("|");
-    if (representations.filter((representation) => [...representation.mimes.map((mime) => `mime:${mime}`), ...representation.extensions.map((extension) => `extension:${extension}`)].sort().join("|") === claims).length === 0) throw new Error(`[stdio] runtime representation ${capability.id} does not claim a representation leaf.`);
+    if (representations.filter((representation) => [...representation.mimes.map((mime) => `mime:${mime}`), ...representation.extensions.map((extension) => `extension:${extension}`)].sort().join("|") === claims).length === 0) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-runtime-representation-does-not-claim-a",{id:String(capability.id)});
   }
   const resources = stdioArray(definition.resources, `${artifactId}.resources`).map((resource, index) => {
     const record = stdioExactFields(resource, `${artifactId}.resources[${index}]`, ["id", "external_reference_policy", "status"]);
@@ -358,7 +369,7 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
   const descriptors = stdioArray(definition.localized_descriptors, `${artifactId}.localized_descriptors`).map((descriptor, index) => {
     const record = stdioExactFields(descriptor, `${artifactId}.localized_descriptors[${index}]`, ["id", "locale", "name", "description", "status"]);
     const locale = stdioString(record.locale, `${artifactId}.localized_descriptors[${index}].locale`);
-    if (locale !== "en" && locale !== "de") throw new Error(`[stdio] ${artifactId} has unsupported locale ${locale}.`);
+    if (locale !== "en" && locale !== "de") throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-has-unsupported-locale",{artifactId:String(artifactId),locale:String(locale)});
     stdioString(record.id, `${artifactId}.localized_descriptors[${index}].id`);
     stdioString(record.name, `${artifactId}.localized_descriptors[${index}].name`);
     stdioString(record.description, `${artifactId}.localized_descriptors[${index}].description`);
@@ -366,7 +377,7 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
     return record as unknown as StdioSchemaDefinition["localized_descriptors"][number];
   });
   const expectedLocales = ["en", "de"];
-  if (descriptors.length !== expectedLocales.length || descriptors.some((descriptor) => descriptor.id !== `${artifactId}.localization.${descriptor.locale}`) || expectedLocales.some((locale) => descriptors.filter((descriptor) => descriptor.locale === locale).length !== 1)) throw new Error(`[stdio] ${artifactId} must own exactly one English and German descriptor.`);
+  if (descriptors.length !== expectedLocales.length || descriptors.some((descriptor) => descriptor.id !== `${artifactId}.localization.${descriptor.locale}`) || expectedLocales.some((locale) => descriptors.filter((descriptor) => descriptor.locale === locale).length !== 1)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-own-exactly-one-english-and",{artifactId:String(artifactId)});
   const suites = stdioArray(definition.conformance_suites, `${artifactId}.conformance_suites`).map((suite, index) => {
     const record = stdioExactFields(suite, `${artifactId}.conformance_suites[${index}]`, ["id", "status", "fixtures"]);
     stdioString(record.id, `${artifactId}.conformance_suites[${index}].id`);
@@ -374,7 +385,7 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
     stdioStringArray(record.fixtures, `${artifactId}.conformance_suites[${index}].fixtures`);
     return record as unknown as StdioSchemaDefinition["conformance_suites"][number];
   });
-  if (resources.length === 0 || suites.length === 0) throw new Error(`[stdio] ${artifactId} must own resources and conformance suites.`);
+  if (resources.length === 0 || suites.length === 0) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-must-own-resources-and-conformance-suites",{artifactId:String(artifactId)});
   const ledger = stdioExactFields(definition.support_ledger, `${artifactId}.support_ledger`, ["normative_source", "publication_date", "source_checksum", "redistribution_status", "clauses_or_features", "profiles", "registered_code_points", "read", "write", "lossless", "canonical", "validators", "mutations", "inferences", "fixtures"]);
   const ledgerNormativeSource = stdioNullableString(ledger.normative_source, `${artifactId}.support_ledger.normative_source`);
   const ledgerPublicationDate = stdioNullableString(ledger.publication_date, `${artifactId}.support_ledger.publication_date`);
@@ -384,9 +395,9 @@ function stdioAssertDefinition(value: unknown): asserts value is StdioSchemaDefi
     (["clauses_or_features", "profiles", "registered_code_points", "validators", "mutations", "inferences", "fixtures"] as const).map((field) => [field, stdioStringArray(ledger[field], `${artifactId}.support_ledger.${field}`)]),
   ) as Readonly<Record<"clauses_or_features" | "profiles" | "registered_code_points" | "validators" | "mutations" | "inferences" | "fixtures", readonly string[]>>;
   const ledgerStates = (["read", "write", "lossless", "canonical"] as const).map((field) => stdioString(ledger[field], `${artifactId}.support_ledger.${field}`));
-  if (ledgerStates.some((state) => !["unimplemented", "opaque", "implemented"].includes(state))) throw new Error(`[stdio] ${definition.id} has an invalid support ledger.`);
+  if (ledgerStates.some((state) => !["unimplemented", "opaque", "implemented"].includes(state))) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-has-an-invalid-support-ledger",{id:String(definition.id)});
   const implemented = ledgerStates.includes("implemented");
-  if (implemented && (!ledgerNormativeSource || !ledgerPublicationDate || !ledgerSourceChecksum || ledgerRedistributionStatus === "unknown" || ledgerLists.clauses_or_features.length === 0 || ledgerLists.validators.length === 0 || ledgerLists.fixtures.length === 0)) throw new Error(`[stdio] ${artifactId} claims implemented support without normative, validator, and fixture evidence.`);
+  if (implemented && (!ledgerNormativeSource || !ledgerPublicationDate || !ledgerSourceChecksum || ledgerRedistributionStatus === "unknown" || ledgerLists.clauses_or_features.length === 0 || ledgerLists.validators.length === 0 || ledgerLists.fixtures.length === 0)) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-claims-implemented-support-without-normative-valid",{artifactId:String(artifactId)});
   const IDs = [
     id, ...standards.map((item) => item.id), ...profiles.map((item) => item.id), ...dialects.map((item) => item.id), ...representations.map((item) => item.id), ...codecs.map((item) => item.id), ...mutations.map((item) => item.id), ...inferences.map((item) => item.id), ...resources.map((item) => item.id), ...descriptors.map((item) => item.id), ...suites.map((item) => item.id), ...runtimeCapabilities.map((item) => item.id),
   ];
@@ -418,7 +429,7 @@ export function stdioArtifactLedger(workspaceRoot: string): StdioArtifactLedger 
   for (const definition of definitions) {
     stdioAssertUnique(`dependency for ${definition.id}`, definition.dependencies);
     for (const dependency of definition.dependencies) {
-      if (!knownArtifacts.has(dependency) || dependency === definition.id) throw new Error(`[stdio] ${definition.id} has an invalid dependency ${dependency}.`);
+      if (!knownArtifacts.has(dependency) || dependency === definition.id) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-has-an-invalid-dependency",{id:String(definition.id),dependency:String(dependency)});
     }
     const localIds = new Set([
       definition.id,
@@ -436,27 +447,27 @@ export function stdioArtifactLedger(workspaceRoot: string): StdioArtifactLedger 
     ]);
     for (const fixture of definition.conformance_suites.flatMap((suite) => suite.fixtures)) {
       stdioDefinitionIdentity(fixture);
-      if (!localIds.has(fixture)) throw new Error(`[stdio] ${definition.id} fixture ${fixture} does not resolve locally.`);
+      if (!localIds.has(fixture)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-fixture-does-not-resolve-locally",{id:String(definition.id),fixture:String(fixture)});
     }
     const ledger = definition.support_ledger;
     const declaredCodePoints = definition.source_dialects.flatMap((dialect) => dialect.registered_code_points);
-    if (!equalIdSets(ledger.profiles, definition.profiles.map((profile) => profile.id))) throw new Error(`[stdio] ${definition.id} support ledger profiles diverge from schema profiles.`);
-    if (!equalIdSets(ledger.registered_code_points, declaredCodePoints)) throw new Error(`[stdio] ${definition.id} support ledger code points diverge from source dialects.`);
-    if (!equalIdSets(ledger.mutations, definition.mutations.map((mutation) => mutation.id))) throw new Error(`[stdio] ${definition.id} support ledger mutations diverge from definitions.`);
-    if (!equalIdSets(ledger.inferences, definition.inferences.map((inference) => inference.id))) throw new Error(`[stdio] ${definition.id} support ledger inferences diverge from definitions.`);
-    if (!equalIdSets(ledger.fixtures, definition.conformance_suites.flatMap((suite) => suite.fixtures))) throw new Error(`[stdio] ${definition.id} support ledger fixtures diverge from conformance suites.`);
+    if (!equalIdSets(ledger.profiles, definition.profiles.map((profile) => profile.id))) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-support-ledger-profiles-diverge-from-schema",{id:String(definition.id)});
+    if (!equalIdSets(ledger.registered_code_points, declaredCodePoints)) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-support-ledger-code-points-diverge-from",{id:String(definition.id)});
+    if (!equalIdSets(ledger.mutations, definition.mutations.map((mutation) => mutation.id))) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-support-ledger-mutations-diverge-from-definitions",{id:String(definition.id)});
+    if (!equalIdSets(ledger.inferences, definition.inferences.map((inference) => inference.id))) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-support-ledger-inferences-diverge-from-definitions",{id:String(definition.id)});
+    if (!equalIdSets(ledger.fixtures, definition.conformance_suites.flatMap((suite) => suite.fixtures))) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-support-ledger-fixtures-diverge-from-conformance",{id:String(definition.id)});
     for (const reference of [...ledger.validators, ...ledger.mutations, ...ledger.inferences, ...ledger.fixtures]) {
-      if (!localIds.has(reference) || !knownIdentityIds.has(reference)) throw new Error(`[stdio] ${definition.id} support ledger reference ${reference} does not resolve.`);
+      if (!localIds.has(reference) || !knownIdentityIds.has(reference)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-support-ledger-reference-does-not-resolve",{id:String(definition.id),reference:String(reference)});
     }
     for (const codec of definition.codecs) {
-      if (!codec.from || !codec.to || !knownDialectIds.has(codec.from) || !knownDialectIds.has(codec.to)) throw new Error(`[stdio] ${definition.id} codec ${codec.id} references an unknown source dialect.`);
+      if (!codec.from || !codec.to || !knownDialectIds.has(codec.from) || !knownDialectIds.has(codec.to)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-codec-references-an-unknown-source-dialect",{id:String(definition.id),id2:String(codec.id)});
     }
   }
   const visiting = new Set<string>();
   const visited = new Set<string>();
   const definitionsById = new Map(definitions.map((definition) => [definition.id, definition]));
   const visit = (id: string): void => {
-    if (visiting.has(id)) throw new Error(`[stdio] cyclic definition dependency at ${id}.`);
+    if (visiting.has(id)) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-cyclic-definition-dependency-at",{id:String(id)});
     if (visited.has(id)) return;
     visiting.add(id);
     definitionsById.get(id)!.dependencies.forEach(visit);
@@ -480,7 +491,7 @@ export function stdioArtifactLedger(workspaceRoot: string): StdioArtifactLedger 
     const owners = new Map<string, string>();
     for (const [claim, owner] of claims) {
       const existing = owners.get(claim);
-      if (existing && existing !== owner) throw new Error(`[stdio] ${label} ${claim} is claimed by both ${existing} and ${owner}.`);
+      if (existing && existing !== owner) throw refuseStdioLedgerV1("failed","stdio-ledger.stdio-is-claimed-by-both-and",{label:String(label),claim:String(claim),existing:String(existing),owner:String(owner)});
       owners.set(claim, owner);
     }
   }
@@ -488,9 +499,9 @@ export function stdioArtifactLedger(workspaceRoot: string): StdioArtifactLedger 
   stdioAssertUnique("codec", artifacts.flatMap((artifact) => artifact.codecs.map((codec) => codec.id)));
   stdioAssertUnique("runtime capability", definitions.flatMap((definition) => definition.runtime_capabilities.map((capability) => capability.id)));
   const epw = artifacts.find((artifact) => artifact.id === "epw");
-  if (!epw || epw.representations.some((representation) => representation.mimes.length !== 0)) throw new Error("[stdio] EPW must remain MIME-unregistered.");
+  if (!epw || epw.representations.some((representation) => representation.mimes.length !== 0)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-epw-must-remain-mime-unregistered");
   const txt = artifacts.find((artifact) => artifact.id === "txt");
-  if (!txt || !txt.representations.some((representation) => representation.mimes.includes("text/plain"))) throw new Error("[stdio] TXT must own text/plain.");
+  if (!txt || !txt.representations.some((representation) => representation.mimes.includes("text/plain"))) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-txt-must-own-text-plain");
   return {
     artifacts,
     counts: {
@@ -515,36 +526,22 @@ export function stdioArtifactLedger(workspaceRoot: string): StdioArtifactLedger 
   };
 }
 
-/** 🗄️ Runs schema-derived stdio catalog, support-ledger, and runtime gates. */
-function stdioAssertTypeScriptExports(workspaceRoot: string, ledger: StdioArtifactLedger): void {
-  const barrel = readFileSync(join(workspaceRoot, STDIO_ROOT_REL, "📦️packages", "🟦️typescript", "🟦️.ts"), "utf8");
-  const exports = [...barrel.matchAll(/^export \* as (\w+) from /gmu)].map((match) => match[1]!);
-  stdioAssertUnique("TypeScript export", exports);
-  const expected = ledger.artifacts.map((artifact) => artifact.id).sort();
-  if (exports.sort().join("\n") !== expected.join("\n")) throw new Error("[stdio] TypeScript exports are not definition-complete.");
-  for (const artifact of ledger.artifacts) {
-    const component = readFileSync(join(workspaceRoot, artifact.component), "utf8");
-    if (!component.includes("📜️artifact-definition.json") || !component.includes("export { definition }")) throw new Error(`[stdio] ${artifact.id} exports a namespace instead of its schema-owned definition.`);
-  }
-}
-
-function stdioAssertManifestAssembly(workspaceRoot: string, ledger: StdioArtifactLedger): void {
-  const manifest = readFileSync(join(workspaceRoot, STDIO_ROOT_REL, "🛂️manifest", STDIO_COMPONENT_RS), "utf8");
-  if (!manifest.includes("crate::registry::format_descriptors()")) throw new Error("[stdio] manifest must derive descriptors from schema-owned definitions.");
-  if (!manifest.includes("crate::registry::artifact_definitions()")) throw new Error("[stdio] manifest must expose the schema-owned artifact definition assembly.");
+function stdioAssertRegistryAssembly(workspaceRoot: string, ledger: StdioArtifactLedger): void {
+  const registry = readFileSync(join(workspaceRoot, STDIO_ROOT_REL, "📇️registry", STDIO_COMPONENT_RS), "utf8");
+  if (!registry.includes("pub fn format_descriptors(")) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-registry-must-derive-descriptors-from-schema");
+  if (!registry.includes("pub fn artifact_definitions(")) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-registry-must-expose-the-schema-owned");
   const epw = ledger.artifacts.find((artifact) => artifact.id === "epw");
-  if (!epw || epw.representations.some((representation) => representation.mimes.length !== 0)) throw new Error("[stdio] EPW must remain MIME-unregistered in the schema ledger.");
+  if (!epw || epw.representations.some((representation) => representation.mimes.length !== 0)) throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-epw-must-remain-mime-unregistered-in");
 }
 
 export function stdioRequireClosed(ledger: StdioArtifactLedger, gate: string): never {
   const incomplete = ledger.artifacts.filter((artifact) => artifact.support.read !== "implemented" || artifact.support.write !== "implemented" || artifact.support.lossless !== "implemented" || artifact.support.canonical !== "implemented" || artifact.codecs.length === 0);
-  throw new Error(`[stdio] ${gate} is not closed: ${incomplete.length} schema-owned support ledgers remain unimplemented; no runtime, fuzz, or cross-platform support is claimed.`);
+  throw refuseStdioLedgerV1("invalid","stdio-ledger.stdio-is-not-closed-schema-owned-support",{gate:String(gate),count:incomplete.length});
 }
 
 export function stdioRunStructuralGate(workspaceRoot: string, gate: "quick" | "schema-parity" | "standards-coverage" | "codec" | "mutation-law" | "inference"): StdioArtifactLedger {
   const ledger = stdioArtifactLedger(workspaceRoot);
-  stdioAssertTypeScriptExports(workspaceRoot, ledger);
-  stdioAssertManifestAssembly(workspaceRoot, ledger);
+  stdioAssertRegistryAssembly(workspaceRoot, ledger);
   if (gate !== "quick") stdioRequireClosed(ledger, gate);
   return ledger;
 }

@@ -1,7 +1,8 @@
 //! ✏️ ✏️ Layout play app commands command — `patch-frame`.
 
-use semio_plugin::{NoConfig, NoConfigMutation};
-use crate::modes::edit::windows::blueprint::config::current;
+
+use crate::config::{LayoutConfigMutation, LayoutConfig};
+use crate::faults::{PAGE_REQUIRED, PAGE_UNKNOWN};
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_columns::ChangeFrameColumns;
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_fill::ChangeFrameFill;
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_stroke::ChangeFrameStroke;
@@ -39,7 +40,7 @@ pub struct PatchFrame {
 }
 
 
-fn inherited_override(document: &LayoutSnapshot, page: &Page, page_id: &str, frame_id: &str, field: &str, value: &str) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+fn inherited_override(document: &LayoutSnapshot, page: &Page, page_id: &str, frame_id: &str, field: &str, value: &str) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     let Some(parent_id) = &page.parent_page_id else { return Ok(Emit::default()) };
     let Some(parent) = document.parent_pages.iter().find(|parent| parent.id == *parent_id) else { return Ok(Emit::default()) };
     let Some(frame) = parent.frames.iter().find(|frame| frame.id() == frame_id) else { return Ok(Emit::default()) };
@@ -88,15 +89,16 @@ fn char_to_byte(content: &str, chars: usize) -> usize {
     content.char_indices().nth(chars).map(|(index, _)| index).unwrap_or(content.len())
 }
 
-pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     let document = doc.snapshot;
-    let page_id = payload.page_id.clone().unwrap_or_else(|| current(cfg).active_page_id);
     if payload.frame_id.is_empty() {
         return Ok(Emit::default());
     }
-    let Some(page) = document.pages.iter().find(|page| page.id == page_id) else {
-        return Ok(Emit::default());
+    let page = match payload.page_id.as_deref().filter(|id| !id.is_empty()) {
+        Some(id) => document.pages.iter().find(|page| page.id == id).ok_or_else(|| PAGE_UNKNOWN.fault())?,
+        None => document.pages.iter().find(|page| page.frames.iter().any(|frame| frame.id() == payload.frame_id)).ok_or_else(|| PAGE_REQUIRED.fault())?,
     };
+    let page_id = page.id.clone();
     if payload.field.starts_with("parent.") { return parent::handle(payload, document, page) }
     let local = page.frames.iter().find(|frame| frame.id() == payload.frame_id);
     if local.is_none() && matches!(payload.field.as_str(), "x" | "y" | "width" | "height" | "rotation" | "locked" | "visible") {
@@ -310,13 +312,13 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, cfg:
 mod open_tests {
     use super::*;
     use semio_framework::kernel::Effect;
-    use semio_plugin::{ArtifactView, ConfigView, HistoryView, NoConfig};
+    use semio_plugin::{ArtifactView, ConfigView, HistoryView};
 
-    fn emit_open(kind: &str, artifact_ref: &str, frame_id: &str) -> Emit<LayoutMutation, NoConfigMutation> {
+    fn emit_open(kind: &str, artifact_ref: &str, frame_id: &str) -> Emit<LayoutMutation, LayoutConfigMutation> {
         let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
         document.links[0].artifact_kind = kind.into();
         document.links[0].artifact_ref = artifact_ref.into();
-        let config = NoConfig::default();
+        let config = LayoutConfig::default();
         let history = HistoryView::empty();
         let doc = ArtifactView::new(&document, &history);
         let cfg = ConfigView { snapshot: &config, window: None };
@@ -362,7 +364,7 @@ mod open_tests {
     #[test]
     fn parent_patch_cannot_issue_child_text_commands() {
         let document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-        let config = NoConfig::default();
+        let config = LayoutConfig::default();
         let history = HistoryView::empty();
         let doc = ArtifactView::new(&document, &history);
         let cfg = ConfigView { snapshot: &config, window: None };
@@ -377,7 +379,7 @@ mod open_tests {
             semio_s_artifact_layout_layout_model::Frame::Rect { locked, .. } => *locked = Some(true),
             _ => panic!("rect"),
         }
-        let config = NoConfig::default();
+        let config = LayoutConfig::default();
         let history = HistoryView::empty();
         let doc = ArtifactView::new(&document, &history);
         let cfg = ConfigView { snapshot: &config, window: None };

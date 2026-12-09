@@ -1,9 +1,8 @@
-use super::{sample, Value};
+use super::{sample, Value, SCHEMA};
 
 #[test]
 fn physical_sample_preserves_the_next_swap_baseline_and_stops_on_cancel() {
-    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
-    let policy = &fixture["policy"];
+    let policy = &(*SCHEMA)["definitions"]["SamplingPolicy"]["const"];
     let query = |_: &str, _: &[&str]| None;
     let observed = sample(policy, &Value::Null, Some(512), Some(1), &|| 1000, &query, &|| false).unwrap();
     assert_eq!(observed.host["atMs"], 1000);

@@ -8,7 +8,8 @@ import {runStageCliV1} from "../../⌨️command/🟦️.ts";
 import {stageRunTextV1} from "../../📖️texts/🟦️.ts";
 import {landChangesetV1,landCheckoutV1,landDeleteV1,readLandPolicyV1} from "../../../🟦️.ts";
 import {lockCheckV1} from "../../../../🚧️limits/🔒️lock/🟦️.ts";
-import {stageLockMembersV1,stageLockPlanV1,stageLockV1,type StageLockPortsV1} from "../🟦️.ts";
+import {stageLockMembersV1} from "../🫧️owners/🟦️.ts";
+import {stageLockPlanV1,stageLockV1,type StageLockPortsV1} from "../🟦️.ts";
 import type {StageCargoRunV1} from "../../🦀️cargo/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 import membership from "./members.json" with {type:"json"};
@@ -103,10 +104,10 @@ test("a lock that still does not resolve its manifests fails the verdict with th
 
 test("the command runs lock with the stage argument, prints JSON in the chosen language and refuses file arguments",scratch(async directory=>{
  const {stage,live,run}=world(directory,rows[2]!),out:string[]=[],errors:string[]=[];
- expect(await runStageCliV1(live,["lock",stage,"--json","--lang","de"],{},line=>out.push(line),{notice:line=>errors.push(line),run})).toBe(0);
+ expect(await runStageCliV1(live,["lock",stage,"--json","--language","de"],{},line=>out.push(line),{notice:line=>errors.push(line),run})).toBe(0);
  const printed=JSON.parse(out.join("\n")) as {command:string;status:string;lines:string[]};
  expect(printed.command).toBe("lock");expect(printed.status).toBe("passed");expect(printed.lines).toEqual([stageRunTextV1("de","none.lock")]);
- expect(await runStageCliV1(live,["lock",stage,"--","a.ts","--lang","en"],{},line=>out.push(line),{notice:line=>errors.push(line),run})).toBe(2);
+ expect(await runStageCliV1(live,["lock",stage,"--","a.ts","--language","en"],{},line=>out.push(line),{notice:line=>errors.push(line),run})).toBe(2);
  expect(errors[errors.length-1]).toContain("takes no files");
 }));
 

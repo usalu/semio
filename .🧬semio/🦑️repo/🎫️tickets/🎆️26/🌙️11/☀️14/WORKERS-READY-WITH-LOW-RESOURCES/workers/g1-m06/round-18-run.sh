@@ -24,7 +24,7 @@ printf 'service log: %s\nclosure entries before: %s\n' "$service" "$(find "$root
       newest=$(ls -t "$TMPDIR"semio-repo/"$(id -u)"/host-*.log 2>/dev/null | head -1)
       last=$(tail -n 600 "$newest" 2>/dev/null | grep -E 'Reading the project graph slice|graph: plan stage|Graph: Plan-Stufe|^graph: ' | tail -1 | cut -c1-220)
       echo "$ts pid=$pid rss=${rssmb}MB footprint=[$fp] last=[$last]" >> "$p12"
-      if [ "$rssmb" -gt 4096 ] && [ "$sampled" = 0 ]; then sampled=1; sample "$pid" 5 -file "$p12.sample-$ts.txt" >/dev/null 2>&1 & fi
+      if [ "$rssmb" -gt 4096 ] && [ "$sampled" = 0 ]; then sampled=1; sample "$pid" 5 -file "$p12.sample-$(printf %s "$ts" | tr -d :).txt" >/dev/null 2>&1 & fi
     else
       echo "$ts no slice worker" >> "$p12"
     fi

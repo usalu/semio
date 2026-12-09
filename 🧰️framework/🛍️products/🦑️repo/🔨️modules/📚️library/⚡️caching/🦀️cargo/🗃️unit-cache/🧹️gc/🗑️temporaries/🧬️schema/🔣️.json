@@ -1,179 +1,111 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://semio.tech/framework/repo/cargo-compiler-temporaries/v1",
-  "definitions": {
-    "Policy": {
-      "const": {
-        "graceMilliseconds": 600000,
-        "idleMilliseconds": 1800000,
-        "staleMilliseconds": 7200000,
-        "batchFiles": 256,
-        "scanYieldEntries": 512
-      }
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio.cargo.unit-cache.gc.temporaries/v1",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "staleMilliseconds": 86400000,
+    "minimumAgeMilliseconds": 60000,
+    "maximumEntriesPerLane": 2000000
+   }
+  },
+  "Messages": {
+   "const": {
+    "scan": {
+     "en": "[repo cache] scanning compiler temporaries of the lanes below {root}",
+     "de": "[repo cache] durchsuche Compiler-Temporärdateien der Lanes unter {root}"
     },
-    "Messages": {
-      "const": {
-        "scan": {
-          "en": "[repo cache] scanning compiler temporaries below {root}",
-          "de": "[repo cache] durchsuche Compiler-Temporärdateien unter {root}"
-        },
-        "would": {
-          "en": "[repo cache] would remove {count} compiler temporaries of lane {lane} ({bytes}), keep {kept}",
-          "de": "[repo cache] würde {count} Compiler-Temporärdateien der Lane {lane} entfernen ({bytes}), {kept} behalten"
-        },
-        "removed": {
-          "en": "[repo cache] removed {count} compiler temporaries of lane {lane} ({bytes}), kept {kept}",
-          "de": "[repo cache] {count} Compiler-Temporärdateien der Lane {lane} entfernt ({bytes}), {kept} behalten"
-        },
-        "summaryPlan": {
-          "en": "[repo cache] compiler temporaries: would remove {count} of {total} files ({bytes}) in {lanes} lanes; {live} lanes have running compilers",
-          "de": "[repo cache] Compiler-Temporärdateien: würde {count} von {total} Dateien entfernen ({bytes}) in {lanes} Lanes; {live} Lanes mit laufenden Compilern"
-        },
-        "summaryApply": {
-          "en": "[repo cache] compiler temporaries: removed {count} of {total} files ({bytes}) in {lanes} lanes; {live} lanes have running compilers",
-          "de": "[repo cache] Compiler-Temporärdateien: {count} von {total} Dateien entfernt ({bytes}) in {lanes} Lanes; {live} Lanes mit laufenden Compilern"
-        }
-      }
+    "would": {
+     "en": "[repo cache] would remove {count} temporary files of lane {lane} ({bytes})",
+     "de": "[repo cache] würde {count} Temporärdateien der Lane {lane} entfernen ({bytes})"
     },
-    "Holder": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "startedMs"
-      ],
-      "properties": {
-        "startedMs": {
-          "oneOf": [
-            {
-              "type": "integer",
-              "minimum": 0
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      }
+    "removed": {
+     "en": "[repo cache] removed {count} temporary files of lane {lane} ({bytes})",
+     "de": "[repo cache] {count} Temporärdateien der Lane {lane} entfernt ({bytes})"
     },
-    "File": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "path",
-        "bytes",
-        "mtimeMs"
-      ],
-      "properties": {
-        "path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "bytes": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "mtimeMs": {
-          "type": "integer",
-          "minimum": 0
-        }
-      }
+    "held": {
+     "en": "[repo cache] temporary files of lane {lane} kept: a compiler is active in it",
+     "de": "[repo cache] Temporärdateien der Lane {lane} behalten: ein Compiler ist darin aktiv"
     },
-    "Lane": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "holders",
-        "files"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "holders": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Holder"
-          }
-        },
-        "files": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/File"
-          }
-        }
-      }
+    "summaryPlan": {
+     "en": "[repo cache] compiler temporaries: would remove {count} of {total} files ({bytes}); {held} lanes held",
+     "de": "[repo cache] Compiler-Temporärdateien: würde {count} von {total} Dateien entfernen ({bytes}); {held} Lanes gehalten"
     },
-    "Input": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "nowMs",
-        "lanes"
-      ],
-      "properties": {
-        "nowMs": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "pressure": {
-          "type": "boolean"
-        },
-        "lanes": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Lane"
-          }
-        }
-      }
-    },
-    "Removal": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "lane",
-        "path",
-        "bytes"
-      ],
-      "properties": {
-        "lane": {
-          "type": "string",
-          "minLength": 1
-        },
-        "path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "bytes": {
-          "type": "integer",
-          "minimum": 0
-        }
-      }
-    },
-    "Vector": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "name",
-        "input",
-        "remove"
-      ],
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "input": {
-          "$ref": "#/definitions/Input"
-        },
-        "remove": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Removal"
-          }
-        }
-      }
+    "summaryApply": {
+     "en": "[repo cache] compiler temporaries: removed {count} of {total} files ({bytes}); {held} lanes held",
+     "de": "[repo cache] Compiler-Temporärdateien: {count} von {total} Dateien entfernt ({bytes}); {held} Lanes gehalten"
     }
+   }
+  },
+  "Vector": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "input",
+    "remove"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "input": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "pressure",
+      "nowMs",
+      "files"
+     ],
+     "properties": {
+      "pressure": {
+       "type": "boolean"
+      },
+      "nowMs": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "files": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "path",
+         "lane",
+         "bytes",
+         "lastUsedMs"
+        ],
+        "properties": {
+         "path": {
+          "type": "string",
+          "minLength": 1
+         },
+         "lane": {
+          "type": "string",
+          "minLength": 1
+         },
+         "bytes": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "lastUsedMs": {
+          "type": "integer",
+          "minimum": 0
+         }
+        }
+       }
+      }
+     }
+    },
+    "remove": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
   }
+ }
 }

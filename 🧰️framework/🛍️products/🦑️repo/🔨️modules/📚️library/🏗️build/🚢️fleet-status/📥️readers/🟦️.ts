@@ -26,6 +26,7 @@ import {fleetWorkerDiskV1,type FleetWorkerDiskV1} from "../💽️worker-disk/�
 import {FLEET_COLLECT_POLICY_V1,fleetCollectLastV1,type FleetCollectLastV1} from "../../🧺️fleet-collect/🟦️.ts";
 import type {HostWardenMirrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import type {FleetBazelSlotFactV1,FleetCapacityWaiterFactV1,FleetCasFactV1,FleetOffloadFactV1,FleetFactsV1,FleetGrantFactV1,FleetHolderFactV1,FleetLanguageV1,FleetSealedEntryFactV1,FleetWorkerHostNameV1,FleetWorkerMappingV1,FleetWorkerMemoryV1,FleetWorkerTreeV1,FleetSourceV1,FleetStandingFactV1,FleetWaiterFactV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📥️ The readers of the fleet status: each one asks an existing status reader of the build (leases, capacity, Bazel slots, cache ledger, sealed store, graph generation pointer) and turns the answer into the facts the aggregation reads. A reader never takes a lease, never loads the graph and never writes; a reader that fails is reported in `sources` and leaves its section out.
  * @see ../🟦️.ts the aggregation, ../🧬️schema/🔣️.json the facts */
@@ -274,7 +275,7 @@ export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<P
   if(observed===undefined)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
   if(observed.type==="declined")return undefined;
   const requested=new Set(origins);
-  if(Object.keys(observed.heads).some(origin=>!requested.has(origin)))throw Error("Unexpected native published-head origin");
+  if(Object.keys(observed.heads).some(origin=>!requested.has(origin)))throw refuseBuildV1("invalid","fleet-status.unexpected-native-published-head-origin");
   repoProfileV1().mark("tool.fleet.workers.trees.heads.native");
   const published=observed.heads;
   return Object.fromEntries(origins.filter(origin=>Object.hasOwn(published,origin)).map(origin=>[origin,published[origin]!]));
@@ -285,7 +286,7 @@ export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<P
  const rows=await profilePhaseV1(nativeEnrichment?"tool.fleet.workers.native-enrichment":"tool.fleet.workers.readiness",()=>collectReadyWorkersV1({store,origin,nowMs:context.now(),executable:native,signal,
   publishedHeads:heads?{
    request:(async function*(){yield new TextEncoder().encode(JSON.stringify(await request.promise));})(),
-   receive:frame=>{if(received)throw Error("Repeated native published-head observation");received=true;reply.resolve(frame);},
+   receive:frame=>{if(received)throw refuseBuildV1("failed","fleet-status.repeated-native-published-head-observation");received=true;reply.resolve(frame);},
   }:undefined,
   enrich:nativeEnrichment?(id,value)=>{if(!signal?.aborted){details.set(id,{...details.get(id),...value});publish();}}:undefined,
   publish:rows=>{latest=rows;publish();},
@@ -549,22 +550,22 @@ export const readFleetBacklogV1:FleetReaderV1=async context=>{
 
 export const FLEET_READERS_V1:Required<FleetReadersV1>=Object.freeze({backlog:readFleetBacklogV1,broken:readFleetBrokenV1,health:readFleetHealthV1,leases:readFleetLeasesV1,capacity:readFleetCapacityV1,bazel:readFleetBazelV1,storage:readFleetStorageV1,sealed:readFleetSealedV1,generation:readFleetGenerationV1,scheduler:readFleetSchedulerV1,fleet:readFleetLoadV1,workers:readFleetWorkersV1,memory:readFleetMemoryV1,cas:readFleetCasV1,offload:readFleetOffloadV1,rates:readFleetRatesV1});
 
-/** 🧺️ Runs every reader at once (only the ones in `only` when a caller asks for a single section: the others would only compete for the event loop of a loaded machine), times it and merges what it returned; a reader that throws is a failed source, never a failed command. */
-export async function collectFleetFactsV1(context:Omit<FleetReaderContextV1,"signal"|"publish"|"storeObservation"|"sharedAttestations">,readers:FleetReadersV1=FLEET_READERS_V1,timeoutMilliseconds:number=policy.readers.timeoutMilliseconds,only?:readonly FleetSourceV1["id"][]):Promise<FleetFactsV1>{
+/** 🧺️ Runs every reader at once (an `interactive` summary gives the slow readers named in `readers.interactiveReaders` (the shared store, the sealed drift, the generation owners) only `readers.interactiveMilliseconds` and reports the ones that miss it as skipped, so a slow store never sets the pace of the command; only the ones in `only` when a caller asks for a single section: the others would only compete for the event loop of a loaded machine), times it and merges what it returned; a reader that throws is a failed source, never a failed command. */
+export async function collectFleetFactsV1(context:Omit<FleetReaderContextV1,"signal"|"publish"|"storeObservation"|"sharedAttestations">,readers:FleetReadersV1=FLEET_READERS_V1,timeoutMilliseconds:number=policy.readers.timeoutMilliseconds,only?:readonly FleetSourceV1["id"][],interactive:boolean=false):Promise<FleetFactsV1>{
  const ids=(Object.keys(readers) as FleetSourceV1["id"][]).filter(id=>only===undefined||only.includes(id)),sources:FleetSourceV1[]=[],parts:Partial<FleetFactsV1>[]=[];
  const sharedAttestations=readers.backlog===readFleetBacklogV1&&readers.workers===readFleetWorkersV1&&ids.includes("backlog")&&ids.includes("workers")&&context.environment.SEMIO_FLEET_SHARE_ATTESTATIONS==="1"&&context.environment.SEMIO_FLEET_NATIVE_READER!==undefined?shareFleetAttestationsV1():undefined;
  let store:Promise<string|undefined>|undefined;
  const storeObservation=()=>store??=fleetStoreOfReaderV1(context);
  await Promise.all(ids.map(async id=>{
-  const started=performance.now(),controller=new AbortController();
+  const started=performance.now(),controller=new AbortController(),budgeted=interactive&&policy.readers.interactiveReaders.includes(id)&&policy.readers.interactiveMilliseconds<timeoutMilliseconds,limit=budgeted?policy.readers.interactiveMilliseconds:timeoutMilliseconds;
   let partial:Partial<FleetFactsV1>|undefined;
   let timer:ReturnType<typeof setTimeout>|undefined;
   const deadline=new Promise<never>((_resolve,reject)=>{
    timer=setTimeout(()=>{
-    const error=Error(fleetTextV1(context.language,"error.timeout",{seconds:timeoutMilliseconds/1000}));
+    const error=Error(fleetTextV1(context.language,budgeted?"error.budget":"error.timeout",{seconds:limit/1000}));
     reject(error);
     controller.abort(error);
-   },timeoutMilliseconds);
+   },limit);
   });
   try{
    parts.push(await profilePhaseV1("tool.fleet."+id,()=>Promise.race([readers[id]!({...context,storeObservation,sharedAttestations,signal:controller.signal,publish:facts=>{partial=facts;}}),deadline])));

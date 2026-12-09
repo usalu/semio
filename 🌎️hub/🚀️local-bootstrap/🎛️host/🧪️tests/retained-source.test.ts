@@ -28,3 +28,10 @@ test("retained Hub source stays bound to its live host and receipt",async()=>{
   expect(calls.length).toBe(row.id==="changed-receipt"||accept?1:0);
  }}finally{db.close();}
 });
+
+test("the retained candidate borrows the same source and isolated backend while its parent remains enrolled",async()=>{
+ const text=readFileSync(new URL("../../🏃️execution/🟦️.ts",import.meta.url),"utf8"),ast=ts.createSourceFile("hub.ts",text,ts.ScriptTarget.Latest,true),fn=ast.statements.find(x=>ts.isFunctionDeclaration(x)&&x.name?.text==="withRetainedLocalHubHostCandidateV1");if(!fn)throw Error("Retained candidate owner absent");
+ const code=ts.transpileModule(fn.getText(ast),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replaceAll("export ",""),parent={},control={},source={root:"cut",digest:"a"},invocation={},events:string[]=[];
+ const ports={requireLocalHubHostV1:()=>({isolatedBackend:"sqlite"}),withRetainedLocalHubSourceV1:async(_:unknown,__:unknown,body:Function)=>{events.push("source-open");try{return await body(source);}finally{events.push("source-close");}},withLocalHubHostTaskV1:async(_:unknown,__:unknown,body:Function)=>body({invocation,control,binaryPath:"binary",environment:{}}),withLocalHubHostStorageV1:async(...args:any[])=>{expect(args[6]).toBe(source);expect(args[7]).toBe("sqlite");events.push("candidate");return args[5]({},{});}};
+ const run=new Function(...Object.keys(ports),code+";return withRetainedLocalHubHostCandidateV1;")(...Object.values(ports));await run(parent,control,async()=>events.push("body"));expect(events).toEqual(["source-open","candidate","body","source-close"]);
+});

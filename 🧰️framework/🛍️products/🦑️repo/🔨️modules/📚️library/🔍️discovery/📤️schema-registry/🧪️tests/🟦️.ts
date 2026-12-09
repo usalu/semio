@@ -1,8 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { SchemaScript } from "../../../🎛️commands/🧬️schema/🟦️.ts";
-import { createScriptProcessEnvelope, withScriptProcessEnvelope } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { loadProductionSchemaEntriesV1 } from "../🟦️.ts";
 
@@ -40,20 +37,3 @@ test("production schema registry refuses the genuine alternate entity catalog ro
  await expect(loadProductionSchemaEntriesV1({async produce(){return text;}},schema)).rejects.toThrow();
 });
 
-
-test("original schema routes refuse test inputs and refuse an output path instead of a report name before acquisition",()=>withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"schema-registry-test",maximumElapsedMilliseconds:0},{},Date.now()),async invocation=>{
- const root=resolve(import.meta.dir,"../../../../../../../..");
- const script=new SchemaScript(root,root,invocation);
- for(const route of ["verify","entries"])
-  await expect(script.run([route,"--rust-entries","testing-input.json"])).rejects.toThrow("Registry inputs are produced fresh");
- await expect(script.run(["entries","--out"])).rejects.toThrow("--out requires a report name");
- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;
- if(!base)throw Error("Original schema route test requires its declared test artifact directory");
- const directory=mkdtempSync(join(base,"registry-refusal-")), output=join(directory,"existing.json");
- try{
-  const bytes=Buffer.from("original output \0 🧫️", "utf8");
-  writeFileSync(output,bytes);
-  await expect(script.run(["entries","--out",output])).rejects.toThrow("Declared build report name required");
-  expect(readFileSync(output)).toEqual(bytes);
- }finally{rmSync(directory,{recursive:true,force:true});}
-}));

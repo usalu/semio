@@ -32,7 +32,7 @@ fn accepts_read_only_flags_and_refuses_mutation_only_selection() {
     assert!(matches!(parse(&["cas","status","--json","--reset","--dry-run"]),Some(Ok(_))));
     assert!(matches!(parse(&["cas","status","--unreferenced"]),Some(Err(_))));
     assert!(matches!(parse(&["cas","status","--other"]),Some(Err(_))));
-    assert!(matches!(parse(&["cas","status","--lang=fr"]),Some(Err(_))));
+    assert!(matches!(parse(&["cas","status","--language=fr"]),Some(Err(_))));
     assert!(parse(&["cas","gc"]).is_none());
     assert!(parse(&["cas","status","--help"]).is_none());
 }

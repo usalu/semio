@@ -1,0 +1,1 @@
+[{"kind":"missing","workspace":".","member":"a"},{"kind":"dangling","workspace":".","member":"b","reason":"absent"},{"kind":"order","workspace":"."},{"kind":"exclude-missing","workspace":".","entry":"c"},{"kind":"nameless","workspace":".","manifest":"d/Cargo.toml"},{"kind":"duplicate-name","workspace":".","name":"x","manifests":["a/Cargo.toml","b/Cargo.toml"]}]

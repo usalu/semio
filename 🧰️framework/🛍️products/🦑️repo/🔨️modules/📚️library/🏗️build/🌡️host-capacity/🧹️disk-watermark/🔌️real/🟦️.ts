@@ -1,7 +1,7 @@
 import recoverySchema from "../../🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
 import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../📥️caller/🚪️command/🟦️.ts";
 import {spawn} from "node:child_process";
-import {appendFileSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {appendFileSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,statfsSync,writeFileSync} from "node:fs";
 import {homedir,setPriority} from "node:os";
 import {dirname,join} from "node:path";
 import {createInterface} from "node:readline";
@@ -87,6 +87,19 @@ export function measureDiskImageFactsV1(workspace:string,partitions:readonly str
  return rows;
 }
 
+/** 🪶️ The sparse images of the floor policy outside the cache partitions (the snapshot overlay volume, the shared object store) as the lookahead sees them: the logical size of the backing file is the capacity it may still claim from the host, the blocks it holds are what it already took, and the bytes free inside come from its mounted volume; an image that is absent or not mounted is left out. @see ../🔣️.json */
+export function measureSparseImageFactsV1(policy:DiskWatermarkPolicyV1,home:string,ports:Readonly<{backing?:(path:string)=>Readonly<{size:number;blocks:number}>|undefined;freeBytes?:(mount:string)=>number|undefined}>={}):readonly DiskImageFactsV1[]{
+ const backingOf=ports.backing??((path:string)=>{try{const row=statSync(path);return row.isFile()?{size:row.size,blocks:row.blocks}:undefined;}catch{return undefined;}});
+ const freeOf=ports.freeBytes??((mount:string)=>{try{if(statSync(mount).dev===statSync(dirname(mount)).dev)return undefined;const row=statfsSync(mount);return Number(row.bavail)*row.bsize;}catch{return undefined;}});
+ const rows:DiskImageFactsV1[]=[];
+ for(const image of policy.floor.sparseImages){
+  const backing=backingOf(image.backing.replace("{home}",home)),free=freeOf(image.mount.replace("{home}",home));
+  if(backing===undefined||free===undefined)continue;
+  rows.push({id:image.id,capacityBytes:backing.size,freeBytes:Math.min(free,backing.size),allocatedBytes:backing.blocks*512});
+ }
+ return rows;
+}
+
 /** 🧾️ The size at which the reclaim log is cut back to its newest part. */
 const RECLAIM_LOG_MAXIMUM_BYTES_V1=1048576,RECLAIM_LOG_KEEP_BYTES_V1=262144;
 
@@ -154,6 +167,7 @@ export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;warde
   platform:input.platform??process.platform,pid:process.pid,policy,now,
   facts:()=>measureDiskWatermarkFactsV1(paths),
   images:()=>measureDiskImageFactsV1(input.workspace),
+  sparseImages:()=>measureSparseImageFactsV1(policy,home),
   override,
   run:request=>runDiskWatermarkReclaimV1({workspace:input.workspace,environment,log:join(input.wardenDirectory,"disk-watermark.reclaim.log")},request),
   lease:()=>takeDiskWatermarkLeaseV1(lease),

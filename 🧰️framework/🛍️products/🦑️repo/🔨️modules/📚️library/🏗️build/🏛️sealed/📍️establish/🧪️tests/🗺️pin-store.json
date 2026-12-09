@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name": "no variable: the checkout the command works for", "fallback": "/live", "variable": null, "expected": "/live"},
+    {"name": "empty variable: the checkout the command works for", "fallback": "/live", "variable": "", "expected": "/live"},
+    {"name": "relative variable is never trusted", "fallback": "/live", "variable": "snapshot", "expected": "/live"},
+    {"name": "named store of a source snapshot wins over the original checkout", "fallback": "/live", "variable": "/snapshot", "expected": "/snapshot"}
+  ]
+}

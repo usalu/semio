@@ -19,8 +19,12 @@
       "description": "A stage of the ready supervisor sets `environment` to `enabled`: every internal fault at the CLI boundary then also writes one line `prefix` + reference + the JSON of its cause chain (name, message and the first `maximumStackLines` stack frames of each of at most `maximumErrors` faults, cut at `maximumCharacters`) before the internal-error line, so the failed-stage log in the fleet store names the throwing frame. A terminal run without the variable never prints a stack.",
       "const": {"environment": "SEMIO_FAULT_DETAIL", "enabled": "1", "prefix": "[DATA] Fault detail / Fehlerdetail ", "maximumErrors": 8, "maximumStackLines": 10, "maximumCharacters": 3600}
     },
+    "FaultStore": {
+      "description": "Every unexpected fault at the CLI boundary also writes its cause chain (the line of `FaultDetail`) to the local-only file `<directory>/<reference><extension>`: `environment` names the folder, else `directory` beneath the working folder; the reference of the internal-error line is the file name, so an unredacted message and stack can be read on the machine that failed. The store is never shared or replicated.",
+      "const": {"environment": "SEMIO_FAULT_DIRECTORY", "directory": ".cache/f/faults", "extension": ".log", "maximumCharacters": 3600}
+    },
     "TypedRefusals": {
-      "description": "The closed list of typed refusal classes a CLI boundary renders as themselves, without the internal-error prefix, besides the refusals of the process catalog (`RepoError`), failed child commands, disk-full faults, expired resource loans and cancellations. `text` `texts`: the fault carries both languages in `texts`; `text` `message`: the message of the fault is the final text. A fault matches by its `name` or by its `code`; `exit` is the exit status.",
+      "description": "The closed list of typed refusal classes a CLI boundary renders as themselves, without the internal-error prefix, besides the refusals of the process catalog (`RepoError`), failed child commands, disk-full faults, expired resource loans and cancellations. `text` `texts`: the fault carries both languages in `texts`; `text` `message`: the message of the fault is the final text. A fault matches by its `name` or by its `code`; `exit` is the exit status (75, EX_TEMPFAIL of sysexits.h, for a refusal that live-tree churn causes and a retry cures: the import closure).",
       "const": [
         { "id": "cargo-lock", "name": "CargoLockRefused", "text": "texts", "exit": 1 },
         { "id": "nx-recipe", "name": "NxRecipeRefused", "text": "texts", "exit": 1 },
@@ -33,7 +37,11 @@
         { "id": "lease-timeout", "name": "ResourceLeaseTimeoutErrorV1", "text": "texts", "exit": 1 },
         { "id": "generation-none-sealed", "code": "GENERATION_NONE_SEALED", "text": "message", "exit": 1 },
         { "id": "generation-unknown-owner", "code": "GENERATION_UNKNOWN_OWNER", "text": "message", "exit": 1 },
-        { "id": "closure-missing", "code": "closure-missing", "text": "texts", "exit": 1 }
+        { "id": "closure-missing", "code": "closure-missing", "text": "texts", "exit": 1 },
+        { "id": "import-closure", "name": "ImportClosureRefused", "text": "texts", "exit": 75 },
+        { "id": "cargo-manifest", "name": "CargoManifestRefused", "text": "texts", "exit": 1 },
+        { "id": "launcher-stale", "name": "StaleLauncherRefused", "text": "texts", "exit": 1 },
+        { "id": "host-capacity", "name": "HostCapacityRefused", "text": "texts", "exit": 1 }
       ]
     }
   }

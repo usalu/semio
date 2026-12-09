@@ -5,6 +5,7 @@ import executionSchema from "../🏃️exec/🔣️.json" with {type:"json"};
 import {sha256V1} from "../🔏️key/🟦️.ts";
 import {compareCodePointsV1, sortedCodePointsV1, type UnitDependencyV1, type UnitGraphV1, type UnitsPolicyV1, type UnitV1} from "../🕸️graph/🟦️.ts";
 import type {ExecuteOutcomeV1, ExecuteRequestV1} from "../🏃️engine/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const rules = texSchema.definitions.Rules.const;
 const compilerArguments = (source: string, output: string): string[] =>
@@ -85,7 +86,7 @@ const bibliography = (root: string, signal: AbortSignal): string | undefined => 
   for (let directory; (directory = pending.pop()) !== undefined;) {
     for (const entry of readdirSync(directory, {withFileTypes: true})) {
       signal.throwIfAborted();
-      if (++count > rules.maximumOutputs) throw Error("Too many TeX compiler outputs");
+      if (++count > rules.maximumOutputs) throw refuseBuildV1("failed","units.too-many-tex-compiler-outputs");
       const path = join(directory, entry.name);
       if (entry.isDirectory()) pending.push(path);
       else if (entry.isFile() && path.endsWith(".bbl")) found.push(path);
@@ -100,27 +101,27 @@ export function texUnitExecutorV1(options: {readonly workspace: string; readonly
   return async request => {
     const {unit, signal} = request, stage = join(options.outputRoot, sha256V1(unit.id).slice(0, 24)), started = performance.now();
     const source = join(stage, "source"), out = join(stage, "out"), main = unit.sources[0] ?? "";
-    if (unit.sources.length !== 1 || !pathAllowed(main) || !main.endsWith(".tex") || unit.id !== "tex:" + main.slice(0, -4)) throw Error("Invalid TeX document source");
+    if (unit.sources.length !== 1 || !pathAllowed(main) || !main.endsWith(".tex") || unit.id !== "tex:" + main.slice(0, -4)) throw refuseBuildV1("invalid","units.invalid-tex-document-source");
     const stem = main.slice(main.lastIndexOf("/") + 1, -4);
     rmSync(stage, {recursive: true, force: true}); mkdirSync(out, {recursive: true});
     const names = new Set<string>();
     const put = (name: string, contents: string | Uint8Array) => {
       signal.throwIfAborted();
       const target = join(source, name), key = name.toLowerCase();
-      if (!pathAllowed(name) || Buffer.byteLength(target) > rules.maximumPathBytes || names.has(key)) throw Error("Invalid or colliding TeX source path");
+      if (!pathAllowed(name) || Buffer.byteLength(target) > rules.maximumPathBytes || names.has(key)) throw refuseBuildV1("invalid","units.invalid-or-colliding-tex-source-path");
       names.add(key);
       mkdirSync(dirname(target), {recursive: true});
       writeFileSync(target, contents, {flag:"wx"});
     };
     for (const name of [main, ...unit.inputs]) {
-      if (!pathAllowed(name)) throw Error("Invalid TeX input path");
+      if (!pathAllowed(name)) throw refuseBuildV1("invalid","units.invalid-tex-input-path");
       try {put(name, readFileSync(join(options.workspace, name)));}
       catch (error) {if (name === main || (error as NodeJS.ErrnoException).code !== "ENOENT") throw error;}
     }
     for (const dependency of request.dependencies) {
       if (dependency.use !== "interface") continue;
       const artifact = texInterfaceArtifactV1(dependency.artifact);
-      if (artifact === undefined || !dependency.unit.startsWith("tex:")) throw Error("Invalid TeX dependency interface");
+      if (artifact === undefined || !dependency.unit.startsWith("tex:")) throw refuseBuildV1("invalid","units.invalid-tex-dependency-interface");
       put(dependency.unit.slice(4) + ".aux", artifact);
     }
     const result = await options.run(compilerArguments(main,out), {cwd: source, env: compilerEnvironment, signal}), milliseconds = Math.round(performance.now() - started);

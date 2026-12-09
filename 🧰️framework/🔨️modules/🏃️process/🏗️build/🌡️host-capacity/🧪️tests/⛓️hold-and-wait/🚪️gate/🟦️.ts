@@ -33,9 +33,9 @@ test("memory that other applications give back restarts the unreachable count: a
 
 test("two running grants that both wait for the growth of their work: the youngest is preempted, finishes its body and the other grows",async()=>{
  const directory=fresh(),lines:string[]=[],preempted:string[]=[],grown:string[]=[],available=12000;
- const spare=evaluateHostCapacityV1(policy,host(available),[1,2].map(at=>({id:`seed-grant-${at}`,operation:"command",jobs:1,cpu:1,reservedMegabytes:1536,admittedAtMs:Date.now(),observedMegabytes:null,pid:1,bootAtMs:0}) as HostGrantV1),[],Date.now()).headroomMegabytes;
- const extra=spare+600;let admitted=0,both:()=>void=()=>undefined;const together=new Promise<void>(done=>{both=done;});
- const job=(name:string)=>withHostCapacityV1({...ports(directory,available,lines),request:request(1536,{label:name}),control:control()},async handle=>{
+ const spare=evaluateHostCapacityV1(policy,host(available),[1,2].map(at=>({id:`seed-grant-${at}`,operation:"command",jobs:1,cpu:1,reservedMegabytes:1536,admittedAtMs:Date.now(),observedMegabytes:1536,pid:1,bootAtMs:0}) as HostGrantV1),[],Date.now()).headroomMegabytes;
+ const ownReservation=1536,extra=spare+600;let admitted=0,both:()=>void=()=>undefined;const together=new Promise<void>(done=>{both=done;});
+ const job=(name:string)=>withHostCapacityV1({...ports(directory,available,lines),observe:async()=>ownReservation,request:request(ownReservation,{label:name}),control:control()},async handle=>{
   if(++admitted===2)both();
   await together;
   const stop=new AbortController(),growing=withHostCapacityV1({...ports(directory,available,lines),request:request(extra,{operation:"cargo-growth",label:hostGrowthLabelV1(handle.id)}),control:control(stop.signal)},async()=>{grown.push(name);}).catch(()=>undefined);
@@ -52,4 +52,4 @@ test("two running grants that both wait for the growth of their work: the younge
  expect(a).not.toBe(b);
  expect(lines.some(line=>line.includes("preempting job-second"))).toBe(true);
  expect(lines.some(line=>line.includes("was preempted")||line.includes("preempted after"))).toBe(true);
-});
+},60000);

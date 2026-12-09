@@ -330,8 +330,9 @@ process.exit(${restart});
 `);
   let settled=false;
   const outcome=await runStub(root,{version:1,passes:[pass],jobs:[job],stageAfter:{describe:["job:describe-tool"]}},cargo,{
-    jobAttempt(actual){
+    async jobAttempt(actual){
       expect(actual.id).toBe(job.id);
+      await new Promise<void>(finish=>setImmediate(finish));
       return {environment:{[environmentName]:request},async settle(exit){
         expect(exit).toBe(restart);
         expect(readFileSync(reply,"utf8")).toBe(request);

@@ -25,8 +25,10 @@ import outputSchema from "./🧬️schema/📬️output.json" with { type: "json
 import heartbeat from "./🧬️schema/📣️heartbeat.json" with { type: "json" };
 import processBudgetSchema from "../⏱️budget/🧬️schema/🔣️.json" with { type: "json" };
 import {Transform} from "node:stream";
+import {CONSENT_STALL_POLICY_V1,consentStallRefusalV1,nativeStepV1,startConsentStallWatchV1,startNativeStallWatchV1,type ConsentStallCheckV1} from "./🔐️consent-stall/🟦️.ts";
+export {consentStallDueV1,consentStallRefusalV1,consentStallWindowV1,nativeStallWindowV1,nativeStepV1,processStateV1,startNativeStallWatchV1,type ConsentStallCheckV1,type ConsentStallVerdictV1} from "./🔐️consent-stall/🟦️.ts";
 import{requireIssuedResourceControlV1,ResourceLoanDeadlineExhaustedV1}from"../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
-import{noteScriptProcessActivityV1}from"../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+import{noteScriptProcessActivityV1,admissionWaitRelayEnvironmentV1,createAdmissionWaitRelayV1,createAdmissionWaitFilterV1}from"../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import{ProgressDeadlineExpiredV1}from"../⏱️budget/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 export { OwnedCommandFailure, isOwnedCommandFailureV1, ownedCommandExitCodeV1, readOwnedCommandOutcome, type OwnedCommandOutcome } from "./📪️outcome/🟦️.ts";
@@ -54,6 +56,9 @@ export interface OwnedCommandOptions {
   readonly signal?: AbortSignal;
   readonly onLine?: (line: string,stream:OwnedCommandStreamV1) => void;
   readonly onProgress?: (line: string) => void | Promise<void>;
+  readonly consentStall?: Readonly<{root:string;check:ConsentStallCheckV1;noProgressMilliseconds?:number;sampleMilliseconds?:number;checkCooldownMilliseconds?:number}>;
+  /** 🧱️ The stall watch of a native step (cargo, rustc, a compiler driver, a linker): a tree without CPU and output for the window ends with the typed stall and its process state; `false` turns it off, nothing else than a native program has it. */
+  readonly stall?: false | Readonly<{noProgressMilliseconds?:number;sampleMilliseconds?:number}>;
 }
 
 
@@ -132,7 +137,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
   if(options.outputStyle==="static"){if(!options.output||!options.control)throw Error(`${label} static output requires finite limits and actual control`);requireIssuedResourceControlV1(options.control);}
   if(options.diagnosticDescriptor!==undefined&&options.diagnosticDescriptor!==2)throw new Error(`${label} has an invalid diagnostic descriptor`);
   const auxiliary=options.auxiliaryInput===undefined?undefined:readOwnedCommandAuxiliaryInputV1(options.auxiliaryInput);
-  if(auxiliary){if(!options.control)throw Error("Actual Original auxiliary input control required");requireIssuedResourceControlV1(options.control);if(options.signal!==undefined&&options.signal!==options.control.signal)throw Error("Same Original auxiliary input signal required");}
+  if(auxiliary){if(!options.control)throw Error("Actual Original auxiliary input control required");requireIssuedResourceControlV1(options.control);if(options.signal!==undefined&&options.signal!==options.control.signal)throw refuseProcessV1("invalid","owned-execution.same-original-auxiliary-input-signal-required");}
   const commandSignal=auxiliary?options.control!.signal:options.signal;
   if (commandSignal?.aborted) {if(auxiliary||commandSignal.reason instanceof ResourceLoanDeadlineExhaustedV1)throw commandSignal.reason;throw stopRefusalV1(label, "cancelled");}
   const ceiling = bunTestCeilingV1(command, args, cwd, options.env ?? process.env);
@@ -141,14 +146,14 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
   let descriptor:number|undefined;
   if(options.diagnosticDescriptor===2&&process.platform!=="win32")try{descriptor=openSync("/dev/fd/2","a");}catch{}
   const {bunChild,nativeChild}=(()=>{try{const bunChild = auxiliary && typeof Bun !== "undefined" && process.platform !== "win32"
-    ? spawnOwnedBunCommandV1(routed.command, routed.arguments, cwd, routed.environment, {
+    ? spawnOwnedBunCommandV1(routed.command, routed.arguments, cwd, admissionWaitRelayEnvironmentV1(routed.environment), {
         input: options.input === undefined ? "inherit" : typeof options.input === "string" ? Buffer.from(options.input) : Uint8Array.from(options.input),
         output: outputPipe,
         auxiliary: true,
         ...(descriptor===undefined?{}:{diagnosticDescriptor:descriptor}),
       })
     : undefined;
-  const nativeChild = bunChild ? undefined : spawn(routed.command, [...routed.arguments], { cwd, env: routed.environment as NodeJS.ProcessEnv, detached: process.platform !== "win32", stdio: [options.input === undefined ? "inherit" : "pipe", outputPipe ? "pipe" : "ignore", "pipe", ...(descriptor!==undefined?[auxiliary?"pipe" as const:"ignore" as const,descriptor]:auxiliary?["pipe" as const]:[])], windowsHide: true });return{bunChild,nativeChild};}finally{if(descriptor!==undefined)try{closeSync(descriptor);}catch{}}})();
+  const nativeChild = bunChild ? undefined : spawn(routed.command, [...routed.arguments], { cwd, env: admissionWaitRelayEnvironmentV1(routed.environment) as NodeJS.ProcessEnv, detached: process.platform !== "win32", stdio: [options.input === undefined ? "inherit" : "pipe", outputPipe ? "pipe" : "ignore", "pipe", ...(descriptor!==undefined?[auxiliary?"pipe" as const:"ignore" as const,descriptor]:auxiliary?["pipe" as const]:[])], windowsHide: true });return{bunChild,nativeChild};}finally{if(descriptor!==undefined)try{closeSync(descriptor);}catch{}}})();
   const child = bunChild ?? nativeChild!;
   const unreap = reapWithParentV1(child.pid);
   let stopped = "", stopRefusal: RepoErrorV1 | ResourceLoanDeadlineExhaustedV1 | undefined, closed = false, publicationRefused = false, publicationFailure: unknown, interruptPublication!: () => void;
@@ -178,6 +183,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
   let deliveryFailed=false,deliveryFailure:unknown;const deliveryStreams=new Set<NodeJS.EventEmitter>(),deliveryRefused=(error:unknown):void=>{if(!deliveryFailed){deliveryFailed=true;deliveryFailure=error;}terminate("output delivery refused");},watchDelivery=(stream:NodeJS.EventEmitter):void=>{if(!deliveryStreams.has(stream)){deliveryStreams.add(stream);stream.on("error",deliveryRefused);}};
   let outputBytes=0,outputLines=0,outputRefused=false,consumerRefused=false,consumerFailure:unknown;const consumerWork:Promise<PromiseSettledResult<unknown>>[]=[];
   const buffered:{destination:NodeJS.WritableStream;text:string}[]=[];
+  const admissionWaitFilterV1=():Transform=>{const filter=createAdmissionWaitFilterV1(),decoder=new StringDecoder("utf8");return new Transform({transform(bytes:Buffer,_encoding,done){done(null,filter.push(decoder.write(bytes)));},flush(done){done(null,filter.flush()+decoder.end());}});};
   const forward=(stream:NodeJS.ReadableStream,destination:NodeJS.WritableStream|undefined,observed:boolean,source:OwnedCommandStreamV1):void=>{
     const limits=options.output;
     let tail=false;
@@ -185,14 +191,14 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
       if(outputRefused||consumerRefused){done();return;}
       if(limits.stream){
         const size=Math.min(limits.maximumBytes,limits.maximumLines);
-        for(let at=0;at<bytes.length;at+=size){const chunk=bytes.subarray(at,at+size);if(options.outputConsumer)try{const result=options.outputConsumer(chunk,source);if(result!==undefined){if(result&&typeof result==="object"&&typeof(result as PromiseLike<unknown>).then==="function")consumerWork.push(Promise.resolve(result).then(value=>({status:"fulfilled" as const,value}),reason=>({status:"rejected" as const,reason})));throw Error(`${label} output consumer must settle synchronously without a return value`);}}catch(error){consumerRefused=true;consumerFailure=error;terminate("output consumer refused");done();return;}this.push(chunk);}
+        for(let at=0;at<bytes.length;at+=size){const chunk=bytes.subarray(at,at+size);if(options.outputConsumer)try{const result=options.outputConsumer(chunk,source);if(result!==undefined){if(result&&typeof result==="object"&&typeof(result as PromiseLike<unknown>).then==="function")consumerWork.push(Promise.resolve(result).then(value=>({status:"fulfilled" as const,value}),reason=>({status:"rejected" as const,reason})));throw refuseProcessV1("invalid","owned-execution.output-consumer-must-settle-synchronously-without-a",{label:String(label)});}}catch(error){consumerRefused=true;consumerFailure=error;terminate("output consumer refused");done();return;}this.push(chunk);}
         done();return;
       }
       if(bytes.length>limits.maximumBytes-outputBytes){outputRefused=true;terminate("output byte limit", stopRefusalV1(label, "output-limit"));done();return;}
       let lines=outputLines,open=tail;
       for(const byte of bytes){if(!open)lines++;open=byte!==10;if(lines>limits.maximumLines){outputRefused=true;terminate("output line limit", stopRefusalV1(label, "output-limit"));done();return;}}
       outputBytes+=bytes.length;outputLines=lines;tail=open;
-      if(options.outputConsumer)try{const result=options.outputConsumer(bytes,source);if(result!==undefined){if(result&&typeof result==="object"&&typeof(result as PromiseLike<unknown>).then==="function")consumerWork.push(Promise.resolve(result).then(value=>({status:"fulfilled" as const,value}),reason=>({status:"rejected" as const,reason})));throw Error(`${label} output consumer must settle synchronously without a return value`);}}catch(error){consumerRefused=true;consumerFailure=error;terminate("output consumer refused");done();return;}done(null,bytes);
+      if(options.outputConsumer)try{const result=options.outputConsumer(bytes,source);if(result!==undefined){if(result&&typeof result==="object"&&typeof(result as PromiseLike<unknown>).then==="function")consumerWork.push(Promise.resolve(result).then(value=>({status:"fulfilled" as const,value}),reason=>({status:"rejected" as const,reason})));throw refuseProcessV1("invalid","owned-execution.output-consumer-must-settle-synchronously-without-a",{label:String(label)});}}catch(error){consumerRefused=true;consumerFailure=error;terminate("output consumer refused");done();return;}done(null,bytes);
     }}):stream;
     if(destination&&options.outputStyle!=="static"){watchDelivery(destination);watchDelivery(admitted);}
     if(options.onLine&&observed)observe(admitted,source);
@@ -201,10 +207,11 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     else if(destination)admitted.pipe(destination,{end:false});else (admitted as Transform).resume();
     if(limits)stream.pipe(admitted as Transform);
   };
-  for(const stream of[child.stdout,child.stderr])stream?.on("data",()=>noteScriptProcessActivityV1());
+  let outputAt=0;for(const stream of[child.stdout,child.stderr])stream?.on("data",()=>{outputAt=Date.now();noteScriptProcessActivityV1();});
+  const admissionRelay=createAdmissionWaitRelayV1();child.stderr?.on("data",(bytes:Buffer)=>admissionRelay.feed(bytes));child.once("close",admissionRelay.end);child.once("exit",admissionRelay.end);
   let stderrTail="";child.stderr?.on("data",(bytes:Buffer)=>{stderrTail=(stderrTail+bytes.toString("utf8")).slice(-8192);});
   if(child.stdout)forward(child.stdout,options.stdout==="ignore"?undefined:options.stdout==="stderr"?process.stderr:resultStreamV1(),options.stdout!=="ignore","stdout");
-  forward(child.stderr!,process.stderr,true,"stderr");
+  forward(child.stderr!.pipe(admissionWaitFilterV1()),process.stderr,true,"stderr");
   commandSignal?.addEventListener("abort", abort, { once: true });
   if (commandSignal?.aborted) abort();
   const interrupt = (): void => terminate("SIGINT", stopRefusalV1(label, "cancelled"));
@@ -222,6 +229,9 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     });
   };
   const stopProgress = startNativeProgress(label, options.progressIntervalMs ?? 10_000, publish);
+  let abandon!:()=>void;const abandoned=new Promise<"abandoned">(accept=>{abandon=()=>accept("abandoned");});
+  const stopConsentWatch=options.consentStall===undefined||child.pid===undefined?undefined:startConsentStallWatchV1({pid:child.pid,check:options.consentStall.check,activityAt:()=>outputAt,noProgressMilliseconds:options.consentStall.noProgressMilliseconds,sampleMilliseconds:options.consentStall.sampleMilliseconds,checkCooldownMilliseconds:options.consentStall.checkCooldownMilliseconds,onVerdict:verdict=>{terminate("consent "+verdict.state,consentStallRefusalV1(label,options.consentStall!.root,verdict));const grace=setTimeout(abandon,CONSENT_STALL_POLICY_V1.abandonGraceMilliseconds);grace.unref();}});
+  const stallOptions=options.stall===false?undefined:options.stall;const stopNativeStall=options.stall===false||child.pid===undefined||!nativeStepV1(command)?undefined:startNativeStallWatchV1({pid:child.pid,activityAt:()=>outputAt,noProgressMilliseconds:stallOptions?.noProgressMilliseconds,sampleMilliseconds:stallOptions?.sampleMilliseconds,onVerdict:verdict=>{terminate("stalled",consentStallRefusalV1(label,cwd,verdict,stallOptions?.noProgressMilliseconds));const grace=setTimeout(abandon,CONSENT_STALL_POLICY_V1.abandonGraceMilliseconds);grace.unref();}});
   const pauseStarted=Date.now(),pauseClock=performance.now();let observePause:((at:number)=>OwnedCommandPauseV1|undefined)|undefined;
   try{if(child.pid!==undefined){options.onSpawn?.(child.pid);observePause=options.pauseObservation?.start(child.pid);}}catch{}
   const stopFixed = observePause&&timeoutMs>0 ? (()=>{
@@ -240,12 +250,14 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
       child.stdin!.end(options.input);
     });
     child.once("error", error => console.error(error.message));
-    const settlement = await settleOwnedChildV1(child, label);
+    const settled = await Promise.race([settleOwnedChildV1(child, label), abandoned]);
+    const settlement:Awaited<ReturnType<typeof settleOwnedChildV1>> = settled === "abandoned" ? Object.freeze({ code: null, signal: "SIGKILL" as const, kind: "lost" as const }) : settled;
+    if (settled === "abandoned") for (const stream of [child.stdout, child.stderr, child.stdin]) try { stream?.destroy(); } catch {}
     closed = true;
     await Promise.all([inputPublication,auxiliaryPublication]);
     stopProgress();
     if(consumerRefused)await Promise.allSettled([...pending]);else await Promise.race([Promise.all([...pending]), interrupted]);
-    if(options.outputStyle==="static")try{for(const row of buffered)await Promise.race([writeOwnedCommandOutputV1(row.destination,row.text,options.control!),interrupted.then(()=>{throw Error(`${label} output delivery stopped: ${stopped}`);})]);}catch(error){deliveryFailed=true;deliveryFailure=error;}
+    if(options.outputStyle==="static")try{for(const row of buffered)await Promise.race([writeOwnedCommandOutputV1(row.destination,row.text,options.control!),interrupted.then(()=>{throw refuseProcessV1("failed","owned-execution.output-delivery-stopped",{label:String(label),stopped:String(stopped)});})]);}catch(error){deliveryFailed=true;deliveryFailure=error;}
     try{await Promise.race([Promise.all([process.stdout,process.stderr].map(output=>new Promise<void>((accept,reject)=>output.write("",error=>error?reject(error):accept())))),interrupted]);}catch(error){if(!deliveryFailed){deliveryFailed=true;deliveryFailure=error;}}
     if(consumerRefused){const returned=await Promise.all(consumerWork),failures=[consumerFailure,...returned.flatMap(row=>row.status==="rejected"?[row.reason]:[]),...(publicationRefused?[publicationFailure]:[])];if(failures.length>1)throw new AggregateError(failures,`${label} output consumer and accepted work failed`);throw consumerFailure;}
     if (publicationRefused) throw publicationFailure;
@@ -257,7 +269,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     if(options.deadline!==undefined)try{checkResourceLeaseControl(options.deadline);}catch(reason){throw deadlineRefusalV1(label,options.deadline,reason);}
     const status = requireOwnedChildTerminalV1(settlement, label, child.pid);
     const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=(child.pid===undefined?undefined:killSenderV1(child.pid))??stopRequestSenderV1(),warden=child.pid===undefined?undefined:wardenKillSenderV1(child.pid);process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...warden===undefined?{}:{warden},...report===undefined?{}:{report},...sender===undefined?{}:{sender}})+"\n");}catch{}
-    if (status.signal !== null || status.code !== 0) throw new OwnedCommandFailure(label, { version: 1, status: status.code, signal: status.signal });
+    if (status.signal !== null || status.code !== 0) throw new OwnedCommandFailure(label, { version: 1, status: status.code, signal: status.signal }, stderrTail);
     if(deliveryFailed)throw deliveryFailure;
   } finally {
     unreap();
@@ -266,6 +278,8 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     for(const stream of deliveryStreams)stream.off("error",deliveryRefused);
     commandSignal?.removeEventListener("abort", abort);
     stopProgress();
+    stopConsentWatch?.();
+    stopNativeStall?.();
     stopTimeout();
     process.off("SIGINT", interrupt);
     process.off("SIGTERM", stop);

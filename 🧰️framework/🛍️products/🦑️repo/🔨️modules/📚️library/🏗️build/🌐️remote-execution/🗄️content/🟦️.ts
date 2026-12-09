@@ -111,7 +111,7 @@ async function refusalPreview(response:Response,signal?:AbortSignal):Promise<{te
  }
 }
 
-/** 🌐️ The store of the repository's own cache server (and any server speaking Bazel's HTTP cache protocol), as `RemoteExecutionContentV1`. Retries transient failures, bounds parallel existence checks, sends the declared length of every blob and streams large blobs in both directions. */
+/** 🌐️ The store of the repository's own cache server (and any server speaking Bazel's HTTP cache protocol), as `RemoteExecutionContentV1`. Retries transient failures (each wait is the doubling pause or the server's `retry-after` plus up to half of it at random, so the workers that were refused together do not come back together), bounds parallel existence checks, sends the declared length of every blob and streams large blobs in both directions. */
 export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentOptionsV1):RemoteExecutionContentV1{
  const base=options.endpoint.replace(/\/+$/u,""),limit=options.concurrency??32,retries=options.retries??3,retryAfterCap=options.retryAfterCapMilliseconds??5000,timeout=(options.timeoutSeconds??60)*1000,headers=(extra:Record<string,string>={}):Record<string,string>=>({...(options.token?{authorization:`Bearer ${options.token}`}:{}),...extra});
  const url=(instance:string,kind:"ac"|"cas",hash:string):string=>{
@@ -135,7 +135,7 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
     if(signal?.aborted)throw error;
     last=error;
    }finally{if(!handedOff)deadline.release();}
-   if(attempt<maximum)await pauseV1(wait,signal);
+   if(attempt<maximum)await pauseV1(Math.round(wait*(1+Math.random()/2)),signal);
   }
   throw new RemoteExecutionContentErrorV1(14,`Content store unreachable: ${base}: ${last instanceof Error?last.message:String(last)}`);
  };

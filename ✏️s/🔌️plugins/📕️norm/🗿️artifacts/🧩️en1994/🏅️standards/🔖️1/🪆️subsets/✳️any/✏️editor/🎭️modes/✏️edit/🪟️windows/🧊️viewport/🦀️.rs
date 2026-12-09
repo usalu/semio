@@ -1,4 +1,4 @@
-//! 🧊️ EN 1994 play app — the 3D viewport window: the projected steel scene with utilisation colouring, supports, loads and joints.
+//! 🧊️ EN 1994 play app — the 3D viewport window: the projected composite scene of slabs, steel girders and shear studs with utilisation colouring, supports and loads.
 
 use semio_plugin::{BuiltNode, UiAssemblyResult, WindowKindDefinition};
 use semio_ui_locale::{Locale, LocalizedLabel};

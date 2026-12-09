@@ -24,7 +24,7 @@ macro_rules! vacant_seed {
                 let fields = [$( stringify!($field), )+].len();
                 let count = Self::nested_seed_template().part_count() + fields;
                 unsafe {
-                    semio_framework_value_native_storage::NativeSeedTemplate::fields(count, Self::seed_size, Self::seed_write)
+                    semio_framework_value_native_storage::NativeSeedTemplate::fields("xlsx.worksheet-vacant-seed",count, Self::seed_size, Self::seed_write)
                 }
             }
 

@@ -143,14 +143,14 @@ export function takeStallKindV1(rows) { return rows.length > 0 && rows.every(row
 /** 🗣️ The plain text of a read whose owner count did not advance, in one language: the minutes, the owners done, and every group of missing owners with its reason, its numbers and at most `limit` names.
  * @see ./🧪️tests/🪧️tail-report/🟦️.ts */
 export function takeTailTextV1(language, { minutes, done, total, rows, pool }, limit = 4) {
-  const texts = TEXTS[language === "de" ? "de" : "en"], parts = [];
+  const texts = TEXTS[language], parts = [];
   for (const [reason, key] of [["heavy", "tailHeavy"], ["running", "tailRunning"], ["parked", "tailParked"], ["fleet", "tailFleet"]]) {
     const group = rows.filter(row => row.reason === reason);
     if (group.length === 0) continue;
     const names = group.slice(0, limit).map(row => row.name + (reason === "running" ? " " + Math.round(row.seconds ?? 0) + " s" : "")).join(", ") + (group.length > limit ? ", " + fill(texts.tailMore, { count: group.length - limit }) : "");
     parts.push(fill(texts[key], { count: group.length, names, megabytes: Math.max(0, ...group.map(row => row.megabytes ?? 0)), limit: group[0].limitMegabytes ?? 0 }));
   }
-  const own = pool === undefined ? "" : " " + fill(texts.tailPool, { state: pool.state, children: pool.children, running: pool.running, rate: pool.ownersPerMinute, reason: pool.text?.[language === "de" ? "de" : "en"] ?? "" }).trim();
+  const own = pool === undefined ? "" : " " + fill(texts.tailPool, { state: pool.state, children: pool.children, running: pool.running, rate: pool.ownersPerMinute, reason: pool.text?.[language] ?? "" }).trim();
   return fill(texts.tail, { minutes, done, total, count: rows.length, groups: parts.join("; ") }) + own;
 }
 
@@ -261,7 +261,7 @@ export function createCpuProgressV1({ sample, now = () => performance.now(), pol
 }
 
 /** 🗣️ The plain text of a read that stopped for lack of progress, in one language: how long nothing moved, how many owners are done, which run and what the read waits on. */
-export function takeNoProgressTextV1(language, fields) { return fill(TEXTS[language === "de" ? "de" : "en"].noProgress, fields); }
+export function takeNoProgressTextV1(language, fields) { return fill(TEXTS[language].noProgress, fields); }
 
 /** 🔒️ The outcomes that decide an owner: once an owner is present, fetched or inferred a later look that finds it stale or missing (the look of the take pass runs beside the inference of the same owner) never takes it back, so a ledger never shows an owner as stale that this read already has. */
 const DECIDED_V1 = Object.freeze(["present", "fetched", "inferred"]);
@@ -281,10 +281,10 @@ export function createTakeLedgerV1(total) {
     run(delta) { running = Math.max(0, running + delta); },
     state(name) { return states.get(name); },
     counts,
-    line(language) { return fill(TEXTS[language === "de" ? "de" : "en"].progress, counts()); },
-    staleRowLine(language, name, row) { const texts = TEXTS[language === "de" ? "de" : "en"]; return fill(texts.staleRow, { name, kind: row.kind, path: row.path, fact: row.fact, digests: row.recorded === undefined ? "" : fill(texts.staleDigests, { recorded: row.recorded, current: row.current ?? "-" }), why: row.why === undefined ? "" : (language === "de" ? "; Grund: " : "; reason: ") + row.why }); },
-    staleLine(language, name) { return fill(TEXTS[language === "de" ? "de" : "en"].staleOwner, { name, count: counts().stale }); },
-    waveLine(language) { const row = counts(); return fill(TEXTS[language === "de" ? "de" : "en"].wave, row); },
+    line(language) { return fill(TEXTS[language].progress, counts()); },
+    staleRowLine(language, name, row) { const texts = TEXTS[language]; return fill(texts.staleRow, { name, kind: row.kind, path: row.path, fact: row.fact, digests: row.recorded === undefined ? "" : fill(texts.staleDigests, { recorded: row.recorded, current: row.current ?? "-" }), why: row.why === undefined ? "" : (language === "de" ? "; Grund: " : "; reason: ") + row.why }); },
+    staleLine(language, name) { return fill(TEXTS[language].staleOwner, { name, count: counts().stale }); },
+    waveLine(language) { const row = counts(); return fill(TEXTS[language].wave, row); },
   });
 }
 
@@ -443,7 +443,7 @@ export function createAdoptCountersV1() {
     lookups,
     faulted,
     line(language) {
-      const row = counts(), { faults } = lookups(), texts = TEXTS[language === "de" ? "de" : "en"], { total, first } = faulted();
+      const row = counts(), { faults } = lookups(), texts = TEXTS[language], { total, first } = faulted();
       const tally = counts => Object.entries(counts).filter(([, count]) => count > 0).map(([kind, count]) => kind + " " + count).join(", ") || "-";
       return fill(texts.adopt, { ...row, staleKinds: tally(row.staleKinds), faultKinds: tally(faults), faultOwners: total === 0 ? "" : fill(texts.faultOwners, { count: first.length, total, owners: first.map(faultedOwnerTextV1).join(", ") }), cancelled });
     },

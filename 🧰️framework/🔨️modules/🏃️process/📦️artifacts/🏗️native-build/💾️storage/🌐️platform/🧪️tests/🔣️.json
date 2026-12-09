@@ -53,10 +53,10 @@
       "name": "Reappeared Namespace Cannot Settle As Absent",
       "mode": "reappeared",
       "expectedSettlement": "none",
-      "expectedFailure": "namespace is still present",
+      "expectedFailure": "child is still present",
       "events": [
         "capture",
-        "namespace-reappeared",
+        "child-reappeared",
         "body-child-stopped",
         "absence-refused"
       ],

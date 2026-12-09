@@ -23,10 +23,11 @@ path = "../../🦀️.rs"
 
 [features]
 identity-testing = ["semio-os-vcs-entity-identity/testkit"]
-testkit = ["dep:serde"]
+testkit = ["dep:serde", "semio-os-vcs-history-page-stack/testkit"]
 
 [dependencies]
 semio-os-vcs-entity-identity = { path = "../../🚪️io/💾️binary/🪪️entity-identity/📦️packages/🦀️rust" }
+semio-os-vcs-history-page-stack = { path = "../../📚️history-page-stack/📦️packages/🦀️rust" }
 semio-framework-value-original-slot = { workspace = true }
 serde = { version = "1.0.219", features = ["derive"], optional = true }
 pack = { path = "../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust", package = "semio-framework-pack" }
@@ -40,6 +41,7 @@ semio-framework-diagnostic = { path = "../../../../../../🔨️modules/⚠️di
 semio-framework-value-factory = { path = "../../../../../../🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-os-vcs-history-page-stack = { path = "../../📚️history-page-stack/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-test-fixtures = { path = "../../../../../../🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"

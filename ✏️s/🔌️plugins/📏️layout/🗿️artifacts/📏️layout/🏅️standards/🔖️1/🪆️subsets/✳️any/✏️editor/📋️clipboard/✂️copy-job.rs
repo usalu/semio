@@ -1,9 +1,10 @@
 //! 📋️ Original, grant-funded Layout Copy and Cut work.
 use super::*;
+use semio_s_artifact_layout_layout_editor_commands::config::LayoutConfigMutation;
 #[path = "📥️interaction-source.rs"]
 mod interaction_source;
 use interaction_source::InteractionSource;
-use crate::{EditorApp, EphemeralEmit, Fault, LayoutPlayApp, NoConfigMutation, NoDraftMutation};
+use crate::{EditorApp, EphemeralEmit, Fault, LayoutPlayApp, NoDraftMutation};
 use semio_framework_job::{InteractiveJobCloseStep, InteractiveJobStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, OriginalJobReturnClaim, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, retained_clone::RetainedCloneClose};
 use semio_plugin::plugin_app_close_prelude::ArtifactReservedWork;
@@ -11,7 +12,7 @@ use semio_plugin_decl_clipboard_staging::{ClipboardEffectStage, ClipboardFaultSt
 use semio_s_artifact_layout_layout_clipboard_job::{CutStage, frame_job::FrameSelectionJob};
 
 type App = EditorApp<LayoutPlayApp>;
-type Pending = (Result<semio_plugin::Emit<LayoutMutation, NoConfigMutation, NoDraftMutation>, Fault>, EphemeralEmit<App>);
+type Pending = (Result<semio_plugin::Emit<LayoutMutation, LayoutConfigMutation, NoDraftMutation>, Fault>, EphemeralEmit<App>);
 
 #[derive(Default, semio_framework_value::RetireOwned)]
 #[value(send_only)]

@@ -6,7 +6,7 @@
   },
   "cases": [
     { "argv": ["--tool=semio", "inputs", "app:build"], "target": "app:build" },
-    { "argv": ["--lang=de", "inputs", "app:configured:dev", "--tool", "semio", "--graph-policy=current"], "target": "app:configured:dev" },
+    { "argv": ["--language=de", "inputs", "app:configured:dev", "--tool", "semio", "--graph-policy=current"], "target": "app:configured:dev" },
     { "argv": ["inputs", "app:build"], "env": { "SEMIO_BUILD_TOOL": "semio" }, "target": "app:build" },
     { "argv": ["inputs", "app:build"], "target": null },
     { "argv": ["--tool=nx", "inputs", "app:build"], "target": null },

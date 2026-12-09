@@ -68,8 +68,8 @@ test("the CAD reference launch binds only the declared confined catalog root",()
    let linked=true;
    try{symlinkSync(outside,join(checkout,"escape"),"dir");}catch(error){if(!["EPERM","EACCES","ENOTSUP"].includes((error as NodeJS.ErrnoException).code??""))throw error;linked=false;}
    if(linked){
-    writeFileSync(publication,JSON.stringify({outputRoot:"escape/catalog"}));expect(()=>processTestCadReferenceLaunchV1(nested)).toThrow("escaped checkout");
-    symlinkSync(join(outside,"missing"),join(checkout,"dangling"),"dir");writeFileSync(publication,JSON.stringify({outputRoot:"dangling/catalog"}));expect(()=>processTestCadReferenceLaunchV1(nested)).toThrow("dangling link");
+    writeFileSync(publication,JSON.stringify({outputRoot:"escape/catalog"}));expect(()=>processTestCadReferenceLaunchV1(nested)).toThrow("cad-catalog-output-escaped-checkout");
+    symlinkSync(join(outside,"missing"),join(checkout,"dangling"),"dir");writeFileSync(publication,JSON.stringify({outputRoot:"dangling/catalog"}));expect(()=>processTestCadReferenceLaunchV1(nested)).toThrow("cad-catalog-has-a-dangling-link");
    }
   }finally{rmSync(outside,{recursive:true,force:true});}
  }finally{rmSync(checkout,{recursive:true,force:true});}

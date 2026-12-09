@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "origins": [
+  {"name": "a root mode receipt beside the lane folder declares the live root", "root": "/m/s/compile-health", "receipt": {"version": 1, "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRoot": "/w/live", "snapshotRoot": "/m/s/compile-health", "mode": "root"}},
+  {"name": "a live checkout has no receipt and declares nothing", "root": "/w/live", "receipt": null},
+  {"name": "a receipt of another lane folder declares nothing", "root": "/m/s/broken-sweep", "receipt": {"version": 1, "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRoot": "/w/live", "snapshotRoot": "/m/s/compile-health", "mode": "root"}},
+  {"name": "a digest mode receipt declares nothing", "root": "/m/s/compile-health", "receipt": {"version": 1, "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRoot": "/w/live", "snapshotRoot": "/m/s/compile-health", "mode": "digest"}},
+  {"name": "a receipt that names the folder itself as live root declares nothing", "root": "/m/s/compile-health", "receipt": {"version": 1, "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRoot": "/m/s/compile-health", "snapshotRoot": "/m/s/compile-health", "mode": "root"}},
+  {"name": "a relative live root declares nothing", "root": "/m/s/compile-health", "receipt": {"version": 1, "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRoot": "live", "snapshotRoot": "/m/s/compile-health", "mode": "root"}},
+  {"name": "a digest that is not a sha256 declares nothing", "root": "/m/s/compile-health", "receipt": {"version": 1, "digest": "live", "liveRoot": "/w/live", "snapshotRoot": "/m/s/compile-health", "mode": "root"}},
+  {"name": "an unparseable receipt declares nothing", "root": "/m/s/compile-health", "receipt": "{not json"},
+  {"name": "a receipt of another version declares nothing", "root": "/m/s/compile-health", "receipt": {"version": 2, "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRoot": "/w/live", "snapshotRoot": "/m/s/compile-health", "mode": "root"}}
+ ],
+ "bindings": [
+  {"name": "the machine state is the live checkout's cache", "view": {"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRoot": "/w/live", "snapshotRoot": "/m/s/lane", "receiptFile": "/m/s/lane.receipt.json"}, "environment": {}},
+  {"name": "a declared machine state is kept", "view": {"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRoot": "/w/live", "snapshotRoot": "/m/s/lane", "receiptFile": "/m/s/lane.receipt.json"}, "environment": {"SEMIO_MACHINE_STATE_DIRECTORY": "/state/dir"}},
+  {"name": "a relative machine state declaration is no declaration", "view": {"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRoot": "/w/live", "snapshotRoot": "/m/s/lane", "receiptFile": "/m/s/lane.receipt.json"}, "environment": {"SEMIO_MACHINE_STATE_DIRECTORY": "state"}}
+ ]
+}

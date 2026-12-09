@@ -10,6 +10,11 @@ export function frameworkOsEngineDeliveriesV1(productsRoot:string,value:unknown)
  if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed engine delivery facet required");const intent=value as{version:1;mode:"prototype"|"release";facet:"renderer"|"play"|"distribution"};return Object.freeze(catalog.packages.filter(row=>intent.facet!=="renderer"||row.id!=="puzzle").map(row=>{const request=repositoryWasmPackageRequestV1(productsRoot,{version:1,mode:intent.mode,sourceOwner:row.sourceOwner}),files=Object.freeze([row.wasmBaseName+"_bg.wasm",row.wasmBaseName+".js",row.wasmBaseName+".d.ts",row.wasmBaseName+"_bg.wasm.d.ts"]);if(files.some(name=>join(request.path,name).length>256))throw Error("Bounded engine delivery file path required");return Object.freeze({id:row.id,packageName:row.packageName,entrypoint:readEntrypointV1(row.entrypoint),sourceOwner:row.sourceOwner,root:request.path,entry:join(request.path,row.wasmBaseName+".js"),files,request});}));
 }
 
+/** 🎯️ Selects only published source engines declared for the requested playground. */
+export function frameworkOsSelectedEngineDeliveriesV1(productsRoot:string,value:unknown):readonly FrameworkOsEngineDeliveryV1[]{
+ if(validateJsonSchemaSubset(schema.definitions.SelectedSourceEngines,value,schema).length)throw Error("Closed selected source engine DATA required");const intent=value as{version:1;mode:"prototype"|"release";variant:string};return Object.freeze(catalog.sourcePackages.flatMap(row=>{if(!("delivery" in row)||row.delivery!=="published"||!("variants" in row)||!row.variants.includes(intent.variant)||!("id" in row)||!("wasmBaseName" in row))return[];const request=repositoryWasmPackageRequestV1(productsRoot,{version:1,mode:intent.mode,sourceOwner:row.sourceOwner}),files=Object.freeze([row.wasmBaseName+"_bg.wasm",row.wasmBaseName+".js",row.wasmBaseName+".d.ts",row.wasmBaseName+"_bg.wasm.d.ts"]);if(files.some(name=>join(request.path,name).length>256))throw Error("Bounded engine delivery file path required");return[Object.freeze({id:row.id,packageName:row.packageName,sourceOwner:row.sourceOwner,root:request.path,entry:join(request.path,row.wasmBaseName+".js"),files,entrypoint:"generated" as const,request})];}));
+}
+
 /** 📋️ Supplies mode-independent canonical producer Source owners for actual graph prerequisite discovery. */
 export function frameworkOsEngineSourceOwnersV1(facet:"renderer"|"play"|"distribution"):readonly string[]{if(!schema.properties.facet.enum.includes(facet))throw Error("Closed engine producer facet required");return Object.freeze(catalog.packages.filter(row=>facet!=="renderer"||row.id!=="puzzle").map(row=>row.sourceOwner));}
 
@@ -23,7 +28,7 @@ export function frameworkOsEngineFacetV1(value:unknown):"renderer"|"play"{if(!Ar
 export function frameworkOsEngineBindingsV1(ownerPath: string): Readonly<{sourceOwner: string; packageName: string; directory: string; files: readonly string[]}> | undefined {
   const sourceOwner = ownerPath.replaceAll("\\", "/");
   const row = catalog.sourcePackages.find(row => row.sourceOwner === sourceOwner);
-  if (!row || !("wasmBaseName" in row) || typeof row.wasmBaseName !== "string") return undefined;
+  if (!row || "delivery" in row && row.delivery === "published" || !("wasmBaseName" in row) || typeof row.wasmBaseName !== "string") return undefined;
   const files = [row.wasmBaseName + ".js", row.wasmBaseName + "_bg.wasm", row.wasmBaseName + ".d.ts"];
   return Object.freeze({sourceOwner, packageName: row.packageName, directory: sourceOwner + "/🕸️bindings", files: Object.freeze(files)});
 }

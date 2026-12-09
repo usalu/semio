@@ -64,5 +64,5 @@ test("planning binds the checkout and preserves each stream's UTF-8 lines and fi
  const program=`const a=[process.argv.slice(1),process.env.SEMIO_WORKSPACE_ROOT,process.env.REPO_ROOT];const b=Buffer.from("grün");process.stdout.write(b.subarray(0,3));setTimeout(()=>{process.stderr.write(JSON.stringify(a)+"\\n");setTimeout(()=>process.stdout.write(b.subarray(3)),20)},20)`;
  const result=await runPlanningTargetV1(root,"project with spaces:test",120000,new AbortController().signal,[process.execPath,"-e",program,"--"]);
  expect(result.exit).toBe(0);
- expect(result.lines.map(line=>line.text)).toEqual([JSON.stringify([["run","project with spaces:test","--dry-run","--output=static","--lang=en"],root,root]),"grün"]);
+ expect(result.lines.map(line=>line.text)).toEqual([JSON.stringify([["run","project with spaces:test","--dry-run","--output=static","--language=en"],root,root]),"grün"]);
 });

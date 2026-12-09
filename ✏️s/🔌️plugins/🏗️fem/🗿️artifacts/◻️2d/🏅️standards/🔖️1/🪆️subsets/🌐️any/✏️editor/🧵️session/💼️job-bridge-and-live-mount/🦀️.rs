@@ -3,32 +3,51 @@
 use super::*;
 
 //#region 💼️JobBridge
-struct MountedBoundedJob {
+pub(super) struct MountedBoundedJob {
     pub(super) shell: Rc<RefCell<Option<MountedState>>>,
     pub(super) identity: MountedIdentity,
     input: Option<Vec<u8>>,
     restored: Option<Vec<u8>>,
+    reported_at: Option<Option<u64>>,
+}
+
+impl MountedBoundedJob {
+    /// 🧪️ A job over `shell` without replay input, the handle a law drives step by step.
+    #[cfg(test)]
+    pub(super) fn detached(shell: Rc<RefCell<Option<MountedState>>>, identity: MountedIdentity) -> Self {
+        Self { shell, identity, input: None, restored: None, reported_at: None }
+    }
+
+    /// ⏱️ Drives exact session units back to back until the step ceiling elapses, a unit publishes output, the unit stock of one step is spent, a child job reports the turn blocked ([`StepContext::note_blocked`]), the session leaves `Running` or [`SESSION_IDLE_UNITS_PER_STEP`] units in a row spent nothing and wait for the next turn: the host owes the job one round trip per ceiling, never one per unit. The ceiling is read through the step's own strided clock, so a unit costs a host clock call only once per calibrated stride, never one per unit. A step that ends still running reports its [`progress frame`](MountedState::progress_frame) to the host at most once per [`SESSION_PROGRESS_INTERVAL_US`].
+    pub(super) fn drive(&mut self, cx: &mut StepContext<'_>) -> Result<JobStep, semio_framework_job::OriginalTurnFailure> {
+        let Ok(mut shell) = self.shell.try_borrow_mut() else { return Ok(JobStep::Running(None)); };
+        let Some(state) = shell.as_mut() else { return Ok(JobStep::Failed(b"fem2d.session-owner-missing".to_vec())); };
+        if state.identity != self.identity { return Ok(JobStep::Failed(b"fem2d.session-aba".to_vec())); }
+        let Some(ceiling) = cx.now_us().map(|now| now.saturating_add(SESSION_STEP_CEILING_MS.saturating_mul(1_000)).min(cx.deadline_us())) else { return state.step(cx); };
+        let mut idle = 0;
+        for _ in 0..SESSION_UNITS_PER_STEP {
+            if cx.fuel_exhausted() || cx.now_us().is_none_or(|now| now >= ceiling) || idle == SESSION_IDLE_UNITS_PER_STEP { break; }
+            let (fuel, retained) = (cx.fuel_remaining(), cx.retained_progress());
+            let step = state.step(cx)?;
+            if !matches!(step, JobStep::Running(None)) { return Ok(step); }
+            if cx.is_blocked() { break; }
+            idle = if cx.fuel_remaining() == fuel && cx.retained_progress() == retained { idle + 1 } else { 0 };
+        }
+        let now = cx.latest_us();
+        let due = self.reported_at.is_none_or(|at| now.zip(at).is_some_and(|(now, at)| now.saturating_sub(at) >= SESSION_PROGRESS_INTERVAL_US));
+        Ok(if due {
+            self.reported_at = Some(now);
+            JobStep::Running(Some(state.progress_frame()))
+        } else {
+            JobStep::Running(None)
+        })
+    }
 }
 
 impl BoundedJob for MountedBoundedJob {
-    /// ⏱️ Drives exact session units back to back until the host's step ceiling elapses, a unit
-    /// publishes output, or the session leaves `Running` — the host owes the job one round trip per
-    /// ceiling, never one per unit.
+    /// ⏱️ One host step of the session: see [`MountedBoundedJob::drive`].
     fn step(&mut self, _original: &mut IoRunControl<'_, '_>, _snapshot: &mut SqliteSnapshotControl<'_>, cx: &mut StepContext<'_>) -> Result<JobStep, semio_framework_job::OriginalTurnFailure> {
-        let step = (|| {
-            let Ok(mut shell) = self.shell.try_borrow_mut() else { return Ok(JobStep::Running(None)); };
-            let Some(state) = shell.as_mut() else { return Ok(JobStep::Failed(b"fem2d.session-owner-missing".to_vec())); };
-            if state.identity != self.identity { return Ok(JobStep::Failed(b"fem2d.session-aba".to_vec())); }
-            let Some(started) = semio_framework_job::default_now_us() else { return state.step(cx); };
-            let deadline = started.saturating_add(SESSION_STEP_CEILING_MS.saturating_mul(1_000)).min(cx.deadline_us());
-            let mut step = JobStep::Running(None);
-            for _ in 0..SESSION_UNITS_PER_STEP {
-                if cx.should_yield() || semio_framework_job::default_now_us().unwrap_or(deadline) >= deadline { break; }
-                step = state.step(cx)?;
-                if !matches!(step, JobStep::Running(None)) { break; }
-            }
-            Ok::<_, semio_framework_job::OriginalTurnFailure>(step)
-        })()?;
+        let step = self.drive(cx)?;
         match &step { JobStep::Done(_) => record_terminal(self.identity, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated), JobStep::Failed(_) => record_terminal(self.identity, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Faulted), _ => {} }
         Ok(step)
     }
@@ -129,7 +148,7 @@ fn mounted_job_admit(job: u64, input: &mut Option<Vec<u8>>, restored: &mut Optio
         }
         Ok(shell_owner)
     })?;
-    let admitted = semio_plugin::reactor::jobs::admit_original_job(input, restored, cx, move |input, restored| MountedBoundedJob { shell: shell_owner, identity, input: Some(input), restored })?;
+    let admitted = semio_plugin::reactor::jobs::admit_original_job(input, restored, cx, move |input, restored| MountedBoundedJob { shell: shell_owner, identity, input: Some(input), restored, reported_at: None })?;
     if admitted.is_some() { acknowledge_spawn(identity); }
     Ok(admitted)
 }

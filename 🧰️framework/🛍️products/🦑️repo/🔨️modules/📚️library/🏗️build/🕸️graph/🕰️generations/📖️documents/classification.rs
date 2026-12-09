@@ -61,7 +61,7 @@ fn fact(kind: &str,path: &str,value: &str) -> JsonValue {
 }
 
 pub(super) fn project(input: &JsonValue,cancelled: &dyn Fn()->bool) -> Result<JsonValue,HeadError> {
-    if input["schemaSha256"].as_str()!=Some(&LAW.digest) { return Err(HeadError::Unsupported); }
+    if input["schemaSha256"].as_str()!=Some(&LAW.digest) { return Err(crate::unsupported("classification-schema")); }
     let mut derived=BTreeMap::new();
     for row in input["derived"].as_array().ok_or(HeadError::Corrupt)? {
         if cancelled() { return Err(HeadError::Cancelled); }

@@ -1,0 +1,323 @@
+{
+ "cases": [
+  {
+   "name": "a fresh grant above the need funds the step",
+   "need": {
+    "items": 9,
+    "copy": 6000,
+    "capacity": 200,
+    "release": 0,
+    "depth": 1
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "funded",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 5000
+  },
+  {
+   "name": "a grant spent this turn but within the ceiling waits",
+   "need": {
+    "items": 9,
+    "copy": 6000,
+    "capacity": 200,
+    "release": 0,
+    "depth": 1
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 100,
+    "copy": 100,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "wait",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 5000
+  },
+  {
+   "name": "two large items need more copy than the step grant is ever issued",
+   "need": {
+    "items": 9,
+    "copy": 8192,
+    "capacity": 200,
+    "release": 0,
+    "depth": 1
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 100,
+    "copy": 4096,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 4096,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "unfundable:copy",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 5000
+  },
+  {
+   "name": "the second large item is as unfundable as the first",
+   "need": {
+    "items": 9,
+    "copy": 16384,
+    "capacity": 200,
+    "release": 0,
+    "depth": 1
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 100,
+    "copy": 4096,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 4096,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "unfundable:copy",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 5000
+  },
+  {
+   "name": "two waiting frame items exceed the one item an original receiving step is granted",
+   "need": {
+    "items": 9,
+    "copy": 100,
+    "capacity": 200,
+    "release": 0,
+    "depth": 1
+   },
+   "stepItems": 2,
+   "remaining": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "unfundable:items-per-step",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 5000
+  },
+  {
+   "name": "headroom above the issued items is terminal",
+   "need": {
+    "items": 9,
+    "copy": 100,
+    "capacity": 200,
+    "release": 0,
+    "depth": 1
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 8,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 8,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "unfundable:items",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 5000
+  },
+  {
+   "name": "capacity above the ceiling is terminal",
+   "need": {
+    "items": 9,
+    "copy": 100,
+    "capacity": 500,
+    "release": 0,
+    "depth": 1
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "unfundable:capacity",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 5000
+  },
+  {
+   "name": "release above the ceiling is terminal",
+   "need": {
+    "items": 9,
+    "copy": 100,
+    "capacity": 200,
+    "release": 64,
+    "depth": 1
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "unfundable:release",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 5000
+  },
+  {
+   "name": "depth above the ceiling is terminal",
+   "need": {
+    "items": 9,
+    "copy": 100,
+    "capacity": 200,
+    "release": 0,
+    "depth": 9
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "unfundable:depth",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 5000
+  },
+  {
+   "name": "fuel above the ceiling is terminal",
+   "need": {
+    "items": 9,
+    "copy": 100,
+    "capacity": 200,
+    "release": 0,
+    "depth": 1
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "unfundable:fuel",
+   "ceilingFuel": 9000,
+   "fuel": 9000,
+   "fuelNeed": 9001
+  },
+  {
+   "name": "fuel spent this turn but within the ceiling waits",
+   "need": {
+    "items": 9,
+    "copy": 100,
+    "capacity": 200,
+    "release": 0,
+    "depth": 1
+   },
+   "stepItems": 1,
+   "remaining": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "ceiling": {
+    "items": 100,
+    "copy": 10000,
+    "capacity": 400,
+    "release": 0,
+    "depth": 8
+   },
+   "expect": "wait",
+   "ceilingFuel": 9000,
+   "fuel": 10,
+   "fuelNeed": 5000
+  }
+ ]
+}

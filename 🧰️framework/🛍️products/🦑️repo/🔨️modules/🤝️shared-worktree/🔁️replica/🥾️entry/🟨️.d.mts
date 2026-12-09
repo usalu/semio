@@ -3,7 +3,7 @@ export const bootVersionV1: number;
 /** 🧭️ Where the module lives below the repository root. */
 export const moduleRelativeV1: string;
 /** ⏱️ The limits of the boot loop in milliseconds. */
-export interface EntryLimitsV1 { readonly earlyMs: number; readonly readyMs: number; readonly silentMs: number; readonly killMs: number; readonly graceMs: number; readonly pollMs: number; readonly backoffMs: number; readonly backoffMaxMs: number; readonly storeMs: number; readonly refuseMs: number; }
+export interface EntryLimitsV1 { readonly earlyMs: number; readonly readyMs: number; readonly silentMs: number; readonly killMs: number; readonly graceMs: number; readonly pollMs: number; readonly backoffMs: number; readonly backoffMaxMs: number; readonly storeMs: number; readonly refuseMs: number; readonly gateMs: number; readonly gateRetryMs: number; }
 /** 🥾️ What one boot loop needs: the installed entry directory, the worktree, the module path below it, the store root, the environment of the daemon, the limits, the daemon arguments and the log sink. */
 export interface BootContextV1 { readonly entry: string; readonly worktree: string; readonly moduleRel: string; readonly storeRoot: () => string | undefined; readonly environment: Readonly<Record<string, string | undefined>>; readonly limits: EntryLimitsV1; readonly args: readonly string[]; readonly say: (line: string) => unknown; }
 /** 📂️ The per-account directory of the installed boot program. */
@@ -20,3 +20,7 @@ export function verifyV1(entry: string): string[];
 export interface InstallResultV1 { readonly action: string; readonly version: number; readonly reason?: string; readonly installed?: number; readonly changed?: boolean; }
 /** 📥️ Installs the boot program of this directory into `entry`. */
 export function installV1(options: Readonly<{ entry: string; worktree: string; store?: string | null; moduleRel?: string; takeOver?: boolean; from?: string; now?: number }>): Promise<InstallResultV1>;
+/** 🦀️ The native daemon command of this machine (`engine` file: `script`, `rust`, else `auto` behind the health gate), `undefined` when the script daemon runs. */
+export function nativeEngineV1(entry: string, root: string, environment?: Readonly<Record<string, string | undefined>>): { readonly command: string; readonly args: readonly string[] } | undefined;
+/** 🩺️ The health gate of the native daemon: fetches the binary when it is missing, self-checks it once per binary and records the pass in `native/gate.json`; resolves to whether the native daemon may run. */
+export function gateNativeV1(entry: string, store: string | undefined, environment: Readonly<Record<string, string | undefined>>, limits: EntryLimitsV1, say?: (line: string) => void): Promise<boolean>;

@@ -70,6 +70,14 @@
      },
      "uniqueItems": true
     },
+    "nested": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Consumer"
+     },
+     "uniqueItems": true,
+     "description": "These consumers also drop the events of the names of this class below any folder, not only as top-level trees: the stream of a recursive watcher cannot exclude a nested tree, so its events are dropped at delivery (nested build output and the generated folder of every ticket)."
+    },
     "divergence": {
      "enum": [
       "counted",
@@ -120,6 +128,9 @@
        "vite",
        "replica"
       ],
+      "nested": [
+       "replica"
+      ],
       "divergence": "excluded"
      },
      {
@@ -168,6 +179,9 @@
       "unwatched": [
        "nx",
        "vite",
+       "replica"
+      ],
+      "nested": [
        "replica"
       ],
       "divergence": "excluded"

@@ -3,18 +3,9 @@
 use super::*;
 use semio_framework::kernel::extension_routing::{extension_fault, route_extension_invoke, settle_extension_answer, ExtensionAnswer, ExtensionRoute, ExtensionTarget};
 use semio_framework::kernel::{Effect, Event, MessageEndpoint, PluginInstanceId, RequestId, RequestOutcome};
+use semio_framework_value::serde_json;
 
 //#region 🔖️ExtensionRouter
-/// 🛑️ The most extension rounds one command may take; a guest that keeps asking past it is refused instead of spun on.
-pub(crate) const EXTENSION_ROUNDS_CEILING: usize = 4096;
-
-/// 📈️ Progress of one routed command: the round just settled and how many requests it carried.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ExtensionProgress {
-    pub round: usize,
-    pub requests: usize,
-}
-
 /// 🎭️ The extension actors a router can reach; the registry side of [`route_extension_invoke`].
 pub trait ExtensionActors {
     fn target(&self, extension_id: &str) -> Option<ExtensionTarget<'_>>;
@@ -29,11 +20,6 @@ impl ExtensionActors for NoExtensionActors {
     fn answer(&mut self, extension_id: &str, _: ExtensionRoute, _: RequestId, _: &str, _: Vec<u8>, requester: u32, _: &ActivationScope) -> Result<ExtensionAnswer, Fault> {
         Ok(ExtensionAnswer::Failed(format!("no extension {extension_id} is reachable for instance {requester}")))
     }
-}
-
-/// 🧯️ A framework fault as this port's fault.
-pub(crate) fn port_fault(fault: &semio_framework::Fault) -> Fault {
-    Fault { code: fault.code.0.clone(), message: fault.message.clone() }
 }
 
 /// 📦️ A capability's JSON answer as the pack the requester decodes.
@@ -93,23 +79,6 @@ pub(crate) fn extension_request_event(req: RequestId, requester: u32, capability
 
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
-    /// 🔁️ Runs `events` through `instance`, then every completion its extension requests are owed, until a turn raises no more. Returns every effect except the settled `InvokeExtension`s. `scope` cancels between rounds; `report` sees each round.
-    pub(crate) fn drive_extension_rounds(&mut self, instance: u32, events: Vec<Event>, actors: &mut dyn ExtensionActors, scope: &ActivationScope, report: &dyn Fn(ExtensionProgress)) -> Result<Vec<Effect>, Fault> {
-        let plugin_id = self.plugin_id.clone();
-        let mut carried = Vec::new();
-        let mut pending = events;
-        for round in 1..=EXTENSION_ROUNDS_CEILING {
-            scope.checkpoint()?;
-            let effects = self.with_native_turn_scoped(instance, &pending, scope, |_, turn| Ok(turn.effects.clone()))?;
-            let completions = settle_extension_effects(&plugin_id, instance, &effects, actors, scope)?;
-            carried.extend(effects.into_iter().filter(|effect| !matches!(effect, Effect::InvokeExtension { .. })));
-            if completions.is_empty() { return Ok(carried); }
-            report(ExtensionProgress { round, requests: completions.len() });
-            pending = completions;
-        }
-        Err(port_fault(&extension_fault("extension.rounds-exceeded", format!("the guest asked extensions for more than {EXTENSION_ROUNDS_CEILING} rounds in one command"), &plugin_id, Some(instance))))
-    }
-
     /// 🧩️ Opens the guest `instance` this channel answers extension requests on, under the caller's progress and cancel.
     pub fn ensure_extension_instance(&mut self, instance: u32, scope: &ActivationScope) -> Result<(), Fault> {
         self.ensure_instance_scoped(instance, scope)
@@ -142,6 +111,113 @@ impl PluginArtifactChannel {
     }
 }
 //#endregion 🔖️ExtensionRouter
+
+//#region 🔖️HeadlessEvaluation
+/// 📜️ The schema-first table of which command starts which plugin's evaluation chain headless; the fixture `🧪️tests/🧫️fixtures/🔣️.json` pins its rows.
+const HEADLESS_EVALUATION: &str = include_str!("🧬️schema/headless-evaluation.json");
+
+/// 🛑️ The most deferred hop effects kept between two drains; older ones are dropped so a channel nobody drives cannot grow without bound.
+const DEFERRED_EFFECTS_CEILING: usize = 256;
+
+/// 🚀️ The command that starts one plugin's evaluation chain, with its arguments.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct HeadlessKick {
+    pub command_id: String,
+    pub arguments: serde_json::Value,
+    pub wall_budget: std::time::Duration,
+}
+
+/// 🔎️ The kick `plugin_id` owes before `port` is exported, from the table in `source`.
+pub(crate) fn headless_kick_in(source: &str, plugin_id: &str, port: &str) -> Option<HeadlessKick> {
+    let table: serde_json::Value = serde_json::from_str(source).ok()?;
+    let wall = table.get("wallBudgetMilliseconds")?.as_u64()?;
+    table.get("kicks")?.as_array()?.iter().find(|row| {
+        row.get("pluginId").and_then(serde_json::Value::as_str) == Some(plugin_id)
+            && row.get("portPrefixes").and_then(serde_json::Value::as_array).is_some_and(|prefixes| prefixes.iter().filter_map(serde_json::Value::as_str).any(|prefix| port.starts_with(prefix)))
+    }).map(|row| HeadlessKick {
+        command_id: row.get("commandId").and_then(serde_json::Value::as_str).unwrap_or_default().to_string(),
+        arguments: row.get("arguments").cloned().unwrap_or(serde_json::Value::Null),
+        wall_budget: std::time::Duration::from_millis(wall),
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl PluginArtifactChannel {
+    /// 📥️ Keeps the effects of a guest turn that the headless driver answers: extension invokes and action hops.
+    pub(super) fn note_deferred(&mut self, effect: &Effect) {
+        if matches!(effect, Effect::InvokeExtension { .. } | Effect::DispatchAction { .. }) {
+            if self.deferred_effects.len() >= DEFERRED_EFFECTS_CEILING { self.deferred_effects.remove(0); }
+            self.deferred_effects.push(effect.clone());
+        }
+    }
+
+    pub(super) fn take_deferred_invocations(&mut self) -> Vec<Effect> {
+        let (invocations, rest) = std::mem::take(&mut self.deferred_effects).into_iter().partition(|effect| matches!(effect, Effect::InvokeExtension { .. }));
+        self.deferred_effects = rest;
+        invocations
+    }
+
+    fn take_deferred_dispatches(&mut self) -> Vec<Effect> {
+        std::mem::take(&mut self.deferred_effects)
+    }
+
+    /// 🆔️ The capability id of the command this plugin's manifest declares as `command_id`, in the one shape [`Self::declared_command_address`] reads.
+    fn declared_command_capability(&self, command_id: &str) -> Option<String> {
+        let plugin_id = self.plugin_id.as_str();
+        self.descriptor.manifest.apps.iter().find_map(|app| {
+            app.commands.iter().find(|command| command.id == command_id).map(|command| format!("{plugin_id}.{}.cmd.{}", app.id, command.id))
+                .or_else(|| app.modes.iter().find_map(|mode| mode.commands.iter().find(|command| command.id == command_id).map(|command| format!("{plugin_id}.{}.mode.{}.{}", app.id, mode.id, command.id))))
+        }).or_else(|| self.descriptor.manifest.commands.iter().find(|command| command.id == command_id).map(|command| format!("{plugin_id}.cmd.{}", command.id)))
+    }
+
+    /// 🎬️ Dispatches one declared command on `instance` exactly as an agent's `PureCommand` does, and returns the guest's refusal when it refuses.
+    pub(super) fn dispatch_declared_command(&mut self, instance: u32, command_id: &str, arguments: &serde_json::Value, scope: &ActivationScope) -> Result<(), Fault> {
+        let capability = self.declared_command_capability(command_id).ok_or_else(|| Self::not_wired("headless evaluation", format!("plugin `{}` declares no command `{command_id}` to redispatch", self.plugin_id)))?;
+        let arguments = semio_os_mcp_port::channel_port::action_input_arguments(arguments).map_err(|detail| Self::not_wired("headless evaluation", detail))?;
+        let invocation = self.addressed_command_invocation(&capability, arguments).ok_or_else(|| Self::not_wired("headless evaluation", format!("`{capability}` is not a declared command address")))?;
+        let request = semio_framework::kernel::PureCommandRequest { invocation: semio_framework::kernel::PureInvocation::Command(invocation), view_state: None };
+        let command = store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&request));
+        match self.exchange_one_real_scoped(instance, store::AppCommand::PureCommand { seq: 0, command, head: Vec::new() }, scope)? {
+            store::AppFrame::Error { fault, .. } => Err(decode_guest_fault(&fault)),
+            _ => Ok(()),
+        }
+    }
+
+    /// 🧮️ Runs the plugin's own evaluation chain to quiescence before `port` is read: the kick command, then every extension answer and action hop the guest raises, with the caller's cancel between hops and progress on `ReadingDocument`. A plugin or port with no kick is left alone.
+    pub(crate) fn drive_headless_evaluation(&mut self, instance: u32, port: &str, scope: &ActivationScope) -> Result<(), Fault> {
+        let Some(kick) = headless_kick_in(HEADLESS_EVALUATION, &self.plugin_id, port) else { return Ok(()) };
+        self.deferred_effects.clear();
+        let deadline = std::time::Instant::now() + kick.wall_budget;
+        self.dispatch_declared_command(instance, &kick.command_id, &kick.arguments, scope)?;
+        let mut round = 0usize;
+        loop {
+            scope.advance(ActivationPhase::ReadingDocument, round as f64 / (round as f64 + 64.0))?;
+            if std::time::Instant::now() >= deadline {
+                return Err(Self::budget_fault(&format!("the headless evaluation of plugin `{}` ({round} rounds)", self.plugin_id)));
+            }
+            round += 1;
+            let invocations = self.take_deferred_invocations();
+            let hops = self.take_deferred_dispatches();
+            let answered = !invocations.is_empty() || !hops.is_empty();
+            let mut events = self.settle_invocations(instance, &invocations, scope)?;
+            for hop in &hops {
+                let Effect::DispatchAction { action, args, .. } = hop else { continue };
+                let arguments = match args {
+                    Some(value) => serde_json::from_str(&semio_framework_pack_json::to_json_string(value)).map_err(|error| Self::not_wired("headless evaluation", error))?,
+                    None => serde_json::Value::Null,
+                };
+                self.dispatch_declared_command(instance, action, &arguments, scope)?;
+            }
+            if events.is_empty() { events.push(Event::Wake); }
+            let idle = self.with_native_turn_scoped(instance, &events, scope, |channel, turn| {
+                for effect in &turn.effects { channel.note_deferred(effect); }
+                Ok(matches!(turn.status, semio_framework::kernel::TurnStatus::Idle) && turn.next_wake.is_none())
+            })?;
+            if idle && !answered && self.deferred_effects.is_empty() { return Ok(()); }
+        }
+    }
+}
+//#endregion 🔖️HeadlessEvaluation
 
 #[cfg(test)]
 mod laws {
@@ -177,5 +253,22 @@ mod laws {
         let mut actors = Scripted(Some(ExtensionAnswer::Unanswered));
         let events = settle_extension_effects("procedural", 3, &[invoke(2)], &mut actors, &ActivationScope::detached()).unwrap();
         assert!(matches!(events.as_slice(), [Event::Completed { req: RequestId(2), result: RequestOutcome::Err(_) }]));
+    }
+
+    #[test]
+    fn the_headless_table_matches_its_language_agnostic_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+        for row in fixture["rows"].as_array().unwrap() {
+            let expected = row.get("kick").filter(|kick| !kick.is_null());
+            let actual = headless_kick_in(HEADLESS_EVALUATION, row["pluginId"].as_str().unwrap(), row["port"].as_str().unwrap());
+            match (expected, actual) {
+                (None, None) => {}
+                (Some(expected), Some(actual)) => {
+                    assert_eq!(actual.command_id, expected["commandId"].as_str().unwrap(), "{}", row["name"]);
+                    assert_eq!(actual.arguments, expected["arguments"], "{}", row["name"]);
+                }
+                (expected, actual) => panic!("{}: expected {expected:?}, got {actual:?}", row["name"]),
+            }
+        }
     }
 }

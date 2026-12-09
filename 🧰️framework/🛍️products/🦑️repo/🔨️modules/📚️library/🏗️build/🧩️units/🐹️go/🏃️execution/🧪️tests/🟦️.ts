@@ -54,7 +54,7 @@ test.skipIf(!candidate||!artifacts)("public artifact-backed Go units use admitte
   const native=join(area,"n"),retained=join(area,"r"),timing:number[]=[];
   for(const id of fixture.units){
    const name=unitTargetNameV1(id);
-   const common=["--root",source,"--spec",join(specs,name+".json"),"--lang=de"];
+   const common=["--root",source,"--spec",join(specs,name+".json"),"--language=de"];
    const started=performance.now();
    const proc=Bun.spawn([candidate!,"units","exec",...common,"--out-root",native],{cwd:root,env,stdout:"pipe",stderr:"pipe"});
    const [status,stdout,stderr]=await Promise.all([proc.exited,new Response(proc.stdout).text(),new Response(proc.stderr).text()]);

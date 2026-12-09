@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-mcp",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m04",
+ "atMs": 1796752283793,
+ "digest": "82d6bef346c2903c",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_os_mcp",
+  "message": "cannot find module or crate `semio_framework_diagnostic` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/../../🏠️workspace/🧪️tests/🔬️quick/🤖️headless-agent-and-pending-exchanges/🦀️.rs",
+  "line": 104
+ }
+}

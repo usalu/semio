@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$defs": {
     "SkipReason": {
-      "enum": ["platform", "retirement-pending", "backing-unavailable", "not-mounted", "fresh", "measurement-unavailable", "retry-later", "lease-timeout", "lease-failed", "lease-release-failed", "refresh-failed"]
+      "enum": ["platform", "retirement-pending", "backing-unavailable", "not-mounted", "fresh", "measurement-unavailable", "retry-later", "in-use", "lease-timeout", "lease-failed", "lease-release-failed", "refresh-failed"]
     },
     "Receipt": {
       "type": "object",

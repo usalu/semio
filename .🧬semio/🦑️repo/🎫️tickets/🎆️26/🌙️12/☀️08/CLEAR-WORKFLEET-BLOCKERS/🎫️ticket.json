@@ -1,0 +1,22 @@
+{
+  "title": "Clear Workfleet Blockers",
+  "emoji": "🚧",
+  "status": "open",
+  "description": "Get rid of all workfleet blockers, prioritized by impact using the fleet feedback waves (repo fleet status, compile-health board, REPAIR-*-TEST-BUILD tickets). Top blockers 2026-12-08 11:10: (1) 10 of 17 workers stuck at readiness stage repo-mcp: repo control plane fails to compile (current_assembly.rs:133 shadowed `output`), duplicate/missing Cargo workspace member name under build/⌨️command/🦀️cargo, undeclared compiler-captured source read in captureRevisionV1; (2) g1-m06 missing bootstrap/parsers typescript; (3) sealed snapshot ⌨️command/🧰️utility blocked at 🧰️utility/🟦️.ts:55; (4) compile-health round: cargo jobs fail via build:implementation-source since TG1b-20261205; (5) 99 open crate test-build repair tickets.",
+  "goal": "🎯runningrepo",
+  "sessions": [
+    "30f29668-816e-4b77-90a0-a83d92c1ff48"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-08 11:11:21",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Get rid of all workfleet blockers, prioritized by impact using the fleet feedback waves (repo fleet status, compile-health board, REPAIR-*-TEST-BUILD tickets). Top blockers 2026-12-08 11:10: (1) 10 of 17 workers stuck at readiness stage repo-mcp: repo control plane fails to compile (current_assembly.rs:133 shadowed `output`), duplicate/missing Cargo workspace member name under build/⌨️command/🦀️cargo, undeclared compiler-captured source read in captureRevisionV1; (2) g1-m06 missing bootstrap/parsers typescript; (3) sealed snapshot ⌨️command/🧰️utility blocked at 🧰️utility/🟦️.ts:55; (4) compile-health round: cargo jobs fail via build:implementation-source since TG1b-20261205; (5) 99 open crate test-build repair tickets.",
+      "llm": "opus-5-5"
+    }
+  ]
+}

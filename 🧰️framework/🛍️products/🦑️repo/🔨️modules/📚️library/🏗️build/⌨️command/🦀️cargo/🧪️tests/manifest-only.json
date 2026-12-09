@@ -1,0 +1,17 @@
+[
+ {"name":"split manifest and version","args":["metadata","--no-deps","--offline","--locked","--format-version","1","--manifest-path","/tmp/a/Cargo.toml"],"light":true},
+ {"name":"frozen inline","args":["metadata","--frozen","--no-deps","--format-version=1","--manifest-path=Cargo.toml"],"light":true},
+ {"name":"implicit manifest","args":["metadata","--no-deps","--frozen","--format-version=1"],"light":true},
+ {"name":"resolved graph","args":["metadata","--locked","--offline","--format-version=1"],"light":false},
+ {"name":"unlocked","args":["metadata","--no-deps","--offline","--format-version=1"],"light":false},
+ {"name":"online","args":["metadata","--no-deps","--locked","--format-version=1"],"light":false},
+ {"name":"compiler","args":["build","--no-deps","--offline","--locked","--format-version=1"],"light":false},
+ {"name":"cargo config injection","args":["metadata","--no-deps","--frozen","--format-version=1","--config","build.rustc=x"],"light":false},
+ {"name":"unparsed separator","args":["metadata","--no-deps","--frozen","--format-version=1","--","build"],"light":false},
+ {"name":"manifest option as value","args":["metadata","--no-deps","--frozen","--format-version=1","--manifest-path","--offline"],"light":false},
+ {"name":"duplicate manifest","args":["metadata","--no-deps","--frozen","--format-version=1","--manifest-path=a","--manifest-path=b"],"light":false},
+ {"name":"missing format","args":["metadata","--no-deps","--frozen"],"light":false},
+ {"name":"alternate format","args":["metadata","--no-deps","--frozen","--format-version","2"],"light":false},
+ {"name":"toolchain selector","args":["+nightly","metadata","--no-deps","--frozen","--format-version=1"],"light":false},
+ {"name":"empty manifest","args":["metadata","--no-deps","--frozen","--format-version=1","--manifest-path="],"light":false}
+]

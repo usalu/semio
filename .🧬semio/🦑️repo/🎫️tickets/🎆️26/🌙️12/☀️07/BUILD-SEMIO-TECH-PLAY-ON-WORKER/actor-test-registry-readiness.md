@@ -1,0 +1,9 @@
+# Actor Test Registry Readiness
+
+Play run `20261208T101330027Z-84386-8v91w3` failed actor type generation because nextest invoked offline Cargo metadata and the repository Cargo home lacked `parry3d`. The native test route bypassed the existing registry preparation hook.
+
+The native test route now prepares the registry for the requested manifest before its offline test steps, using the existing locked registry provider and resolved Cargo environment. Registry preparation is separate from lock settlement: it does not refresh or write the snapshot lock. The ordinary Cargo route retains its lock settlement and uses the same registry preparation. The provider refuses when Cargo cannot be admitted, observes the resolved network authority and reports cancellation and fetch failure. Neutral fixture vectors cover relative and Windows manifest argument handling; the existing registry provider tests cover missing crates, network refusal, cancellation and unchanged lock bytes.
+
+Installer run `20261208T113034162Z-44368-1acqbm` installed generation `4a69bd081117` at 03:42:10, after the test-route source edit at 03:31:47 and hook refinement at 03:32:27 on 2026-12-08. The installer used a snapshot for the graph and live source for its tasks; timestamps are consistent with inclusion but do not by themselves prove the compiled source bytes. The parent separately fetched the locked crate and pinned the active retry to its earlier native generation.
+
+Focused regression `repo test-rust semio_framework_repo_cli::repo_cli::cargo::test_verb::offline_test_registry_uses_requested_manifest --no-merge` was admitted as run `20261208T114333567Z-66595-q8bg7h`. It launched the generated-source prerequisite `@semio-tech/ui-styling-tokens:generate` and waited there for several minutes. It was cancelled with exit 130 to avoid competing with the active Play graph plan; it did not compile or produce a test result.

@@ -153,6 +153,28 @@
         "lastLaunchMs": null
       },
       "decision": "watch"
+    },
+    {
+      "name": "observed macOS image watches above the adjusted floor",
+      "input": {
+        "volumeBytes": 34358689792,
+        "freeBytes": 7516192768,
+        "emergencyBytes": 4294967296,
+        "nowMs": 1000000,
+        "lastLaunchMs": null
+      },
+      "decision": "watch"
+    },
+    {
+      "name": "observed macOS image collects before the component reserve",
+      "input": {
+        "volumeBytes": 34358689792,
+        "freeBytes": 6979321856,
+        "emergencyBytes": 4294967296,
+        "nowMs": 1000000,
+        "lastLaunchMs": null
+      },
+      "decision": "launch"
     }
   ],
   "outOfSpaceVectors": [

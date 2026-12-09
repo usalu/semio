@@ -1,11 +1,13 @@
-/** 🏁 Headless end-to-end matrix runner. Usage: node run.mjs <2d|3d|viewer2d|viewer3d> [--only ids|areas|E3D-16,...] [--skip-slow] [--boot-timeout 420] [--list] [--headed] [--url URL] [--append] [--force]
+/** 🏁 Headless end-to-end matrix runner. Each row carries interactiveMs (first-effect budget) and effectMs (measured); a correct check over budget is SLOW and counts as a failure. Usage: node run.mjs <2d|3d|viewer2d|viewer3d> [--only ids|areas|E3D-16,...] [--skip-slow] [--boot-timeout 420] [--list] [--headed] [--url URL] [--append] [--force]
  * --legacy-caption: smoke against a wasm without the DOM results caption (2D before the caption fix): boot and solved waits ignore the caption (fixed 15 s solve wait); caption-reading checks are then meaningless.
- * --force keeps running checks after a boot-hang (smoke of the shell selectors only; rows are marked forced). */
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+ * --force keeps running checks after a boot-hang (smoke of the shell selectors only; rows are marked forced).
+ * --resume keeps the rows already in <out>/results.jsonl and runs only the checks without one (resumes a run a reboot or crash cut short); harness-error rows rerun. A crashed browser is relaunched and its check retried once. */
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { APPS } from "./apps.mjs";
 import { BootHang, Ctx } from "./lib.mjs";
+import { budgetOf, judge } from "./budgets.mjs";
 import { coreChecks } from "./checks-core.mjs";
 import { modelChecks } from "./checks-model.mjs";
 import { resultsChecks } from "./checks-results.mjs";
@@ -33,20 +35,32 @@ if (checks.length === 0) {
   console.error(`No matrix checks selected for ${appKey}${only.length ? ` (${only.join(", ")})` : ""}`);
   process.exit(2);
 }
-if (flag("list", false)) { for (const c of checks) console.log(`${c.id}\t${c.area}\t${c.invIds.join(",")}\t${c.expected}`); console.log(`${checks.length} checks`); process.exit(0); }
+if (flag("list", false)) { for (const c of checks) console.log(`${c.id}\t${c.area}\t${budgetOf(c)} ms\t${c.invIds.join(",")}\t${c.expected}`); console.log(`${checks.length} checks`); process.exit(0); }
 
-if (!flag("append", false)) rmSync(out, { recursive: true, force: true });
+const resume = flag("resume", false) === true;
+if (!flag("append", false) && !resume) rmSync(out, { recursive: true, force: true });
 mkdirSync(dirs.shots, { recursive: true });
 const jsonl = `${out}/results.jsonl`;
-const emit = row => { appendFileSync(jsonl, JSON.stringify(row) + "\n"); console.log(`${row.status.padEnd(9)} ${row.id} (${row.ms} ms) ${String(row.observed).slice(0, 160)}`); };
+if (resume && existsSync(jsonl)) {
+  const done = new Set(readFileSync(jsonl, "utf8").split("\n").filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } }).filter(r => r.status !== "BOOT-HANG" && !String(r.observed).startsWith("harness error")).map(r => r.id));
+  checks = checks.filter(c => !done.has(`${app.key}.${c.id}`));
+  console.log(`--resume: ${done.size} rows kept, ${checks.length} checks left`);
+  if (checks.length === 0) process.exit(0);
+}
+const emit = row => { appendFileSync(jsonl, JSON.stringify(row) + "\n"); tally[row.status] = (tally[row.status] ?? 0) + 1; console.log(`${row.status.padEnd(9)} ${row.id} (${row.ms} ms${row.effectMs != null ? `, effect ${row.effectMs}/${row.interactiveMs} ms` : ""}) ${String(row.observed).slice(0, 160)}`); };
+const tally = {};
 const withTimeout = (p, ms) => new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`timeout after ${Math.round(ms / 1000)} s`)), ms); p.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); }); });
 
-const browser = await chromium.launch({ headless: !flag("headed", false) });
+const launch = () => chromium.launch({ headless: !flag("headed", false) });
+const crashed = e => /Target crashed|has been closed|Browser closed|Target closed/i.test(String(e));
+let browser = await launch();
 const stop = async () => { await browser.close().catch(() => {}); };
 process.on("SIGINT", async () => { await stop(); process.exit(130); });
 let code = 0;
 try {
-  const x = new Ctx(app, browser, dirs); x.legacyCaption = flag("legacy-caption", false) === true; await x.init();
+  const open = async () => { const c = new Ctx(app, browser, dirs); c.legacyCaption = flag("legacy-caption", false) === true; await c.init(); return c; };
+  let x = await open();
+  const relaunch = async () => { await browser.close().catch(() => {}); browser = await launch(); x = await open(); await x.boot(bootMs); };
   if (process.env.FEM_RETIRE_TRACE === "1") {
     x.page.on("console", message => {
       if (message.text().includes("[FEM2D-RETIRE")) appendFileSync(`${out}/fem2d-retirement-live.txt`, message.text() + "\n");
@@ -62,16 +76,19 @@ try {
     console.log("--force: continuing without a booted model (smoke of shell selectors only)");
   }
   let fresh = true; let firstRun = true; const forced = code === 3;
-  for (const c of checks) {
+  const relaunched = new Set();
+  for (let i = 0; i < checks.length; i++) {
+    const c = checks[i];
     const row = { forced, id: `${app.key}.${c.id}`, app: app.key, area: c.area, action: c.action, expected: c.expected, inv: c.invIds };
     const t = Date.now(); let res;
     try {
       if ((c.fresh && !fresh && !forced) || x.needsReload) { await x.reload(bootMs); x.needsReload = false; x.exported = x.exported; }
       else if (!fresh && !forced && !(await x.healthy().catch(() => false))) await x.reload(bootMs);
       fresh = false; firstRun = false;
-      const mark = x.mark(); x.freeLayout = false;
+      const mark = x.mark(); x.freeLayout = false; x.resetEffects();
       try { res = await withTimeout(c.run(x), c.timeout ?? 120000); }
       catch (e) { res = { pass: false, observed: (process.env.MATRIX_STACK ? String(e.stack).split("\n").filter(l => /matrix-v3/.test(l)).slice(0, 4).map(l => l.replace(/^.*matrix-v3./, "")).join(" <- ") + " | " : "") + String(e.message ?? e).split("\n").map(l => l.trim()).filter((l, i) => i === 0 || /locator\(|intercepts|not visible|not enabled|not stable|outside of the viewport/.test(l)).slice(0, 5).join(" || ").slice(0, 700) }; if (/timeout after/.test(res.observed)) x.needsReload = true; }
+      row.measured = x.effectMs();
       if (c.after) await withTimeout(c.after(x), 60000).catch(() => {});
       const con = x.consoleSince(mark);
       if (res.pass === true && con.fatal > 0) { res.pass = false; res.observed += ` | CONSOLE FATAL: ${con.fatalFirst.join(" || ")}`; }
@@ -81,10 +98,14 @@ try {
     } catch (e) {
       if (e instanceof BootHang) { row.observed = `reload ${e.message}`; row.pass = false; row.status = "BOOT-HANG"; row.ms = Date.now() - t; row.shot = await x.shot(row.id); emit(row); code = 3; break; }
       res = { pass: false, observed: `harness error ${String(e).slice(0, 300)}` };
+      if (crashed(e) && !relaunched.has(c.id)) { relaunched.add(c.id); console.log(`browser crashed at ${row.id}: relaunching and retrying it`); await relaunch(); fresh = true; i--; continue; }
     }
-    row.observed = res.observed; row.pass = res.pass; row.status = res.pass === true ? "PASS" : res.pass === null ? "SKIP" : "FAIL";
+    const verdict = judge(c, res, row.measured ?? null);
+    row.observed = verdict.slow ? `${res.observed} | SLOW: ${verdict.slow}` : res.observed; row.pass = res.pass === true && !verdict.slow ? true : res.pass === null ? null : false; row.status = verdict.status;
+    Object.assign(row, { interactiveMs: verdict.interactiveMs, effectMs: verdict.effectMs, settleMs: verdict.settleMs, settleBudgetMs: verdict.settleBudgetMs, latency: verdict.unmeasured ? "unmeasured" : c.static ? "static" : "measured" });
+    delete row.measured;
     if (res.stall) row.stall = true;
-    if (row.status === "FAIL" && code === 0) code = 1;
+    if ((row.status === "FAIL" || row.status === "SLOW") && code === 0) code = 1;
     row.ms = Date.now() - t; row.shot = await x.shot(row.id); emit(row);
   }
   if (process.env.FEM_GUEST_TRACE === "1") await writeGuestTrace(x.page, `${out}/guest-trace.json`);
@@ -97,5 +118,6 @@ try {
   if (code === 0) code = 1;
 }
 finally { await stop(); }
+console.log(`summary ${JSON.stringify(tally)} (SLOW counts as failure)`);
 console.log(`done, results in ${jsonl}`);
 process.exit(code);

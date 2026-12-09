@@ -5,7 +5,14 @@
     "Policy": {
       "const": {
         "version": 1,
-        "variants": ["gis2d", "layout", "raster"],
+        "variants": [
+          "gis2d",
+          "layout",
+          "raster",
+          "bim",
+          "cad",
+          "draw"
+        ],
         "renderer": "react",
         "profile": "prototype",
         "facet": "renderer",
@@ -14,19 +21,32 @@
             "id": "surface",
             "sourceOwner": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust",
             "manifest": "🧰️framework/🔨️modules/🗺️surface/🧩️component/📦️packages/🦀️rust/Cargo.toml",
-            "package": "semio-framework-surface-component"
+            "package": "semio-framework-surface-component",
+            "producer": "browser-canvas"
           },
           {
             "id": "editor",
             "sourceOwner": "🧰️framework/🔨️modules/✍️editor/📦️packages/🦀️rust",
             "manifest": "🧰️framework/🔨️modules/✍️editor/🧩️component/📦️packages/🦀️rust/Cargo.toml",
-            "package": "semio-framework-editor-component"
+            "package": "semio-framework-editor-component",
+            "producer": "browser-canvas"
           },
           {
             "id": "graph",
             "sourceOwner": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📦️packages/🦀️rust",
             "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧩️component/📦️packages/🦀️rust/Cargo.toml",
-            "package": "semio-os-node-graph-component"
+            "package": "semio-os-node-graph-component",
+            "producer": "browser-canvas"
+          }
+        ],
+        "selectedEngines": [
+          {
+            "variant": "cad",
+            "id": "spatial-session",
+            "sourceOwner": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",
+            "manifest": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+            "package": "semio-s-spatial-kernel-semio-session-component",
+            "producer": "browser-module"
           }
         ],
         "sourceCut": true

@@ -41,5 +41,14 @@
     "maximumMegabytes": 360,
     "maximumReleasedMegabytes": 310,
     "maximumObjects": 1900000
+  },
+  "ownerSeries": {
+    "owner": 0,
+    "stride": 40,
+    "owners": 4,
+    "maximumFirstMegabytes": 850,
+    "maximumLastMegabytes": 1024,
+    "maximumGrowthAfterSecondMegabytesPerOwner": 40,
+    "maximumReleasedMegabytes": 900
   }
 }

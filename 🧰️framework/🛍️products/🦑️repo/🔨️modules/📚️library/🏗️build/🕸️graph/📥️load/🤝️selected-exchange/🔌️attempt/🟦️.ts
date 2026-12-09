@@ -13,6 +13,8 @@ import {createProjectFileIndexV1} from "../../../🧭️file-owner/🟨️.mjs";
 import {registerSliceReportSourceV1,sliceReadStepV1,sliceReadActiveV1} from "../../../../🧠️memory/📋️slice-report/🟨️.mjs";
 import {SELECTED_EXCHANGE_TEXTS_V1,selectedGenerationV1,type SelectedAdmissionEntryV1,type SelectedSealedV1} from "../🟦️.ts";
 import {publishBoundV1} from "../🛡️publish-bound/🟦️.ts";
+import { resolveLanguageV1 } from "../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
+import { CATALOG_LANGUAGES_V1 } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
 const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
 
@@ -43,7 +45,7 @@ export async function loadSelectedThroughFleetV1<G>(port:SelectedAttemptPortV1<G
  let environment=port.environment??process.env,client:GraphFleetClientV1|undefined;
  try{client=port.client??selectedFleetClientV1(port.root,environment);}catch{client=undefined;}
  if(client===undefined)return port.attempt();
- const language=environment.SEMIO_LANGUAGE==="de"?"de":"en",say=port.say??((line:string)=>{try{process.stderr.write(line+"\n");}catch{}}),host=hostOfRootV1(port.root),platform=port.platform??`${process.platform}-${process.arch}`.toLowerCase();
+ const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment).language,say=port.say??((line:string)=>{try{process.stderr.write(line+"\n");}catch{}}),host=hostOfRootV1(port.root),platform=port.platform??`${process.platform}-${process.arch}`.toLowerCase();
  let result:G|undefined,ran=false,failed=false,failure:unknown,ownerOf:(relative:string)=>string|undefined=()=>undefined;
  const bound=publishBoundV1({environment,resident:port.resident,signal:port.signal});
  const sealedOf=async():Promise<SelectedSealedV1|undefined>=>{

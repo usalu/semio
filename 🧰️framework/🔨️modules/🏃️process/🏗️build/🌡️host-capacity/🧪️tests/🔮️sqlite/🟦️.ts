@@ -41,15 +41,15 @@ export function sqliteHostOracleV1(policy:HostCapacityPolicyV1,item:Omit<HostCas
      CASE WHEN ${quoted} IS NOT NULL THEN ${quoted} WHEN NOT ${free} THEN 'queue-order' WHEN ${slotted} THEN 'ramp' WHEN ${normal} THEN CASE WHEN ${count}<w.pref THEN 'reduced' ELSE 'fits' END WHEN NOT ${fitsMinimum} THEN 'memory' WHEN ${overrideDue} THEN 'override' WHEN ${soft}=1 THEN '${softReason}' ELSE 'load' END,
      s.room-CASE WHEN ${admit} THEN MIN(w.fixed+(${jobs})*w.perjob,${cap}) ELSE 0 END,
      CASE WHEN s.load IS NULL THEN NULL ELSE s.load-(${jobs})*w.cpu END,
-     CASE WHEN s.blocked=1 THEN 1 WHEN ${admit} THEN CASE WHEN s.heads IS NOT NULL AND s.heads+1>=${limit} THEN 1 ELSE 0 END WHEN ${waiting} AND ${patient} THEN 1 ELSE 0 END,
+     CASE WHEN s.blocked=1 THEN 1 WHEN ${admit} THEN CASE WHEN s.heads IS NOT NULL AND s.heads+1>=${limit} THEN 1 ELSE 0 END WHEN ${waiting} AND ${patient} AND ${item.nowMs}-w.arrived<${policy.wait.agingMilliseconds} THEN 1 ELSE 0 END,
      s.admitted+CASE WHEN ${admit} THEN 1 ELSE 0 END,
      CASE WHEN s.blocked=1 THEN s.heads WHEN ${admit} THEN CASE WHEN s.heads IS NULL THEN NULL ELSE s.heads+1 END WHEN ${waiting} AND NOT ${patient} THEN MAX(COALESCE(s.heads,-1),${bypassed}) ELSE s.heads END,
      s.own+(${jobs})*w.cpu,
      s.rampers+CASE WHEN ${admit} AND w.slot=1 THEN 1 ELSE 0 END,
      CASE WHEN s.reserve=1 THEN 1 WHEN ${foreignHeld} AND ${patient} AND ${item.nowMs}-w.arrived<${policy.wait.agingMilliseconds} THEN 1 ELSE 0 END
     FROM step s JOIN w ON w.ord=s.ord+1)
-   SELECT id,verdict,jobs,reserved,reason FROM step WHERE ord>0 ORDER BY ord`;
-  const decisions=(database.query(sql).all() as {id:string;verdict:"admit"|"wait";jobs:number;reserved:number;reason:HostDecisionV1["reason"]}[]).map(row=>({id:row.id,verdict:row.verdict,jobs:row.jobs,reservedMegabytes:row.reserved,reason:row.reason}));
+   SELECT id,verdict,jobs,reserved,reason,room,ord FROM step WHERE ord>0 ORDER BY ord`;
+  const decisions=(database.query(sql).all() as {id:string;verdict:"admit"|"wait";jobs:number;reserved:number;reason:HostDecisionV1["reason"];room:number;ord:number}[]).map(row=>({id:row.id,verdict:row.verdict,jobs:row.jobs,reservedMegabytes:row.reserved,reason:row.reason,...row.verdict==="admit"?{trace:{rule:row.reason==="override"?"essential" as const:"room" as const,spareMegabytes:row.room,ahead:row.ord-1}}:{}}));
   return {floorMegabytes:floor,unrealizedMegabytes:totals.unrealized,headroomMegabytes:room,binding:budget<observed?"budget":"available",loadRoom:load,reachableMegabytes:drainedRoom,decisions};
  }finally{database.close();}
 }

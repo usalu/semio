@@ -23,6 +23,11 @@ export function frozenOriginOfV1(candidate,environment){
  }catch{return undefined;}
 }
 
+/** 🏠️ The checkout whose machine state and caches (Cargo target and build directories, leases, stores) a caller uses: the original live checkout inside a command snapshot, else its own workspace. The sources are the snapshot's by value, the machine state is never the snapshot's. */
+export function machineRootOfV1(caller){
+ return resolve(caller.originalRoot??caller.workspaceRoot);
+}
+
 /** 🪪️ The plain workspace caller of a process born in `root`: inside a command snapshot it names the original checkout the verified receipt of `environment` copies, so every same-checkout check can honour it. */
 export function workspaceCallerV1(root,environment){
  const original=frozenOriginOfV1(root,environment);return original===undefined||original===resolve(root)?{workspaceRoot:root}:{workspaceRoot:root,originalRoot:original};

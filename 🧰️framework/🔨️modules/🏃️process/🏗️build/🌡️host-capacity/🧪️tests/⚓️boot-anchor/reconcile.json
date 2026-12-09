@@ -1,0 +1,15 @@
+{
+  "toleranceMilliseconds": 120000,
+  "reconcile": [
+    {"name": "a missing anchor is taken from the physical boot, to the second", "stored": null, "bootAtMs": 1796345071476, "uptimeMs": 239841000, "expected": {"bootAtMs": 1796345071000, "uptimeMs": 239841000}},
+    {"name": "the anchor of an earlier boot, taken at a small uptime, is replaced", "stored": {"bootAtMs": 1795358027000, "uptimeMs": 115000}, "bootAtMs": 1796345071476, "uptimeMs": 239841000, "expected": {"bootAtMs": 1796345071000, "uptimeMs": 239841000}},
+    {"name": "the anchor of this boot stays", "stored": {"bootAtMs": 1796345071000, "uptimeMs": 115000}, "bootAtMs": 1796345071476, "uptimeMs": 239841000, "expected": null},
+    {"name": "a boot instant that the anchor and its own uptime explain stays", "stored": {"bootAtMs": 1796344871000, "uptimeMs": 115000}, "bootAtMs": 1796345071476, "uptimeMs": 239841000, "expected": null},
+    {"name": "an uptime that ran backwards is a new boot", "stored": {"bootAtMs": 1796345071000, "uptimeMs": 500000}, "bootAtMs": 1796349071476, "uptimeMs": 30000, "expected": {"bootAtMs": 1796349071000, "uptimeMs": 30000}},
+    {"name": "an anchor that is later than the physical boot stays", "stored": {"bootAtMs": 1796345171000, "uptimeMs": 115000}, "bootAtMs": 1796345071476, "uptimeMs": 239841000, "expected": null}
+  ],
+  "current": [
+    {"name": "a grant of this physical boot is not current under the anchor of an earlier boot", "grantBootAtMs": 1796345071476, "anchorBootAtMs": 1795358027000, "current": false},
+    {"name": "the same grant is current under the reconciled anchor", "grantBootAtMs": 1796345071476, "anchorBootAtMs": 1796345071000, "current": true}
+  ]
+}

@@ -1,7 +1,10 @@
 import {retainCompilerGrowthV1,type SettleRevokedCompilerV1} from "../../🎟️admission/🌱️growth-port/🔒️custody/🟦️.ts";
+import {beginAdmissionWaitV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 import {validateJsonSchemaSubset}from"../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import type{NativeBuildPassV1}from"../📋️contract/🟦️.ts";
+import type{GrantGrowthVerdictV1}from"../../🎟️admission/🏔️ceiling/🟦️.ts";
 import{ADMISSION_POLICY_V1,componentFinalKeyV1,componentFinalPeaksV1,unitKeyPartsV1,historyProfileLtoV1,predictPeakBytesV1,quantileR7V1,type UnitObservationV1}from"../../🎟️admission/🟦️.ts";
 
 const policy=schema.definitions.Policy.const;
@@ -40,7 +43,7 @@ export class FleetPlacementFailedErrorV1 extends Error{constructor(message:strin
 
 /** 🌱️ How a parent grant that may still grow tells and learns: `ceilingMegabytes` is the most this machine could ever give it (its memory less the floor of the capacity gate), `exact` that its holder never grows it in place (a requirement above it is carried only by `acquire`, a supplementary reservation of the difference beside the grant, `undefined` when the gate refuses it; without `acquire` an exact grant refuses at once), `waitMilliseconds` how long a requirement above the grant waits for it, `refresh` reads the allowance it holds now (megabytes, undefined when unreadable) and `declare` tells the holder what the run needs, so the class learns it even when the run is refused. */
 export type ParentComponentGrowthAnswerV1 = Readonly<{release:()=>void;megabytes?:number;revoked?:AbortSignal}> | Readonly<{reason:"timeout"|"cancelled"|"authentication";queuedMegabytes?:number}> | undefined;
-export type ParentComponentGrowthV1=Readonly<{ceilingMegabytes:number;waitMilliseconds:number;retryWaitMilliseconds?:number;refresh:()=>number|undefined;declare:(megabytes:number)=>void;onGrowthRevoked?:SettleRevokedCompilerV1;exact?:boolean;authenticated?:()=>boolean;acquire?:(extraMegabytes:number,signal?:AbortSignal,recalculate?:()=>number,waitMilliseconds?:number,retry?:Readonly<{waitMilliseconds:number;queuedMegabytes:number;valid:()=>boolean}>)=>Promise<ParentComponentGrowthAnswerV1>}>;
+export type ParentComponentGrowthV1=Readonly<{ceilingMegabytes:number;stepMegabytes?:number;verdict?:(needMegabytes:number,grantMegabytes:number,stepMegabytes:number)=>GrantGrowthVerdictV1|undefined;say?:(line:string)=>void;waitMilliseconds:number;retryWaitMilliseconds?:number;refresh:()=>number|undefined;declare:(megabytes:number)=>void;onGrowthRevoked?:SettleRevokedCompilerV1;exact?:boolean;authenticated?:()=>boolean;acquire?:(extraMegabytes:number,signal?:AbortSignal,recalculate?:()=>number,waitMilliseconds?:number,retry?:Readonly<{waitMilliseconds:number;queuedMegabytes:number;valid:()=>boolean}>)=>Promise<ParentComponentGrowthAnswerV1>}>;
 
 /** 🧮️ The explicit memory allowance shared across every profile lane of a component build, with each pass charged until its body settles. A grant that may still grow (`growth`) follows the allowance the holder grants now, never below what it held, so a requirement above it waits instead of refusing while it can still be carried. */
 export class ParentComponentMemoryV1{
@@ -48,12 +51,36 @@ export class ParentComponentMemoryV1{
  #supplementaryMegabytes=0;
  #allowanceMegabytes:number;
  #timedOut?:Readonly<{allowance:number;extra:number}>;
+ #waitedOut=false;
+ #unattainable?:Readonly<{required:number;room:number}>;
  constructor(allowanceMegabytes:number,readonly baselineMegabytes=0,readonly growth?:ParentComponentGrowthV1){this.#allowanceMegabytes=allowanceMegabytes;}
  get allowanceMegabytes():number{return this.#allowanceMegabytes;}
  /** 🪙️ Adds supplementary reservations held by this component scope to the authenticated parent. */
  brokerAllowanceBytes(parentBytes:number|undefined):number|undefined{return parentBytes===undefined||parentBytes<=0?parentBytes:parentBytes+this.#supplementaryMegabytes*1048576;}
  get maximumPassMegabytes():number{return this.#allowanceMegabytes-this.baselineMegabytes;}
  get remainingMegabytes():number{return this.maximumPassMegabytes-this.#heldMegabytes;}
+ /** 🪫️ Whether the grant cannot even carry the controller beside the passes: no pass can run alone with "the rest of the grant", so the build must keep waiting for a wider one. */
+ get carriesNothing():boolean{return this.maximumPassMegabytes<=0;}
+ /** 🧗️ Set while the last ask shrunk to its minimal step could not even be served within its wait: the host holds less free beyond the floor than the step needs, so no wider grant will come. */
+ get unattainable():Readonly<{required:number;room:number}>|undefined{return this.#unattainable;}
+ /** 🪜️ The ask that lets the grant carry one final beside the controller: the whole shortfall when the host has no step wired or the room carries it, else the minimal step; `0` when the grant already carries a step and the pass runs with what it holds. */
+ #ask(need:number,wanted:number):number{
+  const growth=this.growth,step=growth?.stepMegabytes;
+  if(step===undefined||growth?.verdict===undefined){this.#unattainable=undefined;return wanted;}
+  const lift=Math.max(0,this.baselineMegabytes+step-this.#allowanceMegabytes),verdict=growth.verdict(need,this.#allowanceMegabytes,Math.max(1,lift));
+  if(verdict?.kind!=="step"&&verdict?.kind!=="wait"){this.#unattainable=undefined;return wanted;}
+  const room=verdict.kind==="wait"?Math.max(0,verdict.roomMegabytes):verdict.roomMegabytes;
+  if(verdict.kind==="step"){
+   this.#unattainable=undefined;
+   if(lift<=0){growth.say?.(describeParentGrowthV1("keeps",{wanted,room}));return 0;}
+   growth.say?.(describeParentGrowthV1("shrunk",{wanted,step:lift,room}));
+   return Math.min(wanted,lift);
+  }
+  this.#unattainable=lift>0?{required:need,room}:undefined;
+  return lift>0?Math.min(wanted,lift):0;
+ }
+ /** ⌛️ Whether the last wider grant asked for ran out of its wait while still queued (not refused, not cancelled). */
+ get waitedOut():boolean{return this.#waitedOut;}
  refresh():number{
   const live=this.growth?.refresh();
   if(live!==undefined&&Number.isFinite(live))this.#allowanceMegabytes=Math.max(this.#allowanceMegabytes,Math.floor(live)+this.#supplementaryMegabytes);
@@ -65,18 +92,22 @@ export class ParentComponentMemoryV1{
  growable(megabytes:number):boolean{return this.growth!==undefined&&this.baselineMegabytes+megabytes<=this.growth.ceilingMegabytes&&(this.growth.acquire!==undefined||this.growth.exact!==true);}
  async acquire(megabytes:number,signal?:AbortSignal):Promise<boolean>{
   this.refresh();
-  const extra=this.baselineMegabytes+megabytes-this.#allowanceMegabytes;
-  if(extra<=0){this.#timedOut=undefined;return true;}
+  const wanted=this.baselineMegabytes+megabytes-this.#allowanceMegabytes;
+  if(wanted<=0){this.#timedOut=undefined;this.#unattainable=undefined;return true;}
+  const extra=this.#ask(this.baselineMegabytes+megabytes,wanted);
+  if(this.#unattainable!==undefined){this.#waitedOut=true;this.#timedOut=undefined;return false;}
+  if(extra<=0)return false;
   const growth=this.growth, prior=this.#timedOut;
   const same=prior!==undefined&&prior.allowance===this.#allowanceMegabytes&&prior.extra===extra&&growth?.exact===true&&growth.authenticated?.()===true;
   if(!same)this.#timedOut=undefined;
-  const recalculate=()=>{this.refresh();return Math.max(0,this.baselineMegabytes+megabytes-this.#allowanceMegabytes);};
-  const retry=same&&growth?.retryWaitMilliseconds!==undefined?{waitMilliseconds:growth.retryWaitMilliseconds,queuedMegabytes:extra,valid:()=>{this.refresh();return growth.authenticated?.()===true&&this.#allowanceMegabytes===prior!.allowance&&this.baselineMegabytes+megabytes-this.#allowanceMegabytes===prior!.extra;}}:undefined;
+  const recalculate=()=>{this.refresh();return Math.min(extra,Math.max(0,this.baselineMegabytes+megabytes-this.#allowanceMegabytes));};
+  const retry=same&&growth?.retryWaitMilliseconds!==undefined?{waitMilliseconds:growth.retryWaitMilliseconds,queuedMegabytes:extra,valid:()=>{this.refresh();return growth.authenticated?.()===true&&this.#allowanceMegabytes===prior!.allowance&&Math.min(extra,this.baselineMegabytes+megabytes-this.#allowanceMegabytes)===prior!.extra;}}:undefined;
   const held=await growth?.acquire?.(extra,signal,recalculate,growth?.waitMilliseconds,retry);
+  this.#waitedOut=held!==undefined&&"reason" in held&&held.reason==="timeout";
   if(held===undefined){this.#timedOut=undefined;return false;}
   if("reason" in held){
    this.refresh();
-   const actual=this.baselineMegabytes+megabytes-this.#allowanceMegabytes;
+   const actual=Math.min(extra,this.baselineMegabytes+megabytes-this.#allowanceMegabytes);
    this.#timedOut=held.reason==="timeout"&&growth?.exact===true&&growth.authenticated?.()===true&&actual>0&&held.queuedMegabytes===actual?{allowance:this.#allowanceMegabytes,extra:actual}:undefined;
    return false;
   }
@@ -84,9 +115,9 @@ export class ParentComponentMemoryV1{
   const custody=retainCompilerGrowthV1(held,growth?.onGrowthRevoked);
   const booked=held.megabytes??extra;
   if(held.revoked?.aborted){custody.release();held.revoked.throwIfAborted();}
-  if(!Number.isSafeInteger(booked)||booked<0||booked>extra){custody.release();throw Error("Actual supplementary reservation required");}
+  if(!Number.isSafeInteger(booked)||booked<0||booked>extra){custody.release();throw refuseNativeBuildV1("invalid","component-pass.actual-supplementary-reservation-required");}
   this.refresh();
-  if(this.#allowanceMegabytes+booked<this.baselineMegabytes+megabytes){custody.release();throw Error("Supplementary reservation does not cover the component requirement");}
+  if(this.#allowanceMegabytes+booked<Math.min(this.baselineMegabytes+megabytes,this.#allowanceMegabytes+extra)){custody.release();throw refuseNativeBuildV1("invalid","component-pass.supplementary-reservation-does-not-cover-the-component");}
   this.#releases.push(custody.release);this.#supplementaryMegabytes+=booked;this.#allowanceMegabytes+=booked;return true;
  }
  releaseGrowth():void{this.#timedOut=undefined;for(const release of this.#releases.splice(0))release();this.#supplementaryMegabytes=0;}
@@ -107,6 +138,21 @@ export class ParentComponentMemoryRequiredErrorV1 extends Error{
  }
 }
 
+/** 🧗️ The minimal step the grant could not give: the host holds less free memory beyond its floor than one final needs and no fleet placement helps, so waiting for a wider grant would never end. */
+export class ParentComponentGrowthUnattainableErrorV1 extends Error{
+ constructor(readonly requiredMegabytes:number,readonly roomMegabytes:number,readonly stepMegabytes:number){
+  const messages=schema.definitions.Messages.const,values={required:requiredMegabytes,room:roomMegabytes,step:stepMegabytes};
+  super([messages.en.errors.growthUnattainable,messages.de.errors.growthUnattainable].map(message=>fill(message,values)).join(" / "));
+  this.name="ParentComponentGrowthUnattainableErrorV1";
+ }
+}
+
+/** 🪜️ Says in both languages (English first, German second) that an ask above the free memory shrinks to its minimal step (`shrunk`) or that the pass starts with the memory it holds (`keeps`).
+ * @see ./🧬️schema/🔣️.json */
+export function describeParentGrowthV1(name:"shrunk"|"keeps",values:Readonly<Record<string,string|number>>):string{
+ return(["en","de"] as const).map(language=>fill(schema.definitions.Messages.const[language].growth[name],{operation:"component build",...values})).join(" / ");
+}
+
 const pause=(milliseconds:number,wake:Iterable<Promise<void>>,signal?:AbortSignal):Promise<void>=>new Promise<void>(resolve=>{
  let timer:ReturnType<typeof setTimeout>|undefined;
  const done=()=>{if(timer!==undefined)clearTimeout(timer);signal?.removeEventListener("abort",done);resolve();};
@@ -114,6 +160,12 @@ const pause=(milliseconds:number,wake:Iterable<Promise<void>>,signal?:AbortSigna
  if(signal?.aborted)done();
  for(const task of wake)void task.then(done,done);
 });
+
+/** ⏳️ Waits for capacity while none of our own passes runs: that queueing is admission wait, so the build deadline does not count it and the build queues until admitted or cancelled. */
+const capacityPause=async(milliseconds:number,running:ReadonlySet<Promise<void>>,signal?:AbortSignal):Promise<void>=>{
+ const end=running.size?()=>undefined:beginAdmissionWaitV1();
+ try{await pause(milliseconds,running,signal);}finally{end();}
+};
 
 /** 🔒️ Owns one target/build pair across Cargo attempt sequences. */
 export class CargoAttemptScopeV1{
@@ -199,14 +251,15 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
   }
   const localFits=parentMemory===undefined||required<=parentMemory.maximumPassMegabytes;
   const fleetBusy=fleet?.waitForCompatibleSlot&&fleetVerdict?.reason==="fleet-busy"&&waited<policy.fleetBusyWaitMilliseconds;
-  const growing=parentMemory!==undefined&&!localFits&&!fleetBusy&&parentMemory.growable(required)&&(state.waitedSince===undefined||waited<parentMemory.growth!.waitMilliseconds)&&state.alone!==true;
+  const growing=parentMemory!==undefined&&!localFits&&!fleetBusy&&parentMemory.growable(required)&&(parentMemory.carriesNothing||(state.waitedSince===undefined||waited<parentMemory.growth!.waitMilliseconds)&&state.alone!==true);
   if(growing&&parentMemory.growth!.acquire!==undefined){
    const releaseScope=options.scope?.tryAcquire();
    if(options.scope&&!releaseScope)return"poll";
    try{if(await parentMemory.acquire(required,options.signal))return"poll";}
    finally{releaseScope?.();}
    options.signal?.throwIfAborted();
-   state.alone=true;
+   if(parentMemory.carriesNothing&&parentMemory.waitedOut&&parentMemory.unattainable!==undefined&&parentMemory.growth?.stepMegabytes!==undefined&&fleetVerdict?.reason!=="fleet-busy")throw new ParentComponentGrowthUnattainableErrorV1(parentMemory.unattainable.required,parentMemory.unattainable.room,parentMemory.growth.stepMegabytes);
+   if(!(parentMemory.carriesNothing&&parentMemory.waitedOut))state.alone=true;
    return"poll";
   }
   if(growing&&state.waitedSince===undefined)parentMemory.growth!.declare(parentMemory.baselineMegabytes+required);
@@ -237,7 +290,7 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
   options.check();
   options.signal?.throwIfAborted();
   const sequential=next!==undefined&&(!offloadable(next)||!parentMemory&&options.jobs<=1);
-  if(retry===undefined&&sequential&&!parentMemory){if(running.size){await Promise.race(running);continue;}const releaseScope=options.scope?.tryAcquire();if(options.scope&&!releaseScope){await pause(local?.pollMilliseconds??fleet?.pollMilliseconds??policy.localJobsPollMilliseconds,running,options.signal);continue;}pending.shift();await launch(next,"local",0,0,undefined,releaseScope);continue;}
+  if(retry===undefined&&sequential&&!parentMemory){if(running.size){await Promise.race(running);continue;}const releaseScope=options.scope?.tryAcquire();if(options.scope&&!releaseScope){await capacityPause(local?.pollMilliseconds??fleet?.pollMilliseconds??policy.localJobsPollMilliseconds,running,options.signal);continue;}pending.shift();await launch(next,"local",0,0,undefined,releaseScope);continue;}
   let outcome:"started"|"poll"|"settle"="settle";
   if(retry!==undefined)outcome=await attempt(retry,true);
   if(!open())break;
@@ -247,7 +300,7 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
    outcome=second==="started"?"started":second==="poll"||outcome==="poll"?"poll":"settle";
   }
   if(!open())break;
-  if(outcome==="poll"||outcome==="settle"&&!running.size)await pause(local?.pollMilliseconds??fleet?.pollMilliseconds??policy.localJobsPollMilliseconds,running,options.signal);
+  if(outcome==="poll"||outcome==="settle"&&!running.size)await capacityPause(local?.pollMilliseconds??fleet?.pollMilliseconds??policy.localJobsPollMilliseconds,running,options.signal);
   else if(outcome==="settle")await Promise.race(running);
  }}catch(error){if(!failure){failure={error};options.fail?.(error);}}
  while(running.size)await Promise.allSettled([...running]);

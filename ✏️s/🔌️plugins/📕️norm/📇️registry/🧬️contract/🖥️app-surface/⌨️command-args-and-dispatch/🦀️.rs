@@ -102,8 +102,6 @@ where
 /// 🧾️ The live-editing tool ids, appended to an app's `app_commands!` rows after [`NORM_RETAINED_TOOL_IDS`] (append only, no reordering).
 pub const NORM_LIVE_TOOL_IDS: &[&str] = &["setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"];
 
-/// 🧱️ Largest number of field writes one `setFields` may carry; bigger edits are structural and go through `insertItem`.
-pub const NORM_LIVE_MAX_WRITES: usize = 64;
 
 /// 🧭️ Why an evaluation was requested; drives scheduling priority only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -331,7 +329,7 @@ where
     match command {
         LiveCommand::SetFields { writes } => crate::direct_manipulation::handle_placed_fields(document, writes, standing, resolve).map(LiveOutcome::Mutations),
         LiveCommand::PreviewRemedy { check_id, index, option } => {
-            let report = Fam::live_report(document);
+            let report = Fam::live_report(document, &semio_s_plugin_norm_compliance::LiveRequest::instance(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never()));
             let ghost = preview_remedy(&report, &semio_framework_value::ToValue::to_value(document), check_id, *index, *option)?;
             Ok(LiveOutcome::Lanes(vec![LaneEvent::GhostPreviewed(ghost)]))
         }

@@ -35,5 +35,30 @@
       "main.ts": "import data from \"./absent.json\" with {type:\"json\"};\nexport default data;\n"
     },
     "expect": {"state": "failed", "importer": "main.ts", "missing": "absent.json"}
+  },
+  {
+    "name": "a task output that is not generated yet is no missing import",
+    "entries": ["main.ts"],
+    "files": {
+      "main.ts": "import {a} from \"./a.ts\";\nimport {i} from \"./🤖️generated/icons/index.ts\";\nexport const x=a+i;\n",
+      "a.ts": "export const a=1;\n"
+    },
+    "expect": {"state": "passed"}
+  },
+  {
+    "name": "a missing import beside a missing task output is still refused",
+    "entries": ["main.ts"],
+    "files": {
+      "main.ts": "import {i} from \"./🤖️generated/icons.ts\";\nimport {g} from \"./gone.ts\";\nexport const x=i+g;\n"
+    },
+    "expect": {"state": "failed", "importer": "main.ts", "missing": "gone.ts"}
+  },
+  {
+    "name": "a missing file only named like the output folder is refused",
+    "entries": ["main.ts"],
+    "files": {
+      "main.ts": "import {i} from \"./🤖️generated\";\nexport const x=i;\n"
+    },
+    "expect": {"state": "failed", "importer": "main.ts", "missing": "🤖️generated"}
   }
 ]

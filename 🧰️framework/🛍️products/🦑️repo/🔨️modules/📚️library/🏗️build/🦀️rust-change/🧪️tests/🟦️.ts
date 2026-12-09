@@ -9,7 +9,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import {brokenParseCargoV1,brokenWriteBoardV1} from "../../💥️broken/🟦️.ts";
 import {readRustPolicyV1,rustArgumentsV1,rustClassifyV1,rustClosureV1,rustGraphV1,rustJobsV1,rustPlanV1,rustVerdictV1,validateRustDocumentV1,type RustErrorV1,type RustScopeV1} from "../🟦️.ts";
-import {TestFileCapacityExpiredV1,type TestFileCapacityV1} from "../../🔬️test-file/🛂️capacity/🟦️.ts";
+import {type TestFileCapacityV1} from "../../🔬️test-file/🛂️capacity/🟦️.ts";
 import {rustDoorArgumentsV1,rustDoorV1,rustFleetPortV1,rustGateV1,rustLocalCoresV1,rustLocalGrantedV1,rustKnownBrokenV1,rustLinesV1,rustScopeOfV1,rustSpawnV1,rustTailV1,type RustFleetOutcomeV1,type RustFleetRequestV1} from "../🚦️gate/🟦️.ts";
 import {rustDecideV1,rustHeldLinesV1,rustHeldReadV1,rustHeldWriteV1,rustInterfaceDigestV1,rustPublishOutcomeV1,rustRefusalRowV1,rustSharedV1,type RustHeldRowV1} from "../🛡️guard/🟦️.ts";
 import {runRustChangeCliV1} from "../⌨️command/🟦️.ts";
@@ -98,11 +98,11 @@ test("the scope of each edit: body-only edits touch nothing else, known names re
  }
 }));
 
-test("the scope is unverified above the crate cap and a deleted public file names its items",scratch(directory=>{
+test("the scope of a manifest change is the whole closure whatever the cap and a deleted public file names its items",scratch(directory=>{
  const live=workspace(directory,"live"),overlay=workspace(directory,"overlay");
  const small={...readRustPolicyV1(policy),gate:{...policy.gate,maximumCrates:3}} as never;
  const result=rustScopeOfV1({root:live,overlay,entries:[{path:"✏️s/base/Cargo.toml",op:"write"}],bytes:new Map([["✏️s/base/Cargo.toml",new TextEncoder().encode(fixture.workspace["✏️s/base/Cargo.toml"]+"[features]\nx=[]\n")]])},undefined,small);
- expect(result.scope.mode).toBe("closure");expect(result.scope.unverified).toContain("6 crates > 3");
+ expect(result.scope.mode).toBe("closure");expect(result.scope.unverified).toBeUndefined();expect(result.scope.touched.length+result.scope.dependents.length).toBe(6);
  const gone=rustScopeOfV1({root:live,overlay,entries:[{path:"✏️s/base/src/lib.rs",op:"delete"}],bytes:new Map()});
  expect(gone.scope.dependents.map(row=>row.crate).sort()).toEqual(["app","glob","mid","tester","top"]);
 }));
@@ -173,12 +173,15 @@ test("a body-only edit checks the touched crate alone, a touched crate that does
  expect(local.passed).toBe(true);expect(localRuns).toEqual(["base"]);expect(notices.some(line=>line.includes("runs here"))).toBe(true);
 
  const noWorker=async()=>({kind:"unavailable" as const,reason:"no-idle-machine",detail:"every worker busy"}),ok=JSON.stringify({reason:"compiler-artifact",package_id:"path+file:///x/base#0.1.0"})+"\n",seen:{environment?:Readonly<Record<string,string>>;at:number}[]=[];
- const slowGrant:TestFileCapacityV1=async(_suite,_environment,body,_cargo,wait)=>{await new Promise(done=>setTimeout(done,25));expect(wait!.milliseconds).toBe(500);return body({environment:{SEMIO_TEST_GRANT:"g1"},megabytes:1});};
- const waited:string[]=[],granted=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:noWorker,local:rustLocalGrantedV1({capacity:slowGrant,boundMilliseconds:500,pollMilliseconds:5,spawn:async request=>{seen.push({...request.environment?{environment:request.environment}:{},at:Date.now()});return {exitCode:0,output:ok};}}),notice:line=>waited.push(line),environment:{}});
+ const slowGrant:TestFileCapacityV1=async(_suite,_environment,body,_cargo,wait)=>{await new Promise(done=>setTimeout(done,25));expect(wait?.milliseconds).toBeUndefined();return body({environment:{SEMIO_TEST_GRANT:"g1"},megabytes:1});};
+ const waited:string[]=[],granted=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:noWorker,local:rustLocalGrantedV1({capacity:slowGrant,pollMilliseconds:5,spawn:async request=>{seen.push({...request.environment?{environment:request.environment}:{},at:Date.now()});return {exitCode:0,output:ok};}}),notice:line=>waited.push(line),environment:{}});
  expect(granted.passed).toBe(true);expect(seen.length).toBe(1);expect(seen[0]!.environment).toEqual({SEMIO_TEST_GRANT:"g1"});expect(waited.some(line=>line.includes("waits for a capacity grant"))).toBe(true);
- const never:TestFileCapacityV1=(_suite,_environment,_body,_cargo,wait)=>new Promise((_,reject)=>{setTimeout(()=>reject(new TestFileCapacityExpiredV1(wait!.milliseconds,"[capacity] waiting behind holder-7")),wait!.milliseconds);});
- const began=Date.now(),starved:string[]=[],spawned:string[]=[],expired=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:noWorker,local:rustLocalGrantedV1({capacity:never,boundMilliseconds:60,pollMilliseconds:10,spawn:async request=>{spawned.push(request.group.crates.join(","));return {exitCode:0,output:ok};}}),notice:line=>starved.push(line),environment:{}});
- expect(Date.now()-began).toBeLessThan(5000);expect(spawned).toEqual([]);expect(expired.passed).toBe(false);expect(starved.some(line=>line.includes("no capacity grant within")&&line.includes("holder-7"))).toBe(true);expect(expired.verdict.status).not.toBe("passed");
+ const starvedGrant:TestFileCapacityV1=async(_suite,_environment,body,_cargo,wait)=>{expect(wait?.milliseconds).toBeUndefined();await new Promise(done=>setTimeout(done,300));return body({environment:{SEMIO_TEST_GRANT:"g2"},megabytes:1});};
+ const spawned:string[]=[],queued:string[]=[],late=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:noWorker,local:rustLocalGrantedV1({capacity:starvedGrant,pollMilliseconds:20,spawn:async request=>{spawned.push(request.group.crates.join(","));return {exitCode:0,output:ok};}}),notice:line=>queued.push(line),environment:{}});
+ expect(late.passed).toBe(true);expect(spawned).toEqual(["base"]);expect(queued.filter(line=>line.includes("waits for a capacity grant")).length).toBeGreaterThan(1);expect(queued.some(line=>line.includes("not run")||line.includes("no capacity grant within"))).toBe(false);
+ const stop=new AbortController(),parked:TestFileCapacityV1=(_suite,_environment,_body,_cargo,wait)=>new Promise((_,reject)=>{wait!.signal!.addEventListener("abort",()=>reject(Error("capacity-wait-cancelled")),{once:true});});
+ setTimeout(()=>stop.abort(),60);
+ await expect(rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:noWorker,local:rustLocalGrantedV1({capacity:parked,pollMilliseconds:10,spawn:async()=>({exitCode:0,output:ok})}),signal:stop.signal,notice:()=>{},environment:{}})).rejects.toThrow();
  const control=new AbortController();control.abort();
  await expect(rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:fakeFleet(request=>done(request)),signal:control.signal,environment:{}})).rejects.toThrow("cancelled");
 }));
@@ -260,27 +263,27 @@ test("held and refused changes are written atomically per machine, newest first,
 
 test("the command lists the dependents of a crate (digest, shared note, limit), the callers of the public names of a file among the direct dependents, the held changes, and answers unknown targets and usage errors; German on request",scratch(async directory=>{
  const root=workspace(directory,"live"),out:string[]=[],say=(line:string)=>{out.push(line);},now=()=>0;
- expect(await runRustChangeCliV1(root,["--dependents","base","--lang=en"],{},say,{now})).toBe(0);
+ expect(await runRustChangeCliV1(root,["--dependents","base","--language=en"],{},say,{now})).toBe(0);
  expect(out[0]).toMatch(/^base: 3 direct dependents, 5 in total, interface digest [0-9a-f]{16}$/u);
  expect(out.slice(1)).toEqual(["  1 glob (✏️s/glob)","  1 mid (✏️s/mid)","  1 tester (✏️s/tester)","  2 app (✏️s/app)","  2 top (✏️s/top)"]);
  out.length=0;
- expect(await runRustChangeCliV1(root,["--dependents","base","--direct","--limit","2","--lang=en"],{},say,{now})).toBe(0);
+ expect(await runRustChangeCliV1(root,["--dependents","base","--direct","--limit","2","--language=en"],{},say,{now})).toBe(0);
  expect(out.slice(1)).toEqual(["  1 glob (✏️s/glob)","  1 mid (✏️s/mid)","  ... 1 more (raise --limit)"]);
  out.length=0;
- expect(await runRustChangeCliV1(root,["--dependents","✏️s/base/src/lib.rs","--lang=en"],{},say,{now})).toBe(0);
+ expect(await runRustChangeCliV1(root,["--dependents","✏️s/base/src/lib.rs","--language=en"],{},say,{now})).toBe(0);
  expect(out.join("\n")).toContain("callers of its public names among the direct dependents");
  expect(out.join("\n")).toContain("  one: 2 crates mid, tester");
  expect(out.join("\n")).toContain("  Cfg: 1 crates mid");
  out.length=0;
- expect(await runRustChangeCliV1(root,["--dependents","base","--json","--lang=en"],{},say,{now})).toBe(0);
+ expect(await runRustChangeCliV1(root,["--dependents","base","--json","--language=en"],{},say,{now})).toBe(0);
  expect((JSON.parse(out[0]!) as {total:number;shared:boolean}).total).toBe(5);
  out.length=0;
- expect(await runRustChangeCliV1(root,["dependents","missing","--lang=de"],{},say,{now})).toBe(1);expect(out[0]).toBe("Kein Crate für missing gefunden.");
+ expect(await runRustChangeCliV1(root,["dependents","missing","--language=de"],{},say,{now})).toBe(1);expect(out[0]).toBe("Kein Crate für missing gefunden.");
  out.length=0;
- expect(await runRustChangeCliV1(root,["--dependents","--lang=en"],{},say,{now})).toBe(2);expect(out[0]).toContain("Usage: repo affected --dependents");
+ expect(await runRustChangeCliV1(root,["--dependents","--language=en"],{},say,{now})).toBe(2);expect(out[0]).toContain("Usage: repo affected --dependents");
  out.length=0;
  const store=await settled(join(directory,"store"));rustHeldWriteV1(store,"g1-m07",{id:"a",kind:"held",author:"g1-m07",lane:"H12",crate:"base",atMs:0,failures:[]},0);
- expect(await runRustChangeCliV1(root,["held","--lang=en"],{},say,{now,store})).toBe(0);expect(out[0]).toBe("Held and refused changes: 1");
+ expect(await runRustChangeCliV1(root,["held","--language=en"],{},say,{now,store})).toBe(0);expect(out[0]).toBe("Held and refused changes: 1");
 }));
 
 test("a refused landing goes on the board with its lane, author machine, crate and the failing dependents, an unverified one carries its reason, a passing retry takes the row off, and a machine without a fleet store changes nothing",scratch(async directory=>{
@@ -318,10 +321,11 @@ test("the fleet port ships the delta by digest with the gate kind cargo and the 
  const live=workspace(directory,"live"),edit=edits.find(row=>row.id==="rename")!.files,graph=rustGraphV1(live),cs=changeset(live,edit),seen:{file:string;gate:unknown;digests:string[];budget:number}[]=[];
  const group={id:0,crates:["base","mid"],jobs:4,workspace:"✏️s/Cargo.toml"},request=(phase:"check"|"suites"):RustFleetRequestV1=>({group,phase,changeset:cs,language:"en"});
  const answer={kind:"done" as const,origin:"g1-m03",result:{errors:{mid:{code:"E0425",message:"x"}},built:["base"],tail:"t",exitCode:101},exitCode:101,stderr:"",streamed:false,seconds:2.5};
- const offload=((input:{file:string;overlay:{value:{gate:unknown};bytes:ReadonlyMap<string,Uint8Array>};budgetSeconds:number})=>{seen.push({file:input.file,gate:input.overlay.value.gate,digests:[...input.overlay.bytes.keys()],budget:input.budgetSeconds});return Promise.resolve(answer);}) as never;
+ const needs:(number|undefined)[]=[],offload=((input:{file:string;needMegabytes?:number;overlay:{value:{gate:unknown};bytes:ReadonlyMap<string,Uint8Array>};budgetSeconds:number})=>{needs.push(input.needMegabytes);seen.push({file:input.file,gate:input.overlay.value.gate,digests:[...input.overlay.bytes.keys()],budget:input.budgetSeconds});return Promise.resolve(answer);}) as never;
  const port=rustFleetPortV1(live,{},graph,{offload});
  expect(await port(request("check"))).toEqual({kind:"done",worker:"g1-m03",seconds:2.5,exitCode:101,errors:{mid:{code:"E0425",message:"x"}},built:["base"],tail:"t"});
  expect(seen).toEqual([{file:"✏️s/base/Cargo.toml",gate:{kind:"cargo",paths:["✏️s/base/Cargo.toml","✏️s/mid/Cargo.toml"]},digests:cs.entries.map(row=>row.after!),budget:policy.gate.budgetSeconds}]);
+ expect(needs).toEqual([policy.gate.memory.offloadJobs*policy.gate.memory.ceilingMegabytes]);expect(group.jobs*policy.gate.memory.ceilingMegabytes).toBeGreaterThan(needs[0]!);
  expect((await rustFleetPortV1(live,{SEMIO_LAND_RUST_REMOTE:"never"},graph,{offload})(request("check"))).kind).toBe("unavailable");
  expect(await rustFleetPortV1(live,{},graph,{offload})(request("suites"))).toMatchObject({kind:"unavailable",reason:"phase"});
  expect(await rustFleetPortV1(live,{},graph,{offload:(()=>Promise.resolve({kind:"local",reason:"no-idle-machine",detail:"none"})) as never})(request("check"))).toEqual({kind:"unavailable",reason:"no-idle-machine",detail:"none"});
@@ -362,7 +366,7 @@ test("the local run starts the repo tool from the live door in the checkout over
   const row=JSON.parse(readFileSync(record,"utf8")) as {cwd:string;root:string;language:string;args:string};
   expect(row.cwd).toBe(realpathSync(live));expect(row.root).toBe(realpathSync(live));expect(row.language).toBe("en");
   expect(row.args).toContain("--manifest-path "+realpathSync(overlay)+"/Cargo.toml");expect(row.args).toContain("-p base");
-  for(const pid of readFileSync(pids,"utf8").trim().split("\n").map(Number))expect(()=>process.kill(pid,0)).toThrow();
+  for(const pid of readFileSync(pids,"utf8").trim().split("\n").map(Number)){for(const until=Date.now()+10000;Date.now()<until;await new Promise(done=>setTimeout(done,50))){try{process.kill(pid,0);}catch{break;}}expect(()=>process.kill(pid,0)).toThrow();}
   process.env.FAKE_FINISH="1";
   const go=await rustSpawnV1({root:live,overlay,group,phase:"check",admitted:()=>true});
   expect(go.exitCode).toBe(0);expect(go.output).toContain("admitted cargo with 1 of 10");

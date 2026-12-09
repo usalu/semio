@@ -9,6 +9,7 @@ use semio_framework_test_fixtures::fixture_text;
 
 #[test]
 fn shared_response_fixture_renders_original_labels_and_values() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let input: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🚪️io/📝️text/📸️snapshot/📨️response/📤️export/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let mut snapshot = FormsSnapshot::default();
     snapshot.responses = semio_framework_pack_json::from_json_str(&input["cases"][1]["responses"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -24,6 +25,7 @@ fn shared_response_fixture_renders_original_labels_and_values() {
 
 #[test]
 fn response_browser_windows_submissions_and_answers() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut snapshot = FormsSnapshot::default();
     snapshot.responses = (0..120).map(|index| FormsResponse {
         id: format!("response-{index}"), submitted_at: 1790545740000, definition_version: "revision-a".into(),
@@ -46,6 +48,7 @@ fn response_browser_windows_submissions_and_answers() {
 
 #[test]
 fn submitted_long_answer_retains_a_read_only_paged_view() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🧪️tests/🧫️fixtures/📝️answer.json")).unwrap();
     let recipe = &fixture["answer"];
     let answer = recipe["unit"].as_str().unwrap().repeat(recipe["repeat"].as_u64().unwrap() as usize);
@@ -59,7 +62,9 @@ fn submitted_long_answer_retains_a_read_only_paged_view() {
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
     let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
     assert!(json.contains("framework.scene.text.buffer"));
-    assert!(json.contains("readOnly"));
+    let bytes: Vec<u8> = response_scene(&tree).unwrap()["component"]["doc"]["bytes"].as_array().unwrap().iter().map(|byte| byte.as_u64().unwrap() as u8).collect();
+    let scene = <semio_ui_scene::TextEditorScene as semio_ui_scene::SceneDoc>::decode_pack(&bytes).unwrap();
+    assert!(scene.settings_json.unwrap().contains("readOnly"));
     assert!(!json.contains("setTryValue"));
     assert_eq!(response_carrier_text(response_scene(&tree).unwrap()), answer);
 }

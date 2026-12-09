@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import courseModel from "../../🧫️fixtures/📚️course-model/🔣️.json";
+import courseModel from "../🧫️fixtures/📚️course-model/🔣️.json";
 import {
   CHALLENGES,
   DEFAULT_LIMITS,

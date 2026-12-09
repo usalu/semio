@@ -6,6 +6,7 @@ import {parseStoreReceiptV1,storeReceiptOutputV1} from "../../🏗️build/🧾�
 import { admitPlaygroundNativeHostV1 as admit, parsePlaygroundNativeHostV1 as parse, nativeHostSourceFactsV1 as facts,nativeHostArtifactPathV1 as artifact, declaredPlaygroundHostInputPathsV1 as inputs,nativeHostScriptAdmissionV1 } from "./🟨️.mjs";
 
 import type { PlaygroundNativeHostV1, NativeHostSourceViewV1 } from "./🟨️.mjs";
+import { refusePlaygroundV1 } from "../📖️texts/🟦️.ts";
 export type { PlaygroundNativeHostV1, NativeHostSourceViewV1, NativeHostScriptAdmissionV1 } from "./🟨️.mjs";
 
 /** 🖥 Binds an optional owner executable to authored Cargo and portable project source identities. */
@@ -37,7 +38,7 @@ export function nativeHostTaskV1(value:unknown,mode:"prototype"|"release",view:N
     if(path.endsWith("/📋️project.json"))projectSource=source;
     return source;
   }});
-  if(!host||!projectSource)throw Error("Declared native host source required");
+  if(!host||!projectSource)throw refusePlaygroundV1("invalid","native-host.declared-native-host-source-required");
   const target=JSON.parse(projectSource).targets[host.target],configuration=target.configurations[mode];
   const recipe={command:target.options.command,arguments:configuration?.args??target.options.args??[],environment:{...target.options.env,...configuration?.env}};
   const outputs=configuration?.outputs??target.outputs;
@@ -47,7 +48,7 @@ export function nativeHostTaskV1(value:unknown,mode:"prototype"|"release",view:N
     target.options.forwardAllArgs===false&&recipe.arguments.length>0||
     validateJsonSchemaSubset(schema.$defs.NativeHostTaskV1,recipe).length||
     !Array.isArray(outputs)||outputs.length!==1||outputs[0]!==storeReceiptOutputV1(host.target)){
-    throw Error("Authored native host task requires a self-contained profiled script and its sole receipt");
+    throw refusePlaygroundV1("failed","native-host.authored-native-host-task-requires-a-self");
   }
   return Object.freeze({host,script:host.cratePath+"/📜️script.ts",arguments:Object.freeze([...recipe.command.split(" ").slice(2),...recipe.arguments]),outputs:Object.freeze([outputs[0]])});
 }

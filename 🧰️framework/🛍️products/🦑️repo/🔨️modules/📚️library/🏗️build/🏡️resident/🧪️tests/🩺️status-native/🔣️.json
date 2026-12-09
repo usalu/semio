@@ -7,7 +7,7 @@
   ],
   "arguments": [
     { "argv": ["service", "host", "status"], "route": "text" },
-    { "argv": ["--lang", "de", "service", "host", "status", "--output=json"], "route": "json" },
+    { "argv": ["--language", "de", "service", "host", "status", "--output=json"], "route": "json" },
     { "argv": ["service", "host", "status", "--help"], "route": "owner" },
     { "argv": ["service", "host", "start"], "route": "owner" },
     { "argv": ["service", "host", "stop"], "route": "owner" },

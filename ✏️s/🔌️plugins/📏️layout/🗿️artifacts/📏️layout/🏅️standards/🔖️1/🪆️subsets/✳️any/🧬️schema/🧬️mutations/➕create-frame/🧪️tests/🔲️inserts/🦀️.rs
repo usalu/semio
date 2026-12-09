@@ -33,13 +33,13 @@ fn applied() -> LayoutSnapshot {
     protocol::apply_diff_cold(mutation().diff(&base).diff(), &base).expect("create-frame applies to its committed before-snapshot")
 }
 
-/// ▶️ `create-frame` inserts at the payload index inside the page, but APPENDS the id to the layer's `object_ids`.
+/// ▶️ `create-frame` inserts at the payload index inside the page and the layer's `object_ids` follow the frames' paint order.
 #[semio_framework_async_macros::async_test]
 async fn inserts_at_the_requested_index_and_joins_the_layer() {
     let after = applied();
     let page = &after.pages[0];
     assert_eq!(page.frames.iter().map(|frame| frame.id()).collect::<Vec<_>>(), vec!["frame-rect", "frame-badge", "frame-text"], "create-frame must insert at the payload's index, not append");
-    assert_eq!(page.layers[0].object_ids, vec!["frame-rect".to_string(), "frame-text".to_string(), "frame-badge".to_string()], "create-frame appends the new id to the named layer's object list");
+    assert_eq!(page.layers[0].object_ids, vec!["frame-rect".to_string(), "frame-badge".to_string(), "frame-text".to_string()], "create-frame joins the named layer's object list at the frame's paint-order position");
     assert_eq!(after.pages[1].frames.len(), 0, "create-frame must not add the frame to any other page");
     assert_eq!(after, expected_after(), "create-frame/inserts-a-rect-frame-at-index-1: applied state differs from the committed after-snapshot");
 }

@@ -16,12 +16,14 @@
         "additionalProperties": false,
         "required": ["name", "need", "grant", "local", "fleet", "expected"],
         "properties": {
+          "offered": {"type": "boolean"},
+          "step": {"type": "integer", "minimum": 1},
           "name": {"type": "string", "minLength": 1},
           "need": {"type": "integer", "minimum": 1},
           "grant": {"type": "integer", "minimum": 0},
           "local": {"$ref": "#/definitions/Host"},
           "fleet": {"anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/definitions/Host"}}]},
-          "expected": {"type": "object", "required": ["kind"], "properties": {"kind": {"enum": ["fits", "grow", "wait", "beyond-host", "refused"]}}}
+          "expected": {"type": "object", "required": ["kind"], "properties": {"kind": {"enum": ["fits", "grow", "step", "wait", "alone", "beyond-host", "refused"]}}}
         }
       }
     }
@@ -37,7 +39,8 @@
         "floorMegabytes": {"type": "integer", "minimum": 0},
         "interactiveReserveMegabytes": {"type": "integer", "minimum": 0},
         "budgetBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000},
-        "availableMegabytes": {"type": "integer", "minimum": 0}
+        "availableMegabytes": {"type": "integer", "minimum": 0},
+        "foreignMegabytes": {"type": "integer", "minimum": 0}
       }
     }
   }

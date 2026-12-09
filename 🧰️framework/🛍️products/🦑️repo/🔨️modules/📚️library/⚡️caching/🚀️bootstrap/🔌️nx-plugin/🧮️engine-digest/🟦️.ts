@@ -10,7 +10,7 @@ export interface NxEngineSpawnV1{readonly owner:string;readonly reference:string
 export interface NxEngineSemanticsV1{readonly revision:number;readonly contract:{readonly en:string;readonly de:string};readonly surface:readonly string[];readonly nativeSurface:readonly string[];readonly excludedSegments:readonly string[]}
 
 /** 📚️ The closed policy of the Nx engine digest: the task semantics and the references the engine closure does not follow. */
-export interface NxEnginePolicyV1{readonly version:2;readonly semantics:NxEngineSemanticsV1;readonly spawnOnly:readonly NxEngineSpawnV1[]}
+export interface NxEnginePolicyV1{readonly version:2;readonly semantics:NxEngineSemanticsV1;readonly generatedSegments:readonly string[];readonly spawnOnly:readonly NxEngineSpawnV1[]}
 
 /** 🧬️ The two engine families: `generic` keys every Nx command, `native` keys the commands that compile Rust and therefore also the Cargo argument builders. */
 export type NxEngineFamilyV1="generic"|"native";
@@ -33,6 +33,9 @@ export function nxEnginePolicyV1(candidate:unknown=table):NxEnginePolicyV1{
 
 /** ❓️ True when the reference as written in the owner module (workspace-relative) only starts a program, so the engine closure leaves it out. */
 export function nxEngineSpawnOnlyV1(owner:string,reference:string,value:NxEnginePolicyV1=nxEnginePolicyV1()):boolean{return (value.spawnOnly??[]).some(row=>row.owner===owner&&row.reference===reference);}
+
+/** 🏭️ True when the workspace-relative path lies below a folder of generated task outputs: it is not replicated, so before the first graph run of a machine it does not exist. */
+export function nxEngineGeneratedOutputV1(path:string,value:NxEnginePolicyV1=nxEnginePolicyV1()):boolean{return path.split("/").slice(0,-1).some(part=>value.generatedSegments.includes(part));}
 
 /** 🚧️ Refuses a family name the engine does not know. */
 export function nxEngineFamilyV1(name:unknown):NxEngineFamilyV1{

@@ -4,6 +4,13 @@ GIB=1<<30
 CAPS={"darwin":32*GIB,"linux":128*GIB,"win32":64*GIB}
 SUPPORTED={"darwin"}
 MINIMUM=GIB;ALIGN=GIB;BIRTH=128*(1<<20);MAXIMUM_SHARDS=256;BUDGET=256
+def scaled(rule,total):
+    return rule[2] if total is None else min(rule[2],max(rule[1],total*rule[0]//10000))
+HOST_FLOOR=(1000,16*GIB,96*GIB);IMAGE_MAXIMUM=(1200,4*GIB,128*GIB)
+def floor_of(rule):
+    return 0 if rule.get("volumeBytes") is None else scaled(HOST_FLOOR,rule["volumeBytes"])
+def volume_cap(rule):
+    return 1<<62 if rule.get("volumeBytes") is None else scaled(IMAGE_MAXIMUM,rule["volumeBytes"])
 def shard_id(key):
     return key if re.fullmatch(r"[a-z0-9]{1,12}",key) else "x"+hashlib.sha256(key.encode()).hexdigest()[:11]
 def key_of(rule,path):
@@ -17,10 +24,11 @@ def key_of(rule,path):
 def capacity(platform,rule,need,host_free,budget_room=None):
     cap=CAPS[platform]
     if "maximumImageBytes" in rule:cap=min(cap,rule["maximumImageBytes"])
+    cap=min(cap,volume_cap(rule))
     cap=cap//ALIGN*ALIGN
     want=max(MINIMUM,-(-(need*(100+rule["headroomPercent"])//100)//ALIGN)*ALIGN)
     if want>cap:return None
-    room=host_free*rule["hostFreeReservePercent"]//100//ALIGN*ALIGN
+    room=max(0,host_free-floor_of(rule))//ALIGN*ALIGN
     if room<want:return None
     if budget_room is None:return min(cap,room)
     left=max(0,budget_room)//ALIGN*ALIGN
@@ -28,14 +36,14 @@ def capacity(platform,rule,need,host_free,budget_room=None):
 def want(rule,need):
     return max(MINIMUM,-(-(need*(100+rule["headroomPercent"])//100)//ALIGN)*ALIGN)
 def cap_of(platform,rule):
-    return min(CAPS[platform],rule.get("maximumImageBytes",1<<62))//ALIGN*ALIGN
+    return min(CAPS[platform],rule.get("maximumImageBytes",1<<62),volume_cap(rule))//ALIGN*ALIGN
 def sized(platform,rule,need,measured):
     return min(cap_of(platform,rule),want(rule,max(need,measured or 0)))
 GROW_AT=85
 def grow_target(platform,rule,capacity,used,measured,host_free,budget_room):
     peak=max(used,measured or 0)
     if peak*100<capacity*GROW_AT:return None
-    room=host_free*rule["hostFreeReservePercent"]//100//ALIGN*ALIGN
+    room=max(0,host_free-floor_of(rule))//ALIGN*ALIGN
     budget=1<<62 if budget_room is None else capacity+max(0,budget_room)//ALIGN*ALIGN
     target=min(cap_of(platform,rule),want(rule,peak),room,budget)
     return target if target>capacity else None
@@ -51,7 +59,7 @@ def select(rule,platform,live,path,host_free,budget=None):
     if len(live)>=MAXIMUM_SHARDS:return {"kind":"refused",**base,"reason":"shard-limit"}
     need=rule["roots"][found["root"]]["needBytes"]
     want=max(MINIMUM,-(-(need*(100+rule["headroomPercent"])//100)//ALIGN)*ALIGN)
-    cap=min(CAPS[platform],rule.get("maximumImageBytes",1<<62))//ALIGN*ALIGN
+    cap=min(CAPS[platform],rule.get("maximumImageBytes",1<<62),volume_cap(rule))//ALIGN*ALIGN
     if want>cap:return {"kind":"refused",**base,"reason":"cap"}
     room=None if budget is None else budget-sum(r["capacityBytes"] for r in live if r["root"]==found["root"])
     c=capacity(platform,rule,need,host_free,room)

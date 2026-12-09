@@ -1,14 +1,8 @@
 #!/usr/bin/env repo
-/** 🧩️ Receives the owned component command without loading unrelated workspace commands. */
-import { receiveScriptProcessInvocation, runScriptMain, ScriptRouter } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { rootCommandRegistryV1 } from "../🗂️registry/🟦️.ts";
-import { dependencyGateV1 } from "../🗂️registry/🥾️provision/🟦️.ts";
+/** 🧩️ Receives the owned `components` and `release` build drivers of the native `repo components` and `repo release` commands under the script envelope that `repo run` issues. */
+import { ScriptRouter, findWorkspaceRoot, receiveScriptProcessInvocation, runScriptMain } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { ComponentsScript, ReleaseScript } from "./🟦️.ts";
 
-if (import.meta.main) await receiveScriptProcessInvocation(process.env, original => {
-  const router = new ScriptRouter(import.meta.dir), registry = rootCommandRegistryV1();
-  const command = registry.commands.find(row => row.id === "components");
-  if (!command) throw Error("Component command is missing from the root registry");
-  const gate = dependencyGateV1(router.repoRoot, registry);
-  router.registerGated("components", (invocation, segments) => gate(command, segments, invocation), async () => (await import("./🟦️.ts")).ComponentsScript);
-  return runScriptMain(router, { invocation: original });
-});
+const root = findWorkspaceRoot(import.meta.dirname);
+const router = new ScriptRouter(root, root).register("components", ComponentsScript).register("release", ReleaseScript);
+await receiveScriptProcessInvocation(process.env, original => runScriptMain(router, { invocation: original }));

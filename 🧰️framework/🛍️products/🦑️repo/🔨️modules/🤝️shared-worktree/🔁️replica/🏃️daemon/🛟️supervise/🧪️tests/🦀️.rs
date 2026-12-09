@@ -1,0 +1,187 @@
+//! 🧪️ The supervision over scratch machines: a new executable is checked and restarted for, a refused one never, the running code is sealed and published, and the entry directory keeps its state and its boot program.
+
+use super::*;
+use std::{sync::Mutex, time::UNIX_EPOCH};
+
+fn scratch(name: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("replica-supervise-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    root
+}
+
+fn fast() -> Config {
+    let mut rule = Rule::standard();
+    (rule.stable, rule.jitter_span, rule.minimum_uptime, rule.busy_cap) = (30, 0, 0, 100);
+    Config { entry: None, restart: true, rule, timing: Timing { heartbeat: 10, self_check: 2000, retry: 60_000, seal_after: u64::MAX, publish_after: u64::MAX, entry_first: u64::MAX, entry_every: u64::MAX, health: 100, code_keep: 4 }, runtime: None, exe: None }
+}
+
+fn program(path: &Path, body: &str) {
+    fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
+    #[cfg(unix)]
+    { use std::os::unix::fs::PermissionsExt; fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap(); }
+}
+
+fn drive(supervision: &mut Supervision, milliseconds: u64, busy: bool, stop: impl Fn(&Supervision) -> bool) -> Vec<Value> {
+    let (mut notices, end) = (Vec::new(), Instant::now() + Duration::from_millis(milliseconds));
+    while Instant::now() < end && !stop(supervision) {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+        supervision.tick(now, true, busy, &mut |line| notices.push(line));
+        thread::sleep(Duration::from_millis(5));
+    }
+    notices
+}
+
+fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 }
+
+fn digest_probe(shared: Arc<Mutex<String>>) -> Probe { Arc::new(move || shared.lock().unwrap().clone()) }
+
+#[cfg(unix)]
+#[test]
+fn new_code_that_passes_its_self_check_restarts_the_daemon_and_the_state_file_says_so() {
+    let root = scratch("restart");
+    let (exe, entry) = (root.join("repo"), root.join("entry"));
+    program(&exe, "echo '{\"ok\":true}'");
+    let running = "a".repeat(64);
+    let shared = Arc::new(Mutex::new(running.clone()));
+    let mut supervision = Supervision::open(Config { exe: Some(exe.clone()), entry: Some(entry.clone()), ..fast() }, &root, &root.join("store"), "g1-m01", "g1", &running, digest_probe(shared.clone()), now());
+    assert_eq!(entry::read_state(&entry).unwrap()["phase"], "running");
+    drive(&mut supervision, 200, false, |_| false);
+    assert!(!supervision.restarting());
+    *shared.lock().unwrap() = "b".repeat(64);
+    program(&exe, "echo '{\"ok\":true}' # changed");
+    let notices = drive(&mut supervision, 10_000, false, Supervision::restarting);
+    assert!(supervision.restarting(), "{notices:?}");
+    assert!(notices.iter().any(|line| line["en"].as_str().is_some_and(|text| text.starts_with("New code bbbbbbbbbbbb is being checked"))));
+    supervision.close(now());
+    let state = entry::read_state(&entry).unwrap();
+    assert_eq!((state["phase"].as_str(), state["attempts"][0]["outcome"].as_str()), (Some("starting"), Some("graceful reload")));
+}
+
+#[cfg(unix)]
+#[test]
+fn new_code_that_fails_its_self_check_is_refused_and_never_restarted() {
+    let root = scratch("refuse");
+    let exe = root.join("repo");
+    program(&exe, "echo '{\"ok\":true}'");
+    let running = "a".repeat(64);
+    let shared = Arc::new(Mutex::new(running.clone()));
+    let mut supervision = Supervision::open(Config { exe: Some(exe.clone()), ..fast() }, &root, &root.join("store"), "g1-m01", "g1", &running, digest_probe(shared.clone()), now());
+    *shared.lock().unwrap() = "c".repeat(64);
+    program(&exe, "exit 3");
+    let notices = drive(&mut supervision, 1500, false, Supervision::restarting);
+    assert!(!supervision.restarting());
+    assert!(notices.iter().any(|line| line["event"] == "error" && line["en"].as_str().is_some_and(|text| text.contains("was refused: self-check failed"))), "{notices:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_busy_daemon_waits_for_the_cap_and_the_switch_off_keeps_the_running_code() {
+    let root = scratch("busy");
+    let exe = root.join("repo");
+    program(&exe, "echo '{\"ok\":true}'");
+    let running = "a".repeat(64);
+    let shared = Arc::new(Mutex::new(running.clone()));
+    let mut supervision = Supervision::open(Config { exe: Some(exe.clone()), ..fast() }, &root, &root.join("store"), "g1-m01", "g1", &running, digest_probe(shared.clone()), now());
+    *shared.lock().unwrap() = "d".repeat(64);
+    program(&exe, "echo '{\"ok\":true}' # d");
+    let started = Instant::now();
+    drive(&mut supervision, 10_000, true, Supervision::restarting);
+    assert!(supervision.restarting() && started.elapsed() >= Duration::from_millis(100));
+    let mut off = Supervision::open(Config { exe: Some(exe), restart: false, ..fast() }, &root, &root.join("store"), "g1-m01", "g1", &running, digest_probe(shared), now());
+    drive(&mut off, 500, false, Supervision::restarting);
+    assert!(!off.restarting());
+}
+
+#[test]
+fn the_running_code_is_sealed_then_published_and_pruned_in_the_store() {
+    let (root, store) = (scratch("seal"), scratch("seal-store"));
+    let entry = scratch("seal-entry");
+    let exe = semio_framework_replica_native::binary(&entry);
+    fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    fs::write(&exe, "binary").unwrap();
+    let running = "e".repeat(64);
+    let config = Config { exe: Some(exe), entry: Some(entry), restart: false, timing: Timing { seal_after: 0, publish_after: 0, ..fast().timing }, ..fast() };
+    let mut supervision = Supervision::open(config, &root, &store, "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
+    let notices = drive(&mut supervision, 10_000, false, |_| code::list_store(&store).len() == 1);
+    assert_eq!(code::list(&root).iter().map(|snapshot| snapshot.digest.clone()).collect::<Vec<_>>(), [running.clone()], "{notices:?}");
+    drive(&mut supervision, 500, false, |_| false);
+    assert_eq!(History::read(&root).runs.iter().map(|(digest, _)| digest.clone()).collect::<Vec<_>>(), [running.clone()]);
+    assert!(notices.iter().any(|line| line["en"].as_str().is_some_and(|text| text.contains("is sealed as a fallback"))));
+    assert_eq!(code::verify(&code::store_directory(&store).join(&running)), None);
+    assert!(semio_framework_replica_native::offered(&store, &running).is_some());
+}
+
+#[test]
+fn a_binary_that_is_not_the_installed_one_is_never_sealed() {
+    let (root, store) = (scratch("seal-hand"), scratch("seal-hand-store"));
+    let exe = root.join("repo");
+    fs::write(&exe, "binary").unwrap();
+    let running = "d".repeat(64);
+    let config = Config { exe: Some(exe), restart: false, timing: Timing { seal_after: 0, publish_after: 0, ..fast().timing }, ..fast() };
+    let mut supervision = Supervision::open(config, &root, &store, "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
+    drive(&mut supervision, 1500, false, |_| false);
+    assert!(code::list(&root).is_empty() && code::list_store(&store).is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn the_boot_program_of_the_entry_directory_is_maintained_and_a_refusal_is_said() {
+    let (root, entry) = (scratch("entry"), scratch("entry-dir"));
+    let source = MODULE.split('/').fold(root.clone(), |base, part| base.join(part)).join("🔁️replica").join("🥾️entry");
+    fs::create_dir_all(&source).unwrap();
+    fs::write(source.join("boot.mjs"), "echo '{\"action\":\"installed\",\"version\":9}'\n").unwrap();
+    let config = Config { entry: Some(entry.clone()), restart: false, runtime: Some(PathBuf::from("/bin/sh")), timing: Timing { entry_first: 0, ..fast().timing }, exe: Some(root.join("repo")), ..fast() };
+    let running = "f".repeat(64);
+    let mut supervision = Supervision::open(config, &root, &root.join("store"), "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
+    let notices = drive(&mut supervision, 10_000, false, |_| false.then_some(()).is_some());
+    assert!(notices.iter().any(|line| line["en"] == "Boot program 9 installed."), "{notices:?}");
+}
+
+#[cfg(unix)]
+fn sidecar_machine(name: &str) -> PathBuf {
+    let root = scratch(name);
+    let topology = MODULE.split('/').fold(root.clone(), |base, part| base.join(part)).join("🗺️topology");
+    fs::create_dir_all(&topology).unwrap();
+    let sidecars = json!({"enabled": true, "startAfterSeconds": 0, "graceSeconds": 1, "restart": {"initialMilliseconds": 60, "maximumMilliseconds": 240, "stableMilliseconds": 60000}, "children": [{"name": "worker", "script": "child.sh", "arguments": [], "roles": ["member", "server"], "requires": "none", "enabled": true}]});
+    fs::write(topology.join("🔣️.json"), json!({"sidecars": sidecars}).to_string()).unwrap();
+    program(&root.join("child.sh"), "exec sleep 30");
+    root
+}
+
+#[cfg(unix)]
+fn health_of(root: &Path) -> Option<Value> { serde_json::from_str(&fs::read_to_string(root.join("store/v1/origins/g1-m01/sidecars.json")).ok()?).ok() }
+
+#[cfg(unix)]
+#[test]
+fn the_sidecars_wait_for_the_attester_or_the_boot_grace_and_the_daemon_publishes_their_health_record() {
+    let root = sidecar_machine("gate");
+    let config = Config { runtime: Some(PathBuf::from("/bin/sh")), ..fast() };
+    let running = "a".repeat(64);
+    let mut waiting = Supervision::open(config.clone(), &root, &root.join("store"), "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
+    drive(&mut waiting, 400, false, |_| false);
+    let record = health_of(&root).expect("the record is published at once");
+    semio_framework_replica_sidecars::check_health(&record).unwrap();
+    assert_eq!((record["ticks"].clone(), record["tickMs"].clone(), record["gate"]["attesterReady"].clone(), record["roles"][0]["state"].clone()), (json!(0), Value::Null, json!(false), json!("off")), "{record}");
+    waiting.attester_ready();
+    drive(&mut waiting, 10_000, false, |supervision| supervision.sidecar_rows().iter().any(|row| row["state"] == "running"));
+    let fresh = health_of(&root).unwrap();
+    let after = (0..200).find_map(|_| { thread::sleep(Duration::from_millis(50)); let now = now(); waiting.tick(now, true, false, &mut |_| {}); health_of(&root).filter(|row| row["ticks"].as_u64().unwrap_or(0) > 0) });
+    waiting.close(now());
+    let _ = fresh;
+    let published = after.expect("a later record shows the supervisor loop ticking");
+    assert_eq!((published["gate"]["attesterReady"].clone(), published["roles"][0]["name"].clone()), (json!(true), json!("worker")), "{published}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_hung_attester_boot_never_leaves_the_sidecars_unsupervised_after_the_boot_grace() {
+    let root = sidecar_machine("grace");
+    let config = Config { runtime: Some(PathBuf::from("/bin/sh")), ..fast() };
+    let running = "b".repeat(64);
+    let opened = now() - 200_000;
+    let mut supervision = Supervision::open(config, &root, &root.join("store"), "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), opened);
+    drive(&mut supervision, 10_000, false, |supervision| supervision.sidecar_rows().iter().any(|row| row["state"] == "running"));
+    assert!(supervision.sidecar_rows().iter().any(|row| row["state"] == "running"), "the grace opened the gate without the attester");
+    supervision.close(now());
+}

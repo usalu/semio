@@ -2110,6 +2110,11 @@
         "pressure": {
           "$ref": "#/definitions/Pressure"
         },
+        "availableMegabytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The physical memory the machine reported as available (optional: absent while the machine reports no admission need). The need record itself, its floor and its warden stay private to the scheduler."
+        },
         "freeMegabytes": {
           "type": "integer",
           "minimum": 0,

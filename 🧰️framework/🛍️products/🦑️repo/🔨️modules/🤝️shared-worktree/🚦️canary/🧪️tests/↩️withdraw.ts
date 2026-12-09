@@ -14,7 +14,7 @@ const D="d".repeat(64),E="e".repeat(64);
 test("the watchdog blames only a code that was ended within three minutes of its first run: the kills of 4 and 12 minutes after the switch (g1-server 11:17 and 11:26) blame nothing",()=>{
  expect(watchdogWindowMsV1).toBe(180_000);
  const first=Date.parse("2026-11-14T11:13:41+01:00");
- const blames=(minutes:number)=>blamesWatchdogV1({firstRunMs:first,endedMs:first+minutes*60_000,windowMs:watchdogWindowMsV1});
+ const blames=(minutes:number)=>blamesWatchdogV1({firstRunMs:first,endedMs:first+minutes*60_000,windowMs:watchdogWindowMsV1,judged:true});
  expect([blames(0.5),blames(3)]).toEqual([true,true]);
  expect([blames(3.01),blames(4),blames(12.3)]).toEqual([false,false,false]);
  expect(refusalProofMsV1).toBe(600_000);

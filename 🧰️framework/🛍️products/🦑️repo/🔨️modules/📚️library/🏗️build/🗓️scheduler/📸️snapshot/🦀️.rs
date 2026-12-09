@@ -53,9 +53,9 @@ fn queue<'a>(jobs: impl Iterator<Item = &'a Value>, state: &Value, now: u64) -> 
     Some(result)
 }
 
-pub(super) fn ticket_position(state:&Value,id:&str,at:u64)->Option<usize>{
+pub fn ticket_position(state:&Value,id:&str,at:u64)->Option<usize>{
     queue(state["jobs"].as_object()?.values().filter(|row|row["status"]=="queued"),state,at)?
-        .iter().position(|row|row["id"]==id).map(|index|index+1)
+        .iter().position(|row|row["jobId"]==id).map(|index|index+1)
 }
 
 pub fn project(state: &Value, now: u64, budget: u64) -> Option<Value> {

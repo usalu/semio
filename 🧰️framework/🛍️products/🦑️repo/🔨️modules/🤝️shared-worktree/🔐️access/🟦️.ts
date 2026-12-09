@@ -2,6 +2,7 @@ import {mkdir,readdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {readBoundedRecordV1} from "../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
 import {storePathsV1} from "../📒️journal/🟦️.ts";
+import {gateConsentBlockedV1,type ConsentBlockedFaultV1} from "../../📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs";
 import {sleepUnlessAborted} from "../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🔐️ Why the replica of a machine cannot work on its worktree: `denied` (the operating system refuses the read, for example the macOS consent for the folder was declined) or `waiting-for-consent` (the read does not return, because a consent prompt waits for an answer). */
@@ -58,12 +59,13 @@ export async function listAccessV1(storeRoot:string):Promise<readonly AccessReco
 }
 
 /** ⏳️ Holds the daemon back until it can read its worktree: while a probe says `denied` or `waiting`, the record is written (and refreshed every 30 s) and `report` is called once per state change; the loop ends when the worktree is readable, which also removes the record, or when the signal aborts. */
-export async function awaitWorktreeAccessV1(options:Readonly<{worktree:string;storeRoot:string;originId:string;platform?:string;probeMilliseconds?:number;pollMilliseconds?:number;list?:(path:string)=>Promise<unknown>}>,signal:AbortSignal,report:(state:AccessStateV1,error:string)=>void):Promise<void>{
- const probe=options.probeMilliseconds??8000,poll=options.pollMilliseconds??5000;
+export async function awaitWorktreeAccessV1(options:Readonly<{worktree:string;storeRoot:string;originId:string;platform?:string;probeMilliseconds?:number;pollMilliseconds?:number;list?:(path:string)=>Promise<unknown>;blocked?:(worktree:string)=>Promise<ConsentBlockedFaultV1|undefined>}>,signal:AbortSignal,report:(state:AccessStateV1,error:string)=>void):Promise<void>{
+ const probe=options.probeMilliseconds??8000,poll=options.pollMilliseconds??5000,blockedOf=options.blocked??(options.list===undefined?async(worktree:string)=>(await gateConsentBlockedV1(worktree,{door:"sidecar"})).fault:undefined);
  let last:AccessStateV1|undefined,written=0;
  for(;;){
   signal.throwIfAborted();
-  const outcome=await probeWorktreeAccessV1(options.worktree,probe,options.list);
+  let outcome=await probeWorktreeAccessV1(options.worktree,probe,options.list);
+  if(outcome==="ok"&&blockedOf!==undefined){const fault=await blockedOf(options.worktree);if(fault!==undefined)outcome=fault.cause==="denied"?"denied":"waiting";}
   if(outcome==="ok"){if(last!==undefined)await clearAccessV1(options.storeRoot,options.originId).catch(()=>undefined);return;}
   const state:AccessStateV1=outcome==="denied"?"denied":"waiting-for-consent",error=outcome==="denied"?"EPERM":"no answer";
   if(state!==last)report(state,error);

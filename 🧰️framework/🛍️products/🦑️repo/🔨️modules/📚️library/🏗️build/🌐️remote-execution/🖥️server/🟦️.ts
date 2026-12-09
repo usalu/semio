@@ -10,6 +10,7 @@ import {runtimeServeV1} from "../../../../../../../📦️packages/🟦️typesc
 import {FLEET_CONTENT_HEADER_V1} from "../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {createFleetGateV1,type FleetAccessV1,type FleetGateV1} from "../../🌐️remote-cache/🛰️fleet/🪪️identity/🛂️gate/🟦️.ts";
 import {followAbort} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🔐️ Operator tokens, honoured from the machine itself only once a gate with fleet identities is in place: with none the service is open (loopback only), a read token allows lookups and downloads, a write token everything, a worker token the worker API. */
 export type RemoteExecutionTokensV1=Readonly<{read?:string|undefined;write?:string|undefined;worker?:string|undefined}>;
@@ -204,7 +205,7 @@ export function remoteExecutionHandlersV1(content:RemoteExecutionContentV1,sched
 export async function startRemoteExecutionServerV1(options:RemoteExecutionServerOptionsV1):Promise<RemoteExecutionServerV1>{
  const gate=options.gate??createFleetGateV1({tokens:{read:options.tokens.read,write:options.tokens.write,worker:options.tokens.worker}});
  if(!LOOPBACK.has(options.host)&&gate.open)throw Error("Tokens are required to listen beyond loopback (or fleet identities)");
- if(WILDCARD.has(options.host)&&options.gate!==undefined)throw Error("Listen on the fleet interface, not on a wildcard address");
+ if(WILDCARD.has(options.host)&&options.gate!==undefined)throw refuseBuildV1("invalid","remote-execution.listen-on-the-fleet-interface-not-on");
  const cacheUrl=options.cacheUrl;
  let workerUrl="";
  const scheduler=new RemoteExecutionSchedulerV1({...options.scheduler,content:options.content,cache:options.scheduler.cache??(cacheUrl?{url:cacheUrl,relative:LOOPBACK.has(new URL(cacheUrl).hostname)||WILDCARD.has(new URL(cacheUrl).hostname)}:{url:"",relative:false}),language:options.scheduler.language??"none",...(options.onEvent?{onEvent:options.onEvent}:{})});

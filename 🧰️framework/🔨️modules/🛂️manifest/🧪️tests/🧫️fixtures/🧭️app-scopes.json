@@ -1,0 +1,382 @@
+{
+  "cases": [
+    {
+      "name": "complete window model",
+      "tools": [
+        "selectCells"
+      ],
+      "ambientTools": [
+        "selectWorksheet"
+      ],
+      "utilities": [],
+      "interactions": [
+        "cells",
+        "worksheets"
+      ],
+      "panels": [
+        {
+          "id": "artifact",
+          "bodyKey": "app.body"
+        },
+        {
+          "id": "activity",
+          "bodyKey": "app.body"
+        }
+      ],
+      "interactionOwners": [
+        {
+          "interactionId": "cells",
+          "owner": {
+            "kind": "tool",
+            "id": "selectCells"
+          }
+        },
+        {
+          "interactionId": "worksheets",
+          "owner": {
+            "kind": "tool",
+            "id": "selectWorksheet"
+          }
+        }
+      ],
+      "panelSlots": [
+        {
+          "panelTabId": "artifact",
+          "slot": {
+            "kind": "tool",
+            "id": "selectWorksheet"
+          }
+        },
+        {
+          "panelTabId": "activity",
+          "slot": {
+            "kind": "status"
+          }
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "interaction without owner",
+      "tools": [],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [
+        "cells"
+      ],
+      "panels": [],
+      "interactionOwners": [],
+      "panelSlots": [],
+      "violations": [
+        "interaction-unowned:cells"
+      ]
+    },
+    {
+      "name": "interaction with two owners",
+      "tools": [
+        "a",
+        "b"
+      ],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [
+        "cells"
+      ],
+      "panels": [],
+      "interactionOwners": [
+        {
+          "interactionId": "cells",
+          "owner": {
+            "kind": "tool",
+            "id": "a"
+          }
+        },
+        {
+          "interactionId": "cells",
+          "owner": {
+            "kind": "tool",
+            "id": "b"
+          }
+        }
+      ],
+      "panelSlots": [],
+      "violations": [
+        "interaction-owner-duplicate:cells"
+      ]
+    },
+    {
+      "name": "owner is a missing tool",
+      "tools": [],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [
+        "cells"
+      ],
+      "panels": [],
+      "interactionOwners": [
+        {
+          "interactionId": "cells",
+          "owner": {
+            "kind": "tool",
+            "id": "ghost"
+          }
+        }
+      ],
+      "panelSlots": [],
+      "violations": [
+        "interaction-owner-tool-missing:ghost"
+      ]
+    },
+    {
+      "name": "owner is a utility",
+      "tools": [],
+      "ambientTools": [],
+      "utilities": [
+        "pan"
+      ],
+      "interactions": [
+        "view"
+      ],
+      "panels": [],
+      "interactionOwners": [
+        {
+          "interactionId": "view",
+          "owner": {
+            "kind": "utility",
+            "id": "pan"
+          }
+        }
+      ],
+      "panelSlots": [],
+      "violations": []
+    },
+    {
+      "name": "owner is a missing utility",
+      "tools": [],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [
+        "view"
+      ],
+      "panels": [],
+      "interactionOwners": [
+        {
+          "interactionId": "view",
+          "owner": {
+            "kind": "utility",
+            "id": "pan"
+          }
+        }
+      ],
+      "panelSlots": [],
+      "violations": [
+        "interaction-owner-utility-missing:pan"
+      ]
+    },
+    {
+      "name": "owner of an undeclared interaction",
+      "tools": [
+        "a"
+      ],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [],
+      "panels": [],
+      "interactionOwners": [
+        {
+          "interactionId": "ghost",
+          "owner": {
+            "kind": "tool",
+            "id": "a"
+          }
+        }
+      ],
+      "panelSlots": [],
+      "violations": [
+        "interaction-owner-dangling:ghost"
+      ]
+    },
+    {
+      "name": "custom panel without slot",
+      "tools": [],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [],
+      "panels": [
+        {
+          "id": "activity",
+          "bodyKey": "app.body"
+        }
+      ],
+      "interactionOwners": [],
+      "panelSlots": [],
+      "violations": [
+        "panel-unslotted:activity"
+      ]
+    },
+    {
+      "name": "framework-rendered panel needs no slot",
+      "tools": [],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [],
+      "panels": [
+        {
+          "id": "framework.panel.history",
+          "bodyKey": "framework.body.history"
+        }
+      ],
+      "interactionOwners": [],
+      "panelSlots": [],
+      "violations": []
+    },
+    {
+      "name": "panel hosting a mode tool",
+      "tools": [
+        "a"
+      ],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [],
+      "panels": [
+        {
+          "id": "p",
+          "bodyKey": "app.body"
+        }
+      ],
+      "interactionOwners": [],
+      "panelSlots": [
+        {
+          "panelTabId": "p",
+          "slot": {
+            "kind": "tool",
+            "id": "a"
+          }
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "panel with two slots",
+      "tools": [
+        "a"
+      ],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [],
+      "panels": [
+        {
+          "id": "p",
+          "bodyKey": "app.body"
+        }
+      ],
+      "interactionOwners": [],
+      "panelSlots": [
+        {
+          "panelTabId": "p",
+          "slot": {
+            "kind": "tool",
+            "id": "a"
+          }
+        },
+        {
+          "panelTabId": "p",
+          "slot": {
+            "kind": "status"
+          }
+        }
+      ],
+      "violations": [
+        "panel-slot-duplicate:p"
+      ]
+    },
+    {
+      "name": "panel hosting a missing tool",
+      "tools": [],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [],
+      "panels": [
+        {
+          "id": "p",
+          "bodyKey": "app.body"
+        }
+      ],
+      "interactionOwners": [],
+      "panelSlots": [
+        {
+          "panelTabId": "p",
+          "slot": {
+            "kind": "tool",
+            "id": "ghost"
+          }
+        }
+      ],
+      "violations": [
+        "panel-slot-tool-missing:ghost"
+      ]
+    },
+    {
+      "name": "slot of an undeclared panel",
+      "tools": [],
+      "ambientTools": [],
+      "utilities": [],
+      "interactions": [],
+      "panels": [],
+      "interactionOwners": [],
+      "panelSlots": [
+        {
+          "panelTabId": "ghost",
+          "slot": {
+            "kind": "status"
+          }
+        }
+      ],
+      "violations": [
+        "panel-slot-dangling:ghost"
+      ]
+    },
+    {
+      "name": "ambient tool that owns and hosts nothing",
+      "tools": [],
+      "ambientTools": [
+        "idle"
+      ],
+      "utilities": [],
+      "interactions": [],
+      "panels": [],
+      "interactionOwners": [],
+      "panelSlots": [],
+      "violations": [
+        "ambient-tool-unused:idle"
+      ]
+    },
+    {
+      "name": "ambient tool colliding with a mode tool",
+      "tools": [
+        "a"
+      ],
+      "ambientTools": [
+        "a"
+      ],
+      "utilities": [],
+      "interactions": [
+        "cells"
+      ],
+      "panels": [],
+      "interactionOwners": [
+        {
+          "interactionId": "cells",
+          "owner": {
+            "kind": "tool",
+            "id": "a"
+          }
+        }
+      ],
+      "panelSlots": [],
+      "violations": [
+        "ambient-tool-collides:a"
+      ]
+    }
+  ]
+}

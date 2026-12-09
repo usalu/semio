@@ -1,6 +1,7 @@
 import {spawn} from "node:child_process";
 import {incrementalChildEnvironmentV1} from "../../../🏃️runner/🟦️.ts";
 import {FANOUT_POLICY_V1,fanOutParseV1,fanOutV1,type FanOutReportV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📮️ What the report needs from the host: the metadata text (a file or `cargo metadata`), progress and the cancellation check. */
 export type FanOutPortsV1=Readonly<{metadata(signal:AbortSignal):Promise<string>;progress(stage:string):void|Promise<void>;check():void;signal:AbortSignal}>;
@@ -24,6 +25,6 @@ export function fanOutSpawnV1(command:string,script:string,root:string,environme
   child.stdout.on("data",(chunk:Buffer)=>{if(size<FANOUT_POLICY_V1.maximumOutputBytes){out.push(chunk);size+=chunk.length;}});
   child.stderr.on("data",(chunk:Buffer)=>{err.push(chunk);});
   child.on("error",error=>{clearTimeout(timer);reject(error);});
-  child.on("close",code=>{clearTimeout(timer);signal.removeEventListener("abort",stop);if(code===0&&!stopped)resolve(Buffer.concat(out).toString("utf8"));else reject(Error(`cargo metadata ${stopped?"stopped":`exit ${code}`}: ${Buffer.concat(err).toString("utf8").trim().split("\n").slice(-2).join(" | ").slice(0,300)}`));});
+  child.on("close",code=>{clearTimeout(timer);signal.removeEventListener("abort",stop);if(code===0&&!stopped)resolve(Buffer.concat(out).toString("utf8"));else reject(refuseBuildV1("failed","incremental.cargo-metadata",{value:String(stopped?"stopped":`exit ${code}`),Buffer:String(Buffer.concat(err).toString("utf8").trim().split("\n").slice(-2).join(" | ").slice(0,300))}));});
  });
 }

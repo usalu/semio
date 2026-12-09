@@ -345,7 +345,7 @@ skew_guard() {
   rm -f "$errors"
   return "$status"
 }
-fleet() { (cd "$WORKTREE" && skew_guard run_as repo "$WORKTREE/$TOPOLOGY_RELATIVE/📜️script.ts" "$@"); }
+fleet() { local operation=$1; shift; (cd "$WORKTREE" && skew_guard run_as repo "$WORKTREE/$TOPOLOGY_RELATIVE/📜️script.ts" "$operation" --addresses "$STORE_ORIGIN=$NFS_HOST" "$@"); }
 replica() { local operation=$1; shift; (cd "$WORKTREE" && skew_guard run_as repo "$FLEET_REPLICA_DIRECTORY/📜️script.ts" "$operation" "$@"); }
 sed_escape() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
 fill() { sed -e "s|__WORKER_USER__|$(sed_escape "$WORKER_USER")|g" -e "s|__WORKER_HOME__|$(sed_escape "${WORKER_HOME%/}")|g"; }
@@ -806,7 +806,7 @@ else
   say "linked /usr/local/bin/repo for the service definitions"
 fi
 
-FACTS=$(fleet facts --group "$GROUP_ID" --platform "$PLATFORM" --shell sh --home "$WORKER_HOME" --addresses "$STORE_ORIGIN=$NFS_HOST" | grep '^FLEET_')
+FACTS=$(fleet facts --group "$GROUP_ID" --platform "$PLATFORM" --shell sh --home "$WORKER_HOME" | grep '^FLEET_')
 eval "$FACTS"
 { [ "$FLEET_WORKTREE" = "$WORKTREE" ] && [ "$FLEET_NFS_SOURCE" = "$NFS_SOURCE" ]; } || fail "the topology file next to this script differs from the one in the worktree ($FLEET_WORKTREE, $FLEET_NFS_SOURCE): copy the topology directory from the worktree and run again"
 { [ "$FLEET_SERVER_PLATFORM" = "$SERVER_PLATFORM" ] && [ "$FLEET_SERVER_PROTOCOL" = "$SERVER_PROTOCOL" ]; } || fail "the topology file next to this script differs from the one in the worktree (server $FLEET_SERVER_PLATFORM/$FLEET_SERVER_PROTOCOL): copy the topology directory from the worktree and run again"

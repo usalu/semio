@@ -1,0 +1,239 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:shared-worktree-replica-engine:v1",
+  "title": "Shared Worktree Replica Engine",
+  "description": "EN: The publish and follow core of a replica and the language-agnostic scenario that every implementation (TypeScript daemon, Rust engine) must play to the same shared trees: steps write, delete, link, chmod, publish, follow, die and expect. DE: Der Veröffentlichungs- und Folgekern eines Replikats und das sprachunabhängige Szenario, das jede Umsetzung (TypeScript-Daemon, Rust-Engine) zu denselben geteilten Bäumen spielen muss.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "futureMilliseconds": 60000,
+        "racyMilliseconds": 2000,
+        "mintAttempts": 1,
+        "readEvents": 20000,
+        "quarantineCorruptAfterMilliseconds": 600000,
+        "quarantineCorruptAfterTurns": 20
+      }
+    },
+    "Step": {
+      "type": "object",
+      "required": [
+        "do"
+      ],
+      "properties": {
+        "do": {
+          "enum": [
+            "write",
+            "link",
+            "delete",
+            "chmod",
+            "readonly",
+            "publish",
+            "race",
+            "follow",
+            "die",
+            "expect"
+          ]
+        },
+        "who": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "mtime": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "executable": {
+          "type": [
+            "boolean",
+            "object"
+          ],
+          "description": "EN: on write the executable bit of the file; on expect the map path to expected bit. DE: Beim Schreiben das Ausführungsbit; bei expect die Zuordnung Pfad zu erwartetem Bit.",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "expect": {
+          "type": "object"
+        },
+        "tree": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "absent": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lost": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "peer": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "EN: on race the second machine, which publishes at the same time as who and without seeing its events first. DE: Bei race die zweite Maschine, die gleichzeitig mit who und ohne dessen Ereignisse zu sehen veröffentlicht."
+        }
+      }
+    },
+    "Scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "steps"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Step"
+          }
+        },
+        "unmodelled": {
+          "type": "string",
+          "minLength": 1,
+          "description": "EN: why the Python reference model does not play this scenario; the engines still do. DE: Warum das Python-Referenzmodell dieses Szenario nicht spielt; die Engines spielen es trotzdem."
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "scenarios"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Scenario"
+          }
+        }
+      }
+    },
+    "StageStep": {
+      "type": "object",
+      "required": [
+        "do"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "do": {
+          "enum": [
+            "git",
+            "write",
+            "settle",
+            "expect"
+          ]
+        },
+        "who": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "EN: on git the arguments of the git process run in the worktree. DE: Bei git die Argumente des Git-Prozesses im Arbeitsbaum."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "EN: on settle how many times every machine publishes and then follows. DE: Bei settle wie oft jede Maschine veröffentlicht und dann folgt."
+        },
+        "same": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "EN: on expect the machine whose git answers to `commands` the machine `who` must answer alike. DE: Bei expect die Maschine, deren Git-Antworten auf `commands` mit denen von who übereinstimmen müssen."
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "answer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "EN: on expect the exact output lines of the first command on who. DE: Bei expect die genauen Ausgabezeilen des ersten Befehls auf who."
+        }
+      }
+    },
+    "StageScenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "steps"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/StageStep"
+          }
+        }
+      }
+    },
+    "StageFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "scenarios"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/StageScenario"
+          }
+        }
+      }
+    }
+  }
+}

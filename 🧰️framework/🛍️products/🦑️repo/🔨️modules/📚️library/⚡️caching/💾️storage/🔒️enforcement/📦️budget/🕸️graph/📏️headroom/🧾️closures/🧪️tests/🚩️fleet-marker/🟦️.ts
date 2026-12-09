@@ -6,6 +6,8 @@ import ts from "typescript";
 import {physicalSourceOriginV1} from "../../../../../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import {projectRecordMarkerPathV1} from "../../../../../../../../../🏗️build/🪪️graph-state/📦️project-records/🟦️.ts";
 import {memberKindOfV1} from "../../🗂️members/🟨️.mjs";
+import {refuseCachingV1} from "../../../../../../../../📖️texts/🟦️.ts";
+Object.assign(globalThis,{refuseCachingV1});
 
 const origin=physicalSourceOriginV1(import.meta.url,(import.meta as ImportMeta&{semioPhysicalSourceURL?:string}).semioPhysicalSourceURL);
 const source=(url:string)=>readFileSync(new URL(url,origin),"utf8");
@@ -19,7 +21,7 @@ test("the marker the writer names beside a record is a fleet marker leaf, in eve
  expect(role(projectRecordMarkerPathV1(record.replace("selections","contexts")))).toBe("fleet-marker");
  expect(role(projectRecordMarkerPathV1("inference/np/72cd315a856dcac8c8e97b16.json"))).toBe("fleet-marker");
  expect(role(record)).toBe("inference");
- for(const name of[record+".fleet.tmp",record+".fleet~1",record.replace(".json",".fleet"),record.replace("np/","xp/")+".fleet","inference/selections/"+"8d8f21d7".repeat(8)+"/np/short.json.fleet"])expect(()=>role(name),name).toThrow("Unknown closure reference publication");
+ for(const name of[record+".fleet.tmp",record+".fleet~1",record.replace(".json",".fleet"),record.replace("np/","xp/")+".fleet","inference/selections/"+"8d8f21d7".repeat(8)+"/np/short.json.fleet"])expect(()=>role(name),name).toThrow("unknown-closure-reference-publication");
 });
 
 test("the marker is not a member of a group index: its group stays provable and the marker is read instead",()=>{

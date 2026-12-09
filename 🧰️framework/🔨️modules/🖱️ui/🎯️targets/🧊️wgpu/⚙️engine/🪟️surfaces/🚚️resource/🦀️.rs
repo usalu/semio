@@ -9,6 +9,20 @@ use ui_contract::window_resource::{WindowResource, WindowResourcePage, WindowRes
 /// 🔑️ Recognizes only canonical World3d lane carrier keys.
 pub fn is_world3d_lane_key(key: &str) -> bool { key.starts_with(semio_ui_scene::WORLD3D_SCENE_LANE_KEY_PREFIX) && semio_ui_scene::World3dSceneLane::from_body_key(key).is_some() }
 
+/// 🔑️ Recognizes a declared scene resource lane carrier key.
+pub fn is_scene_resource_lane_key(key: &str) -> bool {
+    (key.starts_with(semio_ui_scene::WORLD3D_SCENE_LANE_KEY_PREFIX) || key.starts_with(semio_ui_scene::CANVAS2D_SCENE_LANE_KEY_PREFIX)) && semio_ui_scene::SceneResourceLane::from_body_key(key).is_some()
+}
+
+/// 🪪️ A resource carrier is valid only for its concrete surface family.
+pub fn scene_lane_matches_surface(key: &str, kind: ui_contract::SurfaceKind) -> bool {
+    matches!((semio_ui_scene::SceneResourceLane::from_body_key(key), kind), (Some(semio_ui_scene::SceneResourceLane::World3d(_)), ui_contract::SurfaceKind::World3d) | (Some(semio_ui_scene::SceneResourceLane::Canvas2d(_)), ui_contract::SurfaceKind::Canvas2d))
+}
+
+fn scene_references(node: &semio_ui_declaration::ui::UiComponentSceneNode, kind: semio_ui_scene::SceneResourceKind) -> Option<&[semio_ui_scene::SceneLaneRef]> {
+    match kind { semio_ui_scene::SceneResourceKind::World3d => node.world_3d.as_ref().map(|scene| scene.lanes.as_slice()), semio_ui_scene::SceneResourceKind::Canvas2d => node.canvas_2d.as_ref().map(|scene| scene.lanes.as_slice()) }
+}
+
 /// 🧵️ A window's independent original resource operation, driven only on its UI thread.
 pub struct SceneResourceAuthority {
     operation: semio_framework_job::OperationId,
@@ -75,10 +89,17 @@ pub struct SceneResourceObservation {
 }
 
 impl WindowSceneResourceParts<'_> {
+    fn selected_lane(&self, index: usize) -> Option<semio_ui_scene::SceneResourceLane> {
+        let record = self.tree.document()?.record(self.driver.surface?)?;
+        let ui_contract::Component::Surface(props) = &record.component else { return None };
+        let kind = match props.kind { ui_contract::SurfaceKind::World3d => semio_ui_scene::SceneResourceKind::World3d, ui_contract::SurfaceKind::Canvas2d => semio_ui_scene::SceneResourceKind::Canvas2d, _ => return None };
+        kind.lane(index)
+    }
+
     /// 🩺️ Borrows only fixed-size identity and progress metadata for a diagnostic observer.
     pub fn observation(&self) -> Option<SceneResourceObservation> {
         let reader = self.resource.as_ref()?;
-        let lane = semio_ui_scene::World3dSceneLane::ALL.get(self.driver.lane)?.name();
+        let lane = self.manifest.as_ref()?.lane().name();
         Some(SceneResourceObservation { phase: self.driver.phase_name(), lane, segment: reader.next_segment.saturating_sub(1), requested: reader.requested, next_page: reader.next_page(), bytes: reader.source.original()?.len(), total: reader.lane_bytes, lane_hash: reader.expected_hash, resource: reader.resource })
     }
 
@@ -104,25 +125,25 @@ impl WindowSceneResourceParts<'_> {
                 if cx.fuel_remaining() < fuel { return Ok(SceneResourceTurn::Progress); }
                 cx.consume_fuel(fuel);
                 let Some(record) = document.nodes.get_index(self.driver.record) else { self.driver.phase = Phase::Done; self.driver.ready_generation = Some(document.generation()); self.driver.ready_revision = Some(document.revision()); return Ok(SceneResourceTurn::Ready) };
-                if matches!(&record.component, ui_contract::Component::Surface(props) if props.kind == ui_contract::SurfaceKind::World3d) {
+                if matches!(&record.component, ui_contract::Component::Surface(props) if matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d)) {
                     let Some(node) = self.tree.document_node(record.id).and_then(|id| self.tree.node(id)) else { return Ok(SceneResourceTurn::Waiting) };
-                    if matches!(&node.spec.0, semio_ui_declaration::ui::UiNode::ComponentScene(scene) if scene.world_3d.is_some()) { self.driver.surface = Some(record.id); self.driver.phase = Phase::SelectLane; }
+                    if matches!(&node.spec.0, semio_ui_declaration::ui::UiNode::ComponentScene(scene) if matches!(scene.component_kind, semio_ui_declaration::ui::SurfaceKind::World3d) && scene.world_3d.is_some() || matches!(scene.component_kind, semio_ui_declaration::ui::SurfaceKind::Canvas2d) && scene.canvas_2d.is_some()) { self.driver.surface = Some(record.id); self.driver.phase = Phase::SelectLane; }
                 }
                 self.driver.record += 1;
                 Ok(SceneResourceTurn::Progress)
             }
             Phase::SelectLane => {
-                if self.driver.lane >= semio_ui_scene::World3dSceneLane::ALL.len() { self.driver.lane = 0; self.driver.handoff_generation = Some(document.generation()); self.driver.handoff_revision = Some(document.revision()); self.driver.phase = Phase::Handoff; return Ok(SceneResourceTurn::Progress); }
-                let lane = semio_ui_scene::World3dSceneLane::ALL[self.driver.lane];
-                let surface = self.driver.surface.ok_or_else(|| semio_framework_value::ValueError::invariant("scene resource surface absent"))?;
-                let fuel = (ui_contract::UI_DOCUMENT_NODES as u64).saturating_mul(2).saturating_add(32);
+                let fuel = (ui_contract::UI_DOCUMENT_NODES as u64).saturating_mul(3).saturating_add(64);
                 if cx.fuel_remaining() < fuel { return Ok(SceneResourceTurn::Progress); }
                 cx.consume_fuel(fuel);
+                let Some(lane) = self.selected_lane(self.driver.lane) else { self.driver.lane = 0; self.driver.handoff_generation = Some(document.generation()); self.driver.handoff_revision = Some(document.revision()); self.driver.phase = Phase::Handoff; return Ok(SceneResourceTurn::Progress); };
+                if !self.verified.matches_kind(lane.kind()) { self.driver.phase = Phase::Reset; return Ok(SceneResourceTurn::Progress); }
+                let surface = self.driver.surface.ok_or_else(|| semio_framework_value::ValueError::invariant("scene resource surface absent"))?;
                 let Some(node) = self.tree.document_node(surface).and_then(|id| self.tree.node(id)) else { return Ok(SceneResourceTurn::Waiting) };
                 let semio_ui_declaration::ui::UiNode::ComponentScene(node) = &node.spec.0 else { return Err(semio_framework_value::ValueError::invariant("scene resource surface changed").into()) };
-                let Some(scene) = node.world_3d.as_ref() else { return Err(semio_framework_value::ValueError::invariant("scene resource scene absent").into()) };
-                if scene.lanes.len() > ui_contract::UI_DOCUMENT_NODES { return Err(semio_framework_value::ValueError::invariant("scene resource lane count exceeds document bound").into()); }
-                if !scene.lanes.iter().any(|reference| reference.lane == lane.name()) {
+                let Some(references) = scene_references(node, lane.kind()) else { return Err(semio_framework_value::ValueError::invariant("scene resource scene absent").into()) };
+                if references.len() > ui_contract::UI_DOCUMENT_NODES { return Err(semio_framework_value::ValueError::invariant("scene resource lane count exceeds document bound").into()); }
+                if !references.iter().any(|reference| reference.lane == lane.name()) {
                     if self.resource.is_some() || self.verified.get(lane).is_some() { self.driver.phase = Phase::Reset; } else { self.driver.lane += 1; }
                     return Ok(SceneResourceTurn::Progress);
                 }
@@ -137,13 +158,13 @@ impl WindowSceneResourceParts<'_> {
                     if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < WorldManifestCursor::step_copy_bytes() || cx.fuel_remaining() < work { Ok(SceneResourceTurn::Progress) } else { Ok(SceneResourceTurn::Waiting) }
                 }
                 WorldManifestStep::Inline => {
-                    let lane = semio_ui_scene::World3dSceneLane::ALL[self.driver.lane];
+                    let lane = self.manifest.as_ref().ok_or_else(|| semio_framework_value::ValueError::invariant("scene resource manifest absent"))?.lane();
                     self.driver.phase = if self.resource.is_some() || self.verified.get(lane).is_some() { Phase::Reset } else { Phase::CloseManifest };
                     Ok(SceneResourceTurn::Progress)
                 }
                 WorldManifestStep::Complete => {
                     let manifest = self.manifest.as_ref().unwrap();
-                    if matches!(manifest.lane(), semio_ui_scene::World3dSceneLane::Annotations | semio_ui_scene::World3dSceneLane::ScalarField | semio_ui_scene::World3dSceneLane::ModellingOptions) { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "paged typed World3d lane is unsupported").into()); }
+                    if matches!(manifest.lane(), semio_ui_scene::SceneResourceLane::World3d(semio_ui_scene::World3dSceneLane::Annotations | semio_ui_scene::World3dSceneLane::ScalarField | semio_ui_scene::World3dSceneLane::ModellingOptions)) { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "paged typed World3d lane is unsupported").into()); }
                     if self.resource.as_ref().is_some_and(|reader| !reader.matches_lane(manifest.bytes(), manifest.expected_hash())) { self.driver.phase = Phase::Reset; return Ok(SceneResourceTurn::Progress); }
                     if self.resource.as_ref().is_some_and(|reader| reader.resource().is_some_and(|resource| reader.next_segment().checked_sub(1).and_then(|index| manifest.segment(index)).is_none_or(|(page, _, _)| page.resource != resource))) { self.driver.phase = Phase::Reset; return Ok(SceneResourceTurn::Progress); }
                     if let Some(slot) = self.verified.get(manifest.lane()) {
@@ -182,15 +203,20 @@ impl WindowSceneResourceParts<'_> {
                 self.driver.phase = Phase::SelectLane; Ok(SceneResourceTurn::Progress)
             }
             Phase::Handoff => {
-                if self.driver.lane >= semio_ui_scene::World3dSceneLane::ALL.len() { self.driver.phase = Phase::Done; self.driver.ready_generation = self.tree.document().map(UiDocumentTree::generation); self.driver.ready_revision = self.tree.document().map(UiDocumentTree::revision); return Ok(SceneResourceTurn::Ready); }
-                let lane = semio_ui_scene::World3dSceneLane::ALL[self.driver.lane];
+                let fuel = ui_contract::UI_DOCUMENT_NODES as u64 + 1;
+                if cx.fuel_remaining() < fuel { return Ok(SceneResourceTurn::Progress); }
+                cx.consume_fuel(fuel);
+                let Some(lane) = self.selected_lane(self.driver.lane) else { self.driver.phase = Phase::Done; self.driver.ready_generation = self.tree.document().map(UiDocumentTree::generation); self.driver.ready_revision = self.tree.document().map(UiDocumentTree::revision); return Ok(SceneResourceTurn::Ready); };
                 if self.verified.get(lane).is_none() { self.driver.lane += 1; return Ok(SceneResourceTurn::Progress); }
                 let surface = self.driver.surface.ok_or_else(|| semio_framework_value::ValueError::invariant("scene resource surface absent"))?;
                 if self.handoff_lane(surface, lane, cx)? { self.driver.phase = Phase::CloseDisplaced; }
                 Ok(SceneResourceTurn::Progress)
             }
             Phase::CloseDisplaced => {
-                let lane = semio_ui_scene::World3dSceneLane::ALL[self.driver.lane];
+                let fuel = ui_contract::UI_DOCUMENT_NODES as u64 + 1;
+                if cx.fuel_remaining() < fuel { return Ok(SceneResourceTurn::Progress); }
+                cx.consume_fuel(fuel);
+                let lane = self.selected_lane(self.driver.lane).ok_or_else(|| semio_framework_value::ValueError::invariant("scene resource lane absent"))?;
                 if !self.verified.close_applied_lane_step(lane, cx)? { return Ok(SceneResourceTurn::Progress); }
                 self.driver.lane += 1; self.driver.phase = Phase::Handoff; Ok(SceneResourceTurn::Progress)
             }
@@ -216,13 +242,13 @@ impl WindowSceneResourceParts<'_> {
         if !manifest.matches(document, self.window_generation) { return false; }
         let Some(node) = self.tree.document_node(manifest.surface_id()).and_then(|id| self.tree.node(id)) else { return false };
         let semio_ui_declaration::ui::UiNode::ComponentScene(node) = &node.spec.0 else { return false };
-        let Some(scene) = node.world_3d.as_ref() else { return false };
-        if scene.lanes.len() > ui_contract::UI_DOCUMENT_NODES { return false; }
-        let mut references = scene.lanes.iter().filter(|reference| reference.lane == manifest.lane().name());
+        let Some(lanes) = scene_references(node, manifest.lane().kind()) else { return false };
+        if lanes.len() > ui_contract::UI_DOCUMENT_NODES { return false; }
+        let mut references = lanes.iter().filter(|reference| reference.lane == manifest.lane().name());
         let Some(reference) = references.next() else { return false };
         references.next().is_none() && reference.bytes as usize == manifest.bytes() && reference.hash.len() == 16 && reference.hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) && u64::from_str_radix(&reference.hash, 16).ok() == Some(manifest.expected_hash())
     }
-    pub fn begin_manifest(&mut self, window: &str, surface: ui_contract::UiNodeId, lane: semio_ui_scene::World3dSceneLane, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    pub fn begin_manifest(&mut self, window: &str, surface: ui_contract::UiNodeId, lane: semio_ui_scene::SceneResourceLane, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if cx.should_yield() || self.manifest.is_some() { return Ok(false); }
         let fuel = (ui_contract::UI_DOCUMENT_NODES as u64).saturating_mul(3).saturating_add((ui_contract::UI_TEXT_MAX_BYTES as u64).saturating_mul(2)).saturating_add(1);
         if cx.fuel_remaining() < fuel { return Ok(false); }
@@ -231,9 +257,9 @@ impl WindowSceneResourceParts<'_> {
         let Some(record) = document.record(surface) else { return Ok(false) };
         let Some(node) = self.tree.document_node(surface).and_then(|id| self.tree.node(id)) else { return Ok(false) };
         let semio_ui_declaration::ui::UiNode::ComponentScene(node) = &node.spec.0 else { return Ok(false) };
-        let Some(scene) = node.world_3d.as_ref() else { return Ok(false) };
-        if scene.lanes.len() > ui_contract::UI_DOCUMENT_NODES { return Err(semio_framework_value::ValueError::invariant("scene resource lane count exceeds document bound").into()); }
-        let mut references = scene.lanes.iter().filter(|reference| reference.lane == lane.name());
+        let Some(lanes) = scene_references(node, lane.kind()) else { return Ok(false) };
+        if lanes.len() > ui_contract::UI_DOCUMENT_NODES { return Err(semio_framework_value::ValueError::invariant("scene resource lane count exceeds document bound").into()); }
+        let mut references = lanes.iter().filter(|reference| reference.lane == lane.name());
         let Some(reference) = references.next() else { return Ok(false) };
         if references.next().is_some() { return Err(semio_framework_value::ValueError::invariant("scene resource lane reference is ambiguous").into()); }
         let Some((cursor, progress)) = WorldManifestCursor::new(document, self.window_generation, surface, window, record.key.as_str(), lane, reference, cx.retained_grant()).map_err(|_| semio_framework_value::ValueError::invariant("scene resource manifest birth refused"))? else { return Ok(false) };
@@ -358,7 +384,7 @@ impl WindowSceneResourceParts<'_> {
 
     pub fn store_lane(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if cx.should_yield() { return Ok(false); }
-        let fuel = (ui_contract::UI_DOCUMENT_NODES as u64).saturating_mul(2).saturating_add(semio_ui_scene::World3dSceneLane::ALL.len() as u64).saturating_add(32);
+        let fuel = (ui_contract::UI_DOCUMENT_NODES as u64).saturating_mul(2).saturating_add((semio_ui_scene::World3dSceneLane::ALL.len() + semio_ui_scene::Canvas2dSceneLane::ALL.len()) as u64).saturating_add(32);
         if cx.fuel_remaining() < fuel { return Ok(false); }
         cx.consume_fuel(fuel);
         if !self.manifest_current() { return Err(semio_framework_value::ValueError::invariant("scene resource candidate changed").into()); }
@@ -375,7 +401,7 @@ impl WindowSceneResourceParts<'_> {
         cx.consume_retained(progress)?; *self.resource = None; Ok(true)
     }
 
-    pub fn handoff_lane(&mut self, surface: ui_contract::UiNodeId, lane: semio_ui_scene::World3dSceneLane, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    pub fn handoff_lane(&mut self, surface: ui_contract::UiNodeId, lane: semio_ui_scene::SceneResourceLane, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if cx.should_yield() { return Ok(false); }
         let fuel = (ui_contract::UI_DOCUMENT_NODES as u64).saturating_mul(4).saturating_add(32);
         let copied = 3 * std::mem::size_of::<String>() + std::mem::size_of::<VerifiedWorldLane>(); let grant = cx.retained_grant();
@@ -389,7 +415,10 @@ impl WindowSceneResourceParts<'_> {
         let semio_ui_declaration::ui::UiNode::ComponentScene(scene) = &mut node.spec.0 else { return Ok(false) };
         let Some(source) = slot.owner.take_original() else { return Ok(false) };
         let mut transfer = Some(source);
-        let accepted = semio_ui_retained_tree::reconcile::handoff_verified_world3d_lane_digest(scene, lane, slot.bytes, slot.hash, &mut transfer, grant);
+        let accepted = match lane {
+            semio_ui_scene::SceneResourceLane::World3d(lane) => semio_ui_retained_tree::reconcile::handoff_verified_world3d_lane_digest(scene, lane, slot.bytes, slot.hash, &mut transfer, grant),
+            semio_ui_scene::SceneResourceLane::Canvas2d(lane) => semio_ui_retained_tree::reconcile::handoff_verified_canvas2d_lane_digest(scene, lane, slot.bytes, slot.hash, &mut transfer, grant),
+        };
         if let Some(displaced) = transfer.take() { slot.owner = ControlledRetirement::retain(displaced); }
         cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })?;
         cx.consume_fuel(fuel);
@@ -478,14 +507,14 @@ impl SceneResourceAuthority {
 
 /// 🗃️ The verified originals for one candidate remain resident until all lanes can be handed off.
 pub struct VerifiedWorldLanes {
-    slots: [Option<VerifiedWorldLane>; semio_ui_scene::World3dSceneLane::ALL.len()],
+    slots: [Option<VerifiedWorldLane>; semio_ui_scene::World3dSceneLane::ALL.len() + semio_ui_scene::Canvas2dSceneLane::ALL.len()],
 }
 
 pub struct VerifiedWorldLane {
     pub window_generation: u64,
     pub surface: ui_contract::UiNodeId,
     pub surface_key: ui_contract::UiText,
-    pub lane: semio_ui_scene::World3dSceneLane,
+    pub lane: semio_ui_scene::SceneResourceLane,
     pub bytes: usize,
     pub hash: u64,
     pub applied: bool,
@@ -500,14 +529,16 @@ impl VerifiedWorldLanes {
     pub fn is_empty(&self) -> bool { self.slots.iter().all(Option::is_none) }
     pub fn retained_capacity(&self) -> usize { self.slots.iter().flatten().fold(0usize, |total, slot| total.saturating_add(slot.owner.original().map_or(0, String::capacity))) }
     pub fn matches_owner(&self, generation: u64, surface: ui_contract::UiNodeId, key: &str) -> bool { self.slots.iter().flatten().all(|slot| slot.window_generation == generation && slot.surface == surface && slot.surface_key.as_str() == key) }
-    fn index(lane: semio_ui_scene::World3dSceneLane) -> Option<usize> { semio_ui_scene::World3dSceneLane::ALL.iter().position(|candidate| *candidate == lane) }
-    pub fn get(&self, lane: semio_ui_scene::World3dSceneLane) -> Option<&VerifiedWorldLane> { self.slots[Self::index(lane)?].as_ref() }
-    pub fn get_mut(&mut self, lane: semio_ui_scene::World3dSceneLane) -> Option<&mut VerifiedWorldLane> { self.slots[Self::index(lane)?].as_mut() }
+    pub fn matches_kind(&self, kind: semio_ui_scene::SceneResourceKind) -> bool { self.slots.iter().flatten().all(|slot| slot.lane.kind() == kind) }
+    fn index(lane: semio_ui_scene::SceneResourceLane) -> Option<usize> { match lane { semio_ui_scene::SceneResourceLane::World3d(lane) => semio_ui_scene::World3dSceneLane::ALL.iter().position(|candidate| *candidate == lane), semio_ui_scene::SceneResourceLane::Canvas2d(lane) => semio_ui_scene::Canvas2dSceneLane::ALL.iter().position(|candidate| *candidate == lane).map(|index| index + semio_ui_scene::World3dSceneLane::ALL.len()) } }
+    pub fn get(&self, lane: impl Into<semio_ui_scene::SceneResourceLane>) -> Option<&VerifiedWorldLane> { self.slots[Self::index(lane.into())?].as_ref() }
+    pub fn get_mut(&mut self, lane: impl Into<semio_ui_scene::SceneResourceLane>) -> Option<&mut VerifiedWorldLane> { self.slots[Self::index(lane.into())?].as_mut() }
 
-    pub fn store(&mut self, generation: u64, surface: ui_contract::UiNodeId, key: &str, lane: semio_ui_scene::World3dSceneLane, reader: &mut WindowLaneResource, grant: semio_framework_job::RetainedCloneGrant) -> Option<semio_framework_value::RetainedCloneProgress> {
+    pub fn store(&mut self, generation: u64, surface: ui_contract::UiNodeId, key: &str, lane: impl Into<semio_ui_scene::SceneResourceLane>, reader: &mut WindowLaneResource, grant: semio_framework_job::RetainedCloneGrant) -> Option<semio_framework_value::RetainedCloneProgress> {
+        let lane = lane.into();
         let index = Self::index(lane)?;
         let copied = std::mem::size_of::<String>().checked_add(std::mem::size_of::<VerifiedWorldLane>())?;
-        if generation == 0 || self.slots[index].is_some() || !self.matches_owner(generation, surface, key) || grant.maximum_items == 0 || grant.maximum_copy_bytes < copied || grant.maximum_depth == 0 { return None; }
+        if generation == 0 || self.slots[index].is_some() || !self.matches_owner(generation, surface, key) || !self.matches_kind(lane.kind()) || grant.maximum_items == 0 || grant.maximum_copy_bytes < copied || grant.maximum_depth == 0 { return None; }
         let surface_key = ui_contract::UiText::try_from_str(key)?;
         let (source, _) = reader.take(grant)?;
         self.slots[index] = Some(VerifiedWorldLane { window_generation: generation, surface, surface_key, lane, bytes: reader.lane_bytes, hash: reader.expected_hash, applied: false, owner: ControlledRetirement::retain(source) });
@@ -520,7 +551,7 @@ impl VerifiedWorldLanes {
         Ok(closed && self.is_empty())
     }
 
-    pub fn close_applied_lane_step(&mut self, lane: semio_ui_scene::World3dSceneLane, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    pub fn close_applied_lane_step(&mut self, lane: semio_ui_scene::SceneResourceLane, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         let Some(index) = Self::index(lane) else { return Ok(true) };
         let slot = &mut self.slots[index];
         if slot.is_none() { return Ok(true); }

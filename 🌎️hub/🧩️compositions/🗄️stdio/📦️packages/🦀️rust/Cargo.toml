@@ -202,6 +202,60 @@ path = "../../🧪️tests/📇️native-openable-provider/🦀️.rs"
 name = "editor_catalog"
 path = "../../🧪️tests/✏️editor-catalog/🦀️.rs"
 
+# 🧩️ Editor Catalog Tests
+[[test]]
+name = "editor_catalog_stdio"
+path = "../../🤖️generated/🧪️editor-laws/🔌️plugin/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_text"
+path = "../../🤖️generated/🧪️editor-laws/🔤️text/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_pdf"
+path = "../../🤖️generated/🧪️editor-laws/📘️pdf/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_cad"
+path = "../../🤖️generated/🧪️editor-laws/🛠️cad/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_bim"
+path = "../../🤖️generated/🧪️editor-laws/🏠️bim/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_office"
+path = "../../🤖️generated/🧪️editor-laws/💼️office/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_semio_1"
+path = "../../🤖️generated/🧪️editor-laws/🧿️semio/🧩️1/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_semio_2"
+path = "../../🤖️generated/🧪️editor-laws/🧿️semio/🧩️2/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_media"
+path = "../../🤖️generated/🧪️editor-laws/🎵️media/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_mesh"
+path = "../../🤖️generated/🧪️editor-laws/🔺️mesh/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_image_1"
+path = "../../🤖️generated/🧪️editor-laws/🖼️image/🧩️1/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_image_2"
+path = "../../🤖️generated/🧪️editor-laws/🖼️image/🧩️2/🦀️.rs"
+
+[[test]]
+name = "editor_catalog_stdio_binary"
+path = "../../🤖️generated/🧪️editor-laws/🔢️binary/🦀️.rs"
+# /🧩️ Editor Catalog Tests
+
 [[test]]
 name = "format_resolution"
 path = "../../🧪️tests/🧭️format-resolution/🦀️.rs"

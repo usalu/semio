@@ -1,0 +1,103 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/build/resident/consent/blocked/v1",
+ "title": "Consent blocked: what the consent probe of a repo door found, and the typed fault it ends with",
+ "description": "Every repo door (the command line entry, the sidecar roles, the fleet worker stages) runs this probe first: a bounded read of one file of the protected checkout plus a write below `.cache`, in a throwaway child that has the access of the door. macOS answers a missing consent with EPERM or by parking the call behind a dialog; the probe turns both into the typed fault `consent-blocked` (exit status 4) in English and German, naming the binary that has to be given the consent and the one step to take. The binary is the stable public entry, never the generation directory that changes with every install: macOS keys an ad-hoc signed binary on its code directory hash (`designated => cdhash H\"...\"`), so a consent given to a generation path is lost with the next install.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "timeoutMilliseconds": 8000,
+    "timeoutEnvironment": "SEMIO_CONSENT_BLOCKED_MS",
+    "readFile": "package.json",
+    "readBytes": 4096,
+    "writeDirectory": ".cache",
+    "writeName": ".consent-probe",
+    "exit": 4,
+    "settleMilliseconds": 100,
+    "recheckMilliseconds": 30000,
+    "freshMilliseconds": 600000,
+    "generationPattern": "[/\\\\]semio[/\\\\]repo[/\\\\]g[/\\\\][0-9a-f]{64}[/\\\\]repo(?:\\.exe)?$",
+    "publicEntry": [".local", "bin", "repo"],
+    "grantFile": "grant.json",
+    "doors": ["cli", "service", "sidecar", "worker-stage"]
+   }
+  },
+  "Door": {
+   "enum": ["cli", "service", "sidecar", "worker-stage"]
+  },
+  "Cause": {
+   "description": "`denied`: the system answered EPERM. `timeout`: the call did not return within the bound (a consent dialog waits, nothing ends the call).",
+   "enum": ["denied", "timeout"]
+  },
+  "Step": {
+   "description": "The part of the probe that was refused or hung: the start of the child, the read of the file, the write below `.cache`.",
+   "enum": ["start", "read", "write"]
+  },
+  "Identity": {
+   "description": "What the grant pin knows about the binary: `same` (its sha-256 is the one the last passing probe recorded), `changed` (another sha-256 than the recorded one, so the consent of the earlier identity does not carry over), `unknown` (nothing recorded or the file is unreadable).",
+   "enum": ["same", "changed", "unknown"]
+  },
+  "Verdict": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["state", "folder"],
+   "properties": {
+    "state": {"enum": ["unprotected", "ok", "denied", "waiting"]},
+    "folder": {"type": "string"},
+    "cause": {"$ref": "#/definitions/Cause"},
+    "step": {"$ref": "#/definitions/Step"},
+    "place": {"type": "string"},
+    "error": {"type": "string"}
+   }
+  },
+  "Fault": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "fault", "door", "cause", "step", "folder", "root", "place", "binary", "identity", "atMs", "exit", "en", "de", "userStep"],
+   "properties": {
+    "version": {"const": 1},
+    "fault": {"const": "consent-blocked"},
+    "door": {"$ref": "#/definitions/Door"},
+    "cause": {"$ref": "#/definitions/Cause"},
+    "step": {"$ref": "#/definitions/Step"},
+    "folder": {"type": "string", "minLength": 1},
+    "root": {"type": "string", "minLength": 1},
+    "place": {"type": "string", "minLength": 1},
+    "binary": {"type": "string", "minLength": 1},
+    "identity": {"$ref": "#/definitions/Identity"},
+    "atMs": {"type": "integer", "minimum": 0},
+    "exit": {"const": 4},
+    "en": {"type": "string", "minLength": 1},
+    "de": {"type": "string", "minLength": 1},
+    "userStep": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["en", "de"],
+     "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}
+    }
+   }
+  },
+  "ChildMessage": {
+   "description": "What the probe child sends over its channel: `{at}` before each call (so a hang names its step), `{done,read,write}` at the end with `ok` or the error code of each call.",
+   "oneOf": [
+    {"type": "object", "additionalProperties": false, "required": ["at"], "properties": {"at": {"$ref": "#/definitions/Step"}}},
+    {"type": "object", "additionalProperties": false, "required": ["done", "read", "write"], "properties": {"done": {"const": true}, "read": {"type": "string"}, "write": {"type": "string"}}}
+   ]
+  },
+  "Grant": {
+   "description": "The grant pin `grant.json` next to the access receipts of a checkout: the sha-256 of the binary that last passed the probe. A door that is refused compares its own binary with it and says whether the identity changed.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "binary", "sha256", "stamp", "root", "at"],
+   "properties": {
+    "version": {"const": 1},
+    "binary": {"type": "string", "minLength": 1},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "stamp": {"type": "string", "description": "Size and modification time of the binary when it was hashed: while they are unchanged nothing is hashed again."},
+    "root": {"type": "string", "minLength": 1},
+    "at": {"type": "integer", "minimum": 0}
+   }
+  }
+ }
+}

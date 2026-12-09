@@ -1,0 +1,5 @@
+# Folder-bound gateway (no HUB_*): every inference service runs in its guest, so a schema the kind does not declare is NOT_FOUND with details.declaredForThisKind, and approving an unknown job is NOT_FOUND.
+{"name":"context_resolve","attempts":60,"interval":20,"arguments":{"locale":"en"},"expect":"ok"}
+{"name":"artifact_create","attempts":40,"interval":20,"arguments":{"artifactId":"refuse-note-${run}","kind":"s.note.note"},"expect":"ok"}
+{"name":"inference_submit","arguments":{"documentId":"refuse-note-${run}","inferenceSchema":"s.gis.gismap.inference","documentGeneration":0,"revision":0,"cancellationId":"refuse-sub-${run}","workUnits":100000,"maximumElapsedMilliseconds":60000,"retainedPolicy":{"maximumItems":100000,"maximumCopyBytes":50000000,"maximumCapacityBytes":50000000,"maximumReleaseBytes":50000000,"maximumDepth":64}},"expect":"NOT_FOUND"}
+{"name":"inference_approve","arguments":{"jobHandle":"missing-${run}","proposalHash":"0000000000000000000000000000000000000000000000000000000000000000"},"expect":"NOT_FOUND"}

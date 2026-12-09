@@ -1,0 +1,58 @@
+{
+  "variant": "en1999",
+  "defaultMode": "members",
+  "modes": [
+    {
+      "id": "members",
+      "windows": [
+        "outliner",
+        "properties",
+        "alloy",
+        "viewport",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "alloy"
+      ]
+    },
+    {
+      "id": "haz",
+      "windows": [
+        "haz",
+        "viewport",
+        "diagrams",
+        "properties",
+        "outliner",
+        "checks"
+      ],
+      "signature": [
+        "haz"
+      ]
+    },
+    {
+      "id": "stability",
+      "windows": [
+        "properties",
+        "outliner",
+        "buckling",
+        "viewport",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "buckling"
+      ]
+    }
+  ],
+  "signatureWindowIds": {
+    "alloy": "norm-en1999-alloy",
+    "haz": "norm-en1999-haz",
+    "buckling": "norm-en1999-buckling"
+  },
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ]
+}

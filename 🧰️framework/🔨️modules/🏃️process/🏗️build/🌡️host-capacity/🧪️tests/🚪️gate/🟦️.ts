@@ -1,4 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
+import Ajv from "ajv";
 import {ownProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawn,spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,statSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
@@ -7,8 +8,10 @@ import {join,resolve} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
 import {enterScriptProcessWaitV1,liveChildPidsV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {attachHostCapacityProcessV1,hostCapacityNotAdmittedV1,bindHostCapacityWaitMarkerV1,hostCapacityDirectoryV1,hostTreeWaitsV1,processChildrenTableV1,processStartV1,readHostCapacityWaitMarkersV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,takeHostLockV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
+import {holderStartV1,readWaiters,requesterOfV1} from "../../🎫️gate/📖️status/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+import requesterFixture from "./requester.json" with {type:"json"};
 
 const base=readHostCapacityPolicyV1(decisionFixture.policy),policy=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:150},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const entries=(directory:string,folder:string):number=>{try{return readdirSync(join(directory,folder)).filter(name=>name.endsWith(".json")).length;}catch{return 0;}};
@@ -347,6 +350,20 @@ test("A grant whose process only waits in queues is lent back so a blocked admis
  });
 },30000);
 
+test("A retained grant (a graph plan) whose child is blocked in a declared wait (image attach, lease queue) lends its reservation until the wait ends, then takes it back; a retained grant that is only idle or only queued itself is never lent",async()=>{
+ const directory=fresh();let markers=new Map<number,number>(),skew=0;const children=[4242],tree=()=>new Map<number,readonly number[]>([[process.pid,[...children]]]);
+ await withHostCapacityV1(options(directory,{request:request({operation:"graph-plan",fixedMegabytes:8000,minimumMegabytes:8000,retainReservation:true}),observe:async()=>100,waited:()=>40000,children:()=>children,tree,markers:()=>markers,now:()=>Date.now()+skew}),async first=>{
+  const read=()=>JSON.parse(readFileSync(join(directory,"grants",`${first.id}.json`),"utf8"));
+  skew=40000;await sleep(250);expect(read().lentSinceMs,"its own queue wait or an idle child is no declared wait: the reservation stays").toBeUndefined();
+  let second="pending";const waiting=withHostCapacityV1(options(directory),async()=>{second="admitted";});
+  await sleep(200);expect(second).toBe("pending");
+  markers=new Map([[4242,Date.now()+skew-30000]]);await waiting;expect(second,"the blocked attach of the child lends the reservation to the queue").toBe("admitted");
+  expect(typeof read().lentSinceMs).toBe("number");
+  markers=new Map();await sleep(250);
+  expect(read().lentSinceMs).toBeUndefined();expect(typeof read().resumedAtMs,"the holder takes its reservation back when the wait ends").toBe("number");
+ });
+},30000);
+
 test("A waiting process that still has a child process is not lent, one that lost its children is",async()=>{
  const directory=fresh();let children:readonly number[]=[4242],skew=0;
  await withHostCapacityV1(options(directory,{observe:async()=>100,waited:()=>40000,children:()=>children,now:()=>Date.now()+skew}),async handle=>{skew=40000;
@@ -486,7 +503,8 @@ test("A process under a grant publishes its waits as a marker, drops it a moment
  const leave=enterScriptProcessWaitV1();expect([...readHostCapacityWaitMarkersV1(directory,id).keys()]).toEqual([process.pid]);
  leave();expect(readHostCapacityWaitMarkersV1(directory,id).has(process.pid),"kept through the gap between two polls").toBe(true);
  await sleep(3500);expect(readHostCapacityWaitMarkersV1(directory,id).size).toBe(0);
- const again=enterScriptProcessWaitV1();expect(readHostCapacityWaitMarkersV1(directory,id).has(process.pid)).toBe(true);expect(readHostCapacityWaitMarkersV1(directory,id,()=>false).size,"a dead process is ignored").toBe(0);
+ const again=enterScriptProcessWaitV1();expect(readHostCapacityWaitMarkersV1(directory,id).has(process.pid)).toBe(true);
+ {const row=JSON.parse(readFileSync(join(directory,"grants",`${id}.wait.${process.pid}`),"utf8")) as {startMs?:number};expect(row.startMs,"the native holder tells the process by its numeric start").toBe(ownProcessIdentityV1().startMs);}expect(readHostCapacityWaitMarkersV1(directory,id,()=>false).size,"a dead process is ignored").toBe(0);
  again();unbind();expect(readHostCapacityWaitMarkersV1(directory,id).size).toBe(0);
  expect(bindHostCapacityWaitMarkerV1({},process.pid)()).toBeUndefined();
 });
@@ -535,3 +553,64 @@ test("the process table lists a spawned child under this process on every platfo
  try{await sleep(300);const table=processChildrenTableV1();expect(table).toBeDefined();expect(table!.get(process.pid)).toContain(child.pid!);expect(table!.get(process.ppid)).toContain(process.pid);}
  finally{child.kill();}
 },20000);
+
+test("The process table that decides a lend does not list its own listing process: the children of the caller are exactly its real children",()=>{
+ if(process.platform==="win32")return;
+ const child=spawn("sleep",["30"],{stdio:"ignore"});
+ try{
+  const table=processChildrenTableV1()!,kids=table.get(process.pid)??[];
+  expect(kids).toContain(child.pid!);
+  for(const kid of kids)expect(spawnSync("ps",["-o","command=","-p",String(kid)],{encoding:"utf8"}).stdout.trim(),`child ${kid}`).not.toMatch(/(^|\/)ps\s+-axo/u);
+ }finally{child.kill();}
+});
+
+const waiterRow=(over:object={})=>({request:request({fixedMegabytes:1}),arrivedAtMs:Date.now(),pid:process.pid,startMs:ownProcessIdentityV1().startMs,...over});
+const putWaiter=(directory:string,row:object)=>{mkdirSync(join(directory,"queue"),{recursive:true});writeFileSync(join(directory,"queue",`${Date.now()}-${(row as {request:{id:string}}).request.id}.json`),JSON.stringify(row));};
+
+test("A session cannot queue more requests than its cap, with a clear refusal, and another session is unaffected",async()=>{
+ const directory=fresh(),capped=readHostCapacityPolicyV1({...policy,wait:{...policy.wait,maximumWaitersPerSession:2}}),mine="0123456789ab.a",other="0123456789ab.b",small=()=>request({fixedMegabytes:1});
+ for(let index=0;index<2;index++)putWaiter(directory,waiterRow({session:mine,weight:1}));
+ const refused=await withHostCapacityV1(options(directory,{policy:capped,request:small(),session:{address:mine,weight:1}} as never),async()=>"admitted").catch((error:Error)=>error);
+ expect(refused).toBeInstanceOf(Error);
+ expect((refused as Error).message).toContain("2");
+ expect((refused as Error).message).toContain(schema.definitions.Messages.const.en.errors.queueSessionFull.split("{")[0]!);
+ expect(entries(directory,"queue")).toBe(2);
+ await expect(withHostCapacityV1(options(directory,{policy:capped,request:small(),session:{address:other,weight:1}} as never),async()=>"admitted")).resolves.toBe("admitted");
+});
+
+test("the requester wire matches the closed identity schema",()=>{
+ const accepts=new Ajv().compile(schema.definitions.Requester);
+ for(const {wire,requester} of requesterFixture){
+  const parts=wire.split(":");
+  const [pid,startMs]=parts.map(Number);
+  const decoded={pid,startMs};
+  const canonical=parts.length===2&&wire===`${pid}:${startMs}`;
+  expect(canonical&&accepts(decoded)?decoded:null).toEqual(requester);
+  expect(requesterOfV1({[schema.definitions.Protocol.const.requesterEnvironment]:wire})??null).toEqual(requester);
+ }
+});
+
+test("A request whose requesting process is gone is refused before it queues, and a queued one cancels itself and leaves no waiter",async()=>{
+ const directory=fresh(),dead=spawnSync(process.execPath,["--eval","0"]),variable=schema.definitions.Protocol.const.requesterEnvironment;
+ const gone={LANG:"en_US.UTF-8",[variable]:`${dead.pid}:${Date.now()-60000}`};
+ await expect(withHostCapacityV1(options(directory,{environment:gone,request:request({fixedMegabytes:1})}),async()=>"admitted")).rejects.toThrow(schema.definitions.Messages.const.en.errors.abandoned);
+ expect(entries(directory,"queue")).toBe(0);
+ const requester=spawn(process.execPath,["--eval","setTimeout(()=>{},60000)"],{stdio:"ignore"});
+ await until(()=>processStartV1(requester.pid!)!==undefined);
+ const live={LANG:"en_US.UTF-8",[variable]:`${requester.pid}:${holderStartV1(requester.pid!).startMs}`};
+ const waiting=withHostCapacityV1(options(directory,{environment:live,request:request(),sample:sampler(()=>({availableMegabytes:100}))}),async()=>"admitted").catch((error:Error)=>error);
+ await until(()=>entries(directory,"queue")===1);
+ requester.kill("SIGKILL");
+ const result=await waiting;
+ expect((result as Error).message).toContain(schema.definitions.Messages.const.en.errors.abandoned);
+ expect(entries(directory,"queue")).toBe(0);
+},30000);
+
+test("A waiter whose requesting process is gone is not counted and is reclaimed by the next reader",()=>{
+ const directory=fresh(),dead=spawnSync(process.execPath,["--eval","0"]);
+ putWaiter(directory,waiterRow({requester:{pid:dead.pid,startMs:Date.now()-60000}}));
+ putWaiter(directory,waiterRow({requester:{pid:process.pid,startMs:ownProcessIdentityV1().startMs}}));
+ putWaiter(directory,waiterRow());
+ expect(readWaiters(directory,Date.now(),policy)).toHaveLength(2);
+ expect(entries(directory,"queue")).toBe(2);
+});

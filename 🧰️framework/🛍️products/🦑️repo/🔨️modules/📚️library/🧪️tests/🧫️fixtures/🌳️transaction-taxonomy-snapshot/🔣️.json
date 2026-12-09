@@ -26075,18 +26075,6 @@
       "verification": "go list -m",
       "expires": null
     },
-    "repo-mcp-go-module": {
-      "pathPattern": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/go.mod",
-      "authority": "Go",
-      "reason": "Repository MCP client module discovery",
-      "configurability": "unconfigurable",
-      "scope": {
-        "kind": "exact-path",
-        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/go.mod"
-      },
-      "verification": "go list -m",
-      "expires": null
-    },
     "repo-library-go-module": {
       "pathPattern": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/go.mod",
       "authority": "Go",
@@ -31344,7 +31332,6 @@
       "nativeConsumers": [
         "🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust"
       ],
-      "ingressPreparation": true,
       "inputPatterns": [
         "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🌓️theme/🏛️model/🟦️.ts",
         "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🌓️theme/📐️geometry/🔣️.json",
@@ -31431,10 +31418,12 @@
       "previewTarget": "@semio-tech/ui-contract-rs:preview-generated",
       "checkTarget": "@semio-tech/ui-contract-rs:check",
       "inputPatterns": [
-        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/**/*.rs",
         "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/Cargo.toml",
         "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/📋️project.json",
-        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/📜️script.ts"
+        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/📜️script.ts",
+        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧬️schema/🟦️projection/🖨️render/🟦️.ts",
+        "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧬️schema/🟦️projection/🧬️schema/🔣️.json",
+        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🗂️files/🟦️.ts"
       ],
       "outputRoots": [
         {
@@ -31442,7 +31431,7 @@
           "inclusion": "ignored"
         }
       ],
-      "reason": "The UI contract export test owns one byte-checked TypeScript projection"
+      "reason": "The UI contract owner renders its byte-checked TypeScript projection in process from its versioned schema table; the native typegen_export test checks the same table against the published mirror"
     },
     "wgpu-frame-worker": {
       "ownership": "owned",

@@ -102,6 +102,7 @@ impl std::fmt::Display for DocumentCodecRegistryError {
 
 impl std::error::Error for DocumentCodecRegistryError {}
 
+/// 🪪 A codec is identified by its schema, extension, native identity (type id or guest package) and snapshot capability; its reference operations are pinned by that identity, never compared by function address.
 pub fn same_document_codec(left: &ArtifactCodec, right: &ArtifactCodec) -> bool {
     left.schema == right.schema
         && left.extension == right.extension
@@ -114,7 +115,7 @@ pub fn same_document_codec(left: &ArtifactCodec, right: &ArtifactCodec) -> bool 
         && left.pack_schema_hash == right.pack_schema_hash
         && match(left.reference.as_ref(),right.reference.as_ref()){
             (None,None)=>true,
-            (Some(left),Some(right))=>std::ptr::fn_addr_eq(left.compile_dsl,right.compile_dsl)&&std::ptr::fn_addr_eq(left.print_mirror,right.print_mirror)&&std::ptr::fn_addr_eq(left.edit_text_from_envelope,right.edit_text_from_envelope)&&std::ptr::fn_addr_eq(left.apply_ops_binary,right.apply_ops_binary)&&std::ptr::fn_addr_eq(left.replay_envelopes,right.replay_envelopes),
+            (Some(_),Some(_))=>true,
             _=>false,
         }
 }
@@ -335,8 +336,9 @@ pub enum DialectMigrationError {
     Rejected(String),
 }
 
+/// 🪪 A migration is identified by its dialect pair and fidelity, never by function address.
 pub fn same_dialect_migration(left: &DialectMigration, right: &DialectMigration) -> bool {
-    left.from == right.from && left.to == right.to && left.lossless == right.lossless && std::ptr::fn_addr_eq(left.migrate_pack, right.migrate_pack)
+    left.from == right.from && left.to == right.to && left.lossless == right.lossless
 }
 
 pub fn validate_dialect_migrations(registry: &BTreeMap<(semio_framework_artifact_reference::ArtifactDialect, semio_framework_artifact_reference::ArtifactDialect), DialectMigration>, migrations: &[DialectMigration]) -> Result<(), DialectMigrationRegistryError> {

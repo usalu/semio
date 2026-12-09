@@ -1,0 +1,37 @@
+{
+  "base": {
+    "title": "Vector ledger",
+    "x-contract": ["/definitions/Protocol", "/definitions/Grant"],
+    "definitions": {
+      "Protocol": {"description": "Wire constants.", "const": {"grantFormat": 7, "note": {"description": "data stays"}}},
+      "Grant": {
+        "$comment": "Row of a grant.",
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {"type": "string", "description": "Identity."},
+          "description": {"type": "string"}
+        }
+      },
+      "Messages": {"const": {"en": {"waiting": "waiting"}}}
+    }
+  },
+  "cases": [
+    {"name": "identical", "patch": [], "same": true},
+    {"name": "title edit", "patch": [{"pointer": "/title", "set": "Other"}], "same": true},
+    {"name": "description edit on a contract definition", "patch": [{"pointer": "/definitions/Protocol/description", "set": "Rewritten."}], "same": true},
+    {"name": "description removed from a property", "patch": [{"pointer": "/definitions/Grant/properties/id/description", "remove": true}], "same": true},
+    {"name": "comment edit", "patch": [{"pointer": "/definitions/Grant/$comment", "set": "Reworded."}], "same": true},
+    {"name": "text edit outside the contract", "patch": [{"pointer": "/definitions/Messages/const/en/waiting", "set": "holding"}], "same": true},
+    {"name": "structural edit outside the contract", "patch": [{"pointer": "/definitions/Other", "set": {"type": "integer"}}], "same": true},
+    {"name": "protocol const edit", "patch": [{"pointer": "/definitions/Protocol/const/grantFormat", "set": 8}], "same": false},
+    {"name": "const data named description edit", "patch": [{"pointer": "/definitions/Protocol/const/note/description", "set": "changed"}], "same": false},
+    {"name": "required edit", "patch": [{"pointer": "/definitions/Grant/required", "set": ["id", "owner"]}], "same": false},
+    {"name": "property type edit", "patch": [{"pointer": "/definitions/Grant/properties/id/type", "set": "integer"}], "same": false},
+    {"name": "property named description edit", "patch": [{"pointer": "/definitions/Grant/properties/description/type", "set": "integer"}], "same": false},
+    {"name": "property named description removed", "patch": [{"pointer": "/definitions/Grant/properties/description", "remove": true}], "same": false},
+    {"name": "declaration extended", "patch": [{"pointer": "/x-contract", "set": ["/definitions/Protocol", "/definitions/Grant", "/definitions/Messages"]}], "same": false},
+    {"name": "declaration removed", "patch": [{"pointer": "/x-contract", "remove": true}], "same": false},
+    {"name": "declared definition removed", "patch": [{"pointer": "/definitions/Grant", "remove": true}], "same": false}
+  ]
+}

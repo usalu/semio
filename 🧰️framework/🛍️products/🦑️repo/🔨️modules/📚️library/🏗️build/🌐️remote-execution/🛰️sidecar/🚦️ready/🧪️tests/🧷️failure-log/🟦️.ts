@@ -6,13 +6,14 @@ import{spawn,spawnSync}from"node:child_process";
 import{validateJsonSchemaSubset}from"../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import boundary from"./🔣️.json"with{type:"json"};
+import launcher from"../../../../../../../🚀️launcher/🔖️current/🔣️.json"with{type:"json"};
 import{READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,runReadyStageV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1}from"../../🟦️.ts";
 
 /** 🧷️ A stage that fails after a supervisor restart leaves its whole story: the stage writes its own log file, a second supervisor adopts the running stage, and the failure text reaches the log mirror and `ready.json` although a flood of machine rows follows it; a stage ended by a signal says which one; the log of the failed try stays on the machine. */
 const scratch:string[]=[],alive:number[]=[];afterAll(()=>{for(const pid of alive)try{process.kill(pid,"SIGKILL");}catch{}for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`failure-${label}-`));scratch.push(path);return path;};
 const posix=process.platform==="win32"?test.skip:test;
-const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);return home;};
+const fakeHome=(script:string)=>{const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});writeFileSync(join(bin,"repo"),script.replace(/^(#![^\n]*\n)/u,line=>`${line}[ "$1" = "--version" ] && { echo "repo launcher ${launcher.minimumLauncher}"; exit 0; }\n`));chmodSync(join(bin,"repo"),0o755);return home;};
 const stageOf=(name:string)=>({...STAGES.find(stage=>stage.name===name)!,timeoutMilliseconds:600000});
 const live=process.env.R186_MODULE??join(import.meta.dir,"..","..","🟦️.ts"),preload=process.env.R186_PRELOAD;
 const rows=(count:number,from:number)=>`i=${from}; while [ $i -lt ${from+count} ]; do i=$((i+1)); echo '[script] {"owner":"repository:build","command":"cargo:build","stage":"running","activity":{"resource":"cargo:artifact-plan:{\\"bytes\\":'$i',\\"units\\":756}","mode":"shared","elapsedMs":4681.4}}'; done`;

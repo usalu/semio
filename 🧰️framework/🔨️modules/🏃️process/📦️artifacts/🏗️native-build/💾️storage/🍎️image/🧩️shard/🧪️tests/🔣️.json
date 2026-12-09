@@ -3,7 +3,7 @@
  "rule": {
   "enabled": true,
   "headroomPercent": 25,
-  "hostFreeReservePercent": 66,
+  "volumeBytes": 400000000000,
   "roots": [
    {
     "prefix": "u/l",
@@ -132,7 +132,7 @@
    "platform": "darwin",
    "need": 8589934592,
    "hostFreeBytes": 21474836480,
-   "capacityBytes": 13958643712
+   "capacityBytes": null
   },
   {
    "platform": "darwin",
@@ -156,7 +156,7 @@
    "platform": "linux",
    "need": 42949672960,
    "hostFreeBytes": 536870912000,
-   "capacityBytes": 137438953472
+   "capacityBytes": null
   },
   {
    "platform": "linux",
@@ -168,7 +168,7 @@
    "platform": "win32",
    "need": 42949672960,
    "hostFreeBytes": 107374182400,
-   "capacityBytes": 68719476736
+   "capacityBytes": null
   },
   {
    "platform": "win32",
@@ -180,7 +180,7 @@
    "platform": "darwin",
    "need": 8589934592,
    "hostFreeBytes": 16642998272,
-   "capacityBytes": 10737418240
+   "capacityBytes": null
   }
  ],
  "selection": [
@@ -204,11 +204,11 @@
    "path": "u/l/pcab777/t/x",
    "hostFreeBytes": 107374182400,
    "decision": {
-    "kind": "existing",
+    "capacityBytes": 34359738368,
     "id": "pcab777",
     "key": "pcab777",
-    "root": 0,
-    "capacityBytes": 34359738368
+    "kind": "existing",
+    "root": 0
    }
   },
   {
@@ -231,11 +231,11 @@
    "path": "u/l/pec11e9",
    "hostFreeBytes": 107374182400,
    "decision": {
-    "kind": "birth",
+    "capacityBytes": 34359738368,
     "id": "pec11e9",
     "key": "pec11e9",
-    "root": 0,
-    "capacityBytes": 34359738368
+    "kind": "birth",
+    "root": 0
    }
   },
   {
@@ -258,11 +258,11 @@
    "path": "u/l/pec11e9",
    "hostFreeBytes": 5368709120,
    "decision": {
-    "kind": "refused",
     "id": "pec11e9",
     "key": "pec11e9",
-    "root": 0,
-    "reason": "host-free"
+    "kind": "refused",
+    "reason": "host-free",
+    "root": 0
    }
   },
   {
@@ -341,11 +341,11 @@
    "path": "j/0123456789abcdef0123/x",
    "hostFreeBytes": 107374182400,
    "decision": {
-    "kind": "refused",
     "id": "x1bd8fd47297",
     "key": "0123456789abcdef0123",
-    "root": 1,
-    "reason": "id-collision"
+    "kind": "refused",
+    "reason": "id-collision",
+    "root": 1
    }
   },
   {
@@ -378,11 +378,11 @@
    "path": "j/0123456789abcdef0123",
    "hostFreeBytes": 107374182400,
    "decision": {
-    "kind": "birth",
+    "capacityBytes": 34359738368,
     "id": "x1bd8fd47297",
     "key": "0123456789abcdef0123",
-    "root": 1,
-    "capacityBytes": 34359738368
+    "kind": "birth",
+    "root": 1
    }
   }
  ],
@@ -407,11 +407,11 @@
     }
    ],
    "decision": {
-    "kind": "birth",
+    "capacityBytes": 34359738368,
     "id": "pnew1",
     "key": "pnew1",
-    "root": 0,
-    "capacityBytes": 34359738368
+    "kind": "birth",
+    "root": 0
    }
   },
   {
@@ -434,11 +434,11 @@
     }
    ],
    "decision": {
-    "kind": "birth",
+    "capacityBytes": 10737418240,
     "id": "pnew1",
     "key": "pnew1",
-    "root": 0,
-    "capacityBytes": 10737418240
+    "kind": "birth",
+    "root": 0
    }
   },
   {
@@ -461,11 +461,11 @@
     }
    ],
    "decision": {
-    "kind": "refused",
     "id": "pnew1",
     "key": "pnew1",
-    "root": 0,
-    "reason": "budget"
+    "kind": "refused",
+    "reason": "budget",
+    "root": 0
    }
   },
   {
@@ -482,11 +482,11 @@
     }
    ],
    "decision": {
-    "kind": "birth",
+    "capacityBytes": 12884901888,
     "id": "pnew1",
     "key": "pnew1",
-    "root": 0,
-    "capacityBytes": 12884901888
+    "kind": "birth",
+    "root": 0
    }
   },
   {
@@ -496,11 +496,11 @@
    "budgetBytes": 214748364800,
    "live": [],
    "decision": {
-    "kind": "refused",
     "id": "pnew1",
     "key": "pnew1",
-    "root": 0,
-    "reason": "host-free"
+    "kind": "refused",
+    "reason": "host-free",
+    "root": 0
    }
   },
   {
@@ -517,11 +517,11 @@
     }
    ],
    "decision": {
-    "kind": "existing",
+    "capacityBytes": 32212254720,
     "id": "pnew1",
     "key": "pnew1",
-    "root": 0,
-    "capacityBytes": 32212254720
+    "kind": "existing",
+    "root": 0
    }
   }
  ],
@@ -1016,7 +1016,7 @@
    "platform": "linux",
    "need": 2147483648,
    "measuredBytes": 107374182400,
-   "sizedBytes": 134217728000
+   "sizedBytes": 47244640256
   },
   {
    "platform": "win32",
@@ -1074,7 +1074,7 @@
    "measuredBytes": null,
    "hostFreeBytes": 18253611008,
    "budgetRoomBytes": null,
-   "targetBytes": 11811160064
+   "targetBytes": null
   },
   {
    "name": "commitment room limits the target",

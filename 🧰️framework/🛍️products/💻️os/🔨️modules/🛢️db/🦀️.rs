@@ -44,8 +44,8 @@ pub mod storage_postgres {
     pub use db_storage_postgres::PostgresStorage;
 }
 
-pub mod storage_sqlite {
-    pub use db_storage_sqlite::SqliteStorage;
+pub mod storage_log {
+    pub use db_storage_log::LogStorage;
 }
 
 pub mod sync {

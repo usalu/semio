@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Memory budget of the slice read / Speicherbudget des Slice-Lesens",
-  "description": "EN: The heap one observation row may cost in the weak row pool of a slice worker, measured as heap and external memory after a full collection (bun:jsc): rows is the number of rows (in the equality check every duplicateEvery-th row is the row before it, parsed again as a stored closure entry is), pathCharacters the path length of each of two runs, maximumOverheadBytesPerRow what the pool may add to a freshly parsed row (its key must not hold the text of the row), maximumBytesPerRow the whole cost of a pooled row per run. DE: Der Heap, den eine Beobachtungszeile im schwachen Zeilenpool eines Slice-Workers kosten darf, gemessen als Heap und externer Speicher nach einer vollständigen Speicherbereinigung. EN (more): memoRows is the memory of the observations of a stored memo that a read holds (bytes per row when the rows are already in the row store: hot, and when the store is empty: cold, with its share of the same rows parsed as objects); witnessLoad what a loaded closure graph leaves behind in process-wide tables once it is dropped; registry how many copies of the owner registry (in units of one copy) several more reads of the same file text add; machineLocalMemo what the verdict memo of machine-local paths holds after a walk of many files; firstOwner the megabytes (heap and external, after two full collections) and heap objects a real slice worker holds after its first owner and after the caches the host releases are dropped, measured in a child process on the real workspace.",
+  "description": "EN: The heap one observation row may cost in the weak row pool of a slice worker, measured as heap and external memory after a full collection (bun:jsc): rows is the number of rows (in the equality check every duplicateEvery-th row is the row before it, parsed again as a stored closure entry is), pathCharacters the path length of each of two runs, maximumOverheadBytesPerRow what the pool may add to a freshly parsed row (its key must not hold the text of the row), maximumBytesPerRow the whole cost of a pooled row per run. DE: Der Heap, den eine Beobachtungszeile im schwachen Zeilenpool eines Slice-Workers kosten darf, gemessen als Heap und externer Speicher nach einer vollständigen Speicherbereinigung. EN (more): memoRows is the memory of the observations of a stored memo that a read holds (bytes per row when the rows are already in the row store: hot, and when the store is empty: cold, with its share of the same rows parsed as objects); witnessLoad what a loaded closure graph leaves behind in process-wide tables once it is dropped; registry how many copies of the owner registry (in units of one copy) several more reads of the same file text add; machineLocalMemo what the verdict memo of machine-local paths holds after a walk of many files; firstOwner the megabytes (heap and external, after two full collections) and heap objects a real slice worker holds after its first owner and after the caches the host releases are dropped, measured in a child process on the real workspace. ownerSeries: the one-owner and four-owner regression benchmarks of the bounded-heap slice read: the megabytes (heap and external, after full collections) a slice worker holds after its first owner (maximumFirstMegabytes), after the last of `owners` owners (maximumLastMegabytes) and how much each owner after the second may add (maximumGrowthAfterSecondMegabytesPerOwner); a regression of the heap of a slice read fails the suite. DE: Ein-Projekt- und Vier-Projekte-Regressionsmaße des Slice-Lesens mit begrenztem Heap.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +11,8 @@
     "witnessLoad",
     "registry",
     "machineLocalMemo",
-    "firstOwner"
+    "firstOwner",
+    "ownerSeries"
   ],
   "properties": {
     "version": {
@@ -193,6 +194,49 @@
         "maximumObjects": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "ownerSeries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "stride",
+        "owners",
+        "maximumFirstMegabytes",
+        "maximumLastMegabytes",
+        "maximumGrowthAfterSecondMegabytesPerOwner",
+        "maximumReleasedMegabytes"
+      ],
+      "properties": {
+        "owner": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stride": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "owners": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumFirstMegabytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumLastMegabytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumGrowthAfterSecondMegabytesPerOwner": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumReleasedMegabytes": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

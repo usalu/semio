@@ -1,7 +1,7 @@
 //! 📥️ Observes compilation waits, learned estimates, sessions and warden publications.
 
 use super::{fill,host_capacity,number,present,rows,seconds,session_store,text};
-use crate::repo_cli::lease_status::snapshot;
+use crate::lease_status::snapshot;
 use serde_json::{Value,json};
 use std::{collections::{BTreeMap,HashMap},path::Path,sync::LazyLock};
 

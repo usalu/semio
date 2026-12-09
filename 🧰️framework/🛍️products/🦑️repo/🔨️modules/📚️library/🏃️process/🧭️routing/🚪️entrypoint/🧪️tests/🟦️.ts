@@ -8,6 +8,8 @@ import Ajv from "ajv";
 import workspaceSchema from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/📥️workspace.json" with {type:"json"};
 import {ScriptRouter} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {policyOwnerUrl,runRepoScriptMain} from "../🟦️.ts";
+import {SCRIPT_PROVIDERS_ENV} from "@semio-tech/process/packages/typescript/providers";
+import nativeProviders from "../../../🦀️cargo/🛤️native/🏭️generated-sources/🧪️tests/🧫️fixtures/🔌️providers.json" with {type:"json"};
 
 const script=pathToFileURL(resolve("/workspace/owner/📦️packages/🟦️typescript/📜️script.ts")).href;
 const vectors:readonly (readonly [string|undefined,string])[]=[
@@ -17,15 +19,21 @@ const vectors:readonly (readonly [string|undefined,string])[]=[
 ];
 for(const [specifier,expected] of vectors)test("policy owner of "+String(specifier),()=>{expect(policyOwnerUrl(script,specifier)).toBe(expected);});
 
-const receiptKeys=["SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_RECEIPT","SEMIO_SCRIPT_PROCESS_INVOCATION"] as const;
-async function birth(environment:((root:string)=>Record<string,string>)|undefined):Promise<{observed:unknown;root:string}>{
+const receiptKeys=["SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_RECEIPT","SEMIO_SCRIPT_PROCESS_INVOCATION",SCRIPT_PROVIDERS_ENV] as const;
+async function birth(environment:((root:string)=>Record<string,string>)|undefined):Promise<{observed:unknown;root:string;providers?:string}>{
  const router=new ScriptRouter(import.meta.dir),saved=receiptKeys.map(key=>process.env[key]);
  for(const key of receiptKeys)delete process.env[key];if(environment)Object.assign(process.env,environment(router.repoRoot));
  let observed:unknown;
- try{await runRepoScriptMain(router,import.meta.url,{beforeDispatch:(_argv,invocation)=>{observed=invocation.capabilities;return true;}});}
+ let providers:string|undefined;
+ try{await runRepoScriptMain(router,import.meta.url,{beforeDispatch:(_argv,invocation)=>{observed=invocation.capabilities;providers=process.env[SCRIPT_PROVIDERS_ENV];return true;}});}
  finally{receiptKeys.forEach((key,index)=>{if(saved[index]===undefined)delete process.env[key];else process.env[key]=saved[index]!;});}
- return {observed,root:router.repoRoot};
+ return {observed,root:router.repoRoot,providers};
 }
+
+test("a direct repository script receives the same provider designation as a native producer",async()=>{
+ const {providers}=await birth(undefined);
+ expect(JSON.parse(providers??"null")).toEqual(nativeProviders);
+});
 
 test("a direct repository script receives the workspace declared by its router",async()=>{
  const validate=new Ajv().compile(workspaceSchema),{observed,root}=await birth(undefined);

@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{staleImplementationV1}from"../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import{formatStampLanguagesV1}from"../../../🧷️format-stamps/🟨️.mjs";
 import admission from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -8,7 +9,7 @@ type Revision=Readonly<{path:string;sha256:string}>;
 export type ProjectionApiV1=Readonly<{nxBuildDependencyImplementationChangesV1():readonly string[];nxBuildDependencyImplementationV1():string;nxBuildDependencyImplementationChangesFromV1(revisions:readonly Revision[]):readonly string[];nxBuildDependencyImplementationProbeV1(options:Readonly<{timeoutMilliseconds:number;maximumBytes:number}>):Readonly<{identity:string;revisions:readonly Revision[]}>}>;
 /** 💬️ Renders one declared text of the projection admission in one language; every placeholder must be given. */
 export function projectionTextV1(language:"en"|"de",key:keyof Texts,values:Readonly<Record<string,string|number>>={}):string{
- return rules.texts[language][key].replace(/\{([a-z]+)\}/gu,(_,name:string)=>{if(!Object.hasOwn(values,name))throw new Error("Projection text placeholder required: "+name);return String(values[name]);});
+ return rules.texts[language][key].replace(/\{([a-z]+)\}/gu,(_,name:string)=>{if(!Object.hasOwn(values,name))throw refuseBuildV1("invalid","source.projection-text-placeholder-required",{name:String(name)});return String(values[name]);});
 }
 /** 📃️ Names at most the declared number of changed files in one language, then how many more there are. */
 export function projectionFilesTextV1(language:"en"|"de",files:readonly string[]):string{

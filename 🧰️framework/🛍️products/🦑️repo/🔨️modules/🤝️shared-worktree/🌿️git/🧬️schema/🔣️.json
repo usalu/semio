@@ -3,6 +3,19 @@
  "$id": "https://semio.tech/framework/shared-worktree/git/v1",
  "title": "Shared worktree git state: the local stage record and the language-agnostic vectors of the index register fold",
  "definitions": {
+  "Pins": {
+   "description": "EN: The `-c` pins of every git process the replica starts and of the attested view, the environment pins and the oldest honouring git; the hash over them (first twelve hex digits of sha256 over the JSON of `pins`, `view`, `environment`, `minimum`) is attested so a fleet with a differently pinned machine is diverged. DE: Die `-c`-Pins jedes git-Prozesses des Replikats und der attestierten Ansicht, die Umgebungs-Pins und das älteste git, das sie beachtet; der Hash darüber wird attestiert.",
+   "const": {
+    "pins": [["core.excludesFile",""],["core.attributesFile",""],["core.quotepath","false"],["core.precomposeunicode","true"],["core.autocrlf","false"],["core.safecrlf","false"],["core.eol","lf"],["core.longpaths","true"],["core.protectNTFS","true"],["core.protectHFS","true"],["core.fsmonitor","false"],["gc.auto","0"]],
+    "view": [["core.ignorecase","false"],["core.filemode","false"],["core.symlinks","true"]],
+    "environment": ["GIT_CONFIG_NOSYSTEM","GIT_CONFIG_GLOBAL","XDG_CONFIG_HOME","GIT_ATTR_NOSYSTEM","-GIT_CONFIG_PARAMETERS","-GIT_CONFIG_COUNT"],
+    "minimum": "2.32"
+   }
+  },
+  "Timing": {
+   "description": "EN: Milliseconds of the git runner and of the stage retry: probe of `git --version`, run limit, negative cache of a missing git, retry delay doubling from `retryMilliseconds` up to `maximumRetryMilliseconds`, age of a stale lock and keep time of observed trees. DE: Millisekunden des git-Läufers und der Stage-Wiederholung.",
+   "const": {"probeMilliseconds": 10000, "runMilliseconds": 600000, "negativeMilliseconds": 2000, "retryMilliseconds": 1000, "maximumRetryMilliseconds": 30000, "staleLockMilliseconds": 600000, "observedKeepMilliseconds": 86400000, "sweepMilliseconds": 3600000}
+  },
   "ViewScratch": {
    "description": "Which untracked paths the working-tree view leaves out: ticket scratch, the proof overlays a lane writes below `<root>/<ticket path>/<scripts>/<lane>/<proofPrefix>*/` and deletes when it ends. Only the machine that runs the proof holds them, so they would make every other machine report a different view digest although nothing the replica carries differs. A tracked or modified file below a proof folder stays in the view.",
    "const": {"root": ".🧬semio/🦑️repo/🎫️tickets/", "scripts": "🧰️scripts", "proofPrefix": "proof"}

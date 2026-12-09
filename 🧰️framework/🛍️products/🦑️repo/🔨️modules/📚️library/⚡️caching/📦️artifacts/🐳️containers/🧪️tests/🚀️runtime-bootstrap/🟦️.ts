@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isAbsolute, join, posix } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { createHash } from "node:crypto";
 import { Database } from "bun:sqlite";
 import Ajv from "ajv";
@@ -64,7 +64,7 @@ export function testContainerBaseImageV1(dockerfile:string):void{
   for(const row of imageFixture.aptCases){
     assert.ok(validate(row),JSON.stringify(validate.errors));
     if(process.platform==="win32")continue;
-    const commands=`
+    const commands:string=`
 apt_get() {
   case " $* " in
     *" update "*) printf '%s\\n' update; return "$UPDATE_STATUS";;
@@ -76,7 +76,7 @@ apt_get() {
 rm() { printf '%s\\n' remove-indexes; }
 ${apt.replaceAll("apt-get","apt_get")}
 `;
-    const result=spawnSync("sh",["-ec",commands],{encoding:"utf8",env:{PATH:"/usr/bin:/bin",UPDATE_STATUS:String(row.update),INSTALL_STATUS:String(row.install)},timeout:5000});
+    const result:SpawnSyncReturns<string>=spawnSync("sh",["-ec",commands],{encoding:"utf8",env:{PATH:"/usr/bin:/bin",UPDATE_STATUS:String(row.update),INSTALL_STATUS:String(row.install)},timeout:5000});
     assert.equal(result.status,row.status,result.stderr);
     assert.deepEqual(result.stdout.trim().split("\n"),row.commands);
   }
@@ -158,7 +158,7 @@ export async function testContainerRuntimeBootstrap(workspace: string,invocation
   const rootTargets = JSON.parse(readFileSync(join(workspace, "📋️project.json"), "utf8")).targets;
   const target = rootTargets[fixture.setupTarget];
   assert.equal(target.cache, false); assert.deepEqual(target.outputs, []);
-  assert.ok(target.options.command.endsWith("📜️script.ts setup"));
+  assert.ok(target.options.command === "repo setup");
   assert.deepEqual(target.dependsOn, fixture.postCreateDependsOn, "Container creation must reach every zero-touch prerequisite: language environments, generated sources, agent instruction aliases and both MCP binaries");
   for (const dependency of fixture.postCreateDependsOn) if (!dependency.includes(":")) assert.ok(rootTargets[dependency], `Zero-touch prerequisite ${dependency} is not a root target`);
   assert.ok(rootTargets["deps-wasm"].dependsOn.includes("deps-trunk"), "Both rust-toolchain.toml wasm targets must be installed by one prerequisite chain");

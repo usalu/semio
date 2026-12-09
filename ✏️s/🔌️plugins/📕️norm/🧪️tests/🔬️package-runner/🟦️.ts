@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import plan from "../🧫️fixtures/🏃️package-runner/🔣️.json" with { type: "json" };
-import { normPackageTestPlan } from "../🔬️typescript-package-commands/🟦️.ts";
+import { normPackageTestPlan, retainedRouteDeclarations } from "../🔬️typescript-package-commands/🟦️.ts";
 
 const plugin = join(import.meta.dir, "../..");
 const repoRoot = join(plugin, "../../..");
@@ -20,6 +20,19 @@ test("the runner resolves the deployed descriptor and all declared suites", () =
   const cohort = JSON.parse(readFileSync(join(plugin, "📇️registry/🧬️contract/🧪️tests/🧫️fixtures/🧫️retained-command-dispositions/🔣️.json"), "utf8"));
   for (const app of cohort.apps) {
     const editor = editors.find((entry: { id: string }) => entry.id === app.controller);
-    for (const route of cohort.routes) expect(editor.actions.find((action: { id: string }) => action.id === route.id)?.semantics.execution.interactiveJob).toBe(route.admission);
+    for (const route of cohort.routes) {
+      const matches = retainedRouteDeclarations(editor, route.id);
+      expect(matches).toHaveLength(1);
+      expect(matches[0].semantics?.execution?.interactiveJob).toBe(route.admission);
+    }
   }
+});
+
+test("retained route lookup distinguishes actions, commands and duplicates", () => {
+  const action = { id: "setSelectedCheckId" };
+  const command = { id: "setField" };
+  const editor = { id: "editor", role: "editor", actions: [action, command], commands: [command, command, action] };
+  expect(retainedRouteDeclarations(editor, action.id)).toEqual([action]);
+  expect(retainedRouteDeclarations(editor, command.id)).toEqual([command, command]);
+  expect(retainedRouteDeclarations(editor, "missing")).toEqual([]);
 });

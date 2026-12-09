@@ -1,0 +1,171 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.test/repo/schema-twins/vectors.json",
+  "title": "SchemaTwinsVectors",
+  "description": "Cases recorded from the TypeScript twin projection (runTwins, renderTwinReport, annotateLeaves): the initial file tree of a scratch repository, the commands run against it in order and the tree they leave behind. `<root>` stands for the scratch directory in recorded messages.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "collation",
+    "jsonRoundTrips"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/Case"
+      }
+    },
+    "collation": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/Collation"
+      }
+    },
+    "jsonRoundTrips": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/RoundTrip"
+      }
+    }
+  },
+  "definitions": {
+    "Files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "Command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "argv",
+        "exit",
+        "stdout"
+      ],
+      "properties": {
+        "argv": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "Rewrite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "write"
+      ],
+      "properties": {
+        "write": {
+          "$ref": "#/definitions/Files"
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "files",
+        "steps",
+        "tree"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "$ref": "#/definitions/Files"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/definitions/Command"
+              },
+              {
+                "$ref": "#/definitions/Rewrite"
+              }
+            ]
+          }
+        },
+        "tree": {
+          "$ref": "#/definitions/Files"
+        }
+      }
+    },
+    "Collation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "left",
+        "right",
+        "order"
+      ],
+      "description": "`left.localeCompare(right, \"en\")` reduced to its sign.",
+      "properties": {
+        "left": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        },
+        "order": {
+          "enum": [
+            -1,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    "RoundTrip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "compact",
+        "indented"
+      ],
+      "description": "A JSON text read by JSON.parse and written by JSON.stringify without and with two-space indent; `null` marks text JSON.parse refuses.",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "compact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "indented": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

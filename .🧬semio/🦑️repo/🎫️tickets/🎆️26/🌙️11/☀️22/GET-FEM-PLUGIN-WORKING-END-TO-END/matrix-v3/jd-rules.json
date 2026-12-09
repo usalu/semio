@@ -1,0 +1,4 @@
+[["handle-turn-drive","last = await shardClient.stepJob(actorId, job, jobStepBudget);","console.log('[jd] step start', String(job)); last = await shardClient.stepJob(actorId, job, jobStepBudget); console.log('[jd] step end', String(job), last.status);"],
+["handle-turn-drive","const requestedMs = performance.now();","const requestedMs = performance.now(); console.log('[jd] enqueue batch', String(job));"],
+["handle-turn-drive","ledgerEntry.step(step, progressed.value);","console.log('[jd] outcome running', String(job)); ledgerEntry.step(step, progressed.value);"],
+["handle-turn-drive","await yieldPluginUiContinuation();\n      }\n    } catch (error) {\n      turnOutcomes","console.log('[jd] yield'); await yieldPluginUiContinuation(); console.log('[jd] yielded');\n      }\n    } catch (error) {\n      turnOutcomes"]]

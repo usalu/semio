@@ -429,6 +429,6 @@ export function factsV1(topology:FleetTopologyV1,groupId:string,platform:FleetPl
   FSTAB_LINE:platform==="linux"?mountPartsV1(topology,groupId,platform)["fstab"]!:"",DRIVE:platform==="windows"?mount.slice(0,2):"",
   SERVER_PLATFORM:server.platform,SERVER_PROTOCOL:server.protocol,SERVER_NETWORK:server.network??"",SERVER_DIRECTORY:server.directory??group.nfs.export,SERVER_CACHE_DIRECTORY:server.platform==="windows"?WINDOWS_CACHE_DIRECTORY:CACHE_DIRECTORY,
   SMB_CACHE:listOf(WINDOWS_SMB_CACHE),NFS_CACHE:listOf(WINDOWS_NFS_CACHE),NFS_CACHE_KEY:WINDOWS_NFS_KEY,
-  CACHE_ENDPOINT:group.cache.endpoint??"",CACHE_INSTANCE:group.cache.instance,REPLICA_DIRECTORY:replicaDirectory(topology,platform,home),TOPOLOGY_DIRECTORY:topologyDirectory(topology,platform,home),ARCHIVE_DIRECTORY:archiveDirectory(topology,platform)
+  CACHE_ENDPOINT:group.cache.endpoint??"",REPLICA_DIRECTORY:replicaDirectory(topology,platform,home),TOPOLOGY_DIRECTORY:topologyDirectory(topology,platform,home),ARCHIVE_DIRECTORY:archiveDirectory(topology,platform)
  });
 }

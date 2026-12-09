@@ -1,0 +1,357 @@
+{
+ "cases": [
+  {
+   "name": "empty-store",
+   "nowMs": 1000000,
+   "facts": {
+    "pointers": [],
+    "attempt": null,
+    "changed": []
+   },
+   "expect": {
+    "de": [
+     "Es gibt noch keinen versiegelten Schnappschuss.",
+     "Es ist kein Beförderungsversuch verzeichnet.",
+     "Keine lebende Datei weicht vom versiegelten Baum ab."
+    ],
+    "en": [
+     "No sealed snapshot exists yet.",
+     "No promotion attempt is recorded.",
+     "No live file differs from the sealed tree."
+    ],
+    "view": {
+     "attempt": null,
+     "drift": {
+      "count": 0,
+      "examples": []
+     },
+     "sealed": null
+    }
+   }
+  },
+  {
+   "name": "door-sealed-last-attempt-moved",
+   "nowMs": 2000000,
+   "facts": {
+    "pointers": [
+     {
+      "entry": "door",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": 3425,
+      "promotedAtMs": 1700000,
+      "door": true
+     },
+     {
+      "entry": "kernel",
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "files": 3425,
+      "promotedAtMs": 1900000,
+      "door": false
+     }
+    ],
+    "attempt": {
+     "atMs": 1990000,
+     "verdict": "rollback",
+     "reason": "moved",
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "changed": [
+     "b/two.ts",
+     "a/one.ts",
+     "a/one.ts"
+    ]
+   },
+   "expect": {
+    "de": [
+     "Versiegelter Schnappschuss aaaaaaaaaaaa (3425 Dateien), vor 5 min versiegelt.",
+     "Letzter Beförderungsversuch vor 10 s: nicht befördert (moved: ein anderer Prozess hat den Zeiger bewegt und sein Baum ist nicht der getestete).",
+     "Lebende Dateien, die vom versiegelten Baum abweichen: 2.",
+     "  a/one.ts",
+     "  b/two.ts"
+    ],
+    "en": [
+     "Sealed snapshot aaaaaaaaaaaa (3425 files), sealed 5 min ago.",
+     "Last promotion attempt 10 s ago: not promoted (moved: a peer moved the pointer and its tree is not the tested tree).",
+     "Live files that differ from the sealed tree: 2.",
+     "  a/one.ts",
+     "  b/two.ts"
+    ],
+    "view": {
+     "attempt": {
+      "atMs": 1990000,
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "outcome": "not-promoted",
+      "reason": "moved"
+     },
+     "drift": {
+      "count": 2,
+      "examples": [
+       "a/one.ts",
+       "b/two.ts"
+      ]
+     },
+     "sealed": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": 3425,
+      "promotedAtMs": 1700000
+     }
+    }
+   }
+  },
+  {
+   "name": "promoted-and-clean",
+   "nowMs": 90000000,
+   "facts": {
+    "pointers": [
+     {
+      "entry": "door",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": 3425,
+      "promotedAtMs": 86000000,
+      "door": true
+     }
+    ],
+    "attempt": {
+     "atMs": 86000000,
+     "verdict": "commit",
+     "reason": "green",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "changed": []
+   },
+   "expect": {
+    "de": [
+     "Versiegelter Schnappschuss aaaaaaaaaaaa (3425 Dateien), vor 1 h versiegelt.",
+     "Letzter Beförderungsversuch vor 1 h: befördert (green: der Kandidat wurde festgeschrieben).",
+     "Keine lebende Datei weicht vom versiegelten Baum ab."
+    ],
+    "en": [
+     "Sealed snapshot aaaaaaaaaaaa (3425 files), sealed 1 h ago.",
+     "Last promotion attempt 1 h ago: promoted (green: the candidate was committed).",
+     "No live file differs from the sealed tree."
+    ],
+    "view": {
+     "attempt": {
+      "atMs": 86000000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "outcome": "promoted",
+      "reason": "green"
+     },
+     "drift": {
+      "count": 0,
+      "examples": []
+     },
+     "sealed": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": 3425,
+      "promotedAtMs": 86000000
+     }
+    }
+   }
+  },
+  {
+   "name": "more-than-ten-differ",
+   "nowMs": 400000000,
+   "facts": {
+    "pointers": [
+     {
+      "entry": "door",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": 3425,
+      "promotedAtMs": 1000000,
+      "door": true
+     }
+    ],
+    "attempt": {
+     "atMs": 3000000,
+     "verdict": "rollback",
+     "reason": "lock-timeout",
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "changed": [
+     "dir/file00.ts",
+     "dir/file01.ts",
+     "dir/file02.ts",
+     "dir/file03.ts",
+     "dir/file04.ts",
+     "dir/file05.ts",
+     "dir/file06.ts",
+     "dir/file07.ts",
+     "dir/file08.ts",
+     "dir/file09.ts",
+     "dir/file10.ts",
+     "dir/file11.ts",
+     "dir/file12.ts",
+     "dir/file13.ts"
+    ]
+   },
+   "expect": {
+    "de": [
+     "Versiegelter Schnappschuss aaaaaaaaaaaa (3425 Dateien), vor 4 d versiegelt.",
+     "Letzter Beförderungsversuch vor 4 d: nicht befördert (lock-timeout: eine andere Beförderung hält die Sperre).",
+     "Lebende Dateien, die vom versiegelten Baum abweichen: 14.",
+     "  dir/file00.ts",
+     "  dir/file01.ts",
+     "  dir/file02.ts",
+     "  dir/file03.ts",
+     "  dir/file04.ts",
+     "  dir/file05.ts",
+     "  dir/file06.ts",
+     "  dir/file07.ts",
+     "  dir/file08.ts",
+     "  dir/file09.ts",
+     "  ... und 4 weitere."
+    ],
+    "en": [
+     "Sealed snapshot aaaaaaaaaaaa (3425 files), sealed 4 d ago.",
+     "Last promotion attempt 4 d ago: not promoted (lock-timeout: another promotion holds the lock).",
+     "Live files that differ from the sealed tree: 14.",
+     "  dir/file00.ts",
+     "  dir/file01.ts",
+     "  dir/file02.ts",
+     "  dir/file03.ts",
+     "  dir/file04.ts",
+     "  dir/file05.ts",
+     "  dir/file06.ts",
+     "  dir/file07.ts",
+     "  dir/file08.ts",
+     "  dir/file09.ts",
+     "  ... and 4 more."
+    ],
+    "view": {
+     "attempt": {
+      "atMs": 3000000,
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "outcome": "not-promoted",
+      "reason": "lock-timeout"
+     },
+     "drift": {
+      "count": 14,
+      "examples": [
+       "dir/file00.ts",
+       "dir/file01.ts",
+       "dir/file02.ts",
+       "dir/file03.ts",
+       "dir/file04.ts",
+       "dir/file05.ts",
+       "dir/file06.ts",
+       "dir/file07.ts",
+       "dir/file08.ts",
+       "dir/file09.ts"
+      ]
+     },
+     "sealed": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": 3425,
+      "promotedAtMs": 1000000
+     }
+    }
+   }
+  },
+  {
+   "name": "no-door-record-newest-pointer",
+   "nowMs": 5000,
+   "facts": {
+    "pointers": [
+     {
+      "entry": "x",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": 3425,
+      "promotedAtMs": 1000,
+      "door": false
+     },
+     {
+      "entry": "y",
+      "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "files": 3425,
+      "promotedAtMs": 4000,
+      "door": false
+     }
+    ],
+    "attempt": null,
+    "changed": [
+     "only.ts"
+    ]
+   },
+   "expect": {
+    "de": [
+     "Versiegelter Schnappschuss eeeeeeeeeeee (3425 Dateien), vor 1 s versiegelt.",
+     "Es ist kein Beförderungsversuch verzeichnet.",
+     "Lebende Dateien, die vom versiegelten Baum abweichen: 1.",
+     "  only.ts"
+    ],
+    "en": [
+     "Sealed snapshot eeeeeeeeeeee (3425 files), sealed 1 s ago.",
+     "No promotion attempt is recorded.",
+     "Live files that differ from the sealed tree: 1.",
+     "  only.ts"
+    ],
+    "view": {
+     "attempt": null,
+     "drift": {
+      "count": 1,
+      "examples": [
+       "only.ts"
+      ]
+     },
+     "sealed": {
+      "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "files": 3425,
+      "promotedAtMs": 4000
+     }
+    }
+   }
+  },
+  {
+   "name": "unknown-reason-keeps-its-name",
+   "nowMs": 10000,
+   "facts": {
+    "pointers": [
+     {
+      "entry": "door",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": 3425,
+      "promotedAtMs": 9000,
+      "door": true
+     }
+    ],
+    "attempt": {
+     "atMs": 9500,
+     "verdict": "rollback",
+     "reason": "future-reason",
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "changed": []
+   },
+   "expect": {
+    "de": [
+     "Versiegelter Schnappschuss aaaaaaaaaaaa (3425 Dateien), vor 1 s versiegelt.",
+     "Letzter Beförderungsversuch vor 0 s: nicht befördert (future-reason: future-reason).",
+     "Keine lebende Datei weicht vom versiegelten Baum ab."
+    ],
+    "en": [
+     "Sealed snapshot aaaaaaaaaaaa (3425 files), sealed 1 s ago.",
+     "Last promotion attempt 0 s ago: not promoted (future-reason: future-reason).",
+     "No live file differs from the sealed tree."
+    ],
+    "view": {
+     "attempt": {
+      "atMs": 9500,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "outcome": "not-promoted",
+      "reason": "future-reason"
+     },
+     "drift": {
+      "count": 0,
+      "examples": []
+     },
+     "sealed": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "files": 3425,
+      "promotedAtMs": 9000
+     }
+    }
+   }
+  }
+ ]
+}

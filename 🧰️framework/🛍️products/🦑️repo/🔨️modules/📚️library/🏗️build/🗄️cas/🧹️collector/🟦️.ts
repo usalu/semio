@@ -11,9 +11,10 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {CAS_GRAPH_CLOSURE_AREA_V1,CAS_POLICY_V1,casTextV1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import {casBeatDueV1,casBeatEveryMillisecondsV1,casLockHolderStateV1} from "./🧊️stall/🟦️.ts";
 import {createCasPlannerV1,type CasPlanTotalsV1,type CasReasonV1} from "./🧮️plan.ts";
-import {casKeeperCountSyncV1,planCasHolderEvictionV1,readCasHeldV1,reconcileCasKeepersV1,recordCasHolderEvictionV1,resetCasHeldCacheV1,type CasHeldV1,type CasHolderPlanBlobV1} from "../🫂️holders/🟦️.ts";
+import {casKeeperCountSyncV1,casLinksBeyondKeepersV1,planCasHolderEvictionV1,readCasHeldV1,reconcileCasKeepersV1,recordCasHolderEvictionV1,resetCasHeldCacheV1,type CasHeldV1,type CasHolderPlanBlobV1} from "../🫂️holders/🟦️.ts";
 import {reclaimCasObjectsV1} from "../🪦️reclaim/🟦️.ts";
 import {processIdentityForPidV1,parseProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 export {casCutV1,createCasPlannerV1} from "./🧮️plan.ts";
 export type {CasCutV1,CasPlanTotalsV1,CasReasonV1} from "./🧮️plan.ts";
@@ -65,11 +66,11 @@ async function acquire(root:string,policy:CasPolicyV1,nowMs:number,pid:number,op
   try{
    const identity=processIdentityForPidV1(pid),nonce=randomBytes(16).toString("hex"),handle=await openLock(lock);
    const record={...identity,nonce,...role===undefined?{}:{role}};
-   try{await handle.writeFile(JSON.stringify({...record,atMs:nowMs}));}catch(error){let owned=false;try{const opened=await handle.stat(),named=await lstat(lock);owned=opened.dev===named.dev&&opened.ino===named.ino;if(owned)await unlink(lock);}catch{}await handle.close().catch(()=>undefined);if(fullDisk(error)){if(owned)return{release:withoutLock,beat:noBeat,lockless:true};throw Error("CAS collector lock custody lost / CAS-Sammler hat die Sperre verloren");}throw error;}
+   try{await handle.writeFile(JSON.stringify({...record,atMs:nowMs}));}catch(error){let owned=false;try{const opened=await handle.stat(),named=await lstat(lock);owned=opened.dev===named.dev&&opened.ino===named.ino;if(owned)await unlink(lock);}catch{}await handle.close().catch(()=>undefined);if(fullDisk(error)){if(owned)return{release:withoutLock,beat:noBeat,lockless:true};throw refuseBuildV1("failed","cas.cas-collector-lock-custody-lost");}throw error;}
    const current=async():Promise<boolean>=>{try{const[opened,named,text]=await Promise.all([handle.stat(),lstat(lock),readFile(lock,"utf8")]),row=JSON.parse(text) as {pid?:number;startMs?:number;nonce?:string};return opened.dev===named.dev&&opened.ino===named.ino&&row.pid===identity.pid&&row.startMs===identity.startMs&&row.nonce===nonce;}catch{return false;}};
    let last=-1,lastAt=Number.NEGATIVE_INFINITY;
    return{release:async()=>{try{if(await current())await unlink(lock).catch(()=>undefined);}finally{await handle.close().catch(()=>undefined);}},lockless:false,beat:async(progress,atMs)=>{
-    if(!casBeatDueV1({progress,last,atMilliseconds:atMs,lastAtMilliseconds:lastAt,everyMilliseconds:casBeatEveryMillisecondsV1(policy.lockStaleMs)}))return;if(!await current())throw Error("CAS collector lock custody lost / CAS-Sammler hat die Sperre verloren");last=progress;lastAt=atMs;
+    if(!casBeatDueV1({progress,last,atMilliseconds:atMs,lastAtMilliseconds:lastAt,everyMilliseconds:casBeatEveryMillisecondsV1(policy.lockStaleMs)}))return;if(!await current())throw refuseBuildV1("failed","cas.cas-collector-lock-custody-lost");last=progress;lastAt=atMs;
     const bytes=Buffer.from(JSON.stringify({...record,atMs}));await handle.write(bytes,0,bytes.length,0);await handle.truncate(bytes.length);
    }};
   }catch(error){
@@ -112,7 +113,7 @@ async function* entries(options:CasCollectOptionsV1,policy:CasPolicyV1,pins:Read
    const path=join(objects,shard,name),hash=shard+name;let info;try{info=await lstat(path);}catch{continue;}
    if(!info.isFile())continue;
    const access=Math.max(info.mtimeMs,ledger.get(hash)??0);
-   const isHeld=held.has(hash),links=info.nlink-(isHeld?casKeeperCountSyncV1(options.root,policy,hash):0);
+   const isHeld=held.has(hash),links=isHeld?casLinksBeyondKeepersV1(info.nlink,()=>casKeeperCountSyncV1(options.root,policy,hash)):info.nlink;
    const until=transients.get(hash),leased=until!==undefined&&until>nowMs,expired=until!==undefined&&until<=nowMs&&access<=until&&!pins.has(hash)&&links<=1;
    const free=!pins.has(hash)&&links<=1&&!leased&&nowMs-access>=policy.minAgeMs;
    const kind:CasObjectClassV1=pins.has(hash)?"pinned":isHeld?"held":leased?"leased":links>1?"linked":expired?"expired":nowMs-access<policy.minAgeMs?"young":"unreferenced";

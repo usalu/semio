@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 import{availableParallelism}from"node:os";
 import{hostAvailableBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
@@ -35,7 +36,7 @@ export const nodeKeyV1=(kind,subject,params={})=>({kind,subject,params:digestOfV
 /** 🪪 The identity of a key as one string. */
 export const keyIdV1=key=>key.kind+"\0"+key.subject+"\0"+key.params;
 
-const unknown=(id)=>Object.assign(new Error("Derived node params unknown: "+id.replaceAll("\0","|")),{code:"DERIVED_NODE_UNKNOWN"});
+const unknown=(id)=>Object.assign(refuseBuildV1("invalid","graph.derived-node-params-unknown",{replaceAll:String(id.replaceAll("\0","|"))}),{code:"DERIVED_NODE_UNKNOWN"});
 const isAbort=error=>error?.name==="AbortError"||error?.code==="ABORT_ERR";
 
 function limiterOf(count){
@@ -182,7 +183,7 @@ export function createDerivedGraphV1({rules,world,store,statIndex,environment,en
   if(gain<P.releaseMinimumGain){if(++relief.misses>=3){relief.pausedUntil=Date.now()+P.releasePauseMilliseconds;relief.misses=0;}}else relief.misses=0;
  };
  async function derive(key,id,params,old,signal,chain){
-  const rule=rules[key.kind];if(!rule)throw Error("Unknown derived node kind: "+key.kind);
+  const rule=rules[key.kind];if(!rule)throw refuseBuildV1("invalid","graph.unknown-derived-node-kind",{kind:String(key.kind)});
   signal?.throwIfAborted();
   const deps=new Map(),files=new Map(),globs=new Map(),observed=new Map(),previous=old&&!old.full&&!dirtyNow.all?old:undefined;
   let patch;
@@ -234,7 +235,7 @@ export function createDerivedGraphV1({rules,world,store,statIndex,environment,en
   counters.computed++;note("computed",id);
   const depList=[...deps.values()],rec={id,key,params,value,valueDigest,deps:depList,files,globs,observed,computedAtRev:rev,valid:true,full:false,depth:1+Math.max(0,...depList.map(dep=>dep.depth))};
   if(patch){
-   if(files.size||observed.size)throw Error("A patched glob node reads nothing else: "+id.replaceAll("\0","|"));
+   if(files.size||observed.size)throw refuseBuildV1("failed","graph.a-patched-glob-node-reads-nothing-else",{replaceAll:String(id.replaceAll("\0","|"))});
    counters.patched++;
    for(const[path,digest]of patch.edits){
     const ref=patch.ref,at=locate(ref,path);
@@ -314,7 +315,7 @@ export function createDerivedGraphV1({rules,world,store,statIndex,environment,en
  function resolve(key,signal,chain=[]){
   const id=keyIdV1(key),rec=nodes.get(id);
   if(rec?.valid){nodes.delete(id);nodes.set(id,rec);return Promise.resolve(rec);}
-  if(chain.includes(id))return Promise.reject(Error("Derived node cycle: "+chain.concat(id).map(item=>item.replaceAll("\0","|")).join(" -> ")));
+  if(chain.includes(id))return Promise.reject(refuseBuildV1("failed","graph.derived-node-cycle",{value:chain.concat(id).map(item=>item.replaceAll("\0","|")).join(" -> ")}));
   let running=inflight.get(id);
   if(!running){running=settle(key,id,signal,chain).finally(()=>inflight.delete(id));inflight.set(id,running);}
   return running.catch(error=>{if(isAbort(error)&&!signal?.aborted)return resolve(key,signal,chain);throw error;});

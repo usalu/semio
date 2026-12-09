@@ -1,4 +1,5 @@
 import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs"
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{closeSync,existsSync,mkdirSync,openSync,readSync,readdirSync,rmSync,statSync,writeSync}from"node:fs";
 import{dirname,join}from"node:path";
 import{rowKeyV1}from"../🧮️fact-rows/🟨️.mjs";
@@ -40,9 +41,9 @@ const descriptor=openSync(path,"w+"),exit=()=>{try{rmSync(path,{force:true});}ca
   while(at<buffer.length)at+=writeSync(descriptor,buffer,at,buffer.length-at,written+at);
   written+=buffer.length;pending=[];pendingBytes=0;
  };
- const require=()=>{if(closed)throw Error("Open row log required");};
+ const require=()=>{if(closed)throw refuseBuildV1("invalid","graph.open-row-log-required");};
  const intern=row=>{
-  if(table===undefined)throw Error("Writable row log required: the log is sealed");
+  if(table===undefined)throw refuseBuildV1("invalid","graph.writable-row-log-required-the-log-is");
   const key=rowKeyV1(row),next=count,id=table.intern(key,next);
   if(id!==next)return id;
   count++;
@@ -59,7 +60,7 @@ const descriptor=openSync(path,"w+"),exit=()=>{try{rmSync(path,{force:true});}ca
    const first=ids[order[at]],start=offsets[first];let end=start+lengths[first],last=at;
    while(last+1<count){const next=ids[order[last+1]],gap=offsets[next]-end;if(gap>policy.gapBytes||offsets[next]+lengths[next]-start>policy.spanBytes)break;end=Math.max(end,offsets[next]+lengths[next]);last++;}
    if(scratch.length<end-start)scratch=Buffer.allocUnsafe(Math.max(end-start,policy.spanBytes));const buffer=scratch.subarray(0,end-start);let got=0;
-   while(got<buffer.length){const read=readSync(descriptor,buffer,got,buffer.length-got,start+got);if(read<=0)throw Error("Complete row log read required");got+=read;}
+   while(got<buffer.length){const read=readSync(descriptor,buffer,got,buffer.length-got,start+got);if(read<=0)throw refuseBuildV1("invalid","graph.complete-row-log-read-required");got+=read;}
    reads++;readBytes+=buffer.length;
    for(let item=at;item<=last;item++){const id=ids[order[item]],begin=offsets[id]-start;rows[order[item]-from]=JSON.parse(buffer.toString("utf8",begin,begin+lengths[id]));}
    at=last+1;
@@ -100,9 +101,9 @@ const descriptor=openSync(path,"w+"),exit=()=>{try{rmSync(path,{force:true});}ca
    const mark=id=>{const byte=id>>>3;if(byte>=marks.length)marks=grown(marks,byte+1);const bit=1<<(id&7);if(marks[byte]&bit)return false;marks[byte]|=bit;return true;};
    return Object.freeze({
     add(rows){for(const row of rows){const id=intern(row);if(mark(id)){ids=grown(ids,count+1);ids[count++]=id;}}},
-    addList(other){if(other.ids===undefined)throw Error("Row log list required");for(const id of other.ids)if(mark(id)){ids=grown(ids,count+1);ids[count++]=id;}},
+    addList(other){if(other.ids===undefined)throw refuseBuildV1("invalid","graph.row-log-list-required");for(const id of other.ids)if(mark(id)){ids=grown(ids,count+1);ids[count++]=id;}},
     addIds(list){for(const id of list)if(mark(id)){ids=grown(ids,count+1);ids[count++]=id;}},
-    exclude(other){if(other.ids===undefined)throw Error("Row log list required");for(const id of other.ids)mark(id);},
+    exclude(other){if(other.ids===undefined)throw refuseBuildV1("invalid","graph.row-log-list-required");for(const id of other.ids)mark(id);},
     finish(){const out=ids.slice(0,count);ids=new Uint32Array(0);marks=new Uint8Array(0);return list(out,[]);},
    });
   },
@@ -113,6 +114,28 @@ const descriptor=openSync(path,"w+"),exit=()=>{try{rmSync(path,{force:true});}ca
  });
  ref=new WeakRef(api);liveLogsV1.add(ref);
  return api;
+}
+
+/**
+ * 🧵️ The lists of the owners of one log whose rows arrive in several batches (the lines of a journal, read back one rows file after the other): `add` writes the rows of a batch into the log and keeps only their ids, `lists` answers one deduplicated list per owner in the order of its first batch. What a reader holds of an owner is 4 bytes per row however many batches it came in, while `list.concat` keeps the rows of every later batch as objects (a resumed whole-graph journal of 1,319 rows files held 38 million strings that way and grew to 21 GB).
+ * @see ../🔖️journal/🟨️.mjs the resume that reads a journal back
+ */
+export function createOwnerListsV1(log){
+ const parts=new Map();
+ return Object.freeze({
+  add(name,rows){let known=parts.get(name);if(known===undefined)parts.set(name,known=[]);known.push(log.append(rows).ids);},
+  lists(){
+   const out=new Map(),marks=new Uint8Array((log.size()>>>3)+1);
+   for(const[name,chunks]of parts){
+    if(chunks.length===1){out.set(name,log.list(chunks[0]));continue;}
+    const ids=[];
+    for(const chunk of chunks)for(const id of chunk){const byte=id>>>3,bit=1<<(id&7);if(marks[byte]&bit)continue;marks[byte]|=bit;ids.push(id);}
+    for(const id of ids)marks[id>>>3]=0;
+    out.set(name,log.list(ids));
+   }
+   parts.clear();return out;
+  },
+ });
 }
 
 /** 🧮️ The row logs this process holds open, for the report of retained memory: the key tables of the logs not sealed yet and the offsets, lengths and unwritten text of all of them, with the distinct rows they name. */

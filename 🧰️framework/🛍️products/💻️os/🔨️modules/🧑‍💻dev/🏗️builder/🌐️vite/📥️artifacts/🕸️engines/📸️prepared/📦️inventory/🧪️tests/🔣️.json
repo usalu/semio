@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "name": "example",
+  "base": "sample",
+  "cases": [
+    {
+      "label": "exact",
+      "name": "example",
+      "files": [
+        "sample_bg.wasm",
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts",
+        "package.json",
+        ".gitignore"
+      ],
+      "declared": [
+        "sample_bg.wasm",
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts"
+      ],
+      "accept": true
+    },
+    {
+      "label": "wrong-name",
+      "name": "other",
+      "files": [
+        "sample_bg.wasm",
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts",
+        "package.json",
+        ".gitignore"
+      ],
+      "declared": [
+        "sample_bg.wasm",
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts"
+      ],
+      "accept": false
+    },
+    {
+      "label": "missing",
+      "name": "example",
+      "files": [
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts",
+        "package.json",
+        ".gitignore"
+      ],
+      "declared": [
+        "sample_bg.wasm",
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts"
+      ],
+      "accept": false
+    },
+    {
+      "label": "extra",
+      "name": "example",
+      "files": [
+        "sample_bg.wasm",
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts",
+        "package.json",
+        ".gitignore",
+        "other"
+      ],
+      "declared": [
+        "sample_bg.wasm",
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts"
+      ],
+      "accept": false
+    },
+    {
+      "label": "wrong-declaration",
+      "name": "example",
+      "files": [
+        "sample_bg.wasm",
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts",
+        "package.json",
+        ".gitignore"
+      ],
+      "declared": [
+        "sample.js",
+        "sample.d.ts",
+        "sample_bg.wasm.d.ts",
+        "other"
+      ],
+      "accept": false
+    }
+  ]
+}

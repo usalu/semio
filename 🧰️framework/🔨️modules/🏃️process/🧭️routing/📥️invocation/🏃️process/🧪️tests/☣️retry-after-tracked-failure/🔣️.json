@@ -1,6 +1,7 @@
 {
   "rows": [
     {"id": "vanished-path-closes-the-owner", "failure": "ENOENT", "closes": true},
-    {"id": "absent-publication-answers-the-caller", "failure": "PublishedArtifactAbsent", "closes": false}
+    {"id": "absent-publication-answers-the-caller", "failure": "PublishedArtifactAbsent", "closes": false},
+    {"id": "caller-answer-leaves-the-owner-open-for-the-retry", "failure": "CallerAnswer", "closes": false}
   ]
 }

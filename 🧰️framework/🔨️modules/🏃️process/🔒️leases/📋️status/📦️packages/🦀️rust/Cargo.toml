@@ -1,0 +1,26 @@
+[package]
+name = "semio-framework-process-lease-status"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+workspace = "../../../../../../.."
+description = "Native observation and projection of the published lease registry."
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "process-lease-status"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[dependencies]
+semio-framework-agent-sessions = { path = "../../../../🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+semio-framework-process-stdio = { path = "../../../../🔌️stdio/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

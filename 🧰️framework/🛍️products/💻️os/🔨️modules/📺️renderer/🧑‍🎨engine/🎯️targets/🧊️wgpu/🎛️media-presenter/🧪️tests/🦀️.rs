@@ -1,6 +1,6 @@
 use super::*;
 use semio_framework_value::DslValue;
-use semio_renderer_media_native::{encode_wav_pcm16, load_native_media, NativeMediaFault, AudioFormat, DecodedAudio, RasterUploadRefusal, RecordingAudioOutput};
+use semio_renderer_media_native::{encode_wav_pcm16, load_native_media, NativeMediaFault, AudioFormat, AudioOutputPort, DecodedAudio, RasterUploadRefusal, RecordingAudioOutput};
 
 struct Sink(usize);
 

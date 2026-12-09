@@ -221,13 +221,14 @@ export async function click(page: Page, selector: string): Promise<string> {
 }
 
 /** 🫥️ Presses a row only after retiring the docked panels that geometrically cover its centre: a forced click on a
- * covered row answers the panel and still reports `ok`. */
+ * covered row answers the panel and still reports `ok`; the row is first centred in its scroll container, because Playwright scrolls an off-screen row only to the edge, where the footer tab strip covers it. */
 export async function clickUncovered(page: Page, selector: string): Promise<string> {
   if ((await page.locator(selector).count()) === 0) return "absent";
   const covering = await page
     .locator(selector)
     .first()
     .evaluate((row) => {
+      row.scrollIntoView({ block: "center", inline: "center" });
       const rect = row.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return [];
       const x = rect.left + rect.width / 2;

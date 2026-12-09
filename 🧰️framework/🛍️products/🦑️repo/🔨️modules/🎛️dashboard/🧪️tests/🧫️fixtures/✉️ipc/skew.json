@@ -1,0 +1,4 @@
+{
+  "build": { "clientProtocol": 5, "daemonProtocol": 5, "clientBuild": "build-a", "daemonBuild": "build-b", "incompatible": false, "names": ["build build-b", "build build-a"] },
+  "protocol": { "clientProtocol": 5, "daemonProtocol": 4, "clientBuild": "build-a", "daemonBuild": "build-a", "incompatible": true, "names": ["protocol 4", "speaks 5"] }
+}

@@ -17,12 +17,15 @@ options = parser.parse_args()
 if (options.receipt is None) == (options.inspect_linked_core is None):
     parser.error("Provide a source receipt or one linked core for functional inspection.")
 sys.dont_write_bytecode = True
+from puzzle_source_snapshot import snapshot_base
 from puzzle_source_witness import require_source_identity
 
 if options.receipt:
     receipt = json.loads(options.receipt.read_text(encoding="utf-8"))
     core = Path(receipt["core"]).resolve()
-    require_source_identity(Path.cwd(), receipt["sources"], (ticket / "p4-profile.ts",), core.with_suffix(".d"))
+    source = snapshot_base(root, "pb") / "tree"
+    require_source_identity(source, receipt["sources"], (source / (ticket / "p4-profile.ts").relative_to(Path.cwd()),),
+                            core.with_suffix(".d"))
 else:
     core = options.inspect_linked_core.resolve()
 if not core.is_relative_to(generated) or not core.is_file():

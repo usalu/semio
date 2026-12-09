@@ -21,8 +21,16 @@ import {parseCargoPreparationStorageV1,type CargoPreparationStorageV1} from "../
 import {join,isAbsolute} from "node:path";
 import {repositoryCachePartitionRootV1,repositoryLeaseDirectoryV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 
+const CARGO_PREPARATION_PROGRAM_V1="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/📜️script.ts";
+
 /** 🏗️ Authors the original repository launcher above the reusable Cargo storage port. */
-export function repositoryCargoPreparationStorageV1(root:string,codeRoot:string=root):CargoPreparationStorageV1{if(!isAbsolute(root)||!isAbsolute(codeRoot))throw Error("Repository storage root must be absolute");return parseCargoPreparationStorageV1({version:1,directory:join(repositoryCachePartitionRootV1(root,"rust"),"cargo/preparation"),leaseDirectory:repositoryLeaseDirectoryV1(root),program:join(codeRoot,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/📜️script.ts")});}
+export function repositoryCargoPreparationStorageV1(root:string,codeRoot:string=root):CargoPreparationStorageV1{if(!isAbsolute(root)||!isAbsolute(codeRoot))throw Error("Repository storage root must be absolute");return parseCargoPreparationStorageV1({version:1,directory:join(repositoryCachePartitionRootV1(root,"rust"),"cargo/preparation"),leaseDirectory:repositoryLeaseDirectoryV1(root),program:join(codeRoot,CARGO_PREPARATION_PROGRAM_V1)});}
+
+/** 🪪️ Tells whether a program is the preparation executable of one admission, whether its process runs from the original tree or from the snapshot of the code root it was started from. */
+export function repositoryCargoPreparationProgramAdmittedV1(authority:Readonly<{originalRoot:string;codeRoot:string}>,program:string):boolean{return[authority.codeRoot,authority.originalRoot].some(root=>program===join(root,CARGO_PREPARATION_PROGRAM_V1));}
+
+/** 🧷️ Declares the preparation storage of the Original admission from its original root and code root, so every process of one admission agrees whether it runs on the live tree or on a snapshot of it. */
+export function repositoryCargoPreparationDeclarationV1(authority:Readonly<{originalRoot:string;codeRoot:string}>):CargoPreparationStorageV1{return repositoryCargoPreparationStorageV1(authority.originalRoot,authority.codeRoot);}
 
 import {withRepositoryCompilerStoreV1} from "../../../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {withCompilerWorkspaceSharedWriteV1} from "../../../../💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
@@ -32,6 +40,7 @@ import {requireNativeStoragePathV1} from "../../../../../../../../../🔨️modu
 import {nativeCallerPhaseV1} from "../🟦️.ts";
 import {scriptResourceProcessEnvironmentV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {mkdirSync} from "node:fs";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🏪️ Opens authentic Rust storage before selected preparation writes and retains it through child settlement. */
 export async function withRepositoryCargoPreparationV1<T>(workspace:string,root:string,invocation:ScriptInvocation,parent:import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts").ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(environment:Readonly<Record<string,string|undefined>>,phase:NativeCallerPhaseV1,store:import("../../../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts").RepositoryCompilerStoreV1,storeControl:import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts").ResourceLeaseControl,install:CargoInstallationV1)=>Promise<T>):Promise<T>{
@@ -40,10 +49,10 @@ export async function withRepositoryCargoPreparationV1<T>(workspace:string,root:
   const targetDirectory=store.environment.CARGO_TARGET_DIR;
   if(!targetDirectory)throw Error("Original Cargo preparation target required");
   requireNativeStoragePathV1(store.root,targetDirectory);
-  const declaration=repositoryCargoPreparationStorageV1(workspace,original.authority.codeRoot),storage=environment.SEMIO_CARGO_PREPARATION_STORAGE?parseCargoPreparationStorageV1(JSON.parse(environment.SEMIO_CARGO_PREPARATION_STORAGE)):declaration;if(storage.leaseDirectory!==declaration.leaseDirectory||storage.program!==declaration.program)throw Error("Preparation queue and executable belong to repository admission");requireNativeStoragePathV1(store.root,storage.directory);await store.storage.recheck();mkdirSync(storage.directory,{recursive:true});
+  const declaration=repositoryCargoPreparationDeclarationV1(original.authority),storage=environment.SEMIO_CARGO_PREPARATION_STORAGE?parseCargoPreparationStorageV1(JSON.parse(environment.SEMIO_CARGO_PREPARATION_STORAGE)):declaration;if(storage.leaseDirectory!==declaration.leaseDirectory||!repositoryCargoPreparationProgramAdmittedV1(original.authority,storage.program))throw Error(`Preparation queue and executable belong to repository admission: lease ${storage.leaseDirectory} (declared ${declaration.leaseDirectory}), program ${storage.program} (declared ${declaration.program})`);requireNativeStoragePathV1(store.root,storage.directory);await store.storage.recheck();mkdirSync(storage.directory,{recursive:true});
   const admitted=nativeCallerPhaseV1(invocation,workspace,actual);
   let live=true,installing=false;
-  const check=()=>{if(!live)throw Error("Original Cargo preparation scope retired");};
+  const check=()=>{if(!live)throw refuseCachingV1("failed","artifacts.original-cargo-preparation-scope-retired");};
   const bounded=scriptResourceProcessEnvironmentV1(admitted.leaseControl,{...store.environment,SEMIO_CARGO_PREPARATION_STORAGE:JSON.stringify(storage),CARGO_NET_OFFLINE:String(admitted.authority.network.offline)});
   const phase:NativeCallerPhaseV1=Object.freeze({
    ...admitted,
@@ -57,7 +66,7 @@ export async function withRepositoryCargoPreparationV1<T>(workspace:string,root:
   const install:CargoInstallationV1=async run=>{
    check();phase.budget();await store.storage.recheck();
    const lease=await acquireCargoBuildLeaseV1({directory:declaration.leaseDirectory,buildDirectory:store.buildDirectory,targetDirectory,args:["--profile=release"],signal:phase.leaseControl.signal,control:phase.leaseControl});
-   try{return await withCompilerWorkspaceSharedWriteV1(store.storage,declaration.leaseDirectory,phase.leaseControl,async()=>{check();if(installing)throw Error("Nested Cargo tool installation refused");installing=true;try{await phase.advance("native-dependencies:cargo-install:retained-release");const result=await run();phase.budget();return result;}finally{installing=false;}});}
+   try{return await withCompilerWorkspaceSharedWriteV1(store.storage,declaration.leaseDirectory,phase.leaseControl,async()=>{check();if(installing)throw refuseCachingV1("failed","artifacts.nested-cargo-tool-installation-refused");installing=true;try{await phase.advance("native-dependencies:cargo-install:retained-release");const result=await run();phase.budget();return result;}finally{installing=false;}});}
    finally{lease.release();}
   };
   try{return await body(bounded,phase,store,control,install);}finally{live=false;await store.storage.recheck();}

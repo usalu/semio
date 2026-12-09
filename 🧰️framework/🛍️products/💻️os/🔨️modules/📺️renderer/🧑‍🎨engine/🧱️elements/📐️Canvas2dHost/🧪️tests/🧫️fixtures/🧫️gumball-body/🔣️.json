@@ -1,0 +1,29 @@
+{
+  "viewport": { "width": 800, "height": 600 },
+  "camera": { "x": 0, "y": 0, "zoom": 2 },
+  "layer": {
+    "id": "meta:gumball",
+    "role": "meta",
+    "gumball": {
+      "active": true,
+      "liveDispatch": true,
+      "gestureActions": { "translate": "streamTranslateSelection", "rotate": "streamRotateSelection", "scale": "streamScaleSelection", "abort": "abortTransform" },
+      "pivotLayer": [100, 50],
+      "bodies": [[40, 20, 120, 60]],
+      "selectionIds": ["frame-1"],
+      "config": { "moveAxes": true, "rotate": true, "scaleAxes": true, "scaleUniform": true }
+    }
+  },
+  "cases": [
+    { "name": "a press on the body away from every handle grabs the selection", "press": { "x": 520, "y": 350 }, "handle": "moveBody" },
+    { "name": "a press outside every body reaches the canvas", "press": { "x": 100, "y": 100 }, "handle": null },
+    { "name": "a press on a knob still wins over the body", "press": { "x": 656, "y": 400 }, "handle": "moveX" },
+    { "name": "disarmed move axes disarm the body", "press": { "x": 520, "y": 350 }, "handle": null, "config": { "moveAxes": false, "rotate": true, "scaleAxes": true, "scaleUniform": true } }
+  ],
+  "drag": {
+    "press": { "x": 520, "y": 350 },
+    "release": { "x": 560, "y": 330 },
+    "stream": { "action": "streamTranslateSelection", "args": { "ids": ["frame-1"], "dx": 20, "dy": -10, "dz": 0, "phase": "stream" } },
+    "commit": { "action": "translateSelection", "args": { "ids": ["frame-1"], "dx": 20, "dy": -10, "dz": 0, "phase": "commit" } }
+  }
+}

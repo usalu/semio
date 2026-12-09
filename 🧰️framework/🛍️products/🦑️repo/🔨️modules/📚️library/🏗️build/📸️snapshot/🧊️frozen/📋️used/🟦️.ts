@@ -7,6 +7,8 @@ import {manifestClosureV1} from "../../../../⚡️caching/🦀️cargo/🧮️m
 import type {EditHealthScopeV1} from "../../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts";
 
 const slash=(path:string):string=>path.split(sep).join("/");
+const posixDirectory=(path:string):string=>{const at=path.lastIndexOf("/");return at<0?".":path.slice(0,at);};
+const cargoRootInputsV1=[".cargo/config",".cargo/config.toml","rust-toolchain","rust-toolchain.toml"] as const;
 
 /** 📋️ The sources a command is known to use before it runs, from its arguments alone: for `test-file` and `test` every selected test file, its full resolved import closure (no bound: a reuse key may refuse a large closure, a snapshot must not) and its member directory, whose files include what a test reads at run time (oracles, fixtures, schemas); for `typecheck` the files it is asked to check. `files` are checkout-relative files, `directories` checkout-relative trees whose every file belongs to the scope.
  * @see ../../../🔁️verdict-reuse/🟦️.ts */
@@ -26,6 +28,16 @@ export function snapshotScopeOfOperationV1(request:Readonly<{root:string;cwd:str
    for(const path of importClosureOfFileV1(file,request.root,ports,policy).files)used.add(slash(relative(request.root,path)));
    const member=relative(request.root,memberDirectoryOfTestV1(file,policy));
    if(member!==""&&!member.startsWith("..")&&!isAbsolute(member))directories.add(slash(member));
+  }
+ }
+ if(command==="cargo"){
+  const selection=snapshotCargoSelectionV1({root:request.root,cwd:request.cwd,operation:request.operation});
+  if(selection!==undefined){
+   for(const directory of selection.directories)directories.add(directory);
+   const places=new Set<string>(selection.directories);
+   for(const manifest of selection.manifests){used.add(manifest);places.add(posixDirectory(manifest));}
+   for(const place of places)for(let at=place;;at=posixDirectory(at)){if(existsSync(resolve(request.root,at,"Cargo.lock")))used.add(at==="."?"Cargo.lock":at+"/Cargo.lock");if(at===".")break;}
+   for(const input of cargoRootInputsV1)if(existsSync(resolve(request.root,input)))used.add(input);
   }
  }
  if(command==="typecheck"&&named.length)try{for(const path of resolveTypecheckPathsV1(request.root,request.cwd,named).check)used.add(path);}catch{}
@@ -49,7 +61,7 @@ export function snapshotUsedOfOperationV1(request:Readonly<{root:string;cwd:stri
 }
 
 const harmlessTestFileFlags=new Set(["--json","--bail","--dry-run","--remote-only"]),dynamicImport=/\b(?:import|require)\s*\(\s*(?!["'`])/u,testExtensions=/\.(?:ts|tsx|mts)$/u;
-const globalOptionValues=new Set(["--tool","--workers","--lang"]),cargoOuterValues=new Set(["--store","-c","--configuration","--parallelism"]),cargoOuterSwitches=new Set(["--fresh-lane"]);
+const globalOptionValues=new Set(["--tool","--workers","--language"]),cargoOuterValues=new Set(["--store","-c","--configuration","--parallelism"]),cargoOuterSwitches=new Set(["--fresh-lane"]);
 const cargoCommands=new Set(["check","test","build","clippy"]),cargoSwitches=new Set(["--lib","--bins","--tests","--examples","--benches","--all-targets","--no-run","--release","--locked","--offline","--frozen","-q","--quiet","--no-default-features"]),cargoValued=new Set(["--bin","--test","--example","--bench","-F","--features","--profile","--target"]);
 const inside=(root:string,absolute:string):string|undefined=>{const path=relative(root,absolute);return path===""||path.startsWith("..")||isAbsolute(path)?undefined:slash(path);};
 
@@ -82,9 +94,9 @@ function editHealthTestScopeV1(request:Readonly<{root:string;cwd:string;operatio
  return {version:1,proof:"named-tests",lanes:{typescript:{files:[...used].sort(order),directories:[...directories].sort(order)}}};
 }
 
-function editHealthCargoScopeV1(request:Readonly<{root:string;cwd:string;operation:readonly string[]}>):EditHealthScopeV1|undefined{
- const names=new Set<string>();let manifest="Cargo.toml",index=1;
- const args=request.operation;
+/** 🦀️ Skips the outer switches and options of a cargo command line and names its subcommand and the index of its first argument (undefined for a switch it does not know). */
+function cargoHeadV1(args:readonly string[]):Readonly<{subcommand:string|undefined;next:number}>|undefined{
+ let index=1;
  for(;index<args.length;index++){
   const argument=args[index]!;
   if(argument==="--"){index++;break;}
@@ -94,21 +106,17 @@ function editHealthCargoScopeV1(request:Readonly<{root:string;cwd:string;operati
   if(cargoOuterValues.has(flag)||globalOptionValues.has(flag)){if(!attached)index++;continue;}
   return undefined;
  }
- const subcommand=args[index++];
- if(subcommand==="update"){
-  const tail=args.slice(index),flags=new Set<string>();let file:string|undefined,packageName:string|undefined;
-  for(let i=0;i<tail.length;i++){
-   const arg=tail[i]!;
-   if(arg==="--workspace"||arg==="--offline"){if(flags.has(arg))return undefined;flags.add(arg);continue;}
-   if(arg==="--manifest-path"&&file===undefined){file=tail[++i];if(!file||file.startsWith("-"))return undefined;continue;}
-   if((arg==="-p"||arg==="--package")&&packageName===undefined){packageName=tail[++i];if(!packageName||!/^[A-Za-z0-9][A-Za-z0-9_-]*$/u.test(packageName))return undefined;continue;}
-   return undefined;
-  }
-  if(!flags.has("--offline")||flags.has("--workspace")===(packageName!==undefined)||file===undefined)return undefined;
-  const absolute=resolve(request.cwd,file);
-  if(inside(request.root,absolute)===undefined||absolute.split(sep).pop()!=="Cargo.toml"||!statSync(absolute).isFile())return undefined;
-  return {version:1,proof:"cargo-workspace-lock",lanes:{typescript:{files:[],directories:[]}}};
- }
+ return {subcommand:args[index],next:index+1};
+}
+
+/** 🦀️ The local crates and the manifests a `cargo check|test|build|clippy` of named packages (`-p`, or the package of `--manifest-path`) builds, from the manifests alone: the repository-relative directories of the crate closure and every `Cargo.toml` the closure read (the workspace manifests included). Undefined for a workspace-wide selection, a flag it does not know, patched manifests, a package that is not found, or a closure that contains the checkout root.
+ * @see ../../../../⚡️caching/🦀️cargo/🧮️manifest-closure/🟦️.ts */
+export function snapshotCargoSelectionV1(request:Readonly<{root:string;cwd:string;operation:readonly string[]}>):Readonly<{directories:readonly string[];manifests:readonly string[]}>|undefined{
+ const names=new Set<string>();let manifest="Cargo.toml";
+ const args=request.operation,head=cargoHeadV1(args);
+ if(head===undefined)return undefined;
+ let index=head.next;
+ const subcommand=head.subcommand;
  if(subcommand===undefined||!cargoCommands.has(subcommand))return undefined;
  for(;index<args.length;index++){
   const argument=args[index]!;
@@ -138,12 +146,33 @@ function editHealthCargoScopeV1(request:Readonly<{root:string;cwd:string;operati
   const closure=manifestClosureV1(request.root,roots,{scope:"package",tests:true});
   if(closure.unsupported.length>0||closure.crates.length===0)return undefined;
   if(closure.crates.some(crate=>crate.directory==="."))return undefined;
-  const reach={files:[],directories:closure.crates.map(crate=>crate.directory)};
-  return {version:1,proof:"cargo-packages",lanes:{typescript:reach,rust:reach}};
+  return {directories:closure.crates.map(crate=>crate.directory),manifests:closure.inputs.filter(input=>input.digest!==null&&input.path.endsWith("Cargo.toml")).map(input=>input.path)};
  }catch{return undefined;}
 }
 
-/** 🎯️ The proof an exact command gives the edit health wait: for `test-file` of existing regular test files with only inert flags, the complete import closure and member directories of the typescript lane (undefined when an import is unresolved, dynamic or truncated); for `cargo check|test|build|clippy` of named packages (`-p`, or the package of the manifest) the local crate closure of `Cargo.toml` files for both lanes (undefined for workspace wide selection, unknown flags, patched manifests or a package that is not found); for a strictly scoped offline workspace or named-package lock update, the TypeScript lane is disjoint. Everything else is `undefined`: the wait then covers every broken lane.
+function editHealthCargoScopeV1(request:Readonly<{root:string;cwd:string;operation:readonly string[]}>):EditHealthScopeV1|undefined{
+ const head=cargoHeadV1(request.operation);
+ if(head?.subcommand==="update"){
+  const tail=request.operation.slice(head.next),flags=new Set<string>();let file:string|undefined,packageName:string|undefined;
+  for(let i=0;i<tail.length;i++){
+   const arg=tail[i]!;
+   if(arg==="--workspace"||arg==="--offline"){if(flags.has(arg))return undefined;flags.add(arg);continue;}
+   if(arg==="--manifest-path"&&file===undefined){file=tail[++i];if(!file||file.startsWith("-"))return undefined;continue;}
+   if((arg==="-p"||arg==="--package")&&packageName===undefined){packageName=tail[++i];if(!packageName||!/^[A-Za-z0-9][A-Za-z0-9_-]*$/u.test(packageName))return undefined;continue;}
+   return undefined;
+  }
+  if(!flags.has("--offline")||flags.has("--workspace")===(packageName!==undefined)||file===undefined)return undefined;
+  const absolute=resolve(request.cwd,file);
+  if(inside(request.root,absolute)===undefined||absolute.split(sep).pop()!=="Cargo.toml"||!statSync(absolute).isFile())return undefined;
+  return {version:1,proof:"cargo-workspace-lock",lanes:{typescript:{files:[],directories:[]}}};
+ }
+ const selection=snapshotCargoSelectionV1(request);
+ if(selection===undefined)return undefined;
+ const directories=selection.directories;
+ return {version:1,proof:"cargo-packages",lanes:{typescript:{files:[],directories,above:false},rust:{files:[],directories}}};
+}
+
+/** 🎯️ The proof an exact command gives the edit health wait: for `test-file` of existing regular test files with only inert flags, the complete import closure and member directories of the typescript lane (undefined when an import is unresolved, dynamic or truncated); for `cargo check|test|build|clippy` of named packages (`-p`, or the package of the manifest) the local crate closure of `Cargo.toml` files for both lanes (undefined for workspace wide selection, unknown flags, patched manifests or a package that is not found). Everything else is `undefined`: the wait then covers every broken lane.
  * @see ../../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🧬️schema/🔣️.json */
 export function snapshotEditHealthScopeV1(request:Readonly<{root:string;cwd:string;operation:readonly string[]}>):EditHealthScopeV1|undefined{
  try{

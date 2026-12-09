@@ -60,10 +60,7 @@ export class TestScript extends BundleScript {
       if(segments.length!==1)throw Error("Expected test ci-source");
       await this.bun([join(this.root,"../../🧪️tests/🏗️ci/🟦️.ts"),"--timeout","60000"],"dashboard:ci-source",options);return;
     }
-    if(segments[0]==="cold-start"){
-      if(segments.length!==1)throw Error("Expected test cold-start");
-      await this.bun([join(this.root,"../../🧪️tests/🧊️execution/❄️cold-start/🟦️.ts"),"--timeout","21600000"],"dashboard:cold-start",options,{...repoTestArtifactEnvironment(this.repoRoot,"dashboard-cold-start"),SEMIO_LANGUAGE:"en"});return;
-    }
+    if(segments[0]==="cold-start"||segments[0]==="source-freshness")throw Error("Run the dashboard-execution case through repo run @semio-tech/repo-test-domain:test-parity -- quick --case dashboard-execution");
     if(segments[0]==="language"){
       if(segments.length!==1)throw Error("Expected test language");
       await this.bun([join(this.root,"../../🧪️tests/🌐️language/🟦️.ts"),"--timeout","60000"],"dashboard:language-source",options);return;
@@ -71,11 +68,6 @@ export class TestScript extends BundleScript {
     if(segments[0]==="dispatch"){
       if(segments.length!==1)throw Error("Expected test dispatch");
       await this.bun(["--timeout","60000",join(this.root,"../../🧪️tests/🎛️dispatch/🟦️.ts")],"dashboard:dispatch-source",options);return;
-    }
-    if(segments[0]==="source-freshness"){
-      if(segments.length!==1)throw Error("Expected test source-freshness");
-      const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR??join(this.repoRoot,".🧬semio/🦑️repo/⚡️cache/tests/dashboard-sources");await mkdir(artifacts,{recursive:true});
-      await this.bun([join(this.root,"../../🧪️tests/🧊️execution/🟦️.ts"),"--timeout","120000","--test-name-pattern","source digest"],"dashboard:source-freshness",options,{SEMIO_TEST_ARTIFACT_DIR:artifacts});await this.bun([join(this.root,"../../🧪️tests/🧊️execution/🧾️compiled/🟦️.ts"),"--timeout","120000"],"dashboard:compiled-freshness",options,{SEMIO_TEST_ARTIFACT_DIR:artifacts});return;
     }
     if (segments[0] === "windows") {
       const { rest } = resolveTestLevel(segments.slice(1), "quick");
@@ -90,11 +82,7 @@ export class TestScript extends BundleScript {
     await dashboardExecutable(this.root,this.repoRoot,options);
     await withInstalledDashboardV1(this.repoRoot,options,executable=>this.bun([join(this.root,"../../🧪️tests/🧭️authority/🟦️.ts")],"dashboard:authority-test",options,{...repoTestArtifactEnvironment(this.repoRoot,"dashboard-authority"),SEMIO_DASHBOARD_BIN:executable}));
     if (segments[0] === "authority") return;
-    if (segments[0] === "execution") {
-      const artifacts = process.env.SEMIO_TEST_ARTIFACT_DIR ?? join(this.repoRoot, ".🧬semio/🦑️repo/⚡️cache/tests/dashboard-execution");
-      await mkdir(artifacts, { recursive: true });
-      await this.bun([join(this.root,"../../🧪️tests/🧊️execution/🟦️.ts"),join(this.root,"../../🧪️tests/🧊️execution/🧾️compiled/🟦️.ts")],"dashboard:execution-test",options,{SEMIO_TEST_ARTIFACT_DIR:artifacts});return;
-    }
+    if (segments[0] === "execution") throw Error("Run the dashboard-execution case through repo run @semio-tech/repo-test-domain:test-parity -- quick --case dashboard-execution");
     if (BATTLE_SUITES.includes(segments[0] ?? "")) { await battle(this.root, this.repoRoot, segments[0]!,options); return; }
     const { rest } = resolveTestLevel(segments, "quick");
     process.env.SEMIO_TEST_PATH ??= process.env.PATH;
@@ -108,7 +96,7 @@ export class TestScript extends BundleScript {
     await runRepositoryCargoTests(crates, this.repoRoot, this.invocation, rest);
   }
 }
-const BATTLE_SUITES = ["coverage", "journeys", "load", "smoke"];
+const BATTLE_SUITES = ["journeys", "load", "smoke"];
 /**
  * ⚔️ Battle tests (`test coverage|journeys|load|smoke`): the installed native `semio` against the real monorepo or the
  * journey fixture workspace. The pseudo-terminal suites are Rust test executables run directly, never under
@@ -121,11 +109,11 @@ async function battle(root: string, repoRoot: string, suite: string,options:Dash
 async function battleWithInstalledDashboard(root:string,repoRoot:string,suite:string,options:DashboardExecutionOptions,dashboard:string):Promise<void>{
   const dashboardRoot = join(root, "../..");
   const env=devToolingEnv({...repoTestArtifactEnvironment(repoRoot,`dashboard-${suite}`),SEMIO_TEST_CLI:dashboard});
-  const suites:Record<string,string[]>={coverage:["🗺️coverage/🟦️.ts"],journeys:["🧭️journeys/🟦️.ts"],load:["🧭️journeys/🏋️load/🟦️.ts"],smoke:["🧭️journeys/💨️smoke/🟦️.ts"]};
+  const suites:Record<string,string[]>={journeys:["🧭️journeys/🟦️.ts"],load:["🧭️journeys/🏋️load/🟦️.ts"],smoke:["🧭️journeys/💨️smoke/🟦️.ts"]};
   for(const file of suites[suite]!)await runOwnedCommand(process.execPath,["test",join(dashboardRoot,"🧪️tests",file),"--timeout","3600000"],repoRoot,"dashboard:battle",0,{deadline:options.control,env:scriptInvocationEnvironment(options.invocation,env),signal:options.control.signal});
   const rust={journeys:"journeys",load:"load"}[suite];if(!rust)return;
   const manifest=join(dashboardRoot,"🧪️tests/🧭️journeys/📦️packages/🦀️rust/Cargo.toml");
-  await runRepositoryCargoTestExecutableV1({version:1,manifest:relative(repoRoot,manifest).replaceAll("\\","/"),package:"semio-dashboard-journeys",test:rust,arguments:["--test-threads=1"]},repoRoot,options.invocation,env);
+  await runRepositoryCargoTestExecutableV1({version:1,manifest:relative(repoRoot,manifest).replaceAll("\\","/"),package:"semio-dashboard-journeys",target:{kind:"test",name:rust},arguments:["--test-threads=1"]},repoRoot,options.invocation,env);
 }
 /** ▶️ Runs the installed native dashboard without a build prerequisite. */
 export class RunScript extends BundleScript {

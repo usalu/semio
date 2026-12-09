@@ -13,6 +13,7 @@ import {hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃�
 import {hostWardenDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {awaitDiskWatermarkV1,readDiskWatermarkStateV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🧹️disk-watermark/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🔌️ What the disk admission touches, replaceable by tests: the guard of the cache store, the workspace whose partition is checked too, the measurement and the mount of a path, and the line writer. */
 export type BuildDiskPortsV1=Readonly<{capacityDirectory?:string;guard?:CasGuardV1;workspace?:string;partition?:(path:string)=>CasPartitionV1|undefined;mount?:(path:string)=>string;write?:(line:string)=>void;signal?:AbortSignal;expectedBytes?:number;expectedFiles?:number;writers?:readonly DiskWriterV1[];heavy?:boolean;watermark?:Readonly<{state?:()=>DiskWatermarkStateV1|null;override?:()=>Readonly<{value?:DiskWatermarkOverrideV1}>;images?:()=>readonly DiskImageFactsV1[];now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>}>;
@@ -107,7 +108,7 @@ async function recoverBuildDiskV1(input:Readonly<{environment:Readonly<Record<st
  if(judged.action==="collect-background")return deferred();
  const outcome=await start(bindWriters(false)) as Awaited<ReturnType<typeof recoverDiskV1>>;input.signal?.throwIfAborted();
  const last=facts();
- if(last===undefined||last.partition!==current.partition)throw Error("Disk recovery volume is unavailable or changed / Das Laufwerk der Datenträgerbereinigung ist nicht verfügbar oder hat sich geändert");
+ if(last===undefined||last.partition!==current.partition)throw refuseBuildV1("failed","host-capacity.disk-recovery-volume-is-unavailable-or-changed");
  const final=judgeDiskV1(last,input.need);
  if(final.action==="collect-now")throw refuseDiskRecoveryV1({...outcome,verdict:"refuse",facts:last,needBytes:input.need,mustFreeBytes:final.mustFreeBytes,targetFreeBytes:final.targetFreeBytes},last);
  if(final.action==="collect-background")return deferred();

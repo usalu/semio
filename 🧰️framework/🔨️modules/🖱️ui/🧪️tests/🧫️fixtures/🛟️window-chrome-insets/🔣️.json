@@ -1,0 +1,11 @@
+{
+  "story": "Boxes are [left, top, width, height] in viewport pixels. Insets are what the chip rows cover of the content rect.",
+  "cases": [
+    { "name": "no-chrome", "content": [0, 0, 800, 600], "chips": [], "expected": { "top": 0, "right": 0, "bottom": 0, "left": 0 } },
+    { "name": "actions-and-window-options-pills", "content": [0, 0, 800, 600], "chips": [{ "dock": "top", "box": [0, 0, 120, 28] }, { "dock": "top", "box": [680, 0, 120, 28] }], "expected": { "top": 28, "right": 0, "bottom": 0, "left": 0 } },
+    { "name": "top-and-bottom-pills", "content": [0, 0, 800, 600], "chips": [{ "dock": "top", "box": [0, 0, 120, 28] }, { "dock": "bottom", "box": [0, 572, 120, 28] }], "expected": { "top": 28, "right": 0, "bottom": 28, "left": 0 } },
+    { "name": "content-below-the-header", "content": [0, 100, 800, 500], "chips": [{ "dock": "top", "box": [0, 72, 120, 28] }], "expected": { "top": 0, "right": 0, "bottom": 0, "left": 0 } },
+    { "name": "fractional-chip-rounds-outward", "content": [0, 10, 800, 590], "chips": [{ "dock": "top", "box": [0, 10, 120, 27.2] }], "expected": { "top": 28, "right": 0, "bottom": 0, "left": 0 } },
+    { "name": "chip-beside-the-content", "content": [200, 0, 600, 600], "chips": [{ "dock": "top", "box": [0, 0, 120, 28] }], "expected": { "top": 0, "right": 0, "bottom": 0, "left": 0 } }
+  ]
+}

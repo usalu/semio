@@ -1,0 +1,16 @@
+{
+  "chunkBytes": 65536,
+  "paddingRows": 654,
+  "paddingPathWidth": 30,
+  "lastPaddingPathWidth": 62,
+  "utf8Path": "🧬-key",
+  "digest": "3333333333333333333333333333333333333333333333333333333333333333",
+  "files": 656,
+  "encodingRows": 8193,
+  "malformed": [
+    "duplicate",
+    "unterminated",
+    "invalid-utf8",
+    "bom"
+  ]
+}

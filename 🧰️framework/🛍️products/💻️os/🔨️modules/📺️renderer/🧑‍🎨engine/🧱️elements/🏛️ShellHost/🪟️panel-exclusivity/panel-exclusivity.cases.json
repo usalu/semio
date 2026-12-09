@@ -1,0 +1,9 @@
+{
+  "schema": "shell-panel-exclusivity/v1",
+  "cases": [
+    { "name": "command opening over the history panel closes it", "host": { "leftPx": 0, "widthPx": 1200 }, "visible": ["bottom-right"], "measuredWidthPx": { "bottom-right": 400 }, "requestedWidthPx": 480, "lastWidthPx": {}, "opening": "bottom-middle", "closes": ["bottom-right"] },
+    { "name": "a content-sized last width beats the requested width", "host": { "leftPx": 0, "widthPx": 1200 }, "visible": ["bottom-right"], "measuredWidthPx": { "bottom-right": 300 }, "requestedWidthPx": 200, "lastWidthPx": { "bottom-middle": 700 }, "opening": "bottom-middle", "closes": ["bottom-right"] },
+    { "name": "a narrow command panel leaves the history panel open", "host": { "leftPx": 0, "widthPx": 1200 }, "visible": ["bottom-right"], "measuredWidthPx": { "bottom-right": 300 }, "requestedWidthPx": 300, "lastWidthPx": {}, "opening": "bottom-middle", "closes": [] },
+    { "name": "header panels on the top edge exclude each other", "host": { "leftPx": 0, "widthPx": 1200 }, "visible": ["top-right", "bottom-right"], "measuredWidthPx": { "top-right": 700, "bottom-right": 700 }, "requestedWidthPx": 540, "lastWidthPx": {}, "opening": "top-middle", "closes": ["top-right"] }
+  ]
+}

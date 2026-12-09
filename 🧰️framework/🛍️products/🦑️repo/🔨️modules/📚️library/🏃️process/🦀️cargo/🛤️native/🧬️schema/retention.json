@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native lane retention: the provenance receipts a lane publishes into the shared ledger before it is released",
+  "definitions": {
+    "Retention": {
+      "const": {
+        "ledger": "semio-cargo-provenance",
+        "ledgerPattern": "^cargo-unit-provenance-[A-Za-z0-9._-]{1,200}\\.json$",
+        "maximumFiles": 4096,
+        "maximumFileBytes": 134217728,
+        "chunkBytes": 1048576,
+        "bindingPrefix": "cargo-target-binding-",
+        "scanMaximumEntries": 2000000,
+        "scanMaximumDirectories": 65536,
+        "destinationPrefix": "cargo-target-destination-",
+        "ledgerParts": {
+          "prefix": "cargo-unit-provenance-",
+          "suffix": ".json",
+          "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "exclusiveRetries": [
+          "PermissionDenied",
+          "Unsupported",
+          "CrossesDevices"
+        ],
+        "markerMaximumBytes": 2048
+      }
+    },
+    "Layout": {
+      "const": {
+        "lanes": "l",
+        "target": "t",
+        "destination": "lane.ledger"
+      }
+    },
+    "Messages": {
+      "const": {
+        "retentionConflict": {
+          "en": "[repo cargo] lane {lane} holds {count} provenance file(s) whose names already exist in the shared ledger with other bytes ({names}); they stay in the lane and were not published",
+          "de": "[repo cargo] Lane {lane} enthält {count} Provenienz-Datei(en), deren Namen im gemeinsamen Hauptbuch schon mit anderen Bytes existieren ({names}); sie bleiben in der Lane und wurden nicht veröffentlicht"
+        },
+        "changedBeforeRetirement": {
+          "en": "Changed lane receipt before retirement",
+          "de": "Lane-Beleg vor dem Entfernen verändert"
+        },
+        "physicalReceipt": {
+          "en": "Physical receipt required",
+          "de": "Physischer Beleg erforderlich"
+        },
+        "changedReceipt": {
+          "en": "Changed receipt",
+          "de": "Beleg verändert"
+        },
+        "provenanceChanged": {
+          "en": "The provenance receipt {file} changed while it was published",
+          "de": "Der Provenienz-Beleg {file} hat sich während der Veröffentlichung verändert"
+        },
+        "custodyUnresolved": {
+          "en": "Lane receipt custody remains unresolved",
+          "de": "Die Verwahrung der Lane-Belege bleibt ungeklärt"
+        },
+        "destinationRequired": {
+          "en": "Canonical target destination required",
+          "de": "Kanonisches Ziel der Belege erforderlich"
+        },
+        "previousUnresolved": {
+          "en": "Previous lane custody is unresolved",
+          "de": "Die frühere Verwahrung der Lane ist ungeklärt"
+        },
+        "ledgerWithoutDestination": {
+          "en": "Lane ledger lacks its original target destination",
+          "de": "Dem Lane-Hauptbuch fehlt sein ursprüngliches Ziel"
+        },
+        "unresolvedReceipt": {
+          "en": "Unresolved lane receipt required",
+          "de": "Ungeklärter Lane-Beleg erforderlich"
+        }
+      }
+    }
+  }
+}

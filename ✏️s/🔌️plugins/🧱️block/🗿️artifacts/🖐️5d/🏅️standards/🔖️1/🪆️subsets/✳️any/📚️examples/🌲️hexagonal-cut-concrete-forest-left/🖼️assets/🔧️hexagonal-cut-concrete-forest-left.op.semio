@@ -1,2 +1,6 @@
 semio block.block5d.op v1
-edit reuse started="0" actor=example
+artifact-mark=block.5d-op
+# forest-left: move a grip in 2d and 3d, then reframe both cameras
+move-grip-2d id=g0 angle=1.5 radius=0.75
+move-grip-3d id=g0 position=@0,-1.6,1.4
+move-camera2d new-x=100.0 new-y=50.0

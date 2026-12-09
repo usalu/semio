@@ -19,8 +19,8 @@ async fn tool_run_requests_carry_trace_key_allocation_entity_marks_and_the_start
     let mut app = toy_app(number(&expected["units"]), &mut caller).await;
     TOY_REQUEST_WINDOWS.with(|windows| windows.borrow_mut().clear());
     let mut meta = toy_meta();
-    meta.view_state = Some(window_view(text(&window["windowId"]), None));
-    let output = app.handle_action("toolRunStart", Some(&DslValue::Object(vec![("toolId".into(), DslValue::String(text(&fixture["toolId"]).into()))])), &meta, &mut caller.identity).await.expect("start").output;
+    meta.view_state = Some(std::sync::Arc::new(window_view(text(&window["windowId"]), None)));
+    let output = tool_run_action_with(&mut app, "toolRunStart", Some(DslValue::Object(vec![("toolId".into(), DslValue::String(text(&fixture["toolId"]).into()))])), meta, &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("spawnJob"));
     pump_until(&mut app, "run completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete), &mut caller).await;
     assert_eq!(app.tool_runs.window(), Some((text(&window["windowId"]), text(&window["windowKindId"]))));
@@ -57,11 +57,10 @@ async fn tool_run_board_scene_render_carries_the_trace_lane() {
     pump_until(&mut app, "run completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && !app.tool_runs.is_refolding(), &mut caller).await;
     let mut view = window_view(text(&expected["windowId"]), None);
     view.window_instances.push(ViewWindowInstance { id: text(&expected["windowId"]).to_string(), window_kind_id: text(&expected["windowId"]).to_string() });
-    let tree = app.render(text(&expected["bodyKey"]), None, &view).await.unwrap_or_else(|fault| panic!("render board: {fault:?}"));
-    let scene = artifact_app_laws::observe_and_retire_fixture_tree(tree, |root| {
+    let scene = semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app, text(&expected["bodyKey"]), &view, caller.context, |root| {
         let surface = root.children.iter().find(|child| child.key.as_str() == text(&expected["surfaceId"])).expect("the board body carries its scene surface");
-        artifact_app_laws::built_surface_scene::<Board2dScene>(surface).expect("the board scene surface assembles")
-    });
+        semio_plugin_testing_instance_laws::built_surface_scene::<Board2dScene>(surface).expect("the board scene surface assembles")
+    }).await.expect("render observed body");
     let lane = scene.tool_run_trace.as_deref().expect("a board rendered during a run carries the toolRunTrace lane");
     let reference = scene.lanes.iter().find(|reference| reference.lane == text(&expected["laneName"])).expect("the spine names the injected lane");
     assert_eq!((reference.bytes as usize, reference.hash.as_str()), (lane.len(), semio_ui_scene::scene_lane_hash(lane).as_str()));
@@ -79,9 +78,9 @@ async fn publish_window_selection(app: &mut ToyApp, window_id: &str, selected: u
     let mut view = window_view(window_id, None);
     view.window_instances.push(ViewWindowInstance { id: text(&fixture["windowSettingsReads"]["otherWindowId"]).to_string(), window_kind_id: text(&fixture["windowSettingsReads"]["windowKindId"]).to_string() });
     let mut meta = toy_meta();
-    meta.view_state = Some(view);
+    meta.view_state = Some(std::sync::Arc::new(view));
     let mutation = WindowConfigMutation::of::<ToyWorldWindowConfig>(window_id, ChangeTestConfigSelection { selected: Some(selected.to_string()) }.into());
-    app.dispatch_emit("setWorldSelection", Emit::<TestMutation, TestConfigMutation, NoDraftMutation> { window_config_mutations: vec![mutation], ..Default::default() }, &meta, &mut caller.identity)
+    app.dispatch_ctx().test_dispatch_emit("setWorldSelection", Emit::<TestMutation, TestConfigMutation, NoDraftMutation> { window_config_mutations: vec![mutation], ..Default::default() }, &meta, &mut caller.identity)
         .await
         .unwrap_or_else(|fault| panic!("window config publication: {fault:?}"));
 }
@@ -107,8 +106,8 @@ async fn tool_run_window_settings_reads_follow_the_starting_window_only() {
     let mut meta = toy_meta();
     let mut view = window_view(start_window, None);
     view.window_instances.push(ViewWindowInstance { id: other_window.to_string(), window_kind_id: text(&expected["windowKindId"]).to_string() });
-    meta.view_state = Some(view);
-    let output = app.handle_action("toolRunStart", Some(&DslValue::Object(vec![("toolId".into(), DslValue::String(text(&expected["toolId"]).into()))])), &meta, &mut caller.identity).await.expect("start").output;
+    meta.view_state = Some(std::sync::Arc::new(view));
+    let output = tool_run_action_with(&mut app, "toolRunStart", Some(DslValue::Object(vec![("toolId".into(), DslValue::String(text(&expected["toolId"]).into()))])), meta, &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("spawnJob"));
     pump_until(&mut app, "running with provisional units", |app| app.tool_runs.state() == Some(ToolRunState::Running) && !app.tool_runs.provisional().is_empty(), &mut caller).await;
     let requests = TOY_REQUEST_WINDOWS.with(|windows| windows.borrow().clone());
@@ -220,7 +219,7 @@ async fn a_mounted_window_config_publication_resumes_its_refresh_and_queues_the_
     assert!(yielded_with_retained_receipt > 0, "the first refresh unit yields while the displaced snapshot awaits custody");
     assert!(mounted.pending_window_config_receipt.is_none() && mounted.published_window_config);
     assert!(mounted.window_config_authority.as_ref().is_some_and(|authority| authority.snapshot.generation() > generation_before), "the captured authority was refreshed to the published generation");
-    assert!(mounted.acknowledge_result_page(crate::app_testing::artifact_app_laws::close_fixture_result_page(&mut page,crate::app_testing::artifact_app_laws::fixture_mounted_policy().close)).expect("exact ACK"));
+    assert!(mounted.acknowledge_result_page(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close)).expect("exact ACK"));
 assert!(semio_plugin_testing_laws::artifact_app_laws::retire_fixture_acknowledged_mounted_page(&mut mounted,mounted_policy.close,caller.context).unwrap());
     let mut terminal = false;
     for _ in 0..4096 {
@@ -232,7 +231,7 @@ assert!(semio_plugin_testing_laws::artifact_app_laws::retire_fixture_acknowledge
         }
         if let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::present_fixture_mounted_page(&mut mounted,grant,caller.context).unwrap() {
             terminal = page.lane == TypedOperationResultLane::Terminal;
-            assert!(mounted.acknowledge_result_page(crate::app_testing::artifact_app_laws::close_fixture_result_page(&mut page,crate::app_testing::artifact_app_laws::fixture_mounted_policy().close)).expect("exact ACK"));
+            assert!(mounted.acknowledge_result_page(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close)).expect("exact ACK"));
 assert!(semio_plugin_testing_laws::artifact_app_laws::retire_fixture_acknowledged_mounted_page(&mut mounted,mounted_policy.close,caller.context).unwrap());
             break;
         }
@@ -243,9 +242,10 @@ assert!(semio_plugin_testing_laws::artifact_app_laws::retire_fixture_acknowledge
             break;
         }
         if mounted.lease_retirement_ready() {
-            let _demand = mounted.lease_retirement_demands(&app.tools.tool_cancellations.handle(), grant.maximum_copy_bytes).expect("quoted cancellation lease retirement");
+            let issuer = app.tools.tool_cancellations.handle().expect("the canonical cancellation issuer is live");
             let quoted = grant;
-            caller.context.with_retained_loan(quoted,|cx|{let step=mounted.lease_retirement_step(&app.tools.tool_cancellations.handle(),quoted)?;cx.consume_retained(step.progress())?;Ok::<_,semio_framework_job::OriginalTurnFailure>(())}).expect("cancellation lease retirement");
+            let demand = mounted.lease_retirement_demands(&issuer, quoted.maximum_copy_bytes).expect("quoted cancellation lease retirement");
+            caller.context.with_retained_loan(quoted,|same|semio_framework_job::close_original_effect_step(same,demand,|effect|semio_framework_value::RetainedWorkPoll::Complete(mounted.lease_retirement_step(&issuer,effect)))).expect("cancellation lease retirement");
             continue;
         }
         let _demand = mounted.retirement_demands(grant.maximum_copy_bytes).expect("quoted mounted retirement");

@@ -1,4 +1,4 @@
-#[path="../../../../♻️retirement/🧪️tests/⏱️work/🦀️.rs"] mod close_work;
+#[path="../../../../♻️retirement/🧪️tests/🔬️unit/⏱️work/🦀️.rs"] mod close_work;
 use crate::retained_clone::FixtureSourceBirth;
 use super::*;
 use crate::{DslValue, FromValue, ToValue, ErasedSnapshotRetirement, retained_clone::RetainedCloneSource, retirement::controlled::ControlledRetirement};

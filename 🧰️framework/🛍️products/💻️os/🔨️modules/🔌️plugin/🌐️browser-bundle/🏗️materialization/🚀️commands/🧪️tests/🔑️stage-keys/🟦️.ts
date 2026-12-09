@@ -5,7 +5,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{stageKeyDigestV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
 import{artifactFiles,fileDigest}from"../../../../📦️distribution/📋️inventory/🟦️.ts";
-import{optimizeStageRequestV1,probeStageRequestV1,transpileStageRequestV1}from"../../🟦️.ts";
+import{optimizeStageRequestV1,probeStageRequestV1,stripMetadataStageRequestV1,transpileStageRequestV1}from"../../🟦️.ts";
 const roots:string[]=[],h=(text:string)=>createHash("sha256").update(text).digest("hex");
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 async function treeInputs(root:string,files:Readonly<Record<string,string>>){
@@ -30,5 +30,7 @@ test("a changed vendor tree, native transpile digest, wasm-opt binary or node ve
  expect(digest(transpileStageRequestV1(h("c"),"m","base","jco-1"))).not.toBe(digest(transpileStageRequestV1(h("c"),"m","base","jco-2")));
  expect(digest(transpileStageRequestV1(h("c"),"m","base","n"))).not.toBe(digest(transpileStageRequestV1(h("c"),"m","base","n",["--map","x"])));
  expect(digest(optimizeStageRequestV1(h("core"),"v",["-Oz"],"b1"))).not.toBe(digest(optimizeStageRequestV1(h("core"),"v",["-Oz"],"b2")));
+ expect(digest(stripMetadataStageRequestV1(h("core"),h("strip-v1")))).not.toBe(digest(optimizeStageRequestV1(h("core"),"v",["--strip-debug"],"b")));
+ expect(digest(stripMetadataStageRequestV1(h("core"),h("strip-v1")))).not.toBe(digest(stripMetadataStageRequestV1(h("core"),h("strip-v2"))));
  expect(transpileStageRequestV1(h("c"),"m","base","n").schemaVersion).toBe(3);expect(optimizeStageRequestV1(h("core"),"v",[],"b").schemaVersion).toBe(2);
 });

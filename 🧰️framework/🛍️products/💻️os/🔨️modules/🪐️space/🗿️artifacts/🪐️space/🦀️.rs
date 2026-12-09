@@ -919,3 +919,6 @@ mod sqlite_snapshot_baseline;
 
 #[path = "🚪️io/🦀️.rs"]
 pub mod io;
+
+#[path = "📚️examples/🪐️demo/🦀️.rs"]
+pub mod demo_example;

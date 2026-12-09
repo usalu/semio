@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Graph projection reader refusals",
+  "description": "EN: The closed set of reasons for which the reader of a native graph projection refuses an answer; each has an en and de text. DE: Die geschlossene Menge der Gründe, aus denen der Leser einer nativen Graph-Projektion eine Antwort ablehnt; jeder hat einen en- und de-Text.",
+  "definitions": {
+    "Refusals": {
+      "const": {
+        "worker-status": {
+          "en": "the graph worker ended with a failure status or a signal",
+          "de": "der Graph-Worker endete mit einem Fehlerstatus oder einem Signal"
+        },
+        "worker-answer": {
+          "en": "the graph worker answered with a malformed document",
+          "de": "der Graph-Worker antwortete mit einem fehlerhaften Dokument"
+        },
+        "stream-ready": {
+          "en": "the graph worker did not announce that it is ready to stream",
+          "de": "der Graph-Worker meldete sich nicht als streambereit"
+        },
+        "stream-stderr": {
+          "en": "the graph worker wrote to its error output while streaming",
+          "de": "der Graph-Worker schrieb beim Streamen auf seine Fehlerausgabe"
+        },
+        "stream-terminal": {
+          "en": "the graph worker ended its stream with a failure status or a signal",
+          "de": "der Graph-Worker beendete seinen Stream mit einem Fehlerstatus oder einem Signal"
+        },
+        "capture-status": {
+          "en": "the captured graph worker ended with a failure status or a signal",
+          "de": "der erfasste Graph-Worker endete mit einem Fehlerstatus oder einem Signal"
+        },
+        "hello": {
+          "en": "the graph worker did not answer the greeting as agreed",
+          "de": "der Graph-Worker beantwortete die Begrüßung nicht wie vereinbart"
+        },
+        "owner-kind": {
+          "en": "the named owner is not a project",
+          "de": "der genannte Eigentümer ist kein Projekt"
+        },
+        "names-shape": {
+          "en": "the list of project names has an unexpected shape",
+          "de": "die Liste der Projektnamen hat eine unerwartete Form"
+        },
+        "current-status": {
+          "en": "the current-catalogue worker ended with a failure status, a signal or error output",
+          "de": "der Worker des aktuellen Katalogs endete mit Fehlerstatus, Signal oder Fehlerausgabe"
+        },
+        "current-schema": {
+          "en": "the current-catalogue answer does not follow its transport schema",
+          "de": "die Antwort des aktuellen Katalogs folgt nicht ihrem Transportschema"
+        },
+        "current-document": {
+          "en": "the current-catalogue answer disagrees about carrying a document",
+          "de": "die Antwort des aktuellen Katalogs widerspricht sich beim Mitführen eines Dokuments"
+        },
+        "probe-sources": {
+          "en": "the probe answer lacks its project source or witness, or is stale",
+          "de": "die Prüfantwort hat keine Projektquelle oder keinen Zeugen oder ist veraltet"
+        },
+        "rows-names": {
+          "en": "the answered rows do not name the requested projects in order",
+          "de": "die gelieferten Zeilen nennen die angefragten Projekte nicht in der Reihenfolge"
+        },
+        "rows-inputs": {
+          "en": "the answered rows do not match the requested inputs",
+          "de": "die gelieferten Zeilen passen nicht zu den angefragten Eingaben"
+        },
+        "receipt-sources": {
+          "en": "the receipt carries sources it must not carry",
+          "de": "die Quittung trägt Quellen, die sie nicht tragen darf"
+        },
+        "sealed-schema": {
+          "en": "the sealed-catalogue answer does not follow its transport schema or disagrees about its document",
+          "de": "die Antwort des versiegelten Katalogs folgt nicht ihrem Transportschema oder widerspricht sich beim Dokument"
+        },
+        "document-shape": {
+          "en": "the answered document is not text",
+          "de": "das gelieferte Dokument ist kein Text"
+        }
+      }
+    }
+  }
+}

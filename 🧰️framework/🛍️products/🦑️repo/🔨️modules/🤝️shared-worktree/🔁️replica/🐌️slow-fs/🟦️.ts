@@ -1,68 +1,46 @@
-import {lstatSync,type Stats} from "node:fs";
+import type {Stats} from "node:fs";
 import {lstat} from "node:fs/promises";
 
 /** 🐌️ What one `lstat` answered: the stats, or the error (`ENOENT` and the like stay values, never throws). */
 export type StatResultV1=Stats|NodeJS.ErrnoException;
 
-/** 🔌️ The filesystem calls and the clock of a stat budget; tests replace them with a slow filesystem. */
-export type StatBudgetOptionsV1=Readonly<{lstatSync?:(path:string)=>Stats;lstat?:(path:string)=>Promise<Stats>;now?:()=>number;slowMilliseconds?:number;asyncChunk?:number;probeEvery?:number}>;
+/** 🔌️ The asynchronous filesystem call and the clock of a stat budget; tests replace them with a slow filesystem. */
+export type StatBudgetOptionsV1=Readonly<{lstat?:(path:string)=>Promise<Stats>;now?:()=>number;minimumChunk?:number;maximumChunk?:number}>;
 
 /** 🔍️ Whether a result is stats and not an error. */
 export const isStatsV1=(result:StatResultV1):result is Stats=>!(result instanceof Error);
 
-/** 🐌️ Reads `lstat` for a slice of paths without ever holding the event loop for more than a few stats. While the filesystem is fast (a stat costs less than `slowMilliseconds`, 1 ms, as a moving average) it stats synchronously, which is the cheapest on macOS and Linux; as soon as stats get slow (Windows with a virus scanner, a network share) it moves to parallel asynchronous stats on the libuv pool in chunks, so the loop serves timers, signals and heartbeats between chunks, and it probes the speed again every `probeEvery` chunks to return to the cheap synchronous way. `chunk(budgetMilliseconds)` says how many paths fit in a slice, `many` stats them all.
+/** 🐌️ Reads `lstat` for a slice of paths without ever touching the filesystem on the event loop thread: every stat is an asynchronous call on the libuv pool, so a filesystem that waits for page-ins (memory pressure, a network share, a virus scanner) stalls pool threads and never the loop, which keeps serving timers, heartbeats and incoming applies. The width of a chunk follows the measured wall time per path (a moving average that already includes the pool parallelism), so a slice of `budgetMilliseconds` holds as many paths as fit and never fewer than `minimumChunk`. `many` stats the paths chunk by chunk and stops between chunks when the signal aborts, so a shutdown never waits for the rest of a scan.
  * @see ../../../../🔨️modules/🤝️shared-worktree/🛡️resilience/⏳️yielding/🟦️.ts */
 export class StatBudgetV1{
- private readonly syncStat:(path:string)=>Stats;
- private readonly asyncStat:(path:string)=>Promise<Stats>;
+ private readonly stat:(path:string)=>Promise<Stats>;
  private readonly now:()=>number;
- private readonly slow:number;
- private readonly width:number;
- private readonly probe:number;
+ private readonly least:number;
+ private readonly most:number;
  private average=0.01;
- private parallel=false;
- private chunks=0;
- private switches=0;
+ /** 🧮️ The moving average of wall milliseconds per path, and how many paths were stated in all. */
+ mode():Readonly<{averageMs:number;stated:number}>{return {averageMs:this.average,stated:this.total};}
+ private total=0;
  constructor(options:StatBudgetOptionsV1={}){
-  this.syncStat=options.lstatSync??(path=>lstatSync(path));
-  this.asyncStat=options.lstat??(path=>lstat(path));
+  this.stat=options.lstat??(path=>lstat(path));
   this.now=options.now??(()=>performance.now());
-  this.slow=options.slowMilliseconds??1;this.width=options.asyncChunk??64;this.probe=options.probeEvery??32;
+  this.least=options.minimumChunk??16;this.most=options.maximumChunk??512;
  }
- /** 🧮️ Whether the stats currently run asynchronously, and how often the mode changed. */
- mode():Readonly<{parallel:boolean;averageMs:number;switches:number}>{return {parallel:this.parallel,averageMs:this.average,switches:this.switches};}
  /** 📏️ How many paths to take for the next slice of `budgetMilliseconds`. */
  chunk(budgetMilliseconds:number):number{
-  return this.parallel?this.width:Math.max(1,Math.min(512,Math.floor(budgetMilliseconds/Math.max(this.average,0.002))));
+  return Math.max(this.least,Math.min(this.most,Math.floor(budgetMilliseconds/Math.max(this.average,0.002))));
  }
- private one(path:string):StatResultV1{
-  try{return this.syncStat(path);}catch(error){return error as NodeJS.ErrnoException;}
- }
- private async two(paths:readonly string[]):Promise<StatResultV1[]>{
-  return Promise.all(paths.map(path=>this.asyncStat(path).catch((error:unknown)=>error as NodeJS.ErrnoException)));
- }
- /** 📡️ Stats every path, in order. */
- async many(paths:readonly string[]):Promise<StatResultV1[]>{
-  if(this.parallel){
-   if(++this.chunks%this.probe===0&&paths.length>0){
-    const started=this.now(),first=this.one(paths[0]!),took=this.now()-started;
-    this.average=took;
-    if(took<this.slow/4){this.parallel=false;this.switches++;const rest=await this.many(paths.slice(1));return [first,...rest];}
-    return [first,...await this.two(paths.slice(1))];
-   }
-   return this.two(paths);
-  }
+ /** 📡️ Stats every path, in order, in chunks of at most `maximumChunk`; throws the abort reason of `signal` between chunks. */
+ async many(paths:readonly string[],signal?:AbortSignal):Promise<StatResultV1[]>{
   const results:StatResultV1[]=[];
-  for(let index=0;index<paths.length;index++){
-   const started=this.now(),result=this.one(paths[index]!);
-   this.average=this.average*0.5+(this.now()-started)*0.5;
-   results.push(result);
-   if(this.average>this.slow){
-    this.parallel=true;this.switches++;this.chunks=0;
-    results.push(...await this.two(paths.slice(index+1)));
-    break;
-   }
+  for(let from=0;from<paths.length;from+=this.most){
+   signal?.throwIfAborted();
+   const slice=paths.slice(from,from+this.most),started=this.now();
+   results.push(...await Promise.all(slice.map(path=>this.stat(path).catch((error:unknown)=>error as NodeJS.ErrnoException))));
+   this.average=this.average*0.5+(this.now()-started)/slice.length*0.5;
+   this.total+=slice.length;
   }
+  signal?.throwIfAborted();
   return results;
  }
 }

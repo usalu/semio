@@ -161,6 +161,9 @@
     "hlc": {"$ref": "#/definitions/Hlc"},
     "sync": {"type": "boolean"},
     "code": {"$ref": "#/definitions/Sha256"},
+    "daemonDigest": {"$ref": "#/definitions/Sha256"},
+    "snapshot": {"$ref": "#/definitions/Sha256"},
+    "eventSource": {"$ref": "#/definitions/EventSource"},
     "cursors": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Position"}},
     "files": {"$ref": "#/definitions/Count"},
     "manifest": {"$ref": "#/definitions/Sha256"},
@@ -215,13 +218,20 @@
    }
   },
   "Field": {"enum": ["code", "manifest", "head.commit", "indexTree", "view.digest", "guards.pins", "guards.infoExclude", "guards.caseIgnore", "guards.caseMismatch", "guards.trackedIgnored", "guards.trackedRefused", "guards.modeMismatch"]},
+  "EventSource": {
+   "description": "EN: what the canary probe of the replica knows of its file event source: live, dead (probes of a changing tree stay unanswered) or unknown, since when and how many probes in a row were missed. DE: Was die Kanarienvogel-Sonde des Replikats über seine Dateiereignisquelle weiß: live, dead (Sonden eines sich ändernden Baums bleiben unbeantwortet) oder unknown, seit wann und wie viele Sonden in Folge ausblieben.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["misses", "sinceMs", "state"],
+   "properties": {"state": {"enum": ["unknown", "live", "dead"]}, "sinceMs": {"$ref": "#/definitions/Count"}, "misses": {"$ref": "#/definitions/Count"}}
+  },
   "Warning": {
    "type": "object",
    "additionalProperties": false,
    "required": ["detail", "kind", "originId"],
    "properties": {
     "originId": {"$ref": "#/definitions/OriginId"},
-    "kind": {"enum": ["git-version", "volume", "over-budget", "symlinks", "code-fallback", "guards-unknown", "blobs", "no-checkpoints", "git-broken", "stage", "never-attested", "view"]},
+    "kind": {"enum": ["git-version", "volume", "over-budget", "symlinks", "code-fallback", "guards-unknown", "blobs", "no-checkpoints", "git-broken", "stage", "never-attested", "view", "disk-short", "apply-stalled", "storagekit-wedged"]},
     "detail": {"type": "string", "minLength": 1}
    }
   },

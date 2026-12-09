@@ -1,11 +1,23 @@
 //! 📁️ Verifies an existing directory-backed store attachment without changing its state.
 
-use crate::StoreIdentity;
+use crate::{GraphReservationError, StoreIdentity};
 use std::path::{Path, PathBuf};
 
 /// 🎚️ Reports why no original attached partition was established.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DirectoryAttachmentError { Unavailable, Changed, Cancelled, Invalid, Unsupported }
+
+impl From<DirectoryAttachmentError> for GraphReservationError {
+    fn from(error: DirectoryAttachmentError) -> Self {
+        match error {
+            DirectoryAttachmentError::Unavailable => Self::Unavailable(crate::UnavailableCheck::DirectoryAttachment),
+            DirectoryAttachmentError::Changed => Self::Changed,
+            DirectoryAttachmentError::Cancelled => Self::Cancelled,
+            DirectoryAttachmentError::Invalid => Self::Invalid,
+            DirectoryAttachmentError::Unsupported => Self::Unsupported,
+        }
+    }
+}
 
 /// 📂️ The observed partition, physical backing, and canonical journal lease resource.
 #[derive(Debug)]

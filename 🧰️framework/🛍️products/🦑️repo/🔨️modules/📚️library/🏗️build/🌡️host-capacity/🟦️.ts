@@ -1,5 +1,5 @@
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
-import {hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,rampHostRequestV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,scaleHostRequestV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {recordHostOutcomeV1,hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostTaughtFixedMegabytesV1,hostOutgrownPeakV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,sizeHostNeedV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {schedulerTextV1} from "../🗓️scheduler/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type {HostUpgradeOutcomeV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
@@ -14,7 +14,7 @@ const GROWTH_POLICY_V1=admissionPolicy.definitions.Policy.const.growth;
 import {readLiveHostCapacityReservationV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {leasePriorityClassV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/📈️standing/⚖️priority/🟦️.ts";
 import {availableParallelism} from "node:os";
-import {boundCargoRequestV1,cargoLockCommandV1,cargoOrchestrationMegabytesV1,cargoSubcommandV1,readCargoUnitsHintV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+import {boundCargoRequestV1,cargoPeakHintOfLineageV1,cargoAdmittedFloorV1,cargoGrantCheckFloorV1,cargoGrantFloorV1,cargoLockCommandV1,cargoSubcommandV1,CARGO_GRANT_POLICY_V1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import {agentSessionAddressV1,currentAgentSessionV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {currentWorkerHostV1,planWorkersV1,readWorkerPolicyV1,workerActionKindV1} from "../👷️workers/🟦️.ts";
 import dashboardInstallation from "../../⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🧬️schema/🔣️.json" with {type:"json"};
@@ -29,6 +29,7 @@ import {residentServerNoticeV1} from "./🛰️resident-servers/🟦️.ts";
 import {sealedCurrentReadV1} from "../🕸️graph/🚦️current/🟦️.ts";
 export {sealedCurrentReadV1} from "../🕸️graph/🚦️current/🟦️.ts";
 import {followAbort,withDeadline} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 export {BUILD_HOST_CAPACITY_POLICY_V1,createCapacityControlV1} from "./🎛️control/🟦️.ts";
 
@@ -161,12 +162,12 @@ export function requestBuildFarmCapacityV1(input:HostCapacityPortsV1&Readonly<{p
 
 /** 🚪️ Gives a root command (`repo ./📜️script.ts dev playground ...`, its descriptor emitter prerequisite and the cargo and tool children it starts) a grant of the machine-wide gate for its whole life, like `repo run` has one, so no child of it is a tree without a grant that the warden may end for lacking one: a command that already runs under a grant (the inherited grant variable) or a host with the gate off asks for nothing. Answers the promise of the admission and the release. Foreground callers can require propagation of an admission failure. A retained admitted grant stays charged on cancellation until its owner explicitly releases it after cleanup; cancellation before admission still ends the wait.
  * @see ../🌡️host-capacity/🟦️.ts `reserveRootCommandCapacityV1` and the warden rule `unadmittedWardenRootsV1` */
-export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<{label:string;megabytes?:number;priority?:HostRequestV1["priority"];environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;requireAdmission?:boolean;retainReservation?:boolean}>):Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>}>{
+export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<{label:string;megabytes?:number;priority?:HostRequestV1["priority"];environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;requireAdmission?:boolean;retainReservation?:boolean;service?:boolean}>):Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>}>{
  const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,environment:NodeJS.ProcessEnv={...(input.environment??process.env)},inherited=environment["SEMIO_HOST_CAPACITY_GRANT"]!==undefined;
  
  const megabytes=Math.max(1,Math.ceil(input.megabytes??policy.kinds.script.megabytes)),existing=input.retainReservation===true?readLiveHostCapacityReservationV1({...environment,...input.directory===undefined?{}:{SEMIO_HOST_CAPACITY_DIRECTORY:input.directory}},policy):undefined,reuse=inherited&&(input.retainReservation!==true||existing!==undefined&&existing.retainReservation===true&&existing.reservedMegabytes>=megabytes);
  if(inherited&&!reuse){delete environment.SEMIO_HOST_CAPACITY_GRANT;delete environment.SEMIO_HOST_CAPACITY_PLAN;}
- const request:HostRequestV1=Object.freeze({id:newHostCapacityIdV1(),operation:"command",priority:input.priority??"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...input.retainReservation===true?{retainReservation:true}:{},label:input.label.replace(/\p{Cc}/gu,"").slice(0,120)||"command"}),session=currentAgentSessionV1({environment});
+ const request:HostRequestV1=Object.freeze({id:newHostCapacityIdV1(),operation:input.service===true?"interactive-service":"command",priority:input.priority??"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...input.retainReservation===true||input.service===true?{retainReservation:true}:{},label:input.label.replace(/\p{Cc}/gu,"").slice(0,120)||"command"}),session=currentAgentSessionV1({environment});
  if(!policy.enabled||environment["SEMIO_HOST_CAPACITY"]==="off"||reuse)return Object.freeze({granted:Promise.resolve(Object.freeze({jobs:1,megabytes,...reuse?{environment:Object.freeze(Object.fromEntries(Object.entries(environment).filter(([key,value])=>key.startsWith("SEMIO_HOST_CAPACITY_")&&typeof value==="string")) as Record<string,string>)}:{}})),release:()=>{},ended:()=>Promise.resolve()});
  const controller=new AbortController(),control:ResourceLeaseControl=Object.freeze({signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))});
  let release=()=>{},admitted=false;const held=new Promise<void>(done=>{release=done;});
@@ -252,7 +253,7 @@ export function createGrantGrowthPortV1(input:HostCapacityPortsV1&Readonly<{envi
    try{
     if(ask.recalculate){
      const actual=ask.recalculate();
-     if(!Number.isSafeInteger(actual)||actual<0||actual>extraMegabytes)throw Error("Actual bounded growth requirement required");
+     if(!Number.isSafeInteger(actual)||actual<0||actual>extraMegabytes)throw refuseBuildV1("invalid","host-capacity.actual-bounded-growth-requirement-required");
      extraMegabytes=actual;
     }
     if(ask.retry&&parentGrant!==undefined&&ask.recalculate&&extraMegabytes===ask.retry.queuedMegabytes&&Number.isSafeInteger(ask.retry.waitMilliseconds)&&ask.retry.waitMilliseconds>0&&ask.retry.valid())deadlineMs=Math.min(deadlineMs,Date.now()+ask.retry.waitMilliseconds);
@@ -370,7 +371,7 @@ class CargoInspectionScheduleChangedV1 extends Error {}
 async function observeBuildCargoInspectionV1(args:readonly string[],environment:NodeJS.ProcessEnv,policy:typeof BUILD_HOST_CAPACITY_POLICY_V1,
  ports:Readonly<{repositoryRoot?:string;cwd?:string;control?:ResourceLeaseControl}>){
  if(!policy.enabled||environment.SEMIO_HOST_CAPACITY==="off"||args[0]!=="cargo"||args[args.indexOf("--")+1]!=="metadata"||ports.repositoryRoot===undefined)return;
- const inspection=await import("../../🏃️process/🦀️cargo/🚪️launcher/📥️request/🔍️inspection/🛂️admission/🟦️.ts");
+ const inspection=await import("./🔍️cargo-inspection/🛂️admission/🟦️.ts");
  const reference=await inspection.isolatedCargoInspectionAdmissionV1(args,ports.repositoryRoot,ports.cwd??process.cwd(),environment,ports.control?.signal);
  if(!reference)return;
  const inherited=readLiveHostCapacityReservationV1(environment,policy);
@@ -379,6 +380,10 @@ async function observeBuildCargoInspectionV1(args:readonly string[],environment:
 }
 
 /** 🚪️ Admits one build invocation (the single attempt `withBuildCapacityV1` repeats after a preemption): runs an invocation under the machine-wide capacity grant when its command is heavy: first admits it to the cache partition (`disk.low-space` refusal before anything is written, see `admitBuildDiskV1`), then waits fairly with progress lines that name what it stands behind (its request is labelled with what it builds, e.g. the target of `repo run`, without control characters), then hands the body the arguments rewritten to the granted jobs and sets the environment the children inherit; light commands pass untouched. A run of a forecast-aware tool is learned as one that executed work when an executor asked for it or when its peak exceeded the quiet size of its class, so the quiet class learns only what quiet runs hold and the next forecast follows the run's own last outcome. */
+/** 🛠️ The target of the single-flight rebuild of the repo binary (`repo run repo-mcp:install`, also the self-reinstall flight): its capacity request carries `install` and so is served as the install class.
+ * @see ./📏️decision/🟦️.ts `hostInstallTopV1` */
+export const HOST_INSTALL_TARGET_V1="repo-mcp:install";
+
 async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS.ProcessEnv,body:(granted:Readonly<{args:readonly string[];handle:HostCapacityHandleV1|undefined;limit:JobLimitPolicyV1|undefined;signal?:AbortSignal;report:(outcome:JobOutcomeV1)=>void}>)=>Promise<T>,ports:HostCapacityPortsV1&Readonly<{store?:import("../🗓️scheduler/💾️store/🟦️.ts").SchedulerStoreV1;cwd?:string;cargoGraph?:import("../🦀️rust-change/🟦️.ts").RustGraphV1;offloadAdmission?:import("../🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts").OffloadAdmissionPortsV1;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;control?:ResourceLeaseControl;admitDeferred?:boolean;immediate?:boolean;background?:boolean;tool?:string;forecast?:boolean;exitCode?:()=>number|string|null|undefined;park?:(error:unknown)=>boolean|Promise<boolean>;strip?:(args:readonly string[],environment:NodeJS.ProcessEnv)=>readonly string[];plannedByService?:boolean;verifiedTaskExecution?:boolean;verifiedPlanBytes?:number;repositoryRoot?:string;settledRead?:()=>boolean;[scheduledInspectionLabelV1]?:string;disk?:import("./💽️disk/🟦️.ts").BuildDiskPortsV1}>={}):Promise<T>{
  const policy=ports.policy??BUILD_HOST_CAPACITY_POLICY_V1,parsed=ports.strip?undefined:(await import("../🧭️invocation/🟦️.ts")).parseBuildInvocationV1(args,environment),stripped=ports.strip?ports.strip(args,environment):parsed!.args,tool=ports.tool??parsed?.tool??environment.SEMIO_BUILD_TOOL;
  const semioTask=tool==="semio"&&["run","run-many","affected"].includes(stripped[0]??"");
@@ -396,8 +401,8 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
   if(terminalHook)ask={operation:"command",preferredJobs:1,kinds:[],targets:[],lineage:hostEstimateLineageV1("command",stripped[1])};
   if(process.platform==="darwin"&&plan?.kind==="cache-image"){
    nativeImageRecovery=recovery.admitsNativeImageDiskRecoveryV1(root,plan,environment);
-    if(deferredRecovery&&plan.target.operation!=="reclaim-wait")immediate=true;
-   if(plan.target.operation==="reclaim"||plan.target.operation==="reclaim-wait")ask={operation:"command",preferredJobs:1,kinds:[],targets:[],lineage:hostEstimateLineageV1("command",stripped[1])};
+    if(deferredRecovery&&plan.target.operation!=="reclaim-wait"&&plan.target.operation!=="grow")immediate=true;
+   if(plan.target.operation==="reclaim"||plan.target.operation==="reclaim-wait"||plan.target.operation==="grow")ask={operation:"command",preferredJobs:1,kinds:[],targets:[],lineage:hostEstimateLineageV1("command",stripped[1])};
   }
  }
  const cargoInspection=await observeBuildCargoInspectionV1(stripped,environment,policy,ports);
@@ -410,7 +415,7 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  const light=ask.operation==="cargo"&&(await import("../🧭️invocation/🗓️schedule/🏷️work-class/🟦️.ts")).cargoCommandIsLightV1(stripped);
  const script=policy.kinds.script,fixed=terminalHook||observed!==undefined||light,scopeCapacity=fixed?{fixedMegabytes:script.megabytes,minimumMegabytes:script.megabytes,cpuPerJob:script.cpu,...light?{perJobMegabytes:0,minimumJobs:1,preferredJobs:1}:{}}:{};
  const standardLabel=(ask.lineage.length<2?"":ask.lineage[ask.lineage.length-1]!.slice(ask.lineage[ask.lineage.length-2]!.length+1)).replace(/\p{Cc}/gu,"").slice(0,120)||ask.operation;
- const base:HostRequestV1|undefined=sized&&Object.freeze({...sized,...scopeCapacity,...light?{light:true}:{},label:inspectionLabel??standardLabel});
+ const installFlight=stripped[0]==="run"&&stripped[1]===HOST_INSTALL_TARGET_V1,base:HostRequestV1|undefined=sized&&Object.freeze({...sized,...scopeCapacity,...light?{light:true}:{},...installFlight?{install:true}:{},label:inspectionLabel??standardLabel});
  if(!base)return body({args,handle:undefined,limit:undefined,report:()=>undefined});
  let relief:(()=>Promise<void>)|undefined,bodyStarted=false,readSettled=false;
  if((buildCommandAdmissionV1(stripped)?.disk??true)&&!nativeImageRecovery){
@@ -431,7 +436,8 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  const directory=ports.directory??hostCapacityDirectoryV1(environment),session=currentAgentSessionV1({environment}),now=ports.now??Date.now,write=ports.write??(line=>process.stderr.write(line+"\n"));
  const hostSession={address:agentSessionAddressV1(session),weight:session.budget.weight};
  const runWithFleet=async()=>{
-  const waiting=ports.control?undefined:createCapacityControlV1(),control=ports.control??waiting!.control,minimum=cargoOrchestrationMegabytesV1(policy.operations.find(row=>row.name===base.operation)!.fixedMegabytes,readCargoUnitsHintV1(directory,ask.lineage));
+  let admittedFloor:string|undefined;
+  const waiting=ports.control?undefined:createCapacityControlV1(),control=ports.control??waiting!.control,declared=policy.operations.find(row=>row.name===base.operation)!.fixedMegabytes,minimum=cargoGrantFloorV1(declared,directory,ask.lineage);
   const request:HostRequestV1={id:newHostCapacityIdV1(),operation:"cargo-orchestration",priority:base.priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:minimum,minimumMegabytes:minimum,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,label:base.label};
   try{
    const enclosing=readLiveHostCapacityReservationV1({...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory},policy),own=enclosing===undefined||enclosing.retainReservation===true?environment:Object.fromEntries(Object.entries(environment).filter(([key])=>key!=="SEMIO_HOST_CAPACITY_GRANT"&&key!=="SEMIO_HOST_CAPACITY_PLAN"));
@@ -439,11 +445,12 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
     control.signal.throwIfAborted();
     if(!handle.bypassed){
      const held=readLiveHostCapacityReservationV1({...environment,...handle.environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory},policy);
-     const why=held===undefined?"gone":held.id!==handle.id?"other":held.retainReservation!==true?"not-retained":held.reservedMegabytes<minimum?"small":held.cpu<request.cpuPerJob?"cpu":undefined;
-     if(why!==undefined)throw refuseCapacityV1("refused","cargo-orchestration-grant",{minimum,reserved:held?.reservedMegabytes??0,why});
+     const need=handle.inherited?cargoGrantCheckFloorV1(environment,handle.id,minimum,declared):minimum,why=held===undefined?"gone":held.id!==handle.id?"other":held.retainReservation!==true?"not-retained":held.reservedMegabytes<need?"small":held.cpu<request.cpuPerJob?"cpu":undefined;
+     if(why!==undefined)throw refuseCapacityV1("refused","cargo-orchestration-grant",{minimum:need,reserved:held?.reservedMegabytes??0,why});
+     admittedFloor=cargoAdmittedFloorV1(handle.id,need);
     }
     if(!handle.inherited)write(resolveHostCapacityLanguageV1(environment)==="de"?"[capacity] Cargo hat lokale Kapazität für die Koordination. Die Flotte kann einzelne Compiler-Einheiten übernehmen.":"[capacity] Cargo has local orchestration capacity. The fleet can take individual compiler units.");
-    const carried={...handle.environment,SEMIO_UNIT_CACHE_SLOTS:"1",SEMIO_OFFLOAD_PRESSURE:"door"},before=Object.fromEntries(Object.keys(carried).map(key=>[key,environment[key]]));
+    const carried={...handle.environment,SEMIO_UNIT_CACHE_SLOTS:"1",SEMIO_OFFLOAD_PRESSURE:"door",...admittedFloor===undefined?{}:{[CARGO_GRANT_POLICY_V1.orchestration.floorEnvironment]:admittedFloor}},before=Object.fromEntries(Object.keys(carried).map(key=>[key,environment[key]]));
     Object.assign(environment,carried);
     try{return await body({args,handle,limit:undefined,report:()=>undefined});}
     finally{for(const [key,value] of Object.entries(before))if(value===undefined)delete environment[key];else environment[key]=value;}
@@ -456,34 +463,37 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  }
  const stored=readHostEstimateStoreV1(directory),client=ports.plannedByService===true,phaseless=client||ports.verifiedTaskExecution===true||nativeFrontendRecovery||PHASELESS_COMMANDS_V1.includes(ask.operation),learned=phaseless?Object.freeze({...stored,classes:Object.fromEntries(Object.entries(stored.classes).filter(([name])=>!PLANNER_PHASE_CLASSES_V1.includes(name)))}) as typeof stored:stored,estimate=estimateHostPhasesV1(policy,learned,ask.lineage,base,now());
  const total=hostProfileV1(environment).totalMegabytes,capacity=Math.max(0,total-hostFloorMegabytesV1(policy,{totalMegabytes:total})),priority=ports.background===true&&base.priority!=="lent"?"batch":hostRequestPriorityV1(base.priority,leasePriorityClassV1(environment,{agentSession:session.agent.client!=="human",interactiveTerminal:session.agent.client==="human"}),estimate),prioritized={...base,priority};
- const planFloor=policy.operations.find(row=>row.name===ask.operation)?.shape==="tasks"?policy.estimates.nestedPlanFloorMegabytes??0:0,floor=estimate.floorMegabytes,scaled=scaleHostRequestV1(policy,prioritized,estimate.ratioBasisPoints,capacity,floor,planFloor),measured=hostClassBoundV1(policy,learned,ask.lineage,now()).source==="measured",bound=<R extends HostRequestV1>(row:R):R=>ask.operation==="cargo"?boundCargoRequestV1(row,Math.floor(capacity*policy.estimates.maximumShareBasisPoints/10000)):row;
- const request=fixed?prioritized:bound(rampHostRequestV1(base,scaled,estimate,measured)),growth=!fixed&&estimate.growRatioBasisPoints<estimate.ratioBasisPoints?bound(rampHostRequestV1(base,scaleHostRequestV1(policy,prioritized,estimate.growRatioBasisPoints,capacity,floor,planFloor),estimate,measured)):request;
+ const planFloor=policy.operations.find(row=>row.name===ask.operation)?.shape==="tasks"?policy.estimates.nestedPlanFloorMegabytes??0:0,floor=estimate.floorMegabytes,sized=(ratioBasisPoints:number)=>sizeHostNeedV1(policy,learned,prioritized,ask.lineage,capacity,now(),{estimate,ratioBasisPoints,floorMegabytes:floor,planFloorMegabytes:planFloor,rampFrom:base}),bound=<R extends HostRequestV1>(row:R):R=>ask.operation==="cargo"?boundCargoRequestV1(row,Math.floor(capacity*policy.estimates.maximumShareBasisPoints/10000),cargoPeakHintOfLineageV1(directory,ask.lineage),ask.lineage[1]?.split(":")[1]):row;
+ const taught=fixed&&!light&&observed===undefined?hostTaughtFixedMegabytesV1(policy,learned,ask.lineage,prioritized.fixedMegabytes,now()):prioritized.fixedMegabytes,request=fixed?taught>prioritized.fixedMegabytes?{...prioritized,fixedMegabytes:taught,minimumMegabytes:taught}:prioritized:bound(sized(estimate.ratioBasisPoints)),growth=!fixed&&estimate.growRatioBasisPoints<estimate.ratioBasisPoints?bound(sized(estimate.growRatioBasisPoints)):request;
  if(!fixed&&estimate.floorMegabytes>estimate.phases.execution!.megabytes)write(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"phased",{operation:ask.operation,percent:Math.round(estimate.ratioBasisPoints/100),samples:estimate.samples,floor:estimate.floorMegabytes,phase:(estimate.phases.plan?.megabytes??0)>=(estimate.phases.assembly?.megabytes??0)?"plan":"assembly"}));
  else if(!fixed&&estimate.samples>0)write(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"estimated",{operation:ask.operation,percent:Math.round(estimate.ratioBasisPoints/100),samples:estimate.samples}));
  const leaf=ask.lineage[ask.lineage.length-1]!,forecastable=ports.forecast!==false&&tool==="bazel"&&policy.operations.find(row=>row.name===ask.operation)?.forecast===true,forecast=forecastable||client?forecastHostQuietV1(policy,learned,leaf,now()):undefined,small=forecast!==undefined&&forecast.megabytes<growth.fixedMegabytes+growth.preferredJobs*growth.perJobMegabytes,planReservation=projection!==undefined&&projection<request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes,quiet=small&&(client||forecast!.quiet),admission=planReservation?quietHostRequestV1({...request,operation:"task-plan"},{quiet:true,megabytes:projection,rampMilliseconds:0,samples:0,shareBasisPoints:0}):quiet?quietHostRequestV1(growth,forecast!):request;
  if(quiet&&!client)write(forecast!.followUpMilliseconds===undefined?formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"quiet",{operation:ask.operation,samples:forecast!.samples,percent:Math.round(forecast!.shareBasisPoints/100),reserved:admission.fixedMegabytes,full:growth.fixedMegabytes+growth.preferredJobs*growth.perJobMegabytes}):formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"quietFollowUp",{operation:ask.operation,seconds:Math.round(forecast!.followUpMilliseconds/1000),reserved:admission.fixedMegabytes,full:growth.fixedMegabytes+growth.preferredJobs*growth.perJobMegabytes}));
  let breached:JobOutcomeV1|undefined;
+ const startedMs=now(),hostWardenOutgrownV1=async(since:number,at:number):Promise<number>=>{try{const {readHostWardenCancelsBelowV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts");return hostOutgrownPeakV1(readHostWardenCancelsBelowV1(process.pid,since,undefined,at));}catch{return 0;}};
  const learn=async(run:HostRunV1)=>{
   if(planReservation||observed)return;
   run=hostRunAfterNeedV1(learnedRunAfterOutcomeV1(run,breached),run.needMegabytes);
+  const cut=await hostWardenOutgrownV1(startedMs,now());
+  if(cut>run.peakMegabytes)run={...run,peakMegabytes:cut,limited:true};
   const code=(ports.exitCode??(()=>process.exitCode))(),status=run.status==="ok"&&code!==undefined&&code!==null&&Number(code)!==0?"failed" as const:run.status,defaultMegabytes=Math.max(1,base.fixedMegabytes+run.jobs*base.perJobMegabytes);
   const forecasted=run.executed===undefined?undefined:{executed:run.executed||!client&&forecast!==undefined&&run.peakMegabytes>forecast.megabytes,peakMegabytes:run.peakMegabytes,activeMilliseconds:run.activeMilliseconds,peakAtMilliseconds:run.peakAtMilliseconds,endedAtMs:run.endedAtMs};
   if(forecasted!==undefined&&!forecasted.executed){if(status==="ok")await updateHostEstimateStoreV1(directory,policy,store=>recordHostForecastV1(policy,store,leaf,forecasted),{now});return;}
-  if(!learnableHostRunV1(status,{limited:run.limited===true,pressured:run.pressured===true}))return;
+  if(!learnableHostRunV1(status,{limited:run.limited===true,pressured:run.pressured===true,overran:run.peakMegabytes>defaultMegabytes}))return;
   await updateHostEstimateStoreV1(directory,policy,store=>{const next=recordHostPhasesV1(policy,store,ask.lineage,ask.operation,defaultMegabytes,{...run,...phaseless&&run.phases?{phases:run.phases.filter(row=>!PLANNER_PHASE_CLASSES_V1.includes("phase:"+row.phase))}:{},keepPeak:true,ceilingMegabytes:hostLearnCeilingV1(policy,capacity,hostClassCeilingV1(policy,leaf)),rebuildCeilingMegabytes:Math.floor(capacity*policy.estimates.rebuildShareBasisPoints/10000)});return forecasted!==undefined&&status==="ok"?recordHostForecastV1(policy,next,leaf,forecasted):next;},{now});
  };
  const waiting=ports.control?undefined:createCapacityControlV1(),tasks=request.perJobMegabytes>0,deferring=quiet&&client;
  try{
   return await withHostCapacityV1({park:parkGrantForRestartV1,...ports,immediate,learn,...observed?{}:{resize:createHostPhaseResizerV1(policy,base,estimate,capacity)},directory,policy,request:immediate&&admission.prerequisite===true?{...admission,prerequisite:false}:admission,...planReservation?{upgrade:request}:forecastable||quiet?{upgrade:growth}:{},...deferring?{quietUpgradeRequiresRequest:true}:{},control:ports.control??waiting!.control,environment,session:hostSession},async handle=>{
    waiting?.dispose();
-   if(terminalHook&&handle.inherited&&handle.reservedMegabytes<script.megabytes)throw Error("The inherited grant cannot fund the devcontainer hook / Die geerbte Kapazitätszusage reicht für den Devcontainer-Hook nicht aus");
+   if(terminalHook&&handle.inherited&&handle.reservedMegabytes<script.megabytes)throw refuseBuildV1("invalid","host-capacity.the-inherited-grant-cannot-fund-the-devcontainer");
    const previous=Object.fromEntries([...Object.keys(handle.environment),"SEMIO_BUILD_PARALLEL"].map(key=>[key,environment[key]]));
    Object.assign(environment,handle.environment,tasks?{SEMIO_BUILD_PARALLEL:String(handle.jobs)}:{});
    try{
     const invoke=()=>body({args:tasks&&!deferring&&!planReservation?grantedBuildArgumentsV1(args,ask.operation,handle.jobs):args,handle,limit:grantJobLimitV1(handle),report:outcome=>{breached=outcome;}});
     if(!observed)return await invoke();
-    if(handle.bypassed||!inspection!.cargoInspectionGrantMatchesV1(environment,handle.id,observed,policy))throw Error("Exact Cargo inspection capacity grant required");
-    return await inspection!.withIsolatedCargoInspectionAdmissionV1(observed,handle.id,invoke);
+    if(handle.bypassed||!inspection!.cargoInspectionGrantMatchesV1(environment,handle.id,observed,policy))throw refuseBuildV1("invalid","host-capacity.exact-cargo-inspection-capacity-grant-required");
+    return await invoke();
    }
    finally{for(const [key,value] of Object.entries(previous))if(value===undefined)delete environment[key];else environment[key]=value;}
   },fleetAdmission===undefined?undefined:async signal=>{
@@ -576,8 +586,9 @@ export async function withBuildCapacityV1<T>(...[args,environment,body,ports]:Pa
 
 /** 🚪️ Runs `body` under the grant of {@link reserveRootCommandCapacityV1} and releases it after, whatever the body does. A resident server (`background`, see `residentServerV1`) starts at once and asks for its grant in the background: its handshake never waits for host memory, the wait keeps its progress lines (a gate waiter is not an unadmitted tree for the warden) and ends with the body.
  * @see ./🛰️resident-servers/🟦️.ts */
-export async function withRootCommandCapacityV1<T>(label:string,body:(environment:Readonly<Record<string,string>>,pending:Promise<Readonly<Record<string,string>>>)=>Promise<T>,input:HostCapacityPortsV1&Readonly<{megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;background?:boolean;noticeMilliseconds?:number;retainReservation?:boolean}>={}):Promise<T>{
- const{background,noticeMilliseconds,...ports}=input,reservation=reserveRootCommandCapacityV1({...ports,label,requireAdmission:true}),pending=reservation.granted.then(grant=>{if(!grant)throw refuseCapacityV1("cancelled","root-wait-cancelled");return grant.environment??{};});
+export async function withRootCommandCapacityV1<T>(label:string,body:(environment:Readonly<Record<string,string>>,pending:Promise<Readonly<Record<string,string>>>)=>Promise<T>,input:HostCapacityPortsV1&Readonly<{megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;background?:boolean;noticeMilliseconds?:number;retainReservation?:boolean;service?:boolean}>={}):Promise<T>{
+ const{background,noticeMilliseconds,...ports}=input,reservation=reserveRootCommandCapacityV1({...ports,label,requireAdmission:true});let grantId:string|undefined;
+ const pending=reservation.granted.then(grant=>{if(!grant)throw refuseCapacityV1("cancelled","root-wait-cancelled");grantId=grant.environment?.SEMIO_HOST_CAPACITY_GRANT;return grant.environment??{};});
  void pending.catch(()=>undefined);
  let notice:ReturnType<typeof setTimeout>|undefined,admitted:Readonly<Record<string,string>>={};
  try{
@@ -590,5 +601,14 @@ export async function withRootCommandCapacityV1<T>(label:string,body:(environmen
    if(ports.signal?.aborted)throw refuseCapacityV1("cancelled","root-wait-cancelled",{}, {cause:ports.signal.reason});
   }
   return await body(admitted,pending);
- }finally{clearTimeout(notice);reservation.release();await reservation.ended();}
+ }finally{clearTimeout(notice);if(input.service===true&&grantId!==undefined)await learnResidentFootprintV1(label,grantId,input);reservation.release();await reservation.ended();}
+}
+
+/** 🎓️ Teaches the class of a resident service the resident memory its grant held when it ended (never the flat reservation it asked for), so the next start books what the service measurably holds.
+ * @see ./🛰️resident-servers/🟦️.ts `residentServiceReservationV1` */
+export async function learnResidentFootprintV1(label:string,grantId:string,input:Readonly<{environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1}>):Promise<void>{
+ const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,environment=input.environment??process.env,held=readLiveHostGrantV1(input.directory===undefined?environment:{...environment,SEMIO_HOST_CAPACITY_DIRECTORY:input.directory},grantId,policy);
+ if(held===undefined||typeof held.observedMegabytes!=="number"||held.observedMegabytes<=0)return;
+ const {residentServiceLineageV1}=await import("./🛰️resident-servers/🟦️.ts"),at=Date.now();
+ await updateHostEstimateStoreV1(input.directory??hostCapacityDirectoryV1(environment),policy,store=>recordHostOutcomeV1(policy,store,residentServiceLineageV1(label.replace(/^root:/u,"").split(" ")),{operation:"interactive-service",jobs:1,peakMegabytes:held.observedMegabytes!,defaultMegabytes:held.reservedMegabytes,activeMilliseconds:Math.max(1,at-held.admittedAtMs),peakAtMilliseconds:Math.max(1,at-held.admittedAtMs),endedAtMs:at,keepPeak:true}),{now:()=>at}).catch(()=>false);
 }

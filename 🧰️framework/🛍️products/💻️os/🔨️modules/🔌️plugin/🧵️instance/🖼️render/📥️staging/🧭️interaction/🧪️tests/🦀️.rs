@@ -40,6 +40,18 @@ fn hover_owner_projection_reads_only_the_current_channel_with_a_live_mark() {
     }
 }
 
+/// 🔔️ An interaction verb addressed to a window kind without selection is refused under a code the framework labels in both locales.
+#[test]
+fn a_selection_verb_addressed_to_a_selectionless_window_is_refused_with_a_localized_notice() {
+    use super::INTERACTION_WINDOW_WITHOUT_SELECTION_CODE;
+    use semio_ui_locale::{Locale, Terminology};
+    let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new(INTERACTION_WINDOW_WITHOUT_SELECTION_CODE), "selectAll: window kind preview declares no interaction domain");
+    for (locale, expected) in [(Locale::En, "This window has no selection."), (Locale::De, "Dieses Fenster hat keine Auswahl.")] {
+        let notice = semio_framework::kernel::fault_notice(&fault, &[], Terminology::Native, locale).expect("the refusal earns a notice");
+        assert_eq!((notice.code.as_str(), notice.text.as_str()), (INTERACTION_WINDOW_WITHOUT_SELECTION_CODE, expected));
+    }
+}
+
 /// 🔔️ An interaction verb naming an undeclared domain, granularity or mode is refused under a code the framework labels in both locales, naming the offending value — never the unlabelled `plugin.internal`.
 #[test]
 fn an_undeclared_interaction_value_is_refused_with_a_localized_notice_naming_it() {

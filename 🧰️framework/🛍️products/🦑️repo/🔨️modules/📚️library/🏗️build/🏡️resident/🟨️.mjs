@@ -22,4 +22,5 @@ export{hostEndpointsV1,workspaceIdV1}from"./📨️protocol/📍️endpoint/🏠
 export{HOST_POLICY_V1}from"./📨️protocol/🎚️policy/🟨️.mjs";
 export{startingServiceV1}from"./🧾️exit-log/🟨️.mjs";
 export{PROTECTED_FOLDERS_V1,protectedFolderOfV1,consentIdentityV1,accessDirectoryV1,probeConsentV1,sampleAccessV1,ACCESS_PROOF_VERSION_V1,mountSignatureV1,createMountReproofV1,rememberLaunchdRefusalV1,launchdRefusalV1,LAUNCHD_REFUSAL_RETRY_MILLISECONDS_V1,forgetLaunchdRefusalV1,RESET_MARKER_V1,sampleAccessInChildV1,writeAccessReceiptV1,readAccessReceiptsV1,accessReceiptsLackingV1,consentRefusalV1,launcherDigestV1,launcherMarkerPathV1,launcherConsentedV1,launcherStateV1,invalidateLauncherMarkerV1,writeLauncherMarkerV1}from"./🔐️consent/🟨️.mjs";
+export{probeConsentBlockedV1,consentBlockedFaultV1,refuseConsentBlockedV1,gateConsentBlockedV1}from"./🔐️consent/🚧️blocked/🟨️.mjs";
 export{responsiblePidV1,createResponsibilityWatchV1}from"./🔐️consent/🧷️responsibility/🟨️.mjs";

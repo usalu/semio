@@ -28,6 +28,9 @@
         "stopRequestWindowMilliseconds": 180000,
         "killRecordDirectory": "stop-requests",
         "killRecordSenderLimit": 3,
+        "killJournalRetentionMilliseconds": 86400000,
+        "killJournalLimit": 5,
+        "unrecordedSignals": ["SIGCONT"],
         "reasonKinds": [["^cancel", "cancellation"], ["^deadline", "deadline"], ["^timeout", "timeout"], ["^SIG(INT|TERM)$", "interrupt"], ["warden", "warden-cancel"], ["lease", "lease-revoke"], ["parent|owner", "parent-exit"]],
         "wardenAlarmWindowMilliseconds": 120000
       }
@@ -40,7 +43,10 @@
           "report": "Crash report: {path} ({exception}).",
           "noReport": "No crash report found for this pid.",
           "diedSent": "{label}: process {pid} was ended with {signal} (status {status}) by {sender}. Its last stderr: {tail}. {report}",
-          "diedWarden": "{label}: process {pid} was ended with {signal} (status {status}) by the host memory warden ({action}, alarm {alarm}, reason {reason}, trigger {trigger}): {detail}. Its last stderr: {tail}. {report}"
+          "diedWarden": "{label}: process {pid} was ended with {signal} (status {status}) by the host memory warden ({action}, alarm {alarm}, reason {reason}, trigger {trigger}): {detail}. Its last stderr: {tail}. {report}",
+          "journal": "Kill journal: {count} signal(s) sent by this repo's tooling in the last {hours} h, newest first: {rows}",
+          "journalEmpty": "Kill journal: no signal recorded in the last {hours} h",
+          "journalRow": "{reason} [{kind}, {signal}] to {target} (sender pid {pid}, {seconds} s ago)"
         },
         "de": {
           "died": "{label}: Prozess {pid} starb an {signal} (Status {status}) und niemand hier hat ihn beendet. Seine letzte Fehlerausgabe: {tail}. {report}",
@@ -48,7 +54,10 @@
           "report": "Absturzbericht: {path} ({exception}).",
           "noReport": "Kein Absturzbericht für diese pid gefunden.",
           "diedSent": "{label}: Prozess {pid} wurde mit {signal} (Status {status}) beendet von {sender}. Seine letzte Fehlerausgabe: {tail}. {report}",
-          "diedWarden": "{label}: Prozess {pid} wurde mit {signal} (Status {status}) vom Host-Speicherwächter beendet ({action}, Alarm {alarm}, Grund {reason}, Auslöser {trigger}): {detail}. Seine letzte Fehlerausgabe: {tail}. {report}"
+          "diedWarden": "{label}: Prozess {pid} wurde mit {signal} (Status {status}) vom Host-Speicherwächter beendet ({action}, Alarm {alarm}, Grund {reason}, Auslöser {trigger}): {detail}. Seine letzte Fehlerausgabe: {tail}. {report}",
+          "journal": "Kill-Journal: {count} Signal(e) der Werkzeuge dieses Repos in den letzten {hours} h, neueste zuerst: {rows}",
+          "journalEmpty": "Kill-Journal: kein Signal in den letzten {hours} h verzeichnet",
+          "journalRow": "{reason} [{kind}, {signal}] an {target} (Sender-pid {pid}, vor {seconds} s)"
         }
       }
     }

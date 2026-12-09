@@ -3,6 +3,7 @@ import {mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync} from "node:
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {progressDurationTextV1} from "../📈️progress-rate/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 export type VerdictReuseLanguageV1="en"|"de";
 export type VerdictReusePolicyV1=Readonly<typeof schema.definitions.Policy.const>;
@@ -114,7 +115,7 @@ export function detectVerdictToolchainV1(root:string,ports:VerdictReusePortsV1=V
 /** 🌍️ The envelope facts of this machine (platform, architecture, runner); keys outside the policy are refused so no accidental variable can make every key unique. */
 export function verdictReuseEnvelopeV1(extra:Readonly<Record<string,string>>={},policy:VerdictReusePolicyV1=VERDICT_REUSE_POLICY_V1):Readonly<Record<string,string>>{
  const envelope={platform:process.platform,arch:process.arch,runner:"bun-test",...extra};
- for(const key of Object.keys(envelope))if(!policy.envelopeKeys.includes(key))throw Error(`Envelope key ${key} is not allowed (allowed: ${policy.envelopeKeys.join(", ")}) / Umgebungsschlüssel ${key} ist nicht erlaubt (erlaubt: ${policy.envelopeKeys.join(", ")})`);
+ for(const key of Object.keys(envelope))if(!policy.envelopeKeys.includes(key))throw refuseBuildV1("invalid","verdict-reuse.envelope-key-is-not-allowed-allowed",{key:String(key),envelopeKeys:policy.envelopeKeys.join(", ")});
  return envelope;
 }
 
@@ -162,7 +163,7 @@ export function decodeVerdictReuseRecordV1(bytes:Uint8Array,key:string):VerdictR
 
 const withTimeout=async<T>(work:(signal:AbortSignal)=>Promise<T>,milliseconds:number):Promise<T>=>{
  const control=new AbortController();let timer:ReturnType<typeof setTimeout>|undefined;
- try{return await Promise.race([work(control.signal),new Promise<never>((_,reject)=>{timer=setTimeout(()=>{control.abort();reject(Error("verdict store timeout"));},milliseconds);})]);}
+ try{return await Promise.race([work(control.signal),new Promise<never>((_,reject)=>{timer=setTimeout(()=>{control.abort();reject(refuseBuildV1("failed","verdict-reuse.verdict-store-timeout"));},milliseconds);})]);}
  finally{if(timer!==undefined)clearTimeout(timer);}
 };
 

@@ -212,6 +212,11 @@ pub mod context {
         semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, verb, FEM3D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     }
 
+    /// 🚫️ Runs a framework-reserved history verb and answers the fault code its commit refused with, if any.
+    pub async fn try_history_verb(app: &mut Fem3dApp, verb: &str) -> Result<(), semio_framework::FaultCode> {
+        semio_plugin::artifact_app_laws::try_settle_history_verb(&mut app.0, verb, FEM3D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await
+    }
+
     pub fn render(app: &mut Fem3dApp, body_key: &str) -> String {
         let kind = if body_key == edit::windows::model::FEM3D_BODY_MODEL { edit::windows::model::FEM3D_WINDOW_MODEL } else { edit::windows::results::FEM3D_WINDOW_RESULTS };
         ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &view(kind), app.1.cx())).expect("fixture projection")

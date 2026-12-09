@@ -1,6 +1,7 @@
 /** 🕰 Journal-driven invalidation of the graph generation load: the dirty set of the watcher journal decides which frontier entries are stat'ed again and which fact rows are doubtful, so an edit costs its own paths and never a pass over the tree. Pure functions over journal rows and the ports of the host. */
 import {frontierFactHoldsV1} from "../../🕸️graph/🕰️generations/🧭️frontier/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🪜 The declared limits and texts of the journal hooks; the schema file is the single source. */
 export const GRAPH_HOOKS_POLICY_V1=Object.freeze(structuredClone(schema.definitions.Policy.const));
@@ -131,7 +132,7 @@ export function classifyChangesV1(changes,isConfig=path=>["📋️project.json",
 /** 🌐 Renders the notice of a verify epoch in one declared language; change journal refusals are rendered by `renderNoticeV1` of the direct reader. */
 export function renderGraphHooksNoticeV1(notice,language,fields={}){
  const table=GRAPH_HOOKS_POLICY_V1.texts[language];
- if(!table||typeof table[notice]!=="string")throw Error("Declared graph hooks text required: "+language+"."+notice);
+ if(!table||typeof table[notice]!=="string")throw refuseBuildV1("invalid","resident.declared-graph-hooks-text-required",{language:String(language),notice:String(notice)});
  return table[notice].replace(/\{([a-z]+)\}/gu,(_,name)=>String(fields[name]??"?"));
 }
 

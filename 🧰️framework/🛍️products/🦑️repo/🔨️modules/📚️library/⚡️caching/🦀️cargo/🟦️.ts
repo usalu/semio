@@ -10,6 +10,7 @@ import { ownerEnvironmentV1 } from "../📦️artifacts/📋️native-orchestrat
 import { repoCacheDirectory } from "../🟦️.ts";
 import { COMPONENT_PROFILE_POLICIES, SHIPPED_COMPONENT_PROFILE } from "../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import { refuseCachingV1 } from "../📖️texts/🟦️.ts";
 
 
 //#region 🧩️ReleaseComponentPlan
@@ -64,10 +65,10 @@ export function componentPassPlanV1(repoRoot: string, pluginIds: ReadonlySet<str
   const assignments=admitNativeBuildPipelineV1({prerequisites:[],jobs:[],...(primaryGroups===undefined?{}:{primaryGroups})}).primaryGroups??[],seen=new Set<string>();
   for(const entry of assignments){
     const workspace=workspaces.find(row=>row.manifest===resolve(repoRoot,entry.workspace));
-    if(!workspace&&inventoryComplete)throw Error("Primary group requires a discovered workspace: "+entry.workspace);
+    if(!workspace&&inventoryComplete)throw refuseCachingV1("failed","cargo.primary-group-requires-a-discovered-workspace",{workspace:String(entry.workspace)});
     for(const name of entry.members){
       const key=JSON.stringify([resolve(repoRoot,entry.workspace),entry.mode,name]);
-      if(seen.has(key)||workspace!==undefined&&(!workspace.packages.includes(name)||usesLeanCargoComponentProfileV1(entry.mode,name)!==entry.lean))throw Error("Invalid or duplicate primary group member: "+name);
+      if(seen.has(key)||workspace!==undefined&&(!workspace.packages.includes(name)||usesLeanCargoComponentProfileV1(entry.mode,name)!==entry.lean))throw refuseCachingV1("invalid","cargo.invalid-or-duplicate-primary-group-member",{name:String(name)});
       seen.add(key);
     }
   }

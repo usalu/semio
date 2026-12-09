@@ -5,8 +5,8 @@
 
 #[path = "../.."]
 mod tick {
-    use semio_framework_repo_cli::repo_cli::test_seam::scheduler::tick::{apply, due, Owner};
-    use semio_framework_repo_cli::repo_cli::test_seam::scheduler::{number, policy, store, text};
+    use semio_framework_repo_scheduler_command::seam::tick::{apply, due, Owner};
+    use semio_framework_repo_scheduler_command::seam::{number, policy, store, text};
     use semio_framework_warden_pause as warden_pause;
     use serde_json::{json, Value};
     use std::collections::BTreeSet;
@@ -17,8 +17,8 @@ mod tick {
 
 #[path = "../.."]
 mod store {
-    use semio_framework_repo_cli::repo_cli::test_seam::scheduler::policy;
-    use semio_framework_repo_cli::repo_cli::test_seam::scheduler::store::apply;
+    use semio_framework_repo_scheduler_command::seam::policy;
+    use semio_framework_repo_scheduler_command::seam::store::apply;
     use serde_json::{json, Value};
 
     #[path = "🧪️tests/💾️store/🦀️.rs"]
@@ -27,9 +27,9 @@ mod store {
 
 #[path = "../.."]
 mod queue {
-    use semio_framework_repo_cli::repo_cli::test_seam::scheduler::queue::{decide, now_ms, own_start, owner_alive, plan_queue, queued_ticket_owners, ticket_owner, Entry, Holder};
-    use semio_framework_repo_cli::repo_cli::test_seam::scheduler::tick::Owner;
-    use semio_framework_repo_cli::repo_cli::test_seam::scheduler::{number, policy, snapshot, store_protocol};
+    use semio_framework_repo_scheduler_command::seam::queue::{decide, now_ms, own_start, owner_alive, plan_queue, queued_ticket_owners, ticket_owner, Entry, Holder};
+    use semio_framework_repo_scheduler_command::seam::tick::Owner;
+    use semio_framework_repo_scheduler_command::seam::{number, policy, snapshot, store_protocol};
     use semio_framework_warden_pause as warden_pause;
     use serde_json::{json, Value};
     use std::{fs, process::Command};
@@ -40,7 +40,7 @@ mod queue {
 
 #[path = "../.."]
 mod status {
-    use semio_framework_repo_cli::repo_cli::test_seam::scheduler::{number, policy, snapshot, store, store_protocol};
+    use semio_framework_repo_scheduler_command::seam::{number, policy, snapshot, store, store_protocol};
     use serde_json::Value;
 
     #[path = "🧪️tests/⌨️command/🦀️.rs"]
@@ -51,4 +51,13 @@ mod status {
 mod ticket {
     #[path = "🎟️ticket/🧪️tests/physical.rs"]
     mod physical;
+}
+
+#[path = "../.."]
+mod position {
+    use semio_framework_repo_scheduler_command::seam::snapshot::ticket_position;
+    use serde_json::Value;
+
+    #[path = "🧪️tests/📍️queue-position/🦀️.rs"]
+    mod tests;
 }

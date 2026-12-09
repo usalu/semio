@@ -90,7 +90,7 @@ fn original_retained_codec_catalog_preserves_input_receipt_and_cancellation_heap
             let mut receiver_turns = 0;
             while !catalog.uninstalled_owners_terminal_is_empty() {
                 assert!(receiver_turns < 4096);
-                let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| catalog.close_uninstalled_owners_step(grant));
+                let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value::AuthoringWallet::new(grant, 1 << 24).run_invoked(grant, 1 << 12, |effect| catalog.close_uninstalled_owners_step(effect)).ok().flatten().expect("close turn funded").output);
                 let receipt = result.unwrap().progress();
                 assert!(receipt.fits(grant));
                 assert_eq!((heap.requested_bytes, heap.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes));
@@ -106,7 +106,7 @@ fn original_retained_codec_catalog_preserves_input_receipt_and_cancellation_heap
 }
 
 fn close_with<P, M>(owner: &mut super::RetainedArtifactCodecCatalog<'_, P, M>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<super::ArtifactCodecCatalogStep, semio_framework_value::ValueError>
-where P: semio_framework_value::ToValue, M: semio_framework_value::ToValue + crate::Mutation<P> {
+where P: semio_framework_value::ToValue + Send + Sync + 'static, M: semio_framework_value::ToValue + crate::Mutation<P> + Send + Sync + 'static {
     let mut wallet = semio_framework_value::AuthoringWallet::new(grant, 64);
     match wallet.run_settled(grant, 64, |effect| { let result = owner.close_step(effect); semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work().max(1) }) })? {
         Some((turn, _)) => turn.result,

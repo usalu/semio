@@ -31,6 +31,7 @@
               "gone",
               "queued",
               "alive",
+              "stopped",
               null
             ]
           },
@@ -54,6 +55,18 @@
           },
           "lost": {
             "type": "boolean"
+          },
+          "awake": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Milliseconds since the host woke from sleep (the silence of a runner counts from the wake); absent or null when it never slept."
+          },
+          "stopped": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }

@@ -1,0 +1,123 @@
+{
+  "arguments": [
+    {
+      "id": "valued-switches-words-and-tail",
+      "argv": "hub:dev --param backend=postgres --param=data=x --env A=1 --detach --wait-ready -- --filter name",
+      "valued": [
+        "param",
+        "env"
+      ]
+    },
+    {
+      "id": "switch-before-words",
+      "argv": "--json --all test quiz",
+      "valued": [
+        "root"
+      ]
+    },
+    {
+      "id": "valued-flag-without-value",
+      "argv": "--param",
+      "valued": [
+        "param"
+      ]
+    },
+    {
+      "id": "switch-with-value",
+      "argv": "--detach=yes",
+      "valued": [
+        "param"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "id": "parameters-environment-and-tail",
+      "argv": "x --param a=b --env K=V=W -- t1 t2",
+      "kinds": {}
+    },
+    {
+      "id": "bare-flag-and-explicit-values",
+      "argv": "x --param steady --param backend=pg --param steady2=false",
+      "kinds": {
+        "steady": "flag",
+        "backend": "choice",
+        "listen": "text"
+      }
+    },
+    {
+      "id": "flag-with-explicit-value",
+      "argv": "x --param steady=true",
+      "kinds": {
+        "steady": "flag"
+      }
+    },
+    {
+      "id": "bare-choice",
+      "argv": "x --param backend",
+      "kinds": {
+        "backend": "choice"
+      }
+    },
+    {
+      "id": "bare-text",
+      "argv": "x --param listen",
+      "kinds": {
+        "listen": "text"
+      }
+    },
+    {
+      "id": "unknown-id-is-the-registrys-to-refuse",
+      "argv": "x --param ghost",
+      "kinds": {}
+    },
+    {
+      "id": "empty-id",
+      "argv": "x --param =v",
+      "kinds": {}
+    },
+    {
+      "id": "environment-without-equals",
+      "argv": "x --env NOPE",
+      "kinds": {}
+    }
+  ],
+  "logs": [
+    {
+      "id": "escape-sequences-across-chunk-borders",
+      "chunks": [
+        "\u001b[0m\u001b[?25l\u001b[2J\u001b[m\u001b[Hhel",
+        "lo \u001b[3",
+        "1mred\u001b[0m\r\n\u001b]0;title\u0007tab\there",
+        "\u001b]8;;x\u001b\\link\u001bcend"
+      ]
+    },
+    {
+      "id": "multi-byte-text-passes-unchanged",
+      "chunks": [
+        "héllo ✓"
+      ]
+    }
+  ],
+  "group": {
+    "requires": [
+      "hub:dev"
+    ],
+    "members": [
+      "a:dev",
+      "b:dev"
+    ],
+    "stop": "Together",
+    "ready": {
+      "port": 8787,
+      "path": "/admin",
+      "printed": false
+    }
+  },
+  "journey": {
+    "started": [
+      "hello from the journey",
+      "listening on"
+    ]
+  }
+}

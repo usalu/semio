@@ -1,0 +1,13 @@
+# QF1 (12/07): restage of LR1e, CH1a, CS2c, RP1e (precheck OK, positions and deps kept)
+
+Stage dirs: `/Users/ueli/semio-wave-sp/1207/QF1/{LR1e,CH1a,CS2c,RP1e}` (queue lines point there). Helper: `T/🧰️scripts/QF1/{requeue.py,tri.sh}`. Precheck (40, train.log): all four OK; also OK in the full queue with `PRECHECK_ORDER=after 400`.
+
+| id | what the conflict really was | restage | proof |
+|---|---|---|---|
+| CH1a | live replaced the machine-state block of the door `📜️script.ts` (`machineStateResolveV1`); the CH1a hunk (`snapshotAdoptOriginV1` line) no longer merged | CH1a line inserted after the root line, before `machineStateResolveV1`; base = current tip (live); snapshot `🟦️.ts` unchanged | `repo stage test` 346.7 s: snapshot 44 pass, origin 14 pass, 14 pass, 0 fail |
+| LR1e | not an earlier stage in the 40-line window: the dep TC3b (queue line ~379) rewrites `🛟️unsatisfiable/🟦️.ts` (adds `startMs:0`), so LR1e's base (TC3b output) never matched live in the window | base of that one file := live; tree unchanged (it already contains TC3b's lines, identical hunks); in the real order the land merges it onto TC3b's result (refined merge: LR1e line 117 touches next to TC3b line 116; needs WM1 refined land, which the whole queue already assumes, precheck full order OK) | union stage TC3b+QD2c+LR1e (mini queue, 80 files): shrink 6, unsatisfiable 13, memory-fit 4, stage-completion 10 pass, 0 fail (485 s) |
+| CS2c | same window artifact: base of `🚨️refusals/🟦️.ts` and its test is RX2b's output (RX2b at queue line ~380), live holds RX2b's own base | base of those 2 files := live; trees unchanged; server `🟦️.ts` base already live; dep RX2b kept | union stage RX2b+CS2c (71 files): await-lane 3, refusals 8, admission 6 tests pass, 0 fail (414.6 s) |
+| RP1e | live moved on 5 of its 26 files and the stage's `base/` directory was gone (`no-base`). Old bases recovered later from `1206/QD1/proof/H445A0q/base` (sha 36eb961e, 4c1ad0fb, ba8dc682, 58ac7c8f) | replica `🟦️.ts` and `🛟️supervisor/🟦️.ts`: RP1e hunks only (judgedByV1 import and call; judge stamp, `reason!=="stalled"`) applied onto live; byte-identical to a real 3-way merge with the recovered bases. Dropped from the stage (tree==base, live has the newer text, e.g. admissionMilliseconds 900000 already in live): replica `🧬️schema/🔣️.json`, edit-health schema, adapters, tests | `repo stage test` 700.2 s: all files 0 fail (26, 2, 12, 28 pass in the listed runs) |
+
+Control: no failure to explain on any of the four, so no live control run was needed.
+Not done: nothing was landed or closed; the three window artifacts (LR1e, CS2c) will reappear for any stage whose dep sits beyond line 40 with a base of that dep's output, base := live is the cure.

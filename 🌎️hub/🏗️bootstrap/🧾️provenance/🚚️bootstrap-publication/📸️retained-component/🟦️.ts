@@ -5,6 +5,7 @@ import {componentSnapshotPlanV1} from "../../../../../🧰️framework/🛍️pr
 import {prepareRetainedComponentClaimV1,sealRetainedComponentClaimV1,withRetainedComponentClaimV1,type RetainedComponentClaimV1} from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained/🟦️.ts";
 import {withRepositoryCargoPreparationV1,repositoryCargoPreparationStorageV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import {withPreparedNativeCargoBatchV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts";
+import {withRetainedSourceCutPreparationOverlayV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {withRetainedRepositoryCompilerStoreV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "@semio-tech/repo-lib/artifacts";
 import {scriptInvocationEnvironment} from "@semio-tech/process/routing";
@@ -18,11 +19,13 @@ export function withRetainedHubComponentClaimV1<T>(host:LocalHubHostV1,control:C
  return withRetainedLocalHubSourceV1(host,control,source=>withLocalHubHostTaskV1(host,control,async context=>{
   const {workspace,invocation}=context,authority=readNativeCallerAuthorityV1(invocation.capabilities);if(authority.original.buildMode!=="release"||!pluginIds.size||typeof body!=="function")throw Error("Actual selected release Hub components required");
   const selection=new Set(pluginIds),plan=componentSnapshotPlanV1(workspace,source.root,selection,"release"),rows=plan.passes.map(pass=>({manifest:relative(workspace,pass.manifest).split(sep).join("/"),packages:pass.packages.map(row=>row.name)}));
-  const claim=await withRepositoryCargoPreparationV1(workspace,workspace,invocation,context.control,scriptInvocationEnvironment(invocation,process.env),async(_environment,phase)=>{
-   const storage=repositoryCargoPreparationStorageV1(workspace,authority.codeRoot),pending=await withPreparedNativeCargoBatchV1(workspace,rows,invocation,storage,phase,(held,batch)=>Promise.resolve(prepareRetainedComponentClaimV1(invocation,{sourceRoot:source.root,sourceDigest:source.digest},phase.leaseControl,held,batch,selection)));
-   return sealRetainedComponentClaimV1(pending,invocation,phase.leaseControl,context.control);
+  return withRetainedSourceCutPreparationOverlayV1(workspace,invocation,[],source.digest,async(cut,overlay,cutControl)=>{
+   const claim=await withRepositoryCargoPreparationV1(workspace,overlay.root,invocation,cutControl,scriptInvocationEnvironment(invocation,process.env),async(_environment,phase)=>{
+    const storage=repositoryCargoPreparationStorageV1(workspace,authority.codeRoot),pending=await withPreparedNativeCargoBatchV1(workspace,rows,invocation,storage,phase,(held,batch)=>Promise.resolve(prepareRetainedComponentClaimV1(invocation,{sourceRoot:cut.sourceRoot,sourceDigest:cut.sourceDigest},phase.leaseControl,held,batch,selection,{cut,overlay})),{cut,overlay});
+    return sealRetainedComponentClaimV1(pending,invocation,phase.leaseControl,cutControl);
+   });
+   return withRetainedComponentClaimV1(claim,invocation,cutControl,actual=>body(actual,Object.freeze({...context,control:cutControl})));
   });
-  return withRetainedComponentClaimV1(claim,invocation,context.control,actual=>body(actual,context));
  }));
 }
 

@@ -11,12 +11,10 @@ exclude = [
     "**/🏭️bridge/**",
     "**/👽️guest/**",
     "**/🔮️oracles/**",
-    "🗿️artifacts",
     "🗿️artifacts/**",
     "🗿️artifacts/◻️2d",
     "🗿️artifacts/🖐️5d",
     "🗿️artifacts/🧊️3d",
-    "🧩️extensions",
     "🧩️extensions/**",
 ]
 

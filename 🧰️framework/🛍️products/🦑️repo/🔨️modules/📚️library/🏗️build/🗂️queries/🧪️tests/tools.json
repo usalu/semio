@@ -1,0 +1,157 @@
+{
+ "cases": [
+  {
+   "name": "default-tool-plans-natively",
+   "args": [
+    "run",
+    "app:build",
+    "--dry-run",
+    "--graph-policy=current"
+   ],
+   "env": {},
+   "tool": "default",
+   "pinned": false
+  },
+  {
+   "name": "nx-flag",
+   "args": [
+    "run",
+    "app:build",
+    "--dry-run",
+    "--graph-policy=current",
+    "--tool=nx"
+   ],
+   "env": {},
+   "tool": "nx",
+   "pinned": false
+  },
+  {
+   "name": "bazel-flag",
+   "args": [
+    "run",
+    "app:build",
+    "--dry-run",
+    "--graph-policy=current",
+    "--tool=bazel"
+   ],
+   "env": {},
+   "tool": "bazel",
+   "pinned": false
+  },
+  {
+   "name": "semio-flag",
+   "args": [
+    "run",
+    "app:build",
+    "--dry-run",
+    "--graph-policy=current",
+    "--tool=semio"
+   ],
+   "env": {},
+   "tool": "semio",
+   "pinned": true
+  },
+  {
+   "name": "tool-from-environment",
+   "args": [
+    "run",
+    "app:build",
+    "--graph-policy=current"
+   ],
+   "env": {
+    "SEMIO_BUILD_TOOL": "bazel"
+   },
+   "tool": "bazel",
+   "pinned": false
+  },
+  {
+   "name": "flag-beats-environment",
+   "args": [
+    "run",
+    "app:build",
+    "--graph-policy=current",
+    "--tool=semio"
+   ],
+   "env": {
+    "SEMIO_BUILD_TOOL": "nx"
+   },
+   "tool": "semio",
+   "pinned": true
+  },
+  {
+   "name": "unknown-tool-stays-on-the-door",
+   "args": [
+    "run",
+    "app:build",
+    "--graph-policy=current",
+    "--tool=make"
+   ],
+   "env": {},
+   "tool": null,
+   "pinned": false
+  },
+  {
+   "name": "parallel-environment-stays-on-the-door",
+   "args": [
+    "run",
+    "app:build",
+    "--graph-policy=current",
+    "--tool=nx"
+   ],
+   "env": {
+    "SEMIO_BUILD_PARALLEL": "1"
+   },
+   "tool": null,
+   "pinned": false
+  },
+  {
+   "name": "unknown-workers-stay-on-the-door",
+   "args": [
+    "run",
+    "app:build",
+    "--graph-policy=current",
+    "--workers=maybe"
+   ],
+   "env": {},
+   "tool": null,
+   "pinned": false
+  },
+  {
+   "name": "graph-policy-is-reported",
+   "args": [
+    "run",
+    "app:build",
+    "--graph-policy=fresh",
+    "--tool=bazel"
+   ],
+   "env": {},
+   "tool": "bazel",
+   "policy": "fresh",
+   "pinned": false
+  }
+ ],
+ "sealedPolicy": [
+  {
+   "policy": null,
+   "sealed": true,
+   "note": "the unnamed default plans from the sealed generation"
+  },
+  {
+   "policy": "current",
+   "sealed": true
+  },
+  {
+   "policy": "fresh",
+   "sealed": false,
+   "note": "fresh keeps the live tree and the TypeScript door"
+  },
+  {
+   "policy": "",
+   "sealed": false
+  },
+  {
+   "policy": "other",
+   "sealed": false
+  }
+ ]
+}

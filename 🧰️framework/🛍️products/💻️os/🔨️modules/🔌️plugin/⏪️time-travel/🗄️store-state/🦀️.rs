@@ -74,12 +74,14 @@ macro_rules! time_travel_store_fields {
 enum TimeTravelReceivingFailure{Native(ValueError),Semantic(Fault)}
 impl From<ValueError> for TimeTravelReceivingFailure{fn from(original:ValueError)->Self{Self::Native(original)}}
 impl TimeTravelReceivingFailure{fn progress(&self)->RetainedCloneProgress{match self{Self::Native(original)=>original.retained_progress(),Self::Semantic(original)=>original.retained_progress}}fn into_fault(self)->Fault{match self{Self::Native(original)=>original.into_fault(),Self::Semantic(original)=>original}}fn turn_fault(failure:semio_framework_job::OriginalTurnFailure)->Fault{ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated,failure.primary.message().to_owned()).with_retained_progress(failure.retained_progress()).into_fault()}fn settle<T>(ran:bool,stepped:Option<Result<T,Self>>,scope:Option<semio_framework_job::OriginalNativeReceivingOutcome>)->Option<Result<T,Self>>{match scope.filter(|outcome|outcome.call.is_err()||outcome.source_refusal.is_some()){Some(outcome)=>Some(Err(Self::Native(ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated,outcome.message().to_owned()).with_retained_progress(outcome.retained_progress())))),None=>stepped.filter(|_|ran)}}}fn refused(failure:semio_framework_job::OriginalTurnFailure)->Fault{ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original history receiving turn refused").with_retained_progress(failure.retained_progress()).into_fault()}
+/// 🧾️ Lifts a netted receipt to the physical spend its receiving scope already accepted, because the netting ledger charges the replay's peak while the scope settles against what construction really spent.
+fn covering_child(receipt:RetainedCloneProgress,child:RetainedCloneProgress)->RetainedCloneProgress{RetainedCloneProgress{copied_items:receipt.copied_items.max(child.copied_items),copied_bytes:receipt.copied_bytes.max(child.copied_bytes),retained_capacity_bytes:receipt.retained_capacity_bytes.max(child.retained_capacity_bytes),released_bytes:receipt.released_bytes.max(child.released_bytes)}}
 /// 🫴️ Runs one receiving step in a local scope and posts its actual progress; `None` means the turn could not fund it and nothing ran.
 pub fn receive_step<T>(cx:&mut semio_framework_job::StepContext<'_>,run:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,u64)->T,progress:impl FnOnce(&T)->RetainedCloneProgress)->Result<Option<T>,Fault>{
     let mut scope=None;let mut stepped=None;
     if !cx.with_native_receiving_work(&mut scope, Default::default(), |native,_,work|{stepped=Some(run(native,work));Ok(())}).map_err(refused)?{return Ok(None)}
     let stepped=stepped.ok_or_else(||ValueError::invariant("original history receiving step vanished").into_fault())?;
-    let progress=progress(&stepped);match cx.receiving_issued_grant(){Some(issued)=>cx.consume_receiving_retained(issued,progress),None=>cx.consume_retained(progress)}.map_err(ValueError::into_fault)?;
+    let progress=covering_child(progress(&stepped),cx.receiving_child_progress());match cx.receiving_issued_grant(){Some(issued)=>cx.consume_receiving_retained(issued,progress),None=>cx.consume_retained(progress)}.map_err(ValueError::into_fault)?;
     let scope=scope.ok_or_else(||ValueError::invariant("original history receiving scope vanished").into_fault())?;
     if scope.source_refusal.is_some()||scope.call.is_err(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original history receiving scope refused").with_retained_progress(scope.retained_progress()).into_fault())}
     Ok(Some(stepped))
@@ -89,7 +91,7 @@ pub fn receive_step_issued<T>(cx:&mut semio_framework_job::StepContext<'_>,run:i
     let mut scope=None;let mut stepped=None;
     if !cx.with_native_receiving_work(&mut scope, Default::default(), |native,issued,work|{stepped=Some(run(native,issued,work));Ok(())}).map_err(refused)?{return Ok(None)}
     let stepped=stepped.ok_or_else(||ValueError::invariant("original history receiving step vanished").into_fault())?;
-    let progress=progress(&stepped);match cx.receiving_issued_grant(){Some(issued)=>cx.consume_receiving_retained(issued,progress),None=>cx.consume_retained(progress)}.map_err(ValueError::into_fault)?;
+    let progress=covering_child(progress(&stepped),cx.receiving_child_progress());match cx.receiving_issued_grant(){Some(issued)=>cx.consume_receiving_retained(issued,progress),None=>cx.consume_retained(progress)}.map_err(ValueError::into_fault)?;
     let scope=scope.ok_or_else(||ValueError::invariant("original history receiving scope vanished").into_fault())?;
     if scope.source_refusal.is_some()||scope.call.is_err(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original history receiving scope refused").with_retained_progress(scope.retained_progress()).into_fault())}
     Ok(Some(stepped))

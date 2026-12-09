@@ -229,21 +229,12 @@ fn compaction_keeps_the_system_language_free_unless_the_journal_chose_one() {
 fn every_scenario_of_the_preferences_feature_is_proved_by_a_test() {
     dashboard_core::testkit::assert_proved(include_str!("../../../🧪️tests/⚙️preferences/🥒️.feature"), &[
         include_str!("🦀️.rs"),
-        include_str!("../../../🖥️terminal/🧪️tests/🔬️unit/🦀️.rs"),
-        include_str!("../../../🖥️terminal/🧪️tests/🔬️unit/🩺️runtime-audit/🦀️.rs"),
-        include_str!("../../../🖥️terminal/🚀️launcher/🧪️tests/🔬️unit/🦀️.rs"),
-        include_str!("../../../🖥️terminal/🌐️labels/🧪️tests/🔬️unit/🦀️.rs"),
-        include_str!("../../../📚️inventory/🧪️tests/🔬️unit/🦀️.rs"),
     ], &[
         ("Starting without preferences", &["preferences_match_independent_language_neutral_vectors"]),
         ("Resolving layered preferences", &["preferences_match_independent_language_neutral_vectors", "explicit_arguments_override_environment_and_reject_mistakes"]),
         ("Customization survives reopening", &["preference_events_replay_and_serialize_concurrent_commands"]),
         ("The prefix key and single bindings are customized by events", &["keymap_customizations_travel_as_preference_events_and_layers_merge_per_binding", "invalid_keymap_changes_are_rejected_before_they_can_be_published"]),
         ("The language resolves from explicit choices or system settings and otherwise requires a choice", &["the_language_resolves_explicit_layers_and_system_without_a_default", "compaction_keeps_the_system_language_free_unless_the_journal_chose_one"]),
-        ("The language follows the preference everywhere", &["the_catalogue_follows_the_chosen_language", "p1_11_no_user_visible_text_is_hard_coded_outside_the_catalogue"]),
-        ("Discovery does not block interaction", &["the_job_publishes_the_known_commands_first_then_the_result_of_the_walk_and_finishes", "a_cancelled_discovery_returns_nothing_and_leaves_no_snapshot"]),
-        ("Keyboard and mouse use the same command selection", &["journeys_match_the_shared_vectors"]),
-        ("Preferences pre-select what a command offers", &["preferences_pre_select_only_the_launch_parameters_a_command_offers"]),
     ]);
 }
 

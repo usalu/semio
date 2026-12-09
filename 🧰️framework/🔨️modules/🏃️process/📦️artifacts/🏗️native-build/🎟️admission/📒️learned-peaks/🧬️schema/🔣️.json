@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.build/LearnedPeaksV1",
+  "title": "Learned peaks: the unit ledger, its rows and the prediction drawn from them",
+  "definitions": {
+    "LearnedPeaksPolicyV1": {
+      "const": {
+        "headroom": 1.15,
+        "outlierFactor": 1.5,
+        "quantile": 0.95,
+        "window": 8,
+        "storeDirectory": "build-telemetry",
+        "storeFile": "units.jsonl",
+        "unitHistoryReadMaximumBytes": 16777216,
+        "unitHistoryReadMaximumLineBytes": 4096,
+        "unitHistoryGrowthFactor": 1.1,
+        "forecastSizeToleranceBasisPoints": 2500
+      }
+    },
+    "ObservationV1": {
+      "description": "One observation of a unit key, one newline-terminated JSON line of units.jsonl; the unterminated tail of the file is an interrupted append and is dropped. Identity is (key, atMs): a later row of the same identity (the end-of-run refinement with the critical-path remainingMs) replaces an earlier one (the row appended when the unit completed, remainingMs = wallMs).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "key",
+        "peakRssBytes",
+        "outputBytes",
+        "wallMs",
+        "cpuMs",
+        "remainingMs",
+        "atMs"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 512
+        },
+        "peakRssBytes": {
+          "description": "The larger of the unit's peak resident bytes and its largest charged sample (phys_footprint on macOS): what the OS charges the compiler with, also when its pages are compressed or swapped.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wallMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpuMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "remainingMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lines": {
+          "description": "The Rust source lines of the unit's crate directory when it was observed: the input size the peak was measured for. A forecast only uses rows whose size is within the policy tolerance of the unit's current size; rows without it are stale.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

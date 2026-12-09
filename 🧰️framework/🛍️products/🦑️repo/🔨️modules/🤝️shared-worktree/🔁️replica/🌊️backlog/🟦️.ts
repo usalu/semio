@@ -19,6 +19,9 @@ export async function readBacklogPlanV1(storeRoot:string,signal?:AbortSignal,pol
  return {behind,ranges:[...heads].flatMap(([origin,head])=>origin===worst.origin?[]:[{origin,head,start:cursors[origin]??{segment:0,bytes:0}}])};
 }
 
+/** 🕳️ Whether a read failed because the segment is gone: the compaction removed it behind a cursor that has not moved on, so it holds no events to sample. */
+const segmentGoneV1=(error:unknown):boolean=>{const code=(error as {code?:string}).code;return code==="ENOENT"||code==="ENOTDIR";};
+
 /** 📚️ Reads the bounded published journal tail in source order. */
 export async function readBacklogV1(storeRoot:string,signal?:AbortSignal,policy:WatchPolicyV1=WATCH_POLICY_V1):Promise<BacklogReadV1>{
  const {behind,ranges}=await readBacklogPlanV1(storeRoot,signal,policy),tail:string[]=[];
@@ -26,7 +29,8 @@ export async function readBacklogV1(storeRoot:string,signal?:AbortSignal,policy:
   signal?.throwIfAborted();
   const remaining=policy.backlog.tailEvents-tail.length;
   if(remaining<=0)break;
-  for(const event of (await readEventSpansV1(storeRoot,origin,start,undefined,head,remaining,signal)).events)tail.push(event.path);
+  const read=await readEventSpansV1(storeRoot,origin,start,undefined,head,remaining,signal).catch(error=>{if(segmentGoneV1(error))return undefined;throw error;});
+  for(const event of read?.events??[])tail.push(event.path);
  }
  return {behind,tail};
 }

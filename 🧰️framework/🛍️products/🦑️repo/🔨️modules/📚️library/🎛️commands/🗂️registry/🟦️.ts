@@ -6,6 +6,7 @@ import { realpathSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ScriptCommand, ScriptInvocation, ScriptRouter } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { refuseRegistryV1 } from "./📖️texts/🟦️.ts";
 
 /** 🛗️ What a command's process needs before it can start: `none` runs on a fresh clone with only Bun, `dependencies` needs the locked dependencies, which the router provisions first, `staged` needs them installed to load and ensures their freshness during its own staging. */
 export type RootCommandRequiresV1 = "none" | "dependencies" | "staged";
@@ -62,15 +63,15 @@ export function rootCommandRequirementV1(command: RootCommandV1, segments: reado
 export async function loadRootCommandOwnerV1(repoRoot: string, command: string, segments: readonly string[]): Promise<{ Owner: ScriptCommand; packageRoot: string }> {
   const routes = rootCommandRegistryV1().commands.find(row => row.id === command)?.routes ?? [];
   const selected = routes.filter(row => row.owner && row.segments.every((segment, at) => segments[at] === segment)).sort((a,b) => b.segments.length-a.segments.length)[0]?.owner;
-  if (!selected || selected.packageRoot.split("/").some(part => !part || part === "." || part === ".." || /[\\:\0]/u.test(part))) throw Error("Declared root route package owner required");
+  if (!selected || selected.packageRoot.split("/").some(part => !part || part === "." || part === ".." || /[\\:\0]/u.test(part))) throw refuseRegistryV1("invalid","registry.declared-root-route-package-owner-required");
   const packageRoot = join(realpathSync(repoRoot),selected.packageRoot);
   const entry = join(packageRoot,"📜️script.ts");
-  if (realpathSync(entry) !== entry) throw Error("Physical root route package owner required");
+  if (realpathSync(entry) !== entry) throw refuseRegistryV1("invalid","registry.physical-root-route-package-owner-required");
   const module:Record<string,unknown> = await import(pathToFileURL(entry).href);
   const load = module[selected.loader];
-  if (typeof load !== "function") throw Error("Declared root route package loader required");
+  if (typeof load !== "function") throw refuseRegistryV1("invalid","registry.declared-root-route-package-loader-required");
   const Owner = await load();
-  if (typeof Owner !== "function" || typeof Owner.prototype?.run !== "function") throw Error("Declared root route command required");
+  if (typeof Owner !== "function" || typeof Owner.prototype?.run !== "function") throw refuseRegistryV1("invalid","registry.declared-root-route-command-required");
   return {Owner,packageRoot};
 }
 
@@ -91,7 +92,7 @@ export function renderRootCommandHelpV1(registry: RootCommandRegistryV1, id: str
   const label = (name: string): string => registry.labels[name]![language]!;
   if (id === undefined) {
     const choice = registry.languages.join("|");
-    return [`${frontend} - ${label("tagline")}`, "", `${label("usage")}:`, `  ${frontend} <command> [arguments]`, `  ${frontend} <command> --help [--lang=${choice}]`, "", `${label("commands")}:`, ...table(registry.commands.map((command) => [command.requires === "none" ? command.id : `${command.id} *`, command.summary[language]!] as const)), "", label("legend")].join("\n");
+    return [`${frontend} - ${label("tagline")}`, "", `${label("usage")}:`, `  ${frontend} <command> [arguments]`, `  ${frontend} <command> --help [--language=${choice}]`, "", `${label("commands")}:`, ...table(registry.commands.map((command) => [command.requires === "none" ? command.id : `${command.id} *`, command.summary[language]!] as const)), "", label("legend")].join("\n");
   }
   const command = registry.commands.find((row) => row.id === id);
   if (command === undefined) throw Error(`${label("unknownCommand").replaceAll("{command}", id)} (${registry.commands.map((row) => row.id).join("|")})`);
@@ -103,7 +104,7 @@ export function readRootCommandHelpRequestV1(argv: readonly string[]): RootComma
   const boundary = argv.indexOf("--"), head = argv.slice(0, boundary < 0 ? undefined : boundary), positional: string[] = [];
   for (let index = 0; index < head.length; index++) {
     const argument = head[index]!;
-    if (argument === "--lang") index++;
+    if (argument === "--language") index++;
     else if (!argument.startsWith("-")) positional.push(argument);
   }
   if (positional.length > 0 && !head.some((argument) => argument === "--help" || argument === "-h")) return undefined;
@@ -120,7 +121,7 @@ export function rootCommandHelpV1(registry: RootCommandRegistryV1, argv: readonl
 export function registerRootCommandsV1(router: ScriptRouter, registry: RootCommandRegistryV1, loaders: Readonly<Record<string, RootCommandLoaderV1>>, gate: RootCommandGateV1): ScriptRouter {
   const declared = registry.commands.map((command) => command.id), supplied = Object.keys(loaders);
   const missing = declared.filter((id) => !supplied.includes(id)), extra = supplied.filter((id) => !declared.includes(id));
-  if (missing.length || extra.length) throw Error(`Root command loaders must match the registry (missing: ${missing.join(",") || "-"}; unknown: ${extra.join(",") || "-"})`);
+  if (missing.length || extra.length) throw refuseRegistryV1("invalid","registry.root-command-loaders-must-match-the-registry",{value:String(missing.join(",") || "-"),value2:String(extra.join(",") || "-")});
   for (const command of registry.commands) router.registerGated(command.id, (invocation, segments) => gate(command, segments, invocation), loaders[command.id]!);
   return router;
 }

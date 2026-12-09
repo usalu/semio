@@ -15,13 +15,14 @@ import {cacheHealthTextV1,openOffloadSessionV1,type OffloadSessionV1} from "../.
 import {FLEET_STORE_FULL_REASON_V1} from "../../🈵️store-refusal/🟦️.ts";
 import {CHECKOUT_TEST_POLICY_V1,checkoutExecutionHostV1,type CheckoutExecutionPlatformV1,checkoutTestChunkKeyV1,checkoutTestLogNoticeV1,checkoutTestOverlayInputV1,checkoutTestPlatformV1,checkoutTestProgramV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {checkoutContentRecoveryV1,followCheckoutTestChunksV1,type CheckoutTestPortsV1} from "../../🔬️checkout-test/🔌️client/🟦️.ts";
-import {CheckoutReplicaObservationErrorV1,fleetCheckoutReplicaV1} from "../../🔬️checkout-test/🧭️replica/🟦️.ts";
+import {CheckoutReplicaObservationErrorV1,checkoutPollReadV1,fleetCheckoutReplicaV1} from "../../🔬️checkout-test/🧭️replica/🟦️.ts";
 import {adoptRemoteGenerationV1,type RemoteAdoptPortV1} from "../🧲️adopt/🟦️.ts";
 import {createRemoteProgressV1,REMOTE_OPERATION_POLICY_V1 as policy,REMOTE_OPERATION_PROPERTY_V1,remoteFaultOfLineV1,remoteFaultV1,remoteOperationTextV1,remoteOperationProblemV1,remoteOperationTableV1,remoteBudgetV1,resolveRemoteOperationV1,type RemoteAdoptionV1,type RemoteArgumentValueV1,type RemoteFaultV1,type RemoteOperationRequestV1,type RemoteOperationResultV1,type RemoteProgressV1,type RemoteTargetV1} from "../📐️policy/🟦️.ts";
 import {nativePlacementV1,placementRegistrationsV1,retainedPlacementV1,type PlacementRequestV1} from "../🎯️placement/🟦️.ts";
 import {nativeRemoteRankingV1} from "../🎯️placement/🏅️ranking/🟦️.ts";
 import {withDeadline} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import type {OffloadFailurePhaseV1} from "../../🩺️failure/🟦️.ts";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🧮️ One worker the selection may consider: unknown capabilities or headroom are not held against it (the worker decides authoritatively and refuses when it cannot). */
 export type RemoteCandidateV1=Readonly<{origin:string;capabilities?:readonly string[];headroomMegabytes?:number;loadPreferred?:boolean}>;
@@ -65,7 +66,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
  try{
   const reader=launcherFleetReaderV1(input.environment);
   if(ports.replica===undefined&&input.target.kind==="worker"&&reader===undefined)return fault("unavailable",{detail:"launcher-bound fleet reader unavailable"});
-  const replica=ports.replica??fleetCheckoutReplicaV1(input.root,undefined,reader);
+  const replica=ports.replica??fleetCheckoutReplicaV1(input.root,undefined,reader,checkoutPollReadV1(input.root,input.environment));
   if(replica===undefined)return fault("unavailable",{detail:"no fleet"});
   const cut=await replica.cut(cancelled);
   if(cut===undefined)return fault("unavailable",{detail:"no cut"});
@@ -80,7 +81,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
    const observed=observation.kind==="timeout"?{state:"timeout" as const}:!observation.value?{state:"missing" as const}:placementRegistrationsV1(selected,observation.value.workers);
    const resolution=await decide({kind:"platform",observation:observed});
    if("fault" in resolution)return fault(resolution.fault,{worker:selected});
-   if(!("platform" in resolution))throw Error("Named placement platform required");
+   if(!("platform" in resolution))throw refuseBuildV1("invalid","remote-execution.named-placement-platform-required");
    platform=resolution.platform;
   }
   const host=checkoutExecutionHostV1(platform),ready=ports.candidates===undefined?(await replica.peers?.(platform,cancelled,input.target.kind==="worker"?input.target.name:undefined)??[]).map(origin=>({origin})):await ports.candidates(platform);
@@ -89,7 +90,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
   if(input.target.kind==="worker"){
    const worker=input.target.name,placement=await decide({kind:"placement",ready:ready.some(row=>row.origin===worker),claimed:input.claim?.has(worker)??false});
    if("fault" in placement)return fault(placement.fault,{worker});
-   if(!("selected" in placement))throw Error("Named placement decision required");
+   if(!("selected" in placement))throw refuseBuildV1("invalid","remote-execution.named-placement-decision-required");
    workers=[worker];
   }else{
    if(cancelled.aborted)return fault("cancelled",{operation:input.id});
@@ -118,7 +119,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
     if(input.target.kind!=="worker")continue;
     const placement=await decide({kind:"placement",ready:true,claimed:true});
     if("fault" in placement)return fault(placement.fault,{worker:pin});
-    throw Error("Claimed worker must be refused");
+    throw refuseBuildV1("invalid","remote-execution.claimed-worker-must-be-refused");
    }
    input.claim?.add(pin);
    try{
@@ -168,12 +169,12 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
      if(result.origin!==pin||result.operation!==input.id)return fault("result-identity",{operation:input.id});
      if(result.fault!==undefined)return{kind:"fault",fault:result.fault,worker:result.origin};
      if(input.nativeSource){try{
-      if(outputs.exitCode!==0||!result.nativeSignature)throw Error("signed successful action required");
+      if(outputs.exitCode!==0||!result.nativeSignature)throw refuseBuildV1("invalid","remote-execution.signed-successful-action-required");
       const {verifyNativeSourceOutcomeV1}=await import("../🧾️native-source/🟦️.ts"),evidence=verifyNativeSourceOutcomeV1(input.nativeSource,request.nonce,nativeFile!,result),{nativeSourceSignatureTextV1,NATIVE_SOURCE_SIGNATURE_LABEL_V1}=await import("../🧾️native-source/🔏️signature/🟦️.ts"),text=nativeSourceSignatureTextV1(result.origin,result.operation,evidence);
       let verified:boolean;
       if(ports.nativeVerify)verified=await ports.nativeVerify(result.origin,text,result.nativeSignature);
-      else{const {readFleetMachineV1,createFleetRegistryV1,fleetIdentityDirectoryV1,verifyFleetDocumentV1}=await import("../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts"),{fleetStoreRootV1}=await import("../../../../🌐️remote-cache/🛰️fleet/🟦️.ts"),machine=readFleetMachineV1(input.root),store=input.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(input.root);if(!machine||!store)throw Error("Registered fleet verifier required");const registry=createFleetRegistryV1({storeRoot:store,group:machine.group,pinsPath:join(fleetIdentityDirectoryV1(input.root),"pins-native-source.json")});verified=await verifyFleetDocumentV1(registry,result.origin,"worker",NATIVE_SOURCE_SIGNATURE_LABEL_V1,text,result.nativeSignature);}
-      if(!verified)throw Error("Worker signature differs");
+      else{const {readFleetMachineV1,createFleetRegistryV1,fleetIdentityDirectoryV1,verifyFleetDocumentV1}=await import("../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts"),{fleetStoreRootV1}=await import("../../../../🌐️remote-cache/🛰️fleet/🟦️.ts"),machine=readFleetMachineV1(input.root),store=input.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(input.root);if(!machine||!store)throw refuseBuildV1("invalid","remote-execution.registered-fleet-verifier-required");const registry=createFleetRegistryV1({storeRoot:store,group:machine.group,pinsPath:join(fleetIdentityDirectoryV1(input.root),"pins-native-source.json")});verified=await verifyFleetDocumentV1(registry,result.origin,"worker",NATIVE_SOURCE_SIGNATURE_LABEL_V1,text,result.nativeSignature);}
+      if(!verified)throw refuseBuildV1("invalid","remote-execution.worker-signature-differs");
      }catch{return fault("result-identity",{operation:input.id});}}
      const notice=checkoutTestLogNoticeV1(execution.actionResult.execution_metadata,input.language);
      if(notice!=="")input.onLogUploadRefused?.(notice,result.origin);

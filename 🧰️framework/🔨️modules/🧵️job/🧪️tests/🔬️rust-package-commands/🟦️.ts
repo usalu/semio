@@ -1,9 +1,8 @@
 import type { ScriptInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { createIssuedResourceControlV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { configuredExactCargoLawPolicyV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
 import { resolve } from "node:path";
-import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runAdmittedExactCargoLawsV1 as runExactCargoLaws, runNativeCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel, TEST_LEVEL_BUDGET_MS } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { runBudgetedTestCommand } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import { runOwnedCommand, startNativeProgress } from "../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -11,7 +10,6 @@ import { scriptInvocationBudget } from "../../../🏃️process/📦️packages/
 
 /** 🏃️ Runs the `TestScript` command under the caller's roots and invocation. */
 export async function runTestScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, segments: string[]): Promise<void> {
-  const cargoPhase=createIssuedResourceControlV1(context.invocation,"cargo:script-entry",0);
   if (segments[0] === "original-fixture-caller-source" || segments[0] === "original-fixture-caller-native") {
     if (segments.length !== 1) throw new Error("Original fixture caller gate takes one exact cohort");
     const remaining = context.invocation.control.remainingMilliseconds();
@@ -25,7 +23,7 @@ export async function runTestScript(context: Readonly<{ root: string; repoRoot: 
     return;
   }
   const { rest } = resolveTestLevel(segments);
-  await runCargoTestsV1({ manifestPath: resolve(context.root, "Cargo.toml"), packages: ["semio-framework-job"], cwd: context.root, extraArgs: ["--features","testkit",...rest] }, readCargoTestPolicyV1(process.env), context.repoRoot, context.invocation,cargoPhase);
+  await runNativeCargoTestsV1({ manifestPath: resolve(context.root, "Cargo.toml"), packages: ["semio-framework-job"], cwd: context.root, extraArgs: ["--features","testkit",...rest] });
 }
 
 /** 📪️ Runs the `CloseDemandSourceScript` command under the caller's roots and invocation. */

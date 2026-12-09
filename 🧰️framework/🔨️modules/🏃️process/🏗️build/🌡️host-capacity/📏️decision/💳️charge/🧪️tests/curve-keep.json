@@ -1,0 +1,31 @@
+{
+ "_comment": "Inputs hand-authored from the live gate of 2026-12-08 (repo capacity status): a run-many job reserved 4679 MB for 4 jobs while it held 1246 MB (26 percent, above the idle bound, 10 minutes old, not yet settled; plateau cases); a cargo job reserved 4027 MB for 1400 s while it held 512 to 783 MB; its class peaks at 4027 MB (curve) and its learned ramp is 1106 s. `expected` is what the independent Python oracle (python3 curve-keep.py) computes, never the TypeScript or Rust implementation.",
+ "memory": {
+  "rampMilliseconds": 60000,
+  "rampIdleAfterMilliseconds": 30000,
+  "rampIdleObservedBasisPoints": 2500,
+  "rampIdleKeepMegabytes": 3072,
+  "rampIdleKeepBasisPoints": 15000,
+  "settledAfterMilliseconds": 900000,
+  "settledKeepBasisPoints": 15000,
+  "elastic": {"warmupMilliseconds": 60000, "convergeMilliseconds": 60000, "minimumObservations": 3, "marginMinimumMegabytes": 256, "riseFactor": 2, "riseWindowMilliseconds": 300000, "curveKeepBasisPoints": 2500, "regrowBasisPoints": 10000, "classKeepBasisPoints": 1500, "planPeakKeepBasisPoints": 8000}
+ },
+ "cases": [
+  {"name": "warming: younger than the idle bound the whole reservation is charged", "ageMs": 20000, "observed": 512, "reserved": 4027, "curve": 4027, "rampMilliseconds": 1106416, "expected": 4027},
+  {"name": "idle with a measured curve: the margin of the curve above what it holds, not the 3072 MB constant", "ageMs": 120000, "observed": 512, "reserved": 4027, "curve": 4027, "rampMilliseconds": 1106416, "expected": 1391},
+  {"name": "idle without a curve keeps the constant", "ageMs": 120000, "observed": 512, "reserved": 4027, "rampMilliseconds": 1106416, "expected": 3072},
+  {"name": "settled with a measured curve (the live cargo job at 783 MB)", "ageMs": 1000000, "observed": 783, "reserved": 4027, "curve": 4027, "rampMilliseconds": 1106416, "expected": 1594},
+  {"name": "grown back: holding more than a quarter of the reservation it is no longer idle and is charged whole again", "ageMs": 120000, "observed": 1100, "reserved": 4027, "curve": 4027, "rampMilliseconds": 1106416, "expected": 4027},
+  {"name": "the floor never exceeds the constant: a curve that still adds a lot keeps at most 3072 MB", "ageMs": 120000, "observed": 2000, "reserved": 12000, "curve": 12000, "rampMilliseconds": 1106416, "expected": 3072},
+  {"name": "a curve under the reservation and a small holder keep the minimum margin", "ageMs": 120000, "observed": 100, "reserved": 4027, "curve": 300, "rampMilliseconds": 1106416, "expected": 356},
+  {"name": "settled and holding much: charged by what it holds, capped by the reservation", "ageMs": 1000000, "observed": 2900, "reserved": 4027, "curve": 4027, "rampMilliseconds": 1106416, "expected": 4027},
+  {"name": "plateau reclaim: a long-ramping job at 26 percent of its reservation (not idle, not settled) is charged what it holds plus the minimum margin after its peak held still", "ageMs": 600000, "observed": 1246, "reserved": 4679, "rampMilliseconds": 1106416, "peak": 1246, "observations": 40, "rise": 50, "expected": 1502},
+  {"name": "plateau reclaim converges linearly: half way through the convergence window half of the unused reservation is still charged", "ageMs": 90000, "observed": 1246, "reserved": 4679, "rampMilliseconds": 1106416, "peak": 1246, "observations": 40, "rise": 50, "expected": 3091},
+  {"name": "plateau reclaim keeps twice the steepest recent rise while the job still grows", "ageMs": 600000, "observed": 1246, "reserved": 4679, "rampMilliseconds": 1106416, "peak": 1246, "observations": 40, "rise": 800, "expected": 2846},
+  {"name": "plateau reclaim keeps a quarter of what the measured curve of its class still adds", "ageMs": 600000, "observed": 1246, "reserved": 4679, "curve": 4679, "rampMilliseconds": 1106416, "peak": 1246, "observations": 40, "rise": 50, "expected": 2105},
+  {"name": "plateau reclaim needs the observations: two heartbeats are no measurement and the whole reservation stays charged", "ageMs": 600000, "observed": 1246, "reserved": 4679, "rampMilliseconds": 1106416, "peak": 1246, "observations": 2, "rise": 50, "expected": 4679},
+  {"name": "plateau reclaim needs a measured peak: without it the whole reservation stays charged", "ageMs": 600000, "observed": 1246, "reserved": 4679, "rampMilliseconds": 1106416, "observations": 40, "rise": 50, "expected": 4679},
+  {"name": "plateau reclaim waits for the warmup: a job younger than a minute keeps its reservation", "ageMs": 50000, "observed": 1246, "reserved": 4679, "rampMilliseconds": 1106416, "peak": 1246, "observations": 40, "rise": 50, "expected": 4679},
+  {"name": "past its ramp only what it holds counts", "ageMs": 1200000, "observed": 783, "reserved": 4027, "curve": 4027, "rampMilliseconds": 1106416, "expected": 783}
+ ]
+}

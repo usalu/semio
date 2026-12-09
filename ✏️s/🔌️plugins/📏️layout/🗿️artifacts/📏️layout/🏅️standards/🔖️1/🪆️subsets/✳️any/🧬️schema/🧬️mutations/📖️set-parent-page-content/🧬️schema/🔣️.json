@@ -11,18 +11,51 @@
   ],
   "properties": {
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Parent page",
+          "de": "Musterseite"
+        },
+        "ref": {
+          "kind": "parentPage"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "layers": {
       "type": "array",
       "items": {
         "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/artifact.json#/$defs/Layer"
+      },
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Layers",
+          "de": "Ebenen"
+        },
+        "group": "content",
+        "order": 20
       }
     },
     "frames": {
       "type": "array",
       "items": {
         "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/artifact.json#/$defs/Frame"
+      },
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Frames",
+          "de": "Rahmen"
+        },
+        "group": "content",
+        "order": 30
       }
     }
   }

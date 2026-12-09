@@ -39,6 +39,25 @@
       "minimum": 1,
       "maximum": 9007199254740991
     },
+    "TestFileOriginalBudget": {
+      "description": "The finite Original a test file child is granted when the caller declares none: its per-file timeout plus the elapsed slack. A caller-declared finite orchestrator budget is never extended.",
+      "const": {
+        "derivation": "timeout-plus-slack",
+        "minimumTimeoutMilliseconds": 1
+      }
+    },
+    "TestFileOriginalCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "timeoutMilliseconds", "slackMilliseconds", "environment", "expected"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "timeoutMilliseconds": {"type": "integer"},
+        "slackMilliseconds": {"$ref": "#/$defs/Milliseconds"},
+        "environment": {"type": "object", "additionalProperties": {"type": "string"}},
+        "expected": {"oneOf": [{"type": "null"}, {"type": "integer", "minimum": 1, "maximum": 9007199254740991}]}
+      }
+    },
     "TimerMaximumMilliseconds": {
       "const": 2147483647
     },

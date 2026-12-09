@@ -1,2 +1,10 @@
 semio norm.en1994.cmd v1
+# Demo session: load the composite bridge girder, then re-run every check unit
 action=demo
+exampleId=composite-bridge-girder
+steps=[
+  setActiveExample exampleId=composite-bridge-girder
+  evaluateUnits reason=manual
+]
+actor=example
+started="0"

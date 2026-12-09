@@ -11,7 +11,7 @@ import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {basename,dirname,join,posix as unix,relative,resolve,sep} from "node:path";
-import {MACHINE_STATE_PROTOCOL_V1,machineSharedRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {testFileChildEnvironmentV1} from "../🏃️run/🟦️.ts";
 import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {discoverProcessTestFilesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
@@ -23,14 +23,14 @@ import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import liveTablePolicy from "./native-table-policy.json" with {type:"json"};
 import nativePhasePlans from "./🧾️cad-native-phase-plan.json" with {type:"json"};
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
-import {readTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,renderTestFileResultV1,resolveTestFilesV1,routeTestFilesV1,testFileArgumentsV1,testFileBunCountsV1,testFileDeclaresTestsV1,testFileRanNothingV1,testFileEnvelopeArgumentsV1,testFileOptionNamesV1,testFileOracleArgumentsV1,testFileOracleOwnerV1,testFileResultV1,testFileTailV1,testFileWantsPythonV1,validateTestFileDocumentV1} from "../🟦️.ts";
+import {testFileRoutesAtLevelV1,testFileCaseArgumentsV1,testFileCaseCountsV1,testFileLevelV1,readTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,renderTestFileResultV1,resolveTestFilesV1,testFileResolutionRootV1,routeTestFilesV1,testFileArgumentsV1,testFileBunCountsV1,testFileDeclaresTestsV1,testFileRanNothingV1,testFileEnvelopeArgumentsV1,testFileOptionNamesV1,testFileOracleArgumentsV1,testFileOracleOwnerV1,testFileResultV1,testFileTailV1,testFileWantsPythonV1,validateTestFileDocumentV1} from "../🟦️.ts";
 import {TEST_FILE_TEXTS_V1} from "../📖️texts/🟦️.ts";
 import {providedTestEnvironmentV1} from "../🏃️run/🟦️.ts";
 import storageSchema from "../../../🗂️workspaces/🦀️cargo/🛠️preparation/📦️storage/🧬️schema/🔣️.json" with {type:"json"};
 import {isAbsolute} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {runTestFileCliV1} from "../⌨️command/🟦️.ts";
-import {readTestFileVitestOwnersV1,testFileVitestDeclarationsV1,testFileVitestSelectsV1} from "../🧪️vitest/🟦️.ts";
+import {loadTestFileVitestSelectionV1,readTestFileVitestOwnersV1,testFileBunSourceV1,testFileVitestDeclarationsV1,testFileVitestSelectsV1} from "../🧪️vitest/🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️oracle","🐍️.py"),root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),definitions=schema.definitions,validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions,$ref:`#/definitions/${name}`});
@@ -98,13 +98,13 @@ test("the argument vectors parse as the corpus says, and the independent Python 
   expect(oracleRows[at],row.id).toEqual(row.refusal!==undefined?{refusal:row.refusal}:row.expected as never);
  }
  expect(refusal(()=>testFileArgumentsV1(Array.from({length:policy.limits.maximumFiles+1},(_,at)=>"f"+at+".ts")))).toBe("files.too-many");
- expect(testFileOptionNamesV1()).toEqual({valued:["--lang"],plain:["--json","--bail","--dry-run","--affected","--remote-only"]});
+ expect(testFileOptionNamesV1()).toEqual({valued:["--language","--level"],plain:["--json","--bail","--dry-run","--affected","--remote-only"]});
 });
 
 test("the catalogue row of the operation names exactly the options the parser accepts and a synopsis that starts with its name",()=>{
  const row=catalogue.operations.find(operation=>operation.name==="test-file") as {name:string;requires:string;synopsis:string;dryRun:boolean;progress:boolean;cancellable:boolean;flags:string[]}|undefined;
  expect(row,"catalogue row").toBeDefined();
- const accepted=testFileOptionNamesV1(),names=[...accepted.plain].sort(),declared=[...(row?.flags??[])].sort();
+ const accepted=testFileOptionNamesV1(),names=[...accepted.plain,...accepted.valued.filter(name=>name!=="--language")].sort(),declared=[...(row?.flags??[])].sort();
  expect(declared).toEqual(names);
  expect(row?.synopsis.startsWith("test-file ")).toBe(true);
  expect(row?.requires).toBe("none");
@@ -171,6 +171,40 @@ test("files resolve against the caller's directory first and the checkout second
 
 test("native path refusal fixtures agree with checkout resolution",()=>{
  for(const row of nativePathRefusals)expect(refusal(()=>resolveTestFilesV1(root,root,[row.file])),row.file).toBe(row.key);
+});
+
+test("a run on a source snapshot resolves its arguments against the snapshot it stands in even when it was handed the live checkout as its root",()=>{
+ const snapshot=mkdtempSync(join(tmpdir(),"test-file-run-")),live=mkdtempSync(join(tmpdir(),"test-file-checkout-")),outside=mkdtempSync(join(tmpdir(),"test-file-away-"));
+ try{
+  for(const base of [snapshot,live]){mkdirSync(join(base,"pkg","🧪️tests"),{recursive:true});writeFileSync(join(base,"pkg","🧪️tests","a.ts"),"");}
+  writeFileSync(join(outside,"o.ts"),"");
+  const environment={SEMIO_WORKSPACE_ROOT:snapshot};
+  expect(refusal(()=>resolveTestFilesV1(live,snapshot,["pkg/🧪️tests/a.ts"],undefined,live))).toBe("file.outside");
+  expect(testFileResolutionRootV1(live,environment,live)).toBe(snapshot);
+  expect(testFileResolutionRootV1(live,environment,undefined)).toBe(live);
+  expect(testFileResolutionRootV1(live,{},live)).toBe(live);
+  expect(testFileResolutionRootV1(live,{SEMIO_WORKSPACE_ROOT:"relative"},live)).toBe(live);
+  expect(testFileResolutionRootV1(live,{SEMIO_WORKSPACE_ROOT:join(live,"missing")},live)).toBe(live);
+  expect(resolveTestFilesV1(testFileResolutionRootV1(live,environment,live),snapshot,["pkg/🧪️tests/a.ts"],undefined,live)).toEqual(["pkg/🧪️tests/a.ts"]);
+  expect(refusal(()=>resolveTestFilesV1(testFileResolutionRootV1(live,environment,live),snapshot,[join(outside,"o.ts")],undefined,live))).toBe("file.outside");
+ }finally{rmSync(snapshot,{recursive:true,force:true});rmSync(live,{recursive:true,force:true});rmSync(outside,{recursive:true,force:true});}
+});
+
+test("a run on a source snapshot resolves its arguments against the snapshot it stands in even when it was handed the live checkout as its root",()=>{
+ const snapshot=mkdtempSync(join(tmpdir(),"test-file-run-")),live=mkdtempSync(join(tmpdir(),"test-file-checkout-")),outside=mkdtempSync(join(tmpdir(),"test-file-away-"));
+ try{
+  for(const base of [snapshot,live]){mkdirSync(join(base,"pkg","🧪️tests"),{recursive:true});writeFileSync(join(base,"pkg","🧪️tests","a.ts"),"");}
+  writeFileSync(join(outside,"o.ts"),"");
+  const environment={SEMIO_WORKSPACE_ROOT:snapshot};
+  expect(refusal(()=>resolveTestFilesV1(live,snapshot,["pkg/🧪️tests/a.ts"],undefined,live))).toBe("file.outside");
+  expect(testFileResolutionRootV1(live,environment,live)).toBe(snapshot);
+  expect(testFileResolutionRootV1(live,environment,undefined)).toBe(live);
+  expect(testFileResolutionRootV1(live,{},live)).toBe(live);
+  expect(testFileResolutionRootV1(live,{SEMIO_WORKSPACE_ROOT:"relative"},live)).toBe(live);
+  expect(testFileResolutionRootV1(live,{SEMIO_WORKSPACE_ROOT:join(live,"missing")},live)).toBe(live);
+  expect(resolveTestFilesV1(testFileResolutionRootV1(live,environment,live),snapshot,["pkg/🧪️tests/a.ts"],undefined,live)).toEqual(["pkg/🧪️tests/a.ts"]);
+  expect(refusal(()=>resolveTestFilesV1(testFileResolutionRootV1(live,environment,live),snapshot,[join(outside,"o.ts")],undefined,live))).toBe("file.outside");
+ }finally{rmSync(snapshot,{recursive:true,force:true});rmSync(live,{recursive:true,force:true});rmSync(outside,{recursive:true,force:true});}
 });
 
 test("on a source snapshot a heavy member linked from the live checkout resolves, and a file outside both roots is still refused",()=>{
@@ -283,17 +317,18 @@ test.skipIf(process.platform==="win32")("cancelling a run with SIGINT ends it wi
  if(process.platform!=="win32")expect(spawnSync("pgrep",["-f",sleeping],{encoding:"utf8"}).status).toBe(1);
 },120000);
 
-test("a file below a provider root runs the plain route and the provider supplies the Cargo preparation custody storage of the checkout it is given, the one the project scripts' contract targets run under: valid under the storage schema in both validators and inside that checkout's own cache partition and the lease store its machine shares (the live root's inside a snapshot lane, else the checkout's)",async()=>{
+test("a file below a provider root runs the plain route and the provider supplies the Cargo preparation custody storage of the checkout it is given, the one the project scripts' contract targets run under: valid under the storage schema in both validators and inside that checkout's own cache and lease partitions (a private checkout is its own root, never the live root of the lane the test runs in)",async()=>{
  const file=policy.providers[0]!.root+"/🧪️tests/🟦️.ts",route=routeTestFilesV1(root,[file],readTestFileTablesV1(root))[0]!;
  expect(route.mode).toBe("plain");
- const checkout=mkdtempSync(join(tmpdir(),"tf-provider-")),provided=await providedTestEnvironmentV1(policy.providers[0]!.provider,checkout),value=JSON.parse(provided.SEMIO_CARGO_PREPARATION_STORAGE!);
+ const checkout=mkdtempSync(join(tmpdir(),"tf-provider-")),liveRoot=process.env[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment];
+ delete process.env[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment];
+ const provided=await providedTestEnvironmentV1(policy.providers[0]!.provider,checkout).finally(()=>{if(liveRoot!==undefined)process.env[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment]=liveRoot;}),value=JSON.parse(provided.SEMIO_CARGO_PREPARATION_STORAGE!);
  try{
   expect(Object.keys(provided)).toEqual(["SEMIO_CARGO_PREPARATION_STORAGE"]);
   expect(new Ajv({strict:false}).compile(storageSchema)(value)).toBe(true);
   expect(validateJsonSchemaSubset(storageSchema,value)).toEqual([]);
   expect(value.version).toBe(1);
-  const leaseRoot=machineSharedRootV1(checkout,MACHINE_STATE_PROTOCOL_V1.shared.prefixes[0]!.split("/"));
-  for(const key of ["directory","leaseDirectory","program"]){expect(isAbsolute(value[key]),key).toBe(true);expect(value[key].startsWith((key==="leaseDirectory"?leaseRoot:checkout)+"/"),key).toBe(true);}
+  for(const key of ["directory","leaseDirectory","program"]){expect(isAbsolute(value[key]),key).toBe(true);expect(value[key].startsWith(checkout+"/"),key).toBe(true);}
   expect(value.directory.startsWith(join(checkout,".cache")),"the storage lies in the checkout's cache partition").toBe(true);
   expect(value.program.endsWith("📜️script.ts")).toBe(true);
  }finally{rmSync(checkout,{recursive:true,force:true});}
@@ -329,9 +364,9 @@ test("a signed suite admits its exact nested run target and refuses every other 
  const issued=processTestSuiteLaunchesV1(table.suites[0]!,root),base=createNativeBuildCallerCapabilitiesV1(root,["run","fixture:test"],"nx",{...process.env,SEMIO_BUILD_MODE:"prototype"});
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"signed-run-law",maximumElapsedMilliseconds:10000},{...base,launches:[...base.launches,...issued]},Date.now()),async invocation=>{
   expect(()=>readOwnedBuildInvocationV1(root,invocation,["run",target])).not.toThrow();
-  for(const args of [["run",target,"--exclude-dependencies"],["run","@semio-tech/framework-os-dev:dev-other-react-prototype"],["run",target,"--","--port","1"],["cargo","--","check"]]) expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).toThrow("Undeclared original Repo build selection");
+  for(const args of [["run",target,"--exclude-dependencies"],["run","@semio-tech/framework-os-dev:dev-other-react-prototype"],["run",target,"--","--port","1"],["cargo","--","check"]]) expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).toThrow("undeclared-original-repo-build-selection");
  });
- await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"signed-run-refusal",maximumElapsedMilliseconds:10000},base,Date.now()),async invocation=>expect(()=>readOwnedBuildInvocationV1(root,invocation,["run",target])).toThrow("Undeclared original Repo build selection"));
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"signed-run-refusal",maximumElapsedMilliseconds:10000},base,Date.now()),async invocation=>expect(()=>readOwnedBuildInvocationV1(root,invocation,["run",target])).toThrow("undeclared-original-repo-build-selection"));
 });
 
 test("the signed CAD publication reader admits only its declared catalog and exact command",async()=>{
@@ -340,9 +375,9 @@ test("the signed CAD publication reader admits only its declared catalog and exa
  const issued=processTestSuiteLaunchesV1(table.suites[0]!,root),args=issued[0]!.slice(1),base=createNativeBuildCallerCapabilitiesV1(root,["run","fixture:test"],"nx",{...process.env,SEMIO_BUILD_MODE:"prototype"});
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"signed-cad-reader-law",maximumElapsedMilliseconds:10000},{...base,launches:[...base.launches,...issued]},Date.now()),async invocation=>{
   expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).not.toThrow();
-  for(const other of [[...args.slice(0,-1),join(root,"other-catalog")],args.map(value=>value==="cad"?"other":value),[...args,"--extra"],args.map(value=>value==="--configuration=prototype"?"--configuration=release":value)])expect(()=>readOwnedBuildInvocationV1(root,invocation,other)).toThrow("Undeclared original Repo build selection");
+  for(const other of [[...args.slice(0,-1),join(root,"other-catalog")],args.map(value=>value==="cad"?"other":value),[...args,"--extra"],args.map(value=>value==="--configuration=prototype"?"--configuration=release":value)])expect(()=>readOwnedBuildInvocationV1(root,invocation,other)).toThrow("undeclared-original-repo-build-selection");
  });
- await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"unsigned-cad-reader-law",maximumElapsedMilliseconds:10000},base,Date.now()),async invocation=>expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).toThrow("Undeclared original Repo build selection"));
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"unsigned-cad-reader-law",maximumElapsedMilliseconds:10000},base,Date.now()),async invocation=>expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).toThrow("undeclared-original-repo-build-selection"));
 });
 
 test("a suite row's declared nested launches reach every file under both runners and admit exactly their own argument shape: the same fixture sees its launch admitted when the row declares it and refused when it does not, under the suite runner and under `repo test-file`, and no other shape is ever admitted",async()=>{
@@ -355,7 +390,7 @@ test("a suite row's declared nested launches reach every file under both runners
  expect(processTestSuiteLaunchesV1(testFileNarrowedSuiteV1(tableOf(true).suites[0]!,fixture),tableRoot)).toEqual([expected]);
  const suites=(await import("../../../../../../../🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json")).default as any,accepts=ajv.compile({$schema:suites.$schema,definitions:suites.definitions,$ref:"#/definitions/Table"} as never),declaredTable=JSON.parse(readFileSync(join(root,"🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🔣️.json"),"utf8"));
  expect(accepts(tableOf(true)),JSON.stringify(accepts.errors?.[0])).toBe(true);expect(accepts(declaredTable),JSON.stringify(accepts.errors?.[0])).toBe(true);
- expect(declaredTable.suites.filter((suite:any)=>suite.launches).map((suite:any)=>suite.id).sort()).toEqual(["component-reclaim","native-artifacts","native-component-closure","native-component-failures","native-component-jobs","native-component-real","native-component-retry","native-component-seal","native-component-streaming","native-queued-cancellation"]);
+ expect(declaredTable.suites.filter((suite:any)=>suite.launches).map((suite:any)=>suite.id).sort()).toEqual(["component-reclaim","native-artifacts","native-component-closure","native-component-failures","native-component-jobs","native-component-real","native-component-retry","native-component-seal","native-component-streaming","native-jobserver","native-queued-cancellation"]);
  for(const suite of declaredTable.suites)for(const entry of suite.launches??[])for(const path of entry.paths)expect(existsSync(join(root,"🧰️framework/🔨️modules/🏃️process",path)),path).toBe(true);
  const bad=JSON.parse(JSON.stringify(tableOf(true)));
  for(const mutate of [(value:any)=>{value.suites[0].launches[0].command="run";},(value:any)=>{value.suites[0].launches[0].extra=1;},(value:any)=>{value.suites[0].launches[0].paths=[1];},(value:any)=>{value.suites[0].launches=[];},(value:any)=>{delete value.suites[0].launches[0].arguments;}]){const copy=JSON.parse(JSON.stringify(bad));mutate(copy);expect(()=>readProcessTestTableV1(copy)).toThrow();}
@@ -425,18 +460,21 @@ test.skipIf(process.platform==="win32")("cancelling a run of a Python oracle wit
  expect(spawnSync("pgrep",["-f",sleeping],{encoding:"utf8"}).status).toBe(1);
 },120000);
 
-/** 📨️ The same file gets an identical envelope from `repo test-file` and from the suite runner under the orchestrator of `repo test`: the Original budget is the orchestrator's (unbounded unless `SEMIO_ORCHESTRATOR_BUDGET_MS` declares one), never the budget of the suite row, which only funds the tests of the file and the deadline guard of the run. */
+/** 📨️ The same file gets the envelope of its caller from `repo test-file` and from the suite runner under the orchestrator of `repo test`: a declared `SEMIO_ORCHESTRATOR_BUDGET_MS` is the Original budget of both; without one the suite runner is unbounded and `repo test-file` grants the finite budget its genuine births require (the funded timeout plus the elapsed slack), never the budget of the suite row. */
 test("identical envelope: a file run by test-file and by the suite runner under the orchestrator is born with the same Original budget, whatever the suite row declares",async()=>{
- const {runTestFileRoutesV1}=await import("../🏃️run/🟦️.ts"),{nxBootstrapEnvelopeV1}=await import("../../../⚡️caching/🚀️bootstrap/📜️script.ts"),{runProcessTestSuiteV1,processTestCheckoutV1,withProcessTestOutputV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🏃️run/🟦️.ts"),{createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{issueRepositoryScriptProvidersV1}=await import("../../../🏃️process/🔌️providers/🟦️.ts"),{createBuildBootstrapCapabilitiesV1}=await import("../../📥️caller/📤️child/🟦️.ts");
+ const {runTestFileRoutesV1,fundTestFileRouteV1}=await import("../🏃️run/🟦️.ts"),{testFileOriginalBudgetMs}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts"),{nxBootstrapEnvelopeV1}=await import("../../../⚡️caching/🚀️bootstrap/📜️script.ts"),{runProcessTestSuiteV1,processTestCheckoutV1,withProcessTestOutputV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🏃️run/🟦️.ts"),{createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{issueRepositoryScriptProvidersV1}=await import("../../../🏃️process/🔌️providers/🟦️.ts"),{createBuildBootstrapCapabilitiesV1}=await import("../../📥️caller/📤️child/🟦️.ts");
  const fixture=here+"/📨️envelope/🟦️.ts",tables=new Map() as ReturnType<typeof readTestFileTablesV1>,saved={budget:process.env.SEMIO_ORCHESTRATOR_BUDGET_MS,expect:process.env.SEMIO_TEST_ENVELOPE_EXPECT};
  try{
   for(const budget of [undefined,"7200000"]){
    if(budget===undefined)delete process.env.SEMIO_ORCHESTRATOR_BUDGET_MS;else process.env.SEMIO_ORCHESTRATOR_BUDGET_MS=budget;
    const orchestrator=nxBootstrapEnvelopeV1(root,["nx","run","x:y"],Object.fromEntries(Object.entries(process.env).filter(([name])=>!["SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SCRIPT_POLICY","SEMIO_SCRIPT_CAPABILITIES"].includes(name))),Date.now());
    expect(orchestrator.policy.maximumElapsedMilliseconds).toBe(budget===undefined?0:Number(budget));
-   process.env.SEMIO_TEST_ENVELOPE_EXPECT=JSON.stringify({maximumElapsedMilliseconds:orchestrator.policy.maximumElapsedMilliseconds});
+   const finite=testFileOriginalBudgetMs(fundTestFileRouteV1("plain",policy.plain.budgetMs,policy as never).milliseconds,policy.elapsedSlackMs);
+   if(budget===undefined)expect(finite).toBeGreaterThan(0);
+   process.env.SEMIO_TEST_ENVELOPE_EXPECT=JSON.stringify({maximumElapsedMilliseconds:budget===undefined?finite:orchestrator.policy.maximumElapsedMilliseconds});
    const routes=routeTestFilesV1(root,[fixture],tables,policy as never),viaTestFile=await runTestFileRoutesV1(root,routes,{bail:false,json:true,language:"en"},{policy:policy as never,tables,notice:()=>{}});
    expect(viaTestFile.files.map(row=>row.status),String(viaTestFile.files[0]?.error)+String(viaTestFile.files[0]?.tail)).toEqual(["passed"]);
+   process.env.SEMIO_TEST_ENVELOPE_EXPECT=JSON.stringify({maximumElapsedMilliseconds:orchestrator.policy.maximumElapsedMilliseconds});
    const row={id:"plain",budgetMs:1000,typecheck:"none" as const,files:["📨️envelope/🟦️.ts"]},table={version:1 as const,suites:[row],codeSuites:[],helpers:[]},tableRoot=resolve(root,dirname(fixture)),checkout=processTestCheckoutV1(tableRoot,root),environment={...process.env,SEMIO_WORKSPACE_ROOT:checkout} as NodeJS.ProcessEnv;
    issueRepositoryScriptProvidersV1(environment);
    const capabilities=await createBuildBootstrapCapabilitiesV1(checkout,testFileEnvelopeArgumentsV1(policy.plain.project,row.id),environment);
@@ -532,7 +570,7 @@ test("a file is owned by the Vitest config a project above it declares and that 
  try{
   const put=(file:string,text:string)=>{mkdirSync(dirname(join(base,file)),{recursive:true});writeFileSync(join(base,file),text);},package_="mod/📦️packages/🟦️typescript",config="../../🧪️tests/🎚️config/🟦️.ts";
   put(package_+"/📋️project.json",JSON.stringify({name:"@t/mod",metadata:{semio:{vitestConfigs:["{projectRoot}/"+config]}}}));
-  put("mod/🧪️tests/🎚️config/🟦️.ts","");put("mod/a/🧪️tests/🟦️.ts","");put("mod/b/🟦️.ts","");put("other/🧪️tests/🟦️.ts","");put("other/📋️project.json",JSON.stringify({name:"@t/other"}));
+  put("mod/🧪️tests/🎚️config/🟦️.ts","");put("mod/a/🧪️tests/🟦️.ts","");put("mod/c/🧪️tests/🟦️.ts","");put("mod/b/🟦️.ts","");put("other/🧪️tests/🟦️.ts","");put("other/📋️project.json",JSON.stringify({name:"@t/other"}));
   const loads:string[]=[],load=async(checkout:string,project:string,name:string)=>{loads.push(checkout===base?project+"|"+name:"wrong checkout");return {root:package_,include:["../../a/🧪️tests/🟦️.ts","../../a/**/🟨️.ts"],exclude:[],environment:"dom" as const};};
   const owners=await readTestFileVitestOwnersV1(base,["mod/a/🧪️tests/🟦️.ts","mod/b/🟦️.ts","other/🧪️tests/🟦️.ts","mod/a/🧪️tests/🟦️.ts".replace("a/","c/")],policy as never,load);
   expect(Object.fromEntries(owners)).toEqual({"mod/a/🧪️tests/🟦️.ts":{root:package_,config,environment:"dom"}});
@@ -573,15 +611,30 @@ test("a Rust or Go file never loads a Vitest config, so a machine without the Vi
  expect(owners.size).toBe(0);
 });
 
+test("a Bun test file never loads a foreign Vitest config, so a foreign config that cannot load refuses no Bun file",async()=>{
+ const bun="🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🚦️status/🟦️.ts",loads:string[]=[];
+ const foreign=(policy as {vitest:{foreignProjects:string[]}}).vitest.foreignProjects,owners=await readTestFileVitestOwnersV1(root,[bun],policy as never,async(_root,project)=>{loads.push(project);if(foreign.includes(project))throw Error("foreign config must not load");return {root:project,include:[],exclude:[],environment:"node" as const};});
+ expect(loads.filter(project=>foreign.includes(project))).toEqual([]);
+ expect(owners.size).toBe(0);
+ expect(testFileBunSourceV1("import {test} from \"bun:test\";",policy as never)).toBe(true);
+ expect(testFileBunSourceV1("import {it} from \"vitest\";",policy as never)).toBe(false);
+ expect(testFileBunSourceV1("import {it} from \"vitest\";\nimport {test} from \"bun:test\";",policy as never)).toBe(false);
+});
+
 test("mixed native and TypeScript paths resolve only the TypeScript Vitest owner",async()=>{
  const native="✏️s/🔌️plugins/📐️cad/🧪️tests/🦀️.rs",go="x/🐹️.go",typescript="fixture/example.test.ts";
- const loads:string[]=[];
+ const base=mkdtempSync(join(tmpdir(),"test-file-mixed-")),loads:string[]=[];
  const load=async(_root:string,project:string,config:string)=>{loads.push(project+"/"+config);return {root:".",include:[typescript],exclude:[],environment:"node" as const};};
- const owners=await readTestFileVitestOwnersV1(root,[native,go,typescript],policy as never,load);
+ try{
+ mkdirSync(join(base,"fixture"),{recursive:true});writeFileSync(join(base,"fixture","example.test.ts"),"import {it} from \"vitest\";");writeFileSync(join(base,"cfg.ts"),"");writeFileSync(join(base,"📋️project.json"),JSON.stringify({name:"@t/mixed",metadata:{semio:{vitestConfigs:["{projectRoot}/cfg.ts"]}}}));
+ const owners=await readTestFileVitestOwnersV1(base,[native,go,typescript],policy as never,load);
  expect(loads).toHaveLength(1);
  expect([...owners.keys()]).toEqual([typescript]);
+
+ mkdirSync(dirname(join(base,native)),{recursive:true});writeFileSync(join(base,native),"");
  const oldPolicy={...policy,runners:policy.runners.map(runner=>runner.id==="vitest"?{...runner,extensions:[...runner.extensions,".rs",".go"]}:runner)};
- await expect(readTestFileVitestOwnersV1(root,[native],oldPolicy as never,async()=>{throw Error("missing vitest");})).rejects.toMatchObject({key:"test-file.vitest.config-invalid"});
+ await expect(readTestFileVitestOwnersV1(base,[native],oldPolicy as never,async()=>{throw Error("missing vitest");})).rejects.toMatchObject({key:"test-file.vitest.config-invalid"});
+ }finally{rmSync(base,{recursive:true,force:true});}
 });
 
 test("the project's own declaration routes the gismap composition files that its renderer config includes to Vitest and leaves the Bun laws plain, as the project's test target runs them",async()=>{
@@ -667,15 +720,16 @@ test("a cargo-routed test file books at least the orchestration its nested cargo
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
-test("a suite books the peak its earlier local runs measured, never below the minimum nor above the machine's share, and the declared size while it has measured too little",async()=>{
- const {testFileBookingV1}=await import("../🛂️capacity/🟦️.ts"),{BUILD_HOST_CAPACITY_POLICY_V1:capacityPolicy}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts"),{recordHostOutcomeV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts"),lineage=["test-file","test-file:plain"],operation=capacityPolicy.operations.find(row=>row.name==="test-file")!;
- const learned=(peak:number,runs:number)=>Array.from({length:runs}).reduce<Parameters<typeof testFileBookingV1>[2]["store"]>((store,_,index)=>recordHostOutcomeV1(capacityPolicy,store,lineage,{operation:"test-file",jobs:1,peakMegabytes:peak,defaultMegabytes:operation.fixedMegabytes,activeMilliseconds:1000,peakAtMilliseconds:500,endedAtMs:1000+index,keepPeak:true}),{version:1,classes:{}}),input=(store:Parameters<typeof testFileBookingV1>[2]["store"],capacity:number)=>({declared:operation.fixedMegabytes,minimum:operation.minimumMegabytes!,capacity,store,now:2000});
- expect(testFileBookingV1(capacityPolicy,lineage,input({version:1,classes:{}},16384))).toBe(operation.fixedMegabytes);
- expect(testFileBookingV1(capacityPolicy,lineage,input(learned(2000,1),16384))).toBe(operation.fixedMegabytes);
- const measured=testFileBookingV1(capacityPolicy,lineage,input(learned(2000,4),16384));
- expect(measured).toBeGreaterThanOrEqual(2000);
- expect(testFileBookingV1(capacityPolicy,lineage,input(learned(100,4),16384))).toBe(operation.minimumMegabytes!);
- expect(testFileBookingV1(capacityPolicy,lineage,input(learned(20000,4),4000))).toBeLessThanOrEqual(Math.floor(4000*capacityPolicy.estimates.maximumShareBasisPoints/10000));
+test("a suite books the peak its earlier local runs measured, never below the minimum nor above the machine's share, and the declared size while it has measured too little (through the one gate need function)",async()=>{
+ const {BUILD_HOST_CAPACITY_POLICY_V1:capacityPolicy}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts"),{recordHostOutcomeV1,sizeGateRequestV1,sizeHostRequestV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts"),lineage=["test-file","test-file:plain"],operation=capacityPolicy.operations.find(row=>row.name==="test-file")!;
+ const declared=sizeHostRequestV1(capacityPolicy,{id:"test-file-1",operation:"test-file",host:{totalMegabytes:16384}})!;
+ type Store=Parameters<typeof recordHostOutcomeV1>[1];
+ const learned=(peak:number,runs:number)=>Array.from({length:runs}).reduce<Store>((store,_,index)=>recordHostOutcomeV1(capacityPolicy,store,lineage,{operation:"test-file",jobs:1,peakMegabytes:peak,defaultMegabytes:operation.fixedMegabytes,activeMilliseconds:1000,peakAtMilliseconds:500,endedAtMs:1000+index,keepPeak:true}),{version:1,classes:{}}),booking=(store:Store,capacity:number)=>sizeGateRequestV1(capacityPolicy,store,"tests",{id:"test-file-1",operation:"test-file",priority:declared.priority},capacity,2000,{declared,lineage,strategy:"peak"}).fixedMegabytes;
+ expect(booking({version:1,classes:{}},16384)).toBe(operation.fixedMegabytes);
+ expect(booking(learned(2000,1),16384)).toBe(operation.fixedMegabytes);
+ expect(booking(learned(2000,4),16384)).toBeGreaterThanOrEqual(2000);
+ expect(booking(learned(100,4),16384)).toBe(operation.minimumMegabytes!);
+ expect(booking(learned(20000,4),4000)).toBeLessThanOrEqual(Math.floor(4000*capacityPolicy.estimates.maximumShareBasisPoints/10000));
 });
 
 test("CAD native test plans disclose the funded Cargo preparation separately",()=>{
@@ -710,4 +764,54 @@ test("feature and adapter changes select one exact repository case",()=>{
   expect(valid(plan)).toBe(false);
   expect(validateTestFileDocumentV1("Plan",plan).length).toBeGreaterThan(0);
  }
+});
+
+test("a config that imports an installed package is evaluated in an isolated child and selects what vite itself resolves",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"vitest-selection-"));
+ try{
+  mkdirSync(join(base,"project"));
+  writeFileSync(join(base,"project","vitest.config.ts"),'import {defineConfig} from "vitest/config";\nexport default defineConfig({test:{include:["a/**/*.test.ts"],exclude:["a/skip/**"],environment:"jsdom"}});\n');
+  symlinkSync(resolve(import.meta.dir,"../../../../../../../../node_modules"),join(base,"node_modules"));
+  const selection=await loadTestFileVitestSelectionV1(base,"project","vitest.config.ts"),{loadConfigFromFile}=await import("vite"),oracle=await loadConfigFromFile({command:"serve",mode:"test",isSsrBuild:false,isPreview:false},join(base,"project","vitest.config.ts"),join(base,"project"),"silent",undefined,"runner");
+  const test=(oracle!.config as {test:{include:string[];exclude:string[];environment:string}}).test;
+  expect(selection.include).toEqual(test.include);expect(selection.exclude).toEqual(test.exclude);expect(selection.environment).toBe("dom");expect(selection.root).toBe("project");
+ }finally{rmSync(base,{recursive:true,force:true});}
+},60000);
+
+test("the level of a case run is the explicit flag, else a valid SEMIO_TEST_LEVEL, else quick, and it replaces the level word of the case target",()=>{
+ const parsed=(args:string[])=>testFileArgumentsV1([...args,"a.ts"]);
+ expect(testFileLevelV1(parsed(["--level=long"]),{})).toBe("long");
+ expect(testFileLevelV1(parsed(["--level=quick"]),{SEMIO_TEST_LEVEL:"long"})).toBe("quick");
+ expect(testFileLevelV1(parsed([]),{SEMIO_TEST_LEVEL:"long"})).toBe("long");
+ expect(testFileLevelV1(parsed([]),{SEMIO_TEST_LEVEL:"exhaustive"})).toBe("quick");
+ expect(testFileLevelV1(parsed([]),{})).toBe("quick");
+ const target=["./domain/📜️script.ts","cases","owner","quick","--case","slug"];
+ expect(testFileCaseArgumentsV1(target,"long")).toEqual(["./domain/📜️script.ts","cases","owner","long","--case","slug"]);
+ expect(testFileCaseArgumentsV1(target,"quick")).toEqual(target);
+ expect(target[3]).toBe("quick");
+});
+
+test("the terminal report of a case counts at the level it ran at",()=>{
+ for(const level of ["quick","long"])expect(testFileCaseCountsV1(`[test] level=${level} cases=1 executed=2 passed=2 failed=0 errored=0 parity=1/1`)).toEqual({pass:2,fail:0});
+ expect(testFileCaseCountsV1("[test] level=exhaustive cases=1 executed=2 passed=2 failed=0 errored=0 parity=1/1")).toBeUndefined();
+});
+
+test("the plan of a case shows the level it will run at, and every level source of the shared fixture resolves the same way",()=>{
+ const feature=JSON.parse(readFileSync(join(import.meta.dir,"case-selection.json"),"utf8"));
+ for(const row of feature.levels as {flag:string|null;environment:string|null;expected:string}[]){
+  const options=row.flag===null?{}:{level:row.flag as "quick"|"long"};
+  expect(testFileLevelV1(options,row.environment===null?{}:{SEMIO_TEST_LEVEL:row.environment}),JSON.stringify(row)).toBe(row.expected);
+ }
+ const directory=[feature.owner,policy.affected.testDirectory,feature.name].join("/");
+ const routes=routeTestFilesV1(root,resolveTestFilesV1(root,root,[directory+"/"+feature.feature]),new Map());
+ expect(routes[0]!.caseTarget?.arguments[3]).toBe("quick");
+ for(const level of ["quick","long"] as const){
+  const shown=testFileRoutesAtLevelV1(routes,level);
+  expect(shown[0]!.caseTarget?.arguments[3],level).toBe(level);
+  expect(shown[0]!.caseTarget?.arguments.filter((word,at)=>at!==3)).toEqual(routes[0]!.caseTarget!.arguments.filter((word,at)=>at!==3));
+  expect(validator("Plan")({version:1,files:shown}),level).toBe(true);
+  expect(renderTestFilePlanV1({version:1,files:shown},"en")).toContain(level==="long"?"long":"quick");
+ }
+ const plain=routeTestFilesV1(root,[policy.providers[0]!.root+"/🧪️tests/🟦️.ts"],readTestFileTablesV1(root));
+ expect(testFileRoutesAtLevelV1(plain,"long")).toEqual(plain);
 });

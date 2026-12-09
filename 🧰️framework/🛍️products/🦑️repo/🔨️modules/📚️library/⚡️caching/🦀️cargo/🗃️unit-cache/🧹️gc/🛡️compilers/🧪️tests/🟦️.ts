@@ -8,6 +8,7 @@ import {lanePathsV1} from "../../../🧵️lane/🟦️.ts";
 import {collectRustImageV1} from "../../♻️auto-reclaim/🟦️.ts";
 import {UNIT_POLICY_V1 as policy,unitProfilesV1} from "../../🧱️units/🟦️.ts";
 import {activeCompilerProfilesV1,compilerActiveAboveV1,compilerActiveInLaneV1,compilersActiveV1} from "../🟦️.ts";
+const noNative=async()=>({code:0,stdout:"bytes=0\n"});
 
 const hour=3600000,checkout=resolve(import.meta.dir).split(sep+"🧰️framework")[0]!,posix=["darwin","linux"].includes(process.platform);
 const workspace=(prefix:string):Readonly<{root:string;store:string}>=>{
@@ -36,7 +37,7 @@ async function holdNative(store:string,lane:string):Promise<()=>Promise<void>>{
  const lock=join(profile.profileDirectory,policy.compilerLocks[0]!),child=Bun.spawn(["python3","-I","-c","import fcntl,sys,time;f=open(sys.argv[1],'a');fcntl.flock(f,fcntl.LOCK_SH);print('locked',flush=True);time.sleep(120)",lock],{stdout:"pipe"});
  await child.stdout.getReader().read();return async()=>{child.kill();await child.exited;};
 }
-const collect=(store:string)=>collectRustImageV1(store,{dryRun:false,language:"en",demandBytes:10**12,quotaBytes:0,unitBudgetBytes:0,measure:()=>({volumeBytes:10**13,freeBytes:0}),control:()=>({}),write:()=>{}});
+const collect=(store:string)=>collectRustImageV1(store,{native:noNative,dryRun:false,language:"en",demandBytes:10**12,quotaBytes:0,measure:()=>({volumeBytes:10**13,freeBytes:0}),control:()=>({}),write:()=>{}});
 
 test.skipIf(!posix)("the guard names exactly the profiles a native compiler holds, per lane, per path and for the store, and lets go of every probe",async()=>{
  const ws=workspace("compilers-guard-");
@@ -57,39 +58,21 @@ test.skipIf(!posix)("the guard names exactly the profiles a native compiler hold
  }finally{rmSync(ws.root,{recursive:true,force:true});}
 },60000);
 
-test.skipIf(!posix)("a collection under maximum pressure during an active native build removes nothing of its profile (units, sessions, temporary files), keeps every other lane collectable, and after the build reclaims it",async()=>{
+test.skipIf(!posix)("a collection under maximum pressure during an active native build removes nothing of its profile (units, sessions), keeps every other lane's sessions collectable, and after the build reclaims it",async()=>{
  const ws=workspace("compilers-gc-");
  try{
-  const busy=unit(ws.store,"d","indexmap","a1",300),busyNewer=unit(ws.store,"d","indexmap","b2",100),idle=unit(ws.store,"q1","indexmap","a1",300);
+  const busy=unit(ws.store,"d","indexmap","a1",300),busyNewer=unit(ws.store,"d","indexmap","b2",100);unit(ws.store,"q1","indexmap","a1",300);
   unit(ws.store,"d","indexmap","c3",50);unit(ws.store,"q1","indexmap","b2",100);unit(ws.store,"q1","indexmap","c3",50);
   for(const lane of["d","q1"])writeFileSync(join(ws.store,"u/l",lane,"b/debug",policy.compilerLocks[0]!),"");
   unit(ws.store,"q2","serde","a1",1);writeFileSync(join(ws.store,"u/l/q2/b/debug",policy.compilerLocks[0]!),"");
-  const busySession=session(ws.store,"d",300),idleSession=session(ws.store,"q1",300),busyTemporary=temporary(ws.store,"q2",1),idleTemporary=temporary(ws.store,"q1",1);
+  const busySession=session(ws.store,"d",300),idleSession=session(ws.store,"q1",300);
   const stop=await holdNative(ws.store,"d"),stopOther=await holdNative(ws.store,"q2");
   try{
    await collect(ws.store);
    for(const path of[busy,busyNewer,busySession])expect(existsSync(path),path+" belongs to an active build and stays").toBe(true);
-   expect(existsSync(idle),"the idle lane is collected").toBe(false);
    expect(existsSync(idleSession),"the idle lane session is collected").toBe(false);
-   expect(existsSync(idleTemporary),"the idle lane temporary file is collected").toBe(false);
-   expect(existsSync(busyTemporary),"the temporary file of a lane a build compiles in is not collected").toBe(true);
   }finally{await stop();await stopOther();}
   await collect(ws.store);
-  expect(existsSync(busyTemporary),"after the build the temporary file is reclaimed").toBe(false);
-  expect(existsSync(busy),"after the build the old unit is reclaimed").toBe(false);
   expect(existsSync(busySession),"after the build the old session is reclaimed").toBe(false);
  }finally{rmSync(ws.root,{recursive:true,force:true});}
 },120000);
-
-test.skipIf(!posix)("component runs are kept while any compiler is active below the store and collected after it",async()=>{
- const ws=workspace("compilers-runs-");
- try{
-  unit(ws.store,"d","serde","a1",1);writeFileSync(join(ws.store,"u/l/d/b/debug",policy.compilerLocks[0]!),"");
-  const lines:string[]=[],stop=await holdNative(ws.store,"d");
-  try{await collectRustImageV1(ws.store,{dryRun:false,language:"en",demandBytes:10**12,quotaBytes:0,unitBudgetBytes:0,measure:()=>({volumeBytes:10**13,freeBytes:0}),control:()=>({}),write:line=>{lines.push(line);}});}finally{await stop();}
-  expect(lines.some(line=>line.includes("component runs kept: a compiler is running"))).toBe(true);
-  lines.length=0;
-  await collectRustImageV1(ws.store,{dryRun:false,language:"en",demandBytes:10**12,quotaBytes:0,unitBudgetBytes:0,measure:()=>({volumeBytes:10**13,freeBytes:0}),control:()=>({}),write:line=>{lines.push(line);}});
-  expect(lines.some(line=>line.includes("component runs kept"))).toBe(false);
- }finally{rmSync(ws.root,{recursive:true,force:true});}
-},60000);

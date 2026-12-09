@@ -58,6 +58,38 @@
       "en": "Land the callee and its callers in steps whose blast radius stays under the cap (repo affected --dependents <crate> shows it); the fleet board checks the rest.",
       "de": "Callee und Aufrufer in Schritten landen, deren Wirkungskreis unter der Grenze bleibt (repo affected --dependents <Crate> zeigt ihn); den Rest prüft die Flottentafel."
     },
+    "fanout.plan": {
+      "en": "Rust gate: {crates} crates exceed the cap of {cap}, fanned out as {groups} groups over up to {workers} fleet workers ({rounds} rounds at most)",
+      "de": "Rust-Prüfung: {crates} Crates überschreiten die Grenze von {cap}, verteilt auf {groups} Gruppen über bis zu {workers} Flotten-Worker (höchstens {rounds} Runden)"
+    },
+    "fanout.native": {
+      "en": "Rust gate: the fleet did not take group {id} ({reason}); groups that fall back run natively, one after another",
+      "de": "Rust-Prüfung: die Flotte übernahm Gruppe {id} nicht ({reason}); zurückgefallene Gruppen laufen nativ, eine nach der anderen"
+    },
+    "fanout.batch": {
+      "en": "Rust gate: native run {id} checks {groups} groups, {crates} crates of {workspace} in one shared build",
+      "de": "Rust-Prüfung: nativer Lauf {id} prüft {groups} Gruppen, {crates} Crates von {workspace} in einem gemeinsamen Build"
+    },
+    "fanout.progress": {
+      "en": "Rust gate: {done} of {total} groups finished, {failed} failing crates so far",
+      "de": "Rust-Prüfung: {done} von {total} Gruppen fertig, bisher {failed} kaputte Crates"
+    },
+    "fanout.line": {
+      "en": "Rust gate fan-out: {groups} groups, {fleet} on the fleet, {native} natively, {failing} with failing crates",
+      "de": "Rust-Prüfung Verteilung: {groups} Gruppen, {fleet} auf der Flotte, {native} nativ, {failing} mit kaputten Crates"
+    },
+    "fanout.group": {
+      "en": "  group {id} ({worker}): {count} failing: {crates}",
+      "de": "  Gruppe {id} ({worker}): {count} kaputt: {crates}"
+    },
+    "fanout.reason": {
+      "en": "{crates} crates in {groups} groups > {maximum} groups",
+      "de": "{crates} Crates in {groups} Gruppen > {maximum} Gruppen"
+    },
+    "fanout.refused": {
+      "en": "Rust gate: not verified and nothing was run, {crates} crates need {groups} groups but the fleet takes at most {maximum} ({workers} workers x {rounds} rounds, about {capacity} crates) in one landing. Split the change into steps that stay below that (repo affected --dependents <crate> shows the blast radius), or raise gate.fanout in the Rust change policy if the fleet has grown.",
+      "de": "Rust-Prüfung: nicht verifiziert und nichts ausgeführt, {crates} Crates brauchen {groups} Gruppen, die Flotte nimmt aber höchstens {maximum} ({workers} Worker x {rounds} Runden, etwa {capacity} Crates) in einer Landung. Die Änderung in Schritte unterhalb dieser Grenze teilen (repo affected --dependents <Crate> zeigt den Wirkungskreis) oder gate.fanout in der Rust-Änderungsrichtlinie erhöhen, wenn die Flotte gewachsen ist."
+    },
     "failure.touched": {
       "en": "  {crate}: {error} ({where}) - the changed crate does not compile",
       "de": "  {crate}: {error} ({where}) - das geänderte Crate übersetzt nicht"
@@ -67,8 +99,24 @@
       "de": "  {crate}: {error} ({where}) - ein Abhängiger von {via} übersetzt nicht mehr"
     },
     "failure.preexisting": {
-      "en": "  {crate}: {error} ({where}) - already broken before this change (fleet board), not counted",
-      "de": "  {crate}: {error} ({where}) - schon vor dieser Änderung kaputt (Flottentafel), nicht gezählt"
+      "en": "  {crate}: {error} ({where}) - already broken before this change (live tree or fleet board), not counted",
+      "de": "  {crate}: {error} ({where}) - schon vor dieser Änderung kaputt (Live-Baum oder Flottentafel), nicht gezählt"
+    },
+    "regressions.head": {
+      "en": "Regressions (blocking): {count}",
+      "de": "Regressionen (blockierend): {count}"
+    },
+    "preexisting.head": {
+      "en": "Pre-existing failures (not attributed to this change): {count}",
+      "de": "Bereits vorhandene Fehler (dieser Änderung nicht zugeschrieben): {count}"
+    },
+    "baseline.start": {
+      "en": "Rust gate: {count} crates fail, checking only them on the live tree to tell regressions from pre-existing failures",
+      "de": "Rust-Prüfung: {count} Crates scheitern, nur diese werden im Live-Baum geprüft, um Regressionen von vorhandenen Fehlern zu trennen"
+    },
+    "baseline.done": {
+      "en": "Rust gate: {same} of {count} failing crates fail the same way on the live tree",
+      "de": "Rust-Prüfung: {same} von {count} scheiternden Crates scheitern im Live-Baum genauso"
     },
     "failure.more": {
       "en": "  ... {count} more failing crates",
@@ -91,12 +139,8 @@
       "de": "Rust-Prüfung: Gruppe {id} läuft hier, kein Worker übernahm sie ({reason})"
     },
     "group.capacity-wait": {
-      "en": "Rust gate: group {id} waits for a capacity grant to run here ({seconds} s, bound {bound} s); {holder}",
-      "de": "Rust-Prüfung: Gruppe {id} wartet auf eine Kapazitätszusage für den lokalen Lauf ({seconds} s, Grenze {bound} s); {holder}"
-    },
-    "group.capacity-expired": {
-      "en": "Rust gate: group {id} not run, no capacity grant within {bound} s; waiting: {holder}",
-      "de": "Rust-Prüfung: Gruppe {id} nicht gelaufen, keine Kapazitätszusage innerhalb von {bound} s; wartet auf: {holder}"
+      "en": "Rust gate: group {id} waits for a capacity grant to run here ({seconds} s, queued without a bound); {holder}",
+      "de": "Rust-Prüfung: Gruppe {id} wartet auf eine Kapazitätszusage für den lokalen Lauf ({seconds} s, ohne Grenze eingereiht); {holder}"
     },
     "group.door": {
       "en": "Rust gate: group {id} runs `repo cargo` from the {kind} door {root} (implementation {identity}) over the sources of {overlay}",

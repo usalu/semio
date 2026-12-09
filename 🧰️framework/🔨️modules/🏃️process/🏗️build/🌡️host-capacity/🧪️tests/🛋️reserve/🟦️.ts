@@ -16,8 +16,8 @@ const policyOf=(withPolicy:boolean)=>readHostCapacityPolicyV1({...base.policy,me
 test("every verdict, reserve and session cap equals the independent Python oracle",()=>{
  fixture.cases.forEach((row,index)=>{
   const policy=policyOf(row.withPolicy),host={...fixture.host,totalMegabytes:row.totalMegabytes,availableMegabytes:(row as {availableMegabytes?:number}).availableMegabytes??fixture.host.availableMegabytes} as never;
-  const ledger=row.ledger.map((grant,at):HostGrantV1=>({id:`ledger${at}xxxx`,operation:"run",jobs:1,cpu:1,reservedMegabytes:grant.reservedMegabytes,admittedAtMs:0,observedMegabytes:grant.reservedMegabytes,pid:1,bootAtMs:0,...grant.session===null?{}:{session:grant.session}}));
-  const queue=row.queue.map((entry,at):HostWaiterV1=>({request:{id:`request${at}xxxx`,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:entry.fixedMegabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:1000000-1000+at,pid:1,...entry.session===null?{}:{session:entry.session}}));
+  const ledger=row.ledger.map((grant,at):HostGrantV1=>({id:`ledger${at}xxxx`,operation:"run",jobs:1,cpu:1,reservedMegabytes:grant.reservedMegabytes,admittedAtMs:0,observedMegabytes:grant.reservedMegabytes,pid:1,startMs:1,bootAtMs:0,...grant.session===null?{}:{session:grant.session}}));
+  const queue=row.queue.map((entry,at):HostWaiterV1=>({request:{id:`request${at}xxxx`,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:entry.fixedMegabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:1000000-1000+at,pid:1,startMs:1,...entry.session===null?{}:{session:entry.session}}));
   const evaluation=evaluateHostCapacityV1(policy,host,ledger,queue,1000000);
   expect(hostInteractiveReserveMegabytesV1(policy,host),row.name).toBe(expected[index]!.reserve);
   expect(hostSessionCapMegabytesV1(policy,host),row.name).toBe(expected[index]!.sessionCap??undefined);

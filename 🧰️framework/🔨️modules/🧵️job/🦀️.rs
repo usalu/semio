@@ -48,3 +48,11 @@ pub mod cancel_probe;
 
 #[cfg(test)]
 use semio_framework_value_testing_allocator as _;
+
+#[cfg(test)]
+#[path="🧪️tests/🔬️clock-stride/🦀️.rs"]
+mod clock_stride_tests;
+
+#[cfg(test)]
+#[path="🕰️clock-identity-and-budget/🧪️tests/🔁️commit-policy/🦀️.rs"]
+mod commit_policy_tests;

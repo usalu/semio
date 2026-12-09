@@ -1,0 +1,12 @@
+{
+  "validation": [
+    { "name": "type row", "types": [{ "name": "A", "version": 1, "typescript": "export type A = 1;" }], "error": null },
+    { "name": "interface row", "types": [{ "name": "A", "version": 2, "typescript": "export interface A {}" }], "error": null },
+    { "name": "unversioned row", "types": [{ "name": "A", "version": 0, "typescript": "export type A = 1;" }], "error": "no positive version" },
+    { "name": "duplicate row", "types": [{ "name": "A", "version": 1, "typescript": "export type A = 1;" }, { "name": "A", "version": 1, "typescript": "export type A = 2;" }], "error": "duplicate schema" },
+    { "name": "mismatched row", "types": [{ "name": "A", "version": 1, "typescript": "export type B = 1;" }], "error": "mismatched name" }
+  ],
+  "rendering": [
+    { "name": "header then rows separated by a blank line and ended by one newline", "header": "H\n\n", "types": ["export type A = 1;", "export type B = 2;"], "expected": "H\n\nexport type A = 1;\n\nexport type B = 2;\n" }
+  ]
+}

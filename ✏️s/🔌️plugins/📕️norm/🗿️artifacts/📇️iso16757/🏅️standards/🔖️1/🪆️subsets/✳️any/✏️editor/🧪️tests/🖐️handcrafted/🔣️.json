@@ -1,0 +1,155 @@
+{
+  "norm": "iso16757",
+  "side": "editor",
+  "defaultMode": "catalogue",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "windowKindPattern": "norm-iso16757-<role>",
+  "modes": [
+    {
+      "id": "catalogue",
+      "label": {
+        "en": "Catalogue",
+        "de": "Katalog"
+      },
+      "windows": [
+        "classes",
+        "sheet",
+        "checks"
+      ],
+      "signature": [
+        "classes"
+      ]
+    },
+    {
+      "id": "product",
+      "label": {
+        "en": "Product",
+        "de": "Produkt"
+      },
+      "windows": [
+        "geometry",
+        "viewport",
+        "diagrams",
+        "sheet",
+        "checks"
+      ],
+      "signature": [
+        "geometry",
+        "sheet"
+      ]
+    },
+    {
+      "id": "ports",
+      "label": {
+        "en": "Ports",
+        "de": "Anschlüsse"
+      },
+      "windows": [
+        "ports",
+        "geometry",
+        "checks"
+      ],
+      "signature": [
+        "ports"
+      ]
+    }
+  ],
+  "signatureWindows": [
+    {
+      "role": "classes",
+      "title": {
+        "en": "Class hierarchy",
+        "de": "Klassenhierarchie"
+      },
+      "vocabulary": {
+        "en": [
+          "Product class",
+          "Product group",
+          "Text alternative"
+        ],
+        "de": [
+          "Produktklasse",
+          "Produktgruppe",
+          "Textalternative"
+        ]
+      },
+      "commands": [
+        "setField",
+        "insertItem",
+        "removeItem"
+      ]
+    },
+    {
+      "role": "sheet",
+      "title": {
+        "en": "Property sheet",
+        "de": "Merkmalsblatt"
+      },
+      "vocabulary": {
+        "en": [
+          "Nominal diameter",
+          "Selection request",
+          "Property"
+        ],
+        "de": [
+          "Nennweite",
+          "Auswahlauftrag",
+          "Merkmal"
+        ]
+      },
+      "commands": [
+        "setField"
+      ]
+    },
+    {
+      "role": "geometry",
+      "title": {
+        "en": "Product geometry",
+        "de": "Produktgeometrie"
+      },
+      "vocabulary": {
+        "en": [
+          "Detailed preview",
+          "Body primitive",
+          "Representations",
+          "Placement"
+        ],
+        "de": [
+          "Detail-Vorschau",
+          "Grundkörper",
+          "Darstellungen",
+          "Platzierung"
+        ]
+      },
+      "commands": [
+        "setField"
+      ]
+    },
+    {
+      "role": "ports",
+      "title": {
+        "en": "Connection ports",
+        "de": "Anschlüsse"
+      },
+      "vocabulary": {
+        "en": [
+          "Connection ports",
+          "Direction",
+          "Table of the ports"
+        ],
+        "de": [
+          "Anschlüsse",
+          "Richtung",
+          "Tabelle der Anschlüsse"
+        ]
+      },
+      "commands": [
+        "setField"
+      ]
+    }
+  ]
+}

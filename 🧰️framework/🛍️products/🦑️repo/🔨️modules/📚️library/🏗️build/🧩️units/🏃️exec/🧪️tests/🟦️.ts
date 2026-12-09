@@ -44,7 +44,7 @@ test.skipIf(!binary || !artifacts)("public physical WIT actions publish exact ou
     const native = join(area, "n"), reference = join(area, "r");
     for (const row of fixture.cases) {
       const options = ["--root", source, "--spec", path(row.id)];
-      const result = invoke([...options, "--out-root", native, "--lang", "de"]);
+      const result = invoke([...options, "--out-root", native, "--language", "de"]);
       expect(result.exitCode, result.stderr.toString()).toBe(0);
       expect(result.stderr.toString()).toContain("units.native-wit-exec.served");
       expect(result.stderr.toString()).not.toContain("door.load");
@@ -106,7 +106,7 @@ for (const [site, expected] of [
     const plan = planUnitsV1(graph);
     const spec = Object.entries(unitSpecsV1(plan, area))[0]!;
     write(...spec);
-    const common = ["--spec", spec[0], "--root", directory, "--lang", "en"];
+    const common = ["--spec", spec[0], "--root", directory, "--language", "en"];
     const n = join(area, "n"), r = join(area, "r");
     const result = Bun.spawnSync([binary!, "units", "exec", ...common, "--out-root", n], {
       cwd: root, env: {...process.env, SEMIO_REPO_PROFILE: "1"}, stdout: "pipe", stderr: "pipe", timeout: 10000,

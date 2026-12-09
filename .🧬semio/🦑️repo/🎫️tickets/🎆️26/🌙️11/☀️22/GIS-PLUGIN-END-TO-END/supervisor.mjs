@@ -30,8 +30,8 @@ export function standaloneGis2dSourceCutV1(args){return retainedSourceCut(args,"
 export function retainedHubSourceCutV1(args){return retainedSourceCut(args,"--retained-hub");}
 export function assertOfferedV1(value){if(!value||typeof value!=="object"||value.offered!==true)throw Error("The local session broker is not offered");}
 
-export function assertOneJobSupervisorGrantV1(grant){
- if(grant?.jobs!==1||!Number.isSafeInteger(grant.reservedMegabytes)||grant.reservedMegabytes<3072)throw Error("One live repository capacity grant of at least 3072 MiB and exactly one job required");
+export function assertSupervisorGrantV1(grant){
+ if(!Number.isSafeInteger(grant?.jobs)||grant.jobs<1||grant.jobs>4||!Number.isSafeInteger(grant.reservedMegabytes)||grant.reservedMegabytes<3072)throw Error("One live repository capacity grant of 1 to 4 jobs and at least 3072 MiB required");
 }
 
 async function main(){
@@ -45,7 +45,7 @@ async function main(){
   import(pathToFileURL(resolve(workspace,"\u{1f9f0}\uFE0Fframework/\u{1f528}\uFE0Fmodules/\u{1f3c3}\uFE0Fprocess/\u{1f3d7}\uFE0Fbuild/\u{1f321}\uFE0Fhost-capacity/\u{1f3ab}\uFE0Fgate/\u{1f7e6}\uFE0F.ts")).href),
   import(pathToFileURL(resolve(workspace,"\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f991}\uFE0Frepo/\u{1f528}\uFE0Fmodules/\u{1f4da}\uFE0Flibrary/\u{1f3d7}\uFE0Fbuild/\u{1f321}\uFE0Fhost-capacity/\u{1f39b}\uFE0Fcontrol/\u{1f7e6}\uFE0F.ts")).href)
  ]);
- assertOneJobSupervisorGrantV1(readLiveHostCapacityReservationV1(process.env,BUILD_HOST_CAPACITY_POLICY_V1));
+ assertSupervisorGrantV1(readLiveHostCapacityReservationV1(process.env,BUILD_HOST_CAPACITY_POLICY_V1));
  if(process.env.S_HUB_URL||["1","true"].includes(process.env.S_LOCAL_ONLY??""))throw Error("The local broker requires the ordinary local Hub session configuration");
  const say=message=>{appendFileSync(join(generated,runPrefix+".log"),message+"\n");console.log(message);};
  const privateOrigin=privateSigned?await new Promise((accept,refuse)=>{const probe=createServer();probe.once("error",refuse);probe.listen(0,"127.0.0.1",()=>{const address=probe.address();if(!address||typeof address==="string"){probe.close();refuse(Error("Actual private Hub test port required"));return;}probe.close(error=>error?refuse(error):accept("http://127.0.0.1:"+address.port));});}):undefined;

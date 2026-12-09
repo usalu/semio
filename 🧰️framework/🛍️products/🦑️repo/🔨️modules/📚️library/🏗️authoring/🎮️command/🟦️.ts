@@ -10,6 +10,7 @@ import { parseCrateBudget, type CrateBudget } from "../📦️crate-tree/🗺️
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import { runToolSyncV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {writeResultLineV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+import { sayAuthoringV1 } from "../📖️texts/🟦️.ts";
 
 /** 📐️ Reads the crate budgets of `new crates`: `--target=<files>/<bytes>/<lines>` is what every crate aims for, `--hard=<files>/<bytes>/<lines>` is the limit the planner refuses to pack beyond. */
 export function crateBudgetFlags(flags: ReadonlySet<string>): { target: CrateBudget | undefined; hard: CrateBudget | undefined } {
@@ -188,14 +189,14 @@ export class CleanMechanismNewScript extends Script {
     const { runUnmirror } = await import("../📦️crate-tree/🪞️unmirror/🏃️run/🟦️.ts");
     const result = runUnmirror({ repoRoot: this.root, artifacts: [dirname(dirname(packageDir))], apply, log: (line) => console.log(`  ${line}`) });
     const report = result.report;
-    console.log(`new crates --unmirror: ${report.edits.size} file(s), ${result.manifests.size} manifest(s), ${report.removedLeaves} mirror re-export(s) removed, ${report.repointedLeaves + report.repointedChains} path(s) re-pointed, ${report.addedImports} import(s) added, ${report.removedModules} module(s) removed${apply ? `, ${result.written} written` : " (dry-run)"}.`);
+    sayAuthoringV1("command.new-crates-unmirror-file-s-manifest-s",{size:String(report.edits.size),size2:String(result.manifests.size),removedLeaves:String(report.removedLeaves),repointedChains:String(report.repointedLeaves + report.repointedChains),addedImports:String(report.addedImports),removedModules:String(report.removedModules),value:String(apply ? `, ${result.written} written` : " (dry-run)")});
     for (const line of [...report.unresolvedMirrors.map((entry) => `unresolved mirror re-export ${entry}`), ...report.multiMounted.map((entry) => `file mounted more than once, not edited ${entry}`), ...result.cycles.map((entry) => `dependency cycle ${entry}`), ...result.regressions.map((entry) => `audit regression ${entry}`), ...result.conflicts.map((entry) => `file changed while planning ${entry}`)]) console.error(`problem: ${line}`);
     if (result.cycles.length || result.regressions.length || result.conflicts.length || report.unresolvedMirrors.length) process.exit(1);
   }
 
   private report(rel: string, created: string[], skipped: string[], dryRun: boolean): void {
     const verb = dryRun ? "would create" : "created";
-    console.log(`new: ${rel} — ${verb} ${created.length} file(s), ${skipped.length} already present.`);
+    sayAuthoringV1("command.new-file-s-already-present",{rel:String(rel),verb:String(verb),count:created.length,count2:skipped.length});
     for (const p of created) console.log(`  ${dryRun ? "+ (dry-run)" : "+"} ${p}`);
   }
 }

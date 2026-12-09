@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-layout-layout-editor-commands-3"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Layout editor commands: the export commands (PDF, PNG, SVG, STEP, IDML and package) (part 3)"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-s-artifact-layout-layout-editor-commands-2 = { workspace = true }
+semio-s-artifact-layout-layout-model = { workspace = true }
+semio-s-artifact-layout-layout-mutations = { workspace = true }

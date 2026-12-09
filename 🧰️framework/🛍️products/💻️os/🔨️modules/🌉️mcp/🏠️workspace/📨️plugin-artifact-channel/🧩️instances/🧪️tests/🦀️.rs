@@ -30,3 +30,17 @@ fn readiness_requires_a_settled_ack_of_the_matching_captured_receipt() {
         }
     }
 }
+
+/// 🪪️ Regression (note `artifact_export` stall): the gateway opened its export guest as instance 0, whose live cleanup the mounted-owner identity refuses on every turn, so the archive load behind it never ran. The minimum is read from the mounted-owner schema, the rows are judged by `🐍️guest-instance-oracle.py`.
+#[test]
+fn guest_instances_start_at_the_mounted_owner_schema_minimum() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../../../🔌️plugin/🏇️mounted-owner/🧬️schema/🔣️.json")).unwrap();
+    let minimum = schema["$defs"]["IdentityV1"]["properties"]["instanceId"]["minimum"].as_u64().unwrap();
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("🧫️guest-instance-ids.json")).unwrap();
+    assert_eq!(corpus["minimum"].as_u64().unwrap(), minimum);
+    assert_eq!(u64::from(PluginArtifactChannel::FIRST_GUEST_INSTANCE), minimum);
+    for row in corpus["rows"].as_array().unwrap() {
+        let instance = row["instance"].as_u64().unwrap() as u32;
+        assert_eq!(PluginArtifactChannel::guest_instance_refusal(instance).is_some(), row["refused"].as_bool().unwrap(), "instance {instance}");
+    }
+}

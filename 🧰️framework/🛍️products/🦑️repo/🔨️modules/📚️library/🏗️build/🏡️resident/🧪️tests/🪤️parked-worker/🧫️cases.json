@@ -1,0 +1,10 @@
+{
+  "law": "A slice worker that the pool itself stopped while it waits for host capacity is continued within one evaluation after the wait can no longer be useful: when its footprint falls back under its grant (capacity frees, memory is given back), when the denial cooldown ends, or when the gate never answers within the growth wait; and a worker that is ended while stopped is continued first, so a termination signal is delivered.",
+  "grantMegabytes": 2048,
+  "overGrantBasisPoints": 11500,
+  "cases": [
+    {"name": "denied growth then footprint falls under the grant while parked", "gate": "deny", "growth": {"cooldownMilliseconds": 60000, "waitMilliseconds": 90000}, "footprints": {"first": 3500, "after": 500}, "then": "none", "expectCalls": ["suspend", "resume", "suspend", "resume"], "released": true},
+    {"name": "gate that ignores its abort signal never holds the worker past the growth wait", "gate": "silent", "growth": {"cooldownMilliseconds": 60000, "waitMilliseconds": 150}, "footprints": {"first": 3500, "after": 3500}, "then": "none", "expectCalls": ["suspend", "resume"], "released": true},
+    {"name": "cancel while parked continues the worker before ending it", "gate": "deny", "growth": {"cooldownMilliseconds": 60000, "waitMilliseconds": 90000}, "footprints": {"first": 3500, "after": 3500}, "then": "cancel", "expectCalls": ["suspend", "resume", "suspend", "resume", "terminate"], "released": true}
+  ]
+}

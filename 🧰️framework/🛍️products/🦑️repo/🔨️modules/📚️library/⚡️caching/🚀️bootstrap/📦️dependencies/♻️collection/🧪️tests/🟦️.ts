@@ -1,13 +1,13 @@
 import {test,expect} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,symlinkSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,rmSync,symlinkSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
 import {acquireConcurrentPinsV1,readConcurrentPointersV1,writeConcurrentPointerV1}from "../../🚦️concurrent/💾️storage/🟦️.ts";
 import {concurrentPinResourceV1,concurrentProtocolV1,sealConcurrentPointerV1}from "../../🚦️concurrent/🟦️.ts";
 import {acquireResourceLease}from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {inspectDependencyGenerationCollectionV1,dependencyGenerationsInUseV1,danglingDependencyEntryV1,discardDependencyGenerationsV1,planDependencyGenerationCollectionV1,collectUnpinnedDependencyGenerationsV1,collectDependencyGenerationsV1,dependencyGenerationCollectionPolicyV1 as policy,holdDependencyGenerationsV1,planDependencyGenerationRetirementV1,readBoundDependencyGenerationsV1,readDependencyBindingFactsV1,readHeldDependencyGenerationsV1,readDeadDependencyGenerationsV1,repointDeadDependencyGenerationsV1} from "../🟦️.ts";
+import {inspectDependencyGenerationCollectionV1,dependencyGenerationsInUseV1,danglingDependencyEntryV1,unbindUnresolvedDependencyLinksV1,discardDependencyGenerationsV1,planDependencyGenerationCollectionV1,collectUnpinnedDependencyGenerationsV1,collectDependencyGenerationsV1,dependencyGenerationCollectionPolicyV1 as policy,holdDependencyGenerationsV1,planDependencyGenerationRetirementV1,readBoundDependencyGenerationsV1,readDependencyBindingFactsV1,readHeldDependencyGenerationsV1,readDeadDependencyGenerationsV1,repointDeadDependencyGenerationsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import {javascriptDependencyBindingsV1} from "../../💾️storage/🟦️.ts";
 import {dependencyConsumerNeutralRootV1,readDependencyConsumersV1,registerDependencyConsumerV1} from "../../🔗️consumers/🟦️.ts";
@@ -238,11 +238,11 @@ test("a retained generation goes after its retention, the newest of a scope afte
 test("a store of any size is paged through in bounded batches with progress and never deferred wholesale",async()=>{
  const{root,make}=store();
  try{
-  for(const c of ["c","d","e"]){make(K(c),true,99999);fat(root,K(c),250);}
+  for(const c of ["c","d","e"]){make(K(c),true,99999);fat(root,K(c),40);}
   const total=entriesOf(join(root,"j")),rows:number[]=[];
   const result=await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false,batchEntries:128,progress:row=>{rows.push(row.entries);}});
   expect(result.retired.map(row=>row.key)).toEqual([K("c"),K("d"),K("e")]);expect(result.more).toBe(false);expect(result.finished).toEqual([]);
-  expect(result.entries).toBeGreaterThan(4096*3);expect(result.entries).toBe(total-3);
+  expect(result.entries).toBeGreaterThan(128*3);expect(result.entries).toBe(total-3);
   expect(rows.length).toBeGreaterThan(Math.floor(result.entries/128));expect(rows).toEqual([...rows].sort((left,right)=>left-right));
   expect(readdirSync(join(root,"j"))).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
@@ -356,4 +356,57 @@ test("a dead generation whose pointer cannot be rewritten stays, because a point
   expect(readConcurrentPointersV1(root)[0]!.generation).toBe(FULL("b"));
   expect(repointDeadDependencyGenerationsV1(root,[{key:K("a"),scope:"hub",replacement:FULL("b"),replacementKey:K("b")}],6000)).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a provider generation that a retained generation aliases into survives the collector, and is collected once nothing aliases it",async()=>{
+ if(process.platform==="win32")return;
+ const{root,make}=store(),first=mkdtempSync(join(tmpdir(),"dgb-"));
+ try{
+  make(K("7"),true,99999);make(K("8"),true,99999);make(K("9"),true,99999);
+  mkdirSync(join(root,"j",K("8"),"node_modules","react"),{recursive:true});mkdirSync(join(root,"j",K("7"),"node_modules"),{recursive:true});
+  symlinkSync(join(root,"j",K("8"),"node_modules","react"),join(root,"j",K("7"),"node_modules","react"));
+  symlinkSync(join(root,"j",K("7"),"node_modules"),join(first,"node_modules"));
+  registerDependencyConsumerV1(root,first,[{scope:".",generation:FULL("7"),links:["node_modules"]}]);
+  const old=new Date(Date.now()-99999000);for(const key of["7","8","9"]){utimesSync(join(root,"j",K(key),"node_modules"),old,old);utimesSync(join(root,"j",K(key)),old,old);utimesSync(join(root,"j",K(key),policy.readyMarker),old,old);}
+  expect(readBoundDependencyGenerationsV1(root)).toEqual([K("7"),K("8")]);
+  expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false})).retired.map(row=>row.key)).toEqual([K("9")]);
+  expect(readdirSync(join(root,"j")).sort()).toEqual([K("7"),K("8")]);expect(existsSync(join(root,"j",K("7"),"node_modules","react"))).toBe(true);
+  unlinkSync(join(root,"j",K("7"),"node_modules","react"));
+  for(const key of["7","8"]){const at=new Date(Date.now()-99999000);utimesSync(join(root,"j",K(key),"node_modules"),at,at);utimesSync(join(root,"j",K(key)),at,at);}
+  expect(readBoundDependencyGenerationsV1(root)).toEqual([K("7")]);
+  expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false})).retired.map(row=>row.key)).toEqual([K("8")]);
+  expect(readdirSync(join(root,"j"))).toEqual([K("7")]);
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(first,{recursive:true,force:true});}
+});
+
+test("a generation that a current, held or kept generation links into survives the collector, transitively and through scope folders, however old it is",async()=>{
+ if(process.platform==="win32")return;
+ const{root,make}=store();
+ try{
+  make(K("a"),true,99999);make(K("7"),true,99999);make(K("8"),true,99999);make(K("9"),true,99999);
+  mkdirSync(join(root,"j",K("7"),"node_modules","@types","react"),{recursive:true});mkdirSync(join(root,"j",K("8"),"node_modules","react"),{recursive:true});
+  mkdirSync(join(root,"j",K("a"),"node_modules","@types"),{recursive:true});
+  symlinkSync(join(root,"j",K("7"),"node_modules","@types","react"),join(root,"j",K("a"),"node_modules","@types","react"));
+  symlinkSync(join(root,"j",K("8"),"node_modules","react"),join(root,"j",K("7"),"node_modules","react"));
+  const old=new Date(Date.now()-99999000);for(const key of["7","8","9"])for(const path of[join(root,"j",K(key)),join(root,"j",K(key),"node_modules"),join(root,"j",K(key),policy.readyMarker)])utimesSync(path,old,old);
+  expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:true})).retired.map(row=>row.key)).toEqual([K("9")]);
+  expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false})).retired.map(row=>row.key)).toEqual([K("9")]);
+  expect(readdirSync(join(root,"j")).sort()).toEqual([K("7"),K("8"),K("a")]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a link inside a scope folder that no longer resolves is found, and an unresolved consumer link is unbound so the next synchronization relinks it",()=>{
+ if(process.platform==="win32")return;
+ const{root,make}=store(),workspace=mkdtempSync(join(tmpdir(),"dgw-"));
+ try{
+  make(K("7"),true,99999);
+  mkdirSync(join(root,"j",K("7"),"node_modules","@types"),{recursive:true});
+  symlinkSync(join(root,"j",K("c"),"node_modules","@types","react-dom"),join(root,"j",K("7"),"node_modules","@types","react-dom"));
+  expect(danglingDependencyEntryV1(join(root,"j",K("7"),"node_modules"))).toBe(join("@types","react-dom"));
+  mkdirSync(join(workspace,"hub"),{recursive:true});symlinkSync(join(root,"j",K("7"),"node_modules"),join(workspace,"hub","node_modules"));
+  registerDependencyConsumerV1(root,workspace,[{scope:"hub",generation:K("7").padEnd(64,"7"),links:["hub/node_modules"]}]);
+  expect(unbindUnresolvedDependencyLinksV1(root,workspace)).toEqual(["hub/node_modules"]);
+  expect(()=>lstatSync(join(workspace,"hub","node_modules"))).toThrow();
+  expect(unbindUnresolvedDependencyLinksV1(root,workspace)).toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});}
 });

@@ -14,7 +14,7 @@ pub mod store;
 
 pub use semio_framework_repo_fleet_readiness as readiness;
 
-pub use model::{Detail, Freshness, Group, HostName, Point, Policy, Range, Ready, Request, Row, Scope, Series, SeriesKind, Snapshot, StoreState, Totals};
+pub use model::{Detail, Freshness, Group, HostName, Point, Policy, Range, Ready, Request, Row, Scope, Series, SeriesKind, Snapshot, StatusFailure, StatusView, StoreState, Totals};
 pub use store::{metric_label, metric_supported, metric_unit, origins_directory, read_snapshot, read_snapshot_with, read_snapshot_with_control, Reader};
 
 // #region 🔖️Tests

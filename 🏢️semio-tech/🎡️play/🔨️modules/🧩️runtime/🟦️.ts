@@ -45,6 +45,15 @@ export function playRuntimeComponentIds(targets: readonly PlaygroundBuildTarget[
   return [...new Set(targets.flatMap(row => runtimeComponentClosure(components, [playPaneClosureRoot(row)]) as string[]))].sort();
 }
 
+/** 🎬️ Projects a private replay receipt onto panes whose full component closure is installed. */
+export function playReplayTargets(scope: string, pluginIds: readonly string[]): readonly PlaygroundBuildTarget[] {
+  const installed = new Set(pluginIds);
+  const targets = playScopeTargets(scope).filter(target => playRuntimeComponentIds([target]).every(id => installed.has(id)));
+  if (targets.length === 0 || playRuntimeComponentIds(targets).length !== pluginIds.length)
+    throw new Error(`Play replay receipt does not match the component closure of any pane selection in ${scope}`);
+  return targets;
+}
+
 export type PlayRuntimeModuleLayout = {
   readonly pluginModuleDirNames: readonly string[];
   readonly extensionModuleDirNames: readonly string[];

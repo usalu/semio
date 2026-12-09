@@ -1,6 +1,6 @@
-import{readFileSync}from"node:fs";
+import{mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{createHash}from"node:crypto";
-import{dirname,join}from"node:path";
+import{dirname,join,posix}from"node:path";
 import{execFile}from"node:child_process";
 
 import{resolveLanguageV1}from"../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
@@ -48,17 +48,63 @@ export async function scopedSnapshotLockRootsV1(input:Readonly<{stage:string;fil
  return [...selected].sort();
 }
 
+/** 🧠️ Where settled lockfiles are remembered and which toolchain identity keys them. */
+export type SnapshotLockMemoV1=Readonly<{directory:string;toolchain?:()=>Promise<string>}>;
+
+let toolchainIdentity:Promise<string>|undefined;
+const cargoToolchainV1=():Promise<string>=>toolchainIdentity??=new Promise(done=>{
+ execFile("cargo",["--version","--verbose"],{env:{...process.env,CARGO_NET_OFFLINE:"true"},windowsHide:true,maxBuffer:limits.maximumBytes},(error,stdout)=>done(error===null?stdout:"unknown"));
+});
+
+/** 🧮️ The files whose bytes decide one workspace lock: every manifest, toolchain pin and Cargo configuration below its root plus the manifests reached through `path` dependencies outside it, transitively. */
+export function snapshotLockClosureV1(files:readonly string[],root:string,read:(path:string)=>string|undefined):readonly string[]{
+ const present=new Set(files),prefix=root===""?"":root+"/",closure=new Set<string>(),queue:string[]=[];
+ const decisive=(name:string)=>name===policy.manifestName||name===policy.lockName||name==="rust-toolchain"||name==="rust-toolchain.toml"||name==="config.toml"||name==="config";
+ for(const file of files)if(file.startsWith(prefix)&&decisive(file.split("/").at(-1)!)&&!file.slice(prefix.length).split("/").slice(0,-1).some(part=>policy.excludedFolders.includes(part))){closure.add(file);if(file.endsWith(policy.manifestName))queue.push(file);}
+ for(const name of ["rust-toolchain","rust-toolchain.toml",".cargo/config.toml",".cargo/config"])if(present.has(name))closure.add(name);
+ while(queue.length){
+  const manifest=queue.pop()!,text=read(manifest);
+  if(text===undefined)continue;
+  for(const match of text.matchAll(/\bpath\s*=\s*"([^"]+)"/gu)){
+   const target=posix.normalize(posix.join(posix.dirname(manifest),match[1]!)),candidate=(target==="."?"":target+"/")+policy.manifestName;
+   if(target.startsWith("..")||closure.has(candidate)||!present.has(candidate))continue;
+   closure.add(candidate);queue.push(candidate);
+  }
+ }
+ return [...closure].sort();
+}
+
+/** 🔑️ The memo key of one workspace lock: the digest of its toolchain identity and the path and bytes of every closure file. */
+export function snapshotLockKeyV1(closure:readonly string[],toolchain:string,read:(path:string)=>string|undefined):string{
+ const hash=createHash("sha256").update(toolchain+"\n");
+ for(const path of closure)hash.update(path+"\0"+createHash("sha256").update(read(path)??"").digest("hex")+"\n");
+ return hash.digest("hex");
+}
+
+const memoKeep=512;
+const pruneMemo=(directory:string):void=>{
+ try{
+  const rows=readdirSync(directory).filter(name=>name.endsWith(".lock")).map(name=>({name,at:statSync(join(directory,name)).mtimeMs})).sort((a,b)=>b.at-a.at);
+  for(const row of rows.slice(memoKeep))rmSync(join(directory,row.name),{force:true});
+ }catch{}
+};
+
 /** 🔌️ Verifies or refreshes the lockfile beside one staged manifest, offline, and says what it did. */
 export type SnapshotLockEnsureV1=(input:Readonly<{manifest:string;stage:string;signal:AbortSignal;report:(line:string)=>void;language:CargoLockLanguageV1}>)=>Promise<CargoLockOutcomeV1>;
 
+/** 📡️ Preserves the child outcome and propagates caller cancellation. */
+export function snapshotCargoResultV1(error:(Error&{code?:string|number|null;signal?:string|null})|null,stdout:string,stderr:string,signal:AbortSignal):CargoLockRunV1{
+ if(error===null)return {status:0,stdout,stderr};
+ const code=error.code;
+ if(typeof code==="number")return {status:code,stdout,stderr};
+ signal.throwIfAborted();
+ if(code==="ENOENT")throw error;
+ return {status:null,signal:error.signal??null,stdout,stderr};
+}
+
 const runCargo=(args:readonly string[],cwd:string,signal:AbortSignal):Promise<CargoLockRunV1>=>new Promise((done,fail)=>{
  execFile("cargo",[...args],{cwd,env:{...process.env,CARGO_NET_OFFLINE:"true"},signal,maxBuffer:limits.maximumBytes,windowsHide:true},(error,stdout,stderr)=>{
-  if(error===null)return done({status:0,stdout,stderr});
-  const code=(error as NodeJS.ErrnoException).code;
-  if(typeof code==="number")return done({status:code,stdout,stderr});
-  signal.throwIfAborted();
-  if(code==="ENOENT")return fail(error);
-  done({status:null,stdout,stderr});
+  try{done(snapshotCargoResultV1(error,stdout,stderr,signal));}catch(cause){fail(cause);}
  });
 });
 
@@ -74,7 +120,7 @@ export const stagedCargoLockEnsurerV1=(run:typeof runCargo):SnapshotLockEnsureV1
 };
 export const ensureStagedCargoLockV1=stagedCargoLockEnsurerV1(runCargo);
 
-export type SnapshotLockSettleInputV1=Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void;ensure?:SnapshotLockEnsureV1;strict?:boolean;language?:CargoLockLanguageV1;scope?:Readonly<{manifests:readonly string[];workspaceManifest:(stage:string,manifest:string)=>string|undefined|Promise<string|undefined>}>}>;
+export type SnapshotLockSettleInputV1=Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void;ensure?:SnapshotLockEnsureV1;strict?:boolean;language?:CargoLockLanguageV1;memo?:SnapshotLockMemoV1|false;scope?:Readonly<{manifests:readonly string[];workspaceManifest:(stage:string,manifest:string)=>string|undefined|Promise<string|undefined>}>}>;
 
 /** 🔒️ Settles the lockfiles of a staged copy before it is sealed so the snapshot is self-consistent: a lockfile that lags its manifests is refreshed offline inside the copy and its relative path is returned; one that cannot be settled stays as captured and is reported, or, when `strict`, refuses the capture before any expensive grant is waited for. The live tree is never written.
  * @see ./🧪️tests/🟦️.ts
@@ -82,13 +128,24 @@ export type SnapshotLockSettleInputV1=Readonly<{stage:string;files:readonly stri
 export async function settleSnapshotCargoLocksV1(input:SnapshotLockSettleInputV1):Promise<readonly string[]>{
  const{stage,files,signal,onEvent,ensure=ensureStagedCargoLockV1,strict=false}=input,language=input.language??resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=(line:string)=>onEvent?.(line);
  const roots=input.scope?await scopedSnapshotLockRootsV1({...input.scope,stage,files,signal}):snapshotLockRootsV1(files),changed:string[]=[],failures:Error[]=[];
+ const memo=input.memo===false?undefined:input.memo??(input.ensure?undefined:{directory:join(dirname(stage),".lock-memo")});
+ const staged=(path:string):string|undefined=>{try{return readFileSync(join(stage,...path.split("/")),"utf8");}catch{return undefined;}};
+ const toolchain=memo?await(memo.toolchain??cargoToolchainV1)():"";
  let next=0;
  await Promise.all(Array.from({length:Math.min(policy.concurrency,roots.length)},async()=>{
   while(next<roots.length){
    signal.throwIfAborted();
    const root=roots[next++]!,label=root===""?".":root,lock=join(stage,...(root===""?[]:root.split("/")),policy.lockName),manifest=join(dirname(lock),policy.manifestName),before=digestOf(lock);
    try{
-    await ensure({manifest,stage,signal,report,language});
+    const key=memo?snapshotLockKeyV1(snapshotLockClosureV1(files,root,staged),toolchain,staged):undefined,remembered=memo&&key?join(memo.directory,key+".lock"):undefined;
+    let known:Buffer|undefined;
+    if(remembered)try{known=readFileSync(remembered);}catch{}
+    if(known!==undefined){
+     if(digestOf(lock)!==createHash("sha256").update(known).digest("hex"))writeFileSync(lock,known);
+    }else{
+     await ensure({manifest,stage,signal,report,language});
+     if(remembered){try{mkdirSync(memo!.directory,{recursive:true});const temporary=remembered+"."+process.pid+"."+next+".tmp";writeFileSync(temporary,readFileSync(lock));renameSync(temporary,remembered);pruneMemo(memo!.directory);}catch{}}
+    }
     if(digestOf(lock)!==before){changed.push((root===""?"":root+"/")+policy.lockName);report(say("settled",language,{root:label}));}
    }catch(error){
     signal.throwIfAborted();

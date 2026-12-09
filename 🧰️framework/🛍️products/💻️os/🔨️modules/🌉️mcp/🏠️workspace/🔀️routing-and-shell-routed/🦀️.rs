@@ -88,11 +88,17 @@ pub fn plugin_instance_slot(catalog: &Catalog, plugin_id: &str) -> Option<u32> {
     route_slot(catalog, &AppRoute { plugin_id: plugin_id.to_string(), app_id: None })
 }
 
-/// 🔢️ `route`'s position in [`distinct_routes`] — the `instance` every command of one call's sequence
+/// 🥇️ The slot of the first route, and the slot every capability-less call falls back to: guest instance ids start at [`PluginArtifactChannel::FIRST_GUEST_INSTANCE`], because a guest refuses instance 0 in its live cleanup.
+#[cfg(not(target_arch = "wasm32"))]
+pub const FIRST_ROUTE_SLOT: u32 = PluginArtifactChannel::FIRST_GUEST_INSTANCE;
+#[cfg(target_arch = "wasm32")]
+pub const FIRST_ROUTE_SLOT: u32 = 1;
+
+/// 🔢️ `route`'s position in [`distinct_routes`] counted from [`FIRST_ROUTE_SLOT`] — the `instance` every command of one call's sequence
 /// carries, so it decodes back to the same app via [`route_for_slot`] with no shared mutable state.
 #[cfg(not(target_arch = "wasm32"))]
 fn route_slot(catalog: &Catalog, route: &AppRoute) -> Option<u32> {
-    distinct_routes(catalog).iter().position(|candidate| candidate == route).map(|index| index as u32)
+    distinct_routes(catalog).iter().position(|candidate| candidate == route).map(|index| FIRST_ROUTE_SLOT + index as u32)
 }
 
 /// 🔢️ The instance slot of one bound artifact's own app.
@@ -111,7 +117,7 @@ pub fn capability_instance_slot(catalog: &Catalog, capability_id: &str) -> Optio
 /// `instance` back into for any `AppCommand` that carries no capability id of its own.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn route_for_slot(catalog: &Catalog, instance: u32) -> Option<AppRoute> {
-    distinct_routes(catalog).into_iter().nth(instance as usize)
+    distinct_routes(catalog).into_iter().nth(instance.checked_sub(FIRST_ROUTE_SLOT)? as usize)
 }
 
 /// 🏛️ Whether the catalog entry `capability_id` is owned by the framework layer every plugin guest embeds.

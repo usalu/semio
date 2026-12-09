@@ -1,0 +1,76 @@
+{
+  "sleepDriftMs": 5000,
+  "cases": [
+    {
+      "name": "macOS or Linux: the process clock stood still for 53 minutes, the uptime counted through",
+      "wallDelta": 3180000,
+      "sourceDeltas": [
+        10,
+        3180000
+      ],
+      "wake": true
+    },
+    {
+      "name": "Windows: the uptime counter stood still, the performance counter counted through",
+      "wallDelta": 3180000,
+      "sourceDeltas": [
+        3180000,
+        10
+      ],
+      "wake": true
+    },
+    {
+      "name": "a normal second",
+      "wallDelta": 1000,
+      "sourceDeltas": [
+        1000,
+        1000
+      ],
+      "wake": false
+    },
+    {
+      "name": "a normal second against an uptime of one second resolution that did not tick yet",
+      "wallDelta": 1000,
+      "sourceDeltas": [
+        1000,
+        0
+      ],
+      "wake": false
+    },
+    {
+      "name": "a wall clock step just below the drift threshold",
+      "wallDelta": 4999,
+      "sourceDeltas": [
+        0,
+        0
+      ],
+      "wake": false
+    },
+    {
+      "name": "a wall clock step at the drift threshold",
+      "wallDelta": 5000,
+      "sourceDeltas": [
+        0,
+        0
+      ],
+      "wake": true
+    },
+    {
+      "name": "every clock counts through the sleep: no sign, so no wake",
+      "wallDelta": 3180000,
+      "sourceDeltas": [
+        3180000,
+        3180000
+      ],
+      "wake": false
+    },
+    {
+      "name": "a single source that stood still",
+      "wallDelta": 3180000,
+      "sourceDeltas": [
+        10
+      ],
+      "wake": true
+    }
+  ]
+}

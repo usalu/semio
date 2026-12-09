@@ -1,3 +1,4 @@
+import{capturedLoaderPrefixV1}from"../../../../🍞️bun/🚚️launch/🟨️.mjs";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
@@ -23,7 +24,7 @@ test("consumer image and paid charge survive preparation cancellation and obey c
  const root=repositoryRootV1,control=createIssuedResourceControlV1(original,"test:native-reader-lifetime",280000),entry=relative(root,fileURLToPath(new URL("./📜️script.ts",import.meta.url))).replaceAll("\\","/"),snapshot=buildSourceClosureTextV1(await captureCompilerBuildSourceClosureV1(root,entry,original,control)),area=await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"r")),database=new Database(":memory:"),policy=new Ajv({strict:false}).compile({...nativeSchema,$ref:"#/definitions/Policy"});
  const invoke=async(directory:string,phase:string,id:string)=>{
   const chunks:{stdout:Buffer[];stderr:Buffer[]}={stdout:[],stderr:[]};let status:number|null=0,signal:string|null=null;
-  try{await runOwnedCommand(process.execPath,["--eval",buildSourceClosureStreamLoaderV1,"--",snapshot.sha256,directory,phase,id],root,"test:reader-lifetime:"+phase,0,{control,signal:control.signal,input:"",env:scriptResourceProcessEnvironmentV1(control,{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}),auxiliaryInput:{version:1,text:snapshot.text},output:{maximumBytes:1048576,maximumLines:8192},outputStyle:"static",outputConsumer:(bytes,stream)=>{chunks[stream].push(Buffer.from(bytes));}});}catch(error){if(!(error instanceof OwnedCommandFailure))throw error;status=error.outcome.status;signal=error.outcome.signal;}
+  try{await runOwnedCommand(process.execPath,[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),snapshot.sha256,directory,phase,id],root,"test:reader-lifetime:"+phase,0,{control,signal:control.signal,input:"",env:scriptResourceProcessEnvironmentV1(control,{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}),auxiliaryInput:{version:1,text:snapshot.text},output:{maximumBytes:1048576,maximumLines:8192},outputStyle:"static",outputConsumer:(bytes,stream)=>{chunks[stream].push(Buffer.from(bytes));}});}catch(error){if(!(error instanceof OwnedCommandFailure))throw error;status=error.outcome.status;signal=error.outcome.signal;}
   const stdout=Buffer.concat(chunks.stdout).toString("utf8"),stderr=Buffer.concat(chunks.stderr).toString("utf8"),records=stdout.split("\n").filter(line=>line.startsWith('{"phase":')).map(line=>JSON.parse(line) as Record<string,unknown>);
   return{status,signal,records,diagnostic:JSON.stringify({id,phase,status,signal,stdout:stdout.slice(-16384),stderr:stderr.slice(-32768)})};
  };

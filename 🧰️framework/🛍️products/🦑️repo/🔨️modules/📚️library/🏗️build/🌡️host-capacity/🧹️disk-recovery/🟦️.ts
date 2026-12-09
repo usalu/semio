@@ -6,6 +6,7 @@ import {readdirSync} from "node:fs";
 import {join,relative} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {followAbort,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📚️ The tuning of the recovery: the time one collector may take, how many consumers a refusal names, the entry budget of one size measurement, the environment variable that marks a child of the recovery and the consumers a refusal always names when they hold bytes (the image slack and the replica store). */
 export type DiskRecoveryPolicyV1=Readonly<{version:1;collectorBudgetMilliseconds:number;consumerBudgetMilliseconds:number;consumerCount:number;measureEntryLimit:number;environmentChild:string;environmentDeferred:string;environmentBunCache:string;namedConsumers:readonly string[];watermark:Readonly<{intervalMilliseconds:number;cooldownMilliseconds:number;deadlineMilliseconds:number}>}>;
@@ -42,15 +43,15 @@ const inodeTargetMetV1=(target:DiskInodeTargetV1|undefined):boolean=>{
 export function requireDiskWritersV1(rows:readonly DiskWriterRowV1[]=DISK_WRITERS_V1):readonly DiskWriterRowV1[]{
  const ids=new Set<string>(),priorities=new Set<number>(),ranks=new Set<number>();
  for(const row of rows){
-  if(ids.has(row.id)||priorities.has(row.priority))throw Error("Unique disk writer ids and priorities required / Eindeutige Plattenschreiber-Kennungen und -Prioritäten erforderlich: "+row.id);
+  if(ids.has(row.id)||priorities.has(row.priority))throw refuseBuildV1("invalid","host-capacity.unique-disk-writer-ids-and-priorities-required",{id:String(row.id)});
   ids.add(row.id);priorities.add(row.priority);
-  if(row.backingFloor&&(row.floor||row.class!=="derivable"||row.relief!=="host"||row.collector==="manual"))throw Error("Backing disk relief requires a bounded derivable host writer / Die Entlastung des Trägerlaufwerks erfordert einen begrenzten, ableitbaren Host-Schreiber: "+row.id);
-  if(row.inodeRank!==undefined){if(ranks.has(row.inodeRank))throw Error("Unique inode ranks required / Eindeutige Inode-Ränge erforderlich: "+row.id);ranks.add(row.inodeRank);}
-  if(row.command.trim()===""||row.bound.en.trim()===""||row.bound.de.trim()==="")throw Error("A command and a bound in both languages required / Ein Befehl und eine Grenze in beiden Sprachen erforderlich: "+row.id);
-  if(row.collector==="manual"&&row.relief==="none")throw Error("A manual writer must say what it relieves / Ein manueller Schreiber muss sagen, was er entlastet: "+row.id);
+  if(row.backingFloor&&(row.floor||row.class!=="derivable"||row.relief!=="host"||row.collector==="manual"))throw refuseBuildV1("failed","host-capacity.backing-disk-relief-requires-a-bounded-derivable",{id:String(row.id)});
+  if(row.inodeRank!==undefined){if(ranks.has(row.inodeRank))throw refuseBuildV1("invalid","host-capacity.unique-inode-ranks-required",{id:String(row.id)});ranks.add(row.inodeRank);}
+  if(row.command.trim()===""||row.bound.en.trim()===""||row.bound.de.trim()==="")throw refuseBuildV1("invalid","host-capacity.a-command-and-a-bound-in-both",{id:String(row.id)});
+  if(row.collector==="manual"&&row.relief==="none"&&row.class!=="derivable")throw refuseBuildV1("invalid","host-capacity.a-manual-writer-must-say-what-it",{id:String(row.id)});
  }
  const manual=rows.filter(row=>row.collector==="manual").map(row=>row.priority),automatic=rows.filter(row=>row.collector!=="manual").map(row=>row.priority);
- if(manual.length&&automatic.length&&Math.min(...manual)<Math.max(...automatic))throw Error("Manual writers come after every automatic one / Manuelle Schreiber folgen nach allen automatischen");
+ if(manual.length&&automatic.length&&Math.min(...manual)<Math.max(...automatic))throw refuseBuildV1("failed","host-capacity.manual-writers-come-after-every-automatic-one");
  return rows;
 }
 

@@ -42,7 +42,7 @@
       "standard": "s.stdio.bcf.standard.2-1",
       "representation": "document",
       "mimes": ["application/vnd.bcf+xml"],
-      "extensions": [".bcf"],
+      "extensions": [".bcfzip"],
       "is_binary": true,
       "aliases": [],
       "neutral": true,
@@ -178,9 +178,9 @@
       ]
     },
     {
-      "id": "s.stdio.bcf.standard.2-1.representation.mime-application-vnd-bcf-xml-extension-bcf",
+      "id": "s.stdio.bcf.standard.2-1.representation.mime-application-vnd-bcf-xml-extension-bcfzip",
       "category": "representation",
-      "descriptor": "runtime-capability:representation:mime:application/vnd.bcf+xml|extension:.bcf",
+      "descriptor": "runtime-capability:representation:mime:application/vnd.bcf+xml|extension:.bcfzip",
       "claims": [
         {
           "namespace": "mime",
@@ -188,7 +188,7 @@
         },
         {
           "namespace": "extension",
-          "value": ".bcf"
+          "value": ".bcfzip"
         }
       ]
     },

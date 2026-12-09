@@ -31,7 +31,7 @@ import { playDevStaticDirMounts } from "../../🔨️modules/🧩️runtime/📦
 import { playActivationComponents, playExtensionDirectory, readPlayActivation } from "../../🔨️modules/🧩️runtime/♻️activation/🟦️.ts";
 import { playUnionReceiptVitePlugin } from "../../🔨️modules/🧩️runtime/♻️activation/🌐️vite/🟦️.ts";
 import { PLAY_HOST } from "../../🔨️modules/🧩️runtime/📇️catalog/🟦️.ts";
-import { playRuntimeModuleLayout, playScopeTargets } from "../../🔨️modules/🧩️runtime/🟦️.ts";
+import { playReplayTargets, playRuntimeModuleLayout, playScopeTargets } from "../../🔨️modules/🧩️runtime/🟦️.ts";
 import { playPageOrigins } from "../../🔨️modules/📦️site/📄pages/🟦️.ts";
 
 const playDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -42,21 +42,24 @@ const FRAMEWORK_ENGINE_OPTIMIZE_DEPS_EXCLUDE = ["@semio-tech/framework-surface-r
 
 /** 🎡️ Static assets every pane declares (meshes, map tiles, CAD examples). */
 const scope = process.env.SEMIO_TECH_PLAY_SCOPE;
-const runtimeTargets = playScopeTargets(scope);
 const engineFacet = scope === undefined ? "play" : "renderer";
-const resolvedPlaygroundAssets = runtimeTargets.flatMap(target => target.assets);
-const { extensionModuleDirNames } = playRuntimeModuleLayout(runtimeTargets);
-const scopeHasPuzzle = runtimeTargets.some(target => target.pluginId === "puzzle");
 
 type PlayComponentReplay = Readonly<{
   sourceRoot: string;
   moduleRoot: string;
-  activation: ReturnType<typeof readPlayActivation>;
+  activation: NonNullable<ReturnType<typeof readPlayActivation>>;
 }>;
 
 /** 🎬️ Creates the Play configuration for a verified private component replay or the live workspace. */
 export const playViteConfig = (replay?: PlayComponentReplay) => defineOwnedBuildConfigFactory(({ command, mode }) => {
   if (replay && (command !== "serve" || mode !== "prototype" || scope !== "standards")) throw Error("Component replay requires the prototype Standards server");
+  const runtimeTargets = replay
+    ? playReplayTargets(scope!, replay.activation.receipt.plugins.map(plugin => plugin.pluginId))
+    : playScopeTargets(scope);
+  const paneScope = replay ? runtimeTargets.map(target => target.variant).join(",") : scope;
+  const resolvedPlaygroundAssets = runtimeTargets.flatMap(target => target.assets);
+  const { extensionModuleDirNames } = playRuntimeModuleLayout(runtimeTargets);
+  const scopeHasPuzzle = runtimeTargets.some(target => target.pluginId === "puzzle");
   const development = command === "serve" ? replay?.activation ?? readPlayActivation(repoRoot, scope) : undefined;
   const pluginModulesDir = replay?.moduleRoot ?? builtPluginModulesRootIn(repoRoot, readBuildMode(mode));
   const installedExtensionsDir = development?.extensionsDirectory ?? pluginModulesDir;
@@ -68,7 +71,7 @@ export const playViteConfig = (replay?: PlayComponentReplay) => defineOwnedBuild
     publicDir: path.join(playDir, "🌐️public"),
     assetsInclude: ["**/*.wasm"],
     worker: { format: "es" },
-    define: { "import.meta.vitest": "undefined", "import.meta.env.SEMIO_TECH_PLAY_SCOPE": JSON.stringify(scope ?? ""), ...(command === "build" ? { "import.meta.env.SEMIO_PLAY_PAGE_ORIGINS": JSON.stringify(JSON.stringify(playPageOrigins(PLAY_HOST))) } : {}) },
+    define: { "import.meta.vitest": "undefined", "import.meta.env.SEMIO_TECH_PLAY_SCOPE": JSON.stringify(paneScope ?? ""), ...(command === "build" ? { "import.meta.env.SEMIO_PLAY_PAGE_ORIGINS": JSON.stringify(JSON.stringify(playPageOrigins(PLAY_HOST))) } : {}) },
     resolve: {
       alias: [
         ...playgroundSceneHostResolveAliases(repoRoot),

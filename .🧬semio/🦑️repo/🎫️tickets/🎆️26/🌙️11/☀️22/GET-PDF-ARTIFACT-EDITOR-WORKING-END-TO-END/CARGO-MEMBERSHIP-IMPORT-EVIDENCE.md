@@ -1,0 +1,5 @@
+# Cargo Membership Import Evidence
+
+The live Cargo workspace module imported `./🧭️membership/🟦️.ts` while that owner and its directory were absent. Lightweight import reproduced the browser failure (runs `20261209T141030783Z-33780-pc7atn` and `20261209T141157383Z-35335-so2xxv`). No alternate definition existed in the live tree or at that path in HEAD. The workspace module, its script-commands consumer, and membership text keys had recently changed, indicating an in-flight owner addition.
+
+A concurrent peer subsequently created the missing membership owner, schema and tests; no competing source write was made. The owner exports the type `CargoMembershipFindingV1` and the required functions `cargoMembershipUnhealableV1`, `sayCargoMembershipFindingsV1` and `cargoMembershipReportV1`. A new lightweight import of the Cargo workspace module passed (run `20261209T141930713Z-43185-c2zek8`), as did the membership schema and unhealable-findings test (one test, nine assertions; run `20261209T141936328Z-43271-r1viyr`). No browser or Cargo build was started for this check.

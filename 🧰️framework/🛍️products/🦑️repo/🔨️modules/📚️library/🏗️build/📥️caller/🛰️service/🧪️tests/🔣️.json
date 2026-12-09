@@ -655,7 +655,7 @@
    "args": [
     "run",
     "app:build",
-    "--lang=de"
+    "--language=de"
    ],
    "expect": "arguments"
   },

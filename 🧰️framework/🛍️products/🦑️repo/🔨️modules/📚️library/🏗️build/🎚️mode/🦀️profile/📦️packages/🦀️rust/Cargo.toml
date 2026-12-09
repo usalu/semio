@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-repo-build-profile"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The cargo profile policy of a build mode as Rust: the schema-driven rendering of the --config profile.<mode>.* selectors, the profile and build-dir arguments of one cargo invocation"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-build-profile"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { path = "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🦀️rust" }

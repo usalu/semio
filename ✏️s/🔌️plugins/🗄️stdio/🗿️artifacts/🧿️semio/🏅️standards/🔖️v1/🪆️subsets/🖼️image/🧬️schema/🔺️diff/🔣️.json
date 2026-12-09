@@ -26,12 +26,8 @@
     "icc": {
       "anyOf": [
         {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 255
-          }
+          "type": "string",
+          "format": "base64"
         },
         {
           "type": "null"
@@ -62,12 +58,8 @@
                     "type": "integer"
                   },
                   "rgba8": {
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 255
-                    }
+                    "type": "string",
+                    "format": "base64"
                   }
                 }
               }

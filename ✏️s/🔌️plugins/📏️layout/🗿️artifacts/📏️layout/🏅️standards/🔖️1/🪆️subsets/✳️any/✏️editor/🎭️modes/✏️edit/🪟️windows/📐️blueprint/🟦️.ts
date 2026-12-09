@@ -1,21 +1,14 @@
-/** 📐️ Layout editor — Blueprint window: typed twin of `🦀️.rs`'s view-model. Mirrors the
- * pane's exact `LayoutWindowConfig` and `LayoutWindowTransient` boundary —
- * the host canvas-2d layer payload plus the authoring surface's own ephemeral camera pose, absent
- * entirely from the viewer's read-only twin (see `👁️viewer/…/👁️preview/🟦️.ts`). */
+/** 📐️ Layout editor — Blueprint window: typed twin of `🦀️.rs`'s view-model. The window's persisted state is the generated
+ * `LayoutWindowConfig` (`../🎚️config/🧬️schema/🟦️`); this twin only names the window kind, its body and its surface. */
 
-/** ✏️ Ephemeral per-surface camera pose — mirrors the Rust `LayoutCamera`. */
-export interface LayoutCameraViewModel {
-  x: number;
-  y: number;
-  zoom: number;
-}
+import type { LayoutWindowConfig } from "../🎚️config/🧬️schema/🟦️";
 
 /** ✏️ The Blueprint window's typed view-model — mirrors the Rust `render()` boundary's inputs. */
 export interface LayoutBlueprintViewModel {
   windowKindId: "layout-blueprint";
   bodyKey: "layout.play.blueprint";
   surfaceId: "layout.play.blueprint";
-  camera: LayoutCameraViewModel;
+  config: LayoutWindowConfig;
 }
 
 export const LAYOUT_PLAY_WINDOW_BLUEPRINT = "layout-blueprint" as const;

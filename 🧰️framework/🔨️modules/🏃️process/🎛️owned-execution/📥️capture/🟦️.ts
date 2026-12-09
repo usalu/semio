@@ -1,3 +1,4 @@
+import{admissionWaitRelayEnvironmentV1,createAdmissionWaitRelayV1,stripAdmissionWaitRecordsV1}from"../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import{requireIssuedResourceControlV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,CallerBudgetExhaustedV1,ResourceLoanDeadlineExhaustedV1,firstFailureLanguagesV1}from"../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import{readOwnedCommandInputV1,type OwnedCommandInputV1}from"./📥️input/🟦️.ts";
 export type{OwnedCommandInputV1}from"./📥️input/🟦️.ts";
@@ -14,6 +15,7 @@ import {validateJsonSchemaSubset} from "../../../🧬️schema/✅️validator/�
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import outputSchema from "../🧬️schema/📬️output.json" with {type:"json"};
 import channelSchema from "./📡️channel/🧬️schema/🔣️.json" with {type:"json"};
+import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
 import{isAbsolute}from"node:path";
 import{ownedChildLostErrorV1,settleOwnedChildV1}from"../🏁️settlement/🟦️.ts";
 import{ownedCaptureIncompleteV1}from"./🩺️settlement/🟦️.ts";
@@ -163,8 +165,8 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
  const routed=routeRegisteredCommandV1(command,argv,cwd,options.control?scriptResourceProcessEnvironmentV1(options.control,options.env??process.env):options.env??process.env);
  const nativeInput=input!==undefined&&typeof Bun!=="undefined"&&process.platform!=="win32";
  const child=nativeInput
-  ?spawnOwnedBunCommandV1(routed.command,routed.arguments,cwd,routed.environment,{input,output:true})
-  :spawn(routed.command,[...routed.arguments],{cwd,env:routed.environment as NodeJS.ProcessEnv,shell:false,detached:process.platform!=="win32",stdio:[input||conversation?"pipe":"ignore","pipe","pipe"],windowsHide:true});
+  ?spawnOwnedBunCommandV1(routed.command,routed.arguments,cwd,admissionWaitRelayEnvironmentV1(routed.environment),{input,output:true})
+  :spawn(routed.command,[...routed.arguments],{cwd,env:admissionWaitRelayEnvironmentV1(routed.environment) as NodeJS.ProcessEnv,shell:false,detached:process.platform!=="win32",stdio:[input||conversation?"pipe":"ignore","pipe","pipe"],windowsHide:true});
  const unreap=reapWithParentV1(child.pid);
  let failed=false,stopped:unknown,closed=false,channel:ChannelOwner|undefined,rejectResidentHandshake:((error:unknown)=>void)|undefined;
  const stop=(cause:unknown)=>{if(!failed){failed=true;stopped=cause;rejectResidentHandshake?.(cause);conversation?.resident?.stop.abort(cause);}if(channel){channel.accepting=false;channelEnd(channel,{error:stopped});}if(!closed)terminateOwnedChildTree(child);};
@@ -178,7 +180,7 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
  const offer=(text:string)=>{if(!channel||channel.ended)return;lineBuffer+=text;let boundary:number;while((boundary=lineBuffer.indexOf("\n"))>=0){const line=lineBuffer.slice(0,boundary).replace(/\r$/u,"");lineBuffer=lineBuffer.slice(boundary+1);const waiter=channel.waiting.shift();if(waiter)waiter.resolve(line);else channel.lines.push(line);}};
  const flushChannel=()=>{if(!channel||channel.ended)return;if(lineBuffer){const waiter=channel.waiting.shift();if(waiter)waiter.resolve(lineBuffer);else channel.lines.push(lineBuffer);lineBuffer="";}channelEnd(channel,failed?{error:stopped}:undefined);};
  if(conversation){const control=options.control!;channel={control,live:true,accepting:true,ended:false,lines:[],waiting:[],pending:new Set(),failures:[],inputFrames:0,inputBytes:0,diagnostics:()=>streams.stderr,send:async request=>{const buffer="text"in request?Buffer.from(request.text,"utf8"):Buffer.from(request.base64,"base64");try{const stdin=child.stdin;if(!stdin)throw Error("Actual interactive child input required");const publishing=new Promise<void>((accept,reject)=>{let settled=false;const finish=(error?:Error|null)=>{if(settled)return;settled=true;stdin.removeListener("error",onError);stdin.removeListener("close",onClose);error?reject(error):accept();},onError=(error:Error)=>finish(error),onClose=()=>finish(Error("Owned interactive input closed before completion"));stdin.once("error",onError);stdin.once("close",onClose);try{stdin.write(buffer,finish);}catch(error){settled=true;stdin.removeListener("error",onError);stdin.removeListener("close",onClose);reject(error);}});void publishing.catch(stop);await awaitOriginal(publishing);}finally{buffer.fill(0);}},finishInput:async()=>{
-  const stream=child.stdin;if(!stream||stream.destroyed)throw Error("Actual child input channel required");
+  const stream=child.stdin;if(!stream||stream.destroyed)throw refuseProcessV1("invalid","owned-execution.actual-child-input-channel-required");
   await awaitOriginal(new Promise<void>((accept,reject)=>{
    const finish=(error?:Error|null)=>{stream.off("error",finish);stream.off("close",closed);if(error)reject(error);else accept();};
    const closed=()=>finish(Error("Owned child input closed before EOF"));
@@ -186,14 +188,14 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
   }));
  },terminal:async()=>{await awaitOriginal(terminal.then(()=>{}));if(failed)throw stopped;requireIssuedResourceControlV1(control);return await terminal;},close:()=>{if(channelClosing)return channelClosing;channel!.accepting=false;channelEnd(channel!);channelClosing=(async()=>{try{if(!closed){if(child.stdin&&!child.stdin.destroyed)child.stdin.end();terminateOwnedChildTree(child);}}catch(error){stop(error);}while(channel!.pending.size)await Promise.allSettled([...channel!.pending]);return await terminal;})();void channelClosing.catch(()=>{});return channelClosing;}};channelToken=Object.freeze({pid:child.pid??null})as OwnedCommandChannelV1;channelOwners.set(channelToken,channel);child.stdin?.on("error",error=>{if(channel?.accepting)stop(error);});}
  if(channel)channel.startStream=async sinks=>{
-  if(!channel||channel.streaming||channel.ended||lineBuffer||channel.lines.length||channel.waiting.length)throw Error("Drained live owned handshake required before streaming");
-  if(conversation?.resident&&(sinks!==conversation.resident.sinks||sinks.streamInput===true))throw Error("Exact resident output sinks required");
+  if(!channel||channel.streaming||channel.ended||lineBuffer||channel.lines.length||channel.waiting.length)throw refuseProcessV1("invalid","owned-execution.drained-live-owned-handshake-required-before-streaming");
+  if(conversation?.resident&&(sinks!==conversation.resident.sinks||sinks.streamInput===true))throw refuseProcessV1("invalid","owned-execution.exact-resident-output-sinks-required");
   child.stdout?.pause();child.stderr?.pause();channel.streaming=true;channel.streamingInput=sinks.streamInput===true;streamSinks=sinks;
   try{if(streams.stderr)await writeOwnedCommandOutputV1(sinks.stderr,streams.stderr,channel.control);streams.stderr="";}catch(error){stop(error);throw error;}
   finally{if(!failed){child.stdout?.resume();child.stderr?.resume();}}
  };
  const sendStream=(text:string,stream:"stdout"|"stderr"):void=>{
-  if(!text)return;if(!channel||!streamSinks)throw Error("Live owned output stream required");
+  if(!text)return;if(!channel||!streamSinks)throw refuseProcessV1("invalid","owned-execution.live-owned-output-stream-required");
   const output=child[stream];output?.pause();
   const work=channelWork(channel,()=>writeOwnedCommandOutputV1(streamSinks![stream],text,channel!.control));
   void work.then(()=>{if(!failed)output?.resume();},error=>{stop(error);});
@@ -201,11 +203,12 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
  const progress=async()=>{if(closed||!options.control)return;try{const remaining=checkResourceLeaseControl(options.control);if(separated){const publishing=Promise.resolve(options.control.publish({resource:command,mode:"shared",elapsedMs:performance.now()-started}));await awaitOriginal(publishing);await awaitOriginal(options.control.yieldContinuation());}if(!closed)timer=setTimeout(()=>{publication=progress();},Math.min(remaining??1000,1000));}catch(error){stop(error);}};
  const elide=options.output?.overflow==="elide"&&separated,half=elide?Math.max(1,Math.floor((options.output!.maximumBytes-256)/2)):0,kept={stdout:{head:"",tail:"",dropped:0},stderr:{head:"",tail:"",dropped:0}};
  const append=(text:string,stream:"stdout"|"stderr")=>{if(elide){const row=kept[stream];if(row.head.length<half){const take=text.slice(0,half-row.head.length);row.head+=take;text=text.slice(take.length);}row.tail+=text;if(row.tail.length>half){row.dropped+=row.tail.length-half;row.tail=row.tail.slice(-half);}return;}streams[stream]=separated?streams[stream]+text:(streams[stream]+text).slice(-65536);tail=separated?"":options.output?tail+text:(tail+text).slice(-65536);};
- const capture=(chunk:Buffer,stream:"stdout"|"stderr")=>{if(failed)return;try{if(streamSinks&&chunk.length>channelPolicy.maximumStreamChunkBytes)throw Error("Bounded owned output stream chunk required");rawBytes[stream]+=chunk.length;if(options.output&&!elide&&!streamSinks){advanceOwnedCommandCaptureCountersV1(counters,chunk,stream);if(counters.bytes>options.output.maximumBytes||counters.lines>options.output.maximumLines){const cause:OwnedCommandCaptureOverflowV1=Object.freeze({version:1,kind:"output-limit",program:command.length>256?command.slice(-256):command,programTruncated:command.length>256,stream,observedBytes:counters.bytes,observedLines:counters.lines,maximumBytes:options.output.maximumBytes,maximumLines:options.output.maximumLines});throw new CallerBudgetExhaustedV1(`Owned data capture output limit exceeded: ${cause.program} ${stream} ${cause.observedBytes}/${cause.maximumBytes} bytes ${cause.observedLines}/${cause.maximumLines} lines`,{cause});}}const text=separated?decodeOwnedCommandTextV1(strict[stream],chunk,command,stream,"chunk",rawBytes[stream],rawBytes.stdout+rawBytes.stderr):decoders[stream].write(chunk);if(streamSinks)sendStream(text,stream);else{append(text,stream);if(stream==="stdout")offer(text);}}catch(error){stop(error);}};
+ const capture=(chunk:Buffer,stream:"stdout"|"stderr")=>{if(failed)return;try{if(streamSinks&&chunk.length>channelPolicy.maximumStreamChunkBytes)throw refuseProcessV1("invalid","owned-execution.bounded-owned-output-stream-chunk-required");rawBytes[stream]+=chunk.length;if(options.output&&!elide&&!streamSinks){advanceOwnedCommandCaptureCountersV1(counters,chunk,stream);if(counters.bytes>options.output.maximumBytes||counters.lines>options.output.maximumLines){const cause:OwnedCommandCaptureOverflowV1=Object.freeze({version:1,kind:"output-limit",program:command.length>256?command.slice(-256):command,programTruncated:command.length>256,stream,observedBytes:counters.bytes,observedLines:counters.lines,maximumBytes:options.output.maximumBytes,maximumLines:options.output.maximumLines});throw new CallerBudgetExhaustedV1(`Owned data capture output limit exceeded: ${cause.program} ${stream} ${cause.observedBytes}/${cause.maximumBytes} bytes ${cause.observedLines}/${cause.maximumLines} lines`,{cause});}}const text=separated?decodeOwnedCommandTextV1(strict[stream],chunk,command,stream,"chunk",rawBytes[stream],rawBytes.stdout+rawBytes.stderr):decoders[stream].write(chunk);if(streamSinks)sendStream(text,stream);else{append(text,stream);if(stream==="stdout")offer(text);}}catch(error){stop(error);}};
  try{
   signal?.addEventListener("abort",abort,{once:true});if(signal?.aborted)abort();
-  for(const stream of ["stdout","stderr"]as const){const output=child[stream];if(!output)throw Error("Actual child output channel required");output.on("data",chunk=>capture(chunk,stream));output.once("error",stop);output.once("end",()=>{if(failed)return;try{const text=separated?decodeOwnedCommandTextV1(strict[stream],undefined,command,stream,"final",rawBytes[stream],rawBytes.stdout+rawBytes.stderr):decoders[stream].end();if(streamSinks)sendStream(text,stream);else{append(text,stream);if(stream==="stdout")offer(text);}if(stream==="stdout")flushChannel();}catch(error){stop(error);}});}
-  if(input&&!nativeInput){const stdin=child.stdin;if(!stdin)throw Error("Actual child input channel required");inputPublication=new Promise<void>((accept,reject)=>{let settled=false;const failure=(error:unknown)=>{if(!settled){settled=true;reject(error);}};stdin.once("error",failure);stdin.once("close",()=>{if(!settled)failure(Error("Owned child input closed before publication"));});stdin.end(input,()=>{if(!settled){settled=true;accept();}});});void inputPublication.catch(stop);}
+  const admissionRelay=createAdmissionWaitRelayV1();child.once("close",admissionRelay.end);child.once("exit",admissionRelay.end);
+  for(const stream of ["stdout","stderr"]as const){const output=child[stream];if(!output)throw refuseProcessV1("invalid","owned-execution.actual-child-output-channel-required");output.on("data",chunk=>{capture(chunk,stream);if(stream==="stderr")admissionRelay.feed(chunk);});output.once("error",stop);output.once("end",()=>{if(failed)return;try{const text=separated?decodeOwnedCommandTextV1(strict[stream],undefined,command,stream,"final",rawBytes[stream],rawBytes.stdout+rawBytes.stderr):decoders[stream].end();if(streamSinks)sendStream(text,stream);else{append(text,stream);if(stream==="stdout")offer(text);}if(stream==="stdout")flushChannel();}catch(error){stop(error);}});}
+  if(input&&!nativeInput){const stdin=child.stdin;if(!stdin)throw refuseProcessV1("invalid","owned-execution.actual-child-input-channel-required");inputPublication=new Promise<void>((accept,reject)=>{let settled=false;const failure=(error:unknown)=>{if(!settled){settled=true;reject(error);}};stdin.once("error",failure);stdin.once("close",()=>{if(!settled)failure(refuseProcessV1("failed","owned-execution.owned-child-input-closed-before-publication"));});stdin.end(input,()=>{if(!settled){settled=true;accept();}});});void inputPublication.catch(stop);}
   if(options.control){const remaining=checkResourceLeaseControl(options.control);timer=setTimeout(()=>{publication=progress();},Math.min(remaining??1000,1000));}if(conversation){try{
     if(conversation.resident){
      let expiry:ReturnType<typeof setTimeout>|undefined;
@@ -216,7 +219,7 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
       });
       if(failed)rejectResidentHandshake!(stopped);
       await Promise.race([interruption,Promise.resolve().then(()=>{if(failed)throw stopped;return conversation.body(channelToken!);})]);
-      if(!channel!.streaming)throw Error("Resident handshake must attach owned output sinks");
+      if(!channel!.streaming)throw refuseProcessV1("invalid","owned-execution.resident-handshake-must-attach-owned-output-sinks");
       if(failed)throw stopped;
       channel!.inputEnded=true;
      }finally{clearTimeout(expiry);rejectResidentHandshake=undefined;}
@@ -225,7 +228,7 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
    }catch(error){stop(error);}finally{await channel!.close();if(!failed&&channel!.failures.length)stop(channel!.failures[0]);}}result=await terminal;
  }catch(error){stop(error);result=await terminal;}
  finally{unreap();if(release)release();clearTimeout(timer);signal?.removeEventListener("abort",abort);try{await inputPublication;}catch(error){stop(error);}if(channel){await channel.close();channel.accepting=false;channel.live=false;}await publication;}
- if(failed)throw stopped;requireCompletedCaptureAuthorityV1(options.control,signal);if(!result)throw Error("Actual child terminal required");if(elide)for(const stream of ["stdout","stderr"]as const){const row=kept[stream];streams[stream]=row.head+(row.dropped>0?`\n[… ${row.dropped} characters elided / ${row.dropped} Zeichen ausgelassen …]\n`:"")+row.tail;}return{result:readOwnedCommandCaptureV1({version:1,...streams,...result}),tail};
+ if(failed)throw stopped;requireCompletedCaptureAuthorityV1(options.control,signal);if(!result)throw refuseProcessV1("invalid","owned-execution.actual-child-terminal-required");if(elide)for(const stream of ["stdout","stderr"]as const){const row=kept[stream];streams[stream]=row.head+(row.dropped>0?`\n[… ${row.dropped} characters elided / ${row.dropped} Zeichen ausgelassen …]\n`:"")+row.tail;}return{result:readOwnedCommandCaptureV1({version:1,...streams,stderr:stripAdmissionWaitRecordsV1(streams.stderr),...result}),tail};
  }finally{input?.fill(0);}
 }
 

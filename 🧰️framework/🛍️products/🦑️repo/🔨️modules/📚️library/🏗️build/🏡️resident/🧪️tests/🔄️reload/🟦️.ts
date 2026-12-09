@@ -15,7 +15,7 @@ import {createHostReloadV1,replaceHostServiceV1} from "../../🔄️reload/🟨�
 import {requestHostStatusV1,requestPlanV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {validatorV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
-import {hostReloadIdentityV1} from "../../../🧭️invocation/🔄️reload/🟦️.ts";
+import {hostReloadIdentityV1,hostSealedEntryKeyV1} from "../../../🧭️invocation/🔄️reload/🟦️.ts";
 import {sealedEntryOfV1} from "../../../🏛️sealed/🟦️.ts";
 import {resolveSealedImplementationV1} from "../../../🏛️sealed/📤️promotion/🟦️.ts";
 import {fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,testPolicyV1} from "../../../🏛️sealed/🧪️tests/🧫️fixtures/🟦️.ts";
@@ -72,6 +72,20 @@ describe("a running host service reloads onto a newer implementation",()=>{
   expect(answer.plan.tasks.length).toBeGreaterThan(0);
   expect(await service.closed).toBe("reload");expect(loads).toBe(1);expect(replaced).toBe(1);
   expect(events.indexOf("reload-draining")).toBeLessThan(events.indexOf("shutdown"));
+ },30000);
+ test("a draining host keeps its standing warden claim while a plan awaited by a client is in flight and releases it only when it ends",async()=>{
+  let wanted="";const calls:string[]=[],env=environment("standing"),implementation=digestOf("old-standing"),runtime=hostEndpointsV1(implementation,env),graph=JSON.parse(readFileSync(GRAPH,"utf8")),events:string[]=[];
+  const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>graph,loadSlice:async({onProgress}:any)=>{wanted=digestOf("new-standing");for(let at=1;at<=12;at++){await sleep(100);onProgress(at*100);}return{graph,generationPin:"g"};}});
+  const standingGrant={minimumMegabytes:1,peakBasisPoints:10000,refreshMilliseconds:50},standingClaim={pids:[process.pid],policy:standingGrant,claim:()=>{calls.push(events.includes("shutdown")?"claim-draining":"claim");},release:()=>{calls.push("release");}};
+  const service=createHostServiceV1({runtime,implementation,ports:{planner,standingClaim,reload:{identify:async()=>({implementation:wanted||implementation}),replace:async()=>({started:true})}},policy:{residentCheckMilliseconds:5000,reload:reloadPolicy,serviceStandingGrant:standingGrant},log:event=>events.push(event)});
+  await service.start();
+  const answer=await requestPlanV1({root:workspace("w-standing"),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();}});
+  expect(answer.plan.tasks.length).toBeGreaterThan(0);
+  expect(await service.closed).toBe("reload");
+  expect(calls).toContain("claim-draining");
+  expect(calls.filter(call=>call==="release")).toEqual(["release"]);
+  expect(calls.at(-1)).toBe("release");
+  expect(calls.filter(call=>call==="claim-draining").length).toBeGreaterThan(3);
  },30000);
  test("a plan that makes no progress for the stall bound is cut by the draining host",async()=>{
   let wanted="";const env=environment("stall"),implementation=digestOf("old-stall"),runtime=hostEndpointsV1(implementation,env),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
@@ -160,6 +174,13 @@ describe("the identity the tree wants",()=>{
   expect(await sealed(world.root)()).toMatchObject({implementation:world.digest,blocked:expect.stringContaining("Siegelquittung")});
   writeFileSync(receipt,kept);rmSync(world.store.snapshot(world.digest));writeFileSync(world.store.snapshot(world.digest),"damaged");
   expect(await sealed(world.root)()).toMatchObject({implementation:world.digest,blocked:expect.stringContaining("beschädigt")});
+ });
+ test("a sealed host finds the pointer the promoter published under the tree-relative key of the entry, whatever root asks, and the key matches an independent relative path",async()=>{
+  const key=await hostSealedEntryKeyV1(),entry=join(HERE,"../../🏛️sealed/🚪️entry/🟦️.ts"),repository=join(HERE,"../".repeat(8)),oracle=spawnSync(process.env.SEMIO_PYTHON??"python3",["-I","-c","import os,sys;print(os.path.relpath(sys.argv[1],sys.argv[2]).replace(os.sep,'/'))",entry,repository],{encoding:"utf8"}).stdout.trim();
+  expect(key).toBe(oracle);expect(key.startsWith("..")).toBe(false);
+  const root=makeFixtureWorkspaceV1("A"),digest=digestOf("published"),store=sealedEntryOfV1(root,key);
+  mkdirSync(store.directory,{recursive:true});writeFileSync(store.pointer,JSON.stringify({version:1,entry:key,digest,loader:digestOf("loader"),bytes:1,files:1,promotedAtMs:1,previous:[]}));
+  expect(await hostReloadIdentityV1(root,{SEMIO_SEALED_DOOR_DIGEST:running},running)()).toMatchObject({implementation:digest,blocked:expect.stringContaining("beschädigt")});
  });
  test("a sealed host without a published snapshot keeps its own implementation and says so",async()=>{
   const root=makeFixtureWorkspaceV1("A");

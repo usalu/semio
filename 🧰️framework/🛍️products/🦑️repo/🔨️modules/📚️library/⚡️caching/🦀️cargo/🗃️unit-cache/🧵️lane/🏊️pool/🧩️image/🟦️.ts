@@ -1,7 +1,8 @@
+import { refuseCachingV1 } from "../../../../../📖️texts/🟦️.ts";
 import{execFile}from"node:child_process";
 import{existsSync,readdirSync,statfsSync}from"node:fs";
 import{dirname,join,sep}from"node:path";
-import{NATIVE_IMAGE_SHARD_V1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardSizedBytesV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardMountedV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,reclaimLeakedNativeImageShardsV1,repairNativeImageShardsV1,retireNativeImageShardV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import{NATIVE_IMAGE_SHARD_V1,nativeImageHostFloorBytesV1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardSizedBytesV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardMountedV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,reclaimLeakedNativeImageShardsV1,repairNativeImageShardsV1,retireNativeImageShardV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{createNativeImageDetachPortV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts";
 import{growNativeImageShardPlannedV1,nativeImageGrowthPlanV1,nativeImageLaneSizingV1,shrinkNativeImageShardPlannedV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🟦️.ts";
 import{measureNativeImageCommitmentV1,nativeImageCommitmentDeclarableBytesV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
@@ -33,7 +34,7 @@ const REAL_WORLD:LaneImageWorldV1=Object.freeze({exists:existsSync,entries:path=
 
 /** 🌱️ Makes the image of one lane exist before its first byte is written: an existing shard is mounted again (after a reboot), a lane that has no files yet gets a shard of its own when the rule, the platform and the host allow it, a lane whose files already live in the home image stays there (mounting over them would hide them; a re-layout needs the quiet image). The lane never fails because of its image: every refusal and every error leaves it in the home image. */
 export async function ensureLaneImageV1(root:string,id:string,ports:LaneImagePortsV1|undefined,world:LaneImageWorldV1=REAL_WORLD,minimumFreeBytes?:number):Promise<LaneImageOutcomeV1>{
- if(minimumFreeBytes!==undefined&&(!Number.isSafeInteger(minimumFreeBytes)||minimumFreeBytes<=0||minimumFreeBytes>Number.MAX_SAFE_INTEGER-NATIVE_IMAGE_SHARD_V1.alignBytes))throw Error("A bounded compiler lane free-space minimum is required");
+ if(minimumFreeBytes!==undefined&&(!Number.isSafeInteger(minimumFreeBytes)||minimumFreeBytes<=0||minimumFreeBytes>Number.MAX_SAFE_INTEGER-NATIVE_IMAGE_SHARD_V1.alignBytes))throw refuseCachingV1("invalid","cargo.a-bounded-compiler-lane-free-space-minimum");
  const{exists,entries,mounted}=world;
  if(ports===undefined||!ports.rule.enabled)return{kind:"off"};
  const path=laneImagePathV1(id),home=nativeImageShardHomeLayoutV1(ports.directory),base=lanePathsV1(root,id).base;
@@ -51,8 +52,11 @@ export async function ensureLaneImageV1(root:string,id:string,ports:LaneImagePor
    const need=born?.();
    return need===undefined?undefined:nativeImageShardWantBytesV1(sizedRule,need);
   };
-  const made=await ensureNativeImageShardV1({directory:ports.directory,rule:birthRule,platform:ports.platform,path,hostFreeBytes:ports.hostFreeBytes,...ports.budgetBytes===undefined?{}:{budgetBytes:ports.budgetBytes},...ports.hostCommitment===undefined?{}:{hostRoomBytes:()=>laneImageHostRoomBytesV1(ports)},...measuredBirth===undefined?{}:{measuredNeedBytes:measuredBirth},now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock});
-  if(made.kind==="refused")return{kind:"refused",id,detail:made.reason};
+  const birth=()=>ensureNativeImageShardV1({directory:ports.directory,rule:birthRule,platform:ports.platform,path,hostFreeBytes:ports.hostFreeBytes,...ports.budgetBytes===undefined?{}:{budgetBytes:ports.budgetBytes},...ports.hostCommitment===undefined?{}:{hostRoomBytes:()=>laneImageHostRoomBytesV1(ports)},...measuredBirth===undefined?{}:{measuredNeedBytes:measuredBirth},now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock});
+  let made=await birth();
+  if(made.kind==="refused"&&made.reason==="commitment"&&(await reclaimIdleLaneImageCommitmentV1(root,ports,ports.now())).length>0)made=await birth();
+  if(made.kind==="refused"&&made.reason==="host-free"&&(await reclaimIdleLaneImagesForHostFreeV1(root,ports,ports.now(),nativeImageShardWantBytesV1(birthRule,birthRule.roots[0]?.needBytes??0))).length>0)made=await birth();
+  if(made.kind==="refused")return{kind:"refused",id,detail:made.reason==="commitment"?laneImageCommitmentDetailV1(ports):made.reason};
   if(made.kind==="home")return{kind:"home",id};
   const measure=ports.measure;
   if(made.kind==="existing"&&measure!==undefined){
@@ -71,6 +75,50 @@ export async function ensureLaneImageV1(root:string,id:string,ports:LaneImagePor
   }
   return{kind:made.kind,id:made.layout.id};
  }catch(error){return{kind:"failed",id,detail:String((error as Error)?.message??error).slice(0,300)};}
+}
+
+/** 🏷️ Names the lane images that hold the host-wide commitment, largest declaration first, as the detail of a refusal (`commitment: held by <id> <GiB>, ...`), so a refused lane says who holds the room instead of leaving the lane to fail later on a full mount. */
+export function laneImageCommitmentDetailV1(ports:Pick<LaneImagePortsV1,"directory">,limit=8):string{
+ const rows=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].sort((a,b)=>b.capacityBytes-a.capacityBytes||(a.id<b.id?-1:1));
+ return rows.length===0?"commitment":"commitment: held by "+rows.slice(0,limit).map(row=>row.id+" "+gib(row.capacityBytes)).join(", ")+(rows.length>limit?", +"+(rows.length-limit)+" more":"");
+}
+
+/** 🧹️ Frees declared capacity before a birth is refused for the host-wide commitment: while the room under the commitment ceiling is smaller than a birth promises, the idle lane images that nothing holds are retired whole, lanes without a retention claim first, the least recently used first (a claimed or live lane, a lane a process holds and a reserved lane are never touched; a busy mount stays). The room is measured again after every retirement, so only as many images go as the birth needs. Returns the ids retired.
+ * @see ../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts */
+export async function reclaimIdleLaneImageCommitmentV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number):Promise<readonly string[]>{
+ if(ports===undefined||!ports.rule.enabled||ports.hostCommitment===undefined)return[];
+ const retired:string[]=[],locks=join(root,layout.locks);
+ const retained=(id:string)=>laneRetainedV1(id,laneUsedMsV1(root,id),nowMs,readLaneV1(root,id)?.holdUntilMs);
+ const records=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].filter(record=>record.root===0&&!UNIT_CACHE_POLICY_V1.pool.reserved.includes(record.key)).sort((a,b)=>Number(retained(a.key))-Number(retained(b.key))||laneUsedMsV1(root,a.key)-laneUsedMsV1(root,b.key));
+ for(const record of records){
+  if(laneImageHostRoomBytesV1(ports)===undefined)break;
+  const claim=tryClaimV1(locks,"lane-"+record.key);if(!claim)continue;
+  try{
+   if(laneLiveV1(lanePathsV1(root,record.key),nowMs)||ports.holders!==undefined&&await ports.holders(nativeImageShardLayoutV1(ports.directory,record))>0)continue;
+   if(await retireNativeImageShardV1({directory:ports.directory,id:record.id,now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock}))retired.push(record.id);
+  }catch{}
+  finally{claim.release();}
+ }
+ return Object.freeze(retired);
+}
+
+/** 🧹️ Frees host bytes before a birth is refused because the host keeps less than its volume-scaled floor beside the image: the idle lane images that nothing holds are retired whole, the largest first (lanes without a retention claim before claimed ones; a live lane, a lane a process holds and a reserved lane are never touched), and the host free bytes are read again after each one, so only as many go as the birth needs (`wantBytes` above the floor). The birth is then tried again by the caller. Returns the ids retired.
+ * @see ../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts */
+export async function reclaimIdleLaneImagesForHostFreeV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,wantBytes:number):Promise<readonly string[]>{
+ if(ports===undefined||!ports.rule.enabled)return[];
+ const retired:string[]=[],locks=join(root,layout.locks),floor=nativeImageHostFloorBytesV1(ports.rule.volumeBytes);
+ const retained=(id:string)=>laneRetainedV1(id,laneUsedMsV1(root,id),nowMs,readLaneV1(root,id)?.holdUntilMs);
+ const records=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].filter(record=>record.root===0&&!UNIT_CACHE_POLICY_V1.pool.reserved.includes(record.key)).sort((a,b)=>Number(retained(a.key))-Number(retained(b.key))||b.capacityBytes-a.capacityBytes||(a.key<b.key?-1:1));
+ for(const record of records){
+  if(ports.hostFreeBytes()-floor>=wantBytes)break;
+  const claim=tryClaimV1(locks,"lane-"+record.key);if(!claim)continue;
+  try{
+   if(laneLiveV1(lanePathsV1(root,record.key),nowMs)||ports.holders!==undefined&&await ports.holders(nativeImageShardLayoutV1(ports.directory,record))>0)continue;
+   if(await retireNativeImageShardV1({directory:ports.directory,id:record.id,now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock}))retired.push(record.id);
+  }catch{}
+  finally{claim.release();}
+ }
+ return Object.freeze(retired);
 }
 
 /** 🗑️ Retires the images of lanes that are gone: a live lane shard whose lane directory is no longer there, or is mounted with no lane record left, and whose lane is neither claimed nor in use, is detached and its files removed, so every block of the lane returns to the host at once (a mounted image of at most 2^35 bytes gives freed blocks back only by trim). A busy image stays; returns the ids retired. */
@@ -172,10 +220,12 @@ export function laneImageLockV1(root:string,signal?:AbortSignal):LaneImagePortsV
   try{return await body();}finally{claim.release();}
  };
 }
-/** 📊️ The sizes a new lane image is sized from: the peak recorded for the lane affinity (workspace and crate set) (it outlives the lanes that reached it) and the sizes the collector recorded for the lanes of that crate set; without any evidence for the crate set (or without a crate set) the sizes of all lanes of the cache root, a lane without a record counts nothing. */
+/** 📊️ The sizes a new lane image is sized from: the peak recorded for the lane affinity (workspace and crate set) (it outlives the lanes that reached it) and the sizes the collector recorded for the lanes of that crate set; without evidence for a crate set the single largest size of all lanes of the cache root (a crate set nobody has built yet may be the heaviest one, and a lane image is sparse so room it never uses costs nothing; the 2026-12-08 hub build filled a 12 GiB image sized from the 95th percentile of small lanes), without a crate set the sizes of all lanes; a lane without a record counts nothing. */
 export function laneSizesV1(root:string,affinity?:string):readonly number[]{
  const peak=affinity===undefined?undefined:readLanePeaksV1(root)[affinity],own=laneIdsV1(root).filter(id=>{const record=readLaneV1(root,id);return affinity===undefined||laneAffinityV1(record?.workspace,record?.crateKey)===affinity;}).map(id=>readLaneSizeV1(root,id)?.bytes??0),evidence=[...peak===undefined?[]:[peak],...own].filter(bytes=>bytes>0);
- return evidence.length>0||affinity===undefined?evidence:laneIdsV1(root).map(id=>readLaneSizeV1(root,id)?.bytes??0).filter(bytes=>bytes>0);
+ if(evidence.length>0||affinity===undefined)return evidence;
+ const others=laneIdsV1(root).map(id=>readLaneSizeV1(root,id)?.bytes??0).filter(bytes=>bytes>0);
+ return others.length===0?[]:[Math.max(...others)];
 }
 /** 📏️ The most bytes one lane of a crate set has held (all lanes without a crate set or evidence for it), from the recorded peak and the sizes the collector recorded (`undefined` while none was measured): the measured need a lane image is sized for and stretched to. */
 export function laneMeasuredNeedBytesV1(root:string,affinity?:string):number|undefined{

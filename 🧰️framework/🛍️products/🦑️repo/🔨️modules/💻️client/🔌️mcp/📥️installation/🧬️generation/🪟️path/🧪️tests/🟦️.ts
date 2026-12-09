@@ -50,6 +50,7 @@ test("Windows installation opts into native persistence and probes on its new pr
         BundleScript:class{},
         process:{platform:"win32",env},
         generationPolicy:{publishFlag:"--native-publish",userPathFlag:"--user-path"},
+        installationPolicy:{nativeProbe:["--language=en","replica","--help"]},
         createIssuedResourceControlV1:()=>control,
         requireIssuedResourceControlInvocationV1:()=>{},
         checkResourceLeaseControl:()=>{},
@@ -61,6 +62,7 @@ test("Windows installation opts into native persistence and probes on its new pr
         scriptInvocationEnvironment:(_owner:unknown,environment:unknown)=>environment,
         repositoryLeaseDirectoryV1:()=>"/fixture/leases",
         nativeRepoInstallationPlanV1:()=>plan,
+        nativeRepoActiveFrontendV1:()=>({generation:"g",frontend:digest,path:binary}),
         homedir:()=>plan.home,
         probeNativeRepoToolDispatchV1:probe,
         runOwnedCommand:async(program:string,args:string[],_workspace:string,_label:string,_budget:number,options:{env:unknown})=>calls.push([program,args,options.env]),
@@ -75,7 +77,7 @@ test("Windows installation opts into native persistence and probes on its new pr
     await Object.assign(new InstallScript(),{invocation:original,repoRoot:String.raw`C:\workspace`}).run([]);
     const current={...env,Path:directory+";"+env.Path};
     expect(calls).toEqual([
-        [binary,["--help"],env],["probe",binary,env],
+        [binary,["--help"],env],["probe",binary,env],[binary,["--language=en","replica","--help"],env],
         [binary,["--native-publish",digest,"release",receipt,"--user-path"],env],
         ["repo",["--help"],current],["probe","repo",current],
     ]);

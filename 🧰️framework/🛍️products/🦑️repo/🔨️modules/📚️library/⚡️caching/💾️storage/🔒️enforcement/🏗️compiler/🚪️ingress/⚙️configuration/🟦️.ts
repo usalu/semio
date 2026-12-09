@@ -10,7 +10,7 @@ import {repositoryNativeCompilerConfigurationV1} from "../../🛠️native-compi
 import type{ScriptInvocation}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{readNativeCallerAuthorityV1,sameCallerCheckoutV1}from"../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
-import{withCargoWorkspaceSelectionV1}from"../../../../../../🗂️workspaces/🦀️cargo/🟦️.ts";
+import{CARGO_LAND_OVERLAY_VARIABLE_V1,withCargoWorkspaceSelectionV1}from"../../../../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import{selectedBrowserCargoManifestV1,selectedCargoProfileCompositionsV1,renderCargoProfileConfigurationV1,cargoProfileInvocationArgumentsV1,verifyCargoProfileConfigurationV1,readCargoProfileConsumptionV1,type CargoProfileConsumptionV1,type CargoProfileRenderedConfigurationV1}from"../../../../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
 import{repositoryCargoStorageArgumentsV1,type RepositoryCargoStorageArgumentsV1}from"../📥️arguments/📋️policy/🟦️.ts";
 import{requireIssuedResourceControlV1,withRequestedIssuedResourceControlV1,withIssuedResourceOperationV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -28,12 +28,13 @@ import {captureOwnedCommandV1,captureOwnedCommandResultV1} from "../../../../../
 import { runtimeExecutableV1 } from "../../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {refuseCachingV1} from "../../../../../📖️texts/🟦️.ts";
+import {snapshotLaneRootOfV1} from "../../../../../../🏗️build/📸️snapshot/🪞️lane-root/🟦️.ts";
 const protocol=Object.freeze({...schema.definitions.Protocol.const});
-/** 📸️ The root whose files a request reads: the checkout snapshot when the request's manifest lies inside it, else the live workspace (the scheduler of a snapshot caller names the caller's own snapshot as source root). */
-export function sourceRootOfV1(request:Readonly<{workspace:string;sourceRoot?:string;manifest:string}>):string{
- if(request.sourceRoot===undefined)return request.workspace;
- const distance=relative(resolve(request.sourceRoot),resolve(request.manifest));
- return distance===""||distance===".."||distance.startsWith(".."+sep)||isAbsolute(distance)?request.workspace:request.sourceRoot;
+/** 📸️ The root whose files a request reads: the checkout snapshot, or the overlay a landing gate or `repo stage cargo` compiles (`SEMIO_LAND_OVERLAY_ROOT`), when the request's manifest lies inside it, else the live workspace (the scheduler of a snapshot caller names the caller's own snapshot as source root; a request whose source root is the live checkout still reads a manifest of the command's snapshot lane against that lane, because the code a lane runs is built from the lane). */
+export function sourceRootOfV1(request:Readonly<{workspace:string;sourceRoot?:string;manifest:string}>,environment:Readonly<Record<string,string|undefined>>=process.env):string{
+ const inside=(root:string):boolean=>{const distance=relative(resolve(root),resolve(request.manifest));return distance!==""&&distance!==".."&&!distance.startsWith(".."+sep)&&!isAbsolute(distance);};
+ const overlay=environment[CARGO_LAND_OVERLAY_VARIABLE_V1]?.trim(),candidates=[request.sourceRoot,snapshotLaneRootOfV1(environment),overlay||undefined];
+ return candidates.find((root):root is string=>root!==undefined&&inside(root))??request.workspace;
 }
 
 export type HeldCargoHostV1=()=>Readonly<{directory:string;store:RepositoryCacheStoreV1}>;

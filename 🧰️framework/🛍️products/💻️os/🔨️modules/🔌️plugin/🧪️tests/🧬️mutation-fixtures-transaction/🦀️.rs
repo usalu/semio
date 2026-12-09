@@ -112,7 +112,7 @@ fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSql
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
 pub(crate) struct TxnDiff {
     pub count: Option<i32>,
 }
@@ -214,8 +214,8 @@ struct TxnFixtureJob {
     pub page: usize,
 }
 
-impl semio_framework_job::InteractiveJob for TxnFixtureJob {
-    fn step<'a>(&'a mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+impl TxnFixtureJob {
+    fn step_body<'a>(&'a mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         if cx.is_cancelled() {
             return semio_framework_job::JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into);
         }
@@ -234,6 +234,12 @@ impl semio_framework_job::InteractiveJob for TxnFixtureJob {
         if self.owners.pending_is_empty(){let value=self.count+1;let extra=if kind==1{"tx-00000000000005ac".len()+"s.testkit.txn#streamed-increment".len()}else{0};if !self.owners.prepare_emission(cx,std::mem::size_of::<i32>()+extra,extra,||Ok(match kind{0=>Emit{artifact_mutations:vec![SetTransactionCountWithoutPreflight{value}.into()],..Default::default()},1=>Emit::stream_transaction(txn_stream_transaction(),vec![SetTransactionCountWithoutPreflight{value}.into()]),_=>Emit{artifact_mutations:vec![SetTransactionCountAndNotify{value}.into()],..Default::default()}}))?{return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)}return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)}
         if !self.owners.complete(cx)?{return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)}
         semio_framework_job::JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into)
+    }
+}
+
+impl semio_framework_job::InteractiveJob for TxnFixtureJob {
+    fn step<'a>(&'a mut self, cx: &mut semio_framework_job::StepContext<'_>, _return_claim: &mut semio_framework_job::OriginalJobReturnClaim<'_>) -> semio_framework_job::InteractiveJobStep<'a> {
+        semio_framework_job::InteractiveJobStep::from_callback(self.step_body(cx))
     }
 
     fn borrow_outcome<'a>(&'a self, descriptor: &'a semio_framework_job::JobOutcomeDescriptor) -> Result<semio_framework_job::JobOutcomeView<'a>, semio_framework_value::ValueError> {
@@ -554,7 +560,7 @@ async fn generation_mismatch_is_rejected_with_the_frozen_code() {
     let mut app = new_registered_app::<TxnApp, _>(transaction_manifest(), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
     let outcome = app.transaction_prepare("txn-3", "", &[], &[::protocol::OpBinary::encode_op(&TxnMutation::from(SetTransactionCount { value: 5 })).expect("encode")], &[], Some(protocol::MutationOrigin::Owner)).await;
     assert!(outcome.rejection.is_none());
-    app.ingest_operations(&operations, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("a remote edit lands while the transaction is pending");
+    app.ingest_operations(&operations, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("a remote edit lands while the transaction is pending");
     let error = app.transaction_commit("txn-3", &meta("local"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect_err("commit must reject a stale generation");
     assert_eq!(error.code.0, "transaction.generation-mismatch");
     app.transaction_rollback("txn-3").await.expect("a rejected commit leaves the transaction pending and explicitly rollback-able");
@@ -591,7 +597,7 @@ async fn a_mutating_command_while_pending_is_rejected_but_reads_still_work() {
     assert!(prepared.rejection.is_none());
     let blocked = dispatch_settled(&mut app, TxnCommand::Increment, "local",cx).await;
     assert!(blocked.is_err(), "a command emitting artifact mutations must be rejected while a transaction is pending");
-    assert_eq!(blocked.unwrap_err().code.0, "transaction.instance-busy");
+    match blocked.unwrap_err().primary { semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Fault(fault) => assert_eq!(fault.code.0, "transaction.instance-busy"), other => panic!("the busy refusal is a plain fault: {other:?}") }
     assert_eq!(app.snapshot().unwrap().count, 0, "the pending transaction must not have applied anything yet");
     close_transaction_store_roots(&mut app,cx);
 

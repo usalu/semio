@@ -32,14 +32,15 @@ impl SourceWindowPort for Windows<'_>{
         if focused||tui.focus().is_none_or(|node|!tui.scene.contains(node)){tui.set_focus(Some(list));}
     }
 }
-impl Dashboard{
+
+impl Dashboard {
     pub fn with_sources<R>(&mut self,action:impl FnOnce(&mut dashboard_source_view::View<'_,Windows<'_>>)->R)->R{
         let context=Context{root:&self.root,keymap:&self.keymap,locale:self.locale,waker:self.waker.clone()};
         let mut port=Windows{windows:&mut self.windows,input_mode:&mut self.input_mode};
         let(result,effects)=self.source.interact(&mut port,context,action);
         self.source_effects.extend(effects);self.apply_local_source_effects();result
     }
-    fn apply_local_source_effects(&mut self){
+    pub fn apply_local_source_effects(&mut self){
         while matches!(self.source_effects.first(),Some(SourceEffect::Notice(_)|SourceEffect::Failure(_)|SourceEffect::Request(..))){
             match self.source_effects.remove(0){
                 SourceEffect::Notice(value)=>self.notice=value,
@@ -57,7 +58,7 @@ impl Dashboard{
                 SourceEffect::Focus(window)=>if let Some(index)=self.window_index(&window){self.focus_window(tui,index);},
                 SourceEffect::Close(window)=>if let Some(index)=self.window_index(&window){self.close_window(tui,index);},
                 SourceEffect::Remount=>self.remount(tui),
-                SourceEffect::Signals(signals)=>self.on_signals(tui,signals),
+                SourceEffect::Signals(signals)=>{let sink=self.signal_sink;sink(self,tui,signals)},
                 SourceEffect::Request(window,request)=>if let Some(index)=self.window_index(&window){self.request_source(index,request);}
             }
         }

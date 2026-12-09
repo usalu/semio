@@ -19,4 +19,8 @@ use semio_plugin_decl_surface::EditorApp;
 use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
 #[allow(unused_imports)]
 use semio_plugin_decl_registry::artifact_registration::*;
+mod declarations {
+    pub use semio_plugin_decl_registry::declarations::*;
+    pub use semio_plugin_tests_18::declarations_fixture_tests::fixture;
+}
 include!("../../../../🧪️tests/🪪️codec-binding/🦀️.rs");

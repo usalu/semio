@@ -98,7 +98,7 @@ fn go_float(value: f64) -> String {
 }
 
 /// 🔣️ Escapes a string exactly as Go's `encoding/json` does, HTML escaping included.
-pub(super) fn go_string(value: &str, out: &mut String) {
+pub fn go_string(value: &str, out: &mut String) {
     out.push('"');
     let mut start = 0;
     for (index, character) in value.char_indices() {

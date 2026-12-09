@@ -23,6 +23,7 @@ semio-framework-pack-json-source = { workspace = true }
 semio-framework-pack-record-encode-cursor = { path = "../../../../../../../🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📦️packages/🦀️rust" }
 semio-framework-kernel-json = { workspace = true }
 semio-framework-kernel = { path = "../../../../../../../🔨️modules/🎠️kernel/📦️packages/🦀️rust" }
+semio-framework-kernel-identity = { path = "../../../../../../../🔨️modules/🎠️kernel/🪪️identity/📦️packages/🦀️rust" }
 semio-framework-actor = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { path = "../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }

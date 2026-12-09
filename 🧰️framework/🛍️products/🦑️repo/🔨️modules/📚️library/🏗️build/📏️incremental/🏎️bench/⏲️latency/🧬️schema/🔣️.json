@@ -43,7 +43,7 @@
         "timeoutMilliseconds": 3600000,
         "operation": "latency",
         "environment": {"keep": ["SEMIO_BUILD_BUDGET_MS"], "prefixes": ["SEMIO_FLEET_", "SEMIO_REMOTE_CACHE_", "SEMIO_HOST_CAPACITY_"]},
-        "options": {"valued": ["--commands"], "plain": ["--strict"], "shared": ["--runs", "--root", "--lang", "--file", "--json"]}
+        "options": {"valued": ["--commands"], "plain": ["--strict"], "shared": ["--runs", "--root", "--language", "--file", "--json"]}
       }
     },
     "Groups": {

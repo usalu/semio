@@ -500,7 +500,7 @@
         "owner": "cargo"
       },
       "writers": [
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts"
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs"
       ],
       "purpose": {
         "en": "Content-addressed compile units, the lanes of the running Cargo commands and the admission memo; collected in the background above the high-water mark.",
@@ -1491,7 +1491,7 @@
         "bytes": 8589934592
       },
       "collect": {
-        "unusedAgeMs": 86400000,
+        "unusedAgeMs": 14400000,
         "quietMs": 600000,
         "custody": "quiet",
         "guard": "snapshot"

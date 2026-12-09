@@ -4,7 +4,7 @@ import Ajv from "ajv";
 import fixture from "./🧫️fixtures/🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
 import policy from "../🔣️.json";
-import { genuineTestNamePatternV1, nextGenuineBirthV1, readGenuineBirthPolicyV1 } from "../🟦️.ts";
+import { genuineToolkitRootV1, genuineTestNamePatternV1, nextGenuineBirthV1, readGenuineBirthPolicyV1 } from "../🟦️.ts";
 import { createBuildBootstrapCapabilitiesV1 } from "../../../🏗️build/📥️caller/📤️child/🟦️.ts";
 
 const root = process.cwd(), probe = relative(root, resolve(import.meta.dir, "🧫️probe/🟦️.ts")).replaceAll("\\", "/"), script = resolve(import.meta.dir, "../📜️script.ts");
@@ -64,3 +64,10 @@ test("harness runs a file beneath the declared genuine birth", () => {
     expect(result.output).toMatch(new RegExp("^\\s*" + row.pass + " pass$", "mu"));
   }
 }, 240000);
+
+/** 🏛️ The toolkit lookup of a snapshot lane names the live checkout that owns the declared state directory, as an independent Python path computation does. */
+test("toolkit root of a lane is the checkout owning the declared state directory", () => {
+  const python = (state: string, held: string): string => Bun.spawnSync(["python3", "-c", "import os,sys; s,h=sys.argv[1:3]; print(os.path.dirname(s) if os.path.basename(s)=='.cache' else h)", state, held]).stdout.toString().trim();
+  for (const state of ["/live/semio/.cache", "/home/u/Library/Caches/semio/state/ab12cd34", "/live/other/.cache"]) expect(genuineToolkitRootV1("/lane/root", { SEMIO_MACHINE_STATE_DIRECTORY: state })).toBe(python(state, "/lane/root"));
+  expect(genuineToolkitRootV1("/lane/root", {})).toBe("/lane/root");
+});

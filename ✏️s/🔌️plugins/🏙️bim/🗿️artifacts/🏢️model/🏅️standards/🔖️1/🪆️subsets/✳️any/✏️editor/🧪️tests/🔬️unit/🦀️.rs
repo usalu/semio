@@ -44,6 +44,40 @@ async fn engagement_reuses_the_mounted_committed_inference() {
         .expect("mounted committed session remains available");
 }
 
+#[semio_framework_async_macros::async_test]
+async fn a_pointer_move_re_renders_only_the_overlay_and_the_plan_layer_is_built_once_per_revision() {
+    use semio_framework_job::{Generation, RevisionId};
+    use semio_plugin::{AppRenderOperationContext, ArtifactView, ChildContentView, ConfigView, HistoryView, MountedOwnerPolicyV1, NoConfig};
+    use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::demo;
+    use semio_s_artifact_bim_model_bim::editor::bim::plan_body;
+    use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{render_census, GestureOwner, RenderCensus};
+    use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+
+    let snapshot = demo();
+    let history = HistoryView::empty();
+    let owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+    let render = |revision: u8| AppRenderOperationContext { app_instance_id: 1, base_revision: RevisionId(1), canonical_base_revision: [revision; 32], generation: Generation(1), mounted_policy: MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
+    let config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let state = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
+    let painted = |doc: &ArtifactView<'_, _>, preview: &Preview| semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(&plan_body(Some(&owner), doc, &cfg, &state, "wall", &[], &[], preview).expect("the plan body")).expect("a canvas scene").layers_json;
+    let ghost = |length: f64| Preview::of(vec![Mark::path(&[[0.0, 0.0], [length, 0.0]], false, Style::Ghost), Mark::label([length / 2.0, 0.0], format!("{length:.2} m"))]);
+    let first_doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render(7), "bim-test", None).await.with_committed_render_snapshot(true).with_instance(owner.clone());
+    let at_rest = painted(&first_doc, &Preview::default());
+    let after = render_census(&owner);
+    assert_eq!(after, RenderCensus { built: 1, reused: 0 }, "the first paint builds the layer");
+    let moved = painted(&first_doc, &ghost(3.0));
+    let moved_again = painted(&first_doc, &ghost(4.0));
+    assert_eq!(render_census(&owner), RenderCensus { built: 1, reused: 2 }, "a move re-renders only the overlay: the plan layer is reused, never rebuilt");
+    let statics = at_rest.trim_end_matches(']');
+    assert!(moved.starts_with(statics) && moved_again.starts_with(statics), "the static records are byte for byte what they were");
+    assert!(moved.contains("3.00 m") && moved_again.contains("4.00 m") && !moved_again.contains("3.00 m"), "only the overlay follows the pointer");
+    assert_eq!(painted(&first_doc, &ghost(4.0)), moved_again, "the same preview paints the same scene");
+    let second_doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render(8), "bim-test", None).await.with_committed_render_snapshot(true).with_instance(owner.clone());
+    painted(&second_doc, &ghost(4.0));
+    assert_eq!(render_census(&owner).built, 2, "a new committed revision builds the layer again");
+}
+
 #[test]
 fn model_export_declares_the_segmented_output_allowance() {
     use semio_plugin::{ArtifactEditor, app::ArtifactOutputChunks};
@@ -325,6 +359,10 @@ fn the_bridge_folds_host_arguments_into_typed_commands() {
     assert_eq!((orbit.position, orbit.zoom), ([1.0, 2.0, 3.0], 2.0));
     let BimCommand::CanvasPointerDown(press) = bridge("canvasPointerDown", json!({ "x": 5, "y": 6, "width": 800, "height": 600, "shift": true, "worldX": 1.5, "button": 0 })) else { panic!("a press bridges to canvasPointerDown") };
     assert_eq!((press.x, press.y, press.width, press.shift, press.ctrl), (5.0, 6.0, 800.0, true, false));
+    let BimCommand::CanvasPointerMove(batch) = bridge("canvasPointerMove", json!({ "x": 7, "y": 8.5, "width": 800, "height": 600, "worldX": 1.5, "samples": [[5, 6], [6, 7.25], [7, 8.5]], "worldSamples": [[0.5, 1.0], [1.0, 1.5], [1.5, 2.0]] })) else { panic!("a move batch bridges to canvasPointerMove") };
+    assert_eq!((batch.x, batch.y, batch.samples), (7.0, 8.5, vec![[5.0, 6.0], [6.0, 7.25], [7.0, 8.5]]), "the coalesced samples of the host lane reach the command oldest first");
+    let BimCommand::CanvasPointerMove(single) = bridge("canvasPointerMove", json!({ "x": 7, "y": 8, "width": 800, "height": 600 })) else { panic!("a move bridges to canvasPointerMove") };
+    assert!(single.samples.is_empty(), "a host that sends no samples still moves the pointer to x, y");
     assert_eq!(bridge("flipWalls", json!({ "id": "w-south" })), BimCommand::FlipWalls(flip_walls::FlipWalls { ids: vec!["w-south".into()] }));
     assert_eq!(bridge("attachWalls", json!({ "id": "w-south", "value": "roof-1" })), BimCommand::AttachWalls(attach_walls::AttachWalls { ids: vec!["w-south".into()], target: "roof-1".into() }));
     assert_eq!(bridge("attachWalls", json!({})), BimCommand::AttachWalls(attach_walls::AttachWalls { ids: Vec::new(), target: String::new() }));

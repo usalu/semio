@@ -1,4 +1,4 @@
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { advanceScriptInvocation, SCRIPT_PROCESS_INVOCATION_ENV, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { isRepoErrorV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
@@ -25,6 +25,14 @@ export const dependencyProvisionPortsV1: DependencyProvisionPortsV1 = {
   now: () => Date.now(),
   stamp: { key: currentDependencyStampV1, sealed: readDependencyStampV1, seal: sealDependencyStampV1 },
 };
+
+const launcherRegistryRelativeV1 = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json";
+
+/** 🚪️ The command line of `repo dependencies ensure` through the sealed door entry the launcher registry names, never the live build implementation. */
+export function provisionCommandLineV1(root: string): readonly string[] {
+  const { script, prefix } = (JSON.parse(readFileSync(join(root, launcherRegistryRelativeV1), "utf8")) as { implementation: { entries: { build: { script: string; prefix: readonly string[] } } } }).implementation.entries.build;
+  return [join(root, script), ...prefix, "dependencies", "ensure"];
+}
 
 const ENVELOPE_VARIABLES: readonly string[] = [SCRIPT_PROCESS_INVOCATION_ENV, "SEMIO_SCRIPT_POLICY", "SEMIO_SCRIPT_CAPABILITIES"];
 
@@ -53,7 +61,6 @@ export function ensureRootDependenciesV1(root: string, registry: RootCommandRegi
 
 /** 🏃️ Runs `repo dependencies ensure` for one command with progress in the help language and never swallows a failure; a cancellation rethrows the cause. */
 async function provisionRootDependenciesV1(root: string, registry: RootCommandRegistryV1, commandId: string, signal: AbortSignal, environment: Readonly<Record<string, string | undefined>> = process.env, ports: DependencyProvisionPortsV1 = dependencyProvisionPortsV1, osLanguages?: () => readonly string[]): Promise<void> {
-  const owner = registry.commands.find((command) => command.id === "repo")!;
   const say = (name: string, values: Readonly<Record<string, string>>): string => Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), registry.labels[name]![resolveBuildHelpLanguageV1(registry.languages, [], environment, osLanguages)]!);
   const language = resolveBuildHelpLanguageV1(registry.languages, [], environment, osLanguages), before = ports.stamp?.key(root);
   if (before !== undefined && !dependencyStampBypassedV1(environment) && await ports.stamp?.sealed(root) === before.key) { signal.throwIfAborted(); ports.write(dependencyStampMessageV1(language, commandId)); return; }
@@ -61,7 +68,7 @@ async function provisionRootDependenciesV1(root: string, registry: RootCommandRe
   ports.write(say("provisioning", { command: commandId }));
   const started = ports.now();
   try {
-    await ports.run(process.execPath, [join(root, owner.module), "repo", "dependencies", "ensure"], root, "dependencies", provisionEnvironmentV1(environment), signal);
+    await ports.run(process.execPath, provisionCommandLineV1(root), root, "dependencies", provisionEnvironmentV1(environment), signal);
   } catch (error) {
     if (signal.aborted) {
       if (isRepoErrorV1(error) && error.code === "cancelled" && error.key === "process.execution.cancelled") throw signal.reason;

@@ -1,0 +1,14 @@
+{
+  "modes": [
+    {"id": "imposed", "windows": ["imposed-categories", "properties", "diagrams", "viewport", "checks", "outliner"], "signature": ["imposed-categories"]},
+    {"id": "snow", "windows": ["snow-roof", "properties", "diagrams", "viewport", "checks", "outliner"], "signature": ["snow-roof"]},
+    {"id": "wind", "windows": ["wind-zones", "properties", "viewport", "diagrams", "checks", "outliner"], "signature": ["wind-zones"]},
+    {"id": "thermal-accidental", "windows": ["thermal-accidental", "properties", "outliner", "diagrams", "viewport", "checks"], "signature": ["thermal-accidental"]}
+  ],
+  "signatureBodies": {
+      "imposed-categories": "norm.en1991.play.imposed-categories",
+      "snow-roof": "norm.en1991.play.snow-roof",
+      "wind-zones": "norm.en1991.play.wind-zones",
+      "thermal-accidental": "norm.en1991.play.thermal-accidental"
+  }
+}

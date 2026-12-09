@@ -2,9 +2,9 @@
 export { requireCompilerWriterCustodyV1, withCompilerWorkspaceSharedWriteV1, withCompilerWorkspaceStageWriteV1, withCompilerWorkspaceWriteV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
 export { compilerOriginOwnedV1 } from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/📤️retention/🟦️.ts";
 export { unitCacheRootV1 } from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
-export { reclaimUnitStorageV1 } from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts";
+export { reclaimUnitStorageNativeV1 } from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🚰️single-flight/🟦️.ts";
 export { relieveUnitStorageV1, retryAfterOutOfSpaceV1, withUnitPressureRecheckV1 } from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
-export { withRepositoryComponentLaneV1 } from "../../../🏃️process/🦀️cargo/🚪️launcher/🟦️.ts";
+export { withRepositoryComponentLaneV1 } from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🧱️component/🟦️.ts";
 export { readObservedCargoConfigurationPlanV1, withRepositoryObservedCargoConfigurationV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/👓️reading/🟦️.ts";
 export { default as configurationReadingSchema } from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/👓️reading/🧬️schema/🔣️.json" with { type: "json" };
 export { default as ingressConfigurationSchema } from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🧬️schema/🔣️.json" with { type: "json" };
@@ -20,7 +20,7 @@ export { boundedNxNamespaceV1, withRepositoryNxStorageV1 } from "../../../⚡️
 export { withRepositoryToolingStoreV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
 export { repositoryStrictStorageV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/🟦️.ts";
 export { NX_OUTPUT_LOG_ENV, runOwnedNxInvocationV1 } from "../../../⚡️caching/🚀️bootstrap/📜️script.ts";
-export { withJavascriptDependencyReadStorageV1 } from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts";
+export { withJavascriptDependencyReadStorageV1,withJavascriptDependencyStorageV1,prepareJavascriptDependencies } from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts";
 export { preparedBinaryen } from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts";
 export { prepareBun } from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️bun/🟦️.ts";
 export { default as toolsBunSchema } from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️bun/🧬️schema/🔣️.json" with { type: "json" };

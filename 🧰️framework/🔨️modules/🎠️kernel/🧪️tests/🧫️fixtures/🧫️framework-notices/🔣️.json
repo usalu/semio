@@ -522,6 +522,11 @@
       "de": "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an."
     },
     {
+      "code": "interaction.window-without-selection",
+      "en": "This window has no selection.",
+      "de": "Dieses Fenster hat keine Auswahl."
+    },
+    {
       "code": "file-import.envelope",
       "en": "This file is too large to open here, or it arrived damaged. Pick it again.",
       "de": "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."

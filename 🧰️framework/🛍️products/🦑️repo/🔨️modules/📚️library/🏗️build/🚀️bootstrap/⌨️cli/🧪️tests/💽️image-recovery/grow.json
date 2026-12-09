@@ -1,0 +1,46 @@
+[
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-grow-rust"
+    ],
+    "expected": true
+  },
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-grow-rust",
+      "--output=stream"
+    ],
+    "expected": true
+  },
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-grow-rust",
+      "--path=/tmp"
+    ],
+    "expected": false
+  },
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-grow-rust:release"
+    ],
+    "expected": false
+  },
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-grow-products"
+    ],
+    "expected": false
+  },
+  {
+    "args": [
+      "exec",
+      "repo-cache-reset:cache-grow-rust"
+    ],
+    "expected": false
+  }
+]

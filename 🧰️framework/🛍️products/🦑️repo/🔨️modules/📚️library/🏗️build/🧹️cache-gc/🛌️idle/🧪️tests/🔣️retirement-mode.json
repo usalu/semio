@@ -1,0 +1,7 @@
+[
+  {"idle": false, "background": null, "mode": "foreground"},
+  {"idle": false, "background": "0", "mode": "foreground"},
+  {"idle": false, "background": "1", "mode": "idle"},
+  {"idle": true, "background": null, "mode": "idle"},
+  {"idle": true, "background": "1", "mode": "idle"}
+]

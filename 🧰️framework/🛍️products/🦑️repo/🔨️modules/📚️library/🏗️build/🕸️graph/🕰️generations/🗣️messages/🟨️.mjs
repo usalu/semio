@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 /** 🗣️ The bilingual texts of the graph generation; the schema file declares the same table and a law keeps both equal. */
 export const GENERATION_MESSAGES_V1=Object.freeze({
  en:Object.freeze({
@@ -12,7 +13,9 @@ export const GENERATION_MESSAGES_V1=Object.freeze({
   swept:"graph: {removed} superseded observation blocks removed ({megabytes} MB, {headers} records kept their blocks)",
   closure:"graph: {count} projects of the closure verified, no other project read",
   cold:"graph: no usable generation ({reason}), building the first one",
-  stale:"graph: serving generation {generation} built by another implementation (graph policy current)",
+  stale:"graph: serving generation {generation}, sealed before the implementation or the registry of this checkout changed; repo graph --graph-policy fresh seals the current sources (graph policy current)",
+  nativeDeclined:"graph: the native read of the sealed generation declined ({reason}); the command continues with the TypeScript reader",
+  nativeRefused:"graph: the native read of the sealed generation was refused ({reason}); this query has no other reader and stops without an answer. Retry when the host is calm, or seal a generation with `repo graph --graph-policy=fresh`",
   planned:"graph: {count} projects planned by a child process that has exited",
   summary:"graph: {rows} stale facts ({kinds}) leave {projects} projects stale",
   reason:"graph: {project} is stale: {why}",
@@ -70,7 +73,9 @@ export const GENERATION_MESSAGES_V1=Object.freeze({
   swept:"Graph: {removed} überholte Beobachtungsblöcke entfernt ({megabytes} MB, {headers} Aufzeichnungen behalten ihre Blöcke)",
   closure:"Graph: {count} Projekte des Abschlusses geprüft, kein weiteres Projekt gelesen",
   cold:"Graph: keine brauchbare Generation ({reason}), die erste wird aufgebaut",
-  stale:"Graph: Generation {generation} stammt von einer anderen Implementierung und wird geliefert (Graph-Richtlinie current)",
+  stale:"Graph: Generation {generation} wird geliefert, sie wurde versiegelt, bevor sich Implementierung oder Registry dieses Arbeitsbaums änderten; repo graph --graph-policy fresh versiegelt die aktuellen Quellen (Graph-Richtlinie current)",
+  nativeDeclined:"Graph: das native Lesen der versiegelten Generation wurde abgelehnt ({reason}); der Befehl läuft mit dem TypeScript-Leser weiter",
+  nativeRefused:"Graph: das native Lesen der versiegelten Generation wurde verweigert ({reason}); diese Abfrage hat keinen anderen Leser und endet ohne Antwort. Erneut versuchen, wenn der Host ruhig ist, oder eine Generation mit `repo graph --graph-policy=fresh` versiegeln",
   planned:"Graph: {count} Projekte von einem beendeten Kindprozess geplant",
   summary:"Graph: {rows} veraltete Fakten ({kinds}) lassen {projects} Projekte veralten",
   reason:"Graph: {project} ist veraltet: {why}",
@@ -121,7 +126,7 @@ export const GENERATION_MESSAGES_V1=Object.freeze({
 /** 💬️ Renders one message in the language the caller resolved with the shared resolver. */
 export function renderGenerationMessageV1(key,fields,language){
  const template=GENERATION_MESSAGES_V1[language]?.[key];
- if(template===undefined)throw Error("Closed generation message required: "+key);
+ if(template===undefined)throw refuseBuildV1("invalid","graph.closed-generation-message-required",{key:String(key)});
  return template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]));
 }
 

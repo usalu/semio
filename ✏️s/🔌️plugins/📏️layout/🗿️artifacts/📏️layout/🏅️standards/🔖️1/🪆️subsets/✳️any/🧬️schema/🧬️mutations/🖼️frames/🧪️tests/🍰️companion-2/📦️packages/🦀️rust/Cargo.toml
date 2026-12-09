@@ -21,6 +21,7 @@ semio-framework-diagnostic = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
 semio-framework-pack-json = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+semio-s-artifact-layout-layout-engine = { workspace = true }
 semio-s-artifact-layout-layout-diff = { workspace = true, features = ["testkit"] }
 semio-s-artifact-layout-layout-model = { workspace = true, features = ["testkit"] }
 semio-s-artifact-layout-layout-mutations = { workspace = true, features = ["testkit"] }

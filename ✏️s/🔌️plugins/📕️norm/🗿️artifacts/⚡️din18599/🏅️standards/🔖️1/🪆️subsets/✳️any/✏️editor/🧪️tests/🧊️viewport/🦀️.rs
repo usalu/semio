@@ -8,5 +8,5 @@ pub(crate) mod unit_tests {
     pub(crate) mod context;
 }
 
-#[path = "../../🎭️modes/✏️edit/🪟️windows/🧊️viewport/🧪️tests/🔬️unit/🦀️.rs"]
+#[path = "../../🪟️windows/🧊️viewport/🧪️tests/🔬️unit/🦀️.rs"]
 mod viewport_window_tests;

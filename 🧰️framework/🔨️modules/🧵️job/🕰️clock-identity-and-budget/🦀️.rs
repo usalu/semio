@@ -6,11 +6,7 @@ pub use semio_framework_job_recorded_clock::OriginalSystemClock;
 
 #[path="🪜️stride/🦀️.rs"]
 mod stride;
-pub use stride::ClockStride;
-
-#[cfg(test)]
-#[path="../🧪️tests/🔬️clock-stride/🦀️.rs"]
-mod clock_stride_tests;
+pub use stride::{ClockStride,InstantDeadline};
 
 use std::future::Future;
 use std::task::{Context,Poll,Waker};
@@ -47,6 +43,7 @@ pub fn root_cancel_token()->CancelToken{poll_ready_now(CancelToken::root())}
 pub fn child_cancel_token(parent:&CancelToken)->CancelToken{poll_ready_now(parent.child())}
 
 /// ⏰️ Coarse scheduler clock, never used to measure an interactive step deadline.
+#[inline(never)]
 pub fn default_now_ms() -> Option<u64> {
     default_now_us().map(|now_us| now_us / 1_000)
 }
@@ -56,7 +53,8 @@ pub fn install_microsecond_clock(clock: fn() -> Option<u64>) -> Result<(), fn() 
     semio_framework_trace::install_clock(clock)
 }
 
-/// ⏱️ Reads a real microsecond clock; an unbound bare-Wasm host cannot admit work.
+/// ⏱️ Reads a real microsecond clock; an unbound bare-Wasm host cannot admit work. Never inlined (`#[inline(never)]`): admitted clock callbacks are compared by address, and an inlinable function owns one address per codegen unit in an optimized build.
+#[inline(never)]
 pub fn default_now_us() -> Option<u64> {
     semio_framework_trace::try_now_us()
 }
@@ -64,6 +62,7 @@ pub fn default_now_us() -> Option<u64> {
 /// 🧮️ Deterministic per-thread clock that advances one microsecond per read: correctness laws drive
 /// jobs with it so a descheduled test thread never trips the wall-clock overrun quarantine, while
 /// timing laws and production keep [`default_now_us`].
+#[inline(never)]
 pub fn logical_now_us() -> Option<u64> {
     thread_local! { static LOGICAL_NOW_US: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
     Some(LOGICAL_NOW_US.with(|now| { now.set(now.get() + 1); now.get() }))
@@ -146,9 +145,9 @@ pub enum CommitPolicy {
 }
 
 impl CommitPolicy {
-    /// 🔁️ The policy of a framework verb: undo and redo resolve against the live root when applied; every other verb commits what it computed against its base.
+    /// 🔁️ The policy of a framework verb: the history moves (undo, redo) resolve against the live root when applied, and the host-only verbs (`noteShellCommand`, `setHistoryCommandFilter`, `recordTutorial`) record shell history without reading the document, so a typed operation that committed meanwhile never makes them stale; every other verb commits what it computed against its base. Law: `🧫️fixtures/🔁️commit-policy-law.json`.
     pub fn for_verb(verb: &str) -> CommitPolicy {
-        if matches!(verb, "undo" | "redo") { CommitPolicy::RebaseOnLive } else { CommitPolicy::Strict }
+        if matches!(verb, "undo" | "redo" | "noteShellCommand" | "setHistoryCommandFilter" | "recordTutorial") { CommitPolicy::RebaseOnLive } else { CommitPolicy::Strict }
     }
 }
 

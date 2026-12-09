@@ -1,0 +1,70 @@
+{
+  "title": "Crash-Durable Shared-Worktree Replica Applies",
+  "emoji": "💾",
+  "status": "closed",
+  "description": "Make the shared-worktree replica crash-durable: an applied file is durable before the state row naming it persists (fsync staged file before rename + directory fsync, or rehash after unclean shutdown; pick by measurement); the publish path refuses a local change that turns a recorded non-empty file into all-NUL bytes of the same size and re-applies from the store instead, reported en+de; language-agnostic JSON cases with independent oracle plus a crash-simulation test; README \"Writes\" and \"Verify\" updated. Follow-up of ticket 26/12/07/HARDEN-WINDOWS-WORKERS-AGAINST-REDIRECTOR-BUGCHECKS (2026-12-08 bugcheck on g1-m05, 35 all-NUL applied files).",
+  "summary": "The shared-worktree replica is now crash-durable in TypeScript and Rust.\n\n- Chosen by measurement on g1-m05: fsync the staged bytes before the rename, plus a durability barrier before every state persist. The barrier fsyncs each noted directory on POSIX; on Windows it renames and fsyncs the `.cache/f/durable` sentinel, which flushes the NTFS log. Cost is about +0.4 to 0.7 ms per small file.\n- Rehashing after an unclean shutdown was rejected: it depends on detecting the crash and still leaves names that point at lost bytes.\n- The publish step restores, from the store, a recorded non-empty file that turned into NUL bytes of its size (`torn-restored`, bilingual health finding) and never publishes it. `verify` reports drift kind `torn`.\n- New module `🔁️replica/⚓️durable`: schema, texts, verdict, barrier and ledger, a Rust twin, 13 language-agnostic JSON cases with an independent Python oracle, and a power-loss simulation. The simulation passes at every crash point and fails when either the fsync or the barrier is skipped.\n- The killpoints test's Windows path bug and the engine test's crate self-reference are fixed.\n- README \"Writes\" and \"Verify\" are updated.\n- Pre-existing Windows test failures were confirmed against baseline builds. Report: crash-durable-applies.md.",
+  "goal": "🎯runningrepo",
+  "sessions": [
+    "ce998110-c941-4dd9-88ea-da96efcb1d37"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-08 17:00:03",
+      "author": "",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Make the shared-worktree replica crash-durable: an applied file is durable before the state row naming it persists (fsync staged file before rename + directory fsync, or rehash after unclean shutdown; pick by measurement); the publish path refuses a local change that turns a recorded non-empty file into all-NUL bytes of the same size and re-applies from the store instead, reported en+de; language-agnostic JSON cases with independent oracle plus a crash-simulation test; README \"Writes\" and \"Verify\" updated. Follow-up of ticket 26/12/07/HARDEN-WINDOWS-WORKERS-AGAINST-REDIRECTOR-BUGCHECKS (2026-12-08 bugcheck on g1-m05, 35 all-NUL applied files).",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-08 17:36:16",
+      "author": "ueli",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "The shared-worktree replica is now crash-durable in TypeScript and Rust.\n\n- Chosen by measurement on g1-m05: fsync the staged bytes before the rename, plus a durability barrier before every state persist. The barrier fsyncs each noted directory on POSIX; on Windows it renames and fsyncs the `.cache/f/durable` sentinel, which flushes the NTFS log. Cost is about +0.4 to 0.7 ms per small file.\n- Rehashing after an unclean shutdown was rejected: it depends on detecting the crash and still leaves names that point at lost bytes.\n- The publish step restores, from the store, a recorded non-empty file that turned into NUL bytes of its size (`torn-restored`, bilingual health finding) and never publishes it. `verify` reports drift kind `torn`.\n- New module `🔁️replica/⚓️durable`: schema, texts, verdict, barrier and ledger, a Rust twin, 13 language-agnostic JSON cases with an independent Python oracle, and a power-loss simulation. The simulation passes at every crash point and fails when either the fsync or the barrier is skipped.\n- The killpoints test's Windows path bug and the engine test's crate self-reference are fixed.\n- README \"Writes\" and \"Verify\" are updated.\n- Pre-existing Windows test failures were confirmed against baseline builds. Report: crash-durable-applies.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️⚙️engine🗃️🧪️tests💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🧪️tests💻💥️killpoints"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree📃readme"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️⚙️engine🗃️💽️persist💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️⚙️engine💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🛬️materialise💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🧪️tests💻🐍️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🧮️operations💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️⚙️engine🗃️🛬️follow💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🏃️daemon💻🦀️"
+        }
+      ]
+    }
+  ]
+}

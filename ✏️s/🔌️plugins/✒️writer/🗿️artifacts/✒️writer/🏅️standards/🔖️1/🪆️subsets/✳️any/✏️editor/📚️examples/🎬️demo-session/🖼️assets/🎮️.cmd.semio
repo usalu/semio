@@ -1,2 +1,11 @@
 semio writer.writer.cmd v1
+# Demo session: load the demo document, replace its text, then format it
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  setText text="Hello, Semio."
+  formatDocument
+]
+actor=example
+started="0"

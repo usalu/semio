@@ -1,0 +1,149 @@
+{
+  "norm": "vdi3805",
+  "side": "editor",
+  "defaultMode": "sheets",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "windowKindPattern": "norm-vdi3805-<role>",
+  "modes": [
+    {
+      "id": "sheets",
+      "label": {
+        "en": "Sheets",
+        "de": "Blätter"
+      },
+      "windows": [
+        "sheets",
+        "attributes",
+        "checks"
+      ],
+      "signature": [
+        "sheets"
+      ]
+    },
+    {
+      "id": "families",
+      "label": {
+        "en": "Product families",
+        "de": "Produktfamilien"
+      },
+      "windows": [
+        "matrix",
+        "attributes",
+        "viewport",
+        "checks"
+      ],
+      "signature": [
+        "matrix",
+        "attributes"
+      ]
+    },
+    {
+      "id": "performance",
+      "label": {
+        "en": "Performance",
+        "de": "Kennlinien"
+      },
+      "windows": [
+        "curve",
+        "attributes",
+        "checks"
+      ],
+      "signature": [
+        "curve"
+      ]
+    }
+  ],
+  "signatureWindows": [
+    {
+      "role": "sheets",
+      "title": {
+        "en": "Sheets",
+        "de": "Blätter"
+      },
+      "vocabulary": {
+        "en": [
+          "Sheet 2",
+          "Text alternative",
+          "Table of the sheets"
+        ],
+        "de": [
+          "Blatt 2",
+          "Textalternative",
+          "Tabelle der Blätter"
+        ]
+      },
+      "commands": [
+        "insertItem"
+      ]
+    },
+    {
+      "role": "attributes",
+      "title": {
+        "en": "Sheet attributes",
+        "de": "Blattmerkmale"
+      },
+      "vocabulary": {
+        "en": [
+          "Product family",
+          "Pressure class",
+          "Article number"
+        ],
+        "de": [
+          "Produktfamilie",
+          "Druckstufe",
+          "Artikelnummer"
+        ]
+      },
+      "commands": [
+        "setField"
+      ]
+    },
+    {
+      "role": "matrix",
+      "title": {
+        "en": "Variant matrix",
+        "de": "Variantenmatrix"
+      },
+      "vocabulary": {
+        "en": [
+          "Variant matrix",
+          "Product family",
+          "Table of the variants"
+        ],
+        "de": [
+          "Variantenmatrix",
+          "Produktfamilie",
+          "Tabelle der Varianten"
+        ]
+      },
+      "commands": [
+        "insertItem",
+        "removeItem"
+      ]
+    },
+    {
+      "role": "curve",
+      "title": {
+        "en": "Characteristic curve",
+        "de": "Kennlinie"
+      },
+      "vocabulary": {
+        "en": [
+          "Characteristic curves",
+          "Text alternative"
+        ],
+        "de": [
+          "Kennlinien",
+          "Textalternative"
+        ]
+      },
+      "commands": [
+        "setField"
+      ]
+    }
+  ]
+}

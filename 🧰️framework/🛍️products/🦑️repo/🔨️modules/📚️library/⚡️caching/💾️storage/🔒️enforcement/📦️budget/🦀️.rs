@@ -49,6 +49,11 @@ fn overlap(a: &str, b: &str) -> bool {
 }
 
 impl RepositoryBudget {
+    /// 🔒️ The partitions the authored policy marks `essential`: every read needs their published image, and a partition without the mark keeps its authored capacity when its image is missing.
+    pub fn essential_images() -> impl Iterator<Item = &'static str> {
+        POLICY["partitions"].as_object().expect("authored cache partitions").iter().filter(|(_, row)| row["essential"] == true).map(|(id, _)| id)
+    }
+
     /// 📖️ Reads a bounded policy, preserving the physical capacity of existing oversized images.
     pub fn read(source: &str, existing: bool, cancelled: &dyn Fn() -> bool) -> Result<Self, BudgetError> {
         if cancelled() { return Err(BudgetError::Cancelled); }
@@ -68,13 +73,13 @@ impl RepositoryBudget {
         use BudgetError::Invalid;
         let policy = &*POLICY;
         let declared = policy["partitions"].as_object().ok_or(Invalid)?;
-        if capacities.len() != declared.len() { return Err(Invalid); }
+        if capacities.len() > declared.len() || Self::essential_images().any(|id| !capacities.contains_key(id)) || capacities.keys().any(|id| !declared.contains_key(id)) { return Err(Invalid); }
         let maximum = field(policy, "maximumBytes");
         let mut total = maximum;
         let mut ledger = policy.clone();
         for (id, original) in declared.iter() {
             if cancelled() { return Err(BudgetError::Cancelled); }
-            let bytes = *capacities.get(id).ok_or(Invalid)?;
+            let Some(&bytes) = capacities.get(id) else { continue; };
             if bytes < 32 * 1_048_576 || bytes % 1_048_576 != 0 || bytes > 9_007_199_254_740_991 { return Err(Invalid); }
             let before = field(original, "capacityBytes");
             if bytes == before { continue; }

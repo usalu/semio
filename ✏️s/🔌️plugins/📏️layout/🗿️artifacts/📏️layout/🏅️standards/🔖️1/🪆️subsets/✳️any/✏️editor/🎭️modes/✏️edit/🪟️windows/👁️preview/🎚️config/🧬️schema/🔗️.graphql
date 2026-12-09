@@ -1,0 +1,41 @@
+type LayoutPreviewWindowFraming {
+  revision: Int!
+  minX: Float!
+  minY: Float!
+  maxX: Float!
+  maxY: Float!
+  padding: Float!
+}
+
+input LayoutPreviewWindowFramingInput {
+  revision: Int!
+  minX: Float!
+  minY: Float!
+  maxX: Float!
+  maxY: Float!
+  padding: Float!
+}
+
+type LayoutPreviewWindowCamera {
+  x: Float!
+  y: Float!
+  zoom: Float!
+}
+
+type LayoutPreviewWindowConfig {
+  activePageId: String!
+  camera: LayoutPreviewWindowCamera!
+  framing: LayoutPreviewWindowFraming!
+}
+
+input LayoutPreviewWindowCameraInput {
+  x: Float!
+  y: Float!
+  zoom: Float!
+}
+
+input LayoutPreviewWindowConfigPatch {
+  activePageId: String
+  camera: LayoutPreviewWindowCameraInput
+  framing: LayoutPreviewWindowFramingInput
+}

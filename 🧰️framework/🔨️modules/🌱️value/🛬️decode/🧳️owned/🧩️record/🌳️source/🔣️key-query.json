@@ -21,7 +21,7 @@
   "originalErrorPreserved": true,
   "foreignSourceAccepted": false,
   "replyCustody": "residentOriginalSource",
-  "seedParts": 90,
+  "seedParts": 74,
   "maxPartCopy": 4096,
   "seedCancelCuts": [
     0,
@@ -100,23 +100,7 @@
     73,
     74,
     75,
-    76,
-    77,
-    78,
-    79,
-    80,
-    81,
-    82,
-    83,
-    84,
-    85,
-    86,
-    87,
-    88,
-    89,
-    90,
-    91,
-    92
+    76
   ],
   "seedStock": {
     "items": 512,

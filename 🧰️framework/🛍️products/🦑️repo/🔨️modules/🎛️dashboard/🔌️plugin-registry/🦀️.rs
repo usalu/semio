@@ -20,10 +20,23 @@ pub fn run(root: &Path, subcommand: &str) -> i32 {
                 1
             }
         }
-        _ => {let project=std::env::var("SEMIO_CATALOG_PUBLISHER_PROJECT").unwrap_or_else(|_|"@semio-tech/plugin-registry".into());if project.is_empty()||project.starts_with("-")||project.contains(char::is_whitespace){eprintln!("Catalog publisher project refused");return 1;}spawn_inherit("bun", &["repo", "run", &format!("{project}:generate")], root, &[])},
+        _ => match generate_command(std::env::var("SEMIO_CATALOG_PUBLISHER_PROJECT").ok().as_deref(), std::env::current_exe().ok().as_deref()) {
+            Ok((program, args)) => spawn_inherit(&program, &args.iter().map(String::as_str).collect::<Vec<_>>(), root, &[]),
+            Err(error) => { eprintln!("{error}"); 1 }
+        },
     }
 }
 // #endregion 🔖️Command
+
+// #region 🔖️Generate
+/// 🚀️ The native `repo run <project>:generate` invocation that publishes the catalog: the running `repo` binary itself, else `repo` from the path, never a JavaScript runtime.
+fn generate_command(project: Option<&str>, executable: Option<&Path>) -> Result<(String, Vec<String>), String> {
+    let project = project.unwrap_or("@semio-tech/plugin-registry");
+    if project.is_empty() || project.starts_with('-') || project.contains(char::is_whitespace) { return Err("Catalog publisher project refused".into()); }
+    let program = executable.filter(|path| path.file_stem().and_then(std::ffi::OsStr::to_str).is_some_and(|stem| stem.eq_ignore_ascii_case("repo"))).map_or_else(|| "repo".to_string(), |path| path.display().to_string());
+    Ok((program, vec!["run".into(), format!("{project}:generate")]))
+}
+// #endregion 🔖️Generate
 
 // #region 🔖️GeneratedCatalog
 fn check_generated_plugin_registry(publication:Option<&Path>) -> Vec<String> {

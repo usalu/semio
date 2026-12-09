@@ -145,10 +145,10 @@ test("a stalled store is reported within the deadline, local work and the loop c
  await until(async()=>(await readAttestationV1(store,"a1"))!==undefined);
  await until(()=>who.events.some(event=>event.event==="published")||true);
  hung=true;
- put(who.options.worktree,"stalled.txt","written while the store hangs\n");
  const hungAt=Date.now();
  await until(()=>who.events.some(event=>event.event==="store-unreachable"),5000);
  expect(Date.now()-hungAt).toBeLessThan(4000);
+ put(who.options.worktree,"stalled.txt","written while the store hangs\n");
  expect(who.events.find(event=>event.event==="store-unreachable")).toMatchObject({reason:"stalled"});
  let ticks=0;const timer=setInterval(()=>{ticks++;},10);
  const before=gateCalls;
@@ -377,7 +377,7 @@ test("a lock of an earlier boot, of a silent holder, of a dead holder and a stea
   writeFileSync(lock,JSON.stringify({version:1,pid:alive,startMs:begun,originId:"a",hb:true,bootMs:Date.now()}));
   await expect(openReplicaV1(options)).rejects.toBeInstanceOf(ReplicaBusyV1);
  }finally{child.kill();}
- writeFileSync(lock,JSON.stringify({version:1,pid:2147483646,startedMs:1,originId:"a"}));
+ writeFileSync(lock,JSON.stringify({version:1,pid:2147483646,startMs:1,originId:"a"}));
  const results=await Promise.allSettled(Array.from({length:8},()=>openReplicaV1(options)));
  const opened=results.filter(item=>item.status==="fulfilled") as PromiseFulfilledResult<ReplicaV1>[];
  expect(opened).toHaveLength(1);
@@ -445,7 +445,7 @@ test("retire refuses an origin whose attestation exists but cannot be read, unle
  const other=join(store,"v1","origins","z9");
  mkdirSync(other,{recursive:true});writeFileSync(join(other,"attest.json"),'{"version":1,"orig');
  const lines:string[]=[],context={root:who.options.worktree,environment:{} as Record<string,string|undefined>,signal:new AbortController().signal,write:()=>{},notice:(line:string)=>{lines.push(line);}};
- const args=["retire","z9","--worktree",who.options.worktree,"--store",store,"--lang","en"];
+ const args=["retire","z9","--worktree",who.options.worktree,"--store",store,"--language","en"];
  expect((await runReplicaCommandV1([...args],context)).exitCode).toBe(1);
  expect(lines.join("\n")).toContain("cannot be read");
  expect((await runReplicaCommandV1([...args,"--force"],context)).exitCode).toBe(0);
@@ -480,7 +480,7 @@ test("the stable entry runs the worktree code when it starts and falls back to t
  expect(healthy.code).toBe(0);expect(JSON.parse(healthy.out)).toEqual({ran:"worktree",args:["status"],watch:null});expect(healthy.err).toBe("");
  put(tree.module,"🔁️replica/⌨️command/🟦️.ts","export const broken=;\n");
  const syntax=runEntry(tree.script,["run"]);
- expect(syntax.code).toBe(0);expect(JSON.parse(syntax.out)).toEqual({ran:"snapshot-new",args:["run"],watch:realpathSync(tree.module)});
+ expect(syntax.code).toBe(0);const stamped=JSON.parse(syntax.out) as {at:string};expect(new Date(stamped.at).toISOString()).toBe(stamped.at);expect<unknown>({...stamped,at:undefined}).toEqual({ran:"snapshot-new",args:["run"],watch:realpathSync(tree.module),at:undefined});
  expect(syntax.err).toContain("does not start");expect(syntax.err).toContain("startet nicht");expect(syntax.err).toContain("Running the sealed code");
  put(tree.module,"🔁️replica/⌨️command/🟦️.ts",commandSource("worktree"));writeFileSync(join(tree.module,"broken.flag"),"");
  const failedCheck=runEntry(tree.script,["run"]);
@@ -498,7 +498,7 @@ test("the stable entry runs the worktree code when it starts and falls back to t
 });
 
 test("the real self-check command passes on the real module and its report is a closed document",()=>{
- const result=Bun.spawnSync([process.execPath,join(import.meta.dirname,"..","📜️script.ts"),"self-check","--lang","en"],{stdout:"pipe",stderr:"pipe"});
+ const result=Bun.spawnSync([process.execPath,join(import.meta.dirname,"..","📜️script.ts"),"self-check","--language","en"],{stdout:"pipe",stderr:"pipe"});
  expect(result.exitCode,result.stderr.toString()).toBe(0);
  const report=JSON.parse(result.stdout.toString().trim().split("\n").at(-1)!) as {ok:boolean;digest:string;modules:number;schemas:number;texts:number};
  expect(report.ok).toBe(true);expect(report.modules).toBeGreaterThanOrEqual(12);
@@ -564,4 +564,16 @@ test("the self-check dry-opens the current local state read-only and refuses cod
  expect(await dryOpenStateV1(who.options.worktree)).not.toBeNull();
  expect(readdirSync(join(who.options.worktree,".cache","f")).sort()).toEqual(before);
  void store;
+});
+
+test("an adoption restart never drops a local change: a file written in the same moment as the new code is published before the daemon ends",async()=>{
+ const {store,who}=await seeded("a2",{watch:false,hintMilliseconds:3_600_000,hotMilliseconds:3_600_000,sweepMilliseconds:3_600_000});
+ start(who);
+ let finished=false;void who.done!.then(()=>{finished=true;});
+ await until(async()=>(await readAttestationV1(store,"a2"))!==undefined);
+ put(who.options.worktree,"late/new.txt","written with the new code\n");
+ put(who.options.codeRoot!,"x/🟦️.ts","export const a=2;\n");
+ await until(()=>finished);
+ expect(who.events.some(event=>event.event==="restarting")).toBe(true);
+ expect(readdirSync(join(store,"v1","origins","a2","segments")).map(name=>readFileSync(join(store,"v1","origins","a2","segments",name),"utf8")).join("")).toContain("late/new.txt");
 });

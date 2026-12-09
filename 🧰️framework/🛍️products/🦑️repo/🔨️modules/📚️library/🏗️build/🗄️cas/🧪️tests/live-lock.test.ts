@@ -34,7 +34,7 @@ test("a competing collector can identify the role after a heartbeat",async()=>{
 test("heartbeat and release preserve a replacement lock",async()=>{
  const root=scratch(),area=join(root,"area"),lock=join(root,"v1","gc.lock"),prior=join(root,"v1","old.lock");
  try{mkdirSync(area);for(let i=0;i<5;i++)writeFileSync(join(area,String(i)),String(i));let replacement="",changed=false;
-  await expect(collectCasV1({root,dryRun:true,areas:[{id:"fixture",directory:area}],policy:{...CAS_POLICY_V1,checkEvery:1,progressMs:0},progress:()=>{if(!changed){changed=true;renameSync(lock,prior);replacement=JSON.stringify({...ownProcessIdentityV1(),atMs:11,nonce:"replacement"});writeFileSync(lock,replacement);}}})).rejects.toThrow("lock custody lost");
+  await expect(collectCasV1({root,dryRun:true,areas:[{id:"fixture",directory:area}],policy:{...CAS_POLICY_V1,checkEvery:1,progressMs:0},progress:()=>{if(!changed){changed=true;renameSync(lock,prior);replacement=JSON.stringify({...ownProcessIdentityV1(),atMs:11,nonce:"replacement"});writeFileSync(lock,replacement);}}})).rejects.toThrow("cas-collector-lock-custody-lost");
   expect(changed).toBe(true);expect(existsSync(lock)).toBe(true);expect(readFileSync(lock,"utf8")).toBe(replacement);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

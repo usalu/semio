@@ -41,3 +41,4 @@ semio-s-artifact-layout-layout-model = { workspace = true, features = ["testkit"
 semio-s-artifact-layout-layout-mutations = { workspace = true, features = ["testkit"] }
 semio-s-artifact-layout-layout-mutations-frames = { workspace = true, features = ["testkit"] }
 serde_json = { workspace = true }
+lopdf = { version = "0.44", default-features = false }

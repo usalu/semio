@@ -1,7 +1,6 @@
 //! 🚚️ Independent laws of paged section text and typed scene lane carriers.
 extern crate semio_plugin_window_transient as window_surface;
 use semio_plugin_window_transient::section_component_tree;
-use semio_plugin_testing_laws::artifact_app_laws;
 use semio_framework::UiRefreshSection;
 use semio_ui_contract::{UI_TEXT_MAX_BYTES,UI_BUILT_CHILDREN_MAX,UI_FIXED_LIST_ITEMS};
 use serde_json::{Value,json};
@@ -17,7 +16,7 @@ use std::collections::BTreeMap;
         let payload = serde_json::to_string(&(0..rows).map(|index| (format!("window-{index:04}"), format!("measure-{index:04}"))).collect::<BTreeMap<_, _>>()).unwrap();
         assert!(payload.len() > UI_TEXT_MAX_BYTES * UI_BUILT_CHILDREN_MAX);
         let tree = section_component_tree(UiRefreshSection::Measures, &payload).unwrap();
-        let projected: Value = serde_json::from_str(&artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap()).unwrap();
+        let projected: Value = serde_json::from_str(&semio_plugin_testing_instance_laws::project_and_retire_fixture_tree(tree).unwrap()).unwrap();
         let mut chunks = Vec::new();
         let mut depth = 0usize;
         let mut frontier = vec![(projected.clone(), 0usize)];
@@ -43,7 +42,7 @@ use std::collections::BTreeMap;
             }
         }
         let pack = UI_TEXT_MAX_BYTES * (1 + UI_FIXED_LIST_ITEMS);
-        assert_eq!(artifact_app_laws::fixture_carrier_text(&projected), payload);
+        assert_eq!(semio_plugin_testing_instance_laws::fixture_carrier_text(&projected), payload);
         assert_eq!(chunks.concat(), payload);
         let leaves = count_projected_text_leaves(&projected);
         assert!(leaves <= payload.len().div_ceil(pack).max(1) + 2, "packed leaves must stay near ceil(bytes/pack), got {leaves} for {} bytes", payload.len());
@@ -66,7 +65,7 @@ use std::collections::BTreeMap;
         assert_eq!(slices.concat(), payload);
         assert!(slices.len() > 1 && slices.len() <= 1 + UI_FIXED_LIST_ITEMS, "the fixture must be one packed leaf past a single slice");
         let section = UiRefreshSection::from_body_key(fixture["rootKey"].as_str().unwrap()).unwrap();
-        let projected: Value = serde_json::from_str(&artifact_app_laws::project_and_retire_fixture_tree(section_component_tree(section, payload).unwrap()).unwrap()).unwrap();
+        let projected: Value = serde_json::from_str(&semio_plugin_testing_instance_laws::project_and_retire_fixture_tree(section_component_tree(section, payload).unwrap()).unwrap()).unwrap();
         assert_eq!(projected["key"].as_str().unwrap(), fixture["rootKey"].as_str().unwrap());
         assert_eq!(count_projected_text_leaves(&projected), 1, "a payload inside one pack must ride on exactly one leaf");
         let leaf = &projected["children"][0];
@@ -76,7 +75,7 @@ use std::collections::BTreeMap;
         for (offset, slice) in slices.iter().enumerate().skip(1) {
             assert_eq!(attributes[&format!("{offset:02}")].as_str().unwrap(), *slice);
         }
-        assert_eq!(artifact_app_laws::fixture_carrier_text(&projected), payload);
+        assert_eq!(semio_plugin_testing_instance_laws::fixture_carrier_text(&projected), payload);
     }
 
     /// 🧱 Presented-node census of a projected builder tree (surface + every descendant).
@@ -91,7 +90,7 @@ use std::collections::BTreeMap;
 
     /// 🚚️ Projects one built surface node and returns `(projection, lane subtree by carrier key)`.
     fn project_scene_surface(node: semio_ui_contract::BuiltNode) -> (Value, BTreeMap<String, Value>) {
-        let projection: Value = serde_json::from_str(&artifact_app_laws::project_and_retire_fixture_tree(crate::window_surface::built_to_component_tree(node)).unwrap()).unwrap();
+        let projection: Value = serde_json::from_str(&semio_plugin_testing_instance_laws::project_and_retire_fixture_tree(crate::window_surface::built_to_component_tree(node)).unwrap()).unwrap();
         let lanes = projection["children"]
             .as_array()
             .unwrap()
@@ -117,7 +116,7 @@ use std::collections::BTreeMap;
                 frontier.push((child, level + 1));
             }
         }
-        assert_eq!(artifact_app_laws::fixture_carrier_text(carrier), payload);
+        assert_eq!(semio_plugin_testing_instance_laws::fixture_carrier_text(carrier), payload);
         (leaves, depth)
     }
 
@@ -164,7 +163,7 @@ use std::collections::BTreeMap;
             assert_eq!(reference.hash, semio_ui_scene::scene_lane_hash(&expected.iter().find(|entry| entry.key == lane.body_key()).unwrap().payload));
         }
 
-        let mut reassembled: semio_ui_scene::World3dScene = artifact_app_laws::decode_fixture_scene_with_lanes(&serde_json::to_string(&projection).unwrap()).unwrap();
+        let mut reassembled: semio_ui_scene::World3dScene = semio_plugin_testing_instance_laws::decode_fixture_scene_with_lanes(&serde_json::to_string(&projection).unwrap()).unwrap();
         reassembled.lanes = Vec::new();
         assert_eq!(reassembled, scene);
     }
@@ -202,7 +201,7 @@ use std::collections::BTreeMap;
         let (projection, lanes) = project_scene_surface(crate::window_surface::scene_surface("preview", semio_ui_contract::SurfaceKind::IconRender, &scene, "Scene", None).unwrap());
         assert!(lanes.is_empty());
         assert_eq!(projection["component"]["type"], "surface");
-        assert_eq!(artifact_app_laws::decode_fixture_scene_with_lanes::<semio_ui_scene::IconRenderScene>(&serde_json::to_string(&projection).unwrap()).unwrap(), scene);
+        assert_eq!(semio_plugin_testing_instance_laws::decode_fixture_scene_with_lanes::<semio_ui_scene::IconRenderScene>(&serde_json::to_string(&projection).unwrap()).unwrap(), scene);
     }
 
     #[semio_framework_async_macros::async_test]
@@ -219,7 +218,7 @@ use std::collections::BTreeMap;
         let payload = serde_json::to_string(&(0..2_400).map(|index| (format!("window-{index:04}"), format!("measure-{index:04}"))).collect::<BTreeMap<_, _>>()).unwrap();
         assert!(payload.len() > UI_TEXT_MAX_BYTES * 128, "unpacked 512-byte leaves of this payload would overflow UI_DOCUMENT_NODES");
         let tree = section_component_tree(UiRefreshSection::Measures, &payload).unwrap();
-        let projected: Value = serde_json::from_str(&artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap()).unwrap();
+        let projected: Value = serde_json::from_str(&semio_plugin_testing_instance_laws::project_and_retire_fixture_tree(tree).unwrap()).unwrap();
         let nodes = count_projected_nodes(&projected);
         assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "a 100 KiB measures section presented {nodes} nodes over UI_DOCUMENT_NODES");
     }

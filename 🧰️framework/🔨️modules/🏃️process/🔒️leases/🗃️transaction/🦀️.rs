@@ -1,9 +1,14 @@
-//! 🔒️ Holds the SQLite read transaction of an already admitted resource lease.
+//! 🔒️ Holds the SQLite-compatible shared lock of an already admitted resource lease.
 
-use rusqlite::{Connection, ErrorCode, OpenFlags};
 use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
-use std::time::Duration;
+
+#[path = "🔐️byte-range-lock/🦀️.rs"]
+mod byte_range_lock;
+use byte_range_lock::RangeLock;
+
+#[path = "📄️lease-file/🦀️.rs"]
+mod lease_file;
 
 #[path = "⚖️fairness/🦀️.rs"]
 mod fairness;
@@ -18,6 +23,10 @@ pub use registration::{QueuedRead, QueueRegistration};
 
 mod writer;
 pub use writer::LeaseWriteTransaction;
+
+#[path = "🔑️lease/🦀️.rs"]
+mod lease;
+pub use lease::Lease;
 
 static SCHEMA: LazyLock<serde_json::Value> = LazyLock::new(||
     serde_json::from_str(include_str!("../🧬️schema/📜️ticket.json")).expect("resource lease schema"));
@@ -76,21 +85,20 @@ fn named_identity(path: &Path) -> Result<(u64, u64), LeaseTransactionError> {
     Ok(file.physical_identity())
 }
 
-fn database_error(error: rusqlite::Error) -> LeaseTransactionError {
-    match error.sqlite_error_code() {
-        Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => LeaseTransactionError::Busy,
-        Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => LeaseTransactionError::Invalid,
-        _ => LeaseTransactionError::Unavailable,
-    }
-}
-
-/// 🔐️ Keeps an existing database’s read transaction alive until its last use under caller-owned admission.
+/// 🔐️ Keeps an existing database’s shared lock alive until its last use under caller-owned admission.
 pub struct LeaseReadTransaction {
-    connection: Connection,
+    lock: RangeLock,
     identity: (u64, u64),
+    path: PathBuf,
 }
 
 impl LeaseReadTransaction {
+    /// 🧷️ Checks that the shared lock still covers the initial named resource.
+    pub(crate) fn original(&self) -> bool { self.lock.len().is_ok() && named_identity(&self.path)==Ok(self.identity) }
+
+    /// 🕰️ Stamps the idle clock through the held descriptor.
+    pub(crate) fn touch(&self, resolution_ms:u64) { self.lock.touch(&self.path, resolution_ms); }
+
     /// 📖️ Holds shared directory admission until the resource transaction has verified its original identity.
     pub fn try_existing(directory: &Path, resource: &str, cancelled: &dyn Fn() -> bool) -> Result<Self, LeaseTransactionError> {
         if cancelled() { return Err(LeaseTransactionError::Cancelled); }
@@ -105,24 +113,14 @@ impl LeaseReadTransaction {
         if cancelled() { return Err(LeaseTransactionError::Cancelled); }
         let path = database_path(directory, resource)?;
         let identity = named_identity(&path)?;
-        let connection = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY |
-            OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW).map_err(database_error)?;
-        connection.busy_timeout(Duration::ZERO).map_err(database_error)?;
-        connection.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; BEGIN").map_err(database_error)?;
-        let mode: String = connection.query_row("PRAGMA journal_mode", [], |row| row.get(0)).map_err(database_error)?;
-        let application: i64 = connection.query_row("PRAGMA application_id", [], |row| row.get(0)).map_err(database_error)?;
-        if mode != "delete" || application != POLICY.application { return Err(LeaseTransactionError::Invalid); }
-        if resource == POLICY.admission {
-            let page: u32 = connection.query_row("PRAGMA page_size", [], |row| row.get(0)).map_err(database_error)?;
-            let count: u32 = connection.query_row("PRAGMA page_count", [], |row| row.get(0)).map_err(database_error)?;
-            if page != 4096 || u64::from(count) > POLICY.admission_bytes / u64::from(page) { return Err(LeaseTransactionError::Invalid); }
-        }
-        let (version, name): (i64, String) = connection.query_row(
-            "SELECT version, resource FROM semio_resource_lease WHERE id=1", [], |row| Ok((row.get(0)?, row.get(1)?))
-        ).map_err(database_error)?;
+        let lock = RangeLock::acquire(&path, false)?;
+        let header = lease_file::header(&lock)?;
+        if !header.rollback || i64::from(header.application) != POLICY.application { return Err(LeaseTransactionError::Invalid); }
+        if resource == POLICY.admission && (header.page_size != 4096 || header.pages > POLICY.admission_bytes / 4096) { return Err(LeaseTransactionError::Invalid); }
+        let (version, name) = lease_file::identity(&lock, &header)?;
         if version != 1 || name != resource || named_identity(&path)? != identity { return Err(LeaseTransactionError::Invalid); }
         if cancelled() { return Err(LeaseTransactionError::Cancelled); }
-        Ok(Self { connection, identity })
+        Ok(Self { lock, identity, path })
     }
 }
 

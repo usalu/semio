@@ -1,3 +1,4 @@
+import { refuseDevV1 } from "../../📖️texts/🟦️.ts";
 /** 🧊️ Ensures each WGPU browser publication matches its owning source projection. */
 export async function ensureWgpuBrowserPublicationsV1(
   entries: readonly { readonly render: () => Promise<{ readonly path: string; readonly content: string }>; readonly generate: () => Promise<void> }[],
@@ -20,7 +21,7 @@ export async function ensureWgpuRendererPublicationV1(current: () => Promise<boo
     await recover();
     if (await current()) return;
   }
-  throw Error("current renderer Wasm witness required after build");
+  throw refuseDevV1("invalid","playground.current-renderer-wasm-witness-required-after-build");
 }
 
 /** 🏪️ Holds the compiler store through its physical source and publication verification. */
@@ -30,3 +31,6 @@ export async function verifyWgpuCompilerStoreV1<T>(storage: { readonly recheck: 
   await storage.recheck();
   return result;
 }
+
+/** 🛡️ Keeps verification inside the compiler lane that published the receipt. */
+export async function verifyHeldWgpuRendererV1<T>(publish:()=>Promise<T>,verify:(receipt:T)=>Promise<void>):Promise<T>{const receipt=await publish();await verify(receipt);return receipt;}

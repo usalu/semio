@@ -99,14 +99,14 @@
     {
       "name": "halfwidth voiced",
       "input": "ﾞ",
-      "body": "ﾞ",
-      "quoted": "\"ﾞ\""
+      "body": "\\u{ff9e}",
+      "quoted": "\"\\u{ff9e}\""
     },
     {
       "name": "halfwidth semi-voiced",
       "input": "ﾟ",
-      "body": "ﾟ",
-      "quoted": "\"ﾟ\""
+      "body": "\\u{ff9f}",
+      "quoted": "\"\\u{ff9f}\""
     },
     {
       "name": "CJK",

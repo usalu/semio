@@ -192,6 +192,9 @@ mod design_views;
 #[cfg(test)]
 #[path = "🧪️tests/🪝️detailing/🦀️.rs"]
 mod detailing;
+#[cfg(test)]
+#[path = "🧪️tests/🖐️signature/🦀️.rs"]
+mod signature_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🗂️cases/🦀️.rs"]

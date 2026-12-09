@@ -1,0 +1,8 @@
+{
+  "name": "@semio-tech/repo-build-profile-rs",
+  "tags": [
+    "lang:rust",
+    "role:library",
+    "family:repo-build-profile"
+  ]
+}

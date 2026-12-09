@@ -1,0 +1,42 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-capacity-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "semio repo capacity commands: host capacity status and observation, the scheduled capacity run, the capacity worker routes, disk admission and the sealed-tree reports"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-disk-admission = { path = "../../../💽️disk/📦️packages/🦀️rust" }
+semio-framework-repo-scheduler-identity = { path = "../../../../🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust" }
+semio-framework-repo-scheduler-ticket = { path = "../../../../🗓️scheduler/🎟️ticket/📦️packages/🦀️rust" }
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-capacity-ledger = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📦️packages/🦀️rust" }
+semio-framework-capacity-run-admission = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/📦️packages/🦀️rust" }
+semio-framework-capacity-run-request = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
+semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+semio-framework-capacity-sampling = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📦️packages/🦀️rust" }
+semio-framework-repo-cache-status = { path = "../../../../🧹️cache-gc/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-cache-custody = { path = "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust" }
+semio-framework-repo-cas-status = { path = "../../../../🗄️cas/📋️status/📦️packages/🦀️rust" }
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-repo-sealed-status = { path = "../../../../🏛️sealed/📊️status/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status-readers = { path = "../../../../🚢️fleet-status/📥️readers/📦️packages/🦀️rust" }
+semio-framework-repo-profile = { path = "../../../../⏱️profile/📦️packages/🦀️rust" }
+semio-framework-repo-preflight = { path = "../../../../🩺️preflight/📦️packages/🦀️rust" }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+semio-framework-process-owned-child = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
+semio-framework-process-lease-status = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-run-record = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+semio-framework-repo-tool-process = { path = "../../../../../../⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust" }
+semio-framework-repo-scheduler-command = { path = "../../../../🗓️scheduler/⌨️command/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -307,7 +307,7 @@ impl<A: ArtifactApp> ToolRunEntry<A> {
         self.replace_entities(next);
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     fn fold_one(snapshot: &A::Snapshot, op: &A::Mutation) -> Option<A::Snapshot> where A::Snapshot:Clone,A::Mutation:protocol::ColdMutation<A::Snapshot> {
         let outcome = op.diff(snapshot);
         if !outcome.is_applicable(protocol::MergePolicy::default()) {
@@ -347,7 +347,7 @@ impl<A: ArtifactApp> ToolRunEntry<A> {
     }
 
     /// 🧬️ Applies one tick of the current identity: retract, append (O(k) fold), entities, steps, progress, trace.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     pub fn apply_tick(&mut self, mut tick: ToolRunTick, discarded: &mut Vec<A::Mutation>) -> Result<ToolRunTickReceipt, Fault> where A::Snapshot:Clone,A::Mutation:protocol::ColdMutation<A::Snapshot> {
         let mut receipt = ToolRunTickReceipt::default();
         if tick.identity.id != self.identity.id || tick.identity.generation != self.identity.generation {

@@ -48,7 +48,7 @@ test("the two roots of a load never swap: the workspace stays the original check
   expect("snapshot" in bound.data?bound.data.snapshot:undefined,row.id).toBe(row.snapshot?fixture.digest:undefined);
   expect(Object.keys(bound.environment).filter(name=>name.startsWith("SEMIO_SOURCE_SNAPSHOT")),row.id).toEqual([]);
   expect(bound.environment.SEMIO_MACHINE_STATE_DIRECTORY,row.id).toBe(row.snapshot?join(live,".cache"):undefined);
-  expect(bound.environment.SEMIO_WORKSPACE_ROOT,row.id).toBe(live);expect(bound.environment.PATH).toBe("/bin");expect(bound.environment.REPO_ROOT).toBe(inherited.REPO_ROOT);
+  expect(bound.environment.SEMIO_WORKSPACE_ROOT,row.id).toBe(live);expect(bound.environment.PATH).toBe("/bin");expect("REPO_ROOT" in bound.environment).toBe(false);
  }
 });
 

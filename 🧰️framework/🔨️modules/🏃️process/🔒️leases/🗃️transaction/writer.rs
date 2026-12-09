@@ -1,13 +1,12 @@
-//! ✍️ Holds the Original exclusive SQLite transaction for one ordinary resource.
+//! ✍️ Holds the exclusive SQLite-compatible lock of one ordinary resource.
 
-use super::{database_error, database_path, named_identity, LeaseReadTransaction, POLICY, SCHEMA};
+use super::{database_path, lease_file, named_identity, LeaseReadTransaction, RangeLock, POLICY, SCHEMA};
 use super::LeaseTransactionError::{self, Busy, Cancelled, Invalid, Unavailable};
-use rusqlite::{Connection, OpenFlags};
-use std::{path::{Path,PathBuf}, time::Duration};
+use std::path::{Path, PathBuf};
 
-/// 🔑️ Retains the same exclusive transaction as the retained ordinary resource writer.
+/// 🔑️ Retains the same exclusive lock as the retained ordinary resource writer.
 pub struct LeaseWriteTransaction {
-    connection: Connection,
+    lock: RangeLock,
     path: PathBuf,
     identity: (u64,u64),
 }
@@ -19,10 +18,19 @@ impl LeaseWriteTransaction {
         let rules = &SCHEMA["definitions"];
         let catalog = &rules["ClaimRetentionPolicy"]["properties"]["resource"]["const"];
         if resource==POLICY.admission || catalog==resource { return Err(Invalid); }
+        ensure(directory, &POLICY.admission, cancelled)?;
         let admission = LeaseReadTransaction::open(directory, &POLICY.admission, cancelled)?;
+        let result = Self::create(directory, resource, cancelled)?;
+        drop(admission);
+        Ok(result)
+    }
+
+    /// 🪪️ Creates the named resource image when absent and holds its exclusive lock, without any admission.
+    pub(crate) fn create(directory:&Path, resource:&str, cancelled:&dyn Fn()->bool) -> Result<Self,LeaseTransactionError> {
+        let rules = &SCHEMA["definitions"];
         let path = database_path(directory,resource)?;
-        match path.symlink_metadata() {
-            Ok(_) => (),
+        let created = match path.symlink_metadata() {
+            Ok(_) => false,
             Err(error) if error.kind()==std::io::ErrorKind::NotFound => {
                 let mut options = std::fs::OpenOptions::new();
                 options.write(true).create_new(true);
@@ -32,42 +40,52 @@ impl LeaseWriteTransaction {
                     Err(error) if error.kind()==std::io::ErrorKind::AlreadyExists => return Err(Busy),
                     Err(_) => return Err(Unavailable),
                 }
+                true
             }
             Err(_) => return Err(Unavailable),
-        }
+        };
         let identity = named_identity(&path)?;
-        let connection = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_WRITE |
-            OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW).map_err(database_error)?;
-        connection.busy_timeout(Duration::ZERO).map_err(database_error)?;
-        connection.execute_batch("PRAGMA trusted_schema=OFF").map_err(database_error)?;
-        let mode:String = connection.query_row("PRAGMA journal_mode", [], |row| row.get(0)).map_err(database_error)?;
-        if mode!="delete" || cancelled() { return Err(if cancelled() { Cancelled } else { Invalid }); }
-        connection.execute_batch("BEGIN EXCLUSIVE").map_err(database_error)?;
+        let lock = RangeLock::acquire(&path, true)?;
         if named_identity(&path)?!=identity { return Err(Invalid); }
-        let application:i64 = connection.query_row("PRAGMA application_id", [], |row| row.get(0)).map_err(database_error)?;
-        if application==0 {
-            let objects:i64 = connection.query_row("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'", [], |row| row.get(0)).map_err(database_error)?;
-            if objects!=0 { return Err(Invalid); }
-            connection.execute_batch(rules["RetirementPolicy"]["properties"]["tableSql"]["const"].as_str().ok_or(Invalid)?).map_err(database_error)?;
-            connection.pragma_update(None,"application_id",POLICY.application).map_err(database_error)?;
-            connection.execute("INSERT INTO semio_resource_lease VALUES(1,1,?1)",[resource]).map_err(database_error)?;
+        if lock.len().map_err(|_|Unavailable)?==0 {
+            let sql = rules["RetirementPolicy"]["properties"]["tableSql"]["const"].as_str().ok_or(Invalid)?;
+            lock.write_image(&lease_file::image(resource, POLICY.application as u32, sql)?).map_err(|_|Unavailable)?;
+            if created { sync_directory(directory); }
             if cancelled() { return Err(Cancelled); }
-            connection.execute_batch("COMMIT; BEGIN EXCLUSIVE").map_err(database_error)?;
-        } else if application!=POLICY.application {
-            return Err(Invalid);
         }
-        let (version,name):(i64,String) = connection.query_row(
-            "SELECT version, resource FROM semio_resource_lease WHERE id=1", [], |row| Ok((row.get(0)?,row.get(1)?))
-        ).map_err(database_error)?;
-        let result=Self { connection,path,identity };
+        let header = lease_file::header(&lock)?;
+        if !header.rollback || i64::from(header.application)!=POLICY.application { return Err(Invalid); }
+        let (version,name) = lease_file::identity(&lock,&header)?;
+        let result=Self { lock,path,identity };
         if version!=1 || name!=resource || !result.original() { return Err(Invalid); }
         if cancelled() { return Err(Cancelled); }
-        drop(admission);
         Ok(result)
     }
 
-    /// 🧷️ Checks that the exclusive transaction still covers the initial named resource.
+    /// 🕰️ Stamps the idle clock of the held resource through its own descriptor once the use resolution has passed.
+    pub(crate) fn touch(&self, resolution_ms:u64) { self.lock.touch(&self.path, resolution_ms); }
+
+    /// 🧷️ Checks that the exclusive lock still covers the initial named resource.
     pub fn original(&self) -> bool {
-        !self.connection.is_autocommit() && named_identity(&self.path)==Ok(self.identity)
+        self.lock.len().is_ok() && named_identity(&self.path)==Ok(self.identity)
     }
+}
+
+/// 🌱️ Creates the named resource image when it does not exist yet, then releases it.
+pub(crate) fn ensure(directory:&Path, resource:&str, cancelled:&dyn Fn()->bool) -> Result<(),LeaseTransactionError> {
+    match database_path(directory,resource)?.symlink_metadata() {
+        Ok(_) => Ok(()),
+        Err(error) if error.kind()==std::io::ErrorKind::NotFound => match LeaseWriteTransaction::create(directory,resource,cancelled) {
+            Ok(_) | Err(Busy) => Ok(()),
+            Err(error) => Err(error),
+        },
+        Err(_) => Err(Unavailable),
+    }
+}
+
+fn sync_directory(directory: &Path) {
+    #[cfg(unix)]
+    if let Ok(handle) = std::fs::File::open(directory) { let _ = handle.sync_all(); }
+    #[cfg(not(unix))]
+    let _ = directory;
 }

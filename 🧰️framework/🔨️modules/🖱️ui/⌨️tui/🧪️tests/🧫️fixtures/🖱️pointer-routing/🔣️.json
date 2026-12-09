@@ -156,6 +156,7 @@
   "cases": [
     {
       "name": "a left press on an inactive chip activates that tab and focuses its window",
+      "scenario": "press-focuses-the-containing-focusable",
       "model": "chrome",
       "events": [
         {
@@ -174,6 +175,7 @@
     },
     {
       "name": "the close glyph of an inactive chip closes that chip and leaves focus alone",
+      "scenario": "chrome-controls-carry-their-tab-index",
       "model": "chrome",
       "events": [
         {
@@ -191,6 +193,7 @@
     },
     {
       "name": "the close glyph of the active chip names its own index",
+      "scenario": "chrome-controls-carry-their-tab-index",
       "model": "chrome",
       "events": [
         {
@@ -208,6 +211,7 @@
     },
     {
       "name": "right and middle presses on a close glyph do nothing",
+      "scenario": "chrome-controls-carry-their-tab-index",
       "model": "chrome",
       "events": [
         {
@@ -241,6 +245,7 @@
     },
     {
       "name": "a right press on a chip asks for that tab's context menu at the pointer cell",
+      "scenario": "chrome-controls-carry-their-tab-index",
       "model": "chrome",
       "events": [
         {
@@ -258,6 +263,7 @@
     },
     {
       "name": "the fullscreen control in each tab names that tab identity",
+      "scenario": "chrome-controls-carry-their-tab-index",
       "model": "chrome",
       "events": [
         {
@@ -282,6 +288,7 @@
     },
     {
       "name": "the gap after the tabs focuses the window and nothing else",
+      "scenario": "press-focuses-the-containing-focusable",
       "model": "chrome",
       "events": [
         {
@@ -299,6 +306,7 @@
     },
     {
       "name": "dragging past a later chip midpoint previews and commits its corner insertion",
+      "scenario": "drags",
       "model": "chrome",
       "events": [
         {
@@ -339,6 +347,7 @@
     },
     {
       "name": "dragging back into the existing corner position commits an unchanged order",
+      "scenario": "drags",
       "model": "chrome",
       "events": [
         {
@@ -372,6 +381,7 @@
     },
     {
       "name": "a left press on a wizard row focuses it and selects the row without activating it",
+      "scenario": "press-focuses-the-containing-focusable",
       "events": [
         {
           "t": "down",
@@ -390,6 +400,7 @@
     },
     {
       "name": "a double press on a wizard row activates the option",
+      "scenario": "press-focuses-the-containing-focusable",
       "events": [
         {
           "t": "down",
@@ -416,6 +427,7 @@
     },
     {
       "name": "a right press on a widget row reports the pointer cell with the row it is over and still focuses the widget",
+      "scenario": "press-focuses-the-containing-focusable",
       "events": [
         {
           "t": "down",
@@ -433,6 +445,7 @@
     },
     {
       "name": "the wheel goes to the widget under the pointer and never moves focus",
+      "scenario": "wheel-and-capture",
       "start_focus": "w1.wizard",
       "events": [
         {
@@ -450,6 +463,7 @@
     },
     {
       "name": "the wheel over window chrome reaches no widget",
+      "scenario": "wheel-and-capture",
       "events": [
         {
           "t": "wheel",
@@ -464,6 +478,7 @@
     },
     {
       "name": "a captured node receives the wheel wherever the pointer is",
+      "scenario": "wheel-and-capture",
       "capture": "w2.tabs",
       "events": [
         {
@@ -481,6 +496,7 @@
     },
     {
       "name": "two quick presses on the same tab are a double click that activates it",
+      "scenario": "click-counting",
       "events": [
         {
           "t": "down",
@@ -507,6 +523,7 @@
     },
     {
       "name": "two presses a second apart are two single clicks",
+      "scenario": "click-counting",
       "events": [
         {
           "t": "down",
@@ -532,6 +549,7 @@
     },
     {
       "name": "moving across widgets and chrome tracks the hovered node",
+      "scenario": "hover-and-gutter",
       "events": [
         {
           "t": "move",
@@ -550,6 +568,7 @@
     },
     {
       "name": "hovering window chrome hovers the window",
+      "scenario": "hover-and-gutter",
       "events": [
         {
           "t": "move",
@@ -563,6 +582,7 @@
     },
     {
       "name": "the gutter between the stacks is a hover target of its own",
+      "scenario": "hover-and-gutter",
       "events": [
         {
           "t": "move",
@@ -576,6 +596,7 @@
     },
     {
       "name": "dragging the gutter reports incremental splitter deltas for the axis path",
+      "scenario": "drags",
       "events": [
         {
           "t": "down",
@@ -618,6 +639,7 @@
     },
     {
       "name": "releasing or dragging without a press is harmless",
+      "scenario": "drags",
       "events": [
         {
           "t": "up",
@@ -638,6 +660,7 @@
     },
     {
       "name": "fullscreen on an inactive tab targets that tab",
+      "scenario": "chrome-controls-carry-their-tab-index",
       "model": "chrome",
       "events": [
         {

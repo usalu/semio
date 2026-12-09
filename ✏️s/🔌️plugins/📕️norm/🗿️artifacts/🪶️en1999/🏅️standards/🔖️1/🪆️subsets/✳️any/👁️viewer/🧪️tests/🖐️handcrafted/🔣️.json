@@ -1,0 +1,88 @@
+{
+  "norm": "en1999",
+  "defaultMode": "members",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "modes": [
+    {
+      "id": "members",
+      "windows": [
+        "alloy",
+        "viewport",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "alloy"
+      ]
+    },
+    {
+      "id": "haz",
+      "windows": [
+        "haz",
+        "viewport",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "haz"
+      ]
+    },
+    {
+      "id": "stability",
+      "windows": [
+        "buckling",
+        "diagrams",
+        "viewport",
+        "checks"
+      ],
+      "signature": [
+        "buckling"
+      ]
+    }
+  ],
+  "signatureWindows": [
+    {
+      "role": "alloy",
+      "vocabulary": {
+        "en": [
+          "Alloy and temper picker",
+          "Alloy and temper (3.2, Table 3.2)"
+        ],
+        "de": [
+          "Auswahl von Legierung und Zustand",
+          "Legierung und Zustand (3.2, Tabelle 3.2)"
+        ]
+      }
+    },
+    {
+      "role": "haz",
+      "vocabulary": {
+        "en": [
+          "Section with heat-affected zones",
+          "Plates of the section (6.1.6.3)"
+        ],
+        "de": [
+          "Querschnitt mit Wärmeeinflusszonen",
+          "Bleche des Querschnitts (6.1.6.3)"
+        ]
+      }
+    },
+    {
+      "role": "buckling",
+      "vocabulary": {
+        "en": [
+          "Buckling classes and buckling curves",
+          "Cross-section class per plate (6.1.4, Table 6.2)"
+        ],
+        "de": [
+          "Knickklassen und Knickkurven",
+          "Querschnittsklasse je Blech (6.1.4, Tabelle 6.2)"
+        ]
+      }
+    }
+  ]
+}

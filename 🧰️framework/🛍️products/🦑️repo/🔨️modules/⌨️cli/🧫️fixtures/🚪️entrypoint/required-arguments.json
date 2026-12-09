@@ -1,6 +1,0 @@
-[
-  {"args":["run"],"language":"en","operation":"run","expected":"\"repo run\" needs <project:target[:configuration]>. Run \"repo run --help\"."},
-  {"args":["--lang=de","run","--dry-run"],"language":"de","operation":"run","expected":"\"repo run\" braucht <project:target[:configuration]>. \"repo run --help\" zeigt die Hilfe."},
-  {"args":["inputs","--","a:b"],"language":"en","operation":"inputs","expected":"\"repo inputs\" needs <project:target[:configuration]>. Run \"repo inputs --help\"."},
-  {"args":["inputs","--lang","de","--json"],"language":"de","operation":"inputs","expected":"\"repo inputs\" braucht <project:target[:configuration]>. \"repo inputs --help\" zeigt die Hilfe."}
-]

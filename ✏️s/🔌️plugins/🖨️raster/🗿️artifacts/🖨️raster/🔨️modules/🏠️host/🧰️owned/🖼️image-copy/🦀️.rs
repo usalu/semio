@@ -105,7 +105,7 @@ impl RasterImageCopyWork {
 
     pub fn take(&mut self) -> Option<SemioImageSnapshot> { if self.closing || self.phase != 12 { return None; } self.owned.as_mut()?.image.take() }
 
-    pub(super) fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+    pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         raster_owned_close_work(self.retirement.as_deref(), !self.terminal_is_empty(), body)
     }
 

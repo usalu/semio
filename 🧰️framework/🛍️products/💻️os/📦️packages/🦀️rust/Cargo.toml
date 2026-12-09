@@ -76,6 +76,7 @@ semio-os-store-composition = { path = "../../🔨️modules/🏪️store/🧩️
 semio-os-store-config = { path = "../../🔨️modules/🏪️store/🎚️config/📦️packages/🦀️rust" }
 semio-os-store-document = { path = "../../🔨️modules/🏪️store/🧾️document/📦️packages/🦀️rust" }
 semio-os-store-durable-group = { path = "../../🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📦️packages/🦀️rust" }
+semio-os-store-durable-group-commit = { path = "../../🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🚢️commit/📦️packages/🦀️rust" }
 semio-os-store-durable-group-wire = { path = "../../🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📜️wire/📦️packages/🦀️rust" }
 semio-os-store-engine = { path = "../../🔨️modules/🏪️store/⚙️engine/📦️packages/🦀️rust" }
 semio-os-store-engine-branch = { path = "../../🔨️modules/🏪️store/⚙️engine/🌿️branch/📦️packages/🦀️rust" }

@@ -9,9 +9,10 @@ import nativeCompiler from "./⚙️compiler/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {parseTypecheckConfigurationV1,publishTypecheckConfigurationV1,typecheckAttemptPathV1,typecheckSelectionPathsV1,typecheckSelectionV1,withTypecheckBuildInfoV1} from "./🔏️configuration/🟦️.ts";
 import {declarationDriftV1,type DeclarationDriftV1} from "./🧾️declarations/🟦️.ts";
-import {readAskedOwnersV1,typecheckProgramOutputsV1,typecheckStaleTargetsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckOutputStampV1,readWasmProducersV1,typecheckDeclarationPathsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1,type GeneratedInputIndexV1} from "./🏭️generated-inputs/🟦️.ts";
+import {readAskedOwnersV1,typecheckProgramOutputsV1,typecheckStaleTargetsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckOutputStampV1,readWasmProducersV1,typecheckResolveDeclarationsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1,type GeneratedInputIndexV1} from "./🏭️generated-inputs/🟦️.ts";
 import {refuseTypecheckV1,typecheckTextV1,type TypecheckLanguageV1} from "./📖️texts/🟦️.ts";
 import {USED_RECORD_ENVIRONMENT_V1,recordUsedAbsoluteV1,recordUsedV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 📐️ The closed policy of `repo typecheck`: the projects it checks in, where it looks for importers, the compiler and its cache.
  * @see ./🧬️schema/🔣️.json */
@@ -35,7 +36,7 @@ export type TypecheckCompileV1=(request:Readonly<{root:string;script:string;conf
 /** 🧰️ What the run touches besides the checkout; tests replace them. */
 export type TypecheckPortsV1=Readonly<{cacheDirectory?:string;generatorCacheDirectory?:string;compile?:TypecheckCompileV1;ensureCompiler?:(signal?:AbortSignal)=>Promise<void>;produceInputs?:(targets:readonly string[],signal?:AbortSignal,settled?:(target:string)=>void)=>Promise<void>;producerIndex?:GeneratedInputIndexV1;liveRoot?:string;notice?:(line:string)=>void;signal?:AbortSignal;now?:()=>number}>;
 
-const rules=policy as TypecheckPolicyV1,valued=["--lang"] as const,plain=["--json","--dry-run","--no-importers","--all-errors","--declarations","--local"] as const;
+const rules=policy as TypecheckPolicyV1,valued=["--language"] as const,plain=["--json","--dry-run","--no-importers","--all-errors","--declarations","--local"] as const;
 const posix=(path:string):string=>path.split(sep).join("/");
 const endsWithAny=(file:string,extensions:readonly string[]):boolean=>extensions.some(extension=>file.endsWith(extension));
 
@@ -271,38 +272,8 @@ export function typecheckDriftV1(root:string,pairs:TypecheckTouchedV1["pairs"]):
 }
 
 /** 🛂️ Validates a plan or a result against its closed schema; the problems are returned, never thrown. */
-export function validateTypecheckDocumentV1(definition:"Plan"|"Result"|"Policy"|"LibraryReport",value:unknown):readonly string[]{
+export function validateTypecheckDocumentV1(definition:"Plan"|"Result"|"Policy",value:unknown):readonly string[]{
  return validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema as never).map(error=>String(typeof error==="string"?error:(error as {message?:string}).message??JSON.stringify(error)));
-}
-
-/** 📊️ The whole-library state: every compiler error of the library project counted per area, product and test code apart; `repo doctor` reports it. */
-export type TypecheckLibraryReportV1=Readonly<{version:1;atMs:number;seconds:number;project:string;errors:number;product:number;tests:number;areas:readonly Readonly<{area:string;errors:number;product:number}>[]}>;
-
-/** 🧭️ The area an error belongs to: the label of the longest declared root that holds the file and the first folder below it. */
-export function typecheckAreaOfV1(file:string,limits:TypecheckPolicyV1=rules):string{
- const root=[...limits.report.areaRoots].sort((left,right)=>right.prefix.length-left.prefix.length).find(row=>file.startsWith(row.prefix+"/"));
- if(!root)return "other";
- const first=file.slice(root.prefix.length+1).split("/")[0]!;
- return first.includes(".")?root.label:root.label+"/"+first;
-}
-
-/** 🧮️ Counts diagnostics per area; the areas with most errors come first, the list is cut at the declared maximum. */
-export function summarizeTypecheckLibraryV1(diagnostics:readonly TypecheckDiagnosticV1[],atMs:number,seconds:number,limits:TypecheckPolicyV1=rules):TypecheckLibraryReportV1{
- const areas=new Map<string,{errors:number;product:number}>();let product=0;
- for(const row of diagnostics){
-  const test=limits.report.testSegments.some(segment=>("/"+row.file).includes(segment)),area=typecheckAreaOfV1(row.file,limits),entry=areas.get(area)??{errors:0,product:0};
-  entry.errors++;if(!test){entry.product++;product++;}areas.set(area,entry);
- }
- const rows=[...areas].map(([area,entry])=>({area,errors:entry.errors,product:entry.product})).sort((left,right)=>right.errors-left.errors||(left.area<right.area?-1:1)).slice(0,limits.report.maximumAreas);
- return Object.freeze({version:1,atMs,seconds:Math.round(seconds*100)/100,project:limits.report.project,errors:diagnostics.length,product,tests:diagnostics.length-product,areas:Object.freeze(rows)});
-}
-
-/** 📖️ Reads the stored whole-library report of a cache directory; a missing or malformed report reads as `undefined`. */
-export function readTypecheckLibraryReportV1(cacheDirectory:string,limits:TypecheckPolicyV1=rules):TypecheckLibraryReportV1|undefined{
- try{
-  const value:unknown=JSON.parse(readFileSync(join(cacheDirectory,limits.report.file),"utf8"));
-  return validateTypecheckDocumentV1("LibraryReport",value).length?undefined:value as TypecheckLibraryReportV1;
- }catch{return undefined;}
 }
 
 /** 🩹️ Self-heals a missing compiler: when the script is absent and the run carries an `ensureCompiler` port, announces it in the language of the run and lets `repo dependencies ensure` (progress and cancellation included) restore it; a failed ensure is a typed `failed` refusal, a script still absent a typed `missing` one, a cancellation `cancelled`. */
@@ -313,27 +284,6 @@ async function requireCompilerV1(script:string,ports:TypecheckPortsV1,language:T
   try{await ports.ensureCompiler(ports.signal);}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","compiler.ensure-failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
  }
  if(!existsSync(script))throw refuseTypecheckV1("missing","compiler.missing",{script:limits.compiler.script});
-}
-
-/** 🏛️ Type-checks the whole library project once with its own configuration (incremental in the machine cache), counts every error per area and stores the report in the machine cache; it never fails on type errors, it reports them. */
-export async function runTypecheckLibraryV1(root:string,language:TypecheckLanguageV1,ports:TypecheckPortsV1&Readonly<{timeoutMs?:number}>={},limits:TypecheckPolicyV1=rules):Promise<TypecheckLibraryReportV1>{
- const now=ports.now??Date.now,begin=now(),notice=ports.notice??(()=>{}),cacheDirectory=ports.cacheDirectory??typecheckCacheDirectoryV1(realpathSync(root)),compile=ports.compile??typecheckCompileV1,script=resolve(root,limits.compiler.script);
- const project=limits.projects.find(row=>row.id===limits.report.project);
- if(!project)throw refuseTypecheckV1("missing","compiler.missing",{script:limits.compiler.script});await requireCompilerV1(script,ports,language,limits,notice);
- if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");
- notice(typecheckTextV1(language,"progress.library",{project:project.id}));
- mkdirSync(cacheDirectory,{recursive:true});
- const selection=typecheckSelectionV1(project,[],limits.compiler.typeRoots),{configuration,incremental}=typecheckSelectionPathsV1(cacheDirectory,project.id,selection);
- publishTypecheckConfigurationV1(configuration,JSON.stringify({extends:resolve(root,project.tsconfig),compilerOptions:{noEmit:true,incremental:true,tsBuildInfoFile:incremental,typeRoots:[resolve(root,limits.compiler.typeRoots)],pretty:false}},null,1),writeAtomic);
- let outcome:Awaited<ReturnType<TypecheckCompileV1>>;
- try{outcome=await compile({root,script,configuration,timeoutMs:ports.timeoutMs??limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),signal:ports.signal});}
- catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","compiler.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
- if(outcome.status===null)throw refuseTypecheckV1("timeout","compiler.timeout",{seconds:Math.round((ports.timeoutMs??limits.budgetMs)/1000)});
- const diagnostics=typecheckDiagnosticsV1(outcome.output,root,new Set(),limits);
- if(outcome.status!==0&&!diagnostics.length)throw refuseTypecheckV1("failed","compiler.failed",{reason:outcome.output.trim().slice(0,limits.limits.errorCharacters)||"exit "+outcome.status});
- const report=summarizeTypecheckLibraryV1(diagnostics,now(),(now()-begin)/1000,limits);
- writeAtomic(join(cacheDirectory,limits.report.file),JSON.stringify(report));
- return report;
 }
 
 /** 🗒️ Names the files a call checks: the touched ones and, unless refused or too many, their direct importers, grouped by the project each is checked in. */
@@ -376,7 +326,7 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
     const targets=stale.map(row=>row.target);
     notice(typecheckTextV1(language,"progress.stale",{count:targets.length,targets:targets.join(", ")}));
     const observed=new Map(stale.map(row=>[row.target,row]));
-    try{await ports.produceInputs(targets,ports.signal,target=>{signalled();const row=observed.get(target);if(!row)throw Error("Unexpected generated owner settlement: "+target);writeAskedOwnersV1(generatorCache,[row]);settledTargets.push(target);observed.delete(target);});signalled();if(observed.size)throw Error("Generated owners did not settle: "+[...observed.keys()].join(", "));}
+    try{await ports.produceInputs(targets,ports.signal,target=>{signalled();const row=observed.get(target);if(!row)throw refuseBuildV1("invalid","typecheck.unexpected-generated-owner-settlement",{target:String(target)});writeAskedOwnersV1(generatorCache,[row]);settledTargets.push(target);observed.delete(target);});signalled();if(observed.size)throw refuseBuildV1("invalid","typecheck.generated-owners-did-not-settle",{value:[...observed.keys()].join(", ")});}
     catch(error){
      signalled();
      throw refuseTypecheckV1("failed","generate.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});
@@ -389,6 +339,7 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
   catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","compiler.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
   if(outcome.status===null)throw refuseTypecheckV1("timeout","compiler.timeout",{seconds:Math.round(limits.budgetMs/1000)});
   let found=typecheckDiagnosticsV1(outcome.output,root,checked,limits);
+  let declarations:Awaited<ReturnType<typeof typecheckResolveDeclarationsV1>>|undefined;
   const producers=ports.produceInputs===undefined?[]:typecheckProducersV1(root,typecheckMissingModulesV1(found),ports.producerIndex??{contracts:readGeneratorContractsV1(),wasm:readWasmProducersV1(root,limits)});
   if(ports.produceInputs!==undefined&&producers.length){
    const targets=typecheckPendingTargetsV1(root,producers,ports.liveRoot);
@@ -397,8 +348,10 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
     try{await ports.produceInputs(targets,ports.signal);}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","generate.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
     signalled();
    }
-   configuration=prepare(typecheckDeclarationPathsV1(root,producers,ports.liveRoot));
-   try{outcome=await compile({root,script,configuration,timeoutMs:limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),signal:ports.signal});}
+   try{declarations=await typecheckResolveDeclarationsV1(root,producers,ports.liveRoot,undefined,ports.signal);}
+   catch(error){signalled();throw refuseTypecheckV1("failed","generate.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
+   configuration=prepare(declarations.paths);
+   try{outcome=await compile({root,script,configuration,timeoutMs:limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),signal:ports.signal});await declarations.recheck();}
    catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","compiler.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
    if(outcome.status===null)throw refuseTypecheckV1("timeout","compiler.timeout",{seconds:Math.round(limits.budgetMs/1000)});
    found=typecheckDiagnosticsV1(outcome.output,root,checked,limits);
@@ -411,7 +364,7 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
     try{await ports.produceInputs(owners,ports.signal);}catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","generate.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
     signalled();
     if(typecheckOutputStampV1(live,contracts,owners)!==before){
-     try{outcome=await compile({root,script,configuration,timeoutMs:limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),signal:ports.signal});}
+     try{outcome=await compile({root,script,configuration,timeoutMs:limits.budgetMs,heapMegabytes:typecheckHeapMegabytesV1(limits),signal:ports.signal});await declarations?.recheck();}
      catch(error){if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");throw refuseTypecheckV1("failed","compiler.failed",{reason:String(error instanceof Error?error.message:error).slice(0,limits.limits.errorCharacters)});}
      if(outcome.status===null)throw refuseTypecheckV1("timeout","compiler.timeout",{seconds:Math.round(limits.budgetMs/1000)});
      found=typecheckDiagnosticsV1(outcome.output,root,checked,limits);

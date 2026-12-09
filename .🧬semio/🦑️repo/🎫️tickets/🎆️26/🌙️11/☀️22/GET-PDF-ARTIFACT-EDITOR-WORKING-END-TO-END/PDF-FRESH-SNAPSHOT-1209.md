@@ -1,0 +1,9 @@
+# Fresh PDF source and CLI retention
+
+`repo run @semio-tech/stdio-pdf-rs:test --source=snapshot` is the documented managed project-test route: `repo run --help` says graph and execution share one immutable captured checkout, leased through task completion. The project manifest selects `repo:script` and `repo ./📜️script.ts test` in the PDF Rust package. Its `build` target is separately available with `repo run @semio-tech/stdio-pdf-rs:build --source=snapshot`. Neither invocation was executed here.
+
+The native Cargo session hook recognizes an owner-issued `SEMIO_SOURCE_SNAPSHOT_RECEIPT` only when its live root, snapshot root, receipt location and launch directory satisfy its checks. Do not construct or transplant these environment markers manually. The graph-free ticket custody command by itself does not establish a source cut, and a project test does not by itself establish the four- or six-component custody receipt needed by activation.
+
+The Rust CLI entrypoint holds its installed executable generation for its process lifetime. This is separate from the task source snapshot: generation retention alone does not prove that the installed CLI's capacity schema is compatible with a later checkout. Wait for the in-progress qualified reinstall and verify its admission against the selected current source before starting the snapshot task. A later source change may still cause an admission failure; this audit did not establish an atomic generation-and-cut publication or an exact managed command that couples the custody producer to that cut. Snapshot retention protects the captured source during execution, but does not assert that every other live infrastructure input is frozen.
+
+Evidence: `🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs`, `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs`, and `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/📦️packages/🦀️rust/📋️project.json`.

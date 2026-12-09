@@ -1,0 +1,45 @@
+[
+ {
+  "material": {
+   "program": "/usr/bin/cargo",
+   "prefix": [],
+   "args": [
+    "check",
+    "-p",
+    "a"
+   ],
+   "cwd": "/work/🧬️semio",
+   "workspaceRoot": "/work/🧬️semio",
+   "configurationDigest": "abc",
+   "compiler": "deadbeef",
+   "cargo": "/usr/bin/cargo",
+   "environment": {
+    "PATH": "/bin",
+    "HOME": "/h",
+    "CARGO_HOME": "/c",
+    "RUSTFLAGS": "-Zx",
+    "CARGO_MAKEFLAGS": "j",
+    "CARGO_BUILD_JOBS": "2",
+    "OTHER": "x",
+    "RUSTC": "rustc"
+   }
+  },
+  "key": "ddf3881ec0a3c1bffe3d98099d2f7d1160ce3d6f1eb728c7e2906675f91bd080"
+ },
+ {
+  "material": {
+   "program": "cargo",
+   "prefix": [
+    "+nightly"
+   ],
+   "args": [],
+   "cwd": "/",
+   "workspaceRoot": "/",
+   "configurationDigest": "",
+   "compiler": "",
+   "cargo": "",
+   "environment": {}
+  },
+  "key": "988d8605a34c26f44d68234e581a1f823c7faf6a10fb46860c8885bccd93e752"
+ }
+]

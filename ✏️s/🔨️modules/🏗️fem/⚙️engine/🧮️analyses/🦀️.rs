@@ -140,6 +140,7 @@ pub struct FemJobGraph {
     state: FemGraphCheckpoint,
     desk: NumericalOutcomeDesk,
     publication: Option<(FemPublicationKind, NumericalBytesPublication)>,
+    publishes: bool,
 }
 
 /// 🏷️ Which finished byte string the pending publication delivers to the caller.
@@ -149,11 +150,16 @@ enum FemPublicationKind { Checkpoint, Preview, Complete }
 impl FemJobGraph {
     pub fn new(operation: Operation, plans: Vec<FemStagePlan>, units_per_step: u64) -> Self {
         assert!(units_per_step > 0, "fem graph batch must contain work");
-        Self { operation, state: FemGraphCheckpoint { plans, stage_cursor: 0, unit_cursor: 0, completed_units: 0, units_per_step, checkpoint_due: false }, desk: NumericalOutcomeDesk::default(), publication: None }
+        Self { operation, state: FemGraphCheckpoint { plans, stage_cursor: 0, unit_cursor: 0, completed_units: 0, units_per_step, checkpoint_due: false }, desk: NumericalOutcomeDesk::default(), publication: None, publishes: true }
+    }
+
+    /// 🪴 A graph whose owner reads its progress in place: it publishes no preview, checkpoint or output payload, so a step never waits for the host to take and return a payload and a graph of N plans costs N units, not N payload round trips (about 15 host crossings per plan).
+    pub fn new_mounted(operation: Operation, plans: Vec<FemStagePlan>, units_per_step: u64) -> Self {
+        Self { publishes: false, ..Self::new(operation, plans, units_per_step) }
     }
 
     pub fn from_checkpoint(operation: Operation, bytes: &[u8]) -> Result<Self, String> {
-        Ok(Self { operation, state: decode_value(bytes)?, desk: NumericalOutcomeDesk::default(), publication: None })
+        Ok(Self { operation, state: decode_value(bytes)?, desk: NumericalOutcomeDesk::default(), publication: None, publishes: true })
     }
 
     pub fn checkpoint_bytes(&self) -> Vec<u8> {
@@ -217,10 +223,15 @@ impl FemJobGraph {
         }
         if self.state.checkpoint_due {
             self.state.checkpoint_due = false;
-            self.publication = Some((FemPublicationKind::Checkpoint, NumericalBytesPublication::new(JobPayloadStream::CheckpointState, self.checkpoint_bytes())));
-            return NumericalRun::Yield;
+            if self.publishes {
+                self.publication = Some((FemPublicationKind::Checkpoint, NumericalBytesPublication::new(JobPayloadStream::CheckpointState, self.checkpoint_bytes())));
+                return NumericalRun::Yield;
+            }
         }
         if self.state.stage_cursor == self.state.plans.len() {
+            if !self.publishes {
+                return NumericalRun::Complete;
+            }
             self.publication = Some((FemPublicationKind::Complete, NumericalBytesPublication::new(JobPayloadStream::CommitOutput, encode_value(&self.progress()))));
             return NumericalRun::Yield;
         }
@@ -246,6 +257,9 @@ impl FemJobGraph {
             if context.is_cancelled() {
                 return NumericalRun::Cancelled;
             }
+        }
+        if !self.publishes {
+            return NumericalRun::Yield;
         }
         let (kind, stream) = if self.state.stage_cursor == self.state.plans.len() { (FemPublicationKind::Complete, JobPayloadStream::CommitOutput) } else { (FemPublicationKind::Preview, JobPayloadStream::Preview) };
         self.publication = Some((kind, NumericalBytesPublication::new(stream, encode_value(&self.progress()))));

@@ -83,6 +83,10 @@ export function World3dHost(props: ComponentSceneHostProps) {
   const [suggestionsAnnouncement, setSuggestionsAnnouncement] = useState("");
   const [terrainFeatureName, setTerrainFeatureName] = useState<string | null>(null);
   const terrainBrush = useMemo(() => parseTerrainBrushAction(interaction.terrainBrush), [interaction.terrainBrush]);
+  const handleGumballHandleHit = useCallback((kind: string | null) => {
+    if (kind) hostRef.current?.setAttribute("data-gumball-handle-hit", kind);
+    else hostRef.current?.removeAttribute("data-gumball-handle-hit");
+  }, [hostRef]);
   const applyTerrainBrush = useCallback((samples: readonly TerrainBrushSample[]) => {
     const first = samples[0];
     if (!terrainBrush || !first) return;
@@ -405,10 +409,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
                 gumballPreviewSourceId={gumballTransformPreviewSourceId}
                 sharedGumballPreview={sharedGumballTransformPreview}
                 onGumballDraggingChanged={setGumballDragActive}
-                onGumballHandleHit={(kind) => {
-                  if (kind) hostRef.current?.setAttribute("data-gumball-handle-hit", kind);
-                  else hostRef.current?.removeAttribute("data-gumball-handle-hit");
-                }}
+                onGumballHandleHit={handleGumballHandleHit}
                 gumballLiveDispatch={gumballLiveDispatch}
                 onGumballDragStart={handleGumballDragStart}
                 onGumballDrag={handleGumballDrag}

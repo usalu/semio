@@ -85,7 +85,7 @@ test("selects only registered Rustup probes without a JavaScript workspace names
     }
     for (const row of namespaceSelection) {
         const [language, ...words] = row.arguments;
-        expect(["--lang=en", "--lang=de"]).toContain(language);
+        expect(["--language=en", "--language=de"]).toContain(language);
         expect(words.slice(0, head.length)).toEqual(head);
         const ids = words.slice(head.length);
         const known = ids.every(id => TOOL_SETUP_V1.tools.some(row => row.id === id));

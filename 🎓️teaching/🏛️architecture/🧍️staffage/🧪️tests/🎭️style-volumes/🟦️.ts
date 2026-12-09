@@ -294,7 +294,7 @@ describe("🎭️ the styled body as files", () => {
   });
 
   it("parses --style for every 3D format, requires it, and refuses a measured FBX view in a style", () => {
-    const base = ["--asset", "sample-figure", "--out", "out", "--lang", "en"];
+    const base = ["--asset", "sample-figure", "--out", "out", "--language", "en"];
     expect(parseArguments(["--style", "goofy", ...base, "--format", "glb", "--pose", "stand"]).style).toBe("goofy");
     expect(parseArguments(["--style", "retro", ...base, "--format", "model-zip"]).style).toBe("retro");
     expect(parseArguments(["--style", "manga", ...base, "--format", "fbx", "--clip", "walk", "--scale", "50"]).style).toBe("manga");

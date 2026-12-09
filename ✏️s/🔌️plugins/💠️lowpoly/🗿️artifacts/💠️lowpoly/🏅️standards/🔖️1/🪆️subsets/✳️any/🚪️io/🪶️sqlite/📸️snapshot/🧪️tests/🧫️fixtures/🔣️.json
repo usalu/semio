@@ -42,13 +42,7 @@
     "7f800321",
     "80000000"
   ],
-  "pixels": [
-    0,
-    1,
-    127,
-    128,
-    255
-  ],
+  "pixels": "AAF/gP8=",
   "editedText": "independent SQL edit 世界",
   "longOctets": 1024,
   "controlledNative": {

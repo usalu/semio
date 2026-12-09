@@ -130,3 +130,38 @@ fn returned_todo_ids_address_the_created_changed_and_removed_item() {
     assert_eq!(std::fs::read_to_string(document).unwrap(), "- TODO Existing\n");
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn listing_selections_are_answered_from_the_ticket_index_exactly_as_the_full_read_answers() {
+    struct Scratch(std::path::PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+    let fixture: Json = serde_json::from_str(include_str!("../../🧪️tests/🌿️tickets/📁️scope/dated-ticket.json")).unwrap();
+    let date = fixture["date"].as_array().unwrap().iter().map(|value| value.as_i64().unwrap()).collect::<Vec<_>>();
+    let directory = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifact directory");
+    let root = Scratch(std::path::Path::new(&directory).join(format!("ix-{}", std::process::id())));
+    let context = FsRepoContext::open(&root.0);
+    let executor = semio_framework_repo_graphql::Executor::new(&context);
+    let variables = serde_json::Map::new();
+    let write = |slug: &str, document: &str| context.with_ticket_reads(|service| {
+        let path = service.layout.document_path(&TicketId::new(date[0], date[1], date[2], slug));
+        let path = std::path::Path::new(&path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, document).unwrap();
+    });
+    for (slug, document) in fixture["documents"].as_object().unwrap() { write(slug, document.as_str().unwrap()); }
+    let light = "{ tickets { id slug title status prompt path uri } }";
+    let full = "{ tickets { id slug title status prompt path uri interactions { prompt } } }";
+    let strip = |mut rows: Json| { for row in rows["tickets"].as_array_mut().unwrap() { row.as_object_mut().unwrap().remove("interactions"); } rows };
+    for round in 0..3 {
+        let indexed = executor.execute(light, &variables).unwrap();
+        assert!(!indexed["tickets"].as_array().unwrap().is_empty());
+        assert_eq!(indexed, strip(executor.execute(full, &variables).unwrap()), "round {round}");
+        assert_eq!(executor.execute(r#"{ tickets(status: closed) { slug } }"#, &variables).unwrap(), strip(executor.execute(r#"{ tickets(status: closed) { slug interactions { prompt } } }"#, &variables).unwrap()));
+        if round == 0 { std::thread::sleep(std::time::Duration::from_millis(20)); write("ZZ-NEW", r#"{"title":"Added","status":"closed","description":"later"}"#); }
+    }
+    assert!(std::path::Path::new(&context.ticket_index_path()).is_file());
+    let slugs = executor.execute("{ tickets { slug } }", &variables).unwrap();
+    assert!(slugs["tickets"].as_array().unwrap().iter().any(|row| row["slug"] == "ZZ-NEW"));
+}

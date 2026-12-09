@@ -2,6 +2,7 @@ import type {ChildProcess} from "node:child_process";
 export type GraphFarmRuntimeRowV1={readonly ramFactor:number;readonly heap?:{readonly variable:string;readonly prefix?:string;readonly unit:"bytes"|"megabytes"};readonly environment:Readonly<Record<string,string>>};
 export type GraphFarmPolicyV1=Readonly<Omit<typeof import("./🧬️schema/🔣️.json")["$defs"]["Policy"]["const"],"runtime"|"languages">&{languages:readonly string[];runtime:Readonly<Record<string,GraphFarmRuntimeRowV1>>}>;
 export type GraphFarmEnvironmentV1=Readonly<Record<string,string|undefined>>;
+export const QUEUE_DEADLINE_LOST_V1:"queue deadline";
 export const GRAPH_FARM_POLICY_V1:GraphFarmPolicyV1;
 export const GRAPH_FARM_MESSAGES_V1:Readonly<Record<string,Readonly<Record<string,string>>>>;
 export function selectGraphFarmLanguagesV1(environment:GraphFarmEnvironmentV1):string[];

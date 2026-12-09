@@ -51,8 +51,8 @@ fn unrecorded_example_defaults() -> Vec<String> {
     let infos = semio_os_flow::flow_neuron_kind_infos_ref();
     let example = default_snapshot();
     let unrecorded = example.host_snapshot.widgets.iter().filter_map(|widget| match widget { Widget::Neuron { id, neuron_kind, params, .. } => Some((id, neuron_kind, params)), _ => None }).flat_map(|(id, kind, params)| {
-        let declared = default_neuron_params_from_info(infos.get(kind));
-        let missing = if infos.contains_key(kind) { declared.keys().filter(|key| params.get(key).is_none()).map(|key| format!("{id}@{key}")).collect() } else { vec![format!("{id}: unknown kind {kind}")] };
+        let declared = default_neuron_params_from_info(infos.get().get(kind));
+        let missing = if infos.get().contains_key(kind) { declared.keys().filter(|key| params.get(key).is_none()).map(|key| format!("{id}@{key}")).collect() } else { vec![format!("{id}: unknown kind {kind}")] };
         declared.retire_cold();
         missing
     }).collect();

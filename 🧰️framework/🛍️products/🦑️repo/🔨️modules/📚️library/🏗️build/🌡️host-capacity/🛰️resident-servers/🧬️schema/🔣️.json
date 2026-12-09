@@ -19,7 +19,8 @@
         "properties": {
           "segments": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z-]*$" } },
           "flag": { "type": "string", "pattern": "^--[a-z][a-z-]*$" },
-          "retainReservation": { "type": "boolean" }
+          "retainReservation": { "type": "boolean" },
+          "serviceMegabytes": { "type": "integer", "minimum": 64, "description": "The measured resident footprint of a long-lived service that idles between requests (an MCP stdio server: tree peak 275 MB over 5754 observations). Its root command books this as an interactive service of exactly this size, retained, instead of the flat command grant of the script class; the work the service starts later asks the gate for its own grants." }
         }
       }
     },

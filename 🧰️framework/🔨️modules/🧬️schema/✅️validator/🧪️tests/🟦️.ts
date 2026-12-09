@@ -12,6 +12,9 @@ export async function proveJsonSchemaSubsetContractV1(): Promise<number> {
     assert.equal(new Ajv({ strict: false, schemas: documents as object[] }).compile(row.input.schema)(row.value), row.valid, row.id + " AJV");
     assert.equal(validateJsonSchemaSubset(row.input.schema, row.value, row.input.schema, documents).length === 0, row.valid, row.id + " Bun");
   }
+  const union = { oneOf: [{ type: "integer" }, { type: "string" }] }, refusal = validateJsonSchemaSubset(union, true, union)[0]!;
+  assert.match(refusal, /oneOf branch \(0 matched; first error per branch: #0 .*integer.* \| #1 .*string/);
+  assert.equal(new Ajv({ strict: false }).compile(union)(true), false);
   for (const row of corpus.compilationRefusals) {
     assert.throws(() => new Ajv({ strict: false }).compile(row.input.schema), row.id + " AJV");
     assert.throws(() => compileJsonSchemaSubset(row.input.schema), row.id + " Bun");

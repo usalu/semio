@@ -1,0 +1,11 @@
+# Cache GC Orphan Base Fault
+
+Run `20261209T164344859Z-20867-4310ds` completed idle lane collection, then exited 1 with reference `817f4188`. The exact fault receipt `.cache/f/faults/817f4188.log` identifies `sweepOrphanStateRootsV1`, called from the idle retirement callback in cache GC, before `runIdleCacheCollectionV1` reaches its image reclaim callback (`20261209T164509520Z-22480-9i7lqz`). The printed intention to return blocks online does not establish that the block-return phase actually ran.
+
+Current `🧹️cache-gc/🧟️orphan-state-roots/🟦️.ts:98` constructs `join(options.home ?? homedir(), STATE.stateFolder)`. `STATE` is `MACHINE_STATE_PROTOCOL_V1`, bound to `definitions.Protocol.const`, which does not define `stateFolder`. The authored folder is instead `definitions.Protection.const.stateFolder` (`Library/Caches/semio/state`) in the machine-state schema (`20261209T164525655Z-22836-axepby`). Calling only `realOrphanStateRootPortsV1({home: "/fixture"}).base()` reproduced the same undefined `paths[1]` TypeError without enumerating, detaching or removing anything (`20261209T164535853Z-22998-t5b65n`).
+
+A scoped repair should expose the authored protection state base through the machine-state owner and test the actual base callback with a synthetic home; tests should also preserve the existing dry-run and holder protections. This report does not propose suppressing the error or changing collection policy. No real compaction or sweep was run during this investigation.
+
+### Source fix and focused verdict
+
+The real orphan-state path now reads the existing exported machine-state Protection contract whose `stateFolder` member defines the protected base. The new JSON path fixture is compared with Python's native path composition and exercises the real adapter with an injected home. It reproduced the fault before the change (`20261209T164629581Z-23980-md0t3a`). After the source fix, all five orphan-state tests passed, including retention and synthetic detach behavior (`20261209T164642542Z-24215-yauk2b`). No real orphan sweep or disk compaction was executed as part of this verification. The reclaim operation that exposed the fault had already released four idle compiler lanes and protected both active ones.

@@ -1,4 +1,5 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {repositoryCacheStorePartitionRootV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import{requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{fleetFetchContextV1,pinnedFetchV1}from"../../🛰️fleet-fetch/🟦️.ts";
 import {createHash} from "node:crypto";
@@ -33,7 +34,7 @@ async function executableHash(path:string,control:ResourceLeaseControl):Promise<
 
 /** 🔐️ Acquires the pinned Bazel binary with bounded progress and atomic publication. */
 export async function prepareBazel(workspace:string,store:RepositoryToolingStoreV1,phaseControl:ResourceLeaseControl,progress:(event:BazelAcquisitionProgress)=>void|Promise<void>=()=>{},offline=process.env.CARGO_NET_OFFLINE==="true"):Promise<string>{
- requireNativeStorageReservationV1(store.storage,store.control);requireIssuedResourceControlInvocationV1(phaseControl,store.invocation);requireIssuedResourceControlRefinementV1(store.control,phaseControl);checkResourceLeaseControl(phaseControl);await store.recheck();checkResourceLeaseControl(phaseControl);if(store.root!==repositoryCachePartitionRootV1(workspace,"tools"))throw new Error("Original declared Bazel tools partition required");const signal=phaseControl.signal;checkResourceLeaseControl(phaseControl);await requireBazelPlatformV1(workspace,signal);checkResourceLeaseControl(phaseControl);
+ requireNativeStorageReservationV1(store.storage,store.control);requireIssuedResourceControlInvocationV1(phaseControl,store.invocation);requireIssuedResourceControlRefinementV1(store.control,phaseControl);checkResourceLeaseControl(phaseControl);await store.recheck();checkResourceLeaseControl(phaseControl);if(store.root!==repositoryCacheStorePartitionRootV1(store,workspace,"tools"))throw new Error("Original declared Bazel tools partition required");const signal=phaseControl.signal;checkResourceLeaseControl(phaseControl);await requireBazelPlatformV1(workspace,signal);checkResourceLeaseControl(phaseControl);
  const row=bazelDistribution(process.platform,process.arch),base=requireNativeStoragePathV1(store.root,join(store.root,"bazel/bin")),directory=join(base,row.sha256.slice(0,16)),name=process.platform==="win32"?"bazel.exe":"bazel",executable=join(directory,name);
  for(let current=base;;current=dirname(current)){
   try{const stat=await lstat(current);checkResourceLeaseControl(phaseControl);if(!stat.isDirectory()||stat.isSymbolicLink())throw new Error(`Invalid Bazel directory: ${current}`);}

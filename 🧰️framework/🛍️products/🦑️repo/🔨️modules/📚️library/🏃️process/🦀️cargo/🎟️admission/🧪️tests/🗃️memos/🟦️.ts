@@ -2,12 +2,11 @@
 import {expect,test} from "bun:test";
 import ts from "typescript";
 import {mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
-import {readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import * as routing from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {createNativeBuildCallerCapabilitiesV1} from "../../../../../🏗️build/📥️caller/🟦️.ts";
-import {repositoryCargoPlanningPortV1,repositoryCargoSourceMemoV1} from "../../../🚪️launcher/🟦️.ts";
+import {repositoryCargoPlanningPortV1,repositoryCargoSourceMemoV1} from "../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/📖️admission/🗂️planning/🟦️.ts";
 import {unitCacheRootV1} from "../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 
 const files=(directory:string):number=>{let count=0;try{for(const entry of readdirSync(directory,{withFileTypes:true}))count+=entry.isDirectory()?files(join(directory,entry.name)):1;}catch{}return count;};
@@ -38,19 +37,3 @@ test("the planning port of a store inventories a foreign crate through the diges
   expect(statSync(unitCacheRootV1(root)).isDirectory()).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
 },60_000);
-
-const parse=async(path:string)=>{const text=await readFile(join(process.cwd(),path),"utf8");return ts.createSourceFile(path,text,ts.ScriptTarget.Latest,true);};
-const calls=(node:ts.Node,name:string):ts.CallExpression[]=>{const found:ts.CallExpression[]=[];const visit=(child:ts.Node)=>{if(ts.isCallExpression(child)&&child.expression.getText()===name)found.push(child);ts.forEachChild(child,visit);};visit(node);return found;};
-const declaration=(tree:ts.SourceFile,name:string)=>{const node=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text===name);if(!node)throw Error("declaration required: "+name);return node;};
-const library="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/";
-
-test("wiring: repository tests compose both memos, the process admission hands the memo to source admission, and the launcher uses the same composition",async()=>{
- const admission=await parse(library+"🎟️admission/🟦️.ts"),execute=declaration(admission,"execute");
- const properties=new Map<string,string>();const visit=(node:ts.Node)=>{if(ts.isPropertyAssignment(node))properties.set(node.name.getText(),node.initializer.getText());ts.forEachChild(node,visit);};visit(execute);
- expect(properties.get("planningPort")).toBe("repositoryCargoPlanningPortV1(store)");expect(properties.get("sourceMemo")).toBe("repositoryCargoSourceMemoV1(store)");
- const testing=await parse("🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🟦️.ts"),admit=calls(declaration(testing,"admitCargoExecutionV1"),"admitCargoSourceBoundariesV1");
- expect(admit.length).toBe(1);expect(admit[0]!.arguments.length).toBe(6);expect(admit[0]!.arguments[5]!.getText()).toBe("admission.sourceMemo");
- const launcher=await parse(library+"🚪️launcher/🟦️.ts");
- expect(calls(launcher,"repositoryCargoPlanningPortV1").length).toBe(1);expect(calls(launcher,"repositoryCargoSourceMemoV1").length).toBe(1);
- expect(calls(launcher,"unitAdmissionMemoV1").length,"one composition only").toBe(1);expect(calls(launcher,"foreignDigestMemoV1").length,"one composition only").toBe(1);
-});

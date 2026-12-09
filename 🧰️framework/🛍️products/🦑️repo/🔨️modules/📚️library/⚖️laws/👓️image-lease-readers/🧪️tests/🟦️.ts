@@ -20,10 +20,10 @@ test("the policy is valid against its schema with a third-party validator, close
  const ajv=new(Ajv as unknown as new(options:object)=>{validate(schema:object,value:unknown):boolean})({strict:false,allErrors:true});
  expect(ajv.validate(schema,policyDocument)).toBe(true);
  const policy=readImageLeaseLawPolicyV1(policyDocument);expect(policy.entries.length).toBeGreaterThan(0);
- expect(()=>readImageLeaseLawPolicyV1({...policyDocument,extra:1})).toThrow("Valid image lease law policy required");
- expect(()=>readImageLeaseLawPolicyV1({...policyDocument,entries:[{path:"a.ts",site:"x()",class:"nonsense",reason:{en:"x",de:"y"}}]})).toThrow("Declared allowlist class required");
- expect(()=>readImageLeaseLawPolicyV1({...policyDocument,entries:[{path:"a.ts",class:policyDocument.classes[0],reason:{en:"x",de:"y"}}]})).toThrow("Valid image lease law policy required");
- expect(()=>readImageLeaseLawPolicyV1({...policyDocument,entries:[{path:"a.ts",site:"x()",class:policyDocument.classes[0],reason:{en:"x"}}]})).toThrow("Valid image lease law policy required");
+ expect(()=>readImageLeaseLawPolicyV1({...policyDocument,extra:1})).toThrow("valid-image-lease-law-policy-required");
+ expect(()=>readImageLeaseLawPolicyV1({...policyDocument,entries:[{path:"a.ts",site:"x()",class:"nonsense",reason:{en:"x",de:"y"}}]})).toThrow("declared-allowlist-class-required");
+ expect(()=>readImageLeaseLawPolicyV1({...policyDocument,entries:[{path:"a.ts",class:policyDocument.classes[0],reason:{en:"x",de:"y"}}]})).toThrow("valid-image-lease-law-policy-required");
+ expect(()=>readImageLeaseLawPolicyV1({...policyDocument,entries:[{path:"a.ts",site:"x()",class:policyDocument.classes[0],reason:{en:"x"}}]})).toThrow("valid-image-lease-law-policy-required");
  for(const row of policy.entries){expect(row.reason.en.length).toBeGreaterThan(10);expect(row.reason.de.length).toBeGreaterThan(10);}
 });
 const corpusPolicy=readImageLeaseLawPolicyV1({...fixtures.policy,"$schema":"x"});

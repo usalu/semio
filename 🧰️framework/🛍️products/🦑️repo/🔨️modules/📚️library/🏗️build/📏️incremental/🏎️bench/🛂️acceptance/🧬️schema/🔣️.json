@@ -107,7 +107,7 @@
      "shared": [
       "--file",
       "--markdown",
-      "--lang"
+      "--language"
      ],
      "flag": [
       "--json"

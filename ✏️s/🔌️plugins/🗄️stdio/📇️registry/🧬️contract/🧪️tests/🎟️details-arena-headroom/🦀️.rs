@@ -198,6 +198,7 @@ fn assert_bound_pointers_resolve(node: &BuiltNode, document: &serde_json::Value,
 
 #[test]
 fn details_render_a_shorter_window_when_the_arena_is_short_and_recover_when_it_is_not() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../✏️editing/🧪️tests/🧫️fixtures/🎟️details-arena-headroom/🔣️.json")).expect("neutral arena-headroom fixture");
     let section = fixture["section"].as_str().expect("section key");
     let controller = fixture["controller"].as_str().expect("controller");
@@ -241,6 +242,8 @@ fn details_render_a_shorter_window_when_the_arena_is_short_and_recover_when_it_i
             let recovered = render_snapshot_details_provider_revisioned(&document, semio_ui_contract::UiPublicationRevision(1), locale, controller, &TreeWindows::unhosted()).unwrap_or_else(|error| panic!("{id}/{tag}: the returned credit renders again: {} {}", error.code, error.message));
             assert_eq!(census(&recovered, section).0, complete_rows, "{id}/{tag}: the complete window returns with the credit");
             assert_eq!(take_arena_unbuilt_rows(), 0, "{id}/{tag}: the returned credit leaves no row unbuilt");
+            drop(recovered);
+            drain();
         }
     }
 }

@@ -6,6 +6,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { ConcurrentEditErrorV1, concurrentEditV1, filesystemBusyErrorV1, retryOnConcurrentEditV1 } from "../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import { refuseNativeBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 🛻️ Publishes a staged entry directory, retrying a busy rename (a Windows scanner or indexer still holding one of its files) on the `read` layer's declared pauses; the last busy failure is thrown as it was. See https://learn.microsoft.com/windows/win32/fileio/obtaining-a-handle-to-a-file-for-renaming */
 export async function renameBusyDirectoryV1(from: string, to: string, signal?: AbortSignal, platform: string = process.platform, move: (from: string, to: string) => Promise<void> = rename): Promise<void> {
@@ -115,7 +116,7 @@ async function readEntry(entry: string, digest: string): Promise<StageEntryV1 | 
   const text = await readFile(join(entry, STAGE_CACHE_POLICY_V1.entryFile), "utf8").catch(() => null);
   if (text === null) return null;
   const value = admitDefinition<StageEntryV1>("StageEntryV1", JSON.parse(text));
-  if (value.digest !== digest || stageKeyDigestV1(value.key) !== digest) throw Error(`Stage cache entry names another key: ${entry}`);
+  if (value.digest !== digest || stageKeyDigestV1(value.key) !== digest) throw refuseNativeBuildV1("failed","stage-cache.stage-cache-entry-names-another-key",{entry:String(entry)});
   return value;
 }
 

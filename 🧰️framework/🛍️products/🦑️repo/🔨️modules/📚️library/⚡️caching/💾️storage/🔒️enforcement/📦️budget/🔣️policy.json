@@ -8,7 +8,7 @@
       "floorBytes": 3221225472,
       "headroomPercent": 300,
       "hostFreeReservePercent": 92,
-      "growHostFreeFloorBytes": 25769803776,
+      "growHostFreeFloorBytes": 8589934592,
       "growHostFreeFloorPercent": 5,
       "alignBytes": 1073741824,
       "automatic": true,
@@ -60,12 +60,12 @@
   "partitions": {
     "rust": {
       "directory": ".cache/b/r",
+      "essential": true,
       "capacityBytes": 103080263680,
       "maximumLogicalBytes": 103079215104,
       "imageShards": {
         "enabled": true,
         "headroomPercent": 100,
-        "hostFreeReservePercent": 66,
         "roots": [
           {
             "prefix": "u/l",
@@ -114,7 +114,6 @@
       "imageShards": {
         "enabled": false,
         "headroomPercent": 50,
-        "hostFreeReservePercent": 80,
         "roots": [
           {
             "prefix": "j",
@@ -149,6 +148,7 @@
     },
     "leases": {
       "directory": ".cache/b/l",
+      "essential": true,
       "capacityBytes": 67108864,
       "maximumLogicalBytes": 62914560,
       "hostSharePercent": 1

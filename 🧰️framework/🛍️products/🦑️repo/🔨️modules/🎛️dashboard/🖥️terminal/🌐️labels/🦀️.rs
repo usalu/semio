@@ -39,6 +39,63 @@ dashboard_labels! {
     local_disconnected: "The local daemon is disconnected. Reconnect before retrying.", "Der lokale Hintergrunddienst ist getrennt. Vor einem erneuten Versuch wieder verbinden.";
     local_failure: "{operation}: {detail}", "{operation}: {detail}";
     local_cleanup: "Cleanup also failed: {detail}", "Auch das Aufräumen ist fehlgeschlagen: {detail}";
+    title_tickets: "Tickets", "Tickets";
+    title_goals: "Goals", "Ziele";
+    title_claims: "Claims", "Beanspruchungen";
+    title_agents: "Agent sessions", "Agentensitzungen";
+    action_show_tickets: "show tickets", "Tickets anzeigen";
+    action_show_goals: "show goals", "Ziele anzeigen";
+    action_show_claims: "show claims: who edits what", "Beanspruchungen anzeigen: wer bearbeitet was";
+    action_show_agents: "show agent sessions", "Agentensitzungen anzeigen";
+    filter_tickets: "Filter by title, goal or identifier", "Nach Titel, Ziel oder Kennung filtern";
+    filter_goals: "Filter by goal identifier or title", "Nach Zielkennung oder Titel filtern";
+    filter_claims: "Filter by path, agent, ticket or note", "Nach Pfad, Agent, Ticket oder Notiz filtern";
+    filter_agents: "Filter by agent, client or state", "Nach Agent, Client oder Zustand filtern";
+    plane_scope_open: "open", "offene";
+    plane_scope_closed: "closed", "geschlossene";
+    plane_scope_all: "all", "alle";
+    plane_open: "open", "offen";
+    plane_closed: "closed", "geschlossen";
+    plane_live: "live", "aktiv";
+    plane_idle: "idle", "untätig";
+    plane_unit_second: "s", "s";
+    plane_unit_minute: "min", "Min";
+    plane_unit_hour: "h", "Std";
+    plane_what_work: "tickets and goals", "Tickets und Ziele";
+    plane_what_claims: "claims", "Beanspruchungen";
+    plane_what_agents: "agent sessions", "Agentensitzungen";
+    plane_loading: "Reading {what}… {seconds} s. Esc cancels.", "Lese {what}… {seconds} s. Esc bricht ab.";
+    plane_waiting: "Waiting to read.", "Warte auf das Lesen.";
+    plane_failed: "Could not read: {problem}", "Lesen fehlgeschlagen: {problem}";
+    plane_cancelled: "Reading cancelled. Press r to read again.", "Lesen abgebrochen. Mit r erneut lesen.";
+    plane_no_goal: "(no goal)", "(kein Ziel)";
+    plane_tickets_head: "Tickets: {scope} ({count})", "Tickets: {scope} ({count})";
+    plane_tickets_keys: "o scope · g by goal · Enter detail · n new ticket · t start task · c close or reopen · r refresh", "o Umfang · g nach Ziel · Eingabe Detail · n neues Ticket · t Aufgabe starten · c schließen oder öffnen · r aktualisieren";
+    plane_empty_tickets: "No tickets match.", "Keine passenden Tickets.";
+    plane_goals_head: "Goals: {count}", "Ziele: {count}";
+    plane_goals_keys: "Enter tickets of the goal · n new ticket · Left or Right fold · o closed goals · r refresh", "Eingabe Tickets des Ziels · n neues Ticket · Links oder Rechts falten · o geschlossene Ziele · r aktualisieren";
+    plane_goal_tickets: "{open} open of {total} tickets", "{open} offen von {total} Tickets";
+    plane_empty_goals: "No goals match.", "Keine passenden Ziele.";
+    plane_claims_head: "Claims: {count}", "Beanspruchungen: {count}";
+    plane_claims_keys: "g by agent · Enter ticket of the claim · r refresh", "g nach Agent · Eingabe Ticket der Beanspruchung · r aktualisieren";
+    plane_store_skipped: "Shared store not read: {reason}", "Gemeinsamer Speicher nicht gelesen: {reason}";
+    plane_empty_claims: "Nobody holds a claim.", "Niemand hält eine Beanspruchung.";
+    plane_conflicts_head: "Refused claims: {count}", "Abgelehnte Beanspruchungen: {count}";
+    plane_conflict: "{agent} wanted {path}, held by {holder} at {held}", "{agent} wollte {path}, gehalten von {holder} bei {held}";
+    plane_no_ticket: "This claim names no ticket.", "Diese Beanspruchung nennt kein Ticket.";
+    plane_agents_head: "Agent sessions: {count}", "Agentensitzungen: {count}";
+    plane_agents_keys: "Enter claims of the agent · r refresh", "Eingabe Beanspruchungen des Agenten · r aktualisieren";
+    plane_seen: "seen {age} ago", "gesehen vor {age}";
+    plane_empty_agents: "No agent sessions in this checkout.", "Keine Agentensitzungen in diesem Checkout.";
+    plane_ticket_gone: "Ticket {id} no longer exists.", "Ticket {id} existiert nicht mehr.";
+    plane_field_id: "Identifier", "Kennung";
+    plane_field_status: "Status", "Status";
+    plane_field_goal: "Goal", "Ziel";
+    plane_field_folder: "Folder", "Ordner";
+    plane_field_files: "Files", "Dateien";
+    plane_no_files: "(no files)", "(keine Dateien)";
+    plane_detail_keys: "t start task · c close or reopen · n new ticket · Esc back", "t Aufgabe starten · c schließen oder öffnen · n neues Ticket · Esc zurück";
+    plane_command_missing: "Command {command} is not available yet; refresh commands first.", "Befehl {command} ist noch nicht verfügbar; zuerst Befehle aktualisieren.";
     diagnostics_title: "Local diagnostics", "Lokale Diagnose";
     diagnostics_empty: "No local failures in this view.", "Keine lokalen Fehler in dieser Ansicht.";
     diagnostics_hint: "Select a record and press Enter to copy it. History lasts only for this view.", "Eintrag auswählen und mit Eingabetaste kopieren. Der Verlauf gilt nur für diese Ansicht.";
@@ -90,6 +147,9 @@ dashboard_labels! {
     fleet_total_ready: "{ready}/{total} ready", "{ready}/{total} bereit";
     fleet_scope_fleet: "(fleet)", "(Flotte)";
     fleet_facts: "Fleet facts: queue {running} running / {queued} queued · offloaded in {offloaded} · remote cache {entries} entries, {bytes}", "Flottenwerte: Warteschlange {running} laufend / {queued} wartend · eingelagert {offloaded} · Remote-Cache {entries} Einträge, {bytes}";
+    fleet_status_title: "Fleet status · read {age} ago", "Flottenstatus · gelesen vor {age}";
+    fleet_status_refreshing: "Refreshing: {readers}", "Wird aktualisiert: {readers}";
+    fleet_status_failed: "Not readable, showing the last good facts: {readers}", "Nicht lesbar, die letzten guten Werte bleiben sichtbar: {readers}";
     fleet_per_minute: "/min", "/Min.";
     fleet_host_ok: "ok", "ok";
     fleet_host_duplicate: "dup {count}", "doppelt {count}";
@@ -477,7 +537,7 @@ impl DashboardLabels {
             "create-file"=>self.action_create_file,"create-directory"=>self.action_create_directory,"rename-entry"=>self.action_rename_entry,"retain-entry"=>self.action_retain_entry,
             "show-files" => self.action_show_files, "save-document" => self.action_save_document, "reload-document" => self.action_reload_document, "discard-document" => self.action_discard_document, "cancel-source" => self.action_cancel_source,
             "new-task" => self.action_new_task, "show-tasks" => self.action_show_tasks, "show-diagnostics" => self.diagnostics_title,
-            "show-fleet" => self.action_show_fleet, "test-on-worker" => self.action_test_on_worker, "show-settings" => self.action_show_settings, "show-help" => self.action_show_help,
+            "show-fleet" => self.action_show_fleet, "show-tickets" => self.action_show_tickets, "show-goals" => self.action_show_goals, "show-claims" => self.action_show_claims, "show-agents" => self.action_show_agents, "test-on-worker" => self.action_test_on_worker, "show-settings" => self.action_show_settings, "show-help" => self.action_show_help,
             "show-hidden-tasks" => self.action_show_hidden_tasks, "refresh-commands" => self.action_refresh_commands, "cancel-discovery" => self.action_cancel_discovery,
             "filter-rows" => self.action_filter_rows, "search-output" => self.action_search_output, "restart-task" => self.action_restart_task, "stop-task" => self.action_stop_task, "stop-group" => self.action_stop_group, "kill-task" => self.action_kill_task, "copy-selection" => self.action_copy_selection,
             "open-ready" => self.action_open_ready, "cancel-open-ready" => self.action_cancel_open_ready,

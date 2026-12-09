@@ -1,3 +1,4 @@
+import {requireNativeImageMountPointBareV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts";
 import {execFile} from "node:child_process";
 import {lstatSync,mkdirSync,readdirSync,statfsSync,statSync} from "node:fs";
 import {rm} from "node:fs/promises";
@@ -77,7 +78,7 @@ export async function ensureCasVolumeV1(root:string,ports:CasVolumePortsV1,optio
    }finally{seed.dispose();}
   }
   if(action==="attach"){
-   ports.say(casVolumeTextV1("attaching",{root}));mkdirSync(root,{recursive:true});
+   ports.say(casVolumeTextV1("attaching",{root}));mkdirSync(root,{recursive:true});requireNativeImageMountPointBareV1(root);
    await ports.run(image.attachProgram,[...image.attachArguments,image.attachMountPointFlag,root,backing],ports.signal);
    await applyNativeImageVolumeSilenceV1(root,"open",{check:()=>ports.signal.throwIfAborted()});
   }

@@ -1,0 +1,370 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "scenario": "extra",
+      "id": "workspace:test",
+      "parameters": {
+        "cache": "skip-local",
+        "test-level": "quick",
+        "dependencies": true,
+        "cargo-jobs": "2"
+      },
+      "args": [
+        "--filter",
+        "x"
+      ],
+      "env": {
+        "EXTRA": "1"
+      }
+    },
+    {
+      "scenario": "resolve",
+      "id": "workspace:build",
+      "parameters": {
+        "build-mode": "ship"
+      }
+    },
+    {
+      "scenario": "resolve",
+      "id": "workspace:dev"
+    },
+    {
+      "scenario": "resolve",
+      "id": "workspace:verify",
+      "parameters": {
+        "rule": "literal-external"
+      }
+    },
+    {
+      "scenario": "resolve",
+      "id": "hub:dev"
+    },
+    {
+      "scenario": "resolve",
+      "id": "hub:dev",
+      "parameters": {
+        "backend": "postgres"
+      }
+    },
+    {
+      "scenario": "extra",
+      "id": "hub:dev",
+      "env": {
+        "OS_HUB_PORT": "9001"
+      }
+    },
+    {
+      "scenario": "extra",
+      "id": "hub:dev",
+      "parameters": {
+        "backend": "postgres"
+      },
+      "env": {
+        "OS_HUB_PORT": "9002",
+        "NOTE": "{workspace}/n-{backend}-{port}"
+      }
+    },
+    {
+      "scenario": "extra",
+      "id": "@fixture/quiz:dev",
+      "env": {
+        "QUIZ_PORT": "6099"
+      }
+    },
+    {
+      "scenario": "resolve",
+      "id": "hub:build:production"
+    },
+    {
+      "scenario": "resolve",
+      "id": "hub:erase",
+      "parameters": {
+        "handle": "abc",
+        "dry-run": true
+      }
+    },
+    {
+      "scenario": "resolve",
+      "id": "@fixture/quiz:dev",
+      "parameters": {
+        "listen": "6070"
+      }
+    },
+    {
+      "scenario": "resolve",
+      "id": "@fixture/quiz:test-e2e",
+      "parameters": {
+        "test-level": "long"
+      }
+    },
+    {
+      "scenario": "resolve",
+      "id": "tool:workspace/inspector"
+    },
+    {
+      "scenario": "resolve",
+      "id": "tool:workspace/bun-test",
+      "parameters": {
+        "file": "a.test.ts",
+        "bail": true,
+        "build-mode": "ship",
+        "test-level": "quick"
+      }
+    },
+    {
+      "scenario": "resolve",
+      "id": "tool:workspace/printer"
+    },
+    {
+      "scenario": "resolve",
+      "id": "tool:workspace/viewer"
+    },
+    {
+      "scenario": "resolve",
+      "id": "group:workspace/artifact-tests",
+      "parameters": {
+        "test-level": "long",
+        "cache": "skip-all"
+      }
+    },
+    {
+      "scenario": "resolve",
+      "id": "group:workspace/all-builds"
+    },
+    {
+      "scenario": "pins",
+      "id": "compound:workspace/dev-shell-with-hub"
+    },
+    {
+      "scenario": "pins",
+      "id": "compound:workspace/users"
+    },
+    {
+      "scenario": "pins",
+      "id": "compound:workspace/quiz-with-tools"
+    },
+    {
+      "scenario": "pins",
+      "id": "compound:workspace/release-checks"
+    },
+    {
+      "scenario": "resolve",
+      "id": "ticket:26/09/23/OPEN-PROBE/probe",
+      "parameters": {
+        "mode": "deep"
+      }
+    },
+    {
+      "scenario": "pins",
+      "id": "ticket:26/09/23/OPEN-PROBE/probe-with-hub"
+    },
+    {
+      "scenario": "playground",
+      "id": "playground:shell"
+    },
+    {
+      "scenario": "playground",
+      "id": "playground:shell",
+      "parameters": {
+        "user-slot": "2",
+        "hub": true,
+        "local-only": true,
+        "renderer": "wgpu-wasm"
+      }
+    },
+    {
+      "scenario": "playground",
+      "id": "playground:shell",
+      "parameters": {
+        "data": false,
+        "example": "tower"
+      }
+    },
+    {
+      "scenario": "playground",
+      "id": "playground:shell",
+      "parameters": {
+        "example": "demo",
+        "renderer": "wgpu-native"
+      }
+    },
+    {
+      "scenario": "playground",
+      "id": "playground:cad",
+      "parameters": {
+        "app-role": "viewer"
+      }
+    },
+    {
+      "scenario": "extra",
+      "id": "playground:cad",
+      "env": {
+        "S_OS_PORT": "6555"
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "id": "workspace:verify",
+      "contains": "\"rule\" is required"
+    },
+    {
+      "id": "workspace:verify",
+      "parameters": {
+        "rule": "nope"
+      },
+      "contains": "choose dependencies, literal-external"
+    },
+    {
+      "id": "workspace:build",
+      "parameters": {
+        "ghost": "1"
+      },
+      "contains": "unknown parameter \"ghost\""
+    },
+    {
+      "id": "workspace:build",
+      "env": {
+        "NX_DAEMON": "true"
+      },
+      "contains": "NX_DAEMON belongs to the dashboard"
+    },
+    {
+      "id": "compound:workspace/dev-shell-with-hub",
+      "args": [
+        "extra"
+      ],
+      "contains": "takes no extra arguments"
+    },
+    {
+      "id": "no-such:command",
+      "contains": "unknown command"
+    },
+    {
+      "id": "playground:shell",
+      "parameters": {
+        "user-slot": "9"
+      },
+      "contains": "choose 1, 2"
+    }
+  ],
+  "broken": {
+    "path": "🧰️tools/broken/📋️project.json",
+    "manifest": {
+      "name": "broken",
+      "metadata": {
+        "semio": {
+          "dashboard": {
+            "groups": [
+              {
+                "id": "g",
+                "target": "build",
+                "projects": [
+                  "broken"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "contains": "unknown field `target`"
+  },
+  "ports": {
+    "projects": [
+      {
+        "name": "a",
+        "root": "a",
+        "tools": [
+          [
+            "one",
+            7002
+          ],
+          [
+            "two",
+            7002
+          ]
+        ],
+        "targets": [
+          [
+            "dev",
+            7001
+          ],
+          [
+            "dev-b",
+            7001
+          ]
+        ]
+      },
+      {
+        "name": "b",
+        "root": "b",
+        "tools": [
+          [
+            "three",
+            7002
+          ],
+          [
+            "clash",
+            7001
+          ]
+        ],
+        "targets": [
+          [
+            "dev",
+            7001
+          ],
+          [
+            "dev-b",
+            7001
+          ]
+        ]
+      }
+    ],
+    "playground": {
+      "variant": "p",
+      "pluginId": "x",
+      "cratePath": "x",
+      "aliases": [],
+      "ports": {
+        "react": 7100,
+        "wgpu": 7101
+      },
+      "userPorts": {
+        "react": [
+          7002
+        ],
+        "wgpu": []
+      },
+      "examples": []
+    },
+    "pluginError": "fixture plugin failure"
+  },
+  "usage": {
+    "unknown": [
+      "frobnicate",
+      "verify",
+      "test",
+      "build",
+      "commit",
+      "dev",
+      "setup"
+    ],
+    "verbs": [
+      "commands",
+      "run",
+      "tasks",
+      "logs",
+      "stop|restart|kill",
+      "open",
+      "daemon"
+    ],
+    "closing": "The dashboard has no other verbs"
+  },
+  "axisTools": [
+    "tool:workspace/bun-test",
+    "tool:workspace/inspector",
+    "tool:workspace/viewer"
+  ]
+}

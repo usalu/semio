@@ -52,7 +52,7 @@ async fn mounted_submission_persists_reopens_exports_and_discards() {
         settle(&mut app).await;
         let view = ViewModel { active_mode_id: Some(crate::editor::forms::modes::fill::MODE.into()), window_id: Some("responses-try".into()), window_instances: vec![ViewWindowInstance { id: "responses-try".into(), window_kind_id: crate::editor::forms::support::FORMS_PLAY_WINDOW_TRY.into() }], tree_viewport_rows: Some(32), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
         let kind = view.window_instances[0].window_kind_id.clone();
-        let meta = ActionMeta { view_state: Some(view.clone()), ..artifact_app_laws::meta("local") };
+        let meta = ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta("local") };
         semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &FormsCommand::SetTryValues(set_try_values::SetTryValues {
             values_json: fixture["cases"][0]["values"].to_string().into(), window_id: "responses-try".into(), window_kind_id: kind.clone(), ..Default::default()
         }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;

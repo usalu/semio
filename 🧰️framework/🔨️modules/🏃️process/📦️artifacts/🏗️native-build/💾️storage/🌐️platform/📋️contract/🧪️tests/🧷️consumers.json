@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {"name": "an empty mounted store without a link has no consumer", "under": ".cache/b/d", "mounted": true, "link": "absent", "generations": [], "pointers": [], "consumers": [], "expect": []},
+    {"name": "the root node_modules link into the mounted store is a root-link", "under": ".cache/b/d", "mounted": true, "link": "live", "generations": ["895d950eb0a479e27a96"], "pointers": [], "consumers": [], "expect": ["root-link", "generation"]},
+    {"name": "a dangling link into a mounted empty store admits retirement", "under": ".cache/b/d", "mounted": true, "link": "dangling", "generations": [], "pointers": [], "consumers": [], "expect": []},
+    {"name": "a dangling link into an image that is not mounted is a detached-link", "under": ".cache/b/d", "mounted": false, "link": "dangling", "generations": [], "pointers": [], "consumers": [], "expect": ["detached-link"]},
+    {"name": "a generation alone keeps the mounted store", "under": ".cache/b/d", "mounted": true, "link": "absent", "generations": ["895d950eb0a479e27a96"], "pointers": [], "consumers": [], "expect": ["generation"]},
+    {"name": "tombstones and foreign names are no generation", "under": ".cache/b/d", "mounted": true, "link": "absent", "generations": [".x895d950eb0a479e27a96", "895d950eb0a479e27a9", "895D950EB0A479E27A96", "readme"], "pointers": [], "consumers": [], "expect": []},
+    {"name": "a published pointer keeps the store", "under": ".cache/b/d", "mounted": true, "link": "absent", "generations": [], "pointers": ["1a41d0c66f416526.pointer.json"], "consumers": [], "expect": ["pointer"]},
+    {"name": "a recorded consumer keeps the store", "under": ".cache/b/d", "mounted": true, "link": "absent", "generations": [], "pointers": [], "consumers": ["3f08bbea4d32f0217cbc.consumer.json"], "expect": ["consumer"]},
+    {"name": "records without their suffix are no pointer and no consumer", "under": ".cache/b/d", "mounted": true, "link": "absent", "generations": [], "pointers": [".pointer.json", "x.pointer.json.tmp"], "consumers": ["x.consumer.json.tmp", "consumer.json"], "expect": []},
+    {"name": "the incident: the generation is gone, the link dangles, pointers and consumers remain", "under": ".cache/b/d", "mounted": true, "link": "dangling", "generations": [], "pointers": ["1a41d0c66f416526.pointer.json"], "consumers": ["3f08bbea4d32f0217cbc.consumer.json"], "expect": ["pointer", "consumer"]},
+    {"name": "everything at once is listed in the order link, generation, pointer, consumer", "under": ".cache/b/d", "mounted": true, "link": "live", "generations": ["895d950eb0a479e27a96"], "pointers": ["a.pointer.json"], "consumers": ["b.consumer.json"], "expect": ["root-link", "generation", "pointer", "consumer"]},
+    {"name": "files below an unmounted image directory are not its content", "under": ".cache/b/d", "mounted": false, "link": "absent", "generations": ["895d950eb0a479e27a96"], "pointers": ["a.pointer.json"], "consumers": ["b.consumer.json"], "expect": []},
+    {"name": "a link into another image is not a consumer of this one", "under": ".cache/b/d", "mounted": true, "link": "other", "generations": [], "pointers": [], "consumers": [], "expect": []},
+    {"name": "a real node_modules directory is not a link", "under": ".cache/b/d", "mounted": true, "link": "directory", "generations": [], "pointers": [], "consumers": [], "expect": []},
+    {"name": "an image outside the checkout cache has no consumers", "under": "x/y/d", "mounted": true, "link": "live", "generations": ["895d950eb0a479e27a96"], "pointers": ["a.pointer.json"], "consumers": ["b.consumer.json"], "expect": []}
+  ]
+}

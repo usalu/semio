@@ -18,7 +18,61 @@
       "maximum": 9007199254740991
     },
     "preview": {
-      "type": "string"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "marks"
+      ],
+      "properties": {
+        "marks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "shape",
+              "style",
+              "closed",
+              "points",
+              "text"
+            ],
+            "properties": {
+              "shape": {
+                "type": "string",
+                "enum": [
+                  "Path",
+                  "Dot",
+                  "Label",
+                  "Snap"
+                ]
+              },
+              "style": {
+                "type": "string",
+                "enum": [
+                  "Ghost",
+                  "Guide",
+                  "Snap",
+                  "Handle",
+                  "Warning",
+                  "Selection"
+                ]
+              },
+              "closed": {
+                "type": "boolean"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

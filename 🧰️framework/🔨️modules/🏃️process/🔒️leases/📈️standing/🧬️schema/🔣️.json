@@ -84,7 +84,8 @@
       "families",
       "bindingTally",
       "counter",
-      "ignoredPrefixes"
+      "ignoredPrefixes",
+      "counterWatchedPhasePrefixes"
      ],
      "properties": {
       "publishIntervalMilliseconds": {
@@ -135,6 +136,14 @@
        "maxLength": 256
       },
       "ignoredPrefixes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       }
+      },
+      "counterWatchedPhasePrefixes": {
        "type": "array",
        "items": {
         "type": "string",
@@ -382,6 +391,10 @@
       "lease-queue:",
       "lease-sweep:",
       "claim-retirement-scan:"
+     ],
+     "counterWatchedPhasePrefixes": [
+      "javascript-",
+      "dependencies:"
      ]
     },
     "eta": {
@@ -401,6 +414,10 @@
       {
        "prefix": "build-graph-state:",
        "milliseconds": 1200000
+      },
+      {
+       "prefix": "javascript-dependency-build:",
+       "milliseconds": 600000
       },
       {
        "prefix": "",
@@ -596,6 +613,10 @@
   },
   "Messages": {
    "const": {
+    "selfStall": {
+     "en": "{phase} stayed at {done} for {seconds} s (bound {bound} s): no progress counter moved and no child process worked, so a wait that never resolves is the cause",
+     "de": "{phase} blieb {seconds} s bei {done} stehen (Grenze {bound} s): kein Fortschrittszähler bewegte sich und kein Kindprozess arbeitete, ein Warten ohne Ende ist die Ursache"
+    },
     "holderProgress": {
      "en": "{phase}: {done} of {total}",
      "de": "{phase}: {done} von {total}"

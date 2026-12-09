@@ -1,7 +1,7 @@
 //! 🖱️ 🖱️ Layout play app commands command — `canvas-pointer-up`.
 
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
+use crate::config::LayoutConfig;
+use crate::config::LayoutConfigMutation;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -17,6 +17,6 @@ pub struct CanvasPointerUp {
     pub cancelled: bool,
 }
 
-pub fn handle(_payload: &CanvasPointerUp, _doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn handle(_payload: &CanvasPointerUp, _doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     Ok(Emit::default())
 }

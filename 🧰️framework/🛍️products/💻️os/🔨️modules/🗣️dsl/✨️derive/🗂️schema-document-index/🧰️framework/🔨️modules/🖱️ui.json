@@ -16,6 +16,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/ui/contract/retained/resident/slot/schema.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/💾️resident/📨️slot/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/ui/contract/retained/scene/typed/schema.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🎬️scene/🧾️typed/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/ui/contract/schema.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🖼️presentation/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/ui/contract/typegen-schema.json": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧬️schema/🟦️projection/🧬️schema/🔣️.schema.json",
     "https://json.schemas.assets.semio-tech.com/framework/ui/host/schema.json": "🧰️framework/🔨️modules/🖱️ui/🖥️host/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/ui/render/schema.json": "🧰️framework/🔨️modules/🖱️ui/🖌️render/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/ui/scene-raster-ownership.json": "🧰️framework/🔨️modules/🖱️ui/🧬️schema/🖼️scene-raster-ownership/🔣️.json",

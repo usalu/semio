@@ -1,5 +1,5 @@
 //! 🎞️ Incremental intrinsic Body reconstruction with explicit source and partial-value custody.
-use semio_framework_replication_codec::PackLimits; use semio_framework_pack_error::PackRefusal; use semio_framework_pack_record_retained::{RetainedRecordBodyCursor, RetainedRecordBodyToken, RetainedValueToken as Token, RetainedValueContainer as Container, RetainedValueRole as Role};
+use semio_framework_replication_codec::PackLimits; use semio_framework_pack_error::PackRefusal; use semio_framework_pack_record_retained::{RetainedRecordBodyCursor, RetainedRecordBodyToken, RetainedValueCursor, RetainedValueToken as Token, RetainedValueContainer as Container, RetainedValueRole as Role};
 use semio_framework_value::{DslValue,Number,ValueError,ValueRefusalKind,retirement::controlled::ControlledRetirement,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
 use std::mem::{ManuallyDrop,size_of};
 use semio_framework_replication_wire_core::RetainedWireByteSource;
@@ -23,10 +23,22 @@ impl Default for Owned{fn default()->Self{Self{frames:Vec::new(),scalar:DslValue
 #[derive(Clone,Copy)]
 enum Copy{None,Inline(usize),Bytes(usize),Symbol{symbol:u64,index:usize,count:usize},Ready}
 
+/// ⚖️ Narrows `limits` so every physical backing a parse born under them reserves (value stack, frame stack, text, octets, containers) is retired whole by one step of a grant releasing `release_bytes`: the capacity an effect may birth must never exceed the release it may later fund, or the close of an admitted body stays unfundable under that grant forever. Refuses a release ceiling below one stack frame.
+pub fn limits_releasable_within(mut limits:PackLimits,release_bytes:usize)->Result<PackLimits,PackRefusal>{
+ let depth=RetainedValueCursor::depth_for_release(release_bytes).min(limits.max_depth);
+ if depth==0{return Err(capacity())}
+ limits.max_depth=depth;limits.max_segment_len=limits.max_segment_len.min(release_bytes as u64);Ok(limits)
+}
+
+/// 🪜️ Micro-steps one paid original step may batch: items count paid batches, never wire bytes.
+pub const ORIGINAL_BATCH_STEPS:usize=1024;
+/// 🛟️ Work units a batch keeps unspent before it continues, so no micro-step can overrun the original work.
+const ORIGINAL_BATCH_WORK_MARGIN:u64=4;
+
 /// 🎮️ Each advance returns actual bounded work; every terminal path requires explicit close.
 struct Materializer<'a,D:RetainedValueDriver>{
  input:Option<RetainedIntrinsicInput<'a>>,cursor:D,owned:ManuallyDrop<Owned>,retiring:Option<ControlledRetirement<Owned>>,
- offset:usize,maximum:usize,admitted:usize,maximum_frames:usize,header:u8,copy:Copy,pending_token:Option<Token>,sealed:bool,complete:bool,closing:bool,closed:bool,original_failed:bool,fault:Option<PackRefusal>,
+ offset:usize,maximum:usize,segment:usize,admitted:usize,maximum_frames:usize,header:u8,copy:Copy,pending_token:Option<Token>,sealed:bool,complete:bool,closing:bool,closed:bool,original_failed:bool,fault:Option<PackRefusal>,
 }
 fn invalid(detail:&'static str)->PackRefusal{PackRefusal::RetainedMalformed{kind:ValueRefusalKind::InvalidValue,what:"retained intrinsic Body",offset:0,detail}}
 fn capacity()->PackRefusal{PackRefusal::LimitExceeded{kind:ValueRefusalKind::OwnershipLimit,limit:"retained intrinsic cumulative ownership"}}
@@ -37,9 +49,9 @@ impl<'a,D:RetainedValueDriver> Materializer<'a,D>{
   if input.bytes().len()as u64>limits.max_file_len||input.capacity()>maximum{return Err((capacity(),input))}
   let maximum=maximum.min(usize::try_from(limits.max_total_alloc).unwrap_or(usize::MAX));let admitted=input.capacity();
   if maximum==0||admitted>maximum{return Err((capacity(),input))}
-  limits.max_total_alloc=maximum as u64;let maximum_frames=usize::from(limits.max_depth)+1;
+  limits.max_total_alloc=maximum as u64;let maximum_frames=usize::from(limits.max_depth)+1;let segment=usize::try_from(limits.max_segment_len).unwrap_or(usize::MAX);
   let cursor=match D::new(limits,input.bytes().len(),maximum,effect){Ok(cursor)=>cursor,Err(error)=>return Err((error,input))};
-  Ok(Self{input:Some(input),cursor,owned:ManuallyDrop::new(Owned::default()),retiring:None,offset:0,maximum,admitted,maximum_frames,header:0,copy:Copy::None,pending_token:None,sealed:false,complete:false,closing:false,closed:false,original_failed:false,fault:None})
+  Ok(Self{input:Some(input),cursor,owned:ManuallyDrop::new(Owned::default()),retiring:None,offset:0,maximum,segment,admitted,maximum_frames,header:0,copy:Copy::None,pending_token:None,sealed:false,complete:false,closing:false,closed:false,original_failed:false,fault:None})
  }
  pub fn admitted_bytes(&self)->usize{self.admitted}
  /// 👁️ Borrows the retained immutable wire until close transfers it into retirement.
@@ -47,7 +59,7 @@ impl<'a,D:RetainedValueDriver> Materializer<'a,D>{
  fn remaining(&self)->usize{self.maximum.saturating_sub(self.admitted)}
  fn admit(&mut self,bytes:usize)->Result<(),PackRefusal>{self.admitted=self.admitted.checked_add(bytes).ok_or_else(capacity)?;if self.admitted>self.maximum{Err(capacity())}else{Ok(())}}
  fn text(&mut self,length:usize)->Result<(),PackRefusal>{
-  if length>self.remaining()||length>isize::MAX as usize{return Err(capacity())}
+  if length>self.remaining()||length>self.segment||length>isize::MAX as usize{return Err(capacity())}
   self.owned.scalar=DslValue::String(String::new());let DslValue::String(text)=&mut self.owned.scalar else{unreachable!()};
   text.try_reserve_exact(length).map_err(|_|allocation())?;
   let bytes=text.capacity();self.admit(bytes)
@@ -67,7 +79,7 @@ impl<'a,D:RetainedValueDriver> Materializer<'a,D>{
  fn begin(&mut self,kind:Container,count:u64)->Result<(),PackRefusal>{
   let count=usize::try_from(count).map_err(|_|capacity())?;let size=match kind{Container::List=>size_of::<DslValue>(),Container::Map=>size_of::<(String,DslValue)>(),_=>return Err(invalid("non-intrinsic container"))};
   if self.owned.frames.len()==self.maximum_frames{return Err(PackRefusal::LimitExceeded{kind:ValueRefusalKind::DepthLimit,limit:"retained intrinsic frame depth"})}
-  let bytes=count.checked_mul(size).filter(|bytes|*bytes<=self.remaining()&&*bytes<=isize::MAX as usize).ok_or_else(capacity)?;let _=bytes;
+  let bytes=count.checked_mul(size).filter(|bytes|*bytes<=self.remaining()&&*bytes<=self.segment&&*bytes<=isize::MAX as usize).ok_or_else(capacity)?;let _=bytes;
   self.owned.frames.push(Frame{value:if kind==Container::List{DslValue::Array(Vec::new())}else{DslValue::Object(Vec::new())},remaining:count,key:None});
   let frame=self.owned.frames.last_mut().unwrap();let actual=match &mut frame.value{DslValue::Array(values)=>{values.try_reserve_exact(count).map_err(|_|allocation())?;values.capacity()*size},DslValue::Object(values)=>{values.try_reserve_exact(count).map_err(|_|allocation())?;values.capacity()*size},_=>unreachable!()};self.admit(actual)
  }
@@ -84,7 +96,7 @@ impl<'a,D:RetainedValueDriver> Materializer<'a,D>{
    Token::Signed(value)=>self.attach(DslValue::Number(Number::Int(value))),Token::F64(value)=>self.attach(DslValue::Number(Number::Float(f64::from_bits(value)))),
    Token::Unsigned{role:Role::Unsigned,value}=>self.attach(DslValue::Number(Number::UInt(value))),
    Token::Unsigned{role:Role::StringLength,value}=>{let length=usize::try_from(value).map_err(|_|capacity())?;self.text(length)?;self.copy=if length==0{Copy::Ready}else{Copy::Inline(length)};Ok(())},
-   Token::Unsigned{role:Role::BytesLength,value}=>{let length=usize::try_from(value).map_err(|_|capacity())?;if length>self.remaining(){return Err(capacity())}self.owned.scalar=DslValue::Bytes(Vec::new());let DslValue::Bytes(bytes)=&mut self.owned.scalar else{unreachable!()};bytes.try_reserve_exact(length).map_err(|_|allocation())?;let actual=bytes.capacity();self.admit(actual)?;self.copy=if length==0{Copy::Ready}else{Copy::Bytes(length)};Ok(())},
+   Token::Unsigned{role:Role::BytesLength,value}=>{let length=usize::try_from(value).map_err(|_|capacity())?;if length>self.remaining()||length>self.segment{return Err(capacity())}self.owned.scalar=DslValue::Bytes(Vec::new());let DslValue::Bytes(bytes)=&mut self.owned.scalar else{unreachable!()};bytes.try_reserve_exact(length).map_err(|_|allocation())?;let actual=bytes.capacity();self.admit(actual)?;self.copy=if length==0{Copy::Ready}else{Copy::Bytes(length)};Ok(())},
    Token::Unsigned{role:Role::Symbol,value}=>{let bytes=self.cursor.symbol_utf8_bytes(value)?;let count=self.cursor.symbol_chars(value)?;self.text(bytes)?;self.copy=if count==0{Copy::Ready}else{Copy::Symbol{symbol:value,index:0,count}};Ok(())},
    Token::StringChar(character)=>{let Copy::Inline(remaining)=self.copy else{return Err(invalid("unexpected text scalar"))};let DslValue::String(text)=&mut self.owned.scalar else{return Err(invalid("missing text owner"))};let width=character.len_utf8();if width>remaining||text.len()+width>text.capacity(){return Err(invalid("text exceeds admitted owner"))}text.push(character);self.copy=if remaining==width{Copy::Ready}else{Copy::Inline(remaining-width)};Ok(())},
    Token::Byte(byte)=>{let Copy::Bytes(remaining)=self.copy else{return Err(invalid("unexpected octet"))};let DslValue::Bytes(bytes)=&mut self.owned.scalar else{return Err(invalid("missing octet owner"))};if remaining==0||bytes.len()==bytes.capacity(){return Err(invalid("octet exceeds admitted owner"))}bytes.push(byte);self.copy=if remaining==1{Copy::Ready}else{Copy::Bytes(remaining-1)};Ok(())},
@@ -97,7 +109,7 @@ impl<'a,D:RetainedValueDriver> Materializer<'a,D>{
  }
  fn one(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<(),PackRefusal>{
   if self.owned.frames.capacity()==0{
-   let bytes=self.maximum_frames.checked_mul(size_of::<Frame>()).filter(|bytes|*bytes<=self.remaining()).ok_or_else(capacity)?;let _=bytes;
+   let bytes=self.maximum_frames.checked_mul(size_of::<Frame>()).filter(|bytes|*bytes<=self.remaining()&&*bytes<=self.segment).ok_or_else(capacity)?;let _=bytes;
    self.owned.frames.try_reserve_exact(self.maximum_frames).map_err(|_|allocation())?;let actual=self.owned.frames.capacity()*size_of::<Frame>();return self.admit(actual)
   }
   match self.copy{
@@ -133,11 +145,26 @@ impl<'a,D:RetainedValueDriver> Materializer<'a,D>{
   if cancelled{self.original_failed=true;return RetainedIntrinsicOriginalCall{result:Err(PackRefusal::ValueRefusal(ValueError::literal(ValueRefusalKind::Canceled,"original intrinsic decoding canceled"))),progress:empty}}if self.complete{return RetainedIntrinsicOriginalCall{result:Ok(step()),progress:empty}}
   let demand=match self.original_step_demands(){Ok(demand)=>demand,Err(error)=>{self.original_failed=true;return RetainedIntrinsicOriginalCall{result:Err(error),progress:empty}}};
   if grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_depth<demand.depth{return RetainedIntrinsicOriginalCall{result:Ok(step()),progress:empty}}
-  let before=self.admitted;let recorded=effect.performed_work();let result=(||{
+  let before=self.admitted;let(mut copied,mut capacity,mut steps)=(demand.copy_bytes,demand.capacity_bytes,1);
+  let result=loop{
+   let result=self.original_micro_step(effect);
+   if result.is_err()||self.complete||steps>=ORIGINAL_BATCH_STEPS||effect.actual().is_some(){break result}
+   let Ok(next)=self.original_step_demands()else{break result};
+   let weight=next.copy_bytes.saturating_sub(size_of::<Token>());
+   if next.release_bytes>0||next.depth>grant.maximum_depth||capacity.saturating_add(next.capacity_bytes)>grant.maximum_capacity_bytes||copied.saturating_add(weight)>grant.maximum_copy_bytes||!matches!(effect.remaining_work_units(),Ok(units)if units>=ORIGINAL_BATCH_WORK_MARGIN){break result}
+   copied+=weight;capacity+=next.capacity_bytes;steps+=1;
+  };
+  let progress=RetainedCloneProgress{copied_items:1,copied_bytes:copied,retained_capacity_bytes:self.admitted-before,..Default::default()};
+  if result.is_err(){self.original_failed=true;}let result=result.map(|_|RetainedIntrinsicStep{units:steps,input_bytes:self.offset,admitted_bytes:self.admitted,complete:self.complete});RetainedIntrinsicOriginalCall{result,progress}
+ }
+ /// 🪜️ One micro-step of the batch: it settles at least one work unit so a stalled batch cannot spin.
+ fn original_micro_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<(),PackRefusal>{
+  let recorded=effect.performed_work();
+  let result=(||{
    if self.owned.frames.capacity()==0{return self.one(effect)}if let Some(token)=self.pending_token.take(){return self.token(token)}if matches!(self.copy,Copy::Ready|Copy::Symbol{..}){return self.one(effect)}
    let before=self.cursor.allocated_bytes();let result=self.cursor.one(self.input.as_ref().unwrap().bytes(),(0,self.input.as_ref().unwrap().bytes().len()),self.remaining(),effect);let born=self.cursor.allocated_bytes().checked_sub(before).ok_or_else(||invalid("original parser allocation custody regressed"))?;self.admit(born)?;self.offset=self.cursor.input_bytes();self.pending_token=result?;Ok(())
-  })();let result=result.and_then(|()|if effect.performed_work()!=recorded{Ok(())}else{match effect.performed(1){Ok(true)=>Ok(()),Ok(false)=>Err(PackRefusal::ValueRefusal(ValueError::literal(ValueRefusalKind::WorkLimit,"original intrinsic action exceeded its original work"))),Err(error)=>Err(PackRefusal::from(error))}});let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:self.admitted-before,..Default::default()};
-  if result.is_err(){self.original_failed=true;}let result=result.map(|_|RetainedIntrinsicStep{units:1,input_bytes:self.offset,admitted_bytes:self.admitted,complete:self.complete});RetainedIntrinsicOriginalCall{result,progress}
+  })();
+  result.and_then(|()|if effect.performed_work()!=recorded{Ok(())}else{match effect.performed(1){Ok(true)=>Ok(()),Ok(false)=>Err(PackRefusal::ValueRefusal(ValueError::literal(ValueRefusalKind::WorkLimit,"original intrinsic action exceeded its original work"))),Err(error)=>Err(PackRefusal::from(error))}})
  }
 
  /// ⏱️ The parser and materializer retain their positions when the finite work grant ends.

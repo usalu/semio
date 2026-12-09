@@ -509,7 +509,7 @@ impl ArtifactEditor for Generation3dPlayApp {
     /// `blur`, a lost pointer capture `captureLost`, a utility switch or a closing window `retired`, an opened history edit
     /// `frozen` and a remote edit `baseMoved` — the typed `translateSelection{phase: "abort"}` of that window.
     fn host_event_demands(event: &semio_plugin::HostEvent) -> Option<semio_framework_value::RetirementDemand> {
-        let fixed=match event{semio_plugin::HostEvent::WindowBlurred{..}=>9,semio_plugin::HostEvent::PointerCaptureLost{..}=>16,semio_plugin::HostEvent::UtilityChanged{..}|semio_plugin::HostEvent::Retiring{..}=>12,semio_plugin::HostEvent::TimeTravelFrozen{..}=>11,semio_plugin::HostEvent::BaseMoved{..}=>14};let bytes=event.window_id().len().saturating_add(fixed);
+        let fixed=match event{semio_plugin::HostEvent::WindowBlurred{..}=>9,semio_plugin::HostEvent::PointerCaptureLost{..}=>16,semio_plugin::HostEvent::UtilityChanged{..}|semio_plugin::HostEvent::ToolChanged{..}|semio_plugin::HostEvent::Retiring{..}=>12,semio_plugin::HostEvent::TimeTravelFrozen{..}=>11,semio_plugin::HostEvent::BaseMoved{..}=>14};let bytes=event.window_id().map_or(0,str::len).saturating_add(fixed);
         let header=std::mem::size_of::<Self::Command>();Some(semio_framework_value::RetirementDemand{copy_bytes:header.saturating_mul(2).saturating_add(bytes),capacity_bytes:header.saturating_add(bytes),depth:1,..Default::default()})
     }
 
@@ -519,7 +519,7 @@ impl ArtifactEditor for Generation3dPlayApp {
         let reason = match event {
             HostEvent::WindowBlurred { .. } => ToolAbortReason::Blur,
             HostEvent::PointerCaptureLost { .. } => ToolAbortReason::CaptureLost,
-            HostEvent::UtilityChanged { .. } | HostEvent::Retiring { .. } => ToolAbortReason::Retired,
+            HostEvent::UtilityChanged { .. } | HostEvent::ToolChanged { .. } | HostEvent::Retiring { .. } => ToolAbortReason::Retired,
             HostEvent::TimeTravelFrozen { .. } => ToolAbortReason::Frozen,
             HostEvent::BaseMoved { .. } => ToolAbortReason::BaseMoved,
         };
@@ -530,7 +530,7 @@ impl ArtifactEditor for Generation3dPlayApp {
             dz: 0.0,
             phase: Some("abort".into()),
             reason: Some(reason.as_str().into()),
-            window_id: Some(event.window_id().to_string()),
+            window_id: event.window_id().map(str::to_string),
         }))
     }
 

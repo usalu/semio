@@ -1,0 +1,1896 @@
+{
+ "description": "EN: Fixture of the helper daemons (all platforms): socket listings, ps rows, idle verdicts, attribution by socket (a daemon whose working directory is another repo's) and retirement scenarios with fake daemons, the Windows collector tables and scenarios, memory texts, record rows and status lines. DE: Fixture der Hilfsdaemons: Socket-Listen, ps-Zeilen, Leerlauf-Urteile, Zuordnung ueber den Socket (ein Daemon, dessen Arbeitsverzeichnis ein anderes Repo ist) und Stilllegungs-Szenarien mit Attrappen.",
+ "clients": [
+  {
+   "id": "listener-only",
+   "text": "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+   "expect": 0
+  },
+  {
+   "id": "one-client",
+   "text": "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+   "expect": 1
+  },
+  {
+   "id": "three-clients",
+   "text": "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/🧬️w/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/🧬️w/.git/fsmonitor--daemon.ipc\nf15\nn/Users/u/🧬️w/.git/fsmonitor--daemon.ipc\nf16\nn/Users/u/🧬️w/.git/fsmonitor--daemon.ipc\n",
+   "expect": 3
+  },
+  {
+   "id": "no-listener",
+   "text": "p1\nf3\nn->0x1\nn/Users/u/semio/.git/other.ipc\n",
+   "expect": null
+  },
+  {
+   "id": "empty",
+   "text": "",
+   "expect": null
+  }
+ ],
+ "activity": [
+  {
+   "id": "sleeping",
+   "text": "S      0:00.01",
+   "expect": {
+    "sleeping": true,
+    "cpuMilliseconds": 10
+   }
+  },
+  {
+   "id": "idle-state",
+   "text": "I+     1:02.50",
+   "expect": {
+    "sleeping": true,
+    "cpuMilliseconds": 62500
+   }
+  },
+  {
+   "id": "running",
+   "text": "R      0:40.73",
+   "expect": {
+    "sleeping": false,
+    "cpuMilliseconds": 40730
+   }
+  },
+  {
+   "id": "hours",
+   "text": " S     12:03:04",
+   "expect": {
+    "sleeping": true,
+    "cpuMilliseconds": 43384000
+   }
+  },
+  {
+   "id": "days",
+   "text": "Ss 2-01:00:00",
+   "expect": {
+    "sleeping": true,
+    "cpuMilliseconds": 176400000
+   }
+  },
+  {
+   "id": "garbage",
+   "text": "ps: no such process",
+   "expect": null
+  }
+ ],
+ "verdicts": [
+  {
+   "id": "idle",
+   "before": {
+    "clients": 0,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "after": {
+    "clients": 0,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "expect": "idle"
+  },
+  {
+   "id": "cpu-moved",
+   "before": {
+    "clients": 0,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "after": {
+    "clients": 0,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 30
+    }
+   },
+   "expect": "busy"
+  },
+  {
+   "id": "running-at-end",
+   "before": {
+    "clients": 0,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "after": {
+    "clients": 0,
+    "activity": {
+     "sleeping": false,
+     "cpuMilliseconds": 10
+    }
+   },
+   "expect": "busy"
+  },
+  {
+   "id": "client-at-start",
+   "before": {
+    "clients": 1,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "after": {
+    "clients": 0,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "expect": "client"
+  },
+  {
+   "id": "client-appears",
+   "before": {
+    "clients": 0,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "after": {
+    "clients": 2,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "expect": "client"
+  },
+  {
+   "id": "client-beats-unread",
+   "before": {
+    "clients": 0,
+    "activity": null
+   },
+   "after": {
+    "clients": 1,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 1
+    }
+   },
+   "expect": "client"
+  },
+  {
+   "id": "clients-unread",
+   "before": {
+    "clients": null,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "after": {
+    "clients": 0,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "expect": "unverified"
+  },
+  {
+   "id": "activity-unread",
+   "before": {
+    "clients": 0,
+    "activity": {
+     "sleeping": true,
+     "cpuMilliseconds": 10
+    }
+   },
+   "after": {
+    "clients": 0,
+    "activity": null
+   },
+   "expect": "unverified"
+  }
+ ],
+ "attribution": [
+  {
+   "id": "cwd-points-elsewhere",
+   "description": "EN: the 12/03 daemon: its working directory was another checkout, its socket names the repo it serves. DE: der Daemon vom 03.12.: sein Arbeitsverzeichnis war ein anderer Checkout, sein Socket nennt das Repo, dem er dient.",
+   "ps": "  501 /opt/homebrew/opt/git/libexec/git-core/git fsmonitor--daemon run --detach --ipc-threads=8\n  502 /opt/homebrew/opt/git/libexec/git-core/git fsmonitor--daemon run --detach --ipc-threads=8\n  503 /usr/bin/git status\n  504 git fsmonitor--daemon run\n",
+   "cwd": {
+    "501": "/Users/u/other-checkout",
+    "502": "/Users/u/semio",
+    "504": "/"
+   },
+   "lsof": {
+    "501": "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+    "502": "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/.l/3f08/boot-MM1/.git/fsmonitor--daemon.ipc\n",
+    "504": "p504\nf3\nn->0x9\n"
+   },
+   "expect": [
+    {
+     "pid": 501,
+     "repo": "/Users/u/semio"
+    },
+    {
+     "pid": 502,
+     "repo": "/Users/u/.l/3f08/boot-MM1"
+    },
+    {
+     "pid": 504,
+     "repo": null
+    }
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "idle-2gib-retired",
+   "description": "EN: an idle daemon of 2 GiB with no client is stopped. DE: ein ruhender Daemon mit 2 GiB ohne Client wird beendet.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 11,
+     "repo": "/Users/u/semio",
+     "bytes": 2147483648,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [
+     11
+    ],
+    "kept": {}
+   }
+  },
+  {
+   "id": "active-2gib-kept",
+   "description": "EN: a daemon of 2 GiB that spends processor time is kept. DE: ein Daemon mit 2 GiB, der Prozessorzeit braucht, bleibt.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 12,
+     "repo": "/Users/u/semio",
+     "bytes": 2147483648,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:40.00",
+      "S      0:41.50",
+      "S      0:41.50"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {
+     "12": "busy"
+    }
+   }
+  },
+  {
+   "id": "client-from-the-start",
+   "description": "EN: a daemon of 4 GiB with a connected client is never stopped. DE: ein Daemon mit 4 GiB und verbundenem Client wird nie beendet.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 13,
+     "repo": "/Users/u/semio",
+     "bytes": 4294967296,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {
+     "13": "client"
+    }
+   }
+  },
+  {
+   "id": "client-connects-in-the-window",
+   "description": "EN: a client that connects during the idle window stops the retirement. DE: ein Client, der sich im Leerlauffenster verbindet, verhindert die Stilllegung.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 14,
+     "repo": "/Users/u/semio",
+     "bytes": 3145728000,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {
+     "14": "client"
+    }
+   }
+  },
+  {
+   "id": "client-connects-before-the-stop",
+   "description": "EN: a client that connects after the window, right before the stop, stops the retirement. DE: ein Client, der sich nach dem Fenster direkt vor dem Stopp verbindet, verhindert die Stilllegung.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 15,
+     "repo": "/Users/u/semio",
+     "bytes": 3145728000,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\nf15\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {
+     "15": "client"
+    }
+   }
+  },
+  {
+   "id": "below-the-bound",
+   "description": "EN: an idle daemon below the bound stays. DE: ein ruhender Daemon unter der Grenze bleibt.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 16,
+     "repo": "/Users/u/semio",
+     "bytes": 104857600,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {}
+   }
+  },
+  {
+   "id": "exactly-at-the-bound",
+   "description": "EN: the bound is exclusive. DE: die Grenze gilt exklusiv.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 17,
+     "repo": "/Users/u/semio",
+     "bytes": 268435456,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {}
+   }
+  },
+  {
+   "id": "unattributed",
+   "description": "EN: a daemon without a socket is kept. DE: ein Daemon ohne Socket bleibt.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 18,
+     "repo": null,
+     "bytes": 4194304000,
+     "runs": true,
+     "sockets": [
+      "p18\nf3\nn->0x1\n",
+      "p18\nf3\nn->0x1\n",
+      "p18\nf3\nn->0x1\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {
+     "18": "unattributed"
+    }
+   }
+  },
+  {
+   "id": "not-running",
+   "description": "EN: git says no daemon runs for the repo. DE: git meldet keinen laufenden Daemon fuer das Repo.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 19,
+     "repo": "/Users/u/semio",
+     "bytes": 4194304000,
+     "runs": false,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {
+     "19": "not-running"
+    }
+   }
+  },
+  {
+   "id": "unreadable-clients",
+   "description": "EN: a socket listing that cannot be read keeps the daemon. DE: eine nicht lesbare Socket-Liste laesst den Daemon bleiben.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 20,
+     "repo": "/Users/u/semio",
+     "bytes": 4194304000,
+     "runs": true,
+     "sockets": [
+      "",
+      "",
+      ""
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {
+     "20": "unverified"
+    }
+   }
+  },
+  {
+   "id": "unreadable-activity",
+   "description": "EN: a ps row that cannot be read keeps the daemon. DE: eine nicht lesbare ps-Zeile laesst den Daemon bleiben.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 21,
+     "repo": "/Users/u/semio",
+     "bytes": 4194304000,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "ps: no such process",
+      "ps: no such process",
+      "ps: no such process"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {
+     "21": "unverified"
+    }
+   }
+  },
+  {
+   "id": "two-repos-one-busy",
+   "description": "EN: two daemons of two repos: the idle one is retired, the one with a client stays. DE: zwei Daemons zweier Repos: der ruhende wird beendet, der mit Client bleibt.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 22,
+     "repo": "/Users/u/a",
+     "bytes": 2621440000,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/a/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/a/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/a/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    },
+    {
+     "pid": 23,
+     "repo": "/Users/u/b",
+     "bytes": 2726297600,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/b/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/b/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/b/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/b/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/b/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/b/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": true
+    }
+   ],
+   "expect": {
+    "retired": [
+     22
+    ],
+    "kept": {
+     "23": "client"
+    }
+   }
+  },
+  {
+   "id": "stop-refused",
+   "description": "EN: git does not confirm the stop: recorded as refused, not as retired. DE: git bestaetigt den Stopp nicht: als verweigert vermerkt, nicht als beendet.",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "daemons": [
+    {
+     "pid": 24,
+     "repo": "/Users/u/semio",
+     "bytes": 2621440000,
+     "runs": true,
+     "sockets": [
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+      "p1\nf11\nn->0x1\nf12\nn->0x2\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n"
+     ],
+     "activity": [
+      "S      0:00.01",
+      "S      0:00.01",
+      "S      0:00.01"
+     ],
+     "stop": false
+    }
+   ],
+   "expect": {
+    "retired": [],
+    "kept": {
+     "24": "not-running"
+    }
+   }
+  }
+ ],
+ "windows": [
+  {
+   "id": "idle-attributed-by-pipe",
+   "description": "EN: the daemon serves the pipe of the repo at its working directory (trailing backslash), no other git runs. DE: der Daemon bedient die Pipe des Repos in seinem Arbeitsverzeichnis (nachgestellter Backslash), kein anderes git laeuft.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio\\",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": 0,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "cwd-is-another-repo",
+   "description": "EN: the daemon 22 has the working directory of the repo of daemon 21, whose pipe 21 serves: 22 is not attributed, 21 is; the other daemon is no client. DE: der Daemon 22 hat das Arbeitsverzeichnis des Repos von Daemon 21, dessen Pipe 21 bedient: 22 wird nicht zugeordnet, 21 schon; der andere Daemon ist kein Client.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     },
+     {
+      "pid": 22,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": 52428800,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 2254857830
+     },
+     {
+      "pid": 22,
+      "repo": null,
+      "bytes": 52428800
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": 0,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "client-by-working-directory",
+   "description": "EN: a git inside the repo (other letter case, subdirectory) is a client; a git in a repo whose name only starts like it is not. DE: ein git im Repo (andere Gross-/Kleinschreibung, Unterordner) ist ein Client; ein git in einem Repo, dessen Name nur genauso beginnt, nicht.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     },
+     {
+      "pid": 23,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\other",
+      "owner": 23,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     },
+     {
+      "pid": 300,
+      "command": "git.exe status",
+      "cwd": "c:\\users\\U\\SEMIO\\src",
+      "owner": null,
+      "cpuMilliseconds": 5,
+      "privateBytes": 1000000,
+      "workingSetBytes": 2000000,
+      "sleeping": true
+     },
+     {
+      "pid": 301,
+      "command": "git.exe status",
+      "cwd": "C:\\Users\\u\\semio-b",
+      "owner": null,
+      "cpuMilliseconds": 5,
+      "privateBytes": 1000000,
+      "workingSetBytes": 2000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 2254857830
+     },
+     {
+      "pid": 23,
+      "repo": "C:\\Users\\u\\other",
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": 1,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     },
+     "23": {
+      "clients": 0,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "client-by-command-line",
+   "description": "EN: a git elsewhere that names the repo with -C (forward slashes) is a client, one that names a longer repo name is not. DE: ein git anderswo, das das Repo mit -C nennt (Schraegstriche), ist ein Client, eines mit laengerem Repo-Namen nicht.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     },
+     {
+      "pid": 302,
+      "command": "git.exe -C C:/Users/u/semio status",
+      "cwd": "C:\\Windows\\System32",
+      "owner": null,
+      "cpuMilliseconds": 5,
+      "privateBytes": 1000000,
+      "workingSetBytes": 2000000,
+      "sleeping": true
+     },
+     {
+      "pid": 303,
+      "command": "git.exe -C C:\\Users\\u\\semio-b log",
+      "cwd": "C:\\Windows\\System32",
+      "owner": null,
+      "cpuMilliseconds": 5,
+      "privateBytes": 1000000,
+      "workingSetBytes": 2000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": 1,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unreadable-working-directory",
+   "description": "EN: a git whose working directory cannot be read makes the client count unknown. DE: ein git, dessen Arbeitsverzeichnis nicht lesbar ist, macht die Client-Zahl unbekannt.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     },
+     {
+      "pid": 304,
+      "command": "git.exe gc",
+      "cwd": null,
+      "owner": null,
+      "cpuMilliseconds": 5,
+      "privateBytes": 1000000,
+      "workingSetBytes": 2000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": null,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unreadable-working-directory-naming-the-repo",
+   "description": "EN: the unreadable git names repo A, so A has a client (known) and B does not know. DE: das unlesbare git nennt Repo A, also hat A einen Client (bekannt) und B weiss es nicht.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     },
+     {
+      "pid": 23,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\other",
+      "owner": 23,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     },
+     {
+      "pid": 305,
+      "command": "git.exe -C C:\\Users\\u\\semio add .",
+      "cwd": null,
+      "owner": null,
+      "cpuMilliseconds": 5,
+      "privateBytes": 1000000,
+      "workingSetBytes": 2000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 2254857830
+     },
+     {
+      "pid": 23,
+      "repo": "C:\\Users\\u\\other",
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": 1,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     },
+     "23": {
+      "clients": null,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unreadable-activity",
+   "description": "EN: threads or processor time unreadable: no activity. DE: Threads oder Prozessorzeit nicht lesbar: keine Aktivitaet.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": null
+     },
+     {
+      "pid": 23,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\other",
+      "owner": 23,
+      "cpuMilliseconds": null,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 2254857830
+     },
+     {
+      "pid": 23,
+      "repo": "C:\\Users\\u\\other",
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": 0,
+      "activity": null
+     },
+     "23": {
+      "clients": 0,
+      "activity": null
+     }
+    }
+   }
+  },
+  {
+   "id": "working-set-without-private-bytes",
+   "description": "EN: without private bytes the working set is the size. DE: ohne private Bytes ist der Working Set die Groesse.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": null,
+      "workingSetBytes": 300000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 300000000
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": 0,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "no-pipe-owner",
+   "description": "EN: no process serves the pipe of the working directory: the daemon is listed without a repo and has no sample. DE: kein Prozess bedient die Pipe des Arbeitsverzeichnisses: der Daemon wird ohne Repo gelistet und hat keine Probe.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": null,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": null,
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {}
+   }
+  },
+  {
+   "id": "unreadable-working-directory-of-daemon",
+   "description": "EN: a daemon whose working directory cannot be read has no repo. DE: ein Daemon, dessen Arbeitsverzeichnis nicht lesbar ist, hat kein Repo.",
+   "listing": {
+    "git": [
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": null,
+      "owner": null,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": null,
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {}
+   }
+  },
+  {
+   "id": "only-clients",
+   "description": "EN: no daemon runs. DE: kein Daemon laeuft.",
+   "listing": {
+    "git": [
+     {
+      "pid": 300,
+      "command": "git.exe status",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": null,
+      "cpuMilliseconds": 5,
+      "privateBytes": 1000000,
+      "workingSetBytes": 2000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [],
+    "samples": {}
+   }
+  },
+  {
+   "id": "single-row-object",
+   "description": "EN: PowerShell prints one row as an object, not an array. DE: PowerShell gibt eine Zeile als Objekt aus, nicht als Liste.",
+   "listing": {
+    "git": {
+     "pid": 21,
+     "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+     "cwd": "C:\\Users\\u\\semio",
+     "owner": 21,
+     "cpuMilliseconds": 120,
+     "privateBytes": 2254857830,
+     "workingSetBytes": 90000000,
+     "sleeping": true
+    }
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": 0,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "damaged-text",
+   "description": "EN: text that is no JSON gives an empty table. DE: Text, der kein JSON ist, ergibt eine leere Tabelle.",
+   "text": "not json",
+   "expect": {
+    "daemons": [],
+    "samples": {}
+   }
+  },
+  {
+   "id": "damaged-rows",
+   "description": "EN: rows without a valid pid or command are dropped. DE: Zeilen ohne gueltige pid oder command werden verworfen.",
+   "listing": {
+    "git": [
+     {
+      "pid": "x",
+      "command": "git.exe"
+     },
+     {
+      "pid": 1,
+      "command": "git.exe"
+     },
+     {
+      "pid": 9
+     },
+     null,
+     {
+      "pid": 21,
+      "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+      "cwd": "C:\\Users\\u\\semio",
+      "owner": 21,
+      "cpuMilliseconds": 120,
+      "privateBytes": 2254857830,
+      "workingSetBytes": 90000000,
+      "sleeping": true
+     }
+    ]
+   },
+   "expect": {
+    "daemons": [
+     {
+      "pid": 21,
+      "repo": "C:\\Users\\u\\semio",
+      "bytes": 2254857830
+     }
+    ],
+    "samples": {
+     "21": {
+      "clients": 0,
+      "activity": {
+       "sleeping": true,
+       "cpuMilliseconds": 120
+      }
+     }
+    }
+   }
+  }
+ ],
+ "windowsScenarios": [
+  {
+   "id": "win-idle-retired",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": true,
+   "stop": true,
+   "expect": {
+    "retired": [
+     21
+    ],
+    "kept": {}
+   }
+  },
+  {
+   "id": "win-client-in-window",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    },
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    },
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      },
+      {
+       "pid": 300,
+       "command": "git.exe status",
+       "cwd": "C:\\Users\\u\\semio\\src",
+       "owner": null,
+       "cpuMilliseconds": 5,
+       "privateBytes": 1000000,
+       "workingSetBytes": 2000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": true,
+   "stop": true,
+   "expect": {
+    "retired": [],
+    "kept": {
+     "21": "client"
+    }
+   }
+  },
+  {
+   "id": "win-client-before",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    },
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      },
+      {
+       "pid": 300,
+       "command": "git.exe status",
+       "cwd": "C:\\Users\\u\\semio\\src",
+       "owner": null,
+       "cpuMilliseconds": 5,
+       "privateBytes": 1000000,
+       "workingSetBytes": 2000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": true,
+   "stop": true,
+   "expect": {
+    "retired": [],
+    "kept": {
+     "21": "client"
+    }
+   }
+  },
+  {
+   "id": "win-client-at-the-last-check",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    },
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    },
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    },
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      },
+      {
+       "pid": 300,
+       "command": "git.exe status",
+       "cwd": "C:\\Users\\u\\semio\\src",
+       "owner": null,
+       "cpuMilliseconds": 5,
+       "privateBytes": 1000000,
+       "workingSetBytes": 2000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": true,
+   "stop": true,
+   "expect": {
+    "retired": [],
+    "kept": {
+     "21": "client"
+    }
+   }
+  },
+  {
+   "id": "win-busy-in-window",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    },
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    },
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 450,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": true,
+   "stop": true,
+   "expect": {
+    "retired": [],
+    "kept": {
+     "21": "busy"
+    }
+   }
+  },
+  {
+   "id": "win-unreadable-working-directory",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    },
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      },
+      {
+       "pid": 304,
+       "command": "git.exe gc",
+       "cwd": null,
+       "owner": null,
+       "cpuMilliseconds": 5,
+       "privateBytes": 1000000,
+       "workingSetBytes": 2000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": true,
+   "stop": true,
+   "expect": {
+    "retired": [],
+    "kept": {
+     "21": "unverified"
+    }
+   }
+  },
+  {
+   "id": "win-unattributed",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": null,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": true,
+   "stop": true,
+   "expect": {
+    "retired": [],
+    "kept": {
+     "21": "unattributed"
+    }
+   }
+  },
+  {
+   "id": "win-below-bound",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 104857600,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": true,
+   "stop": true,
+   "expect": {
+    "retired": [],
+    "kept": {}
+   }
+  },
+  {
+   "id": "win-not-running",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": false,
+   "stop": true,
+   "expect": {
+    "retired": [],
+    "kept": {
+     "21": "not-running"
+    }
+   }
+  },
+  {
+   "id": "win-stop-refused",
+   "maximumBytes": 268435456,
+   "windowMilliseconds": 10000,
+   "listings": [
+    {
+     "git": [
+      {
+       "pid": 21,
+       "command": "\"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8",
+       "cwd": "C:\\Users\\u\\semio",
+       "owner": 21,
+       "cpuMilliseconds": 120,
+       "privateBytes": 2254857830,
+       "workingSetBytes": 90000000,
+       "sleeping": true
+      }
+     ]
+    }
+   ],
+   "runs": true,
+   "stop": false,
+   "expect": {
+    "retired": [],
+    "kept": {
+     "21": "not-running"
+    }
+   }
+  }
+ ],
+ "memory": [
+  {
+   "bytes": 0,
+   "expect": "0 MB"
+  },
+  {
+   "bytes": 524287,
+   "expect": "0 MB"
+  },
+  {
+   "bytes": 524288,
+   "expect": "1 MB"
+  },
+  {
+   "bytes": 52428800,
+   "expect": "50 MB"
+  },
+  {
+   "bytes": 268435456,
+   "expect": "256 MB"
+  },
+  {
+   "bytes": 1073741823,
+   "expect": "1024 MB"
+  },
+  {
+   "bytes": 1073741824,
+   "expect": "1.0 GB"
+  },
+  {
+   "bytes": 1342177280,
+   "expect": "1.3 GB"
+  },
+  {
+   "bytes": 1395864371,
+   "expect": "1.3 GB"
+  },
+  {
+   "bytes": 2254857830,
+   "expect": "2.1 GB"
+  },
+  {
+   "bytes": 3221225472,
+   "expect": "3.0 GB"
+  },
+  {
+   "bytes": 2201170739,
+   "expect": "2.0 GB"
+  }
+ ],
+ "retirements": [
+  {
+   "id": "records",
+   "text": "{\"atMs\": 1000, \"kind\": \"git-fsmonitor\", \"repo\": \"/Users/u/semio\", \"pid\": 9, \"bytes\": 2147483648, \"boundBytes\": 268435456, \"idleMs\": 10000, \"reason\": \"idle-above-bound\"}\n\n{\"atMs\": 1000, \"kind\": \"git-fsmonitor\", \"repo\": \"/Users/u/semio\", \"pid\": 1, \"bytes\": 2147483648, \"boundBytes\": 268435456, \"idleMs\": 10000, \"reason\": \"idle-above-bound\"}\n{\"atMs\": 1000, \"kind\": \"git-fsmonitor\", \"repo\": \"/Users/u/semio\", \"pid\": 9, \"bytes\": 2147483648, \"boundBytes\": 268435456, \"reason\": \"idle-above-bound\"}\n{\"atMs\": 1000, \"kind\": \"other\", \"repo\": \"/Users/u/semio\", \"pid\": 9, \"bytes\": 2147483648, \"boundBytes\": 268435456, \"idleMs\": 10000, \"reason\": \"idle-above-bound\"}\n{\"atMs\": 1000, \"kind\": \"git-fsmonitor\", \"repo\": \"/Users/u/semio\", \"pid\": 9, \"bytes\": 2147483648, \"boundBytes\": 268435456, \"idleMs\": 10000, \"reason\": \"bogus\"}\n{not json\n{\"atMs\": 1000, \"kind\": \"git-fsmonitor\", \"repo\": \"\", \"pid\": 9, \"bytes\": 2147483648, \"boundBytes\": 268435456, \"idleMs\": 10000, \"reason\": \"idle-above-bound\"}\n{\"atMs\": 1000, \"kind\": \"git-fsmonitor\", \"repo\": \"/Users/u/semio\", \"pid\": 9, \"bytes\": 1.5, \"boundBytes\": 268435456, \"idleMs\": 10000, \"reason\": \"idle-above-bound\"}\n{\"atMs\": 1000, \"kind\": \"git-fsmonitor\", \"repo\": \"/Users/u/semio\", \"pid\": 10, \"bytes\": 2147483648, \"boundBytes\": 268435456, \"idleMs\": 10000, \"reason\": \"stop-refused\", \"extra\": \"dropped\"}\n{\"atMs\": -1, \"kind\": \"git-fsmonitor\", \"repo\": \"/Users/u/semio\", \"pid\": 9, \"bytes\": 2147483648, \"boundBytes\": 268435456, \"idleMs\": 10000, \"reason\": \"idle-above-bound\"}\n",
+   "expect": [
+    {
+     "atMs": 1000,
+     "kind": "git-fsmonitor",
+     "repo": "/Users/u/semio",
+     "pid": 9,
+     "bytes": 2147483648,
+     "boundBytes": 268435456,
+     "idleMs": 10000,
+     "reason": "idle-above-bound"
+    },
+    {
+     "atMs": 1000,
+     "kind": "git-fsmonitor",
+     "repo": "/Users/u/semio",
+     "pid": 10,
+     "bytes": 2147483648,
+     "boundBytes": 268435456,
+     "idleMs": 10000,
+     "reason": "stop-refused"
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "daemon-en",
+   "language": "en",
+   "daemon": {
+    "kind": "git-fsmonitor",
+    "pid": 5,
+    "repo": "/r",
+    "bytes": 2254857830
+   },
+   "expect": "helper git fsmonitor (repo /r): 2.1 GB, pid 5"
+  },
+  {
+   "id": "daemon-de",
+   "language": "de",
+   "daemon": {
+    "kind": "git-fsmonitor",
+    "pid": 7,
+    "repo": "/Users/u/semio",
+    "bytes": 2254857830
+   },
+   "expect": "Hilfsdaemon git fsmonitor (Repo /Users/u/semio): 2.1 GB, pid 7"
+  },
+  {
+   "id": "unattributed-en",
+   "language": "en",
+   "daemon": {
+    "kind": "git-fsmonitor",
+    "pid": 8,
+    "bytes": 52428800
+   },
+   "expect": "helper git fsmonitor (repo unknown): 50 MB, pid 8"
+  },
+  {
+   "id": "unattributed-de",
+   "language": "de",
+   "daemon": {
+    "kind": "git-fsmonitor",
+    "pid": 5,
+    "bytes": 52428800
+   },
+   "expect": "Hilfsdaemon git fsmonitor (Repo unbekannt): 50 MB, pid 5"
+  },
+  {
+   "id": "unmeasured-en",
+   "language": "en",
+   "daemon": {
+    "kind": "git-fsmonitor",
+    "pid": 6,
+    "repo": "C:\\Users\\u\\semio",
+    "bytes": null
+   },
+   "expect": "helper git fsmonitor (repo C:\\Users\\u\\semio): ?, pid 6"
+  },
+  {
+   "id": "retired-en",
+   "language": "en",
+   "retirement": {
+    "atMs": 1000,
+    "kind": "git-fsmonitor",
+    "repo": "/Users/u/semio",
+    "pid": 9,
+    "bytes": 2147483648,
+    "boundBytes": 268435456,
+    "idleMs": 10000,
+    "reason": "idle-above-bound"
+   },
+   "expect": "helper git fsmonitor retired (repo /Users/u/semio): 2.0 GB above the bound of 256 MB, idle 10 s, reason idle above the memory bound"
+  },
+  {
+   "id": "retired-de",
+   "language": "de",
+   "retirement": {
+    "atMs": 1000,
+    "kind": "git-fsmonitor",
+    "repo": "/Users/u/semio",
+    "pid": 9,
+    "bytes": 2147483648,
+    "boundBytes": 268435456,
+    "idleMs": 10000,
+    "reason": "idle-above-bound"
+   },
+   "expect": "Hilfsdaemon git fsmonitor beendet (Repo /Users/u/semio): 2.0 GB ueber der Grenze von 256 MB, 10 s Leerlauf, Grund ruhend ueber der Speichergrenze"
+  },
+  {
+   "id": "refused-en",
+   "language": "en",
+   "retirement": {
+    "atMs": 1000,
+    "kind": "git-fsmonitor",
+    "repo": "/Users/u/semio",
+    "pid": 9,
+    "bytes": 2147483648,
+    "boundBytes": 268435456,
+    "idleMs": 10500,
+    "reason": "stop-refused"
+   },
+   "expect": "helper git fsmonitor retired (repo /Users/u/semio): 2.0 GB above the bound of 256 MB, idle 11 s, reason idle above the memory bound, git did not confirm the stop"
+  }
+ ]
+}

@@ -9,7 +9,7 @@ import {landFixedWindowV1,landReadSummariesV1} from "../🚦️admission/🟦️
 import {connectChangeJournalV1} from "../../🏡️resident/📜️journal/🟦️.ts";
 import {landResultProblemsV1,landRunV1,landWaitingTextV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {landRemoteFleetV1} from "../🛰️remote/🟦️.ts";
-import {landBaselineV1} from "../📒️baseline/🟦️.ts";
+import {landBaselineScopeV1,landBaselineV1} from "../📒️baseline/🟦️.ts";
 import {runLandBaselineV1,type LandBaselineCommandPortsV1} from "../📒️baseline/⌨️command/🟦️.ts";
 import {landTestsV1,landTypecheckLiveV1} from "../🔬️gates/🟦️.ts";
 import {landTypecheckBaselineV1} from "../📒️baseline/🔬️typecheck/🟦️.ts";
@@ -22,7 +22,7 @@ export type LandCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)
 export const landFleetPortsV1=(root:string,environment:NodeJS.ProcessEnv,policy:LandPolicyV1,baseline:boolean):LandFlowPortsV1=>{
  const remote=landRemoteFleetV1(root,environment,{},policy);
  const journal=connectChangeJournalV1(root,environment);
- return baseline?{remote,journal,baseline:landBaselineV1({root,remote,tests:landTestsV1}),typecheckBaseline:landTypecheckBaselineV1({root,run:landTypecheckLiveV1})}:{remote,journal};
+ return baseline?{remote,journal,baseline:landBaselineV1({root,remote,tests:landTestsV1,scope:()=>landBaselineScopeV1(root,policy.gates.suiteLaw)}),typecheckBaseline:landTypecheckBaselineV1({root,run:landTypecheckLiveV1})}:{remote,journal};
 };
 
 const modes=new Set(["checkout","delete","check","verify","apply","batch","rollback","status","baseline"]);

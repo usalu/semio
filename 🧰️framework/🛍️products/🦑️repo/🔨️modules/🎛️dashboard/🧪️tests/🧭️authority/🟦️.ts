@@ -1,12 +1,11 @@
-import "../../🎛️control-policy/🧩️products/🧪️tests/🟦️.ts";
-import "../🔎️source-discovery/🟦️.ts";
-import "../🧭️journeys/🧩️sources/🟦️.ts";
-import "../../../📚️library/📦️packages/🟦️typescript/🦀️cargo/🧪️testing/📦️executable/🧪️tests/🌿️runtime-selection/🟦️.ts";
-import "../🎛️dispatch/🟦️.ts";
-import "../🧊️execution/🚀️launch/🟦️.ts";
-import "../🧊️execution/🛠️bootstrap/🟦️.ts";
-import "../♻️reuse/🟦️.ts";
-import { expect, test } from "bun:test";
+/** 🧭️ Oracle adapter of the authority case: the repository's command authority (root bootstraps, owner commands and targets, editor launch absence, instruction documents, devcontainer lifecycle, MCP clients, dashboard declarations, socket paths) is judged by independent readers (Ajv JSON Schema validation, jsdom, fast-glob, lodash, string-width, Bun XXH3, Python shlex) that share no code with the owned decision tables.
+ *
+ * @see ./🥒️.feature
+ * @see https://ajv.js.org
+ * @see ../🧰️harness/🟦️.ts
+ */
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { expect, isolatedDaemon, proofs } from "../🧰️harness/🟦️.ts";
 import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import Ajv2020 from "ajv/dist/2020";
 import Ajv from "ajv";
@@ -20,6 +19,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { installedDashboard } from "../../../📚️library/📦️packages/🟦️typescript/💾️storage/🚀️bootstrap/🎛️dashboard/📦️installation/🟦️.ts";
 import { spawnSync } from "node:child_process";
+
+const { test, prove } = proofs();
 
 const root = resolve(import.meta.dir, "../../../../../../.."), dashboard = resolve(import.meta.dir, "../..");
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -141,7 +142,7 @@ test("runtime devcontainer lifecycle uses build owners and provisions no IDE cus
   expect(bootstrap).not.toContain(".codeium");
   expect(lifecycle).not.toContain('".codeium"');
   const owner = read(join(root, "📋️project.json"));
-  for (const phase of ["start", "attach"]) expect(owner.targets[`setup-devcontainer-${phase}`]?.options.command).toBe(`repo ./📜️script.ts setup devcontainer ${phase}`);
+  for (const phase of ["start", "attach"]) expect(owner.targets[`setup-devcontainer-${phase}`]?.options.command).toBe(`repo setup devcontainer ${phase}`);
 });
 test("exclusive dashboard paths agree with the independent schema validator", () => {
   const schema = read(join(dashboard, "🧬️schema/🧭️authority/🔣️.json"));
@@ -543,3 +544,48 @@ test("all active owner manifests retain executable canonical scripts and valid d
   expect(failures.sort(), "every owner must resolve commands through its permanent scripts and dashboard declarations").toEqual([]);
 }, 300_000);
 
+
+
+test("a dashboard task owns process authority independently of the requesting view", async () => {
+  const keys = ["SEMIO_SCRIPT_PROCESS_INVOCATION", "SEMIO_SCRIPT_CAPABILITIES", "SEMIO_SCRIPT_POLICY"];
+  const program = `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map(key=>[key,process.env[key]??null]))))`;
+  const daemon = await isolatedDaemon("authority", [{ id: "authority", command: ["bun", "-e", program] }], { SEMIO_SCRIPT_PROCESS_INVOCATION: "view-envelope", SEMIO_SCRIPT_CAPABILITIES: "view-capabilities", SEMIO_SCRIPT_POLICY: "view-policy" });
+  try {
+    const result = daemon.semio(["run", "tool:w/authority"]);
+    expect(result.code, result.err).toBe(0);
+    for (const key of keys) expect(result.out).toContain(`"${key}":null`);
+    const declared = daemon.semio(["run", "tool:w/authority", "--env", "SEMIO_SCRIPT_POLICY=task-policy"]);
+    expect(declared.code, declared.err).toBe(0);
+    expect(declared.out).toContain('"SEMIO_SCRIPT_POLICY":"task-policy"');
+  } finally { await daemon.stop(); }
+}, 120000);
+
+const scenario = (...names: string[]) => ({ oracle: async () => ({ projection: await prove(...names) }) });
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "preserve-canonical-bootstraps-and-neutral-task-aliases": scenario("the bootstrap decision matches the independent schema validator for every shared vector", "the root manifest keeps canonical bootstraps and neutral task aliases"),
+    "refuse-all-current-editor-launch-authority": scenario("active editor launch projections are absent and owners retain dashboard command declarations", "exclusive dashboard paths agree with the independent schema validator", "every active source directory is free of IDE configuration and workspace files"),
+    "active-inventory-fails-closed-and-preserves-authored-source-traversal": scenario("active inventory fails closed and only excludes declared generated roots and dependency boundaries"),
+    "root-agent-instructions-name-the-dashboard-as-the-human-surface": scenario("root agent instructions name the dashboard as the human surface and need no editor exemption"),
+    "preserve-every-root-runnable-capability-through-its-build-owner": scenario("root runnable commands remain owned by build targets and dashboard declarations"),
+    "every-active-owner-resolves-executable-commands-through-canonical-scripts": scenario("every owner command and target agrees with the independent schema validator", "all active owner manifests retain executable canonical scripts and valid dashboard declarations"),
+    "active-developer-documents-retain-dashboard-only-instructions": scenario("developer instructions agree with the independent schema validator and retire IDE setup"),
+    "container-lifecycle-belongs-to-dashboard-build-owners": scenario("runtime devcontainer lifecycle uses build owners and provisions no IDE customization"),
+    "run-authored-scripts-through-one-declarative-build-entry": scenario("authored scripts use one declarative build entry"),
+    "workspace-startup-never-waits-for-nx-analytics-consent": scenario("workspace startup never waits for Nx analytics consent"),
+    "editors-use-the-dashboard-registry": scenario("the dashboard has no editor projection route or implementation", "localized command metadata follows shared language-neutral vectors and independent schema validation"),
+    "derive-configuration-only-for-retained-agent-clients": scenario("only the two retained agent clients can own derived MCP configuration"),
+    "own-the-course-and-proctor-compound-beside-the-course-project": scenario("course and proctor compound belongs to the course project and retains readiness and cancellation"),
+    "a-task-owns-its-original-process-invocation": scenario("a dashboard task owns process authority independently of the requesting view"),
+    "original-receiving-and-compiler-controls-remain-executable": scenario("the native dashboard resolves retained live controls with typed inputs and explicit argument vectors"),
+    "bazel-phases-belong-to-typed-dashboard-parameters": scenario("Bazel runtime controls retain typed dashboard phases and both locales"),
+    "go-and-typescript-enforce-the-same-active-source-authority": scenario("the Go repository implementation has a dashboard-owned source build"),
+    "a-daemon-socket-path-always-fits-the-platform": scenario("a daemon socket path always fits the platform with vectors an independent xxh3 confirms"),
+    "launcher-input-batches-and-viewport-bounds-match-independent-models": scenario("launcher input batches and viewport bounds match independent DOM and clamp oracles"),
+    "typed-repo-actions-agree-with-shared-vectors": scenario("typed repo actions agree with shared vectors and independent schema validation"),
+    "native-console-width-profiles-match-an-independent-cursor-model": scenario("native console width profiles match the shared schema and independent cursor model"),
+    "ready-address-opening-has-a-customizable-binding": scenario("ready-address opening has a customizable binding and independent schema vectors"),
+  },
+});

@@ -117,7 +117,7 @@ registerBuildTestLawV1("neutral consumed Cargo workspace selection retries a cha
     calls++;
     if(calls===1)writeFileSync(manifest,after);
     const read=view.workspaceManifestText,captured=read(),expected=calls===1?before:after;
-    if(escaped)expect(escaped).toThrow("Original Cargo workspace selection released");
+    if(escaped)expect(escaped).toThrow("original-cargo-workspace-selection-released");
     escaped=read;
     expect(captured).toBe(expected);
     expect<unknown>(TOML.parse(captured)).toEqual(Bun.TOML.parse(expected));
@@ -129,7 +129,7 @@ registerBuildTestLawV1("neutral consumed Cargo workspace selection retries a cha
    else await expect(selection).rejects.toMatchObject({key:"process.source.read-bytes-exceeded"});
    expect(calls).toBe(oracle.attempts);
    expect(await withIssuedResourceOperationV1(control,async()=>calls)).toBe(oracle.attempts);
-   expect(escaped).toThrow("Original Cargo workspace selection released");
+   expect(escaped).toThrow("original-cargo-workspace-selection-released");
   }finally{database.close();rmSync(root,{recursive:true,force:true});}
  }
 });

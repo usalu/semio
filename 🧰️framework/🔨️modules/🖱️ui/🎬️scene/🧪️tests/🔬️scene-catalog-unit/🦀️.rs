@@ -70,3 +70,15 @@ fn typed_scene_neutral_catalog_matches_native_serde_contracts() {
         assert!(!admitted(case), "{case}");
     }
 }
+
+#[test]
+fn resource_lane_identity_matches_kind_and_body_key() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚚️resource-lanes/🔣️.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let kind = row["kind"].as_str().unwrap();
+        let name = row["lane"].as_str().unwrap();
+        let key = row["bodyKey"].as_str().unwrap();
+        let parsed = SceneResourceLane::from_body_key(key).filter(|lane| lane.kind_name() == kind && lane.name() == name);
+        assert_eq!(parsed.is_some(), row["valid"].as_bool().unwrap(), "{row}");
+    }
+}

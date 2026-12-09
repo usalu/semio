@@ -257,7 +257,7 @@ impl ArtifactEditor for XlsxTransitionalEditor {
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered = match body_key {
-            worksheet_windows::NAVIGATOR_BODY_KEY => worksheet_windows::render_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, worksheet_windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/transitional#editor", xlsx_editor_labels(view_state.locale).sheets.as_str()).map(semio_plugin::built_to_component_tree),
+            worksheet_windows::NAVIGATOR_BODY_KEY => worksheet_windows::render_editor_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, worksheet_windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/transitional#editor", xlsx_editor_labels(view_state.locale).sheets.as_str(), view_state.locale, semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc).ok()).map(semio_plugin::built_to_component_tree),
             semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::BODY_KEY => (|| { let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(doc.snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?; let selected = semio_s_artifact_stdio_xlsx_base::worksheet_pin::displayed_index(&worksheets, semio_s_artifact_stdio_xlsx_base::worksheet_pin::config::current(cfg), interaction); let revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
                 semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::render_indexed(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::BODY_KEY), "s.stdio.xlsx@ecma-376/transitional#editor", revision, &worksheets, selected).map(semio_plugin::built_to_component_tree) })(),
             _ => Self::render(body_key, doc, cfg, view_state),
@@ -268,7 +268,7 @@ impl ArtifactEditor for XlsxTransitionalEditor {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
-            worksheet_windows::NAVIGATOR_BODY_KEY => worksheet_windows::render_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, worksheet_windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/transitional#editor", xlsx_editor_labels(view_state.locale).sheets.as_str()).map(semio_plugin::built_to_component_tree),
+            worksheet_windows::NAVIGATOR_BODY_KEY => worksheet_windows::render_editor_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, worksheet_windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/transitional#editor", xlsx_editor_labels(view_state.locale).sheets.as_str(), view_state.locale, semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc).ok()).map(semio_plugin::built_to_component_tree),
             activity::BODY_KEY => activity::render(doc.operations(), "s.stdio.xlsx@ecma-376/transitional#editor", view_state.locale),
             main::BODY_KEY => {
                 let publication_revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
@@ -280,6 +280,11 @@ impl ArtifactEditor for XlsxTransitionalEditor {
                 view_state.locale,
                 "s.stdio.xlsx@ecma-376/transitional#editor",
                 &semio_plugin::TreeWindows::for_body(view_state, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY),
+            )
+            .map(semio_plugin::built_to_component_tree),
+            semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_source(
+                doc,
+                view_state.locale
             )
             .map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_editor_labels(view_state.locale).unknown_body.fill(&[("body", body_key)])),
@@ -335,12 +340,13 @@ pub fn create_xlsx_transitional_editor() -> semio_plugin::AppDefinition {
         .icon_id("table")
         .mode_def(edit::definition())
         .default_mode_id(edit::XLSX_TRANSITIONAL_EDIT_MODE_ID)
-        .window_kind_def(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::window_definition(semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::definition(main::definition())))
+        .window_kind_def(semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::definition(main::definition()))
         .window_kind_def(worksheet_windows::navigator_definition())
-        .window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition())
+        .window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition()).window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_source_window_definition())
         .panel_tab_def(activity::panel())
-        .default_layout(worksheet_windows::layout(Some(semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID)));
-    let builder = semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::workbook_commands::with_commands(builder);
+        .panel_slot(activity::BODY_KEY, activity::SLOT)
+        .default_layout(worksheet_windows::layout(&[semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]));
+    let builder = semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::install(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::workbook_commands::with_commands(builder));
     let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(builder).build_definition();
     semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::install_interaction(&mut definition, main::WINDOW_KIND_ID);
     worksheet_windows::install_sheet_interaction(&mut definition, main::WINDOW_KIND_ID, worksheet_windows::NAVIGATOR_KIND_ID);

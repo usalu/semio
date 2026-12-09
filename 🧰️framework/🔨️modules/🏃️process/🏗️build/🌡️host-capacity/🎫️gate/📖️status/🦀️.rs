@@ -1,14 +1,15 @@
 //! 📖️ Reads the shared machine admission roster without changing it.
 
-use crate::repo_cli::{lease_status::snapshot,session_store};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_process_lease_status::snapshot;
 use serde_json::{Value,json};
 use std::{collections::{HashMap,HashSet},fs,path::{Path,PathBuf},sync::LazyLock,time::UNIX_EPOCH};
 
 use semio_framework_capacity_decision as decision;
 use semio_framework_capacity_sampling as sampling;
 
-pub(crate) use sampling::{SCHEMA,SCHEMA_SOURCE};
-pub(crate) static WARDEN:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../../🛡️warden/🧬️schema/🔣️.json")).unwrap());
+pub use sampling::{schema_contract,without_annotations,SCHEMA,SCHEMA_SOURCE};
+pub static WARDEN:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../../🛡️warden/🧬️schema/🔣️.json")).unwrap());
 
 fn integer(row:&Value,key:&str)->u64{row[key].as_u64().unwrap_or_default()}
 fn text<'a>(row:&'a Value,key:&str)->&'a str{row[key].as_str().unwrap_or_default()}
@@ -17,7 +18,7 @@ fn whole(value:&Value)->Option<u64>{value.as_u64().filter(|&value|value<1<<53)}
 fn protocol()->&'static Value{&SCHEMA["definitions"]["Protocol"]["const"]}
 
 /// 🗂️ Resolves the shared gate directory for this user, including a declared override.
-pub(crate) fn directory(env:&dyn Fn(&str)->Option<String>)->Option<PathBuf>{
+pub fn directory(env:&dyn Fn(&str)->Option<String>)->Option<PathBuf>{
     let configured=env(text(protocol(),"directoryEnvironment")).filter(|value|!value.is_empty());
     let root=configured.map(PathBuf::from).unwrap_or_else(||session_store::cache(env).join("host-capacity"));
     let root=std::path::absolute(root).ok()?;
@@ -33,7 +34,7 @@ pub(crate) fn directory(env:&dyn Fn(&str)->Option<String>)->Option<PathBuf>{
     Some(root)
 }
 
-pub(crate) fn declared(env:&dyn Fn(&str)->Option<String>,key:&str,min:usize)->Option<u64>{
+pub fn declared(env:&dyn Fn(&str)->Option<String>,key:&str,min:usize)->Option<u64>{
     let value=env(text(protocol(),key))?;
     let bytes=value.as_bytes();
     ((min..=9).contains(&bytes.len())&&bytes[0]!=b'0'&&bytes.iter().all(u8::is_ascii_digit)).then(||value.parse().ok()).flatten()
@@ -51,7 +52,7 @@ fn boot(directory:&Path)->Option<u64>{
 }
 
 /// 📎️ Verifies the spawning process's actual live retained test-file reservation.
-pub(crate) fn parent_test_file_grant(policy:&Value,env:&dyn Fn(&str)->Option<String>,now:u64)->Option<()> {
+pub fn parent_test_file_grant(policy:&Value,env:&dyn Fn(&str)->Option<String>,now:u64)->Option<()> {
     let id=env(text(protocol(),"grantEnvironment"))?;
     let identity=&SCHEMA["definitions"]["Grant"]["properties"]["id"];
     if !session_store::validates(&json!(id),identity,&SCHEMA) { return None; }
@@ -194,10 +195,10 @@ fn waiters(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<
 }
 
 /// 📋️ Captures admission and the warden publication that influenced it.
-pub(crate) struct Observation { pub snapshot:Value,pub warden:Option<Value> }
+pub struct Observation { pub snapshot:Value,pub warden:Option<Value> }
 
 /// 🚥️ Observes the machine gate and evaluates its next decisions without taking a lease or writing a record.
-pub(crate) fn read(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,now:&dyn Fn()->u64,
+pub fn read(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,now:&dyn Fn()->u64,
     query:&dyn Fn(&str,&[&str])->Option<String>,cancelled:&dyn Fn()->bool)->Option<Observation>{
     let total=declared(env,"totalEnvironment",4);
     let cores=declared(env,"coresEnvironment",1);
@@ -230,16 +231,16 @@ pub(crate) fn read(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<Strin
 }
 
 /// 📂️ Locates the warden publications in the same machine-wide gate.
-pub(crate) fn warden_directory(directory:&Path)->PathBuf {
+pub fn warden_directory(directory:&Path)->PathBuf {
     directory.join(text(&WARDEN["definitions"]["Policy"]["const"],"directory"))
 }
 
 /// 🛡️ Reads the warden publication under the same freshness and schema rules used by admission.
-pub(crate) fn warden_state(directory:&Path,now:u64)->Option<Value> {
+pub fn warden_state(directory:&Path,now:u64)->Option<Value> {
     let rules=&WARDEN["definitions"]["Policy"]["const"];
     snapshot::document(&warden_directory(directory).join(text(rules,"stateFile"))).filter(|row|shape(&WARDEN,"State",row)
         &&now.saturating_sub(integer(row,"atMs"))<=integer(rules,"staleMilliseconds"))
 }
 
-pub(crate) use decision::idle_report;
+pub use decision::idle_report;
 

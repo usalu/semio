@@ -9,6 +9,7 @@ import {classifyOffloadStatusV1,offloadMissingBlobsV1,offloadPreparationOfStatus
 import {OFFLOAD_POLICY_V1,type OffloadReasonV1} from "../📐️policy/🟦️.ts";
 import type {OffloadDigestV1} from "../📜️action/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const policy=OFFLOAD_POLICY_V1,timeouts=policy.timeouts,deadlines=policy.deadline,NAMESPACE="build.bazel.remote.execution.v2";
 const STAGES=["UNKNOWN","CACHE_CHECK","QUEUED","EXECUTING","COMPLETED"] as const;
@@ -130,7 +131,7 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
 const wired=(digest:{hash:string;size_bytes:number}):{hash:string;size:number}=>({hash:digest.hash,size:digest.size_bytes});
 const verifiedOutputV1=async(content:RemoteExecutionContentV1,instance:string,digest:OffloadDigestV1,signal?:AbortSignal):Promise<Uint8Array>=>{
  const bytes=digest.size_bytes===0?new Uint8Array(0):await content.read(instance,wired(digest),signal);
- if(bytes===undefined||bytes.length!==digest.size_bytes||createHash("sha256").update(bytes).digest("hex")!==digest.hash)throw Error("Output blob missing or digest mismatch: "+digest.hash);
+ if(bytes===undefined||bytes.length!==digest.size_bytes||createHash("sha256").update(bytes).digest("hex")!==digest.hash)throw refuseBuildV1("invalid","remote-execution.output-blob-missing-or-digest-mismatch",{hash:String(digest.hash)});
  return bytes;
 };
 /** 📥️ What an action wrote: the files below one output directory by relative path, the content of single output files, and the compiler's streams. */
@@ -159,20 +160,20 @@ export class OffloadOutputCustodyErrorV1 extends Error {}
 /** 📥️ Stages all verified outputs, joins every fetch, and restores prior outputs before reporting a recoverable failure. */
 export async function writeOffloadOutputsV1(content:RemoteExecutionContentV1,instance:string,outputs:OffloadOutputsV1,destination:string,transform:(name:string,bytes:Buffer)=>Buffer,signal?:AbortSignal,ports:Readonly<{rename?:(from:string,to:string)=>void}>={}):Promise<readonly string[]>{
  const rows=[...outputs.directory],names=rows.map(([name])=>name);
- if(names.some(name=>!name||isAbsolute(name)||name.includes("\\")||name.includes(":")||name.includes("\0")||name.split("/").some(part=>!part||part==="."||part===".."))||names.some((name,index)=>names.some((other,i)=>i!==index&&other.startsWith(name+"/"))))throw Error("Unsafe remote output path");
+ if(names.some(name=>!name||isAbsolute(name)||name.includes("\\")||name.includes(":")||name.includes("\0")||name.split("/").some(part=>!part||part==="."||part===".."))||names.some((name,index)=>names.some((other,i)=>i!==index&&other.startsWith(name+"/"))))throw refuseBuildV1("failed","remote-execution.unsafe-remote-output-path");
  mkdirSync(destination,{recursive:true});
  const staging=mkdtempSync(join(destination,".o-")),rename=ports.rename??renameSync;let retain=false;
  const changed:{target:string;backup:string;had:boolean;installed:boolean}[]=[];
- const check=()=>{if(signal?.aborted)throw signal.reason??Error("Output adoption cancelled");};
+ const check=()=>{if(signal?.aborted)throw signal.reason??refuseBuildV1("failed","remote-execution.output-adoption-cancelled");};
  try{
-  if(names.some(name=>name.split("/")[0]===basename(staging)))throw Error("Remote output overlaps private staging");
+  if(names.some(name=>name.split("/")[0]===basename(staging)))throw refuseBuildV1("invalid","remote-execution.remote-output-overlaps-private-staging");
   let next=0;
   const workers=Array.from({length:Math.min(8,rows.length)},async()=>{for(;;){check();const index=next++,row=rows[index];if(row===undefined)return;const [name,file]=row,bytes=Buffer.from(await verifiedOutputV1(content,instance,file.digest,signal));check();const staged=join(staging,"s"+index);writeFileSync(staged,transform(name,bytes));chmodSync(staged,file.executable?0o755:0o644);}});
   const settled=await Promise.allSettled(workers),failed=settled.find((row):row is PromiseRejectedResult=>row.status==="rejected");if(failed)throw failed.reason;check();
   for(let index=0;index<rows.length;index++){
    check();const name=rows[index]![0],parts=name.split("/"),target=join(destination,...parts);let parent=destination;
-   for(const part of parts.slice(0,-1)){parent=join(parent,part);try{const stat=lstatSync(parent);if(!stat.isDirectory()||stat.isSymbolicLink())throw Error("Unsafe remote output directory");}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;mkdirSync(parent);}}
-   let had=false;try{const stat=lstatSync(target);if(!stat.isFile()||stat.isSymbolicLink())throw Error("Unsafe remote output target");had=true;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
+   for(const part of parts.slice(0,-1)){parent=join(parent,part);try{const stat=lstatSync(parent);if(!stat.isDirectory()||stat.isSymbolicLink())throw refuseBuildV1("failed","remote-execution.unsafe-remote-output-directory");}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;mkdirSync(parent);}}
+   let had=false;try{const stat=lstatSync(target);if(!stat.isFile()||stat.isSymbolicLink())throw refuseBuildV1("failed","remote-execution.unsafe-remote-output-target");had=true;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
    const row={target,backup:join(staging,"b"+index),had,installed:false};if(had)rename(target,row.backup);changed.push(row);rename(join(staging,"s"+index),target);row.installed=true;
   }
   check();return changed.map(row=>row.target).sort();

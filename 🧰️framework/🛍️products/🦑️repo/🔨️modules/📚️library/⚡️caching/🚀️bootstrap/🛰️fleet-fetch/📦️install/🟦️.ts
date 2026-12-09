@@ -15,6 +15,7 @@ import {createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleet
 import {readFreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {FleetInstallInodeRefusalV1,FleetInstallInodeProofRefusalV1,fleetInstallInodeLowerBoundV1,fleetInstallPlannedInodeUpperBoundV1,fleetInstallInodeRefusalV1,isFleetInstallInodeRefusalV1} from "./📏️inode/🟦️.ts";
 import {captureFleetInstallHardlinksV1,fleetInstallPathFitsV1,fleetInstallRelativeNameV1,planFleetInstallHardlinkRestoreV1,type FleetInstallHardlinkV1} from "./🔗️hardlinks/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🔒️ The tarball integrities a lockfile pins: `name@version integrity` for every entry of the lockfile that has one, sorted, with their count and digest. */
 export function fleetInstallLockV1(text:string):Readonly<{packages:number;sha256:string}>{
@@ -75,7 +76,7 @@ export type FleetInstallRequestV1=Readonly<{
 export type FleetInstallIndexV1=Readonly<{version:typeof installIndexVersion;inodeUpperBound:number;directories:readonly string[];links:readonly Readonly<{path:string;target:string}>[];hardlinks:readonly FleetInstallHardlinkV1[];units:readonly Readonly<{path:string;sha256:string;bytes:number;maximumPathUnits:number}>[]}>;
 const KEY=/^inst-[a-f0-9]{64}$/u;
 const guard=(value:unknown,message:string):void=>{const errors=validateJsonSchemaSubset({$ref:"#/definitions/InstallManifest"},value,schema);if(errors.length)throw Error(`${message}: ${errors[0]}`);};
-const guardIndex=(value:unknown):void=>{const errors=validateJsonSchemaSubset({$ref:"#/definitions/InstallIndex"},value,schema);if(errors.length)throw Error(`Closed install index required: ${errors[0]}`);};
+const guardIndex=(value:unknown):void=>{const errors=validateJsonSchemaSubset({$ref:"#/definitions/InstallIndex"},value,schema);if(errors.length)throw refuseCachingV1("invalid","bootstrap.closed-install-index-required",{errors:String(errors[0])});};
 
 /** 🔑️ The key of an install state: a digest of the lock projection and everything about the runtime that changes the installed bytes (Bun version, platform, architecture, producer recipe). */
 export function fleetInstallKeyV1(projectionSha256:string,runtime:FleetInstallRuntimeV1):string{
@@ -100,6 +101,13 @@ const runTar=(argv:readonly string[],cwd:string,check:()=>void,stdio:["pipe"|"ig
  child.once("close",()=>clearInterval(poll));child.once("error",()=>clearInterval(poll));
  return child;
 };
+/** 🕳️ Waits for a tar stream and its exit code, and refuses a tar that exited while its stream never drains (`drainMilliseconds` after the exit) instead of waiting for ever.
+ * @see ./🧪️tests/⏱️tar-drain/🟦️.ts */
+export async function settleFleetTarFlowV1(flow:Promise<void>,exit:Promise<number>,drainMilliseconds:number=policy.installDrainMilliseconds):Promise<number>{
+ const first=await Promise.race([flow.then(()=>"flow" as const),exit.then(()=>"exit" as const)]);
+ if(first==="exit"){let timer:ReturnType<typeof setTimeout>|undefined;try{await Promise.race([flow,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(refuseCachingV1("failed","bootstrap.tar-exited-but-its-stream-never-drained")),drainMilliseconds);})]);}finally{clearTimeout(timer);}}
+ return exit;
+}
 const closed=(child:ReturnType<typeof spawn>):Promise<number>=>new Promise((resolve,reject)=>{child.once("error",reject);child.once("close",code=>resolve(code??-1));});
 
 function absoluteFleetInstallLinkV1(path:string,platform:NodeJS.Platform):string|undefined{
@@ -175,14 +183,14 @@ async function inspectFleetInstallMetadataV1(directory:string,roots:readonly str
 
 /** 🚧️ Finds a physical install directory without following workspace or generation aliases. */
 async function fleetInstallDirectoryV1(directory:string,root:string,check:()=>void):Promise<string|undefined>{
- if(!fleetInstallPathFitsV1(directory,root))throw Error("Expected a bounded relative install path");
+ if(!fleetInstallPathFitsV1(directory,root))throw refuseCachingV1("invalid","bootstrap.expected-a-bounded-relative-install-path");
  let path=directory,device:number|undefined;
  for(const component of ["",...root.split("/")]){
   check();
   path=join(path,component);
   const facts=await lstat(path).catch((error:NodeJS.ErrnoException)=>{if(error.code!=="ENOENT")throw error;});
   if(!facts)return undefined;
-  if(!facts.isDirectory()||device!==undefined&&facts.dev!==device)throw Error("Physical fleet install directory required: "+path);
+  if(!facts.isDirectory()||device!==undefined&&facts.dev!==device)throw refuseCachingV1("invalid","bootstrap.physical-fleet-install-directory-required",{path:String(path)});
   device??=facts.dev;
  }
  return path;
@@ -205,7 +213,7 @@ export async function placeBlobV1(directory:string,temporary:string,blob:PackBlo
 /** 🗺️ Splits the roots of a generation into the pieces a pack stores: directories to create, links to recreate and units to archive. A scope folder (`@scope`) is a directory whose children are units; an empty folder is a directory entry, not a unit. Neither directories (their modification times) nor links (theirs) are archived inside a unit, because either would make identical packages differ: extraction creates the directories, the index lists the links and the empty directories. */
 export async function planFleetInstallPackV1(directory:string,roots:readonly string[],check:()=>void,omitFile?:(path:string,facts:BigIntStats)=>boolean):Promise<Readonly<{directories:readonly string[];links:readonly Readonly<{path:string;target:string}>[];units:readonly PackUnitV1[]}>>{
  const directories:string[]=[],links:{path:string;target:string}[]=[],units:PackUnitV1[]=[];
- const checkPath=(relative:string)=>{if(omitFile&&!fleetInstallPathFitsV1(directory,relative))throw Error("Install path exceeds its portable budget");};
+ const checkPath=(relative:string)=>{if(omitFile&&!fleetInstallPathFitsV1(directory,relative))throw refuseCachingV1("invalid","bootstrap.install-path-exceeds-its-portable-budget");};
  const collect=async(absolute:string,relative:string,entries:string[],lines:string[]):Promise<void>=>{
   check();checkPath(relative);
   const facts=await lstat(absolute,{bigint:true});
@@ -253,8 +261,8 @@ export async function packFleetUnitV1(request:Pick<FleetInstallRequestV1,"direct
   child.stderr?.resume();
   const exit=closed(child);
   const counted=async function*(source:AsyncIterable<Buffer>){for await(const chunk of source){hash.update(chunk);bytes+=chunk.byteLength;yield chunk;}};
-  await pipeline(child.stdout!,createGzip({level:1}),counted,createWriteStream(temporary,{flags:"wx",mode:0o644}));
-  if(await exit!==0)throw Error("tar refused a unit of the install roots");
+  const flowing=pipeline(child.stdout!,createGzip({level:1}),counted,createWriteStream(temporary,{flags:"wx",mode:0o644}));
+  if(await settleFleetTarFlowV1(flowing,exit)!==0)throw refuseCachingV1("failed","bootstrap.tar-refused-a-unit-of-the-install");
   const blob={sha256:hash.digest("hex"),bytes};
   await placeBlobV1(blobs,temporary,blob);
   cache.set(unit.signature,blob);
@@ -298,7 +306,7 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
  await mkdir(directory,{recursive:true});
  try{
   const linking=captureFleetInstallHardlinksV1(request.directory,request.check),plan=await planFleetInstallPackV1(request.directory,roots,request.check,linking.omit);
-  if(plan.links.length!==metadata.links.size||plan.links.some(link=>metadata.links.get(link.path)!==link.target))throw Error("Pack links changed after ownership verification");
+  if(plan.links.length!==metadata.links.size||plan.links.some(link=>metadata.links.get(link.path)!==link.target))throw refuseCachingV1("failed","bootstrap.pack-links-changed-after-ownership-verification");
   const proof=await linking.prove(),cache=await readUnitCache(context.root),packed:Array<FleetInstallIndexV1["units"][number]>=[];
   let total=0;
   await poolV1(plan.units,policy.installPackConcurrency,async unit=>{
@@ -307,7 +315,7 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
    const blob=await packFleetUnitV1(request,directory,{...unit,signature},cache);
    const maximumPathUnits=unit.entries.reduce((width,path)=>Math.max(width,path.length),unit.path.length);
    packed.push({path:unit.path,...blob,maximumPathUnits});total+=blob.bytes;
-   if(total>policy.installMaximumBytes)throw Error("Install pack past its bound");
+   if(total>policy.installMaximumBytes)throw refuseCachingV1("failed","bootstrap.install-pack-past-its-bound");
   });
   request.check();
   packed.sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0);
@@ -316,9 +324,9 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
   const index={version:installIndexVersion,inodeUpperBound,directories:[...plan.directories].sort(),links:[...plan.links].sort((left,right)=>left.path<right.path?-1:1),hardlinks:proof.rows,units:packed};
   guardIndex(index);
   const encoded=Buffer.from(JSON.stringify(index));
-  if(encoded.byteLength>policy.installIndexMaximumBytes)throw Error("Install index exceeds its bound");
+  if(encoded.byteLength>policy.installIndexMaximumBytes)throw refuseCachingV1("invalid","bootstrap.install-index-exceeds-its-bound");
   const text=gzipSync(encoded,{level:6}),indexBlob={sha256:createHash("sha256").update(text).digest("hex"),bytes:text.byteLength};
-  if(text.byteLength>policy.installIndexMaximumBytes)throw Error("Packed install index exceeds its bound");
+  if(text.byteLength>policy.installIndexMaximumBytes)throw refuseCachingV1("invalid","bootstrap.packed-install-index-exceeds-its-bound");
   const scratch=blobTemporaryDirectory(directory);await mkdir(scratch,{recursive:true});
   const temporary=join(scratch,`.${randomBytes(8).toString("hex")}.tmp`);await writeFile(temporary,text,{flag:"wx",mode:0o644});await placeBlobV1(directory,temporary,indexBlob);
   await writeUnitCache(context.root,cache);
@@ -398,16 +406,15 @@ export async function extractFleetPackUnitsV1(directory:string,units:readonly Re
  await poolV1(units,policy.installPackConcurrency,async unit=>{
   check();
   const file=blobPathOf(directory,unit.sha256),facts=await stat(file);
-  if(!facts.isFile()||facts.size!==unit.bytes)throw Error("A pack blob is missing or has the wrong size");
+  if(!facts.isFile()||facts.size!==unit.bytes)throw refuseCachingV1("failed","bootstrap.a-pack-blob-is-missing-or-has");
   const child=runTar(["-xf","-","--no-same-owner","-C",target],target,check,["pipe","ignore","pipe"]),hash=createHash("sha256");
   let said="";child.stderr?.on("data",chunk=>{said=(said+chunk).slice(-300);});
   const exit=closed(child);
   const source=createReadStream(file,{highWaterMark:1<<20});source.on("data",chunk=>{hash.update(chunk as Buffer);});
   child.stdin!.on("error",()=>{});
   const sink=new Writable({write(chunk,_,done){if(child.stdin!.destroyed||child.stdin!.writableEnded){done();return;}child.stdin!.write(chunk,()=>{done();});},final(done){if(child.stdin!.destroyed){done();return;}child.stdin!.end(()=>{done();});}});
-  await pipeline(source,createGunzip(),sink);
-  if(await exit!==0)throw Error(`tar refused a pack blob ${said}`.trim());
-  if(hash.digest("hex")!==unit.sha256)throw Error("A pack blob does not match its digest");
+  if(await settleFleetTarFlowV1(pipeline(source,createGunzip(),sink),exit)!==0)throw refuseCachingV1("failed","fleet-fetch.tar-refused-a-pack-blob",{said:said.trim()});
+  if(hash.digest("hex")!==unit.sha256)throw refuseCachingV1("invalid","bootstrap.a-pack-blob-does-not-match-its");
  });
 }
 
@@ -444,7 +451,7 @@ export async function fleetInstallRestoreV1(request:FleetInstallRequestV1,manife
    request.check();
    const binding=fleetInstallLinkBindingV1(link.target,link.path,found.storeRoot,platform);
    const target=binding===undefined?undefined:fleetInstallRetargetV1(link.target,binding,request.storeRoot,platform);
-   if(binding===undefined||target===undefined)throw Error("Install link lies outside its authenticated checkout: "+link.path);
+   if(binding===undefined||target===undefined)throw refuseCachingV1("invalid","bootstrap.install-link-lies-outside-its-authenticated-checkout",{path:String(link.path)});
    links.push({path:link.path,target,relative:binding.kind==="relative"});
   }
  }catch(error){request.check();request.event?.({stage:"skip",detail:error instanceof Error?error.message:String(error)});return false;}
@@ -472,10 +479,10 @@ export async function fleetInstallRestoreV1(request:FleetInstallRequestV1,manife
    }
    await symlink(link.target,path,type);
   }
-  if(await fleetInstallFingerprintV1(request.directory,found.roots,request.storeRoot,request.check)!==found.fingerprint)throw Error("Restored tree differs from its publisher");
+  if(await fleetInstallFingerprintV1(request.directory,found.roots,request.storeRoot,request.check)!==found.fingerprint)throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher");
   const shape=await request.scan(),expected=found.shape;
-  if(found.storeRoot===request.storeRoot&&(shape.entries!==expected.entries||shape.directories!==expected.directories||shape.files!==expected.files||shape.links!==expected.links||shape.sha256!==expected.sha256))throw Error("Restored tree differs from its publisher");
-  if(found.storeRoot!==request.storeRoot&&(shape.entries!==expected.entries||shape.directories!==expected.directories||shape.files!==expected.files||shape.links!==expected.links))throw Error("Restored tree differs from its publisher");
+  if(found.storeRoot===request.storeRoot&&(shape.entries!==expected.entries||shape.directories!==expected.directories||shape.files!==expected.files||shape.links!==expected.links||shape.sha256!==expected.sha256))throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher");
+  if(found.storeRoot!==request.storeRoot&&(shape.entries!==expected.entries||shape.directories!==expected.directories||shape.files!==expected.files||shape.links!==expected.links))throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher");
   request.event?.({stage:"restore",detail:key});
   return true;
  }catch(error){

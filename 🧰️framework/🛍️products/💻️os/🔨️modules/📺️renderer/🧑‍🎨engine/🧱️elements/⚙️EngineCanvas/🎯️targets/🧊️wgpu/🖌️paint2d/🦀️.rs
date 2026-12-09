@@ -43,7 +43,7 @@ pub fn report_paint2d_composite_viewport(scene: &UiComponentSceneNode, window_id
     ENGINE_SURFACES.with(|cell| {
         let mut registry = cell.borrow_mut();
         let Some(entry) = registry.get_mut(&scene.host_id) else { return Ok(false) };
-        if paint.view_mode != "composite" {
+        if paint.view_mode != "composite" && paint.view_mode != "viewer" {
             entry.raster_sync_cache.composite_viewport_report = None;
             return Ok(false);
         }
@@ -471,7 +471,7 @@ pub fn paint2d_pointer_button_into(
     let Some(paint) = scene.paint_2d.as_ref() else {
         return Ok(false);
     };
-    if paint.view_mode == "navigator" {
+    if paint.view_mode == "navigator" || paint.view_mode == "viewer" {
         let pan = if down {
             button == 1 || (button == 0 && paint.active_utility == "panCanvas")
         } else {
@@ -499,7 +499,7 @@ pub fn paint2d_pointer_button_into(
             batch.publish()?;
             return Ok(true);
         }
-        if button == 0 {
+        if button == 0 && paint.view_mode == "navigator" {
             if down {
                 let target = paint.composite_window_id.clone();
                 let armed = target.is_some();
@@ -677,7 +677,7 @@ pub fn paint2d_pointer_move_into(scene: &UiComponentSceneNode, window_id: &str, 
     let Some(paint) = scene.paint_2d.as_ref() else {
         return Ok(false);
     };
-    if paint.view_mode == "navigator" {
+    if paint.view_mode == "navigator" || paint.view_mode == "viewer" {
         let panning = with_paint2d_marquee(&scene.host_id, |marquee| marquee.pan_last.is_some());
         if !panning { return Ok(false); }
         return Ok(with_raster_host_mut(&scene.host_id, |host| host.pointer_move_screen(f64::from(x - inner.x), f64::from(y - inner.y))).is_some());
@@ -762,10 +762,10 @@ pub fn paint2d_wheel_into(scene: &UiComponentSceneNode, window_id: &str, inner: 
  * @see `🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx` — `keyboardPaint` */
 pub fn paint2d_key_into(scene: &UiComponentSceneNode, window_id: &str, key: PixelKeyInput<'_>, locale: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
     let Some(paint) = scene.paint_2d.as_ref() else { return Ok(false) };
-    if paint.view_mode == "navigator" {
+    if paint.view_mode == "navigator" || paint.view_mode == "viewer" {
         if key.ctrl || key.meta || key.alt { return Ok(false); }
         let Some((x, y, zoom)) = with_raster_host_mut(&scene.host_id, |host| engine_camera_from_json(&host.camera_json())).flatten() else { return Ok(false); };
-        if key.key == "Enter" {
+        if key.key == "Enter" && paint.view_mode == "navigator" {
             let Some(target) = paint.composite_window_id.as_deref() else { return Ok(false); };
             return if key.repeat { Ok(true) } else { publish_recenter_composite(scene, window_id, target, x, y, input) };
         }

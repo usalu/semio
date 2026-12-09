@@ -1,4 +1,5 @@
 import type {NativeStorageChildFundingV1} from "../📋️contract/🟦️.ts";
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 export type {NativeStorageChildFundingV1} from "../📋️contract/🟦️.ts";
 import{requireNativeImageEnvelopeV1}from"../🌐️platform/📋️contract/🟦️.ts";
 import{requireMaterializedPathV1}from"../../../../🔒️leases/🟦️.ts";
@@ -19,8 +20,8 @@ const unbornCleanupSchema=structuredClone(schema.definitions.UnbornCleanup);
 export function nativeStorageUnbornCleanupDecisionV1(value:unknown):boolean{if(validateJsonSchemaSubset(unbornCleanupSchema,value).length)throw Error("Closed unborn funding cleanup evidence required");const row=value as{known:boolean;entered:boolean;ordinaryJoined:boolean;phase:string};return row.known&&!row.entered&&row.ordinaryJoined&&row.phase==="cleanup";}
 
 const unbornReservationSchema=structuredClone(schema.definitions.UnbornReservationRequest);
-/** 🧟️ Names the reserved funded-child rows of a directory that was never born: no namespace receipt, no physical child and no namespace directory, so their reserver died before any physical effect; callers must hold the exclusive child resource lease. */
-export function nativeStorageUnbornReservationsV1(value:unknown):readonly string[]{if(validateJsonSchemaSubset(unbornReservationSchema,value,schema,[exportedStorageSchema]).length)throw Error("Closed unborn reservation evidence required");const row=value as{state:{allocations:readonly{id:string;kind:string;phase:string;namespace?:unknown;funding?:unknown;child?:{directory:string;allocation:string}}[]};directory:string;childPresent:boolean;namespaceDirectoryPresent:boolean};if(row.childPresent||row.namespaceDirectoryPresent)return Object.freeze([]);return Object.freeze(row.state.allocations.filter(allocation=>allocation.phase==="reserved"&&allocation.kind==="compiler-state"&&allocation.namespace===undefined&&allocation.funding===undefined&&allocation.child?.directory===row.directory&&allocation.child.allocation===allocation.id).map(allocation=>allocation.id));}
+/** 🧟️ Names the reserved funded-child rows of a directory that was never born: no physical child, so their reserver died before any physical effect; callers must hold the exclusive child resource lease. */
+export function nativeStorageUnbornReservationsV1(value:unknown):readonly string[]{if(validateJsonSchemaSubset(unbornReservationSchema,value,schema,[exportedStorageSchema]).length)throw Error("Closed unborn reservation evidence required");const row=value as{state:{allocations:readonly{id:string;kind:string;phase:string;funding?:unknown;child?:{directory:string;allocation:string}}[]};directory:string;childPresent:boolean};if(row.childPresent)return Object.freeze([]);return Object.freeze(row.state.allocations.filter(allocation=>allocation.phase==="reserved"&&allocation.kind==="compiler-state"&&allocation.funding===undefined&&allocation.child?.directory===row.directory&&allocation.child.allocation===allocation.id).map(allocation=>allocation.id));}
 
 import{types}from"node:util";
 import type{NativeFixedPlatformOptionsV1}from"../🔌️port/🟦️.ts";
@@ -37,4 +38,4 @@ export function readNativeStorageFundedFactoryV1(input:unknown,funding:unknown):
 
 const enteredCleanupSchema=structuredClone(schema.definitions.EnteredCleanup);
 /** 🧩️ Projects obligations only; private backend authentication must establish physical retirement separately. */
-export function nativeStorageEnteredCleanupDecisionV1(value:unknown):boolean{if(validateJsonSchemaSubset(enteredCleanupSchema,value).length)throw Error("Closed entered funding cleanup evidence required");const row=value as{known:boolean;entered:boolean;ordinaryJoined:boolean;failed:boolean;physicalRetired:boolean;claimRetired:boolean;phase:string};return row.known&&row.entered&&row.ordinaryJoined&&row.failed&&row.physicalRetired&&row.claimRetired&&row.phase==="cleanup";}
+export function nativeStorageEnteredCleanupDecisionV1(value:unknown):boolean{if(validateJsonSchemaSubset(enteredCleanupSchema,value).length)throw refuseNativeBuildV1("invalid","storage.closed-entered-funding-cleanup-evidence-required");const row=value as{known:boolean;entered:boolean;ordinaryJoined:boolean;failed:boolean;physicalRetired:boolean;claimRetired:boolean;phase:string};return row.known&&row.entered&&row.ordinaryJoined&&row.failed&&row.physicalRetired&&row.claimRetired&&row.phase==="cleanup";}

@@ -146,6 +146,7 @@ pub fn test_app(commands: Vec<CommandDefinition>, mode_commands: Vec<CommandDefi
         command_grammar: semio_framework_async::block_on(semio_framework::CommandGrammar::empty()),
         io: semio_framework::AppIo::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 
@@ -650,6 +651,7 @@ pub fn boot_app(app_id: &str) -> AppDefinition {
         command_grammar: semio_framework_async::block_on(semio_framework::CommandGrammar::empty()),
         io: semio_framework::AppIo::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 
@@ -720,6 +722,7 @@ pub fn tour_app(introduction: Option<semio_framework::onboarding::IntroductionDe
         command_grammar: semio_framework_async::block_on(semio_framework::CommandGrammar::empty()),
         io: semio_framework::AppIo::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 

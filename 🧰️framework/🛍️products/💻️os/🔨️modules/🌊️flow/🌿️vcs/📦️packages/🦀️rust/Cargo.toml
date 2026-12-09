@@ -30,6 +30,9 @@ semio-framework-replication = { workspace = true }
 neural_engine = { path = "../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
 semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust" }
 
+[features]
+protocol-laws = []
+
 [dev-dependencies]
 semio-os-store-test-support = { path = "../../../../🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-pack = { path = "../../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust" }

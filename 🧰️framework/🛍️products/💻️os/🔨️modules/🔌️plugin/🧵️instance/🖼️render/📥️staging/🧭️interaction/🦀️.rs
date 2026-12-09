@@ -95,9 +95,20 @@ pub(crate) const INTERACTION_DOMAIN_UNDECLARED_CODE: &str = "interaction.domain-
 pub(crate) const INTERACTION_GRANULARITY_UNDECLARED_CODE: &str = "interaction.granularity-undeclared";
 pub(crate) const INTERACTION_MODE_UNDECLARED_CODE: &str = "interaction.mode-undeclared";
 
+/// 🔔️ Refusal code of an interaction verb addressed to a window kind that declares no interaction domain (a read-only rendering has no selection); framework EN/DE notice in `FRAMEWORK_FAULT_NOTICE_LABELS`.
+pub(crate) const INTERACTION_WINDOW_WITHOUT_SELECTION_CODE: &str = "interaction.window-without-selection";
+
 /// 🚫️ The refusal of `action` for an undeclared `param` value, carrying it as the notice parameter of the same name.
 pub(crate) fn undeclared_interaction_fault(code: &str, action: &str, param: &str, value: &str) -> Fault {
     Fault::new(FaultOrigin::Framework, FaultCode::new(code), format!("{action}: undeclared interaction {param} {value}")).with_param(param, value)
+}
+
+/// 🚫️ The refusal of `action` addressed to a window of a kind without selection; `None` when the dispatch names no mounted window or the window kind declares interactions.
+pub(crate) fn window_without_selection_fault(has_selection: impl Fn(&str) -> Option<bool>, view: Option<&semio_framework::ViewModel>, action: &str) -> Option<Fault> {
+    let view = view?;
+    let id = view.window_id.as_deref()?;
+    let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str())?;
+    (has_selection(kind) == Some(false)).then(|| Fault::new(FaultOrigin::Framework, FaultCode::new(INTERACTION_WINDOW_WITHOUT_SELECTION_CODE), format!("{action}: window kind {kind} declares no interaction domain")))
 }
 
 fn select_all_granularity_scope(args: Option<&DslValue>) -> Vec<String> {
@@ -288,11 +299,34 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// the triggering action's own mutations landed, so a just-created id is already in topology.
     /// An undeclared domain is a plugin bug, not a client input, so it faults rather than
     /// silently dropping the write.
-    pub async fn apply_interaction_writes(&mut self, writes: &[InteractionWrite], meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+    pub async fn apply_interaction_writes(&mut self, writes: &[InteractionWrite], _meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
         if writes.is_empty() {
             return Ok(());
         }
-        let mut state = self.interaction.interaction_selection_snapshot(&*self.stores);
+        let state = self.interaction.interaction_selection_snapshot(&*self.stores);
+        self.persist_interaction_writes(writes, state, identity).await
+    }
+
+    /// 🌱️ Applies an editor's initial selection against the published document's topology.
+    pub async fn initialize_document_interaction(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+        let Some(select) = A::document_open_selection() else { return Ok(()) };
+        let Some(write) = select(self.stores.store.snapshot_owner().as_ref()) else { return Ok(()) };
+        let state = self.interaction.interaction_selection_snapshot(&*self.stores);
+        if let Some(current) = state.selection.get(&write.domain) {
+            if current.ids.is_empty() {
+                return Ok(());
+            }
+            let topology = self.app_interaction_topology().await?;
+            let Some(domain) = topology.domains.get(&write.domain) else { return Ok(()) };
+            let members = domain.membership().await;
+            if current.ids.iter().any(|id| members.contains(id.as_str())) {
+                return Ok(());
+            }
+        }
+        self.persist_interaction_writes(&[write], state, identity).await
+    }
+
+    async fn persist_interaction_writes(&mut self, writes: &[InteractionWrite], mut state: protocol::InteractionState, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
         for write in writes {
             let def = self.tools.registry.interaction(&write.domain).await.cloned().ok_or_else(|| plugin_sdk_fault(format!("interaction write names undeclared domain {}", write.domain)))?;
             let mode = state.active_mode.get(&write.domain).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Multiple));
@@ -357,6 +391,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// and the two `if let Some(permit)` checks below are exactly the host path's own two.
     async fn apply_interaction_verb(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: Option<&FrameworkReservedCommitPermit>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<AppliedInteractionVerb, Fault> {
         self.refresh_cache().await?;
+        if permit.is_some() {
+            if let Some(fault) = window_without_selection_fault(|kind| self.tools.registry.window_has_selection(kind), meta.view_state.as_deref(), action) {
+                return Err(fault);
+            }
+        }
         let mut state = self.interaction.interaction_selection_snapshot(&*self.stores);
         let verb = InteractionVerb::of_action(action).ok_or_else(|| plugin_sdk_fault(format!("{action} is not one of the six framework interaction verbs")))?;
         if permit.is_some() && matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll) {

@@ -141,7 +141,7 @@ impl<T:RetireOwned+Sync,A:RetireOwned+Sync+OriginalSourceProjection<T>> BoxedOri
   unsafe{std::ptr::copy_nonoverlapping((&Self::VACANT as *const std::mem::ManuallyDrop<Self>).cast::<std::mem::MaybeUninit<u8>>().add(offset),target.cast::<std::mem::MaybeUninit<u8>>().add(offset),count)}
  }
  /// 🌱️ Supplies bounded, resource-free initialization of the resident staging owner.
- pub fn seed_template()->semio_framework_value_native_owned::native_decoding::NativeSeedTemplate<Self>{unsafe{semio_framework_value_native_owned::native_decoding::NativeSeedTemplate::new(Self::seed)}}
+ pub fn seed_template()->semio_framework_value_native_owned::native_decoding::NativeSeedTemplate<Self>{unsafe{semio_framework_value_native_owned::native_decoding::NativeSeedTemplate::new("snapshot-read.staging.boxed-original-source",Self::seed)}}
  pub fn is_staged(&self)->bool{self.admission.is_some()}
  /// 🔐️ Borrows the same captured Store issuer throughout source projection and handoff.
  pub fn original_authority(&self)->Option<&A>{self.admission.as_ref().and_then(|admission|admission.original_authority()).or_else(||self.projection.as_ref().and_then(OriginalProjectionFrame::original_authority))}
@@ -274,7 +274,7 @@ impl<T:RetireOwned+Sync,A:RetireOwned+Sync+OriginalSourceProjection<T>> Resident
  const VACANT:std::mem::ManuallyDrop<Self>=std::mem::ManuallyDrop::new(Self{stage:BoxedOriginalSourceStaging{admission:None,projection:None,action:None},source:None});
  unsafe fn seed(target:*mut std::mem::MaybeUninit<Self>,offset:usize,count:usize){unsafe{std::ptr::copy_nonoverlapping((&Self::VACANT as *const std::mem::ManuallyDrop<Self>).cast::<std::mem::MaybeUninit<u8>>().add(offset),target.cast::<std::mem::MaybeUninit<u8>>().add(offset),count)}}
  /// 🌱️ Seeds only vacant fields through bounded native backing.
- pub fn seed_template()->semio_framework_value_native_owned::native_decoding::NativeSeedTemplate<Self>{unsafe{semio_framework_value_native_owned::native_decoding::NativeSeedTemplate::new(Self::seed)}}
+ pub fn seed_template()->semio_framework_value_native_owned::native_decoding::NativeSeedTemplate<Self>{unsafe{semio_framework_value_native_owned::native_decoding::NativeSeedTemplate::new("snapshot-read.staging.resident-original-source",Self::seed)}}
  /// 📏 Quotes movement of the exact boxed admission pointer.
  pub fn begin_demand()->RetirementDemand{BoxedOriginalSourceStaging::<T,A>::begin_demand()}
  /// 📥 Admits the exact original boxed admission to its resident stage.

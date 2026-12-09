@@ -10,6 +10,7 @@ import {snapshotDigestValueV1} from "../🟦️.ts";
 import inventory from "../../📋️inventory/🔣️.json" with {type:"json"};
 import transport from "../../../📥️source/🔬️observation/🔣️.json" with {type:"json"};
 import {profileMarkV1} from "../../../⏱️profile/🟨️.mjs";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const worker=transport.definitions.Worker.const;
 type FileObservation=Readonly<{sha256:string;executable:boolean}>;
@@ -28,12 +29,12 @@ async function observeFile(path:string,buffer:Buffer,signal:AbortSignal):Promise
   for(let remaining=before.size;remaining>0n;){
    signal.throwIfAborted();
    const {bytesRead}=await handle.read(buffer,0,Math.min(buffer.length,Number(remaining)),null);
-   if(bytesRead===0)throw Error("Source changed during observation: "+path);
+   if(bytesRead===0)throw refuseBuildV1("failed","snapshot.source-changed-during-observation",{path:String(path)});
    hash.update(buffer.subarray(0,bytesRead));
    remaining-=BigInt(bytesRead);
   }
   const after=await handle.stat({bigint:true}),executable=snapshotExecutableV1(before.mode);
-  if(before.mtimeNs!==after.mtimeNs||before.ctimeNs!==after.ctimeNs||before.size!==after.size||executable!==snapshotExecutableV1(after.mode))throw Error("Source changed during observation: "+path);
+  if(before.mtimeNs!==after.mtimeNs||before.ctimeNs!==after.ctimeNs||before.size!==after.size||executable!==snapshotExecutableV1(after.mode))throw refuseBuildV1("failed","snapshot.source-changed-during-observation",{path:String(path)});
   signal.throwIfAborted();
   return {sha256:hash.digest("hex"),executable};
  }finally{await handle.close();}
@@ -97,9 +98,9 @@ export async function snapshotFillHashesV1(directory:string,liveRoot:string,entr
   }
  }
  await withSnapshotSourceFileReaderV1(process.env,"snapshot:copied-files",reader=>readFiles(directory,regular(),signal,"snapshot:copied-files",reader,(path,file)=>{
-  if(file===null)throw Error("Missing copied source / Kopierte Quelldatei fehlt: "+path);
+  if(file===null)throw refuseBuildV1("failed","snapshot.missing-copied-source",{path:String(path)});
   const row=entries[path]!;
-  if(file.executable!==snapshotFingerprintExecutableV1(row[0]))throw Error("Copied source execute permission differs / Kopierte Quellberechtigung weicht ab: "+path);
+  if(file.executable!==snapshotFingerprintExecutableV1(row[0]))throw refuseBuildV1("invalid","snapshot.copied-source-execute-permission-differs",{path:String(path)});
   row[1]=file.sha256;
  },progress));
 }

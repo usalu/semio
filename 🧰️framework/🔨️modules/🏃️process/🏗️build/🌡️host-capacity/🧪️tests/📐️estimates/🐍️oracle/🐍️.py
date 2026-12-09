@@ -48,7 +48,7 @@ def numpy_quantile(samples, weight, key, basis_points):
 
 def estimate(policy, store, lineage, now):
     e = policy["estimates"]
-    ratio, ramp, learned, quick = 10000, e["defaultRampMilliseconds"], 0, False
+    ratio, ramp, learned, quick, expected = 10000, e["defaultRampMilliseconds"], 0, False, None
     for key in lineage:
         samples, weight = robust(policy, store["classes"].get(key, {"samples": []})["samples"], now)
         total = sum(weight)
@@ -66,7 +66,9 @@ def estimate(policy, store, lineage, now):
         ramp = _round(trust * late + (1 - trust) * min(e["defaultRampMilliseconds"], ramp))
         learned = _round(effective)
         quick = effective >= e["minimumSamples"] and e["quickMilliseconds"] > 0 and weighted_quantile(samples, weight, "activeMilliseconds", 5000) <= e["quickMilliseconds"]
-    return {"ratioBasisPoints": max(e["minimumRatioBasisPoints"], min(e["maximumRatioBasisPoints"], ratio)), "rampMilliseconds": max(MINIMUM_RAMP, min(e["maximumRampMilliseconds"], ramp)), "samples": learned, "quick": quick}
+        if effective >= e["minimumSamples"]:
+            expected = min(86400000, _round(weighted_quantile(samples, weight, "activeMilliseconds", e["quantileBasisPoints"]) * (10000 + e["marginBasisPoints"]) / 10000))
+    return {"ratioBasisPoints": max(e["minimumRatioBasisPoints"], min(e["maximumRatioBasisPoints"], ratio)), "rampMilliseconds": max(MINIMUM_RAMP, min(e["maximumRampMilliseconds"], ramp)), "samples": learned, "quick": quick, **({} if expected is None else {"expectedMilliseconds": expected})}
 
 def class_ceiling(policy, key):
     rows = [row["megabytes"] for row in policy.get("classCeilings", []) if re.search(row["pattern"], key)]

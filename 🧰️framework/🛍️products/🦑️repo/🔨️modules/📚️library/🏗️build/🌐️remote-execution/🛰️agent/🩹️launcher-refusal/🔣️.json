@@ -1,0 +1,6 @@
+{
+ "directory": [".cache", "f"],
+ "file": "launcher-refusal.json",
+ "maximumMessageCharacters": 600,
+ "maximumAgeSeconds": 86400
+}

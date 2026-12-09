@@ -4,6 +4,7 @@
   "documents": {
     "https://json.schemas.assets.semio-tech.coms/repo/cli/build.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧬️schema/🏗️build/🔣️.json",
     "https://semio-tech.com/schema/repo/mcp/repository-resources": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/📁️root-scope/📄️resources/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/repo/cli/replica-verbs/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json",
     "semio.repo.cli.entrypoint/1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧬️schema/🚪️entrypoint/🔣️.json",
     "semio.repo.launcher.runtime-adoption/1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🧬️schema/🔣️.json",
     "semio.repo.launcher.script-argv/1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧬️schema/📜️argv.json",

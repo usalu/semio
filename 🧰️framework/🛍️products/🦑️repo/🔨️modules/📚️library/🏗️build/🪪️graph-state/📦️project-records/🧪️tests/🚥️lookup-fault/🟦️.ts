@@ -2,13 +2,13 @@
 import{expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
 import{createHash}from"node:crypto";
-import{mkdtempSync,rmSync,mkdirSync,writeFileSync,utimesSync}from"node:fs";
+import{mkdtempSync,rmSync,mkdirSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import fixture from"./🔣️.json"with{type:"json"};
 import{createProjectFleetPortV1,projectRecordStateV1,runTakeLookV1,type ProjectRecordInfoV1,type TakeLookV1}from"../../🟦️.ts";
 import{graphFleetClientV1,packGraphDocumentV1,type GraphEntryNoteV1}from"../../../🛰️exchange/🟦️.ts";
-import graphSchema from"../../../🧬️schema/🔣️.json"with{type:"json"};
+import takeSchema from"../../../../🕸️graph/📥️inference/📦️project-nodes/📥️take/🧬️schema/🔣️.json"with{type:"json"};
 import{REAPI_V1,encodeProtobufV1}from"../../../../🌐️remote-execution/📡️wire/📦️protobuf/🟦️.ts";
 import{createAdoptCountersV1,recordTakeLookFailureV1,takePassV1}from"../../../../🕸️graph/📥️inference/📦️project-nodes/📥️take/🟨️.mjs";
 
@@ -19,7 +19,7 @@ test("real owner take preserves fallback while wire fault, miss and cancellation
  const state=projectRecordStateV1({root,fleet:info.fleet,keyText:info.keyText,platform:"fixture"});
  try{for(const [at,row] of fixture.cases.entries()){
   const directory=join(root,String(at)),controller=new AbortController(),cancel=Error("cancelled fixture");
-  if(row.wire==="breaker"){mkdirSync(directory);writeFileSync(join(directory,"down"),"");}
+  if(row.wire==="breaker"){mkdirSync(directory);writeFileSync(join(directory,"down"),"");writeFileSync(join(directory,"probe"),JSON.stringify({pid:process.pid}));}
   const packed=packGraphDocumentV1({name:row.wire==="no-record"?"aux":"record",bytes:Buffer.from("payload invalid JSON")})[0]!;
   const bytes=row.wire==="brotli"?Buffer.alloc(100,255):Buffer.from(packed.bytes),bad=Buffer.from(bytes);bad[0]^=1;
   const blob={name:packed.name,hash:createHash("sha256").update(bytes).digest("hex"),size:bytes.length};
@@ -53,7 +53,7 @@ test("real owner take preserves fallback while wire fault, miss and cancellation
   }finally{server.stop(true);}
  }
  const expected=db.query<{reason:string;count:number},[string]>("select json_extract(value,'$.reason') reason,count(*) count from json_each(?1) where json_type(value,'$.reason')='text' group by reason").all(JSON.stringify(fixture.cases));
- expect<unknown>(counters.lookups()).toEqual({misses:1,cancelled:expected.find(row=>row.reason==="cancelled")?.count,faults:{...Object.fromEntries(graphSchema.definitions.LookupFault.enum.map(key=>[key,0])),...Object.fromEntries(expected.filter(row=>row.reason!=="cancelled").map(row=>[row.reason,row.count]))}});
+ expect<unknown>(counters.lookups()).toEqual({misses:1,cancelled:expected.find(row=>row.reason==="cancelled")?.count,faults:{...Object.fromEntries(takeSchema.definitions.LookupFaultCounts.required.map(key=>[key,0])),...Object.fromEntries(expected.filter(row=>row.reason!=="cancelled").map(row=>[row.reason,row.count]))}});
  const outcomes=db.query<{kind:string;count:number},[string]>("select json_extract(value,'$.reported') kind,count(*) count from json_each(?1) group by kind").all(JSON.stringify(fixture.cases));
  expect(counters.counts()).toMatchObject({...Object.fromEntries(outcomes.filter(row=>row.kind!=="cancelled").map(row=>[row.kind,row.count])),stale:0});
  expect(imports).toBe(0);
@@ -66,7 +66,7 @@ test("an open owner-cache breaker avoids repeated transport and recovers on the 
  try{for(const row of fixture.breakerCases){
   const directory=join(root,row.name),marker=join(directory,"down"),counts=createAdoptCountersV1(),events:string[]=[];
   mkdirSync(directory);
-  if(row.initial==="open")writeFileSync(marker,"");
+  if(row.initial==="open"){writeFileSync(marker,"");writeFileSync(join(directory,"probe"),JSON.stringify({pid:process.pid}));}
   const client=graphFleetClientV1({endpoint:"http://127.0.0.1:1",instance:"main",token:"test-reader",upload:true,stateDirectory:directory},{fetch:(async(address,options)=>{
    expect(new Headers(options?.headers).get("authorization")).toBe("Bearer test-reader");
    const path=new URL(String(address)).pathname;
@@ -90,9 +90,8 @@ test("an open owner-cache breaker avoids repeated transport and recovers on the 
   }
   checked.push({...row,events:[...events]});
   if(row.reopens){
-   expect(client.usable()).toBe(false);
-   const old=new Date(0);
-   utimesSync(marker,old,old);
+   expect(client.open(),row.name).toBe(true);
+   rmSync(join(directory,"probe"),{force:true});
    expect(client.usable()).toBe(true);
    const before=events.length;
    expect((await port.gate(info)).seeded).toBe(false);

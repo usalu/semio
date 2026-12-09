@@ -1,0 +1,5 @@
+{
+  "source": "https://learn.microsoft.com/windows/win32/procthread/process-creation-flags",
+  "createNoWindow": 134217728,
+  "createNoWindowHex": "0x08000000"
+}

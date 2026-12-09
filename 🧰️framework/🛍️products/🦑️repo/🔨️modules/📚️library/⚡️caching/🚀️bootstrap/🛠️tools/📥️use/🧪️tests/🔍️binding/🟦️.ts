@@ -10,7 +10,7 @@ test("toolkit graph binding refuses an invented witness and validates closed dat
  const ajv=new Ajv({strict:true}),db=new Database(":memory:");try{
   expect(ajv.validate(schema,fixture.binding)).toBe(true);db.exec("CREATE TABLE identity(value TEXT)");db.query("INSERT INTO identity VALUES (?)").run(fixture.binding.graphCache);expect(db.query<{matches:number},[string]>("SELECT value = ? matches FROM identity").get("f".repeat(64))!.matches).toBe(0);
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:nx-binding",maximumElapsedMilliseconds:0},{},Date.now()),async original=>{const control=createIssuedResourceControlV1(original,"fixture:nx-binding",0);let body=0;const forged={identity:fixture.binding.tooling,toolkitRoot:"/fake"} as never;
-   await expect(verifyNxToolingPatchImagesV1(forged,control)).rejects.toThrow("Original live Nx toolkit witness required");await expect(captureNxToolingGraphBindingV1(forged,control)).rejects.toThrow("Original live Nx toolkit witness required");await expect(withBoundNxToolingGraphV1(forged,{...fixture.binding,version:1 as const},control,async()=>{body++;})).rejects.toThrow("Original live Nx toolkit witness required");expect(body).toBe(0);
+   await expect(verifyNxToolingPatchImagesV1(forged,control)).rejects.toThrow("original-live-nx-toolkit-witness-required");await expect(captureNxToolingGraphBindingV1(forged,control)).rejects.toThrow("original-live-nx-toolkit-witness-required");await expect(withBoundNxToolingGraphV1(forged,{...fixture.binding,version:1 as const},control,async()=>{body++;})).rejects.toThrow("original-live-nx-toolkit-witness-required");expect(body).toBe(0);
   });
  }finally{db.close();}
 });

@@ -5,7 +5,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = json.load(open(os.path.join(HERE, "..", "🧫️fixtures", "🔣️.json"), encoding="utf-8"))
-POLICY = json.load(open(os.path.join(HERE, *[".."] * 7, "🛍️products", "🦑️repo", "🔨️modules", "📚️library", "🏗️build", "🔣️policy.json"), encoding="utf-8"))["hostCapacity"]
+POLICY = json.load(open(os.environ.get("POLICY") or os.path.join(HERE, *[".."] * 7, "🛍️products", "🦑️repo", "🔨️modules", "📚️library", "🏗️build", "🔣️policy.json"), encoding="utf-8"))["hostCapacity"]
 MEMORY = POLICY["memory"]
 ELASTIC = MEMORY["elastic"]
 HOST = FIX["host"]

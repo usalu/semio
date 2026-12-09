@@ -1,2 +1,11 @@
 semio cad.cad.cmd v1
+# Demo session: load the demo model, add a box, then move the sun
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addObject typology=spatial.shape.primitive.box
+  setSunAzimuth value=135
+]
+actor=example
+started="0"

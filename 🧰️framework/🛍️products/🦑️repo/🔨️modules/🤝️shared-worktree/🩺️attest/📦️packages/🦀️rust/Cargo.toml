@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-attest"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "What a machine of a shared-worktree fleet attests about itself and how the fleet is judged: the code digest, the attestation and retirement records, the gaps between cuts, the fleet verdict and the attester"
+
+[package.metadata.semio]
+role = "framework"
+id = "attest"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-journal = { path = "../../../📒️journal/📦️packages/🦀️rust" }
+semio-framework-replica-book = { path = "../../../🔁️replica/📇️book/📦️packages/🦀️rust" }
+semio-framework-canary = { path = "../../../🚦️canary/📦️packages/🦀️rust" }
+semio-framework-hash.workspace = true
+semio-framework-schema-validator.workspace = true
+serde_json = { workspace = true }

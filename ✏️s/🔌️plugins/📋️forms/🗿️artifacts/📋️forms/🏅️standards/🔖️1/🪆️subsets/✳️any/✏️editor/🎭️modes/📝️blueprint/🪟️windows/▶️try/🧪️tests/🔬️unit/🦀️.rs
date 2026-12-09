@@ -27,6 +27,7 @@ async fn image_question_with_url_src_emits_image_node() {
 
 #[semio_framework_async_macros::async_test]
 async fn extension_question_emits_external_slot_when_contribution_registered() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = semio_plugin::ViewModel {
         window_id: Some("fill-extension".into()),
         window_instances: vec![semio_plugin::ViewWindowInstance { id: "fill-extension".into(), window_kind_id: FORMS_PLAY_WINDOW_TRY.into() }],
@@ -88,11 +89,18 @@ async fn long_text_answers_render_paged_scenes_for_exact_fill_windows() {
                 };
                 let node = render_try_question(&question, &values, &[], None, crate::editor::forms::terminology::forms_play_labels(&view), &view).expect("long answer admits a paged source");
                 let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
-                assert!(json.contains("setTryValue"));
-                assert!(json.contains("valueJsonChunks"));
-                assert!(json.contains(id));
                 assert!(json.contains("framework.scene.text.buffer"));
+                let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
+                let bytes: Vec<u8> = scene_bytes(&tree).expect("the paged scene carries its document").iter().map(|byte| byte.as_u64().unwrap() as u8).collect();
+                let settings = <semio_ui_scene::TextEditorScene as semio_ui_scene::SceneDoc>::decode_pack(&bytes).unwrap().settings_json.unwrap();
+                assert!(settings.contains("setTryValue"));
+                assert!(settings.contains("valueJsonChunks"));
+                assert!(settings.contains(id));
             }
         }
     }
+}
+
+fn scene_bytes(value: &serde_json::Value) -> Option<&Vec<serde_json::Value>> {
+    value["component"]["doc"]["bytes"].as_array().or_else(|| value["children"].as_array()?.iter().find_map(scene_bytes))
 }

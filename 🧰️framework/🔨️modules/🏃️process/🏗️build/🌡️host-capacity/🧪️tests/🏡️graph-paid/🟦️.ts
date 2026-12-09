@@ -2,7 +2,7 @@
  * @see ../../📏️decision/🧭️run/🧪️tests/graph-paid.json
  * @see ../../📏️decision/🟦️.ts `graphPlanRequestV1` */
 import {expect,test} from "bun:test";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import cases from "../../📏️decision/🧭️run/🧪️tests/graph-paid.json";
 import {graphPlanBookingV1,graphPlanRequestV1,readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
 

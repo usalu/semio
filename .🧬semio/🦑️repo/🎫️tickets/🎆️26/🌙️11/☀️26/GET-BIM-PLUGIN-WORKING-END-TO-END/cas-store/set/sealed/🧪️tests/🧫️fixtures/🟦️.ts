@@ -1,0 +1,45 @@
+/** 🏛️ Fixture for build sealed. */
+import{mkdirSync,mkdtempSync,readFileSync,writeFileSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{join,resolve}from"node:path";
+import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedImportsV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+import{readNxAuthorizerMemoV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts";
+import{sourceClosureLoaderV1}from"../../../📥️source/🔏️closure/🍞️bun/🟦️.ts";
+import{sealedPolicyV1,type SealedPolicyV1}from"../../🟦️.ts";
+import{sha256V1}from"../../../📥️source/🔏️closure/🧱️blobs/🟦️.ts";
+import type{SealedCandidateV1}from"../../📤️promotion/🟦️.ts";
+
+/** 🧫️ A policy for laws: no settle wait, fast polling, nothing collected by age. */
+export const testPolicyV1:SealedPolicyV1={...sealedPolicyV1,settleMilliseconds:0,quietMilliseconds:86_400_000,lock:{pollMilliseconds:2,busyTimeoutMilliseconds:5,waitMaximumMilliseconds:20_000}};
+/** 🏷️ The tree labels of the fixture: content states of one helper file; `X` parses but breaks the import of the entry (the load fails), `S` does not parse. */
+export const labelContentV1:Readonly<Record<string,string>>={A:'export const v="A";',B:'export const v="B";',C:'export const v="C";',X:'export const w="X";',S:'export const v=;',R:'export const v="R";'};
+export const fixtureEntryV1="tool/entry.ts";
+/** 🌳️ Creates a workspace with a tiny tool (an entry, a helper and a data file) in a private temporary directory. */
+export function makeFixtureWorkspaceV1(label="A",base=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()):string{
+ mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,"seal-"));mkdirSync(join(root,"tool"));
+ writeFileSync(join(root,"tool/entry.ts"),'import{writeSync}from"node:fs";import{v}from"./helper.ts";import d from"./data.json"with{type:"json"};export async function runCapturedBuildSourceV1(args:string[],proof:{loaderSha256:string}){if(args[0]?.startsWith("--semio-implementation-check=")){console.log(JSON.stringify({check:"loaded",matches:true,loaderSha256:proof.loaderSha256}));return;}if(args[0]==="--semio-role=door"){writeSync(4,"ready\\n");const rest=args.slice(1);if(v==="R"&&rest[0]==="repo")throw Error("self-check runtime failure");if(rest[0]==="repo"&&(process.env.SEMIO_SEALED_PARTITION_PIN||process.env.SEMIO_SEALED_DOOR_DIGEST))throw Error("Original sealed partition reader is unavailable");if(rest[1]==="env"){console.log("ENV "+process.env.BUN_JSC_forceRAMSize+" "+process.env.MIMALLOC_PURGE_DELAY);return;}if(rest[0]==="exit"){process.exitCode=Number(rest[1]);return;}if(rest[0]==="lazy"){const{existsSync,writeFileSync}=await import("node:fs");writeFileSync(rest[1]+".started","1");while(!existsSync(rest[1]))await new Promise(accept=>setTimeout(accept,50));const later=await import("./helper.ts");console.log("LAZY "+later.v);return;}if(rest[0]==="sleep"){await new Promise(accept=>setTimeout(accept,60000));return;}console.log("DOOR "+v+" "+rest.join(","));return;}console.log("RAN "+v+" "+d.x+" "+args.join(","));}');
+ writeFileSync(join(root,"📋️project.json"),"{}");writeFileSync(join(root,"package.json"),'{"name":"workspace","workspaces":["tool"]}');
+ writeFileSync(join(root,"tool/data.json"),'{"x":1}');
+ setFixtureTreeV1(root,label);
+ return root;
+}
+/** ✍️ Writes the content state of a label into the live tree. */
+export function setFixtureTreeV1(root:string,label:string):void{writeFileSync(join(root,"tool/helper.ts"),labelContentV1[label]!);}
+/** 🧲️ The label of a snapshot manifest: the marker of its helper, found by the hash the manifest names for it (the contents are blobs, never in the manifest). */
+export function labelOfTextV1(text:string):string|undefined{
+ const value=JSON.parse(text) as{files:{path:string;sha256:string}[]},helper=value.files.find(file=>file.path==="tool/helper.ts");
+ return helper===undefined?undefined:Object.entries(labelContentV1).find(([,body])=>sha256V1(body)===helper.sha256)?.[0];
+}
+export const liveLabelV1=(root:string):string|undefined=>{const content=readFileSync(join(root,"tool/helper.ts"),"utf8");return Object.entries(labelContentV1).find(([,body])=>body===content)?.[0];};
+/** 📸️ The capture dependency of a fixture workspace: the real capture and its memo, assembled exactly like the compiler capture assembles a snapshot. */
+export function fixtureCaptureV1(root:string,entry=fixtureEntryV1,count?:()=>void,memoPath=join(root,".memo.json")):(signal:AbortSignal)=>Promise<SealedCandidateV1>{
+ const file=memoPath;
+ return async signal=>{
+  count?.();
+  const captured=await captureNxAuthorizerSourcesV1(root,entry,signal,{installed:true,memo:{file}}),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured),files=captured.manifest.sources.map(row=>({path:row.path,sha256:row.sha256,size:bytes.get(row.path)!.byteLength,imports:imports.get(row.path)!}));
+  const memo=await readNxAuthorizerMemoV1(file);
+  return{snapshot:{version:1,root:resolve(root),entry,files},bytes:new Map(captured.manifest.sources.map(row=>[row.path,bytes.get(row.path)!])),...(memo?{structure:{directories:memo.directories,observations:memo.observations}}:{})};
+ };
+}
+/** 🍞️ The stream loader text a canary boots a candidate with. */
+export const fixtureLoaderV1:string=sourceClosureLoaderV1(true);

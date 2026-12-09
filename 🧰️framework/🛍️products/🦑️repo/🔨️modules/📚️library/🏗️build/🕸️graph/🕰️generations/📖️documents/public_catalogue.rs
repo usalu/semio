@@ -1,12 +1,16 @@
 //! 🗂️ Reads the direct public catalogue through the existing local generation authority.
 
-use super::{canonical_aggregate::AggregateAuthority, catalogue, current_catalogue, CatalogueHead, GraphGenerationFiles, HeadError, WorkspaceImplementation, POLICY, SCHEMA};
-use semio_framework_repo_cache_store::{read_settled_repository_graph, GraphReservationError};
-use semio_framework_repo_graph_registry::RegistryAuthority;
+use semio_framework_repo_graph_pinned_snapshot as pinned_snapshot;
+use semio_framework_repo_suites_aggregate::{self as canonical_aggregate, AggregateAuthority};
+use super::{catalogue, current_catalogue, CatalogueHead, GraphGenerationFiles, HeadError, WorkspaceImplementation, POLICY, SCHEMA};
+use semio_framework_repo_cache_custody::{read_graph_generations, GraphReservationError, GraphServed};
+use semio_framework_repo_graph_registry::{RegistryAuthority, RegistryError};
 use std::path::Path;
 use std::time::Instant;
 
-pub use semio_framework_repo_cache_store::GraphStoreBackend;
+const CAPTURE_ATTEMPTS: usize = 3;
+
+pub use semio_framework_repo_cache_custody::GraphStoreBackend;
 
 /// 🔖️ The whole-project and whole-target views owned by the sealed catalogue.
 #[derive(Clone, Copy)]
@@ -29,7 +33,7 @@ pub const CONTRACT: &str = include_str!("📡️worker/🔣️.json");
 impl<'a> Query<'a> {
     /// 📥️ Selects supported current catalogue syntax from the shared finite ingress policy.
     pub fn parse(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str) -> Option<Self> {
-        let (words, json, file, _) = current_arguments(args, environment, default_backend,cfg!(unix),None)?;
+        let Arguments { words, json, file, .. } = current_arguments(args, environment, default_backend,cfg!(unix),None)?;
         catalogue_query(words,json,file)
     }
 
@@ -48,18 +52,18 @@ impl<'a> Query<'a> {
 impl<'a> PinnedQuery<'a> {
     /// 📌️ Resolves a read-only query held by an existing, exactly scoped Semio pin.
     pub fn parse(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str) -> Option<(std::path::PathBuf,String,Self)> {
-        let (path,digest)=super::pinned_snapshot::coordinates(environment)?;
+        let (path,digest)=pinned_snapshot::coordinates(environment)?;
         let original=|name:&str| match name {
             "SEMIO_BUILD_REUSE_GRAPH" | "SEMIO_BUILD_GRAPH_PATH" | "SEMIO_BUILD_GRAPH_DIGEST" => None,
             _ => environment(name),
         };
         let rules=&super::worker::wire()["definitions"]["PinnedCatalogue"]["const"];
-        let (words,json,file,_)=current_arguments(args,&original,default_backend,cfg!(unix),Some(rules["backend"].as_str()?))?;
+        let Arguments { words, json, file, .. }=current_arguments(args,&original,default_backend,cfg!(unix),Some(rules["backend"].as_str()?))?;
         let ingress=&super::worker::wire()["definitions"]["Ingress"]["const"];
         let report=|subject:&str| file.is_none() ||
             rules["reportSubjects"].as_array().is_some_and(|subjects|subjects.iter().any(|entry|entry==subject));
         #[cfg(unix)]
-        if file.is_some_and(|name| !semio_framework_repo_cache_store::report_name(name)) { return None; }
+        if file.is_some_and(|name| !semio_framework_repo_cache_custody::report_name(name)) { return None; }
         let query=if let [operation,subject,name]=words.as_slice() {
             if *operation!=ingress["operation"].as_str()? || *subject!=ingress["projectSubject"].as_str()?
                 || !report(subject) || !literal_project(name,&rules["projectAliasPrefixes"])? { return None; }
@@ -135,10 +139,19 @@ impl CapacityContext {
     }
 }
 
-pub(super) fn current_arguments<'a>(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str, file_option:bool, required_backend:Option<&str>) -> Option<(Vec<&'a str>,bool,Option<&'a str>,bool)> {
+/// 🧭️ The words, output selection and graph policy of one supported graph query.
+pub(super) struct Arguments<'a> { pub words:Vec<&'a str>, pub json:bool, pub file:Option<&'a str>, pub explicit:bool, pub fresh:bool, pub backend:String }
+
+pub(super) fn current_arguments<'a>(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str, file_option:bool, required_backend:Option<&str>) -> Option<Arguments<'a>> {
+    let parsed=parsed_arguments(args,environment,default_backend,file_option,required_backend)?;
+    (!parsed.fresh).then_some(parsed)
+}
+
+fn parsed_arguments<'a>(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str, file_option:bool, required_backend:Option<&str>) -> Option<Arguments<'a>> {
     use std::collections::BTreeSet;
     let rules = &super::worker::wire()["definitions"]["Ingress"]["const"];
-    let policy = |value:&str| rules["options"]["--graph-policy"].as_array()?.iter().any(|entry| entry == value).then_some(());
+    let fresh_policy = rules["freshPolicy"].as_str()?;
+    let policy = |value:&str| (value==fresh_policy || rules["options"]["--graph-policy"].as_array()?.iter().any(|entry| entry == value)).then_some(());
     let allows = |choices:&serde_json::Value, value:&str| choices.as_array().is_some_and(|rows| rows.iter().any(|entry| entry == value));
     CapacityContext::from_environment(environment)?;
     let mut backend = environment("SEMIO_BUILD_TOOL").unwrap_or_else(|| default_backend.into());
@@ -164,7 +177,37 @@ pub(super) fn current_arguments<'a>(args:&'a [String], environment:&dyn Fn(&str)
         }
     }
     if required_backend.is_some_and(|required| required != backend.as_str()) || !allows(&rules["backends"], &backend) || policy(graph_policy.as_deref().unwrap_or("current")).is_none() { return None; }
-    Some((words, options.contains("--json"),file,graph_policy.is_some()))
+    Some(Arguments { words, json:options.contains("--json"), file, explicit:graph_policy.is_some(), fresh:graph_policy.as_deref()==Some(fresh_policy), backend })
+}
+
+/// 🌱️ Whether a supported show, graph or inputs query asks for a fresh seal before it reads the sealed generation.
+pub fn seals_first(args:&[String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str) -> bool {
+    let Some(parsed)=parsed_arguments(args,environment,default_backend,cfg!(unix),None) else { return false; };
+    if !parsed.fresh { return false; }
+    let rules = &super::worker::wire()["definitions"]["Ingress"]["const"];
+    let word=|name:&str| rules[name].as_str();
+    match parsed.words.as_slice() {
+        [operation] => word("graphOperation")==Some(*operation),
+        [operation,subject] if word("operation")==Some(*operation) => rules["subjects"].as_array().is_some_and(|rows| rows.iter().any(|row| row==subject)),
+        [operation,_] => word("inputsOperation")==Some(*operation),
+        [operation,subject,name] => word("operation")==Some(*operation) && word("projectSubject")==Some(*subject) && !name.is_empty(),
+        _ => false,
+    }
+}
+
+/// 🔁️ The same arguments with the graph policy replaced by the one a finished seal makes readable.
+pub fn current_policy_arguments(args:&[String]) -> Vec<String> {
+    let mut rewritten=Vec::with_capacity(args.len()+1);
+    let mut tail=false;
+    let mut words=args.iter();
+    while let Some(word)=words.next() {
+        if tail || word=="--" { tail=true; rewritten.push(word.clone()); }
+        else if word=="--graph-policy" { words.next(); }
+        else if !word.starts_with("--graph-policy=") { rewritten.push(word.clone()); }
+    }
+    let position=rewritten.iter().position(|word|word=="--").unwrap_or(rewritten.len());
+    rewritten.insert(position,"--graph-policy=current".into());
+    rewritten
 }
 
 /// 💽️ Selects the supported physical read adapter under the exact live storage declaration.
@@ -210,18 +253,26 @@ pub type ReportConsumer<'a> = Box<dyn FnOnce(Catalogue, &dyn Fn() -> bool) -> Re
 /// 📖️ Projects the current local catalogue after source, boot, partition and generation admission.
 pub fn read(workspace:&Path, budget_root:&Path, backend:GraphStoreBackend, subject:Subject, json:bool,
     deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str), report:Option<ReportConsumer<'_>>) -> Result<Catalogue,HeadError> {
-    admitted(workspace, budget_root, backend, deadline, cancelled, progress, |files, registry, implementation, stopped, source_holds| {
-        let head = current_catalogue(files, registry.identity(), implementation, stopped)?;
+    let (mut answer, moved) = admitted(workspace, budget_root, backend, deadline, cancelled, progress, |files, registry, implementation, stopped, source_holds| {
+        let mut head = current_catalogue(files, registry.identity(), implementation, stopped)?;
+        head.stale = sealed_before(head.stale, head.document.get("assembly").and_then(|receipt| receipt["registrySource"].as_str()), registry.source_digest());
         let subject = match subject { Subject::Projects => "projects", Subject::Targets => "targets" };
         let presentation = if json { "json" } else { "text" };
         let mut value = catalogue::project(&head.document, subject, Some(presentation), stopped)
-            .map_err(|_| if stopped() { HeadError::Cancelled } else { HeadError::Unsupported })?;
+            .map_err(|_| if stopped() { HeadError::Cancelled } else { crate::unsupported("catalogue-projection") })?;
         let limit = Query::maximum_output_bytes() as usize;
         let Some(serde_json::Value::String(document)) = value.get_mut("document").map(serde_json::Value::take) else { return Err(HeadError::Corrupt); };
-        if document.len().saturating_add(1) > limit { return Err(HeadError::Unsupported); }
+        if document.len().saturating_add(1) > limit { return Err(crate::unsupported("output-bounds")); }
         let answer=from_head(files, &head, document, value["unavailable"].take())?;
         finish_read(files,&head,implementation,stopped,source_holds,answer,report)
-    })
+    })?;
+    answer.stale |= moved;
+    Ok(answer)
+}
+
+/// 🕰️ Whether a sealed generation predates the live sources: its implementation differs, or the registry text it was assembled from is not the registry text on disk.
+pub(super) fn sealed_before(implementation_differs: bool, sealed_registry_source: Option<&str>, live_registry_source: &str) -> bool {
+    implementation_differs || sealed_registry_source.is_some_and(|sealed| sealed != live_registry_source)
 }
 
 pub(super) fn finish_read(files:&GraphGenerationFiles<'_>, head:&CatalogueHead, implementation:&str, cancelled:&dyn Fn()->bool,
@@ -239,36 +290,38 @@ pub(super) fn from_head(files: &GraphGenerationFiles<'_>, head: &CatalogueHead, 
         owners: head.document["owners"].as_object().ok_or(HeadError::Corrupt)?.len(), modified_ms, stale: head.stale, unavailable })
 }
 
+/// 🔏️ Runs a body over the sealed generation and reports whether the live sources moved while it was served; a moved or unobservable source marks the answer stale and never refuses it.
 pub(super) fn admitted<R>(workspace:&Path, budget_root:&Path, backend:GraphStoreBackend, deadline:Instant,
     cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str),
-    body: impl FnOnce(&GraphGenerationFiles<'_>, &RegistryAuthority, &str, &dyn Fn()->bool, &dyn Fn()->bool) -> Result<R,HeadError>) -> Result<R,HeadError> {
+    body: impl FnOnce(&GraphGenerationFiles<'_>, &RegistryAuthority, &str, &dyn Fn()->bool, &dyn Fn()->bool) -> Result<R,HeadError>) -> Result<(R,bool),HeadError> {
     let stopped = || cancelled() || Instant::now() >= deadline;
-    let failure = || if stopped() { HeadError::Cancelled } else { HeadError::Unsupported };
+    let failure = || if stopped() { HeadError::Cancelled } else { crate::unsupported("gate-failed") };
     let enabled = std::env::var("SEMIO_REPO_PROFILE").is_ok_and(|value| !matches!(value.to_ascii_lowercase().as_str(), "" | "0" | "off" | "false"));
     let measure = |name:&str, begin:bool| if enabled { progress(&format!("profile:{}:{name}", if begin { "begin" } else { "end" })); };
     macro_rules! measured { ($name:literal, $body:expr) => {{ measure($name,true); let value = $body; measure($name,false); value }}; }
-    let source = measured!("aggregate-capture", AggregateAuthority::capture(workspace, &stopped)).ok_or_else(failure)?;
-    let registry = measured!("registry-capture", RegistryAuthority::capture(workspace, &stopped)).map_err(|_| failure())?;
-    let implementation = measured!("implementation-capture", WorkspaceImplementation::capture(workspace, &stopped))?;
-    let source_holds=|| !stopped() && implementation.recheck(&stopped).is_ok()
+    let source = measured!("aggregate-capture", (0..CAPTURE_ATTEMPTS).find_map(|_| if stopped() { None } else { AggregateAuthority::capture(workspace, &stopped) })).ok_or_else(failure)?;
+    let registry_memo = super::implementation::observation_directory("registry-observations");
+    let registry = measured!("registry-capture", (0..CAPTURE_ATTEMPTS).map(|_| match &registry_memo { Some(directory) => RegistryAuthority::capture_remembered(workspace, directory, &stopped), None => RegistryAuthority::capture(workspace, &stopped) })
+        .find(|attempt| !matches!(attempt, Err(RegistryError::Changed)) || stopped()).unwrap_or(Err(RegistryError::Changed))).map_err(|_| failure())?;
+    let implementation = match measured!("implementation-capture", WorkspaceImplementation::capture(workspace, &stopped)) {
+        Ok(implementation) => Some(implementation),
+        Err(HeadError::Cancelled) => return Err(HeadError::Cancelled),
+        Err(_) => None,
+    };
+    let source_holds=|| !stopped() && implementation.as_ref().is_some_and(|held| held.recheck(&stopped).is_ok())
         && registry.recheck(&stopped).is_ok() && source.recheck(&stopped);
-    let result = measured!("store", read_settled_repository_graph(budget_root, backend, deadline, &stopped, progress, |store| {
-        store.with_generations(&stopped, |files| {
-            let render = || {
-                let result = measured!("generation-read", body(files, &registry, implementation.digest(), &stopped, &source_holds))?;
-                measured!("implementation-recheck", implementation.recheck(&stopped))?;
-                Ok(result)
-            };
-            Ok(render())
-        })
+    let (result, served) = measured!("store", read_graph_generations(budget_root, backend, deadline, &stopped, progress, |files| {
+        let render = || measured!("generation-read", body(files, &registry, implementation.as_ref().map_or("", WorkspaceImplementation::digest), &stopped, &source_holds));
+        Ok(render())
     })).map_err(|error| match error {
         GraphReservationError::Cancelled => HeadError::Cancelled,
         GraphReservationError::Changed => HeadError::Changed,
-        _ => HeadError::Unsupported,
-    })??;
-    measured!("registry-recheck", registry.recheck(&stopped)).map_err(|_| failure())?;
-    if !measured!("aggregate-recheck", source.recheck(&stopped)) { return Err(failure()); }
-    Ok(result)
+        other => crate::unsupported(other.reason()),
+    })?;
+    let result = result?;
+    let held = measured!("source-recheck", !stopped() && registry.recheck(&stopped).is_ok() && source.recheck(&stopped));
+    if stopped() { return Err(HeadError::Cancelled); }
+    Ok((result, !held || served == GraphServed::Retained))
 }
 
 fn age_text(millis:u64) -> String {
@@ -296,6 +349,47 @@ impl Catalogue {
         notices.extend(withheld_notices(&self.unavailable,language)?);
         Some(notices)
     }
+}
+
+/// 🪪️ The registry identity, the implementation digest and the registry source digest a native producer stamps into the generation it publishes, so every reader of the current catalogue admits it.
+pub fn producer_identity(workspace:&Path, cancelled:&dyn Fn()->bool) -> Result<(String,String,String),HeadError> {
+    let registry = RegistryAuthority::capture(workspace, cancelled).map_err(|_| if cancelled() { HeadError::Cancelled } else { crate::unsupported("registry-capture") })?;
+    let implementation = WorkspaceImplementation::capture(workspace, cancelled)?;
+    Ok((registry.identity().to_owned(), implementation.digest().to_owned(), registry.source_digest().to_owned()))
+}
+
+/// 🚫️ Renders the authored refusal of a current read on a machine that holds no sealed generation, as the build backend words it.
+pub fn never_sealed(language:&str, project:Option<&str>) -> Option<String> {
+    let messages = SCHEMA["definitions"]["Messages"]["const"].get(language)?;
+    let text = match project {
+        Some(name) => render_message(messages, "projectNeverSealed", &[("project", name)])?,
+        None => render_message(messages, "neverSealed", &[("fleet", ""), ("progress", "")])?,
+    };
+    Some(text.split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
+/// 🧭️ Renders the authored notice that the native read declined and the retained TypeScript reader takes over.
+pub fn native_declined(language:&str, reason:&str) -> Option<String> {
+    let messages = SCHEMA["definitions"]["Messages"]["const"].get(language)?;
+    render_message(messages, "nativeDeclined", &[("reason", reason)])
+}
+
+/// 🚫️ The bilingual notice of a native read that stops its query because no other reader answers it.
+pub fn native_refused(language:&str, reason:&str) -> Option<String> {
+    let messages = SCHEMA["definitions"]["Messages"]["const"].get(language)?;
+    render_message(messages, "nativeRefused", &[("reason", reason)])
+}
+
+pub use super::{take_unsupported_reason,unsupported_reason_is};
+
+/// 🧾️ Names the exact reason of an `Unsupported` decline in the requested language; an unlisted code is named as it is.
+pub fn unsupported_reason(language:&str, code:&str) -> String {
+    let (key, argument) = code.split_once(':').unwrap_or((code, ""));
+    SCHEMA["definitions"]["Messages"]["const"].get(language).and_then(|messages|{
+        let table = messages.get("unsupported")?;
+        table.get(code).or_else(||table.get(key))?.as_str().map(|text|text.replace("{partition}", argument))
+    })
+        .unwrap_or_else(||if code.is_empty() { "Unsupported".to_owned() } else { code.to_owned() })
 }
 
 fn render_message(messages:&super::JsonValue,key:&str,fields:&[(&str,&str)]) -> Option<String> {
@@ -332,7 +426,7 @@ fn collapse_space(value:&str) -> String {
     let mut text = String::with_capacity(value.len());
     let mut space = false;
     for character in value.chars() {
-        let next = super::canonical_aggregate::js_space(character);
+        let next = canonical_aggregate::js_space(character);
         if !next { text.push(character); } else if !space { text.push(' '); }
         space = next;
     }
@@ -405,4 +499,27 @@ fn current_graph_requires_a_complete_borrowed_capacity_claim() {
         };
         assert_eq!(row["expected"],observed,"{row}");
     }
+}
+
+#[cfg(test)]
+#[test]
+fn never_sealed_refusal_matches_the_typescript_oracle() {
+    let oracle:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/never-sealed.json")).unwrap();
+    for language in ["en","de"] {
+        assert_eq!(never_sealed(language,None).as_deref(),oracle[language]["never"].as_str(),"{language}");
+        assert_eq!(never_sealed(language,Some("@semio/x")).as_deref(),oracle[language]["project"].as_str(),"{language}");
+    }
+    assert_eq!(never_sealed("fr",None),None);
+}
+
+#[cfg(test)]
+#[test]
+fn a_declined_native_read_names_its_reason_in_both_languages_and_a_stale_seal_is_never_a_refusal() {
+    assert!(native_declined("en","Corrupt").is_some_and(|text| text.contains("(Corrupt)") && text.contains("TypeScript")));
+    assert!(native_declined("de","Corrupt").is_some_and(|text| text.contains("(Corrupt)") && text.contains("TypeScript-Leser")));
+    assert_eq!(native_declined("fr","Corrupt"),None);
+    let messages = &SCHEMA["definitions"]["Messages"]["const"];
+    for language in ["en","de"] { assert!(messages[language]["stale"].as_str().is_some_and(|text| text.contains("--graph-policy fresh")), "{language}"); }
+    assert!(!sealed_before(false, Some("a"), "a") && !sealed_before(false, None, "a"));
+    assert!(sealed_before(true, Some("a"), "a") && sealed_before(false, Some("a"), "b"));
 }

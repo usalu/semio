@@ -1,0 +1,13 @@
+{
+ "note": "namespace = first 16 hex of sha256(JSON.stringify({selected,args,exec,configuration})), computed with node:crypto as the TypeScript semio backend does; undefined keys vanish",
+ "cases": [
+  {"selected": ["a:build"], "args": [], "namespace": "4cd6acdd35cd7038"},
+  {"selected": ["a:build", "b:x"], "args": ["--x", "ü\"q"], "configuration": "release", "namespace": "6221c28193ff9bb8"},
+  {"selected": ["p:t:prototype"], "args": ["a b"], "configuration": "prototype", "namespace": "9ea2d33eb987a554"}
+ ],
+ "chains": [
+  {"incoming": "", "namespace": "n1", "outgoing": "n1", "recursive": false},
+  {"incoming": "x:y", "namespace": "n1", "outgoing": "x:y:n1", "recursive": false},
+  {"incoming": "x:n1:y", "namespace": "n1", "recursive": true}
+ ]
+}

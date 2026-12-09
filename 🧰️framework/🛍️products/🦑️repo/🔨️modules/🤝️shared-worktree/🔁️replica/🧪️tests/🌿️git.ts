@@ -17,7 +17,7 @@ import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
 import {closeReplicaV1,followOnceV1,joinV1,repairRequestedV1,repairV1,requestRepairV1,openReplicaV1,publishOnceV1,runV1,seedV1,statusV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
 
 type Machine={name:string;options:ReplicaOptionsV1;events:ReplicaEventV1[];replica?:ReplicaV1};
-const scratch:string[]=[],fast={pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0};
+const scratch:string[]=[],fast={pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,space:async()=>({free:2**40,total:2**41})};
 const temp=(label:string)=>{const path=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),`replica-git-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const gitAvailable=Bun.spawnSync(["git","--version"]).exitCode===0;
@@ -397,7 +397,7 @@ posixTest("three real worktrees attest the same view, a local-only refused symli
   const until=async(condition:()=>Promise<boolean>):Promise<void>=>{const end=Date.now()+60_000;while(!await condition()){if(Date.now()>end)throw Error("Timed out");await Bun.sleep(50);}};
   const diff=async(who:Machine)=>{
    const notices:string[]=[];
-   const result=await runReplicaCommandV1(["fleet","--diff","--worktree",who.options.worktree,"--store",store,"--lang","en"],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
+   const result=await runReplicaCommandV1(["fleet","--diff","--worktree",who.options.worktree,"--store",store,"--language","en"],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
    return {exitCode:result.exitCode,text:notices.join("\n")};
   };
   try{

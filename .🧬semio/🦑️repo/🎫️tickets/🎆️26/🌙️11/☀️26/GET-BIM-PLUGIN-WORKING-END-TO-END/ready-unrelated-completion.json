@@ -1,0 +1,6 @@
+[
+ {"name":"later stage drift","changed":"later-input","expected":"applied"},
+ {"name":"unlisted workspace drift","changed":"unrelated-input","expected":"applied"},
+ {"name":"native prerequisite drift","changed":"native-input","expected":"unproven"},
+ {"name":"physical stage drift","changed":"physical-input","expected":"unproven"}
+]

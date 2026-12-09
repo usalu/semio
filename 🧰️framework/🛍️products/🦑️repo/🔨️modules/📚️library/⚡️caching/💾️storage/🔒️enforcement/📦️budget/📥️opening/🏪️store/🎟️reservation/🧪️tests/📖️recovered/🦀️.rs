@@ -38,7 +38,7 @@ fn products_receipt_requires_its_own_physical_owner_and_stays_live() {
     let proof = identity.read_reservation(&root, &backing, capacity, bytes, Charge::Products, &||false).unwrap();
     assert_eq!(proof.bytes(), bytes);
     assert!(matches!(identity.read_reservation(&root, &backing, capacity, bytes - 1, Charge::Products, &||false), Err(Invalid)));
-    assert!(matches!(identity.read_reservation(&root, &backing, capacity, bytes, Charge::Graph, &||false), Err(Unavailable)));
+    assert!(matches!(identity.read_reservation(&root, &backing, capacity, bytes, Charge::Graph, &||false), Err(Unavailable(_))));
     fs::rename(root.join("products.json"), root.join("old.json")).unwrap();
     fs::write(root.join("products.json"), quote.replace("repository:products-store", "repository:graph-store")).unwrap();
     assert_eq!(proof.recheck(&root, &backing, &||false), Err(Changed));
@@ -90,7 +90,7 @@ fn physical_records_require_original_single_links_and_interruptible_projection()
     let alias = root.join("alias");
     for path in [&receipt_file, &journal_file] {
         fs::hard_link(path, &alias).unwrap();
-        assert_eq!(attempt().unwrap_err(), Unavailable);
+        assert!(matches!(attempt().unwrap_err(), Unavailable(_)));
         fs::remove_file(&alias).unwrap();
     }
     let fresh = attempt().unwrap();
@@ -126,13 +126,149 @@ fn physical_records_require_original_single_links_and_interruptible_projection()
     assert!(cancelled.get() > 48);
 
     fs::write(&receipt_file, vec![b' '; (RECEIPT_LIMIT + 1) as usize]).unwrap();
-    assert_eq!(attempt().unwrap_err(), Unavailable);
+    assert!(matches!(attempt().unwrap_err(), Unavailable(_)));
     fs::write(&receipt_file, &quote).unwrap();
     fs::write(&journal_file, vec![b'\n'; (CONTRACT.maximum + 1) as usize]).unwrap();
-    assert_eq!(attempt().unwrap_err(), Unavailable);
+    assert!(matches!(attempt().unwrap_err(), Unavailable(_)));
     fs::write(&journal_file, &journal).unwrap();
     let fresh = attempt().unwrap();
     fs::write(&backing, [1;129]).unwrap();
     assert_eq!(fresh.recheck(&root,&backing,&||false), Err(Changed));
     fs::remove_dir_all(&home).unwrap();
+}
+
+const TARGET: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const OTHERS: [&str; 2] = ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccccccccc"];
+
+fn reserved(id: &str, bytes: u64) -> String {
+    let (owner, kind) = if id == TARGET { ("repository:graph-store", "artifact-publication") } else { ("tooling", "compiler-workspace") };
+    serde_json::json!({"type":"reserved","allocation":{"id":id,"owner":owner,"kind":kind,"bytes":bytes,"phase":"reserved"}}).to_string()
+}
+
+fn step(kind: &str, id: &str) -> String { serde_json::json!({"type":kind,"id":id}).to_string() }
+
+fn generated(seed: u64, target_bytes: u64) -> (Vec<String>, Vec<bool>) {
+    let mut state = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    let mut next = move |bound: u64| { state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (state >> 33) % bound };
+    let ids = [TARGET, OTHERS[0], OTHERS[1]];
+    let mut phase = [0u8; 3];
+    let (mut lines, mut accepted) = (Vec::new(), Vec::new());
+    for _ in 0..14 {
+        let open: Vec<usize> = (0..3).filter(|index| phase[*index] < 4).collect();
+        if open.is_empty() { break; }
+        let index = open[next(open.len() as u64) as usize];
+        lines.push(match phase[index] {
+            0 => reserved(ids[index], if index == 0 { target_bytes } else { 1 << 20 }),
+            1 => step("committed", ids[index]),
+            2 => step("retiring", ids[index]),
+            _ => step("retired", ids[index]),
+        });
+        phase[index] += 1;
+        accepted.push(phase[0] == 2);
+    }
+    (lines, accepted)
+}
+
+#[test]
+fn every_complete_line_prefix_of_a_journal_matches_the_independent_phase_oracle() {
+    let corpus = corpus();
+    let capacity = corpus["capacityBytes"].as_u64().unwrap();
+    let bytes = corpus["artifactBytes"].as_u64().unwrap();
+    let quote = corpus["receipt"].to_string();
+    let mut seen = [0usize; 2];
+    for seed in 0..300 {
+        let (lines, accepted) = generated(seed, bytes);
+        for (count, expected) in accepted.iter().enumerate() {
+            let text = format!("{}\n", lines[..=count].join("\n"));
+            let actual = project(quote.as_bytes(), text.as_bytes(), capacity, bytes, &|| false);
+            match expected {
+                true => assert_eq!(actual, Ok((TARGET.into(), count as u64 + 1)), "seed {seed} prefix {count}"),
+                false => assert_eq!(actual, Err(Invalid), "seed {seed} prefix {count}"),
+            }
+            seen[*expected as usize] += 1;
+        }
+    }
+    assert!(seen[0] > 100 && seen[1] > 100, "{seen:?}");
+}
+
+struct Home(std::path::PathBuf);
+
+impl Home {
+    fn new(name: &str) -> Self {
+        let scratch = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let home = scratch.join(format!("{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("m")).unwrap();
+        std::fs::write(home.join("fixed.img"), [1; 128]).unwrap();
+        Self(home)
+    }
+    fn root(&self) -> std::path::PathBuf { self.0.join("m") }
+    fn backing(&self) -> std::path::PathBuf { self.0.join("fixed.img") }
+}
+
+impl Drop for Home {
+    fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+}
+
+#[test]
+fn the_lease_free_snapshot_is_the_complete_line_prefix_at_every_byte_cut() {
+    use std::fs;
+    let corpus = corpus();
+    let capacity = corpus["capacityBytes"].as_u64().unwrap();
+    let bytes = corpus["artifactBytes"].as_u64().unwrap();
+    let quote = corpus["receipt"].to_string();
+    let home = Home::new("snapshot-cut");
+    let (root, backing) = (home.root(), home.backing());
+    fs::write(root.join(Charge::Graph.receipt()), &quote).unwrap();
+    let identity = StoreIdentity::observe(&root, &backing, &|| false).unwrap();
+    let (lines, _) = generated(7, bytes);
+    let full = format!("{}\n", lines.join("\n"));
+    for cut in 0..=full.len() {
+        let torn = &full.as_bytes()[..cut];
+        fs::write(root.join(&CONTRACT.journal), torn).unwrap();
+        let complete = torn.iter().rposition(|byte| *byte == b'\n').map_or(0, |last| last + 1);
+        let expected = project(quote.as_bytes(), &torn[..complete], capacity, bytes, &|| false);
+        let actual = identity.read_reservation_snapshot(&root, &backing, capacity, bytes, Charge::Graph, &|| false);
+        assert_eq!(actual.map(|proof| (proof.allocation_id().to_owned(), proof.sequence())), expected, "cut {cut}");
+    }
+}
+
+#[test]
+fn a_journal_that_grows_during_the_read_keeps_an_unrelated_snapshot_and_fails_closed_for_the_target() {
+    use std::fs;
+    use std::io::Write;
+    let corpus = corpus();
+    let capacity = corpus["capacityBytes"].as_u64().unwrap();
+    let bytes = corpus["artifactBytes"].as_u64().unwrap();
+    let home = Home::new("snapshot-growth");
+    let (root, backing) = (home.root(), home.backing());
+    let journal = root.join(&CONTRACT.journal);
+    fs::write(root.join(Charge::Graph.receipt()), corpus["receipt"].to_string()).unwrap();
+    let base = format!("{}\n{}\n", reserved(TARGET, bytes), step("committed", TARGET));
+    let identity = StoreIdentity::observe(&root, &backing, &|| false).unwrap();
+    let read = |hook: &dyn Fn(usize)| {
+        let steps = Cell::new(0);
+        identity.read_reservation_snapshot(&root, &backing, capacity, bytes, Charge::Graph, &|| { hook(steps.get()); steps.set(steps.get() + 1); false })
+    };
+    let append = |line: String| { let mut file = fs::OpenOptions::new().append(true).open(&journal).unwrap(); file.write_all(line.as_bytes()).unwrap(); };
+    fs::write(&journal, &base).unwrap();
+    let total = Cell::new(0);
+    read(&|index| total.set(index + 1)).unwrap();
+    let total = total.get();
+    assert!(total > 8);
+    let (mut closed, mut kept) = (0, 0);
+    for at in 0..total {
+        fs::write(&journal, &base).unwrap();
+        let other = Cell::new(false);
+        let unrelated = read(&|index| if index == at && !other.replace(true) { append(format!("{}\n", reserved(OTHERS[0], 1 << 20))); });
+        assert!(unrelated.is_ok(), "unrelated append at step {at}: {unrelated:?}");
+        fs::write(&journal, &base).unwrap();
+        let once = Cell::new(false);
+        let retired = read(&|index| if index == at && !once.replace(true) { append(format!("{}\n", step("retiring", TARGET))); });
+        match retired { Ok(_) => kept += 1, Err(Changed | Invalid) => closed += 1, Err(other) => panic!("step {at}: {other:?}") }
+    }
+    assert!(closed > 0 && kept > 0, "{closed} {kept}");
+    fs::write(&journal, format!("{base}{}", &reserved(OTHERS[1], 1 << 20)[..20])).unwrap();
+    let torn = identity.read_reservation_snapshot(&root, &backing, capacity, bytes, Charge::Graph, &|| false).unwrap();
+    assert_eq!(torn.sequence(), 2);
 }

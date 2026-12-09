@@ -1,0 +1,90 @@
+{
+  "title": "Harden Windows Workers Against Redirector Bugchecks",
+  "emoji": "🧯",
+  "status": "closed",
+  "description": "This Windows worker bugchecked twice with 0x50 at rdbss.sys+0x1DBA (12-04, 12-06). Find the cause and make sure it does not happen again to any Windows worker; make everything robust.",
+  "summary": "2026-12-08 03:22:18 bugcheck is 0x0A IRQL_NOT_LESS_OR_EQUAL (pool read at DISPATCH_LEVEL, IP 0xFFFFF80641935199). The module needs an elevated triage because the minidump is admin-only. No WHEA, power-loss, thermal or memory-exhaustion signal. The replica was applying an incoming batch from the NFS store at the crash second, the third crash in 4 days with the redirector busy. g1-m05 posture: OS unserviced 390 days, BIOS 1804 from 2021, HVCI off, small dumps only, AC sleep after 10 min (three earlier 0x9F/0xA0 happened in sleep transitions). Fix: six Windows host checks from one language-neutral PowerShell probe, warning with remedies (updates, crashdump, sleep, bugchecks, firmware, isolation); provisioning step 3c sets CrashDumpEnabled=7 and disables AC sleep/hibernate; texts en/de and README. New language-agnostic law 🩻️host-posture (7 JSON cases, TS + independent Python oracle, live probe test): 3 pass. Topology suite 62 pass / 17 pre-existing native-Windows failures. Live preflight on g1-m05 shows all six warnings. The crash also left 35 tracked files all-NUL (replica applies without fsync); 29 still torn were restored byte-exactly from store blobs via the replica-state hashes. Follow-up: crash-durable replica applies. Operator: elevated triage, re-provision every Windows worker, update OS and firmware, enable memory integrity, delete the S: strays. Report: bugcheck-2026-12-08-root-cause-and-fix.md.",
+  "goal": "🎯runningrepo",
+  "sessions": [
+    "1e120ca2-f208-4b6f-9d61-3a6a7dcc3f7e",
+    "948aadc8-ad59-4869-b24d-eec543b4b133"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-07 14:52:38",
+      "author": "",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "This Windows worker bugchecked twice with 0x50 at rdbss.sys+0x1DBA (12-04, 12-06). Find the cause and make sure it does not happen again to any Windows worker; make everything robust.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-07 15:06:24",
+      "author": "ueli",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "Both 0x50 bugchecks fault at rdbss.sys+0x1DBA, the redirector library under Client for NFS, which mounts the fleet store S:. On 12-04 an agent's cargo TMP was on S:\\t\\femtmp, with argfiles stamped at the crash minute. The OS is unserviced since 2025-11-13. Fleet preflight gained store.stray (build or temp entries in the store root) and updates (newest Windows update older than 60 days) checks. It also fixed a false Windows store-mount FAIL by using System32 mount.exe, accepting the tilde-shortened source and naming the protocol. Tests and README updated; topology suite 62 pass, 17 pre-existing native-Windows failures. kernel-dump-module.py now prints the stack modules to name the mini-redirector; 5 CRLF scripts were converted to LF. Left to the operator: delete S:\\t and S:\\t$lane, update every Windows worker, rerun the elevated triage, and decide on SMB for Windows workers if nfsrdr is confirmed. Report: redirector-bugcheck-root-cause.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree📃readme"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🗺️topology🗃️📖️texts⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🗺️topology🗃️⌨️command💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🗺️topology🗃️🧪️tests💻🟦️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-08 13:04:05",
+      "author": "",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Worker crashed again on 2026-12-08 ~03:20-04:00 during FEM wasm build (lanes C:\\t\\wd*, not on S:). Find root cause from events/dumps, compare with earlier rdbss 0x50, implement durable fleet-preflight fix for all Windows workers, add language-agnostic test, write report.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-08 13:38:45",
+      "author": "ueli",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "2026-12-08 03:22:18 bugcheck is 0x0A IRQL_NOT_LESS_OR_EQUAL (pool read at DISPATCH_LEVEL, IP 0xFFFFF80641935199). The module needs an elevated triage because the minidump is admin-only. No WHEA, power-loss, thermal or memory-exhaustion signal. The replica was applying an incoming batch from the NFS store at the crash second, the third crash in 4 days with the redirector busy. g1-m05 posture: OS unserviced 390 days, BIOS 1804 from 2021, HVCI off, small dumps only, AC sleep after 10 min (three earlier 0x9F/0xA0 happened in sleep transitions). Fix: six Windows host checks from one language-neutral PowerShell probe, warning with remedies (updates, crashdump, sleep, bugchecks, firmware, isolation); provisioning step 3c sets CrashDumpEnabled=7 and disables AC sleep/hibernate; texts en/de and README. New language-agnostic law 🩻️host-posture (7 JSON cases, TS + independent Python oracle, live probe test): 3 pass. Topology suite 62 pass / 17 pre-existing native-Windows failures. Live preflight on g1-m05 shows all six warnings. The crash also left 35 tracked files all-NUL (replica applies without fsync); 29 still torn were restored byte-exactly from store blobs via the replica-state hashes. Follow-up: crash-durable replica applies. Operator: elevated triage, re-provision every Windows worker, update OS and firmware, enable memory integrity, delete the S: strays. Report: bugcheck-2026-12-08-root-cause-and-fix.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🗺️topology🗃️📖️texts⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🗺️topology🗃️⌨️command💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🗺️topology🗃️🥾️provision📜🔵️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🗺️topology🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🏃️process🗃️🎛️ownedexecution🗃️📥️capture💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🏃️process🗃️📦️artifacts🗃️🏗️nativebuild💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree📃readme"
+        }
+      ]
+    }
+  ]
+}

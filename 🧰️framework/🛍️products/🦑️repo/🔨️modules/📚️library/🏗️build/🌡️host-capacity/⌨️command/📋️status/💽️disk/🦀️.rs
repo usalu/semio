@@ -1,8 +1,8 @@
 //! 💽️ Reads and presents the disk warden's current watermark publication.
 
 use super::{fill,number,rows,seconds,text};
-use crate::repo_cli::capacity_observation::disk_admission::{fmt_bytes, SCHEMA};
-pub(super) use crate::repo_cli::capacity_observation::disk_admission::state;
+use crate::disk_admission::{fmt_bytes, SCHEMA};
+pub(super) use crate::disk_admission::state;
 use serde_json::{Value,json};
 
 pub(super) fn lines(state:&Value,language:&str,now:u64,lines:&mut Vec<String>) {

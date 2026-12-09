@@ -22,7 +22,7 @@ test("the canonical Cargo test recipe includes production unit and companion law
   for (const statement of tree.statements) if (ts.isVariableStatement(statement)) for (const row of statement.declarationList.declarations) if (ts.isIdentifier(row.name) && row.initializer && ts.isStringLiteral(row.initializer)) constants.set(row.name.text, row.initializer.text);
   const selected: string[][] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "runCargoTestsV1") {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "runNativeCargoTestsV1") {
       const request = node.arguments[0];
       if (request && ts.isObjectLiteralExpression(request)) for (const property of request.properties) if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name) && property.name.text === "packages" && ts.isArrayLiteralExpression(property.initializer)) selected.push(property.initializer.elements.map((item) => ts.isIdentifier(item) ? constants.get(item.text)! : ts.isStringLiteral(item) ? item.text : ""));
     }

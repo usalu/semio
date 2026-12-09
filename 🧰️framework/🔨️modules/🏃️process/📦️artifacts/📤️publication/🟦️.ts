@@ -1,7 +1,8 @@
+import { REAL_REPLACE_FILESYSTEM_V1,processAliveV1,replaceFileV1,type ReplaceHostV1 } from "./⚛️replace/🟦️.ts";
 import { existsSync, lstatSync, readdirSync, constants, mkdirSync, rmSync, renameSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { open,lstat } from "node:fs/promises";
-import{withArtifactSourceCaptureV1,artifactCaptureEntriesV1,artifactCaptureDirectoryV1,recheckArtifactCaptureV1,withArtifactCapturedFileV1,commitArtifactCaptureV1,prepareArtifactCaptureCommitV1,drainArtifactCaptureV1,writeArtifactCaptureManifestV1,type ArtifactSourceCaptureV1}from"./📥️sources/📦️capture/🟦️.ts";
+import{withArtifactSourceCaptureV1,artifactCaptureEntriesV1,artifactCaptureDirectoryV1,recheckArtifactCaptureV1,withArtifactCapturedFileV1,commitArtifactCaptureV1,commitArtifactCaptureInPlaceV1,prepareArtifactCaptureCommitV1,drainArtifactCaptureV1,writeArtifactCaptureManifestV1,type ArtifactSourceCaptureV1}from"./📥️sources/📦️capture/🟦️.ts";
 import{withArtifactDescriptorSlotV1}from"./📥️sources/🟦️.ts";
 import{readArtifactPublicationManifestV1,type ArtifactPublicationManifestV1}from"./📋️manifest/🟦️.ts";
 import { waitingDelayV1 as delay } from "../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
@@ -10,7 +11,8 @@ import { acquireResourceLease, captureResourceLeaseWriterProofV1, requireResourc
 
 import{requireIssuedResourceControlV1,requireAcceptedPhysicalCleanupControlV1,readAcceptedPhysicalCleanupV1,beginAcceptedPhysicalCleanupV1,checkAcceptedPhysicalCleanupV1}from"../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import type{AcceptedPhysicalCleanupV1}from"../../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
-import {refuseProcessV1} from "../../📖️texts/🟦️.ts";
+import {refuseProcessV1,PROCESS_TEXTS_V1} from "../../📖️texts/🟦️.ts";
+import {textV1} from "../../🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import freshAdmission from "./🧬️schema/🚪️fresh-admission.json" with {type:"json"};
 
 export type ArtifactPublicationOptions = { readonly control?: ResourceLeaseControl; readonly signal?: AbortSignal; readonly leaseDirectory: string; readonly timeoutMs?: number; readonly immutable?: boolean; readonly onWait?: (progress: LeaseWait) => void; readonly beforeCommit?: () => Promise<void> };
@@ -156,6 +158,30 @@ async function immutablePublicationSettledV1(staging:string,owner:string,capture
  finally{lease.release();}
 }
 
+/** ♻️ Whether an unmarked directory is only the leftover of an earlier publication of this very artifact: every entry (no link, no other kind) is one of the files this publication writes or a directory on the way to one, so nothing foreign lives in it. Input that holds any other name stays foreign. */
+function supersededUnmarkedLeftoverV1(staging:string,names:readonly string[]):boolean{
+ const known=new Set<string>();for(const name of names)for(let path=name;path!=="."&&path!=="";path=dirname(path))known.add(path.replaceAll("\\","/"));
+ const inspect=(directory:string):boolean=>readdirSync(directory,{withFileTypes:true}).every(entry=>{const path=join(directory,entry.name),name=relative(staging,path).replaceAll("\\","/");return known.has(name)&&!entry.isSymbolicLink()&&(entry.isDirectory()?inspect(path):entry.isFile());});
+ return inspect(staging);
+}
+
+/** ♻️ Retires such a leftover under the exclusive lease the publisher holds: an atomic rename into the retire area beside it (the same volume), then the deletion, announced in English and German. The directory is never half-removed in place. */
+function retireUnmarkedLeftoverV1(staging:string):void{
+ const retired=join(dirname(staging),".retired-"+basename(staging)+"-"+createHash("sha256").update(staging+"\0"+process.pid+"\0"+Date.now()).digest("hex").slice(0,12));
+ renameSync(staging,retired);
+ process.stderr.write(["en","de"].map(language=>textV1(PROCESS_TEXTS_V1.catalog,"publication.unowned-retired",language,{directory:staging})).join(" | ")+"\n");
+ rmSync(retired,{recursive:true,force:true});
+}
+
+/** ⚛️ Replaces each published file of an existing artifact directory by renaming a sibling temporary file over it in the same directory, the manifest last, so a reader that opens or executes a name sees the complete old or the complete new bytes and the directory never disappears; files the new set drops are removed afterwards. */
+function replaceArtifactFilesInPlaceV1(temporary:string,staging:string,marker:string,names:readonly string[],previous:readonly string[]):void{
+ const host:ReplaceHostV1={platform:process.platform,pid:process.pid,alive:processAliveV1,filesystem:REAL_REPLACE_FILESYSTEM_V1};
+ for(const name of names)replaceFileV1(join(temporary,name),join(staging,name),host);
+ replaceFileV1(join(temporary,marker),join(staging,marker),host);
+ for(const name of previous)if(!names.includes(name))rmSync(join(staging,name),{force:true});
+ rmSync(temporary,{recursive:true,force:true});
+}
+
 async function executeArtifactPublicationV1(staging:string,owner:string,capture:ArtifactSourceCaptureV1,options:ArtifactPublicationOptions,cleanup?:AcceptedPhysicalCleanupV1,retainedWriter?:ResourceLeaseWriterProofV1):Promise<void>{
  options=Object.freeze({...options});if(!isAbsolute(options.leaseDirectory))throw refuseProcessV1("invalid","publication.lease-directory-required");staging=resolve(staging);const control=options.control,signal=control?.signal??options.signal??new AbortController().signal;if(control){checkResourceLeaseControl(control);if(options.signal&&options.signal!==signal)throw Error("Artifact publication requires original signal");}const resource="artifact:"+staging,started=Date.now(),settled=options.immutable===true&&!options.beforeCommit&&!retainedWriter&&await immutablePublicationSettledV1(staging,owner,capture,options,signal,control),lease=retainedWriter||settled?undefined:await acquireResourceLease({directory:options.leaseDirectory,resource,mode:"exclusive",signal,control,onWait:options.onWait,...options.timeoutMs===undefined?{}:{timeoutMs:options.timeoutMs}});let guardLive=true,temporary:string|undefined,previous:string|undefined,published=false,cleanupStarted=false,parentIdentity:ReturnType<typeof lstatSync>|undefined,temporaryIdentity:ReturnType<typeof lstatSync>|undefined,previousIdentity:ReturnType<typeof lstatSync>|undefined;const failures:unknown[]=[];
  const same=(path:string,identity:ReturnType<typeof lstatSync>|undefined)=>{const value=lstatSync(path);if(!identity||!value.isDirectory()||value.isSymbolicLink()||value.dev!==identity.dev||value.ino!==identity.ino)throw Error("Exact retained artifact directory inode required");};
@@ -164,9 +190,9 @@ async function executeArtifactPublicationV1(staging:string,owner:string,capture:
   if(!settled){
   if(cleanup){const proof=captureResourceLeaseWriterProofV1(lease!,options.leaseDirectory,resource,control!);requireResourceLeaseWriterProofV1(proof,{directory:options.leaseDirectory,resource,path:resourceLeasePathV1(options.leaseDirectory,resource)},control!);}
   const files=artifactCaptureEntriesV1(capture),marker=".semio-artifact.json";for(let parent=staging;dirname(parent)!==parent;parent=dirname(parent))if(existsSync(parent)&&lstatSync(parent).isSymbolicLink())throw Error(`Symlink artifact destination: ${parent}`);
-  let metadata:ArtifactPublicationManifestV1|undefined;if(existsSync(staging)){const markerPath=join(staging,marker);if(!existsSync(markerPath))throw Error(`Unowned artifact directory: ${staging}`);metadata=await readArtifactPublicationManifestV1(staging,{control,signal});if(metadata.owner!==owner&&!artifactOwnerRelocatedV1(metadata.owner,owner))throw Error(`Unowned artifact directory: ${staging}`);}
+  let metadata:ArtifactPublicationManifestV1|undefined;if(existsSync(staging)){const markerPath=join(staging,marker);if(!existsSync(markerPath)){if(!supersededUnmarkedLeftoverV1(staging,files.map(row=>row.name)))throw refuseProcessV1("failed","artifacts.unowned-artifact-directory",{staging:String(staging)});retireUnmarkedLeftoverV1(staging);}else{metadata=await readArtifactPublicationManifestV1(staging,{control,signal});if(metadata.owner!==owner&&!artifactOwnerRelocatedV1(metadata.owner,owner))throw refuseProcessV1("failed","artifacts.unowned-artifact-directory",{staging:String(staging)});}}
   const identical=await hasIdenticalArtifacts(staging,marker,owner,capture,metadata,signal,control);if(identical){await recheckArtifactCaptureV1(capture);await options.beforeCommit?.();}signal.throwIfAborted();if(control)checkResourceLeaseControl(control);
-  if(!identical){mkdirSync(dirname(staging),{recursive:true});parentIdentity=lstatSync(dirname(staging));temporary=artifactCaptureDirectoryV1(capture);temporaryIdentity=lstatSync(temporary);previous=temporary+".previous";await writeArtifactCaptureManifestV1(capture,owner);signal.throwIfAborted();if(control)checkResourceLeaseControl(control);const commit=await prepareArtifactCaptureCommitV1(capture,retainedWriter??(control?captureResourceLeaseWriterProofV1(lease!,options.leaseDirectory,resource,control):undefined));const onWait=()=>options.onWait?.({resource,mode:"exclusive",elapsedMs:Date.now()-started});if(existsSync(staging)){previousIdentity=lstatSync(staging);await renameArtifactDirectory(staging,previous,signal,onWait,control,options.beforeCommit);}try{await renameArtifactDirectory(temporary,staging,signal,onWait,control,options.beforeCommit);commitArtifactCaptureV1(commit);published=true;}catch(error){failures.push(error);try{if(existsSync(previous)){const settledSignal=await cleanupSignal();if(cleanup)same(previous,previousIdentity);await renameArtifactDirectory(previous,staging,settledSignal,onWait);}}catch(rollback){failures.push(rollback);}}}
+  if(!identical){mkdirSync(dirname(staging),{recursive:true});parentIdentity=lstatSync(dirname(staging));temporary=artifactCaptureDirectoryV1(capture);temporaryIdentity=lstatSync(temporary);previous=temporary+".previous";await writeArtifactCaptureManifestV1(capture,owner);signal.throwIfAborted();if(control)checkResourceLeaseControl(control);const commit=await prepareArtifactCaptureCommitV1(capture,retainedWriter??(control?captureResourceLeaseWriterProofV1(lease!,options.leaseDirectory,resource,control):undefined));const onWait=()=>options.onWait?.({resource,mode:"exclusive",elapsedMs:Date.now()-started});if(metadata&&existsSync(staging)){try{await options.beforeCommit?.();replaceArtifactFilesInPlaceV1(temporary,staging,marker,files.map(row=>row.name),metadata.files);commitArtifactCaptureInPlaceV1(commit);published=true;}catch(error){failures.push(error);}}else{if(existsSync(staging)){previousIdentity=lstatSync(staging);await renameArtifactDirectory(staging,previous,signal,onWait,control,options.beforeCommit);}try{await renameArtifactDirectory(temporary,staging,signal,onWait,control,options.beforeCommit);commitArtifactCaptureV1(commit);published=true;}catch(error){failures.push(error);try{if(existsSync(previous)){const settledSignal=await cleanupSignal();if(cleanup)same(previous,previousIdentity);await renameArtifactDirectory(previous,staging,settledSignal,onWait);}}catch(rollback){failures.push(rollback);}}}}
   }
  }catch(error){failures.push(error);}
  try{await cleanupSignal();if(published&&previous&&existsSync(previous)){if(cleanup)same(previous,previousIdentity);rmSync(previous,{recursive:true,force:true});}if(cleanup)checkAcceptedPhysicalCleanupV1(cleanup);}catch(error){failures.push(error);}finally{guardLive=false;try{lease?.release();}catch(error){failures.push(error);}}
@@ -176,13 +202,13 @@ async function executeArtifactPublicationV1(staging:string,owner:string,capture:
 /** 🧊️ Acquires immutable executable bytes before releasing the publisher's shared lease. */
 export async function pinExecutableArtifact(source: string, cacheDirectory: string, owner: string, options: ArtifactPublicationOptions&Readonly<{control:ResourceLeaseControl}>): Promise<string> {
   options=Object.freeze({...options});const control=options.control;requireIssuedResourceControlV1(control);checkResourceLeaseControl(control);
-  if (!isAbsolute(source) || !isAbsolute(cacheDirectory) || !isAbsolute(options.leaseDirectory)) throw Error("Explicit absolute executable publication paths required");
-  if(options.signal&&options.signal!==control.signal)throw Error("Executable acquisition requires original signal");const signal=control.signal,lease=await acquireResourceLease({directory:options.leaseDirectory,resource:`artifact:${dirname(source)}`,mode:"shared",signal,control,onWait:options.onWait});let failed=false,primary:unknown;
+  if (!isAbsolute(source) || !isAbsolute(cacheDirectory) || !isAbsolute(options.leaseDirectory)) throw refuseProcessV1("invalid","artifacts.explicit-absolute-executable-publication-paths-required");
+  if(options.signal&&options.signal!==control.signal)throw refuseProcessV1("failed","artifacts.executable-acquisition-requires-original-signal");const signal=control.signal,lease=await acquireResourceLease({directory:options.leaseDirectory,resource:`artifact:${dirname(source)}`,mode:"shared",signal,control,onWait:options.onWait});let failed=false,primary:unknown;
   try {
     checkResourceLeaseControl(control);const digest=await executableDigest(source,signal,control);checkResourceLeaseControl(control);const name=basename(source),directory=join(cacheDirectory,digest);
     await stageExecutableDigestV1(directory,owner,source,digest,options);checkResourceLeaseControl(control);
     const executable=join(directory,name);
-    if(await executableDigest(executable,signal,control)!==digest)throw Error("Executable artifact changed during acquisition");checkResourceLeaseControl(control);return executable;
+    if(await executableDigest(executable,signal,control)!==digest)throw refuseProcessV1("failed","artifacts.executable-artifact-changed-during-acquisition");checkResourceLeaseControl(control);return executable;
   }catch(error){failed=true;primary=error;throw error;}finally{try{lease.release();}catch(error){if(!failed)throw error;if(primary instanceof Error&&Object.isExtensible(primary))try{Object.defineProperty(primary,"executablePinCleanupError",{value:error});}catch{}}}
 }
 

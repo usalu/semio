@@ -408,6 +408,6 @@ pub fn render_inspector_projected<F: NormFamily>(host: &NormHost<F>, locale: Loc
 //#endregion 🧾️Render
 
 /// 🧾️ Paint-path inputs window for a norm app: reads the settled live report for the document, then renders [`render_inspector`] with engineering units and the expert tier.
-pub fn render_inspector_for<F: NormFamily>(document: &F::Document, locale: Locale, controller_id: &'static str, meta_fn: Option<NormFieldMetaFn>, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    render_inspector(&NormHost::<F>::live(document.clone()), locale, controller_id, meta_fn, windows, &InspectorOptions::new(UnitSystem::Engineering, Tier::Expert))
+pub fn render_inspector_for<F: NormFamily>(document: &F::Document, locale: Locale, controller_id: &'static str, meta_fn: Option<NormFieldMetaFn>, windows: &TreeWindows<'_>, request: &LiveRequest) -> UiAssemblyResult<BuiltNode> {
+    render_inspector(&NormHost::<F>::live(document.clone(), request), locale, controller_id, meta_fn, windows, &InspectorOptions::new(UnitSystem::Engineering, Tier::Expert))
 }

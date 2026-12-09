@@ -8,7 +8,7 @@ const environment = Object.fromEntries(Object.entries(process.env).filter(([key]
 const concurrency = 3;
 
 const help = async (operation: string, language: string): Promise<string> => {
-  const child = Bun.spawn([process.execPath, entry, "repo", operation, "--help", `--lang=${language}`], { cwd: root, env: environment, stdout: "pipe", stderr: "pipe" }), timer = setTimeout(() => child.kill(), 120_000);
+  const child = Bun.spawn([process.execPath, entry, "repo", operation, "--help", `--language=${language}`], { cwd: root, env: environment, stdout: "pipe", stderr: "pipe" }), timer = setTimeout(() => child.kill(), 120_000);
   const [stdout, stderr, status] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   clearTimeout(timer);
   expect(status, `${operation} ${language}: ${stderr}`).toBe(0);

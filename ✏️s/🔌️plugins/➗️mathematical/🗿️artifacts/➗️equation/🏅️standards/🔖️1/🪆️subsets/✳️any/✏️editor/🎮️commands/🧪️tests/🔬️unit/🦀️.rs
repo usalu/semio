@@ -40,7 +40,7 @@ async fn node_graph_viewport_writes_config_not_mutations() {
         window_instances: vec![semio_plugin::ViewWindowInstance { id: "equation-graph-test".into(), window_kind_id: crate::editor::equation::modes::edit::windows::graph::MATH_PLAY_WINDOW_GRAPH.into() }],
         ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
     };
-    let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &EquationCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d { x: camera.x, y: camera.y, zoom: camera.zoom } }), &semio_plugin::ActionMeta { view_state: Some(view), ..semio_plugin::artifact_app_laws::meta("local") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
+    let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &EquationCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d { x: camera.x, y: camera.y, zoom: camera.zoom } }), &semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..semio_plugin::artifact_app_laws::meta("local") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
         .await
         .expect("viewport");
     assert!(result.mutations.is_empty(), "nodeGraphViewport must not emit a VCS operation");
@@ -76,7 +76,9 @@ async fn node_graph_edit_delete_removes_nodes_and_incident_edges() {
 #[semio_framework_async_macros::async_test]
 async fn node_graph_edit_refuses_an_unknown_operation_and_an_empty_array_emits_nothing() {
     let mut app = math_app().await;
-    assert!(semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &node_graph_edit(semio_framework_pack_json::object([("operation".to_string(), Value::from("unknownTag"))])), &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.is_err(), "a row outside the shared vocabulary refuses the batch");
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &node_graph_edit(semio_framework_pack_json::object([("operation".to_string(), Value::from("unknownTag"))])), &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the bounded route admits the command; the handler refuses inside the publication");
+    let instance = semio_plugin::artifact_app_laws::meta("local").instance_id;
+    assert!(semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, instance, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.is_err(), "a row outside the shared vocabulary refuses the batch");
     let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &EquationCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json: "[]".into() }), &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("empty array");
     assert!(result.mutations.is_empty());
 }

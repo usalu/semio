@@ -31,7 +31,7 @@ fn sequence_window_ownership_runtime_isolates_restores_and_resets_exact_windows(
 
             async fn dispatch(app: &mut SequenceApp, command: SequenceCommand, view: &ViewModel) -> Result<(usize, usize, usize), String> {
                 let command_id = command.command_id();
-                let meta = ActionMeta { instance_id: 83, view_state: Some(view.clone()), ..artifact_app_laws::meta("sequence-window-ownership") };
+                let meta = ActionMeta { instance_id: 83, view_state: Some(view.clone().into()), ..artifact_app_laws::meta("sequence-window-ownership") };
                 semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{command_id}: {error:?}"))?;
                 let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{command_id}: {error:?}"))?;
                 let lanes = (
@@ -122,13 +122,13 @@ fn sequence_window_ownership_runtime_isolates_restores_and_resets_exact_windows(
                 if document_before.pack != parent_after_edit.pack || document_before.spr != parent_after_edit.spr { return Err("Sequence child edit changed parent document bytes".into()); }
                 let mut reopened = Box::new(new_app_with_registry_wired().await);
                 reopened.bind_instance_id(84).await;
-                for pack in packs { reopened.load_window_config_pack(pack).await.map_err(|error| format!("{error:?}"))?; }
+                for pack in packs { semio_plugin::restore_fixture_window_config(&mut reopened.0, pack, reopened.1.cx()).await.map_err(|error| format!("{error:?}"))?; }
                 let reopened_left = graph_scene(&mut reopened, &main_left).await?.viewport.ok_or("reopened left Sequence viewport missing")?;
                 let reopened_right = graph_scene(&mut reopened, &main_right).await?.viewport.ok_or("reopened right Sequence viewport missing")?;
                 drop(reopened);
                 if reopened_left != left_graph || reopened_right != right_graph { return Err("Sequence persisted window config changed during restore".into()); }
                 let stale = ViewModel { window_id: Some("lost-sequence-window".into()), window_instances: view.window_instances.clone(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-                if addressed(&stale, SequenceMainWindowConfig::default()).is_ok() { return Err("Sequence accepted stale window identity".into()); }
+                if addressed(&stale, &SequenceMainWindowConfig::default(), SequenceMainWindowConfig::default()).is_ok() { return Err("Sequence accepted stale window identity".into()); }
                 if semio_s_artifact_sequence_sequence::editor::sequence::modes::edit::windows::script::transient::addressed(&main_left, SequenceScriptWindowTransient::default()).is_ok() {
                     return Err("Sequence accepted wrong-kind window identity".into());
                 }

@@ -17,8 +17,8 @@ for(const row of vectors.digests)test(`protocol digest matches the independent o
 for(const row of vectors.manifests)test(`manifest check: ${row.name}`,()=>{
   const read=()=>{if(row.manifest===null)throw Error("gone");return row.manifest;},run=()=>requireAdmissionProtocolAtManifestV1("/m/Cargo.toml",read,vectors.running);
   if(row.outcome==="ok")expect(run).not.toThrow();
-  if(row.outcome==="differs")expect(run).toThrow("differs from selected compiler source generation");
-  if(row.outcome==="undeclared")expect(run).toThrow("declares no admission protocol");
+  if(row.outcome==="differs")expect(run).toThrow("running-broker-protocol-differs-from-selected-compiler");
+  if(row.outcome==="undeclared")expect(run).toThrow("selected-scheduler-manifest-declares-no-admission-protoc");
   if(row.outcome==="unavailable")expect(run).toThrow("unavailable");
 });
 

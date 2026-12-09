@@ -1,0 +1,12 @@
+{
+ "imageGateBytes": 4294967296,
+ "rows": [
+  {"name": "a full image under a roomy host trips the gates", "hostFreeBytes": 24696061952, "imageFreeBytes": 30408704, "expected": 30408704},
+  {"name": "an image just under its gate counts", "hostFreeBytes": 24696061952, "imageFreeBytes": 4294967295, "expected": 4294967295},
+  {"name": "an image exactly at its gate is judged by the host", "hostFreeBytes": 24696061952, "imageFreeBytes": 4294967296, "expected": 24696061952},
+  {"name": "a roomy image under a short host is judged by the host", "hostFreeBytes": 5368709120, "imageFreeBytes": 17179869184, "expected": 5368709120},
+  {"name": "a short host and a shorter image take the image", "hostFreeBytes": 2147483648, "imageFreeBytes": 1073741824, "expected": 1073741824},
+  {"name": "a short image and a shorter host take the host", "hostFreeBytes": 536870912, "imageFreeBytes": 1073741824, "expected": 536870912},
+  {"name": "an unreadable volume is unbounded", "hostFreeBytes": 18446744073709551615, "imageFreeBytes": 18446744073709551615, "expected": 18446744073709551615}
+ ]
+}

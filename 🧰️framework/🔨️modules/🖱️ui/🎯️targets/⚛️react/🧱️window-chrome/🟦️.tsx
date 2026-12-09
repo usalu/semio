@@ -1,7 +1,6 @@
 import { ContextMenuChrome } from "@semio-tech/ui/elements/ContextMenu/chrome";
 import { cn } from "@semio-tech/ui/modules/class-name-composition";
 import { interactiveHoverClass } from "@semio-tech/ui/modules/interaction-presentation";
-import { domSizePx } from "@semio-tech/ui-styling";
 import { reactHostPort } from "@semio-tech/ui/elements/Ports/react";
 import * as React from "react";
 import { useWindowContentDeadLineInset, windowContentDeadLineScrollClass } from "@semio-tech/ui/elements/WindowContentDeadLine";
@@ -18,8 +17,7 @@ ContextMenuChrome.displayName = "ContextMenuChrome";
 /** 🪟️ Window chrome icon button — element gray by default, emphasize on hover. */
 export const windowChromeControlButtonClass = cn("flex size-medium items-center justify-center border-0 bg-transparent transition-colors", interactiveHoverClass);
 
-/** 📐️ Max width cap for window engagement (token-derived). */
-export const windowEngagementMaxWidthPx = domSizePx("layoutEngagementMaxUiSpacing");
+export { windowEngagementMaxWidthPx } from "@semio-tech/ui/modules/window-measures";
 
 /** 🚧️ Scroll surface that keeps window content below floating chrome and preserves explicit edgeless layouts. */
 export const ChromeAwareWindowScrollSurface = reactHostPort.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<"div">>(({ className, children, ...props }, ref) => {

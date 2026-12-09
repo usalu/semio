@@ -87,7 +87,7 @@ async fn declared_outcome_holds() {
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "delete-page/removes-page-2: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let delta = produced.diff().pages.as_ref().expect("delete-page fills the pages delta");
-    assert_eq!(delta.removed, vec![semio_s_artifact_layout_layout_mutations_content::diff::LayoutPageRemoval { id: "page-2".to_string(), index: 1 }], "delete-page's diff carries the id and base index in `removed`");
+    assert_eq!(delta.removed, vec![semio_s_artifact_layout_layout_diff::LayoutPageRemoval { id: "page-2".to_string(), index: 1 }], "delete-page's diff carries the id and base index in `removed`");
     assert!(delta.inserted.is_empty() && delta.moved.is_empty() && delta.modified.is_empty(), "delete-page touches only the `removed` arm of the pages delta");
 }
 

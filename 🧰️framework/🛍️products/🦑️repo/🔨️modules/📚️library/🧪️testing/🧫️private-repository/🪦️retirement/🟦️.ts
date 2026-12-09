@@ -12,6 +12,7 @@ import {type ResourceLeaseControl} from "../../../../../../../🔨️modules/�
 import {openNativePlatformStorageV1,retireNativePlatformStorageV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {nativeImageServiceEntryV1,requireNativeStoragePathV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {nativeStorageRetirementPortV1,observeNativeStorageStateV1,recoverNativeStorageReservationV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+import { refuseTestingV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🪦️ Retires one private partition image with the genuine protocol: its allocations are recovered and retired, its content removed, then the backing. */
 async function retirePrivatePartitionV1(options:any):Promise<void>{
@@ -25,7 +26,7 @@ async function retirePrivatePartitionV1(options:any):Promise<void>{
 }
 /** 🪦️ Retires a private repository through its actual caller and live control, keeping the lease image last. */
 export async function retirePrivateRepositoryRootV1(root:string,original:ScriptInvocation,control:ResourceLeaseControl):Promise<void>{
- requireIssuedResourceControlInvocationV1(control,original);const workspace=requirePrivateRepositoryWorkspaceV1(root);requireNativeStorageRootCapabilityV1(workspace,"retire-private-repository");if(!sameCallerCheckoutV1(original.capabilities,workspace))throw Error("Actual private Native workspace required for retirement");
+ requireIssuedResourceControlInvocationV1(control,original);const workspace=requirePrivateRepositoryWorkspaceV1(root);requireNativeStorageRootCapabilityV1(workspace,"retire-private-repository");if(!sameCallerCheckoutV1(original.capabilities,workspace))throw refuseTestingV1("invalid","private-repository.actual-private-native-workspace-required-for-retirement");
  const budget=repositoryCacheBudgetV1(workspace),retire=async(partition:any,options:object)=>{if(!existsSync(join(partition.directory,"image.json")))return;await retirePrivatePartitionV1({...partition,maximumPhysicalBytes:partition.capacityBytes,control,...options});};
  for(const[id,partition]of Object.entries(budget.partitions)){if(id==="leases")continue;await retire(partition,{leaseDirectory:repositoryLeaseDirectoryV1(workspace)});}
  await retire(budget.partitions.leases,{maximumLeaseDatabaseBytes:16384,leaseDirectory:budget.controlDirectory});

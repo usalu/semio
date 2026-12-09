@@ -919,6 +919,123 @@
         "id",
         "name"
       ]
+    },
+    "ListingStamp": {
+      "description": "🕰️ Kind (1 file, 2 folder, 3 link), modification time in nanoseconds and size of a node; the size of a folder is 0.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "items": false,
+      "minItems": 3
+    },
+    "ListingIndex": {
+      "description": "📇️ The persisted read model of the ticket listing: per dated day folder the listing summaries and the stamps of every folder and document the day's listing read. A day whose stamps all match is answered without reading a document; any difference rescans that day. Written atomically, last writer wins, a file of another version is ignored.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "dir": {
+                "$ref": "#/$defs/ListingStamp"
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "dir": {
+                      "$ref": "#/$defs/ListingStamp"
+                    },
+                    "doc": {
+                      "$ref": "#/$defs/ListingStamp"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "dir"
+                  ]
+                }
+              },
+              "tickets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "$ref": "#/$defs/TicketStatus"
+                    },
+                    "emoji": {
+                      "type": "string"
+                    },
+                    "goal": {
+                      "type": "string"
+                    },
+                    "parent": {
+                      "type": "string"
+                    },
+                    "prompt": {
+                      "type": "string"
+                    },
+                    "interactions": {
+                      "description": "🗨️ Every interaction the ticket document recorded, in document order, so the interaction listing is answered without reading the document.",
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/Interaction"
+                      }
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "title",
+                    "status"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "date",
+              "dir",
+              "nodes",
+              "tickets"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "days"
+      ]
     }
   }
 }

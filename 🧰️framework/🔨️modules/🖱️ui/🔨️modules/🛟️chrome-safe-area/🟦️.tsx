@@ -41,6 +41,52 @@ export interface SafeAreaBox {
   readonly bottom: number;
 }
 
+/** 🪟️ The part of a content rect that window chrome rows cover: pixels from its top edge to the lowest top-docked chip, and from its bottom edge to the highest bottom-docked chip. */
+export interface WindowChromeInsets {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+/** 🛟️ One chip (pill) of a window's chrome rows with the dock edge it sits on. */
+export interface WindowChromeChip {
+  readonly box: SafeAreaBox;
+  readonly dock: "top" | "bottom";
+}
+
+const NO_WINDOW_CHROME_INSETS: WindowChromeInsets = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+
+/** 📐️ Insets the chip rows put on `content`: a chip only counts while it overlaps the content rect, and the result rounds outward to whole pixels. Chips over the content's side edges are rows, not docks, so `left` and `right` stay 0. */
+export function windowChromeInsets(content: SafeAreaBox, chips: readonly WindowChromeChip[]): WindowChromeInsets {
+  let top = 0;
+  let bottom = 0;
+  for (const { box, dock } of chips) {
+    if (!safeAreaBoxesOverlap(box, content)) continue;
+    if (dock === "top") top = Math.max(top, box.bottom - content.top);
+    else bottom = Math.max(bottom, content.bottom - box.top);
+  }
+  return top <= 0 && bottom <= 0 ? NO_WINDOW_CHROME_INSETS : { top: Math.ceil(Math.max(0, top)), right: 0, bottom: Math.ceil(Math.max(0, bottom)), left: 0 };
+}
+
+/** 📏️ Live {@link windowChromeInsets} of `element` (a window's content, e.g. its canvas) against the chip rows of its nearest `window-body`: the Actions, Search and Window Options pills at the top and the Utilities pill at the bottom. Open panes count only through their own chip row, not their body, so framing never shrinks for an open panel. */
+export function measureWindowChromeInsets(element: Element | null | undefined): WindowChromeInsets {
+  const body = element?.closest('[data-slot="window-body"]');
+  if (!element || !body) return NO_WINDOW_CHROME_INSETS;
+  const overlaySelector = '[data-slot$="-overlay"]';
+  const chips: WindowChromeChip[] = [];
+  for (const chip of body.querySelectorAll<HTMLElement>("[data-window-frame-chip]")) {
+    const overlay = chip.closest(overlaySelector);
+    const dock = chip.dataset.dock;
+    if (!overlay || overlay.closest('[data-slot="window-body"]') !== body || (dock !== "top" && dock !== "bottom")) continue;
+    let frames = 0;
+    for (let node: Element | null = chip.parentElement; node && node !== overlay; node = node.parentElement) if (node.hasAttribute("data-window-frame")) frames++;
+    if (frames === 1) chips.push({ box: safeAreaBoxFromRect(chip.getBoundingClientRect()), dock });
+  }
+  for (const quick of body.querySelectorAll<HTMLElement>('[data-slot="window-engagement-quick-actions"]')) chips.push({ box: safeAreaBoxFromRect(quick.getBoundingClientRect()), dock: "top" });
+  return windowChromeInsets(safeAreaBoxFromRect(element.getBoundingClientRect()), chips);
+}
+
 /** 🎛️ One open anchored chrome {@link Panel}'s occupied viewport box, with the anchor it grew from. */
 export interface ChromePanelOccupancy {
   readonly key: string;

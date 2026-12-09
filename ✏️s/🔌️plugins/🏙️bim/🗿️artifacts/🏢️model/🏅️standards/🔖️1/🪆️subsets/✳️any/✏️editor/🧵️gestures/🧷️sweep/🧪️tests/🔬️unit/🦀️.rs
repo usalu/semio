@@ -93,3 +93,24 @@ async fn a_sweep_written_by_the_tool_is_inferred_with_a_length() {
     let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &rig.snapshot, |inference| inference.clone());
     assert!(inference.quantities.elements.get(&id).is_some_and(|row| row.length > 0.0));
 }
+
+#[semio_framework_async_macros::async_test]
+async fn the_indexed_wall_under_the_pointer_is_the_wall_the_scan_finds() {
+    use semio_s_artifact_bim_model_coordination::editor::bim::gestures::sweep::nearest_wall_of;
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Surface;
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    for (name, snapshot) in [("room", room()), ("lattice", semio_s_artifact_bim_model_bim::editor::bim::fixture::lattice(8, 6))] {
+        let inference = ModelInference::default();
+        let mut context = ToolContext::new(&snapshot, &inference, Surface::Plan { storey: "st-ground".into() }, "seed");
+        context.identity = Some(5);
+        for reach in [0.02, 0.1, 0.6] {
+            for step_x in -8..=36 {
+                for step_y in -8..=28 {
+                    let at = [step_x as f64 * 0.31 + 0.011, step_y as f64 * 0.29 - 0.013];
+                    let scanned = nearest_wall(&snapshot, "st-ground", at, reach).map(|(id, _, side)| (id.clone(), side));
+                    assert_eq!(nearest_wall_of(&context, at, reach).map(|(id, _, side)| (id.clone(), side)), scanned, "{name} reach {reach} at {at:?}");
+                }
+            }
+        }
+    }
+}

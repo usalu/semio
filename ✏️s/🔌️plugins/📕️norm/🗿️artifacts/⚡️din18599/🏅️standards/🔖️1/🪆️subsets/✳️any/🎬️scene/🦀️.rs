@@ -8,6 +8,7 @@ extern crate semio_s_plugin_norm_structural_scene as scene;
 pub use kit::{entities_of, entity_dependencies, entity_kind_of, EntityKindSpec, ENTITY_KINDS};
 pub use diagrams::{diagrams, flows};
 pub use handles::handles;
+pub use balance_table::{primary_factor, zone_balances, MonthlyDemand, ZoneBalance};
 
 #[path = "🧰️kit/🦀️.rs"]
 pub mod kit;
@@ -23,6 +24,9 @@ pub mod diagrams;
 
 #[path = "🕹️handles/🦀️.rs"]
 pub mod handles;
+
+#[path = "🧾️balance-table/🦀️.rs"]
+pub mod balance_table;
 
 use kit::Out;
 use layout::Layout;

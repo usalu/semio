@@ -33,7 +33,7 @@ beforeAll(async () => {
 });
 
 const withReference = (asset: Asset, referenceEnvironment: unknown): Asset => ({ ...asset, thermal: { ...asset.thermal, referenceEnvironment } }) as Asset;
-const argv = (extra: readonly string[], view = "thermal"): readonly string[] => ["--style", "realistic", "--asset", "solar-thermal-collector", "--pose", "operating", "--view", view, "--scale", String(SCALE), "--format", "svg", "--viewpoint", "elevation", "--out", "unused", "--lang", "en", ...extra];
+const argv = (extra: readonly string[], view = "thermal"): readonly string[] => ["--style", "realistic", "--asset", "solar-thermal-collector", "--pose", "operating", "--view", view, "--scale", String(SCALE), "--format", "svg", "--viewpoint", "elevation", "--out", "unused", "--language", "en", ...extra];
 
 async function exported(extra: readonly string[], asset = "solar-thermal-collector", pose = "operating"): Promise<string> {
   return withScratch(async (out) => {

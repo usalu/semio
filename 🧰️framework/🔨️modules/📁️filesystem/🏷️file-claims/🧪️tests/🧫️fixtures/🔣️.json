@@ -655,5 +655,54 @@
     }
    ]
   }
+ ],
+ "reads": [
+  {
+   "name": "events older than the retention are skipped and damaged files ignored",
+   "nowMs": 2000000000000,
+   "files": [
+    {
+     "name": "1999913599999-a-00000001.json",
+     "event": {
+      "version": 1,
+      "id": "00000001",
+      "kind": "claimed",
+      "agent": "a",
+      "path": "src/a.ts",
+      "atMs": 1999913599999
+     }
+    },
+    {
+     "name": "1999913600000-a-00000002.json",
+     "event": {
+      "version": 1,
+      "id": "00000002",
+      "kind": "claimed",
+      "agent": "a",
+      "path": "src/a.ts",
+      "atMs": 1999913600000
+     }
+    },
+    {
+     "name": "1999999999990-a-00000003.json",
+     "event": {
+      "version": 1,
+      "id": "00000003",
+      "kind": "claimed",
+      "agent": "a",
+      "path": "src/a.ts",
+      "atMs": 1999999999990
+     }
+    },
+    {
+     "name": "1999999999995-a-0000000f.json",
+     "raw": "{"
+    }
+   ],
+   "events": [
+    "00000003",
+    "00000002"
+   ]
+  }
  ]
 }

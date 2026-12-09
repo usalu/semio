@@ -22,7 +22,7 @@ impl NativeSelectionDrive{
  const VACANT:ManuallyDrop<Self>=ManuallyDrop::new(Self{frame:NativeReceivingEffect::empty(),authority:None,issuer:None});
  unsafe fn seed(target:*mut MaybeUninit<Self>,offset:usize,count:usize){unsafe{std::ptr::copy_nonoverlapping((&Self::VACANT as *const ManuallyDrop<Self>).cast::<MaybeUninit<u8>>().add(offset),target.cast::<MaybeUninit<u8>>().add(offset),count)}}
  /// 🌱️ Describes bounded vacant initialization without issuing an authority.
- pub fn seed_template()->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::new(Self::seed)}}
+ pub fn seed_template()->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::new("xlsx.selection-native",Self::seed)}}
  /// 📏 Quotes the actual idle producer authority slot.
  pub fn authority_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<OriginalEffectAuthority<SelectionProducer>>()+size_of::<Option<OriginalEffectAuthority<SelectionProducer>>>()+size_of::<Option<OriginalSourceTurnIssuerIdentity>>(),depth:1,..Default::default()}}
  /// 🏭️ Admits the producer only under a genuine paid Source turn.

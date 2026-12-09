@@ -1,2 +1,11 @@
 semio sourcing.curation.cmd v1
+# Demo session: load the demo curation, filter the pool by a query, then sort the table
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  setFilterQuery value="timber"
+  sortTable columnId=name direction=asc
+]
+actor=example
+started="0"

@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "git.broken": {
+   "en": "Git cannot read this repository: {reason}.",
+   "de": "Git kann dieses Repository nicht lesen: {reason}."
+  },
+  "git.shallow": {
+   "en": "The Git history of this repository is shallow and cannot be repaired automatically.",
+   "de": "Die Git-Historie dieses Repositorys ist flach und lässt sich nicht automatisch reparieren."
+  },
+  "git.error": {
+   "en": "The Git stage failed: {message}.",
+   "de": "Die Git-Bühne ist fehlgeschlagen: {message}."
+  },
+  "git.repaired": {
+   "en": "Git was repaired ({reason}), {count} path(s) queued again.",
+   "de": "Git wurde repariert ({reason}), {count} Pfad(e) neu eingereiht."
+  },
+  "git.stage-waiting": {
+   "en": "The Git stage waits: {reason}.",
+   "de": "Die Git-Bühne wartet: {reason}."
+  },
+  "git.say": {
+   "en": "Git stage {event}{detail}.",
+   "de": "Git-Bühne {event}{detail}."
+  }
+ }
+}

@@ -33,7 +33,7 @@ semio-os-kernel-db-storage-fs = { path = "../../📁️fs/📦️packages/🦀�
 semio-os-kernel-db-storage-memory = { path = "../../🗃️memory/📦️packages/🦀️rust" }
 semio-os-kernel-db-storage-neo4j = { path = "../../🌐️neo4j/📦️packages/🦀️rust" }
 semio-os-kernel-db-storage-postgres = { path = "../../🐘️postgres/📦️packages/🦀️rust" }
-semio-os-kernel-db-storage-sqlite = { path = "../../🪶️sqlite/📦️packages/🦀️rust" }
+semio-os-kernel-db-storage-log = { path = "../../📜️log/📦️packages/🦀️rust" }
 semio-os-kernel-db-io-driver = { path = "../../🚦️io-driver/📦️packages/🦀️rust", optional = true }
 semio-os-kernel-db-io-registry = { path = "../../📇️io-registry/📦️packages/🦀️rust", optional = true }
 semio-framework-async = { workspace = true }
@@ -49,6 +49,9 @@ semio-framework-async = { workspace = true, features = ["testkit"] }
 semio-framework-async-macros = { path = "../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust", features = ["durable-group-testing", "mutation-testing"] }
 serde_json = { workspace = true }
+serde = { workspace = true }
+semio-framework-trace = { workspace = true }
+semio-framework-trace-memory-testing = { path = "../../../../../../../🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-replication = { workspace = true }

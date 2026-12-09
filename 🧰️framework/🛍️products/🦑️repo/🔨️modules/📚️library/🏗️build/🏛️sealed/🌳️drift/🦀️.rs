@@ -49,9 +49,11 @@ fn decimal(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }
 
+static MAXIMUM_PATH: LazyLock<usize> = LazyLock::new(|| LIMITS["maximumPathCharacters"].as_u64().expect("sealed path bound") as usize);
+
 fn safe(path: &str) -> bool {
-    path.encode_utf16().count() <= LIMITS["maximumPathCharacters"].as_u64().expect("sealed path bound") as usize
-        && !path.contains(['\\', ':', '\0'])
+    (path.len() <= *MAXIMUM_PATH || path.chars().map(char::len_utf16).sum::<usize>() <= *MAXIMUM_PATH)
+        && !path.bytes().any(|byte| matches!(byte, b'\\' | b':' | 0))
         && path.split('/').all(|part| !matches!(part, "" | "." | ".."))
 }
 
@@ -205,7 +207,7 @@ fn send_drift(send: &mpsc::Sender<Value>, index: usize, changed: &mut Vec<(usize
     send.send(json!({"type":"drift","index":index,"changed":changed.iter().map(|row| &row.1).collect::<Vec<_>>()})).is_ok()
 }
 
-pub(super) fn collect(root: PathBuf, input: impl Read, send: mpsc::Sender<Value>) -> io::Result<()> {
+pub fn collect(root: PathBuf, input: impl Read, send: mpsc::Sender<Value>) -> io::Result<()> {
     if !root.is_absolute() { return Err(invalid()); }
     let maximum = limit("maximumRequestBytes");
     let mut bytes = Vec::new();

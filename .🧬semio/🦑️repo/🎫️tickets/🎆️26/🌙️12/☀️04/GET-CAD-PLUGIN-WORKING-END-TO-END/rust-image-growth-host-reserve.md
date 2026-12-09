@@ -1,0 +1,5 @@
+# Rust Image Growth Host Reserve
+
+The requested Rust image recovery used the component pass's fixed 72 GiB host reserve, rejecting growth on a 228.27 GiB host with 36.83 GiB free even though the approximately 1.94 GiB growth fits. The Rust cache budget already owns an elastic growth floor of 24 GiB or 5%; recovery now applies that rule to measured backing-volume capacity, rounding upward and refusing unknown or invalid capacity. The image's exclusive lease, maximum size, and free-after-growth checks remain in force. The generic component gate retains its independent fixed reserve.
+
+The language-independent reserve fixtures cover a 228 GiB host, a 1,000 GiB host and refusal below the larger host's reserve. SQLite independently calculates the reserve; the test also checks running-pass refusal and invalid host capacity. Red run 20261209T131848977Z-16563-bnbly8 failed on the missing law; green run 20261209T131921641Z-17175-9vsx7t passed one test and 14 assertions. No image was resized and no build was started.

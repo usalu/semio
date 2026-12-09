@@ -3,22 +3,20 @@ import {processPidExistsV1} from "../../../../../../../🔨️modules/🏃️pro
 import {existsSync,readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import type {ProcessFactsV1} from "../🟦️.ts";
+import {storeGateV1,type StoreGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 /** 📦️ Modules of sets that may not be installed on a checkout; a probe reads them only when they exist. */
-export type DoctorOptionalModuleV1="tools"|"sessions-core"|"sessions-build"|"typecheck"|"replica-backlog"|"fleet-store";
+export type DoctorOptionalModuleV1="tools"|"sessions-core"|"sessions-build";
 const OPTIONAL:Readonly<Record<DoctorOptionalModuleV1,string>>={
  tools:"../../../../../../../🔨️modules/🏃️process/🧰️tools/🟦️.ts",
  "sessions-core":"../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts",
  "sessions-build":"../../🪪️agent-sessions/🟦️.ts",
- typecheck:"../../🔬️typecheck/🟦️.ts",
- "replica-backlog":"../../../../🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts",
- "fleet-store":"../../🌐️remote-cache/🛰️fleet/🟦️.ts",
 };
 
 /** 🔌️ Everything a probe may touch outside the files of the checkout; tests replace each port. */
 export type DoctorPortsV1=Readonly<{
  root:string;environment:Readonly<Record<string,string|undefined>>;platform:"darwin"|"linux"|"win32";signal:AbortSignal;
- now():number;alive(pid:number):boolean;progress(stage:string):void;
+ now():number;store:StoreGateV1;alive(pid:number):boolean;progress(stage:string):void;
  processes():Promise<readonly ProcessFactsV1[]>;command(program:string,args:readonly string[],observation?:Readonly<{signal:AbortSignal;maximumBytes:number}>):Promise<string>;
  optional(name:DoctorOptionalModuleV1):Promise<Readonly<Record<string,unknown>>|undefined>;
 }>;
@@ -75,7 +73,7 @@ export function doctorPortsV1(root:string,overrides:Partial<DoctorPortsV1>&Pick<
  const environment=overrides.environment??process.env,platform=overrides.platform??(process.platform==="win32"?"win32":process.platform==="darwin"?"darwin":"linux"),now=overrides.now??Date.now,signal=overrides.signal;
  const command=overrides.command??((program,args,observation)=>run(program,args,environment,signal,15000,observation));
  return Object.freeze({
-  root,environment,platform,now,alive:doctorPidAliveV1,progress:()=>{},command,
+  root,environment,platform,now,store:storeGateV1,alive:doctorPidAliveV1,progress:()=>{},command,
   processes:async()=>platform==="win32"?parseWindowsProcessListingV1(await command("powershell",["-NoProfile","-NonInteractive","-Command","Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CreationDate,WorkingSetSize,CommandLine,Name | ConvertTo-Json -Compress"]),now()):parsePosixProcessListingV1(await command("ps",["-axo","pid=,ppid=,etime=,rss=,pcpu=,command="])),
   optional:async name=>{
    const url=new URL(OPTIONAL[name],import.meta.url);

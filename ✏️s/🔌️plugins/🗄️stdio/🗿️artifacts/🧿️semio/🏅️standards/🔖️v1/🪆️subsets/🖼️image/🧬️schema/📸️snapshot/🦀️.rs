@@ -47,7 +47,8 @@ pub enum SemioColorspace {
 #[value(rename_all = "camelCase")]
 pub struct SemioImageFrame {
     pub delay_ms: u32,
-    #[value(default)]
+    #[dsl(base64)]
+    #[value(default, with = "semio_framework_value::bytes", serialize_controlled_with = "semio_framework_value::bytes::to_value_controlled")]
     pub rgba8: Vec<u8>,
 }
 //#endregion 🔖️Frame
@@ -89,7 +90,8 @@ pub struct SemioImageSnapshot {
     pub frames: Vec<SemioImageFrame>,
     /// 🎨️ Embedded ICC color profile bytes, verbatim — `None` when the source carried none.
     #[state(artifact)]
-    #[value(default)]
+    #[dsl(base64)]
+    #[value(default, with = "semio_framework_value::bytes::optional", serialize_controlled_with = "semio_framework_value::bytes::optional::to_value_controlled")]
     pub icc: Option<Vec<u8>>,
     #[state(artifact)]
     #[value(default)]

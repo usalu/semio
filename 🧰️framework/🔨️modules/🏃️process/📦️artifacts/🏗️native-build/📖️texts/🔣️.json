@@ -1,0 +1,2370 @@
+{
+  "version": 1,
+  "id": "native-build",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "admission.native-growth-requires-a-compiler-owner-that": {
+      "en": "Native growth requires a compiler owner that can stop and reap the work.",
+      "de": "Native Wachstumskapazität benötigt einen Besitzer, der den Compiler stoppen und abwarten kann."
+    },
+    "admission.unknown-worker-class": {
+      "en": "Unknown worker class {workerClass}",
+      "de": "Unbekannte Worker-Klasse {workerClass}"
+    },
+    "admission.compile-budget-policy-enforcement-is-neither-report": {
+      "en": "compile budget policy: enforcement \"{enforcement}\" is neither report nor fail",
+      "de": "Compile-Budget-Richtlinie: Durchsetzung \"{enforcement}\" ist weder report noch fail"
+    },
+    "admission.admission-unit-history-append-failed": {
+      "en": "[admission] unit history append failed: {String}",
+      "de": "[admission] Anhängen an den Einheitenverlauf fehlgeschlagen: {String}"
+    },
+    "admission.quantile-of-no-values": {
+      "en": "Quantile of no values",
+      "de": "Quantil ohne Werte"
+    },
+    "admission.selected-scheduler-manifest-declares-no-admission-protoc": {
+      "en": "Selected scheduler manifest declares no admission protocol",
+      "de": "Das gewählte Scheduler-Manifest deklariert kein Admission-Protokoll"
+    },
+    "admission.selected-scheduler-manifest-is-unavailable": {
+      "en": "Selected scheduler manifest is unavailable",
+      "de": "Das gewählte Scheduler-Manifest ist nicht verfügbar"
+    },
+    "admission.build-scheduler-proof-refused": {
+      "en": "Build scheduler proof refused: {detail}",
+      "de": "Build-Scheduler-Nachweis abgelehnt: {detail}"
+    },
+    "admission.no-scheduler-compilation-lane-with-valid-source": {
+      "en": "No scheduler compilation lane with valid source proof",
+      "de": "Keine Scheduler-Compile-Lane mit gültigem Source-Nachweis"
+    },
+    "admission.bounded-scheduler-input-required": {
+      "en": "Bounded scheduler input required",
+      "de": "Begrenzte Scheduler-Eingabe erforderlich"
+    },
+    "admission.plain-scheduler-file-required": {
+      "en": "Plain scheduler file required",
+      "de": "Einfache Scheduler-Datei erforderlich"
+    },
+    "admission.one-scheduler-manifest-path-required": {
+      "en": "One scheduler manifest path required",
+      "de": "Genau ein Scheduler-Manifestpfad erforderlich"
+    },
+    "admission.unknown-post-link-tool": {
+      "en": "Unknown post-link tool {name}",
+      "de": "Unbekanntes Post-Link-Tool {name}"
+    },
+    "admission.build-scheduler-source-receipt-changed": {
+      "en": "Build scheduler source receipt changed",
+      "de": "Build-Scheduler-Source-Beleg hat sich geändert"
+    },
+    "admission.build-scheduler-executable-receipt-could-not-be": {
+      "en": "Build scheduler executable receipt could not be captured",
+      "de": "Build-Scheduler-Executable-Beleg konnte nicht erfasst werden"
+    },
+    "admission.bounded-scheduler-environment-required": {
+      "en": "Bounded scheduler environment required: {name}",
+      "de": "Begrenzte Scheduler-Umgebung erforderlich: {name}"
+    },
+    "admission.unit-output-footprint-was-never-measured": {
+      "en": "Unit output footprint was never measured: {key}",
+      "de": "Ausgabeumfang der Einheit wurde nie gemessen: {key}"
+    },
+    "admission.unknown-build-pass": {
+      "en": "Unknown build pass {pass}",
+      "de": "Unbekannter Build-Durchlauf {pass}"
+    },
+    "admission.invalid-compiler-broker-memory-allowance": {
+      "en": "Invalid compiler broker memory allowance",
+      "de": "Ungültiges Speicherkontingent des Compiler-Brokers"
+    },
+    "recipe.canonical-recorded-cargo-resolver-lock-required": {
+      "en": "Canonical recorded Cargo resolver lock required",
+      "de": "Kanonisches aufgezeichnetes Cargo-Resolver-Lock erforderlich"
+    },
+    "recipe.one-exact-recorded-cargo-resolver-lock-required": {
+      "en": "One exact recorded Cargo resolver lock required",
+      "de": "Genau ein aufgezeichnetes Cargo-Resolver-Lock erforderlich"
+    },
+    "recipe.owned-cargo-resolver-lock-bytes-changed": {
+      "en": "Owned Cargo resolver lock bytes changed",
+      "de": "Eigene Cargo-Resolver-Lock-Bytes haben sich geändert"
+    },
+    "recipe.live-owned-cargo-resolver-lock-required": {
+      "en": "Live owned Cargo resolver lock required",
+      "de": "Aktives eigenes Cargo-Resolver-Lock erforderlich"
+    },
+    "recipe.selected-compiler-workspace-and-cargo-lock-roots": {
+      "en": "Selected compiler workspace and Cargo lock roots required",
+      "de": "Gewählte Compiler-Workspace- und Cargo-Lock-Wurzeln erforderlich"
+    },
+    "jobserver.jobserver-closed": {
+      "en": "Jobserver closed",
+      "de": "Jobserver geschlossen"
+    },
+    "jobserver.jobserver-size-out-of-range": {
+      "en": "Jobserver size out of range",
+      "de": "Jobserver-Größe außerhalb des Bereichs"
+    },
+    "jobserver.jobserver-opportunity-elapsed": {
+      "en": "Jobserver opportunity elapsed",
+      "de": "Jobserver-Gelegenheit abgelaufen"
+    },
+    "jobserver.finite-jobserver-opportunity-required": {
+      "en": "Finite jobserver opportunity required",
+      "de": "Endliche Jobserver-Gelegenheit erforderlich"
+    },
+    "storage.bounded-live-native-backing-ancestry-required": {
+      "en": "Bounded live Native backing ancestry required",
+      "de": "Begrenzte aktive Native-Backing-Ahnenkette erforderlich"
+    },
+    "storage.exact-ordered-retained-roots-and-an-absent": {
+      "en": "Exact ordered retained roots and an absent stage selection required",
+      "de": "Exakte geordnete beibehaltene Wurzeln und eine fehlende Stage-Auswahl erforderlich"
+    },
+    "storage.closed-selective-artifact-input-stage-required": {
+      "en": "Closed selective artifact input stage required",
+      "de": "Geschlossene selektive Artefakteingabe-Stage erforderlich"
+    },
+    "storage.closed-distinct-current-artifact-input-observation-requi": {
+      "en": "Closed distinct current artifact input observation required",
+      "de": "Geschlossene eindeutige aktuelle Artefakteingabe-Beobachtung erforderlich"
+    },
+    "storage.complete-unique-disjoint-immutable-group-roots-required": {
+      "en": "Complete unique disjoint immutable group roots required",
+      "de": "Vollständige eindeutige disjunkte unveränderliche Gruppenwurzeln erforderlich"
+    },
+    "storage.complete-immutable-input-group-aggregate-capacity-exceed": {
+      "en": "Complete immutable input group aggregate capacity exceeded",
+      "de": "Gesamtkapazität der vollständigen unveränderlichen Eingabegruppe überschritten"
+    },
+    "storage.bounded-primitive-immutable-group-file-required": {
+      "en": "Bounded primitive immutable group file required",
+      "de": "Begrenzte primitive unveränderliche Gruppendatei erforderlich"
+    },
+    "storage.exact-immutable-group-batch-purpose-required": {
+      "en": "Exact immutable group batch purpose required",
+      "de": "Exakter Zweck des unveränderlichen Gruppenbatches erforderlich"
+    },
+    "storage.exact-protected-parent-journal-policy-required": {
+      "en": "Exact protected parent journal policy required",
+      "de": "Exakte geschützte Journal-Richtlinie des übergeordneten Elements erforderlich"
+    },
+    "storage.finite-native-relocation-hint-required": {
+      "en": "Finite Native relocation hint required",
+      "de": "Endlicher Native-Relokationshinweis erforderlich"
+    },
+    "storage.exact-native-ancestry-relocation-scope-required": {
+      "en": "Exact Native ancestry relocation scope required",
+      "de": "Exakter Relokationsbereich der Native-Ahnenkette erforderlich"
+    },
+    "storage.closed-native-ancestry-relocation-required": {
+      "en": "Closed Native ancestry relocation required",
+      "de": "Geschlossene Relokation der Native-Ahnenkette erforderlich"
+    },
+    "storage.native-image-changed-during-ancestry-rebinding": {
+      "en": "Native image changed during ancestry rebinding",
+      "de": "Native-Image hat sich während der Neubindung der Ahnenkette geändert"
+    },
+    "storage.verified-native-image-move-required": {
+      "en": "Verified Native image move required",
+      "de": "Verifizierte Native-Image-Verschiebung erforderlich"
+    },
+    "storage.original-native-image-ancestry-required": {
+      "en": "Original Native image ancestry required",
+      "de": "Ursprüngliche Native-Image-Ahnenkette erforderlich"
+    },
+    "storage.detached-original-native-image-root-required": {
+      "en": "Detached original Native image root required",
+      "de": "Abgetrennte ursprüngliche Native-Image-Wurzel erforderlich"
+    },
+    "storage.original-native-image-backing-required": {
+      "en": "Original Native image backing required",
+      "de": "Ursprüngliches Native-Image-Backing erforderlich"
+    },
+    "storage.closed-native-image-receipt-required": {
+      "en": "Closed Native image receipt required",
+      "de": "Geschlossener Native-Image-Beleg erforderlich"
+    },
+    "storage.settled-native-image-publication-required": {
+      "en": "Settled Native image publication required",
+      "de": "Abgeschlossene Native-Image-Veröffentlichung erforderlich"
+    },
+    "storage.actual-recovered-committed-child-required": {
+      "en": "Actual recovered committed child required",
+      "de": "Tatsächlich wiederhergestelltes committetes Kind erforderlich"
+    },
+    "storage.closed-entered-funding-cleanup-evidence-required": {
+      "en": "Closed entered funding cleanup evidence required",
+      "de": "Geschlossener Nachweis der Bereinigung der eingetretenen Finanzierung erforderlich"
+    },
+    "storage.mounted-image-required": {
+      "en": "Mounted image required",
+      "de": "Eingehängtes Image erforderlich"
+    },
+    "storage.loop-device-required-for": {
+      "en": "Loop device required for {image}",
+      "de": "Loop-Gerät für {image} erforderlich"
+    },
+    "storage.canonical-image-mount-required-for-a-refresh": {
+      "en": "Canonical image mount required for a refresh",
+      "de": "Kanonischer Image-Mount für eine Aktualisierung erforderlich"
+    },
+    "storage.ensured-sibling-volume-required": {
+      "en": "Ensured sibling volume required",
+      "de": "Sichergestelltes Geschwister-Volume erforderlich"
+    },
+    "storage.sibling-volume-required-in": {
+      "en": "Sibling volume {volumeName} required in {container}",
+      "de": "Geschwister-Volume {volumeName} in {container} erforderlich"
+    },
+    "storage.apfs-container-does-not-belong-to-the": {
+      "en": "APFS container {container} does not belong to the image {image}",
+      "de": "APFS-Container {container} gehört nicht zum Image {image}"
+    },
+    "storage.mount-point-holds-stray-entries": {
+      "en": "Refusing to mount over {mountPoint}: it is not a mount yet and holds {count} entries that the mount would hide ({entries}). Move or remove them first.",
+      "de": "Einhängen über {mountPoint} abgelehnt: es ist noch kein Mount und enthält {count} Einträge, die das Einhängen verdecken würde ({entries}). Zuerst verschieben oder entfernen."
+    },
+    "storage.image-not-mounted-writer-refused": {
+      "en": "Refusing to write below {mountPoint}: the image is not mounted there, so the write would land on the host volume and be hidden by the next mount.",
+      "de": "Schreiben unterhalb von {mountPoint} abgelehnt: das Abbild ist dort nicht eingehängt, der Schreibvorgang landete auf dem Host-Volume und würde vom nächsten Einhängen verdeckt."
+    },
+    "storage.apfs-container-of-required": {
+      "en": "APFS container of {mountPoint} required",
+      "de": "APFS-Container von {mountPoint} erforderlich"
+    },
+    "storage.native-image-cannot-attach-on-the-volume": {
+      "en": "Native image cannot attach on the volume mounted without owners at {mountPoint}. Enable ownership on the hosting volume before rerunning repo.",
+      "de": "Native-Image kann nicht auf dem ohne Eigentümer eingehängten Volume unter {mountPoint} angebunden werden. Eigentümerschaft auf dem hostenden Volume aktivieren, bevor repo erneut ausgeführt wird."
+    },
+    "storage.unit-aligned-native-image-size-required": {
+      "en": "Unit-aligned Native image size required",
+      "de": "Einheitenausgerichtete Native-Image-Größe erforderlich"
+    },
+    "storage.unit-aligned-native-image-sizes-required": {
+      "en": "Unit-aligned Native image sizes required",
+      "de": "Einheitenausgerichtete Native-Image-Größen erforderlich"
+    },
+    "storage.whole-mebibytes-required": {
+      "en": "Whole mebibytes required",
+      "de": "Ganze Mebibyte erforderlich"
+    },
+    "storage.mounted-home-image-required-before-a-shard": {
+      "en": "Mounted home image required before a shard is mounted: {mountPoint}",
+      "de": "Eingehängtes Home-Image vor dem Einhängen eines Shards erforderlich: {mountPoint}"
+    },
+    "storage.image-shard-event-exceeds-its-line-bound": {
+      "en": "Image shard event exceeds its line bound",
+      "de": "Image-Shard-Ereignis überschreitet seine Zeilengrenze"
+    },
+    "storage.image-shard-ledger-exceeds-its-bound": {
+      "en": "Image shard ledger exceeds its bound",
+      "de": "Image-Shard-Ledger überschreitet seine Grenze"
+    },
+    "storage.image-shard-capacity-within-the-host-commitment": {
+      "en": "Image shard capacity within the host commitment budget required: {capacityBytes}",
+      "de": "Image-Shard-Kapazität innerhalb des Commitment-Budgets des Hosts erforderlich: {capacityBytes}"
+    },
+    "storage.image-shard-capacity-within-the-commitment-budget": {
+      "en": "Image shard capacity within the commitment budget required: {capacityBytes}",
+      "de": "Image-Shard-Kapazität innerhalb des Commitment-Budgets erforderlich: {capacityBytes}"
+    },
+    "storage.image-shard-capacity-within-the-cap-required": {
+      "en": "Image shard capacity within the cap required: {capacityBytes}",
+      "de": "Image-Shard-Kapazität innerhalb der Obergrenze erforderlich: {capacityBytes}"
+    },
+    "storage.image-shard-limit-reached": {
+      "en": "Image shard limit reached",
+      "de": "Image-Shard-Limit erreicht"
+    },
+    "storage.image-shard-is-live-already": {
+      "en": "Image shard {id} is live already",
+      "de": "Image-Shard {id} ist bereits aktiv"
+    },
+    "storage.shard-key-of-a-declared-root-required": {
+      "en": "Shard key of a declared root required: {key}",
+      "de": "Shard-Schlüssel einer deklarierten Wurzel erforderlich: {key}"
+    },
+    "storage.live-image-shard-required-to-retire": {
+      "en": "Live image shard required to retire {id}",
+      "de": "Aktiver Image-Shard zum Außerbetriebnehmen von {id} erforderlich"
+    },
+    "storage.live-image-shard-required-to-shrink": {
+      "en": "Live image shard required to shrink {id}",
+      "de": "Aktiver Image-Shard zum Verkleinern von {id} erforderlich"
+    },
+    "storage.live-image-shard-required-to-grow": {
+      "en": "Live image shard required to grow {id}",
+      "de": "Aktiver Image-Shard zum Vergrößern von {id} erforderlich"
+    },
+    "storage.image-shard-id-belongs-to": {
+      "en": "Image shard id {id} belongs to {key}",
+      "de": "Image-Shard-ID {id} gehört zu {key}"
+    },
+    "storage.closed-image-shard-event-required": {
+      "en": "Closed image shard event required",
+      "de": "Geschlossenes Image-Shard-Ereignis erforderlich"
+    },
+    "storage.declared-shard-root-required": {
+      "en": "Declared shard root required",
+      "de": "Deklarierte Shard-Wurzel erforderlich"
+    },
+    "storage.disjoint-shard-roots-required-and": {
+      "en": "Disjoint shard roots required: {prefix} and {prefix2}",
+      "de": "Disjunkte Shard-Wurzeln erforderlich: {prefix} und {prefix2}"
+    },
+    "storage.anchored-shard-key-pattern-required": {
+      "en": "Anchored shard key pattern required: {pattern}",
+      "de": "Verankertes Shard-Schlüsselmuster erforderlich: {pattern}"
+    },
+    "storage.closed-image-shard-rule-required": {
+      "en": "Closed image shard rule required",
+      "de": "Geschlossene Image-Shard-Regel erforderlich"
+    },
+    "storage.loop-device-of-the-image-required": {
+      "en": "Loop device of the image required: {image}",
+      "de": "Loop-Gerät des Images erforderlich: {image}"
+    },
+    "storage.larger-aligned-image-size-required": {
+      "en": "Larger aligned image size required",
+      "de": "Größere ausgerichtete Image-Größe erforderlich"
+    },
+    "storage.original-native-owner-allocation-disagrees-with-quote": {
+      "en": "Original Native owner allocation disagrees with quote",
+      "de": "Zuteilung des ursprünglichen Native-Eigentümers widerspricht dem Angebot"
+    },
+    "storage.original-native-owner-allocation-is-ambiguous": {
+      "en": "Original Native owner allocation is ambiguous",
+      "de": "Zuteilung des ursprünglichen Native-Eigentümers ist mehrdeutig"
+    },
+    "storage.closed-native-storage-owner-quote-required": {
+      "en": "Closed Native storage owner quote required",
+      "de": "Geschlossenes Native-Speichereigentümer-Angebot erforderlich"
+    },
+    "storage.existing-native-journal-changed-before-shared-handoff": {
+      "en": "Existing Native journal changed before shared handoff",
+      "de": "Bestehendes Native-Journal hat sich vor der gemeinsamen Übergabe geändert"
+    },
+    "storage.existing-native-journal-changed-during-shared-observatio": {
+      "en": "Existing Native journal changed during shared observation",
+      "de": "Bestehendes Native-Journal hat sich während der gemeinsamen Beobachtung geändert"
+    },
+    "storage.bounded-regular-existing-native-journal-required": {
+      "en": "Bounded regular existing Native journal required",
+      "de": "Begrenztes reguläres bestehendes Native-Journal erforderlich"
+    },
+    "storage.existing-initialized-native-journal-required": {
+      "en": "Existing initialized Native journal required",
+      "de": "Bestehendes initialisiertes Native-Journal erforderlich"
+    },
+    "storage.exact-existing-native-backing-required": {
+      "en": "Exact existing Native backing required",
+      "de": "Exaktes bestehendes Native-Backing erforderlich"
+    },
+    "storage.exact-existing-native-observation-policy-required": {
+      "en": "Exact existing Native observation policy required",
+      "de": "Exakte Beobachtungsrichtlinie für bestehendes Native erforderlich"
+    },
+    "storage.unknown-existing-native-journal-bytes": {
+      "en": "Unknown existing Native journal bytes",
+      "de": "Unbekannte Bytes im bestehenden Native-Journal"
+    },
+    "storage.complete-existing-native-journal-required": {
+      "en": "Complete existing Native journal required",
+      "de": "Vollständiges bestehendes Native-Journal erforderlich"
+    },
+    "storage.only-defining-current-filesystem-and-empty-journal": {
+      "en": "Only defining current filesystem and empty journal roles may precede initial allocation",
+      "de": "Nur definierende aktuelle Dateisystem- und leere Journal-Rollen dürfen der initialen Zuteilung vorausgehen"
+    },
+    "storage.actual-current-empty-unfunded-initialization-required": {
+      "en": "Actual current empty unfunded initialization required",
+      "de": "Tatsächliche aktuelle leere nicht finanzierte Initialisierung erforderlich"
+    },
+    "storage.actual-whole-artifact-exceeds-its-retained-native": {
+      "en": "Actual whole artifact exceeds its retained Native funding ({bytes} bytes allocated, {maximumBytes} bytes reserved)",
+      "de": "Tatsächliches gesamtes Artefakt überschreitet die beibehaltene Native-Finanzierung ({bytes} Bytes zugeteilt, {maximumBytes} Bytes reserviert)"
+    },
+    "storage.actual-current-attached-directory-funding-anchor-require": {
+      "en": "Actual current attached directory funding anchor required",
+      "de": "Tatsächlicher aktueller Finanzierungsanker des angebundenen Verzeichnisses erforderlich"
+    },
+    "storage.actual-published-native-funding-enforcement-envelope-req": {
+      "en": "Actual published Native funding enforcement envelope required",
+      "de": "Tatsächliche veröffentlichte Native-Finanzierungs-Durchsetzungshülle erforderlich"
+    },
+    "storage.exact-current-reserved-replacement-required": {
+      "en": "Exact current reserved replacement required",
+      "de": "Exakter aktueller reservierter Ersatz erforderlich"
+    },
+    "storage.available-exact-replacement-capacity-delta-required": {
+      "en": "Available exact replacement capacity delta required",
+      "de": "Verfügbares exaktes Ersatzkapazitäts-Delta erforderlich"
+    },
+    "storage.actual-committed-funding-predecessor-required": {
+      "en": "Actual committed funding predecessor required",
+      "de": "Tatsächlicher committeter Finanzierungsvorgänger erforderlich"
+    },
+    "storage.exact-native-funding-journal-predecessor-required": {
+      "en": "Exact native funding journal predecessor required",
+      "de": "Exakter nativer Finanzierungs-Journal-Vorgänger erforderlich"
+    },
+    "storage.exact-settled-native-replacement-funding-without-retaine": {
+      "en": "Exact settled native replacement funding without retained predecessor required",
+      "de": "Exakte abgeschlossene native Ersatzfinanzierung ohne beibehaltenen Vorgänger erforderlich"
+    },
+    "storage.retained-committed-predecessor-and-exact-reserved-delta": {
+      "en": "Retained committed predecessor and exact reserved delta required",
+      "de": "Beibehaltener committeter Vorgänger und exaktes reserviertes Delta erforderlich"
+    },
+    "storage.exact-native-replacement-funding-association-required": {
+      "en": "Exact native replacement funding association required",
+      "de": "Exakte native Ersatzfinanzierungs-Zuordnung erforderlich"
+    },
+    "storage.published-native-funding-backing-changed": {
+      "en": "Published Native funding backing changed",
+      "de": "Veröffentlichtes Native-Finanzierungs-Backing hat sich geändert"
+    },
+    "storage.exact-published-native-funding-physical-backing-required": {
+      "en": "Exact published Native funding physical backing required",
+      "de": "Exaktes physisches Backing der veröffentlichten Native-Finanzierung erforderlich"
+    },
+    "storage.canonical-native-funding-root-required": {
+      "en": "Canonical Native funding root required",
+      "de": "Kanonische Native-Finanzierungswurzel erforderlich"
+    },
+    "storage.original-native-funding-claim-data-required": {
+      "en": "Original native funding claim DATA required",
+      "de": "Ursprüngliche DATA des nativen Finanzierungsanspruchs erforderlich"
+    },
+    "storage.actual-settled-current-funding-required": {
+      "en": "Actual settled current funding required",
+      "de": "Tatsächliche abgeschlossene aktuelle Finanzierung erforderlich"
+    },
+    "storage.original-native-funding-physical-backing-required": {
+      "en": "Original native funding physical backing required",
+      "de": "Ursprüngliches physisches Backing der nativen Finanzierung erforderlich"
+    },
+    "storage.native-funding-replacement-claim-already-in-flight": {
+      "en": "Native funding replacement claim already in flight",
+      "de": "Nativer Finanzierungs-Ersatzanspruch bereits in Bearbeitung"
+    },
+    "storage.exact-actual-durable-funding-association-required": {
+      "en": "Exact actual durable funding association required",
+      "de": "Exakte tatsächliche dauerhafte Finanzierungszuordnung erforderlich"
+    },
+    "storage.new-current-funding-must-require-a-positive": {
+      "en": "New current funding must require a positive separately admitted delta",
+      "de": "Neue aktuelle Finanzierung muss ein positives separat zugelassenes Delta erfordern"
+    },
+    "storage.actual-live-native-funding-replacement-claim-required": {
+      "en": "Actual live native funding replacement claim required",
+      "de": "Tatsächlicher aktiver nativer Finanzierungs-Ersatzanspruch erforderlich"
+    },
+    "storage.complete-native-funding-owner-required": {
+      "en": "Complete native funding owner required",
+      "de": "Vollständiger nativer Finanzierungseigentümer erforderlich"
+    },
+    "storage.closed-native-funding-options-required": {
+      "en": "Closed native funding options required",
+      "de": "Geschlossene native Finanzierungsoptionen erforderlich"
+    },
+    "storage.own-native-funding-options-required": {
+      "en": "Own native funding options required",
+      "de": "Eigene native Finanzierungsoptionen erforderlich"
+    },
+    "storage.own-native-funding-data-fields-required": {
+      "en": "Own native funding DATA fields required",
+      "de": "Eigene DATA-Felder der nativen Finanzierung erforderlich"
+    },
+    "storage.bounded-native-funding-data-required": {
+      "en": "Bounded native funding DATA required",
+      "de": "Begrenzte DATA der nativen Finanzierung erforderlich"
+    },
+    "storage.closed-native-funding-data-required": {
+      "en": "Closed native funding DATA required",
+      "de": "Geschlossene DATA der nativen Finanzierung erforderlich"
+    },
+    "storage.original-actual-funding-journal-changed-during-metadata": {
+      "en": "Original actual funding journal changed during metadata retirement",
+      "de": "Ursprüngliches tatsächliches Finanzierungsjournal hat sich während der Metadaten-Außerbetriebnahme geändert"
+    },
+    "storage.exact-absent-metadata-stage-required": {
+      "en": "Exact absent metadata stage required",
+      "de": "Exakte fehlende Metadaten-Stage erforderlich"
+    },
+    "storage.exact-current-metadata-retirement-completion-required": {
+      "en": "Exact current metadata retirement completion required",
+      "de": "Exakter Abschluss der aktuellen Metadaten-Außerbetriebnahme erforderlich"
+    },
+    "storage.actual-fresh-current-metadata-entry-required": {
+      "en": "Actual fresh current metadata entry required",
+      "de": "Tatsächlicher frischer aktueller Metadateneintrag erforderlich"
+    },
+    "storage.all-marker-stages-must-be-absent-for": {
+      "en": "All marker stages must be absent for current metadata-only restart",
+      "de": "Alle Marker-Stages müssen für einen aktuellen reinen Metadaten-Neustart fehlen"
+    },
+    "storage.actual-complete-current-metadata-stage-required-for": {
+      "en": "Actual complete current metadata stage required for prepared prefix",
+      "de": "Tatsächliche vollständige aktuelle Metadaten-Stage für das vorbereitete Präfix erforderlich"
+    },
+    "storage.actual-attested-current-metadata-content-required": {
+      "en": "Actual attested current metadata content required",
+      "de": "Tatsächlich bestätigter aktueller Metadateninhalt erforderlich"
+    },
+    "storage.stable-current-system-metadata-bytes-required": {
+      "en": "Stable current system metadata bytes required",
+      "de": "Stabile aktuelle Systemmetadaten-Bytes erforderlich"
+    },
+    "storage.current-metadata-read-made-no-progress": {
+      "en": "Current metadata read made no progress",
+      "de": "Lesen der aktuellen Metadaten hat keinen Fortschritt erzielt"
+    },
+    "storage.actual-current-metadata-read-descriptor-required": {
+      "en": "Actual current metadata read descriptor required",
+      "de": "Tatsächlicher Deskriptor zum Lesen der aktuellen Metadaten erforderlich"
+    },
+    "storage.same-actual-current-metadata-entry-required": {
+      "en": "Same actual current metadata entry required",
+      "de": "Derselbe tatsächliche aktuelle Metadateneintrag erforderlich"
+    },
+    "storage.bounded-current-system-metadata-file-required": {
+      "en": "Bounded current system metadata file required",
+      "de": "Begrenzte aktuelle Systemmetadaten-Datei erforderlich"
+    },
+    "storage.same-fresh-original-metadata-entry-required": {
+      "en": "Same fresh original metadata entry required",
+      "de": "Derselbe frische ursprüngliche Metadateneintrag erforderlich"
+    },
+    "storage.actual-original-current-metadata-target-required": {
+      "en": "Actual original current metadata target required",
+      "de": "Tatsächliches ursprüngliches aktuelles Metadatenziel erforderlich"
+    },
+    "storage.durable-current-metadata-baseline-required": {
+      "en": "Durable current metadata baseline required",
+      "de": "Dauerhafte aktuelle Metadaten-Baseline erforderlich"
+    },
+    "storage.original-funding-journal-changed-during-current-intent": {
+      "en": "Original funding journal changed during current intent retirement",
+      "de": "Ursprüngliches Finanzierungsjournal hat sich während der Außerbetriebnahme des aktuellen Intents geändert"
+    },
+    "storage.exact-current-fixed-intent-retirement-roster-required": {
+      "en": "Exact current fixed intent retirement roster required",
+      "de": "Exaktes aktuelles Außerbetriebnahme-Roster für feste Intents erforderlich"
+    },
+    "storage.exact-attested-current-fixed-intent-metadata-required": {
+      "en": "Exact attested current fixed intent metadata required",
+      "de": "Exakte bestätigte aktuelle Metadaten fester Intents erforderlich"
+    },
+    "storage.exact-bounded-current-fixed-intent-entry-required": {
+      "en": "Exact bounded current fixed intent entry required",
+      "de": "Exakter begrenzter aktueller Eintrag fester Intents erforderlich"
+    },
+    "storage.exact-current-marker-and-root-roster-required": {
+      "en": "Exact current marker and root roster required through draft retirement",
+      "de": "Exaktes aktuelles Marker- und Wurzel-Roster bis zur Draft-Außerbetriebnahme erforderlich"
+    },
+    "storage.actual-current-marker-descriptor-required": {
+      "en": "Actual current marker descriptor required",
+      "de": "Tatsächlicher aktueller Marker-Deskriptor erforderlich"
+    },
+    "storage.actual-prior-metadata-reservation-required": {
+      "en": "Actual prior metadata reservation required",
+      "de": "Tatsächliche vorherige Metadatenreservierung erforderlich"
+    },
+    "storage.unknown-marker-stage-remains-retained-before-durable": {
+      "en": "Unknown marker stage remains retained before durable baseline",
+      "de": "Unbekannte Marker-Stage bleibt vor der dauerhaften Baseline erhalten"
+    },
+    "storage.exact-original-current-funding-marker-required-for": {
+      "en": "Exact original current funding marker required for draft intent role",
+      "de": "Exakter ursprünglicher aktueller Finanzierungsmarker für die Draft-Intent-Rolle erforderlich"
+    },
+    "storage.exact-current-intent-metadata-creation-mode-required": {
+      "en": "Exact current intent metadata creation mode required",
+      "de": "Exakter Erstellungsmodus der aktuellen Intent-Metadaten erforderlich"
+    },
+    "storage.current-metadata-baseline-event-changed": {
+      "en": "Current metadata baseline event changed",
+      "de": "Ereignis der aktuellen Metadaten-Baseline hat sich geändert"
+    },
+    "storage.retired-current-metadata-intent-reappeared": {
+      "en": "Retired current metadata intent reappeared",
+      "de": "Außer Betrieb genommener aktueller Metadaten-Intent ist wieder aufgetaucht"
+    },
+    "storage.exact-actual-settled-metadata-allocation-journal-require": {
+      "en": "Exact actual settled metadata allocation journal required",
+      "de": "Exaktes tatsächliches abgeschlossenes Metadaten-Zuteilungsjournal erforderlich"
+    },
+    "storage.prepared-complete-events-must-recover-through-their": {
+      "en": "Prepared complete events must recover through their owner",
+      "de": "Vorbereitete vollständige Ereignisse müssen über ihren Eigentümer wiederhergestellt werden"
+    },
+    "storage.bounded-current-metadata-intent-path-required": {
+      "en": "Bounded current metadata intent path required",
+      "de": "Begrenzter aktueller Metadaten-Intent-Pfad erforderlich"
+    },
+    "storage.original-current-funding-physical-backing-required": {
+      "en": "Original current funding physical backing required",
+      "de": "Ursprüngliches physisches Backing der aktuellen Finanzierung erforderlich"
+    },
+    "storage.actual-current-settled-funding-and-defining-native": {
+      "en": "Actual current settled funding and defining Native cleanup scope required",
+      "de": "Tatsächliche aktuelle abgeschlossene Finanzierung und definierender Native-Bereinigungsumfang erforderlich"
+    },
+    "storage.closed-current-funded-metadata-retirement-required": {
+      "en": "Closed current funded metadata retirement required",
+      "de": "Geschlossene aktuelle finanzierte Metadaten-Außerbetriebnahme erforderlich"
+    },
+    "storage.actual-fresh-native-current-metadata-grant-required": {
+      "en": "Actual fresh Native current metadata grant required",
+      "de": "Tatsächliche frische aktuelle Native-Metadatengewährung erforderlich"
+    },
+    "storage.own-funded-metadata-allocation-data-fields-required": {
+      "en": "Own funded metadata allocation data fields required",
+      "de": "Eigene Datenfelder der finanzierten Metadatenzuteilung erforderlich"
+    },
+    "storage.bounded-funded-metadata-allocation-required": {
+      "en": "Bounded funded metadata allocation required",
+      "de": "Begrenzte finanzierte Metadatenzuteilung erforderlich"
+    },
+    "storage.closed-own-funded-metadata-allocation-required": {
+      "en": "Closed own funded metadata allocation required",
+      "de": "Geschlossene eigene finanzierte Metadatenzuteilung erforderlich"
+    },
+    "storage.bounded-ordinary-current-metadata-prefix-required": {
+      "en": "Bounded ordinary current metadata prefix required",
+      "de": "Begrenztes gewöhnliches aktuelles Metadatenpräfix erforderlich"
+    },
+    "storage.ordinary-current-metadata-prefix-bytes-required": {
+      "en": "Ordinary current metadata prefix bytes required",
+      "de": "Bytes des gewöhnlichen aktuellen Metadatenpräfixes erforderlich"
+    },
+    "storage.bounded-current-metadata-prefix-required": {
+      "en": "Bounded current metadata prefix required",
+      "de": "Begrenztes aktuelles Metadatenpräfix erforderlich"
+    },
+    "storage.actual-funding-association-required-for-current-metadata": {
+      "en": "Actual funding association required for current metadata codec",
+      "de": "Tatsächliche Finanzierungszuordnung für den aktuellen Metadaten-Codec erforderlich"
+    },
+    "storage.closed-actual-funded-metadata-allocation-required": {
+      "en": "Closed actual funded metadata allocation required",
+      "de": "Geschlossene tatsächliche finanzierte Metadatenzuteilung erforderlich"
+    },
+    "storage.exact-actual-current-prepared-metadata-prefix-required": {
+      "en": "Exact actual current prepared metadata prefix required",
+      "de": "Exaktes tatsächliches aktuelles vorbereitetes Metadatenpräfix erforderlich"
+    },
+    "storage.exact-actual-current-baseline-metadata-prefix-required": {
+      "en": "Exact actual current baseline metadata prefix required",
+      "de": "Exaktes tatsächliches aktuelles Baseline-Metadatenpräfix erforderlich"
+    },
+    "storage.bounded-single-current-baseline-draft-required": {
+      "en": "Bounded single current baseline draft required",
+      "de": "Begrenzter einzelner aktueller Baseline-Draft erforderlich"
+    },
+    "storage.exact-current-system-metadata-creation-mode-required": {
+      "en": "Exact current system metadata creation mode required",
+      "de": "Exakter Erstellungsmodus der aktuellen Systemmetadaten erforderlich"
+    },
+    "storage.exact-fresh-current-windows-metadata-facts-required": {
+      "en": "Exact fresh current Windows metadata facts required",
+      "de": "Exakte frische aktuelle Windows-Metadatenfakten erforderlich"
+    },
+    "storage.bounded-actual-empty-prefix-or-canonical-current": {
+      "en": "Bounded actual empty prefix or canonical current system metadata required",
+      "de": "Begrenztes tatsächliches leeres Präfix oder kanonische aktuelle Systemmetadaten erforderlich"
+    },
+    "storage.exact-current-windows-metadata-parent-and-target": {
+      "en": "Exact current Windows metadata parent and target required",
+      "de": "Exaktes aktuelles Windows-Metadaten-Elternelement und -Ziel erforderlich"
+    },
+    "storage.complete-actual-current-metadata-roster-required": {
+      "en": "Complete actual current metadata roster required",
+      "de": "Vollständiges tatsächliches aktuelles Metadaten-Roster erforderlich"
+    },
+    "storage.exact-current-metadata-parent-and-original-target": {
+      "en": "Exact current metadata parent and original target required",
+      "de": "Exaktes aktuelles Metadaten-Elternelement und ursprüngliches Ziel erforderlich"
+    },
+    "storage.exact-actual-settled-funding-and-current-metadata": {
+      "en": "Exact actual settled funding and current metadata role baseline required",
+      "de": "Exakte tatsächliche abgeschlossene Finanzierung und aktuelle Metadaten-Rollen-Baseline erforderlich"
+    },
+    "storage.closed-actual-system-metadata-observations-required": {
+      "en": "Closed actual system metadata observations required",
+      "de": "Geschlossene tatsächliche Systemmetadaten-Beobachtungen erforderlich"
+    },
+    "storage.closed-funded-current-metadata-baseline-required": {
+      "en": "Closed funded current metadata baseline required",
+      "de": "Geschlossene finanzierte aktuelle Metadaten-Baseline erforderlich"
+    },
+    "storage.bounded-current-metadata-baseline-required": {
+      "en": "Bounded current metadata baseline required",
+      "de": "Begrenzte aktuelle Metadaten-Baseline erforderlich"
+    },
+    "storage.bounded-ordinary-current-metadata-bytes-required": {
+      "en": "Bounded ordinary current metadata bytes required",
+      "de": "Begrenzte gewöhnliche aktuelle Metadaten-Bytes erforderlich"
+    },
+    "storage.actual-canonical-current-metadata-bytes-required": {
+      "en": "Actual canonical current metadata bytes required",
+      "de": "Tatsächliche kanonische aktuelle Metadaten-Bytes erforderlich"
+    },
+    "storage.actual-current-settled-funding-and-code-owned": {
+      "en": "Actual current settled funding and code-owned metadata role required",
+      "de": "Tatsächliche aktuelle abgeschlossene Finanzierung und codeeigene Metadatenrolle erforderlich"
+    },
+    "storage.distinct-canonical-metadata-names-required": {
+      "en": "Distinct canonical metadata names required",
+      "de": "Eindeutige kanonische Metadatennamen erforderlich"
+    },
+    "storage.current-synchronous-metadata-constructor-required": {
+      "en": "Current synchronous metadata constructor required",
+      "de": "Aktueller synchroner Metadaten-Konstruktor erforderlich"
+    },
+    "storage.closed-native-metadata-role-declaration-required": {
+      "en": "Closed Native metadata role declaration required",
+      "de": "Geschlossene Deklaration der Native-Metadatenrolle erforderlich"
+    },
+    "storage.own-current-metadata-declaration-fields-required": {
+      "en": "Own current metadata declaration fields required",
+      "de": "Eigene Felder der aktuellen Metadatendeklaration erforderlich"
+    },
+    "storage.bounded-current-metadata-declaration-required": {
+      "en": "Bounded current metadata declaration required",
+      "de": "Begrenzte aktuelle Metadatendeklaration erforderlich"
+    },
+    "storage.closed-current-metadata-declaration-data-required": {
+      "en": "Closed current metadata declaration DATA required",
+      "de": "Geschlossene DATA der aktuellen Metadatendeklaration erforderlich"
+    },
+    "storage.exact-complete-observed-only-native-marker-required": {
+      "en": "Exact complete observed-only Native marker required",
+      "de": "Exakter vollständiger nur beobachteter Native-Marker erforderlich"
+    },
+    "storage.complete-observed-only-native-marker-terminator-required": {
+      "en": "Complete observed-only Native marker terminator required",
+      "de": "Vollständiger Terminator des nur beobachteten Native-Markers erforderlich"
+    },
+    "storage.incomplete-preserving-native-journal-retained": {
+      "en": "Incomplete preserving Native journal retained",
+      "de": "Unvollständiges bewahrendes Native-Journal beibehalten"
+    },
+    "storage.exact-single-initial-native-metadata-record-required": {
+      "en": "Exact single initial Native metadata record required",
+      "de": "Exakter einzelner initialer Native-Metadatensatz erforderlich"
+    },
+    "storage.conflicting-complete-native-metadata-baselines-retained": {
+      "en": "Conflicting complete Native metadata baselines retained",
+      "de": "Widersprüchliche vollständige Native-Metadaten-Baselines beibehalten"
+    },
+    "storage.a-complete-durable-baseline-keeper-is-required": {
+      "en": "A complete durable baseline keeper is required",
+      "de": "Ein vollständiger dauerhafter Baseline-Halter ist erforderlich"
+    },
+    "storage.prepared-envelope-cannot-be-reissued-as-unprepared": {
+      "en": "Prepared envelope cannot be reissued as unprepared metadata",
+      "de": "Vorbereitete Hülle kann nicht als unvorbereitete Metadaten erneut ausgestellt werden"
+    },
+    "storage.bounded-exact-current-baseline-metadata-text-required": {
+      "en": "Bounded exact current baseline metadata text required",
+      "de": "Begrenzter exakter Text der aktuellen Baseline-Metadaten erforderlich"
+    },
+    "storage.distinct-bounded-current-baseline-metadata-roles-require": {
+      "en": "Distinct bounded current baseline metadata roles required",
+      "de": "Eindeutige begrenzte aktuelle Baseline-Metadatenrollen erforderlich"
+    },
+    "storage.bounded-known-initial-native-metadata-file-required": {
+      "en": "Bounded known initial Native metadata file required",
+      "de": "Begrenzte bekannte initiale Native-Metadatendatei erforderlich"
+    },
+    "storage.unaliased-closed-initial-native-metadata-roles-required": {
+      "en": "Unaliased closed initial Native metadata roles required",
+      "de": "Alias-freie geschlossene initiale Native-Metadatenrollen erforderlich"
+    },
+    "storage.opaque-equal-current-native-metadata-requires-preserving": {
+      "en": "Opaque equal-current Native metadata requires preserving recovery",
+      "de": "Opake gleichwertige aktuelle Native-Metadaten erfordern bewahrende Wiederherstellung"
+    },
+    "storage.exact-current-observed-only-native-marker-required": {
+      "en": "Exact current observed-only Native marker required",
+      "de": "Exakter aktueller nur beobachteter Native-Marker erforderlich"
+    },
+    "storage.exact-coherent-initial-native-metadata-epoch-required": {
+      "en": "Exact coherent initial Native metadata epoch required",
+      "de": "Exakte kohärente initiale Native-Metadaten-Epoche erforderlich"
+    },
+    "storage.canonical-directory-envelope-journal-bytes-required": {
+      "en": "Canonical directory envelope journal bytes required",
+      "de": "Kanonische Bytes des Verzeichnishüllen-Journals erforderlich"
+    },
+    "storage.exact-prepared-native-platform-facts-required": {
+      "en": "Exact prepared Native platform facts required",
+      "de": "Exakte vorbereitete Native-Plattformfakten erforderlich"
+    },
+    "storage.exact-current-native-initial-marker-context-required": {
+      "en": "Exact current Native initial marker context required",
+      "de": "Exakter aktueller initialer Native-Marker-Kontext erforderlich"
+    },
+    "storage.exact-directory-envelope-journal-lines-required": {
+      "en": "Exact directory envelope journal lines required",
+      "de": "Exakte Zeilen des Verzeichnishüllen-Journals erforderlich"
+    },
+    "storage.bounded-directory-envelope-journal-bytes-required": {
+      "en": "Bounded directory envelope journal bytes required",
+      "de": "Begrenzte Bytes des Verzeichnishüllen-Journals erforderlich"
+    },
+    "storage.bounded-directory-envelope-journal-required": {
+      "en": "Bounded directory envelope journal required",
+      "de": "Begrenztes Verzeichnishüllen-Journal erforderlich"
+    },
+    "storage.exact-write-ahead-directory-preparation-required": {
+      "en": "Exact write-ahead directory preparation required",
+      "de": "Exakte Write-Ahead-Verzeichnisvorbereitung erforderlich"
+    },
+    "storage.bounded-native-before-witness-journal-required": {
+      "en": "Bounded Native before-witness journal required",
+      "de": "Begrenztes Native-Before-Witness-Journal erforderlich"
+    },
+    "storage.exact-initial-native-directory-mapping-required": {
+      "en": "Exact initial Native directory mapping required",
+      "de": "Exakte initiale Native-Verzeichniszuordnung erforderlich"
+    },
+    "storage.exact-current-initial-native-envelope-context-required": {
+      "en": "Exact current initial Native envelope context required",
+      "de": "Exakter aktueller initialer Native-Hüllenkontext erforderlich"
+    },
+    "storage.bounded-initial-native-envelope-marker-required": {
+      "en": "Bounded initial Native envelope marker required",
+      "de": "Begrenzter initialer Native-Hüllenmarker erforderlich"
+    },
+    "storage.unaliased-current-directory-metadata-role-required": {
+      "en": "Unaliased current directory metadata role required",
+      "de": "Alias-freie aktuelle Verzeichnismetadaten-Rolle erforderlich"
+    },
+    "storage.exact-current-reserved-directory-metadata-role-required": {
+      "en": "Exact current reserved directory metadata role required",
+      "de": "Exakte aktuelle reservierte Verzeichnismetadaten-Rolle erforderlich"
+    },
+    "storage.exact-absent-native-stage-roster-required": {
+      "en": "Exact absent Native stage roster required",
+      "de": "Exaktes fehlendes Native-Stage-Roster erforderlich"
+    },
+    "storage.exact-current-directory-preparation-layout-required": {
+      "en": "Exact current directory preparation layout required",
+      "de": "Exaktes aktuelles Layout der Verzeichnisvorbereitung erforderlich"
+    },
+    "storage.exact-original-directory-preparation-mapping-required": {
+      "en": "Exact original directory preparation mapping required",
+      "de": "Exakte ursprüngliche Zuordnung der Verzeichnisvorbereitung erforderlich"
+    },
+    "storage.bounded-complete-windows-preparation-metadata-required": {
+      "en": "Bounded complete Windows preparation metadata required",
+      "de": "Begrenzte vollständige Windows-Vorbereitungsmetadaten erforderlich"
+    },
+    "storage.exact-declared-directory-preparation-data-required": {
+      "en": "Exact declared directory preparation DATA required",
+      "de": "Exakte deklarierte DATA der Verzeichnisvorbereitung erforderlich"
+    },
+    "storage.unknown-directory-envelope-publication-state-retained": {
+      "en": "Unknown directory envelope publication state retained",
+      "de": "Unbekannter Veröffentlichungszustand der Verzeichnishülle beibehalten"
+    },
+    "storage.exact-settled-directory-envelope-recovery-state-required": {
+      "en": "Exact settled directory envelope recovery state required",
+      "de": "Exakter abgeschlossener Wiederherstellungszustand der Verzeichnishülle erforderlich"
+    },
+    "storage.exact-platform-prepared-anchor-names-required": {
+      "en": "Exact platform prepared anchor names required",
+      "de": "Exakte plattformspezifische vorbereitete Ankernamen erforderlich"
+    },
+    "storage.exact-original-directory-mapping-required": {
+      "en": "Exact original directory mapping required",
+      "de": "Exakte ursprüngliche Verzeichniszuordnung erforderlich"
+    },
+    "storage.bounded-complete-windows-prepared-metadata-required": {
+      "en": "Bounded complete Windows prepared metadata required",
+      "de": "Begrenzte vollständige vorbereitete Windows-Metadaten erforderlich"
+    },
+    "storage.exact-preserved-directory-envelope-transition-required": {
+      "en": "Exact preserved directory envelope transition required",
+      "de": "Exakter bewahrter Übergang der Verzeichnishülle erforderlich"
+    },
+    "storage.exact-canonical-single-directory-anchor-data-required": {
+      "en": "Exact canonical single directory anchor DATA required",
+      "de": "Exakte kanonische einzelne Verzeichnisanker-DATA erforderlich"
+    },
+    "storage.closed-directory-envelope-data-required": {
+      "en": "Closed directory envelope {name} DATA required",
+      "de": "Geschlossener Verzeichnis-Envelope {name} DATA erforderlich"
+    },
+    "storage.dense-directory-envelope-data-required": {
+      "en": "Dense directory envelope DATA required",
+      "de": "Dichter Verzeichnis-Envelope DATA erforderlich"
+    },
+    "storage.own-directory-envelope-data-required": {
+      "en": "Own directory envelope DATA required",
+      "de": "Eigener Verzeichnis-Envelope DATA erforderlich"
+    },
+    "storage.plain-directory-envelope-data-required": {
+      "en": "Plain directory envelope DATA required",
+      "de": "Einfacher Verzeichnis-Envelope DATA erforderlich"
+    },
+    "storage.bounded-directory-envelope-data-required": {
+      "en": "Bounded directory envelope DATA required",
+      "de": "Begrenzter Verzeichnis-Envelope DATA erforderlich"
+    },
+    "storage.single-plain-file-required": {
+      "en": "Single plain file required: {path}",
+      "de": "Einzelne einfache Datei erforderlich: {path}"
+    },
+    "storage.complete-write-required": {
+      "en": "Complete write required",
+      "de": "Vollständiger Schreibvorgang erforderlich"
+    },
+    "storage.closed-directory-partition-arguments-required": {
+      "en": "Closed directory partition arguments required",
+      "de": "Geschlossene Verzeichnis-Partitionsargumente erforderlich"
+    },
+    "storage.bounded-windows-allocation-unit-required": {
+      "en": "Bounded Windows allocation unit required",
+      "de": "Begrenzte Windows-Allokationseinheit erforderlich"
+    },
+    "storage.windows-allocation-unit-query-failed": {
+      "en": "Windows allocation unit query failed: {value}",
+      "de": "Abfrage der Windows-Allokationseinheit fehlgeschlagen: {value}"
+    },
+    "storage.bounded-windows-volume-path-required": {
+      "en": "Bounded Windows volume path required",
+      "de": "Begrenzter Windows-Volumepfad erforderlich"
+    },
+    "storage.windows-volume-path-query-failed": {
+      "en": "Windows volume path query failed: {value}",
+      "de": "Abfrage des Windows-Volumepfads fehlgeschlagen: {value}"
+    },
+    "storage.actual-windows-bun-allocation-receiver-required": {
+      "en": "Actual Windows Bun allocation receiver required",
+      "de": "Tatsächlicher Windows-Bun-Allokationsempfänger erforderlich"
+    },
+    "storage.original-native-terminal-record-changed": {
+      "en": "Original Native terminal record changed",
+      "de": "Ursprünglicher Native-Terminaldatensatz geändert"
+    },
+    "storage.original-image-retirement-record-changed": {
+      "en": "Original image retirement record changed",
+      "de": "Ursprünglicher Image-Stilllegungsdatensatz geändert"
+    },
+    "storage.unbounded-descriptor-read-forbidden": {
+      "en": "Unbounded descriptor read forbidden",
+      "de": "Unbegrenztes Lesen des Deskriptors unzulässig"
+    },
+    "storage.unknown-native-cleanup-journal-bytes-retained": {
+      "en": "Unknown Native cleanup journal bytes retained",
+      "de": "Unbekannte Bytes des Native-Bereinigungsjournals beibehalten"
+    },
+    "storage.incomplete-native-cleanup-journal-retained": {
+      "en": "Incomplete Native cleanup journal retained",
+      "de": "Unvollständiges Native-Bereinigungsjournal beibehalten"
+    },
+    "storage.bounded-journal-projection-bytes-required": {
+      "en": "Bounded journal projection bytes required",
+      "de": "Begrenzte Bytes der Journalprojektion erforderlich"
+    },
+    "storage.child-funding-cleanup-journal-bound-exceeded": {
+      "en": "Child funding cleanup journal bound exceeded",
+      "de": "Grenze des Bereinigungsjournals für Kind-Finanzierung überschritten"
+    },
+    "storage.original-absent-or-empty-journal-required-before": {
+      "en": "Original absent or empty journal required before defining allocator handoff",
+      "de": "Ursprüngliches fehlendes oder leeres Journal vor der Definition der Allokator-Übergabe erforderlich"
+    },
+    "storage.original-empty-initial-native-namespaces-required": {
+      "en": "Original empty initial Native namespaces required",
+      "de": "Ursprüngliche leere initiale Native-Namespaces erforderlich"
+    },
+    "storage.stable-initial-native-namespace-required": {
+      "en": "Stable initial Native namespace required",
+      "de": "Stabiler initialer Native-Namespace erforderlich"
+    },
+    "storage.original-same-device-initial-directory-root-required": {
+      "en": "Original same-device initial directory root required",
+      "de": "Ursprüngliches initiales Verzeichnis-Root auf demselben Gerät erforderlich"
+    },
+    "storage.empty-same-device-inactive-initial-volume-required": {
+      "en": "Empty same-device inactive initial volume required",
+      "de": "Leeres inaktives initiales Volume auf demselben Gerät erforderlich"
+    },
+    "storage.exact-closed-fresh-native-image-namespace-required": {
+      "en": "Exact closed fresh Native image namespace required",
+      "de": "Exakter geschlossener frischer Native-Image-Namespace erforderlich"
+    },
+    "storage.actual-absent-or-empty-initial-native-journal": {
+      "en": "Actual absent or empty initial Native journal required",
+      "de": "Tatsächliches fehlendes oder leeres initiales Native-Journal erforderlich"
+    },
+    "storage.quiescent-genuine-current-initialization-parent-required": {
+      "en": "Quiescent genuine current initialization parent required",
+      "de": "Ruhendes echtes aktuelles Initialisierungs-Parent erforderlich"
+    },
+    "storage.closed-actual-initial-native-observation-required": {
+      "en": "Closed actual initial Native observation required",
+      "de": "Geschlossene tatsächliche initiale Native-Beobachtung erforderlich"
+    },
+    "storage.closed-completed-input-funding-observation-required": {
+      "en": "Closed completed input funding observation required",
+      "de": "Geschlossene abgeschlossene Eingabe-Finanzierungsbeobachtung erforderlich"
+    },
+    "storage.closed-completed-input-funding-measurement-required": {
+      "en": "Closed completed input funding measurement required",
+      "de": "Geschlossene abgeschlossene Eingabe-Finanzierungsmessung erforderlich"
+    },
+    "storage.quiescent-actual-retained-artifact-required-before-measu": {
+      "en": "Quiescent actual retained artifact required before measurement",
+      "de": "Ruhendes tatsächliches beibehaltenes Artefakt vor der Messung erforderlich"
+    },
+    "storage.closed-actual-artifact-funding-measurement-required": {
+      "en": "Closed actual artifact funding measurement required",
+      "de": "Geschlossene tatsächliche Artefakt-Finanzierungsmessung erforderlich"
+    },
+    "storage.closed-actual-artifact-funding-observation-required": {
+      "en": "Closed actual artifact funding observation required",
+      "de": "Geschlossene tatsächliche Artefakt-Finanzierungsbeobachtung erforderlich"
+    },
+    "storage.bounded-current-input-observation-required": {
+      "en": "Bounded current input observation required",
+      "de": "Begrenzte aktuelle Eingabebeobachtung erforderlich"
+    },
+    "storage.current-immutable-input-observation-work-exceeded": {
+      "en": "Current immutable input observation work exceeded",
+      "de": "Arbeitsumfang der aktuellen unveränderlichen Eingabebeobachtung überschritten"
+    },
+    "storage.current-immutable-input-path-capacity-exceeded": {
+      "en": "Current immutable input path capacity exceeded",
+      "de": "Pfadkapazität der aktuellen unveränderlichen Eingabe überschritten"
+    },
+    "storage.exact-retained-existing-input-chain-required": {
+      "en": "Exact retained existing-input chain required",
+      "de": "Exakte beibehaltene Kette bestehender Eingaben erforderlich"
+    },
+    "storage.quiescent-actual-funded-input-observation-required": {
+      "en": "Quiescent actual funded input observation required",
+      "de": "Ruhende tatsächliche finanzierte Eingabebeobachtung erforderlich"
+    },
+    "storage.closed-current-immutable-input-observation-required": {
+      "en": "Closed current immutable input observation required",
+      "de": "Geschlossene aktuelle unveränderliche Eingabebeobachtung erforderlich"
+    },
+    "storage.funding-issuer-callback-closed": {
+      "en": "Funding issuer callback closed",
+      "de": "Callback des Finanzierungsausstellers geschlossen"
+    },
+    "storage.exact-quiescent-current-funding-parent-required": {
+      "en": "Exact quiescent current funding parent required",
+      "de": "Exaktes ruhendes aktuelles Finanzierungs-Parent erforderlich"
+    },
+    "storage.complete-staged-input-read-extent-required": {
+      "en": "Complete staged input read extent required",
+      "de": "Vollständiger Leseumfang der bereitgestellten Eingabe erforderlich"
+    },
+    "storage.immutable-input-write-made-no-progress": {
+      "en": "Immutable input write made no progress",
+      "de": "Schreiben der unveränderlichen Eingabe ohne Fortschritt"
+    },
+    "storage.actual-same-device-immutable-input-directory-required": {
+      "en": "Actual same-device immutable input directory required at {detail} (observed {observed})",
+      "de": "Tatsächliches unveränderliches Eingabeverzeichnis auf demselben Gerät bei {detail} erforderlich (beobachtet: {observed})"
+    },
+    "storage.closed-preserved-native-intent-namespace-required": {
+      "en": "Closed preserved Native intent namespace required",
+      "de": "Geschlossener beibehaltener Native-Intent-Namespace erforderlich"
+    },
+    "storage.exact-preserved-current-native-intent-required": {
+      "en": "Exact preserved current Native intent required",
+      "de": "Exakter beibehaltener aktueller Native-Intent erforderlich"
+    },
+    "storage.actual-complete-native-recovery-producer-required": {
+      "en": "Actual complete Native recovery producer required",
+      "de": "Tatsächlicher vollständiger Native-Wiederherstellungsproduzent erforderlich"
+    },
+    "storage.actual-replacement-native-stage-reservation-required": {
+      "en": "Actual replacement Native stage reservation required",
+      "de": "Tatsächliche Native-Stage-Reservierung zum Ersetzen erforderlich"
+    },
+    "storage.actual-old-native-anchor-required": {
+      "en": "Actual old Native anchor required",
+      "de": "Tatsächlicher alter Native-Anker erforderlich"
+    },
+    "storage.closed-native-base-required-after-metadata-retirement": {
+      "en": "Closed Native base required after metadata retirement",
+      "de": "Geschlossene Native-Basis nach Stilllegung der Metadaten erforderlich"
+    },
+    "storage.native-application-or-journal-changed-before-preserving": {
+      "en": "Native application or journal changed before preserving recovery",
+      "de": "Native-Anwendung oder Journal vor der bewahrenden Wiederherstellung geändert"
+    },
+    "storage.actual-preserving-native-recovery-mapping-changed": {
+      "en": "Actual preserving Native recovery mapping changed",
+      "de": "Tatsächliche Zuordnung der bewahrenden Native-Wiederherstellung geändert"
+    },
+    "storage.exact-unchanged-old-native-image-required": {
+      "en": "Exact unchanged old Native image required",
+      "de": "Exaktes unverändertes altes Native-Image erforderlich"
+    },
+    "storage.actual-recovered-native-anchor-required": {
+      "en": "Actual recovered Native anchor required",
+      "de": "Tatsächlicher wiederhergestellter Native-Anker erforderlich"
+    },
+    "storage.exact-inactive-interrupted-native-anchor-required": {
+      "en": "Exact inactive interrupted Native anchor required",
+      "de": "Exakter inaktiver unterbrochener Native-Anker erforderlich"
+    },
+    "storage.exact-unchanged-native-baseline-anchor-required": {
+      "en": "Exact unchanged Native baseline anchor required",
+      "de": "Exakter unveränderter Native-Baseline-Anker erforderlich"
+    },
+    "storage.exact-unchanged-native-baseline-backing-required": {
+      "en": "Exact unchanged Native baseline backing required",
+      "de": "Exaktes unverändertes Native-Baseline-Backing erforderlich"
+    },
+    "storage.closed-baseline-only-native-image-required": {
+      "en": "Closed baseline-only Native image required",
+      "de": "Geschlossenes reines Native-Baseline-Image erforderlich"
+    },
+    "storage.exact-old-or-current-native-envelope-receipt": {
+      "en": "Exact old or current Native envelope receipt required",
+      "de": "Exakter Beleg des alten oder aktuellen Native-Envelopes erforderlich"
+    },
+    "storage.actual-old-native-receipt-binding-required": {
+      "en": "Actual old Native receipt binding required",
+      "de": "Tatsächliche Bindung des alten Native-Belegs erforderlich"
+    },
+    "storage.closed-actual-native-directory-receipt-required": {
+      "en": "Closed actual Native directory receipt required",
+      "de": "Geschlossener tatsächlicher Native-Verzeichnisbeleg erforderlich"
+    },
+    "storage.exact-preserved-native-volume-identity-required": {
+      "en": "Exact preserved Native volume identity required",
+      "de": "Exakte bewahrte Native-Volume-Identität erforderlich"
+    },
+    "storage.exact-durable-native-envelope-context-required": {
+      "en": "Exact durable Native envelope context required",
+      "de": "Exakter dauerhafter Native-Envelope-Kontext erforderlich"
+    },
+    "storage.current-declared-native-envelope-must-match-durable": {
+      "en": "Current declared Native envelope must match durable target",
+      "de": "Aktuell deklarierter Native-Envelope muss dem dauerhaften Ziel entsprechen"
+    },
+    "storage.exact-bounded-initial-native-metadata-text-required": {
+      "en": "Exact bounded initial Native metadata text required",
+      "de": "Exakter begrenzter initialer Native-Metadatentext erforderlich"
+    },
+    "storage.closed-initial-native-metadata-namespace-required": {
+      "en": "Closed initial Native metadata namespace required",
+      "de": "Geschlossener initialer Native-Metadaten-Namespace erforderlich"
+    },
+    "storage.actual-current-native-metadata-namespace-required": {
+      "en": "Actual current Native metadata namespace required",
+      "de": "Tatsächlicher aktueller Native-Metadaten-Namespace erforderlich"
+    },
+    "storage.actual-native-directory-swap-recovery-did-not": {
+      "en": "Actual Native directory swap recovery did not settle",
+      "de": "Tatsächliche Wiederherstellung des Native-Verzeichnistauschs nicht abgeschlossen"
+    },
+    "storage.durable-exact-canonical-native-baseline-required-before": {
+      "en": "Durable exact canonical Native baseline required before keeper retirement",
+      "de": "Dauerhafte exakte kanonische Native-Baseline vor Stilllegung des Keepers erforderlich"
+    },
+    "storage.absent-canonical-native-intent-required-for-reissue": {
+      "en": "Absent canonical Native intent required for reissue",
+      "de": "Fehlender kanonischer Native-Intent für erneute Ausstellung erforderlich"
+    },
+    "storage.complete-durable-native-baseline-keeper-changed": {
+      "en": "Complete durable Native baseline keeper changed",
+      "de": "Vollständiger dauerhafter Native-Baseline-Keeper geändert"
+    },
+    "storage.actual-retained-native-baseline-entry-required": {
+      "en": "Actual retained Native baseline entry required",
+      "de": "Tatsächlicher beibehaltener Native-Baseline-Eintrag erforderlich"
+    },
+    "storage.exact-held-native-baseline-namespace-required": {
+      "en": "Exact held Native baseline namespace required",
+      "de": "Exakter gehaltener Native-Baseline-Namespace erforderlich"
+    },
+    "storage.exact-coherent-retained-native-baseline-receipt-required": {
+      "en": "Exact coherent retained Native baseline receipt required",
+      "de": "Exakter kohärenter beibehaltener Native-Baseline-Beleg erforderlich"
+    },
+    "storage.exact-complete-current-native-anchor-platform-facts": {
+      "en": "Exact complete current Native anchor platform facts required",
+      "de": "Exakte vollständige Plattformfakten des aktuellen Native-Ankers erforderlich"
+    },
+    "storage.actual-old-native-anchor-entry-required-for": {
+      "en": "Actual old Native anchor entry required for baseline reissue",
+      "de": "Tatsächlicher alter Native-Ankereintrag für erneute Baseline-Ausstellung erforderlich"
+    },
+    "storage.exact-bounded-native-baseline-text-required": {
+      "en": "Exact bounded Native baseline text required",
+      "de": "Exakter begrenzter Native-Baseline-Text erforderlich"
+    },
+    "storage.same-entry-current-native-baseline-attestation-required": {
+      "en": "Same-entry current Native baseline attestation required",
+      "de": "Bestätigung der aktuellen Native-Baseline für denselben Eintrag erforderlich"
+    },
+    "storage.bounded-current-reserved-native-baseline-file-required": {
+      "en": "Bounded current reserved Native baseline file required",
+      "de": "Begrenzte aktuelle reservierte Native-Baseline-Datei erforderlich"
+    },
+    "storage.bounded-current-native-baseline-namespace-required": {
+      "en": "Bounded current Native baseline namespace required",
+      "de": "Begrenzter aktueller Native-Baseline-Namespace erforderlich"
+    },
+    "storage.closed-no-stage-native-baseline-reissue-base": {
+      "en": "Closed no-stage Native baseline reissue base required",
+      "de": "Geschlossene Basis für erneute Native-Baseline-Ausstellung ohne Stage erforderlich"
+    },
+    "storage.actual-initial-native-metadata-namespace-required": {
+      "en": "Actual initial Native metadata namespace required",
+      "de": "Tatsächlicher initialer Native-Metadaten-Namespace erforderlich"
+    },
+    "storage.empty-current-initial-native-metadata-namespace-required": {
+      "en": "Empty current initial Native metadata namespace required",
+      "de": "Leerer aktueller initialer Native-Metadaten-Namespace erforderlich"
+    },
+    "storage.actual-initial-native-metadata-attestation-required": {
+      "en": "Actual initial Native metadata attestation required",
+      "de": "Tatsächliche Bestätigung der initialen Native-Metadaten erforderlich"
+    },
+    "storage.exact-current-initial-native-metadata-entry-required": {
+      "en": "Exact current initial Native metadata entry required",
+      "de": "Exakter aktueller initialer Native-Metadateneintrag erforderlich"
+    },
+    "storage.unknown-initial-native-metadata-role-retained": {
+      "en": "Unknown initial Native metadata role retained",
+      "de": "Unbekannte initiale Native-Metadatenrolle beibehalten"
+    },
+    "storage.closed-no-stage-native-base-required-for": {
+      "en": "Closed no-stage Native base required for initial restart",
+      "de": "Geschlossene Native-Basis ohne Stage für initialen Neustart erforderlich"
+    },
+    "storage.closed-replacement-native-baseline-required": {
+      "en": "Closed replacement Native baseline required",
+      "de": "Geschlossene ersetzende Native-Baseline erforderlich"
+    },
+    "storage.exact-retained-native-intent-metadata-role-required": {
+      "en": "Exact retained Native intent metadata role required",
+      "de": "Exakte beibehaltene Native-Intent-Metadatenrolle erforderlich"
+    },
+    "storage.actual-durable-replacement-native-baseline-required": {
+      "en": "Actual durable replacement Native baseline required",
+      "de": "Tatsächliche dauerhafte ersetzende Native-Baseline erforderlich"
+    },
+    "storage.actual-native-intent-metadata-reservation-required": {
+      "en": "Actual Native intent metadata reservation required",
+      "de": "Tatsächliche Reservierung der Native-Intent-Metadaten erforderlich"
+    },
+    "storage.exact-native-baseline-replacement-predecessor-required": {
+      "en": "Exact Native baseline replacement predecessor required",
+      "de": "Exakter Vorgänger der Native-Baseline-Ersetzung erforderlich"
+    },
+    "storage.closed-native-baseline-replacement-namespace-required": {
+      "en": "Closed Native baseline replacement namespace required",
+      "de": "Geschlossener Namespace der Native-Baseline-Ersetzung erforderlich"
+    },
+    "storage.bounded-native-baseline-replacement-required": {
+      "en": "Bounded Native baseline replacement required",
+      "de": "Begrenzte Native-Baseline-Ersetzung erforderlich"
+    },
+    "storage.exact-preserved-native-intent-namespace-required": {
+      "en": "Exact preserved Native intent namespace required",
+      "de": "Exakter bewahrter Native-Intent-Namespace erforderlich"
+    },
+    "storage.unknown-native-metadata-role-retained": {
+      "en": "Unknown Native metadata role retained",
+      "de": "Unbekannte Native-Metadatenrolle beibehalten"
+    },
+    "storage.exact-preserved-native-baseline-required": {
+      "en": "Exact preserved Native baseline required",
+      "de": "Exakte bewahrte Native-Baseline erforderlich"
+    },
+    "storage.closed-native-metadata-namespace-required": {
+      "en": "Closed Native metadata namespace required",
+      "de": "Geschlossener Native-Metadaten-Namespace erforderlich"
+    },
+    "storage.canonical-native-metadata-namespace-required": {
+      "en": "Canonical Native metadata namespace required",
+      "de": "Kanonischer Native-Metadaten-Namespace erforderlich"
+    },
+    "storage.actual-same-entry-native-metadata-attestation-required": {
+      "en": "Actual same-entry Native metadata attestation required",
+      "de": "Tatsächliche Native-Metadatenbestätigung für denselben Eintrag erforderlich"
+    },
+    "storage.bounded-current-native-system-metadata-role-required": {
+      "en": "Bounded current Native system metadata role required",
+      "de": "Begrenzte aktuelle Native-Systemmetadatenrolle erforderlich"
+    },
+    "storage.closed-settled-native-envelope-base-required": {
+      "en": "Closed settled Native envelope base required",
+      "de": "Geschlossene abgeschlossene Native-Envelope-Basis erforderlich"
+    },
+    "storage.exact-old-native-anchor-metadata-required": {
+      "en": "Exact old Native anchor metadata required",
+      "de": "Exakte Metadaten des alten Native-Ankers erforderlich"
+    },
+    "storage.actual-retained-old-native-metadata-entry-required": {
+      "en": "Actual retained old Native metadata entry required",
+      "de": "Tatsächlicher beibehaltener alter Native-Metadateneintrag erforderlich"
+    },
+    "storage.actual-current-native-envelope-required": {
+      "en": "Actual current Native envelope required",
+      "de": "Tatsächlicher aktueller Native-Envelope erforderlich"
+    },
+    "storage.exact-unchanged-native-envelope-required": {
+      "en": "Exact unchanged Native envelope required",
+      "de": "Exakter unveränderter Native-Envelope erforderlich"
+    },
+    "storage.actual-unchanged-native-anchor-required": {
+      "en": "Actual unchanged Native anchor required",
+      "de": "Tatsächlicher unveränderter Native-Anker erforderlich"
+    },
+    "storage.exact-qualified-native-envelope-intent-required": {
+      "en": "Exact qualified Native envelope intent required",
+      "de": "Exakter qualifizierter Native-Envelope-Intent erforderlich"
+    },
+    "storage.exact-original-native-volume-required-for-envelope": {
+      "en": "Exact original Native volume required for envelope qualification",
+      "de": "Exaktes ursprüngliches Native-Volume für die Envelope-Qualifizierung erforderlich"
+    },
+    "storage.actual-preserved-native-envelope-completion-required": {
+      "en": "Actual preserved Native envelope completion required",
+      "de": "Tatsächlicher bewahrter Abschluss des Native-Envelopes erforderlich"
+    },
+    "storage.exact-original-native-volume-required-for-envelope-89d65c": {
+      "en": "Exact original Native volume required for envelope cleanup",
+      "de": "Exaktes ursprüngliches Native-Volume für die Envelope-Bereinigung erforderlich"
+    },
+    "storage.actual-published-native-target-anchor-required": {
+      "en": "Actual published Native target anchor required",
+      "de": "Tatsächlicher veröffentlichter Native-Zielanker erforderlich"
+    },
+    "storage.exact-durable-native-anchor-transition-required": {
+      "en": "Exact durable Native anchor transition required",
+      "de": "Exakter dauerhafter Native-Ankerübergang erforderlich"
+    },
+    "storage.actual-original-inactive-native-volume-required-for": {
+      "en": "Actual original inactive Native volume required for envelope transition",
+      "de": "Tatsächliches ursprüngliches inaktives Native-Volume für den Envelope-Übergang erforderlich"
+    },
+    "storage.actual-durable-prepared-native-anchor-required": {
+      "en": "Actual durable prepared Native anchor required",
+      "de": "Tatsächlicher dauerhafter vorbereiteter Native-Anker erforderlich"
+    },
+    "storage.complete-durable-native-prepared-anchor-required": {
+      "en": "Complete durable Native prepared anchor required",
+      "de": "Vollständiger dauerhafter vorbereiteter Native-Anker erforderlich"
+    },
+    "storage.fresh-exact-native-initial-marker-required": {
+      "en": "Fresh exact Native initial marker required",
+      "de": "Frischer exakter initialer Native-Marker erforderlich"
+    },
+    "storage.actual-reserved-native-anchor-publication-required": {
+      "en": "Actual reserved Native anchor publication required",
+      "de": "Tatsächliche reservierte Native-Ankerveröffentlichung erforderlich"
+    },
+    "storage.exact-old-native-receipt-required-before-anchor": {
+      "en": "Exact old Native receipt required before anchor stage",
+      "de": "Exakter alter Native-Beleg vor der Anker-Stage erforderlich"
+    },
+    "storage.closed-current-native-envelope-base-required": {
+      "en": "Closed current Native envelope base required",
+      "de": "Geschlossene aktuelle Native-Envelope-Basis erforderlich"
+    },
+    "storage.actual-initial-native-envelope-request-required": {
+      "en": "Actual initial Native envelope request required",
+      "de": "Tatsächliche initiale Native-Envelope-Anforderung erforderlich"
+    },
+    "storage.actual-native-before-witness-mapping-changed": {
+      "en": "Actual Native before-witness mapping changed",
+      "de": "Tatsächliche Native-Before-Witness-Zuordnung geändert"
+    },
+    "storage.actual-initial-native-publication-binding-required": {
+      "en": "Actual initial Native publication binding required",
+      "de": "Tatsächliche initiale Native-Veröffentlichungsbindung erforderlich"
+    },
+    "storage.closed-initial-native-directory-base-required": {
+      "en": "Closed initial Native directory base required",
+      "de": "Geschlossene initiale Native-Verzeichnisbasis erforderlich"
+    },
+    "storage.exact-durable-native-envelope-event-required": {
+      "en": "Exact durable Native envelope event required",
+      "de": "Exaktes dauerhaftes Native-Envelope-Ereignis erforderlich"
+    },
+    "storage.actual-durable-native-envelope-append-required": {
+      "en": "Actual durable Native envelope append required",
+      "de": "Tatsächliches dauerhaftes Anfügen des Native-Envelopes erforderlich"
+    },
+    "storage.exact-native-envelope-event-predecessor-required": {
+      "en": "Exact Native envelope event predecessor required",
+      "de": "Exakter Vorgänger des Native-Envelope-Ereignisses erforderlich"
+    },
+    "storage.actual-native-intent-entry-required": {
+      "en": "Actual Native intent entry required",
+      "de": "Tatsächlicher Native-Intent-Eintrag erforderlich"
+    },
+    "storage.exact-native-envelope-intent-namespace-required": {
+      "en": "Exact Native envelope intent namespace required",
+      "de": "Exakter Native-Envelope-Intent-Namespace erforderlich"
+    },
+    "storage.bounded-append-only-native-envelope-event-required": {
+      "en": "Bounded append-only Native envelope event required",
+      "de": "Begrenztes ausschließlich anfügendes Native-Envelope-Ereignis erforderlich"
+    },
+    "storage.actual-original-native-directory-mapping-required": {
+      "en": "Actual original Native directory mapping required",
+      "de": "Tatsächliche ursprüngliche Native-Verzeichniszuordnung erforderlich"
+    },
+    "storage.exact-distinct-native-directory-pair-required": {
+      "en": "Exact distinct Native directory pair required",
+      "de": "Exaktes eindeutiges Native-Verzeichnispaar erforderlich"
+    },
+    "storage.directory-swap-recovery-must-settle-before-envelope": {
+      "en": "Directory swap recovery must settle before envelope publication",
+      "de": "Wiederherstellung des Verzeichnistauschs muss vor der Envelope-Veröffentlichung abgeschlossen sein"
+    },
+    "storage.representable-actual-native-anchor-identity-required": {
+      "en": "Representable actual Native anchor identity required",
+      "de": "Darstellbare tatsächliche Native-Ankeridentität erforderlich"
+    },
+    "storage.closed-native-publication-namespace-required": {
+      "en": "Closed Native publication namespace required",
+      "de": "Geschlossener Native-Veröffentlichungs-Namespace erforderlich"
+    },
+    "storage.actual-native-publication-namespace-mode-required": {
+      "en": "Actual Native publication namespace mode required",
+      "de": "Tatsächlicher Modus des Native-Veröffentlichungs-Namespace erforderlich"
+    },
+    "storage.same-rooted-native-metadata-namespace-required": {
+      "en": "Same rooted Native metadata namespace required",
+      "de": "Derselbe verwurzelte Native-Metadaten-Namespace erforderlich"
+    },
+    "storage.exact-current-native-metadata-namespace-binding-required": {
+      "en": "Exact current Native metadata namespace binding required",
+      "de": "Exakte Bindung des aktuellen Native-Metadaten-Namespace erforderlich"
+    },
+    "storage.stable-current-native-envelope-metadata-required": {
+      "en": "Stable current Native envelope metadata required",
+      "de": "Stabile aktuelle Native-Envelope-Metadaten erforderlich"
+    },
+    "storage.complete-native-envelope-metadata-read-required": {
+      "en": "Complete Native envelope metadata read required",
+      "de": "Vollständiges Lesen der Native-Envelope-Metadaten erforderlich"
+    },
+    "storage.bounded-single-link-native-envelope-metadata-required": {
+      "en": "Bounded single-link Native envelope metadata required",
+      "de": "Begrenzte Native-Envelope-Metadaten mit einem Link erforderlich"
+    },
+    "storage.live-privately-issued-native-envelope-required": {
+      "en": "Live privately issued Native envelope required",
+      "de": "Aktiver privat ausgestellter Native-Envelope erforderlich"
+    },
+    "storage.actual-native-envelope-ancestry-changed": {
+      "en": "Actual Native envelope ancestry changed",
+      "de": "Tatsächliche Abstammung des Native-Envelopes geändert"
+    },
+    "storage.exact-bounded-native-envelope-ancestry-required": {
+      "en": "Exact bounded Native envelope ancestry required",
+      "de": "Exakte begrenzte Abstammung des Native-Envelopes erforderlich"
+    },
+    "storage.actual-received-native-envelope-grant-required": {
+      "en": "Actual received Native envelope grant required",
+      "de": "Tatsächlich empfangener Native-Envelope-Grant erforderlich"
+    },
+    "storage.canonical-bounded-native-envelope-paths-required": {
+      "en": "Canonical bounded Native envelope paths required",
+      "de": "Kanonische begrenzte Native-Envelope-Pfade erforderlich"
+    },
+    "storage.actual-exact-native-envelope-publication-required": {
+      "en": "Actual exact Native envelope publication required",
+      "de": "Tatsächliche exakte Native-Envelope-Veröffentlichung erforderlich"
+    },
+    "storage.native-envelope-data-options-required": {
+      "en": "Native envelope DATA options required",
+      "de": "Native-Envelope-DATA-Optionen erforderlich"
+    },
+    "storage.plain-native-envelope-options-required": {
+      "en": "Plain Native envelope options required",
+      "de": "Einfache Native-Envelope-Optionen erforderlich"
+    },
+    "storage.exact-native-metadata-only-namespace-transition-required": {
+      "en": "Exact Native metadata-only namespace transition required",
+      "de": "Exakter reiner Metadaten-Namespace-Übergang von Native erforderlich"
+    },
+    "storage.same-durably-empty-native-metadata-directory-required": {
+      "en": "Same durably empty Native metadata directory required",
+      "de": "Dasselbe dauerhaft leere Native-Metadatenverzeichnis erforderlich"
+    },
+    "storage.empty-current-native-publication-metadata-required": {
+      "en": "Empty current Native publication metadata required",
+      "de": "Leere aktuelle Native-Veröffentlichungsmetadaten erforderlich"
+    },
+    "storage.same-entry-native-metadata-removal-attestation-required": {
+      "en": "Same-entry Native metadata removal attestation required",
+      "de": "Bestätigung der Native-Metadatenentfernung für denselben Eintrag erforderlich"
+    },
+    "storage.exact-current-native-metadata-removal-entry-required": {
+      "en": "Exact current Native metadata removal entry required",
+      "de": "Exakter aktueller Eintrag der Native-Metadatenentfernung erforderlich"
+    },
+    "storage.exact-remaining-current-native-metadata-inventory-requir": {
+      "en": "Exact remaining current Native metadata inventory required",
+      "de": "Exaktes verbleibendes aktuelles Native-Metadateninventar erforderlich"
+    },
+    "storage.representable-actual-backing-extent-required": {
+      "en": "Representable actual backing extent required",
+      "de": "Darstellbarer tatsächlicher Backing-Umfang erforderlich"
+    },
+    "storage.same-current-native-metadata-attestation-required": {
+      "en": "Same current Native metadata attestation required",
+      "de": "Dieselbe aktuelle Native-Metadatenbestätigung erforderlich"
+    },
+    "storage.bounded-single-link-native-system-metadata-required": {
+      "en": "Bounded single-link Native system metadata required",
+      "de": "Begrenzte Native-Systemmetadaten mit einem Link erforderlich"
+    },
+    "storage.closed-native-system-metadata-names-required": {
+      "en": "Closed Native system metadata names required",
+      "de": "Geschlossene Native-Systemmetadatennamen erforderlich"
+    },
+    "storage.exact-current-native-metadata-directory-required": {
+      "en": "Exact current Native metadata directory required",
+      "de": "Exaktes aktuelles Native-Metadatenverzeichnis erforderlich"
+    },
+    "storage.bounded-actual-mounted-filesystem-required": {
+      "en": "Bounded actual mounted filesystem required",
+      "de": "Begrenztes tatsächliches eingehängtes Dateisystem erforderlich"
+    },
+    "storage.closed-current-image-receipt-required": {
+      "en": "Closed current image receipt required",
+      "de": "Geschlossener aktueller Image-Beleg erforderlich"
+    },
+    "storage.same-current-image-receipt-entry-required": {
+      "en": "Same current image receipt entry required",
+      "de": "Derselbe aktuelle Eintrag des Image-Belegs erforderlich"
+    },
+    "storage.unchanged-current-image-receipt-required": {
+      "en": "Unchanged current image receipt required",
+      "de": "Unveränderter aktueller Image-Beleg erforderlich"
+    },
+    "storage.complete-current-image-receipt-bytes-required": {
+      "en": "Complete current image receipt bytes required",
+      "de": "Vollständige Bytes des aktuellen Image-Belegs erforderlich"
+    },
+    "storage.actual-current-image-receipt-descriptor-required": {
+      "en": "Actual current image receipt descriptor required",
+      "de": "Tatsächlicher Deskriptor des aktuellen Image-Belegs erforderlich"
+    },
+    "storage.actual-bounded-current-image-receipt-required": {
+      "en": "Actual bounded current image receipt required",
+      "de": "Tatsächlicher begrenzter aktueller Image-Beleg erforderlich"
+    },
+    "storage.actual-mounted-native-kernel-device-required": {
+      "en": "Actual mounted Native kernel device required",
+      "de": "Tatsächliches eingehängtes Native-Kernel-Gerät erforderlich"
+    },
+    "storage.exact-native-kernel-entity-required": {
+      "en": "Exact Native kernel entity required",
+      "de": "Exakte Native-Kernel-Entität erforderlich"
+    },
+    "storage.complete-bounded-native-kernel-entities-required": {
+      "en": "Complete bounded Native kernel entities required",
+      "de": "Vollständige begrenzte Native-Kernel-Entitäten erforderlich"
+    },
+    "storage.exact-native-image-inventory-entry-required": {
+      "en": "Exact Native image inventory entry required",
+      "de": "Exakter Native-Image-Inventareintrag erforderlich"
+    },
+    "storage.complete-bounded-native-image-inventory-required": {
+      "en": "Complete bounded Native image inventory required",
+      "de": "Vollständiges begrenztes Native-Image-Inventar erforderlich"
+    },
+    "storage.closed-successful-native-kernel-information-child-requir": {
+      "en": "Closed successful Native kernel information child required",
+      "de": "Geschlossener erfolgreicher Native-Kernel-Informations-Kindprozess erforderlich"
+    },
+    "storage.current-native-predecessor-physical-context-changed": {
+      "en": "Current Native predecessor physical context changed",
+      "de": "Aktueller physischer Vorgängerkontext von Native geändert"
+    },
+    "storage.current-native-image-ancestry-changed": {
+      "en": "Current Native image ancestry changed",
+      "de": "Aktuelle Abstammung des Native-Images geändert"
+    },
+    "storage.actual-singleton-mounted-image-and-predecessor-metadata": {
+      "en": "Actual singleton mounted image and predecessor metadata required",
+      "de": "Tatsächliche eingehängte Singleton-Image- und Vorgängermetadaten erforderlich"
+    },
+    "storage.current-native-metadata-ancestry-changed": {
+      "en": "Current Native metadata ancestry changed",
+      "de": "Aktuelle Abstammung der Native-Metadaten geändert"
+    },
+    "storage.exact-bounded-native-metadata-ancestry-required": {
+      "en": "Exact bounded Native metadata ancestry required",
+      "de": "Exakte begrenzte Abstammung der Native-Metadaten erforderlich"
+    },
+    "storage.canonical-bounded-native-metadata-paths-required": {
+      "en": "Canonical bounded Native metadata paths required",
+      "de": "Kanonische begrenzte Native-Metadatenpfade erforderlich"
+    },
+    "storage.actual-received-native-child-and-transport-grant": {
+      "en": "Actual received Native child and transport grant required",
+      "de": "Tatsächlich empfangener Native-Kind- und Transport-Grant erforderlich"
+    },
+    "storage.actual-defining-native-metadata-cleanup-required": {
+      "en": "Actual defining Native metadata cleanup required",
+      "de": "Tatsächliche definierende Native-Metadatenbereinigung erforderlich"
+    },
+    "storage.actual-declared-mounted-mac-publisher-required": {
+      "en": "Actual declared mounted Mac publisher required",
+      "de": "Tatsächlicher deklarierter eingehängter Mac-Publisher erforderlich"
+    },
+    "storage.own-current-native-publication-options-required": {
+      "en": "Own current Native publication options required",
+      "de": "Eigene aktuelle Native-Veröffentlichungsoptionen erforderlich"
+    },
+    "storage.closed-current-native-publication-options-required": {
+      "en": "Closed current Native publication options required",
+      "de": "Geschlossene aktuelle Native-Veröffentlichungsoptionen erforderlich"
+    },
+    "storage.plain-current-native-publication-options-required": {
+      "en": "Plain current Native publication options required",
+      "de": "Einfache aktuelle Native-Veröffentlichungsoptionen erforderlich"
+    },
+    "storage.exact-complete-current-native-kernel-association-require": {
+      "en": "Exact complete current Native kernel association required",
+      "de": "Exakte vollständige aktuelle Native-Kernel-Assoziation erforderlich"
+    },
+    "storage.closed-current-native-system-metadata-namespace-required": {
+      "en": "Closed current Native system metadata namespace required",
+      "de": "Geschlossener aktueller Native-Systemmetadaten-Namespace erforderlich"
+    },
+    "storage.coherent-actual-predecessor-backing-and-mounted-root": {
+      "en": "Coherent actual predecessor backing and mounted root required",
+      "de": "Kohärentes tatsächliches Vorgänger-Backing und eingehängtes Root erforderlich"
+    },
+    "storage.exact-current-native-image-ancestry-required": {
+      "en": "Exact current Native image ancestry required",
+      "de": "Exakte aktuelle Abstammung des Native-Images erforderlich"
+    },
+    "storage.strict-current-native-predecessor-envelope-required": {
+      "en": "Strict current Native predecessor envelope required",
+      "de": "Strikter aktueller Native-Vorgänger-Envelope erforderlich"
+    },
+    "storage.closed-current-mounted-metadata-facts-required": {
+      "en": "Closed current mounted metadata facts required",
+      "de": "Geschlossene aktuelle Fakten der eingehängten Metadaten erforderlich"
+    },
+    "storage.own-current-metadata-fields-required": {
+      "en": "Own current metadata fields required",
+      "de": "Eigene aktuelle Metadatenfelder erforderlich"
+    },
+    "storage.closed-current-metadata-object-required": {
+      "en": "Closed current metadata object required",
+      "de": "Geschlossenes aktuelles Metadatenobjekt erforderlich"
+    },
+    "storage.own-current-metadata-array-fields-required": {
+      "en": "Own current metadata array fields required",
+      "de": "Eigene aktuelle Metadaten-Array-Felder erforderlich"
+    },
+    "storage.dense-bounded-current-metadata-array-required": {
+      "en": "Dense bounded current metadata array required",
+      "de": "Dichtes begrenztes aktuelles Metadaten-Array erforderlich"
+    },
+    "storage.named-current-metadata-data-required": {
+      "en": "Named current metadata DATA required",
+      "de": "Benannte aktuelle Metadaten-DATA erforderlich"
+    },
+    "storage.own-current-metadata-values-required": {
+      "en": "Own current metadata values required",
+      "de": "Eigene aktuelle Metadatenwerte erforderlich"
+    },
+    "storage.plain-acyclic-current-metadata-data-required": {
+      "en": "Plain acyclic current metadata DATA required",
+      "de": "Einfache zyklenfreie aktuelle Metadaten-DATA erforderlich"
+    },
+    "storage.exact-bounded-current-metadata-text-required": {
+      "en": "Exact bounded current metadata text required",
+      "de": "Exakter begrenzter aktueller Metadatentext erforderlich"
+    },
+    "storage.bounded-current-metadata-data-required": {
+      "en": "Bounded current metadata DATA required",
+      "de": "Begrenzte aktuelle Metadaten-DATA erforderlich"
+    },
+    "storage.actual-live-retained-inactive-publication-required": {
+      "en": "Actual live retained inactive publication required",
+      "de": "Tatsächliche aktive beibehaltene inaktive Veröffentlichung erforderlich"
+    },
+    "storage.closed-retained-inactive-custody-required": {
+      "en": "Closed retained inactive custody required",
+      "de": "Geschlossene beibehaltene inaktive Verwahrung erforderlich"
+    },
+    "storage.exact-retained-inactive-receipt-cas-required": {
+      "en": "Exact retained inactive receipt CAS required",
+      "de": "Exaktes beibehaltenes inaktives Beleg-CAS erforderlich"
+    },
+    "storage.exact-retained-inactive-mapping-required": {
+      "en": "Exact retained inactive mapping required",
+      "de": "Exakte beibehaltene inaktive Zuordnung erforderlich"
+    },
+    "storage.exact-current-native-metadata-retirement-required": {
+      "en": "Exact current Native metadata retirement required",
+      "de": "Exakte aktuelle Stilllegung der Native-Metadaten erforderlich"
+    },
+    "storage.actual-held-native-metadata-removal-attestation-required": {
+      "en": "Actual held Native metadata removal attestation required",
+      "de": "Tatsächliche gehaltene Bestätigung der Native-Metadatenentfernung erforderlich"
+    },
+    "storage.exact-freshly-observed-native-stage-proof-required": {
+      "en": "Exact freshly observed Native stage proof required",
+      "de": "Exakter frisch beobachteter Native-Stage-Nachweis erforderlich"
+    },
+    "storage.actual-fresh-native-stage-required": {
+      "en": "Actual fresh Native stage required",
+      "de": "Tatsächliche frische Native-Stage erforderlich"
+    },
+    "storage.actual-absent-native-stage-proof-required": {
+      "en": "Actual absent Native stage proof required",
+      "de": "Tatsächlicher Nachweis der fehlenden Native-Stage erforderlich"
+    },
+    "storage.actual-original-native-directory-receipt-required": {
+      "en": "Actual original Native directory receipt required",
+      "de": "Tatsächlicher ursprünglicher Native-Verzeichnisbeleg erforderlich"
+    },
+    "storage.exact-current-native-metadata-platform-required": {
+      "en": "Exact current Native metadata platform required",
+      "de": "Exakte aktuelle Native-Metadatenplattform erforderlich"
+    },
+    "storage.exact-complete-windows-native-metadata-context-required": {
+      "en": "Exact complete Windows Native metadata context required",
+      "de": "Exakter vollständiger Windows-Native-Metadatenkontext erforderlich"
+    },
+    "storage.exact-same-entry-native-metadata-byte-attestation": {
+      "en": "Exact same-entry Native metadata byte attestation required",
+      "de": "Exakte Byte-Bestätigung der Native-Metadaten für denselben Eintrag erforderlich"
+    },
+    "storage.actual-native-anchor-entry-required": {
+      "en": "Actual Native anchor entry required",
+      "de": "Tatsächlicher Native-Ankereintrag erforderlich"
+    },
+    "storage.stable-current-native-metadata-descriptor-required": {
+      "en": "Stable current Native metadata descriptor required",
+      "de": "Stabiler aktueller Native-Metadatendeskriptor erforderlich"
+    },
+    "storage.complete-current-native-metadata-read-required": {
+      "en": "Complete current Native metadata read required",
+      "de": "Vollständiges Lesen der aktuellen Native-Metadaten erforderlich"
+    },
+    "storage.bounded-current-native-metadata-file-required": {
+      "en": "Bounded current Native metadata file required",
+      "de": "Begrenzte aktuelle Native-Metadatendatei erforderlich"
+    },
+    "storage.bounded-ordinary-native-stage-metadata-required": {
+      "en": "Bounded ordinary Native stage metadata required",
+      "de": "Begrenzte gewöhnliche Native-Stage-Metadaten erforderlich"
+    },
+    "storage.actual-native-intent-namespace-required": {
+      "en": "Actual Native intent namespace required",
+      "de": "Tatsächlicher Native-Intent-Namespace erforderlich"
+    },
+    "storage.actual-current-native-intent-attestation-required": {
+      "en": "Actual current Native intent attestation required",
+      "de": "Tatsächliche aktuelle Native-Intent-Bestätigung erforderlich"
+    },
+    "storage.exact-native-intent-metadata-role-required": {
+      "en": "Exact Native intent metadata role required",
+      "de": "Exakte Native-Intent-Metadatenrolle erforderlich"
+    },
+    "storage.exact-pre-stage-native-metadata-namespace-required": {
+      "en": "Exact pre-stage Native metadata namespace required",
+      "de": "Exakter Native-Metadaten-Namespace vor der Stage erforderlich"
+    },
+    "storage.current-native-metadata-intent-changed": {
+      "en": "Current Native metadata intent changed",
+      "de": "Aktueller Native-Metadaten-Intent geändert"
+    },
+    "storage.current-native-publication-namespace-changed": {
+      "en": "Current Native publication namespace changed",
+      "de": "Aktueller Native-Veröffentlichungs-Namespace geändert"
+    },
+    "storage.exact-current-native-declaration-and-metadata-context": {
+      "en": "Exact current Native declaration and metadata context required",
+      "de": "Exakter aktueller Native-Deklarations- und Metadatenkontext erforderlich"
+    },
+    "storage.exact-prepared-native-recovery-required-before-ordinary": {
+      "en": "Exact prepared Native recovery required before ordinary observation",
+      "de": "Exakte vorbereitete Native-Wiederherstellung vor gewöhnlicher Beobachtung erforderlich"
+    },
+    "storage.canonical-native-publication-metadata-namespace-required": {
+      "en": "Canonical Native publication metadata namespace required",
+      "de": "Kanonischer Native-Veröffentlichungs-Metadaten-Namespace erforderlich"
+    },
+    "storage.bounded-actual-native-metadata-ancestry-required": {
+      "en": "Bounded actual Native metadata ancestry required",
+      "de": "Begrenzte tatsächliche Abstammung der Native-Metadaten erforderlich"
+    },
+    "storage.canonical-native-metadata-recovery-paths-required": {
+      "en": "Canonical Native metadata recovery paths required",
+      "de": "Kanonische Native-Metadaten-Wiederherstellungspfade erforderlich"
+    },
+    "storage.exact-defining-native-metadata-recovery-scope-required": {
+      "en": "Exact defining Native metadata recovery scope required",
+      "de": "Exakter definierender Native-Metadaten-Wiederherstellungsbereich erforderlich"
+    },
+    "storage.actual-received-native-publication-grant-required": {
+      "en": "Actual received Native publication grant required",
+      "de": "Tatsächlich empfangener Native-Veröffentlichungs-Grant erforderlich"
+    },
+    "storage.actual-native-metadata-platform-required": {
+      "en": "Actual Native metadata platform required",
+      "de": "Tatsächliche Native-Metadatenplattform erforderlich"
+    },
+    "storage.native-metadata-recovery-data-options-required": {
+      "en": "Native metadata recovery DATA options required",
+      "de": "Native-Metadaten-Wiederherstellungs-DATA-Optionen erforderlich"
+    },
+    "storage.plain-native-metadata-recovery-options-required": {
+      "en": "Plain Native metadata recovery options required",
+      "de": "Einfache Native-Metadaten-Wiederherstellungsoptionen erforderlich"
+    },
+    "storage.closed-current-native-metadata-changed": {
+      "en": "Closed current Native metadata changed",
+      "de": "Geschlossene aktuelle Native-Metadaten geändert"
+    },
+    "storage.current-native-metadata-name-changed": {
+      "en": "Current Native metadata name changed",
+      "de": "Aktueller Native-Metadatenname geändert"
+    },
+    "storage.current-native-metadata-changed-during-read": {
+      "en": "Current Native metadata changed during read",
+      "de": "Aktuelle Native-Metadaten während des Lesens geändert"
+    },
+    "storage.exact-current-native-metadata-descriptor-required": {
+      "en": "Exact current Native metadata descriptor required",
+      "de": "Exakter aktueller Native-Metadatendeskriptor erforderlich"
+    },
+    "storage.actual-privately-issued-native-metadata-role-required": {
+      "en": "Actual privately issued Native metadata role required",
+      "de": "Tatsächliche privat ausgestellte Native-Metadatenrolle erforderlich"
+    },
+    "storage.exact-runtime-logical-publication-binding-required": {
+      "en": "Exact runtime logical publication binding required",
+      "de": "Exakte logische Laufzeit-Veröffentlichungsbindung erforderlich"
+    },
+    "storage.primitive-logical-publication-binding-data-required": {
+      "en": "Primitive logical publication binding DATA required",
+      "de": "Primitive logische Veröffentlichungsbindungs-DATA erforderlich"
+    },
+    "storage.exact-mounted-filesystem-capacity-required": {
+      "en": "Exact mounted filesystem capacity required",
+      "de": "Exakte Kapazität des eingehängten Dateisystems erforderlich"
+    },
+    "storage.original-published-device-changed-within-its-boot": {
+      "en": "Original published device changed within its boot session",
+      "de": "Ursprünglich veröffentlichtes Gerät innerhalb seiner Boot-Sitzung geändert"
+    },
+    "storage.one-exact-mounted-image-association-required": {
+      "en": "One exact mounted image association required",
+      "de": "Genau eine exakte Zuordnung des eingehängten Images erforderlich"
+    },
+    "storage.original-mounted-image-association-required": {
+      "en": "Original mounted image association required",
+      "de": "Ursprüngliche Zuordnung des eingehängten Images erforderlich"
+    },
+    "storage.complete-kernel-image-entity-required": {
+      "en": "Complete kernel image entity required",
+      "de": "Vollständige Kernel-Image-Entität erforderlich"
+    },
+    "storage.complete-kernel-image-entities-required": {
+      "en": "Complete kernel image entities required",
+      "de": "Vollständige Kernel-Image-Entitäten erforderlich"
+    },
+    "storage.complete-kernel-image-inventory-required": {
+      "en": "Complete kernel image inventory required",
+      "de": "Vollständiges Kernel-Image-Inventar erforderlich"
+    },
+    "storage.observed-publication-facts-changed-under-custody": {
+      "en": "Observed publication facts changed under custody",
+      "de": "Beobachtete Veröffentlichungsfakten unter Verwahrung geändert"
+    },
+    "storage.exact-bounded-current-published-backing-required": {
+      "en": "Exact bounded current published backing required",
+      "de": "Exaktes begrenztes aktuelles veröffentlichtes Backing erforderlich"
+    },
+    "storage.exact-current-native-borrower-operation-identity-require": {
+      "en": "Exact current Native borrower operation identity required",
+      "de": "Exakte aktuelle Operationsidentität des Native-Entleihers erforderlich"
+    },
+    "storage.original-descendant-claim-or-receipt-changed": {
+      "en": "Original descendant claim or receipt changed",
+      "de": "Ursprünglicher Nachkommen-Claim oder -Beleg geändert"
+    },
+    "storage.exact-original-descendant-creator-identity-required": {
+      "en": "Exact original descendant creator identity required",
+      "de": "Exakte ursprüngliche Identität des Nachkommen-Erstellers erforderlich"
+    },
+    "storage.exact-physically-bound-native-descendant-required": {
+      "en": "Exact physically bound Native descendant required",
+      "de": "Exakter physisch gebundener Native-Nachkomme erforderlich"
+    },
+    "storage.exact-original-parent-child-request-required": {
+      "en": "Exact original parent child request required",
+      "de": "Exakte ursprüngliche Kindanforderung des Parents erforderlich"
+    },
+    "storage.exact-original-parent-child-allocation-required-at": {
+      "en": "Exact original parent child allocation required: {value} at {directory} below {root}",
+      "de": "Exakte ursprüngliche Kindallokation des Parents erforderlich: {value} in {directory} unterhalb von {root}"
+    },
+    "storage.closed-protected-journal-observation-required": {
+      "en": "Closed protected journal observation required",
+      "de": "Geschlossene geschützte Journalbeobachtung erforderlich"
+    },
+    "storage.current-absent-native-journal-changed": {
+      "en": "Current absent Native journal changed",
+      "de": "Aktuelles fehlendes Native-Journal geändert"
+    },
+    "storage.actual-enforcing-journal-observation-backing-required": {
+      "en": "Actual enforcing journal observation backing required",
+      "de": "Tatsächliches durchsetzendes Backing der Journalbeobachtung erforderlich"
+    },
+    "storage.exact-current-observation-policy-required": {
+      "en": "Exact current observation policy required",
+      "de": "Exakte aktuelle Beobachtungsrichtlinie erforderlich"
+    },
+    "storage.protected-existing-native-journal-is-missing": {
+      "en": "Protected existing Native journal is missing",
+      "de": "Geschütztes bestehendes Native-Journal fehlt"
+    },
+    "storage.exact-whole-native-maintenance-descendant-required": {
+      "en": "Exact whole Native maintenance descendant required",
+      "de": "Exakter vollständiger Native-Wartungsnachkomme erforderlich"
+    },
+    "storage.protected-maintenance-parent-kernel-association-changed": {
+      "en": "Protected maintenance parent kernel association changed",
+      "de": "Kernel-Assoziation des geschützten Wartungs-Parents geändert"
+    },
+    "storage.bounded-exact-maintenance-descendant-roster-required": {
+      "en": "Bounded exact maintenance descendant roster required",
+      "de": "Begrenzte exakte Liste der Wartungsnachkommen erforderlich"
+    },
+    "storage.protected-maintenance-information-roster-exhausted": {
+      "en": "Protected maintenance information roster exhausted",
+      "de": "Geschützte Wartungsinformationsliste erschöpft"
+    },
+    "storage.exact-current-independent-child-association-required": {
+      "en": "Exact current independent child association required",
+      "de": "Exakte aktuelle unabhängige Kind-Assoziation erforderlich"
+    },
+    "storage.protected-maintenance-publication-precondition-changed": {
+      "en": "Protected maintenance publication precondition changed",
+      "de": "Vorbedingung der geschützten Wartungsveröffentlichung geändert"
+    },
+    "storage.stranded-native-root-entries-remain-after-quarantine": {
+      "en": "Stranded Native root entries remain after quarantine: {root}",
+      "de": "Verwaiste Native-Root-Einträge nach Quarantäne verblieben: {root}"
+    },
+    "storage.native-receiver-has-neither-fixed-dmg-nor": {
+      "en": "Native receiver {directory} has neither fixed.dmg nor image.json but is not an empty shell: {detail}; content written there was never published inside an image, so inspect it and remove {directory} (or only the listed entries) manually, then retry",
+      "de": "Native-Empfänger {directory} enthält weder fixed.dmg noch image.json, ist aber keine leere Hülle: {detail}; dort geschriebener Inhalt wurde nie in einem Image veröffentlicht. Inhalt prüfen und {directory} (oder nur die aufgeführten Einträge) manuell entfernen, dann erneut versuchen"
+    },
+    "storage.original-unique-maintenance-parent-and-descendant-mappin": {
+      "en": "Original unique maintenance parent and descendant mappings required",
+      "de": "Ursprüngliche eindeutige Zuordnungen von Wartungs-Parent und Nachkomme erforderlich"
+    },
+    "storage.bounded-exact-independent-native-descendant-required": {
+      "en": "Bounded exact independent Native descendant required",
+      "de": "Begrenzter exakter unabhängiger Native-Nachkomme erforderlich"
+    },
+    "storage.unique-current-maintenance-parent-association-required": {
+      "en": "Unique current maintenance parent association required",
+      "de": "Eindeutige aktuelle Assoziation des Wartungs-Parents erforderlich"
+    },
+    "storage.actual-native-maintenance-filesystem-required": {
+      "en": "Actual Native maintenance filesystem required",
+      "de": "Tatsächliches Native-Wartungsdateisystem erforderlich"
+    },
+    "storage.exact-finite-maintenance-kernel-association-required": {
+      "en": "Exact finite maintenance kernel association required",
+      "de": "Exakte endliche Wartungs-Kernel-Assoziation erforderlich"
+    },
+    "storage.complete-maintenance-kernel-entity-required": {
+      "en": "Complete maintenance kernel entity required",
+      "de": "Vollständige Wartungs-Kernel-Entität erforderlich"
+    },
+    "storage.bounded-maintenance-kernel-entities-required": {
+      "en": "Bounded maintenance kernel entities required",
+      "de": "Begrenzte Wartungs-Kernel-Entitäten erforderlich"
+    },
+    "storage.complete-maintenance-kernel-image-required": {
+      "en": "Complete maintenance kernel image required",
+      "de": "Vollständiges Wartungs-Kernel-Image erforderlich"
+    },
+    "storage.complete-bounded-maintenance-kernel-inventory-required": {
+      "en": "Complete bounded maintenance kernel inventory required",
+      "de": "Vollständiges begrenztes Wartungs-Kernel-Inventar erforderlich"
+    },
+    "storage.actual-reader-close-must-belong-to-the": {
+      "en": "Actual reader close must belong to the open continuation",
+      "de": "Tatsächliches Schließen des Readers muss zur offenen Fortsetzung gehören"
+    },
+    "storage.actual-native-continuation-writer-required": {
+      "en": "Actual Native continuation writer required",
+      "de": "Tatsächlicher Native-Fortsetzungs-Writer erforderlich"
+    },
+    "plan.closed-bounded-cargo-source-digest-comparison-required": {
+      "en": "Closed bounded Cargo Source digest comparison required",
+      "de": "Geschlossener begrenzter Cargo-Source-Digest-Vergleich erforderlich"
+    },
+    "plan.closed-artifact-acquisition-observation-required": {
+      "en": "Closed artifact acquisition observation required",
+      "de": "Geschlossene Beobachtung der Artefaktbeschaffung erforderlich"
+    },
+    "plan.actually-admitted-cargo-source-graph-required": {
+      "en": "Actually admitted Cargo Source graph required",
+      "de": "Tatsächlich zugelassener Cargo-Source-Graph erforderlich"
+    },
+    "plan.closed-artifact-plan-primitive-required": {
+      "en": "Closed artifact plan primitive required",
+      "de": "Geschlossenes Artefaktplan-Primitiv erforderlich"
+    },
+    "plan.artifact-plan-observation-capacity-exceeded": {
+      "en": "Artifact plan observation capacity exceeded",
+      "de": "Kapazität der Artefaktplan-Beobachtung überschritten"
+    },
+    "plan.finite-artifact-plan-observation-required": {
+      "en": "Finite artifact plan observation required",
+      "de": "Endliche Artefaktplan-Beobachtung erforderlich"
+    },
+    "plan.closed-cargo-artifact-plan-facts-required": {
+      "en": "Closed Cargo artifact plan facts required",
+      "de": "Geschlossene Cargo-Artefaktplan-Fakten erforderlich"
+    },
+    "path-envelope.tracked-file-list-required": {
+      "en": "Tracked file list required",
+      "de": "Liste der verfolgten Dateien erforderlich"
+    },
+    "path-envelope.issued-cargo-path-validation-progress-required": {
+      "en": "Issued Cargo path validation progress required",
+      "de": "Ausgestellter Fortschritt der Cargo-Pfadvalidierung erforderlich"
+    },
+    "path-envelope.selected-cargo-compiler-path-exceeds-256-characters": {
+      "en": "Selected Cargo compiler path exceeds 256 characters: {path}",
+      "de": "Ausgewählter Cargo-Compilerpfad überschreitet 256 Zeichen: {path}"
+    },
+    "path-envelope.one-selected-cargo-target-directory-required": {
+      "en": "One selected Cargo target directory required",
+      "de": "Ein ausgewähltes Cargo-Zielverzeichnis erforderlich"
+    },
+    "path-envelope.closed-selected-cargo-path-component-required": {
+      "en": "Closed selected Cargo path component required",
+      "de": "Geschlossene ausgewählte Cargo-Pfadkomponente erforderlich"
+    },
+    "path-envelope.closed-selected-cargo-path-unit-required": {
+      "en": "Closed selected Cargo path unit required",
+      "de": "Geschlossene ausgewählte Cargo-Pfadeinheit erforderlich"
+    },
+    "path-envelope.complete-selected-cargo-path-unit-required": {
+      "en": "Complete selected Cargo path unit required",
+      "de": "Vollständige ausgewählte Cargo-Pfadeinheit erforderlich"
+    },
+    "paths.closed-cargo-compiler-output-names-required": {
+      "en": "Closed Cargo compiler output names required",
+      "de": "Geschlossene Cargo-Compiler-Ausgabenamen erforderlich"
+    },
+    "inputs.actual-cargo-input-continuation-required": {
+      "en": "Actual Cargo input continuation required",
+      "de": "Tatsächliche Cargo-Eingabefortsetzung erforderlich"
+    },
+    "source.selected-compiler-and-cargo-build-script-must": {
+      "en": "Selected compiler and Cargo build script must attest generated Rust Source: {file}",
+      "de": "Ausgewählter Compiler und Cargo-Build-Skript müssen generierte Rust-Source bestätigen: {file}"
+    },
+    "source.conflicting-compiler-evidence-for-generated-rust-source": {
+      "en": "Conflicting compiler evidence for generated Rust Source: {file}",
+      "de": "Widersprüchliche Compiler-Nachweise für generierte Rust-Source: {file}"
+    },
+    "units.multiple-matching-cargo-rustflag-target-order-requires": {
+      "en": "Multiple matching Cargo rustflag target order requires compiler planning evidence",
+      "de": "Mehrere übereinstimmende Cargo-rustflag-Target-Reihenfolgen erfordern Compiler-Planungsnachweise"
+    },
+    "units.closed-cargo-target-flag-configuration-required": {
+      "en": "Closed Cargo target flag configuration required",
+      "de": "Geschlossene Cargo-Target-Flag-Konfiguration erforderlich"
+    },
+    "units.closed-effective-cargo-rustflags-required": {
+      "en": "Closed effective Cargo rustflags required",
+      "de": "Geschlossene effektive Cargo-rustflags erforderlich"
+    },
+    "units.original-complete-cargo-compiler-evidence-refused": {
+      "en": "Original complete Cargo compiler evidence refused",
+      "de": "Ursprünglicher vollständiger Cargo-Compiler-Nachweis abgelehnt"
+    },
+    "stage-cache.stage-cache-entry-names-another-key": {
+      "en": "Stage cache entry names another key: {entry}",
+      "de": "Stage-Cache-Eintrag nennt einen anderen Schlüssel: {entry}"
+    },
+    "native-build.staged-record-conflicts-with-a-compiler-deliverable": {
+      "en": "Staged record conflicts with a compiler deliverable or is not a plain file name",
+      "de": "Stage-Eintrag steht im Konflikt mit einem Compiler-Ergebnis oder ist kein einfacher Dateiname"
+    },
+    "native-build.source-record-conflicts-with-a-compiler-deliverable": {
+      "en": "Source record conflicts with a compiler deliverable",
+      "de": "Quelleintrag steht im Konflikt mit einem Compiler-Ergebnis"
+    },
+    "native-build.cargo-dep-info-names-no-sources-for": {
+      "en": "Cargo dep-info names no sources for {owner}",
+      "de": "Cargo dep-info nennt keine Quellen für {owner}"
+    },
+    "native-build.cargo-emitted-no-executable-to-record-the": {
+      "en": "Cargo emitted no executable to record the sources of: {owner}",
+      "de": "Cargo hat keine ausführbare Datei erzeugt, um die Quellen von {owner} zu erfassen"
+    },
+    "native-build.completed-cargo-live-source-proof-required": {
+      "en": "Completed Cargo live source proof required",
+      "de": "Abgeschlossener Cargo-Live-Quellnachweis erforderlich"
+    },
+    "native-build.captured-bytes-lack-one-exact-actual-compiler": {
+      "en": "Captured bytes lack one exact actual compiler observation",
+      "de": "Erfasste Bytes enthalten keine exakte tatsächliche Compiler-Beobachtung"
+    },
+    "native-build.conflicting-cargo-publication-artifact-observations": {
+      "en": "Conflicting Cargo publication artifact observations",
+      "de": "Widersprüchliche Beobachtungen des Cargo-Veröffentlichungsartefakts"
+    },
+    "native-build.actual-cargo-compiler-terminal-observation-required": {
+      "en": "Actual Cargo compiler terminal observation required",
+      "de": "Tatsächliche abschließende Cargo-Compiler-Beobachtung erforderlich"
+    },
+    "native-build.cargo-emitted-no-final-artifacts-for": {
+      "en": "Cargo emitted no final artifacts for {owner}",
+      "de": "Cargo hat keine finalen Artefakte für {owner} erzeugt"
+    },
+    "native-build.cargo-artifact-build": {
+      "en": "Cargo artifact build {value}: {owner}{value2}",
+      "de": "Cargo-Artefakt-Build {value}: {owner}{value2}"
+    },
+    "native-build.finite-declared-compiler-capture-extent-required": {
+      "en": "Finite declared compiler capture extent required",
+      "de": "Endlicher deklarierter Compiler-Erfassungsumfang erforderlich"
+    },
+    "native-build.authenticated-checkout-snapshot-rows-required": {
+      "en": "Authenticated checkout snapshot rows required",
+      "de": "Authentifizierte Checkout-Snapshot-Zeilen erforderlich"
+    },
+    "native-build.cargo-provenance-session-is-closed": {
+      "en": "Cargo provenance session is closed",
+      "de": "Cargo-Provenienzsitzung ist geschlossen"
+    },
+    "native-build.actual-sealed-stage-output-claim-required": {
+      "en": "Actual sealed stage output claim required",
+      "de": "Tatsächlicher versiegelter Stage-Ausgabeanspruch erforderlich"
+    },
+    "native-build.actual-component-provenance-source-witness-custody-requi": {
+      "en": "Actual component provenance source witness custody required",
+      "de": "Tatsächliche Verwahrung des Quellzeugen der Komponentenprovenienz erforderlich"
+    },
+    "native-build.cargo-resolver-lock-provenance-requires-an-original": {
+      "en": "Cargo resolver lock provenance requires an original owned snapshot",
+      "de": "Die Provenienz der Cargo-Resolver-Sperre erfordert einen ursprünglichen eigenen Snapshot"
+    },
+    "native-build.actual-consumed-cargo-resolver-lock-differs-from": {
+      "en": "Actual consumed Cargo resolver lock differs from its admitted snapshot",
+      "de": "Tatsächlich verwendete Cargo-Resolver-Sperre weicht von ihrem zugelassenen Snapshot ab"
+    },
+    "native-build.owned-cargo-resolver-lock-provenance-requires-its": {
+      "en": "Owned Cargo resolver lock provenance requires its original control",
+      "de": "Die Provenienz der eigenen Cargo-Resolver-Sperre erfordert ihre ursprüngliche Kontrolle"
+    },
+    "native-build.actual-cargo-selection-control-required": {
+      "en": "Actual Cargo selection control required",
+      "de": "Tatsächliche Cargo-Auswahlkontrolle erforderlich"
+    },
+    "native-build.compiler-received-physical-witnesses-differ": {
+      "en": "Compiler received physical witnesses differ",
+      "de": "Vom Compiler empfangene physische Zeugen weichen ab"
+    },
+    "native-build.original-private-cargo-artifact-capture-required": {
+      "en": "Original private Cargo artifact capture required",
+      "de": "Ursprüngliche private Cargo-Artefakterfassung erforderlich"
+    },
+    "native-build.compiler-received-candidate-bytes-differ": {
+      "en": "Compiler received candidate bytes differ",
+      "de": "Vom Compiler empfangene Kandidaten-Bytes weichen ab"
+    },
+    "native-build.compiler-received-candidate-disappeared": {
+      "en": "Compiler received candidate disappeared",
+      "de": "Vom Compiler empfangener Kandidat ist verschwunden"
+    },
+    "native-build.compiler-producer-unit-custody-differs": {
+      "en": "Compiler producer unit custody differs",
+      "de": "Verwahrung der Compiler-Erzeugereinheit weicht ab"
+    },
+    "native-build.compiler-producer-invocation-differs": {
+      "en": "Compiler producer invocation differs",
+      "de": "Aufruf des Compiler-Erzeugers weicht ab"
+    },
+    "native-build.compiler-producer-receipt-changed": {
+      "en": "Compiler producer receipt changed",
+      "de": "Beleg des Compiler-Erzeugers hat sich geändert"
+    },
+    "native-build.live-finite-cargo-provenance-writes-required": {
+      "en": "Live finite Cargo provenance writes required",
+      "de": "Aktive endliche Cargo-Provenienzschreibvorgänge erforderlich"
+    },
+    "native-build.physical-provenance-input-disappeared": {
+      "en": "Physical provenance input disappeared",
+      "de": "Physische Provenienzeingabe ist verschwunden"
+    },
+    "component-pass.existing-write-mount-ancestor-required": {
+      "en": "Existing write mount ancestor required",
+      "de": "Vorhandener Vorfahre des Schreib-Mounts erforderlich"
+    },
+    "component-pass.invalid-native-build-plan-unknown-stage-dependency": {
+      "en": "Invalid native build plan: unknown stage dependency {dependency}",
+      "de": "Ungültiger Native-Build-Plan: unbekannte Stage-Abhängigkeit {dependency}"
+    },
+    "component-pass.invalid-native-build-plan-duplicate-job-id": {
+      "en": "Invalid native build plan: duplicate job id",
+      "de": "Ungültiger Native-Build-Plan: doppelte Job-ID"
+    },
+    "component-pass.single-core-repository-prerequisites-need-their-own": {
+      "en": "Single-core repository prerequisites need their own prerequisites before compiler admission",
+      "de": "Voraussetzungen des Single-Core-Repositorys benötigen vor der Compiler-Zulassung eigene Voraussetzungen"
+    },
+    "component-pass.actual-completed-compiler-continuation-required": {
+      "en": "Actual completed compiler continuation required",
+      "de": "Tatsächliche abgeschlossene Compiler-Fortsetzung erforderlich"
+    },
+    "component-pass.actual-declared-pass-input-required": {
+      "en": "Actual declared pass input required",
+      "de": "Tatsächliche deklarierte Pass-Eingabe erforderlich"
+    },
+    "component-pass.actual-completed-native-driver-report-required": {
+      "en": "Actual completed Native driver report required",
+      "de": "Tatsächlicher abgeschlossener Native-Treiberbericht erforderlich"
+    },
+    "component-pass.no-releasable-compiler-provenance-from-failed-build": {
+      "en": "No releasable compiler provenance from failed build",
+      "de": "Keine freigebbare Compiler-Provenienz aus fehlgeschlagenem Build"
+    },
+    "component-pass.guest-cargo-was-not-issued-before-the": {
+      "en": "{id}: guest Cargo was not issued before the describe prerequisite failed",
+      "de": "{id}: Gast-Cargo wurde nicht gestartet, bevor die Describe-Voraussetzung fehlschlug"
+    },
+    "component-pass.no-component-linked-before-cargo-exited-with": {
+      "en": "{id}: no component linked before Cargo exited with {exit}",
+      "de": "{id}: keine Komponente gelinkt, bevor Cargo mit {exit} beendet wurde"
+    },
+    "component-pass.actual-observation-delivery-roster-extent-exceeded": {
+      "en": "Actual observation delivery roster extent exceeded",
+      "de": "Tatsächlicher Umfang der Beobachtungszustellliste überschritten"
+    },
+    "component-pass.linked-component-bytes-lack-an-observed-matching": {
+      "en": "{name}: linked component bytes lack an observed matching staged artifact",
+      "de": "{name}: gelinkte Komponenten-Bytes haben kein beobachtetes passendes Stage-Artefakt"
+    },
+    "component-pass.linked-cargo-provenance-missing-unit-s-including": {
+      "en": "{id}: linked Cargo provenance missing {size} unit(s), including {value}",
+      "de": "{id}: Der gelinkten Cargo-Provenienz fehlen {size} Einheit(en), darunter {value}"
+    },
+    "component-pass.unknown-post-link-tool": {
+      "en": "Unknown post-link tool {postLink}",
+      "de": "Unbekanntes Post-Link-Werkzeug {postLink}"
+    },
+    "component-pass.finite-stage-input-extent-required": {
+      "en": "Finite stage input extent required",
+      "de": "Endlicher Stage-Eingabeumfang erforderlich"
+    },
+    "component-pass.supplementary-reservation-does-not-cover-the-component": {
+      "en": "Supplementary reservation does not cover the component requirement",
+      "de": "Zusätzliche Reservierung deckt die Komponentenanforderung nicht ab"
+    },
+    "component-pass.actual-supplementary-reservation-required": {
+      "en": "Actual supplementary reservation required",
+      "de": "Tatsächliche zusätzliche Reservierung erforderlich"
+    },
+    "component-pass.declared-restart-code-of-a-killed-unit": {
+      "en": "Declared restart code of a killed unit required",
+      "de": "Deklarierter Neustartcode einer beendeten Einheit erforderlich"
+    },
+    "receipt.retained-compiler-source-witness-changed-before-transfer": {
+      "en": "Retained compiler source witness changed before transfer",
+      "de": "Beibehaltener Compiler-Quellzeuge hat sich vor der Übertragung geändert"
+    },
+    "receipt.actual-retained-compiler-source-witness-required": {
+      "en": "Actual retained compiler source witness required",
+      "de": "Tatsächlicher beibehaltener Compiler-Quellzeuge erforderlich"
+    },
+    "receipt.finite-compiler-source-witness-extent-required": {
+      "en": "Finite compiler source witness extent required",
+      "de": "Endlicher Umfang des Compiler-Quellzeugen erforderlich"
+    },
+    "receipt.finite-retained-compiler-packet-bytes-required": {
+      "en": "Finite retained compiler packet bytes required",
+      "de": "Endliche beibehaltene Compiler-Paket-Bytes erforderlich"
+    },
+    "receipt.retained-compiler-destination-bytes-changed-for": {
+      "en": "Retained compiler destination bytes changed for {basename}",
+      "de": "Beibehaltene Compiler-Ziel-Bytes für {basename} haben sich geändert"
+    },
+    "receipt.finite-retained-compiler-file-count-required": {
+      "en": "Finite retained compiler file count required",
+      "de": "Endliche Anzahl beibehaltener Compiler-Dateien erforderlich"
+    },
+    "receipt.cargo-provenance-receipt": {
+      "en": "Cargo provenance receipt {detail}",
+      "de": "Cargo-Provenienzbeleg {detail}"
+    },
+    "receipt.cargo-dep-info-has-no-base-directory": {
+      "en": "Cargo dep-info has no base directory",
+      "de": "Cargo dep-info hat kein Basisverzeichnis"
+    },
+    "admission.invalid-observationv1": {
+      "en": "Invalid ObservationV1: {errors}",
+      "de": "Ungültige ObservationV1: {errors}"
+    },
+    "admission.running-broker-protocol-differs-from-selected-compiler": {
+      "en": "Running broker protocol {running} differs from selected compiler source generation {declared}",
+      "de": "Laufendes Broker-Protokoll {running} weicht von der gewählten Compiler-Quellgeneration {declared} ab"
+    },
+    "admission.build-scheduler-compilation-failed": {
+      "en": "Build scheduler compilation failed ({status}):\n{diagnostics}",
+      "de": "Kompilierung des Build-Schedulers fehlgeschlagen ({status}):\n{diagnostics}"
+    },
+    "admission.unexpected-broker-message": {
+      "en": "Unexpected broker message {line}",
+      "de": "Unerwartete Broker-Nachricht {line}"
+    },
+    "path-envelope.selected-cargo-compiler-path-exceeds-256-characters-5bf82e": {
+      "en": "Selected Cargo compiler path exceeds 256 characters in {refusedUnits} selected units (showing at most {maximumDiagnosticPaths} paths):\n{value}",
+      "de": "Gewählter Cargo-Compiler-Pfad überschreitet 256 Zeichen in {refusedUnits} gewählten Einheiten (höchstens {maximumDiagnosticPaths} Pfade angezeigt):\n{value}"
+    },
+    "component-pass.native-build-refused-unit-s-above-the": {
+      "en": "Native build refused: {count} unit(s) above the compile-memory ceiling and not on the carving list\n{ceilingBreaches}",
+      "de": "Native-Build abgelehnt: {count} Einheit(en) über der Kompilierspeicher-Obergrenze und nicht auf der Zuschnittsliste\n{ceilingBreaches}"
+    },
+    "receipt.retained-compiler-destination-identity-changed-for-durin": {
+      "en": "Retained compiler destination identity changed for {basename} during observation ({afterChanges})",
+      "de": "Identität des beibehaltenen Compiler-Ziels hat sich für {basename} während der Beobachtung geändert ({afterChanges})"
+    },
+    "receipt.retained-compiler-destination-identity-changed-for-befor": {
+      "en": "Retained compiler destination identity changed for {basename} before observation ({beforeChanges})",
+      "de": "Identität des beibehaltenen Compiler-Ziels hat sich für {basename} vor der Beobachtung geändert ({beforeChanges})"
+    }
+  }
+}

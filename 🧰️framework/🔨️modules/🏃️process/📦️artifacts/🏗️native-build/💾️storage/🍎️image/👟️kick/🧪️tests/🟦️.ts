@@ -54,6 +54,12 @@ test("the kick settles when the allocation stops shrinking and reports the alloc
  const log:string[]=[],outcome=await kickNativeImageV1(fake(log,[900,900,500,300,300,300,300,300]),{check:()=>{},sleep:async()=>{}});
  expect(outcome).toEqual({beforeBytes:900,afterBytes:300,settled:true,effective:true});expect(log).toEqual(["ensure","kick","dispose"]);
 });
+test("the allocation after the kick is read when the disposal has settled, not before the container finished its own flush",async()=>{
+ const late=[300,316,316,316,316];let disposed=false,lateReads=0;
+ const port={...fake([],[900,300]),async dispose(){disposed=true;},allocatedBytes:()=>disposed?late[Math.min(lateReads++,late.length-1)]!:300};
+ const outcome=await kickNativeImageV1(port,{check:()=>{},sleep:async()=>{}});
+ expect(outcome.afterBytes).toBe(316);expect(outcome.settled).toBe(true);
+});
 test("an allocation that never settles ends at the bound instead of waiting forever",async()=>{
  let size=1000,slept=0;const port={...fake([],[0]),allocatedBytes:()=>size--};
  const outcome=await kickNativeImageV1(port,{check:()=>{},sleep:async()=>{slept++;}});
@@ -72,7 +78,7 @@ test("cancellation between polls still disposes and a failing kick still dispose
 test("a sibling volume that cannot be created is a failure and a mounted sibling is unmounted again by the disposal, forced when the plain unmount refuses",async()=>{
  const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk7</string></dict></plist>",empty="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array/></dict></array></dict></plist>";
  const refuse=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:async(program,args)=>{log.push(args.join(" "));return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"&&args[1]==="list"?empty:"";}});
- await expect(refuse.ensure()).rejects.toThrow("Sibling volume semio-trim required in disk7");
+ await expect(refuse.ensure()).rejects.toThrow("sibling-volume-required-in");
  const list="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>disk7s2</string><key>Name</key><string>semio-trim</string></dict></array></dict></array></dict></plist>";
  const second:string[]=[];let unmounts=0;
  const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:async(program,args)=>{second.push(args.join(" "));return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"?list:"";},cleanupRun:async(_,args)=>{second.push("cleanup "+args.join(" "));if(args[0]==="unmount"&&args[1]!=="force"&&unmounts++===0)throw Error("busy");return "";}});
@@ -101,7 +107,7 @@ test("a kick is effective only when the canary came back, and an ineffective ima
 test("a container that does not belong to the image is refused before anything is created",async()=>{
  const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk3</string></dict></plist>",owner="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk15</string></dict></array></dict></array></dict></plist>";
  const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/host",run:async(program,args)=>{log.push(basename(program)+" "+args.join(" "));return args[0]==="info"&&program.endsWith("hdiutil")?owner:args[0]==="info"?info:"";}});
- await expect(port.ensure()).rejects.toThrow("APFS container disk3 does not belong to the image /i");
+ await expect(port.ensure()).rejects.toThrow("apfs-container-does-not-belong-to-the");
  expect(log.some(line=>line.includes("addVolume")||line.includes("mount"))).toBe(false);
 });
 test.skipIf(process.platform!=="darwin")("a real busy image gives its deleted blocks back through the sibling volume while it stays mounted, open and intact",async()=>{

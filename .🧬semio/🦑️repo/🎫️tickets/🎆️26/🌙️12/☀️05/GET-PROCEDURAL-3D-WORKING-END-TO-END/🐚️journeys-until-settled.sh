@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 🧭️ Reruns the generation3d `repo journeys` gate while it exits 75 (live-tree churn), raising each queued attempt to top priority; logs to $1.N.log, final code to $1.exit.
+# 🧭️ Reruns the generation3d `repo journeys` gate while it exits 75 (live-tree churn) or 76 (fresh process admission), raising each queued attempt to top priority; logs to $1.N.log, final code to $1.exit.
 log="$1"; cases="${2:-mount}"; attempts="${3:-8}"
 cd /Users/ueli/Documents/semio || exit 2
 for i in $(seq 1 "$attempts"); do
@@ -10,7 +10,7 @@ for i in $(seq 1 "$attempts"); do
     [ -n "$k" ] && repo scheduler prioritize "$k" --priority=top --lang=en >/dev/null 2>&1 ) &
   wait $pid; code=$?
   echo "attempt $i exit $code" >> "$log.attempts"
-  [ "$code" -ne 75 ] && break
+  [ "$code" -ne 75 ] && [ "$code" -ne 76 ] && break
   sleep 30
 done
 echo "$code" > "$log.exit"

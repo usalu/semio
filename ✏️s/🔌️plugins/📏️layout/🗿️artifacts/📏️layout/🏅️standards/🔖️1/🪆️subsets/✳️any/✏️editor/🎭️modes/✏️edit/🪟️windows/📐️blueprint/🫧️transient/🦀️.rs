@@ -1,6 +1,6 @@
 //! 🫧️ Ephemeral Layout interaction state bound to one exact Blueprint or Preview window.
 
-use super::transform::LayoutTransformToolState;
+use crate::modes::edit::tools::transform::LayoutTransformToolState;
 use semio_s_artifact_layout_layout_model::LayoutDropPreviewState;
 use semio_framework_value_derive::{FromValue, ToValue};
 

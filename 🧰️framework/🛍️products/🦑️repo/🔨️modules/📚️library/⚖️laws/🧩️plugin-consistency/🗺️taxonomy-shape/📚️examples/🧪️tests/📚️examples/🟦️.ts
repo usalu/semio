@@ -7,13 +7,14 @@ import { dirname, join, resolve } from "node:path";
 import Ajv from "ajv";
 import { testPythonV1 } from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import { gitSpawnEnv } from "../../../../../../🏃️process/🌿️environment/🌳️git/🟦️.ts";
-import { policyComponentFileBreaches, policySemioArtifactExamplesBreaches } from "../../🟦️.ts";
+import { policyComponentFileBreaches, policyCrateEntryBreaches, policySemioArtifactExamplesBreaches } from "../../🟦️.ts";
 import corpus from "./🔣️.json" with { type: "json" };
 import corpusSchema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 type Breach = { id: string; kind: string; priority?: string; line?: number; summary?: string };
 const rules: Record<string, (root: string, row: any) => readonly any[]> = {
   policySemioArtifactExamplesBreaches: (root, row) => policySemioArtifactExamplesBreaches(root, (row.crates ?? []).map((c: any) => ({ dir: c.ownerRel, libRelPath: "", shape: "taxonomy", role: "plugin", ownerRel: c.ownerRel, pluginId: c.pluginId }))),
+  policyCrateEntryBreaches: (_root, row) => policyCrateEntryBreaches((row.crates ?? []).map((c: any) => ({ dir: c.dir, libRelPath: c.libRelPath, shape: "taxonomy", role: "plugin", ownerRel: c.ownerRel, pluginId: c.pluginId }))),
   policyComponentFileBreaches: (root, row) => policyComponentFileBreaches(root, (row.crates ?? []).map((c: any) => ({ dir: c.ownerRel, libRelPath: "", shape: "taxonomy", role: "plugin", ownerRel: c.ownerRel, pluginId: c.pluginId }))),
 };
 const artifacts = realpathSync(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR || tmpdir()));

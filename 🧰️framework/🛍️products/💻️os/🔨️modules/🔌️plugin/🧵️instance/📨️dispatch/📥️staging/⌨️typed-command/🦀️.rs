@@ -40,9 +40,9 @@ use semio_plugin_instance_docs::docs_maintenance_ladder::removed;
 
 impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> DispatchCtx<'ctx, A, M, X> {
     pub async fn dispatch_typed_command_inner(&mut self,source:&mut semio_plugin_command::command_admission::original_typed_command::OriginalTypedCommandSource<A>,tool_tag:&mut Option<semio_plugin_tool_machine::ToolTag>,metadata:&mut Option<ActionMeta>,_identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
-        if !source.admit(cx)?{return Ok(None)}
-        if source.receipt.is_some(){return source.advance_receipt(cx)}
-        if !source.capture_metadata(metadata,cx)?{return Ok(None)}
+        if !source.admit(cx)?{cx.note_silent_gate("typed-dispatch#source-admit-pending",None);return Ok(None)}
+        if source.receipt.is_some(){let advanced=source.advance_receipt(cx)?;if advanced.is_none(){cx.note_silent_gate("typed-dispatch#receipt-advance-pending",None);}return Ok(advanced)}
+        if !source.capture_metadata(metadata,cx)?{cx.note_silent_gate("typed-dispatch#metadata-capture-pending",None);return Ok(None)}
         let meta=source.metadata()?;
         meta.admit_document_revision(&self.stores.store.content_revision_now(),self.tools.live_runtime_instance_id)?;
         if self.tools.live_runtime_instance_id!=Some(meta.instance_id){return Err(plugin_sdk_fault("typed command does not belong to its original mounted app instance").into())}
@@ -55,10 +55,10 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let QualifiedToolProof::AppOwned(registration)=&admission.proof else{return Err(plugin_sdk_fault("typed admission requires its registered original application producer").into())};
         let ordinary=(registration.latest_wins_target)(command.as_ref()).is_none();
         if source.operation.is_none(){
-            let Some(operation_id)=self.media.admit_typed_operation_slot(&*self.pending,&*self.tools)else{return Ok(None)};
+            let Some(operation_id)=self.media.admit_typed_operation_slot(&*self.pending,&*self.tools)else{cx.note_silent_gate("typed-dispatch#operation-slot-unavailable",None);return Ok(None)};
             let revision=self.stores.store.content_revision_now();let generation=semio_framework_job::Generation(self.stores.store.generation_now());let base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap()));let operation=semio_framework_job::Operation::new(operation_id,base_revision,generation,operation_id.0);
             let bytes=size_of::<semio_framework_job::Operation>()+size_of::<Option<u64>>()+if source.host_event{size_of::<Option<u64>>()}else{0};let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};
-            if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);source.operation=Some(operation);if source.host_event{self.host_events.host_event_operations.insert(operation_id.0);}self.tools.typed_operation_reservations[operation_id.0 as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]=Some(operation_id.0);}return Ok(None)
+            if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;cx.consume_fuel(1);source.operation=Some(operation);if source.host_event{self.host_events.host_event_operations.insert(operation_id.0);}self.tools.typed_operation_reservations[operation_id.0 as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]=Some(operation_id.0);}else{cx.note_silent_gate("typed-dispatch#operation-capture-unpaid",None);}return Ok(None)
         }
         let operation=source.operation.unwrap();let id=operation.operation.0;
         if !self.tools.latest_wins_commands.can_insert(id)||self.tools.typed_operation_reservations[id as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]!=Some(id){return Err(plugin_sdk_fault("typed pending source lost its original fixed registry reservation").into())}
@@ -68,7 +68,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let mut pending=None;
         if source.handoff(cx,&mut pending,&mut *self.tool_machines,tool_tag,|source|PendingLatestWinsCommand{
             command:ManuallyDrop::new(source.command.take()),command_retirement:Default::default(),admission:source.admission.take(),meta:ManuallyDrop::new(source.metadata.take()),original_caller:ManuallyDrop::new(source.caller.take()),original_body:body,original_decoder:decoder,metadata_retirement:Default::default(),context_view:ManuallyDrop::new(None),context_ready:false,operation,source_identity:binding,revision,lease:None,cancellation_retirement:None,key_copy:None,key:None,lookup_started:false,accepted:ordinary,restarting:false,closing:false,receipt:None,fault:ManuallyDrop::new(None),fault_retirement:None,children:ManuallyDrop::new(None),children_generation:0,children_retirement:None,cancel_requested:false,construction:Default::default(),
-        })?{let pending=pending.unwrap();let resumable=pending.admission.as_ref().is_some_and(|admission|matches!(admission.proof.contract().shape,semio_framework::ToolExecutionShape::Resumable));self.tools.latest_wins_commands.insert_admitted(id,pending);self.tools.operation_progress_retired|=resumable;self.tools.latest_wins_order.push(id).expect("original typed FIFO reservation");source.receipt=Some(receipt);}
+        })?{let pending=pending.unwrap();let resumable=pending.admission.as_ref().is_some_and(|admission|matches!(admission.proof.contract().shape,semio_framework::ToolExecutionShape::Resumable));self.tools.latest_wins_commands.insert_admitted(id,pending);self.tools.operation_progress_retired|=resumable;self.tools.latest_wins_order.push(id).expect("original typed FIFO reservation");source.receipt=Some(receipt);}else{cx.note_silent_gate("typed-dispatch#handoff-pending",None);}
         Ok(None)
     }
 
@@ -340,7 +340,9 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         if let QualifiedToolProof::FrameworkOwned(mut alias)|QualifiedToolProof::AppOwned(mut alias)=admission.proof{
             while !alias.terminal_is_empty(){
                 let demand=alias.close_demands(cx.retained_grant().maximum_copy_bytes).map_err(|error|plugin_sdk_fault(error.to_string()))?;
+                let before=(cx.retained_progress(),cx.fuel_remaining());
                 semio_plugin_job::original_steps::retired(cx,demand,|effect|alias.close_step(effect)).map_err(|_|plugin_sdk_fault("typed operation admission proof refused its original close"))?;
+                if (cx.retained_progress(),cx.fuel_remaining())==before{std::mem::forget(alias);return Err(plugin_sdk_fault("typed operation admission proof could not be retired within this turn's funded floor"))}
             }
         }
         Ok(true)

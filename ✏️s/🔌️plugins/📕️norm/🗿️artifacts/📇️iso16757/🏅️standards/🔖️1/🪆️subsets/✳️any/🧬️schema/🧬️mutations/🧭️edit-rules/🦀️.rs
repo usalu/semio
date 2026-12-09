@@ -89,6 +89,40 @@ fn resolve_geometry(document: &Iso16757Snapshot, rest: &str, value: &semio_frame
     Ok(vec![retire, introduce])
 }
 
+/// 🗂️ The id-keyed collections whose rows are replaced as a whole: the collection path, the retire and introduce kinds and the introduce payload key of the row.
+const ROW_REPLACEMENTS: [(&str, &str, &str, &str); 7] = [
+    ("dictionary.subjects", "retire-subject", "introduce-subject", "subject"),
+    ("catalogue.productClasses", "retire-product-class", "introduce-product-class", "productClass"),
+    ("catalogue.propertyDefinitions", "retire-property-definition", "introduce-property-definition", "propertyDefinition"),
+    ("catalogue.productSeries", "retire-product-series", "introduce-product-series", "productSeries"),
+    ("catalogue.products", "retire-product", "introduce-product", "product"),
+    ("catalogue.productIndexes", "retire-product-index", "introduce-product-index", "productIndex"),
+    ("catalogue.productGroups", "retire-product-group", "introduce-product-group", "productGroup"),
+];
+
+/// 🗂️ The replaced collection, the row id and the leaf of a `<collection>[id=<id>].<leaf>` path no typed rule of [`EDIT_RULES`] sets.
+fn row_leaf(path: &str) -> Option<(&'static (&'static str, &'static str, &'static str, &'static str), &str, &str)> {
+    if EDIT_RULES.can_set_field(path) {
+        return None;
+    }
+    let replacement = ROW_REPLACEMENTS.iter().find(|(collection, ..)| path.strip_prefix(collection).is_some_and(|rest| rest.starts_with("[id=")))?;
+    let (id, leaf) = path.strip_prefix(replacement.0)?.strip_prefix("[id=")?.split_once("].")?;
+    (!id.is_empty() && !id.contains(['[', ']']) && !leaf.is_empty() && leaf != "id").then_some((replacement, id, leaf))
+}
+
+/// 🗂️ `<collection>[id=<id>].<leaf>` replaces the whole row in place as one atomic pair, retire then introduce at the same position, so every leaf of a catalogue or dictionary row is one undoable edit.
+fn resolve_row_leaf(document: &Iso16757Snapshot, replacement: &(&str, &str, &str, &str), id: &str, leaf: &str, value: &semio_framework_value::DslValue) -> Result<Vec<Iso16757Mutation>, String> {
+    use semio_framework_value::{DslValue, Number, ToValue};
+    let (collection, retire_kind, introduce_kind, item) = *replacement;
+    let tree = document.to_value();
+    let rows = semio_s_plugin_norm_app_surface::get_value_at_path(&tree, collection)?.as_array().ok_or_else(|| format!("{collection} is not a list"))?;
+    let (index, row) = rows.iter().enumerate().find(|(_, row)| row.get("id").and_then(DslValue::as_str) == Some(id)).ok_or_else(|| format!("unknown row '{id}' in {collection}"))?;
+    let replaced = facet_with(row.clone(), leaf, value)?;
+    let retire = payload_of(retire_kind, DslValue::object([("id".to_string(), DslValue::String(id.to_string()))]))?;
+    let introduce = payload_of(introduce_kind, DslValue::object([(item.to_string(), replaced), ("index".to_string(), DslValue::Number(Number::UInt(index as u64)))]))?;
+    Ok(vec![retire, introduce])
+}
+
 /// ➕ The geometry object a new row stands for: the placed copy of the last object (a document-valid starting point, id renewed by the insert tool) or, for an empty catalogue, a unit box of 0.1 m.
 fn new_geometry_object(document: &Iso16757Snapshot, value: Option<&semio_framework_value::DslValue>) -> Result<semio_s_artifact_norm_iso16757_model::part_2::GeometryObject, String> {
     use semio_framework_value::FromValue;
@@ -133,9 +167,9 @@ fn geometry_leaf(path: &str) -> bool {
         && ((node && (leaf.contains(".parameters.") || (indexed && (leaf.contains(".translation[") || leaf.contains(".rotationDeg["))))) || (indexed && ((leaf.starts_with("spaces[") || leaf.starts_with("surfaces[")) && leaf.contains(".bounds.") || leaf.starts_with("ports[") && (leaf.contains(".position[") || leaf.contains(".direction[")))))
 }
 
-/// 🖊️ Whether `path` has an editor setter: a leaf inside a typed rule of [`EDIT_RULES`] or a numeric geometry leaf resolved by [`resolve_edit`] as one atomic object replacement.
+/// 🖊️ Whether `path` has an editor setter: a leaf inside a typed rule of [`EDIT_RULES`], any other leaf of a catalogue or dictionary row or a numeric geometry leaf resolved by [`resolve_edit`] as one atomic object replacement.
 pub fn can_set_field(path: &str) -> bool {
-    EDIT_RULES.can_set_field(path) || geometry_leaf(path)
+    EDIT_RULES.can_set_field(path) || geometry_leaf(path) || row_leaf(path).is_some()
 }
 
 /// 🎯️ Resolves an editor edit into concrete kind mutations: the numeric geometry and script-limit leaves by their facet, row-id removals first, every other path through [`EDIT_RULES`].
@@ -144,6 +178,9 @@ pub fn resolve_edit(document: &Iso16757Snapshot, edit: &NormEdit) -> Result<Vec<
         NormEdit::SetField { path, value } => {
             if let Some(rest) = path.strip_prefix("geometry.objects.") {
                 return resolve_geometry(document, rest, value);
+            }
+            if let Some((replacement, id, leaf)) = row_leaf(path) {
+                return resolve_row_leaf(document, replacement, id, leaf, value);
             }
             if let Some(leaf) = path.strip_prefix("scriptLimits.") {
                 return resolve_script_limits(document, leaf, value);

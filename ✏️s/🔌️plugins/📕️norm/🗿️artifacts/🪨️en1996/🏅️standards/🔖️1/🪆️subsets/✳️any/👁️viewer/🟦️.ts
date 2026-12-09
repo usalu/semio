@@ -4,8 +4,8 @@
 
 export const EN1996_VIEWER_DIALECT = { artifactKind: "s.norm-eurocode-materials.en1996", standard: "1", subset: "*" } as const;
 
-export const EN1996_VIEW_MODE_ID = "view" as const;
+export const EN1996_MODE_IDS = ["walls", "concentrated", "lateral"] as const;
+export const EN1996_DEFAULT_MODE_ID = "walls" as const;
 
 export * as viewportWindow from "./🎭️modes/👁️view/🪟️windows/🧊️viewport/🟦️";
 export * as diagramsWindow from "./🎭️modes/👁️view/🪟️windows/📈️diagrams/🟦️";
-export * as checksWindow from "./🎭️modes/👁️view/🪟️windows/✅️checks/🟦️";

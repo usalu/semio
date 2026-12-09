@@ -12,6 +12,10 @@
     "path": {"type": "string", "minLength": 1, "maxLength": 4096}
    }
   },
+  "WantQueue": {
+   "description": "EN: A replica holds at most `queueLimit` wanted hashes; a source want displaces the oldest Git want when the queue is full. DE: Ein Replikat hält höchstens `queueLimit` gesuchte Hashes; ein Quell-Wunsch verdrängt bei voller Warteschlange den ältesten Git-Wunsch.",
+   "const": {"queueLimit": 1024}
+  },
   "Wants": {
    "type": "object",
    "additionalProperties": false,

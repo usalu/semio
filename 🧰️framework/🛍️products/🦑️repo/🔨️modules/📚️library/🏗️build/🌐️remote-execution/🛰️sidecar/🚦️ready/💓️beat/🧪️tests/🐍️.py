@@ -21,7 +21,8 @@ def decide(row):
     if not silent or row["age"]<POLICY["silenceChildGraceMilliseconds"]: return {"action":"wait","notice":None}
     verdict=judge({"beat":{"version":1,"pid":1,"atMs":-row["heartbeat"],"loopAgeMs":row["loop"]},"pid":1,"nowMs":0})["verdict"]
     if verdict=="hung": return {"action":"restart","notice":"hung"}
-    if row["silentMs"]>=POLICY["wedgedPublishMilliseconds"]: return {"action":"restart","notice":"wedged"}
+    limit=POLICY["pressureWedgedPublishMilliseconds"] if row.get("pressure") else POLICY["wedgedPublishMilliseconds"]
+    if row["silentMs"]>=limit: return {"action":"restart","notice":"wedged"}
     return {"action":"busy","notice":"busy"}
 if __name__=="__main__":
     mode=decide if sys.argv[1:]==["--decide"] else judge

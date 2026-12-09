@@ -1275,8 +1275,16 @@
   "replica.backlog": {
     "area": "replica",
     "owner": "replica",
-    "severities": ["warn"],
-    "data": ["origin", "events", "bound", "source", "share"],
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "origin",
+      "events",
+      "bound",
+      "source",
+      "share"
+    ],
     "title": {
       "en": "Replica {origin} is {events} events behind (bound {bound})",
       "de": "Replikat {origin} liegt {events} Ereignisse zurück (Grenze {bound})"
@@ -1294,11 +1302,44 @@
       }
     }
   },
+  "replica.status": {
+    "area": "replica",
+    "owner": "replica",
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "reason"
+    ],
+    "title": {
+      "en": "The local replica status was {reason}; the group store was read",
+      "de": "Der lokale Replikastatus war {reason}; der Gruppenspeicher wurde gelesen"
+    },
+    "detail": {
+      "en": "A fresh local status record serves the replica backlog without touching the network store. This run read the store and wrote the record again, so the next runs within a minute are served locally. If it recurs, the replica daemon does not publish its status.",
+      "de": "Ein frischer lokaler Statusdatensatz liefert den Replika-Rückstand, ohne den Netzwerkspeicher zu berühren. Dieser Lauf hat den Speicher gelesen und den Datensatz neu geschrieben, die nächsten Läufe innerhalb einer Minute werden lokal bedient. Kehrt das wieder, veröffentlicht der Replica-Daemon seinen Status nicht."
+    },
+    "fix": {
+      "kind": "ask",
+      "note": {
+        "en": "Check that the replica daemon runs (repo fleet status) and publishes .cache/f/replica-status.json.",
+        "de": "Prüfen, ob der Replica-Daemon läuft (repo fleet status) und .cache/f/replica-status.json veröffentlicht."
+      }
+    }
+  },
   "replica.tool-output": {
     "area": "replica",
     "owner": "ticket",
-    "severities": ["info"],
-    "data": ["path", "megabytes", "rewrites", "hours", "folder"],
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "path",
+      "megabytes",
+      "rewrites",
+      "hours",
+      "folder"
+    ],
     "title": {
       "en": "{path} looks like tool output ({megabytes} MB, rewritten {rewrites} times)",
       "de": "{path} sieht nach Werkzeugausgabe aus ({megabytes} MB, {rewrites} Mal neu geschrieben)"
@@ -1480,6 +1521,94 @@
       "note": {
         "en": "Detaches only the images of dead test sandboxes, nested ones first; the capacity gate does the same before it refuses.",
         "de": "Hängt nur die Images toter Test-Sandboxes aus, verschachtelte zuerst; der Kapazitätswächter tut dasselbe, bevor er ablehnt."
+      }
+    }
+  },
+  "host.disk-arbitration-wedged": {
+    "area": "host",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "probeSeconds",
+      "hungProcesses",
+      "orphanImageHelpers",
+      "recovery"
+    ],
+    "title": {
+      "en": "The macOS disk arbitration daemon is wedged: diskutil list does not answer",
+      "de": "Der macOS-Datenträgerarbitrierungsdienst hängt: diskutil list antwortet nicht"
+    },
+    "detail": {
+      "en": "A bounded `diskutil list` did not answer within {probeSeconds} s and was killed. {hungProcesses} diskutil/hdiutil process(es) hang and {orphanImageHelpers} image helper process(es) back no attached image. `diskutil info` may still answer, but listing, mounting and attaching images wait forever, so every command that attaches a repo image stalls.",
+      "de": "Ein begrenztes `diskutil list` antwortete nicht innerhalb von {probeSeconds} s und wurde beendet. {hungProcesses} diskutil/hdiutil-Prozess(e) hängen und {orphanImageHelpers} Image-Hilfsprozess(e) gehören zu keinem eingehängten Image. `diskutil info` antwortet womöglich noch, aber Auflisten, Einhängen und Image-Anhängen warten ewig, sodass jeder Befehl, der ein Repo-Image einhängt, stehen bleibt."
+    },
+    "fix": {
+      "kind": "ask",
+      "note": {
+        "en": "Recovery needs root and is your decision: run `{recovery}` in a terminal, or reboot. The doctor never runs it.",
+        "de": "Die Wiederherstellung braucht Root und ist deine Entscheidung: `{recovery}` in einem Terminal ausführen oder neu starten. Der Doctor führt sie nie selbst aus."
+      }
+    }
+  },
+  "host.disk-arbitration-hung-processes": {
+    "area": "host",
+    "owner": "storage",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "hungProcesses",
+      "orphanImageHelpers",
+      "hungAgeSeconds",
+      "recovery"
+    ],
+    "title": {
+      "en": "{hungProcesses} diskutil/hdiutil process(es) hang, the disk arbitration daemon may be wedged",
+      "de": "{hungProcesses} diskutil/hdiutil-Prozess(e) hängen, der Datenträgerarbitrierungsdienst könnte hängen"
+    },
+    "detail": {
+      "en": "A bounded `diskutil list` answered, but {hungProcesses} diskutil/hdiutil process(es) have run for more than {hungAgeSeconds} s and {orphanImageHelpers} image helper process(es) back no attached image. These are the leftovers of a wedged daemon or of a stuck image operation.",
+      "de": "Ein begrenztes `diskutil list` antwortete, aber {hungProcesses} diskutil/hdiutil-Prozess(e) laufen seit mehr als {hungAgeSeconds} s und {orphanImageHelpers} Image-Hilfsprozess(e) gehören zu keinem eingehängten Image. Das sind Überreste eines hängenden Dienstes oder einer festgefahrenen Image-Operation."
+    },
+    "fix": {
+      "kind": "ask",
+      "note": {
+        "en": "Recovery needs root and is your decision: run `{recovery}` in a terminal, or reboot. The doctor never runs it.",
+        "de": "Die Wiederherstellung braucht Root und ist deine Entscheidung: `{recovery}` in einem Terminal ausführen oder neu starten. Der Doctor führt sie nie selbst aus."
+      }
+    }
+  },
+  "host.event-daemon-heavy": {
+    "area": "host",
+    "owner": "fseventsd",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "program",
+      "pid",
+      "rssMegabytes",
+      "cpuPercent",
+      "rssWarnMegabytes",
+      "cpuWarnPercent",
+      "recovery"
+    ],
+    "title": {
+      "en": "{program} holds {rssMegabytes} MB of resident memory at {cpuPercent} % CPU",
+      "de": "{program} belegt {rssMegabytes} MB residenten Speicher bei {cpuPercent} % CPU"
+    },
+    "detail": {
+      "en": "The macOS service {program} (pid {pid}) is above its declared bounds ({rssWarnMegabytes} MB resident or {cpuWarnPercent} % CPU). It logs and indexes every file change of every mounted volume, so build-cache images with millions of files make it leak into swap until the machine stalls. Volumes that repo mounts carry the markers `.fseventsd/no_log` and `.metadata_never_index` so that it skips them.",
+      "de": "Der macOS-Dienst {program} (Pid {pid}) liegt über seinen deklarierten Grenzen ({rssWarnMegabytes} MB resident oder {cpuWarnPercent} % CPU). Er protokolliert und indiziert jede Dateiänderung jedes eingehängten Volumes, daher lagern Build-Cache-Images mit Millionen von Dateien ihn in den Auslagerungsspeicher aus, bis der Rechner stockt. Volumes, die repo einhängt, tragen die Marker `.fseventsd/no_log` und `.metadata_never_index`, damit er sie überspringt."
+    },
+    "fix": {
+      "kind": "ask",
+      "note": {
+        "en": "Restarting the service needs root and is your decision: run `{recovery}` in a terminal; it restarts empty and, with the markers on every cache image, stays small. The doctor never runs it.",
+        "de": "Der Neustart des Dienstes braucht Root und ist deine Entscheidung: `{recovery}` in einem Terminal ausführen; er startet leer neu und bleibt dank der Marker auf jedem Cache-Image klein. Der Doctor führt ihn nie selbst aus."
       }
     }
   },

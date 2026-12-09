@@ -5,7 +5,7 @@ import{join}from"node:path";
 import{profilePhaseV1}from"../../../⏱️profile/🟨️.mjs";
 import{canonicalJsonV1}from"../🧮️fact-codec/🟨️.mjs";
 import{P,aborted,fail,isObject,requireCount,requireHex,requireKeys,requireText,sha256}from"../🧱️guards/🟨️.mjs";
-import{createRowLogV1}from"../🗃️row-log/🟨️.mjs";
+import{createOwnerListsV1,createRowLogV1}from"../🗃️row-log/🟨️.mjs";
 import{readGenerationManifestV1}from"../📖️documents/🟨️.mjs";
 import{derivedOwnerNameV1,isDerivedOwnerV1,isDerivedRowV1}from"../✂️cutoff/🟨️.mjs";
 
@@ -158,12 +158,13 @@ export function createBuildJournalV1({fs,root,manifestPath,publish,settler,say,s
   const reusable=saved.returned.filter(name=>verdict.get(name)===true&&[...refs.get(name)??[]].every(derived=>pseudo.get(derived)===true));
   if(reusable.length===0)return undefined;
   const reused=new Set(reusable),needed=new Set(reusable.flatMap(name=>[...refs.get(name)??[]])),keepEntry=entry=>isDerivedOwnerV1(entry.name)?needed.has(entry.name):reused.has(entry.name);
-  const log=createRowLogV1({path:join(tmpdir(),"semio-row-logs","resume-"+saved.key.slice(0,16)+"-"+process.pid+".rows")}),upserts=new Map(),rewritten=[];
+  const log=createRowLogV1({path:join(tmpdir(),"semio-row-logs","resume-"+saved.key.slice(0,16)+"-"+process.pid+".rows")}),joined=createOwnerListsV1(log),rewritten=[];
   for(let at=0;at<saved.rows.length;at++){
    const kept=decodeJournalRowsV1(unpackJournalRowsV1(await fs.read(join(directory,saved.rows[at].file)))).filter(keepEntry),bytes=packJournalRowsV1(encodeJournalRowsV1(kept.map(entry=>({name:entry.name,mode:entry.mode,rows:entry.rows}))));
    await fs.write(join(directory,saved.rows[at].file),bytes);rewritten.push({file:saved.rows[at].file,sha256:sha256(bytes),bytes:bytes.length});
-   for(const entry of kept){const known=upserts.get(entry.name);upserts.set(entry.name,known?known.concat(entry.rows):log.append(entry.rows));}
+   for(const entry of kept)joined.add(entry.name,entry.rows);
   }
+  const upserts=joined.lists();
   const owners={...saved.owners};
   for(const name of saved.returned)if(!reused.has(name)){if(parent.owners[name])owners[name]=parent.owners[name];else delete owners[name];}
   const remaining=ordered.filter(name=>!reused.has(name)),names=[...reusable,...remaining];
@@ -212,18 +213,19 @@ export function createBuildJournalV1({fs,root,manifestPath,publish,settler,say,s
    if(repair){await clear(key);return undefined;}
    const present=new Set(await fs.names(join(root,P.fragments)));
    if(Object.values(saved.owners).some(owner=>!present.has(owner.fragment+".json.br"))){await clear(key);return undefined;}
-   const log=createRowLogV1({path:join(tmpdir(),"semio-row-logs","resume-"+key.slice(0,16)+"-"+process.pid+".rows")}),upserts=new Map(),append=new Map();
-   for(const file of saved.rows){
-    const bytes=await fs.read(join(directory,file.file));
-    if(!bytes||sha256(bytes)!==file.sha256){log.close();await clear(key);return undefined;}
-    for(const entry of decodeJournalRowsV1(unpackJournalRowsV1(bytes))){const target=entry.mode==="u"?upserts:append,known=target.get(entry.name);target.set(entry.name,known?known.concat(entry.rows):log.append(entry.rows));}
-   }
    if(!(saved.membership===membership&&membership!==undefined&&canonicalJsonV1(saved.names)===canonicalJsonV1(ordered))){
     const kept=hold&&current?.manifest?await reconcileWaves({saved,current,found,ordered,hold,signal,membership}):undefined;
     if(!kept){await clear(key);return undefined;}
     say?.("resumedWaves",{done:kept.carry.done,total:kept.carry.names.length});
     return kept;
    }
+   const log=createRowLogV1({path:join(tmpdir(),"semio-row-logs","resume-"+key.slice(0,16)+"-"+process.pid+".rows")}),joined={u:createOwnerListsV1(log),a:createOwnerListsV1(log)};
+   for(const file of saved.rows){
+    const bytes=await fs.read(join(directory,file.file));
+    if(!bytes||sha256(bytes)!==file.sha256){log.close();await clear(key);return undefined;}
+    for(const entry of decodeJournalRowsV1(unpackJournalRowsV1(bytes)))joined[entry.mode].add(entry.name,entry.rows);
+   }
+   const upserts=joined.u.lists(),append=joined.a.lists();
    say?.("resumedWaves",{done:saved.done,total:saved.names.length});
    return{names:saved.names.slice(saved.done),carry:{owners:saved.owners,env:saved.env.digest,envParts:saved.env.parts,upserts,append,dropped:new Set(saved.dropped),returned:new Set(saved.returned),derived:new Set(saved.derived),names:saved.names,done:saved.done,waves:saved.rows.length,files:[...saved.rows],disposers:[()=>log.close()],resumedFrom:true}};
   },

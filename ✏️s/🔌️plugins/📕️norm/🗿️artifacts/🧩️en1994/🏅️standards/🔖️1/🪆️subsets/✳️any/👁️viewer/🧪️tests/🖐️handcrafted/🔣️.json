@@ -1,0 +1,17 @@
+{
+  "norm": "en1994",
+  "app": "viewer",
+  "defaultMode": "beams",
+  "devices": ["desktop", "mobile", "tablet"],
+  "windows": ["viewport", "diagrams", "checks", "composite", "studs", "slab"],
+  "modes": [
+    { "id": "beams", "label": { "en": "Beams", "de": "Träger" }, "primary": "composite", "desktopWindows": ["composite", "viewport", "diagrams", "checks"] },
+    { "id": "shear-connection", "label": { "en": "Shear connection", "de": "Verdübelung" }, "primary": "studs", "desktopWindows": ["studs", "checks", "diagrams", "composite", "viewport"] },
+    { "id": "slabs", "label": { "en": "Slabs", "de": "Decken" }, "primary": "slab", "desktopWindows": ["slab", "checks", "diagrams", "viewport"] }
+  ],
+  "signatureWindows": [
+    { "id": "norm-en1994-composite", "bodyKey": "norm.en1994.view.composite", "label": { "en": "Composite section", "de": "Verbundquerschnitt" } },
+    { "id": "norm-en1994-studs", "bodyKey": "norm.en1994.view.studs", "label": { "en": "Stud layout", "de": "Dübelanordnung" } },
+    { "id": "norm-en1994-slab", "bodyKey": "norm.en1994.view.slab", "label": { "en": "Composite slab", "de": "Verbunddecke" } }
+  ]
+}

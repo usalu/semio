@@ -28,8 +28,7 @@
           ]
         },
         "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": false
+        "childPresent": false
       },
       "ids": [
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -45,8 +44,7 @@
           "allocations": []
         },
         "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": false
+        "childPresent": false
       },
       "ids": []
     },
@@ -77,86 +75,7 @@
           ]
         },
         "directory": "/pool/shard/native",
-        "childPresent": true,
-        "namespaceDirectoryPresent": false
-      },
-      "ids": []
-    },
-    {
-      "id": "namespace-directory-present",
-      "request": {
-        "version": 1,
-        "state": {
-          "version": 1,
-          "sequence": 1,
-          "allocations": [
-            {
-              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-              "owner": "repository:nx-namespace",
-              "kind": "compiler-state",
-              "bytes": 167903232,
-              "phase": "reserved",
-              "child": {
-                "version": 1,
-                "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
-                "directory": "/pool/shard/native",
-                "filesystemBytes": 166723584,
-                "maximumPhysicalBytes": 167772160,
-                "policySha256": "3333333333333333333333333333333333333333333333333333333333333333"
-              }
-            }
-          ]
-        },
-        "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": true
-      },
-      "ids": []
-    },
-    {
-      "id": "namespace-receipt-recorded",
-      "request": {
-        "version": 1,
-        "state": {
-          "version": 1,
-          "sequence": 1,
-          "allocations": [
-            {
-              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-              "owner": "repository:nx-namespace",
-              "kind": "compiler-state",
-              "bytes": 167903232,
-              "phase": "reserved",
-              "child": {
-                "version": 1,
-                "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
-                "directory": "/pool/shard/native",
-                "filesystemBytes": 166723584,
-                "maximumPhysicalBytes": 167772160,
-                "policySha256": "3333333333333333333333333333333333333333333333333333333333333333"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
-              }
-            }
-          ]
-        },
-        "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": false
+        "childPresent": true
       },
       "ids": []
     },
@@ -187,8 +106,7 @@
           ]
         },
         "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": false
+        "childPresent": false
       },
       "ids": []
     },
@@ -219,8 +137,7 @@
           ]
         },
         "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": false
+        "childPresent": false
       },
       "ids": []
     },
@@ -251,8 +168,7 @@
           ]
         },
         "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": false
+        "childPresent": false
       },
       "ids": []
     },
@@ -299,8 +215,7 @@
           ]
         },
         "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": false
+        "childPresent": false
       },
       "ids": [
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -333,8 +248,7 @@
           ]
         },
         "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": false
+        "childPresent": false
       },
       "ids": []
     },
@@ -365,8 +279,7 @@
           ]
         },
         "directory": "/pool/shard/native",
-        "childPresent": false,
-        "namespaceDirectoryPresent": false
+        "childPresent": false
       },
       "ids": []
     }

@@ -2,11 +2,13 @@
   "version": 1,
   "probe": {
     "timeoutMilliseconds": 8000,
-    "parallelism": 4,
+    "parallelism": 8,
+    "toolParallelism": 8,
+    "toolMemoryMilliseconds": 3600000,
     "timeoutOverrides": {
       "tools": 30000,
-      "replica": 120000,
-      "typecheck": 600000
+      "typecheck": 600000,
+      "host": 30000
     }
   },
   "leases": {
@@ -33,6 +35,30 @@
     "openFilesWarnPercent": 80,
     "imagesWarn": 28,
     "imagesError": 32
+  },
+  "diskArbitration": {
+    "listProbeSeconds": 10,
+    "inventorySeconds": 5,
+    "hungAgeSeconds": 120,
+    "hungProcessesWarn": 1,
+    "orphanImageHelpersWarn": 2,
+    "hungPrograms": [
+      "diskutil",
+      "hdiutil"
+    ],
+    "helperProgram": "diskimagesiod",
+    "recoveryCommand": "sudo killall diskarbitrationd"
+  },
+  "eventDaemons": {
+    "programs": [
+      "fseventsd",
+      "mds",
+      "mds_stores"
+    ],
+    "rssWarnMegabytes": 2048,
+    "rssErrorMegabytes": 8192,
+    "cpuWarnPercent": 90,
+    "recoveryCommand": "sudo killall"
   },
   "storage": {
     "freePercentWarn": 15,

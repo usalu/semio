@@ -6,18 +6,18 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::LazyLock;
 
 #[path = "📥️snapshot/🦀️.rs"]
-pub(crate) mod snapshot;
+pub mod snapshot;
 
-pub(crate) static STATUS: LazyLock<Value> = LazyLock::new(|| parse(include_str!("🧬️schema/🔣️.json")));
-pub(crate) static ORDER: LazyLock<Value> = LazyLock::new(|| parse(include_str!("../🧭️order/🧬️schema/🔣️.json")));
-pub(crate) static STANDING: LazyLock<Value> = LazyLock::new(|| parse(include_str!("../📈️standing/🧬️schema/🔣️.json")));
-pub(crate) static POLICY: LazyLock<Value> = LazyLock::new(|| parse(include_str!("../🧭️order/🔣️policy.json")));
+pub static STATUS: LazyLock<Value> = LazyLock::new(|| parse(include_str!("🧬️schema/🔣️.json")));
+pub static ORDER: LazyLock<Value> = LazyLock::new(|| parse(include_str!("../🧭️order/🧬️schema/🔣️.json")));
+pub static STANDING: LazyLock<Value> = LazyLock::new(|| parse(include_str!("../📈️standing/🧬️schema/🔣️.json")));
+pub static POLICY: LazyLock<Value> = LazyLock::new(|| parse(include_str!("../🧭️order/🔣️policy.json")));
 
 fn parse(text: &str) -> Value { serde_json::from_str(text).expect("lease report policy") }
-pub(crate) fn array(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
-pub(crate) fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
-pub(crate) fn number(value: &Value) -> u64 { value.as_u64().unwrap_or_default() }
-pub(crate) fn hash(value: &str) -> String {
+pub fn array(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
+pub fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
+pub fn number(value: &Value) -> u64 { value.as_u64().unwrap_or_default() }
+pub fn hash(value: &str) -> String {
     let mut digest = Sha256::new();
     digest.update(value.as_bytes());
     hex_lower(&digest.finalize())
@@ -28,14 +28,14 @@ fn copy(out: &mut Value, source: &Value, fields: &[&str]) {
 }
 
 #[derive(Clone)]
-pub(crate) struct Ticket { pub hash: String, pub pid: u64, pub at: u64, pub shared: bool }
+pub struct Ticket { pub hash: String, pub pid: u64, pub at: u64, pub shared: bool }
 #[derive(Clone)]
 struct Resource { key: String, shared: bool }
 struct Wait { resource: Resource, at: u64, queued: bool }
 #[derive(Default)]
 struct Node { holds: Vec<Resource>, wait: Option<Wait> }
 
-pub(crate) struct Snapshot {
+pub struct Snapshot {
     pub directory: String,
     pub now: u64,
     pub entries: Vec<Value>,
@@ -44,6 +44,8 @@ pub(crate) struct Snapshot {
     pub history: HashMap<String, Vec<f64>>,
     pub requests: HashMap<u64, Value>,
     pub agents: HashMap<String, String>,
+    /// 🔗️ The component ids that bind a resource (the stamps whose movement makes a holder obsolete); without a provider no holder is ever stale, like the TypeScript twin of a process without one.
+    pub bound: Option<fn(&str) -> Vec<String>>,
 }
 
 fn class<'a>(policy: &'a Value, resource: &str) -> (&'a str, u64) {
@@ -60,6 +62,21 @@ fn class<'a>(policy: &'a Value, resource: &str) -> (&'a str, u64) {
     }).max_by_key(|(rank, _)| *rank).map_or(("unclassified", 0), |(_, row)| (text(&row["id"]), number(&row["rank"])))
 }
 
+fn newest_implementation(snapshot: &Snapshot) -> Option<&Value> {
+    snapshot.entries.iter().map(|entry| &entry["standing"]["implementation"])
+        .filter(|row| row["components"].as_object().is_some_and(|components| !components.is_empty()))
+        .fold(None, |best: Option<&Value>, row| if best.is_none_or(|best| number(&row["loadedAtMs"]) > number(&best["loadedAtMs"])) { Some(row) } else { best })
+}
+
+/// 🩺️ The ids of the bound components whose value differs between a requester that loaded later and the holder, sorted; empty when the holder is not stale.
+fn stale_ids(snapshot: &Snapshot, holder: &Value, resource: &str) -> Vec<String> {
+    let (Some(newest), Some(bound)) = (newest_implementation(snapshot), snapshot.bound) else { return Vec::new() };
+    if number(&newest["loadedAtMs"]) <= number(&holder["loadedAtMs"]) { return Vec::new(); }
+    let mut ids: Vec<String> = bound(resource).into_iter().filter(|id| holder["components"].get(id).is_some() && newest["components"].get(id).is_some() && holder["components"][id] != newest["components"][id]).collect();
+    ids.sort();
+    ids
+}
+
 fn holder(snapshot: &Snapshot, entry: Option<&Value>, resource: &str, at: u64) -> Value {
     let Some(entry) = entry.filter(|row| row["standing"].is_object()) else { return json!({"state":"unknown"}); };
     let standing = &entry["standing"];
@@ -68,10 +85,12 @@ fn holder(snapshot: &Snapshot, entry: Option<&Value>, resource: &str, at: u64) -
     let stuck = array(&policy["freshness"]["stuckAfterMilliseconds"]).iter()
         .filter(|rule| resource.starts_with(text(&rule["prefix"])))
         .max_by_key(|rule| text(&rule["prefix"]).len()).map_or(u64::MAX, |rule| number(&rule["milliseconds"]));
-    let state = if quiet >= stuck {"stuck"} else if quiet >= number(&policy["freshness"]["silentAfterMilliseconds"]) {"silent"} else {"progressing"};
     let implementation = &standing["implementation"];
-    let mut result = json!({"state":state,"silentSeconds":quiet/1000,"implementationDigest":implementation["digest"],
+    let moved = stale_ids(snapshot, implementation, resource);
+    let state = if !moved.is_empty() {"stale"} else if quiet >= stuck {"stuck"} else if quiet >= number(&policy["freshness"]["silentAfterMilliseconds"]) {"silent"} else {"progressing"};
+    let mut result = json!({"state":state,"implementationDigest":implementation["digest"],
                             "implementationAgeSeconds":seconds(snapshot.now,number(&implementation["loadedAtMs"]))});
+    if moved.is_empty() { result["silentSeconds"] = json!(quiet/1000); } else { result["staleIds"] = json!(moved); }
     copy(&mut result, standing, &["priority","phase","done","total","parentPid","chain"]);
     let key = history_key(resource, text(&entry["command"]));
     let history = snapshot.history.get(&key).map(Vec::as_slice).unwrap_or_default();
@@ -138,7 +157,7 @@ fn cycle(from: usize, edges: &[Vec<usize>], nodes: &[(String,Node)], cancelled: 
 }
 
 /// 📊️ Builds the read-only report from one physical snapshot without acquiring any resource.
-pub(crate) fn report(snapshot: &Snapshot, policy: &Value, cancelled: &dyn Fn()->bool) -> Option<Value> {
+pub fn report(snapshot: &Snapshot, policy: &Value, cancelled: &dyn Fn()->bool) -> Option<Value> {
     let mut holders = Vec::new();
     let mut waiters = Vec::new();
     let mut names = HashMap::new();
@@ -280,4 +299,8 @@ pub(crate) fn report(snapshot: &Snapshot, policy: &Value, cancelled: &dyn Fn()->
 pub mod worker;
 
 #[path = "🖨️text/🦀️.rs"]
-pub(crate) mod presentation;
+pub mod presentation;
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

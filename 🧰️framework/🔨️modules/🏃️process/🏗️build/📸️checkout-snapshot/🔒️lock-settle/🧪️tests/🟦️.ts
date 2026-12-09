@@ -5,15 +5,24 @@ import Ajv from"ajv";
 import{createHash}from"node:crypto";
 import{mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
+import{tmpdir}from"node:os";
 import{requireTestToolV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import{captureCheckoutSnapshotV1,verifyCheckoutSnapshotV1}from"../../🟦️.ts";
-import{settleSnapshotCargoLocksV1,snapshotLockRootsV1,stagedCargoLockEnsurerV1,strictSnapshotLockSettlerV1,scopedSnapshotLockRootsV1,type SnapshotLockEnsureV1}from"../🟦️.ts";
+import{readCheckoutSnapshotTableV1,captureCheckoutSnapshotV1,verifyCheckoutSnapshotV1}from"../../🟦️.ts";
+import{snapshotCargoResultV1,settleSnapshotCargoLocksV1,snapshotLockRootsV1,stagedCargoLockEnsurerV1,strictSnapshotLockSettlerV1,scopedSnapshotLockRootsV1,type SnapshotLockEnsureV1}from"../🟦️.ts";
 import fixture from"./🔣️.json"with{type:"json"};
 import scoped from"./scoped.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 const manifestText="[package]\nname=\"a\"\nversion=\"2.0.0\"\n",staleLock="# lock for 1.0.0\n",currentLock="# lock for "+sha(manifestText)+"\n";
+
+test("snapshot Cargo result keeps child signals and preserves abort and missing executable refusals",()=>{
+ const live=new AbortController(),failure=Object.assign(new Error("terminated"),{signal:"SIGKILL"});
+ expect(snapshotCargoResultV1(failure,"out","err",live.signal)).toEqual({status:null,signal:"SIGKILL",stdout:"out",stderr:"err"});
+ expect(snapshotCargoResultV1(Object.assign(new Error("exit"),{code:101}),"","error",live.signal)).toEqual({status:101,stdout:"",stderr:"error"});
+ const reason=new Error("cancelled"),aborted=new AbortController();aborted.abort(reason);expect(()=>snapshotCargoResultV1(failure,"","",aborted.signal)).toThrow(reason);
+ const absent=Object.assign(new Error("missing cargo"),{code:"ENOENT"});expect(()=>snapshotCargoResultV1(absent,"","",live.signal)).toThrow(absent);
+});
 
 test("workspace roots equal the independent python oracle",()=>{
  const oracle=JSON.parse(Bun.spawnSync([requireTestToolV1("python"),"-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")]).stdout.toString()) as string[][];
@@ -46,7 +55,7 @@ test("a drifted lockfile is refreshed inside the snapshot, the live lockfile kee
   const snapshot=await captureCheckoutSnapshotV1({workspace:live,state,observation,retention:{retained:20,minimumFreeBytes:0},environment:{SEMIO_LANGUAGE:"en"},onEvent:text=>events.push(text),settle:input=>settleSnapshotCargoLocksV1({...input,ensure:scriptedEnsure(calls),language:"en"})});
   expect(readFileSync(join(snapshot.root,"Cargo.lock"),"utf8")).toBe(currentLock);
   expect(readFileSync(join(live,"Cargo.lock"),"utf8")).toBe(staleLock);
-  expect(snapshot.rows.find(row=>row.path==="Cargo.lock")).toMatchObject({kind:"file",sha256:sha(currentLock),bytes:currentLock.length});
+  expect((await readCheckoutSnapshotTableV1(snapshot.root)).rows().find(row=>row.path==="Cargo.lock")).toMatchObject({kind:"file",sha256:sha(currentLock)});
   expect((await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true,immutableFiles:true})).ok).toBe(true);
   expect(calls).toEqual(["locate-project","update","update","update"]);
   expect(events.some(line=>line.includes("refreshed inside the snapshot copy"))).toBe(true);
@@ -105,4 +114,37 @@ test("scoped settlement invokes only the selected resolvers while default covers
  expect(all.calls).toHaveLength(24);
  expect(selected.calls.map(path=>path.split(/[\\/]/u).slice(-2,-1)[0]).sort()).toEqual(row.roots);
  console.log(`synthetic lock settlement: ${all.calls.length} calls ${all.ms.toFixed(1)} ms; scoped ${selected.calls.length} calls ${selected.ms.toFixed(1)} ms`);
+});
+
+import memo from "./memo.json"with{type:"json"};
+import{snapshotLockClosureV1,snapshotLockKeyV1}from"../🟦️.ts";
+
+test("lock memo closure and key equal an independent python oracle",()=>{
+ const read=(path:string)=>(memo.files as Record<string,string>)[path],files=Object.keys(memo.files);
+ const closure=snapshotLockClosureV1(files,memo.root,read);
+ expect([...closure]).toEqual(memo.closure);
+ const script="import hashlib,json,sys\nd=json.load(open(sys.argv[1]))\nh=hashlib.sha256((d['toolchain']+'\\n').encode())\nfor p in d['closure']:h.update((p+'\\0'+hashlib.sha256(d['files'][p].encode()).hexdigest()+'\\n').encode())\nprint(h.hexdigest())";
+ const oracle=Bun.spawnSync([requireTestToolV1("python"),"-I","-c",script,join(import.meta.dir,"memo.json")]).stdout.toString().trim();
+ expect(snapshotLockKeyV1(closure,memo.toolchain,read)).toBe(oracle);
+ expect(snapshotLockKeyV1(closure,"cargo 2.0",read)).not.toBe(oracle);
+ expect(snapshotLockKeyV1(closure,memo.toolchain,path=>path==="c/Cargo.toml"?"x":read(path))).toBe(oracle);
+ expect(snapshotLockKeyV1(closure,memo.toolchain,path=>path==="b/Cargo.toml"?"x":read(path))).not.toBe(oracle);
+});
+
+test("a remembered settlement skips cargo and restores the settled lock",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"lock-memo-")),memoDirectory=join(directory,"memo");
+ try{
+  const stage=()=>{const root=mkdtempSync(join(directory,"stage-"));writeFileSync(join(root,"Cargo.toml"),manifestText);writeFileSync(join(root,"Cargo.lock"),staleLock);return root;};
+  const calls:string[]=[],ensure=scriptedEnsure(calls),memoPort={directory:memoDirectory,toolchain:async()=>"cargo test"},files=["Cargo.toml","Cargo.lock"];
+  const first=stage(),second=stage();
+  expect(await settleSnapshotCargoLocksV1({stage:first,files,signal:new AbortController().signal,ensure,memo:memoPort})).toEqual(["Cargo.lock"]);
+  const used=calls.length;
+  expect(used).toBeGreaterThan(0);
+  expect(await settleSnapshotCargoLocksV1({stage:second,files,signal:new AbortController().signal,ensure,memo:memoPort})).toEqual(["Cargo.lock"]);
+  expect(calls.length).toBe(used);
+  expect(readFileSync(join(second,"Cargo.lock"),"utf8")).toBe(currentLock);
+  const changed=stage();writeFileSync(join(changed,"Cargo.toml"),manifestText+"# edit\n");
+  await settleSnapshotCargoLocksV1({stage:changed,files,signal:new AbortController().signal,ensure,memo:memoPort});
+  expect(calls.length).toBeGreaterThan(used);
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

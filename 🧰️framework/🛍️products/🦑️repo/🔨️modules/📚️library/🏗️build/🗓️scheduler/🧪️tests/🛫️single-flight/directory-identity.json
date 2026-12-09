@@ -36,13 +36,13 @@
   "args": [
     "capacity",
     "run",
-    "--lang=de",
+    "--language=de",
     "--memory=64",
     "--",
     "echo",
     "",
     "Grüße",
-    "--lang=en"
+    "--language=en"
   ],
   "preEpochMtimeNs": -123456789,
   "smallLimit": 2,
@@ -65,7 +65,7 @@
       "capacity",
       "run",
       "--file=ignored",
-      "--lang",
+      "--language",
       "en",
       "--",
       "repo",

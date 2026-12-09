@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "id": "land-stage-audit",
+ "lane": "agent",
+ "title": "Land reads every live file by descriptor",
+ "bases": {
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts": "6a56803329462c3faff109624a3376ee90c1b10f74105f59041769ead9b22cdc",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🪟️overlay/🟦️.ts": "3bf3af3d754002cc7adfa426fc3688fe121c1adfa4a953ec62dc694c10ac98d6",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/🟦️.ts": "1e15969effdcfd280b07465294bad30d3cce414a2f473696d4611b773dedee9e",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/🫧️owners/🟦️.ts": "b8e5df6554424145e97ac330a9c8404a842916b4e80e4c8870f7618ce6aaa190",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔁️recheck/🟦️.ts": "75521ceb7934c2a811619589dfe5c1d77debdc0f78a521b8a7a8b4763ea6dd3a",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📒️baseline/🟦️.ts": "a0bbf9b070b8653f5c0877479708aa2a400f30bc3375010124c44e6d5836e01b",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📒️baseline/🔬️typecheck/🟦️.ts": "2edc9d969e13407989e2e294a32750e3b2e51f87a2e52e0c8762a107a09988d4"
+ },
+ "deletes": []
+}

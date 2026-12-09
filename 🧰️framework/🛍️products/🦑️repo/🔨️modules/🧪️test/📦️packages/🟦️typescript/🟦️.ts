@@ -106,7 +106,7 @@ export type {
   AssertionVerdict, ComparisonPipeline, ComparisonStage, PipelineVerdict,
 } from "../../🔀️comparison-pipelines/🟦️.ts";
 export {
-  clearContributionCache, contributionSchemaProblems, discoverTestContributions, loadOracleRegistry, manifestsOwning, oracleHostPackagesFor,
+  clearContributionCache, CONTRIBUTION_DIRECTORY_RECHECK_MS, contributionSchemaProblems, discoverTestContributions, loadOracleRegistry, manifestsOwning, oracleHostPackagesFor,
   pipelineTable, probeTable, profileTable, subjectHostPackagesFor, toleranceProfileTable,
 } from "../../🤝️contributions/🟦️.ts";
 export type {

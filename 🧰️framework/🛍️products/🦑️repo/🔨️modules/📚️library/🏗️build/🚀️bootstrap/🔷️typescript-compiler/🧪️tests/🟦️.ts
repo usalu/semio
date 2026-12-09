@@ -65,7 +65,7 @@ test("the declared version with a missing API refuses with the names that are mi
 
 test("an absent install and a declaration that is not exact are typed refusals",()=>{
  const absent=refusalOf(()=>typescriptCompilerV1(tree({}).options)).refusal;
- expect(check(absent)).toBe(true);expect(absent.code).toBe("typescript-compiler-absent");expect(absent.found).toBeNull();
+ expect(check(absent)).toBe(true);expect(absent.code).toBe("typescript-compiler-absent");expect(absent.found).toBeNull();for(const row of absent.tried){expect(absent.en).toContain(row.path);expect(absent.de).toContain(row.path);}expect(absent.tried.length).toBe(2);
  for(const declared of [null,"^5.9.3","latest"]){
   const refusal=refusalOf(()=>typescriptCompilerV1(tree({declared,root:{version:wantedVersion}}).options)).refusal;
   expect(check(refusal)).toBe(true);expect(refusal.code).toBe("typescript-compiler-declaration");expect(refusal.wanted).toBeNull();

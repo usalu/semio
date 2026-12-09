@@ -695,6 +695,12 @@ pub fn toy_fixture_caller_policy()->(semio_plugin_mounted_owner::MountedOwnerPol
 #[doc(hidden)]
 pub struct ToyFixtureCaller<'a,'context,'original>{pub context:&'context mut semio_framework_job::StepContext<'original>,pub policy:semio_plugin_mounted_owner::MountedOwnerPolicyV1,pub identity:semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'a>,pub receipts:Vec<artifact_app_laws::TypedOperationFixtureOwnershipReceipt>}
 impl ToyFixtureCaller<'_,'_,'_>{
+    pub fn in_original_loan<T>(&mut self, run: impl FnOnce(&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>)->T)->T{
+        let (identity, preparation) = (&mut self.identity, self.policy.preparation);
+        let mut out = None;
+        self.context.with_retained_loan(preparation, |_same| { out = Some(run(identity)); Ok(()) }).expect("original caller loan");
+        out.expect("loan ran")
+    }
     pub fn retain_original_receipts<P:PluginApp>(&mut self,app:&mut P){
         if let Some((kind,phase,grant,progress))=app.take_constructor_receipt(){let expected=match phase{semio_plugin_operation::original_catalog_constructor::ArtifactStoreConstructorPhase::Preparation=>self.policy.preparation,semio_plugin_operation::original_catalog_constructor::ArtifactStoreConstructorPhase::Close=>self.policy.close};assert_eq!(grant,expected);assert!(progress.fits(grant));assert!(grant.maximum_depth>0||progress==Default::default());self.receipts.push(artifact_app_laws::TypedOperationFixtureOwnershipReceipt::Constructor{kind,phase,grant,progress});}
         if let Some((operation,grant,progress,_))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,self.policy.preparation);assert!(progress.fits(grant));assert!(grant.maximum_depth>0||progress==Default::default());self.receipts.push(artifact_app_laws::TypedOperationFixtureOwnershipReceipt::Preparation{operation,grant,progress});}
@@ -715,7 +721,8 @@ pub async fn toy_app(target: u64, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> Toy
 
 #[doc(hidden)]
 pub async fn set_target(app: &mut ToyApp, target: u64, caller:&mut ToyFixtureCaller<'_,'_,'_>) {
-    app.stores.config_store.dispatch(ArtifactCommand::Apply { mutations: vec![ChangeTestConfigSelection { selected: Some(target.to_string()) }.into()], transaction: None }, &mut caller.identity).await.expect("toy target config applies");
+    let selection = || ArtifactCommand::Apply { mutations: vec![ChangeTestConfigSelection { selected: Some(target.to_string()) }.into()], transaction: None };
+    caller.in_original_loan(|identity| semio_framework_async::poll::resolve_ready(app.stores.config_store.dispatch(selection(), identity))).expect("toy target config applies");
 }
 
 #[doc(hidden)]

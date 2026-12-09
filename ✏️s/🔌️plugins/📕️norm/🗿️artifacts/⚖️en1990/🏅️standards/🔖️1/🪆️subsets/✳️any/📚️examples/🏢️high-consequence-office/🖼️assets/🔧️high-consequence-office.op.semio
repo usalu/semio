@@ -1,2 +1,5 @@
 semio norm.en1990.op v1
-edit reuse started="0" actor=example
+# high-consequence-office: strengthen the office beam, cut its deflection and relieve the partition load
+{"mutation":"changeMemberRdStr","id":"beam-B1","newRdStr":500000.0}
+{"mutation":"changeMemberDeflectionW3","id":"beam-B1","newDeflectionW3":0.018}
+{"mutation":"changeVariableQk","id":"Q-partition","newQk":9000.0}

@@ -1,0 +1,3982 @@
+{
+ "recordedFrom": "TypeScript 🖨️describe/🧩️component-stage via components-port-stage-1-6-oracle.ts",
+ "featureUnification": "selected",
+ "componentTarget": "wasm32-wasip2",
+ "profiles": {
+  "release": {
+   "directory": "dist/components/release",
+   "maximumBytes": 1073741824,
+   "shipped": true
+  },
+  "prototype": {
+   "directory": "dist/components/prototype",
+   "maximumBytes": 536870912,
+   "shipped": false
+  }
+ },
+ "shippedProfile": "release",
+ "describeArguments": [
+  {
+   "args": [
+    "alpha"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "beta-two"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "beta-two"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha",
+      "beta-two"
+     ],
+     "profile": "prototype",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "beta-two"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha",
+      "beta-two"
+     ],
+     "profile": "release",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--all"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "--all"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "prototype",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--all"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "release",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--all",
+    "alpha"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "--all",
+    "alpha"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "--all",
+    "alpha"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--facet",
+    "browser"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--facet",
+    "browser"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "browser"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--facet",
+    "browser"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "browser"
+    }
+   }
+  },
+  {
+   "args": [
+    "--facet",
+    "browser",
+    "alpha"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "--facet",
+    "browser",
+    "alpha"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "browser"
+    }
+   }
+  },
+  {
+   "args": [
+    "--facet",
+    "browser",
+    "alpha"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "browser"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--facet",
+    "other"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--facet",
+    "other"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--facet",
+    "other"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--facet"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--facet"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--facet"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "--profile",
+    "release",
+    "alpha"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--profile",
+    "release",
+    "alpha"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--profile",
+    "release",
+    "alpha"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--profile",
+    "prototype",
+    "alpha"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--profile",
+    "prototype",
+    "alpha"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--profile",
+    "prototype",
+    "alpha"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--profile",
+    "debug",
+    "alpha"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "component profile must be release or prototype, not \"debug\""
+   }
+  },
+  {
+   "args": [
+    "--profile",
+    "debug",
+    "alpha"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "component profile must be release or prototype, not \"debug\""
+   }
+  },
+  {
+   "args": [
+    "--profile",
+    "debug",
+    "alpha"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "component profile must be release or prototype, not \"debug\""
+   }
+  },
+  {
+   "args": [
+    "--profile"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "component profile must be release or prototype, not undefined"
+   }
+  },
+  {
+   "args": [
+    "--profile"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "component profile must be release or prototype, not undefined"
+   }
+  },
+  {
+   "args": [
+    "--profile"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "component profile must be release or prototype, not undefined"
+   }
+  },
+  {
+   "args": [
+    "Alpha"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "Alpha"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "Alpha"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha_two"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha_two"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha_two"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "-x"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "-x"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "-x"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "--facet",
+    "browser",
+    "--profile",
+    "release",
+    "--all"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "release",
+     "facet": "browser"
+    }
+   }
+  },
+  {
+   "args": [
+    "--facet",
+    "browser",
+    "--profile",
+    "release",
+    "--all"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "release",
+     "facet": "browser"
+    }
+   }
+  },
+  {
+   "args": [
+    "--facet",
+    "browser",
+    "--profile",
+    "release",
+    "--all"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "release",
+     "facet": "browser"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "1024"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "1024"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model",
+     "minimumLaneFreeBytes": 1024
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "1024"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model",
+     "minimumLaneFreeBytes": 1024
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model",
+     "snapshotSources": true
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model",
+     "snapshotSources": true
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "relative"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "relative"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "relative"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "19360907264"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "19360907264"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model",
+     "minimumLaneFreeBytes": 19360907264
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "19360907264"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model",
+     "minimumLaneFreeBytes": 19360907264
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "137438953472"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "137438953472"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model",
+     "minimumLaneFreeBytes": 137438953472
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "137438953472"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model",
+     "minimumLaneFreeBytes": 137438953472
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "137438953473"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "137438953473"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "137438953473"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "0"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "0"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "0"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "-1"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "-1"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "-1"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "1.5"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "1.5"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "1.5"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "0x400000"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "0x400000"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "0x400000"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "8",
+    "--minimum-lane-free",
+    "9"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "8",
+    "--minimum-lane-free",
+    "9"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--minimum-lane-free",
+    "8",
+    "--minimum-lane-free",
+    "9"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model",
+     "snapshotSources": true
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model",
+     "snapshotSources": true
+    }
+   }
+  },
+  {
+   "args": [
+    "--snapshot-sources",
+    "--facet",
+    "browser",
+    "alpha"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "--snapshot-sources",
+    "--facet",
+    "browser",
+    "alpha"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "browser",
+     "snapshotSources": true
+    }
+   }
+  },
+  {
+   "args": [
+    "--snapshot-sources",
+    "--facet",
+    "browser",
+    "alpha"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "browser",
+     "snapshotSources": true
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model",
+     "snapshotRoot": "/abs/snapshot"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model",
+     "snapshotRoot": "/abs/snapshot"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot",
+    "--snapshot-sources"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot",
+    "--snapshot-sources"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot",
+    "--snapshot-sources"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources",
+    "--snapshot-sources"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources",
+    "--snapshot-sources"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources",
+    "--snapshot-sources"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources",
+    "value"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources",
+    "value"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha",
+      "value"
+     ],
+     "profile": "prototype",
+     "facet": "model",
+     "snapshotSources": true
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-sources",
+    "value"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha",
+      "value"
+     ],
+     "profile": "release",
+     "facet": "model",
+     "snapshotSources": true
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model",
+     "snapshotRoot": "/abs/snapshot"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "release",
+     "facet": "model",
+     "snapshotRoot": "/abs/snapshot"
+    }
+   }
+  },
+  {
+   "args": [
+    "--snapshot-root",
+    "/abs/snapshot",
+    "--all",
+    "--facet",
+    "browser",
+    "--profile",
+    "release"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "release",
+     "facet": "browser",
+     "snapshotRoot": "/abs/snapshot"
+    }
+   }
+  },
+  {
+   "args": [
+    "--snapshot-root",
+    "/abs/snapshot",
+    "--all",
+    "--facet",
+    "browser",
+    "--profile",
+    "release"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "release",
+     "facet": "browser",
+     "snapshotRoot": "/abs/snapshot"
+    }
+   }
+  },
+  {
+   "args": [
+    "--snapshot-root",
+    "/abs/snapshot",
+    "--all",
+    "--facet",
+    "browser",
+    "--profile",
+    "release"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "release",
+     "facet": "browser",
+     "snapshotRoot": "/abs/snapshot"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "relative"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "relative"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "relative"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "/abs/snapshot",
+    "--snapshot-root",
+    "/abs/snapshot"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "--facet",
+    "browser"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "--facet",
+    "browser"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--snapshot-root",
+    "--facet",
+    "browser"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": false,
+     "pluginIds": [
+      "alpha"
+     ],
+     "profile": "prototype",
+     "facet": "model",
+     "publishedEmitter": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "args": [
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+    "--profile",
+    "prototype",
+    "--all"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "prototype",
+     "facet": "model",
+     "publishedEmitter": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "args": [
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+    "--profile",
+    "prototype",
+    "--all"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "prototype",
+     "facet": "model",
+     "publishedEmitter": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "args": [
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+    "--profile",
+    "prototype",
+    "--all"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "ok": {
+     "all": true,
+     "pluginIds": [],
+     "profile": "prototype",
+     "facet": "model",
+     "publishedEmitter": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+    }
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--profile",
+    "release",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--profile",
+    "release",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--profile",
+    "release",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter",
+    "invalid"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter",
+    "invalid"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "Expected published emitter selection binarySha256:receiptSha256:indexSha256"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter",
+    "invalid"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "Expected published emitter selection binarySha256:receiptSha256:indexSha256"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   ],
+   "mode": null,
+   "platform": "darwin",
+   "result": {
+    "error": "Build mode must be prototype or release"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   ],
+   "mode": "prototype",
+   "platform": "darwin",
+   "result": {
+    "error": "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]"
+   }
+  },
+  {
+   "args": [
+    "alpha",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+    "--published-emitter",
+    "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"
+   ],
+   "mode": "release",
+   "platform": "darwin",
+   "result": {
+    "error": "Exact prototype descriptor emitter binary, receipt and index digests required"
+   }
+  }
+ ],
+ "diff": [
+  {
+   "committed": {
+    "a": 1
+   },
+   "emitted": {
+    "a": 1
+   },
+   "limit": null,
+   "result": []
+  },
+  {
+   "committed": {
+    "a": 1
+   },
+   "emitted": {
+    "a": 2
+   },
+   "limit": null,
+   "result": [
+    ".a: committed 1 → shipped 2"
+   ]
+  },
+  {
+   "committed": {
+    "a": 1
+   },
+   "emitted": {
+    "b": 1
+   },
+   "limit": null,
+   "result": [
+    ".a: committed 1 → shipped (absent)",
+    ".b: committed (absent) → shipped 1"
+   ]
+  },
+  {
+   "committed": {
+    "a": {
+     "b": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "emitted": {
+    "a": {
+     "b": [
+      1,
+      2,
+      4,
+      5
+     ]
+    }
+   },
+   "limit": null,
+   "result": [
+    ".a.b[2]: committed 3 → shipped 4",
+    ".a.b[3]: committed (absent) → shipped 5"
+   ]
+  },
+  {
+   "committed": [
+    1,
+    2
+   ],
+   "emitted": [
+    1
+   ],
+   "limit": null,
+   "result": [
+    "[1]: committed 2 → shipped (absent)"
+   ]
+  },
+  {
+   "committed": {
+    "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "emitted": {
+    "a": "y"
+   },
+   "limit": null,
+   "result": [
+    ".a: committed \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → shipped \"y\""
+   ]
+  },
+  {
+   "committed": {
+    "list": [
+     {
+      "id": 1
+     },
+     {
+      "id": 2
+     }
+    ]
+   },
+   "emitted": {
+    "list": [
+     {
+      "id": 1
+     },
+     {
+      "id": 3
+     }
+    ]
+   },
+   "limit": null,
+   "result": [
+    ".list[1].id: committed 2 → shipped 3"
+   ]
+  },
+  {
+   "committed": {
+    "a": 1,
+    "b": 2,
+    "c": 3,
+    "d": 4
+   },
+   "emitted": {
+    "a": 9,
+    "b": 9,
+    "c": 9,
+    "d": 9
+   },
+   "limit": 2,
+   "result": [
+    ".a: committed 1 → shipped 9",
+    ".b: committed 2 → shipped 9"
+   ]
+  },
+  {
+   "committed": null,
+   "emitted": {
+    "a": 1
+   },
+   "limit": null,
+   "result": [
+    "$: committed null → shipped {\"a\":1}"
+   ]
+  },
+  {
+   "committed": {
+    "a": null
+   },
+   "emitted": {
+    "a": 0
+   },
+   "limit": null,
+   "result": [
+    ".a: committed null → shipped 0"
+   ]
+  },
+  {
+   "committed": [
+    {
+     "a": 1
+    }
+   ],
+   "emitted": {
+    "0": {
+     "a": 1
+    }
+   },
+   "limit": null,
+   "result": [
+    "$: committed [{\"a\":1}] → shipped {\"0\":{\"a\":1}}"
+   ]
+  },
+  {
+   "committed": {
+    "z": 1,
+    "a": 1
+   },
+   "emitted": {
+    "z": 2,
+    "a": 2
+   },
+   "limit": null,
+   "result": [
+    ".a: committed 1 → shipped 2",
+    ".z: committed 1 → shipped 2"
+   ]
+  },
+  {
+   "committed": {
+    "a": []
+   },
+   "emitted": {
+    "a": {}
+   },
+   "limit": null,
+   "result": [
+    ".a: committed [] → shipped {}"
+   ]
+  },
+  {
+   "committed": {
+    "é": 1,
+    "🦀": 1
+   },
+   "emitted": {
+    "é": 2,
+    "🦀": 2
+   },
+   "limit": null,
+   "result": [
+    ".é: committed 1 → shipped 2",
+    ".🦀: committed 1 → shipped 2"
+   ]
+  },
+  {
+   "committed": {
+    "k00": 0,
+    "k01": 1,
+    "k02": 2,
+    "k03": 3,
+    "k04": 4,
+    "k05": 5,
+    "k06": 6,
+    "k07": 7,
+    "k08": 8,
+    "k09": 9,
+    "k10": 10,
+    "k11": 11,
+    "k12": 12,
+    "k13": 13,
+    "k14": 14,
+    "k15": 15,
+    "k16": 16,
+    "k17": 17,
+    "k18": 18,
+    "k19": 19,
+    "k20": 20,
+    "k21": 21,
+    "k22": 22,
+    "k23": 23,
+    "k24": 24,
+    "k25": 25,
+    "k26": 26,
+    "k27": 27,
+    "k28": 28,
+    "k29": 29,
+    "k30": 30,
+    "k31": 31,
+    "k32": 32,
+    "k33": 33,
+    "k34": 34,
+    "k35": 35,
+    "k36": 36,
+    "k37": 37,
+    "k38": 38,
+    "k39": 39,
+    "k40": 40,
+    "k41": 41,
+    "k42": 42,
+    "k43": 43,
+    "k44": 44,
+    "k45": 45,
+    "k46": 46,
+    "k47": 47,
+    "k48": 48,
+    "k49": 49,
+    "k50": 50,
+    "k51": 51,
+    "k52": 52,
+    "k53": 53,
+    "k54": 54,
+    "k55": 55,
+    "k56": 56,
+    "k57": 57,
+    "k58": 58,
+    "k59": 59
+   },
+   "emitted": {
+    "k00": 1,
+    "k01": 2,
+    "k02": 3,
+    "k03": 4,
+    "k04": 5,
+    "k05": 6,
+    "k06": 7,
+    "k07": 8,
+    "k08": 9,
+    "k09": 10,
+    "k10": 11,
+    "k11": 12,
+    "k12": 13,
+    "k13": 14,
+    "k14": 15,
+    "k15": 16,
+    "k16": 17,
+    "k17": 18,
+    "k18": 19,
+    "k19": 20,
+    "k20": 21,
+    "k21": 22,
+    "k22": 23,
+    "k23": 24,
+    "k24": 25,
+    "k25": 26,
+    "k26": 27,
+    "k27": 28,
+    "k28": 29,
+    "k29": 30,
+    "k30": 31,
+    "k31": 32,
+    "k32": 33,
+    "k33": 34,
+    "k34": 35,
+    "k35": 36,
+    "k36": 37,
+    "k37": 38,
+    "k38": 39,
+    "k39": 40,
+    "k40": 41,
+    "k41": 42,
+    "k42": 43,
+    "k43": 44,
+    "k44": 45,
+    "k45": 46,
+    "k46": 47,
+    "k47": 48,
+    "k48": 49,
+    "k49": 50,
+    "k50": 51,
+    "k51": 52,
+    "k52": 53,
+    "k53": 54,
+    "k54": 55,
+    "k55": 56,
+    "k56": 57,
+    "k57": 58,
+    "k58": 59,
+    "k59": 60
+   },
+   "limit": null,
+   "result": [
+    ".k00: committed 0 → shipped 1",
+    ".k01: committed 1 → shipped 2",
+    ".k02: committed 2 → shipped 3",
+    ".k03: committed 3 → shipped 4",
+    ".k04: committed 4 → shipped 5",
+    ".k05: committed 5 → shipped 6",
+    ".k06: committed 6 → shipped 7",
+    ".k07: committed 7 → shipped 8",
+    ".k08: committed 8 → shipped 9",
+    ".k09: committed 9 → shipped 10",
+    ".k10: committed 10 → shipped 11",
+    ".k11: committed 11 → shipped 12",
+    ".k12: committed 12 → shipped 13",
+    ".k13: committed 13 → shipped 14",
+    ".k14: committed 14 → shipped 15",
+    ".k15: committed 15 → shipped 16",
+    ".k16: committed 16 → shipped 17",
+    ".k17: committed 17 → shipped 18",
+    ".k18: committed 18 → shipped 19",
+    ".k19: committed 19 → shipped 20",
+    ".k20: committed 20 → shipped 21",
+    ".k21: committed 21 → shipped 22",
+    ".k22: committed 22 → shipped 23",
+    ".k23: committed 23 → shipped 24",
+    ".k24: committed 24 → shipped 25",
+    ".k25: committed 25 → shipped 26",
+    ".k26: committed 26 → shipped 27",
+    ".k27: committed 27 → shipped 28",
+    ".k28: committed 28 → shipped 29",
+    ".k29: committed 29 → shipped 30",
+    ".k30: committed 30 → shipped 31",
+    ".k31: committed 31 → shipped 32",
+    ".k32: committed 32 → shipped 33",
+    ".k33: committed 33 → shipped 34",
+    ".k34: committed 34 → shipped 35",
+    ".k35: committed 35 → shipped 36",
+    ".k36: committed 36 → shipped 37",
+    ".k37: committed 37 → shipped 38",
+    ".k38: committed 38 → shipped 39",
+    ".k39: committed 39 → shipped 40"
+   ]
+  },
+  {
+   "committed": {
+    "a": 1.5
+   },
+   "emitted": {
+    "a": 1.25
+   },
+   "limit": null,
+   "result": [
+    ".a: committed 1.5 → shipped 1.25"
+   ]
+  },
+  {
+   "committed": {
+    "a": true
+   },
+   "emitted": {
+    "a": false
+   },
+   "limit": null,
+   "result": [
+    ".a: committed true → shipped false"
+   ]
+  },
+  {
+   "committed": {
+    "a": "s"
+   },
+   "emitted": {
+    "a": [
+     "s"
+    ]
+   },
+   "limit": null,
+   "result": [
+    ".a: committed \"s\" → shipped [\"s\"]"
+   ]
+  }
+ ],
+ "cargo": [
+  {
+   "package": "alpha",
+   "profile": "release",
+   "symbols": null,
+   "result": {
+    "ok": {
+     "command": "build",
+     "args": [
+      "-p",
+      "alpha",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "release"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "alpha",
+   "profile": "release",
+   "symbols": "0",
+   "result": {
+    "ok": {
+     "command": "build",
+     "args": [
+      "-p",
+      "alpha",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "release"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "alpha",
+   "profile": "release",
+   "symbols": "1",
+   "result": {
+    "ok": {
+     "command": "rustc",
+     "args": [
+      "-p",
+      "alpha",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "release",
+      "--",
+      "-C",
+      "strip=none"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "alpha",
+   "profile": "prototype",
+   "symbols": null,
+   "result": {
+    "ok": {
+     "command": "build",
+     "args": [
+      "-p",
+      "alpha",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "prototype"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "alpha",
+   "profile": "prototype",
+   "symbols": "0",
+   "result": {
+    "ok": {
+     "command": "build",
+     "args": [
+      "-p",
+      "alpha",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "prototype"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "alpha",
+   "profile": "prototype",
+   "symbols": "1",
+   "result": {
+    "ok": {
+     "command": "rustc",
+     "args": [
+      "-p",
+      "alpha",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "prototype",
+      "--",
+      "-C",
+      "strip=none"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "alpha",
+   "profile": "debug",
+   "symbols": null,
+   "result": {
+    "error": "component profile must be release or prototype, not \"debug\""
+   }
+  },
+  {
+   "package": "alpha",
+   "profile": "debug",
+   "symbols": "0",
+   "result": {
+    "error": "component profile must be release or prototype, not \"debug\""
+   }
+  },
+  {
+   "package": "alpha",
+   "profile": "debug",
+   "symbols": "1",
+   "result": {
+    "error": "component profile must be release or prototype, not \"debug\""
+   }
+  },
+  {
+   "package": "semio-hub-x",
+   "profile": "release",
+   "symbols": null,
+   "result": {
+    "ok": {
+     "command": "build",
+     "args": [
+      "-p",
+      "semio-hub-x",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "release"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "semio-hub-x",
+   "profile": "release",
+   "symbols": "0",
+   "result": {
+    "ok": {
+     "command": "build",
+     "args": [
+      "-p",
+      "semio-hub-x",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "release"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "semio-hub-x",
+   "profile": "release",
+   "symbols": "1",
+   "result": {
+    "ok": {
+     "command": "rustc",
+     "args": [
+      "-p",
+      "semio-hub-x",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "release",
+      "--",
+      "-C",
+      "strip=none"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "semio-hub-x",
+   "profile": "prototype",
+   "symbols": null,
+   "result": {
+    "ok": {
+     "command": "build",
+     "args": [
+      "-p",
+      "semio-hub-x",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "prototype"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "semio-hub-x",
+   "profile": "prototype",
+   "symbols": "0",
+   "result": {
+    "ok": {
+     "command": "build",
+     "args": [
+      "-p",
+      "semio-hub-x",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "prototype"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "semio-hub-x",
+   "profile": "prototype",
+   "symbols": "1",
+   "result": {
+    "ok": {
+     "command": "rustc",
+     "args": [
+      "-p",
+      "semio-hub-x",
+      "--lib",
+      "--target",
+      "wasm32-wasip2",
+      "--profile",
+      "prototype",
+      "--",
+      "-C",
+      "strip=none"
+     ],
+     "environment": {
+      "CARGO_UNSTABLE_FEATURE_UNIFICATION": "true",
+      "CARGO_RESOLVER_FEATURE_UNIFICATION": "selected"
+     }
+    }
+   }
+  },
+  {
+   "package": "semio-hub-x",
+   "profile": "debug",
+   "symbols": null,
+   "result": {
+    "error": "component profile must be release or prototype, not \"debug\""
+   }
+  },
+  {
+   "package": "semio-hub-x",
+   "profile": "debug",
+   "symbols": "0",
+   "result": {
+    "error": "component profile must be release or prototype, not \"debug\""
+   }
+  },
+  {
+   "package": "semio-hub-x",
+   "profile": "debug",
+   "symbols": "1",
+   "result": {
+    "error": "component profile must be release or prototype, not \"debug\""
+   }
+  }
+ ],
+ "sample": [
+  {
+   "ids": [],
+   "count": 1,
+   "seed": 0,
+   "result": []
+  },
+  {
+   "ids": [],
+   "count": 3,
+   "seed": 5,
+   "result": []
+  },
+  {
+   "ids": [],
+   "count": 4,
+   "seed": -3,
+   "result": []
+  },
+  {
+   "ids": [],
+   "count": 5,
+   "seed": 100,
+   "result": []
+  },
+  {
+   "ids": [],
+   "count": 10,
+   "seed": 2,
+   "result": []
+  },
+  {
+   "ids": [],
+   "count": 0,
+   "seed": 1,
+   "result": []
+  },
+  {
+   "ids": [
+    "a"
+   ],
+   "count": 1,
+   "seed": 0,
+   "result": [
+    "a"
+   ]
+  },
+  {
+   "ids": [
+    "a"
+   ],
+   "count": 3,
+   "seed": 5,
+   "result": [
+    "a"
+   ]
+  },
+  {
+   "ids": [
+    "a"
+   ],
+   "count": 4,
+   "seed": -3,
+   "result": [
+    "a"
+   ]
+  },
+  {
+   "ids": [
+    "a"
+   ],
+   "count": 5,
+   "seed": 100,
+   "result": [
+    "a"
+   ]
+  },
+  {
+   "ids": [
+    "a"
+   ],
+   "count": 10,
+   "seed": 2,
+   "result": [
+    "a"
+   ]
+  },
+  {
+   "ids": [
+    "a"
+   ],
+   "count": 0,
+   "seed": 1,
+   "result": []
+  },
+  {
+   "ids": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "count": 1,
+   "seed": 0,
+   "result": [
+    "a"
+   ]
+  },
+  {
+   "ids": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "count": 3,
+   "seed": 5,
+   "result": [
+    "f",
+    "a",
+    "c"
+   ]
+  },
+  {
+   "ids": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "count": 4,
+   "seed": -3,
+   "result": [
+    "e",
+    "f",
+    "g",
+    "a"
+   ]
+  },
+  {
+   "ids": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "count": 5,
+   "seed": 100,
+   "result": [
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ]
+  },
+  {
+   "ids": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "count": 10,
+   "seed": 2,
+   "result": [
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "a",
+    "b"
+   ]
+  },
+  {
+   "ids": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "count": 0,
+   "seed": 1,
+   "result": []
+  },
+  {
+   "ids": [
+    "z",
+    "a",
+    "m",
+    "b"
+   ],
+   "count": 1,
+   "seed": 0,
+   "result": [
+    "a"
+   ]
+  },
+  {
+   "ids": [
+    "z",
+    "a",
+    "m",
+    "b"
+   ],
+   "count": 3,
+   "seed": 5,
+   "result": [
+    "b",
+    "m",
+    "z"
+   ]
+  },
+  {
+   "ids": [
+    "z",
+    "a",
+    "m",
+    "b"
+   ],
+   "count": 4,
+   "seed": -3,
+   "result": [
+    "b",
+    "m",
+    "z",
+    "a"
+   ]
+  },
+  {
+   "ids": [
+    "z",
+    "a",
+    "m",
+    "b"
+   ],
+   "count": 5,
+   "seed": 100,
+   "result": [
+    "a",
+    "b",
+    "m",
+    "z"
+   ]
+  },
+  {
+   "ids": [
+    "z",
+    "a",
+    "m",
+    "b"
+   ],
+   "count": 10,
+   "seed": 2,
+   "result": [
+    "m",
+    "z",
+    "a",
+    "b"
+   ]
+  },
+  {
+   "ids": [
+    "z",
+    "a",
+    "m",
+    "b"
+   ],
+   "count": 0,
+   "seed": 1,
+   "result": []
+  },
+  {
+   "ids": [
+    "p00",
+    "p07",
+    "p14",
+    "p21",
+    "p05",
+    "p12",
+    "p19",
+    "p03",
+    "p10",
+    "p17",
+    "p01",
+    "p08",
+    "p15",
+    "p22",
+    "p06",
+    "p13",
+    "p20",
+    "p04",
+    "p11",
+    "p18",
+    "p02",
+    "p09",
+    "p16"
+   ],
+   "count": 1,
+   "seed": 0,
+   "result": [
+    "p00"
+   ]
+  },
+  {
+   "ids": [
+    "p00",
+    "p07",
+    "p14",
+    "p21",
+    "p05",
+    "p12",
+    "p19",
+    "p03",
+    "p10",
+    "p17",
+    "p01",
+    "p08",
+    "p15",
+    "p22",
+    "p06",
+    "p13",
+    "p20",
+    "p04",
+    "p11",
+    "p18",
+    "p02",
+    "p09",
+    "p16"
+   ],
+   "count": 3,
+   "seed": 5,
+   "result": [
+    "p05",
+    "p12",
+    "p19"
+   ]
+  },
+  {
+   "ids": [
+    "p00",
+    "p07",
+    "p14",
+    "p21",
+    "p05",
+    "p12",
+    "p19",
+    "p03",
+    "p10",
+    "p17",
+    "p01",
+    "p08",
+    "p15",
+    "p22",
+    "p06",
+    "p13",
+    "p20",
+    "p04",
+    "p11",
+    "p18",
+    "p02",
+    "p09",
+    "p16"
+   ],
+   "count": 4,
+   "seed": -3,
+   "result": [
+    "p20",
+    "p02",
+    "p07",
+    "p12"
+   ]
+  },
+  {
+   "ids": [
+    "p00",
+    "p07",
+    "p14",
+    "p21",
+    "p05",
+    "p12",
+    "p19",
+    "p03",
+    "p10",
+    "p17",
+    "p01",
+    "p08",
+    "p15",
+    "p22",
+    "p06",
+    "p13",
+    "p20",
+    "p04",
+    "p11",
+    "p18",
+    "p02",
+    "p09",
+    "p16"
+   ],
+   "count": 5,
+   "seed": 100,
+   "result": [
+    "p08",
+    "p12",
+    "p16",
+    "p20",
+    "p01"
+   ]
+  },
+  {
+   "ids": [
+    "p00",
+    "p07",
+    "p14",
+    "p21",
+    "p05",
+    "p12",
+    "p19",
+    "p03",
+    "p10",
+    "p17",
+    "p01",
+    "p08",
+    "p15",
+    "p22",
+    "p06",
+    "p13",
+    "p20",
+    "p04",
+    "p11",
+    "p18",
+    "p02",
+    "p09",
+    "p16"
+   ],
+   "count": 10,
+   "seed": 2,
+   "result": [
+    "p02",
+    "p04",
+    "p06",
+    "p08",
+    "p10",
+    "p12",
+    "p14",
+    "p16",
+    "p18",
+    "p20"
+   ]
+  },
+  {
+   "ids": [
+    "p00",
+    "p07",
+    "p14",
+    "p21",
+    "p05",
+    "p12",
+    "p19",
+    "p03",
+    "p10",
+    "p17",
+    "p01",
+    "p08",
+    "p15",
+    "p22",
+    "p06",
+    "p13",
+    "p20",
+    "p04",
+    "p11",
+    "p18",
+    "p02",
+    "p09",
+    "p16"
+   ],
+   "count": 0,
+   "seed": 1,
+   "result": []
+  }
+ ],
+ "settle": [
+  {
+   "name": "verify release none",
+   "mode": "verify",
+   "profile": "release",
+   "committed": null,
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: the shipped component describes a different semantic descriptor than the committed pair at owner:\n  $: no committed descriptor pair\ncommit the shipped declaration with: repo run workspace:components -- describe alpha"
+   },
+   "owner": {
+    "pack": null,
+    "json": null
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "verify release P27",
+   "mode": "verify",
+   "profile": "release",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": []
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "verify release Q27",
+   "mode": "verify",
+   "profile": "release",
+   "committed": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: the shipped component describes a different semantic descriptor than the committed pair at owner:\n  $: byte encoding differs\ncommit the shipped declaration with: repo run workspace:components -- describe alpha"
+   },
+   "owner": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "verify release P45",
+   "mode": "verify",
+   "profile": "release",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: the shipped component describes a different semantic descriptor than the committed pair at owner:\n  .extra: committed {\"a\":[1]} → shipped (absent)\n  .rows[1]: committed 3 → shipped 2\ncommit the shipped declaration with: repo run workspace:components -- describe alpha"
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "verify prototype none",
+   "mode": "verify",
+   "profile": "prototype",
+   "committed": null,
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: only shipped release bytes are verified against the committed descriptor"
+   },
+   "owner": {
+    "pack": null,
+    "json": null
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "verify prototype P27",
+   "mode": "verify",
+   "profile": "prototype",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: only shipped release bytes are verified against the committed descriptor"
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "verify prototype Q27",
+   "mode": "verify",
+   "profile": "prototype",
+   "committed": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: only shipped release bytes are verified against the committed descriptor"
+   },
+   "owner": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "verify prototype P45",
+   "mode": "verify",
+   "profile": "prototype",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: only shipped release bytes are verified against the committed descriptor"
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "write release none",
+   "mode": "write",
+   "profile": "release",
+   "committed": null,
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": [
+     "$: no committed descriptor pair"
+    ]
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "write release P27",
+   "mode": "write",
+   "profile": "release",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": []
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "write release Q27",
+   "mode": "write",
+   "profile": "release",
+   "committed": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": []
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "write release P45",
+   "mode": "write",
+   "profile": "release",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": [
+     ".extra: committed {\"a\":[1]} → shipped (absent)",
+     ".rows[1]: committed 3 → shipped 2"
+    ]
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "write prototype none",
+   "mode": "write",
+   "profile": "prototype",
+   "committed": null,
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": [
+     "$: no committed descriptor pair"
+    ]
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "write prototype P27",
+   "mode": "write",
+   "profile": "prototype",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": []
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "write prototype Q27",
+   "mode": "write",
+   "profile": "prototype",
+   "committed": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": []
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "write prototype P45",
+   "mode": "write",
+   "profile": "prototype",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": [
+     ".extra: committed {\"a\":[1]} → shipped (absent)",
+     ".rows[1]: committed 3 → shipped 2"
+    ]
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "local release none",
+   "mode": "local",
+   "profile": "release",
+   "committed": null,
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: a local describe is for the iterate profile only"
+   },
+   "owner": {
+    "pack": null,
+    "json": null
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "local release P27",
+   "mode": "local",
+   "profile": "release",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: a local describe is for the iterate profile only"
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "local release Q27",
+   "mode": "local",
+   "profile": "release",
+   "committed": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: a local describe is for the iterate profile only"
+   },
+   "owner": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "local release P45",
+   "mode": "local",
+   "profile": "release",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "error": "alpha: a local describe is for the iterate profile only"
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "local": {
+    "pack": null,
+    "json": null
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "local prototype none",
+   "mode": "local",
+   "profile": "prototype",
+   "committed": null,
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": [
+     "$: no committed descriptor pair"
+    ]
+   },
+   "owner": {
+    "pack": null,
+    "json": null
+   },
+   "local": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "warnings": [
+    "[local-iterate] alpha: the iterated declaration differs from the committed pair (uncommitted; commit with `repo run workspace:components -- describe alpha --profile prototype`):\n  $: no committed descriptor pair"
+   ],
+   "leftovers": []
+  },
+  {
+   "name": "local prototype P27",
+   "mode": "local",
+   "profile": "prototype",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": []
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "warnings": [],
+   "leftovers": []
+  },
+  {
+   "name": "local prototype Q27",
+   "mode": "local",
+   "profile": "prototype",
+   "committed": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": []
+   },
+   "owner": {
+    "pack": "Q",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "local": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "warnings": [
+    "[local-iterate] alpha: the iterated declaration differs from the committed pair (uncommitted; commit with `repo run workspace:components -- describe alpha --profile prototype`):\n  "
+   ],
+   "leftovers": []
+  },
+  {
+   "name": "local prototype P45",
+   "mode": "local",
+   "profile": "prototype",
+   "committed": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "emission": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "result": {
+    "ok": [
+     ".extra: committed {\"a\":[1]} → shipped (absent)",
+     ".rows[1]: committed 3 → shipped 2"
+    ]
+   },
+   "owner": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,3],\"extra\":{\"a\":[1]}}"
+   },
+   "local": {
+    "pack": "P",
+    "json": "{\"id\":\"alpha\",\"rows\":[1,2]}"
+   },
+   "warnings": [
+    "[local-iterate] alpha: the iterated declaration differs from the committed pair (uncommitted; commit with `repo run workspace:components -- describe alpha --profile prototype`):\n  .extra: committed {\"a\":[1]} → shipped (absent)\n  .rows[1]: committed 3 → shipped 2"
+   ],
+   "leftovers": []
+  }
+ ]
+}

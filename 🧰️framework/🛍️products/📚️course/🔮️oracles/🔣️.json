@@ -11,14 +11,17 @@
       "version": "2.5.0",
       "source": { "repository": "https://github.com/numpy/numpy", "license": "BSD-3-Clause" },
       "engine": { "family": "mt19937", "implementation": "numpy.random.MT19937 (legacy init_genrand seeding through RandomState)", "version": "2.5.0" },
-      "capabilities": ["quiz-randomness"],
+      "packages": [
+        { "package": "jsonschema", "version": "4.26.0", "license": "MIT", "homepage": "https://python-jsonschema.readthedocs.io/", "role": "Draft 7 validation of pool.seconds, of the distribution of a pool and of the quizzes of the pool cases against the normative contract." }
+      ],
+      "capabilities": ["quiz-randomness", "quiz-balanced-pools", "quiz-zipf-pools"],
       "comparisonProfiles": ["ordered-json-v1"],
       "license": "BSD-3-Clause",
       "testOnly": true,
       "productionReachable": false,
       "networkDuringExecution": false,
       "homepage": "https://numpy.org/doc/stable/reference/random/bit_generators/mt19937.html",
-      "rationale": "The quiz randomness contract (design §3) is MT19937 seeded with init_genrand and read as tempered u32 words, plus FNV-1a seeds, rejection-sampled uniform indices and a Fisher–Yates shuffle over that stream. numpy's MT19937 bit generator is the reference stream: RandomState(seed) runs init_genrand for a scalar seed and the state is handed to MT19937.random_raw unchanged. The case additionally loads CPython's own random.Random — an unrelated MT19937 implementation — with the same 624-word state and requires the same words, and pins the C++ standard's check value (the 10000th word of a default-seeded std::mt19937 is 4123659995, [rand.predef]). Surveyed and declined: seedrandom (ARC4/xor families, no MT19937), pure-rand (its MT19937 is not exposed as raw tempered words with init_genrand seeding across versions), jstat (no PRNG). FNV-1a, uniform and shuffle are derived in the adapter from the design text and consume only the library's words."
+      "rationale": "The quiz randomness contract (design §3) is MT19937 seeded with init_genrand and read as tempered u32 words, plus FNV-1a seeds, rejection-sampled uniform indices and a Fisher–Yates shuffle over that stream. numpy's MT19937 bit generator is the reference stream: RandomState(seed) runs init_genrand for a scalar seed and the state is handed to MT19937.random_raw unchanged. The case additionally loads CPython's own random.Random — an unrelated MT19937 implementation — with the same 624-word state and requires the same words, and pins the C++ standard's check value (the 10000th word of a default-seeded std::mt19937 is 4123659995, [rand.predef]). Surveyed and declined: seedrandom (ARC4/xor families, no MT19937), pure-rand (its MT19937 is not exposed as raw tempered words with init_genrand seeding across versions), jstat (no PRNG). FNV-1a, uniform and shuffle are derived in the adapter from the design text and consume only the library's words. The pool cases (🧺️balanced-pools, 📉️zipf-pools) deal sheets by the same stream: the variant of an attempt is the card at the attempt modulo the length of a deck shuffled by the high seed bits XOR the hash of the slot, the slots of a Zipf task are drawn without replacement by weights read off the stream, and the oracle holds the dealt inclusion of every slot to the exact probability computed with fractions.Fraction while python-jsonschema judges the bounds of pool.seconds and the shape of the distribution; the committed selections must be the ones the reference deals."
     },
     {
       "id": "course-scipy-stats",
@@ -118,7 +121,7 @@
       "version": "8.20.0",
       "source": { "repository": "https://github.com/ajv-validator/ajv", "license": "MIT" },
       "engine": { "family": "ajv", "implementation": "Ajv draft-07 (strict: false)", "version": "8.20.0" },
-      "capabilities": ["quiz-schema-conformance"],
+      "capabilities": ["quiz-schema-conformance", "quiz-assignments", "quiz-clips"],
       "comparisonProfiles": ["ordered-json-v1"],
       "license": "MIT",
       "testOnly": true,
@@ -126,7 +129,7 @@
       "networkDuringExecution": false,
       "homepage": "https://ajv.js.org/",
       "hostPath": "🧰️framework/🛍️products/📚️course/📦️packages/🟦️typescript",
-      "rationale": "Judges the owned structural validator inside the unit suite `🧪️tests/🩺️document-validation` of @semio-tech/course (vitest, devDependency of the core package): ajv compiles the normative 🧬️schema/🔣️.json and, for every tested quiz and course document, accepts it exactly when quizIssues/courseIssues report no structural issue. It is the JavaScript engine beside python-jsonschema (course-jsonschema), which judges the same contract in the Protocol v2 case — two independent schema engines."
+      "rationale": "Judges the owned structural validator inside the unit suite `🧪️tests/🩺️document-validation` of @semio-tech/course (vitest, devDependency of the core package): ajv compiles the normative 🧬️schema/🔣️.json and, for every tested quiz and course document, accepts it exactly when quizIssues/courseIssues report no structural issue. It is the JavaScript engine beside python-jsonschema (course-jsonschema), which judges the same contract in the Protocol v2 case — two independent schema engines. In the Protocol v2 cases 📝️assignments and 🎬️clips it judges, on the same contract, whether a course holding each committed assignment or clip is accepted and what a course view must carry — the document ajv returns after removing everything the schema does not name (`removeAdditional: all`) — beside the rules no schema states (a known topic, one address per page), which the adapter restates from the feature."
     },
     {
       "id": "course-react-d3-scale",
@@ -313,7 +316,14 @@
       "rationale": "Judges the trail of @semio-tech/course-react inside its unit suite `🧪️tests/🚏️navigation` (vitest, devDependency of the react package): every trail of the shared vector that closes no run is replayed on the session history of a fresh jsdom window — a step opened is pushed, a step entered on arrival replaces the entry, back and forward traverse — and after every move the step in front and the steps one entry behind and ahead (read by going there and back) must be the ones the renderer's own trail answers (`stepBefore`, `stepAfter`). The renderer keeps its trail itself and writes no entry into the browser's history (the address is replaced in place); jsdom is otherwise only the suite's environment. Trails in which a run closes have no counterpart in a browser's history — a closed run leaves the trail — and are held to the shared vector alone."
     }
   ],
-  "noOracleDecisions": [],
+  "noOracleDecisions": [
+    {
+      "id": "course-react-ui-structure",
+      "capabilities": ["quiz-react-shared-borders", "quiz-react-onboarding", "quiz-react-assignment-clip-pages"],
+      "rationale": "These three cases hold the markup, the pages and the dialogs of the course renderer to the design text: which element is a cell of a shared border group, which pages a course adds to its overview, what a device remembers of its introduction. They are this renderer's own policy over its own component tree, so no third-party library or second implementation can state the expected facts; a renderer that agreed with another would prove nothing, and React, jsdom and lightningcss are only the instruments that render, drive and read the subject, never judges of it. The expected facts are the committed vectors and the sentences of the feature files, enforced as assertions inside the subject adapters, which fail the scenario on any difference. Mutation, differential and cross-implementation claims are not made: every scenario of these features is a conformance scenario.",
+      "substitutes": ["specification-vectors"]
+    }
+  ],
   "comparisonProfiles": [
     {
       "id": "quiz-score-v1",

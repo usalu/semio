@@ -18,7 +18,7 @@ fn a_refused_reducer_step_reports_the_apps_own_fault_code_and_message() {
 fn an_oversized_reducer_fault_detail_is_clipped_on_a_char_boundary() {
     let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::App, semio_framework::FaultCode::new("x"), "ü".repeat(4096));
     let detail = crate::reducer_fault_detail(&fault);
-    assert!(detail.len() <= crate::ARTIFACT_COMMAND_FAULT_DETAIL_MAXIMUM_BYTES);
+    assert!(detail.len() <= semio_plugin_retained_work::ARTIFACT_COMMAND_FAULT_DETAIL_MAXIMUM_BYTES);
     assert!(serde_json::from_slice::<serde_json::Value>(&detail).is_ok());
     let back = semio_plugin_decl_app::tool_contract::reducer_fault_of_detail(&detail).expect("a narrowed detail remains a typed fault");
     assert!(back.message.is_char_boundary(back.message.len()));

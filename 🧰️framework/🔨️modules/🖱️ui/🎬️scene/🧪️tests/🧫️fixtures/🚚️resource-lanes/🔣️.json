@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {"kind":"world-3d","lane":"meshes","bodyKey":"framework.scene.world3d.meshes","valid":true},
+    {"kind":"world-3d","lane":"toolRunTrace","bodyKey":"framework.scene.world3d.toolRunTrace","valid":true},
+    {"kind":"canvas-2d","lane":"toolRunTrace","bodyKey":"framework.scene.canvas2d.toolRunTrace","valid":true},
+    {"kind":"canvas-2d","lane":"layers","bodyKey":"framework.scene.canvas2d.layers","valid":true},
+    {"kind":"canvas-2d","lane":"meshes","bodyKey":"framework.scene.world3d.meshes","valid":false},
+    {"kind":"world-3d","lane":"layers","bodyKey":"framework.scene.canvas2d.layers","valid":false},
+    {"kind":"canvas-2d","lane":"toolRunTrace","bodyKey":"framework.scene.world3d.toolRunTrace","valid":false},
+    {"kind":"other","lane":"layers","bodyKey":"framework.scene.canvas2d.layers","valid":false}
+  ]
+}

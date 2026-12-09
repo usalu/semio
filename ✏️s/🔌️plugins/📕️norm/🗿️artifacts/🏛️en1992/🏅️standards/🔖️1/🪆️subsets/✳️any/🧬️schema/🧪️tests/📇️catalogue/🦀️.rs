@@ -744,3 +744,20 @@ fn e24_the_wall_limit_reaches_the_bar_centre_through_the_link() {
     near(v("T-01", &c, "ak") * 1e6, 185.0 * 435.0, 1e-9, "A_k = (300 - 115)(550 - 115)");
     near(v("T-01", &c, "uk") * 1e3, 2.0 * (185.0 + 435.0), 1e-9, "u_k");
 }
+
+/// 🔢️ Every outcome of the shear checks V-05, V-06 and V-07 is finite under both annexes, so the strut strength reduction ν comes from the annex-aware `nu1` and never from the EN-only NDP that is unset for DE; the interface shear of V-05 stays below the strut cap 0.5 ν f_cd.
+#[test]
+fn shear_checks_v05_v06_v07_are_finite_under_both_annexes_and_v05_respects_the_strut_cap() {
+    for annex in [EN, DE] {
+        let v05 = |rho: f64, sigma_n: f64| Case::new("V-05", annex).with_n("alpha_deg", 90.0).with_n("beta", 1.0).with_n("bi", 300.0).with_n("fck", 30.0).with_n("fyk", 500.0).with_n("rho", rho).with_n("sigma_n", sigma_n).with_n("v_ed", 200000.0).with_n("z", 405.0);
+        let v06 = |tension: f64| Case::new("V-06", annex).with_n("cot_theta_f", 1.2).with_n("delta_fd", 100000.0).with_n("delta_x", 1000.0).with_n("fck", 30.0).with_n("fyk", 500.0).with_n("hf", 150.0).with_n("tension_flange", tension);
+        let v07 = Case::new("V-07", annex).with_n("fck", 30.0).with_n("bw", 300.0).with_n("d", 450.0).with_n("asl", 1571.0).with_n("av", 400.0).with_n("v_ed", 200000.0);
+        for (id, case) in [("V-05", v05(0.002, 0.5)), ("V-05", v05(0.05, 5.0)), ("V-06", v06(0.0)), ("V-06", v06(1.0)), ("V-07", v07)] {
+            for o in evaluate_outcomes(id, &case).unwrap_or_else(|e| panic!("{id} {annex:?}: {e}")) {
+                assert!(o.demand.is_finite() && o.capacity.is_finite(), "{id} {annex:?} outcome {} is not finite", o.key);
+            }
+        }
+        let cap = 0.5 * nu1(annex, 30.0) * f_cd(annex, 30.0, false) * 1.0e6;
+        assert!(v("V-05", &v05(0.05, 5.0), "v_rdi") <= cap * (1.0 + 1e-9), "{annex:?}: v_Rdi exceeds the strut cap 0.5 ν f_cd");
+    }
+}

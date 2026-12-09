@@ -57,7 +57,7 @@ pub use semio_framework_job_payload::{JobPayloadStep, OriginalJobPayloadAdmissio
 pub use semio_framework_job_clock::{BACKGROUND_LANE_FUEL, BACKGROUND_LANE_WALL_US, CommitPolicy, CommitValidation, INTERACTIVE_LANE_FUEL, INTERACTIVE_LANE_WALL_US, JobSequenceExhausted, MAINTENANCE_LANE_FUEL, MAINTENANCE_LANE_WALL_US, Operation, RevisionId, StepBudget, USER_VISIBLE_LANE_FUEL, USER_VISIBLE_LANE_WALL_US, child_cancel_token, default_now_ms, default_now_us, install_microsecond_clock, logical_now_us, microseconds_from_milliseconds, root_cancel_token, validate_commit, validate_commit_with};
 
 pub use semio_framework_job_outcome::{Checkpoint,CommitCandidate,InteractiveJobCloseStep,JobFault,StepOutcome};
-pub use semio_framework_job_clock::ClockStride;
+pub use semio_framework_job_clock::{ClockStride,InstantDeadline};
 pub use semio_framework_job_clock::{OriginalClockAction,OriginalClockAuthority,OriginalClockDeadline,OriginalClockObservation,OriginalClockDecisionFrame,OriginalClockDecisionStatus,OriginalClockProducer,OriginalClockReply,OriginalClockReplyComplete,OriginalSystemClockContext};
 pub use semio_framework_job_clock::OriginalSystemClock;
 
@@ -99,7 +99,7 @@ pub struct OriginalCallerSource<'source>{pub ledger:&'source Arc<JobPayloadOpera
 pub use owned_source::{OriginalCallerCloseReturn,OriginalCallerSourceParent,OriginalCallerSourceLoan,ORIGINAL_NATIVE_SOURCE_CAPACITY,OriginalNativeLease,OriginalNativeRetirement,OriginalNativeBorrow,OriginalNativeBorrowed,OriginalNativeRecipientIdentity,OriginalNativeRecipientClosed,OriginalNativeRetiredWitness};
 #[path="🛬️owned/🦀️.rs"]
 mod original_job_decoder;
-pub use original_job_decoder::{OriginalJobDecodeOwner,OriginalCreditedOutput,original_receiving_scope_headroom,original_receiving_service_scope_headroom,unquoted_receiving_work};
+pub use original_job_decoder::{OriginalJobDecodeOwner,OriginalCreditedOutput,original_receiving_scope_headroom,original_receiving_service_scope_headroom,original_receiving_step_items,unquoted_receiving_work};
 //#endregion 📄️RetainedPayload
 
 #[path="📦️return/🪶️weak/🦀️.rs"]
@@ -121,6 +121,7 @@ pub struct StepContext<'a> {
     deadline_us: u64,
     now_us: fn() -> Option<u64>,
     clock: std::cell::Cell<ClockStride>,
+    blocked: std::cell::Cell<bool>,
     cancel: StepCancelReference<'a>,
     stage: &'static str,
     preview_sequence: &'a mut u64,
@@ -152,6 +153,17 @@ pub struct StepContext<'a> {
     payload_page_granted: bool,
 }
 
+/// 🛟️ The floor a later phase of a turn needs held for it: retained items and release bytes. A release floor matters because one indivisible backing retires whole in a single step, so an earlier phase that retires one large backing can leave a later phase a turn with items but no release to retire its own.
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+pub struct TurnFloor{pub items:usize,pub release_bytes:usize}
+/// 🛟️ The hold [`StepContext::reserve_turn_floor`] placed: the retained items and release bytes it held, the policy it replaced and whether it owns one payload page grant of the turn.
+#[derive(Clone,Copy)]
+pub struct TurnReserve{previous:Option<(RetainedCloneGrant,RetainedCloneProgress)>,held:usize,held_release:usize,page:bool}
+impl TurnReserve{pub fn held(&self)->usize{self.held}pub fn held_release(&self)->usize{self.held_release}pub fn holds_page(&self)->bool{self.page}}
+/// 🛟️ How many of `available` retained items a turn can hold back for `reserve` while the phases in between keep at least one item: they are never starved, and the floor is only as large as the turn can pay.
+pub fn retained_items_held_back(available:usize,reserve:usize)->usize{reserve.min(available.saturating_sub(1))}
+/// 🛟️ How many of `available` release bytes a turn can hold back for `reserve`: at most half, so the phases in between keep a share they can retire a backing of that size with, and the two phases split a short turn evenly.
+pub fn release_bytes_held_back(available:usize,reserve:usize)->usize{reserve.min(available/2)}
 impl Drop for StepContext<'_>{fn drop(&mut self){if let Some((recipient,start))=self.original_physical_recipient.as_mut(){let delta=retained_delta(*self.retained_progress,*start);**recipient=recipient.checked_add(delta).expect("original physical receipt exceeds usize");}if self.reserved_observer.is_some(){*self.retained_progress=semio_framework_job_return_budget::source_fresh_progress(*self.retained_progress,self.reserved_return_progress).expect("actual reserved effects exceed their aggregate observer");}let business=self.original_work_units_spent();if let Some(recipient)=self.original_work_recipient.as_mut(){**recipient=recipient.checked_add(business).expect("original source work counter exceeds u128");}}}
 
 fn replaced_context<R>(result:Result<R,OriginalTurnFailure>,message:std::borrow::Cow<'static,str>)->Result<R,OriginalTurnFailure>{let refusal=||{let mut refusal=ValueError::invariant("");refusal.message=message.clone();refusal};Err(match result{Ok(_)=>{let mut failure=OriginalTurnFailure::from(refusal());failure.context_refusal=Some(refusal());failure},Err(mut failure)=>{if failure.context_refusal.is_none(){failure.context_refusal=Some(refusal())}failure}})}
@@ -207,6 +219,7 @@ impl JobPayloadStep for StepContext<'_> {
 #[derive(Clone,Copy)]
 struct SilentGateRecord{gate:&'static str,fuel:u64,now_us:Option<u64>,deadline_us:u64,grant:RetainedCloneGrant,step_sequence:Option<u64>}
 thread_local!{static SILENT_GATE:std::cell::Cell<Option<SilentGateRecord>>=const{std::cell::Cell::new(None)};}
+thread_local!{static SILENT_GATE_DETAIL:std::cell::RefCell<Option<String>>=const{std::cell::RefCell::new(None)};}
 
 impl<'a> StepContext<'a> {
     /// 🎟️ Borrows the Source return budget this context holds, if any.
@@ -291,22 +304,25 @@ impl<'a> StepContext<'a> {
     pub fn with_native_receiving_adaptive_work(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,quote:(RetainedCloneGrant,u64),work_refusal:&mut Option<(u64,bool)>,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,u64)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
         self.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;
         *work_refusal=None;
+        self.refuse_impossible_receiving_need(quote.0)?;
         let source_credit = self.adaptive_native_receiving_work(quote.1)?;
         let work = source_credit.map_or(quote.1, |(offered, _)| offered);
         if work == 0 {
             if source_credit.is_some_and(|(_, maximum)| maximum == 0) {
                 return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "original native receiving Source has no spendable work").into());
             }
+            self.note_silent_gate("receiving:adaptive-work-zero",None);if runtime_diagnostics_enabled(){eprintln!("[TRACE] receiving adaptive-work-zero quote={:?} credit={source_credit:?} fuel={}",quote,self.fuel_remaining)}
             return Ok(false);
         }
         let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);let mut refused=None;
         let result=self.original_receiving_outcome_exact(out,Some((quote.0,work)),floor,semio_framework_job_receiving::OriginalReceivingOperation::ReceiveWithWork(&mut |native,grant,units|operation.take().unwrap()(native,grant,units)),false,None,Some(&mut refused));
         *work_refusal = refused.map(|required| (required, source_credit.is_some_and(|(_, maximum)| required > maximum)));
+        if matches!(result,Ok(false)){let found=if runtime_diagnostics_enabled(){Some(Self::silent_gate_text())}else{None};self.note_silent_gate("receiving:adaptive-not-admitted",None);if let Some(found)=found{eprintln!("[TRACE] receiving adaptive-not-admitted slot-before=[{found}] quote={:?} work={work} floor={floor:?} credit={source_credit:?} refused={refused:?} grant={:?} fuel={}",quote,self.retained_grant(),self.fuel_remaining)}}
         result
     }
     /// 🛫️ Loans and commits this original Job caller’s work to the supplied encoder without replacing its physical owner.
     pub fn with_native_encoder_work<T,E:From<ValueError>>(&mut self,native:&mut semio_framework_value::NativeEncodeControl<'_>,operation:impl FnOnce(&mut semio_framework_value::NativeEncodeControl<'_>)->Result<T,E>)->Result<T,E>{
-        let fuel=self.fuel_remaining;let deadline=self.deadline_us;let now=self.now_us;let cancel=&self.cancel;let mut stride=self.clock.get().recalibrating();let mut ready=move||!cancel.is_cancelled_now()&&stride.before_deadline(now,deadline);
+        let fuel=self.fuel_remaining;let deadline=self.deadline_us;let now=self.now_us;let cancel=&self.cancel;let mut stride=self.clock.get().nested();let mut ready=move||!cancel.is_cancelled_now()&&stride.before_deadline(now,deadline);
         let before=native.actual_work();
         let mut authority=semio_framework_value_control_contract::OriginalWorkAuthority::new(semio_framework_job_receiving::OriginalJobWorkDriver);
         let result=authority.with_loan(&mut semio_framework_job_receiving::OriginalJobWorkRecipient::new(&fuel,&mut ready),|work_loan|native.with_work_recipient(work_loan,operation)).map_err(E::from)?;
@@ -317,7 +333,7 @@ impl<'a> StepContext<'a> {
     /// ♻️ Loans retirement-only authority after cancellation while retaining the original deadline, fuel and physical credits.
     pub fn with_native_retirement<T>(&mut self,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<T,ValueError>)->Result<T,ValueError>{
         if self.fuel_remaining==0{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original retirement turn has no fuel"));}
-        let grant=self.retained_grant();let mut observed=0;let source=self.original_source_turn_identity();let Self{original_decoder,deadline_us,now_us,original_retirement,fuel_remaining,clock,source_turn,..}=self;let witness=source_turn.as_ref().map(|turn|turn.token().witness());let owner=original_decoder.as_deref_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native retirement requires the original Job decoder issuer"))?;let retirement=&*original_retirement;let original_deadline=&*deadline_us;let now=*now_us;let seed=clock.get().recalibrating();let(mut callback_stride,mut deadline_stride,mut ready_stride)=(seed,seed,seed);let mut callback=|_:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|*retirement||callback_stride.before_deadline(now,*original_deadline);let mut deadline=||*retirement||deadline_stride.before_deadline(now,*original_deadline);let mut ready=||*retirement||ready_stride.before_deadline(now,*original_deadline);let mut work=OriginalJobWorkRecipient::new(fuel_remaining,&mut ready).with_source(source);semio_framework_job_receiving::native_call_result(owner.retire(grant,&mut callback,&mut deadline,&mut work,&mut observed,witness,operation))
+        let grant=self.retained_grant();let mut observed=0;let source=self.original_source_turn_identity();let Self{original_decoder,deadline_us,now_us,original_retirement,fuel_remaining,clock,source_turn,..}=self;let witness=source_turn.as_ref().map(|turn|turn.token().witness());let owner=original_decoder.as_deref_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native retirement requires the original Job decoder issuer"))?;let retirement=&*original_retirement;let original_deadline=&*deadline_us;let now=*now_us;let seed=clock.get().nested();let(mut callback_stride,mut deadline_stride,mut ready_stride)=(seed,seed,seed);let mut callback=|_:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|*retirement||callback_stride.before_deadline(now,*original_deadline);let mut deadline=||*retirement||deadline_stride.before_deadline(now,*original_deadline);let mut ready=||*retirement||ready_stride.before_deadline(now,*original_deadline);let mut work=OriginalJobWorkRecipient::new(fuel_remaining,&mut ready).with_source(source);semio_framework_job_receiving::native_call_result(owner.retire(grant,&mut callback,&mut deadline,&mut work,&mut observed,witness,operation))
     }
     /// 🌉️ Runs one non-suspending unit step and retains every original receiving refusal.
     pub fn with_native_receiving_ready(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,step:impl AsyncFnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
@@ -336,7 +352,7 @@ impl<'a> StepContext<'a> {
         assert!(retained_progress.fits(budget.retained),"original job recipient exceeds its incoming retained grant");
         let turn_retained_start=*retained_progress;
         StepContext { original_decoder:None,receiving:Default::default(),retained:budget.retained, retained_progress, operation, generation, fuel_remaining: budget.fuel,original_total_fuel:budget.fuel,issued_ceiling:(budget.retained,budget.fuel),issued_start:RetainedCloneProgress::default(),original_total_work_start:0,original_absolute_deadline:budget.deadline_us,original_total_retained:budget.retained,
-            work_units_spent:0, semantic_step_limit:None, loan_deadline_us:None, deadline_us: budget.deadline_us, now_us, clock: std::cell::Cell::new(clock), cancel, stage: "initial", preview_sequence, payload_ledger, source_parent:None,source_turn:None,return_budget:None,reserved_return_progress:Default::default(),reserved_return_work:0,birth_work:0,reserved_observer:None,native_weak_parent:None,source_epoch:None,original_retirement:false,original_clock_binding:None,original_work_recipient:None,original_total_retained_start:turn_retained_start,original_total_retained_bound:false,retained_policy:None,original_physical_recipient:None,replacement_current:None, payload_page_granted: false }
+            work_units_spent:0, semantic_step_limit:None, loan_deadline_us:None, deadline_us: budget.deadline_us, now_us, clock: std::cell::Cell::new(clock), blocked: std::cell::Cell::new(false), cancel, stage: "initial", preview_sequence, payload_ledger, source_parent:None,source_turn:None,return_budget:None,reserved_return_progress:Default::default(),reserved_return_work:0,birth_work:0,reserved_observer:None,native_weak_parent:None,source_epoch:None,original_retirement:false,original_clock_binding:None,original_work_recipient:None,original_total_retained_start:turn_retained_start,original_total_retained_bound:false,retained_policy:None,original_physical_recipient:None,replacement_current:None, payload_page_granted: false }
     }
 
     pub fn with_payload_authority(operation:OperationId,generation:Generation,budget:StepBudget,cancel:&'a CancelToken,now_us:fn()->Option<u64>,preview_sequence:&'a mut u64,retained_progress:&'a mut RetainedCloneProgress,authority:&'a JobPayloadAuthority)->Result<Self,ValueError>{
@@ -357,6 +373,17 @@ impl<'a> StepContext<'a> {
     pub fn retained_grant(&self)->RetainedCloneGrant{
         let current=retained_delta(*self.retained_progress,self.reserved_return_progress);
         self.retained_grant_at(current,self.visible_source_remaining().map(|(grant, _)|grant))
+    }
+    /// 🔬️ Names which layer holds each grant axis at zero: this turn's issuance, its policy slice, the Source total, the Source stock after holds, and the posted spend.
+    pub fn retained_axes_text(&self)->String{
+        let current=retained_delta(*self.retained_progress,self.reserved_return_progress);
+        let axes=|grant:RetainedCloneGrant|format!("{}/{}/{}/{}",grant.maximum_items,grant.maximum_copy_bytes,grant.maximum_capacity_bytes,grant.maximum_release_bytes);
+        let issued=retained_remaining(self.retained,current);
+        let policy=self.retained_policy.map_or_else(||"none".to_string(),|(policy,start)|axes(retained_remaining(policy,retained_delta(current,start))));
+        let source_total=axes(retained_remaining(self.original_total_retained,retained_delta(current,self.original_total_retained_start)));
+        let source_stock=self.visible_source_remaining().map_or_else(||"none".to_string(),|(grant,_)|axes(grant));
+        let holds=self.return_budget.as_ref().map_or_else(||"none".to_string(),|budget|budget.get().hold_text());
+        format!("items/copy/capacity/release issued={} policy={policy} source_total={source_total} source_stock={source_stock} posted_items={} reserved_items={} holds=[{holds}] (held=items/copy/capacity/release)",axes(issued),current.copied_items,self.reserved_return_progress.copied_items)
     }
     fn retained_grant_at(&self,current:RetainedCloneProgress,source:Option<RetainedCloneGrant>)->RetainedCloneGrant{
         retained_min(self.retained_turn_remaining(current),self.source_total_remaining(current,source))
@@ -469,7 +496,7 @@ impl<'a> StepContext<'a> {
     pub fn with_original_source_effect<R>(&mut self,grant:RetainedCloneGrant,run:impl FnOnce(&mut Self,&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->R)->Result<Option<(R,u128)>,ValueError>{let turn=self.original_source_turn_identity().ok_or_else(||ValueError::invariant("original Source turn is absent"))?;self.with_original_effect_at(Some(turn),grant,run)}
     fn with_original_effect_at<R>(&mut self,source:Option<OriginalSourceTurnIdentity>,grant:RetainedCloneGrant,run:impl FnOnce(&mut Self,&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->R)->Result<Option<(R,u128)>,ValueError>{
         use semio_framework_value_control_contract::{OriginalWork,OriginalWorkAuthority,OriginalWorkSink,RetainedAllocationEffect};
-        let fuel=self.fuel_remaining;let maximum=fuel;let retirement=self.original_retirement;let deadline=self.deadline_us;let now=self.now_us;let mut stride=self.clock.get().recalibrating();
+        let fuel=self.fuel_remaining;let maximum=fuel;let retirement=self.original_retirement;let deadline=self.deadline_us;let now=self.now_us;let mut stride=self.clock.get().nested();
         let mut ready=move||retirement||stride.before_deadline(now,deadline);
         let mut authority=OriginalWorkAuthority::new(semio_framework_job_receiving::OriginalJobWorkDriver);
         let result=authority.with_loan(&mut semio_framework_job_receiving::OriginalJobWorkRecipient::new(&fuel,&mut ready).with_source(source),|loan|{
@@ -524,11 +551,9 @@ impl<'a> StepContext<'a> {
         if !retained_work::RetainedWorkBudget::new(self.original_total_retained_grant()).can_enter(demand){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"step demand exceeds the whole remaining grant of its operation and can never fit"))}
         Ok(false)
     }
-    /// 🪫️ Refuses typed a demand that neither the largest turn this Source was ever issued nor its whole remaining stock can supply, so a finite stock never idles on a step it can never pay.
+    /// 🪫️ Refuses typed a demand that the whole remaining finite stock of this Source can never supply, so a Source never idles on a step it can never pay; a narrow turn alone never counts as a misfit.
     pub fn admit_supply(&self,demand:RetirementDemand)->Result<(),ValueError>{
-        let source=self.original_source_total_grant();let ceiling=self.issued_ceiling.0;
-        let best=RetainedCloneGrant{maximum_items:source.maximum_items.min(ceiling.maximum_items),maximum_copy_bytes:source.maximum_copy_bytes.min(ceiling.maximum_copy_bytes),maximum_capacity_bytes:source.maximum_capacity_bytes.min(ceiling.maximum_capacity_bytes),maximum_release_bytes:source.maximum_release_bytes.min(ceiling.maximum_release_bytes),maximum_depth:source.maximum_depth.min(ceiling.maximum_depth)};
-        if retained_work::RetainedWorkBudget::new(best).can_enter(demand){return Ok(())}
+        if retained_work::RetainedWorkBudget::new(self.original_source_total_grant()).can_enter(demand){return Ok(())}
         Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"step demand exceeds what the finite stock can ever supply"))
     }
     pub fn retained_recipient_is_admitted(&self)->bool{retained_delta(self.retained_progress(),self.reserved_return_progress).fits(self.retained)}
@@ -557,6 +582,15 @@ impl<'a> StepContext<'a> {
         let current=retained_delta(*self.retained_progress,self.reserved_return_progress);
         self.source_total_remaining(current,self.visible_source_remaining().map(|(grant, _)|grant))
     }
+    /// 🛟️ Holds a funded floor of this turn for a later phase until [`Self::release_turn_reserve`], however much the earlier phases would spend: `items` of the remaining retained items ([`retained_items_held_back`] keeps one item for the phases that run meanwhile), `release_bytes` of the remaining release ([`release_bytes_held_back`] keeps half for them) and, whenever `items` is positive, the turn's one payload page grant, because a page step is a second currency the retained grant does not meter and the first phase to take it starves every later one. The answer is the token that restores the previous policy and hands the page grant to the later phase.
+    pub fn reserve_turn_floor(&mut self,floor:TurnFloor)->TurnReserve{
+        let previous=self.retained_policy;let current=retained_delta(*self.retained_progress,self.reserved_return_progress);let grant=self.retained_grant();
+        let held=retained_items_held_back(grant.maximum_items,floor.items);let held_release=release_bytes_held_back(grant.maximum_release_bytes,floor.release_bytes);
+        self.retained_policy=Some((RetainedCloneGrant{maximum_items:grant.maximum_items-held,maximum_release_bytes:grant.maximum_release_bytes-held_release,..grant},current));
+        TurnReserve{previous,held,held_release,page:floor.items>0}
+    }
+    /// 🛟️ Gives a [`Self::reserve_turn_floor`] hold back to the turn: the held items are spendable again, the previous policy governs and the payload page grant the earlier phases may have taken is renewed for the phase that reserved it.
+    pub fn release_turn_reserve(&mut self,reserve:TurnReserve)->usize{self.retained_policy=reserve.previous;if reserve.page{self.payload_page_granted=false}reserve.held}
     fn visible_source_remaining(&self)->Option<(RetainedCloneGrant,u64)>{
         let source=self.return_budget.as_ref()?.get();
         source.is_bound().then(||source.remaining().unwrap_or_default())
@@ -625,6 +659,16 @@ impl<'a> StepContext<'a> {
         now
     }
 
+    /// 🧱️ Marks this turn blocked: a child job repeated its run until its idle budget was spent, so only the NEXT turn's grant or handshake can unblock it and driving further units of this turn only burns wall time. The flag lives as long as the turn.
+    pub fn note_blocked(&self) {
+        self.blocked.set(true);
+    }
+
+    /// 🧱️ Whether a child job of this turn reported itself blocked on the next turn; a driver that repeats units hands the turn back at once.
+    pub fn is_blocked(&self) -> bool {
+        self.blocked.get()
+    }
+
     pub fn latest_us(&self) -> Option<u64> {
         self.clock.get().latest_us()
     }
@@ -637,10 +681,19 @@ impl<'a> StepContext<'a> {
     pub fn note_silent_gate(&self,gate:&'static str,step_sequence:Option<u64>){SILENT_GATE.with(|slot|if slot.get().is_none(){slot.set(Some(SilentGateRecord{gate,fuel:self.fuel_remaining(),now_us:self.latest_us(),deadline_us:self.deadline_us,grant:self.retained_grant(),step_sequence}))})}
 
     /// 🧹️ Forgets the last noted silent gate; a driver calls it before each attempt so a later silent turn reports its own gate.
-    pub fn clear_silent_gate(){SILENT_GATE.with(|slot|slot.set(None))}
+    pub fn clear_silent_gate(){SILENT_GATE.with(|slot|slot.set(None));if runtime_diagnostics_enabled(){SILENT_GATE_DETAIL.with(|slot|slot.borrow_mut().take());}}
+
+    /// 🔬️ Like [`Self::note_silent_gate`] and, only under runtime diagnostics, keeps `detail` (for example a quoted demand against its grant per axis) beside the first gate noted; with diagnostics off the closure never runs.
+    pub fn note_silent_gate_detail(&self,gate:&'static str,detail:impl FnOnce()->String){let first=SILENT_GATE.with(|slot|slot.get().is_none());self.note_silent_gate(gate,None);if first&&runtime_diagnostics_enabled(){let text=detail();SILENT_GATE_DETAIL.with(|slot|*slot.borrow_mut()=Some(text))}}
 
     /// 📋️ The last noted silent gate as one `gate=… fuel=… now_us=… deadline_us=… grant=… step_seq=…` text, or `gate=none` when no gate was noted.
     pub fn silent_gate_text()->String{SILENT_GATE.with(|slot|match slot.get(){Some(record)=>format!("gate={} fuel={} now_us={:?} deadline_us={} grant={:?} step_seq={:?}",record.gate,record.fuel,record.now_us,record.deadline_us,record.grant,record.step_sequence),None=>String::from("gate=none")})}
+
+    /// 🔭️ Like [`Self::note_silent_gate_detail`] for a step that only holds its [`RetainedAllocationEffect`](semio_framework_value::RetainedAllocationEffect) grant and no context: the record keeps that grant and reports fuel, clock and deadline as unknown (`0`, `None`, `0`).
+    pub fn note_silent_gate_unscoped(gate:&'static str,grant:RetainedCloneGrant,detail:impl FnOnce()->String){let first=SILENT_GATE.with(|slot|{if slot.get().is_none(){slot.set(Some(SilentGateRecord{gate,fuel:0,now_us:None,deadline_us:0,grant,step_sequence:None}));true}else{false}});if first&&runtime_diagnostics_enabled(){let text=detail();SILENT_GATE_DETAIL.with(|slot|*slot.borrow_mut()=Some(text))}}
+
+    /// 🔬️ The detail kept by [`Self::note_silent_gate_detail`] for the gate [`Self::silent_gate_text`] names, or an empty text.
+    pub fn silent_gate_detail_text()->String{SILENT_GATE_DETAIL.with(|slot|slot.borrow().clone().unwrap_or_default())}
 
     /// 🧮️ The Source return stock and escrow table summary of this turn's return budget, for the silent-turn diagnostic.
     pub fn silent_gate_claims(&self)->String{match self.return_budget.as_ref(){Some(budget)=>{let budget=budget.get();format!("{} table[{}]",budget.debug_summary(),budget.table().map_or_else(||String::from("absent"),|table|table.debug_summary()))},None=>String::from("no return budget")}}

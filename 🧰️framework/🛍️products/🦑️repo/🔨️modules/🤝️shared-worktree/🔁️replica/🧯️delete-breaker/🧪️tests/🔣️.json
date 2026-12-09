@@ -1,0 +1,1774 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "under the limit",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "count": 2
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 2,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [
+       1000,
+       1000
+      ],
+      "latched": null,
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 2000,
+       "count": 1
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 1,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [
+       1000,
+       1000,
+       2000
+      ],
+      "latched": null,
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "over the limit trips and latches",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "count": 2
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 2,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [
+       1000,
+       1000
+      ],
+      "latched": null,
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 2000,
+       "count": 2
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 2,
+      "roots": [],
+      "sample": [
+       "f/0",
+       "f/1"
+      ]
+     },
+     "state": {
+      "stamps": [
+       1000,
+       1000
+      ],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 2000,
+       "count": 2,
+       "roots": [],
+       "sample": [
+        "f/0",
+        "f/1"
+       ]
+      },
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 3000,
+       "count": 1
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 2,
+      "roots": [],
+      "sample": [
+       "f/0",
+       "f/1"
+      ]
+     },
+     "state": {
+      "stamps": [
+       1000,
+       1000
+      ],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 2000,
+       "count": 2,
+       "roots": [],
+       "sample": [
+        "f/0",
+        "f/1"
+       ]
+      },
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "one batch over the limit",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "count": 4
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 4,
+      "roots": [],
+      "sample": [
+       "f/0",
+       "f/1"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 1000,
+       "count": 4,
+       "roots": [],
+       "sample": [
+        "f/0",
+        "f/1"
+       ]
+      },
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a batch spread over groups counts as one",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "count": 2
+      },
+      {
+       "ms": 1500,
+       "count": 2
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 4,
+      "roots": [],
+      "sample": [
+       "f/0",
+       "f/1"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 1500,
+       "count": 4,
+       "roots": [],
+       "sample": [
+        "f/0",
+        "f/1"
+       ]
+      },
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "the window forgets at its edge",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "count": 3
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 3,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [
+       1000,
+       1000,
+       1000
+      ],
+      "latched": null,
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 61000,
+       "count": 3
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 3,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [
+       61000,
+       61000,
+       61000
+      ],
+      "latched": null,
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "the window remembers one millisecond before its edge",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "count": 3
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 3,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [
+       1000,
+       1000,
+       1000
+      ],
+      "latched": null,
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 60999,
+       "count": 1
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 1,
+      "roots": [],
+      "sample": [
+       "f/0"
+      ]
+     },
+     "state": {
+      "stamps": [
+       1000,
+       1000,
+       1000
+      ],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 60999,
+       "count": 1,
+       "roots": [],
+       "sample": [
+        "f/0"
+       ]
+      },
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a root manifest trips at once",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "path": "CLAUDE.md"
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "root",
+      "count": 1,
+      "roots": [
+       "CLAUDE.md"
+      ],
+      "sample": [
+       "CLAUDE.md"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "root",
+       "sinceMs": 1000,
+       "count": 1,
+       "roots": [
+        "CLAUDE.md"
+       ],
+       "sample": [
+        "CLAUDE.md"
+       ]
+      },
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a root manifest among others leads the sample",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "count": 2
+      },
+      {
+       "ms": 1000,
+       "path": "Cargo.toml"
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "root",
+      "count": 3,
+      "roots": [
+       "Cargo.toml"
+      ],
+      "sample": [
+       "Cargo.toml",
+       "f/0"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "root",
+       "sinceMs": 1000,
+       "count": 3,
+       "roots": [
+        "Cargo.toml"
+       ],
+       "sample": [
+        "Cargo.toml",
+        "f/0"
+       ]
+      },
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "only the root of the tree is a root manifest",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "path": "sub/CLAUDE.md"
+      },
+      {
+       "ms": 1000,
+       "path": "docs/Cargo.toml"
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 2,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [
+       1000,
+       1000
+      ],
+      "latched": null,
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "an empty batch is admitted",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 0,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [],
+      "latched": null,
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a confirmation admits exactly its count and clears the count of the window",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "count": 5
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 5,
+      "roots": [],
+      "sample": [
+       "f/0",
+       "f/1"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 1000,
+       "count": 5,
+       "roots": [],
+       "sample": [
+        "f/0",
+        "f/1"
+       ]
+      },
+      "allowance": 0
+     }
+    },
+    {
+     "op": "confirm",
+     "count": 5,
+     "state": {
+      "stamps": [],
+      "latched": null,
+      "allowance": 5
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 2000,
+       "count": 5
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 5,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [],
+      "latched": null,
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 3000,
+       "count": 3
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 3,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [
+       3000,
+       3000,
+       3000
+      ],
+      "latched": null,
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 4000,
+       "count": 1
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 1,
+      "roots": [],
+      "sample": [
+       "f/0"
+      ]
+     },
+     "state": {
+      "stamps": [
+       3000,
+       3000,
+       3000
+      ],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 4000,
+       "count": 1,
+       "roots": [],
+       "sample": [
+        "f/0"
+       ]
+      },
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a confirmation admits a root manifest",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "path": "CLAUDE.md"
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "root",
+      "count": 1,
+      "roots": [
+       "CLAUDE.md"
+      ],
+      "sample": [
+       "CLAUDE.md"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "root",
+       "sinceMs": 1000,
+       "count": 1,
+       "roots": [
+        "CLAUDE.md"
+       ],
+       "sample": [
+        "CLAUDE.md"
+       ]
+      },
+      "allowance": 0
+     }
+    },
+    {
+     "op": "confirm",
+     "count": 1,
+     "state": {
+      "stamps": [],
+      "latched": null,
+      "allowance": 1
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 2000,
+       "path": "CLAUDE.md"
+      }
+     ],
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 1,
+      "roots": [],
+      "sample": []
+     },
+     "state": {
+      "stamps": [],
+      "latched": null,
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 3000,
+       "path": "CLAUDE.md"
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "root",
+      "count": 1,
+      "roots": [
+       "CLAUDE.md"
+      ],
+      "sample": [
+       "CLAUDE.md"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "root",
+       "sinceMs": 3000,
+       "count": 1,
+       "roots": [
+        "CLAUDE.md"
+       ],
+       "sample": [
+        "CLAUDE.md"
+       ]
+      },
+      "allowance": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a latched breaker keeps the larger count and the roots it met",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 3,
+    "sampleLimit": 2,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": [
+     "CLAUDE.md",
+     "Cargo.toml"
+    ]
+   },
+   "steps": [
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 1000,
+       "count": 4
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 4,
+      "roots": [],
+      "sample": [
+       "f/0",
+       "f/1"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 1000,
+       "count": 4,
+       "roots": [],
+       "sample": [
+        "f/0",
+        "f/1"
+       ]
+      },
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 2000,
+       "count": 6
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 6,
+      "roots": [],
+      "sample": [
+       "f/0",
+       "f/1"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 1000,
+       "count": 6,
+       "roots": [],
+       "sample": [
+        "f/0",
+        "f/1"
+       ]
+      },
+      "allowance": 0
+     }
+    },
+    {
+     "op": "judge",
+     "items": [
+      {
+       "ms": 3000,
+       "path": "Cargo.toml"
+      }
+     ],
+     "verdict": {
+      "admit": false,
+      "reason": "rate",
+      "count": 6,
+      "roots": [
+       "Cargo.toml"
+      ],
+      "sample": [
+       "f/0",
+       "f/1"
+      ]
+     },
+     "state": {
+      "stamps": [],
+      "latched": {
+       "reason": "rate",
+       "sinceMs": 1000,
+       "count": 6,
+       "roots": [
+        "Cargo.toml"
+       ],
+       "sample": [
+        "f/0",
+        "f/1"
+       ]
+      },
+      "allowance": 0
+     }
+    }
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "name": "publish paused by rate",
+   "kind": "publish-paused",
+   "origin": "m1",
+   "latch": {
+    "reason": "rate",
+    "sinceMs": 1788000000000,
+    "count": 83000,
+    "roots": [],
+    "sample": [
+     "a/b",
+     "a/c",
+     "a/d",
+     "a/e",
+     "a/f"
+    ]
+   },
+   "finding": {
+    "version": 1,
+    "kind": "publish-paused",
+    "origin": "m1",
+    "reason": "rate",
+    "count": 83000,
+    "sinceMs": 1788000000000,
+    "sample": [
+     "a/b",
+     "a/c",
+     "a/d",
+     "a/e",
+     "a/f"
+    ],
+    "en": "Publication of 83000 delete(s) was paused: more than 1000 delete(s) within 60 s. Examples: a/b, a/c, a/d, a/e, a/f. Check the tree, then run `repo replica confirm` to publish them, or restore the files.",
+    "de": "Die Veröffentlichung von 83000 Löschung(en) wurde angehalten: mehr als 1000 Löschung(en) innerhalb von 60 s. Beispiele: a/b, a/c, a/d, a/e, a/f. Baum prüfen, dann `repo replica confirm` ausführen, um sie zu veröffentlichen, oder die Dateien wiederherstellen."
+   }
+  },
+  {
+   "name": "publish paused by a root manifest",
+   "kind": "publish-paused",
+   "origin": "m1",
+   "latch": {
+    "reason": "root",
+    "sinceMs": 1788000000000,
+    "count": 1,
+    "roots": [
+     "CLAUDE.md"
+    ],
+    "sample": [
+     "CLAUDE.md"
+    ]
+   },
+   "finding": {
+    "version": 1,
+    "kind": "publish-paused",
+    "origin": "m1",
+    "reason": "root",
+    "count": 1,
+    "sinceMs": 1788000000000,
+    "sample": [
+     "CLAUDE.md"
+    ],
+    "en": "Publication of 1 delete(s) was paused: a root manifest is among them (CLAUDE.md). Check the tree, then run `repo replica confirm` to publish them, or restore the files.",
+    "de": "Die Veröffentlichung von 1 Löschung(en) wurde angehalten: darunter ein Wurzelmanifest (CLAUDE.md). Baum prüfen, dann `repo replica confirm` ausführen, um sie zu veröffentlichen, oder die Dateien wiederherstellen."
+   }
+  },
+  {
+   "name": "apply quarantined by rate",
+   "kind": "apply-quarantined",
+   "origin": "g1-m06",
+   "latch": {
+    "reason": "rate",
+    "sinceMs": 1788000000000,
+    "count": 57344,
+    "roots": [],
+    "sample": [
+     "x/1",
+     "x/2"
+    ]
+   },
+   "finding": {
+    "version": 1,
+    "kind": "apply-quarantined",
+    "origin": "g1-m06",
+    "reason": "rate",
+    "count": 57344,
+    "sinceMs": 1788000000000,
+    "sample": [
+     "x/1",
+     "x/2"
+    ],
+    "en": "57344 delete(s) of g1-m06 were quarantined instead of applied: more than 1000 delete(s) within 60 s. Examples: x/1, x/2. Run `repo replica confirm --origin=g1-m06` to apply them or `repo replica confirm --origin=g1-m06 --discard` to drop them.",
+    "de": "57344 Löschung(en) von g1-m06 wurden unter Quarantäne gestellt statt angewendet: mehr als 1000 Löschung(en) innerhalb von 60 s. Beispiele: x/1, x/2. `repo replica confirm --origin=g1-m06` wendet sie an, `repo replica confirm --origin=g1-m06 --discard` verwirft sie."
+   }
+  },
+  {
+   "name": "apply quarantined by a root manifest",
+   "kind": "apply-quarantined",
+   "origin": "g1-m06",
+   "latch": {
+    "reason": "root",
+    "sinceMs": 1788000000000,
+    "count": 3,
+    "roots": [
+     "AGENTS.md",
+     "Cargo.toml"
+    ],
+    "sample": [
+     "AGENTS.md",
+     "Cargo.toml",
+     "a"
+    ]
+   },
+   "finding": {
+    "version": 1,
+    "kind": "apply-quarantined",
+    "origin": "g1-m06",
+    "reason": "root",
+    "count": 3,
+    "sinceMs": 1788000000000,
+    "sample": [
+     "AGENTS.md",
+     "Cargo.toml",
+     "a"
+    ],
+    "en": "3 delete(s) of g1-m06 were quarantined instead of applied: a root manifest is among them (AGENTS.md, Cargo.toml, a). Run `repo replica confirm --origin=g1-m06` to apply them or `repo replica confirm --origin=g1-m06 --discard` to drop them.",
+    "de": "3 Löschung(en) von g1-m06 wurden unter Quarantäne gestellt statt angewendet: darunter ein Wurzelmanifest (AGENTS.md, Cargo.toml, a). `repo replica confirm --origin=g1-m06` wendet sie an, `repo replica confirm --origin=g1-m06 --discard` verwirft sie."
+   }
+  },
+  {
+   "name": "publish paused by share",
+   "kind": "publish-paused",
+   "origin": "m1",
+   "latch": {
+    "reason": "share",
+    "sinceMs": 1788000000000,
+    "count": 300,
+    "roots": [
+     "a",
+     "a/b"
+    ],
+    "sample": [
+     "a/b/1",
+     "a/b/2"
+    ]
+   },
+   "finding": {
+    "version": 1,
+    "kind": "publish-paused",
+    "origin": "m1",
+    "reason": "share",
+    "count": 300,
+    "sinceMs": 1788000000000,
+    "sample": [
+     "a/b/1",
+     "a/b/2"
+    ],
+    "en": "Publication of 300 delete(s) was paused: more than 30% of a, a/b would be deleted within 60 s. Examples: a/b/1, a/b/2. Check the tree, then run `repo replica confirm` to publish them, restore the files, or declare the refactor first with `repo replica intend`.",
+    "de": "Die Veröffentlichung von 300 Löschung(en) wurde angehalten: mehr als 30 % von a, a/b würden innerhalb von 60 s gelöscht. Beispiele: a/b/1, a/b/2. Baum prüfen, dann `repo replica confirm` ausführen, um sie zu veröffentlichen, die Dateien wiederherstellen oder den Umbau vorher mit `repo replica intend` ankündigen."
+   }
+  },
+  {
+   "name": "apply quarantined by share",
+   "kind": "apply-quarantined",
+   "origin": "m2",
+   "latch": {
+    "reason": "share",
+    "sinceMs": 1788000000000,
+    "count": 4200,
+    "roots": [
+     "x"
+    ],
+    "sample": [
+     "x/1",
+     "x/2",
+     "x/3"
+    ]
+   },
+   "finding": {
+    "version": 1,
+    "kind": "apply-quarantined",
+    "origin": "m2",
+    "reason": "share",
+    "count": 4200,
+    "sinceMs": 1788000000000,
+    "sample": [
+     "x/1",
+     "x/2",
+     "x/3"
+    ],
+    "en": "4200 delete(s) of m2 were quarantined instead of applied: more than 30% of x within 60 s. Examples: x/1, x/2, x/3. Run `repo replica confirm --origin=m2` to apply them or `repo replica confirm --origin=m2 --discard` to drop them.",
+    "de": "4200 Löschung(en) von m2 wurden unter Quarantäne gestellt statt angewendet: mehr als 30 % von x innerhalb von 60 s. Beispiele: x/1, x/2, x/3. `repo replica confirm --origin=m2` wendet sie an, `repo replica confirm --origin=m2 --discard` verwirft sie."
+   }
+  },
+  {
+   "name": "root vacant is a local fault",
+   "kind": "root-vacant",
+   "origin": "m1",
+   "latch": {
+    "reason": "vacant",
+    "sinceMs": 1788000000000,
+    "count": 83000,
+    "roots": [],
+    "sample": [
+     "a/b",
+     "a/c"
+    ]
+   },
+   "finding": {
+    "version": 1,
+    "kind": "root-vacant",
+    "origin": "m1",
+    "reason": "vacant",
+    "count": 83000,
+    "sinceMs": 1788000000000,
+    "sample": [
+     "a/b",
+     "a/c"
+    ],
+    "en": "83000 delete(s) were NOT published: the worktree of m1 is missing, empty or nearly empty (unmounted volume or wiped directory). That is a local fault and never an intent; nothing is published or confirmable. Examples: a/b, a/c. Remount or restore the worktree; the fault ends when the files are back.",
+    "de": "83000 Löschung(en) wurden NICHT veröffentlicht: der Arbeitsbaum von m1 fehlt, ist leer oder fast leer (nicht eingehängtes Volume oder geleertes Verzeichnis). Das ist ein lokaler Fehler und nie eine Absicht; nichts wird veröffentlicht und nichts ist bestätigbar. Beispiele: a/b, a/c. Arbeitsbaum erneut einhängen oder wiederherstellen; der Fehler endet, sobald die Dateien zurück sind."
+   }
+  }
+ ],
+ "shareCases": [
+  {
+   "name": "below the minimum count a share never fires",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 1000000,
+    "sampleLimit": 5,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": []
+   },
+   "share": {
+    "basisPoints": 3000,
+    "minimumDeletes": 4,
+    "depth": 2
+   },
+   "steps": [
+    {
+     "ms": 1000,
+     "paths": [
+      "a/b/1",
+      "a/b/2",
+      "a/b/3"
+     ],
+     "tracked": {
+      "a": 3,
+      "a/b": 3
+     },
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 3,
+      "roots": [],
+      "sample": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "more than the share of a directory trips and names every directory over it, the broadest first",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 1000000,
+    "sampleLimit": 5,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": []
+   },
+   "share": {
+    "basisPoints": 3000,
+    "minimumDeletes": 4,
+    "depth": 2
+   },
+   "steps": [
+    {
+     "ms": 1000,
+     "paths": [
+      "a/b/1",
+      "a/b/2",
+      "a/b/3",
+      "a/b/4",
+      "a/b/5"
+     ],
+     "tracked": {
+      "a": 10,
+      "a/b": 10
+     },
+     "verdict": {
+      "admit": false,
+      "reason": "share",
+      "count": 5,
+      "roots": [
+       "a",
+       "a/b"
+      ],
+      "sample": [
+       "a/b/1",
+       "a/b/2",
+       "a/b/3",
+       "a/b/4",
+       "a/b/5"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a small share of a large directory passes",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 1000000,
+    "sampleLimit": 5,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": []
+   },
+   "share": {
+    "basisPoints": 3000,
+    "minimumDeletes": 4,
+    "depth": 2
+   },
+   "steps": [
+    {
+     "ms": 1000,
+     "paths": [
+      "a/b/1",
+      "a/b/2",
+      "a/b/3",
+      "a/b/4",
+      "a/b/5"
+     ],
+     "tracked": {
+      "a": 100,
+      "a/b": 100
+     },
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 5,
+      "roots": [],
+      "sample": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "the admitted deletes of the window count with the next batch",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 1000000,
+    "sampleLimit": 5,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": []
+   },
+   "share": {
+    "basisPoints": 3000,
+    "minimumDeletes": 4,
+    "depth": 2
+   },
+   "steps": [
+    {
+     "ms": 1000,
+     "paths": [
+      "a/b/1",
+      "a/b/2",
+      "a/b/3"
+     ],
+     "tracked": {
+      "a": 10,
+      "a/b": 10
+     },
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 3,
+      "roots": [],
+      "sample": []
+     }
+    },
+    {
+     "ms": 2000,
+     "paths": [
+      "a/b/4",
+      "a/b/5"
+     ],
+     "tracked": {
+      "a": 7,
+      "a/b": 7
+     },
+     "verdict": {
+      "admit": false,
+      "reason": "share",
+      "count": 2,
+      "roots": [
+       "a",
+       "a/b"
+      ],
+      "sample": [
+       "a/b/4",
+       "a/b/5"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "the window forgets the earlier deletes at its edge",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 1000000,
+    "sampleLimit": 5,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": []
+   },
+   "share": {
+    "basisPoints": 3000,
+    "minimumDeletes": 4,
+    "depth": 2
+   },
+   "steps": [
+    {
+     "ms": 1000,
+     "paths": [
+      "a/b/1",
+      "a/b/2",
+      "a/b/3"
+     ],
+     "tracked": {
+      "a": 10,
+      "a/b": 10
+     },
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 3,
+      "roots": [],
+      "sample": []
+     }
+    },
+    {
+     "ms": 61001,
+     "paths": [
+      "a/b/4",
+      "a/b/5"
+     ],
+     "tracked": {
+      "a": 7,
+      "a/b": 7
+     },
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 2,
+      "roots": [],
+      "sample": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "files at the root of the tree lie in no directory",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 1000000,
+    "sampleLimit": 5,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": []
+   },
+   "share": {
+    "basisPoints": 3000,
+    "minimumDeletes": 4,
+    "depth": 2
+   },
+   "steps": [
+    {
+     "ms": 1000,
+     "paths": [
+      "x1",
+      "x2",
+      "x3",
+      "x4",
+      "x5"
+     ],
+     "tracked": {},
+     "verdict": {
+      "admit": true,
+      "reason": "none",
+      "count": 5,
+      "roots": [],
+      "sample": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "only the directories down to the depth are judged",
+   "policy": {
+    "windowMilliseconds": 60000,
+    "maximumDeletes": 1000000,
+    "sampleLimit": 5,
+    "quarantineMaximumEvents": 10,
+    "rootManifests": []
+   },
+   "share": {
+    "basisPoints": 3000,
+    "minimumDeletes": 4,
+    "depth": 2
+   },
+   "steps": [
+    {
+     "ms": 1000,
+     "paths": [
+      "a/b/c/1",
+      "a/b/c/2",
+      "a/b/c/3",
+      "a/b/c/4"
+     ],
+     "tracked": {
+      "a": 4,
+      "a/b": 4,
+      "a/b/c": 4
+     },
+     "verdict": {
+      "admit": false,
+      "reason": "share",
+      "count": 4,
+      "roots": [
+       "a",
+       "a/b"
+      ],
+      "sample": [
+       "a/b/c/1",
+       "a/b/c/2",
+       "a/b/c/3",
+       "a/b/c/4"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "intentCases": [
+  {
+   "name": "an intent covers the path and everything below its prefix, not a sibling that shares the spelling",
+   "origin": "m1",
+   "nowMs": 5000,
+   "intents": [
+    {
+     "version": 1,
+     "id": "intent-aaaaaa",
+     "origin": "m1",
+     "prefix": "old",
+     "maximum": 10,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "rename the module",
+     "agent": "claude-lane-db"
+    }
+   ],
+   "paths": [
+    "old/a",
+    "old/b/c",
+    "older/x",
+    "new/y",
+    "old"
+   ],
+   "covered": [
+    "old/a",
+    "old/b/c",
+    "old"
+   ],
+   "uncovered": [
+    "older/x",
+    "new/y"
+   ],
+   "remaining": {
+    "intent-aaaaaa": 7
+   }
+  },
+  {
+   "name": "the budget of an intent ends it",
+   "origin": "m1",
+   "nowMs": 5000,
+   "intents": [
+    {
+     "version": 1,
+     "id": "intent-aaaaaa",
+     "origin": "m1",
+     "prefix": "old",
+     "maximum": 2,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "rename the module"
+    }
+   ],
+   "paths": [
+    "old/1",
+    "old/2",
+    "old/3"
+   ],
+   "covered": [
+    "old/1",
+    "old/2"
+   ],
+   "uncovered": [
+    "old/3"
+   ],
+   "remaining": {
+    "intent-aaaaaa": 0
+   }
+  },
+  {
+   "name": "an expired intent covers nothing and is not counted",
+   "origin": "m1",
+   "nowMs": 100000,
+   "intents": [
+    {
+     "version": 1,
+     "id": "intent-aaaaaa",
+     "origin": "m1",
+     "prefix": "old",
+     "maximum": 10,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "rename the module"
+    }
+   ],
+   "paths": [
+    "old/1"
+   ],
+   "covered": [],
+   "uncovered": [
+    "old/1"
+   ],
+   "remaining": {}
+  },
+  {
+   "name": "the intent of another origin covers nothing",
+   "origin": "m2",
+   "nowMs": 5000,
+   "intents": [
+    {
+     "version": 1,
+     "id": "intent-aaaaaa",
+     "origin": "m1",
+     "prefix": "old",
+     "maximum": 10,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "rename the module"
+    }
+   ],
+   "paths": [
+    "old/1"
+   ],
+   "covered": [],
+   "uncovered": [
+    "old/1"
+   ],
+   "remaining": {}
+  },
+  {
+   "name": "a root manifest is covered only by an intent with exactly its path",
+   "origin": "m1",
+   "nowMs": 5000,
+   "intents": [
+    {
+     "version": 1,
+     "id": "intent-aaaaaa",
+     "origin": "m1",
+     "prefix": "docs",
+     "maximum": 10,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "rename the module"
+    },
+    {
+     "version": 1,
+     "id": "intent-bbbbbb",
+     "origin": "m1",
+     "prefix": "CLAUDE.md",
+     "maximum": 1,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "rename the module"
+    }
+   ],
+   "paths": [
+    "CLAUDE.md",
+    "docs/a",
+    "Cargo.toml"
+   ],
+   "covered": [
+    "CLAUDE.md",
+    "docs/a"
+   ],
+   "uncovered": [
+    "Cargo.toml"
+   ],
+   "remaining": {
+    "intent-aaaaaa": 9,
+    "intent-bbbbbb": 0
+   }
+  },
+  {
+   "name": "the first intent with budget left covers",
+   "origin": "m1",
+   "nowMs": 5000,
+   "intents": [
+    {
+     "version": 1,
+     "id": "intent-aaaaaa",
+     "origin": "m1",
+     "prefix": "old",
+     "maximum": 1,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "rename the module"
+    },
+    {
+     "version": 1,
+     "id": "intent-bbbbbb",
+     "origin": "m1",
+     "prefix": "old/deep",
+     "maximum": 5,
+     "wallMs": 1000,
+     "untilMs": 100000,
+     "reason": "rename the module"
+    }
+   ],
+   "paths": [
+    "old/deep/1",
+    "old/deep/2"
+   ],
+   "covered": [
+    "old/deep/1",
+    "old/deep/2"
+   ],
+   "uncovered": [],
+   "remaining": {
+    "intent-aaaaaa": 0,
+    "intent-bbbbbb": 4
+   }
+  }
+ ],
+ "vacantCases": [
+  {
+   "name": "a missing root with anything to delete is a local fault",
+   "rootPresent": false,
+   "tracked": 1000,
+   "deleting": 1,
+   "vacant": true
+  },
+  {
+   "name": "a missing root with nothing to delete is nothing",
+   "rootPresent": false,
+   "tracked": 1000,
+   "deleting": 0,
+   "vacant": false
+  },
+  {
+   "name": "a wipe of the whole tree is a local fault",
+   "rootPresent": true,
+   "tracked": 1000,
+   "deleting": 1000,
+   "vacant": true
+  },
+  {
+   "name": "the boundary: 99 percent gone leaves 1 percent",
+   "rootPresent": true,
+   "tracked": 1000,
+   "deleting": 990,
+   "vacant": true
+  },
+  {
+   "name": "one file more than the boundary survives",
+   "rootPresent": true,
+   "tracked": 1000,
+   "deleting": 989,
+   "vacant": false
+  },
+  {
+   "name": "a tree below the minimum is never a wipe",
+   "rootPresent": true,
+   "tracked": 49,
+   "deleting": 49,
+   "vacant": false
+  },
+  {
+   "name": "a tree of exactly the minimum wiped is a wipe",
+   "rootPresent": true,
+   "tracked": 50,
+   "deleting": 50,
+   "vacant": true
+  },
+  {
+   "name": "half of the tree is the business of the breaker",
+   "rootPresent": true,
+   "tracked": 1000,
+   "deleting": 500,
+   "vacant": false
+  }
+ ]
+}

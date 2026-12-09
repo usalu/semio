@@ -2,6 +2,7 @@ import {mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
 import {dirname} from "node:path";
 import {sliceLabStageEnvironmentV1,sliceLabWarmV1,type SliceLabWarmRowV1} from "../🏠️home/🟦️.ts";
 import {createReadyPortsV1,runReadyStageV1,runReadyV1,type ReadyStageV1,type ReadyTimingV1} from "../../../🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts";
+import { sayTestingV1 } from "../../📖️texts/🟦️.ts";
 
 /** 👷️ One machine of the slice lab: the real readiness loop over the real ports (stage runner, lease, status, timings) with the lab's stage plan, until the machine is ready or a stage fails once. It files `result.json` and ends; the failure it files is the first one, not the retry. */
 type Config={origin:string;root:string;group:string;stages:readonly ReadyStageV1[];state:string;result:string;timeoutSeconds:number;warm?:{source:string;tools:readonly string[]|"all";prime:readonly string[]}};
@@ -25,7 +26,7 @@ if(process.env.SEMIO_LAB_POOL==="1"){
 const warmed:SliceLabWarmRowV1[]=[];
 if(config.warm!==undefined){
  const prime=await runReadyStageV1({root:config.root,environment:{...process.env,HTTPS_PROXY:"http://127.0.0.1:9",HTTP_PROXY:"http://127.0.0.1:9",NO_PROXY:"127.0.0.1,localhost"},stage:{name:"prime",kind:"repo",arguments:["tools","setup","toolchains",...config.warm.prime],timeoutMilliseconds:600000,inputs:[],bootstrapInput:false},signal:AbortSignal.timeout(600000),jobs:1,...process.env.HOME===undefined?{}:{home:process.env.HOME},onLine:line=>process.stdout.write(`${new Date().toISOString()} prime: ${line}\n`)});
- process.stdout.write(`${new Date().toISOString()} prime exit ${prime.exit}\n`);
+ sayTestingV1("slice-lab.prime-exit",{time:new Date().toISOString(),exit:String(prime.exit)});
  for(const stage of["dependencies","tools"])warmed.push(...sliceLabWarmV1({state:config.state,source:config.warm.source,stage,tools:config.warm.tools}));
 }
 const machineEnvironment={...process.env};

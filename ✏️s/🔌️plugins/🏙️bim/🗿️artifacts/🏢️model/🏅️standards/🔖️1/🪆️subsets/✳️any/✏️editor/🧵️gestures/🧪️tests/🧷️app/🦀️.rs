@@ -84,6 +84,51 @@ fn a_move_shows_the_preview_in_the_window_transient_and_never_touches_the_docume
     });
 }
 
+fn batch(samples: &[(f64, f64)]) -> BimCommand {
+    let pixels: Vec<[f64; 2]> = samples.iter().map(|(x, y)| { let (x, y) = at(*x, *y); [x, y] }).collect();
+    let [x, y] = *pixels.last().expect("a batch carries a sample");
+    BimCommand::CanvasPointerMove(semio_s_artifact_bim_model_bim::editor::bim::commands::canvas_pointer_move::CanvasPointerMove { x, y, width: 800.0, height: 600.0, samples: pixels, ..Default::default() })
+}
+
+#[test]
+fn a_move_batch_follows_every_coalesced_sample_and_each_move_paints_only_the_overlay() {
+    on_a_big_stack(|| async {
+        let mut app = bim_app().await;
+        let wall = armed("wall");
+        dispatch_in(&mut app, press(10.0, 10.0), &wall).await;
+        let plan = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY;
+        let before = app.document_pack().await.expect("pack");
+        let first = dispatch_in(&mut app, batch(&[(11.0, 10.0), (12.0, 10.0), (13.0, 10.0)]), &wall).await;
+        assert!(first.wrote(TypedOperationResultLane::WindowTransient) && !first.edited_document(), "a batch of moves writes the window transient only");
+        let one = canvas_scene(&mut app, plan, &wall).await.layers_json;
+        assert!(one.contains("3.00 m"), "the rubber band ends at the newest sample of the batch: {one}");
+        dispatch_in(&mut app, batch(&[(14.0, 10.0), (15.0, 10.0)]), &wall).await;
+        let two = canvas_scene(&mut app, plan, &wall).await.layers_json;
+        assert!(two.contains("5.00 m") && !two.contains("3.00 m"), "the next batch replaces the marks");
+        let statics = |layers: &str| layers.split("\"preview:").next().map(str::len).unwrap_or_default();
+        assert_eq!(&one[..statics(&one)], &two[..statics(&two)], "the plan under the preview is the layer the first move already painted");
+        let after = app.document_pack().await.expect("pack");
+        assert!(before.pack == after.pack && before.spr == after.spr, "moves never change document bytes");
+        let (p50, p95, p99) = semio_s_artifact_bim_model_gestures::editor::bim::gestures::step_latency(semio_s_artifact_bim_model_gestures::editor::bim::gestures::STEP_SITE_MOVE).expect("the trace recorded the move steps");
+        assert!(p50 <= p95 && p95 <= p99, "the move latency is on record: {p50} {p95} {p99}");
+    });
+}
+
+#[test]
+#[ignore = "release benchmark"]
+fn a_wall_rubber_band_move_fits_the_one_millisecond_interactive_lane_at_the_95th_percentile() {
+    on_a_big_stack(|| async {
+        let mut app = bim_app().await;
+        let wall = armed("wall");
+        dispatch_in(&mut app, press(10.0, 10.0), &wall).await;
+        for step in 0..200 {
+            dispatch_in(&mut app, hover(11.0 + f64::from(step % 40) * 0.1, 10.0 + f64::from(step % 7) * 0.1), &wall).await;
+        }
+        let (_, p95, _) = semio_s_artifact_bim_model_gestures::editor::bim::gestures::step_latency(semio_s_artifact_bim_model_gestures::editor::bim::gestures::STEP_SITE_MOVE).expect("the trace recorded the move steps");
+        assert!(u64::from(p95) <= semio_framework_job::INTERACTIVE_LANE_WALL_US, "a move step took {p95} us at the 95th percentile, the interactive lane gives {} us", semio_framework_job::INTERACTIVE_LANE_WALL_US);
+    });
+}
+
 #[test]
 fn escape_cancels_the_chain_and_a_double_click_ends_it() {
     on_a_big_stack(|| async {

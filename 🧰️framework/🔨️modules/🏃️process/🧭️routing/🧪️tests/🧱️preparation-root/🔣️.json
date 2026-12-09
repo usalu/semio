@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "implementation": "/cut/overlay",
+  "capabilities": {"workspaceRoot": "/cut/overlay", "codeRoot": "/cut/overlay", "originalRoot": "/live/checkout"},
+  "rows": [
+    {"id": "recipe in the overlay of a cut reads and writes the overlay", "active": "/cut/overlay/x/📜️script.ts", "workspace": "/cut/overlay", "preparation": "/cut/overlay", "original": "/live/checkout", "path": "/cut/overlay/x/y", "target": "/cut/overlay/x/y"},
+    {"id": "recipe in the live checkout stays there", "active": "/live/checkout/x/📜️script.ts", "workspace": "/live/checkout", "preparation": "/live/checkout", "original": "/live/checkout", "path": "/cut/overlay/x/y", "target": "/live/checkout/x/y"},
+    {"id": "outside a preparation the original checkout is the root", "active": null, "workspace": "/cut/overlay", "preparation": "/live/checkout", "original": "/live/checkout", "path": "/cut/overlay/x/y", "target": "/live/checkout/x/y"},
+    {"id": "a relative root is refused in favour of the original", "active": "/cut/overlay/x/📜️script.ts", "workspace": "relative", "preparation": "/live/checkout", "original": "/live/checkout", "path": "/cut/overlay/x/y", "target": "/live/checkout/x/y"}
+  ]
+}

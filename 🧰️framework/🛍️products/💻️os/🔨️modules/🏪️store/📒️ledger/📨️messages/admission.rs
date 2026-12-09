@@ -107,7 +107,7 @@ mod tests{
   for _ in 0..200000{
    if owner.terminal_is_empty(){return}
    let d=owner.demands(4096).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)};
-   let(turn,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||owner.close_step(grant));
+   let(turn,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::poll_turn!(owner,close_step,grant));
    let progress=turn.result.unwrap().progress();assert!(progress.fits(grant));assert_eq!((allocated,released),(progress.retained_capacity_bytes,progress.released_bytes));
   }panic!("original diagnostic retirement did not complete")
  }

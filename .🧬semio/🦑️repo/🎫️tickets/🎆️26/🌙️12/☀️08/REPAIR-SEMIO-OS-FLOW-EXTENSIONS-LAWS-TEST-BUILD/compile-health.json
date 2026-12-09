@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-flow-extensions-laws",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m01",
+ "atMs": 1796721292995,
+ "digest": "ace72a206138b5d0",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_os_flow_extensions_laws",
+  "message": "cannot find module or crate `semio_plugin_extension` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/⚖️laws/📦️packages/🦀️rust/../../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 167
+ }
+}

@@ -1,0 +1,332 @@
+{
+ "graph": {
+  "projects": {
+   "app": {
+    "name": "app",
+    "root": "pkg/app",
+    "targets": {
+     "build": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./build.ts",
+       "cwd": "."
+      },
+      "dependsOn": [
+       "^build",
+       "gen"
+      ],
+      "cache": true,
+      "configurations": {
+       "prototype": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "prototype"
+         }
+        }
+       },
+       "release": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "release"
+         }
+        }
+       }
+      },
+      "defaultConfiguration": "prototype"
+     },
+     "gen": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./gen.ts",
+       "cwd": "."
+      },
+      "cache": false,
+      "configurations": {
+       "prototype": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "prototype"
+         }
+        }
+       },
+       "release": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "release"
+         }
+        }
+       }
+      },
+      "defaultConfiguration": "prototype"
+     },
+     "test": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./test.ts",
+       "cwd": "."
+      },
+      "dependsOn": [
+       "build",
+       {
+        "target": "lib:check"
+       }
+      ],
+      "cache": true,
+      "configurations": {
+       "prototype": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "prototype"
+         }
+        }
+       },
+       "release": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "release"
+         }
+        }
+       }
+      },
+      "defaultConfiguration": "prototype"
+     },
+     "lint": {
+      "execution": {
+       "kind": "noop"
+      },
+      "dependsOn": [
+       {
+        "target": "check",
+        "projects": "dependencies"
+       }
+      ]
+     },
+     "serve": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./serve.ts",
+       "cwd": "."
+      },
+      "continuous": true
+     }
+    }
+   },
+   "lib": {
+    "name": "lib",
+    "root": "pkg/lib",
+    "targets": {
+     "build": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./build.ts",
+       "cwd": "."
+      },
+      "dependsOn": [
+       "^build"
+      ],
+      "cache": true,
+      "configurations": {
+       "prototype": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "prototype"
+         }
+        }
+       },
+       "release": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "release"
+         }
+        }
+       }
+      },
+      "defaultConfiguration": "prototype"
+     },
+     "check": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./check.ts",
+       "cwd": "."
+      },
+      "cache": true,
+      "configurations": {
+       "prototype": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "prototype"
+         }
+        }
+       },
+       "release": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "release"
+         }
+        }
+       }
+      },
+      "defaultConfiguration": "prototype"
+     }
+    }
+   },
+   "core": {
+    "name": "core",
+    "root": "pkg/core",
+    "targets": {
+     "build": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./build.ts",
+       "cwd": "."
+      },
+      "cache": true,
+      "configurations": {
+       "prototype": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "prototype"
+         }
+        }
+       },
+       "release": {
+        "execution": {
+         "env": {
+          "SEMIO_BUILD_MODE": "release"
+         }
+        }
+       }
+      },
+      "defaultConfiguration": "prototype"
+     },
+     "check": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./check.ts",
+       "cwd": "."
+      },
+      "cache": true
+     }
+    }
+   },
+   "beyond": {
+    "name": "beyond",
+    "root": "pkg/beyond",
+    "targets": {
+     "build": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./build.ts",
+       "cwd": "."
+      },
+      "dependsOn": [
+       "other:build"
+      ],
+      "cache": true
+     }
+    }
+   },
+   "other": {
+    "name": "other",
+    "root": "pkg/other",
+    "targets": {
+     "build": {
+      "execution": {
+       "kind": "command",
+       "command": "repo ./build.ts",
+       "cwd": "."
+      },
+      "cache": true
+     }
+    }
+   }
+  },
+  "edges": [
+   {
+    "source": "app",
+    "target": "lib"
+   },
+   {
+    "source": "lib",
+    "target": "core"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "leaf",
+   "task": "core:build",
+   "mode": "prototype",
+   "closure": [
+    "core"
+   ],
+   "expected": "{\n  \"tasks\": {\n    \"roots\": [\n      \"core:build:prototype\"\n    ],\n    \"tasks\": {\n      \"core:build:prototype\": {\n        \"id\": \"core:build:prototype\",\n        \"target\": {\n          \"project\": \"core\",\n          \"target\": \"build\",\n          \"configuration\": \"prototype\"\n        }\n      }\n    },\n    \"dependencies\": {\n      \"core:build:prototype\": []\n    },\n    \"continuousDependencies\": {\n      \"core:build:prototype\": []\n    }\n  },\n  \"selected\": [\n    \"core:build:prototype\"\n  ]\n}"
+  },
+  {
+   "name": "dependencies",
+   "task": "app:build",
+   "mode": "prototype",
+   "closure": [
+    "app",
+    "lib",
+    "core"
+   ],
+   "expected": "{\n  \"tasks\": {\n    \"roots\": [\n      \"core:build:prototype\",\n      \"app:gen:prototype\"\n    ],\n    \"tasks\": {\n      \"core:build:prototype\": {\n        \"id\": \"core:build:prototype\",\n        \"target\": {\n          \"project\": \"core\",\n          \"target\": \"build\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"lib:build:prototype\": {\n        \"id\": \"lib:build:prototype\",\n        \"target\": {\n          \"project\": \"lib\",\n          \"target\": \"build\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"app:gen:prototype\": {\n        \"id\": \"app:gen:prototype\",\n        \"target\": {\n          \"project\": \"app\",\n          \"target\": \"gen\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"app:build:prototype\": {\n        \"id\": \"app:build:prototype\",\n        \"target\": {\n          \"project\": \"app\",\n          \"target\": \"build\",\n          \"configuration\": \"prototype\"\n        }\n      }\n    },\n    \"dependencies\": {\n      \"core:build:prototype\": [],\n      \"lib:build:prototype\": [\n        \"core:build:prototype\"\n      ],\n      \"app:gen:prototype\": [],\n      \"app:build:prototype\": [\n        \"app:gen:prototype\",\n        \"lib:build:prototype\"\n      ]\n    },\n    \"continuousDependencies\": {\n      \"core:build:prototype\": [],\n      \"lib:build:prototype\": [],\n      \"app:gen:prototype\": [],\n      \"app:build:prototype\": []\n    }\n  },\n  \"selected\": [\n    \"app:build:prototype\"\n  ]\n}"
+  },
+  {
+   "name": "release-configuration",
+   "task": "app:build:release",
+   "mode": "release",
+   "closure": [
+    "app",
+    "lib",
+    "core"
+   ],
+   "expected": "{\n  \"tasks\": {\n    \"roots\": [\n      \"core:build:release\",\n      \"app:gen:release\"\n    ],\n    \"tasks\": {\n      \"core:build:release\": {\n        \"id\": \"core:build:release\",\n        \"target\": {\n          \"project\": \"core\",\n          \"target\": \"build\",\n          \"configuration\": \"release\"\n        }\n      },\n      \"lib:build:release\": {\n        \"id\": \"lib:build:release\",\n        \"target\": {\n          \"project\": \"lib\",\n          \"target\": \"build\",\n          \"configuration\": \"release\"\n        }\n      },\n      \"app:gen:release\": {\n        \"id\": \"app:gen:release\",\n        \"target\": {\n          \"project\": \"app\",\n          \"target\": \"gen\",\n          \"configuration\": \"release\"\n        }\n      },\n      \"app:build:release\": {\n        \"id\": \"app:build:release\",\n        \"target\": {\n          \"project\": \"app\",\n          \"target\": \"build\",\n          \"configuration\": \"release\"\n        }\n      }\n    },\n    \"dependencies\": {\n      \"core:build:release\": [],\n      \"lib:build:release\": [\n        \"core:build:release\"\n      ],\n      \"app:gen:release\": [],\n      \"app:build:release\": [\n        \"app:gen:release\",\n        \"lib:build:release\"\n      ]\n    },\n    \"continuousDependencies\": {\n      \"core:build:release\": [],\n      \"lib:build:release\": [],\n      \"app:gen:release\": [],\n      \"app:build:release\": []\n    }\n  },\n  \"selected\": [\n    \"app:build:release\"\n  ]\n}"
+  },
+  {
+   "name": "explicit-dependency",
+   "task": "app:test",
+   "mode": "prototype",
+   "closure": [
+    "app",
+    "lib",
+    "core"
+   ],
+   "expected": "{\n  \"tasks\": {\n    \"roots\": [\n      \"core:build:prototype\",\n      \"app:gen:prototype\",\n      \"lib:check:prototype\"\n    ],\n    \"tasks\": {\n      \"core:build:prototype\": {\n        \"id\": \"core:build:prototype\",\n        \"target\": {\n          \"project\": \"core\",\n          \"target\": \"build\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"lib:build:prototype\": {\n        \"id\": \"lib:build:prototype\",\n        \"target\": {\n          \"project\": \"lib\",\n          \"target\": \"build\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"app:gen:prototype\": {\n        \"id\": \"app:gen:prototype\",\n        \"target\": {\n          \"project\": \"app\",\n          \"target\": \"gen\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"app:build:prototype\": {\n        \"id\": \"app:build:prototype\",\n        \"target\": {\n          \"project\": \"app\",\n          \"target\": \"build\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"lib:check:prototype\": {\n        \"id\": \"lib:check:prototype\",\n        \"target\": {\n          \"project\": \"lib\",\n          \"target\": \"check\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"app:test:prototype\": {\n        \"id\": \"app:test:prototype\",\n        \"target\": {\n          \"project\": \"app\",\n          \"target\": \"test\",\n          \"configuration\": \"prototype\"\n        }\n      }\n    },\n    \"dependencies\": {\n      \"core:build:prototype\": [],\n      \"lib:build:prototype\": [\n        \"core:build:prototype\"\n      ],\n      \"app:gen:prototype\": [],\n      \"app:build:prototype\": [\n        \"app:gen:prototype\",\n        \"lib:build:prototype\"\n      ],\n      \"lib:check:prototype\": [],\n      \"app:test:prototype\": [\n        \"app:build:prototype\",\n        \"lib:check:prototype\"\n      ]\n    },\n    \"continuousDependencies\": {\n      \"core:build:prototype\": [],\n      \"lib:build:prototype\": [],\n      \"app:gen:prototype\": [],\n      \"app:build:prototype\": [],\n      \"lib:check:prototype\": [],\n      \"app:test:prototype\": []\n    }\n  },\n  \"selected\": [\n    \"app:test:prototype\"\n  ]\n}"
+  },
+  {
+   "name": "dependency-selector",
+   "task": "app:lint",
+   "mode": "prototype",
+   "closure": [
+    "app",
+    "lib"
+   ],
+   "expected": "{\n  \"tasks\": {\n    \"roots\": [\n      \"lib:check:prototype\"\n    ],\n    \"tasks\": {\n      \"lib:check:prototype\": {\n        \"id\": \"lib:check:prototype\",\n        \"target\": {\n          \"project\": \"lib\",\n          \"target\": \"check\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"app:lint:prototype\": {\n        \"id\": \"app:lint:prototype\",\n        \"target\": {\n          \"project\": \"app\",\n          \"target\": \"lint\",\n          \"configuration\": \"prototype\"\n        }\n      }\n    },\n    \"dependencies\": {\n      \"lib:check:prototype\": [],\n      \"app:lint:prototype\": [\n        \"lib:check:prototype\"\n      ]\n    },\n    \"continuousDependencies\": {\n      \"lib:check:prototype\": [],\n      \"app:lint:prototype\": []\n    }\n  },\n  \"selected\": [\n    \"app:lint:prototype\"\n  ]\n}"
+  },
+  {
+   "name": "uncached",
+   "task": "app:gen",
+   "mode": "prototype",
+   "closure": [
+    "app"
+   ],
+   "expected": "{\n  \"tasks\": {\n    \"roots\": [\n      \"app:gen:prototype\"\n    ],\n    \"tasks\": {\n      \"app:gen:prototype\": {\n        \"id\": \"app:gen:prototype\",\n        \"target\": {\n          \"project\": \"app\",\n          \"target\": \"gen\",\n          \"configuration\": \"prototype\"\n        }\n      }\n    },\n    \"dependencies\": {\n      \"app:gen:prototype\": []\n    },\n    \"continuousDependencies\": {\n      \"app:gen:prototype\": []\n    }\n  },\n  \"selected\": [\n    \"app:gen:prototype\"\n  ]\n}"
+  },
+  {
+   "name": "beyond-the-edges",
+   "task": "beyond:build",
+   "mode": "prototype",
+   "closure": [
+    "beyond",
+    "other"
+   ],
+   "expected": "{\n  \"tasks\": {\n    \"roots\": [\n      \"other:build:prototype\"\n    ],\n    \"tasks\": {\n      \"other:build:prototype\": {\n        \"id\": \"other:build:prototype\",\n        \"target\": {\n          \"project\": \"other\",\n          \"target\": \"build\",\n          \"configuration\": \"prototype\"\n        }\n      },\n      \"beyond:build:prototype\": {\n        \"id\": \"beyond:build:prototype\",\n        \"target\": {\n          \"project\": \"beyond\",\n          \"target\": \"build\",\n          \"configuration\": \"prototype\"\n        }\n      }\n    },\n    \"dependencies\": {\n      \"other:build:prototype\": [],\n      \"beyond:build:prototype\": [\n        \"other:build:prototype\"\n      ]\n    },\n    \"continuousDependencies\": {\n      \"other:build:prototype\": [],\n      \"beyond:build:prototype\": []\n    }\n  },\n  \"selected\": [\n    \"beyond:build:prototype\"\n  ]\n}"
+  }
+ ],
+ "refused": {
+  "task": "app:nothing",
+  "message": "Unknown build task: app:nothing"
+ }
+}

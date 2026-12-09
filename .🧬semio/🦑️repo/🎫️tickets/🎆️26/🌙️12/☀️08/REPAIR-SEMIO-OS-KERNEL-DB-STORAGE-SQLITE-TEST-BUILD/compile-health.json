@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-kernel-db-storage-sqlite",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796749836704,
+ "digest": "04666768a37ec911",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:db_storage_sqlite",
+  "message": "no variant, associated function, or constant named `Sqlite` found for enum `db_io_registry::DbIoBackendKind` in the current scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🪶️sqlite/📦️packages/🦀️rust/../../💽️sqlite-storage/🪶️sqlite-storage-backend/🦀️.rs",
+  "line": 74
+ }
+}

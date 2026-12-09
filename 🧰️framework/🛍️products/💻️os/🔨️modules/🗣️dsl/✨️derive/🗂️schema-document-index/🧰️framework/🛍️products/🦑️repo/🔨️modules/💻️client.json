@@ -4,6 +4,7 @@
   "documents": {
     "https://json.schemas.assets.semio-tech.com/repo/client/mcp/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/repo/client/sqlite/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🪶️sqlite/🧬️schema/🔣️.json",
-    "https://semio-tech.com/repo/developer-tools/request": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧬️schema/🔣️.json"
+    "https://semio-tech.com/repo/developer-tools/request": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧬️schema/🔣️.json",
+    "semio.repo.installation.retirement/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🧬️schema/🔣️.json"
   }
 }

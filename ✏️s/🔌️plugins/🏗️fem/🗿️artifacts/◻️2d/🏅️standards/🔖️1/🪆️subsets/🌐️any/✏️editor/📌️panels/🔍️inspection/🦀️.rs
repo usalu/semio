@@ -65,7 +65,9 @@ use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
 use semio_plugin::PanelTabKind;
+use semio_plugin::reference_picker_item;
 use semio_plugin::PanelTreeBuilder;
+use semio_plugin::REFERENCE_SELECT_ITEMS_MAX;
 use semio_plugin::PluginAssemblyError;
 use semio_plugin::Trigger;
 use semio_plugin::TreeWindows;
@@ -82,9 +84,6 @@ use semio_ui_contract as ui;
 //#region 🔖️Constants
 pub const BODY_KEY: &str = "fem2d.play.inspection";
 const ROOT: &str = "fem2d-play-inspection";
-/// 🔽️ Options one reference select offers before it stops listing — a document with more nodes than
-/// this is re-pointed in the viewport, not from a dropdown, and `UiFixedList` admits 32 at most.
-const SELECT_ITEMS_MAX: usize = 24;
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -186,10 +185,26 @@ fn toggle_row(suffix: &str, label: &str, on: bool, action: &str, field_name: &st
 fn select_row(suffix: &str, label: &str, value: &str, options: Vec<(String, String)>, action: &str, field_name: &str, id: &str) -> UiAssemblyResult<BuiltNode> {
     let row_id = format!("{ROOT}.{suffix}");
     let mut control = ui_id(ui::select(ui_text(value)?), format!("{row_id}.select"))?;
-    for (option, option_label) in options.into_iter().take(SELECT_ITEMS_MAX) {
+    for (option, option_label) in options {
         control = control.try_item(ui_text(option)?, ui_label(option_label)?).map_err(|_| ui_error("ui.select.item"))?;
     }
     control_row(&row_id, label, ui_build(bind(control, action, field_name, id)?)?)
+}
+
+/// 🎯️ One reference to another entity: a select while every valid target fits it, otherwise a windowed
+/// picker over all of them — never a truncated list. `value` is the entity id, `options` are `(id, label)`.
+fn reference_row(windows: &TreeWindows<'_>, suffix: &str, label: &str, value: &str, options: Vec<(String, String)>, action: &str, field_name: &str, id: &str) -> UiAssemblyResult<BuiltNode> {
+    if options.len() <= REFERENCE_SELECT_ITEMS_MAX {
+        return select_row(suffix, label, value, options, action, field_name, id);
+    }
+    let row_id = format!("{ROOT}.{suffix}");
+    reference_picker_item(windows, &row_id, ui_label(label)?, value, &options, |option| {
+        let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_error("ui.value.map"))?;
+        for (key, entry) in [("field", field_name), ("id", id), ("value", option)] {
+            args.push(key.into(), ui_value_text(entry)?).map_err(|_| ui_error("ui.value.map.entry"))?;
+        }
+        fem2d_action(action, Some(UiValue::Map(args.finish())))
+    })
 }
 //#endregion 🔖️Controls
 
@@ -235,7 +250,7 @@ fn node_rows(node: &FemNode, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedLi
     Ok(rows)
 }
 
-fn element_rows(doc: &Fem2dSnapshot, element: &FemElement, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn element_rows(windows: &TreeWindows<'_>, doc: &Fem2dSnapshot, element: &FemElement, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let (id, start, end, material_id, section_id, kind) = match element {
         FemElement::Bar { id, start, end, material_id, section_id } => (id, start, end, material_id, section_id, "bar"),
         FemElement::Beam { id, start, end, material_id, section_id } => (id, start, end, material_id, section_id, "beam"),
@@ -244,10 +259,10 @@ fn element_rows(doc: &Fem2dSnapshot, element: &FemElement, labels: &Fem2dLabels)
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("element.id", labels.id.as_str(), id))?;
     push(&mut rows, select_row("element.kind", labels.kind.as_str(), kind, kinds, "patchElement", "kind", id))?;
-    push(&mut rows, select_row("element.start", labels.start.as_str(), start, node_options(doc), "patchElement", "start", id))?;
-    push(&mut rows, select_row("element.end", labels.end.as_str(), end, node_options(doc), "patchElement", "end", id))?;
-    push(&mut rows, select_row("element.material", labels.material.as_str(), material_id, material_options(doc), "patchElement", "materialId", id))?;
-    push(&mut rows, select_row("element.section", labels.section.as_str(), section_id, section_options(doc), "patchElement", "sectionId", id))?;
+    push(&mut rows, reference_row(windows, "element.start", labels.start.as_str(), start, node_options(doc), "patchElement", "start", id))?;
+    push(&mut rows, reference_row(windows, "element.end", labels.end.as_str(), end, node_options(doc), "patchElement", "end", id))?;
+    push(&mut rows, reference_row(windows, "element.material", labels.material.as_str(), material_id, material_options(doc), "patchElement", "materialId", id))?;
+    push(&mut rows, reference_row(windows, "element.section", labels.section.as_str(), section_id, section_options(doc), "patchElement", "sectionId", id))?;
     Ok(rows)
 }
 
@@ -270,29 +285,29 @@ fn section_rows(section: &FemSection, labels: &Fem2dLabels) -> UiAssemblyResult<
     Ok(rows)
 }
 
-fn support_rows(doc: &Fem2dSnapshot, support: &FemSupport, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn support_rows(windows: &TreeWindows<'_>, doc: &Fem2dSnapshot, support: &FemSupport, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("support.id", labels.id.as_str(), &support.id))?;
-    push(&mut rows, select_row("support.node", labels.node.as_str(), &support.node_id, node_options(doc), "patchSupport", "nodeId", &support.id))?;
+    push(&mut rows, reference_row(windows, "support.node", labels.node.as_str(), &support.node_id, node_options(doc), "patchSupport", "nodeId", &support.id))?;
     for (suffix, label, field_name, dof) in [("support.tx", labels.tx.as_str(), "tx", FemDof::Tx), ("support.ty", labels.ty.as_str(), "ty", FemDof::Ty), ("support.rz", labels.rz.as_str(), "rz", FemDof::Rz)] {
         push(&mut rows, toggle_row(suffix, label, support.fixed.contains(&dof), "patchSupport", field_name, &support.id))?;
     }
     Ok(rows)
 }
 
-fn region_rows(doc: &Fem2dSnapshot, region: &FemRegion, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn region_rows(windows: &TreeWindows<'_>, doc: &Fem2dSnapshot, region: &FemRegion, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("region.id", labels.id.as_str(), &region.id))?;
     push(&mut rows, text_row("region.name", labels.name.as_str(), &region.name, "patchRegion", "name", &region.id))?;
     push(&mut rows, slider_row("region.thickness", labels.thickness.as_str(), region.thickness, (0.01, 2.0, 0.01), "patchRegion", "thickness", &region.id))?;
     push(&mut rows, number_row("region.mesh-size", labels.mesh_size.as_str(), region.mesh_size, 0.1, "patchRegion", "meshSize", &region.id))?;
-    push(&mut rows, select_row("region.material", labels.material.as_str(), &region.material_id, material_options(doc), "patchRegion", "materialId", &region.id))?;
+    push(&mut rows, reference_row(windows, "region.material", labels.material.as_str(), &region.material_id, material_options(doc), "patchRegion", "materialId", &region.id))?;
     push(&mut rows, read_only_row("region.outline", labels.outline.as_str(), format!("{} {}", region.outline.len(), labels.points.as_str())))?;
     push(&mut rows, read_only_row("region.holes", labels.holes.as_str(), region.holes.len()))?;
     Ok(rows)
 }
 
-fn load_rows(doc: &Fem2dSnapshot, case_id: &str, load: &FemLoad, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn load_rows(windows: &TreeWindows<'_>, doc: &Fem2dSnapshot, case_id: &str, load: &FemLoad, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let target = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_load_target_id(case_id, load_id(load)).map_err(|_| ui_error("ui.document.identity"))?;
     let id = target.as_str();
     let mut rows = UiFixedList::default();
@@ -302,17 +317,17 @@ fn load_rows(doc: &Fem2dSnapshot, case_id: &str, load: &FemLoad, labels: &Fem2dL
     match load {
         FemLoad::Nodal { node_id, dof, value, .. } => {
             let dofs = [FemDof::Tx, FemDof::Ty, FemDof::Rz].iter().map(|entry| (dof_key(*entry).to_string(), dof_key(*entry).to_string())).collect();
-            push(&mut rows, select_row("load.node", labels.node.as_str(), node_id, node_options(doc), "patchLoad", "nodeId", id))?;
+            push(&mut rows, reference_row(windows, "load.node", labels.node.as_str(), node_id, node_options(doc), "patchLoad", "nodeId", id))?;
             push(&mut rows, select_row("load.dof", labels.dof.as_str(), dof_key(*dof), dofs, "patchLoad", "dof", id))?;
             push(&mut rows, number_row("load.value", labels.value.as_str(), *value, 100.0, "patchLoad", "value", id))?;
         }
         FemLoad::MemberUdl { element_id: member, wx, wy, .. } => {
-            push(&mut rows, select_row("load.element", labels.element.as_str(), member, element_options(doc), "patchLoad", "elementId", id))?;
+            push(&mut rows, reference_row(windows, "load.element", labels.element.as_str(), member, element_options(doc), "patchLoad", "elementId", id))?;
             push(&mut rows, number_row("load.wx", labels.wx.as_str(), *wx, 100.0, "patchLoad", "wx", id))?;
             push(&mut rows, number_row("load.wy", labels.wy.as_str(), *wy, 100.0, "patchLoad", "wy", id))?;
         }
         FemLoad::Area { region_id, pressure, .. } => {
-            push(&mut rows, select_row("load.region", labels.region.as_str(), region_id, region_options(doc), "patchLoad", "regionId", id))?;
+            push(&mut rows, reference_row(windows, "load.region", labels.region.as_str(), region_id, region_options(doc), "patchLoad", "regionId", id))?;
             push(&mut rows, number_row("load.pressure", labels.pressure.as_str(), *pressure, 100.0, "patchLoad", "pressure", id))?;
         }
     }
@@ -355,11 +370,11 @@ fn select_action(id: &str) -> UiAssemblyResult<(ActionId, Option<UiValue>)> {
 /// ⚖️ The combination's own fields, and the term verb beside them: the `Terms` section is a WINDOW
 /// over the terms alone, so a control that is not a term cannot live inside it without claiming a
 /// slot in that window's extent.
-fn combination_rows(doc: &Fem2dSnapshot, combination: &FemCombination, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn combination_rows(windows: &TreeWindows<'_>, doc: &Fem2dSnapshot, combination: &FemCombination, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("combination.id", labels.id.as_str(), &combination.id))?;
     push(&mut rows, text_row("combination.name", labels.name.as_str(), &combination.name, "patchCombination", "name", &combination.id))?;
-    rows.try_push(add_term_row(doc, combination, labels)?).map_err(|_| ui_error("ui.fixed-capacity"))?;
+    rows.try_push(add_term_row(windows, doc, combination, labels)?).map_err(|_| ui_error("ui.fixed-capacity"))?;
     Ok(rows)
 }
 
@@ -374,9 +389,9 @@ fn term_row(doc: &Fem2dSnapshot, combination: &FemCombination, term: &FemCombina
 /// superpose — none once every case is, which leaves the control present but empty rather than
 /// absent — and the chosen id rides the control's own `value`, which is why the bound field is the
 /// constant `addTerm` rather than a per-case `term:<caseId>`.
-fn add_term_row(doc: &Fem2dSnapshot, combination: &FemCombination, labels: &Fem2dLabels) -> UiAssemblyResult<BuiltNode> {
+fn add_term_row(windows: &TreeWindows<'_>, doc: &Fem2dSnapshot, combination: &FemCombination, labels: &Fem2dLabels) -> UiAssemblyResult<BuiltNode> {
     let options: Vec<(String, String)> = doc.load_cases.iter().filter(|case| !combination.terms.iter().any(|term| term.case_id == case.id)).map(|case| (case.id.clone(), case.name.clone())).collect();
-    select_row("combination.add-term", labels.add_term.as_str(), "", options, "patchCombination", ADD_TERM_FIELD, &combination.id)
+    reference_row(windows, "combination.add-term", labels.add_term.as_str(), "", options, "patchCombination", ADD_TERM_FIELD, &combination.id)
 }
 //#endregion 🔖️Sections
 
@@ -468,7 +483,7 @@ pub fn render(doc: &Fem2dSnapshot, interaction: &Fem2dInteractionSnapshot, label
         }
         FEM2D_GRANULARITY_ELEMENT => {
             let element = doc.elements.iter().find(|element| element_id(element) == id).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.element"), Some(ui_label(labels.element.as_str())?), true, element_rows(doc, element, labels)?)?
+            builder.section(format!("{ROOT}.element"), Some(ui_label(labels.element.as_str())?), true, element_rows(windows, doc, element, labels)?)?
         }
         FEM2D_GRANULARITY_MATERIAL => {
             let material = doc.materials.iter().find(|material| material.id.as_str() == id).ok_or_else(|| ui_error("ui.document"))?;
@@ -480,15 +495,15 @@ pub fn render(doc: &Fem2dSnapshot, interaction: &Fem2dInteractionSnapshot, label
         }
         FEM2D_GRANULARITY_SUPPORT => {
             let support = doc.supports.iter().find(|support| support.id == id).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.support"), Some(ui_label(labels.support.as_str())?), true, support_rows(doc, support, labels)?)?
+            builder.section(format!("{ROOT}.support"), Some(ui_label(labels.support.as_str())?), true, support_rows(windows, doc, support, labels)?)?
         }
         FEM2D_GRANULARITY_REGION => {
             let region = doc.regions.iter().find(|region| region.id == id).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.region"), Some(ui_label(labels.region.as_str())?), true, region_rows(doc, region, labels)?)?
+            builder.section(format!("{ROOT}.region"), Some(ui_label(labels.region.as_str())?), true, region_rows(windows, doc, region, labels)?)?
         }
         FEM2D_GRANULARITY_LOAD => {
             let (case_id, load) = fem2d_load_owner(doc, target).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.load"), Some(ui_label(labels.load.as_str())?), true, load_rows(doc, case_id, load, labels)?)?
+            builder.section(format!("{ROOT}.load"), Some(ui_label(labels.load.as_str())?), true, load_rows(windows, doc, case_id, load, labels)?)?
         }
         FEM2D_GRANULARITY_LOAD_CASE => {
             let case = doc.load_cases.iter().find(|case| case.id == id).ok_or_else(|| ui_error("ui.document"))?;
@@ -499,7 +514,7 @@ pub fn render(doc: &Fem2dSnapshot, interaction: &Fem2dInteractionSnapshot, label
         FEM2D_GRANULARITY_COMBINATION => {
             let combination = doc.combinations.iter().find(|combination| combination.id == id).ok_or_else(|| ui_error("ui.document"))?;
             builder
-                .section(format!("{ROOT}.combination"), Some(ui_label(labels.combination.as_str())?), true, combination_rows(doc, combination, labels)?)?
+                .section(format!("{ROOT}.combination"), Some(ui_label(labels.combination.as_str())?), true, combination_rows(windows, doc, combination, labels)?)?
                 .window_section(windows, &format!("{ROOT}.combination.terms"), Some(ui_label(labels.terms.as_str())?), true, &combination.terms, |term| term_row(doc, combination, term))?
         }
         _ => return summary(doc, labels),

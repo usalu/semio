@@ -22,6 +22,20 @@ fn pin(source: &Value, fields: &[&str]) -> Value {
     serde_json::json!({"type":"object","required":[field],"properties":{(*field):pin(value, rest)}})
 }
 
+/// 🪶️ The pinned subtrees of a declaration alone: the compatibility check compares only these, so embedding the whole document would only inflate the generated source.
+fn projection(document: &Value, paths: &[&[&str]]) -> String {
+    let mut out = Value::Object(Default::default());
+    for path in paths {
+        let mut source = document;
+        let mut target = &mut out;
+        for (depth, key) in path.iter().enumerate() {
+            source = source.get(*key).expect("declared namespace field");
+            target = target.as_object_mut().expect("projection object").entry(*key).or_insert_with(|| if depth + 1 == path.len() { source.clone() } else { Value::Object(Default::default()) });
+        }
+    }
+    out.to_string()
+}
+
 pub(super) fn write_namespace_metadata(root: &Path, output: &Path) {
     let mut files = Vec::new();
     let mut read = |relative: &str, paths: &[&[&str]]| -> Value {
@@ -36,7 +50,9 @@ pub(super) fn write_namespace_metadata(root: &Path, output: &Path) {
             .expect("generated namespace declaration").validate_json(&bytes)
             .unwrap_or_else(|error| panic!("ambiguous namespace declaration {relative}: {error}"));
         let digest = semio_framework_hash::sha256_hex(bytes.as_bytes());
-        files.push(format!("Declaration {{ path: {relative:?}, digest: {digest:?}, schema: {schema:?}, validator: std::sync::OnceLock::new() }},\n"));
+        let pinned = serde_json::to_string(paths).expect("pinned namespace paths");
+        let kept = projection(&document, paths);
+        files.push(format!("Declaration {{ path: {relative:?}, digest: {digest:?}, schema: {schema:?}, source: {kept:?}, paths: {pinned:?}, validator: std::sync::OnceLock::new() }},\n"));
         document
     };
     let schema = read(POLICY, &[

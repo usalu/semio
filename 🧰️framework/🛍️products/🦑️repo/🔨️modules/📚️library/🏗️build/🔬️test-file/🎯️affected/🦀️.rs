@@ -101,7 +101,7 @@ fn member(root: &Path, workspace: &Workspace, directory: &str, exact: &mut dyn F
     paths(root, root, &operands, true, cancelled)?.ok().map(Ok)
 }
 
-pub(super) fn select(root: &Path, workspace: &Workspace, changed: Vec<String>, tests: &str,
+pub(super) fn select(root: &Path, workspace: &Workspace, changed: Vec<String>, tests: &str, level: &str,
     projects: &mut super::vitest::Projects, tables: &[(&str, &Value, super::JsonValue)], budget: u64, language: &str, declared: &dyn Fn(&str) -> bool, cancelled: &dyn Fn() -> bool, notices: &mut Vec<String>,
 ) -> Checked<(Vec<String>, BTreeMap<String, DeclaredRoute>)> {
     let mut graph = None;
@@ -158,7 +158,7 @@ pub(super) fn select(root: &Path, workspace: &Workspace, changed: Vec<String>, t
         groups.push((file, directory, requires_case, members, source_row));
     }
     let all: Vec<_> = all.into_iter().collect();
-    let mut routes = cases::plan(root, workspace, &all, tests, budget, cancelled)?;
+    let mut routes = cases::plan(root, workspace, &all, tests, level, budget, cancelled)?;
     let mut selected = BTreeSet::new();
     let mut rows = Vec::new();
     for (file, directory, requires_case, members, source_row) in groups {

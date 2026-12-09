@@ -3,7 +3,7 @@ import {createRequire} from "node:module";
 import {Database} from "bun:sqlite";
 import entries from "./entrypoints.json" with {type:"json"};
 import {expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readdirSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,relative,sep} from "node:path";
 import {cachedTestFileVitestLoadV1,testFileSelectionKeyV1} from "../🟦️.ts";
@@ -82,6 +82,14 @@ test("a fresh Vite selection evaluates an imported config helper against the cur
  }finally{if(previous===undefined)delete process.env[variable];else process.env[variable]=previous;}
 }));
 
+test("a fresh Vite selection evaluates the config in a separate process so its imports never meet the captured tool closure",()=>scratch(async(base,put)=>{
+ const {loadTestFileVitestSelectionV1}=await import("../../🟦️.ts");
+ put("config.ts","export default {test:{include:[String(process.pid),typeof Bun]}};");
+ const loaded=await loadTestFileVitestSelectionV1(process.cwd(),".",join(base,"config.ts"));
+ expect(loaded.include).not.toContain(String(process.pid));
+ expect(loaded.include).toContain("undefined");
+}));
+
 test("concurrent Vite loads observe their own project policy and restore the caller environment after a failure",()=>scratch(async(base,put)=>{
  const {loadTestFileVitestSelectionV1}=await import("../../🟦️.ts");
  const originalPolicy=process.env.SEMIO_VITEST_POLICY,originalLevel=process.env.SEMIO_TEST_LEVEL;
@@ -136,6 +144,8 @@ test("an omitted Vitest selection uses the installed runner defaults while an ex
 
 test("nested Vitest config files resolve discovery from the invocation directory",()=>scratch(async(base,put)=>{
  const {loadTestFileVitestSelectionV1,testFileVitestSelectsV1}=await import("../../🟦️.ts");
+ put("📋️project.json","{}");put("package.json","{\"workspaces\":[]}");
+ symlinkSync(dirname(dirname(createRequire(import.meta.url).resolve("vitest/package.json"))),join(base,"node_modules"),"junction");
  for(const [index,row] of entries.roots.cases.entries()){
   const config="config/"+index+".ts";
   put(config,"export default "+JSON.stringify(row.options));

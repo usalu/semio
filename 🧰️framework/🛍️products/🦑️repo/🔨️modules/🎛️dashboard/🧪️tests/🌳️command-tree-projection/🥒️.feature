@@ -27,3 +27,19 @@ Feature: One workspace always projects the same dashboard command tree
     Given the workspace vector shared://🌳️command-tree-projection/🏗️workspace.json
     When each implementation materialises the workspace twice, once in the given order and once in the reversed order, and discovers the command tree of both
     Then every implementation projects the same tree document for both orders, because the walk sorts by verb order at the root and alphabetically below it
+
+  @id-a-selected-renderer-runs-its-registered-target
+  @level-quick
+  @mode-conformance
+  Scenario Outline: A selected renderer of a playground runs its registered build target
+    Given the canonical catalog registers a playground variant and two examples
+    When a developer selects <renderer> and an example
+    Then the dashboard runs <target> through Nx
+    And the selected example is passed through the shell preference contract
+    And browser renderers use their distinct registered ports
+
+    Examples:
+      | id          | renderer    | target                       |
+      | react       | react       | dev-variant-react-prototype  |
+      | wgpu-wasm   | wgpu-wasm   | dev-variant-wgpu-prototype   |
+      | wgpu-native | wgpu-native | run-variant-native-prototype |

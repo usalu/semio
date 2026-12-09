@@ -3,7 +3,7 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import {ownProcessIdentityV1, parsePosixProcessStartV1, processPidExistsV1} from "../🔖️identity/🟦️.ts";
 import { stopRegisteredV1 } from "./🧹️reaper/🟦️.ts";
-import { recordKillV1 } from "../🎛️owned-execution/🪦️death-note/🟦️.ts";
+import { killJournalNotesV1, recordKillV1 } from "../🎛️owned-execution/🪦️death-note/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 📐️ The declared grace of a termination.
@@ -148,6 +148,13 @@ export function defaultKillWriterV1(line: string, environment: Readonly<Record<s
 /** 🧾️ The recorder of one owned command: every signal it sends is written as [[ownedKillRecordLineV1]] with the identity of victim and sender and the reason that holds at the time of the signal, and as one durable kill record (sender pid and command, target, signal, reason, time) in the store the death note of the target reads. `write` defaults to stderr. */
 export function ownedKillRecorderV1(label: string, reason: () => string, write: (line: string) => void = defaultKillWriterV1, store: typeof recordKillV1 = recordKillV1): NonNullable<TerminationHostV1["record"]> {
   return (row, signal) => { store({ reason: reason(), target: row.pid, signal }); write(ownedKillRecordLineV1({ pid: row.pid, signal, killer: process.pid, label, reason: reason(), startMs: row.startMs, killerStartMs: ownProcessIdentityV1().startMs })); };
+}
+
+/** 📨️ Sends `signal` to `pid` (a negative pid is a process group) after noting who sends it, to whom and why in the shared kill journal that the death note and `repo capacity status` read (`SIGCONT`, which undoes a noted `SIGSTOP`, is not noted). A pid that is gone is not an error; answers whether the signal was delivered.
+ * @see ../🎛️owned-execution/🪦️death-note/🟦️.ts */
+export function sendRecordedSignalV1(pid: number, signal: NodeJS.Signals, reason: string, store: typeof recordKillV1 = recordKillV1, send: (pid: number, signal: NodeJS.Signals) => void = (target, name) => { process.kill(target, name); }): boolean {
+  if (killJournalNotesV1(signal)) try { store({ reason, target: pid, signal }); } catch {}
+  try { send(pid, signal); return true; } catch { return false; }
 }
 
 /** 🕊️ The signal and grace options, the wait, whether a pid lives, and the platform ports used by graceful termination. */

@@ -29,6 +29,13 @@ export function censusUnmanagedHostV1(rows:readonly HostProcessRowV1[],grantRoot
  return Object.freeze([...totals].map(([name,total])=>Object.freeze({name,processes:total.processes,megabytes:Math.ceil(total.kilobytes/1024)})).sort((left,right)=>right.megabytes-left.megabytes||(left.name<right.name?-1:1)));
 }
 
+/** 📏️ The resident memory in megabytes of the process tree below `root` (itself included) as the warden measures it (the resident kilobytes of the process table), without the tree of `except`: what an ancestor really uses apart from the child that asks for capacity. */
+export function hostTreeResidentMegabytesV1(rows:readonly Pick<HostProcessRowV1,"pid"|"ppid"|"kilobytes">[],root:number,except:number):number{
+ const below=(start:number,wanted:ReadonlySet<number>)=>{const tree=new Set<number>([start]);for(let grew=true;grew;){grew=false;for(const row of rows)if(!tree.has(row.pid)&&tree.has(row.ppid)&&!wanted.has(row.pid)){tree.add(row.pid);grew=true;}}return tree;};
+ const own=below(except,new Set()),tree=below(root,own);
+ return Math.ceil(rows.reduce((sum,row)=>sum+(tree.has(row.pid)&&!own.has(row.pid)?Math.max(0,row.kilobytes):0),0)/1024);
+}
+
 /** 🖥️ Reads the process table of this machine: the native process walk on Windows (a blind walk is an empty table), the command of the schema elsewhere. */
 export function readHostProcessRowsV1(platform:NodeJS.Platform=process.platform,windows?:WindowsMemoryPortV1):Promise<readonly HostProcessRowV1[]>{
  if(platform==="win32"){const table=(windows??systemWindowsMemoryPortV1()).processes();return Promise.resolve(table.known?table.rows.map(row=>({pid:row.pid,ppid:row.parent,kilobytes:Math.floor((row.privateBytes??row.workingSetBytes??0)/1024),name:row.name,command:row.commandLine??row.name})):[]);}

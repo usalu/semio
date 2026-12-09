@@ -13,14 +13,19 @@ async fn definition_declares_this_windows_body_key() {
 
 #[semio_framework_async_macros::async_test]
 async fn render_produces_a_surface_for_the_default_document() {
-    assert_viewport_surface(|| render(&En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), Locale::En));
-    assert_viewport_surface(|| render(&En1996Snapshot::noncompliant_multi_fail(), Locale::De));
+    assert_viewport_surface(|| render(&En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), &live(), Locale::En));
+    assert_viewport_surface(|| render(&En1996Snapshot::noncompliant_multi_fail(), &live(), Locale::De));
 }
 
 #[semio_framework_async_macros::async_test]
 async fn render_with_a_playing_track_at_a_fixed_parameter_is_ok() {
     let document = En1996Snapshot::compliant_clay_wall();
     let view = ViewportView { playback: PlaybackState { track: Some("fire".into()), value: 5e+03, ..Default::default() }, ..Default::default() };
-    assert_viewport_surface(|| render_with(&document, &view, Locale::En));
-    assert_viewport_surface(|| render_with(&document, &view, Locale::De));
+    assert_viewport_surface(|| render_with(&document, &live(), &view, Locale::En));
+    assert_viewport_surface(|| render_with(&document, &live(), &view, Locale::De));
+}
+
+/// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
+fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+    semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
 }

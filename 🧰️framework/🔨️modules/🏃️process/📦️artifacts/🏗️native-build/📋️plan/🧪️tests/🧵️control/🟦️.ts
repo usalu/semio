@@ -24,7 +24,7 @@ test("controlled facts bind actual admission output and stream the same graph as
  expect(graph.units.every(unit=>unit.sourceInputs.length===1)).toBe(true);
  await admitCargoSourceBoundariesV1(graph,"/repo",{version:1,maxSourceBytes:4096,maxSourceFiles:8,maxActiveLines:100},control,{...port,async read(){return new TextEncoder().encode("pub fn value() -> u8 { 2 }");}});
  const second=await captureCargoArtifactPlanFactsV1(graph,recipe,"prototype","linux",control,1048576);expect(cargoArtifactPlanIdentityV1(second)).not.toBe(cargoArtifactPlanIdentityV1(first));
- await expect(captureCargoArtifactPlanFactsV1(graph,recipe,"prototype","linux",control,256)).rejects.toThrow("Artifact plan observation capacity exceeded");
+ await expect(captureCargoArtifactPlanFactsV1(graph,recipe,"prototype","linux",control,256)).rejects.toThrow("artifact-plan-observation-capacity-exceeded");
 }));
 
 test("controlled fact streaming preserves actual additional cancellation reason",async()=>withBuildTestInvocationV1(async original=>{

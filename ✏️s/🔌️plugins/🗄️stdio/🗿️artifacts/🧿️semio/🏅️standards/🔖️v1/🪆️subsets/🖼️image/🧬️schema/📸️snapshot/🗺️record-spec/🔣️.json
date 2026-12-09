@@ -1,7 +1,7 @@
 {
  "schema": "semio.pack.record-spec/v1",
  "envelope": "stdio.semio.image",
- "schemaHash": "45c033e2ab69d1ef2438616c7ec8676fc32ba810f7a6dfeb753b2153bc8e1232",
+ "schemaHash": "87e1a43eaa854a2733a64f57a1d905bae29547dd2eba979e3e56281eab12271d",
  "graph": [
   [
    {
@@ -90,10 +90,7 @@
     "key": "icc",
     "optional": true,
     "shape": {
-     "item": {
-      "kind": "uint"
-     },
-     "kind": "list"
+     "kind": "bytes64"
     }
    },
    {
@@ -126,10 +123,7 @@
     "key": "rgba8",
     "optional": false,
     "shape": {
-     "item": {
-      "kind": "uint"
-     },
-     "kind": "list"
+     "kind": "bytes64"
     }
    }
   ],

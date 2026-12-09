@@ -368,26 +368,20 @@ pub fn window_kit_revisioned_editable_cells(rows: &[Vec<String>], action_id: &st
         .collect()
 }
 
-/// 🎯️ Declares a stable, revision-guarded spreadsheet cell address.
-pub fn stable_addressed_table_window_kind() -> semio_plugin::WindowKindDefinition {
-    use semio_plugin::app::{TableWindowKit, WindowKit};
+/// 🎯️ Declares the arguments of a stable, revision-guarded spreadsheet cell edit, for the app command every grid cell binds.
+pub fn stable_addressed_cell_args() -> Vec<semio_plugin::ActionArgDef> {
     use semio_plugin::ActionArgDef;
     use semio_ui_locale::LocalizedLabel;
-    let mut definition = TableWindowKit::editable_window_kind();
-    let action = definition.actions.iter_mut().find(|action| action.id == "set-cell").expect("TableWindowKit declares set-cell");
-    action.args = vec![
+    let mut locale = ActionArgDef::text("locale", LocalizedLabel::native("Input language", "Eingabesprache")).min_length(0);
+    locale.presentation = Some(semio_plugin::ArgPresentation::Hidden);
+    vec![
         ActionArgDef::text("sheetName", LocalizedLabel::native("Worksheet", "Arbeitsblatt")).required(),
         ActionArgDef::number("row", LocalizedLabel::native("Row", "Zeile")).required(),
         ActionArgDef::number("column", LocalizedLabel::native("Column", "Spalte")).required(),
         ActionArgDef::target_revision("revision", LocalizedLabel::native("Cell revision", "Zellrevision")),
         ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).min_length(0).required(),
-        {
-            let mut locale = ActionArgDef::text("locale", LocalizedLabel::native("Input language", "Eingabesprache")).min_length(0);
-            locale.presentation = Some(semio_plugin::ArgPresentation::Hidden);
-            locale
-        },
-    ];
-    definition
+        locale,
+    ]
 }
 
 /// 🎯️ The complete stable address published by one editable spreadsheet cell.

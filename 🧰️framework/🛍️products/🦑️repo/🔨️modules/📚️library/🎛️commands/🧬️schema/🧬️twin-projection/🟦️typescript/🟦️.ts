@@ -4,6 +4,7 @@
 import { dirname, relative } from "node:path";
 import { definitionKey, leafDescriptor, pointed, splitRef, twinNote, TWIN_FILE, type Node, type SchemaModule } from "../🧩️model/🟦️.ts";
 import { facetOf, readerName, type Dialect } from "../🧭️dialect/🟦️.ts";
+import { refuseSchemaV1 } from "../../📖️texts/🟦️.ts";
 
 //#region 🔖️Shapes
 /** 🧱️ A TypeScript type spelling with the reader expression that admits it. */
@@ -67,11 +68,11 @@ const literal = (values: readonly unknown[], uses: Uses, dialect: Dialect): Shap
 function reference(ref: string, scope: Scope, uses: Uses, context: string): Shape {
   const { id, pointer } = splitRef(ref);
   const owner = id === "" ? scope.module : scope.index.get(id);
-  if (owner === undefined) throw new Error(`[schema twins] ${context}: unresolved reference ${ref}`);
+  if (owner === undefined) throw refuseSchemaV1("failed","twin-projection.schema-twins-unresolved-reference",{context:String(context),ref:String(ref)});
   const key = definitionKey(pointer);
   if (pointer !== "" && key === undefined) {
     const target = pointed(owner.schema, pointer);
-    if (target === undefined) throw new Error(`[schema twins] ${context}: unresolved pointer ${ref}`);
+    if (target === undefined) throw refuseSchemaV1("failed","twin-projection.schema-twins-unresolved-pointer",{context:String(context),ref:String(ref)});
     return shape(target, { ...scope, module: owner }, uses, context);
   }
   const name = key === undefined ? rootName(owner) : recordName(owner, key, scope.dialect);
@@ -135,7 +136,7 @@ function shape(node: Node, scope: Scope, uses: Uses, context: string, named?: st
       return { type: inline, read: `${wireOf(uses, dialect, "Object")}<${named ?? inline}>({ ${object.reads} }${node.additionalProperties === false ? "" : ", false"})` };
     }
     default:
-      throw new Error(`[schema twins] ${context}: unsupported type ${types[0]}`);
+      throw refuseSchemaV1("invalid","twin-projection.schema-twins-unsupported-type",{context:String(context),types:String(types[0])});
   }
 }
 

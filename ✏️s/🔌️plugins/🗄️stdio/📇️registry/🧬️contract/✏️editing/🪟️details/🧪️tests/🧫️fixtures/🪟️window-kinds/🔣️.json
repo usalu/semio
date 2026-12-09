@@ -1,0 +1,83 @@
+{
+  "kinds": {
+    "details": {
+      "id": "s.stdio.window.snapshot-details",
+      "bodyKey": "s.stdio.window.snapshot-details",
+      "label": { "en": "Details", "de": "Details" },
+      "icon": "list-tree",
+      "controls": { "en": [], "de": [] }
+    },
+    "source": {
+      "id": "s.stdio.window.snapshot-source",
+      "bodyKey": "s.stdio.window.snapshot-source",
+      "label": { "en": "Source", "de": "Quelle" },
+      "icon": "file-code",
+      "controls": { "en": ["Apply", "Discard"], "de": ["Anwenden", "Verwerfen"] },
+      "editAction": "replaceSnapshotSource"
+    }
+  },
+  "defaultStack": ["s.stdio.window.snapshot-details", "s.stdio.window.snapshot-source"],
+  "snapshot": {
+    "schema": "test.window-kinds",
+    "xmlParts": [
+      {
+        "path": "xl/workbook.xml",
+        "document": {
+          "root": {
+            "kind": "element",
+            "name": "workbook",
+            "attrs": [{ "name": "xmlns", "value": "main" }],
+            "children": [
+              {
+                "kind": "element",
+                "name": "sheets",
+                "attrs": [],
+                "children": [
+                  { "kind": "element", "name": "sheet", "attrs": [{ "name": "name", "value": "Data" }, { "name": "sheetId", "value": "1" }], "children": [] }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "path": "xl/worksheets/sheet1.xml",
+        "document": {
+          "root": {
+            "kind": "element",
+            "name": "worksheet",
+            "attrs": [{ "name": "xmlns", "value": "main" }],
+            "children": [
+              {
+                "kind": "element",
+                "name": "sheetData",
+                "attrs": [],
+                "children": [
+                  {
+                    "kind": "element",
+                    "name": "row",
+                    "attrs": [{ "name": "r", "value": "1" }],
+                    "children": [
+                      {
+                        "kind": "element",
+                        "name": "c",
+                        "attrs": [{ "name": "r", "value": "A1" }, { "name": "s", "value": "1" }],
+                        "children": [
+                          { "kind": "element", "name": "v", "attrs": [], "children": [{ "kind": "text", "text": "5" }] }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "canonicalPartXml": {
+    "xl/workbook.xml": "<workbook xmlns=\"main\"><sheets><sheet name=\"Data\" sheetId=\"1\"/></sheets></workbook>",
+    "xl/worksheets/sheet1.xml": "<worksheet xmlns=\"main\"><sheetData><row r=\"1\"><c r=\"A1\" s=\"1\"><v>5</v></c></row></sheetData></worksheet>"
+  }
+}

@@ -30,3 +30,13 @@ async fn codec_retention_law_carries_the_parent_and_the_child_carries_the_board(
     assert_eq!((content.nodes.len(), content.edges.len()), (7, 9));
     assert_eq!(<crate::SemioGraphSnapshot as pack::snapshot::ArtifactDsl>::print_dsl(&content), crate::examples::demo::CONTENT_TEXT, "the committed board asset is the canonical print");
 }
+
+/// ⚖️ LAW: the committed demo-session parent decodes with the wires codec into its three identities and its child handle, and the asset is the canonical print.
+#[semio_framework_async_macros::async_test]
+async fn demo_session_parent_decodes_and_is_the_canonical_print() {
+    let text = include_str!("../../../../../✏️editor/📚️examples/🎬️demo-session/🖼️assets/🗣️.dsl.semio");
+    let document = parse_dsl(text).expect("demo-session parent parses with the wires codec");
+    assert_eq!(document.wires_snapshot.get("identities").and_then(|value| value.as_array()).map(|items| items.len()), Some(3));
+    assert_eq!(document.content.child_id, "demo-session-content");
+    assert_eq!(print_dsl(&document), text, "the committed demo-session asset is the canonical print");
+}

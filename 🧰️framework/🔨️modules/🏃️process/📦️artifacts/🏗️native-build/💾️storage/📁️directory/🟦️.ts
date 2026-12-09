@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 import{lstatSync,statfsSync,mkdirSync,openSync,closeSync,writeSync,fsyncSync,readFileSync,readdirSync,writeFileSync,rmSync,constants}from"node:fs";
 import{join,resolve,dirname,win32}from"node:path";
 import{randomBytes}from"node:crypto";
@@ -193,7 +194,7 @@ export function listNativeDirectoryChildrenV1(root:string,maximumEntries:number=
 export function runNativeDirectoryActionV1(argv:readonly string[],port?:NativeDirectoryPlatformPortV1,probe?:(directory:string)=>boolean):string{
  const[action,directory,...rest]=argv;if(!protocol.actions.includes(action as never)||directory===undefined)throw Error("Closed directory partition action required");
  if(action==="allocate"){if(rest.length!==2||rest.some(part=>!/^[0-9]+$/u.test(part)))throw Error("Closed allocation envelope required");allocateNativeDirectoryV1({directory,filesystemBytes:Number(rest[0]),maximumPhysicalBytes:Number(rest[1])},probe,port);return"";}
- if(rest.length)throw Error("Closed directory partition arguments required");
+ if(rest.length)throw refuseNativeBuildV1("invalid","storage.closed-directory-partition-arguments-required");
  if(action==="activate"){activateNativeDirectoryV1(directory,port);return"";}
  if(action==="deactivate"){deactivateNativeDirectoryV1(directory,port);return"";}
  return observeNativeDirectoryStateV1(directory,port)==="attached"?"attached\n":"";

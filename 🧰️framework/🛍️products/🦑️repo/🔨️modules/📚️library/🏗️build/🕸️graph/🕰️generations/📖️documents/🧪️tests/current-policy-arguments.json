@@ -1,0 +1,74 @@
+[
+ {
+  "args": [
+   "show",
+   "projects"
+  ],
+  "expected": [
+   "show",
+   "projects",
+   "--graph-policy=current"
+  ]
+ },
+ {
+  "args": [
+   "show",
+   "projects",
+   "--graph-policy=fresh",
+   "--json"
+  ],
+  "expected": [
+   "show",
+   "projects",
+   "--json",
+   "--graph-policy=current"
+  ]
+ },
+ {
+  "args": [
+   "show",
+   "projects",
+   "--graph-policy",
+   "fresh",
+   "--json"
+  ],
+  "expected": [
+   "show",
+   "projects",
+   "--json",
+   "--graph-policy=current"
+  ]
+ },
+ {
+  "args": [
+   "--graph-policy=fresh",
+   "inputs",
+   "a:b",
+   "--tool=semio"
+  ],
+  "expected": [
+   "inputs",
+   "a:b",
+   "--tool=semio",
+   "--graph-policy=current"
+  ]
+ },
+ {
+  "args": [
+   "show",
+   "project",
+   "x",
+   "--graph-policy=fresh",
+   "--",
+   "--graph-policy=fresh"
+  ],
+  "expected": [
+   "show",
+   "project",
+   "x",
+   "--graph-policy=current",
+   "--",
+   "--graph-policy=fresh"
+  ]
+ }
+]

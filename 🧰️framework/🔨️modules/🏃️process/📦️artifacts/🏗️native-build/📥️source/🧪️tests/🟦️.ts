@@ -151,3 +151,20 @@ test("a module file that vanishes while its parent is rewritten is a concurrent 
   const churn = await readRustSourceClosureV1(["package/lib.rs"], root, [], rewriting).then(() => null, (error: unknown) => error as Error);
   expect(churn?.name).toBe("ConcurrentEditErrorV1");
 });
+
+test("a generated include behind an inactive cfg item is not attested, one behind an active cfg is, and one inside a macro argument is always pending", async () => {
+  const root = resolve("virtual-gated"), include = 'validators!(Policy => include_str!(concat!(env!("OUT_DIR"), "/Policy.json")));';
+  const sources = new Map<string, string>([
+    [join(root, "gated/lib.rs"), `#[cfg(any(test, feature = "validation"))]\n${include}`],
+    [join(root, "open/lib.rs"), include],
+  ]);
+  const read = async (path: string) => { const value = sources.get(path); return value === undefined ? null : new TextEncoder().encode(value); };
+  const pendingFor = async (entry: string, cfg: string[]) => {
+    const pending: string[] = [];
+    await readRustSourceClosureV1([entry], root, cfg, read, { manifestDirectory: join(root, dirname(entry)), generated: () => undefined, compilerGenerated: (path: string) => pending.push(path) });
+    return pending;
+  };
+  expect(await pendingFor("gated/lib.rs", [])).toEqual([]);
+  expect(await pendingFor("gated/lib.rs", ["feature=validation"])).toEqual(["Policy.json"]);
+  expect(await pendingFor("open/lib.rs", [])).toEqual(["Policy.json"]);
+});

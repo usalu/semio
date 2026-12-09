@@ -27,6 +27,18 @@ semio-s-artifact-stdio-jpg = { workspace = true }
 semio-s-artifact-stdio-gif = { workspace = true }
 semio-s-artifact-stdio-bmp = { workspace = true }
 semio-s-artifact-stdio-tiff = { workspace = true }
+semio-hub-stdio-png-apps = { path = "../../../../🗃️apps/📷️png/📦️packages/🦀️rust" }
+semio-hub-stdio-jpg-apps = { path = "../../../../🗃️apps/📸️jpg/📦️packages/🦀️rust" }
+semio-hub-stdio-bmp-apps = { path = "../../../../🗃️apps/🪟️bmp/📦️packages/🦀️rust" }
+semio-hub-stdio-tiff-apps = { path = "../../../../🗃️apps/🖼️tiff/📦️packages/🦀️rust" }
+semio-hub-stdio-gif-apps = { path = "../../../../🗃️apps/🎞️gif/📦️packages/🦀️rust" }
+semio-hub-stdio-svg-apps = { path = "../../../../🗃️apps/🎨️svg/📦️packages/🦀️rust" }
+semio-hub-stdio-png-registration = { path = "../../../../🗃️apps/📷️png/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-jpg-registration = { path = "../../../../🗃️apps/📸️jpg/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-bmp-registration = { path = "../../../../🗃️apps/🪟️bmp/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-tiff-registration = { path = "../../../../🗃️apps/🖼️tiff/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-gif-registration = { path = "../../../../🗃️apps/🎞️gif/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-svg-registration = { path = "../../../../🗃️apps/🎨️svg/🪪️registration/📦️packages/🦀️rust" }
 # /🧩️ Composition Dependencies
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-framework = { workspace = true }

@@ -50,6 +50,26 @@ test("every pair of sites where a later site lies inside the lexical extent of a
 test("a site of a ranked name that waits while an exclusive lease of any other class is held is refused only when the policy declares no edge, ground or inert class for it: the ground class of the mapping is never refused",()=>{
  const names=new Set(sites.map(nameOf).filter((name):name is string=>name!==undefined&&classifyLeaseResourceV1(live,name).id!=="unclassified"));
  const ground=[...names].filter(name=>classifyLeaseResourceV1(live,name).ground!==undefined);
- expect(ground).toEqual(["native-storage-mapping:"]);
+ expect(ground).toEqual(["native-storage-mapping:","semio.native-image.attach/v1"]);
  for(const holder of names)expect(checkHoldAndWaitV1(live,[{directory:"/d",resource:holder+"x",mode:"exclusive",atMs:1,task:1}],{directory:"/d",resource:"native-storage-mapping:"+"a".repeat(64),mode:"shared",nonblocking:false},600000),holder).toBeUndefined();
 });
+
+test("the Cargo registry fetch (rank 8) is taken after the storage mapping (rank 7): the order checker refuses the inverse, and the ready-registry fetch section runs inside the mapping read custody",()=>{
+ const fetch="cargo:registry-fetch:/h:-",mapping="native-storage-mapping:"+"b".repeat(64),at=(resource:string,mode:"shared"|"exclusive")=>({directory:"/d",resource,mode,atMs:1,task:1});
+ expect(checkLeaseOrderV1(live,[at(fetch,"exclusive")],{directory:"/d",resource:mapping,mode:"shared",nonblocking:false})?.kind).toBe("out-of-order");
+ expect(checkLeaseOrderV1(live,[at(mapping,"shared")],{directory:"/d",resource:fetch,mode:"exclusive",nonblocking:false})).toBeUndefined();
+ const source=readFileSync(resolve(framework,"🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟢️ready/💾️storage/🟦️.ts"),"utf8");
+ const read=source.indexOf("withNativeStorageReadCustodyV1(storage,control,1,async()=>{"),acquire=source.indexOf('resource:"cargo:registry-fetch:"');
+ expect(read).toBeGreaterThan(0);expect(acquire).toBeGreaterThan(0);
+ expect(source.indexOf("acquireQueuedResourceLease({...fetchLease")).toBeGreaterThan(read);
+});
+
+test("the JavaScript dependency bindings (rank 5) are taken before the dependencies image (rank 7): the checker refuses the inverse, and the reader statement acquires the bindings around the cache store",()=>{
+ const image="native-fixed-image:/w/.cache/b/d",bindings="javascript-dependency-bindings:/w",at=(resource:string,mode:"shared"|"exclusive")=>({directory:"/d",resource,mode,atMs:1,task:1});
+ expect(checkLeaseOrderV1(live,[at(image,"exclusive")],{directory:"/d",resource:bindings,mode:"shared",nonblocking:false})?.kind).toBe("out-of-order");
+ expect(checkLeaseOrderV1(live,[at(bindings,"shared")],{directory:"/d",resource:image,mode:"exclusive",nonblocking:false})).toBeUndefined();
+ const source=readFileSync(resolve(framework,"🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),"utf8");
+ const leases=source.indexOf('return withResourceLeases({directory:repositoryLeaseDirectoryV1(workspace),signal:phaseControl.signal,control:phaseControl,resources:[{resource:"javascript-dependency-bindings:"'),store=source.indexOf('withRepositoryCacheStoreV1(workspace,"dependencies",invocation,phaseControl,(store,control)=>withJavascriptDependencyReaderScopeV1(');
+ expect(leases).toBeGreaterThan(0);expect(store).toBeGreaterThan(leases);
+});
+

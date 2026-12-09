@@ -4,9 +4,6 @@
 
 export const ISO16757_EDITOR_DIALECT = { artifactKind: "s.norm.iso16757", standard: "1", subset: "*" } as const;
 
-export const ISO16757_EDIT_MODE_ID = "edit" as const;
+export const ISO16757_EDITOR_MODE_IDS = ["catalogue", "product", "ports"] as const;
 
-export * as viewportWindow from "./🎭️modes/✏️edit/🪟️windows/🧊️viewport/🟦️";
-export * as diagramsWindow from "./🎭️modes/✏️edit/🪟️windows/📈️diagrams/🟦️";
-export * as propertiesWindow from "./🎭️modes/✏️edit/🪟️windows/🧾️properties/🟦️";
-export * as checksWindow from "./🎭️modes/✏️edit/🪟️windows/✅️checks/🟦️";
+export * as viewportWindow from "./🪟️windows/🧊️viewport/🟦️";

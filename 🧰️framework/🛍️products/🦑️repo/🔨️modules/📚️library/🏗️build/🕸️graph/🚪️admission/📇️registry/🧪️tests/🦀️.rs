@@ -111,3 +111,31 @@ fn measure_workspace_registry() {
         eprintln!("{} {:.4}",authority.identity(),started.elapsed().as_secs_f64()*1000.);
     }
 }
+
+#[test]
+#[cfg(unix)]
+fn a_settled_unchanged_registry_is_remembered_and_a_changed_one_is_read_again() {
+    let fixture=Fixture::new();
+    let observations=fixture.0.join("observations");
+    let capture=||RegistryAuthority::capture_remembered(&fixture.0,&observations,&||false).unwrap();
+    let recalls=||source::memo::RECALLS.with(|count|count.get());
+    let settle=||{
+        let past=std::time::SystemTime::now()-std::time::Duration::from_secs(60);
+        fs::OpenOptions::new().write(true).open(fixture.registry()).unwrap().set_modified(past).unwrap();
+    };
+    fs::write(fixture.registry(),EMPTY).unwrap();
+    settle();
+    std::thread::sleep(std::time::Duration::from_millis(2100));
+    let first=capture();
+    let before=recalls();
+    let second=capture();
+    assert_eq!((second.identity(),second.source_digest()),(first.identity(),first.source_digest()));
+    assert!(recalls()>before);
+    assert_eq!(second.identity(),RegistryAuthority::capture(&fixture.0,&||false).unwrap().identity());
+    fs::write(fixture.registry(),br#"{"version":1,"owners":[],"catalogProviders":[{"ownerRoot":"x","sourcePath":"y","consumerRoots":["z"]}]}"#).unwrap();
+    let third=capture();
+    assert_ne!(third.identity(),first.identity());
+    assert_ne!(third.source_digest(),first.source_digest());
+    fs::write(fixture.registry(),b"not json").unwrap();
+    assert_eq!(RegistryAuthority::capture_remembered(&fixture.0,&observations,&||false).unwrap_err(),Invalid);
+}

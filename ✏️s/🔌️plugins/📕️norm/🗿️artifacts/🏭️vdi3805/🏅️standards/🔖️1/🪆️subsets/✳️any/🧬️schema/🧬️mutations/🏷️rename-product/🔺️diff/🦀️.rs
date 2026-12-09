@@ -1,5 +1,4 @@
-//! 🔺️ `rename-product` — sparse diff construction; missing id is `mutation.target-missing`. The derived
-//! `catalog.index` follows in `Vdi3805Diff::apply`.
+//! 🔺️ `rename-product` — sparse diff construction; missing id is `mutation.target-missing`.
 
 use crate::rename_product::RenameProduct;
 use semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot;

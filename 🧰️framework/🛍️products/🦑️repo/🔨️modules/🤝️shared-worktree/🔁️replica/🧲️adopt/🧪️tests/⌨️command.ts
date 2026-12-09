@@ -19,7 +19,7 @@ const git=(directory:string,...args:string[]):string=>{
 };
 function write(directory:string,path:string,text:string):void{const file=join(directory,...path.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);}
 async function command(worktree:string,args:string[],language:"en"|"de"="en"){
- const lines:string[]=[],notices:string[]=[],result=await runReplicaCommandV1([...args,"--lang",language],{root:worktree,environment:{},signal:new AbortController().signal,write:line=>lines.push(line),notice:line=>notices.push(line)});
+ const lines:string[]=[],notices:string[]=[],result=await runReplicaCommandV1([...args,"--language",language],{root:worktree,environment:{},signal:new AbortController().signal,write:line=>lines.push(line),notice:line=>notices.push(line)});
  return {code:result.exitCode,lines,notices,text:notices.join("\n")};
 }
 async function build(){

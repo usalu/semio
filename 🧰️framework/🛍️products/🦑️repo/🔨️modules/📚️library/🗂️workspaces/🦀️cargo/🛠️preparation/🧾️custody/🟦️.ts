@@ -13,6 +13,7 @@ import {existsSync,lstatSync,readFileSync,readdirSync,writeFileSync} from "node:
 import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import { refuseWorkspacesV1 } from "../../../📖️texts/🟦️.ts";
 
 export type CargoPreparationInputV1 = Readonly<{path:string;kind:"file"|"directory"|"presence"|"discovery";sha256:string|null;suffix?:string}>;
 export type CargoPreparationResolutionV1 = Readonly<{source:string;specifier:string;selected:string}>;
@@ -144,7 +145,7 @@ export function admitCargoPreparationObservationV1(value:unknown,bridge?:Retaine
  const row=value as CargoPreparationObservationV1;if(!row||typeof row!=="object"||Object.keys(row).sort().join(",")!=="command,inputs,outputs,resolutions,resolverInputs,root,script,sourceRoot,sources,version"||row.version!==1||![row.root,row.sourceRoot,row.script].every(path=>typeof path==="string"&&isAbsolute(path))||!Array.isArray(row.command)||!row.command.length||row.command.some(value=>typeof value!=="string"||!value))throw Error("Invalid preparation observation");
  for(const [key,inputs] of [["sources",row.sources],["resolverInputs",row.resolverInputs],["inputs",row.inputs],["outputs",row.outputs]] as const){if(!Array.isArray(inputs)||(key==="sources"&&!inputs.length)||inputs.some(input=>!input||Object.keys(input).sort().join(",")!==(input.kind==="discovery"?"kind,path,sha256,suffix":"kind,path,sha256")||(input.kind==="discovery"&&!validDiscoverySuffix(input.suffix))||typeof input.path!=="string"||!isAbsolute(input.path)||!custodySchema.$defs.CargoPreparationInputV1.properties.kind.enum.includes(input.kind)||!(input.sha256===null||typeof input.sha256==="string"&&/^[0-9a-f]{64}$/.test(input.sha256)))||new Set(inputs.map(input=>JSON.stringify([input.path,input.kind,input.suffix]))).size!==inputs.length)throw Error("Invalid preparation inputs");if((key==="sources"||key==="outputs")&&inputs.some(input=>input.kind!=="file"||input.sha256===null))throw Error("Preparation source/output lacks exact file bytes");}
  if(!Array.isArray(row.resolutions)||row.resolutions.some(edge=>!edge||Object.keys(edge).sort().join(",")!=="selected,source,specifier"||![edge.source,edge.selected].every(path=>typeof path==="string"&&isAbsolute(path))||typeof edge.specifier!=="string"||!edge.specifier))throw Error("Invalid preparation program resolutions");
- physical(row.root,row.script);physical(row.sourceRoot,row.sourceRoot);if(row.sourceRoot!==(bridge?retainedRootV1(bridge):cargoPreparationSourceRootV1())||bridge&&row.root!==row.sourceRoot)throw Error("Preparation defining root differs from its owner");
+ physical(row.root,row.script);physical(row.sourceRoot,row.sourceRoot);if(bridge?row.sourceRoot!==retainedRootV1(bridge)||row.root!==row.sourceRoot:row.sourceRoot!==cargoPreparationSourceRootV1()&&row.sourceRoot!==row.root)throw Error("Preparation defining root differs from its owner");
  for(const input of row.sources)cargoPreparationProgramRootV1(row.root,row.sourceRoot,input.path);for(const input of row.resolverInputs)physical(row.sourceRoot,input.path);for(const input of [...row.inputs,...row.outputs])physical(row.root,input.path);
  return row;
 }
@@ -158,8 +159,13 @@ export function* cargoPreparationResolutionBatchesV1(edges:readonly CargoPrepara
 export async function assertCargoPreparationObservationCurrentV1(value:unknown,control:CargoPreparationControlV1,bridge?:RetainedCargoPreparationBridgeV1):Promise<void> {
  const actual=cargoPreparationControlSnapshotV1(control),row=admitCargoPreparationObservationV1(structuredClone(value),bridge);if(bridge)retainedRootV1(bridge,actual);
  for(const edge of row.resolutions){cargoPreparationProgramRootV1(row.root,row.sourceRoot,edge.source);cargoPreparationProgramRootV1(row.root,row.sourceRoot,edge.selected);}
- let resolved=0;for(const input of cargoPreparationResolutionBatchesV1(row.resolutions)){requireIssuedResourceControlV1(actual.leaseControl);actual.signal.throwIfAborted();const batch=JSON.parse(input)as CargoPreparationResolutionV1[],selected=await captureCargoPreparationProgramV1(row.root,row.script,"resolve-program",[],actual,input,bridge);if(!Array.isArray(selected)||selected.length!==batch.length)throw Error("Invalid current program resolution");for(const[index,edge]of batch.entries())if(selected[index]!==edge.selected)throw Error(`Preparation program resolution changed: ${edge.source} ${edge.specifier}`);resolved+=batch.length;}if(resolved!==row.resolutions.length)throw Error("Incomplete current program resolution");
+ let resolved=0;for(const input of cargoPreparationResolutionBatchesV1(row.resolutions)){requireIssuedResourceControlV1(actual.leaseControl);actual.signal.throwIfAborted();const batch=JSON.parse(input)as CargoPreparationResolutionV1[],selected=await captureCargoPreparationProgramV1(row.root,row.script,"resolve-program",[],actual,input,bridge);if(!Array.isArray(selected)||selected.length!==batch.length)throw Error("Invalid current program resolution");for(const[index,edge]of batch.entries())if(selected[index]!==edge.selected)throw refuseWorkspacesV1("failed","cargo.preparation-program-resolution-changed",{source:String(edge.source),specifier:String(edge.specifier)});resolved+=batch.length;}if(resolved!==row.resolutions.length)throw refuseWorkspacesV1("failed","cargo.incomplete-current-program-resolution");
  let completed=0;for(const item of cargoPreparationCurrentInputsV1(row)){requireIssuedResourceControlV1(actual.leaseControl);await actual.advance({operation:"recipe",path:item.input.path,completedOperations:completed++});actual.signal.throwIfAborted();requireIssuedResourceControlV1(actual.leaseControl);assertCargoPreparationInputCurrentV1(row,item);}requireIssuedResourceControlV1(actual.leaseControl);
+}
+/** 🧰️ Tells whether a program file belongs to the repository tooling that runs recipes (its bytes are the identity of the pinned implementation, so a pinned process neither sees nor refuses their edits) and not to the product tree a recipe prepares.
+ * @see ./🧬️schema/🔣️.json */
+export function cargoPreparationImplementationOwnedV1(sourceRoot:string,path:string):boolean{
+ const local=relative(sourceRoot,path).split(sep).join("/");return !isAbsolute(local)&&!local.startsWith("../")&&custodySchema.$defs.ImplementationRootsV1.const.some((root:string)=>local.startsWith(root));
 }
 /** 📑️ Selects current byte observations with published outputs superseding prior reads. */
 function cargoPreparationCurrentInputsV1(row:CargoPreparationObservationV1):readonly Readonly<{root:string;input:CargoPreparationInputV1}>[] {
@@ -169,13 +175,13 @@ function assertCargoPreparationInputCurrentV1(row:CargoPreparationObservationV1,
  const current=cargoPreparationInputV1(item.root,item.input.path,item.input.kind,item.input.suffix).sha256;
  if(current===item.input.sha256)return;
  if(!row.outputs.includes(item.input)){
-  if(item.input.kind==="file"&&row.sources.includes(item.input)&&implementationPinnedV1())return;
+  if(item.input.kind==="file"&&row.sources.includes(item.input)&&implementationPinnedV1()&&cargoPreparationImplementationOwnedV1(row.sourceRoot,item.input.path))return;
   if(item.input.kind==="file"&&row.sources.includes(item.input)&&current!==null&&bindCapturedPhysicalSourceV1(row.sourceRoot)?.digest(item.input.path)===current)throw staleImplementationV1("Preparation implementation changed: "+item.input.path);
   const edit=concurrentEditV1(current===null?"vanished":"bytes",item.input.path,"Preparation custody changed","build");
   if(row.sources.includes(item.input))implementationEdits.add(edit);
   throw edit;
  }
- throw Error(`Preparation custody changed: ${item.input.path}`);
+ throw refuseWorkspacesV1("failed","cargo.preparation-custody-changed",{path:String(item.input.path)});
 }
 /** 🧮️ Checks producer completion bytes without acquiring resolver subprocess authority. */
 function assertCargoPreparationBytesCurrentV1(row:CargoPreparationObservationV1):void {
@@ -184,13 +190,13 @@ function assertCargoPreparationBytesCurrentV1(row:CargoPreparationObservationV1)
 let active:{row:{version:1;root:string;sourceRoot:string;script:string;command:string[]};sources:Map<string,CargoPreparationInputV1>;inputs:Map<string,CargoPreparationInputV1>;outputs:Map<string,CargoPreparationInputV1>}|undefined;
 function capture():typeof active {
  if(!process.env.SEMIO_CARGO_PREPARATION_OBSERVATION)return;
- if(!active){const root=process.env.SEMIO_WORKSPACE_ROOT,script=process.env.SEMIO_CARGO_PREPARATION_ACTIVE;if(!root||!script)throw Error("Preparation observation lacks its producer");active={row:{version:1,root,sourceRoot:cargoPreparationSourceRootV1(),script,command:process.argv.slice(2)},sources:new Map(),inputs:new Map(),outputs:new Map()};for(const path of [script,fileURLToPath(import.meta.url)])active.sources.set(path,cargoPreparationInputV1(cargoPreparationProgramRootV1(root,active.row.sourceRoot,path),path,"file"));}
+ if(!active){const root=process.env.SEMIO_WORKSPACE_ROOT,script=process.env.SEMIO_CARGO_PREPARATION_ACTIVE;if(!root||!script)throw refuseWorkspacesV1("failed","cargo.preparation-observation-lacks-its-producer");active={row:{version:1,root,sourceRoot:cargoPreparationSourceRootV1(),script,command:process.argv.slice(2)},sources:new Map(),inputs:new Map(),outputs:new Map()};for(const path of [script,fileURLToPath(import.meta.url)])active.sources.set(path,cargoPreparationInputV1(cargoPreparationProgramRootV1(root,active.row.sourceRoot,path),path,"file"));}
  return active;
 }
 /** 🪵️ Binds a production preparation implementation and its pure admission dependencies to current source bytes. */
-export function observeCargoPreparationSourceV1(...paths:string[]):void {const state=capture();if(state)for(const path of paths){const input=cargoPreparationInputV1(cargoPreparationProgramRootV1(state.row.root,state.row.sourceRoot,path),path,"file"),previous=state.sources.get(path);if(previous&&previous.sha256!==input.sha256)throw Error(`Preparation source changed: ${path}`);state.sources.set(path,input);}}
+export function observeCargoPreparationSourceV1(...paths:string[]):void {const state=capture();if(state)for(const path of paths){const input=cargoPreparationInputV1(cargoPreparationProgramRootV1(state.row.root,state.row.sourceRoot,path),path,"file"),previous=state.sources.get(path);if(previous&&previous.sha256!==input.sha256)throw refuseWorkspacesV1("failed","cargo.preparation-source-changed",{path:String(path)});state.sources.set(path,input);}}
 /** 📥️ Retains the actual physical read/presence/directory authority of the active preparation operation. */
-export function observeCargoPreparationInputV1(path:string,kind:CargoPreparationInputV1["kind"]="file",bytes?:string|Buffer,suffix?:string):void {const state=capture();if(state){physical(state.row.root,path);const input=bytes===undefined?cargoPreparationInputV1(state.row.root,path,kind,suffix):{path,kind,sha256:digest(bytes)},key=JSON.stringify([path,kind,suffix]),previous=state.inputs.get(key);if(bytes!==undefined&&(kind!=="file"||suffix!==undefined))throw Error("Preparation read bytes require a file");if(previous&&previous.sha256!==input.sha256&&!state.outputs.has(path))throw Error(`Preparation read changed: ${path}`);state.inputs.set(key,input);}}
+export function observeCargoPreparationInputV1(path:string,kind:CargoPreparationInputV1["kind"]="file",bytes?:string|Buffer,suffix?:string):void {const state=capture();if(state){physical(state.row.root,path);const input=bytes===undefined?cargoPreparationInputV1(state.row.root,path,kind,suffix):{path,kind,sha256:digest(bytes)},key=JSON.stringify([path,kind,suffix]),previous=state.inputs.get(key);if(bytes!==undefined&&(kind!=="file"||suffix!==undefined))throw refuseWorkspacesV1("failed","cargo.preparation-read-bytes-require-a-file");if(previous&&previous.sha256!==input.sha256&&!state.outputs.has(path))throw refuseWorkspacesV1("failed","cargo.preparation-read-changed",{path:String(path)});state.inputs.set(key,input);}}
 /** 📤️ Retains the exact file bytes published by the active preparation operation. */
 export function observeCargoPreparationOutputV1(path:string,bytes:string|Buffer):void {const state=capture();if(state){physical(state.row.root,path);state.outputs.set(path,{path,kind:"file",sha256:digest(bytes)});}}
 /** 📖️ Reads the custody a finished preparation recipe published at `file`. A recipe that ends without publishing it (its script never calls `completeCargoPreparationObservationV1`) is named with its script and command in both languages, instead of surfacing as a bare missing file of a random run directory.
@@ -201,7 +207,7 @@ export function readCargoPreparationObservationFileV1(file:string,script:string,
  catch(error){
   if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;
   const recipe=`${script} ${command.join(" ")}`;
-  throw Error(`Cargo preparation recipe finished without publishing its custody: ${recipe}; its script must call completeCargoPreparationObservationV1 after observing its inputs and outputs\nCargo-Vorbereitungsrezept endete ohne seine Obhut zu veröffentlichen: ${recipe}; sein Skript muss completeCargoPreparationObservationV1 aufrufen, nachdem es Ein- und Ausgaben beobachtet hat`);
+  throw refuseWorkspacesV1("invalid","cargo.cargo-preparation-recipe-finished-without-publishing-its",{recipe:String(recipe)});
  }
  return JSON.parse(text);
 }

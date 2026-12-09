@@ -244,7 +244,8 @@ pub fn artifact_codec_table<A: ArtifactApp>() -> ArtifactCodecTableV1 {
 mod child_read_tests {
     use super::*;
     use semio_framework_schema_composition::{ArtifactCompositionFields, ChildRefFields, ChildRefVisitor, ChildSlotSelection, ChildSlotSpec};
-    use store::os_store::snapshot_read::{SnapshotRead, SnapshotReadRegistryHandle};
+    use store::SnapshotReadRegistryHandle;
+    use store::os_store::snapshot_read::SnapshotRead;
     use std::sync::Arc;
 
     #[derive(Debug)]

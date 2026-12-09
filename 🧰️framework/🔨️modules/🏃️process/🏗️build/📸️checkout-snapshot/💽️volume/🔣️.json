@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "platforms": ["darwin"],
+  "directory": ".lv",
+  "image": ".lv.asif",
+  "lock": ".lv.lock",
+  "volumeName": "semio-overlays",
+  "maximumBytes": 137438953472,
+  "identity": ".semio-overlay-volume",
+  "bases": "o",
+  "mirror": "m-",
+  "variable": "SEMIO_LAND_OVERLAY_VOLUME",
+  "off": "off",
+  "markers": [
+    {"path": ".fseventsd/no_log", "text": ""},
+    {"path": ".metadata_never_index", "text": ""},
+    {"path": ".semio-overlay-volume", "text": "1\n"}
+  ],
+  "wait": {"lockMilliseconds": 120000, "pollMilliseconds": 250, "mirrorMilliseconds": 1800000, "freshLockMilliseconds": 10000},
+  "texts": {
+    "unavailable": {
+      "en": "The overlay volume is unavailable ({reason}); overlays stay on the boot volume.",
+      "de": "Das Overlay-Volume ist nicht verfügbar ({reason}); Overlays bleiben auf dem Startvolume."
+    },
+    "busy": {
+      "en": "The overlay mirror {directory} stayed busy for too long.",
+      "de": "Der Overlay-Spiegel {directory} blieb zu lange belegt."
+    }
+  }
+}

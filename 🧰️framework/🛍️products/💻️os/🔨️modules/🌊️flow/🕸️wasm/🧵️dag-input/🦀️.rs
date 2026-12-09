@@ -110,7 +110,7 @@ impl FlowDagAction{
 }
 impl FlowActionState for FlowDagAction{
     fn retained_receipt(&self)->Option<RetainedCloneProgress>{Some(self.receipt)}
-    #[cfg(test)]fn operation(&self)->u16{self.operation}
+    fn operation(&self)->u16{self.operation}
     fn bind_observer(&mut self,observer:Rc<FlowOperationObserver>){self.observer=observer}
     fn bind_admission(&mut self,admission:FlowFeatureAdmission)->Result<(),FlowFailure>{
         if self.admission.is_some()||admission.session.generation()==0||admission.request_generation==0{return Err(abi_failure(AbiErrorCode::StaleGeneration))}

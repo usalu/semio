@@ -5,13 +5,13 @@ import {checkResourceLeaseControl,withResourceLeases,type ResourceLeaseControl} 
 import {graphResourceLeaseDirectoryV1} from "../../🏁️startup/🗃️lease-directory/🟦️.ts";
 import {requireNxGraphNativeDirectoryV1} from "./../../../💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts";
 import {withGraphPublicationChecksV1,requireGraphPublicationScopeV1 as check,graphPublicationPolicyV1 as policy,graphPublicationNamesV1 as names,graphPublicationDigestV1 as digest,graphPublicationIdentityV1 as identity,requireGraphPublicationRegularFileV1 as regular,withGraphPublicationDescriptorV1 as descriptor,readGraphPublicationBytesV1 as bytes,readGraphPublicationJournalValueV1 as journalValue,readGraphPublicationJournalV1 as journalRead,graphPublicationPathsV1 as paths,type GraphPublicationNameV1 as Name,type GraphPublicationFactV1 as Fact,type GraphPublicationRowV1 as Row,type GraphPublicationJournalV1 as Journal} from "../../../💾️storage/🔒️enforcement/🔌️nx/📦️graph/📒️journal/🟦️.ts";
-export interface GraphPublicationLeaseV1{readonly directory:string;readonly toolingIdentity:string;readonly control:ResourceLeaseControl}
+export interface GraphPublicationLeaseV1{readonly directory:string;readonly leaseDirectory:string;readonly toolingIdentity:string;readonly control:ResourceLeaseControl}
 const publications=new WeakSet<GraphPublicationLeaseV1>();
-/** 🔒️ Issues a writer only while its genuine SQL publication lease remains held. */
-export async function withGraphPublicationLeaseV1<T>(directory:string,toolingIdentity:string,control:ResourceLeaseControl,body:(lease:GraphPublicationLeaseV1)=>Promise<T>,publication?:GraphPublicationLeaseV1):Promise<T>{
+/** 🔒️ Issues a writer only while its genuine SQL publication lease remains held; the lease store is the one of the explicit machine `root`. */
+export async function withGraphPublicationLeaseV1<T>(root:string,directory:string,toolingIdentity:string,control:ResourceLeaseControl,body:(lease:GraphPublicationLeaseV1)=>Promise<T>,publication?:GraphPublicationLeaseV1):Promise<T>{
  if(publication!==undefined){if(!publications.has(publication)||publication.directory!==directory||publication.toolingIdentity!==toolingIdentity||publication.control!==control)throw Error("Original graph publication lease refused");checkResourceLeaseControl(control);return body(publication);}
- const lease=Object.freeze({directory,toolingIdentity,control}),resource="nx:graph-publication:"+createHash("sha256").update(toolingIdentity+"\0"+directory).digest("hex");
- return withResourceLeases({directory:graphResourceLeaseDirectoryV1(),resources:[{resource,mode:"exclusive"}],signal:control.signal,control},async()=>{publications.add(lease);try{return await body(lease);}finally{publications.delete(lease);}});
+ const leaseDirectory=graphResourceLeaseDirectoryV1(root),lease=Object.freeze({directory,leaseDirectory,toolingIdentity,control}),resource="nx:graph-publication:"+createHash("sha256").update(toolingIdentity+"\0"+directory).digest("hex");
+ return withResourceLeases({directory:leaseDirectory,resources:[{resource,mode:"exclusive"}],signal:control.signal,control},async()=>{publications.add(lease);try{return await body(lease);}finally{publications.delete(lease);}});
 }
 /** 📁️ Makes a rename inside the publication directory durable: POSIX syncs the directory entry; Windows refuses `fsync` on a directory handle (EPERM) and NTFS journals the rename itself, as the dependency store does.
  * @see ../../../🚀️bootstrap/📦️dependencies/🚦️concurrent/💾️storage/🟦️.ts */

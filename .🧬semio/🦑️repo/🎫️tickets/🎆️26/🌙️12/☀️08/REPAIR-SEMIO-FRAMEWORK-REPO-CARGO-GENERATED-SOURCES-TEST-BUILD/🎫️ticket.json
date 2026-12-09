@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Repo Cargo Generated Sources Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-repo-cargo-generated-sources` (Cargo.toml) no longer compiles its tests check at revision OPS1c-20261208T120747-79edd9: E0061 this function takes 10 arguments but 9 arguments were supplied (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs:119). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-framework-repo-commit-core -p semio-framework-repo-command-setup -p semio-framework-repo-command-stdio -p semio-framework-repo-command-release -p semio-framework-repo-command-cpp -p semio-framework-repo-command-os -p semio-framework-repo-command-schema -p semio-framework-repo-schema-twins -p semio-framework-repo-schema-parsers -p semio-framework-repo-schema-json-text -p semio-framework-repo-schema-parsers-unowned -p semio-framework-repo-command-context -p semio-framework-repo-command-scale-fixture -p semio-framework-repo-command-code-style -p semio-framework-repo-cargo-ledger -p semio-framework-repo-cargo-growth -p semio-framework-repo-cargo-seeded-lane -p semio-framework-repo-cargo-test-policy -p semio-framework-repo-cargo-jobserver -p semio-framework-repo-cargo-generated-sources -p semio-framework-repo-cargo-base -p semio-framework-repo-cargo-capture -p semio-framework-repo-cargo-lock -p semio-framework-repo-cargo-image-shards`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-08 13:51:09",
+      "author": "ueli",
+      "system": "linux",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-framework-repo-cargo-generated-sources` (Cargo.toml) no longer compiles its tests check at revision OPS1c-20261208T120747-79edd9: E0061 this function takes 10 arguments but 9 arguments were supplied (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs:119). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-framework-repo-commit-core -p semio-framework-repo-command-setup -p semio-framework-repo-command-stdio -p semio-framework-repo-command-release -p semio-framework-repo-command-cpp -p semio-framework-repo-command-os -p semio-framework-repo-command-schema -p semio-framework-repo-schema-twins -p semio-framework-repo-schema-parsers -p semio-framework-repo-schema-json-text -p semio-framework-repo-schema-parsers-unowned -p semio-framework-repo-command-context -p semio-framework-repo-command-scale-fixture -p semio-framework-repo-command-code-style -p semio-framework-repo-cargo-ledger -p semio-framework-repo-cargo-growth -p semio-framework-repo-cargo-seeded-lane -p semio-framework-repo-cargo-test-policy -p semio-framework-repo-cargo-jobserver -p semio-framework-repo-cargo-generated-sources -p semio-framework-repo-cargo-base -p semio-framework-repo-cargo-capture -p semio-framework-repo-cargo-lock -p semio-framework-repo-cargo-image-shards`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

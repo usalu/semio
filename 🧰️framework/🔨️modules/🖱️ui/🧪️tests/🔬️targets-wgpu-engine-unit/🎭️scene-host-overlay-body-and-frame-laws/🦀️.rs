@@ -528,3 +528,22 @@ fn frame_with_a_scene_host_still_paints_ancestor_chrome_around_the_hosted_slot()
     assert_eq!(host.last_surface_id.as_deref(), Some("surface.nested"));
 }
 //#endregion 🔖️SceneHostTests
+
+
+#[test]
+fn restartable_scene_progress_tracks_real_sample_changes() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🔣️raster-progress.json")).unwrap();
+    let mut cursor = ScenePaintCursor::default();
+    let mut serial = 0;
+    for row in rows.as_array().unwrap() {
+        let before = cursor.progress_witness().5;
+        cursor.observe_external_sample(row["stage"].as_u64().unwrap() as u8, row["generation"].as_u64().unwrap(), row["completed"].as_u64().unwrap(), row["total"].as_u64().unwrap(), row["done"].as_bool().unwrap()).unwrap();
+        serial += u64::from(row["changed"].as_bool().unwrap());
+        assert_eq!(cursor.progress_witness().5, serial);
+        assert_eq!(cursor.progress_witness().5 != before, row["changed"].as_bool().unwrap());
+    }
+    cursor.advance_phase().unwrap();
+    assert_eq!(cursor.progress_witness().5, 0);
+    cursor.observe_external_progress(12).unwrap();
+    assert!(cursor.observe_external_progress(5).is_err(), "strict producers still refuse decreasing counters");
+}

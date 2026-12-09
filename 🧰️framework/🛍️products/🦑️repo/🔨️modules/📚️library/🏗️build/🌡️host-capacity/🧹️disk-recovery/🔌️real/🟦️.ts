@@ -32,6 +32,7 @@ import {LAND_CHECKOUT_PROTOCOL_V1,landCheckoutRecordPathV1,landOverlayBaseLocked
 import {retireCompiledCacheV1} from "../🧺️bounds/📦️compiled-cache/🟦️.ts";
 import {cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {applyBoundV1,boundedBytesV1,DISK_BOUNDS_V1,finishedReadVerdictV1,selectExpiredV1,selectRotatedV1,selectTemporaryV1} from "../🧺️bounds/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🔌️ Where the real writers live and what they may touch: the workspace, the home of the user, the temporary directory, the user id, the clock, the liveness of a process and the one spawn of the product's own collector; tests replace every one of them. */
 /** 🚪️ Asks the shared fleet store at the gate before an area touches it: `true` while it answers, otherwise the reason is reported in the language of the run (both when none is chosen) and the area counts nothing and frees nothing, so `repo cache gc` never waits on a volume that holds its opens.
@@ -62,7 +63,7 @@ export async function runLedgerCollectorV1(workspace:string,environment:Readonly
  await new Promise<void>((accept,reject)=>{
   const [command,args,env]=bootstrapRepoCommandV1(workspace,["cache","gc",...areas===undefined?[]:["--area="+areas],...reclaimBytes!==undefined&&reclaimBytes>0?["--reclaim="+Math.ceil(reclaimBytes)]:[],...dryRun?["--dry-run"]:[]],{...graphCollectorEnvironmentV1(environment),[INODE_PRESSURE_V1.environment]:inodePressure===undefined?undefined:JSON.stringify(inodePressure),...inodePressure===undefined?{}:{[INODE_PRESSURE_V1.developmentEnvironment]:"1"},[DISK_RECOVERY_POLICY_V1.environmentChild]:"1",...marks},executable??[environment.SEMIO_REPO_BINARY||"repo"]);
   const child=spawn(command,args,{cwd:workspace,env,stdio:"ignore",windowsHide:true,signal});
-  child.on("error",reject);child.on("exit",code=>code===0?accept():reject(Error("repo cache gc exited with "+code)));
+  child.on("error",reject);child.on("exit",code=>code===0?accept():reject(refuseBuildV1("failed","host-capacity.repo-cache-gc-exited-with",{code:String(code)})));
  });
 }
 
@@ -118,11 +119,21 @@ export async function runImageReclaimV1(workspace:string,partition:string,enviro
  });
 }
 
-/** 🗃️ Compacts the replica store in this process through the store's own compaction in apply mode, with the compaction settings of the topology (`replica.compaction`); the import is lazy so that only a group server loads the replica module. */
-export async function compactReplicaStoreV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<ReplicaCompactionV1>{
- const replica=await import("../../../../../🤝️shared-worktree/🔁️replica/🟦️.ts"),topology=(await import("../../../../../🤝️shared-worktree/🗺️topology/🔣️.json",{with:{type:"json"}})).default as {replica:{compaction:Parameters<typeof replica.fleetCompactV1>[2]}};
- const result=await replica.fleetCompactV1(storeRoot,originId,topology.replica.compaction,"apply",signal,()=>undefined,Date.now,{blobs:true});
- return{skipped:result.skipped,bytes:result.blobBytes+result.segmentBytes};
+/** 🗃️ Compacts the replica store through the native `repo replica compaction --apply --json` (the binary of `SEMIO_REPO_BINARY`, else `repo` of the path), which reads the compaction settings of the topology itself; the child is killed with the signal, which leaves the store whole (a blob it had set aside is put back by the next run), and exit 0 and 1 both carry the JSON answer (1 is `locked`, `refused` or `aborted`). */
+export function compactReplicaStoreV1(storeRoot:string,originId:string,signal?:AbortSignal,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<ReplicaCompactionV1>{
+ return new Promise((accept,fail)=>{
+  let out="";
+  const child=spawn(environment.SEMIO_REPO_BINARY||"repo",["replica","compaction","--apply","--json","--origin",originId,"--store",storeRoot,"--language","en"],{env:{...environment} as NodeJS.ProcessEnv,stdio:["ignore","pipe","ignore"],windowsHide:true,signal});
+  child.stdout!.on("data",chunk=>{out+=String(chunk);});
+  child.on("error",fail);
+  child.on("close",code=>{
+   try{
+    const line=out.split("\n").reverse().find(item=>item.startsWith("{")),result=JSON.parse(line??"null") as {skipped:ReplicaCompactionV1["skipped"];blobBytes:number;segmentBytes:number}|null;
+    if(code!==null&&code<=1&&result!==null&&typeof result.blobBytes==="number"&&typeof result.segmentBytes==="number"){accept({skipped:result.skipped,bytes:result.blobBytes+result.segmentBytes});return;}
+   }catch{}
+   fail(Error("replica compaction answered no exact outcome (exit "+String(code)+")"));
+  });
+ });
 }
 
 /** 🗂️ Binds the registry to the real collectors of this machine: the in-process ones (rotation, age bounds, staging sweep, image sweep, the host store) and the one spawn of `repo cache gc` that serves every ledger row once; the manual rows stay without a collector and are only listed. */
@@ -160,7 +171,7 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
      if(!child.isDirectory()||landOverlayBaseLockedV1(base,alive))continue;
      const orphaned=landOverlayBaseOrphanedV1(base,alive);
      freed+=(await applyBoundV1({
-      directory:base,limit,dryRun,signal,
+      directory:base,limit,dryRun,signal,recentMs:orphaned?undefined:bounds.landOverlays.maximumAgeMilliseconds,
       candidate:entry=>!remoteCleanProtectedNameV1(entry.name)&&!remoteWorkerOverlayNameV1(entry.name),
       select:entries=>orphaned?entries.map(entry=>entry.name):selectExpiredV1(entries,now(),bounds.landOverlays),
      })).freedBytes;
@@ -204,7 +215,7 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
      return trees.bytes+files.bytes;
     }};
    }
-   case "nx-native-data":return{...base,measure:async()=>readNativeShardsV1(context.workspace).reduce((sum,fact)=>sum+planNativeShardReliefV1([fact]).reduce((bytes,item)=>bytes+item.bytes,0),0),collect:async({signal})=>(await relieveNativeShardsV1({facts:readNativeShardsV1(context.workspace),hold:nativeShardHoldV1(context.workspace),language:context.language??"en",dryRun,signal})).freedBytes};
+   case "nx-native-data":return{...base,measure:async()=>readNativeShardsV1(context.workspace).reduce((sum,fact)=>sum+planNativeShardReliefV1([fact]).reduce((bytes,item)=>bytes+item.bytes,0),0),collect:async({signal})=>(await relieveNativeShardsV1({facts:readNativeShardsV1(context.workspace),hold:nativeShardHoldV1(context.workspace),language:context.language??"both",dryRun,signal})).freedBytes};
    case "leaked-images":return{...base,measure:async()=>0,collect:async({signal})=>{if(process.platform==="darwin"&&!dryRun)await sweepWorkspaceSandboxImagesV1(context.workspace,signal);return 0;}};
    case "cas-lru":return{...base,measure:async signal=>(await casUsageV1(root,signal)).bytes,collect:async({signal})=>{
     const partition=measureCasPartitionV1(root);
@@ -220,12 +231,12 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     if(context.reclaimPressure!==undefined&&free()===undefined)return 0;
     const retire=(partition:string,abort?:AbortSignal)=>context.retire?.(partition,abort,retirement)??runImageRegrowV1(context.workspace,partition,context.environment,abort,retirement,context.background===true);
     const reclaim=(partition:string,abort?:AbortSignal)=>context.reclaim?.(partition,abort,recovery)??runImageReclaimV1(context.workspace,partition,context.environment,abort,recovery,context.background===true);
-    return (await collectImageSlackV1({rows:measureImagesV1(context.workspace),targetFreeBytes:recovery?.requiredFreeBytes??(free()??0)+needBytes,pressureDevice:recovery?.device,inspectDetached:retirement!==undefined,freeBytes:free,reclaim,retire,language:context.language??"en",report:context.report,signal})).freedBytes;
+    return (await collectImageSlackV1({rows:measureImagesV1(context.workspace),targetFreeBytes:recovery?.requiredFreeBytes??(free()??0)+needBytes,pressureDevice:recovery?.device,inspectDetached:retirement!==undefined,freeBytes:free,reclaim,retire,language:context.language??"both",report:context.report,signal})).freedBytes;
    }};
    case "replica-store":{const role=readReplicaStoreRoleV1(context.workspace);return{...base,root:role.storeRoot??"",measure:async signal=>{if(role.kind!=="server"||!await fleetStoreAnswersV1(context,role.storeRoot))return 0;const{storeReportV1,compactionDefaultsV1}=await import("../../../../../🤝️shared-worktree/🗜️compaction/🟦️.ts"),report=await storeReportV1(role.storeRoot!,compactionDefaultsV1,now(),signal,true);return report.reclaimable.bytes+(report.reclaimable.blobs?.bytes??0);},describe:async()=>({root:role.storeRoot??"",command:role.kind==="worker"?"on "+role.groupId+"-server: "+row.command:row.command}),collect:async({signal})=>{
     if(dryRun||!await fleetStoreAnswersV1(context,role.storeRoot))return 0;
     const free=context.free??(()=>freeSpaceSyncV1(context.workspace)?.availableBytes),before=free()??0;
-    await collectReplicaStoreV1({role,compact:context.compact??compactReplicaStoreV1,language:context.language??"en",report:context.report,signal});
+    await collectReplicaStoreV1({role,compact:context.compact??compactReplicaStoreV1,language:context.language??"both",report:context.report,signal});
     return Math.max(0,(free()??before)-before);
    }};}
    case "bun-cache":return{...base,collect:async({signal})=>{
@@ -285,7 +296,7 @@ export async function relieveMachineVolumeV1(context:RealDiskContextV1,request:R
   if(partition.ownedVolume===undefined||partition.hostTotalBytes===undefined)return undefined;
   return{partition:backing.partition,totalBytes:partition.hostTotalBytes,freeBytes:partition.ownedVolume.backingFreeBytes};
  };
- const control={facts,targetFreeBytes:backing?.targetFreeBytes??request.targetFreeBytes,language:context.language??"en",...context.report===undefined?{}:{report:context.report},...request.signal===undefined?{}:{signal:request.signal}} as const;
+ const control={facts,targetFreeBytes:backing?.targetFreeBytes??request.targetFreeBytes,language:context.language??"both",...context.report===undefined?{}:{report:context.report},...request.signal===undefined?{}:{signal:request.signal}} as const;
  const registered=realDiskWritersV1(backing===undefined?context:{...context,pressure:{path:backing.path,requiredFreeBytes:backing.targetFreeBytes},free:()=>facts()?.freeBytes});
  const floor=await relieveVolumeFloorV1({...control,writers:registered});
  if(floor.reached||backing===undefined)return;
@@ -305,10 +316,10 @@ export async function relieveMachineVolumeV1(context:RealDiskContextV1,request:R
 }
 
 /** 🧺️ Applies the in-process bounds of the machine (waves, footprint logs, read verdicts, staging and temporary directories, the files the replica overwrote) as `repo cache gc` does after the ledger: each bound answers the bytes it freed, or would free in a dry run, and the line that says so in the language asked for. */
-export async function collectMachineBoundsV1(context:RealDiskContextV1,language:"en"|"de",signal?:AbortSignal):Promise<Readonly<{lines:readonly string[];freed:Readonly<Record<string,number>>}>>{
+export async function collectMachineBoundsV1(context:RealDiskContextV1,language:"en"|"de",signal?:AbortSignal,progress?:(stage:string)=>Promise<void>):Promise<Readonly<{lines:readonly string[];freed:Readonly<Record<string,number>>}>>{
  const lines:string[]=[],freed:Record<string,number>={};
  for(const writer of realDiskWritersV1(context).filter(item=>(item.row.relief==="host"||item.row.collector==="native-shards")&&["age-prune","log-rotate","staging-sweep","native-shards"].includes(item.row.collector)&&item.collect!==undefined).sort((first,second)=>first.row.priority-second.row.priority)){
-  signal?.throwIfAborted();
+  signal?.throwIfAborted();await progress?.("bound-"+writer.row.id);
   const bytes=await writer.collect!({needBytes:0,signal}).catch(()=>0);
   freed[writer.row.id]=bytes;lines.push(handleTextV1(DISK_RECOVERY_TEXTS_V1,context.dryRun===true?"bounds.dry":"bounds.freed",language,{id:writer.row.id,freed:formatDiskBytesV1(bytes)}));
  }

@@ -1,0 +1,79 @@
+[
+  {
+    "name": "first",
+    "passes": 1,
+    "ended": 1000,
+    "free": 1000,
+    "baseline": 1000,
+    "hard": 500,
+    "pending": 0,
+    "inode": false,
+    "until": 16000
+  },
+  {
+    "name": "second",
+    "passes": 2,
+    "ended": 1000,
+    "free": 1000,
+    "baseline": 1000,
+    "hard": 500,
+    "pending": 0,
+    "inode": false,
+    "until": 31000
+  },
+  {
+    "name": "bounded",
+    "passes": 20,
+    "ended": 1000,
+    "free": 1000,
+    "baseline": 1000,
+    "hard": 500,
+    "pending": 0,
+    "inode": false,
+    "until": 301000
+  },
+  {
+    "name": "decline",
+    "passes": 8,
+    "ended": 1000,
+    "free": 999,
+    "baseline": 1000,
+    "hard": 500,
+    "pending": 0,
+    "inode": false,
+    "until": 16000
+  },
+  {
+    "name": "hard",
+    "passes": 8,
+    "ended": 1000,
+    "free": 400,
+    "baseline": 400,
+    "hard": 500,
+    "pending": 0,
+    "inode": false,
+    "until": 16000
+  },
+  {
+    "name": "inode",
+    "passes": 8,
+    "ended": 1000,
+    "free": 1000,
+    "baseline": 1000,
+    "hard": 500,
+    "pending": 0,
+    "inode": true,
+    "until": 16000
+  },
+  {
+    "name": "request",
+    "passes": 8,
+    "ended": 1000,
+    "free": 1000,
+    "baseline": 1000,
+    "hard": 500,
+    "pending": 1,
+    "inode": false,
+    "until": 16000
+  }
+]

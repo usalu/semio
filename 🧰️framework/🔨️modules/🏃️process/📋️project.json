@@ -77,7 +77,8 @@
           },
           "sourceInputObservation": "freshness",
           "runtimeSourceEntries": [
-            "{workspaceRoot}/🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🧪️tests/📂️descriptors/🟦️.ts"
+            "{workspaceRoot}/🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🧪️tests/🔐️descriptors/🟦️.ts",
+            "{workspaceRoot}/🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🧪️tests/🔒️kernel-lock/🟦️.ts"
           ]
         }
       }
@@ -333,7 +334,7 @@
         }
       }
     },
-    "test-cargo-profile": {
+    "test-cargo-test-policy": {
       "executor": "repo:script",
       "cache": true,
       "dependsOn": [],
@@ -347,77 +348,7 @@
       "outputs": [],
       "options": {
         "cwd": "🧰️framework/🔨️modules/🏃️process",
-        "command": "repo ./📜️script.ts test cargo-profile"
-      }
-    },
-    "test-cargo-driver": {
-      "executor": "repo:script",
-      "cache": true,
-      "dependsOn": [],
-      "inputs": [
-        "default",
-        "^default",
-        "testEnv",
-        "reads",
-        "{projectRoot}/**/*",
-        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/🎛️commands/🧱️script-bases/🟦️.ts",
-        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/🏃️kernel-test-runner/🔣️.json",
-        "{workspaceRoot}/rust-toolchain.toml",
-        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📋️constraints/🔣️.json",
-        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json"
-      ],
-      "outputs": [],
-      "options": {
-        "cwd": "🧰️framework/🔨️modules/🏃️process",
-        "command": "repo ./📜️script.ts test cargo-driver"
-      },
-      "metadata": {
-        "semio": {
-          "closure": {
-            "resources": [
-              "{workspaceRoot}/🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/🎛️commands/🧱️script-bases/🟦️.ts",
-              "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/🏃️kernel-test-runner/🔣️.json",
-              "{workspaceRoot}/rust-toolchain.toml",
-              "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📋️constraints/🔣️.json",
-              "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json"
-            ]
-          }
-        }
-      }
-    },
-    "test-cargo-assertion-custody": {
-      "executor": "repo:script",
-      "cache": true,
-      "dependsOn": [],
-      "inputs": [
-        "default",
-        "^default",
-        "testEnv",
-        "reads",
-        "{projectRoot}/**/*",
-        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/🎛️commands/🧱️script-bases/🟦️.ts",
-        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/🏃️kernel-test-runner/🔣️.json",
-        "{workspaceRoot}/rust-toolchain.toml",
-        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📋️constraints/🔣️.json",
-        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json"
-      ],
-      "outputs": [],
-      "options": {
-        "cwd": "🧰️framework/🔨️modules/🏃️process",
-        "command": "repo ./📜️script.ts test cargo-assertion-custody"
-      },
-      "metadata": {
-        "semio": {
-          "closure": {
-            "resources": [
-              "{workspaceRoot}/🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/🎛️commands/🧱️script-bases/🟦️.ts",
-              "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/🏃️kernel-test-runner/🔣️.json",
-              "{workspaceRoot}/rust-toolchain.toml",
-              "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📋️constraints/🔣️.json",
-              "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json"
-            ]
-          }
-        }
+        "command": "repo ./📜️script.ts test cargo-test-policy"
       }
     },
     "test-resource-leases": {
@@ -593,6 +524,23 @@
       "options": {
         "cwd": "🧰️framework/🔨️modules/🏃️process",
         "command": "repo ./📜️script.ts test native-artifacts"
+      }
+    },
+    "test-native-jobserver": {
+      "executor": "repo:script",
+      "cache": true,
+      "dependsOn": [],
+      "inputs": [
+        "default",
+        "^default",
+        "testEnv",
+        "reads",
+        "{projectRoot}/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "🧰️framework/🔨️modules/🏃️process",
+        "command": "repo ./📜️script.ts test native-jobserver"
       }
     },
     "test-native-component-streaming": {
@@ -823,28 +771,6 @@
       "options": {
         "cwd": "🧰️framework",
         "command": "repo ./🔨️modules/🏃️process/📜️script.ts command --config ./⚙️configuration/🏃️process/🔣️.json --cwd 🔨️modules/🏃️process -- repo ./📜️script.ts test command-cold"
-      }
-    },
-    "test-cargo-test-leases": {
-      "executor": "repo:script",
-      "cache": false,
-      "dependsOn": [],
-      "inputs": [
-        "{projectRoot}/**/*"
-      ],
-      "outputs": [],
-      "options": {
-        "cwd": "🧰️framework/🔨️modules/🏃️process",
-        "command": "repo ./📜️script.ts test cargo-test-leases"
-      },
-      "metadata": {
-        "semio": {
-          "cache": {
-            "version": 1,
-            "class": "live",
-            "reason": "exercises-host-resources"
-          }
-        }
       }
     },
     "test-native-build-mode": {
@@ -2359,6 +2285,28 @@
           "runtimeSourceEntries": [
             "{workspaceRoot}/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🧪️tests/🟦️.ts"
           ]
+        }
+      }
+    },
+    "test-stdio-input": {
+      "executor": "repo:script",
+      "cache": false,
+      "dependsOn": [],
+      "inputs": [
+        "{projectRoot}/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "🧰️framework/🔨️modules/🏃️process",
+        "command": "repo ./📜️script.ts test stdio-input"
+      },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
+          }
         }
       }
     }

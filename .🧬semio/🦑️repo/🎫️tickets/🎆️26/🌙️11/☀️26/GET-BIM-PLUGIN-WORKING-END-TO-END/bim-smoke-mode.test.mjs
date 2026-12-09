@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { viewerOnlyMode } from "./bim-smoke-mode.mjs";
+import { houseFormatMode, viewerOnlyMode } from "./bim-smoke-mode.mjs";
 
 test("full acceptance is the default", () => {
   assert.equal(viewerOnlyMode({}), false);
@@ -13,4 +13,13 @@ test("viewer-only mode rejects editor actions and invalid values", () => {
     assert.throws(() => viewerOnlyMode({ BIM_SMOKE_VIEWER_ONLY: "1", [key]: "1" }));
   }
   assert.throws(() => viewerOnlyMode({ BIM_SMOKE_VIEWER_ONLY: "true" }));
+});
+
+test("isolated House accepts only the six named outputs", () => {
+  assert.equal(houseFormatMode({}, "office"), undefined);
+  for (const format of ["ifc", "glb", "gbxml", "svg", "bcf", "pdf"]) {
+    assert.equal(houseFormatMode({ BIM_SMOKE_HOUSE_FORMAT: format }, "house"), format);
+    assert.throws(() => houseFormatMode({ BIM_SMOKE_HOUSE_FORMAT: format }, "office"));
+  }
+  assert.throws(() => houseFormatMode({ BIM_SMOKE_HOUSE_FORMAT: "other" }, "house"));
 });

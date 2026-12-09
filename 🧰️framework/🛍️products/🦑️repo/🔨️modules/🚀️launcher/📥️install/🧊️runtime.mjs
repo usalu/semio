@@ -3,6 +3,7 @@ import { constants, lstatSync, readSync, fstatSync, openSync, closeSync, mkdirSy
 import { join, isAbsolute } from "node:path";
 import { homedir } from "node:os";
 import { bunArchiveExecutable } from "../🗃️archive/🟨️.mjs";
+import { machinePathV1 } from "../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import { nativeRepoDigestV1 } from "../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
 
 const digest = value => createHash("sha256").update(value).digest("hex");
@@ -106,7 +107,8 @@ export async function provisionBootstrapRuntimeV1(root, registry, signal, check,
     const executable=platform==="win32"?"bun.exe":"bun";
     const parent=join(runtimeRoot(registry),name), selected=join(parent,row.sha256);
     if (join(selected,executable).length>registry.cache.maximumPathLength) throw Error("Runtime executable exceeds its path bound");
-    for (const directory of [selected,join(root,...registry.cache.toolsPartition,name,row.sha256)]) {
+    const tools=machinePathV1(root,...registry.cache.toolsPartition,name,row.sha256);
+    for (const directory of platform==="win32"?[selected,tools]:[tools,selected]) {
         const existing=ready(directory,executable,row,check);
         if (existing) { await probe(existing,runtime.version); return {path:existing,version:runtime.version}; }
     }

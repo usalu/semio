@@ -1,5 +1,7 @@
 import{createHash}from"node:crypto";
 import{readFileSync}from"node:fs";
+import{columnarWitnessV1}from"../../../../🪶️bounded/🧱️columnar-witness/🟨️.mjs";
+import{processWitnessStringsV1}from"../../../../🪶️bounded/🧵️witness-strings/🟨️.mjs";
 import{mkdir,readFile,readdir,rename,rm,stat,utimes,writeFile}from"node:fs/promises";
 import{join}from"node:path";
 import{brotliCompressSync,brotliDecompressSync,constants}from"node:zlib";
@@ -91,7 +93,7 @@ export function createClosureGraphV1(){
    for(const key of removed){const held=records.get(key);if(held===undefined)continue;records.delete(key);link(key,held.edges,-1);moved.push(key);}
    for(const raw of put){
     if(typeof raw?.key!=="string"||typeof raw.name!=="string"||typeof raw.kind!=="string"||!/^[0-9a-f]{64}$/u.test(raw.digest)||!Array.isArray(raw.edges)||!raw.edges.every(edge=>typeof edge==="string"))throw refuseBuildV1("invalid","closure.graph-invalid",{part:"node"});
-    const record=Object.freeze({key:raw.key,name:raw.name,kind:raw.kind,digest:raw.digest,edges:Object.freeze([...new Set(raw.edges)].sort()),extra:raw.extra??null,entry:closureEntryDigestV1(raw.name,raw.digest)}),held=records.get(record.key);
+    const record=Object.freeze({key:raw.key,name:raw.name,kind:raw.kind,digest:raw.digest,edges:Object.freeze([...new Set(raw.edges)].sort()),extra:columnarExtraV1(raw.extra??null),entry:closureEntryDigestV1(raw.name,raw.digest)}),held=records.get(record.key);
     records.set(record.key,record);
     if(held!==undefined&&held.entry===record.entry&&sameEdges(held.edges,record.edges))continue;
     if(held!==undefined)link(record.key,held.edges,-1);
@@ -160,7 +162,9 @@ function chunkRecordsV1(bytes,digest,bases,sharing){
  if(sha(text)!==digest)throw refuseBuildV1("invalid","closure.graph-invalid",{part:"chunk"});
  const chunk=JSON.parse(text);
  if(validateJsonSchemaSubset(CHUNK_SCHEMA_V1,chunk).length)throw refuseBuildV1("invalid","closure.graph-invalid",{part:"chunk"});
+  const held=chunk.records.map(record=>{const extra=record[5],witness=extra?.witness;if(witness===undefined||witness===null||typeof witness!=="object")return undefined;extra.witness=null;return witness;});
   internJsonStringsV1(chunk.records,graphStringInternerV1);
+  held.forEach((witness,at)=>{if(witness!==undefined)chunk.records[at][5].witness=witness;});
  return chunk.records.map(([key,name,kind,digest,edges,extra])=>({key,name,kind,digest,edges,extra:sharedExtraV1(unpooledExtraV1(extra,bases),sharing)}));
 }
 /** 🧵️ The typed rows `[kind, path, fact]` of witnesses share one tuple within their pool. A load drops its temporary table after reconstruction; graph construction holds its own pool weakly so removed witnesses release their entries.
@@ -179,13 +183,14 @@ export function createWitnessSharingV1(weak=false){
   rows.set(name,expired===undefined?row:new WeakRef(row));expired?.register(row,[path,name]);return row;
  };
  const tuple=row=>fields(row[0],row[1],row[2],row);
- const witness=value=>{if(value===null||typeof value!=="object"||!Array.isArray(value.typed))return value;value.typed=value.typed.map(tuple);return value;};
+ const witness=value=>value===null||typeof value!=="object"||!Array.isArray(value.typed)?value:columnarWitnessV1(value,processWitnessStringsV1());
  return Object.freeze({fields,tuple,witness});
 }
+const columnarExtraV1=extra=>{const witness=extra?.witness;return witness!==null&&typeof witness=="object"&&Array.isArray(witness.typed)?{...extra,witness:columnarWitnessV1({...witness},processWitnessStringsV1())}:extra;};
 const sharedExtraV1=(extra,sharing)=>{const witness=extra?.witness;return witness!==null&&typeof witness==="object"&&Array.isArray(witness.typed)?{...extra,witness:sharing.witness({...witness})}:extra;};
 /** 🧺️ The shared layers of the witnesses of one stored graph: a witness names its `base` (what the nodes of one pass share, thousands of rows) by index and the graph stores each distinct base once, in the pool the head names, so a node costs what it read itself and a loaded graph holds one copy of each base.
  * @see ./🧬️schema/🔣️.json */
-function createBasePoolV1(){const bases=[],byObject=new Map(),byText=new Map();return{bases,at(base){let found=byObject.get(base);if(found!==undefined)return found;const text=JSON.stringify(base);found=byText.get(text);if(found===undefined){found=bases.push(base)-1;byText.set(text,found);}byObject.set(base,found);return found;}};}
+function createBasePoolV1(){const bases=[],byObject=new Map(),byText=new Map();return{bases,at(base){let found=byObject.get(base);if(found!==undefined)return found;const text=sha(JSON.stringify(base));found=byText.get(text);if(found===undefined){found=bases.push(base)-1;byText.set(text,found);}byObject.set(base,found);return found;}};}
 const pooledExtraV1=(extra,pool)=>{const witness=extra?.witness;return witness!==null&&typeof witness==="object"&&witness.base!==undefined&&witness.base!==null?{...extra,witness:{...witness,base:pool.at(witness.base)}}:extra;};
 const unpooledExtraV1=(extra,bases)=>{const witness=extra?.witness;if(witness===null||typeof witness!=="object"||witness.base===undefined||witness.base===null)return extra;const base=bases[witness.base];if(base===undefined)throw refuseBuildV1("invalid","closure.graph-invalid",{part:"pool"});return{...extra,witness:{...witness,base}};};
 /** 📥️ The bases of the pool a head names (none when it names none), checked against its digest. */

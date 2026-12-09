@@ -15,6 +15,14 @@
         "maximumConsumers": 4096
       }
     },
+    "Sweep": {
+      "const": {
+        "suffix": ".sweep.json",
+        "intervalMs": 86400000,
+        "rules": 2,
+        "skipped": [".git", ".cache", "target", "dist"]
+      }
+    },
     "Key": {"type": "string", "pattern": "^[a-f0-9]{20}$"},
     "Generation": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "Link": {"type": "string", "minLength": 1, "maxLength": 256},

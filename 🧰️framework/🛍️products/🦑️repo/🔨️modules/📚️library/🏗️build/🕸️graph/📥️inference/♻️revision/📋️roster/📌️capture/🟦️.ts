@@ -12,6 +12,7 @@ import {readComponentRoster} from "../../../🪢️revision-graph/🟨️.mjs";
 import manifest from "../../../🗂️components/🔣️.json" with{type:"json"};
 import {declaredInferenceProtocolV1,readCapturedConformanceV1} from "../../../🔖️stamps/🟨️.mjs";
 import policySchema from "./🔣️.json" with{type:"json"};
+import { refuseBuildV1 } from "../../../../../📖️texts/🟦️.ts";
 
 const policy=policySchema.definitions.Policy.const;
 type DigestRow=Readonly<{kind:"digest";path:string;fact:Readonly<{sha256:string}>}>;
@@ -41,10 +42,10 @@ export async function readCapturedImplementationV1(root:string,original:ScriptIn
   let probes=0,textBytes=0;
   const checkpoint=()=>{
    checkScriptInvocation(original);
-   if(++probes>policy.maximumSourceProbes)throw Error("Conformance Source probe capacity exceeded");
+   if(++probes>policy.maximumSourceProbes)throw refuseBuildV1("invalid","graph.conformance-source-probe-capacity-exceeded");
   };
   const lookup=(path:string)=>{
-   if(workspacePath(root,path)===undefined)throw Error("Conformance Source left the held workspace");
+   if(workspacePath(root,path)===undefined)throw refuseBuildV1("failed","graph.conformance-source-left-the-held-workspace");
    const saved=positive.get(path);
    if(saved!==undefined)return saved;
    checkpoint();
@@ -54,7 +55,7 @@ export async function readCapturedImplementationV1(root:string,original:ScriptIn
   };
   const shaOf=(path:string)=>{
    const digest=lookup(path);
-   if(digest===undefined)throw Error("Conformance Source is outside the admitted selection");
+   if(digest===undefined)throw refuseBuildV1("invalid","graph.conformance-source-is-outside-the-admitted-selection");
    return digest;
   };
   const read=(path:string)=>{
@@ -62,16 +63,16 @@ export async function readCapturedImplementationV1(root:string,original:ScriptIn
    if(cached!==undefined)return cached;
    shaOf(path);
    const text=held.text(path,policy.maximumSourceTextFileBytes);
-   if(text===undefined)throw Error("Held conformance Source text required");
+   if(text===undefined)throw refuseBuildV1("invalid","graph.held-conformance-source-text-required");
    textBytes+=Buffer.byteLength(text);
-   if(textBytes>policy.maximumSourceTextBytes)throw Error("Conformance Source text capacity exceeded");
+   if(textBytes>policy.maximumSourceTextBytes)throw refuseBuildV1("invalid","graph.conformance-source-text-capacity-exceeded");
    texts.set(path,text);
    return text;
   };
   const fileExists=(path:string)=>{
    if(absent.has(path))return false;
    if(lookup(path)!==undefined)return true;
-   if(!missingFile(path))throw Error("Conformance Source candidate is unproven");
+   if(!missingFile(path))throw refuseBuildV1("failed","graph.conformance-source-candidate-is-unproven");
    absent.add(path);
    return false;
   };
@@ -79,7 +80,7 @@ export async function readCapturedImplementationV1(root:string,original:ScriptIn
   for(const row of loadedGraphImplementationRowsV1){
    const path=workspacePath(root,row.path);
    if(path===undefined)continue;
-   if(shaOf(row.path)!==row.fact.sha256)throw Error("Graph authority differs from held Source");
+   if(shaOf(row.path)!==row.fact.sha256)throw refuseBuildV1("invalid","graph.graph-authority-differs-from-held-source");
    rows.push({...row,path});
   }
   for(const target of producerPaths){

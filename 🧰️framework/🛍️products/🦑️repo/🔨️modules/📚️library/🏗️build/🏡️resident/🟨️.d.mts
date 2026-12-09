@@ -20,6 +20,7 @@ export * from "./🔄️reload/🟨️.mjs";
 export * from "./📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 export * from "./🔐️consent/🟨️.mjs";
 export * from "./🔐️consent/🧷️responsibility/🟨️.mjs";
+export * from "./🔐️consent/🚧️blocked/🟨️.mjs";
 
 /** 🧾️ The members of the resident service, re-exported from the module that declares each one. */
 export {scanListingV1} from "./🔌️ports/📋️listing/🟨️.mjs";
@@ -29,6 +30,7 @@ export {journalGraphSeamsV1, relativeFactPathV1} from "./🕰️graph-hooks/🔌
 export {hostEndpointsV1, workspaceIdV1} from "./📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 export {createWatchSupervisorV1} from "./🔭️watch/🟨️.mjs";
 export {createResponsibilityWatchV1, responsiblePidV1} from "./🔐️consent/🧷️responsibility/🟨️.mjs";
+export {consentBlockedFaultV1, gateConsentBlockedV1, probeConsentBlockedV1, refuseConsentBlockedV1} from "./🔐️consent/🚧️blocked/🟨️.mjs";
 export {createIndexPoolV1} from "./🏛️service/🌐️host/🧊️pool/🟨️.mjs";
 export {createHostReloadV1, replaceHostServiceV1} from "./🔄️reload/🟨️.mjs";
 export {createFilterV1, createOwnerIndexV1, createWorkspaceStateV1, outputSignatureV1} from "./🗃️state/🟨️.mjs";

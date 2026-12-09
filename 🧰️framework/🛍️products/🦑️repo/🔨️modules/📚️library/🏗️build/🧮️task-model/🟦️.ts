@@ -124,10 +124,10 @@ export function buildTaskInputsV1(graph:BuildGraphV1,task:Pick<BuildTaskV1,"proj
   return {kind:"file",exclude,pattern:text.replace(/\{projectRoot\}|\{workspaceRoot\}\/?/gu,token=>token==="{projectRoot}"?root:"").replace(/^\.\//u,"").replace(/^\/+/u,"")};
  };
  const expand=(inputs:readonly unknown[],project:string,depth=0):BuildTaskInputV1[]=>{
-  if(depth>POLICY.maximumDepth)throw Error("Build input expansion bound exceeded");
+  if(depth>POLICY.maximumDepth)throw refuseBuildV1("invalid","task-model.build-input-expansion-bound-exceeded");
   const declared=groups(project);
   return inputs.flatMap((input):BuildTaskInputV1[]=>{
-   if(++entries>POLICY.maximumEntries)throw Error("Build input expansion bound exceeded");
+   if(++entries>POLICY.maximumEntries)throw refuseBuildV1("invalid","task-model.build-input-expansion-bound-exceeded");
    if(typeof input==="string"){
     if(input.startsWith("^")){const name=input.slice(1);return dependencies(project).flatMap(owner=>name.startsWith("{projectRoot}")||name.startsWith("{workspaceRoot}")?expand([name],owner,depth+1):named(name,owner,depth));}
     if(Object.hasOwn(declared,input))return named(input,project,depth);
@@ -152,9 +152,9 @@ export function buildTaskInputsV1(graph:BuildGraphV1,task:Pick<BuildTaskV1,"proj
 /** 🏷️ Decides whether a task replays from a cache and records why not; it fails closed: only a deterministic class or an explicit `cache: true` with declared outputs replays, and a pure ordering task always does. */
 export function buildCacheDecisionV1(task:Pick<BuildTaskV1,"id"|"definition">,skipCache:boolean):BuildCacheDecisionV1{
  const row=(task.definition as {metadata?:{semio?:{cache?:unknown}}}).metadata?.semio?.cache;
- if(row!==undefined&&validateJsonSchemaSubset(targetCacheSchema,row,targetCacheSchema).length)throw Error(`Closed repository cache decision required: ${task.id}`);
+ if(row!==undefined&&validateJsonSchemaSubset(targetCacheSchema,row,targetCacheSchema).length)throw refuseBuildV1("invalid","task-model.closed-repository-cache-decision-required",{id:String(task.id)});
  const klass=row===undefined?undefined:(row as {class:string}).class,forbidden=klass!==undefined&&klass!=="deterministic",noop=task.definition.execution.kind==="noop";
- if(forbidden&&!noop&&task.definition.cache===true)throw Error(`Conflicting cache declaration: ${task.id} declares cache with class ${klass}`);
+ if(forbidden&&!noop&&task.definition.cache===true)throw refuseBuildV1("failed","task-model.conflicting-cache-declaration-declares-cache-with-class",{id:String(task.id),klass:String(klass)});
  return task.definition.continuous?{cache:false,reason:"continuous"}:skipCache?{cache:false,reason:"skipped"}:noop?{cache:true}:forbidden?{cache:false,reason:klass as BuildUncachedReasonV1}:task.definition.cache===false?{cache:false,reason:"declared"}:task.definition.cache!==true&&klass!=="deterministic"?{cache:false,reason:"undeclared"}:!Array.isArray(task.definition.outputs)?{cache:false,reason:"unbounded"}:{cache:true};
 }
 

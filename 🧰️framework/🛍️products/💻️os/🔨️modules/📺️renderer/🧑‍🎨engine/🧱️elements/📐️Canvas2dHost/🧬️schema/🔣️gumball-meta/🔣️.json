@@ -26,6 +26,11 @@
         "gestureActions": { "$ref": "#/definitions/GestureActions" },
         "pivotLayer": { "$ref": "#/definitions/Point", "description": "The pivot in layer (world) units — where the handles are painted and what a turn or scaling is measured about." },
         "modelToLayer": { "$ref": "#/definitions/ModelToLayer" },
+        "bodies": {
+          "type": "array",
+          "description": "The selected objects' bodies as layer-unit rectangles [x, y, width, height]. A press inside one (and on no handle) grabs the whole selection for a free move along both axes, gated by `config.moveAxes`; a press outside them reaches the canvas, which selects as under any other tool.",
+          "items": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }
+        },
         "selectionIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
         "config": { "$ref": "#/definitions/Config" }
       }

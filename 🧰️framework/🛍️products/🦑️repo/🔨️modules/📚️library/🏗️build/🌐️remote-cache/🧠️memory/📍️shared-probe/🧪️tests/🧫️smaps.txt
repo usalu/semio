@@ -1,0 +1,7 @@
+00400000-ffffffffff601000 ---p 00000000 00:00 0                          [rollup]
+Rss:             6291456 kB
+Pss:             5242880 kB
+Pss_Anon:        5000000 kB
+Shared_Clean:      11111 kB
+Swap:              2048 kB
+SwapPss:           1024 kB

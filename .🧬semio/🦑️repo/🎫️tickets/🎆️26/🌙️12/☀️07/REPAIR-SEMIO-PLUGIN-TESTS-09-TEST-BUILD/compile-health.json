@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-tests-09",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e",
+ "origin": "g1-m06",
+ "atMs": 1796671336788,
+ "digest": "d64d8b4e62cd3750",
+ "firstError": {
+  "target": "lib:semio_plugin_tests_09",
+  "message": "cannot find macro `app_commands` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🫐️tests-09/../../🪝️mounts/📜️wp2-declaration/🧪️hosts/🎯️app-commands/../../../../🧪️tests/🔬️app-app-commands/🦀️.rs",
+  "line": 99
+ }
+}

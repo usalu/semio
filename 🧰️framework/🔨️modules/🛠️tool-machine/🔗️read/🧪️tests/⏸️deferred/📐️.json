@@ -12,7 +12,7 @@
   },
   "$defs": {
     "reason": { "enum": ["tool", "blur", "captureLost", "baseMoved", "frozen", "retired"] },
-    "hostEvent": { "enum": ["blur", "captureLost", "utilityChanged", "retiring", "timeTravelFrozen", "baseMoved"] },
+    "hostEvent": { "enum": ["blur", "captureLost", "utilityChanged", "toolChanged", "retiring", "timeTravelFrozen", "baseMoved"] },
     "action": {
       "oneOf": [
         { "type": "object", "required": ["host"], "additionalProperties": false, "properties": { "host": { "$ref": "#/$defs/hostEvent" } } },

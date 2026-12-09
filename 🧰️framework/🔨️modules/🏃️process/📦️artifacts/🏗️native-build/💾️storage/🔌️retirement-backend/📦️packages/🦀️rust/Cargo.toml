@@ -1,0 +1,19 @@
+[package]
+name = "semio-framework-native-storage-retirement-backend"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The strategy of the native storage retirement checks: persistent for kernel-mounted images, fixed otherwise."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-retirement-backend"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]

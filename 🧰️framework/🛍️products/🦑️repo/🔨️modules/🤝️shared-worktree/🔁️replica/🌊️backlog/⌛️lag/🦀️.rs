@@ -1,6 +1,6 @@
 //! ⌛️ Determines canonical replica lag from attested cursors, flat heads and published journal ranges.
 
-use super::tail::{self, Range};
+use super::{model, tail::{self, Range}};
 use semio_framework_repo_dashboard_fleet::store::origin_names;
 use semio_framework_schema_validator::{JsonValue, OwnedJsonSchemaValidator, ValidationControl};
 use serde_json::{Value, json};
@@ -45,6 +45,20 @@ fn attestation(path: &Path, origin: &str) -> io::Result<Option<Attestation>> {
         Err(error) => return Err(error),
     };
     if !regular { return Ok(None); }
+    let stamp = symlink_metadata(&file).ok().map(|metadata| (metadata.len(), model::nanos(&metadata)));
+    let key = format!("attestation\u{1f}{}", file.display());
+    if let Some(known) = stamp.and_then(|(size, modified)| model::blob(&key, size, modified)).and_then(|row| recalled(&row)) { return Ok(Some(known)); }
+    let found = read_attestation(&file, origin, limit)?;
+    if let (Some((size, modified)), Some(found)) = (stamp, &found) { model::remember_blob(&key, size, modified, json!({"cursors": found.cursors.iter().map(|(origin, (segment, bytes))| (origin.clone(), json!([segment, bytes]))).collect::<serde_json::Map<_, _>>(), "document": found.document, "older": found.older})); }
+    Ok(found)
+}
+
+fn recalled(row: &Value) -> Option<Attestation> {
+    let cursors = row["cursors"].as_object()?.iter().map(|(origin, cursor)| Some((origin.clone(), (cursor[0].as_u64()?, cursor[1].as_u64()?)))).collect::<Option<Cursors>>()?;
+    Some(Attestation { cursors, document: row["document"].as_str()?.to_owned(), older: row["older"].as_bool()? })
+}
+
+fn read_attestation(file: &Path, origin: &str, limit: u64) -> io::Result<Option<Attestation>> {
     let mut bytes = Vec::new();
     match File::open(file).and_then(|input| input.take(limit+1).read_to_end(&mut bytes)) {
         Ok(_) => {},
@@ -81,15 +95,22 @@ fn physical_head(store: &semio_framework_filesystem_workspace::Workspace, origin
     serde_json::from_str(&text).map(Some).map_err(io::Error::other)
 }
 
-pub(in super::super) fn read_published_heads(root: PathBuf, input: impl Read) -> io::Result<Value> {
-    let definitions = &super::super::SCHEMA["definitions"];
-    let maximum = definitions["NativeReplicaHeadPolicy"]["const"]["maximumInputBytes"].as_u64().unwrap();
+pub(crate) fn read_published_heads(root: PathBuf, input: impl Read) -> io::Result<Value> {
+    read_published_heads_with_definitions(root, input, &super::super::SCHEMA["definitions"])
+}
+
+fn read_published_heads_with_definitions(root: PathBuf, input: impl Read, definitions: &Value) -> io::Result<Value> {
+    let invalid_schema = |field: &str| io::Error::new(io::ErrorKind::InvalidData, format!("invalid replica head runtime schema: {field}"));
+    let maximum = definitions["NativeReplicaHeadPolicy"]["const"]["maximumInputBytes"].as_u64()
+        .and_then(|value| value.checked_add(1)).ok_or_else(|| invalid_schema("NativeReplicaHeadPolicy.maximumInputBytes"))?;
+    let max_items = definitions["NativeReplicaHeadRequest"]["maxItems"].as_u64()
+        .ok_or_else(|| invalid_schema("NativeReplicaHeadRequest.maxItems"))?;
     let mut bytes = Vec::new();
-    input.take(maximum + 1).read_to_end(&mut bytes)?;
+    input.take(maximum).read_to_end(&mut bytes)?;
     let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "invalid published head request");
-    if bytes.len() as u64 > maximum { return Err(invalid()); }
+    if bytes.len() as u64 >= maximum { return Err(invalid()); }
     let origins: Vec<String> = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
-    if origins.len() as u64 > definitions["NativeReplicaHeadRequest"]["maxItems"].as_u64().unwrap()
+    if origins.len() as u64 > max_items
         || origins.iter().any(|name| !super::origin(name))
         || origins.iter().collect::<BTreeSet<_>>().len() != origins.len() { return Err(invalid()); }
     let observed = (|| {
@@ -122,6 +143,15 @@ fn flat_head(name: &str) -> Option<Head> {
 
 fn heads(base: &Path) -> io::Result<Vec<Head>> {
     let directory = base.with_file_name("heads");
+    let stamp = symlink_metadata(&directory).ok().map(|metadata| model::nanos(&metadata));
+    let key = format!("heads\u{1f}{}", directory.display());
+    if let Some(rows) = stamp.and_then(|modified| model::blob(&key, 0, modified)).and_then(|row| row.as_array().and_then(|rows| rows.iter().map(|row| Some(Head { source: row[0].as_str()?.to_owned(), position: (row[1].as_u64()?, row[2].as_u64()?), events: row[3].as_u64()? })).collect::<Option<Vec<_>>>())) { return Ok(rows); }
+    let rows = list_heads(&directory)?;
+    if let Some(modified) = stamp { model::remember_blob(&key, 0, modified, json!(rows.iter().map(|row| json!([row.source, row.position.0, row.position.1, row.events])).collect::<Vec<_>>())); }
+    Ok(rows)
+}
+
+fn list_heads(directory: &Path) -> io::Result<Vec<Head>> {
     let entries = match read_dir(directory) {
         Ok(entries) => entries,
         Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => return Ok(Vec::new()),
@@ -197,9 +227,30 @@ fn observe(base: &Path, share: bool, workspace: Option<&Path>, send: &mpsc::Send
     tail::ordered_tail(base, ranges, budget["tailEvents"].as_u64().expect("watch backlog tail events"), local.as_deref(), send)
 }
 
-pub(in super::super) fn collect(base: PathBuf, share: bool, workspace: Option<PathBuf>, send: mpsc::Sender<Value>) -> io::Result<()> {
+pub(crate) fn collect(base: PathBuf, share: bool, workspace: Option<PathBuf>, send: mpsc::Sender<Value>) -> io::Result<()> {
     let result = observe(&base, share, workspace.as_deref(), &send);
+    let _ = model::save(super::limit("maximumModelBytes"));
     if let Err(error) = &result { let _ = send.send(json!({"type":"error","message":error.to_string()})); }
     let _ = send.send(json!({"type":"complete","complete":result.is_ok()}));
     Ok(())
+}
+
+#[cfg(test)]
+mod head_policy_tests {
+    use super::*;
+
+    #[test]
+    fn projected_limits_fail_closed() {
+        let fixtures: Value = serde_json::from_str(include_str!("../🧪️tests/📏️head-policy.json")).unwrap();
+        for case in fixtures.as_array().unwrap() {
+            let result = read_published_heads_with_definitions(PathBuf::new(), &b"[]"[..], &case["definitions"]);
+            if let Some(field) = case["error"].as_str() {
+                let error = result.unwrap_err();
+                assert_eq!(error.kind(), io::ErrorKind::InvalidData, "{}", case["name"]);
+                assert!(error.to_string().contains(field), "{}: {error}", case["name"]);
+            } else {
+                assert_eq!(result.unwrap(), json!({"type":"heads","heads":{}}), "{}", case["name"]);
+            }
+        }
+    }
 }

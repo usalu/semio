@@ -11,8 +11,8 @@ function bounded(value:number,max:number):bigint{if(!Number.isInteger(value)||va
 function scalar(row:SqliteRow,index:number,max:number):number{const value=artifactSqliteInteger(row,index);if(value<0n||value>BigInt(max))throw Error("Semio image scalar exceeds its native width");return Number(value);}
 function space(value:string):SemioColorspace{switch(value){case "rgb":case "rgba":case "grayscale":case "indexed":return value;case "grayscale_alpha":return "grayscaleAlpha";default:throw Error("unknown Semio image colorspace");}}
 function identity(row:SqliteRow,columns:number):void{if(row.rowid<=0n||row.values.length!==columns||artifactSqliteInteger(row,0)!==row.rowid)throw Error("invalid Semio image identity or column shape");}
-async function bytes(input:readonly number[],options:ArtifactSqliteOptions):Promise<Uint8Array>{artifactSqliteValueBudget(input.length,options);await artifactSqliteCheckpoint(options,"projectSnapshot",0,input.length);const result=new Uint8Array(input.length);for(let i=0;i<input.length;i++){result[i]=Number(bounded(input[i]!,255));if((i+1)%256===0)await artifactSqliteCheckpoint(options,"projectSnapshot",i+1,input.length);}return result;}
-async function profile(row:SqliteRow,options:ArtifactSqliteOptions):Promise<number[]>{const value=row.values[6];if(!(value instanceof Uint8Array))throw Error("Semio image ICC requires BLOB storage");await artifactSqliteCheckpoint(options,"reconstructSnapshot",0,value.length);const out:number[]=[];for(let i=0;i<value.length;i++){out.push(value[i]!);if((i+1)%256===0)await artifactSqliteCheckpoint(options,"reconstructSnapshot",i+1,value.length);}return out;}
+async function bytes(input:Uint8Array,options:ArtifactSqliteOptions):Promise<Uint8Array>{artifactSqliteValueBudget(input.length,options);await artifactSqliteCheckpoint(options,"projectSnapshot",0,input.length);const result=input.slice();await artifactSqliteCheckpoint(options,"projectSnapshot",input.length,input.length);return result;}
+async function profile(row:SqliteRow,options:ArtifactSqliteOptions):Promise<Uint8Array>{const value=row.values[6];if(!(value instanceof Uint8Array))throw Error("Semio image ICC requires BLOB storage");await artifactSqliteCheckpoint(options,"reconstructSnapshot",0,value.length);const out=value.slice();await artifactSqliteCheckpoint(options,"reconstructSnapshot",value.length,value.length);return out;}
 
 /** 📤️ Materialize each retained channel octet without imposing renderer dimensions. */
 export async function semioImageSnapshotToSqliteDatabase(snapshot:SemioImageSnapshot,options:ArtifactSqliteOptions={}):Promise<SqliteDatabase>{
@@ -45,7 +45,7 @@ export async function semioImageSnapshotFromSqliteDatabase(database:SqliteDataba
    identity(sample,5);if(artifactSqliteInteger(sample,1)!==row.rowid||scalar(sample,3,3)!==rgba8.length%4)throw Error("invalid Semio image sample parent or channel");
    rgba8.push(scalar(sample,4,255));await index.take(sample);
   }
-  frames.push({delayMs:scalar(row,3,4294967295),rgba8});
+  frames.push({delayMs:scalar(row,3,4294967295),rgba8:Uint8Array.from(rgba8)});
  }
  for(const row of await index.grouped("semio_image_metadata",1n)){identity(row,5);artifactSqliteDocumentReference(row,1);await index.take(row);metadata.push({key:artifactSqliteText(row,3),value:artifactSqliteText(row,4)});}
  await index.finish();return{schema:artifactSqliteText(document,1),width,height,colorspace,bitDepth,icc,frames,metadata};

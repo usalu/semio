@@ -1,0 +1,14 @@
+{
+  "strategies": [
+    { "platform": "win32", "strategy": "move-aside" },
+    { "platform": "darwin", "strategy": "rename-over" },
+    { "platform": "linux", "strategy": "rename-over" }
+  ],
+  "cases": [
+    { "id": "posix-renames-over", "platform": "linux", "pid": 10, "alive": [], "files": ["/d/repo", "/n/repo"], "expect": ["/d/repo"], "operations": [["rename", "/n/repo", "/d/repo"]] },
+    { "id": "windows-moves-running-file-aside", "platform": "win32", "pid": 10, "alive": [], "files": ["/d/repo", "/n/repo"], "expect": ["/d/repo"], "operations": [["rename", "/d/repo", "/d/repo.10.old"], ["rename", "/n/repo", "/d/repo"], ["remove", "/d/repo.10.old"]] },
+    { "id": "windows-first-publication", "platform": "win32", "pid": 10, "alive": [], "files": ["/n/repo"], "expect": ["/d/repo"], "operations": [["rename", "/n/repo", "/d/repo"]] },
+    { "id": "windows-sweeps-dead-leftovers-only", "platform": "win32", "pid": 10, "alive": [77], "files": ["/d/repo", "/d/repo.55.old", "/d/repo.77.old", "/d/other.99.old", "/n/repo"], "expect": ["/d/other.99.old", "/d/repo", "/d/repo.77.old"], "operations": [["remove", "/d/repo.55.old"], ["rename", "/d/repo", "/d/repo.10.old"], ["rename", "/n/repo", "/d/repo"], ["remove", "/d/repo.10.old"]] },
+    { "id": "windows-keeps-aside-file-that-cannot-be-deleted", "platform": "win32", "pid": 10, "alive": [], "locked": ["/d/repo.10.old"], "files": ["/d/repo", "/n/repo"], "expect": ["/d/repo", "/d/repo.10.old"], "operations": [["rename", "/d/repo", "/d/repo.10.old"], ["rename", "/n/repo", "/d/repo"], ["remove", "/d/repo.10.old"]] }
+  ]
+}

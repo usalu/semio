@@ -349,6 +349,58 @@ impl MountedProductReplayRecoveryRegistry {
     }
 }
 
+/// 🔭️ Names which fixed owner custody one recovery slot holds, for read-only law observation.
+#[cfg(any(test, feature = "testkit"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProductReplayRecoveryOwnerKind {
+    Request,
+    Claim,
+    Authority,
+}
+
+/// 🔭️ Copies the observable identity of one recovery owner without exposing the owner or its raw allocations.
+#[cfg(any(test, feature = "testkit"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ProductReplayRecoveryOwnerView {
+    pub kind: ProductReplayRecoveryOwnerKind,
+    pub instance: u32,
+    pub job: u64,
+    pub placement: JobPlacement,
+    pub kind_address: usize,
+    pub input_address: usize,
+    pub disposition: RawSpawnJobDisposition,
+    pub actor: Option<ActorId>,
+    pub record_cursor: Option<usize>,
+    pub checkpoint: Option<MountedProductReplayCheckpoint>,
+}
+
+#[cfg(any(test, feature = "testkit"))]
+impl MountedProductReplayRecoveryOwner {
+    pub fn view(&self) -> ProductReplayRecoveryOwnerView {
+        let (kind, request, actor, record_cursor, checkpoint) = match self {
+            Self::Request(request) => (ProductReplayRecoveryOwnerKind::Request, request, None, None, None),
+            Self::Claim { request, actor, record_cursor, checkpoint } => (ProductReplayRecoveryOwnerKind::Claim, request, Some(*actor), Some(*record_cursor), *checkpoint),
+            Self::Authority { request, actor, checkpoint, .. } => (ProductReplayRecoveryOwnerKind::Authority, request, Some(*actor), None, *checkpoint),
+        };
+        ProductReplayRecoveryOwnerView { kind, instance: request.instance, job: request.raw.job, placement: request.placement, kind_address: request.raw.kind().as_ptr() as usize, input_address: request.raw.input().as_ptr() as usize, disposition: request.raw.disposition, actor, record_cursor, checkpoint }
+    }
+}
+
+#[cfg(any(test, feature = "testkit"))]
+impl MountedProductReplayRecoveryRegistry {
+    pub fn slot_generation(&self, index: usize) -> u64 {
+        self.slots[index].generation
+    }
+
+    pub fn slot_reserved(&self, index: usize) -> bool {
+        self.slots[index].reserved
+    }
+
+    pub fn slot_owner_view(&self, index: usize) -> Option<ProductReplayRecoveryOwnerView> {
+        self.slots[index].owner.as_ref().map(MountedProductReplayRecoveryOwner::view)
+    }
+}
+
 pub fn mounted_product_replay_recovery_registry() -> &'static Mutex<MountedProductReplayRecoveryRegistry> {
     static REGISTRY: OnceLock<Mutex<MountedProductReplayRecoveryRegistry>> = OnceLock::new();
     REGISTRY.get_or_init(|| Mutex::new(MountedProductReplayRecoveryRegistry::new()))

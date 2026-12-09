@@ -1,0 +1,4 @@
+[
+  "[script] {\"admissionWait\":\"open\",\"command\":\"admission-wait\",\"owner\":\"semio:admission\",\"stage\":\"running\"}\n",
+  "[script] {\"admissionWait\":\"close\",\"command\":\"admission-wait\",\"owner\":\"semio:admission\",\"stage\":\"running\"}\n"
+]

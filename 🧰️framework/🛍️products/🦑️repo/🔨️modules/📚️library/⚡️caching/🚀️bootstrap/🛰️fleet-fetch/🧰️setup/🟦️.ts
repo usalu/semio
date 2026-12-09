@@ -7,6 +7,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {fleetFetchSettleV1,type FleetFetchContextV1} from "../🟦️.ts";
 import {fleetInstallAcquireV1,fleetInstallHostV1,fleetInstallKeyV1,fleetInstallPublishV1,type FleetInstallEventV1,type FleetInstallRequestV1,type FleetInstallRuntimeV1,type FleetInstallShapeV1} from "../📦️install/🟦️.ts";
 import {platformClassV1} from "../../../../🏗️build/🪪️graph-state/🌍️platform-class/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored policy of setup records: space, retention, staging place. @see ./🧬️schema/🔣️.json */
 export const FLEET_SETUP_POLICY_V1=schema.definitions.Policy.const;
@@ -114,7 +115,7 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
   ...(options.owner===undefined?{}:{owner:options.owner}),
   event:event=>{events.push(event);if(event.stage==="wait")say(setupTextV1("waiting",{task:spec.task},environment));},
  };
- const stage=async(from:string,to:string):Promise<void>=>{for(const root of spec.roots){const source=join(from,...root.split("/"));if(!existsSync(source))throw Error(`missing ${root}`);await mkdir(dirname(join(to,...root.split("/"))),{recursive:true});await cp(source,join(to,...root.split("/")),{recursive:true,verbatimSymlinks:true,preserveTimestamps:true});}};
+ const stage=async(from:string,to:string):Promise<void>=>{for(const root of spec.roots){const source=join(from,...root.split("/"));if(!existsSync(source))throw refuseCachingV1("failed","bootstrap.missing",{root:String(root)});await mkdir(dirname(join(to,...root.split("/"))),{recursive:true});await cp(source,join(to,...root.split("/")),{recursive:true,verbatimSymlinks:true,preserveTimestamps:true});}};
  await mkdir(staging,{recursive:true});
  let acquisition:Awaited<ReturnType<typeof fleetInstallAcquireV1>>|undefined;
  try{
@@ -122,7 +123,7 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
   if(acquisition.restored){
    const shape=await shapeOf(staging,out);let placed=false,reason=reasons["check-failed"]!;
    try{
-    for(const root of spec.roots)if(!existsSync(join(staging,out,...root.split("/"))))throw Error(`restored record lacks ${root}`);
+    for(const root of spec.roots)if(!existsSync(join(staging,out,...root.split("/"))))throw refuseCachingV1("failed","bootstrap.restored-record-lacks",{root:String(root)});
     for(const root of spec.roots)await placeSetupRootV1(join(staging,out,...root.split("/")),join(spec.base,...root.split("/")));
     placed=options.verify===undefined||await options.verify();
    }catch(error){reason=`${reasons["check-failed"]}: ${error instanceof Error?error.message:String(error)}`;}

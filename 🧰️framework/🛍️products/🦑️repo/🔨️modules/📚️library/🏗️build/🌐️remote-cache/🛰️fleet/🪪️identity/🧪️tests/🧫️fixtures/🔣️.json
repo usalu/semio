@@ -1,0 +1,300 @@
+{
+ "version": 1,
+ "hashes": [
+  {
+   "text": "",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha512": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e",
+   "base64url": ""
+  },
+  {
+   "text": "abc",
+   "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+   "sha512": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
+   "base64url": "YWJj"
+  },
+  {
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318",
+   "sha512": "b0220c772cbf6c1822e2cb38a437d0e1d58772417a4bbb21c961364f8b6143e05aa6316dca8d1d7b19e16448419076395f6086cb55101fbd6d5497b148e1745f",
+   "base64url": "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYQ"
+  },
+  {
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a",
+   "sha512": "962b64aae357d2a4fee3ded8b539bdc9d325081822b0bfc55583133aab44f18bafe11d72a7ae16c79ce2ba620ae2242d5144809161945f1367f41b3972e26e04",
+   "base64url": "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE"
+  },
+  {
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb",
+   "sha512": "01d35c10c6c38c2dcf48f7eebb3235fb5ad74a65ec4cd016e2354c637a8fb49b695ef3c1d6f7ae4cd74d78cc9c9bcac9d4f23a73019998a7f73038a5c9b2dbde",
+   "base64url": "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYQ"
+  },
+  {
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "6374f73208854473827f6f6a3f43b1f53eaa3b82c21c1a6d69a2110b2a79baad",
+   "sha512": "fa9121c7b32b9e01733d034cfc78cbf67f926c7ed83e82200ef86818196921760b4beff48404df811b953828274461673c68d04e297b0eb7b2b4d60fc6b566a2",
+   "base64url": "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFh"
+  },
+  {
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "f54353008a2553262ecdc4a34749563ba0950e8b0fc8652780b0a614b99683c1",
+   "sha512": "c01d080efd492776a1c43bd23dd99d0a2e626d481e16782e75d54c2503b5dc32bd05f0f1ba33e568b88fd2d970929b719ecbb152f58f130a407c8830604b70ca",
+   "base64url": "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYQ"
+  },
+  {
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e",
+   "sha512": "b73d1929aa615934e61a871596b3f3b33359f42b8175602e89f7e06e5f658a243667807ed300314b95cacdd579f3e33abdfbe351909519a846d465c59582f321",
+   "base64url": "YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE"
+  },
+  {
+   "text": "🚢️ semio",
+   "sha256": "5a0fee455e931b24ffbf059baa88275a0b15d8085a23ba73b0a8a7cf8b433cd8",
+   "sha512": "497c7451bf58ab13367a1ae751b6b4d4b02d07bf3e91246a7caf3c74686f449f625148ffd070adf79a22906f362e7851e5dbead0cb28e143a3c89707ea4ef212",
+   "base64url": "8J-aou-4jyBzZW1pbw"
+  }
+ ],
+ "keys": [
+  {
+   "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+   "publicKey": "3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29",
+   "pkcs8": "MC4CAQAwBQYDK2VwBCIEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "signatures": [
+    {
+     "message": "",
+     "signature": "8f895b3cafe2c9506039d0e2a66382568004674fe8d237785092e40d6aaf483e4fc60168705f31f101596138ce21aa357c0d32a064f423dc3ee4aa3abf53f803"
+    },
+    {
+     "message": "a",
+     "signature": "7750d5ddc1329cdbe0b5ed757f00c8ea35ab4e1720d0acc7d6369451beef9d1475e6b655200c4c92efb7037c0c26915d2b2fba09a9336d20751507c3e38f2207"
+    },
+    {
+     "message": "semio",
+     "signature": "102d960c58f35fcbb01f969cd8c0c1dca053e4eba8d9c22aaa08a9c01922bcc619c5a49fb4b7203ec1ed9f6d352c51cf2204699e0d668db28ab33deaa49a630d"
+    },
+    {
+     "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "signature": "54599e420a754a7807aea1fc2140fc74bd625df5be9b9e18237acdc9b9aff961e49353f412ff0162c44b321eb2f70c0aa8fe07147eed12ea8b862e936b0f4203"
+    },
+    {
+     "message": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+     "signature": "c7b73456cfc03e688ceb889986c7c6f6598d8e6532fa281cb078f0365c84e5aaa5eb051e80c2b83affa75dfcfc80addfe50c62ff8c0f0ba057a265d3fc88d50d"
+    },
+    {
+     "message": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+     "signature": "4cd0cefb6da905dce0d950263c7e5e1a8f06b013d9e84aad3b2b09c90e00ee90f0a5192dc1b2aca22633417d99feaf06c4b66134eb999ee315f44625f224140b"
+    },
+    {
+     "message": "🚢️ fleet\nline",
+     "signature": "d02acdd2da125bbb8b420d91f38f341523588f9483fdb84fb054b597387f8ad4f9bf99d9408ba0ad7f5bef31618708318210ee461f3e9a03ca69993bf4317b09"
+    }
+   ]
+  },
+  {
+   "seed": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+   "publicKey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+   "pkcs8": "MC4CAQAwBQYDK2VwBCIEIJ1hsZ3v_VpguoRK9JLsLMREScVpezJpGXA7rAMcrn9g",
+   "signatures": [
+    {
+     "message": "",
+     "signature": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+    },
+    {
+     "message": "a",
+     "signature": "dcd943e23647411ae3cfbdc10d10480b27374fa4c48386388f0334fe6e72392719a907e93d40ff9e0fe2848f9d6023d660cb93c9f66bde0d95af600a9d9ef30f"
+    },
+    {
+     "message": "semio",
+     "signature": "b1ffe43ce356f3a4618207638d7c1817e63ca5f0cac5ddefdbc188803ae064538743f9161f192f1878f8c33dbb92bc47b4c116d0c0a591bcb786736b4902e40a"
+    },
+    {
+     "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "signature": "d52a62c12657bb42f9d09c6bb11c776f15ce168d1793da5b2e04e12af9ad1379d212c5ffb0301b51b5dc2aec75669bac6f7d9130f075c8192e1e1bb97636f402"
+    },
+    {
+     "message": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+     "signature": "86bb64aed0e03cadb8420501d5ac219bc88429f12d3c0e2d2773f1db88f30bda74ce23e1cfbbe4930e85d0b2eac2994a7bc8492ef5e69afd812ba7d9395cfa0d"
+    },
+    {
+     "message": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+     "signature": "ec8631fd3c93654cda469adeafe359ba585df97f048af3d1dbff6d82899a98d1e786f279a40464500bdf341c9fe55b96e366035b55000c91a7eae8a0a19daa0f"
+    },
+    {
+     "message": "🚢️ fleet\nline",
+     "signature": "db4a06b95cf5cd78680a7f50026db2d303671184c0ecd56c121325da80093bfe328501ec344eda88795d981484c2b76845d7932fc3e3646f9511fc421ff1830d"
+    }
+   ]
+  },
+  {
+   "seed": "c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7",
+   "publicKey": "fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025",
+   "pkcs8": "MC4CAQAwBQYDK2VwBCIEIMWqjfQ_n4N77bdELzHct7Fm04U1B28JS4XOOi4LRFj3",
+   "signatures": [
+    {
+     "message": "",
+     "signature": "743f033da09c8e696ca2dc83b43b7011fbb4fe6bbc077845c5c6366dad09a8c7bf7d78ede3a971ccde8e46956e095ec244b60eb2a58f14c2ac46eac68fecef05"
+    },
+    {
+     "message": "a",
+     "signature": "4b1ec7b28ef500c792b5538507861ad40299dd6fc5b4f02139d8859d0781c0a4d28de037ecf3707d4a75742cfa9856d73a08e40baa691421b15df6b6671da800"
+    },
+    {
+     "message": "semio",
+     "signature": "39c627bb7eae22ee6791179e9dc3e920d9394ee68b0f4e612b583d98de70369925966cb35cedaf421fb2fc9dbd9f379e14ab54c94a94fb3a0599f6b71df5ba07"
+    },
+    {
+     "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "signature": "731320a1ab89cd97e3e3327f2f2e18ba90c1ff0eea978236a0a24f555431f96efcd61ffc97b68622f26f66c3d20643d9a87c0570328a881a802515f7dcc66d01"
+    },
+    {
+     "message": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+     "signature": "68e6c98ddb50ab9af277b0b95096fd84859a54397b1927f7c612b82e827c3f0ead222711530944759fb579d32cea7c68bf1155768629721114465a0b986a1d06"
+    },
+    {
+     "message": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+     "signature": "e438bed2def705e2b0cb75a79ee0c347515d8f57f1db988e174564914ad5eabb47d75ddba3aa8098abcd02e174ce9fd52342db5633bdd61918083ddf3be44b00"
+    },
+    {
+     "message": "🚢️ fleet\nline",
+     "signature": "d9d9b3848b4807017038bb5e722f522b87287c664c4e0db582b360ea233b6db489a74a43bedaa168948cc2c753528e0c596808fb28cb59344b5983f1b2de3d03"
+    }
+   ]
+  },
+  {
+   "seed": "71f021315e3ee159c0bbd9db1647e10e7e00654a0027614a9b620c1338b4c113",
+   "publicKey": "15dfb4d4a26ae36e9e57ad57f4ec7f8e603e4ef5b1c956c4561d388a6253772f",
+   "pkcs8": "MC4CAQAwBQYDK2VwBCIEIHHwITFePuFZwLvZ2xZH4Q5-AGVKACdhSptiDBM4tMET",
+   "signatures": [
+    {
+     "message": "",
+     "signature": "820d7d39453db281b813c917d4c90a95459757d81c10f923341d8a711d42ab23b3ea8a6c6ffab6c01b52be414186f509bc9178f248175182cb53701cd0729604"
+    },
+    {
+     "message": "a",
+     "signature": "88ee8203b715acff74d973e9685318c50f86d1a27e3121206e30038dbdf06f37439e2463925efdf78127416259a4aaa51328e6acd449ac88a402dfef2cd4c10e"
+    },
+    {
+     "message": "semio",
+     "signature": "63b43b285fde55e3987094c9ff7d34be2c3e5be97dc3ffb59ad8b0ead3f4fe40666f5628abbe905b0fd5994284371e1f4375883343de59ff99513497e4818003"
+    },
+    {
+     "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "signature": "fbff789298bfdb3641498f19dfdb3dd9f0d651251e63a58aa013cb134c7460db911d708d69f3784b275c8b980983035777203a93a2a8180999aa8d46a37dbf0d"
+    },
+    {
+     "message": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+     "signature": "f517e5f374427f3e8162ec5a79dcf83c3ebb58c173272021fddc77c5633c14ee5cbb47b9c68520af0e861dacb03a13e388ce588d7bb8b56dbafe31858eccc10b"
+    },
+    {
+     "message": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+     "signature": "a1c481b48c1ec044419336a3769617cac7a7b06aa1bfcfd19bf9947cba6e16b8c2a5d00c4c898a8034ff683ad1104e471426e732930b09e51de92adde04b840e"
+    },
+    {
+     "message": "🚢️ fleet\nline",
+     "signature": "e0ccf3b0da61a81274e92f91126876b78fb1a6f59c752172e7c59ebe303fbfecf5710c1952b94641c6fe8f005852924f84bcf13bf3155f143ae2238b4832dd0e"
+    }
+   ]
+  },
+  {
+   "seed": "35007e42ac28320f5135b165046f55a27a358b8dec436d0af1421756a2b72217",
+   "publicKey": "4e55f8a7368992b87d9155881d5f3f87afe61419a8b551a1657d559660568522",
+   "pkcs8": "MC4CAQAwBQYDK2VwBCIEIDUAfkKsKDIPUTWxZQRvVaJ6NYuN7ENtCvFCF1aityIX",
+   "signatures": [
+    {
+     "message": "",
+     "signature": "6eb9b566d0917f20a50a65bbea315430494702fc14e58f637bb42f559f0ef3fb9a754eabfe72801853c5cf81873d5e6e4c612c4728777a3f62b7465f6bb37c0b"
+    },
+    {
+     "message": "a",
+     "signature": "d7eb4cbaec00103515b29fab6335120e05e169050aa9c07c842f582e76a3447efc3e63a5b92e024dc9c9e4b7120d2214a6d93a6087f2f872b83658b4d606b20f"
+    },
+    {
+     "message": "semio",
+     "signature": "24df4c433c1ea57abd7e2221ec1caae030c821adadd2fc8656e8c0df9ea6b5de600b37ff5a7dff96a534fb7e839666ecda3c4255348a09418bf9c77c6e31230a"
+    },
+    {
+     "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "signature": "70a2d3bd1f92b6570f2c48e9a8d919a08db6c21ca5c954eead5d192624f39a1f7279ec9655e1f26f4ddf51a7edce959729a8e88ecd1e5951d876e9943393640e"
+    },
+    {
+     "message": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+     "signature": "2e4a0012dc0692ead272a67c927582229b8df893840167112e78c8ec40516e7a11480290d9cd11e304a42033b3904de4dcd901f1954349f380aa2d864caec306"
+    },
+    {
+     "message": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+     "signature": "11356a0d0176fc7ba73916bf1a2ace0d9c778f3ead28181f22ef45177588c86a35646f6e0fd3ce12beda75adc6d0a17f0ad771a482772cb2763210b5a3833009"
+    },
+    {
+     "message": "🚢️ fleet\nline",
+     "signature": "4bd10defd7c3abd8579f1bfa5bea79884159bbda164d1f4830670e1ba2af25375b95b2ddb8b64419c6d310bfd5b4f89bdbdd4b73f22ce0289984439b00e02c0a"
+    }
+   ]
+  }
+ ],
+ "identity": {
+  "originId": "g1-m01",
+  "role": "cache-read",
+  "seed": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+  "pkcs8": "MC4CAQAwBQYDK2VwBCIEIJ1hsZ3v_VpguoRK9JLsLMREScVpezJpGXA7rAMcrn9g"
+ },
+ "requests": [
+  {
+   "input": {
+    "audience": "cache",
+    "method": "get",
+    "target": "/status?view=fleet",
+    "now": 1796578626247,
+    "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
+    "content": null
+   },
+   "headers": {
+    "authorization": "Semio-Fleet o=g1-m01 r=cache-read a=cache t=1796578626247 n=AAAAAAAAAAAAAAAAAAAAAA s=vISPykO7fDa2oPRvrmIjVJRIfV76uxkpDKPl1WhqICS5npdVom4qq0mI0teHZpcTqvZZiXE7-bS_gUoMYZbHCw",
+    "x-semio-content-sha256": "-"
+   }
+  },
+  {
+   "input": {
+    "audience": "execution",
+    "method": "GET",
+    "target": "/v1/fleet/load",
+    "now": 1796578626999,
+    "nonce": "bm9uY2Utbm9uY2Utbm9uY2U",
+    "content": null
+   },
+   "headers": {
+    "authorization": "Semio-Fleet o=g1-m01 r=cache-read a=execution t=1796578626999 n=bm9uY2Utbm9uY2Utbm9uY2U s=zhZT3wULDSLfZmWSOHMtDeEekM9_SJn4tgJlb8Xac47m_xinGIpak0vNlU98GNF-JzS0vTd0sJjxBBdva7raBQ",
+    "x-semio-content-sha256": "-"
+   }
+  },
+  {
+   "input": {
+    "audience": "cache",
+    "method": "PUT",
+    "target": "/main/cas/abababababababababababababababababababababababababababababababab",
+    "content": "230d8358dc8e8890b4c58deeb62912ee2f20357ae92a5cc861b98e68fe31acb5",
+    "now": 1,
+    "nonce": "n"
+   },
+   "headers": {
+    "authorization": "Semio-Fleet o=g1-m01 r=cache-read a=cache t=1 n=n s=WBsH8H1-4Bm05ILnNKhFqqFbZQsg4oB4zNmoe_8FlcUR3Vmb8JnY5fM-V9LVZPTrZWbezwqbfIZqYVR-ftp9Ag",
+    "x-semio-content-sha256": "230d8358dc8e8890b4c58deeb62912ee2f20357ae92a5cc861b98e68fe31acb5"
+   }
+  }
+ ],
+ "targets": [
+  [
+   "http://h:1/a/b?c=d#e",
+   "/a/b?c=d"
+  ],
+  [
+   "http://h",
+   "/"
+  ],
+  [
+   "http://h?x=1",
+   "/?x=1"
+  ]
+ ]
+}

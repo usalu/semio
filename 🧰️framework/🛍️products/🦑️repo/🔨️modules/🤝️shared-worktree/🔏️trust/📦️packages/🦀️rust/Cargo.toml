@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-trust"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "What a reader may believe of a shared-worktree manifest: the scope, the classification of failures, the tracker of the daemon and the tier a reader gives a health record"
+
+[package.metadata.semio]
+role = "framework"
+id = "trust"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

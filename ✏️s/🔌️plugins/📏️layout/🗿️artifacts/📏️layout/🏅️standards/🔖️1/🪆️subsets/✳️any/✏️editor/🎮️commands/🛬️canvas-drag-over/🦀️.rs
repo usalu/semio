@@ -1,8 +1,8 @@
 //! 🖱️ 🖱️ Layout play app commands command — `canvas-drag-over`.
 
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
-use crate::modes::edit::windows::blueprint::config::{current, LayoutWindowConfig};
+use crate::config::LayoutConfig;
+use crate::config::LayoutConfigMutation;
+use crate::faults::BLUEPRINT_REQUIRED;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -13,14 +13,6 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// `"layout.play.preview"`); an absent id defaults to blueprint (the interactive authoring surface).
 fn surface_is_blueprint(surface_id: Option<&str>) -> bool {
     surface_id.is_none_or(|surface| surface.contains("blueprint"))
-}
-
-fn screen_to_world_for_surface(config: &LayoutWindowConfig, sx: f64, sy: f64, width: f64, height: f64) -> (f64, f64) {
-    let camera_runtime = &config.camera;
-    let camera = semio_framework_canvas::camera::Camera { x: camera_runtime.x, y: camera_runtime.y, zoom: camera_runtime.zoom.max(0.0001) };
-    let viewport = semio_framework_canvas::camera::Viewport { width: width.max(1.0) as u32, height: height.max(1.0) as u32, dpr: 1.0 };
-    let world = semio_framework_canvas::camera::screen_to_world(&camera, &viewport, semio_framework_canvas::Point::new(sx, sy));
-    (world.x, world.y)
 }
 
 //#endregion 🔖️Shared
@@ -57,11 +49,9 @@ pub struct CanvasDragOver {
     pub height: f64,
 }
 
-pub fn handle(payload: &CanvasDragOver, _doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
-    let blueprint = surface_is_blueprint(payload.surface_id.as_deref());
-    if !blueprint {
-        return Ok(Emit::default());
+pub fn handle(payload: &CanvasDragOver, _doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
+    if !surface_is_blueprint(payload.surface_id.as_deref()) {
+        return Err(BLUEPRINT_REQUIRED.fault());
     }
-    let _world = screen_to_world_for_surface(&current(cfg), payload.x, payload.y, payload.width, payload.height);
     Ok(Emit::default())
 }

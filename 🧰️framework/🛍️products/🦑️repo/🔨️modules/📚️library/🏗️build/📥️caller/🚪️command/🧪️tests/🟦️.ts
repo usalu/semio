@@ -35,7 +35,7 @@ test("real repository launcher preserves snapshot test-file flags", () => {
   const root = process.cwd();
   const entry = join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts");
   const file = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🚪️command/🧪️tests/🟦️.ts";
-  const [executable, args, environment] = bootstrapRepoCommandV1(root, [entry, "repo", "test-file", "--lang=en", "--remote-only", "--dry-run", "--json", "--", file], { ...process.env, SEMIO_LANGUAGE: "en" });
+  const [executable, args, environment] = bootstrapRepoCommandV1(root, [entry, "repo", "test-file", "--language=en", "--remote-only", "--dry-run", "--json", "--", file], { ...process.env, SEMIO_LANGUAGE: "en" });
   const child = spawnSync(executable, args, { cwd: root, env: environment, encoding: "utf8", timeout: 30000 });
   expect(child.status, child.stderr).toBe(0);
   expect(JSON.parse(child.stdout).files.map((row: { file: string }) => row.file)).toEqual([file]);

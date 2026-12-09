@@ -1,0 +1,131 @@
+{
+  "decisions": [
+    {
+      "name": "fresh beat but no turn for the limit",
+      "phase": "run",
+      "progressAt": 1000,
+      "now": 301000,
+      "stall": 300000,
+      "expected": true
+    },
+    {
+      "name": "one millisecond short",
+      "phase": "run",
+      "progressAt": 1000,
+      "now": 300999,
+      "stall": 300000,
+      "expected": false
+    },
+    {
+      "name": "boot phase never stalls",
+      "phase": "boot",
+      "progressAt": 0,
+      "now": 900000,
+      "stall": 300000,
+      "expected": false
+    },
+    {
+      "name": "open phase never stalls",
+      "phase": "open",
+      "progressAt": 0,
+      "now": 900000,
+      "stall": 300000,
+      "expected": false
+    },
+    {
+      "name": "limit zero switches the watchdog off",
+      "phase": "run",
+      "progressAt": 0,
+      "now": 900000,
+      "stall": 0,
+      "expected": false
+    }
+  ],
+  "sequences": [
+    {
+      "name": "turns advance then stop",
+      "stall": 3000,
+      "beats": [
+        [
+          0,
+          0
+        ],
+        [
+          1000,
+          1
+        ],
+        [
+          2000,
+          2
+        ],
+        [
+          3000,
+          2
+        ],
+        [
+          4000,
+          2
+        ],
+        [
+          5000,
+          2
+        ],
+        [
+          6000,
+          2
+        ]
+      ],
+      "killAt": 5000
+    },
+    {
+      "name": "turns advance forever",
+      "stall": 3000,
+      "beats": [
+        [
+          0,
+          0
+        ],
+        [
+          1000,
+          1
+        ],
+        [
+          2000,
+          2
+        ],
+        [
+          3000,
+          3
+        ],
+        [
+          4000,
+          4
+        ]
+      ],
+      "killAt": null
+    },
+    {
+      "name": "never a turn",
+      "stall": 3000,
+      "beats": [
+        [
+          0,
+          0
+        ],
+        [
+          1000,
+          0
+        ],
+        [
+          2000,
+          0
+        ],
+        [
+          3000,
+          0
+        ]
+      ],
+      "killAt": 3000
+    }
+  ]
+}

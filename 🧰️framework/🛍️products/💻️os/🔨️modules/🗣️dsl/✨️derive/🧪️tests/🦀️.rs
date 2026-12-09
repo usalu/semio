@@ -13,7 +13,7 @@ fn schema_document_index_reads_one_shard_and_ignores_unlisted_schemas() {
     let workspace = parent.join(format!("dsl-schema-index-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&workspace);
     std::fs::create_dir_all(&workspace).unwrap();
-    std::fs::write(workspace.join("package.json"), b"{\"workspaces\":[]}\n").unwrap();
+    std::fs::write(workspace.join("📋️build-owners.json"), b"{}\n").unwrap();
     std::fs::write(workspace.join("📋️project.json"), b"{}\n").unwrap();
     let schema_dir = "🧬️schema";
     let kept = workspace.join("plugin").join(schema_dir).join("kept.json");

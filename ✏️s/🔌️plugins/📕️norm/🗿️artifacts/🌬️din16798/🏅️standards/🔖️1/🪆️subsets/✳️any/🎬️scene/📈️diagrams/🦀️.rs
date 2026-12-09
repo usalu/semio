@@ -13,7 +13,7 @@ mod ventilation;
 #[path = "🫧️air-quality/🦀️.rs"]
 mod air_quality;
 
-pub use ventilation::ventilation_components;
+pub use ventilation::{ventilation_components, ventilation_table};
 
 pub(super) const CATEGORIES: [ComfortCategory; 4] = [ComfortCategory::I, ComfortCategory::II, ComfortCategory::III, ComfortCategory::IV];
 

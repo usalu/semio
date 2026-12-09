@@ -7,6 +7,8 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as schema;
 
+#[path = "../🎚️config/🦀️.rs"]
+pub mod config;
 #[path = "🎯️actions/🦀️.rs"]
 pub mod actions;
 #[path = "🧲️interaction/🦀️.rs"]
@@ -22,22 +24,16 @@ pub mod canvas_drag_leave;
 pub mod canvas_pointer_up;
 #[path = "../🎮️commands/🗑️delete-selection/🦀️.rs"]
 pub mod delete_selection;
-#[path = "../🎮️commands/📦️export-package/🦀️.rs"]
-pub mod export_package;
-#[path = "../🎮️commands/📕️export-pdf/🦀️.rs"]
-pub mod export_pdf;
-#[path = "../🎮️commands/🌄️export-png/🦀️.rs"]
-pub mod export_png;
-#[path = "../🎮️commands/🎨️export-svg/🦀️.rs"]
-pub mod export_svg;
+#[path = "../🎮️commands/🧹️clear-page-drawing/🦀️.rs"]
+pub mod clear_page_drawing;
+#[path = "../🎮️commands/🚫️faults/🦀️.rs"]
+pub mod faults;
 #[path = "../🎮️commands/📄️patch-document/🦀️.rs"]
 pub mod patch_document;
 #[path = "../🎮️commands/📑️set-active-page/🦀️.rs"]
 pub mod set_active_page;
 #[path = "../🎮️commands/📷️set-camera/🦀️.rs"]
 pub mod set_camera;
+#[path = "../🎮️commands/🎛️set-transform-handle/🦀️.rs"]
+pub mod set_transform_handle;
 
-#[path = "../🎮️commands/📐️export-step/🦀️.rs"]
-pub mod export_step;
-#[path = "../🎮️commands/📚️export-idml/🦀️.rs"]
-pub mod export_idml;

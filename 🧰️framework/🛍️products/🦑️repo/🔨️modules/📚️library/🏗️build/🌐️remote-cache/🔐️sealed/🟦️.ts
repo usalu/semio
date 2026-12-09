@@ -1,6 +1,7 @@
 import {createCipheriv,createDecipheriv,createHash,createPrivateKey,createPublicKey,diffieHellman,generateKeyPairSync,hkdfSync,randomBytes,type KeyObject} from "node:crypto";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🔐️ The route every sealed exchange is posted to; the path, the method, the credentials and the body of the real request travel inside it. */
 export const SEALED_ROUTE_V1="/v1/fleet/sealed";
@@ -136,12 +137,12 @@ export function openRequestV1(input:Readonly<{serverPrivate:KeyObject;group:stri
      if(!opened){opened=true;controller.enqueue(cipher.update(Buffer.concat([prefix,text])));return;}
      const {done:finished,value}=await reader.read();
      if(finished){
-      if(sent!==bodyBytes)throw Error("Sealed reply length differs from its declaration");
+      if(sent!==bodyBytes)throw refuseBuildV1("invalid","remote-cache.sealed-reply-length-differs-from-its-declaration");
       const rest=cipher.final();if(rest.length>0)controller.enqueue(rest);
       controller.enqueue(cipher.getAuthTag());controller.close();end();return;
      }
      sent+=value.byteLength;
-     if(sent>bodyBytes)throw Error("Sealed reply is longer than its declaration");
+     if(sent>bodyBytes)throw refuseBuildV1("failed","remote-cache.sealed-reply-is-longer-than-its-declaration");
      controller.enqueue(cipher.update(value));
     }catch(error){end();await reader.cancel().catch(()=>undefined);controller.error(error);}
    },
@@ -151,6 +152,7 @@ export function openRequestV1(input:Readonly<{serverPrivate:KeyObject;group:stri
 }
 
 const REQUEST_DROPPED=new Set(["host","connection","content-length","transfer-encoding","keep-alive","upgrade","accept-encoding","te","trailer","proxy-authorization",SEALED_HEADER_V1,SEALED_REPLY_HEADER_V1]),REPLY_KEPT=new Set(["content-type","x-semio-time","www-authenticate","retry-after","allow","etag"]);
+const priorityOf=(headers:Headers):Record<string,string>=>{const value=headers.get("x-semio-priority");return value===null?{}:{"x-semio-priority":value};};
 const headersOf=(headers:Headers,kept?:ReadonlySet<string>):Record<string,string>=>{const out:Record<string,string>={};for(const [name,value] of headers){const key=name.toLowerCase();if(kept===undefined?REQUEST_DROPPED.has(key):!kept.has(key))continue;if(/^[a-z0-9][a-z0-9-]{0,63}$/u.test(key)&&value.length<=2048&&Object.keys(out).length<32)out[key]=value;}return out;};
 const bodyOf=async(init:RequestInit|undefined,request:Request|undefined):Promise<Uint8Array|undefined>=>{
  const body=init?.body??undefined;
@@ -193,7 +195,7 @@ export function createSealedFetchV1(options:Readonly<{group:string;serverKey:(ur
   if(key===undefined)return new Response("Sealed transport: the key of the server is unknown\n",{status:503,headers:{"x-semio-sealed-error":"server-key-unknown"}});
   const body=await bodyOf(init,request);
   const sealed=sealRequestV1({serverPublic:exchangePublicKeyV1(key),group:options.group,now:clock()+offset,request:{method:(init?.method??request?.method??"GET").toUpperCase(),target:url.pathname+url.search,headers:headersOf(new Headers(init?.headers??request?.headers)),...(body===undefined?{}:{body})}});
-  const response=await base(`${url.origin}${SEALED_ROUTE_V1}`,{method:"POST",headers:{...sealed.headers,"content-type":"application/octet-stream"},body:sealed.body as BodyInit,signal});
+  const response=await base(`${url.origin}${SEALED_ROUTE_V1}`,{method:"POST",headers:{...sealed.headers,...priorityOf(new Headers(init?.headers??request?.headers)),"content-type":"application/octet-stream"},body:sealed.body as BodyInit,signal});
   if(response.status===401&&retry){
    const server=Number(response.headers.get("x-semio-time"));
    await response.body?.cancel();
@@ -212,9 +214,10 @@ export function createSealedFetchV1(options:Readonly<{group:string;serverKey:(ur
  return ((input:RequestInfo|URL,init?:RequestInit)=>send(input,init,true)) as typeof fetch;
 }
 
-/** 🛡️ The server side of the route: answers `POST /v1/fleet/sealed` by opening the exchange, handing the real request to `handle` (which sees the channel `sealed`) and sealing what it answered; returns `undefined` for every other path so the caller serves it as usual. A message is refused when it is outside the skew, does not authenticate, is above the bound or was seen before (each one-time key and nonce is answered once); the refusal is a plain 400, 401 or 413 that says nothing about the inner request. A reply with a declared length is sealed as a stream (see `sealStream`): it holds `streamBytes` of the budget until the stream ended, failed or was cancelled, and never the value; a request is read whole (the budget holds `copies` times its size) and, when the budget is full, answered 503 with `retry-after`. */
+/** 🛡️ The server side of the route (a request refused as busy before its body was read has its body read and dropped before the 503 is sent, so the connection it came on stays clean for the next request of the same client): answers `POST /v1/fleet/sealed` by opening the exchange, handing the real request to `handle` (which sees the channel `sealed`) and sealing what it answered; returns `undefined` for every other path so the caller serves it as usual. A message is refused when it is outside the skew, does not authenticate, is above the bound or was seen before (each one-time key and nonce is answered once); the refusal is a plain 400, 401 or 413 that says nothing about the inner request. A reply with a declared length is sealed as a stream (see `sealStream`): it holds `streamBytes` of the budget until the stream ended, failed or was cancelled, and never the value; a request is read whole (the budget holds `copies` times its size) and, when the budget is full, answered 503 with `retry-after`. */
 export function createSealedHandlerV1(options:Readonly<{privateKey:KeyObject;group:string;maximumBytes:number;handle:(request:Request,peer:string|undefined)=>Promise<Response>;now?:()=>number;skewMilliseconds?:number;maximumSeen?:number;streamBytes?:number;budget?:Readonly<{open():Readonly<{reserve(bytes:number):boolean;release():void}>}>;busy?:()=>string}>):(request:Request,peer?:string)=>Promise<Response|undefined>{
  const clock=options.now??Date.now,skew=options.skewMilliseconds??SEALED_SKEW_MILLISECONDS_V1,seen=new Map<string,number>(),limit=options.maximumSeen??200000,working=options.streamBytes??1048576;
+ const discard=async(request:Request):Promise<void>=>{const reader=request.body?.getReader();if(reader===undefined)return;try{for(;;){const {done}=await reader.read();if(done)return;}}catch{}};
  const refuse=(status:number,message:string):Response=>new Response(message+"\n",{status,headers:{"content-type":"text/plain","x-semio-time":String(clock())}});
  const serve=async(request:Request,peer:string|undefined,hold:(bytes:number)=>boolean,defer:()=>()=>void):Promise<Response|undefined>=>{
   const url=new URL(request.url);
@@ -223,7 +226,7 @@ export function createSealedHandlerV1(options:Readonly<{privateKey:KeyObject;gro
   const announced=request.headers.get("content-length"),length=announced===null?Number.NaN:Number(announced);
   if(Number.isFinite(length)&&length>options.maximumBytes+65536)return refuse(413,"Too large");
   const busy=():Response=>new Response((options.busy?.()??"Busy")+"\n",{status:503,headers:{"content-type":"text/plain","retry-after":"1","x-semio-time":String(clock())}});
-  if(!hold(Number.isFinite(length)?length:0))return busy();
+  if(!hold(Number.isFinite(length)?length:0)){await discard(request);return busy();}
   const bytes=new Uint8Array(await request.arrayBuffer());
   if(bytes.length>options.maximumBytes+65536)return refuse(413,"Too large");
   if(!Number.isFinite(length)&&!hold(bytes.length))return busy();

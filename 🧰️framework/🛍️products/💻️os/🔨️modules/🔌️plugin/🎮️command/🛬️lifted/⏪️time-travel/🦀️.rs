@@ -776,6 +776,7 @@ pub enum HistoryPanelText {
     Switch,
     Trunk,
     MutationUnavailable,
+    NothingToCommit,
 }
 
 impl HistoryPanelText {
@@ -834,6 +835,7 @@ impl HistoryPanelText {
                 Self::Switch => "Switch",
                 Self::Trunk => "Main line",
                 Self::MutationUnavailable => "Mutation not available",
+                Self::NothingToCommit => "Nothing to commit: make an edit first.",
             },
             Locale::De => match self {
                 Self::Actions => "Aktionen",
@@ -888,6 +890,7 @@ impl HistoryPanelText {
                 Self::Switch => "Wechseln",
                 Self::Trunk => "Hauptlinie",
                 Self::MutationUnavailable => "Mutation nicht verfügbar",
+                Self::NothingToCommit => "Nichts festzuschreiben: zuerst etwas ändern.",
             },
         }
     }

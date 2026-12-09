@@ -13,6 +13,7 @@
     "https://semio.tech/framework/filesystem/observation/current/memo": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️current/🧠️memo/🧬️schema/🔣️.json",
     "https://semio.tech/framework/filesystem/watch-policy/v1": "🧰️framework/🔨️modules/📁️filesystem/👁️watch-policy/🧬️schema/🔣️.json",
     "schema://framework.filesystem.observation/LiveFilesystemJournalV1": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📥️journal/🧬️schema/🔣️.json",
+    "schema://framework.filesystem/EventLogV1": "🧰️framework/🔨️modules/📁️filesystem/📜️event-log/🧬️schema/🔣️.json",
     "semio:filesystem:windows-path-spelling:v1": "🧰️framework/🔨️modules/📁️filesystem/📂️paths/🪟️windows/🧬️schema/🔣️.json"
   }
 }

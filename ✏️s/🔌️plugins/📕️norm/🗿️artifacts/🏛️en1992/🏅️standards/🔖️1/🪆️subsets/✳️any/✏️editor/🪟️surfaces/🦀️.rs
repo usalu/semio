@@ -1,4 +1,4 @@
-//! 🪟️ En1992 editor surfaces: the edit mode with its windows and the panels, mounted from their taxonomy nodes.
+//! 🪟️ En1992 editor surfaces: the windows of the edit mode, the panels and the handcrafted workspace they share with the viewer, mounted from their taxonomy nodes.
 
 extern crate semio_os_kernel as store;
 
@@ -6,6 +6,8 @@ pub use semio_s_artifact_norm_en1992_editor_family::{LABEL, VARIANT, CONTROLLER_
 pub extern crate semio_s_artifact_norm_en1992_editor_field_meta as field_meta;
 
 //#region 🪢️Mounts
+#[path = "../../🖐️handcrafted/🦀️.rs"]
+pub mod handcrafted;
 #[path = ".."]
 pub mod modes {
     #[path = "🎭️modes/✏️edit/🦀️.rs"]

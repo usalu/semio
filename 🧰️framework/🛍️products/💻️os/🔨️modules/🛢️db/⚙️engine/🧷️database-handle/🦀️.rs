@@ -29,11 +29,11 @@ pub struct Database<E: Emit + 'static = db_observe::StructuredSink<db_observe::M
     pub health: Arc<db_observe::HealthRegistry>,
     pub catalog: Arc<Mutex<CatalogState>>,
     pub open_artifacts: Arc<Mutex<DatabaseDocumentMountRegistry>>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub(super) mount_catalog_published_hook: Arc<Mutex<Option<DatabaseDocumentMountPublishedHook>>>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub(super) mount_cleanup_fault_hook: Arc<Mutex<Option<DatabaseDocumentMountCleanupFaultHook>>>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub(super) mount_parked_hook: Arc<Mutex<Option<DatabaseDocumentMountParkedHook>>>,
     pub(super) closing_authority: Option<(String, Arc<db_artifact::ArtifactAuthority>)>,
     pub(super) shutdown_emit_started: bool,

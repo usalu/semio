@@ -152,10 +152,10 @@ impl<'ctx> PointerCtx<'ctx> {
                     return Ok(true);
                 }
                 let example_id = id.trim_start_matches("shell.example.");
-                self.plugins.active_example_id = Some(example_id.to_string());
                 self.input.overlay_state = OverlayState::None;
                 if let Some(controller_id) = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()) {
                     self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: "setActiveExample".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "exampleId": example_id }) }).await?;
+                    self.plugins.active_example_id = Some(example_id.to_string());
                 }
                 return Ok(true);
             }

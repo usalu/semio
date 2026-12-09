@@ -128,7 +128,7 @@
         },
         {
           "if": {"properties": {"sourceCutDigest": true}, "required": ["sourceCutDigest"]},
-          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"enum": ["generation3d", "raster", "gis2d", "s", "sourcing"]}}}
+          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"enum": ["generation3d", "raster", "gis2d", "s", "sourcing", "bim", "draw", "cad"]}}}
         },
         {
           "if": {"properties": {"sourceCutDigest": true, "variant": {"const": "s"}}, "required": ["sourceCutDigest", "variant"]},
@@ -170,7 +170,7 @@
             "type": "object",
             "properties": {
               "variant": {
-                "enum": ["s", "generation3d", "process3d", "layout", "raster", "gis2d", "sourcing", "stdio-xlsx"]
+                "enum": ["s", "generation3d", "process3d", "layout", "raster", "gis2d", "sourcing", "stdio-xlsx", "bim", "draw", "cad"]
               },
               "renderer": {
                 "enum": ["react", "wgpu"]

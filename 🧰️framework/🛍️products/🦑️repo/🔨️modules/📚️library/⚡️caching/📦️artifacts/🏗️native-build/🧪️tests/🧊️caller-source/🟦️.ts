@@ -23,8 +23,32 @@ test("a directory that is neither the checkout nor the caller's snapshot still r
 });
 
 test("a manifest of the command snapshot belongs to the snapshot root and escapes the original checkout",()=>{
- expect(sourceRootOfV1({workspace:live,sourceRoot:lane,manifest})).toBe(lane);
+ expect(sourceRootOfV1({workspace:live,sourceRoot:lane,manifest},{})).toBe(lane);
  expect(cargoWorkspaceForManifest(lane,manifest).directory).toBe(".");
- expect(()=>cargoWorkspaceForManifest(live,manifest)).toThrow("Cargo workspace path escapes repository");
- expect(sourceRootOfV1({workspace:live,manifest})).toBe(live);
+ expect(()=>cargoWorkspaceForManifest(live,manifest)).toThrow(`Cargo workspace path escapes repository: ${manifest} (selected root: ${live})`);
+ expect(sourceRootOfV1({workspace:live,manifest},{})).toBe(live);
+});
+
+const environment={SEMIO_SOURCE_SNAPSHOT:"sha256:x",SEMIO_SOURCE_SNAPSHOT_RECEIPT:lane+".receipt.json"};
+
+test("a manifest of the command's snapshot lane is read against the lane although the request names the live checkout as source root",()=>{
+ const inLane=join(lane,"scheduler/Cargo.toml"),inLive=join(live,"scheduler/Cargo.toml"),oracle=(path:string)=>path.startsWith(lane+"/")?lane:live;
+ for(const path of [inLane,inLive,join(foreign,"scheduler/Cargo.toml")]){
+  const actual=sourceRootOfV1({workspace:live,sourceRoot:live,manifest:path},environment);
+  expect(actual).toBe(oracle(path));
+  expect(sourceRootOfV1({workspace:live,manifest:path},environment)).toBe(oracle(path));
+ }
+ expect(sourceRootOfV1({workspace:live,sourceRoot:live,manifest:join(lane,"scheduler/Cargo.toml")},{})).toBe(live);
+});
+
+test("the snapshot lane the running command is bound to needs no retained checkout proof, a foreign directory still does",async()=>{
+ const before=process.env.SEMIO_SOURCE_SNAPSHOT,receipt=process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT;
+ Object.assign(process.env,environment);
+ try{
+  expect(await repositoryCargoSourceEnvironmentV1({workspaceRoot:live,originalRoot:live},lane,live)).toEqual({});
+  await expect(repositoryCargoSourceEnvironmentV1({workspaceRoot:live,originalRoot:live},foreign,live)).rejects.toThrow("Retained Cargo source checkout required");
+ }finally{
+  if(before===undefined)delete process.env.SEMIO_SOURCE_SNAPSHOT;else process.env.SEMIO_SOURCE_SNAPSHOT=before;
+  if(receipt===undefined)delete process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT;else process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT=receipt;
+ }
 });

@@ -1,6 +1,6 @@
 //! 🗻️ Opens an attached graph image bound by its original receipt and settled kernel roster.
 
-use super::{canonical_absolute, receipt::{PhysicalBinding,MAX_RECEIPT_BYTES}, MountedGraphRoster};
+use super::{canonical_absolute, receipt::{PhysicalBinding,MAX_RECEIPT_BYTES}, witness::{nested_mounts,Witness}, MountedGraphRoster};
 use crate::{observation_error, StoreIdentity, StoreIdentityError};
 use semio_framework_filesystem_workspace::{EntryFacts, IndexedRead, Workspace};
 use std::fs::{self, OpenOptions};
@@ -123,9 +123,17 @@ impl MountedGraphAttachment {
             if capture(&self.directory,&self.root,&self.backing,self.filesystem_bytes,self.maximum_physical_bytes,cancelled)? == self.observed { Ok(()) } else { Err(StoreIdentityError::Changed) }
         };
         verify()?;
+        self.prove(deadline,cancelled)?;
+        verify()
+    }
+
+    fn prove(&self, deadline: Instant, cancelled: &dyn Fn()->bool) -> Result<(),StoreIdentityError> {
+        let witness = Witness::of(&self.root,&self.backing,&format!("{:?}",self.observed));
+        if witness.as_ref().is_some_and(Witness::holds) && nested_mounts(&self.root)==Some(false) { return Ok(()); }
         let roster = MountedGraphRoster::observe(self.root.to_str().unwrap(),self.backing.to_str().unwrap(),&self.observed.device,deadline,cancelled)?;
         if roster.descendants()!=0 { return Err(StoreIdentityError::Unavailable); }
-        verify()
+        if let Some(witness) = witness { witness.record(); }
+        Ok(())
     }
 
     /// 🪪️ Returns the checked backing and root identities.

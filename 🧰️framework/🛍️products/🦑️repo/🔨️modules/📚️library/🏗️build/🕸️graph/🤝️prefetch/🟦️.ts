@@ -16,7 +16,7 @@ import {GENERATION_POLICY_V1,readGenerationPointerV1} from "../🕰️generation
 import {createClaimRegistryV1,createQueuedClaimLeasePortV1,prepareStaleProjectsV1,renderClaimMessageV1,slotCountV1,type ClaimMessageKeyV1} from "../🕰️generations/🧩️claims/🟨️.mjs";
 import {totalmem} from "node:os";
 import {createPlanStageGuardV1} from "../../🧠️memory/🪜️plan-stage/🟨️.mjs";
-import {refuseBuildV1} from "../../📖️texts/🟦️.ts";
+import { refuseBuildV1, sayBuildV1 } from "../../📖️texts/🟦️.ts";
 import {environmentDigestV1,environmentPartsV1} from "../🕰️generations/🌍️environment/🟨️.mjs";
 import {diffEnvironmentV1,edgeConsumersV1} from "../🕰️generations/🧵️edge-reads/🟨️.mjs";
 import type {EnvironmentPartsV1,EnvironmentStoredPartsV1} from "../🕰️generations/🧵️edge-reads/🟨️.mjs";
@@ -108,7 +108,7 @@ export async function fleetReadStaleGenerationV1(input:{root:string;request:Gene
     return await fleetReadV1({stale:input.request.dirty,admittedMegabytes,grantMegabytes,...machine===undefined?{}:{readings:{host:machine.hostMegabytes,physical:machine.physicalMegabytes,limit:machine.limitMegabytes===null?(input.language=="en"?"none":"keine"):machine.limitMegabytes+" MB",available:machine.availableMegabytes===null?(input.language=="en"?"unknown":"unbekannt"):machine.availableMegabytes+" MB"}},soloGrant:cost.soloGrantV1(reading,wantedPolicyV1),client,builder:()=>client===undefined?Promise.resolve(false):cost.fleetBuilderAdvertisedV1({client,withinMilliseconds:wantedPolicyV1.ttlMilliseconds}),estimate:name=>cost.estimateOwnerCostV1(table,name,input.request.roots[name]==="."?"root:language:cargo":undefined,undefined,context),requester:remoteExecutionOriginV1(input.root,environment),platform:graphPlatformV1(),graphKey:input.request.implementation,language:input.language,say:line=>{process.stderr.write(line+"\n");},signal:input.invocation.control.signal,...input.infer===undefined?{}:{infer:input.infer},...bound===undefined?{}:{policy:{...wantedPolicyV1,waitMilliseconds:bound}}});
   }catch(error){
     if(input.invocation.control.signal.aborted||(error as {name?:string;code?:string}).name==="RepoError"&&(error as {code?:string}).code==="unserved")throw error;
-    process.stderr.write("graph: the fleet-first read failed ("+String((error as Error)?.message??error).replace(/\s+/gu," ").slice(0,200)+"), reading locally\n");
+    sayBuildV1("graph.graph-the-fleet-first-read-failed-reading",{value:String(String((error as Error)?.message??error).replace(/\s+/gu," ").slice(0,200))});
   }
 }
 

@@ -3,13 +3,14 @@
 #![allow(unused_imports)]
 extern crate semio_os_kernel as protocol;
 use semio_s_artifact_layout_layout_engine::scene::{self, text_fonts::*, layout_engine_and_views::*, display_list_and_hit_testing::*, scene_painting_and_queries::*, paragraph::*, text_flow::*, text_flow::projection::*, metadata_index::*, drawing_planning::*, drawing_planning::segments::*, drawing_planning::composition::*, drawing_planning::composition::canvas::*};
-use semio_s_artifact_layout_layout_model::{Frame,LayoutBounds,LayoutRect,Page,ParagraphStyle,TextStory};
+use semio_s_artifact_layout_layout_model::{Frame,LayoutBounds,LayoutError,LayoutRect,Page,ParagraphStyle,TextStory};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire2_codec::parse_layout_document;
 use semio_framework_canvas::camera::{Camera,Viewport};
 use semio_framework_canvas::{Affine,BezPath,Color,FillRule,Line,Point,Rect,RoundedRect,RoundedRectRadii,Scene,Stroke,Vec2};
 use semio_framework_io_ports::*;
-use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetirementDemand,ValueError,ValueRefusalKind};
+use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError,ValueRefusalKind};
+use semio_framework_io_ports::vector::{VectorContentRef,VectorNodeRef};
 use semio_framework_value::retirement::{RetireOwned,RetirementCursor,RetirementStep};
 use semio_framework_2d_engine::PathSegment;
 use serde_json::Value;

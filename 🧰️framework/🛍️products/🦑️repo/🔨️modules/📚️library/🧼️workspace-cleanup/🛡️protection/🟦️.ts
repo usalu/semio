@@ -200,6 +200,13 @@ export function cleanIsNativeImagePath(abs: string): boolean {
   return parent !== resolved && holdsImage(parent);
 }
 
+/** 🔒️ A candidate inside the folder of a ticket that is not closed is protected whatever removes it and whatever it is: only closing that ticket prunes its own outputs. */
+export function cleanOpenTicketProtection(root: string, candidate: string, view: CleanProtectionView = CLEAN_PROTECTION_VIEW): string[] {
+  const target = resolve(root, candidate);
+  const ticket = cleanTicketFolderForPath(root, target);
+  return ticket !== undefined && !cleanTicketManifestIsClosed(ticket, view) ? [ticket] : [];
+}
+
 /** 🎫️ A generated-output directory of an open ticket holds live evidence: protects the candidate when it is, lies inside, or contains one. Closed tickets stay removable. */
 export function cleanOpenTicketGeneratedOutputProtection(root: string, candidate: string, view: CleanProtectionView = CLEAN_PROTECTION_VIEW): string[] {
   const target = resolve(root, candidate);
@@ -381,8 +388,10 @@ export function cleanProjectRemovals(root: string, removals: readonly CleanRemov
     removals.filter((row) => {
       const absolute = resolve(root, row.path);
       if (row.kind === "cargo-incremental") {
-        const allowed = cleanIsRustIncrementalRemovalPath(root, absolute, cleanRustIncrementalSearchRoots(root));
-        if (!allowed) onProtected?.(absolute);
+        const open = cleanOpenTicketProtection(root, absolute, view);
+        for (const path of open) onProtected?.(path);
+        const allowed = open.length === 0 && cleanIsRustIncrementalRemovalPath(root, absolute, cleanRustIncrementalSearchRoots(root));
+        if (!allowed && open.length === 0) onProtected?.(absolute);
         return allowed;
       }
       if (cleanIsNativeImagePath(absolute)) {

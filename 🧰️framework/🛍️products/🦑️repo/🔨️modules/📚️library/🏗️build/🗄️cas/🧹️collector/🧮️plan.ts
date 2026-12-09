@@ -1,4 +1,5 @@
 import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** ✂️ Where the least-recently-accessed entries stop being kept: everything older than `access` goes, and of the entries accessed exactly then, in scan order, as many as `tieBytes` still needs. `access` is Infinity when even all candidates cannot cover the need. */
 export type CasCutV1=Readonly<{access:number;tieBytes:number}>;
@@ -55,7 +56,7 @@ export function createCasPlannerV1(config:CasPlannerConfigV1):CasPlannerV1{
  const {capBytes,highWatermark,lowWatermark}=config.policy;
  return Object.freeze({
   add(area,access,size,protectedEntry,expired=false){
-   const position=index.get(area);if(position===undefined)throw Error("Declared cache area required / Deklarierter Cache-Bereich erforderlich: "+area);
+   const position=index.get(area);if(position===undefined)throw refuseBuildV1("invalid","cas.declared-cache-area-required",{area:String(area)});
    if(protectedEntry){protectedBytes+=size;areaProtected[position]!+=size;}else columns.push(position,access,size,expired);
   },
   finish(){

@@ -6,6 +6,8 @@ import {runLeasesCommandV1,type LeaseAdmissionV1} from "../../../../../../../�
 import nativeTransport from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📡️worker/🔣️.json" with {type:"json"};
 const native=nativeTransport.definitions.Worker.const;
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+import { resolveLanguageV1 } from "../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
+import { CATALOG_LANGUAGES_V1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
 /** 🗂️ The repository's lease directory, the one every `repo` lease uses. */
 export const REPOSITORY_LEASE_DIRECTORY_V1=".cache/b/l/m/data";
@@ -29,7 +31,7 @@ export async function readLeaseAdmissionV1(environment:NodeJS.ProcessEnv,languag
 /** ▶️ Runs `repo leases status [--json] [--lease-directory=<path>] [--all] [--violations=<n>]` for one checkout. */
 export async function runLeasesCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1):Promise<number>{
  if(environment[native.admissionEnvironment]===native.admissionMode&&args.length===2&&args[0]==="status"&&args[1]==="--json"){
-  const language=environment.SEMIO_LANGUAGE==="de"?"de":"en";
+  const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,args,environment).language;
   write(JSON.stringify({version:1,admission:await readLeaseAdmissionV1(environment,language)??null}));
   return 0;
  }

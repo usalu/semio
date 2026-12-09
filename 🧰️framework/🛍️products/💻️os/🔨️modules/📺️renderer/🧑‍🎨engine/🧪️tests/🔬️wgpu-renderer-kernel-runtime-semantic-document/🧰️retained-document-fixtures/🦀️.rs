@@ -1,11 +1,5 @@
 /// 🧰️ Retained document fixtures: the replay recovery job, the retained document and the retained patch builders.
 
-fn recovery_job(owner: &MountedProductReplayRecoveryOwner) -> u64 {
-    match owner {
-        MountedProductReplayRecoveryOwner::Request(request) | MountedProductReplayRecoveryOwner::Claim { request, .. } | MountedProductReplayRecoveryOwner::Authority { request, .. } => request.raw.job,
-    }
-}
-
 fn document(generation: u64, surface: &str) -> UiDocumentLease {
     let id = ui_contract::UiNodeId(1);
     let surface = SurfaceId::try_from(surface).expect("bounded command retirement surface");

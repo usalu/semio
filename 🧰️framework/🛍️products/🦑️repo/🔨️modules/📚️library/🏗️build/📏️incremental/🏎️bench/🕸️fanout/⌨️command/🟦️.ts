@@ -24,7 +24,7 @@ export function fanOutArgumentsV1(args:readonly string[]):FanOutArgumentsV1{
   else if(name==="--json"&&cut<0)flags.add(name);
   else throw Error(both(`Unknown bench fanout option: ${argument}`,`Unbekannte Option für bench fanout: ${argument}`));
  }
- const language=values["--lang"];
+ const language=values["--language"];
  if(values["--crate"]===undefined)throw Error(both("Option --crate <name> is required","Option --crate <Name> ist erforderlich"));
  if(language!==undefined&&language!=="en"&&language!=="de")throw Error(both(`Unknown language: ${language} (en|de)`,`Unbekannte Sprache: ${language} (en|de)`));
  return Object.freeze({crate:values["--crate"],metadata:values["--metadata"],root:values["--root"],file:values["--file"],json:flags.has("--json"),language:language as "en"|"de"|undefined});

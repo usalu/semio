@@ -1,6 +1,7 @@
 //! 🔲️ Six semantic pixel routes share source preparation, bounded coverage and pixel jobs, and explicit owner retirement.
 use super::*;
-use semio_framework_pixels::{RasterImage,editing::{PixelEditJob,PixelFloodSelectionJob,PixelOperation}};
+use semio_s_artifact_raster_raster_model::SemioImageSnapshot;
+use semio_framework_pixels::{RasterImage,editing::{PixelEditJob,PixelFloodSelectionJob,PixelOperation,StrokeSweep}};
 use semio_framework_value::retirement::{
     allocation_return::{shared_allocation_bytes,shared_allocation_work_demand},
     arc_custody::{ArcLease,admit_shared_allocation,shared_allocation_value_demand},
@@ -24,10 +25,10 @@ struct ComputeOwned {
 }
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum Phase { Begin,Source,ReserveSelection,Selection,ReservePoints,Points,Operation,StartFlood,ReserveFloodQueue,Flood,EndFlood,AdmitEdit,Scratch,Edit,EndEdit,ReserveWrite,Write,Done }
+enum Phase { Begin,Source,ReserveSelection,Selection,ReservePoints,Points,Operation,StartFlood,ReserveFloodQueue,Flood,EndFlood,AdmitEdit,Scratch,Edit,EndEdit,ScratchStroke,Stroke,EndStroke,ReserveWrite,Write,Done }
 
 /// 🧵️ No partially initialized or filtered image is observable before both prepared buffers are complete.
-pub(super) struct RasterPixelComputeWork {
+pub struct RasterPixelComputeWork {
     owned: std::mem::ManuallyDrop<Option<ComputeOwned>>,
     retirement: std::mem::ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
     source: Option<RasterPixelSourceWork>,
@@ -36,13 +37,19 @@ pub(super) struct RasterPixelComputeWork {
     selected_span: usize,
     cursor: usize,
     flood_complete: bool,
+    sweep: Option<StrokeSweep>,
+    visual: Option<RasterPreviewSeed>,
+    incremental: Option<usize>,
+    stroke_changed: Option<bool>,
     work_units:usize,
     closing: bool,
 }
 
+pub trait Need<T>{fn need(self,message:&'static str)->Result<T,ValueError>;}
+impl<T> Need<T> for Option<T>{fn need(self,message:&'static str)->Result<T,ValueError>{self.ok_or_else(||compute_error(message))}}
 fn compute_error(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue,message) }
 
-pub(super) fn pixel_target(operation: &RasterMutation) -> Option<(&str,&str)> {
+pub fn pixel_target(operation: &RasterMutation) -> Option<(&str,&str)> {
     match operation {
         RasterMutation::PaintStroke(value) => Some((&value.layer_id,&value.target)),
         RasterMutation::FillRegion(value) => Some((&value.layer_id,&value.target)),
@@ -79,37 +86,40 @@ fn valid_fields(operation: &RasterMutation) -> bool {
 }
 
 impl RasterPixelComputeWork {
-    pub(super) fn new() -> Self { Self { owned:std::mem::ManuallyDrop::new(Some(ComputeOwned::default())),retirement:std::mem::ManuallyDrop::new(None),source:None,phase:Phase::Begin,clip_span:None,selected_span:0,cursor:0,flood_complete:false,work_units:0,closing:false } }
+    pub fn new() -> Self { Self { owned:std::mem::ManuallyDrop::new(Some(ComputeOwned::default())),retirement:std::mem::ManuallyDrop::new(None),source:None,phase:Phase::Begin,clip_span:None,selected_span:0,cursor:0,flood_complete:false,sweep:None,visual:None,incremental:None,stroke_changed:None,work_units:0,closing:false } }
 
-    pub(super) fn last_work_units(&self)->usize{self.work_units}
+    pub fn last_work_units(&self)->usize{self.work_units}
 
-    fn data(&self) -> Result<&ComputeOwned,ValueError> { self.owned.as_ref().ok_or_else(||compute_error("pixel compute owner is absent")) }
+    pub fn visual(&mut self,seed:RasterPreviewSeed){self.visual=Some(seed);}
 
-    pub(super) fn descriptor(&self)->Result<&RasterPixelSourceDescriptor,ValueError>{self.source.as_ref().ok_or_else(||compute_error("pixel source owner missing"))?.descriptor()}
+    pub fn stroke_changed(&self)->Option<bool>{self.stroke_changed}
 
-    #[cfg(test)]
-    pub(super) fn copied_points(&self)->usize {self.owned.as_ref().map_or(0,|data|data.points.len())}
+    fn data(&self) -> Result<&ComputeOwned,ValueError> { self.owned.as_ref().need("pixel compute owner is absent") }
+
+    pub fn descriptor(&self)->Result<&RasterPixelSourceDescriptor,ValueError>{self.source.as_ref().need("pixel source owner missing")?.descriptor()}
+
+    pub fn copied_points(&self)->usize {self.owned.as_ref().map_or(0,|data|data.points.len())}
 
     fn operation_phase(operation:&RasterMutation)->Phase {if matches!(operation,RasterMutation::PaintStroke(_)){Phase::ReservePoints}else{Phase::Operation}}
 
-    fn count(&self) -> Result<usize,ValueError> { let descriptor=self.source.as_ref().ok_or_else(||compute_error("pixel compute source is absent"))?.descriptor()?;Ok(descriptor.width as usize*descriptor.height as usize) }
+    fn count(&self) -> Result<usize,ValueError> { let descriptor=self.source.as_ref().need("pixel compute source is absent")?.descriptor()?;Ok(descriptor.width as usize*descriptor.height as usize) }
 
     fn edit_budget(&self,operation:&RasterMutation,body:usize)->Result<(usize,usize),ValueError> {
-        let data=self.data()?;let edit=data.edit.as_ref().ok_or_else(||compute_error("pixel edit job is absent"))?;
+        let data=self.data()?;let edit=data.edit.as_ref().need("pixel edit job is absent")?;
         let total=edit.output.width as usize*edit.output.height as usize;
         let budget=edit.recommended_grant().min(total-self.cursor).min(body.min(32768)/4);
         if budget==0{return Ok((0,4));}
         Ok((budget,if matches!(operation,RasterMutation::PaintStroke(_)){body.min(32768).max(size_of::<usize>())}else{budget*4}))
     }
 
-    pub(super) fn demands(&self,snapshot:&RasterSnapshot,operation:&RasterMutation,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError> {
+    pub fn demands(&self,snapshot:&RasterSnapshot,operation:&RasterMutation,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError> {
         if self.closing{return Err(compute_error("pixel computation is closing"))}
         let data=self.data()?;let mut demand=semio_framework_value::RetirementDemand{depth:1,..Default::default()};
         match self.phase {
-            Phase::Begin=>{let(layer,target)=pixel_target(operation).ok_or_else(||compute_error("pixel mutation required"))?;return RasterPixelSourceWork::begin_demands(snapshot,layer,target)},
-            Phase::Source=>return self.source.as_ref().ok_or_else(||compute_error("pixel source missing"))?.demands(body),
+            Phase::Begin=>{let(layer,target)=pixel_target(operation).need("pixel mutation required")?;return RasterPixelSourceWork::begin_demands(snapshot,layer,target)},
+            Phase::Source=>return self.source.as_ref().need("pixel source missing")?.demands(body),
             Phase::ReserveSelection=>demand.capacity_bytes=self.count()?,
-            Phase::Selection=>{let spans=selection(operation).ok_or_else(||compute_error("pixel selection disappeared"))?;if self.clip_span.is_none()&&self.selected_span<spans.len(){demand=spans.rank_observation_demand(self.selected_span)?;demand.copy_bytes=size_of::<paint_stroke::RasterSelectionSpan>();}else{let remaining=self.count()?-data.selection.as_ref().map_or(0,Vec::len);demand.copy_bytes=if remaining==0{0}else{remaining.min(body.min(32768)).max(1)};}},
+            Phase::Selection=>{let spans=selection(operation).need("pixel selection disappeared")?;if self.clip_span.is_none()&&self.selected_span<spans.len(){demand=spans.rank_observation_demand(self.selected_span)?;demand.copy_bytes=size_of::<paint_stroke::RasterSelectionSpan>();}else{let remaining=self.count()?-data.selection.as_ref().map_or(0,Vec::len);demand.copy_bytes=if remaining==0{0}else{remaining.min(body.min(32768)).max(1)};}},
             Phase::ReservePoints=>if let RasterMutation::PaintStroke(value)=operation{demand.capacity_bytes=value.points.len()*size_of::<[f64;2]>();},
             Phase::Points=>if let RasterMutation::PaintStroke(value)=operation{demand.copy_bytes=(value.points.len()-data.points.len()).min(body.min(32768)/size_of::<[f64;2]>()).max(1)*size_of::<[f64;2]>();},
             Phase::Operation=>if matches!(operation,RasterMutation::FillRegion(_))&&!self.flood_complete{return shared_allocation_value_demand::<RasterImage>();},
@@ -117,10 +127,13 @@ impl RasterPixelComputeWork {
             Phase::ReserveFloodQueue=>demand.capacity_bytes=self.count()?.saturating_mul(size_of::<u32>()),
             Phase::Flood=>demand.copy_bytes=if body<26{26}else{((body.min(32768)-5)/21).min(1024)*21+5},
             Phase::EndFlood=>{demand.copy_bytes=size_of::<semio_framework_pixels::editing::PixelFloodStorage>()+size_of::<RasterImage>();demand.release_bytes=shared_allocation_bytes::<RasterImage>();},
-            Phase::AdmitEdit=>{let image=data.before.as_ref().ok_or_else(||compute_error("pixel input missing"))?;let editing=data.operation.as_ref().ok_or_else(||compute_error("pixel operation missing"))?;editing.validate(image,data.selection.is_some()).map_err(|_|compute_error("pixel operation is invalid for the image"))?;let(width,height)=editing.extent(image);demand.capacity_bytes=width as usize*height as usize*4;},
-            Phase::Scratch=>demand.capacity_bytes=data.edit.as_ref().ok_or_else(||compute_error("pixel edit missing"))?.scratch_reservation_bytes(),
+            Phase::AdmitEdit=>{let image=data.before.as_ref().need("pixel input missing")?;let editing=data.operation.as_ref().need("pixel operation missing")?;editing.validate(image,data.selection.is_some()).map_err(|_|compute_error("pixel operation is invalid for the image"))?;let(width,height)=editing.extent(image);demand.capacity_bytes=width as usize*height as usize*4;},
+            Phase::Scratch=>demand.capacity_bytes=data.edit.as_ref().need("pixel edit missing")?.scratch_reservation_bytes(),
             Phase::Edit=>demand.copy_bytes=self.edit_budget(operation,body)?.1,
             Phase::EndEdit=>demand.copy_bytes=size_of::<semio_framework_pixels::editing::PixelEditStorage>(),
+            Phase::ScratchStroke=>if let RasterMutation::PaintStroke(value)=operation{demand.capacity_bytes=value.points.len()*size_of::<usize>();},
+            Phase::EndStroke=>demand.copy_bytes=size_of::<StrokeSweep>(),
+            Phase::Stroke=>demand.copy_bytes=body.min(32768).max(size_of::<usize>()),
             Phase::ReserveWrite=>demand.capacity_bytes=self.count()?*4,
             Phase::Write=>{let remaining=self.count()?*4-data.after.as_ref().map_or(0,|image|image.pixels.len());demand.copy_bytes=if remaining==0{0}else{remaining.min(body.min(32768)/4*4).max(4)};},
             Phase::Done=>{},
@@ -128,34 +141,37 @@ impl RasterPixelComputeWork {
         Ok(demand)
     }
 
-    pub(super) fn advance(&mut self,snapshot:&RasterSnapshot,operation:&RasterMutation,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError> {
+    pub fn advance(&mut self,snapshot:&RasterSnapshot,operation:&RasterMutation,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError> {
         self.advance_controlled(snapshot,operation,grant,1024,||false)
     }
 
-    pub(super) fn advance_controlled(&mut self,snapshot:&RasterSnapshot,operation:&RasterMutation,grant:RetainedCloneGrant,work_budget:usize,mut should_stop:impl FnMut()->bool)->Result<RetainedCloneStep,ValueError>{
+    pub fn advance_controlled(&mut self,snapshot:&RasterSnapshot,operation:&RasterMutation,grant:RetainedCloneGrant,work_budget:usize,mut should_stop:impl FnMut()->bool)->Result<RetainedCloneStep,ValueError>{
         self.work_units=0;
         let demand=self.demands(snapshot,operation,grant.maximum_copy_bytes)?;
         if work_budget==0||should_stop()||grant.maximum_items==0||grant.maximum_depth<demand.depth||raster_short(grant,demand){return Ok(RetainedCloneStep::Progress(Default::default()))}
         self.work_units=1;
         if self.phase==Phase::Begin{
             if !valid_fields(operation){return Err(compute_error("pixel mutation fields are invalid"))}
-            let(layer,target)=pixel_target(operation).ok_or_else(||compute_error("pixel mutation required"))?;
-            let Some((source,receipt))=RasterPixelSourceWork::begin(snapshot,layer,target,grant)?else{return Ok(RetainedCloneStep::Progress(Default::default()))};self.source=Some(source);self.phase=Phase::Source;return Ok(RetainedCloneStep::Progress(receipt))
+            let(layer,target)=pixel_target(operation).need("pixel mutation required")?;
+            let Some((mut source,receipt))=RasterPixelSourceWork::begin(snapshot,layer,target,grant)?else{return Ok(RetainedCloneStep::Progress(Default::default()))};
+            if let(RasterMutation::PaintStroke(stroke),Some(seed))=(operation,self.visual.as_ref()){if let Some(image)=seed.image.as_ref().filter(|_|seed.matches(stroke)){source.substitute(image.clone(),seed.base_key.clone());self.incremental=Some(seed.applied);}}
+            self.source=Some(source);self.phase=Phase::Source;return Ok(RetainedCloneStep::Progress(receipt))
         }
         if self.phase==Phase::Source{
-            let source=self.source.as_mut().ok_or_else(||compute_error("pixel source owner missing"))?;if source.geometry_ready()&&source.descriptor()?.protected{return Err(compute_error("pixel layer is protected"))}let step=source.advance(snapshot,grant)?;
-            if matches!(step,RetainedCloneStep::Complete(_)){self.owned.as_mut().unwrap().before=source.take_pixels();self.phase=if let Some(spans)=selection(operation){let descriptor=source.descriptor()?;if spans.maximum_end()>u64::from(descriptor.width)*u64::from(descriptor.height){return Err(compute_error("pixel selection lies outside image"))}Phase::ReserveSelection}else{Self::operation_phase(operation)};}
+            let source=self.source.as_mut().need("pixel source owner missing")?;if source.geometry_ready()&&source.descriptor()?.protected{return Err(compute_error("pixel layer is protected"))}let step=source.advance(snapshot,grant)?;
+            if matches!(step,RetainedCloneStep::Complete(_)){if !source.substituted(){self.incremental=None;}self.owned.as_mut().unwrap().before=source.take_pixels();self.phase=if let Some(spans)=selection(operation){let descriptor=source.descriptor()?;if spans.maximum_end()>u64::from(descriptor.width)*u64::from(descriptor.height){return Err(compute_error("pixel selection lies outside image"))}if matches!(operation,RasterMutation::PaintStroke(_)){Self::operation_phase(operation)}else{Phase::ReserveSelection}}else{Self::operation_phase(operation)};}
             return Ok(RetainedCloneStep::Progress(step.progress()))
         }
         let count=self.count()?;
+        let base_image=if self.phase==Phase::Stroke&&self.incremental.is_some(){let key=self.descriptor()?.image_key.as_deref().need("stroke base missing")?;Some(snapshot.assets.get(key).and_then(|child|child.local_owner::<SemioImageSnapshot>()).need("stroke base missing")?)}else{None};
         let edit_budget=if self.phase==Phase::Edit{Some(self.edit_budget(operation,grant.maximum_copy_bytes)?.0)}else{None};
-        let data=self.owned.as_mut().ok_or_else(||compute_error("pixel compute data missing"))?;
+        let data=self.owned.as_mut().need("pixel compute data missing")?;
         let mut receipt=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,released_bytes:demand.release_bytes};
         match self.phase {
             Phase::ReserveSelection=>{let mut coverage=Vec::new();coverage.try_reserve_exact(count).map_err(|_|compute_error("pixel selection reservation failed"))?;receipt.retained_capacity_bytes=coverage.capacity();data.selection=Some(coverage);self.phase=Phase::Selection;}
             Phase::Selection=>{
-                let spans=selection(operation).ok_or_else(||compute_error("pixel selection disappeared"))?;let coverage=data.selection.as_mut().ok_or_else(||compute_error("pixel selection storage missing"))?;
-                if self.clip_span.is_none()&&self.selected_span<spans.len(){let bound=2+16*demand.depth.saturating_sub(1);if work_budget<bound{self.work_units=0;return Ok(RetainedCloneStep::Progress(Default::default()))}let(span,work)=spans.get_with_work(self.selected_span);self.work_units=work as usize;self.clip_span=Some(*span.ok_or_else(||compute_error("pixel selection rank is absent"))?);}
+                let spans=selection(operation).need("pixel selection disappeared")?;let coverage=data.selection.as_mut().need("pixel selection storage missing")?;
+                if self.clip_span.is_none()&&self.selected_span<spans.len(){let bound=2+16*demand.depth.saturating_sub(1);if work_budget<bound{self.work_units=0;return Ok(RetainedCloneStep::Progress(Default::default()))}let(span,work)=spans.get_with_work(self.selected_span);self.work_units=work as usize;self.clip_span=Some(*span.need("pixel selection rank is absent")?);}
                 else{let cursor=coverage.len();let(value,limit)=match self.clip_span{Some(span)if cursor<span.start as usize=>(0,span.start as usize),Some(span)=>(span.coverage as u8,span.start as usize+span.length as usize),None=>(0,count)};let end=(cursor+demand.copy_bytes.min(work_budget)).min(limit);coverage.resize(end,value);self.work_units=(end-cursor).max(1);receipt.copied_bytes=end-cursor;if end==limit&&self.clip_span.is_some()&&end>=self.clip_span.unwrap().start as usize+self.clip_span.unwrap().length as usize{self.clip_span=None;self.selected_span+=1;}}
                 if coverage.len()==count{self.phase=Self::operation_phase(operation);}
             }
@@ -172,13 +188,13 @@ impl RasterPixelComputeWork {
                 if data.points.len()==value.points.len(){self.phase=Phase::Operation;}
             }
             Phase::Operation=>{
-                if let RasterMutation::WritePixelRegion(value)=operation{let image=data.before.as_ref().ok_or_else(||compute_error("write source missing"))?;if u64::from(value.x)+u64::from(value.width)>u64::from(image.width)||u64::from(value.y)+u64::from(value.height)>u64::from(image.height){return Err(compute_error("written region lies outside image"))}self.phase=Phase::ReserveWrite;}
+                if let RasterMutation::WritePixelRegion(value)=operation{let image=data.before.as_ref().need("write source missing")?;if u64::from(value.x)+u64::from(value.width)>u64::from(image.width)||u64::from(value.y)+u64::from(value.height)>u64::from(image.height){return Err(compute_error("written region lies outside image"))}self.phase=Phase::ReserveWrite;}
                 else if let RasterMutation::FillRegion(value)=operation {
                     if self.flood_complete {
                         data.operation=Some(fill_region::fill_operation(&value.target,&value.color));
                         self.phase=Phase::AdmitEdit;
                     } else {
-                        let image=data.before.as_ref().ok_or_else(||compute_error("flood source missing"))?;
+                        let image=data.before.as_ref().need("flood source missing")?;
                         if value.seed.x>=image.width || value.seed.y>=image.height {return Err(compute_error("flood seed lies outside image"));}
                         if work_budget<(shared_allocation_work_demand() as usize) {
                             self.work_units=0;
@@ -201,22 +217,22 @@ impl RasterPixelComputeWork {
                         }
                     }
                 }
-                else{let editing=match operation{RasterMutation::PaintStroke(value)=>paint_stroke::operation_with_points(value,std::mem::take(&mut data.points)),RasterMutation::ApplyFilter(value)=>apply_filter::operation(value),RasterMutation::TransformImage(value)=>{let image=data.before.as_ref().ok_or_else(||compute_error("transform source missing"))?;if value.operation=="crop"&&(u64::from(value.x)+u64::from(value.width)>u64::from(image.width)||u64::from(value.y)+u64::from(value.height)>u64::from(image.height)){return Err(compute_error("crop lies outside image"))}transform_image::operation(value)},RasterMutation::FillSelection(value)=>fill_region::fill_operation(&value.target,&value.color),_=>return Err(compute_error("pixel operation missing"))};data.operation=Some(editing);self.phase=Phase::AdmitEdit;}
+                else{let editing=match operation{RasterMutation::PaintStroke(value)=>paint_stroke::operation_with_points(value,std::mem::take(&mut data.points)),RasterMutation::ApplyFilter(value)=>apply_filter::operation(value),RasterMutation::TransformImage(value)=>{let image=data.before.as_ref().need("transform source missing")?;if value.operation=="crop"&&(u64::from(value.x)+u64::from(value.width)>u64::from(image.width)||u64::from(value.y)+u64::from(value.height)>u64::from(image.height)){return Err(compute_error("crop lies outside image"))}transform_image::operation(value)},RasterMutation::FillSelection(value)=>fill_region::fill_operation(&value.target,&value.color),_=>return Err(compute_error("pixel operation missing"))};data.operation=Some(editing);self.phase=if matches!(operation,RasterMutation::PaintStroke(_)){Phase::ScratchStroke}else{Phase::AdmitEdit};}
             }
             Phase::StartFlood=>{
                 let RasterMutation::FillRegion(value)=operation else{return Err(compute_error("flood operation missing"));};
-                let source=data.flood_source.as_ref().and_then(|lease|lease.0.as_ref()).ok_or_else(||compute_error("flood source missing"))?;
+                let source=data.flood_source.as_ref().and_then(|lease|lease.0.as_ref()).need("flood source missing")?;
                 let flood=PixelFloodSelectionJob::new(source.clone(),value.seed.x,value.seed.y,value.tolerance as u8).map_err(|_|compute_error("flood creation failed"))?;
                 receipt.retained_capacity_bytes=flood.storage_capacity_bytes();
                 data.flood=Some(flood);
                 self.phase=Phase::ReserveFloodQueue;
             }
-            Phase::ReserveFloodQueue=>{receipt.retained_capacity_bytes=data.flood.as_mut().ok_or_else(||compute_error("flood owner missing"))?.reserve_queue().map_err(|_|compute_error("flood queue reservation failed"))?;self.phase=Phase::Flood;}
-            Phase::Flood=>{let budget=((grant.maximum_copy_bytes.min(32768)-5)/21).min(1024).min(work_budget);let flood=data.flood.as_mut().ok_or_else(||compute_error("flood owner missing"))?;let progress=flood.advance_selected(budget,data.selection.as_deref()).map_err(|_|compute_error("flood computation failed"))?;self.work_units=flood.last_work_units().max(1);receipt.copied_bytes=flood.last_write_bytes();if progress.done{self.phase=Phase::EndFlood;}}
+            Phase::ReserveFloodQueue=>{receipt.retained_capacity_bytes=data.flood.as_mut().need("flood owner missing")?.reserve_queue().map_err(|_|compute_error("flood queue reservation failed"))?;self.phase=Phase::Flood;}
+            Phase::Flood=>{let budget=((grant.maximum_copy_bytes.min(32768)-5)/21).min(1024).min(work_budget);let flood=data.flood.as_mut().need("flood owner missing")?;let progress=flood.advance_selected(budget,data.selection.as_deref()).map_err(|_|compute_error("flood computation failed"))?;self.work_units=flood.last_work_units().max(1);receipt.copied_bytes=flood.last_write_bytes();if progress.done{self.phase=Phase::EndFlood;}}
             Phase::EndFlood=>{
-                let source=data.flood_source.as_ref().and_then(|lease|lease.0.as_ref()).ok_or_else(||compute_error("flood source missing"))?;
+                let source=data.flood_source.as_ref().and_then(|lease|lease.0.as_ref()).need("flood source missing")?;
                 if std::sync::Arc::strong_count(source)!=2 || std::sync::Arc::weak_count(source)!=0{return Err(compute_error("flood source retained another alias"));}
-                let storage=data.flood.take().ok_or_else(||compute_error("flood owner missing"))?.into_storage();
+                let storage=data.flood.take().need("flood owner missing")?.into_storage();
                 data.seen=storage.seen;
                 data.queue=storage.queue;
                 data.retired_selection=data.selection.take();
@@ -234,10 +250,24 @@ impl RasterPixelComputeWork {
                 self.phase=Phase::Operation;
             }
             Phase::AdmitEdit=>{let edit=PixelEditJob::admit(&mut data.before,&mut data.operation,&mut data.selection).map_err(|_|compute_error("pixel edit admission failed"))?;receipt.retained_capacity_bytes=edit.output.pixels.capacity();data.edit=Some(edit);self.phase=Phase::Scratch;}
-            Phase::Scratch=>{receipt.retained_capacity_bytes=data.edit.as_mut().ok_or_else(||compute_error("pixel edit owner missing"))?.reserve_scratch().map_err(|_|compute_error("pixel scratch reservation failed"))?;self.phase=Phase::Edit;self.cursor=0;}
-            Phase::Edit=>{let edit=data.edit.as_mut().ok_or_else(||compute_error("pixel edit owner missing"))?;let progress=edit.advance_controlled(edit_budget.unwrap(),demand.copy_bytes,work_budget.min(65536),&mut should_stop).map_err(|_|compute_error("pixel edit failed"))?;self.work_units=edit.last_work_units();receipt.copied_items=usize::from(self.work_units>0);receipt.copied_bytes=edit.last_write_bytes();self.cursor=progress.completed;if progress.done{self.phase=Phase::EndEdit;}}
-            Phase::EndEdit=>{let storage=data.edit.take().ok_or_else(||compute_error("pixel edit owner missing"))?.into_storage();data.before=Some(storage.source);data.after=Some(storage.output);data.selection=storage.selection;data.points=storage.points;data.segments=storage.stroke_segments;self.phase=Phase::Done;}
-            Phase::ReserveWrite=>{let image=data.before.as_ref().ok_or_else(||compute_error("write source missing"))?;let mut pixels=Vec::new();pixels.try_reserve_exact(image.pixels.len()).map_err(|_|compute_error("write output reservation failed"))?;receipt.retained_capacity_bytes=pixels.capacity();data.after=Some(RasterImage{width:image.width,height:image.height,pixels});self.phase=Phase::Write;}
+            Phase::Scratch=>{receipt.retained_capacity_bytes=data.edit.as_mut().need("pixel edit owner missing")?.reserve_scratch().map_err(|_|compute_error("pixel scratch reservation failed"))?;self.phase=Phase::Edit;self.cursor=0;}
+            Phase::Edit=>{let edit=data.edit.as_mut().need("pixel edit owner missing")?;let progress=edit.advance_controlled(edit_budget.unwrap(),demand.copy_bytes,work_budget.min(65536),&mut should_stop).map_err(|_|compute_error("pixel edit failed"))?;self.work_units=edit.last_work_units();receipt.copied_items=usize::from(self.work_units>0);receipt.copied_bytes=edit.last_write_bytes();self.cursor=progress.completed;if progress.done{self.phase=Phase::EndEdit;}}
+            Phase::EndEdit=>{let storage=data.edit.take().need("pixel edit owner missing")?.into_storage();data.before=Some(storage.source);data.after=Some(storage.output);data.selection=storage.selection;data.points=storage.points;data.segments=storage.stroke_segments;self.phase=Phase::Done;}
+            Phase::ScratchStroke=>{
+                let RasterMutation::PaintStroke(value)=operation else{return Err(compute_error("stroke missing"))};
+                let(sweep,capacity)=StrokeSweep::begin(data.before.as_ref().need("pixel input missing")?,data.operation.as_ref().need("pixel operation missing")?,value.brush.size,self.incremental.unwrap_or(0),value.selection.is_some(),&mut data.segments).map_err(|_|compute_error("stroke scratch failed"))?;
+                receipt.retained_capacity_bytes=capacity;self.phase=if sweep.is_some(){Phase::Stroke}else{self.stroke_changed=Some(self.incremental.is_some());Phase::EndStroke};self.sweep=sweep;
+            }
+            Phase::Stroke=>{
+                let RasterMutation::PaintStroke(value)=operation else{return Err(compute_error("stroke missing"))};
+                let sweep=self.sweep.as_mut().need("stroke sweep missing")?;let image=data.before.as_mut().need("pixel input missing")?;let editing=data.operation.as_ref().need("pixel operation missing")?;
+                let original=match base_image.as_ref(){Some(image)=>Some(image.frames.first().need("stroke base missing")?.rgba8.as_slice()),None=>None};
+                let done=sweep.advance(image,original,editing,&|index|paint_stroke::selection_coverage(value.selection.as_ref(),index),&mut data.segments,work_budget.min(65536),demand.copy_bytes,&mut should_stop);
+                self.work_units=sweep.last_work_units();receipt.copied_items=usize::from(self.work_units>0);receipt.copied_bytes=sweep.last_write_bytes();
+                if done{self.stroke_changed=Some(self.incremental.is_some()||sweep.changed());self.phase=Phase::EndStroke;}
+            }
+            Phase::EndStroke=>{data.points=data.operation.take().need("pixel operation missing")?.into_stroke_points().need("stroke missing")?;data.after=data.before.take();self.sweep=None;self.phase=Phase::Done;}
+            Phase::ReserveWrite=>{let image=data.before.as_ref().need("write source missing")?;let mut pixels=Vec::new();pixels.try_reserve_exact(image.pixels.len()).map_err(|_|compute_error("write output reservation failed"))?;receipt.retained_capacity_bytes=pixels.capacity();data.after=Some(RasterImage{width:image.width,height:image.height,pixels});self.phase=Phase::Write;}
             Phase::Write=>{let RasterMutation::WritePixelRegion(value)=operation else{return Err(compute_error("write operation disappeared"))};let before=data.before.as_ref().unwrap();let after=data.after.as_mut().unwrap();let end=after.pixels.len()+demand.copy_bytes.min(work_budget.saturating_mul(4));self.work_units=0;receipt.copied_bytes=0;while after.pixels.len()<end{let index=after.pixels.len()/4;let(x,y)=(index%before.width as usize,index/before.width as usize);let bytes=if x>=value.x as usize&&x<(value.x+value.width)as usize&&y>=value.y as usize&&y<(value.y+value.height)as usize{let local=((y-value.y as usize)*value.width as usize+x-value.x as usize)*4;&value.samples[local..local+4]}else{&before.pixels[index*4..index*4+4]};after.pixels.extend_from_slice(bytes);self.work_units+=1;receipt.copied_bytes+=4;}if after.pixels.len()==count*4{self.phase=Phase::Done;}}
             Phase::Done=>return Ok(RetainedCloneStep::Complete(Default::default())),
             Phase::Begin|Phase::Source=>unreachable!(),
@@ -246,18 +276,18 @@ impl RasterPixelComputeWork {
         Ok(if self.phase==Phase::Done{RetainedCloneStep::Complete(receipt)}else{RetainedCloneStep::Progress(receipt)})
     }
 
-    pub(super) fn take(&mut self)->Option<(RasterImage,RasterImage)>{if self.closing||self.phase!=Phase::Done{return None}let data=self.owned.as_mut()?;Some((data.before.take()?,data.after.take()?))}
+    pub fn take(&mut self)->Option<(Option<RasterImage>,RasterImage)>{if self.closing||self.phase!=Phase::Done{return None}let data=self.owned.as_mut()?;let after=data.after.take()?;Some((data.before.take(),after))}
 
-    pub(super) fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+    pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         if let Some(child) = self.source.as_ref() {
             return if child.terminal_is_empty() { Ok(1) } else { child.close_work_demand(body) };
         }
         raster_owned_close_work(self.retirement.as_deref(), !self.terminal_is_empty(), body)
     }
 
-    pub(super) fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if let Some(source)=self.source.as_ref(){if source.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()});}return source.close_demands(body)}if let Some(active)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(active,body)}if self.owned.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.owned)}Ok(Default::default())}
+    pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if let Some(source)=self.source.as_ref(){if source.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()});}return source.close_demands(body)}if let Some(active)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(active,body)}if self.owned.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.owned)}Ok(Default::default())}
 
-    pub(super) fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
+    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
         self.closing = true;
         let grant = effect.grant();
         match effect.remaining_work_units() {
@@ -281,7 +311,7 @@ impl RasterPixelComputeWork {
         }
         raster_retire_owned(&mut self.owned, &mut self.retirement, effect)
     }
-    pub(super) fn terminal_is_empty(&self)->bool{self.closing&&self.source.is_none()&&self.owned.is_none()&&self.retirement.is_none()}
+    pub fn terminal_is_empty(&self)->bool{self.closing&&self.source.is_none()&&self.owned.is_none()&&self.retirement.is_none()}
 }
 
 impl Drop for RasterPixelComputeWork{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"pixel computation must hand off or retire every owner before Drop");}}

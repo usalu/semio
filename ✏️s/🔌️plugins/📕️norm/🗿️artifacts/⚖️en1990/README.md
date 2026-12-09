@@ -104,3 +104,7 @@ Mitgelieferte Beispiele: Standardbüro, Büro mit hoher Schadensfolge, außergew
 3. "Büro mit hoher Schadensfolge" öffnen: K_FI und das Beta-Ziel ändern sich mit der Zuverlässigkeitsklasse; den Beta-Marker mit der RC-Ziellinie vergleichen.
 
 Referenzwerte aus der Spezifikation (Testerwartungen, noch nicht ausgeführt): Die Spezifikationsbeispiele E90-01 bis E90-09 und E90-15 sind in den Kerntests kodiert; 56 Katalogfälle und 14 Dokumente werden mit einem unabhängigen Python-Orakel verglichen (scipy für Phi und FORM).
+
+## Handcrafted workspace
+
+Modes: Combinations, Reliability, Fatigue. Signature windows: the combination matrix (actions by combinations with γ and ψ, an annex value becomes an editable override per cell), the reliability panel (CC, RC, K_FI, target β against the computed β) and the fatigue spectra (Δσ_C, Δσ, n, N, n/N, D). Source: `🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted`, mounted in the editor and the viewer; the viewer renders the same windows read-only.

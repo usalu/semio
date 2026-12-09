@@ -16,7 +16,7 @@ pub(super) fn borrowed_record_codegen(fields:&Fields,owner:&syn::Ident)->Vec<pro
             FieldKind::VecStatements(inner)|FieldKind::OptionStatements(inner)|FieldKind::RequiredStatements(inner)|FieldKind::RequiredInlineStatements(inner)=>{let inner=borrowed_owner_type(inner,owner);quote!{::semio_framework_dsl_record::BorrowedShape::Statements(<#inner as ::semio_framework_dsl_record::BorrowedDslVariants>::VARIANTS)}},
             FieldKind::VecBlockStatements(inner)=>{let inner=borrowed_owner_type(inner,owner);quote!{::semio_framework_dsl_record::BorrowedShape::Block(||::semio_framework_dsl_record::BorrowedShape::Statements(<#inner as ::semio_framework_dsl_record::BorrowedDslVariants>::VARIANTS))}},
             FieldKind::MapField(inner)=>{let inner=borrowed_owner_type(inner,owner);quote!{::semio_framework_dsl_record::BorrowedShape::Map(::semio_framework_dsl_record::borrowed_field_shape::<#inner>)}},
-            FieldKind::Bytes64=>quote!{::semio_framework_dsl_record::BorrowedShape::Bytes64},
+            FieldKind::Bytes64|FieldKind::OptionBytes64=>quote!{::semio_framework_dsl_record::BorrowedShape::Bytes64},
             FieldKind::VecTable(inner)=>{let inner=borrowed_owner_type(inner,owner);quote!{::semio_framework_dsl_record::BorrowedShape::Table(::semio_framework_dsl_record::borrowed_record::<#inner>)}},
         };
         let shape=if *block{quote!{::semio_framework_dsl_record::BorrowedShape::Block(||#shape)}}else{shape};

@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {canonicalJsonV1,compareCodePointsV1} from "../🕰️generations/🧮️fact-codec/🟨️.mjs";
 import {diffFrontiersV1} from "../🕰️generations/🧭️frontier/🟨️.mjs";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧭️ One project of the owner registry: only its identity and where it lives take part in the inventory. */
 export type SliceOwnerV1=Readonly<{name:string;root:string;manifest:string}>;
@@ -59,7 +60,7 @@ export async function sliceClosureV1(input:Readonly<{owners:readonly SliceOwnerV
   while(level.length>0){
     input.signal?.throwIfAborted();
     const batch=level.filter(name=>!seen.has(name));level=[];
-    for(const name of batch){if(!known.has(name))throw Object.assign(Error("Unknown project in the closure: "+name),{code:"SLICE_UNKNOWN_PROJECT"});seen.add(name);}
+    for(const name of batch){if(!known.has(name))throw Object.assign(refuseBuildV1("invalid","graph.unknown-project-in-the-closure",{name:String(name)}),{code:"SLICE_UNKNOWN_PROJECT"});seen.add(name);}
     for(let at=0;at<batch.length;at+=width){
       input.signal?.throwIfAborted();
       const answers=await Promise.all(batch.slice(at,at+width).map(name=>input.neighbors(name)));
@@ -138,7 +139,7 @@ function scopeOf(request:Pick<SliceRequestV1,"owners"|"declared">,closure:readon
   const byName=new Map(request.owners.map(owner=>[owner.name,owner])),areas:Scope=new Map();
   for(const name of closure){
     const owner=byName.get(name);
-    if(!owner)throw Object.assign(Error("Unknown project in the closure: "+name),{code:"SLICE_UNKNOWN_PROJECT"});
+    if(!owner)throw Object.assign(refuseBuildV1("invalid","graph.unknown-project-in-the-closure",{name:String(name)}),{code:"SLICE_UNKNOWN_PROJECT"});
     const root=flat(owner.root);areas.set(name,{root,recursive:root!==""});
   }
   for(const path of request.declared??[])if(![...areas.values()].some(area=>area.recursive&&under(area.root,path)))areas.set("declared:"+path,{root:path,recursive:true});

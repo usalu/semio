@@ -1,7 +1,8 @@
 //! 🧹️ Retires checked regular Products leaves under the Original's live borrowed platform writer.
 
 use crate::borrowed_writer::BorrowedWriter;
-use crate::{GraphStoreLeaseKeys, named_entry};
+use crate::GraphStoreLeaseKeys;
+use semio_framework_repo_cache_store::{named_entry, read_charge_record};
 use semio_framework_filesystem_workspace::{EntryFacts, Workspace};
 use semio_framework_repo_cache_budget::RepositoryBudget;
 use semio_framework_schema_validator::{JsonBufferBounds, OwnedJsonSchemaValidator, parse_bounded_buffer};
@@ -83,7 +84,7 @@ pub fn retire_products_files(source: &str, unavailable: i32, stopped: &dyn Fn()-
     let receipt=image_directory.entry_facts(receipt_name,&cancelled).map_err(|_|failed())?.ok_or(1)?;
     if receipt.directory||receipt.link_count()!=1||receipt.byte_length()==0||receipt.byte_length()>4096{return Err(1);}
     let require_receipt = || {
-        let bytes=crate::reservation::read(&image_directory,receipt_name,4096,&receipt,&cancelled).map_err(|_|failed())?;
+        let bytes=read_charge_record(&image_directory,receipt_name,4096,&receipt,&cancelled).map_err(|_|failed())?;
         if semio_framework_hash::sha256_hex(&bytes)!=field("receiptSha256")?{return Err(1);}
         Ok(())
     };

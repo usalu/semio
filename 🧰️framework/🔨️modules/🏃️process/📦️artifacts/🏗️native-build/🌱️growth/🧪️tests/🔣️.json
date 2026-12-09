@@ -1,0 +1,443 @@
+{
+ "version": 1,
+ "contract": "A nested Cargo build asks the capacity broker for the jobs the host carries above its enclosing grant, books whole jobs of `unitMegabytes`, gives bookings back when the host carries fewer jobs, loses them when the broker revokes them, and never goes below the jobs of its own grant.",
+ "steps": [
+  {
+   "name": "three jobs wanted above one granted",
+   "input": {
+    "granted": 1,
+    "booked": 0,
+    "target": 4,
+    "unitMegabytes": 512
+   },
+   "expect": {
+    "extraJobs": 3,
+    "megabytes": 1536,
+    "floorMegabytes": 512
+   }
+  },
+  {
+   "name": "booked jobs count",
+   "input": {
+    "granted": 1,
+    "booked": 2,
+    "target": 4,
+    "unitMegabytes": 512
+   },
+   "expect": {
+    "extraJobs": 1,
+    "megabytes": 512,
+    "floorMegabytes": 512
+   }
+  },
+  {
+   "name": "nothing above target",
+   "input": {
+    "granted": 4,
+    "booked": 0,
+    "target": 4,
+    "unitMegabytes": 512
+   },
+   "expect": {
+    "extraJobs": 0,
+    "megabytes": 0,
+    "floorMegabytes": 0
+   }
+  },
+  {
+   "name": "target below the grant",
+   "input": {
+    "granted": 4,
+    "booked": 0,
+    "target": 1,
+    "unitMegabytes": 512
+   },
+   "expect": {
+    "extraJobs": 0,
+    "megabytes": 0,
+    "floorMegabytes": 0
+   }
+  },
+  {
+   "name": "fractional unit rounds up",
+   "input": {
+    "granted": 1,
+    "booked": 0,
+    "target": 2,
+    "unitMegabytes": 600.2
+   },
+   "expect": {
+    "extraJobs": 1,
+    "megabytes": 601,
+    "floorMegabytes": 601
+   }
+  }
+ ],
+ "releases": [
+  {
+   "name": "give back newest first",
+   "input": {
+    "granted": 1,
+    "bookings": [
+     2,
+     1
+    ],
+    "target": 3
+   },
+   "expect": 1
+  },
+  {
+   "name": "keep everything that fits",
+   "input": {
+    "granted": 1,
+    "bookings": [
+     2,
+     1
+    ],
+    "target": 4
+   },
+   "expect": 0
+  },
+  {
+   "name": "never below the grant",
+   "input": {
+    "granted": 2,
+    "bookings": [
+     1,
+     1
+    ],
+    "target": 1
+   },
+   "expect": 2
+  },
+  {
+   "name": "no bookings",
+   "input": {
+    "granted": 2,
+    "bookings": [],
+    "target": 1
+   },
+   "expect": 0
+  }
+ ],
+ "targets": [
+  {
+   "name": "memory carries two jobs with the running three counted free",
+   "host": {
+    "cores": 10,
+    "availableMegabytes": 2000,
+    "pressure": "normal",
+    "unitMegabytes": 512
+   },
+   "running": 3,
+   "expect": 2
+  },
+  {
+   "name": "half of the cores bound it",
+   "host": {
+    "cores": 10,
+    "availableMegabytes": 6000,
+    "pressure": "normal",
+    "unitMegabytes": 512
+   },
+   "running": 1,
+   "expect": 5
+  },
+  {
+   "name": "critical pressure keeps one",
+   "host": {
+    "cores": 10,
+    "availableMegabytes": 9000,
+    "pressure": "critical",
+    "unitMegabytes": 512
+   },
+   "running": 1,
+   "expect": 1
+  },
+  {
+   "name": "raised pressure halves",
+   "host": {
+    "cores": 10,
+    "availableMegabytes": 9000,
+    "pressure": "warn",
+    "unitMegabytes": 512
+   },
+   "running": 0,
+   "expect": 3
+  },
+  {
+   "name": "unknown memory leaves the share",
+   "host": {
+    "cores": 8,
+    "availableMegabytes": null,
+    "pressure": null,
+    "unitMegabytes": 512
+   },
+   "running": 2,
+   "expect": 4
+  }
+ ],
+ "runs": [
+  {
+   "name": "grows then shrinks",
+   "granted": 1,
+   "unitMegabytes": 512,
+   "targets": [
+    3,
+    3,
+    1
+   ],
+   "holds": [
+    "grant",
+    "grant"
+   ],
+   "iterations": 3,
+   "expect": {
+    "requests": [
+     {
+      "megabytes": 1024,
+      "floorMegabytes": 512
+     }
+    ],
+    "resizes": [
+     3,
+     1
+    ],
+    "released": 1,
+    "sleeps": [
+     5000,
+     5000,
+     5000
+    ]
+   }
+  },
+  {
+   "name": "a refusal backs off",
+   "granted": 2,
+   "unitMegabytes": 512,
+   "targets": [
+    4,
+    4
+   ],
+   "holds": [
+    "refuse",
+    "grant"
+   ],
+   "iterations": 2,
+   "expect": {
+    "requests": [
+     {
+      "megabytes": 1024,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 1024,
+      "floorMegabytes": 512
+     }
+    ],
+    "resizes": [
+     4
+    ],
+    "released": 1,
+    "sleeps": [
+     15000,
+     5000
+    ]
+   }
+  },
+  {
+   "name": "a revoked booking takes its tokens back",
+   "granted": 1,
+   "unitMegabytes": 512,
+   "targets": [
+    2,
+    2
+   ],
+   "holds": [
+    "grant-then-revoke"
+   ],
+   "iterations": 2,
+   "expect": {
+    "requests": [
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     }
+    ],
+    "resizes": [
+     2,
+     1,
+     2
+    ],
+    "released": 1,
+    "sleeps": [
+     5000,
+     5000
+    ]
+   }
+  },
+  {
+   "name": "a partial booking counts whole jobs",
+   "granted": 1,
+   "unitMegabytes": 512,
+   "targets": [
+    4
+   ],
+   "holds": [
+    "partial"
+   ],
+   "iterations": 1,
+   "expect": {
+    "requests": [
+     {
+      "megabytes": 1536,
+      "floorMegabytes": 512
+     }
+    ],
+    "resizes": [
+     3
+    ],
+    "released": 1,
+    "sleeps": [
+     5000
+    ]
+   }
+  },
+  {
+   "name": "a worker that keeps failing pauses growth after the default number of steps and tries again after the cooldown",
+   "granted": 1,
+   "unitMegabytes": 512,
+   "targets": [
+    2
+   ],
+   "iterations": 4,
+   "expect": {
+    "requests": [
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     }
+    ],
+    "resizes": [],
+    "released": 0,
+    "sleeps": [
+     15000,
+     15000,
+     300000,
+     15000
+    ]
+   },
+   "holds": [
+    "fail"
+   ]
+  },
+  {
+   "name": "a bound of one failure pauses growth at once and the pause expires",
+   "granted": 1,
+   "unitMegabytes": 512,
+   "targets": [
+    2
+   ],
+   "iterations": 3,
+   "expect": {
+    "requests": [
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     }
+    ],
+    "resizes": [],
+    "released": 0,
+    "sleeps": [
+     300000,
+     300000,
+     300000
+    ]
+   },
+   "maximumFailures": 1,
+   "holds": [
+    "fail"
+   ]
+  },
+  {
+   "name": "a refusal between failures resets the count and a pause follows the bound",
+   "granted": 1,
+   "unitMegabytes": 512,
+   "targets": [
+    2
+   ],
+   "iterations": 6,
+   "expect": {
+    "requests": [
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     },
+     {
+      "megabytes": 512,
+      "floorMegabytes": 512
+     }
+    ],
+    "resizes": [],
+    "released": 0,
+    "sleeps": [
+     15000,
+     15000,
+     15000,
+     15000,
+     15000,
+     300000
+    ]
+   },
+   "maximumFailures": 2,
+   "holds": [
+    "fail",
+    "refuse",
+    "fail",
+    "refuse",
+    "fail",
+    "fail"
+   ]
+  }
+ ]
+}

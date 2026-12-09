@@ -270,7 +270,9 @@ impl<O: WindowTransientOwner> WindowTransientPartition<O> {
     }
 }
 
-trait ErasedWindowTransientStoreOwner: Send {
+/// 🗂️ The erased per-kind transient owner the registry holds and the protocol laws drive directly.
+#[doc(hidden)]
+pub trait ErasedWindowTransientStoreOwner: Send {
     fn capture(&mut self, window_id: &str, document_generation: u64) -> Result<WindowTransientAuthority, Fault>;
     fn capture_original_header(&mut self,window_id:&str,document_generation:u64,cx:&mut semio_framework_job::StepContext<'_>,admission:&mut semio_framework_job::OriginalConstructionAdmission,output:&mut Option<WindowTransientAuthority>)->Result<bool,semio_framework_job::OriginalTurnFailure>;
     fn capture_generation(&self,window_id:&str)->Option<u64>;
@@ -311,6 +313,26 @@ impl<O: WindowTransientOwner> TypedWindowTransientStoreOwner<O> {
             self.partition_open += 1;
         }
         self.partitions.get_mut(window_id).expect("original transient partition remains")
+    }
+}
+
+/// 🧪️ Protocol-law access to the private partition disposers of one typed owner.
+#[cfg(any(test, feature = "protocol-laws"))]
+impl<O: WindowTransientOwner> TypedWindowTransientStoreOwner<O> {
+    pub fn laws_born(owners: WindowTransientOwnerBundle<O::State, O::Mutation>) -> Self {
+        Self { partitions: WindowRegistry::new(), owners: Some(owners), factory_close: [None, None, None], partition_close_cursor: 0, partition_open: 0, partition_address: None }
+    }
+
+    pub fn laws_open_partition(&mut self, window_id: &str) {
+        self.partition(window_id);
+    }
+
+    pub fn laws_install_partition_disposer(&mut self, window_id: &str, disposer: Box<dyn ArtifactOwnedDisposer<WindowTransientStore<O>>>) {
+        self.partition(window_id).disposer = Some(disposer);
+    }
+
+    pub fn laws_partitions_with_disposer(&self) -> Vec<String> {
+        self.partitions.iter().filter(|(_, partition)| partition.disposer.is_some()).map(|(key, _)| key.clone()).collect()
     }
 }
 

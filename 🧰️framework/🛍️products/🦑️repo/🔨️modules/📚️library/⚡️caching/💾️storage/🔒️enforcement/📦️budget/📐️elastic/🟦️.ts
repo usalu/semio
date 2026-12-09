@@ -1,30 +1,31 @@
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {basename,dirname,join} from "node:path";
 import {nativeImageReclaimDueV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
-import {nativeImageShardCapBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import {nativeImageShardCapBytesV1,nativeImageVolumeBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🔄️ The partitions whose image is sized elastically when it is created (`elastic` of the policy). */
 export type ElasticPartitionIdV1="graph"|"products"|"rust";
 /** 📐️ The elastic sizing rule of an image (`elastic.<partition>` of the policy). */
 export type ElasticRuleV1=Readonly<{needBytes:number;floorBytes:number;headroomPercent:number;hostFreeReservePercent:number;growHostFreeFloorBytes:number;growHostFreeFloorPercent:number;alignBytes:number;maximumBytes:number;minimumBytes:number;reclaimFloorBytes:number;reclaimRatioPercent:number;reclaimTightHostFreeBytes:number;automatic:boolean;pressureFreeBytes:number}>;
 /** 🧱️ The most bytes one image may be born or grown with on a platform: the measured limit up to which the platform returns freed blocks of a mounted image to the host (macOS unmaps APFS containers only up to 2^35 bytes), `Infinity` for a platform without a limit. An image above it can never give blocks back, so no sizing rule may produce one. Pure and language-agnostic. @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json */
-export function imageCapBytesV1(platform:string=process.platform):number{return nativeImageShardCapBytesV1(platform)||Infinity;}
+export function imageCapBytesV1(platform:string=process.platform,volumeBytes?:number):number{return nativeImageShardCapBytesV1(platform,volumeBytes===undefined?undefined:{volumeBytes})||Infinity;}
 /** 🏋️ Whether a live image was born above the cap of its platform (it can never return freed blocks and is retired at the next quiescent moment once it is bloated). Pure and language-agnostic. */
-export function imageOversizeV1(receiptBytes:number|null|"missing",platform:string=process.platform):boolean{return typeof receiptBytes==="number"&&receiptBytes>imageCapBytesV1(platform);}
+export function imageOversizeV1(receiptBytes:number|null|"missing",platform:string=process.platform,volumeBytes?:number):boolean{return typeof receiptBytes==="number"&&receiptBytes>imageCapBytesV1(platform,volumeBytes);}
 /** 📏️ The working set a worker's scan of a cache partition measured (`partitions.json` of the fleet store): the bytes its files hold without the backing file of the image itself, which the scan counts too. */
 export function workingSetBytesV1(scan:Readonly<{bytes:number;backingBytes:number}>):number{return Math.max(0,scan.bytes-scan.backingBytes);}
-/** 🧩️ How many images of at most `capBytes` hold a measured working set, and how large each is: as many as keep every image below the high-water mark (`highWaterBasisPoints`) of the cap, each sized so its share of the working set fills at most the high-water mark of it, aligned up, within the minimum and the aligned cap; refused when the host cannot hold the working set (sparse images cost only what is written) within its free bytes less the reserve. Pure and language-agnostic.
+/** 🧩️ How many images of at most `capBytes` hold a measured working set, and how large each is: as many as keep every image below the high-water mark (`highWaterBasisPoints`) of the cap, each sized so its share of the working set fills at most the high-water mark of it, aligned up, within the minimum and the aligned cap; refused when the host cannot hold the working set (sparse images cost only what is written) within its free bytes less the host floor (`nativeImageHostFloorBytesV1`, the share of the volume the host keeps free). Pure and language-agnostic.
  * @see ../🧬️schema/🔣️.json */
-export function imageShardPlanV1(input:Readonly<{workingSetBytes:number;capBytes:number;alignBytes:number;minimumBytes:number;highWaterBasisPoints:number;hostFreeBytes:number;hostFreeReservePercent:number}>):Readonly<{shards:number;perShardBytes:number;totalBytes:number}|{refused:"host-free"}>{
- const cap=Math.floor(input.capBytes/input.alignBytes)*input.alignBytes,usable=Math.floor(cap*input.highWaterBasisPoints/10000),room=Math.floor(input.hostFreeBytes*input.hostFreeReservePercent/100);
+export function imageShardPlanV1(input:Readonly<{workingSetBytes:number;capBytes:number;alignBytes:number;minimumBytes:number;highWaterBasisPoints:number;hostFreeBytes:number;hostFloorBytes:number}>):Readonly<{shards:number;perShardBytes:number;totalBytes:number}|{refused:"host-free"}>{
+ const cap=Math.floor(input.capBytes/input.alignBytes)*input.alignBytes,usable=Math.floor(cap*input.highWaterBasisPoints/10000),room=Math.max(0,input.hostFreeBytes-input.hostFloorBytes);
  if(input.workingSetBytes>room)return{refused:"host-free"};
  const shards=Math.max(1,Math.ceil(input.workingSetBytes/usable)),share=Math.ceil(input.workingSetBytes/shards),want=Math.ceil(Math.ceil(share*10000/input.highWaterBasisPoints)/input.alignBytes)*input.alignBytes,perShardBytes=Math.min(cap,Math.max(input.minimumBytes,want));
  return{shards,perShardBytes,totalBytes:shards*perShardBytes};
 }
 /** 🖼️ Sizes a new image from its working set and the host: need times headroom, capped by the rule's maximum and by what the host volume may give (its free bytes minus the reserve), aligned down, never below the given minimum (the rule's `minimumBytes`, not the declared capacity: a host with less free space than the declared capacity still gets an image that fits). */
-export function elasticCapacityV1(rule:ElasticRuleV1,minimumBytes:number,hostFreeBytes:number):number{
- const wanted=Math.ceil(rule.needBytes*(100+rule.headroomPercent)/100),ceiling=Math.min(rule.maximumBytes,imageCapBytesV1(),Math.floor(hostFreeBytes*(100-rule.hostFreeReservePercent)/100)),target=Math.min(wanted,Math.max(ceiling,minimumBytes));
+export function elasticCapacityV1(rule:ElasticRuleV1,minimumBytes:number,hostFreeBytes:number,volumeBytes?:number):number{
+ const wanted=Math.ceil(rule.needBytes*(100+rule.headroomPercent)/100),ceiling=Math.min(rule.maximumBytes,imageCapBytesV1(process.platform,volumeBytes),Math.floor(hostFreeBytes*(100-rule.hostFreeReservePercent)/100)),target=Math.min(wanted,Math.max(ceiling,minimumBytes));
  return Math.max(minimumBytes,Math.floor(target/rule.alignBytes)*rule.alignBytes);
 }
 /** 🧮️ The smallest image a host of `hostFreeBytes` is born with for a rule: the rule's `minimumBytes` cut down to the share the host may give (`100 - hostFreeReservePercent` of its free bytes, aligned down to the rule's alignment), but never below the rule's `floorBytes`, the smallest image that still works (a compile needs its workspaces): the shares of all partitions add up to less than the host (see `hostSharePercentV1`) unless a floor needs more, and a host that cannot give the floor is refused up front (`requireImageFitsHostV1`) instead of getting an image that exhausts its storage mid-command. */
@@ -82,13 +83,13 @@ export function readImageReceiptBytesV1(directory:string):number|null|"missing"{
  }catch(error){return (error as NodeJS.ErrnoException)?.code==="ENOENT"?"missing":null;}
 }
 /** 🏔️ The largest size an existing image may grow to: the host's free bytes plus the image's own host allocation, less the larger of the absolute floor `growHostFreeFloorBytes` and `growHostFreeFloorPercent` of that sum (the host keeps that much free even when the image fills up), never above the rule's maximum. Pure and language-agnostic. */
-export function elasticGrowthCeilingV1(rule:Pick<ElasticRuleV1,"growHostFreeFloorBytes"|"growHostFreeFloorPercent"|"maximumBytes">,hostFreeBytes:number,allocatedBytes:number=0):number{
+export function elasticGrowthCeilingV1(rule:Pick<ElasticRuleV1,"growHostFreeFloorBytes"|"growHostFreeFloorPercent"|"maximumBytes">,hostFreeBytes:number,allocatedBytes:number=0,volumeBytes?:number):number{
  const total=hostFreeBytes+allocatedBytes,kept=Math.max(rule.growHostFreeFloorBytes,Math.floor(total*rule.growHostFreeFloorPercent/100));
- return Math.min(rule.maximumBytes,imageCapBytesV1(),Math.max(0,total-kept));
+ return Math.min(rule.maximumBytes,imageCapBytesV1(process.platform,volumeBytes),Math.max(0,total-kept));
 }
 /** 📈️ The size a pressed image grows to: half again its capacity (at least the next alignment step), never above the growth ceiling (`elasticGrowthCeilingV1`); a capacity that cannot grow answers itself. The same size serves the in-place growth of a mounted-out image and the birth of a recreated one. */
-export function elasticGrowthV1(rule:ElasticRuleV1,capacityBytes:number,hostFreeBytes:number,allocatedBytes:number=0):number{
- const ceiling=elasticGrowthCeilingV1(rule,hostFreeBytes,allocatedBytes),wanted=Math.ceil(capacityBytes*3/2/rule.alignBytes)*rule.alignBytes,target=Math.floor(Math.min(wanted,ceiling)/rule.alignBytes)*rule.alignBytes;
+export function elasticGrowthV1(rule:ElasticRuleV1,capacityBytes:number,hostFreeBytes:number,allocatedBytes:number=0,volumeBytes?:number):number{
+ const ceiling=elasticGrowthCeilingV1(rule,hostFreeBytes,allocatedBytes,volumeBytes),wanted=Math.ceil(capacityBytes*3/2/rule.alignBytes)*rule.alignBytes,target=Math.floor(Math.min(wanted,ceiling)/rule.alignBytes)*rule.alignBytes;
  return Math.max(capacityBytes,target);
 }
 /** 🧷️ Where the grown size of an elastic image waits for the next image (the control storage beside the images, one file for every partition): the reset removes the image directory together with its receipt, so the size must live outside it. */
@@ -103,11 +104,20 @@ export function writeElasticGrowthV1(directory:string,bytes:number):void{
  try{rows=JSON.parse(readFileSync(file,"utf8"));}catch{}
  mkdirSync(dirname(file),{recursive:true});writeFileSync(file,JSON.stringify({...rows,[basename(directory)]:bytes}));
 }
-let pinnedHostFreeBytesV1:number|undefined;
+let pinnedHostFreeBytesV1:number|undefined,pinnedVolumeBytesV1:number|undefined;
 /** 📌️ Pins the host free bytes every image still to be born is sized from (`undefined` restores the live host volume), so a deterministic caller such as a private test repository sizes images independently of the disk and load of the host it runs on; images already born keep their receipt. */
 export function pinHostFreeBytesForSizingV1(bytes:number|undefined):void{
- if(bytes!==undefined&&!(Number.isSafeInteger(bytes)&&bytes>0))throw Error("Positive pinned host free bytes required");
+ if(bytes!==undefined&&!(Number.isSafeInteger(bytes)&&bytes>0))throw refuseCachingV1("invalid","storage.positive-pinned-host-free-bytes-required");
  pinnedHostFreeBytesV1=bytes;
+}
+/** 📌️ Pins the volume size the image caps are scaled to (`undefined` restores the measured volume, which stays unscaled while the host free bytes are pinned), so a deterministic caller sizes images independently of the volume it runs on. */
+export function pinVolumeBytesForSizingV1(bytes:number|undefined):void{
+ if(bytes!==undefined&&!(Number.isSafeInteger(bytes)&&bytes>0))throw refuseCachingV1("invalid","storage.positive-pinned-host-free-bytes-required");
+ pinnedVolumeBytesV1=bytes;
+}
+/** 💽️ The size of the volume that holds the partitions, which scales the image caps: the pinned bytes, else the live volume, unscaled (`undefined`) while the host free bytes are pinned or the volume cannot be measured. */
+export function volumeForSizingV1(directory:string):number|undefined{
+ return pinnedVolumeBytesV1??(pinnedHostFreeBytesV1===undefined?nativeImageVolumeBytesV1(dirname(directory)):undefined);
 }
 /** 🌡️ The host free bytes a new image is sized from: the pinned bytes, else the live volume that holds the partitions, or undefined when it cannot be measured. */
 export function hostFreeForSizingV1(directory:string):{availableBytes:number}|undefined{
@@ -119,14 +129,14 @@ export function effectiveCapacityV1(directory:string,minimumBytes:number,rule:El
  if(receipt===null)return minimumBytes;
  if(receipt!=="missing")return receipt;
  const host=hostFreeForSizingV1(directory);if(!host)return minimumBytes;
- const base=elasticCapacityV1(rule,elasticMinimumV1(rule,minimumBytes,host.availableBytes),host.availableBytes),grown=readElasticGrowthV1(directory);
- return Math.max(base,Math.min(grown,rule.maximumBytes,imageCapBytesV1(),Math.floor(elasticGrowthCeilingV1(rule,host.availableBytes)/rule.alignBytes)*rule.alignBytes));
+ const volume=volumeForSizingV1(directory),base=elasticCapacityV1(rule,elasticMinimumV1(rule,minimumBytes,host.availableBytes),host.availableBytes,volume),grown=readElasticGrowthV1(directory);
+ return Math.max(base,Math.min(grown,rule.maximumBytes,imageCapBytesV1(process.platform,volume),Math.floor(elasticGrowthCeilingV1(rule,host.availableBytes,0,volume)/rule.alignBytes)*rule.alignBytes));
 }
 /** 📌️ The capacity of a partition without an elastic rule: the one its receipt pins when an image exists and fits the declared capacity (an image keeps the size it was born with, larger or smaller than the declaration, and a changed declaration takes effect only through the explicit reset that births a new image), else the declared capacity cut down to the host share of a fixed partition (`hostSharePercent`) when the image is not born yet; an unreadable receipt keeps the declared capacity. */
 export function pinnedCapacityV1(directory:string,declaredBytes:number,hostSharePercent?:number,needBytes:number=0):number{
  const receipt=readImageReceiptBytesV1(directory);
  if(typeof receipt==="number")return receipt;
- const born=receipt==="missing"?Math.floor(Math.min(declaredBytes,imageCapBytesV1())/1048576)*1048576:declaredBytes;
+ const born=receipt==="missing"?Math.floor(Math.min(declaredBytes,imageCapBytesV1(process.platform,volumeForSizingV1(directory)))/1048576)*1048576:declaredBytes;
  if(receipt!=="missing"||hostSharePercent===undefined)return born;
  const host=hostFreeForSizingV1(directory);
  return host?hostShareCapacityV1(born,hostSharePercent,host.availableBytes,needBytes):born;

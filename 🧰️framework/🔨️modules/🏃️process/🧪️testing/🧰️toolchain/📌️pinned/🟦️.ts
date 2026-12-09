@@ -23,6 +23,12 @@ export function pinnedRustToolchainV1(root:string=toolRootV1(import.meta.dirname
 /** 🧲️ The environment variable that hands the pinned binary of a registered tool to the tests of a route: `SEMIO_TEST_<TOOL>_BINARY`. */
 export const pinnedTestToolVariableV1=(id:string):string=>"SEMIO_TEST_"+id.toUpperCase().replace(/-/gu,"_")+"_BINARY";
 
+/** 🐍️ The Python interpreter of an oracle that runs outside the canonical runner: the binding the runner hands over when there is one, else the managed interpreter the registry resolves for the repository (never an interpreter of the machine's `PATH`); a managed interpreter that is not provisioned is refused in the chosen language. */
+export function managedTestPythonV1(environment:Readonly<Record<string,string|undefined>>=process.env,root:string=toolRootV1(import.meta.dirname),host:ToolHostV1=systemToolHostV1(root,environment)):string{
+ const variable=pinnedTestToolVariableV1("python"),bound=environment[variable];
+ return bound!==undefined&&bound!==""?bound:pinnedTestToolsV1(["python"],root,environment,host)[variable]!;
+}
+
 /** 🔩️ Resolves every named tool from the tool registry exactly as the product does (environment override, then the provisioned pin) and answers the environment that gives each program to the laws that run it; a tool the registry does not know or that is not provisioned on this host is refused in the chosen language, so a law that needs a real tool fails instead of skipping.
  * @see ../../../🧰️tools/🔣️.json */
 export function pinnedTestToolsV1(ids:readonly string[],root:string=toolRootV1(import.meta.dirname),environment:Readonly<Record<string,string|undefined>>=process.env,host:ToolHostV1=systemToolHostV1(root,environment)):Readonly<Record<string,string>>{

@@ -1,0 +1,17 @@
+import {expect,test} from "bun:test";
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {openOwnerCheckpointV1} from "../🟦️.ts";
+const port={check:()=>undefined,yieldContinuation:async()=>undefined,publish:(_p:readonly string[],_plan:unknown,write:()=>void)=>{write();return true;}};
+test("survival of 80 owners across a restart",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"ckp-")),scope="a".repeat(64),format="f".repeat(64);
+ try{
+  const w=await openOwnerCheckpointV1(dir,scope,format,port as never);
+  const S=(i:number)=>"owner"+i+"\0"+JSON.stringify([[],[]]);
+  for(let i=0;i<80;i++)w.save(S(i),{facts:{project:{name:"owner"+i,targets:{}},files:[],dependencies:[]},rows:[{kind:"exists",path:"/r/"+i,fact:true}]} as never);
+  const r=await openOwnerCheckpointV1(dir,scope,format,port as never);
+  let n=0;for(let i=0;i<80;i++)if(await r.read(S(i)))n++;
+  console.log("SURVIVORS",n);expect(n).toBe(80);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

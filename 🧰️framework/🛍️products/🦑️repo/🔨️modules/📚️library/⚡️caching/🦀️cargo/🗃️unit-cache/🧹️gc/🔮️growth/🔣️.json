@@ -1,0 +1,1 @@
+{"version":1,"forecast":"lane.forecast-inodes","maximumFiles":2000000,"coldFiles":["lane.json","product.json","lane.size","lane.builds","lane.ledger",".cargo-store.json","recipe.json",".cargo-lock",".cargo-artifact-lock",".cargo-build-lock"],"coldDirectories":["v","m"],"incrementalDirectory":"incremental"}

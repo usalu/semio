@@ -1,4 +1,5 @@
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored command offload policy.
  * @see ../🧬️schema/🔣️.json */
@@ -37,7 +38,7 @@ export const commandToolPropertyV1=(name:string,digest:string):Readonly<{name:st
 /** 💬️ Renders one catalogue text in one language. */
 export function commandTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>={}):string{
  const message=(schema.messages[language] as Readonly<Record<string,string>>)[key];
- if(message===undefined)throw Error(`Declared command offload text required: ${key}`);
+ if(message===undefined)throw refuseBuildV1("invalid","remote-execution.declared-command-offload-text-required",{key:String(key)});
  return message.replace(/\{(\w+)\}/gu,(_,name:string)=>String(variables[name]??""));
 }
 

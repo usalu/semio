@@ -580,7 +580,7 @@
    }
   },
   {
-   "name": "danger by available memory ends the largest consumer and suspends nothing",
+   "name": "danger by available memory ends the cheapest unit that covers the deficit and suspends nothing",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 600,
@@ -673,14 +673,14 @@
     "actions": [
      {
       "action": "cancel",
-      "id": "p105",
+      "id": "p104",
       "reason": "danger"
      }
     ]
    }
   },
   {
-   "name": "OS critical above the resume line is critical: pressure alone ends the largest consumer, nothing is suspended",
+   "name": "OS critical above the resume line is critical: pressure alone ends the cheapest unit that covers the deficit, nothing is suspended",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 9000,
@@ -773,7 +773,7 @@
     "actions": [
      {
       "action": "cancel",
-      "id": "p105",
+      "id": "p104",
       "reason": "danger"
      }
     ]
@@ -3920,7 +3920,7 @@
    }
   },
   {
-   "name": "headroom small host: danger on a 4 GB host when headroom is below the minimum danger line ends the largest consumer",
+   "name": "headroom small host: danger on a 4 GB host when headroom is below the minimum danger line ends the cheapest unit that covers the deficit",
    "host": {
     "totalMegabytes": 4096,
     "availableMegabytes": 1020,
@@ -4013,7 +4013,7 @@
     "actions": [
      {
       "action": "cancel",
-      "id": "p105",
+      "id": "p104",
       "reason": "danger"
      }
     ]
@@ -4223,7 +4223,7 @@
    }
   },
   {
-   "name": "headroom with pressure critical above the resume line: critical pressure ends the largest consumer",
+   "name": "headroom with pressure critical above the resume line: critical pressure ends the cheapest unit that covers the deficit",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 3000,
@@ -4316,14 +4316,14 @@
     "actions": [
      {
       "action": "cancel",
-      "id": "p105",
+      "id": "p104",
       "reason": "danger"
      }
     ]
    }
   },
   {
-   "name": "critical by OS pressure critical below the resume line: ends the largest consumer",
+   "name": "critical by OS pressure critical below the resume line: ends the cheapest unit that covers the deficit",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 2400,
@@ -4416,14 +4416,14 @@
     "actions": [
      {
       "action": "cancel",
-      "id": "p105",
+      "id": "p104",
       "reason": "danger"
      }
     ]
    }
   },
   {
-   "name": "swap in use above its guard line raises the line to resume: tight at 2300 MB available, trigger swap-used (hold only: nothing is suspended)",
+   "name": "stale swap: swap in use above its guard line with no live signal holds nothing: calm at 2300 MB available",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 2300,
@@ -4480,11 +4480,11 @@
     "calmTicks": 0
    },
    "expect": {
-    "level": "guard",
-    "calmTicks": 0,
+    "level": "calm",
+    "calmTicks": 1,
     "swapMilliseconds": 0,
-    "hold": true,
-    "trigger": "swap-used",
+    "hold": false,
+    "trigger": null,
     "guardMegabytes": 1638,
     "dangerMegabytes": 819,
     "resumeMegabytes": 2457,
@@ -5031,7 +5031,7 @@
    }
   },
   {
-   "name": "fixed swap (Linux): 46 percent of it in use is guard depth: tight at 2300 MB, trigger swap-share (hold only: nothing is suspended)",
+   "name": "stale swap (Linux): 46 percent of the fixed swap in use with no live signal holds nothing: calm at 2300 MB, no trigger",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 2300,
@@ -5088,11 +5088,11 @@
     "calmTicks": 0
    },
    "expect": {
-    "level": "guard",
-    "calmTicks": 0,
+    "level": "calm",
+    "calmTicks": 1,
     "swapMilliseconds": 0,
-    "hold": true,
-    "trigger": "swap-share",
+    "hold": false,
+    "trigger": null,
     "guardMegabytes": 1638,
     "dangerMegabytes": 819,
     "resumeMegabytes": 2457,
@@ -5192,7 +5192,7 @@
    }
   },
   {
-   "name": "deep swap deficit is the distance to the resume line: tight with 2300 MB available suspends only what covers 157 MB (hold only: nothing is suspended)",
+   "name": "stale swap: deep swap in use with no live signal and 2300 MB available holds and suspends nothing",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 2300,
@@ -5246,11 +5246,11 @@
     "calmTicks": 0
    },
    "expect": {
-    "level": "guard",
-    "calmTicks": 0,
+    "level": "calm",
+    "calmTicks": 1,
     "swapMilliseconds": 0,
-    "hold": true,
-    "trigger": "swap-used",
+    "hold": false,
+    "trigger": null,
     "guardMegabytes": 1638,
     "dangerMegabytes": 819,
     "resumeMegabytes": 2457,
@@ -6038,7 +6038,7 @@
    }
   },
   {
-   "name": "OS pressure critical alone with plenty available is critical, trigger pressure, ends the largest consumer and suspends nothing",
+   "name": "OS pressure critical alone with plenty available is critical, trigger pressure, ends the cheapest unit that covers the deficit and suspends nothing",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 9000,
@@ -6119,7 +6119,7 @@
     "actions": [
      {
       "action": "cancel",
-      "id": "p104",
+      "id": "p103",
       "reason": "danger"
      }
     ]
@@ -6207,7 +6207,7 @@
     "actions": [
      {
       "action": "cancel",
-      "id": "p104",
+      "id": "p103",
       "reason": "danger"
      }
     ]
@@ -6881,7 +6881,7 @@
    }
   },
   {
-   "name": "deep swap in use alone with 2300 MB available and the swap not worked only holds",
+   "name": "stale swap: deep swap in use alone with 2300 MB available and the swap not worked holds nothing",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 2300,
@@ -6935,11 +6935,11 @@
     "calmTicks": 0
    },
    "expect": {
-    "level": "guard",
-    "calmTicks": 0,
+    "level": "calm",
+    "calmTicks": 1,
     "swapMilliseconds": 0,
-    "hold": true,
-    "trigger": "swap-used",
+    "hold": false,
+    "trigger": null,
     "guardMegabytes": 1638,
     "dangerMegabytes": 819,
     "resumeMegabytes": 2457,
@@ -10356,7 +10356,12 @@
     "actions": [
      {
       "action": "cancel",
-      "id": "p101",
+      "id": "p104",
+      "reason": "danger"
+     },
+     {
+      "action": "cancel",
+      "id": "p105",
       "reason": "danger"
      }
     ]
@@ -11326,7 +11331,7 @@
     "actions": [
      {
       "action": "cancel",
-      "id": "p202",
+      "id": "p203",
       "reason": "danger"
      }
     ]
@@ -12172,7 +12177,7 @@
    }
   },
   {
-   "name": "maximum suspension: a sheltered slice worker suspended 1800 s on a host that never recovered (2000 MB available, pressure warn) is cancelled with reason limit",
+   "name": "maximum suspension: a sheltered slice worker suspended 1800 s on a host that never recovered (2000 MB available above the guard line, pressure warn) is resumed, never left stopped: no cancel is allowed while the host has room",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 2000,
@@ -12218,7 +12223,13 @@
     "headroomMegabytes": null,
     "headroomGuardMegabytes": 3440,
     "headroomDangerMegabytes": 2048,
-    "actions": []
+    "actions": [
+     {
+      "action": "resume",
+      "id": "p53028",
+      "reason": "overdue"
+     }
+    ]
    }
   },
   {
@@ -13630,6 +13641,60 @@
    }
   },
   {
+   "name": "stuck: a killable subject suspended beyond the hard limit is resumed when the host may not cancel it (50 minute stop of a healthy runner, 2026-12-07)",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3341,
+    "swapUsedMegabytes": 200,
+    "swapOutMegabytesPerSecond": 2.55,
+    "compressedMegabytes": 0,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p44236",
+     "pid": 44236,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 3300,
+     "megabytes": 235,
+     "suspended": true,
+     "suspendedSeconds": 3167,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "signal": "SIGTERM"
+    }
+   ],
+   "previous": {
+    "level": "guard",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 1,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "pressure",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "resume",
+      "id": "p44236",
+      "reason": "overdue"
+     }
+    ]
+   }
+  },
+  {
    "name": "warden: a slice worker suspended under danger is resumed once the host is normal with room for its observed size (14:34 incident)",
    "host": {
     "totalMegabytes": 16384,
@@ -14072,7 +14137,7 @@
    }
   },
   {
-   "name": "law: a victim minimum of 0 makes every subject a victim again (a policy value, not a special case)",
+   "name": "law: a victim minimum of 0 and no share of the deficit make every subject a victim again (a policy value, not a special case)",
    "host": {
     "totalMegabytes": 16384,
     "swapUsedMegabytes": 0,
@@ -14114,7 +14179,8 @@
     "calmTicks": 0
    },
    "policy": {
-    "victimMinimumMegabytes": 0
+    "victimMinimumMegabytes": 0,
+    "victimDeficitBasisPoints": 0
    },
    "expect": {
     "level": "danger",
@@ -15467,7 +15533,7 @@
    }
   },
   {
-   "name": "warden: infrastructure: the graph service is cancelled at danger only when every other cancellable subject is suspended or gone",
+   "name": "warden: infrastructure: the graph service is never cancelled at danger, even when every other cancellable subject is suspended or gone",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 600,
@@ -15512,13 +15578,7 @@
     "headroomMegabytes": null,
     "headroomGuardMegabytes": 3440,
     "headroomDangerMegabytes": 2048,
-    "actions": [
-     {
-      "action": "cancel",
-      "id": "p201",
-      "reason": "danger"
-     }
-    ]
+    "actions": []
    }
   },
   {
@@ -17152,6 +17212,525 @@
      }
     ]
    }
+  },
+  {
+   "name": "unadmitted: a refused heavy run waits suspended in the queue at guard, it is never cancelled",
+   "host": {
+    "totalMegabytes": 16384,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null,
+    "availableMegabytes": 1500
+   },
+   "subjects": [
+    {
+     "id": "p701",
+     "pid": 701,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 60,
+     "megabytes": 1200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "unadmitted": "refused",
+     "admission": 1536
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p701",
+      "reason": "unadmitted"
+     }
+    ]
+   }
+  },
+  {
+   "name": "unadmitted: at danger a run that holds no admission is queued and never a victim, the granted consumer is",
+   "host": {
+    "totalMegabytes": 16384,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "critical",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null,
+    "availableMegabytes": 500
+   },
+   "subjects": [
+    {
+     "id": "p711",
+     "pid": 711,
+     "kind": "bun-eval",
+     "rank": 65,
+     "elapsedSeconds": 60,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "unadmitted": "refused",
+     "admission": 512
+    },
+    {
+     "id": "p712",
+     "pid": 712,
+     "kind": "local-unit",
+     "rank": 65,
+     "elapsedSeconds": 60,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 600
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "danger",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p711",
+      "reason": "unadmitted"
+     },
+     {
+      "action": "cancel",
+      "id": "p712",
+      "reason": "danger"
+     }
+    ]
+   }
+  },
+  {
+   "name": "victim: at a severe danger a suspended non-critical subject within its grant goes before the build-critical slice worker that holds the sunk progress, though the worker is larger",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 800,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p501",
+     "pid": 501,
+     "kind": "slice-worker",
+     "rank": 60,
+     "elapsedSeconds": 1800,
+     "megabytes": 2234,
+     "suspended": true,
+     "suspendedSeconds": 30,
+     "canSuspend": true,
+     "canCancel": true,
+     "nonresidentMegabytes": 0,
+     "capMegabytes": 6144,
+     "capCritical": true,
+     "grantMegabytes": 2372
+    },
+    {
+     "id": "p502",
+     "pid": 502,
+     "kind": "bun-eval",
+     "rank": 30,
+     "elapsedSeconds": 90,
+     "megabytes": 1000,
+     "suspended": true,
+     "suspendedSeconds": 30,
+     "canSuspend": true,
+     "canCancel": true,
+     "nonresidentMegabytes": 0,
+     "grantMegabytes": 1500
+    }
+   ],
+   "previous": {
+    "level": "danger",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "danger",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p502",
+      "reason": "danger"
+     }
+    ]
+   }
+  },
+  {
+   "name": "live swap: swap in use above its guard line with the swap-out rate active raises the line to resume: tight at 2300 MB available, trigger pressure",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2300,
+    "swapUsedMegabytes": 6000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 0,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capMegabytes": 10240
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "test",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capMegabytes": 8192
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "browser",
+     "rank": 45,
+     "elapsedSeconds": 100,
+     "megabytes": 2200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capMegabytes": 4096
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 500,
+    "hold": true,
+    "trigger": "pressure",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": []
+   }
+  },
+  {
+   "name": "spared: at kernel pressure warn with memory to spare, admitted drivers within their grant are never suspended for the sake of a build-critical worker that runs above its own grant",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p201",
+     "pid": 201,
+     "kind": "bun-eval",
+     "rank": 20,
+     "elapsedSeconds": 300,
+     "megabytes": 250,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capMegabytes": 10240,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p202",
+     "pid": 202,
+     "kind": "bun-eval",
+     "rank": 20,
+     "elapsedSeconds": 300,
+     "megabytes": 620,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capMegabytes": 10240,
+     "grantMegabytes": 1024
+    },
+    {
+     "id": "p203",
+     "pid": 203,
+     "kind": "bun-eval",
+     "rank": 20,
+     "elapsedSeconds": 300,
+     "megabytes": 300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capMegabytes": 10240,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p204",
+     "pid": 204,
+     "kind": "slice-worker",
+     "rank": 20,
+     "elapsedSeconds": 300,
+     "megabytes": 3300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capMegabytes": 10240,
+     "grantMegabytes": 1024,
+     "capCritical": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 1,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "pressure",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": []
+   }
+  },
+  {
+   "name": "victim selection 2026-12-08: the 50 minute compile (1400 MB) is spared when the younger 900 MB unit alone covers the deficit of 838 MB, the newest covering unit is cancelled",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 800,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p301",
+     "pid": 301,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 3000,
+     "megabytes": 1400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p302",
+     "pid": 302,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 40,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p303",
+     "pid": 303,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 90,
+     "megabytes": 300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "danger",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p302",
+      "reason": "danger"
+     }
+    ]
+   }
+  },
+  {
+   "name": "victim selection 2026-12-08: when no unit alone covers the deficit the largest goes first, then the cheapest unit that covers what is left",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 800,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p311",
+     "pid": 311,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 3000,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p312",
+     "pid": 312,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 40,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p313",
+     "pid": 313,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 90,
+     "megabytes": 450,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "danger",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p311",
+      "reason": "danger"
+     },
+     {
+      "action": "cancel",
+      "id": "p312",
+      "reason": "danger"
+     }
+    ]
+   }
   }
  ],
  "classifications": [
@@ -18587,6 +19166,7 @@
      "owner": "cargo build --release -j 8",
      "scope": "tree",
      "signal": "SIGTERM",
+     "capMegabytes": 10240,
      "admission": 1536
     },
     {
@@ -18943,6 +19523,7 @@
      "owner": "cargo test -p semio-core",
      "scope": "tree",
      "signal": "SIGTERM",
+     "capMegabytes": 10240,
      "admission": 1536
     },
     {
@@ -19992,6 +20573,7 @@
      "owner": "bun /work/semio/x/script.ts repo build",
      "scope": "tree",
      "signal": "SIGTERM",
+     "capMegabytes": 10240,
      "admission": 1536
     }
    ]
@@ -20083,6 +20665,7 @@
      "owner": "bun /work/semio/x/script.ts repo build",
      "scope": "tree",
      "signal": "SIGTERM",
+     "capMegabytes": 10240,
      "admission": 1536
     }
    ]
@@ -20332,6 +20915,7 @@
      "owner": "cargo test --manifest-path /Users/u/ws/x/Cargo.toml",
      "scope": "tree",
      "signal": "SIGTERM",
+     "capMegabytes": 10240,
      "admission": 1536
     },
     {
@@ -20663,6 +21247,7 @@
      "owner": "cargo build",
      "scope": "tree",
      "signal": "SIGTERM",
+     "capMegabytes": 10240,
      "admission": 1536
     },
     {
@@ -21258,6 +21843,7 @@
      "owner": "cargo test -p cad_kernel",
      "scope": "tree",
      "signal": "SIGTERM",
+     "capMegabytes": 10240,
      "admission": 1536
     },
     {
@@ -25041,7 +25627,8 @@
      "canCancel": true,
      "scope": "tree",
      "admission": 512,
-     "service": true
+     "service": true,
+     "underService": true
     },
     {
      "id": "p200",

@@ -102,6 +102,99 @@ pub fn lineage(args: &[String]) -> Option<Vec<String>> {
 /// 📏 Returns the declared minimum per compiler unit.
 pub fn typical_megabytes()->u64 { POLICY["typicalUnitMegabytes"].as_u64().expect("Cargo typical unit") }
 
+/// 📏 The authored peak class of a compiled unit in megabytes (`unitPeakClasses`): the measured size of a known library or binary, which a cold forecast must not exceed with a generic final-link budget; `None` for an unlisted unit and for a crate type of no class.
+/// @see ../🧪️tests/🦀️cargo-grant/🧫️fixtures/🔣️.json (`recordedPeaks`)
+pub fn recorded_peak_megabytes(package:&str,crate_name:&str,crate_types:&[String])->Option<u64> {
+    let kind=if crate_types.iter().any(|kind|kind=="bin"){"binary"}else if crate_types.iter().any(|kind|kind=="lib"||kind=="rlib"){"library"}else{return None};
+    let name=crate_name.replace('-',"_");
+    POLICY["unitPeakClasses"].as_array().expect("Cargo unit peaks").iter()
+        .find(|unit|unit["packageName"]==package&&unit["name"]==name.as_str()&&unit["kind"]==kind)
+        .map(|unit|unit["megabytes"].as_u64().expect("Cargo unit peak size"))
+}
+
+fn peak_hint_path(directory:&std::path::Path,package:&str)->Option<std::path::PathBuf> {
+    let rule=&POLICY["peakHints"];
+    let valid=!package.is_empty()&&package.len()<=120&&package.bytes().all(|byte|byte.is_ascii_alphanumeric()||byte==b'_'||byte==b'-');
+    valid.then(||directory.join(rule["directory"].as_str().expect("Cargo peak hint directory")).join(format!("{package}.json")))
+}
+
+/// 🔎 The largest peak a broker left for a package, `None` when none was remembered.
+/// @see ../🧬️schema/🔣️.json (`Policy.peakHints`)
+pub fn read_peak_hint(directory:&std::path::Path,package:&str)->Option<u64> {
+    let value:Value=serde_json::from_slice(&std::fs::read(peak_hint_path(directory,package)?).ok()?).ok()?;
+    (value["version"]==POLICY["peakHints"]["version"]).then_some(())?;
+    value["megabytes"].as_u64().filter(|megabytes|*megabytes>0)
+}
+
+/// 🏔 The largest peak any broker left in `directory`, `None` when none was remembered.
+/// @see ../🧬️schema/🔣️.json (`Policy.peakHints`)
+pub fn largest_peak_hint(directory:&std::path::Path)->Option<u64> {
+    let entries=std::fs::read_dir(directory.join(POLICY["peakHints"]["directory"].as_str().expect("Cargo peak hint directory"))).ok()?;
+    entries.filter_map(Result::ok)
+        .filter_map(|entry|entry.file_name().to_str()?.strip_suffix(".json").map(str::to_owned))
+        .filter_map(|package|read_peak_hint(directory,&package))
+        .max()
+}
+
+/// 📝 Remembers the predicted peak of a unit a broker grew its grant for or refused, per package (the largest wins); best effort, never fails a build.
+pub fn write_peak_hint(directory:&std::path::Path,package:&str,megabytes:u64) {
+    let Some(path)=peak_hint_path(directory,package) else{return};
+    if megabytes==0||read_peak_hint(directory,package).is_some_and(|known|known>=megabytes){return;}
+    let record=serde_json::json!({"version":POLICY["peakHints"]["version"],"megabytes":megabytes});
+    let temporary=path.with_extension(format!("{}.tmp",std::process::id()));
+    let _=path.parent().map(std::fs::create_dir_all).transpose()
+        .and_then(|_|std::fs::write(&temporary,record.to_string()))
+        .and_then(|()|std::fs::rename(&temporary,&path));
+}
+
+/// 🪦 A compiler unit the warden cancelled for using more than its grant: the package, the megabytes it used and the grant it ran under.
+#[derive(Debug,Clone,PartialEq,Eq)]
+pub struct CancelledUnit{pub package:String,pub megabytes:u64,pub grant_megabytes:u64}
+
+/// 🪦 Reads the units of one build that the warden cancelled (`<directory>/warden/cancelled/*.json`, kind `local-unit`) after `since_ms` below the process `pid`, the largest use per package; `rustc --crate-name` names the package with `_` for `-`. Best effort: unreadable records are skipped.
+/// @see ../🧪️tests/🦀️cargo-grant/🧫️fixtures/🔣️.json (`cancelledUnits`)
+pub fn cancelled_units(directory:&std::path::Path,pid:u64,since_ms:u64)->Vec<CancelledUnit> {
+    let mut found:Vec<CancelledUnit>=Vec::new();
+    let Ok(entries)=std::fs::read_dir(directory.join("warden").join("cancelled")) else{return found};
+    for entry in entries.flatten() {
+        let Some(record)=std::fs::read(entry.path()).ok().and_then(|bytes|serde_json::from_slice::<Value>(&bytes).ok()) else{continue};
+        let below=record["ancestors"].as_array().is_some_and(|ancestors|ancestors.iter().any(|ancestor|ancestor.as_u64()==Some(pid)));
+        let words:Vec<&str>=record["owner"].as_str().unwrap_or_default().split_whitespace().collect();
+        let package=words.windows(2).find(|pair|pair[0]=="--crate-name").map(|pair|pair[1].replace('_',"-"));
+        let (Some(package),Some(megabytes),Some(grant)) = (package,record["megabytes"].as_u64().filter(|value|*value>0),record["grantMegabytes"].as_u64()) else{continue};
+        if record["kind"]!="local-unit" || !below || record["atMs"].as_u64().is_none_or(|at|at<since_ms) {continue;}
+        match found.iter_mut().find(|known|known.package==package) {
+            Some(known)=>if megabytes>known.megabytes {known.megabytes=megabytes;known.grant_megabytes=grant;},
+            None=>found.push(CancelledUnit{package,megabytes,grant_megabytes:grant}),
+        }
+    }
+    found.sort_by(|left,right|left.package.cmp(&right.package));
+    found
+}
+
+/// 🔁 Remembers the peak of every unit the warden cancelled above its grant as the peak hint of its package, so the next sizing prices the unit right; returns the units that exceeded the grant they ran under.
+/// @see cancelled_units
+pub fn learn_cancelled_units(directory:&std::path::Path,pid:u64,since_ms:u64)->Vec<CancelledUnit> {
+    let over:Vec<CancelledUnit>=cancelled_units(directory,pid,since_ms).into_iter().filter(|unit|unit.megabytes>unit.grant_megabytes).collect();
+    for unit in &over {write_peak_hint(directory,&unit.package,unit.megabytes);}
+    over
+}
+
+/// 🔎 The package a Cargo class lineage names (`cargo:<subcommand>:<package>`), `None` for a workspace or several packages.
+pub fn lineage_package(lineage:&[String])->Option<&str> {
+    lineage.get(2)?.strip_prefix(lineage.get(1)?.as_str())?.strip_prefix(':')
+}
+
+/// 💶 Returns what one compiler unit of the subcommand named by a Cargo class lineage (`cargo`, `cargo:<subcommand>`, ...) is charged: the learned `subcommandUnitMegabytes` of the subcommand, else the typical unit.
+pub fn unit_megabytes(lineage:&[String])->u64 {
+    lineage.get(1).and_then(|name|name.strip_prefix("cargo:")).and_then(|subcommand|POLICY["subcommandUnitMegabytes"][subcommand].as_u64()).unwrap_or_else(typical_megabytes)
+}
+
+/// 🪫 The least a Cargo build starts with (the rule of the portable `cargoReducedStartMegabytesV1`): the orchestrating process and one compiler unit of the subcommand. A host that cannot give the learned reservation admits the build with what is free, as long as it covers this, and the units grow their grant afterwards.
+pub fn reduced_start(lineage:&[String])->u64 {
+    POLICY["orchestration"]["floorMegabytes"].as_u64().expect("Cargo orchestration floor")+unit_megabytes(lineage)
+}
+
 /// 🧱 Bounds requested compiler jobs against the largest registered units first.
 pub fn units_fitting(megabytes:u64)->u64 {
     let mut peaks:Vec<_>=POLICY["unitPeakClasses"].as_array().expect("Cargo unit peaks").iter()
@@ -159,7 +252,26 @@ fn nearest_pin(cwd: &std::path::Path) -> std::io::Result<Option<String>> {
     Ok(None)
 }
 
+/// 🪝 The native Cargo session that joins one launch once its grant is known: it hands the job tokens, memory broker and lane to the child for the granted jobs and memory.
+pub trait Session: Send {
+    fn attach(&mut self, child: &mut std::process::Command, jobs: u64, memory_megabytes: u64) -> std::io::Result<()>;
+    fn into_any(self: Box<Self>) -> Box<dyn std::any::Any>;
+}
+
+static SESSION: std::sync::Mutex<Option<Box<dyn Session>>> = std::sync::Mutex::new(None);
+
+/// 🔌 Registers the session the next configured Cargo child joins.
+pub fn install_session(session: Box<dyn Session>) {
+    *SESSION.lock().unwrap_or_else(|poisoned|poisoned.into_inner())=Some(session);
+}
+
+/// 🔌 Takes the registered session back once the launch has ended.
+pub fn take_session() -> Option<Box<dyn Session>> {
+    SESSION.lock().unwrap_or_else(|poisoned|poisoned.into_inner()).take()
+}
+
 /// 🦀 Keeps the Cargo operand boundary until the actual physical grant sets its job count.
+#[derive(Clone)]
 pub struct CargoChild {
     arguments: Vec<String>,
     suffix: Vec<String>,
@@ -170,10 +282,13 @@ impl CargoChild {
         Self { arguments: arguments.to_owned(), suffix: suffix.to_owned() }
     }
 
-    pub fn configure(self, child: &mut std::process::Command, jobs: u64) -> std::io::Result<()> {
+    pub fn operands(&self)->&[String] {&self.arguments}
+
+    pub fn configure(self, child: &mut std::process::Command, jobs: u64, memory_megabytes: u64) -> std::io::Result<()> {
         let environment=Environment::for_command(child,jobs)?;
         self.arguments(child,jobs);
         environment.apply(child);
+        if let Some(session)=SESSION.lock().unwrap_or_else(|poisoned|poisoned.into_inner()).as_mut() {session.attach(child,jobs,memory_megabytes)?;}
         Ok(())
     }
 
@@ -203,6 +318,23 @@ impl Environment {
 
 }
 
+/// 🧱 The memory the process that orchestrates a Cargo build holds for a graph of `units` compilation units (the rule of the portable `cargoOrchestrationMegabytesV1`): the measured base plus the share per unit with the margin, never under the declared floor.
+pub fn orchestration_floor(fixed_megabytes: u64, units: Option<u64>) -> u64 {
+    let rule=&POLICY["orchestration"];
+    let floor=fixed_megabytes.min(rule["floorMegabytes"].as_u64().expect("Cargo orchestration floor"));
+    let Some(units)=units.filter(|count| *count>0) else {return floor;};
+    let base=rule["baseMegabytes"].as_u64().expect("Cargo orchestration base") as f64;
+    let share=rule["perUnitKilobytes"].as_u64().expect("Cargo orchestration share") as f64/1024.0;
+    let margin=rule["marginBasisPoints"].as_u64().expect("Cargo orchestration margin") as f64;
+    floor.max(((base+units as f64*share)*(10000.0+margin)/10000.0).ceil() as u64)
+}
+
+/// 🔒 The floor an inherited grant is checked against: the floor it was admitted for when `carried` (`<grant id>:<megabytes>`) names exactly this grant, else the floor of the moment; never under the declared floor.
+pub fn grant_check_floor(carried: Option<&str>, grant: Option<&str>, current: u64, fixed_megabytes: u64) -> u64 {
+    let admitted=carried.zip(grant).and_then(|(text,id)| text.rsplit_once(':').filter(|(name,_)| *name==id).and_then(|(_,number)| number.parse::<u64>().ok())).filter(|number| *number>0);
+    admitted.map_or(current,|number| number.max(orchestration_floor(fixed_megabytes,None)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -221,6 +353,39 @@ mod tests {
         for row in cases["memory"].as_array().unwrap() {
             assert_eq!(units_fitting(row["megabytes"].as_u64().unwrap()),row["units"].as_u64().unwrap());
         }
+        for row in cases["recordedPeaks"].as_array().unwrap() {
+            let types:Vec<String>=serde_json::from_value(row["crateTypes"].clone()).unwrap();
+            assert_eq!(recorded_peak_megabytes(row["package"].as_str().unwrap(),row["crate"].as_str().unwrap(),&types),row["megabytes"].as_u64(),"{}",row["name"]);
+        }
+        let directory=std::env::temp_dir().join(format!("semio-peak-hints-{}",std::process::id()));
+        for row in cases["peakHints"].as_array().unwrap() {
+            for write in row["writes"].as_array().unwrap() { write_peak_hint(&directory,row["package"].as_str().unwrap(),write.as_u64().unwrap()); }
+            assert_eq!(read_peak_hint(&directory,row["package"].as_str().unwrap()),row["read"].as_u64(),"{}",row["name"]);
+        }
+        let largest=std::env::temp_dir().join(format!("semio-largest-hint-{}",std::process::id()));
+        assert_eq!(largest_peak_hint(&largest),None,"no record");
+        for row in cases["largestPeakHint"]["writes"].as_array().unwrap() {write_peak_hint(&largest,row["package"].as_str().unwrap(),row["megabytes"].as_u64().unwrap());}
+        assert_eq!(largest_peak_hint(&largest),cases["largestPeakHint"]["largest"].as_u64(),"the largest record of the directory");
+        let _=std::fs::remove_dir_all(&largest);
+        let _=std::fs::remove_dir_all(&directory);
+        for row in cases["cancelledUnits"].as_array().unwrap() {
+            let directory=std::env::temp_dir().join(format!("semio-cancelled-{}-{}",std::process::id(),row["name"].as_str().unwrap().replace(' ',"-")));
+            let _=std::fs::remove_dir_all(&directory);
+            let folder=directory.join("warden").join("cancelled");
+            std::fs::create_dir_all(&folder).unwrap();
+            for (index,record) in row["records"].as_array().unwrap().iter().enumerate() {std::fs::write(folder.join(format!("{index}.json")),record.to_string()).unwrap();}
+            let units=cancelled_units(&directory,row["pid"].as_u64().unwrap(),row["sinceMs"].as_u64().unwrap());
+            let seen:Vec<Value>=units.iter().map(|unit|serde_json::json!({"package":unit.package,"megabytes":unit.megabytes,"grantMegabytes":unit.grant_megabytes})).collect();
+            assert_eq!(Value::Array(seen),row["units"],"{}",row["name"]);
+            let learned=learn_cancelled_units(&directory,row["pid"].as_u64().unwrap(),row["sinceMs"].as_u64().unwrap());
+            assert_eq!(learned.len() as u64,row["exceeding"].as_u64().unwrap(),"{}",row["name"]);
+            for (package,megabytes) in row["hints"].as_object().unwrap() {assert_eq!(read_peak_hint(&directory,package),megabytes.as_u64(),"{} {package}",row["name"]);}
+            let _=std::fs::remove_dir_all(&directory);
+        }
+        for row in cases["lineagePackages"].as_array().unwrap() {
+            let lineage:Vec<String>=serde_json::from_value(row["lineage"].clone()).unwrap();
+            assert_eq!(lineage_package(&lineage),row["package"].as_str(),"{}",row["lineage"]);
+        }
         for row in cases["caps"].as_array().unwrap() {
             let mut words: Vec<String> = serde_json::from_value(row["arguments"].clone()).unwrap();
             cap_jobs(&mut words, row["granted"].as_u64().unwrap());
@@ -229,6 +394,17 @@ mod tests {
         for row in cases["toolchains"].as_array().unwrap() {
             let actual = pinned_channel(row["file"].as_str().unwrap(), row["triple"].as_str().unwrap());
             assert_eq!(serde_json::json!(actual), row["toolchain"], "{}", row["name"]);
+        }
+    }
+
+    #[test]
+    fn orchestration_floor_matches_the_portable_cases() {
+        let cases: Value = serde_json::from_str(include_str!("🧪️tests/🎻️orchestration/🧫️floor.json")).unwrap();
+        for row in cases["floors"].as_array().unwrap() {
+            assert_eq!(orchestration_floor(row["fixed"].as_u64().unwrap(),row["units"].as_u64()),row["floor"].as_u64().unwrap(),"{}",row["name"]);
+        }
+        for row in cases["admitted"].as_array().unwrap() {
+            assert_eq!(grant_check_floor(row["carried"].as_str(),row["grant"].as_str(),row["current"].as_u64().unwrap(),row["fixed"].as_u64().unwrap()),row["check"].as_u64().unwrap(),"{}",row["name"]);
         }
     }
 }

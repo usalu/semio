@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../../../../🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "💾️ The native-build storage owner's contribution to the repository test platform: the lineage references of the reservation gate.",
+  "oracles": [
+    {
+      "id": "python-sqlite3-native-storage",
+      "kind": "third-party-cli",
+      "ecosystem": "native",
+      "package": "python",
+      "version": "3.13",
+      "source": {
+        "repository": "https://github.com/python/cpython",
+        "license": "PSF-2.0"
+      },
+      "engine": {
+        "family": "cpython",
+        "implementation": "CPython 3.13 sqlite3 module (the SQLite library) evaluating the issuing control's lineage as a recursive SQL query",
+        "version": "3.13"
+      },
+      "capabilities": [
+        "native-storage-reservation-lineage"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "PSF-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "homepage": "https://www.python.org",
+      "rationale": "Which controls may present a native storage reservation is the reachability of the issuing control in the control derivation graph: a control presents it exactly when the issuer is among its live ancestors-or-self. The graph is restated as edge and liveness tables and one recursive SQLite query decides every presentation, independently of the repository's own control derivation; the subject must accept and refuse the same relations through the real gate.",
+      "hostImplementation": "typescript",
+      "executables": [
+        "python3"
+      ]
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": [],
+  "oracleHostPackages": []
+}

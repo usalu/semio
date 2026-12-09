@@ -1,0 +1,5 @@
+# Installer Affected Case Level
+
+The fe54472cb619 native installer failed with E0061 at `test-file/🎯️affected/🦀️.rs:161`: the affected route called `cases::plan` without its new `level` argument. The direct route already resolves the flag and environment through `cases::resolve_level`. The command now resolves the level once and passes it to both the affected selection and direct case planner; the affected selection forwards it to `cases::plan`. This preserves explicit flag, valid environment and default precedence.
+
+The retained structural check failed before the change (`20261209T112022328Z-56045-h7hlm0`) and passed after (`20261209T112035780Z-56327-6q2l3w`). The Rust integration regression exercises affected House-independent case planning with explicit quick and long against the shared `case-selection.json` fixture. It was not compiled or run. The independent TypeScript implementation passed its existing shared-fixture test (`20261209T112142567Z-57913-dni645`). No native build was started by this check; a new installer cut and native test execution remain required.

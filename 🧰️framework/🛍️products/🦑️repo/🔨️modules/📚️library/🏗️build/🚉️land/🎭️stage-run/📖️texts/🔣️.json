@@ -7,8 +7,8 @@
   ],
   "messages": {
     "usage": {
-      "en": "Expected: repo stage test <stage> [--resync] [--json] [--lang en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--lang en|de] [--] [<file>...] | repo stage lock <stage> [--resync] [--json] [--lang en|de] | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--lang en|de] -- <cargo args>",
-      "de": "Erwartet: repo stage test <Stage> [--resync] [--json] [--lang en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--lang en|de] [--] [<Datei>...] | repo stage lock <Stage> [--resync] [--json] [--lang en|de] | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--lang en|de] -- <Cargo-Argumente>"
+      "en": "Expected: repo stage test <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--language en|de] [--] [<file>...] | repo stage lock <stage> [--resync] [--json] [--language en|de] | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <cargo args>",
+      "de": "Erwartet: repo stage test <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--language en|de] [--] [<Datei>...] | repo stage lock <Stage> [--resync] [--json] [--language en|de] | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language en|de] -- <Cargo-Argumente>"
     },
     "option.unknown": {
       "en": "Unknown option for stage: {option}",
@@ -145,6 +145,22 @@
     "lock.deleted": {
       "en": "{path}: deletion staged (its workspace is gone)",
       "de": "{path}: Löschung vorbereitet (ihr Workspace ist entfernt)"
+    },
+    "cargo.status": {
+      "en": "[stage] the inner repo cargo ended with exit status {status}",
+      "de": "[stage] das innere repo cargo endete mit Exit-Status {status}"
+    },
+    "cargo.signal": {
+      "en": "[stage] the inner repo cargo was ended by signal {signal} (killed or out of memory) before it printed a diagnostic",
+      "de": "[stage] das innere repo cargo wurde durch das Signal {signal} beendet (abgebrochen oder Speicher erschöpft), bevor es eine Diagnose ausgab"
+    },
+    "cargo.silent": {
+      "en": "[stage] the inner repo cargo printed no diagnostic (only progress lines); its own run keeps the log",
+      "de": "[stage] das innere repo cargo gab keine Diagnose aus (nur Fortschrittszeilen); sein eigener Lauf hält das Protokoll"
+    },
+    "cargo.run": {
+      "en": "[stage] log of the inner run {id}: {path}",
+      "de": "[stage] Protokoll des inneren Laufs {id}: {path}"
     },
     "lock.failed": {
       "en": "{workspace}: cargo ended with status {status}: {detail}",

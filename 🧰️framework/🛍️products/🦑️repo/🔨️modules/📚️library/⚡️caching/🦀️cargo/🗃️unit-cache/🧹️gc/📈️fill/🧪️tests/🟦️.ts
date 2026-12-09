@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json";
 import componentSchema from "../🧬️schema/🔣️.json";
-import {FILL_POLICY_V1 as policy,fillRatesV1,fillReportV1,readFillSamplesV1,recordFillSampleV1,type FillSampleV1} from "../🟦️.ts";
+import {FILL_POLICY_V1 as policy,fillRatesV1,readFillSamplesV1,recordFillSampleV1,type FillSampleV1} from "../🟦️.ts";
 
 const ajv=new Ajv({strict:true});ajv.addSchema(componentSchema,"fill.json");
 const python=(rows:readonly unknown[]):unknown[]=>{const run=Bun.spawnSync(["python3","-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"../🧬️schema/🔣️.json")],{stdin:new TextEncoder().encode(JSON.stringify(rows))});expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);return JSON.parse(new TextDecoder().decode(run.stdout));};
@@ -19,7 +19,7 @@ test("the fixture is closed and the rates equal the independent Python oracle on
  const expected=python(states);states.forEach((state,at)=>expect(fillRatesV1(state.samples,state.nowMs) as unknown,JSON.stringify(state).slice(0,160)).toEqual(expected[at]));
 });
 
-test("samples are appended to the telemetry file, a file above its maximum keeps its newest rows, broken rows are skipped, and the report speaks both languages",()=>{
+test("samples are appended to the telemetry file, a file above its maximum keeps its newest rows and broken rows are skipped",()=>{
  const root=mkdtempSync(join(realpathSync(tmpdir()),"fill-"));
  try{
   expect(readFillSamplesV1(root)).toEqual([]);
@@ -28,7 +28,5 @@ test("samples are appended to the telemetry file, a file above its maximum keeps
   expect(readFillSamplesV1(root).map(row=>row.atMs)).toEqual([0,1000,2000]);
   writeFileSync(join(root,policy.file),Array.from({length:policy.keepRows+500},(_,index)=>JSON.stringify({atMs:index,freeBytes:1,volumeBytes:2,pad:"x".repeat(300)})).join("\n")+"\n");
   recordFillSampleV1(root,{atMs:10**9,freeBytes:1,volumeBytes:2});expect(readFillSamplesV1(root).length).toBeLessThanOrEqual(policy.keepRows+1);expect(readFillSamplesV1(root).at(-1)!.atMs).toBe(10**9);
-  const rates=fillRatesV1(fixture.vectors[6]!.samples as never,fixture.vectors[6]!.nowMs),english=fillReportV1(rates,8*1073741824,"en"),german=fillReportV1(rates,8*1073741824,"de");
-  expect(english).toContain("GiB/h");expect(german).toContain("GiB/h");expect(english).toContain("prototype");expect(fillReportV1(fillRatesV1([],0),0,"en")).toContain("not enough");expect(fillReportV1(fillRatesV1([],0),0,"de")).toContain("zu wenige");
  }finally{rmSync(root,{recursive:true,force:true});}
 });

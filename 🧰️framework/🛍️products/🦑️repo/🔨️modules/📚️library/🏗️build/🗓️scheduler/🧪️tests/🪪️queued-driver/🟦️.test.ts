@@ -69,6 +69,7 @@ test("the front door takes its claim for a command that needs the build before t
  expect((await run(["repo","run","--help"])).events,"help is light").toEqual([]);
  expect((await run(["repo","leases","status"])).events,"a light verb is answered by the door without a claim").toEqual(["snapshot"]);
  const source=readFileSync(new URL("../../../🚪️door/🏃️main/🟦️.ts",import.meta.url),"utf8");
- expect(source.indexOf("claim:async()=>{releaseClaim=await hold()"),"the main door wires the claim port").toBeGreaterThan(0);
- expect(source.indexOf("releaseClaim();\n  if(finishSnapshot)"),"and releases it when the door ends").toBeGreaterThan(0);
+ const ordered=[source.indexOf("const claim=async"),source.indexOf("await claim();\n   return(await import(\"../../📸️snapshot/🚪️door/🟦️.ts\"))"),source.indexOf("releaseClaim();\n  if(finishSnapshot)")];
+ expect(ordered.every(at=>at>0)&&ordered[0]!<ordered[1]!&&ordered[1]!<ordered[2]!,"the main door claims once, before it imports the snapshot door of a command that takes a snapshot (light verbs such as test-file included), and releases the claim when it ends").toBe(true);
+ expect(source.indexOf('Object.hasOwn((await import("../../📸️snapshot/🔣️.json"')<source.indexOf("await claim();"),"a command that takes no snapshot never loads the snapshot door nor claims there").toBe(true);
 });

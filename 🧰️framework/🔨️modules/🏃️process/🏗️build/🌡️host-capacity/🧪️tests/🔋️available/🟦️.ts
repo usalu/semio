@@ -5,7 +5,7 @@ import {spawnSync} from "node:child_process";
 import {freemem} from "node:os";
 import {createHostAvailableBytesV1,hostAvailableBytesV1,parseDarwinCountersV1,reduceHostSampleV1} from "../../📡️sampling/🟦️.ts";
 import {readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import fixture from "./🔣️.json";
 
 const MiB=1048576,python=Bun.which("python3")??Bun.which("python");

@@ -41,7 +41,7 @@ for(const scenario of fixture.tether.scenarios)test(process.platform==="win32"?`
 
 test("a finished load reaps the processes the loads of a dead service left behind, except a service started under them",async()=>{
  expect(processPidExistsV1(fixture.sweep.deadService)).toBe(false);
- const rows=fixture.sweep.table.map(({phase,token,...row})=>({phase,row:{...row,...token===undefined?{}:{token:token.replace("{self}",String(process.pid))}}}));
+ const rows=fixture.sweep.table.map(({phase,token,service,...row})=>({phase,row:{...row,...token===undefined?{}:{token:token.replace("{self}",String(process.pid))},...service===true?{service:true as const}:{}}}));
  let phase:"before"|"after"="before";
  const signalled=new Set<number>(),seen={creation:[] as number[],end:[] as number[]};
  const reaper=createReaperV1({list:()=>rows.filter(entry=>(phase==="after"||entry.phase==="before")&&!signalled.has(entry.row.pid)).map(entry=>entry.row),send:(pid:number)=>{signalled.add(pid);(phase==="before"?seen.creation:seen.end).push(pid);},alive:()=>false,graceMilliseconds:0});

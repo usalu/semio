@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {ROSTER_RULES_V1} from "../🕸️graph/🧭️roster/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 🗣️ The English and German texts of the lifecycle messages, keyed by message.
  * @see ./🧬️schema/🔣️.json */
@@ -72,11 +73,11 @@ export class GraphStateFoldV1{
 
 /** 🛡️ Checks the frame once and returns its canonical form (keys of `extra` sorted). */
 export function graphStateFrameV1(frame:GraphStateFrameV1):GraphStateFrameV1{
- if(frame.kind!=="portable-graph"&&frame.kind!=="nx-graph"&&frame.kind!=="project-inference")throw Error("Graph state kind required / Art des Graph-Zustands erforderlich");
- if(!HEX.test(frame.tooling)||!HEX.test(frame.implementation))throw Error("Tooling and implementation digests required / Digests von Werkzeug und Implementierung erforderlich");
- if(!/^(neutral|[a-z0-9]+-[a-z0-9_]+)$/u.test(frame.platform))throw Error("Platform tag required / Plattform-Kennung erforderlich");
+ if(frame.kind!=="portable-graph"&&frame.kind!=="nx-graph"&&frame.kind!=="project-inference")throw refuseBuildV1("invalid","graph-state.graph-state-kind-required");
+ if(!HEX.test(frame.tooling)||!HEX.test(frame.implementation))throw refuseBuildV1("invalid","graph-state.tooling-and-implementation-digests-required");
+ if(!/^(neutral|[a-z0-9]+-[a-z0-9_]+)$/u.test(frame.platform))throw refuseBuildV1("invalid","graph-state.platform-tag-required");
  const extra:Record<string,string>={};
- for(const key of Object.keys(frame.extra).sort()){if(!HEX.test(frame.extra[key]!))throw Error("Extra digest must be hex: "+key);extra[key]=frame.extra[key]!;}
+ for(const key of Object.keys(frame.extra).sort()){if(!HEX.test(frame.extra[key]!))throw refuseBuildV1("invalid","graph-state.extra-digest-must-be-hex",{key:String(key)});extra[key]=frame.extra[key]!;}
  return Object.freeze({kind:frame.kind,tooling:frame.tooling,implementation:frame.implementation,platform:frame.platform,extra:Object.freeze(extra)});
 }
 
@@ -93,7 +94,7 @@ export function graphStateOfV1(frame:GraphStateFrameV1,files:Iterable<SharedFile
   const kind=classifyGraphInputV1(path);
   if(kind==="ignored")continue;
   names.add(path);
-  if(kind==="content"){if(!HEX.test(sha))throw Error("Digest of a content file required: "+path);content.add(path,sha);}
+  if(kind==="content"){if(!HEX.test(sha))throw refuseBuildV1("invalid","graph-state.digest-of-a-content-file-required",{path:String(path)});content.add(path,sha);}
  }
  return sealGraphStateV1(frame,names,content);
 }

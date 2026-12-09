@@ -45,6 +45,7 @@ pub struct BuildTool {
     pub bound: BTreeMap<String, Value>,
     pub any_of: Vec<Vec<String>>,
     pub priority: String,
+    pub native: bool,
     pub(crate) remote: Option<String>,
 }
 
@@ -232,7 +233,7 @@ fn derive(catalogue: &Catalogue, policy: &BuildPolicy, spec: &ToolSpec) -> Resul
         },
         operation: spec.operation.clone(), subcommand: spec.subcommand.clone(), kind: spec.kind.clone(),
         inputs: Vec::new(), bound: spec.bind.clone(), any_of: spec.any_of.iter().map(|group| group.iter().map(|flag| property(flag)).collect()).collect(),
-        priority: spec.priority.clone(), remote: None,
+        priority: spec.priority.clone(), native: operation.native_owned(), remote: None,
     };
     for row in &spec.positional {
         if row.allow_empty && !row.argv { return Err(invalid(format!("tool {name} allows an empty word for non-argv input {}", row.name))); }

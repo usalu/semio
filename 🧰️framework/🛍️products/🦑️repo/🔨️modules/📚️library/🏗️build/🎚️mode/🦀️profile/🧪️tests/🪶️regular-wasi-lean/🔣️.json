@@ -3,6 +3,12 @@
   "producer": "wasm-component",
   "operation": "build",
   "owner": "🌎️hub/Cargo.toml",
+  "prototypeLeanCad": [
+    "semio-s-plugin-cad-aec-building-component",
+    "semio-s-plugin-cad-aec-energy-component",
+    "semio-s-plugin-cad-aec-structure-component",
+    "semio-s-plugin-cad-spatial-shape-component"
+  ],
   "first": [
     "semio-hub-cad-component",
     "semio-hub-energy-component",

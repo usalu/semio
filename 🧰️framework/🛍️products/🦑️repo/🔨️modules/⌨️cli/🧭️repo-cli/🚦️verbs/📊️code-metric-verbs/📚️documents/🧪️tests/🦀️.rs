@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::{fs, path::Path};
 
 fn generate(root: &Path, kind: &str) -> String {
-    let args = ["--repo", root.to_str().unwrap(), "--lang=en", "technology", "Drawing", "generate", kind].map(String::from);
+    let args = ["--repo", root.to_str().unwrap(), "--language=en", "technology", "Drawing", "generate", kind].map(String::from);
     let mut errors = Vec::new();
     assert_eq!(super::run_with(&args, &mut Vec::new(), &mut errors, false), 0, "{}", String::from_utf8_lossy(&errors));
     let filename = match kind {
@@ -18,7 +18,7 @@ fn generate(root: &Path, kind: &str) -> String {
 
 #[test]
 fn technology_documents_follow_the_shared_fixtures() {
-    let parent = std::path::PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned artifacts"));
+    let parent = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
     let root = parent.join(format!("doc-{}", std::process::id()));
     fs::create_dir_all(&parent).unwrap();
     fs::create_dir(&root).unwrap();

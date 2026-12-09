@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The mutation module's contribution to the repository test platform: SQLite transactions are the reference of the atomic, unpublished-owner application of a diff.",
+  "oracles": [
+    {
+      "id": "unpublished-owner-sqlite",
+      "kind": "standards-reference-tool",
+      "ecosystem": "javascript",
+      "package": "bun:sqlite",
+      "version": "builtin",
+      "source": {
+        "repository": "https://sqlite.org",
+        "license": "blessing"
+      },
+      "engine": {
+        "family": "sqlite",
+        "implementation": "SQLite transactions, triggers and constraints through bun:sqlite",
+        "version": "builtin"
+      },
+      "capabilities": [
+        "replication-unpublished-owner-application"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "blessing",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://sqlite.org/lang_transaction.html",
+      "rationale": "⚛️ A diff applied to an unpublished owner must change every touched field or none, publish nothing on refusal, and retire every prepared field exactly once. SQLite is an independent transactional engine: the fields are rows, the later refusal is an aborting trigger or a failing constraint, `ROLLBACK` restores the owner, and the cold scratch projection is a table copy that is dropped on refusal. Its outcomes are computed from the committed diff alone, never from the crate's own staging code."
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": [],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-framework-value",
+      "path": "🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust",
+      "rationale": "🌱️ The diff of the case derives its value codec, whose expansion names the value crate."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-framework-value-derive",
+      "path": "🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust",
+      "rationale": "✨️ The diff of the case is a plain struct whose ToValue and FromValue come from the derive crate."
+    }
+  ]
+}

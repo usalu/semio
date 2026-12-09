@@ -15,7 +15,7 @@ export function makeFleet(){
  const client=(who:string):GraphFleetClientV1=>{
   const c={
    settings:{endpoint:"http://127.0.0.1:1",instance:"main",token:undefined,upload:true,stateDirectory:"/nonexistent"},
-   usable:()=>!state.down,claimsUsable:()=>!state.down,
+   usable:()=>!state.down,open:()=>state.down,claimsUsable:()=>!state.down,
    getResult:async(key:string)=>{log.push(who+" get "+key.slice(0,8));return results.get(key)??"miss" as const;},
    getBlob:async(hash:string)=>{const bytes=blobs.get(hash);if(bytes===undefined)return undefined;if(state.corruptBlobs){const copy=Buffer.from(bytes);copy[0]=copy[0]!^1;return copy;}return bytes;},
    hasBlob:async(hash:string)=>blobs.has(hash),

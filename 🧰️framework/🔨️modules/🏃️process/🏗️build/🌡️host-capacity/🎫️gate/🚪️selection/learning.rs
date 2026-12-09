@@ -27,7 +27,8 @@ pub(super) fn measure_attached(owner: HolderSample, attachments: &[semio_framewo
         }
     }
     let roots = births.iter().map(|(pid, _, _)| u32::try_from(*pid).ok()).collect::<Option<Vec<_>>>()?;
-    let megabytes = outcome::measure_trees(&roots, cancelled)?;
+    let deadline = semio_framework_capacity_schema::DOCUMENT["definitions"]["Protocol"]["const"]["footprintDeadlineMilliseconds"].as_u64()?;
+    let megabytes = outcome::trees(&roots, deadline, cancelled)?;
     births.into_iter().all(|(pid, start, boot)| !cancelled() && same(pid, start, boot)).then_some(megabytes)
 }
 
@@ -42,7 +43,8 @@ impl GatePolicy {
         let estimated=forecast(self.plan.document(),&store,&lineage,now)?;
         let cores=std::thread::available_parallelism().map_or(1,|value|value.get() as u64);
         let jobs=cargo::preferred_jobs(args,std::env::var("CARGO_BUILD_JOBS").ok().as_deref(),cores);
-        let sized=self.plan.size_cargo(id,priority,total,jobs,estimated.ratio_basis_points,estimated.ramp_milliseconds,estimated.measured).ok()?;
+        let sized=self.plan.size_cargo(id,priority,total,jobs,estimated.ratio_basis_points,estimated.ramp_milliseconds,estimated.measured,cargo::unit_megabytes(&lineage).max(cargo::lineage_package(&lineage).and_then(|package|cargo::read_peak_hint(directory,package)).unwrap_or(0)),cargo::reduced_start(&lineage)).ok()?;
+        let sized=semio_framework_capacity_run_request::SizedCargo{request:sized.request.expecting(estimated.expected_milliseconds),..sized};
         Some((sized,lineage))
     }
 }
@@ -88,11 +90,12 @@ fn event(class:&Class,done:Finished,jobs:u64,code:i32,pressured:bool,near_basis:
     if readings.is_empty()&&done.need_megabytes.is_none(){return None;}
     let (size,near)=peak(&readings,near_basis,active);
     let status=match code {0=>"ok",130=>"cancelled",_=>"failed"};
+    let overran=size>class.default_megabytes;
     let mut event=json!({"operation":class.operation,"jobs":jobs,"defaultMegabytes":class.default_megabytes,
         "peakMegabytes":size,"activeMilliseconds":active,"peakAtMilliseconds":near,"endedAtMs":done.ended_ms,
-        "status":status,"pressured":pressured,"limited":false,"ceilingMegabytes":class.ceiling,"rebuildCeilingMegabytes":class.rebuild_ceiling});
+        "status":status,"pressured":pressured,"overran":overran,"limited":false,"ceilingMegabytes":class.ceiling,"rebuildCeilingMegabytes":class.rebuild_ceiling});
     if let Some(names)=&class.lineage {
-        if code!=0 || pressured || size==0 {return None;}
+        if code!=0 || (pressured && !overran) || size==0 {return None;}
         event["lineage"]=json!(names);
         return Some(event);
     }
@@ -174,7 +177,7 @@ impl Grant {
             if observed.now_ms>=next.load(Ordering::Relaxed) && stop().is_none(){
                 next.store(since(observed.now_ms),Ordering::Relaxed);
                 if pressure()!=Some(false){tainted.store(true,Ordering::Relaxed);}
-                observed.observed_megabytes=outcome::measure_trees(&[pid.try_into().ok()?],&||stop().is_some());
+                observed.observed_megabytes=outcome::trees(&[pid.try_into().ok()?],semio_framework_capacity_schema::DOCUMENT["definitions"]["Protocol"]["const"]["footprintDeadlineMilliseconds"].as_u64()?,&||stop().is_some());
                 if !observe(pid).is_some_and(|after|after.start_ms==observed.start_ms && after.boot_at_ms==observed.boot_at_ms){return None;}
             }
             Some(observed)

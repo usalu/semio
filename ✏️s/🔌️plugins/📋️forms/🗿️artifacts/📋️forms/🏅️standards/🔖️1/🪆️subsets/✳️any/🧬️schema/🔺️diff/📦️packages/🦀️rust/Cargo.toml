@@ -24,6 +24,7 @@ semio-framework-action-bus = { path = "../../../../../../../../../../../../../�
 semio-framework-artifact-playbook-playbook = { workspace = true }
 semio-framework-composition-admission = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-manifest-contribution = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🧩️contribution/📦️packages/🦀️rust" }
 semio-framework-dispatch-macros = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔀️dispatch/📦️packages/🦀️rust" }
 semio-framework-dsl = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }

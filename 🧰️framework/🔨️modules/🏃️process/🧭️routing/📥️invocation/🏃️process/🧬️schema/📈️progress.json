@@ -675,6 +675,17 @@
       "clockReversal": "flush-latest-and-rebase",
       "clockNonfinite": "flush-latest-and-await-finite-observation",
       "scope": "presentation-only"
+    },
+    "admissionWait": {
+      "owner": "semio:admission",
+      "command": "admission-wait",
+      "stage": "running",
+      "field": "admissionWait",
+      "edges": [
+        "open",
+        "close"
+      ],
+      "environment": "SEMIO_ADMISSION_WAIT_RELAY"
     }
   },
   "definitions": {
@@ -1272,6 +1283,33 @@
         }
       },
       "maxItems": 32
+    },
+    "AdmissionWaitRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "command",
+        "stage",
+        "admissionWait"
+      ],
+      "properties": {
+        "owner": {
+          "const": "semio:admission"
+        },
+        "command": {
+          "const": "admission-wait"
+        },
+        "stage": {
+          "const": "running"
+        },
+        "admissionWait": {
+          "enum": [
+            "open",
+            "close"
+          ]
+        }
+      }
     }
   }
 }

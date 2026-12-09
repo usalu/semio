@@ -1,0 +1,108 @@
+{
+  "expected": {
+    "version": 1,
+    "parentPid": 11,
+    "parentStart": "old-birth",
+    "childPid": 22,
+    "childStart": "child-birth",
+    "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "digest": "bbbbbbbbbbbbbbbb",
+    "expiresMs": 2000
+  },
+  "now": 1500,
+  "cases": [
+    {
+      "name": "exact",
+      "record": {
+        "version": 1,
+        "parentPid": 11,
+        "parentStart": "old-birth",
+        "childPid": 22,
+        "childStart": "child-birth",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "digest": "bbbbbbbbbbbbbbbb",
+        "expiresMs": 2000
+      },
+      "accepted": true
+    },
+    {
+      "name": "partial",
+      "record": {
+        "version": 1,
+        "childPid": 22
+      },
+      "accepted": false
+    },
+    {
+      "name": "expired",
+      "record": {
+        "version": 1,
+        "parentPid": 11,
+        "parentStart": "old-birth",
+        "childPid": 22,
+        "childStart": "child-birth",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "digest": "bbbbbbbbbbbbbbbb",
+        "expiresMs": 1499
+      },
+      "accepted": false
+    },
+    {
+      "name": "stale token",
+      "record": {
+        "version": 1,
+        "parentPid": 11,
+        "parentStart": "old-birth",
+        "childPid": 22,
+        "childStart": "child-birth",
+        "nonce": "cccccccccccccccccccccccccccccccc",
+        "digest": "bbbbbbbbbbbbbbbb",
+        "expiresMs": 2000
+      },
+      "accepted": false
+    },
+    {
+      "name": "reused pid",
+      "record": {
+        "version": 1,
+        "parentPid": 11,
+        "parentStart": "old-birth",
+        "childPid": 22,
+        "childStart": "other-birth",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "digest": "bbbbbbbbbbbbbbbb",
+        "expiresMs": 2000
+      },
+      "accepted": false
+    },
+    {
+      "name": "old candidate after new fence",
+      "record": {
+        "version": 1,
+        "parentPid": 11,
+        "parentStart": "old-birth",
+        "childPid": 23,
+        "childStart": "new-birth",
+        "nonce": "dddddddddddddddddddddddddddddddd",
+        "digest": "bbbbbbbbbbbbbbbb",
+        "expiresMs": 2000
+      },
+      "accepted": false
+    },
+    {
+      "name": "unexpected field",
+      "record": {
+        "version": 1,
+        "parentPid": 11,
+        "parentStart": "old-birth",
+        "childPid": 22,
+        "childStart": "child-birth",
+        "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "digest": "bbbbbbbbbbbbbbbb",
+        "expiresMs": 2000,
+        "extra": true
+      },
+      "accepted": false
+    }
+  ]
+}

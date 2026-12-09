@@ -37,5 +37,6 @@ export function vitestArgumentsV1(policy:VitestPolicyV1,args:readonly string[],c
 /** ⏱️ Runs the supplied test tool with cancellation and its exact wall-clock budget. */
 export async function runVitestV1(policy:VitestPolicyV1,args:readonly string[],config:string,environment:Readonly<Record<string,string|undefined>>,signal?:AbortSignal,captureStdout?:TestCommandOptions["captureStdout"]):Promise<void>{
   const coverage=environment.SEMIO_COVERAGE==="1";
-  await runBudgetedTestCommand(coverage?policy.coverageRuntime:policy.runtime,vitestArgumentsV1(policy,args,config,coverage),{cwd:policy.cwd,env:environment,budgetMs:policy.budgetMs,signal,throwOnFailure:true,...(captureStdout?{captureStdout}:{})});
+  const runtime=coverage?policy.coverageRuntime:policy.runtime;
+  await runBudgetedTestCommand(runtime,[...runtime==="node"?["--experimental-transform-types"]:[],...vitestArgumentsV1(policy,args,config,coverage)],{cwd:policy.cwd,env:environment,budgetMs:policy.budgetMs,signal,throwOnFailure:true,...(captureStdout?{captureStdout}:{})});
 }

@@ -498,7 +498,7 @@ function policyMcpServerUsesBootstrap(server: McpServer): boolean {
 }
 
 /**
- * ⚙️MCP-config rule: every client file is derived from the root dashboard declaration (`repo ./📜️script.ts agents write`),
+ * ⚙️MCP-config rule: every client file is derived from the root dashboard declaration (`repo agents write`),
  * and every declared server launches through the Bun bootstrap so missing platform-specific binaries
  * are built before stdio is handed to the native MCP server.
  * @see ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🤖️agent-clients/🟦️.ts
@@ -511,7 +511,7 @@ export function policyMcpConfigBreaches(repoRoot: string): BreachRecord[] {
     scope: drift.path,
     priority: "high",
     reason: "Every headless agent client file is derived from `metadata.semio.dashboard.tools[].mcp` of the root 📋️project.json; a hand edit or a stale copy makes the clients disagree.",
-    solution: "Run `repo ./📜️script.ts agents write`.",
+    solution: "Run `repo agents write`.",
   }));
   for (const [client, servers] of Object.entries(mcpServersOf(readDeclaredTools(repoRoot)))) {
     for (const server of servers.filter((entry) => !policyMcpServerUsesBootstrap(entry))) {

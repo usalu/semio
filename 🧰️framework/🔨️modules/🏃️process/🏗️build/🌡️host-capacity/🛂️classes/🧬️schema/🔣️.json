@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/classes/v1",
+  "title": "Priority class and placement of a capacity request: a land gate is admitted ahead of every agent and background waiter and may suspend the youngest non-land grants when short; a job placed on a fleet worker reserves only the footprint of its client here, never the declared size of the job",
+  "definitions": {
+    "Policy": {
+      "description": "The authored numbers: the least megabytes a remote-placed client is charged when nothing is measured yet, and the most grants one land gate may suspend at once.",
+      "const": {"version": 1, "clientFootprintFloorMegabytes": 64, "landSuspendLimit": 8}
+    },
+    "PriorityClass": {
+      "description": "land: the gate of a landing train (marked by `repo land` from its own context, never read from the environment of an agent); agent: work of an agent session; background: everything else. One model with the unified ledger of CM2.",
+      "enum": ["land", "agent", "background"]
+    },
+    "Placement": {
+      "description": "local: the job runs on this machine and reserves its declared size; remote: the job runs on a fleet worker and this machine holds only its client.",
+      "enum": ["local", "remote"]
+    },
+    "Messages": {
+      "const": {
+        "en": {
+          "suspend": "land gate {gate} needs {need} MB and {spare} MB are free: suspending {count} younger grant(s) ({ids}) to make {freed} MB",
+          "short": "land gate {gate} needs {need} MB, {spare} MB are free and the grants it may suspend hold only {available} MB: nothing is suspended",
+          "remote": "{id} runs on a fleet worker: this machine reserves its client {charged} MB, not the declared {declared} MB"
+        },
+        "de": {
+          "suspend": "Land-Schranke {gate} braucht {need} MB, {spare} MB sind frei: {count} jüngere Zusage(n) ({ids}) werden angehalten, das schafft {freed} MB",
+          "short": "Land-Schranke {gate} braucht {need} MB, {spare} MB sind frei und die anhaltbaren Zusagen halten nur {available} MB: nichts wird angehalten",
+          "remote": "{id} läuft auf einem Flottenrechner: dieser Rechner reserviert seinen Client mit {charged} MB, nicht die angegebenen {declared} MB"
+        }
+      }
+    }
+  }
+}

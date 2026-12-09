@@ -4,6 +4,7 @@ import {mkdir,readFile,rename,rm,stat,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {gitV1} from "../../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🟦️.ts";
 import {GRAPH_STATE_POLICY_V1 as policy,classifyGraphInputV1,type SharedFileV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 type Stamp=readonly [size:number,mtimeMs:number,ino:number,ctimeMs:number,sha:string];
 /** 🌳️ The tree walk of one worktree: how many files were read and how many digests the stamp memo supplied. */
@@ -13,7 +14,7 @@ const NONE="0".repeat(64);
 /** 📚️ The shared universe of a worktree without a replica: the files git tracks plus the untracked files that no ignore rule hides, which is what the replica publishes. */
 export async function sharedPathsV1(root:string,signal?:AbortSignal):Promise<string[]>{
  const result=await gitV1(["-c","core.quotepath=false","-c","core.fsmonitor=false","ls-files","-z","--cached","--others","--exclude-standard","--deduplicate"],{cwd:root,maxBuffer:1<<30,...(signal===undefined?{}:{signal})});
- if(result.status!==0)throw Error("Git file inventory refused / Git-Dateiverzeichnis abgelehnt: "+result.stderr.slice(0,200));
+ if(result.status!==0)throw refuseBuildV1("failed","graph-state.git-file-inventory-refused",{stderr:String(result.stderr.slice(0,200))});
  const removed=await gitV1(["-c","core.fsmonitor=false","ls-files","-z","--deleted"],{cwd:root,maxBuffer:1<<28,...(signal===undefined?{}:{signal})}),gone=new Set(removed.stdout.split("\0").filter(Boolean));
  return result.stdout.split("\0").filter(path=>path!==""&&!gone.has(path));
 }

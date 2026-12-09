@@ -160,7 +160,10 @@ use semio_framework_pack_json::{Object,Value};
 pub fn initial_try_values(spec: &FormsSnapshot, overrides: &Object) -> Object {
     let overrides_map: crate::playbook::PlaybookValues = overrides.iter().map(|(key, value)| (key.to_string(), semio_framework_pack_json::to_dsl_value(value))).collect();
     let result = crate::playbook::initial_values(&crate::as_playbook_spec(spec), &overrides_map);
-    result.iter().map(|(key, value)| (key.clone(), semio_framework_pack_json::from_dsl_value(value))).collect()
+    let values = result.iter().map(|(key, value)| (key.clone(), semio_framework_pack_json::from_dsl_value(value))).collect();
+    result.retire_cold();
+    overrides_map.retire_cold();
+    values
 }
 
 pub fn value_to_dsl(value: &Value) -> semio_framework_value::DslValue {

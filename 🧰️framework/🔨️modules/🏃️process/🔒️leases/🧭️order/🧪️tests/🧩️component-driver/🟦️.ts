@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
-import {dirname,join} from "node:path";
+import {dirname,join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import authored from "../../🔣️policy.json";
 import fixture from "../🧫️fixtures/🧩️component-driver/🔣️.json";
@@ -60,7 +60,7 @@ test("component builds hold the compiler writer shared so they run beside ordina
 
 test("the warm component driver compiles in a private lane of its agent, never in the shared build directory: its shared target and build and the pass inputs it requests come from one lane, so its build-directory custody is never contended by another driver",()=>{
  const text=readFileSync(owners[0]!,"utf8");
- expect(text.includes("withRepositoryComponentLaneV1({storage:store.storage,root:store.root,sharedBuild:store.buildDirectory,workspace:repoRoot,crates:declarations.map(row=>row.packageName),environment,control,policyControl:store.control}")).toBe(true);
+ expect(text.includes("withRepositoryComponentLaneV1({storage:store.storage,root:store.root,sharedBuild:store.buildDirectory,workspace:repoRoot,crates:declarations.map(row=>row.packageName),environment,control,policyControl:store.control,")).toBe(true);
  expect(text.includes("shared:{target:lane.target,build:lane.build}")).toBe(true);
  expect(text.includes("build:lane.build,target:lane.target")).toBe(true);
  expect(text.includes("CARGO_TARGET_DIR!,build:store.buildDirectory")).toBe(false);
@@ -97,4 +97,20 @@ test("the native build driver publishes every distinct Cargo configuration view 
  expect(text.includes("nativeBuildPassInputRequestsV1(plan,{cwd:options.cwd,build:generation.build,target:generation.target,environment:options.environment,control:options.control}),...jobs.flatMap(")).toBe(true);
  expect(text.split("jobEnvironmentOf(job").length-1).toBe(2);
  expect(text.split("nativeBuildJobManifestV1(job)").length-1).toBe(2);
+});
+
+/** 🖨️ The browser stage and the model product acquire every artifact lease (rank 6) before the compiler writer (rank 7), never inside it. */
+test("the browser stage and the model product take artifact leases before their short stage writer and never inside the compiler writer",()=>{
+ const plugin=resolve(here,"../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin"),read=(path:string)=>readFileSync(join(plugin,path),"utf8");
+ const browser=read("🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts"),owner=browser.slice(browser.indexOf("export async function publishComponentBrowserV1")),open=owner.indexOf("withCompilerFiles(sink.control,async writer=>{"),close=owner.indexOf("await artifact.recheck();",open);
+ expect(open).toBeGreaterThan(0);expect(close).toBeGreaterThan(open);
+ const inside=owner.slice(open,close),artifacts=["withRepositoryCacheStoreV1","withRepositoryArtifactV1","withArtifactScratchV1","withArtifactDestinationTaskV1","publishComponentModuleV1"];
+ for(const name of artifacts){expect(inside.includes(name+"("),name).toBe(false);expect(owner.indexOf(name+"("),name).toBeGreaterThanOrEqual(0);}
+ expect(owner.indexOf("withArtifactScratchV1(")).toBeLessThan(open);expect(owner.indexOf("publishComponentModuleV1(")).toBeGreaterThan(close);
+ const stages=read("🏗️build/🧩️driver-stages/🟦️.ts").replace(/\s+/g,"");
+ expect(stages.includes("withBrowserLeaseTask:ComponentBrowserStageOwnerV1=(work,transpiled,optimized,receipt,sources)=>withProductLeaseTask(()=>publishComponentBrowserV1(")).toBe(true);
+ expect(stages.indexOf("constwithProductLeaseTask=captureComponentProductLeaseTaskV1()")).toBeLessThan(stages.indexOf("withRepositoryComponentLaneV1({"));
+ const model=read("📦️model/🟦️.ts"),product=model.indexOf("options.withProductLeaseTask(()=>withRepositoryCacheStoreV1(options.workspace,\"products\""),stage=model.indexOf("withCompilerWorkspaceStageWriteV1(options.storage");
+ expect(product).toBeGreaterThan(0);expect(stage).toBeGreaterThan(product);
+ expect(model.split("withCompilerWorkspaceStageWriteV1(options.storage").length-1).toBe(1);
 });

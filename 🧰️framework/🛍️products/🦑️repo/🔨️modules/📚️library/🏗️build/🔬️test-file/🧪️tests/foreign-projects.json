@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "projects": ["own", "foreign", "foreign2"],
+ "selections": {
+  "own": {"include": ["a/*.ts"], "fails": false},
+  "foreign": {"include": ["b/*.ts"], "fails": true},
+  "foreign2": {"include": ["x/c/*.ts"], "fails": false}
+ },
+ "foreign": ["foreign", "foreign2"],
+ "cases": [
+  {"name": "a bun file reaches no foreign config", "files": {"x/bun.ts": "import {test} from \"bun:test\";"}, "owners": {}, "loads": [], "refusal": null},
+  {"name": "a vitest file of the nearest project loads only that project", "files": {"own/a/v.ts": "import {it} from \"vitest\";"}, "owners": {"own/a/v.ts": "own"}, "loads": ["own"], "refusal": null},
+  {"name": "a vitest file no project includes is refused with the failing foreign config", "files": {"x/v.ts": "import {it} from \"vitest\";"}, "owners": {}, "loads": ["foreign", "foreign2"], "refusal": "vitest.config-invalid"},
+  {"name": "a failing foreign config does not veto a file another foreign project owns", "files": {"x/c/k.ts": "import {it} from \"vitest\";"}, "owners": {"x/c/k.ts": "foreign2"}, "loads": ["foreign", "foreign2"], "refusal": null}
+ ]
+}

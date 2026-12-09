@@ -23,12 +23,13 @@ test("component target receives the original invocation through its focused owne
     ts.forEachChild(node, visit);
   };
   visit(source);
-  expect(imports).toContain("./🟦️.ts");
+  expect(imports).toEqual([]);
+  expect(source.text).toContain('from "./🟦️.ts"');
   expect(source.text).toContain(law.implementation);
   expect(source.text).toContain("receiveScriptProcessInvocation");
   expect(source.text).toContain("invocation: original");
-  expect(source.text).toContain("registerGated");
-  expect(source.text).toContain("dependencyGateV1");
+  expect(source.text).toContain("register(\"components\", ComponentsScript)");
+  expect(source.text).not.toContain("dependencyGateV1");
 });
 
 test("component entry captures its driver without the unrelated cut entry", async () => {

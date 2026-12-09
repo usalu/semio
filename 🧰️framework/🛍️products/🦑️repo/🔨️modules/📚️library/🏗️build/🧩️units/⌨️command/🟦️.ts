@@ -18,13 +18,14 @@ import type {CanonicalGoLayout} from "../../../🔍️discovery/🐹️go-layout
 import policyDocument from "../🔣️.json" with {type: "json"};
 import tectonicToolchain from "../../../../../../📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/🔣️.json" with {type:"json"};
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const policy: UnitsPolicyV1 = readUnitsPolicyV1(policyDocument);
 const sourceLanguages = ["go", "python", "dotnet", "cpp", "wit", "tex"] as const;
 type SourceLanguage = typeof sourceLanguages[number];
 const both = (english: string, german: string): string => `${english}\n${german}`;
 const operations = ["plan", "run", "emit", "exec"] as const;
-const valuedOptions = Object.freeze(["--for", "--root", "--out", "--out-root", "--spec", "--iface", "--iface-dep", "--impl-dep", "--concurrency", "--only", "--receipts", "--file", "--lang"]);
+const valuedOptions = Object.freeze(["--for", "--root", "--out", "--out-root", "--spec", "--iface", "--iface-dep", "--impl-dep", "--concurrency", "--only", "--receipts", "--file", "--language"]);
 const plainOptions = Object.freeze(["--json"]);
 const repeatable = new Set(["--iface-dep", "--impl-dep", "--only"]);
 
@@ -60,7 +61,7 @@ export function unitsArgumentsV1(args: readonly string[]): UnitsArgumentsV1 {
       flags.add(name);
     } else throw Error(both(`Unknown units option: ${argument}`, `Unbekannte Option für units: ${argument}`));
   }
-  const one = (name: string): string | undefined => values.get(name)?.[0], language = one("--lang"), source = one("--for"), jobs = one("--concurrency") === undefined ? 1 : Number(one("--concurrency"));
+  const one = (name: string): string | undefined => values.get(name)?.[0], language = one("--language"), source = one("--for"), jobs = one("--concurrency") === undefined ? 1 : Number(one("--concurrency"));
   if (language !== undefined && language !== "en" && language !== "de") throw Error(both(`Unknown language: ${language} (en|de)`, `Unbekannte Sprache: ${language} (en|de)`));
   if (source !== undefined && !(sourceLanguages as readonly string[]).includes(source)) throw Error(both(`Unknown source language: ${source} (${sourceLanguages.join("|")})`, `Unbekannte Quellsprache: ${source} (${sourceLanguages.join("|")})`));
   if (!Number.isInteger(jobs) || jobs < 1 || jobs > 16) throw Error(both("--concurrency takes an integer from 1 to 16", "--concurrency nimmt eine ganze Zahl von 1 bis 16"));
@@ -333,7 +334,7 @@ export async function unitsCommandPortsV1(root: string, invocation: import("../.
           const {BUILD_HOST_CAPACITY_POLICY_V1} = await import("../../🌡️host-capacity/🟦️.ts");
           const {default: capture} = await import("../../🧰️tool-registry/⌨️command/📥️capture/🔣️.json");
           const compiler = resolveRegisteredToolV1(findToolV1("tectonic")!, root, {env});
-          if (!compiler.pin.version) throw Error("Pinned TeX compiler required");
+          if (!compiler.pin.version) throw refuseBuildV1("invalid","units.pinned-tex-compiler-required");
           const result = await runToolV1("tectonic", argv.slice(1), {root, cwd: options.cwd, env, signal: options.signal, caller: import.meta.url,
             capture: true, check: false, expectedProbe: "Tectonic " + compiler.pin.version, maxBuffer: capture.definitions.Limits.const.maximumStreamBytes,
             timeout: capture.definitions.Limits.const.executionMilliseconds, admission: createToolAdmissionV1(BUILD_HOST_CAPACITY_POLICY_V1, {environment: env})});

@@ -50,6 +50,7 @@ def runtime_kind(command):
         index += 2 if flag in valued else 1
     if index >= len(tokens): return None
     program = tokens[index].replace("\\", "/")
+    if re.search(r"/[a-f0-9]{64}\.loader\.js$", program) and tokens[0].replace("\\", "/").rsplit("/", 1)[-1].lower().startswith("bun"): return "bun-eval"
     if re.search(r"/(?:vite/bin/vite\.js|\.bin/vite|storybook/(?:bin|dist)/[^\s]*|@storybook/[^/]+/(?:bin|dist)/[^\s]*)$", program): return "vite"
     if re.search(r"/(?:typescript/(?:lib|bin)/tsc(?:\.js)?|\.bin/tsc|tsgo)$", program): return "tsc"
     if re.search(r"/(?:vitest/vitest\.mjs|vitest/dist/cli|\.bin/vitest)$", program): return "vitest"

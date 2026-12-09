@@ -1,0 +1,521 @@
+{
+ "$comment": "Vectors of the shard-aware image measure: the event-log fold, the aggregate and the volume facts. Aggregates are the shard corpus of the TS owner; the Python oracle 🐍️measure.py derives them independently.",
+ "fold": [
+  {
+   "name": "born and retire",
+   "events": [
+    {
+     "type": "born",
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 1073741824,
+     "atMs": 1
+    },
+    {
+     "type": "born",
+     "id": "def",
+     "key": "defk",
+     "root": 0,
+     "path": "u/l/def",
+     "capacityBytes": 1073741824,
+     "atMs": 1
+    },
+    {
+     "type": "retired",
+     "id": "abc",
+     "atMs": 3
+    }
+   ],
+   "live": {
+    "def": {
+     "id": "def",
+     "key": "defk",
+     "root": 0,
+     "path": "u/l/def",
+     "capacityBytes": 1073741824
+    }
+   }
+  },
+  {
+   "name": "repeated birth is idempotent",
+   "events": [
+    {
+     "type": "born",
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 1073741824,
+     "atMs": 1
+    },
+    {
+     "type": "born",
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 1073741824,
+     "atMs": 2
+    }
+   ],
+   "live": {
+    "abc": {
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 1073741824
+    }
+   }
+  },
+  {
+   "name": "grow only larger",
+   "events": [
+    {
+     "type": "born",
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 1073741824,
+     "atMs": 1
+    },
+    {
+     "type": "grown",
+     "id": "abc",
+     "capacityBytes": 3221225472,
+     "atMs": 2
+    },
+    {
+     "type": "grown",
+     "id": "abc",
+     "capacityBytes": 2147483648,
+     "atMs": 3
+    }
+   ],
+   "live": {
+    "abc": {
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 3221225472
+    }
+   }
+  },
+  {
+   "name": "shrink only smaller",
+   "events": [
+    {
+     "type": "born",
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 4294967296,
+     "atMs": 1
+    },
+    {
+     "type": "shrunk",
+     "id": "abc",
+     "capacityBytes": 2147483648,
+     "atMs": 2
+    },
+    {
+     "type": "shrunk",
+     "id": "abc",
+     "capacityBytes": 3221225472,
+     "atMs": 3
+    }
+   ],
+   "live": {
+    "abc": {
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 2147483648
+    }
+   }
+  },
+  {
+   "name": "rebirth after retirement",
+   "events": [
+    {
+     "type": "born",
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 1073741824,
+     "atMs": 1
+    },
+    {
+     "type": "retired",
+     "id": "abc",
+     "atMs": 3
+    },
+    {
+     "type": "born",
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 2147483648,
+     "atMs": 4
+    }
+   ],
+   "live": {
+    "abc": {
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 2147483648
+    }
+   }
+  },
+  {
+   "name": "other key under a live id",
+   "events": [
+    {
+     "type": "born",
+     "id": "abc",
+     "key": "abck",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 1073741824,
+     "atMs": 1
+    },
+    {
+     "type": "born",
+     "id": "abc",
+     "key": "zzz",
+     "root": 0,
+     "path": "u/l/abc",
+     "capacityBytes": 1073741824,
+     "atMs": 1
+    }
+   ],
+   "error": "image-shard-id-belongs-to"
+  },
+  {
+   "name": "retire unknown",
+   "events": [
+    {
+     "type": "retired",
+     "id": "abc",
+     "atMs": 1
+    }
+   ],
+   "error": "live-image-shard-required-to-retire"
+  },
+  {
+   "name": "grow unknown",
+   "events": [
+    {
+     "type": "grown",
+     "id": "zz",
+     "capacityBytes": 2147483648,
+     "atMs": 1
+    }
+   ],
+   "error": "live-image-shard-required-to-grow"
+  },
+  {
+   "name": "shrink unknown",
+   "events": [
+    {
+     "type": "shrunk",
+     "id": "zz",
+     "capacityBytes": 2147483648,
+     "atMs": 1
+    }
+   ],
+   "error": "live-image-shard-required-to-shrink"
+  },
+  {
+   "name": "too small capacity is not a closed event",
+   "events": [
+    {
+     "type": "grown",
+     "id": "zz",
+     "capacityBytes": 1073741823,
+     "atMs": 1
+    }
+   ],
+   "error": "closed-image-shard-event-required"
+  },
+  {
+   "name": "uppercase id is not a closed event",
+   "events": [
+    {
+     "type": "born",
+     "id": "A",
+     "key": "k",
+     "root": 0,
+     "path": "u/l/k",
+     "capacityBytes": 1073741824,
+     "atMs": 1
+    }
+   ],
+   "error": "closed-image-shard-event-required"
+  }
+ ],
+ "aggregate": [
+  {
+   "name": "one image",
+   "rows": [
+    {
+     "id": "home",
+     "volume": "1",
+     "capacityBytes": 34359738368,
+     "usedBytes": 10737418240,
+     "allocatedBytes": 21474836480,
+     "hostFreeBytes": 53687091200
+    }
+   ],
+   "total": {
+    "shards": 1,
+    "capacityBytes": 34359738368,
+    "usedBytes": 10737418240,
+    "allocatedBytes": 21474836480,
+    "slackBytes": 10737418240,
+    "freeBytes": 23622320128,
+    "hostFreeBytes": 53687091200,
+    "rows": [
+     {
+      "id": "home",
+      "freeBytes": 23622320128
+     }
+    ]
+   }
+  },
+  {
+   "name": "two images on one host volume share its free bytes",
+   "rows": [
+    {
+     "id": "home",
+     "volume": "1",
+     "capacityBytes": 34359738368,
+     "usedBytes": 10737418240,
+     "allocatedBytes": 21474836480,
+     "hostFreeBytes": 32212254720
+    },
+    {
+     "id": "pcab777",
+     "volume": "1",
+     "capacityBytes": 34359738368,
+     "usedBytes": 12884901888,
+     "allocatedBytes": 26843545600,
+     "hostFreeBytes": 32212254720
+    }
+   ],
+   "total": {
+    "shards": 2,
+    "capacityBytes": 68719476736,
+    "usedBytes": 23622320128,
+    "allocatedBytes": 48318382080,
+    "slackBytes": 24696061952,
+    "freeBytes": 32212254720,
+    "hostFreeBytes": 32212254720,
+    "rows": [
+     {
+      "id": "home",
+      "freeBytes": 23622320128
+     },
+     {
+      "id": "pcab777",
+      "freeBytes": 21474836480
+     }
+    ]
+   }
+  },
+  {
+   "name": "host volume tighter than the images",
+   "rows": [
+    {
+     "id": "home",
+     "volume": "1",
+     "capacityBytes": 34359738368,
+     "usedBytes": 10737418240,
+     "allocatedBytes": 21474836480,
+     "hostFreeBytes": 5368709120
+    },
+    {
+     "id": "pcab777",
+     "volume": "1",
+     "capacityBytes": 34359738368,
+     "usedBytes": 12884901888,
+     "allocatedBytes": 26843545600,
+     "hostFreeBytes": 5368709120
+    }
+   ],
+   "total": {
+    "shards": 2,
+    "capacityBytes": 68719476736,
+    "usedBytes": 23622320128,
+    "allocatedBytes": 48318382080,
+    "slackBytes": 24696061952,
+    "freeBytes": 5368709120,
+    "hostFreeBytes": 5368709120,
+    "rows": [
+     {
+      "id": "home",
+      "freeBytes": 5368709120
+     },
+     {
+      "id": "pcab777",
+      "freeBytes": 5368709120
+     }
+    ]
+   }
+  },
+  {
+   "name": "images on two host volumes add",
+   "rows": [
+    {
+     "id": "home",
+     "volume": "1",
+     "capacityBytes": 34359738368,
+     "usedBytes": 10737418240,
+     "allocatedBytes": 21474836480,
+     "hostFreeBytes": 16106127360
+    },
+    {
+     "id": "pcab777",
+     "volume": "2",
+     "capacityBytes": 34359738368,
+     "usedBytes": 12884901888,
+     "allocatedBytes": 12884901888,
+     "hostFreeBytes": 107374182400
+    }
+   ],
+   "total": {
+    "shards": 2,
+    "capacityBytes": 68719476736,
+    "usedBytes": 23622320128,
+    "allocatedBytes": 34359738368,
+    "slackBytes": 10737418240,
+    "freeBytes": 37580963840,
+    "hostFreeBytes": 123480309760,
+    "rows": [
+     {
+      "id": "home",
+      "freeBytes": 16106127360
+     },
+     {
+      "id": "pcab777",
+      "freeBytes": 21474836480
+     }
+    ]
+   }
+  },
+  {
+   "name": "a full image has no free bytes and no negative slack",
+   "rows": [
+    {
+     "id": "home",
+     "volume": "1",
+     "capacityBytes": 34359738368,
+     "usedBytes": 34359738368,
+     "allocatedBytes": 33285996544,
+     "hostFreeBytes": 53687091200
+    },
+    {
+     "id": "a",
+     "volume": "1",
+     "capacityBytes": 34359738368,
+     "usedBytes": 0,
+     "allocatedBytes": 0,
+     "hostFreeBytes": 53687091200
+    }
+   ],
+   "total": {
+    "shards": 2,
+    "capacityBytes": 68719476736,
+    "usedBytes": 34359738368,
+    "allocatedBytes": 33285996544,
+    "slackBytes": 0,
+    "freeBytes": 34359738368,
+    "hostFreeBytes": 53687091200,
+    "rows": [
+     {
+      "id": "home",
+      "freeBytes": 0
+     },
+     {
+      "id": "a",
+      "freeBytes": 34359738368
+     }
+    ]
+   }
+  },
+  {
+   "name": "no images",
+   "rows": [],
+   "total": {
+    "shards": 0,
+    "capacityBytes": 0,
+    "usedBytes": 0,
+    "allocatedBytes": 0,
+    "slackBytes": 0,
+    "freeBytes": 0,
+    "hostFreeBytes": 0,
+    "rows": []
+   }
+  }
+ ],
+ "facts": [
+  {
+   "aggregate": {
+    "capacityBytes": 107374182400,
+    "usedBytes": 21474836480,
+    "freeBytes": 75161927680
+   },
+   "budgetBytes": 103079215104,
+   "volume": {
+    "volumeBytes": 103079215104,
+    "freeBytes": 75161927680
+   }
+  },
+  {
+   "aggregate": {
+    "capacityBytes": 107374182400,
+    "usedBytes": 21474836480,
+    "freeBytes": 96636764160
+   },
+   "budgetBytes": 103079215104,
+   "volume": {
+    "volumeBytes": 103079215104,
+    "freeBytes": 81604378624
+   }
+  },
+  {
+   "aggregate": {
+    "capacityBytes": 107374182400,
+    "usedBytes": 21474836480,
+    "freeBytes": 85899345920
+   },
+   "budgetBytes": 1,
+   "volume": {
+    "volumeBytes": 107374182400,
+    "freeBytes": 85899345920
+   }
+  },
+  {
+   "aggregate": {
+    "capacityBytes": 35433480192,
+    "usedBytes": 42949672960,
+    "freeBytes": 0
+   },
+   "budgetBytes": 103079215104,
+   "volume": {
+    "volumeBytes": 35433480192,
+    "freeBytes": 0
+   }
+  }
+ ]
+}

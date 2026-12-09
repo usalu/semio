@@ -1,6 +1,5 @@
 //! 📑 `update-text-frame` — sets a text frame's story, thread, and inset.
 
-#[cfg(test)] use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_diff::{LayoutPagesDelta, PageFramesDelta, PagePatch};
 use semio_s_artifact_layout_layout_diff::LayoutPagesModification;
 use semio_s_artifact_layout_layout_model::Frame;
@@ -113,9 +112,6 @@ pub fn inverse_update_text_frame<Op: From<crate::update_text_frame::UpdateTextFr
     })())
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
 
 impl PartialEq for UpdateTextFrame {
     fn eq(&self, other: &Self) -> bool {

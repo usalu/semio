@@ -61,7 +61,7 @@ const PINS_PERSIST_MILLISECONDS_V1=30000;
 const PRESENT_REFRESH_MILLISECONDS_V1=5000;
 
 /** 📡️ Progress and housekeeping events of one store, published to the caller without any logging dependency. */
-export type RemoteCacheStoreEventV1=Readonly<{stage:"scan";entries:number;bytes:number}>|Readonly<{stage:"evict";entries:number;bytes:number}>|Readonly<{stage:"reclaim";entries:number;bytes:number}>|Readonly<{stage:"ready";entries:number;bytes:number}>;
+export type RemoteCacheStoreEventV1=Readonly<{stage:"scan";entries:number;bytes:number}>|Readonly<{stage:"evict";entries:number;bytes:number}>|Readonly<{stage:"reclaim";entries:number;bytes:number}>|Readonly<{stage:"ready";entries:number;bytes:number}>|Readonly<{stage:"work";entries:number;bytes:number;phase?:string}>;
 
 /** 🥀️ How a store judges staleness: the mode (`off`, `dry-run` only records, `enforce` retires and refuses), the digests of the synchronized tree, the toolchain identities that are the fleet's (`undefined` judges none), how many examples a report keeps, the milliseconds after which an entry that looks stale on arrival is looked at again and the manifest names of an action result that carry a declaration. */
 export type RemoteCacheStalenessOptionsV1=Readonly<{mode:StalenessModeV1;tree:TreeDigestsV1;toolchains?:()=>ReadonlySet<string>|undefined;examples:number;recheckMilliseconds:number;manifestNames:readonly string[]}>;
@@ -155,7 +155,12 @@ export class RemoteCacheStoreV1{
  private causeBytes=0;
  private readonly writing=join(".tmp",`${process.pid}-${ownProcessIdentityV1().startMs}-${randomUUID()}`);
  private readonly options:RemoteCacheStoreOptionsV1; private constructor(options:RemoteCacheStoreOptionsV1){this.options=options;this.ledger=options.retention===undefined?undefined:new RemoteCacheLedgerV1({clock:()=>Date.now()});}
- private slice():CasSlicerV1{return this.options.slicer?.()??createCasSlicerV1(this.options.sliceMilliseconds??8);}
+ /** 🫀️ A slicer whose every real yield of the event loop is announced as a `work` event: a collection that takes minutes shows progress to the launcher that watches the index read, and a loop that never yields shows none. */
+ private slice():CasSlicerV1{
+  const inner=this.options.slicer?.()??createCasSlicerV1(this.options.sliceMilliseconds??8),announce=this.options.onEvent;
+  if(announce===undefined)return inner;
+  return Object.freeze({turn:()=>{const yielded=inner.turn();if(yielded!==undefined)announce({stage:"work",entries:this.index.size,bytes:this.index.bytes});return yielded;},longestMilliseconds:()=>inner.longestMilliseconds(),turns:()=>inner.turns()});
+ }
  private forget(relative:string):void{const row=this.index.remove(relative);if(row>=0)this.protectedRows.delete(row);if(this.origins===undefined)return;const[namespace,kind,,key]=relative.split("/");if(namespace!==undefined&&kind!==undefined&&key!==undefined)this.origins.forget(namespace,kind,key);}
  /** 🪦️ Holds the tombstone of one retired blob as a digest id of the index, its cause shared by every blob it retired, the newest last. */
  private tombstone(blob:string,cause:StaleCauseV1):void{
@@ -247,9 +252,9 @@ export class RemoteCacheStoreV1{
  /** 🗺️ Reads the files on disk into the index and the sidecars into its rows, without collecting, as a mark and sweep: every file found marks its row (new files become rows), every row no file marked and nobody used since the scan began leaves; the sidecars follow the same way. Nothing is gathered beside the index, so a scan of half a million entries allocates its file names and nothing that lives on. An `incremental` scan trusts the rows and sidecars this process holds (it is the only writer of its directory, a collector only removes): it lists the names, drops what is gone and reads only what is new; a full scan reads every file again and runs at the start and every `fullScanMilliseconds`. */
  async scan(requested:number=4,incremental:boolean=false):Promise<void>{
   const width=remoteCacheWidthV1(requested,this.options.fileBudget??remoteCacheFileBudgetOfMachineV1()),index=this.index,began=Date.now();
-  let found=new Uint8Array(Math.max(1024,index.extent*2)),read=new Uint8Array(found.length);
+  let found=new Uint8Array(Math.max(1024,index.extent*2)),read=new Uint8Array(found.length),visited=0;
   const mark=(marks:Uint8Array<ArrayBuffer>,row:number):Uint8Array<ArrayBuffer>=>{if(row>=marks.length){const next=new Uint8Array(Math.max(row+1,marks.length*2));next.set(marks);marks=next;}marks[row]=1;return marks;};
-  index.pause();
+  const pass=index.pause();
   try{
    const known=incremental?{get:(key:string)=>{const row=index.row(key);return row<0?undefined:{size:index.sizeOf(row),accessed:index.accessedOf(row)};}}:undefined;
    await walkRemoteCacheDirectoryV1(this.root,(key,size,accessed)=>{
@@ -259,12 +264,13 @@ export class RemoteCacheStoreV1{
    },{concurrency:width,...this.options.signal?{signal:this.options.signal}:{},...known===undefined?{}:{known},onProgress:(_stage,entries,bytes)=>this.options.onEvent?.({stage:"scan",entries,bytes})});
    for(const row of index.rows())if(found[row]!==1&&index.accessedOf(row)<began)this.forget(index.key(row));
    await walkRemoteCacheMetaV1(this.root,{has:(key:string)=>index.row(key)>=0},(key,meta)=>{
+    if(++visited%512===0)this.options.onEvent?.({stage:"scan",entries:index.size,bytes:index.bytes});
     const row=index.row(key);if(row<0)return;
     read=mark(read,row);if(meta===undefined||(index.storedAtOf(row)??0)>=began)return;
     index.setMeta(row,meta);this.storedClock=Math.max(this.storedClock,meta.storedAt);
    },this.options.signal,width,incremental?(key:string)=>{const row=index.row(key);return row>=0&&index.hasMeta(row);}:undefined);
    if(!incremental)for(const row of index.rows())if(index.hasMeta(row)&&read[row]!==1&&(index.storedAtOf(row)??0)<began)index.clearMeta(row);
-  }finally{index.resume();}
+  }finally{index.resume(pass);}
   this.scanned=true;if(!incremental)this.fullScanAt=began;
  }
 
@@ -279,7 +285,7 @@ export class RemoteCacheStoreV1{
  private async restoreSnapshot():Promise<void>{
   if((this.options.snapshotMilliseconds??REMOTE_CACHE_SNAPSHOT_POLICY_V1.intervalMilliseconds)<=0||this.restored||this.scanned)return;
   const index=this.index,added:string[]=[],slicer=this.slice();
-  index.pause();
+  const pass=index.pause();
   try{
    const read=await readRemoteCacheSnapshotV1(this.snapshotPath,row=>{
     if(index.row(row.key)>=0)return;
@@ -290,7 +296,7 @@ export class RemoteCacheStoreV1{
    if(!read.ok){for(const key of added)this.forget(key);return;}
    this.restored=true;this.fullScanAt=read.savedAt;this.options.onEvent?.({stage:"scan",entries:index.size,bytes:index.bytes});
   }catch{for(const key of added)this.forget(key);}
-  finally{index.resume();}
+  finally{index.resume(pass);}
  }
  /** 💾️ Writes the snapshot of the index (at most every `snapshotMilliseconds`, always at the close) once a scan completed it, so the next start reads only what changed; a failed write leaves the previous snapshot. */
  private async saveSnapshot(final:boolean=false):Promise<void>{
@@ -305,14 +311,18 @@ export class RemoteCacheStoreV1{
  observeHeap(read:()=>number):void{this.heapRead=read;}
  phases():Readonly<Record<string,Readonly<{beforeBytes:number;afterBytes:number;milliseconds:number;atMs:number}>>>{return Object.freeze(Object.fromEntries(this.phaseHeap));}
  private async phase<T>(name:string,run:()=>Promise<T>|T):Promise<T>{
-  const read=this.heapRead;if(read===undefined)return run();
-  const beforeBytes=read(),began=performance.now();
-  try{return await run();}finally{this.phaseHeap.set(name,{beforeBytes,afterBytes:read(),milliseconds:Math.round(performance.now()-began),atMs:Date.now()});}
+  const read=this.heapRead,announce=():void=>{this.options.onEvent?.({stage:"work",entries:this.index.size,bytes:this.index.bytes,phase:name});};
+  announce();
+  try{
+   if(read===undefined)return await run();
+   const beforeBytes=read(),began=performance.now();
+   try{return await run();}finally{this.phaseHeap.set(name,{beforeBytes,afterBytes:read(),milliseconds:Math.round(performance.now()-began),atMs:Date.now()});}
+  }finally{announce();}
  }
  /** 🫧️ Gives back what the index holds beyond its rows (the holes its lists left), the memory a server gives back under pressure; nothing a read or a write needs goes. */
  shed():void{this.index.shrink();}
  /** 🧲️ How many rows every structure of the store holds right now and the bytes the index takes (the retained set of the process, read without a restart): the governor's facts file carries it beside the heap statistics of the runtime. */
- memoryRows():Readonly<Record<string,number>>{return Object.freeze({index:this.index.size,slotted:this.index.slotted,digests:this.index.digests.count,indexBytes:this.index.footprintBytes,entryCap:this.entryCap??-1,protected:this.protectedRows.size,superseded:this.superseded.size,created:this.created.size,released:this.released.size,fresh:this.fresh.size,pinned:this.lastPinned.size,retired:this.retired.size,causes:this.causes.size,tombstoneBytes:this.retired.size*TOMBSTONE_ROW_BYTES_V1+this.causeBytes,inflight:this.inflight.size,adopted:this.adopted.size,overlap:this.overlap.size,phases:this.phaseHeap.size});}
+ memoryRows():Readonly<Record<string,number>>{return Object.freeze({index:this.index.size,slotted:this.index.slotted,digests:this.index.digests.count,rowExtent:this.index.extent,rowsParked:this.index.parked,digestExtent:this.index.digests.extent,pathExtent:this.index.paths.extent,indexBytes:this.index.footprintBytes,entryCap:this.entryCap??-1,protected:this.protectedRows.size,superseded:this.superseded.size,created:this.created.size,released:this.released.size,fresh:this.fresh.size,pinned:this.lastPinned.size,retired:this.retired.size,causes:this.causes.size,tombstoneBytes:this.retired.size*TOMBSTONE_ROW_BYTES_V1+this.causeBytes,inflight:this.inflight.size,adopted:this.adopted.size,overlap:this.overlap.size,phases:this.phaseHeap.size});}
 
  /** 🔗️ Links the provenance of the server: a drop row says who put what was dropped, and every entry that leaves the store leaves the provenance with it. */
  useOrigins(origins:RemoteCacheOriginsV1):void{this.origins=origins;}
@@ -332,7 +342,7 @@ export class RemoteCacheStoreV1{
  async verifyConsistency(repair:boolean,signal?:AbortSignal):Promise<Readonly<{checked:number;dangling:readonly string[];repaired:number}>>{
   const host=this.options.host,dangling:string[]=[],index=this.index;let checked=0,repaired=0;
   if(host===undefined)return {checked,dangling,repaired};
-  index.pause();
+  const pass=index.pause();
   try{
    for(const row of index.rows()){
     if(!index.alive(row)||index.keyspaceOf(row)!=="ac")continue;
@@ -340,7 +350,7 @@ export class RemoteCacheStoreV1{
     const refs=await this.entryRefIds(row);
     if(refs.length>0&&!(await host.has(Array.from(refs,id=>index.digests.hex(id)))).every(Boolean))dangling.push(index.key(row));
    }
-  }finally{index.resume();}
+  }finally{index.resume(pass);}
   if(repair)for(const key of dangling){const[namespace,,,name]=key.split("/");await this.remove(namespace!,"ac",name!);repaired++;}
   return {checked,dangling,repaired};
  }
@@ -417,7 +427,7 @@ export class RemoteCacheStoreV1{
  private async collectNow(need:number,upload:RemoteCacheUploadDemandV1|undefined):Promise<void>{
   if(!this.scanned)return;
   const slicer=this.slice(),index=this.index,digests=index.digests;
-  index.pause();
+  const pass=index.pause();
   try{
    const claimed=(relative:string):boolean=>{
     if(this.inflight.has(relative))return true;
@@ -463,7 +473,7 @@ export class RemoteCacheStoreV1{
     }
    }
    if(!this.stopping())await this.persistPins();
-  }finally{index.resume();}
+  }finally{index.resume(pass);}
  }
 
  private async journal(rows:readonly Record<string,unknown>[]):Promise<void>{
@@ -555,16 +565,16 @@ export class RemoteCacheStoreV1{
   if(bound!==undefined)this.lastBound=bound;
   const fingerprint=this.pinFingerprint(now,bound);
   if(this.pinStats!==null&&!remoteCachePinPassDueV1(this.pinWritten,fingerprint,now))return this.lastPinned.size;
-  const index=this.index;index.pause();
+  const index=this.index;const pass=index.pause();
   try{
    const live=await this.pinCandidates(slicer),graph:number[]=[],entries:number[]=[],superseded:number[]=[];
    for(const [id,until] of [...this.superseded.entries()]){if(until>now)superseded.push(id);else this.superseded.delete(id);}
    for(const row of index.rows()){await slicer.turn();if(index.alive(row)&&index.hasMeta(row)&&protectedKindV1(index.declaredKindOf(row))&&(this.protectedRows.has(row)||this.protectedRows.size===0))for(const id of index.refIds(row))graph.push(id);}
    for(const row of live){await slicer.turn();for(const id of index.refIds(row))entries.push(id);}
-   const count=await this.writePins({fresh:[...this.fresh.ids()],graph,live:entries,superseded,adopted:[...this.scanned?[]:this.adopted.ids(),...this.overlap.ids()]},slicer,bound);
+   const count=await this.writePins({fresh:[...this.fresh.ids()].reverse(),graph,live:entries,superseded,adopted:[...this.scanned?[]:this.adopted.ids(),...this.overlap.ids()]},slicer,bound);
    if(this.scanned){this.fresh.clear();this.adopted.clear();}
    this.pinWritten={fingerprint:this.pinFingerprint(now,bound),writtenAt:now};return count;
-  }finally{index.resume();}
+  }finally{index.resume(pass);}
  }
 
  /** 🔏️ Folds what the pins of a pass are made of into one number without allocating per blob: per slotted row its claim time, reference count, verdict class and whether the graph protects it, the sizes of the sets that feed the pins and the bound; a steady minute folds to the same number and writes no pin. */
@@ -594,11 +604,11 @@ export class RemoteCacheStoreV1{
   return plan.pinned.length;
  }
 
- /** 🔁️ Pins at start, before the index is read, what the predecessors left: the pins of live cache servers and the set the last collection persisted (a predecessor that stopped released its pins, and the index read takes minutes), both counted against the blob bound; the first pin pass after the index read replaces them with the pins of the entries. */
+ /** 🔁️ Pins at start, before the index is read, what the predecessors left: the set the last collection persisted (newest first) and then the pins of live cache servers (a predecessor that stopped released its pins, and the index read takes minutes), as the lowest-priority source counted against the same bound as every other pin, the blob bound or the cap of the pin set where one applies, so what does not fit is dropped oldest first; the first pin pass after the index read replaces them with the pins of the entries. */
  private async restorePins():Promise<void>{
   const host=this.options.host!,mine=this.pinHolder;
-  for(const [hash,holder] of await readCasPinsV1(host.root,Date.now()))if(remoteCacheOwnHolderV1(holder)&&holder!==mine)this.adopted.add(hash,true);
   for(const hash of await this.readPersistedPins())this.adopted.add(hash,true);
+  for(const [hash,holder] of await readCasPinsV1(host.root,Date.now()))if(remoteCacheOwnHolderV1(holder)&&holder!==mine)this.adopted.add(hash,true);
   if(this.adopted.size>0)await this.writePins({adopted:[...this.adopted.ids()]},this.slice());
  }
  private async readPersistedPins():Promise<readonly string[]>{

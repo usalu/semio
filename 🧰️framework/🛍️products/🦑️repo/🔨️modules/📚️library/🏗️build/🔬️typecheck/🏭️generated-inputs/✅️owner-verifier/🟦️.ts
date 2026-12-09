@@ -6,16 +6,17 @@ import {typecheckPatternFilesV1,type GeneratorContractRowV1} from "../🟦️.ts
 import declaration from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🧾️ The only producer with a graph-free, owner-authored verifier. */
-if(validateJsonSchemaSubset(schema,declaration).length)throw Error("Invalid generated owner verifier declaration");
+if(validateJsonSchemaSubset(schema,declaration).length)throw refuseBuildV1("invalid","typecheck.invalid-generated-owner-verifier-declaration");
 export const TYPECHECK_OWNER_VERIFIER_V1=Object.freeze({...declaration});
 
 /** 🔐️ Hashes both membership and bytes under the declared input patterns and output roots. */
 export function typecheckOwnerContentV1(root:string,row:GeneratorContractRowV1):string{
  const files=new Map<string,string>(),visit=(path:string):void=>{
   const name=relative(root,path).split(sep).join("/");let info;try{info=lstatSync(path);}catch{return;}
-  if(info.isSymbolicLink())throw Error("Generated owner verification refuses symbolic links");
+  if(info.isSymbolicLink())throw refuseBuildV1("failed","typecheck.generated-owner-verification-refuses-symbolic-links");
   if(info.isDirectory()){files.set(name,"directory");for(const child of readdirSync(path).sort())visit(join(path,child));return;}
   if(info.isFile())files.set(name,createHash("sha256").update(readFileSync(path)).digest("hex"));
  };

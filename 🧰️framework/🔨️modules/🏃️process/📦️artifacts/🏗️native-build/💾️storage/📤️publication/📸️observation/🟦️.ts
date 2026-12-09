@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{lstatSync,statfsSync}from"node:fs";
 import{readNativeImageInformationV1}from"../../🍎️image/📥️information/🟦️.ts";
 import{readNativeBootSessionV1,readNativeImageAncestryV1,requireNativeImageAncestryBindingV1}from"../../🌐️platform/🥾️boot/🟦️.ts";
@@ -32,7 +33,7 @@ function readObservedNativeImagePublicationV1(options:ObservationOptions,check:(
   (!(mountedBackend&&bindMounted)&&String(receipt.dev)!==String(backing.dev))||
   String(receipt.ino)!==String(backing.ino)||BigInt(receipt.size)!==backing.size||backing.size<1n||
   allocated<1n||backing.size>BigInt(options.maximumPhysicalBytes)||allocated>BigInt(options.maximumPhysicalBytes))
-  throw Error("Exact bounded current published backing required");
+  throw refuseNativeBuildV1("invalid","storage.exact-bounded-current-published-backing-required");
  const initialState=nativeImageAttachedV1(image,rootPath)?"mounted":"inactive";check();
  const request=readNativeImagePublicationRequestV1({version:1,purpose:"current-exact-publication",initialState,
   receiptSha256:createHash("sha256").update(record.bytes).digest("hex"),
@@ -47,7 +48,7 @@ function readObservedNativeImagePublicationV1(options:ObservationOptions,check:(
    afterBacking.ino!==backing.ino||afterBacking.size!==backing.size||afterBacking.nlink!==1n||
    nativeImageBackingAllocatedBytesV1(afterBacking)!==allocated||afterRoot.dev!==root.dev||afterRoot.ino!==root.ino||
    afterRecord.stamp!==record.stamp||!afterRecord.bytes.equals(record.bytes))
-   throw Error("Observed publication facts changed under custody");
+   throw refuseNativeBuildV1("failed","storage.observed-publication-facts-changed-under-custody");
   check();
  };
  return {request,receipt,image,rootPath,mountedBackend,verify};
@@ -61,19 +62,19 @@ export function captureObservedNativeImagePublicationV1(options:ObservationOptio
 }
 
 function requireNativeImageMountAssociationV1(information:Record<string,unknown>,image:string,root:string):void{
- if(!Array.isArray(information.images))throw Error("Complete kernel image inventory required");
+ if(!Array.isArray(information.images))throw refuseNativeBuildV1("invalid","storage.complete-kernel-image-inventory-required");
  let count=0;
  for(const entry of information.images){
-  if(!entry||typeof entry!=="object"||!Array.isArray(entry["system-entities"]))throw Error("Complete kernel image entities required");
+  if(!entry||typeof entry!=="object"||!Array.isArray(entry["system-entities"]))throw refuseNativeBuildV1("invalid","storage.complete-kernel-image-entities-required");
   for(const entity of entry["system-entities"]){
-   if(!entity||typeof entity!=="object")throw Error("Complete kernel image entity required");
+   if(!entity||typeof entity!=="object")throw refuseNativeBuildV1("invalid","storage.complete-kernel-image-entity-required");
    if(entity["mount-point"]!==root)continue;
    if(entry["image-path"]!==image||typeof entity["dev-entry"]!=="string"||!/^\/dev\/disk[0-9]+(?:s[0-9]+)*$/u.test(entity["dev-entry"]))
-    throw Error("Original mounted image association required");
+    throw refuseNativeBuildV1("invalid","storage.original-mounted-image-association-required");
    count++;
   }
  }
- if(count!==1)throw Error("One exact mounted image association required");
+ if(count!==1)throw refuseNativeBuildV1("invalid","storage.one-exact-mounted-image-association-required");
 }
 
 /** 🪢️ Resolves the mounted reader under the held image lease, including a changed device number after reboot. */
@@ -88,11 +89,11 @@ export async function captureMountedNativeImagePublicationV1(
   const underlying=bindPublishedNativeImageMountDirectoryV1({published:receipt.mountDirectory,
    publishedBackingDevice:String(receipt.dev),currentBackingDevice:request.backing.dev});
   if(String(receipt.dev)!==request.backing.dev&&await readNativeBootSessionV1(control,options.directory)===receipt.bootSession)
-   throw Error("Original published device changed within its boot session");
+   throw refuseNativeBuildV1("failed","storage.original-published-device-changed-within-its-boot");
   if(request.initialState==="mounted"){
    requireNativeImageMountAssociationV1(await readNativeImageInformationV1(options.directory,control),image,rootPath);
    const capacity=statfsSync(rootPath,{bigint:true});
-   if(capacity.blocks*capacity.bsize!==BigInt(receipt.filesystemBytes))throw Error("Exact mounted filesystem capacity required");
+   if(capacity.blocks*capacity.bsize!==BigInt(receipt.filesystemBytes))throw refuseNativeBuildV1("invalid","storage.exact-mounted-filesystem-capacity-required");
   }else requireNativeImageMountDirectoryV1(rootPath,underlying);
   checkAncestry();
  }

@@ -1,0 +1,61 @@
+{
+  "variant": "en1996",
+  "defaultMode": "walls",
+  "modes": [
+    {
+      "id": "walls",
+      "windows": [
+        "outliner",
+        "properties",
+        "elevation",
+        "reduction",
+        "viewport",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "elevation",
+        "reduction"
+      ]
+    },
+    {
+      "id": "concentrated",
+      "windows": [
+        "eccentricity",
+        "viewport",
+        "diagrams",
+        "properties",
+        "outliner",
+        "checks"
+      ],
+      "signature": [
+        "eccentricity"
+      ]
+    },
+    {
+      "id": "lateral",
+      "windows": [
+        "properties",
+        "outliner",
+        "lateral",
+        "diagrams",
+        "viewport",
+        "checks"
+      ],
+      "signature": [
+        "lateral"
+      ]
+    }
+  ],
+  "signatureWindowIds": {
+    "elevation": "norm-en1996-elevation",
+    "reduction": "norm-en1996-reduction",
+    "eccentricity": "norm-en1996-eccentricity",
+    "lateral": "norm-en1996-lateral"
+  },
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ]
+}

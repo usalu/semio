@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/cargo-ledger/v1",
+  "title": "Native repository Cargo session: the phase ledger rows.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "ledger": {
+          "directory": "timing",
+          "file": "cargo-phases.jsonl",
+          "previousSuffix": ".1"
+        }
+      }
+    },
+    "LedgerRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "pid",
+        "command",
+        "phase",
+        "point",
+        "elapsedMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "command": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "phase": {
+          "enum": [
+            "store",
+            "inputs",
+            "graph",
+            "source",
+            "writer",
+            "profile",
+            "capacity",
+            "scheduler",
+            "child",
+            "consume"
+          ]
+        },
+        "point": {
+          "enum": [
+            "begin",
+            "ready",
+            "end",
+            "error"
+          ]
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "build": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "request": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"required":["excluded","files"],"properties":{"excluded":{"type":"array","items":{"type":"string"},"minItems":1},"files":{"type":"array","items":{"type":"string"},"minItems":1}}}

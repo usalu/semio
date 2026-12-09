@@ -569,6 +569,68 @@
     ]
    ],
    "git": true
+  },
+  {
+   "id": "dead-example-leaves-spare-crate-entries",
+   "rule": "policyDeadExampleLeafBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs": [
+     "fn entry() {}"
+    ],
+    "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🦀️.rs": [
+     "fn stray() {}"
+    ]
+   },
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+     "libRelPath": "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs"
+    }
+   ],
+   "expect": [
+    [
+     "dead-example-leaf-✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🦀️.rs",
+     "taxonomy/dead-example-leaf",
+     "high",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "dead-example-leaves-spare-declared-test-targets",
+   "rule": "policyDeadExampleLeafBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs": [
+     "fn entry() {}"
+    ],
+    "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️assets/🦀️.rs": [
+     "#[path = \"../../🎬️demo/🧪️tests/🧩️example/🦀️.rs\"]",
+     "mod example;"
+    ],
+    "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🦀️.rs": [
+     "fn reached() {}"
+    ],
+    "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🦀️.rs": [
+     "fn stray() {}"
+    ]
+   },
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+     "libRelPath": "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs",
+     "targetRelPaths": [
+      "✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️assets/🦀️.rs"
+     ]
+    }
+   ],
+   "expect": [
+    [
+     "dead-example-leaf-✏️s/🔌️plugins/🔭️p/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🦀️.rs",
+     "taxonomy/dead-example-leaf",
+     "high",
+     0
+    ]
+   ]
   }
  ]
 }

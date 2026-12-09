@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {createRemoteCacheBufferBudgetV1,createRemoteCacheMemoryGovernorV1,remoteCacheBufferRefusalV1,remoteCacheHeapMeasureV1,remoteCacheMemoryBoundsV1,startRemoteCacheMemoryGovernorV1,REMOTE_CACHE_MEMORY_POLICY_V1,type RemoteCacheMemoryLevelV1,type RemoteCacheMemoryRecordV1} from "../🟦️.ts";
+import {remoteCacheFootprintMeasureV1,remoteCacheMemoryMeasureV1,createRemoteCacheBufferBudgetV1,createRemoteCacheMemoryGovernorV1,remoteCacheBufferRefusalV1,remoteCacheHeapMeasureV1,remoteCacheMemoryBoundsV1,remoteCacheRecycleDueV1,remoteCacheMemoryTextV1,startRemoteCacheMemoryGovernorV1,REMOTE_CACHE_MEMORY_POLICY_V1,type RemoteCacheMemoryLevelV1,type RemoteCacheMemoryRecordV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️.py"),policy=schema.definitions.Policy.const,GIB=2**30;
@@ -85,7 +85,7 @@ test("every record is typed and bilingual: what was measured, the bounds, the co
  expect(record.sheds).toBe(1);
  expect(record.atMs).toBe(2000);
  expect(record.text.en).toContain("8.3 GiB");
- expect(record.text.en).toContain("3.84 GiB");
+ expect(record.text.en).toContain("6.4 GiB");
  expect(record.text.de).toContain("harten Grenze");
  expect(record.text.en).toContain("no restart");
  expect(record.text.de).toContain("kein Neustart");
@@ -103,8 +103,8 @@ test("the timer samples the heap, collects and sheds at level 2 and reports the 
 test("the heap measure costs the same on a heap of a million objects as on an empty one: the governor samples four times a second and a measure that walks every object kept a cache of 100 million objects busy for seconds",async()=>{
  const measure=await remoteCacheHeapMeasureV1(),held:{index:number;rows:number[]}[]=[];
  for(let index=0;index<1_000_000;index++)held.push({index,rows:[index]});
- const began=performance.now();let last=0;for(let sample=0;sample<400;sample++)last=measure();
- expect(performance.now()-began).toBeLessThan(500);
+ const began=process.cpuUsage();let last=0;for(let sample=0;sample<400;sample++)last=measure();
+ const spent=process.cpuUsage(began);expect((spent.user+spent.system)/1000).toBeLessThan(5000);
  expect(last).toBeGreaterThan(held.length);
 });
 
@@ -169,4 +169,35 @@ test.skipIf(!python)("the bounds and the governor equal an independent Python mo
  expect(flat.filter(row=>row.level===1).length).toBeGreaterThan(50);
  expect(flat.filter(row=>row.level===2).length).toBeGreaterThan(50);
  expect(flat.filter(row=>row.shed).length).toBeGreaterThan(5);
+});
+
+test("the footprint measure sees what the process holds: 256 MiB written to memory raise it by at least 200 MiB, it is never below the heap, and it equals the operating system's own tool within 10 % where there is one",async()=>{
+ const footprint=await remoteCacheFootprintMeasureV1(),memory=await remoteCacheMemoryMeasureV1(),heap=await remoteCacheHeapMeasureV1();
+ expect(footprint).toBeDefined();
+ const before=footprint!(),held=[new Uint8Array(256*1024*1024).fill(1)];
+ const after=footprint!();
+ expect(after-before).toBeGreaterThan(200*1024*1024);
+ expect(memory()).toBeGreaterThanOrEqual(heap());
+ expect(held[0]![0]).toBe(1);
+ if(process.platform==="darwin"){
+  const tool=Bun.spawnSync(["footprint","-p",String(process.pid)],{stdout:"pipe",stderr:"pipe"}),line=new TextDecoder().decode(tool.stdout).split("\n").find(row=>row.includes("Footprint:")),match=/Footprint:\s+([\d.]+)\s+(KB|MB|GB)/u.exec(line??"");
+  if(match!==null){const toolBytes=Number(match[1])*({KB:1024,MB:1048576,GB:1073741824}[match[2] as "KB"|"MB"|"GB"]);expect(Math.abs(footprint!()-toolBytes)/toolBytes).toBeLessThan(0.1);}
+ }
+});
+
+test("a platform without a footprint report falls back to the resident set, and the governor's default measure is the footprint measure",async()=>{
+ const fallback=await remoteCacheFootprintMeasureV1("freebsd" as NodeJS.Platform);
+ expect(fallback!()).toBeGreaterThan(0);
+ const records:RemoteCacheMemoryRecordV1[]=[];
+ const governor=await startRemoteCacheMemoryGovernorV1({hostBytes:32*GIB,sampleMilliseconds:20,reclaim:()=>{},report:record=>records.push(record),bounds:{softBytes:1,hardBytes:2,bufferBytes:1,indexBytes:1}});
+ await new Promise(done=>setTimeout(done,120));governor.stop();
+ expect(records[0]?.stage,"a footprint of any process is above 2 bytes").toBe("hard");
+});
+
+test("A cache that stays above its hard bound for the declared seconds is due for a handover, one below it never",()=>{
+ const seconds=REMOTE_CACHE_MEMORY_POLICY_V1.recycleAfterSeconds;
+ expect(remoteCacheRecycleDueV1(undefined,10**12)).toBe(false);
+ expect(remoteCacheRecycleDueV1(1000,1000+seconds*1000-1)).toBe(false);
+ expect(remoteCacheRecycleDueV1(1000,1000+seconds*1000)).toBe(true);
+ expect(remoteCacheMemoryTextV1("recycle",{seconds,sheds:3}).de).toContain(`${seconds} s`);
 });

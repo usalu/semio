@@ -162,6 +162,9 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
         if body_key == editing::ARTIFACT_TREE_BODY_KEY {
             return editing::render_artifact_tree_provider(&crate::details::Ifc4x3DetailsProvider::new(doc.snapshot), view_state, IFC4X3_CONTROLLER).map(semio_plugin::built_to_component_tree);
         }
+        if body_key == editing::SNAPSHOT_SOURCE_BODY_KEY {
+            return editing::render_snapshot_source_provider_revisioned(&crate::details::Ifc4x3DetailsProvider::new(doc.snapshot), semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?, view_state.locale).map(semio_plugin::built_to_component_tree);
+        }
         if body_key != editing::SNAPSHOT_DETAILS_BODY_KEY {
             return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")));
         }
@@ -237,7 +240,7 @@ pub fn create_ifc4x3_any_editor() -> semio_plugin::AppDefinition {
             .mode_def(mode)
             .default_mode_id("edit")
             .window_kind_def(MeshWindowKit::window_kind())
-            .window_kind_def(editing::snapshot_details_window_definition())
+            .window_kind_def(editing::snapshot_details_window_definition()).window_kind_def(editing::snapshot_source_window_definition())
             .default_layout(layout),
     )
     .command(template_factory::command())

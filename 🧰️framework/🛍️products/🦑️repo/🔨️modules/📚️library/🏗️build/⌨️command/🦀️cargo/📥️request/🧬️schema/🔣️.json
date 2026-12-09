@@ -1,0 +1,800 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:repository-cargo-launch:v1",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "command",
+        "options",
+        "delimiter",
+        "stores",
+        "configurations",
+        "maximumArguments",
+        "maximumArgumentLength",
+        "parallelism",
+        "subcommands",
+        "dependencyFree",
+        "isolatedDirectory",
+        "isolatedNoncePattern",
+        "pass",
+        "swapSampleMilliseconds",
+        "progressMilliseconds",
+        "isolatedLifetimeMode",
+        "isolatedSweepMode",
+        "offload",
+        "hold",
+        "landOverlay"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "command": {
+          "const": "cargo"
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "store",
+            "configuration",
+            "parallelism",
+            "freshLane",
+            "capture",
+            "hold",
+            "offload"
+          ],
+          "properties": {
+            "store": {
+              "const": "--store"
+            },
+            "configuration": {
+              "const": "--configuration"
+            },
+            "parallelism": {
+              "const": "--parallelism"
+            },
+            "freshLane": {
+              "const": "--fresh-lane"
+            },
+            "capture": {
+              "const": "--capture"
+            },
+            "hold": {
+              "const": "--hold"
+            },
+            "offload": {
+              "const": "--offload"
+            }
+          }
+        },
+        "delimiter": {
+          "const": "--"
+        },
+        "stores": {
+          "const": [
+            "shared",
+            "isolated"
+          ]
+        },
+        "configurations": {
+          "const": [
+            "prototype",
+            "release"
+          ]
+        },
+        "maximumArguments": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        },
+        "maximumArgumentLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "parallelism": {
+          "const": "planned"
+        },
+        "subcommands": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "compile",
+            "resolve",
+            "lock"
+          ],
+          "properties": {
+            "compile": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z-]*$"
+              }
+            },
+            "resolve": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z-]*$"
+              }
+            },
+            "lock": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z-]*$"
+              }
+            }
+          }
+        },
+        "dependencyFree": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "command",
+              "flags"
+            ],
+            "properties": {
+              "command": {
+                "type": "string",
+                "pattern": "^[a-z][a-z-]*$"
+              },
+              "flags": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^--[a-z][a-z-]*$"
+                }
+              }
+            }
+          }
+        },
+        "isolatedDirectory": {
+          "const": "isolated"
+        },
+        "isolatedNoncePattern": {
+          "const": "^[a-f0-9]{12}$"
+        },
+        "pass": {
+          "const": "repo-cargo"
+        },
+        "swapSampleMilliseconds": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000
+        },
+        "progressMilliseconds": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000
+        },
+        "isolatedLifetimeMode": {
+          "const": "shared"
+        },
+        "isolatedSweepMode": {
+          "const": "exclusive"
+        },
+        "offload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "modes",
+            "pinPrefix",
+            "maximumOriginLength",
+            "environment"
+          ],
+          "properties": {
+            "modes": {
+              "const": [
+                "never",
+                "distribute",
+                "finals"
+              ]
+            },
+            "pinPrefix": {
+              "const": "pin:"
+            },
+            "maximumOriginLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4096
+            },
+            "environment": {
+              "const": "SEMIO_OFFLOAD"
+            }
+          }
+        },
+        "hold": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "input"
+          ],
+          "properties": {
+            "reason": {
+              "const": "semio-cargo-held"
+            },
+            "input": {
+              "const": "stdin"
+            }
+          }
+        },
+        "landOverlay": {
+          "const": "SEMIO_LAND_OVERLAY_ROOT"
+        }
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "store",
+        "configuration",
+        "parallelism",
+        "kind",
+        "cargo"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "store": {
+          "enum": [
+            "shared",
+            "isolated"
+          ]
+        },
+        "configuration": {
+          "enum": [
+            "prototype",
+            "release"
+          ]
+        },
+        "parallelism": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1024
+            },
+            {
+              "const": "planned"
+            }
+          ]
+        },
+        "freshLane": {
+          "const": true
+        },
+        "kind": {
+          "enum": [
+            "compile",
+            "resolve",
+            "lock"
+          ]
+        },
+        "cargo": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 512,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "capture": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "hold": {
+          "const": true
+        },
+        "offload": {
+          "type": "string",
+          "pattern": "^(?:never|distribute|finals|pin:[A-Za-z0-9][A-Za-z0-9._-]{0,63})$"
+        }
+      }
+    },
+    "ArgumentDiagnostics": {
+      "const": {
+        "missingDelimiter": {
+          "en": "Repository Cargo launch requires `--` before the Cargo subcommand",
+          "de": "Der Repository-Cargo-Start benötigt `--` vor dem Cargo-Unterbefehl"
+        },
+        "repeatedFreshLane": {
+          "en": "Repeated repository Cargo launch option: --fresh-lane",
+          "de": "Wiederholte Startoption des Repository-Cargo: --fresh-lane"
+        },
+        "unknownOption": {
+          "en": "Unknown or repeated repository Cargo launch option: {option}",
+          "de": "Unbekannte oder wiederholte Startoption des Repository-Cargo: {option}"
+        },
+        "missingValue": {
+          "en": "Repository Cargo launch option {option} requires a value",
+          "de": "Die Startoption {option} des Repository-Cargo benötigt einen Wert"
+        },
+        "missingOptions": {
+          "en": "Repository Cargo launch requires explicit --store={stores} and --configuration={configurations}",
+          "de": "Der Repository-Cargo-Start benötigt ausdrücklich --store={stores} und --configuration={configurations}"
+        },
+        "conflictingConfiguration": {
+          "en": "Repository Cargo launch configuration conflicts with SEMIO_BUILD_MODE",
+          "de": "Die Startkonfiguration des Repository-Cargo widerspricht SEMIO_BUILD_MODE"
+        },
+        "isolatedFreshLane": {
+          "en": "--fresh-lane needs --store=shared (an isolated store is fresh by itself)",
+          "de": "--fresh-lane braucht --store=shared (ein isolierter Speicher ist von sich aus frisch)"
+        },
+        "invalidParallelism": {
+          "en": "Repository Cargo launch parallelism must be a positive integer",
+          "de": "Die Parallelität des Repository-Cargo muss eine positive ganze Zahl sein"
+        },
+        "unknownSubcommand": {
+          "en": "Repository Cargo launch admits only {subcommands} as its first Cargo argument",
+          "de": "Der Repository-Cargo-Start erlaubt nur {subcommands} als erstes Cargo-Argument"
+        },
+        "argumentBounds": {
+          "en": "Repository Cargo launch arguments exceed their declared bounds",
+          "de": "Die Startargumente des Repository-Cargo überschreiten ihre festgelegten Grenzen"
+        },
+        "invalidRequest": {
+          "en": "Invalid repository Cargo launch request",
+          "de": "Ungültige Startanforderung für Repository-Cargo"
+        },
+        "repeatedHold": {
+          "en": "Repeated repository Cargo launch option: --hold",
+          "de": "Wiederholte Startoption des Repository-Cargo: --hold"
+        },
+        "invalidOffload": {
+          "en": "--offload takes never, distribute, finals or pin:<origin>, once",
+          "de": "--offload nimmt never, distribute, finals oder pin:<Ursprung>, genau einmal"
+        }
+      }
+    },
+    "ArgumentCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "argv",
+        "environment",
+        "request"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "argv": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "request": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RequestExpectation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "LifecycleCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "outcome",
+        "removedAfterOwner",
+        "removedBySweep"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "enum": [
+            "return",
+            "throw",
+            "abort",
+            "killed",
+            "live"
+          ]
+        },
+        "removedAfterOwner": {
+          "type": "boolean"
+        },
+        "removedBySweep": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "arguments",
+        "lifecycle",
+        "profiles"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "arguments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/ArgumentCase"
+          }
+        },
+        "lifecycle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/LifecycleCase"
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/ProfileCase"
+          }
+        }
+      }
+    },
+    "RequestExpectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "store",
+        "configuration",
+        "parallelism",
+        "kind",
+        "cargo"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "store": {
+          "enum": [
+            "shared",
+            "isolated"
+          ]
+        },
+        "configuration": {
+          "enum": [
+            "prototype",
+            "release"
+          ]
+        },
+        "parallelism": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1024
+            },
+            {
+              "const": "planned"
+            }
+          ]
+        },
+        "freshLane": {
+          "const": true
+        },
+        "kind": {
+          "enum": [
+            "compile",
+            "resolve",
+            "lock"
+          ]
+        },
+        "cargo": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 512,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "capture": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "hold": {
+          "const": true
+        },
+        "offload": {
+          "type": "string",
+          "pattern": "^(?:never|distribute|finals|pin:[A-Za-z0-9][A-Za-z0-9._-]{0,63})$"
+        }
+      }
+    },
+    "CapturePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maximumBytes",
+        "maximumLines"
+      ],
+      "properties": {
+        "maximumBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "maximumLines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        }
+      }
+    },
+    "GeneratedCapturePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "maximumBytes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "maximumBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        }
+      }
+    },
+    "Configuration": {
+      "const": {
+        "version": 1,
+        "command": "cargo",
+        "options": {
+          "store": "--store",
+          "configuration": "--configuration",
+          "parallelism": "--parallelism",
+          "freshLane": "--fresh-lane",
+          "capture": "--capture",
+          "hold": "--hold",
+          "offload": "--offload"
+        },
+        "delimiter": "--",
+        "stores": [
+          "shared",
+          "isolated"
+        ],
+        "configurations": [
+          "prototype",
+          "release"
+        ],
+        "maximumArguments": 512,
+        "maximumArgumentLength": 4096,
+        "parallelism": "planned",
+        "subcommands": {
+          "compile": [
+            "build",
+            "check",
+            "test",
+            "bench",
+            "run",
+            "doc",
+            "clippy",
+            "rustc",
+            "rustdoc"
+          ],
+          "resolve": [
+            "metadata",
+            "tree",
+            "fetch",
+            "pkgid",
+            "locate-project",
+            "verify-project",
+            "read-manifest"
+          ],
+          "lock": [
+            "generate-lockfile",
+            "update"
+          ]
+        },
+        "dependencyFree": [
+          {
+            "command": "metadata",
+            "flags": [
+              "--no-deps"
+            ]
+          }
+        ],
+        "isolatedDirectory": "isolated",
+        "isolatedNoncePattern": "^[a-f0-9]{12}$",
+        "pass": "repo-cargo",
+        "swapSampleMilliseconds": 1000,
+        "progressMilliseconds": 1000,
+        "isolatedLifetimeMode": "shared",
+        "isolatedSweepMode": "exclusive",
+        "offload": {
+          "modes": [
+            "never",
+            "distribute",
+            "finals"
+          ],
+          "pinPrefix": "pin:",
+          "maximumOriginLength": 64,
+          "environment": "SEMIO_OFFLOAD"
+        },
+        "hold": {
+          "reason": "semio-cargo-held",
+          "input": "stdin"
+        },
+        "landOverlay": "SEMIO_LAND_OVERLAY_ROOT",
+        "profiles": {
+          "prototype": "dev",
+          "release": "release"
+        }
+      }
+    },
+    "Hold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "version",
+        "status",
+        "store",
+        "target",
+        "build",
+        "temporary",
+        "lane",
+        "capture"
+      ],
+      "properties": {
+        "reason": {
+          "const": "semio-cargo-held"
+        },
+        "version": {
+          "const": 1
+        },
+        "status": {
+          "type": "integer"
+        },
+        "store": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "build": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "temporary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lane": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "capture": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Messages": {
+      "type": "object",
+      "const": {
+        "en": {
+          "holdNeedsInput": "--hold needs the standard input of its caller (a pipe the caller closes to release the lane), not a terminal",
+          "receiptNeedsCompile": "A Cargo receipt was requested, but this command does not compile",
+          "receiptRefused": "Cargo receipt request refused: {reason}",
+          "helpUnavailable": "Cargo help needs a resolvable language: pass --language=<en|de> or set SEMIO_LANGUAGE",
+          "holdNeedsCompile": "--hold holds a compiling Cargo command, but this command does not compile",
+          "profileSelectors": "The component profile of --configuration={configuration} cannot be selected: {reason}",
+          "profileConflict": "The Cargo profile of this command conflicts with --configuration={configuration}, which builds the {profile} profile: drop --release and --profile or choose the other configuration"
+        },
+        "de": {
+          "holdNeedsInput": "--hold braucht die Standardeingabe des Aufrufers (eine Leitung, die er zum Freigeben der Lane schließt), kein Terminal",
+          "receiptNeedsCompile": "Ein Cargo-Beleg wurde angefordert, aber dieser Befehl kompiliert nicht",
+          "receiptRefused": "Cargo-Belegangabe abgewiesen: {reason}",
+          "helpUnavailable": "Die Cargo-Hilfe braucht eine auflösbare Sprache: --language=<en|de> angeben oder SEMIO_LANGUAGE setzen",
+          "holdNeedsCompile": "--hold hält einen kompilierenden Cargo-Befehl, aber dieser Befehl kompiliert nicht",
+          "profileSelectors": "Das Komponentenprofil von --configuration={configuration} ist nicht wählbar: {reason}",
+          "profileConflict": "Das Cargo-Profil dieses Befehls widerspricht --configuration={configuration}, das das Profil {profile} baut: --release und --profile weglassen oder die andere Konfiguration wählen"
+        }
+      }
+    },
+    "ProfileCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "configuration",
+        "cargo",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "configuration": {
+          "enum": [
+            "prototype",
+            "release"
+          ]
+        },
+        "cargo": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "arguments": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

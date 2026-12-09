@@ -14,7 +14,7 @@ for (const row of fixture.cases) {
 }
 
 test("the catalogue declares every global enumeration with a required value", () => {
-  for (const name of ["--tool", "--workers", "--lang"]) expect(catalogue.flags.find((flag) => flag.name === name)?.value, name).toBe("required");
+  for (const name of ["--tool", "--workers", "--language"]) expect(catalogue.flags.find((flag) => flag.name === name)?.value, name).toBe("required");
 });
 
 test("an independent argument parser reads the typed and the normalized spelling alike", () => {

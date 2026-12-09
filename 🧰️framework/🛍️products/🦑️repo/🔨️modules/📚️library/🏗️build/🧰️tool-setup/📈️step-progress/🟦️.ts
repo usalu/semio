@@ -4,6 +4,7 @@ import sdkSource from "../../../⚡️caching/🚀️bootstrap/🛠️tools/📦
 import {withIssuedResourceActivityV1,withRequestedIssuedResourceControlV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📈️ The authored step rule of tool provisioning: declared steps with bilingual names, stall bounds, heartbeat and the attempts of every provisioner kind. @see ./🧬️schema/🔣️.json */
 export const TOOL_STEP_POLICY_V1=schema.definitions.Policy.const;
@@ -113,7 +114,7 @@ export function watchDependencyPreparationV1(control:ResourceLeaseControl,ports:
  let finish:()=>void=()=>undefined,settled:Promise<void>=Promise.resolve(),started=false;
  const done=new Promise<void>(resolve=>{finish=resolve;});
  return Object.freeze({get settled(){return settled;},finish:()=>finish(),run<T>(body:(owned:ResourceLeaseControl)=>Promise<T>):Promise<T>{
-  if(started)throw Error("Dependency preparation watch already used");started=true;
+  if(started)throw refuseBuildV1("failed","tool-setup.dependency-preparation-watch-already-used");started=true;
   let work:Promise<T>|undefined;
   const counters=new Map<string,number>();let bindingTotal:number|undefined,bindingCanonical=0,bindingChanged=0;
   settled=runToolStepV1({tool:"dependencies",step:"prepare",signal:control.signal},(signal,report)=>{
@@ -146,7 +147,7 @@ export function watchDependencyPreparationV1(control:ResourceLeaseControl,ports:
    return done;
   },ports);
   settled.catch(()=>undefined);
-  if(work===undefined)throw Error("Dependency preparation did not start");
+  if(work===undefined)throw refuseBuildV1("invalid","tool-setup.dependency-preparation-did-not-start");
   return Promise.race([work,settled.then(()=>new Promise<never>(()=>undefined))]);
  }});
 }

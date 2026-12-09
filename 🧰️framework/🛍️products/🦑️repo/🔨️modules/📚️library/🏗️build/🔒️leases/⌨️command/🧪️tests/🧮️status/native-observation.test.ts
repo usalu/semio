@@ -69,20 +69,20 @@ test.skipIf(!binary||!artifacts)("public status keeps explicit paths, all direct
   mkdirSync(queue);
   const name=Date.now().toString(36).padStart(10,"0")+"-0000001-first";
   writeFileSync(join(queue,name),JSON.stringify({pid:process.pid,mode:"exclusive"}));
-  const result=run(["--lang","en","--json","--lease-directory="+directory,"--violations=0"]);
+  const result=run(["--language","en","--json","--lease-directory="+directory,"--violations=0"]);
   expect(result.exitCode,result.stderr.toString()).toBe(0);
   const explicit=JSON.parse(result.stdout.toString());
   expect(explicit.directory).toBe(directory);
   expect(explicit.holders).toEqual([expect.objectContaining({pid:process.pid,hash:resource,source:"queue"})]);
   expect(explicit.violations).toEqual([]);
   expect(explicit.admission).toBeDefined();
-  const all=run(["--lang","en","--all","--json","--violations=0"]);
+  const all=run(["--language","en","--all","--json","--violations=0"]);
   expect(all.exitCode,all.stderr.toString()).toBe(0);
   const reports=JSON.parse(all.stdout.toString()) as unknown[];
   expect(reports).toHaveLength(2);
   expect(reports[0]).toEqual(expect.objectContaining({admission:expect.anything()}));
   expect(reports[1]).toEqual(expect.objectContaining({directory}));
-  const german=run(["--lang","de","--lease-directory="+directory]);
+  const german=run(["--language","de","--lease-directory="+directory]);
   expect(german.exitCode,german.stderr.toString()).toBe(0);
   expect(german.stdout.toString()).toContain("GEHALTEN exklusiv");
  }finally{rmSync(box,{recursive:true,force:true});}

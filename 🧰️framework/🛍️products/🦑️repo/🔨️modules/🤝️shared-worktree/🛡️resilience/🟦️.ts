@@ -5,6 +5,7 @@ import {dirname,join,relative,resolve,sep} from "node:path";
 import {pathToFileURL} from "node:url";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {eventVersionV1} from "../📒️journal/🟦️.ts";
 import {importClosureV1,moduleSourcesV1,walkSourcesV1,StoreStalledV1,type FailureSummaryV1} from "./🧱️attestation-support/🟦️.ts";
 import type {SidecarStateV1} from "../🔁️replica/🧷️sidecars/🟦️.ts";
 import type {TrustV1} from "../🔏️trust/🟦️.ts";
@@ -19,8 +20,11 @@ export type SealedCodeV1=Readonly<{version:1;digest:string;createdMs:number;modu
 /** 📚️ One sealed snapshot on disk, newest first in listings. */
 export type CodeSnapshotV1=Readonly<{digest:string;createdMs:number;directory:string}>;
 
-/** 🩹️ What the daemon shows about itself without asking the store: the store state, the refused new code and the recurring failures per kind. */
-export type HealthV1=Readonly<{version:1;wallMs:number;pid:number;code:string;store:"ok"|"stalled"|"unreachable";storeSinceMs:number;pending:Readonly<{code:string;ok:false;reason:string}>|null;failures:readonly FailureSummaryV1[];trust:TrustV1;sidecars?:readonly SidecarStateV1[]}>;
+/** 🪧️ A bilingual finding the daemon holds an action back for until the operator decides. */
+export type HealthFindingV1=Readonly<{version:1;kind:string;origin:string;reason:string;count:number;sinceMs:number;sample:readonly string[];en:string;de:string}>;
+
+/** 🩹️ What the daemon shows about itself without asking the store: the store state, the refused new code, the recurring failures per kind and the findings that wait for the operator. */
+export type HealthV1=Readonly<{version:1;wallMs:number;pid:number;code:string;store:"ok"|"stalled"|"unreachable";storeSinceMs:number;pending:Readonly<{code:string;ok:false;reason:string}>|null;failures:readonly FailureSummaryV1[];trust:TrustV1;sidecars?:readonly SidecarStateV1[];findings?:readonly HealthFindingV1[]}>;
 
 /** 🔤️ The native runtime error codes treated as sharing failures by target mutations. */
 export type TargetSharingCodeV1=keyof typeof targetSharingKindsV1;
@@ -269,22 +273,24 @@ export type StoreTurnV1<T>=Readonly<{status:"done";value:T}>|Readonly<{status:"s
 /** 🚧️ A deadline guard around a store that may hang: a blocked filesystem call cannot be cancelled in Node or Bun (it holds a worker thread until the kernel returns), so the guard never waits for one. `reachable` probes the store with at most one outstanding probe and answers `false` once a probe is older than the deadline; `turn` runs a body of store work with an abort signal and abandons it (aborting the signal, so no new call starts once the blocked one returns) as soon as a probe has been outstanding for the deadline and the work has not called `beat` within the deadline either (an upload that moves bytes, flushes or verifies is alive, whatever a probe on the same saturated mount says; a multi-gigabyte pack was abandoned and restarted from zero in a loop before); `call` runs one store call under the deadline. While the state is not `ok` no turn and no call starts, so at most the already blocked calls plus one probe are outstanding. When a probe answers again and the abandoned work has returned the state is `ok` again without a restart. */
 export type StoreGuardV1={state():StoreStateV1;since():number;beat():void;reachable():Promise<boolean>;turn<T>(work:(signal:AbortSignal)=>Promise<T>,outer?:AbortSignal):Promise<StoreTurnV1<T>>;call<T>(work:()=>Promise<T>):Promise<T>;outstanding():number};
 
-const leakedCallsMaximumV1=4;
+const leakedCallsMaximumV1=4,leakedForgetDeadlinesV1=30;
 
-/** 🏭️ Creates a store guard. A call or probe that never returns holds a worker thread for ever: it is abandoned and forgotten at once, so it cannot hold the guard (`turn` and `call` are free again as soon as the store answers a probe, five deadlines after the abandonment), but at most four such leaked threads are tolerated before the guard stays stalled, because the thread pool must keep threads for the calls that work; a probe that has not answered after three deadlines is orphaned the same way and a new one is started, so a store that hangs one call does not stay stalled for ever. */
+/** 🏭️ Creates a store guard. A call or probe that never returns holds a worker thread for ever: it is abandoned and forgotten at once, so it cannot hold the guard (`turn` and `call` are free again as soon as the store answers a probe, five deadlines after the abandonment), but at most four such leaked threads are tolerated, each for thirty deadlines (a thread that is still hung after that is forgotten, so a hard mount that never returns cannot refuse every later call for ever), because the thread pool must keep threads for the calls that work; a probe that has not answered after three deadlines is orphaned the same way and a new one is started, so a store that hangs one call does not stay stalled for ever. */
 export function createStoreGuardV1(options:StoreGuardOptionsV1):StoreGuardV1{
- let state:StoreStateV1="ok",since=options.now(),beatMs=options.now(),probing:{promise:Promise<void>;startedAt:number;orphan:boolean}|undefined,turning=false,calling=false,abandoned=0,abandonedAt=0,leaked=0;
+ let state:StoreStateV1="ok",since=options.now(),beatMs=options.now(),probing:{promise:Promise<void>;startedAt:number;orphan:boolean}|undefined,turning=false,calling=false,abandoned=0,abandonedAt=0;
+ const leaks=new Map<object,number>();
+ const leakedCount=():number=>{const horizon=options.now()-leakedForgetDeadlinesV1*options.deadlineMs;for(const [token,at] of leaks)if(at<=horizon)leaks.delete(token);return leaks.size;};
  const set=(next:StoreStateV1):void=>{if(next===state)return;state=next;since=options.now();options.changed(next);};
  const wait=(milliseconds:number):Readonly<{promise:Promise<"late">;cancel:()=>void}>=>{let timer:ReturnType<typeof setTimeout>|undefined;return {promise:new Promise<"late">(done=>{timer=setTimeout(()=>{done("late");},Math.max(0,milliseconds));timer.unref?.();}),cancel:()=>{clearTimeout(timer);}};};
  const mayRecover=():boolean=>abandoned===0||options.now()-abandonedAt>5*options.deadlineMs;
  const startProbe=():void=>{
   if(probing!==undefined){
-   if(options.now()-probing.startedAt<=3*options.deadlineMs||leaked>=leakedCallsMaximumV1)return;
-   probing.orphan=true;leaked++;probing=undefined;
+   if(options.now()-probing.startedAt<=3*options.deadlineMs||leakedCount()>=leakedCallsMaximumV1)return;
+   probing.orphan=true;leaks.set(probing,options.now());probing=undefined;
   }
   const entry:{promise:Promise<void>;startedAt:number;orphan:boolean}={promise:Promise.resolve(),startedAt:options.now(),orphan:false};
   const settle=(ok:boolean):void=>{
-   if(entry.orphan){leaked--;return;}
+   if(entry.orphan){leaks.delete(entry);return;}
    probing=undefined;
    if(ok){if(state!=="ok"&&mayRecover())set("ok");}else set("unreachable");
   };
@@ -308,7 +314,7 @@ export function createStoreGuardV1(options:StoreGuardOptionsV1):StoreGuardV1{
    return state==="ok";
   },
   async turn<T>(work:(signal:AbortSignal)=>Promise<T>,outer?:AbortSignal):Promise<StoreTurnV1<T>>{
-   if(state!=="ok"||leaked>=leakedCallsMaximumV1)return {status:"stalled"};
+   if(state!=="ok"||leakedCount()>=leakedCallsMaximumV1)return {status:"stalled"};
    if(turning)return {status:"busy"};
    turning=true;
    const controller=new AbortController(),relay=():void=>{controller.abort(outer?.reason);};
@@ -316,14 +322,14 @@ export function createStoreGuardV1(options:StoreGuardOptionsV1):StoreGuardV1{
    const running=Promise.resolve().then(()=>work(controller.signal));
    let stopped=false,handedOff=false,timer:ReturnType<typeof setTimeout>|undefined;
    const release=():void=>{turning=false;outer?.removeEventListener("abort",relay);};
-   const finish=():void=>{abandoned--;leaked--;release();startProbe();};
+   const token={},finish=():void=>{abandoned--;leaks.delete(token);release();startProbe();};
    try{
     return await new Promise<StoreTurnV1<T>>((resolveTurn,rejectTurn)=>{
      const watch=():void=>{
       if(stopped)return;
       startProbe();
       if(probing!==undefined&&options.now()-probing.startedAt>=options.deadlineMs&&options.now()-beatMs>=options.deadlineMs){
-       stopped=true;handedOff=true;abandon();leaked++;turning=false;controller.abort(new StoreStalledV1());
+       stopped=true;handedOff=true;abandon();leaks.set(token,options.now());turning=false;controller.abort(new StoreStalledV1());
        running.then(finish,finish);
        resolveTurn({status:"stalled"});return;
       }
@@ -335,10 +341,10 @@ export function createStoreGuardV1(options:StoreGuardOptionsV1):StoreGuardV1{
    }finally{if(!handedOff)release();}
   },
   async call<T>(work:()=>Promise<T>):Promise<T>{
-   if(state!=="ok"||calling||leaked>=leakedCallsMaximumV1)throw new StoreStalledV1();
+   if(state!=="ok"||calling||leakedCount()>=leakedCallsMaximumV1)throw new StoreStalledV1();
    calling=true;
    const running=Promise.resolve().then(work).then(value=>({value}),error=>({error})),timer=wait(options.deadlineMs),first=await Promise.race([running,timer.promise]);
-   if(first==="late"){abandon();leaked++;calling=false;running.then(()=>{abandoned--;leaked--;startProbe();});throw new StoreStalledV1();}
+   if(first==="late"){const token={};abandon();leaks.set(token,options.now());calling=false;running.then(()=>{abandoned--;leaks.delete(token);startProbe();});throw new StoreStalledV1();}
    timer.cancel();calling=false;
    if("error" in first)throw first.error;
    return first.value;
@@ -350,7 +356,10 @@ export function createStoreGuardV1(options:StoreGuardOptionsV1):StoreGuardV1{
 export type FailuresOptionsV1=Readonly<{now:()=>number;windowMs?:number;capacity?:number}>;
 
 /** 🔁️ Counts failures per key so that a recurring one never goes silent: the first occurrence is announced, a repeat only once per window (with its total count); `clear` forgets the key when the operation worked again, `summary` lists the failure kinds with their lifetime count and last time. */
-export type FailuresV1={note(key:string,message:string,incomingWorktree?:boolean,nativeCode?:TargetSharingCodeV1,operation?:TargetSharingOperationV1,target?:RenameEpermTargetV1):Readonly<{announce:boolean;count:number}>;clear(key:string):void;has(key:string):boolean;summary(limit?:number):readonly FailureSummaryV1[];diagnostics(limit?:number):readonly FailureSummaryV1[];size():number;forgetOlderThan(milliseconds:number):number};
+/** 🧾️ One recent failure with its words: the key (`kind:detail`), the message (at most 300 characters), how often and when it was last noted. */
+export type RecentFailureV1=Readonly<{key:string;message:string;count:number;lastMs:number}>;
+
+export type FailuresV1={note(key:string,message:string,incomingWorktree?:boolean,nativeCode?:TargetSharingCodeV1,operation?:TargetSharingOperationV1,target?:RenameEpermTargetV1):Readonly<{announce:boolean;count:number}>;clear(key:string):void;recent(limit?:number):readonly RecentFailureV1[];has(key:string):boolean;summary(limit?:number):readonly FailureSummaryV1[];diagnostics(limit?:number):readonly FailureSummaryV1[];size():number;forgetOlderThan(milliseconds:number):number};
 
 const blockedReasonKindsV1=new Set<string>(schema.definitions.BlockedReasons.const),targetSharingKindsV1=schema.definitions.TargetSharingKinds.const,targetSharingOperationKindsV1=schema.definitions.TargetSharingOperationKinds.const,renameEpermTargetKindsV1=schema.definitions.RenameEpermTargetKinds.const;
 
@@ -364,8 +373,10 @@ export function createFailuresV1(options:FailuresOptionsV1):FailuresV1{
  const rank=(left:FailureSummaryV1,right:FailureSummaryV1):number=>right.lastMs-left.lastMs||(left.kind<right.kind?-1:1);
  const rows=(items:ReadonlyMap<string,{count:number;lastMs:number}>):FailureSummaryV1[]=>[...items].map(([kind,value])=>({kind,...value}));
  const summary=(limit=8):readonly FailureSummaryV1[]=>[...rows(kinds).filter(item=>item.kind!=="loop-blocked"),...blockedFailuresV1()].sort(rank).slice(0,limit);
+ const words=new Map<string,string>(),recentLimit=16;
  const kindOf=(key:string):string=>{const head=key.split(":")[0]!.toLowerCase().replace(/[^a-z0-9-]/gu,"-").replace(/^[^a-z]+/u,"");return (head===""?"failure":head).slice(0,40);};
  return {
+  recent(limit=recentLimit){return [...words].slice(-limit).reverse().map(([key,message])=>({key:key.slice(0,200),message,count:entries.get(key)?.count??1,lastMs:entries.get(key)?.lastMs??0}));},
   note(key,message,incomingWorktree,nativeCode,operation,target){
    const now=options.now(),category=kindOf(key),entry=entries.get(key)??{count:0,lastMs:now,announcedMs:-Infinity},kind=kinds.get(category)??{count:0,lastMs:now};
    entry.count++;entry.lastMs=now;kind.count++;kind.lastMs=now;
@@ -384,6 +395,7 @@ export function createFailuresV1(options:FailuresOptionsV1):FailuresV1{
    const announce=entry.count===1||now-entry.announcedMs>=window;
    if(announce)entry.announcedMs=now;
    entries.delete(key);entries.set(key,entry);kinds.set(category,kind);
+   if(category!=="loop-blocked"){words.delete(key);words.set(key,message.slice(0,300));if(words.size>recentLimit)words.delete(words.keys().next().value as string);}
    if(entries.size>capacity)entries.delete(entries.keys().next().value as string);
    return {announce,count:entry.count};
   },
@@ -555,8 +567,11 @@ export async function startRejectionV1(root:string,digest:string):Promise<string
  return suspectCodeV1(history,newest?.digest??"",digest)??null;
 }
 
+/** 🧠️ One memory sample of the daemon process in megabytes: its footprint (the resident set where the footprint cannot be read), the JavaScript heap with its typed arrays, the resident set, and the budget that `MemoryBudget` of the replica schema allows it for the paths it holds. */
+export type MemorySampleV1=Readonly<{footprintMegabytes:number;heapMegabytes:number;residentMegabytes:number;budgetMegabytes:number}>;
+
 /** 💓️ What the watchdog thread of a running daemon writes every second to `.cache/f/boot/beat.json`, from a thread that a blocked event loop cannot stop: the process, the boot stage that supervises it, the phase (`boot` while the code loads, `open` while the state opens, `run` once the daemon started), the code it runs and where that came from (`worktree`, `snapshot` or `store`), how long the event loop has not answered (`lagMs`) and what the main thread last declared it was doing (`activity`, see `activityV1`). */
-export type BeatV1=Readonly<{version:1;pid:number;startMs:number;parent:number;startedMs:number;wallMs:number;phase:"boot"|"open"|"run";base:string;source:"worktree"|"snapshot"|"store";lagMs:number;activity?:string;longestMs?:number;longestActivity?:string}>;
+export type BeatV1=Readonly<{version:1;pid:number;startMs:number;parent:number;startedMs:number;wallMs:number;phase:"boot"|"open"|"run";base:string;source:"worktree"|"snapshot"|"store";lagMs:number;activity?:string;longestMs?:number;longestActivity?:string;memory?:MemorySampleV1;turns?:number}>;
 
 /** 🪂️ The guard of a machine that runs a fallback code instead of the code of its worktree: where the code came from and why the worktree code was not used. */
 export type FallbackV1=Readonly<{guard:"code-fallback";source:"snapshot"|"store";reason:string}>;
@@ -589,7 +604,19 @@ export const activityNamesV1=["idle","open","follow","publish","walk","hot","swe
 /** 🏷️ The declarable activities. */
 export type ActivityV1=typeof activityNamesV1[number];
 
-const activitySymbol=Symbol.for("semio.fleet.activity"),restartSymbol=Symbol.for("semio.fleet.blockedRestart");
+const turnsSymbol=Symbol.for("semio.fleet.turns"),activitySymbol=Symbol.for("semio.fleet.activity"),restartSymbol=Symbol.for("semio.fleet.blockedRestart");
+
+const memorySymbol=Symbol.for("semio.fleet.memory");
+
+/** 🧠️ Hands the latest memory sample of the main thread to the watchdog, which writes it into the next beats (a no-op where no watchdog runs, as in tests and one-shot commands). */
+export function memoryV1(sample:MemorySampleV1):void{
+ (globalThis as unknown as Record<symbol,((sample:MemorySampleV1)=>void)|undefined>)[memorySymbol]?.(sample);
+}
+
+/** 🐌️ Hands the number of completed turns of the daemon loop to the watchdog, which writes it into the beats; the boot stage ends a daemon whose number stays the same for the stall limit (`Stall` of this schema). A no-op where no watchdog runs. */
+export function progressV1(turns:number):void{
+ (globalThis as unknown as Record<symbol,((turns:number)=>void)|undefined>)[turnsSymbol]?.(turns);
+}
 
 /** 🏷️ Declares what the main thread is about to do (one store into the shared slot of the watchdog; a no-op where no watchdog runs, as in tests and one-shot commands). */
 export function activityV1(name:ActivityV1):void{
@@ -598,8 +625,8 @@ export function activityV1(name:ActivityV1):void{
 
 /** 🧱️ The blocks of the event loop that this process recorded (`kind` `loop-blocked`, how often and when last: the boot stage counts every wake-up that came `blockMs` or more too late) and the ends that the boot stage made of earlier daemons of this machine (`kind` `loop-blocked-restart`, how often and when last, and `loop-blocked-in-<activity>` for the activity the last blocked daemon sat in, so the fleet report names what blocks a machine without reading its disk). Empty when none happened. */
 export function blockedFailuresV1():readonly FailureSummaryV1[]{
- const holder=globalThis as unknown as Record<symbol,{count:number;lastMs:number;activity?:string}|undefined>,found=holder[Symbol.for("semio.fleet.blocked")],ended=holder[restartSymbol];
- return [...found===undefined||found.count===0?[]:[{kind:"loop-blocked",count:found.count,lastMs:found.lastMs}],...ended===undefined||ended.count===0?[]:[{kind:"loop-blocked-restart",count:ended.count,lastMs:ended.lastMs},...ended.activity===undefined?[]:[{kind:"loop-blocked-in-"+ended.activity,count:ended.count,lastMs:ended.lastMs}]]];
+ const holder=globalThis as unknown as Record<symbol,{count:number;lastMs:number;activity?:string;stalled?:boolean}|undefined>,found=holder[Symbol.for("semio.fleet.blocked")],ended=holder[restartSymbol],stem=ended?.stalled===true?"stalled-restart":"loop-blocked-restart";
+ return [...found===undefined||found.count===0?[]:[{kind:"loop-blocked",count:found.count,lastMs:found.lastMs}],...ended===undefined||ended.count===0?[]:[{kind:stem,count:ended.count,lastMs:ended.lastMs},...ended.activity===undefined?[]:[{kind:(ended.stalled===true?"stalled-restart-in-":"loop-blocked-in-")+ended.activity,count:ended.count,lastMs:ended.lastMs}]]];
 }
 
 /** 📍️ The path of the record that the boot stage leaves when it ends a blocked daemon. */
@@ -615,7 +642,7 @@ export async function readBlockedRestartV1(root:string):Promise<BlockedRestartV1
 }
 
 /** 🪦️ What the boot stage records before it ends a daemon whose event loop stayed blocked (or whose watchdog fell silent) in the run phase: the running count on this machine, the process, the lag, what the main thread declared it was doing, the longest block the watchdog measured (`longestMs` and the activity it sat in), and the stack sample taken from outside (`sample`, a file name below `.cache/f/boot`, null where the platform has no sampler). */
-export type BlockedRestartV1=Readonly<{version:1;count:number;pid:number;wallMs:number;lagMs:number;phase:"boot"|"open"|"run";reason:"blocked"|"silent";activity:string|null;sample:string|null;longestMs?:number;longestActivity?:string|null}>;
+export type BlockedRestartV1=Readonly<{version:1;count:number;pid:number;wallMs:number;lagMs:number;phase:"boot"|"open"|"run";reason:"blocked"|"silent"|"stalled";diagnostics?:string;judge?:string;activity:string|null;sample:string|null;longestMs?:number;longestActivity?:string|null}>;
 
 /** 🗄️ The directory of the code snapshots below a store root: `<store>/v1/bootstrap/code/<digest>/{sealed.json,files/}`, the layout of a local sealed snapshot, so one verification reads both. */
 export function storeCodeDirectoryV1(store:string):string{return join(store,"v1","bootstrap","code");}
@@ -632,6 +659,32 @@ export async function listStoreCodeV1(store:string):Promise<CodeSnapshotV1[]>{
   }catch{}
  }
  return found.sort((left,right)=>right.createdMs-left.createdMs||(left.digest<right.digest?-1:1));
+}
+
+/** 📌️ The pins of a store: `<store>/v1/bootstrap/event-pins.json` maps an event schema version to the digest of the code snapshot that reads it. It is a plain file beside the snapshots, so a reader that cannot parse the newest events can still find the code that can; a pinned snapshot is never pruned. */
+export type EventPinsV1=Readonly<{version:1;pins:Readonly<Record<string,string>>}>;
+
+/** 📌️ Reads the pins of a store; none when the file is absent or not of this shape. */
+export async function readEventPinsV1(store:string):Promise<Readonly<Record<string,string>>>{
+ try{
+  const record=JSON.parse(await readFile(join(storeCodeDirectoryV1(store),"..","event-pins.json"),"utf8")) as EventPinsV1;
+  if(record.version!==1||typeof record.pins!=="object"||record.pins===null)return {};
+  return Object.fromEntries(Object.entries(record.pins).filter(([key,digest])=>/^[0-9]+$/u.test(key)&&/^[0-9a-f]{64}$/u.test(digest)));
+ }catch{return {};}
+}
+
+/** 📌️ Pins `digest` as the code that reads event version `version` (default: the version this code writes), atomically replacing the file. */
+export async function pinEventVersionV1(store:string,digest:string,version:number=eventVersionV1):Promise<void>{
+ const file=join(storeCodeDirectoryV1(store),"..","event-pins.json"),pins={...await readEventPinsV1(store),[String(version)]:digest},temporary=`${file}.${process.pid}-${tokenOf()}.tmp`;
+ await mkdir(dirname(file),{recursive:true});
+ await writeFile(temporary,JSON.stringify({version:1,pins}));
+ await rename(temporary,file);
+}
+
+/** 🗂️ The snapshots to try, best first: the pin of the highest event version, then the others newest first. */
+export async function listStoreCodeForUpgradeV1(store:string):Promise<CodeSnapshotV1[]>{
+ const all=await listStoreCodeV1(store),pins=await readEventPinsV1(store),top=Object.keys(pins).map(Number).sort((left,right)=>right-left)[0],pinned=top===undefined?undefined:pins[String(top)];
+ return pinned===undefined?all:[...all.filter(item=>item.digest===pinned),...all.filter(item=>item.digest!==pinned)];
 }
 
 /** ⏲️ Maximum interval between retries of an otherwise eligible snapshot publication. */
@@ -665,6 +718,7 @@ export async function publishCodeSnapshotV1(options:Readonly<{root:string;store:
   await rename(target,aside).catch(()=>undefined);
   try{await rename(temporary,target);}catch(error){await rm(aside,{recursive:true,force:true}).catch(()=>{});if(await verifyCodeSnapshotV1(target)!==null)throw error;await rm(temporary,{recursive:true,force:true});return {published:false,reason:"present"};}
   await rm(aside,{recursive:true,force:true}).catch(()=>{});
+  await pinEventVersionV1(options.store,options.digest).catch(()=>{});
   return {published:true,reason:null};
  }catch(error){await rm(temporary,{recursive:true,force:true}).catch(()=>{});return {published:false,reason:aborted()?"aborted":(error instanceof Error?error.message:String(error)).slice(0,256)};}
 }
@@ -672,8 +726,9 @@ export async function publishCodeSnapshotV1(options:Readonly<{root:string;store:
 /** ✂️ Keeps the newest `keep` code snapshots of a store and every digest in `protect` (the digests that a live origin attests), removes the others and every unfinished `.tmp-` directory older than an hour; returns the removed digests. */
 export async function pruneStoreCodeV1(store:string,keep:number,protect:ReadonlySet<string>=new Set(),now:number=Date.now(),progress:CodeStoreProgressV1={}):Promise<string[]>{
  const base=storeCodeDirectoryV1(store),removed:string[]=[];
+ const pinned=new Set(Object.values(await readEventPinsV1(store)));
  for(const snapshot of (await listStoreCodeV1(store)).slice(Math.max(0,keep))){
-  if(protect.has(snapshot.digest))continue;
+  if(protect.has(snapshot.digest)||pinned.has(snapshot.digest))continue;
   progress.signal?.throwIfAborted();
   await rm(snapshot.directory,{recursive:true,force:true});removed.push(snapshot.digest);progress.beat?.();
  }

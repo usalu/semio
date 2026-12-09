@@ -6,7 +6,15 @@ use super::*;
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
 
-/// 🔎️ One bounded candidate record checked for an actual World3d page carrier.
+fn resource_scene_matches(contract:ui_contract::SurfaceKind,declaration:semio_ui_declaration::ui::SurfaceKind,world:bool,canvas:bool)->bool{
+    match (contract,declaration) {
+        (ui_contract::SurfaceKind::World3d,semio_ui_declaration::ui::SurfaceKind::World3d)=>world,
+        (ui_contract::SurfaceKind::Canvas2d,semio_ui_declaration::ui::SurfaceKind::Canvas2d)=>canvas,
+        _=>false,
+    }
+}
+
+/// 🔎️ One bounded candidate record checked for an actual scene page carrier.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SceneResourceProbe { Pending, Next, Found(UiNodeId), End }
 
@@ -27,7 +35,7 @@ impl Ui {
 
     /// ⚡️ Skips scene-resource probing for unmarked candidates with no retained resource custody.
     pub fn candidate_needs_scene_resource_probe(&self, window_id: &str) -> bool {
-        self.windows.get(window_id).is_some_and(|window| (window.candidate_resource_marker && window.candidate_world3d_lane) || window.scene_resource.is_some() || window.scene_manifest.is_some() || !window.verified_scene_lanes.is_empty())
+        self.windows.get(window_id).is_some_and(|window| (window.candidate_resource_marker && window.candidate_scene_resource_lane) || window.scene_resource.is_some() || window.scene_manifest.is_some() || !window.verified_scene_lanes.is_empty())
     }
 
     /// 🎯️ Binds the resource driver to the single mounted surface selected by the gate.
@@ -55,7 +63,7 @@ impl Ui {
         if let Some(window) = self.windows.get_mut(window_id) { window.scene_resource_driver.candidate_reconciled(); }
     }
 
-    /// 🔎️ Recognizes resource markers only beneath a mounted World3d lane carrier.
+    /// 🔎️ Recognizes resource markers only beneath a matching mounted scene lane carrier.
     pub fn candidate_scene_resource_probe(&self, window_id: &str, generation: u64, index: usize, cx: &mut semio_framework_job::StepContext<'_>) -> SceneResourceProbe {
         if cx.should_yield() { return SceneResourceProbe::Pending; }
         let Some(window) = self.windows.get(window_id) else { return SceneResourceProbe::Pending };
@@ -69,12 +77,12 @@ impl Ui {
         cx.consume_fuel(fuel);
         let Some(lane_id) = document.parent_of(record.id) else { return SceneResourceProbe::Next };
         let Some(lane) = document.record(lane_id) else { return SceneResourceProbe::Next };
-        if !semio_ui_wgpu_engine_surface::is_world3d_lane_key(lane.key.as_str()) { return SceneResourceProbe::Next; }
         let Some(surface_id) = document.parent_of(lane_id) else { return SceneResourceProbe::Next };
         let Some(surface) = document.record(surface_id) else { return SceneResourceProbe::Next };
-        if !matches!(&surface.component, ui_contract::Component::Surface(props) if props.kind == ui_contract::SurfaceKind::World3d) { return SceneResourceProbe::Next; }
+        let ui_contract::Component::Surface(props) = &surface.component else { return SceneResourceProbe::Next };
+        if !semio_ui_wgpu_engine_surface::scene_lane_matches_surface(lane.key.as_str(), props.kind) { return SceneResourceProbe::Next; }
         let Some(node) = window.tree.document_node(surface_id).and_then(|id| window.tree.node(id)) else { return SceneResourceProbe::Pending };
-        if matches!(&node.spec.0, UiNode::ComponentScene(scene) if scene.world_3d.is_some()) { SceneResourceProbe::Found(surface_id) } else { SceneResourceProbe::Next }
+        if matches!(&node.spec.0, UiNode::ComponentScene(scene) if resource_scene_matches(props.kind, scene.component_kind, scene.world_3d.is_some(), scene.canvas_2d.is_some())) { SceneResourceProbe::Found(surface_id) } else { SceneResourceProbe::Next }
     }
 
     /// 📏️ Quotes the resource turn from the validated manifest and the host's explicit ceiling.

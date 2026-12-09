@@ -1,0 +1,267 @@
+{
+  "windowKinds": {
+    "blueprint": "layout-blueprint",
+    "preview": "layout-preview",
+    "panel": "layout-catalogue",
+    "none": null
+  },
+  "verbs": [
+    {
+      "verb": "canvasPointerDown",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "canvasPointerMove",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "canvasPointerUp",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "canvasDragOver",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "canvasDragLeave",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "canvasDrop",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "streamTranslateSelection",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "streamRotateSelection",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "streamScaleSelection",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "abortTransform",
+      "class": "canvas",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "refused",
+      "none": "refused"
+    },
+    {
+      "verb": "addPage",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "addFrame",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "patchPage",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "patchFrame",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "patchDocument",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "deleteSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "translateSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "rotateSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "scaleSelection",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "setActivePage",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "focusPreflightIssue",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "setCamera",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "zoomToPage",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "zoomToSelection",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "setWindowOption",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "setTransformHandle",
+      "class": "window-action",
+      "blueprint": "accepted",
+      "preview": "accepted",
+      "panel": "accepted",
+      "none": "accepted"
+    },
+    {
+      "verb": "clearPageDrawing",
+      "class": "authoring",
+      "blueprint": "accepted",
+      "preview": "refused",
+      "panel": "accepted",
+      "none": "accepted"
+    }
+  ],
+  "selectionVerbs": [
+    "interactionSelect",
+    "interactionHover",
+    "clearSelection",
+    "selectAll",
+    "setSelectionMode",
+    "setInteractionGranularity"
+  ],
+  "windowActions": {
+    "blueprint": {
+      "present": [
+        "interactionSelect",
+        "interactionHover",
+        "clearSelection",
+        "selectAll",
+        "setSelectionMode",
+        "setInteractionGranularity",
+        "zoomToSelection",
+        "zoomToPage",
+        "setCamera",
+        "setActivePage"
+      ],
+      "absent": []
+    },
+    "preview": {
+      "present": [
+        "zoomToPage",
+        "setCamera",
+        "setActivePage"
+      ],
+      "absent": [
+        "interactionSelect",
+        "interactionHover",
+        "clearSelection",
+        "selectAll",
+        "setSelectionMode",
+        "setInteractionGranularity",
+        "zoomToSelection"
+      ]
+    }
+  }
+}

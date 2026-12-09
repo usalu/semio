@@ -18,3 +18,27 @@ path = "../../🦀️.rs"
 
 [dependencies]
 serde_json = { workspace = true }
+
+[[test]]
+name = "charge"
+path = "../../💳️charge/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "allowance"
+path = "../../../🧪️tests/🪂️allowance-backfill/🦀️.rs"
+
+[[test]]
+name = "light-lane"
+path = "../../../🧪️tests/🛤️light-lane/🦀️.rs"
+
+[[test]]
+name = "install-priority"
+path = "../../../🧪️tests/🛠️install-priority/🦀️.rs"
+
+[[test]]
+name = "pressure-charge"
+path = "../../../🧪️tests/💳️pressure-charge/🦀️.rs"
+
+[[test]]
+name = "starvation"
+path = "../../../🧪️tests/🚦️starvation/🦀️.rs"

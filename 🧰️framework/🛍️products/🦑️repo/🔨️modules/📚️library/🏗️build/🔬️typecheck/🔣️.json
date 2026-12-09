@@ -76,6 +76,7 @@
     ]
   },
   "budgetMs": 600000,
+  "workflowBudgetMs": 7200000,
   "limits": {
     "maximumFiles": 256,
     "maximumImporters": 400,

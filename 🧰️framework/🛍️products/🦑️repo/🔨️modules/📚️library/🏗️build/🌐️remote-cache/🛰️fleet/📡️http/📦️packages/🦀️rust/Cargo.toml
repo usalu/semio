@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-fleet-http"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "A bounded HTTP/1.1 GET over plain TCP for the fleet observations: deadline, cancellation and a byte limit"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-fleet-http"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-fleet-tls = { path = "../../🔒️tls/📦️packages/🦀️rust" }

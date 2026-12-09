@@ -26,7 +26,7 @@ export type BuildHelpRequestV1=Readonly<{operation?:string;subcommand?:string}>;
 const root="repo [--tool={backends}]",columnLimit=46;
 const expandBackends=(value:string)=>value.replaceAll("{backends}",buildBackendAlternationV1());
 
-/** 🗣️ Picks the help language by the shared rule (`--lang`, `SEMIO_LANGUAGE`, `LANGUAGE`, the locale variables, the operating system language list) and never assumes one: when nothing names an offered language the bilingual refusal is thrown. */
+/** 🗣️ Picks the help language by the shared rule (`--language`, `SEMIO_LANGUAGE`, `LANGUAGE`, the locale variables, the operating system language list) and never assumes one: when nothing names an offered language the bilingual refusal is thrown. */
 export function resolveBuildHelpLanguageV1(languages:readonly string[],args:readonly string[],environment:LanguageEnvironmentV1,osLanguages?:OsLanguageListV1):string{
  return resolveLanguageV1(languages,args,environment,osLanguages).language;
 }
@@ -72,7 +72,7 @@ export function renderBuildHelpV1(catalogSource:BuildHelpCatalogV1,request:Build
  const globals=()=>["",`${label("globalOptions")}:`,...table(global.map(row=>[spelling(row),text(row.description)] as const))];
  const languageChoice=catalog.languages.join("|");
  if(request.operation===undefined){
-  lines.push(`repo - ${text(catalog.labels.tagline!)}`,"",`${label("usage")}:`,`  ${root} <command> [${label("options").toLowerCase()}] [-- <arguments>]`,`  repo <command> --help [--lang=${languageChoice}]`,"",`${label("commands")}:`,...table(catalog.operations.map(row=>[row.synopsis,text(row.summary)] as const)));
+  lines.push(`repo - ${text(catalog.labels.tagline!)}`,"",`${label("usage")}:`,`  ${root} <command> [${label("options").toLowerCase()}] [-- <arguments>]`,`  repo <command> --help [--language=${languageChoice}]`,"",`${label("commands")}:`,...table(catalog.operations.map(row=>[row.synopsis,text(row.summary)] as const)));
   const scoped=catalog.flags.filter(row=>row.operations!==undefined);
   lines.push("",`${label("options")}:`,...table(scoped.map(row=>[spelling(row),`${text(row.description)} (${label("usedBy")}: ${row.operations!.join(", ")})`] as const)),...globals(),"",`${label("examples")}:`);
   for(const row of catalog.operations)lines.push(`  ${row.examples[0]!.command}`,`      ${text(row.examples[0]!.description)}`);

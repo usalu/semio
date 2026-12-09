@@ -1,6 +1,6 @@
 //! 🔒️ Commits a scheduler transition under the same kernel lock as script writers.
 
-use crate::repo_cli::host_capacity;
+use super::host_capacity;
 use semio_framework_physical_lock as physical;
 #[path = "📌️priority/🦀️.rs"]
 pub(super) mod priority;
@@ -14,7 +14,22 @@ use std::hash::{BuildHasher, RandomState};
 use std::io::{self, Write};
 use std::path::Path;
 
-fn invalid() -> io::Error { io::Error::new(io::ErrorKind::InvalidData, "Original scheduler state required") }
+/// 🚫️ A named refusal of the scheduler store: the cause and its English and German text come from the `Refusals` of the scheduler schema.
+/// @see ../🧬️schema/🔣️.json
+pub(super) struct Refusal(pub(super) &'static str);
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let row = &super::SCHEMA["definitions"]["Refusals"]["const"][self.0];
+        write!(formatter, "{} / {}", text(&row["en"]), text(&row["de"]))
+    }
+}
+impl std::fmt::Debug for Refusal { fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(formatter, "{}: {self}", self.0) } }
+impl std::error::Error for Refusal {}
+
+pub(super) fn refuse(cause: &'static str) -> io::Error { io::Error::new(io::ErrorKind::InvalidData, Refusal(cause)) }
+
+fn invalid() -> io::Error { refuse("protocolMissing") }
 
 fn durable_replace(target: &Path, bytes: &[u8]) -> io::Result<()> {
     let nonce = RandomState::new().hash_one(std::process::id());
@@ -35,6 +50,19 @@ fn durable_replace(target: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 fn open_log(path: &Path) -> io::Result<File> {
+    let mut attempt = 0;
+    loop {
+        match open_log_once(path) {
+            Err(error) if attempt < 8 && error.get_ref().is_some_and(|inner| inner.downcast_ref::<Refusal>().is_some_and(|refusal| refusal.0 == "logReplaced")) => {
+                attempt += 1;
+                std::thread::sleep(std::time::Duration::from_millis(5 << attempt.min(5)));
+            }
+            other => return other,
+        }
+    }
+}
+
+fn open_log_once(path: &Path) -> io::Result<File> {
     let mut options = OpenOptions::new();
     options.append(true).write(true).create(true);
     #[cfg(unix)]
@@ -54,13 +82,14 @@ fn open_log(path: &Path) -> io::Result<File> {
         options.custom_flags(0x0020_0000);
     }
     let file = options.open(path)?;
-    if !file.metadata()?.is_file() || !path.symlink_metadata()?.is_file() { return Err(invalid()); }
+    if !file.metadata()?.is_file() { return Err(refuse("logNotRegular")); }
+    if !path.symlink_metadata()?.is_file() { return Err(refuse("logReplaced")); }
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         let opened = file.metadata()?;
         let named = path.symlink_metadata()?;
-        if opened.nlink() != 1 || opened.dev() != named.dev() || opened.ino() != named.ino() { return Err(invalid()); }
+        if opened.nlink() != 1 || opened.dev() != named.dev() || opened.ino() != named.ino() { return Err(refuse("logReplaced")); }
     }
     Ok(file)
 }
@@ -104,9 +133,16 @@ fn read_pause(env: Environment<'_>, pid: u64, expected_start: Option<&str>, at: 
     { let _ = (env,pid,expected_start,at); None }
 }
 
+/// 💤️ The instant the host last woke from sleep, as the TypeScript detector shared it (`awake` of the store protocol); nothing when it never slept or the file is unreadable.
+fn awake_since(directory: &Path, at: u64) -> Option<u64> {
+    let raw = std::fs::read_to_string(directory.join(text(&store_protocol()["awake"]))).ok()?;
+    serde_json::from_str::<Value>(&raw).ok()?["atMs"].as_u64().filter(|woke| *woke <= at)
+}
+
 fn evaluate<T>(directory:&Path,env:Environment<'_>,host:Host,state:&mut Value,at:u64,written:&mut Vec<Value>,
-    body:impl FnOnce(&mut Value,&mut Vec<Value>,u64)->Option<T>)->io::Result<T>{
+    body:impl FnOnce(&mut Value,&mut Vec<Value>,u64)->io::Result<T>)->io::Result<T>{
     let load = load_per_core();
+    let awake = awake_since(directory, at);
     let queued = queue::queued_ticket_owners(&directory);
     let owners = std::cell::RefCell::new(std::collections::HashMap::new());
     let ticket_owner = |subject: &Value| {
@@ -117,17 +153,17 @@ fn evaluate<T>(directory:&Path,env:Environment<'_>,host:Host,state:&mut Value,at
         owner
     };
     let ticket_pause = |subject: &Value| read_pause(env,subject["pid"].as_u64()?,Some(subject["start"].as_str()?),at);
-    tick::apply(policy(), state, written, at, host.budget, host.available, host.shedding, &ticket_pause, &ticket_owner, load).ok_or_else(invalid)?;
-    let result = body(state, written, at).ok_or_else(invalid)?;
-    tick::apply(policy(), state, written, at, host.budget, host.available, host.shedding, &ticket_pause, &ticket_owner, load).ok_or_else(invalid)?;
+    tick::apply(policy(), state, written, at, host.budget, host.available, host.shedding, &ticket_pause, &ticket_owner, load, awake).ok_or_else(|| refuse("tickRejected"))?;
+    let result = body(state, written, at)?;
+    tick::apply(policy(), state, written, at, host.budget, host.available, host.shedding, &ticket_pause, &ticket_owner, load, awake).ok_or_else(|| refuse("tickRejected"))?;
     Ok(result)
 }
 
 fn optimistic<T>(directory:&Path,env:Environment<'_>,check:&dyn Fn()->io::Result<()>,
-    body:impl FnOnce(&mut Value,&mut Vec<Value>,u64)->Option<T>)->io::Result<Option<T>>{
+    body:impl FnOnce(&mut Value,&mut Vec<Value>,u64)->io::Result<T>)->io::Result<Option<T>>{
     check()?;
     let Some(host)=host(env) else{return Ok(None);};
-    let Some(mut view)=store::load_journal(directory) else{return Ok(None);};
+    let Ok(mut view)=store::try_load_journal(directory) else{return Ok(None);};
     let mut written=Vec::new();
     let result=evaluate(directory,env,host,&mut view.state,session_store::now(),&mut written,body)?;
     check()?;
@@ -136,7 +172,7 @@ fn optimistic<T>(directory:&Path,env:Environment<'_>,check:&dyn Fn()->io::Result
 
 pub(super) fn transact<T>(directory: &Path, env: Environment<'_>, operation: &str, mut check: impl FnMut() -> io::Result<()>,
     mut waiting: impl FnMut(&str, &Value),
-    body: impl FnOnce(&mut Value, &mut Vec<Value>, u64) -> Option<T>,
+    body: impl FnOnce(&mut Value, &mut Vec<Value>, u64) -> io::Result<T>,
     committed: impl FnOnce(&mut T) -> io::Result<()>,
 ) -> io::Result<T> {
     check()?;
@@ -144,10 +180,10 @@ pub(super) fn transact<T>(directory: &Path, env: Environment<'_>, operation: &st
     fs::create_dir_all(&directory)?;
     let lock = physical::PhysicalLock::open(&directory.join(text(&store_protocol()["lock"])))?;
     let mut sampled = None;
-    let held = queue::wait_turn(&directory, &lock, operation, &mut check, &mut || { sampled = Some(host(env).ok_or_else(invalid)?); Ok(()) }, &mut waiting, &|pid,at| read_pause(env,pid,None,at))?;
-    let host = sampled.ok_or_else(invalid)?;
+    let held = queue::wait_turn(&directory, &lock, operation, &mut check, &mut || { sampled = Some(host(env).ok_or_else(|| refuse("hostUnsampled"))?); Ok(()) }, &mut waiting, &|pid,at| read_pause(env,pid,None,at))?;
+    let host = sampled.ok_or_else(|| refuse("hostUnsampled"))?;
     check()?;
-    let mut journal = store::load_journal(&directory).ok_or_else(invalid)?;
+    let mut journal = store::try_load_journal(&directory).map_err(refuse)?;
     let at = session_store::now();
     held.beat()?;
     let mut written = Vec::new();
@@ -159,7 +195,7 @@ pub(super) fn transact<T>(directory: &Path, env: Environment<'_>, operation: &st
         let mut bytes = Vec::new();
         if journal.separator { bytes.push(b'\n'); }
         for event in &written {
-            journal.sequence = journal.sequence.checked_add(1).ok_or_else(invalid)?;
+            journal.sequence = journal.sequence.checked_add(1).ok_or_else(|| refuse("sequenceOverflow"))?;
             serde_json::to_writer(&mut bytes, &json!({"n":journal.sequence,"e":event}))?;
             bytes.push(b'\n');
         }

@@ -1,7 +1,7 @@
 use super::*;
 use semio_plugin_ownership::bounded_ownership::{plugin_demand_grant, PluginLifecycleStep};
 use semio_framework_test_fixtures::fixture_text;
-use semio_framework_value::RetirementDemand;
+use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetirementDemand};
 
 /// 🎟️ Funds one quoted retirement turn on every axis, with `copy` as the smallest payload credit.
 fn funded(demand: RetirementDemand, copy: usize) -> RetainedCloneGrant {

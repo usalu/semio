@@ -1,0 +1,101 @@
+# 🩹 Open Fleet Repair Tickets (2026-12-08 11:10)
+
+- `semio-framework-artifact-workflow-run-tests` (tests) E0576: cannot find method or associated constant `native_snapshot_registration` in trait `ArtifactPack` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-FRAMEWORK-ARTIFACT-WORKFLOW-RUN-TESTS-TEST-BUILD`
+- `semio-framework-artifact-workflow-workflow-schema-laws` (tests) E0061: this function takes 6 arguments but 5 arguments were supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-FRAMEWORK-ARTIFACT-WORKFLOW-WORKFLOW-SCHEMA-LAWS-TEST-BUILD`
+- `semio-framework-artifact-workflow-workflow-schema` (tests) E0432: unresolved imports `crate::workflow_mutations::tests::sample_workflow_snapshot`, `crate::workflow_mutations::tests::stale_ports_snapshot`, ` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-FRAMEWORK-ARTIFACT-WORKFLOW-WORKFLOW-SCHEMA-TEST-BUILD`
+- `semio-os-channel` (tests) E0061: this method takes 2 arguments but 1 argument was supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-OS-CHANNEL-TEST-BUILD`
+- `semio-os-channel-tests` (tests) E0432: unresolved import `crate::original_close` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-OS-CHANNEL-TESTS-TEST-BUILD`
+- `semio-os-history-record-decode-tests` (tests) E0432: unresolved import `semio_framework_value_native_owned::native_decoding::NativeDecodeAllocationPort` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-OS-HISTORY-RECORD-DECODE-TESTS-TEST-BUILD`
+- `semio-os-spr-laws-tests` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-OS-SPR-LAWS-TESTS-TEST-BUILD`
+- `semio-plugin-actor-host` (tests) E0433: cannot find `PagedBytes` in `semio_framework_value` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-ACTOR-HOST-TEST-BUILD`
+- `semio-plugin-child-group-authored-laws` (tests) E0599: no method named `is_ready` found for struct `store::original_receiving::OriginalOperationReceiving<M>` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-CHILD-GROUP-AUTHORED-LAWS-TEST-BUILD`
+- `semio-plugin-child-group-source-retention-laws` (tests) E0599: no method named `is_ready` found for struct `store::original_receiving::OriginalOperationReceiving<M>` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-CHILD-GROUP-SOURCE-RETENTION-LAWS-TEST-BUILD`
+- `semio-plugin-composition-emission` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-COMPOSITION-EMISSION-TEST-BUILD`
+- `semio-plugin-composition-publication` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-COMPOSITION-PUBLICATION-TEST-BUILD`
+- `semio-plugin-decl-app-tests` (tests) E0432: unresolved import `store::os_store::snapshot_read::SnapshotReadRegistryHandle` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-DECL-APP-TESTS-TEST-BUILD`
+- `semio-plugin-decl-media` (tests) None:  — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-DECL-MEDIA-TEST-BUILD`
+- `semio-plugin-decl-surface` (tests) None:  — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-DECL-SURFACE-TEST-BUILD`
+- `semio-plugin-decl-tool-contract` (tests) None:  — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-DECL-TOOL-CONTRACT-TEST-BUILD`
+- `semio-plugin-decl-views-child-tests` (tests) E0599: no associated function or constant named `admit_owned` found for struct `RetainedCloneSource<T, A>` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-DECL-VIEWS-CHILD-TESTS-TEST-BUILD`
+- `semio-plugin-decl-views` (tests) None:  — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-DECL-VIEWS-TEST-BUILD`
+- `semio-plugin-guest-contract` (tests) E0433: cannot find module or crate `semio_os_kernel` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-GUEST-CONTRACT-TEST-BUILD`
+- `semio-plugin-host-operation` (tests) E0277: the trait bound `{closure@🦀️.rs:15:175}: NativeSendAllocationLoan` is not satisfied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-HOST-OPERATION-TEST-BUILD`
+- `semio-plugin-host-routers` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-HOST-ROUTERS-TEST-BUILD`
+- `semio-plugin-host-shard-laws` (tests) E0277: `Result<(), JsonBorrowError>` is not a future — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-HOST-SHARD-LAWS-TEST-BUILD`
+- `semio-plugin-host-source-json` (tests) E0061: this method takes 2 arguments but 1 argument was supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-HOST-SOURCE-JSON-TEST-BUILD`
+- `semio-plugin-host-test-component` (tests) E0433: cannot find `test_allocation` in `crate` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-HOST-TEST-COMPONENT-TEST-BUILD`
+- `semio-plugin-interpreter` (tests) E0599: no method named `close_retirement_recipient` found for struct `NativeEncodeControl<'a>` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-INTERPRETER-TEST-BUILD`
+- `semio-plugin-peer` (tests) E0599: no method named `take_original` found for struct `PeerRosterFault` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-PEER-TEST-BUILD`
+- `semio-plugin-publication-mounted-tests` (tests) E0425: cannot find function `funded_copy` in the crate root — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-PUBLICATION-MOUNTED-TESTS-TEST-BUILD`
+- `semio-plugin-retained-command-tests` (tests) E0061: this method takes 2 arguments but 1 argument was supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-RETAINED-COMMAND-TESTS-TEST-BUILD`
+- `semio-plugin-surface-carrier-laws` (tests) E0425: cannot find function `project_and_retire_fixture_tree` in module `artifact_app_laws` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-SURFACE-CARRIER-LAWS-TEST-BUILD`
+- `semio-plugin-testing-fixtures` (tests) E0599: no method named `is_ready` found for struct `store::original_receiving::OriginalOperationReceiving<M>` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTING-FIXTURES-TEST-BUILD`
+- `semio-plugin-tests-02-2` (tests) E0425: cannot find function `document_input_commit_findings` in module `artifact_app_laws` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-02-2-TEST-BUILD`
+- `semio-plugin-tests-03` (tests) E0616: field `inner` of struct `semio_plugin_decl_media::ArtifactOutputChunks` is private — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-03-TEST-BUILD`
+- `semio-plugin-tests-04-2` (tests) E0432: unresolved import `semio_plugin_testing_instance_laws` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-04-2-TEST-BUILD`
+- `semio-plugin-tests-05-3` (tests) E0061: this method takes 2 arguments but 1 argument was supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-05-3-TEST-BUILD`
+- `semio-plugin-tests-08-2` (tests) E0425: cannot find value `MAX_PUBLIC_ACTION_STRING_BYTES` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-08-2-TEST-BUILD`
+- `semio-plugin-tests-09` (tests) None: cannot find macro `app_commands` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-09-TEST-BUILD`
+- `semio-plugin-tests-11` (tests) E0433: cannot find module or crate `declarations` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-11-TEST-BUILD`
+- `semio-plugin-tests-13` (tests) None:  — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-13-TEST-BUILD`
+- `semio-plugin-tests-14` (tests) E0433: cannot find type `Component` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-14-TEST-BUILD`
+- `semio-plugin-tests-17` (tests) E0425: cannot find value `receiving_job` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-17-TEST-BUILD`
+- `semio-plugin-tests-18` (tests) E0365: `FixtureApps` is only public within the crate, and cannot be re-exported outside — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-18-TEST-BUILD`
+- `semio-plugin-tests-19` (tests) E0433: cannot find module or crate `semio_framework_value_persistent` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-19-TEST-BUILD`
+- `semio-plugin-tests-20` (tests) E0433: cannot find module or crate `semio_framework_value` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-20-TEST-BUILD`
+- `semio-renderer-wgpu-kernel-runtime` (tests) E0599: no associated function or constant named `new` found for struct `semio_renderer_wgpu_kernel_protocol::CreateAppRequestOwner` in the current  — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-RENDERER-WGPU-KERNEL-RUNTIME-TEST-BUILD`
+- `semio-renderer-wgpu-media-presenter` (tests) E0599: no method named `queued_frames` found for struct `std::sync::MutexGuard<'_, RecordingAudioOutput>` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-RENDERER-WGPU-MEDIA-PRESENTER-TEST-BUILD`
+- `semio-renderer-wgpu-program-bridge` (tests) E0063: missing field `loan` in initializer of `TurnGrant` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-RENDERER-WGPU-PROGRAM-BRIDGE-TEST-BUILD`
+- `semio-renderer-wgpu-scene-render` (tests) E0616: field `descriptor_column_ids` of struct `VfsSchema` is private — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-RENDERER-WGPU-SCENE-RENDER-TEST-BUILD`
+- `semio-renderer-wgpu-shell-dock` (tests) E0599: no associated function or constant named `default` found for struct `ViewModel` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-RENDERER-WGPU-SHELL-DOCK-TEST-BUILD`
+- `semio-renderer-wgpu-shell-pointer` (tests) E0425: cannot find function `resolve_tool_shortcut_id_v1` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-RENDERER-WGPU-SHELL-POINTER-TEST-BUILD`
+- `semio-renderer-wgpu-shell-session` (tests) E0599: no associated function or constant named `default` found for struct `semio_framework::ViewModel` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-RENDERER-WGPU-SHELL-SESSION-TEST-BUILD`
+- `semio-framework-artifact-flow-flow-copy` (tests) E0432: unresolved import `semio_framework_value::FactoryRetirementAdmissionError` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-FRAMEWORK-ARTIFACT-FLOW-FLOW-COPY-TEST-BUILD`
+- `semio-framework-artifact-flow-flow-document` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-FRAMEWORK-ARTIFACT-FLOW-FLOW-DOCUMENT-TEST-BUILD`
+- `semio-framework-artifact-flow-flow-mutation-laws` (tests) E0782: expected a type, found a trait — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-FRAMEWORK-ARTIFACT-FLOW-FLOW-MUTATION-LAWS-TEST-BUILD`
+- `semio-framework-artifact-flow-flow-snapshot-laws` (tests) E0061: this method takes 2 arguments but 1 argument was supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-FRAMEWORK-ARTIFACT-FLOW-FLOW-SNAPSHOT-LAWS-TEST-BUILD`
+- `semio-framework-artifact-infinite-dag` (tests) E0433: cannot find `pack` in `crate` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-FRAMEWORK-ARTIFACT-INFINITE-DAG-TEST-BUILD`
+- `semio-framework-artifact-playbook-playbook` (tests) E0425: cannot find type `RetainedCloneGrant` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-FRAMEWORK-ARTIFACT-PLAYBOOK-PLAYBOOK-TEST-BUILD`
+- `semio-framework-kernel-json` (tests) E0425: cannot find type `Effect` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-FRAMEWORK-KERNEL-JSON-TEST-BUILD`
+- `semio-framework-process-machine-state` (tests) E0597: `fixture` does not live long enough — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-FRAMEWORK-PROCESS-MACHINE-STATE-TEST-BUILD`
+- `semio-os-command-tests` (tests) E0433: cannot find `protocol_laws` in `semio_os_spr` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-COMMAND-TESTS-TEST-BUILD`
+- `semio-os-flow-extensions-laws` (tests) E0433: cannot find module or crate `semio_plugin_extension` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-EXTENSIONS-LAWS-TEST-BUILD`
+- `semio-os-flow-extensions` (tests) E0433: cannot find module or crate `semio_framework_pack` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-EXTENSIONS-TEST-BUILD`
+- `semio-os-flow-geometry` (tests) E0053: method `retain_step` has an incompatible type for trait — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-GEOMETRY-TEST-BUILD`
+- `semio-os-flow-host-core` (tests) E0425: cannot find type `Arc` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-HOST-CORE-TEST-BUILD`
+- `semio-os-flow-host-laws` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-HOST-LAWS-TEST-BUILD`
+- `semio-os-flow-host-source` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-HOST-SOURCE-TEST-BUILD`
+- `semio-os-flow-operators` (tests) E0053: method `retire_step` has an incompatible type for trait — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-OPERATORS-TEST-BUILD`
+- `semio-os-flow` (tests) E0433: cannot find module or crate `serde_json` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-TEST-BUILD`
+- `semio-os-flow-vcs-laws` (tests) E0423: expected value, found type alias `FlowSnapshotRetirementFactory` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-VCS-LAWS-TEST-BUILD`
+- `semio-os-flow-wasm-actions-a` (tests) E0407: method `operation` is not a member of trait `FlowActionState` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-WASM-ACTIONS-A-TEST-BUILD`
+- `semio-os-flow-wasm-actions-b` (tests) E0407: method `operation` is not a member of trait `FlowActionState` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-WASM-ACTIONS-B-TEST-BUILD`
+- `semio-os-flow-wasm` (tests) E0425: cannot find function `flow_extension_registry_generation` in crate `semio_framework_artifact_flow_flow` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-WASM-TEST-BUILD`
+- `semio-os-inference` (tests) E0277: the trait bound `SharedAllocation<Vec<i64>>: semio_framework_value_retirement::RetireOwned` is not satisfied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-INFERENCE-TEST-BUILD`
+- `semio-os-infinite-board-engine` (tests) E0433: cannot find module or crate `layout` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-INFINITE-BOARD-ENGINE-TEST-BUILD`
+- `semio-os-infinite-directed-presentation` (tests) E0433: cannot find `testing` in `semio_framework_value` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-INFINITE-DIRECTED-PRESENTATION-TEST-BUILD`
+- `semio-os-infinite` (tests) E0599: no method named `unwrap` found for struct `RetainedWorkOutcome<T, E>` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-INFINITE-TEST-BUILD`
+- `semio-os-kernel` (tests) E0277: `P` cannot be sent between threads safely — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-KERNEL-TEST-BUILD`
+- `semio-os-mcp-plugin-runtime` (tests) E0433: cannot find module or crate `serde_json` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-MCP-PLUGIN-RUNTIME-TEST-BUILD`
+- `semio-os-mcp-schema` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-MCP-SCHEMA-TEST-BUILD`
+- `semio-os-mcp-shell-channel` (tests) E0599: no method named `expect_err` found for opaque type `impl Future<Output = Result<Vec<AppFrame>, semio_os_mcp_port::channel_port::Fault>>` in  — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-MCP-SHELL-CHANNEL-TEST-BUILD`
+- `semio-os-pack` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-PACK-TEST-BUILD`
+- `semio-os-run` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-RUN-TEST-BUILD`
+- `semio-os-store-document` (tests) E0599: no associated function or constant named `as_ptr` found for struct `std::string::String` in the current scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-DOCUMENT-TEST-BUILD`
+- `semio-os-store-durable-group-tests` (tests) E0050: method `close_step` has 2 parameters but the declaration in trait `semio_os_store_testing_prelude::ErasedSnapshotRetirement::close_step` has — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-DURABLE-GROUP-TESTS-TEST-BUILD`
+- `semio-os-store-engine-branch` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-ENGINE-BRANCH-TEST-BUILD`
+- `semio-os-store-engine-stage` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-ENGINE-STAGE-TEST-BUILD`
+- `semio-os-store-ephemeral` (tests) E0061: this method takes 2 arguments but 1 argument was supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-EPHEMERAL-TEST-BUILD`
+- `semio-os-store-initialization-runtime` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-INITIALIZATION-RUNTIME-TEST-BUILD`
+- `semio-os-store-member-open-tests` (tests) E0308: mismatched types — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-MEMBER-OPEN-TESTS-TEST-BUILD`
+- `semio-os-store-message-ledger` (tests) E0061: this method takes 2 arguments but 1 argument was supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-MESSAGE-LEDGER-TEST-BUILD`
+- `semio-os-store-one-item-publication` (tests) E0061: this function takes 3 arguments but 2 arguments were supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-ONE-ITEM-PUBLICATION-TEST-BUILD`
+- `semio-os-store-presence` (tests) E0593: closure is expected to take 1 argument, but it takes 0 arguments — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-PRESENCE-TEST-BUILD`
+- `semio-os-store-retirement` (tests) E0061: this method takes 2 arguments but 1 argument was supplied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-RETIREMENT-TEST-BUILD`
+- `semio-os-store-tests-01` (tests) E0425: cannot find value `SNAPSHOT_READ_TURN_RESERVE` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-TESTS-01-TEST-BUILD`
+- `semio-os-store-tests-02` (tests) E0050: method `close_step` has 2 parameters but the declaration in trait `semio_os_store_testing_prelude::ErasedSnapshotRetirement::close_step` has — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-TESTS-02-TEST-BUILD`
+- `semio-os-store-tests-03` (tests) E0407: method `last_turn_work` is not a member of trait `RetainedCloneEditCursor` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-TESTS-03-TEST-BUILD`
+- `semio-os-store-tests-06` (tests) E0422: cannot find struct, variant or union type `PersistedDocumentHydrationIdentity` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-TESTS-06-TEST-BUILD`
+- `semio-os-store-tests-07` (tests) E0433: cannot find `original_close` in `crate` — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-TESTS-07-TEST-BUILD`
+- `semio-os-store-tests-10` (tests) E0277: the trait bound `semio_os_store_testing_fixtures::RetainedTextMutation: OpBinaryReceiving` is not satisfied — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-STORE-TESTS-10-TEST-BUILD`
+- `semio-renderer-wgpu-shell-tests-chrome-3` (tests) E0425: cannot find function `route_app_keybinding_v1` in this scope — `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-RENDERER-WGPU-SHELL-TESTS-CHROME-3-TEST-BUILD`

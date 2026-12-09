@@ -1,0 +1,145 @@
+//! 🥾️ The service entry of the replica, byte-compatible with the TypeScript entry (`🟦️.ts`, `🟨️.mjs`): the per-account entry directory the service managers run, its manifest `entry.json`, the state file `state.json` of the process that runs the daemon, the install decision and the maintenance of the boot program through its own `install` command.
+//! @see ./🧬️schema/🔣️.json
+
+use semio_framework_schema_validator::OwnedJsonSchemaValidator;
+use serde_json::{json, Value};
+use std::{fs, io::Read, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc, LazyLock}, thread, time::Duration};
+
+const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
+
+static ROOT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA).expect("entry schema"));
+
+fn validator(definition: &str) -> OwnedJsonSchemaValidator {
+    let mut root = ROOT.clone();
+    root["$ref"] = json!(format!("#/definitions/{definition}"));
+    OwnedJsonSchemaValidator::compile(&root.to_string()).expect("entry definition")
+}
+
+/// 📂️ The per-account directory of the installed boot program: `~/Library/Application Support/semio/fleet/entry` on macOS, `$XDG_DATA_HOME/semio/fleet/entry` (default `~/.local/share`) on Linux, `%LOCALAPPDATA%\semio\fleet\entry` on Windows; `SEMIO_FLEET_ENTRY_DIR` overrides it.
+pub fn directory(environment: &dyn Fn(&str) -> Option<String>, platform: &str, home: &str) -> String {
+    if let Some(given) = environment("SEMIO_FLEET_ENTRY_DIR") { return given; }
+    let pick = |name: &str| environment(name).filter(|value| !value.is_empty());
+    match platform {
+        "win32" => format!("{}\\semio\\fleet\\entry", pick("LOCALAPPDATA").unwrap_or_else(|| format!("{home}\\AppData\\Local"))),
+        "darwin" => format!("{home}/Library/Application Support/semio/fleet/entry"),
+        _ => format!("{}/semio/fleet/entry", pick("XDG_DATA_HOME").unwrap_or_else(|| format!("{home}/.local/share"))),
+    }
+}
+
+/// 📂️ The entry directory of this machine and process.
+pub fn own_directory() -> PathBuf {
+    let environment = |name: &str| std::env::var(name).ok();
+    let home = environment("HOME").or_else(|| environment("USERPROFILE")).unwrap_or_default();
+    let platform = if cfg!(windows) { "win32" } else if cfg!(target_os = "macos") { "darwin" } else { "linux" };
+    PathBuf::from(directory(&environment, platform, &home))
+}
+
+/// ⚖️ Decides whether the boot program of a source version may replace the installed one: a lower installed version is refused as a downgrade, the same version is current when the files are identical (else refused) unless damaged, a failing self-test refuses, anything else installs.
+pub fn decide(installed: Option<u64>, source: u64, identical: bool, damaged: bool, self_test_broken: bool) -> &'static str {
+    if installed.is_some_and(|version| version > source) { return "refused-downgrade"; }
+    if installed == Some(source) && !damaged { return if identical { "current" } else { "refused-same-version" }; }
+    if self_test_broken { "refused-selftest" } else { "installed" }
+}
+
+/// 🤝️ Whether a ready receipt of a worker proves a graceful reload: exactly the keys `pid`, `reloadToken` and `waiting`, the worker's pid, `waiting` false and the issued token.
+pub fn graceful_reload(receipt: &Value, pid: u64, token: &str) -> bool {
+    let Some(map) = receipt.as_object() else { return false };
+    let mut keys: Vec<&str> = map.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    keys == ["pid", "reloadToken", "waiting"] && receipt["pid"].as_u64() == Some(pid) && receipt["waiting"] == false && receipt["reloadToken"].as_str() == Some(token)
+}
+
+/// 📖️ Reads the manifest `entry.json`; `None` when absent or not closed.
+pub fn read_manifest(entry: &Path) -> Option<Value> {
+    let text = fs::read_to_string(entry.join("entry.json")).ok()?;
+    validator("EntryManifest").validate_json(&text).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+/// 🩺️ The phases of the process that runs the daemon.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Phase { Starting, Running, Waiting, Exhausted }
+
+impl Phase {
+    /// 🔤️ The word of the state file.
+    pub fn word(self) -> &'static str { match self { Self::Starting => "starting", Self::Running => "running", Self::Waiting => "waiting", Self::Exhausted => "exhausted" } }
+}
+
+/// 🩺️ The state file `<entry>/state.json` kept by the process that runs the daemon: its phase, the code it runs and the last eight attempts.
+pub struct StateFile { file: PathBuf, value: Value }
+
+impl StateFile {
+    /// 🩺️ Starts the record of this process (`boot_version` is that of the installed manifest, 1 without one).
+    pub fn start(entry: &Path, pid: u64, started_ms: u64, boot_version: u64, now: u64) -> Self {
+        let value = json!({"version": 1, "pid": pid, "startedMs": started_ms, "bootVersion": boot_version, "phase": "starting", "source": null, "digest": null, "base": null, "reason": "", "attempts": [], "nextMs": null, "wallMs": now});
+        let state = Self { file: entry.join("state.json"), value };
+        state.write();
+        state
+    }
+
+    fn write(&self) {
+        if validator("EntryState").validate_json(&self.value.to_string()).is_err() { return; }
+        let _ = (|| -> std::io::Result<()> {
+            if let Some(parent) = self.file.parent() { fs::create_dir_all(parent)?; }
+            let temporary = self.file.with_extension(format!("json.{}.tmp", std::process::id()));
+            fs::write(&temporary, self.value.to_string()).and_then(|()| fs::rename(&temporary, &self.file)).inspect_err(|_| { let _ = fs::remove_file(&temporary); })
+        })();
+    }
+
+    /// ✍️ Sets fields of the record (keys of the state) and stamps the write.
+    pub fn set(&mut self, patch: &[(&str, Value)], now: u64) {
+        for (key, value) in patch { self.value[*key] = value.clone(); }
+        self.value["wallMs"] = json!(now);
+        self.write();
+    }
+
+    /// 📜️ Appends an attempt, keeping the last eight.
+    pub fn attempt(&mut self, source: &str, digest: Option<&str>, outcome: &str, now: u64) {
+        let mut rows = self.value["attempts"].as_array().cloned().unwrap_or_default();
+        rows.push(json!({"source": source, "digest": digest, "outcome": outcome, "atMs": now}));
+        let drop = rows.len().saturating_sub(8);
+        self.value["attempts"] = Value::Array(rows.split_off(drop));
+        self.value["wallMs"] = json!(now);
+        self.write();
+    }
+
+    /// 📖️ The current record.
+    pub fn get(&self) -> &Value { &self.value }
+}
+
+/// 📖️ Reads the state file of an entry directory; `None` when absent or not closed.
+pub fn read_state(entry: &Path) -> Option<Value> {
+    let text = fs::read_to_string(entry.join("state.json")).ok()?;
+    validator("EntryState").validate_json(&text).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+fn last_json_line(text: &str) -> &str { text.trim().lines().rfind(|line| line.starts_with('{')).unwrap_or("") }
+
+/// 🪃️ Refreshes the boot program by running the `install` command of the source `<module_root>/🔁️replica/🥾️entry/*.mjs` with `runtime`: the source proves itself first, a lower or equal version never replaces the installed one and a refused update leaves the installed files untouched. Never panics; any failure is a `refused-selftest` result. `cancelled` is polled every 50 ms.
+pub fn maintain(worktree: &Path, module_root: &Path, store: Option<&Path>, entry: Option<&Path>, runtime: &Path, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Value {
+    let refused = |reason: String| json!({"action": "refused-selftest", "version": 1, "reason": reason.chars().take(512).collect::<String>()});
+    let source = module_root.join("🔁️replica").join("🥾️entry");
+    let Some(program) = fs::read_dir(&source).ok().and_then(|rows| rows.flatten().map(|row| row.path()).find(|path| path.extension().is_some_and(|extension| extension == "mjs"))) else { return json!({"action": "refused-incomplete", "version": 1, "reason": format!("no boot program in {}", source.display())}) };
+    let relative = module_root.strip_prefix(worktree).map_or_else(|_| module_root.to_string_lossy().into_owned(), |path| path.to_string_lossy().replace('\\', "/"));
+    let mut command = Command::new(runtime);
+    command.arg(&program).args(["install", "--worktree"]).arg(worktree).args(["--module", &relative]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    if let Some(store) = store { command.arg("--store").arg(store); }
+    if let Some(entry) = entry { command.env("SEMIO_FLEET_ENTRY_DIR", entry); }
+    let mut child = match command.spawn() { Ok(child) => child, Err(error) => return refused(error.to_string()) };
+    let (mut out, mut err) = (child.stdout.take().expect("piped stdout"), child.stderr.take().expect("piped stderr"));
+    let (sender, receiver) = mpsc::channel();
+    let reader = thread::spawn(move || { let (mut text, mut error) = (String::new(), String::new()); let _ = out.read_to_string(&mut text); let _ = err.read_to_string(&mut error); let _ = sender.send((text, error)); });
+    let started = std::time::Instant::now();
+    let (text, error) = loop {
+        if let Ok(done) = receiver.recv_timeout(Duration::from_millis(50)) { break done; }
+        if started.elapsed() >= timeout || cancelled() { let _ = child.kill(); let _ = child.wait(); return refused(if cancelled() { "cancelled".to_owned() } else { "the install command timed out".to_owned() }); }
+    };
+    let _ = child.wait();
+    let _ = reader.join();
+    match serde_json::from_str::<Value>(last_json_line(&text)) { Ok(result) if validator("EntryResult").validate_json(&result.to_string()).is_ok() => result, _ => refused(if error.is_empty() { if text.is_empty() { "the install command gave no result".to_owned() } else { text } } else { error }) }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

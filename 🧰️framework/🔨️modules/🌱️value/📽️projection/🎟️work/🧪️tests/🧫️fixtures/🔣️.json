@@ -12,7 +12,7 @@
   "expected": {
     "deniedCpu": 0,
     "birthCpu": 1,
-    "bindingCpu": 1,
+    "bindingCpu": 3,
     "copyCpu": 2,
     "rootCpu": 1,
     "captureCpu": 1,

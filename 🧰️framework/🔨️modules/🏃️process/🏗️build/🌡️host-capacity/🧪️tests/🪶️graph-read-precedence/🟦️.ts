@@ -1,7 +1,7 @@
 /** 🪶️ Contract: the graph read every waiting run depends on is not held back by those runs. On a 16 GB worker (m08: 5.1 GB available, 2 GB floor, 2.8 GB reserved by a ramping run that only waits for this very read) a read with a shrinkable minimum is served before older batch requests, passes the head-of-line barrier and, once it waited the bypass time, is admitted at its minimum against the reservation of a ramping grant that holds no memory yet (the host warden pauses that work if the memory is needed); a read without a minimum keeps the old order.
  * @see ../../📏️decision/🟦️.ts `decideHostCapacityV1` */
 import {expect,test} from "bun:test";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import {decideHostCapacityV1,readHostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=1_000_000_000,total=16384;

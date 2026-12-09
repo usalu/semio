@@ -1,0 +1,9 @@
+{
+  "first": "[package]\nname = 'first'\n",
+  "second": "[package]\nname = 'second'\n",
+  "live": "[package]\nname = 'live'\n",
+  "preparedLaneConsumers": [
+    "awaitCompilerProductLaneV1",
+    "withRepositoryCompilerStoreProductV1"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+ "maximumPollAgeSeconds": 30,
+ "blockingRefusals": ["stale-launcher"],
+ "messages": {
+  "en": {
+   "record": "{origin}: its readiness record says ready",
+   "poll": "{origin}: its live poll carries the current code and toolchain ({age} s old)",
+   "record-stale": "{origin}: its readiness record is not ready ({liveness}) and it has no live poll",
+   "poll-stale": "{origin}: its last poll is {age} s old, more than {maximum} s, and its readiness record is not ready ({liveness})",
+   "code-differs": "{origin}: it polls with other code than this machine runs",
+   "code-unknown": "{origin}: its poll or this machine carries no code digest, so it is not trusted without a fresh readiness record",
+   "platform-differs": "{origin}: it polls with another toolchain or platform than this machine",
+   "no-evidence": "{origin}: neither a readiness record nor a poll is known",
+   "launcher-refused": "{origin}: its readiness record refuses gate work ({refusal}) until the launcher of that machine is rebuilt, whatever it polls"
+  },
+  "de": {
+   "record": "{origin}: sein Bereitschaftsdatensatz sagt bereit",
+   "poll": "{origin}: seine aktive Abfrage trägt den aktuellen Code und die Toolchain ({age} s alt)",
+   "record-stale": "{origin}: sein Bereitschaftsdatensatz ist nicht bereit ({liveness}) und es gibt keine aktive Abfrage",
+   "poll-stale": "{origin}: seine letzte Abfrage ist {age} s alt, mehr als {maximum} s, und sein Bereitschaftsdatensatz ist nicht bereit ({liveness})",
+   "code-differs": "{origin}: er fragt mit anderem Code ab, als diese Maschine ausführt",
+   "code-unknown": "{origin}: seine Abfrage oder diese Maschine trägt keinen Code-Digest, ohne frischen Bereitschaftsdatensatz wird ihm nicht vertraut",
+   "platform-differs": "{origin}: er fragt mit anderer Toolchain oder Plattform ab als diese Maschine",
+   "no-evidence": "{origin}: weder ein Bereitschaftsdatensatz noch eine Abfrage ist bekannt",
+   "launcher-refused": "{origin}: sein Bereitschaftsdatensatz verweigert Gate-Arbeit ({refusal}), bis der Launcher dieser Maschine neu gebaut ist, was auch immer er abfragt"
+  }
+ }
+}

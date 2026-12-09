@@ -1,0 +1,81 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs
+@@ -95,6 +95,29 @@
+     fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+ }
+ 
++/// 📋 Classifies only closed offline, locked manifest inspection for the registered query admission.
++fn manifest_only(words: &[String]) -> bool {
++    if words.first().map(String::as_str) != Some("metadata") { return false; }
++    let (mut deps,mut locked,mut offline,mut frozen,mut format,mut manifest)=(false,false,false,false,false,false);
++    let mut at=1;
++    while at<words.len() {
++        let word=words[at].as_str();
++        match word {
++            "--no-deps" if !deps => deps=true,
++            "--locked" if !locked => locked=true,
++            "--offline" if !offline => offline=true,
++            "--frozen" if !frozen => frozen=true,
++            "--format-version" if !format => { at+=1; if words.get(at).map(String::as_str)!=Some("1") {return false;} format=true; },
++            "--format-version=1" if !format => format=true,
++            "--manifest-path" if !manifest => { at+=1; if !words.get(at).is_some_and(|value|!value.is_empty()&&!value.starts_with('-')) {return false;} manifest=true; },
++            _ if word.starts_with("--manifest-path=") && !manifest => { let value=&word["--manifest-path=".len()..]; if value.is_empty()||value.starts_with('-') {return false;} manifest=true; },
++            _ => return false,
++        }
++        at+=1;
++    }
++    deps&&format&&(frozen||locked&&offline)
++}
++
+ fn run(root: &Path, request: &Request<'_>) -> i32 {
+     let cwd = match std::env::current_dir() {
+         Ok(cwd) => cwd,
+@@ -124,8 +147,10 @@
+     if let (Some(cores), true) = (request.parallelism, compile) {
+         words.splice(1..1, ["-j".to_owned(), cores.to_string()]);
+     }
+-    let invocation: Vec<String> = ["tools", "exec", "--cwd"].into_iter().map(str::to_owned)
+-        .chain([cwd.to_string_lossy().into_owned(), "cargo".to_owned(), "--".to_owned()]).chain(words).collect();
++    let original: Vec<String> = request.cargo.iter().map(|word| (*word).to_owned()).collect();
++    let light = manifest_only(&original) && manifest_only(&words);
++    let invocation: Vec<String> = ["tools", "exec"].into_iter().map(str::to_owned)
++        .chain(light.then_some("--light".to_owned())).chain(["--cwd".to_owned(), cwd.to_string_lossy().into_owned(), "cargo".to_owned(), "--".to_owned()]).chain(words).collect();
+     launch.install();
+     let context = session::hooks::Context { root, cwd: &cwd, words: &hooked, fresh: request.fresh_lane, configuration: request.configuration, shared: compile && request.store == "shared", compile, hold: request.hold, stop: &interrupt };
+     let code = session::hooks::drive(&context, &|| crate::repo_cli::tools::try_light_exec(&invocation).or_else(|| { eprintln!("{}", unadmitted("cargo.try_light_exec")); None }));
+@@ -137,6 +162,15 @@
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++
++    #[test]
++    fn only_closed_frozen_manifest_inspection_is_light() {
++        let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/manifest-only.json")).unwrap();
++        for row in rows.as_array().unwrap() {
++            let args: Vec<String> = serde_json::from_value(row["args"].clone()).unwrap();
++            assert_eq!(manifest_only(&args),row["light"].as_bool().unwrap(),"{}",row["name"]);
++        }
++    }
+ 
+     #[test]
+     fn a_killed_owner_is_swept_and_a_live_owner_stays() {
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🧪️tests/manifest-only.json
+@@ -0,0 +1,17 @@
++[
++ {"name":"split manifest and version","args":["metadata","--no-deps","--offline","--locked","--format-version","1","--manifest-path","/tmp/a/Cargo.toml"],"light":true},
++ {"name":"frozen inline","args":["metadata","--frozen","--no-deps","--format-version=1","--manifest-path=Cargo.toml"],"light":true},
++ {"name":"implicit manifest","args":["metadata","--no-deps","--frozen","--format-version=1"],"light":true},
++ {"name":"resolved graph","args":["metadata","--locked","--offline","--format-version=1"],"light":false},
++ {"name":"unlocked","args":["metadata","--no-deps","--offline","--format-version=1"],"light":false},
++ {"name":"online","args":["metadata","--no-deps","--locked","--format-version=1"],"light":false},
++ {"name":"compiler","args":["build","--no-deps","--offline","--locked","--format-version=1"],"light":false},
++ {"name":"cargo config injection","args":["metadata","--no-deps","--frozen","--format-version=1","--config","build.rustc=x"],"light":false},
++ {"name":"unparsed separator","args":["metadata","--no-deps","--frozen","--format-version=1","--","build"],"light":false},
++ {"name":"manifest option as value","args":["metadata","--no-deps","--frozen","--format-version=1","--manifest-path","--offline"],"light":false},
++ {"name":"duplicate manifest","args":["metadata","--no-deps","--frozen","--format-version=1","--manifest-path=a","--manifest-path=b"],"light":false},
++ {"name":"missing format","args":["metadata","--no-deps","--frozen"],"light":false},
++ {"name":"alternate format","args":["metadata","--no-deps","--frozen","--format-version","2"],"light":false},
++ {"name":"toolchain selector","args":["+nightly","metadata","--no-deps","--frozen","--format-version=1"],"light":false},
++ {"name":"empty manifest","args":["metadata","--no-deps","--frozen","--format-version=1","--manifest-path="],"light":false}
++]

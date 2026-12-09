@@ -1,4 +1,5 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored rows that turn an answer of the cache (or the lack of one) into a refusal.
  * @see ./🧬️schema/🔣️.json */
@@ -25,5 +26,5 @@ export function graphRefusalOfV1(answer:GraphAnswerV1,body:string="",policy:type
   if(when.body!==undefined&&kind==="status"&&!text.includes(when.body))continue;
   return Object.freeze({code:row.code,status:typeof answer==="number"?answer:null,detail:text,transient:row.transient,deterministic:row.deterministic,stored:row.stored,text:`${row.en} / ${row.de}`});
  }
- throw Error("no refusal row matches");
+ throw refuseBuildV1("failed","graph-state.no-refusal-row-matches");
 }

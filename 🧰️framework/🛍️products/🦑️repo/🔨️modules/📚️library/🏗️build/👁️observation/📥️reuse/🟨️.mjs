@@ -21,11 +21,22 @@ const reference=/^SEMIO_(?:SOURCE_CLOSURE|CARGO_LOCK)_[a-f0-9]{64}$/u,prefix=/^S
 /** 🧷️ Rejects a retained helper whose Source or privately captured policies changed. */
 export function requireCurrentInferenceInventoryReuseV1(){if(implementationPinnedV1())return;if(epochURLs.some((url,index)=>revision(url,index)!==loadedEpoch[index]))throw staleImplementationV1("Stale inference inventory reuse implementation; restart required");}
 
+/** 📏️ The owners a captured document names: the members of its `projects` record, or its own members when it is that record. The value and text capacities grow with them, so a large slice is not refused by a bound sized for a small one. */
+export function inferenceReferenceOwnersV1(value){
+ const record=current=>typeof current==="object"&&current!==null&&!Array.isArray(current)&&!types.isProxy(current)?current:undefined,projects=record(record(value)?.projects);
+ return Object.keys(projects??record(value)??{}).length;
+}
+
+/** 📐️ The capacities of one capture: the floor of the policy, or the per-owner capacity times the owners when that is more. */
+export function inferenceReferenceCapacitiesV1(owners){
+ return Object.freeze({values:Math.max(policy.maximumValues,owners*policy.maximumValuesPerOwner),textBytes:Math.max(policy.maximumTextBytes,owners*policy.maximumTextBytesPerOwner)});
+}
+
 /** 📋️ Captures finite inert compact references without retaining mutable caller DATA. */
 export function captureInferenceInventoryReferencesV1(value){
- let values=0,text=0;const trail=[],active=new Set(),names=new Set(),charge=value=>{text+=Buffer.byteLength(value);if(text>policy.maximumTextBytes)throw Error("Inference reference text capacity exceeded");};
+ let values=0,text=0;const owners=inferenceReferenceOwnersV1(value),capacity=inferenceReferenceCapacitiesV1(owners),trail=[],active=new Set(),names=new Set(),charge=value=>{text+=Buffer.byteLength(value);if(text>capacity.textBytes)throw Error("Inference reference text capacity exceeded: more than "+capacity.textBytes+" bytes for "+owners+" owners");};
  const visit=(current,depth)=>{
-  if(++values>policy.maximumValues||depth>policy.maximumDepth)throw Error("Inference reference traversal capacity exceeded");
+  if(++values>capacity.values||depth>policy.maximumDepth)throw Error("Inference reference traversal capacity exceeded: "+(depth>policy.maximumDepth?"depth "+depth+" above "+policy.maximumDepth:"more than "+capacity.values+" values for "+owners+" owners"));
   if(typeof current==="string"){charge(current);return;}if(current===null||typeof current==="boolean"||typeof current==="number"&&Number.isFinite(current))return;
   if(typeof current!=="object"||types.isProxy(current)||active.has(current))throw Error("Inert acyclic inference DATA required");
   const array=Array.isArray(current),prototype=Object.getPrototypeOf(current);if(array?prototype!==Array.prototype:prototype!==Object.prototype&&prototype!==null)throw Error("Plain inference DATA required");const keys=Reflect.ownKeys(current);if(keys.length>policy.maximumMembers+(array?1:0)||keys.some(key=>typeof key!=="string"))throw Error("Bounded own inference members required: "+keys.length+" members, at most "+policy.maximumMembers+", at "+(trail.slice(0,8).join("/")||"the root"));if(array&&(current.length>policy.maximumMembers||keys.length!==current.length+1))throw Error("Dense inference DATA array required");

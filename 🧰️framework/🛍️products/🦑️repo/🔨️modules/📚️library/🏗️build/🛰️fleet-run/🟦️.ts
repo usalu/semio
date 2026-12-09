@@ -93,7 +93,7 @@ export type FleetTypecheckPortsV1=Readonly<{remote?:LandRemotePortV1;now?:()=>nu
 /** 🛰️ Runs the type check of a call on an idle worker through the port of the land gate: the named files (and each pair's script and declaration) travel as the identity delta, the worker runs `repo typecheck -- <files>` in its overlay of its own replica, waits for an idle worker at most `wait.seconds` (progress lines, cancellable), and its printed result is read back into the closed result. Never throws and never fails for fleet reasons: every other outcome is a `local` row with the fleet's reason and the caller runs the check here.
  * @see ../🚉️land/🛰️remote/🟦️.ts */
 export async function typecheckViaFleetV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;touched:TypecheckTouchedV1;language:FleetRunLanguageV1}>,ports:FleetTypecheckPortsV1={},limits:FleetRunPolicyV1=rules):Promise<Readonly<{ran:FleetRanV1;result?:TypecheckResultV1}>>{
- const local=(reason:string,detail=""):Readonly<{ran:FleetRanV1}>=>({ran:{where:"local",reason,detail:detail.slice(0,300)}}),files=[...new Set([...input.touched.check,...input.touched.pairs.flatMap(pair=>[pair.script,pair.declaration])])].sort();
+ const local=(reason:string,detail=""):Readonly<{ran:FleetRanV1}>=>({ran:{where:"local",reason,detail:detail.slice(0,readLandPolicyV1().gates.remote.detailCharacters)}}),files=[...new Set([...input.touched.check,...input.touched.pairs.flatMap(pair=>[pair.script,pair.declaration])])].sort();
  if(!files.length||files.length>limits.gate.maximumPaths)return local("options","paths");
  try{
   const changeset=fleetIdentityV1(input.root,files,(ports.now??Date.now)(),limits);

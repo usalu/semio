@@ -1,0 +1,12 @@
+{
+  "ambientTools": ["selectWorksheet", "artifactTree"],
+  "interactionOwners": [
+    { "interaction": "worksheets", "owner": { "kind": "tool", "id": "selectWorksheet" }, "editorOnly": false },
+    { "interaction": "cells", "owner": { "kind": "tool", "id": "selectCells" }, "editorOnly": true },
+    { "interaction": "artifact-tree", "owner": { "kind": "tool", "id": "artifactTree" }, "editorOnly": true }
+  ],
+  "panelSlots": [
+    { "panel": "s.stdio.xlsx.activity", "slot": { "kind": "status" }, "editorOnly": true },
+    { "panel": "framework.panel.artifact", "slot": { "kind": "tool", "id": "artifactTree" }, "editorOnly": true }
+  ]
+}

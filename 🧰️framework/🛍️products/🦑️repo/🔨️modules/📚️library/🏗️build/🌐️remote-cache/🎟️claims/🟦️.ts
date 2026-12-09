@@ -33,7 +33,7 @@ export interface ClaimTableV1{
  renew(namespace:string,kind:ClaimKindV1,key:string,request:Readonly<{owner:string;ttlMilliseconds:number}>):RenewOutcomeV1;
  release(namespace:string,kind:ClaimKindV1,key:string,owner:string):"released"|"absent";
  stored(namespace:string,kind:ClaimKindV1,key:string):void;
- await(namespace:string,kind:ClaimKindV1,key:string,timeoutMilliseconds:number,isStored:()=>Promise<boolean>):Promise<AwaitOutcomeV1>;
+ await(namespace:string,kind:ClaimKindV1,key:string,timeoutMilliseconds:number,isStored:()=>Promise<boolean>,signal?:AbortSignal):Promise<AwaitOutcomeV1>;
  claimed(namespace:string,kind:ClaimKindV1,key:string):boolean;
  sweep():void;
  summary():ClaimSummaryV1;
@@ -92,16 +92,19 @@ export function createClaimTableV1(options:ClaimTableOptionsV1={}):ClaimTableV1{
    drop(address);wake(address,"lapsed");return "released";
   },
   stored(namespace,kind,key){const address=id(namespace,kind,key);drop(address);wake(address,"stored");},
-  async await(namespace,kind,key,timeoutMilliseconds,isStored){
+  async await(namespace,kind,key,timeoutMilliseconds,isStored,signal){
    const address=id(namespace,kind,key),limit=Math.min(policy.maximumAwaitMilliseconds,Math.max(0,Math.floor(timeoutMilliseconds)));
-   if(waiting>=maximumWaiters)return {state:"timeout"};
+   if(signal?.aborted===true||waiting>=maximumWaiters)return {state:"timeout"};
    if(await isStored())return {state:"stored"};
    if(!live(address,now()))return {state:"lapsed"};
    return new Promise<AwaitOutcomeV1>(resolve=>{
-    const waiter:Waiter={resolve,timer:undefined},set=waiters.get(address)??new Set<Waiter>();
-    waiter.timer=setTimeout(()=>{set.delete(waiter);if(set.size===0&&waiters.get(address)===set)waiters.delete(address);waiting--;resolve({state:"timeout"});},limit);
-    set.add(waiter);waiters.set(address,set);waiting++;
-    void isStored().then(done=>{if(done&&set.has(waiter)){set.delete(waiter);if(waiter.timer)clearTimeout(waiter.timer);waiting--;resolve({state:"stored"});}},()=>{});
+    let settled=false;
+    const finish=(outcome:AwaitOutcomeV1):void=>{if(settled)return;settled=true;signal?.removeEventListener("abort",hangup);resolve(outcome);};
+    const waiter:Waiter={resolve:finish,timer:undefined},set=waiters.get(address)??new Set<Waiter>();
+    const hangup=():void=>{if(settled)return;set.delete(waiter);if(waiter.timer)clearTimeout(waiter.timer);if(set.size===0&&waiters.get(address)===set)waiters.delete(address);waiting--;finish({state:"timeout"});};
+    waiter.timer=setTimeout(()=>{set.delete(waiter);if(set.size===0&&waiters.get(address)===set)waiters.delete(address);waiting--;finish({state:"timeout"});},limit);
+    set.add(waiter);waiters.set(address,set);waiting++;signal?.addEventListener("abort",hangup,{once:true});
+    void isStored().then(done=>{if(done&&set.has(waiter)){set.delete(waiter);if(waiter.timer)clearTimeout(waiter.timer);waiting--;finish({state:"stored"});}},()=>{});
    });
   },
   claimed(namespace,kind,key){return live(id(namespace,kind,key),now())!==undefined;},
@@ -153,7 +156,7 @@ export async function answerClaimRequestV1(input:ClaimRouteInputV1):Promise<Resp
   const denied=input.authorize(false);if(denied)return denied;
   const asked=Number(input.url.searchParams.get("timeoutMilliseconds")??policy.maximumAwaitMilliseconds);
   if(!Number.isFinite(asked)||asked<0)return bad("timeoutMilliseconds invalid");
-  return json(200,await input.table.await(namespace,kind,key,asked,()=>input.has(namespace,kind,key)));
+  return json(200,await input.table.await(namespace,kind,key,asked,()=>input.has(namespace,kind,key),input.request.signal));
  }
  if(method!=="POST")return new Response("Method not allowed\n",{status:405,headers:{allow:"POST"}});
  const denied=input.authorize(true);if(denied)return denied;

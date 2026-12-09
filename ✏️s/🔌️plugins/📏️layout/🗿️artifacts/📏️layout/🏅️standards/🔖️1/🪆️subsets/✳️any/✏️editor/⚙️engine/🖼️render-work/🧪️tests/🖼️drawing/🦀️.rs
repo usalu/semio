@@ -88,3 +88,32 @@ fn live_drawing_fits_an_original_png_and_path_to_the_page_and_frame() {
     }
     assert!(drawing_layers.next().is_none());
 }
+
+#[test]
+fn drawing_retirement_quote_is_exact_for_every_drawing_fixture() {
+    let corpus: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../⚙️engine/🎬️scene/🧵️drawing/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let content = corpus["cases"][0]["content"].clone();
+    let original = FixtureSource::from_owner(serde_json::from_value::<DrawingSnapshot>(content).unwrap());
+    let read = || ChildAdmissionRead {
+        source: erase_child_admission_source(original.borrow(), 0x4348494c),
+        admitter: &DRAWING_ADMITTER,
+        vector: &DRAWING_VECTOR_SOURCE,
+    };
+    let reads = [read(), read()];
+    let mut doc = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    for page in &mut doc.pages { page.frames.clear(); page.layers.clear(); page.parent_page_id = None; }
+    doc.stories.clear();
+    doc.background_drawing = Some(member("law-document", "law-document-drawing"));
+    doc.pages[1].background_drawing = Some(member("law-page", "law-page-drawing"));
+    let page_id = &doc.pages[1].id;
+    for cut in [1, 24, 4096, usize::MAX] {
+        let mut work = LayoutRenderWork::new();
+        work.prepare(&doc, CanvasRenderInput::preview(page_id, [0.0, 0.0, 1.0])).unwrap();
+        let mut payer = caller();
+        for _ in 0..cut {
+            if payer.turn(TURN, |cx| work.advance_from_source(&doc, None, cx, Some(&reads))).unwrap() { break }
+        }
+        payer.retire(STOCK);
+        retire(work);
+    }
+}

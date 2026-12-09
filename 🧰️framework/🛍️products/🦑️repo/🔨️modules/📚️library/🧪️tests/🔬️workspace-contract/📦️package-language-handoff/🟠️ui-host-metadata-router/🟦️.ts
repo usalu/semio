@@ -4,7 +4,6 @@ import { resolveTestLevel } from "../../../../../../../../🔨️modules/🏃️
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { partitionNextestExecutionFilters } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { BundleScript, ScriptRouter } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { contractRoot } from "../../🏗️shared-fixtures/🟦️.ts";
 import { inputRoot, routerInvocation } from "../🟢️harness/🟦️.ts";
@@ -60,9 +59,9 @@ export function registerUiHostMetadataRouterTests(): void {
         const imported: string[] = [], called: string[] = [];
         const calls: unknown[][] = [];
         const dependencies = {
-          BundleScript, ScriptRouter, resolve, readCargoTestPolicyV1: (environment:unknown) => {expect(environment).toBe(process.env);return {version:1};}, buildBudgetMs: buildBudgetMs, resolveTestLevel: resolveTestLevel,
+          BundleScript, ScriptRouter, resolve, buildBudgetMs: buildBudgetMs, resolveTestLevel: resolveTestLevel,
           runScriptMain: async (value: ScriptRouter, ...rest: unknown[]) => { expect(rest).toEqual([]); router = value; },
-          runCargoTestsV1: async (...args: unknown[]) => { calls.push(args); if (refuse) throw new Error("native delegation refused"); },
+          runNativeCargoTestsV1: async (...args: unknown[]) => { calls.push(args); if (refuse) throw new Error("native delegation refused"); },
           runBudgetedTestCommand: async (...args: unknown[]) => { calls.push(args); if (refuse) throw new Error("native delegation refused"); },
           loadInputFixture: async (specifier: string) => {
             const oracle = oracles.find((row) => row.importSpecifier === specifier);
@@ -86,7 +85,6 @@ export function registerUiHostMetadataRouterTests(): void {
           const args = ["--no-fail-fast", ...row.rest];
           expect(calls).toEqual([[process.execPath, [expected.browserHost.script], { cwd: packageRoot, budgetMs: buildBudgetMs() }], [{manifestPath:join(packageRoot,"Cargo.toml"),packages:[expected.cargo.name],cwd:packageRoot,extraArgs:args},{version:1}]]);
           expect(process.env.SEMIO_TEST_LEVEL).toBe(row.level);
-          expect(partitionNextestExecutionFilters(args)).toEqual(row.partition);
           expect(imported).toEqual([]);
         }
         for (const row of expected.checks) {

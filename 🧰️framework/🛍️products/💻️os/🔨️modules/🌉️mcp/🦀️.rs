@@ -36,6 +36,7 @@ use semio_os_mcp_workspace::gateway_backend::{GatewayBackends, SharedWorkspace};
 use semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_hub_remote::remote::exchange_delegated_session_v1;
+use semio_os_mcp_routing::routing_and_shell_routed::FIRST_ROUTE_SLOT;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_routing::routing_and_shell_routed::capability_instance_slot;
 
@@ -112,12 +113,12 @@ fn parse_revision_stamp(value: &serde_json::Value) -> Option<RevisionStamp> {
 /// 🎯️ Decodes the capability owner's catalog route before a capability-less history read.
 #[cfg(not(target_arch = "wasm32"))]
 fn action_instance_slot(catalog: &Catalog, capability_id: Option<&str>) -> u32 {
-    capability_id.and_then(|id| capability_instance_slot(catalog, id)).unwrap_or(0)
+    capability_id.and_then(|id| capability_instance_slot(catalog, id)).unwrap_or(FIRST_ROUTE_SLOT)
 }
 
 #[cfg(target_arch = "wasm32")]
 fn action_instance_slot(_catalog: &Catalog, _capability_id: Option<&str>) -> u32 {
-    0
+    FIRST_ROUTE_SLOT
 }
 
 fn action_caller_context(arguments: &serde_json::Value) -> Result<Option<semio_framework::ViewModel>, GatewayError> {

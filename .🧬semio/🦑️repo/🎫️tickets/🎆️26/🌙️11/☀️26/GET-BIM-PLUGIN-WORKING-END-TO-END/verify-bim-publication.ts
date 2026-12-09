@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 const root = process.cwd();
 const sourceRoot = resolve(process.env.BIM_SOURCE_ROOT ?? root);
-const module = resolve(root, ".cache/b/p/m/browser/prototype/modules/🏬️bim");
+const module = resolve(root, process.env.BIM_PUBLICATION_MODULE ?? ".cache/b/p/m/browser/prototype/modules/🏬️bim");
 const api = resolve(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts");
 const { liveSourceSha256V1, parseComponentSourcesV1, readComponentSourceVerdictV1 } = await import(pathToFileURL(api).href);
 const receipt = await Bun.file(resolve(module, "🧾️receipt.json")).json();

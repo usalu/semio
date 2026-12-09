@@ -3,7 +3,7 @@
   "emoji": "🏗️",
   "status": "open",
   "description": "Get fem plugin (✏️s/🔌️plugins/🏗️fem) working end to end: Rust compiles and tests pass (engine, 2d/3d artifacts, receiving, sqlite, bridge), TS packages build/test, plugin loads in s and exposes its artifacts. Opus 5.5 coordinates, Sonnet 5.5 agents execute, Haiku 5.5 agents explore/audit. Fall back to native tools if the shared work fleet mechanism fails. Fix fundamental unrelated issues found along the way.",
-  "summary": "Verified the 2D and 3D FEM editors and standalone viewers in staged Chromium. The final edited-archive replays restored the exact model and settled results, and the predecessor actors retired with local interaction reads enabled. The follow-up report records analysis recovery, deformation, mesh and interaction regressions and the outstanding native verification limits.",
+  "summary": "The FEM plugin works end to end. Command-panel commands stalled forever because retained scope credits pinned the Source stock. `adopt_original_credit` now takes the scope and narrows the credit to the budget, so unspent items, copy bytes and work return to Source stock at once. A regression test (receiving-admission) covers it. After the 2026-12-08 03:22 bugcheck, the tree damage was repaired: a replica schema deadlock (journal reader updated byte-exactly from fleet blobs, service restarted) and g1-m06's mass delete (restore-fleet-puts.py restored about 29k missing puts from hash-verified store blobs). The pipeline now wipes corrupt PDB lanes after a crash. Leftover ungated [stallprobe]/[PROBE4] debug probes were removed, and the matrix harness refId now scrolls the virtualised tree. Full browser matrix: 2D 180/180, 3D 200/201 (the one flake passes on rerun), viewer2d 9/9, viewer3d 10/10. On the probe-free build, the actions and playback areas pass 35/35 in both 2D and 3D with 0 console errors. Evidence: fem-end-to-end-evidence-2026-12-08.md. Optional typed refusal (fix c) and two unrelated unit failures that predate this work are listed there as not done.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2792"
   },
@@ -15,7 +15,9 @@
     "c1a9e8ee-7a41-4547-b8ba-61f840745b3a",
     "434a0eee-5e02-4413-aef9-2bfc58a0a19e",
     "752c64c1-479b-4efb-8a6e-c649d551b6c6",
-    "1bbfc061-092b-4ed3-8cd6-d2c5a260d8ee"
+    "1bbfc061-092b-4ed3-8cd6-d2c5a260d8ee",
+    "89bbac97-1423-45a3-9aec-19ce2dd81fff",
+    "63ecab44-3289-4d60-b9e6-723f281c5ebd"
   ],
   "interactions": [
     {
@@ -695,6 +697,114 @@
       "client": "claude-code",
       "checkpoint": "",
       "prompt": "Get fem plugin working end to end (2026-12-04 pass): close the open items from the 12/02 follow-up — WGPU browser renderer replays for 2D/3D editors (3D model mesh draws), frame supersession and World3D geometry lease repairs verified in a freshly linked browser build, native tests green, TS packages build/test, plugin loads in s. Opus coordinates, Sonnet agents execute, Haiku agents audit. Fall back to native tools if the fleet mechanism fails.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-07 04:31:46",
+      "author": "ueli",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "4061a9d158ad69a5ebcf89805758cf11c1317c8f",
+      "summary": "FEM plugin works end to end. On the final build r19: 2D matrix 180/180 PASS, 3D matrix 201 PASS / 0 FAIL / 3 SKIP (features the 3D app does not have), viewer2d 9/9, viewer3d 10/10.\n\nFixes this round:\n- Press-settlement unfunded freeze: the publication pump now hands an indivisible quote back to the next turn.\n- Press/follow deadlock: a writer now waits on the follow only behind a retained read of its own slot.\n- Re-solve job step batches now queue on the Background lane. The inspection edit appeared after 18.6 s; it now appears after 4.4 s.\n- Commit ingress spin: the Tick's tool follow alone kept the shared command source pending, and the parked Commit idled about 1500 turns (4 s) until maintenance retired it. A parked command now retires the follow on its own turn (`capture_command_host_event_route`), so the edit appears after 2.2 s. Law `a_command_parked_only_behind_the_tool_follow_drives_it_on_its_own_turn` added. The gate was found with first-wins silent-gate diagnostics along the whole command path; these are kept.\n\nRobustness:\n- Matrix: `--resume`, which also reruns harness-error rows; relaunch after a Chromium crash; a fixed precondition in the results-display check.\n- Pipeline: reboot in-flight guard, FEM_JOBS cap, and a low-disk guard.\n- Windows bugcheck triage tooling.\n- Open, and needs elevation (the user's): run `windows-bugcheck-triage.ps1` elevated on each Windows worker to name the faulting third-party driver.\n\nStill open:\n- Re-solve orchestration takes about 16 s for 24 PCG iterations. The fix path is in fem-resolve-latency-2026-12-06.md §4.\n\nReports: final-status-2026-12-06.md, commit-ingress-spin-2026-12-06.md, shared-source-retirement-2026-12-07.md, fem-resolve-latency-2026-12-06.md, press-settlement-unfunded-root-cause-2026-12-06.md, browser-command-stall-residual-2026-12-06.md, windows-worker-crash-2026-12-06.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️📺️renderer🗃️🧑‍🎨engine🗃️🧪️tests🗃️🏁️uicloseandjobadmission💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️📺️renderer🗃️🧑‍🎨engine🗃️🧱️elements🗃️🔌️pluginruntime🗃️🛰️runtimesingletons💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🏁️closemaintenance🗃️📣️hosteventrouting💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️📥️staging🗃️🏗️ctxbuilders💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️📺️renderer🗃️🧑‍🎨engine🗃️🧱️elements🗃️🔌️pluginruntime💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️📺️renderer🗃️🧑‍🎨engine🗃️🧱️elements🗃️🔌️pluginruntime🗃️🚚️handleturndrive💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️⚛️reactor🗃️🏃️runtime🗃️🎞️command🗃️📥️custody🗃️🛂️manifest💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️⚛️reactor🗃️🏃️runtime🗃️🔄️exchange🗃️🔀️pluginexchange💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️⚛️reactor🗃️🔄️turn🗃️⌨️commandingressturn💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🎮️command🗃️🎟️typed💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🛠️toolmachine🗃️🧵️settlement💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧪️tests🗃️🔬️apptypedcommandfulloperation🗃️🧾️sourcerejectionanchorsandhostlane💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🏪️stores🗃️📥️staging🗃️📮️actioningress💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️📨️dispatch🗃️📥️staging🗃️⌨️typedcommand💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️📨️dispatch🗃️📥️staging🗃️📣️hosteventrouting💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🔌️pluginappimpl💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🖼️render🗃️📥️staging🗃️🛠️toolmachine💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🧷️commandroutes🗃️📥️staging🗃️🚦️actions💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🧾️typedoperations🗃️📥️staging🗃️⌨️typing💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🧾️typedoperations🗃️📥️staging🗃️📬️publication🗃️🏃️mountedrunandpump💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🧾️typedoperations🗃️📥️staging🗃️📬️publication🗃️🔁️stallwitnessandunitadvance💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🧵️instance🗃️🪢️members🗃️📥️staging🗃️📨️actiondispatch💻🦀️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-07 22:40:55",
+      "author": "",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Goal re-set after the machine crash: re-verify the FEM plugin end to end on the live servers (2D, 3D, viewer2d, viewer3d matrices) and fix any regression.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-08 20:45:04",
+      "author": "ueli",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "The FEM plugin works end to end. Command-panel commands stalled forever because retained scope credits pinned the Source stock. `adopt_original_credit` now takes the scope and narrows the credit to the budget, so unspent items, copy bytes and work return to Source stock at once. A regression test (receiving-admission) covers it. After the 2026-12-08 03:22 bugcheck, the tree damage was repaired: a replica schema deadlock (journal reader updated byte-exactly from fleet blobs, service restarted) and g1-m06's mass delete (restore-fleet-puts.py restored about 29k missing puts from hash-verified store blobs). The pipeline now wipes corrupt PDB lanes after a crash. Leftover ungated [stallprobe]/[PROBE4] debug probes were removed, and the matrix harness refId now scrolls the virtualised tree. Full browser matrix: 2D 180/180, 3D 200/201 (the one flake passes on rerun), viewer2d 9/9, viewer3d 10/10. On the probe-free build, the actions and playback areas pass 35/35 in both 2D and 3D with 0 console errors. Evidence: fem-end-to-end-evidence-2026-12-08.md. Optional typed refusal (fix c) and two unrelated unit failures that predate this work are listed there as not done."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-09 12:47:16",
+      "author": "",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Status report on the FEM end-to-end goal (progress, problems, resource use) and clean long-term proposals to speed up project and framework development for future agents.",
       "llm": "opus-5-5",
       "effort": "medium"
     }

@@ -5,7 +5,7 @@ import type { ScriptInvocation } from "../../../../../../🔨️modules/🏃️p
 import type { CatalogObservationV1 } from "../🧾️catalog-receipt/🟦️.ts";
 import { CATALOG_RECEIPT_FILE, catalogInputsDigestV1, readCatalogReceiptV1, recordingCatalogViewV1, writeCatalogReceiptV1 } from "../🧾️catalog-receipt/🟦️.ts";
 import { defaultPlaygroundVariant } from "../🎮️playground/⭐️default/🟦️.ts";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readSync, rmSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { RegistryCatalogInputView } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
@@ -22,6 +22,7 @@ import { buildPlaygroundSession } from "../🎮️playground/🧭️session/🟦
 import { type GeneratedCatalogProjection, filterProjectedPluginRegistry, registryModuleDirectories } from "../📖️catalog-view/🟦️.ts";
 import { findNewContractPluginRoots, validatePlaygroundRegistry, validateTaxonomyTree } from "../🗿️taxonomy-validation/🟦️.ts";
 import { SHIPPED_COMPONENT_PROFILE, componentDeliverableV1 } from "../../📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🟦️.ts";
+import { writeGeneratedFileIfChanged } from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🗂️files/🟦️.ts";
 
 
 export function emitTypeScript(entries: DeployedRegistryEntryV1[], directories: readonly ModuleDirectory[], outputRoot = parseCatalogPublicationV1(neutralPublication).outputRoot): string {
@@ -554,7 +555,7 @@ export function publishCatalogFilesV1(outDir:string,files:Readonly<Record<string
     for (const path of actual.files) if (!expectedFiles.has(path)) rmSync(join(outDir, path), { force: true });
     for (const path of actual.directories.sort((left, right) => right.split("/").length - left.split("/").length)) if (!expectedDirectories.has(path)) rmSync(join(outDir, path), { recursive: true, force: true });
     for (const path of expected.directories) mkdirSync(join(outDir, path), { recursive: true });
-    for (const [name, content] of Object.entries(files)) { mkdirSync(dirname(join(outDir, name)), { recursive: true }); writeFileSync(join(outDir, name), content); }
+    for (const [name, content] of Object.entries(files)) writeGeneratedFileIfChanged(join(outDir, name), content);
 }
 
 /** 🔁️ Whether the catalog published at `outDir` is byte-identical to `files`: the same file set and the same content of every file, so a catalog generated before a manifest edit is stale by content and never by timestamp. */

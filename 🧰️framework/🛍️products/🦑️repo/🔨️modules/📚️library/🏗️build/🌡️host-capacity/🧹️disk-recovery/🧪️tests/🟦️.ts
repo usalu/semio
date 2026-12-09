@@ -50,6 +50,8 @@ test("the registry is closed: unique ids and priorities, a command and a bound i
  for(const item of rows)expect(item.command.startsWith("repo ")||item.command.startsWith("hdiutil ")||item.command.startsWith("cd ")).toBe(true);
  expect(()=>requireDiskWritersV1([row("a",1),row("a",2)])).toThrow();
  expect(()=>requireDiskWritersV1([row("a",1,{collector:"manual"}),row("b",2)])).toThrow();
+ expect(()=>requireDiskWritersV1([row("a",1,{collector:"manual",relief:"none",class:"content"})])).toThrow();
+ expect(requireDiskWritersV1([row("a",1,{collector:"manual",relief:"none",class:"derivable"})])).toHaveLength(1);
 });
 
 test("every command the registry names is a command that exists: a cache area that is in the ledger, `repo cache gc`, `repo cache cas gc`, the doctor repair or the manual image removal",()=>{
@@ -314,6 +316,17 @@ test("the real writers bind the registry: every writer that gives bytes to the h
  for(const writer of counting.filter(item=>item.row.collector==="ledger"&&item.row.relief==="host"))await writer.collect!({needBytes:1});
  const areas=new Set(counting.filter(item=>item.row.collector==="ledger"&&item.row.relief==="host").map(item=>/--area=([a-z0-9,-]+)/u.exec(item.row.command)?.[1]??"*"));
  expect(spawned).toBe(areas.size);
+});
+
+/** 🛡️ Contract: no disk writer of the registry, the host reclaim included, may select the user installation store (`~/.local/share/semio/repo`, `%LOCALAPPDATA%\\Semio\\repo`) or any directory above it: its generations and records are retired only by the installer itself, under its lock. */
+test("no disk writer can select the user installation store: no root is the store, below it or above it",()=>{
+ const home=fresh(),stores=[join(home,".local","share","semio","repo"),join(home,"AppData","Local","Semio","repo")];
+ const expand=(template:string)=>template.replaceAll("{store}",join(home,"store")).replaceAll("{workspace}",join(home,"work")).replaceAll("{home}",home).replaceAll("{tmp}",join(home,"tmp")).replaceAll("{uid}","501");
+ expect(DISK_WRITERS_V1.length).toBeGreaterThan(0);
+ for(const writer of DISK_WRITERS_V1)for(const store of stores){
+  const root=expand(writer.root).replace(/\/+$/u,"");
+  expect(root===store||root.startsWith(store+"/")||store.startsWith(root+"/"),writer.id+" selects "+store).toBe(false);
+ }
 });
 
 /** 🔢️ Contract: under an inode shortage the sweep runs the collectors by expected inodes reclaimed (dependency generations first, the registry's inode rank), not by byte priority; each ledger row spawns the collector of its own area only, so one slow area never starves the next, and an independent model of the order agrees. */

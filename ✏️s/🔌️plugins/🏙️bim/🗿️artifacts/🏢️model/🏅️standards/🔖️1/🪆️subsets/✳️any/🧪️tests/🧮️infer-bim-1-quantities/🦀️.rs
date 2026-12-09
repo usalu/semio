@@ -50,7 +50,7 @@ pub fn adapter() -> Adapter {
     let mut built = Adapter::new("rust");
     #[cfg(feature = "sut")]
     {
-        built = built.subject("quantities-building", subject::building).subject("quantities-storey-move", subject::storey_move);
+        built = built.subject("quantities-building", subject::building).subject("quantities-frame-joins", subject::building).subject("quantities-storey-move", subject::storey_move);
     }
     built
 }

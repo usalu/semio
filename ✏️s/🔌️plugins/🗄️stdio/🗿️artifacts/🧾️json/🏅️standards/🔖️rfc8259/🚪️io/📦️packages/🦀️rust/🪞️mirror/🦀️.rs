@@ -1,0 +1,101 @@
+//! 🪞️ The mirrored module nest of this crate, kept out of the lib root so the root stays pure wiring.
+
+pub mod io_registry {
+    use crate::standards::v_rfc8259::subsets::base::io::io_registry as v_rfc8259;
+    use {semio_plugin::io::ComposeError,semio_plugin::io::ComposedArtifact,semio_plugin::io::ComposerEntry,semio_framework_artifact_reference::Dialect,semio_plugin::io::ErasedComposeSource};
+    use std::sync::OnceLock;
+
+    static ENTRIES: OnceLock<Vec<&'static ComposerEntry>> = OnceLock::new();
+
+    // 🚫️async: E1 pure table accessor consumed by OnceLock::get_or_init's sync closure — see R9
+    pub fn entries() -> &'static [&'static ComposerEntry] {
+        ENTRIES.get_or_init(|| v_rfc8259::entries().iter().collect()).as_slice()
+    }
+
+    // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+    pub fn compose(target: Dialect, sources: &[ErasedComposeSource]) -> Result<ComposedArtifact, ComposeError> {
+        let entry = entries().iter().find(|e| e.writes == target).ok_or_else(|| ComposeError { message: format!("JsonComposer: no entry writes {:?}", target), diagnostics: Vec::new() })?;
+        ::semio_framework_async::poll::resolve_ready((entry.compose)(sources))
+    }
+
+}
+#[path = "."]
+pub mod standards {
+    #[path = "."]
+    pub mod v_rfc8259 {
+        #[path = "."]
+        pub mod subsets {
+            #[path = "."]
+            pub mod base {
+                #[path = "."]
+                pub mod schema {
+                    pub use semio_s_artifact_stdio_json_schema_2::standards::v_rfc8259::subsets::base::schema::*;
+                    pub use semio_s_artifact_stdio_json_schema::standards::v_rfc8259::subsets::base::schema::snapshot;
+                    pub use semio_s_artifact_stdio_json_schema::standards::v_rfc8259::subsets::base::schema::inferences;
+                    pub use semio_s_artifact_stdio_json_mutations::standards::v_rfc8259::subsets::base::schema::diff;
+                    pub use semio_s_artifact_stdio_json_mutations::standards::v_rfc8259::subsets::base::schema::mutations;
+                }
+                #[path = "."]
+                pub mod io {
+                    #[path = "../../../../🪆️subsets/🧱️base/🚪️io/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                    #[path = "."]
+                    pub mod text {
+                        pub use semio_s_artifact_stdio_json_mutations_2::standards::v_rfc8259::subsets::base::io::text::*;
+                        pub use semio_s_artifact_stdio_json_schema::standards::v_rfc8259::subsets::base::io::text::snapshot;
+                        #[path = "."]
+                        pub mod mutations {
+                            pub use semio_s_artifact_stdio_json_mutations::standards::v_rfc8259::subsets::base::io::text::mutations::*;
+                            #[path = "../../../../🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/✏️set-member/🦀️.rs"]
+                            pub mod set_member;
+                            #[path = "../../../../🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/📤️remove-array-element/🦀️.rs"]
+                            pub mod remove_array_element;
+                            #[path = "../../../../🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🗑️remove-member/🦀️.rs"]
+                            pub mod remove_member;
+                            #[path = "../../../../🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/📥️insert-array-element/🦀️.rs"]
+                            pub mod insert_array_element;
+                            #[path = "../../../../🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🔢️set-scalar/🦀️.rs"]
+                            pub mod set_scalar;
+                        }
+                        pub use semio_s_artifact_stdio_json_mutations::standards::v_rfc8259::subsets::base::io::text::diff;
+                    }
+                    #[path = "."]
+                    pub mod sqlite {
+                        #[path = "."]
+                        pub mod snapshot {
+                            pub use semio_s_artifact_stdio_json_schema::standards::v_rfc8259::subsets::base::io::sqlite::snapshot::*;
+                        }
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod geojson {
+                #[path = "."]
+                pub mod schema {
+                    pub use semio_s_artifact_stdio_json_schema::standards::v_rfc8259::subsets::geojson::schema::*;
+                }
+                #[path = "."]
+                pub mod io {
+                    #[path = "../../../../🪆️subsets/🌍️geojson/🚪️io/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
+            }
+            #[path = "."]
+            pub mod i_json {
+                #[path = "."]
+                pub mod schema {
+                    pub use semio_s_artifact_stdio_json_schema_2::standards::v_rfc8259::subsets::i_json::schema::*;
+                    pub use semio_s_artifact_stdio_json_mutations_2::standards::v_rfc8259::subsets::i_json::schema::mutations;
+                }
+                #[path = "."]
+                pub mod io {
+                    #[path = "../../../../🪆️subsets/🛜️i-json/🚪️io/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
+            }
+        }
+    }
+}

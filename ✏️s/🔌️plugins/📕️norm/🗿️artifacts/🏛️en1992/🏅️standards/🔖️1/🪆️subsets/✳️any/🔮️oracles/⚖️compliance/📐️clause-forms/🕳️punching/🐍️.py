@@ -80,7 +80,7 @@ def p05(case):
         limit = ndp("ndp.en1992.punch-vrdmax-factor", annex) * (1.4 if approval else 1.0) * vrdc
         shown = beta * (n["v_ed"] - n.get("delta_v", 0.0)) / (u1 * d)
     else:
-        limit = 0.5 * nu_of(n["fck"]) * fcd_of(annex, n["fck"])
+        limit = 0.5 * nu_of(annex, n["fck"]) * fcd_of(annex, n["fck"])
         shown = beta * (n["v_ed"] - n.get("delta_v", 0.0)) / (u0 * d)
     return {"util_max": shown / limit}
 

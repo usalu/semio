@@ -18,7 +18,7 @@ definition: 'steps' '=' '[' step* ']' ;
 step: 'id' '=' text 'title' '=' text ('description' '=' text)? 'blocks' '=' '[' question* ']' ;
 question: 'id' '=' text 'label' '=' text 'kind' '=' text questionField* ;
 questionField: questionName '=' value | 'condition' '{' expression? '}' ;
-questionName: 'description' | 'required' | 'placeholder' | 'default' | 'min' | 'max' | 'step' | 'unit' | 'text' | 'options' | 'fields' | 'schema' | 'src' | 'accept' | 'fixture-slug' | 'params' ;
+questionName: 'description' | 'required' | 'placeholder' | 'default' | 'min' | 'max' | 'step' | 'unit' | 'text' | 'options' | 'fields' | 'schema' | 'src' | 'accept' | 'example-id' | 'params' ;
 response: 'id' '=' text 'submitted-at' '=' text 'definition-version' '=' text 'answers' '=' '[' answer* ']' ;
 answer: 'question-id' '=' text 'label' '=' text 'kind' '=' text 'value' '=' value ;
 value: text | '[' item* ']' | '{' entry* '}' ;

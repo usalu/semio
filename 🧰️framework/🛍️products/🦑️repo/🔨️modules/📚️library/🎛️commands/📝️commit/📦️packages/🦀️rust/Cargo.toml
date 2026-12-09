@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-commit"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native micro-commit and bundle commit workflow of the repository command line"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-commit"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-repo-commit-core = { path = "../../🧱️core/📦️packages/🦀️rust" }
+semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[[test]]
+name = "corpus"
+path = "../../🧪️tests/🧱️corpus/🦀️.rs"
+
+[[test]]
+name = "repository"
+path = "../../🧪️tests/🗄️repo/🦀️.rs"

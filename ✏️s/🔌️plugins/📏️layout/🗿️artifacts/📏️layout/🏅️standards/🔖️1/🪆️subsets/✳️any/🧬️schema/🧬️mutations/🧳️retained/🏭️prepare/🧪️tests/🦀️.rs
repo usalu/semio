@@ -3,7 +3,7 @@ use protocol::{PagedOneItemEdit,PagedOneItemEditStep};
 use semio_framework_job_context::{Generation,OperationId,OriginalJobDecodeOwner,OriginalTurnFailure,OriginalTurnPrimary};
 use semio_framework_job_testing_caller::OriginalJobFixtureCaller;
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory,OwnedValueRetirementFactory};
-use semio_framework_value::snapshot_projection::post::testing::PostFixture;
+use crate::post_fixture::PostFixture;
 use semio_framework_value_clone_source_testing::{FixtureSource,drive::drive};
 use std::sync::Arc;
 

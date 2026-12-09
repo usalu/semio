@@ -4,7 +4,8 @@ import { evaluate } from "mathjs";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import Ajv from "ajv";
-import fixture from "./🔣️.json";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import fixture from "./🧫️fixtures/🔣️.json";
 
 const definition = (text: string, name: string): string => {
   const start = text.indexOf("\\newcommand{\\" + name + "}");
@@ -37,7 +38,7 @@ export function verifyPageChromeBorders(): void {
     assert.ok(Math.abs(width - row.width) < 1e-8);
     assert.equal(width, oracle);
     assert.equal(row.borders, 1);
-    if (row.label) assert.ok(readFileSync(new URL("./" + row.language + ".tex", import.meta.url), "utf8").includes("left={" + row.label + "}"));
+    if (row.label) assert.ok(readFileSync(new URL("./🧫️fixtures/" + row.language + ".tex", import.meta.url), "utf8").includes("left={" + row.label + "}"));
   }
   const chip = definition(text, "semio@chrome@chip");
   assert.ok(!chip.includes("\\fcolorbox") && !chip.includes("\\colorbox") && !chip.includes("chip@rule"));
@@ -111,7 +112,7 @@ export async function verifyPageChromeLogo(): Promise<void> {
   const read = (path: string) => readFileSync(new URL(path, root));
   const core = read("🖋️latex/semio-core.sty").toString();
   assert.ok(!core.includes("\\clist_set:Nn \\l_semio_footer_logos_clist { " + fixture.footerLogo.images[0]!.asset + " }"));
-  assert.ok(readFileSync(new URL("./en.tex", import.meta.url), "utf8").includes("\\footerlogos{" + fixture.footerLogo.images[0]!.asset + "}"));
+  assert.ok(readFileSync(new URL("./🧫️fixtures/en.tex", import.meta.url), "utf8").includes("\\footerlogos{" + fixture.footerLogo.images[0]!.asset + "}"));
   assert.match(core, /\\NewDocumentCommand \\footerlogos \{ m \} \{\s*\\clist_set:Nn/);
   const footer = definition(read("🖋️latex/semio-window.sty").toString(), "SemioChromeFooterHead");
   assert.ok(footer.includes("\\let\\Ifsemiochromemirrored\\@secondoftwo"));
@@ -145,7 +146,7 @@ export function verifyPageChromeHeader(): void {
   assert.ok(navbar.includes("\\SemioChromeNavbarRightLabel"));
   const validator = new Ajv({strict:true});
   for (const row of fixture.headers) {
-    const source = readFileSync(new URL("./" + row.language + ".tex", import.meta.url), "utf8");
+    const source = readFileSync(new URL("./🧫️fixtures/" + row.language + ".tex", import.meta.url), "utf8");
     const declaration = source.match(/\\SemioHeaderSetup\{([^\n]+)\}/)?.[1];
     assert.ok(declaration, row.language);
     const actual = Object.fromEntries([...declaration.matchAll(/(left|center|right)=\{([^}]*)\}/g)].map(([,key,value]) => [key,value]));
@@ -180,7 +181,7 @@ export function verifyChipGlassTokens(): void {
 }
 
 /** 📰 Checks the physical sheet and interior roles against the shared appearance levels. */
-function verifyPageSurface(): void {
+export function verifyPageSurface(): void {
   const latex = new URL("../../🖋️latex/", import.meta.url);
   const read = (name: string) => readFileSync(new URL("semio-" + name + ".sty", latex), "utf8");
   const page = read("page"), tokens = read("tokens"), window = read("window");
@@ -202,3 +203,95 @@ function verifyPageSurface(): void {
   assert.match(article, /\\semio@page@theme\{#1\}/);
   assert.match(article, /\\semio@page@surface\{\\dimexpr\\headheight\+\\headsep\\relax\}\{\\dimexpr\\footskip\+\\dp\\strutbox\\relax\}/);
 }
+
+
+const lint = async (check: () => unknown): Promise<{ ok: boolean; reason: string | null }> => {
+  try {
+    await check();
+    return { ok: true, reason: null };
+  } catch (error) {
+    return { ok: false, reason: String(error) };
+  }
+};
+const accepted = { ok: true, reason: null };
+const glassTokens = () => JSON.parse(readFileSync(new URL("../../../../🔨️modules/🖱️ui/🎨️styling/🔣️.json", import.meta.url), "utf8")) as { levels: { names: string[]; glassAlphaStep: number; chipTintPercent: number } };
+const tokenSheet = () => readFileSync(new URL("../../🖋️latex/semio-tokens.sty", import.meta.url), "utf8");
+const macroValue = (name: string): number => Number(tokenSheet().match(new RegExp("\\\\newcommand\\{\\\\" + name + "\\}\\{([0-9.]+)\\}"))?.[1]);
+const round = (value: number): number => Math.round(value * 1e9) / 1e9;
+
+/** 🎬️ The scenario handlers of the page chrome case: source conformance of the LaTeX chrome as subject, independent arithmetic and schema validation as oracle. */
+const handlers = {
+    "shared-rule-geometry": {
+      /** 📏️ The fixture's band heights and chip edges, and the structural lint of the bars and project chip. */
+      subject: async () => ({ projection: { heights: fixture.cases.map((row) => [row.bodyHeight, row.chipHeight, row.totalHeight]), edges: fixture.cases.map((row) => row.edges.map((edge) => edge[0]).join("")), widths: fixture.projectChip.cases.map((row) => row.width), borders: fixture.projectChip.cases.map((row) => row.borders), lint: await lint(verifyPageChromeBorders) } }),
+      /** 🔮️ mathjs arithmetic over the same stroke, padding and row height. */
+      oracle: () => ({ projection: {
+        heights: fixture.cases.map(() => [Number(evaluate("rowHeight + 2 * padding", fixture)), Number(evaluate("rowHeight + 2 * padding + stroke", fixture)), Number(evaluate("rowHeight + 2 * padding + 2 * stroke", fixture))].map(round)),
+        edges: fixture.cases.map((row) => (row.side === "bottom" ? "t" : "b") + "lr"),
+        widths: fixture.projectChip.cases.map((row) => round(Number(evaluate("emblem + gap + label + 2 * padding + 2 * stroke", { emblem: fixture.projectChip.emblemWidth, gap: row.label ? fixture.padding : 0, label: row.labelWidth, padding: fixture.padding, stroke: fixture.stroke })))),
+        borders: fixture.projectChip.cases.map(() => 1),
+        lint: accepted,
+      } }),
+    },
+    "page-surface-levels": {
+      /** 🧱️ The sheet and interior roles of the page package. */
+      subject: async () => ({ projection: await lint(verifyPageSurface) }),
+      /** 🔮️ The two levels differ and each carries a hexadecimal paint. */
+      oracle: () => ({ projection: accepted }),
+    },
+    "glass-chip-tokens": {
+      /** 🧊️ The glass alpha of every level, its percentage and the chip tint in the token sheet. */
+      subject: async () => {
+        const { names, chipTintPercent } = glassTokens().levels;
+        return { projection: { alpha: names.map((name) => macroValue("semio@glass@alpha@" + name)), percent: names.map((name) => macroValue("semio@glass@alpha@" + name + "@pct")), tint: macroValue("semio@chip@tint"), tintComplement: round(macroValue("semio@chip@tint@pct") + macroValue("semio@chip@tint@rest@pct")), chipTintPercent, lint: await lint(verifyChipGlassTokens) } };
+      },
+      /** 🔮️ mathjs arithmetic on the token source. */
+      oracle: () => {
+        const { names, glassAlphaStep, chipTintPercent } = glassTokens().levels;
+        return { projection: { alpha: names.map((_, k) => Number(evaluate("1 - k * step", { k, step: glassAlphaStep }))), percent: names.map((_, k) => Number(evaluate("100 * (1 - k * step)", { k, step: glassAlphaStep }))), tint: Number(evaluate("t / 100", { t: chipTintPercent })), tintComplement: 100, chipTintPercent, lint: accepted } };
+      },
+    },
+    "chip-frame-edges": {
+      /** 🪟️ The edges each chip draws inside its frame and the window package's overlay definitions. */
+      subject: async () => ({ projection: { edges: fixture.frame.edges, lint: await lint(verifyChipFrameModel) } }),
+      /** 🔮️ AJV admits the edge sets: unique, from the four sides, never the top rule. */
+      oracle: () => {
+        const admit = new Ajv({ strict: true }).compile({ type: "array", uniqueItems: true, items: { enum: ["top", "bottom", "left", "right"] } });
+        const sets = [fixture.frame.edges.title, fixture.frame.edges.number, fixture.frame.edges.heading.title, fixture.frame.edges.heading.number];
+        return { projection: { edges: sets.every((edges) => admit(edges) === true) ? fixture.frame.edges : null, lint: accepted } };
+      },
+    },
+    "university-logo": {
+      /** 🎓️ The assets of the footer logos, their digests and PNG dimensions. */
+      subject: async () => {
+        const root = new URL("../../", import.meta.url), workspace = new URL("../../../", root);
+        return { projection: { lint: await lint(verifyPageChromeLogo), images: fixture.footerLogo.images.map((row) => { const bytes = readFileSync(new URL(row.asset, root)); return [createHash("sha256").update(bytes).digest("hex"), bytes.readUInt32BE(16), bytes.readUInt32BE(20)]; }) , workspace: workspace.protocol } };
+      },
+      /** 🔮️ The report's original files and the declared dimensions. */
+      oracle: () => {
+        const root = new URL("../../", import.meta.url), workspace = new URL("../../../", root);
+        return { projection: { lint: accepted, images: fixture.footerLogo.images.map((row) => [createHash("sha256").update(readFileSync(new URL(row.source, workspace))).digest("hex"), fixture.footerLogo.width, fixture.footerLogo.height]), workspace: workspace.protocol } };
+      },
+    },
+    "header-zones": {
+      /** 🧭️ The authored zones parsed from each language's sheet. */
+      subject: async () => ({ projection: { zones: fixture.headers.map((row) => { const source = readFileSync(new URL("./🧫️fixtures/" + row.language + ".tex", import.meta.url), "utf8"); return Object.fromEntries([...source.match(/\\SemioHeaderSetup\{([^\n]+)\}/)![1]!.matchAll(/(left|center|right)=\{([^}]*)\}/g)].map(([, key, value]) => [key, value])); }), lint: await lint(verifyPageChromeHeader) } }),
+      /** 🔮️ AJV admits exactly the declared labels as the closed three-zone object. */
+      oracle: () => {
+        const admit = new Ajv({ strict: true });
+        return { projection: { zones: fixture.headers.map((row) => (admit.validate({ type: "object", required: ["left", "center", "right"], additionalProperties: false, properties: { left: { type: "string" }, center: { type: "string" }, right: { type: "string" } } }, row.labels) ? row.labels : null)), lint: accepted } };
+      },
+    },
+};
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    ...handlers,
+    "article-surfaces": handlers["page-surface-levels"],
+    "heading-chip-edges": handlers["chip-frame-edges"],
+    "running-heading-borders": handlers["chip-frame-edges"],
+    "project-chip": handlers["shared-rule-geometry"],
+    "empty-project-chip": handlers["shared-rule-geometry"],
+  },
+});

@@ -3,7 +3,8 @@ import {parseCargoPreparationStorageV1,type CargoPreparationStorageV1} from "../
 import { spawn, spawnSync } from "node:child_process";
 import {join} from "node:path";
 import { requireIssuedResourceControlInvocationV1,checkScriptInvocation,receiveScriptProcessInvocation,createIssuedResourceControlV1,type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {runOwnedCommand} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {consentStallWindowV1,runOwnedCommand} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {nativeConsentCheckV1,requireNativeConsentV1} from "./🔐️consent/🟦️.ts";
 import {type NativeCallerPhaseV1,sameCallerCheckoutV1} from "../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import { prepareCargoWorkspaceInvocation,cargoWorkspacePreparationInvocationV1 } from "../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import {cargoPreparationControlV1,withRepositoryCargoPreparationV1} from "../../📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
@@ -61,6 +62,7 @@ export async function runPreparedCargoDependencyPairV1(root:string,manifest:stri
 }
 
 import type {PlaygroundSourceCutV1,PlaygroundSourceOverlayV1} from "../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+import { refuseCachingV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📚️ Runs a selected preparation batch using the original bounded Cargo owner. */
 export async function withPreparedNativeCargoBatchV1<T>(root:string,selections:readonly Readonly<{manifest:string;packages:readonly string[]}>[],invocation:ScriptInvocation,storage:CargoPreparationStorageV1,phase:NativeCallerPhaseV1,body:(held:readonly HeldCargoPreparationV1[],batch:CargoPreparationBatchV1)=>Promise<T>,selected?:Readonly<{cut:PlaygroundSourceCutV1;overlay:PlaygroundSourceOverlayV1}>):Promise<T>{
@@ -83,7 +85,7 @@ async function retainedNativeCargoPreparationV1(invocation:ScriptInvocation,phas
 export type NativeDependencyToolRunnerV1=(command:string,args:string[],cwd:string,signal:AbortSignal,capture:boolean|"ignore",environment:Readonly<Record<string,string|undefined>>,storage:CargoPreparationStorageV1,phase:NativeCallerPhaseV1)=>Promise<string>;
 /** 🔧️ Runs native dependency children with the exact incoming signal and independent declared transport. */
 export async function runNativeDependencyToolV1(command:string,args:string[],cwd:string,signal:AbortSignal,capture:boolean|"ignore",environment:Readonly<Record<string,string|undefined>>,storage:CargoPreparationStorageV1,phase:NativeCallerPhaseV1):Promise<string>{
- if(signal!==phase.leaseControl.signal)throw Error("Original native tool signal required");phase.budget();parseCargoPreparationStorageV1(storage);
+ if(signal!==phase.leaseControl.signal)throw refuseCachingV1("invalid","bootstrap.original-native-tool-signal-required");phase.budget();parseCargoPreparationStorageV1(storage);
  const preparation=command==="cargo"?cargoWorkspacePreparationInvocationV1(storage,phase.authority.repositoryRoot,args,cwd,environment):undefined;
  if(preparation)await runBoundedNativeDependencyToolV1(preparation.command,[...preparation.args],preparation.cwd,signal,false,preparation.environment,storage,phase);
  return runBoundedNativeDependencyToolV1(command,args,cwd,signal,capture,environment,storage,phase);
@@ -91,9 +93,10 @@ export async function runNativeDependencyToolV1(command:string,args:string[],cwd
 
 /** 🔗️ Executes already prepared dependency children inside their existing exclusive custody. */
 async function runBoundedNativeDependencyToolV1(command:string,args:string[],cwd:string,signal:AbortSignal,capture:boolean|"ignore",environment:Readonly<Record<string,string|undefined>>,storage:CargoPreparationStorageV1,phase:NativeCallerPhaseV1):Promise<string>{
- if(signal!==phase.leaseControl.signal)throw Error("Original native tool signal required");phase.budget();parseCargoPreparationStorageV1(storage);
+ if(signal!==phase.leaseControl.signal)throw refuseCachingV1("invalid","bootstrap.original-native-tool-signal-required");phase.budget();parseCargoPreparationStorageV1(storage);
  await phase.advance(command+":"+args[0]);let output="";
- try{await runOwnedCommand(command,args,cwd,"native-dependencies:"+command,0,{...phase.options(environment),stdout:capture===true?"stderr":capture==="ignore"?"ignore":"inherit",onLine:capture===true?line=>{output+=line+"\n";}:undefined});phase.budget();return output;}
+ const root=phase.authority.repositoryRoot;await requireNativeConsentV1("native-dependencies:"+command,root);phase.budget();
+ try{await runOwnedCommand(command,args,cwd,"native-dependencies:"+command,0,{...phase.options(environment),consentStall:{root,check:nativeConsentCheckV1(root),noProgressMilliseconds:consentStallWindowV1()},stdout:capture===true?"stderr":capture==="ignore"?"ignore":"inherit",onLine:capture===true?line=>{output+=line+"\n";}:undefined});phase.budget();return output;}
  catch(error){signal.throwIfAborted();throw error;}
 }
 

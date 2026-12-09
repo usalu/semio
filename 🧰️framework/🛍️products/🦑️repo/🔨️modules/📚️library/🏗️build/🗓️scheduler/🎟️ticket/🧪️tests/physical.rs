@@ -1,5 +1,5 @@
 //! 🧪️ Exercises the physical scheduler writer from independent tickets and a lost runner process.
-use semio_framework_repo_cli::repo_cli::test_seam::scheduler::{policy,store,ticket::*};
+use semio_framework_repo_scheduler_command::seam::{policy,store,ticket::*};
 use serde_json::{json,Value};
 use std::{fs,path::{Path,PathBuf},process::Command,sync::atomic::{AtomicBool,AtomicUsize,Ordering},time::{Duration,Instant}};
 

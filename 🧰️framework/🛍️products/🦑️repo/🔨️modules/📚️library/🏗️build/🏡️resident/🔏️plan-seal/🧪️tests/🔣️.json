@@ -1,0 +1,243 @@
+{
+ "arguments": [
+  {
+   "name": "value after a separate option goes with it",
+   "input": [
+    "run",
+    "p:t",
+    "--parallel",
+    "3",
+    "--verbose"
+   ],
+   "expect": [
+    "run",
+    "p:t"
+   ]
+  },
+  {
+   "name": "attached values",
+   "input": [
+    "run",
+    "p:t",
+    "--parallel=3",
+    "--output=static",
+    "--lang=de"
+   ],
+   "expect": [
+    "run",
+    "p:t"
+   ]
+  },
+  {
+   "name": "graph takes only an attached value",
+   "input": [
+    "run",
+    "p:t",
+    "--graph",
+    "--bail"
+   ],
+   "expect": [
+    "run",
+    "p:t"
+   ]
+  },
+  {
+   "name": "graph with a file",
+   "input": [
+    "run",
+    "p:t",
+    "--graph=plan.json"
+   ],
+   "expect": [
+    "run",
+    "p:t"
+   ]
+  },
+  {
+   "name": "forwarded arguments stay",
+   "input": [
+    "test",
+    "p:t",
+    "--verbose",
+    "--",
+    "--parallel",
+    "2",
+    "--verbose"
+   ],
+   "expect": [
+    "test",
+    "p:t",
+    "--",
+    "--parallel",
+    "2",
+    "--verbose"
+   ]
+  },
+  {
+   "name": "plan options stay",
+   "input": [
+    "run",
+    "p:t",
+    "-c",
+    "release",
+    "--exclude-dependencies"
+   ],
+   "expect": [
+    "run",
+    "p:t",
+    "-c",
+    "release",
+    "--exclude-dependencies"
+   ]
+  },
+  {
+   "name": "leading flag",
+   "input": [
+    "--dry-run",
+    "run",
+    "p:t"
+   ],
+   "expect": [
+    "run",
+    "p:t"
+   ]
+  },
+  {
+   "name": "separate option at the end",
+   "input": [
+    "run",
+    "p:t",
+    "--output"
+   ],
+   "expect": [
+    "run",
+    "p:t"
+   ]
+  },
+  {
+   "name": "cache flags",
+   "input": [
+    "run",
+    "p:t",
+    "--skip-cache",
+    "--skip-remote-cache",
+    "--workers",
+    "on"
+   ],
+   "expect": [
+    "run",
+    "p:t"
+   ]
+  },
+  {
+   "name": "nothing to remove",
+   "input": [
+    "run-many",
+    "--projects=a,b",
+    "--targets=build"
+   ],
+   "expect": [
+    "run-many",
+    "--projects=a,b",
+    "--targets=build"
+   ]
+  },
+  {
+   "name": "empty",
+   "input": [],
+   "expect": []
+  }
+ ],
+ "keys": [
+  {
+   "name": "minimal",
+   "fields": {
+    "implementation": "i",
+    "root": "/w",
+    "targets": [
+     "a:b"
+    ]
+   },
+   "expect": "467b3d4a7c3549b6365ecc02d8b315cfaedc2181dd9cc555ee8ee54f4aee86f3"
+  },
+  {
+   "name": "targets in any order, duplicates once",
+   "fields": {
+    "implementation": "i",
+    "root": "/w",
+    "targets": [
+     "b:t",
+     "a:t",
+     "a:t"
+    ]
+   },
+   "expect": "de851b1587fd0de745cba6b8409febc2e9826a5b4f58034d3399f6c6ba97452d"
+  },
+  {
+   "name": "presentation options do not change the key",
+   "fields": {
+    "implementation": "i",
+    "root": "/w",
+    "targets": [
+     "a:b"
+    ],
+    "arguments": [
+     "run",
+     "a:b",
+     "--parallel",
+     "4",
+     "--verbose"
+    ]
+   },
+   "expect": "f22b7e0325a214c39dff1fa1b0bac3028ef854ef53226fe91319b7edce3e59c0"
+  },
+  {
+   "name": "same without them",
+   "fields": {
+    "implementation": "i",
+    "root": "/w",
+    "targets": [
+     "a:b"
+    ],
+    "arguments": [
+     "run",
+     "a:b"
+    ]
+   },
+   "expect": "f22b7e0325a214c39dff1fa1b0bac3028ef854ef53226fe91319b7edce3e59c0"
+  },
+  {
+   "name": "tool policy and snapshot",
+   "fields": {
+    "implementation": "i",
+    "root": "/w",
+    "tool": "nx",
+    "graphPolicy": "current",
+    "targets": [
+     "a:b"
+    ],
+    "arguments": [
+     "run",
+     "a:b"
+    ],
+    "snapshot": "s1"
+   },
+   "expect": "bf37a0eb664da4a43db267ad7f01c94f67caac91c5e13f3a4bdf428cb8927c87"
+  },
+  {
+   "name": "emoji root",
+   "fields": {
+    "implementation": "i",
+    "root": "/w/🧬semio",
+    "targets": [
+     "*:*"
+    ],
+    "arguments": [
+     "show",
+     "projects"
+    ]
+   },
+   "expect": "a55649368c0a3723cb4ac2a45aa116fecdbe79f5ea068e4b9486d8dd9f890466"
+  }
+ ]
+}

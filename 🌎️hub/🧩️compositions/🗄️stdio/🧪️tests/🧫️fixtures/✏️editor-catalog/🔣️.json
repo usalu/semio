@@ -1,7 +1,8 @@
 {
-  "editorCount": 89,
+  "editorCount": 90,
   "formatCount": 37,
   "detailsWindow": "s.stdio.window.snapshot-details",
+  "sourceWindow": "s.stdio.window.snapshot-source",
   "actions": [
     {
       "id": "setSnapshotValue",
@@ -164,6 +165,13 @@
         "value": "edited.ifc"
       }
     },
+    "s.stdio.ifc@4x3/*#editor": {
+      "path": "/header/fileName/0",
+      "value": {
+        "kind": "string",
+        "value": "edited.ifc"
+      }
+    },
     "s.stdio.jpg@jfif-1.01/*#editor": {
       "path": "/image/height",
       "value": 2
@@ -182,8 +190,13 @@
     "s.stdio.json@rfc8259/i-json#editor": {
       "path": "/value",
       "value": {
-        "kind": "bool",
-        "value": true
+        "kind": "array",
+        "items": [
+          {
+            "kind": "bool",
+            "value": true
+          }
+        ]
       }
     },
     "s.stdio.las@1.0/*#editor": {
@@ -778,6 +791,7 @@
     "s.stdio.ifc@2x3/cv20#editor",
     "s.stdio.ifc@2x3/sav#editor",
     "s.stdio.ifc@4/*#editor",
+    "s.stdio.ifc@4x3/*#editor",
     "s.stdio.dwg@ac1018/*#editor",
     "s.stdio.dwg@ac1024/*#editor",
     "s.stdio.dxf@r12/*#editor",

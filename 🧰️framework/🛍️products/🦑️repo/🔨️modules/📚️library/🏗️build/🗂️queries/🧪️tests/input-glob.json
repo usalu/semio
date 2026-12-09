@@ -1,0 +1,396 @@
+{
+ "note": "matches and bases come from globSpecV1, sums from entryHashV1 and hexOfV1 of the derived-nodes kinds",
+ "paths": [
+  "a.ts",
+  "src/a.ts",
+  "src/b.tsx",
+  "src/deep/er/c.ts",
+  "src/deep/er/c.test.ts",
+  "src/a.test.ts",
+  "pkg/app/src/a.ts",
+  "pkg/app/src/x/y.tsx",
+  "pkg/app/package.json",
+  "pkg/app/a.json",
+  "pkg/other/src/a.ts",
+  "pkg/a/m.rs",
+  "pkg/b/m.rs",
+  "pkg/c/m.rs",
+  "tools/x.json",
+  "tools/xy.json",
+  "abc.txt",
+  "a.c.txt",
+  "a/c.txt",
+  "foo",
+  "xfoo",
+  "dir/foo",
+  "dir/xfoo",
+  "x/y",
+  "x/a/y",
+  "x/a/b/y",
+  "x/ay",
+  "é/ü.ts",
+  "a\nb.ts",
+  "src/a\nb.ts",
+  "dir/.hidden",
+  "dir/a{b}.ts",
+  "dir/a{b.ts",
+  "[x]/y.ts",
+  "a+b.ts",
+  "a.b",
+  "aXb"
+ ],
+ "cases": [
+  {
+   "root": "",
+   "patterns": [
+    "**/*.ts"
+   ],
+   "bases": [
+    ""
+   ],
+   "matches": [
+    "a.ts",
+    "src/a.ts",
+    "src/deep/er/c.ts",
+    "src/deep/er/c.test.ts",
+    "src/a.test.ts",
+    "pkg/app/src/a.ts",
+    "pkg/other/src/a.ts",
+    "é/ü.ts",
+    "a\nb.ts",
+    "src/a\nb.ts",
+    "dir/a{b}.ts",
+    "dir/a{b.ts",
+    "[x]/y.ts",
+    "a+b.ts"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "src/**"
+   ],
+   "bases": [
+    "src"
+   ],
+   "matches": [
+    "src/a.ts",
+    "src/b.tsx",
+    "src/deep/er/c.ts",
+    "src/deep/er/c.test.ts",
+    "src/a.test.ts"
+   ]
+  },
+  {
+   "root": "pkg/app",
+   "patterns": [
+    "{projectRoot}/src/**/*.{ts,tsx}"
+   ],
+   "bases": [
+    "pkg/app/src"
+   ],
+   "matches": [
+    "pkg/app/src/a.ts",
+    "pkg/app/src/x/y.tsx"
+   ]
+  },
+  {
+   "root": "pkg/app",
+   "patterns": [
+    "src/**/*.{ts,tsx}",
+    "package.json"
+   ],
+   "bases": [
+    "pkg/app",
+    "pkg/app/src"
+   ],
+   "matches": [
+    "pkg/app/src/a.ts",
+    "pkg/app/src/x/y.tsx",
+    "pkg/app/package.json"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "**/*.ts",
+    "!**/*.test.ts"
+   ],
+   "bases": [
+    ""
+   ],
+   "matches": [
+    "a.ts",
+    "src/a.ts",
+    "src/deep/er/c.ts",
+    "pkg/app/src/a.ts",
+    "pkg/other/src/a.ts",
+    "é/ü.ts",
+    "a\nb.ts",
+    "src/a\nb.ts",
+    "dir/a{b}.ts",
+    "dir/a{b.ts",
+    "[x]/y.ts",
+    "a+b.ts"
+   ]
+  },
+  {
+   "root": "pkg/app",
+   "patterns": [
+    "{workspaceRoot}/tools/x.json"
+   ],
+   "bases": [
+    "tools"
+   ],
+   "matches": [
+    "tools/x.json"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "a?c.txt"
+   ],
+   "bases": [
+    ""
+   ],
+   "matches": [
+    "abc.txt",
+    "a.c.txt"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "pkg/{a,b}/**"
+   ],
+   "bases": [
+    "pkg"
+   ],
+   "matches": [
+    "pkg/a/m.rs",
+    "pkg/b/m.rs"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "**foo"
+   ],
+   "bases": [
+    ""
+   ],
+   "matches": [
+    "foo",
+    "xfoo",
+    "dir/foo",
+    "dir/xfoo"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "**/foo"
+   ],
+   "bases": [
+    ""
+   ],
+   "matches": [
+    "foo",
+    "dir/foo"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "x/**/y"
+   ],
+   "bases": [
+    "x"
+   ],
+   "matches": [
+    "x/y",
+    "x/a/y",
+    "x/a/b/y"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "é/*.ts"
+   ],
+   "bases": [
+    "é"
+   ],
+   "matches": [
+    "é/ü.ts"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "**/a?b.ts"
+   ],
+   "bases": [
+    ""
+   ],
+   "matches": [
+    "a\nb.ts",
+    "src/a\nb.ts",
+    "dir/a{b.ts",
+    "a+b.ts"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "dir/a{b}.ts"
+   ],
+   "bases": [
+    "dir"
+   ],
+   "matches": []
+  },
+  {
+   "root": "",
+   "patterns": [
+    "dir/a{b.ts"
+   ],
+   "bases": [
+    "dir"
+   ],
+   "matches": [
+    "dir/a{b.ts"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "[x]/y.ts"
+   ],
+   "bases": [
+    "[x]"
+   ],
+   "matches": [
+    "[x]/y.ts"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "a+b.ts",
+    "a.b"
+   ],
+   "bases": [
+    ""
+   ],
+   "matches": [
+    "a+b.ts",
+    "a.b"
+   ]
+  },
+  {
+   "root": "pkg/app",
+   "patterns": [
+    "**"
+   ],
+   "bases": [
+    "pkg/app"
+   ],
+   "matches": [
+    "pkg/app/src/a.ts",
+    "pkg/app/src/x/y.tsx",
+    "pkg/app/package.json",
+    "pkg/app/a.json"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "*"
+   ],
+   "bases": [
+    ""
+   ],
+   "matches": [
+    "a.ts",
+    "abc.txt",
+    "a.c.txt",
+    "foo",
+    "xfoo",
+    "a\nb.ts",
+    "a+b.ts",
+    "a.b",
+    "aXb"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "src/*"
+   ],
+   "bases": [
+    "src"
+   ],
+   "matches": [
+    "src/a.ts",
+    "src/b.tsx",
+    "src/a.test.ts",
+    "src/a\nb.ts"
+   ]
+  },
+  {
+   "root": "pkg/app",
+   "patterns": [
+    "!{projectRoot}/x",
+    "src/**"
+   ],
+   "bases": [
+    "pkg/app/src"
+   ],
+   "matches": [
+    "pkg/app/src/a.ts",
+    "pkg/app/src/x/y.tsx"
+   ]
+  },
+  {
+   "root": "",
+   "patterns": [
+    "{a,b*}/c.txt",
+    "dir/{foo,x*}"
+   ],
+   "bases": [
+    "",
+    "dir"
+   ],
+   "matches": [
+    "a/c.txt",
+    "dir/foo",
+    "dir/xfoo"
+   ]
+  }
+ ],
+ "sums": {
+  "entries": [
+   {
+    "path": "src/a.ts",
+    "digest": "d1"
+   },
+   {
+    "path": "a.ts",
+    "digest": "d2"
+   },
+   {
+    "path": "src/b.tsx",
+    "digest": "absent"
+   }
+  ],
+  "single": [
+   "0ef73e588592da3e0f97a45827ca671e6180e14ae2c0dd8d89e19ed8d445abe8",
+   "b77b6ae46d5beaa7df5836dfa1a7ce7ae062cb9dc5f7f92e46910521ba3fff79",
+   "c414ee29eae745157046264cd9fa77bd68b45b99f0aa9b77982985ccea19c229"
+  ],
+  "total": "8a879766ddd609fb5f360184a36cad56aa98088299637233689c29c7789f6d8a",
+  "empty": "0000000000000000000000000000000000000000000000000000000000000000"
+ }
+}

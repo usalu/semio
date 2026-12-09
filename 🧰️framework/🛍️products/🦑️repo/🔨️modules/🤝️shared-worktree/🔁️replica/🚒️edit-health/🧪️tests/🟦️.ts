@@ -6,12 +6,15 @@ import{spawnSync}from"node:child_process";
 import{existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join,relative,resolve}from"node:path";
-import{EDIT_HEALTH_POLICY_V1 as policy,type EditHealthScopeV1,awaitHealthyTreeV1,createEditHealthCheckerV1,createEditHealthRuntimeV1,editBatchV1,editHealthDeferralTextV1,editHealthDeferralV1,editLaneOfV1,foldEditHealthV1,parseEditHealthRecordV1,readEditHealthV1,writeEditHealthV1,type EditHealthEventV1,type EditHealthPortsV1,type EditHealthRecordV1,type EditLaneV1,type EditOutcomeV1}from"../🟦️.ts";
-import{editHealthStoreRootV1,editHealthWithinScopeV1,editHealthWithoutFixesV1,waitForHealthyTreeV1}from"../⏳️wait/🟦️.ts";
+import{EDIT_HEALTH_POLICY_V1 as policy,editHealthDigestsV1,type EditHealthScopeV1,awaitHealthyTreeV1,createEditHealthCheckerV1,createEditHealthRuntimeV1,editBatchV1,editHealthDeferralTextV1,editHealthDeferralV1,editLaneOfV1,foldEditHealthV1,parseEditHealthRecordV1,readEditHealthV1,writeEditHealthV1,type EditHealthEventV1,type EditHealthPortsV1,type EditHealthRecordV1,type EditLaneV1,type EditOutcomeV1}from"../🟦️.ts";
+import{editHealthStoreRootV1,editHealthWithinScopeV1,editHealthWithoutFixesV1,editHealthWithoutStaleV1,editHealthWithoutTypeErrorsV1,waitForHealthyTreeV1}from"../⏳️wait/🟦️.ts";
 import{snapshotEditHealthScopeV1}from"../../../../📚️library/🏗️build/📸️snapshot/🧊️frozen/📋️used/🟦️.ts";
-import{createEditHealthPortsV1,editOutcomeOfTypecheckV1,editorsOfV1,runEditHealthGrantV1}from"../🔌️adapters/🟦️.ts";
+import{createEditHealthPortsV1,editHealthTypescriptMegabytesV1,editOutcomeOfTypecheckV1,editorsOfV1,runEditHealthGrantV1}from"../🔌️adapters/🟦️.ts";
+import{BUILD_HOST_CAPACITY_POLICY_V1 as hostPolicy}from"../../../../📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
+import{hostGateLineageV1,recordHostOutcomeV1,type HostEstimateStoreV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts";
 import {Database} from "bun:sqlite";
 import queued from "./🔣️queued-edits.json" with {type:"json"};
+import rustAdmission from "./🔣️rust-admission.json" with {type:"json"};
 import capacityFixture from"./🔣️capacity.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
@@ -29,6 +32,7 @@ function harness(extra:Partial<EditHealthPortsV1>={},limits?:typeof policy):Harn
  const ports:EditHealthPortsV1={
   check:async(lane,files)=>{calls.push({lane,files});return script.shift()??ok;},
   editors:files=>files.some(file=>file.startsWith("x/"))?["H2"]:["H1"],
+  digest:async()=>({}),
   publish:async record=>{published.push(record);},
   say:event=>{said.push(event);},
   after:(milliseconds,run)=>{const timer={at:clock+milliseconds,run};timers.push(timer);return()=>{const index=timers.indexOf(timer);if(index>=0)timers.splice(index,1);};},
@@ -215,6 +219,32 @@ test("edits arriving before admission use one grant and obey the combined path l
  }
 });
 
+test("rust capacity timeout requeues all changed files and leaves the lane unchecked",async()=>{
+ const validate=ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/RustAdmissionFixture"});expect(validate(rustAdmission)).toBe(true);
+ const started=Promise.withResolvers<void>(),finish=Promise.withResolvers<void>(),calls:string[][]=[];let count=0;
+ const h=harness({check:async(_lane,files)=>{calls.push([...files]);if(++count===1){started.resolve();await finish.promise;throw Object.assign(Error("capacity-wait-expired"),{code:"capacity-wait-expired"});}return ok;}});
+ h.checker.note(rustAdmission.initial);const first=h.advance(policy.debounceMilliseconds);await started.promise;h.checker.note(rustAdmission.newer);finish.resolve();await first;
+ expect(h.published.at(-1)?.status).toBe("unchecked");await h.advance(policy.lanes.rust.minimumGapMilliseconds+policy.debounceMilliseconds);
+ const db=new Database(":memory:");try{const oracle=db.query("select distinct value from json_each(?) order by value").all(JSON.stringify([...rustAdmission.initial,...rustAdmission.newer])).map(row=>(row as {value:string}).value);expect(oracle).toEqual(rustAdmission.expected);expect(calls).toEqual([rustAdmission.initial,oracle]);}finally{db.close();await h.checker.close();}
+});
+
+test("rust capacity timeout applies only to inner admission",async()=>{
+ const {rustLocalGrantedV1}=await import("../../../../📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts");let received:unknown,spawned=0;
+ const capacity=async(_suite:unknown,_environment:unknown,_body:unknown,_args:unknown,wait:unknown)=>{received=wait;throw Object.assign(Error("capacity-wait-expired"),{code:"capacity-wait-expired"});};
+ const run=rustLocalGrantedV1({capacity:capacity as never,waitMilliseconds:321,spawn:async()=>{spawned++;return{exitCode:0,output:""};}} as never);
+ const signal=new AbortController().signal;
+ await expect(run({root:"/work",overlay:"/work",group:{id:0,crates:["x"],jobs:1,workspace:"Cargo.toml"},phase:"check",signal})).rejects.toThrow("capacity-wait-expired");
+ expect(received).toEqual({signal,milliseconds:321});expect(spawned).toBe(0);
+});
+
+test("rust capacity timeout cancels only the waiting gate, not admitted work",async()=>{
+ const {createTestFileCapacityV1}=await import("../../../../📚️library/🏗️build/🔬️test-file/🛂️capacity/🟦️.ts"),signal=new AbortController().signal;let waitingAborted=false,ran=false;
+ const hold=async(options:any,body:any)=>{if(!ran)return await new Promise((_resolve,reject)=>options.control.signal.addEventListener("abort",()=>{waitingAborted=true;reject(options.control.signal.reason);},{once:true}));return body({environment:{},plan:{memoryMegabytes:4096}});};
+ const capacity=createTestFileCapacityV1({totalMegabytes:16384,hold:hold as never,write:()=>{}});
+ await expect(capacity("rust-gate:check",{},async()=>{throw Error("must not run");},undefined,{signal,milliseconds:20})).rejects.toMatchObject({code:"capacity-wait-expired"});expect(waitingAborted).toBe(true);
+ ran=true;expect(await capacity("rust-gate:check",{},async()=>{await new Promise(resolve=>setTimeout(resolve,35));return "completed";},undefined,{signal,milliseconds:20})).toBe("completed");
+});
+
 test("a refused reservation preserves edits submitted after the request",async()=>{
  const waiting=Promise.withResolvers<void>(),refuse=Promise.withResolvers<void>();
  let grants=0;
@@ -344,7 +374,7 @@ test("the runtime builds its checker only for a path of a lane and hands every p
  const calls:string[][]=[];let built=0;
  const runtime=createEditHealthRuntimeV1({worktree:"/w",storeRoot:"/s",originId:"m1",say:()=>{},options:{
   get check(){built++;return async(_lane:EditLaneV1,files:readonly string[])=>{calls.push([...files]);return ok;};},
-  editors:()=>[],publish:async()=>{},say:()=>{},after:(milliseconds,run)=>{const timer=setTimeout(run,Math.min(milliseconds,5));return()=>clearTimeout(timer);},now:Date.now
+  editors:()=>[],digest:async()=>({}),publish:async()=>{},say:()=>{},after:(milliseconds,run)=>{const timer=setTimeout(run,Math.min(milliseconds,5));return()=>clearTimeout(timer);},now:Date.now
  } as EditHealthPortsV1});
  runtime.note(["README.md"]);await Bun.sleep(20);
  expect(built).toBe(0);
@@ -402,20 +432,23 @@ test("the TypeScript compiler inherits the one retained edit-health admission",a
  const {reserveRootCommandCapacityV1}=await import("../../../../📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
  const {withTypecheckCompilerCapacityV1}=await import("../../../../📚️library/🏗️build/🔬️typecheck/🛂️capacity/🟦️.ts");
  const reserve=(input:{label:string;megabytes?:number;retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>;signal:AbortSignal})=>reserveRootCommandCapacityV1({...input,directory,environment,sample:async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:10,openFilesMaximum:10000,attachedImages:0},swappedOutMegabytes:0}),write:()=>undefined});
+ const previous=process.env.SEMIO_HOST_CAPACITY_DIRECTORY;process.env.SEMIO_HOST_CAPACITY_DIRECTORY=directory;
  try{
   await runEditHealthGrantV1("edit-health typescript",async inherited=>{
    expect(inherited?.SEMIO_HOST_CAPACITY_GRANT).toBeDefined();expect(inherited?.SEMIO_HOST_CAPACITY_GRANT).not.toBe(environment.SEMIO_HOST_CAPACITY_GRANT);
    await withTypecheckCompilerCapacityV1({...environment,...inherited},controller.signal,async child=>{
     expect(child.SEMIO_HOST_CAPACITY_GRANT).toBe(inherited?.SEMIO_HOST_CAPACITY_GRANT);
     const grants=readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"));expect(grants).toHaveLength(1);
-    expect(JSON.parse(readFileSync(join(directory,"grants",grants[0]!),"utf8"))).toMatchObject({reservedMegabytes:4096,priority:"batch",retainReservation:true});
+    expect(JSON.parse(readFileSync(join(directory,"grants",grants[0]!),"utf8"))).toMatchObject({reservedMegabytes:2048,priority:"batch",retainReservation:true});
     expect(readdirSync(join(directory,"queue")).filter(name=>name.endsWith(".json"))).toHaveLength(0);
    });
   },controller.signal,reserve);
- }finally{clearTimeout(timeout);rmSync(directory,{recursive:true,force:true});}
+ }finally{if(previous===undefined)delete process.env.SEMIO_HOST_CAPACITY_DIRECTORY;else process.env.SEMIO_HOST_CAPACITY_DIRECTORY=previous;clearTimeout(timeout);rmSync(directory,{recursive:true,force:true});}
 },10000);
 
 test("edit health sizes TypeScript from measured capacity and never runs after denied admission",async()=>{
+ const empty=scratch(),previous=process.env.SEMIO_HOST_CAPACITY_DIRECTORY;process.env.SEMIO_HOST_CAPACITY_DIRECTORY=empty;
+ try{
  const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️capacity.py")],{input:JSON.stringify(capacityFixture),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);
  expect(JSON.parse(oracle.stdout)).toEqual(capacityFixture.cases.map(row=>[row.megabytes,row.granted?"done":"refused",row.priority]));
@@ -433,8 +466,10 @@ test("edit health sizes TypeScript from measured capacity and never runs after d
  }
  expect(ran).toBe(capacityFixture.cases.filter(row=>row.granted).length);
  expect(released).toHaveLength(capacityFixture.cases.length);
+ }finally{if(previous===undefined)delete process.env.SEMIO_HOST_CAPACITY_DIRECTORY;else process.env.SEMIO_HOST_CAPACITY_DIRECTORY=previous;rmSync(empty,{recursive:true,force:true});}
 });
 
+import transpileOnly from "./🔣️transpile-only.json";
 const laneRecord=(lane:EditLaneV1,files:readonly string[]):EditHealthRecordV1=>foldEditHealthV1(undefined,"m1",lane,files.length===0?{status:"broken",files:[]}:broken(files),"H1",NOW);
 
 test("a broken lane stays for a command only when its failing files can matter to it, in every case of the fixture",()=>{
@@ -485,7 +520,7 @@ test("the import closure of a named test equals the one of the Bun transpiler on
 test("a scoped wait goes on at once for a disjoint break, waits for a reachable or unproven one, and computes its proof only when something is broken",async()=>{
  let clock=NOW;const lines:string[]=[];
  const scope=fixture.relevances[1]!.scope as EditHealthScopeV1;
- const base={root:"/r",operation:"test-file",paths:["m/x/🧪️tests/🟦️.ts"],languages:["en"],say:(line:string)=>{lines.push(line);},now:()=>clock,sleep:async(milliseconds:number)=>{clock+=milliseconds;}};
+ const base={root:"/r",operation:"typecheck",paths:["m/x/🧪️tests/🟦️.ts"],languages:["en"],say:(line:string)=>{lines.push(line);},now:()=>clock,sleep:async(milliseconds:number)=>{clock+=milliseconds;}};
  const disjoint=async()=>[foldEditHealthV1(undefined,"m1","typescript",broken(["other/z.ts"]),"H1",clock)];
  expect(await waitForHealthyTreeV1({...base,environment:{},read:disjoint,scope})).toBe("healthy");
  expect(lines).toEqual([]);expect(clock).toBe(NOW);
@@ -514,4 +549,81 @@ test("a scoped wait goes on at once for a disjoint break, waits for a reachable 
  clock=NOW;
  expect(await waitForHealthyTreeV1({...base,environment:{},read:reachable,scope,signal:controller.signal})).toBe("cancelled");
  expect(await waitForHealthyTreeV1({...base,environment:{[policy.switchVariable]:"off"},read:reachable,scope})).toBe("skipped");
+});
+
+const sha=(text:string):string=>new Bun.CryptoHasher("sha256").update(text).digest("hex");
+
+test("a report bound to other bytes than the checkout holds is dropped, in every case of the fixture, and the digests are the ones of a third-party hasher",()=>{
+ for(const row of fixture.stalenesses){
+  const listed=("listed"in row?row.listed:Object.keys(row.reported))as string[],reported=row.reported as Record<string,string>,local=row.local as Record<string,string>;
+  const lane={...foldEditHealthV1(undefined,"m1",row.lane as EditLaneV1,{status:"broken",files:listed,digests:Object.fromEntries(Object.entries(reported).map(([file,text])=>[file,sha(text)]))},"H1",NOW).lanes[0]!};
+  const [out]=editHealthWithoutStaleV1([{version:1,origin:"m1",atMs:NOW,status:"broken",lanes:[lane]}],file=>file in local?sha(local[file]!):undefined);
+  expect(out!.lanes.length===0?null:out!.lanes[0]!.files,row.id).toEqual(row.kept as never);
+ }
+});
+
+test("the digests of the adapter are SHA-256 of the bytes on disk and skip a file that cannot be read",async()=>{
+ const root=scratch();
+ try{
+  writeFileSync(join(root,"a.ts"),"export const a=1;\n");
+  expect(await editHealthDigestsV1(root,["a.ts","missing.ts"])).toEqual({"a.ts":sha("export const a=1;\n")});
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a checker binds every broken report to the bytes of its files and a lane that checks clean binds none",async()=>{
+ const h=harness({digest:async files=>Object.fromEntries(files.map(file=>[file,sha(file)]))});
+ h.script.push(broken(["b.ts","a.ts"]));
+ h.checker.note(["a.ts"]);await h.advance(policy.debounceMilliseconds+1);await h.checker.settled();
+ const lane=h.published.at(-1)!.lanes[0]!;
+ expect(lane.digests).toEqual({"a.ts":sha("a.ts"),"b.ts":sha("b.ts")});
+ expect(validRecord(h.published.at(-1))).toBe(true);
+});
+
+test("a wait does not wait for a remote report whose file changed since, but waits while the bytes still match, and gives up with a proceed outcome",async()=>{
+ const root=scratch();let clock=NOW;const lines:string[]=[];
+ try{
+  writeFileSync(join(root,"a.ts"),"export const a:number=1;\n");
+  const report=(text:string)=>async()=>[foldEditHealthV1(undefined,"g1-m07","typescript",{status:"broken",files:["a.ts"],digests:{"a.ts":sha(text)}},"H1",clock)];
+  const base={root,operation:"test-file",paths:["other.ts"],languages:["en","de"],environment:{},say:(line:string)=>{lines.push(line);},now:()=>clock,sleep:async(milliseconds:number)=>{clock+=milliseconds;}};
+  expect(await waitForHealthyTreeV1({...base,read:report("export const a:number='x';\n")})).toBe("healthy");
+  expect(lines).toEqual([]);expect(clock).toBe(NOW);
+  expect(await waitForHealthyTreeV1({...base,environment:{},read:report("export const a:number=1;\n")})).toBe("gave-up");
+  expect(clock-NOW).toBeGreaterThanOrEqual(policy.maximumWaitMilliseconds);
+  expect(lines.some(line=>line.includes("starting anyway")&&line.includes("starte trotzdem"))).toBe(true);
+  rmSync(join(root,"a.ts"));clock=NOW;
+  expect(await waitForHealthyTreeV1({...base,environment:{},read:report("export const a:number=1;\n")})).toBe("healthy");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a cargo proof lets neither the sealed door nor a tool test outside the crate closure gate, and names only the files that matter",()=>{
+ const scope=fixture.relevances.find(row=>row.id==="cargo-typescript-file-inside-a-crate-still-waits")!.scope as EditHealthScopeV1;
+ const tool="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📍️establish/🧪️tests/🟦️.ts";
+ const record=laneRecord("typescript",["📜️script.ts",tool]);
+ expect(editHealthWithinScopeV1([record],scope)[0]!.lanes).toHaveLength(0);
+ const mixed=laneRecord("typescript",["📜️script.ts",tool,"m/c/build.ts"]);
+ expect(editHealthWithinScopeV1([mixed],scope)[0]!.lanes[0]!.files).toEqual(["m/c/build.ts"]);
+});
+
+test("a capacity admission that never answers is bounded, cancelled through its signal and the check is skipped without running",async()=>{
+ let aborted=false,ran=0,released=0;
+ const reserve=(input:{label:string;signal:AbortSignal})=>{input.signal.addEventListener("abort",()=>{aborted=true;},{once:true});return{granted:new Promise<never>(()=>{}),release:()=>{released++;},ended:async()=>{}};};
+ const started=Date.now();
+ await expect(runEditHealthGrantV1("edit-health typescript",async()=>{ran++;return "done";},new AbortController().signal,reserve as never,60)).rejects.toThrow("did not answer within");
+ expect(Date.now()-started).toBeLessThan(3000);expect(aborted).toBe(true);expect(ran).toBe(0);expect(released).toBe(1);
+ expect(policy.admissionMilliseconds).toBe(900_000);
+});
+
+test("a command that runs TypeScript without checking types waits only for breaks that stop a module from loading",()=>{
+ for(const row of transpileOnly.cases){
+  const diagnostics=row.codes.map((code,index)=>({file:"a/b.ts",line:index+1,code,message:"m"})),record=foldEditHealthV1(undefined,"m1",row.lane as EditLaneV1,{status:"broken",files:["a/b.ts"],diagnostics},"H1",NOW);
+  expect(editHealthWithoutTypeErrorsV1([record],row.operation).flatMap(entry=>entry.lanes).length>0,row.id).toBe(row.expected);
+ }
+});
+
+/** 📏️ The TypeScript lane is sized by the learned class of the typecheck gate, never by a fixed 4096 MB: cold it asks for the gate default (2048 MB) and a typecheck that measured less is admitted at less. */
+test("edit health sizes the TypeScript lane from the learned typecheck gate",()=>{
+ const empty:HostEstimateStoreV1={version:1,classes:{}},now=1_800_000_000_000,cold=editHealthTypescriptMegabytesV1(now,empty);
+ expect(cold).toBe(hostPolicy.gates.typecheck.megabytes);
+ const taught=Array.from({length:5}).reduce<HostEstimateStoreV1>((held,_,index)=>recordHostOutcomeV1(hostPolicy,held,hostGateLineageV1("typecheck"),{operation:"exec",jobs:1,peakMegabytes:900,defaultMegabytes:hostPolicy.gates.typecheck.megabytes,activeMilliseconds:30000,peakAtMilliseconds:20000,endedAtMs:now-index*1000,keepPeak:true}),empty);
+ expect(editHealthTypescriptMegabytesV1(now,taught)).toBeLessThan(cold);
 });

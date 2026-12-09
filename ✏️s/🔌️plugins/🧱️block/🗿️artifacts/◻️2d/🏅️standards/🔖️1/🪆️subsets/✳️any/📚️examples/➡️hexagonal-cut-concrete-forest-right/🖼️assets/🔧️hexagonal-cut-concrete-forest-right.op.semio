@@ -1,2 +1,6 @@
 semio block.block2d.op v1
-edit reuse started="0" actor=example
+artifact-mark=block.2d-op
+# hexagonal-cut-concrete-forest-right: relabel a handle kind, then add a handle
+change-handle-kind-label id=b-l new-label="Bottom left"
+create-handle id=h9 handle-kind=b-l angle=3.0 radius=0.5
+move-camera2d new-x=100.0 new-y=50.0

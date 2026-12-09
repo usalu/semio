@@ -52,10 +52,10 @@ pub fn options<'a>(args: &'a [String], maximum: u64) -> Result<Options<'a>, Refu
             tail = true;
         } else {
             match word.split_once('=').map_or((word, None), |(key, value)| (key, Some(value))) {
-                ("--lang", inline) => {
+                ("--language", inline) => {
                     let value = inline.or_else(|| words.next()).filter(|value| !value.is_empty() && !value.starts_with("--"));
                     if value.is_none() {
-                        return Err(Refusal::new("option.value", json!({"option":"--lang"})));
+                        return Err(Refusal::new("option.value", json!({"option":"--language"})));
                     }
                     language = value;
                 }

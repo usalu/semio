@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{closeSync,constants,fsyncSync,lstatSync,openSync,readFileSync,renameSync,rmSync,writeSync}from"node:fs";
 import{join}from"node:path";
 import{nativeDirectoryAnchorBytesV1,nativeDirectoryLayoutV1,nativeDirectorySystemPortV1,readNativeDirectoryAnchorV1,type NativeDirectoryAnchorV1,type NativeDirectoryLayoutV1}from"../🟦️.ts";
@@ -28,10 +29,10 @@ export function createNativeDirectoryGrowFilesV1(port:NativeDirectoryPlatformPor
  return Object.freeze({
   create:(path,bytes)=>{
    const descriptor=openSync(path,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|(constants.O_NOFOLLOW??0),0o600);let failed=false,failure:unknown;
-   try{for(let offset=0;offset<bytes.length;){const count=writeSync(descriptor,bytes,offset,bytes.length-offset);if(!count)throw Error("Complete write required");offset+=count;}fsyncSync(descriptor);}catch(error){failed=true;failure=error;}
+   try{for(let offset=0;offset<bytes.length;){const count=writeSync(descriptor,bytes,offset,bytes.length-offset);if(!count)throw refuseNativeBuildV1("invalid","storage.complete-write-required");offset+=count;}fsyncSync(descriptor);}catch(error){failed=true;failure=error;}
    try{closeSync(descriptor);}catch(error){if(!failed)throw error;}if(failed)throw failure;
   },
-  stat:path=>{try{const row=lstatSync(path);if(!row.isFile()||row.isSymbolicLink()||row.nlink!==1)throw Error("Single plain file required: "+path);return{dev:row.dev,ino:row.ino,size:row.size};}catch(error){if(missing(error))return undefined;throw error;}},
+  stat:path=>{try{const row=lstatSync(path);if(!row.isFile()||row.isSymbolicLink()||row.nlink!==1)throw refuseNativeBuildV1("invalid","storage.single-plain-file-required",{path:String(path)});return{dev:row.dev,ino:row.ino,size:row.size};}catch(error){if(missing(error))return undefined;throw error;}},
   read:path=>{try{const descriptor=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));try{return readFileSync(descriptor);}finally{closeSync(descriptor);}}catch(error){if(missing(error))return undefined;throw error;}},
   rename:(from,to)=>renameSync(from,to),
   remove:path=>rmSync(path,{force:true}),

@@ -84,7 +84,7 @@ fn every_host_abort_leaves_zero_trace() {
 /// leaf names absolute cells and a colour, so it is pinned to no revision and repaints on any sample.
 #[test]
 fn host_facts_end_the_stroke_in_the_ledger_and_a_moved_base_keeps_it() {
-    for fact in [GestureHostEvent::Blur, GestureHostEvent::CaptureLost, GestureHostEvent::UtilityChanged, GestureHostEvent::Retiring, GestureHostEvent::TimeTravelFrozen] {
+    for fact in [GestureHostEvent::Blur, GestureHostEvent::CaptureLost, GestureHostEvent::UtilityChanged, GestureHostEvent::ToolChanged, GestureHostEvent::Retiring, GestureHostEvent::TimeTravelFrozen] {
         let mut ledger = GestureLedger::default();
         drive(&mut ledger, GesturePhase::Stream, Some(request(&[(0, 0), (1, 1)], 1)), SEED);
         assert!(matches!(ledger.host_event(WFC_BITMAP_WINDOW_INPUT, fact), ToolStep::Aborted(..)) && ledger.is_empty(), "{fact:?} ends the stroke");

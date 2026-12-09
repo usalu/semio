@@ -1,0 +1,678 @@
+{
+ "leases": [
+  {
+   "name": "an ancestor with room lends the whole fixed block",
+   "share": 10000,
+   "request": {
+    "fixedMegabytes": 512,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1
+   },
+   "ancestors": [
+    {
+     "id": "outer0001",
+     "reservedMegabytes": 4679
+    }
+   ],
+   "ledger": [
+    {
+     "reservedMegabytes": 4679
+    }
+   ],
+   "expect": {
+    "ancestor": "outer0001",
+    "jobs": 1,
+    "megabytes": 512,
+    "granted": 4679
+   }
+  },
+  {
+   "name": "a policy without the share lends nothing",
+   "share": null,
+   "request": {
+    "fixedMegabytes": 512,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1
+   },
+   "ancestors": [
+    {
+     "id": "outer0001",
+     "reservedMegabytes": 4679
+    }
+   ],
+   "ledger": [
+    {
+     "reservedMegabytes": 4679
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "a request without an ancestor grant draws from the machine",
+   "share": 10000,
+   "request": {
+    "fixedMegabytes": 512,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1
+   },
+   "ancestors": [],
+   "ledger": [
+    {
+     "reservedMegabytes": 4679
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "leases already drawn are not lent twice",
+   "share": 10000,
+   "request": {
+    "fixedMegabytes": 512,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1
+   },
+   "ancestors": [
+    {
+     "id": "outer0001",
+     "reservedMegabytes": 1000
+    }
+   ],
+   "ledger": [
+    {
+     "reservedMegabytes": 1000
+    },
+    {
+     "reservedMegabytes": 600,
+     "nestedIn": "outer0001"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "a free part exactly as large as the need is enough",
+   "share": 10000,
+   "request": {
+    "fixedMegabytes": 512,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1
+   },
+   "ancestors": [
+    {
+     "id": "outer0001",
+     "reservedMegabytes": 1000
+    }
+   ],
+   "ledger": [
+    {
+     "reservedMegabytes": 1000
+    },
+    {
+     "reservedMegabytes": 488,
+     "nestedIn": "outer0001"
+    }
+   ],
+   "expect": {
+    "ancestor": "outer0001",
+    "jobs": 1,
+    "megabytes": 512,
+    "granted": 1000
+   }
+  },
+  {
+   "name": "half the share lends half the reservation",
+   "share": 5000,
+   "request": {
+    "fixedMegabytes": 512,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1
+   },
+   "ancestors": [
+    {
+     "id": "outer0001",
+     "reservedMegabytes": 1000
+    }
+   ],
+   "ledger": [
+    {
+     "reservedMegabytes": 1000
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "the jobs that fit the free part are leased",
+   "share": 10000,
+   "request": {
+    "fixedMegabytes": 500,
+    "perJobMegabytes": 1000,
+    "minimumJobs": 1,
+    "preferredJobs": 4
+   },
+   "ancestors": [
+    {
+     "id": "outer0001",
+     "reservedMegabytes": 2800
+    }
+   ],
+   "ledger": [
+    {
+     "reservedMegabytes": 2800
+    }
+   ],
+   "expect": {
+    "ancestor": "outer0001",
+    "jobs": 2,
+    "megabytes": 2500,
+    "granted": 2800
+   }
+  },
+  {
+   "name": "the ancestor with the most free memory lends",
+   "share": 10000,
+   "request": {
+    "fixedMegabytes": 512,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1
+   },
+   "ancestors": [
+    {
+     "id": "ancestorA",
+     "reservedMegabytes": 1000
+    },
+    {
+     "id": "ancestorB",
+     "reservedMegabytes": 3000
+    }
+   ],
+   "ledger": [
+    {
+     "reservedMegabytes": 1000
+    },
+    {
+     "reservedMegabytes": 3000
+    }
+   ],
+   "expect": {
+    "ancestor": "ancestorB",
+    "jobs": 1,
+    "megabytes": 512,
+    "granted": 3000
+   }
+  },
+  {
+   "name": "a lent ancestor and a leased ancestor lend nothing",
+   "share": 10000,
+   "request": {
+    "fixedMegabytes": 512,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1
+   },
+   "ancestors": [
+    {
+     "id": "outer0001",
+     "reservedMegabytes": 4000,
+     "lentSinceMs": 5
+    },
+    {
+     "id": "outer0002",
+     "reservedMegabytes": 4000,
+     "nestedIn": "outer0001"
+    }
+   ],
+   "ledger": [],
+   "expect": null
+  },
+  {
+   "name": "a declared minimum below the fixed block takes what the grant has free",
+   "share": 10000,
+   "request": {
+    "fixedMegabytes": 2000,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1,
+    "minimumMegabytes": 800
+   },
+   "ancestors": [
+    {
+     "id": "outer0001",
+     "reservedMegabytes": 1000
+    }
+   ],
+   "ledger": [
+    {
+     "reservedMegabytes": 1000
+    }
+   ],
+   "expect": {
+    "ancestor": "outer0001",
+    "jobs": 1,
+    "megabytes": 1000,
+    "granted": 1000
+   }
+  }
+ ],
+ "deadlocks": [
+  {
+   "name": "two holders that both wait for nested admissions refuse the youngest waiter",
+   "nowMs": 1000000,
+   "limitMilliseconds": 300000,
+   "ledger": [
+    {
+     "id": "runZZ001",
+     "pid": 100,
+     "operation": "run"
+    },
+    {
+     "id": "targ0001",
+     "pid": 200,
+     "operation": "run",
+     "label": "semio-hub-procedural-component:component"
+    }
+   ],
+   "waiters": [
+    {
+     "id": "cargo001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      300,
+      200,
+      1
+     ]
+    },
+    {
+     "id": "nx000001",
+     "arrivedAtMs": 650000,
+     "ancestry": [
+      400,
+      100,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "kind": "refuse",
+    "victim": "nx000001",
+    "holders": [
+     "run",
+     "semio-hub-procedural-component:component"
+    ],
+    "waiters": [
+     "cargo001",
+     "nx000001"
+    ],
+    "waitedMilliseconds": 350000
+   }
+  },
+  {
+   "name": "a holder that works leaves the wait alone",
+   "nowMs": 1000000,
+   "limitMilliseconds": 300000,
+   "ledger": [
+    {
+     "id": "runZZ001",
+     "pid": 100,
+     "operation": "run"
+    },
+    {
+     "id": "targ0001",
+     "pid": 200,
+     "operation": "run",
+     "label": "semio-hub-procedural-component:component"
+    },
+    {
+     "id": "cmd00001",
+     "pid": 500,
+     "operation": "command"
+    }
+   ],
+   "waiters": [
+    {
+     "id": "cargo001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      300,
+      200,
+      1
+     ]
+    },
+    {
+     "id": "nx000001",
+     "arrivedAtMs": 650000,
+     "ancestry": [
+      400,
+      100,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "kind": "none"
+   }
+  },
+  {
+   "name": "a waiter below the wait limit leaves the wait alone",
+   "nowMs": 1000000,
+   "limitMilliseconds": 300000,
+   "ledger": [
+    {
+     "id": "runZZ001",
+     "pid": 100,
+     "operation": "run"
+    },
+    {
+     "id": "targ0001",
+     "pid": 200,
+     "operation": "run",
+     "label": "semio-hub-procedural-component:component"
+    }
+   ],
+   "waiters": [
+    {
+     "id": "cargo001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      300,
+      200,
+      1
+     ]
+    },
+    {
+     "id": "nx000001",
+     "arrivedAtMs": 800000,
+     "ancestry": [
+      400,
+      100,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "kind": "none"
+   }
+  },
+  {
+   "name": "nothing running is no deadlock",
+   "nowMs": 1000000,
+   "limitMilliseconds": 300000,
+   "ledger": [],
+   "waiters": [
+    {
+     "id": "cargo001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      300,
+      200,
+      1
+     ]
+    },
+    {
+     "id": "nx000001",
+     "arrivedAtMs": 650000,
+     "ancestry": [
+      400,
+      100,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "kind": "none"
+   }
+  },
+  {
+   "name": "equal arrivals refuse the larger id",
+   "nowMs": 1000000,
+   "limitMilliseconds": 300000,
+   "ledger": [
+    {
+     "id": "runZZ001",
+     "pid": 100,
+     "operation": "run"
+    },
+    {
+     "id": "targ0001",
+     "pid": 200,
+     "operation": "run",
+     "label": "semio-hub-procedural-component:component"
+    }
+   ],
+   "waiters": [
+    {
+     "id": "cargo001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      300,
+      200,
+      1
+     ]
+    },
+    {
+     "id": "nx000001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      400,
+      100,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "kind": "refuse",
+    "victim": "nx000001",
+    "holders": [
+     "run",
+     "semio-hub-procedural-component:component"
+    ],
+    "waiters": [
+     "cargo001",
+     "nx000001"
+    ],
+    "waitedMilliseconds": 400000
+   }
+  },
+  {
+   "name": "a leased row is no holder",
+   "nowMs": 1000000,
+   "limitMilliseconds": 300000,
+   "ledger": [
+    {
+     "id": "runZZ001",
+     "pid": 100,
+     "operation": "run"
+    },
+    {
+     "id": "targ0001",
+     "pid": 200,
+     "operation": "run",
+     "label": "semio-hub-procedural-component:component"
+    },
+    {
+     "id": "cmd00001",
+     "pid": 500,
+     "operation": "command",
+     "nestedIn": "targ0001"
+    }
+   ],
+   "waiters": [
+    {
+     "id": "cargo001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      300,
+      200,
+      1
+     ]
+    },
+    {
+     "id": "nx000001",
+     "arrivedAtMs": 650000,
+     "ancestry": [
+      400,
+      100,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "kind": "refuse",
+    "victim": "nx000001",
+    "holders": [
+     "run",
+     "semio-hub-procedural-component:component"
+    ],
+    "waiters": [
+     "cargo001",
+     "nx000001"
+    ],
+    "waitedMilliseconds": 350000
+   }
+  },
+  {
+   "name": "a lent row is no holder",
+   "nowMs": 1000000,
+   "limitMilliseconds": 300000,
+   "ledger": [
+    {
+     "id": "runZZ001",
+     "pid": 100,
+     "operation": "run"
+    },
+    {
+     "id": "targ0001",
+     "pid": 200,
+     "operation": "run",
+     "label": "semio-hub-procedural-component:component"
+    },
+    {
+     "id": "cmd00001",
+     "pid": 500,
+     "operation": "command",
+     "lentSinceMs": 1
+    }
+   ],
+   "waiters": [
+    {
+     "id": "cargo001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      300,
+      200,
+      1
+     ]
+    },
+    {
+     "id": "nx000001",
+     "arrivedAtMs": 650000,
+     "ancestry": [
+      400,
+      100,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "kind": "refuse",
+    "victim": "nx000001",
+    "holders": [
+     "run",
+     "semio-hub-procedural-component:component"
+    ],
+    "waiters": [
+     "cargo001",
+     "nx000001"
+    ],
+    "waitedMilliseconds": 350000
+   }
+  },
+  {
+   "name": "a holder of another application never waits",
+   "nowMs": 1000000,
+   "limitMilliseconds": 300000,
+   "ledger": [
+    {
+     "id": "runZZ001",
+     "pid": 100,
+     "operation": "run"
+    },
+    {
+     "id": "targ0001",
+     "pid": 0,
+     "operation": "run",
+     "label": "semio-hub-procedural-component:component"
+    }
+   ],
+   "waiters": [
+    {
+     "id": "cargo001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      300,
+      200,
+      1
+     ]
+    },
+    {
+     "id": "nx000001",
+     "arrivedAtMs": 650000,
+     "ancestry": [
+      400,
+      100,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "kind": "none"
+   }
+  },
+  {
+   "name": "one waiter under every holder is the victim",
+   "nowMs": 1000000,
+   "limitMilliseconds": 300000,
+   "ledger": [
+    {
+     "id": "runZZ001",
+     "pid": 100,
+     "operation": "run"
+    },
+    {
+     "id": "targ0001",
+     "pid": 200,
+     "operation": "run",
+     "label": "semio-hub-procedural-component:component"
+    }
+   ],
+   "waiters": [
+    {
+     "id": "both0001",
+     "arrivedAtMs": 600000,
+     "ancestry": [
+      300,
+      200,
+      100
+     ]
+    }
+   ],
+   "expect": {
+    "kind": "refuse",
+    "victim": "both0001",
+    "holders": [
+     "run",
+     "semio-hub-procedural-component:component"
+    ],
+    "waiters": [
+     "both0001"
+    ],
+    "waitedMilliseconds": 400000
+   }
+  }
+ ]
+}

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 #[test]
 fn task_cache_counts_physical_files_and_interrupts_scans() {
     let contract: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🏗️build/🔧️tools/🐙️semio/🧪️tests/task-status.json")).unwrap();
-    let artifacts = PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("test artifact directory"));
+    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let root = artifacts.join(format!("task-usage-{}", std::process::id()));
     fs::create_dir_all(&root).unwrap();
     for case in contract["cases"].as_array().unwrap() {

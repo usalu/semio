@@ -17,10 +17,22 @@ export type TestToolResolutionV1=Readonly<{tool:TestToolNameV1;path:string|null;
 
 const systemPort:TestToolchainPortV1=Object.freeze({platform:process.platform,which:command=>runtimeWhichV1(command),run:(command,args)=>{const result=spawnSync(command,[...args],{encoding:"utf8",timeout:protocol.binding.probeTimeoutMilliseconds,windowsHide:true});return{status:result.status,stdout:(result.stdout??"")+(result.stderr??"")};},environment:process.env,write:text=>{process.stderr.write(text+"\n");}});
 
-/** 🔎️ Resolves one tool: the first declared candidate that exists on PATH and answers its probe like the wanted program (a Windows Store stub or a Python 2 answers differently and is skipped); a launcher such as `py -3` is turned into the interpreter it starts, so the answer is always one program path. */
+const pinnedProgramV1=(tool:TestToolNameV1,environment:Readonly<Record<string,string|undefined>>):string|undefined=>{
+ try{return pinnedTestToolsV1([tool],undefined,environment)[pinnedTestToolVariableV1(tool)];}catch{return undefined;}
+};
+
+/** 🔎️ Resolves one tool: the program the runner binds (`SEMIO_TEST_<TOOL>_BINARY`), else on the system port the managed program the tool registry provisions for this checkout (the locked repo-managed one, no PATH lookup, so a slow or stubbed interpreter shim of the machine is never probed), else, only where the registry does not provide it, the first declared candidate that exists on PATH and answers its probe like the wanted program (a Windows Store stub or a Python 2 answers differently and is skipped); a launcher such as `py -3` is turned into the interpreter it starts, so the answer is always one program path. */
 export function resolveTestToolV1(tool:TestToolNameV1,port:TestToolchainPortV1=systemPort):TestToolResolutionV1{
  const row=protocol.tools[tool] as ToolRowV1,tried:string[]=[];
  const variable=pinnedTestToolVariableV1(tool),bound=port.environment[variable];
+ if(bound===undefined&&port===systemPort){
+  const managed=pinnedProgramV1(tool,port.environment);
+  if(managed!==undefined){
+   tried.push(variable);
+   const probe=port.run(managed,row.probe);
+   if(probe.status===0&&new RegExp(row.pattern,"u").test(probe.stdout.trim()))return Object.freeze({tool,path:managed,tried});
+  }
+ }
  if(bound!==undefined){
   tried.push(variable);
   const absolute=port.platform==="win32"?win32.isAbsolute(bound)&&win32.parse(bound).root.length>1:posix.isAbsolute(bound);
@@ -67,7 +79,9 @@ export const testPythonV1=():string|null=>testToolPathV1("python");
 export const testRipgrepV1=():string|null=>testToolPathV1("ripgrep");
 /** 🚧️ Returns the tool path or throws the bilingual message, for a test that must not pass without it. */
 export function requireTestToolV1(tool:TestToolNameV1,port:TestToolchainPortV1=systemPort):string{
- const resolution=resolveTestToolV1(tool,port);if(resolution.path===null)throw Error(describeMissingTestToolV1(resolution,port.environment));return resolution.path;
+ const cached=port===systemPort?resolved.get(tool):undefined,resolution=cached??resolveTestToolV1(tool,port);
+ if(port===systemPort&&cached===undefined)resolved.set(tool,resolution);
+ if(resolution.path===null)throw Error(describeMissingTestToolV1(resolution,port.environment));return resolution.path;
 }
 
 const importPattern=/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+\.ts)["']/gu;

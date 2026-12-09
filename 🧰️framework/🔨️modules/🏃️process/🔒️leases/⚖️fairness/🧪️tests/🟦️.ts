@@ -203,6 +203,27 @@ test("an upgrade keeps its arrival position and later exclusive requesters wait 
   }finally{await cleanup(directory);}
 },120000);
 
+test("a detach queued behind a running reader is not overtaken by a later reader process and then hands the resource back to it",async()=>{
+  const directory=root(),resource="fair-detach-readers",hold=bounds.upgradeReaderHoldMilliseconds;
+  try{
+    const running=participant("bun",{role:"holder",api:"queued",mode:"shared",directory,resource,holdMilliseconds:hold});
+    await until(()=>running.lines.some(line=>line.held===true),bounds.upgradeMaximumMilliseconds,"running reader");
+    const detach=acquireQueuedResourceLease({directory,resource,mode:"exclusive",owner:"detach",signal:none,onWait:()=>{}});
+    await until(()=>tickets(directory,resource).length===2,bounds.upgradeMaximumMilliseconds,"detach ticket");
+    const late=participant("node",{role:"queued",api:"queued",mode:"shared",directory,resource,holdMilliseconds:50});
+    await until(()=>tickets(directory,resource).length===3,bounds.upgradeMaximumMilliseconds,"late reader ticket");
+    expect(late.lines.some(line=>line.acquiredAfterMs!==undefined)).toBe(false);
+    const exclusive=await detach;
+    expect(exclusive.mode).toBe("exclusive");
+    expect(late.lines.some(line=>line.acquiredAfterMs!==undefined)).toBe(false);
+    exclusive.release();
+    await late.done;
+    expect(late.lines.some(line=>line.acquiredAfterMs!==undefined),JSON.stringify(late.lines)).toBe(true);
+    await running.done;
+    expect(tickets(directory,resource)).toEqual([]);
+  }finally{await cleanup(directory);}
+},120000);
+
 test("concurrent upgraders that each hold shared access never deadlock and never overlap",async()=>{
   const directory=root(),resource="fair-upgrade-concurrent";
   try{

@@ -27,7 +27,7 @@ fn saved_pressure_cases_keep_their_results_in_the_live_report() {
     use semio_s_plugin_norm_compliance::CheckStatus;
     let cases = serde_json::from_str(include_str!("../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/📏️pressure-cases.json")).expect("pressure fixtures");
     let document = Din4108Snapshot { cases, ..Din4108Snapshot::default() };
-    let report = live::report(&document);
+    let report = live::report(&document, &live());
     assert_eq!(*report, semio_s_plugin_norm_compliance::incremental_evaluation::owned::<Din4108Family>(&document, evaluate(&document)));
     let pressure: Vec<_> = report.checks.iter().filter(|check| check.id.starts_with("gmodg.26.")).collect();
     assert_eq!(pressure.len(), 4);
@@ -56,7 +56,7 @@ fn moisture_cases_drive_the_live_period_scope_and_roof_evidence() {
     use semio_s_plugin_norm_compliance::CheckStatus;
     let cases = serde_json::from_str(include_str!("../../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/💧annex-a-cases.json")).unwrap();
     let mut document = Din4108Snapshot { cases, ..Din4108Snapshot::default() };
-    let report = live::report(&document);
+    let report = live::report(&document, &live());
     let site = report.checks.iter().find(|c| c.id == "din4108-3.annex-a.basis.site").unwrap();
     let roof = report.checks.iter().find(|c| c.id == "din4108-3.annex-a.basis.roof-exposure").unwrap();
     assert_eq!(site.status, CheckStatus::Info);
@@ -76,7 +76,12 @@ fn moisture_cases_drive_the_live_period_scope_and_roof_evidence() {
     let wall = report.checks.iter().find(|c| c.id == "din4108-3.glaser.wall-north").unwrap();
     assert_ne!(wall.status, CheckStatus::NotApplicable);
     document.cases[0].numbers[0].value = 700.01;
-    let report = live::report(&document);
+    let report = live::report(&document, &live());
     let wall = report.checks.iter().find(|c| c.id == "din4108-3.glaser.wall-north").unwrap();
     assert_eq!(wall.status, CheckStatus::NotApplicable);
+}
+
+/// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
+fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+    semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
 }

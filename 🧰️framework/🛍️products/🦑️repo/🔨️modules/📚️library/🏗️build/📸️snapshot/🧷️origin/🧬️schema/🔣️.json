@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/snapshot/origin/v1",
+  "title": "Snapshot origin: the live checkout a source snapshot root declares, so a command started inside the snapshot resolves repository root, machine state and tool paths from that origin and not from its working directory",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "receiptSuffix": ".receipt.json",
+        "machineStateEnvironment": "SEMIO_MACHINE_STATE_DIRECTORY",
+        "machineStateFolder": ".cache",
+        "workspaceEnvironment": ["SEMIO_WORKSPACE_ROOT", "REPO_ROOT"],
+        "maximumReceiptBytes": 262144
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "required": ["version", "digest", "liveRoot", "snapshotRoot", "mode"],
+      "properties": {
+        "version": {"const": 1},
+        "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "liveRoot": {"type": "string", "minLength": 1},
+        "snapshotRoot": {"type": "string", "minLength": 1},
+        "mode": {"const": "root"}
+      }
+    },
+    "Binding": {
+      "type": "object",
+      "description": "The environment a command needs to run inside a snapshot root: the marker, the live root, the receipt, both workspace roots at the snapshot and the machine state of the live checkout.",
+      "required": ["SEMIO_SOURCE_SNAPSHOT", "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT", "SEMIO_SOURCE_SNAPSHOT_RECEIPT", "SEMIO_WORKSPACE_ROOT", "REPO_ROOT", "SEMIO_MACHINE_STATE_DIRECTORY"]
+    }
+  }
+}

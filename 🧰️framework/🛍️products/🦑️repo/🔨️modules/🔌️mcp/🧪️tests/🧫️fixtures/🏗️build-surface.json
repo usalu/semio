@@ -772,6 +772,10 @@
     {
       "id": "test-no-files",
       "tool": "test",
+      "arguments": {},
+      "valid": false
+    },
+    {
       "id": "claim-add-files",
       "tool": "claim_add",
       "arguments": {

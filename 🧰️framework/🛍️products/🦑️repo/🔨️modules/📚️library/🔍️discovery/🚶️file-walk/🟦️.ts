@@ -1,9 +1,16 @@
+import { join } from "node:path";
 import { isGeneratedDirectoryName } from "../../⚡️caching/🟦️.ts";
+import { projectionByteCompare } from "../🧱️path-projection-contracts/🟦️.ts";
 import { POLICY_SKIP_DIRS, POLICY_SOURCE_OPERATIONS, policySourceDirectory, type PolicySourceOperations } from "../📖️source-access/🟦️.ts";
 
 export type PolicySourceWalkIssue = Readonly<{ path: string; state: "unreadable" | "symlink" | "not-directory" }>;
 
 export type PolicySourceWalk = Readonly<{ files: readonly string[]; issues: readonly PolicySourceWalkIssue[] }>;
+
+/** 🔗️ A link to a regular file the predicate rejects names no candidate source and hides none, so it is not evidence. */
+function fileLinkTarget(path: string, operations: PolicySourceOperations): boolean {
+  try { return operations.stat?.(path).isFile === true; } catch { return false; }
+}
 
 /** 🚶️ Walks admitted directories for matching files without following links or collapsing unavailable evidence; a policy-declared
  * generated directory (`🗑️generated`, `⚡️cache`, …) is disposable output, never source evidence, so the walk never enters it and
@@ -29,6 +36,7 @@ export function policyWalkRelFileSources(
       if (!entry.isFile && isGeneratedDirectoryName(entry.name)) continue;
       if (entry.isSymbolicLink && (POLICY_SKIP_DIRS.has(entry.name) || entry.name.startsWith("."))) continue;
       if (entry.isSymbolicLink) {
+        if (!pred(childRel, entry.name) && fileLinkTarget(join(repoRoot, childRel), operations)) continue;
         issues.set(childRel, { path: childRel, state: "symlink" });
         continue;
       }
@@ -39,7 +47,7 @@ export function policyWalkRelFileSources(
     }
   };
   for (const root of relRoots) walk(root);
-  return { files: [...files].sort(), issues: [...issues.values()].sort((left, right) => left.path.localeCompare(right.path)) };
+  return { files: [...files].sort(projectionByteCompare), issues: [...issues.values()].sort((left, right) => projectionByteCompare(left.path, right.path)) };
 }
 
 /** 🛑 Retains the established file-list API while failing closed for non-missing source evidence. */

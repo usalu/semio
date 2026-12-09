@@ -1018,13 +1018,13 @@ fn values(diagram: &scene::Diagram2d, header: &str) -> Vec<f64> {
 fn a_magnitude_drag_through_the_live_path_reranks_the_combinations_and_moves_the_governing_marker() {
     let mut document = office();
     let wind = column_id(&document, combinations::Family::Str, "Q-wind");
-    let base = inferences::live::report(&document);
+    let base = inferences::live::report(&document, &live());
     let before_ranking = diagram_of(&document, &base, "combination-ranking:document");
     let before_envelope = diagram_of(&document, &base, "envelope:document");
     let mut previous_top = values(&before_ranking, "Utilisation")[0];
     for _ in 0..4 {
         document.variables.iter_mut().find(|v| v.id == "Q-wind").expect("wind").qk *= 4.0;
-        let live = inferences::live::report(&document);
+        let live = inferences::live::report(&document, &live());
         let full = inferences::evaluate(&document);
         let (ranking, reference) = (diagram_of(&document, &live, "combination-ranking:document"), diagram_of(&document, &full, "combination-ranking:document"));
         assert_diagram_laws(&[ranking.clone(), diagram_of(&document, &live, "envelope:document")]);
@@ -1035,7 +1035,7 @@ fn a_magnitude_drag_through_the_live_path_reranks_the_combinations_and_moves_the
         assert!(u_live[0] >= previous_top - 1e-12, "a larger wind never lowers the governing utilisation");
         previous_top = u_live[0];
     }
-    let live = inferences::live::report(&document);
+    let live = inferences::live::report(&document, &live());
     let ranking = diagram_of(&document, &live, "combination-ranking:document");
     let governing = ranking.markers.iter().find(|m| matches!(m.shape, scene::MarkerShape::Diamond)).expect("governing marker");
     assert!(governing.id.ends_with(":Q-wind"), "a dominant wind makes a wind-led combination govern: {}", governing.id);
@@ -1053,7 +1053,7 @@ fn the_beta_k_fi_diagram_moves_its_design_point_with_the_reliability_class() {
     let mut seen = Vec::new();
     for class in [ReliabilityClass::RC1, ReliabilityClass::RC2, ReliabilityClass::RC3] {
         document.reliability_class = class;
-        let report = inferences::live::report(&document);
+        let report = inferences::live::report(&document, &live());
         let set = diagrams(&document, &report, None, None);
         assert_diagram_laws(&set);
         let diagram = set.into_iter().find(|d| d.id == "beta-k-fi:document").expect("beta over K_FI");
@@ -1361,4 +1361,9 @@ fn the_basis_badge_follows_the_document_annex_in_the_scene_and_every_diagram() {
         let report = inferences::evaluate(&document);
         (scene_with(&document, None), diagrams(&document, &report, None, None))
     });
+}
+
+/// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
+fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+    semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
 }

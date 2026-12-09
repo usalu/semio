@@ -15,7 +15,7 @@ mod ticket_verbs;
 pub use ticket_verbs::{ticket_change, ticket_close, ticket_files, ticket_list, ticket_open, ticket_purge_artifacts, ticket_reopen, ticket_show};
 #[path = "🎯️planning-verbs/🦀️.rs"]
 mod planning_verbs;
-pub use planning_verbs::{contributor_add, contributor_list, contributor_remove, goal_change, goal_close, goal_list, goal_open, goal_reopen, goal_tree, todo_change, todo_create, todo_delete, todo_list, todo_search};
+pub use planning_verbs::{contributor_add, contributor_list, contributor_remove, goal_change, goal_close, goal_list, goal_open, goal_reopen, goal_tree, todo_change, todo_create, todo_delete, todo_list, todo_search, todo_watch};
 #[path = "📁️artifact-verbs/🦀️.rs"]
 mod artifact_verbs;
 pub use artifact_verbs::{
@@ -36,7 +36,22 @@ mod statute_verbs;
 pub use statute_verbs::{analyze, autofix, statute_list, statute_tree};
 #[path = "🧩️system-verbs/🦀️.rs"]
 mod system_verbs;
-pub use system_verbs::{auth_status, auth_whoami, configure, entity_emojis, micro_commit, update};
+pub use system_verbs::{auth_status, auth_whoami, configure, entity_emojis, update};
+#[path = "📝️commit-verbs/🦀️.rs"]
+mod commit_verbs;
+pub use commit_verbs::{commit, micro_commit};
+#[path = "🛠️workspace-tool-verbs/🦀️.rs"]
+mod workspace_tool_verbs;
+pub use workspace_tool_verbs::{cpp, os, semio};
+#[path = "🗂️workspace-command-verbs/🦀️.rs"]
+mod workspace_command_verbs;
+pub use workspace_command_verbs::{components, examples, format, generate, lint, publish, release, scale_fixture, schema, stdio};
+#[path = "🏗️provision-verbs/🦀️.rs"]
+mod provision_verbs;
+pub use provision_verbs::{build, new, setup};
+#[path = "🧼️workspace-verbs/🦀️.rs"]
+mod workspace_verbs;
+pub use workspace_verbs::{agents, clean};
 #[path = "📜️history-verbs/🦀️.rs"]
 mod history_verbs;
 pub use history_verbs::{checkpoint_list, definition_list, draft_create, draft_delete, draft_list, interaction_list, interaction_tree};

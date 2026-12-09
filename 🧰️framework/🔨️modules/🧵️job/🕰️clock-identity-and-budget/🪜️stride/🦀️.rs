@@ -66,6 +66,11 @@ impl ClockStride {
         Self { remaining: 0, ..*self }
     }
 
+    /// 🪆️ A copy for a work loan nested inside a live step: it keeps the step's calibrated stride AND its remaining answers, so a loan that lasts one unit owes no host clock call of its own while the step's reading is fresh. A loan born from [`ClockStride::recalibrating`] reads for real at its first check, which cost one host clock call per unit for every unit that opens its own loan (heap-sort triplet, assembly and mesh units: 33 108 reads for the 4 839 units of the Demo solve). The nested copy's own answers are not written back, so the step's calls alone drain the shared reading and the deadline is overshot by at most one stride of the step's own calls, as for a step without loans.
+    pub fn nested(&self) -> Self {
+        *self
+    }
+
     /// ⏳️ Whether the strided reading is still before `deadline_us`; a missing clock is never before it.
     pub fn before_deadline(&mut self, clock: fn() -> Option<u64>, deadline_us: u64) -> bool {
         self.read(clock).is_some_and(|now| now < deadline_us)
@@ -88,3 +93,46 @@ impl Default for ClockStride {
     }
 }
 //#endregion 🪜️ClockStride
+
+//#region 🪜️InstantDeadline
+/// 🧭️ The process's monotonic microsecond clock, anchored at its first reading: the clock a [`std::time::Instant`] deadline is compared on, so converting the deadline costs no clock read.
+fn process_clock_us() -> Option<u64> {
+    u64::try_from(process_epoch().elapsed().as_micros()).ok()
+}
+
+fn process_epoch() -> std::time::Instant {
+    static EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    *EPOCH.get_or_init(std::time::Instant::now)
+}
+
+/// 🪜️ A [`std::time::Instant`] deadline answered through a [`ClockStride`]: a loop that asked `Instant::now() >= deadline` once per unit made one WASI `monotonic-clock#now` host call per unit inside a Wasm guest (a jco async task each, 28% of a shard worker during a 1 550 page PDF open, ticket 26/11/22 `📓️guest-clock-reads.md`). The gate reads for real about every [`ClockStride::TARGET_READ_INTERVAL_US`] of work, which is also the most the deadline is overshot by (plus one unit). A gate always owes its first answer a real reading, so a stride calibrated by an earlier turn never answers from a previous turn.
+#[derive(Clone, Copy, Debug)]
+pub struct InstantDeadline {
+    stride: ClockStride,
+    deadline_us: u64,
+    clock: fn() -> Option<u64>,
+}
+
+impl InstantDeadline {
+    /// ⏳️ A gate for `deadline` that keeps the calibration of `stride`.
+    pub fn new(deadline: std::time::Instant, stride: ClockStride) -> Self {
+        let deadline_us = u64::try_from(deadline.saturating_duration_since(process_epoch()).as_micros()).unwrap_or(u64::MAX);
+        Self::with_clock(deadline_us, stride, process_clock_us)
+    }
+
+    /// 🧪️ A gate over an explicit microsecond clock, for laws that count its reads.
+    pub fn with_clock(deadline_us: u64, stride: ClockStride, clock: fn() -> Option<u64>) -> Self {
+        Self { stride: stride.recalibrating(), deadline_us, clock }
+    }
+
+    /// 🛑️ Whether the strided reading has reached the deadline; a missing clock has.
+    pub fn reached(&mut self) -> bool {
+        !self.stride.before_deadline(self.clock, self.deadline_us)
+    }
+
+    /// 🧬️ The calibration to hand to the next gate.
+    pub fn stride(&self) -> ClockStride {
+        self.stride
+    }
+}
+//#endregion 🪜️InstantDeadline

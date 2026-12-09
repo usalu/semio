@@ -76,6 +76,7 @@ const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number},
  const stopListening=()=>new Promise<void>(resolve=>server.close(()=>resolve()));
  return {ask,close,stopListening,runtime,implementation,root,counts:()=>({plans,hellos})};
 };
+const within=<T>(work:Promise<T>,milliseconds:number)=>Promise.race([work,new Promise<never>((_,reject)=>setTimeout(()=>reject(new Error("no answer within "+milliseconds+" ms")),milliseconds))]);
 const progress=(socket:Socket,id:number)=>socket.write(encodeFrameV1({t:"progress",id,phase:"load",done:0,total:1,message:{en:"Loading",de:"Lade"}}));
 
 test("a service process that lives but answers nothing does not lose the plan: the client keeps waiting, says so in both languages, and receives the reply when the service wakes",async()=>{
@@ -135,8 +136,36 @@ test("a lost connection after progress while the code of the service changed fol
  }finally{await f.close();}
 },40000);
 
+test("a plan whose service was replaced and whose worker reports no original work is asked again of the successor although the service keeps sending keepalive progress",async()=>{
+ const f=await fixture("replaced-quiet",({socket,id,n})=>{
+  if(n>=2){socket.write(encodeFrameV1({...REPLY,id}));return;}
+  progress(socket,id);
+  const beat=setInterval(()=>{if(socket.destroyed)clearInterval(beat);else socket.write(encodeFrameV1({t:"progress",id,phase:"slice",done:0,total:0,message:{en:"Reading",de:"Lese"}}));},20);
+  socket.on("close",()=>clearInterval(beat));
+ });
+ const lines:string[]=[];
+ try{
+  const answer=await within(f.ask({attempts:1,silenceMilliseconds:200,replacedQuietMilliseconds:300,identify:()=>"b".repeat(64),onProgress:(frame:any)=>{if(frame.phase==="start")lines.push(frame.message.en);}}),20000);
+  expect(answer.reply.t).toBe("plan-reply");expect(f.counts().plans).toBe(2);
+  expect(lines.join("\n")).toContain("follow 1 of ");
+ }finally{await f.close();}
+},30000);
+
+test("the same keepalive without a replacement keeps the plan: the service is not asked again",async()=>{
+ const f=await fixture("unreplaced-quiet",({socket,id})=>{
+  progress(socket,id);
+  const beat=setInterval(()=>{if(socket.destroyed)clearInterval(beat);else socket.write(encodeFrameV1({t:"progress",id,phase:"slice",done:0,total:0,message:{en:"Reading",de:"Lese"}}));},20);
+  setTimeout(()=>{clearInterval(beat);socket.write(encodeFrameV1({...REPLY,id}));},900);
+  socket.on("close",()=>clearInterval(beat));
+ });
+ try{
+  const answer=await within(f.ask({attempts:1,silenceMilliseconds:200,replacedQuietMilliseconds:300,identify:()=>undefined}),20000);
+  expect(answer.reply.t).toBe("plan-reply");expect(f.counts().plans).toBe(1);
+ }finally{await f.close();}
+},30000);
+
 test("the declared policy keeps the follow bound, the probe and the hold finite, and the quiet notices exist in both languages",()=>{
- for(const name of["generationFollowMaximum","generationFollowMilliseconds","quietProbeMilliseconds","quietHoldMilliseconds","workerQuietNoticeMilliseconds"])expect(Number.isSafeInteger((HOST_POLICY_V1 as any)[name])&&(HOST_POLICY_V1 as any)[name]>0,name).toBe(true);
+ for(const name of["generationFollowMaximum","generationFollowMilliseconds","quietProbeMilliseconds","quietHoldMilliseconds","replacedQuietMilliseconds","workerQuietNoticeMilliseconds"])expect(Number.isSafeInteger((HOST_POLICY_V1 as any)[name])&&(HOST_POLICY_V1 as any)[name]>0,name).toBe(true);
  expect(HOST_POLICY_V1.quietProbeMilliseconds).toBeLessThan(HOST_POLICY_V1.planSilenceMilliseconds);
  for(const [key,fields] of[["host-slice-owners-worker-quiet",{seconds:5,limit:40,owners:"",used:0,budget:0,kind:"",minimum:0,floor:0,cause:""}],["host-service-quiet",{seconds:130,held:130,limit:1800}],["host-service-handover-follow",{count:1,limit:64}]] as const){
   const text=renderBothV1(key,fields as never) as {en:string;de:string};

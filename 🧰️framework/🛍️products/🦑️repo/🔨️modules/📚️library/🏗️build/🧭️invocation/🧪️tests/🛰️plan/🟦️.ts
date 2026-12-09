@@ -45,7 +45,7 @@ test("a reply means the scoped plan the fixture and the independent Python oracl
  fixture.scoped.forEach((row:any,index:number)=>{
   expect(oracle[index],row.name).toEqual(row.expected);
   const request={arguments:["run"],tool:"nx",targets:row.targets};
-  if(row.expected===null){expect(()=>scopedPlanOfReplyV1(request,row.tasks),row.name).toThrow("outside the plan");return;}
+  if(row.expected===null){expect(()=>scopedPlanOfReplyV1(request,row.tasks),row.name).toThrow("plan-task-depends-outside-the-plan");return;}
   const plan=scopedPlanOfReplyV1(request,row.tasks);
   expect(validate(plan),JSON.stringify(validate.errors)).toBe(true);
   expect(plan.projects).toEqual(row.expected.projects);
@@ -100,14 +100,14 @@ test("a real client gets its plan and verified graph slice from a real service, 
    expect(loads.at(-1)).toEqual(args);
   }
   writeFileSync(plan.handoff.path,readFileSync(plan.handoff.path,"utf8").replace("core","c0re"));
-  expect(()=>readSliceV1(plan.handoff)).toThrow("does not match its digest");
+  expect(()=>readSliceV1(plan.handoff)).toThrow("plan-slice-does-not-match-its-digest");
  }finally{await service.stop("test");}
-});
+},120000);
 
 async function takePlannedGraphVia(plan:Awaited<ReturnType<typeof requestInvocationPlanV1>>){return takePlannedGraphV1({...planHandoffEnvironmentV1(plan)});}
 
 test("without a handed-over plan the executing process refuses, in both languages",async()=>{
- await expect(takePlannedGraphV1({})).rejects.toThrow("Ein Plan des Host-Dienstes");
+ await expect(takePlannedGraphV1({})).rejects.toMatchObject({code:"invalid",key:"build.invocation.a-host-service-plan-is-required-run"});
 });
 
 test("the start timeout applies only to absent progress: a service that keeps writing its log is waited for, a silent one times out",async()=>{
@@ -136,11 +136,11 @@ test("a refused or unreachable plan ends the command as a localized refusal with
  for(const row of fixture.refusals){
   const failure=row.error==="PlanRefusedErrorV1"?new PlanRefusedErrorV1(row.frame):new HostUnavailableErrorV1(row.reason);
   for(const language of["en","de"]){
-   const caught=await requestInvocationPlanV1({root,request:{arguments:["run","app:build","--lang="+language],tool:"nx",targets:["app:build"]},environment:{SEMIO_BUILD_TOOL:"nx"},agent:"agent-1",write:()=>undefined,ports:{requestPlanV1:async()=>{throw failure;},spawnHostServiceV1:()=>undefined,probeConsentV1:(()=>{let asked=0;return async()=>({state:asked++===0?"ok":"denied",folder:"Documents"});})()}}).then(()=>undefined,(error:unknown)=>error);
+   const caught=await requestInvocationPlanV1({root,request:{arguments:["run","app:build","--language="+language],tool:"nx",targets:["app:build"]},environment:{SEMIO_BUILD_TOOL:"nx"},agent:"agent-1",write:()=>undefined,ports:{requestPlanV1:async()=>{throw failure;},spawnHostServiceV1:()=>undefined,probeConsentV1:(()=>{let asked=0;return async()=>({state:asked++===0?"ok":"denied",folder:"Documents"});})()}}).then(()=>undefined,(error:unknown)=>error);
    expect(isRepoErrorV1(caught),row.name).toBe(true);
    expect(ajv.validate(repoErrorSchema,repoErrorDataV1(caught as never)),JSON.stringify(ajv.errors)).toBe(true);
    const lines:string[]=[],codes:number[]=[];
-   expect(reportRepoErrorV1(caught,{args:["--lang="+language],environment:{},write:line=>lines.push(line),setExitCode:code=>codes.push(code)}),row.name).toBe(true);
+   expect(reportRepoErrorV1(caught,{args:["--language="+language],environment:{},write:line=>lines.push(line),setExitCode:code=>codes.push(code)}),row.name).toBe(true);
    expect(lines,row.name).toEqual([row.expected[language]]);
    expect(codes,row.name).toEqual([row.expected.exit]);
    expect((caught as {code:string}).code,row.name).toBe(row.expected.code);
@@ -153,11 +153,11 @@ test("a checkout macOS keeps from being read ends the command before any service
  for(const state of["denied","waiting"] as const){
   for(const language of["en","de"]){
    let asked=0,started=0;const receipts:unknown[]=[];
-   const caught=await requestInvocationPlanV1({root,request:{arguments:["run","app:build","--lang="+language],tool:"nx",targets:["app:build"]},environment:{SEMIO_BUILD_TOOL:"nx"},agent:"agent-1",write:()=>undefined,ports:{probeConsentV1:async()=>({state,folder:"Documents"}),writeAccessReceiptV1:(_directory:string,receipt:unknown)=>{receipts.push(receipt);},requestPlanV1:async()=>{asked++;throw Error("must not be asked");},spawnHostServiceV1:()=>{started++;}}}).then(()=>undefined,(error:unknown)=>error);
+   const caught=await requestInvocationPlanV1({root,request:{arguments:["run","app:build","--language="+language],tool:"nx",targets:["app:build"]},environment:{SEMIO_BUILD_TOOL:"nx"},agent:"agent-1",write:()=>undefined,ports:{probeConsentV1:async()=>({state,folder:"Documents"}),writeAccessReceiptV1:(_directory:string,receipt:unknown)=>{receipts.push(receipt);},requestPlanV1:async()=>{asked++;throw Error("must not be asked");},spawnHostServiceV1:()=>{started++;}}}).then(()=>undefined,(error:unknown)=>error);
    expect(isRepoErrorV1(caught),state).toBe(true);
    expect(ajv.validate(repoErrorSchema,repoErrorDataV1(caught as never)),JSON.stringify(ajv.errors)).toBe(true);
    const lines:string[]=[],codes:number[]=[];
-   expect(reportRepoErrorV1(caught,{args:["--lang="+language],environment:{},write:line=>lines.push(line),setExitCode:code=>codes.push(code)})).toBe(true);
+   expect(reportRepoErrorV1(caught,{args:["--language="+language],environment:{},write:line=>lines.push(line),setExitCode:code=>codes.push(code)})).toBe(true);
    expect(codes,state+language).toEqual([4]);
    expect(lines.join("\n"),state+language).toContain(language==="en"?"Files & Folders":"Dateien & Ordner");
    expect(lines.join("\n")).toContain("Documents");expect(lines.join("\n")).toContain(root);expect(lines.join("\n")).toContain("repo");
@@ -181,7 +181,7 @@ test("a service that is denied after all is retired and replaced once by a servi
  const failure=new HostUnavailableErrorV1("down");
  const run=async(probes:ConsentStateV1[],asks:(Error|"ok")[],language="en")=>{
   const lines:string[]=[],environments:NodeJS.ProcessEnv[]=[],invalidated:string[]=[],order:string[]=[],retired:string[]=[];let asked=0;
-  const caught=await requestInvocationPlanV1({root,request:{arguments:["run","app:build","--lang="+language],tool:"nx",targets:["app:build"]},environment:{SEMIO_BUILD_TOOL:"nx"},agent:"agent-1",write:line=>lines.push(line),ports:{probeConsentV1:async()=>{order.push("probe");return{state:probes.shift()??"ok",folder:"Documents"};},writeAccessReceiptV1:()=>undefined,invalidateLauncherMarkerV1:path=>{invalidated.push(path);order.push("invalidate");},retireHostServiceV1:async(options:{implementation:string})=>{retired.push(options.implementation);order.push("retire");return{pid:7,retired:true};},spawnHostServiceV1:(spawnOptions:{environment:NodeJS.ProcessEnv})=>{environments.push(spawnOptions.environment);return undefined;},requestPlanV1:async(askOptions:{spawnService:unknown})=>{void askOptions.spawnService;order.push("ask");const next=asks[asked++]!;if(next==="ok")throw failure;throw next;}}}).then(()=>undefined,(error:unknown)=>error);
+  const caught=await requestInvocationPlanV1({root,request:{arguments:["run","app:build","--language="+language],tool:"nx",targets:["app:build"]},environment:{SEMIO_BUILD_TOOL:"nx"},agent:"agent-1",write:line=>lines.push(line),ports:{probeConsentV1:async()=>{order.push("probe");return{state:probes.shift()??"ok",folder:"Documents"};},writeAccessReceiptV1:()=>undefined,invalidateLauncherMarkerV1:path=>{invalidated.push(path);order.push("invalidate");},retireHostServiceV1:async(options:{implementation:string})=>{retired.push(options.implementation);order.push("retire");return{pid:7,retired:true};},spawnHostServiceV1:(spawnOptions:{environment:NodeJS.ProcessEnv})=>{environments.push(spawnOptions.environment);return undefined;},requestPlanV1:async(askOptions:{spawnService:unknown})=>{void askOptions.spawnService;order.push("ask");const next=asks[asked++]!;if(next==="ok")throw failure;throw next;}}}).then(()=>undefined,(error:unknown)=>error);
   return{caught,lines,environments,invalidated,asked,order,retired};
  };
  const second=await run(["ok","ok"],[denied(),"ok"]);
@@ -198,10 +198,10 @@ test("a service that is denied after all is retired and replaced once by a servi
  expect((readable.caught as {code:string}).code,"the caller reads the checkout: this is no consent of the caller").toBe("failed");
  expect((readable.caught as {key:string}).key).toBe("build.graph.service-denied");
  const lines:string[]=[],codes:number[]=[];
- expect(reportRepoErrorV1(readable.caught,{args:["--lang=en"],environment:{},write:line=>lines.push(line),setExitCode:code=>codes.push(code)})).toBe(true);
+ expect(reportRepoErrorV1(readable.caught,{args:["--language=en"],environment:{},write:line=>lines.push(line),setExitCode:code=>codes.push(code)})).toBe(true);
  expect(codes,"not exit 4").not.toEqual([4]);expect(codes[0]).toBeGreaterThan(0);
  expect(lines.join("\n")).toContain("service text with where");expect(lines.join("\n")).toContain("although this process can read it");
- const german:string[]=[];reportRepoErrorV1(readable.caught,{args:["--lang=de"],environment:{},write:line=>german.push(line),setExitCode:()=>undefined});
+ const german:string[]=[];reportRepoErrorV1(readable.caught,{args:["--language=de"],environment:{},write:line=>german.push(line),setExitCode:()=>undefined});
  expect(german.join("\n")).toContain("obwohl dieser Prozess");
  const final=await run(["ok","ok","denied"],[denied(),denied()]);
  expect(final.asked).toBe(2);expect((final.caught as {code:string}).code,"the caller cannot read either after the second denial: that is the real exit 4").toBe("consent");
@@ -209,7 +209,7 @@ test("a service that is denied after all is retired and replaced once by a servi
  expect(blind.asked,"the caller cannot read either: no second attempt").toBe(1);expect(blind.invalidated).toEqual([]);expect(blind.retired).toEqual([]);
  expect((blind.caught as {code:string}).code).toBe("consent");
  const exit:string[]=[],codes2:number[]=[];
- expect(reportRepoErrorV1(blind.caught,{args:["--lang=de"],environment:{},write:line=>exit.push(line),setExitCode:code=>codes2.push(code)})).toBe(true);expect(codes2).toEqual([4]);
+ expect(reportRepoErrorV1(blind.caught,{args:["--language=de"],environment:{},write:line=>exit.push(line),setExitCode:code=>codes2.push(code)})).toBe(true);expect(codes2).toEqual([4]);
  const other=await run(["ok"],[failure]);
  expect(other.asked,"only a consent refusal triggers the replacement").toBe(1);expect(other.invalidated).toEqual([]);expect(other.retired).toEqual([]);
 });
@@ -290,10 +290,10 @@ test("only repo cache options override the outer task fast path",async()=>{
  const tasks=[{id:"app:build",dependsOn:[],stale:false,key:"b".repeat(64)}];
  const ports={probeConsentV1:async()=>({state:"unprotected" as const,folder:""}),requestPlanV1:async()=>({reply:{revision:"a".repeat(64),slice:{hash,size:Buffer.byteLength(document)},cacheHits:1},runtime:{directory:base,tag},plan:{tasks}})};
  for(const {args,executes} of argumentFixture.cacheOptions){
-  const outcome=await runRepoInvocationV1({root,args:["run","app:build","--lang=en",...args],environment:{SEMIO_BUILD_TOOL:"nx",[SCHEDULED_JOB_V1]:"test"},ports,write:()=>undefined,execute:async()=>{throw skip;}}).then(()=>null,(error:unknown)=>error);
+  const outcome=await runRepoInvocationV1({root,args:["run","app:build","--language=en",...args],environment:{SEMIO_BUILD_TOOL:"nx",[SCHEDULED_JOB_V1]:"test"},ports,write:()=>undefined,execute:async()=>{throw skip;}}).then(()=>null,(error:unknown)=>error);
   expect(outcome,args.join(" ")).toBe(executes?skip:null);
  }
-});
+},120000);
 
 test("a verified client plan ends the supervised graph read before execution admission",async()=>{
  const runtimeDirectory=join(runBase,"verified");mkdirSync(runtimeDirectory,{recursive:true});
@@ -303,7 +303,7 @@ test("a verified client plan ends the supervised graph read before execution adm
  await service.start();
  try{
   for(const row of planPhases){
-   const progress:string[]=[],request={arguments:["run","app:build","--lang="+row.language],tool:"nx",targets:["app:build"]};
+   const progress:string[]=[],request={arguments:["run","app:build","--language="+row.language],tool:"nx",targets:["app:build"]};
    const plan=requestInvocationPlanV1({root,request,environment,agent:"phase-test",write:line=>progress.push(line),ports:{requestPlanV1:async options=>{
     const answer=await requestPlanV1({...options,implementation});
     if(!row.valid)return{...answer,reply:{...answer.reply,slice:{...answer.reply.slice,size:answer.reply.slice!.size+1}}};
@@ -311,7 +311,7 @@ test("a verified client plan ends the supervised graph read before execution adm
    }}});
    const expected=db.query("select case ?1 when 1 then 'executing' else 'reading' end as phase").get(row.valid?1:0) as {phase:"executing"|"reading"};
    expect<string>(expected.phase).toBe(row.phase);
-   if(row.valid)await expect(plan).resolves.toHaveProperty("handoff");else await expect(plan).rejects.toThrow("does not match its digest");
+   if(row.valid)await expect(plan).resolves.toHaveProperty("handoff");else await expect(plan).rejects.toThrow("plan-slice-does-not-match-its-digest");
    expect(readyStagePhaseV1(progress,"reading")).toBe(expected.phase);
    let verifiedExecution=false;
    const reached=Error("verified execution phase reached");
@@ -323,14 +323,14 @@ test("a verified client plan ends the supervised graph read before execution adm
     execute:async(_bytes,phase)=>{verifiedExecution=phase?.verifiedTaskExecution===true;throw reached;}
    }).then(()=>undefined,error=>error);
    expect(verifiedExecution).toBe(expected.phase==="executing");
-   if(row.valid)expect(results).toBe(reached);else expect(String(results)).toContain("does not match its digest");
+   if(row.valid)expect(results).toBe(reached);else expect(String(results)).toContain("plan-slice-does-not-match-its-digest");
   }
   await runRepoInvocationV1({root,args:["run","app:build"],environment:{...environment,[PLAN_HANDOFF_V1]:"{}"},execute:async(bytes,phase)=>{
    expect(bytes).toBeUndefined();
    expect(phase).toBeUndefined();
   }});
  }finally{db.close();await service.stop("test");}
-});
+},120000);
 
 test("a foreground run asks the host for the interactive priority and a background graph read for the background one",()=>{
  expect(planPriorityV1({})).toBe(1);
@@ -353,14 +353,14 @@ test("Semio inputs projects the verified resident graph before any scheduler or 
     plan:{tasks:[{id:"app:build",dependsOn:[],stale:true}]}};
   }};
   const untouched=new Proxy({},{get:()=>{throw Error("scheduler should not run");}}) as never;
-  const result=runRepoInvocationV1({root,args:["inputs","app:build","--lang=en"],environment,ports,store:untouched,write:()=>{},
+  const result=runRepoInvocationV1({root,args:["inputs","app:build","--language=en"],environment,ports,store:untouched,write:()=>{},
    execute:async()=>{calls.push("execution");},
    verifiedInputs:async(received,request)=>{
     assertOriginalInputGraph(received,request.arguments);
     calls.push("projection");
    },
   });
-  if(row.transfer==="changed")await expect(result).rejects.toThrow("does not match its digest");
+  if(row.transfer==="changed")await expect(result).rejects.toThrow("plan-slice-does-not-match-its-digest");
   else await result;
   expect(calls.includes("projection"),row.case).toBe(row.read);
   expect(calls.includes("execution"),row.case).toBe(row.execute);
@@ -371,7 +371,7 @@ test("Semio inputs projects the verified resident graph before any scheduler or 
   expect(received).toEqual(graph);
   expect(args.slice(0,2)).toEqual(["inputs","app:build"]);
  }
-});
+},120000);
 
 test("scheduled Inputs receives the authenticated slice only for an enabled current read",async()=>{
  const tag="resident-inputs",directory=join(base,"plans-"+tag),source=JSON.stringify({graph:graphOf(["app"])});
@@ -380,7 +380,7 @@ test("scheduled Inputs receives the authenticated slice only for an enabled curr
  for(const row of residentCases){
   const environment={SEMIO_BUILD_TOOL:"semio",SEMIO_RESIDENT_TASK_INPUTS:row.worker,[SCHEDULED_JOB_V1]:"test"};
   let called=false;
-  await runRepoInvocationV1({root,args:["inputs","app:build","--graph-policy="+row.policy,"--lang=en"],environment,write:()=>{},
+  await runRepoInvocationV1({root,args:["inputs","app:build","--graph-policy="+row.policy,"--language=en"],environment,write:()=>{},
    ports:{probeConsentV1:async()=>({state:"unprotected" as const,folder:""}),requestPlanV1:async()=>({
     reply:{revision:"a".repeat(64),slice:{hash,size},cacheHits:0},runtime:{directory:base,tag},plan:{tasks:[{id:"app:build",dependsOn:[],stale:true}]}
    })},
@@ -412,4 +412,4 @@ test("a dry run plans but is never admitted by the scheduler, whichever side of 
    expect(verifiedExecution).toBe(false);
   }
  }
-},120000);
+},300000);

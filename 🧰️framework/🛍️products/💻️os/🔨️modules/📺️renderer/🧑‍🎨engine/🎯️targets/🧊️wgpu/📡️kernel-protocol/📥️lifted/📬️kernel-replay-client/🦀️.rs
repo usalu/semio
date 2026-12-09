@@ -9,6 +9,8 @@ pub use spawn_and_recovery::{
     PRODUCT_REPLAY_KIND_BYTES, PRODUCT_REPLAY_PROFILE_COUNT,
 };
 use spawn_and_recovery::RetainedMountedProductReplayRequest;
+#[cfg(any(test, feature = "testkit"))]
+pub use spawn_and_recovery::{ProductReplayRecoveryOwnerKind, ProductReplayRecoveryOwnerView};
 
 #[path = "🚫️request-refusal/🦀️.rs"]
 mod request_and_refusal;
@@ -17,6 +19,8 @@ pub use request_and_refusal::{
     MountedProductReplayRefusalStep, MountedProductReplayRefusalToken, MountedProductReplayRequest,
 };
 use request_and_refusal::{MountedProductReplayRefusalPhase, RetainedRefusedProductReplay};
+#[cfg(any(test, feature = "testkit"))]
+pub use request_and_refusal::ProductReplayRefusalOwnerView;
 
 #[path = "🛂️admission-claim/🦀️.rs"]
 mod admission_and_claim;

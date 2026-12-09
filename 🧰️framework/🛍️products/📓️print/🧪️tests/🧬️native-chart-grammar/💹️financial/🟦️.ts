@@ -3,7 +3,7 @@ import type{PrintExecutionV1}from"../../../📦️artifacts/🎛️operation/�
 import { scaleLinear } from "d3-scale";
 import { mean, variance } from "d3-array";
 import { compileVizProbeDocument } from "../../../🔨️modules/🧪️viz-probe/🟦️.ts";
-import fixture from "./🔣️.json";
+import fixture from "../🧫️fixtures/💹️financial/🔣️.json";
 
 /** 📈 Checks stock and authored OHLC inputs through the actual registered native compiler. */
 export async function compileNativeFinancialGrammar(execution:PrintExecutionV1): Promise<void> {

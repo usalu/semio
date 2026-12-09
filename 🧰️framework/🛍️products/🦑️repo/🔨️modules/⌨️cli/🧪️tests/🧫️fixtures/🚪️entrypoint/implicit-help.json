@@ -1,0 +1,40 @@
+[
+  {
+    "args": [
+      "--language=en"
+    ],
+    "explicit": [
+      "--language=en",
+      "--help"
+    ]
+  },
+  {
+    "args": [
+      "--language",
+      "en"
+    ],
+    "explicit": [
+      "--language=en",
+      "--help"
+    ]
+  },
+  {
+    "args": [
+      "--language=de"
+    ],
+    "explicit": [
+      "--language=de",
+      "--help"
+    ]
+  },
+  {
+    "args": [
+      "--language",
+      "de"
+    ],
+    "explicit": [
+      "--language=de",
+      "--help"
+    ]
+  }
+]

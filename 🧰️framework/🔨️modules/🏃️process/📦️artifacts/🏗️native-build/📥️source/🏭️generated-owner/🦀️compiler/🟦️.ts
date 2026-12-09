@@ -10,6 +10,7 @@ import type {CargoCompilationGraphV1,CargoCompilationUnitV1} from "../../../🕸
 import {cargoSourceBoundaryExcessV1,type DeferredCargoSourcesV1} from "../../🎟️admission/🟦️.ts";
 import {createPhysicalCargoSourceReaderV1} from "../../🎟️admission/📖️read/🟦️.ts";
 import {selectRustSourceV1} from "../../🟦️.ts";
+import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 function selected(unit:CargoCompilationUnitV1,observation:CargoUnitObservationV1):boolean {
  const {message}=observation,target=message.target as {name?:unknown;src_path?:unknown}|undefined;
@@ -36,13 +37,13 @@ export function cargoGeneratedInputWitnessesV1(unit:CargoCompilationUnitV1,files
      for(const row of compiler){
       if(resolve(row.path)!==path)continue;
       const previous=witnesses.get(path);
-      if(previous&&(previous.sha256!==input.sha256||previous.blake3!==row.blake3||previous.length!==row.length))throw Error("Conflicting compiler evidence for generated Rust Source: "+file);
+      if(previous&&(previous.sha256!==input.sha256||previous.blake3!==row.blake3||previous.length!==row.length))throw refuseNativeBuildV1("failed","source.conflicting-compiler-evidence-for-generated-rust-source",{file:String(file)});
       witnesses.set(path,{sha256:input.sha256,blake3:row.blake3,length:row.length});
      }
     }
    }
   }
-  if(!witnesses.size)throw Error("Selected compiler and Cargo build script must attest generated Rust Source: "+file);
+  if(!witnesses.size)throw refuseNativeBuildV1("invalid","source.selected-compiler-and-cargo-build-script-must",{file:String(file)});
   return [...witnesses].map(([path,checksums])=>({path,rustSource,...checksums}));
  });
 }

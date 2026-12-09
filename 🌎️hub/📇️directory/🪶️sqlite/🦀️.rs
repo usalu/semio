@@ -4,7 +4,7 @@
 //!
 //! Uses synchronous `rusqlite` behind `Arc<Mutex<Connection>>`, not an async SQLite driver: a
 //! Cargo workspace may link only one native `sqlite3` (`links = "sqlite3"`), and `rusqlite` is
-//! already the sqlite binding used elsewhere in this workspace (`vcs`, `db_storage_sqlite`,
+//! already the sqlite binding used elsewhere in this workspace (`vcs`, `db_storage_log`,
 //! semio_compose_rs's unrelated client lib) — adding `sqlx-sqlite`'s `libsqlite3-sys` alongside it
 //! is a hard `cargo` resolution conflict, not a style choice. Trait methods stay `async fn`
 //! (satisfying the shared capability traits of `semio_hub_directory`) but their bodies are synchronous rusqlite

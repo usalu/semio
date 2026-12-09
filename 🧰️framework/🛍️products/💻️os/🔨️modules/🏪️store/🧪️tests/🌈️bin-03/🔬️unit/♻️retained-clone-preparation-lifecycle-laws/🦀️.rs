@@ -11,7 +11,7 @@ fn close_retained_clone_preparation_publication<P: Send + Sync + 'static, M: Sen
         publication.next_capacity_byte_demand(grant.maximum_copy_bytes).expect("current publication capacity frontier");
         publication.next_release_byte_demand().expect("current publication release frontier");
         publication.next_depth_demand().expect("current publication depth frontier");
-        let step = publication.close_step(grant).expect("retained clone publication consumes the supplied caller policy");
+        let step = semio_framework_value::testing::fx(grant,|effect|publication.close_step(effect)).ok().expect("retained clone publication consumes the supplied caller policy");
         assert!(step.progress().fits(grant) && step.progress().copied_items <= grant.maximum_items, "one close turn stays inside every independently granted axis");
         if matches!(step, RetainedCloneStep::Complete(_)) { assert!(publication.terminal_is_empty());return turn; }
     }
@@ -302,7 +302,7 @@ fn close_ephemeral_publication(publication: &mut ArtifactEphemeralOneItemPublica
     for _ in 0..64 {
         let grant = ephemeral_test_close_grant();
         publication.retirement_demands(grant.maximum_copy_bytes).expect("actual cleanup frontier is fallible, not grant authority");
-        let step = publication.close_step(grant).result.expect("ephemeral publication closes");
+        let step = semio_framework_value::poll_turn!(publication,close_step,grant.retained_grant()).result.expect("ephemeral publication closes");
         assert!(step.progress().fits(grant.retained_grant()));
         if matches!(step, RetainedCloneStep::Complete(_)) {
             assert!(publication.terminal_is_empty());

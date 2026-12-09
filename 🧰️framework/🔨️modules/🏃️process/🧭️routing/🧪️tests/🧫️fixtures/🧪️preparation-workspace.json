@@ -1,0 +1,16 @@
+{
+  "schema": "semio.routing.preparation-workspace-cases/v1",
+  "cases": [
+    {"name": "snapshot lane names its own root", "repoRoot": "/s/repo-4", "originalRoot": "/w/semio", "declared": "/s/repo-4", "expected": "/s/repo-4"},
+    {"name": "original checkout named below a snapshot caller", "repoRoot": "/s/repo-4", "originalRoot": "/w/semio", "declared": "/w/semio", "expected": "/w/semio"},
+    {"name": "live caller without original names its root", "repoRoot": "/w/semio", "declared": "/w/semio", "expected": "/w/semio"},
+    {"name": "nothing named keeps the original checkout", "repoRoot": "/s/repo-4", "originalRoot": "/w/semio", "expected": "/w/semio"},
+    {"name": "nothing named without original keeps the root", "repoRoot": "/w/semio", "expected": "/w/semio"},
+    {"name": "foreign root is refused", "repoRoot": "/s/repo-4", "originalRoot": "/w/semio", "declared": "/s/repo-5", "expected": null},
+    {"name": "parent of the root is refused", "repoRoot": "/s/repo-4", "originalRoot": "/w/semio", "declared": "/s", "expected": null}
+  ],
+  "paths": [
+    {"name": "code in a snapshot maps into the snapshot preparation checkout", "workspace": "/s/repo-4", "implementation": "/s/repo-4", "path": "/s/repo-4/a/b", "expected": "/s/repo-4/a/b"},
+    {"name": "code in another lane maps into the original preparation checkout", "workspace": "/w/semio", "implementation": "/s/repo-4", "path": "/s/repo-4/a/b", "expected": "/w/semio/a/b"}
+  ]
+}

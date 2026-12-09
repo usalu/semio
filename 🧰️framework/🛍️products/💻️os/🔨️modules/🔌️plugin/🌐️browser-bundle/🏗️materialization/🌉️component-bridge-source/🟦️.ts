@@ -301,6 +301,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
       try { receiveOriginal(result.retainedReceipt, result.retainedReceipt.workUnitsSpent); }
       finally { raw = hostShim.__returnOriginal(turn); if (raw !== undefined) { originalSource.holdProducerRefusal(raw); originalReturn.hold(raw); } }
       if (raw !== undefined) throw Object.assign(new Error("original-turn.producer-held"), { originalProducer: raw });
+      succession.observeTurn(result.status?.tag === "more-work" && Object.values(result.retainedReceipt.spent).every((amount) => amount === 0n) && result.effects.length === 0 && result.uiPatches.length === 0 && optionValue(result.lifecycleReceipt) === undefined && normalizeCommandIngress(result.commandIngress).tag === "idle");
       return { ...result, nextWake: optionValue(result.nextWake) ?? null, lifecycleReceipt: lifecycleReceipt(result.lifecycleReceipt, activationGeneration), uiPatchReceipt: uiPatchReceipt(result, activationGeneration), commandIngress: normalizeCommandIngress(result.commandIngress) };
     }),
     startJob: async (job, kind, input) => fundedJob(undefined, async (funds) => { jobsStarted = true; await funds.start({ reactor, jobs }, job, kind, input); succession.started(job); }),

@@ -89,7 +89,7 @@ mod artifact_media_export_credit_tests {
     #[test]
     fn segmented_output_seal_is_linearly_ordered_with_push() {
         let chunks = ArtifactOutputChunks::new(ARTIFACT_OUTPUT_CHUNK_BYTES);
-        let state = chunks.inner.state.try_lock().expect("exclusive producer authority");
+        let state = chunks.laws_hold_state().expect("exclusive producer authority");
         let contender = chunks.clone();
         let result = std::thread::spawn(move || contender.seal()).join().expect("seal contender returns");
         assert_eq!(result.expect_err("seal must not race an active producer").code.0, "interactive-job.segmented-output-busy");

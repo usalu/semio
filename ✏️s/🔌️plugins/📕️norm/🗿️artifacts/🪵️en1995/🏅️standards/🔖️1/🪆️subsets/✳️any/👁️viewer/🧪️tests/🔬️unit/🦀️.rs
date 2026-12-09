@@ -51,3 +51,11 @@ fn the_viewer_maps_the_stepping_shortcuts_to_its_view_action() {
     assert!(<En1995Viewer as ArtifactViewer>::command_from_action("norm.unknown", &mut None, &mut None).is_err());
     assert!(En1995Viewer::READ_ONLY);
 }
+
+#[test]
+fn the_viewer_definition_agrees_with_its_workspace_and_the_shell_hook() {
+    let workspace = crate::handcrafted::workspace(true);
+    semio_s_plugin_norm_app_surface::register_workspace(true, &workspace);
+    let app = create_en1995_viewer();
+    assert_eq!(workspace.app_disagreement(true, &app.default_mode_id, app.modes.iter(), &app.named_layouts), None);
+}

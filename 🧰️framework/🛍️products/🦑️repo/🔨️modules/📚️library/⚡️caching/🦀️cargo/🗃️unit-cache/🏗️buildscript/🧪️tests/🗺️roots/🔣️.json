@@ -1,0 +1,351 @@
+{
+ "description": "Vectors of one build script run: the roots of the checkout that ran it (kind and directory), the output directory and lane of the run, a text the run recorded (a generated source, a `cargo:` stream) and the text as it is stored, with the output directory, the lane and every checkout root replaced by its token and a path that merely shares a prefix left alone. `{B}` stands for the base directory of the test. A second list says which binary outputs make a run not cacheable: a binary cannot be rewritten, so one that names the output directory, the lane or a checkout makes the run uncacheable, while tool roots (the Cargo home) and unrelated paths do not.",
+ "beschreibung": "Vektoren eines Lauf eines Build-Skripts: die Wurzeln des Checkouts, der ihn ausgeführt hat (Art und Verzeichnis), Ausgabeverzeichnis und Lane des Laufs, ein vom Lauf aufgezeichneter Text (eine erzeugte Quelle, ein `cargo:`-Strom) und der Text, wie er gespeichert wird: Ausgabeverzeichnis, Lane und jede Checkout-Wurzel sind durch ihr Zeichen ersetzt, ein Pfad, der nur ein Präfix teilt, bleibt unverändert. `{B}` steht für das Basisverzeichnis des Tests. Eine zweite Liste sagt, welche Binärausgaben einen Lauf nicht zwischenspeicherbar machen: eine Binärdatei lässt sich nicht umschreiben, daher macht eine, die Ausgabeverzeichnis, Lane oder einen Checkout nennt, den Lauf nicht zwischenspeicherbar, Werkzeug-Wurzeln (Cargo-Home) und fremde Pfade dagegen nicht.",
+ "tokens": {
+  "cwd": "@@semio-cwd@@",
+  "workspace": "@@semio-ws@@",
+  "cargoHome": "@@semio-cargo-home@@",
+  "out": "@@semio-out@@",
+  "lane": "@@semio-lane@@"
+ },
+ "cases": [
+  {
+   "label": "a declared file below the package directory",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "text": "{B}/a/pkg/data.txt",
+   "neutral": "@@semio-cwd@@/data.txt"
+  },
+  {
+   "label": "a rerun directive and an environment directive of one stream",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "text": "cargo:rerun-if-changed={B}/a/pkg/data.txt\ncargo:rerun-if-changed=build.rs\ncargo:rustc-env=SRC={B}/a/pkg/src\ncargo:rustc-link-search=native={B}/a/pkg/lib\n",
+   "neutral": "cargo:rerun-if-changed=@@semio-cwd@@/data.txt\ncargo:rerun-if-changed=build.rs\ncargo:rustc-env=SRC=@@semio-cwd@@/src\ncargo:rustc-link-search=native=@@semio-cwd@@/lib\n"
+  },
+  {
+   "label": "the output directory is a token before any root",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "text": "cargo:rustc-link-search=native={B}/lane/a/b/out/lib\ncargo:rerun-if-changed={B}/a/other/x.proto\n",
+   "neutral": "cargo:rustc-link-search=native=@@semio-out@@/lib\ncargo:rerun-if-changed=@@semio-ws@@/other/x.proto\n"
+  },
+  {
+   "label": "the lane directory is a token",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "text": "{B}/lane/a/t/debug/deps/libdep.rlib",
+   "neutral": "@@semio-lane@@/t/debug/deps/libdep.rlib"
+  },
+  {
+   "label": "a sibling directory that only shares a prefix is no root",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "text": "{B}/a/pkgx/y {B}/a/pkg-2/z",
+   "neutral": "@@semio-ws@@/pkgx/y @@semio-ws@@/pkg-2/z"
+  },
+  {
+   "label": "a path in another checkout stays as it is",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "text": "{B}/z/other/src/lib.rs",
+   "neutral": "{B}/z/other/src/lib.rs"
+  },
+  {
+   "label": "the Cargo home is its own token",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "text": "{B}/home/.cargo/registry/src/idx/crate-1.0.0/build.rs",
+   "neutral": "@@semio-cargo-home@@/registry/src/idx/crate-1.0.0/build.rs"
+  },
+  {
+   "label": "a generated source naming its own manifest directory",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "text": "pub const M:&str=\"{B}/a/pkg\";pub const W:&str=\"{B}/a/pkg/../x\";",
+   "neutral": "pub const M:&str=\"@@semio-cwd@@\";pub const W:&str=\"@@semio-cwd@@/../x\";"
+  },
+  {
+   "label": "no path at all",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "text": "pub const G:u8=7;",
+   "neutral": "pub const G:u8=7;"
+  }
+ ],
+ "binaries": [
+  {
+   "label": "a binary output naming the package checkout",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "binary": "{B}/a/pkg/data.txt",
+   "refused": true
+  },
+  {
+   "label": "a binary output naming the workspace checkout",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "binary": "x{B}/a/other",
+   "refused": true
+  },
+  {
+   "label": "a binary output naming the output directory",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "binary": "{B}/lane/a/b/out/x",
+   "refused": true
+  },
+  {
+   "label": "a binary output naming the lane",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "binary": "{B}/lane/a/t",
+   "refused": true
+  },
+  {
+   "label": "a binary output naming only the Cargo home",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "binary": "{B}/home/.cargo/registry",
+   "refused": false
+  },
+  {
+   "label": "a binary output naming no path",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "binary": "plain",
+   "refused": false
+  },
+  {
+   "label": "a binary output naming another checkout",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "{B}/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "{B}/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "{B}/home/.cargo"
+    }
+   ],
+   "outDir": "{B}/lane/a/b/out",
+   "laneRoot": "{B}/lane/a",
+   "binary": "{B}/z/other",
+   "refused": false
+  }
+ ]
+}

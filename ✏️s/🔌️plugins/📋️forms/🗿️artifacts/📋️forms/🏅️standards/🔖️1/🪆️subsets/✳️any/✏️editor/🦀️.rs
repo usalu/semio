@@ -190,13 +190,6 @@ pub use retained_commands::*;
 
 //#endregion 🧵️RetainedCommands
 
-//#region 📬️StorePreparation
-
-#[path = "📬️store-preparation/🦀️.rs"]
-mod store_preparation;
-use store_preparation::*;
-
-//#endregion 📬️StorePreparation
 
 //#region 🔖️FormsPlayApp
 

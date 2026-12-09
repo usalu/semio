@@ -76,6 +76,20 @@ def reclaim_of(policy, level, free, marks):
     return reclaim, args
 
 
+def scaled(rule, total):
+    if total is None or total <= 0:
+        return rule["maximumBytes"]
+    return min(rule["maximumBytes"], max(rule["minimumBytes"], total * rule["basisPoints"] // 10000))
+
+
+def lookahead_of(policy, free, images, total=None):
+    rule = policy["floor"]
+    if free >= scaled(rule["engageBelow"], total):
+        return 0
+    outstanding = sum(max(0, i["capacity"] - i["alloc"]) for i in images)
+    return min(scaled(rule["lookaheadMaximum"], total), outstanding * rule["lookaheadSharePercent"] // 100)
+
+
 def image_marks(policy, capacity, override):
     out = {}
     for name in ("soft", "hard", "hysteresis"):
@@ -244,9 +258,11 @@ def simulate(policy, sc):
         if has_controller:
             mark = len(trace)
             view_enabled = enabled
-            view_free = free
+            lookahead = lookahead_of(policy, free, images, total)
+            judged = max(0, free - lookahead)
+            view_free = judged
             if enabled:
-                d = decide(policy, free, marks, memory, t, mode)
+                d = decide(policy, judged, marks, memory, t, mode)
                 lead = []
                 if d["level"] != memory["level"]:
                     lead.append({"atMs": t, "kind": "level", "level": d["level"]})
@@ -259,9 +275,10 @@ def simulate(policy, sc):
                 image_levels.update(levels)
                 trace[mark:mark] = lead
                 lease_busy = busy is not None and busy[0] <= t < busy[1]
-                if d["action"] == "start":
+                compact_first = d["action"] == "start" and policy["floor"]["compactBeforeEvict"] and want is not None and want["scope"] == "compact" and running is None
+                if d["action"] == "start" and not compact_first:
                     if not lease_busy:
-                        reclaim, args = reclaim_of(policy, d["start"], free, marks)
+                        reclaim, args = reclaim_of(policy, d["start"], judged, marks)
                         begin(t, {"scope": "host", "level": d["start"]}, reclaim, args)
                 elif d["action"] == "escalate" and running is not None:
                     trace.append({"atMs": t, "kind": "escalate"})
@@ -277,7 +294,7 @@ def simulate(policy, sc):
                         args = ["run", policy["images"]["growTargets"][image["id"]]]
                     elif want["scope"] == "image":
                         reclaim = max(policy["usefulBytes"], image_marks_of(image)["target"] - image["free"])
-                        args = ["cache", "gc", "--reclaim=%d" % reclaim, "--area=" + ",".join(policy["images"]["areas"].get(partition_of(image), [partition_of(image)]))]
+                        args = ["cache", "gc", "--reclaim=%d" % reclaim, "--area=" + ",".join(policy["images"]["areas"][partition_of(image)])]
                     else:
                         reclaim = reclaimable(image)
                         args = list(policy["images"]["compactArguments"])

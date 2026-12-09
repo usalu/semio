@@ -1,0 +1,13 @@
+import { writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+const C = "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/";
+const { buildSemanticCensus, renderSemanticCensusJson, renderSemanticCensusMarkdown, renderSemanticDuplicatesJson, renderSemanticDuplicatesMarkdown } = await import(C + "🔍️discovery/🧩️semantic-census/🟦️.ts");
+const root = process.argv[2], out = process.argv[3];
+mkdirSync(out, { recursive: true });
+const started = Date.now();
+const census = buildSemanticCensus(root);
+console.error("ms", Date.now() - started, "records", census.records.length, "problems", census.problems.length, "dups", census.duplicates.length, "edges", census.graph.edges.length);
+writeFileSync(join(out, "census.json"), renderSemanticCensusJson(census));
+writeFileSync(join(out, "census.md"), renderSemanticCensusMarkdown(census));
+writeFileSync(join(out, "duplicates.json"), renderSemanticDuplicatesJson(census));
+writeFileSync(join(out, "duplicates.md"), renderSemanticDuplicatesMarkdown(census));

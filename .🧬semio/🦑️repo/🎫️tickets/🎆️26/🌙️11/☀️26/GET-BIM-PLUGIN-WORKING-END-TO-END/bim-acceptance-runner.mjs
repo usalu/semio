@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, readFile, rename, stat } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export function argumentsV1(args) {
-  const values = { sources: [], scenarios: [] };
+  const values = { sources: [], scenarios: [], worldFormats: false, houseSheetsBcf: false };
   for (let i = 0; i < args.length; i++) {
     const key = args[i], value = args[++i];
     assert.ok(value && !value.startsWith("--"), `Missing value for ${key}`);
@@ -18,8 +18,14 @@ export function argumentsV1(args) {
       assert.ok(!values.scenarios.includes(scenario), `Duplicate scenario ${value}`);
       values.scenarios.push(scenario);
     }
+    else if (key === "--formats") {
+      assert.ok(value === "world" || value === "all", `Unknown formats ${value}`);
+      assert.equal(values.worldFormats, false, "Duplicate --formats");
+      values.worldFormats = true;
+      values.houseSheetsBcf = value === "all";
+    }
     else {
-      assert.ok(["--source-root", "--provenance", "--component-sha256"].includes(key), `Unknown option ${key}`);
+      assert.ok(["--source-root", "--source-cut", "--publication", "--provenance", "--component-sha256", "--url", "--ifc-reader", "--house-isolated", "--gbxml-diagnostics"].includes(key), `Unknown option ${key}`);
       assert.equal(values[key], undefined, `Duplicate option ${key}`);
       values[key] = value;
     }
@@ -27,9 +33,42 @@ export function argumentsV1(args) {
   assert.ok(isAbsolute(values["--source-root"] || ""), "An absolute pinned source root is required");
   assert.ok(isAbsolute(values["--provenance"] || ""), "An absolute run provenance path is required");
   assert.match(values["--component-sha256"] || "", /^[a-f0-9]{64}$/u);
+  if (values["--source-cut"] !== undefined) assert.match(values["--source-cut"], /^[a-f0-9]{64}$/u);
+  if (values["--publication"] !== undefined) {
+    assert.equal(values["--publication"], "source-cut", "Unknown publication scope");
+    assert.ok(values["--source-cut"], "A cut-scoped publication requires an exact source cut");
+  }
+  if (values["--ifc-reader"] !== undefined) assert.equal(values["--ifc-reader"], "installed", "Unknown IFC reader");
   assert.ok(values.sources.length > 0 && values.sources.every(path => !isAbsolute(path) && !path.split(/[\\/]/u).includes("..")), "Provide relative source paths");
   if (values.scenarios.length === 0) values.scenarios.push(...scenariosV1);
+  assert.ok(!values.worldFormats || values.scenarios.some(row => row.name === "house"), "World formats require the House scenario");
+  const isolated = values["--house-isolated"];
+  if (isolated !== undefined) {
+    assert.ok(!values.worldFormats && values.scenarios.some(row => row.name === "house"), "Isolated House mode requires House and excludes combined formats");
+    const formats = isolated === "all" ? houseExportPhasesV1.map(row => row.format) : isolated.split(",");
+    assert.equal(new Set(formats).size, formats.length, "Duplicate isolated House format");
+    const phases = formats.map(format => {
+      const phase = houseExportPhasesV1.find(row => row.format === format);
+      assert.ok(phase, `Unknown isolated House format ${format}`);
+      return phase;
+    });
+    values.scenarios = values.scenarios.flatMap(row => row.name === "house" ? phases : [row]);
+  }
+  if (values["--gbxml-diagnostics"] !== undefined) {
+    assert.equal(values["--gbxml-diagnostics"], "observe", "Unknown gbXML diagnostics mode");
+    assert.ok(isolated !== undefined && values.scenarios.some(row => row.name === "house-gbxml"), "gbXML diagnostics require an isolated House gbXML phase");
+  }
+  const url = new URL(values["--url"] ?? "http://127.0.0.1:6307");
+  assert.ok(["http:", "https:"].includes(url.protocol) && url.pathname === "/" && !(url.search || url.hash || url.username || url.password), "Provide an HTTP(S) playground origin");
+  values.home = url.origin;
   return values;
+}
+
+export async function publicationModuleV1(workspace, options) {
+  const api = resolve(process.cwd(), "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📂️paths/🟦️.ts");
+  const { browserProductRootsV1 } = await import(pathToFileURL(api).href);
+  const scope = options["--publication"] === "source-cut" ? { version: 1, sourceDigest: options["--source-cut"] } : undefined;
+  return join(browserProductRootsV1(workspace, "prototype", scope).modules, "🏬️bim");
 }
 
 export function validateManifestV1(manifest) {
@@ -73,8 +112,14 @@ export const scenariosV1 = [
   { name: "demo-edited", example: "demo", edit: true, file: "Demo-Audit-42.ifc", oracle: "demoEdited", memory: 2048 },
 ];
 
-export function scenarioEnvironmentV1(env, sha, scenario) {
-  return { ...env, BIM_SMOKE_COMPONENT_SHA256: sha, BIM_SMOKE_EXAMPLE: scenario.example, BIM_SMOKE_VIEWER_ONLY: scenario.viewer ? "1" : "0", BIM_SMOKE_EDIT_DEMO: scenario.edit ? "1" : "0", BIM_SMOKE_ARCHIVE: scenario.edit ? "1" : "0", BIM_SMOKE_VERIFY_CAMERA: scenario.edit ? "1" : "0", BIM_SMOKE_TRACE: "1", BIM_SMOKE_ACTOR_RING: "0", BIM_SMOKE_REPLAY: "0" };
+export const houseExportPhasesV1 = [["ifc", "Family-House.ifc"], ["glb", "Family-House.glb"], ["gbxml", "Family-House.gbxml"], ["svg", "Family-House.svg"], ["bcf", "Family-House.bcfzip"], ["pdf", "Family-House-sheets.pdf"]].map(([format, file]) => ({ name: "house-" + format, example: "house", format, file, oracle: "house" }));
+
+export function scenarioEnvironmentV1(env, sha, scenario, worldFormats = false, houseSheetsBcf = false, gbxmlDiagnostics = undefined) {
+  const houseWorld = worldFormats && scenario.name === "house";
+  const hasGbxml = scenario.format === "gbxml" || houseWorld;
+  const observe = gbxmlDiagnostics === "observe" && scenario.name === "house-gbxml" && scenario.format === "gbxml" && !worldFormats;
+  const clean = Object.fromEntries(Object.entries(env).filter(([key]) => !["BIM_SMOKE_GUEST_DIAGNOSTICS", "BIM_SMOKE_GUEST_CONSOLE", "BIM_SMOKE_GBXML_GUARD", "BIM_SMOKE_GBXML_PROCESS"].includes(key)));
+  return { ...clean, BIM_SMOKE_HOUSE_FORMAT: scenario.format ?? "", BIM_SMOKE_COMPONENT_SHA256: sha, BIM_SMOKE_EXAMPLE: scenario.example, BIM_SMOKE_VIEWER_ONLY: scenario.viewer ? "1" : "0", BIM_SMOKE_EDIT_DEMO: scenario.edit ? "1" : "0", BIM_SMOKE_ARCHIVE: scenario.edit ? "1" : "0", BIM_SMOKE_VERIFY_CAMERA: scenario.edit ? "1" : "0", BIM_SMOKE_TRACE: "1", ...(observe ? { BIM_SMOKE_GUEST_DIAGNOSTICS: "1", BIM_SMOKE_GUEST_CONSOLE: "observe", BIM_SMOKE_GBXML_GUARD: "1", BIM_SMOKE_GBXML_PROCESS: "1" } : hasGbxml ? { BIM_SMOKE_GUEST_DIAGNOSTICS: "0" } : {}), BIM_SMOKE_ACTOR_RING: "0", BIM_SMOKE_REPLAY: "0", BIM_SMOKE_WORLD_FORMATS: houseWorld ? "1" : "0", BIM_SMOKE_HOUSE_SHEETS_BCF: houseSheetsBcf && scenario.name === "house" ? "1" : "0" };
 }
 
 export async function runScenariosV1(runScenario, scenarios = scenariosV1) {
@@ -85,10 +130,13 @@ export function acceptanceEvidenceV1(folder, scenarios) {
   return `Acceptance passed; scenarios: ${scenarios.map(scenario => scenario.name).join(", ")}; evidence: ${folder}`;
 }
 
+export function ifcOracleArgsV1(reader, oracle, download, scenario) {
+  if (reader === "installed") return ["tools", "exec", "--light", "python", "--", "-c", "import importlib.metadata, ifcopenshell, runpy, sys; version = importlib.metadata.version('ifcopenshell'); actual = ifcopenshell.version; version == actual == '0.8.4.post1' or sys.exit(f'Expected IfcOpenShell 0.8.4.post1, got distribution {version}, module {actual}'); sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')", oracle, download, scenario];
+  return ["tools", "exec", "uv", "--", "run", "--offline", "--no-project", "--python", "3.12", "--with", "ifcopenshell==0.8.4.post1", "python", oracle, download, scenario];
+}
+
 const ticket = fileURLToPath(new URL(".", import.meta.url));
 const generated = join(ticket, "🗑️generated");
-const home = "http://127.0.0.1:6307";
-const moduleUrl = new URL("/🔌️plugin-modules/🏬️bim/", home);
 
 async function run(command, args, env, log) {
   console.log(`Starting ${log}`);
@@ -117,8 +165,38 @@ async function json(url) {
   return response.json();
 }
 
+export async function withAcceptanceSourceCutV1(workspace, sourceRoot, digest, signal, hold, body) {
+  return hold(workspace, sourceRoot, signal, async snapshot => {
+    assert.equal(snapshot.origin, resolve(workspace), "Managed checkout origin mismatch");
+    assert.equal(snapshot.root, resolve(sourceRoot), "Managed checkout root mismatch");
+    assert.equal(snapshot.digest, digest, "Managed checkout source cut mismatch");
+    signal.throwIfAborted();
+    const result = await body();
+    signal.throwIfAborted();
+    return result;
+  });
+}
+
 export async function main(args) {
   const options = argumentsV1(args);
+  if (!options["--source-cut"]) return runAcceptanceV1(options);
+  const workspace = process.cwd();
+  const module = await import(pathToFileURL(resolve(workspace, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts")).href);
+  const controller = new AbortController();
+  const interrupt = () => controller.abort(new Error("Acceptance interrupted"));
+  process.once("SIGINT", interrupt);
+  process.once("SIGTERM", interrupt);
+  try {
+    return await withAcceptanceSourceCutV1(workspace, options["--source-root"], options["--source-cut"], controller.signal, module.withExistingCheckoutSnapshotV1, () => runAcceptanceV1(options));
+  } finally {
+    process.removeListener("SIGINT", interrupt);
+    process.removeListener("SIGTERM", interrupt);
+  }
+}
+
+async function runAcceptanceV1(options) {
+  const { home } = options;
+  const moduleUrl = new URL("/🔌️plugin-modules/🏬️bim/", home);
   const sourceRoot = options["--source-root"], provenance = options["--provenance"];
   assert.ok((await stat(sourceRoot)).isDirectory());
   assert.ok((await stat(provenance)).isFile());
@@ -128,33 +206,54 @@ export async function main(args) {
     assert.ok(hashes.has(actual), `Compiler provenance differs from pinned source: ${path}`);
   }
   const sha = options["--component-sha256"];
+  const publicationModule = await publicationModuleV1(process.cwd(), options);
   const folder = join(generated, `acceptance-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`);
   await mkdir(generated, { recursive: true });
   await mkdir(folder, { recursive: false });
   const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("BIM_")));
-  const env = { ...cleanEnv, BIM_SMOKE_URL: home, BIM_SOURCE_ROOT: sourceRoot, BIM_NATIVE_PROVENANCE: provenance, BIM_VERIFY_CORES: "1", BIM_REQUIRE_CURRENT: "1" };
+  const env = { ...cleanEnv, BIM_SMOKE_URL: home, BIM_SOURCE_ROOT: sourceRoot, BIM_NATIVE_PROVENANCE: provenance, BIM_PUBLICATION_MODULE: publicationModule, BIM_VERIFY_CORES: "1", BIM_REQUIRE_CURRENT: "1", PYTHONDONTWRITEBYTECODE: "1" };
   const verify = name => run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "verify-bim-publication.ts"), ...options.sources], env, join(folder, name + ".log"));
   await verify("publication-before");
   const receipt = await json(new URL("🧾️receipt.json", moduleUrl));
   assert.equal(receipt.wasmSha256, sha, "Served component does not match the requested run");
   const manifest = await json(new URL("🔣️.json", moduleUrl));
-  const localManifest = JSON.parse(await readFile(resolve(".cache/b/p/m/browser/prototype/modules/🏬️bim/🔣️.json"), "utf8"));
+  const localManifest = JSON.parse(await readFile(join(publicationModule, "🔣️.json"), "utf8"));
   assert.deepEqual(manifest, localManifest, "Served manifest differs from publication");
   validateManifestV1(manifest);
+  await writeFile(join(folder, "receipt.json"), JSON.stringify(receipt, null, 2) + "\n");
+  await writeFile(join(folder, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   await runScenariosV1(async scenario => {
+    const extra = options.worldFormats && scenario.name === "house" ? ["Family-House.glb", "Family-House.gbxml", "Family-House.svg"] : [];
+    const sheetsBcf = options.houseSheetsBcf && scenario.name === "house" ? ["Family-House.bcfzip", "Family-House-sheets.pdf"] : [];
+    for (const file of [...extra, ...sheetsBcf]) {
+      try { await rename(join(generated, file), join(folder, `previous-${file}`)); }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
+    }
     const original = scenario.file && join(generated, scenario.file);
     if (original) {
       try { await rename(original, join(folder, `previous-${scenario.file}`)); }
       catch (error) { if (error.code !== "ENOENT") throw error; }
     }
-    const smokeEnv = scenarioEnvironmentV1(env, sha, scenario);
+    const smokeEnv = scenarioEnvironmentV1(env, sha, scenario, options.worldFormats, options.houseSheetsBcf, options["--gbxml-diagnostics"]);
     await run("repo", ["capacity", "run", `--memory=${scenario.memory ?? 3072}`, "--cpu=1", "--", "repo", "tools", "exec", "--light", "bun", "--", join(ticket, "bim-browser-smoke.ts")], smokeEnv, join(folder, scenario.name + ".log"));
     if (original) {
       assert.ok((await stat(original)).isFile(), `Fresh download missing: ${original}`);
       const download = join(folder, scenario.file);
       await rename(original, download);
-      await run("repo", ["tools", "exec", "uv", "--", "run", "--offline", "--no-project", "--python", "3.12", "--with", "ifcopenshell==0.8.4.post1", "python", join(ticket, "bim-ifc-oracle.py"), download, scenario.oracle], env, join(folder, scenario.name + "-ifc.log"));
+      if (!scenario.format || scenario.format === "ifc") await run("repo", ifcOracleArgsV1(options["--ifc-reader"], join(ticket, "bim-ifc-oracle.py"), download, scenario.oracle), env, join(folder, scenario.name + "-ifc.log"));
+      else if (scenario.format === "glb") await run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "bim-world-format-oracle.ts"), download], env, join(folder, scenario.name + "-oracle.log"));
+      else await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-house-single-format-oracle.py"), scenario.format, download], env, join(folder, scenario.name + "-oracle.log"));
     }
+    for (const file of [...extra, ...sheetsBcf]) {
+      const original = join(generated, file), download = join(folder, file);
+      assert.ok((await stat(original)).isFile(), `Fresh download missing: ${original}`);
+      await rename(original, download);
+    }
+    if (extra.length) {
+      await run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "bim-world-format-oracle.ts"), join(folder, extra[0])], env, join(folder, "house-glb.log"));
+      await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-world-format-oracle.py"), join(folder, extra[1]), join(folder, extra[2])], env, join(folder, "house-xml.log"));
+    }
+    if (sheetsBcf.length) await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-house-exports-oracle.py"), ...sheetsBcf.map(file => join(folder, file))], env, join(folder, "house-sheets-bcf.log"));
     assert.deepEqual(await json(new URL("🧾️receipt.json", moduleUrl)), receipt, "Publication changed during acceptance");
     assert.deepEqual(await json(new URL("🔣️.json", moduleUrl)), manifest, "Manifest changed during acceptance");
   }, options.scenarios);

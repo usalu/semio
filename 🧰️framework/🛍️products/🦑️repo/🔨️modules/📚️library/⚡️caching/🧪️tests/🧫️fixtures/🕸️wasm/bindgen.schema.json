@@ -7,6 +7,7 @@
     "stale",
     "paths",
     "cases",
+    "diagnostics",
     "matches",
     "readiness"
   ],
@@ -79,6 +80,21 @@
               null
             ]
           }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "exists", "status", "output", "expected"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "exists": {"type": "boolean"},
+          "status": {"type": ["integer", "null"]},
+          "output": {"type": "string"},
+          "expected": {"type": "string"}
         }
       }
     },

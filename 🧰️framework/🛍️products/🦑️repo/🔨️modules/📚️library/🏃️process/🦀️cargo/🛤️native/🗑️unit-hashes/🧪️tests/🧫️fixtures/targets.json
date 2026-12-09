@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "vectors": [
+    {
+      "name": "nothing goes without a need",
+      "input": {
+        "needBytes": 0,
+        "nowMs": 3600000000,
+        "targets": [
+          {
+            "path": "/s/.ticket-a/t",
+            "bytes": 10,
+            "lastUsedMs": 0,
+            "held": false
+          }
+        ]
+      },
+      "remove": []
+    },
+    {
+      "name": "the least recently used idle targets go until the need is freed",
+      "input": {
+        "needBytes": 15,
+        "nowMs": 3600000000,
+        "targets": [
+          {
+            "path": "/s/.ticket-a/t",
+            "bytes": 10,
+            "lastUsedMs": 360000000,
+            "held": false
+          },
+          {
+            "path": "/s/.ticket-b/t",
+            "bytes": 10,
+            "lastUsedMs": 180000000,
+            "held": false
+          },
+          {
+            "path": "/s/.ticket-c/t",
+            "bytes": 10,
+            "lastUsedMs": 36000000,
+            "held": false
+          }
+        ]
+      },
+      "remove": [
+        {
+          "path": "/s/.ticket-c/t",
+          "bytes": 10
+        },
+        {
+          "path": "/s/.ticket-b/t",
+          "bytes": 10
+        }
+      ]
+    },
+    {
+      "name": "a target a day or younger stays",
+      "input": {
+        "needBytes": 99,
+        "nowMs": 3600000000,
+        "targets": [
+          {
+            "path": "/s/.ticket-a/t",
+            "bytes": 10,
+            "lastUsedMs": 3513600001,
+            "held": false
+          },
+          {
+            "path": "/s/.ticket-b/t",
+            "bytes": 10,
+            "lastUsedMs": 3513600000,
+            "held": false
+          }
+        ]
+      },
+      "remove": [
+        {
+          "path": "/s/.ticket-b/t",
+          "bytes": 10
+        }
+      ]
+    },
+    {
+      "name": "a held target stays however old",
+      "input": {
+        "needBytes": 99,
+        "nowMs": 3600000000,
+        "targets": [
+          {
+            "path": "/s/.ticket-a/t",
+            "bytes": 10,
+            "lastUsedMs": 0,
+            "held": true
+          },
+          {
+            "path": "/s/.ticket-b/t",
+            "bytes": 10,
+            "lastUsedMs": 18000000,
+            "held": false
+          }
+        ]
+      },
+      "remove": [
+        {
+          "path": "/s/.ticket-b/t",
+          "bytes": 10
+        }
+      ]
+    },
+    {
+      "name": "equal ages go by path",
+      "input": {
+        "needBytes": 99,
+        "nowMs": 3600000000,
+        "targets": [
+          {
+            "path": "/s/.ticket-b/t",
+            "bytes": 5,
+            "lastUsedMs": 0,
+            "held": false
+          },
+          {
+            "path": "/s/.ticket-a/t",
+            "bytes": 5,
+            "lastUsedMs": 0,
+            "held": false
+          }
+        ]
+      },
+      "remove": [
+        {
+          "path": "/s/.ticket-a/t",
+          "bytes": 5
+        },
+        {
+          "path": "/s/.ticket-b/t",
+          "bytes": 5
+        }
+      ]
+    }
+  ]
+}

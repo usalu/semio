@@ -245,6 +245,7 @@ impl ArtifactEditor for SemioDocumentEditor {
             main::BODY_KEY => main::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
             editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.semio@v1/document#editor").map(semio_plugin::built_to_component_tree),
             editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details(doc, view_state.locale, "s.stdio.semio@v1/document#editor", &semio_plugin::TreeWindows::for_body(view_state, editing::SNAPSHOT_DETAILS_BODY_KEY)).map(semio_plugin::built_to_component_tree),
+            editing::SNAPSHOT_SOURCE_BODY_KEY => editing::render_snapshot_source(doc, view_state.locale).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -272,7 +273,7 @@ pub fn create_semio_document_editor() -> semio_plugin::AppDefinition {
         .icon_id("box")
         .mode_def(edit::definition())
         .default_mode_id(edit::SEMIO_DOCUMENT_EDIT_MODE_ID)
-        .window_kind_def(main::definition()).window_kind_def(editing::snapshot_details_window_definition())
+        .window_kind_def(main::definition()).window_kind_def(editing::snapshot_details_window_definition()).window_kind_def(editing::snapshot_source_window_definition())
         .default_layout(edit::layout())
         .command(semio_s_artifact_stdio_contract::set_active_example_command())
         .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(semio_s_artifact_stdio_semio_base_examples::examples::memo::ID, semio_s_artifact_stdio_semio_base_examples::examples::memo::label())], semio_s_artifact_stdio_semio_base_examples::examples::memo::ID))

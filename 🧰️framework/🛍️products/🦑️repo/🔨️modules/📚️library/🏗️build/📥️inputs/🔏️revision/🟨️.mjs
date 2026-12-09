@@ -1,3 +1,5 @@
+import{decodeCapturedMetadataV1}from"./📦️metadata/🟨️.mjs";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import schemaContract from"./🧬️schema/🔣️.json"with{type:"json"};
 import{constants,lstatSync,openSync,fstatSync,readSync,readFileSync,closeSync}from"node:fs";
 import{AsyncLocalStorage}from"node:async_hooks";
@@ -28,7 +30,7 @@ function capturedPhysicalSourceImages(value,root,sources){
 export function physicalSourceOriginV1(moduleURL,compiledSourceURL){if(typeof moduleURL!=="string"||compiledSourceURL!==undefined&&(typeof compiledSourceURL!=="string"||!compiledSourceURL.startsWith("file:")||compiledSourceURL.length>schema.definitions.ModuleOrigin.maxLength))throw Error("Closed physical Source module origin required");return compiledSourceURL??moduleURL;}
 /** 📄️ Reads reducing UTF8 contract DATA through the same original descriptor and identity checks; a compiler-captured image answers from its own admitted bytes, so a Source edited after the capture can never refuse a bundle that carries its image. */
 export function capturePhysicalSourceTextV1(url,maximumBytes){return captureBoundedSourceRevisionV1(fileURLToPath(url),maximumBytes,true).text;}
-const capturedSources=capturedPhysicalSources(import.meta.semioCapturedPhysicalSources,import.meta.semioCapturedPhysicalSourceImages);
+const capturedSources=capturedPhysicalSources(decodeCapturedMetadataV1(import.meta.semioCapturedPhysicalSources),decodeCapturedMetadataV1(import.meta.semioCapturedPhysicalSourceImages));
 /** 📌️ The pinned image reader of a command that runs from an immutable implementation closure: it answers the bytes the command was admitted with, whatever the live tree holds now. */
 const capturedReader=pinnedImageReaderV1(import.meta.semioCapturedPhysicalSourceReader);
 /** 🧊️ Offers only the digest and bounded text of the actual held Source, without consulting the mutable tree. */
@@ -81,7 +83,7 @@ function pinnedAnswerV1(path,maximumBytes,retainText,expected,bytes){
 }
 function capturePhysicalOnce(path,maximumBytes,retainText){
  const base=parse(path).root,parts=relative(base,path).split(sep).filter(Boolean),parents=[];let current=base;
- if(parts.length>maximumAncestors)throw Error("Source revision ancestry capacity exceeded");
+ if(parts.length>maximumAncestors)throw refuseBuildV1("invalid","inputs.source-revision-ancestry-capacity-exceeded");
  for(const part of["",...parts.slice(0,-1)]){if(part)current=join(current,part);const row=lstatSync(current,{bigint:true});if(!row.isDirectory()||row.isSymbolicLink())throw filesystemShapeErrorV1(row,current,"Physical Source revision ancestry required","ENOTDIR");parents.push({path:current,dev:row.dev,ino:row.ino,mode:row.mode});}
  let before=lstatSync(path,{bigint:true});for(let again=0;again<3&&before.isFile()&&!before.isSymbolicLink()&&before.nlink!==1n;again++){Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,25);before=lstatSync(path,{bigint:true});}
  if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1n||before.size<0n||before.size>BigInt(maximumBytes))throw filesystemShapeErrorV1(before,path,"Bounded physical Source revision required");
@@ -125,7 +127,7 @@ export function captureBoundedSourceRevisionV1(path,maximumBytes,retainText=fals
 /** 🧾️ Reads the bounded workspace project authority admitted to the command's source image. */
 export function captureWorkspaceProjectRevisionV1(root){
  const {basename,maximumBytes}=schemaContract.definitions.WorkspaceProject.const;
- if(typeof root!=="string"||!isAbsolute(root)||resolve(root)!==root)throw Error("Exact project manifest root required");
+ if(typeof root!=="string"||!isAbsolute(root)||resolve(root)!==root)throw refuseBuildV1("invalid","inputs.exact-project-manifest-root-required");
  const path=join(root,basename);
  requireSourceRevisionRequestV1(path,maximumBytes,false);
  return captureRevisionV1(path,maximumBytes,true);
@@ -140,10 +142,10 @@ function captureRevisionV1(path,maximumBytes,retainText){
 }
 
 function requireSourceRevisionRequestV1(path,maximumBytes,retainText){
- if(typeof path!=="string"||!isAbsolute(path)||resolve(path)!==path||path.length>maximumPathUnits||path.includes("\0")||!Number.isSafeInteger(maximumBytes)||maximumBytes<0||maximumBytes>maximumSourceBytes||typeof retainText!=="boolean"||retainText&&maximumBytes>maximumTextBytes)throw Error("Reducing finite Source revision request required");
+ if(typeof path!=="string"||!isAbsolute(path)||resolve(path)!==path||path.length>maximumPathUnits||path.includes("\0")||!Number.isSafeInteger(maximumBytes)||maximumBytes<0||maximumBytes>maximumSourceBytes||typeof retainText!=="boolean"||retainText&&maximumBytes>maximumTextBytes)throw refuseBuildV1("invalid","inputs.reducing-finite-source-revision-request-required");
 }
 /** 👁️ Observes current physical revision DATA for an admitted Source path without substituting bytes into the executing captured image. */
 export function observeCurrentSourceRevisionV1(path,maximumBytes){
- requireSourceRevisionRequestV1(path,maximumBytes,false);if(capturedSources&&!capturedSources.sources.has(path))throw Error("Undeclared compiler-captured physical Source observation refused: "+JSON.stringify(capturedReadRefusalV1(capturedSources,path)));
+ requireSourceRevisionRequestV1(path,maximumBytes,false);if(capturedSources&&!capturedSources.sources.has(path))throw refuseBuildV1("failed","inputs.undeclared-compiler-captured-physical-source-observation",{detail:JSON.stringify(capturedReadRefusalV1(capturedSources,path))});
  const value=retryOnConcurrentEditSyncV1("read",()=>capturePhysicalOnce(path,maximumBytes,false));return value;
 }

@@ -1,0 +1,451 @@
+{
+ "policy": {
+  "intervalMilliseconds": 15000,
+  "timeoutMilliseconds": 8000,
+  "failuresToRestart": 3,
+  "announceGraceMilliseconds": 1000,
+  "stallMilliseconds": 120000
+ },
+ "cases": [
+  {
+   "name": "answered probe keeps the child",
+   "state": {
+    "identity": 7,
+    "failures": 2
+   },
+   "input": {
+    "identity": 7,
+    "active": true,
+    "ageMilliseconds": 5000,
+    "address": "http://a:1",
+    "answered": true
+   },
+   "expect": {
+    "state": {
+     "identity": 7,
+     "failures": 0
+    },
+    "action": "none"
+   }
+  },
+  {
+   "name": "first failure counts",
+   "state": {
+    "identity": 7,
+    "failures": 0
+   },
+   "input": {
+    "identity": 7,
+    "active": true,
+    "ageMilliseconds": 5000,
+    "address": "http://a:1",
+    "answered": false
+   },
+   "expect": {
+    "state": {
+     "identity": 7,
+     "failures": 1
+    },
+    "action": "none"
+   }
+  },
+  {
+   "name": "third failure in a row restarts",
+   "state": {
+    "identity": 7,
+    "failures": 2
+   },
+   "input": {
+    "identity": 7,
+    "active": true,
+    "ageMilliseconds": 5000,
+    "address": "http://a:1",
+    "answered": false
+   },
+   "expect": {
+    "state": {
+     "identity": 7,
+     "failures": 0
+    },
+    "action": "restart",
+    "reason": "unresponsive"
+   }
+  },
+  {
+   "name": "a new child starts from zero",
+   "state": {
+    "identity": 7,
+    "failures": 2
+   },
+   "input": {
+    "identity": 8,
+    "active": true,
+    "ageMilliseconds": 100,
+    "address": "http://a:1",
+    "answered": false
+   },
+   "expect": {
+    "state": {
+     "identity": 8,
+     "failures": 1
+    },
+    "action": "none"
+   }
+  },
+  {
+   "name": "no address within the grace waits",
+   "state": {
+    "identity": 7,
+    "failures": 0
+   },
+   "input": {
+    "identity": 7,
+    "active": true,
+    "ageMilliseconds": 999,
+    "address": null,
+    "answered": null
+   },
+   "expect": {
+    "state": {
+     "identity": 7,
+     "failures": 0
+    },
+    "action": "none"
+   }
+  },
+  {
+   "name": "no address after the grace restarts",
+   "state": {
+    "identity": 7,
+    "failures": 0
+   },
+   "input": {
+    "identity": 7,
+    "active": true,
+    "ageMilliseconds": 1000,
+    "address": null,
+    "answered": null
+   },
+   "expect": {
+    "state": {
+     "identity": 7,
+     "failures": 0
+    },
+    "action": "restart",
+    "reason": "silent"
+   }
+  },
+  {
+   "name": "an awaited successor is not judged",
+   "state": {
+    "identity": 7,
+    "failures": 2
+   },
+   "input": {
+    "identity": 7,
+    "active": false,
+    "ageMilliseconds": 99999,
+    "address": "http://a:1",
+    "answered": null
+   },
+   "expect": {
+    "state": {
+     "identity": 7,
+     "failures": 0
+    },
+    "action": "none"
+   }
+  },
+  {
+   "name": "no child is not judged",
+   "state": {
+    "identity": 7,
+    "failures": 2
+   },
+   "input": {
+    "identity": null,
+    "active": true,
+    "ageMilliseconds": 99999,
+    "address": null,
+    "answered": null
+   },
+   "expect": {
+    "state": {
+     "identity": null,
+     "failures": 0
+    },
+    "action": "none"
+   }
+  },
+  {
+   "name": "a read that stands for the stall time restarts",
+   "state": {
+    "identity": 7,
+    "failures": 0
+   },
+   "input": {
+    "identity": 7,
+    "active": true,
+    "ageMilliseconds": 5000,
+    "address": "http://a:1",
+    "answered": true,
+    "stalledMilliseconds": 120000
+   },
+   "expect": {
+    "state": {
+     "identity": 7,
+     "failures": 0
+    },
+    "action": "restart",
+    "reason": "stalled"
+   }
+  },
+  {
+   "name": "a read that advanced lately stays",
+   "state": {
+    "identity": 7,
+    "failures": 0
+   },
+   "input": {
+    "identity": 7,
+    "active": true,
+    "ageMilliseconds": 5000,
+    "address": "http://a:1",
+    "answered": true,
+    "stalledMilliseconds": 119999
+   },
+   "expect": {
+    "state": {
+     "identity": 7,
+     "failures": 0
+    },
+    "action": "none"
+   }
+  }
+ ],
+ "progress": {
+  "policy": {
+   "stages": [
+    "scan",
+    "work",
+    "ready"
+   ],
+   "throttleMilliseconds": 1000
+  },
+  "cases": [
+   {
+    "name": "the first scan event is sent",
+    "state": {
+     "ticks": 0,
+     "sentMs": 0,
+     "ready": false
+    },
+    "event": {
+     "stage": "scan",
+     "entries": 5
+    },
+    "nowMs": 5000,
+    "expect": {
+     "state": {
+      "ticks": 1,
+      "sentMs": 5000,
+      "ready": false
+     },
+     "message": {
+      "type": "progress",
+      "entries": 5,
+      "ticks": 1,
+      "done": false
+     }
+    }
+   },
+   {
+    "name": "a scan event inside the throttle counts a tick and is not sent",
+    "state": {
+     "ticks": 1,
+     "sentMs": 5000,
+     "ready": false
+    },
+    "event": {
+     "stage": "scan",
+     "entries": 9
+    },
+    "nowMs": 5400,
+    "expect": {
+     "state": {
+      "ticks": 2,
+      "sentMs": 5000,
+      "ready": false
+     },
+     "message": null
+    }
+   },
+   {
+    "name": "a work event of a collect phase is progress and is sent after the throttle",
+    "state": {
+     "ticks": 2,
+     "sentMs": 5000,
+     "ready": false
+    },
+    "event": {
+     "stage": "work",
+     "entries": 271000
+    },
+    "nowMs": 6200,
+    "expect": {
+     "state": {
+      "ticks": 3,
+      "sentMs": 6200,
+      "ready": false
+     },
+     "message": {
+      "type": "progress",
+      "entries": 271000,
+      "ticks": 3,
+      "done": false
+     }
+    }
+   },
+   {
+    "name": "a work event inside the throttle counts a tick and is not sent",
+    "state": {
+     "ticks": 3,
+     "sentMs": 6200,
+     "ready": false
+    },
+    "event": {
+     "stage": "work",
+     "entries": 271000
+    },
+    "nowMs": 6300,
+    "expect": {
+     "state": {
+      "ticks": 4,
+      "sentMs": 6200,
+      "ready": false
+     },
+     "message": null
+    }
+   },
+   {
+    "name": "ready is always sent and ends the index read",
+    "state": {
+     "ticks": 4,
+     "sentMs": 6200,
+     "ready": false
+    },
+    "event": {
+     "stage": "ready",
+     "entries": 271500
+    },
+    "nowMs": 6300,
+    "expect": {
+     "state": {
+      "ticks": 5,
+      "sentMs": 6300,
+      "ready": true
+     },
+     "message": {
+      "type": "progress",
+      "entries": 271500,
+      "ticks": 5,
+      "done": true
+     }
+    }
+   },
+   {
+    "name": "a later scan of the maintenance pass stays done",
+    "state": {
+     "ticks": 5,
+     "sentMs": 6300,
+     "ready": true
+    },
+    "event": {
+     "stage": "scan",
+     "entries": 271500
+    },
+    "nowMs": 9000,
+    "expect": {
+     "state": {
+      "ticks": 6,
+      "sentMs": 9000,
+      "ready": true
+     },
+     "message": {
+      "type": "progress",
+      "entries": 271500,
+      "ticks": 6,
+      "done": true
+     }
+    }
+   },
+   {
+    "name": "a later work event stays done",
+    "state": {
+     "ticks": 6,
+     "sentMs": 9000,
+     "ready": true
+    },
+    "event": {
+     "stage": "work",
+     "entries": 271500
+    },
+    "nowMs": 9100,
+    "expect": {
+     "state": {
+      "ticks": 7,
+      "sentMs": 9000,
+      "ready": true
+     },
+     "message": null
+    }
+   },
+   {
+    "name": "an event of another stage is no progress",
+    "state": {
+     "ticks": 7,
+     "sentMs": 9000,
+     "ready": true
+    },
+    "event": {
+     "stage": "reclaim",
+     "entries": 3
+    },
+    "nowMs": 20000,
+    "expect": {
+     "state": {
+      "ticks": 7,
+      "sentMs": 9000,
+      "ready": true
+     },
+     "message": null
+    }
+   },
+   {
+    "name": "an event without entries counts zero entries",
+    "state": {
+     "ticks": 0,
+     "sentMs": 0,
+     "ready": false
+    },
+    "event": {
+     "stage": "work"
+    },
+    "nowMs": 1000,
+    "expect": {
+     "state": {
+      "ticks": 1,
+      "sentMs": 1000,
+      "ready": false
+     },
+     "message": {
+      "type": "progress",
+      "entries": 0,
+      "ticks": 1,
+      "done": false
+     }
+    }
+   }
+  ]
+ }
+}

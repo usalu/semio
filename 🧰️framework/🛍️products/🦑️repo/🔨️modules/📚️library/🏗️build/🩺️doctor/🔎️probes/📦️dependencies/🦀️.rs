@@ -111,7 +111,8 @@ fn input_names(selected: Option<&str>) -> Result<Vec<String>, String> {
         .map(|name| name.as_str().expect("package manager input name").to_owned()).collect())
 }
 
-fn observe(request: &Value, cancelled: &dyn Fn() -> bool) -> Result<Value, String> {
+/// 🔭️ Observes the dependency generations of a leased physical image.
+pub fn observe(request: &Value, cancelled: &dyn Fn() -> bool) -> Result<Value, String> {
     checkpoint(cancelled)?;
     let checkout = Path::new(request["checkout"].as_str().ok_or("Checkout required")?);
     let mount = Path::new(request["mount"].as_str().ok_or("Dependency mount required")?);

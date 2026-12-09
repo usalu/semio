@@ -1,7 +1,7 @@
 /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
 import { drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
 import { type WasmCanvasSession, type CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
-import { fitCanvasFrame, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
+import { fitCanvasFrame, type Canvas2dFrameInsets, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
 import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLogical, wheelCameraAtScreen } from "../📷️camera-math/🟦️.ts";
 import { canvasLayerDisplayLabel, type CanvasLayerRecord, drawBoundsLayer, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
 import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
@@ -50,6 +50,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     onPointer?: CanvasPointerDispatch,
     private readonly readFraming?: () => Canvas2dFraming | null | undefined,
     private readonly readSelectionMode?: () => MergeMode | undefined,
+    private readonly readInsets?: () => Canvas2dFrameInsets | undefined,
   ) {
     this.readLayersJson = readLayersJson;
     this.camera = camera;
@@ -96,7 +97,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const live = this.readFraming?.();
     const fresh = live && live.revision !== this.framed?.request.revision ? live : null;
     const request = fresh ?? (this.framed && sameCanvasCamera(this.camera, this.framed.camera) ? this.framed.request : null);
-    const camera = request && fitCanvasFrame(request, this.logicalWidth, this.logicalHeight);
+    const camera = request && fitCanvasFrame(request, this.logicalWidth, this.logicalHeight, this.readInsets?.());
     if (!request || !camera) return;
     const publish = this.framed === null || !sameCanvasCamera(camera, this.camera);
     this.framed = { request, camera };
@@ -109,12 +110,18 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.camera = camera;
   }
 
+  private parsedLayers: { readonly json: string; readonly layers: CanvasLayerRecord[] } | null = null;
+
+  /** 🐢️ The layers parsed once per `layersJson` string: a camera gesture repaints on every frame and must not parse the scene again. */
   private parseLayers(): CanvasLayerRecord[] {
+    const json = this.layersJson();
+    if (this.parsedLayers?.json === json) return this.parsedLayers.layers;
+    let layers: CanvasLayerRecord[] = [];
     try {
-      return JSON.parse(this.layersJson()) as CanvasLayerRecord[];
-    } catch {
-      return [];
-    }
+      layers = JSON.parse(json) as CanvasLayerRecord[];
+    } catch {}
+    this.parsedLayers = { json, layers };
+    return layers;
   }
 
   private async preloadImages(): Promise<void> {
@@ -166,7 +173,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     drawInfiniteCanvasGrid(ctx, this.camera, logicalWidth, logicalHeight, zoom, surface.grid);
     paintCompositedLayers(ctx,layers,(ctx,layer,index)=>{
       if (layer.segments?.length || layer.text || layer.image?.src) {
-        drawSceneNode(ctx, layer, this.imageCache);
+        drawSceneNode(ctx, layer, this.imageCache, dpr);
         return;
       }
       if (layer.kind === "image" && layer.dataUrl) {
@@ -278,9 +285,6 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.rightDragged = false;
     this.pendingLeft = null;
     const rightPans = button === 2 && this.rightDragPans;
-    if (this.activeUtility === "transform" && button !== 1 && !rightPans) {
-      return;
-    }
     if (button === 1 || rightPans || this.activeUtility === "transformMove") {
       this.beginPan(x, y, button);
       return;
@@ -309,7 +313,6 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       };
       this.camera = next;
       this.onCameraChange(next, "gesture");
-      this.renderFrame();
       return;
     }
     if (this.cancelledGestureAwaitingDown) return;
@@ -367,14 +370,12 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const next = canvasPinchCamera(this.camera, step, this.logicalWidth, this.logicalHeight);
     this.camera = next;
     this.onCameraChange(next, "gesture");
-    this.renderFrame();
   }
 
   wheel(x: number, y: number, deltaY: number): void {
     const next = wheelCameraAtScreen(this.camera, x, y, deltaY, this.logicalWidth, this.logicalHeight);
     this.camera = next;
     this.onCameraChange(next, "gesture");
-    this.renderFrame();
   }
 }
 //#endregion JsonLayersCanvasSession

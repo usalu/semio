@@ -62,12 +62,13 @@ export function systemDaemonPortV1(platform:NodeJS.Platform=process.platform):Sy
 }
 
 /** 🩺️ One watch over the daemons, kept by the warden across ticks: reads at most once per interval, reports each runaway pid once, restarts a runaway daemon when the warden acts (`act`: not in observe mode) and an administrator allowed it (never twice within the cooldown), otherwise reports the command once per daemon. `latest` is what the warden state shows. */
-export function createSystemDaemonWatchV1(port:SystemDaemonPortV1,write:(line:string)=>void,act:()=>boolean=()=>true,policy:typeof P=P):Readonly<{tick:(nowMs:number,signal?:AbortSignal)=>Promise<void>;latest:()=>readonly SystemDaemonV1[]}>{
+export function createSystemDaemonWatchV1(port:SystemDaemonPortV1,write:(line:string)=>void,act:()=>boolean=()=>true,policy:typeof P=P):Readonly<{tick:(nowMs:number,signal?:AbortSignal)=>Promise<void>;latest:()=>readonly SystemDaemonV1[];refused:(name:string)=>boolean}>{
  let next=0,latest:readonly SystemDaemonV1[]=[],running=false;
  const reported=new Set<number>(),refused=new Set<string>(),restarted=new Map<string,number>();let failed="";
  const say=(key:keyof typeof M,daemon:SystemDaemonV1):void=>{for(const language of["en","de"] as const)write(formatSystemDaemonV1(language,key,daemon));};
  return Object.freeze({
   latest:()=>latest,
+  refused:name=>refused.has(name),
   tick:async(nowMs,signal)=>{
    if(running||nowMs<next)return;
    running=true;next=nowMs+policy.intervalMilliseconds;

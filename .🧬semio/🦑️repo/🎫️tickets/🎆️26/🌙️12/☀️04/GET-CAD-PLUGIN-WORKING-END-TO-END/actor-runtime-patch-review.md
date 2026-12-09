@@ -1,0 +1,5 @@
+# Actor Runtime Patch Review
+
+The reviewed Node path resolves registered Bun, fingerprints its real executable, probes version 1.4.2 under the issued phase and fingerprints it again. Generation launches that same executable with a sterile environment, checks its Bun version inside the child, and records the Bun identity in the codegen policy and manifest. Producer verification qualifies the executable and compares the resulting fingerprint against the recorded runtime. The shared non-captured bundle worker resolves registered Bun when invoked by Node and retains its existing control, input and output custody.
+
+No concrete additional defect was identified in this read-only review. The existing `🌐️browser-bundle/🧪️tests/🔏️current-toolchain/🟦️.test.ts` checks the pinned lock, package manifests and generated-manifest parsing; it does not exercise the new Node-parent qualification path. No test was launched because the requested live Hub run and other work were already sharing constrained capacity. The live authenticated test is the pending end-to-end evidence for this branch.

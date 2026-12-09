@@ -4,7 +4,7 @@ use std::io::Write;
 
 #[test]
 fn recognizes_light_and_preserves_every_tool_operand() {
-    let args = ["--tool=bazel", "tools", "exec", "--cwd", "door with space", "--light", "node.exe", "--lang=de", "--", "--help", "--workers=fake", "", "🎫️"].map(String::from);
+    let args = ["--tool=bazel", "tools", "exec", "--cwd", "door with space", "--light", "node.exe", "--language=de", "--", "--help", "--workers=fake", "", "🎫️"].map(String::from);
     let Invocation::Ready(selected) = tool_policy::arguments(&args, &|_| None, valid_build_options) else { panic!("native tool syntax refused"); };
     assert_eq!((selected.tool, selected.cwd, selected.tail), ("node.exe", Some("door with space"), &args[9..]));
     let outside = ["tools", "exec", "node", "--", "--light"].map(String::from);
@@ -17,7 +17,8 @@ fn admits_inherited_and_unmetered_tools_without_skipping_compiler_custody() {
     let registry = document(REGISTRY);
     for (name, platform, args, expected) in [
         ("node", "linux", vec!["-p", "1"], true), ("cc", "darwin", vec!["--version"], true),
-        ("cc", "win32", vec!["--version"], false), ("cargo", "linux", vec!["--version"], false),
+        ("cc", "win32", vec!["--version"], false), ("cargo", "linux", vec!["--version"], true), ("cargo", "linux", vec!["build"], false),
+        ("rustc", "darwin", vec!["-vV"], true), ("rustdoc", "linux", vec!["-V"], true), ("rustfmt", "linux", vec!["--version"], false),
         ("rustc", "win32", vec!["--version"], false), ("rustup", "linux", vec!["--version"], true),
         ("rustup", "linux", vec!["--quiet", "run", "--install", "nightly", "--", "cargo", "check"], false),
     ] {
@@ -126,7 +127,7 @@ fn settles_run_with_both_child_streams() {
     let directory = std::fs::read_dir(root.join(".cache/f/runs")).unwrap().next().unwrap().unwrap().path();
     let record = document(&std::fs::read_to_string(directory.join("run.json")).unwrap());
     assert_eq!(record["exitCode"], 19);
-    assert_eq!(record["state"], "finished");
+    assert_eq!(record["state"], "failed", "a run that ended with a non-zero exit code is failed; only exit code 0 is finished");
     let output = std::fs::read_to_string(directory.join("output.log")).unwrap();
     assert!(output.contains("owned-tool-stdout\n"));
     assert!(output.contains("owned-tool-stderr\n"));
@@ -141,7 +142,7 @@ fn admitted_tool_finalizes_refusal_and_relays_both_child_streams() {
         fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}
     }
     let _scratch=Scratch(base.clone());
-    let args=["--lang=en","tools","exec","go","--","version"].map(String::from);
+    let args=["--language=en","tools","exec","go","--","version"].map(String::from);
     for started in [false,true]{
         let root=base.join(if started{"executed"}else{"refused"});
         let record=Run::start_build(&root,&args,&|_|None).unwrap();
@@ -197,7 +198,7 @@ fn admitted_tool_returns_while_detached_child_retains_output() {
         fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}
     }
     let _scratch=Scratch(root.clone());
-    let args=["--lang=en","tools","exec","go","--","version"].map(String::from);
+    let args=["--language=en","tools","exec","go","--","version"].map(String::from);
     let record=Run::start_build(&root,&args,&|_|None).unwrap();
     let mut command=Command::new(std::env::current_exe().unwrap());
     command.args(["tools::exec::tests::detached_writer_process_fixture","--nocapture"])
@@ -260,3 +261,69 @@ fn direct_bun_routes_follow_the_script_and_build_corpus() {
     }
 }
 
+
+/// 📍 Pins that every preparation step the source names is authored in the language-agnostic vector, so a refusal that recorded nothing still names where the preparation ended.
+#[test]
+fn every_preparation_step_is_authored_in_the_vector_and_named_by_the_unreasoned_refusal() {
+    let authored: serde_json::Value = serde_json::from_str(include_str!("../../../../../📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🧪️tests/prepare-steps.json")).unwrap();
+    let names: Vec<&str> = authored["steps"].as_array().unwrap().iter().map(|row| row.as_str().unwrap()).collect();
+    let source = include_str!("../🦀️.rs");
+    let used: Vec<&str> = source.split("    at(\"").skip(1).map(|part| part.split('"').next().unwrap()).collect();
+    assert_eq!(used, names);
+    assert!(source.contains("\"{} after {}\", parsed.tool, STEP.get()"));
+}
+
+#[test]
+fn every_preparation_refusal_reason_is_authored_in_both_languages() {
+    let authored: serde_json::Value = serde_json::from_str(include_str!("../../../../../📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🧪️tests/prepare-refusals.json")).unwrap();
+    let names: Vec<&str> = authored.as_array().unwrap().iter().map(|row| row["reason"].as_str().unwrap()).collect();
+    let source = include_str!("../🦀️.rs");
+    let mut used = 0;
+    for part in source.split("deny(\"").skip(1) {
+        let reason = part.split('"').next().unwrap();
+        assert!(names.contains(&reason), "{reason}");
+        used += 1;
+    }
+    assert!(used >= 25);
+}
+
+#[test]
+fn only_runtime_tools_and_runtime_scripts_need_the_dependency_namespace() {
+    let bun = serde_json::json!("bun");
+    let cargo = serde_json::json!("cargo");
+    let script = vec!["node_modules/vite/bin/vite.js".to_owned()];
+    assert!(needs_workspace(&bun, "bun", &[]));
+    assert!(needs_workspace(&cargo, "bun", &script));
+    assert!(!needs_workspace(&cargo, "bun", &[]));
+}
+
+/// 🧵️ The lane a build directory names comes from its path, in both layouts.
+#[test]
+fn a_build_directory_names_its_lane() {
+    let named=|path:&str| super::lane_in_path(std::path::Path::new(path));
+    assert_eq!(named("/w/.cache/b/r/m/u/l/p0c2d4/debug/build"),Some((std::path::PathBuf::from("/w/.cache/b/r/m/u"),"p0c2d4".to_owned())));
+    assert_eq!(named(".cache/b/r/m/u/l/d/b"),Some((std::path::PathBuf::from(".cache/b/r/m/u"),"d".to_owned())));
+    assert_eq!(named("/w/target/debug"),None);
+    assert_eq!(named("/w/u/l"),None);
+}
+
+#[test]
+fn only_the_owning_cargo_command_resolves_cargo_without_a_grant_and_a_probe_names_why_it_is_refused() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|directory| directory.join("🧰️framework").is_dir()).expect("repository root");
+    let env = |name: &str| std::env::var(name).ok();
+    let arguments = |tool| Arguments { tool, cwd: root.to_str(), tail: &[], light: true, capture: false, expected: None };
+    capacity_observation::clear_refusal();
+    assert!(prepare(&arguments("cargo"), &[], root, &env, Preparation::Light, &mut None).is_none());
+    let reason = capacity_observation::take_refusal().expect("a refused probe records its reason");
+    assert!(reason.contains("read-only probe") && reason.contains("cargo"), "{reason}");
+    let owned = prepare(&arguments("cargo"), &[], root, &env, Preparation::Owner, &mut None).expect("the owning command resolves cargo");
+    assert!(Path::new(owned.command.get_program()).is_absolute() && owned.admission.is_none());
+    for other in ["go", "git", "bun", "python"] {
+        capacity_observation::clear_refusal();
+        let light = prepare(&arguments(other), &[], root, &env, Preparation::Light, &mut None).is_some();
+        capacity_observation::clear_refusal();
+        let owner = prepare(&arguments(other), &[], root, &env, Preparation::Owner, &mut None);
+        assert_eq!(owner.is_some(), light, "{other}: the owner mode grants nothing beyond cargo");
+        assert_eq!(capacity_observation::take_refusal().is_some(), !light, "{other} names its refusal exactly when refused");
+    }
+}

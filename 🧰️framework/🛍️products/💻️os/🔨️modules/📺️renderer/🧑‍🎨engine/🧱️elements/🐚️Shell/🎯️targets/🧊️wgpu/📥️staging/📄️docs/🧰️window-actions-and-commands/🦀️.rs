@@ -103,6 +103,14 @@ pub fn key_event_matches_chord(action: &semio_ui_wgpu_input::KeyAction, modifier
     }
 }
 
+/// 🛠️ The mode tool a bare key activates: the FIRST declared tool (declaration order of the active mode's tools) whose comma-separated `keys` chord list matches exactly, or `None` — never while focus blocks it (`focus_blocks_key`: an editable surface, an open overlay or a composition owns the key). Twin of React's `resolveToolShortcutIdV1`, both pinned by `🏛️ShellHost/🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json`.
+pub fn resolve_tool_shortcut_id_v1<'a>(tools: impl IntoIterator<Item = (&'a str, Option<&'a str>)>, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, focus_blocks_key: bool) -> Option<&'a str> {
+    if focus_blocks_key {
+        return None;
+    }
+    tools.into_iter().find_map(|(id, keys)| keys?.split(',').map(|chord| chord.trim().to_ascii_lowercase()).filter(|chord| !chord.is_empty()).any(|chord| key_event_matches_chord(action, modifiers, &chord)).then_some(id))
+}
+
 impl DocumentState {
     /// 🔌️ The current session's program manifest (for its `commands: Vec<CommandDefinition>` — Plugin-scope
     /// commands apply whenever any of that plugin's apps is focused, mirroring `os-shell.tsx`'s

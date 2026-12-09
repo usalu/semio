@@ -28,7 +28,7 @@ const poses = asset.poses.filter((p) => p.key !== true).map((p) => p.id);
 const schema = JSON.parse(readFileSync(new URL("../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧬️schema/🔣️.json", import.meta.url), "utf8"));
 const validate = new Ajv({ strict: false, allErrors: true }).compile(schema);
 const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
-const BASE = ["--asset", asset.id, "--style", "realistic", "--scale", "50", "--lang", "en", "--out", "out"];
+const BASE = ["--asset", asset.id, "--style", "realistic", "--scale", "50", "--language", "en", "--out", "out"];
 
 const refused = (args: readonly string[]): ModelRequestError => {
   try {

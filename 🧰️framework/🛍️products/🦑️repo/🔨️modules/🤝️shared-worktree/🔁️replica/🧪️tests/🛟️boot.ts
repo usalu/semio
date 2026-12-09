@@ -8,7 +8,7 @@ import {silentLatencyV1} from "../../🎣️tiers/🟦️.ts";
 import {installBootStageV1,listCodeSnapshotsV1,listStoreCodeV1,publishCodeSnapshotV1,readBeatV1,readBlockedRestartV1,readHealthV1,readRunHistoryV1,sealCodeV1} from "../../🛡️resilience/🟦️.ts";
 import {admitCodeV1,createAdmissionStateV1,applyQueue,closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBusyV1,runV1,seedV1,statusV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
 import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
-import {bootLimitsV1} from "../🛟️supervisor/🟦️.ts";
+import {bootLimitsV1,stallDueV1} from "../🛟️supervisor/🟦️.ts";
 import {readProcessStartV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 const BOOT=["--boot-seconds",String(Math.ceil(stretchedBudgetMillisecondsV1(60_000)/1000))];
@@ -22,13 +22,14 @@ const until=async(condition:()=>boolean|Promise<boolean>,milliseconds=30_000):Pr
 const realScript=join(import.meta.dirname,"..","📜️script.ts"),realSupervisor=join(import.meta.dirname,"..","🛟️supervisor","🟦️.ts");
 const cleanEnvironment=(extra:Record<string,string>={}):Record<string,string>=>{const environment:Record<string,string>={};for(const [name,value] of Object.entries(process.env))if(value!==undefined&&!name.startsWith("SEMIO_FLEET_"))environment[name]=value;return {...environment,...extra};};
 
-type Mode="ok"|"throws"|"hold"|"block"|"late"|"busy"|"hang"|"wait";
+type Mode="ok"|"throws"|"hold"|"block"|"stall"|"late"|"busy"|"hang"|"wait";
 const command=(label:string,mode:Mode):string=>`export async function runReplicaCommandV1(args:string[],context:{environment:Record<string,string|undefined>;write:(line:string)=>void;signal:AbortSignal}){
  if(args[0]!=="run"){context.write(JSON.stringify({ran:${JSON.stringify(label)},args,watch:context.environment.SEMIO_FLEET_CODE_WATCH??null}));return {exitCode:0};}
  ${mode==="throws"?"throw new TypeError(\"tables.dirs.adopt is not a function\");":mode==="busy"?"return {exitCode:75};":mode==="hang"||mode==="wait"?`${mode==="wait"?"context.write(JSON.stringify({version:1,event:\"blocked\",reason:\"worktree-access-denied\"}));":""}await new Promise<void>(done=>{if(context.signal.aborted)done();context.signal.addEventListener(\"abort\",()=>done(),{once:true});});return {exitCode:0};`:`context.write(JSON.stringify({version:1,event:"started"}));
  context.write(JSON.stringify({ran:${JSON.stringify(label)},args,watch:context.environment.SEMIO_FLEET_CODE_WATCH??null,fallback:context.environment.SEMIO_FLEET_CODE_FALLBACK??null,restart:(globalThis as unknown as Record<symbol,unknown>)[Symbol.for(\"semio.fleet.blockedRestart\")]??null}));
  ${mode==="hold"?"await new Promise<void>(done=>{if(context.signal.aborted)done();context.signal.addEventListener(\"abort\",()=>done(),{once:true});});":""}
  ${mode==="block"?"await new Promise<void>(done=>setTimeout(done,300));(globalThis as unknown as Record<symbol,((name:string)=>void)|undefined>)[Symbol.for(\"semio.fleet.activity\")]?.(\"publish\");const end=Date.now()+Number(context.environment.BLOCK_FOR??\"8000\");while(Date.now()<end){}":""}
+ ${mode==="stall"?"await new Promise<void>(done=>setTimeout(done,300));const slots=globalThis as unknown as Record<symbol,((value:never)=>void)|undefined>;for(let turn=1;turn<=3;turn++){slots[Symbol.for(\"semio.fleet.turns\")]?.(turn as never);await new Promise<void>(done=>setTimeout(done,100));}slots[Symbol.for(\"semio.fleet.activity\")]?.(\"file\" as never);console.error(\"[capacity] waiting 156s for command: not enough free memory\");await new Promise<void>(()=>{});":""}
  ${mode==="late"?"await new Promise<void>(done=>setTimeout(done,1500));throw new Error(\"late failure\");":""}`}
  return {exitCode:0};
 }
@@ -370,15 +371,15 @@ test("the incident: a worktree module whose files do not fit together is refused
  put(good.repo,"a.txt","alpha\n");
  await seedV1(options);
  expect(existsSync(join(store,".metadata_never_index"))).toBe(process.platform==="darwin");
- const ok=Bun.spawnSync([process.execPath,good.script,"self-check","--lang","en",...BOOT],{cwd:good.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
+ const ok=Bun.spawnSync([process.execPath,good.script,"self-check","--language","en",...BOOT],{cwd:good.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
  expect(ok.exitCode,ok.stdout.toString()+ok.stderr.toString()).toBe(0);
  let digest="",sealed:Awaited<ReturnType<typeof sealCodeV1>>;
  do{digest=await codeDigestV1(good.module);sealed=await sealCodeV1({root:good.repo,moduleRoot:good.module,digest,digestOf:codeDigestV1});}while(sealed.reason==="code-changed-while-copying");
  expect(sealed.created,sealed.reason??"").toBe(true);
  sabotage(good.module);
- const bad=Bun.spawnSync([process.execPath,good.script,"self-check","--lang","en",...BOOT],{cwd:good.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
+ const bad=Bun.spawnSync([process.execPath,good.script,"self-check","--language","en",...BOOT],{cwd:good.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
  expect(bad.exitCode).toBe(1);expect(bad.stdout.toString()+bad.stderr.toString()).toMatch(/adopt|opened|boot/u);
- const child=Bun.spawn([process.execPath,good.script,"run","--worktree",good.repo,"--store",store,"--lang","en"],{stdout:"pipe",stderr:"pipe",cwd:good.repo,env:cleanEnvironment()});
+ const child=Bun.spawn([process.execPath,good.script,"run","--worktree",good.repo,"--store",store,"--language","en"],{stdout:"pipe",stderr:"pipe",cwd:good.repo,env:cleanEnvironment()});
  const output=new Response(child.stderr).text();
  await until(async()=>(await readAttestationV1(store,"w1"))?.fallback!==undefined,stretchedBudgetMillisecondsV1(90_000));
  const attestation=(await readAttestationV1(store,"w1"))!;
@@ -474,7 +475,7 @@ test("status reports a daemon with a blocked event loop as running and busy, and
   expect(busy.daemon).toEqual({running:true,pid:holder.pid,busySeconds:95});expect(busy.code).toEqual({source:"worktree",phase:"run"});
   await expect(openReplicaV1(options)).rejects.toBeInstanceOf(ReplicaBusyV1);
   const lines:string[]=[];
-  await runReplicaCommandV1(["status","--worktree",worktree,"--store",store,"--lang","en"],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
+  await runReplicaCommandV1(["status","--worktree",worktree,"--store",store,"--language","en"],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
   expect(lines.join("\n")).toContain("Daemon: running");expect(lines.join("\n")).toContain("busy, the event loop has not answered for 95 s");
   rmSync(join(worktree,".cache","f","boot","beat.json"));
   expect((await statusV1(options)).daemon.running).toBe(false);
@@ -483,7 +484,7 @@ test("status reports a daemon with a blocked event loop as running and busy, and
 });
 
 test("the self-check boots the daemon of the checked code in a scratch worktree, so a module that fits together passes and one that cannot load its own checkpoint fails even on a machine without state, and provisioning installs the boot stage",async()=>{
- const fresh=moduleCopy("smoke"),run=(where:{repo:string;script:string})=>Bun.spawnSync([process.execPath,where.script,"self-check","--lang","en",...BOOT],{cwd:where.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
+ const fresh=moduleCopy("smoke"),run=(where:{repo:string;script:string})=>Bun.spawnSync([process.execPath,where.script,"self-check","--language","en",...BOOT],{cwd:where.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
  const good=run(fresh);
  expect(good.exitCode,good.stdout.toString()+good.stderr.toString()).toBe(0);
  sabotage(fresh.module);
@@ -492,7 +493,36 @@ test("the self-check boots the daemon of the checked code in a scratch worktree,
  const worktree=temp("seeded"),store=temp("store");
  put(worktree,"a.txt","alpha\n");
  const lines:string[]=[];
- const result=await runReplicaCommandV1(["seed","--worktree",worktree,"--store",store,"--group","g1","--origin","s2","--lang","en"],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
+ const result=await runReplicaCommandV1(["seed","--worktree",worktree,"--store",store,"--group","g1","--origin","s2","--language","en"],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
  expect(result.exitCode,lines.join("\n")).toBe(0);
  expect(readFileSync(join(worktree,".cache","f","boot","stage.ts"),"utf8")).toBe(readFileSync(realSupervisor,"utf8"));
 },stretchedBudgetMillisecondsV1(180_000));
+
+test("a daemon whose beat is fresh but whose loop completes no turn is ended after the stall limit with evidence (activity, threads, last log lines), a stalled record naming the activity and an en/de notice",async()=>{
+ expect(bootLimitsV1({}).stallMs).toBe(300_000);
+ const where=tree("stalled",command("worktree","stall"));
+ const child=Bun.spawn([process.execPath,where.script,"run"],{stdout:"pipe",stderr:"pipe",cwd:where.repo,env:cleanEnvironment({SEMIO_FLEET_BOOT_STALL_MS:"1500",SEMIO_FLEET_BOOT_BEAT_MS:"100",SEMIO_FLEET_BOOT_EARLY_MS:"300",SEMIO_FLEET_BOOT_KILL_MS:"600000"})});
+ const started=Date.now(),[err,code]=await Promise.all([new Response(child.stderr).text(),child.exited]);
+ expect(code).not.toBe(0);expect((Date.now()-started)/1000).toBeLessThan(40);
+ const record=(await readBlockedRestartV1(where.repo))!;
+ expect(record.reason).toBe("stalled");expect(record.activity).toBe("file");expect(record.phase).toBe("run");expect(record.diagnostics).toMatch(/^stalled-/u);
+ expect(record.judge).toBe(createHash("sha256").update(readFileSync(realSupervisor)).digest("hex"));
+ const directory=join(where.repo,".cache","f","diagnostics",record.diagnostics!);
+ expect(JSON.parse(readFileSync(join(directory,"activity.json"),"utf8"))).toMatchObject({activity:"file",turns:3,stallMs:1500});
+ expect(readFileSync(join(directory,"log-tail.txt"),"utf8")).toContain("[capacity] waiting 156s");
+ expect(readFileSync(join(directory,"log-tail.txt"),"utf8")).toMatch(/^\d{4}-\d{2}-\d{2}T/mu);
+ expect(readFileSync(join(directory,"threads.txt"),"utf8").length).toBeGreaterThan(0);
+ expect(err).toContain("stalled-restart: no turn completed for");expect(err).toContain("seit");expect(err).toContain("in file");
+});
+
+test("the stall decision and the sequence of beats agree with the independent Python model",()=>{
+ const table=JSON.parse(readFileSync(join(import.meta.dirname,"🧫️fixtures","🛟️stall.json"),"utf8")) as {decisions:{name:string;phase:string;progressAt:number;now:number;stall:number;expected:boolean}[];sequences:{name:string;stall:number;beats:[number,number][];killAt:number|null}[]};
+ for(const row of table.decisions)expect({row:row.name,value:stallDueV1(row.phase,row.progressAt,row.now,row.stall)}).toEqual({row:row.name,value:row.expected});
+ for(const row of table.sequences){
+  let seen=-1,at=0,killed:number|null=null;
+  for(const [now,turns] of row.beats){if(turns!==seen){seen=turns;at=now;}else if(stallDueV1("run",at,now,row.stall)){killed=now;break;}}
+  expect({row:row.name,killed}).toEqual({row:row.name,killed:row.killAt});
+ }
+ const python=Bun.which("python3")??Bun.which("python");
+ if(python){const result=Bun.spawnSync([python,"-I",join(import.meta.dirname,"🐍️stall.py"),join(import.meta.dirname,"🧫️fixtures","🛟️stall.json")],{stdout:"pipe",stderr:"pipe"});expect(result.exitCode).toBe(0);}
+});

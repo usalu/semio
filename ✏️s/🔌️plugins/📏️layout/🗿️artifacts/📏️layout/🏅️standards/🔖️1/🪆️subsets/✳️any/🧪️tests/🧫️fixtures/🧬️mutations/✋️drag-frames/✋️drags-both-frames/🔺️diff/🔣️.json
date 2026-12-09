@@ -17,6 +17,7 @@
         "id": "page-1",
         "patch": {
           "name": null,
+          "spread_id": null,
           "width": null,
           "height": null,
           "margin_top": null,
@@ -39,8 +40,8 @@
               {
                 "id": "frame-rect",
                 "patch": {
-                  "x": 36,
-                  "y": 22,
+                  "x": 36.0,
+                  "y": 22.0,
                   "width": null,
                   "height": null,
                   "rotation": null,
@@ -59,8 +60,8 @@
               {
                 "id": "frame-text",
                 "patch": {
-                  "x": 36,
-                  "y": 82,
+                  "x": 36.0,
+                  "y": 82.0,
                   "width": null,
                   "height": null,
                   "rotation": null,

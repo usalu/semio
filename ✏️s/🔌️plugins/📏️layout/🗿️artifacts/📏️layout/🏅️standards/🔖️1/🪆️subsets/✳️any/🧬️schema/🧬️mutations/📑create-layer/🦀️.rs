@@ -1,6 +1,5 @@
 //! 📑 `create-layer` — appends an empty layer on one page. The inverse removes that layer.
 
-#[cfg(test)] use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_diff::{LayoutPagesDelta, PageLayersDelta, PagePatch};
 use semio_s_artifact_layout_layout_diff::LayoutPagesModification;
 use semio_s_artifact_layout_layout_model::Layer;
@@ -87,7 +86,3 @@ pub fn inverse_create_layer<Op: From<crate::create_layer::CreateLayer> + From<cr
 
     })())
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

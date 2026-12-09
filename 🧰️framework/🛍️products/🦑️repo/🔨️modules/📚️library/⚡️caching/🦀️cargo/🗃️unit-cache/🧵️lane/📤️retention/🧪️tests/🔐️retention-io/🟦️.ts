@@ -2,7 +2,7 @@
  * @see ../../🟦️.ts */
 import {expect,test} from "bun:test";
 import {spawn,spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,truncateSync,writeFileSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,truncateSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -10,7 +10,7 @@ import {requireTestToolV1} from "../../../../../../../../../../../🔨️modules
 import {bindCargoTargetStoreV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔒️lease/🎯️target/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../../../🔏️key/🟦️.ts";
 import {acquirePooledLaneV1,readPoolV1,trimPoolV1} from "../../../🏊️pool/🟦️.ts";
-import {retainLaneOutputsV1,withLaneRetentionV1} from "../../🟦️.ts";
+import {retainLaneOutputsV1,retirementChangesV1,withLaneRetentionV1} from "../../🟦️.ts";
 
 const rules=UNIT_CACHE_POLICY_V1.retention,here=fileURLToPath(new URL(".",import.meta.url)),worker=resolve(here,"📥️worker/🟦️.ts"),base=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),python=requireTestToolV1("python");
 mkdirSync(base,{recursive:true});
@@ -143,3 +143,14 @@ test("six processes release into one shared ledger beside a trimmer: every recei
 },120000);
 
 test("destination recording failure refuses the body and releases the real lane",async()=>{const root=scratch(),cache=join(root,"u"),lane=await acquirePooledLaneV1(cache,{crates:["x"],quotaBytes:Number.MAX_SAFE_INTEGER});let ran=false,released=false;try{rmSync(lane.paths.base,{recursive:true});await expect(withLaneRetentionV1({lane:{paths:lane.paths,release(){released=true;lane.release();}},shared:join(root,"b","p"),language:"en"},async()=>{ran=true;})).rejects.toThrow();expect(ran).toBe(false);expect(released).toBe(true);}finally{if(!released)lane.release();rmSync(root,{recursive:true,force:true});}});
+
+test("a lane receipt is retired unless its file, size, links or bytes changed: a touch or an attribute change is no change, and the refusal names the differing fields",()=>{
+ const root=scratch(),{laneLedger}=layout(root);seed(laneLedger,{[R+"a.json"]:"alpha"});const path=join(laneLedger,R+"a.json"),before=lstatSync(path);
+ utimesSync(path,new Date(0),new Date(1000));
+ expect(retirementChangesV1(before,lstatSync(path),sha(path),sha(path))).toEqual([]);
+ writeFileSync(path,"beta!");
+ expect(retirementChangesV1(before,lstatSync(path),sha(path),"0".repeat(64))).toEqual(["sha256"]);
+ rmSync(path);writeFileSync(path,"alpha-longer");
+ const replaced=retirementChangesV1(before,lstatSync(path),sha(path),sha(path));expect(replaced).toContain("size");expect(replaced).toContain("ino");
+ rmSync(root,{recursive:true,force:true});
+});

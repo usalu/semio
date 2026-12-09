@@ -1,0 +1,3293 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 1
+   },
+   "expected": 1000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 2
+   },
+   "expected": 2000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 3
+   },
+   "expected": 4000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 4
+   },
+   "expected": 8000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 5
+   },
+   "expected": 16000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 6
+   },
+   "expected": 32000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 7
+   },
+   "expected": 60000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 8
+   },
+   "expected": 60000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 9
+   },
+   "expected": 60000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 10
+   },
+   "expected": 60000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 11
+   },
+   "expected": 60000
+  },
+  {
+   "input": {
+    "kind": "backoff",
+    "restart": {
+     "initialMilliseconds": 1000,
+     "maximumMilliseconds": 60000,
+     "stableMilliseconds": 60000
+    },
+    "failures": 12
+   },
+   "expected": 60000
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0
+   },
+   "expected": [
+    "scheduler",
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0,
+    "override": ""
+   },
+   "expected": [
+    "scheduler",
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0,
+    "override": "off"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0,
+    "override": "worker"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0,
+    "override": "scheduler,both"
+   },
+   "expected": [
+    "scheduler",
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3
+   },
+   "expected": [
+    "worker",
+    "scheduler",
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3,
+    "override": ""
+   },
+   "expected": [
+    "worker",
+    "scheduler",
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3,
+    "override": "off"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3,
+    "override": "worker"
+   },
+   "expected": [
+    "worker"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3,
+    "override": "scheduler,both"
+   },
+   "expected": [
+    "scheduler",
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0
+   },
+   "expected": [
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0,
+    "override": ""
+   },
+   "expected": [
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0,
+    "override": "off"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0,
+    "override": "worker"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0,
+    "override": "scheduler,both"
+   },
+   "expected": [
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3
+   },
+   "expected": [
+    "worker",
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3,
+    "override": ""
+   },
+   "expected": [
+    "worker",
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3,
+    "override": "off"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3,
+    "override": "worker"
+   },
+   "expected": [
+    "worker"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": true,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3,
+    "override": "scheduler,both"
+   },
+   "expected": [
+    "both"
+   ]
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0,
+    "override": ""
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0,
+    "override": "off"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0,
+    "override": "worker"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 0,
+    "override": "scheduler,both"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3,
+    "override": ""
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3,
+    "override": "off"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3,
+    "override": "worker"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": true,
+    "peers": 3,
+    "override": "scheduler,both"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0,
+    "override": ""
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0,
+    "override": "off"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0,
+    "override": "worker"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 0,
+    "override": "scheduler,both"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3,
+    "override": ""
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3,
+    "override": "off"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3,
+    "override": "worker"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "wanted",
+    "settings": {
+     "enabled": false,
+     "children": [
+      {
+       "name": "worker",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "platform-peer",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "scheduler",
+       "script": "child.ts",
+       "roles": [
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "off",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": false,
+       "arguments": [
+        "stay"
+       ]
+      },
+      {
+       "name": "both",
+       "script": "child.ts",
+       "roles": [
+        "member",
+        "server"
+       ],
+       "requires": "none",
+       "enabled": true,
+       "arguments": [
+        "stay"
+       ]
+      }
+     ]
+    },
+    "server": false,
+    "peers": 3,
+    "override": "scheduler,both"
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999970000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 120000,
+    "beat": null,
+    "heartbeat": {
+     "file": "memory.json",
+     "ageMs": 90000
+    }
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 120000,
+    "beat": null,
+    "heartbeat": {
+     "file": "memory.json",
+     "ageMs": 5000
+    }
+   },
+   "expected": "heartbeat-stale record 120 s old, bound 60 s"
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 20000,
+    "beat": null,
+    "heartbeat": {
+     "file": "memory.json",
+     "ageMs": 90000
+    }
+   },
+   "expected": "heartbeat-stale memory.json 90 s old, bound 60 s"
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 20000,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 7,
+     "atMs": 999999945000,
+     "loopAgeMs": 10000
+    },
+    "heartbeat": null
+   },
+   "expected": "heartbeat-stale agent-beat.json 65 s old, bound 60 s"
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 20000,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 8,
+     "atMs": 999999945000,
+     "loopAgeMs": 10000
+    },
+    "heartbeat": null
+   },
+   "expected": "heartbeat-stale agent-beat.json 65 s old, bound 60 s"
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 20000,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 7,
+     "atMs": 999999998000,
+     "loopAgeMs": 1000
+    },
+    "heartbeat": {
+     "file": "memory.json",
+     "ageMs": 90000
+    }
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 20000,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 7,
+     "atMs": 999999998000,
+     "loopAgeMs": 1000
+    },
+    "heartbeat": {
+     "file": "memory.json",
+     "ageMs": 5000
+    }
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 1000,
+    "recordSilentMs": 1500,
+    "beat": null,
+    "heartbeat": null
+   },
+   "expected": "heartbeat-stale record 2 s old, bound 1 s"
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": null,
+    "beat": null,
+    "heartbeat": null
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "claim",
+    "silentMs": 5000,
+    "entryMatches": true,
+    "aliveMs": 15000,
+    "staleMs": 900000
+   },
+   "expected": "adopted"
+  },
+  {
+   "input": {
+    "kind": "claim",
+    "silentMs": 15000,
+    "entryMatches": true,
+    "aliveMs": 15000,
+    "staleMs": 900000
+   },
+   "expected": "adopted"
+  },
+  {
+   "input": {
+    "kind": "claim",
+    "silentMs": 5000,
+    "entryMatches": false,
+    "aliveMs": 15000,
+    "staleMs": 900000
+   },
+   "expected": "retire"
+  },
+  {
+   "input": {
+    "kind": "claim",
+    "silentMs": 15001,
+    "entryMatches": true,
+    "aliveMs": 15000,
+    "staleMs": 900000
+   },
+   "expected": "free"
+  },
+  {
+   "input": {
+    "kind": "claim",
+    "silentMs": 899999,
+    "entryMatches": false,
+    "aliveMs": 15000,
+    "staleMs": 900000
+   },
+   "expected": "free"
+  },
+  {
+   "input": {
+    "kind": "claim",
+    "silentMs": 900000,
+    "entryMatches": true,
+    "aliveMs": 15000,
+    "staleMs": 900000
+   },
+   "expected": "retire-stale"
+  },
+  {
+   "input": {
+    "kind": "claim",
+    "silentMs": 900000,
+    "entryMatches": false,
+    "aliveMs": 15000,
+    "staleMs": 900000
+   },
+   "expected": "retire-stale"
+  },
+  {
+   "input": {
+    "kind": "gate",
+    "attesterReady": true,
+    "startedMs": 1000,
+    "nowMs": 1000,
+    "graceMs": 120000
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "kind": "gate",
+    "attesterReady": false,
+    "startedMs": 1000,
+    "nowMs": 120999,
+    "graceMs": 120000
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "kind": "gate",
+    "attesterReady": false,
+    "startedMs": 1000,
+    "nowMs": 121000,
+    "graceMs": 120000
+   },
+   "expected": true
+  },
+  {
+   "input": {
+    "kind": "gate",
+    "attesterReady": false,
+    "startedMs": 1000,
+    "nowMs": 1000,
+    "graceMs": 120000
+   },
+   "expected": false
+  },
+  {
+   "input": {
+    "kind": "stalled",
+    "startedMs": 999999700000,
+    "nowMs": 1000000000000,
+    "deadlineMs": 600000,
+    "beatMs": null
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "stalled",
+    "startedMs": 999999300000,
+    "nowMs": 1000000000000,
+    "deadlineMs": 600000,
+    "beatMs": null
+   },
+   "expected": "start-stalled no beat 700 s after start, bound 600 s"
+  },
+  {
+   "input": {
+    "kind": "stalled",
+    "startedMs": 999999300000,
+    "nowMs": 1000000000000,
+    "deadlineMs": 600000,
+    "beatMs": 999999295000
+   },
+   "expected": "start-stalled no beat 700 s after start, bound 600 s"
+  },
+  {
+   "input": {
+    "kind": "stalled",
+    "startedMs": 999999300000,
+    "nowMs": 1000000000000,
+    "deadlineMs": 600000,
+    "beatMs": 999999300000
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "stalled",
+    "startedMs": 999999300000,
+    "nowMs": 1000000000000,
+    "deadlineMs": 600000,
+    "beatMs": 999999950000
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "stalled",
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "deadlineMs": 600000,
+    "beatMs": null
+   },
+   "expected": "start-stalled no beat 600 s after start, bound 600 s"
+  },
+  {
+   "input": {
+    "kind": "stalled",
+    "startedMs": 999999400001,
+    "nowMs": 1000000000000,
+    "deadlineMs": 600000,
+    "beatMs": null
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "tail",
+    "text": "",
+    "lines": 5,
+    "characters": 10
+   },
+   "expected": []
+  },
+  {
+   "input": {
+    "kind": "tail",
+    "text": "one\ntwo\nthree\n",
+    "lines": 2,
+    "characters": 10
+   },
+   "expected": [
+    "two",
+    "three"
+   ]
+  },
+  {
+   "input": {
+    "kind": "tail",
+    "text": "a\tb\r\n\n\u001b[31mred\u001b[0m\n  padded  \n",
+    "lines": 10,
+    "characters": 20
+   },
+   "expected": [
+    "ab",
+    "[31mred[0m",
+    "padded"
+   ]
+  },
+  {
+   "input": {
+    "kind": "tail",
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nshort",
+    "lines": 5,
+    "characters": 10
+   },
+   "expected": [
+    "xxxxxxxxxx",
+    "short"
+   ]
+  },
+  {
+   "input": {
+    "kind": "tail",
+    "text": "emoji 🧷️ line\n🚀️ second",
+    "lines": 5,
+    "characters": 9
+   },
+   "expected": [
+    "emoji 🧷️ ",
+    "🚀️ second"
+   ]
+  },
+  {
+   "input": {
+    "kind": "tail",
+    "text": "1\n2\n3\n4\n5\n6",
+    "lines": 3,
+    "characters": 5
+   },
+   "expected": [
+    "4",
+    "5",
+    "6"
+   ]
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 120000,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 99,
+     "atMs": 999999999000,
+     "loopAgeMs": 100
+    },
+    "heartbeat": null
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 120000,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 7,
+     "atMs": 999999999000,
+     "loopAgeMs": 100
+    },
+    "heartbeat": null
+   },
+   "expected": null
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 120000,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 99,
+     "atMs": 999999999000,
+     "loopAgeMs": 200000
+    },
+    "heartbeat": null
+   },
+   "expected": "heartbeat-stale record 120 s old, bound 60 s"
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": null,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 99,
+     "atMs": 999999800000,
+     "loopAgeMs": 0
+    },
+    "heartbeat": null
+   },
+   "expected": "heartbeat-stale agent-beat.json 200 s old, bound 60 s"
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": 120000,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 99,
+     "atMs": 999999300000,
+     "loopAgeMs": 0
+    },
+    "heartbeat": null
+   },
+   "expected": "heartbeat-stale record 120 s old, bound 60 s"
+  },
+  {
+   "input": {
+    "kind": "stale",
+    "pid": 7,
+    "startedMs": 999999400000,
+    "nowMs": 1000000000000,
+    "staleMs": 60000,
+    "recordSilentMs": null,
+    "beat": {
+     "file": "agent-beat.json",
+     "pid": 99,
+     "atMs": 999999999000,
+     "loopAgeMs": 100
+    },
+    "heartbeat": {
+     "file": "memory.json",
+     "ageMs": 90000
+    }
+   },
+   "expected": null
+  }
+ ]
+}

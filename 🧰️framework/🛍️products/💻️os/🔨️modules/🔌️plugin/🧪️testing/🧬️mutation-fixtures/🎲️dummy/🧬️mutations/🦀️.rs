@@ -30,3 +30,5 @@ impl protocol::OpBinary for DummyMutation {
         Ok(SetDummyCount::decode_op(bytes)?.into())
     }
 }
+semio_os_kernel::original_decoded_operation_receiving!(DummyMutation);
+semio_os_kernel::artifact_persisted_encoded_binary_operation!(DummyMutation);

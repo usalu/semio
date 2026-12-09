@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.cargo-preparation-recipe-memo/1",
+  "description": "The remembered custody of one finished Cargo preparation recipe: the observation its child published, kept beside the receipts of its storage and keyed by the recipe, so the next preparation proves the recipe current from the bytes of its inputs and outputs instead of running it again.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "suffix": ".recipe.json",
+        "maximumBytes": 33554432
+      }
+    }
+  }
+}

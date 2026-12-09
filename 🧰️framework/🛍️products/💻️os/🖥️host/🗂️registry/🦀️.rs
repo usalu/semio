@@ -445,6 +445,7 @@ pub fn resolve_os_app_definition(plugin_id: &str, app_id: &str) -> Option<AppDef
         io,
         tutorials: Vec::new(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     })
 }
 

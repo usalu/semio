@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.command-release/v1",
+  "title": "Release command vectors",
+  "description": "Refusals and calls of `publish`, `components` and `release` recorded from the retired TypeScript fronts, plus the derived plans and `--dry-run` renderings of the native commands.",
+  "type": "object",
+  "required": ["recordedFrom", "publishUsageRename", "cases", "plans", "dryRun"],
+  "additionalProperties": false,
+  "definitions": {
+    "words": {"type": "array", "items": {"type": "string"}},
+    "command": {"enum": ["publish", "components", "release"]}
+  },
+  "properties": {
+    "recordedFrom": {"type": "string"},
+    "publishUsageRename": {"type": "object", "required": ["from", "to"], "additionalProperties": false, "properties": {"from": {"type": "string"}, "to": {"type": "string"}}},
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "segments"],
+        "additionalProperties": false,
+        "properties": {
+          "command": {"$ref": "#/definitions/command"},
+          "segments": {"$ref": "#/definitions/words"},
+          "status": {"type": "integer"},
+          "stderr": {"$ref": "#/definitions/words"},
+          "message": {"type": ["string", "null"]},
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["command", "arguments", "directory"],
+              "additionalProperties": false,
+              "properties": {"command": {"type": "string"}, "arguments": {"$ref": "#/definitions/words"}, "directory": {"type": ["string", "null"]}}
+            }
+          }
+        }
+      }
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "segments", "ensureDependencies", "arguments"],
+        "additionalProperties": false,
+        "properties": {"command": {"$ref": "#/definitions/command"}, "segments": {"$ref": "#/definitions/words"}, "ensureDependencies": {"type": "boolean"}, "arguments": {"$ref": "#/definitions/words"}}
+      }
+    },
+    "dryRun": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "language", "segments", "stdout"],
+        "additionalProperties": false,
+        "properties": {"command": {"$ref": "#/definitions/command"}, "language": {"enum": ["en", "de"]}, "segments": {"$ref": "#/definitions/words"}, "stdout": {"$ref": "#/definitions/words"}}
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { startedTypedOperationV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import law from "../../../../../../../🌎️hub/🧩️compositions/🧩️puzzle/🧪️tests/🧫️fixtures/🧩️guest-io/🔣️.json" with { type: "json" };
@@ -36,7 +36,8 @@ const baseGrant = materialSizedStock
   : law.operationSource;
 const itemTenure = Number(process.env.PUZZLE_ITEM_TENURE ?? baseGrant.maximumItems);
 assert(Number.isSafeInteger(itemTenure) && itemTenure >= baseGrant.maximumItems && itemTenure <= baseGrant.maximumItems * 4);
-const resources = { grant: { ...baseGrant, maximumItems: itemTenure }, fuel: 1 << 27, maximumElapsedUs: BigInt(law.execution.maximumMilliseconds) * 1000n };
+const axisScale = (axis: string) => Number(process.env[`PUZZLE_${axis}_SCALE`] ?? 1);
+const resources = { grant: { ...baseGrant, maximumItems: itemTenure, maximumCopyBytes: baseGrant.maximumCopyBytes * axisScale("COPY"), maximumCapacityBytes: baseGrant.maximumCapacityBytes * axisScale("CAPACITY"), maximumReleaseBytes: baseGrant.maximumReleaseBytes * axisScale("RELEASE") }, fuel: 1 << 27, maximumElapsedUs: BigInt(law.execution.maximumMilliseconds) * 1000n };
 const tenures = 4;
 const forcedSuccession = process.argv.includes("--diagnostic-one-import-succession");
 const cancelMaterial = process.argv.includes("--cancel-material");
@@ -75,7 +76,7 @@ const api = await createActorApi(actor, activationGeneration, admission, () => p
     console.error(`[DEBUG] Kernel admitted finite successor stock ${successor.operation}`);
     return successor;
   },
-}, async (url: string) => WebAssembly.compile(await readFile(new URL(url))));
+}, async (url: string) => WebAssembly.compile(await readFile(new URL(url))), null, process.env.PUZZLE_GUEST_TRACE !== undefined);
 function requestDiagnosticSuccession() {
   const source = api.originalSource;
   const previous = source.tenure;
@@ -113,9 +114,11 @@ async function poll(events: readonly unknown[], page?: unknown) {
     if (closePoll !== undefined) console.error(`[DEBUG] Close poll ${closePoll} refused for ${events.map(event => (event as { kind?: string })?.kind).join(",") || "no events"}`);
     throw error;
   });
-  if (closePoll !== undefined && closePoll <= 4) {
+  if (closePoll !== undefined && (closePoll <= 4 || closePoll % 64 === 0)) {
     const receipt = result.lifecycleReceipt ? decodeActorInstanceLifecycle(result.lifecycleReceipt).kind : "none";
-    console.error(`[DEBUG] Close poll ${closePoll} returned ${result.status.tag}, receipt ${receipt}`);
+    console.error(`[DEBUG] Close poll ${closePoll} returned ${result.status.tag}, receipt ${receipt}, deferred ${result.deferredEvents ?? 0}, effects ${result.effects.length}, nextWake ${String(result.nextWake ?? null)}`);
+    if (closePoll === 64 || closePoll === 128) console.error(`[DEBUG] Close result ${JSON.stringify(result, (_, value) => typeof value === "bigint" ? String(value) : value instanceof Uint8Array ? `bytes:${value.length}` : value).slice(0, 3000)}`);
+    if (closePoll % 64 === 0) { const source = api.originalSource as unknown as { lowWater: boolean; outstanding: boolean; cancelled: boolean; retainedRemaining: unknown; fuelRemaining: number; deadlineUs: bigint; tenure: bigint }; console.error(`[DEBUG] Close source lowWater=${source.lowWater} outstanding=${source.outstanding} cancelled=${source.cancelled} tenure=${source.tenure} fuel=${source.fuelRemaining} remaining=${JSON.stringify(source.retainedRemaining)} deadlineInUs=${source.deadlineUs - process.hrtime.bigint() / 1000n}`); }
   }
   assert(["idle", "more-work"].includes(result.status.tag), JSON.stringify(result.status, (_, value) => typeof value === "bigint" ? String(value) : value));
   assert.equal(result.uiPatches.length, 0);
@@ -626,6 +629,7 @@ for (let attempt = 0; attempt < law.execution.maximumTurns; attempt += 1) {
   acknowledgedClose = receipt;
   if (receipt.kind === "accepted") accepted = receipt;
 }
+if (!retired && process.env.PUZZLE_GUEST_TRACE) { const trace = api.guestTrace(); await writeFile(process.env.PUZZLE_GUEST_TRACE, JSON.stringify({ ...trace, calls: trace.calls.slice(-400) }, (_, value) => typeof value === "bigint" ? String(value) : value)); }
 assert(retired, "editor publishes paid retirement");
 console.error(`[DEBUG] Editor accepted and retired its instance after ${receipts} receipts (${turn.status.tag}; ${turn.deferredEvents ?? 0} deferred events)`);
 if (process.argv.includes("--drain-after-retire")) {

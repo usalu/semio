@@ -37,9 +37,9 @@ const simulate=(scenario:Scenario):Event[]=>{
    if(entry.kind==="job"&&entry.state==="running"&&second>=entry.admitAt+(entry.resumed?0:entry.ask)){entry.state="asked";entry.askedAt=second;}
   }
   const rows=[...entries.values()].filter(live);
-  const ledger:HostGrantV1[]=rows.flatMap(entry=>[{id:entry.id,operation:entry.kind==="job"?"cargo":"command",jobs:1,cpu:1,reservedMegabytes:entry.grant,admittedAtMs:origin+entry.admitAt*1000,observedMegabytes:entry.grant,pid:1,bootAtMs:0,priority:entry.priority,label:entry.id} as HostGrantV1,...entry.state==="grown"?[{id:`${entry.id}-grow`,operation:"cargo-growth",jobs:1,cpu:1,reservedMegabytes:entry.grown,admittedAtMs:origin+(entry.end-entry.work)*1000,observedMegabytes:entry.grown,pid:1,bootAtMs:0,priority:"batch",label:hostGrowthLabelV1(entry.id)} as HostGrantV1]:[]]);
+  const ledger:HostGrantV1[]=rows.flatMap(entry=>[{id:entry.id,operation:entry.kind==="job"?"cargo":"command",jobs:1,cpu:1,reservedMegabytes:entry.grant,admittedAtMs:origin+entry.admitAt*1000,observedMegabytes:entry.grant,pid:1,startMs:1,bootAtMs:0,priority:entry.priority,label:entry.id} as HostGrantV1,...entry.state==="grown"?[{id:`${entry.id}-grow`,operation:"cargo-growth",jobs:1,cpu:1,reservedMegabytes:entry.grown,admittedAtMs:origin+(entry.end-entry.work)*1000,observedMegabytes:entry.grown,pid:1,startMs:1,bootAtMs:0,priority:"batch",label:hostGrowthLabelV1(entry.id)} as HostGrantV1]:[]]);
   const request=(id:string,operation:string,priority:"batch"|"interactive",megabytes:number,more:object={})=>({id,operation,priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...more});
-  const waiters:HostWaiterV1[]=[...entries.values()].flatMap(entry=>entry.state==="asked"?[{request:request(`${entry.id}-ask`,"cargo-growth","batch",entry.extra,{label:hostGrowthLabelV1(entry.id),...entry.floor===undefined?{}:{minimumMegabytes:entry.extra,floorMegabytes:entry.floor}}),arrivedAtMs:origin+entry.askedAt*1000,pid:1}]:entry.state==="queued"?[{request:request(entry.id,entry.kind==="job"?"cargo":"command",entry.priority,entry.grant,entry.minimum?{minimumMegabytes:entry.grant}:{}),arrivedAtMs:origin+entry.arrive*1000,pid:1}]:[]);
+  const waiters:HostWaiterV1[]=[...entries.values()].flatMap(entry=>entry.state==="asked"?[{request:request(`${entry.id}-ask`,"cargo-growth","batch",entry.extra,{label:hostGrowthLabelV1(entry.id),...entry.floor===undefined?{}:{minimumMegabytes:entry.extra,floorMegabytes:entry.floor}}),arrivedAtMs:origin+entry.askedAt*1000,pid:1,startMs:1}]:entry.state==="queued"?[{request:request(entry.id,entry.kind==="job"?"cargo":"command",entry.priority,entry.grant,entry.minimum?{minimumMegabytes:entry.grant}:{}),arrivedAtMs:origin+entry.arrive*1000,pid:1,startMs:1}]:[]);
   const used=ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0),host:HostSampleV1={version:1,atMs:nowMs,platform:"darwin",cores:16,totalMegabytes:scenario.totalMegabytes,availableMegabytes:scenario.totalMegabytes-scenario.foreignMegabytes-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0} as never;
   const evaluation=evaluateHostCapacityV1(policy,host,ledger,waiters,nowMs),verdict=new Map(evaluation.decisions.map(row=>[row.id,row] as const));
   for(const row of evaluation.decisions)if(row.verdict==="admit"){
@@ -93,14 +93,14 @@ test("a request that can never fit beside other applications is refused after th
  expect(events.filter(row=>row[1]==="admit").map(row=>row[2])).toEqual(["request-small-2","request-small-3"]);
 });
 
-test("a large request is admitted past a saturating stream once it aged, and starves without aging",()=>{
+test("a large request is admitted past a saturating stream once it held the line (head of the line time), and starves without a head of the line",()=>{
  expect(find("large-request-aging").some(row=>row[1]==="admit"&&row[2]==="large-batch-1")).toBe(true);
  expect(find("large-request-without-aging").some(row=>row[1]==="admit"&&row[2]==="large-batch-1")).toBe(false);
 });
 
 const policy=readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,deadlockMilliseconds:1000}} as never);
-const grant=(id:string,at:number,priority:"batch"|"interactive"="batch",more:object={}):HostGrantV1=>({id,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:at,observedMegabytes:1000,pid:1,bootAtMs:0,priority,...more}) as never;
-const growth=(parent:string,arrivedAtMs:number,megabytes=3000):HostWaiterV1=>({request:{id:`${parent}-ask`,operation:"cargo-growth",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:hostGrowthLabelV1(parent)},arrivedAtMs,pid:1}) as never;
+const grant=(id:string,at:number,priority:"batch"|"interactive"="batch",more:object={}):HostGrantV1=>({id,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:at,observedMegabytes:1000,pid:1,startMs:1,bootAtMs:0,priority,...more}) as never;
+const growth=(parent:string,arrivedAtMs:number,megabytes=3000):HostWaiterV1=>({request:{id:`${parent}-ask`,operation:"cargo-growth",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:hostGrowthLabelV1(parent)},arrivedAtMs,pid:1,startMs:1}) as never;
 const wait=(...ids:string[])=>ids.map(id=>({id,verdict:"wait" as const}));
 
 test("a hold-and-wait needs every running grant stalled and nothing admitted this round",()=>{

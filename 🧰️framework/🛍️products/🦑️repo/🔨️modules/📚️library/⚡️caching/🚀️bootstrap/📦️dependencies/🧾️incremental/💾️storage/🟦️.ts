@@ -7,7 +7,8 @@ import { javascriptDependencyGenerationDirectoryV1, javascriptDependencySourceOw
 import {javascriptInstallSchemaV1 as installSchema} from "../../💾️storage/🧱️schemas/🟦️.ts";
 import {verifyJavascriptDependencyGenerationReceiptV1,writeJavascriptDependencyGenerationFilesV1} from "../../🧾️generation/💾️storage/🟦️.ts";
 import {generationCauseV1,generationSha256V1} from "../../🧾️generation/🟦️.ts";
-import {decodeInstalledLedgerV1,decodeOwnershipIndexV1,encodeInstalledLedgerV1,encodeOwnershipIndexV1,incrementalProtocolV1 as protocol,installedCountsV1,installedRowV1,installedStampV1,installedThresholdNsV1,lockConvergedV1,mergeSyncScopesV1,syncRequestRowsV1,parseInstalledReceiptV1,parseLockReceiptV1,parseOwnershipReceiptV1,parseSyncReceiptV1,replayExecutionObservationsV1,sealInstalledReceiptV1,sealLockReceiptV1,sealOwnershipReceiptV1,sealSyncReceiptV1,verifyInstalledLedgerV1,type ExecutionObservationV1,type ExecutionReplayResultV1,type IncrementalControlV1,type InstalledChildV1,type InstalledPortsV1,type InstalledRowV1,type InstalledShapeV1,type LockReceiptV1,type OwnershipRecordV1,type StampSourceV1,type SyncReceiptV1,type SyncRequestV1} from "../🟦️.ts";
+import {pacedIncrementalTickV1,decodeInstalledLedgerV1,decodeOwnershipIndexV1,encodeInstalledLedgerV1,encodeOwnershipIndexV1,incrementalProtocolV1 as protocol,installedCountsV1,installedRowV1,installedStampV1,installedThresholdNsV1,lockConvergedV1,mergeSyncScopesV1,syncRequestRowsV1,parseInstalledReceiptV1,parseLockReceiptV1,parseOwnershipReceiptV1,parseSyncReceiptV1,replayExecutionObservationsV1,sealInstalledReceiptV1,sealLockReceiptV1,sealOwnershipReceiptV1,sealSyncReceiptV1,verifyInstalledLedgerV1,type ExecutionObservationV1,type ExecutionReplayResultV1,type IncrementalControlV1,type InstalledChildV1,type InstalledPortsV1,type InstalledRowV1,type InstalledShapeV1,type LockReceiptV1,type OwnershipRecordV1,type StampSourceV1,type SyncReceiptV1,type SyncRequestV1} from "../🟦️.ts";
+import { refuseCachingV1, sayCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 const directory=(storeRoot:string)=>join(storeRoot,protocol.directory),keyOf=(label:string)=>generationSha256V1(label).slice(0,16);
 const bounded=(path:string,maximum:number):Buffer=>{const facts=lstatSync(path,{bigint:true});if(!facts.isFile()||facts.size>BigInt(maximum))throw Error("Sealed incremental file required");return readFileSync(path);};
@@ -26,7 +27,7 @@ const sweepEvidence=(storeRoot:string,receiptSuffix:string,evidenceSuffix:string
 };
 const controlOf=(context:JavascriptDependencyReadContextV1,control:ResourceLeaseControl,label:string,check:()=>void=()=>{}):IncrementalControlV1=>{
  const started=performance.now(),verify=()=>{context.check(control);check();};
- return Object.freeze({check:verify,tick:async(work:number)=>{verify();await control.publish({resource:"dependencies:"+label+":"+work,mode:"shared",elapsedMs:performance.now()-started});await control.yieldContinuation();verify();}});
+ return Object.freeze({check:verify,tick:pacedIncrementalTickV1(installSchema.$defs.InstalledPathProtocol.const,async(work:number)=>{verify();await control.publish({resource:"dependencies:"+label+":"+work,mode:"shared",elapsedMs:performance.now()-started});await control.yieldContinuation();verify();})});
 };
 const kindOf=(facts:{isSymbolicLink():boolean;isDirectory():boolean;isFile():boolean}):string=>facts.isSymbolicLink()?"link":facts.isDirectory()?"directory":facts.isFile()?"file":"foreign";
 
@@ -74,9 +75,9 @@ export async function repairJavascriptDependencyInstalledReceiptV1(storeRoot:str
  if(!receipt||lstatSync(join(directory(storeRoot),receipt.evidence.name),{throwIfNoEntry:false}))return undefined;
  const policy=installSchema.$defs.InstalledPathProtocol.const,sink=installedLedgerSinkV1(),hash=createHash("sha256");let entries=0,maximumPathUnits=0,work=0,device:bigint|undefined;
  const visit=async(path:string,portable:string,depth:number):Promise<string>=>{
-  control.check();if(depth>policy.maximumDepth||++entries>policy.maximumEntries)throw Error("Installed dependency path capacity exceeded");
-  const facts=lstatSync(path,{bigint:true});if(device===undefined)device=facts.dev;else if(facts.dev!==device)throw Error("Original installed dependency volume required");
-  const kind=kindOf(facts);if(kind==="foreign"||depth===0&&kind!=="directory")throw Error("Original physical installed dependency entry required");
+  control.check();if(depth>policy.maximumDepth||++entries>policy.maximumEntries)throw refuseCachingV1("invalid","bootstrap.installed-dependency-path-capacity-exceeded");
+  const facts=lstatSync(path,{bigint:true});if(device===undefined)device=facts.dev;else if(facts.dev!==device)throw refuseCachingV1("invalid","bootstrap.original-installed-dependency-volume-required");
+  const kind=kindOf(facts);if(kind==="foreign"||depth===0&&kind!=="directory")throw refuseCachingV1("invalid","bootstrap.original-physical-installed-dependency-entry-required");
   maximumPathUnits=Math.max(maximumPathUnits,path.length);hash.update(JSON.stringify([portable,kind])+"\n");
   if(++work%protocol.installed.progressWork===0)await control.tick(work);
   if(kind!=="directory")return kind;
@@ -139,7 +140,7 @@ export async function verifyJavascriptDependencySyncCurrentV1(workspace:string,c
    await publishJavascriptDependencySyncReceiptV1(root,{version:1,purpose:"dependency-sync-receipt",selection:sync.selection,runtimeSha256:sync.runtimeSha256,scopes:sync.scopes.map(row=>({...row,installed:repaired.get(row.scope)??row.installed}))},()=>context.check(control),()=>control.yieldContinuation());
    retireJavascriptDependencyInstalledReceiptsV1(root,sync.scopes.map(row=>row.generation));
   }catch(error){if(control.signal.aborted)throw error;return stale("installed-repair");}
-  console.error("[DATA] Store dependency installed-paths evidence repaired "+JSON.stringify({version:1,purpose:"current-dependency-installed-evidence-repair",scopes:[...repaired.keys()]}));
+  sayCachingV1("bootstrap.data-store-dependency-installed-paths-evidence-repaired",{detail:JSON.stringify({version:1,purpose:"current-dependency-installed-evidence-repair",scopes:[...repaired.keys()]})},"error");
  }
  return Object.freeze({status:"current",scopes:wanted.length});
 }

@@ -36,3 +36,17 @@ Checks that could not run on the memory-starved host while the Play release ran.
 - 2026-12-06 03:05: generation key includes workspace link root (generation-link-root-key-2026-12-06.md). Follow-ups: call javascriptDependencyWorkspaceLinksConfinedV1 in the producer at install time; simplify per-consumer receipts if redundant; rerun 👓️reading tests once the concurrent private-postorder break is fixed.
 
 - 2026-12-06 03:15: readdir end-of-listing errno consensus + path in failure (workspace-edges-eperm-2026-12-06.md); not reproduced, verify the release passes dependency sync.
+
+- 2026-12-06 07:50: release SIGKILLed (137) at 77 min with swap 6.6/7.2 GB. Found three concurrent `repo service host run` graph services (live 14 h, live 3 h, lane 3 h), each 0.5–1.2 GB mostly swapped; stopped the two live ones. Follow-up: one graph service per source digest, retired when idle; the warden should retire idle services before killing a build.
+
+- 2026-12-06 08:20: `repo test-file` refuses Vitest config of 🧰️framework/📦️packages/🟦️typescript: "Uncaptured implementation import refused: …/j/2c23afc9…/node_modules/vite/dist/node/index.js" — check after release (possibly link-root key generations vs closure capture).
+
+- 2026-12-06 08:50: graph service (lane source-bf30dda1) hung idle 28 min at phase source.served after boot-recovery/lease-sweep and access-proof (08:21:52); client waited without a deadline. Killed the host tree; client restarted it. Follow-up: service phases need a progress deadline; client must restart a silent service instead of waiting indefinitely.
+
+- 2026-12-06 09:20: host reload identity key fix + start phase-stall deadline (graph-service-source-served-hang-2026-12-06.md). Follow-ups: ServiceStatus schema lacks sliceWorkers (2 reload tests fail); verify the release follows a re-promoted service.
+
+- 2026-12-06 09:45: launcher seed reports declared version; installer verifies gate (launcher-version-gate-2026-12-06.md). `repo test-file` blocked by dom-components Vitest config uncaptured vite import (pending).
+
+- 2026-12-06 09:30: dependency image (36 GB) ran full (ENOSPC in bun extraction). 29 generations, 12 referenced. Deleted 11 unreferenced (Dec 4 lane, Dec 5 22:54 shared-key) by hand: 13 GB free. Follow-up: the store must retire generations no consumer, receipt or pointer references before installing new ones, and size its install by the image headroom.
+
+- 2026-12-06 10:18: release door hung silently for 29 min at "Capturing a consistent source snapshot" (no heartbeat, idle event loop, own lock + 2 snapshot-lease sqlite open). Killed and restarted. Also 590 snapshot-lease sqlite files under ~/.l/.snapshot-leases (leak). Follow-ups: capture progress deadline + heartbeat; lease file retirement.

@@ -23,6 +23,6 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
-semio-framework-repo-cli = { path = "../../../../../../../⌨️cli/📦️packages/🦀️rust" }
+semio-framework-repo-scheduler-command = { path = "../../../../⌨️command/📦️packages/🦀️rust" }
 semio-framework-warden-pause = { path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

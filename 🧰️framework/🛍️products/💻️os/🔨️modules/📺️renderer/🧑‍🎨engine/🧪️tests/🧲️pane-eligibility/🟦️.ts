@@ -14,7 +14,7 @@ const NEVER_IN_PANE = ["setActiveUtility", "setActiveTool", "startIntroduction",
 
 describe("🧲️ window Actions pane eligibility", () => {
   it("offers exactly the eligible rows of the shared fixture (the Rust twin answers the same rows)", () => {
-    const app = { windowKinds: [{ actions: [] }], actions: shared.rows.map((row) => ({ id: row.id, kind: row.kind, inPalette: row.inPalette })) };
+    const app = { windowKinds: [{ actions: [], interactions: ["items"] }], actions: shared.rows.map((row) => ({ id: row.id, kind: row.kind, inPalette: row.inPalette })) };
     const offered = resolveWindowPaneActionsV1(app as never, app.windowKinds[0] as never).map((action) => action.id);
     for (const row of shared.rows) expect(offered.includes(row.id), row.id).toBe(row.eligible && row.inPalette);
   });
@@ -32,7 +32,7 @@ describe("🧲️ window Actions pane eligibility", () => {
       const listed = pane(app);
       for (const id of HISTORY_FAMILY) expect(listed, `${app.id} ${id}`).not.toContain(id);
     }
-    const paletteOnly = (app: typeof editor) => app.windowKinds.flatMap((kind: never) => resolveWindowActions(app as never, kind as never).filter((action) => action.inPalette).map((action) => action.id));
+    const paletteOnly = (app: typeof editor) => app.windowKinds.flatMap((kind) => resolveWindowActions(app as never, kind as never).filter((action) => action.inPalette).map((action) => action.id));
     expect(paletteOnly(editor)).toEqual(expect.arrayContaining(["undo", "redo", "commitCheckpoint", "createAlternative", "switchAlternative", "checkoutCheckpoint"]));
   });
 

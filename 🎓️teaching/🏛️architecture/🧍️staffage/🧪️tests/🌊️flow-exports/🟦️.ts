@@ -47,7 +47,7 @@ let counter = 0;
 beforeAll(() => void (out = mkdtempSync(join(tmpdir(), "staffage-flow-exports-"))));
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
-const base = (asset: string, what: readonly string[], scale: number): string[] => ["--style", "realistic", "--asset", asset, ...what, "--view", "thermal", "--scale", String(scale), "--lang", still.language];
+const base = (asset: string, what: readonly string[], scale: number): string[] => ["--style", "realistic", "--asset", asset, ...what, "--view", "thermal", "--scale", String(scale), "--language", still.language];
 const kettle = (extra: readonly string[]): string[] => [...base(still.asset, ["--pose", still.pose], still.scale), ...still.conditions, "--flow", "all", ...extra];
 const parsed = (argv: readonly string[]): CliOptions => parseArguments([...argv, "--out", join(out, String(counter++))]);
 const exported = (argv: readonly string[]): Promise<readonly string[]> => runExport(parsed(argv), oracleToolPort);
@@ -75,7 +75,7 @@ async function truth(argv: readonly string[], query?: EvaluationQuery): Promise<
 const view = ["--viewpoint", "elevation"] as const;
 
 describe("🎬️ the command line", () => {
-  const argv = (flags: readonly string[]): string[] => ["--style", "realistic", "--asset", still.asset, "--pose", still.pose, "--scale", String(still.scale), "--lang", "en", "--format", "svg", "--viewpoint", "elevation", "--out", "unused", ...flags];
+  const argv = (flags: readonly string[]): string[] => ["--style", "realistic", "--asset", still.asset, "--pose", still.pose, "--scale", String(still.scale), "--language", "en", "--format", "svg", "--viewpoint", "elevation", "--out", "unused", ...flags];
 
   it("draws the default flow layers in a thermal export, every layer with --flow all, none with --flow none and none in the other views", () => {
     expect(parseArguments(argv(["--view", "thermal"])).flow).toEqual(DEFAULT_FLOW_LAYERS);
@@ -84,7 +84,7 @@ describe("🎬️ the command line", () => {
     expect(parseArguments(argv(["--view", "thermal", "--flow", "fog,streams"])).flow).toEqual(["streams", "fog"]);
     expect(parseArguments(argv(["--view", "dark-line"])).flow).toBeUndefined();
     for (const format of ["svg", "pdf", "dxf", "dwg", "png-sequence", "mp4", "webm"]) expect(parseArguments([...argv(["--view", "thermal"]).filter((value, index, all) => value !== "--format" && all[index - 1] !== "--format"), "--format", format]).flow, format).toEqual(DEFAULT_FLOW_LAYERS);
-    for (const format of ["sheet-svg", "sheet-pdf", "sheet-dxf", "sheet-dwg"]) expect(parseArguments(["--style", "realistic", "--asset", still.asset, "--pose", still.pose, "--scale", "20", "--lang", "en", "--format", format, "--projection", "third", "--view", "thermal", "--out", "unused"]).flow, format).toEqual(DEFAULT_FLOW_LAYERS);
+    for (const format of ["sheet-svg", "sheet-pdf", "sheet-dxf", "sheet-dwg"]) expect(parseArguments(["--style", "realistic", "--asset", still.asset, "--pose", still.pose, "--scale", "20", "--language", "en", "--format", format, "--projection", "third", "--view", "thermal", "--out", "unused"]).flow, format).toEqual(DEFAULT_FLOW_LAYERS);
   });
 
   it("lays the environment flags over the resolved environment and turns the flow flags into conditions and mark detail", async () => {
@@ -109,7 +109,7 @@ describe("🎬️ the command line", () => {
     expect(sequence("svg").durationS).toBeUndefined();
     expect(sequence("svg", ["--duration", "1"]).durationS).toBe(1);
     expect(() => sequence("mp4", ["--flow", "none", "--duration", "2"])).toThrow(/--duration is how long a pose plays its air flow/u);
-    expect(() => parseArguments(["--style", "realistic", "--asset", still.asset, "--clip", "rattle", "--view", "thermal", "--scale", "20", "--lang", "en", "--format", "mp4", "--viewpoint", "elevation", "--out", "unused", "--duration", "2"])).toThrow(/a clip has its own duration/u);
+    expect(() => parseArguments(["--style", "realistic", "--asset", still.asset, "--clip", "rattle", "--view", "thermal", "--scale", "20", "--language", "en", "--format", "mp4", "--viewpoint", "elevation", "--out", "unused", "--duration", "2"])).toThrow(/a clip has its own duration/u);
   });
 
   for (const refusal of vectors.refusals)
@@ -125,7 +125,7 @@ describe("🎬️ the command line", () => {
     });
 
   it("refuses the flow and environment flags for the 3D model formats", () => {
-    for (const flag of [["--flow", "all"], ["--wind", "1"], ["--turbulence", "10"]]) expect(() => parseArguments(["--asset", still.asset, "--pose", still.pose, "--lang", "en", "--format", "glb", "--out", "unused", ...flag])).toThrow(new RegExp(`${flag[0]} applies to the thermal view of the drawing formats`, "u"));
+    for (const flag of [["--flow", "all"], ["--wind", "1"], ["--turbulence", "10"]]) expect(() => parseArguments(["--asset", still.asset, "--pose", still.pose, "--language", "en", "--format", "glb", "--out", "unused", ...flag])).toThrow(new RegExp(`${flag[0]} applies to the thermal view of the drawing formats`, "u"));
   });
 });
 

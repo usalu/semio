@@ -10,7 +10,7 @@ extern crate semio_framework_value_derive as value_derive;
 
 use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
 
-use semio_s_artifact_norm_vdi3805_model::{CatalogIndex, CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ParametricGeometry, SecurityLimits};
+use semio_s_artifact_norm_vdi3805_model::{CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ParametricGeometry, SecurityLimits};
 use ::framework_schema::ArtifactSchema;
 use semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot;
 
@@ -31,8 +31,6 @@ pub struct Vdi3805Artifact {
     #[state(artifact)]
     pub strict_mode: bool,
     #[state(artifact)]
-    pub index: CatalogIndex,
-    #[state(artifact)]
     pub geometry: RetainedOrderedMap<String, ParametricGeometry>,
     #[state(artifact)]
     pub curves: RetainedOrderedMap<String, CharacteristicCurve>,
@@ -50,7 +48,6 @@ impl Vdi3805Artifact {
             edition_profile: self.edition_profile.clone(),
             correction_as_of: self.correction_as_of,
             strict_mode: self.strict_mode,
-            index: self.index.clone(),
             geometry: self.geometry.clone(),
             curves: self.curves.clone(),
             limits: self.limits,
@@ -64,7 +61,6 @@ impl Vdi3805Artifact {
             edition_profile: snapshot.edition_profile,
             correction_as_of: snapshot.correction_as_of,
             strict_mode: snapshot.strict_mode,
-            index: snapshot.index,
             geometry: snapshot.geometry,
             curves: snapshot.curves,
             limits: snapshot.limits,

@@ -87,7 +87,7 @@ async fn declared_outcome_holds() {
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "delete-story/removes-story-2: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let delta = produced.diff().stories.as_ref().expect("delete-story fills the stories delta");
-    assert_eq!(delta.removed, vec![semio_s_artifact_layout_layout_mutations_content::diff::LayoutStoryRemoval { id: "story-2".to_string(), index: 1 }], "delete-story's diff carries the id and base index in `removed`");
+    assert_eq!(delta.removed, vec![semio_s_artifact_layout_layout_diff::LayoutStoryRemoval { id: "story-2".to_string(), index: 1 }], "delete-story's diff carries the id and base index in `removed`");
     assert!(delta.inserted.is_empty() && delta.moved.is_empty() && delta.modified.is_empty(), "delete-story touches only the `removed` arm of the stories delta");
 }
 

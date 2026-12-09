@@ -1,3 +1,4 @@
+import {TEST_WARDEN_INPUT_V1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🎛️policy/🟦️.ts";
 /** 🪣️ Contract: the host warden reclaims disk space itself. Below the soft watermark of the volume it starts one `repo cache gc` of the cache areas, below the hard watermark it collects the whole machine and replaces a running soft reclaim, never two at once; heavy admissions (cargo, wasm builds) wait for the reclaim below the hard watermark instead of failing with no space left; `repo capacity status` reports it. The free-space timelines are language-agnostic scenarios replayed by an independent Python implementation and by the real controller under a fake clock; both must produce the authored trace.
  * @see ../🔣️.json
  * @see ./🐍️oracle/🐍️.py
@@ -8,6 +9,7 @@ import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
+import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,type HostWardenPolicyV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import {hostWardenCodeDigestV1,runHostWardenLoopV1,type HostWardenPortsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
@@ -102,8 +104,13 @@ test("the policy, the scenarios and the machine file keys are closed by their sc
  expect(override({soft:{}})).toBe(false);
  expect(override({middle:{bytes:1}})).toBe(false);expect(override({images:{soft:{}}})).toBe(false);
  expect(validator.validate(schema,{...policyDocument,platforms:{...policyDocument.platforms,darwin:{...policyDocument.platforms.darwin,extra:1}}})).toBe(false);
- expect(()=>readDiskWatermarkPolicyV1({...policyDocument,platforms:{...policyDocument.platforms,linux:{...policyDocument.platforms.linux,hard:{bytes:30*GIB,percent:5}}}})).toThrow("Reihenfolge");
- expect(()=>readDiskWatermarkPolicyV1({...policyDocument,version:2})).toThrow("ungültig");
+ const refusal=(value:unknown)=>{try{readDiskWatermarkPolicyV1(value);}catch(error){if(isRepoErrorV1(error))return error;throw error;}throw Error("expected policy refusal");};
+ const order=refusal({...policyDocument,platforms:{...policyDocument.platforms,linux:{...policyDocument.platforms.linux,hard:{bytes:30*GIB,percent:5}}}});
+ expect(order).toMatchObject({code:"invalid",key:"build.host-capacity.disk-watermark-order-invalid",values:{name:"linux"}});
+ expect(renderRepoErrorV1(order,"de")).toBe("Platten-Wasserstand-Reihenfolge ungültig: linux");
+ const invalid=refusal({...policyDocument,version:2});
+ expect(invalid).toMatchObject({code:"invalid",key:"build.host-capacity.disk-watermark-policy-invalid"});
+ expect(renderRepoErrorV1(invalid,"de")).toContain("Platten-Wasserstand-Richtlinie ungültig:");
 });
 
 test("every scenario is replayed by the independent Python implementation to the authored trace",()=>{
@@ -129,7 +136,7 @@ test("Law: every reclaim the controller starts is a command line `repo cache gc`
   expect(parsed.operation).toBe("gc");expect(parsed.reclaimBytes).toBe(event.reclaimBytes as number);expect(parsed.dryRun).toBe(false);
   seen.add(event.level as string+":"+(parsed.only===undefined?"all":[...parsed.only].join(",")));
  }
- expect([...seen].sort()).toEqual(["hard:all","hard:dependencies","hard:products","hard:unit-cache,cargo-store","soft:graph","soft:unit-cache,cargo-store"]);
+ expect([...seen].sort()).toEqual(["hard:all","hard:compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index","hard:remote-execution-worker","hard:unit-cache,cargo-store","soft:graph-inference,graph-closures,graph-derived-nodes,graph-stat-index,graph-lock-closures,graph-generations","soft:unit-cache,cargo-store","soft:unit-cache,cargo-store,source-snapshots"]);
  const project=JSON.parse(readFileSync(join(import.meta.dir,"../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📋️project.json"),"utf8")) as {targets:Record<string,{options:{command:string}}>};
  for(const target of Object.values(DISK_WATERMARK_POLICY_V1.images.growTargets)){const row=project.targets[target.split(":")[1]!];expect(row,target).toBeDefined();expect(row!.options.command).toBe("repo ./📜️script.ts grow rust");}
  for(const [partition,areas] of Object.entries(DISK_WATERMARK_POLICY_V1.images.areas))for(const area of areas)expect(ledger.areas.some(row=>row.id===area&&row.partition===partition),`${area} belongs to ${partition}`).toBe(true);
@@ -196,7 +203,7 @@ test("the controller never runs two reclaims at once, reports progress, ends on 
  const running=controller.state();
  expect(running.gc.state).toBe("running");
  expect(running.gc.progress).toBe("unit-cache:units 12/40  collecting");
- expect(running.gc.arguments).toEqual(["cache","gc",`--reclaim=${10*GIB}`,"--area=unit-cache,cargo-store"]);
+ expect(running.gc.arguments).toEqual(["cache","gc",`--reclaim=${10*GIB}`,"--area=unit-cache,cargo-store,source-snapshots"]);
  expect(isDiskWatermarkStateV1(JSON.parse(JSON.stringify(running)))).toBe(true);
  free=26*GIB;
  await controller.stop();
@@ -334,16 +341,16 @@ test("MOUNTED: the warden loop drives the controller every pass, stays alive whi
  let now=1_000_000,busy=true,ticks=0,stops=0;const modes:string[]=[];
  const ports:HostWardenPortsV1={directory,now:()=>now,write:line=>written.push(line),mode:()=>"enforce",sample:async()=>({totalMegabytes:16384,availableMegabytes:9000,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,compressedMegabytes:0,pressure:"normal",swapFreeMegabytes:null,swapVolumeFreeMegabytes:null}),table:async()=>[],signal:()=>undefined,sleep:async()=>{now+=1000;}};
  const watermark={tick:(mode:"observe"|"enforce")=>{ticks++;modes.push(mode);if(ticks===6)busy=false;},busy:()=>busy,stop:async()=>{stops++;}};
- const result=await runHostWardenLoopV1({ports,policy,code:"watermark",maxTicks:40,watermark});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy,code:"watermark",maxTicks:40,watermark});
  expect(result.reason).toBe("idle");
  expect(ticks).toBeGreaterThanOrEqual(10);
  expect(modes.every(mode=>mode==="enforce")).toBe(true);
  expect(stops).toBe(1);
  ticks=0;busy=false;now=1_000_000;stops=0;
- const idleResult=await runHostWardenLoopV1({ports:{...ports,directory:fresh()},policy,code:"watermark",maxTicks:40,watermark});
+ const idleResult=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:{...ports,directory:fresh()},policy,code:"watermark",maxTicks:40,watermark});
  expect(idleResult.reason).toBe("idle");
  expect(ticks).toBeLessThan(10);
- const throwing=await runHostWardenLoopV1({ports:{...ports,directory:fresh()},policy,code:"watermark",maxTicks:2,watermark:{...watermark,tick:()=>{throw Error("boom");}}});
+ const throwing=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:{...ports,directory:fresh()},policy,code:"watermark",maxTicks:2,watermark:{...watermark,tick:()=>{throw Error("boom");}}});
  expect(throwing.reason).toBe("limit");
  expect(written.some(line=>line.includes("disk watermark failed")&&line.includes("Platten-Wasserstand"))).toBe(true);
 });

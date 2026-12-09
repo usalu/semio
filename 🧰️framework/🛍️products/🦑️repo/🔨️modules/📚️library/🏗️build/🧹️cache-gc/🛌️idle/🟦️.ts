@@ -41,8 +41,15 @@ export async function compactOnIdleV1(input:Readonly<{partitions:readonly string
  return Object.freeze(out);
 }
 
-/** 🪓️ What the retirement of one oversize image came to: `retired` (the next opener births it within the unmap limit), `kept` (its shards or the image are in use, `message` names the state and it retires at the next quiescent moment) or `refused` (retiring it was refused, as for an image a live link of the checkout points into, `message` is the reason); a refusal never stops the images after it. */
+/** 🪓️ What the retirement of one oversize image came to: `retired` (the next opener births it within the unmap limit), `kept` (its shards or the image are in use, `message` names the state and, unless `oversizeRetirementDeferralV1` says `never` (`journal`, `linked`), it retires at the next quiescent moment) or `refused` (retiring it was refused, as for an image a live link of the checkout points into, `message` is the reason); a refusal never stops the images after it. */
 export type OversizeRetirementV1=Readonly<{partition:string;result:"retired"|"kept"|"refused";message?:string}>;
+/** ⏳️ Whether a kept oversize image retires later: `quiescent` for an image its shards or a holder keep in use (`busy`, `partial`, `held`: it retires at the next moment nothing holds it), `never` for one whose journal does not admit whole retirement (`journal`: persistent state, foreign charges or a failed retirement) or whose live link keeps it (`linked`): waiting for a quiet moment never retires those, so the collection must free space inside the image instead. Pure; the corpus of `../🧹️gc` tests agrees.
+ * @see ../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🧪️tests/🧵️host-relief/🔣️.json */
+export const oversizeRetirementDeferralV1=(message:string):"quiescent"|"never"=>message==="journal"||message==="linked"?"never":"quiescent";
+
+/** 🧭️ Background collections yield to image readers while explicit foreground collections may drain them. */
+export const cacheImageRetirementModeV1=(idle:boolean,background:string|undefined):"idle"|"foreground"=>idle||background==="1"?"idle":"foreground";
+
 /** 🔌️ The size rule, the optional foreground drain under pressure, and the two retirement steps that consume the same wait bound. */
 export type OversizeRetirementPortsV1=Readonly<{
  oversize(partition:string):boolean;

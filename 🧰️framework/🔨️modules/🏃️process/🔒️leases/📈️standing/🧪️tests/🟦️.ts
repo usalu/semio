@@ -12,7 +12,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {leaseElapsedSecondsV1,observeLeaseHolderV1,writeLeaseYieldRequestV1,leaseTerminateDecisionV1,leaseYieldAcceptV1,leaseYieldDecisionV1,type LeaseTerminateInputV1,type LeaseYieldAcceptInputV1} from "../🤝️yield/🟦️.ts";
-import {leaseActivityV1,leaseBoundComponentsV1,leaseMovedBoundV1,leaseEtaV1,probeLeaseActivityV1,setLeaseActivityPortsV1,leaseHolderStateV1,leaseOvertakeWindowV1,leasePriorityClassV1,leaseRealArrivalV1,leaseStandingTextV1,leaseTicketArrivalV1,noteLeaseProgressV1,leaseStandingSnapshotV1,observeLeaseStandingV1,parseLeaseProgressV1,registerLeaseImplementationProviderV1,leaseImplementationV1,simulateLeaseQueueV1,type LeaseHolderStateInputV1,type LeasePriorityV1} from "../🟦️.ts";
+import {leaseActivityV1,leaseBoundComponentsV1,leaseMovedBoundV1,leaseEtaV1,probeLeaseActivityV1,setLeaseActivityPortsV1,leaseHolderStateV1,leaseOvertakeWindowV1,leasePriorityClassV1,leaseRealArrivalV1,leaseSelfStallV1,leaseStandingTextV1,watchLeaseSelfStallV1,leaseStuckAfterMsV1,leaseTicketArrivalV1,noteLeaseProgressV1,leaseStandingSnapshotV1,observeLeaseStandingV1,parseLeaseProgressV1,registerLeaseImplementationProviderV1,leaseImplementationV1,simulateLeaseQueueV1,type LeaseHolderStateInputV1,type LeasePriorityV1} from "../🟦️.ts";
 
 /** 🧪️ Contract: the standing laws (priority classes with aging, progress parsing, ETA, holder state) hold for the declared corpus, tonight's queue traces and a Python model that reads only the schema and the corpus. */
 const model=fileURLToPath(new URL("./🐍️model.py",import.meta.url)),schemaPath=fileURLToPath(new URL("../🧬️schema/🔣️.json",import.meta.url)),fixturePath=fileURLToPath(new URL("./🧫️fixtures/🔣️.json",import.meta.url));
@@ -302,4 +302,35 @@ test("a counter that other progress lines interrupt keeps the start of its serie
  expect(start()).toBe(base+650000);
  line("build:graph-phase:inference:0:1885",base+660000);
  expect(start()).toBe(base+660000);
+});
+
+/** 🐕️ A holder that republishes the same counter, or idles at a trickle of CPU, is not progressing: only a changed counter or a busy child tree renews its liveness, and a build holder is stuck after the declared build bound with a diagnosis naming phase, counter and silence. */
+test("a repeated counter and a trickle of own CPU do not renew a counter-watched holder and the self-stall names the phase",()=>{
+ const base=Date.now(),line=(resource:string,at:number)=>noteLeaseProgressV1({activity:{resource}},at),progressAt=(at:number)=>leaseStandingSnapshotV1(false,at).progressAtMs;
+ line("javascript-installed-paths:66007",base);line("javascript-installed-paths:66007",base+100000);expect(progressAt(base+100000)).toBe(base);
+ line("javascript-installed-paths:66008",base+200000);expect(progressAt(base+200000)).toBe(base+200000);
+ line("lease-queue:{}",base+300000);expect(progressAt(base+300000)).toBe(base+300000);
+ line("javascript-installed-paths:66008",base+310000);expect(progressAt(base+310000)).toBe(base+300000);
+ const bound=leaseStuckAfterMsV1("javascript-dependency-build:/w/.cache/b/d/m");expect(bound).toBe(600000);
+ let cpu=0;setLeaseActivityPortsV1({tree:()=>false,cpuMilliseconds:()=>cpu});
+ try{
+  const at=base+400000;line("javascript-installed-paths:70000",at);probeLeaseActivityV1(at);cpu+=600;probeLeaseActivityV1(at+31000);
+  expect(progressAt(at+31000),"1.9 percent CPU of a hung process is no progress").toBe(at);
+  expect(leaseSelfStallV1("javascript-dependency-build:/w",at+bound-1)).toBeUndefined();
+  const stall=leaseSelfStallV1("javascript-dependency-build:/w",at+bound+1000)!;
+  expect([stall.phase,stall.done,stall.boundMilliseconds]).toEqual(["javascript-installed-paths",70000,bound]);expect(stall.silentMilliseconds).toBeGreaterThanOrEqual(bound);
+  expect(stall.message).toContain("javascript-installed-paths");expect(stall.message).toContain("70000");expect(stall.message).toContain(" | ");
+  const busy=at+700000;setLeaseActivityPortsV1({tree:()=>true,cpuMilliseconds:()=>cpu});line("javascript-installed-paths:70000",busy);probeLeaseActivityV1(busy);probeLeaseActivityV1(busy+31000);
+  expect(progressAt(busy+31000),"a busy child tree is progress").toBe(busy+31000);
+ }finally{setLeaseActivityPortsV1(undefined);}
+});
+
+/** 🔔️ The watch fails a body whose promise never resolves: the failure carries the diagnosis and the abort reason, a body that settles first keeps its own result. */
+test("the self-stall watch rejects a never resolving body with the diagnosis and leaves a settled body alone",async()=>{
+ const stopped=new AbortController();noteLeaseProgressV1({activity:{resource:"javascript-installed-paths:1"}},Date.now()-7*3600000);
+ await expect(watchLeaseSelfStallV1("javascript-dependency-build:/w",new Promise<never>(()=>{}),{pollMilliseconds:5,abort:reason=>stopped.abort(reason)})).rejects.toThrow("javascript-installed-paths");
+ expect(stopped.signal.aborted).toBe(true);
+ noteLeaseProgressV1({activity:{resource:"javascript-installed-paths:2"}},Date.now());
+ expect(await watchLeaseSelfStallV1("javascript-dependency-build:/w",Promise.resolve(7),{pollMilliseconds:5,abort:()=>{}})).toBe(7);
+ await expect(watchLeaseSelfStallV1("javascript-dependency-build:/w",Promise.reject(new Error("body")),{pollMilliseconds:5,abort:()=>{}})).rejects.toThrow("body");
 });

@@ -390,6 +390,14 @@ export function readyWaitLineV1(line:string,policy:typeof P=P):boolean{return po
  * @see ./🧪️tests/🚦️capacity-wait */
 export function readyCapacityWaitLineV1(line:string,policy:typeof P=P):boolean{return policy.capacityWaitPatterns.some(pattern=>new RegExp(pattern,"u").test(line));}
 
+/** 💓️ Whether the stage WAITS right now: the newest line that is no heartbeat of the repo command (`heartbeatPatterns`, both languages) is a wait line. A heartbeat is printed between the lines of the wait and must not hide it, or a stage that only waits is never seen as waiting. A pure function.
+ * @see ./🧪️tests/🕰️stale-waiting */
+export function readyWaitingNowV1(lines:readonly string[],policy:typeof P=P):boolean{
+ const beat=policy.heartbeatPatterns.map(pattern=>new RegExp(pattern,"u"));
+ for(let index=lines.length-1;index>=0;index--)if(!beat.some(pattern=>pattern.test(lines[index]!)))return readyWaitLineV1(lines[index]!,policy);
+ return false;
+}
+
 /** 🚦️ Whether one of the last `capacityWaitLookbackLines` lines of the log is a capacity wait. A pure function.
  * @see ./🧪️tests/🚦️capacity-wait */
 export function readyCapacityWaitingV1(lines:readonly string[],policy:typeof P=P):boolean{return lines.slice(-policy.capacityWaitLookbackLines).some(line=>readyCapacityWaitLineV1(line,policy));}

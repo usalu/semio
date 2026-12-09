@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "playground",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "native-host.authored-native-host-task-requires-a-self": {
+      "en": "Authored native host task requires a self-contained profiled script and its sole receipt",
+      "de": "Erstellte Native-Host-Aufgabe erfordert ein eigenständiges profiliertes Skript und seinen einzigen Beleg"
+    },
+    "native-host.declared-native-host-source-required": {
+      "en": "Declared native host source required",
+      "de": "Deklarierte Native-Host-Quelle erforderlich"
+    }
+  }
+}

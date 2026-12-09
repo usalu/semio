@@ -21,6 +21,7 @@ type NativeRepoSelectionOptionsV1 = Readonly<{
 export function nativeRepoLayoutV1(platform: string, home: string, localAppData: string): { root: string; directory: string; executable: string };
 export function nativeRepoExecutableEvidenceV1(file: string, check: () => void, platform?: string): { digest: string; bytes: number };
 export function nativeRepoDigestV1(file: string, check: () => void, platform?: string): string;
+export function launcherSeedV1(file: string, platform: string): boolean;
 export function verifyNativeReleaseReceiptV1(text: string, platform: string, binaryDigest: string, bytes: number): NativeReleaseReceiptV1;
 export function verifiedNativeRepoV1(options?: NativeRepoSelectionOptionsV1): string;
 export function verifiedInstalledNativeReleaseV1(options?: NativeRepoSelectionOptionsV1): Readonly<{ executable: string; digest: string; releaseDigest: string }> | undefined;

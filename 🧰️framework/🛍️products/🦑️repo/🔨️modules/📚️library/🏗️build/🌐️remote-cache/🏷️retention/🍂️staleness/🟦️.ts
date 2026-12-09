@@ -32,7 +32,7 @@ export async function judgeStalenessV1(all:readonly StalenessEntryV1[],input:Sta
 /** 🧮️ The judge of {@link judgeStalenessV1} over the rows of one index (every row but content blobs), without a JavaScript object per row: the producers of every blob and the entries of every own name are compressed rows of two `Int32Array`s keyed by digest id, the tree digest of every declared path is looked up once per path id, the state of every row is one byte. Writes the verdict of every judged row into the index (`judge`) and answers the rows in the order their verdicts were reached; the index is paused while it runs, so rows removed meanwhile keep their verdict until the caller resumes it.
  * @see ../../../🗂️index/🟦️.ts */
 export async function judgeStalenessIndexV1(index:RemoteCacheIndexV1,input:StalenessInputV1):Promise<Int32Array>{
- index.pause();
+ const pass=index.pause();
  try{
   const all=index.rows();let count=0;for(const row of all)if(index.keyspaceOf(row)!=="cas")all[count++]=row;
   const rows=all.subarray(0,count),digests=index.digests,declared=(row:number):boolean=>index.declaredKindOf(row)!==undefined;
@@ -115,7 +115,7 @@ export async function judgeStalenessIndexV1(index:RemoteCacheIndexV1,input:Stale
    else decide(row,input.now-(index.storedAtOf(row)??0)<(input.unreachedGraceMilliseconds??input.graceMilliseconds)?GRACE:UNREACHED);
   }
   return order.subarray(0,ordered);
- }finally{index.resume();}
+ }finally{index.resume(pass);}
 }
 
 /** 🌿️ The workspace source rows of one compilation from the dependency rows it recorded: a file below the workspace root (the working directory when the root is not known) that is a regular source, not one of the generated roots (`.cache`, `target`, …), not a lane-neutral token and not unreadable; portable path with forward slashes, sorted and without duplicates. */

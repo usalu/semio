@@ -1,0 +1,27 @@
+{
+ "placement": [
+  {"parent": "/w/.cache/b/n", "hash": "1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4", "directory": "/w/.cache/b/n-1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4"},
+  {"parent": "/w/.cache/b/r", "hash": "4e015677855b6341ed35127acaa4d1c23673b3c1", "directory": "/w/.cache/b/r-4e015677855b6341ed35127acaa4d1c23673b3c1"},
+  {"parent": "/p", "hash": "0000000000000000000000000000000000000000", "directory": "/p-0000000000000000000000000000000000000000"},
+  {"parent": "/a/b/parent-x", "hash": "ffffffffffffffffffffffffffffffffffffffff", "directory": "/a/b/parent-x-ffffffffffffffffffffffffffffffffffffffff"}
+ ],
+ "refused": [
+  {"parent": "/w/.cache/b/n", "directory": "/w/.cache/b/n/m/1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4/native"},
+  {"parent": "/w/.cache/b/n", "directory": "/w/.cache/b/n/m/1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4"},
+  {"parent": "/w/.cache/b/n", "directory": "/w/.cache/b/n/1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4"},
+  {"parent": "/w/.cache/b/n", "directory": "/w/.cache/b/n"},
+  {"parent": "/w/.cache/b/n", "directory": "/w/.cache/b/r-1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4"},
+  {"parent": "/w/.cache/b/n", "directory": "/w/.cache/b/n-1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4/native"},
+  {"parent": "/w/.cache/b/n", "directory": "/w/.cache/b/n-1A4BBF52523EDD8F76E7BCF3878697C6BB85C7F4"},
+  {"parent": "/w/.cache/b/n", "directory": "/w/.cache/b/n-1a4bbf"},
+  {"parent": "/w/.cache/b/n", "directory": "/w/other/n-1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4"},
+  {"parent": "/w/.cache/b/n", "directory": "/w/.cache/b/n--1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4"}
+ ],
+ "badHash": [
+  {"parent": "/w/.cache/b/n", "hash": ""},
+  {"parent": "/w/.cache/b/n", "hash": "1a4bbf"},
+  {"parent": "/w/.cache/b/n", "hash": "1A4BBF52523EDD8F76E7BCF3878697C6BB85C7F4"},
+  {"parent": "/w/.cache/b/n", "hash": "../1a4bbf52523edd8f76e7bcf3878697c6bb85c7f4"},
+  {"parent": "/w/.cache/b/n", "hash": "1a4bbf52523edd8f76e7bcf3878697c6bb85c7f40"}
+ ]
+}

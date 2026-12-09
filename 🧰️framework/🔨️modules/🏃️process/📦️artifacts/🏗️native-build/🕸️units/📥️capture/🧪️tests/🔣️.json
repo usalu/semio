@@ -121,5 +121,47 @@
       "path": "/w/Cargo.lock",
       "retried": true
     }
+  },
+  "projectionRefusals": [
+    {
+      "name": "empty",
+      "kind": "empty",
+      "count": 0,
+      "max": 0
+    },
+    {
+      "name": "too-many",
+      "kind": "count",
+      "count": 513,
+      "max": 5
+    },
+    {
+      "name": "too-long",
+      "kind": "length",
+      "count": 2,
+      "max": 4097
+    },
+    {
+      "name": "nul",
+      "kind": "nul",
+      "count": 2,
+      "max": 5
+    },
+    {
+      "name": "type",
+      "kind": "type",
+      "count": 2,
+      "max": 5
+    }
+  ],
+  "projectionArgumentsSchema": {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": 512,
+    "items": {
+      "type": "string",
+      "maxLength": 4096,
+      "pattern": "^[^\\u0000]*$"
+    }
   }
 }

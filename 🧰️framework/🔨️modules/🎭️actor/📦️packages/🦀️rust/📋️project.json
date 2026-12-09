@@ -10,6 +10,8 @@
       "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/📬️mailbox/🟦️.ts",
       "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🟦️.ts",
       "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/*/🟦️.ts",
+      "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🧬️schema/🔣️.json",
+      "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🖨️render/🟦️.ts",
       "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🏃️execution/🟦️.ts",
       "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/🧬️typegen/📋️plan/🟦️.ts",
       "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/🧬️typegen/📤️publication/🟦️.ts",

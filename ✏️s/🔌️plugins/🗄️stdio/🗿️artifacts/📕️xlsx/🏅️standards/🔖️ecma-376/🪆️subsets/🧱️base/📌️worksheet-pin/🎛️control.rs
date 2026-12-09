@@ -88,6 +88,8 @@ impl PinIntent for ViewerPinCommand {
 }
 
 impl protocol::OpBinary for ViewerPinCommand {
+    const TOOL_JOB_IDS: &'static [&'static str] = &[ACTION];
+
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         Ok(protocol::pack_rt::encode_wire_value(&self.0.to_value()))
     }

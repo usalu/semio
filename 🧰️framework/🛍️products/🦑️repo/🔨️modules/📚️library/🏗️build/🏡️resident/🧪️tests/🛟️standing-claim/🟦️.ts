@@ -1,3 +1,4 @@
+import {TEST_WARDEN_DOORS_V1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🎛️policy/🟦️.ts";
 /** 🛟️ Contract: the graph service holds a standing infrastructure claim at the warden for its own process and its parent, sized from the largest resident set it has seen (never below the declared minimum), refreshed on every tick and removed at shutdown; a claimed service is not a subject without a grant, is never suspended, is not over its grant, and is cancelled only at severe danger once every other cancellable subject is suspended or gone (the shared decision cases of the warden oracle).
  * @see ../../🏛️service/🌐️host/🟨️.mjs
  * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts */
@@ -25,11 +26,11 @@ test("through the real claim files: a fresh claim makes the process infrastructu
  try{
   const subject={id:"p201",pid:201,kind:"bun-eval",rank:50,elapsedSeconds:900,megabytes:179,suspended:false,suspendedSeconds:0,canSuspend:true,canCancel:true,admission:{}} as never;
   const rows=[{pid:201,parent:1,start:"s",command:"bun --eval x",memoryKilobytes:179*1024,stopped:false,elapsedSeconds:900}] as never;
-  expect(unadmittedWardenRootsV1(rows,[subject],[]).length).toBe(1);
+  expect(unadmittedWardenRootsV1(rows,[subject],[],undefined,TEST_WARDEN_DOORS_V1).length).toBe(1);
   claimHostWardenSubjectV1(201,{grantMegabytes:1536,stopped:false,owner:"graph-service",infrastructure:true},directory,now);
   const claimed=applyWardenClaimsV1([subject],readHostWardenClaimsV1(directory,now),now)[0]!;
   expect(claimed).toMatchObject({grantMegabytes:1536,infrastructure:true,lastResort:true,canSuspend:false});
-  expect(unadmittedWardenRootsV1(rows,[claimed],[]).length).toBe(0);
+  expect(unadmittedWardenRootsV1(rows,[claimed],[],undefined,TEST_WARDEN_DOORS_V1).length).toBe(0);
   releaseHostWardenClaimV1(201,directory);expect(readHostWardenClaimsV1(directory,now).size).toBe(0);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

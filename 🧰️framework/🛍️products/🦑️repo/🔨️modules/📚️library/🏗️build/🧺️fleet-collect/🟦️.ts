@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 import{createHash,randomBytes}from"node:crypto";
 import{closeSync,mkdirSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{dirname,join}from"node:path";
@@ -15,8 +16,8 @@ export const FLEET_COLLECT_POLICY_V1=P;
 /** 🧺️ The bilingual texts of `repo fleet collect`. */
 export const FLEET_COLLECT_TEXTS_V1=bindCatalogV1("fleet-collect",schema.definitions.Messages.const);
 /** 🧺️ One class of collection a worker can run; the set is closed. */
-export const FLEET_COLLECT_CLASSES_V1=[...P.classes,P.unreferencedPreviewClass] as const;
-export type FleetCollectClassV1="unit-cache"|"content-store"|"ticket-output"|"overlays"|"leaked-images"|"content-store-unreferenced";
+export const FLEET_COLLECT_CLASSES_V1=[...P.classes,...P.explicitClasses,P.unreferencedPreviewClass] as const;
+export type FleetCollectClassV1="unit-cache"|"content-store"|"ticket-output"|"overlays"|"leaked-images"|"leaked-processes"|"cache-images"|"implementation"|"content-store-unreferenced";
 export type FleetCollectUnreferencedPreviewV1=Readonly<{objects:number;bytes:number}>;
 
 export const fleetCollectPreviewScopeV1=(classes:readonly string[],dryRun:boolean):boolean=>
@@ -49,8 +50,8 @@ export type FleetCollectCollectorV1=(request:Readonly<{dryRun:boolean;signal:Abo
 
 /** 🧺️ The fleet store as the two sides use it: the origins, the files of one origin, one file's text, an atomic write and a removal. Tests replace it with a memory store. */
 export type FleetCollectIoV1=Readonly<{origins():readonly string[];files(origin:string):readonly string[];read(origin:string,name:string):string|undefined;present(origin:string,name:string):boolean|undefined;write(origin:string,name:string,text:string):void;writeNew?(origin:string,name:string,text:string):boolean;remove(origin:string,name:string):void}>;
-/** 🧺️ Signing and verification of documents with the fleet identity, as `signFleetDocumentV1` and `verifyFleetDocumentV1` do. */
-export type FleetCollectSigningV1=Readonly<{sign(role:string,label:string,text:string):Readonly<{origin:string;signature:string}>|undefined;verify(origin:string,role:string,label:string,text:string,signature:string):Promise<boolean>}>;
+/** 🧺️ Signing and verification of documents with the fleet identity, as `signFleetDocumentV1` and `verifyFleetDocumentV1` do; `undefined` when the store has no usable registration for the origin yet, so that nothing is known against which the signature could be refused. */
+export type FleetCollectSigningV1=Readonly<{sign(role:string,label:string,text:string):Readonly<{origin:string;signature:string}>|undefined;verify(origin:string,role:string,label:string,text:string,signature:string):Promise<boolean|undefined>}>;
 
 /** 🧺️ The files of the fleet store below `<store>/v1/origins/<origin>/`, written atomically; a missing store answers nothing, and a store that did not pass `storeGateV1` is read as empty and refuses a write or a removal with the reason in both languages (settle the gate first). */
 export function fleetCollectFilesV1(store:string):FleetCollectIoV1{
@@ -154,29 +155,29 @@ export async function readFleetCollectWithdrawalV1(io:FleetCollectIoV1,signing:F
 
 /** 🛑️ Withdraws only an owned dry-run request bound to the exact verified live worker receipt. */
 export async function withdrawFleetCollectDryRunV1(input:Readonly<{io:FleetCollectIoV1;signing:FleetCollectSigningV1;requester:string;id:string;resultSha256:string;now?:()=>number}>):Promise<Readonly<{outcome:"withdrawn";withdrawal:FleetCollectWithdrawalV1}>>{
- const{io,signing,requester,id,resultSha256}=input;if(!/^[a-z][a-z0-9-]{0,63}$/u.test(requester)||!new RegExp(`^[a-z0-9]{${P.idLength}}$`,"u").test(id)||!/^[a-f0-9]{64}$/u.test(resultSha256))throw Error("Exact owned dry-run request and fresh withdrawal required / Exakte eigene Probeanfrage und neue Rücknahme erforderlich");
+ const{io,signing,requester,id,resultSha256}=input;if(!/^[a-z][a-z0-9-]{0,63}$/u.test(requester)||!new RegExp(`^[a-z0-9]{${P.idLength}}$`,"u").test(id)||!/^[a-f0-9]{64}$/u.test(resultSha256))throw refuseBuildV1("invalid","fleet-collect.exact-owned-dry-run-request-and-fresh");
  const requestName=fleetCollectNamesV1.request(id),withdrawalName=fleetCollectNamesV1.withdrawal(id),requestText=io.read(requester,requestName),priorText=io.read(requester,withdrawalName);
- if(requestText===undefined)throw Error("Exact owned dry-run request required / Exakte eigene Probeanfrage erforderlich");
- let envelope:FleetCollectEnvelopeV1;try{envelope=JSON.parse(requestText) as FleetCollectEnvelopeV1;}catch{throw Error("Signed dry-run request required / Signierte Probeanfrage erforderlich");}
- if(fleetCollectProblemV1("Envelope",envelope)!==undefined||envelope.request.id!==id||envelope.request.requester!==requester||envelope.request.dryRun!==true||!await signing.verify(requester,P.requestRole,P.requestLabel,fleetCollectSignedTextV1(envelope.request),envelope.signature))throw Error("Signed owned dry-run request required / Signierte eigene Probeanfrage erforderlich");
- if(priorText!==undefined){const prior=await readFleetCollectWithdrawalV1(io,signing,requester,id);if(prior===undefined||canonical(prior.request)!==canonical(envelope)||io.read(requester,withdrawalName)!==priorText)throw Error("Original signed withdrawal intent required / Ursprüngliche signierte Rücknahmeabsicht erforderlich");}
- const request=envelope.request,resultName=fleetCollectNamesV1.result(id),resultText=io.read(request.target,resultName);if(resultText===undefined||createHash("sha256").update(resultText).digest("hex")!==resultSha256)throw Error("Exact signed running worker receipt required / Exakter signierter laufender Worker-Beleg erforderlich");
- let resultEnvelope:FleetCollectResultEnvelopeV1;try{resultEnvelope=JSON.parse(resultText) as FleetCollectResultEnvelopeV1;}catch{throw Error("Signed worker receipt required / Signierter Worker-Beleg erforderlich");}
- const result=resultEnvelope.result;if(fleetCollectProblemV1("ResultEnvelope",resultEnvelope)!==undefined||result.id!==id||result.requester!==requester||result.origin!==request.target||result.dryRun!==true||!(result.state==="picked-up"||result.state==="running")||!await signing.verify(request.target,P.resultRole,P.resultLabel,fleetCollectSignedTextV1(result),resultEnvelope.signature))throw Error("Signed running dry-run receipt required / Signierter laufender Probe-Beleg erforderlich");
- const withdrawal:FleetCollectWithdrawalV1={version:1,kind:"collect-withdrawal",id,requester,target:request.target,resultSha256,atMs:(input.now??Date.now)()},proof=signing.sign(P.requestRole,P.withdrawalLabel,canonical(withdrawal));if(fleetCollectProblemV1("Withdrawal",withdrawal)!==undefined||proof===undefined||proof.origin!==requester)throw Error("Signed withdrawal authority required / Signierte Rücknahmebefugnis erforderlich");
- const tombstone=JSON.stringify({withdrawal,request:envelope,signature:proof.signature});if(fleetCollectProblemV1("WithdrawalEnvelope",JSON.parse(tombstone))!==undefined||io.read(requester,requestName)!==requestText||io.read(requester,withdrawalName)!==priorText||io.read(request.target,resultName)!==resultText)throw Error("Original request or receipt changed before withdrawal / Ursprüngliche Anfrage oder Beleg vor Rücknahme geändert");
- io.write(requester,withdrawalName,tombstone);if(io.read(requester,withdrawalName)!==tombstone||io.read(requester,requestName)!==requestText||io.read(request.target,resultName)!==resultText)throw Error("Original request or receipt changed while recording withdrawal / Ursprüngliche Anfrage oder Beleg beim Speichern der Rücknahme geändert");io.remove(requester,requestName);return{outcome:"withdrawn",withdrawal};
+ if(requestText===undefined)throw refuseBuildV1("invalid","fleet-collect.exact-owned-dry-run-request-required");
+ let envelope:FleetCollectEnvelopeV1;try{envelope=JSON.parse(requestText) as FleetCollectEnvelopeV1;}catch{throw refuseBuildV1("invalid","fleet-collect.signed-dry-run-request-required");}
+ if(fleetCollectProblemV1("Envelope",envelope)!==undefined||envelope.request.id!==id||envelope.request.requester!==requester||envelope.request.dryRun!==true||!await signing.verify(requester,P.requestRole,P.requestLabel,fleetCollectSignedTextV1(envelope.request),envelope.signature))throw refuseBuildV1("invalid","fleet-collect.signed-owned-dry-run-request-required");
+ if(priorText!==undefined){const prior=await readFleetCollectWithdrawalV1(io,signing,requester,id);if(prior===undefined||canonical(prior.request)!==canonical(envelope)||io.read(requester,withdrawalName)!==priorText)throw refuseBuildV1("invalid","fleet-collect.original-signed-withdrawal-intent-required");}
+ const request=envelope.request,resultName=fleetCollectNamesV1.result(id),resultText=io.read(request.target,resultName);if(resultText===undefined||createHash("sha256").update(resultText).digest("hex")!==resultSha256)throw refuseBuildV1("invalid","fleet-collect.exact-signed-running-worker-receipt-required");
+ let resultEnvelope:FleetCollectResultEnvelopeV1;try{resultEnvelope=JSON.parse(resultText) as FleetCollectResultEnvelopeV1;}catch{throw refuseBuildV1("invalid","fleet-collect.signed-worker-receipt-required");}
+ const result=resultEnvelope.result;if(fleetCollectProblemV1("ResultEnvelope",resultEnvelope)!==undefined||result.id!==id||result.requester!==requester||result.origin!==request.target||result.dryRun!==true||!(result.state==="picked-up"||result.state==="running")||!await signing.verify(request.target,P.resultRole,P.resultLabel,fleetCollectSignedTextV1(result),resultEnvelope.signature))throw refuseBuildV1("invalid","fleet-collect.signed-running-dry-run-receipt-required");
+ const withdrawal:FleetCollectWithdrawalV1={version:1,kind:"collect-withdrawal",id,requester,target:request.target,resultSha256,atMs:(input.now??Date.now)()},proof=signing.sign(P.requestRole,P.withdrawalLabel,canonical(withdrawal));if(fleetCollectProblemV1("Withdrawal",withdrawal)!==undefined||proof===undefined||proof.origin!==requester)throw refuseBuildV1("invalid","fleet-collect.signed-withdrawal-authority-required");
+ const tombstone=JSON.stringify({withdrawal,request:envelope,signature:proof.signature});if(fleetCollectProblemV1("WithdrawalEnvelope",JSON.parse(tombstone))!==undefined||io.read(requester,requestName)!==requestText||io.read(requester,withdrawalName)!==priorText||io.read(request.target,resultName)!==resultText)throw refuseBuildV1("failed","fleet-collect.original-request-or-receipt-changed-before-withdrawal");
+ io.write(requester,withdrawalName,tombstone);if(io.read(requester,withdrawalName)!==tombstone||io.read(requester,requestName)!==requestText||io.read(request.target,resultName)!==resultText)throw refuseBuildV1("failed","fleet-collect.original-request-or-receipt-changed-while-recording");io.remove(requester,requestName);return{outcome:"withdrawn",withdrawal};
 }
 
 /** 🧺️ What a worker needs to answer requests: its origin and the fleet store, the clock, signing, whether it is busy with something else (text, or `null`), its collectors by class and a line reporter. `cancelled` says a request was withdrawn. */
-export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal;ownerIdentity?:()=>Readonly<{pid:number;startMs:number}>|undefined}>;
-export type FleetCollectWorkerStateV1={handled:Set<string>;running:string|null;lastPickupAt:number|undefined};
-export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),running:null,lastPickupAt:undefined});
+export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;draining?():boolean;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal;ownerIdentity?:()=>Readonly<{pid:number;startMs:number}>|undefined}>;
+export type FleetCollectWorkerStateV1={handled:Set<string>;waiting:Map<string,number>;running:string|null;lastPickupAt:number|undefined};
+export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),waiting:new Map<string,number>(),running:null,lastPickupAt:undefined});
 
 const fitItem=(item:FleetCollectItemV1):FleetCollectItemV1=>({path:item.path.slice(0,300),bytes:Math.max(0,Math.floor(item.bytes)),reason:item.reason.slice(0,60)});
 
 function publish(ports:FleetCollectWorkerPortsV1,last:{state:"none"|FleetCollectResultV1["state"]},result:FleetCollectResultV1):void{
- if(!fleetCollectTransitionV1(last.state,result.state))throw Error(`collect transition ${last.state} to ${result.state}`);
+ if(!fleetCollectTransitionV1(last.state,result.state))throw refuseBuildV1("failed","fleet-collect.collect-transition-to",{state:String(last.state),state2:String(result.state)});
  const problem=fleetCollectProblemV1("Result",result),proof=ports.signing.sign(P.resultRole,P.resultLabel,fleetCollectSignedTextV1(result));
  if(problem!==undefined||proof===undefined)throw Error(problem??fleetCollectBothV1("error.identity"));
  const text=JSON.stringify({result,signature:proof.signature});
@@ -200,22 +201,24 @@ export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,r
  publish(ports,last,result("picked-up",null));
  const controller=new AbortController(),abort=():void=>controller.abort();ports.signal?.addEventListener("abort",abort,{once:true});
  const checkWithdrawal=():void=>{if(withdrawn())abort();};
- const watch=setInterval(checkWithdrawal,P.waitPollMilliseconds);watch.unref?.();
+ let running:string|null=null,lastReport=ports.now();
+ const beat=():void=>{
+  checkWithdrawal();
+  if(running===null||controller.signal.aborted)return;
+  const at=ports.now();
+  if(at-lastReport<P.pollMilliseconds)return;
+  publish(ports,last,result("running",running));
+  lastReport=at;
+ };
+ const watch=setInterval(beat,P.waitPollMilliseconds);watch.unref?.();
  try{
   for(const name of request.classes){
    const collector=ports.collectors[name];
-   if(collector===undefined){rows.push({class:name,state:"refused",bytes:0,kept:[],items:[],refusal:fleetCollectRefusalV1("unknown-class",{class:name,list:P.classes.join(", ")})});continue;}
+   if(collector===undefined){rows.push({class:name,state:"refused",bytes:0,kept:[],items:[],refusal:fleetCollectRefusalV1("unknown-class",{class:name,list:FLEET_COLLECT_CLASSES_V1.join(", ")})});continue;}
    if(withdrawn()){publish(ports,last,result("cancelled",null,{finishedAtMs:ports.now(),durationMs:ports.now()-startedAtMs}));return result("cancelled",null);}
    publish(ports,last,result("running",name));
-   let active=true,lastReport=ports.now();
-   const advance=():void=>{
-    if(!active)return;
-    checkWithdrawal();
-    const at=ports.now();
-    if(controller.signal.aborted||at-lastReport<P.pollMilliseconds)return;
-    publish(ports,last,result("running",name));
-    lastReport=at;
-   };
+   running=name;lastReport=ports.now();
+   const advance=beat;
    try{
     const outcome=await collector({dryRun:request.dryRun,signal:controller.signal,report:ports.report,advance});
     checkWithdrawal();controller.signal.throwIfAborted();
@@ -224,7 +227,7 @@ export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,r
     const cancelled=controller.signal.aborted;
     rows.push({class:name,state:cancelled?"cancelled":"failed",bytes:0,kept:[],items:[],...cancelled?{}:{refusal:fleetCollectRefusalV1("failed",{class:name,message:String((error as Error)?.message??error).slice(0,200)}),...(name==="content-store"||name===P.unreferencedPreviewClass)&&error instanceof FleetCollectCasBusyV1?{casLock:error.casLock}:{}}});
     if(cancelled)break;
-   }finally{active=false;}
+   }finally{running=null;}
   }
  }finally{clearInterval(watch);ports.signal?.removeEventListener("abort",abort);}
  const finished=ports.now(),bytes=rows.reduce((sum,row)=>sum+(row.state==="done"||row.state==="dry-run"?row.bytes:0),0);
@@ -245,22 +248,25 @@ function observePickupOwnerV1(ports:FleetCollectWorkerPortsV1,request:FleetColle
  try{if(ports.io.writeNew===undefined)return;const identity=ports.ownerIdentity===undefined?processIdentityOfV1(process.pid):ports.ownerIdentity();if(identity===undefined)return;const owner:FleetCollectPickupOwnerV1={version:1,kind:"collect-pickup-owner",id:request.id,requester:request.requester,origin:ports.origin,requestSha256:createHash("sha256").update(fleetCollectSignedTextV1(request)).digest("hex"),nonce:randomBytes(16).toString("hex"),...identity,observedAtMs:Date.now()},proof=ports.signing.sign(P.resultRole,P.ownerLabel,canonical(owner));if(fleetCollectProblemV1("PickupOwner",owner)!==undefined||proof===undefined||proof.origin!==ports.origin)return;ports.io.writeNew(ports.origin,`${P.ownerPrefix}${request.id}-${owner.nonce}${P.suffix}`,JSON.stringify({owner,signature:proof.signature}));}catch{}
 }
 
-async function handle(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1,requester:string,name:string):Promise<boolean>{
- const key=`${requester}/${name}`;
- if(state.handled.has(key))return false;
- state.handled.add(key);
+const LATER=Symbol("later");
+
+/** 🛎️ One request: `LATER` when nothing is decided yet (the record is not fully there, the store does not register the requester yet, the role is restarting), so the next pickup of the same process looks again, at most one request lifetime from the first look; otherwise whether it was answered. */
+async function decide(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1,requester:string,name:string):Promise<boolean|typeof LATER>{
  const text=ports.io.read(requester,name);
- let envelope:unknown;try{envelope=JSON.parse(text??"");}catch{return false;}
- if(fleetCollectProblemV1("Envelope",envelope)!==undefined)return false;
+ let envelope:unknown;try{envelope=JSON.parse(text??"");}catch{return LATER;}
+ if(fleetCollectProblemV1("Envelope",envelope)!==undefined)return LATER;
  const{request,signature}=envelope as FleetCollectEnvelopeV1;
  if(request.target!==ports.origin||request.requester!==requester||name!==fleetCollectNamesV1.request(request.id))return false;
  if(ports.io.read(ports.origin,fleetCollectNamesV1.result(request.id))!==undefined||ports.now()>=request.expiresAtMs)return false;
  const last:{state:"none"|FleetCollectResultV1["state"]}={state:"none"},refuse=(refusal:FleetCollectRefusalV1):boolean=>{
   const at=ports.now();publish(ports,last,{version:1,kind:"collect-result",id:request.id,requester,origin:ports.origin,state:"refused",dryRun:request.dryRun,startedAtMs:at,updatedAtMs:at,finishedAtMs:at,durationMs:0,bytes:0,progress:{done:0,total:request.classes.length,current:null},classes:[],refusal});return true;
  };
- if(!await ports.signing.verify(requester,P.requestRole,P.requestLabel,fleetCollectSignedTextV1(request),signature))return refuse(fleetCollectRefusalV1("bad-signature",{requester}));
+ const verdict=await ports.signing.verify(requester,P.requestRole,P.requestLabel,fleetCollectSignedTextV1(request),signature);
+ if(verdict===undefined)return LATER;
+ if(!verdict)return refuse(fleetCollectRefusalV1("bad-signature",{requester}));
  if(!fleetCollectPreviewScopeV1(request.classes,request.dryRun))return false;
  if(ports.signal?.aborted===true)return false;
+ if(state.running===null&&ports.draining?.()===true)return LATER;
  const busy=state.running!==null?state.running:ports.busy();
  if(busy!==null)return refuse(fleetCollectRefusalV1("busy",{detail:busy}));
  state.running=request.id;
@@ -269,6 +275,19 @@ async function handle(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerSt
  try{const result=await runFleetCollectRequestV1(ports,request,last);ports.report(fleetCollectBothV1("worker.finished",{id:request.id,state:result.state,bytes:formatDiskBytesV1(result.bytes??0)}));}
  finally{state.running=null;}
  return true;
+}
+
+async function handle(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1,requester:string,name:string):Promise<boolean>{
+ const key=`${requester}/${name}`;
+ if(state.handled.has(key))return false;
+ let outcome:boolean|typeof LATER=false;
+ try{outcome=await decide(ports,state,requester,name);}
+ finally{
+  const first=state.waiting.get(key)??ports.now();
+  if(outcome===LATER&&ports.now()-first<P.expiryMilliseconds)state.waiting.set(key,first);
+  else{state.waiting.delete(key);state.handled.add(key);}
+ }
+ return outcome===true;
 }
 
 /** 🛎️ One pickup of a worker: looks into the origin directories of the fleet store for requests addressed to this worker that have no result yet, verifies each against the key the store registers for its requester, answers at most `maximumRequestsPerTick` and runs them one after the other. A request whose record is not closed is ignored; one with a bad signature or while a collection already runs is refused with a typed reason; a request that expired is never run.
@@ -285,7 +304,8 @@ export async function pickUpFleetCollectV1(ports:FleetCollectWorkerPortsV1,state
  return answered;
 }
 
-export type FleetCollectPickupV1=Readonly<{tick():Promise<number>;stop():Promise<void>}>;
+/** 🛎️ A pickup: `tick` answers the requests that wait, `running` says whether a request is being run right now (the restart of the role drains it), `stop` withdraws a running request. */
+export type FleetCollectPickupV1=Readonly<{tick():Promise<number>;running():boolean;stop():Promise<void>}>;
 
 /** 📮️ Runs one pickup at a time and lets a departing worker publish its signed cancellation before stopping.
  * @see ./🧪️tests/🟦️.ts */
@@ -302,6 +322,7 @@ export function createFleetCollectPickupV1(ports:FleetCollectWorkerPortsV1):Flee
    active=pickUpFleetCollectV1(worker,state).catch(()=>0).finally(()=>{active=undefined;});
    return active;
   },
+  running:()=>state.running!==null,
   async stop():Promise<void>{stop.abort();await active;},
  });
 }

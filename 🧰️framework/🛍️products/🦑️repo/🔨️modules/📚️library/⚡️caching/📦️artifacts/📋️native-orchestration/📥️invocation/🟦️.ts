@@ -10,8 +10,8 @@ import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules
 import serviceSchema from "../../../🕸️graph/🏁️startup/🧬️lifetime/🧬️schema/🔣️.json" with { type: "json" };
 import callerSchema from "../../../🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧬️schema/📥️native-caller.json" with { type: "json" };
 import buildCallerSchema from "../../../../🏗️build/🧬️schema/📥️caller.json" with { type: "json" };
-import {resolve} from "node:path";
-import {sameCheckoutRootsV1} from "./🧊️frozen-origin/🟦️.ts";
+import {isAbsolute,join,relative,resolve,sep} from "node:path";
+import {machineRootOfV1,ownedWorkspaceOfV1,sameCheckoutRootsV1} from "./🧊️frozen-origin/🟦️.ts";
 import {checkScriptInvocation,advanceScriptInvocation,scriptResourceProcessEnvironmentV1,requireIssuedResourceControlInvocationV1,createRenewableIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {progressDeadlinePolicyV1,type ProgressDeadlinePolicyV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -64,10 +64,10 @@ export function readNativeCallerAuthorityV1(value:unknown):Readonly<{role:"nativ
 /** 🏠️ Reads the repository root of any admitted caller principal: a workspace command, a native owner command, the build orchestration, or the finite Nx daemon service that names its repository itself and holds no native grants. */
 export function callerRepositoryRootV1(value:unknown):string{
  if(!validateJsonSchemaSubset(workspaceSchema,value).length){
-  const root=(value as{workspaceRoot:string}).workspaceRoot;if(resolve(root)!==root)throw Error("Original workspace root required");return root;
+  const root=(value as{workspaceRoot:string}).workspaceRoot;if(resolve(root)!==root)throw refuseCachingV1("invalid","artifacts.original-workspace-root-required");return root;
  }
  if(value&&typeof value==="object"&&(value as{kind?:unknown}).kind==="nx-daemon-service"){
-  const refusals=validateJsonSchemaSubset(serviceSchema.$defs.ServiceCapabilities,value);if(refusals.length)throw Error("Original Nx daemon service capabilities required: "+refusals.slice(0,4).join("; "));
+  const refusals=validateJsonSchemaSubset(serviceSchema.$defs.ServiceCapabilities,value);if(refusals.length)throw refuseCachingV1("invalid","artifacts.original-nx-daemon-service-capabilities-required",{refusals:refusals.slice(0,4).join("; ")});
   return (value as{repositoryRoot:string}).repositoryRoot;
  }
  return readNativeCallerAuthorityV1(value).repositoryRoot;
@@ -79,8 +79,26 @@ export function callerOriginalRootV1(value:unknown):string{
 /** 🧊️ The issued original checkout of a caller whose repository root is `root`: `root` itself when none is declared, else the declared absolute path. */
 function declaredOriginalRootV1(root:string,declared:unknown):string{
  if(declared===undefined)return root;
- if(typeof declared!=="string"||resolve(declared)!==declared)throw Error("Original workspace root required");
+ if(typeof declared!=="string"||resolve(declared)!==declared)throw refuseCachingV1("invalid","artifacts.original-workspace-root-required");
  return declared;
+}
+/** 🏠️ The checkout whose machine state (caches, cache stores, Nx graph and namespace storage, runtime entries, leases, journals) the caller uses: the original live checkout inside a command snapshot, else its repository root. Sources stay on `callerRepositoryRootV1`; every path that names state of the machine takes its root from here. */
+export function callerMachineRootV1(value:unknown):string{return machineRootOfV1({workspaceRoot:callerRepositoryRootV1(value),originalRoot:callerOriginalRootV1(value)});}
+/** 🏠️ The machine workspace a caller's `workspace` names: a path of the caller's own command snapshot maps to the original checkout it copies, the original checkout and every other path stay as they are, so issuers and consumers of machine state agree on one root whichever admitted root they pass. */
+export function callerMachineWorkspaceV1(value:unknown,workspace:string):string{return ownedWorkspaceOfV1({root:callerRepositoryRootV1(value),original:callerOriginalRootV1(value)},workspace)??workspace;}
+/** 📸️ The source path a path of the caller's original checkout names: below the original checkout it maps to the same place of the caller's repository root (its command snapshot), every other path stays. Machine state keeps `callerMachineWorkspaceV1`; sources, working directories and manifests of a snapshot caller take their path from here, so none is read from the live tree.
+ * @see ./🧪️tests/🏠️source-path/🟦️.ts */
+export function callerSourcePathV1(value:unknown,path:string):string{
+ const root=callerRepositoryRootV1(value),original=callerOriginalRootV1(value);
+ if(root===original)return path;
+ const local=relative(resolve(original),resolve(path));
+ return local===".."||local.startsWith(".."+sep)||isAbsolute(local)?path:join(root,local);
+}
+/** 🧭️ Projects only the already-admitted runtime script, leaving every literal owner argument and machine path intact. */
+export function callerSourceCommandArgumentsV1(value:unknown,program:string,args:readonly string[]):string[]{
+ const result=[...args],repo=/(?:^|[\\/])repo(?:\.exe)?$/u.test(program),bun=/(?:^|[\\/])bun(?:\.exe)?$/u.test(program),node=/(?:^|[\\/])node(?:\.exe)?$/u.test(program);if(!repo&&!bun&&!node)return result;
+ let index=bun&&result[0]==="run"?1:0;if(repo)while(index<result.length){if(result[index]==="--watch"||result[index]!.startsWith("--cwd="))index++;else if(result[index]==="--cwd")index+=2;else break;}
+ const path=result[index];if(path&&isAbsolute(path)&&path.endsWith("📜️script.ts"))result[index]=callerSourcePathV1(value,path);return result;
 }
 /** 🪞️ Whether `path` is the checkout of the caller: its issued repository root (command snapshot or live checkout) or the original checkout that snapshot copies, read from the issued capabilities and never from the environment. The single law behind every "this workspace belongs to the caller" check; foreign checkouts, parents and paths below the root are refused. */
 export function sameCallerCheckoutV1(value:unknown,path:string):boolean{return sameCheckoutRootsV1({root:callerRepositoryRootV1(value),original:callerOriginalRootV1(value)},path);}

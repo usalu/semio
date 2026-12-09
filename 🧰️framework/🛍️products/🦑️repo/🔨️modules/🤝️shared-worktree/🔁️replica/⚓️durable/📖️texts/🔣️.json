@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "languages": ["en", "de"],
+ "messages": {
+  "finding.torn-restored": {
+   "en": "{count} file(s) held only NUL bytes at their recorded size, the trace of an apply cut off by a crash; they were restored from the store and not published. Examples: {paths}. The check `bugchecks` of `preflight` in the topology folder lists the kernel crashes of the machine.",
+   "de": "{count} Datei(en) enthielten in ihrer erfassten Größe nur NUL-Bytes, die Spur einer durch einen Absturz abgebrochenen Anwendung; sie wurden aus dem Speicher wiederhergestellt und nicht veröffentlicht. Beispiele: {paths}. Die Prüfung `bugchecks` von `preflight` im Topologie-Ordner listet die Kernel-Abstürze der Maschine."
+  }
+ }
+}

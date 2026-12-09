@@ -4,7 +4,7 @@ import type { SemioColorspace, SemioImageFrame, SemioImageMetadataEntry } from "
 
 export interface SemioImageFrameDiff {
   delayMs?: number;
-  rgba8?: number[];
+  rgba8?: Uint8Array;
 }
 export interface IndexModified<D> { index: number; diff: D }
 export interface IndexAdded<T> { index: number; item: T }
@@ -26,8 +26,8 @@ export interface SemioImageDiff {
   height?: number;
   colorspace?: SemioColorspace;
   bitDepth?: number;
-  /** 🫥️ tri-state: absent = unchanged, null = cleared, string = set (hex) */
-  icc?: number[] | null;
+  /** 🫥️ tri-state: absent = unchanged, null = cleared, octets = set */
+  icc?: Uint8Array | null;
   frames?: SemioImageFramesDiff;
   metadata?: SemioImageMetadataDiff;
 }

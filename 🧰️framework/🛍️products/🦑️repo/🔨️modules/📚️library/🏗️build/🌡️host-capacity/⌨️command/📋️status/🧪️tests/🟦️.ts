@@ -8,6 +8,7 @@ import fixture from "./report.json" with {type:"json"};
 import diskSchema from "../../../🧹️disk-watermark/🧬️schema/🔣️.json" with {type:"json"};
 import waitSchema from "../../../⏳️unit-waits/🧬️schema/🔣️.json" with {type:"json"};
 import diskPolicy from "../../../🧹️disk-watermark/🔣️.json" with {type:"json"};
+import sealedSchema from "../../../../🏛️sealed/📊️status/🧬️schema/🔣️.json" with {type:"json"};
 import reportSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import hostSchema from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json" with {type:"json"};
 import wardenSchema from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json" with {type:"json"};
@@ -28,7 +29,7 @@ test.skipIf(!executable||!output)("the direct capacity CLI matches independent r
   expect(result.exitCode,result.stderr.toString()).toBe(0);
   return result.stdout.toString();
  };
- const ajv=new Ajv({strict:false});ajv.addSchema([hostSchema,wardenSchema,diskSchema,waitSchema]);
+ const ajv=new Ajv({strict:false});ajv.addSchema([hostSchema,wardenSchema,diskSchema,waitSchema,sealedSchema]);
  const valid=ajv.compile(reportSchema);
  const base={...process.env,SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"",SEMIO_HOST_CAPACITY_CORES:"",SEMIO_AGENT_SESSION_DIRECTORY:session};
  native(["--json"],{...base,SEMIO_LANGUAGE:"en"});

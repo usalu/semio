@@ -59,6 +59,7 @@ export type Paint2dScene = {
   readonly editingOptions:Paint2dEditingOptions;
   readonly selectionMerge?: "replace" | "add" | "subtract" | "intersect";
   readonly selectionCancellation?: { readonly actor:string; readonly appInstanceId:number; readonly windowId:string; readonly operationId:string; readonly generation:string };
+  /** 👁️ `viewer` is camera-only; `navigator` links a composite. */
   readonly viewMode: string;
   readonly compositeViewportJson?: string;
   readonly compositeWindowId?: string;

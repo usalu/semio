@@ -121,9 +121,12 @@ impl FemGumballTransient {
         from_reference(entries.iter().fold(to_reference(document), |state, mutation| protocol::apply_diff_cold(protocol::ColdMutation::diff(mutation, &state).diff(), &state).unwrap_or(state)))
     }
 
-    /// 🔑️ The identity of the preview of `base`: the base revision and every open gesture's provisional entries, hashed.
-    fn preview_key(&self, base: &[u8; 32]) -> u64 {
+    /// 🔑️ The identity of the preview of `base`: the base revision and every open gesture's provisional entries, hashed; `None` while no open gesture holds an entry, so nothing is painted but the committed document.
+    pub fn preview_key(&self, base: &[u8; 32]) -> Option<u64> {
         use std::hash::{Hash, Hasher};
+        if self.gestures.iter().all(|entry| entry.gesture.entries.is_empty()) {
+            return None;
+        }
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         base.hash(&mut hasher);
         for entry in &self.gestures {
@@ -133,103 +136,7 @@ impl FemGumballTransient {
                 format!("{:?}", provisional.mutation).hash(&mut hasher);
             }
         }
-        hasher.finish()
-    }
-
-    /// 🧠️ Lends the instance's resident preview cache to `act`; `None` when the instance already closed its sessions.
-    fn lend<S: semio_framework_value::retirement::RetireOwned, T>(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, act: impl FnOnce(&mut GesturePreviewCache<S>) -> T) -> Option<T> {
-        let mut act = Some(act);
-        owner.with_inference_session_cold(PREVIEW_SESSION, GesturePreviewCache::<S>::default, |cache| Ok(act.take().map(|act| act(cache)))).ok().flatten()
-    }
-
-    /// 👁️ Paints with the preview of `document` under every open gesture, built once per tick and kept in the mounted instance's resident cache so no render pays for the snapshot or its retirement: a render of the same tick (the sibling window) reuses it, the next tick or the gesture's end hands the superseded one to `retire`, the owner-less funded close, never to the interactive turn's grant. Without a base revision nothing is kept and the preview retires right after `paint`.
-    #[expect(clippy::too_many_arguments, reason = "One preview resolution: the instance's resident cache, the base revision, the document with its two reference conversions, the funded retirement and the painter.")]
-    pub fn with_preview<S, R, M, T>(
-        &self,
-        owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
-        base: Option<[u8; 32]>,
-        document: &S,
-        to_reference: impl FnOnce(&S) -> R,
-        from_reference: impl FnOnce(R) -> Option<S>,
-        retire: fn(S),
-        paint: impl FnOnce(Option<&S>) -> T,
-    ) -> T
-    where
-        S: semio_framework_value::retirement::RetireOwned,
-        R: Clone,
-        M: semio_framework_value::FromValue + protocol::ColdMutation<R>,
-    {
-        let Some(entries) = self.open_entries::<M>() else {
-            Self::lend(owner, |cache: &mut GesturePreviewCache<S>| cache.clear(retire));
-            return paint(None);
-        };
-        let key = base.map(|base| self.preview_key(&base));
-        let cached = key.and_then(|key| Self::lend(owner, |cache: &mut GesturePreviewCache<S>| cache.take(key, retire)).flatten());
-        let snapshot = cached.or_else(|| Self::fold(&entries, document, to_reference, from_reference));
-        let painted = paint(snapshot.as_ref());
-        match (key, snapshot) {
-            (Some(key), Some(snapshot)) => {
-                let mut held = Some(snapshot);
-                Self::lend(owner, |cache: &mut GesturePreviewCache<S>| held.take().map(|snapshot| cache.put(key, snapshot, retire)));
-                held.into_iter().for_each(retire);
-            }
-            (None, Some(snapshot)) => retire(snapshot),
-            (_, None) => {}
-        }
-        painted
-    }
-}
-
-/// 🏷️ The name of the preview cache among the sessions of a mounted instance.
-const PREVIEW_SESSION: &str = "fem.gumball-preview";
-
-/// 🗄️ One preview snapshot with the key of the tick it was built for.
-#[derive(semio_framework_value::RetireOwned)]
-struct CachedPreview<S: semio_framework_value::retirement::RetireOwned> {
-    key: u64,
-    snapshot: S,
-}
-
-/// 🗄️ The preview snapshot of the open gesture, resident in the mounted instance's operation owner beside its other sessions: built on a tick, reused by every window of that tick, handed to the owner-less funded close when superseded or cleared, and retired by the instance's own funded close ladder if the instance closes first.
-#[derive(semio_framework_value::RetireOwned)]
-pub struct GesturePreviewCache<S: semio_framework_value::retirement::RetireOwned> {
-    slot: Option<CachedPreview<S>>,
-}
-
-impl<S: semio_framework_value::retirement::RetireOwned> Default for GesturePreviewCache<S> {
-    fn default() -> Self {
-        Self { slot: None }
-    }
-}
-
-impl<S: semio_framework_value::retirement::RetireOwned> GesturePreviewCache<S> {
-    /// 🎟️ The snapshot cached for `key`; a snapshot cached for another key retires through `retire` and `None` comes back.
-    pub fn take(&mut self, key: u64, retire: fn(S)) -> Option<S> {
-        let cached = self.slot.take()?;
-        if cached.key == key {
-            return Some(cached.snapshot);
-        }
-        retire(cached.snapshot);
-        None
-    }
-
-    /// 📥️ Keeps `snapshot` for `key`; a snapshot it displaces retires through `retire`.
-    pub fn put(&mut self, key: u64, snapshot: S, retire: fn(S)) {
-        if let Some(displaced) = self.slot.replace(CachedPreview { key, snapshot }) {
-            retire(displaced.snapshot);
-        }
-    }
-
-    /// 🧹️ Hands the cached snapshot, if any, to `retire`.
-    pub fn clear(&mut self, retire: fn(S)) {
-        if let Some(cached) = self.slot.take() {
-            retire(cached.snapshot);
-        }
-    }
-
-    /// 🫙️ Whether no snapshot is cached.
-    pub fn is_empty(&self) -> bool {
-        self.slot.is_none()
+        Some(hasher.finish())
     }
 }
 //#endregion 🔖️State

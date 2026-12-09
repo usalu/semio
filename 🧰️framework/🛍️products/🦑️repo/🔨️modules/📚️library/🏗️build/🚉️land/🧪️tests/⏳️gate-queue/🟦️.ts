@@ -8,7 +8,7 @@ import {join} from "node:path";
 import {landTestFilesV1,type LandTestRequestV1} from "../../🔬️gates/🟦️.ts";
 
 type Run=NonNullable<NonNullable<Parameters<typeof landTestFilesV1>[1]>["run"]>;
-type Ports={run:{capacityWaitMs:number;capacityQueuedSinceMs:number;capacitySignal:AbortSignal}};
+type Ports={run:{capacityWaitMs:number|null;capacityQueuedSinceMs:number;capacitySignal:AbortSignal}};
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-land-queue-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const sleep=(milliseconds:number)=>new Promise(accept=>setTimeout(accept,milliseconds));
 const document=(file:string,status="passed")=>JSON.stringify({version:1,status:status==="passed"?"passed":"incomplete",files:[{file,status}]},null,2).split("\n");
@@ -82,4 +82,18 @@ test("a spent deadline reports the waiting file and every later file expired wit
  expect(outcome.passed).toBe(false);expect(outcome.failures).toEqual([]);
  expect(outcome.expired?.map(row=>row.file)).toEqual(["stuck.ts","later.ts","last.ts"]);
  expect(outcome.expired![0]!.holder).toContain("3 ahead");expect(outcome.expired![1]!.holder).toContain("3 ahead");
+}));
+
+test("a landing check without a deadline queues without a bound, keeps saying where it stands past any former deadline, and only a cancellation ends it",scratch(async directory=>{
+ const given:Ports[]=[],notices:string[]=[],stop=new AbortController(),run=(async(_root:string,_args:readonly string[],_environment:NodeJS.ProcessEnv,_out:(line:string)=>void,ports:unknown)=>{
+  given.push(ports as Ports);
+  process.stderr.write("[capacity] waiting 3s for test-file: swap is crowded (need 512 MB; 1 ahead); behind holder-9\n");
+  await new Promise<void>(accept=>(ports as Ports).run.capacitySignal.addEventListener("abort",()=>accept(),{once:true}));
+  return 3;
+ }) as unknown as Run,{deadlineMilliseconds:_dropped,...open}=rule;
+ setTimeout(()=>stop.abort(),400);
+ const outcome=await landTestFilesV1({overlay:directory,files:["a.ts","b.ts"],signal:stop.signal,notice:line=>notices.push(line)},{run,grantWait:open});
+ expect(given[0]!.run.capacityWaitMs).toBeNull();expect(outcome.expired).toEqual([]);expect(outcome.passed).toBe(false);
+ const said=notices.filter(line=>line.startsWith("tests:"));
+ expect(said.length).toBeGreaterThanOrEqual(2);expect(said.every(line=>line.includes("without a deadline"))).toBe(true);expect(said.some(line=>line.includes("holder-9"))).toBe(true);
 }));

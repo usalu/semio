@@ -139,7 +139,7 @@ fn retained_vcs_cancel_restores_every_partially_retired_redo_owner() {
     let mut source = FlowVcsSource::new(FlowLayoutEntry { id: "source".into(), layout: Some(WidgetLayout { x: 22.0, y: 23.0 }) });
     let handle = session.begin_set_layout(session.authority(), &mut source).expect("new branch");
     let slot = usize::from(handle.slot);
-    while session.operations[slot].as_ref().expect("operation").cursor.phase != FlowVcsCursorPhase::RetireRedo {
+    while session.operations[slot].as_ref().expect("operation").cursor.phase() != FlowVcsCursorPhase::RetireRedo {
         session.poll(handle, retained_grant()).expect("reach redo retirement");
     }
     for expected in 1..=3 {
@@ -163,7 +163,7 @@ fn retained_vcs_cancel_restores_each_split_publication_boundary() {
         let mut source = FlowVcsSource::new(FlowLayoutEntry { id: "source".into(), layout: Some(WidgetLayout { x: 31.0, y: 32.0 }) });
         let handle = session.begin_set_layout(session.authority(), &mut source).expect("publication cursor");
         let slot = usize::from(handle.slot);
-        while session.operations[slot].as_ref().expect("operation").cursor.phase != target {
+        while session.operations[slot].as_ref().expect("operation").cursor.phase() != target {
             session.poll(handle, retained_grant()).expect("reach publication boundary");
         }
         if target == FlowVcsCursorPhase::PublishVisibility {
@@ -209,7 +209,7 @@ fn retained_vcs_cancel_restores_each_document_replacement_boundary() {
         let mut source = FlowVcsSource::new(replacement);
         let handle = session.begin_replace_document(session.authority(), &mut source).expect("replacement cursor");
         let slot = usize::from(handle.slot);
-        while session.operations[slot].as_ref().expect("operation").cursor.phase != target {
+        while session.operations[slot].as_ref().expect("operation").cursor.phase() != target {
             session.poll(handle, retained_grant()).expect("reach replacement boundary");
         }
         session.cancel(handle, retained_grant()).expect("cancel replacement boundary");

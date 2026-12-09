@@ -1,7 +1,7 @@
 import {withRepositoryRuntimeEntriesV1} from "../../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {profilePhaseV1} from "../../../🏗️build/⏱️profile/🟨️.mjs";
-import {prepareNxDaemonNativeV1} from "./🧲️native/🟦️.ts";
+import {prepareOwnedNodeNativeV1} from "../../../🏗️build/📥️source/🔏️closure/🟢️node/🧲️native/🟦️.ts";
 import {withRepositoryToolingStoreV1} from "../../💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
 import {withNxDaemonServiceBirthV1} from "./🚦️service/🟦️.ts";
 import {graphCheckoutRootV1,graphResourceLeaseDirectoryV1} from "./🗃️lease-directory/🟦️.ts";
@@ -26,11 +26,11 @@ export type NxDaemonStartupStepsV1=Readonly<{
 const steps:NxDaemonStartupStepsV1=Object.freeze({
  receive:(environment,run)=>receiveScriptProcessInvocation(environment,run),
  admit:original=>scriptCompilerAdmissionControlV1(original,"nx:daemon-startup",0),
- native:prepareNxDaemonNativeV1,
+ native:prepareOwnedNodeNativeV1,
  entries:(original,control,run)=>withRepositoryRuntimeEntriesV1(readNativeCallerAuthorityV1(original.capabilities).repositoryRoot,original,control,run),
  store:(original,control,run)=>withRepositoryToolingStoreV1(graphCheckoutRootV1(),original,control,(_store,storePhase)=>run(storePhase)),
  birth:(original,phase,namespace,toolingIdentity,environment,run)=>withNxDaemonServiceBirthV1(original,phase,namespace,toolingIdentity,environment,run),
- lease:(phase,resource,run)=>withResourceLeases({directory:graphResourceLeaseDirectoryV1(),resources:[{resource,mode:"exclusive"}],signal:phase.signal,control:phase},run)
+ lease:(phase,resource,run)=>withResourceLeases({directory:graphResourceLeaseDirectoryV1(graphCheckoutRootV1()),resources:[{resource,mode:"exclusive"}],signal:phase.signal,control:phase},run)
 });
 
 /** 🏁️ One namespace's original clients recheck physical readiness before starting its immutable daemon. The exclusive start lease is the innermost lease of the start (class `daemon-startup`, the highest rank): the store, the images, the toolkit use and the namespace are opened first, so the start never holds it across a storage wait. */

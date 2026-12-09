@@ -1112,3 +1112,50 @@ describe("Disabled tree row", () => {
     expect(states()).toEqual(["true", "true", null]);
   });
 });
+
+describe("Tree value column", () => {
+  const longValue = "layout.layout.with.a.very.long.value.path";
+  const mount = () => render(<Tree sections={[{ id: "inspection", label: "Inspection", defaultOpen: true, items: [{ id: "row", label: "Layout", control: longValue }, { id: "toggle", label: "Snap to Baseline", control: <button type="button" data-detail-panel-control="fit">Toggle</button> }] }]} />);
+
+  it("sizes the value column to its content between the token floor and a share of the row, so a long value is never cut by a fixed column", () => {
+    const view = mount();
+    const grid = view.container.querySelector<HTMLElement>('[id="row"] [data-slot="tree-label"]')!.closest<HTMLElement>(".grid")!;
+    expect(grid.style.gridTemplateColumns).toMatch(/^minmax\(0(px)?, 1fr\) minmax\(min\(.+, 60%\), max-content\)$/);
+  });
+
+  it("truncates a long value inside its cell and keeps the full text as a tooltip", () => {
+    const view = mount();
+    const text = view.container.querySelector<HTMLElement>('[id="row"] [data-slot="tree-value-text"]')!;
+    expect(text.textContent).toBe(longValue);
+    expect(text.getAttribute("title")).toBe(longValue);
+    expect(text.className).toMatch(/(?:^|\s)truncate(?:\s|$)/);
+    expect(text.className).toMatch(/(?:^|\s)min-w-0(?:\s|$)/);
+  });
+
+  it("clips every control to the value cell so none renders outside the row", () => {
+    const view = mount();
+    for (const id of ["row", "toggle"]) {
+      const cell = view.container.querySelector<HTMLElement>(`[id="${id}"] [data-slot="tree-item-control"]`)!;
+      expect(cell.className).toMatch(/(?:^|\s)min-w-0(?:\s|$)/);
+      expect(cell.className).toMatch(/(?:^|\s)max-w-full(?:\s|$)/);
+      expect(cell.className).toMatch(/(?:^|\s)overflow-x-clip(?:\s|$)/);
+    }
+  });
+
+  it("shares one value text between a data-view control and a row description, both with a tooltip and a cap", () => {
+    const view = render(<Tree sections={[{ id: "s", label: "S", defaultOpen: true, items: [{ id: "described", label: "Layout", description: longValue }, { id: "valued", label: "Page", control: longValue }] }]} />);
+    for (const [id, slot] of [["described", "tree-description"], ["valued", "tree-value-text"]] as const) {
+      const text = view.container.querySelector<HTMLElement>(`[id="${id}"] [data-slot="${slot}"]`)!;
+      expect(text.getAttribute("title"), id).toBe(longValue);
+      expect(text.className, id).toMatch(/(?:^|\s)truncate(?:\s|$)/);
+      expect(text.className, id).toMatch(/(?:^|\s)shrink-0(?:\s|$)/);
+    }
+  });
+
+  it("pads the row content trailing edge so a value or control never sits flush against the panel edge", () => {
+    const view = mount();
+    for (const id of ["row", "toggle"]) {
+      expect(view.container.querySelector<HTMLElement>(`[id="${id}"] [data-slot="tree-row-content"]`)!.style.paddingInlineEnd, id).not.toBe("");
+    }
+  });
+});

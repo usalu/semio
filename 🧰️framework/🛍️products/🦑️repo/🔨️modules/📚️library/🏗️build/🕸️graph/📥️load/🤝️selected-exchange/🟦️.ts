@@ -5,6 +5,7 @@ import {REAPI_V1,decodeProtobufV1,encodeProtobufV1} from "../../../🌐️remote
 import {neutralizeRootV1,expandRootV1,packGraphDocumentV1,unpackGraphDocumentsV1,graphDocumentLimitV1,graphRetentionManifestV1,type GraphDocumentV1,type GraphFleetClientV1} from "../../../🪪️graph-state/🛰️exchange/🟦️.ts";
 import {neutralRowsV1,localizeRowsV1,portableRowsPolicyV1,type HostV1,type ObservationRowV1} from "../../../🪪️graph-state/📦️project-records/🧳️portable/🟦️.ts";
 import {streamSelectedDocumentsV1} from "./🌊️streamed/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🏛️ The declared policy of the exchange of sealed selected generations: the semantics revision (part of every head key), the claim lease, the bounded wait and the limits.
  * @see ./🧬️schema/🔣️.json */
@@ -154,7 +155,7 @@ async function fetchSelectedGenerationV1(input:Readonly<{client:GraphFleetClient
   const blobs:GraphDocumentV1[]=[];
   input.say?.("fetching",{documents:found.entries.length,owners:Object.keys(found.head.owners).length});
   for(const entry of found.entries){const bytes=await client.getBlob(entry.hash,entry.size);if(bytes===undefined||sha(bytes)!==entry.hash)return"fault";blobs.push({name:entry.path,bytes});}
-  const documents=new Map(unpackGraphDocumentsV1(blobs).map(document=>[document.name,document.bytes])),own=(name:string)=>{const bytes=documents.get(name);if(bytes===undefined)throw Error("document missing: "+name);return expandRootV1(bytes,input.host.root);};
+  const documents=new Map(unpackGraphDocumentsV1(blobs).map(document=>[document.name,document.bytes])),own=(name:string)=>{const bytes=documents.get(name);if(bytes===undefined)throw refuseBuildV1("failed","graph.document-missing",{name:String(name)});return expandRootV1(bytes,input.host.root);};
   const owners=JSON.parse(Buffer.from(documents.get("owners")!).toString("utf8")) as {rows:Record<string,ObservationRowV1[]>};
   for(const [owner,digest] of Object.entries(found.head.owners))if(selectedOwnerDigestV1(owners.rows[owner]??[])!==digest)return"fault";
   if(Object.keys(owners.rows).length!==Object.keys(found.head.owners).length)return"fault";

@@ -1,2 +1,10 @@
 semio layout.layout.cmd v1
+# Demo session: load the demo layout, add a page, then place a text frame on it
 action=demo
+steps=[
+  addPage
+  addFrame kind=text x=48 y=120
+  zoomToPage
+]
+actor=example
+started="0"

@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { parserTypescriptV1 } from "../../../🚀️bootstrap/📦️parsers/🟨️.mjs";
 import { dirname, isAbsolute, join, relative, resolve, posix } from "node:path";
 import { loadCatalogBuildProvidersV1, catalogBuildContributionForManifestV1 } from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts";
-import { importObservedModuleV1, memoizedObservedAsyncComputationV1, observedSourceAnalysisPairV1, observedRequireResolve, observedTypeScriptHost, observedFs, recordRegistryOwnerV1, memoizedObservedComputationV1, observedFieldV1, registerFieldExtractorV1, withObservationRoundV1, observeGlobalFactV1, observeDetachedSyncV1, observedBoundedSourceTextV1, retainObservedRowsV1, observationScopeV1, registerGlobalFactV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
+import { createRoundTableV1, importObservedModuleV1, memoizedObservedAsyncComputationV1, observedSourceAnalysisPairV1, observedRequireResolve, observedTypeScriptHost, observedFs, recordRegistryOwnerV1, memoizedObservedComputationV1, observedFieldV1, registerFieldExtractorV1, withObservationRoundV1, observeGlobalFactV1, observeDetachedSyncV1, observedBoundedSourceTextV1, retainObservedRowsV1, observationScopeV1, registerGlobalFactV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { generatorContractReadHoldsV1, selectIgnoredOutputContractsV1, trackGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
 import { pathToFileURL } from "node:url";
 import * as loadedProjectInputs from "../../../../🏗️build/📥️inputs/🟨️.mjs";
@@ -29,7 +29,7 @@ const { existsSync, lstatSync, readFileSync, readdirSync } = observedFs;
 
 /** 🏷️ Names this component as its roster entry does. */
 export const component = "owner-discovery";
-let buildPath, POLICY, WORKSPACE_POLICY, exampleCollectionPath, yieldInferenceV1, readPhysicalSource, requirePhysicalSourceV1, importRevision, PROJECT_BASENAME, nativeDependencyRoots, libraryBootstrap, readToml, createScriptInputCache, cargoTargets, componentBuildTargets, printDocumentTargets, readTaxonomyProjectionV1, owned, playgroundSessionTargets, playgroundPreparationTargets, collectPlaygroundCatalog, playgroundSiteTargetsForAdmissionV1, targetWithDefaults, SCRIPT_BASENAME, loaded, targetScriptSources, projectWithDefaults, withNativePreparation, LIBRARY_ROOT, EXAMPLE_COLLECTIONS, WORKSPACE_OWNERSHIP, relativeScriptInputs, prepareSourceAnalysesV1, buildImportResourceV1, workspacePackageModuleV1;
+let buildPath, POLICY, WORKSPACE_POLICY, exampleCollectionPath, yieldInferenceV1, readPhysicalSource, requirePhysicalSourceV1, importRevision, PROJECT_BASENAME, nativeDependencyRoots, libraryBootstrap, readToml, createScriptInputCache, cargoTargets, componentBuildTargets, printDocumentTargets, readTaxonomyProjectionV1, owned, playgroundSessionTargets, playgroundPreparationTargets, collectPlaygroundCatalog, playgroundSiteTargetsForAdmissionV1, targetWithDefaults, SCRIPT_BASENAME, loaded, targetScriptSources, projectWithDefaults, withNativePreparation, withReleasePipelinePreparation, componentCrateRoots, LIBRARY_ROOT, EXAMPLE_COLLECTIONS, WORKSPACE_OWNERSHIP, relativeScriptInputs, prepareSourceAnalysesV1, buildImportResourceV1, workspacePackageModuleV1;
 
 /** 🔌️ Binds this component's dependencies from the revision registry once its needs are wired. */
 export function wire(registry) {
@@ -37,7 +37,7 @@ export function wire(registry) {
   ({ yieldInferenceV1, createScriptInputCache, targetScriptSources, relativeScriptInputs, buildImportResourceV1, workspacePackageModuleV1 } = registry.scriptInputs);
   ({ importRevision, libraryBootstrap, loaded } = registry.bootstrap);
   ({ nativeDependencyRoots, readToml, withNativePreparation } = registry.nativeManifests);
-  ({ cargoTargets, componentBuildTargets, printDocumentTargets } = registry.componentTargets);
+  ({ cargoTargets, componentBuildTargets, printDocumentTargets, withReleasePipelinePreparation, componentCrateRoots } = registry.componentTargets);
   ({ readTaxonomyProjectionV1, prepareSourceAnalysesV1 } = registry.sourceAnalyses);
   ({ playgroundSessionTargets, playgroundPreparationTargets, collectPlaygroundCatalog, playgroundSiteTargetsForAdmissionV1 } = registry.playgroundTargets);
   ({ targetWithDefaults } = registry.targetPolicy);
@@ -162,12 +162,17 @@ export async function catalogNativeManifestCandidatesV1(workspaceRoot,registry,a
  return result;
 }
 
+/** 🪗️ Names the file a catalog provider module is imported from: a captured implementation runs only the image it was admitted with, so a provider resolves under that image root even when the project source is a snapshot elsewhere; an uncaptured run imports it from the project source. */
+export function catalogProviderModuleV1(path,workspaceRoot,captured) {
+  return join(captured?.root??workspaceRoot,path);
+}
+
 /** 📖️ Loads only the caller-declared optional providers and verifies current producer authority. */
 export async function catalogBuildContributionsV1(workspaceRoot,providers) {
   const catalogContributions=await loadCatalogBuildProvidersV1(providers,{
     readText(path){return readFileSync(join(workspaceRoot,path),"utf8");},
     kind(path){try{const stat=lstatSync(join(workspaceRoot,path));return stat.isSymbolicLink()?"symlink":stat.isDirectory()?"directory":stat.isFile()?"file":null;}catch(error){if(error.code==="ENOENT")return null;throw error;}},
-    async load(path){const file=join(workspaceRoot,path),captured=importObservedModuleV1(file);if(captured!==undefined)return captured;return importRevision(pathToFileURL(file),createHash("sha256").update(readPhysicalSource(file)).digest("hex"));},
+    async load(path){const file=join(workspaceRoot,path),captured=importObservedModuleV1(file);if(captured!==undefined)return captured;return importRevision(pathToFileURL(catalogProviderModuleV1(path,workspaceRoot,import.meta.semioCapturedPhysicalSources)),createHash("sha256").update(readPhysicalSource(file)).digest("hex"));},
   });
   for(const owner of catalogContributions){for(const input of owner.inputs)readFileSync(join(workspaceRoot,input));const project=JSON.parse(readFileSync(join(workspaceRoot,owner.projectRoot,PROJECT_BASENAME),"utf8"));if(project.name!==owner.project||!project.targets?.[owner.generateTarget])throw Error("Catalog build producer is absent from its owner's project");}
   return catalogContributions;
@@ -359,6 +364,12 @@ async function nativeAuthoredDiscoveryV1(owner,targets,text,declaration,context)
  return {facts,scriptPath,packageText:source.value.package};
 }
 
+/** 🧩️ The crate roots of the plugin and extension components of the registry, the crates the driver of a release orchestrator compiles: the assembly derives them from the discovered Cargo manifests, so the admission derives the same roots from the Cargo manifests of the registered owners and their native roots.
+ * @see ../🧩️component-targets/🟨️.mjs */
+function registryComponentRootsV1(registry,workspaceRoot){
+ return componentCrateRoots(registry.owners.flatMap(owner=>[...owner.manifest.endsWith("Cargo.toml")?[owner.manifest]:[],...(owner.nativeRoots??[]).map(root=>root==="."?"Cargo.toml":root+"/Cargo.toml")]),workspaceRoot);
+}
+
 /** 🚪️ Observes one canonical owner and only its selected executable source closures. */
 export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,inputNames=[]){
  await libraryBootstrap;const {workspaceRoot}=context,nativeCache=context.nativeCache??new Map(),nativeClosures=context.nativeClosures??new Map();
@@ -406,6 +417,7 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
  const declaredCompileEntries=new Map(),compileModules=new Map();
  if(targets.length||inputNames.length){
   await stage("normalization");const normalized=await projectWithDefaults({...json,targets:{...json.targets,...selected}},owner.root,join(workspaceRoot,owner.root),workspaceRoot,contracts,new Map(),undefined,scripts,undefined,"source",targets,inputNames);await stage("native-preparation");if(nativeTargets.length){const preparing={...normalized,targets:Object.fromEntries(nativeTargets.map(([name])=>[name,normalized.targets[name]]))};withNativePreparation(preparing,workspaceRoot,contracts,nativeCache,byRoot,nativeClosures);normalized.targets={...normalized.targets,...preparing.targets};if(preparing.metadata!==undefined)json.metadata=normalized.metadata=preparing.metadata;for(const[name,target]of Object.entries(preparing.targets))if(!Object.hasOwn(json.targets,name))json.targets[name]=target;}
+  const pipelineTargets=Object.entries(normalized.targets).filter(([name,target])=>targets.includes(name)&&target.metadata?.semio?.release);if(pipelineTargets.length){const preparing={...normalized,targets:Object.fromEntries(pipelineTargets)};withReleasePipelinePreparation(preparing,workspaceRoot,contracts,registryComponentRootsV1(registry,workspaceRoot),nativeCache,nativeClosures);normalized.targets={...normalized.targets,...preparing.targets};}
   const named={...WORKSPACE_POLICY.namedInputs,...normalized.namedInputs},scans=[],active=new Set();
   const expand=(values,patterns,target)=>{for(const value of values){if(typeof value!=="string"){
    if(value===null||typeof value!=="object"||Array.isArray(value))throw Error("Closed selected source input required");
@@ -489,7 +501,7 @@ const wasmFileTextV1=file=>{
  return text;
 };
 /** 🪞️ The digest of the Wasm compile index of one registry, asked once per validation round: the index is a pure function of the registry and of declarations that do not move inside a round, and a stored record asks it once per `global` row (hundreds per owner, each a pass over every owner of the registry). */
-const wasmIndexRoundsV1=new WeakMap();
+const wasmIndexRoundsV1=createRoundTableV1();
 registerOwnerRegistryQuestionV1("wasm-index",(registry,_arguments,workspaceRoot)=>{
  const round=observationRoundV1();let digests;
  if(round!==undefined&&round!==null&&typeof round==="object"){digests=wasmIndexRoundsV1.get(round);if(digests===undefined){digests=new Map();wasmIndexRoundsV1.set(round,digests);}const known=digests.get(workspaceRoot);if(known!==undefined&&known.registry===registry)return known.digest;}

@@ -14,6 +14,7 @@ pub type OriginalRetirementOutcome<T=RetainedCloneStep>=RetainedWorkOutcome<T,Or
 pub type OriginalRetirementPoll<T=RetainedCloneStep>=RetainedWorkPoll<T,OriginalRetirementFailure>;
 /// 🚦️ Internal producer control flow preserves Pending separately from genuine owned failures.
 #[doc(hidden)]
+#[derive(Debug)]
 pub enum RetirementPollExit{Pending(u128),Failed(OriginalRetirementFailure)}
 impl From<ValueError> for RetirementPollExit{fn from(error:ValueError)->Self{Self::Failed(error.into())}}
 impl From<OriginalRetirementFailure> for RetirementPollExit{fn from(error:OriginalRetirementFailure)->Self{Self::Failed(error)}}

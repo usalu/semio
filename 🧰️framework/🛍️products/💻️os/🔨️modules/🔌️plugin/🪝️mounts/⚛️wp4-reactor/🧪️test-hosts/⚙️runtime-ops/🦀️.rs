@@ -11,6 +11,7 @@ pub(crate) mod runtime_ops_unit_1 {
     use semio_plugin_reactor_app::PluginApp;
     use semio_plugin_plugin_program::PluginProgram;
     use semio_framework_value::ToValue;
+    use semio_plugin_runtime_ops::ops_wire_limits::{MAX_PUBLIC_ACTION_BODY_BYTES, MAX_PUBLIC_ACTION_STRING_BYTES, runtime_instance_cell, validate_public_action_envelope, validate_public_command_envelope, validate_public_command_json};
     #[cfg(test)]
     include!("../../../../🧪️tests/🔬️plugin-runtime-dff-public-action-admission/🦀️.rs");
 }

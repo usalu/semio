@@ -1,0 +1,680 @@
+{
+ "description": "Workspace cleaner oracle cases: input trees and the plan the TypeScript implementation derives from them (dry run). Materialise every file with the given size (sparse when flagged), age it by ageSeconds (default one day), `git init` the root and track the listed paths.",
+ "cases": [
+  {
+   "id": "workspace-mixed",
+   "mode": "workspace",
+   "dry": true,
+   "files": [
+    {
+     "path": ".🧬semio/🪷repo/stray.txt",
+     "size": 3
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🪷tickets/old/a.md",
+     "size": 5
+    },
+    {
+     "path": "🦑️repo/root.txt",
+     "size": 7
+    },
+    {
+     "path": ".w-g3-ticket",
+     "size": 2
+    },
+    {
+     "path": ".generation3d-x-link",
+     "size": 1
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/🎫️ticket.json",
+     "text": "{\"status\":\"closed\"}"
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/🧾️runs/out.txt",
+     "size": 10
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/🧾️runs/kept.txt",
+     "size": 11
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/🧪️purity-a/p.txt",
+     "size": 12
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/🗑️generated/local.txt",
+     "size": 13
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/📝️notes.md",
+     "size": 14
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-YOUNG/🎫️ticket.json",
+     "text": "{\"status\":\"closed\"}"
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-YOUNG/🧾️runs/fresh.txt",
+     "size": 10,
+     "ageSeconds": 5
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN-ONE/🎫️ticket.json",
+     "text": "{\"status\":\"open\"}"
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN-ONE/🧾️runs/live.txt",
+     "size": 15
+    },
+    {
+     "path": "crate/target/CACHEDIR.TAG",
+     "size": 0
+    },
+    {
+     "path": "crate/target/debug/x.o",
+     "size": 100
+    },
+    {
+     "path": "crate/dist/small.js",
+     "size": 10
+    },
+    {
+     "path": "crate/target-alt/CACHEDIR.TAG",
+     "size": 0
+    },
+    {
+     "path": "web/build/a.txt",
+     "size": 5
+    },
+    {
+     "path": "aux.txt",
+     "size": 4
+    },
+    {
+     "path": "dir/trailing.",
+     "size": 6
+    },
+    {
+     "path": "junk/big.log",
+     "size": 104857601,
+     "sparse": true
+    },
+    {
+     "path": "junk/small.log",
+     "size": 10
+    },
+    {
+     "path": ".gitignore",
+     "text": "*.log\n"
+    },
+    {
+     "path": ".🧬semio/🗺️map/tile.bin",
+     "size": 9
+    },
+    {
+     "path": ".🧬semio/🦑️repo/⚡️cache/c.bin",
+     "size": 9
+    },
+    {
+     "path": "plain/file.txt",
+     "size": 8
+    }
+   ],
+   "tracked": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/🧾️runs/kept.txt",
+    ".gitignore",
+    "plain/file.txt"
+   ],
+   "expected": {
+    "removals": [
+     [
+      "build-artifact",
+      "crate/target",
+      100
+     ],
+     [
+      "build-artifact",
+      "crate/target-alt",
+      0
+     ],
+     [
+      "gitignore",
+      "junk/big.log",
+      104857601
+     ],
+     [
+      "misplaced",
+      ".🧬semio/🦑️repo/🪷tickets",
+      5
+     ],
+     [
+      "misplaced",
+      ".🧬semio/🪷repo",
+      3
+     ],
+     [
+      "misplaced",
+      "🦑️repo",
+      7
+     ],
+     [
+      "root-transient",
+      ".generation3d-x-link",
+      1
+     ],
+     [
+      "root-transient",
+      ".w-g3-ticket",
+      2
+     ],
+     [
+      "ticket-generated",
+      ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/🧪️purity-a",
+      12
+     ],
+     [
+      "ticket-generated",
+      ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/🧾️runs/out.txt",
+      10
+     ],
+     [
+      "windows-illegal",
+      "aux.txt",
+      4
+     ],
+     [
+      "windows-illegal",
+      "dir/trailing.",
+      6
+     ]
+    ],
+    "protected": [
+     ".🧬semio/🗺️map",
+     ".🧬semio/🦑️repo/⚡️cache",
+     ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/CLOSED-ONE/🗑️generated"
+    ]
+   }
+  },
+  {
+   "id": "empty-folders",
+   "mode": "empty-folders",
+   "dry": true,
+   "files": [
+    {
+     "path": "keep/file.txt",
+     "size": 1
+    },
+    {
+     "path": ".🧬semio/🗺️map/tile.bin",
+     "size": 1
+    }
+   ],
+   "dirs": [
+    "empty-a",
+    "nested/empty-b/deeper",
+    "keep/inner-empty",
+    "node_modules/skipped",
+    ".🧬semio/🗺️map/empty-protected"
+   ],
+   "expected": {
+    "removals": [
+     [
+      "empty-folder",
+      "empty-a",
+      0
+     ],
+     [
+      "empty-folder",
+      "keep/inner-empty",
+      0
+     ],
+     [
+      "empty-folder",
+      "nested/empty-b/deeper",
+      0
+     ]
+    ],
+    "protected": []
+   }
+  },
+  {
+   "id": "marker-only-folders",
+   "mode": "marker-only-folders",
+   "dry": true,
+   "files": [
+    {
+     "path": "only/🚫️.absent",
+     "size": 0
+    },
+    {
+     "path": "only/sub/📌️.empty.md",
+     "size": 0
+    },
+    {
+     "path": "mixed/🚫️.absent",
+     "size": 0
+    },
+    {
+     "path": "mixed/real.txt",
+     "size": 3
+    },
+    {
+     "path": "diff/🔺️diff/🚫️.absent",
+     "size": 0
+    },
+    {
+     "path": "notmarker/🚫️.absent",
+     "size": 4
+    }
+   ],
+   "expected": {
+    "removals": [
+     [
+      "marker-only-folder",
+      "only",
+      0
+     ]
+    ],
+    "protected": []
+   }
+  }
+ ],
+ "entries": [
+  {
+   "segments": [],
+   "expected": {
+    "mode": "workspace",
+    "dry": false,
+    "arguments": []
+   }
+  },
+  {
+   "segments": [
+    "--dry"
+   ],
+   "expected": {
+    "mode": "workspace",
+    "dry": true,
+    "arguments": []
+   }
+  },
+  {
+   "segments": [
+    "dry"
+   ],
+   "expected": {
+    "mode": "workspace",
+    "dry": true,
+    "arguments": []
+   }
+  },
+  {
+   "segments": [
+    "empty-folders"
+   ],
+   "expected": {
+    "mode": "empty-folders",
+    "dry": false,
+    "arguments": []
+   }
+  },
+  {
+   "segments": [
+    "empty-folders",
+    "--dry"
+   ],
+   "expected": {
+    "mode": "empty-folders",
+    "dry": true,
+    "arguments": []
+   }
+  },
+  {
+   "segments": [
+    "marker-only-folders",
+    "dry"
+   ],
+   "expected": {
+    "mode": "marker-only-folders",
+    "dry": true,
+    "arguments": []
+   }
+  },
+  {
+   "segments": [
+    "coverage"
+   ],
+   "expected": {
+    "mode": "coverage",
+    "dry": false,
+    "arguments": []
+   }
+  },
+  {
+   "segments": [
+    "coverage",
+    "--dry",
+    "--dry"
+   ],
+   "expected": {
+    "error": true
+   }
+  },
+  {
+   "segments": [
+    "workspace"
+   ],
+   "expected": {
+    "mode": "workspace",
+    "dry": false,
+    "arguments": []
+   }
+  },
+  {
+   "segments": [
+    "workspace",
+    "dry"
+   ],
+   "expected": {
+    "mode": "workspace",
+    "dry": true,
+    "arguments": []
+   }
+  },
+  {
+   "segments": [
+    "taxonomy",
+    "plan",
+    "--ticket",
+    "x"
+   ],
+   "expected": {
+    "mode": "taxonomy",
+    "dry": false,
+    "arguments": [
+     "plan",
+     "--ticket",
+     "x"
+    ]
+   }
+  },
+  {
+   "segments": [
+    "test",
+    "--over",
+    "1"
+   ],
+   "expected": {
+    "mode": "test",
+    "dry": false,
+    "arguments": [
+     "--over",
+     "1"
+    ]
+   }
+  },
+  {
+   "segments": [
+    "nonsense"
+   ],
+   "expected": {
+    "error": true
+   }
+  },
+  {
+   "segments": [
+    "--dry",
+    "--dry"
+   ],
+   "expected": {
+    "error": true
+   }
+  },
+  {
+   "segments": [
+    "--wet"
+   ],
+   "expected": {
+    "error": true
+   }
+  },
+  {
+   "segments": [
+    "empty-folders",
+    "x"
+   ],
+   "expected": {
+    "error": true
+   }
+  }
+ ],
+ "activeBuilds": [
+  {
+   "command": "node nx run @semio-tech/foo:build",
+   "expected": true
+  },
+  {
+   "command": "/x/nx.js run '@semio-tech/foo:test'",
+   "expected": true
+  },
+  {
+   "command": "nx  run   @semio-tech/a",
+   "expected": true
+  },
+  {
+   "command": "nx run other:build",
+   "expected": false
+  },
+  {
+   "command": "unx run @semio-tech/a",
+   "expected": false
+  },
+  {
+   "command": "nx\" run @semio-tech/a",
+   "expected": true
+  },
+  {
+   "command": "nx.js\" run \"@semio-tech/a",
+   "expected": true
+  },
+  {
+   "command": "bun nx run@semio-tech/a",
+   "expected": false
+  },
+  {
+   "command": "ps nx run @semio-tech/",
+   "expected": true
+  },
+  {
+   "command": "nxrun @semio-tech/a",
+   "expected": false
+  }
+ ],
+ "windowsNames": [
+  {
+   "name": "ok.txt",
+   "expected": false
+  },
+  {
+   "name": "aux",
+   "expected": true
+  },
+  {
+   "name": "AUX.txt",
+   "expected": true
+  },
+  {
+   "name": "con.log",
+   "expected": true
+  },
+  {
+   "name": "com1",
+   "expected": true
+  },
+  {
+   "name": "COM9.x",
+   "expected": true
+  },
+  {
+   "name": "com0",
+   "expected": false
+  },
+  {
+   "name": "lpt¹",
+   "expected": true
+  },
+  {
+   "name": "lpt1.tar.gz",
+   "expected": true
+  },
+  {
+   "name": "nul",
+   "expected": true
+  },
+  {
+   "name": "a:b",
+   "expected": true
+  },
+  {
+   "name": "a|b",
+   "expected": true
+  },
+  {
+   "name": "q?",
+   "expected": true
+  },
+  {
+   "name": "trail.",
+   "expected": true
+  },
+  {
+   "name": "trail ",
+   "expected": true
+  },
+  {
+   "name": "  lead",
+   "expected": true
+  },
+  {
+   "name": " lead",
+   "expected": true
+  },
+  {
+   "name": "",
+   "expected": true
+  },
+  {
+   "name": "..",
+   "expected": false
+  },
+  {
+   "name": ".",
+   "expected": false
+  },
+  {
+   "name": "bad\u0001",
+   "expected": true
+  },
+  {
+   "name": "fine-name",
+   "expected": false
+  },
+  {
+   "name": "prn.",
+   "expected": true
+  },
+  {
+   "name": "com10",
+   "expected": false
+  },
+  {
+   "name": "comx",
+   "expected": false
+  }
+ ],
+ "incremental": [
+  {
+   "path": "t/incremental",
+   "crates": [
+    {
+     "name": "a-1",
+     "bytes": 600,
+     "working": false
+    },
+    {
+     "name": "b-2",
+     "bytes": 600,
+     "working": false
+    }
+   ],
+   "max": 1000,
+   "expected": [
+    "t/incremental"
+   ]
+  },
+  {
+   "path": "t/incremental/",
+   "crates": [
+    {
+     "name": "a-1",
+     "bytes": 100,
+     "working": false
+    }
+   ],
+   "max": 1000,
+   "expected": []
+  },
+  {
+   "path": "t/incremental",
+   "crates": [
+    {
+     "name": "a-1",
+     "bytes": 900,
+     "working": true
+    },
+    {
+     "name": "b-2",
+     "bytes": 900,
+     "working": false
+    },
+    {
+     "name": "c-3",
+     "bytes": 10,
+     "working": false
+    }
+   ],
+   "max": 1000,
+   "expected": [
+    "t/incremental/b-2",
+    "t/incremental/c-3"
+   ]
+  },
+  {
+   "path": "t/incremental",
+   "crates": [
+    {
+     "name": "a-1",
+     "bytes": 2000,
+     "working": true
+    }
+   ],
+   "max": 1000,
+   "expected": []
+  },
+  {
+   "path": "t/incremental",
+   "crates": [
+    {
+     "name": "profile",
+     "bytes": 1001,
+     "working": false
+    }
+   ],
+   "max": 1000,
+   "expected": [
+    "t/incremental"
+   ]
+  }
+ ]
+}

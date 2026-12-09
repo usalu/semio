@@ -1,0 +1,14 @@
+{
+  "inputMinPx": 48,
+  "cases": [
+    { "name": "wide column keeps every caption", "columnWidthPx": 320, "gapPx": 4, "labels": "full", "controls": [{ "kind": "input", "captionPx": 0, "iconPx": 0 }, { "kind": "button", "captionPx": 132, "iconPx": 24 }], "expect": { "captionsVisible": true, "inputWidthPx": 184 } },
+    { "name": "exactly fitting column keeps captions", "columnWidthPx": 184, "gapPx": 4, "labels": "full", "controls": [{ "kind": "input", "captionPx": 0, "iconPx": 0 }, { "kind": "button", "captionPx": 132, "iconPx": 24 }], "expect": { "captionsVisible": true, "inputWidthPx": 48 } },
+    { "name": "one pixel short collapses the button and the input takes the rest", "columnWidthPx": 183, "gapPx": 4, "labels": "full", "controls": [{ "kind": "input", "captionPx": 0, "iconPx": 0 }, { "kind": "button", "captionPx": 132, "iconPx": 24 }], "expect": { "captionsVisible": false, "inputWidthPx": 155 } },
+    { "name": "narrow pane value column", "columnWidthPx": 123, "gapPx": 4, "labels": "full", "controls": [{ "kind": "input", "captionPx": 0, "iconPx": 0 }, { "kind": "button", "captionPx": 132, "iconPx": 24 }], "expect": { "captionsVisible": false, "inputWidthPx": 95 } },
+    { "name": "three captioned buttons and an input", "columnWidthPx": 260, "gapPx": 4, "labels": "full", "controls": [{ "kind": "input", "captionPx": 0, "iconPx": 0 }, { "kind": "button", "captionPx": 110, "iconPx": 24 }, { "kind": "button", "captionPx": 120, "iconPx": 24 }, { "kind": "button", "captionPx": 132, "iconPx": 24 }], "expect": { "captionsVisible": false, "inputWidthPx": 176 } },
+    { "name": "column too small even for icons floors the input at its minimum", "columnWidthPx": 60, "gapPx": 4, "labels": "full", "controls": [{ "kind": "input", "captionPx": 0, "iconPx": 0 }, { "kind": "button", "captionPx": 132, "iconPx": 24 }], "expect": { "captionsVisible": false, "inputWidthPx": 48 } },
+    { "name": "icons driver never shows captions", "columnWidthPx": 320, "gapPx": 4, "labels": "icons", "controls": [{ "kind": "input", "captionPx": 0, "iconPx": 0 }, { "kind": "button", "captionPx": 132, "iconPx": 24 }], "expect": { "captionsVisible": false, "inputWidthPx": 292 } },
+    { "name": "buttons only collapse when they do not fit", "columnWidthPx": 100, "gapPx": 4, "labels": "full", "controls": [{ "kind": "button", "captionPx": 90, "iconPx": 24 }, { "kind": "button", "captionPx": 90, "iconPx": 24 }], "expect": { "captionsVisible": false, "inputWidthPx": null } },
+    { "name": "icon-only buttons need no collapse", "columnWidthPx": 100, "gapPx": 4, "labels": "full", "controls": [{ "kind": "button", "captionPx": 24, "iconPx": 24 }], "expect": { "captionsVisible": true, "inputWidthPx": null } }
+  ]
+}

@@ -7,13 +7,16 @@ import fixture from "./🔣️.json";
 
 const witnessOf=(seed:number,nodes:number)=>Array.from({length:nodes},(_,node)=>({paths:["/p/"+node],tuples:["1:2:3:4:5"],typed:Array.from({length:20},(_,at)=>["lstat","/w/dir"+((node+at)%30)+"/file.ts",at%3===0?true:"fact"+(at%2)]),code:[],live:[]}));
 
-test("1,000 witnesses of 20 typed rows each share one tuple per distinct row, and their content is unchanged",()=>{
- const sharing=createWitnessSharingV1(),sharedWitnessV1=sharing.witness,stored=witnessOf(1,1000),copy:typeof stored=JSON.parse(JSON.stringify(stored)),loaded=stored.map(witness=>sharedWitnessV1(structuredClone(witness)) as typeof witness);
- expect(loaded.map(witness=>({...witness,typed:witness.typed.map(row=>[...row])}))).toEqual(copy);
- const distinct=new Set(copy.flatMap(witness=>witness.typed.map(row=>JSON.stringify(row)))),arrays=new Set<unknown>(loaded.flatMap(witness=>witness.typed));
- expect(arrays.size).toBe(distinct.size);expect(distinct.size).toBeLessThan(1000*20/10);
- const first=loaded[0]!.typed[0],again=sharedWitnessV1({paths:[],tuples:[],typed:[["lstat","/w/dir0/file.ts",true]],code:[],live:[]}) as {typed:unknown[]};
- expect(again.typed[0]).toBe(first);
+test("1,000 witnesses of 20 typed rows each are columns of ids over one string table, and their content is unchanged",()=>{
+ const sharing=createWitnessSharingV1(),sharedWitnessV1=sharing.witness,stored=witnessOf(1,1000),copy:typeof stored=JSON.parse(JSON.stringify(stored)),loaded=stored.map(witness=>sharedWitnessV1(structuredClone(witness)) as unknown as {typed:{length:number;at(index:number):unknown;toJSON():unknown[];residentBytes():number};toJSON?:()=>unknown;residentBytes():number});
+ expect(JSON.parse(JSON.stringify(loaded))).toEqual(copy);
+ expect(loaded[0]!.typed.length).toBe(20);expect(loaded[0]!.typed.at(-1)).toEqual(copy[0]!.typed[19]);expect(loaded[0]!.typed.at(20)).toBeUndefined();
+ const distinct=new Set(copy.flatMap(witness=>witness.typed.map(row=>JSON.stringify(row))));
+ expect(distinct.size).toBeLessThan(1000*20/10);
+ const resident=loaded.reduce((sum,witness)=>sum+witness.residentBytes(),0),plain=JSON.stringify(copy).length;
+ expect(resident,"the ids of every witness cost less than a third of its plain text").toBeLessThan(plain/3);
+ const again=sharedWitnessV1({paths:[],tuples:[],typed:[["lstat","/w/dir0/file.ts",true]],code:[],live:[]}) as unknown as {typed:{at(index:number):unknown}};
+ expect(again.typed.at(0)).toEqual(loaded[0]!.typed.at(0));
 });
 
 test("rows that differ in kind, path or fact are different tuples; a witness without typed rows and a null witness are returned as they are",()=>{

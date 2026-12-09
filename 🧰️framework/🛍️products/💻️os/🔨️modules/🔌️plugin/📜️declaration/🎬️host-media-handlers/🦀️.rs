@@ -24,11 +24,11 @@ impl HostMediaHandlerKind {
     }
 }
 
-/// ⚙️ Complete process-local identity of a typed host-media executable.
+/// ⚙️ Executable kind of a typed host-media handler; the handler's explicit descriptor id identifies the executable, never its function address.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum HostMediaExecutableIdentity {
-    MeshImport(usize),
-    TwoDSvgExport(usize),
+    MeshImport,
+    TwoDSvgExport,
 }
 
 /// 📋️ Immutable host-media descriptor visible to a runtime host.
@@ -94,11 +94,11 @@ impl HostMediaHandlerDeclaration {
         self.id.as_str()
     }
 
-    /// ⚙️ Returns the complete executable identity used for idempotence and conflict rejection.
+    /// ⚙️ Returns the executable kind used for idempotence and conflict rejection next to the explicit id.
     pub fn executable_identity(&self) -> HostMediaExecutableIdentity {
         match self.executable {
-            HostMediaExecutable::MeshImport(importer) => HostMediaExecutableIdentity::MeshImport(importer as usize),
-            HostMediaExecutable::TwoDSvgExport(renderer) => HostMediaExecutableIdentity::TwoDSvgExport(renderer as usize),
+            HostMediaExecutable::MeshImport(_) => HostMediaExecutableIdentity::MeshImport,
+            HostMediaExecutable::TwoDSvgExport(_) => HostMediaExecutableIdentity::TwoDSvgExport,
         }
     }
 
@@ -196,11 +196,12 @@ struct RegisteredHostMediaHandler {
 }
 
 impl RegisteredHostMediaHandler {
+    /// 🪪 A handler is identified by its descriptor (explicit id, kind, target) and executable kind, never by function address.
     pub(super) fn identical_to(&self, other: &Self) -> bool {
         self.descriptor == other.descriptor
             && match (self.executable, other.executable) {
-                (HostMediaExecutable::MeshImport(left), HostMediaExecutable::MeshImport(right)) => std::ptr::fn_addr_eq(left, right),
-                (HostMediaExecutable::TwoDSvgExport(left), HostMediaExecutable::TwoDSvgExport(right)) => std::ptr::fn_addr_eq(left, right),
+                (HostMediaExecutable::MeshImport(_), HostMediaExecutable::MeshImport(_)) => true,
+                (HostMediaExecutable::TwoDSvgExport(_), HostMediaExecutable::TwoDSvgExport(_)) => true,
                 _ => false,
             }
     }

@@ -1,0 +1,19 @@
+{
+  "owners": {"app": "apps/app", "lib": "libs/lib", "core": "libs/core", "other": "libs/other", "root": "."},
+  "cases": [
+    {"name": "served closure", "roots": ["app"], "graph": {"projects": {"app": "apps/app", "lib": "libs/lib", "core": "libs/core"}, "selection": "app"}, "prerequisites": {"prototype": ["app", "lib", "core"], "release": ["app", "lib"]}},
+    {"name": "root project is a flat root", "roots": ["root"], "graph": {"projects": {"root": ""}, "selection": "root"}, "prerequisites": {"prototype": ["root"], "release": ["root"]}},
+    {"name": "nothing sealed", "roots": ["app"], "throws": "GENERATION_NONE_SEALED"},
+    {"name": "retired fragments", "roots": ["app"], "throws": "closure-missing"},
+    {"name": "incomplete generation", "roots": ["app"], "throws": "GENERATION_INCOMPLETE"},
+    {"name": "unknown project", "roots": ["app"], "throws": "GENERATION_UNKNOWN_OWNER"},
+    {"name": "unknown external", "roots": ["app"], "throws": "GENERATION_UNKNOWN_EXTERNAL"},
+    {"name": "other selection", "roots": ["app"], "graph": {"projects": {"app": "apps/app"}, "selection": "lib"}, "prerequisites": {"prototype": ["app"], "release": ["app"]}},
+    {"name": "selected project missing from the cut", "roots": ["app", "lib"], "graph": {"projects": {"app": "apps/app"}, "selection": "app+lib"}, "prerequisites": {"prototype": ["app"], "release": ["app"]}},
+    {"name": "moved root", "roots": ["app"], "graph": {"projects": {"app": "apps/old"}, "selection": "app"}, "prerequisites": {"prototype": ["app"], "release": ["app"]}},
+    {"name": "registry moved while reading", "roots": ["app"], "again": {"app": "apps/app", "lib": "libs/lib", "core": "libs/core", "other": "libs/other", "root": ".", "fresh": "libs/fresh"}, "graph": {"projects": {"app": "apps/app"}, "selection": "app"}, "prerequisites": {"prototype": ["app"], "release": ["app"]}},
+    {"name": "registry order does not matter", "roots": ["app"], "again": {"root": ".", "other": "libs/other", "core": "libs/core", "lib": "libs/lib", "app": "apps/app"}, "graph": {"projects": {"app": "apps/app"}, "selection": "app"}, "prerequisites": {"prototype": ["app"], "release": ["app"]}},
+    {"name": "prerequisite outside the closure in release", "roots": ["app"], "graph": {"projects": {"app": "apps/app", "lib": "libs/lib"}, "selection": "app"}, "prerequisites": {"prototype": ["app", "lib"], "release": ["app", "other"]}},
+    {"name": "prerequisite walk fails in prototype", "roots": ["app"], "graph": {"projects": {"app": "apps/app"}, "selection": "app"}, "prerequisites": {"prototype": "throw", "release": ["app"]}}
+  ]
+}

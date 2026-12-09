@@ -7,7 +7,7 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
 use semio_framework_io_ports::testkit::{bind, scene_content};
-use semio_framework_job::{Generation, InteractiveJob, InteractiveJobCloseStep, Operation, OriginalJobFixtureCaller, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RevisionId};
+use semio_framework_job::{Generation, InteractiveJob, InteractiveJobCloseStep, Operation, OriginalJobFixtureCaller, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RevisionId, StepContext};
 use semio_plugin::app::{ArtifactOutputChunks, ArtifactReservedToolJob};
 use semio_s_artifact_layout_layout_editor::{LayoutExportJobFactory, LayoutMediaExportJobFactory};
 use semio_s_artifact_layout_layout_engine_export::testkit::*;

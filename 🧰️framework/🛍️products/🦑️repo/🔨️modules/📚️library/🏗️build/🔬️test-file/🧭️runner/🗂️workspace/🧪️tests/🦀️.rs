@@ -49,8 +49,9 @@ fn check(fixture: &Value) -> HashMap<String, usize> {
         let file = row["file"].as_str().unwrap();
         let result = evidence.select(file, &rules, &mut load, &mut |path| listing(files, path), &||false);
         match result {
-            Some(Ownership::Selected(Selection::Cargo { crate_, kind, target, .. })) => {
+            Some(Ownership::Selected(Selection::Cargo { crate_, kind, target, manifest, arguments, .. })) => {
                 assert_eq!((json!(crate_), json!(kind), json!(target)), (row["crate"].clone(), row["kind"].clone(), row["target"].clone()), "{file}");
+                assert_eq!(&arguments[1..4], &["test".to_owned(), "--manifest-path".to_owned(), manifest], "{file}");
             }
             Some(Ownership::Refused { code, targets }) => {
                 assert_eq!(json!(code), row["refusal"], "{file}");

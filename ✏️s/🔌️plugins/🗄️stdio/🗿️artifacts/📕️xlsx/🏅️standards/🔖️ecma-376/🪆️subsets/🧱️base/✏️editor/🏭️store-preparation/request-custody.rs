@@ -26,7 +26,7 @@ impl PublicationInputCustody{
  const VACANT:ManuallyDrop<Self>=ManuallyDrop::new(Self{shell:None,read:None,mutation:None,factory:None,snapshot_birth:None,mutation_birth:None,snapshot_box:None,mutation_box:None,snapshot_return:None,mutation_return:None,mutation_authority:None,issuer:None,snapshot_resident:None,mutation_resident:None,snapshot_started:false,mutation_started:false,closing:false});
  unsafe fn seed(target:*mut MaybeUninit<Self>,offset:usize,count:usize){unsafe{std::ptr::copy_nonoverlapping((&Self::VACANT as *const ManuallyDrop<Self>).cast::<MaybeUninit<u8>>().add(offset),target.cast::<MaybeUninit<u8>>().add(offset),count)}}
  /// 🌱️ Seeds vacant fields in bounded native backing turns.
- pub fn seed_template()->semio_framework_value::native_decoding::NativeSeedTemplate<Self>{unsafe{semio_framework_value::native_decoding::NativeSeedTemplate::new(Self::seed)}}
+ pub fn seed_template()->semio_framework_value::native_decoding::NativeSeedTemplate<Self>{unsafe{semio_framework_value::native_decoding::NativeSeedTemplate::new("xlsx.request-custody",Self::seed)}}
  fn fixed(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1,..Default::default()}}
  fn funded(effect:&RetainedAllocationEffect<'_>,d:RetirementDemand,work:u64)->Result<bool,ValueError>{Ok(retained_clone_grant_admits(effect.grant(),d)&&effect.remaining_work_units()?>=work)}
  fn pay(effect:&mut RetainedAllocationEffect<'_>,d:RetirementDemand,work:u64)->Result<bool,ValueError>{Ok(Self::funded(effect,d,work)?&&effect.performed(work)?)}

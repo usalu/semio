@@ -9,7 +9,17 @@
   ],
   "properties": {
     "document": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/artifact.json"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/layout/layout/artifact.json",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Document",
+          "de": "Dokument"
+        },
+        "group": "content",
+        "order": 10
+      }
     }
   }
 }

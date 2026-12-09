@@ -10,6 +10,12 @@ pub const QUIET_TURN_SLICE_US:u64=8_000;
 #[doc(hidden)]
 pub fn quiet_slice_open(host_bound_grew:bool,yielding:bool,executing_us:Option<u64>)->bool{!host_bound_grew&&!yielding&&executing_us.is_some_and(|us|us<QUIET_TURN_SLICE_US)}
 
+/// 🖱️ Whether the receiving turn may take one more retained intent step: the last step moved work (fuel or retained stock), the intent produced no output the host must see, and the quiet slice is still open.
+///
+/// 🔗️ The intent route repeats exactly like command ingress does, so a pressed control settles in about the turns of the same palette command instead of one retained step per host turn (873 to 900 turns measured).
+#[doc(hidden)]
+pub fn intent_step_repeats(progressed:bool,output_collected:bool,yielding:bool,executing_us:Option<u64>)->bool{progressed&&!output_collected&&quiet_slice_open(false,yielding,executing_us)}
+
 /// 📦️ The executing microseconds a funded archive pump may repeat within one turn: the quiet slice, or the shared nested-step share of what the turn has left, so a seconds-long interpreted turn repeats the several caller events one cleanup job admission and ladder pass need instead of spending one host round trip per event.
 #[doc(hidden)]
 pub fn archive_maintenance_slice_us(turn_remaining_us: u64) -> u64 {

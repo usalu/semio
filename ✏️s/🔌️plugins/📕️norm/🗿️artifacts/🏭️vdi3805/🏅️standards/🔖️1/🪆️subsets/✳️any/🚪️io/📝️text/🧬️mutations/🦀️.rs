@@ -283,7 +283,7 @@ mod tests;
 mod mutations_codec {
 use crate::text::*;
 use crate::*;
-use semio_s_artifact_norm_vdi3805_model::{CatalogIndexEntry, CatalogueProduct, SheetAttributes, Vdi3805Snapshot};
+use semio_s_artifact_norm_vdi3805_model::{CatalogueProduct, SheetAttributes, Vdi3805Snapshot};
 use semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff;
 use semio_s_artifact_norm_vdi3805_mut_geometry::add_geometry_connection;
 use semio_s_artifact_norm_vdi3805_mut_file::change_correction_as_of;

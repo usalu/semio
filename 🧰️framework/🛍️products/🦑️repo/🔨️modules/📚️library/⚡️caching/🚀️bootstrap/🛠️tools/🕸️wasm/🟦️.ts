@@ -1,4 +1,5 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {repositoryCacheStorePartitionRootV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import { createIssuedResourceControlV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{fleetFetchContextV1,pinnedFetchV1}from"../../🛰️fleet-fetch/🟦️.ts";
 import { createHash } from "node:crypto";
@@ -82,7 +83,7 @@ export function preparedBinaryen(workspace: string): string {
 
 /** 📥️ Acquires one pinned optimizer in an isolated directory and publishes it atomically. */
 export async function prepareBinaryen(workspace: string, store:RepositoryToolingStoreV1): Promise<string> {
-  requireNativeStorageReservationV1(store.storage,store.control);await store.recheck();if(store.root!==repositoryCachePartitionRootV1(workspace,"tools"))throw new Error("Original declared Binaryen tools partition required");const signal=store.control.signal;signal.throwIfAborted();
+  requireNativeStorageReservationV1(store.storage,store.control);await store.recheck();if(store.root!==repositoryCacheStorePartitionRootV1(store,workspace,"tools"))throw new Error("Original declared Binaryen tools partition required");const signal=store.control.signal;signal.throwIfAborted();
   const row = binaryenDistribution(), directory = requireNativeStoragePathV1(store.root,binaryenDirectory(workspace)), parent = dirname(directory);
   regularDirectory(parent); mkdirSync(parent, { recursive: true });
   return withResourceLeases({ directory: machinePathV1(workspace, ".cache/b/l/m/data"), signal,control:store.control, resources: [{ resource: binaryenIdentity(), mode: "exclusive" }] }, async () => {

@@ -72,8 +72,17 @@ impl<'a> Scope<'a> {
         Self(None, true)
     }
 
-    pub fn admits(&self, tag: &str, id: &str) -> bool {
+    pub fn includes(&self, tag: &str, id: &str) -> bool {
         !self.1 && self.0.is_none_or(|(t, i)| t == tag && i == id)
+    }
+
+    /// 🚪️ Enters the row when the scope covers it: the NDP reads no check of the previous row cited are discarded, so a check cites exactly the NDPs its own row read, in the unit fold and the full run alike.
+    pub fn admits(&self, tag: &str, id: &str) -> bool {
+        let covered = self.includes(tag, id);
+        if covered {
+            let _ = semio_s_plugin_norm_compliance::drain_ndp_reads();
+        }
+        covered
     }
 }
 

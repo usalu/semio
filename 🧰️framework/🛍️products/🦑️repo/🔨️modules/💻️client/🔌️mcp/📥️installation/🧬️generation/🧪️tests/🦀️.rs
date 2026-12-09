@@ -23,36 +23,30 @@ fn binary(platform: Platform, content: &str) -> Vec<u8> {
     bytes
 }
 
-pub(super) struct Source { pub(super) path: PathBuf, pub(super) frontend: String, backend: String }
+pub(super) struct Source { pub(super) path: PathBuf, pub(super) frontend: String }
 
 impl Source {
-    pub(super) fn new(root: &Path, name: &str, frontend: &str, backend: &str) -> Self {
+    pub(super) fn new(root: &Path, name: &str, frontend: &str) -> Self {
         let platform = Platform::host();
         let directory = root.join(name);
         fs::create_dir_all(&directory).unwrap();
-        let path = directory.join(platform.filename(true));
+        let path = directory.join(platform.filename());
         let front = binary(platform, frontend);
-        let back = binary(platform, backend);
         fs::write(&path, &front).unwrap();
-        fs::write(directory.join(platform.filename(false)), &back).unwrap();
-        Self { path, frontend: sha256_hex(&front), backend: sha256_hex(&back) }
+        Self { path, frontend: sha256_hex(&front) }
     }
 
     pub(super) fn input(&self) -> InstallSource<'_> {
-        InstallSource { frontend: &self.path, frontend_digest: &self.frontend, backend_digest: Some(&self.backend), release_digest: None, mode: "prototype" }
+        InstallSource { frontend: &self.path, frontend_digest: &self.frontend, release_digest: None, mode: "prototype" }
     }
 }
 
 fn matches(source: &Source, pair: &Generation) -> bool {
-    pair.frontend_digest == source.frontend && pair.backend.as_ref().is_some_and(|(_, digest)| digest == &source.backend)
+    pair.frontend_digest == source.frontend
 }
 
 fn verified(pair: &Generation) {
     assert_eq!(sha256_hex(&fs::read(&pair.frontend).unwrap()), pair.frontend_digest);
-    if let Some((backend, digest)) = &pair.backend {
-        assert_eq!(&sha256_hex(&fs::read(backend).unwrap()), digest);
-        assert_eq!(pair.frontend.parent(), backend.parent());
-    }
 }
 
 #[test]
@@ -64,8 +58,7 @@ fn generation_identity_matches_neutral_vectors() {
             _ => Platform::Windows,
         };
         let frontend = row["frontend"].as_str().unwrap().repeat(64);
-        let backend = row["backend"].as_str().map(|value| value.repeat(64));
-        assert_eq!(generation(platform, &frontend, backend.as_deref()), row["generation"].as_str().unwrap());
+        assert_eq!(generation(platform, &frontend), row["generation"].as_str().unwrap());
     }
 }
 
@@ -85,7 +78,7 @@ pub(super) fn release_receipt(source: &Source, marker: &str) -> Vec<u8> {
     let mut bytes = serde_json::to_vec(&json!({"version":1,"source":marker.repeat(64),"lock":"2".repeat(64),
         "configuration":"3".repeat(64),"toolchain":"4".repeat(64),"toolchainIdentity":"5".repeat(64),
         "recipe":"6".repeat(64),"plan":"7".repeat(64),"observation":"8".repeat(64),
-        "binary":{"name":Platform::host().filename(true),"sha256":source.frontend,"bytes":fs::metadata(&source.path).unwrap().len()}})).unwrap();
+        "binary":{"name":Platform::host().filename(),"sha256":source.frontend,"bytes":fs::metadata(&source.path).unwrap().len()}})).unwrap();
     bytes.push(b'\n');
     bytes
 }
@@ -95,13 +88,13 @@ fn identical_executable_releases_keep_separate_receipts_after_canonical_overwrit
     let root = root("release");
     let platform = Platform::host();
     let store = Store::open(&root.path, platform).unwrap();
-    let source = Source::new(&root.path, "staging", "identical executable", "unused");
+    let source = Source::new(&root.path, "staging", "identical executable");
     let path = source.path.with_file_name(release_filename());
     let first_bytes = release_receipt(&source, "a");
     let second_bytes = release_receipt(&source, "b");
     let first_digest = sha256_hex(&first_bytes);
     let second_digest = sha256_hex(&second_bytes);
-    let input = |receipt| InstallSource { mode: "release", backend_digest: None, release_digest: receipt, ..source.input() };
+    let input = |receipt| InstallSource { mode: "release", release_digest: receipt, ..source.input() };
     assert!(store.publish(input(None), |_| Ok(())).is_err());
     fs::write(&path, &first_bytes).unwrap();
     assert!(store.publish(input(Some(&second_digest)), |_| Ok(())).is_err());
@@ -123,12 +116,12 @@ fn identical_executable_releases_keep_separate_receipts_after_canonical_overwrit
 fn the_selected_mode_agrees_with_the_archived_receipt() {
     let root = root("mode");
     let store = Store::open(&root.path, Platform::host()).unwrap();
-    let source = Source::new(&root.path, "stage", "native", "unused");
-    let prototype = store.publish(InstallSource { backend_digest: None, ..source.input() }, |_| Ok(())).unwrap();
+    let source = Source::new(&root.path, "stage", "native");
+    let prototype = store.publish(source.input(), |_| Ok(())).unwrap();
     let bytes = release_receipt(&source, "a");
     fs::write(source.path.with_file_name(release_filename()), &bytes).unwrap();
     let digest = sha256_hex(&bytes);
-    let release = store.publish(InstallSource { mode: "release", release_digest: Some(&digest), backend_digest: None, ..source.input() }, |_| Ok(())).unwrap();
+    let release = store.publish(InstallSource { mode: "release", release_digest: Some(&digest), ..source.input() }, |_| Ok(())).unwrap();
     for row in fixture()["activationModes"].as_array().unwrap() {
         let generation = if row["receipt"] == true { &release } else { &prototype };
         fs::write(root.path.join(name("pointer")), json!({"version":1,"generation":generation.id,"source":generation.source,"mode":row["mode"]}).to_string()).unwrap();
@@ -137,48 +130,77 @@ fn the_selected_mode_agrees_with_the_archived_receipt() {
 }
 
 #[test]
-fn native_generation_publishes_without_a_backend_and_rejects_a_foreign_one() {
-    let root = root("single");
-    let platform = Platform::host();
-    let source = Source::new(&root.path, "new", "frontend", "unused backend");
-    fs::remove_file(source.path.with_file_name(platform.filename(false))).unwrap();
-    let installation = root.path.join("install");
-    fs::create_dir(&installation).unwrap();
-    let store = Store::open(&installation, platform).unwrap();
-    let candidate = store.publish(InstallSource { backend_digest: None, ..source.input() }, |_| Ok(())).unwrap();
-    assert!(candidate.backend.is_none());
-    assert_eq!(store.active().unwrap(), Some(candidate.clone()));
-    let backend = candidate.frontend.with_file_name(platform.filename(false));
-    assert!(!backend.exists());
-    fs::write(backend, b"unbound sibling").unwrap();
-    assert!(store.active().unwrap_err().to_string().contains("Unexpected backend"));
+fn publication_from_an_empty_store_creates_the_first_generation() {
+    let root = root("empty");
+    let store = Store::open(&root.path, Platform::host()).unwrap();
+    let source = Source::new(&root.path, "staging", "first frontend");
+    assert!(!root.path.join(name("pointer")).exists());
+    assert!(!root.path.join(name("directory")).exists());
+    let first = store.publish(source.input(), |_| Ok(())).unwrap();
+    assert_eq!(store.active().unwrap(), Some(first.clone()));
+    verified(&first);
 }
 
 #[test]
-fn a_foreign_activation_or_generation_is_never_replaced() {
-    let root = root("foreign");
-    let store = Store::open(&root.path, Platform::host()).unwrap();
-    let source = Source::new(&root.path, "new", "frontend", "backend");
-    let pointer = root.path.join(name("pointer"));
-    fs::write(&pointer, b"unmanaged").unwrap();
-    assert!(store.publish(source.input(), |_| Ok(())).is_err());
-    assert_eq!(fs::read(&pointer).unwrap(), b"unmanaged");
-    fs::remove_file(pointer).unwrap();
-    let id = generation(Platform::host(), &source.frontend, Some(&source.backend));
-    let foreign = root.path.join(name("directory")).join(id);
-    fs::create_dir_all(&foreign).unwrap();
-    fs::write(foreign.join("record"), b"unmanaged").unwrap();
-    assert!(store.publish(source.input(), |_| Ok(())).is_err());
-    assert_eq!(fs::read(foreign.join("record")).unwrap(), b"unmanaged");
-    assert!(store.active().unwrap().is_none());
+fn publication_cleanup_preserves_unreadable_activation_and_selected_generation() {
+    let rows: Value = serde_json::from_str(include_str!("cleanup-safety.json")).unwrap();
+    for row in rows["cases"].as_array().unwrap() {
+        let root = root("protected");
+        let store = Store::open(&root.path, Platform::host()).unwrap();
+        let source = Source::new(&root.path, "selected", "selected frontend");
+        let pointer = root.path.join(name("pointer"));
+        let selected = match row["pointer"].as_str().unwrap() {
+            "valid" => Some(store.publish(source.input(), |_| Ok(())).unwrap()),
+            "malformed" => { fs::write(&pointer, b"unmanaged").unwrap(); None },
+            "missing" => { fs::write(&pointer, json!({"version":1,"generation":"f".repeat(64),"source":source.path,"mode":"prototype"}).to_string()).unwrap(); None },
+            _ => None,
+        };
+        let previous_pointer = fs::read(&pointer).ok();
+        let selected_path = selected.as_ref().map(|value| root.path.join(name("directory")).join(&value.id));
+        if row["selectedReceipt"] == "malformed" { fs::write(selected_path.as_ref().unwrap().join(name("receipt")), b"invalid").unwrap(); }
+        let orphan = root.path.join(name("directory")).join("e".repeat(64));
+        fs::create_dir_all(&orphan).unwrap();
+        fs::write(orphan.join("record"), b"unmanaged").unwrap();
+        if row["dispatcher"] == true { fs::write(root.path.join(name("nativeDispatch")), json!({"version":1,"generation":"e".repeat(64),"digest":"d".repeat(64)}).to_string()).unwrap(); }
+        let result = store.discard_unreadable();
+        assert_eq!(result.is_ok(), row["cleanup"] == "ok", "{row}");
+        assert_eq!(orphan.exists(), row["orphanKept"] == true, "{row}");
+        assert_eq!(fs::read(&pointer).ok(), previous_pointer, "{row}");
+        if let Some(selected) = selected_path { assert!(selected.join(Platform::host().filename()).exists(), "{row}"); }
+    }
+}
+
+#[test]
+fn a_held_generation_refuses_replacement_after_integrity_failure() {
+    for row in fixture()["heldReplacements"].as_array().unwrap() {
+        let scratch = root("held-replacement");
+        let store = Store::open(&scratch.path, Platform::host()).unwrap();
+        let source = Source::new(&scratch.path, "stage", "installed frontend");
+        let installed = store.publish(source.input(), |_| Ok(())).unwrap();
+        let _hold = (row["held"] == true).then(|| store.hold(&installed.id).unwrap());
+        fs::write(&installed.frontend, b"damaged").unwrap();
+        let _publication = store.lock(&mut |_| Ok(())).unwrap();
+        match store.stage(source.input(), &mut |_| Ok(())) {
+            Err(error) => {
+                assert_eq!(error.kind(), io::ErrorKind::WouldBlock);
+                assert_eq!(row["result"], "busy");
+                assert_eq!(fs::read(&installed.frontend).unwrap(), b"damaged");
+            }
+            Ok(replaced) => {
+                assert_eq!(row["result"], "replaced");
+                assert_eq!(replaced.id, installed.id);
+                verified(&replaced);
+            }
+        }
+    }
 }
 
 #[test]
 fn cancelling_activation_and_retrying_an_existing_pair_is_idempotent() {
     let root = root("cancel");
     let store = Store::open(&root.path, Platform::host()).unwrap();
-    let old = Source::new(&root.path, "old", "same frontend", "old backend");
-    let new = Source::new(&root.path, "new", "same frontend", "new backend");
+    let old = Source::new(&root.path, "old", "old frontend");
+    let new = Source::new(&root.path, "new", "new frontend");
     let pinned = store.publish(old.input(), |_| Ok(())).unwrap();
     let pointer = root.path.join(name("pointer"));
     let before = fs::metadata(&pointer).unwrap().modified().unwrap();
@@ -203,12 +225,11 @@ fn installer_child_process() {
     let source = Source {
         path: PathBuf::from(std::env::var_os("SEMIO_INSTALL_TEST_SOURCE").unwrap()),
         frontend: std::env::var("SEMIO_INSTALL_TEST_FRONTEND").unwrap(),
-        backend: std::env::var("SEMIO_INSTALL_TEST_BACKEND").unwrap(),
     };
     let stop = std::env::var("SEMIO_INSTALL_TEST_STOP").unwrap_or_default();
     let store = Store::open(Path::new(&root), Platform::host()).unwrap();
     store.publish(source.input(), |step| {
-        if (stop == "backend" && matches!(step, Progress::Backend(_))) || (stop == "activating" && step == Progress::Activating) {
+        if stop == "activating" && step == Progress::Activating {
             fs::write(Path::new(&root).join("ready"), b"ready")?;
             loop { std::thread::park_timeout(Duration::from_secs(1)); }
         }
@@ -219,7 +240,7 @@ fn installer_child_process() {
 fn child(root: &Path, source: &Source, stop: &str) -> Child {
     Command::new(std::env::current_exe().unwrap()).args(["installer_child_process", "--nocapture"])
         .env("SEMIO_INSTALL_TEST_ROOT", root).env("SEMIO_INSTALL_TEST_SOURCE", &source.path)
-        .env("SEMIO_INSTALL_TEST_FRONTEND", &source.frontend).env("SEMIO_INSTALL_TEST_BACKEND", &source.backend)
+        .env("SEMIO_INSTALL_TEST_FRONTEND", &source.frontend)
         .env("SEMIO_INSTALL_TEST_STOP", stop).stdout(Stdio::null()).stderr(Stdio::inherit()).spawn().unwrap()
 }
 
@@ -228,8 +249,8 @@ fn killed_installers_leave_the_previous_generation_readable_and_retryable() {
     for row in fixture()["interruptions"].as_array().unwrap() {
         let root = root("crash");
         let store = Store::open(&root.path, Platform::host()).unwrap();
-        let old = Source::new(&root.path, "old", "same frontend", "old backend");
-        let new = Source::new(&root.path, "new", "same frontend", "new backend");
+        let old = Source::new(&root.path, "old", "old frontend");
+        let new = Source::new(&root.path, "new", "new frontend");
         let before = store.publish(old.input(), |_| Ok(())).unwrap();
         let mut process = child(&root.path, &new, row["phase"].as_str().unwrap());
         let deadline = Instant::now() + Duration::from_secs(10);
@@ -260,11 +281,11 @@ fn killed_installers_leave_the_previous_generation_readable_and_retryable() {
 fn concurrent_installers_and_a_reader_only_observe_complete_pairs() {
     let root = root("race");
     let store = Store::open(&root.path, Platform::host()).unwrap();
-    let old = Source::new(&root.path, "old", "old frontend", "old backend");
-    let a = Source::new(&root.path, "a", "new frontend", "backend A");
-    let b = Source::new(&root.path, "b", "new frontend", "backend B");
+    let old = Source::new(&root.path, "old", "old frontend");
+    let a = Source::new(&root.path, "a", "new frontend A");
+    let b = Source::new(&root.path, "b", "new frontend B");
     let pinned = store.publish(old.input(), |_| Ok(())).unwrap();
-    let _open_old_backend = File::open(&pinned.backend.as_ref().unwrap().0).unwrap();
+    let _open_old_frontend = File::open(&pinned.frontend).unwrap();
     let mut first = child(&root.path, &a, "");
     let mut second = child(&root.path, &b, "");
     let deadline = Instant::now() + Duration::from_secs(10);

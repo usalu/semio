@@ -398,7 +398,7 @@ test("the live runner drives both tools through the repo command, captures into 
 },120000);
 
 test("the command reads a closed grammar, selects samples and speaks both languages",async()=>{
- expect(readParityArgumentsV1(["--only=area:hub,x","--plans-only","--json","--out","d","--lang=de"])).toMatchObject({only:["area:hub","x"],plansOnly:true,json:true,out:"d"});
+ expect(readParityArgumentsV1(["--only=area:hub,x","--plans-only","--json","--out","d","--language=de"])).toMatchObject({only:["area:hub","x"],plansOnly:true,json:true,out:"d"});
  expect(readParityArgumentsV1(["--only="])).toMatchObject({only:[],plansOnly:false});
  expect(()=>readParityArgumentsV1(["--nope"])).toThrow("Unknown argument");
  expect(()=>readParityArgumentsV1(["--out"])).toThrow("requires a value");
@@ -413,7 +413,7 @@ test("the command reads a closed grammar, selects samples and speaks both langua
  expect(en).toContain("The output files differ byte for byte.");expect(de).toContain("Die Ausgabedateien unterscheiden sich Byte für Byte.");expect(en).toContain("a\\|b");
  await envelope(async invocation=>{
   const lines:string[]=[],original=process.stdout.write;process.stdout.write=((chunk:unknown)=>{lines.push(String(chunk));return true;}) as typeof process.stdout.write;
-  try{await runBuildParityV1(process.cwd(),["--help","--lang=de"],invocation,{});}finally{process.stdout.write=original;}
+  try{await runBuildParityV1(process.cwd(),["--help","--language=de"],invocation,{});}finally{process.stdout.write=original;}
   expect(lines.join("\n")).toContain("Führt jede Stichprobe");
  });
 });

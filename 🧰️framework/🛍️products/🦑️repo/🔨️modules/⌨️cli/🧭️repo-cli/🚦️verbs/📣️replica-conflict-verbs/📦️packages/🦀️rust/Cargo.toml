@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-replica-conflict-verbs"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native repo replica verbs conflicts and relocate"
+
+[package.metadata.semio]
+role = "library"
+id = "replica-conflict-verbs"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-schema-validator.workspace = true
+semio-framework-repo-cli-replica-verbs = { path = "../../../🔁️replica-verbs/📦️packages/🦀️rust" }
+semio-framework-repo-cli-command-framework = { path = "../../../../🎮️command-framework/📦️packages/🦀️rust" }
+semio-framework-replica-lock = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../../../🤝️shared-worktree/📒️journal/📦️packages/🦀️rust" }
+semio-framework-replica-join-verbs = { path = "../../../🌱️replica-join-verbs/📦️packages/🦀️rust" }
+semio-framework-replica-verify-verbs = { path = "../../../🔍️replica-verify-verbs/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

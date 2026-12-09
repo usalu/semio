@@ -11,7 +11,7 @@ const stateOf=(seed:string):GraphStateV1=>({version:1,frame:{kind:"project-infer
 type Script=readonly Readonly<{state:"held";by:string;untilMilliseconds:number}|{state:"granted";untilMilliseconds:number}>[];
 function fake(script:Script,awaited:number[]=[]):GraphFleetClientV1&{claims:number}{
  let at=0;
- const client={claims:0,settings:{endpoint:"http://127.0.0.1:1",instance:"main",token:undefined,upload:true,stateDirectory:"/nonexistent"},usable:()=>true,claimsUsable:()=>true,getResult:async()=>"miss" as const,getBlob:async()=>undefined,hasBlob:async()=>false,putBlob:async()=>({stored:true as const}),putResult:async()=>({stored:true as const}),
+ const client={claims:0,settings:{endpoint:"http://127.0.0.1:1",instance:"main",token:undefined,upload:true,stateDirectory:"/nonexistent"},usable:()=>true,open:()=>false,claimsUsable:()=>true,getResult:async()=>"miss" as const,getBlob:async()=>undefined,hasBlob:async()=>false,putBlob:async()=>({stored:true as const}),putResult:async()=>({stored:true as const}),
   claim:async()=>{client.claims++;return script[Math.min(at++,script.length-1)]!;},renew:async()=>"granted" as const,release:async()=>undefined,await:async(_key:string,timeout:number)=>{awaited.push(timeout);return "timeout" as const;}};
  return client as unknown as GraphFleetClientV1&{claims:number};
 }

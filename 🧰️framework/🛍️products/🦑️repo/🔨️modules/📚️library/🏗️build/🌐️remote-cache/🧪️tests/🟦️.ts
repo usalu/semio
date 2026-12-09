@@ -317,7 +317,7 @@ test("protocol probes and authenticated server status are requested in one round
  }});
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
  try{
-  const result=await remoteCacheStatusV1(["--text","--lang","de"],{root:directory("concurrent-status"),environment:{SEMIO_REMOTE_CACHE_ENDPOINT:server.url.origin,SEMIO_REMOTE_CACHE_INSTANCE:round.instance},
+  const result=await remoteCacheStatusV1(["--text","--language","de"],{root:directory("concurrent-status"),environment:{SEMIO_REMOTE_CACHE_ENDPOINT:server.url.origin,SEMIO_REMOTE_CACHE_INSTANCE:round.instance},
    signal:controller.signal,tools:toolsFor,progress:async()=>{},write:line=>lines.push(line)}) as {probes:{status:number}[];serverFault:{reason:string}};
   expect([...paths].sort()).toEqual(round.paths);
   expect(result.probes.map(row=>row.status)).toEqual([round.response,round.response]);
@@ -368,7 +368,7 @@ async function listening(lines:string[]):Promise<string>{
 test("remote-cache serve opens the store, announces its address in the chosen language, publishes progress and stops when cancelled",async()=>{
  const stages:string[]=[],lines:string[]=[],controller=new AbortController(),folder=directory("serve");
  const context:RemoteCacheCommandContextV1={root:folder,environment:{SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN:"write-token-7"},signal:controller.signal,progress:async stage=>{stages.push(stage);},write:line=>lines.push(line),tools:toolsFor};
- const running=serveRemoteCacheV1(["--port","0","--directory","store","--max-bytes","1048576","--lang","en"],context);
+ const running=serveRemoteCacheV1(["--port","0","--directory","store","--max-bytes","1048576","--language","en"],context);
  const address=await listening(lines);
  expect(address).toMatch(/^http:\/\/127\.0\.0\.1:[0-9]+$/u);
  expect((await fetch(address+"/healthz")).status).toBe(200);expect((await fetch(address+"/status")).status).toBe(401);
@@ -379,7 +379,7 @@ test("remote-cache serve opens the store, announces its address in the chosen la
  expect(lines.some(line=>line.includes("Clients set SEMIO_REMOTE_CACHE_ENDPOINT="+address))).toBe(true);expect(lines.some(line=>line.includes("No token is set"))).toBe(false);
  expect(lines.slice(-2)).toEqual(["[remote-cache] stopped","The remote cache stopped."]);
  await expect(fetch(address+"/healthz")).rejects.toThrow();
- const german:string[]=[],second=new AbortController(),again=serveRemoteCacheV1(["--port","0","--directory","store","--lang","de","--read-only"],{...context,environment:{},signal:second.signal,write:line=>german.push(line)});
+ const german:string[]=[],second=new AbortController(),again=serveRemoteCacheV1(["--port","0","--directory","store","--language","de","--read-only"],{...context,environment:{},signal:second.signal,write:line=>german.push(line)});
  await listening(german);second.abort();await again;
  expect(german.some(line=>line.startsWith("Der Remote-Cache läuft auf ")&&line.includes("nur lesend")&&line.includes("einfaches HTTP"))).toBe(true);expect(german.some(line=>line.includes("Kein Token gesetzt"))).toBe(true);expect(german.at(-1)).toBe("Der Remote-Cache wurde beendet.");
  const both:string[]=[],third=new AbortController(),neutral=serveRemoteCacheV1(["--port","0","--directory","store"],{...context,environment:{LANG:"C"},signal:third.signal,write:line=>both.push(line)});
@@ -390,7 +390,7 @@ test("remote-cache serve opens the store, announces its address in the chosen la
  await expect(serveRemoteCacheV1(["--port","70000"],context)).rejects.toThrow("--port must be a whole number from 0 to 65535");
  await expect(serveRemoteCacheV1(["--host","0.0.0.0","--port","0"],{...context,environment:{},signal:quiet.signal})).rejects.toThrow("A token is required to listen beyond loopback.");
  await expect(serveRemoteCacheV1(["--tls-certificate","only.pem"],context)).rejects.toThrow("TLS needs both a certificate and a key.");
- await expect(serveRemoteCacheV1(["--tls-certificate","missing.pem","--tls-key","missing.key"],context)).rejects.toThrow("TLS file required");
+ await expect(serveRemoteCacheV1(["--tls-certificate","missing.pem","--tls-key","missing.key"],context)).rejects.toThrow("tls-file-required");
  const holder=new AbortController(),held:string[]=[],first=serveRemoteCacheV1(["--port","0","--directory","busy"],{...context,signal:holder.signal,write:line=>held.push(line)});
  await listening(held);await expect(serveRemoteCacheV1(["--port","0","--directory","busy"],context)).rejects.toThrow("Ein anderer Remote-Cache-Server benutzt");
  holder.abort();await first;
@@ -407,7 +407,7 @@ test("remote-cache gc plans first, then removes exactly the planned entries, in 
  const mixed:string[]=[];await collectRemoteCacheV1(["--directory",folder,"--dry-run"],context(line=>mixed.push(line),{LANG:"C"}));
  expect(mixed.some(line=>line.includes("(plan only)"))&&mixed.some(line=>line.includes("(nur Plan)"))).toBe(true);
  const store2=await RemoteCacheStoreV1.open({directory:folder,maximumBytes:2**30,maximumEntryBytes:2**20,maximumAgeMilliseconds:0});expect(store2.usage().entries,"a plan removes nothing").toBe(12);await store2.close();
- const german:string[]=[],applied=await collectRemoteCacheV1(["--directory",folder,"--max-bytes","1048576","--lang","de"],context(line=>german.push(line)));
+ const german:string[]=[],applied=await collectRemoteCacheV1(["--directory",folder,"--max-bytes","1048576","--language","de"],context(line=>german.push(line)));
  expect(applied).toEqual({exitCode:0});expect(german.at(-1)).toContain(`${plan.result.removed.entries} von 12 Einträgen entfernt`);expect(german[0]).toContain("Sammle");
  const store3=await RemoteCacheStoreV1.open({directory:folder,maximumBytes:2**30,maximumEntryBytes:2**20,maximumAgeMilliseconds:0});expect(store3.usage().entries).toBe(plan.result.remaining.entries);expect(store3.usage().bytes).toBeLessThanOrEqual(1048576*0.9);
  expect(await store3.has("main","nx","key11"),"the newest entry survives").toBe(true);expect(await store3.has("main","nx","key0"),"the oldest entry goes first").toBe(false);await store3.close();

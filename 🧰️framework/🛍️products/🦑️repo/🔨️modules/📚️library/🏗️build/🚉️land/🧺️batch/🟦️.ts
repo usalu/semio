@@ -1,7 +1,7 @@
 import {appendFileSync} from "node:fs";
 import {basename,join,resolve} from "node:path";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {landAppendLandingV1,landApplyV1,landBaseProblemsV1,landCacheDirectoryV1,landCadencePathsV1,landChangesetV1,landLiveHashV1,landLockV1,landMergeGitV1,landRecordRollbackV1,type LandChangesetV1,type LandPolicyV1,readLandPolicyV1} from "../🟦️.ts";
+import {landAppendLandingV1,landApplyV1,landBaseProblemsV1,landCacheDirectoryV1,landCadencePathsV1,landChangesetV1,landLockV1,landRollbackBeforeV1,landVerifyAppliedV1,landVerifyRefusalV1,landMergeGitV1,landRecordRollbackV1,type LandChangesetV1,type LandPolicyV1,readLandPolicyV1} from "../🟦️.ts";
 import {landAdmitV1,landAwaitAdmissionV1,landRunningReadsV1,type LandCadencePathsV1,type LandVerdictV1} from "../🚦️admission/🟦️.ts";
 import {landProblemLinesV1,landRunV1,landSettleBasesV1,landWaitingTextV1,type LandAdmissionInfoV1,type LandFlowPortsV1,type LandRequestV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {landTextV1,refuseLandV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
@@ -167,7 +167,7 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
  const judge=async(keys:readonly string[]):Promise<LandPlanVerdictV1>=>{
   const members=keys.map(key=>byIndex.get(Number(key))!),id=members.map(row=>row.changeset.stage.id).join("+");
   notice(text("batch.run",{count:members.length,run:runs.length+1,maximum:total,ids:id.length>120?id.slice(0,117)+"...":id}));
-  const result=await landRunV1(root,{...request.template,options:{...options,rebase:false},mode:"check",changeset:landChainUnionV1(members.map(row=>row.changeset),id)},ports,scaled);
+  const result=await landRunV1(root,{...request.template,options:{...options,rebase:false},mode:"check",changeset:landChainUnionV1(members.map(row=>row.changeset),id)},{...ports,failFast:true},scaled);
   guard();
   judged.set(keys.join("\n"),result);
   const passed=result.status==="checked"&&!result.deferred?.length;
@@ -210,7 +210,7 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
  let failure:string|undefined;
  try{
   const gone=new Set<string>(),after=new Map<string,string|null>(),ready=accepted.filter(row=>{
-   const needs=row.after.find(name=>gone.has(name)),late=needs===undefined?landBaseProblemsV1(root,row.changeset,landChainHeldV1(row.changeset,after)):[];
+   const needs=row.after.find(name=>gone.has(name)),late=needs===undefined?landBaseProblemsV1(root,row.changeset,landChainHeldV1(row.changeset,after),true):[];
    if(late.length||needs!==undefined){
     const id=row.changeset.stage.id,detail=late.length?landProblemLinesV1(late,language).join("\n"):text("batch.detail.dependency",{needs:needs!});
     gone.add(id);leave(row.index,id,late.length?"stale":"dependency",detail,blank(id,"refused",detail,row.changeset));
@@ -224,17 +224,25 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
    const rollback=landRecordRollbackV1(root,row.changeset,cacheDirectory,now());
    notice(text("progress.apply",{count:row.changeset.entries.length}));
    try{
-    const moved=landBaseProblemsV1(root,row.changeset);
+    const moved=landBaseProblemsV1(root,row.changeset,new Map(),true);
     if(moved.length)throw refuseLandV1("failed","apply.verify-failed",{path:moved.map(problem=>problem.path).join(", ")});
     landApplyV1(root,row.changeset,{lockRoot,...ports.apply},limits);
-    for(const entry of row.changeset.entries)if(landLiveHashV1(root,entry.path)!==entry.after)throw refuseLandV1("failed","apply.verify-failed",{path:entry.path});
+    applied.push({index:row.index,rollback,changeset:row.changeset});
+    const unconfirmed=landVerifyAppliedV1(root,row.changeset,{before:landRollbackBeforeV1(cacheDirectory,rollback),...ports.verify},limits);
+    if(unconfirmed.length)throw landVerifyRefusalV1(unconfirmed);
    }catch(error){failure=said(error,language);break;}
-   applied.push({index:row.index,rollback,changeset:row.changeset});
   }
  }finally{locks.release();}
  if(failure!==undefined){
   const stuck:string[]=[];
-  for(const row of [...applied].reverse())try{await landRunV1(root,{...request.template,options:{...options,outage:true},mode:"rollback",id:row.rollback},ports,limits);}catch(error){stuck.push(row.rollback+": "+said(error,language));}
+  for(const row of [...applied].reverse())try{
+   await landRunV1(root,{...request.template,options:{...options,outage:true},mode:"rollback",id:row.rollback},ports,limits);
+   rows[row.index]={...rows[row.index]!,status:"rolled-back",rollback:row.rollback,landings:false,reason:failure};
+  }catch(error){
+   const why=said(error,language);
+   stuck.push(row.rollback+": "+why);
+   rows[row.index]={...rows[row.index]!,status:"landed",rollback:row.rollback,landings:false,reason:why};
+  }
   return done("failed",[],{reason:[text("batch.rolled-back",{count:applied.length-stuck.length,details:failure}),...stuck].join("\n")});
  }
  const wave=options.wave??request.template.environment.SEMIO_LAND_WAVE??limits.landings.defaultWave;

@@ -4,5 +4,5 @@
 
 export const VDI3805_VIEWER_DIALECT = { artifactKind: "s.norm.vdi3805", standard: "1", subset: "*" } as const;
 
-export const VDI3805_VIEW_MODE_ID = "view" as const;
+export const VDI3805_VIEWER_MODE_IDS = ["sheets", "families", "performance"] as const;
 

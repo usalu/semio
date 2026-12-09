@@ -55,7 +55,7 @@ pub fn diff_set_page_spread(payload: &SetPageSpread, base: &LayoutSnapshot) -> p
         }
     }
     protocol::MutationOutcome::new(LayoutDiff {
-        pages: Some(LayoutPagesDelta { modified: vec![LayoutPagesModification { id: payload.id.clone(), patch: PagePatch { spread_id: Some(payload.spread_id.clone()), ..Default::default() } }], ..Default::default() }),
+        pages: (page.spread_id != payload.spread_id).then(|| LayoutPagesDelta { modified: vec![LayoutPagesModification { id: payload.id.clone(), patch: PagePatch { spread_id: Some(payload.spread_id.clone()), ..Default::default() } }], ..Default::default() }),
         spreads: Some(LayoutSpreadsDelta { modified, ..Default::default() }), ..Default::default()
     })
 }

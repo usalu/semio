@@ -1,0 +1,373 @@
+{
+ "contrast": [
+  {
+   "id": "foreground-base",
+   "role": "foreground",
+   "surface": "base",
+   "minimum": 4.5
+  },
+  {
+   "id": "foreground-window",
+   "role": "foreground",
+   "surface": "window",
+   "minimum": 4.5
+  },
+  {
+   "id": "foreground-pane",
+   "role": "foreground",
+   "surface": "pane",
+   "minimum": 4.5
+  },
+  {
+   "id": "foreground-panel",
+   "role": "foreground",
+   "surface": "panel",
+   "minimum": 4.5
+  },
+  {
+   "id": "foreground-dialog",
+   "role": "foreground",
+   "surface": "dialog",
+   "minimum": 4.5
+  },
+  {
+   "id": "foreground-menu",
+   "role": "foreground",
+   "surface": "menu",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-base",
+   "role": "muted",
+   "surface": "base",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-window",
+   "role": "muted",
+   "surface": "window",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-pane",
+   "role": "muted",
+   "surface": "pane",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-panel",
+   "role": "muted",
+   "surface": "panel",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-dialog",
+   "role": "muted",
+   "surface": "dialog",
+   "minimum": 4.5
+  },
+  {
+   "id": "muted-menu",
+   "role": "muted",
+   "surface": "menu",
+   "minimum": 4.5
+  },
+  {
+   "id": "accent-base",
+   "role": "accent",
+   "surface": "base",
+   "minimum": 4.5
+  },
+  {
+   "id": "accent-window",
+   "role": "accent",
+   "surface": "window",
+   "minimum": 4.5
+  },
+  {
+   "id": "accent-pane",
+   "role": "accent",
+   "surface": "pane",
+   "minimum": 4.5
+  },
+  {
+   "id": "accent-panel",
+   "role": "accent",
+   "surface": "panel",
+   "minimum": 4.5
+  },
+  {
+   "id": "accent-dialog",
+   "role": "accent",
+   "surface": "dialog",
+   "minimum": 4.5
+  },
+  {
+   "id": "accent-menu",
+   "role": "accent",
+   "surface": "menu",
+   "minimum": 4.5
+  },
+  {
+   "id": "success-base",
+   "role": "success",
+   "surface": "base",
+   "minimum": 4.5
+  },
+  {
+   "id": "success-window",
+   "role": "success",
+   "surface": "window",
+   "minimum": 4.5
+  },
+  {
+   "id": "success-pane",
+   "role": "success",
+   "surface": "pane",
+   "minimum": 4.5
+  },
+  {
+   "id": "success-panel",
+   "role": "success",
+   "surface": "panel",
+   "minimum": 4.5
+  },
+  {
+   "id": "success-dialog",
+   "role": "success",
+   "surface": "dialog",
+   "minimum": 4.5
+  },
+  {
+   "id": "success-menu",
+   "role": "success",
+   "surface": "menu",
+   "minimum": 4.5
+  },
+  {
+   "id": "warning-base",
+   "role": "warning",
+   "surface": "base",
+   "minimum": 4.5
+  },
+  {
+   "id": "warning-window",
+   "role": "warning",
+   "surface": "window",
+   "minimum": 4.5
+  },
+  {
+   "id": "warning-pane",
+   "role": "warning",
+   "surface": "pane",
+   "minimum": 4.5
+  },
+  {
+   "id": "warning-panel",
+   "role": "warning",
+   "surface": "panel",
+   "minimum": 4.5
+  },
+  {
+   "id": "warning-dialog",
+   "role": "warning",
+   "surface": "dialog",
+   "minimum": 4.5
+  },
+  {
+   "id": "warning-menu",
+   "role": "warning",
+   "surface": "menu",
+   "minimum": 4.5
+  },
+  {
+   "id": "danger-base",
+   "role": "danger",
+   "surface": "base",
+   "minimum": 4.5
+  },
+  {
+   "id": "danger-window",
+   "role": "danger",
+   "surface": "window",
+   "minimum": 4.5
+  },
+  {
+   "id": "danger-pane",
+   "role": "danger",
+   "surface": "pane",
+   "minimum": 4.5
+  },
+  {
+   "id": "danger-panel",
+   "role": "danger",
+   "surface": "panel",
+   "minimum": 4.5
+  },
+  {
+   "id": "danger-dialog",
+   "role": "danger",
+   "surface": "dialog",
+   "minimum": 4.5
+  },
+  {
+   "id": "danger-menu",
+   "role": "danger",
+   "surface": "menu",
+   "minimum": 4.5
+  },
+  {
+   "id": "info-base",
+   "role": "info",
+   "surface": "base",
+   "minimum": 4.5
+  },
+  {
+   "id": "info-window",
+   "role": "info",
+   "surface": "window",
+   "minimum": 4.5
+  },
+  {
+   "id": "info-pane",
+   "role": "info",
+   "surface": "pane",
+   "minimum": 4.5
+  },
+  {
+   "id": "info-panel",
+   "role": "info",
+   "surface": "panel",
+   "minimum": 4.5
+  },
+  {
+   "id": "info-dialog",
+   "role": "info",
+   "surface": "dialog",
+   "minimum": 4.5
+  },
+  {
+   "id": "info-menu",
+   "role": "info",
+   "surface": "menu",
+   "minimum": 4.5
+  },
+  {
+   "id": "accent-pair-role",
+   "role": "accent-pair",
+   "surface": "role",
+   "minimum": 4.5
+  },
+  {
+   "id": "active-pair-role",
+   "role": "active-pair",
+   "surface": "role",
+   "minimum": 4.5
+  },
+  {
+   "id": "hover-pair-role",
+   "role": "hover-pair",
+   "surface": "role",
+   "minimum": 4.5
+  }
+ ],
+ "references": [
+  {
+   "id": "black-on-white",
+   "foreground": [
+    0,
+    0,
+    0
+   ],
+   "background": [
+    255,
+    255,
+    255
+   ],
+   "ratio": 21.0
+  },
+  {
+   "id": "grey-767676-on-white",
+   "foreground": [
+    118,
+    118,
+    118
+   ],
+   "background": [
+    255,
+    255,
+    255
+   ],
+   "ratio": 4.54
+  }
+ ],
+ "statusRoles": [
+  "success",
+  "warning",
+  "danger",
+  "info"
+ ],
+ "surfaces": [
+  "base",
+  "window",
+  "pane",
+  "panel"
+ ],
+ "spinner": {
+  "unicode": [
+   "\u25d0",
+   "\u25d3",
+   "\u25d1",
+   "\u25d2"
+  ],
+  "ascii": [
+   "-",
+   "\\",
+   "|",
+   "/"
+  ],
+  "still": "success"
+ },
+ "mapping": [
+  {
+   "status": "waiting",
+   "role": "muted-foreground",
+   "glyph": "\u25cc"
+  },
+  {
+   "status": "success",
+   "role": "success",
+   "glyph": "\u2713"
+  },
+  {
+   "status": "failure",
+   "role": "danger",
+   "glyph": "\u2717"
+  },
+  {
+   "status": "fault",
+   "role": "danger",
+   "glyph": "!"
+  },
+  {
+   "status": "warning",
+   "role": "warning",
+   "glyph": "\u25b2"
+  },
+  {
+   "status": "info",
+   "role": "info",
+   "glyph": "\u25cf"
+  },
+  {
+   "status": "running",
+   "role": "accent",
+   "glyph": "\u25d0"
+  }
+ ],
+ "appearance": {
+  "glyphs": "ascii",
+  "ellipsis": "~",
+  "appearance": "light"
+ }
+}

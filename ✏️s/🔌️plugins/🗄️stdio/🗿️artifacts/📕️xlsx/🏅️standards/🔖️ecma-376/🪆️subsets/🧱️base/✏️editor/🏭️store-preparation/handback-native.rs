@@ -35,7 +35,7 @@ pub struct NativeHandbackDrive{frame:NativeReceivingEffect<OriginalRetirementFai
 impl NativeHandbackDrive{
  const VACANT:ManuallyDrop<Self>=ManuallyDrop::new(Self{frame:NativeReceivingEffect::empty(),authority:None,issuer:None,flight:None});
  unsafe fn seed(target:*mut MaybeUninit<Self>,offset:usize,count:usize){unsafe{std::ptr::copy_nonoverlapping((&Self::VACANT as *const ManuallyDrop<Self>).cast::<MaybeUninit<u8>>().add(offset),target.cast::<MaybeUninit<u8>>().add(offset),count)}}
- pub fn seed_template()->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::new(Self::seed)}}
+ pub fn seed_template()->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::new("xlsx.handback-native",Self::seed)}}
  pub fn authority_demand()->RetirementDemand{fixed(size_of::<OriginalEffectAuthority<HandbackProducer>>()+size_of::<Option<OriginalEffectAuthority<HandbackProducer>>>()+size_of::<Option<OriginalSourceTurnIssuerIdentity>>())}
  pub fn begin(&mut self,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{let before=effect.performed_work();let result=(||{if self.authority.is_some()||self.issuer.is_some()||self.flight.is_some()||!self.frame.has_no_retained_custody(){return Err(fault())}let issuer=effect.work_source_turn().ok_or_else(fault)?.issuer();let d=Self::authority_demand();if !pay(effect,d)?{return Ok(None)}self.authority=Some(OriginalEffectAuthority::new(HandbackProducer));self.issuer=Some(issuer);Ok(Some(progress(d.copy_bytes)))})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
  fn check(&self,effect:&RetainedAllocationEffect<'_>)->Result<(),ValueError>{if self.issuer.is_none()||effect.work_source_turn().map(|turn|turn.issuer())!=self.issuer{return Err(fault())}Ok(())}

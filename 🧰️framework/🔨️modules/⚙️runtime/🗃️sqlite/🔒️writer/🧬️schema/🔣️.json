@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SqliteWriterPolicy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["busySliceMilliseconds", "deadlineMilliseconds", "backoffStepMilliseconds", "backoffMaximumMilliseconds", "journalMode", "synchronous"],
+  "properties": {
+    "busySliceMilliseconds": {"const": 200},
+    "deadlineMilliseconds": {"const": 60000},
+    "backoffStepMilliseconds": {"const": 25},
+    "backoffMaximumMilliseconds": {"const": 250},
+    "journalMode": {"const": "WAL"},
+    "synchronous": {"const": "NORMAL"}
+  }
+}

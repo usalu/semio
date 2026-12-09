@@ -1,5 +1,6 @@
 import { OriginalOperationSource, originalReceiptFromWit, type OriginalOperationAdmission, type OriginalOperationReceipt, type OriginalOperationTurn, type OriginalWireReceipt } from "../../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🎟️retained-turn/🟦️.ts";
 import type { OriginalBootstrapOwner } from "../../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/🏛️bootstrap/🟦️.ts";
+import type { FrameTurnOwner } from "../../🧵️frame-turn-scheduler/🟦️.ts";
 import { OriginalReceiptQueue } from "./📮️receipts/🟦️.ts";
 /** 🧠️ Retains the exact memory exported by the initialized renderer instance. */
 export function rendererMemoryFromInit(output:unknown):WebAssembly.Memory{const memory=output&&typeof output==="object"?(output as {memory?:unknown}).memory:undefined;if(!(memory instanceof WebAssembly.Memory))throw Error("original-frame.memory-refused");return memory}
@@ -23,10 +24,10 @@ export interface OriginalBrowserFrameNative extends OriginalBrowserFrameAdmissio
 export interface OriginalBrowserFrameFailure {readonly kind:"failure";readonly format:"pack";readonly bytes:Uint8Array}
 /** 🧵️ One same-worker source retains original business authority independently of input presentation counters. */
 export class OriginalBrowserFrameSource {
- readonly source:OriginalOperationSource;readonly #returned:OriginalReceiptQueue<OriginalOperationReceipt>;#nativeFailure:unknown;#receiptFailure:unknown;#outputAcknowledgement=false;#closed=false;#closing=false;#successor:OriginalOperationAdmission|undefined;#succession:Promise<void>|undefined;#successionWait=0;#successionRefusal:unknown;#wake:(()=>void)|undefined;
+ readonly source:OriginalOperationSource;readonly #returned:OriginalReceiptQueue<OriginalOperationReceipt>;#nativeFailure:unknown;#receiptFailure:unknown;#outputAcknowledgement=false;#closed=false;#closing=false;#successor:OriginalOperationAdmission|undefined;#succession:Promise<void>|undefined;#successionWait:FrameTurnOwner|undefined;#successionRefusal:unknown;#wake:(()=>void)|undefined;
  #admission:OriginalBrowserFrameAdmissionNative;#frame:OriginalBrowserFrameNative|undefined;
  constructor(native:OriginalBrowserFrameAdmissionNative|OriginalBrowserFrameNative,readonly owner:OriginalBootstrapOwner,readonly admission:OriginalOperationAdmission,clock:()=>bigint,readonly memory:WebAssembly.Memory){if(!(memory instanceof WebAssembly.Memory))throw Error("original-frame.memory-refused");this.#admission=native;this.#frame="tick" in native?native:undefined;this.source=new OriginalOperationSource(admission,clock);this.#returned=new OriginalReceiptQueue(receipts=>this.owner.receiveBatch(this.admission,receipts))}
- get receiptReady():boolean{if(!this.#returned.ready||this.#succession)return false;if(this.#receiptFailure!==undefined||this.#returned.failure!==undefined)return true;if(this.source.lowWater&&!this.#outputAcknowledgement&&!this.#closing){if(this.#successionWait>0){this.#successionWait--;try{this.source.requireStock(this.#successionRefusal)}catch(failure){this.#receiptFailure=failure}return true}this.#succession=this.#renew().catch(failure=>{this.#receiptFailure=failure}).finally(()=>{this.#succession=undefined;this.#wake?.()});return false}return true}
+ receiptReady(owner:FrameTurnOwner):boolean{if(!this.#returned.ready||this.#succession)return false;if(this.#receiptFailure!==undefined||this.#returned.failure!==undefined)return true;if(this.source.lowWater&&!this.#outputAcknowledgement&&!this.#closing){if(this.#successionWait!==undefined){if(this.#successionWait!==owner)return false;this.#successionWait=undefined;try{this.source.requireStock(this.#successionRefusal)}catch(failure){this.#receiptFailure=failure}return true}this.#succession=this.#renew(owner).catch(failure=>{this.#receiptFailure=failure}).finally(()=>{this.#succession=undefined;this.#wake?.()});return false}return true}
  setReceiptWake(wake:()=>void):void{this.#wake=wake;this.#returned.setWake(wake)}
  /** 🔗️ The bootstrap's entry moves into the finished Worker, which continues the same admitted Source. */
  attach(native:OriginalBrowserFrameNative):void{this.#admission=native;this.#frame=native}
@@ -42,15 +43,15 @@ export class OriginalBrowserFrameSource {
   let receipt=originalReceiptFromWit(raw,scalar(15));try{if(successor){if(receipt.spent.copiedItems!==1||receipt.spent.retainedCapacityBytes!==0||receipt.spent.releasedBytes!==0||receipt.workUnitsSpent!==1)throw Error("original-frame.succession-unproven");receipt={...receipt,successor:successor.operation};this.source.succeed(receipt,successor)}else this.source.receive(receipt)}catch(original){this.#receiptFailure=original;throw original}this.#returned.enqueue(receipt);
   if(this.#admission.originalFrameReceiptRefusal()!==0&&!blocked){this.#receiptFailure=raw;throw Error("original-frame.native-authority-refused")}
  }
- async #renew():Promise<void>{
+ async #renew(owner:FrameTurnOwner):Promise<void>{
   await this.#returned.drain();if(this.#closing)return;
-  try{this.#successor??=await this.owner.succeed(this.admission)}catch(refusal){this.#successionRefusal=refusal;this.#successionWait=1;return}
+  try{this.#successor??=await this.owner.succeed(this.admission)}catch(refusal){this.#successionRefusal=refusal;this.#successionWait=owner;return}
   if(this.#closing)return;
   const successor=this.#successor,quote=this.source.quoteSuccession(successor,0),turn=this.source.issue(),g=quote.grant;
   let status:number;try{status=this.#native().succeedOriginalFrame(...this.#input(turn),quote.successor,g.maximumItems,g.maximumCopyBytes,g.maximumCapacityBytes,g.maximumReleaseBytes,g.maximumDepth,BigInt(quote.fuel));}catch(failure){this.source.holdNativeRefusal(failure);throw failure}
   if(status<0||status>3||!Number.isInteger(status))throw Error("original-frame.succession-status-refused");
   this.#receive(turn,status===1?successor:undefined,status===2);await this.#returned.drain();
-  if(status===1){this.#successor=undefined;this.#successionRefusal=undefined;this.#successionWait=0}else{this.#successionRefusal=Error(status===2?"original-frame.succession-blocked":"original-frame.succession-stock-short");this.#successionWait=1}
+  if(status===1){this.#successor=undefined;this.#successionRefusal=undefined;this.#successionWait=undefined}else{this.#successionRefusal=Error(status===2?"original-frame.succession-blocked":"original-frame.succession-stock-short");this.#successionWait=owner}
  }
  #call<T>(produce: (turn: OriginalOperationTurn) => T): T {
   if(this.#returned.failure!==undefined)throw this.#returned.failure;

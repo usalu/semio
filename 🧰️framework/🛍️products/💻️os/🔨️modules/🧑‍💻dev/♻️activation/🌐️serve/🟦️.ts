@@ -17,7 +17,7 @@ import {loadDevContribution, resolveDevContributionFile} from "../../🧩️cont
 
 /** 🧩️ Semantic activation serve owner. */
 
-import {ACTIVATION_RECEIPT_FILE, developmentRuntimeRoot, readActivationReceipt} from "../🟦️.ts";
+import {ACTIVATION_RECEIPT_FILE, developmentRuntimeRoot, preparedComponentVerdict, readActivationReceipt} from "../🟦️.ts";
 
 
 import {existsSync, mkdirSync} from "node:fs";
@@ -44,6 +44,7 @@ import {currentAgentSessionV1} from "../../../../../../🔨️modules/🏃️pro
 import {moduleDirectoryName} from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 import {runtimeCatalogBuildInventoryV1} from "../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import {builtPluginModulesRootIn} from "../🟦️.ts";
+import {currentActivationReceiptV1,staleActivationComponentsV1} from "../🔄️refresh/🟦️.ts";
 import {awaitTcpReady} from "../🩺️readiness/🟦️.ts";
 import {verifySourcingServeInstanceV1} from "../🪪️instance/✅️sourcing/🟦️.ts";
 import {allocateServeInstancePortV1,claimServeInstanceV1,publishServeInstanceLeaseV1,releaseServeInstanceV1,seedServeInstanceV1,serveInstanceDataDirectoryV1,serveInstanceNeedsLocalDataV1,serveInstanceEnvironmentV1,serveInstanceLayoutV1,type ServeInstanceLeaseV1} from "../🪪️instance/🟦️.ts";
@@ -107,6 +108,24 @@ class ServeScript extends BundleScript {
     const engineFacet=receivedCutEngineFacetV1(this.invocation,held);return withSourceCutViteChannelV1(this.invocation,held,channel=>this.serve(args,undefined,{cut:held,sourceCut,control,executionRoot,engineFacet,channel,demand}));
   }
 
+  /** 🧱️ Rebuilds the boot components of the variant whose built module no longer matches the current sources or host contract. */
+  private async rebuildUnpreparedComponents(variant:string,profile:"prototype"|"release"):Promise<void>{
+    const {playgroundComponentClosureV1}=await import("../../../🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts");
+    const {stagedComponentFacts}=await import("../🔍️freshness/🟦️.ts");
+    const {preparePlaygroundModelPassesV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts");
+    const modules=builtPluginModulesRootIn(this.repoRoot,profile),unprepared=new Set([...playgroundComponentClosureV1(variant,"boot")].filter(id=>preparedComponentVerdict(stagedComponentFacts(modules,id,this.repoRoot),{}).kind!=="prepared"));
+    if(!unprepared.size)return;
+    console.log(`[dev] rebuilding ${[...unprepared].join(", ")} before activating again`);
+    await preparePlaygroundModelPassesV1(this.repoRoot,this.invocation,[{selected:unprepared,freshLane:false}],profile,"browser",[]);
+  }
+
+  private async staleActivationComponents(profile:"prototype"|"release",receipt:import("../🟦️.ts").ActivationReceipt):Promise<readonly string[]>{
+    const {withInfiniteFontArtifactV1}=await import("../../../../📦️packages/🟦️typescript/🔨️modules/♾️infinite/🔤️fonts/👓️reading/🟦️.ts");
+    const {FONT_ASSET}=await import("../../../../../../🔨️modules/🖼️canvas/🔤️fonts/🟦️.ts");
+    const modules=runtimeCatalogBuildInventoryV1().moduleDirectories,control=createRequestedIssuedResourceControlV1(scriptCompilerAdmissionControlV1(this.invocation,"serve:activation-digest",60000),0,this.invocation.control.signal);
+    return withInfiniteFontArtifactV1(this.repoRoot,profile,this.invocation,control,artifact=>staleActivationComponentsV1({moduleRoot:builtPluginModulesRootIn(this.repoRoot,profile),fontAsset:join(artifact.path,FONT_ASSET),receipt,directoryName:id=>moduleDirectoryName(id,modules),signal:control.signal}));
+  }
+
   private async serve(args: string[], lazyPuzzle?: ChannelV1, received?:ReceivedServeV1, existingOnly = false): Promise<void> {
     const [variant, renderer, selectedProfile, ...serverArgs] = args;
     if (!variant || renderer !== "react" || (selectedProfile !== "prototype" && selectedProfile !== "release")) throw new Error("serve <variant> react <prototype|release> [server options]");
@@ -126,6 +145,7 @@ class ServeScript extends BundleScript {
       await new ActivationScript(this.root, this.repoRoot, this.invocation).run([variant, "react", profile]);
       receipt = readActivationReceipt(receiptRoot);
     }
+    if(!received&&!existingOnly)receipt=await currentActivationReceiptV1({read:()=>readActivationReceipt(receiptRoot),stale:row=>this.staleActivationComponents(profile,row),activate:async()=>{await this.rebuildUnpreparedComponents(variant,profile);await new ActivationScript(this.root,this.repoRoot,this.invocation).run([variant,"react",profile]);},report:ids=>console.log(`[dev] activation receipt differs from the built components (${ids.join(", ")}); activating them again`)});
     void reportServeStagedModuleFreshness(variant, "react", profile, runtime, receipt);
     const resolved = resolvePlaygroundFilter(variant);
     const contribution = loadDevContribution(received?.executionRoot??this.repoRoot, resolved);

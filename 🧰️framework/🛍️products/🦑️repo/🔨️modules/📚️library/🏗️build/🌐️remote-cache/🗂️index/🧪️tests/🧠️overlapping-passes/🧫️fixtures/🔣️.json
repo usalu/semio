@@ -1,0 +1,7 @@
+{
+ "scenarios": [
+  {"name":"one pass always open, staggered by one round","rounds":400,"perRound":50,"live":100},
+  {"name":"small rounds","rounds":300,"perRound":7,"live":20},
+  {"name":"live set below one round of churn","rounds":200,"perRound":30,"live":10}
+ ]
+}

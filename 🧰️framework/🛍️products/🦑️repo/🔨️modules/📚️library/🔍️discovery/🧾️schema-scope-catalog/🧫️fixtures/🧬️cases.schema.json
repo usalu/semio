@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SchemaCatalogCases",
+  "description": "🧬️ Mini-repository cases recorded from the TypeScript SchemaScript: the files of the repository, the inventory the TypeScript produced and the commands run against it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "generatedBy", "sharedCodes", "cases"],
+  "properties": {
+    "version": { "const": 1 },
+    "generatedBy": { "type": "string" },
+    "sharedCodes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } },
+    "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Case" } }
+  },
+  "definitions": {
+    "Files": { "type": "object", "additionalProperties": { "type": "string" } },
+    "Finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "path", "detail"],
+      "properties": { "code": { "type": "string", "minLength": 1 }, "path": { "type": "string" }, "detail": { "type": "string" } }
+    },
+    "Module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modulePath", "ownerPath", "level", "facetKindId", "scopeId"],
+      "properties": {
+        "modulePath": { "type": "string" },
+        "ownerPath": { "type": "string" },
+        "level": { "type": ["string", "null"] },
+        "facetKindId": { "type": "string" },
+        "scopeId": { "type": ["string", "null"] }
+      }
+    },
+    "Inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalog", "document", "diagnostics", "placement", "definitionModules", "modules"],
+      "properties": {
+        "catalog": { "type": "string" },
+        "document": { "type": "string" },
+        "diagnostics": { "type": "array", "items": { "$ref": "#/definitions/Finding" } },
+        "placement": { "type": "array", "items": { "$ref": "#/definitions/Finding" } },
+        "definitionModules": { "type": "array", "items": { "type": "string" } },
+        "modules": { "type": "array", "items": { "$ref": "#/definitions/Module" } }
+      }
+    },
+    "Dump": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractId", "generator", "entries"],
+      "properties": {
+        "contractId": { "type": "string" },
+        "generator": { "type": "string" },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scope", "export", "format"],
+            "properties": { "scope": { "type": "string" }, "export": { "type": "string" }, "format": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "Run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["args", "stdout", "stderr", "exitCode", "written"],
+      "properties": {
+        "args": { "type": "array", "items": { "type": "string" } },
+        "dump": { "$ref": "#/definitions/Dump" },
+        "fileSetup": { "$ref": "#/definitions/Files" },
+        "stdout": { "type": "array", "items": { "type": "string" } },
+        "stderr": { "type": "array", "items": { "type": "string" } },
+        "exitCode": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "written": { "$ref": "#/definitions/Files" }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "files", "testDomain", "inventory", "runs"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "files": { "$ref": "#/definitions/Files" },
+        "testDomain": { "type": "boolean" },
+        "inventory": { "$ref": "#/definitions/Inventory" },
+        "runs": { "type": "array", "items": { "$ref": "#/definitions/Run" } }
+      }
+    }
+  }
+}

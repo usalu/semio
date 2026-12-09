@@ -1,6 +1,5 @@
 //! 🧲 `set-frame-layer` — moves one page frame onto another layer of the same page.
 
-#[cfg(test)] use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_diff::{LayoutPagesDelta, PageFramesDelta, PagePatch};
 use semio_s_artifact_layout_layout_diff::LayoutPagesModification;
 use semio_s_artifact_layout_layout_diff::{FramePatch, LayoutDiff};
@@ -59,7 +58,3 @@ pub fn inverse_set_frame_layer<Op: From<crate::set_frame_layer::SetFrameLayer>>(
 
     })())
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

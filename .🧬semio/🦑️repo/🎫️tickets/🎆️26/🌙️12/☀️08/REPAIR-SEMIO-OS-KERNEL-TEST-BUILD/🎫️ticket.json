@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Os Kernel Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-os-kernel` (Cargo.toml) no longer compiles its tests check at revision FS1b-20261208T045100-bbe733: E0277 `P` cannot be sent between threads safely (🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/./../../🔨️modules/🏪️store/📦️codec/🎮️operation/🧪️tests/🦀️.rs:108). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-framework-pets-interaction -p semio-framework-pets-clearance -p semio-framework-pets-traversal -p semio-os-config -p semio-os-config-tests-1 -p semio-os-config-tests-2 -p semio-os-config-merge-policy -p semio-os-kernel -p semio-os-infinite-world-bridge -p semio-os-infinite-world-host -p semio-os-infinite-world-model -p semio-os-infinite-world-components -p semio-os-infinite-world-scene -p semio-os-infinite-world-cursors -p semio-os-infinite-world-handle-drag -p semio-os-infinite-world-interaction -p semio-os-infinite-board-engine -p semio-os-infinite-board-normal-focus -p semio-os-infinite-board-normal-gestures -p semio-os-infinite-board-normal-scene -p semio-os-infinite-board-normal-model -p semio-os-infinite-board-normal-host -p semio-os-infinite-board-normal-fill -p semio-os-infinite-board-dag-graph`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-08 05:57:17",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-os-kernel` (Cargo.toml) no longer compiles its tests check at revision FS1b-20261208T045100-bbe733: E0277 `P` cannot be sent between threads safely (🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/./../../🔨️modules/🏪️store/📦️codec/🎮️operation/🧪️tests/🦀️.rs:108). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-framework-pets-interaction -p semio-framework-pets-clearance -p semio-framework-pets-traversal -p semio-os-config -p semio-os-config-tests-1 -p semio-os-config-tests-2 -p semio-os-config-merge-policy -p semio-os-kernel -p semio-os-infinite-world-bridge -p semio-os-infinite-world-host -p semio-os-infinite-world-model -p semio-os-infinite-world-components -p semio-os-infinite-world-scene -p semio-os-infinite-world-cursors -p semio-os-infinite-world-handle-drag -p semio-os-infinite-world-interaction -p semio-os-infinite-board-engine -p semio-os-infinite-board-normal-focus -p semio-os-infinite-board-normal-gestures -p semio-os-infinite-board-normal-scene -p semio-os-infinite-board-normal-model -p semio-os-infinite-board-normal-host -p semio-os-infinite-board-normal-fill -p semio-os-infinite-board-dag-graph`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

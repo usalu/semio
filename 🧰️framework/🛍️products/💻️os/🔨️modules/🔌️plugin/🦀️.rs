@@ -318,8 +318,11 @@ pub use app::{
     publish_document_store_candidate_if_authoritative,
     register_artifact_inference_service,
 
+    prepare_scene_pages,
     scene_surface,
+    scene_surface_from_pages,
     scene_surface_with_resources,
+    PreparedScenePages,
     surface_name,
     section_component_tree,
     selection_count_phrase,
@@ -577,8 +580,8 @@ pub use app::{
     RUNTIME_COMMAND_WIRE_MAXIMUM,
 };
 pub use app::{
-    retire_unplaced, take_arena_unbuilt_rows, tree_window_indexed_item, tree_window_indexed_section, tree_window_item, tree_window_section, tree_window_section_or_placeholder, ui_node_list, TreeSlice, TreeWindows, TREE_WINDOW_BODY_NODE_BUDGET,
-    TREE_WINDOW_DEFAULT_ROWS, TREE_WINDOW_FIXED_NODE_HEADROOM, TREE_WINDOW_PATH_SEPARATOR,
+    reference_picker_item, retire_unplaced, take_arena_unbuilt_rows, tree_window_indexed_item, tree_window_indexed_section, tree_window_item, tree_window_section, tree_window_section_or_placeholder, ui_node_list, TreeSlice, TreeWindows, TREE_WINDOW_BODY_NODE_BUDGET,
+    REFERENCE_SELECT_ITEMS_MAX, TREE_WINDOW_DEFAULT_ROWS, TREE_WINDOW_FIXED_NODE_HEADROOM, TREE_WINDOW_PATH_SEPARATOR,
 };
 pub use engagement::{engagement_token_matches, strip_engagement_prefix};
 pub use semio_framework_tool_machine::{TypingCommit, TypingFold, SCRUB_COMMIT_ARG, SCRUB_GESTURE_ARG, TYPING_BUFFER_ARG, TYPING_COMMIT_ARG, TYPING_IDLE_MS};
@@ -625,7 +628,7 @@ pub use semio_ui_declaration::ui::{
 /// from their owner `semio-ui-scene`.
 pub use semio_plugin_operation::ArtifactOperationProgress;
 pub use semio_ui_scene::{
-    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFraming, Canvas2dScene, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
+    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
     NodeGraphEdgeRecord, NodeGraphHover, NodeGraphNodeRecord, NodeGraphPortRecord, NodeGraphScene, Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, TableScene, TextEditorScene, TextSplice, TextSpliceComposition, TiledMapScene, TEXT_SPLICE_CONTEXT_SCALARS,
 };
 

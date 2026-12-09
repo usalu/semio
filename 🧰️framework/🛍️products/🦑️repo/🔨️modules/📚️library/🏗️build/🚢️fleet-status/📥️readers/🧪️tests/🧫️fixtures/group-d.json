@@ -1,0 +1,604 @@
+{
+ "broken": {
+  "boards": [
+   {
+    "version": 1,
+    "origin": "g1-m01",
+    "atMs": 195000,
+    "cursor": {},
+    "dirty": {},
+    "rows": [
+     {
+      "crate": "core",
+      "status": "broken",
+      "checkedAtMs": 170000,
+      "firstError": {
+       "message": "first diagnostic\nsecond",
+       "file": "a.rs",
+       "line": 2
+      }
+     },
+     {
+      "crate": "app",
+      "status": "ok",
+      "checkedAtMs": 180000
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "origin": "g1-m02",
+    "atMs": 190000,
+    "cursor": {},
+    "dirty": {},
+    "rows": [
+     {
+      "crate": "core",
+      "status": "unchecked",
+      "checkedAtMs": 190000
+     },
+     {
+      "crate": "app",
+      "status": "blocked",
+      "checkedAtMs": 190000
+     }
+    ]
+   }
+  ],
+  "now": 200000,
+  "section": {
+   "atMs": 200000,
+   "origins": [
+    {
+     "origin": "g1-m01",
+     "ageSeconds": 5,
+     "crates": 2
+    },
+    {
+     "origin": "g1-m02",
+     "ageSeconds": 10,
+     "crates": 2
+    }
+   ],
+   "counts": {
+    "ok": 0,
+    "broken": 1,
+    "blocked": 1,
+    "unchecked": 0
+   },
+   "rows": [
+    {
+     "crate": "core",
+     "status": "broken",
+     "checkedAtMs": 170000,
+     "firstError": {
+      "message": "first diagnostic\nsecond",
+      "file": "a.rs",
+      "line": 2
+     },
+     "origin": "g1-m01"
+    },
+    {
+     "crate": "app",
+     "status": "blocked",
+     "checkedAtMs": 190000,
+     "origin": "g1-m02"
+    }
+   ]
+  }
+ },
+ "health": {
+  "records": [
+   {
+    "version": 1,
+    "origin": "g1-m01",
+    "atMs": 390000,
+    "revision": {
+     "id": "r2",
+     "atMs": 340000,
+     "landings": 2
+    },
+    "startedAtMs": 350000,
+    "planned": 4,
+    "jobs": [
+     {
+      "id": "a",
+      "family": "debug",
+      "state": "yielded",
+      "crates": 4,
+      "seconds": 4.5,
+      "code": 1,
+      "atMs": 435000
+     },
+     {
+      "id": "b",
+      "family": "debug",
+      "state": "failed",
+      "crates": 4,
+      "seconds": 4.5,
+      "code": 1,
+      "atMs": 435000
+     },
+     {
+      "id": "d",
+      "family": "debug",
+      "state": "failed",
+      "crates": 4,
+      "seconds": 4.5,
+      "code": 1,
+      "atMs": 435000
+     }
+    ],
+    "covered": {},
+    "counts": {
+     "ok": 3,
+     "broken": 1,
+     "blocked": 1
+    },
+    "rows": [
+     {
+      "crate": "lib-a",
+      "family": "debug",
+      "workspace": "pkg",
+      "status": "broken",
+      "sinceMs": 340000,
+      "sinceRevision": "r1",
+      "firstError": {
+       "message": "old diagnostic",
+       "code": "E1",
+       "file": "src/lib.rs",
+       "line": 4
+      }
+     },
+     {
+      "crate": "lib-b",
+      "family": "debug",
+      "workspace": "pkg",
+      "status": "blocked",
+      "sinceMs": 340000,
+      "sinceRevision": "r1"
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "origin": "g1-m02",
+    "atMs": 458000,
+    "revision": {
+     "id": "r2",
+     "atMs": 340000,
+     "landings": 2
+    },
+    "startedAtMs": 350000,
+    "planned": 3,
+    "jobs": [
+     {
+      "id": "a",
+      "family": "debug",
+      "state": "done",
+      "crates": 4,
+      "seconds": 4.5,
+      "code": 0,
+      "atMs": 435000
+     },
+     {
+      "id": "b",
+      "family": "debug",
+      "state": "done",
+      "crates": 4,
+      "seconds": 4.5,
+      "code": 0,
+      "atMs": 435000
+     },
+     {
+      "id": "c",
+      "family": "debug",
+      "state": "yielded",
+      "crates": 4,
+      "seconds": 4.5,
+      "code": 1,
+      "atMs": 435000
+     }
+    ],
+    "covered": {},
+    "counts": {
+     "ok": 6,
+     "broken": 1,
+     "blocked": 0
+    },
+    "rows": [
+     {
+      "crate": "lib-a",
+      "family": "debug",
+      "workspace": "pkg",
+      "status": "broken",
+      "sinceMs": 340000,
+      "sinceRevision": "r1",
+      "firstError": {
+       "message": "fresh diagnostic\nsecondary",
+       "code": "E1",
+       "file": "src/lib.rs",
+       "line": 4
+      },
+      "blame": {
+       "fromMs": 100000,
+       "toMs": 340000,
+       "windowExact": true,
+       "candidates": [
+        {
+         "id": "landing",
+         "lane": "lane-a",
+         "title": "Updated Library",
+         "atMs": 280000,
+         "exact": false
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "origin": "g1-m03",
+    "atMs": 460000,
+    "revision": {
+     "id": "r1",
+     "atMs": 320000,
+     "landings": 2
+    },
+    "startedAtMs": 350000,
+    "planned": 7,
+    "jobs": [
+     {
+      "id": "q",
+      "family": "debug",
+      "state": "done",
+      "crates": 4,
+      "seconds": 4.5,
+      "code": 0,
+      "atMs": 435000
+     }
+    ],
+    "covered": {},
+    "counts": {
+     "ok": 8,
+     "broken": 1,
+     "blocked": 0
+    },
+    "rows": [
+     {
+      "crate": "older",
+      "family": "debug",
+      "workspace": "pkg",
+      "status": "broken",
+      "sinceMs": 340000,
+      "sinceRevision": "r1",
+      "firstError": {
+       "message": "old revision",
+       "code": "E1",
+       "file": "src/lib.rs",
+       "line": 4
+      }
+     }
+    ]
+   },
+   {
+    "version": 1,
+    "origin": "g1-m04",
+    "atMs": 459000,
+    "revision": {
+     "id": "r0",
+     "atMs": 340000,
+     "landings": 2
+    },
+    "startedAtMs": 350000,
+    "planned": 700,
+    "jobs": [
+     {
+      "id": "wrong-tiebreak",
+      "family": "debug",
+      "state": "done",
+      "crates": 4,
+      "seconds": 4.5,
+      "code": 0,
+      "atMs": 435000
+     }
+    ],
+    "covered": {},
+    "counts": {
+     "ok": 700,
+     "broken": 0,
+     "blocked": 0
+    },
+    "rows": []
+   }
+  ],
+  "now": 1000000,
+  "section": {
+   "atMs": 1000000,
+   "revision": {
+    "id": "r2",
+    "atMs": 340000,
+    "landings": 2
+   },
+   "origins": [
+    {
+     "origin": "g1-m01",
+     "ageSeconds": 610,
+     "revision": "r2",
+     "jobs": 0
+    },
+    {
+     "origin": "g1-m02",
+     "ageSeconds": 542,
+     "revision": "r2",
+     "jobs": 2
+    },
+    {
+     "origin": "g1-m03",
+     "ageSeconds": 540,
+     "revision": "r1",
+     "jobs": 1
+    },
+    {
+     "origin": "g1-m04",
+     "ageSeconds": 541,
+     "revision": "r0",
+     "jobs": 1
+    }
+   ],
+   "jobs": {
+    "planned": 4,
+    "done": 2,
+    "yielded": 1,
+    "failed": 1
+   },
+   "counts": {
+    "ok": 9,
+    "broken": 2,
+    "blocked": 1
+   },
+   "complete": false,
+   "rows": [
+    {
+     "crate": "lib-a",
+     "family": "debug",
+     "workspace": "pkg",
+     "status": "broken",
+     "sinceMs": 340000,
+     "sinceRevision": "r1",
+     "firstError": {
+      "message": "fresh diagnostic\nsecondary",
+      "code": "E1",
+      "file": "src/lib.rs",
+      "line": 4
+     },
+     "blame": {
+      "fromMs": 100000,
+      "toMs": 340000,
+      "windowExact": true,
+      "candidates": [
+       {
+        "id": "landing",
+        "lane": "lane-a",
+        "title": "Updated Library",
+        "atMs": 280000,
+        "exact": false
+       }
+      ]
+     }
+    },
+    {
+     "crate": "lib-b",
+     "family": "debug",
+     "workspace": "pkg",
+     "status": "blocked",
+     "sinceMs": 340000,
+     "sinceRevision": "r1"
+    }
+   ]
+  }
+ },
+ "backlog": {
+  "behind": [
+   {
+    "origin": "zeta",
+    "events": 5000
+   },
+   {
+    "origin": "alpha",
+    "events": 5000
+   },
+   {
+    "origin": "mid",
+    "events": 2500
+   },
+   {
+    "origin": "low",
+    "events": 10
+   }
+  ],
+  "tail": [
+   ".cache/f/index",
+   "src/a.rs",
+   "src/b.rs",
+   ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/notes.md",
+   "node_modules/x/y.js",
+   "🧰️framework/x.ts",
+   ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/🗑️generated/out.log",
+   ".git/HEAD"
+  ],
+  "events": [
+   {
+    "bytes": 300000,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/build.log",
+    "at": 10
+   },
+   {
+    "bytes": 400000,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/build.log",
+    "at": 30
+   },
+   {
+    "bytes": 1,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/build.log",
+    "at": 20
+   },
+   {
+    "bytes": 10,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/run.txt",
+    "at": 1
+   },
+   {
+    "bytes": 10,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/run.txt",
+    "at": 2
+   },
+   {
+    "bytes": null,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/run.txt",
+    "at": 3
+   },
+   {
+    "bytes": 10,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/small.log",
+    "at": 1
+   },
+   {
+    "bytes": 99999999,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/🗑️generated/huge.log",
+    "at": 1
+   },
+   {
+    "bytes": 999999,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/🧰️scripts/a/b/run.log",
+    "at": 1
+   },
+   {
+    "bytes": 999999,
+    "path": "src/big.log",
+    "at": 1
+   },
+   {
+    "bytes": 262144,
+    "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/data.JSONL",
+    "at": 5
+   }
+  ],
+  "facts": {
+   "over": [
+    {
+     "origin": "alpha",
+     "events": 5000,
+     "bound": 2000,
+     "source": "source",
+     "share": 38
+    },
+    {
+     "origin": "zeta",
+     "events": 5000,
+     "bound": 2000,
+     "source": "source",
+     "share": 38
+    },
+    {
+     "origin": "mid",
+     "events": 2500,
+     "bound": 2000,
+     "source": "source",
+     "share": 38
+    }
+   ],
+   "toolOutput": [
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/build.log",
+     "bytes": 400000,
+     "rewrites": 3,
+     "hours": 24
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/data.JSONL",
+     "bytes": 262144,
+     "rewrites": 1,
+     "hours": 24
+    },
+    {
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/run.txt",
+     "bytes": 10,
+     "rewrites": 3,
+     "hours": 24
+    }
+   ]
+  }
+ },
+ "classify": [
+  [
+   ".cache/f/index",
+   "stage-register"
+  ],
+  [
+   ".cache/f/index-base",
+   "stage-register"
+  ],
+  [
+   ".cache/f/other",
+   "replica-state"
+  ],
+  [
+   "src/a.rs",
+   "source"
+  ],
+  [
+   ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/x.md",
+   "ticket-input"
+  ],
+  [
+   ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/🗑️generated/x",
+   "ticket-generated"
+  ],
+  [
+   ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/🧰️scripts/a/b/proofs.txt",
+   "ticket-script"
+  ],
+  [
+   ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/🧰️scripts/a/b/proof-1/x",
+   "ticket-script"
+  ],
+  [
+   ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/SOME-TICKET/🧰️scripts/a/b/proof-1/x/y",
+   "ticket-script"
+  ],
+  [
+   "a/node_modules/b",
+   "build-cache"
+  ],
+  [
+   "a/.git/config",
+   "vcs"
+  ],
+  [
+   "x/target/y",
+   "build-cache"
+  ],
+  [
+   "🧰️framework/📤️dist/x",
+   "build-output"
+  ],
+  [
+   ".🧬semio/other",
+   "workspace-state"
+  ],
+  [
+   "playwright-report/x",
+   "unignored-output"
+  ],
+  [
+   "sealed/y",
+   "unignored-output"
+  ],
+  [
+   ".vscode/z",
+   "editor-and-registry"
+  ]
+ ]
+}

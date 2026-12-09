@@ -1,0 +1,16 @@
+import { writeFileSync, mkdirSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+const L = "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/";
+const { discoverPackages, discoverPackageProblems } = await import(L + "🔍️discovery/🔭️repository-scan/🟦️.ts");
+const { loadTaxonomy } = await import(L + "🔍️discovery/🔐️taxonomy-authority/🟦️.ts");
+const root = realpathSync(process.argv[2]), out = process.argv[3];
+mkdirSync(out, { recursive: true });
+const started = Date.now();
+const taxonomy = loadTaxonomy();
+const packages = discoverPackages(root, taxonomy);
+const problems = discoverPackageProblems(root, taxonomy);
+console.error("ms", Date.now() - started, "packages", packages.length, "problems", problems.length);
+const byte = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+problems.sort((a, b) => byte(`${a.path}\0${a.kind}\0${a.message}`, `${b.path}\0${b.kind}\0${b.message}`));
+writeFileSync(join(out, "packages.json"), JSON.stringify(packages.map(({ ownerRel, lang, target, packageRel, manifestPath, role, id, area }) => ({ ownerRel, lang, target: target ?? null, packageRel, manifestPath, role, id, area })), null, 2) + "\n");
+writeFileSync(join(out, "problems.json"), JSON.stringify(problems, null, 2) + "\n");

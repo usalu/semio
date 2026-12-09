@@ -1,7 +1,7 @@
 //! 🧪️ Root native allocator custody creates and drains actual canonical source fixtures.
 use semio_framework_value_retirement::{RetainedAllocationEffect,RetireOwned,RetirementDemand,RetainedWorkOutcome,RetainedCloneProgress,RetainedCloneStep};
 use semio_framework_value_clone_source::{OriginalRetirementPoll,OriginalRetirementOutcome,RetainedWorkPoll,OriginalSourceTurnIdentity,OriginalWorkAuthority,OriginalWork,OriginalWorkRecipient,OriginalWorkQuote,OriginalWorkQuoteComplete,OriginalWorkPartialCheck,OriginalWorkPartialCheckComplete,OriginalWorkSink};
-#[path="../../../♻️retirement/🧪️tests/⏱️work/🦀️.rs"] mod work;
+#[path="../../../♻️retirement/🧪️tests/🔬️unit/⏱️work/🦀️.rs"] mod work;
 use semio_framework_value_clone_source::{RetainedCloneSource,RetainedCloneGrant,RetainedCloneSourceAdmission,ValueError,ValueRefusalKind};
 const STOCK:RetainedCloneGrant=RetainedCloneGrant{maximum_items:4194304,maximum_copy_bytes:16777216,maximum_capacity_bytes:16777216,maximum_release_bytes:33554432,maximum_depth:256};
 const CPU:u64=1048576;

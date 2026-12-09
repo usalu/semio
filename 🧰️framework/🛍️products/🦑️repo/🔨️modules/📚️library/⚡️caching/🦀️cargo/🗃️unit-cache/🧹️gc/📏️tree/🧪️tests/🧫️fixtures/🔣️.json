@@ -1,0 +1,16 @@
+{
+ "$id": "semio.cargo.unit-cache.gc.tree.cases/v1",
+ "cases": [
+  {"name": "a tracked source file in a worktree is refused", "layout": {"worktree": true, "root": "", "path": "src/lib.rs", "create": "file"}, "expect": {"refusal": "worktree", "exists": true}},
+  {"name": "a source directory in a worktree is refused even when the root is the worktree", "layout": {"worktree": true, "root": "", "path": "crates/a", "create": "dir"}, "expect": {"refusal": "worktree", "exists": true}},
+  {"name": "a path outside the root is refused", "layout": {"worktree": false, "root": "store", "path": "other/x", "create": "dir"}, "expect": {"refusal": "outside", "exists": true}},
+  {"name": "the root itself is refused", "layout": {"worktree": false, "root": "store", "path": "store", "create": "dir"}, "expect": {"refusal": "root", "exists": true}},
+  {"name": "a parent traversal out of the root is refused", "layout": {"worktree": false, "root": "store", "path": "store/../other/x", "create": "dir"}, "expect": {"refusal": "outside", "exists": true}},
+  {"name": "a cache directory inside the root is removed", "layout": {"worktree": false, "root": "store", "path": "store/.ticket-a/t", "create": "dir"}, "expect": {"refusal": null, "exists": false}},
+  {"name": "a cache directory under .cache in a worktree is removed", "layout": {"worktree": true, "root": ".cache", "path": ".cache/units/x", "create": "dir"}, "expect": {"refusal": null, "exists": false}},
+  {"name": "a path that does not exist is accepted and nothing is removed", "layout": {"worktree": false, "root": "store", "path": "store/missing/x", "create": "none"}, "expect": {"refusal": null, "exists": false}},
+  {"name": "a link inside the root that points at a source tree is removed as a link only", "layout": {"worktree": false, "root": "store", "path": "store/link", "create": "link-to-outside"}, "expect": {"refusal": null, "exists": false, "outsideSurvives": true}},
+  {"name": "a path below a link that leads out of the root is refused", "layout": {"worktree": false, "root": "store", "path": "store/link/x", "create": "link-parent-outside"}, "expect": {"refusal": "outside", "exists": true}},
+  {"name": "a root that does not exist cannot be verified", "layout": {"worktree": false, "root": "absent", "path": "elsewhere/x", "create": "dir"}, "expect": {"refusal": "unverifiable", "exists": true}}
+ ]
+}

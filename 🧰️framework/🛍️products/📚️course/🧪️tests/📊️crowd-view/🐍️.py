@@ -29,7 +29,7 @@ Counts and places are recounted with ``collections.Counter``, every mean is reco
 0, 10, … 90, 101) and every exact assigned value is independently recounted before projection.
 
 @see ../../🧬️schema/🔣️.json
-@see ../../🧫️fixtures/📊️crowd-view/🔣️.json
+@see ../🧫️fixtures/📊️crowd-view/🔣️.json
 @see https://numpy.org/doc/stable/reference/generated/numpy.histogram.html
 """
 

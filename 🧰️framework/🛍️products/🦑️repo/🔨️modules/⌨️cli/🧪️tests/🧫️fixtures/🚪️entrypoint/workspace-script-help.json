@@ -1,0 +1,75 @@
+[
+  {
+    "argv": [
+      "./📜️script.ts",
+      "setup",
+      "--help"
+    ],
+    "workspace": true
+  },
+  {
+    "argv": [
+      "📜️script.ts",
+      "dev",
+      "-h"
+    ],
+    "workspace": true
+  },
+  {
+    "argv": [
+      "--watch",
+      "./📜️script.ts",
+      "setup",
+      "--help"
+    ],
+    "workspace": false
+  },
+  {
+    "argv": [
+      "--cwd=.",
+      "./📜️script.ts",
+      "setup",
+      "--help"
+    ],
+    "workspace": false
+  },
+  {
+    "argv": [
+      "./other.ts",
+      "setup",
+      "--help"
+    ],
+    "workspace": false
+  },
+  {
+    "argv": [
+      "./nested/📜️script.ts",
+      "setup",
+      "--help"
+    ],
+    "workspace": false
+  },
+  {
+    "argv": [
+      "./nested/../📜️script.ts",
+      "setup",
+      "--help"
+    ],
+    "workspace": false
+  },
+  {
+    "argv": [
+      "./📜️script.ts"
+    ],
+    "workspace": false
+  },
+  {
+    "argv": [
+      ".\\📜️script.ts",
+      "setup",
+      "--help"
+    ],
+    "workspace": false,
+    "windowsWorkspace": true
+  }
+]

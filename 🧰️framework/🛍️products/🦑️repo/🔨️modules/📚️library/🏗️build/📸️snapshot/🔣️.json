@@ -20,7 +20,8 @@
   "roots": [
     "🧰️framework",
     ".storybook",
-    "🏢️semio-tech"
+    "🏢️semio-tech",
+    "🧪️tests"
   ],
   "rustRoots": [
     "✏️s"
@@ -51,17 +52,20 @@
     "directory": "s",
     "manifestFile": "manifest.json",
     "lockSuffix": ".lock",
-    "keepHours": 24,
-    "maximumLanes": 8
+    "keepHours": 8,
+    "maximumLanes": 6
   },
   "incremental": {
     "lane": "main",
     "fullVerifySeconds": 1800,
+    "materializationBudget": 8192,
     "maximumRounds": 4,
     "changelogKeep": 500,
     "fullChangelogThreshold": 20000,
     "lockWaitSeconds": 120,
-    "pendingSeconds": 120
+    "queueSuffix": ".queue",
+    "queueStaleSeconds": 10,
+    "queuePollMilliseconds": 100
   },
   "defaultMode": "on",
   "ownWrites": {

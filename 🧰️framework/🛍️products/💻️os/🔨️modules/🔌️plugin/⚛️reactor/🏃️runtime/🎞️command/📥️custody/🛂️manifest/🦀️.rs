@@ -37,6 +37,14 @@ pub struct OriginalManifestCommandReceiving{
  loan:ManuallyDrop<Option<OriginalCallerSourceLoan>>,returning:bool,bytes:ManuallyDrop<Option<Vec<u8>>>,limits:store::os_pack::PackLimits,maximum:usize,parser:ManuallyDrop<Option<RetainedIntrinsicBody<'static>>>,raw_failure:ManuallyDrop<Option<OriginalCommandPackFailure>>,raw_place:ManuallyDrop<Option<semio_framework_job::OriginalDomainReservation<OriginalCommandPackFailure>>>,
  parsed:ManuallyDrop<Option<DslValue>>,args:ManuallyDrop<Option<DslValue>>,fields:[Option<String>;6],kind:u8,phase:u8,action:ManuallyDrop<Option<semio_framework::manifest::ActionAddress>>,action_close:ManuallyDrop<Option<ControlledRetirement<semio_framework::manifest::ActionAddress>>>,injection_source:ManuallyDrop<Option<DslValue>>,injection:ManuallyDrop<Option<Vec<(String,DslValue)>>>,injection_cursor:usize,injection_key:Option<String>,injection_value:Option<String>,injection_text:ManuallyDrop<Option<Vec<u8>>>,injection_text_close:ManuallyDrop<Option<ControlledRetirement<Vec<u8>>>>,address:ManuallyDrop<Option<ManifestCommandAddress>>,fault:ManuallyDrop<Option<Fault>>,closing:ManuallyDrop<Option<ControlledRetirement<DslValue>>>,fault_close:ManuallyDrop<Option<ControlledRetirement<Fault>>>,address_close:ManuallyDrop<Option<ControlledRetirement<ManifestCommandAddress>>>,result:ManuallyDrop<Option<InvocationResult>>,result_retirement:semio_framework_value::retained_clone::RetainedCloneClose,finished:bool,refusal:ManuallyDrop<Option<Fault>>,begun:bool,
 }
+/// 🧱️ The Pack limits one command ingress parse runs under: the preparation grant's capacity and depth, narrowed by [`store::os_pack::intrinsic::limits_releasable_within`] to the turn's release share of command ingress, so every backing the parse reserves is retired whole by one funded ingress step and no admitted command can wedge its own close.
+fn ingress_pack_limits(grant:RetainedCloneGrant,release_share:usize,input_bytes:Option<usize>)->Result<store::os_pack::PackLimits,OriginalTurnFailure>{
+ let mut limits=store::os_pack::PackLimits::default();
+ limits.max_total_alloc=grant.maximum_capacity_bytes as u64;
+ limits.max_depth=u16::try_from(grant.maximum_depth).map_err(|_|refusal("original ingress depth ceiling exceeds Pack u16"))?;
+ if let Some(bytes)=input_bytes{limits.max_file_len=bytes as u64}
+ store::os_pack::intrinsic::limits_releasable_within(limits,release_share).map_err(|_|refusal("original ingress release share cannot retire one parse frame stack"))
+}
 /// 🚪️ The settled answer of one manifest input: its invocation result, or the typed refusal of that single input (an `AppFrame::Error` reply; the turn and the source stay healthy).
 pub type ManifestOutcome=Result<InvocationResult,Fault>;
 #[doc(hidden)]
@@ -171,7 +179,7 @@ impl OriginalDecodedPluginCommand{
  fn close_media_value_receiver(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let Some(receiver)=self.media_value_receiver.as_mut()else{return Ok(true)};if !receiver.terminal_is_empty(){cx.with_original_retirement(|cx|receiver.close_step(cx))?;return Ok(false)}let demand=semio_plugin_job_receiving::original_pack_receiving::OriginalIntrinsicReceiving::release_demands();cx.with_original_retirement(|cx|semio_framework_job::close_original_retained_step(cx,demand,|_|{self.media_value_receiver.take();semio_framework_value::RetainedWorkOutcome{result:Ok(semio_framework_value::RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,released_bytes:demand.release_bytes,..Default::default()})),work:1}}))?;Ok(false)}
  /// 🪪️ Captures the actual instance actor into stable original metadata for all import turns.
  pub fn prepare_media_metadata<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,instance_id:u32,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-  if self.media_meta.is_none(){let mut limits=store::os_pack::PackLimits::default();limits.max_total_alloc=runtime.mounted_policy.preparation.maximum_capacity_bytes as u64;limits.max_depth=u16::try_from(runtime.mounted_policy.preparation.maximum_depth).map_err(|_|refusal("original metadata depth ceiling exceeds Pack u16"))?;OriginalManifestMetadata::admit(None,limits,cx,&mut self.construction,&mut self.media_meta)?;return Ok(false)}
+  if self.media_meta.is_none(){let limits=ingress_pack_limits(runtime.mounted_policy.preparation,runtime.mounted_policy.turn_release_share(),None)?;OriginalManifestMetadata::admit(None,limits,cx,&mut self.construction,&mut self.media_meta)?;return Ok(false)}
   let actors=runtime.instance_actors.try_borrow().map_err(|_|refusal("original actor registry is busy"))?;let actor=actors.get(instance_id).ok_or_else(||refusal("original actor authority is absent"))?;let actor=std::str::from_utf8(&actor.bytes[..usize::from(actor.len)]).map_err(|_|refusal("original actor authority is malformed"))?;self.media_meta.as_mut().unwrap().advance(actor,instance_id,cx)
  }
  fn close_media_meta(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let Some(owner)=self.media_meta.as_mut()else{return Ok(true)};if !owner.terminal_is_empty(){owner.close_step(cx)?;return Ok(false)}let demand=OriginalManifestMetadata::release_demand();semio_plugin_job_receiving::original_steps::forgotten(cx,demand,||{self.media_meta.take();})?;Ok(false)}
@@ -207,7 +215,7 @@ impl OriginalDecodedPluginCommand{
  pub fn configuration_bytes_mut(&mut self)->Result<&mut Vec<u8>,OriginalTurnFailure>{match self.wire.original_command_mut(){Some(protocol::AppCommand::ConfigCommand{command,..})=>Ok(command),_=>Err(refusal("original configuration receiving requires its retained decoded wire owner"))}}
  pub(crate) fn command_parts(&mut self)->Result<(&mut Vec<u8>,Option<&mut Vec<u8>>,&mut Option<OriginalManifestCommandReceiving>),OriginalTurnFailure>{match self.wire.original_command_mut(){Some(protocol::AppCommand::Command{command,view_state,..})=>Ok((command,Some(view_state),&mut self.receiving)),Some(protocol::AppCommand::ArtifactCommand{command,..})=>Ok((command,None,&mut self.receiving)),_=>Err(refusal("original manifest receiving requires its retained command frame"))}}
  /// 📥️ The actual same-Source child receiver owns the command before any transfer receipt can refuse.
- pub fn capture_dispatch_step(&mut self,output:&mut Option<protocol::AppCommand>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if output.is_some(){return Ok(true)}if self.receiving.is_some()||!self.window_load.terminal_is_empty(){return Ok(false)}let bytes=2*size_of::<Option<protocol::AppCommand>>();crate::built(cx,&mut self.construction,output,semio_framework_job::OriginalConstructionDemand{items:2,copy_bytes:bytes,capacity_bytes:0,release_bytes:0,depth:1},||{let result=self.wire.take_for_dispatch().ok_or_else(||ValueError::invariant("original command dispatch retains its actual wire source")).map(|command|(command,RetainedCloneProgress{copied_items:2,copied_bytes:bytes,..Default::default()}));result})}
+ pub fn capture_dispatch_step(&mut self,output:&mut Option<protocol::AppCommand>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if output.is_some(){return Ok(true)}if self.receiving.is_some()||!self.window_load.terminal_is_empty(){cx.note_silent_gate("manifest#dispatch-capture-receiving-open",None);return Ok(false)}let bytes=2*size_of::<Option<protocol::AppCommand>>();crate::built(cx,&mut self.construction,output,semio_framework_job::OriginalConstructionDemand{items:2,copy_bytes:bytes,capacity_bytes:0,release_bytes:0,depth:1},||{let result=self.wire.take_for_dispatch().ok_or_else(||ValueError::invariant("original command dispatch retains its actual wire source")).map(|command|(command,RetainedCloneProgress{copied_items:2,copied_bytes:bytes,..Default::default()}));result})}
  pub fn close_original_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.media_value_receiver.is_some(){return self.close_media_value_receiver(cx)}if self.media_value.is_some()||self.media_value_close.is_some(){let demand=semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.media_value,&self.media_value_close,cx.retained_grant().maximum_copy_bytes)?;retired_poll(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.media_value,&mut self.media_value_close,effect))?;return Ok(false)}if self.media_source.is_some()||self.media_source_close.is_some(){let demand=semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.media_source,&self.media_source_close,cx.retained_grant().maximum_copy_bytes)?;retired_poll(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.media_source,&mut self.media_source_close,effect))?;return Ok(false)}if self.media_meta.is_some(){return self.close_media_meta(cx)}if self.media_descriptor_receiver.is_some(){return self.close_media_descriptor_receiver(cx)}if self.media_descriptor.is_some()||self.media_descriptor_close.is_some(){let demand=semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.media_descriptor,&self.media_descriptor_close,cx.retained_grant().maximum_copy_bytes)?;retired_poll(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.media_descriptor,&mut self.media_descriptor_close,effect))?;return Ok(false)}if !self.window_load.terminal_is_empty(){return Err(refusal("original Window load must close through its registered owner before command retirement"))}
   if self.media_chunk.is_some()||self.media_chunk_close.is_some(){let demand=semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.media_chunk,&self.media_chunk_close,cx.retained_grant().maximum_copy_bytes)?;retired_poll(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.media_chunk,&mut self.media_chunk_close,effect))?;return Ok(false)}
   if self.media_poll.is_some()||self.media_poll_close.is_some(){let demand=semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.media_poll,&self.media_poll_close,cx.retained_grant().maximum_copy_bytes)?;retired_poll(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.media_poll,&mut self.media_poll_close,effect))?;return Ok(false)}
@@ -227,7 +235,8 @@ fn step_slice(cx:&mut StepContext<'_>,mut step:impl FnMut(&mut StepContext<'_>)-
  loop{
   let before=(cx.retained_progress(),cx.fuel_remaining());
   if step(cx)?{return Ok(true)}
-  if cx.should_yield()||(cx.retained_progress(),cx.fuel_remaining())==before{return Ok(false)}
+  if cx.should_yield(){cx.note_silent_gate("manifest#step-slice-yield",None);return Ok(false)}
+  if (cx.retained_progress(),cx.fuel_remaining())==before{cx.note_silent_gate("manifest#step-slice-spent-nothing",None);return Ok(false)}
  }
 }
 
@@ -236,8 +245,9 @@ fn retirement_slice(cx:&mut StepContext<'_>,mut step:impl FnMut(&mut StepContext
  while !cx.retirement_should_yield(){
   let before=(cx.retained_progress(),cx.original_work_units_spent());
   if step(cx)?{return Ok(true)}
-  if (cx.retained_progress(),cx.original_work_units_spent())==before{return Ok(false)}
+  if (cx.retained_progress(),cx.original_work_units_spent())==before{cx.note_silent_gate("manifest#retirement-slice-spent-nothing",None);return Ok(false)}
  }
+ cx.note_silent_gate("manifest#retirement-slice-yield",None);
  Ok(false)
 }
 
@@ -253,6 +263,7 @@ impl OriginalManifestCommandReceiving {
         }
         let Some(refresh) = self.refresh.as_mut() else {
             OriginalSurfaceRefresh::admit(cx, &mut self.construction, &mut self.refresh)?;
+            cx.note_silent_gate("manifest#surface-refresh-admit",None);
             return Ok(false);
         };
         let meta = self.metadata.as_mut().and_then(|metadata| metadata.meta.as_mut())
@@ -261,6 +272,7 @@ impl OriginalManifestCommandReceiving {
             let mut instance = find_instance(list, instance_id)?;
             step_slice(cx, |cx| refresh.advance(&mut instance.surface_contexts, &mut meta.view_state, cx))
         }).await?;
+        if !self.refresh_ready{cx.note_silent_gate("manifest#surface-refresh-pending",None);}
         Ok(self.refresh_ready)
     }
 }
@@ -268,31 +280,31 @@ impl OriginalManifestCommandReceiving {
 impl OriginalDecodedPluginCommand{
  pub async fn advance_manifest_step<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,instance_id:u32,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<(u64,ManifestOutcome)>,OriginalTurnFailure>{
   let seq=self.command_seq.ok_or_else(||refusal("original manifest receiving lost its command sequence"))?;
-  if self.receiving.is_none(){let artifact=self.artifact;let(source,_,receiving)=self.command_parts()?;let mut limits=store::os_pack::PackLimits::default();limits.max_total_alloc=runtime.mounted_policy.preparation.maximum_capacity_bytes as u64;limits.max_file_len=source.len()as u64;limits.max_depth=u16::try_from(runtime.mounted_policy.preparation.maximum_depth).map_err(|_|refusal("original manifest depth ceiling exceeds Pack u16"))?;*receiving=OriginalManifestCommandReceiving::admit(source,artifact,limits,cx)?;return Ok(None)}
+  if self.receiving.is_none(){let artifact=self.artifact;let(source,_,receiving)=self.command_parts()?;let limits=ingress_pack_limits(runtime.mounted_policy.preparation,runtime.mounted_policy.turn_release_share(),Some(source.len()))?;*receiving=OriginalManifestCommandReceiving::admit(source,artifact,limits,cx)?;return Ok(None)}
   if !self.receiving.as_ref().unwrap().finished(){
-   let(_,view_state,receiving)=self.command_parts()?;let receiving=receiving.as_mut().unwrap();if !step_slice(cx,|cx|receiving.advance_step(cx))?{return Ok(None)}
-   if receiving.metadata.is_none(){let mut limits=store::os_pack::PackLimits::default();limits.max_total_alloc=runtime.mounted_policy.preparation.maximum_capacity_bytes as u64;limits.max_depth=u16::try_from(runtime.mounted_policy.preparation.maximum_depth).map_err(|_|refusal("original metadata depth ceiling exceeds Pack u16"))?;OriginalManifestMetadata::admit(view_state,limits,cx,&mut receiving.construction,&mut receiving.metadata)?;return Ok(None)}
-   {let actors=runtime.instance_actors.try_borrow().map_err(|_|refusal("original actor registry is busy"))?;let actor=actors.get(instance_id).ok_or_else(||refusal("original actor authority is absent"))?;let actor=std::str::from_utf8(&actor.bytes[..usize::from(actor.len)]).map_err(|_|refusal("original actor authority is malformed"))?;if !step_slice(cx,|cx|receiving.metadata.as_mut().unwrap().advance(actor,instance_id,cx))?{return Ok(None)}}
+   let(_,view_state,receiving)=self.command_parts()?;let receiving=receiving.as_mut().unwrap();if !step_slice(cx,|cx|receiving.advance_step(cx))?{cx.note_silent_gate("manifest#receiving-advance-pending",None);return Ok(None)}
+   if receiving.metadata.is_none(){let limits=ingress_pack_limits(runtime.mounted_policy.preparation,runtime.mounted_policy.turn_release_share(),None)?;OriginalManifestMetadata::admit(view_state,limits,cx,&mut receiving.construction,&mut receiving.metadata)?;return Ok(None)}
+   {let actors=runtime.instance_actors.try_borrow().map_err(|_|refusal("original actor registry is busy"))?;let actor=actors.get(instance_id).ok_or_else(||refusal("original actor authority is absent"))?;let actor=std::str::from_utf8(&actor.bytes[..usize::from(actor.len)]).map_err(|_|refusal("original actor authority is malformed"))?;if !step_slice(cx,|cx|receiving.metadata.as_mut().unwrap().advance(actor,instance_id,cx))?{cx.note_silent_gate("manifest#metadata-advance-pending",None);return Ok(None)}}
 
    if receiving.is_artifact()&&receiving.begin_dispatch(){let refused=with_instances_turn_mut(runtime,|list|{let instance=find_instance(list,instance_id)?;Ok(instance.app.input_refusal(receiving.fields[0].as_deref().unwrap()))}).await?;if let Some(fault)=refused{receiving.finish_refusal(fault);return Ok(None)}}
    let result=if receiving.is_artifact(){let(action,args,meta)=receiving.artifact_parts();if !DOCUMENT_COMMAND_ACTION_IDS.contains(&action){return Err(refusal("original ArtifactCommand action is not owned by this command channel"))}with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_action(action,args,meta,identity,cx))}).await?}else if receiving.is_action(){
     if !receiving.context_ready{
      if receiving.projection.is_none(){
       let expected=match receiving.parsed.as_ref().and_then(|value|value.get("expectedDocumentRevision")){None=>None,Some(DslValue::String(text))=>Some(protocol::local_interaction::parse_revision_hex(text)?),Some(_)=>return Err(refusal("staged expected document revision requires canonical text"))};
-      if !paid(cx,size_of::<Option<[u8;32]>>())?{return Ok(None)}
+      if !paid(cx,size_of::<Option<[u8;32]>>())?{cx.note_silent_gate("manifest#revision-capture-unpaid",None);return Ok(None)}
       receiving.metadata.as_mut().unwrap().meta.as_mut().ok_or_else(||refusal("staged original metadata is absent"))?.expected_document_revision=expected;
       OriginalWindowViewBinding::admit(cx,&mut receiving.construction,&mut receiving.projection)?;return Ok(None)
      }
-     let address=receiving.action.as_ref().unwrap();let meta=receiving.metadata.as_mut().unwrap().meta.as_mut().ok_or_else(||refusal("original action metadata is absent"))?;let projection=receiving.projection.as_mut().unwrap();if !step_slice(cx,|cx|projection.advance(meta,address,cx))?{return Ok(None)}receiving.action_mode_active=projection.mode_active;receiving.context_ready=true;
+     let address=receiving.action.as_ref().unwrap();let meta=receiving.metadata.as_mut().unwrap().meta.as_mut().ok_or_else(||refusal("original action metadata is absent"))?;let projection=receiving.projection.as_mut().unwrap();if !step_slice(cx,|cx|projection.advance(meta,address,cx))?{cx.note_silent_gate("manifest#projection-advance-pending",None);return Ok(None)}receiving.action_mode_active=projection.mode_active;receiving.context_ready=true;
     }
-    if !receiving.advance_surface_refresh(runtime,instance_id,cx).await?{return Ok(None)}
+    if !receiving.advance_surface_refresh(runtime,instance_id,cx).await?{cx.note_silent_gate("manifest#action-surface-refresh-pending",None);return Ok(None)}
     if !runtime.plugin.borrow().as_ref().is_some_and(|program|program.manifest.plugin_id==receiving.action.as_ref().unwrap().plugin_id){return Err(refusal("original action plugin owner is foreign"))}
     if receiving.begin_dispatch(){let refused=with_instances_turn_mut(runtime,|list|{let instance=find_instance(list,instance_id)?;Ok(instance.app.input_refusal(&receiving.action.as_ref().unwrap().action_id))}).await?;if let Some(fault)=refused{receiving.finish_refusal(fault);return Ok(None)}}
     let mode_active=receiving.action_mode_active;let(address,args,fault,meta)=receiving.action_parts();
     with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_action_invocation(address,args,fault,mode_active.then_some(address.mode_id.as_str()),meta,identity,cx))}).await?
    }else{
     if !receiving.context_ready{if let ManifestCommandOwnerAddress::Mode{mode_id,..}=&receiving.address.as_ref().unwrap().owner{if receiving.metadata.as_ref().unwrap().meta.as_ref().and_then(|meta|meta.view_state.as_deref()).and_then(|view|view.active_mode_id.as_deref())!=Some(mode_id.as_str()){return Err(refusal("original command mode is inactive"))}}receiving.context_ready=true;}
-    if matches!(receiving.address.as_ref().unwrap().owner,ManifestCommandOwnerAddress::App{..}|ManifestCommandOwnerAddress::Mode{..})&&!receiving.advance_surface_refresh(runtime,instance_id,cx).await?{return Ok(None)}
+    if matches!(receiving.address.as_ref().unwrap().owner,ManifestCommandOwnerAddress::App{..}|ManifestCommandOwnerAddress::Mode{..})&&!receiving.advance_surface_refresh(runtime,instance_id,cx).await?{cx.note_silent_gate("manifest#command-surface-refresh-pending",None);return Ok(None)}
     if matches!(receiving.address.as_ref().unwrap().owner,ManifestCommandOwnerAddress::App{..}|ManifestCommandOwnerAddress::Mode{..})&&receiving.begin_dispatch(){let refused=with_instances_turn_mut(runtime,|list|{let instance=find_instance(list,instance_id)?;Ok(instance.app.input_refusal(&receiving.address.as_ref().unwrap().command_id))}).await?;if let Some(fault)=refused{receiving.finish_refusal(fault);return Ok(None)}}
     let(address,args,fault,meta)=receiving.dispatch_parts();let active=match &address.owner{ManifestCommandOwnerAddress::Mode{mode_id,..}=>Some(mode_id.as_str()),_=>None};match &address.owner{
      ManifestCommandOwnerAddress::Os=>return Err(refusal("OS commands require their actual OS dispatcher")),
@@ -302,12 +314,12 @@ impl OriginalDecodedPluginCommand{
       with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_command(address,args,fault,active,meta,identity,cx))}).await?
      }
     }
-   };if let Some(result)=result{receiving.finish_dispatch(result)}return Ok(None)
+   };if let Some(result)=result{receiving.finish_dispatch(result)}else{cx.note_silent_gate("manifest#dispatch-pending",None);}return Ok(None)
   }
   let receiving=self.receiving.as_mut().unwrap();
-  if !retirement_slice(cx,|cx|receiving.close_step(cx))?{return Ok(None)}
-  if !self.wire.terminal_is_empty()&&!retirement_slice(cx,|cx|self.wire.close_original_step(cx))?{return Ok(None)}
-  let Some(result)=self.receiving.as_mut().unwrap().take_result(cx)?else{return Ok(None)};Ok(Some((seq,result)))
+  if !retirement_slice(cx,|cx|receiving.close_step(cx))?{cx.note_silent_gate("manifest#receiving-close-pending",None);return Ok(None)}
+  if !self.wire.terminal_is_empty()&&!retirement_slice(cx,|cx|self.wire.close_original_step(cx))?{cx.note_silent_gate("manifest#wire-close-pending",None);return Ok(None)}
+  let Some(result)=self.receiving.as_mut().unwrap().take_result(cx)?else{cx.note_silent_gate("manifest#take-result-pending",None);return Ok(None)};Ok(Some((seq,result)))
  }
 }
 

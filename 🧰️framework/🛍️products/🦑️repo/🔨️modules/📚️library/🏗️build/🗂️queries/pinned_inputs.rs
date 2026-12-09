@@ -1,6 +1,7 @@
 use crate::repo_cli::{run_record::Run, script_runtime::{namespace::bounded_file, observe_cancellation}, version};
 use semio_framework_process_stdio::WorkerOutput;
-use semio_framework_repo_library_build_graph::{pinned_snapshot, public_catalogue, TaskInputSelection};
+use semio_framework_repo_graph_pinned_snapshot as pinned_snapshot;
+use semio_framework_repo_library_build_graph::{public_catalogue, TaskInputSelection};
 use serde_json::Value;
 use std::io::{self, Write};
 use std::path::Path;
@@ -165,11 +166,26 @@ fn emit(text:&[u8], refused:bool, run:&mut Option<Run>, stop:&dyn Fn()->bool) ->
 }
 
 pub(crate) fn pinned_plan_request(args:&[String], env:version::Environment<'_>) -> Option<(std::path::PathBuf,String,semio_framework_repo_library_build_graph::run_many_request::pinned_plan::Plan)> {
-    use semio_framework_repo_library_build_graph::{registered_default_tool, run_many_request::pinned_plan::Plan};
+    use semio_framework_repo_library_build_graph::run_many_request::pinned_plan::Plan;
+    let (path, digest) = pinned_snapshot::coordinates(env)?;
+    let (task, policy) = task_words(args, env)?;
+    if policy.as_deref().is_some_and(|policy| policy != "current") { return None; }
+    let stop = observe_cancellation()?;
+    let plan = Plan::parse(&task, env("SEMIO_BUILD_MODE").as_deref(), &stop).ok()??;
+    Some((path,digest,plan))
+}
+
+/// 🧭️ The operation words of a plan invocation without the Repo-level options, and its graph policy; `None` when the tool, workers or environment keep the invocation on the full door.
+pub(crate) fn task_words<'a>(args:&'a [String], env:version::Environment<'_>) -> Option<(Vec<&'a str>,Option<String>)> {
+    plan_words(args, env).filter(|(_,_,tool)| tool == "semio").map(|(task,policy,_)| (task,policy))
+}
+
+/// 🧭️ The operation words, graph policy and selected build tool of a plan invocation: planning reads the sealed generation and is the same under every tool, so only a tool or worker value outside the registry keeps the invocation on the full door.
+pub(crate) fn plan_words<'a>(args:&'a [String], env:version::Environment<'_>) -> Option<(Vec<&'a str>,Option<String>,String)> {
+    use semio_framework_repo_library_build_graph::registered_default_tool;
     if !args.iter().take_while(|word| *word != "--").any(|word| matches!(word.as_str(), "run-many" | "affected" | "run"))
         || env("SEMIO_BUILD_PARALLEL").is_some() || env("SEMIO_OFFLOAD").is_some()
     { return None; }
-    let (path, digest) = pinned_snapshot::coordinates(env)?;
     let mut tool = env("SEMIO_BUILD_TOOL").unwrap_or_else(|| registered_default_tool().into());
     let mut policy = env("SEMIO_BUILD_GRAPH_POLICY");
     let mut workers = env("SEMIO_BUILD_WORKERS");
@@ -182,18 +198,14 @@ pub(crate) fn pinned_plan_request(args:&[String], env:version::Environment<'_>) 
             "--tool" => Some(&mut tool),
             "--graph-policy" => Some(policy.get_or_insert_with(String::new)),
             "--workers" => Some(workers.get_or_insert_with(String::new)),
-            "--lang" => None,
+            "--language" => None,
             _ => { task.push(word); continue; }
         };
         let value = value.or_else(|| words.next()).filter(|value| !value.is_empty() && !value.starts_with('-'))?;
         if let Some(destination) = destination { *destination = value.to_owned(); }
     }
-    if tool != "semio" || policy.as_deref().is_some_and(|policy| policy != "current")
-        || workers.as_deref().is_some_and(|workers| !matches!(workers, "" | "on" | "off"))
-    { return None; }
-    let stop = observe_cancellation()?;
-    let plan = Plan::parse(&task, env("SEMIO_BUILD_MODE").as_deref(), &stop).ok()??;
-    Some((path,digest,plan))
+    if !matches!(tool.as_str(), "nx" | "bazel" | "semio") || workers.as_deref().is_some_and(|workers| !matches!(workers, "" | "on" | "off")) { return None; }
+    Some((task, policy, tool))
 }
 
 pub(crate) fn serve_plan(

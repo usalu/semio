@@ -137,9 +137,9 @@ test("the scope claim resource is a fixed catalog of buckets with an independent
  const byShard=new Map<string,string>();let pair:readonly[string,string]|undefined;
  for(let at=0;at<500&&!pair;at++){const scope=createHash("sha256").update("scope-"+at).digest("hex"),fact=buildGraphWriterResourceV1("/g","selection",scope),prior=byShard.get(fact);if(prior!==undefined&&buildGraphScopeWriterResourceV1("/g",prior)!==buildGraphScopeWriterResourceV1("/g",scope))pair=[prior,scope];byShard.set(fact,scope);}
  expect(pair).toBeDefined();expect(buildGraphWriterResourceV1("/g","selection",pair![0])).toBe(buildGraphWriterResourceV1("/g","selection",pair![1]));
- expect(()=>buildGraphScopeWriterResourceV1("/g","a".repeat(63))).toThrow("Closed graph scope writer required");
- expect(()=>buildGraphScopeWriterResourceV1("","a".repeat(64))).toThrow("Closed graph scope writer required");
- expect(()=>buildGraphScopeWriterResourceV1("/g\n","a".repeat(64))).toThrow("Closed graph scope writer required");
+ expect(()=>buildGraphScopeWriterResourceV1("/g","a".repeat(63))).toThrow("closed-graph-scope-writer-required");
+ expect(()=>buildGraphScopeWriterResourceV1("","a".repeat(64))).toThrow("closed-graph-scope-writer-required");
+ expect(()=>buildGraphScopeWriterResourceV1("/g\n","a".repeat(64))).toThrow("closed-graph-scope-writer-required");
 });
 test("the lock a graph writer resource names is read back by kind and number, any other resource by nothing",async()=>{
  const {describeGraphWriterResourceV1,buildGraphWriterResourceV1,buildGraphPublicationWriterResourceV1,buildGraphScopeWriterResourceV1}=await import("../🔒️writer/🟨️.mjs"),identity="c".repeat(64),shard=createHash("sha256").update("selection:"+identity).digest()[0]!%64;

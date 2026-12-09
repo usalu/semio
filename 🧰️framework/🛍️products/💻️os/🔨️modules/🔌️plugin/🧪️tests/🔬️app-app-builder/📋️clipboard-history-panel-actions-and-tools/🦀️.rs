@@ -135,7 +135,7 @@
     }
 
     #[semio_framework_async_macros::async_test]
-    async fn declaring_tools_injects_set_active_tool_action_and_keybinding() {
+    async fn declaring_tools_injects_set_active_tool_action_without_app_wide_keybindings() {
         use semio_framework::{ActionKind, SET_ACTIVE_TOOL_ACTION_ID, ToolDefinition, ToolRef};
         let definition = minimal_app("tool-keybinding-app")
             .await
@@ -147,9 +147,8 @@
         let set_active_tool = declared_actions(&definition).find(|action| action.id == SET_ACTIVE_TOOL_ACTION_ID).expect("setActiveTool injected");
         assert_eq!(set_active_tool.kind, ActionKind::View);
         assert!(!set_active_tool.in_palette);
-        let binding = definition.keybindings.iter().find(|binding| binding.keys == "f").expect("tool keybinding auto-injected");
-        assert_eq!(binding.action.action, SET_ACTIVE_TOOL_ACTION_ID);
-        assert_eq!(binding.action.args, Some(DslValue::Object(vec![("toolId".into(), DslValue::String("fill".into()))])));
+        assert!(definition.keybindings.iter().all(|binding| binding.action.action != SET_ACTIVE_TOOL_ACTION_ID), "tool keys are resolved per active mode by the shells, never compiled into app-wide keybindings");
+        assert_eq!(definition.tools.iter().find(|tool| tool.id == "fill").and_then(|tool| tool.keys.as_deref()), Some("f"));
     }
 
     #[semio_framework_async_macros::async_test]

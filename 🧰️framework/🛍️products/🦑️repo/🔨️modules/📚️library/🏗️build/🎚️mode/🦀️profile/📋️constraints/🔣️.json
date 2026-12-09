@@ -1968,6 +1968,18 @@
           "optLevel": "1"
         },
         {
+          "package": "semio-s-artifact-bim-model-bim",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-components",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-coordination",
+          "optLevel": "1"
+        },
+        {
           "package": "semio-s-artifact-bim-model-costs",
           "optLevel": "1"
         },
@@ -1980,6 +1992,14 @@
           "optLevel": "1"
         },
         {
+          "package": "semio-s-artifact-bim-model-dispatch-context",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-entities",
+          "optLevel": "1"
+        },
+        {
           "package": "semio-s-artifact-bim-model-formula",
           "optLevel": "1"
         },
@@ -1988,7 +2008,27 @@
           "optLevel": "1"
         },
         {
+          "package": "semio-s-artifact-bim-model-gestures",
+          "optLevel": "1"
+        },
+        {
           "package": "semio-s-artifact-bim-model-inferences",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-interaction",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-kit",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-modify",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-move-storey",
           "optLevel": "1"
         },
         {

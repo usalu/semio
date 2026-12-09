@@ -48,7 +48,7 @@ function record(m:Machine,generated:string,stdout:string){
  mkdirSync(join(m.out,"gen"),{recursive:true});writeFileSync(join(m.out,"gen","table.rs"),generated);writeFileSync(join(m.out,"blob.bin"),new Uint8Array([0,255,1,254]));
  const input=buildRunKeyInputV1({toolchain:"rustc 1.0",identity:"unit:"+"1".repeat(64),args:[],environment:environmentOf(m),laneRoot:undefined}),roots=rootsOf(m);
  const key=localKeyV1(input,roots),remote=remoteKeyV1(platform,input,roots);
- const entry=publishBuildRunV1(m.root,{key,package:"ring",cwd:m.package,laneRoot:undefined,directives:{files:["build.rs"],variables:[]},environment:environmentOf(m),outDir:m.out,stdout,stderr:"",stampDirectory:undefined});
+ const entry=publishBuildRunV1(m.root,{key,package:"ring",cwd:m.package,laneRoot:undefined,roots,directives:{files:["build.rs"],variables:[]},environment:environmentOf(m),outDir:m.out,stdout,stderr:"",stampDirectory:undefined});
  return{key,remote,entry};
 }
 const jobOf=(m:Machine,key:string,remote:string):SpoolJobV1=>({version:1,key:remote,localKey:key,slot:sha("slot"),crate:"ring",cwd:m.package,workspace:m.workspace,laneRoot:null,owner:"o",claimed:false,costMs:5,platform,queuedMs:Date.now(),run:true,tools:toolRootsV1(environmentOf(m))});
@@ -66,10 +66,10 @@ test("a build script run recorded on one machine is installed on another with ot
  const input=buildRunKeyInputV1({toolchain:"rustc 1.0",identity:"unit:"+"1".repeat(64),args:[],environment:environmentOf(two),laneRoot:undefined}),keyTwo=localKeyV1(input,rootsOf(two)),remoteTwo=remoteKeyV1(platform,input,rootsOf(two));
  expect(keyTwo,"the local key is the same on both machines").toBe(first.key);expect(remoteTwo,"so is the fleet key").toBe(first.remote);
  expect(await installFleetUnitV1({client:world.client,root:two.root,localKey:keyTwo,key:remoteTwo,slot:sha("slot"),platform,roots:rootsOf(two),run:true})).toBe("hit");
- const entry=lookupBuildRunV1(two.root,keyTwo,{cwd:two.package,laneRoot:undefined,environment:environmentOf(two),stampDirectory:undefined});
+ const entry=lookupBuildRunV1(two.root,keyTwo,{cwd:two.package,laneRoot:undefined,roots:rootsOf(two),environment:environmentOf(two),stampDirectory:undefined});
  expect(entry,"the facts of the recorded run still hold in the second tree").toBeDefined();
  mkdirSync(join(two.out,"gen"),{recursive:true});
- const messages=restoreBuildRunV1(two.root,entry!,{outDir:two.out,laneRoot:undefined});
+ const messages=restoreBuildRunV1(two.root,entry!,{outDir:two.out,laneRoot:undefined,roots:rootsOf(two)});
  const table=readFileSync(join(two.out,"gen","table.rs"),"utf8");
  expect(table).toContain("// table from "+two.cargo+"/registry/src/idx/dep-1.0");expect(table).not.toContain(one.cargo);
  expect(messages.stdout).toContain("cargo:rustc-link-search="+two.cargo+"/registry/src/idx/dep-1.0/lib");
@@ -84,7 +84,7 @@ test("a run holding a binary file with a root of its machine is not uploaded: no
  process.env.SEMIO_CAS_ROOT=m.cas;
  expect(run.entry).toBeDefined();
  writeFileSync(join(m.out,"embedded.bin"),Buffer.concat([Buffer.from([0]),Buffer.from(m.cargo+"/registry"),Buffer.from([0])]));
- const again=publishBuildRunV1(m.root,{key:run.key,package:"ring",cwd:m.package,laneRoot:undefined,directives:{files:["build.rs"],variables:[]},environment:environmentOf(m),outDir:m.out,stdout:"cargo:rerun-if-changed=build.rs\n",stderr:"",stampDirectory:undefined});
+ const again=publishBuildRunV1(m.root,{key:run.key,package:"ring",cwd:m.package,laneRoot:undefined,roots:rootsOf(m),directives:{files:["build.rs"],variables:[]},environment:environmentOf(m),outDir:m.out,stdout:"cargo:rerun-if-changed=build.rs\n",stderr:"",stampDirectory:undefined});
  expect(again).toBeDefined();
  expect(await uploadUnitV1(world.client,m.root,jobOf(m,run.key,run.remote))).toBe(false);
  expect(world.results.size).toBe(0);expect(world.blobs.size).toBe(0);

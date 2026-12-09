@@ -241,7 +241,7 @@ impl Ui {
             let presented_revision = window.presented_revision;
             std::mem::swap(&mut window.tree, &mut window.presented_tree);
             std::mem::swap(&mut window.candidate_resource_marker, &mut window.presented_resource_marker);
-            std::mem::swap(&mut window.candidate_world3d_lane, &mut window.presented_world3d_lane);
+            std::mem::swap(&mut window.candidate_scene_resource_lane, &mut window.presented_scene_resource_lane);
             std::mem::swap(&mut window.intrinsic_content_height, &mut window.presented_intrinsic_content_height);
             std::mem::swap(&mut window.router, &mut window.presented_router);
             window.presented_revision = window.revision;

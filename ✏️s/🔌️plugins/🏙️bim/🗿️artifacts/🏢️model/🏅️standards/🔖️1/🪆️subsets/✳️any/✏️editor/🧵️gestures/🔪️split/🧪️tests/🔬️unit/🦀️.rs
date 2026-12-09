@@ -47,3 +47,31 @@ async fn two_splits_of_one_session_mint_different_ids() {
     rig.down(6.0, 0.0);
     assert_eq!(rig.snapshot.walls.len(), 6);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn the_cached_split_preview_answers_as_the_models_acceptance_does() {
+    use semio_s_artifact_bim_model_coordination::editor::bim::gestures::split::{probe, splits};
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Surface, ToolContext};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{OpeningKind, Point2};
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Opening;
+    let mut snapshot = crate::editor::bim::fixture::placed();
+    snapshot.openings.cold_insert("o-1".into(), Opening { host: "w-south".into(), kind: OpeningKind::Void { width: 1.0, height: 2.1 }, offset: 5.5, sill_override: None, width: None, height: None, flip_hand: false, flip_facing: false, reveal_depth: None, reveal_material: None, name: "Opening 1".into() });
+    let mut short = snapshot.walls["w-south"].clone();
+    short.axis = Axis::Line { start: Point2 { x: 20.0, y: 0.0 }, end: Point2 { x: 20.0 + 1e-10, y: 0.0 } };
+    snapshot.walls.cold_insert("w-short".into(), short);
+    let inference = ModelInference::default();
+    let mut context = ToolContext::new(&snapshot, &inference, Surface::Plan { storey: "st-ground".into() }, "seed");
+    let walls: Vec<String> = snapshot.walls.keys().cloned().collect();
+    assert!(walls.len() >= 6);
+    for identity in [None, Some(3)] {
+        context.identity = identity;
+        for wall in walls.iter().map(String::as_str).chain(["w-gone"]) {
+            for t in [-0.5, 0.0, 1e-12, 1e-4, 0.2, 0.5, 0.7, 0.999, 1.0 - 1e-12, 1.0, 1.5] {
+                assert_eq!(splits(&context, wall, t), context.accepts(&probe(wall, t)), "{wall} at {t} with identity {identity:?}");
+            }
+        }
+    }
+    let refused: Vec<&String> = walls.iter().filter(|wall| !context.accepts(&probe(wall, 0.5))).collect();
+    assert!(refused.len() >= 2, "a wall that carries a component or is too short is refused at every cut: {refused:?}");
+}

@@ -51,5 +51,6 @@ pub async fn app_with(actions: Vec<ActionDefinition>, window_actions: Vec<Action
         command_grammar: crate::CommandGrammar::empty().await,
         io: semio_framework_manifest_media::AppIo::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }

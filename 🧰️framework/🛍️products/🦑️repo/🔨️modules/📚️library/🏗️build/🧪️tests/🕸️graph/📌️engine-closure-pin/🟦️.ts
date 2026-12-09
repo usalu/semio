@@ -15,8 +15,8 @@ test("inside a pin the closure is the first reading for every later call; outsid
  await withImplementationPinV1(()=>{
   const pinned=nxBuildEngineClosureV1(),again=nxBuildEngineClosureV1();
   expect(pinned).toEqual(first);expect(again).toEqual(pinned);
-  expect(pinnedAuthorityReadV1(key,()=>({files:["after-capture"],packages:[]})).files,"the pin holds the first reading").toEqual(first.files);
-  pinned.files.push("mutated");expect(nxBuildEngineClosureV1().files,"callers get copies").toEqual(first.files);
+  expect(pinnedAuthorityReadV1(key,()=>({files:["after-capture"],packages:[]})).files,"the pin holds the first reading").toEqual([...first.files]);
+  (pinned.files as string[]).push("mutated");expect(nxBuildEngineClosureV1().files,"callers get copies").toEqual([...first.files]);
  });
  expect(pinnedAuthorityReadV1(key,()=>"unpinned"),"outside a pin nothing is kept").toBe("unpinned");
 });

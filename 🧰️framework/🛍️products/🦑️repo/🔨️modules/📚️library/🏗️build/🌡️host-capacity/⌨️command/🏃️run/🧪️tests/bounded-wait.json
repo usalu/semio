@@ -1,0 +1,10 @@
+{
+  "limitMilliseconds": 300000,
+  "cases": [
+    {"operation": "tool-query", "bounded": true, "en": "tool-query got no machine capacity within 300 s and was stopped; retry once the host is free", "de": "tool-query erhielt nach 300 s keine Hostkapazität und wurde abgebrochen; erneut starten, sobald der Host frei ist"},
+    {"operation": "tool-format", "bounded": true, "en": "tool-format got no machine capacity within 300 s and was stopped; retry once the host is free", "de": "tool-format erhielt nach 300 s keine Hostkapazität und wurde abgebrochen; erneut starten, sobald der Host frei ist"},
+    {"operation": "cargo", "bounded": false},
+    {"operation": "command", "bounded": false},
+    {"operation": "cargo-growth", "bounded": false}
+  ]
+}

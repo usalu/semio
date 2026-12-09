@@ -493,6 +493,8 @@
   }
  ],
  "resolve": [
+  {"name": "test-file at the long level", "id": "test-file", "arguments": {"paths": ["a/b.ts"], "json": true, "level": "long"}, "ok": true, "argv": ["test-file", "--json", "--level=long", "--", "a/b.ts"]},
+  {"name": "test-file at an unknown level", "id": "test-file", "arguments": {"paths": ["a/b.ts"], "level": "exhaustive"}, "ok": false, "code": "refused-argument"},
   {
    "name": "tools setup all",
    "id": "tools setup",

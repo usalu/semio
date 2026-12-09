@@ -1,22 +1,26 @@
 {
-  "activePage": "page-2",
-  "cases": [
-    {
-      "explicitPage": null,
-      "expectedPage": "page-2"
-    },
-    {
-      "explicitPage": "page-1",
-      "expectedPage": "page-1"
-    },
-    {
-      "explicitPage": "",
-      "expectedPage": "page-2"
-    },
-    {
-      "explicitPage": "missing",
-      "expectedPage": null
-    }
+  "addFrame": [
+    { "name": "no page names the first page of the document", "page": null, "expectedPage": "page-1" },
+    { "name": "an empty page id names the first page of the document", "page": "", "expectedPage": "page-1" },
+    { "name": "an explicit page wins", "page": "page-2", "expectedPage": "page-2" },
+    { "name": "an unknown page is refused", "page": "missing", "fault": "layout.page.unknown" }
+  ],
+  "addPage": [
+    { "name": "no page appends after the last page, copying it", "after": null, "expectedIndex": "end", "template": "last" },
+    { "name": "an empty page id appends after the last page", "after": "", "expectedIndex": "end", "template": "last" },
+    { "name": "an explicit page is followed by the new page and copied", "after": "page-1", "expectedIndex": 1, "template": "page-1" },
+    { "name": "an unknown page is refused", "after": "missing", "fault": "layout.page.unknown" }
+  ],
+  "patchPage": [
+    { "name": "a page is required", "page": null, "fault": "layout.page.required" },
+    { "name": "an empty page id counts as none", "page": "", "fault": "layout.page.required" },
+    { "name": "an unknown page is refused", "page": "missing", "fault": "layout.page.unknown" }
+  ],
+  "patchFrame": [
+    { "name": "the owning page is derived from the frame", "frame": "frame-text-1", "page": null, "expectedPage": "page-1" },
+    { "name": "an explicit page wins", "frame": "frame-1", "page": "page-1", "expectedPage": "page-1" },
+    { "name": "a frame no page owns needs a page", "frame": "nowhere", "page": null, "fault": "layout.page.required" },
+    { "name": "an unknown page is refused", "frame": "frame-1", "page": "missing", "fault": "layout.page.unknown" }
   ],
   "ids": [
     {
@@ -35,10 +39,7 @@
       "expected": "frame-e132cc751f749e78"
     }
   ],
-  "createPage": {
-    "templatePage": "page-2",
-    "blueprintPage": "page-1",
-    "idPrefix": "page-",
-    "templateWidth": 731
+  "windows": {
+    "previewRefused": ["addFrame", "addPage", "patchPage", "patchFrame"]
   }
 }

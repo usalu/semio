@@ -16,5 +16,7 @@
   "recordZeroWorkReceipt": true,
   "contextMessage": "owned original reply requires its genuine source receiver",
   "nestedWrapperWork": 0,
-  "headerTransferWork": 1
+  "headerTransferWork": 1,
+  "coldPlainOwnerCloseSteps": 1,
+  "partialOwnerMinimumCloseSteps": 2
 }

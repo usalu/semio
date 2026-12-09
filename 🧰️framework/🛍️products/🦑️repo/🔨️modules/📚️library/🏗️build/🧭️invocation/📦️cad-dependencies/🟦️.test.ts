@@ -1,0 +1,9 @@
+import {test,expect} from "bun:test";
+import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import fixture from "./🔣️.json";
+import schema from "./🧬️.json";
+import {cadPreGraphDependencyOwnerV1} from "./🟦️.ts";
+import {readFileSync} from "node:fs";
+test("pre-graph Hub dependency selection agrees with the neutral SQLite oracle",()=>{expect(new Ajv().validate(schema.definitions.Cases,fixture)).toBe(true);const db=new Database(":memory:"),sql=db.query("SELECT CASE WHEN ?='run' AND (?='os-hub-ts:cad-import-preflight' OR (?=1 AND ?='os-hub-ts:test-authenticated-cad') OR (?=1 AND ?='os-hub-ts:two-client-e2e' AND ?='sqlite' AND ?='--testNamePattern=authenticated CAD root' AND (?=2 OR (?=3 AND ? IN ('--reporter=default','--reporter=basic','--reporter=dot','--reporter=verbose'))))) THEN '🌎️hub' ELSE NULL END AS owner");for(const row of fixture){const b=row.args.indexOf("--"),tail=b<0?[]:row.args.slice(b+1),target=row.args[1]??"",expected=(sql.get(row.args[0]??"",target,Number(row.enabled),target,Number(row.enabled),target,tail[0]??"",tail[1]??"",tail.length,tail.length,tail[2]??"") as {owner:string|null}).owner;expect(expected).toBe(row.owner);expect(cadPreGraphDependencyOwnerV1(row.args,row.enabled)).toBe(expected);}db.close();});
+test("the original invocation completes the selected scoped producer before graph planning",()=>{const text=readFileSync(new URL("../../📜️script.ts",import.meta.url),"utf8"),start=text.indexOf("export class RepoScript"),owner=text.indexOf("cadPreGraphDependencyOwnerV1(args",start),sync=text.indexOf('prepareJavascriptDependencies("sync",this.repoRoot',owner),plan=text.indexOf("runRepoInvocationV1({root:this.repoRoot",sync);expect(start).toBeGreaterThanOrEqual(0);expect(owner).toBeGreaterThan(start);expect(sync).toBeGreaterThan(owner);expect(plan).toBeGreaterThan(sync);expect(text.slice(owner,plan)).toContain("this.invocation,control");});

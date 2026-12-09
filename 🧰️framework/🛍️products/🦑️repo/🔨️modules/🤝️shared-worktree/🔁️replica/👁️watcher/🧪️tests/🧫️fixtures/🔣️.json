@@ -1,0 +1,211 @@
+{
+ "version": 1,
+ "expanded": {
+  ".git": [
+   "refs",
+   "objects"
+  ]
+ },
+ "cases": [
+  {
+   "name": "create, modify and delete deliver the path",
+   "dirs": [
+    "src/deep"
+   ],
+   "ops": [
+    {
+     "do": "write",
+     "path": "src/deep/file.ts",
+     "text": "1"
+    },
+    {
+     "do": "wait",
+     "ms": 200
+    },
+    {
+     "do": "write",
+     "path": "src/deep/file.ts",
+     "text": "22"
+    },
+    {
+     "do": "wait",
+     "ms": 200
+    },
+    {
+     "do": "remove",
+     "path": "src/deep/file.ts"
+    }
+   ],
+   "seen": [
+    "src/deep/file.ts"
+   ],
+   "never": []
+  },
+  {
+   "name": "the watched trees are delivered and the generated ones never",
+   "dirs": [
+    ".cache/b/d",
+    ".git/refs/heads",
+    ".git/objects/ab",
+    ".git/hooks",
+    "node_modules/x",
+    "src/deep"
+   ],
+   "ops": [
+    {
+     "do": "write",
+     "path": ".cache/b/d/noise",
+     "text": "1"
+    },
+    {
+     "do": "write",
+     "path": "node_modules/x/noise",
+     "text": "1"
+    },
+    {
+     "do": "write",
+     "path": ".git/hooks/noise",
+     "text": "1"
+    },
+    {
+     "do": "write",
+     "path": "src/deep/file.ts",
+     "text": "1"
+    },
+    {
+     "do": "write",
+     "path": ".git/refs/heads/main",
+     "text": "1"
+    },
+    {
+     "do": "write",
+     "path": ".git/index",
+     "text": "1"
+    },
+    {
+     "do": "write",
+     "path": "top.md",
+     "text": "1"
+    }
+   ],
+   "seen": [
+    "src/deep/file.ts",
+    ".git/refs/heads/main",
+    ".git/index",
+    "top.md"
+   ],
+   "never": [
+    ".cache/b",
+    "node_modules/x",
+    ".git/hooks/"
+   ]
+  },
+  {
+   "name": "a rename reports the old and the new path",
+   "dirs": [
+    "src"
+   ],
+   "ops": [
+    {
+     "do": "write",
+     "path": "src/a.txt",
+     "text": "1"
+    },
+    {
+     "do": "wait",
+     "ms": 300
+    },
+    {
+     "do": "rename",
+     "path": "src/a.txt",
+     "to": "src/b.txt"
+    }
+   ],
+   "seen": [
+    "src/a.txt",
+    "src/b.txt"
+   ],
+   "never": []
+  },
+  {
+   "name": "a symbolic link is reported by its own path",
+   "dirs": [
+    "src"
+   ],
+   "ops": [
+    {
+     "do": "write",
+     "path": "src/a.txt",
+     "text": "1"
+    },
+    {
+     "do": "symlink",
+     "path": "src/l",
+     "text": "a.txt"
+    }
+   ],
+   "seen": [
+    "src/l"
+   ],
+   "never": []
+  },
+  {
+   "name": "a top-level directory that appears later is watched",
+   "dirs": [
+    "src"
+   ],
+   "ops": [
+    {
+     "do": "wait",
+     "ms": 200
+    },
+    {
+     "do": "mkdir",
+     "path": "later"
+    },
+    {
+     "do": "wait",
+     "ms": 300
+    },
+    {
+     "do": "write",
+     "path": "later/a.txt",
+     "text": "1"
+    }
+   ],
+   "seen": [
+    "later/a.txt"
+   ],
+   "never": []
+  },
+  {
+   "name": "a nested directory that appears later is watched",
+   "dirs": [
+    "src"
+   ],
+   "ops": [
+    {
+     "do": "wait",
+     "ms": 200
+    },
+    {
+     "do": "mkdir",
+     "path": "src/new/inner"
+    },
+    {
+     "do": "wait",
+     "ms": 300
+    },
+    {
+     "do": "write",
+     "path": "src/new/inner/x.txt",
+     "text": "1"
+    }
+   ],
+   "seen": [
+    "src/new/inner/x.txt"
+   ],
+   "never": []
+  }
+ ]
+}

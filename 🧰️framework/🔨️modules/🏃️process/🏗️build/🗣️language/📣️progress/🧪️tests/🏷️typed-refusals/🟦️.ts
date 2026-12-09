@@ -11,6 +11,10 @@ import {ToolStepStalledV1} from "../../../../../../../🛍️products/🦑️rep
 import {ToolDiskShortV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/💽️disk-preflight/🟦️.ts";
 import {NxRecipeRefusedV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/📐️projection/🟦️.ts";
 import {closureMissingSetErrorV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🩹️closure-repair/🟨️.mjs";
+import {CargoManifestRefusedV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🚧️manifest-gate/🟦️.ts";
+import {StaleLauncherRefusedV1,staleLauncherTextsV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/🚀️launcher/🔖️current/🟦️.ts";
+import {ImportClosureRefusedV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚧️import-gate/🟦️.ts";
+import {hostCapacityErrorV1} from "../../../../🌡️host-capacity/📏️decision/🟦️.ts";
 import {refuseProcessV1} from "../../../../../📖️texts/🟦️.ts";
 import {ScriptProcessInterruptedV1} from "../../../../../🛑️interruption/🟦️.ts";
 const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
@@ -19,6 +23,7 @@ const INTERNAL=/Internal error|Interner Fehler|reference|Referenz/u;
 const windows=()=>Object.assign(new Error("The folder could not be moved"),{name:"WindowsRenameRefused",texts:{en:"The folder C:\\a could not be moved to C:\\b.",de:"Der Ordner C:\\a konnte nicht nach C:\\b verschoben werden."}});
 const sealed=(language:"en"|"de")=>Object.assign(Error(language==="en"?"This machine holds no sealed generation of the whole workspace.":"Diese Maschine hält keine versiegelte Generation des ganzen Workspace."),{code:"GENERATION_NONE_SEALED"});
 const absent=()=>closureMissingSetErrorV1([{namespace:"build-input-closures",key:"a".repeat(64),projects:["p1"]}],undefined,{en:"Three leaves are missing.",de:"Drei Blätter fehlen."}) as unknown as Error;
+const importTexts={en:"Import refused: a.ts imports b.ts, which is not there.",de:"Import abgelehnt: a.ts importiert b.ts, das fehlt."} as const;
 const unknown=()=>Object.assign(Error("Unknown project in the closure: zz"),{code:"GENERATION_UNKNOWN_OWNER"});
 
 type Sample=Readonly<{make:(language:"en"|"de")=>Error;text:(language:"en"|"de")=>string}>;
@@ -34,7 +39,11 @@ const samples:Readonly<Record<string,Sample>>={
  "lease-timeout":{make:()=>new ResourceLeaseTimeoutErrorV1({directory:"/nowhere/leases",resource:"native-storage:abc",mode:"exclusive"},62000) as unknown as Error,text:language=>new ResourceLeaseTimeoutErrorV1({directory:"/nowhere/leases",resource:"native-storage:abc",mode:"exclusive"},62000).texts[language]},
  "generation-none-sealed":{make:sealed,text:language=>sealed(language).message},
  "generation-unknown-owner":{make:unknown,text:()=>unknown().message},
- "closure-missing":{make:absent,text:language=>language==="en"?"Three leaves are missing.":"Drei Blätter fehlen."}
+ "closure-missing":{make:absent,text:language=>language==="en"?"Three leaves are missing.":"Drei Blätter fehlen."},
+ "cargo-manifest":{make:()=>new CargoManifestRefusedV1(importTexts) as unknown as Error,text:language=>importTexts[language]},
+ "launcher-stale":{make:()=>new StaleLauncherRefusedV1(staleLauncherTextsV1("1.0.0","linux")) as unknown as Error,text:language=>staleLauncherTextsV1("1.0.0","linux")[language]},
+ "import-closure":{make:()=>new ImportClosureRefusedV1(importTexts) as unknown as Error,text:language=>importTexts[language]},
+ "host-capacity":{make:language=>hostCapacityErrorV1("queueFull",{},{SEMIO_LANGUAGE:language}),text:language=>hostCapacityErrorV1("queueFull",{},{SEMIO_LANGUAGE:language}).message}
 };
 
 function report(error:unknown,language:"en"|"de"){const lines:string[]=[];const codes:number[]=[];reportBoundaryErrorV1(error,{environment:{SEMIO_LANGUAGE:language},osLanguages:()=>[],write:line=>lines.push(line),setExitCode:code=>codes.push(code)});return{lines,codes};}
@@ -59,6 +68,14 @@ for(const kind of TYPED_REFUSAL_CLASSES_V1){
   }
  });
 }
+
+test("a refused import closure on a settled replica is live-tree churn: it ends with exit status 75 (EX_TEMPFAIL of sysexits.h) in both languages, so retry wrappers absorb it",()=>{
+ for(const language of ["en","de"] as const){
+  const row=report(samples["import-closure"]!.make(language),language);
+  expect(row.codes).toEqual([75]);expect(row.lines).toEqual([importTexts[language]]);
+ }
+ expect(TYPED_REFUSAL_CLASSES_V1.filter(kind=>kind.exit===75).map(kind=>kind.id)).toEqual(["import-closure"]);
+});
 
 test("the other typed refusals of the boundary render without the internal-error text too: catalog refusal, failed child, disk full, expired loan, cancellation",()=>{
  const refusal=refuseProcessV1("usage","execution.child-failed",{label:"x",status:3});

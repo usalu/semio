@@ -192,8 +192,10 @@ const STUB=`#!${process.execPath}
 const fs=require("fs"),args=process.argv.slice(2),flags=process.env.CARGO_MAKEFLAGS??"",fifo=/--jobserver-auth=fifo:(\\S+)/u.exec(flags)?.[1];
 let tokens=-1;
 if(fifo!==undefined){const fd=fs.openSync(fifo,fs.constants.O_RDONLY|fs.constants.O_NONBLOCK);tokens=0;const buffer=Buffer.alloc(64);for(;;){try{const n=fs.readSync(fd,buffer,0,64,null);if(n<=0)break;tokens+=n;}catch{break;}}fs.closeSync(fd);}
-fs.mkdirSync(args[args.indexOf("--out-dir")+1],{recursive:true});
-fs.writeFileSync(args[args.indexOf("--out-dir")+1]+"/seen.json",JSON.stringify({serial:args.includes("no-parallel-backend"),tokens,front:args.filter(value=>value.startsWith("threads="))}));
+const at=args.indexOf("--out-dir");
+if(at<0)process.exit(0);
+fs.mkdirSync(args[at+1],{recursive:true});
+fs.writeFileSync(args[at+1]+"/seen.json",JSON.stringify({serial:args.includes("no-parallel-backend"),tokens,front:args.filter(value=>value.startsWith("threads="))}));
 `;
 const rustcArguments=(type:string,extra:readonly string[]=[])=>["@tool:rustc","--crate-name","t","--edition=2021",".semio-offload/p/src/lib.rs","--crate-type",type,"--emit=dep-info,link","--out-dir",OFFLOAD_POLICY_V1.virtual.out,"-Z","threads=1",...extra];
 const rustcEnvironment=()=>({PATH:OFFLOAD_POLICY_V1.environment.path,HOME:`${OFFLOAD_POLICY_V1.root.placeholder}/${OFFLOAD_POLICY_V1.root.home}`,[OFFLOAD_POLICY_V1.root.report]:OFFLOAD_POLICY_V1.virtual.root});

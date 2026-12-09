@@ -162,13 +162,12 @@ test("preserves native host parsing and separates build and scenario budgets", a
     tsApi.forEachChild(node, visit);
   };
   visit(runSource);
-  const launches = calls.filter((node) => node.expression.getText(runSource) === "launchRepositoryCargoV1");
+  const launches = calls.filter((node) => node.expression.getText(runSource) === "holdNativeCargoWordsV1");
   expect(launches).toHaveLength(1);
   const launch = launches[0]!.getText(runSource);
-  expect(launch).toContain('output: "capture"');
   expect(launch).toContain("maximumMilliseconds: buildBudgetMs()");
-  expect(launch).toContain("consume: async (prepared, context)");
-  expect(launch).toContain("capture(command, context.control)");
+  expect(launch).toContain("consume: async (prepared)");
+  expect(launch).toContain("capture(command, phaseControl)");
   expect(execution).toContain("testLevelBudgetMs(level)");
   expect(execution).not.toContain("capture(host.preparation.command");
   expect(execution).toContain("host preparation emitted no executable");

@@ -1,4 +1,5 @@
 import {processPidExistsV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{execFile,spawn}from"node:child_process";
 import{createHash}from"node:crypto";
 import{closeSync,fstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeFileSync}from"node:fs";
@@ -11,14 +12,16 @@ import type{GraphWaveRowV1}from"../../../../🕸️graph/📈️wave-row/🟨️
 import{readMemoryActionV1,type ReadMemorySampleV1}from"../🔬️stall/🌳️tree/🟦️.ts";
 import{ownerCostContextV1,recordOwnerCostFileV1,waveEvidenceV1}from"../../../../🪪️graph-state/🙋️wanted/💰️cost/🟦️.ts";
 import{clearWidthV1,writeWidthV1}from"../../../../🕸️graph/🕰️generations/🧭️steering/🟨️.mjs";
+import{classifyReadFailureV1}from"../../../../🪪️graph-state/🙋️wanted/⏱️backoff/🟦️.ts";
 import{GRAPH_READ_BOUND_POLICY_V1,createGraphReadBoundV1,type GraphReadBoundPolicyV1}from"./📏️bound/🟦️.ts";
 
 /** 📁️ Local files of one graph read beneath the graph server directory. The runner owns its record and log. The observer refreshes the heartbeat and checkpoints its progress on detach. */
 export const GRAPH_READ_FILES_V1=Object.freeze({record:"read-record.json",log:"read.log",watch:"read-watch",stop:"read-stop.json",checkpoint:"read-checkpoint.json"});
 
-/** 🔭️ Everything a graph read of the server needs: the command, the directory of the tree, the environment of the read, why it runs, the cancellation of the server (which only lets go of the read, see {@link followGraphReadV1}), the language, where the read keeps its files and the hooks of the server. */
+/** 🔭️ Everything a graph read of the server needs (`memoryMegabytes`: the size of the capacity request, measured from the peak of the read before, so the gate admits or queues the read at what it really needs; `cancels`: the warden cancels of the process tree of a read, which tell a memory kill from another failure): the command, the directory of the tree, the environment of the read, why it runs, the cancellation of the server (which only lets go of the read, see {@link followGraphReadV1}), the language, where the read keeps its files and the hooks of the server. */
 export type GraphReadCapacityWaitV1=Readonly<{id:string;scope:string;arrivedAtMs:number;reservedMegabytes:number;bookedAtMs?:number}>;
-export type GraphReadInputV1=Readonly<{command:string;cwd:string;environment:Readonly<Record<string,string|undefined>>;reason:"request"|"refresh";signal:AbortSignal|undefined;language:"en"|"de";directory?:string;steerDirectory?:string;costPath?:string;costCeilingMegabytes?:number;policy?:WantedServerPolicyV1;now?:()=>number;say?:(line:string)=>void;onWave?:(row:GraphWaveRowV1)=>void;diagnose?:(input:Readonly<{pid:number;silentMilliseconds:number;lastOutput:string}>)=>Promise<readonly string[]>;capacityWait?:(record:ReadRecordV1,signal:AbortSignal,prior?:ReadCapacityPauseV1)=>Promise<GraphReadCapacityWaitV1|undefined>;measure?:(pid:number)=>Promise<ReadMemorySampleV1|undefined>;shed?:(pids:readonly number[])=>void;senderPid?:number;cores?:number;boundPolicy?:GraphReadBoundPolicyV1}>;
+export type GraphReadCancelV1=Readonly<{megabytes:number;atMs:number}>;
+export type GraphReadInputV1=Readonly<{memoryMegabytes?:number;cancels?:(pids:readonly number[],sinceMs:number)=>Promise<readonly GraphReadCancelV1[]>;command:string;cwd:string;environment:Readonly<Record<string,string|undefined>>;reason:"request"|"refresh";signal:AbortSignal|undefined;language:"en"|"de";directory?:string;steerDirectory?:string;costPath?:string;costCeilingMegabytes?:number;policy?:WantedServerPolicyV1;now?:()=>number;say?:(line:string)=>void;onWave?:(row:GraphWaveRowV1)=>void;diagnose?:(input:Readonly<{pid:number;silentMilliseconds:number;lastOutput:string}>)=>Promise<readonly string[]>;capacityWait?:(record:ReadRecordV1,signal:AbortSignal,prior?:ReadCapacityPauseV1)=>Promise<GraphReadCapacityWaitV1|undefined>;measure?:(pid:number)=>Promise<ReadMemorySampleV1|undefined>;shed?:(pids:readonly number[])=>void;senderPid?:number;cores?:number;boundPolicy?:GraphReadBoundPolicyV1}>;
 
 /** 🧭️ Keeps native process and ledger inspection out of the graph observer's event loop. */
 export function graphReadCapacityProbeV1(environment:GraphReadInputV1["environment"]):NonNullable<GraphReadInputV1["capacityWait"]>{
@@ -95,13 +98,59 @@ export function liveGraphReadV1(directory:string,policy:WantedServerPolicyV1=wan
  return fresh?record:undefined;
 }
 
+/** 🎫️ The command of a read: `repo show projects`, behind `repo capacity run --memory=<sized>` when the size of the request is known, so the capacity gate books, queues or refuses exactly that memory and the read inherits the grant. */
+export function graphReadCommandV1(input:Pick<GraphReadInputV1,"command"|"memoryMegabytes"|"language">):readonly string[]{
+ return input.memoryMegabytes===undefined?[input.command,"show","projects"]:[input.command,"capacity","run",`--memory=${input.memoryMegabytes}`,`--language=${input.language}`,"--",input.command,"show","projects"];
+}
+
+const PEAK_PATTERN=/peak footprint (\d+) MB/gu;
+/** 📈️ The largest `peak footprint N MB` figure the read wrote to its log (the lines of the memory governor), in megabytes; 0 when it wrote none. */
+export function graphReadLogPeakMegabytesV1(log:string):number{
+ let fd:number|undefined,peak=0;
+ try{
+  fd=openSync(log,"r");const size=fstatSync(fd).size,chunk=Buffer.allocUnsafe(1048576);let carry="";
+  for(let offset=0;offset<size;){
+   const count=readSync(fd,chunk,0,chunk.length,offset);if(count<=0)break;
+   const text=carry+chunk.toString("latin1",0,count);offset+=count;
+   for(const found of text.matchAll(PEAK_PATTERN))peak=Math.max(peak,Number(found[1]));
+   carry=text.slice(-64);
+  }
+ }catch{}finally{if(fd!==undefined)try{closeSync(fd);}catch{}}
+ return peak;
+}
+
+const wardenCancelsV1=async(pids:readonly number[],sinceMs:number):Promise<readonly GraphReadCancelV1[]>=>{
+ try{
+  const{readHostWardenCancelsSinceV1}=await import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts");
+  return readHostWardenCancelsSinceV1(sinceMs).filter(record=>pids.some(pid=>record.pid===pid||record.ancestors.includes(pid)));
+ }catch{return[];}
+};
+
+/** 🧾️ Adds what the server learns from an ended read: its cause (a warden cancel of its process tree is a memory kill whatever the status, else the stop the server ordered, else status 137, else a failure) and the largest footprint it measured (its log, its tree samples, the warden record of its kill), so the next attempt waits by the backoff of that cause and asks the gate for what the read needed. */
+export async function settleGraphReadV1(input:Pick<GraphReadInputV1,"cancels">,directory:string,first:ReadRecordV1,result:WantedInferV1):Promise<WantedInferV1>{
+ if(!result.ok&&result.detail==="detached")return result;
+ let peak=Math.max(result.peakMegabytes??0,graphReadLogPeakMegabytesV1(filesOf(directory).log)),cause=result.cause;
+ if(!result.ok){
+  const cancels=await(input.cancels??wardenCancelsV1)([first.runner,...first.read===null?[]:[first.read]],first.startedMs).catch(()=>[]);
+  peak=Math.max(peak,...cancels.map(row=>row.megabytes));
+  cause??=classifyReadFailureV1({status:result.status,wardenKilled:cancels.length>0});
+ }
+ return{...result,...cause===undefined?{}:{cause},...peak>0?{peakMegabytes:peak}:{}};
+}
+
+/** ⏳️ The policy one read runs under: a background refresh ends after `refreshMaximumMilliseconds` of the schema policy (`Server` in `../../../../../🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json`), a request after `inferMaximumMilliseconds`; the watch stops it with the verdict `too-long` and the runner ends it by its own hard maximum, so a refresh that no progress line proves stuck is cancelled and reported. */
+export function graphReadPolicyV1(policy:WantedServerPolicyV1,reason:"request"|"refresh"):WantedServerPolicyV1{
+ return reason==="refresh"?{...policy,inferMaximumMilliseconds:Math.min(policy.inferMaximumMilliseconds,policy.refreshMaximumMilliseconds)}:policy;
+}
+
 /** 🚀️ Starts the runner of a read in a session of its own and returns its first record (the runner has started the read and knows its pid): the runner and the read outlive this process. */
-async function startGraphReadV1(input:GraphReadInputV1,directory:string,policy:WantedServerPolicyV1):Promise<ReadRecordV1>{
+async function startGraphReadV1(input:GraphReadInputV1,directory:string,declared:WantedServerPolicyV1):Promise<ReadRecordV1>{
+ const policy=graphReadPolicyV1(declared,input.reason);
  mkdirSync(directory,{recursive:true});
  const files=filesOf(directory),runner=join(import.meta.dir,"..","🏃️runner","🟦️.ts");
  rmSync(files.record,{force:true});rmSync(files.stop,{force:true});rmSync(files.checkpoint,{force:true});if(input.steerDirectory!==undefined)clearWidthV1(input.steerDirectory);rotateGraphReadLogV1(directory,policy.readLogsKept);writeFileSync(files.watch,"");
  const environment={...input.environment,SEMIO_BUILD_GRAPH_POLICY:"fresh",SEMIO_GRAPH_FLEET_READ:"off",SEMIO_GRAPH_BACKGROUND:"1",SEMIO_LEASE_PRIORITY:input.reason==="request"?"interactive":"background",SEMIO_GRAPH_WAVE_ROWS:"1",SEMIO_GRAPH_READ_MAXIMUM_MILLISECONDS:String(policy.inferMaximumMilliseconds+60_000),...input.steerDirectory===undefined?{}:{SEMIO_GRAPH_STEER_DIRECTORY:input.steerDirectory}},env=Object.fromEntries(Object.entries(environment).filter((entry):entry is[string,string]=>entry[1]!==undefined));
- const child=spawn(process.execPath,[runner,files.record,files.log,files.watch,String(policy.readOrphanMilliseconds),String(policy.readBeatMilliseconds),input.cwd,input.reason,input.command,"show","projects"],{cwd:input.cwd,detached:true,stdio:"ignore",windowsHide:true,env});
+ const command=graphReadCommandV1(input),child=spawn(process.execPath,[runner,files.record,files.log,files.watch,String(policy.readOrphanMilliseconds),String(policy.readBeatMilliseconds),input.cwd,input.reason,...command],{cwd:input.cwd,detached:true,stdio:"ignore",windowsHide:true,env});
  let failed:string|undefined;child.on("error",error=>{failed=error.message;});child.on("exit",code=>{if(code!==0&&code!==null)failed=`runner exit ${code}`;});child.unref();
  for(let waited=0;waited<30_000;waited+=25){
   const record=recordOf(directory);
@@ -109,11 +158,12 @@ async function startGraphReadV1(input:GraphReadInputV1,directory:string,policy:W
   if(failed!==undefined)throw Error(failed);
   await wait(25);
  }
- throw Error("the read runner did not report its read");
+ throw refuseBuildV1("invalid","remote-execution.the-read-runner-did-not-report-its");
 }
 
 /** 🔭️ Follows one read through its record and its log until it ends: every tick it reads the new output of the log (waves are progress, as before), touches the watch file, asks for the stall, the maximum, the memory overrun and the diagnosis, and stops the read through its runner (SIGINT, the runner kills after ten seconds, this process after fifteen) when the watch says so. The cancellation of the server does NOT stop the read: it lets go, the answer is `detached`, and the next process of the server attaches to the same read (`adoptGraphReadV1`); a read that was attached to starts from the output it wrote, without telling the waves again. The answer is the exit status the runner recorded, or `1` when the runner vanished without one. */
-function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRecordV1,policy:WantedServerPolicyV1,attached:boolean):Promise<WantedInferV1>{
+function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRecordV1,declared:WantedServerPolicyV1,attached:boolean):Promise<WantedInferV1>{
+ const policy=graphReadPolicyV1(declared,input.reason);
  const now=input.now??Date.now,files=filesOf(directory);
  const handoff=attached?readCheckpoint(files,first,policy,now()):undefined;
  let restoring=handoff?.row,offset=restoring?.offset??0,complete=offset,tail=handoff?.tail??"",position:ReadPositionV1|undefined;
@@ -163,7 +213,8 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
   say:line=>input.say?.(line),
   stop:reason=>{boundStop=reason;ended="memory-overrun";stop();},
  }});
- let boundSampling=false,boundAt=now();
+ let boundSampling=false,boundAt=now(),peakMegabytes=0;
+ const observePeak=(sample:ReadMemorySampleV1):void=>{peakMegabytes=Math.max(peakMegabytes,Math.ceil(sample.parentMegabytes+sample.children.reduce((sum,child)=>sum+child.megabytes,0)));};
  if(attached)input.say?.(wantedTextV1(first.status===null?"adopted":"adoptedEnded",input.language,{pid:pid(),seconds:Math.round((now()-first.startedMs)/1000),status:first.status??0}));
  return new Promise<WantedInferV1>(resolve=>{
   const finish=(result:WantedInferV1,keep:boolean):void=>{
@@ -177,7 +228,7 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
    input.say?.(wantedTextV1("detached",input.language,{pid:pid()}));
    finish({ok:false,status:1,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:"detached"},true);
   };
-  const answer=(status:number):WantedInferV1=>({ok:status===0&&ended===undefined,status,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:ended!==undefined?reasonText(input.language):status===0?input.reason:tail.trim().split("\n").filter(line=>!line.includes(GRAPH_WAVE_POLICY_V1.marker)).at(-1)?.slice(0,200)??""});
+  const answer=(status:number):WantedInferV1=>({...ended===undefined?{}:{cause:classifyReadFailureV1({status,stopped:ended,wardenKilled:false})},...peakMegabytes>0?{peakMegabytes}:{},ok:status===0&&ended===undefined,status,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:ended!==undefined?reasonText(input.language):status===0?input.reason:tail.trim().split("\n").filter(line=>!line.includes(GRAPH_WAVE_POLICY_V1.marker)).at(-1)?.slice(0,200)??""});
   const tick=():void=>{
    if(done)return;
    const current=recordOf(directory);
@@ -218,7 +269,7 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
    if(input.measure!==undefined&&ended===undefined&&!sampling&&silent>=policy.memoryOverrunMilliseconds){
     sampling=true;void input.measure(pid()).then(measured=>{
      if(done||measured===undefined||ended!==undefined)return;
-     const sample={...measured,parentGrantMegabytes:measured.parentGrantMegabytes??reservation},at=now(),action=readMemoryActionV1({sample,silentMilliseconds:watch.silentMilliseconds(),shedAgeMilliseconds:shedAt===undefined?undefined:at-shedAt,policy});
+     const sample={...measured,parentGrantMegabytes:measured.parentGrantMegabytes??reservation},at=now();observePeak(sample);const action=readMemoryActionV1({sample,silentMilliseconds:watch.silentMilliseconds(),shedAgeMilliseconds:shedAt===undefined?undefined:at-shedAt,policy});
      if(action.action==="shed"){shedAt=at;(input.shed??shedChildren)(action.pids);input.say?.(wantedTextV1("memoryShed",input.language,{available:sample.availableMegabytes,pressure:sample.pressure,footprint:action.footprintMegabytes,budget:action.budgetMegabytes,pids:action.pids.join(", ")}));}
      else if(action.action==="stop"){overrun={footprintMegabytes:action.footprintMegabytes,grantMegabytes:sample.parentGrantMegabytes??0,availableMegabytes:sample.availableMegabytes};ended="memory-overrun";stop();}
     }).catch(()=>undefined).finally(()=>{setTimeout(()=>{sampling=false;},policy.memorySampleMilliseconds).unref();});
@@ -228,7 +279,7 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
     void input.measure!(pid()).then(measured=>{
      if(done||measured===undefined||ended!==undefined)return;
      const ledger=watch.observation().phases.find(phase=>phase.name==="owners:ledger");
-     bounding.step({...measured,parentGrantMegabytes:measured.parentGrantMegabytes??reservation},ledger===undefined?undefined:{done:ledger.done,total:ledger.total});
+     observePeak(measured);bounding.step({...measured,parentGrantMegabytes:measured.parentGrantMegabytes??reservation},ledger===undefined?undefined:{done:ledger.done,total:ledger.total});
     }).catch(()=>undefined).finally(()=>{boundSampling=false;});
    }
    if(input.diagnose!==undefined&&ended===undefined&&silent>=policy.stallDumpMilliseconds&&at-dumpedAt>=policy.stallDumpRepeatMilliseconds){
@@ -246,7 +297,7 @@ export async function inferGraphReadV1(input:GraphReadInputV1):Promise<WantedInf
  const policy=input.policy??wantedServerPolicyV1,own=input.directory===undefined?mkdtempSync(join(tmpdir(),"graph-read-")):undefined,directory=input.directory??own!;
  try{
   const found=liveGraphReadV1(directory,policy,input.now),record=found??await startGraphReadV1(input,directory,policy);
-  return await followGraphReadV1(input,directory,record,policy,found!==undefined);
+  return await settleGraphReadV1(input,directory,record,await followGraphReadV1(input,directory,record,policy,found!==undefined));
  }finally{
   if(own!==undefined){const left=recordOf(own);if(left!==undefined&&left.status===null)try{process.kill(left.runner,"SIGINT");}catch{}rmSync(own,{recursive:true,force:true});}
  }
@@ -258,5 +309,5 @@ export function adoptGraphReadV1(input:GraphReadInputV1):Readonly<{reason:"reque
  if(input.directory===undefined)return undefined;
  const record=liveGraphReadV1(input.directory,policy,input.now);
  if(record===undefined)return undefined;
- return Object.freeze({reason:record.reason,done:followGraphReadV1({...input,reason:record.reason},input.directory,record,policy,true)});
+ return Object.freeze({reason:record.reason,done:followGraphReadV1({...input,reason:record.reason},input.directory,record,policy,true).then(result=>settleGraphReadV1(input,input.directory!,record,result))});
 }

@@ -38,3 +38,6 @@ serde_json = "1.0.140"
 [dev-dependencies]
 semio-framework-job = { path = "../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 semio-plugin-ownership = { path = "../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust", features = ["testkit"] }
+
+[features]
+protocol-laws = []

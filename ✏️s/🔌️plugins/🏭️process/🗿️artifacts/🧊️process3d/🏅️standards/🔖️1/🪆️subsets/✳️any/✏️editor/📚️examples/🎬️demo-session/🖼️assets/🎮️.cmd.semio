@@ -1,2 +1,12 @@
 semio process.3d.cmd v1
+# Demo session: load the demo process, then walk its step cursor
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  setCursor value=0
+  stepCursor delta=1
+  stepCursor delta=1
+]
+actor=example
+started="0"

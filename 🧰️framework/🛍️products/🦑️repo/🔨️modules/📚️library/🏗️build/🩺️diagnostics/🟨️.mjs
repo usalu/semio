@@ -1,5 +1,6 @@
 import {writeSync} from "node:fs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 🩺️ The declared numbers of the diagnostics channel: the schema file is the single source.
  * @see ./🧬️schema/🔣️.json */
@@ -16,7 +17,7 @@ export function readDiagnosticAreasV1(environment=process.env){
  const known=Object.keys(DIAGNOSTICS_AREAS_V1),names=raw.split(",").map(name=>name.trim()).filter(Boolean);
  if(names.includes(DIAGNOSTICS_PROTOCOL_V1.everything))return Object.freeze(known);
  const unknown=names.filter(name=>!known.includes(name));
- if(unknown.length)throw Error(`Unknown diagnostics area ${unknown.join(",")} in ${DIAGNOSTICS_VARIABLE_V1} (known: ${known.join("|")}|all) / Unbekannter Diagnosebereich ${unknown.join(",")} in ${DIAGNOSTICS_VARIABLE_V1} (bekannt: ${known.join("|")}|all)`);
+ if(unknown.length)throw refuseBuildV1("invalid","diagnostics.unknown-diagnostics-area-in-known-all",{unknown:unknown.join(","),DIAGNOSTICS_VARIABLE_V1:String(DIAGNOSTICS_VARIABLE_V1),known:known.join("|")});
  return Object.freeze([...new Set(names)].sort());
 }
 
@@ -35,7 +36,7 @@ export function createDiagnosticsV1({environment=process.env,now=()=>performance
   areas:Object.freeze([...areas].sort()),
   enabled:area=>areas.has(area),
   diagnose(area,build){
-   if(!Object.hasOwn(known,area))throw Error(`Unknown diagnostics area ${area} / Unbekannter Diagnosebereich ${area}`);
+   if(!Object.hasOwn(known,area))throw refuseBuildV1("invalid","diagnostics.unknown-diagnostics-area",{area:String(area)});
    if(!areas.has(area))return false;
    write(renderDiagnosticLineV1(area,build(),now()));return true;
   },

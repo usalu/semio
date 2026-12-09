@@ -1,0 +1,7 @@
+{
+  "tools": [
+    { "id": "select", "keys": "v", "scope": "app" },
+    { "id": "transform", "keys": "t", "scope": "app" }
+  ],
+  "blueprintUtilityExcludes": ["select", "transform"]
+}

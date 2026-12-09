@@ -1,0 +1,18 @@
+[package]
+name = "semio-framework-repo-cargo-unit-hashes-kick"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../../.."
+description = "The in-place kick that returns the blocks a mounted image freed to the host."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cargo-lanes = { path = "../../../../🛤️lanes/📦️packages/🦀️rust" }
+semio-framework-repo-cargo-unit-hashes-policy = { path = "../../../🧬️schema/📦️packages/🦀️rust" }
+serde_json.workspace = true

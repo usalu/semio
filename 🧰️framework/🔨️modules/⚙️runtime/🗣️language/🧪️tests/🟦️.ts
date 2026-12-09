@@ -37,7 +37,7 @@ for (const row of rows) {
     const lines = error!.message.split("\n");
     expect(lines.length, "one line per offered language").toBe(vectors.languages.length);
     for (const [index, language] of vectors.languages.entries()) expect(lines[index]!.startsWith(protocol.refusal[row.refusal!][language as "en" | "de"].split("{")[0]!), language).toBe(true);
-    if (row.refusal === "none") for (const choice of ["--lang=en|de", "SEMIO_LANGUAGE=en|de"]) expect(lines.every((line) => line.includes(choice)), choice).toBe(true);
+    if (row.refusal === "none") for (const choice of ["--language=en|de", "SEMIO_LANGUAGE=en|de"]) expect(lines.every((line) => line.includes(choice)), choice).toBe(true);
     if (row.refusal === "variable") expect(lines[0]).toContain(`SEMIO_LANGUAGE names a language that is not offered: ${row.environment.SEMIO_LANGUAGE}`);
   });
 }
@@ -65,20 +65,20 @@ test("the language subtag agrees with the platform locale parser", () => {
 });
 
 test("the flag reader stops at the separator and keeps the last value", () => {
-  expect(languageFlagV1(["a", "--lang", "de", "--", "--lang=en"])).toBe("de");
-  expect(languageFlagV1(["--lang=en", "--lang=de"])).toBe("de");
+  expect(languageFlagV1(["a", "--language", "de", "--", "--language=en"])).toBe("de");
+  expect(languageFlagV1(["--language=en", "--language=de"])).toBe("de");
   expect(languageFlagV1([])).toBeUndefined();
 });
 
 test("the refusal is built for any offered language set and names its choices", () => {
   expect(languageRefusalV1(["en"]).message.split("\n")).toHaveLength(1);
-  expect(languageRefusalV1(["en", "de", "fr"]).message).toContain("--lang=en|de|fr");
+  expect(languageRefusalV1(["en", "de", "fr"]).message).toContain("--language=en|de|fr");
   expect(languageRefusalV1(["en", "de"], { kind: "flag", value: "x$&" }).message).toBe("Unknown language: x$& (en|de)\nUnbekannte Sprache: x$& (en|de)");
 });
 
 test("a notice never reads the operating system list, a command does", () => {
   expect(noticeLanguagesV1(["en", "de"], { LANG: "C" })).toEqual(["en", "de"]);
-  expect(noticeLanguagesV1(["en", "de"], { LANG: "C" }, ["--lang=de"])).toEqual(["de"]);
+  expect(noticeLanguagesV1(["en", "de"], { LANG: "C" }, ["--language=de"])).toEqual(["de"]);
   expect(chooseLanguageV1(["en", "de"], [], { LANG: "C" }, () => ["de-AT"])).toEqual({ language: "de", source: "os" });
   expect(protocol.withoutChoice).toEqual({ commands: "operatingSystemThenRefuse", notices: "everyOffered" });
 });

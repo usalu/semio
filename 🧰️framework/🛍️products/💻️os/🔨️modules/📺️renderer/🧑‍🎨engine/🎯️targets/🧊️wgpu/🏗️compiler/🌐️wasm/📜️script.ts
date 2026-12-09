@@ -20,6 +20,8 @@ import {type RuntimeWasmObservationV1,type RuntimeWasmTransformationV1,type Runt
 import {rendererWasmPublicationV1,retainRendererCompilerObservationV1} from "./📦️publication/🟦️.ts";
 import {wasmRendererPlanV1,wasmRendererCargoArgumentsV1,wasmRendererObservationDirectoryV1} from "./📋️plan/🟦️.ts";
 import {requireOwnedPlaygroundSourceCutControlV1,type PlaygroundSourceCutV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+import type {RepositoryCompilerStoreV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
+import {verifyHeldWgpuRendererV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧊️wgpu/🟦️.ts";
 import {repositoryCargoSnapshotEnvironmentV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
 import {mkdirSync,readFileSync,writeFileSync,realpathSync} from "node:fs";
@@ -27,7 +29,7 @@ import {join,relative,resolve,dirname,isAbsolute} from "node:path";
 
 
 export type WasmRendererObservationV1=RuntimeWasmObservationV1;
-export type WasmRendererBuild=Readonly<{rustPackageRoot:string;componentRoot:string;workspace:string;profile:string;control:CompilerAdmissionControl;invocation:ScriptInvocation;sourceCut?:PlaygroundSourceCutV1;freshLane?:boolean;signal?:AbortSignal;environment?:Readonly<Record<string,string|undefined>>}>;
+export type WasmRendererBuild=Readonly<{rustPackageRoot:string;componentRoot:string;workspace:string;profile:string;control:CompilerAdmissionControl;invocation:ScriptInvocation;sourceCut?:PlaygroundSourceCutV1;freshLane?:boolean;verify?:(store:RepositoryCompilerStoreV1,control:CompilerAdmissionControl)=>Promise<void>;signal?:AbortSignal;environment?:Readonly<Record<string,string|undefined>>}>;
 /** 📸️ Requires the held Original cut and its exact managed snapshot identity. */
 export async function rendererSourceCutV1(options:Pick<WasmRendererBuild,"workspace"|"invocation"|"control"|"sourceCut">){
  if(!options.sourceCut)return undefined;
@@ -40,7 +42,7 @@ export async function buildWasmRenderer(options:WasmRendererBuild):Promise<Runti
  requireIssuedResourceControlInvocationV1(options.control,options.invocation);const mode=readBuildMode(options.profile),original=scriptInvocationEnvironment(options.invocation,options.environment??process.env),control=createRequestedIssuedResourceControlV1(options.control,buildBudgetMs(),options.signal);
  if(original.SEMIO_BUILD_MODE!==undefined&&readBuildMode(original.SEMIO_BUILD_MODE)!==mode)throw Error("Renderer mode contradicts its Original environment");
  return withRepositoryCacheStoreV1(options.workspace,"products",options.invocation,control,(products,productsPhase)=>withRepositoryCompilerLaneV1(options.workspace,mode,productsPhase,original,{crates:[relative(options.workspace,resolve(options.rustPackageRoot)).replaceAll("\\","/")],...options.freshLane===true?{fresh:true}:{}},async(store,actual)=>{
-  return compileWasmRenderer({...options,control:actual,storage:store.storage,products,sourceBoundary:store.sourceBoundary,sourceMemo:repositoryCargoSourceMemoV1(store),buildDirectory:store.buildDirectory,environment:buildModeEnvironment(mode,store.environment)});
+  return verifyHeldWgpuRendererV1(()=>compileWasmRenderer({...options,control:actual,storage:store.storage,products,sourceBoundary:store.sourceBoundary,sourceMemo:repositoryCargoSourceMemoV1(store),buildDirectory:store.buildDirectory,environment:buildModeEnvironment(mode,store.environment)}),async()=>{if(options.verify)await options.verify(store,actual);});
  }));
 }
 async function compileWasmRenderer(options:WasmRendererBuild&Readonly<{storage:NativeStorageReservationV1;products:RepositoryCacheStoreV1;sourceBoundary:CargoSourceBoundaryPolicyV1;sourceMemo:ReturnType<typeof repositoryCargoSourceMemoV1>;buildDirectory:string}>):Promise<RuntimeWasmObservationV1>{
@@ -74,9 +76,9 @@ async function compileWasmRenderer(options:WasmRendererBuild&Readonly<{storage:N
 }
 
 export class BuildScript extends BundleScript {
-  async runWithPreparedSourceCutV1(profile:string,sourceCut:PlaygroundSourceCutV1,control:CompilerAdmissionControl,freshLane=false):Promise<void>{
+  async runWithPreparedSourceCutV1(profile:string,sourceCut:PlaygroundSourceCutV1,control:CompilerAdmissionControl,freshLane=false,verify?:WasmRendererBuild["verify"]):Promise<void>{
     requireOwnedPlaygroundSourceCutControlV1(this.invocation,sourceCut,control);
-    await buildWasmRenderer({rustPackageRoot:this.root,componentRoot:resolve(this.root,"../../🧩️component/📦️packages/🦀️rust"),workspace:this.repoRoot,profile,invocation:this.invocation,control,sourceCut,freshLane});
+    await buildWasmRenderer({rustPackageRoot:this.root,componentRoot:resolve(this.root,"../../🧩️component/📦️packages/🦀️rust"),workspace:this.repoRoot,profile,invocation:this.invocation,control,sourceCut,freshLane,verify});
     requireOwnedPlaygroundSourceCutControlV1(this.invocation,sourceCut,control);
   }
   async run([profile, ...args]: string[]): Promise<void> {

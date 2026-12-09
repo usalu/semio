@@ -22,7 +22,7 @@ import {openNativeCheckoutOutputV1} from "../🌊️stream/🟦️.ts";
 import {checkoutTestGateV1,checkoutTestLoadPerCoreV1,checkoutTestLoadVerdictV1,readCheckoutTestMeasuresV1,recordCheckoutTestMeasureV1} from "../🚦️gate/🟦️.ts";
 import {checkoutTestForwardedV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCoversV1,checkoutTestModeV1,checkoutTestPathIsV1,checkoutTestPlatformV1,checkoutTestProblemV1,checkoutTestTextV1,validateCheckoutTestActionV1,checkoutTestChunkKeyV1,decodeCheckoutTestChunkV1,encodeCheckoutTestChunkV1,type CheckoutTestChunkV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
 import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
-import {checkoutTestFaultV1,createCheckoutTestChunkWriterV1,createCheckoutTestsV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
+import {checkoutTestFaultV1,createCheckoutTestChunkWriterV1,createCheckoutTestsV1,promoteImplementationV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
 import {checkoutTestOverlayInputV1,type CheckoutTestOverlayEntryV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import streamSession from "../🌊️stream/🧬️session.json" with {type:"json"};
@@ -906,4 +906,36 @@ test("checkout admission resamples the reported physical metric and honors cance
   expect(await remoteExecutionAvailableMegabytesV1(environment,signal)).toBe(availableMegabytes);
  }
  await expect(remoteExecutionAvailableMegabytesV1(environment,AbortSignal.abort())).rejects.toThrow();
+});
+
+test("a worker promotes its sealed implementation to the live tree of its replica once per cut before it runs anything, and refuses bilingually when it cannot, so no run starts on the tool of its last promotion",async()=>{
+ const signal=new AbortController().signal,asked:string[]=[];
+ let verdict:{ready:boolean;detail:string}={ready:true,detail:""};
+ const make=()=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06"}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,implementation:async cutText=>{asked.push(cutText);return verdict;}});
+ const run=await make().begin(request(),signal);
+ expect(run.kind).toBe("run");
+ expect(asked).toHaveLength(1);
+ verdict={ready:false,detail:"blocked: a.ts:1:1 broken"};
+ const refused=await make().begin(request(),signal);
+ expect(refused).toMatchObject({kind:"refuse",reason:"not-ready"});
+ if(refused.kind==="refuse"){
+  expect(refused.message).toContain("could not be promoted (blocked: a.ts:1:1 broken)");
+  expect(refused.message).toContain("konnte nicht befördert werden (blocked: a.ts:1:1 broken)");
+ }
+});
+
+test("the real implementation port runs `repo` with SEMIO_REPO_SEAL=promote in the checkout, remembers success per cut only, and reports the tail of a failure",async()=>{
+ if(process.platform==="win32")return;
+ const directory=temporary(),counter=join(directory,"count"),script=join(directory,"repo");
+ writeFileSync(script,`#!/bin/sh\nif [ "$SEMIO_REPO_SEAL" != promote ] || [ "$PWD" != "$(cd ${directory} && pwd -P)" ]; then echo wrong environment >&2; exit 7; fi\necho x >> ${counter}\nif [ -f ${directory}/blocked ]; then echo "blocked: a.ts:1:1 broken" >&2; exit 1; fi\nexit 0\n`,{mode:0o755});
+ const port=promoteImplementationV1(directory,script,{PATH:process.env.PATH??"/usr/bin:/bin"}),signal=new AbortController().signal;
+ expect(await port("c1",signal)).toEqual({ready:true,detail:""});
+ expect(await port("c1",signal),"the same cut is not promoted twice").toEqual({ready:true,detail:""});
+ expect(readFileSync(counter,"utf8").trim().split("\n")).toHaveLength(1);
+ writeFileSync(join(directory,"blocked"),"");
+ const failed=await port("c2",signal);
+ expect(failed.ready).toBe(false);
+ expect(failed.detail).toContain("blocked: a.ts:1:1 broken");
+ rmSync(join(directory,"blocked"));
+ expect(await port("c2",signal),"a failure is not remembered").toEqual({ready:true,detail:""});
 });

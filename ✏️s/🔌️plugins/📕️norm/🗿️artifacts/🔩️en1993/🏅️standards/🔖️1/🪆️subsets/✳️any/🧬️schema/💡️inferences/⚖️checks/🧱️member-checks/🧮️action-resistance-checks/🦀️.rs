@@ -289,6 +289,45 @@ fn check_uls_shear_and_axial_bending(
     }
 }
 
+/// 🧭️ The buckling plane whose length a remedy reduces: the plane of the lower buckling coefficient, with its own length field, slenderness and curve; `None` when the other plane is as slender, because shortening one plane alone then leaves the resistance unchanged.
+struct GoverningPlane {
+    field: &'static str,
+    length: f64,
+    lambda: f64,
+    chi: f64,
+    other_chi: f64,
+    curve: part_1_1::BucklingCurve,
+}
+
+impl GoverningPlane {
+    fn of(member: &SteelMember, lambda: [f64; 2], chi: [f64; 2], curve: [part_1_1::BucklingCurve; 2]) -> Option<Self> {
+        let z = chi[1] < chi[0];
+        let (field, length, at) = if z { ("bucklingLengthZ", member.buckling_length_z, 1) } else { ("bucklingLengthY", member.buckling_length_y, 0) };
+        (length > 0.0 && chi[at] < chi[1 - at]).then_some(Self { field, length, lambda: lambda[at], chi: chi[at], other_chi: chi[1 - at], curve: curve[at] })
+    }
+
+    fn subject(&self, member: &SteelMember) -> SubjectRef {
+        subject_member(member, &format!("members[id={}].{}", member.id, self.field))
+    }
+
+    /// 📏️ The longest length of this plane whose resistance `n_b_rd` (scaled by the coefficient of the shorter length) reaches `n_ed`; `None` when even the squash load of a vanishing length stays below it.
+    fn length_for(&self, n_b_rd: f64, n_ed: f64) -> Option<f64> {
+        if !(n_b_rd / self.chi >= n_ed) {
+            return None;
+        }
+        let (mut lo, mut hi) = (0.0_f64, 1.0_f64);
+        for _ in 0..40 {
+            let mid = 0.5 * (lo + hi);
+            if n_b_rd * part_1_1::chi(self.lambda * mid, self.curve) / self.chi >= n_ed {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        Some((self.length * lo).max(0.1).min(self.length))
+    }
+}
+
 /// 🔩️ Checks the flexural and the lateral torsional buckling resistance of one governing ultimate action row.
 #[allow(clippy::too_many_arguments, reason = "the extracted check keeps the member resistances of its original function as explicit parameters")]
 fn check_uls_buckling(
@@ -351,30 +390,18 @@ fn check_uls_buckling(
         ))
         .sampled(STATIONS, |_| (util(a.n, n_b_rd), vec![force_n(a.n), force_n(n_b_rd)]));
         if a.n > n_b_rd {
-            let mut lo = 0.1;
-            let mut hi = member.buckling_length_y;
-            for _ in 0..40 {
-                let mid = 0.5 * (lo + hi);
-                let lam = part_1_1::lambda_bar(mid, iy.min(iz), material.e_modulus, material.fy);
-                let curve = if curve_y.alpha() >= curve_z.alpha() { curve_y } else { curve_z };
-                let ch = part_1_1::chi(lam, curve);
-                let nb = part_1_1::buckling_resistance_n(section.area, material.fy, ch, params);
-                if nb >= a.n {
-                    lo = mid;
-                } else {
-                    hi = mid;
-                }
+            let plane = GoverningPlane::of(member, [lambda_y, lambda_z], [chi_y, chi_z], [curve_y, curve_z]);
+            if let Some((plane, l_req)) = plane.and_then(|plane| plane.length_for(n_b_rd, a.n).map(|l_req| (plane, l_req))) {
+                builder = builder.remedy(Remedy::at_most(
+                    plane.subject(member),
+                    length_m(plane.length),
+                    length_m(l_req),
+                    loc(
+                        &format!("Reduce the buckling length from {:.2} m to at most {:.2} m (add restraints).", plane.length, l_req),
+                        &format!("Knicklänge von {:.2} m auf höchstens {:.2} m reduzieren (Halterungen).", plane.length, l_req),
+                    ),
+                ));
             }
-            let l_req = lo;
-            builder = builder.remedy(Remedy::at_most(
-                subject_member(member, &format!("members[id={}].bucklingLengthY", member.id)),
-                length_m(member.buckling_length_y),
-                length_m(l_req),
-                loc(
-                    &format!("Reduce buckling length from {:.2} m to at most {:.2} m (add restraints).", member.buckling_length_y, l_req),
-                    &format!("Knicklänge von {:.2} m auf höchstens {:.2} m reduzieren (Halterungen).", member.buckling_length_y, l_req),
-                ),
-            ));
             let options = next_section_options(section, section.area * (a.n / n_b_rd), w_y);
             if !options.is_empty() {
                 builder = builder.remedy(Remedy::one_of(
@@ -425,29 +452,28 @@ fn check_uls_buckling(
             let m = a.my.abs() * moment_shape(member, s);
             (util(m, m_b_rd), vec![moment_nm(m), moment_nm(m_b_rd)])
         });
-        if a.my.abs() > m_b_rd {
-            let mut lo2 = 0.1;
-            let mut hi2 = member.ltb_length.max(1.0);
+        let (ltb_field, ltb_current, ltb_other) = if member.ltb_length >= member.ltb_restraint_spacing { ("ltbLength", member.ltb_length, member.ltb_restraint_spacing) } else { ("ltbRestraintSpacing", member.ltb_restraint_spacing, member.ltb_length) };
+        let resistance_at = |length: f64| {
+            let mcr = part_1_1::m_cr_rolled_nm(section, material, length, member.end_moment_ratio_psi, member.load_application.as_str(), member.moment_diagram.as_str());
+            part_1_1::ltb_resistance_nm(w_y, material.fy, part_1_1::chi_lt(part_1_1::lambda_lt(w_y, material.fy, mcr), curve_lt), params)
+        };
+        if a.my.abs() > m_b_rd && ltb_current > ltb_other && resistance_at(0.1) >= a.my.abs() {
+            let (mut lo2, mut hi2) = (0.1, ltb_current);
             for _ in 0..40 {
                 let mid = 0.5 * (lo2 + hi2);
-                let mcr = part_1_1::m_cr_rolled_nm(section, material, mid, member.end_moment_ratio_psi, member.load_application.as_str(), member.moment_diagram.as_str());
-                let lam = part_1_1::lambda_lt(w_y, material.fy, mcr);
-                let ch = part_1_1::chi_lt(lam, curve_lt);
-                let mb = part_1_1::ltb_resistance_nm(w_y, material.fy, ch, params);
-                if mb >= a.my.abs() {
+                if resistance_at(mid) >= a.my.abs() {
                     lo2 = mid;
                 } else {
                     hi2 = mid;
                 }
             }
-            let spacing_req = lo2;
             builder = builder.remedy(Remedy::at_most(
-                subject_member(member, &format!("members[id={}].ltbRestraintSpacing", member.id)),
-                length_m(member.ltb_restraint_spacing),
-                length_m(spacing_req),
+                subject_member(member, &format!("members[id={}].{ltb_field}", member.id)),
+                length_m(ltb_current),
+                length_m(lo2),
                 loc(
-                    &format!("Provide LTB restraints at most every {:.2} m (currently {:.2} m).", spacing_req, member.ltb_restraint_spacing),
-                    &format!("BDK-Halterungen höchstens alle {:.2} m anordnen (aktuell {:.2} m).", spacing_req, member.ltb_restraint_spacing),
+                    &format!("Provide lateral-torsional buckling restraints at most every {lo2:.2} m (currently {ltb_current:.2} m)."),
+                    &format!("BDK-Halterungen höchstens alle {lo2:.2} m anordnen (aktuell {ltb_current:.2} m)."),
                 ),
             ));
         }
@@ -754,16 +780,19 @@ fn check_uls_interaction(
                     loc(&format!("Upsize section: {}.", options.join(", ")), &format!("Querschnitt vergrößern: {}.", options.join(", "))),
                 ));
             }
-            let l_req = (member.buckling_length_y / eta.max(1.01)).max(0.1);
-            builder = builder.remedy(Remedy::at_most(
-                subject_member(member, &format!("members[id={}].bucklingLengthY", member.id)),
-                length_m(member.buckling_length_y),
-                length_m(l_req),
-                loc(
-                    &format!("Reduce buckling length from {:.2} m to at most {:.2} m.", member.buckling_length_y, l_req),
-                    &format!("Knicklänge von {:.2} m auf höchstens {:.2} m reduzieren.", member.buckling_length_y, l_req),
-                ),
-            ));
+            let curves = [part_1_1::buckling_curve_rolled_i(section, 'y', material.fy), part_1_1::buckling_curve_rolled_i(section, 'z', material.fy)];
+            if let Some(plane) = GoverningPlane::of(member, [lambda_y, lambda_z], [chi_y, chi_z], curves).filter(|plane| plane.chi < 1.0) {
+                let l_req = (plane.length / eta.max(1.01)).max(0.1).min(plane.length);
+                builder = builder.remedy(Remedy::at_most(
+                    plane.subject(member),
+                    length_m(plane.length),
+                    length_m(l_req),
+                    loc(
+                        &format!("Reduce the buckling length from {:.2} m to at most {:.2} m.", plane.length, l_req),
+                        &format!("Knicklänge von {:.2} m auf höchstens {:.2} m reduzieren.", plane.length, l_req),
+                    ),
+                ));
+            }
         }
         report.push(builder.ndps(&[AnnexParams::GAMMA_M1]).ndp_reads().build());
     }

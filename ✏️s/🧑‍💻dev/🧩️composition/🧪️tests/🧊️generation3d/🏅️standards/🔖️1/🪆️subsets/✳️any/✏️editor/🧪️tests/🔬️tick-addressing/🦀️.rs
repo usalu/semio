@@ -89,7 +89,7 @@ async fn every_run_hop_names_a_preview_window_that_is_actually_attached() {
         let mut app = app_with_registry().await;
         context::dispatch(&mut app, Generation3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: PROCEDURAL_EXAMPLE_RECT_EXTRUDE.into() })).await;
         let view = roster(&fixture, &case.attached);
-        let owed = app.pending_effects(Some(&view)).await;
+        let owed = context::pending_effects(&mut app, Some(&view)).await;
         let started = context::run_actions(&owed);
         assert_eq!(started.is_empty(), case.armed_window_ids.is_empty(), "arming case {}: a run starts exactly when a preview window is attached, got {started:?}", case.id);
         let receipt = context::drive_preview_run(&mut app, &view, &owed).await;

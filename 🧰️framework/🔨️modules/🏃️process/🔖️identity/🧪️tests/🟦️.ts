@@ -3,7 +3,7 @@ import {expect,test} from "bun:test";
 import {spawn,spawnSync} from "node:child_process";
 import cases from "./identity-unknown.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {PROCESS_IDENTITY_POLICY_V1 as P,ProcessIdentityRecordErrorV1,requireProcessIdentityV1,ownProcessIdentityV1,processHolderAliveV1,parsePosixProcessStartV1,pinSpawnedProcessV1,processIdentityDeadV1,processIdentityOfV1,processIdentityVerdictV1,readProcessStartV1,type ProcessStartReaderV1} from "../🟦️.ts";
+import {PROCESS_IDENTITY_POLICY_V1 as P,ProcessIdentityRecordErrorV1,requireProcessIdentityV1,ownProcessIdentityV1,processHolderAliveV1,parsePosixProcessStartV1,pinSpawnedProcessV1,processIdentityDeadV1,processIdentityOfV1,processIdentityVerdictV1,darwinTimevalMillisecondsV1,readDarwinBootTimeV1,readDarwinProcessStartV1,readProcessStartV1,type ProcessStartReaderV1} from "../🟦️.ts";
 import {readyIdentityV1,readyPinStageRootV1,readyStageProcessVerdictV1} from "../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts";
 
 /** 🔖️ Contract: a process is named by pid and creation time; a pid that exists with another creation time is another process and its holder is dead (Windows hands a freed pid to the next process within seconds); an unreadable table never frees a holder; a stage process created late by a loaded machine is not mistaken for a reused pid.
@@ -84,6 +84,17 @@ test.skipIf(process.platform==="win32")("a real child: its creation time equals 
  expect(readProcessStartV1(child.pid!)).toBe("gone");
 });
 
+test.skipIf(process.platform!=="darwin"||!process.versions.bun)("macOS reads a creation time from the kernel without a spawned process table: the same whole second as `ps -o lstart=`, for this process and its parent, in well under a launch of `ps`; a pid the kernel does not name answers nothing and the caller asks the table",()=>{
+ for(const pid of [process.pid,process.ppid]){
+  const table=spawnSync("ps",["-p",String(pid),"-o","lstart="],{encoding:"utf8",env:{...process.env,LC_ALL:"C",TZ:"UTC0"}}).stdout;
+  expect(Math.floor(readDarwinProcessStartV1(pid)! / 1000) * 1000).toBe(parsePosixProcessStartV1(table)!);
+ }
+ const started=performance.now();for(let round=0;round<100;round++)readDarwinProcessStartV1(process.pid);
+ expect((performance.now()-started)/100).toBeLessThan(5);
+ expect(readDarwinProcessStartV1(2_000_000_000)).toBeUndefined();
+ expect(readDarwinProcessStartV1(process.pid,"linux")).toBeUndefined();
+});
+
 test("a holder record is judged by pid and creation time: own identity lives, a wrong start is a reused pid, an unknown birth never frees a holder, a malformed start is a hard error",()=>{
  const me=ownProcessIdentityV1();
  expect(me.pid).toBe(process.pid);
@@ -101,3 +112,25 @@ test("a holder record is judged by pid and creation time: own identity lives, a 
   expect(oracle.status).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(cases.cases.map(c=>c.verdict));
   for(const c of cases.cases){expect(String(processIdentityVerdictV1(c.record as never,c.seen as never))).toBe(c.verdict);if(c.verdict==="unknown"){expect(processHolderAliveV1(c.record as never,()=>c.seen as never)).toBe(true);expect(processIdentityDeadV1(c.record as never,()=>c.seen as never)).toBe(false);}}
  });
+
+test("Darwin timeval millisecond projection agrees with Python",()=>{
+ const samples=JSON.parse(require("node:fs").readFileSync(new URL("./darwin-timeval.json",import.meta.url),"utf8")).samples as {seconds:number;microseconds:number;milliseconds:number}[];
+ const oracle=spawnSync("python3",["-I","-c","import json,sys; print(json.dumps([x['seconds']*1000+x['microseconds']//1000 for x in json.load(sys.stdin)]))"],{input:JSON.stringify(samples),encoding:"utf8"});
+ expect(oracle.status).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(samples.map(row=>row.milliseconds));
+ for(const row of samples)expect(darwinTimevalMillisecondsV1(BigInt(row.seconds),BigInt(row.microseconds))).toBe(row.milliseconds);
+ expect(darwinTimevalMillisecondsV1(1n,1000000n)).toBeUndefined();
+});
+
+test.skipIf(process.platform!=="darwin"||!process.versions.bun)("Darwin boot epoch matches the independent kernel sysctl observation",()=>{
+ const oracle=spawnSync("python3",["-I","-c",`import ctypes
+class Timeval(ctypes.Structure):
+ _fields_=[('seconds',ctypes.c_long),('microseconds',ctypes.c_int)]
+a=Timeval(); n=ctypes.c_size_t(ctypes.sizeof(a)); lib=ctypes.CDLL('/usr/lib/libSystem.B.dylib'); assert lib.sysctlbyname(b'kern.boottime',ctypes.byref(a),ctypes.byref(n),None,0)==0; print(a.seconds*1000+a.microseconds//1000)`],{encoding:"utf8"});
+ expect(oracle.status).toBe(0);expect(readDarwinBootTimeV1()).toBe(Number(oracle.stdout.trim()));
+});
+
+test.skipIf(process.platform!=="darwin"||!process.versions.bun)("Darwin process birth matches independent proc_pidinfo milliseconds",()=>{
+ const oracle=spawnSync("python3",["-I","-c",`import ctypes,sys
+p=int(sys.argv[1]); lib=ctypes.CDLL('/usr/lib/libproc.dylib'); data=(ctypes.c_ubyte*136)(); assert lib.proc_pidinfo(p,3,0,ctypes.byref(data),136)==136; raw=bytes(data); print(int.from_bytes(raw[120:128],'little')*1000+int.from_bytes(raw[128:136],'little')//1000)`,String(process.pid)],{encoding:"utf8"});
+ expect(oracle.status).toBe(0);expect(readDarwinProcessStartV1(process.pid)).toBe(Number(oracle.stdout.trim()));
+});

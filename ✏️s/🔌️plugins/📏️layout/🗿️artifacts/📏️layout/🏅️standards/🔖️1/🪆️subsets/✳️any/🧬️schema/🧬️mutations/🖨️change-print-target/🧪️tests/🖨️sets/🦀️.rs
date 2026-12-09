@@ -82,7 +82,7 @@ async fn declared_outcome_holds() {
     let base = before();
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "change-print-target/sets-a-cmyk-print-target: declared clean-applied but the diff builder reported {:?}", produced.messages());
-    assert_eq!(produced.diff().print_target, Some(Some("cmyk-coated".to_string())), "change-print-target fills the doubly-optional `print_target` diff field");
+    assert_eq!(produced.diff().print_target, Some(semio_s_artifact_layout_layout_diff::PrintTargetChange{target:Some("cmyk-coated".to_string())}), "change-print-target fills the `print_target` change record");
     assert!(produced.diff().data_fields.is_none(), "change-print-target leaves `data_fields` untouched in the diff");
 }
 

@@ -1,4 +1,3 @@
-import "./reader.ts";
 import{createIssuedResourceControlV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
@@ -6,7 +5,7 @@ import {Database} from "bun:sqlite";
 import schema from "../🧬️schema/🔣️.json";
 import policy from "../🔣️policy.json";
 import fixture from "./🧫️fixtures/🔣️.json";
-import {effectiveCapacityV1,elasticBelowFloorDueV1,elasticCapacityV1,elasticMinimumV1,hostShareCapacityV1,hostSharePercentV1,ImageBelowFloorErrorV1,ImageDoesNotFitHostErrorV1,partitionNeedBytesV1,pinHostFreeBytesForSizingV1,pinnedCapacityV1,readRepositoryCacheBudgetV1,repositoryCacheBudgetV1,repositoryPartitionNeedBytesV1,requireImageAtFloorV1,requireImageFitsHostV1,requireRepositoryPartitionFitsHostV1} from "../🟦️.ts";
+import {essentialRepositoryCachePartitionsV1,effectiveCapacityV1,elasticBelowFloorDueV1,elasticCapacityV1,elasticMinimumV1,hostShareCapacityV1,hostSharePercentV1,ImageBelowFloorErrorV1,ImageDoesNotFitHostErrorV1,partitionNeedBytesV1,pinHostFreeBytesForSizingV1,pinnedCapacityV1,readRepositoryCacheBudgetV1,repositoryCacheBudgetV1,repositoryPartitionNeedBytesV1,requireImageAtFloorV1,requireImageFitsHostV1,requireRepositoryPartitionFitsHostV1} from "../🟦️.ts";
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {repositoryStrictStorageV1} from "../../🟦️.ts";
@@ -276,7 +275,7 @@ print(json.dumps(out))`,run=Bun.spawnSync(["python3","-I","-c",model,JSON.string
   const independent=JSON.parse(run.stdout.toString()) as number[];
   rows.forEach(([c,f,a],i)=>expect(elasticGrowthV1(rule,c,f,a),name+" "+[c,f,a]).toBe(independent[i]));
  }
- const graph=policy.elastic.graph;expect(elasticGrowthV1(graph,12*GiB,400*GiB)).toBe(18*GiB);expect(elasticGrowthV1(graph,18*GiB,70*GiB,18*GiB)).toBe(27*GiB);expect(elasticGrowthV1(graph,6*GiB,92*GiB)).toBe(9*GiB);expect(elasticGrowthV1(graph,6*GiB,20*GiB)).toBe(6*GiB);expect(elasticGrowthV1(graph,32*GiB,500*GiB)).toBe(32*GiB);
+ const graph=policy.elastic.graph;expect(elasticGrowthV1(graph,12*GiB,400*GiB)).toBe(18*GiB);expect(elasticGrowthV1(graph,18*GiB,70*GiB,18*GiB)).toBe(27*GiB);expect(elasticGrowthV1(graph,6*GiB,92*GiB)).toBe(9*GiB);expect(elasticGrowthV1(graph,6*GiB,8*GiB)).toBe(6*GiB);expect(elasticGrowthV1(graph,32*GiB,500*GiB)).toBe(32*GiB);
  const root=mkdtempSync(join(tmpdir(),"elastic-growth-"));
  try{
   const directory=join(root,"g");mkdirSync(directory);mkdirSync(join(root,"c"));
@@ -485,4 +484,9 @@ print(json.dumps({platform:[max(min(d,67108864),min(d,max(int(free)*pct//100//10
   expect(born,platform).toEqual(independent[platform]!);for(const bytes of born){expect(bytes,platform).toBeGreaterThanOrEqual(installer+headroom);expect(bytes%mib,platform).toBe(0);}
  }
  expect(hostShareCapacityV1(declared.capacityBytes,declared.hostSharePercent,15*GiB)).toBeLessThanOrEqual(installer);
+});
+
+test("the essential partitions are the authored flag the native readers also use",()=>{
+  expect([...essentialRepositoryCachePartitionsV1(policy as never)].sort()).toEqual(["leases","rust"]);
+  expect(readRepositoryCacheBudgetV1(policy,true).partitions.products.directory).toBe(".cache/b/p");
 });

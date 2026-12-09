@@ -26,7 +26,7 @@
   ],
   "requests": {
     "same": [
-      [["run", ["a:b"]], ["run", ["a:b", "--json"]], ["run", ["--lang=de", "a:b", "--agent", "H96"]], ["run", ["a:b", "--lang", "en", "--progress"]]],
+      [["run", ["a:b"]], ["run", ["a:b", "--json"]], ["run", ["--language=de", "a:b", "--agent", "H96"]], ["run", ["a:b", "--language", "en", "--progress"]]],
       [["test-file", ["x.test.ts", "--", "--filter", "q"]], ["test-file", ["x.test.ts", "--no-color", "--", "--filter", "q"]]]
     ],
     "different": [

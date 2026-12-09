@@ -13,6 +13,7 @@ import { defineTestAdapter, type AdapterContext } from "@semio-tech/framework/te
 import { planVizChart, renderVizScene } from "@semio-tech/print-viz-inference/render";
 import { renderVizTikz } from "../../🚪️io/📝️text/💡️inferences/🖋️latex/🟦️.ts";
 import { renderGrammarChecks } from "@semio-tech/print-viz-inference/probes";
+import { legendSceneChecks } from "./🧭️legend/🟦️.ts";
 import type { VizChartSpecification } from "../../🧬️schema/📸️snapshot/📊️chart/🟦️.ts";
 // #endregion 🔌️Adapters
 
@@ -109,6 +110,12 @@ export default defineTestAdapter({
         if (check === undefined) throw new Error(`unknown render fixture ${ctx.row()}`);
         return { projection: await check.oracle() };
       },
+    },
+    "legend-foreground": {
+      /** 🔮️ Legend geometry, labels and paints as d3 computes them. */
+      oracle: async () => ({ projection: Object.fromEntries(await Promise.all(legendSceneChecks().map(async (check) => [check.name, await check.oracle()]))) }),
+      /** 🏷️ The same legends through canonical inference. */
+      subject: async () => ({ projection: Object.fromEntries(await Promise.all(legendSceneChecks().map(async (check) => [check.name, await check.subject()]))) }),
     },
     "scene-graph-primitives": {
       /** 🎬️ The specified scene: the frame, the primitive census and the two structural invariants. */

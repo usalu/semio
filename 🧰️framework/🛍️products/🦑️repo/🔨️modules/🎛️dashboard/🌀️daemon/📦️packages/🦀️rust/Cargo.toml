@@ -11,7 +11,7 @@ role = "tool"
 id = "repo-dashboard-daemon"
 
 [package.metadata.semio.rust-source-boundary]
-maxSourceBytes = 262144
+maxSourceBytes = 327680
 maxSourceFiles = 32
 maxActiveLines = 4000
 
@@ -26,6 +26,8 @@ dashboard_core = { path = "../../../🧱️invocation-catalog/📦️packages/�
 dashboard_fleet = { path = "../../../📊️fleet/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-fleet" }
 dashboard_labels = { path = "../../../🖥️terminal/🌐️labels/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-labels" }
 machine_state = { path = "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust", package = "semio-framework-process-machine-state" }
+fleet_readers = { path = "../../../../📚️library/🏗️build/🚢️fleet-status/📥️readers/📦️packages/🦀️rust", package = "semio-framework-repo-fleet-status-readers" }
 dashboard_wire = { path = "../../🧵️wire/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-wire" }
 semio-ui-tui-terminal = { path = "../../../../../../../🔨️modules/🖱️ui/⌨️tui/📺️terminal/📦️packages/🦀️rust", features = ["native"] }
+todos = { path = "../../../../📝️todos/📦️packages/🦀️rust", package = "semio-framework-repo-todos" }
 serde_json = { workspace = true }

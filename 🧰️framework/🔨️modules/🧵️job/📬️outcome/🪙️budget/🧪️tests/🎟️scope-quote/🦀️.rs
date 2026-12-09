@@ -104,3 +104,39 @@ fn exact_work_preserves_soft_physical_credit_with_and_without_top_up(){
   assert_eq!(plan.setup_work>0,work<law["quotedWork"].as_u64().unwrap());
  }
 }
+
+/// ⚖️ LAW: a held scope whose quote is the whole turn grant (the publication unit quotes every item and copy byte the phase has once its scope is held) still gets a plan: a soft quote shrinks to what the grant funds after the top-up row and the control rows instead of being refused silently on every turn.
+#[test]
+fn a_soft_quote_of_the_whole_turn_grant_shrinks_to_what_a_held_scope_can_fund_instead_of_refusing() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let n=|key:&str|law[key].as_u64().unwrap();
+ let fresh=grant(n("wholeFreshItems") as usize,n("wholeFreshCopy") as usize,16<<20,1<<20);let quoted=grant(n("wholeFreshItems") as usize,n("wholeFreshCopy") as usize,16<<20,1<<20);
+ let existing=held(n("wholeHeldItems"),n("wholeHeldCopy"),n("wholeHeldWork"),1<<20,16<<20);let floor=RetainedCloneGrant{maximum_capacity_bytes:16<<20,maximum_release_bytes:1<<20,..Default::default()};
+ let soft=OriginalReturnScopePlan::quote_with::<Origin>(fresh,quoted,n("wholeFreshWork"),n("wholeQuotedWork"),existing,true,0,false,false,false,RetainedCloneProgress::default(),0,floor,false).unwrap();
+ let work_exact=OriginalReturnScopePlan::quote_work_exact::<Origin>(fresh,quoted,n("wholeFreshWork"),n("wholeQuotedWork"),existing,true,0,false,false,false,RetainedCloneProgress::default(),0,floor).unwrap();
+ for (name,plan) in [("soft",soft),("work exact",work_exact)] {
+  let plan=plan.unwrap_or_else(||panic!("the {name} quote of the whole grant is planned"));
+  assert!(plan.ready,"{name}");
+  assert!(plan.quantum.maximum_items>0&&plan.quantum.maximum_items as u64<=n("wholeFundableItems"),"{name}: {}",plan.quantum.maximum_items);
+  assert!(plan.quantum.maximum_items as u64+plan.control.copied_items as u64<=plan.wanted.items,"{name}");
+  assert!(plan.quantum.maximum_copy_bytes as u64+plan.control.copied_bytes as u64<=plan.wanted.copy_bytes,"{name}");
+  assert!(plan.setup.copied_items as u64<=n("wholeSetupItems")&&plan.wanted.items<=n("wholeHeldItems")+n("wholeFreshItems")-plan.setup.copied_items as u64,"{name}");
+ }
+}
+
+/// 🎚️ LAW: the live add-worksheet numbers (grant of 64 items, 1 MiB copy, 16 MiB capacity, 1 MiB release, depth 64, work about 25M under fuel 50M, a held scope of 2 items and 211 bytes) are planned whatever stock of work, capacity and release the held scope also carries.
+#[test]
+fn the_live_whole_grant_quote_under_a_held_scope_is_planned_for_every_held_stock() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let n=|key:&str|law[key].as_u64().unwrap() as usize;let list=|key:&str|law[key].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()).collect::<Vec<_>>();
+ let full=RetainedCloneGrant{maximum_items:n("liveGrantItems"),maximum_copy_bytes:n("liveGrantCopy"),maximum_capacity_bytes:n("liveCapacity"),maximum_release_bytes:n("liveRelease"),maximum_depth:n("liveDepth")};
+ let floor=RetainedCloneGrant{maximum_capacity_bytes:n("liveCapacity"),maximum_release_bytes:n("liveRelease"),..Default::default()};
+ for work in list("liveHeldWorks"){for capacity in list("liveHeldCapacities"){for release in list("liveHeldReleases"){
+  let existing=held(n("liveHeldItems") as u64,n("liveHeldCopy") as u64,work,release,capacity);
+  let soft=OriginalReturnScopePlan::quote_with::<Origin>(full,full,n("liveFuel") as u64,n("liveQuotedWork") as u64,existing,true,0,false,false,false,RetainedCloneProgress::default(),0,floor,false).unwrap();
+  let exact_work=OriginalReturnScopePlan::quote_work_exact::<Origin>(full,full,n("liveFuel") as u64,n("liveQuotedWork") as u64,existing,true,0,false,false,false,RetainedCloneProgress::default(),0,floor).unwrap();
+  for (name,plan) in [("soft",soft),("work exact",exact_work)]{
+   let plan=plan.unwrap_or_else(||panic!("{name} quote has no plan for held work {work} capacity {capacity} release {release}"));
+   assert!(plan.ready,"{name} ready for held work {work} capacity {capacity} release {release}");
+   assert!(plan.quantum.maximum_items>0&&plan.quantum_work>0,"{name} {work} {capacity} {release}");
+  }
+ }}}
+}

@@ -3,6 +3,7 @@ import {spawnSync} from "node:child_process";
 import {chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,realpathSync,rmSync,statSync,symlinkSync,writeFileSync} from "node:fs";
 import {hostname,tmpdir} from "node:os";
 import {join} from "node:path";
+import launcherPolicy from "../../../../../🚀️launcher/🔖️current/🔣️.json" with {type:"json"};
 import {TOOL_SETUP_V1} from "../../../../🏗️build/🧰️tool-setup/🟦️.ts";
 import {READY_STAGES_V1,runReadyStageV1} from "../../../../🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts";
 import {SLICE_LAB_HOME_V1 as H,sliceLabAllStagesV1,sliceLabLauncherBuildV1,sliceLabStageEnvironmentV1,sliceLabRegistryRefusalV1,sliceLabWarmBuildV1,sliceLabWarmItemsV1,sliceLabWarmV1,sliceLabRegistryAliasV1,sliceLabCloneV1,sliceLabHomeEnvironmentV1,sliceLabHomeSeedsV1,sliceLabKindsOfSliceV1,sliceLabHomeReportV1,sliceLabLeaksV1,sliceLabLinkHomeV1,sliceLabLiveDiffV1,sliceLabLiveSnapshotV1,sliceLabObservedStagesV1,sliceLabPinnedGoSeedsV1,sliceLabSeedHomeV1,sliceLabSeedToolsV1,sliceLabSkipStagesV1,sliceLabShimsV1,sliceLabStageTableV1,sliceLabToolsForKindsV1} from "../🟦️.ts";
@@ -106,7 +107,7 @@ describe("slice lab home",()=>{
    mkdirSync(join(account,".cargo","bin"),{recursive:true});mkdirSync(join(account,".local","bin"),{recursive:true});writeFileSync(join(account,".zshrc"),"a");mkdirSync(join(checkout,".cache","b"),{recursive:true});mkdirSync(join(checkout,".cache","f"),{recursive:true});
    mkdirSync(join(labHome,".local","bin"),{recursive:true});mkdirSync(join(state,"f"),{recursive:true});
    const repo=join(labHome,".local","bin","repo");
-   writeFileSync(repo,`#!/bin/sh\nprintf '%s\\n' "$*" > "$HOME/argv.txt"\nmkdir -p "$HOME/.cargo" && printf x > "$HOME/.cargo/marker"\nprintf y > "${join(state,"f","wrote.txt")}"\n`);chmodSync(repo,0o755);
+   writeFileSync(repo,`#!/bin/sh\n[ "$1" = "--version" ] && { echo "repo launcher ${launcherPolicy.minimumLauncher}"; exit 0; }\nprintf '%s\\n' "$*" > "$HOME/argv.txt"\nmkdir -p "$HOME/.cargo" && printf x > "$HOME/.cargo/marker"\nprintf y > "${join(state,"f","wrote.txt")}"\n`);chmodSync(repo,0o755);
    const before=sliceLabLiveSnapshotV1(account,checkout),lines:string[]=[];
    const environment=sliceLabHomeEnvironmentV1({PATH:"/usr/bin:/bin",SEMIO_WORKSPACE_ROOT:checkout},{home:labHome,live:account,downloads:join(lab,"d.log")});
    const declared=process.env.SEMIO_MACHINE_STATE_DIRECTORY;process.env.SEMIO_MACHINE_STATE_DIRECTORY=state;
@@ -165,7 +166,7 @@ describe("slice lab home",()=>{
   expect(plan.map(stage=>stage.name)).toEqual(READY_STAGES_V1.map(stage=>stage.name));
   expect(plan[0]).toMatchObject({name:"native",kind:"repo",arguments:["--help"]});expect(plan[1]).toEqual(READY_STAGES_V1[1]!);
   expect(sliceLabSkipStagesV1(READY_STAGES_V1,undefined)).toEqual(READY_STAGES_V1);
-  expect(()=>sliceLabSkipStagesV1(READY_STAGES_V1,["nope"])).toThrow(/unknown stage nope/u);
+  expect(()=>sliceLabSkipStagesV1(READY_STAGES_V1,["nope"])).toThrow(/unknown-stage-stages/u);
  });
 });
 

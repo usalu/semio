@@ -97,9 +97,6 @@ pub(crate) use retained_command_limits_and_work_state::{
 mod retained_command_work_and_job_factory;
 pub use retained_command_work_and_job_factory::EquationCommandJobFactory;
 
-#[path = "📬️store-preparation/🦀️.rs"]
-mod store_preparation;
-pub use store_preparation::EquationStorePreparationFactory;
 
 #[path = "🎛️play-app-editor-and-constructor/🦀️.rs"]
 mod play_app_editor_and_constructor;

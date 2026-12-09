@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Stdio Docx Test Oracle Wasm Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-stdio-docx-test-oracle` (✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🔮️oracles/📦️packages/🦀️rust/Cargo.toml) no longer compiles its wasm check at revision OPS1c-20261208T120747-79edd9: type `DPath` is private (../../././././../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🔮️oracles/./🔁️forward-inverse-and-routing/🦀️.rs:11). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --lib --target wasm32-wasip2 --message-format=json --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🔮️oracles/📦️packages/🦀️rust/Cargo.toml --jobs 1 -p semio-s-artifact-stdio-docx-test-oracle`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=wasm` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-08 13:44:10",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-artifact-stdio-docx-test-oracle` (✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🔮️oracles/📦️packages/🦀️rust/Cargo.toml) no longer compiles its wasm check at revision OPS1c-20261208T120747-79edd9: type `DPath` is private (../../././././../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🔮️oracles/./🔁️forward-inverse-and-routing/🦀️.rs:11). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --lib --target wasm32-wasip2 --message-format=json --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🔮️oracles/📦️packages/🦀️rust/Cargo.toml --jobs 1 -p semio-s-artifact-stdio-docx-test-oracle`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=wasm` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

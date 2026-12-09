@@ -16,7 +16,7 @@ IDENTITIES = SCHEMA["Identities"]["const"]
 ANCHORS = SCHEMA["Anchors"]["const"]
 NEVER = SCHEMA["Never"]["const"]
 SERVICES = SCHEMA["Services"]["const"]
-CEILINGS = json.load(open(os.path.join(HERE, "..", "..", "..", "..", "📦️artifacts", "🏗️native-build", "🎟️admission", "🧬️schema", "🔣️.json"), encoding="utf-8"))["definitions"]["Policy"]["const"]["unitCeiling"]
+CEILINGS = json.load(open(os.path.join(HERE, "..", "..", "..", "..", "📦️artifacts", "🏗️native-build", "🎟️admission", "🏔️ceiling", "🧬️schema", "🔣️.json"), encoding="utf-8"))["definitions"]["UnitCeilingPolicyV1"]["const"]
 
 
 def flag_values(tokens, flag):
@@ -106,9 +106,10 @@ def swap_depth(policy, host):
     owned = host.get("compressedOwnedMegabytes")
     counted = compressed if host["pressure"] == "critical" else ((compressed if owned is None else owned) if grown else None)
     live = host["pressure"] != "normal" or (out is not None and out >= policy["swapActiveMegabytesPerSecond"]) or free_depth > 0 or host["availableMegabytes"] < guard_line
+    moving = host["pressure"] == "critical" or host["availableMegabytes"] < guard_line or (out is not None and out >= policy["swapActiveMegabytesPerSecond"]) or grown
     lines = [
-        ("swap-used", depth_of(used, total, policy["swapUsedGuardBasisPoints"], policy["swapUsedDangerBasisPoints"])),
-        ("swap-share", depth_of(used, capacity, policy["swapShareGuardBasisPoints"], policy["swapShareDangerBasisPoints"]) if capacity else 0),
+        ("swap-used", depth_of(used, total, policy["swapUsedGuardBasisPoints"], policy["swapUsedDangerBasisPoints"]) if moving else 0),
+        ("swap-share", depth_of(used, capacity, policy["swapShareGuardBasisPoints"], policy["swapShareDangerBasisPoints"]) if capacity and moving else 0),
         ("compressed", depth_of(counted, total, policy["compressedGuardBasisPoints"], policy["compressedDangerBasisPoints"]) if live else 0),
         ("swap-free", free_depth),
     ]
@@ -278,8 +279,9 @@ def decide(policy, host, everyone, previous):
     woken = 0
 
     def kills(s):
-        return s["canCancel"] and not s.get("keepsProgress") and s["megabytes"] >= policy["victimMinimumMegabytes"]
+        return s["canCancel"] and not s.get("keepsProgress") and not (s.get("admission") is not None and s.get("grantMegabytes") is None and not s.get("service")) and s["megabytes"] >= policy["victimMinimumMegabytes"]
 
+    may_cancel = avail < guard or swap_busy or pressure == 2
     def stuck(s):
         return s["suspended"] and s["suspendedSeconds"] >= policy["suspendHardMaximumSeconds"]
 
@@ -296,7 +298,7 @@ def decide(policy, host, everyone, previous):
         return s.get("stoppedFootprintMegabytes", s["megabytes"]) if base == "calm" and pressure == 0 else float("inf")
 
     for s in overdue:
-        if stuck(s) and kills(s) and not recovered and count("cancel") < policy["maximumCancelsPerTick"]:
+        if stuck(s) and kills(s) and may_cancel and not recovered and count("cancel") < policy["maximumCancelsPerTick"]:
             actions.append({"action": "cancel", "id": s["id"], "reason": "limit"})
             acted.add(s["id"])
             cancelled.append(s)
@@ -319,7 +321,7 @@ def decide(policy, host, everyone, previous):
             used_room += cost
             woken += 1
     for s in sorted([x for x in overdue if stuck(x)], key=resume_key):
-        if s["id"] not in acted and not kills(s) and woken == 0:
+        if s["id"] not in acted and (not kills(s) or not may_cancel) and woken == 0:
             actions.append({"action": "resume", "id": s["id"], "reason": "overdue"})
             acted.add(s["id"])
             used_room += page_in(s)
@@ -328,25 +330,42 @@ def decide(policy, host, everyone, previous):
     if level == "danger" and severe and not quiet:
         deficit = deficit_all
         freed = capped + sum(s["megabytes"] for s in cancelled)
-        work_done = all(s.get("infrastructure") or not s["canCancel"] or s["suspended"] or s["id"] in acted for s in subjects)
-        candidates = [s for s in subjects if kills(s) and s["id"] not in acted and not s.get("held") and not (spared and sheltered(s)) and not (tier(s) == 2 and s["suspended"] and s["suspendedSeconds"] < policy["pauseDeadlineSeconds"]) and (not s.get("infrastructure") or work_done)]
-        candidates.sort(key=lambda s: (1 if s.get("lastResort") else 0, tier(s), -excess(s), -s["megabytes"], 0 if s["suspended"] else 1) + order_key(s))
-        for s in candidates:
+        candidates = [s for s in subjects if kills(s) and s["id"] not in acted and not s.get("held") and not (spared and sheltered(s)) and not (tier(s) == 2 and s["suspended"] and s["suspendedSeconds"] < policy["pauseDeadlineSeconds"]) and not s.get("infrastructure")]
+        candidates.sort(key=lambda s: (1 if s.get("lastResort") else 0, tier(s), -excess(s), 1 if s.get("capCritical") else 0, -s["megabytes"], 0 if s["suspended"] else 1) + order_key(s))
+        pool = list(candidates)
+        deferred = []
+        negligible = max(policy["victimMinimumMegabytes"], deficit * policy["victimDeficitBasisPoints"] // 10000)
+        while pool:
             if freed >= deficit or count("cancel") == policy["maximumCancelsPerTick"]:
                 break
+            lead = pool[0]
+            same = [c for c in pool if bool(c.get("lastResort")) == bool(lead.get("lastResort")) and tier(c) == tier(lead) and bool(c.get("capCritical")) == bool(lead.get("capCritical"))]
+            covering = [] if tier(lead) == 1 else sorted((c for c in same if c["megabytes"] >= deficit - freed), key=order_key)
+            s = covering[0] if covering else lead
+            pool.remove(s)
             if tier(s) == 2 and not s["suspended"] and s["canSuspend"] and s["canCancel"] and not damped(s) and count("suspend") < policy["maximumSuspendsPerTick"]:
                 actions.append({"action": "suspend", "id": s["id"], "reason": "danger"})
                 acted.add(s["id"])
                 continue
+            if s["kind"] in policy["memoryForeignKinds"] or s["megabytes"] < negligible:
+                deferred.append(s)
+                continue
             actions.append({"action": "cancel", "id": s["id"], "reason": "danger"})
             acted.add(s["id"])
             freed += s["megabytes"]
+        if freed < deficit and freed + sum(s["megabytes"] for s in deferred) >= deficit:
+            for s in deferred:
+                if freed >= deficit or count("cancel") == policy["maximumCancelsPerTick"]:
+                    break
+                actions.append({"action": "cancel", "id": s["id"], "reason": "danger"})
+                acted.add(s["id"])
+                freed += s["megabytes"]
 
     if level == "guard" and (not quiet or crossed):
         deficit = deficit_all
         floor = max(policy["victimMinimumMegabytes"], deficit * policy["victimDeficitBasisPoints"] // 10000)
         flapped = []
-        every_running = sorted([s for s in subjects if not s["suspended"] and not (quiet and s.get("capCritical")) and (base != "calm" or s["id"] in crossed_ids)], key=lambda s: (0 if s["id"] in crossed_ids else 1, 1 if s.get("capCritical") else 0, 1 if sheltered(s) else 0, 0 if s.get("growing") else 1) + order_key(s))
+        every_running = sorted([s for s in subjects if not s["suspended"] and not (quiet and s.get("capCritical")) and not (spared and sheltered(s) and s["id"] not in crossed_ids) and (base != "calm" or s["id"] in crossed_ids)], key=lambda s: (0 if s["id"] in crossed_ids else 1, 1 if s.get("capCritical") else 0, 1 if sheltered(s) else 0, 0 if s.get("growing") else 1) + order_key(s))
         keep = 0 if acute else policy["keepRunning"]
         kept = set(s["id"] for s in [r for r in every_running if not grant_over(r)][-keep:]) if keep > 0 else set()
         covered = sum(s["megabytes"] for s in subjects if s["suspended"] and s["id"] not in acted)
@@ -372,7 +391,7 @@ def decide(policy, host, everyone, previous):
         if waiting:
             actions.append({"action": "resume", "id": waiting[0]["id"], "reason": "calm"})
 
-    if not (avail < guard or swap_busy or pressure == 2):
+    if not may_cancel:
         actions = [x for x in actions if not (x["action"] == "cancel" and x["reason"] in ("danger", "overdue", "limit"))]
     return {"level": level, "calmTicks": calm_ticks, "swapMilliseconds": swap_ms, "hold": level != "calm", "trigger": trigger, "guardMegabytes": guard, "dangerMegabytes": danger, "resumeMegabytes": resume, "swapRoomMegabytes": room, "headroomMegabytes": headroom, "headroomGuardMegabytes": head_guard, "headroomDangerMegabytes": head_danger, "actions": actions}
 
@@ -677,11 +696,15 @@ def marks(case):
             seen.add(at["pid"])
             chain.append(at)
             at = by_pid.get(at["parent"])
-        service = any(s.search(m["command"]) for m in members + chain for s in services)
+        own = any(s.search(m["command"]) for m in members for s in services)
+        inherited = not own and any(s.search(m["command"]) for m in chain for s in services)
+        service = own or inherited
         measured = any("nonresidentKilobytes" in m for m in members)
         mark = dict(subject)
         if service:
             mark["service"] = True
+        if inherited:
+            mark["underService"] = True
         if measured:
             mark["residentMegabytes"] = sum(max(0, m["memoryKilobytes"] - m.get("nonresidentKilobytes", 0)) for m in members) // 1024
         out.append(mark)

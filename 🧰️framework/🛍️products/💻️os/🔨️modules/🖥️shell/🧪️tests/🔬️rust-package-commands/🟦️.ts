@@ -1,14 +1,16 @@
 import { type ResourceLeaseControl } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { buildBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { runAdmittedCargoCommandV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
-import { launchRepositoryCargoV1, readRepositoryCargoLaunchV1, readRepositoryCargoGeneratedCapturePolicyV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
+import { captureNativeCargoWordsV1 } from "../../../../../../🔨️modules/🏃️process/🧪️testing/🦀️cargo/🛤️native/🟦️.ts";
 import { readBuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { OwnedCommandFailure, writeOwnedCommandOutputV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 import { ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🟦️.ts";
 
+const GENERATED_OUTPUT_BYTES = 1_048_576;
 const TYPEGEN_TEST_FILTER = "schema::tests::exports_typescript_bindings";
 const SCHEMA_GATE_TEST_FILTER = "schema::tests::owned_json_schema_defs_match_registry";
 function ownerRoot(root: string): string {
@@ -72,13 +74,15 @@ export async function runTypegenScript(context: Readonly<{ root: string; repoRoo
 
 /** 🏃️ Runs the `PreviewGeneratedScript` command under the caller's roots and invocation. */
 export async function runPreviewGeneratedScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>): Promise<void> {
-  const targetPath=generatedBindingsPath(context.root),mode=readBuildMode(process.env.SEMIO_BUILD_MODE),request=readRepositoryCargoLaunchV1(["--store=shared","--configuration="+mode,"--","test","--locked",TYPEGEN_TEST_FILTER],{...process.env,SEMIO_BUILD_MODE:mode});
-  await launchRepositoryCargoV1(context.invocation,scriptCompilerAdmissionControlV1(context.invocation,"cargo:typegen-preview",0),context.repoRoot,request,context.root,process.env,{maximumMilliseconds:buildBudgetMs(),output:"capture",limits:{maximumBytes:16777216,maximumLines:65536},generated:readRepositoryCargoGeneratedCapturePolicyV1({version:1,maximumBytes:1048576}),consume:async(result,issued)=>{
-    if(result.status!==0||result.signal!==null){if(result.stderr)await writeOwnedCommandOutputV1(process.stderr,result.stderr,issued.control);throw new OwnedCommandFailure("shell:preview-generated",{version:1,status:result.status,signal:result.signal});}
-    if(!issued.generated)throw new Error("Actual shell generated output absent");
-    const rootPath=relative(context.repoRoot,dirname(targetPath)).replaceAll("\\","/").normalize("NFC"),nodes=[{bytesBase64:"",mode:0o755,nodeKind:"directory",path:rootPath},{bytesBase64:Buffer.from(issued.generated).toString("base64"),mode:0o644,nodeKind:"file",path:rootPath+"/"+basename(targetPath).normalize("NFC")}].sort((a,b)=>Buffer.from(a.path).compare(Buffer.from(b.path))),staleRemovals=(existsSync(dirname(targetPath))?readdirSync(dirname(targetPath)):[]).filter(name=>name!==basename(targetPath)).map(name=>rootPath+"/"+name.normalize("NFC")).sort((a,b)=>Buffer.from(a).compare(Buffer.from(b)));
-    await writeOwnedCommandOutputV1(process.stdout,JSON.stringify({contractId:"shell-typegen",nodes,schemaVersion:1,staleRemovals})+"\n",issued.control);
-  }});
+  const targetPath=generatedBindingsPath(context.root),mode=readBuildMode(process.env.SEMIO_BUILD_MODE),control=scriptCompilerAdmissionControlV1(context.invocation,"cargo:typegen-preview",0),directory=mkdtempSync(join(tmpdir(),"typegen-preview-")),generatedFile=join(directory,"typegen.ts");
+  try{
+    const result=await captureNativeCargoWordsV1(["cargo","--store=shared","--configuration="+mode,"--","test","--locked",TYPEGEN_TEST_FILTER],context.root,{...process.env,SEMIO_BUILD_MODE:mode,SEMIO_TYPEGEN_OUT:generatedFile},{limits:{maximumBytes:16777216,maximumLines:65536},signal:control.signal,maximumMilliseconds:buildBudgetMs()});
+    if(result.status!==0||result.signal!==null){if(result.stderr)await writeOwnedCommandOutputV1(process.stderr,result.stderr,control);throw new OwnedCommandFailure("shell:preview-generated",{version:1,status:result.status,signal:result.signal});}
+    if(!existsSync(generatedFile)||statSync(generatedFile).size>GENERATED_OUTPUT_BYTES)throw new Error("Actual shell generated output absent or beyond its bound");
+    const generated=readFileSync(generatedFile);
+    const rootPath=relative(context.repoRoot,dirname(targetPath)).replaceAll("\\","/").normalize("NFC"),nodes=[{bytesBase64:"",mode:0o755,nodeKind:"directory",path:rootPath},{bytesBase64:Buffer.from(generated).toString("base64"),mode:0o644,nodeKind:"file",path:rootPath+"/"+basename(targetPath).normalize("NFC")}].sort((a,b)=>Buffer.from(a.path).compare(Buffer.from(b.path))),staleRemovals=(existsSync(dirname(targetPath))?readdirSync(dirname(targetPath)):[]).filter(name=>name!==basename(targetPath)).map(name=>rootPath+"/"+name.normalize("NFC")).sort((a,b)=>Buffer.from(a).compare(Buffer.from(b)));
+    await writeOwnedCommandOutputV1(process.stdout,JSON.stringify({contractId:"shell-typegen",nodes,schemaVersion:1,staleRemovals})+"\n",control);
+  }finally{rmSync(directory,{recursive:true,force:true});}
 }
 
 /** 🏃️ Runs the `SchemaCheckScript` command under the caller's roots and invocation. */

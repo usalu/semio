@@ -5,7 +5,7 @@ import {expect,it} from "vitest";
 import { createMemoryStoragePort } from "../../🔨️modules/🗄️storage-port/🟦️.ts";
 import { Window } from "@semio-tech/ui-react/source";
 import { Pane, PaneHost } from "../../🧱️elements/📌️WindowPane/🟦️.tsx";
-import { publishShellChromePanelBox } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
+import { measureWindowChromeInsets, publishShellChromePanelBox } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { type Anchor } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import {ShellScopeProvider,createShellScope} from "../../🧱️elements/🐚️ShellScope/🟦️.tsx";
 import { uiDataLabel } from "../../🧱️elements/🎗️UiLabel/🟦️.tsx";
@@ -55,4 +55,20 @@ it("connects the Window Actions pane outside PaneHost to the live window bounds"
   expect(Number(pane.getAttribute("data-safe-area-block")??0)).toBe(0);
   expect(app.querySelector('[data-testid="canvas"]')?.closest('[data-slot="pane-host-root"]')).not.toBeNull();
  }finally{view.unmount();root.remove();Element.prototype.getBoundingClientRect=original;}
+});
+
+it("measures the pill rows of the nearest window body and ignores nested panes and other bodies",()=>{
+ const host=document.createElement("div");
+ host.innerHTML=`<div data-slot="window-body" id="body">
+  <canvas id="canvas"></canvas>
+  <div data-slot="window-engagement-overlay"><div data-window-frame><div data-window-frame-chip data-dock="top" id="actions"></div><div data-slot="window-engagement-body"><div data-window-frame><div data-window-frame-chip data-dock="top" id="nested"></div></div></div></div></div>
+  <div data-slot="utility-bar-overlay"><div data-window-frame><div data-window-frame-chip data-dock="bottom" id="utilities"></div></div></div>
+  <div data-slot="window-body" id="inner"><div data-slot="window-search-overlay"><div data-window-frame><div data-window-frame-chip data-dock="top" id="other"></div></div></div></div>
+ </div>`;
+ document.body.append(host);
+ const place=(id:string,[left,top,width,height]:readonly number[])=>{host.querySelector<HTMLElement>("#"+id)!.getBoundingClientRect=()=>rect([left!,top!,width!,height!]);};
+ place("canvas",[0,0,800,600]);place("actions",[0,0,120,28]);place("nested",[0,28,120,300]);place("utilities",[0,572,120,28]);place("other",[0,0,120,90]);
+ expect(measureWindowChromeInsets(host.querySelector("#canvas"))).toEqual({top:28,right:0,bottom:28,left:0});
+ expect(measureWindowChromeInsets(null)).toEqual({top:0,right:0,bottom:0,left:0});
+ host.remove();
 });

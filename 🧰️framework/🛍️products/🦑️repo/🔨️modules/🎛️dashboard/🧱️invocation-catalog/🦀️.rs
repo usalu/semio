@@ -15,7 +15,7 @@ pub mod args {
 
     #[test]
     fn child_prefix_matches_the_shared_process_contract() {
-        let cases: serde_json::Value = serde_json::from_str(include_str!("../../⌨️cli/🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
         for row in cases["dashboardChildExecutables"].as_array().unwrap() {
             let path = std::path::Path::new(row["executable"].as_str().unwrap());
             assert_eq!(serde_json::json!(child_prefix(path)), row["prefix"]);

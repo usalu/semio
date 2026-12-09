@@ -166,7 +166,7 @@ export const TreeAlignedRow: React.FC<TreeAlignedRowProps> = ({
   return (
     <div data-slot="tree-row-layout" className={cn(treeRowLayoutClassName, align === "start" ? "items-start" : "items-center", className)} style={treeAlignedRowStyle(level, indentMultiplier)}>
       <TreeDocumentGutter level={level} isLastItem={isLastItem} showLines={showLines} slot={slot} connectCurrentLevel={connectCurrentLevel} extendBranchStem={extendBranchStem} slotOffsetPx={slotOffsetPx} anchorOffsetPx={anchorOffsetPx} />
-      <div data-slot="tree-row-content" className={cn(align === "start" ? "min-w-0 h-full" : treeRowContentClassName, contentChromeClassName, contentClassName)}>
+      <div data-slot="tree-row-content" className={cn(align === "start" ? "min-w-0 h-full" : treeRowContentClassName, contentChromeClassName, contentClassName)} style={{ paddingInlineEnd: sizeVar("spacingDouble") }}>
         {children}
       </div>
     </div>

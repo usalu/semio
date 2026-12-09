@@ -19,6 +19,7 @@ pub struct NodeMetadata {
     pub kind: NodeKind,
     pub size: u64,
     pub mode: u32,
+    pub modified: u64,
 }
 
 /// 📁️ One child of a directory.
@@ -77,6 +78,7 @@ struct MemoryNode {
     pub(super) kind: NodeKind,
     pub(super) content: String,
     pub(super) mode: u32,
+    pub(super) modified: u64,
 }
 
 /// 🐘️ A whole ticket tree in memory, with failure injection, so a test never touches `.🧬semio`.
@@ -84,6 +86,7 @@ struct MemoryNode {
 pub struct MemoryTicketStore {
     nodes: RefCell<BTreeMap<String, MemoryNode>>,
     write_failures: RefCell<BTreeMap<String, String>>,
+    clock: std::cell::Cell<u64>,
 }
 
 impl MemoryTicketStore {
@@ -121,14 +124,14 @@ impl MemoryTicketStore {
     pub fn seed_file(&self, path: &str, content: &str) {
         let path = normalize_separators(path);
         self.ensure_ancestors(&path);
-        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::File, content: content.to_string(), mode: 0o644 });
+        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::File, content: content.to_string(), mode: 0o644, modified: self.tick() });
     }
 
     /// 🎲️ Seeds one file of a size, without materialising its bytes beyond the recorded length.
     pub fn seed_sized_file(&self, path: &str, size: u64) {
         let path = normalize_separators(path);
         self.ensure_ancestors(&path);
-        self.nodes.borrow_mut().insert(path.clone(), MemoryNode { kind: NodeKind::File, content: String::new(), mode: 0o644 });
+        self.nodes.borrow_mut().insert(path.clone(), MemoryNode { kind: NodeKind::File, content: String::new(), mode: 0o644, modified: self.tick() });
         if let Some(node) = self.nodes.borrow_mut().get_mut(&path) {
             node.content = "\0".repeat(usize::try_from(size).unwrap_or(usize::MAX));
         }
@@ -138,14 +141,14 @@ impl MemoryTicketStore {
     pub fn seed_directory(&self, path: &str) {
         let path = normalize_separators(path);
         self.ensure_ancestors(&path);
-        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::Directory, content: String::new(), mode: 0o755 });
+        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::Directory, content: String::new(), mode: 0o755, modified: self.tick() });
     }
 
     /// 🔗️ Seeds a symlink, which every transaction guard must refuse.
     pub fn seed_symlink(&self, path: &str) {
         let path = normalize_separators(path);
         self.ensure_ancestors(&path);
-        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::Symlink, content: String::new(), mode: 0o777 });
+        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::Symlink, content: String::new(), mode: 0o777, modified: self.tick() });
     }
 
     fn ensure_ancestors(&self, path: &str) {
@@ -163,8 +166,19 @@ impl MemoryTicketStore {
             current = parent;
         }
         for directory in pending.into_iter().rev() {
-            self.nodes.borrow_mut().insert(directory, MemoryNode { kind: NodeKind::Directory, content: String::new(), mode: 0o755 });
+            self.nodes.borrow_mut().insert(directory, MemoryNode { kind: NodeKind::Directory, content: String::new(), mode: 0o755, modified: self.tick() });
         }
+    }
+
+    fn tick(&self) -> u64 {
+        self.clock.set(self.clock.get() + 1);
+        self.clock.get()
+    }
+
+    fn directory_stamp(&self, path: &str) -> u64 {
+        let prefix = format!("{path}/");
+        self.nodes.borrow().keys().filter_map(|candidate| candidate.strip_prefix(&prefix)).filter(|rest| !rest.contains('/'))
+            .flat_map(|name| name.bytes().chain([0])).fold(0xcbf29ce484222325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3))
     }
 
     fn injected(&self, path: &str) -> Option<String> {
@@ -175,7 +189,8 @@ impl MemoryTicketStore {
 impl TicketStore for MemoryTicketStore {
     fn metadata(&self, path: &str) -> Option<NodeMetadata> {
         let path = normalize_separators(path);
-        self.nodes.borrow().get(&path).map(|node| NodeMetadata { kind: node.kind, size: node.content.len() as u64, mode: node.mode })
+        let (kind, size, mode, modified) = self.nodes.borrow().get(&path).map(|node| (node.kind, node.content.len() as u64, node.mode, node.modified))?;
+        Some(NodeMetadata { kind, size, mode, modified: if kind == NodeKind::Directory { self.directory_stamp(&path) } else { modified } })
     }
 
     fn read(&self, path: &str) -> TicketResult<String> {
@@ -193,7 +208,7 @@ impl TicketStore for MemoryTicketStore {
             return Err(TicketError::store(message));
         }
         self.ensure_ancestors(&path);
-        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::File, content: content.to_string(), mode: 0o644 });
+        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::File, content: content.to_string(), mode: 0o644, modified: self.tick() });
         Ok(())
     }
 
@@ -205,7 +220,7 @@ impl TicketStore for MemoryTicketStore {
         if self.nodes.borrow().contains_key(&path) {
             return Err(TicketError::conflict(format!("{path} already exists")));
         }
-        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::File, content: String::new(), mode });
+        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::File, content: String::new(), mode, modified: self.tick() });
         Ok(())
     }
 
@@ -218,7 +233,7 @@ impl TicketStore for MemoryTicketStore {
             return if existing.kind == NodeKind::Directory { Ok(()) } else { Err(TicketError::conflict(format!("{path} is not a directory"))) };
         }
         self.ensure_ancestors(&path);
-        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::Directory, content: String::new(), mode: 0o755 });
+        self.nodes.borrow_mut().insert(path, MemoryNode { kind: NodeKind::Directory, content: String::new(), mode: 0o755, modified: self.tick() });
         Ok(())
     }
 
@@ -321,7 +336,8 @@ impl TicketStore for FileTicketStore {
         } else {
             NodeKind::File
         };
-        Some(NodeMetadata { kind, size: metadata.len(), mode: file_mode(&metadata) })
+        let modified = metadata.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).and_then(|elapsed| u64::try_from(elapsed.as_nanos()).ok()).unwrap_or(0);
+        Some(NodeMetadata { kind, size: metadata.len(), mode: file_mode(&metadata), modified })
     }
 
     fn read(&self, path: &str) -> TicketResult<String> {

@@ -1,8 +1,9 @@
+import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json" with{type:"json"};
 
 /** 🚦️ Decides only whether provisioning must take the exclusive path; no observation grants readiness. */
-export function portableMsvcProvisionDecisionV1(input:unknown):"reader"|"exclusive"{if(validateJsonSchemaSubset(schema.definitions.ProvisionObservation,input,schema).length)throw Error("Closed compiler provision observation required");const row=input as{receipt:"absent"|"ordinary"|"other";pending:boolean};return row.receipt==="ordinary"&&!row.pending?"reader":"exclusive";}
+export function portableMsvcProvisionDecisionV1(input:unknown):"reader"|"exclusive"{if(validateJsonSchemaSubset(schema.definitions.ProvisionObservation,input,schema).length)throw refuseProcessV1("invalid","tools.closed-compiler-provision-observation-required");const row=input as{receipt:"absent"|"ordinary"|"other";pending:boolean};return row.receipt==="ordinary"&&!row.pending?"reader":"exclusive";}
 
 /** 🧭️ Classifies publication observations without granting filesystem custody. */
 export function portableMsvcRecoveryV1(value:Readonly<{intent:boolean;receipt:boolean;stage:boolean;published:boolean}>):"create"|"resume"|"finish"|"ready"|"refuse"{

@@ -1,0 +1,64 @@
+//! 🌳️ ISO 16757 class hierarchy browser: product groups, classes, series and products of the catalogue as one reading-order tree; a row selects the entity for the sheet, preview and ports, the editor adds the hierarchy edits (add class, remove class, rename product, use the class as the selection request).
+
+use super::super::projection::{self, Entry, Kind};
+use super::super::{Context, DOMAIN};
+use semio_plugin::{BuiltNode, UiAssemblyResult, UiValue};
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, info_row, pick_row, picked_ids, text_input_row, Panel};
+use semio_s_plugin_norm_app_surface::{chrome, ui_value_text};
+
+fn indent(depth: usize) -> String {
+    if depth <= 1 { String::new() } else { format!("{}└ ", "\u{2003}".repeat(depth - 2)) }
+}
+
+fn summary(context: &Context<'_, '_>, entries: &[Entry], focus: &projection::Focus) -> String {
+    let count = |kind: Kind| entries.iter().filter(|entry| entry.kind == kind).count();
+    let selected = focus.product.as_deref().and_then(|id| entries.iter().find(|entry| entry.id == id)).map_or_else(|| "–".to_owned(), |entry| entry.name.clone());
+    let (g, c, s, p) = (count(Kind::Group), count(Kind::Class), count(Kind::Series), count(Kind::Product));
+    if context.locale == semio_ui_locale::Locale::De {
+        format!("{g} Produktgruppen, {c} Produktklassen, {s} Serien, {p} Produkte. Gewähltes Produkt: {selected}.")
+    } else {
+        format!("{g} product groups, {c} product classes, {s} series, {p} products. Selected product: {selected}.")
+    }
+}
+
+fn entry_row(entry: &Entry, context: &Context<'_, '_>, focus: &projection::Focus) -> UiAssemblyResult<BuiltNode> {
+    let selected = focus.product.as_deref() == Some(entry.id.as_str()) || focus.class.as_deref() == Some(entry.id.as_str());
+    let level = chrome("level", "Ebene", context.locale);
+    let description = format!("{}, {level} {}. {}", entry.kind.term(context.locale), entry.depth + 1, entry.detail);
+    pick_row(entry.kind.collection(), &entry.id, &format!("{}{}", indent(entry.depth), entry.name), Some(description), selected)
+}
+
+fn edit_rows(context: &Context<'_, '_>, focus: &projection::Focus, ns: &str) -> UiAssemblyResult<Vec<BuiltNode>> {
+    let controller = context.surface.controller();
+    let locale = context.locale;
+    let catalogue = &context.document.catalogue;
+    let mut rows = Vec::new();
+    if let Some(product) = focus.product.as_deref().and_then(|id| catalogue.products.iter().find(|product| product.id == id)).filter(|product| projection::selector_safe(&product.id)) {
+        let label = format!("{}: {}", chrome("Rename product", "Produkt umbenennen", locale), product.id);
+        rows.push(text_input_row(controller, &format!("{ns}.rename"), &label, &product.names.preferred.text, &format!("catalogue.products[id={}].names.preferred.text", product.id))?);
+    }
+    if let Some(class) = focus.class.as_deref().filter(|id| projection::selector_safe(id)) {
+        let at = |text: &str| -> UiAssemblyResult<UiValue> { ui_value_text(text) };
+        rows.push(action_row(controller, &format!("{ns}.use-class"), &format!("{}: {class}", chrome("Use class as selection request", "Klasse als Auswahlauftrag verwenden", locale)), None, "setField", vec![("path", at("selection.classId")?), ("value", at(class)?)])?);
+        rows.push(action_row(controller, &format!("{ns}.remove-class"), &format!("{}: {class}", chrome("Remove product class", "Produktklasse entfernen", locale)), None, "removeItem", vec![("path", at(&format!("catalogue.productClasses[id={class}]"))?), ("index", UiValue::Number(0.0))])?);
+    }
+    rows.push(action_row(controller, &format!("{ns}.add-class"), &chrome("Add product class", "Produktklasse hinzufügen", locale), None, "insertItem", vec![("path", ui_value_text("catalogue.productClasses")?), ("index", UiValue::Number(catalogue.product_classes.len() as f64))])?);
+    Ok(rows)
+}
+
+/// 🌳️ The body of the class hierarchy browser.
+pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
+    let ns = context.surface.body_key(super::super::CLASSES);
+    let locale = context.locale;
+    let entries = projection::hierarchy(context.document, locale);
+    let focus = projection::focus(context.document, &picked_ids(context.picked));
+    let heading = chrome("Text alternative", "Textalternative", locale);
+    let mut panel = Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?.fixed(&format!("{ns}.text"), &heading, true, vec![info_row(&format!("{ns}.text.summary"), &summary(context, &entries, &focus), None)?])?;
+    if context.surface.editable() {
+        panel = panel.fixed(&format!("{ns}.edit"), &chrome("Edit hierarchy", "Hierarchie bearbeiten", locale), true, edit_rows(context, &focus, &format!("{ns}.edit"))?)?;
+    }
+    panel
+        .windowed(&format!("{ns}.tree"), &chrome("Groups, classes, series and products", "Gruppen, Klassen, Serien und Produkte", locale), true, &entries, &chrome("No product classes yet.", "Noch keine Produktklassen.", locale), |entry| entry_row(entry, context, &focus))?
+        .windowed(&format!("{ns}.table"), &chrome("Table of the hierarchy", "Tabelle der Hierarchie", locale), false, &entries, &chrome("No rows.", "Keine Zeilen.", locale), |entry| info_row(&format!("{ns}.table.{}.{}", entry.kind.collection(), entry.id), &format!("{} · {}", entry.kind.term(locale), entry.name), Some(format!("{} · {}", entry.id, entry.detail))))?
+        .build()
+}

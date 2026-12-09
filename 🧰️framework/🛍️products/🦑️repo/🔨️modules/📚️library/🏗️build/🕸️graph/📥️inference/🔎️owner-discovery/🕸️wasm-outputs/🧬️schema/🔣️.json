@@ -26,7 +26,18 @@
           "minLength": 1,
           "maxLength": 256,
           "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^\\\\\\u0000:*?\"<>|]+\\.d\\.[cm]?ts$"
+        },
+        "managedDeclaration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^\\\\\\u0000:*?\"<>|]+\\.d\\.[cm]?ts$"
         }
+      },
+      "dependentRequired": {
+        "managedDeclaration": [
+          "declarations"
+        ]
       }
     },
     "Producer": {

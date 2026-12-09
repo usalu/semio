@@ -7,7 +7,7 @@ import {dirname,join} from "node:path";
 import {STAGE_RUN_PROTOCOL_V1} from "../../🟦️.ts";
 import {runStageCliV1,stageArgumentsV1} from "../../⌨️command/🟦️.ts";
 import {landCheckoutV1,readLandPolicyV1} from "../../../🟦️.ts";
-import {stageCargoV1,type StageCargoPortsV1,type StageCargoRunV1} from "../🟦️.ts";
+import {stageCargoArgumentsV1,stageCargoFailureLinesV1,stageCargoSpawnV1,stageCargoV1,type StageCargoPortsV1,type StageCargoRunV1} from "../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 type Row=Readonly<{name:string;stage:Readonly<Record<string,string>>;arguments:readonly string[];status:"passed"|"failed"}>;
@@ -63,7 +63,46 @@ test("a cancelled run ends as cancelled, a missing command or an unknown store i
 test("the command passes store, configuration and the Cargo arguments after -- through and exits with the verdict",scratch(async directory=>{
  expect(stageArgumentsV1(["cargo","s","--store=isolated","--configuration","release","--json","--","check","-p","a"])).toEqual({command:"cargo",stage:"s",files:["check","-p","a"],json:true,resync:false,store:"isolated",configuration:"release"});
  const row=rows[1]!,{stage,live,calls,run}=world(directory,row),out:string[]=[],errors:string[]=[];
- expect(await runStageCliV1(live,["cargo",stage,"--store=isolated","--configuration=release","--lang","de","--","check","--offline","--manifest-path","✏️s/ws/Cargo.toml"],process.env,line=>out.push(line),{notice:line=>errors.push(line),run})).toBe(1);
+ expect(await runStageCliV1(live,["cargo",stage,"--store=isolated","--configuration=release","--language","de","--","check","--offline","--manifest-path","✏️s/ws/Cargo.toml"],process.env,line=>out.push(line),{notice:line=>errors.push(line),run})).toBe(1);
  expect(calls[0]!.store).toBe("isolated");expect(calls[0]!.configuration).toBe("release");
  expect(errors.some(line=>line.includes("Speicher isolated"))).toBe(true);expect(out.join("\n")).toContain("fehlgeschlagen");
 }));
+
+test("the Cargo ingress of a stage starts from the live door of the checkout root, so the nested repo cargo carries the original caller, and names the overlay by manifest path (like the Rust gate of the land check)",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"stage-door-")),root=join(directory,"live"),overlay=join(directory,"o");
+ try{
+  mkdirSync(join(root,".🧬semio","🦑️repo","⚡️cache","implementation"),{recursive:true});
+  const run=(arguments_:readonly string[],extra:NodeJS.ProcessEnv={})=>({root,overlay,arguments:arguments_,store:"shared",configuration:"prototype",environment:{...extra}}) satisfies StageCargoRunV1;
+  const live=stageCargoSpawnV1(run(["check","-p","tiny"]),"repo");
+  expect(live.cwd).toBe(root);
+  expect(live.environment.SEMIO_WORKSPACE_ROOT).toBe(root);
+  expect(live.arguments).toEqual(["cargo","--store=shared","--configuration=prototype","--","check","-p","tiny","--manifest-path",join(overlay,"Cargo.toml")]);
+  expect(stageCargoSpawnV1(run(["check","--manifest-path","a/Cargo.toml"]),"repo").arguments.slice(4)).toEqual(["check","--manifest-path",join(overlay,"a/Cargo.toml")]);
+  expect(stageCargoArgumentsV1(run(["test","--manifest-path=b/Cargo.toml","--","x"]))).toEqual(["test","--manifest-path="+join(overlay,"b/Cargo.toml"),"--","x"]);
+  expect(stageCargoArgumentsV1(run(["test","--","x"]))).toEqual(["test","--manifest-path",join(overlay,"Cargo.toml"),"--","x"]);
+  const cold=stageCargoSpawnV1(run(["check"],{SEMIO_LAND_RUST_DOOR:"overlay"}),"repo");
+  expect(cold.cwd).toBe(overlay);
+  expect(cold.arguments).toEqual(["cargo","--store=shared","--configuration=prototype","--","check"]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+const innerOutput=["Run 20261207T020634075Z-1-abc123: output and log are kept on this machine in /m/.cache/f/runs/20261207T020634075Z-1-abc123 / Lauf 20261207T020634075Z-1-abc123: Ausgabe und Protokoll liegen auf dieser Maschine in /m/.cache/f/runs/20261207T020634075Z-1-abc123",'[capacity] waiting 12s for cargo: not enough free memory','[script] {"owner":"repository:build","command":"cargo:build-entry","stage":"running"}',"[script] cargo:build-entry remains active on /x/bun (shared, 66 s)","error[E0432]: unresolved import `semio::missing`"," --> core/src/lib.rs:1:5","[repository:command] still running after 70 s","[script] cargo:build-entry remains active on /x/bun (shared, 68 s)"].join("\n");
+
+test("a failing inner repo cargo shows its message, its own run log and no heartbeat in the stage output, in English and German",scratch(async directory=>{
+ const row=rows[1]!,{request,run}=world(directory,row,{cargo:async()=>({status:1,output:innerOutput})});
+ for(const [language,verdict] of [["en","exit status 1"],["de","Exit-Status 1"]] as const){
+  const result=await stageCargoV1({...request,language},run),text=result.lines.join("\n");
+  expect(result.status).toBe("failed");
+  expect(text).toContain(verdict);expect(text).toContain("error[E0432]: unresolved import `semio::missing`");expect(text).toContain("core/src/lib.rs:1:5");
+  expect(text).toContain("/m/.cache/f/runs/20261207T020634075Z-1-abc123");
+  expect(text).not.toContain("remains active");expect(text).not.toContain("waiting 12s");
+ }
+ const killed=stageCargoFailureLinesV1({status:null,signal:"SIGKILL",output:innerOutput.split("\n").filter(line=>line.includes("remains active")).join("\n")},"en").join("\n");
+ expect(killed).toContain("SIGKILL");expect(killed).toContain("printed no diagnostic");
+}));
+
+test("the inner repo cargo of a stage opens a run of its own: the run variables of the stage are not inherited",()=>{
+ const run={root:"/r",overlay:"/o",arguments:["check"],store:"shared",configuration:"prototype",environment:{SEMIO_RUN_ID:"x",SEMIO_RUN_DIRECTORY:"/runs/x",SEMIO_LAND_RUST_DOOR:"overlay",KEEP:"1"}} satisfies StageCargoRunV1;
+ const started=stageCargoSpawnV1(run,"repo");
+ expect(started.environment.SEMIO_RUN_DIRECTORY).toBeUndefined();expect(started.environment.SEMIO_RUN_ID).toBeUndefined();expect(started.environment.KEEP).toBe("1");
+});

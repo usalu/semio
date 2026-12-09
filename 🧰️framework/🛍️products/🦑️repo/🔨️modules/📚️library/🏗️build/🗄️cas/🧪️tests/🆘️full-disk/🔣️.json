@@ -4,7 +4,7 @@
   "cases": [
     {"name": "cas gc on a full disk", "args": ["cache","cas","gc"], "freeBytes": 0, "collects": true},
     {"name": "plain gc on a full disk", "args": ["cache","gc"], "freeBytes": 0, "collects": true},
-    {"name": "cas gc with a language", "args": ["cache","cas","gc","--lang=de"], "freeBytes": 1024, "collects": true},
+    {"name": "cas gc with a language", "args": ["cache","cas","gc","--language=de"], "freeBytes": 1024, "collects": true},
     {"name": "cas gc just below the reserve", "args": ["cache","cas","gc"], "freeBytes": 67108863, "collects": true},
     {"name": "cas gc at the reserve", "args": ["cache","cas","gc"], "freeBytes": 67108864, "collects": false},
     {"name": "cas gc with room", "args": ["cache","cas","gc"], "freeBytes": 1073741824, "collects": false},

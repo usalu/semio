@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: The native daemon binary of a machine: where it lives in the entry directory, how its file is named in a sealed code snapshot of the store and how a machine that has the toolchain builds it. DE: Die native Daemon-Binärdatei einer Maschine: wo sie im Entry-Verzeichnis liegt, wie ihre Datei in einem versiegelten Code-Snapshot des Stores heißt und wie eine Maschine mit Werkzeugkette sie baut.",
+  "definitions": {
+    "Layout": {
+      "const": {"directory": "native", "binary": "repo", "binaryWindows": "repo.exe", "digest": "repo.digest", "log": "build.log", "build": "build.json", "snapshotPrefix": "bin/repo-"},
+      "description": "EN: Names below the entry directory (native/repo, native/repo.digest) and the prefix of the binary inside a snapshot (bin/repo-<os>-<arch>). DE: Namen unter dem Entry-Verzeichnis und das Präfix der Binärdatei im Snapshot."
+    },
+    "Build": {
+      "type": "object",
+      "required": ["command", "output"],
+      "additionalProperties": false,
+      "properties": {
+        "command": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "EN: The program and its arguments; run in the worktree. DE: Programm und Argumente; im Arbeitsverzeichnis ausgeführt."},
+        "output": {"type": "string", "minLength": 1, "description": "EN: The path of the built binary, relative to the worktree. DE: Pfad der gebauten Binärdatei relativ zum Arbeitsverzeichnis."},
+        "timeoutSeconds": {"type": "integer", "minimum": 1}
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "required": ["targets", "digests"],
+      "properties": {
+        "targets": {"type": "array", "items": {"type": "object", "required": ["os", "arch", "name"], "properties": {"os": {"type": "string"}, "arch": {"type": "string"}, "name": {"type": "string"}}}},
+        "digests": {"type": "array", "items": {"type": "object", "required": ["text", "sha256", "valid"], "properties": {"text": {"type": "string"}, "sha256": {"type": "string"}, "valid": {"type": "boolean"}}}}
+      }
+    }
+  }
+}

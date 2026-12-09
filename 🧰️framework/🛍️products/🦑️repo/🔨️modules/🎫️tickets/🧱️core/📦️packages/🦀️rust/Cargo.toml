@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-repo-tickets-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The base of the semio repo tickets: errors, the ticket id and path scheme, the 🎫️ticket.json codec, the ticket store and the clock and event ports"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+semio-framework-repo-model = { path = "../../../../📐️model/📦️packages/🦀️rust" }
+semio-framework-repo-identity = { path = "../../../../🪪️identity/📦️packages/🦀️rust" }
+semio-framework-repo-providers = { path = "../../../../🧩️providers/📦️packages/🦀️rust" }
+semio-framework-repo-events = { path = "../../../../📡️events/📦️packages/🦀️rust" }

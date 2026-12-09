@@ -77,7 +77,7 @@ impl DbIoCredit {
 }
 
 #[derive(Clone, Copy)]
-struct DbIoOperationCreditSlot {
+pub struct DbIoOperationCreditSlot {
     pub generation: u64,
     pub operation: u64,
     pub live: DbIoCredit,
@@ -130,7 +130,7 @@ pub fn db_io_ledger_census(owner: u64) -> (DbIoCredit, usize) {
     ledger.slots.iter().filter(|slot| slot.generation != 0 && slot.owner == owner).fold((DbIoCredit::default(), 0), |(credit, slots), slot| (credit.checked_add(slot.live).expect("census credit is bounded by the process ledger"), slots + 1))
 }
 
-struct DbIoOperationLedger {
+pub struct DbIoOperationLedger {
     pub slots: [DbIoOperationCreditSlot; DB_IO_LEDGER_ITEMS],
     pub free: [u16; DB_IO_LEDGER_ITEMS],
     pub free_read: usize,

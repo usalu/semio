@@ -1,14 +1,15 @@
 import { fileURLToPath } from "node:url";
 import {workspaceCallerV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import { runPolicyExit } from "../🏃️runner/🟦️.ts";
-import { createScriptProcessEnvelope, readScriptPolicy, receiveScriptProcessInvocation, runScriptMain, SCRIPT_PROCESS_INVOCATION_ENV, type ScriptInvocation, ScriptRouter, withScriptInvocationCapacityV1, withScriptProcessEnvelope } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { createScriptProcessEnvelope, readScriptPolicy, receiveScriptProcessInvocation, runScriptMain, SCRIPT_PROCESS_INVOCATION_ENV, type ScriptInvocation, ScriptRouter, withReceivedImplementationPinV1, withScriptInvocationCapacityV1, withScriptProcessEnvelope } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { retryOnConcurrentEditV1 } from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {runWithStaleReexecV1} from "../../🏗️build/🧷️format-stamps/🔄️reexec/🟨️.mjs";
 
-/** ♻️ Restarts a direct root command only after its invocation and capacity scope have retired. */
+/** ♻️ Restarts a direct root command only after its invocation and capacity scope have retired. The command is one invocation of one process, so it commits to the implementation it loaded for its whole run (`withReceivedImplementationPinV1`, process wide): a peer edit of a loaded module, a moved format stamp or an edited preparation source is left to the next command and never aborts or replans a run that already did hours of work; only a failure to load a module (a half edit) or an explicit request restarts it, and the replacement resumes what the run registered (`registerRestartResumptionV1`).
+ * @see ../../🏗️build/🧷️format-stamps/🔄️reexec/🟨️.mjs */
 export function runRootCommandWithRestartV1(run:()=>Promise<void>,options:Omit<NonNullable<Parameters<typeof runWithStaleReexecV1>[1]>,"outermost">={}){
   const environment=options.environment??process.env;
-  return runWithStaleReexecV1(run,{...options,environment,outermost:environment[SCRIPT_PROCESS_INVOCATION_ENV]===undefined});
+  return runWithStaleReexecV1(()=>withReceivedImplementationPinV1(run,true),{...options,environment,outermost:environment[SCRIPT_PROCESS_INVOCATION_ENV]===undefined});
 }
 
 /** 🚪️When argv contains `policy`, runs this bundle's policy lint and exits. */

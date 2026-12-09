@@ -26,6 +26,10 @@
       "en": "Unknown language: {value} (en|de)",
       "de": "Unbekannte Sprache: {value} (en|de)"
     },
+    "level.unknown": {
+      "en": "Unknown level: {value} (quick|long)",
+      "de": "Unbekannte Stufe: {value} (quick|long)"
+    },
     "files.too-many": {
       "en": "At most {maximum} files per call, got {count}",
       "de": "Höchstens {maximum} Dateien pro Aufruf, erhalten {count}"
@@ -69,6 +73,10 @@
     "plan.extra-python": {
       "en": ", managed Python",
       "de": ", verwaltetes Python"
+    },
+    "plan.extra-level": {
+      "en": ", level {level}",
+      "de": ", Stufe {level}"
     },
     "plan.extra-launcher": {
       "en": ", launcher {launcher}",

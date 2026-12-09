@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Window Pane Fit Cases",
+  "type": "object",
+  "required": ["schema", "cases"],
+  "properties": {
+    "schema": { "const": "window-pane-fit/v1" },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "bodyWidthPx", "open", "widthsPx", "exclusive"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "bodyWidthPx": { "type": "number" },
+          "open": { "$ref": "#/$defs/panes" },
+          "widthsPx": { "type": "object", "required": ["engagement", "measures"], "additionalProperties": false, "properties": { "engagement": { "type": "number" }, "measures": { "type": "number" } } },
+          "exclusive": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "panes": { "type": "object", "required": ["engagement", "search", "measures", "utility"], "additionalProperties": false, "properties": { "engagement": { "type": "boolean" }, "search": { "type": "boolean" }, "measures": { "type": "boolean" }, "utility": { "type": "boolean" } } }
+  }
+}

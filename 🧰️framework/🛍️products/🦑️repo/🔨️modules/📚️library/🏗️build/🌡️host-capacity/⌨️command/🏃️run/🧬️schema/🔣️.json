@@ -13,7 +13,13 @@
         "cancel": "cancel",
         "started": "started",
         "maximumBytes": 65536,
-        "schedulerEnvironment": "SEMIO_NATIVE_CAPACITY_SCHEDULER"
+        "schedulerEnvironment": "SEMIO_NATIVE_CAPACITY_SCHEDULER",
+        "preemptedExit": 75,
+        "inheritedPollMilliseconds": 25,
+        "inheritedWaitMilliseconds": 10000,
+        "boundedWaitMilliseconds": 300000,
+        "boundedWaitOperations": ["tool-query", "tool-format"],
+        "retryAdvice": "capacity-retry --queued-since={submitted} / erneut mit --queued-since={submitted} starten, die Warteposition bleibt erhalten"
       }
     },
     "UnitPeak": {

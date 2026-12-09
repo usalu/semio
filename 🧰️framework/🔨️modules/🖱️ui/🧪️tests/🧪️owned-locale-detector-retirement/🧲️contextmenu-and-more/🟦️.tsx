@@ -106,7 +106,7 @@ export async function registerContextmenuAndMoreTests(vitest: Tests1Vitest, depe
       fireEvent.contextMenu(screen.getByRole("button", { name: "Target" }), { clientX: 123, clientY: 87 });
       const menu = await waitFor(() => screen.getByRole("menu"));
       const chrome = menu.closest<HTMLElement>('[data-window-frame][data-slot="context-menu-content"]');
-      expect(chrome?.parentElement).toBe(document.body);
+      expect(chrome?.parentElement?.parentElement).toBe(document.body);
       expect(chrome?.style.position).toBe("fixed");
       expect(chrome?.style.left).toBe("123px");
       expect(chrome?.style.top).toBe("calc(87px - var(--chip-row-height))");

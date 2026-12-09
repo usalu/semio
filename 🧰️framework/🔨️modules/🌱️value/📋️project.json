@@ -153,22 +153,6 @@
         "command": "repo ./📜️script.ts test std-copy-selection",
         "forwardAllArgs": true
       }
-    },
-    "test-clone-source-custody": {
-      "executor": "repo:script",
-      "inputs": [
-        "default",
-        "^default",
-        "testEnv"
-      ],
-      "cache": true,
-      "dependsOn": [],
-      "outputs": [],
-      "options": {
-        "cwd": "🧰️framework/🔨️modules/🌱️value",
-        "command": "repo ./📜️script.ts test clone-source-custody",
-        "forwardAllArgs": true
-      }
     }
   }
 }

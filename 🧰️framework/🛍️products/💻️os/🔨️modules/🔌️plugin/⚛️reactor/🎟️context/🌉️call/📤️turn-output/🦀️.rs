@@ -7,16 +7,25 @@ use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetirementDemand,RetireOwned,ValueError,ValueRefusalKind};
 use crate::original_input::retire_step;
 use std::mem::ManuallyDrop;
+#[path="🌀️turn-result.rs"]
+pub mod inline_turn_result;
+use inline_turn_result::Inline;
 
 pub struct OriginalTurnOutput{
  input:Option<semio_framework_actor::RetainedTurnInput>,binding:Option<OriginalSourceBinding>,home_address:usize,source_identity:usize,capture:OriginalCallerReturnPlace,
  value:ManuallyDrop<Option<TurnResult>>,retirement:ManuallyDrop<Option<ControlledRetirement<TurnResult>>>,
- encoder:SourceJsonEncoder,encoded:ManuallyDrop<Option<Vec<u8>>>,encoded_retirement:ManuallyDrop<Option<ControlledRetirement<Vec<u8>>>>,
+ encoder:SourceJsonEncoder,encoded:ManuallyDrop<Option<Vec<u8>>>,encoded_retirement:ManuallyDrop<Option<ControlledRetirement<Vec<u8>>>>,inline:InlineState,inline_allowed:bool,
 }
+/// 🚦️ Whether the canonical inline encoder wrote, declined or has not yet seen the captured result.
+#[derive(Clone,Copy,PartialEq,Eq)]
+enum InlineState{Untried,Declined,Written}
 impl OriginalTurnOutput{
- pub const fn empty()->Self{Self{input:None,binding:None,home_address:0,source_identity:0,capture:OriginalCallerReturnPlace::empty(),value:ManuallyDrop::new(None),retirement:ManuallyDrop::new(None),encoder:SourceJsonEncoder::new(),encoded:ManuallyDrop::new(None),encoded_retirement:ManuallyDrop::new(None)}}
+ pub const fn empty()->Self{Self{input:None,binding:None,home_address:0,source_identity:0,capture:OriginalCallerReturnPlace::empty(),value:ManuallyDrop::new(None),retirement:ManuallyDrop::new(None),encoder:SourceJsonEncoder::new(),encoded:ManuallyDrop::new(None),encoded_retirement:ManuallyDrop::new(None),inline:InlineState::Untried,inline_allowed:true}}
+ /// 🧪️ Keeps the generic encoder as the only writer, so its paid phases stay measurable.
+ #[cfg(test)]
+ pub const fn empty_generic()->Self{let mut output=Self::empty();output.inline=InlineState::Declined;output.inline_allowed=false;output}
  pub fn get(&self)->Option<&TurnResult>{self.value.as_ref()}
- pub fn encoded(&self)->Option<&[u8]>{(self.home_address==self.destination()&&self.encoder.output_is_ready(&self.encoded)).then(||self.encoded.as_deref()).flatten()}
+ pub fn encoded(&self)->Option<&[u8]>{(self.home_address==self.destination()&&(self.inline==InlineState::Written||self.encoder.output_is_ready(&self.encoded))).then(||self.encoded.as_deref()).flatten()}
  pub fn is_empty(&self)->bool{self.input.is_none()&&self.binding.is_none()&&self.home_address==0&&self.source_identity==0&&self.capture.terminal_is_empty()&&self.value.is_none()&&self.retirement.is_none()&&self.encoder.terminal_is_empty()&&self.encoded.is_none()&&self.encoded_retirement.is_none()}
  fn capture_bytes()->usize{size_of::<Option<TurnResult>>()+size_of::<Option<semio_framework_actor::RetainedTurnInput>>()+size_of::<Option<OriginalSourceBinding>>()+size_of::<usize>()+size_of::<usize>()}
  fn destination(&self)->usize{&*self.value as *const Option<TurnResult> as usize}
@@ -30,13 +39,17 @@ impl OriginalTurnOutput{
   if self.retirement.is_some()||self.encoded.is_some()||self.encoded_retirement.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"prior turn output is retiring").into())}
   let destination=self.destination();if !self.capture.admit_sized(cx,destination,Self::capture_bytes())?{return Ok(false)}
   let input=semio_framework_actor::RetainedTurnInput::borrow_original(cx)?;let binding=OriginalSourceBinding::borrow(cx);let source_identity=cx.original_source_parent()?.source_identity()?;let value=produce(cx).map_err(Into::into)?;
-  *self.value=Some(value);self.input=Some(input);self.binding=Some(binding);self.home_address=destination;self.source_identity=source_identity;
+  *self.value=Some(value);self.inline=if self.inline_allowed{InlineState::Untried}else{InlineState::Declined};self.input=Some(input);self.binding=Some(binding);self.home_address=destination;self.source_identity=source_identity;
   self.capture.record_sized_return(destination,Self::capture_bytes()).map_err(OriginalTurnFailure::from)?;Ok(false)
  }
  /// 🔤️ Each synchronous encoder slice borrows the real immutable UI arena and original result.
  pub fn encode_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   self.validate(cx)?;if !self.capture.terminal_is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"turn capture must settle before encoding").into())}
   let value=self.value.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original turn result is absent"))?;
+  if self.inline==InlineState::Written{return Ok(self.encoded.is_some())}
+  if self.inline==InlineState::Untried&&self.encoded.is_none()&&self.encoder.terminal_is_empty(){
+   match inline_turn_result::advance(value,&mut self.encoded,cx)?{Inline::Ready=>{self.inline=InlineState::Written;return Ok(true)}Inline::Pending=>return Ok(false),Inline::Declined=>self.inline=InlineState::Declined}
+  }
   let Some(source)=KernelTurnJsonSource::try_borrow(value)?else{return Ok(false)};self.encoder.advance(&source,&mut self.encoded,cx)
  }
  /// 🧶️ Advances paid JSON phases until the encoding completes, makes no progress, or the current Poll has no time or work left, so one crossing carries every phase it can pay for instead of a fixed few.
@@ -95,7 +108,7 @@ impl Drop for OriginalTurnOutput{fn drop(&mut self){assert!(std::thread::panicki
   let tiny = batch["tinyGrantItems"].as_u64().unwrap() as usize;
   let run = |batched: bool, cancel_at: Option<usize>| {
    let mut caller = OriginalJobFixtureCaller::admit(OperationId(71), Generation(3), grant, clock, 1_000_000, 1_000_000);
-   let mut output = OriginalTurnOutput::empty();
+   let mut output = OriginalTurnOutput::empty_generic();
    let mut wire = law["result"].clone();
    wire["uiPatches"] = law["batchedRetirement"]["uiPatches"].clone();
    let mut incoming = Some(serde_json::from_value(wire).unwrap());
@@ -207,7 +220,7 @@ impl Drop for OriginalTurnOutput{fn drop(&mut self){assert!(std::thread::panicki
   let grant:semio_framework_value::RetainedCloneGrant=serde_json::from_value(law["grant"].clone()).unwrap();
   let run=|batched:bool|{
    let mut caller=OriginalJobFixtureCaller::admit(OperationId(71),Generation(3),grant,clock,1000000,1000000);
-   let mut output=OriginalTurnOutput::empty();
+   let mut output=OriginalTurnOutput::empty_generic();
    let mut wire=law["result"].clone();
    wire["uiPatches"]=law["batchedRetirement"]["uiPatches"].clone();
    let mut value=Some(serde_json::from_value(wire).unwrap());
@@ -261,7 +274,7 @@ impl Drop for OriginalTurnOutput{fn drop(&mut self){assert!(std::thread::panicki
  fn captured_typed_turn_and_encoded_capsule_survive_denial_foreign_source_and_cancelled_paid_close(){
   let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();let law:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let grant=serde_json::from_value(law["grant"].clone()).unwrap();
   for cut in[0,3,19,100000]{
-   let mut caller=OriginalJobFixtureCaller::admit(OperationId(71),Generation(3),grant,clock,1000000,1000000);let mut output=OriginalTurnOutput::empty();let mut incoming=Some(serde_json::from_value(law["result"].clone()).unwrap());let mut epoch=0;let mut produced=0;
+   let mut caller=OriginalJobFixtureCaller::admit(OperationId(71),Generation(3),grant,clock,1000000,1000000);let mut output=OriginalTurnOutput::empty_generic();let mut incoming=Some(serde_json::from_value(law["result"].clone()).unwrap());let mut epoch=0;let mut produced=0;
    for _ in 0..10000{epoch+=1;let ready=caller.turn(grant,|cx|{cx.bind_original_source_epoch(epoch)?;output.capture_step(cx,|_|{produced+=1;Ok::<_,OriginalTurnFailure>(incoming.take().unwrap())})}).unwrap();if ready{break}}
    assert!(incoming.is_none());assert_eq!(produced,1);epoch+=1;assert!(caller.turn(semio_framework_value::RetainedCloneGrant{maximum_items:0,..grant},|cx|{cx.bind_original_source_epoch(epoch)?;output.capture_step(cx,|_|->Result<TurnResult,OriginalTurnFailure>{panic!("cached capture reran its producer")})}).unwrap());assert_eq!(caller.receipt(),Default::default());let pointer=output.get().unwrap().effects.as_ptr();let denied=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:0,..grant};epoch+=1;
    let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(denied,|cx|{cx.bind_original_source_epoch(epoch)?;output.close_step(cx)}));assert!(!result.unwrap());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(caller.receipt(),Default::default());assert_eq!(output.get().unwrap().effects.as_ptr(),pointer);

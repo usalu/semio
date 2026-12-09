@@ -22,55 +22,65 @@ macro_rules! live_fold_source {
     };
 }
 
-/// 🛰️ Declares `mod $module` with the retained session of one artifact: `report(&Document)` settles exactly the given document incrementally and never through a manual evaluate step and returns the retained report as one shared `Arc` (no copy per paint or tick), `progress()` reads the latest run for the transient lane and `cancel()` supersedes the run in flight.
+/// 🛰️ Declares `mod $module` with the retained sessions of one artifact, one per owner (the framework window id of a [`LiveRequest`](crate::incremental_evaluation::LiveRequest)): `report(&Document, &LiveRequest)` settles exactly the given document incrementally and never through a manual evaluate step and returns the retained report as one shared `Arc` (no copy per paint or tick), `progress(owner)` reads the latest run of that owner for the transient lane, `cancel(owner)` supersedes the run in flight of that owner alone and `retire(owner)` drops the session of a closed window.
 #[macro_export]
 macro_rules! live_report {
     ($vis:vis mod $module:ident($document:ty) = $source:ty) => {
         $vis mod $module {
             use super::*;
 
-            fn session() -> &'static ::std::sync::Arc<$crate::incremental_evaluation::SharedEvaluation<$source>> {
-                static SESSION: ::std::sync::OnceLock<::std::sync::Arc<$crate::incremental_evaluation::SharedEvaluation<$source>>> = ::std::sync::OnceLock::new();
-                SESSION.get_or_init(|| ::std::sync::Arc::new($crate::incremental_evaluation::SharedEvaluation::new(<$document as ::std::default::Default>::default())))
+            fn pool() -> &'static $crate::incremental_evaluation::SessionPool<$source> {
+                static POOL: ::std::sync::OnceLock<$crate::incremental_evaluation::SessionPool<$source>> = ::std::sync::OnceLock::new();
+                POOL.get_or_init($crate::incremental_evaluation::SessionPool::new)
             }
 
-            pub fn report(document: &$document) -> ::std::sync::Arc<$crate::CheckReport> {
-                session().report_for(document)
+            fn session(request: &$crate::incremental_evaluation::LiveRequest) -> ::std::sync::Arc<$crate::incremental_evaluation::SharedEvaluation<$source>> {
+                pool().session_of(request.owner(), <$document as ::std::default::Default>::default)
             }
 
-            /// 🧵️ Non-blocking catch-up: cheap units settle at once, slow (T2) units run on a worker thread; `None` when the session is already settled on `document`.
-            pub fn spawn(document: &$document) -> ::std::option::Option<$crate::incremental_evaluation::Worker> {
-                session().background(document)
+            /// 🛑️ The report of `document` for the owner of `request` under the request's own token: cancelling it stops the settle and leaves the report partial; the live cancel of the owner never reaches it.
+            pub fn report(document: &$document, request: &$crate::incremental_evaluation::LiveRequest) -> ::std::sync::Arc<$crate::CheckReport> {
+                session(request).report_for(document, request.token())
             }
 
-            /// 👀️ The report as it stands (partially settled while a worker runs); read `settled()` to know when it is the full evaluation.
-            pub fn report_now() -> ::std::sync::Arc<$crate::CheckReport> {
-                session().report_now()
+            /// 🧵️ Non-blocking catch-up: cheap units settle at once, slow (T2) units run on a worker thread; `None` when the owner's session is already settled on `document`.
+            pub fn spawn(document: &$document, request: &$crate::incremental_evaluation::LiveRequest) -> ::std::option::Option<$crate::incremental_evaluation::Worker> {
+                session(request).background(document)
             }
 
-            /// 🖼️ Paint path that never freezes the editor: starts the background catch-up, waits at most `budget` for it (polling every 100 µs, so a unit that settles in a few hundred µs does not wait a whole millisecond) and returns the report as it stands plus whether it is the full evaluation (`false` while slow units are still running; `progress()` then tells how far, `cancel()` or the next edit supersedes them).
-            pub fn responsive(document: &$document, budget: ::std::time::Duration) -> (::std::sync::Arc<$crate::CheckReport>, bool) {
+            /// 👀️ The report of `owner` as it stands (partially settled while a worker runs; empty for an owner that never painted); read `settled(owner)` to know when it is the full evaluation.
+            pub fn report_now(owner: &str) -> ::std::sync::Arc<$crate::CheckReport> {
+                pool().peek(owner).map_or_else(::std::default::Default::default, |session| session.report_now())
+            }
+
+            /// 🖼️ Paint path that never freezes the editor: starts the background catch-up of the owner, waits at most `budget` for it (polling every 100 µs, so a unit that settles in a few hundred µs does not wait a whole millisecond) and returns the report as it stands plus whether it is the full evaluation (`false` while slow units are still running; `progress(owner)` then tells how far, `cancel(owner)` or the next edit supersedes them). A cancelled `request` token stops the wait.
+            pub fn responsive(document: &$document, budget: ::std::time::Duration, request: &$crate::incremental_evaluation::LiveRequest) -> (::std::sync::Arc<$crate::CheckReport>, bool) {
+                let session = session(request);
                 if cfg!(target_arch = "wasm32") {
-                    session().step_background(document, budget);
-                } else if let ::std::option::Option::Some(worker) = spawn(document) {
+                    session.step_background(document, budget);
+                } else if let ::std::option::Option::Some(worker) = session.background(document) {
                     let deadline = ::std::time::Instant::now() + budget;
-                    while !worker.is_finished() && ::std::time::Instant::now() < deadline {
+                    while !worker.is_finished() && !request.token().is_cancelled() && ::std::time::Instant::now() < deadline {
                         ::std::thread::sleep(::std::time::Duration::from_micros(100));
                     }
                 }
-                (report_now(), settled())
+                (session.report_now(), session.settled())
             }
 
-            pub fn settled() -> bool {
-                session().settled()
+            pub fn settled(owner: &str) -> bool {
+                pool().peek(owner).is_none_or(|session| session.settled())
             }
 
-            pub fn progress() -> $crate::incremental_evaluation::EvalProgress {
-                session().progress()
+            pub fn progress(owner: &str) -> $crate::incremental_evaluation::EvalProgress {
+                pool().peek(owner).map_or_else(::std::default::Default::default, |session| session.progress())
             }
 
-            pub fn cancel() {
-                session().cancel_handle().cancel()
+            pub fn cancel(owner: &str) {
+                pool().cancel(owner)
+            }
+
+            pub fn retire(owner: &str) {
+                pool().retire(owner)
             }
         }
     };

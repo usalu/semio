@@ -28,8 +28,8 @@ member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml" ]
   edition = "2021"
   rust-version = "1.95"
 
-[workspace.dependencies.semio-s-artifact-sourcing-curation]
-path = "../../🗿️artifacts/🗂️curation/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-sourcing-curation-catalog]
+path = "../../🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📚️catalog/📦️packages/🦀️rust"
 
 [workspace.dependencies.serde_json]
 version = "1.0.149"

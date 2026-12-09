@@ -36,54 +36,43 @@ mod tests {
     }
 
     #[test]
-    fn sqlite_blob_append_preserves_storage_class_length_and_hex() {
-        let connection = Connection::open_in_memory().unwrap();
-        init_connection(&connection).unwrap();
-        connection.execute("INSERT INTO db_io_stage (operation, bytes, number) VALUES (1, x'', NULL)", []).unwrap();
-        connection.execute(STAGE_APPEND_SQL, params![1, &[0x00_u8, 0xff, 0x80][..]]).unwrap();
-        connection.execute(STAGE_APPEND_SQL, params![1, &[0xc3_u8, 0x28][..]]).unwrap();
-        let stage: (String, i64, String) = connection.query_row("SELECT typeof(bytes), length(bytes), hex(bytes) FROM db_io_stage WHERE operation = 1", [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))).unwrap();
-        assert_eq!(stage, ("blob".to_string(), 5, "00FF80C328".to_string()));
-
-        connection.execute("INSERT INTO wal_segment (document, segment_index, bytes, sealed) VALUES ('oracle', 0, x'7F', 0)", []).unwrap();
-        connection.execute(WAL_APPEND_STAGE_SQL, params!["oracle", 0, 1]).unwrap();
-        let wal: (String, i64, String) = connection.query_row("SELECT typeof(bytes), length(bytes), hex(bytes) FROM wal_segment WHERE document = 'oracle' AND segment_index = 0", [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))).unwrap();
-        assert_eq!(wal, ("blob".to_string(), 6, "7F00FF80C328".to_string()));
-
-        connection.execute("INSERT INTO payload (hash, bytes, len) SELECT 'oracle', bytes, length(bytes) FROM db_io_stage WHERE operation = 1", []).unwrap();
-        let payload: (String, i64, String) = connection.query_row("SELECT typeof(bytes), len, hex(bytes) FROM payload WHERE hash = 'oracle'", [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))).unwrap();
-        assert_eq!(payload, ("blob".to_string(), 5, "00FF80C328".to_string()));
+    fn log_records_are_keyed_by_length_prefixed_documents_and_ordered_numbers() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("./🔣️stage.json")).unwrap();
+        let operation = fixture["operation"].as_u64().unwrap();
+        let first = counted_key("a", 2);
+        let second = counted_key("a", 10);
+        let longer = counted_key("ab", 1);
+        assert!(first < second && second < longer);
+        assert!(first.starts_with(&document_prefix("a")) && !longer.starts_with(&document_prefix("a")));
+        assert_eq!(number_of(&second).unwrap(), 10);
+        let executor = LogDbIoExecutor::new(DbIoText::try_from_str(":memory:").unwrap(), true);
+        executor.stages().insert(operation, Stage { bytes: vec![0xde, 0xad], number: 0 });
+        assert!(executor.stages().get(&operation).is_some_and(|stage| stage.bytes == [0xde, 0xad]));
+        assert_eq!(executor.take_stage(operation), [0xde, 0xad]);
+        assert!(executor.take_stage(operation).is_empty());
+        assert_eq!(lease_parts(&lease_value(7, "holder")).unwrap(), (7, "holder".to_string()));
     }
 
-    #[test]
-    fn sqlite_stage_is_connection_local_and_does_not_survive_reopen() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("./🔣️stage.json")).unwrap();
-        let operation = fixture["operation"].as_i64().unwrap();
+    #[semio_framework_async_macros::async_test]
+    async fn file_storage_survives_reopen_and_rejects_foreign_files() {
         let base = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).expect("caller-owned test artifact directory required");
         let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let root = base.join(format!("sqlite-stage-{}-{nonce}", std::process::id()));
+        let root = base.join(format!("log-reopen-{}-{nonce}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
-        let path = root.join("stage.sqlite3");
-        let first = Connection::open(&path).unwrap();
-        init_connection(&first).unwrap();
-        let second = Connection::open(&path).unwrap();
-        init_connection(&second).unwrap();
-        let stage = |connection: &Connection, bytes: &[u8]| {
-            connection.execute("INSERT OR IGNORE INTO db_io_stage (operation, bytes, number) VALUES (?1, x'', NULL)", params![operation]).unwrap();
-            connection.execute(STAGE_APPEND_SQL, params![operation, bytes]).unwrap();
-        };
-        stage(&first, &[0xde, 0xad]);
-        stage(&second, &[0xbe, 0xef]);
-        let hex = |connection: &Connection| connection.query_row("SELECT hex(bytes) FROM db_io_stage WHERE operation = ?1", params![operation], |row| row.get::<_, String>(0)).unwrap();
-        assert_eq!(hex(&first), fixture["first"].as_str().unwrap());
-        assert_eq!(hex(&second), fixture["second"].as_str().unwrap());
-        drop(first);
-        drop(second);
-        let reopened = Connection::open(&path).unwrap();
-        init_connection(&reopened).unwrap();
-        let count: i64 = reopened.query_row("SELECT count(*) FROM db_io_stage", [], |row| row.get(0)).unwrap();
-        assert_eq!(count, 0);
-        drop(reopened);
+        let path = root.join("reopen.log");
+        let storage = SqliteStorage::open(db_io_driver::db_io_test_pool(), &path).await.unwrap();
+        let hash = storage.put(pages(b"persisted").await).await.unwrap();
+        let document: ArtifactId = "reopen".into();
+        storage.write_generation(&document, 3, pages(b"generation").await).await.unwrap();
+        storage.close().await.unwrap();
+        drop(storage);
+        let reopened = SqliteStorage::open(db_io_driver::db_io_test_pool(), &path).await.unwrap();
+        assert_eq!(reopened.get(&hash).await.unwrap(), b"persisted");
+        assert_eq!(reopened.latest_generation(&document).await.unwrap(), Some(3));
+        reopened.close().await.unwrap();
+        let foreign = root.join("foreign.log");
+        std::fs::write(&foreign, b"SQLite format 3\0 not a semio log").unwrap();
+        assert!(SqliteStorage::open(db_io_driver::db_io_test_pool(), &foreign).await.is_err());
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -108,7 +97,7 @@ mod tests {
     #[semio_framework_async_macros::async_test]
     async fn typed_lane_is_lossless_at_page_boundary_and_zero() {
         let storage = SqliteStorage::open_in_memory(db_io_driver::db_io_test_pool()).await.unwrap();
-        let document: ArtifactId = "typed-sqlite".into();
+        let document: ArtifactId = "typed-log".into();
         let writer = storage.acquire_writer(&document).await.unwrap();
         storage.create_segment(&writer, 0).await.unwrap();
         let bytes = vec![0x5a; DB_IO_PAGE_BYTES + 1];
@@ -123,7 +112,7 @@ mod tests {
     #[semio_framework_async_macros::async_test]
     async fn wal_segment_state_observes_active_sealed_and_missing_rows() {
         let storage = SqliteStorage::open_in_memory(db_io_driver::db_io_test_pool()).await.unwrap();
-        let document: ArtifactId = "typed-sqlite-state".into();
+        let document: ArtifactId = "typed-log-state".into();
         let writer = storage.acquire_writer(&document).await.unwrap();
         storage.create_segment(&writer, 0).await.unwrap();
         assert_eq!(storage.segment_state(&document, 0).await.unwrap(), WalSegmentState::Active);
@@ -135,14 +124,14 @@ mod tests {
     }
 
     #[semio_framework_async_macros::async_test]
-    async fn sqlite_wal_writer_real_database_alias_and_crash_are_exclusive() {
+    async fn log_wal_writer_real_database_alias_and_crash_are_exclusive() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🔐️writer/🧪️tests/🧫️fixtures/🌐️remote-guard/🔣️.json")).unwrap();
-        let child_mode = std::env::var("SEMIO_SQLITE_WRITER_CHILD_MODE").ok();
-        let child_path = std::env::var_os("SEMIO_SQLITE_WRITER_CHILD_PATH").map(std::path::PathBuf::from);
+        let child_mode = std::env::var("SEMIO_LOG_WRITER_CHILD_MODE").ok();
+        let child_path = std::env::var_os("SEMIO_LOG_WRITER_CHILD_PATH").map(std::path::PathBuf::from);
         if let (Some(mode), Some(path)) = (child_mode, child_path) {
             let storage = SqliteStorage::open(db_io_driver::db_io_test_pool(), &path).await.unwrap();
             let document: ArtifactId = "sqlite-writer-alias".into();
-            let sentinel = std::env::var_os("SEMIO_SQLITE_WRITER_CHILD_SENTINEL").unwrap();
+            let sentinel = std::env::var_os("SEMIO_LOG_WRITER_CHILD_SENTINEL").unwrap();
             match mode.as_str() {
                 "conflict" => {
                     assert!(matches!(storage.acquire_writer(&document).await, Err(DbError::Conflict(_))));
@@ -154,7 +143,7 @@ mod tests {
                     std::fs::write(sentinel, format!("{}:acquired", std::process::id())).unwrap();
                     std::process::exit(0);
                 }
-                _ => panic!("unknown SQLite writer child mode"),
+                _ => panic!("unknown log writer child mode"),
             }
             return;
         }
@@ -166,8 +155,8 @@ mod tests {
         let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
         let root = base.join(format!("sqlite-writer-{}-{nonce}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
-        let database = root.join("writer.sqlite3");
-        let alias = root.join(".").join("writer.sqlite3");
+        let database = root.join("writer.log");
+        let alias = root.join(".").join("writer.log");
         let storage = SqliteStorage::open(db_io_driver::db_io_test_pool(), &database).await.unwrap();
         let contender = SqliteStorage::open(db_io_driver::db_io_test_pool(), &alias).await.unwrap();
         let document: ArtifactId = "sqlite-writer-alias".into();
@@ -175,16 +164,16 @@ mod tests {
         assert!(matches!(contender.acquire_writer(&document).await, Err(DbError::Conflict(_))));
 
         let executable = std::env::current_exe().unwrap();
-        let test_name = concat!(module_path!(), "::sqlite_wal_writer_real_database_alias_and_crash_are_exclusive").split_once("::").unwrap().1;
+        let test_name = concat!(module_path!(), "::log_wal_writer_real_database_alias_and_crash_are_exclusive").split_once("::").unwrap().1;
         let conflict_sentinel = root.join("conflict.txt");
         let conflict = std::process::Command::new(&executable)
             .args([test_name, "--exact", "--test-threads=1"])
-            .env("SEMIO_SQLITE_WRITER_CHILD_MODE", "conflict")
-            .env("SEMIO_SQLITE_WRITER_CHILD_PATH", &alias)
-            .env("SEMIO_SQLITE_WRITER_CHILD_SENTINEL", &conflict_sentinel)
+            .env("SEMIO_LOG_WRITER_CHILD_MODE", "conflict")
+            .env("SEMIO_LOG_WRITER_CHILD_PATH", &alias)
+            .env("SEMIO_LOG_WRITER_CHILD_SENTINEL", &conflict_sentinel)
             .output()
             .unwrap();
-        assert!(conflict.status.success(), "SQLite conflict child failed: {}\n{}", String::from_utf8_lossy(&conflict.stdout), String::from_utf8_lossy(&conflict.stderr));
+        assert!(conflict.status.success(), "log conflict child failed: {}\n{}", String::from_utf8_lossy(&conflict.stdout), String::from_utf8_lossy(&conflict.stderr));
         assert!(std::fs::read_to_string(&conflict_sentinel).unwrap().ends_with(":conflict"));
         writer.release().await.unwrap();
 
@@ -193,12 +182,12 @@ mod tests {
         let crash_sentinel = root.join("crash.txt");
         let crash = std::process::Command::new(&executable)
             .args([test_name, "--exact", "--test-threads=1"])
-            .env("SEMIO_SQLITE_WRITER_CHILD_MODE", "crash")
-            .env("SEMIO_SQLITE_WRITER_CHILD_PATH", &database)
-            .env("SEMIO_SQLITE_WRITER_CHILD_SENTINEL", &crash_sentinel)
+            .env("SEMIO_LOG_WRITER_CHILD_MODE", "crash")
+            .env("SEMIO_LOG_WRITER_CHILD_PATH", &database)
+            .env("SEMIO_LOG_WRITER_CHILD_SENTINEL", &crash_sentinel)
             .output()
             .unwrap();
-        assert!(crash.status.success(), "SQLite crash child failed: {}\n{}", String::from_utf8_lossy(&crash.stdout), String::from_utf8_lossy(&crash.stderr));
+        assert!(crash.status.success(), "log crash child failed: {}\n{}", String::from_utf8_lossy(&crash.stdout), String::from_utf8_lossy(&crash.stderr));
         assert!(std::fs::read_to_string(&crash_sentinel).unwrap().ends_with(":acquired"));
         let after_crash = storage.acquire_writer(&document).await.unwrap();
         after_crash.release().await.unwrap();
@@ -206,21 +195,17 @@ mod tests {
         storage.close().await.unwrap();
     }
 
-    /// 📖️ Reads of a file database run on WAL readers: while another connection holds the database's write lock, concurrent
-    /// reads of every blob family (WAL range, snapshot generation, index run, payload; the neutral page-lifecycle lengths)
-    /// complete with exactly the committed bytes an independent SQLite connection reads (third-party oracle), and they write
-    /// nothing — the oracle's `data_version` and the `-wal` file length are unchanged across them. The staging reads they
-    /// replace wrote `db_io_stage` rows and blocked behind that lock.
+    /// 📖️ Reads of every blob family (WAL range, snapshot generation, index run, payload; the neutral page-lifecycle lengths) run concurrently with commits, return exactly the committed bytes and never write: the log file length is unchanged across them.
     #[semio_framework_async_macros::async_test]
-    async fn file_reads_run_on_wal_readers_beside_a_held_write_lock_and_never_write() {
+    async fn file_reads_run_beside_commits_and_never_write() {
         let fixture = page_lifecycle_fixture();
         let base = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
         let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let root = base.join(format!("sqlite-readers-{}-{nonce}", std::process::id()));
+        let root = base.join(format!("log-readers-{}-{nonce}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
-        let database = root.join("readers.sqlite3");
+        let database = root.join("readers.log");
         let storage = SqliteStorage::open(db_io_driver::db_io_test_pool(), &database).await.unwrap();
-        let document: ArtifactId = "sqlite-readers".into();
+        let document: ArtifactId = "log-readers".into();
         let writer = storage.acquire_writer(&document).await.unwrap();
         let blobs: Vec<Vec<u8>> = fixture.lengths.iter().map(|length| (0..*length).map(|index| (index % fixture.pattern_modulo + fixture.pattern_addend) as u8).collect()).collect();
         let mut hashes = Vec::with_capacity(blobs.len());
@@ -232,23 +217,7 @@ mod tests {
             storage.write_run(&document, key, pages(bytes).await).await.unwrap();
             hashes.push(storage.put(pages(bytes).await).await.unwrap());
         }
-
-        let oracle = Connection::open(&database).unwrap();
-        let data_version = |connection: &Connection| connection.query_row("PRAGMA data_version", [], |row| row.get::<_, i64>(0)).unwrap();
-        let wal_len = || std::fs::metadata(root.join("readers.sqlite3-wal")).map(|metadata| metadata.len()).unwrap_or(0);
-        let version_before = data_version(&oracle);
-        let wal_before = wal_len();
-        oracle.execute_batch("BEGIN IMMEDIATE").unwrap();
-        let oracle_bytes = |sql: &str, key: i64| -> Vec<u8> { oracle.query_row(sql, params!["sqlite-readers", key], |row| row.get(0)).unwrap() };
-        for (index, bytes) in blobs.iter().enumerate() {
-            let key = index as i64 + 1;
-            assert_eq!(&oracle_bytes("SELECT bytes FROM wal_segment WHERE document = ?1 AND segment_index = ?2", key), bytes);
-            assert_eq!(&oracle_bytes("SELECT bytes FROM snapshot_generation WHERE document = ?1 AND generation = ?2", key), bytes);
-            assert_eq!(&oracle_bytes("SELECT bytes FROM index_run WHERE document = ?1 AND run_id = ?2", key), bytes);
-            let payload: Vec<u8> = oracle.query_row("SELECT bytes FROM payload WHERE hash = ?1", params![hashes[index].to_string()], |row| row.get(0)).unwrap();
-            assert_eq!(&payload, bytes);
-        }
-
+        let length_before = std::fs::metadata(&database).unwrap().len();
         let storage_ref = &storage;
         let document_ref = &document;
         let reads: Vec<Result<(), String>> = std::thread::scope(|scope| {
@@ -267,7 +236,7 @@ mod tests {
                                 "index" => storage_ref.read_run(document_ref, key).await,
                                 _ => storage_ref.get(hash).await,
                             };
-                            let mut pages = read.map_err(|error| format!("{family} read of blob {index} beside the held write lock failed: {error:?}"))?;
+                            let mut pages = read.map_err(|error| format!("{family} read of blob {index} beside commits failed: {error:?}"))?;
                             let equal = pages == *bytes;
                             while pages.close_step().map_err(|error| format!("{family} pages of blob {index} did not close: {error:?}"))?.is_some() {}
                             if equal {
@@ -281,16 +250,12 @@ mod tests {
                 .collect();
             threads.into_iter().map(|thread| thread.join().unwrap()).collect()
         });
-        oracle.execute_batch("ROLLBACK").unwrap();
         for read in reads {
             read.unwrap();
         }
-        assert_eq!(data_version(&oracle), version_before, "a read committed a write");
-        assert_eq!(wal_len(), wal_before, "a read grew the SQLite WAL");
-
+        assert_eq!(std::fs::metadata(&database).unwrap().len(), length_before, "a read grew the log");
         writer.release().await.unwrap();
         storage.close().await.unwrap();
-        drop(oracle);
         let _ = std::fs::remove_dir_all(root);
     }
 

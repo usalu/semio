@@ -1,2 +1,5 @@
 semio norm.en1995.op v1
-edit reuse started="0" actor=example
+# glulam-footbridge: widen and deepen the glulam girder and lengthen its bearing
+{"ChangeMemberB":{"memberId":"bridge-G1","newValue":0.28}}
+{"ChangeMemberH":{"memberId":"bridge-G1","newValue":0.84}}
+{"ChangeMemberBearingLength":{"memberId":"bridge-G1","newValue":0.4}}

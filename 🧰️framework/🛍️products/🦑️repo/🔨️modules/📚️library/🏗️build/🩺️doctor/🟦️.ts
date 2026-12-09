@@ -22,10 +22,11 @@ export type DoctorRepairDeclarationV1=Readonly<{id:string;area:DoctorAreaV1;rule
 
 /** 🎚️ The authored thresholds, process patterns and declared safe repairs. */
 export type DoctorPolicyV1=Readonly<{
- version:1;probe:Readonly<{timeoutMilliseconds:number;timeoutOverrides:Readonly<Record<string,number>>;parallelism:number}>;
+ version:1;probe:Readonly<{timeoutMilliseconds:number;timeoutOverrides:Readonly<Record<string,number>>;parallelism:number;toolParallelism:number;toolMemoryMilliseconds:number}>;
  leases:Readonly<{waitWarnSeconds:number;waitErrorSeconds:number;holdWarnSeconds:number;holdErrorSeconds:number;queueDepthWarn:number;registryOrphanFoldersWarn:number;violationsLimit:number}>;
  capacity:Readonly<{waitWarnSeconds:number;waitErrorSeconds:number;idleGrantSeconds:number;idleObservedPercent:number}>;
  host:Readonly<{lowMemoryHeadroomPercent:number;swapWarnMegabytes:number;swapOutWarnMegabytesPerSecond:number;loadPerCoreWarn:number;loadPerCoreError:number;openFilesWarnPercent:number;imagesWarn:number;imagesError:number}>;
+ eventDaemons:Readonly<{programs:readonly string[];rssWarnMegabytes:number;rssErrorMegabytes:number;cpuWarnPercent:number;recoveryCommand:string}>;
  storage:Readonly<{freePercentWarn:number;freePercentError:number;floorBytes:Readonly<Record<string,number>>;hostFreeWarnBytes:number;hostFreeErrorBytes:number;publicationErrorSeconds:number;imageTrailerBytes:number;imageUnitBytes:number}>;
  tools:Readonly<{essential:readonly string[]}>;sessions:Readonly<{crowdedLive:number}>;typecheck:Readonly<{areasShown:number;freshSeconds:number;staleSeconds:number}>;
  graph:Readonly<{implementationRoots:readonly string[];implementationSkip:readonly string[];walkEntries:number}>;
@@ -67,12 +68,14 @@ export type CachesFactsV1=Readonly<{deadPublications:number;deadPublicationBytes
 export type TypecheckFactsV1=Readonly<{errors:number;product:number;tests:number;ageSeconds:number;areas:readonly Readonly<{area:string;errors:number;product:number}>[]}>;
 /** 🌊️ The replication backlog of the group store: replicas behind the declared bound (each with the busiest source of the events it still has to read) and ticket files that look like tool output, with size and rewrite count over `hours`. */
 export type ReplicaFactsV1=Readonly<{over:readonly Readonly<{origin:string;events:number;bound:number;source:string;share:number}>[];toolOutput:readonly Readonly<{path:string;bytes:number;rewrites:number;hours:number}>[]}>;
+/** 🔔️ One macOS event or metadata daemon with the resident memory and the CPU share of the process table. */
+export type EventDaemonFactsV1=Readonly<{program:string;pid:number;rssMegabytes:number;cpuPercent:number}>;
 export type ProcessFactsV1=Readonly<{pid:number;parent:number;ageSeconds:number;rssMegabytes:number;cpuPercent:number;command:string}>;
 
 /** 📸️ Everything a probe run read from one machine; a section is absent when its probe had nothing to read. */
 export type DoctorFactsV1=Readonly<{
  version:1;atMs:number;platform:"darwin"|"linux"|"win32";probes:readonly DoctorProbeRowV1[];
- host?:HostFactsV1;storage?:StorageFactsV1;tools?:ToolsFactsV1;leases?:LeasesFactsV1;capacity?:CapacityFactsV1;sessions?:SessionsFactsV1;typecheck?:TypecheckFactsV1;replica?:ReplicaFactsV1;graph?:GraphFactsV1;dependencies?:DependenciesFactsV1;caches?:CachesFactsV1;processes?:readonly ProcessFactsV1[];
+ host?:HostFactsV1;eventDaemons?:readonly EventDaemonFactsV1[];storage?:StorageFactsV1;tools?:ToolsFactsV1;leases?:LeasesFactsV1;capacity?:CapacityFactsV1;sessions?:SessionsFactsV1;typecheck?:TypecheckFactsV1;replica?:ReplicaFactsV1;graph?:GraphFactsV1;dependencies?:DependenciesFactsV1;caches?:CachesFactsV1;processes?:readonly ProcessFactsV1[];
 }>;
 
 export type DoctorFindingV1=Readonly<{id:string;area:DoctorAreaV1;owner:string;severity:DoctorSeverityV1;subject:string;data:DoctorDataV1;title:DoctorTextV1;detail:DoctorTextV1;fix:DoctorFixV1}>;
@@ -147,7 +150,7 @@ export function doctorTextV1(language:DoctorLanguageV1,key:string,values:Readonl
 
 /** 🗣️ Chooses the output languages: the request, else the language protocol; when it chooses none both languages are printed, because no language is assumed. */
 export function resolveDoctorLanguagesV1(requested:string|undefined,environment:Readonly<Record<string,string|undefined>>):readonly DoctorLanguageV1[]{
- if(requested!==undefined){const chosen=requested==="en"||requested==="de"?requested:undefined;if(!chosen)throw Error(fillDoctorV1(TEXTS.errorValue!.en,{option:"--lang"})+"\n"+fillDoctorV1(TEXTS.errorValue!.de,{option:"--lang"}));return [chosen];}
+ if(requested!==undefined){const chosen=requested==="en"||requested==="de"?requested:undefined;if(!chosen)throw Error(fillDoctorV1(TEXTS.errorValue!.en,{option:"--language"})+"\n"+fillDoctorV1(TEXTS.errorValue!.de,{option:"--language"}));return [chosen];}
  return noticeLanguagesV1(["en","de"] as const,environment);
 }
 

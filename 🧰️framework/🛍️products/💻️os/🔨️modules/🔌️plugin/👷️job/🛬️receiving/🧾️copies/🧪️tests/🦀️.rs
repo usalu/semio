@@ -27,7 +27,7 @@ fn born_within<O>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobD
 }
 #[test]
 fn underfunded_admission_stays_pending_and_a_funded_turn_resumes_it(){
- let full=admission_grant(size_of::<OriginalValueCopies<MutationOrigin>>());let mut starved=full;starved.maximum_items-=1;
+ let full=admission_grant(size_of::<OriginalValueCopies<MutationOrigin>>());let mut starved=full;starved.maximum_items/=2;
  let mut caller=OriginalJobFixtureCaller::admit(OperationId(386),Generation(12),crate::original_steps::STOCK,default_now_us,u64::MAX,1<<30);let mut decoder=caller.admitted_decoder();caller.retain_dispatch().unwrap();
  let mut original=Some(MutationOrigin::Owner);let mut owner=None;let mut admission=Default::default();
  assert!(!turn(&mut caller,&mut decoder,starved,|cx|OriginalValueCopies::<MutationOrigin>::admit(&mut original,3,cx,&mut admission,&mut owner)));assert!(owner.is_none()&&original.is_some());

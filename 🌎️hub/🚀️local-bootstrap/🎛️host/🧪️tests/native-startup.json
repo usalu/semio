@@ -1,0 +1,7 @@
+{
+  "order": [
+    "requireIssuedResourceControlInvocationV1",
+    "prepareOwnedNodeNativeV1",
+    "readNativeCallerAuthorityV1"
+  ]
+}

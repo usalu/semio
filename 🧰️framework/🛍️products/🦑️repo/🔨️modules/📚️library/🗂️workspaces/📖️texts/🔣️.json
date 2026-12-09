@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "id": "workspaces",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "cargo.captured-cargo-lock-required": {
+      "en": "Captured Cargo lock required",
+      "de": "Erfasste Cargo-Sperrdatei erforderlich"
+    },
+    "cargo.prepared-lock-changed-during-held-callback": {
+      "en": "Prepared lock changed during held callback",
+      "de": "Vorbereitete Sperrdatei während gehaltenem Callback geändert"
+    },
+    "cargo.prepared-lock-required": {
+      "en": "Prepared lock required",
+      "de": "Vorbereitete Sperrdatei erforderlich"
+    },
+    "cargo.exact-live-retained-cargo-batch-required": {
+      "en": "Exact live retained Cargo batch required",
+      "de": "Exakter aktiver beibehaltener Cargo-Batch erforderlich"
+    },
+    "cargo.prepared-update-did-not-publish-a-lock": {
+      "en": "Prepared update did not publish a lock",
+      "de": "Vorbereitetes Update hat keine Sperrdatei veröffentlicht"
+    },
+    "cargo.cargo-tool-identity-unavailable": {
+      "en": "Cargo tool identity unavailable",
+      "de": "Cargo-Werkzeugidentität nicht verfügbar"
+    },
+    "cargo.member-name-missing": {
+      "en": "Cargo workspace member has no package name: {manifest}",
+      "de": "Cargo-Workspace-Mitglied hat keinen Paketnamen: {manifest}"
+    },
+    "cargo.member-name-duplicate": {
+      "en": "Cargo workspace member name {name} is claimed twice: {first} and {manifest}",
+      "de": "Der Name {name} eines Cargo-Workspace-Mitglieds ist doppelt vergeben: {first} und {manifest}"
+    },
+    "cargo.prepared-workspace-disappeared": {
+      "en": "Prepared workspace disappeared",
+      "de": "Vorbereiteter Workspace ist verschwunden"
+    },
+    "cargo.prepared-output-membership-conflict": {
+      "en": "Prepared output membership conflict: {manifest}",
+      "de": "Konflikt bei Mitgliedschaft der vorbereiteten Ausgabe: {manifest}"
+    },
+    "cargo.original-paired-cargo-preparation-signal-required": {
+      "en": "Original paired Cargo preparation signal required",
+      "de": "Ursprüngliches gepaartes Cargo-Vorbereitungssignal erforderlich"
+    },
+    "cargo.original-cargo-preparation-deadline-exhausted": {
+      "en": "Original Cargo preparation deadline exhausted",
+      "de": "Ursprüngliche Frist der Cargo-Vorbereitung erschöpft"
+    },
+    "cargo.cargo-preparation-batch-did-not-settle": {
+      "en": "Cargo preparation batch did not settle",
+      "de": "Cargo-Vorbereitungs-Batch wurde nicht abgeschlossen"
+    },
+    "cargo.cargo-preparation-batch-replan": {
+      "en": "[cargo-preparation] batch replan {attempt}: {message}",
+      "de": "[cargo-preparation] Batch-Neuplanung {attempt}: {message}"
+    },
+    "cargo.live-held-cargo-preparation-check-required": {
+      "en": "Live held Cargo preparation check required",
+      "de": "Aktive gehaltene Cargo-Vorbereitungsprüfung erforderlich"
+    },
+    "cargo.distinct-cargo-preparation-selections-required": {
+      "en": "Distinct Cargo preparation selections required",
+      "de": "Unterschiedliche Cargo-Vorbereitungsauswahlen erforderlich"
+    },
+    "cargo.bounded-actual-cargo-preparation-batch-required": {
+      "en": "Bounded actual Cargo preparation batch required",
+      "de": "Begrenzter tatsächlicher Cargo-Vorbereitungs-Batch erforderlich"
+    },
+    "cargo.preparation-cut-input-refused": {
+      "en": "Preparation cut input refused: {context}",
+      "de": "Vorbereitungs-Schnitteingabe abgelehnt: {context}"
+    },
+    "cargo.unsupported-preparation-resolution": {
+      "en": "Unsupported preparation resolution",
+      "de": "Nicht unterstützte Vorbereitungsauflösung"
+    },
+    "cargo.preparation-script-source-required": {
+      "en": "Preparation script source required",
+      "de": "Vorbereitungsskript-Quelle erforderlich"
+    },
+    "cargo.exact-preparation-origin-required": {
+      "en": "Exact preparation origin required",
+      "de": "Exakter Vorbereitungsursprung erforderlich"
+    },
+    "cargo.held-workspace-observation-required": {
+      "en": "Held workspace observation required",
+      "de": "Gehaltene Workspace-Beobachtung erforderlich"
+    },
+    "cargo.held-cargo-physical-observations-required": {
+      "en": "Held Cargo physical observations required",
+      "de": "Gehaltene physische Cargo-Beobachtungen erforderlich"
+    },
+    "cargo.held-workspace-preparation-input-required": {
+      "en": "Held workspace preparation input required",
+      "de": "Gehaltene Workspace-Vorbereitungseingabe erforderlich"
+    },
+    "cargo.held-cargo-preparation-inputs-required": {
+      "en": "Held Cargo preparation inputs required",
+      "de": "Gehaltene Cargo-Vorbereitungseingaben erforderlich"
+    },
+    "cargo.retained-recipe-root-identity-changed": {
+      "en": "Retained recipe root identity changed",
+      "de": "Identität des beibehaltenen Rezeptwurzelverzeichnisses geändert"
+    },
+    "cargo.retained-recipe-roots-changed": {
+      "en": "Retained recipe roots changed",
+      "de": "Beibehaltene Rezeptwurzeln geändert"
+    },
+    "cargo.physical-retained-recipe-roots-required": {
+      "en": "Physical retained recipe roots required",
+      "de": "Physische beibehaltene Rezeptwurzeln erforderlich"
+    },
+    "cargo.exact-retained-recipe-output-required": {
+      "en": "Exact retained recipe output required",
+      "de": "Exakte beibehaltene Rezeptausgabe erforderlich"
+    },
+    "cargo.retained-recipe-file-lacks-exact-snapshot-row": {
+      "en": "Retained recipe file lacks exact snapshot row: {path}",
+      "de": "Der beibehaltenen Rezeptdatei fehlt die exakte Momentaufnahmezeile: {path}"
+    },
+    "cargo.retained-recipe-differs-from-held-cut": {
+      "en": "Retained recipe {stage} differs from held cut: {path}",
+      "de": "Beibehaltenes Rezept {stage} weicht vom gehaltenen Schnitt ab: {path}"
+    },
+    "cargo.complete-retained-recipe-custody-required": {
+      "en": "Complete retained recipe custody required",
+      "de": "Vollständige Obhut des beibehaltenen Rezepts erforderlich"
+    },
+    "cargo.retained-recipe-resolution-lacks-captured-source": {
+      "en": "Retained recipe resolution lacks captured source",
+      "de": "Der Auflösung des beibehaltenen Rezepts fehlt die erfasste Quelle"
+    },
+    "cargo.exact-retained-recipe-execution-required": {
+      "en": "Exact retained recipe execution required",
+      "de": "Exakte Ausführung des beibehaltenen Rezepts erforderlich"
+    },
+    "cargo.actual-retained-recipe-rows-required": {
+      "en": "Actual retained recipe rows required",
+      "de": "Tatsächliche Zeilen des beibehaltenen Rezepts erforderlich"
+    },
+    "cargo.retained-recipe-path-outside-overlay": {
+      "en": "Retained recipe path outside overlay",
+      "de": "Pfad des beibehaltenen Rezepts außerhalb des Overlays"
+    },
+    "cargo.cargo-preparation-recipe-finished-without-publishing-its": {
+      "en": "Cargo preparation recipe finished without publishing its custody: {recipe}; its script must call completeCargoPreparationObservationV1 after observing its inputs and outputs",
+      "de": "Cargo-Vorbereitungsrezept endete ohne seine Obhut zu veröffentlichen: {recipe}; sein Skript muss completeCargoPreparationObservationV1 aufrufen, nachdem es Ein- und Ausgaben beobachtet hat"
+    },
+    "cargo.preparation-read-changed": {
+      "en": "Preparation read changed: {path}",
+      "de": "Vorbereitungs-Lesevorgang geändert: {path}"
+    },
+    "cargo.preparation-read-bytes-require-a-file": {
+      "en": "Preparation read bytes require a file",
+      "de": "Vorbereitungs-Lesebytes erfordern eine Datei"
+    },
+    "cargo.preparation-source-changed": {
+      "en": "Preparation source changed: {path}",
+      "de": "Vorbereitungsquelle geändert: {path}"
+    },
+    "cargo.preparation-observation-lacks-its-producer": {
+      "en": "Preparation observation lacks its producer",
+      "de": "Der Vorbereitungsbeobachtung fehlt ihr Erzeuger"
+    },
+    "cargo.preparation-custody-changed": {
+      "en": "Preparation custody changed: {path}",
+      "de": "Vorbereitungsobhut geändert: {path}"
+    },
+    "cargo.incomplete-current-program-resolution": {
+      "en": "Incomplete current program resolution",
+      "de": "Unvollständige aktuelle Programmauflösung"
+    },
+    "cargo.preparation-program-resolution-changed": {
+      "en": "Preparation program resolution changed: {source} {specifier}",
+      "de": "Vorbereitungs-Programmauflösung geändert: {source} {specifier}"
+    },
+    "cargo.original-cargo-workspace-selection-released": {
+      "en": "Original Cargo workspace selection released",
+      "de": "Ursprüngliche Cargo-Workspace-Auswahl freigegeben"
+    },
+    "cargo.cargo-workspace-pending-source-recheck-capacity-exceeded": {
+      "en": "Cargo workspace pending Source recheck capacity exceeded",
+      "de": "Kapazität für ausstehende Source-Neuprüfung des Cargo-Workspace überschritten"
+    },
+    "cargo.captured-selected-cargo-workspace-source-required": {
+      "en": "Captured selected Cargo workspace Source required",
+      "de": "Erfasste ausgewählte Cargo-Workspace-Source erforderlich"
+    },
+    "cargo.cargo-workspace-source-observation-capacity-exceeded": {
+      "en": "Cargo workspace Source observation capacity exceeded",
+      "de": "Kapazität der Source-Beobachtung des Cargo-Workspace überschritten"
+    },
+    "cargo.closed-cargo-workspace-selection-observation-required": {
+      "en": "Closed Cargo workspace selection observation required",
+      "de": "Geschlossene Beobachtung der Cargo-Workspace-Auswahl erforderlich"
+    },
+    "cargo.cargo-workspace-source-document-capacity-exceeded": {
+      "en": "Cargo workspace Source document capacity exceeded",
+      "de": "Kapazität des Source-Dokuments des Cargo-Workspace überschritten"
+    },
+    "cargo.actual-cargo-workspace-source-observation-required": {
+      "en": "Actual Cargo workspace Source observation required",
+      "de": "Tatsächliche Source-Beobachtung des Cargo-Workspace erforderlich"
+    },
+    "cargo.actual-bounded-workspace-selection-body-required": {
+      "en": "Actual bounded workspace selection body required",
+      "de": "Tatsächlicher begrenzter Workspace-Auswahlkörper erforderlich"
+    },
+    "bun.closed-ownership-observation-kind-required": {
+      "en": "Closed Bun ownership observation kind required",
+      "de": "Geschlossene Art der Bun-Eigentumsbeobachtung erforderlich"
+    },
+    "bun.current-authored-installation-scope-required": {
+      "en": "Current authored Bun installation scope required",
+      "de": "Aktueller verfasster Bun-Installationsbereich erforderlich"
+    },
+    "cargo.bounded-cargo-registry-home-required": {
+      "en": "Bounded Cargo registry home required",
+      "de": "Begrenztes Cargo-Registry-Home erforderlich"
+    },
+    "cargo.membership-missing": {
+      "en": "Workspace {workspace} does not list the crate on disk: {member}",
+      "de": "Der Workspace {workspace} führt das vorhandene Crate nicht auf: {member}"
+    },
+    "cargo.membership-dangling": {
+      "en": "Workspace {workspace} lists a member without an admitted crate ({reason}): {member}",
+      "de": "Der Workspace {workspace} führt ein Mitglied ohne zugelassenes Crate auf ({reason}): {member}"
+    },
+    "cargo.membership-duplicate-name": {
+      "en": "Workspace {workspace}: package name {name} is claimed by several crates: {manifests}",
+      "de": "Workspace {workspace}: Der Paketname {name} wird von mehreren Crates beansprucht: {manifests}"
+    },
+    "cargo.membership-nameless": {
+      "en": "Workspace {workspace}: crate without a package name: {manifest}",
+      "de": "Workspace {workspace}: Crate ohne Paketnamen: {manifest}"
+    },
+    "cargo.membership-order": {
+      "en": "Workspace {workspace} lists its members out of canonical order",
+      "de": "Der Workspace {workspace} führt seine Mitglieder nicht in kanonischer Reihenfolge auf"
+    },
+    "cargo.membership-exclude-missing": {
+      "en": "Workspace {workspace} lacks the derived exclusion: {entry}",
+      "de": "Dem Workspace {workspace} fehlt der abgeleitete Ausschluss: {entry}"
+    },
+    "cargo.membership-drift": {
+      "en": "Cargo workspace membership cannot be regenerated: {count} unhealable finding(s), first: {first}",
+      "de": "Die Cargo-Workspace-Mitgliedschaft lässt sich nicht regenerieren: {count} nicht heilbare Befunde, erster: {first}"
+    },
+    "cargo.membership-healed": {
+      "en": "Regenerated the members of {manifest} from disk ({count} finding(s)) and refreshed its lock before queueing",
+      "de": "Mitglieder von {manifest} aus dem Dateisystem neu erzeugt ({count} Befunde) und die Sperrdatei vor dem Einreihen aktualisiert"
+    }
+  }
+}

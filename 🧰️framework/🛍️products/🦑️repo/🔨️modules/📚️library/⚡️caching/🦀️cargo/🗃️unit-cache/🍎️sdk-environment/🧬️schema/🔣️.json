@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Launch environment normalization of repo cargo on macOS",
+  "type": "object",
+  "required": [
+    "platform",
+    "roots",
+    "platforms",
+    "sdk",
+    "injected",
+    "searchPaths",
+    "developerDirectories",
+    "sdkDirectories",
+    "selectionLink"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "platform": {
+      "const": "darwin"
+    },
+    "roots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "prefix"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Start of a developer directory. Without a suffix the root is exactly the prefix; with a suffix it is the prefix, one name without a slash, and the suffix (an Xcode application: Xcode<name>.app/Contents/Developer)."
+          },
+          "suffix": {
+            "type": "string",
+            "pattern": "/",
+            "description": "Text after the variable name; it contains the first slash after the name."
+          }
+        }
+      }
+    },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      },
+      "description": "Directories between a developer root and the SDK directory; the empty one is the root itself."
+    },
+    "sdk": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The versionless SDK path xcrun picks by default, below a root and a platform; a versioned or custom SDKROOT is deliberate and never equals it."
+    },
+    "injected": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Variables the xcrun shim injects next to the default SDKROOT, each with its exact injected value."
+    },
+    "searchPaths": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1
+      },
+      "description": "Variables the shim injects as separator-joined developer-root entries (the separator), each entry starting with a root; a trailing separator is allowed."
+    },
+    "developerDirectories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Developer directories tried, in order, when neither DEVELOPER_DIR nor the xcode-select link names the active one."
+    },
+    "sdkDirectories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Versionless SDK directories below a developer directory; the SDK xcrun picks by default lives in the first that exists."
+    },
+    "selectionLink": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The link xcode-select keeps to the active developer directory."
+    }
+  }
+}

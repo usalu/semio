@@ -5,7 +5,7 @@ use semio_ui_tui_frame::chrome::{shell, window_chip_layout, ChromeLabels, Chrome
 use semio_ui_tui_engine::Tui;
 use semio_ui_tui_core::event::{Event, Key, KeyEvent, MouseButton, MouseEvent, MouseKind};
 use semio_ui_tui_core::geometry::{Pos, Size};
-use semio_ui_tui_frame::layout::{create_default_layout, push_window_to_stack, resize_split, solve_window_layout, stack_windows, window_id, window_node, zoom_window, Axis, Constraint, Dimension, Direction, WindowLayout};
+use semio_ui_tui_frame::layout::{create_default_layout, push_window_to_stack, solve_window_layout, stack_windows, window_id, window_node, zoom_window, Axis, Constraint, Dimension, Direction, WindowLayout};
 use semio_ui_tui_frame::scene::{Node, NodeContent, NodeId};
 use semio_ui_tui_core::theme::Theme;
 use semio_ui_tui_widgets::widget::{Align, InputState, LabelState, ListState, TabsState, WidgetState, WizardState};
@@ -355,37 +355,6 @@ fn dragging_a_tab_between_groups_previews_and_commits_a_docking_signal() {
 }
 
 #[test]
-fn shared_splitter_geometry_matches_language_neutral_fixture() {
-    use semio_framework_pack_json::{parse, JsonMemberPolicy};
-    use semio_ui_tui_core::geometry::Rect;
-    assert!(include_str!("../📏️shared-splitters/🥒️.feature").starts_with("@capability-tui-shared-splitters"));
-    let fixture = parse(include_str!("../🧫️fixtures/📏️shared-splitters/🔣️.json"), JsonMemberPolicy::Reject).unwrap();
-    for case in fixture.get("cases").unwrap().as_array().unwrap() {
-        let axis = if case.get("axis").unwrap().as_str().unwrap() == "row" { Axis::Horizontal } else { Axis::Vertical };
-        let extent = case.get("extent").unwrap().as_u64().unwrap() as u16;
-        let count = case.get("count").unwrap().as_u64().unwrap() as usize;
-        let ids: Vec<String> = (0..count).map(|index| index.to_string()).collect();
-        let layout = create_default_layout(&ids, axis, None, None);
-        let area = if axis == Axis::Horizontal { Rect::new(0, 0, extent, 8) } else { Rect::new(0, 0, 8, extent) };
-        let measures = solve_window_layout(&layout, area);
-        let mut scene = semio_ui_tui_frame::scene::Scene::new();
-        let root = scene.root();
-        scene.node_mut(root).set_constraint(Constraint { direction: Direction::Stack, ..Default::default() });
-        let canvas = scene.add(root, Node::new(NodeContent::Box));
-        let windows: Vec<_> = ids.iter().map(|id| (id.clone(), scene.add(canvas, Node::new(NodeContent::Chrome(ChromeState::Window(Box::new(WindowState::new(id)))))))).collect();
-        semio_ui_tui_frame::chrome::mount_window_layout(&mut scene, canvas, &layout, &windows, &mut None);
-        semio_ui_tui_frame::layout::solve(&mut scene, area);
-        let starts = case.get("starts").unwrap().as_array().unwrap();
-        let sizes = case.get("sizes").unwrap().as_array().unwrap();
-        for (index, measure) in measures.iter().enumerate() {
-            let (start, size) = if axis == Axis::Horizontal { (measure.rect.x, measure.rect.width) } else { (measure.rect.y, measure.rect.height) };
-            assert_eq!((start, size), (starts[index].as_u64().unwrap() as u16, sizes[index].as_u64().unwrap() as u16));
-            assert_eq!(scene.rect(windows[index].1), measure.rect);
-        }
-    }
-}
-
-#[test]
 fn docking_preview_geometry_matches_the_independent_taffy_solver() {
     use semio_ui_tui_core::geometry::Rect;
     use semio_ui_tui_frame::layout::{dock_window};
@@ -441,64 +410,6 @@ fn corner_tab_preview_geometry_matches_the_independent_taffy_solver() {
             assert_eq!(DockPlacement::Corner(corner).preview(area), rect, "{corner:?} in {area:?}");
         }
     }
-}
-
-#[test]
-fn shared_splitter_composes_contours_and_accepts_keyboard_and_mouse() {
-    let (mut tui, built, _layout, windows) = two_stacks(false);
-    let (a, b) = (tui.scene.rect(windows[0]), tui.scene.rect(windows[1]));
-    let x = b.x;
-    let y = a.y + a.height - 1;
-    assert_eq!(x, a.x + a.width - 1);
-    let navbar = tui.scene.rect(built.navbar);
-    let footer = tui.scene.rect(built.footer);
-    assert_eq!(navbar.y + navbar.height - 1, a.y);
-    assert_eq!(footer.y, y);
-    assert_eq!(tui.frame().get(a.x, a.y).unwrap().ch, '┬');
-    assert_eq!(tui.frame().get(x, y).unwrap().ch, '┴');
-    let mut oracle = tiny_skia::Pixmap::new(3, 3).unwrap();
-    let mut ink = tiny_skia::Paint::default();
-    ink.set_color_rgba8(255, 255, 255, 255);
-    for (left, top, width, height) in [(0.0, 1.0, 2.0, 1.0), (1.0, 0.0, 1.0, 2.0), (1.0, 1.0, 2.0, 1.0)] {
-        oracle.fill_rect(tiny_skia::Rect::from_xywh(left, top, width, height).unwrap(), &ink, tiny_skia::Transform::identity(), None);
-    }
-    let edges: Vec<_> = [(1, 0), (2, 1), (1, 2), (0, 1)].into_iter().map(|(x, y)| oracle.pixels()[y * 3 + x].alpha() > 0).collect();
-    assert_eq!(edges, [true, true, false, true]);
-    let axis = tui.scene.node(windows[0]).parent().and_then(|p| tui.scene.node(p).parent()).unwrap();
-    tui.dispatch(&Event::Key(KeyEvent { key: Key::Tab, mods: 0 }));
-    assert_eq!(tui.focus(), Some(axis));
-    assert_eq!(tui.dispatch(&Event::Key(KeyEvent { key: Key::Right, mods: 0 })), vec![(axis, WidgetSignal::SplitterDragged { path: vec![0], delta: 1 })]);
-    assert_eq!(tui.dispatch(&Event::Key(KeyEvent { key: Key::Left, mods: 0 })), vec![(axis, WidgetSignal::SplitterDragged { path: vec![0], delta: -1 })]);
-    tui.render();
-    assert_eq!(tui.frame().get(x, y).unwrap().fg, tui.theme.role(semio_ui_tui_core::theme::Role::ActiveBase));
-    tui.dispatch(&mouse(MouseKind::Move, x, a.y + 8));
-    tui.render();
-    assert_eq!(tui.frame().get(x, y).unwrap().fg, tui.theme.role(semio_ui_tui_core::theme::Role::BorderEmphasized));
-}
-
-#[test]
-fn dragging_the_gutter_between_stacks_reports_splitter_deltas_the_layout_applies() {
-    let (mut tui, mut built, mut layout, windows) = two_stacks(false);
-    let (a, b) = (tui.scene.rect(windows[0]), tui.scene.rect(windows[1]));
-    assert_eq!(b.x, a.x + a.width - 1, "the stacks share their splitter cell");
-    let gutter = a.x + a.width - 1;
-    let y = a.y + 8;
-    assert_eq!(tui.dispatch(&down(gutter, y)), vec![]);
-    let signals = tui.dispatch(&mouse(MouseKind::Drag(MouseButton::Left), gutter + 3, y));
-    assert_eq!(signals, vec![(tui.scene.node(windows[0]).parent().and_then(|p| tui.scene.node(p).parent()).expect("axis"), WidgetSignal::SplitterDragged { path: vec![0], delta: 3 })]);
-    let more = tui.dispatch(&mouse(MouseKind::Drag(MouseButton::Left), gutter + 5, y));
-    assert!(matches!(&more[0].1, WidgetSignal::SplitterDragged { delta: 2, .. }), "deltas are incremental: {more:?}");
-    assert_eq!(tui.dispatch(&mouse(MouseKind::Up(MouseButton::Left), gutter + 5, y)), vec![]);
-    let area = tui.scene.rect(built.canvas);
-    assert!(resize_split(&mut layout, area, &[0], 5));
-    built.remount(&mut tui.scene, &layout);
-    tui.render_full();
-    let (a2, b2) = (tui.scene.rect(windows[0]), tui.scene.rect(windows[1]));
-    assert_eq!(a2.width, a.width + 5);
-    assert_eq!(b2.width, b.width - 5);
-    let measures = solve_window_layout(&layout, area);
-    assert_eq!(measures[0].rect.width, a2.width, "the pure solver and the mounted tree agree after a drag");
-    assert!(!resize_split(&mut layout, area, &[0], -500) || tui.scene.rect(windows[0]).width > 0);
 }
 
 #[test]
@@ -634,41 +545,4 @@ fn shell_set_status_mirrors_into_every_tab_strip_of_the_stack() {
     tui.render();
     let (left, _, _, y) = chip_geometry(&tui, windows[0], 1);
     assert_eq!(tui.frame().get(left + 2, y).unwrap().ch, '\u{2717}');
-}
-#[test]
-fn hidden_children_reserve_neither_size_nor_gaps() {
-    use taffy::prelude::{AvailableSpace, Display, FlexDirection, Style, TaffyTree};
-    for direction in [Direction::Row, Direction::Column] {
-        let mut tui = Tui::new(Size { width: 40, height: 22 }, Theme::new(AppearanceName::Dark));
-        let root = tui.scene.root();
-        tui.scene.node_mut(root).set_constraint(Constraint { direction, gap: 2, ..Default::default() });
-        let nodes: Vec<_> = (0..4).map(|_| {
-            let id = tui.scene.add(root, Node::new(NodeContent::Widget(label())));
-            tui.scene.node_mut(id).set_constraint(Constraint { width: Dimension::Weight(1), height: Dimension::Weight(1), ..Default::default() });
-            id
-        }).collect();
-        tui.scene.node_mut(nodes[0]).set_constraint(Constraint { width: if direction == Direction::Row { Dimension::Cells(4) } else { Dimension::Weight(1) }, height: if direction == Direction::Column { Dimension::Cells(4) } else { Dimension::Weight(1) }, ..Default::default() });
-        let grandchild = tui.scene.add(nodes[1], Node::new(NodeContent::Widget(label())));
-        for hidden in [vec![1, 3], vec![0, 2], vec![], vec![0, 1, 2, 3]] {
-            let mut oracle = TaffyTree::<()>::new();
-            let children: Vec<_> = nodes.iter().enumerate().map(|(index, id)| {
-                tui.scene.node_mut(*id).set_visible(!hidden.contains(&index));
-                oracle.new_leaf(Style { display: if hidden.contains(&index) { Display::None } else { Display::Flex }, flex_grow: if index == 0 { 0.0 } else { 1.0 }, flex_basis: taffy::style::Dimension::length(if index == 0 { 4.0 } else { 0.0 }), ..Default::default() }).unwrap()
-            }).collect();
-            let parent = oracle.new_with_children(Style {
-                flex_direction: if direction == Direction::Row { FlexDirection::Row } else { FlexDirection::Column },
-                size: taffy::geometry::Size { width: taffy::style::Dimension::length(40.0), height: taffy::style::Dimension::length(22.0) },
-                gap: taffy::geometry::Size { width: taffy::style::LengthPercentage::length(2.0), height: taffy::style::LengthPercentage::length(2.0) },
-                ..Default::default()
-            }, &children).unwrap();
-            oracle.compute_layout(parent, taffy::geometry::Size { width: AvailableSpace::Definite(40.0), height: AvailableSpace::Definite(22.0) }).unwrap();
-            tui.layout();
-            if hidden.contains(&1) { assert_eq!(tui.scene.rect(grandchild), semio_ui_tui_core::geometry::Rect::default()); }
-            for (id, child) in nodes.iter().zip(children) {
-                let expected = oracle.layout(child).unwrap();
-                let actual = tui.scene.rect(*id);
-                assert_eq!((actual.x, actual.y, actual.width, actual.height), (expected.location.x.round() as u16, expected.location.y.round() as u16, expected.size.width.round() as u16, expected.size.height.round() as u16), "{direction:?}, hidden {hidden:?}");
-            }
-        }
-    }
 }

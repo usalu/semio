@@ -214,19 +214,19 @@ pub struct LiveView<F: NormFamily> {
 
 impl<F: NormFamily> LiveView<F> {
     /// 🛰️ Settles the live report of `document` (no evaluate command) and resolves the selection from the stored check id and the picked interaction addresses.
-    pub fn new(document: F::Document, check_id: Option<&str>, picked: &[String]) -> Self {
-        Self::from_host(NormHost::<F>::live(document), true, check_id, picked)
+    pub fn new(document: F::Document, check_id: Option<&str>, picked: &[String], request: &LiveRequest) -> Self {
+        Self::from_host(NormHost::<F>::live(document, request), true, check_id, picked, request)
     }
 
     /// 🖼️ Like [`Self::new`] but never waits longer than `budget` for slow units: the partial report is shown with `settled == false` and the progress of the worker, and the next paint picks up what finished meanwhile.
-    pub fn within(document: F::Document, budget: std::time::Duration, check_id: Option<&str>, picked: &[String]) -> Self {
-        let (host, settled) = NormHost::<F>::live_within(document, budget);
-        Self::from_host(host, settled, check_id, picked)
+    pub fn within(document: F::Document, budget: std::time::Duration, check_id: Option<&str>, picked: &[String], request: &LiveRequest) -> Self {
+        let (host, settled) = NormHost::<F>::live_within(document, budget, request);
+        Self::from_host(host, settled, check_id, picked, request)
     }
 
     /// 🫧️ Paints the committed document with provisional drag/ghost writes and incremental evaluation. Interaction picks carry the current entity or exact check; without picks, the view-lane check wins over stored configuration. During a drag geometry follows every frame while evaluation follows the T1 debounce, retaining the last preview report between evaluations.
-    pub fn with_lanes(document: F::Document, check_id: Option<&str>, picked: &[String], transient: &crate::NormTransient) -> Self {
-        let mut view = Self::over_lanes(document, check_id, picked, transient);
+    pub fn with_lanes(document: F::Document, check_id: Option<&str>, picked: &[String], transient: &crate::NormTransient, request: &LiveRequest) -> Self {
+        let mut view = Self::over_lanes(document, check_id, picked, transient, request);
         if !picked.is_empty() {
             let stored = check_position(view.host.report(), check_id);
             view.selection = NormSelection::from_interaction(view.host.report(), transient.view.check.or(stored), picked);
@@ -239,31 +239,31 @@ impl<F: NormFamily> LiveView<F> {
         view
     }
 
-    fn over_lanes(document: F::Document, check_id: Option<&str>, picked: &[String], transient: &crate::NormTransient) -> Self {
+    fn over_lanes(document: F::Document, check_id: Option<&str>, picked: &[String], transient: &crate::NormTransient, request: &LiveRequest) -> Self {
         let shown = overlay_preview::<F>(&document, transient).unwrap_or(document);
         if transient.drag.is_none() {
-            return Self::within(shown, PAINT_BUDGET, check_id, picked);
+            return Self::within(shown, PAINT_BUDGET, check_id, picked, request);
         }
         let family = std::any::type_name::<F>();
         let report = crate::with_clock(|clock| (!clock.report_due(crate::now_ms())).then(|| clock.cached_report(family)).flatten());
         let (host, settled) = match report {
-            Some(report) => (NormHost::<F> { document: shown, report }, true),
+            Some(report) => (NormHost::<F> { document: shown, report, owner: std::sync::Arc::from(request.owner()) }, true),
             None => {
-                let (host, settled) = NormHost::<F>::live_within(shown, DRAG_BUDGET);
+                let (host, settled) = NormHost::<F>::live_within(shown, DRAG_BUDGET, request);
                 if settled {
                     crate::with_clock(|clock| clock.store_report(family, host.shared_report()));
                 }
                 (host, settled)
             }
         };
-        Self::from_host(host, settled, check_id, picked)
+        Self::from_host(host, settled, check_id, picked, request)
     }
 
-    fn from_host(host: NormHost<F>, settled: bool, check_id: Option<&str>, picked: &[String]) -> Self {
+    fn from_host(host: NormHost<F>, settled: bool, check_id: Option<&str>, picked: &[String], request: &LiveRequest) -> Self {
         let selection = NormSelection::resolve(host.report(), check_position(host.report(), check_id), picked);
         let focus = selection.primary(host.report());
         let worst = worst_owner(host.report());
-        Self { host, selection, focus, worst, progress: F::live_progress(), settled, stored_check: check_id.map(str::to_owned) }
+        Self { host, selection, focus, worst, progress: F::live_progress(request.owner()), settled, stored_check: check_id.map(str::to_owned) }
     }
 
     /// 🔍️ The id the inspection shows: the resolved selection's check, else the stored id, which the report may no longer hold (the inspection then says so); `None` shows the first check.
@@ -292,7 +292,7 @@ impl<F: NormFamily> LiveView<F> {
     }
 
     /// 🛑️ Supersedes the evaluation in flight (the checks window cancel action); finished units are kept, the rest re-run on the next paint.
-    pub fn cancel() {
-        F::cancel_live();
+    pub fn cancel(request: &LiveRequest) {
+        F::cancel_live(request.owner());
     }
 }

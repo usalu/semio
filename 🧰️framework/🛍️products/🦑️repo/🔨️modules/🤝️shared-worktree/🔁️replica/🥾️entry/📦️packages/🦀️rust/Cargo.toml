@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-entry"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The service entry of the replica: the per-account entry directory, its manifest and state file, the install decision and the maintenance of the boot program"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-entry"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+serde_json = { workspace = true }

@@ -50,11 +50,7 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
       const {validateBuildTaskArgumentsV1}=await import("../../🧭️selection/🟦️.ts");
       profilePhaseV1("selection.validate",()=>validateBuildTaskArgumentsV1(resolved.args));
     }
-    if(command==="cargo"){
-      const {readRepositoryCargoLaunchV1,launchRepositoryCargoV1}=await import("../../../🏃️process/🦀️cargo/🚪️launcher/🟦️.ts");
-      const {cargoReceiptLaunchV1}=await import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts"),receipt=cargoReceiptLaunchV1(process.env);
-      process.exitCode=await launchRepositoryCargoV1(invocation,createIssuedResourceControlV1(invocation,"cargo:build-entry",0),root,readRepositoryCargoLaunchV1(resolved.args.slice(1),process.env),process.cwd(),receipt.environment,{maximumMilliseconds:0,output:"stream",...receipt.provenance?{provenance:receipt.provenance}:{}});return;
-    }
+    if(command==="cargo")throw (await import("../../📖️texts/🟦️.ts")).refuseBuildV1("invalid","command.cargo-native-only");
     const subject=resolved.args[1],sealedProject=command==="show"&&subject==="project"?resolved.args[2]:undefined;
     const sealedQuery=command==="show"?Boolean(sealedProject)||subject==="projects"||subject==="targets":command==="graph"&&process.env.SEMIO_BUILD_GRAPH_VERIFY!=="1";
     if(sealedQuery&&(selected.graphPolicy==="current"||selected.graphPolicy===undefined&&!(command==="show"&&subject==="project"))&&process.env.SEMIO_BUILD_REUSE_GRAPH!=="true"&&(await import("../../🕸️graph/📍️pin/🟦️.ts")).boundGenerationPinV1()===undefined){await runBuildGraphQueryV1(root,resolved.args,invocation,phaseControl,"current",sealedProject);return;}
@@ -113,6 +109,7 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
     }
     if(!(await import("../../🧭️selection/🟦️.ts")).repositoryTaskPlanOnlyV1(selected.tool,resolved.args))await maintainTaskStoresV1(root,invocation,phaseControl);
     if(command==="graph"||command==="show"){await runBuildGraphQueryV1(root,resolved.args,invocation,phaseControl,selected.graphPolicy);return;}
+    if(!(await import("../🧭️selection/🟦️.ts")).repositoryCommandReadsGraphV1(resolved.args)&&process.env.SEMIO_BUILD_REUSE_GRAPH!=="true"&&process.env.SEMIO_BUILD_PLAN_REPLY===undefined)throw(await import("../../📖️texts/🟦️.ts")).refuseBuildV1("unsupported","native.required",{command});
     await runTaskGraphV1(root,args,parent,phaseControl,{capabilities,selected,resolved,original,ancestor,invocation,previous});
 
     });});}finally{prepare?.finish();}});}

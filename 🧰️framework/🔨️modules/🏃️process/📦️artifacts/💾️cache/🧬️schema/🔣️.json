@@ -1256,6 +1256,19 @@
         "maximumRefusalEndingBytes": 8
       }
     },
+    "UnrelatedMountWarningPolicy": {
+      "const": {
+        "version": 1,
+        "maximumBlocks": 8,
+        "maximumPathCharacters": 256,
+        "header": "lsof: WARNING: can't stat() ",
+        "infix": " file system ",
+        "continuation": [
+          "      Output information may be incomplete.",
+          "      assuming \"dev="
+        ]
+      }
+    },
     "SelectedCensusCase": {
       "type": "object",
       "required": [

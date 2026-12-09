@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-limits-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Routes the repository source and Cargo limits checks through the native owner."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-repo-limits-inventory = { path = "../../../📁️inventory/📦️packages/🦀️rust" }
+semio-framework-rust-syntax = { path = "../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🦀️rust" }
+semio-framework-toml-syntax = { path = "../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+semio-framework-process-lease-status = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust" }
+serde_json.workspace = true

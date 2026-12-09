@@ -7,8 +7,18 @@ import { isMainModuleV1 } from "../../../../../📦️packages/🟦️typescript
 import { DevScript } from "../../📚️library/🎛️commands/🛠️dev/🟦️.ts";
 import { InstallScript } from "./📥️installation/🟦️.ts";
 
+/** 🟢️ The install of the repo command, then the publication of the generation it activated as a green generation of the fleet. */
+class PublishingInstallScript extends InstallScript {
+ override async run(segments:string[]):Promise<void>{
+  await super.run(segments);
+  const [{publishGreenRepoReleaseV1,greenInstalledV1},{fleetFetchContextV1},{canonicalMcpBinV1},{homedir}]=await Promise.all([import("./🔨️build/🟢️green/🟦️.ts"),import("../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts"),import("../../📚️library/📦️packages/🟦️typescript/🚨️policy/🖥️cli/🟦️.ts"),import("node:os")]);
+  const active=greenInstalledV1(homedir());
+  if(active!==undefined)await publishGreenRepoReleaseV1({binary:canonicalMcpBinV1(this.repoRoot,"release"),context:fleetFetchContextV1(process.env,this.repoRoot),generation:active.generation});
+ }
+}
+
 class InstallationTestScript extends BundleScript {
- async run():Promise<void>{const {runRepositoryTestCommand}=await import("../../📚️library/📦️packages/🟦️typescript/🧪️testing/🎛️repository-command/🟦️.ts");await runRepositoryTestCommand(process.execPath,["test",join(this.root,"📥️installation/🧪️tests/🟦️.ts"),join(this.root,"🔨️build/🎚️ui-inputs/🧪️tests/🟦️.ts"),join(this.root,"🔨️build/📦️release/🧪️tests/🟦️.ts"),join(this.root,"../../📚️library/🔍️discovery/🐹️go-layout/🧪️tests/🟦️.ts"),join(this.root,"../../📚️library/🧪️testing/🐹️go-plan/🧪️tests/🔒️lease/🟦️.ts")],{cwd:this.repoRoot});}
+ async run():Promise<void>{const {runRepositoryTestCommand}=await import("../../📚️library/📦️packages/🟦️typescript/🧪️testing/🎛️repository-command/🟦️.ts");await runRepositoryTestCommand(process.execPath,["test",join(this.root,"📥️installation/🧪️tests/🟦️.ts"),join(this.root,"🔨️build/🎚️ui-inputs/🧪️tests/🟦️.ts"),join(this.root,"🔨️build/📦️release/🧪️tests/🟦️.ts")],{cwd:this.repoRoot});}
 }
 
 class BuildScript extends BundleScript {
@@ -18,18 +28,11 @@ class BuildScript extends BundleScript {
   }
 }
 
-class TestScript extends BundleScript {
-  async run(segments: string[]): Promise<void> {
-    const {runTestScript}=await import("./🟦️.ts");
-    await runTestScript({ root: this.root, repoRoot: this.repoRoot, invocation: this.invocation }, segments);
-  }
-}
-
 /** 🧭️ Runs the `dev` command against the workspace root. */
 class OwnedDevScript extends BundleScript {
   async run(segments: string[]): Promise<void> { await new DevScript(this.repoRoot, this.repoRoot, this.invocation).run(segments); }
 }
 if(isMainModuleV1(import.meta.url)){
- const router = new ScriptRouter(import.meta.dirname).register("dev", OwnedDevScript).register("build", BuildScript).register("test", TestScript).register("install",InstallScript).register("test-install",InstallationTestScript);
+ const router = new ScriptRouter(import.meta.dirname).register("dev", OwnedDevScript).register("build", BuildScript).register("install",PublishingInstallScript).register("test-install",InstallationTestScript);
  await receiveScriptProcessInvocation(process.env, original => runScriptMain(router, { invocation: original }));
 }

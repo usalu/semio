@@ -1,7 +1,7 @@
 //! 🗄️ `db_storage` — the pluggable storage substrate seam for the `db` crate family: the trait
 //! family (`WalStorage`, `SnapshotStorage`, `PayloadStorage`, `CatalogStorage`,
 //! `IndexStorage`, `LeaseStorage`) every backend (this crate's `MemoryStorage`/`FsStorage`, plus
-//! the sibling `db_storage_sqlite`/`db_storage_postgres`/`db_storage_neo4j` modules) implements
+//! the sibling `db_storage_log`/`db_storage_postgres`/`db_storage_neo4j` modules) implements
 //! identically, so `db_engine`/the `db` facade select a backend via [`DbBackend`] at
 //! `Database::open` rather than at compile time. Frozen contract:
 //! `.🧬semio/🦑️repo/🎫️tickets/26/07/27/INTRODUCE-DB-PROTOCOL-COMMAND-LAYER-AND-VCS-SLIMMING/contract.md`
@@ -34,14 +34,14 @@
 //! `db_storage_neo4j`'s `neo4rs`) `.await` their already-async bodies **on the bounded runtime their
 //! driver is bound to**, reached through the [`DbIoAsyncDriverRuntime`] interface and never polled on
 //! a pool worker (a pool worker has no foreign runtime context — see that trait's doc); genuinely-blocking
-//! backends (this crate's own `FsStorage`, plus the sibling `db_storage_sqlite`) cross the
+//! backends (this crate's own `FsStorage`, plus the sibling `db_storage_log`) cross the
 //! sync/async boundary through schema-first [`DbIoTask`] owners submitted to the ONE
 //! process-wide `semio_framework_async::WorkerPool` on
 //! `Lane::Io` — never a private `tokio::runtime` (this crate names no `tokio` at all; see the
 //! repo's "`tokio` only in `🛎️services`" rule) and never `HostAsyncRuntime::run_blocking` (removed
 //! from that trait — Phase 1 of `26/08/20/INTERACTIVE-JOB-RUNTIME-REFACTOR`; callers now submit
 //! directly to a `WorkerPool`). `MemoryStorage` (no real I/O) simply resolves immediately.
-//! `FsStorage`/`SqliteStorage` construction requires that process pool; no pool-less or inline
+//! `FsStorage`/`LogStorage` construction requires that process pool; no pool-less or inline
 //! blocking fallback exists, including for CLI and batch entry points.
 //!
 //! 🧊️ `FsStorage` (this crate's zero-touch default, behind the default `fs` feature) is native-only
@@ -52,8 +52,7 @@
 extern crate semio_os_kernel as pack;
 
 #[cfg(test)]
-#[path = "../../../../../🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/🦀️.rs"]
-pub(crate) mod test_allocation;
+pub(crate) use semio_framework_trace_memory_testing as test_allocation;
 #[cfg(test)]
 use semio_framework_value_testing_allocator as _;
 

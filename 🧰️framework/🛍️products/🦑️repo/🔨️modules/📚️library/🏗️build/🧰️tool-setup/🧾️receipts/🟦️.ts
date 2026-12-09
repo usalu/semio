@@ -2,6 +2,7 @@ import {mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧾️ The authored receipt rule of the tool setup. @see ./🧬️schema/🔣️.json */
 export const TOOL_RECEIPT_POLICY_V1=schema.definitions.Policy.const;
@@ -28,7 +29,7 @@ export function toolReceiptKeptLineV1(receipt:ToolReceiptV1,nowMs:number):string
 /** 🗄️ Where receipts and queue markers live: one document per tool. */
 export type ToolReceiptStoreV1=Readonly<{read(id:string):ToolReceiptV1|undefined;write(receipt:ToolReceiptV1):void;queuedSince(id:string):number|undefined;queue(id:string,sinceMs:number):void;release(id:string):void}>;
 
-const named=(id:string):string=>{if(!/^[a-z0-9][a-z0-9._-]*$/u.test(id))throw Error("Unnamed tool receipt");return id;};
+const named=(id:string):string=>{if(!/^[a-z0-9][a-z0-9._-]*$/u.test(id))throw refuseBuildV1("failed","tool-setup.unnamed-tool-receipt");return id;};
 const keep=(file:string,text:string):void=>{
  mkdirSync(join(file,".."),{recursive:true});
  const temporary=`${file}.${process.pid}.tmp`;

@@ -107,7 +107,7 @@ pub(super) fn evaluate_connection(annex: AnnexChoice, params: &AnnexParams, c: &
         ))
         .remedy(Remedy::one_of(
             conn_subject(c, "strengthClass"),
-            strength_class_options().iter().map(|s| s.to_string()).collect(),
+            strength_class_options().iter().map(|s| s.to_ascii_lowercase()).collect(),
             loc("Select a tabulated strength class (EN 338 / EN 14080).", "Tabellierte Festigkeitsklasse wählen (EN 338 / EN 14080)."),
         ))
         .annex(annex)

@@ -74,6 +74,6 @@ Feature: A cast manifest becomes figure-only frames
     Then it reports `[cast 1/1] quick`, writes the cast and exits 0 instead of doing nothing silently
 
   Scenario: Cancellation and bad input leave nothing behind
-    Given an aborted signal, an unknown cast id and a `--lang` flag
+    Given an aborted signal, an unknown cast id and a `--language` flag
     When the exporter runs
     Then it throws before writing a cast folder

@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-native-build-component-pass"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The cargo component pass of the native build: the pass arguments, the cargo message reading, the warden retry classification, the storage gate math and the ComponentPass implementation that runs one Cargo pass through the repo cargo session"
+
+[package.metadata.semio]
+role = "library"
+id = "native-build-component-pass"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-plugin-build-driver-stages = { path = "../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📦️packages/🦀️rust" }
+semio-plugin-describe-emitter = { path = "../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-repo-build-profile = { path = "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📦️packages/🦀️rust" }
+semio-framework-repo-cargo-generated-sources = { path = "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/📦️packages/🦀️rust" }

@@ -4,7 +4,7 @@
 #
 # Summary: `powershell -NoProfile -ExecutionPolicy Bypass -File "<this file>" <GroupId> <OriginId> [-ArchivePath <directory>] [-FirstMachine | -Server] [-User <DOMAIN\account>] [-Plan] [-Force] [-RelocateFrom <worktree>]`
 # The script needs the topology file next to it (..\🔣️.json): the early steps run before the repo launcher exists and read the worktree path and the NFS export from it; the topology command re-derives the same values later and the script refuses any difference. -User must be the account that runs this elevated shell, because the repository's native bootstrap installs the tools per account.
-# Steps: LongPathsEnabled, canonical worktree directory, the attribute and name cache of the store client (SMB: Set-SmbClientConfiguration, NFS: registry values of Client for NFS), Client for NFS and the store mount, the Windows Time service, bootstrap archive (sha256 verified against manifest.json, extracted with the system tar.exe, which is bsdtar and reads the pax UTF-8 names), the standalone `repo` launcher (built from the checkout by the launcher installer, needs neither winget nor a compiler), the remount task, the cache environment (Machine scope), the replica and daily compact scheduled tasks, `bootstrap-settle`, `join`, task start, and only then, as the last step, the repository's native bootstrap (winget packages, the C++ Build Tools, Node.js, Rust, .NET, uv, `repo-mcp:install`, `workspace:setup`).
+# Steps: LongPathsEnabled, canonical worktree directory, the attribute and name cache of the store client (SMB: Set-SmbClientConfiguration, NFS: registry values of Client for NFS), Client for NFS and the store mount, the Windows Time service, kernel memory dumps (CrashDumpEnabled=7) and no sleep or hibernation on AC power, bootstrap archive (sha256 verified against manifest.json, extracted with the system tar.exe, which is bsdtar and reads the pax UTF-8 names), the standalone `repo` launcher (built from the checkout by the launcher installer, needs neither winget nor a compiler), the remount task, the cache environment (Machine scope), the replica and daily compact scheduled tasks, `bootstrap-settle`, `join`, task start, and only then, as the last step, the repository's native bootstrap (winget packages, the C++ Build Tools, Node.js, Rust, .NET, uv, `repo-mcp:install`, `workspace:setup`).
 # Fleet enrollment uses a small native seed. The machine is already syncing when full developer setup runs, so a fix for a broken build can arrive through the shared worktree. The native bootstrap runs last with its output in .cache\f\native-bootstrap.log (ignored local state); the completion marker .cache\f\native-bootstrap.done is written only after it succeeded. When it fails (or winget is missing), the script prints in English the failing command and the log, leaves the marker absent so that the next run retries it, and exits with code 3; the fleet setup stays as it is. `preflight` shows the same state as the warning `native-build`.
 # Exit codes: 0 fleet ready and native build complete; 1 error (the script threw, nothing after the failing step ran); 3 fleet ready, native build pending (the machine syncs; run the script again after the cause is fixed or the fix has arrived). 5 the fleet code of the checkout is older than this script and the store offers no newer sealed code (a fleet command failed on an unknown option or a missing module; the message names the checkout; nothing after that step ran).
 # Fleet code is never older than this script: before its first Invoke-Fleet or Invoke-Replica call on a checkout that has not joined yet (an old checkout to adopt, a tree just extracted from the bootstrap archive, a relocation target) the script reads the digest that the group server attests from the store, verifies the sealed code snapshot of that digest (v1\bootstrap\code\<digest>\sealed.json: size and sha256 of every file) and copies each sealed file into the worktree; every replaced file that differs is kept under .cache\f\lost\provision-code-<stamp>\<path>, nothing is deleted, and the counts replaced / added / identical are printed. -Plan does the same (the plan cannot run on older code). A joined machine, a server and the first machine are skipped: their replica keeps the code current. The kit this script comes from is published by the group server from the same sealed files (v1\bootstrap\kit, receipt published).
@@ -184,7 +184,7 @@ function Invoke-Fleet([string[]]$Arguments) {
     $env:SEMIO_WORKSPACE_ROOT = $Worktree
     $script = Join-Path (Join-Path $Worktree $TopologyRelative) '📜️script.ts'
     Push-Location $Worktree
-    try { return Invoke-Guarded $script $Arguments } finally { Pop-Location }
+    try { return Invoke-Guarded $script (@($Arguments[0], '--addresses', "$StoreOrigin=$NfsHost") + @($Arguments | Select-Object -Skip 1)) } finally { Pop-Location }
 }
 
 function Invoke-Replica([string[]]$Arguments) {
@@ -332,6 +332,20 @@ if (-not $time) { Say 'WARNING: the Windows Time service (w32time) is missing: a
     Say "time source: $((& w32tm.exe /query /source) -join ' ')"
 }
 
+Say 'step 3c: crash dump capture and power'
+$crashControl = 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'
+$crashDump = (Get-ItemProperty -Path $crashControl -Name CrashDumpEnabled -ErrorAction SilentlyContinue).CrashDumpEnabled
+if ($crashDump -in 1, 2, 7) { Say "unchanged CrashDumpEnabled = $crashDump" } else {
+    New-ItemProperty -Path $crashControl -Name CrashDumpEnabled -Value 7 -PropertyType DWord -Force | Out-Null
+    Say "set CrashDumpEnabled = 7 (automatic memory dump, was $crashDump): the next kernel crash keeps the driver stack; applies after the next restart"
+}
+if ((Get-CimInstance Win32_ComputerSystem).AutomaticManagedPagefile -ne $true) { Say 'WARNING: the page file is not system managed: a kernel memory dump needs a page file on the system drive that can hold it' }
+foreach ($timeout in 'standby-timeout-ac', 'hibernate-timeout-ac') {
+    & powercfg.exe /change $timeout 0
+    if ($LASTEXITCODE -ne 0) { throw "powercfg /change $timeout 0 failed with exit code $LASTEXITCODE" }
+}
+Say 'a worker never sleeps or hibernates on AC power: sleep stops builds and the replica, and power transitions are where the fleet saw bugchecks 0x9F and 0xA0'
+
 Say 'step 4: bootstrap archive into the empty worktree'
 $nativeScript = Join-Path $Worktree $NativeBootstrap
 $adopt = $false
@@ -409,7 +423,7 @@ if (Get-Command repo -ErrorAction SilentlyContinue) { Say 'repo launcher present
     Say "installed the launcher in $LauncherBin and put it on the user PATH"
 }
 
-$facts = @(Invoke-Fleet @('facts', '--group', $GroupId, '--platform', 'windows', '--shell', 'powershell', '--addresses', "$StoreOrigin=$NfsHost") | Where-Object { $_ -like '$FLEET_*' })
+$facts = @(Invoke-Fleet @('facts', '--group', $GroupId, '--platform', 'windows', '--shell', 'powershell') | Where-Object { $_ -like '$FLEET_*' })
 if ($facts.Count -eq 0) { throw 'The topology command printed no facts.' }
 foreach ($fact in $facts) {
     $match = [regex]::Match($fact, '^\$(FLEET_[A-Z0-9_]+)=''((?:[^'']|'''')*)''$')

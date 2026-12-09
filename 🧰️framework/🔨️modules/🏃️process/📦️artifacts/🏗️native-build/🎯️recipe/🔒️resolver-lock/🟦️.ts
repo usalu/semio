@@ -10,6 +10,7 @@ import {requireIssuedResourceControlRefinementV1} from "../../../../📦️packa
 import {cargoProvenancePhysicalControlV1} from "../../🧾️receipt/🟦️.ts";
 import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../../💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
 export { CARGO_RESOLVER_LOCK_KEY_V1 } from "./📋️argument/🟦️.ts";
 type Scope={control:ResourceLeaseControl;storage:NativeStorageReservationV1;source:string;path:string;digest:string;closure:string;roots:readonly string[]};
@@ -28,7 +29,7 @@ export async function withCargoResolverLockV1<T>(
  workspace:string,directory:string,roots:readonly string[],storage:NativeStorageReservationV1,control:ResourceLeaseControl,body:(lock:CargoResolverLockV1)=>Promise<T>,
 ):Promise<T>{
  requireNativeStorageReservationV1(storage,control);
- if(storage.allocation.kind!=="compiler-workspace"||!roots.length)throw Error("Selected compiler workspace and Cargo lock roots required");
+ if(storage.allocation.kind!=="compiler-workspace"||!roots.length)throw refuseNativeBuildV1("invalid","recipe.selected-compiler-workspace-and-cargo-lock-roots");
  await storage.recheck();
  const source=join(resolve(workspace),"Cargo.lock"),observed=await readLive(source,control);
  requireNativeStoragePathV1(storage.backing.root,directory);
@@ -51,7 +52,7 @@ export async function withCargoResolverLockV1<T>(
 /** 🪪️ Projects only the actual live compiler-owned resolver lock. */
 export function cargoResolverLockViewV1(lock:CargoResolverLockV1,control:ResourceLeaseControl):Readonly<{source:string;path:string;argument:string;digest:string}>{
  const scope=scopes.get(lock);
- if(!scope)throw Error("Live owned Cargo resolver lock required");
+ if(!scope)throw refuseNativeBuildV1("invalid","recipe.live-owned-cargo-resolver-lock-required");
  requireIssuedResourceControlRefinementV1(scope.control,control);
  requireNativeStorageReservationV1(scope.storage,control);
  return Object.freeze({source:scope.source,path:scope.path,argument:CARGO_RESOLVER_LOCK_KEY_V1+JSON.stringify(scope.path),digest:scope.digest});
@@ -71,7 +72,7 @@ export async function recheckCargoResolverLockV1(lock:CargoResolverLockV1,contro
  const view=cargoResolverLockViewV1(lock,control),scope=scopes.get(lock)!;
  await scope.storage.recheck();
  const pinned=await readPhysicalFileV1(view.path,physical(control));
- if(pinned.claim.sha256!==view.digest)throw Error("Owned Cargo resolver lock bytes changed");
+ if(pinned.claim.sha256!==view.digest)throw refuseNativeBuildV1("failed","recipe.owned-cargo-resolver-lock-bytes-changed");
  const real=await readLive(view.source,control);
  if(real.claim.sha256!==view.digest&&projectCargoLockClosureV1(real.bytes,scope.roots).digest!==scope.closure)throw concurrentEditV1("input",view.source,"Cargo.lock changed in the packages the build depends on","build");
 }

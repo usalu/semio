@@ -1,468 +1,559 @@
 {
- "version": 1,
- "requests": [
-  {
-   "id": "a-en",
-   "args": [
-    "run",
-    "core:build",
-    "--lang=en"
-   ],
-   "keys": {
-    "core:build": "k1",
-    "util:build": "k2"
-   },
-   "generationKey": "generation-1"
-  },
-  {
-   "id": "b-de-json-agent",
-   "args": [
-    "run",
-    "core:build",
-    "--lang",
-    "de",
-    "--json",
-    "--agent=other"
-   ],
-   "keys": {
-    "util:build": "k2",
-    "core:build": "k1"
-   },
-   "generationKey": "generation-2"
-  },
-  {
-   "id": "c-no-presentation",
-   "args": [
-    "run",
-    "core:build"
-   ],
-   "keys": {
-    "core:build": "k1",
-    "util:build": "k2",
-    "app:build": "unrelated"
-   },
-   "generationKey": "generation-3"
-  },
-  {
-   "id": "d-input-changed",
-   "args": [
-    "run",
-    "core:build"
-   ],
-   "keys": {
-    "core:build": "k1-edited",
-    "util:build": "k2"
-   },
-   "generationKey": "generation-1"
-  },
-  {
-   "id": "e-skip-cache",
-   "args": [
-    "run",
-    "core:build",
-    "--skip-cache"
-   ],
-   "keys": {
-    "core:build": "k1",
-    "util:build": "k2"
-   },
-   "generationKey": "generation-1"
-  },
-  {
-   "id": "f-order-ab",
-   "args": [
-    "run-many",
-    "--targets=build",
-    "--projects=a,b"
-   ],
-   "keys": {
-    "core:build": "k1",
-    "util:build": "k2"
-   },
-   "generationKey": "generation-1"
-  },
-  {
-   "id": "g-order-ba",
-   "args": [
-    "run-many",
-    "--projects=a,b",
-    "--targets=build"
-   ],
-   "keys": {
-    "core:build": "k1",
-    "util:build": "k2"
-   },
-   "generationKey": "generation-1"
-  },
-  {
-   "id": "h-forward-en",
-   "args": [
-    "run",
-    "core:build",
-    "--",
-    "--lang=en"
-   ],
-   "keys": {
-    "core:build": "k1",
-    "util:build": "k2"
-   },
-   "generationKey": "generation-1"
-  },
-  {
-   "id": "i-forward-de",
-   "args": [
-    "run",
-    "core:build",
-    "--",
-    "--lang=de"
-   ],
-   "keys": {
-    "core:build": "k1",
-    "util:build": "k2"
-   },
-   "generationKey": "generation-1"
-  },
-  {
-   "id": "j-keyless-1",
-   "args": [
-    "run",
-    "core:build"
-   ],
-   "keys": {},
-   "generationKey": "generation-1"
-  },
-  {
-   "id": "k-keyless-1-again",
-   "args": [
-    "run",
-    "core:build",
-    "--lang=de"
-   ],
-   "keys": {},
-   "generationKey": "generation-1"
-  },
-  {
-   "id": "l-keyless-2",
-   "args": [
-    "run",
-    "core:build"
-   ],
-   "keys": {},
-   "generationKey": "generation-2"
-  }
- ],
- "groups": [
-  [
-   "a-en",
-   "b-de-json-agent",
-   "c-no-presentation"
-  ],
-  [
-   "d-input-changed"
-  ],
-  [
-   "e-skip-cache"
-  ],
-  [
-   "f-order-ab"
-  ],
-  [
-   "g-order-ba"
-  ],
-  [
-   "h-forward-en"
-  ],
-  [
-   "i-forward-de"
-  ],
-  [
-   "j-keyless-1",
-   "k-keyless-1-again"
-  ],
-  [
-   "l-keyless-2"
-  ]
- ],
- "scopes": {
-  "core:build": [
-   "core:build",
-   "util:build"
-  ]
- },
- "retries": [
-  {
-   "id": "inputs-changed-first",
-   "breakRetries": 2,
-   "attempt": 0,
-   "failed": "f1",
-   "current": "f2",
-   "expected": "retry"
-  },
-  {
-   "id": "inputs-changed-last-attempt",
-   "breakRetries": 2,
-   "attempt": 1,
-   "failed": "f1",
-   "current": "f3",
-   "expected": "retry"
-  },
-  {
-   "id": "attempts-used",
-   "breakRetries": 2,
-   "attempt": 2,
-   "failed": "f1",
-   "current": "f4",
-   "expected": "fail"
-  },
-  {
-   "id": "inputs-unchanged",
-   "breakRetries": 2,
-   "attempt": 0,
-   "failed": "f1",
-   "current": "f1",
-   "expected": "fail"
-  },
-  {
-   "id": "retries-disabled",
-   "breakRetries": 0,
-   "attempt": 0,
-   "failed": "f1",
-   "current": "f2",
-   "expected": "fail"
-  }
- ],
- "retryPlanReads": {
-  "unchanged": 1,
-  "exhausted": 2,
-  "cancelled": 0,
-  "aborted": 0
- },
- "cargo": {
-  "crates": {
-   "a": {
-    "dir": "crates/a",
-    "deps": [
-     "b"
-    ],
-    "files": {
-     "Cargo.toml": "[package]\nname=\"a\"",
-     "src/lib.rs": "pub fn a(){}"
-    }
-   },
-   "b": {
-    "dir": "crates/b",
-    "deps": [],
-    "files": {
-     "Cargo.toml": "[package]\nname=\"b\"",
-     "src/lib.rs": "pub fn b(){}",
-     "build.rs": "fn main(){}"
-    },
-    "mounts": {
-     "mount/b": {
-      "shim.rs": "pub fn shim(){}"
-     }
-    }
-   },
-   "c": {
-    "dir": "crates/c",
-    "deps": [
-     "a"
-    ],
-    "files": {
-     "Cargo.toml": "[package]\nname=\"c\"",
-     "src/lib.rs": "pub fn c(){}"
-    }
-   }
-  },
-  "rootFiles": {
-   "Cargo.toml": "[workspace]",
-   "Cargo.lock": "lock-1",
-   "rust-toolchain.toml": "stable"
-  },
-  "worlds": {
-   "base": {},
-   "edit-b": {
-    "crates": {
-     "b": {
-      "src/lib.rs": "pub fn b(){ /* edit */ }"
-     }
-    }
-   },
-   "edit-c": {
-    "crates": {
-     "c": {
-      "src/lib.rs": "pub fn c(){ /* edit */ }"
-     }
-    }
-   },
-   "edit-lock": {
-    "root": {
-     "Cargo.lock": "lock-2"
-    }
-   },
-   "edit-flags": {
-    "environment": {
-     "RUSTFLAGS": "-C target-cpu=native"
-    }
-   },
-   "runtime-input-a": {
-    "environment": {
-     "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_PATH,TEST_ARTIFACT_SHA256",
-     "TEST_ARTIFACT_PATH": "/owned/a.wasm",
-     "TEST_ARTIFACT_SHA256": "same"
-    }
-   },
-   "runtime-input-b": {
-    "environment": {
-     "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_PATH,TEST_ARTIFACT_SHA256",
-     "TEST_ARTIFACT_PATH": "/owned/b.wasm",
-     "TEST_ARTIFACT_SHA256": "same"
-    }
-   },
-   "runtime-input-same": {
-    "environment": {
-     "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_SHA256,TEST_ARTIFACT_PATH",
-     "TEST_ARTIFACT_PATH": "/owned/a.wasm",
-     "TEST_ARTIFACT_SHA256": "same",
-     "UNDECLARED": "ignored"
-    }
-   },
-   "runtime-input-missing": {
-    "environment": {
-     "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_PATH"
-    }
-   },
-   "runtime-input-invalid": {
-    "environment": {
-     "SEMIO_CARGO_RUNTIME_INPUTS": "BAD=NAME"
-    }
-   },
-   "edit-mount": {
-    "mounts": {
-     "b": {
-      "mount/b": {
-       "shim.rs": "pub fn shim(){ /* edit */ }"
-      }
-     }
-    }
-   }
-  },
+  "version": 1,
   "requests": [
-   {
-    "id": "workspace",
-    "args": [
-     "cargo",
-     "--store=shared",
-     "--",
-     "check",
-     "--workspace"
+    {
+      "id": "a-en",
+      "args": [
+        "run",
+        "core:build",
+        "--language=en"
+      ],
+      "keys": {
+        "core:build": "k1",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "b-de-json-agent",
+      "args": [
+        "run",
+        "core:build",
+        "--language",
+        "de",
+        "--json",
+        "--agent=other"
+      ],
+      "keys": {
+        "util:build": "k2",
+        "core:build": "k1"
+      },
+      "generationKey": "generation-2"
+    },
+    {
+      "id": "c-no-presentation",
+      "args": [
+        "run",
+        "core:build"
+      ],
+      "keys": {
+        "core:build": "k1",
+        "util:build": "k2",
+        "app:build": "unrelated"
+      },
+      "generationKey": "generation-3"
+    },
+    {
+      "id": "d-input-changed",
+      "args": [
+        "run",
+        "core:build"
+      ],
+      "keys": {
+        "core:build": "k1-edited",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "e-skip-cache",
+      "args": [
+        "run",
+        "core:build",
+        "--skip-cache"
+      ],
+      "keys": {
+        "core:build": "k1",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "f-order-ab",
+      "args": [
+        "run-many",
+        "--targets=build",
+        "--projects=a,b"
+      ],
+      "keys": {
+        "core:build": "k1",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "g-order-ba",
+      "args": [
+        "run-many",
+        "--projects=a,b",
+        "--targets=build"
+      ],
+      "keys": {
+        "core:build": "k1",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "h-forward-en",
+      "args": [
+        "run",
+        "core:build",
+        "--",
+        "--language=en"
+      ],
+      "keys": {
+        "core:build": "k1",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "i-forward-de",
+      "args": [
+        "run",
+        "core:build",
+        "--",
+        "--language=de"
+      ],
+      "keys": {
+        "core:build": "k1",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "j-keyless-1",
+      "args": [
+        "run",
+        "core:build"
+      ],
+      "keys": {},
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "k-keyless-1-again",
+      "args": [
+        "run",
+        "core:build",
+        "--language=de"
+      ],
+      "keys": {},
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "l-keyless-2",
+      "args": [
+        "run",
+        "core:build"
+      ],
+      "keys": {},
+      "generationKey": "generation-2"
+    },
+    {
+      "id": "m-install-1",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "keys": {
+        "core:build": "k1",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "n-install-changed-inputs",
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--language=de"
+      ],
+      "keys": {
+        "core:build": "k9",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "p-install-parallel-tuned",
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--parallel=8"
+      ],
+      "keys": {
+        "core:build": "k1",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "q-install-release",
+      "args": [
+        "run",
+        "repo-mcp:install:release"
+      ],
+      "keys": {
+        "core:build": "k7",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    },
+    {
+      "id": "o-other-run-changed-inputs",
+      "args": [
+        "run",
+        "core:build"
+      ],
+      "keys": {
+        "core:build": "k9",
+        "util:build": "k2"
+      },
+      "generationKey": "generation-1"
+    }
+  ],
+  "groups": [
+    [
+      "a-en",
+      "b-de-json-agent",
+      "c-no-presentation"
     ],
-    "cwd": "",
-    "environment": {}
-   },
-   {
-    "id": "pkg-a",
-    "args": [
-     "cargo",
-     "--store=shared",
-     "--configuration=prototype",
-     "--",
-     "check",
-     "-p",
-     "a",
-     "--lib"
+    [
+      "d-input-changed"
     ],
-    "cwd": "",
-    "environment": {}
-   },
-   {
-    "id": "pkg-a-lang",
-    "args": [
-     "cargo",
-     "--store=shared",
-     "--configuration=prototype",
-     "--",
-     "check",
-     "--package=a",
-     "--lib"
+    [
+      "e-skip-cache"
     ],
-    "cwd": "",
-    "environment": {}
-   },
-   {
-    "id": "pkg-a-release",
-    "args": [
-     "cargo",
-     "--store=shared",
-     "--",
-     "check",
-     "-p",
-     "a",
-     "--release"
+    [
+      "f-order-ab"
     ],
-    "cwd": "",
-    "environment": {}
-   },
-   {
-    "id": "pkg-b",
-    "args": [
-     "cargo",
-     "--store=shared",
-     "--",
-     "check",
-     "-p",
-     "b"
+    [
+      "g-order-ba"
     ],
-    "cwd": "",
-    "environment": {}
-   },
-   {
-    "id": "cwd-c",
-    "args": [
-     "cargo",
-     "--store=shared",
-     "--",
-     "check"
+    [
+      "h-forward-en"
     ],
-    "cwd": "crates/c/src",
-    "environment": {}
-   },
-   {
-    "id": "workspace-minus-c",
-    "args": [
-     "cargo",
-     "--store=shared",
-     "--",
-     "check",
-     "--workspace",
-     "--exclude",
-     "c"
+    [
+      "i-forward-de"
     ],
-    "cwd": "",
-    "environment": {}
-   },
-   {
-    "id": "unknown",
-    "args": [
-     "cargo",
-     "--store=shared",
-     "--",
-     "check",
-     "-p",
-     "nope"
+    [
+      "j-keyless-1",
+      "k-keyless-1-again"
     ],
-    "cwd": "",
-    "environment": {}
-   },
-   {
-    "id": "no-command",
-    "args": [
-     "cargo",
-     "--store=shared"
+    [
+      "l-keyless-2"
     ],
-    "cwd": "",
-    "environment": {}
-   }
+    [
+      "m-install-1",
+      "n-install-changed-inputs",
+      "p-install-parallel-tuned",
+      "q-install-release"
+    ],
+    [
+      "o-other-run-changed-inputs"
+    ]
+  ],
+  "scopes": {
+    "core:build": [
+      "core:build",
+      "util:build"
+    ]
+  },
+  "retries": [
+    {
+      "id": "inputs-changed-first",
+      "breakRetries": 2,
+      "attempt": 0,
+      "failed": "f1",
+      "current": "f2",
+      "expected": "retry"
+    },
+    {
+      "id": "inputs-changed-last-attempt",
+      "breakRetries": 2,
+      "attempt": 1,
+      "failed": "f1",
+      "current": "f3",
+      "expected": "retry"
+    },
+    {
+      "id": "attempts-used",
+      "breakRetries": 2,
+      "attempt": 2,
+      "failed": "f1",
+      "current": "f4",
+      "expected": "fail"
+    },
+    {
+      "id": "inputs-unchanged",
+      "breakRetries": 2,
+      "attempt": 0,
+      "failed": "f1",
+      "current": "f1",
+      "expected": "fail"
+    },
+    {
+      "id": "retries-disabled",
+      "breakRetries": 0,
+      "attempt": 0,
+      "failed": "f1",
+      "current": "f2",
+      "expected": "fail"
+    }
+  ],
+  "retryPlanReads": {
+    "unchanged": 1,
+    "exhausted": 2,
+    "cancelled": 0,
+    "aborted": 0
+  },
+  "cargo": {
+    "crates": {
+      "a": {
+        "dir": "crates/a",
+        "deps": [
+          "b"
+        ],
+        "files": {
+          "Cargo.toml": "[package]\nname=\"a\"",
+          "src/lib.rs": "pub fn a(){}"
+        }
+      },
+      "b": {
+        "dir": "crates/b",
+        "deps": [],
+        "files": {
+          "Cargo.toml": "[package]\nname=\"b\"",
+          "src/lib.rs": "pub fn b(){}",
+          "build.rs": "fn main(){}"
+        },
+        "mounts": {
+          "mount/b": {
+            "shim.rs": "pub fn shim(){}"
+          }
+        }
+      },
+      "c": {
+        "dir": "crates/c",
+        "deps": [
+          "a"
+        ],
+        "files": {
+          "Cargo.toml": "[package]\nname=\"c\"",
+          "src/lib.rs": "pub fn c(){}"
+        }
+      }
+    },
+    "rootFiles": {
+      "Cargo.toml": "[workspace]",
+      "Cargo.lock": "lock-1",
+      "rust-toolchain.toml": "stable"
+    },
+    "worlds": {
+      "base": {},
+      "edit-b": {
+        "crates": {
+          "b": {
+            "src/lib.rs": "pub fn b(){ /* edit */ }"
+          }
+        }
+      },
+      "edit-c": {
+        "crates": {
+          "c": {
+            "src/lib.rs": "pub fn c(){ /* edit */ }"
+          }
+        }
+      },
+      "edit-lock": {
+        "root": {
+          "Cargo.lock": "lock-2"
+        }
+      },
+      "edit-flags": {
+        "environment": {
+          "RUSTFLAGS": "-C target-cpu=native"
+        }
+      },
+      "runtime-input-a": {
+        "environment": {
+          "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_PATH,TEST_ARTIFACT_SHA256",
+          "TEST_ARTIFACT_PATH": "/owned/a.wasm",
+          "TEST_ARTIFACT_SHA256": "same"
+        }
+      },
+      "runtime-input-b": {
+        "environment": {
+          "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_PATH,TEST_ARTIFACT_SHA256",
+          "TEST_ARTIFACT_PATH": "/owned/b.wasm",
+          "TEST_ARTIFACT_SHA256": "same"
+        }
+      },
+      "runtime-input-same": {
+        "environment": {
+          "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_SHA256,TEST_ARTIFACT_PATH",
+          "TEST_ARTIFACT_PATH": "/owned/a.wasm",
+          "TEST_ARTIFACT_SHA256": "same",
+          "UNDECLARED": "ignored"
+        }
+      },
+      "runtime-input-missing": {
+        "environment": {
+          "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_PATH"
+        }
+      },
+      "runtime-input-invalid": {
+        "environment": {
+          "SEMIO_CARGO_RUNTIME_INPUTS": "BAD=NAME"
+        }
+      },
+      "edit-mount": {
+        "mounts": {
+          "b": {
+            "mount/b": {
+              "shim.rs": "pub fn shim(){ /* edit */ }"
+            }
+          }
+        }
+      }
+    },
+    "requests": [
+      {
+        "id": "workspace",
+        "args": [
+          "cargo",
+          "--store=shared",
+          "--",
+          "check",
+          "--workspace"
+        ],
+        "cwd": "",
+        "environment": {}
+      },
+      {
+        "id": "pkg-a",
+        "args": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "check",
+          "-p",
+          "a",
+          "--lib"
+        ],
+        "cwd": "",
+        "environment": {}
+      },
+      {
+        "id": "pkg-a-lang",
+        "args": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "check",
+          "--package=a",
+          "--lib"
+        ],
+        "cwd": "",
+        "environment": {}
+      },
+      {
+        "id": "pkg-a-release",
+        "args": [
+          "cargo",
+          "--store=shared",
+          "--",
+          "check",
+          "-p",
+          "a",
+          "--release"
+        ],
+        "cwd": "",
+        "environment": {}
+      },
+      {
+        "id": "pkg-b",
+        "args": [
+          "cargo",
+          "--store=shared",
+          "--",
+          "check",
+          "-p",
+          "b"
+        ],
+        "cwd": "",
+        "environment": {}
+      },
+      {
+        "id": "cwd-c",
+        "args": [
+          "cargo",
+          "--store=shared",
+          "--",
+          "check"
+        ],
+        "cwd": "crates/c/src",
+        "environment": {}
+      },
+      {
+        "id": "workspace-minus-c",
+        "args": [
+          "cargo",
+          "--store=shared",
+          "--",
+          "check",
+          "--workspace",
+          "--exclude",
+          "c"
+        ],
+        "cwd": "",
+        "environment": {}
+      },
+      {
+        "id": "unknown",
+        "args": [
+          "cargo",
+          "--store=shared",
+          "--",
+          "check",
+          "-p",
+          "nope"
+        ],
+        "cwd": "",
+        "environment": {}
+      },
+      {
+        "id": "no-command",
+        "args": [
+          "cargo",
+          "--store=shared"
+        ],
+        "cwd": "",
+        "environment": {}
+      }
+    ]
+  },
+  "follows": [
+    {
+      "id": "inputs-equal",
+      "installed": "d1",
+      "current": "d1",
+      "verdict": "reuse"
+    },
+    {
+      "id": "inputs-changed-during-wait",
+      "installed": "d1",
+      "current": "d2",
+      "verdict": "rerun"
+    },
+    {
+      "id": "holder-recorded-nothing",
+      "installed": null,
+      "current": "d1",
+      "verdict": "rerun"
+    }
   ]
- }
 }

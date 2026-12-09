@@ -441,6 +441,29 @@ function WorldOrbitControlsBridge({
   return null;
 }
 
+/** 🫥️ Number of camera changes inside one gesture after which it counts as a drag: a wheel notch reports exactly one change, a click none. */
+export const WORLD_NAVIGATION_DRAG_CHANGES = 2;
+
+/** 🚦️ Holds the scene's pointer events (hover raycast) off while the camera is being dragged and gives them back at the gesture's end, restoring only what it took. */
+export function createWorldNavigationEventGate(read: () => boolean, write: (enabled: boolean) => void): { readonly change: () => void; readonly end: () => void } {
+  let changes = 0;
+  let held = false;
+  return {
+    change() {
+      changes += 1;
+      if (held || changes < WORLD_NAVIGATION_DRAG_CHANGES || !read()) return;
+      held = true;
+      write(false);
+    },
+    end() {
+      changes = 0;
+      if (!held) return;
+      held = false;
+      write(true);
+    },
+  };
+}
+
 /** 🛰️ Orbit controls with injectable gate (specializations disable during drag/tools). */
 export function WorldOrbitGated(props: WorldOrbitGatedProps): ReactElement | null {
   const sceneCamera = useThree((state) => state.camera);
@@ -450,6 +473,9 @@ export function WorldOrbitGated(props: WorldOrbitGatedProps): ReactElement | nul
   const gate = props.controlsGate ?? false;
   const { snapGate } = useWorldOrbitViewSnapGate();
   const invalidate = useThree((s) => s.invalidate);
+  const storeApi = useThree((s) => s.get);
+  const setEvents = useThree((s) => s.setEvents);
+  const eventGate = reactHostPort.useMemo(() => createWorldNavigationEventGate(() => storeApi().events.enabled !== false, (enabled) => setEvents({ enabled })), [storeApi, setEvents]);
   const projection = props.projection ?? (camera instanceof ThreeOrthographicCamera ? "orthographic" : "perspective");
   const rotateEnabled = props.constraints?.rotate ?? true;
   const mouseButtonsIdle = reactHostPort.useMemo(() => resolveWorldOrbitMouseButtonsIdle(projection, rotateEnabled), [projection, rotateEnabled]);
@@ -497,13 +523,17 @@ export function WorldOrbitGated(props: WorldOrbitGatedProps): ReactElement | nul
       mouseButtons={mouseButtonsIdle}
       constraints={props.constraints}
       controlsKey={props.controlsKey}
-      onChange={() => invalidate()}
+      onChange={() => {
+        eventGate.change();
+        invalidate();
+      }}
       onStart={(source) => {
         invalidate();
         navigationSnapshotRef.current = captureNavigationSnapshot(source);
         props.onCameraNavigate?.(true);
       }}
       onEnd={(source) => {
+        eventGate.end();
         invalidate();
         props.onCameraNavigate?.(false);
         reportCamera(source);

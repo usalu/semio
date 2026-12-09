@@ -21,7 +21,7 @@ test("live React routes the declared boot set into required activation", () => {
   try {
     const boot = new Set(["procedural", "flow"]);
     for (const row of fixture.cases) {
-      const oracle = db.query<{required:number}, [string]>("select ?1 in ('generation3d', 'sourcing') as required").get(row.variant)!;
+      const oracle = db.query<{required:number}, [string]>("select ?1 in ('generation3d', 'sourcing', 'cad') as required").get(row.variant)!;
       expect(Boolean(oracle.required)).toBe(row.required);
       expect(route({variant:row.variant}, boot)).toBe(row.required ? boot : undefined);
     }

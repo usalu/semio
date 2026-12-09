@@ -1,0 +1,1029 @@
+{
+ "version": 1,
+ "about": "Inputs of the quiet-forecast case: stored estimate stores and the runs replayed over them; the expected forecasts are computed by the numpy oracle, never stored.",
+ "leaf": "run:build:@x/y:build",
+ "door": {
+  "args": [
+   "run",
+   "@x/y:build",
+   "--parallel=2"
+  ],
+  "nowMs": 1900000000000,
+  "quietRuns": [
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "quietPeakMegabytes": 1200,
+  "busyPeakMegabytes": 9000,
+  "activeMilliseconds": 8000,
+  "peakAtMilliseconds": 4000,
+  "holdMegabytes": 13500,
+  "reenteredPeakMegabytes": 100,
+  "quietObservedMegabytes": 600,
+  "outgrownObservedMegabytes": 6000,
+  "queueFreeWithinMilliseconds": 2500,
+  "growthLine": "^\\[capacity\\] run: Reservierung nach \\d+ s von \\d+ MB auf \\d+ MB vergrößert",
+  "language": "de_DE.UTF-8",
+  "expect": {
+   "inherited": true,
+   "queueFree": true,
+   "growLines": 0,
+   "grantsLeft": 0,
+   "quietReservedBelowMegabytes": 4096
+  }
+ },
+ "sequences": [
+  {
+   "name": "live store of 14:50 (every run learned busy), then hot no-ops of 500 MB a minute apart",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~busy": {
+      "samples": [
+       {
+        "atMs": 1899999880000,
+        "ratioBasisPoints": 9766,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899999280000,
+        "ratioBasisPoints": 31816,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998680000,
+        "ratioBasisPoints": 57559,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998080000,
+        "ratioBasisPoints": 39434,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899997480000,
+        "ratioBasisPoints": 11875,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899996880000,
+        "ratioBasisPoints": 9980,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899996280000,
+        "ratioBasisPoints": 30996,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899995680000,
+        "ratioBasisPoints": 9766,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900000060000,
+     "asked": false,
+     "peakMegabytes": 500
+    },
+    {
+     "nowMs": 1900000120000,
+     "asked": false,
+     "peakMegabytes": 500
+    },
+    {
+     "nowMs": 1900000180000,
+     "asked": false,
+     "peakMegabytes": 500
+    },
+    {
+     "nowMs": 1900000240000,
+     "asked": false,
+     "peakMegabytes": 500
+    },
+    {
+     "nowMs": 1900000300000,
+     "asked": false,
+     "peakMegabytes": 500
+    },
+    {
+     "nowMs": 1900000360000,
+     "asked": false,
+     "peakMegabytes": 500
+    }
+   ],
+   "afterNowMs": 1900000420000
+  },
+  {
+   "name": "live store, a course edit that outgrows the quiet size between no-ops",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~busy": {
+      "samples": [
+       {
+        "atMs": 1899999880000,
+        "ratioBasisPoints": 9766,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899999280000,
+        "ratioBasisPoints": 31816,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998680000,
+        "ratioBasisPoints": 57559,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998080000,
+        "ratioBasisPoints": 39434,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899997480000,
+        "ratioBasisPoints": 11875,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899996880000,
+        "ratioBasisPoints": 9980,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899996280000,
+        "ratioBasisPoints": 30996,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899995680000,
+        "ratioBasisPoints": 9766,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900000060000,
+     "asked": false,
+     "peakMegabytes": 520
+    },
+    {
+     "nowMs": 1900000090000,
+     "asked": false,
+     "peakMegabytes": 3409
+    },
+    {
+     "nowMs": 1900000110000,
+     "asked": false,
+     "peakMegabytes": 544
+    },
+    {
+     "nowMs": 1900000170000,
+     "asked": false,
+     "peakMegabytes": 517
+    },
+    {
+     "nowMs": 1900000230000,
+     "asked": false,
+     "peakMegabytes": 552
+    }
+   ],
+   "afterNowMs": 1900000290000
+  },
+  {
+   "name": "live store, a refresh whose executor asks, then no-ops after a long pause",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~busy": {
+      "samples": [
+       {
+        "atMs": 1899999880000,
+        "ratioBasisPoints": 9766,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899999280000,
+        "ratioBasisPoints": 31816,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998680000,
+        "ratioBasisPoints": 57559,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998080000,
+        "ratioBasisPoints": 39434,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899997480000,
+        "ratioBasisPoints": 11875,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899996880000,
+        "ratioBasisPoints": 9980,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899996280000,
+        "ratioBasisPoints": 30996,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899995680000,
+        "ratioBasisPoints": 9766,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900000060000,
+     "asked": true,
+     "peakMegabytes": 2156
+    },
+    {
+     "nowMs": 1900000090000,
+     "asked": false,
+     "peakMegabytes": 511
+    },
+    {
+     "nowMs": 1900002490000,
+     "asked": false,
+     "peakMegabytes": 511
+    },
+    {
+     "nowMs": 1900002550000,
+     "asked": false,
+     "peakMegabytes": 505
+    },
+    {
+     "nowMs": 1900006150000,
+     "asked": false,
+     "peakMegabytes": 498
+    }
+   ],
+   "afterNowMs": 1900006210000
+  },
+  {
+   "name": "an empty store: the first run of a class",
+   "store": {
+    "version": 1,
+    "classes": {}
+   },
+   "steps": [
+    {
+     "nowMs": 1900000000000,
+     "asked": false,
+     "peakMegabytes": 480
+    },
+    {
+     "nowMs": 1900000060000,
+     "asked": false,
+     "peakMegabytes": 470
+    },
+    {
+     "nowMs": 1900000120000,
+     "asked": false,
+     "peakMegabytes": 490
+    }
+   ],
+   "afterNowMs": 1900000180000
+  },
+  {
+   "name": "random 1",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~quiet": {
+      "samples": [
+       {
+        "atMs": 1899996000000,
+        "ratioBasisPoints": 9375,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899995400000,
+        "ratioBasisPoints": 13672,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900000060000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900000120000,
+     "asked": false,
+     "peakMegabytes": 480
+    },
+    {
+     "nowMs": 1900002020000,
+     "asked": false,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900002080000,
+     "asked": false,
+     "peakMegabytes": 4200
+    },
+    {
+     "nowMs": 1900002085000,
+     "asked": true,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900010085000,
+     "asked": false,
+     "peakMegabytes": 9000
+    }
+   ],
+   "afterNowMs": 1900010145000
+  },
+  {
+   "name": "random 2",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~busy": {
+      "samples": [
+       {
+        "atMs": 1899995800000,
+        "ratioBasisPoints": 82031,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899994600000,
+        "ratioBasisPoints": 13672,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     },
+     "run:build:@x/y:build~quiet": {
+      "samples": [
+       {
+        "atMs": 1899999400000,
+        "ratioBasisPoints": 54688,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998800000,
+        "ratioBasisPoints": 29297,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998200000,
+        "ratioBasisPoints": 29297,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899997600000,
+        "ratioBasisPoints": 82031,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899997000000,
+        "ratioBasisPoints": 9375,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899996400000,
+        "ratioBasisPoints": 9375,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899995200000,
+        "ratioBasisPoints": 54688,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900008000000,
+     "asked": false,
+     "peakMegabytes": 480
+    },
+    {
+     "nowMs": 1900009900000,
+     "asked": true,
+     "peakMegabytes": 4200
+    },
+    {
+     "nowMs": 1900009960000,
+     "asked": false,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900010560000,
+     "asked": false,
+     "peakMegabytes": 4200
+    },
+    {
+     "nowMs": 1900010620000,
+     "asked": false,
+     "peakMegabytes": 9000
+    },
+    {
+     "nowMs": 1900012520000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900013120000,
+     "asked": true,
+     "peakMegabytes": 2600
+    },
+    {
+     "nowMs": 1900013720000,
+     "asked": false,
+     "peakMegabytes": 9000
+    }
+   ],
+   "afterNowMs": 1900013780000
+  },
+  {
+   "name": "random 3",
+   "store": {
+    "version": 1,
+    "classes": {}
+   },
+   "steps": [
+    {
+     "nowMs": 1900000600000,
+     "asked": true,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900002500000,
+     "asked": false,
+     "peakMegabytes": 2600
+    },
+    {
+     "nowMs": 1900010500000,
+     "asked": false,
+     "peakMegabytes": 480
+    },
+    {
+     "nowMs": 1900018500000,
+     "asked": false,
+     "peakMegabytes": 2600
+    },
+    {
+     "nowMs": 1900018505000,
+     "asked": true,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900018510000,
+     "asked": false,
+     "peakMegabytes": 1100
+    },
+    {
+     "nowMs": 1900018570000,
+     "asked": true,
+     "peakMegabytes": 480
+    },
+    {
+     "nowMs": 1900026570000,
+     "asked": false,
+     "peakMegabytes": 1500
+    }
+   ],
+   "afterNowMs": 1900026630000
+  },
+  {
+   "name": "random 4",
+   "store": {
+    "version": 1,
+    "classes": {}
+   },
+   "steps": [
+    {
+     "nowMs": 1900001900000,
+     "asked": true,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900001960000,
+     "asked": false,
+     "peakMegabytes": 4200
+    },
+    {
+     "nowMs": 1900001965000,
+     "asked": false,
+     "peakMegabytes": 1100
+    },
+    {
+     "nowMs": 1900009965000,
+     "asked": true,
+     "peakMegabytes": 9000
+    },
+    {
+     "nowMs": 1900010025000,
+     "asked": false,
+     "peakMegabytes": 1100
+    },
+    {
+     "nowMs": 1900010625000,
+     "asked": false,
+     "peakMegabytes": 480
+    },
+    {
+     "nowMs": 1900011225000,
+     "asked": false,
+     "peakMegabytes": 4200
+    },
+    {
+     "nowMs": 1900013125000,
+     "asked": false,
+     "peakMegabytes": 700
+    }
+   ],
+   "afterNowMs": 1900013185000
+  },
+  {
+   "name": "random 5",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~quiet": {
+      "samples": [
+       {
+        "atMs": 1899996000000,
+        "ratioBasisPoints": 82031,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899995400000,
+        "ratioBasisPoints": 29297,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900008000000,
+     "asked": false,
+     "peakMegabytes": 9000
+    },
+    {
+     "nowMs": 1900008600000,
+     "asked": false,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900016600000,
+     "asked": true,
+     "peakMegabytes": 1100
+    },
+    {
+     "nowMs": 1900016605000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900016610000,
+     "asked": false,
+     "peakMegabytes": 480
+    },
+    {
+     "nowMs": 1900017210000,
+     "asked": true,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900017810000,
+     "asked": false,
+     "peakMegabytes": 480
+    },
+    {
+     "nowMs": 1900018410000,
+     "asked": false,
+     "peakMegabytes": 1500
+    }
+   ],
+   "afterNowMs": 1900018470000
+  },
+  {
+   "name": "random 6",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~busy": {
+      "samples": [
+       {
+        "atMs": 1899999395000,
+        "ratioBasisPoints": 9375,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     },
+     "run:build:@x/y:build~quiet": {
+      "samples": [
+       {
+        "atMs": 1899999995000,
+        "ratioBasisPoints": 9375,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998795000,
+        "ratioBasisPoints": 13672,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998195000,
+        "ratioBasisPoints": 54688,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899997595000,
+        "ratioBasisPoints": 29297,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900001900000,
+     "asked": false,
+     "peakMegabytes": 4200
+    },
+    {
+     "nowMs": 1900003800000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900005700000,
+     "asked": false,
+     "peakMegabytes": 2600
+    },
+    {
+     "nowMs": 1900007600000,
+     "asked": false,
+     "peakMegabytes": 2600
+    },
+    {
+     "nowMs": 1900008200000,
+     "asked": true,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900008260000,
+     "asked": false,
+     "peakMegabytes": 700
+    }
+   ],
+   "afterNowMs": 1900008320000
+  },
+  {
+   "name": "random 7",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~busy": {
+      "samples": [
+       {
+        "atMs": 1899993600000,
+        "ratioBasisPoints": 82031,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     },
+     "run:build:@x/y:build~quiet": {
+      "samples": [
+       {
+        "atMs": 1899996000000,
+        "ratioBasisPoints": 9375,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899995400000,
+        "ratioBasisPoints": 82031,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899994800000,
+        "ratioBasisPoints": 9375,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899994200000,
+        "ratioBasisPoints": 29297,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900000005000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900000065000,
+     "asked": false,
+     "peakMegabytes": 1100
+    },
+    {
+     "nowMs": 1900001965000,
+     "asked": false,
+     "peakMegabytes": 9000
+    },
+    {
+     "nowMs": 1900001970000,
+     "asked": false,
+     "peakMegabytes": 700
+    },
+    {
+     "nowMs": 1900002030000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900003930000,
+     "asked": false,
+     "peakMegabytes": 2600
+    }
+   ],
+   "afterNowMs": 1900003990000
+  },
+  {
+   "name": "random 8",
+   "store": {
+    "version": 1,
+    "classes": {}
+   },
+   "steps": [
+    {
+     "nowMs": 1900000005000,
+     "asked": false,
+     "peakMegabytes": 9000
+    },
+    {
+     "nowMs": 1900008005000,
+     "asked": false,
+     "peakMegabytes": 700
+    },
+    {
+     "nowMs": 1900009905000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900009910000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900009915000,
+     "asked": false,
+     "peakMegabytes": 1100
+    },
+    {
+     "nowMs": 1900010515000,
+     "asked": false,
+     "peakMegabytes": 480
+    }
+   ],
+   "afterNowMs": 1900010575000
+  },
+  {
+   "name": "random 9",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~busy": {
+      "samples": [
+       {
+        "atMs": 1899999395000,
+        "ratioBasisPoints": 5859,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     },
+     "run:build:@x/y:build~quiet": {
+      "samples": [
+       {
+        "atMs": 1899999995000,
+        "ratioBasisPoints": 5859,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900008000000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900008600000,
+     "asked": false,
+     "peakMegabytes": 2600
+    },
+    {
+     "nowMs": 1900009200000,
+     "asked": false,
+     "peakMegabytes": 1100
+    },
+    {
+     "nowMs": 1900009800000,
+     "asked": false,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900011700000,
+     "asked": false,
+     "peakMegabytes": 480
+    },
+    {
+     "nowMs": 1900013600000,
+     "asked": false,
+     "peakMegabytes": 1100
+    },
+    {
+     "nowMs": 1900014200000,
+     "asked": false,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900022200000,
+     "asked": false,
+     "peakMegabytes": 4200
+    }
+   ],
+   "afterNowMs": 1900022260000
+  },
+  {
+   "name": "random 10",
+   "store": {
+    "version": 1,
+    "classes": {
+     "run:build:@x/y:build~busy": {
+      "samples": [
+       {
+        "atMs": 1899999400000,
+        "ratioBasisPoints": 54688,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899998200000,
+        "ratioBasisPoints": 82031,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899997000000,
+        "ratioBasisPoints": 82031,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     },
+     "run:build:@x/y:build~quiet": {
+      "samples": [
+       {
+        "atMs": 1899998800000,
+        "ratioBasisPoints": 82031,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       },
+       {
+        "atMs": 1899997600000,
+        "ratioBasisPoints": 29297,
+        "activeMilliseconds": 0,
+        "peakAtMilliseconds": 0
+       }
+      ]
+     }
+    }
+   },
+   "steps": [
+    {
+     "nowMs": 1900008000000,
+     "asked": false,
+     "peakMegabytes": 4200
+    },
+    {
+     "nowMs": 1900016000000,
+     "asked": true,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900017900000,
+     "asked": false,
+     "peakMegabytes": 300
+    },
+    {
+     "nowMs": 1900019800000,
+     "asked": true,
+     "peakMegabytes": 1100
+    },
+    {
+     "nowMs": 1900021700000,
+     "asked": false,
+     "peakMegabytes": 4200
+    },
+    {
+     "nowMs": 1900029700000,
+     "asked": false,
+     "peakMegabytes": 2600
+    },
+    {
+     "nowMs": 1900030300000,
+     "asked": false,
+     "peakMegabytes": 1500
+    },
+    {
+     "nowMs": 1900030305000,
+     "asked": false,
+     "peakMegabytes": 700
+    }
+   ],
+   "afterNowMs": 1900030365000
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-event-log"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Append-only event log with checksummed frames, atomic commits and a rebuildable index"
+
+[package.metadata.semio]
+role = "framework"
+id = "event-log"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+
+[dev-dependencies]
+rusqlite = { version = "=0.38.0", features = ["bundled"] }

@@ -214,38 +214,54 @@ def validate_unit(t, rel, prio):
     if not t.exists(tests):
         out.append(row("semio-examples-tests-" + rel, K, prio))
     else:
-        if not t.exists(tests + "/🦀️.rs"):
+        kinds = [tests] + [tests + "/" + d for d in dirs(t, tests)]
+        if not any(t.exists(k + "/🦀️.rs") for k in kinds):
             out.append(row("semio-examples-test-rs-" + rel, K, prio))
-        if not t.exists(tests + "/🟦️.ts"):
+        if not any(t.exists(k + "/🟦️.ts") for k in kinds):
             out.append(row("semio-examples-test-ts-" + rel, K, prio))
     return out
 
 
 def examples(t, crates):
-    out = []
+    out, validated, owners = [], set(), set()
+
+    def has_subset_examples(base):
+        return any(
+            t.exists("%s/%s/%s/%s/%s/📚️examples" % (base, TAXONOMY["standardsDirName"], std, TAXONOMY["subsetsDirName"], sub))
+            for std in dirs(t, base + "/" + TAXONOMY["standardsDirName"])
+            for sub in dirs(t, "%s/%s/%s/%s" % (base, TAXONOMY["standardsDirName"], std, TAXONOMY["subsetsDirName"]))
+        )
+
+    def validate(ex, prio, empty_id):
+        if ex in validated:
+            return
+        validated.add(ex)
+        sets = [n for n in dirs(t, ex) if n not in (TAXONOMY["packagesDirName"], TAXONOMY["exampleTestsDirName"])]
+        if not sets:
+            out.append(row(empty_id, K, prio))
+        for s in sets:
+            out.extend(validate_unit(t, ex + "/" + s, prio))
+
     for c in crates:
         owner, prio = c["ownerRel"], new_surface(c, "medium")
-        if t.exists(owner + "/📚️examples"):
+        if owner in owners:
+            continue
+        owners.add(owner)
+        if t.exists(owner + "/🗿️artifacts") and t.exists(owner + "/📚️examples"):
             out.append(row("semio-examples-plugin-root-" + owner, K, new_surface(c, "high")))
         for art in dirs(t, owner + "/🗿️artifacts"):
-            ex = "%s/🗿️artifacts/%s/📚️examples" % (owner, art)
-            if not t.exists(ex):
-                out.append(row("semio-examples-missing-" + ex, K, prio))
-                continue
-            sets = dirs(t, ex)
-            if not sets:
-                out.append(row("semio-examples-empty-" + ex, K, prio))
-            for s in sets:
-                out += validate_unit(t, ex + "/" + s, prio)
+            base = "%s/🗿️artifacts/%s" % (owner, art)
+            ex = base + "/📚️examples"
+            has_subset = has_subset_examples(base)
+            if not t.exists(ex) and not has_subset:
+                if t.exists(base + "/🧬️schema"):
+                    out.append(row("semio-examples-missing-" + ex, K, prio))
+            elif not has_subset:
+                validate(ex, prio, "semio-examples-empty-" + ex)
         for root in surface_roots(t, owner):
             ex = root + "/📚️examples"
-            if not t.exists(ex):
-                continue
-            sets = dirs(t, ex)
-            if not sets:
-                out.append(row("semio-examples-surface-empty-" + ex, K, prio))
-            for s in sets:
-                out += validate_unit(t, ex + "/" + s, prio)
+            if t.exists(ex):
+                validate(ex, prio, "semio-examples-surface-empty-" + ex)
     return out
 
 
@@ -278,6 +294,8 @@ def component_files(t, crates):
 
 def run(c):
     t = Tree(expand(c))
+    if c["rule"] == "policyCrateEntryBreaches":
+        return [["crate-entry-unresolved-" + k["dir"], "taxonomy/crate-entry", "high" if k["pluginId"] else "low", 0] for k in c["crates"] if not k["libRelPath"]]
     return {"policySemioArtifactExamplesBreaches": examples, "policyComponentFileBreaches": component_files}[c["rule"]](t, c["crates"])
 
 

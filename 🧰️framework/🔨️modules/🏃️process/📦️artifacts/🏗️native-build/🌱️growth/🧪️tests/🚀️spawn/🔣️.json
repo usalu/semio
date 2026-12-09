@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "contract": "A Cargo the gate spawns always runs on a job pool: a bare -jN in MAKEFLAGS names no pool, so the child gets a fifo pool of the granted jobs and no CARGO_BUILD_JOBS; a pool it already inherits is kept; an explicit CARGO_BUILD_JOBS only lowers the granted jobs and stops growth; an admitted growth booking adds tokens to the pool the child already holds, and a refused one leaves it unchanged. The pool publishes one token fewer than its jobs (the child's implicit slot is the first job).",
+  "cases": [
+    {"name": "a bare -jN is no pool", "environment": {"MAKEFLAGS": "-j5"}, "granted": 3, "growth": "none", "expect": {"auth": "fifo", "buildJobs": null, "published": 2}},
+    {"name": "the grant of one job stays one job without growth", "environment": {"MAKEFLAGS": "-j5", "CARGO_MAKEFLAGS": "-j5"}, "granted": 1, "growth": "none", "expect": {"auth": "fifo", "buildJobs": null, "published": 0}},
+    {"name": "an inherited pool is kept as it is", "environment": {"MAKEFLAGS": "-j2 --jobserver-auth=fifo:/inherited/pool"}, "granted": 3, "growth": "none", "expect": {"auth": "inherited", "buildJobs": null, "published": null}},
+    {"name": "an explicit job limit lowers the pool and stops growth", "environment": {"CARGO_BUILD_JOBS": "2", "MAKEFLAGS": "-j9"}, "granted": 4, "growth": "admitted", "expect": {"auth": "fifo", "buildJobs": null, "published": 1}},
+    {"name": "an admitted growth booking grows the pool of the running child", "environment": {}, "granted": 2, "growth": "admitted", "target": 5, "expect": {"auth": "fifo", "buildJobs": null, "published": 4}},
+    {"name": "a refused growth booking leaves the pool as granted", "environment": {"MAKEFLAGS": "-j5"}, "granted": 2, "growth": "refused", "target": 5, "expect": {"auth": "fifo", "buildJobs": null, "published": 1}}
+  ]
+}

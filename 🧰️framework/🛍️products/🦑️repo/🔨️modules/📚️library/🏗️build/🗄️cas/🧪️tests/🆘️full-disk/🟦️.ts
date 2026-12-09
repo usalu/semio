@@ -27,7 +27,7 @@ test("a full disk collects the real host store with zero free bytes and writes n
  const home=mkdtempSync(join(tmpdir(),"casfull-")),lines:string[]=[];
  try{
   mkdirSync(join(home,".cache","semio","cas"),{recursive:true});
-  const ran=await reclaimFullDiskFirstV1(["cache","cas","gc","--lang=en"],{workspace:home,environment:{HOME:home},home,write:line=>lines.push(line),partition:partitionOf(0)});
+  const ran=await reclaimFullDiskFirstV1(["cache","cas","gc","--language=en"],{workspace:home,environment:{HOME:home},home,write:line=>lines.push(line),partition:partitionOf(0)});
   expect(ran).toBe(true);expect(lines.join("\n")).toMatch(/cache|Cache|collect|Collect/u);
   expect(readdirSync(home)).toEqual([".cache"]);
  }finally{rmSync(home,{recursive:true,force:true});}
@@ -41,6 +41,6 @@ test("a failing collection is reported and left to the command",async()=>{
 
 test("the cas command runs without its own port on the simulated full partition",async()=>{
  const home=mkdtempSync(join(tmpdir(),"casfull-")),lines:string[]=[];
- try{expect(await runCasCommandV1(["gc","--lang=en"],{workspace:home,environment:{HOME:home},home,write:line=>lines.push(line),partition:partitionOf(0)},{signal:new AbortController().signal,progress:async()=>undefined})).toBe(0);}
+ try{expect(await runCasCommandV1(["gc","--language=en"],{workspace:home,environment:{HOME:home},home,write:line=>lines.push(line),partition:partitionOf(0)},{signal:new AbortController().signal,progress:async()=>undefined})).toBe(0);}
  finally{rmSync(home,{recursive:true,force:true});}
 });

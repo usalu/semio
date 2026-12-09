@@ -6,11 +6,11 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {ADMISSION_POLICY_V1,localUnitObservationV1,unitCeilingCancelledV1,unitObservationV1,type UnitRecordV1} from "../../🟦️.ts";
-import schema from "../../🧬️schema/🔣️.json";
+import schema from "../../🏔️ceiling/🧬️schema/🔣️.json";
 import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
 
-const policy=ADMISSION_POLICY_V1.unitCeiling,oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url)),schemaFile=fileURLToPath(new URL("../../🧬️schema/🔣️.json",import.meta.url)),corpusFile=fileURLToPath(new URL("./🔣️.json",import.meta.url));
+const policy=ADMISSION_POLICY_V1.unitCeiling,oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url)),schemaFile=fileURLToPath(new URL("../../🏔️ceiling/🧬️schema/🔣️.json",import.meta.url)),corpusFile=fileURLToPath(new URL("./🔣️.json",import.meta.url));
 const record=(item:(typeof corpus.cases)[number]):UnitRecordV1=>({key:item.key,exit:item.exit,peakRssBytes:item.peakRssBytes,startMs:1000,endMs:61000,userMs:50000,sysMs:2000,lines:1200,localInputKey:"input",artifact:"/out/unit",...item.cache?{cache:{key:"k",recorded:true}}:{}}) as unknown as UnitRecordV1;
 
 test("the corpus is closed by its schema",()=>{
@@ -36,5 +36,5 @@ test("a cancelled unit is recorded with the peak it reached, above its ceiling, 
  expect(unitCeilingCancelledV1(policy,record(item))).toBe(true);
  expect(unitCeilingCancelledV1(policy,{...record(item),peakRssBytes:0})).toBe(false);
  expect(unitCeilingCancelledV1(policy,{...record(item),key:"malformed"})).toBe(false);
- expect(schema.definitions.Policy.const.unitCeiling.classes["16g"].finalMegabytes).toBe(policy.classes["16g"].finalMegabytes);
+ expect(schema.definitions.UnitCeilingPolicyV1.const.classes["16g"].finalMegabytes).toBe(policy.classes["16g"].finalMegabytes);
 });

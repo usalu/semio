@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import Ajv from "ajv";
 import fixture from "../🧫️fixtures/🧫️history-notices/🔣️.json";
 import schema from "../../🧬️schema/🔣️history-notices/🔣️.json";
-import { HISTORY_NOTICE_LABELS, historyNotice } from "../../🏷️notice-labels/🟦️.ts";
+import { faultNotice, HISTORY_NOTICE_LABELS, historyNotice } from "../../🏷️notice-labels/🟦️.ts";
 
 const validate = new Ajv({ strict: true, allErrors: true }).compile(schema);
 
@@ -21,5 +21,10 @@ describe("history notices", () => {
     expect(HISTORY_NOTICE_LABELS.map((row) => ({ ...row }))).toEqual(fixture.notices);
     for (const row of fixture.notices) expect(historyNotice(row.code)).toEqual({ en: row.en, de: row.de });
     expect(historyNotice("timeTravel.busy")).toBeUndefined();
+  });
+
+  it("a refused Commit Checkpoint is told in both languages through the one fault notice every surface uses", () => {
+    expect(historyNotice("history.nothing-to-commit")).toEqual({ en: "There is nothing to commit — make an edit first.", de: "Es gibt nichts festzuschreiben — zuerst etwas ändern." });
+    for (const locale of ["en", "de"] as const) expect(faultNotice({ code: "history.nothing-to-commit" } as never, [], "native" as never, locale)).toEqual({ code: "history.nothing-to-commit", text: historyNotice("history.nothing-to-commit")![locale] });
   });
 });

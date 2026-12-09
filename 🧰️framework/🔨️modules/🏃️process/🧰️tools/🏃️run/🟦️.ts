@@ -1,4 +1,4 @@
-import { spawn, spawnSync, type ChildProcess, type ChildProcessByStdio, type StdioOptions } from "node:child_process";
+import { execFile, spawn, spawnSync, type ChildProcess, type ChildProcessByStdio, type StdioOptions } from "node:child_process";
 import type { Readable, Writable } from "node:stream";
 import { realpathSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -9,9 +9,9 @@ import { terminateOwnedChildTree } from "../../🪓️termination/🟦️.ts";
 import { requireExplicitBunTestOperandsV1 } from "../../🧪️testing/🟨️bun/🚧️operands/🟦️.ts";
 import { testCheckoutRootV1 } from "../../🧪️testing/🏖️sandbox/🛡️guard/🟦️.ts";
 import { settleOwnedChildV1 } from "../../🎛️owned-execution/🏁️settlement/🟦️.ts";
-import { estimateHostRatioV1, hostCapacityDirectoryV1, hostClassBoundV1, hostFloorMegabytesV1, hostLearnCeilingV1, learnableHostRunV1, newHostCapacityIdV1, rampHostRequestV1, readHostEstimateStoreV1, recordHostOutcomeV1, scaleHostRequestV1, sizeHostRequestV1, updateHostEstimateStoreV1, withHostCapacityV1, type HostActionKindV1, type HostCapacityPolicyV1, type HostCapacityPortsV1, type HostRunV1 } from "../../🏗️build/🌡️host-capacity/🟦️.ts";
+import { hostCapacityDirectoryV1, hostFloorMegabytesV1, hostLearnCeilingV1, learnableHostRunV1, newHostCapacityIdV1, readHostEstimateStoreV1, recordHostOutcomeV1, sizeGateRequestV1, sizeHostRequestV1, updateHostEstimateStoreV1, withHostCapacityV1, type HostActionKindV1, type HostCapacityPolicyV1, type HostCapacityPortsV1, type HostRunV1 } from "../../🏗️build/🌡️host-capacity/🟦️.ts";
 import { hostProfileV1 } from "../../🏗️build/🌡️host-capacity/🪞️profile/🟦️.ts";
-import { CARGO_GRANT_POLICY_V1, boundCargoRequestV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+import { cargoPeakHintOfLineageV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import { findToolV1, toolCommandNameV1, toolForCommandV1, toolCallerAllowedV1, toolLanguageV1, toolMessageV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
 import { resolveToolV1, systemToolHostV1, toolRootV1, type ToolHostV1, type ToolResolutionV1 } from "../🔎️resolve/🟦️.ts";
 import { toolEnvironmentV1 } from "../🌿️environment/🟦️.ts";
@@ -68,12 +68,11 @@ export function createToolAdmissionV1(policy: HostCapacityPolicyV1, ports: Reado
     const capacity = Math.max(0, host.totalMegabytes - hostFloorMegabytesV1(policy, host));
     let request = sized;
     if (cargo) {
-      const store = readHostEstimateStoreV1(directory), estimate = estimateHostRatioV1(policy, store, lineage, now);
-      request = boundCargoRequestV1(rampHostRequestV1(sized, scaleHostRequestV1(policy, sized, estimate.ratioBasisPoints, capacity), estimate, hostClassBoundV1(policy, store, lineage, now).source === "measured"), Math.floor(capacity * policy.estimates.maximumShareBasisPoints / 10000));
+      request = boundCargoRequestV1(sizeGateRequestV1(policy, readHostEstimateStoreV1(directory), "cargo", sized, capacity, now, { declared: sized, lineage }), Math.floor(capacity * policy.estimates.maximumShareBasisPoints / 10000), cargoPeakHintOfLineageV1(directory, lineage), lineage[1]?.split(":")[1]);
     }
     let failed = false;
     const learn = cargo ? async (run: HostRunV1): Promise<void> => {
-      if (failed || !learnableHostRunV1(run.status, { limited: run.limited === true, pressured: run.pressured === true })) return;
+      if (failed || !learnableHostRunV1(run.status, { limited: run.limited === true, pressured: run.pressured === true, overran: run.peakMegabytes > Math.max(1, sized.fixedMegabytes + run.jobs * sized.perJobMegabytes) })) return;
       await updateHostEstimateStoreV1(directory, policy, store => recordHostOutcomeV1(policy, store, lineage, { operation: ask.operation, jobs: run.jobs, peakMegabytes: Math.min(run.peakMegabytes, hostLearnCeilingV1(policy, capacity)), defaultMegabytes: Math.max(1, sized.fixedMegabytes + run.jobs * sized.perJobMegabytes), activeMilliseconds: run.activeMilliseconds, peakAtMilliseconds: run.peakAtMilliseconds, endedAtMs: run.endedAtMs, keepPeak: true }), { now: Date.now });
     } : undefined;
     const controller = new AbortController(), forward = (): void => controller.abort(signal?.reason);
@@ -216,7 +215,8 @@ export async function runToolV1(toolId: string, args: readonly string[], options
     ? { operation: "tool-query", kind: "script" } as const
     : declaredCapacity;
   const emit = (event: Omit<ToolProgressV1, "tool" | "elapsedMs">): void => options.onProgress?.({ tool: entry.id, elapsedMs: Math.round(performance.now() - started), ...event });
-  const admit = options.admission === false || owner.capacity.mode === "none" || owner.capacity.mode === "inherit" && options.heavy !== true ? undefined : options.admission ?? defaultAdmission;
+  const exempt = options.heavy === false && "lightExempt" in declaredCapacity && declaredCapacity.lightExempt === true;
+  const admit = options.admission === false || exempt || owner.capacity.mode === "none" || owner.capacity.mode === "inherit" && options.heavy !== true ? undefined : options.admission ?? defaultAdmission;
   const execute = async (granted: Readonly<Record<string, string>>, invoked: readonly string[] = fullArguments): Promise<ToolRunResultV1> => {
     const childEnvironment = { ...environment, ...granted };
     emit({ phase: "running" });
@@ -297,12 +297,30 @@ export function startToolV1(toolId: string, args: readonly string[], options: To
   }) as ChildProcessByStdio<Writable, Readable, Readable>;
 }
 
+const PROBE_MILLISECONDS = 10_000;
+const probeArguments = (entry: ToolEntryV1, resolution: ToolResolutionV1): readonly string[] => [...resolution.prefix, ...entry.probe!.arguments, ...resolution.suffix ?? []];
+const probeVersion = (entry: ToolEntryV1, stdout: string, stderr: string, succeeded: boolean): string | null => {
+  const match = new RegExp(entry.probe!.pattern, "mu").exec(`${stdout}\n${stderr}`);
+  return succeeded && match !== null ? match[1] ?? match[0] : null;
+};
+
 /** 🩺️ Asks a resolved tool for its version with the registry probe; null when the tool has no probe, is missing or does not answer in time. */
 export function probeToolV1(entry: ToolEntryV1, resolution: ToolResolutionV1, environment: Readonly<Record<string, string | undefined>> = process.env, root: string = process.cwd()): string | null {
   if (entry.probe === undefined || resolution.command === null) return null;
-  const result = spawnSync(resolution.command, [...resolution.prefix, ...entry.probe.arguments, ...resolution.suffix ?? []], { cwd: root, env: toolEnvironmentV1(entry, environment, {}, { root }) , encoding: "utf8", timeout: 10_000, windowsHide: true });
-  const match = new RegExp(entry.probe.pattern, "mu").exec(`${result.stdout ?? ""}\n${result.stderr ?? ""}`);
-  return result.status === 0 && match !== null ? match[1] ?? match[0] : null;
+  const result = spawnSync(resolution.command, probeArguments(entry, resolution), { cwd: root, env: toolEnvironmentV1(entry, environment, {}, { root }) , encoding: "utf8", timeout: PROBE_MILLISECONDS, windowsHide: true });
+  return probeVersion(entry, result.stdout ?? "", result.stderr ?? "", result.status === 0);
+}
+
+/** 🩺️ Asks a resolved tool for its version without blocking the caller, so many tools are asked at once and the answer ends with the signal; the answer is the one of `probeToolV1`.
+ * @see probeToolV1 */
+export function probeToolAsyncV1(entry: ToolEntryV1, resolution: ToolResolutionV1, environment: Readonly<Record<string, string | undefined>> = process.env, root: string = process.cwd(), signal?: AbortSignal): Promise<string | null> {
+  if (entry.probe === undefined || resolution.command === null) return Promise.resolve(null);
+  return new Promise(accept => {
+    try {
+      execFile(resolution.command!, [...probeArguments(entry, resolution)], { cwd: root, env: toolEnvironmentV1(entry, environment, {}, { root }) as NodeJS.ProcessEnv, encoding: "utf8", timeout: PROBE_MILLISECONDS, windowsHide: true, ...signal === undefined ? {} : { signal } },
+        (error, stdout, stderr) => accept(probeVersion(entry, stdout ?? "", stderr ?? "", error === null)));
+    } catch { accept(null); }
+  });
 }
 
 /** 🧵️ Waits for a started tool to end and answers its exit code (1 when a signal ended it or it never started). */

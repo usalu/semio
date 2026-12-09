@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -159,13 +160,21 @@ export const failedStartPrefixV1="the worktree code does not start";
 /** 🪂️ Tells whether a fallback reason means that the code of the worktree failed to start, so that this code is to be refused. */
 export function blamesStartV1(reason:string):boolean{return reason.startsWith(failedStartPrefixV1);}
 
-/** 🐕️ Tells whether the watchdog ended an earlier daemon of the code that runs now while that code was new: the code first ran at `firstRunMs`, the boot stage ended a blocked daemon at `endedMs`, and that was after the first run and within `windowMs` of it. A code that ran longer than the window without such an end is not blamed. */
-export function blamesWatchdogV1(input:Readonly<{firstRunMs:number|undefined;endedMs:number|undefined;windowMs:number}>):boolean{
- return input.firstRunMs!==undefined&&input.endedMs!==undefined&&input.endedMs>=input.firstRunMs&&input.endedMs-input.firstRunMs<=input.windowMs;
+/** 🐕️ Tells whether the watchdog ended an earlier daemon of the code that runs now while that code was new, and `judged`: the boot stage that ended it is the supervisor of this very code (`judge` of the record equals the digest of the supervisor file of the running code), because a supervisor of older code ends a cold start by its own limits and says nothing about the code it judged, so a new code cannot be refused by an older judge (the chicken-and-egg of adopting a code on a machine that is slow to boot): the code first ran at `firstRunMs`, the boot stage ended a blocked daemon at `endedMs`, and that was after the first run and within `windowMs` of it. A code that ran longer than the window without such an end is not blamed. */
+export function blamesWatchdogV1(input:Readonly<{firstRunMs:number|undefined;endedMs:number|undefined;windowMs:number;judged:boolean}>):boolean{
+ return input.judged&&input.firstRunMs!==undefined&&input.endedMs!==undefined&&input.endedMs>=input.firstRunMs&&input.endedMs-input.firstRunMs<=input.windowMs;
 }
 
 /** 🧪️ Tells whether a failed self-check blames the code: a check that timed out, was cancelled or could not start says something about this machine (load, a missing runtime), not about the code, so it is not published as a refusal. */
-export function blamesCheckV1(reason:string):boolean{return !/^self-check (timed out|cancelled|could not start)/u.test(reason);}
+export function blamesCheckV1(reason:string):boolean{return !/^self-check (timed out|cancelled|could not start)/u.test(reason)&&!incompleteCheckV1(reason);}
+
+/** 🧩️ Whether a failed self-check says only that the candidate tree is incomplete or older than the journal: a module or file that an importer names is not there (yet), or the candidate cannot read events that newer code wrote (`Closed fleet event`, an unsupported event version): the code is not blamed, an older tree is moved onto a sealed snapshot instead. A live tree that is half applied reads like this; the code is not blamed, nothing is recorded as a refusal, and the check is repeated. */
+export function incompleteCheckV1(reason:string):boolean{return /^self-check exited with \d+: .*(Cannot find module|Cannot find package|Cannot resolve|ENOENT|No such file or directory|the daemon does not boot: (Closed fleet event|Fleet segment .* unsupported event version))/u.test(reason);}
+
+/** 🧑‍⚖️ Tells whether the boot stage that ended a daemon is the supervisor of the code that runs: `recorded` is the `judge` of the blocked-restart record (absent in one of an older boot stage) and `supervisor` the bytes of the supervisor file of the running code; only an equal sha256 blames the code. An older judge, which ends a cold start by its own limits, never refuses a new code. */
+export function judgedByV1(recorded:string|undefined,supervisor:Uint8Array|undefined):boolean{
+ return recorded!==undefined&&supervisor!==undefined&&createHash("sha256").update(supervisor).digest("hex")===recorded;
+}
 
 /** 🕰️ The window in which a watchdog end blames the new code: three minutes after its first run (the canary window: a code that cannot run blocks at once, a block after minutes is as likely the load or the data, e.g. the apply of a multi-gigabyte pack, and must not refuse the digest of a fleet that runs it). */
 export const watchdogWindowMsV1=180_000;

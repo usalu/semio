@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-guest-contract",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e",
+ "origin": "g1-m06",
+ "atMs": 1796670401644,
+ "digest": "905832774c9afdbf",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_plugin_guest_contract",
+  "message": "cannot find module or crate `semio_os_kernel` in this scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🎟️original-actor-context/../../⚛️reactor/🎟️context/🌉️call/📤️failure/🧪️tests/🦀️.rs",
+  "line": 17
+ }
+}

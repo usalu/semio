@@ -35,8 +35,8 @@
       "de": "Die Cargo-Vorbereitung benötigt die vollständige Compiler-Speicherreservierung des Aufgabenplans."
     },
     "cargo-orchestration-grant": {
-      "en": "Cargo orchestration needs a live local reservation of {minimum} MB. The enclosing grant supplies {reserved} MB (check failed: {why}).",
-      "de": "Die Cargo-Koordination benötigt eine aktive lokale Reservierung von {minimum} MB. Die übergeordnete Zusage stellt {reserved} MB bereit (Prüfung gescheitert: {why})."
+      "en": "Cargo orchestration needs a live local reservation of {minimum} MB. The enclosing grant supplies {reserved} MB (check failed: {why}). Book at least {minimum} MB (`repo capacity run --memory={minimum} -- ...`) or run without an outer grant.",
+      "de": "Die Cargo-Koordination benötigt eine aktive lokale Reservierung von {minimum} MB. Die übergeordnete Zusage stellt {reserved} MB bereit (Prüfung gescheitert: {why}). Mindestens {minimum} MB buchen (`repo capacity run --memory={minimum} -- ...`) oder ohne äußere Zusage starten."
     }
   }
 }

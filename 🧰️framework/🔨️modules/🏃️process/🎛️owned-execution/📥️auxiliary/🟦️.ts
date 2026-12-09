@@ -3,6 +3,7 @@ import { closeSync, write as writeDescriptor } from "node:fs";
 import { Readable, Writable } from "node:stream";
 import{types}from"node:util";
 import { terminateOwnedChildTree } from "../../🪓️termination/🟦️.ts";
+import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 /** 📥️ Carries finite immutable UTF-8 DATA on the owned auxiliary channel while preserving ordinary stdin. */
 export type OwnedCommandAuxiliaryInputV1=Readonly<{version:1;text:string}>;
@@ -103,7 +104,7 @@ export function spawnOwnedBunCommandV1(
   const descriptor = streams.auxiliary ? child.stdio[schema.definitions.Policy.const.descriptor] : undefined;
   if (streams.auxiliary && typeof descriptor !== "number") {
     terminateOwnedChildTree({ pid: child.pid, exitCode: child.exitCode, signalCode: child.signalCode === null ? null : String(child.signalCode) });
-    throw Error("Owned auxiliary descriptor missing");
+    throw refuseProcessV1("failed","owned-execution.owned-auxiliary-descriptor-missing");
   }
   const auxiliary = typeof descriptor === "number" ? ownedBunAuxiliaryWriter(descriptor) : undefined;
   const source = child.stdout ? Readable.fromWeb(child.stdout as unknown as Parameters<typeof Readable.fromWeb>[0]) : null;

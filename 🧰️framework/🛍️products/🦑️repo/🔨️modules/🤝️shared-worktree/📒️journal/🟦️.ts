@@ -9,7 +9,10 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {ownProcessIdentityV1,processHolderAliveV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 /** 🧾️ One journal line: a put, delete or link of one shared path, ordered by its hybrid logical clock. */
-export type FleetEventV1=Readonly<{version:1;hlc:string;operation:"put"|"delete"|"link";path:string;sha256?:string;bytes?:number;executable?:boolean;target?:string;base:string|null}>;
+/** 🧾️ The event schema version this code reads and writes; a reader that meets another version holds that origin's cursor and reports `upgrade needed`. */
+export const eventVersionV1=1;
+
+export type FleetEventV1=Readonly<{version:1;hlc:string;operation:"put"|"delete"|"link";path:string;sha256?:string;bytes?:number;executable?:boolean;target?:string;kind?:"file"|"link";base:string|null}>;
 
 /** 🧭️ The published extent of one origin: readers trust the first `bytes` bytes of `segment` and every earlier segment. */
 export type FleetHeadV1=Readonly<{version:1;segment:number;bytes:number;events:number;hlc:string}>;
@@ -78,8 +81,8 @@ export function isEventV1(value:unknown):boolean{
  if(!isRecord(value)||value.version!==1||!isHlcV1(value.hlc)||!isPathV1(value.path)||!isBaseV1(value.base))return false;
  const size=sizeOf(value);
  switch(value.operation){
-  case "put":return size===8&&isShaV1(value.sha256)&&isCountV1(value.bytes)&&typeof value.executable==="boolean";
-  case "delete":return size===5;
+  case "put":return (size===8||size===9&&value.kind==="file")&&isShaV1(value.sha256)&&isCountV1(value.bytes)&&typeof value.executable==="boolean";
+  case "delete":return size===5||size===7&&(value.kind==="file"&&typeof value.executable==="boolean"||value.kind==="link"&&isTargetV1(value.target));
   case "link":return size===6&&isTargetV1(value.target);
   default:return false;
  }
@@ -177,9 +180,16 @@ export function winsV1(candidateHlc:string,currentHlc:string|undefined):boolean{
  return currentHlc===undefined||candidateHlc>currentHlc;
 }
 
+/** 🏷️ The identifying fields of a value that is not a closed event (hlc, operation, path, the field names), so a refusal names the offender instead of only the schema rule, in at most 300 characters. */
+export function describeEventV1(value:unknown):string{
+ if(!isRecord(value))return typeof value;
+ const text=`hlc=${String(value.hlc)} operation=${String(value.operation)} path=${JSON.stringify(value.path)} fields=${Object.keys(value).join(",")}`;
+ return text.length>300?`${text.slice(0,299)}…`:text;
+}
+
 /** 🛡️ Validates one event against the closed schema and refuses paths with `.` or `..` components. */
 export function requireEventV1(value:unknown):FleetEventV1{
- if(!isEventV1(value)){check("Event",value,"Closed fleet event required");throw Error("Closed fleet event required");}
+ if(!isEventV1(value)){const named=`Closed fleet event required (${describeEventV1(value)})`;check("Event",value,named);throw Error(named);}
  const event=value as FleetEventV1;
  if(dotted.test(event.path))throw Error("Closed fleet event required: path must stay relative");
  return event;
@@ -503,8 +513,9 @@ export async function appendEventsV1(storeRoot:string,originId:string,events:rea
   const file=join(segments,segmentName(segment)),handle=await open(file,await exists(file)?"r+":"w+");
   try{
    const current=(await handle.stat()).size;
-   if(current<bytes){
-    const kept=await readRange(file,0,current),complete=kept.lastIndexOf(10)+1;
+   const edge=Buffer.alloc(1),mid=bytes>0&&current>=bytes&&((await handle.read(edge,0,1,bytes-1)).bytesRead===0||edge[0]!==10);
+   if(current<bytes||mid){
+    const kept=await readRange(file,0,Math.min(current,bytes)),complete=kept.lastIndexOf(10)+1;
     if(complete<current)await handle.truncate(complete);
     onRepair?.({segment,bytes:complete,found:kept.subarray(0,complete).toString("utf8").split("\n").length-1});
     segment++;bytes=0;count=0;
@@ -522,6 +533,8 @@ export async function appendEventsV1(storeRoot:string,originId:string,events:rea
    let done=0;
    while(done<data.length){const {bytesWritten}=await handle.write(data,done,data.length-done,bytes+done);done+=bytesWritten;}
    await handle.sync();
+   const size=(await handle.stat()).size;
+   if(size!==bytes+length){await handle.truncate(bytes);throw Error(`Fleet segment ${segmentName(segment)} of ${originId} changed while it was appended: expected ${bytes+length} bytes, found ${size}; another writer holds this origin`);}
    for(let at=index;at<end;at++)if(events[at]!.hlc>hlc)hlc=events[at]!.hlc;
    bytes+=length;count+=end-index;index=end;
   }finally{await handle.close();}
@@ -687,8 +700,8 @@ export async function readEventSpansV1(storeRoot:string,originId:string,after:Fl
    if(line!==""){
     try{events.push(requireEventV1(JSON.parse(line)));}
     catch(error){
-     const version=(()=>{try{return (JSON.parse(line) as {version?:unknown}).version;}catch{return 1;}})();
-     if(version!==1&&version!==undefined)throw Error(`Fleet segment ${segmentName(segment)} of ${originId} holds an unsupported event version ${String(version)} at byte ${from+local}: this daemon cannot read it and waits for newer code`);
+     const version=(()=>{try{const value=JSON.parse(line) as {version?:unknown}|null;return typeof value==="object"&&value!==null&&typeof value.version==="number"?value.version:undefined;}catch{return undefined;}})();
+     if(version!==undefined)throw Error(`Fleet segment ${segmentName(segment)} of ${originId} holds an unsupported event version ${String(version)} at byte ${from+local}: this daemon cannot read it and waits for newer code`);
      throw Error(`Fleet segment ${segmentName(segment)} of ${originId} is corrupt at byte ${from+local}: ${(error as Error).message}`);
     }
     ends.push({segment,bytes:from+newline+1});
@@ -701,6 +714,33 @@ export async function readEventSpansV1(storeRoot:string,originId:string,after:Fl
   if(segment===last&&last<head.segment)cursor={segment:segment+1,bytes:0};
  }
  return {events,ends,cursor};
+}
+
+/** 📐️ The start of the line that contains `byte` of a segment: `byte` itself when it is a line start, else the byte behind the newline before it (0 for the first line). A cursor that points into the middle of a line (a head published before its line was complete) cannot read anything; moved to the line start it reads the whole line again, and an event that was applied before is applied again without harm. */
+export async function lineStartV1(storeRoot:string,originId:string,segment:number,byte:number):Promise<number>{
+ const data=await readFile(join(storePathsV1(storeRoot).origins,originId,"segments",segmentName(segment)));
+ if(byte<=0||byte>data.length)return 0;
+ return data[byte-1]===10?byte:data.lastIndexOf(10,byte-1)+1;
+}
+
+/** 🚧️ What a quarantined corrupt line left behind: the cursor just behind the line, the bytes of the line and their sha256. */
+export type QuarantinedLineV1=Readonly<{cursor:FleetCursorV1;bytes:number;sha256:string}>;
+
+/** 🚧️ Moves the cursor of an origin over one corrupt, newline terminated line (for example a torn append that a later append continued on the same line) after its bytes are kept at `destination`; a line that still parses as an event, a line without a newline (an append in progress) and an offset that is no line start are refused, so nothing readable is ever skipped. The twin of the Rust engine's `quarantine_line`.
+ * @see ../🔁️replica/⚙️engine/🦀️.rs `quarantine_line` */
+export async function quarantineCorruptLineV1(storeRoot:string,originId:string,segment:number,byte:number,destination:string):Promise<QuarantinedLineV1>{
+ const data=await readFile(join(storePathsV1(storeRoot).origins,originId,"segments",segmentName(segment)));
+ if(byte<0||byte>=data.length||byte>0&&data[byte-1]!==10)throw Error(`no line starts at byte ${byte}`);
+ const newline=data.indexOf(10,byte);
+ if(newline<0)throw Error("the corrupt line has no newline yet");
+ const line=data.subarray(byte,newline);
+ let readable=true;try{requireEventV1(JSON.parse(line.toString("utf8")));}catch{readable=false;}
+ if(readable)throw Error("the line is a readable event");
+ await mkdir(dirname(destination),{recursive:true});
+ const sha256=createHash("sha256").update(line).digest("hex"),temporary=`${destination}.${process.pid}.tmp`;
+ const handle=await open(temporary,"w");try{await handle.writeFile(Buffer.concat([line,Buffer.from("\n")]));await handle.sync();}finally{await handle.close();}
+ await rename(temporary,destination);
+ return {cursor:{segment,bytes:newline+1},bytes:line.length,sha256};
 }
 
 /** 📖️ Reads the complete event lines after a cursor across segments, trusting only `head.bytes` of the head segment; returns the advanced cursor. */

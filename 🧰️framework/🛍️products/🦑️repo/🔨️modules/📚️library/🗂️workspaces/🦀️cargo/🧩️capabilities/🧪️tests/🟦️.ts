@@ -2,24 +2,18 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import Ajv from "ajv";
-import { selectCargoCapabilityTargetsV1 } from "../🟦️.ts";
+import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { runCargoCapabilityContributionChecks } from "../✅️contribution/🟦️.ts";
 import { createRequire } from "node:module";
 
-/** 🧪️ Proves present-target selection against an independent schema implementation. */
-export function runCargoCapabilityContributionChecks(): number {
+/** 🧪️ Repeats every schema verdict of the shared corpus with an independent third-party validator, then runs the framework check `../✅️contribution/🟦️.ts`. */
+export function runCargoCapabilityContributionOracleChecks(): number {
   const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
   const corpus = read("./🧫️fixtures/🔣️.json"), schema = read("../🧬️schema/🔣️.json");
   const valid = new Ajv({ strict: true }).compile(schema);
+  for (const value of [corpus.links, { ...corpus.links, unknown: true }]) assert.equal(valid(value), validateJsonSchemaSubset(schema, value).length === 0);
   assert(valid(corpus.links));
-  for (const vector of corpus.cases) {
-    const selected = selectCargoCapabilityTargetsV1(corpus.links, new Set<string>(vector.present));
-    const oracle = corpus.links.groups.flatMap((group: { targets: { package: string; feature: string }[] }) => group.targets.filter((target) => vector.present.includes(target.package))).map((target: { feature: string }) => target.feature);
-    assert.deepEqual(selected.map((target) => target.feature), oracle);
-    assert.deepEqual(oracle, vector.expected);
-  }
-  assert(!valid({ ...corpus.links, unknown: true }));
-  assert.throws(() => selectCargoCapabilityTargetsV1({ ...corpus.links, unknown: true }, new Set()));
-  return corpus.cases.length + 2;
+  return runCargoCapabilityContributionChecks() + 2;
 }
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

@@ -30,7 +30,7 @@ function guest(pages: (Uint8Array | undefined)[], closeAfter = pages.length, sta
   return { jobs: jobs as never, log };
 }
 
-const clock = (start = 0n) => { let now = start; return () => now++; };
+const clock = (start = 0n, stride = 1n) => { let now = start; return () => { const at = now; now += stride; return at; }; };
 
 test("a pending page is retried until the output closes, not a fatal stall", async () => {
   const { jobs, log } = guest([new Uint8Array([1, 2]), undefined, undefined, new Uint8Array([3])]);
@@ -44,10 +44,15 @@ test("an output that never offers a page stalls once the pending bound is spent"
   await expect(new OriginalJobFunds(1n, 0n, 1_000_000_000n, clock()).step(jobs, 9n)).rejects.toThrow("original-job.output-stalled");
 });
 
-test("a pending page past the wall deadline stalls without waiting for the bound", async () => {
+test("a pending page past the collection wall stalls without waiting for the bound", async () => {
   const { jobs, log } = guest(Array.from({ length: 5000 }, () => undefined));
-  await expect(new OriginalJobFunds(1n, 0n, 3n, clock(1n)).step(jobs, 9n)).rejects.toThrow("original-job.output-stalled");
+  await expect(new OriginalJobFunds(1n, 0n, 3n, clock(1n, 20_000_000n)).step(jobs, 9n)).rejects.toThrow("original-job.output-stalled");
   expect(log.filter((entry) => entry === "read").length).toBeLessThan(10);
+});
+
+test("a step that spent its whole wall still drains its output on a wall of its own", async () => {
+  const { jobs } = guest([new Uint8Array([1, 2]), undefined, undefined, new Uint8Array([3])]);
+  expect(await new OriginalJobFunds(1n, 0n, 3n, clock(1n)).step(jobs, 9n)).toEqual({ status: "done", value: new Uint8Array([1, 2, 3]) });
 });
 
 test("an aborted collection keeps the held pages so the retried step resumes at the guest's offset", async () => {

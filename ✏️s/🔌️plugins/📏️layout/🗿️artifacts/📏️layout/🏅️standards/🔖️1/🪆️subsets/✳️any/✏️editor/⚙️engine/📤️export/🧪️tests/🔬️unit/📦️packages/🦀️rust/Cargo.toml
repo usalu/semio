@@ -44,3 +44,5 @@ semio-s-artifact-layout-layout-engine-json = { workspace = true }
 semio-s-artifact-layout-layout-model = { workspace = true }
 semio-s-artifact-layout-layout-mutations = { workspace = true }
 semio-s-artifact-layout-layout-mutations-frames = { workspace = true }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+lopdf = { version = "0.44", default-features = false }

@@ -25,6 +25,9 @@ pub struct OriginalJsonReceiving<M:NativeReceive<DslValue>+Sync>{
  factory:ManuallyDrop<Option<Arc<dyn ArtifactOwnedValueRetirementFactory<M>>>>,factory_close:Option<FactoryAuthority>,
  error:ManuallyDrop<Option<JsonError>>,action:NativeReceivingChild<ValueError>,local_authority:ManuallyDrop<Option<NativeLocalAuthority<ValueError>>>,retirement:RetainedCloneClose,source:for<'a>fn(&'a M)->&'a dyn ArtifactCanonicalJsonTree,offset:usize,pub phase:Phase,policy:JsonInputPolicy,closing:bool,faulted:bool,fault:Option<ValueError>,taking_owned:bool,
 }
+/// 🧮️ Sizes the on-stack comparison window of the canonical pass from the turn body: half the body less the receipt words, so the cursor quote and its scratch fit one grant.
+const CANONICAL_SCRATCH_MAXIMUM_BYTES:usize=16384;
+fn canonical_scratch(body:usize)->usize{(body.saturating_sub(32)/2).clamp(64,CANONICAL_SCRATCH_MAXIMUM_BYTES)}
 fn refused(failure:OriginalReceivingPrimary)->ValueError{let progress=failure.progress;failure.primary.or(failure.quote_refusal).or(failure.allocation_refusal).unwrap_or_else(||invalid("original JSON native construction refused")).with_retained_progress(progress)}
 fn settled<V>(poll:semio_framework_value::OriginalRetirementPoll<V>)->Result<(V,u128),ValueError>{match poll{
  semio_framework_value::RetainedWorkPoll::Pending{..}=>Err(invalid("original JSON child close left its producer reply pending inside the step")),
@@ -87,7 +90,7 @@ impl<M:NativeReceive<DslValue>+Sync> OriginalJsonReceiving<M>{
    Phase::TypedProjection=>alias_quote(&self.typed_alias,self.typed_source.as_ref().ok_or_else(||invalid("original JSON typed source is absent"))?.try_borrow()?)?.0,
    Phase::CanonicalProjection=>alias_quote(&self.canonical_alias,self.canonical_child()?)?.0,
    Phase::CanonicalBirth=>ArtifactCanonicalJsonTreeCursor::constructor_demand(),
-   Phase::Canonical=>{let mut d=self.canonical.as_ref().unwrap().next_demand()?;d.copy_bytes=d.copy_bytes.checked_add(64+size_of::<usize>()).ok_or_else(||invalid("original JSON canonical comparison extent overflow"))?;d},
+   Phase::Canonical=>{let scratch=canonical_scratch(body);let mut d=self.canonical.as_ref().unwrap().next_demand_within(scratch)?;d.copy_bytes=d.copy_bytes.checked_add(scratch+size_of::<usize>()).ok_or_else(||invalid("original JSON canonical comparison extent overflow"))?;d},
    Phase::Ready=>header::<Option<RetainedOwnedProjection<M>>>(),
   })
  }
@@ -125,7 +128,7 @@ impl<M:NativeReceive<DslValue>+Sync> OriginalJsonReceiving<M>{
      let input=match wire.as_ref().ok_or_else(||ValueError::invariant("wire absent")).and_then(|wire|wire.borrow()){Ok(input)=>input,Err(e)=>return Complete(RetainedWorkOutcome{result:Err(e),work:0})};
      let parse=match parser.as_mut(){Some(parse)=>parse,None=>return Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("parser absent")),work:0})};
      let bytes=match input.get().get(header_length..){Some(bytes)=>bytes,None=>return Complete(RetainedWorkOutcome{result:Err(invalid("original JSON wire header is truncated")),work:0})};
-     let result=parse.step_source(bytes,1,control,effect,false);let work=u128::from(parse.last_turn_work());let mut p=parse.normal_step_progress();
+     parse.bound_copy_bytes(g.maximum_copy_bytes.saturating_sub(size_of::<Phase>()));let result=parse.step_source(bytes,usize::try_from(maximum_work_units).unwrap_or(usize::MAX).min(g.maximum_items).max(1),control,effect,false);let work=u128::from(parse.last_turn_work());let mut p=parse.normal_step_progress();
      match result{Ok(Some(value))=>{**source_admission=Some(RetainedCloneSource::<DslValue>::admission_owned(value,()));},Ok(None)=>{},Err(e)=>{let kind=e.kind();**error=Some(e);*faulted=true;p.copied_bytes+=size_of::<Phase>();return Complete(RetainedWorkOutcome{result:Err(ValueError::literal(kind,"original JSON syntax refused").with_retained_progress(p)),work});}}
      match p.copied_bytes.checked_add(size_of::<Option<DslValue>>()){Some(bytes)=>{p.copied_bytes=bytes;Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(p)),work})},None=>Complete(RetainedWorkOutcome{result:Err(invalid("original JSON parser receipt overflow")),work})}
     })?;
@@ -156,10 +159,10 @@ impl<M:NativeReceive<DslValue>+Sync> OriginalJsonReceiving<M>{
     if publish&&matches!(&poll,Complete(turn) if turn.result.is_ok())&&slot.is_some(){if alias.as_ref().is_some_and(RetainedOwnedProjectionAdmission::terminal_is_empty){alias.take();}self.phase=Phase::CanonicalBirth;}poll},
    Phase::CanonicalBirth=>{let source=self.canonical_projection.take().ok_or_else(||invalid("original JSON canonical projection is absent"))?;match ArtifactCanonicalJsonTreeCursor::admit(source,child){Ok((cursor,p))=>{*self.canonical=Some(cursor);self.phase=Phase::Canonical;pure(p)},Err((error,source))=>{*self.canonical_projection=Some(source);return Err(error);}}},
    Phase::Canonical=>{
-    let copy=64+size_of::<usize>();let canonical_child=RetainedCloneGrant{maximum_copy_bytes:child.maximum_copy_bytes-copy,..child};
+    let scratch=canonical_scratch(body);let copy=scratch+size_of::<usize>();let canonical_child=RetainedCloneGrant{maximum_copy_bytes:child.maximum_copy_bytes-copy,..child};
     let canonical=self.canonical.as_mut().ok_or_else(||invalid("original JSON canonical cursor is absent"))?;let wire=&self.wire;let offset=&mut self.offset;let faulted=&mut self.faulted;
     let poll=Self::local(&mut self.action,&mut self.local_authority,control,d,g,q,maximum_work_units,8,|_,effect|{
-     let mut bytes=[0;64];let step=canonical.advance(&mut bytes,&mut effect.nested(canonical_child));let work=u128::from(canonical.last_turn_work());let step=match step{Ok(step)=>step,Err(e)=>return Complete(RetainedWorkOutcome{result:Err(e),work})};
+     let mut bytes=[0u8;CANONICAL_SCRATCH_MAXIMUM_BYTES];let bytes=&mut bytes[..scratch];let step=canonical.advance(bytes,&mut effect.nested(canonical_child));let work=u128::from(canonical.last_turn_work());let step=match step{Ok(step)=>step,Err(e)=>return Complete(RetainedWorkOutcome{result:Err(e),work})};
      if step.written_bytes==0&&matches!(&step.ownership,RetainedCloneStep::Progress(p) if *p==RetainedCloneProgress::default()){return Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work})}
      let result=(||{let input=wire.as_ref().ok_or_else(||invalid("original JSON wire is absent"))?.borrow()?;let next=offset.checked_add(step.written_bytes).ok_or_else(||invalid("original JSON canonical offset overflow"))?;let equal=input.get().get(*offset..next)==Some(&bytes[..step.written_bytes]);*offset=next;let mut p=step.ownership.progress();p.copied_bytes=p.copied_bytes.checked_add(step.written_bytes+size_of::<usize>()).ok_or_else(||invalid("original JSON canonical receipt overflow"))?;if !equal||canonical.is_complete()&&*offset!=input.get().len(){*faulted=true;p.copied_bytes+=size_of::<Phase>();return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original JSON operation is not canonically encoded").with_retained_progress(p));}Ok(RetainedCloneStep::Progress(p))})();
      Complete(RetainedWorkOutcome{result,work})

@@ -1,25 +1,28 @@
-import {createHash} from "node:crypto";
-import {deflateRawSync} from "node:zlib";
-import closure from "../../🧬️schema/🔣️.json" with {type:"json"};
+import {createHash,randomBytes} from "node:crypto";
+import {chmodSync,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir,userInfo} from "node:os";
+import {join} from "node:path";
 import sealed from "../../../../🏛️sealed/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
-const maximumBytes=closure.definitions.Policy.const.maximumLoaderBytes;
+const hash=bytes=>createHash("sha256").update(bytes).digest("hex"),holds=(file,digest)=>{try{return hash(readFileSync(file))===digest;}catch{return false;}};
 
-/** 🚚️ Transports the exact immutable loader through a bounded, authenticated eval bootstrap. */
-export function capturedLoaderArgumentsV1(loader,args){
+/** 🚚️ Transports the exact immutable loader as a read-only content-addressed file named by its digest (`directory` defaults to a private per-user directory; a store passes its own), so the command line carries only the file path and the operands, whatever the loader size; a file that does not hash to its name is replaced atomically. */
+export function capturedLoaderArgumentsV1(loader,args,directory=join(tmpdir(),"semio-captured-loaders-"+userInfo().uid)){
  const bytes=Buffer.from(loader,"utf8");
- if(!bytes.length||bytes.length>maximumBytes||bytes.toString("utf8")!==loader)throw Error("Bounded UTF-8 captured loader required");
- const digest=createHash("sha256").update(bytes).digest("hex"),packed=deflateRawSync(bytes).toString("base64");
- const bootstrap=`const{inflateRawSync}=await import('node:zlib'),{createHash}=await import('node:crypto');
-const bytes=inflateRawSync(Buffer.from('${packed}','base64'),{maxOutputLength:${maximumBytes}});
-if(createHash('sha256').update(bytes).digest('hex')!=='${digest}')throw Error('Captured loader digest changed');
-const source=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes),osArguments=process.execArgv,at=osArguments.indexOf('--eval');
-if(at<0||at+1===osArguments.length||osArguments.lastIndexOf('--eval')!==at)throw Error('Actual single captured loader transport required');
-const evaluated=Object.freeze(osArguments.map((value,index)=>index===at+1?source:value));
-const scope=new Proxy(process,{get:(target,key)=>key==='execArgv'?evaluated:Reflect.get(target,key,target)});
-await Object.getPrototypeOf(async()=>{}).constructor('process','require',source)(scope,require);`;
- return ["--eval",bootstrap,"--",...args];
+ if(!bytes.length||bytes.toString("utf8")!==loader)throw refuseBuildV1("invalid","source.utf-8-captured-loader-required");
+ const digest=hash(bytes),file=join(directory,digest+".loader.js");
+ if(!holds(file,digest)){
+  mkdirSync(directory,{recursive:true,mode:0o700});
+  const staged=join(directory,digest+"."+randomBytes(8).toString("hex")+".tmp");
+  try{writeFileSync(staged,bytes,{flag:"wx",mode:0o444});if(process.platform!=="win32")chmodSync(staged,0o444);renameSync(staged,file);}
+  catch(error){rmSync(staged,{force:true});if(!holds(file,digest))throw error;}
+ }
+ return [file,...args];
 }
+
+/** 🚚️ The program argument that starts an immutable loader file (its operands follow it). */
+export const capturedLoaderPrefixV1=(loader,directory)=>capturedLoaderArgumentsV1(loader,[],directory);
 
 /** 📏️ Bounds the quoted CreateProcess command line conservatively using UTF-16 code units. */
 export function capturedCommandLineFitsV1(command,args,maximum=sealed.maximumCommandLineCharacters){

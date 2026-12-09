@@ -23,7 +23,7 @@ const compare=(a:string,b:string)=>a<b?-1:a>b?1:0;
 
 /** ✅️ Admits only a closed scope. */
 export function readTargetScopeV1(value:unknown):TargetScopeV1{
- if(validateJsonSchemaSubset(schema,value,schema).length)throw Error("Closed target scope required\nGeschlossener Zielbereich erforderlich");
+ if(validateJsonSchemaSubset(schema,value,schema).length)throw refuseBuildV1("invalid","selection.closed-target-scope-required");
  return structuredClone(value) as TargetScopeV1;
 }
 
@@ -38,8 +38,8 @@ export async function planScopedTargetsV1(source:ScopeSourceV1,scopeValue:unknow
  const scope=readTargetScopeV1(scopeValue),limit=options.maximumTasks??65536,nodes=new Map<string,ScopeNodeV1|undefined>(),tasks=new Set<string>(),edges=new Set<string>(),queue:string[]=[],bridges=new Set<string>();
  const read=async(project:string)=>{options.signal?.throwIfAborted();if(!nodes.has(project)){nodes.set(project,await source.node(project,options.signal));options.progress?.({tasks:tasks.size,projectsRead:nodes.size});}return nodes.get(project);};
  const add=async(project:string,target:string,from?:string,required=false)=>{
-  const node=await read(project);if(!node?.targets[target]){if(required)throw Error("Selected task missing: "+project+":"+target+"\nGewählte Aufgabe fehlt: "+project+":"+target);return;}
-  const id=key(project,target);if(from!==undefined)edges.add(from+"\u0001"+id);if(tasks.has(id))return;if(tasks.size>=limit)throw Error("Scoped task capacity exceeded\nKapazität der Aufgaben im Bereich überschritten");tasks.add(id);queue.push(id);
+  const node=await read(project);if(!node?.targets[target]){if(required)throw refuseBuildV1("failed","selection.selected-task-missing",{project:String(project),target:String(target)});return;}
+  const id=key(project,target);if(from!==undefined)edges.add(from+"\u0001"+id);if(tasks.has(id))return;if(tasks.size>=limit)throw refuseBuildV1("invalid","selection.scoped-task-capacity-exceeded");tasks.add(id);queue.push(id);
  };
  const through=async(project:string,pattern:string,from:string)=>{
   const pending=[...(await read(project))?.dependencies??[]];

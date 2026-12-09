@@ -1,7 +1,7 @@
 import {lstat,unlink} from "node:fs/promises";
 import {openCasShardViewV1,type CasShardViewV1} from "../📒️ledger/🟦️.ts";
 import {readCasPinsV1,readCasTransientsV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
-import {casKeeperCountSyncV1,dropCasKeepersSyncV1,readCasHeldCachedV1} from "../🫂️holders/🟦️.ts";
+import {casKeeperCountSyncV1,casLinksBeyondKeepersV1,dropCasKeepersSyncV1,readCasHeldCachedV1} from "../🫂️holders/🟦️.ts";
 import type {CasStoreV1} from "../🗃️store/🟦️.ts";
 
 /** 🪦️ What a reclaim did: objects removed with their bytes, and why the others stayed (pinned by a live holder, kept by a live entry of a registered reference holder, accessed within the minimum age, hard-linked into a workspace, leased as the input of a live action, already gone). */
@@ -17,7 +17,7 @@ export async function reclaimCasObjectsV1(store:Pick<CasStoreV1,"root"|"policy"|
   if(seen.has(hash)||!/^[0-9a-f]{64}$/u.test(hash))continue;seen.add(hash);options.signal?.throwIfAborted();
   const path=store.objectPath(hash);let info;try{info=await lstat(path);}catch{missing++;continue;}
   if(!info.isFile()){missing++;continue;}
-  if(!held.has(hash)&&info.nlink-casKeeperCountSyncV1(store.root,store.policy,hash)>1){shared++;continue;}
+  if(!held.has(hash)&&casLinksBeyondKeepersV1(info.nlink,()=>casKeeperCountSyncV1(store.root,store.policy,hash))>1){shared++;continue;}
   if(++checked%64===0)pins=await readCasPinsV1(store.root,now());
   if(pins.has(hash)){pinned++;continue;}
   if(held.has(hash)){kept++;continue;}

@@ -1,0 +1,29 @@
+{
+  "law": "A draft target shown by two windows keeps updating the window that stays after the other one closes.",
+  "draftTarget": "cell:shared",
+  "published": "",
+  "revision": "10",
+  "typed": "Pinned",
+  "retire": "second",
+  "expected": {
+    "shownAfterTyping": "Pinned",
+    "dirtyAfterTyping": true,
+    "commits": [
+      {
+        "input": "Pinned"
+      }
+    ]
+  },
+  "replacement": {
+    "law": "A draft target whose node is replaced by a new node of the same target keeps taking the typed value of the new node.",
+    "typed": "Data",
+    "expected": {
+      "shownAfterTyping": "Data",
+      "commits": [
+        {
+          "input": "Data"
+        }
+      ]
+    }
+  }
+}

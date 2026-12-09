@@ -4,7 +4,15 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "bun:test";
 const here = dirname(fileURLToPath(import.meta.url));
 describe("demo-session", () => {
-  it("ships primary asset", () => {
-    expect(readFileSync(join(here, "../../🖼️assets/🎮️.cmd.semio"), "utf8").length).toBeGreaterThan(8);
+  it("ships a command session with real steps", () => {
+    const text = readFileSync(join(here, "../../🖼️assets/🎮️.cmd.semio"), "utf8");
+    expect(text.length).toBeGreaterThan(64);
+    expect(text.startsWith("semio norm.vdi3805.cmd v1\n")).toBe(true);
+    expect(text).toContain("\nsteps=[\n");
+    expect(text).toContain("\nexampleId=demo\n");
+    const lines = text.split("\n");
+    const steps = lines.slice(lines.indexOf("steps=[") + 1, lines.indexOf("]")).map((line) => line.trim());
+    expect(steps[0]).toBe("setActiveExample exampleId=demo");
+    expect(steps[1].split(" ")[0]).toBe("evaluateUnits");
   });
 });

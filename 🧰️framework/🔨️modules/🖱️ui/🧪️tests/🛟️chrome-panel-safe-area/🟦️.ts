@@ -2,9 +2,10 @@
 import {expect,it} from "vitest";
 import Ajv from "ajv";
 import {Box2,Vector2} from "three";
-import { chromeHostedPanelTrailingClearStyle, chromePanelOpenSafeArea, chromePanelSafeArea, chromePanelHeadBox, type SafeAreaYield } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
+import { chromeHostedPanelTrailingClearStyle, chromePanelOpenSafeArea, chromePanelSafeArea, chromePanelHeadBox, measureWindowChromeInsets, windowChromeInsets, type SafeAreaYield } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { type Anchor } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import fixture from "../🧫️fixtures/🛟️chrome-panel-safe-area/🔣️.json";
+import insetsFixture from "../🧫️fixtures/🛟️window-chrome-insets/🔣️.json";
 
 const box=(row:readonly number[])=>new Box2(new Vector2(row[0],row[1]),new Vector2(row[0]!+row[2]!,row[1]!+row[3]!));
 const intersects=(a:Box2,b:Box2)=>{const size=a.clone().intersect(b).getSize(new Vector2());return size.x>0&&size.y>0;};
@@ -84,4 +85,19 @@ it("places the full top-right panel beside the navbar controls", () => {
  const panel = new Box2(new Vector2(right - 300, 0), new Vector2(right, 365));
  const navbarControls = new Box2(new Vector2(right, 0), new Vector2(1600, 29));
  expect(panel.clone().intersect(navbarControls).getSize(new Vector2()).x).toBe(0);
+});
+
+for (const row of insetsFixture.cases) it(`reserves ${row.name}`, () => {
+  const content = box(row.content);
+  const chips = row.chips.map((chip) => ({ dock: chip.dock as "top" | "bottom", box: owned(box(chip.box)) }));
+  expect(windowChromeInsets(owned(content), chips)).toEqual(row.expected);
+  const oracle = { top: 0, right: 0, bottom: 0, left: 0 };
+  for (const chip of row.chips) {
+    const chipBox = box(chip.box);
+    const overlap = chipBox.clone().intersect(content).getSize(new Vector2());
+    if (overlap.x <= 0 || overlap.y <= 0) continue;
+    if (chip.dock === "top") oracle.top = Math.max(oracle.top, Math.ceil(chipBox.max.y - content.min.y));
+    else oracle.bottom = Math.max(oracle.bottom, Math.ceil(content.max.y - chipBox.min.y));
+  }
+  expect(windowChromeInsets(owned(content), chips)).toEqual(oracle);
 });

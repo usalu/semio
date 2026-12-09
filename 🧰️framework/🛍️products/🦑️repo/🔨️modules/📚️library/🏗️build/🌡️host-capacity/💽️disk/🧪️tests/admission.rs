@@ -125,8 +125,8 @@ fn disk_admission_physical_marks() {
 #[cfg(unix)]
 #[test]
 fn disk_admission_physical_scope() {
-    let source=PathBuf::from(std::env::var_os("SEMIO_WORKSPACE_ROOT").expect("selected source"));
-    let artifacts=PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned artifacts"));
+    let source=std::env::var_os("SEMIO_WORKSPACE_ROOT").map(PathBuf::from).or_else(||std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|root|root.join(".🧬semio").is_dir()).map(std::path::Path::to_path_buf)).expect("selected source");
+    let artifacts=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir,PathBuf::from);
     let directory=artifacts.join(format!("disk-scope-{}",std::process::id()));
     fs::create_dir(&directory).unwrap();
     let result=std::panic::catch_unwind(||{
@@ -187,4 +187,22 @@ fn disk_admission_physical_image() {
     });
     assert_eq!(result,Outcome::Waited);
     assert_eq!(notices.into_inner(),["waiting","done"]);
+}
+
+#[test]
+fn disk_contract_ignores_prose_and_refuses_shape_edits() {
+    let (policy, schema) = ((*POLICY).clone(), (*SCHEMA).clone());
+    assert!(contract_holds(&policy, &schema));
+    let mut prose = schema.clone();
+    prose["title"] = Value::from("reworded");
+    prose["$comment"] = Value::from("reworded");
+    prose["$defs"]["Messages"]["const"]["id"] = Value::from("reworded");
+    assert_ne!(prose, schema);
+    assert!(contract_holds(&policy, &prose));
+    let mut shape = schema.clone();
+    shape["$defs"]["State"]["required"].as_array_mut().unwrap().pop();
+    assert!(!contract_holds(&policy, &shape));
+    let mut tuned = policy.clone();
+    tuned["alignBytes"] = Value::from(1);
+    assert!(!contract_holds(&tuned, &schema));
 }

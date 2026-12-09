@@ -11,6 +11,7 @@ import { OwnedCommandFailure } from "../../../../../../../../🔨️modules/🏃
 import { Script, createIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, scriptInvocationEnvironment, type ScriptInvocation, findWorkspaceRoot } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { discoverCargoWorkspaces } from "../../../../🗂️workspaces/🦀️cargo/🟦️.ts";
+import { cargoSyncManifestsV1 } from "../../../../🗂️workspaces/🦀️cargo/🔒️sync/🟦️.ts";
 import { withRepositoryCargoPreparationV1 } from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import { getWorkspaceRoot } from "../../../../🗂️workspaces/🟦️.ts";
 import { repoToolCacheEnv } from "../../../../🏃️process/🌿️environment/🟦️.ts";
@@ -29,6 +30,7 @@ import { fleetCargoToolV1, rustChannelV1, setupTextV1 } from "../../🛰️fleet
 import { fleetUvPortV1 } from "../../🛰️fleet-fetch/🐍️uv/🟦️.ts";
 import { fleetMirrorBaseV1, fleetMirrorTransportEnvironmentV1, refreshFleetMirrorStateV1 } from "../../🛰️fleet-fetch/🪞️mirror/🟦️.ts";
 import { homedir } from "node:os";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 
 
@@ -36,7 +38,7 @@ export type DependencyToolRunner=NativeDependencyToolRunnerV1;
 
 /** 🛠️ Synchronizes one native environment; The build tool schedules every cross-environment prerequisite. */
 export async function prepareDependencies(kind: string, workspace: string, invocation:ScriptInvocation, storage:CargoPreparationStorageV1,phase:NativeCallerPhaseV1,runner: DependencyToolRunner = runNativeDependencyToolV1,environment:NodeJS.ProcessEnv=process.env,goEnvironment:(base:NodeJS.ProcessEnv)=>Promise<Readonly<Record<string,string|undefined>>>=base=>pinnedGoEnvironmentV1(base,repositoryCachePartitionRootV1(workspace,"tools"),systemNativeToolPortV1(workspace,phase.authority.network.offline),phase.leaseControl.signal),uvEnvironment:(base:NodeJS.ProcessEnv)=>Promise<Readonly<Record<string,string|undefined>>>=base=>pinnedUvEnvironmentV1(base,repositoryCachePartitionRootV1(workspace,"tools"),systemNativeToolPortV1(workspace,phase.authority.network.offline),phase.leaseControl.signal),cargoToolsEnvironment:(base:NodeJS.ProcessEnv)=>Promise<Readonly<Record<string,string|undefined>>>=base=>withRepositoryToolingStoreV1(workspace,invocation,phase.leaseControl,async(store,actual)=>{requireNativeStorageReservationV1(store.storage,store.control);await store.recheck();return pinnedCargoToolsEnvironmentV1(base,store.root,ownedNativeToolPortV1(base,actual),actual.signal);}),browserPort:(environment:Readonly<Record<string,string|undefined>>)=>BrowserSystemPortV1=environment=>browserSystemPortV1(environment),interpreters:(series:readonly string[])=>Promise<Readonly<Record<string,string>>>=series=>provisionInterpretersV1(series,repositoryCachePartitionRootV1(workspace,"tools"),systemNativeToolPortV1(workspace,phase.authority.network.offline),phase.leaseControl.signal)): Promise<void> {
-  if(!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===kind))throw new Error("Unknown dependency environment: "+kind);requireIssuedResourceControlInvocationV1(phase.leaseControl,invocation);if(phase.authority.original!==invocation.capabilities)throw new Error("Original native dependencies control required");const boundedEnvironment=environment,signal=phase.leaseControl.signal;await phase.advance("native-dependencies:"+kind);
+  if(!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===kind))throw refuseCachingV1("invalid","bootstrap.unknown-dependency-environment",{kind:String(kind)});requireIssuedResourceControlInvocationV1(phase.leaseControl,invocation);if(phase.authority.original!==invocation.capabilities)throw new Error("Original native dependencies control required");const boundedEnvironment=environment,signal=phase.leaseControl.signal;await phase.advance("native-dependencies:"+kind);
   const render = (ecosystem: string, operation: "lock" | "sync" | "provision", request: Record<string, unknown> = {}): [string, string[]] => {
     const invocation = selectPackageManagerV1(ecosystem).render(operation, { platform: process.platform, ...request });
     return [invocation.executable, [...invocation.arguments]];
@@ -75,8 +77,8 @@ export async function prepareDependencies(kind: string, workspace: string, invoc
     await run(...render("python", "sync", { settings: { project: plan.root }, lists: { groups: plan.groups } }), false, planned);
     await uvFleet.after(planned as Record<string, string>);
   }
-  else if (kind === "cargo") { for (const owner of discoverCargoWorkspaces(workspace)) { await runPreparedCargoDependencyPairV1(workspace,owner.manifest,invocation,storage,runner,phase); } }
-  else if (kind === "cargo-lock") { for (const owner of discoverCargoWorkspaces(workspace)) await run(...render("rust", "lock", { manifest: owner.manifest })); }
+  else if (kind === "cargo") { const admitted = new Set(discoverCargoWorkspaces(workspace).map(owner => owner.manifest)); for (const manifest of cargoSyncManifestsV1(workspace)) { if (admitted.has(manifest)) await runPreparedCargoDependencyPairV1(workspace,manifest,invocation,storage,runner,phase); else await run("cargo", ["fetch", "--locked", "--manifest-path", manifest]); } }
+  else if (kind === "cargo-lock") { for (const manifest of cargoSyncManifestsV1(workspace)) await run(...render("rust", "lock", { manifest })); }
   else if (kind === "go") {
     await refreshFleetMirrorStateV1(fleetFetchContextV1(process.env, workspace)).catch(() => undefined);
     const goBase = { ...(await goEnvironment(boundedEnvironment)), GOWORK: join(workspace, "go.work") }, ambient = { ...process.env, SEMIO_WORKSPACE_ROOT: workspace }, mirror = fleetMirrorTransportEnvironmentV1("go", goBase, ambient), base = fleetMirrorBaseV1(ambient);
@@ -103,18 +105,18 @@ export async function prepareDependencies(kind: string, workspace: string, invoc
     console.log(`[deps-${kind}] Pinned tools and Rust WebAssembly target are ready`);
   } else if (kind === "tools") {
     await cargoToolsEnvironment(boundedEnvironment);
-  } else throw new Error(`Unknown dependency environment: ${kind}`);
+  } else throw refuseCachingV1("invalid","bootstrap.unknown-dependency-environment",{kind:String(kind)});
 }
 
 /** 🔌️ Receives the original native caller for the selected dependency environment. */
 export class NativeDependenciesScript extends Script {
  async run(args:string[]):Promise<void>{
-  if(args.length!==1||!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0]))throw new Error("Native dependency synchronization requires one environment and accepts no installer overrides");
+  if(args.length!==1||!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0]))throw refuseCachingV1("failed","bootstrap.native-dependency-synchronization-requires-one-environme");
   return this.runWithControl(args,createIssuedResourceControlV1(this.invocation,"native:dependencies-entry",0));
  }
  /** 🎟️ Synchronizes dependencies under the caller's existing phase and cancellation. */
  async runWithControl(args:string[],control:ResourceLeaseControl):Promise<void>{
-  if(args.length!==1||!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0]))throw new Error("Native dependency synchronization requires one environment and accepts no installer overrides");
+  if(args.length!==1||!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0]))throw refuseCachingV1("failed","bootstrap.native-dependency-synchronization-requires-one-environme");
   requireIssuedResourceControlInvocationV1(control,this.invocation);
   try{await withRepositoryCargoPreparationV1(findWorkspaceRoot(getWorkspaceRoot()),getWorkspaceRoot(),this.invocation,control,scriptInvocationEnvironment(this.invocation,process.env),async(environment,phase,_store,_control,install)=>{
    const kind=args[0]!,installsCargoTools=kind==="wasm"||kind==="trunk"||kind==="browser-wasm";

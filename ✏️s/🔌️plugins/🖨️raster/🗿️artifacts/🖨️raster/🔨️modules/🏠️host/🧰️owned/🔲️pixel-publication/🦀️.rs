@@ -22,7 +22,7 @@ struct PublicationOwned {
 #[derive(Clone,Copy,PartialEq,Eq)]
 enum Phase{Compute,Capture,References,Root,ReserveInverse,Detach,Remove,AddRoot,Add,Restore,RemoveFinal,ChildRoot,Child,Release,ReserveMap,Insert,Attach,Ready}
 
-pub(super) struct RasterPixelMutationWork {
+pub struct RasterPixelMutationWork {
     result:Option<RasterPixelResultWork>,
     owned:std::mem::ManuallyDrop<Option<PublicationOwned>>,
     retirement:std::mem::ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
@@ -38,7 +38,9 @@ fn copied(value:&str)->Result<String,&'static str>{raster_exact_string_from_part
 fn mask_with_key(mask:&RasterLayerMask,image_key:Option<String>)->RasterLayerMask{RasterLayerMask{enabled:mask.enabled,linked:mask.linked,invert:mask.invert,width:mask.width,height:mask.height,image_key,transform:mask.transform.clone()}}
 
 impl RasterPixelMutationWork {
-    pub(super) fn new(inverse:bool)->Self{Self{result:Some(RasterPixelResultWork::new()),owned:std::mem::ManuallyDrop::new(Some(PublicationOwned{result:None,payload:None,inverse_payload:None,layer_id:String::new(),previous:None,mask:None,width:None,height:None,transform:RasterTransform::default(),pending:None,inverse:Vec::new()})),retirement:std::mem::ManuallyDrop::new(None),locator:RasterLayerLocator::new(),phase:Phase::Compute,inverse,release:false,detach:false,closing:false}}
+    pub fn new(inverse:bool)->Self{Self{result:Some(RasterPixelResultWork::new()),owned:std::mem::ManuallyDrop::new(Some(PublicationOwned{result:None,payload:None,inverse_payload:None,layer_id:String::new(),previous:None,mask:None,width:None,height:None,transform:RasterTransform::default(),pending:None,inverse:Vec::new()})),retirement:std::mem::ManuallyDrop::new(None),locator:RasterLayerLocator::new(),phase:Phase::Compute,inverse,release:false,detach:false,closing:false}}
+
+    pub fn visual(&mut self,seed:RasterPreviewSeed){if let Some(result)=self.result.as_mut(){result.visual(seed);}}
 
     fn data(&self)->Result<&PublicationOwned,&'static str>{self.owned.as_ref().ok_or("raster-store.pixel-publication-owner")}
 
@@ -52,7 +54,7 @@ impl RasterPixelMutationWork {
 
     fn receipt(cx:&mut dyn RasterWork,copy:usize,capacity:usize)->Result<(),&'static str>{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:capacity,..Default::default()}).map_err(|_|"raster-store.pixel-publication-receipt")}
 
-    pub(super) fn step(&mut self,base:&RasterSnapshot,candidate:&mut RasterSnapshot,operation:&RasterMutation,address:RasterLayerAddress,retirement:&mut RasterRetirementSlot,cx:&mut dyn RasterWork)->Result<bool,&'static str>{
+    pub fn step(&mut self,base:&RasterSnapshot,candidate:&mut RasterSnapshot,operation:&RasterMutation,address:RasterLayerAddress,retirement:&mut RasterRetirementSlot,cx:&mut dyn RasterWork)->Result<bool,&'static str>{
         if self.closing{return Err("raster-store.pixel-publication-closing");}
         if cx.should_yield(){return Ok(false);}
         match self.phase{
@@ -141,17 +143,17 @@ impl RasterPixelMutationWork {
         self.owned.as_mut().unwrap().inverse.push(mutation);Self::receipt(cx,bytes+size_of::<RasterTransform>(),capacity)?;Ok(true)
     }
 
-    pub(super) fn take_inverse(&mut self)->Option<Vec<RasterMutation>>{if self.phase!=Phase::Ready{return None;}Some(std::mem::take(&mut self.owned.as_mut()?.inverse))}
-    pub(super) fn output_ready(&self)->bool{self.phase==Phase::Ready}
-    pub(super) fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+    pub fn take_inverse(&mut self)->Option<Vec<RasterMutation>>{if self.phase!=Phase::Ready{return None;}Some(std::mem::take(&mut self.owned.as_mut()?.inverse))}
+    pub fn output_ready(&self)->bool{self.phase==Phase::Ready}
+    pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         if let Some(child) = self.result.as_ref() {
             return if child.terminal_is_empty() { Ok(1) } else { child.close_work_demand(body) };
         }
         raster_owned_close_work(self.retirement.as_deref(), !self.terminal_is_empty(), body)
     }
 
-    pub(super) fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if let Some(result)=self.result.as_ref(){if result.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()});}return result.close_demands(body);}if let Some(active)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(active,body);}if self.owned.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.owned);}Ok(Default::default())}
-    pub(super) fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
+    pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if let Some(result)=self.result.as_ref(){if result.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()});}return result.close_demands(body);}if let Some(active)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(active,body);}if self.owned.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.owned);}Ok(Default::default())}
+    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
         self.closing = true;
         let grant = effect.grant();
         match effect.remaining_work_units() {
@@ -175,7 +177,7 @@ impl RasterPixelMutationWork {
         }
         raster_retire_owned(&mut self.owned, &mut self.retirement, effect)
     }
-    pub(super) fn terminal_is_empty(&self)->bool{self.closing&&self.result.is_none()&&self.owned.is_none()&&self.retirement.is_none()}
+    pub fn terminal_is_empty(&self)->bool{self.closing&&self.result.is_none()&&self.owned.is_none()&&self.retirement.is_none()}
 }
 
 impl Drop for RasterPixelMutationWork{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"pixel publication must hand off or retire every owner before Drop");}}

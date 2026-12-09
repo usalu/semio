@@ -4,6 +4,7 @@ import type { ScriptInvocation } from "../../../../../../../🔨️modules/🏃�
 import { readScriptPolicy } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { SCRIPT_PROCESS_INVOCATION_ENV, createScriptProcessEnvelope, receiveScriptProcessInvocation, withScriptProcessEnvelope } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain, type RunScriptMainOptions } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { issueRepositoryScriptProvidersV1 } from "../../🔌️providers/🟦️.ts";
 
 export type RunRepoScriptMainOptions = Pick<RunScriptMainOptions, "defaultCommand"|"beforeDispatch"> & { readonly policyModule?: string; readonly freshCapabilities?: (argv:readonly string[])=>Promise<object> };
 
@@ -18,6 +19,7 @@ export async function runRepoScriptMain(router: ScriptRouter, scriptUrl: string,
     return dispatchPolicyArgv([...argv], policyOwnerUrl(scriptUrl, options.policyModule));
   } });
   if (process.env[SCRIPT_PROCESS_INVOCATION_ENV] !== undefined) return receiveScriptProcessInvocation(process.env, run);
+  issueRepositoryScriptProvidersV1(process.env);
   const policy = readScriptPolicy({ version: 1, owner: "repo-script", maximumElapsedMilliseconds: 0 });
   const capabilities=await options.freshCapabilities?.(process.argv.slice(2))??workspaceCallerV1(router.repoRoot,process.env);
   return withScriptProcessEnvelope(createScriptProcessEnvelope(policy, capabilities, Date.now()), run);

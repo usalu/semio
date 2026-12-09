@@ -1,44 +1,12 @@
 #!/usr/bin/env python3
-"""🖨️ An INDEPENDENT second implementation of the `s.raster.raster` layered document and all twelve
-of its typed mutations, in Python, serving as this case's differential oracle.
-
-**Why a second implementation and not a third-party library.** `s.raster.raster` is a LAYERED
-DOCUMENT, not an image file. Its pixels live behind ids in a root `assets` pool and its vocabulary
-edits the layer TREE around them. `png`, `image` and `tiff` — the raster crates this repository
-already links — read a different artifact entirely, and Pillow, which really does read the pixel
-payloads, has nothing whatsoever to say about a group's `children`, a layer's blend mode or a
-reorder that lifts a node out of a group. Registering one of them here would be a category error
-rather than an oracle. What a reference can adjudicate is the tree algebra — insert-under-parent-at-
-index, delete-with-subtree, move-between-parents, per-node field edits, and the root asset pool —
-and that is what this file implements, from the specification, in another language.
-
-**What it was written from.**
-
-* ``🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json`` — all twelve variants,
-  their INTERNALLY tagged wire form (`{"mutation": "createLayer", "parentId": …, "index": …,
-  "layer": …}`) and each one's required members, `additionalProperties: false`.
-* the twelve committed `(before, mutation, after, outcome)` specification vectors, which are where
-  the document's own shape is actually written down: a document is `{schema, id, title, layers,
-  assets}`; a layer node is one of three kinds over a shared base of `id`, `name`, `visible`,
-  `opacity`, `blendMode` and `transform` — `group` adds `mask` and `children`, `pixel` adds `mask`,
-  `width`, `height` and `imageKey`, and `adjustment` adds `adjustmentKind` and `params` and carries
-  no mask at all; and `assets` maps an asset id to a composed `s.stdio.semio@v1/image` child handle.
-* ``…/🧬️schema/🧬️mutations/📝️text/📖️.grammar.semio`` — the twelve verbs and their
-  positional argument lists.
-
-**A defect in the specification, found while writing this and reported rather than worked around.**
-``…/🧬️schema/📸️snapshot/🔣️.json`` does NOT describe this artifact: it is a verbatim copy of
-`s.stdio.json`'s `JsonSnapshot` schema, `{schema, value}`, with the wrong `$id`. The mutation schema
-points at it for `RasterLayerNode` and therefore points at nothing. The document shape above was
-read off the twelve committed vectors instead, which agree with each other on every field.
-
-**No Rust was read to write this.** `🦀️.rs` beside this file registers the SUBJECT half
-only.
-"""
+"""🖨️ Independent Python reference for Raster layer and selected pixel mutation vectors."""
 
 # region 🔖️Imports
+from base64 import b64decode
+from hashlib import sha256
 import copy
 import json
+from struct import pack
 
 from semio_repo_test import Adapter, Context, Outcome
 
@@ -65,6 +33,8 @@ KINDS = (
     "remove-layer-asset",
     "change-layer-pixels",
     "change-layer-adjustment-parameter",
+    "change-layer-mask",
+    "change-layer-transform",
 )
 """🏷️ Every kind the catalog declares."""
 
@@ -84,6 +54,8 @@ TAGS = {
     "remove-layer-asset": "removeLayerAsset",
     "change-layer-pixels": "changeLayerPixels",
     "change-layer-adjustment-parameter": "changeLayerAdjustmentParameter",
+    "change-layer-mask": "changeLayerMask",
+    "change-layer-transform": "changeLayerTransform",
 }
 """🔤️ The internally tagged `mutation` discriminator of each kind, as the committed schema spells it."""
 
@@ -98,7 +70,7 @@ EXTRA = {"group": ("mask", "children"), "pixel": ("mask", "width", "height", "im
 
 # region 🔖️Document
 def validate_node(node, path):
-    """✅️ Holds one layer node to the shape the twelve committed vectors agree on."""
+    """✅️ Holds one layer node to the shape the committed layer vectors agree on."""
     if not isinstance(node, dict) or node.get("kind") not in EXTRA:
         raise AssertionError("%s must be one of %r, found %r" % (path, sorted(EXTRA), node.get("kind") if isinstance(node, dict) else node))
     expected = set(BASE) | set(EXTRA[node["kind"]])
@@ -128,7 +100,7 @@ def validate(document):
 def document_of(payload):
     """📥️ Reads a raster document out of a snapshot JSON value.
 
-    An ABSENT `assets` member is the empty pool: ten of the twelve committed vectors omit it
+    An ABSENT `assets` member is the empty pool: several committed layer vectors omit it
     entirely and the two that exercise the pool spell it out, which is how the vectors say the
     member is defaulted rather than required.
     """
@@ -189,6 +161,35 @@ def kind_of(mutation):
     raise AssertionError("unknown mutation variant %r" % mutation["mutation"])
 
 
+def image_child_handle(asset_id, image):
+    """🔑️ Hashes the decoded image fields with Python's standard SHA-256."""
+    colorspaces = ("rgb", "rgba", "grayscale", "grayscaleAlpha", "indexed")
+    frames, icc, metadata = image["frames"], image["icc"], image["metadata"]
+    fields = [
+        image["schema"].encode(),
+        pack("<I", image["width"]),
+        pack("<I", image["height"]),
+        bytes((colorspaces.index(image["colorspace"]), image["bitDepth"])),
+        pack("<Q", len(frames)),
+    ]
+    for frame in frames:
+        fields.extend((pack("<I", frame["delayMs"]), b64decode(frame["rgba8"], validate=True)))
+    fields.append(bytes((icc is not None,)))
+    if icc is not None:
+        fields.append(b64decode(icc, validate=True))
+    fields.append(pack("<Q", len(metadata)))
+    for entry in metadata:
+        fields.extend((entry["key"].encode(), entry["value"].encode()))
+    digest = sha256(b"".join(pack("<Q", len(field)) + field for field in fields)).hexdigest()[:16]
+    return {
+        "childId": "raster-asset-" + digest,
+        "target": {
+            "artifactId": asset_id + "-image",
+            "dialect": {"artifactKind": "s.stdio.semio", "standard": "v1", "subset": "image"},
+        },
+    }
+
+
 def apply_mutation(document, mutation):
     """🧬️ Applies one typed mutation, returning the resulting document.
 
@@ -229,7 +230,7 @@ def apply_mutation(document, mutation):
         key = mutation["assetId"]
         if key in result["assets"]:
             return result
-        result["assets"][key] = copy.deepcopy(mutation["asset"])
+        result["assets"][key] = image_child_handle(key, mutation["asset"])
     elif kind == "remove-layer-asset":
         key = mutation["assetId"]
         if key not in result["assets"]:
@@ -252,6 +253,20 @@ def apply_mutation(document, mutation):
         elif kind == "move-layer":
             node["transform"]["x"] = float(mutation["newX"])
             node["transform"]["y"] = float(mutation["newY"])
+        elif kind == "change-layer-mask":
+            if "mask" not in node or node["mask"] != mutation["expected"]:
+                raise AssertionError("Mask revision mismatch")
+            mask = mutation["mask"]
+            if mask is not None and mask["imageKey"] is not None and mask["imageKey"] not in result["assets"]:
+                raise AssertionError("Missing mask image")
+            node["mask"] = copy.deepcopy(mask)
+        elif kind == "change-layer-transform":
+            transform = mutation["transform"]
+            if node["transform"] != mutation["expected"]:
+                raise AssertionError("Transform revision mismatch")
+            if transform["a"] * transform["d"] == transform["b"] * transform["c"]:
+                raise AssertionError("Singular transform")
+            node["transform"] = copy.deepcopy(transform)
         elif kind == "change-layer-adjustment-parameter":
             parameter = mutation["parameter"]
             if node["kind"] != "adjustment" or node["adjustmentKind"] != "brightnessContrast" or parameter not in ("brightness", "contrast") or node["params"].get(parameter) != mutation["expected"]:
@@ -295,11 +310,6 @@ def inverse_mutation(document, mutation):
         return {"mutation": TAGS["reorder-layers"], "layerId": node["id"], "parentId": parent, "index": at}
     if kind == "add-layer-asset":
         return {"mutation": TAGS["remove-layer-asset"], "assetId": mutation["assetId"]}
-    if kind == "remove-layer-asset":
-        key = mutation["assetId"]
-        if key not in document["assets"]:
-            raise AssertionError("inverse of %s: %r is not attached to the document" % (kind, key))
-        return {"mutation": TAGS["add-layer-asset"], "assetId": key, "asset": copy.deepcopy(document["assets"][key])}
     node, _parent, _at = node_of(document, mutation["layerId"], "inverse of %s" % kind)
     if kind == "rename-layer":
         return {"mutation": TAGS[kind], "layerId": node["id"], "newName": node["name"]}
@@ -313,6 +323,9 @@ def inverse_mutation(document, mutation):
         return {"mutation": TAGS[kind], "layerId": node["id"], "newBlendMode": node["blendMode"]}
     if kind == "move-layer":
         return {"mutation": TAGS[kind], "layerId": node["id"], "newX": node["transform"]["x"], "newY": node["transform"]["y"]}
+    if kind in ("change-layer-mask", "change-layer-transform"):
+        field = "mask" if kind == "change-layer-mask" else "transform"
+        return {"mutation": TAGS[kind], "layerId": node["id"], "expected": mutation[field], field: node[field]}
     if kind == "change-layer-adjustment-parameter":
         return {"mutation": TAGS[kind], "layerId": node["id"], "parameter": mutation["parameter"], "expected": mutation["value"], "value": node["params"].get(mutation["parameter"])}
     if kind == "change-layer-pixels":
@@ -331,6 +344,16 @@ def observable(scenario, before, after):
     document. A mutation that quietly did nothing would otherwise agree with an unchanged one."""
     if before == after:
         raise AssertionError("%s: the forward mutation left the document untouched, so nothing was proved" % scenario)
+
+
+def restore_mutation(document, applied, mutation):
+    """↪️ Reapplies the inverse, restoring an asset's original projected handle from its custody."""
+    if kind_of(mutation) == "remove-layer-asset":
+        key = mutation["assetId"]
+        restored = copy.deepcopy(applied)
+        restored["assets"][key] = copy.deepcopy(document["assets"][key])
+        return restored
+    return apply_mutation(applied, inverse_mutation(document, mutation))
 
 
 def restores(kind, restored, original):
@@ -382,6 +405,11 @@ def json_fixture(ctx, needle):
     return json.loads(ctx.input_bytes(uri_in(ctx, needle)).decode("utf-8"))
 
 
+def snapshot_projection(document):
+    """📸️ Emits the snapshot with its optional asset pool only when populated."""
+    return document if document["assets"] else {key: value for key, value in document.items() if key != "assets"}
+
+
 def outcome_of(payload):
     """📤️ Wraps a projection with its own compact serialization as the raw artifact."""
     return Outcome(payload, raw=json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
@@ -391,17 +419,26 @@ def outcome_of(payload):
 
 
 # region 🔖️Handlers
+def mutation_document(ctx, kind):
+    """🧩️ Prepares the document with a canonical wordmark for asset removal."""
+    document = document_of(json_fixture(ctx, "🔣️.snapshot.json"))
+    if kind == "remove-layer-asset":
+        key = "semio-wordmark"
+        document["assets"][key] = image_child_handle(key, json_fixture(ctx, "🎞️.wordmark.json"))
+    return document
+
+
 def mutate_handler(kind):
     """🎯️ Applies one kind to the real derived Semio demo board."""
 
     def handler(ctx):
-        document = document_of(json_fixture(ctx, "🔣️.snapshot.json"))
+        document = mutation_document(ctx, kind)
         mutation = json.loads(doc_string(ctx))
         if kind_of(mutation) != kind:
             raise AssertionError("mutate-%s: the feature states a %s payload" % (kind, kind_of(mutation)))
         applied = apply_mutation(document, mutation)
         observable("mutate-%s" % kind, document, applied)
-        return outcome_of(applied)
+        return outcome_of(snapshot_projection(applied))
 
     return handler
 
@@ -409,20 +446,20 @@ def mutate_handler(kind):
 def inverse_handler(kind):
     """↩️ Applies one kind to the real derived board and then its OWN computed inverse.
 
-    The projection carries BOTH documents; projecting only the restored one would make all twelve
+    The projection carries BOTH documents; projecting only the restored one would make all
     rows project the same value and the differential would be vacuous.
     """
 
     def handler(ctx):
-        document = document_of(json_fixture(ctx, "🔣️.snapshot.json"))
+        document = mutation_document(ctx, kind)
         mutation = json.loads(doc_string(ctx))
         if kind_of(mutation) != kind:
             raise AssertionError("inverse-%s: the feature states a %s payload" % (kind, kind_of(mutation)))
         applied = apply_mutation(document, mutation)
         observable("inverse-%s" % kind, document, applied)
-        restored = apply_mutation(applied, inverse_mutation(document, mutation))
+        restored = restore_mutation(document, applied, mutation)
         restores(kind, restored, document)
-        return outcome_of({"mutated": applied, "restored": restored})
+        return outcome_of({"mutated": snapshot_projection(applied), "restored": snapshot_projection(restored)})
 
     return handler
 
@@ -430,7 +467,7 @@ def inverse_handler(kind):
 def spec_vector_handler(kind):
     """📐️ Replays the committed handcrafted `(before, mutation, after)` triple for one kind.
 
-    Two of the twelve committed vectors are NEGATIVE — `add-layer-asset` re-attaches an asset the
+    Two committed layer vectors are NEGATIVE — `add-layer-asset` re-attaches an asset the
     document already holds, which its outcome declares an `applied` NO-OP, and `remove-layer-asset`
     names one it never attached, which its outcome declares REJECTED. The feature's `verdict` column
     states which of the three answers each vector commits to, and this handler requires exactly that:
@@ -450,17 +487,17 @@ def spec_vector_handler(kind):
                 apply_mutation(before, mutation)
             except AssertionError:
                 equals_committed(kind, before, after)
-                return outcome_of(before)
+                return outcome_of(snapshot_projection(before))
             raise AssertionError("spec-vector-%s: the committed vector declares a refusal, but the mutation applied" % kind)
         applied = apply_mutation(before, mutation)
         equals_committed(kind, applied, after)
         if verdict == "noop":
             if applied != before:
                 raise AssertionError("spec-vector-%s: the committed vector declares a no-op, but the document moved" % kind)
-            return outcome_of(applied)
+            return outcome_of(snapshot_projection(applied))
         observable("spec-vector-%s" % kind, before, applied)
-        restores(kind, apply_mutation(applied, inverse_mutation(before, mutation)), before)
-        return outcome_of(applied)
+        restores(kind, restore_mutation(before, applied, mutation), before)
+        return outcome_of(snapshot_projection(applied))
 
     return handler
 
@@ -490,11 +527,62 @@ def identity_handler(ctx):
     reread = document_of(json.loads(json.dumps(document)))
     if reread != document:
         raise AssertionError("identity-round-trip: serializing and re-reading the document moved it")
-    return outcome_of(document)
+    return outcome_of(snapshot_projection(document))
 
 
 # endregion 🔖️Handlers
 
+
+
+def pixel_handler(kind, inverse):
+    """🔲 Independently applies the declared pixel vector and restores the overwritten image."""
+    def handler(ctx):
+        mutation = json.loads(doc_string(ctx))
+        tags = {"paint-stroke": "paintStroke", "fill-region": "fillRegion", "apply-filter": "applyFilter", "transform-image": "transformImage", "fill-selection": "fillSelection", "write-pixel-region": "writePixelRegion"}
+        if mutation["mutation"] != tags[kind]:
+            raise AssertionError("pixel vector carries the wrong operation")
+        canvas = document_of(json_fixture(ctx, "⬅️before"))
+        layer = node_of(canvas, "paint", kind)[0]
+        if (layer["width"], layer["height"], layer["imageKey"]) != (6, 4, None):
+            raise AssertionError("pixel fixture must be the unbound 6×4 canvas")
+        before = {"width": 6, "height": 4, "samples": [255, 0, 0, 255] + [0] * 92}
+        result = copy.deepcopy(before)
+        samples = result["samples"]
+        color = mutation.get("color", mutation.get("brush", {}).get("color", [0, 0, 1, 1]))
+        blue = [int(channel * 255 + 0.5) for channel in color]
+        if kind == "paint-stroke":
+            if mutation["tool"] != "brush" or mutation["brush"]["size"] != 1 or mutation["brush"]["opacity"] != 1 or len(mutation["points"]) != 1:
+                raise AssertionError("stroke reference expects a single opaque one-pixel brush")
+            point = mutation["points"][0]
+            index = (int(point["y"]) * 6 + int(point["x"])) * 4
+            samples[index:index + 4] = blue
+        elif kind == "fill-region":
+            if mutation["seed"] != {"x": 1, "y": 0} or mutation["tolerance"] != 0 or mutation["selection"] is not None:
+                raise AssertionError("fill reference expects the declared blank region")
+            for index in range(4, len(samples), 4):
+                samples[index:index + 4] = blue
+        elif kind == "apply-filter":
+            if mutation["filter"] != "flipHorizontal":
+                raise AssertionError("filter reference expects a horizontal flip")
+            result["samples"] = [channel for y in range(4) for x in reversed(range(6)) for channel in samples[(y * 6 + x) * 4:(y * 6 + x + 1) * 4]]
+        elif kind == "transform-image":
+            if mutation["operation"] != "rotateClockwise":
+                raise AssertionError("transform reference expects a clockwise rotation")
+            result = {"width": 4, "height": 6, "samples": [channel for y in range(6) for x in range(4) for channel in samples[((3 - x) * 6 + y) * 4:((3 - x) * 6 + y + 1) * 4]]}
+        elif kind == "fill-selection":
+            for span in mutation["selection"]:
+                for index in range(span["start"], span["start"] + span["length"]):
+                    samples[index * 4:index * 4 + 4] = blue
+        else:
+            written = list(b64decode(mutation["samples"], validate=True))
+            index = (mutation["y"] * 6 + mutation["x"]) * 4
+            samples[index:index + len(written)] = written
+        observable(kind, before, result)
+        restored = copy.deepcopy(result)
+        restored.update(copy.deepcopy(before))
+        restores(kind, restored, before)
+        return outcome_of({"mutated": result, "restored": restored} if inverse else result)
+    return handler
 
 # region 🔖️Registration
 def adapter():
@@ -505,7 +593,11 @@ def adapter():
     for kind in KINDS:
         built = built.oracle("mutate-%s" % kind, mutate_handler(kind))
         built = built.oracle("inverse-%s" % kind, inverse_handler(kind))
-        built = built.oracle("spec-vector-%s" % kind, spec_vector_handler(kind))
+        if kind not in ("change-layer-locked", "change-layer-adjustment-parameter", "change-layer-mask", "change-layer-transform"):
+            built = built.oracle("spec-vector-%s" % kind, spec_vector_handler(kind))
+    for kind in ("paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region"):
+        built = built.oracle("mutate-%s" % kind, pixel_handler(kind, False))
+        built = built.oracle("inverse-%s" % kind, pixel_handler(kind, True))
     return built.oracle("identity-round-trip", identity_handler)
 
 

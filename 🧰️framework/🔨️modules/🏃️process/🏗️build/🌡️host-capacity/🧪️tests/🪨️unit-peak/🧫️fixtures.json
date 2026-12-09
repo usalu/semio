@@ -1,0 +1,283 @@
+{
+ "_comment": "Hand-authored from the live gate of 2026-12-09 (16 GB host, floor 3276 MB): a raster build holds a 3400 MB grant, one rustc unit needs 3647 MB, the warden SIGTERMed admitted builds (exit 143) while swap was 9 to 12 GB and 8 GB were compressed. `expected` of the charges is what the independent Python oracle (python3 🐍️.py) computes, never the TypeScript or Rust implementation; the admission verdicts are derived by hand in the case names.",
+ "unitPeakMarginBasisPoints": 1000,
+ "charges": [
+  {
+   "name": "settled ramping grant: the settled shrink to 3072 MB stays above the unit peak plus margin",
+   "grant": {
+    "operation": "cargo",
+    "reservedMegabytes": 8000,
+    "observedMegabytes": 600,
+    "rampMilliseconds": 1106416,
+    "unitPeakMegabytes": 3647
+   },
+   "ageMs": 1000000,
+   "expected": 4012
+  },
+  {
+   "name": "past its ramp the resident-only charge never falls under the unit peak plus margin",
+   "grant": {
+    "operation": "cargo",
+    "reservedMegabytes": 8000,
+    "observedMegabytes": 600,
+    "rampMilliseconds": 1106416,
+    "unitPeakMegabytes": 3647
+   },
+   "ageMs": 1200000,
+   "expected": 4012
+  },
+  {
+   "name": "retained settled grant: the 856 MB settled charge stays above the unit peak plus margin",
+   "grant": {
+    "operation": "cargo",
+    "retainReservation": true,
+    "reservedMegabytes": 8000,
+    "observedMegabytes": 600,
+    "unitPeakMegabytes": 3647
+   },
+   "ageMs": 1000000,
+   "expected": 4012
+  },
+  {
+   "name": "a unit above the reservation is bounded by the reservation",
+   "grant": {
+    "operation": "cargo",
+    "retainReservation": true,
+    "reservedMegabytes": 3400,
+    "observedMegabytes": 600,
+    "unitPeakMegabytes": 3647
+   },
+   "ageMs": 1000000,
+   "expected": 3400
+  },
+  {
+   "name": "a quiet grant is not floored",
+   "grant": {
+    "operation": "cargo",
+    "quiet": true,
+    "reservedMegabytes": 8000,
+    "observedMegabytes": 600,
+    "rampMilliseconds": 1106416,
+    "unitPeakMegabytes": 3647
+   },
+   "ageMs": 1200000,
+   "expected": 600
+  },
+  {
+   "name": "without a unit peak the settled shrink applies",
+   "grant": {
+    "operation": "cargo",
+    "reservedMegabytes": 8000,
+    "observedMegabytes": 600,
+    "rampMilliseconds": 1106416
+   },
+   "ageMs": 1000000,
+   "expected": 3072
+  },
+  {
+   "name": "what the grant holds above the floor is charged",
+   "grant": {
+    "operation": "cargo",
+    "reservedMegabytes": 8000,
+    "observedMegabytes": 5000,
+    "rampMilliseconds": 1106416,
+    "unitPeakMegabytes": 3647
+   },
+   "ageMs": 1200000,
+   "expected": 5000
+  }
+ ],
+ "host": {
+  "version": 1,
+  "atMs": 1000000,
+  "platform": "darwin",
+  "cores": 8,
+  "totalMegabytes": 16384,
+  "availableMegabytes": 12000,
+  "pressure": "normal",
+  "swapUsedMegabytes": 0,
+  "swapOutMegabytesPerSecond": 0,
+  "load": 1,
+  "openFiles": 100,
+  "openFilesMaximum": 245760,
+  "attachedImages": 0
+ },
+ "waiter": {
+  "request": {
+   "id": "raster-wait-1",
+   "operation": "command",
+   "priority": "batch",
+   "minimumJobs": 1,
+   "preferredJobs": 1,
+   "fixedMegabytes": 0,
+   "perJobMegabytes": 5200,
+   "cpuPerJob": 1
+  },
+  "arrivedAtMs": 1000000,
+  "pid": 1
+ },
+ "spike": {
+  "name": "one grant settled at 600 MB of 8000 MB, its unit spike needs 3647 MB: the shrink frees 5200 MB for a new build, the floor does not",
+  "grant": {
+   "id": "held-grant-1",
+   "operation": "cargo",
+   "jobs": 1,
+   "cpu": 1,
+   "reservedMegabytes": 8000,
+   "observedMegabytes": 600,
+   "admittedAtMs": 0,
+   "pid": 2,
+   "startMs": 1,
+   "bootAtMs": 1,
+   "rampMilliseconds": 1106416
+  },
+  "unitPeakMegabytes": 3647,
+  "withoutPeak": {
+   "verdict": "admit",
+   "reason": "fits"
+  },
+  "withPeak": {
+   "verdict": "wait",
+   "reason": "memory"
+  }
+ },
+ "held": {
+  "name": "a suspended or flapped warden subject: nothing new starts",
+  "hostOverride": {
+   "availableMegabytes": 14000
+  },
+  "free": {
+   "verdict": "admit",
+   "reason": "fits"
+  },
+  "held": {
+   "wardenHeldSubjects": 2,
+   "verdict": "wait",
+   "reason": "warden-held"
+  },
+  "none": {
+   "wardenHeldSubjects": 0,
+   "verdict": "admit",
+   "reason": "fits"
+  },
+  "englishNeedle": "warden",
+  "germanNeedle": "Speicherwächter"
+ },
+ "pressure": [
+  {
+   "name": "8 GB compressed and 12 GB swapped: the compressor credit is taken back and the swap above 4 GB counts, 9000 MB available become 1904 MB",
+   "hostOverride": {
+    "availableMegabytes": 9000,
+    "compressedMegabytes": 6000,
+    "swapUsedMegabytes": 12288
+   },
+   "perJobMegabytes": 4000,
+   "admittedAvailable": 1904,
+   "plain": "admit",
+   "charged": "wait",
+   "idle": "wait"
+  },
+  {
+   "name": "compressed memory alone: the sampler credit of 3000 MB is taken back",
+   "hostOverride": {
+    "availableMegabytes": 9000,
+    "compressedMegabytes": 6000,
+    "swapUsedMegabytes": 0
+   },
+   "perJobMegabytes": 4000,
+   "admittedAvailable": 6000,
+   "plain": "admit",
+   "charged": "wait",
+   "idle": "wait"
+  },
+  {
+   "name": "swap below the tolerated share is never counted",
+   "hostOverride": {
+    "availableMegabytes": 9000,
+    "compressedMegabytes": 0,
+    "swapUsedMegabytes": 4096
+   },
+   "perJobMegabytes": 4000,
+   "admittedAvailable": 9000,
+   "plain": "admit",
+   "charged": "admit",
+   "idle": "admit"
+  },
+  {
+   "name": "nothing of ours runs but the demand misses even the raw available minus the floor (5724 MB): the guarantee does not apply",
+   "hostOverride": {
+    "availableMegabytes": 9000,
+    "compressedMegabytes": 6000,
+    "swapUsedMegabytes": 12288
+   },
+   "perJobMegabytes": 6000,
+   "admittedAvailable": 1904,
+   "plain": "wait",
+   "charged": "wait",
+   "idle": "wait"
+  }
+ ],
+ "growth": {
+  "name": "the live raster grant: 3400 MB retained and not yet resident, 6828 MB available, 152 MB spare; the growth of its own unit of 1168 MB may use its own unrealized reservation, a stranger asking the same waits",
+  "hostOverride": {
+   "availableMegabytes": 6828
+  },
+  "grant": {
+   "id": "raster-grant-1",
+   "operation": "command",
+   "jobs": 1,
+   "cpu": 1,
+   "retainReservation": true,
+   "reservedMegabytes": 3400,
+   "observedMegabytes": null,
+   "admittedAtMs": 900000,
+   "pid": 3,
+   "startMs": 1,
+   "bootAtMs": 1
+  },
+  "growth": {
+   "id": "raster-growth-1",
+   "operation": "cargo-growth",
+   "label": "unit-growth:raster-grant-1"
+  },
+  "stranger": {
+   "id": "raster-stranger-1",
+   "operation": "cargo-growth"
+  },
+  "perJobMegabytes": 1168,
+  "growthVerdict": {
+   "verdict": "admit",
+   "reason": "fits"
+  },
+  "strangerVerdict": {
+   "verdict": "wait",
+   "reason": "memory"
+  }
+ },
+ "busy": {
+  "id": "busy-grant-1",
+  "operation": "command",
+  "jobs": 1,
+  "cpu": 1,
+  "retainReservation": true,
+  "reservedMegabytes": 256,
+  "observedMegabytes": 256,
+  "admittedAtMs": 900000,
+  "pid": 4,
+  "startMs": 1,
+  "bootAtMs": 1
+ },
+ "_progress": "idle = verdict when nothing of ours holds a grant and the warden holds nothing: the oldest waiting request whose demand fits the raw kernel available minus the floor is admitted even though the pressure-charged budget says no (no deadlock on a host with a large foreign footprint); charged = verdict beside a running grant.",
+ "cap": {
+  "name": "the charge never takes more than the shipped 750 basis points of a 16 GB host (1228 MB): parked swap and compressed pages of a long-running host never read as no memory at all, so a host with nothing of ours running still serves a 4000 MB request",
+  "hostOverride": {
+   "availableMegabytes": 9000,
+   "compressedMegabytes": 6000,
+   "swapUsedMegabytes": 12288
+  },
+  "admittedAvailable": 7772,
+  "perJobMegabytes": 4000,
+  "charged": "admit",
+  "idle": "admit"
+ }
+}

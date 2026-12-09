@@ -1,0 +1,67 @@
+import {existsSync} from "node:fs";
+import {join} from "node:path";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+export const CACHE_GC_TOOL_PINS_V1=schema.definitions.Policy.const;
+type MessageKeyV1=keyof typeof CACHE_GC_TOOL_PINS_V1.messages;
+
+/** 🗣️ One bilingual line of the policy, both languages joined because a run never assumes one. */
+export function cacheGcPinTextV1(key:MessageKeyV1,values:Readonly<Record<string,string|number>>={}):string{
+ const fill=(text:string)=>text.replace(/\{(\w+)\}/gu,(_,name:string)=>String(values[name]??""));
+ const row=CACHE_GC_TOOL_PINS_V1.messages[key];
+ return fill(row.en)+" / "+fill(row.de);
+}
+
+/** 📌️ The pinned paths absent under `root`. */
+export function cacheGcPinsMissingV1(root:string):readonly string[]{return CACHE_GC_TOOL_PINS_V1.pins.filter(pin=>!existsSync(join(root,pin)));}
+
+export type ToolReadinessPortsV1=Readonly<{
+  missing():readonly string[];
+  verifyRegistry():Promise<boolean>;
+  repair():Promise<void>;
+  write(line:string):void;
+}>;
+
+/** 🩺️ Checks the tool registry and the pinned Cargo home after a collection and repairs them through `repo tools setup all` when anything is missing, leaving out the tool kinds reclaiming does not need (such as bazel, owned by its backend installer); returns whether they are ready at the end. */
+export async function verifyToolsAfterGcV1(ports:ToolReadinessPortsV1):Promise<boolean>{
+ const absent=async()=>{const missing=[...ports.missing()];if(!await ports.verifyRegistry())missing.push("tool registry");return missing;};
+ ports.write(cacheGcPinTextV1("skipped",{kinds:CACHE_GC_TOOL_PINS_V1.setupExcluded.join(", ")}));
+ const before=await absent();
+ if(before.length===0){ports.write(cacheGcPinTextV1("ready"));return true;}
+ ports.write(cacheGcPinTextV1("repairing",{missing:before.join(", ")}));
+ let reason="";
+ try{await ports.repair();}catch(error){reason=String((error as Error).message);}
+ const after=await absent();
+ if(after.length===0){ports.write(cacheGcPinTextV1("repaired"));return true;}
+ ports.write(cacheGcPinTextV1("failed",{missing:after.join(", "),reason:reason===""?"-":reason}));
+ return false;
+}
+
+export type SingleCacheGcPortsV1=Readonly<{
+  acquire(resource:string,timeoutMs:number):Promise<Readonly<{release():void|Promise<void>}>>;
+  write(line:string):void;
+}>;
+
+function holderOfV1(error:unknown):string{
+ const texts=(error as {texts?:{en:string;de:string}}).texts;
+ return texts===undefined?cacheGcPinTextV1("unknownHolder"):texts.en+" / "+texts.de;
+}
+
+const timedOutV1=(error:unknown):boolean=>/timed out/iu.test(String((error as Error).message));
+
+/** 🔒️ Runs a collection as the only `repo cache gc` of the machine: a second invocation names the holder, waits up to the policy bound and then refuses with a clear message instead of churning the same images. */
+export async function withSingleCacheGcV1<T>(root:string,ports:SingleCacheGcPortsV1,run:()=>Promise<T>):Promise<T>{
+ const resource=CACHE_GC_TOOL_PINS_V1.instanceResource+root,seconds=Math.round(CACHE_GC_TOOL_PINS_V1.waitMilliseconds/1000);
+ let lease:Readonly<{release():void|Promise<void>}>;
+ try{lease=await ports.acquire(resource,0);}
+ catch(first){
+  if(!timedOutV1(first))throw first;
+  ports.write(cacheGcPinTextV1("waiting",{holder:holderOfV1(first),seconds}));
+  try{lease=await ports.acquire(resource,CACHE_GC_TOOL_PINS_V1.waitMilliseconds);}
+  catch(second){
+   if(!timedOutV1(second))throw second;
+   throw new Error(cacheGcPinTextV1("refused",{holder:holderOfV1(second),seconds}));
+  }
+ }
+ try{return await run();}finally{await lease.release();}
+}

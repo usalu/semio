@@ -1,5 +1,5 @@
 /** 🧱 `change-unit-material` wire twin: the leaf payload `ChangeUnitMaterial`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
- * by `repo ./📜️script.ts schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+ * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
 import { normWireObject, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
 import { type En1996UnitMaterial, parseEn1996UnitMaterial } from "../../../📸️snapshot/🟦️.ts";

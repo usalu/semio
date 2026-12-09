@@ -5,6 +5,7 @@ import { updateBuildOwnerRegistryV1 } from "../../🏗️build/🕸️graph/🧾
 import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import policy from "./🔣️.json" with { type: "json" };
+import { refuseNormalizationV1 } from "../📖️texts/🟦️.ts";
 
 /** ✍️ The writer of one kind of file: `check` refuses text the file may never hold (called before the engine freezes any backup, so a refusal leaves nothing half done) and `publish` writes the exact `bytes` a reference edit computed over the file that holds `expected`, refusing a file that is no longer the preimage and invalid text, so a refusal leaves the file byte for byte. */
 export type OwnFileWriterV1 = Readonly<{ check: (text: string) => void; publish: (target: string, expected: Readonly<{ contentHash: string; mode: number }>, bytes: Buffer) => void }>;
@@ -15,7 +16,7 @@ const OWN_FILE_WRITERS_V1: Readonly<Record<string, OwnFileWriterV1>> = {
     check: (text) => { readBuildOwnerRegistryV1(JSON.parse(text)); },
     publish: (target, expected, bytes) => {
       updateBuildOwnerRegistryV1(target, (source) => {
-        if (createHash("sha256").update(source).digest("hex") !== expected.contentHash) throw new Error(`Reference edit preimage changed: ${target}`);
+        if (createHash("sha256").update(source).digest("hex") !== expected.contentHash) throw refuseNormalizationV1("failed","own-file-writers.reference-edit-preimage-changed",{target:String(target)});
         return { value: undefined, text: bytes.toString("utf8") };
       }, { mode: expected.mode });
     },
@@ -26,12 +27,12 @@ let declared: ReadonlyMap<string, { id: string; writer: OwnFileWriterV1 }> | und
 
 /** 📖️ Reads and validates the declared mapping of file names to their own writers (schema `🧬️schema/🔣️.json`, data `🔣️.json`); an unknown writer id or a file name declared twice is refused. */
 export function readOwnFileWritersV1(value: unknown = policy): ReadonlyMap<string, { id: string; writer: OwnFileWriterV1 }> {
-  if (validateJsonSchemaSubset(schema, value).length > 0) throw new Error("Canonical own-file writer declaration required");
+  if (validateJsonSchemaSubset(schema, value).length > 0) throw refuseNormalizationV1("invalid","own-file-writers.canonical-own-file-writer-declaration-required");
   const rows = new Map<string, { id: string; writer: OwnFileWriterV1 }>();
   for (const entry of (value as typeof policy).writers) {
     const writer = OWN_FILE_WRITERS_V1[entry.id];
-    if (!writer) throw new Error(`Own-file writer ${entry.id} has no implementation`);
-    if (rows.has(entry.fileName)) throw new Error(`Own-file writer declared twice for ${entry.fileName}`);
+    if (!writer) throw refuseNormalizationV1("failed","own-file-writers.own-file-writer-has-no-implementation",{id:String(entry.id)});
+    if (rows.has(entry.fileName)) throw refuseNormalizationV1("failed","own-file-writers.own-file-writer-declared-twice-for",{fileName:String(entry.fileName)});
     rows.set(entry.fileName, { id: entry.id, writer });
   }
   return rows;

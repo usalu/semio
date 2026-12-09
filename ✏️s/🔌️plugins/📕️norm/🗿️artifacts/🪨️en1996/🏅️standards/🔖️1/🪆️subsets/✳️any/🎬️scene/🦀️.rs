@@ -60,6 +60,9 @@ pub mod cases;
 pub mod handles;
 pub use handles::handles;
 
+#[path = "../🖐️handcrafted/📐️drawings/🦀️.rs"]
+pub mod handcrafted;
+
 use kit::{entities_of, entity_dependencies, Out};
 use layout::Layout;
 use scene::projection_kit::Placement;

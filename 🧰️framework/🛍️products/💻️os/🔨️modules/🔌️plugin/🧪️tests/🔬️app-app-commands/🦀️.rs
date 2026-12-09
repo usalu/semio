@@ -13,7 +13,7 @@ use semio_plugin_decl_views::history_view::HistoryView;
 
         /// 🎯️ Mirrors the shape a real `🎮️commands/add_widget/🦀️.rs::handle` will have —
         /// `(payload, doc, cfg) -> ArtifactMutationOutcome<Mutation, ConfigMutation>`.
-        pub fn handle(payload: &AddWidget, _doc: &semio_plugin_decl_views::ArtifactView<'_, u32>, _cfg: &semio_plugin_decl_views::ConfigView<'_, ()>) -> Result<semio_plugin_decl_emission::Emit<String, semio_plugin_decl_views::NoConfigMutation>, semio_framework::Fault> {
+        pub fn handle(payload: &AddWidget, _doc: &semio_plugin_decl_views::ArtifactView<'_, u32>, _cfg: &semio_plugin_decl_views::ConfigView<'_, ()>, _ctx: &mut ()) -> Result<semio_plugin_decl_emission::Emit<String, semio_plugin_decl_views::NoConfigMutation>, semio_framework::Fault> {
             Ok(semio_plugin_decl_emission::Emit::mutations(vec![format!("add:{}:{}", payload.kind, payload.x)]))
         }
     }
@@ -26,15 +26,15 @@ pub mod delete_selection {
             pub id: String,
         }
 
-        pub fn handle(payload: &DeleteSelection, _doc: &semio_plugin_decl_views::ArtifactView<'_, u32>, _cfg: &semio_plugin_decl_views::ConfigView<'_, ()>) -> Result<semio_plugin_decl_emission::Emit<String, semio_plugin_decl_views::NoConfigMutation>, semio_framework::Fault> {
+        pub fn handle(payload: &DeleteSelection, _doc: &semio_plugin_decl_views::ArtifactView<'_, u32>, _cfg: &semio_plugin_decl_views::ConfigView<'_, ()>, _ctx: &mut ()) -> Result<semio_plugin_decl_emission::Emit<String, semio_plugin_decl_views::NoConfigMutation>, semio_framework::Fault> {
             Ok(semio_plugin_decl_emission::Emit::mutations(vec![format!("delete:{}", payload.id)]))
         }
     }
 
-    app_commands! {
-        pub enum TestFakeCommand for u32, String, (), NoConfigMutation {
-            "addWidget" => add_widget::AddWidget,
-            "deleteSelection" => delete_selection::DeleteSelection,
+    semio_plugin::app_commands! {
+        pub enum TestFakeCommand for u32, String, (), NoConfigMutation, ctx = () {
+            "addWidget" as "add-widget" => add_widget::AddWidget,
+            "deleteSelection" as "delete-selection" => delete_selection::DeleteSelection,
         }
     }
 
@@ -59,10 +59,10 @@ pub mod delete_selection {
         let doc = ArtifactView::new(&snapshot, &history);
         let cfg = ConfigView { snapshot: &config, window: None };
 
-        let emit: Emit<String, NoConfigMutation> = TestFakeCommand::AddWidget(add_widget::AddWidget { kind: "inputSlider".into(), x: 1.5 }).dispatch(&doc, &cfg).expect("dispatch add-widget");
+        let emit: Emit<String, NoConfigMutation> = TestFakeCommand::AddWidget(add_widget::AddWidget { kind: "inputSlider".into(), x: 1.5 }).dispatch(&doc, &cfg, &mut ()).expect("dispatch add-widget");
         assert_eq!(emit.artifact_mutations, vec!["add:inputSlider:1.5".to_string()]);
 
-        let emit: Emit<String, NoConfigMutation> = TestFakeCommand::DeleteSelection(delete_selection::DeleteSelection { id: "n1".into() }).dispatch(&doc, &cfg).expect("dispatch delete-selection");
+        let emit: Emit<String, NoConfigMutation> = TestFakeCommand::DeleteSelection(delete_selection::DeleteSelection { id: "n1".into() }).dispatch(&doc, &cfg, &mut ()).expect("dispatch delete-selection");
         assert_eq!(emit.artifact_mutations, vec!["delete:n1".to_string()]);
     }
 
@@ -96,7 +96,7 @@ pub mod keyed {
         }
     }
 
-    app_commands! {
+    semio_plugin::app_commands! {
         pub enum TestKeyedCommand for u32, String, (), NoConfigMutation, ctx = u32 {
             "addWidget" as "add-widget" => keyed::AddWidget,
             "deleteSelection" as "delete-selection" => keyed_unit::DeleteSelection,

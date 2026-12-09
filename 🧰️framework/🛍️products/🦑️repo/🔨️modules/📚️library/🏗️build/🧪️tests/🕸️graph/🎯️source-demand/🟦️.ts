@@ -185,7 +185,7 @@ test("freshness inputs and explicit runtime entries preserve actual command impo
   }
   await writeFile(entry,row.files["entry.ts"]);
   for(const value of row.invalid){if(Array.isArray(value)&&value.length===1&&value[0]==="{projectRoot}/missing.ts")expect(valid(value)).toBe(true);else expect(valid(value),JSON.stringify(value)).toBe(false);await expect(run.targetScriptSources({options:{command:"repo ./entry.ts"},metadata:{semio:{sourceInputObservation:"freshness",runtimeSourceEntries:value}}},root,run.createScriptInputCache(),".")).rejects.toThrow();}
-  expect(valid([row.longAbsolute])).toBe(true);await expect(run.targetScriptSources({options:{command:"repo ./entry.ts"},metadata:{semio:{runtimeSourceEntries:[row.longAbsolute]}}},root,run.createScriptInputCache(),".")).rejects.toThrow("Bounded physical runtime Source entry required");
+  expect(valid([row.longAbsolute])).toBe(true);await expect(run.targetScriptSources({options:{command:"repo ./entry.ts"},metadata:{semio:{runtimeSourceEntries:[row.longAbsolute]}}},root,run.createScriptInputCache(),".")).rejects.toThrow("bounded-physical-runtime-source-entry-required");
  }finally{db.close();await rm(root,{recursive:true,force:true});}
 });
 

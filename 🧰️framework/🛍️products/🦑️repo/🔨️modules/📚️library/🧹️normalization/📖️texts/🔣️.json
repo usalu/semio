@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "normalization",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "own-file-writers.own-file-writer-declared-twice-for": {
+      "en": "Own-file writer declared twice for {fileName}",
+      "de": "Eigendatei-Schreiber doppelt deklariert für {fileName}"
+    },
+    "own-file-writers.own-file-writer-has-no-implementation": {
+      "en": "Own-file writer {id} has no implementation",
+      "de": "Eigendatei-Schreiber {id} hat keine Implementierung"
+    },
+    "own-file-writers.canonical-own-file-writer-declaration-required": {
+      "en": "Canonical own-file writer declaration required",
+      "de": "Kanonische Eigendatei-Schreiber-Deklaration erforderlich"
+    },
+    "own-file-writers.reference-edit-preimage-changed": {
+      "en": "Reference edit preimage changed: {target}",
+      "de": "Vorabbild der Referenzbearbeitung geändert: {target}"
+    }
+  }
+}

@@ -5,7 +5,7 @@ pub use semio_framework_process_owned_child::Stop;
 use serde_json::Value;
 use std::{io, path::Path, process::Command, sync::LazyLock};
 
-static HOST: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).expect("host capacity contract"));
+static HOST: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🧬️schema/🗜️runtime/🔣️.json")).expect("host capacity contract"));
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("admitted child contract"));
 
 /// 📌️ Memory in MiB and CPU slots the explicit command requires.

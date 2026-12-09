@@ -1,7 +1,7 @@
 //! 🧪️ Keeps the graph image and mapping transactions live for an independent original queue client.
 
 use semio_framework_process_lease_transaction::QueueRegistration;
-use semio_framework_repo_cache_store::{GraphMarker, GraphReservationError, GraphStoreLeaseKeys};
+use semio_framework_repo_cache_custody::{GraphMarker, GraphReservationError, GraphStoreLeaseKeys};
 use std::cell::Cell;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -10,13 +10,13 @@ use std::time::{Duration, Instant};
 fn main() -> Result<(), String> {
     let mut args = std::env::args_os().skip(1).peekable();
     if args.peek().and_then(|v| v.to_str()).is_some_and(|mode| matches!(mode, "repository-graph-read" | "repository-graph-held")) {
-        use semio_framework_repo_cache_store::{read_existing_repository_graph, GraphStoreBackend};
+        use semio_framework_repo_cache_custody::{read_existing_repository_graph, GraphStoreBackend};
         let held = args.next().is_some_and(|mode| mode == "repository-graph-held");
         let budget_root = PathBuf::from(args.next().ok_or("missing budget root")?);
         if args.next().is_some() { return Err("extra arguments".into()); }
         let marker = read_existing_repository_graph(&budget_root, GraphStoreBackend::Directory,
             Instant::now() + Duration::from_secs(12), &|| false, &|_| (), |store| {
-                if held { tell("held").and_then(|()| wait()).map_err(|_| GraphReservationError::Unavailable)?; }
+                if held { tell("held").and_then(|()| wait()).map_err(|_| GraphReservationError::Unavailable(semio_framework_repo_cache_store::UnavailableCheck::LeaseTransaction))?; }
                 store.read_graph_marker(&|| false)
             })
             .map_err(|e| format!("{e:?}"))?;
@@ -26,7 +26,7 @@ fn main() -> Result<(), String> {
     let image = PathBuf::from(args.next().ok_or("missing image")?);
     let mode = args.next().and_then(|value| value.into_string().ok()).ok_or("missing verification mode")?;
     if mode == "namespace-read" || mode == "namespace-mounted" {
-        use semio_framework_repo_cache_store::{GraphStoreBackend, LeaseNamespaceRequest};
+        use semio_framework_repo_cache_custody::{GraphStoreBackend, LeaseNamespaceRequest};
         let backend = if mode == "namespace-mounted" { GraphStoreBackend::Mounted } else { GraphStoreBackend::Directory };
         let mut number = || args.next().and_then(|v| v.into_string().ok()).and_then(|v| v.parse().ok()).ok_or("missing policy bytes");
         let request = LeaseNamespaceRequest { backend, image: &image, control_directory: &namespace,
@@ -34,12 +34,12 @@ fn main() -> Result<(), String> {
         if args.next().is_some() { return Err("extra arguments".into()); }
         request.read(Instant::now() + Duration::from_secs(30), &|| false, &|_| (), |directory| {
             if directory != image.join("m").join("data") { return Err(GraphReservationError::Invalid); }
-            tell("held").and_then(|()| wait()).map_err(|_| GraphReservationError::Unavailable)
+            tell("held").and_then(|()| wait()).map_err(|_| GraphReservationError::Unavailable(semio_framework_repo_cache_store::UnavailableCheck::LeaseTransaction))
         }).map_err(|error| format!("{error:?}"))?;
         return tell("accepted");
     }
     if mode == "mounted-read" {
-        use semio_framework_repo_cache_store::{GraphStoreRequest,GraphStoreBackend};
+        use semio_framework_repo_cache_custody::{GraphStoreRequest,GraphStoreBackend};
         let mut number = || args.next().and_then(|next| next.into_string().ok()).and_then(|text| text.parse::<u64>().ok()).ok_or("missing policy bytes");
         let request = GraphStoreRequest { backend: GraphStoreBackend::Mounted, image: &image, namespace: &namespace,
             filesystem_bytes: number()?, capacity_bytes: number()?, artifact_bytes: number()? };

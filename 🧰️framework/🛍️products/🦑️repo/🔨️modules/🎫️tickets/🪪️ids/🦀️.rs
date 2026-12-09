@@ -152,6 +152,21 @@ impl TicketLayout {
         join_path(&self.year_dir(year), &format_month_dir(month))
     }
 
+    /// 🎟️ The folder of the ticket with a slug below an already resolved day directory.
+    pub fn ticket_dir_in(day_dir: &str, slug: &str) -> String {
+        format!("{day_dir}/{slug}")
+    }
+
+    /// 🛤️ The persisted document of the ticket whose folder is already resolved.
+    pub fn document_path_in(folder: &str) -> String {
+        format!("{folder}/{TICKET_DOCUMENT_NAME}")
+    }
+
+    /// ⭐️ The important document of the ticket whose folder is already resolved.
+    pub fn important_path_in(folder: &str) -> String {
+        format!("{folder}/{IMPORTANT_DIR_NAME}/{IMPORTANT_DOCUMENT_NAME}")
+    }
+
     /// 📂️ The directory of one day.
     pub fn day_dir(&self, year: i64, month: i64, day: i64) -> String {
         join_path(&self.month_dir(year, month), &format_day_dir(day))

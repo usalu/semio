@@ -136,6 +136,9 @@ pub enum RemedyBound {
     Insert,
 }
 
+/// 🧩 Most field edits one joint remedy (`Remedy::options` naming peer targets) or one `setFields` write bundle may carry; the apply path refuses more.
+pub const MAX_REMEDY_WRITES: usize = 64;
+
 /// 🩹️ Concrete remediation that makes a failing (or warning) check comply.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]

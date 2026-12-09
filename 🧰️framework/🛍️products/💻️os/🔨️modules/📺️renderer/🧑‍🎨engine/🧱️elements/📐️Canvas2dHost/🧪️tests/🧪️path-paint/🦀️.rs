@@ -148,6 +148,22 @@ fn curves_and_arcs_stay_within_the_flatness_on_screen() {
 }
 
 #[test]
+fn screen_space_strokes_keep_their_pixel_width_at_every_zoom() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️paint/🔣️.json")).unwrap();
+    let stroke = &fixture["screenSpace"]["stroke"];
+    let dash: Vec<f64> = stroke["dash"].as_array().unwrap().iter().map(|length| length.as_f64().unwrap()).collect();
+    for case in fixture["screenSpace"]["cases"].as_array().unwrap() {
+        let zoom = number(case, "zoom");
+        let map = Affine([zoom, 0.0, 0.0, zoom, 0.0, 0.0]);
+        let contours = [Contour { points: vec![map.apply([0.0, 0.0]), map.apply([10.0, 0.0])], closed: false }];
+        let style = StrokeGeometry { width: number(stroke, "width"), cap: LineCap::Butt, join: LineJoin::Miter, dash: dash.clone(), dash_offset: number(stroke, "dashOffset"), miter_limit: MITER_LIMIT }.screen_space(&map);
+        let (low, high) = affine_stroke_polygons(&contours, &style, &map).iter().flatten().fold((f64::MAX, f64::MIN), |(low, high), point| (low.min(point[1]), high.max(point[1])));
+        assert!((high - low - number(case, "screenWidth")).abs() < 1e-9, "zoom {zoom}: {}", high - low);
+        assert!(style.dash.iter().zip(&dash).all(|(local, authored)| (local * zoom - authored).abs() < 1e-12));
+    }
+}
+
+#[test]
 fn canvas_dash_and_miter_rules_hold() {
     assert_eq!(dash_pattern(&[]), None);
     assert_eq!(dash_pattern(&[4.0, -1.0]), None);

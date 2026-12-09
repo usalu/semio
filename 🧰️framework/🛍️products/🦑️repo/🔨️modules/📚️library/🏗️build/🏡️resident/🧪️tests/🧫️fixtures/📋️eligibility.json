@@ -20,7 +20,7 @@
     "test",
     "suite",
     "--service=auto",
-    "--lang=de"
+    "--language=de"
    ],
    "eligible": true
   },
@@ -111,7 +111,7 @@
    "args": [
     "run",
     "p:build",
-    "--lang",
+    "--language",
     "de"
    ],
    "eligible": false

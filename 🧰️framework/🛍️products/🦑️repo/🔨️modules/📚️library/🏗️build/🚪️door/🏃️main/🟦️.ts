@@ -7,7 +7,9 @@ import {guardStandardStreamsV1} from "../../../../../../../🔨️modules/⚙️
  * @see ../../🏛️sealed/🚦️trampoline/🟦️.ts */
 export async function runBuildDoorMainV1(root:string,typed:readonly string[],environment:NodeJS.ProcessEnv=process.env,hold:()=>Promise<()=>void>=async()=>(await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🪪️hold/🟦️.ts")).holdPreTicketWardenClaimV1("repo-door")):Promise<void>{
  guardStandardStreamsV1();
- if(environment.SEMIO_RUN_DIRECTORY!==undefined){const {finishRunFromEnvironmentV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts");process.once("exit",code=>{try{finishRunFromEnvironmentV1(environment,code);}catch{}});}
+ if(environment.SEMIO_RUN_DIRECTORY!==undefined){const {finishRunFromEnvironmentV1,finishRunOnSignalsV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts");process.once("exit",code=>{try{finishRunFromEnvironmentV1(environment,code);}catch{}});
+  finishRunOnSignalsV1(environment);
+ }
  profileMarkV1("boot.main");
  let argv=typed,source:"snapshot"|"live"|undefined,pin:string|undefined;
  try{
@@ -17,12 +19,14 @@ export async function runBuildDoorMainV1(root:string,typed:readonly string[],env
    if(source==="snapshot"&&["off","0","false"].includes(environment.SEMIO_SOURCE_SNAPSHOT_MODE??"")&&environment.SEMIO_SOURCE_SNAPSHOT===undefined)throw snapshotSourceRefusalV1(environment,"source.disabled");
   }
  }catch(error){console.error(error instanceof Error?error.message:String(error));process.exitCode=2;return;}
- let releaseClaim:()=>void=()=>undefined;
- const ports={...buildDoorProcessPortsV1(),claim:async()=>{releaseClaim=await hold().catch(()=>()=>undefined);}};
+ let releaseClaim:()=>void=()=>undefined,claimed=false;
+ const claim=async():Promise<void>=>{if(claimed)return;claimed=true;releaseClaim=await hold().catch(()=>()=>undefined);};
+ const ports={...buildDoorProcessPortsV1(),claim};
  let finishSnapshot:((signal?:AbortSignal)=>Promise<void>)|undefined;
  const snapshot=environment.SEMIO_SOURCE_SNAPSHOT===undefined&&environment.SEMIO_SOURCE_SNAPSHOT_MODE!=="off"
   ? async(operation:readonly string[])=>{
    if(source===undefined&&pin===undefined&&environment.SEMIO_SNAPSHOT_TERMINAL_REQUEST===undefined&&!Object.hasOwn((await import("../../📸️snapshot/🔣️.json",{with:{type:"json"}})).default.commands,operation[0]??""))return undefined;
+   await claim();
    return(await import("../../📸️snapshot/🚪️door/🟦️.ts")).snapshotDoorV1(root,argv,operation,environment,finish=>{finishSnapshot=finish;},{...source===undefined?{}:{source},...pin===undefined?{}:{pin}});
   }
   : undefined;

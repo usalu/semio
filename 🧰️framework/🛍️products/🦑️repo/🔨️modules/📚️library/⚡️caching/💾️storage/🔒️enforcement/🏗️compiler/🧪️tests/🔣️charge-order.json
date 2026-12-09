@@ -1,0 +1,7 @@
+[
+  {"name":"first allocation","receipt":null,"allocation":"a1","refused":false,"publishes":true},
+  {"name":"same durable allocation","receipt":"a1","allocation":"a1","refused":false,"publishes":false},
+  {"name":"receipt and journal disagree","receipt":"a1","allocation":"b2","refused":true,"publishes":false},
+  {"name":"concurrent writer publishes same allocation","receipt":null,"late":"a1","allocation":"a1","refused":false,"publishes":false},
+  {"name":"concurrent writer publishes different allocation","receipt":null,"late":"b2","allocation":"a1","refused":true,"publishes":false}
+]

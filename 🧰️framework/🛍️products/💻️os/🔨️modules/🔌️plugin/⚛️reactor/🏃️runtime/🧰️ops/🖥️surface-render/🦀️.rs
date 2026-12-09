@@ -80,6 +80,11 @@ pub async fn plugin_hide_surface<PA: PluginApp>(runtime: &PluginRuntime<PA>, ins
     })
     .await
 }
+/// 👁️ Tests whether queued render work still targets a mounted surface.
+#[doc(hidden)]
+pub async fn plugin_surface_is_mounted<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, surface: &str) -> Result<bool, Fault> {
+    with_instances_mut(runtime, |list| Ok(find_instance(list, instance_id)?.surface_contexts.contains(surface))).await
+}
 /// 🪟️ The surfaces background work for this instance must dirty — every mounted window
 /// instance, or its app-level panels when it has no window (see
 /// `SurfaceContexts::background_surfaces`). Answers empty for an instance with nothing mounted, so a

@@ -233,7 +233,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
 }
 
 /** 🔁️ Phase 9 of {@link loadPluginModule}: window-body refresh through `Event::SurfaceVisible` on the instance's actor. */
-export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, jobs: ReturnType<typeof createSpawnedJobDriver>) {
+export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, jobs: ReturnType<typeof createSpawnedJobDriver>, drainTypedOperations: (instanceId: number) => Promise<void>) {
   const { shardClient, state, documentBindings, uiSurfaceByInstance,appIdByInstance,manifest } = scope;
   const { requireActorId, submitTurn } = instances;
   const { acceptUiPatches, explainUiIntakeFailure, ownedUiRefreshResponse } = ui;
@@ -268,7 +268,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
       }));
     };
     const closeTurn = hopTrace.open("refresh.turn", { instanceId, events: events.length, requested: requestedSurfaceIds.size });
-    const effects = await (async () => {
+    const { effects, unfinished } = await (async () => {
       try {
         return await withTypedOperationCall(actorId, `refresh-ui#${instanceId}`, async (call) => {
           const effects: WireVariant[] = [];
@@ -277,6 +277,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
           let continuations = 0;
           let patches = 0;
           let handoffs = 0;
+          let unfinished = false;
           for (;;) {
             const resume = await serializeUiRefreshForActor(actorId, async () => {
               if (handoffs === 0 && control?.signal.aborted) throw control.signal.reason ?? new Error("staging.cancelled");
@@ -303,6 +304,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
                 cancellation,
               );
               effects.push(...settled.effects);
+              unfinished = wireTurnStatusTag(settled.status) === "more-work";
               for (const patch of settled.uiPatches) {
                 const id = wirePatchSurfaceId(patch);
                 if (id !== null) pending.delete(id);
@@ -311,7 +313,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
               closeTurn({ stop, continuations, patches, handoffs, owedAtStop: owed });
               return false;
             });
-            if (!resume) return effects;
+            if (!resume) return { effects, unfinished };
             if (++handoffs + continuations >= PLUGIN_UI_CONTINUATION_LIMIT) throw new Error(`PluginRuntime: actor ${actorId} exhausted surface refresh handoffs (pending=${JSON.stringify([...pending])})`);
             ingress = [];
           }
@@ -324,9 +326,11 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
     })();
     requireActorId(instanceId);
     activation.assertActive();
-    return hopTrace.timeAsync("refresh.project", { instanceId, windows: (request.windows ?? []).length, panels: (request.panels ?? []).length }, () =>
+    const response = await hopTrace.timeAsync("refresh.project", { instanceId, windows: (request.windows ?? []).length, panels: (request.panels ?? []).length }, () =>
       ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort)),
     );
+    if (unfinished) void drainTypedOperations(instanceId);
+    return response;
   };
   return refreshUi;
 }
@@ -591,7 +595,7 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
     }
   });
 
-  const refreshUi = createRefreshUi(scope, instances, ui, jobs);
+  const refreshUi = createRefreshUi(scope, instances, ui, jobs, turns.drainTypedOperations);
   const captureExtensionCompletion = createExtensionCompletionCapture(scope, instances, ui, jobs, turns.drainTypedOperations);
   const { invoke } = inbound;
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);

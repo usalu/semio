@@ -1,0 +1,361 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio://repo/cargo/native/shards",
+ "description": "The image shards of a Cargo cache root and the recovery of a full image: the shard protocol, rule and events, the image relief and the launcher recovery, as the TypeScript modules read them. Every definition equals the definition of the same name in its TypeScript schema; a test proves it.",
+ "definitions": {
+  "Protocol": {
+   "const": {
+    "version": 1,
+    "description": "Splits one cache partition into several images, each at most the per-platform maximum, because macOS returns freed blocks of a mounted APFS image only for containers of at most 2^35 bytes (measured, see the ticket note `cache-image-space-return`). A shard is the image of one key, the child directory of a declared root (a Cargo lane below `u/l`), mounted at that very logical path inside the mount of the home image, so a consumer sees one tree and every path keeps its length. The home image keeps everything no root claims. A shard is born lazily when its key first needs it, at the capacity the cap and the host allow (a sparse backing costs nothing until written), and retired whole when its key goes away, which returns all of its blocks at once. Linux and Windows keep one image per partition for now (`unsupported`); their maxima are declared so the partition capacity stays checkable.",
+    "maximumImageBytes": {
+     "darwin": 34359738368,
+     "linux": 137438953472,
+     "windows": 68719476736
+    },
+    "volume": {
+      "description": "Every size that scales with the volume the images live on is a share of that volume in basis points, clamped to an absolute minimum and maximum (the same rule as the host floor of the disk watermark): the largest one image, the budget of all images together and the free bytes the host keeps beside them. A volume that is not known leaves the platform maximum and no floor.",
+      "imageMaximum": {"basisPoints": 1200, "minimumBytes": 4294967296, "maximumBytes": 137438953472},
+      "imageBudget": {"basisPoints": 4500, "minimumBytes": 25769803776, "maximumBytes": 206158430208},
+      "hostFloor": {"basisPoints": 1000, "minimumBytes": 17179869184, "maximumBytes": 103079215104}
+    },
+    "minimumImageBytes": 1073741824,
+    "alignBytes": 1073741824,
+    "birthAllocationBytes": 134217728,
+    "growAtPercent": 85,
+    "maximumShards": 256,
+    "pathBudgetCharacters": 256,
+    "directory": "s",
+    "imageName": "fixed.dmg",
+    "receiptName": "shard.json",
+    "seedDirectory": "seed",
+    "ledgerFile": "shards.jsonl",
+    "mountDirectory": "m",
+    "leasePrefix": "native-fixed-image:",
+    "ledgerLockResource": "native-image-shards:",
+    "idPattern": "^[a-z0-9]{1,12}$",
+    "hashedIdPrefix": "x",
+    "hashedIdCharacters": 11,
+    "maximumLedgerLineBytes": 1024,
+    "maximumLedgerEvents": 65536,
+    "commandMilliseconds": 120000,
+    "volumeName": "semio",
+    "lifecycle": {
+     "darwin": {
+      "kind": "hdiutil-diskutil",
+      "createProgram": "/usr/bin/hdiutil",
+      "createArguments": [
+       "create",
+       "-size",
+       "<megabytes>m",
+       "-format",
+       "UDRW",
+       "-nospotlight",
+       "-fs",
+       "Case-sensitive APFS",
+       "-volname",
+       "<volumeName>",
+       "-srcfolder",
+       "<seed>",
+       "<image>"
+      ],
+      "attachProgram": "/usr/sbin/diskutil",
+      "attachArguments": [
+       "image",
+       "attach",
+       "--nobrowse",
+       "--mountOptions",
+       "owners",
+       "--mountPoint",
+       "<mountPoint>",
+       "<image>"
+      ],
+      "detachProgram": "/usr/bin/hdiutil",
+      "detachArguments": [
+       "detach",
+       "<mountPoint>"
+      ],
+      "forceDetachArguments": [
+       "detach",
+       "-force",
+       "<mountPoint>"
+      ],
+      "resizeProgram": "/usr/bin/hdiutil",
+      "resizeArguments": [
+       "resize",
+       "-size",
+       "<megabytes>m",
+       "<image>"
+      ]
+     },
+     "linux": {
+      "kind": "unsupported"
+     },
+     "windows": {
+      "kind": "unsupported"
+     }
+    },
+    "messages": {
+     "refused": {
+      "en": "No image can be born for {key}: the host volume of {partition} has {free} free, a shard needs {need}.",
+      "de": "Für {key} kann kein Image angelegt werden: das Hostvolume von {partition} hat {free} frei, ein Shard braucht {need}."
+     },
+     "overcommitted": {
+      "en": "No image can be born for {key}: the shards of {partition} already declare {committed} of the {budget} the machine budget allows, a shard needs {need}.",
+      "de": "Für {key} kann kein Image angelegt werden: die Shards von {partition} deklarieren bereits {committed} der vom Maschinenbudget erlaubten {budget}, ein Shard braucht {need}."
+     },
+     "partial": {
+      "en": "{failed} of {total} shards of {partition} failed ({ids}); the others were served.",
+      "de": "{failed} von {total} Shards von {partition} sind fehlgeschlagen ({ids}); die übrigen wurden bedient."
+     }
+    }
+   }
+  },
+  "Root": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "prefix",
+    "pattern",
+    "needBytes"
+   ],
+   "properties": {
+    "prefix": {
+     "description": "The logical directory below the mount of the home image whose children are the keys, relative, `/`-separated, empty for the mount root itself.",
+     "type": "string",
+     "maxLength": 100,
+     "pattern": "^([A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*)?$"
+    },
+    "pattern": {
+     "description": "The names a key may have; a child that does not match belongs to the home image.",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "needBytes": {
+     "description": "The working set of one key, from which its image gets the headroom.",
+     "type": "integer",
+     "minimum": 1048576,
+     "maximum": 34359738368
+    }
+   }
+  },
+  "Rule": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "enabled",
+    "roots",
+    "headroomPercent"
+   ],
+   "properties": {
+    "enabled": {
+     "description": "false keeps the partition as one image (the layout before the switchover).",
+     "type": "boolean"
+    },
+    "maximumImageBytes": {
+     "type": "integer",
+     "minimum": 1073741824,
+     "maximum": 34359738368
+    },
+    "headroomPercent": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000
+    },
+    "volumeBytes": {"description": "Runtime fact, never declared: the total bytes of the volume the images live on.", "type": "integer", "minimum": 1},
+    "roots": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/definitions/Root"
+     }
+    }
+   }
+  },
+  "Event": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "id",
+      "key",
+      "root",
+      "path",
+      "capacityBytes",
+      "atMs"
+     ],
+     "properties": {
+      "type": {
+       "const": "born"
+      },
+      "id": {
+       "type": "string",
+       "pattern": "^[a-z0-9]{1,12}$"
+      },
+      "key": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      },
+      "root": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 7
+      },
+      "capacityBytes": {
+       "type": "integer",
+       "minimum": 1073741824
+      },
+      "atMs": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "path": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "id",
+      "atMs"
+     ],
+     "properties": {
+      "type": {
+       "const": "retired"
+      },
+      "id": {
+       "type": "string",
+       "pattern": "^[a-z0-9]{1,12}$"
+      },
+      "atMs": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "id",
+      "capacityBytes",
+      "atMs"
+     ],
+     "properties": {
+      "type": {
+       "const": "grown"
+      },
+      "id": {
+       "type": "string",
+       "pattern": "^[a-z0-9]{1,12}$"
+      },
+      "capacityBytes": {
+       "type": "integer",
+       "minimum": 1073741824
+      },
+      "atMs": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "type",
+      "id",
+      "capacityBytes",
+      "atMs"
+     ],
+     "properties": {
+      "type": {
+       "const": "shrunk"
+      },
+      "id": {
+       "type": "string",
+       "pattern": "^[a-z0-9]{1,12}$"
+      },
+      "capacityBytes": {
+       "type": "integer",
+       "minimum": 1073741824
+      },
+      "atMs": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   ]
+  },
+  "Relief": {
+   "const": {
+    "version": 1,
+    "description": "What a cache image does when it cannot take a write. On macOS a mounted image reports the free bytes of its filesystem capped by the free bytes of the host volume less the part of its declared capacity the host does not back yet, so a nearly empty image declared far above the host's free space reports (almost) nothing free and answers every write with ENOSPC; and a sparse image never returns the blocks a collection frees while it is mounted. A writer therefore never fails on the first ENOSPC: it releases the image's reserve file, reclaims, waits for the host and writes again, `attempts` times, and only then fails with a typed refusal that names the image, what is usable, what is free inside, what the host holds and the command that frees space. `slackBytes` is the difference between inside and reported free that is no clamp yet; `floorFreeBytes` the usable free bytes below which an image with room inside is starved; `softHostFreeBytes` and `hardHostFreeBytes` the host watermarks at which collection starts on its own, early and urgently. Below `criticalHostFreeBytes` of host free space nothing new is written into an image: a lane birth or an image growth is refused with a typed refusal after one bounded collection, instead of writing until ENOSPC.",
+    "slackBytes": 536870912,
+    "floorFreeBytes": 2147483648,
+    "attempts": 3,
+    "backoffMilliseconds": [
+     0,
+     2000,
+     8000
+    ],
+    "softHostFreeBytes": 42949672960,
+    "hardHostFreeBytes": 21474836480,
+    "alignBytes": 1073741824,
+    "command": "repo cache gc",
+    "messages": {
+     "full": {
+      "en": "The cache image {image} is full: {available} usable of {capacity} declared, {inner} free inside, {host} free on the host volume. {reclaimed} were reclaimed and the write was tried {attempts} times. Nothing was lost. Free space with `{command}` or wait for other builds to finish, then run the command again.",
+      "de": "Das Cache-Image {image} ist voll: {available} nutzbar von {capacity} deklariert, {inner} innen frei, {host} frei auf dem Host-Volume. {reclaimed} wurden freigegeben und das Schreiben wurde {attempts} Mal versucht. Es ging nichts verloren. Schaffe Platz mit `{command}` oder warte, bis andere Builds enden, und führe den Befehl erneut aus."
+     },
+     "clamped": {
+      "en": "The cache image {image} reports only {available} free although {inner} are free inside: the host volume has {host} free and the image declares {capacity}. It is re-created at {target} as soon as no build holds it.",
+      "de": "Das Cache-Image {image} meldet nur {available} frei, obwohl innen {inner} frei sind: das Host-Volume hat {host} frei und das Image deklariert {capacity}. Es wird mit {target} neu angelegt, sobald kein Build es hält."
+     },
+     "retrying": {
+      "en": "The cache image {image} is full ({available} usable): {reclaimed} reclaimed, writing again ({attempt} of {attempts}).",
+      "de": "Das Cache-Image {image} ist voll ({available} nutzbar): {reclaimed} freigegeben, es wird erneut geschrieben ({attempt} von {attempts})."
+     },
+     "critical": {
+      "en": "The host volume {partition} has only {free} free (critical below {critical}): no new lane or image growth is started until space is freed. Nothing was lost. Free space with `{command}`, then run the command again.",
+      "de": "Das Host-Volume {partition} hat nur noch {free} frei (kritisch unter {critical}): bis Platz frei ist, wird keine neue Lane und kein Image-Wachstum begonnen. Es ging nichts verloren. Schaffe Platz mit `{command}` und führe den Befehl erneut aus."
+     },
+     "writesRefused": {
+      "en": "The cache image {image} refuses writes before the build ({reason}): {available} usable of {capacity} declared, {inner} free inside, {host} free on the host volume. The host backs only part of what the image declares, so it answers every write with ENOSPC although it is nearly empty. Nothing was lost. It is shrunk in place to {target} as soon as no build holds it: stop the builds that use it, then run the command again.",
+      "de": "Das Cache-Image {image} lehnt Schreibzugriffe vor dem Build ab ({reason}): {available} nutzbar von {capacity} deklariert, {inner} innen frei, {host} frei auf dem Host-Volume. Der Host deckt nur einen Teil dessen, was das Image deklariert, und beantwortet darum jeden Schreibzugriff mit ENOSPC, obwohl es fast leer ist. Es ging nichts verloren. Es wird an Ort und Stelle auf {target} verkleinert, sobald kein Build es hält: beende die Builds, die es nutzen, und führe den Befehl erneut aus."
+     },
+     "shrunk": {
+      "en": "The cache image {image} was shrunk in place from {capacity} to {target} because the host backed only part of its declaration; its {used} of content were kept.",
+      "de": "Das Cache-Image {image} wurde an Ort und Stelle von {capacity} auf {target} verkleinert, weil der Host nur einen Teil seiner Deklaration deckte; seine {used} Inhalt blieben erhalten."
+     }
+    },
+    "criticalHostFreeBytes": 8589934592
+   }
+  },
+  "Recovery": {
+   "description": "How a launcher recovers from a full image: the unit cache repeats an out-of-space command `outOfSpaceRetries` times, a lane that is proven to grow is retired and retried at most as often as the image relief attempts, and a retired Cargo pass is retried once per suffix.",
+   "const": {
+    "version": 1,
+    "outOfSpaceRetries": 1,
+    "retrySuffixes": [
+     "-retry",
+     "-retry-2",
+     "-retry-3"
+    ],
+    "snapshotRecoveryResource": "cargo:source-snapshot-recovery",
+    "growsVerdict": "grows"
+   }
+  }
+ }
+}

@@ -76,3 +76,9 @@ mod close_birth_ledger;
 #[path="semantic-step.rs"]
 mod semantic_step;
 
+
+#[path="stock-relief.rs"]
+mod stock_relief;
+
+#[path="receiving-admission.rs"]
+mod receiving_admission;

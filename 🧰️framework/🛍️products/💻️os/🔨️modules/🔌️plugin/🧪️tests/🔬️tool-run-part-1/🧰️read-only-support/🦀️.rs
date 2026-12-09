@@ -1,8 +1,7 @@
 /// 🧰️ Projects the fixture using its original Source and paid retirement.
 async fn render_text(app: &mut ToyApp, body_key: &str, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> String {
     let view=ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native);
-    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if let Some(tree)=app.render(body_key,None,&view,caller.context).await.unwrap_or_else(|fault|panic!("render {body_key}: {fault:?}")){return semio_plugin_testing_instance_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|error|panic!("project {body_key}: {error}"))}}
-    panic!("render {body_key} did not settle under the original fixture caller")
+    semio_plugin_testing_instance_laws::render_registered_fixture_app(app,body_key,&view,caller.context).await.unwrap_or_else(|fault|panic!("render {body_key}: {fault:?}"))
 }
 
 /// 🆔️ A fixture panel id template scoped to run `run` (`{run}` substituted).

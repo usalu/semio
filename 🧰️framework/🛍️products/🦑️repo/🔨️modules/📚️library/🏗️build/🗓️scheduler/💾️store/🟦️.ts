@@ -2,7 +2,7 @@ import {closeSync,existsSync,fsyncSync,openSync,readFileSync,renameSync,truncate
 import {inspectWardenPauseV1,readWardenPauseV1,type WardenPauseInspectionV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/🟦️.ts";
 import {hostWardenDirectoryV1,readHostWardenStateV1,wardenProcessStartV1,wardenProcessStoppedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,hostWardenSheddingV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
-import {availableParallelism,homedir,loadavg,totalmem} from "node:os";
+import {availableParallelism,homedir,loadavg,totalmem,uptime} from "node:os";
 import {hostAvailableBytesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import {isAbsolute,join,resolve} from "node:path";
 import {hostFloorMegabytesV1,readHostCapacityPolicyV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
@@ -10,7 +10,8 @@ import {beginAdmissionWaitV1} from "../../../../../../../🔨️modules/🏃️p
 import buildPolicy from "../../🔣️policy.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {SchedulerLockHolderSilentV1,decideLockV1,joinLockQueueV1,leaveLockQueueV1,listLockQueueV1,lockLinesV1,lockQueuedPidsV1,lockSilenceMsV1,lockHolderProcessMatchesV1,ownCommandV1,ownTokenV1,planLockQueueV1,readLockHolderV1,removeLockHolderV1,writeLockHolderV1,type SchedulerLockWaitV1} from "../🚦️queue/🟦️.ts";
-import {applySchedulerEventV1,decideTickV1,emptySchedulerStateV1,schedulerSnapshotV1,type SchedulerEventV1,type SchedulerHostV1,type SchedulerPauseEvidenceV1,type SchedulerPolicyV1,type SchedulerSnapshotV1,type SchedulerStateV1,type SchedulerOwnerStateV1} from "../🟦️.ts";
+import {applySchedulerEventV1,decideTickV1,emptySchedulerStateV1,schedulerLiveViewV1,schedulerSnapshotV1,type SchedulerEventV1,type SchedulerHostV1,type SchedulerPauseEvidenceV1,type SchedulerPolicyV1,type SchedulerSnapshotV1,type SchedulerStateV1,type SchedulerOwnerStateV1} from "../🟦️.ts";
+import { refuseBuildV1, sayBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const protocol=schema.definitions.StoreProtocol.const;
 
@@ -54,12 +55,25 @@ const wardenPauseFor=(process:Readonly<{pid:number;start?:string}>,at:number)=>{
  try{return readWardenPauseV1(hostWardenDirectoryV1(),process,Math.max(at,Date.now()),wardenProcessStartV1,wardenProcessStoppedV1,Date.now);}catch{return undefined;}
 };
 
+/** 💤️ The wall-clock instant the host last woke from sleep, `undefined` when it never slept while this store lived. A sleep is a wall clock that jumped over a clock that stood still asleep: the monotonic clock of the process stands still on macOS and Linux, the uptime counter stands still on Windows (`GetTickCount64`), and a platform that counts one of them through the sleep still stands still on the other, so the drift against the slowest source (`sleepDriftMs`, far above the one second resolution of the uptime) is the sleep. A wake is shared through `file` (atomic, the latest wins), so a process that started after it learns it too; reads of the file are cached for one probe interval. A host whose every clock counts through sleep shows no wake; its runners then heartbeat after it anyway.
+ * @see ../🧬️schema/🔣️.json sleepDriftMs
+ * @see ../🧪️tests/💤️sleep/🔣️.json */
+export function hostAwakeSinceV1(file:string,wall:()=>number,sources:()=>readonly number[]=()=>[performance.now(),uptime()*1000]):()=>number|undefined{
+ let last={wall:wall(),sources:sources()},woke:number|undefined,readAt=-Infinity;
+ return()=>{
+  const now=wall(),seen=sources(),drift=now-last.wall-Math.min(...seen.map((value,index)=>value-(last.sources[index]??value)));last={wall:now,sources:seen};
+  if(drift>=protocol.sleepDriftMs){woke=now;try{const temporary=`${file}.${process.pid}.tmp`;writeFileSync(temporary,JSON.stringify({atMs:now}));renameSync(temporary,file);}catch{}readAt=now;return woke;}
+  if(now-readAt>=protocol.probeTtlMs||now<readAt){readAt=now;try{const shared=(JSON.parse(readFileSync(file,"utf8")) as {atMs?:unknown}).atMs;if(typeof shared==="number"&&Number.isFinite(shared)&&shared<=now&&(woke===undefined||shared>woke))woke=shared;}catch{}}
+  return woke;
+ };
+}
+
 type Persisted={n:number;state:SchedulerStateV1};
 const pause=(milliseconds:number):Promise<void>=>new Promise(resolve=>setTimeout(resolve,milliseconds));
 
 /** 🫀️ The state of the owner of a scheduler ticket for the tick of the store in `directory`: gone when its pid has no process or the process at the pid has another start than the ticket recorded (a reused pid), queued while it waits in the lock line (it cannot heartbeat then), alive otherwise. The start of a pid is read at most once per `probeTtlMs` (a gone process is found by the cheap existence check on every call), and the resolver of a store lives as long as the store, so a heartbeat poll never spawns a process per ticket. */
-export function schedulerOwnerStateV1(directory:string,start:(pid:number)=>string=wardenProcessStartV1,at:()=>number=Date.now,probeTtlMs:number=protocol.probeTtlMs):(process:Readonly<{pid:number;start?:string}>)=>SchedulerOwnerStateV1{
- const ownerStarts=new Map<number,{at:number;start:string}>();
+export function schedulerOwnerStateV1(directory:string,start:(pid:number)=>string=wardenProcessStartV1,at:()=>number=Date.now,probeTtlMs:number=protocol.probeTtlMs,stopped:(pid:number)=>boolean=wardenProcessStoppedV1):(process:Readonly<{pid:number;start?:string}>)=>SchedulerOwnerStateV1{
+ const ownerStarts=new Map<number,{at:number;start:string}>(),ownerStops=new Map<number,{at:number;stopped:boolean}>();
  let queued:ReadonlySet<number>|undefined,queuedAt=-Infinity;
  return owner=>{
   if(owner.pid!==process.pid){try{process.kill(owner.pid,0);}catch(error){if((error as NodeJS.ErrnoException).code==="ESRCH")return"gone";}}
@@ -69,14 +83,21 @@ export function schedulerOwnerStateV1(directory:string,start:(pid:number)=>strin
    if(seen===""?false:seen!==owner.start)return"gone";
   }
   const now=at();if(queued===undefined||now-queuedAt>=protocol.lockPollMaxMs||now<queuedAt){queued=lockQueuedPidsV1(directory);queuedAt=now;}
-  return queued.has(owner.pid)?"queued":"alive";
+  if(queued.has(owner.pid))return"queued";
+  if(owner.pid!==process.pid){
+   const hit=ownerStops.get(owner.pid),fresh=hit!==undefined&&now-hit.at<probeTtlMs&&now>=hit.at,seen=fresh?hit.stopped:(()=>{try{return stopped(owner.pid);}catch{return false;}})();
+   if(!fresh)ownerStops.set(owner.pid,{at:now,stopped:seen});
+   if(seen)return"stopped";
+  }
+  return"alive";
  };
 }
 
 /** 🏗️ Opens (creating when needed) the store in `directory`; `transact` samples the host, waits first come first served for the lock (cancellable, never by a fixed timeout), runs due expiries, the body, then admission, and appends the events of all three under the lock, which it releases before `afterCommit` runs.
  * @see ../🚦️queue/🟦️.ts the holder record and the wait queue */
 export function createFileSchedulerStoreV1(directory:string,policy:SchedulerPolicyV1,ports:SchedulerStorePortsV1={}):SchedulerStoreV1{
- const now=ports.now??Date.now,clock=ports.clock??Date.now,sleep=ports.sleep??pause,baseHost=ports.host??defaultSchedulerHostV1,ownerOf=schedulerOwnerStateV1(directory,wardenProcessStartV1,Date.now,Math.floor(policy.heartbeatTimeoutMs/protocol.heartbeatJournalDivisor)),host=async():Promise<SchedulerHostV1>=>{const base=await baseHost();return base.ownerOf===undefined?{...base,ownerOf}:base;},lock=resolve(directory,protocol.lock),snapshotFile=join(directory,protocol.checkpoint),logFile=join(directory,protocol.journal);
+ const now=ports.now??Date.now,clock=ports.clock??Date.now,sleep=ports.sleep??pause,baseHost=ports.host??defaultSchedulerHostV1,ownerOf=schedulerOwnerStateV1(directory,wardenProcessStartV1,Date.now,Math.floor(policy.heartbeatTimeoutMs/protocol.heartbeatJournalDivisor)),host=async():Promise<SchedulerHostV1>=>{const base=await baseHost(),awake=awakeSince(),withAwake=awake===undefined||base.awakeSinceMs!==undefined?base:{...base,awakeSinceMs:awake};return withAwake.ownerOf===undefined?{...withAwake,ownerOf}:withAwake;},lock=resolve(directory,protocol.lock),snapshotFile=join(directory,protocol.checkpoint),logFile=join(directory,protocol.journal);
+ const awakeSince=hostAwakeSinceV1(join(directory,protocol.awake),()=>Date.now());
  const readSnapshot=():Persisted=>existsSync(snapshotFile)?JSON.parse(readFileSync(snapshotFile,"utf8")) as Persisted:{n:0,state:emptySchedulerStateV1()};
  const readLog=()=>{
   const rows:{n:number;event:SchedulerEventV1}[]=[];
@@ -89,7 +110,7 @@ export function createFileSchedulerStoreV1(directory:string,policy:SchedulerPoli
     let row:{n:number;e:SchedulerEventV1};
     try{row=JSON.parse(line);}catch(error){if(end<0)break;throw error;}
     const previous=rows.at(-1);
-    if(!Number.isSafeInteger(row.n)||row.n<1||previous&&row.n!==previous.n+1)throw Error("Invalid scheduler journal sequence");
+    if(!Number.isSafeInteger(row.n)||row.n<1||previous&&row.n!==previous.n+1)throw refuseBuildV1("invalid","scheduler.invalid-scheduler-journal-sequence");
     rows.push({n:row.n,event:row.e});
    }
    valid=next;
@@ -100,7 +121,7 @@ export function createFileSchedulerStoreV1(directory:string,policy:SchedulerPoli
   for(;;){
    const first=readSnapshot(),journal=readLog(),rows=journal.rows.filter(row=>row.n>first.n);
    if(custody==="reader"&&readSnapshot().n!==first.n)continue;
-   const state=first.state;let n=first.n;for(const row of rows){if(row.n!==n+1)throw Error("Missing scheduler journal record");applySchedulerEventV1(policy,state,row.event);n=row.n;}
+   const state=first.state;let n=first.n;for(const row of rows){if(row.n!==n+1)throw refuseBuildV1("failed","scheduler.missing-scheduler-journal-record");applySchedulerEventV1(policy,state,row.event);n=row.n;}
    return{persisted:{n,state},rows:rows.length,journal};
   }
  };
@@ -174,13 +195,13 @@ export function createFileSchedulerStoreV1(directory:string,policy:SchedulerPoli
      if(journal.torn)truncateSync(logFile,journal.valid);
      durableWrite(logFile,journal.separator+written.map(event=>JSON.stringify({n:++n,e:event})).join("\n")+"\n","a");
      ports.onEvents?.(written,state);
-     for(const row of lost)try{if(ports.onPauseInspection)ports.onPauseInspection(row);else process.stderr.write("[scheduler] lost pause evidence "+JSON.stringify(row)+"\n");}catch{}
+     for(const row of lost)try{if(ports.onPauseInspection)ports.onPauseInspection(row);else sayBuildV1("scheduler.scheduler-lost-pause-evidence",{detail:JSON.stringify(row)});}catch{}
     }
     if(rows+written.length>=policy.compactEveryEvents)compact({n,state});
    }finally{writer.release();ports.onMeasure?.({operation,path:"locked",waitedMs:acquired-began,heldMs:performance.now()-acquired});}
    await afterCommit?.(outcome.result);
    return outcome.result;
   },
-  async snapshot():Promise<SchedulerSnapshotV1>{const at=now();return schedulerSnapshotV1(policy,load("reader").persisted.state,at,await host());},
+  async snapshot():Promise<SchedulerSnapshotV1>{const at=now(),current=await host();return schedulerSnapshotV1(policy,schedulerLiveViewV1(policy,load("reader").persisted.state,at,current),at,current);},
  };
 }

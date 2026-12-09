@@ -1,0 +1,488 @@
+{
+ "cases": {
+  "empty": {
+   "files": {},
+   "binary": [],
+   "packages": [],
+   "problems": []
+  },
+  "cleanRust": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": []
+  },
+  "cleanTypescript": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/package.json": "{\"name\":\"demo\",\"version\":\"0.1.0\",\"semio\":{\"role\":\"framework\",\"id\":\"demo-ts\"}}"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🟦️typescript",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/package.json",
+     "role": "framework",
+     "id": "demo-ts",
+     "area": "clean"
+    }
+   ],
+   "problems": []
+  },
+  "cleanTargeted": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/🎯️targets/🧊️wgpu/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-wgpu\"\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/🎯️targets/🧊️wgpu",
+     "lang": "🦀️rust",
+     "target": "🧊️wgpu",
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/🎯️targets/🧊️wgpu/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/🎯️targets/🧊️wgpu/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-wgpu",
+     "area": "clean"
+    }
+   ],
+   "problems": []
+  },
+  "manifestWithoutMarker": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n"
+   },
+   "binary": [],
+   "packages": [],
+   "problems": [
+    {
+     "kind": "manifest-without-marker",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml\" has no resolvable semio role marker; all non-opaque areas require one."
+    }
+   ]
+  },
+  "unknownRole": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"overlord\"\n"
+   },
+   "binary": [],
+   "packages": [],
+   "problems": [
+    {
+     "kind": "unknown-role",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml\" declares unknown role \"overlord\"."
+    }
+   ]
+  },
+  "unknownLang": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦄️weird/file.txt": "x\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": [
+    {
+     "kind": "unknown-lang",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦄️weird",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦄️weird\" is not a declared language directory."
+    }
+   ]
+  },
+  "targetWithoutManifest": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/🎯️targets/🧊️wgpu/📦️packages/🦀️rust/placeholder.txt": "x\n"
+   },
+   "binary": [],
+   "packages": [],
+   "problems": [
+    {
+     "kind": "target-without-manifest",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/🎯️targets/🧊️wgpu/📦️packages/🦀️rust",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/🎯️targets/🧊️wgpu/📦️packages/🦀️rust\" has no exact manifest contract \"Cargo.toml\"."
+    },
+    {
+     "kind": "packaging-violation",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/🎯️targets/🧊️wgpu/📦️packages/🦀️rust/placeholder.txt",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/🎯️targets/🧊️wgpu/📦️packages/🦀️rust/placeholder.txt\" has no exact fixed/configurable contract or allowed file-kind identity."
+    }
+   ]
+  },
+  "targetInsidePackage": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🎯️targets/🧊️wgpu/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-inner\"\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": [
+    {
+     "kind": "target-inside-package-boundary",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🎯️targets",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🎯️targets\" places a target subtree inside a package boundary."
+    }
+   ]
+  },
+  "forbiddenImplementation": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/⚡️implementations/🦀️.rs": "pub fn x() {}\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": [
+    {
+     "kind": "package-implementation",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/⚡️implementations",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/⚡️implementations\" is a forbidden implementation boundary in a clean-enforced area."
+    }
+   ]
+  },
+  "packagingViolation": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/notes.txt": "x\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/junk/readme.txt": "y\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": [
+    {
+     "kind": "packaging-violation",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/junk",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/junk\" is not an allowed semantic package directory."
+    },
+    {
+     "kind": "packaging-violation",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/junk/readme.txt",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/junk/readme.txt\" has no exact fixed/configurable contract or allowed file-kind identity."
+    },
+    {
+     "kind": "packaging-violation",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/notes.txt",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/notes.txt\" has no exact fixed/configurable contract or allowed file-kind identity."
+    }
+   ]
+  },
+  "packageImplementation": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🦀️.rs": "pub fn work(value: u32) -> u32 {\n    let mut total = 0;\n    for index in 0..value { total += index * 2; }\n    total\n}\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": [
+    {
+     "kind": "package-implementation",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🦀️.rs",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🦀️.rs\" contains authored implementation inside a package boundary: Rust function body performs non-delegating work."
+    }
+   ]
+  },
+  "packageGlue": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🦀️.rs": "pub use demo_alpha::api::*;\n#[path = \"../../../🦀️.rs\"]\nmod inner;\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": []
+  },
+  "packageGlueTypescript": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/package.json": "{\"name\":\"demo\",\"version\":\"0.1.0\",\"semio\":{\"role\":\"framework\",\"id\":\"demo-ts\"}}",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/🟦️.ts": "export * from \"../../🟦️.ts\";\nexport { alpha } from \"../../🔧️a/🟦️.ts\";\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🟦️typescript",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/package.json",
+     "role": "framework",
+     "id": "demo-ts",
+     "area": "clean"
+    }
+   ],
+   "problems": []
+  },
+  "implementationTypescript": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/package.json": "{\"name\":\"demo\",\"version\":\"0.1.0\",\"semio\":{\"role\":\"framework\",\"id\":\"demo-ts\"}}",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/🟦️.ts": "export function work(value: number): number {\n  let total = 0;\n  for (let index = 0; index < value; index += 1) total += index * 2;\n  return total;\n}\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🟦️typescript",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/package.json",
+     "role": "framework",
+     "id": "demo-ts",
+     "area": "clean"
+    }
+   ],
+   "problems": [
+    {
+     "kind": "package-implementation",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/🟦️.ts",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/🟦️.ts\" contains authored implementation inside a package boundary: function body performs non-delegating work."
+    }
+   ]
+  },
+  "implementationGo": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐹️go/go.mod": "module demo\n\ngo 1.22\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐹️go/🐹️.go": "package demo\n\nfunc Work(value int) int {\n\ttotal := 0\n\tfor i := 0; i < value; i++ {\n\t\ttotal += i * 2\n\t}\n\treturn total\n}\n"
+   },
+   "binary": [],
+   "packages": [],
+   "problems": [
+    {
+     "kind": "package-implementation",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐹️go/🐹️.go",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐹️go/🐹️.go\" contains authored implementation inside a package boundary: Go function body performs non-bootstrap work."
+    }
+   ]
+  },
+  "implementationPython": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐍️python/pyproject.toml": "[project]\nname = \"demo\"\n\n[tool.semio]\nrole = \"library\"\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐍️python/🐍️.py": "def work(value):\n    total = 0\n    for index in range(value):\n        total += index * 2\n    return total\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🐍️python",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐍️python",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐍️python/pyproject.toml",
+     "role": "library",
+     "id": "framework-products-demo-modules-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": [
+    {
+     "kind": "package-implementation",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐍️python/🐍️.py",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🐍️python/🐍️.py\" contains authored implementation inside a package boundary: Python function or class declaration."
+    }
+   ]
+  },
+  "nestedUnit": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/unit/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-unit\"\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/unit/🦀️.rs": "pub fn work(value: u32) -> u32 {\n    let mut total = 0;\n    for index in 0..value { total += index * 2; }\n    total\n}\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": []
+  },
+  "twoOwners": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/../../🔩️beta/📦️packages/🟦️typescript/package.json": "{\"name\":\"demo\",\"version\":\"0.1.0\",\"semio\":{\"role\":\"tool\",\"id\":\"demo-beta\"}}"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    },
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔩️beta",
+     "lang": "🟦️typescript",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔩️beta/📦️packages/🟦️typescript",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔩️beta/📦️packages/🟦️typescript/package.json",
+     "role": "tool",
+     "id": "demo-beta",
+     "area": "clean"
+    }
+   ],
+   "problems": []
+  },
+  "fallbackId": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo-fallback\"\n\n[package.metadata.semio]\nrole = \"library\"\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-fallback",
+     "area": "clean"
+    }
+   ],
+   "problems": []
+  },
+  "vitestConfiguration": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/package.json": "{\"name\":\"demo\",\"version\":\"0.1.0\",\"semio\":{\"role\":\"framework\",\"id\":\"demo-ts\"}}",
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/vitest.config.ts": "import { defineConfig } from \"vitest/config\";\nexport default defineConfig({ test: { include: [\"**/*.test.ts\"] } });\n"
+   },
+   "binary": [],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🟦️typescript",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🟦️typescript/package.json",
+     "role": "framework",
+     "id": "demo-ts",
+     "area": "clean"
+    }
+   ],
+   "problems": []
+  },
+  "undecodable": {
+   "files": {
+    "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[package.metadata.semio]\nrole = \"library\"\nid = \"demo-alpha\"\n"
+   },
+   "binary": [
+    {
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🦀️.rs",
+     "bytes": [
+      255,
+      216,
+      255,
+      128,
+      255
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "ownerRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha",
+     "lang": "🦀️rust",
+     "target": null,
+     "packageRel": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust",
+     "manifestPath": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/Cargo.toml",
+     "role": "library",
+     "id": "demo-alpha",
+     "area": "clean"
+    }
+   ],
+   "problems": [
+    {
+     "kind": "package-role-unresolved",
+     "path": "🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🦀️.rs",
+     "message": "\"🧰️framework/🛍️products/🧪️demo/🔨️modules/🔧️alpha/📦️packages/🦀️rust/🦀️.rs\" has uncertain or disallowed package role \"unresolved\": unsupported Rust package form."
+    }
+   ]
+  }
+ }
+}

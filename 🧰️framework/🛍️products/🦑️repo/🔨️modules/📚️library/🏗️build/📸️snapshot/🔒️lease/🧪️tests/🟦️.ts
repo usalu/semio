@@ -142,19 +142,19 @@ test("lane custody survives different temporary directories and recovers after o
 
 test("private lane lease proof rejects forged, replaced and released owners",scratch(async directory=>{
  const base=join(directory,"base"),release=(await snapshotLeaseTakeV1(base,"lane",suffix))!,lock=join(base,"lane"+suffix);
- expect(()=>snapshotRequireLeaseV1(release,base,"lane",suffix)).not.toThrow();expect(()=>snapshotRequireLeaseV1(()=>{},base,"lane",suffix)).toThrow("Actual held snapshot lease required");
- const generation=readFileSync(join(lock,"generation"),"utf8");writeFileSync(join(lock,"generation"),"replaced");expect(()=>snapshotRequireLeaseV1(release,base,"lane",suffix)).toThrow("Actual held snapshot lease required");
- writeFileSync(join(lock,"generation"),generation);expect(()=>snapshotRequireLeaseV1(release,base,"lane",suffix)).not.toThrow();release();expect(()=>snapshotRequireLeaseV1(release,base,"lane",suffix)).toThrow("Actual held snapshot lease required");
+ expect(()=>snapshotRequireLeaseV1(release,base,"lane",suffix)).not.toThrow();expect(()=>snapshotRequireLeaseV1(()=>{},base,"lane",suffix)).toThrow("actual-held-snapshot-lease-required");
+ const generation=readFileSync(join(lock,"generation"),"utf8");writeFileSync(join(lock,"generation"),"replaced");expect(()=>snapshotRequireLeaseV1(release,base,"lane",suffix)).toThrow("actual-held-snapshot-lease-required");
+ writeFileSync(join(lock,"generation"),generation);expect(()=>snapshotRequireLeaseV1(release,base,"lane",suffix)).not.toThrow();release();expect(()=>snapshotRequireLeaseV1(release,base,"lane",suffix)).toThrow("actual-held-snapshot-lease-required");
 }));
 
 test("lane proof binds PID start and rejects a different lease",scratch(async directory=>{
  const base=join(directory,"base"),first=(await snapshotLeaseTakeV1(base,"first",suffix))!,second=(await snapshotLeaseTakeV1(base,"second",suffix))!,lock=join(base,"first"+suffix),start=readFileSync(join(lock,"started-at"),"utf8");
- try{expect(()=>snapshotRequireLeaseV1(first,base,"second",suffix)).toThrow("Actual held snapshot lease required");writeFileSync(join(lock,"started-at"),String(Number(start)-60000));expect(()=>snapshotRequireLeaseV1(first,base,"first",suffix)).toThrow("Actual held snapshot lease required");expect(()=>snapshotRequireLeaseV1(second,base,"second",suffix)).not.toThrow();writeFileSync(join(lock,"started-at"),start);expect(()=>snapshotRequireLeaseV1(first,base,"first",suffix)).not.toThrow();}finally{first();second();}
+ try{expect(()=>snapshotRequireLeaseV1(first,base,"second",suffix)).toThrow("actual-held-snapshot-lease-required");writeFileSync(join(lock,"started-at"),String(Number(start)-60000));expect(()=>snapshotRequireLeaseV1(first,base,"first",suffix)).toThrow("actual-held-snapshot-lease-required");expect(()=>snapshotRequireLeaseV1(second,base,"second",suffix)).not.toThrow();writeFileSync(join(lock,"started-at"),start);expect(()=>snapshotRequireLeaseV1(first,base,"first",suffix)).not.toThrow();}finally{first();second();}
 }));
 
 test("same-PID fallback retains reentrancy without granting private proof",scratch(async directory=>{
  const base=join(directory,"base"),lock=join(base,"lane"+suffix);plant(base,"lane",String(process.pid));writeFileSync(join(lock,"started-at"),String(ownProcessIdentityV1().startMs));writeFileSync(join(lock,"generation"),"unowned");
- const fallback=await snapshotLeaseTakeV1(base,"lane",suffix);expect(fallback).toBeDefined();expect(()=>snapshotRequireLeaseV1(fallback!,base,"lane",suffix)).toThrow("Actual held snapshot lease required");fallback!();expect(existsSync(lock)).toBe(true);
+ const fallback=await snapshotLeaseTakeV1(base,"lane",suffix);expect(fallback).toBeDefined();expect(()=>snapshotRequireLeaseV1(fallback!,base,"lane",suffix)).toThrow("actual-held-snapshot-lease-required");fallback!();expect(existsSync(lock)).toBe(true);
 }));
 
 import {Database} from "bun:sqlite";
@@ -171,5 +171,5 @@ test("lane proof vectors agree with independent SQLite and schema",scratch(async
 test("reentrant lease proof retains the initially issued process birth",scratch(async directory=>{
  const base=join(directory,"base"),first=(await snapshotLeaseTakeV1(base,"lane",suffix))!,lock=join(base,"lane"+suffix),start=readFileSync(join(lock,"started-at"),"utf8");
  writeFileSync(join(lock,"started-at"),String(Number(start)-60000));const second=(await snapshotLeaseTakeV1(base,"lane",suffix))!;
- try{expect(()=>snapshotRequireLeaseV1(first,base,"lane",suffix)).toThrow("Actual held snapshot lease required");expect(()=>snapshotRequireLeaseV1(second,base,"lane",suffix)).toThrow("Actual held snapshot lease required");writeFileSync(join(lock,"started-at"),start);expect(()=>snapshotRequireLeaseV1(first,base,"lane",suffix)).not.toThrow();expect(()=>snapshotRequireLeaseV1(second,base,"lane",suffix)).not.toThrow();}finally{first();second();}
+ try{expect(()=>snapshotRequireLeaseV1(first,base,"lane",suffix)).toThrow("actual-held-snapshot-lease-required");expect(()=>snapshotRequireLeaseV1(second,base,"lane",suffix)).toThrow("actual-held-snapshot-lease-required");writeFileSync(join(lock,"started-at"),start);expect(()=>snapshotRequireLeaseV1(first,base,"lane",suffix)).not.toThrow();expect(()=>snapshotRequireLeaseV1(second,base,"lane",suffix)).not.toThrow();}finally{first();second();}
 }));

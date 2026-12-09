@@ -271,18 +271,41 @@ mod laws {
     }
 
     #[test]
+    fn composer_and_subset_validator_identity_is_the_explicit_dialect_key_never_a_function_address(){
+        use crate::{ComposeError, ComposeFuture, ComposerEntry, ErasedComposeSource, SubsetValidatorEntry, same_composer_entry, same_subset_validator_entry};
+        fn compose_a<'a>(_: &'a [ErasedComposeSource]) -> ComposeFuture<'a> { Box::pin(async { Err(ComposeError { message: "a".into(), diagnostics: Vec::new() }) }) }
+        fn compose_b<'a>(_: &'a [ErasedComposeSource]) -> ComposeFuture<'a> { Box::pin(async { Err(ComposeError { message: "b".into(), diagnostics: Vec::new() }) }) }
+        static READS: [Dialect; 1] = [B];
+        let first = ComposerEntry { writes: A, reads: &READS, compose: compose_a };
+        let twin = ComposerEntry { writes: A, reads: &READS, compose: compose_b };
+        assert!(!std::ptr::fn_addr_eq(first.compose, twin.compose), "the twin carries another function address");
+        assert!(same_composer_entry(&first, &twin), "distinct addresses with the same dialect key are one registration in every profile");
+        assert!(!same_composer_entry(&first, &ComposerEntry { writes: C, reads: &READS, compose: compose_a }), "another written dialect is another registration");
+        fn validate_a(_: &IoPayload) -> Vec<semio_framework_diagnostic::Diagnostic> { Vec::new() }
+        static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        fn validate_b(_: &IoPayload) -> Vec<semio_framework_diagnostic::Diagnostic> { CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); Vec::new() }
+        let validator = SubsetValidatorEntry { dialect: A, validate: validate_a, validate_snapshot: None };
+        let validator_twin = SubsetValidatorEntry { dialect: A, validate: validate_b, validate_snapshot: None };
+        assert!(!std::ptr::fn_addr_eq(validator.validate, validator_twin.validate), "the twin carries another function address");
+        assert!(same_subset_validator_entry(&validator, &validator_twin), "distinct addresses with the same dialect are one registration in every profile");
+        assert!(!same_subset_validator_entry(&validator, &SubsetValidatorEntry { dialect: C, validate: validate_a, validate_snapshot: None }));
+    }
+
+    #[test]
     fn owned_serializer_factory_identity_is_part_of_registration(){
         use semio_framework_value::retained_clone::{RetainedCloneBirthDemand,RetainedCloneGrant};
         fn demand_a(_: &OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{Ok(RetainedCloneBirthDemand{capacity_bytes:128,depth:1})}
         fn demand_b(_: &OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{Ok(RetainedCloneBirthDemand{capacity_bytes:129,depth:1})}
         fn admit_a(request:OwnedSerializerRequest,_:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{Err(OwnedSerializerRefusal{error:ValueError::literal(ValueRefusalKind::UnsupportedOwner,"identity A preserves original request"),request,progress:Default::default()})}
         fn admit_b(request:OwnedSerializerRequest,_:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{Err(OwnedSerializerRefusal{error:ValueError::literal(ValueRefusalKind::UnsupportedOwner,"identity B preserves original request"),request,progress:Default::default()})}
-        static ORIGINAL:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{demand:demand_a,admit:admit_a})};
-        static IDENTICAL:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{demand:demand_a,admit:admit_a})};
-        static DIFFERENT_DEMAND:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{demand:demand_b,admit:admit_a})};
-        static DIFFERENT_ADMISSION:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{demand:demand_a,admit:admit_b})};
+        static ORIGINAL:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.a",demand:demand_a,admit:admit_a})};
+        static IDENTICAL:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.a",demand:demand_a,admit:admit_a})};
+        static DIFFERENT_DEMAND:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.b",demand:demand_b,admit:admit_a})};
+        static DIFFERENT_ADMISSION:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.c",demand:demand_a,admit:admit_b})};
+        static TWIN:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:Some(OwnedSerializerFactory{id:"law.a",demand:demand_b,admit:admit_b})};
         static MISSING:IoEntry=IoEntry{from:A,into:B,fidelity:IoFidelity::Exact,direction:IoEntryDirection::Export,sniff:None,run:passthrough,owned_serializer:None};
         let expected:serde_json::Value=serde_json::from_str(include_str!("../../📤️serialization/📦️owned/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();assert_eq!(expected["cases"].as_array().unwrap().len(),21);
+        assert!(same_io_entry(&ORIGINAL,&TWIN),"distinct function addresses with the same serializer id are one registration in every profile");
         assert!(same_io_entry(&ORIGINAL,&IDENTICAL));assert_eq!(build_proposed(&[&ORIGINAL,&IDENTICAL]).unwrap().len(),1);
         for changed in [&DIFFERENT_DEMAND,&DIFFERENT_ADMISSION,&MISSING]{assert!(!same_io_entry(&ORIGINAL,changed));assert!(matches!(build_proposed(&[&ORIGINAL,changed]),Err(IoRegistryError::Duplicate{..})));}
     }

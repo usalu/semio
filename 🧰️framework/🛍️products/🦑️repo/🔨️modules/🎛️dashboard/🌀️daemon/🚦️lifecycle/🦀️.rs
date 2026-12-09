@@ -21,6 +21,14 @@ pub fn connect_or_start(root: &Path, executable: &Path) -> std::io::Result<Conne
     Connection::connect(root)
 }
 
+/// 🎙️ Records the checkout into the file journal under `.cache/t` for as long as the daemon serves, so every `repo todo list` and `repo interaction list` replays a durable change feed instead of scanning. Linux only (macOS and Windows read the system journal); the daemon is the one process that already lives as long as the workspace is open. A recorder that cannot watch every folder (inotify limit) writes no lease and the readers fall back to the stamp table.
+#[cfg(target_os = "linux")]
+fn record_changes<'scope>(scope: &'scope std::thread::Scope<'scope, '_>, root: &'scope Path, stop: &'scope AtomicBool) {
+    let folder = machine_state::path(root, [".cache", "t", "history"], &|name| std::env::var(name).ok());
+    let folder = folder.parent().map(Path::to_path_buf).unwrap_or(folder);
+    scope.spawn(move || { let _ = todos::record_changes(root, &folder, Duration::from_secs(u64::from(u32::MAX)), stop); });
+}
+
 /// 🌀 Serves the workspace until `running` is cleared or a view asks the daemon to shut down.
 pub fn serve(root: &Path, running: &AtomicBool) -> std::io::Result<()> {
     let lease = WorkspaceLease::acquire(root)?;
@@ -29,14 +37,26 @@ pub fn serve(root: &Path, running: &AtomicBool) -> std::io::Result<()> {
     let mut supervisor = Supervisor::new(root, Some(listener))?;
     let mut pid = lease.publish_pid()?;
     let interrupts = semio_ui_tui_terminal::pty::interrupts();
-    while running.load(Ordering::SeqCst) && !supervisor.is_shutdown() {
-        if watcher.lost() {
-            pid.disarm();
-            supervisor.retire_workspace();
-        }
-        if interrupts.load(Ordering::SeqCst) > 0 { supervisor.shut_down(); }
-        supervisor.turn(Duration::from_millis(250))?;
-    }
+    let stop = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        #[cfg(target_os = "linux")]
+        record_changes(scope, root, &stop);
+        #[cfg(not(target_os = "linux"))]
+        let _ = (scope, &stop);
+        let served = (|| {
+            while running.load(Ordering::SeqCst) && !supervisor.is_shutdown() {
+                if watcher.lost() {
+                    pid.disarm();
+                    supervisor.retire_workspace();
+                }
+                if interrupts.load(Ordering::SeqCst) > 0 { supervisor.shut_down(); }
+                supervisor.turn(Duration::from_millis(250))?;
+            }
+            Ok::<(), std::io::Error>(())
+        })();
+        stop.store(true, Ordering::SeqCst);
+        served
+    })?;
     supervisor.drain(Duration::from_secs(1));
     Ok(())
 }

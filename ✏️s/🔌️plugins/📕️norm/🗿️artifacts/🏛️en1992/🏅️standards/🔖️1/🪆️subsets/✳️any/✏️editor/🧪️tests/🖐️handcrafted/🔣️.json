@@ -1,0 +1,18 @@
+{
+  "norm": "en1992",
+  "app": "editor",
+  "defaultMode": "sections",
+  "devices": ["desktop", "mobile", "tablet"],
+  "windows": ["outliner", "properties", "viewport", "diagrams", "checks", "section", "strain", "interaction", "crack"],
+  "modes": [
+    { "id": "sections", "label": { "en": "Sections", "de": "Querschnitte" }, "primary": "section", "desktopWindows": ["outliner", "properties", "section", "strain", "interaction", "checks", "diagrams", "viewport"] },
+    { "id": "members", "label": { "en": "Members", "de": "Bauteile" }, "primary": "viewport", "desktopWindows": ["outliner", "properties", "viewport", "diagrams", "checks", "section", "strain", "interaction"] },
+    { "id": "serviceability", "label": { "en": "Serviceability", "de": "Gebrauchstauglichkeit" }, "primary": "crack", "desktopWindows": ["crack", "diagrams", "viewport", "outliner", "properties", "checks"] }
+  ],
+  "signatureWindows": [
+    { "id": "norm-en1992-section", "bodyKey": "norm.en1992.play.section", "label": { "en": "RC section designer", "de": "Stahlbeton-Querschnittseditor" }, "diagramKeys": ["rc-section"], "commands": ["setField", "setFields", "insertItem", "removeItem"] },
+    { "id": "norm-en1992-strain", "bodyKey": "norm.en1992.play.strain", "label": { "en": "Strain and stress block", "de": "Dehnungs- und Spannungsblock" }, "diagramKeys": ["stress-block"], "commands": ["setFields"] },
+    { "id": "norm-en1992-interaction", "bodyKey": "norm.en1992.play.interaction", "label": { "en": "M–N interaction", "de": "M–N-Interaktion" }, "diagramKeys": ["interaction-my-n"], "commands": ["setFields"] },
+    { "id": "norm-en1992-crack", "bodyKey": "norm.en1992.play.crack", "label": { "en": "Crack width", "de": "Rissbreite" }, "diagramKeys": ["crack-width-moment", "crack-pattern"], "commands": ["setField", "setFields"] }
+  ]
+}

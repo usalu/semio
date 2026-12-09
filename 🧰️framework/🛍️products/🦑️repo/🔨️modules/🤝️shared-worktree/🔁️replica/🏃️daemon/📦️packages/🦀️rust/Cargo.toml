@@ -1,0 +1,49 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-daemon"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The loop of the Rust replica daemon: lock, state, hints, hot set, tree walk, follow, health, attestation and status record"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-daemon"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-engine = { path = "../../../⚙️engine/📦️packages/🦀️rust" }
+semio-framework-replica-lock = { path = "../../../🔒️lock/📦️packages/🦀️rust" }
+semio-framework-process-identity = { path = "../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+semio-framework-replica-boundary = { path = "../../../../🚧️boundary/📦️packages/🦀️rust" }
+semio-framework-replica-book = { path = "../../../📇️book/📦️packages/🦀️rust" }
+semio-framework-replica-apply = { path = "../../../🛬️materialise/📦️packages/🦀️rust" }
+semio-framework-replica-git = { path = "../../../../🌿️git/📦️packages/🦀️rust" }
+semio-framework-replica-tiers = { path = "../../../../🎣️tiers/📦️packages/🦀️rust" }
+semio-framework-replica-watcher = { path = "../../../👁️watcher/📦️packages/🦀️rust" }
+semio-framework-watch-policy = { path = "../../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust" }
+semio-framework-replica-native = { path = "../../../🔄️native/📦️packages/🦀️rust" }
+semio-framework-replica-sidecars = { path = "../../../🧷️sidecars/📦️packages/🦀️rust" }
+semio-framework-replica-supervisor = { path = "../../../🛟️supervisor/📦️packages/🦀️rust" }
+semio-framework-replica-entry = { path = "../../../🥾️entry/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+semio-framework-attest = { path = "../../../../🩺️attest/📦️packages/🦀️rust" }
+semio-framework-canary = { path = "../../../../🚦️canary/📦️packages/🦀️rust" }
+semio-framework-trust = { path = "../../../../🔏️trust/📦️packages/🦀️rust" }
+semio-framework-replica-converge = { path = "../../../🧩️converge/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-replica-delete-breaker = { path = "../../../🧯️delete-breaker/📦️packages/🦀️rust" }

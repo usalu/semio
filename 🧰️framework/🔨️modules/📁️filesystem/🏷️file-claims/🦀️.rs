@@ -2,27 +2,29 @@
 
 use serde_json::{json, Value};
 use std::collections::hash_map::RandomState;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, OpenOptions};
 use std::hash::BuildHasher;
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-pub(super) static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("file claims schema"));
+use semio_framework_store_gate as store_gate;
 
-pub(super) fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
+pub static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("file claims schema"));
+
+pub fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
 
 fn limit(key: &str) -> u64 { policy()[key].as_u64().expect("file claims limit") }
 
-pub(super) fn valid_name(name: &str, maximum: usize) -> bool {
+pub fn valid_name(name: &str, maximum: usize) -> bool {
     name.len() <= maximum && name.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
         && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
 }
 
 #[derive(Debug)]
-pub(super) struct Unsupported;
+pub struct Unsupported;
 
-pub(super) fn normalize(raw: &str) -> Result<Option<String>, Unsupported> {
+pub fn normalize(raw: &str) -> Result<Option<String>, Unsupported> {
     let slashed = nfc(raw)?.replace('\\', "/");
     if slashed.contains('\0') || slashed.starts_with('/')
         || slashed.as_bytes().first().is_some_and(u8::is_ascii_alphabetic) && slashed.as_bytes().get(1) == Some(&b':') {
@@ -94,7 +96,7 @@ fn platform_nfc(raw: &str) -> Result<String, Unsupported> {
 fn platform_nfc(_: &str) -> Result<String, Unsupported> { Err(Unsupported) }
 
 #[derive(Debug)]
-pub(super) struct Event {
+pub struct Event {
     pub id: String,
     pub kind: String,
     pub agent: String,
@@ -123,54 +125,84 @@ impl Event {
     }
 }
 
-pub(super) struct Directories {
+#[path = "🗃️read-model/🦀️.rs"]
+mod model;
+
+pub use model::{Query, Status};
+
+pub struct Directories {
     pub write: PathBuf,
     pub origins: Option<PathBuf>,
+    pub offline: bool,
+    pub model: Option<PathBuf>,
     pub skipped: Option<Value>,
 }
 
 impl Directories {
-    fn sources(&self) -> impl Iterator<Item = PathBuf> {
-        let mut sources = Vec::new();
+    /// 📖️ Reads the events of every origin through the local read model, bounded in time and parallelism.
+    pub fn observe(&self, query: &Query<'_>) -> Result<(Vec<Event>, Status), Unsupported> {
+        let mut listed = vec![self.write.clone()];
+        let mut replay = self.offline;
         if let Some(origins) = &self.origins {
             let leaf = policy()["fleetClaimsDirectory"].as_str().expect("fleet claims directory");
-            sources = fs::read_dir(origins).into_iter().flatten().filter_map(Result::ok)
-                .map(|entry| entry.path().join(leaf)).filter(|path| *path != self.write).collect();
-            sources.sort_by(|left, right| left.to_string_lossy().encode_utf16().cmp(right.to_string_lossy().encode_utf16()));
+            let deadline = std::time::Instant::now() + std::time::Duration::from_millis(limit("readDeadlineMilliseconds"));
+            let (found, complete) = model::gather(vec![origins.clone()], deadline, query, false, |origins| {
+                fs::read_dir(&origins).map(|entries| (origins, entries.filter_map(Result::ok).map(|entry| entry.file_name()).collect::<Vec<_>>()))
+            });
+            match found.into_iter().next() {
+                Some(Ok((origins, names))) if complete => listed.extend(names.into_iter().map(|name| origins.join(name).join(leaf)).filter(|path| *path != self.write)),
+                _ => replay = true,
+            }
         }
-        std::iter::once(self.write.clone()).chain(sources)
+        model::observe(self.model.as_deref(), listed, replay, self.offline, query)
+    }
+
+    /// 🧭️ Resolves the claim journals of `root`: the local folder, or the shared fleet origins when the store answers, with the read model and the reason a store was skipped.
+    pub fn resolve(root: &Path, env: &dyn Fn(&str) -> Option<String>) -> Self {
+        let parts = |key: &str| policy()[key].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>();
+        let machine = |parts: Vec<&str>| machine_state::path(root, parts, env);
+        let local = machine(parts("localDirectory"));
+        let configuration: Value = fs::read(machine(vec![".cache", "f", "machine.json"])).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+        let declared = |variable: &str, key: &str| env(variable).filter(|value| !value.is_empty()).or_else(|| configuration[key].as_str().filter(|value| !value.is_empty()).map(str::to_owned));
+        let store = declared("SEMIO_FLEET_STORE_ROOT", "storeRoot");
+        let origin = declared("SEMIO_FLEET_ORIGIN", "originId").filter(|origin| valid_name(origin, 64));
+        let Some((store, origin)) = store.zip(origin) else { return Self { write: local, origins: None, offline: false, model: None, skipped: None } };
+        let model = Some(machine(parts("modelDirectory").into_iter().chain(policy()["modelFile"].as_str()).collect()));
+        let path = Path::new(&store);
+        let access = store_gate::probe(path);
+        if access != "ok" {
+            let text = |language| store_gate::skip_text(access, language);
+            return Self { write: local, origins: None, offline: true, model, skipped: Some(json!({"access":access,"en":text("en"),"de":text("de")})) };
+        }
+        let origins = path.join(parts("fleetOriginsDirectory").into_iter().collect::<PathBuf>());
+        let write = origins.join(origin).join(policy()["fleetClaimsDirectory"].as_str().expect("fleet claims directory"));
+        Self { write, origins: Some(origins), offline: false, model, skipped: None }
+    }
+
+    /// 👀️ The folders to watch with how many levels below them hold journal files: the shared origins two levels deep, or the local folder.
+    pub fn watched(&self) -> Vec<(PathBuf, usize)> {
+        match &self.origins {
+            Some(origins) if self.write.starts_with(origins) => vec![(origins.clone(), 2)],
+            Some(origins) => vec![(origins.clone(), 2), (self.write.clone(), 0)],
+            None => vec![(self.write.clone(), 0)],
+        }
     }
 
     pub fn read(&self) -> Result<Vec<Event>, Unsupported> {
-        read(self.sources())
+        self.observe(&Query { now: now(), cancelled: &|| false, progress: &|_, _| {} }).map(|(events, _)| events)
     }
 }
 
-fn read(directories: impl Iterator<Item = PathBuf>) -> Result<Vec<Event>, Unsupported> {
-    let mut events = Vec::new();
-    for directory in directories {
-        let mut files: Vec<_> = fs::read_dir(directory).into_iter().flatten().filter_map(Result::ok)
-            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".json")).collect();
-        files.sort_by(|left, right| right.file_name().to_string_lossy().encode_utf16().cmp(left.file_name().to_string_lossy().encode_utf16()));
-        for file in files {
-            if events.len() >= limit("maximumEvents") as usize { return Ok(events); }
-            let path = file.path();
-            let maximum = limit("maximumEventBytes");
-            if !fs::metadata(&path).is_ok_and(|metadata| metadata.is_file() && metadata.len() <= maximum) { continue; }
-            let mut bytes = Vec::new();
-            if File::open(path).and_then(|file| file.take(maximum + 1).read_to_end(&mut bytes)).is_err()
-                || bytes.len() as u64 > maximum { continue; }
-            match serde_json::from_slice::<Value>(&bytes) {
-                Ok(value) => { if let Some(event) = Event::parse(&value)? { events.push(event); } }
-                Err(error) if error.to_string().contains("surrogate") => return Err(Unsupported),
-                Err(_) => {}
-            }
-        }
-    }
-    Ok(events)
+/// 🧾️ Whether a file name is a finished journal event and not a temporary write.
+pub fn is_journal_file(path: &Path) -> bool {
+    path.file_name().and_then(|name| name.to_str()).is_some_and(|name| name.ends_with(".json") && !name.starts_with('.'))
 }
 
-pub(super) fn append(directory: &Path, kind: &str, agent: &str, path: &str, at: u64, ticket: Option<&str>, note: Option<&str>) -> io::Result<()> {
+pub fn now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64)
+}
+
+pub fn append(directory: &Path, kind: &str, agent: &str, path: &str, at: u64, ticket: Option<&str>, note: Option<&str>) -> io::Result<()> {
     let nonce = RandomState::new().hash_one((at, std::process::id(), agent, path));
     let id = format!("{:08x}", nonce as u32);
     let mut row = json!({"version":1,"id":id,"kind":kind,"agent":agent,"path":path,"atMs":at});
@@ -192,14 +224,14 @@ pub(super) fn append(directory: &Path, kind: &str, agent: &str, path: &str, at: 
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct Claim<'a> {
+pub struct Claim<'a> {
     pub path: &'a str,
     pub agent: &'a str,
     pub since: u64,
     pub at: u64,
 }
 
-pub(super) struct State<'a> {
+pub struct State<'a> {
     pub claims: Vec<Claim<'a>>,
     pub conflicts: Vec<Value>,
 }
@@ -214,7 +246,7 @@ fn holder<'a, 'b>(claims: &'a [Claim<'b>], agent: &str, path: &str) -> Option<&'
     })
 }
 
-pub(super) fn fold(events: &[Event], now: u64) -> State<'_> {
+pub fn fold(events: &[Event], now: u64) -> State<'_> {
     let mut ordered: Vec<_> = events.iter().collect();
     ordered.sort_by(|left, right| (left.at, &left.id).cmp(&(right.at, &right.id)));
     let mut state = State { claims: Vec::<Claim<'_>>::new(), conflicts: Vec::new() };
@@ -236,7 +268,7 @@ pub(super) fn fold(events: &[Event], now: u64) -> State<'_> {
     state
 }
 
-pub(super) fn verdict(state: &State<'_>, agent: &str, path: &str) -> Value {
+pub fn verdict(state: &State<'_>, agent: &str, path: &str) -> Value {
     if let Some(held) = holder(&state.claims, agent, path) {
         return json!({"path":path,"granted":false,"reason":"held","holder":held.agent,"heldPath":held.path});
     }

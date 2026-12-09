@@ -165,7 +165,7 @@ def cargo(rules, files, module_owners, uncertain_module_owners, file):
                 if file in uncertain_module_owners.get(lib_path, []):
                     return {"refusal": "runner.cargo-conditional"}
                 if file == lib_path or file in module_owners.get(lib_path, []):
-                    included.append({"crate": crate, "kind": "lib", "target": None, "manifest": manifest, "arguments": rules["native"]["cargo"]["arguments"] + ["test", "-p", crate, "--lib"]})
+                    included.append({"crate": crate, "kind": "lib", "target": None, "manifest": manifest, "arguments": rules["native"]["cargo"]["arguments"] + ["test", "--manifest-path", manifest, "-p", crate, "--lib"]})
             tests = list(data.get("test", []))
             conventional = re.fullmatch(r"tests/(?:([^/]+)\.rs|([^/]+)/main\.rs)", posixpath.relpath(file, candidate))
             auto = data["package"].get("autotests", not tests or data["package"].get("edition") in ("2018", "2021", "2024"))
@@ -183,7 +183,7 @@ def cargo(rules, files, module_owners, uncertain_module_owners, file):
                     if len(roots) != 1:
                         continue
                     root = roots[0]
-                selection = {"crate": crate, "kind": "test", "target": test["name"], "manifest": manifest, "arguments": rules["native"]["cargo"]["arguments"] + ["test", "-p", crate, "--test", test["name"]]}
+                selection = {"crate": crate, "kind": "test", "target": test["name"], "manifest": manifest, "arguments": rules["native"]["cargo"]["arguments"] + ["test", "--manifest-path", manifest, "-p", crate, "--test", test["name"]]}
                 if file in uncertain_module_owners.get(root, []):
                     return {"refusal": "runner.cargo-conditional"}
                 if root == file or file in module_owners.get(root, []):

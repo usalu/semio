@@ -101,10 +101,9 @@
     "BundleScript",
     "ScriptRouter",
     "buildBudgetMs",
-    "readCargoTestPolicyV1",
     "resolve",
     "runBudgetedTestCommand",
-    "runCargoTestsV1",
+    "runNativeCargoTestsV1",
     "runScriptMain"
   ],
   "rejectedEntryPaths": [
@@ -128,8 +127,7 @@
     {
       "module": "../../../../🏃️process/🧪️testing/🦀️cargo/🟦️.ts",
       "names": [
-        "readCargoTestPolicyV1",
-        "runCargoTestsV1"
+        "runNativeCargoTestsV1"
       ]
     },
     {

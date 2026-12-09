@@ -1,7 +1,5 @@
 //! ⚠️ Errors and pixels of surface paint: the paint error with its conversions and the checkerboard, image and test-only brightness and blur pixel helpers. See [`super`].
 
-use super::*;
-
 //#region ⚠️ Errors
 /// ⚠️ Raster-paint host errors — JSON decode failures, unsupported document schema, and image decode failures.
 #[derive(Debug)]
@@ -61,10 +59,6 @@ pub(super) fn checkerboard_rgba(width: u32, height: u32, light_cell: u8, dark_ce
         }
     }
     rgba
-}
-
-pub(super) fn image_from_rgba(width: u32, height: u32, rgba: Vec<u8>) -> RasterImage {
-    RasterImage::rgba8(width, height, Arc::new(rgba))
 }
 
 #[cfg(test)]

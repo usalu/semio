@@ -126,6 +126,8 @@ impl Check<'_> {
         if package.table().is_none()||(self.cancelled)()||self.checked.len()>=maximum||!self.checked.insert(format!("{workspace}|{file}")){return;}
         let lock_file=join(workspace,lock_rule("lock"));
         let command=regen(workspace);
+        let owner=self.read(&join(workspace,lock_rule("manifest")));
+        let member=parent(file)==workspace||owner.as_ref().is_some_and(|owner|owner["workspace"].table().is_some()&&self.members(workspace,owner).iter().any(|name|name==parent(file)));
         let Some(lock)=self.lock(&lock_file)else{
             if !workspace.split('/').any(|part|part==lock_rule("untracked"))&&self.reported.insert(lock_file.clone()){self.findings.push(finding("missing",file,workspace,json!({"lock":lock_file,"command":command})));}
             return;
@@ -136,7 +138,7 @@ impl Check<'_> {
         let mut entries=lock.packages.get(name).into_iter().flatten().filter(|row|row["source"].absent());
         let first=entries.next();
         let Some(entry)=first.filter(|row|row["version"].text()==version).or_else(||entries.find(|row|row["version"].text()==version)).or(first)else{
-            self.findings.push(finding("member",file,name,json!({"version":version.unwrap_or("?"),"lock":lock_file,"command":command})));return;
+            if member{self.findings.push(finding("member",file,name,json!({"version":version.unwrap_or("?"),"lock":lock_file,"command":command})));}return;
         };
         if let Some(version)=version.filter(|&version|entry["version"].text()!=Some(version)){
             self.findings.push(finding("version",file,name,json!({"version":version,"locked":entry["version"].text().unwrap_or("undefined"),"lock":lock_file,"command":command})));return;
@@ -167,7 +169,7 @@ impl Check<'_> {
         for (dependency,fact) in &wanted {
             let item=format!("{name} -> {dependency}");
             let Some(chosen)=listed.get(dependency.as_str())else{
-                self.findings.push(finding("dependency",file,&item,json!({"package":name,"dependency":dependency,"section":fact.section,"lock":lock_file,"command":command})));continue;
+                if member{self.findings.push(finding("dependency",file,&item,json!({"package":name,"dependency":dependency,"section":fact.section,"lock":lock_file,"command":command})));}continue;
             };
             let Some(requirement)=&fact.requirement else{continue};
             let version=chosen.split(' ').nth(1).filter(|value|!value.is_empty()&&!value.starts_with('('));

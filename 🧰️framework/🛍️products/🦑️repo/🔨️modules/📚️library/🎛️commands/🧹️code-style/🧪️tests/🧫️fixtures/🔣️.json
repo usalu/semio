@@ -1,0 +1,103 @@
+{
+ "cases": [
+  {
+   "command": "lint",
+   "segments": [],
+   "stdout": [],
+   "calls": [
+    {
+     "tool": "repo",
+     "arguments": [
+      "run",
+      "@semio-tech/repo-lib:lint-dependency-direction"
+     ]
+    }
+   ]
+  },
+  {
+   "command": "lint",
+   "segments": [
+    "repo"
+   ],
+   "stdout": [
+    "[lint] Completed the repository lint graph."
+   ],
+   "calls": []
+  },
+  {
+   "command": "lint",
+   "segments": [
+    "--check"
+   ],
+   "stdout": [],
+   "calls": [
+    {
+     "tool": "repo",
+     "arguments": [
+      "run",
+      "@semio-tech/repo-lib:lint-dependency-direction"
+     ]
+    }
+   ]
+  },
+  {
+   "command": "lint",
+   "segments": [
+    "repo",
+    "extra"
+   ],
+   "stdout": [
+    "[lint] Completed the repository lint graph."
+   ],
+   "calls": []
+  },
+  {
+   "command": "lint",
+   "segments": [
+    "x"
+   ],
+   "stdout": [],
+   "calls": [
+    {
+     "tool": "repo",
+     "arguments": [
+      "run",
+      "@semio-tech/repo-lib:lint-dependency-direction"
+     ]
+    }
+   ]
+  },
+  {
+   "command": "lint",
+   "segments": [
+    "--help"
+   ],
+   "stdout": [],
+   "calls": [
+    {
+     "tool": "repo",
+     "arguments": [
+      "run",
+      "@semio-tech/repo-lib:lint-dependency-direction"
+     ]
+    }
+   ]
+  },
+  {
+   "command": "lint",
+   "segments": [
+    "."
+   ],
+   "stdout": [],
+   "calls": [
+    {
+     "tool": "repo",
+     "arguments": [
+      "run",
+      "@semio-tech/repo-lib:lint-dependency-direction"
+     ]
+    }
+   ]
+  }
+ ]
+}

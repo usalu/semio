@@ -52,11 +52,12 @@
     "Operation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "kernel", "requires", "synopsis", "summary", "dryRun", "progress", "cancellable", "flags", "examples"],
+      "required": ["name", "kernel", "effect", "requires", "synopsis", "summary", "dryRun", "progress", "cancellable", "flags", "examples"],
       "properties": {
         "name": { "$ref": "#/definitions/OperationName" },
-        "kernel": {"enum": ["preflight", "dependencies", "runtime", "utility", "cache", "cargo", "task"]},
-        "nativeGraphRequests": {"type": "array", "uniqueItems": true, "items": {"enum": ["current-graph", "current-catalogue", "pinned-inputs", "pinned-task-plan", "pinned-catalogue", "pinned-graph"]}},
+        "kernel": {"enum": ["preflight", "dependencies", "runtime", "utility", "cache", "task"]},
+        "effect": { "$ref": "#/definitions/Effect" },
+        "nativeGraphRequests": {"type": "array", "uniqueItems": true, "items": {"enum": ["current-graph", "current-catalogue", "pinned-inputs", "pinned-task-plan", "current-task-plan", "pinned-catalogue", "pinned-graph"]}},
         "nativeHandlers": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*::[a-z][a-z0-9_]*$"}},
         "remote": { "$ref": "#/definitions/Remote" },
         "requires": { "$ref": "#/definitions/Requires" },
@@ -187,12 +188,17 @@
         "description": { "$ref": "#/definitions/LocalizedText" }
       }
     },
+    "Effect": {
+      "description": "CQRS side of a route: a query reads state and leaves no run record, a command changes state and is accounted as a run. A subcommand overrides the effect of its operation.",
+      "enum": ["query", "command"]
+    },
     "Subcommand": {
       "type": "object",
       "additionalProperties": false,
       "required": ["name", "synopsis", "summary"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
+        "effect": { "$ref": "#/definitions/Effect" },
         "synopsis": { "type": "string", "minLength": 1 },
         "remote": { "$ref": "#/definitions/Remote" },
         "summary": { "$ref": "#/definitions/LocalizedText" },

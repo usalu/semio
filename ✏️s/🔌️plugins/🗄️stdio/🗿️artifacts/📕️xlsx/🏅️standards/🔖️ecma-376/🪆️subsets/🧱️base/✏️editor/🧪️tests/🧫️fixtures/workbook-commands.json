@@ -13,7 +13,7 @@
     "action": "rename-worksheet",
     "args": {
       "name": "Numbers",
-      "newName": "Zahlen"
+      "value": "Zahlen"
     },
     "sheets": [
       "Sheet 0",

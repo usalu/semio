@@ -1,12 +1,52 @@
-//! 🔒️ Binds the graph image and mapping reads to the original resource queue.
+//! 🔒️ Binds the graph image and mapping reads to the original resource queue and holds the custody of one graph, diagnostics or products store.
 
-use crate::StoreIdentityError;
+use semio_framework_repo_cache_store::StoreIdentityError;
 use semio_framework_process_lease_transaction::QueuedRead;
 use std::path::{Component, Path, PathBuf};
 
 #[path = "read.rs"]
 mod read;
 pub use read::{GraphAttachment, GraphGenerationFiles, GraphInputInventory, GraphStoreRead};
+
+#[path = "request.rs"]
+mod request;
+pub use request::{GraphStoreBackend, GraphStoreRequest, JournalCustody, LeaseNamespaceRequest};
+
+#[path = "serving.rs"]
+mod serving;
+pub use serving::{read_graph_generations, GraphServed, ServingCopy};
+
+#[path = "compiler_telemetry.rs"]
+mod compiler_telemetry;
+pub use compiler_telemetry::{compiler_peak_worker, compiler_registry_holds, observe_repository_compiler_peak};
+
+#[path = "budget.rs"]
+mod budget;
+pub use budget::{ProductsObservation, observe_existing_repository_products, observe_settled_repository_products, read_existing_repository_graph, read_settled_repository_graph};
+
+#[path = "generation_writer.rs"]
+mod generation_writer;
+pub use generation_writer::{write_existing_repository_graph, GraphGenerationWriter, GraphLeaseHold};
+
+#[path = "boot.rs"]
+mod boot;
+
+#[cfg(target_os = "macos")]
+#[path = "borrowed_writer.rs"]
+mod borrowed_writer;
+#[cfg(target_os = "macos")]
+#[path = "products_retirement.rs"]
+mod products_retirement;
+#[cfg(target_os = "macos")]
+pub use products_retirement::retire_products_files;
+
+#[cfg(unix)]
+#[path = "report.rs"]
+mod report;
+#[cfg(unix)]
+pub use report::{publish_existing_report, publish_existing_report_guarded, report_name, report_wait_notice, ReportFailure};
+
+pub use semio_framework_repo_cache_store::{GraphMarker, GraphReservationError, UnavailableCheck};
 
 /// 🏷️ The two original queue resource names for an image and its mounted root.
 pub struct GraphStoreLeaseKeys {
@@ -32,7 +72,7 @@ impl GraphStoreLeaseKeys {
         Self {
             image_directory: PathBuf::from(directory),
             image: format!("native-fixed-image:{directory}"),
-            mapping: format!("{}:{}", crate::reservation::mapping_resource_prefix(), semio_framework_hash::sha256_hex(root.as_bytes())),
+            mapping: format!("{}:{}", semio_framework_repo_cache_store::mapping_resource_prefix(), semio_framework_hash::sha256_hex(root.as_bytes())),
         }
     }
 

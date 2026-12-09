@@ -16,12 +16,12 @@ test("a request answered after the marker was written lifts the marker at once, 
  const directory=directoryOf(),queue:("timeout"|"miss")[]=["timeout","miss","miss","timeout"];
  const client=createGraphFleetClientV1(settingsOf(directory),{fetch:((_url:string,init:{signal:AbortSignal})=>queue.shift()==="timeout"?silent(init.signal):Promise.resolve(new Response(null,{status:404}))) as unknown as typeof fetch});
  expect(await client.getResult("0".repeat(64))).toBe("down");
- expect(existsSync(join(directory,"down"))).toBe(true);expect(client.usable()).toBe(false);
+ expect(existsSync(join(directory,"down"))).toBe(true);expect(client.open()).toBe(true);
  await Bun.sleep(20);
  expect(await client.getResult("1".repeat(64))).toBe("miss");
- expect(existsSync(join(directory,"down")),"the answer of a request sent after the marker lifts it").toBe(false);expect(client.usable()).toBe(true);
+ expect(existsSync(join(directory,"down")),"the answer of a request sent after the marker lifts it").toBe(false);expect(client.open()).toBe(false);
  expect(await client.getResult("2".repeat(64))).toBe("miss");
- expect(await client.getResult("3".repeat(64))).toBe("down");expect(client.usable()).toBe(false);
+ expect(await client.getResult("3".repeat(64))).toBe("down");expect(client.open()).toBe(true);
 },30000);
 
 test("an answer to a request that was sent before the marker does not lift it",async()=>{

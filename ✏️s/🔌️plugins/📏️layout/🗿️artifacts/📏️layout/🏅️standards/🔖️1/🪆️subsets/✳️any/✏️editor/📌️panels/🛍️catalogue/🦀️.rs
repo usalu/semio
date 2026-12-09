@@ -57,7 +57,7 @@ pub fn definition() -> PanelTabDefinition {
 
 //#region 🔖️Render
 fn catalogue_tree_item(kind: &str, page_id: &str, label: impl Into<Label>, icon: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let action = if kind == "page" { layout_action("addPage", None)? } else { layout_action("addFrame", Some(ui_value_map([("kind", ui_value_text(kind)?), ("pageId", ui_value_text(page_id)?)])?))? };
+    let action = if kind == "page" { layout_action("addPage", Some(ui_value_map([("afterPageId", ui_value_text(page_id)?)])?))? } else { layout_action("addFrame", Some(ui_value_map([("kind", ui_value_text(kind)?), ("pageId", ui_value_text(page_id)?)])?))? };
     let item = tree_item_with_action(format!("layout-catalogue.{kind}"), label.into().as_str(), Some(kind.into()), action)?;
     let payload = UiText::try_from_string(serde_json::json!({ "kind": kind }).to_string())
         .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "layout catalogue kind drag payload admission failed"))?;

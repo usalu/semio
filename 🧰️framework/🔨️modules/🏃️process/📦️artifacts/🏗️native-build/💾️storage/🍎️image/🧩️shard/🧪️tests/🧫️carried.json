@@ -1,0 +1,8 @@
+[
+ {"id":"cargo contains home","platform":"linux","shard":"cargo","carry":["cargo/home"],"protected":true},
+ {"id":"shard inside carried tree","platform":"linux","shard":"cargo/home/bin","carry":["cargo/home"],"protected":true},
+ {"id":"windows case and separators","platform":"win32","shard":"CARGO","carry":["cargo\\home"],"protected":true},
+ {"id":"mac case insensitive conservative","platform":"darwin","shard":"Cargo","carry":["cargo/home"],"protected":true},
+ {"id":"sibling is disposable","platform":"linux","shard":"cargo-other","carry":["cargo/home"],"protected":false},
+ {"id":"unrelated shard","platform":"linux","shard":"components","carry":["cargo/home"],"protected":false}
+]

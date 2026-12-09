@@ -59,6 +59,23 @@ export function commandIngressContinuationCeilingV1(pages: number): number {
   return Math.max(1, pages) * COMMAND_INGRESS_TURNS_PER_PAGE * PLUGIN_UI_CONTINUATION_BATCH_SIZE;
 }
 
+/** ⏱️ Wall one command drain may spend on a guest that does NOT claim to be working before it is called stalled. */
+export const COMMAND_INGRESS_IDLE_WALL_MS = 300_000;
+
+/** 📥️ Whether the command drain may take another continuation.
+ *
+ * 🐛️ The drain used to stop at `ceiling` turns AND {@link COMMAND_INGRESS_IDLE_WALL_MS} of wall, whatever the guest said: the 1 550-page
+ * bachelor thesis open was still answering `more-work` (the reactor's own claim that work is ready, advancing a retained import in
+ * internal slices that show nothing in a turn result) when the wall ran out, and failed after 315 s with `plugin.command-ingress-stalled`
+ * at `continuations=28450/24800` (r77 `suite-document.log`). A total-work cap proportional to a guess is not a stall detector. A guest
+ * that answers `more-work` is live by contract and ends by completing, faulting or being cancelled (`importSignal`, the command-stall
+ * watch) — never by a clock; the absence of an owner is caught by {@link commandIngressUnownedV1}, and any other status still pays the
+ * ceiling and the wall. */
+export function commandIngressDrainContinuesV1(terminal: string | undefined, turnStatusTag: string | undefined, continuations: number, ceiling: number, elapsedMs: number, idleWallMs: number = COMMAND_INGRESS_IDLE_WALL_MS): boolean {
+  if (terminal === "command-complete") return false;
+  return turnStatusTag === "more-work" || continuations < ceiling || elapsedMs < idleWallMs;
+}
+
 /** 📥️ Whether THIS continuation proves the reactor owns no ingress for the command being drained.
  *
  * The reactor answers `idle` for exactly one reason now: no retained owner holds this cursor. A turn

@@ -251,6 +251,7 @@ std::thread_local! {
 /// author (`None`: the store's local author) so one store can hold another actor's edits.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
 struct CountedOp(DemoMutation, Option<&'static str>);
+semio_os_dsl::original_decoded_operation_receiving!(CountedOp);
 
 impl CountedOp {
     /// 📊️ Folds of every counted operation so far on this thread.

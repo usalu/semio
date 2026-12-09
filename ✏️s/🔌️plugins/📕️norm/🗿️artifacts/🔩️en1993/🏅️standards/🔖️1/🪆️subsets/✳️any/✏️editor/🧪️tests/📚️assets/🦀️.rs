@@ -104,6 +104,16 @@ fn every_palette_document_round_trips_byte_identically_through_the_dsl_codec() {
     }
 }
 
+/// 📚️ The editor inserts a catalogue section a written section id names: the same completion for a remedy option applied to the tree.
+fn with_catalogue_sections(document: &mut En1993Snapshot) {
+    let named: Vec<String> = document.members.iter().map(|member| member.section_id.clone()).chain(document.piles.iter().map(|pile| pile.section_id.clone())).collect();
+    for id in named {
+        if document.sections.iter().all(|section| section.id != id) {
+            document.sections.extend(semio_s_artifact_norm_en1993_model::rolled_heb_catalogue().into_iter().filter(|section| section.id == id));
+        }
+    }
+}
+
 /// 🩹 The remedy law over every palette document (the examples and the full showcase) and every fixture-only asset: each remedy of each check names an existing field of the right type, applies to a document that still decodes, stays inside the field range and lowers the utilisation or the severity of its check.
 #[test]
 fn every_palette_document_obeys_the_remedy_law() {
@@ -111,7 +121,7 @@ fn every_palette_document_obeys_the_remedy_law() {
     documents.extend(dsl_assets().into_iter().filter(|(id, _)| FIXTURE_ONLY.contains(&id.as_str())));
     let mut findings = Vec::new();
     for (id, text) in documents {
-        findings.extend(semio_s_plugin_norm_app_surface::remedy_law_findings(&id, &decode(&id, &text), report_of, |path| crate::field_meta::en1993_field_meta(path).and_then(|spec| spec.range).map(|range| (range.min, range.max))));
+        findings.extend(semio_s_plugin_norm_app_surface::remedy_law_findings_completing(&id, &decode(&id, &text), report_of, |path| crate::field_meta::en1993_field_meta(path).and_then(|spec| spec.range).map(|range| (range.min, range.max)), with_catalogue_sections));
     }
     assert!(findings.is_empty(), "{} remedy law findings:\n{}", findings.len(), findings.join("\n"));
 }

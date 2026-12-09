@@ -84,7 +84,8 @@ async fn a_turn_that_hits_its_epoch_deadline_yields_more_work_not_a_fault_and_st
     kernel.event(actor, 1, &fixture_instance_close_event()).await;
 
     let run = kernel.pump(&mut shard).await.expect("pump");
-    assert!(run.calls() >= 1 && run.driven == run.calls() + 1, "admission is continued once and the cut dispatch answers MoreWork without a retirement");
+    assert_eq!(run.admissions(), [false, false, false, true], "the original admission takes four crossings and the last one is ready");
+    assert_eq!((run.calls(), run.driven), (4, 5), "four admission crossings are continued and the cut dispatch ends the run");
     match run.terminal() {
         ShardOutcome::Turn { actor: reported, result, .. } => {
             assert_eq!(*reported, 91);
@@ -112,7 +113,8 @@ async fn a_trapped_guest_turn_emits_one_fault_frame_frees_the_retry_slot_and_ret
     kernel.event(actor, 1, &fixture_instance_close_event()).await;
 
     let run = kernel.pump(&mut shard).await.expect("a trapped turn is answered, not propagated");
-    assert!(run.calls() >= 1 && run.driven == run.calls() + 1, "admission is continued once and the trapping dispatch ends the run");
+    assert_eq!(run.admissions(), [false, false, false, true], "the original admission takes four crossings and the last one is ready");
+    assert_eq!((run.calls(), run.driven), (4, 5), "four admission crossings are continued and the trapping dispatch ends the run");
     let outcome = run.terminal();
     assert!(matches!(outcome, ShardOutcome::Fault { actor: reported, message } if *reported == 92 && message.contains("scripted deterministic trap")), "trap outcome: {outcome:?}");
     assert!(!shard.is_registered(actor).await, "a trapped instance is retired");

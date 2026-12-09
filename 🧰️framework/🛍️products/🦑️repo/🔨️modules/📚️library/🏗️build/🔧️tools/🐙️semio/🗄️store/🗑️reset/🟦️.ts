@@ -9,14 +9,15 @@ import {repositoryCacheOrdinaryMaintenanceV1} from "../../../../../⚡️caching
 import {profileMarkV1} from "../../../../⏱️profile/🟨️.mjs";
 import engine from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {operation,planSemioProductsResetV1,policy,readSemioProductsResetPlanV1,type Row} from "./plan.ts";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 const directory = (facts:BigIntStats) => facts.isDirectory()&&!facts.isSymbolicLink();
 const original = (now:BigIntStats,facts:BigIntStats) => now.dev===facts.dev&&now.ino===facts.ino&&now.birthtimeNs===facts.birthtimeNs&&
  now.isDirectory()===facts.isDirectory()&&now.isSymbolicLink()===facts.isSymbolicLink();
 const unchanged = (now:BigIntStats,facts:BigIntStats) => original(now,facts)&&now.mode===facts.mode&&now.nlink===facts.nlink&&
  now.size===facts.size&&now.mtimeNs===facts.mtimeNs&&now.ctimeNs===facts.ctimeNs;
-const changed = () => Error("Original Semio Products reset tree changed / Ursprünglicher Semio-Produkt-Reset-Baum wurde geändert");
-const bounded = () => Error("Bounded Semio Products reset census required / Begrenztes Semio-Produkt-Reset-Inventar erforderlich");
+const changed = () => refuseBuildV1("failed","tools.original-semio-products-reset-tree-changed");
+const bounded = () => refuseBuildV1("invalid","tools.bounded-semio-products-reset-census-required");
 
 async function retire(scope:string,invocation:ScriptInvocation,phase:ResourceLeaseControl,store:RepositoryCacheStoreV1):Promise<void>{
  const check = () => {

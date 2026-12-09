@@ -1,6 +1,5 @@
 import {mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {readFile,readdir,stat} from "node:fs/promises";
-import {tmpdir} from "node:os";
 import {homedir} from "node:os";
 import {join} from "node:path";
 import {hostCapacityDirectoryV1} from "../../🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
@@ -24,6 +23,16 @@ export function ownedDeathNoteV1(facts:DeathFactsV1):string{
   const text=texts[language],warden=facts.warden;
   return fill(warden!==undefined?text.diedWarden:facts.sender===undefined?text.died:text.diedSent,{sender:facts.sender??"",alarm:warden?.alarm??"",action:warden?.action??"",reason:warden?.reason??"",trigger:warden?.trigger??"-",detail:warden?.text[language]??"",label:facts.label,pid:facts.pid??"?",signal:facts.signal??"none",status:facts.status??"none",tail:lines.length?lines.join(" | "):text.silent,report:facts.report===undefined?text.noReport:fill(text.report,facts.report)});
  }).join("\n");
+}
+
+/** 🔬️ The signal of the death note a child left in `output` (any of the three notes of {@link ownedDeathNoteV1}, English or German, found by the note's own schema texts up to the status), `undefined` when the output carries no death note; `none` is the note of a death without a signal. It lets a gate tell a run that was ended from outside (a warden cancel, a kill) from a run that failed.
+ * @see ./🧬️schema/🔣️.json */
+export function ownedDeathNoteSignalV1(output:string):string|undefined{
+ for(const language of["en","de"] as const)for(const key of["died","diedSent","diedWarden"] as const){
+  const template=texts[language][key],cut=template.indexOf("{status}")+"{status})".length,pattern=template.slice(0,cut).split(/(\{\w+\})/u).map(part=>part==="{signal}"?"(?<signal>[A-Za-z0-9_]+)":/^\{\w+\}$/u.test(part)?"[^\\n]*?":part.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&")).join(""),found=new RegExp(pattern,"u").exec(output);
+  if(found?.groups?.signal!==undefined)return found.groups.signal;
+ }
+ return undefined;
 }
 
 /** 💀️ The cause of a death the platform reports without a signal: Windows has no signals, a process killed by the system (access violation, heap corruption, memory exhaustion) ends with an NTSTATUS exit code, 32 bit signed or unsigned; undefined for a plain exit. */
@@ -64,8 +73,9 @@ export async function findCrashReportV1(pid:number,options:Readonly<{directory?:
 }
 
 
-/** 📝️ Where every signal a repo tool sends is noted before it is sent (the stop requests of services and the kill records of process trees), so the death of the target can name who sent it. */
-export function stopRequestDirectoryV1(base:string=tmpdir(),uid:number|undefined=process.getuid?.()):string{return join(base,"semio-repo",String(uid??"user"),policy.killRecordDirectory);}
+/** 📝️ Where every signal a repo tool sends is noted before it is sent (the stop requests of services and the kill records of process trees), so the death of the target can name who sent it. The records live in the host capacity directory of the user (the one of the warden alarms), never below the temporary directory: the temporary directory differs per process environment (`TMPDIR`) and is wiped by the system and by tools (run 16, 2026-12-07 15:24: the whole `semio-repo` folder of the temporary directory was recreated and the journal of 786 signals read 0), while the audit trail must outlive them and be resolved alike by every writer and reader.
+ * @see ../../🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts (`hostCapacityDirectoryV1`) */
+export function stopRequestDirectoryV1(environment:Readonly<Record<string,string|undefined>>=process.env):string{return join(hostCapacityDirectoryV1(environment),policy.killRecordDirectory);}
 
 /** 🧾️ One signal sent by this repo's tooling: when, by which pid (and its parent and command), why, and to whom (`target`: a pid, or minus the pid of a process group; absent for a service stop). The key order is the one of the fixture every implementation (Rust, TypeScript, Python oracle) writes byte for byte.
  * @see ./🧪️tests/🧫️kill-record/🔣️.json */
@@ -81,7 +91,7 @@ export function killReasonKindV1(reason:string):string{return policy.reasonKinds
 export function recordKillV1(input:Readonly<{reason:string;target?:number;signal?:string}>,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):KillRecordV1|undefined{
  try{
   mkdirSync(directory,{recursive:true,mode:0o700});
-  for(const name of readdirSync(directory)){const at=Number(name.split("-")[0]);if(Number.isFinite(at)&&now-at>policy.stopRequestWindowMilliseconds*10)rmSync(join(directory,name),{force:true});}
+  for(const name of readdirSync(directory)){const at=Number(name.split("-")[0]);if(Number.isFinite(at)&&now-at>policy.killJournalRetentionMilliseconds)rmSync(join(directory,name),{force:true});}
   const row:KillRecordV1={version:1,at:now,pid:process.pid,ppid:process.ppid,command:process.argv.join(" ").slice(0,300),reason:input.reason,...input.target===undefined?{}:{target:input.target},...input.signal===undefined?{}:{signal:input.signal}};
   writeFileSync(join(directory,now+"-"+process.pid+"-"+(killSequence++)+".json"),killRecordLineV1(row));
   return row;
@@ -109,6 +119,23 @@ export function killSenderV1(pid:number,directory:string=stopRequestDirectoryV1(
 export function killSendersBetweenV1(from:number,to:number=Date.now(),directory:string=stopRequestDirectoryV1()):readonly string[]{
  try{return readKillRecords(directory,from,to).filter(row=>row.target!==undefined).slice(0,policy.killRecordSenderLimit).map(row=>describeKill(row,to)+" -> "+row.target);}catch{return [];}
 }
+
+/** 📚️ The kill journal: every kill record with a target written within `killJournalRetentionMilliseconds` before `now`, newest first, so a death nothing reported (a SIGKILLed door has no parent that tells it) can still be traced to its sender by `repo capacity status`. */
+export function killJournalV1(directory:string=stopRequestDirectoryV1(),now:number=Date.now()):readonly KillRecordV1[]{
+ try{return readKillRecords(directory,now-policy.killJournalRetentionMilliseconds,now).filter(row=>row.target!==undefined);}catch{return [];}
+}
+
+/** 🗣️ The lines of the kill journal in one language: the count and the newest `limit` records as `<reason> [<kind>, <signal>] to <target> (sender pid <pid>, <s> s ago)`, or the statement that nothing was recorded. A pure function.
+ * @see ./🧪️tests/🧫️kill-journal/🐍️.py */
+export function formatKillJournalV1(language:"en"|"de",rows:readonly KillRecordV1[],now:number,limit:number=policy.killJournalLimit):readonly string[]{
+ const text=texts[language],hours=policy.killJournalRetentionMilliseconds/3600000;
+ if(rows.length===0)return[fill(text.journalEmpty,{hours})];
+ const newest=rows.slice(0,limit).map(row=>fill(text.journalRow,{reason:row.reason,kind:killReasonKindV1(row.reason),signal:row.signal??"?",target:row.target??"?",pid:row.pid,seconds:Math.round((now-row.at)/1000)}));
+ return[fill(text.journal,{count:rows.length,hours,rows:newest.join("; ")})];
+}
+
+/** 🔔️ Whether a signal ends or interrupts a process and is therefore noted in the kill journal (`SIGSTOP` and `SIGCONT` pairs of the warden are not). */
+export function killJournalNotesV1(signal:string):boolean{return!(policy.unrecordedSignals as readonly string[]).includes(signal);}
 
 /** 🛡️ The newest alarm of the host memory warden (`warden/alarms.jsonl` of the host capacity directory) that cancelled or suspended exactly `pid` within the window before `now`, so a death by SIGKILL or SIGSTOP names the warden, the alarm id, the reason and the trigger instead of an unattributed signal; undefined when no alarm names the pid or the log is unreadable.
  * @see ../../🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json */

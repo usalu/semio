@@ -332,7 +332,7 @@ impl ErasedToolJob {
 /// 📩️ Receives a preborn typed job allocation without cloning or allocating another wrapper.
     pub fn from_owned(inner: Box<dyn InteractiveJob + Send>) -> Self { Self { inner: std::mem::ManuallyDrop::new(Some(inner)), credit: None } }
 
-    /// 🏦️ The scope credit of the payload this job consumed settles after the job's own close.
+    /// 🏦️ The scope credit of the payload this job consumed settles after the job's own close; its unspent items return to Source stock as soon as the job closes.
     pub fn attach_credit(&mut self, mut credit: semio_framework_job::OriginalCreditedOutput<()>) { credit.take_output(); self.credit = Some(credit); }
 
     /// 💼️ Borrows the exact original erased allocation while its physical owner remains retained.
@@ -362,6 +362,8 @@ impl InteractiveJob for ErasedToolJob {
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
         use semio_framework_job::InteractiveJobCloseStep;
         use semio_framework_value::{ValueError, ValueRefusalKind, retained_clone::RetainedCloneProgress};
+        if let Some(credit) = self.credit.as_mut() { cx.narrow_original_credit(credit)?; }
+        cx.narrow_original_scope()?;
         let Some(inner) = self.inner.as_mut() else {
             let Some(credit) = self.credit.as_mut() else { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }) };
             if cx.should_yield() { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }) }

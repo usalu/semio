@@ -256,7 +256,7 @@ impl From<&DslValue> for serde_json::Value {
             DslValue::Number(Number::Int(v)) => serde_json::Value::Number((*v).into()),
             DslValue::Number(Number::Float(v)) => serde_json::json!(*v),
             DslValue::String(s) => serde_json::Value::String(s.clone()),
-            DslValue::Bytes(bytes) => serde_json::Value::Array(bytes.iter().map(|byte|serde_json::Value::Number((*byte).into())).collect()),
+            DslValue::Bytes(bytes) => serde_json::Value::String(crate::bytes::encode_base64(bytes.as_slice())),
             DslValue::Array(arr) => serde_json::Value::Array(arr.iter().map(serde_json::Value::from).collect()),
             DslValue::Object(obj) => {
                 let map = obj.iter().map(|(k, v)| (k.clone(), serde_json::Value::from(v))).collect();

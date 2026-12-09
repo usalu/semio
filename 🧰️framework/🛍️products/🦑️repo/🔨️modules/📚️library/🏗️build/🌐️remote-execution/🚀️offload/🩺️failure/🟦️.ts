@@ -3,6 +3,7 @@ import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../📡️wire/📦
 import type {OffloadDigestV1} from "../📜️action/🟦️.ts";
 import type {OffloadReasonV1} from "../📐️policy/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🩺️ The prefix with which a worker authors the refusal of an action by its own policy: the protocol's marker for the one `FAILED_PRECONDITION` that no other machine will answer differently. The worker writes it and the client reads it from this one definition. */
 export const OFFLOAD_REFUSAL_PREFIX_V1="Action refused by the worker policy";
@@ -34,7 +35,7 @@ export function schedulerPreparationFailureV1(error:unknown):Readonly<{phase:Off
 
 /** 📤 Encodes the closed scheduler phase as a standard status detail. */
 export function schedulerPreparationDetailV1(phase:OffloadFailurePhaseV1):Readonly<{type_url:string;value:Uint8Array<ArrayBuffer>}>{
- if(phase!==PREPARATION_V1.phase)throw Error("Unknown execution failure phase");
+ if(phase!==PREPARATION_V1.phase)throw refuseBuildV1("invalid","remote-execution.unknown-execution-failure-phase");
  return {type_url:PREPARATION_TYPE_V1,value:encodeProtobufV1(REAPI_V1.errorInfo,{reason:PREPARATION_V1.reason,domain:PREPARATION_V1.domain})};
 }
 

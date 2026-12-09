@@ -308,6 +308,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         E::interaction_topology(doc, cfg)
     }
+    fn document_open_selection() -> Option<fn(&Self::Snapshot) -> Option<semio_plugin_decl_emission::InteractionWrite>> {
+        E::document_open_selection()
+    }
     async fn paste_operations(doc: &ArtifactView<'_, Self::Snapshot>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Vec<Self::Mutation>, ClipboardError> {
         E::paste_operations(doc, fragment, placement)
     }

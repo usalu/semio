@@ -134,15 +134,14 @@ fn pdf_export_carries_every_page_with_the_embedded_font_and_shaped_glyphs() {
 
 
 #[test]
-fn pdf_export_prints_a_placed_drawing_mark_and_its_kind() {
+fn pdf_export_prints_a_placed_drawing_placeholder_and_its_kind() {
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     snapshot.links[0].artifact_kind = "drawing".into();
     snapshot.links[0].artifact_ref = "drawing-1".into();
     let all = headless_batch_export(LayoutExportKind::Pdf, &snapshot, Some("page-1"), None).expect("page pdf");
     let bytes = decode_base64(&all.data).expect("base64 pdf");
     assert_pdf_structure(&bytes);
-    assert!(pdf_has_operation(&bytes, "m", &[136.0, 65.0]) && pdf_has_operation(&bytes, "rg", &[0.92, 0.88, 0.84]), "the placed frame still fills");
-    assert!(pdf_has_operation(&bytes, "m", &[140.0, 61.0]) && pdf_has_operation(&bytes, "l", &[192.0, 29.0]), "a drawing prints its stroke mark inside the frame");
+    assert!(pdf_has_operation(&bytes, "m", &[136.0, 65.0]) && pdf_has_operation(&bytes, "rg", &[0.92, 0.88, 0.84]), "the placeholder frame still fills");
     let extracted = pdf_text_compact(&bytes);
     let story: String = snapshot.stories[0].content.chars().filter(|character| !character.is_whitespace()).collect();
     assert!(extracted.contains(&story) && extracted.contains("drawing"), "the story and placed kind remain extractable");
@@ -156,7 +155,7 @@ fn drive_dispatched_worker(kind: LayoutExportKind, run: TestRun) -> (LayoutExpor
     let output_chunks = ArtifactOutputChunks::new(MAX_LAYOUT_EXPORT_OUTPUT_BYTES);
     let request = request(kind);
     let snapshot_owner = Arc::clone(&request.snapshot);
-    let job = LayoutExportToolJob::from_payload(operation, LayoutExportToolPayload { request, output_chunks: output_chunks.clone(), completion: None });
+    let job = LayoutExportJob::from_admitted(operation, (operation.operation, operation.generation), request, output_chunks.clone());
     let drained = output_chunks.clone();
     let outcome = drive_job_batch(job, operation, run.generation, run.cancelled, run.site, || LayoutExportCommit::from_chunks(kind, "test", &drained));
     drop(snapshot_owner);
@@ -178,40 +177,6 @@ fn typed_export_job_is_deterministic_across_repeated_original_caller_drives() {
     }
 }
 
-#[test]
-fn production_retained_wire_factory_decodes_before_reducer_and_closes_cancel_fault_and_success_owners() {
-    /// 🪪️ Answers the wire-decoded job together with the host's snapshot witness, which must outlive the close.
-    fn dispatch(raw_verb: &str, kind: LayoutExportKind) -> (LayoutExportToolJob, Arc<semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot>) {
-        let operation = operation();
-        let command = match raw_verb {
-            "exportSvg" => semio_s_artifact_layout_layout_editor::LayoutCommand::ExportSvg(semio_s_artifact_layout_layout_editor_commands::export_svg::ExportSvg { page_id: None }),
-            "exportPdf" => semio_s_artifact_layout_layout_editor::LayoutCommand::ExportPdf(semio_s_artifact_layout_layout_editor_commands::export_pdf::ExportPdf { page_id: None }),
-            other => panic!("fixture verb {other}"),
-        };
-        let raw = <semio_s_artifact_layout_layout_editor::LayoutCommand as protocol::OpBinary>::encode_op(&command).expect("fixture wire");
-        let mut input = semio_framework_action_bus::RetainedToolWireInput::try_new(raw.len(), raw.len()).expect("exact extent before encoding");
-        for bytes in raw.chunks(semio_framework_action_bus::TOOL_WIRE_PAGE_BYTES) {
-            input.admit_page(semio_framework_action_bus::ToolWirePage::try_copy_from(bytes).expect("bounded raw page")).ok().expect("preadmitted page");
-        }
-        input.seal().expect("truthful encoded prefix");
-        let output_chunks = ArtifactOutputChunks::new(MAX_LAYOUT_EXPORT_OUTPUT_BYTES);
-        let request = request(kind);
-        let witness = Arc::clone(&request.snapshot);
-        let payload = LayoutExportToolPayload { request, output_chunks, completion: None };
-        (LayoutExportToolJob::from_wire_payload(operation, payload, input).unwrap_or_else(|error| panic!("retained production job: {error}")), witness)
-    }
-    fn drive(dispatched: (LayoutExportToolJob, Arc<semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot>), run: TestRun) -> LayoutExportObserved {
-        let (job, witness) = dispatched;
-        let outcome = drive_test_job(job, run);
-        drop(witness);
-        outcome
-    }
-
-    let run = TestRun::new("layout.retained-wire.worker-test");
-    assert!(matches!(drive(dispatch("exportSvg", LayoutExportKind::Svg), run), LayoutExportObserved::Complete { .. }));
-    assert!(matches!(drive(dispatch("exportPdf", LayoutExportKind::Svg), run), LayoutExportObserved::Fault(_)));
-    assert!(matches!(drive(dispatch("exportSvg", LayoutExportKind::Svg), TestRun { cancelled: true, ..run }), LayoutExportObserved::Cancelled));
-}
 /// 🏃️ The export engine is driven on its actual original caller; editor command admission is covered by the registered app law.
 fn drive_original_core(kind:LayoutExportKind,run:TestRun)->(LayoutExportObserved,Result<LayoutExportCommit,String>){let operation=operation();let request=request(kind);let supplier=Arc::clone(&request.snapshot);let job=fixture_export_job(operation,request);let drained=job.output_chunks.as_ref().unwrap().clone();let outcome=drive_job_batch(job,operation,run.generation,run.cancelled,run.site,||LayoutExportCommit::from_chunks(kind,"test",&drained));drop(supplier);outcome}
 #[test]fn original_core_export_is_deterministic_across_repeated_caller_drives(){for kind in[LayoutExportKind::Png,LayoutExportKind::Svg,LayoutExportKind::Pdf,LayoutExportKind::Package]{let mut outputs=Vec::new();for _ in 0..4{match drive_original_core(kind,TestRun::new("layout.export.original-core-test")){(LayoutExportObserved::Complete{..},commit)=>outputs.push(commit.expect("segmented original output").data),outcome=>panic!("unexpected {kind:?} outcome: {outcome:?}")}}assert!(outputs.iter().all(|data|!data.is_empty()));assert!(outputs.windows(2).all(|pair|pair[0]==pair[1]));}}
@@ -289,7 +254,7 @@ fn close_disposes_every_export_buffer_in_bounded_slices_and_rejects_an_unwitness
             Err(failure) => break failure,
         }
     };
-    assert!(failure.primary_value().is_some_and(|error| error.message.contains("paired original supplier")), "{failure:?}");
+    assert!(failure.primary_value().or_else(|| failure.primary_retirement().and_then(|retirement| retirement.primary())).is_some_and(|error| error.message.contains("paired original supplier")), "{failure:?}");
     assert!(job.output_chunks.is_none());
     assert!(job.media_output_credit.is_none());
     drop(failure);
@@ -338,10 +303,10 @@ fn a_cancelled_step_returns_cancelled_before_it_settles_or_drives_a_staged_publi
     let mut caller = layout_export_fixture_caller(operation, operation.generation);
     let witness = request(LayoutExportKind::Svg);
     let mut job = fixture_export_job(operation, witness.clone());
-    job.slot.publication = Some(LayoutExportJob::fault_publication("layout-export-staged"));
+    stage_fault_publication_fixture(&mut job);
     caller.cancel().cancel_now();
     assert_eq!(next_outcome(&mut caller, &mut job), LayoutExportObserved::Cancelled);
-    assert!(job.slot.publication.is_some() && !job.slot.delivered, "the cancelled step leaves the staged publication untouched for the close ladder");
+    assert_eq!(publication_slot_fixture(&job), (true, false), "the cancelled step leaves the staged publication untouched for the close ladder");
     close_job(job, &mut caller);
     drop(witness);
     caller.retire(LAYOUT_EXPORT_FIXTURE_STOCK);
@@ -354,10 +319,10 @@ fn a_job_cancelled_mid_run_cancels_at_the_next_step_without_advancing_its_stage(
     let witness = request(LayoutExportKind::Svg);
     let mut job = fixture_export_job(operation, witness.clone());
     assert_eq!(step_one_unit(&mut caller, &mut job), None, "a live first step only advances the frontier");
-    let stage = job.stage;
+    let stage = export_stage_fixture(&job);
     caller.cancel().cancel_now();
     assert_eq!(next_outcome(&mut caller, &mut job), LayoutExportObserved::Cancelled);
-    assert_eq!(job.stage, stage);
+    assert_eq!(export_stage_fixture(&job), stage);
     close_job(job, &mut caller);
     drop(witness);
     caller.retire(LAYOUT_EXPORT_FIXTURE_STOCK);

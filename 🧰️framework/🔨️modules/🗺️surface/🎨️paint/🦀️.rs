@@ -21,8 +21,6 @@ pub use canvas::camera::Camera;
 use canvas::camera::Viewport;
 // 🌱️ `ToValue`/`FromValue` here is the first-party analog of `Serialize`/`Deserialize` below, for
 // ticket 26/09/01/RUNTIME-DEPENDENCY-ELIMINATION-FOR-S-PLUGINS-AND-ARTIFACTS.
-use semio_framework_value::FromValue;
-use semio_framework_value::ToValue;
 use serde::Deserialize;
 use std::collections::HashMap;
 
@@ -41,6 +39,9 @@ pub use pixel_selection::RasterSelectionIntent;
 #[path = "🧩️compositing/🦀️.rs"]
 mod compositing;
 use semio_framework_pixels::compositing::layers::{RasterStackLayer,RasterStackContent};
+
+#[path = "📥️image-upload/🦀️.rs"]
+mod image_upload;
 
 #[path = "📄️document-json/🦀️.rs"]
 mod document_json;

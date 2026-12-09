@@ -1,5 +1,5 @@
 semio norm.en1994.dsl v1
-annex=de structure-kind=bridge steel-f-y-pa=355000000Pa
+annex=de structure-kind=bridge steel-f-y-pa=355000000Pa fire-rating=r60 insulation-thickness-m=0.025m fatigue-detail=reinforcement reliability-class=rc2
 beams [id:TEXT span-m:QTY spacing-m:QTY support:ENUM construction:ENUM steel:REC slab-thickness-m:QTY concrete-f-ck-pa:QTY concrete-e-cm-pa:QTY sheeting:REC transverse-as-m2-per-m:NUM ltb-length-m:QTY as-hogging-m2-per-m:NUM bar-spacing-m:QTY wk-limit-m:QTY n-cycles:NUM adjacent-span-m:QTY patch-bearing-length-m:QTY bridge-lanes:UINT cracked-length-fraction:NUM stud-transverse-spacing-m:QTY stud-edge-distance-m:QTY transverse-as-top-m2-per-m:QTY end-plate-width-m:QTY end-plate-height-m:QTY end-zone-length-m:QTY reinforcement-product:ENUM actions:TABLE] {
   girder-G1 25m 3.5m simply-supported propped {designation=PLATE-GIRDER-1000 height-m=1m width-m=0.4m tw-m=0.016m tf-m=0.03m a-m2=0.03904m2 w-pl-y-m3=0.015174m3 i-y-m4=0.006754m4 a-v-m2=0.016m2 r-m=0m} 0.25m 30000000Pa 33000000000Pa {profile=trapezoidal height-m=0.055m rib-width-m=0.1m thickness-m=0.0009m ribs-parallel-to-beam=false} 0.0021 5m 0.0012 0.15m 0.0003m 2000000 0m 0.1m 2 0.15 0.1m 0.04m 0.001m2/m 0.3m 0.3m 0.5m hot-rolled [ {id=G-steel kind=permanent category=self_steel stage=construction q-area-pa=860Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=G-wet kind=permanent category=wet_concrete stage=construction q-area-pa=4750Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=Q-constr kind=construction category=construction stage=construction q-area-pa=1000Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=G-steel-comp kind=permanent category=self_steel stage=composite q-area-pa=860Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=G-slab kind=permanent category=slab stage=composite q-area-pa=4275Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=G-surfacing kind=permanent category=finishes stage=composite q-area-pa=2300Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=Q-footway kind=imposed category=B stage=composite q-area-pa=2000Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=FLM3 kind=fatigue category=flm3 stage=composite q-area-pa=0Pa f-k-n=0N delta-sigma-k-pa=65000000Pa delta-tau-k-pa=40000000Pa x-m=0m} ]
   beam-B1-propped 8m 3m simply-supported propped {designation=HEB300 height-m=0.3m width-m=0.3m tw-m=0.011m tf-m=0.019m a-m2=0.0149m2 w-pl-y-m3=0.001867m3 i-y-m4=0.0002517m4 a-v-m2=0.0045m2 r-m=0.027m} 0.14m 30000000Pa 33000000000Pa {profile=trapezoidal height-m=0.055m rib-width-m=0.1m thickness-m=0.0009m ribs-parallel-to-beam=false} 0.00025 4m 0.0005 0.15m 0.0003m 2000000 0m 0.1m 0 0.15 0m 0m 0m2/m 0m 0m 0m hot-rolled [ {id=G-steel kind=permanent category=self_steel stage=construction q-area-pa=382.47555000000006Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=G-wet kind=permanent category=wet_concrete stage=construction q-area-pa=2125.0000000000005Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=Q-constr kind=construction category=construction stage=construction q-area-pa=1000Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=G-steel-comp kind=permanent category=self_steel stage=composite q-area-pa=382.47555000000006Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=G-slab kind=permanent category=slab stage=composite q-area-pa=1912.5000000000005Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=G-finishes kind=permanent category=finishes stage=composite q-area-pa=1000Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=Q-office kind=imposed category=B stage=composite q-area-pa=2000Pa f-k-n=0N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} {id=P-equipment kind=imposed category=B stage=composite q-area-pa=0Pa f-k-n=20000N delta-sigma-k-pa=0Pa delta-tau-k-pa=0Pa x-m=0m} ]
@@ -22,7 +22,6 @@ slabs [id:TEXT span-m:QTY support:ENUM sheeting:REC concrete-thickness-m:QTY f-c
 placements [id:TEXT x:NUM y:NUM z:NUM yaw:NUM] {
   girder-G1 0 1.75 0 0
 }
-fire-rating=r60 insulation-thickness-m=0.025m fatigue-detail=reinforcement reliability-class=rc2
 studs [id:TEXT beam-id:TEXT x-m:NUM diameter-m:NUM height-m:NUM f-u-pa:NUM] {
   girder-G1-stud-0 girder-G1 0.6 0.022 0.15 450000000
   girder-G1-stud-1 girder-G1 0.8 0.022 0.15 450000000
@@ -344,46 +343,46 @@ studs [id:TEXT beam-id:TEXT x-m:NUM diameter-m:NUM height-m:NUM f-u-pa:NUM] {
   beam-B5-two-span-stud-37 beam-B5-two-span 8 0.019 0.095 450000000
   beam-B5-two-span-stud-38 beam-B5-two-span 8.2 0.019 0.095 450000000
   beam-B5-two-span-stud-39 beam-B5-two-span 8.4 0.019 0.095 450000000
-  beam-B6-cantilever-stud-0 beam-B6-cantilever 2.1 0.019 0.095 450000000
-  beam-B6-cantilever-stud-1 beam-B6-cantilever 2.3 0.019 0.095 450000000
-  beam-B6-cantilever-stud-2 beam-B6-cantilever 2.5 0.019 0.095 450000000
-  beam-B6-cantilever-stud-3 beam-B6-cantilever 2.7 0.019 0.095 450000000
-  beam-B6-cantilever-stud-4 beam-B6-cantilever 2.9 0.019 0.095 450000000
-  beam-B6-cantilever-stud-5 beam-B6-cantilever 3.1 0.019 0.095 450000000
-  beam-B6-cantilever-stud-6 beam-B6-cantilever 3.3 0.019 0.095 450000000
-  beam-B6-cantilever-stud-7 beam-B6-cantilever 3.5 0.019 0.095 450000000
-  beam-B6-cantilever-stud-8 beam-B6-cantilever 3.7 0.019 0.095 450000000
-  beam-B6-cantilever-stud-9 beam-B6-cantilever 3.9 0.019 0.095 450000000
-  beam-B6-cantilever-stud-10 beam-B6-cantilever 4.1 0.019 0.095 450000000
-  beam-B6-cantilever-stud-11 beam-B6-cantilever 4.3 0.019 0.095 450000000
-  beam-B6-cantilever-stud-12 beam-B6-cantilever 4.5 0.019 0.095 450000000
-  beam-B6-cantilever-stud-13 beam-B6-cantilever 4.7 0.019 0.095 450000000
-  beam-B6-cantilever-stud-14 beam-B6-cantilever 4.9 0.019 0.095 450000000
-  beam-B6-cantilever-stud-15 beam-B6-cantilever 5.1 0.019 0.095 450000000
-  beam-B6-cantilever-stud-16 beam-B6-cantilever 5.3 0.019 0.095 450000000
-  beam-B6-cantilever-stud-17 beam-B6-cantilever 5.5 0.019 0.095 450000000
-  beam-B6-cantilever-stud-18 beam-B6-cantilever 5.7 0.019 0.095 450000000
-  beam-B6-cantilever-stud-19 beam-B6-cantilever 5.9 0.019 0.095 450000000
-  beam-B6-cantilever-stud-20 beam-B6-cantilever 6.1 0.019 0.095 450000000
-  beam-B6-cantilever-stud-21 beam-B6-cantilever 6.3 0.019 0.095 450000000
-  beam-B6-cantilever-stud-22 beam-B6-cantilever 6.5 0.019 0.095 450000000
-  beam-B6-cantilever-stud-23 beam-B6-cantilever 6.7 0.019 0.095 450000000
-  beam-B6-cantilever-stud-24 beam-B6-cantilever 6.9 0.019 0.095 450000000
-  beam-B6-cantilever-stud-25 beam-B6-cantilever 7.1 0.019 0.095 450000000
-  beam-B6-cantilever-stud-26 beam-B6-cantilever 7.3 0.019 0.095 450000000
-  beam-B6-cantilever-stud-27 beam-B6-cantilever 7.5 0.019 0.095 450000000
-  beam-B6-cantilever-stud-28 beam-B6-cantilever 7.7 0.019 0.095 450000000
-  beam-B6-cantilever-stud-29 beam-B6-cantilever 7.9 0.019 0.095 450000000
-  beam-B6-cantilever-stud-30 beam-B6-cantilever 8.1 0.019 0.095 450000000
-  beam-B6-cantilever-stud-31 beam-B6-cantilever 8.3 0.019 0.095 450000000
-  beam-B6-cantilever-stud-32 beam-B6-cantilever 8.5 0.019 0.095 450000000
-  beam-B6-cantilever-stud-33 beam-B6-cantilever 8.7 0.019 0.095 450000000
-  beam-B6-cantilever-stud-34 beam-B6-cantilever 8.9 0.019 0.095 450000000
-  beam-B6-cantilever-stud-35 beam-B6-cantilever 9.1 0.019 0.095 450000000
-  beam-B6-cantilever-stud-36 beam-B6-cantilever 9.3 0.019 0.095 450000000
-  beam-B6-cantilever-stud-37 beam-B6-cantilever 9.5 0.019 0.095 450000000
-  beam-B6-cantilever-stud-38 beam-B6-cantilever 9.7 0.019 0.095 450000000
-  beam-B6-cantilever-stud-39 beam-B6-cantilever 9.9 0.019 0.095 450000000
+  beam-B6-cantilever-stud-0 beam-B6-cantilever 4.05 0.019 0.095 450000000
+  beam-B6-cantilever-stud-1 beam-B6-cantilever 4.15 0.019 0.095 450000000
+  beam-B6-cantilever-stud-2 beam-B6-cantilever 4.25 0.019 0.095 450000000
+  beam-B6-cantilever-stud-3 beam-B6-cantilever 4.35 0.019 0.095 450000000
+  beam-B6-cantilever-stud-4 beam-B6-cantilever 4.45 0.019 0.095 450000000
+  beam-B6-cantilever-stud-5 beam-B6-cantilever 4.55 0.019 0.095 450000000
+  beam-B6-cantilever-stud-6 beam-B6-cantilever 4.65 0.019 0.095 450000000
+  beam-B6-cantilever-stud-7 beam-B6-cantilever 4.75 0.019 0.095 450000000
+  beam-B6-cantilever-stud-8 beam-B6-cantilever 4.85 0.019 0.095 450000000
+  beam-B6-cantilever-stud-9 beam-B6-cantilever 4.95 0.019 0.095 450000000
+  beam-B6-cantilever-stud-10 beam-B6-cantilever 5.05 0.019 0.095 450000000
+  beam-B6-cantilever-stud-11 beam-B6-cantilever 5.15 0.019 0.095 450000000
+  beam-B6-cantilever-stud-12 beam-B6-cantilever 5.25 0.019 0.095 450000000
+  beam-B6-cantilever-stud-13 beam-B6-cantilever 5.35 0.019 0.095 450000000
+  beam-B6-cantilever-stud-14 beam-B6-cantilever 5.45 0.019 0.095 450000000
+  beam-B6-cantilever-stud-15 beam-B6-cantilever 5.55 0.019 0.095 450000000
+  beam-B6-cantilever-stud-16 beam-B6-cantilever 5.65 0.019 0.095 450000000
+  beam-B6-cantilever-stud-17 beam-B6-cantilever 5.75 0.019 0.095 450000000
+  beam-B6-cantilever-stud-18 beam-B6-cantilever 5.85 0.019 0.095 450000000
+  beam-B6-cantilever-stud-19 beam-B6-cantilever 5.95 0.019 0.095 450000000
+  beam-B6-cantilever-stud-20 beam-B6-cantilever 6.05 0.019 0.095 450000000
+  beam-B6-cantilever-stud-21 beam-B6-cantilever 6.15 0.019 0.095 450000000
+  beam-B6-cantilever-stud-22 beam-B6-cantilever 6.25 0.019 0.095 450000000
+  beam-B6-cantilever-stud-23 beam-B6-cantilever 6.35 0.019 0.095 450000000
+  beam-B6-cantilever-stud-24 beam-B6-cantilever 6.45 0.019 0.095 450000000
+  beam-B6-cantilever-stud-25 beam-B6-cantilever 6.55 0.019 0.095 450000000
+  beam-B6-cantilever-stud-26 beam-B6-cantilever 6.65 0.019 0.095 450000000
+  beam-B6-cantilever-stud-27 beam-B6-cantilever 6.75 0.019 0.095 450000000
+  beam-B6-cantilever-stud-28 beam-B6-cantilever 6.85 0.019 0.095 450000000
+  beam-B6-cantilever-stud-29 beam-B6-cantilever 6.95 0.019 0.095 450000000
+  beam-B6-cantilever-stud-30 beam-B6-cantilever 7.05 0.019 0.095 450000000
+  beam-B6-cantilever-stud-31 beam-B6-cantilever 7.15 0.019 0.095 450000000
+  beam-B6-cantilever-stud-32 beam-B6-cantilever 7.25 0.019 0.095 450000000
+  beam-B6-cantilever-stud-33 beam-B6-cantilever 7.35 0.019 0.095 450000000
+  beam-B6-cantilever-stud-34 beam-B6-cantilever 7.45 0.019 0.095 450000000
+  beam-B6-cantilever-stud-35 beam-B6-cantilever 7.55 0.019 0.095 450000000
+  beam-B6-cantilever-stud-36 beam-B6-cantilever 7.65 0.019 0.095 450000000
+  beam-B6-cantilever-stud-37 beam-B6-cantilever 7.75 0.019 0.095 450000000
+  beam-B6-cantilever-stud-38 beam-B6-cantilever 7.85 0.019 0.095 450000000
+  beam-B6-cantilever-stud-39 beam-B6-cantilever 7.95 0.019 0.095 450000000
 }
 cases [id:TEXT label-en:TEXT label-de:TEXT entry-id:TEXT numbers:TABLE texts:TABLE] {
   case-c94-01 "Headed stud resistance with profiled sheeting" "Dübeltragfähigkeit mit Profilblech" C94-01 [ {id=b_0 value=0.1} {id=d_stud value=0.019} {id=fck value=25000000} {id=fu_stud value=450000000} {id=gamma_v value=1.25} {id=h_p value=0.06} {id=h_sc value=0.125} {id=n_r value=1} {id=p_ed value=60000} {id=t_sheet value=0.001} ] [ {id=ribs value=transverse} ]
@@ -398,4 +397,10 @@ cases [id:TEXT label-en:TEXT label-de:TEXT entry-id:TEXT numbers:TABLE texts:TAB
   case-c94-10 "Lateral-torsional buckling of a continuous composite beam over the support" "Biegedrillknicken eines Durchlaufverbundträgers über der Stütze" C94-10 [ {id=a_beam value=3} {id=fy value=355000000} {id=gamma_m1 value=1} {id=i2_slab value=0.00004} {id=k_alpha value=2} {id=l_ltb value=6} {id=m_ed value=100000} {id=sec_a value=0.0085} {id=sec_b value=0.18} {id=sec_h value=0.4} {id=sec_iy value=0.000231} {id=sec_tf value=0.0135} {id=sec_tw value=0.0086} ] [ {id=steel_kind value=rolled} ]
   case-c94-11 "Deflection with creep and shrinkage of a composite beam" "Durchbiegung eines Verbundträgers mit Kriechen und Schwinden" C94-11 [ {id=b_eff value=2} {id=eps_cs value=0.0003} {id=fck value=25000000} {id=g_line value=10000} {id=h_c value=0.12} {id=l_span value=8} {id=phi_t value=2.5} {id=psi_l value=1.1} {id=q_line value=15000} {id=sec_a value=0.0085} {id=sec_b value=0.18} {id=sec_h value=0.4} {id=sec_iy value=0.000231} {id=sec_tf value=0.0135} {id=sec_tw value=0.0086} {id=span_ratio value=250} {id=ys value=0.15} ] [ ]
   case-c94-12 "Protected steel temperature against the critical temperature" "Temperatur des bekleideten Stahls gegen die kritische Temperatur" C94-12 [ {id=am_v value=150} {id=c_p value=1000} {id=d_p value=0.02} {id=lambda_p value=0.12} {id=mu0 value=0.5} {id=rho_p value=800} {id=t_fire value=3600} ] [ ]
+  case-c94-13 "Fire design of a partially encased column by Table 4.6" "Brandbemessung einer Verbundstütze mit Kammerbeton nach Tabelle 4.6" C94-13 [ {id=fck value=25000000} {id=fire_col_ambient_axis value=0.05} {id=fire_col_axis value=0.06} {id=fire_col_depth value=0.36} {id=fire_col_load_level value=0.4} {id=fire_col_rebar_ratio value=0.045} {id=fire_col_web_flange value=0.6} {id=fire_col_width value=0.35} {id=l_col value=3.5} ] [ {id=fire_col_rating value=R60} {id=fire_col_restraint value=table} {id=fire_col_steel value=S355} ]
+  case-c94-14 "Fire design of a concrete-filled hollow section by Table 4.7" "Brandbemessung eines betongefüllten Hohlprofils nach Tabelle 4.7" C94-14 [ {id=fire_col_ambient_axis value=0.05} {id=fire_col_depth value=0.36} {id=fire_col_load_level value=0.4} {id=fire_col_width value=0.35} {id=fire_fill_axis value=0.06} {id=fire_fill_ratio value=0.045} {id=fire_fill_wall value=0.01} {id=l_col value=3.5} ] [ {id=fire_col_ext_rating value=R60} {id=fire_fill_basis value=table} {id=fire_fill_rebar value=S500} {id=fire_fill_shape value=rectangular} ]
+  case-c94-15 "Fire design of a fully encased column by Table 4.4" "Brandbemessung einer vollständig einbetonierten Verbundstütze nach Tabelle 4.4" C94-15 [ {id=fire_col_ambient_axis value=0.05} {id=fire_col_axis value=0.06} {id=fire_col_depth value=0.36} {id=fire_col_width value=0.35} {id=fire_enc_bar_count value=4} {id=fire_enc_bar_diameter value=0.016} {id=fire_enc_steel_cover value=0.06} {id=l_col value=3.5} ] [ {id=fire_col_ext_rating value=R60} {id=fire_enc_basis value=table} ]
+  case-c94-16 "Concrete fire insulation for a beam by Table 4.3" "Brandschutzbekleidung aus Beton für einen Träger nach Tabelle 4.3" C94-16 [ {id=fire_ins_cover value=0.03} {id=fire_ins_diameter value=0.005} {id=fire_ins_mesh_cover_max value=0.025} {id=fire_ins_mesh_cover_min value=0.02} {id=fire_ins_spacing value=0.2} ] [ {id=fire_col_ext_rating value=R60} {id=fire_ins_beam_basis value=verified} {id=fire_ins_mesh value=yes} ]
+  case-c94-17 "Concrete fire insulation for a column by Table 4.5" "Brandschutzbekleidung aus Beton für eine Stütze nach Tabelle 4.5" C94-17 [ {id=fire_col_depth value=0.36} {id=fire_col_width value=0.35} {id=fire_ins_cover value=0.03} {id=fire_ins_diameter value=0.005} {id=fire_ins_mesh_cover_max value=0.025} {id=fire_ins_mesh_cover_min value=0.02} {id=fire_ins_spacing value=0.2} {id=l_col value=3.5} ] [ {id=fire_col_ext_rating value=R60} {id=fire_ins_column_basis value=verified} {id=fire_ins_mesh value=yes} ]
+  case-c94-18 "Tabulated fire design of a partially encased composite beam" "Brandbemessung eines Verbundträgers mit Kammerbeton nach Tabellen" C94-18 [ {id=fire_beam_ac value=0.09} {id=fire_beam_ambient_u1 value=0.035} {id=fire_beam_ambient_u2 value=0.035} {id=fire_beam_as value=0.0028} {id=fire_beam_deck_coverage value=0.85} {id=fire_beam_depth value=0.65} {id=fire_beam_effective_width value=3.5} {id=fire_beam_flange value=0.02} {id=fire_beam_fy value=355000000} {id=fire_beam_load_level value=0.6} {id=fire_beam_slab value=0.13} {id=fire_beam_u1 value=0.06} {id=fire_beam_u2 value=0.055} {id=fire_beam_web value=0.012} {id=fire_beam_width value=0.3} ] [ {id=fire_beam_basis value=verified} {id=fire_beam_deck value=solid} {id=fire_beam_rebar value=S500} {id=fire_col_ext_rating value=R90} ]
 }

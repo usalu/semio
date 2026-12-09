@@ -14,20 +14,14 @@ pub(crate) mod unit_tests {
 #[path = "../../🎭️modes/✏️edit/🪟️windows/🧊️viewport/🧪️tests/🔬️unit/🦀️.rs"]
 mod viewport_window_tests;
 
-#[path = "../../🎭️modes/✏️edit/🪟️windows/✅️checks/🧪️tests/🔬️unit/🦀️.rs"]
-mod checks_window_tests;
-
-#[path = "../../🎭️modes/✏️edit/🪟️windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs"]
-mod properties_window_tests;
+#[path = "../../🎭️modes/✏️edit/🪟️windows/🧰️standard/🧪️tests/🔬️unit/🦀️.rs"]
+mod standard_window_tests;
 
 #[path = "../../🎭️modes/✏️edit/🪟️windows/📈️diagrams/🧪️tests/🔬️unit/🦀️.rs"]
 mod diagrams_window_tests;
 
-#[path = "../../🎭️modes/✏️edit/🪟️windows/🌲️outliner/🧪️tests/🔬️unit/🦀️.rs"]
-mod outliner_window_tests;
-
-#[path = "../../🎭️modes/✏️edit/🧪️tests/🔬️unit/🦀️.rs"]
-mod edit_mode_tests;
+#[path = "../🖐️handcrafted/🦀️.rs"]
+mod handcrafted_tests;
 
 #[path = "../../📌️panels/📚️catalogue/🧪️tests/🔬️unit/🦀️.rs"]
 mod catalogue_panel_tests;

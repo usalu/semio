@@ -233,6 +233,7 @@ fn one_original_asset_becomes_a_verified_stored_zip_member() {
     caller.retire(g);
 }
 
+#[derive(semio_framework_value::RetireOwned)]
 struct SegmentedAsset {
     bytes: Vec<u8>,
     truncate_tail: bool,

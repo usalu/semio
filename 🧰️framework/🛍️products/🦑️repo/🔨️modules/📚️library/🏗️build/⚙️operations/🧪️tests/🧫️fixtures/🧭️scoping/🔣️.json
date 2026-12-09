@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "noteCount": 57,
+  "noteCount": 58,
   "dependenciesSynopsis": "dependencies sync|lock --all|--scope <owner> | ensure",
   "scopedSubcommands": [
     {
@@ -152,7 +152,8 @@
         "--operation",
         "--memory",
         "--cpu",
-        "--jobs"
+        "--jobs",
+        "--queued-since"
       ],
       "examples": [
         "repo capacity run --memory=6144 -- repo tools exec bun -- test ./some.test.ts"

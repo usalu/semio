@@ -8,6 +8,7 @@ import {advanceScriptInvocation, withIssuedResourceControlV1, type ScriptInvocat
 import {nativeSourceMaterializerV1} from "../../📥️source/🔏️closure/🧱️materialization/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
 import schema from "./🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const port = schema.definitions.Worker.const, gitIndex = schema.definitions.Indexed.const;
 export type UnitSourceLanguage = keyof typeof policy.sources;
@@ -37,7 +38,7 @@ async function indexed(root: string, signal: AbortSignal): Promise<boolean> {
 async function replicaSources(root: string, language: UnitSourceLanguage, signal: AbortSignal): Promise<string[]> {
   const ignorePath = join(root, ".gitignore");
   const marker = await info(ignorePath);
-  if (marker && !marker.isFile()) throw Error("A regular replica ignore file is required / Eine reguläre Replikat-Ignorierdatei ist erforderlich");
+  if (marker && !marker.isFile()) throw refuseBuildV1("invalid","units.a-regular-replica-ignore-file-is-required");
   const ignore = compileIgnoreV1(marker ? await readFile(ignorePath, {encoding:"utf8", signal}) : "");
   const files: string[] = [];
   await scanSharedV1(root, {...ignore, local:path => path === ".git" || path.startsWith(".git/")}, signal, entry => {
@@ -59,9 +60,9 @@ async function nativeSources(root: string, language: UnitSourceLanguage, invocat
     });
     checkResourceLeaseControl(control);
     if (result.status === port.unavailable && result.signal === null) return undefined;
-    if (result.status !== 0 || result.signal !== null || result.stderr !== "") throw Error("Native unit inventory failed / Das native Einheiteninventar ist fehlgeschlagen");
+    if (result.status !== 0 || result.signal !== null || result.stderr !== "") throw refuseBuildV1("failed","units.native-unit-inventory-failed");
     const reply = JSON.parse(result.stdout);
-    if (reply?.version !== 1 || Object.keys(reply).length !== 2 || !Array.isArray(reply.files) || reply.files.some((path: unknown) => typeof path !== "string" || path.split("/").some(part => part === "" || part === "." || part === ".."))) throw Error("Invalid native unit inventory / Ungültiges natives Einheiteninventar");
+    if (reply?.version !== 1 || Object.keys(reply).length !== 2 || !Array.isArray(reply.files) || reply.files.some((path: unknown) => typeof path !== "string" || path.split("/").some(part => part === "" || part === "." || part === ".."))) throw refuseBuildV1("invalid","units.invalid-native-unit-inventory");
     return (reply.files as string[]).filter(path => refusePathV1(path) === undefined).sort();
   });
 }
@@ -69,7 +70,7 @@ async function nativeSources(root: string, language: UnitSourceLanguage, invocat
 /** 🧾️ Confirms only the selected Git-tracked rows, preserving Git's untracked membership and ordering. */
 export async function projectIndexedUnitSourcesV1(root:string,stream:string,signal:AbortSignal):Promise<string[]> {
   const candidates = new Map<string,boolean>();
-  const invalid = () => Error("Invalid Git unit inventory / Ungültiges Git-Einheiteninventar");
+  const invalid = () => refuseBuildV1("invalid","units.invalid-git-unit-inventory");
   if (stream && !stream.endsWith("\0")) throw invalid();
   for (const row of stream.split("\0").slice(0,-1)) {
     signal.throwIfAborted();
@@ -102,7 +103,7 @@ export async function unitSourcesV1(directory: string, signal: AbortSignal, patt
     await advanceScriptInvocation(invocation, "units:inventory:index", "running");
     const exclusions = language === "python" ? policy.python.skipDirectories.map(name => `:(exclude,glob)**/${name}/**`) : [];
     const result = await gitV1(["-C", root, ...gitIndex.arguments, ...patterns, ...exclusions], {cwd:root, signal, maxBuffer:256 * 1024 * 1024});
-    if (result.status !== 0) throw Error(`git ls-files failed (${result.status})\ngit ls-files fehlgeschlagen (${result.status})`);
+    if (result.status !== 0) throw refuseBuildV1("failed","units.git-ls-files-failed",{status:String(result.status)});
     return projectIndexedUnitSourcesV1(root,result.stdout,signal);
   }
   await advanceScriptInvocation(invocation, "units:inventory:physical", "running");

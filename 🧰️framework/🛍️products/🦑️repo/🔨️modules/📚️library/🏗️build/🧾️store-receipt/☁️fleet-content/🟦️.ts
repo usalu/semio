@@ -6,6 +6,7 @@ import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {httpRemoteExecutionContentV1,type RemoteExecutionContentV1} from "../../🌐️remote-execution/🗄️content/🟦️.ts";
 import {parseStoreReceiptV1,verifyStoreReceiptV1,type StoreReceiptEntryV1,type StoreReceiptV1} from "../🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** ☁️ The authored limits of publishing and restoring receipt content.
  * @see ./🧬️schema/🔣️.json */
@@ -33,7 +34,7 @@ async function walk(root:string,prefix:string,rows:Array<{path:string;bytes:numb
   const path=prefix?`${prefix}/${name}`:name,facts=await lstat(join(root,path));
   if(facts.isDirectory())await walk(root,path,rows);
   else if(facts.isFile()){const found=await digestOf(join(root,path));rows.push({path,bytes:found.size,hash:found.hash});}
-  else throw Error("Store content holds regular files and directories only: "+path);
+  else throw refuseBuildV1("invalid","store-receipt.store-content-holds-regular-files-and-directories",{path:String(path)});
  }
 }
 
@@ -46,15 +47,15 @@ export async function storeTreeManifestV1(directory:string):Promise<{text:string
 /** 🔬️ Reads a manifest text back into its rows; refuses anything the digest basis cannot hold (a missing field, a size or digest that is not canonical, an unsafe path). */
 export function parseStoreTreeManifestV1(text:string):ReadonlyArray<{path:string;bytes:number;hash:string}>{
  if(text==="")return [];
- if(!text.endsWith("\n"))throw Error("Manifest must end with a newline");
+ if(!text.endsWith("\n"))throw refuseBuildV1("invalid","store-receipt.manifest-must-end-with-a-newline");
  const fields=text.slice(0,-1).split("\n");
- if(fields.length%3!==0)throw Error("Manifest rows have three fields");
- if(fields.length/3>policy.maximumFiles)throw Error("Manifest names too many files");
+ if(fields.length%3!==0)throw refuseBuildV1("failed","store-receipt.manifest-rows-have-three-fields");
+ if(fields.length/3>policy.maximumFiles)throw refuseBuildV1("failed","store-receipt.manifest-names-too-many-files");
  const rows:Array<{path:string;bytes:number;hash:string}>=[],seen=new Set<string>();
  for(let at=0;at<fields.length;at+=3){
   const path=fields[at]!,size=fields[at+1]!,hash=fields[at+2]!;
-  if(path===""||path.startsWith("/")||path.includes("\\")||path.split("/").some(part=>part===""||part==="."||part===".."))throw Error("Manifest path unsafe: "+path);
-  if(!/^(0|[1-9][0-9]{0,15})$/u.test(size)||!SHA.test(hash)||seen.has(path))throw Error("Manifest row malformed: "+path);
+  if(path===""||path.startsWith("/")||path.includes("\\")||path.split("/").some(part=>part===""||part==="."||part===".."))throw refuseBuildV1("failed","store-receipt.manifest-path-unsafe",{path:String(path)});
+  if(!/^(0|[1-9][0-9]{0,15})$/u.test(size)||!SHA.test(hash)||seen.has(path))throw refuseBuildV1("failed","store-receipt.manifest-row-malformed",{path:String(path)});
   seen.add(path);rows.push({path,bytes:Number(size),hash});
  }
  return rows;
@@ -104,11 +105,11 @@ export async function publishStoreReceiptContentV1(options:Readonly<{workspaceRo
 
 async function place(content:FleetContentStoreV1,digest:{hash:string;size:number},target:string,signal:AbortSignal):Promise<number>{
  const stream=await content.content.stream(content.instance,digest,signal);
- if(stream===undefined)throw Error("Blob absent: "+digest.hash);
+ if(stream===undefined)throw refuseBuildV1("failed","store-receipt.blob-absent",{hash:String(digest.hash)});
  await mkdir(dirname(target),{recursive:true});
  const handle=await open(target,"w",0o644),hash=createHash("sha256");let size=0;
- try{for await(const chunk of stream){hash.update(chunk);size+=chunk.length;if(size>digest.size)throw Error("Blob larger than declared: "+digest.hash);await handle.write(chunk);}}finally{await handle.close();}
- if(size!==digest.size||hash.digest("hex")!==digest.hash){await rm(target,{force:true});throw Error("Blob differs from its digest: "+digest.hash);}
+ try{for await(const chunk of stream){hash.update(chunk);size+=chunk.length;if(size>digest.size)throw refuseBuildV1("failed","store-receipt.blob-larger-than-declared",{hash:String(digest.hash)});await handle.write(chunk);}}finally{await handle.close();}
+ if(size!==digest.size||hash.digest("hex")!==digest.hash){await rm(target,{force:true});throw refuseBuildV1("invalid","store-receipt.blob-differs-from-its-digest",{hash:String(digest.hash)});}
  return size;
 }
 
@@ -122,10 +123,10 @@ async function restoreEntryLocked(workspaceRoot:string,entry:StoreReceiptEntryV1
    await mkdir(staging,{recursive:true});
    if(entry.files>0){
     const text=await store.content.read(store.instance,{hash:entry.sha256,size:1},signal);
-    if(text===undefined)throw Error("Manifest absent: "+entry.sha256);
-    if(text.length>policy.maximumManifestBytes||createHash("sha256").update(text).digest("hex")!==entry.sha256)throw Error("Manifest differs from its digest");
+    if(text===undefined)throw refuseBuildV1("failed","store-receipt.manifest-absent",{sha256:String(entry.sha256)});
+    if(text.length>policy.maximumManifestBytes||createHash("sha256").update(text).digest("hex")!==entry.sha256)throw refuseBuildV1("invalid","store-receipt.manifest-differs-from-its-digest");
     const rows=parseStoreTreeManifestV1(new TextDecoder().decode(text));
-    if(rows.length!==entry.files||rows.reduce((sum,row)=>sum+row.bytes,0)!==entry.bytes)throw Error("Manifest disagrees with the receipt entry");
+    if(rows.length!==entry.files||rows.reduce((sum,row)=>sum+row.bytes,0)!==entry.bytes)throw refuseBuildV1("invalid","store-receipt.manifest-disagrees-with-the-receipt-entry");
     await pool(rows,policy.concurrency,async row=>{bytes+=await place(store,{hash:row.hash,size:row.bytes},join(staging,row.path),signal);files++;});
    }
   }
@@ -147,7 +148,7 @@ async function restoreEntry(workspaceRoot:string,entry:StoreReceiptEntryV1,store
    if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
    const facts=await lstat(lock).catch(()=>undefined);
    if(facts&&Date.now()-facts.mtimeMs>policy.restoreTimeoutSeconds*1000){await rm(lock,{recursive:true,force:true});continue;}
-   if(signal.aborted)throw Error("Restore aborted while another restore holds "+entry.path);
+   if(signal.aborted)throw refuseBuildV1("failed","store-receipt.restore-aborted-while-another-restore-holds",{path:String(entry.path)});
    await new Promise(done=>setTimeout(done,20));
   }
  }

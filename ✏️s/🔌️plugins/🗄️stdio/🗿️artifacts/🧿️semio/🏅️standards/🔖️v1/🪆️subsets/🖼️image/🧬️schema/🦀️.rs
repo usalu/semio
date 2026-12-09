@@ -24,7 +24,7 @@ pub struct SemioImageArtifact {
     #[value(default)]
     pub frames: Vec<SemioImageFrame>,
     #[state(artifact)]
-    #[value(default)]
+    #[value(default, with = "semio_framework_value::bytes::optional", serialize_controlled_with = "semio_framework_value::bytes::optional::to_value_controlled")]
     pub icc: Option<Vec<u8>>,
     #[state(artifact)]
     #[value(default)]

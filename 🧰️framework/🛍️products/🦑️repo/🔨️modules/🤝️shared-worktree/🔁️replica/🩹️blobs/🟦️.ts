@@ -1,5 +1,6 @@
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {listOriginsV1,replaceOriginFileV1,requireOriginIdV1,storePathsV1} from "../../📒️journal/🟦️.ts";
 
 /** 🙋️ One blob an origin cannot read (missing, or not hashing to its name) and the path whose entry needs it. */
@@ -9,7 +10,9 @@ export type BlobWantV1=Readonly<{sha256:string;path:string}>;
 export type BlobWantsV1=Readonly<{version:1;originId:string;wallMs:number;wants:readonly BlobWantV1[]}>;
 
 /** 🔢️ How many wants one record carries. */
-export const wantsLimitV1=64;
+export const wantsLimitV1=schema.definitions.Wants.properties.wants.maxItems;
+/** 🧺️ How many hashes a replica holds as wanted before source wants displace Git wants. */
+export const wantsQueueLimitV1=schema.definitions.WantQueue.const.queueLimit;
 
 const hex=/^[0-9a-f]{64}$/u,origin=/^[a-z0-9][a-z0-9-]{0,39}$/u,fileName="wants.json";
 

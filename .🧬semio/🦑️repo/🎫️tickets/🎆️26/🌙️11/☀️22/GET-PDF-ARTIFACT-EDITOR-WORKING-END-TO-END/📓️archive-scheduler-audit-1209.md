@@ -1,0 +1,7 @@
+# Archive Replacement Scheduler Audit — 2026-12-09
+
+- The archive fixture renews its turn, calls `maintenance_step`, then polls the load. A missing maintenance call does not explain the stall.
+- `store_replacement_target` intentionally excludes `AwaitingMembers` when the archive owns the member roster; a cancelled replacement is eligible again. `awaits_merge` excludes an archive from normal maintenance only while its terminal target is absent, so a faulted merge is eligible for cleanup.
+- The 64-poll live stall ceiling requests an archive fault, not immediate terminal publication. `drive_document_archive_terminal` then polls and acknowledges the replacement before retiring the other archive inputs. When the replacement is committed, `cancel_artifact_store_replacement` is a no-op; the faulted archive must wait for committed-store retirement. Therefore an indefinitely blocked retirement can leave status Running after the live-stall ceiling. This is a scheduler dependency, not evidence that the present PDF test actually follows this path.
+- Existing diagnostic output includes the archive target, replacement state, committed flag, refusal, retirement demand/funding and displaced-store close/lease witness. Use the `media-in-reload7` result to distinguish an unfunded turn, held read lease, or another owner before changing the implementation.
+- The existing 45,000-turn fixture ceiling remains temporary pending the diagnostic; restore its prior 1,000,000 value after that run as recorded in `📓️acceptance-r79.md`.

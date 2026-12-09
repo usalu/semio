@@ -93,7 +93,7 @@ test("a lane below the requested free space releases its claim before entry",asy
   await expect(acquirePooledLaneV1(root,{crates,quotaBytes:big,minimumFreeBytes:1},{
    availableBytes:(id)=>{sampled.push(id);return 0;},
    enter:()=>{throw Error("The insufficient lane must not be entered");},
-  })).rejects.toThrow(/Compiler lane .* has .* free and requires/);
+  })).rejects.toThrow(/compiler-lane-has-mib-free-and-requires/u);
   expect(sampled).toHaveLength(2);
   expect(sampled[0]).toBe(id);
   expect(sampled[1]).not.toBe(id);
@@ -245,7 +245,7 @@ test("recovery honors cancellation and closes the original lane",async()=>{
   await expect(lane.recoverStorage(1024)).rejects.toBeDefined();
   expect(readPoolV1(root,Date.now()).find(row=>row.id===lane.paths.id)?.claimed).toBe(true);
   lane.release();
-  await expect(lane.recoverStorage(1024)).rejects.toThrow("open idle lane");
+  await expect(lane.recoverStorage(1024)).rejects.toThrow("an-open-idle-lane-is-required-for");
   expect(readPoolV1(root,Date.now()).find(row=>row.id===lane.paths.id)?.claimed).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

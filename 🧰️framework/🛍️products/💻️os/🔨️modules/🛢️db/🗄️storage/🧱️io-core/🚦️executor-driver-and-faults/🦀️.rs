@@ -109,7 +109,7 @@ pub fn db_io_backend_parts(control: DbIoBackendControl) -> (u16, u64) {
     match control {
         DbIoBackendControl::Memory { slot, generation }
         | DbIoBackendControl::Filesystem { slot, generation }
-        | DbIoBackendControl::Sqlite { slot, generation }
+        | DbIoBackendControl::Log { slot, generation }
         | DbIoBackendControl::Postgres { slot, generation }
         | DbIoBackendControl::Neo4j { slot, generation } => (slot, generation),
     }
@@ -201,7 +201,7 @@ impl Drop for DbIoFaultCustody {
     }
 }
 
-fn db_io_fault_custody_release(slot: usize, generation: u64) -> Result<(), DbError> {
+pub fn db_io_fault_custody_release(slot: usize, generation: u64) -> Result<(), DbError> {
     let mut arena = DB_IO_FAULT_CUSTODY.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let cell = &mut arena.cells[slot];
     if !cell.reserved || cell.generation != generation { return Err(DbError::StaleGeneration { expected: GenerationId(generation), actual: GenerationId(if cell.reserved { cell.generation } else { 0 }) }); }
@@ -303,9 +303,9 @@ pub enum DbIoTerminal {
 }
 //#endregion 🔖️Limits
 
-const DB_IO_STRUCTURED_FAULT_CLOSE_GRANT: semio_framework_value::retained_clone::RetainedCloneGrant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: DB_IO_PAGE_BYTES, maximum_depth: 1 };
+pub const DB_IO_STRUCTURED_FAULT_CLOSE_GRANT: semio_framework_value::retained_clone::RetainedCloneGrant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: DB_IO_PAGE_BYTES, maximum_depth: 1 };
 
-fn db_io_close_structured_fault(owner: &mut Option<DbError>) -> bool {
+pub fn db_io_close_structured_fault(owner: &mut Option<DbError>) -> bool {
     let Some(error) = owner.take() else { return false; };
     let (mut cause, pack_owner) = match error {
         DbError::Pack(error) => (protocol::ProtocolError::Pack(error), true),

@@ -4,6 +4,8 @@ import{spawnSync}from"node:child_process";
 import{setTimeout as pause}from"node:timers/promises";
 import schema from"./🧬️schema/🔣️.json" with{type:"json"};
 import budgetSchema from"../../../../⏱️budget/🧬️schema/🔣️.json" with{type:"json"};
+import { validateJsonSchemaSubset } from "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import progressSchema from"../🧬️schema/📈️progress.json" with{type:"json"};
 const policy=Object.freeze({...schema.definitions.Policy.const}),notices=schema.definitions.Notice.const;
 /** 🐕️ What the stall rule depends on. */
 export type ScriptProcessStallStateV1=Readonly<{idleMilliseconds:number;liveChildren:number;treeIdleMilliseconds:number;waiting:number;defunct?:number}>;
@@ -91,9 +93,9 @@ export function scriptProcessWatchdogNoticeV1(kind:keyof typeof notices,values:R
 }
 /** 🧵️ What a stall does: a stalled main thread ends the process; a stalled worker thread of a long-lived service only aborts its own work, so one silent plan never takes the whole service down. */
 export function scriptProcessStallActionV1(mainThread:boolean):"exit"|"abort"{return mainThread?"exit":"abort";}
-/** ▶️ Starts the stall watchdog; `onStall` runs once with the idle time, the decision and the live child pids. */
-export function startScriptProcessWatchdogV1(options:Readonly<{onStall:(idleMilliseconds:number,decision:"stalled"|"tree-stalled",children:readonly number[],treeIdleMilliseconds:number)=>void;now?:()=>number;children?:()=>readonly number[]|undefined;cpu?:(pids:readonly number[])=>number|undefined;stallMilliseconds?:number;idleTreeMilliseconds?:number;checkMilliseconds?:number;defunct?:()=>number}>):()=>void{
- const now=options.now??Date.now,children=options.children??liveChildPidsV1,cpu=options.cpu??treeCpuMillisecondsV1,natural=naturalV1,stall=options.stallMilliseconds??natural(policy.stallEnvironment)??policy.stallMilliseconds,idleTree=options.idleTreeMilliseconds??natural(policy.idleTreeEnvironment)??policy.idleTreeMilliseconds;const defunctIdle=natural(policy.defunctIdleEnvironment)??policy.defunctIdleMilliseconds,defunctOf=options.defunct??defunctChildCountV1;let observed=now(),treeCpu:number|undefined,treeSince=observed,hadChildren=false;lastProgress=observed;
+/** ▶️ Starts the stall watchdog; a descendant tree counts as working only once its summed CPU time grew by `treeWorkMinimumMilliseconds` since the last change that counted, so the idle sentinel children every process owns (a termination reaper, a runtime parked on a pipe) that tick a few milliseconds per hour never keep a wedged process alive; `onStall` runs once with the idle time, the decision and the live child pids. */
+export function startScriptProcessWatchdogV1(options:Readonly<{onStall:(idleMilliseconds:number,decision:"stalled"|"tree-stalled",children:readonly number[],treeIdleMilliseconds:number)=>void;now?:()=>number;children?:()=>readonly number[]|undefined;cpu?:(pids:readonly number[])=>number|undefined;stallMilliseconds?:number;idleTreeMilliseconds?:number;treeWorkMinimumMilliseconds?:number;checkMilliseconds?:number;defunct?:()=>number}>):()=>void{
+ const now=options.now??Date.now,children=options.children??liveChildPidsV1,cpu=options.cpu??treeCpuMillisecondsV1,natural=naturalV1,stall=options.stallMilliseconds??natural(policy.stallEnvironment)??policy.stallMilliseconds,idleTree=options.idleTreeMilliseconds??natural(policy.idleTreeEnvironment)??policy.idleTreeMilliseconds;const treeWork=options.treeWorkMinimumMilliseconds??policy.treeWorkMinimumMilliseconds,defunctIdle=natural(policy.defunctIdleEnvironment)??policy.defunctIdleMilliseconds,defunctOf=options.defunct??defunctChildCountV1;let observed=now(),treeCpu:number|undefined,treeSince=observed,hadChildren=false;lastProgress=observed;
  const timer=setInterval(()=>{
   const clock=now(),idle=clock-Math.max(lastProgress,observed);
   if(serving>0){observed=clock;return;}
@@ -106,7 +108,7 @@ export function startScriptProcessWatchdogV1(options:Readonly<{onStall:(idleMill
   }
   if(pids!==undefined)hadChildren=true;
   const used=pids===undefined?undefined:cpu(pids);
-  if(used===undefined||treeCpu===undefined||used!==treeCpu){treeCpu=used;treeSince=clock;return;}
+  if(used===undefined||treeCpu===undefined||used<treeCpu||used-treeCpu>=treeWork){treeCpu=used;treeSince=clock;return;}
   const treeIdle=clock-treeSince;
   if(scriptProcessStallDecisionV1({idleMilliseconds:Math.round(idle),liveChildren:pids?.length??1,treeIdleMilliseconds:Math.round(treeIdle),waiting,defunct:defunctOf()},stall,idleTree,defunctIdle)==="tree-stalled"){clearInterval(timer);options.onStall(idle,"tree-stalled",pids??[],treeIdle);}
  },options.checkMilliseconds??policy.checkMilliseconds);
@@ -144,11 +146,37 @@ export function startScriptProcessOwnerWatchV1(options:Readonly<{onLost:(owner:n
 }
 
 let admissionWaitDepth=0,admissionWaitStarted=0,admissionWaitCompleted=0;
-/** ⏳️ Opens one wait for machine admission and returns the call that closes it: overlapping waits count once. The time spent here is not part of any deadline, because a deadline starts when the work is admitted. */
+/** 📡️ The typed `admission-wait` record of the `[script] {json}` progress protocol: the environment flag a parent sets on a child it relays admission waits of, and the record the child writes (edge `open` or `close`). @see ../🧬️schema/📈️progress.json */
+const admissionWaitPolicy=progressSchema.const.admissionWait;
+export const ADMISSION_WAIT_RELAY_ENVIRONMENT_V1=admissionWaitPolicy.environment;
+const admissionWaitRowV1=(edge:"open"|"close"):string=>"[script] "+JSON.stringify({owner:admissionWaitPolicy.owner,command:admissionWaitPolicy.command,stage:admissionWaitPolicy.stage,[admissionWaitPolicy.field]:edge})+"\n";
+/** 🔎️ Reads one line as an `admission-wait` record: its edge, or undefined for any other line. */
+export function admissionWaitEdgeOfLineV1(text:string):"open"|"close"|undefined{
+ if(!text.startsWith("[script] {"))return undefined;let value:unknown;try{value=JSON.parse(text.slice(9));}catch{return undefined;}
+ if(validateJsonSchemaSubset({...progressSchema.definitions.AdmissionWaitRecord,definitions:progressSchema.definitions},value).length)return undefined;
+ return(value as Record<string,"open"|"close">)[admissionWaitPolicy.field];
+}
+/** ✂️ Removes the `admission-wait` records from a text, line by line: they are bookkeeping between a process and its parent, not output. */
+export function stripAdmissionWaitRecordsV1(text:string):string{return text.includes(admissionWaitPolicy.command)?text.split("\n").filter(row=>admissionWaitEdgeOfLineV1(row.replace(/\r$/u,""))===undefined).join("\n"):text;}
+/** 🚰️ A line-buffered text filter that drops the `admission-wait` records and passes every other byte on, for a stream a person reads. */
+export function createAdmissionWaitFilterV1():Readonly<{push:(text:string)=>string;flush:()=>string}>{
+ let partial="";
+ return Object.freeze({push:(text:string)=>{partial+=text;const at=partial.lastIndexOf("\n");if(at<0)return"";const done=partial.slice(0,at+1);partial=partial.slice(at+1);return done.split("\n").map((row,index,rows)=>index===rows.length-1?row:admissionWaitEdgeOfLineV1(row.replace(/\r$/u,""))===undefined?row+"\n":"").join("");},flush:()=>{const rest=partial;partial="";return admissionWaitEdgeOfLineV1(rest)===undefined?rest:"";}});
+}
+const announceAdmissionWaitEdge=(open:boolean):void=>{if(process.env[ADMISSION_WAIT_RELAY_ENVIRONMENT_V1]!=="1")return;try{process.stderr.write(admissionWaitRowV1(open?"open":"close"));}catch{}};
+/** ⏳️ Opens one wait for machine admission and returns the call that closes it: overlapping waits count once. The time spent here is not part of any deadline, because a deadline starts when the work is admitted. A process whose parent relays its waits reports the first open and the last close on its standard error, so every budget along the parent chain sees the wait. */
 export function beginAdmissionWaitV1():()=>void{
- if(admissionWaitDepth++===0)admissionWaitStarted=performance.now();
+ if(admissionWaitDepth++===0){admissionWaitStarted=performance.now();announceAdmissionWaitEdge(true);}
  let ended=false;
- return()=>{if(ended)return;ended=true;if(--admissionWaitDepth===0)admissionWaitCompleted+=performance.now()-admissionWaitStarted;};
+ return()=>{if(ended)return;ended=true;if(--admissionWaitDepth===0){admissionWaitCompleted+=performance.now()-admissionWaitStarted;announceAdmissionWaitEdge(false);}};
+}
+/** 🧬️ The environment of a child whose admission waits the parent relays. */
+export function admissionWaitRelayEnvironmentV1<T extends Readonly<Record<string,string|undefined>>>(environment:T):T&Readonly<Record<string,string|undefined>>{return{...environment,[ADMISSION_WAIT_RELAY_ENVIRONMENT_V1]:"1"};}
+/** 🔁️ Reads the standard error of one child: the child's open edge opens one wait in this process's own ledger, its close edge or its end closes it, so the credit is released when the child dies mid-wait. This ledger announces its own edges in turn, which composes from a grandchild up to the file budget. @see ./🧪️tests/🔁️relay/🟦️.ts */
+export function createAdmissionWaitRelayV1():Readonly<{feed:(bytes:string|Uint8Array)=>void;end:()=>void}>{
+ let partial="",leave:(()=>void)|undefined;const decoder=new TextDecoder();
+ const line=(text:string)=>{const edge=admissionWaitEdgeOfLineV1(text);if(edge==="open"){leave??=beginAdmissionWaitV1();}else if(edge==="close"){leave?.();leave=undefined;}};
+ return Object.freeze({feed:(bytes:string|Uint8Array)=>{partial+=typeof bytes==="string"?bytes:decoder.decode(bytes,{stream:true});const rows=partial.split("\n");partial=(rows.pop()??"").slice(-512);for(const row of rows)line(row.replace(/\r$/u,""));},end:()=>{leave?.();leave=undefined;}});
 }
 /** 🔏️ How many milliseconds this process has spent waiting for machine admission so far, an open wait included. */
 export function admissionWaitedMillisecondsV1():number{return admissionWaitCompleted+(admissionWaitDepth>0?performance.now()-admissionWaitStarted:0);}

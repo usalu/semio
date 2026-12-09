@@ -26,23 +26,10 @@ async fn block_list_gestures_reach_mounted_document_commands() {
     for case in fixture["actions"].as_array().unwrap() {
         let action = case["action"].as_str().unwrap();
         let args = context::action_args(&case["args"]);
-        let command = FormsPlayApp::command_from_action(action, Some((args).clone()), None).expect("scene gesture decodes");
+        let command = FormsPlayApp::command_from_action(action, &mut Some(args.clone()), &mut None).expect("scene gesture decodes");
         assert_eq!(command.command_id(), action, "scene and retained command must share one identity");
-        let invocation = semio_framework::manifest::ActionInvocation { expected_document_revision:None,
-            address: semio_framework::manifest::ActionAddress {
-                plugin_id: "forms".into(),
-                app_id: definition.id.clone(),
-                mode_id: definition.default_mode_id.clone(),
-                window_kind_id: FORMS_PLAY_WINDOW_BLUEPRINT.into(),
-                window_instance_id: "design-test".into(),
-                action_id: action.into(),
-            },
-            arguments: args.into_object().unwrap().into_iter().collect(),
-        };
-        let meta = semio_plugin::ActionMeta { view_state: Some(view.clone()), ..artifact_app_laws::meta("local") };
-        let mut invocation_arguments = Some(semio_framework_value::DslValue::object(invocation.arguments.iter().map(|(name, value)| (name.clone(), value.clone()))));
-        let mut invocation_fault = None;
-        artifact_app_laws::dispatch_addressed_fixture_on_original(&mut app.0, &invocation.address, &mut invocation_arguments, &mut invocation_fault, Some(&definition.default_mode_id), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("manifest admits scene gesture");
+        let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta("local") };
+        context::dispatch_command_verb(&mut app, action, Some(args), &meta).await.expect("manifest admits scene gesture");
         context::settle(&mut app).await;
         let snapshot = app.snapshot().unwrap();
         let projected = semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&snapshot.definition));

@@ -37,7 +37,7 @@ export async function retireObsoleteRepositoryDependencyGenerationsV1(invocation
   for(;;){
    try{
    check();const plan=readRepositoryDependencyRetirementPlanV1(await acquire(async()=>owners.plan(invocation,control,{version:1,purpose:"plan-current-dependency-generations",selectedPrefix:null,parent:(await owners.observe(invocation,control)).parent}))),candidate=selectRepositoryDependencyRetirementCandidateV1(plan);check();
-   if(candidate===null)return Object.freeze(retired);if(retired.includes(candidate.prefix))throw Error("Retired dependency generation reappeared");if(retired.length>=retirementProtocol.maximumRetirements)throw Error("Dependency obsolete retirement count exhausted");
+   if(candidate===null)return Object.freeze(retired);if(retired.includes(candidate.prefix))throw refuseCachingV1("failed","storage.retired-dependency-generation-reappeared");if(retired.length>=retirementProtocol.maximumRetirements)throw refuseCachingV1("failed","storage.dependency-obsolete-retirement-count-exhausted");
   const selection=candidate.status==="inactive"||candidate.status==="retained-unready"?{kind:candidate.status==="inactive"?"inactive-generation"as const:"retained-unready"as const,prefix:candidate.prefix,generation:candidate.generation!,receiptFingerprint:candidate.receiptFingerprint!,rootStamp:candidate.rootStamp,currentBindingsSha256:plan.current.sha256}:{kind:candidate.status==="unready"?"unready-generation"as const:candidate.status==="unready-metadata"?"unready-metadata"as const:"empty-generation"as const,prefix:candidate.prefix,rootStamp:candidate.rootStamp,currentBindingsSha256:plan.current.sha256};
    sayCachingV1("dependency-store.retiring",{prefix:candidate.prefix,retired:retired.length});
    const snapshot=readRepositoryDependencyRetirementSettlementV1(await acquire(async()=>owners.maintain(invocation,control,readJavascriptDependencySelectedRetirementCommandV1({version:1,operation:"observe",selection,parent:(await owners.observe(invocation,control)).parent,artifact:plan.artifact,expected:null}))),"observe",selection,plan.artifact);check();
@@ -83,35 +83,35 @@ function readRepositoryDependencyRetirementPlanV1(value:unknown):Plan{
 /** 🌳️ Orders known obsolete references without treating graph metadata as deletion authority. */
 function selectRepositoryDependencyRetirementCandidateV1(plan:Plan):Candidate|null{
  const prefixes=new Set(plan.candidates.map(row=>row.prefix)),ready=plan.candidates.filter(row=>row.status==="active"||row.status==="inactive"),known=new Map(ready.map(row=>[row.generation!,row])),current=new Set(plan.current.scopes.map(row=>row.generation));
- if(prefixes.size!==plan.candidates.length||known.size!==ready.length||plan.generations.names.length!==prefixes.size||new Set(plan.generations.names).size!==prefixes.size||plan.generations.names.some(name=>!prefixes.has(name))||!current.size||current.size!==plan.current.scopes.length||[...current].some(generation=>!known.has(generation)))throw Error("Complete unique current dependency graph required");
+ if(prefixes.size!==plan.candidates.length||known.size!==ready.length||plan.generations.names.length!==prefixes.size||new Set(plan.generations.names).size!==prefixes.size||plan.generations.names.some(name=>!prefixes.has(name))||!current.size||current.size!==plan.current.scopes.length||[...current].some(generation=>!known.has(generation)))throw refuseCachingV1("invalid","storage.complete-unique-current-dependency-graph-required");
  const incoming=new Set<string>();
  for(const row of plan.candidates){
   if(row.status!=="active"&&row.status!=="inactive"){
-   if(row.ownerReferences.length)throw Error("Never-ready roles cannot issue artifact references");
+   if(row.ownerReferences.length)throw refuseCachingV1("invalid","storage.never-ready-roles-cannot-issue-artifact-references");
    if(row.status==="retained-unready"||row.status==="unready-metadata"){
-    if(!/^\.p[a-f0-9]{8}$/u.test(row.prefix))throw Error("Fixed capsule namespace required");
+    if(!/^\.p[a-f0-9]{8}$/u.test(row.prefix))throw refuseCachingV1("invalid","storage.fixed-capsule-namespace-required");
     if(row.status==="retained-unready"){
-     if(typeof row.generation!=="string"||!/^[a-f0-9]{64}$/u.test(row.generation)||row.receiptFingerprint===null||!row.roles.includes("i")||!row.roles.includes("p")||row.roles.some(name=>!retirementProtocol.capsuleRoles.includes(name)))throw Error("Current intent-bearing capsule DATA required");
-    }else if(row.generation!==null||row.receiptFingerprint!==null||row.roles.some(name=>!retirementProtocol.capsuleMetadataRoles.includes(name)))throw Error("Fixed metadata-only capsule DATA required");
+     if(typeof row.generation!=="string"||!/^[a-f0-9]{64}$/u.test(row.generation)||row.receiptFingerprint===null||!row.roles.includes("i")||!row.roles.includes("p")||row.roles.some(name=>!retirementProtocol.capsuleRoles.includes(name)))throw refuseCachingV1("invalid","storage.current-intent-bearing-capsule-data-required");
+    }else if(row.generation!==null||row.receiptFingerprint!==null||row.roles.some(name=>!retirementProtocol.capsuleMetadataRoles.includes(name)))throw refuseCachingV1("invalid","storage.fixed-metadata-only-capsule-data-required");
    }else{
-    if(!/^[a-f0-9]{20}$/u.test(row.prefix)||row.generation!==null||row.receiptFingerprint!==null)throw Error("Exact never-ready generation DATA required");
-    if(row.status==="unqualified"?row.roles.length!==0:row.status!=="unready"||!row.roles.length||row.roles.some(name=>!retirementProtocol.unreadyPayloadRoles.includes(name)))throw Error("Unknown or unqualified dependency artifact retained");
+    if(!/^[a-f0-9]{20}$/u.test(row.prefix)||row.generation!==null||row.receiptFingerprint!==null)throw refuseCachingV1("invalid","storage.exact-never-ready-generation-data-required");
+    if(row.status==="unqualified"?row.roles.length!==0:row.status!=="unready"||!row.roles.length||row.roles.some(name=>!retirementProtocol.unreadyPayloadRoles.includes(name)))throw refuseCachingV1("invalid","storage.unknown-or-unqualified-dependency-artifact-retained");
    }
    continue;
   }
-  if(row.generation===null||row.generation.slice(0,20)!==row.prefix||row.receiptFingerprint===null||(row.status==="active")!==current.has(row.generation))throw Error("Exact qualified dependency graph status required");
+  if(row.generation===null||row.generation.slice(0,20)!==row.prefix||row.receiptFingerprint===null||(row.status==="active")!==current.has(row.generation))throw refuseCachingV1("invalid","storage.exact-qualified-dependency-graph-status-required");
   for(const reference of row.ownerReferences){
-   if(row.status==="active"&&!current.has(reference.generation)||!known.has(reference.generation)&&(row.status!=="inactive"||prefixes.has(reference.generation.slice(0,20))))throw Error("Unknown or obsolete live dependency reference retained");
+   if(row.status==="active"&&!current.has(reference.generation)||!known.has(reference.generation)&&(row.status!=="inactive"||prefixes.has(reference.generation.slice(0,20))))throw refuseCachingV1("invalid","storage.unknown-or-obsolete-live-dependency-reference-retained");
    incoming.add(reference.generation);
   }
  }
  const obsolete=plan.candidates.filter(row=>row.status!=="active");if(!obsolete.length)return null;
  const eligible=obsolete.filter(row=>row.status!=="inactive"||!incoming.has(row.generation!)).sort((left,right)=>left.prefix<right.prefix?-1:left.prefix>right.prefix?1:0);
- if(!eligible.length)throw Error("Retained obsolete dependency reference cycle requires a closed cohort owner");return eligible[0]!;
+ if(!eligible.length)throw refuseCachingV1("failed","storage.retained-obsolete-dependency-reference-cycle-requires-a");return eligible[0]!;
 }
 
 /** 🎯️ Revalidates exact selected owner settlement DATA before constructing another real command. */
 function readRepositoryDependencyRetirementSettlementV1(value:unknown,operation:"observe"|"retire",selection:JavascriptDependencySelectedRetirementCommandV1["selection"],artifact:JavascriptDependencySelectedRetirementCommandV1["artifact"]):Settlement{
  const violations=validateJsonSchemaSubset(retirementWireSchema.$defs.AcquiredSettlement as never,value,retirementWireSchema as never);if(violations.length)throw refuseCachingV1("failed","dependency-store.retirement-settlement-incomplete",{operation,prefix:selection.prefix,violation:String(violations[0]).slice(0,200)});const result=(value as{value:Settlement}).value,snapshot=result.selected;
- if(result.operation!==operation||result.retired!==(operation==="retire")||result.journalSha256!==artifact.journalSha256||result.journalBytes!==artifact.journalBytes||snapshot.kind!==selection.kind||snapshot.prefix!==selection.prefix||snapshot.rootStamp!==selection.rootStamp||snapshot.currentBindingsSha256!==selection.currentBindingsSha256||snapshot.generation!==("generation"in selection?selection.generation:null)||snapshot.receiptFingerprint!==("receiptFingerprint"in selection?selection.receiptFingerprint:null))throw Error("Exact unchanged-funding dependency retirement settlement required");return result;
+ if(result.operation!==operation||result.retired!==(operation==="retire")||result.journalSha256!==artifact.journalSha256||result.journalBytes!==artifact.journalBytes||snapshot.kind!==selection.kind||snapshot.prefix!==selection.prefix||snapshot.rootStamp!==selection.rootStamp||snapshot.currentBindingsSha256!==selection.currentBindingsSha256||snapshot.generation!==("generation"in selection?selection.generation:null)||snapshot.receiptFingerprint!==("receiptFingerprint"in selection?selection.receiptFingerprint:null))throw refuseCachingV1("invalid","storage.exact-unchanged-funding-dependency-retirement-settlement");return result;
 }

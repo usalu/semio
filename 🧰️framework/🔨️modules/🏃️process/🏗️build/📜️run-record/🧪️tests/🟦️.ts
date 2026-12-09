@@ -7,7 +7,7 @@ import{existsSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,realpathSync,rm
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
-import{RUN_RECORD_POLICY_V1,finishRunFromEnvironmentV1,finishRunV1,projectRunOutcomeV1,readRunRecordV1,runDirectoryV1,runIdV1,runsDirectoryV1,selectRunRecordsV1,startRunV1,type RunEntryV1}from"../🟦️.ts";
+import{RUN_RECORD_POLICY_V1,finishRunFromEnvironmentV1,finishRunV1,abandonRunDirectoryV1,firstFailureV1,firstFailureTextV1,listRunsV1,projectRunOutcomeV1,readRunRecordV1,reapAbandonedRunsV1,runAbandonReasonV1,runDirectoryV1,runIdV1,runsDirectoryV1,selectRunRecordsV1,startRunV1,type RunEntryV1}from"../🟦️.ts";
 import{MACHINE_STATE_PROTOCOL_V1}from"../../🏠️machine-state/🟦️.ts";
 
 const variable=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[variable],roots:string[]=[];
@@ -73,7 +73,7 @@ test("a run keeps its output below the machine state by run id, prints the id an
  expect(readRunRecordV1(run.directory)).toEqual({version:1,id:run.id,command:"repo run a:b",pid:4242,startedAtMs:1796000000123,state:"running"});
  const line=finishRunV1(root,run.id,{exitCode:3,now:()=>1796000005000});
  expect(line).toContain("exit code 3");expect(line).toContain("Exit-Code 3");
- expect(readRunRecordV1(run.directory)).toMatchObject({state:"finished",exitCode:3,finishedAtMs:1796000005000});
+ expect(readRunRecordV1(run.directory)).toMatchObject({state:"failed",exitCode:3,finishedAtMs:1796000005000});
  expect(finishRunV1(root,"20261130T005320123Z-1-aaaaaa",{exitCode:0})).toBeUndefined();
 });
 
@@ -92,6 +92,79 @@ test("the process the launcher opened a run for closes it from the environment, 
  delete process.env[variable];
  const root=temporary("run-record-env-"),run=startRunV1(root,{command:"repo run a:b",pid:4242,now:()=>1000,random:()=>"cccccc"}),environment={[RUN_RECORD_POLICY_V1.environmentDirectory]:run.directory,[RUN_RECORD_POLICY_V1.environmentId]:run.id};
  expect(finishRunFromEnvironmentV1(environment,0,4243)).toBeUndefined();expect(readRunRecordV1(run.directory)?.state).toBe("running");
- expect(finishRunFromEnvironmentV1(environment,7,4242)).toContain("exit code 7");expect(readRunRecordV1(run.directory)).toMatchObject({state:"finished",exitCode:7});
+ expect(finishRunFromEnvironmentV1(environment,7,4242)).toContain("exit code 7");expect(readRunRecordV1(run.directory)).toMatchObject({state:"failed",exitCode:7});
  expect(finishRunFromEnvironmentV1(environment,0,4242)).toBeUndefined();expect(finishRunFromEnvironmentV1({},0)).toBeUndefined();
+});
+
+test("a non-zero exit closes the record as failed and a zero exit as finished, and both count as settled",()=>{
+ const root=temporary("run-record-failed-"),clean=startRunV1(root,{command:"repo run a:b",pid:4242,now:()=>1000,random:()=>"dddddd"}),broken=startRunV1(root,{command:"repo run a:c",pid:4243,now:()=>1000,random:()=>"eeeeee"});
+ finishRunV1(root,clean.id,{exitCode:0,now:()=>2000});finishRunV1(root,broken.id,{exitCode:1,now:()=>2000});
+ expect(readRunRecordV1(clean.directory)).toMatchObject({state:"finished",exitCode:0});expect(readRunRecordV1(broken.directory)).toMatchObject({state:"failed",exitCode:1});
+ expect(projectRunOutcomeV1(readRunRecordV1(broken.directory)!)).toBe("finished");
+});
+
+test("a run that ends with exit 137 or 143 names the warden and its reason in both languages in the line and in the run output, and a plain failure or a kill nobody announced stays silent",()=>{
+ delete process.env[variable];
+ const root=temporary("run-record-warden-"),state=temporary("run-record-warden-state-"),cancelled=join(state,"warden","cancelled");mkdirSync(cancelled,{recursive:true});
+ const record={version:1,pid:777,start:"s",kind:"cargo",owner:"cargo",command:"rustc",megabytes:2900,atMs:1796000004000,reason:"danger",ancestors:[1,4242]};
+ writeFileSync(join(cancelled,"777.aaaaaaaa.json"),JSON.stringify(record));
+ const opened=(pid:number,random:string)=>startRunV1(root,{command:"repo cargo",pid,now:()=>1796000000000,random:()=>random});
+ const killed=opened(4242,"ffffff"),line=finishRunV1(root,killed.id,{exitCode:137,now:()=>1796000005000,wardenDirectory:state})!;
+ for(const text of [line,readFileSync(killed.outputPath,"utf8")]){expect(text).toContain("exit code 137");expect(text).toContain("host warden");expect(text).toContain("Host-Wächter");expect(text).toContain("cargo pid 777");expect(text).toContain("critically short of memory");expect(text).toContain("kritisch wenig Speicher");}
+ const terminated=opened(4242,"gggggg");expect(finishRunV1(root,terminated.id,{exitCode:143,now:()=>1796000005000,wardenDirectory:state})).toContain("host warden");
+ const plain=opened(4242,"hhhhhh");expect(finishRunV1(root,plain.id,{exitCode:1,now:()=>1796000005000,wardenDirectory:state})).not.toContain("host warden");
+ const stranger=opened(5000,"iiiiii");expect(finishRunV1(root,stranger.id,{exitCode:137,now:()=>1796000005000,wardenDirectory:state})).not.toContain("host warden");
+ const early=startRunV1(root,{command:"repo cargo",pid:4242,now:()=>1796000009000,random:()=>"jjjjjj"});expect(finishRunV1(root,early.id,{exitCode:137,now:()=>1796000010000,wardenDirectory:state})).not.toContain("host warden");
+});
+
+test("every first-failure vector holds for cargo, tsc, bun test and panic output",()=>{
+ for(const row of fixture.failures)expect(firstFailureV1(row.lines)??null,row.name).toEqual(row.expected);
+ expect(firstFailureTextV1({kind:"cargo",task:"semio-a",line:"x"})).toBe("First failure (rustc) in semio-a: x / Erster Fehler (rustc) in semio-a: x");
+ expect(firstFailureTextV1({kind:"bun-test",line:"error: boom"},"de")).toBe("Erster Fehler (bun test): error: boom");expect(firstFailureTextV1(undefined)).toBeUndefined();
+});
+
+test("every abandon vector holds",()=>{
+ for(const row of fixture.abandons)expect(runAbandonReasonV1(row.record as Parameters<typeof runAbandonReasonV1>[0],()=>row.birth as number|"gone"|"unknown",row.bootAtMs),row.name).toBe((row.reason??undefined) as ReturnType<typeof runAbandonReasonV1>);
+});
+
+test("a stale running record becomes abandoned with its duration, output tail and first failure, a live owner is left running, and a listing finalizes before it shows",()=>{
+ delete process.env[variable];
+ const root=temporary("run-record-abandon-"),started=1796000000000;
+ const open=(pid:number,random:string,log:string)=>{const run=startRunV1(root,{command:"repo cache gc --idle",pid,now:()=>started,random:()=>random});writeFileSync(run.outputPath,log);return run;};
+ const dead=open(4001,"aaaaaa","scanning\n🧰️x/🟦️.ts(1,2): error TS2322: bad\nlast line\n"),alive=open(4002,"bbbbbb",""),reused=open(4003,"cccccc","");
+ const table=(pid:number):number|"gone"=>pid===4001?"gone":pid===4002?started:started+600000;
+ const settled=abandonRunDirectoryV1(dead.directory,{now:()=>started+90000,birth:table,bootAtMs:0})!;
+ expect(settled).toMatchObject({state:"abandoned",reason:"owner-gone",durationMs:90000,finishedAtMs:started+90000,firstFailure:{kind:"tsc",task:"🧰️x/🟦️.ts"}});
+ expect(settled.result).toEqual(["scanning","🧰️x/🟦️.ts(1,2): error TS2322: bad","last line"]);
+ expect(readRunRecordV1(dead.directory)).toEqual(settled);expect(readFileSync(dead.outputPath,"utf8")).toContain("verwaist");
+ expect(abandonRunDirectoryV1(dead.directory,{birth:table})).toBeUndefined();expect(abandonRunDirectoryV1(alive.directory,{birth:table})).toBeUndefined();
+ const listed=listRunsV1(root,{now:()=>started+95000,birth:table,bootAtMs:0});
+ expect(listed.map(row=>[row.pid,row.state])).toEqual([[4003,"abandoned"],[4002,"running"],[4001,"abandoned"]]);
+ expect(readRunRecordV1(reused.directory)?.reason).toBe("pid-reused");
+ expect(projectRunOutcomeV1(readRunRecordV1(dead.directory)!,()=>"unknown")).toBe("finished");
+ const later=open(4004,"dddddd","");expect(reapAbandonedRunsV1(root,{now:()=>started+96000,birth:()=>"gone",bootAtMs:0}).map(row=>row.pid)).toEqual([]);
+ expect(reapAbandonedRunsV1(root,{now:()=>started+96000+RUN_RECORD_POLICY_V1.reapIntervalMilliseconds,birth:()=>"gone",bootAtMs:0}).map(row=>row.pid)).toEqual([4004,4002]);
+ expect(readRunRecordV1(later.directory)?.state).toBe("abandoned");
+});
+
+test("the real stale gc records of a run folder are abandoned by a real process table",async()=>{
+ delete process.env[variable];
+ const root=temporary("run-record-real-"),child=spawn(process.execPath,["-e","process.exit(0)"]);
+ const pid=child.pid!;await once(child,"exit");
+ const run=startRunV1(root,{command:"repo cache gc --idle",pid,random:()=>"eeeeee"});
+ expect(listRunsV1(root).map(row=>row.state)).toEqual(["abandoned"]);expect(readRunRecordV1(run.directory)).toMatchObject({state:"abandoned",reason:"owner-gone"});
+});
+
+test("a process killed by a signal finalizes its own record with the signal, duration, result and first failure",async()=>{
+ delete process.env[variable];
+ const root=temporary("run-record-signal-"),run=startRunV1(root,{command:"repo run a:b"});
+ const script=`import{finishRunOnSignalsV1}from${JSON.stringify(join(import.meta.dir,"..","🟦️.ts"))};import{appendFileSync}from"node:fs";
+  appendFileSync(${JSON.stringify(run.outputPath)},"error: boom\\n");finishRunOnSignalsV1(process.env);console.log("ready");setInterval(()=>{},1000);`;
+ const child=spawn(process.execPath,["-e",script],{env:{...process.env,[RUN_RECORD_POLICY_V1.environmentDirectory]:run.directory},stdio:["ignore","pipe","inherit"]});
+ await once(child.stdout!,"data");
+ writeFileSync(join(run.directory,"run.json"),JSON.stringify({...readRunRecordV1(run.directory),pid:child.pid}));
+ const exit=once(child,"exit");child.kill("SIGTERM");const[,signal]=await exit;
+ expect(signal).toBe("SIGTERM");
+ expect(readRunRecordV1(run.directory)).toMatchObject({state:"failed",exitCode:143,signal:15,firstFailure:{kind:"bun-test",line:"error: boom"}});
+ expect(typeof readRunRecordV1(run.directory)?.durationMs).toBe("number");expect(readRunRecordV1(run.directory)?.result).toContain("error: boom");
 });

@@ -1,8 +1,8 @@
 {
-  "run": ["pinned-task-plan"],
+  "run": ["pinned-task-plan", "current-task-plan"],
   "run-many": ["pinned-task-plan"],
   "affected": ["pinned-task-plan"],
-  "inputs": ["pinned-inputs"],
+  "inputs": ["pinned-inputs", "current-graph"],
   "graph": ["current-graph", "pinned-graph"],
   "show": ["current-graph", "current-catalogue", "pinned-catalogue"]
 }

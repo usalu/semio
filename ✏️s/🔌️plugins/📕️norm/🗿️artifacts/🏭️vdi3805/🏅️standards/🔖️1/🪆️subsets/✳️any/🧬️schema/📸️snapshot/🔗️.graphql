@@ -38,8 +38,6 @@ type Product {
 }
 type ManufacturerCatalog { file: ManufacturerFile! products: [Product!]! extensions: ExtensionFields! }
 type EditionId { year: Int! month: Int! }
-type CatalogIndexEntry { productId: String! sheet: Int! tags: [String!]! dn: Int }
-type CatalogIndex { entries: [CatalogIndexEntry!]! }
 type BoundingBox { minX: Float! minY: Float! minZ: Float! maxX: Float! maxY: Float! maxZ: Float! }
 type GeometryConnection { id: String! medium: String! position: [Float!]! direction: [Float!]! diameterMm: Float }
 type ParametricGeometry { id: String! bbox: BoundingBox! connections: [GeometryConnection!]! parameters: [Vdi3805FloatMapEntry!]! }
@@ -53,7 +51,6 @@ type Vdi3805Snapshot {
   editionProfile: [Vdi3805StringMapEntry!]! @state(class: ARTIFACT)
   correctionAsOf: EditionId! @state(class: ARTIFACT)
   strictMode: Boolean! @state(class: ARTIFACT)
-  index: CatalogIndex! @state(class: ARTIFACT)
   geometry: [Vdi3805GeometryMapEntry!]! @state(class: ARTIFACT)
   curves: [Vdi3805CurveMapEntry!]! @state(class: ARTIFACT)
 }

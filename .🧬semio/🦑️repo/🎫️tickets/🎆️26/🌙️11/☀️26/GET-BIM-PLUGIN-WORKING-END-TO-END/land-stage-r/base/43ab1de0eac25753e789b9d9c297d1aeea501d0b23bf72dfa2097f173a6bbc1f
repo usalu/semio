@@ -1,0 +1,83 @@
+import {spawn} from "node:child_process";
+import {isAbsolute,join} from "node:path";
+import {CARGO_LAND_OVERLAY_VARIABLE_V1} from "../../../../🗂️workspaces/🦀️cargo/🟦️.ts";
+import {rustDoorV1} from "../../../🦀️rust-change/🚦️gate/🟦️.ts";
+import {machineStateDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {withStageOverlayV1,type StageRunPortsV1,type StageRunRequestV1,type StageRunResultV1} from "../🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {refuseStageRunV1,stageRunTextV1} from "../📖️texts/🟦️.ts";
+
+/** 🧿️ The declared Cargo ingress of the stage overlay (`../🧬️schema/🔣️.json`, definition `Cargo`): the program, the stores and configurations of `repo cargo` and the defaults. */
+export const STAGE_CARGO_PROTOCOL_V1=Object.freeze({...schema.definitions.Cargo.const});
+/** 🪆️ One Cargo ingress call in the overlay: the arguments after `--`, the store and configuration of `repo cargo`, the overlay folder it runs in, the environment, a cancellation signal and a receiver of the output lines as they come. */
+export type StageCargoRunV1=Readonly<{root:string;overlay:string;arguments:readonly string[];store:string;configuration:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;line?:(line:string)=>void}>;
+/** 🏁️ How one Cargo ingress call ended: its exit status (`null` when a signal ended it), the signal and everything it wrote to standard output and error. */
+export type StageCargoOutcomeV1=Readonly<{status:number|null;output:string;signal?:string|null}>;
+/** 🔌️ The seams of the Cargo operations of a stage; tests run plain `cargo` instead of the `repo cargo` ingress. */
+export type StageCargoPortsV1=StageRunPortsV1&Readonly<{cargo?:(run:StageCargoRunV1)=>Promise<StageCargoOutcomeV1>}>;
+/** 🎛️ The Cargo selection of a request: the store and configuration of `repo cargo`. */
+export type StageCargoRequestV1=StageRunRequestV1&Readonly<{store?:string;configuration?:string}>;
+
+/** 🧭️ Points the Cargo arguments at the overlay: a relative `--manifest-path` is read from the overlay, and without one the root manifest of the overlay is named, before a `--` of the Cargo arguments, so the live door (whose own root holds other sources) compiles the overlay. */
+export function stageCargoArgumentsV1(run:Pick<StageCargoRunV1,"overlay"|"arguments">):readonly string[]{
+ const flag="--manifest-path",args=[...run.arguments],at=args.findIndex(argument=>argument===flag||argument.startsWith(flag+"="));
+ if(at<0){const end=args.indexOf("--");args.splice(end<0?args.length:end,0,flag,join(run.overlay,"Cargo.toml"));return args;}
+ const inline=args[at]!.startsWith(flag+"="),value=inline?args[at]!.slice(flag.length+1):args[at+1]!;
+ const absolute=isAbsolute(value)?value:join(run.overlay,value);
+ if(inline)args[at]=flag+"="+absolute;else args[at+1]=absolute;
+ return args;
+}
+
+/** 🧾️ The environment without the run of the stage itself, so the inner `repo cargo` opens a run of its own and keeps its own log in the central runs folder like any other run, instead of joining the log of the wrapper (which only records what the wrapper process writes). */
+export const stageCargoOwnRunV1=(environment:NodeJS.ProcessEnv):NodeJS.ProcessEnv=>Object.fromEntries(Object.entries(environment).filter(([name])=>!(STAGE_CARGO_PROTOCOL_V1.runVariables as readonly string[]).includes(name)));
+
+/** 🚪️ How the Cargo ingress is started: from the live door of the checkout, the way the Rust gate of `repo land check` starts it, so the nested `repo cargo` answers to the original Repo build caller issued for the checkout root; only a checkout without a sealed implementation boots the tool cold inside the overlay. */
+export function stageCargoSpawnV1(run:StageCargoRunV1,binary:string=process.env.SEMIO_REPO_BINARY??"repo"):Readonly<{command:string;arguments:readonly string[];cwd:string;environment:NodeJS.ProcessEnv}>{
+ const door=rustDoorV1({root:run.root,overlay:run.overlay},run.environment),head=[STAGE_CARGO_PROTOCOL_V1.program,"--store="+run.store,"--configuration="+run.configuration,"--"];
+ if(door.kind==="overlay")return {command:binary,arguments:[...head,...run.arguments],cwd:run.overlay,environment:stageCargoOwnRunV1(run.environment)};
+ return {command:binary,arguments:[...head,...stageCargoArgumentsV1(run)],cwd:door.cwd,environment:{...stageCargoOwnRunV1(run.environment),[CARGO_LAND_OVERLAY_VARIABLE_V1]:run.overlay,SEMIO_WORKSPACE_ROOT:door.root,SEMIO_MACHINE_STATE_DIRECTORY:machineStateDirectoryV1()??join(run.root,".cache")}};
+}
+
+/** 🩻️ The failure lines of an inner Cargo call: what it ended with (exit status or signal) and the location of its own run log first, then the last lines of its output without the progress and heartbeat lines (`noise` of the protocol), so a compiler diagnostic or a build-entry or tool failure is the tail instead of a wait line. */
+export function stageCargoFailureLinesV1(outcome:StageCargoOutcomeV1,language:"en"|"de"):readonly string[]{
+ const rule=STAGE_CARGO_PROTOCOL_V1,noise=rule.noise.map(pattern=>new RegExp(pattern,"u")),reference=new RegExp(rule.runLine,"u"),all=outcome.output.split("\n").filter(Boolean);
+ const found=all.map(line=>reference.exec(line)).find(match=>match!==null),text=(key:Parameters<typeof stageRunTextV1>[1],values:Record<string,string|number>={})=>stageRunTextV1(language,key,values);
+ const diagnostics=all.filter(line=>!reference.test(line)&&!noise.some(pattern=>pattern.test(line)));
+ return [
+  outcome.signal?text("cargo.signal",{signal:outcome.signal}):text("cargo.status",{status:outcome.status??"-"}),
+  ...found?[text("cargo.run",{id:found[1]!,path:found[2]!})]:[],
+  ...diagnostics.length?[]:[text("cargo.silent")],
+  ...diagnostics.slice(-rule.tailLines)
+ ];
+}
+
+/** 🫐️ Runs one Cargo command through `repo cargo` (the Cargo ingress, tool registry, capacity gate, progress and cancellation) from the door chosen by {@link stageCargoSpawnV1}, over the sources of the overlay; the output lines are forwarded as they arrive. Never touches the stage or the live tree itself. */
+export const stageCargoIngressV1:NonNullable<StageCargoPortsV1["cargo"]>=run=>new Promise((finish,fail)=>{
+ const start=stageCargoSpawnV1(run),child=spawn(start.command,[...start.arguments],{cwd:start.cwd,env:start.environment,stdio:["ignore","pipe","pipe"],windowsHide:true,...run.signal?{signal:run.signal}:{}});
+ let output="",rest="",aborted:Error|undefined;
+ const feed=(chunk:Buffer):void=>{const text=String(chunk);output+=text;rest+=text;const parts=rest.split("\n");rest=parts.pop()!;for(const part of parts)run.line?.(part);};
+ child.stdout.on("data",feed);child.stderr.on("data",feed);
+ child.on("error",error=>{if(run.signal?.aborted)aborted=error;else fail(error);});
+ child.on("close",(status,signal)=>{if(rest)run.line?.(rest);if(aborted)fail(aborted);else finish({status,signal,output});});
+});
+
+/** 🪢️ The environment of a Cargo call: the process environment under the one of the request. */
+export const stageCargoEnvironmentV1=(request:StageRunRequestV1):NodeJS.ProcessEnv=>({...process.env,...request.environment});
+
+/** 🦀️ `repo stage cargo <stage> [--store=] [--configuration=] -- <cargo args>`: runs the Cargo command against the overlay of the stage (live plus stage) through the Cargo ingress, so a large carve is compiled or measured before `repo land`; the output lines are streamed as progress and the last ones are the result, the exit status of Cargo is the verdict, a cancellation ends the child. The stage and the live tree are never written (Cargo writes only into the overlay).
+ * @see ../🔒️lock/🟦️.ts the lock regeneration that runs the same ingress per workspace */
+export async function stageCargoV1(request:StageCargoRequestV1,ports:StageCargoPortsV1={},now:()=>number=Date.now):Promise<StageRunResultV1>{
+ const begin=now(),notice=request.notice??(()=>{}),text=(key:Parameters<typeof stageRunTextV1>[1],values:Record<string,string|number>={})=>stageRunTextV1(request.language,key,values),rule=STAGE_CARGO_PROTOCOL_V1;
+ const store=request.store??rule.defaultStore,configuration=request.configuration??rule.defaultConfiguration;
+ if(!request.files.length)throw refuseStageRunV1("usage","cargo.arguments");
+ if(!(rule.stores as readonly string[]).includes(store))throw refuseStageRunV1("usage","cargo.store",{value:store});
+ if(!(rule.configurations as readonly string[]).includes(configuration))throw refuseStageRunV1("usage","cargo.configuration",{value:configuration});
+ return withStageOverlayV1(request,ports,async overlay=>{
+  const answer=(status:StageRunResultV1["status"],lines:readonly string[]):StageRunResultV1=>({version:1,command:"cargo",stage:request.directory,overlay,status,seconds:Math.round((now()-begin)/100)/10,lines});
+  notice(text("progress.cargo",{arguments:request.files.join(" "),store,configuration}));
+  try{
+   const outcome=await (ports.cargo??stageCargoIngressV1)({root:request.root,overlay,arguments:request.files,store,configuration,environment:stageCargoEnvironmentV1(request),line:notice,...request.signal?{signal:request.signal}:{}});
+   return answer(outcome.status===0?"passed":"failed",outcome.status===0?outcome.output.split("\n").filter(Boolean).slice(-rule.tailLines):stageCargoFailureLinesV1(outcome,request.language));
+  }catch(error){if(request.signal?.aborted)return answer("cancelled",[]);throw error;}
+ });
+}

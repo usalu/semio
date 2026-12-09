@@ -115,7 +115,6 @@ exclude = [
     "🔌️plugins/🔋️energy",
     "🔌️plugins/🔋️energy/🗿️artifacts/🔋️model",
     "🔌️plugins/🔋️energy/🧩️extensions/🌦️epw",
-    "🔌️plugins/🔱️trinity",
     "🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting",
     "🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack",
     "🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪆️graph-query/📦️packages/🦀️rust",

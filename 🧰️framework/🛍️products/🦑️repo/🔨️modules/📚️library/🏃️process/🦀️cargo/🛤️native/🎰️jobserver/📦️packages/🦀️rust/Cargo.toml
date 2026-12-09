@@ -1,0 +1,25 @@
+[package]
+name = "semio-framework-repo-cargo-jobserver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+description = "GNU make compatible job-token pool of one native Cargo run."
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-cargo-jobserver"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json.workspace = true
+
+[dev-dependencies]
+jobserver = "=0.1.35"

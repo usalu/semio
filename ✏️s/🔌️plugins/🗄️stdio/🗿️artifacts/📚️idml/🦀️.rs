@@ -57,3 +57,6 @@ mod artifact_declaration;
 pub use artifact_declaration::{ARTIFACT_DEFINITION_SCHEMA, definition, declaration, artifact_kind, formats, native_codecs, assembly, contribution};
 
 #[path="🏭️issuer/🦀️.rs"]pub mod issuer;
+
+#[path = "📚️examples/🎬️demo/🦀️.rs"]
+pub mod demo_example;

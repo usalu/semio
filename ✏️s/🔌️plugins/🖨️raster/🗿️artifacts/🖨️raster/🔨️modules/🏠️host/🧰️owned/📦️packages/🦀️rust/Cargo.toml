@@ -15,9 +15,14 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "stroke_performance"
+path = "../../🧪️tests/stroke-performance.rs"
+
 [dependencies]
 pack = { workspace = true }
 semio-s-artifact-raster-raster-host-retirement-bounds = { workspace = true }
+semio-s-artifact-raster-raster-host-pixel-pipeline = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl-record = { workspace = true }

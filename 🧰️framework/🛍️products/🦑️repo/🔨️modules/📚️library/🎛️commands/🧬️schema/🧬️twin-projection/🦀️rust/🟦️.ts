@@ -5,6 +5,7 @@
  */
 import { sep } from "node:path";
 import { definitionKey, splitRef, type Node, type SchemaModule } from "../🧩️model/🟦️.ts";
+import { refuseSchemaV1 } from "../../📖️texts/🟦️.ts";
 
 //#region 🔖️Templates
 /** 🧱️ The attribute lines every leaf payload struct carries, then the derive-free `pub struct`. */
@@ -115,7 +116,7 @@ function renderFields(node: Node, scope: RustScope, skip: (key: string, member: 
   for (const [key, member] of Object.entries<Node>(node.properties ?? {})) {
     if (skip(key, member)) continue;
     const type = rustType(member, required.has(key), scope);
-    if (type === undefined && record !== undefined) throw new Error(`[schema twins] ${record}.${key} has no derivable Rust type (an inline enum or an unresolved reference): state it with "x-semio-rust": { "type": "<Rust type>" }.`);
+    if (type === undefined && record !== undefined) throw refuseSchemaV1("failed","twin-projection.schema-twins-has-no-derivable-rust-type",{record:String(record),key:String(key)});
     if (type === undefined) return undefined;
     const note = member["x-semio-rust"];
     const state = typeof member["x-semio-state"] === "string" ? [`#[state(${member["x-semio-state"]})]`] : [];
@@ -142,7 +143,7 @@ export function renderRecordStruct(module: SchemaModule, index: ReadonlyMap<stri
   const note = node?.["x-semio-rust"];
   const derive = stringList(note?.derive);
   if (node === undefined || derive.length === 0) return undefined;
-  if (derive.includes("Default") && SNAPSHOT_MODULE.test(module.dir.split(sep).join("/"))) throw new Error(`[schema twins] ${module.jsonPath}: snapshot record ${rustName(module, key)} derives Default; snapshot entities are constructed explicitly (NO-DEFAULTS).`);
+  if (derive.includes("Default") && SNAPSHOT_MODULE.test(module.dir.split(sep).join("/"))) throw refuseSchemaV1("failed","twin-projection.schema-twins-snapshot-record-derives-default-snapshot",{jsonPath:String(module.jsonPath),rustName:String(rustName(module, key))});
   const fields = renderFields(node, { module, index }, () => false, `${module.jsonPath} ${rustName(module, key)}`);
   if (fields === undefined) return undefined;
   const schema = typeof note?.artifactSchema === "string" ? `#[artifact_schema(id = ${JSON.stringify(note.artifactSchema)})]` : undefined;

@@ -1,4 +1,5 @@
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
+import {lstat} from "node:fs/promises";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
@@ -8,6 +9,7 @@ import {closeReplicaV1,openReplicaV1,publishOnceV1,requireReplicaShapeV1,runV1,s
 
 setDefaultTimeout(120_000);
 const scratch:string[]=[];
+const seen=(root:string,name:string)=>lstat(join(root,name)).catch((error:unknown)=>error as NodeJS.ErrnoException);
 const temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`trust-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const until=async(condition:()=>boolean|Promise<boolean>,milliseconds=30000):Promise<void>=>{const end=Date.now()+milliseconds;while(!await condition()){if(Date.now()>end)throw Error("Timed out");await Bun.sleep(20);}};
@@ -80,11 +82,11 @@ test("the file sweep judges a changed file: hot files and young files are no dri
  try{
   const now=Date.now();
   replica.hot.expire(now+86_400_000);
-  expect(sweptDriftV1(replica,"old.txt",now)).toBe(true);
-  expect(sweptDriftV1(replica,"new.txt",now)).toBe(false);
-  expect(sweptDriftV1(replica,"gone.txt",now)).toBe(true);
+  expect(sweptDriftV1(replica,"old.txt",now,await seen(worktree,"old.txt"))).toBe(true);
+  expect(sweptDriftV1(replica,"new.txt",now,await seen(worktree,"new.txt"))).toBe(false);
+  expect(sweptDriftV1(replica,"gone.txt",now,await seen(worktree,"gone.txt"))).toBe(true);
   replica.hot.note("old.txt",now);
-  expect(sweptDriftV1(replica,"old.txt",now)).toBe(false);
+  expect(sweptDriftV1(replica,"old.txt",now,await seen(worktree,"old.txt"))).toBe(false);
  }finally{await closeReplicaV1(replica);}
 });
 

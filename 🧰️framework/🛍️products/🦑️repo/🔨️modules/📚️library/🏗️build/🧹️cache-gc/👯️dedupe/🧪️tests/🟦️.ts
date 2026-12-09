@@ -146,7 +146,7 @@ test("the dedupe command reports and replaces in the declared places in both lan
  try{
   for(const name of["a","b","c"]){const full=join(workspace,".cache/b/a/m/out",name,"blob");mkdirSync(join(full,".."),{recursive:true});writeFileSync(full,"S".repeat(SIZE));const time=(now-3*DAY)/1000;utimesSync(full,time,time);}
   const run=async(args:string[])=>{const out:string[]=[];const code=await runCacheLedgerCommandV1(args,{workspace,environment:{SEMIO_LANGUAGE:"en"},write:line=>out.push(line),partitions,machinePolicy,leaseDirectory},ports());return{code,out:out.join("\n")};};
-  const english=await run(["dedupe","--dry-run","--lang=en"]),german=await run(["dedupe","--dry-run","--lang=de"]);
+  const english=await run(["dedupe","--dry-run","--language=en"]),german=await run(["dedupe","--dry-run","--language=de"]);
   expect(english.code).toBe(0);expect(english.out).toContain("1 groups of identical files, 3 files");expect(english.out).toContain("would replace 2 by clones");expect(english.out).toContain("Skipping there");
   expect(german.out).toContain("würde 2 durch Klone ersetzen");expect(german.out).toContain("Überspringe there");
   const json=JSON.parse((await run(["dedupe","--dry-run","--json","--area=here"])).out);
@@ -170,17 +170,17 @@ test("the dedupe command explains zero replacements and an unreadable free space
   for(const name of["a","b","c"]){const full=join(workspace,".cache/b/a/m/out",name,"blob");mkdirSync(join(full,".."),{recursive:true});writeFileSync(full,"S".repeat(SIZE));const time=(now-3*DAY)/1000;utimesSync(full,time,time);}
   const run=async(args:string[],extra:Record<string,unknown>)=>{const out:string[]=[];const code=await runCacheLedgerCommandV1(args,{workspace,environment:{SEMIO_LANGUAGE:"en"},write:line=>out.push(line),partitions,machinePolicy,leaseDirectory,...extra},ports());return{code,out:out.join("\n")};};
   const noClone=async()=>false,copy=async(source:string,destination:string)=>{copyFileSync(source,destination);return true;};
-  const english=await run(["dedupe","--lang=en"],{clone:noClone,freeBytes:()=>1000}),german=await run(["dedupe","--lang=de"],{clone:noClone,freeBytes:()=>1000});
+  const english=await run(["dedupe","--language=en"],{clone:noClone,freeBytes:()=>1000}),german=await run(["dedupe","--language=de"],{clone:noClone,freeBytes:()=>1000});
   expect(english.code).toBe(0);expect(english.out).toContain("cannot make copy-on-write clones");expect(english.out).toContain("Replaced 0 files");expect(german.out).toContain("keine Copy-on-Write-Klone");
   const none=JSON.parse((await run(["dedupe","--json"],{clone:noClone,freeBytes:()=>1000})).out).targets[0];
   expect(none.clones).toBe(false);expect(none.plannedReplacements).toBe(0);expect(none.replaced).toBe(0);
-  const unknown=await run(["dedupe","--lang=en"],{clone:copy,freeBytes:()=>undefined}),unknownDe=await run(["dedupe","--lang=de"],{clone:copy,freeBytes:()=>undefined});
+  const unknown=await run(["dedupe","--language=en"],{clone:copy,freeBytes:()=>undefined}),unknownDe=await run(["dedupe","--language=de"],{clone:copy,freeBytes:()=>undefined});
   expect(unknown.out).toContain("free space of this volume could not be read");expect(unknown.out).toContain("the volume gain is unknown");expect(unknown.out).not.toContain("the volume gained");
   expect(unknownDe.out).toContain("freie Platz dieses Volumes konnte nicht gelesen werden");expect(unknownDe.out).toContain("Gewinn des Volumes ist unbekannt");
   const reading=JSON.parse((await run(["dedupe","--json"],{clone:copy,freeBytes:()=>undefined})).out).targets[0];
   expect(reading.clones).toBe(true);expect(reading.volumeGainBytes,"unknown is null, never a zero").toBeNull();
   for(const name of["a","b","c"]){const full=join(workspace,".cache/b/a/m/out",name,"blob");writeFileSync(full,"S".repeat(SIZE));const time=(now-3*DAY)/1000;utimesSync(full,time,time);}
-  let reads=0;const known=await run(["dedupe","--lang=en"],{clone:copy,freeBytes:()=>(reads++===0?1000:1000+2*SIZE)});
+  let reads=0;const known=await run(["dedupe","--language=en"],{clone:copy,freeBytes:()=>(reads++===0?1000:1000+2*SIZE)});
   expect(known.out).toContain("the volume gained 16.00 KiB");expect(known.out).not.toContain("could not be read");
  }finally{rmSync(workspace,{recursive:true,force:true});rmSync(leaseDirectory,{recursive:true,force:true});}
 });
@@ -229,7 +229,7 @@ test("the dedupe command holds the shared lease of the image of the target, refu
   const clone=async(source:string,destination:string)=>{probes.push(await acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:none,timeoutMs:0}).then(lease=>{lease.release();return false;},()=>true));copyFileSync(source,destination);return true;};
   const done=await run(["dedupe"],{leaseDirectory,clone,freeBytes:()=>undefined});
   expect(done.code).toBe(0);expect(probes.length).toBeGreaterThan(0);expect(probes.every(Boolean),"every clone ran inside the lease of the image of the target").toBe(true);
-  const failing=await run(["dedupe","--lang=de"],{leaseDirectory,clone:async(source:string,destination:string)=>{if(destination.endsWith(".clone")){copyFileSync(source,destination);return true;}throw new Error("boom");},freeBytes:()=>undefined});
+  const failing=await run(["dedupe","--language=de"],{leaseDirectory,clone:async(source:string,destination:string)=>{if(destination.endsWith(".clone")){copyFileSync(source,destination);return true;}throw new Error("boom");},freeBytes:()=>undefined});
   expect(failing.code,"a failing step is reported per file, the run goes on").toBe(1);expect(failing.out).toContain("boom");
  }finally{rmSync(workspace,{recursive:true,force:true});rmSync(leaseDirectory,{recursive:true,force:true});}
 });

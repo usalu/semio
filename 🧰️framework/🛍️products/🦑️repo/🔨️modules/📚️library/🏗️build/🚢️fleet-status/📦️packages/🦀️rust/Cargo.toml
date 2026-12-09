@@ -1,0 +1,14 @@
+[package]
+name = "semio-framework-repo-fleet-status"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../.."
+description = "The pure core of repo fleet status: facts in, report and rendering out."
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+serde_json.workspace = true

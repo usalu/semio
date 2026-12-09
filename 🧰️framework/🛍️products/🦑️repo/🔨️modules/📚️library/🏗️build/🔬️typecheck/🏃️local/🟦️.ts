@@ -12,10 +12,11 @@ import {refuseTypecheckV1,type TypecheckLanguageV1,typecheckTextV1} from "../�
 import {typecheckCacheDirectoryV1,typecheckCompileV1,typecheckHeapMegabytesV1,type TypecheckDiagnosticV1,type TypecheckResultV1,type TypecheckRunOptionsV1,type TypecheckPortsV1} from "../🟦️.ts";
 import {typecheckSelectionPathsV1} from "../🔏️configuration/🟦️.ts";
 import {nativeTypecheckCompileV1} from "../⚙️compiler/🟦️.ts";
-import {cargoGeneratorSourcesV1,readAskedOwnersV1,typecheckProgramOutputsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckDeclarationPathsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1,type WasmProducerV1} from "../🏭️generated-inputs/🟦️.ts";
+import {cargoGeneratorSourcesV1,readAskedOwnersV1,typecheckProgramOutputsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckResolveDeclarationsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1,type WasmProducerV1} from "../🏭️generated-inputs/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
 import schema from "./🔣️.json" with {type:"json"};
 import observations from "../🏭️generated-inputs/📊️observations/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const port=schema.definitions.Port.const,exchangeSchema={...schema,definitions:{...schema.definitions,...observations.definitions}};
 type WasmOutput=WasmProducerV1&{specifier:string};
@@ -39,9 +40,10 @@ export async function nativeLocalTypecheckV1(root:string,directory:string,option
  const generatorCache=ports.generatorCacheDirectory??start.cache;
  const notice=ports.notice??(()=>{}),projects=new Set([policy.fallback.id,...policy.projects.map(row=>row.id)]);
  const script=resolve(root,policy.compiler.script);
- const result=await receiveOrOpenScriptProcessInvocationV1(process.env,"typecheck",original=>withContainedScriptInvocationV1(original,scope=>withIssuedResourceControlV1(scope,"typecheck:local",policy.budgetMs,async control=>{
+ const result=await receiveOrOpenScriptProcessInvocationV1(process.env,"typecheck",original=>withContainedScriptInvocationV1(original,scope=>withIssuedResourceControlV1(scope,"typecheck:local",policy.workflowBudgetMs,async control=>{
   let seenRecord=false,project="",produced:readonly string[]=[];
   let eligible=new Set<string>(),imported:string[]=[];
+  let declarations:Awaited<ReturnType<typeof typecheckResolveDeclarationsV1>>|undefined;
   let prepared:Readonly<{status:number|null;output:string;selection:string}>|undefined;
   const contracts=ports.producerIndex?.contracts??readGeneratorContractsV1();
   const compile=async(id:string,selection:string,listOnly:boolean,includeProgram=false)=>{
@@ -82,6 +84,7 @@ export async function nativeLocalTypecheckV1(root:string,directory:string,option
      else if(frame.kind==="prepare"){
       project=frame.project;
       produced=[];
+      declarations=undefined;
       prepared=undefined;
       let outcome:Awaited<ReturnType<typeof compile>>|undefined;
       try{outcome=await compile(project,frame.selection,false,true);}catch{checkResourceLeaseControl(control);}
@@ -109,16 +112,17 @@ export async function nativeLocalTypecheckV1(root:string,directory:string,option
       await produce(targets,control.signal,target=>{
        checkResourceLeaseControl(control);
        const row=observed.get(target);
-       if(!row)throw Error("Unexpected generated owner settlement: "+target);
+       if(!row)throw refuseBuildV1("invalid","typecheck.unexpected-generated-owner-settlement",{target:String(target)});
        writeAskedOwnersV1(generatorCache,[row]);
        observed.delete(target);
       });
-      if(observed.size)throw Error("Generated owners did not settle: "+[...observed.keys()].join(", "));
+      if(observed.size)throw refuseBuildV1("invalid","typecheck.generated-owners-did-not-settle",{value:[...observed.keys()].join(", ")});
       produced=targets;
      }else if(frame.kind==="compile"){
       if(project!==frame.project)throw Error(invalid);
       const outcome=prepared?.selection===frame.selection?prepared:await compile(project,frame.selection,false);
       prepared=undefined;
+      await declarations?.recheck();
       answer={...answer,status:outcome.status,output:outcome.output};
      }
      else if(frame.kind==="missing"){
@@ -130,7 +134,8 @@ export async function nativeLocalTypecheckV1(root:string,directory:string,option
        notice(typecheckTextV1(language,"progress.generate",{count:targets.length,targets:targets.join(", ")}));
        await produce(targets,control.signal);
       }
-      answer={...answer,retry:producers.length>0,paths:typecheckDeclarationPathsV1(root,producers,live)};
+      declarations=await typecheckResolveDeclarationsV1(root,producers,live,undefined,control.signal);
+      answer={...answer,retry:producers.length>0,paths:declarations.paths};
      }else if(frame.kind==="imported"){
       imported=[...typecheckImportedOwnersV1(root,frame.diagnostics.map(row=>row.file),contracts,produced)];
       const roots=contracts.filter(row=>imported.includes(row.target)).flatMap(row=>row.roots);

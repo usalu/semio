@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Condvar, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
+#[path = "🗝️shared-verdict/🦀️.rs"]
+pub mod shared_verdict;
+
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("store gate schema"));
 
 /// ⏱️ Returns the authored upper wait bound for a Store observation.
@@ -72,6 +75,13 @@ pub fn probe(root: &Path) -> &'static str { probe_observed(root,None) }
 
 /// 🛑️ Shares the in-flight directory observation while each caller keeps its own deadline and shutdown signal.
 pub fn probe_observed(root:&Path,cancelled:Option<&dyn Fn()->bool>)->&'static str{
+    if let Some(access) = shared_verdict::read(root) { return access; }
+    let access = probe_fresh(root, cancelled);
+    if access != "stalled" || !cancelled.is_some_and(|stop| stop()) { shared_verdict::write(root, access); }
+    access
+}
+
+fn probe_fresh(root:&Path,cancelled:Option<&dyn Fn()->bool>)->&'static str{
     let path = root.to_path_buf();
     probe_at(root, deadline(), cancelled, move |listing| {
         let denied = |error: io::Error| if error.kind() == io::ErrorKind::PermissionDenied { "denied" } else { "missing" };

@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
-const SCHEMA: &str = include_str!("../../🧬️schema/📊️fleet/🔣️.json");
+const SCHEMA: &str = include_str!("../../🧬️schema/📊️fleet/🗜️runtime/🔣️.json");
 
 /// 📍️ One point of a series: `[start, width, min, max, mean, last]` in milliseconds and the unit of its metric.
 pub type Point = [f64; 6];
@@ -289,6 +289,31 @@ pub struct Detail {
     pub groups: Vec<Group>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub readiness: Option<WorkerDiagnosis>,
+}
+
+/// 🚨 A reader of the fleet status that failed or missed its budget, with the reason it gave.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StatusFailure {
+    pub id: String,
+    pub error: String,
+}
+
+/// 🩺 The fleet status the daemon read natively: the summary lines by language (`en`, `de`), the readers still running and the readers whose last read failed; sections of a failed reader keep their last good facts.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StatusView {
+    pub at_ms: u64,
+    pub lines: std::collections::BTreeMap<String, Vec<String>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refreshing: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub failed: Vec<StatusFailure>,
+}
+
+impl StatusView {
+    /// 🗣️ The summary lines in `language`; an unknown language shows none.
+    pub fn lines_in(&self, language: &str) -> &[String] { self.lines.get(language).map_or(&[], Vec::as_slice) }
 }
 
 /// 📸️ What the daemon tells the dashboard: the rows of the overview and, on request, the drill-down of one origin.

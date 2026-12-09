@@ -129,6 +129,30 @@
           "emoji-project-json.json.records",
           "test-cases.json.records"
         ],
+        "retirementSelection": {
+          "selections": "inference/selections",
+          "progress": "inference/progress",
+          "roles": {
+            "publication": "^inference/selections/[a-f0-9]{64}/inference/(?:emoji-project-json|test-cases)\\.publication\\.json$",
+            "receipt": "^inference/selections/[a-f0-9]{64}/inference/(?:emoji-project-json|test-cases)\\.receipt\\.json$",
+            "analysis": "^inference/selections/[a-f0-9]{64}/sa/[a-f0-9]{2}/[a-f0-9]{64}\\.json\\.br(?:\\.[0-9]+\\.tmp)?$",
+            "progress": "^inference/progress/[a-f0-9]{64}/[a-f0-9]{2}\\.pack(?:\\.tmp)?$"
+          },
+          "order": [
+            "newest-write-ascending",
+            "identity-ascending"
+          ],
+          "references": [
+            "plan",
+            "pin",
+            "lease",
+            "idle",
+            "foreign"
+          ],
+          "lowWaterBytes": 1073741824,
+          "maximumUnits": 65536,
+          "maximumUnitFiles": 1048576
+        },
         "maximumRequestBytes": 65536,
         "maximumClosurePasses": 2,
         "maximumResultBytes": 16777216,
@@ -489,6 +513,68 @@
         }
       }
     },
+    "SelectionUnit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "bytes",
+        "newestMs",
+        "references"
+      ],
+      "properties": {
+        "identity": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "newestMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "references": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 5,
+          "items": {
+            "enum": [
+              "plan",
+              "pin",
+              "lease",
+              "idle",
+              "foreign"
+            ]
+          }
+        }
+      }
+    },
+    "SelectionPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetBytes",
+        "units"
+      ],
+      "properties": {
+        "targetBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "units": {
+          "type": "array",
+          "maxItems": 65536,
+          "items": {
+            "$ref": "#/definitions/SelectionUnit"
+          }
+        }
+      }
+    },
     "RetirementState": {
       "type": "object",
       "additionalProperties": false,
@@ -595,7 +681,11 @@
                   "index",
                   "precision",
                   "cargo-receipt",
-                  "member-index"
+                  "member-index",
+                  "publication",
+                  "receipt",
+                  "analysis",
+                  "progress"
                 ]
               },
               "hash": {

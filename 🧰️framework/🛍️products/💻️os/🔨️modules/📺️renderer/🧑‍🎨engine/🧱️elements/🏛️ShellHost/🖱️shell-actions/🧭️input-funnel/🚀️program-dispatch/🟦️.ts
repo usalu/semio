@@ -5,7 +5,7 @@ import { subscribeWorkspaceClipboardWrites } from "../../../../🔌️PluginRunt
 import { type ShellDialogOriginV1 } from "../../../🗨️dialog-origin/🟦️.ts";
 import { type ActionDispatchLifecycleV1, SemioFaultError, SURFACE_FAULT_CODES, resolveUiDirtyScope, hostArmedViewContext } from "@semio-tech/framework";
 import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../../🪟️spawned-program/🟦️.ts";
-import { causalOrderKeyV1, inputCommitReceiptV1, inputDiagnosticV1, inputOriginNotifiesV1, type InputOriginV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
+import { causalOrderKeyV1, faultRefusalDetailV1, inputCommitReceiptV1, inputDiagnosticV1, inputOriginNotifiesV1, type InputOriginV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { historyRefreshNeededV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { appFaultNoticeV1, guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1, historyFaultNoticeV1, historyInputDraftDispositionV1, historyOutputNoticeV1, historySilentRefusalOfFaultV1, historySilentRefusalOfOutputV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -56,7 +56,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
   if (undeclared !== null) {
     const notice = settledFaultNoticeV1(undeclared, targetSession.app, uiTerminologyRef.current);
     core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
-    return refuse("dispatch-failed", notice.code, true);
+    return refuse("dispatch-failed", faultRefusalDetailV1(notice.code, undeclared.message), true);
   }
   if (directBrowserActor !== null) {
     for (let attempt = 0; ; attempt += 1) try {
@@ -72,7 +72,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       if (guestRefusal !== null) {
         const notice = settledFaultNoticeV1(guestRefusal, targetSession.app, uiTerminologyRef.current);
         if (inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
-        return refuse("dispatch-failed", notice.code, true);
+        return refuse("dispatch-failed", faultRefusalDetailV1(notice.code, guestRefusal.message), true);
       }
       return applied(result.commit ?? undefined);
     } catch (actionError) {
@@ -83,7 +83,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       if (reason === "mutation-rejected") core.showMutationRejectedNotice((actionError as SemioFaultError).fault);
       const appNotice = reason === "dispatch-failed" && actionError instanceof SemioFaultError ? appFaultNoticeV1(actionError.fault, targetSession.app, uiTerminologyRef.current) : null;
       if (appNotice !== null && inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
-      const outcome = refuse(reason, appNotice?.code ?? detail, reason === "mutation-rejected" || appNotice !== null, diagnostic, draftDisposition);
+      const outcome = refuse(reason, appNotice === null ? detail : faultRefusalDetailV1(appNotice.code, detail), reason === "mutation-rejected" || appNotice !== null, diagnostic, draftDisposition);
       if (propagateFailure) throw actionError;
       return outcome;
     }
@@ -174,9 +174,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
         continue;
       }
       if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault), undefined, passiveLoadCancellation?.(completion.fault.fault.code) ? "debug" : "warning"), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
-      if (startedOperation !== undefined && completion === null) {
-        return programInputResultV1(refuse("completion-unconfirmed"), settledProgramOutputV1(response.output, true, null));
-      }
+      if (startedOperation !== undefined && completion === null) return programInputResultV1(refuse("completion-unconfirmed"), settledProgramOutputV1(response.output, true, null));
       if (!ownsEffects) return programInputResultV1(applied(), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
       const loadRefusal = documentLoadRefusalDetailV1(actionOwner);
       if (loadRefusal !== undefined) return programInputResultV1(refuse("not-applied", loadRefusal, true), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
@@ -203,10 +201,10 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       outcome = refuse("dispatch-failed", silentRefusal, true, diagnostic, draftDisposition);
     } else if (historyNotice !== null) {
       core.showTransientNotice(historyNotice.text, historyNotice.kind, historyNotice.code);
-      outcome = refuse("dispatch-failed", historyNotice.code, true, diagnostic, draftDisposition);
+      outcome = refuse("dispatch-failed", faultRefusalDetailV1(historyNotice.code, (actionError as SemioFaultError).fault.message), true, diagnostic, draftDisposition);
     } else if (appNotice !== null) {
       if (inputOriginNotifiesV1(entry.provenance.origin)) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
-      outcome = refuse("dispatch-failed", appNotice.code, true, diagnostic);
+      outcome = refuse("dispatch-failed", faultRefusalDetailV1(appNotice.code, (actionError as SemioFaultError).fault.message), true, diagnostic);
     } else if (dropForSealedInstance(plugin, targetSession, "action failure", action.action)) {
       outcome = refuse("instance-sealed", `${targetSession.pluginId}#${targetSession.instanceId}`);
     } else if (dropForRetiredInstance(targetSession, `action ${action.action}`, actionError)) {

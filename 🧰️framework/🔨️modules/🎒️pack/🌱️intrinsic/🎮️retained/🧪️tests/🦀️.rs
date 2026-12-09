@@ -1,6 +1,8 @@
 //! 🧪️ Neutral wire vectors and original intrinsic values exercise bounded reconstruction.
 use super::*;
 use serde_json::Value;
+use semio_framework_replication_codec::PackLimits;
+use semio_framework_pack_record_retained::RetainedValueCursor;
 use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneStep};
 use semio_framework_value::{RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll};
 use semio_framework_value_testing_effect_bank::{EffectBank,Wallet};
@@ -164,4 +166,89 @@ fn original_intrinsic_paid_frontiers_preserve_bytes_and_match_json(){
   }
   let output=cursor.take_output().expect("original funded grammar completes");assert_eq!(Value::from(&output),row["expected"]);assert_eq!(cursor.admitted_bytes(),total);close(&mut cursor);drop(output);
  }
+}
+
+/// 🧮️ One authored Puzzle-like node: 17 scalar fields plus two nested handles of 11 fields each.
+fn material_node(index:usize)->Value{
+ let handle=|tag:&str|{let mut map=serde_json::Map::new();for field in 0..11{map.insert(format!("{tag}Field{field}"),if field%3==0{Value::from(format!("{tag}-{index}-{field}"))}else{Value::from(index*7+field)});}Value::Object(map)};
+ let mut map=serde_json::Map::new();map.insert("id".into(),Value::from(format!("node-{index}")));
+ for field in 0..16{map.insert(format!("field{field}"),if field%2==0{Value::from(format!("value-{index}-{field}"))}else{Value::from(index as f64*0.25+field as f64)});}
+ map.insert("inputs".into(),handle("in"));map.insert("outputs".into(),handle("out"));Value::Object(map)
+}
+fn material_command(nodes:usize)->DslValue{DslValue::from(&serde_json::json!({"address":{"actionId":"importSnapshot"},"args":{"payload":{"schema":"board.v1","nodes":(0..nodes).map(material_node).collect::<Vec<_>>()}}}))}
+/// 📏️ Drives the original paid parser one item at a time under a finite item stock and returns (items, copied bytes, steps).
+fn paid_parse(bytes:&[u8])->(usize,usize,usize,DslValue,RetainedIntrinsicBody<'_>){
+ let mut cursor=turn(stock(),|effect|RetainedIntrinsicBody::new(RetainedIntrinsicInput::Borrowed(bytes),Default::default(),1<<28,effect)).0.unwrap();let(mut items,mut copied,mut steps)=(0,0,0);
+ for _ in 0..50_000_000{
+  let demand=cursor.original_step_demands().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<24,maximum_release_bytes:0,maximum_depth:demand.depth.max(8)};
+  let(call,_,_)=turn(grant,|effect|cursor.advance_original_step(effect,false));assert!(call.progress.fits(grant));items+=call.progress.copied_items;copied+=call.progress.copied_bytes;steps+=1;if call.result.unwrap().complete{break}
+ }
+ let output=cursor.take_output().expect("complete");(items,copied,steps,output,cursor)
+}
+
+#[test]
+fn original_intrinsic_parse_of_a_512_node_import_costs_few_items_per_node(){
+ let value=material_command(512);let mut callback=|_|true;let mut control=semio_framework_value::NativeEncodeControl::new(1<<26,&mut callback);let bytes=semio_framework_pack_record::intrinsic::encode_body(&value,&Default::default(),&mut control).unwrap();
+ let(items,copied,steps,output,mut cursor)=paid_parse(&bytes);
+ eprintln!("MEASURE wire={} items={items} copiedBytes={copied} steps={steps} perNodeItems={}",bytes.len(),items/512);
+ assert_eq!(output,value);close(&mut cursor);
+ assert!(items<=512*PER_NODE_ITEM_BOUND,"{items} items for 512 nodes exceeds {PER_NODE_ITEM_BOUND} per node");
+ assert!(copied<=bytes.len()*16,"{copied} copied bytes for {} wire bytes",bytes.len());
+}
+const PER_NODE_ITEM_BOUND:usize=4;
+
+/// 📏️ Retires the parsed command under one item per paid step and returns the items it paid.
+fn paid_retirement(value:DslValue)->usize{
+ let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::new(value).map_err(|(error,_)|error).unwrap();let mut items=0;
+ for _ in 0..50_000_000{
+  if owner.terminal_is_empty(){return items}
+  let demand=owner.selected_demand(1<<20).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes.max(1<<20),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes.max(1<<24),maximum_depth:demand.depth.max(8)};
+  if let RetainedWorkPoll::Complete(done)=invoked(grant,|effect|owner.step(1<<20,effect)){let step=done.result.unwrap_or_else(|_|panic!("retirement refused"));items+=match step{RetainedCloneStep::Complete(p)|RetainedCloneStep::Progress(p)=>p.copied_items};}
+ }
+ panic!("retirement did not terminate")
+}
+/// 🧾️ The authored file-picker and inline route: one import command whose argument is the whole JSON text of 512 nodes.
+fn text_import_command()->(DslValue,usize){
+ let nodes=(0..512).map(material_node).collect::<Vec<_>>();let mut text=serde_json::to_string(&serde_json::json!({"schema":"board.v1","nodes":nodes})).unwrap();while text.len()<207_631{text.push(' ')}
+ let length=text.len();(DslValue::from(&serde_json::json!({"address":{"actionId":"importSnapshot"},"arguments":{"payload":text}})),length)
+}
+/// 🎯️ The finite constrained stock one Source tenure is granted (`operationSource.maximumItems` of the guest IO law).
+const CONSTRAINED_ITEM_STOCK:usize=64_000;
+
+#[test]
+fn original_intrinsic_text_import_of_512_nodes_fits_a_small_fraction_of_the_constrained_stock(){
+ let(value,text_bytes)=text_import_command();let mut callback=|_|true;let mut control=semio_framework_value::NativeEncodeControl::new(1<<26,&mut callback);let bytes=semio_framework_pack_record::intrinsic::encode_body(&value,&Default::default(),&mut control).unwrap();
+ let(items,copied,_,output,mut cursor)=paid_parse(&bytes);eprintln!("MEASURE text wire={} text={text_bytes} items={items} copiedBytes={copied}",bytes.len());
+ assert_eq!(output,value);close(&mut cursor);let retired=paid_retirement(output);eprintln!("MEASURE text retirement items={retired}");
+ assert!(items*16<=CONSTRAINED_ITEM_STOCK,"{items} parse items for a {text_bytes}-byte import");
+ assert!(items<=bytes.len()/64,"{items} parse items for {} wire bytes: more than one item per 64 bytes",bytes.len());
+ assert!(copied<=bytes.len()*8,"{copied} copied bytes for {} wire bytes",bytes.len());
+ assert!(retired<=64,"{retired} retirement items for one text payload");
+}
+
+/// ⚖️ LAW (language-neutral fixture `🥞️releasable-limits`): the limits a parse is admitted under keep its whole value stack and every segment within the release ceiling of the grant that must later retire it, and a body parsed under them retires within a bounded number of steps under exactly that grant; the same body parsed under the unnarrowed default depth is quoted a stack release no step of the grant can fund and retires in no step at all.
+#[test]
+fn retained_intrinsic_limits_keep_every_backing_releasable_under_the_grant_that_retires_it(){
+ let law:Value=serde_json::from_str(include_str!("🥞️releasable-limits/🔣️.json")).unwrap();
+ let unit=|name:&str|law["grant"][name].as_u64().unwrap() as usize;
+ let bytes=hex(law["body"].as_str().unwrap());
+ for row in law["cases"].as_array().unwrap(){
+  let id=row["id"].as_str().unwrap();let release=row["releaseBytes"].as_u64().unwrap() as usize;
+  let mut limits=PackLimits::default();limits.max_depth=row["maxDepth"].as_u64().unwrap() as u16;limits.max_segment_len=row["maxSegmentLen"].as_u64().unwrap();
+  let Some(expected)=row["expected"].as_object() else{assert!(limits_releasable_within(limits,release).is_err(),"{id}");continue};
+  let narrowed=limits_releasable_within(limits,release).unwrap_or_else(|error|panic!("{id}: {error:?}"));
+  assert_eq!((narrowed.max_depth as u64,narrowed.max_segment_len),(expected["maxDepth"].as_u64().unwrap(),expected["maxSegmentLen"].as_u64().unwrap()),"{id}");
+  let stack=RetainedValueCursor::stack_bytes_for_depth(narrowed.max_depth);assert_eq!(stack as u64,expected["stackBytes"].as_u64().unwrap(),"{id}");assert!(stack<=release,"{id}");
+  let grant=RetainedCloneGrant{maximum_items:unit("maximumItems"),maximum_copy_bytes:unit("maximumCopyBytes"),maximum_capacity_bytes:unit("maximumCapacityBytes"),maximum_release_bytes:release,maximum_depth:unit("maximumDepth")};
+  let bound=64;let mut open=turn(stock(),|effect|RetainedIntrinsicBody::new(RetainedIntrinsicInput::Borrowed(&bytes),narrowed,1<<24,effect)).0.unwrap();
+  for _ in 0..100000{if turn(stock(),|effect|open.advance(1,false,effect)).0.unwrap().complete{break}}
+  let mut steps=0;while !open.terminal_is_empty(){steps+=1;assert!(steps<=bound,"{id}: the body is still open after {steps} steps of the grant that bounds its limits");let step=invoked(grant,|effect|open.close_original_step(effect)).result.unwrap();assert!(step.progress().fits(grant),"{id}");assert!(step.progress()!=Default::default()||open.terminal_is_empty(),"{id}: a step of the grant moved nothing before the body was retired");}
+ }
+ let grant=RetainedCloneGrant{maximum_items:unit("maximumItems"),maximum_copy_bytes:unit("maximumCopyBytes"),maximum_capacity_bytes:unit("maximumCapacityBytes"),maximum_release_bytes:1<<20,maximum_depth:unit("maximumDepth")};
+ let mut unbounded=PackLimits::default();unbounded.max_depth=4096;
+ let mut open=turn(stock(),|effect|RetainedIntrinsicBody::new(RetainedIntrinsicInput::Borrowed(&bytes),unbounded,1<<24,effect)).0.unwrap();
+ for _ in 0..100000{if turn(stock(),|effect|open.advance(1,false,effect)).0.unwrap().complete{break}}
+ let mut stalled=false;for _ in 0..4096{if open.terminal_is_empty(){break}let step=invoked(grant,|effect|open.close_original_step(effect)).result.unwrap();if step.progress()==Default::default()&&open.original_close_demands(grant.maximum_copy_bytes).unwrap().release_bytes>grant.maximum_release_bytes{stalled=true;break}}
+ assert!(stalled,"the unnarrowed default depth must quote a release the grant cannot fund");
+ let covering=RetainedCloneGrant{maximum_release_bytes:1<<30,..grant};for _ in 0..100000{if open.terminal_is_empty(){break}invoked(covering,|effect|open.close_original_step(effect)).result.unwrap();}assert!(open.terminal_is_empty());
 }

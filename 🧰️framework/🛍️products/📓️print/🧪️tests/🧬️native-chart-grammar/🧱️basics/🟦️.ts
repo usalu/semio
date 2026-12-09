@@ -3,7 +3,7 @@
  * @see ../🧰️grammar-kit/🟦️.ts — the equality check
  * @see ../🟦️.ts — the native grammar run that calls these compilations
  */
-import { nativeControlPdfPaint } from "../🎨️paint/🟦️.ts";
+import { nativeControlPdfPaint } from "../../../🔨️modules/🎨️native-pdf-paint/🟦️.ts";
 import { PRINT_PDF_OPS_V1 as OPS, printPdfPageV1, printPdfNameV1 } from "../../../📦️artifacts/📖️pdf/🟦️.ts";
 import type { CompiledPrintProbeV1 } from "../../../🔨️modules/🖨️tectonic-template-compilation/🟦️.ts";
 import { withPrintScratchV1, type PrintExecutionV1 } from "../../../📦️artifacts/🎛️operation/🟦️.ts";
@@ -11,7 +11,7 @@ import { deepStrictEqual } from "node:assert";
 import type { VizChartSnapshot } from "../../../🧬️schema/📸️snapshot/🟦️.ts";
 import { changeVizChartValue } from "../../../🧬️schema/🧬️mutations/🟦️.ts";
 import { applyVizChartDiff, inverseVizChartDiff } from "../../../🧬️schema/🔀️diff/🟦️.ts";
-import legendVectors from "../../🎬️render-scene/🔣️legend.json";
+import legendVectors from "../../🎬️render-scene/🧫️fixtures/🔣️legend.json";
 import { legendSpecifications } from "../../🎬️render-scene/🧭️legend/🟦️.ts";
 import { inferVizChart } from "../../../🔨️modules/🏠️host/💡️inferences/🟦️.ts";
 import { validateVizChartSpecification } from "@semio-tech/print-viz-inference";
@@ -23,19 +23,19 @@ import { scaleLinear, scaleDiverging, scaleSqrt, scaleThreshold } from "d3-scale
 import { line } from "d3-shape";
 import { path as d3Path } from "d3-path";
 import { rgb, color as d3Color } from "d3-color";
-import unknownRender from "../../🎨️authored-color-scales/❔️render.json";
-import unknownVectors from "../../🎨️authored-color-scales/❔️unknown.json";
+import unknownRender from "../../🎨️authored-color-scales/🧫️fixtures/❔️render.json";
+import unknownVectors from "../../🎨️authored-color-scales/🧫️fixtures/❔️unknown.json";
 import { authoredUnknownScaleChecks } from "../../🎨️authored-color-scales/🟦️.ts";
 import { interpolateRgb, interpolateNumber } from "d3-interpolate";
 import { sort, max } from "d3-array";
 import { polygonContains } from "d3-polygon";
 import { geoEquirectangular } from "d3-geo";
 import { compileVizProbeDocument, withCompiledVizProbeDocumentV1 } from "../../../🔨️modules/🧪️viz-probe/🟦️.ts";
-import fixture from "../🔣️.json";
+import fixture from "../🧫️fixtures/🔣️.json";
 import chartSchema from "../../../🧬️schema/🔣️.json";
 import nativeControlSchema from "../../../🧬️schema/✅️native-controls/🔣️.json";
 import Ajv2020 from "ajv";
-import arrowVectors from "../➡️arrows.json";
+import arrowVectors from "../🧫️fixtures/➡️arrows.json";
 import { equal } from "../🧰️grammar-kit/🟦️.ts";
 
 /** ❔️ Executes the same typed unknown-scale vectors through TeX and the independent D3 reference. */

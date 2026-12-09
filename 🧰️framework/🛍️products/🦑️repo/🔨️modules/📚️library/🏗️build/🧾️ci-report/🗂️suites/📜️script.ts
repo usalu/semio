@@ -76,9 +76,9 @@ export function defaultCiSuitePortsV1(environment:Readonly<Record<string,string|
 
 /** 🚦️ Runs one command of the sweep; the exit code is 1 for a failed verdict and 2 for a usage problem. */
 export async function runCiSuitesCommandV1(argv:readonly string[],environment:Readonly<Record<string,string|undefined>>,write:(text:string)=>void,ports:CiSuiteRunPortsV1=defaultCiSuitePortsV1(environment),signal?:AbortSignal):Promise<number>{
- const command=argv[0],flag=argv.indexOf("--lang");
+ const command=argv[0],flag=argv.indexOf("--language");
  let language:CiSuiteLanguageV1;
- try{language=resolveLanguageV1(CATALOG_LANGUAGES_V1,flag<0?[]:["--lang",argv[flag+1]??""],environment).language as CiSuiteLanguageV1;}catch(error){write(`${(error as Error).message}\n`);return 2;}
+ try{language=resolveLanguageV1(CATALOG_LANGUAGES_V1,flag<0?[]:["--language",argv[flag+1]??""],environment).language as CiSuiteLanguageV1;}catch(error){write(`${(error as Error).message}\n`);return 2;}
  if(command===undefined||!(command in flags)){write(ciSuiteTextV1(language,"usage")+"\n");return command===undefined||command==="--help"?0:2;}
  try{
   const values=parse(command,argv.slice(1)),host=(values.get("host")??process.platform) as CiSuiteHostV1;

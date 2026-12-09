@@ -1,0 +1,18 @@
+# 🏎️ Optimised browser profile for the FEM wasm component: no debug assertions or overflow checks, full optimisation, so guest turns stop dominating interaction latency.
+[profile.browser]
+inherits = "release"
+opt-level = 3
+debug = 0
+debug-assertions = false
+overflow-checks = false
+codegen-units = 16
+incremental = false
+lto = false
+strip = "symbols"
+trim-paths = "object"
+
+[profile.browser.build-override]
+opt-level = 0
+debug = 0
+codegen-units = 256
+incremental = false

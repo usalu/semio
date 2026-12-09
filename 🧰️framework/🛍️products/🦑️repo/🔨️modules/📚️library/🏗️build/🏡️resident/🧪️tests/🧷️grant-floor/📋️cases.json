@@ -6,6 +6,10 @@
     "unlearnedMegabytes": 2048,
     "measuredBasisPoints": 11500
   },
+  "headroomOnly": [
+    {"usedMegabytes":5781,"reservedMegabytes":5054,"minimumMegabytes":6553},
+    {"usedMegabytes":5901,"reservedMegabytes":5054,"minimumMegabytes":6553}
+  ],
   "bookings": [
     {
       "id": "worker measured at 4490 MB on the 16 GB host is booked at 5164 MB although a shrunk grant of 1838 MB was declared",

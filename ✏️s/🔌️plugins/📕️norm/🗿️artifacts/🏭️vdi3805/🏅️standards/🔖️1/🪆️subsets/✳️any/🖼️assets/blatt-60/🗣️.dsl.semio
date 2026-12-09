@@ -17,10 +17,7 @@ products [id:TEXT identity:REC title:TABLE sheet:UINT records:TABLE configuratio
 }
 edition-profile={
 }
-correction-as-of=year=2026 month=4 index=
-entries [product-id:TEXT sheet:UINT tags:LIST dn:UINT] {
-  SOC-01 60 [ "Unterputzsteckdose" "Flush-mounted socket" ] _
-}
+correction-as-of=year=2026 month=4
 geometry={
 }
 curves={

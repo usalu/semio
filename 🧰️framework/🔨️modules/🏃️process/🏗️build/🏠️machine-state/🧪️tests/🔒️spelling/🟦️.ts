@@ -19,7 +19,7 @@ function* sources(directory:string):Generator<string>{
 describe("machine state spelling",()=>{
  test("no source joins the checkout root with .cache or .nx outside the resolver",()=>{
   const offenders:string[]=[];
-  for(const scope of scopes)for(const file of sources(scope))for(const found of readFileSync(file,"utf8").matchAll(SPELLING))if(!FIRST_ARGUMENTS_OF_OTHER_ROOTS.has(found[1]!.trim()))offenders.push(`${file.slice(framework.length)}: ${found[0].slice(0,80)}`);
+  for(const scope of scopes)for(const file of sources(scope))if(file!==resolver)for(const found of readFileSync(file,"utf8").matchAll(SPELLING))if(!FIRST_ARGUMENTS_OF_OTHER_ROOTS.has(found[1]!.trim()))offenders.push(`${file.slice(framework.length)}: ${found[0].slice(0,80)}`);
   expect(offenders).toEqual([]);
  });
  test("every module that calls the resolver imports it from the resolver file",()=>{

@@ -28,7 +28,7 @@ impl LayoutMediaExportJob{
    let pointer=std::ptr::NonNull::new(unsafe{std::alloc::alloc(std::alloc::Layout::new::<Self>())}.cast::<Self>()).ok_or_else(||ValueError::literal(ValueRefusalKind::AllocationFailed,"layout media original body allocation refused"))?;
    let owner=Self{inner:None,completion:None,active:Default::default(),metadata:std::mem::ManuallyDrop::new(Some((std::array::from_fn(|_|Vec::new()),None))),metadata_retirement:std::mem::ManuallyDrop::new(None),pending_result:std::mem::ManuallyDrop::new(None),result_published:false,sources:None,slot:LayoutPublicationSlot::default(),completed:false};let boxed:Box<dyn ArtifactReservedJob+Send>=unsafe{pointer.as_ptr().write(owner);Box::from_raw(pointer.as_ptr())};Ok((boxed,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:bytes,..Default::default()}))}).map(|_|false)
   }
-  if construction.settling(){construction.settle(cx)?;return Ok(false)}
+  if construction.settling(){let bytes=size_of::<Self>();return construction.built(cx,body,semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:bytes,release_bytes:0,depth:1},||Err(ValueError::invariant("layout media body is already born"))).map(|_|false)}
   let owner=(&mut**body.as_mut().ok_or_else(||ValueError::invariant("layout media body absent"))?as &mut dyn std::any::Any).downcast_mut::<Self>().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"layout media requires its exact concrete body"))?;
   if owner.inner.is_some()&&request.is_none(){return Ok(true)}if owner.inner.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"layout original request cannot overwrite its prepared body").into())}
   let input=request.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"layout media lost original source before admission"))?;let page=input.snapshot.pages.first().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"layout captured page changed"))?;let fields=&mut owner.metadata.as_mut().unwrap().0;
@@ -82,7 +82,7 @@ impl LayoutMediaExportJob{
 
  fn step_turn<'a>(&'a mut self,cx:&mut StepContext<'_>)->LayoutExportTurn<'a>{
   if !self.slot.settle(cx)?{return Ok(None)}if self.slot.publication.is_some(){return self.slot.advance(cx)}
-  if self.pending_result.is_some()||self.result_published{self.completed=self.completion.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"layout media lost its original completion receiver"))?.complete_original(&mut self.pending_result,&mut self.result_published,cx)?;return Ok(None)}
+  if !self.completed&&(self.pending_result.is_some()||self.result_published){self.completed=self.completion.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"layout media lost its original completion receiver"))?.complete_original(&mut self.pending_result,&mut self.result_published,cx)?;return Ok(None)}
   let inner=self.inner.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"layout media cannot drive an unadmitted body"))?;
   if inner.commit_ready()&&!self.completed{
    use semio_framework_value::{ValueError,ValueRefusalKind,RetainedCloneProgress};
@@ -186,7 +186,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutMediaExportJobFactory {
 
 impl LayoutExportJobFactory {
     pub(super) fn layout_export_contract() -> ToolExecutionContract {
-        ToolExecutionContract::resumable(MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES, MAX_LAYOUT_EXPORT_DECODED_ITEMS, 2, MAX_LAYOUT_EXPORT_OUTPUT_BYTES, 2_000, 64, 1)
+        ToolExecutionContract::resumable(MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES, MAX_LAYOUT_EXPORT_DECODED_ITEMS, 64, MAX_LAYOUT_EXPORT_OUTPUT_BYTES, 2_000, 64, 1)
     }
 
     pub fn new(controller_id: &str) -> Self {

@@ -16,7 +16,8 @@ for(const row of fixture.cases)test(row.name,async()=>{
  const live=join(base,"live"),lane=join(base,"lane"),liveGeneration=join(base,"generation-live"),ownGeneration=join(base,"generation-own");
  for(const directory of [live,lane,liveGeneration,ownGeneration])mkdirSync(directory);
  writeFileSync(join(liveGeneration,"left-pad"),"x");writeFileSync(join(ownGeneration,"left-pad"),"y");
- symlinkSync(liveGeneration,join(live,"node_modules"));
+ if((row as {live?:string}).live==="folder"){mkdirSync(join(live,"node_modules"));writeFileSync(join(live,"node_modules","left-pad"),"x");}
+ else symlinkSync(liveGeneration,join(live,"node_modules"));
  if(row.lane==="live-generation")symlinkSync(liveGeneration,join(lane,"node_modules"));
  if(row.lane==="own-generation")symlinkSync(ownGeneration,join(lane,"node_modules"));
  await snapshotBindDependenciesV1(live,lane);await snapshotBindDependenciesV1(live,lane);

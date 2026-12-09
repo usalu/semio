@@ -13,6 +13,8 @@ use semio_s_artifact_layout_layout_mutations_content::{replace_document, set_par
 
 use semio_s_artifact_layout_layout_mutations_content::set_page_background_drawing;
 
+#[path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📽️projection/👁️post/🧪️testing/🦀️.rs"]
+mod post_fixture;
 #[path = "../🔬️unit/🦀️.rs"]
 mod unit;
 #[path = "../🔬️kinds-catalog/🦀️.rs"]
@@ -71,7 +73,7 @@ fn run_original_test_turn<T:'static>(
 
 #[cfg(test)]
 fn observe_test_turn(g:semio_framework_value::RetainedCloneGrant,mut run:impl FnMut(&mut semio_framework_value::RetainedAllocationEffect<'_>,bool)->Result<semio_framework_value::RetainedCloneStep,semio_framework_value::RetirementPollExit>)->semio_framework_value::RetainedCloneStep{
-    run_original_test_turn(g,semio_framework_value::RetainedCloneStep::progress,|effect,recover|{
+    run_original_test_turn(g,|step:&semio_framework_value::RetainedCloneStep|step.progress(),|effect,recover|{
         let (result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||run(effect,recover));
         if let Ok(step)=&result{
             assert!(!heap.overflowed);

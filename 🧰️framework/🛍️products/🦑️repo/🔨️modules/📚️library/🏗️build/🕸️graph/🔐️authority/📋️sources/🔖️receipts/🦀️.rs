@@ -1,6 +1,6 @@
 //! 🔖️ Reproduces retained derived conformance receipts from the physical Source.
 
-use super::{ancestry, canonicalize, checkpoint, child, decode, directory_facts, js_index,
+use super::{ancestry, canonicalize, checkpoint, child, decode, directory_facts, js_index, memo,
     library_path, observation_error, ordinary_segment, string, strings, MaterialAuthority, MaterialRow,
     Physical, RegistryError, LAW};
 use RegistryError::{Changed, Invalid, Missing, Unavailable};
@@ -60,7 +60,7 @@ static RECEIPTS: LazyLock<ReceiptLaw> = LazyLock::new(|| {
 pub struct DerivedStamp {
     pub id: String,
     pub key: String,
-    pub stamp: String,
+    pub stamp: Option<String>,
 }
 
 /// 🔏️ A held native Source witness for the selected current generation reader.
@@ -86,6 +86,7 @@ struct ReceiptWorkspace {
 impl CurrentSourceAuthority {
     /// 📥️ Recomputes both derived keys from anchored producer Source and verifies their real local records.
     pub fn capture(workspace: &Path, receipts: &Path, cancelled: &dyn Fn()->bool) -> Result<Self,RegistryError> {
+        let _memo=memo::Scope::open(&receipts.parent().unwrap_or(receipts).join("source-observations"),workspace);
         let material=MaterialAuthority::capture(workspace,cancelled)?;
         if material.protocol_digest()!=sha256_hex(PROTOCOL.as_bytes()) { return Err(Unavailable); }
         for (path,compiled) in [
@@ -114,7 +115,11 @@ impl CurrentSourceAuthority {
             checkpoint(cancelled)?;
             if !ordinary_segment(id) { return Err(Invalid); }
             let key=source.key(id,&corpus["providers"][id])?;
-            let stamp=records.stamp(id,&key,string(&RECEIPTS.protocol["inferrers"][id],"stamp")?,cancelled)?;
+            let stamp=match records.stamp(id,&key,string(&RECEIPTS.protocol["inferrers"][id],"stamp")?,cancelled) {
+                Ok(stamp)=>Some(stamp),
+                Err(Missing)=>None,
+                Err(error)=>return Err(error),
+            };
             derived.push(DerivedStamp{id:id.into(),key,stamp});
         }
         let candidates=source.members;
@@ -180,15 +185,45 @@ impl ConformanceScope<'_> {
         if !retain {
             if let Some(digest)=&row.digest { return Ok((digest.clone(),None)); }
         }
-        let facts=row.facts.as_ref().ok_or(Missing)?.clone();
+        let facts=self.admit(path,retain)?;
+        let limit=if retain { RECEIPTS.source_bound } else { LAW.max_file };
+        let remembered=if retain { None } else { memo::digest(path,&facts) };
+        let (digest,text)=match remembered {
+            Some(digest)=>(digest,None),
+            None=>read_exact(&self.material.workspace,path,&facts,limit,retain,self.cancelled)?,
+        };
+        if !retain { memo::remember(path,&facts,&digest,None); }
+        self.bind(path,digest,text)
+    }
+
+    fn admit(&mut self, path: &str, retain: bool) -> Result<EntryFacts,RegistryError> {
+        let facts=self.observe(path)?.facts.as_ref().ok_or(Missing)?.clone();
         let limit=if retain { RECEIPTS.source_bound } else { LAW.max_file };
         if facts.directory||facts.byte_length()>limit||facts.link_count()!=1 { return Err(Unavailable); }
         self.bytes_remaining=self.bytes_remaining.checked_sub(facts.byte_length()).ok_or(Unavailable)?;
-        let (digest,text)=read_exact(&self.material.workspace,path,&facts,limit,retain,self.cancelled)?;
+        Ok(facts)
+    }
+
+    fn bind(&mut self, path: &str, digest: String, text: Option<String>) -> Result<(String,Option<String>),RegistryError> {
         let expected=&mut self.members.get_mut(path).ok_or(Changed)?.digest;
         if expected.as_ref().is_some_and(|value|value!=&digest) { return Err(Changed); }
         *expected=Some(digest.clone());
         Ok((digest,text))
+    }
+
+    fn imports(&mut self, path: &str, minimum: usize, per_byte: usize) -> Result<Vec<String>,RegistryError> {
+        let facts=self.observe(path)?.facts.as_ref().ok_or(Missing)?.clone();
+        if let (Some(list),Some(digest))=(memo::imports(path,&facts),memo::digest(path,&facts)) {
+            if self.members.get(path).is_some_and(|row|row.digest.as_ref().is_none_or(|known|known==&digest)) {
+                self.admit(path,true)?;
+                self.bind(path,digest,None)?;
+                return Ok(list);
+            }
+        }
+        let (digest,text)=self.read(path,true)?;
+        let list=lexical::imports(text.as_deref().ok_or(Invalid)?,minimum,per_byte,self.cancelled)?.into_iter().map(str::to_owned).collect::<Vec<_>>();
+        memo::remember(path,&facts,&digest,Some(&list));
+        Ok(list)
     }
 
     fn json(&mut self,path:&str) -> Result<JsonValue,RegistryError> {
@@ -207,10 +242,9 @@ impl ConformanceScope<'_> {
             checkpoint(self.cancelled)?;
             if closure.contains(&file)||!self.file(&file)? { continue; }
             if !file.ends_with(".json") {
-                let (_,text)=self.read(&file,true)?;
-                let text=text.ok_or(Invalid)?;
+                let names=self.imports(&file,min,per)?;
                 let directory=file.rsplit_once('/').map_or("",|(directory,_)|directory);
-                for name in lexical::imports(&text,min,per,self.cancelled)? {
+                for name in names.iter().map(String::as_str) {
                     if !name.starts_with('.') { continue; }
                     let base=normalize(directory,name)?;
                     for suffix in &suffixes {

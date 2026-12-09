@@ -1,6 +1,7 @@
 import {join} from "node:path";
 import {graphReadCodeWatchV1} from "../../../🪪️read-identity/🟦️.ts";
 import {IMPLEMENTATION_COMPONENTS_V1,type ComponentVectorV1} from "./🟨️.mjs";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 const cp=(a:string,b:string)=>a<b?-1:a>b?1:0;
 
@@ -9,7 +10,7 @@ export function createComponentWatchesV1(ports:{library:string;excluded?:readonl
  const components=ports.components??IMPLEMENTATION_COMPONENTS_V1.components,excluded=ports.excluded??[],watches=new Map(Object.keys(components).sort(cp).map(name=>[name,graphReadCodeWatchV1({library:ports.library,scope:{entries:components[name]!,excluded}})]));
  return Object.freeze({
   vector():ComponentVectorV1{return Object.freeze(Object.fromEntries([...watches].map(([name,watch])=>[name,watch.closure().digest])));},
-  files(component:string):string[]{const watch=watches.get(component);if(!watch)throw Error("Declared component required: "+component);return[...watch.closure().files.keys()].sort(cp);},
+  files(component:string):string[]{const watch=watches.get(component);if(!watch)throw refuseBuildV1("invalid","graph.declared-component-required",{component:String(component)});return[...watch.closure().files.keys()].sort(cp);},
   entries:(component:string)=>(components[component]??[]).map(entry=>join(ports.library,entry)),
  });
 }

@@ -1,0 +1,36 @@
+# Cargo grant floor: refusal without compile, one floor source (2026-12-07)
+
+Symptom: `repo cargo --store=shared --configuration=prototype -- check -p <crate>` printed "Cargo orchestration needs a live local reservation of 1233 MB. The enclosing grant supplies 1222 MB (check failed: small)." and agents saw nothing compiled (stream-g logs, `🗑️generated/stream-g/panels-check.txt`).
+
+## Cause (reconstructed, confirmed by arithmetic)
+
+- The orchestration floor is `cargoOrchestrationMegabytesV1(fixed, units)`: `(300 MB + units MB) * 1.15`, units read from a per-class hint file (`<host-capacity>/cargo-units/<hash>.json`) that every run of the class rewrites. 762 units give 1222 MB, 772 units give 1233 MB. The hint of that class is 772 on this machine now.
+- The front door admits the command (phase `door.capacity`, 1222 MB retained grant, queue wait of up to 1029 s in the log), then the source snapshot (91 s) starts the real `repo` as a child that inherits the grant. The child recomputed the floor from the hint, which other runs of the class had moved meanwhile (762 to 772), and refused its own parent's grant as "small". Two sides, two reads of one mutable number: the "outer-grant floor no caller knew".
+- Layers that hid it: the refusal was a typed `RepoErrorV1` (exit 1) but (a) the resident executor wrote only the machine line for any thrown error except two classes, (b) every other capacity refusal (`hostCapacityErrorV1`: memory never fits, queue full, exact grant required, ancestor holds) was a plain `Error`, rendered as an internal fault, (c) the snapshot door forwards the child's code and printed its own verdict lines after it, so an agent reading the tail saw "Result is bound to source snapshot ..." and no failure. I could not reproduce a literal exit 0 of the old door: both repro runs (a hint raised during the snapshot; `repo capacity run --memory=1100 -- repo cargo ...`) stayed in the scheduler queue (position 6 to 1 for 40 min) and were stopped. Exit codes are now asserted at the boundary in tests, not through the live door.
+
+## Fix
+
+1. One floor source, carried with the grant. `cargo-grant/🟦️.ts`: `cargoGrantFloorV1(fixed, directory, lineage)` (the only reader of unit hint plus rule), `cargoAdmittedFloorV1` / `cargoGrantCheckFloorV1`. The door that admits the grant exports `SEMIO_CARGO_ORCHESTRATION_FLOOR=<grant id>:<MB>` (name in the cargo-grant schema `orchestration.floorEnvironment`); a nested command checks an inherited grant against the floor that grant was admitted for (never under the declared floor), else the floor of the moment. A grant that really is too small (outer `repo capacity run --memory=1024`) is still refused. `host-capacity/🟦️.ts` (door) and `🔬️test-file/🛂️capacity/🟦️.ts` read the floor through `cargoGrantFloorV1`. The Rust twin has `orchestration_floor` and `grant_check_floor` in `cargo-grant/🦀️.rs`.
+2. Default grant: the door requests exactly the floor (`fixedMegabytes = minimumMegabytes = floor`), and `repo capacity run --memory=N -- repo cargo ...` with N under the floor of that command class is refused before the queue (`cargoRunFloorV1` in `host-capacity/⌨️command/🟦️.ts`, message `cargoGrantBelowFloor`, en and de, naming the floor).
+3. Typed refusals everywhere: `hostCapacityErrorV1` returns `HostCapacityRefusedV1` (name `HostCapacityRefused`, `texts {en,de}`), registered as typed class `host-capacity` (exit 1) in `📣️progress/🧬️schema/🔣️.json`. The `cargo-orchestration-grant` text now says what to book (`repo capacity run --memory=<floor>`). The resident executor (`🏡️resident/🏭️executor/🟨️.mjs`) renders typed refusals in the service language and answers their exit code instead of the machine line.
+4. Cargo manifest gate: already a typed refusal (`CargoManifestRefused`, exit 1) in the tree when I looked (concurrent work); verified in the typed-refusal law, nothing more to do.
+
+## Files
+
+`🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/{🟦️.ts,🦀️.rs,🧬️schema/🔣️.json}`, `.../🌡️host-capacity/📏️decision/🟦️.ts`, `.../🌡️host-capacity/🧬️schema/🔣️.json` (new message), `.../🗣️language/📣️progress/🧬️schema/🔣️.json`; product `🏗️build/🌡️host-capacity/{🟦️.ts,⌨️command/🟦️.ts,📖️texts/🔣️.json}`, `🔬️test-file/🛂️capacity/🟦️.ts`, `🏡️resident/🏭️executor/🟨️.mjs`. Tests: new `cargo-grant/🧪️tests/🎻️orchestration/{🧫️floor.json,🐍️floor.py}` plus cases in its `🟦️.ts`; `🧪️tests/🦀️cargo-scaling/🟦️.ts` (+ fixture key `grantFloor`); `📣️progress/🧪️tests/🏷️typed-refusals/🟦️.ts` (class sample); `🏡️resident/🧪️tests/🏭️executor/🟦️.ts`.
+
+## Tests (pinned bun, run directly)
+
+- `cargo-grant/🧪️tests/🎻️orchestration`: 4 pass. Language-agnostic JSON cases (floors for 762/772/1660 units, check floors for carried, foreign, malformed, absent) equal an independent Python model (`🐍️floor.py`); the same JSON is read by the Rust test `orchestration_floor_matches_the_portable_cases` (the Rust arithmetic and the six check cases were also compiled and asserted standalone with rustc; the crate test itself was not run).
+- `cargo-scaling` new tests: "a retained parent grant is judged by the floor it was admitted for ..." (grant admitted at 762 units, hint moved to 772: refused without the carried floor with `minimum 1233, reserved 1222, why small`, typed, exit 1 and en/de text through `reportBoundaryErrorV1`; admitted with the carried floor; foreign id refused) and "the default grant of a cargo run is its floor ..." (a plain `withBuildCapacityV1` reserves at least the floor; `capacity run --memory=1232` refused with typed texts and exit 1, 1233 and a non-cargo command pass): 2 pass (plus the existing parent-grant test).
+- typed-refusals law 20 pass, executor 10 pass (new: capacity refusal rendered in German, exit 1), `🦀️cargo-grant` contract 17 pass, test-file cargo floor 2 pass.
+- Not mine, not fixed: seven older `cargo-scaling` tests (fleet admission, `fleet orchestration keeps its grant ...`) time out on the loaded host; they wait for a fleet headroom that the 3800 MB / 3276 MB floor fixture no longer leaves (24 MB short of the 1024 floor plus ramp) and they do not touch the changed lines. I did not run them against a pre-change baseline (no git writes allowed).
+
+## Promotion and live verification: NOT done
+
+`SEMIO_REPO_SEAL=promote repo` was run six times. Every run staged the secondary entries (preflight, dependencies, runtime, ...) and rolled back with `Not promoted (busy): ... no pointer moved` for the door entry (`verification/🏃️promote`: `busy` also covers `moved`, a commit that finds its staged snapshot or base pointer no longer matching while 9 agents edit). All sealed pointers are still from 14:00-14:01, so the fix is NOT in the running door, and the real `repo cargo ... -p semio-s-plugin-norm-compliance` could not be verified. Next step for whoever promotes: retry `SEMIO_REPO_SEAL=promote repo` in a quiet minute (no peer edits to the closure while it stages and commits), then run the real command; expected outcome is either a compile or a typed non-zero refusal that names the floor.
+Meanwhile agents can avoid the drift refusal by running `repo capacity run --memory=<floor from the message + 100> --cpu=1 -- repo cargo ...`, or by repeating the command once the class hint is stable.
+
+## Cleanup
+
+Hint files and processes of my two repro runs were removed; `🗑️generated/grant/` keeps only `repro.sh` and `repro2.sh`.

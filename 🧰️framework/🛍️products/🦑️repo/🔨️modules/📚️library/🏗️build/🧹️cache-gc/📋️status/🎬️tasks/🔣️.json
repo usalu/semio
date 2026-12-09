@@ -6,7 +6,7 @@
       "const": {
         "command": ["cache", "status"],
         "tool": "semio",
-        "flags": {"tool": "--tool", "tasks": "--tasks", "json": "--json", "language": "--lang"},
+        "flags": {"tool": "--tool", "tasks": "--tasks", "json": "--json", "language": "--language"},
         "timeoutMilliseconds": 2000,
         "buildEntry": {
           "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts",

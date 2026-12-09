@@ -1,0 +1,73 @@
+{
+ "dependabot": [
+  {
+   "id": "covered",
+   "yaml": "updates:\n  - package-ecosystem: \"cargo\"\n    directories:\n      - \"/\"\n      - \"/plug/*/bridge\"\n",
+   "go": "go 1.22\n",
+   "files": [
+    "Cargo.toml",
+    "plug/a/bridge/Cargo.toml",
+    "plug/b/bridge/Cargo.toml"
+   ]
+  },
+  {
+   "id": "missing-manifest-and-directory",
+   "yaml": "updates:\n  - package-ecosystem: \"cargo\"\n    directories:\n      - \"/nowhere\"\n      - \"/empty\"\n",
+   "go": "",
+   "files": [
+    "empty/keep.txt"
+   ]
+  },
+  {
+   "id": "unknown-ecosystem",
+   "yaml": "updates:\n  - package-ecosystem: \"pip\"\n    directories:\n      - \"/\"\n",
+   "go": "",
+   "files": []
+  },
+  {
+   "id": "go-work-module-uncovered",
+   "yaml": "updates:\n  - package-ecosystem: \"gomod\"\n    directories:\n      - \"/a\"\n",
+   "go": "go 1.22\n\nuse (\n\t./a\n\t./b\n)\n",
+   "files": [
+    "a/go.mod",
+    "b/go.mod"
+   ]
+  },
+  {
+   "id": "actions-root-and-nested",
+   "yaml": "updates:\n  - package-ecosystem: \"github-actions\"\n    directories:\n      - \"/\"\n      - \"/act\"\n",
+   "go": "",
+   "files": [
+    ".github/workflows/ci.yml",
+    "act/action.yml"
+   ]
+  },
+  {
+   "id": "actions-nested-needs-yaml",
+   "yaml": "updates:\n  - package-ecosystem: \"github-actions\"\n    directory: \"/act\"\n",
+   "go": "",
+   "files": [
+    "act/readme.md"
+   ]
+  },
+  {
+   "id": "nuget-by-extension",
+   "yaml": "updates:\n  - package-ecosystem: \"nuget\"\n    directories:\n      - \"/n\"\n",
+   "go": "",
+   "files": [
+    "n/x.csproj"
+   ]
+  }
+ ],
+ "glue": {
+  "files": [
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/🔖️1/🪆️subsets/✳️base/x",
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/🔖️1/🪆️subsets/✳️any/x",
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/🔖️1/🪆️subsets/other/x",
+   "✏️s/🔌️plugins/p1/🗿️artifacts/a/🏅️standards/plain/🪆️subsets/✳️skip/x",
+   "✏️s/🔌️plugins/p1/📦️packages/🦀️rust/🦀️.rs",
+   "✏️s/🔌️plugins/p2/🗿️artifacts/b/🏅️standards/🔖️2/🪆️subsets/✳️Upper/x",
+   "✏️s/🔌️plugins/p2/🗿️artifacts/b/🏅️standards/🔖️2/🪆️subsets/✳️ok.1/x"
+  ]
+ }
+}

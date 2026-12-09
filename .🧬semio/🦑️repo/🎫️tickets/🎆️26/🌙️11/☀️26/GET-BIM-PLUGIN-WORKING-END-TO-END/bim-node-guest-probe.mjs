@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-const root = new URL("../../../../../../../", import.meta.url);
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+const selectedRoot = process.env.BIM_NODE_PROBE_ROOT;
+const root = selectedRoot ? new URL("./", pathToFileURL(resolve(selectedRoot, "probe"))) : new URL("../../../../../../../", import.meta.url);
 const fixtureUrl = new URL("🌎️hub/🧩️compositions/🏙️bim/🧪️tests/🧫️fixtures/🛂️committed-descriptor/🔣️.json", root);
 const workerUrl = new URL("🌎️hub/🧩️compositions/🏙️bim/🧪️tests/🌐️guest/👷️worker/🟦️.ts", root);
 const origin = new URL(process.env.BIM_NODE_PROBE_ORIGIN ?? "http://127.0.0.1:6304");
@@ -29,8 +32,13 @@ console.log(JSON.stringify({ receipt, bridgeDigest, moduleUrl }));
 if (process.argv.includes("--bridge-only")) { const bridgeModule = await import(moduleUrl); if (typeof bridgeModule.createActorApi !== "function") throw Error("bridge API absent"); console.log("Pinned bridge import ready"); process.exit(0); }
 const started = performance.now();
 const timer = setTimeout(() => { console.error("guest timed out"); process.exit(2); }, fixture.browserCaller.lifetimeUs / 1000);
-self.onmessage({ data: { ...fixture, applicationIds: [fixture.applicationIds[0]], moduleUrl } });
-try { console.log(JSON.stringify(await completed)); } finally { clearTimeout(timer); }
+const applicationIds = process.argv.includes("--all-apps") ? fixture.applicationIds : [fixture.applicationIds[0]];
+self.onmessage({ data: { ...fixture, applicationIds, moduleUrl } });
+try {
+  const result = await completed;
+  if (JSON.stringify(result.applicationIds) !== JSON.stringify(applicationIds)) throw Error("guest did not complete the requested application roster");
+  console.log(JSON.stringify(result));
+} finally { clearTimeout(timer); }
 const after = await (await fetch(receiptUrl)).json();
 if (JSON.stringify(receipt) !== JSON.stringify(after)) throw Error("receipt changed during guest call");
 console.log(JSON.stringify({ elapsedMs: performance.now() - started, maxRssKiB: process.resourceUsage().maxRSS }));

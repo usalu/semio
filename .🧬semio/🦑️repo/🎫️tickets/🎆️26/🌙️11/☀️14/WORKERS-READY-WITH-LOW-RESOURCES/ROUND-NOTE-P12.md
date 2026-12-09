@@ -39,7 +39,7 @@ echo "service log: $LOG" >> "$OUT"; echo "closure entries before: $(find "$PWD"/
       fp=$(footprint -p "$pid" 2>/dev/null | grep -m1 -i 'footprint' | sed 's/^ *//' | cut -c1-120)
       last=$(tail -n 600 "$LOG" 2>/dev/null | grep -E 'Reading the project graph slice|graph: plan stage|Graph: Plan-Stufe|^graph: ' | tail -1 | cut -c1-220)
       echo "$ts pid=$pid rss=${rssmb}MB footprint=[$fp] last=[$last]" >> "$OUT"
-      if [ "$rssmb" -gt 4096 ] && [ "$SAMPLED" = 0 ]; then SAMPLED=1; sample "$pid" 5 -file "$OUT.sample-$ts.txt" >/dev/null 2>&1 & fi
+      if [ "$rssmb" -gt 4096 ] && [ "$SAMPLED" = 0 ]; then SAMPLED=1; sample "$pid" 5 -file "$OUT.sample-$(printf %s "$ts" | tr -d :).txt" >/dev/null 2>&1 & fi
     else
       echo "$ts no slice worker" >> "$OUT"
     fi

@@ -120,4 +120,20 @@ func openProtectedAuthorityFile(path string) (*os.File, error) {
 	return os.NewFile(uintptr(handle), path), nil
 }
 
+// 🔐️residentPipeProbe dials the pipe, checks the account of its server and dials again while the only instance is busy.
+func residentPipeProbe(endpoint string) (PipeReport, error) {
+	first, err := residentDialEndpoint(endpoint)
+	if err != nil {
+		return PipeReport{}, err
+	}
+	defer first.Close()
+	owner, ownerErr := pipeServerUser(syscall.Handle(first.(*os.File).Fd()))
+	report := PipeReport{OwnerKept: true, OwnerIsCaller: ownerErr == nil && owner == currentUser() && owner != "?"}
+	started := time.Now()
+	_, err = residentDialEndpoint(endpoint)
+	report.BusyRefused = errors.Is(err, errorPipeBusy)
+	report.BusyWaited = time.Since(started)
+	return report, nil
+}
+
 // #endregion 🛰️ResidentWindows

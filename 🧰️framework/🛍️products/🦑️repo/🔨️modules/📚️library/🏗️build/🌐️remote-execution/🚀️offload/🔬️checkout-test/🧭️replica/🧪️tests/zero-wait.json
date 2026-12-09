@@ -1,0 +1,8 @@
+{"version":1,"cases":[
+ {"name":"held at once","have":{"g1-m01":{"segment":2,"bytes":50}},"need":{"g1-m01":{"segment":2,"bytes":50}},"digest":"d","expected":{"held":true}},
+ {"name":"ahead of the request","have":{"g1-m01":{"segment":3,"bytes":1}},"need":{"g1-m01":{"segment":2,"bytes":50}},"digest":"d","expected":{"held":true}},
+ {"name":"behind in one origin","have":{"g1-m01":{"segment":2,"bytes":49}},"need":{"g1-m01":{"segment":2,"bytes":50}},"digest":"d","expected":{"held":false,"reason":"behind","detail":"g1-m01"}},
+ {"name":"origin missing","have":{"g1-m02":{"segment":9,"bytes":9}},"need":{"g1-m01":{"segment":2,"bytes":50}},"digest":"d","expected":{"held":false,"reason":"behind","detail":"g1-m01"}},
+ {"name":"file differs","have":{"g1-m01":{"segment":2,"bytes":50}},"need":{"g1-m01":{"segment":2,"bytes":50}},"digest":"other","expected":{"held":false,"reason":"file","detail":"f.ts"}},
+ {"name":"no cut published","have":null,"need":{"g1-m01":{"segment":2,"bytes":50}},"digest":"d","expected":{"held":false,"reason":"behind","detail":"no cut published"}}
+]}

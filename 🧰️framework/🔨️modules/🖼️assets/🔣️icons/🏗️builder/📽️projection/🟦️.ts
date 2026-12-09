@@ -412,8 +412,3 @@ export function renderCatalogArtifacts(target: string): readonly AssetArtifact[]
   return artifacts;
 }
 //#endregion 🚀️Commands
-
-if (import.meta.vitest) {
-  const { registerTests1 } = await import("../../../🧪️tests/🧪️metabolism-icon-codegen/🟦️.ts");
-  await registerTests1(import.meta.vitest, { iconIdToRustVariant }, { directory: import.meta.dirname, url: import.meta.url });
-}

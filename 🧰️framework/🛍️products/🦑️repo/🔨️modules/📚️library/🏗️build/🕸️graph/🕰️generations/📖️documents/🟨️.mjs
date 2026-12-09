@@ -38,7 +38,7 @@ export function readGenerationManifestV1(bytes){
  if(value.envParts!==undefined)readEnvironmentPartsV1(value.envParts);
  if(value.catalogueUnavailable!==undefined)readCatalogueUnavailableV1(value.catalogueUnavailable);
  if(value.assembly!==undefined){
-  requireKeys(value.assembly,["sha256","bytes","registry","registrySource"],["inventories","projectFrames"],"generation assembly receipt");
+  requireKeys(value.assembly,["sha256","bytes","registry","registrySource"],["inventories","projectFrames","end"],"generation assembly receipt");
   requireHex(value.assembly.sha256,"generation assembly digest");
   requireHex(value.assembly.registry,"generation assembly registry");
   requireHex(value.assembly.registrySource,"generation assembly registry source");
@@ -48,14 +48,23 @@ export function readGenerationManifestV1(bytes){
    if(!isObject(frames)||!isObject(owners)||Object.keys(frames).length!==Object.keys(owners).length)throw fail("Complete project frame index required");
    for(const [name,row] of Object.entries(frames)){
     if(!Object.hasOwn(owners,name))throw fail("Unknown project frame owner");
-    requireKeys(row,owners[name]?.kind==="project"?["neighbors","offset","length"]:["neighbors"],[],"project frame");
+    requireKeys(row,owners[name]?.kind==="project"?["neighbors","offset","length","sha256"]:["neighbors"],[],"project frame");
     if(!Array.isArray(row.neighbors)||row.neighbors.length>P.maximumOwners||row.neighbors.some(next=>typeof next!=="string"||next!=="*"&&!Object.hasOwn(owners,next)))throw fail("Declared project frame neighbors required");
     if(row.offset!==undefined){
      requireCount(row.offset,"project frame offset",value.assembly.bytes);
      requireCount(row.length,"project frame length",value.assembly.bytes-row.offset);
      if(!row.length)throw fail("Nonempty project frame required");
+     requireHex(row.sha256,"project frame digest");
     }
    }
+  }
+  if(value.assembly.end!==undefined){
+   const end=value.assembly.end;
+   requireKeys(end,["offset","length","sha256"],[],"generation assembly end row");
+   requireCount(end.offset,"generation assembly end offset",value.assembly.bytes);
+   requireCount(end.length,"generation assembly end length",value.assembly.bytes-end.offset);
+   if(!end.length||end.offset+end.length!==value.assembly.bytes)throw fail("Final nonempty assembly end row required");
+   requireHex(end.sha256,"generation assembly end digest");
   }
   if(value.assembly.bytes===0)throw fail("Generation assembly is empty");
   const {inventories}=value.assembly;

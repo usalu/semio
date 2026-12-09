@@ -6,6 +6,7 @@ import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules
 import type { LocalWholeGenerationAdoptionV1, RestoreExpectedWholeGenerationOutcomeV1 } from "../🔌️load/🟨️.mjs";
 import type { GenerationHeadCandidateV1, GenerationHeadEvidenceV1 } from "../🌐️remote-exchange/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const policy = schema.definitions.Policy.const;
 const receiptRole = policy.role as "cache-read";
@@ -42,7 +43,7 @@ function signedText(receipt: Intent | WholeGenerationAdoptionReceiptV1): string 
 
 /** 📍 Locates the signed receipt in the destination's existing replicated origin directory. */
 export function wholeGenerationAdoptionReceiptPathV1(store: string, origin: string): string {
-  if (!new RegExp(schema.definitions.Origin.pattern, "u").test(origin)) throw Error("Invalid graph adoption destination");
+  if (!new RegExp(schema.definitions.Origin.pattern, "u").test(origin)) throw refuseBuildV1("invalid","graph.invalid-graph-adoption-destination");
   return join(store, "v1", "origins", origin, policy.filename);
 }
 
@@ -167,7 +168,7 @@ export async function stageWholeGenerationAdoptionIntentV1(
   const intent = intentFor(location, location.candidate, location.local);
   if (intent.head.origin === intent.destination || validateJsonSchemaSubset(schema.definitions.Intent, intent, schema).length ||
       !await writeLocalProof(location, intent, policy.intentFilename, policy.intentLabel, location.signal))
-    throw Error("Could not attest the planned whole graph adoption");
+    throw refuseBuildV1("invalid","graph.could-not-attest-the-planned-whole-graph");
 }
 
 /** 🩹 Reissues local evidence only when an authenticated intent names the verified current seal. */

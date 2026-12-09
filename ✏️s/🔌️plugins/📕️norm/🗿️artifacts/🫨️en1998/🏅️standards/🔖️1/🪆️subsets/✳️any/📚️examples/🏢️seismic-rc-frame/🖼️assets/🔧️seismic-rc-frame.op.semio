@@ -1,2 +1,5 @@
 semio norm.en1998.op v1
-edit reuse started="0" actor=example
+# seismic-rc-frame: add dead load to the first storey, lengthen the plan and weaken the first joint beam
+{"mutation":"changeStoreyPermanentGkN","buildingId":"bldg-office","id":"s1","newPermanentGkN":2500000.0}
+{"mutation":"changeBuildingPlanLengthM","id":"bldg-office","newPlanLengthM":32.0}
+{"mutation":"changeJointBeamMomentRdNm","id":"joint-1","newBeamMomentRdNm":5000000.0}

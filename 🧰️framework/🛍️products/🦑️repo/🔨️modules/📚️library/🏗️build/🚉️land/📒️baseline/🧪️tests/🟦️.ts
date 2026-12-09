@@ -136,22 +136,20 @@ const put=(root:string,text:string)=>write(root,TEST,text);
 const portOf=(root:string,calls:string[][],answers:Record<string,Red>,now:{at:number},extra:{remote?:LandRemotePortV1}={})=>landBaselineV1({root,now:()=>now.at,...extra,tests:async request=>{calls.push([...request.files]);return {passed:request.files.every(file=>answers[file]===null),lines:[],failures:request.files.filter(file=>answers[file]!==null).map(file=>({file,names:answers[file]!,detail:"d"}))};}});
 const ask=(port:LandBaselinePortV1,...files:string[])=>port({files,language:"en"});
 
-test("the live verdict of a file is computed once per live revision of its inputs and again when the file, its member or its age changes",scratch(async directory=>{
+test("the live verdict of a file is computed once per live revision of its inputs and again when the file or its member changes",scratch(async directory=>{
  const root=join(directory,"live"),calls:string[][]=[],now={at:NOW};put(root,"v1");write(root,"lib/🧪️tests/🧫️fixture.json","{}");
  const port=portOf(root,calls,{[TEST]:["boom"]},now);
  expect(await ask(port,TEST)).toEqual([{file:TEST,status:"failed",names:["boom"],cached:false}]);
  expect(await ask(port,TEST)).toEqual([{file:TEST,status:"failed",names:["boom"],cached:true}]);expect(calls).toEqual([[TEST]]);
  write(root,"lib/🧪️tests/🧫️fixture.json","{\"changed\":true}");expect((await ask(port,TEST))[0]!.cached).toBe(false);expect(calls.length).toBe(2);
  put(root,"v2");expect((await ask(port,TEST))[0]!.cached).toBe(false);expect(calls.length).toBe(3);
- now.at+=LAND_BASELINE_POLICY_V1.failedMaximumAgeMs+1;expect((await ask(port,TEST))[0]!.cached).toBe(false);expect(calls.length).toBe(4);
 }));
 
-test("a passed verdict holds for its own maximum age and a green file is cached too",scratch(async directory=>{
+test("a green file is cached too and its verdict holds however much time passes",scratch(async directory=>{
  const root=join(directory,"live"),calls:string[][]=[],now={at:NOW};put(root,"v1");
  const port=portOf(root,calls,{[TEST]:null},now);
  expect((await ask(port,TEST))[0]).toEqual({file:TEST,status:"passed",names:[],cached:false});
- now.at+=LAND_BASELINE_POLICY_V1.failedMaximumAgeMs+1;expect((await ask(port,TEST))[0]!.cached).toBe(true);expect(calls.length).toBe(1);
- now.at+=LAND_BASELINE_POLICY_V1.passedMaximumAgeMs;expect((await ask(port,TEST))[0]!.cached).toBe(false);expect(calls.length).toBe(2);
+ now.at+=400*86_400_000;expect((await ask(port,TEST))[0]!.cached).toBe(true);expect(calls.length).toBe(1);
 }));
 
 test("the ledger lists the files red on the live tree with the time they were first seen red and drops a file whose inputs changed or that turned green",scratch(async directory=>{
@@ -160,7 +158,7 @@ test("the ledger lists the files red on the live tree with the time they were fi
  await ask(port,TEST,"lib/🧪️tests/🧫️other.ts");
  expect(ledger(root).reds.map(row=>[row.file,row.names,row.since])).toEqual([[TEST,["a"],NOW],["lib/🧪️tests/🧫️other.ts",["z"],NOW]]);
  expect(inRepo("Ledger",JSON.parse(readFileSync(landBaselineLedgerPathV1(root),"utf8")))).toEqual([]);
- now.at+=3*3600*1000;answers[TEST]=["a","b"];answers["lib/🧪️tests/🧫️other.ts"]=null;
+ put(root,"v1b");write(root,"lib/🧪️tests/🧫️other.ts","o2");answers[TEST]=["a","b"];answers["lib/🧪️tests/🧫️other.ts"]=null;
  await ask(port,TEST,"lib/🧪️tests/🧫️other.ts");
  expect(ledger(root).reds.map(row=>[row.file,row.names,row.since])).toEqual([[TEST,["a","b"],NOW]]);
  put(root,"v2");expect(landBaselineLedgerV1(root,now.at).reds).toEqual([]);
@@ -200,11 +198,11 @@ test("the command gives every landing the live baseline except a verify of files
  expect(landBaselineTextV1("de","refused.stage")).toContain("verursacht");
 });
 
-test("a file named fresh is measured on every run although its verdict is stored, and a file that is not on the live tree has no live verdict and is never run",scratch(async directory=>{
+test("a file named fresh is measured on every run when the port has no scope digest for it, and its verdict is stored for the ledger but never reused, and a file that is not on the live tree has no live verdict and is never run",scratch(async directory=>{
  const root=join(directory,"live"),calls:string[][]=[],now={at:NOW};put(root,"v1");
  const port=portOf(root,calls,{[TEST]:null},now),again=()=>port({files:[TEST],fresh:[TEST],language:"en"});
  expect((await again())[0]).toEqual({file:TEST,status:"passed",names:[],cached:false});expect((await again())[0]!.cached).toBe(false);expect(calls).toEqual([[TEST],[TEST]]);
- expect((await ask(port,TEST))[0]!.cached).toBe(true);expect(calls.length).toBe(2);
+ expect((await ask(port,TEST))[0]!.cached).toBe(false);expect(calls.length).toBe(3);
  const gone=await ask(port,"lib/🧪️tests/🧫️absent.ts");
- expect(gone).toEqual([{file:"lib/🧪️tests/🧫️absent.ts",status:"unknown",names:[],reason:"the test file is not on the live tree, so its tests have no live verdict",cached:false}]);expect(calls.length).toBe(2);
+ expect(gone).toEqual([{file:"lib/🧪️tests/🧫️absent.ts",status:"unknown",names:[],reason:"the test file is not on the live tree, so its tests have no live verdict",cached:false}]);expect(calls.length).toBe(3);
 }));

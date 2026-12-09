@@ -4,31 +4,10 @@
 @mutations-raster-1-any
 Feature: Apply every typed raster-document mutation twice — once in Rust, once in Python — and require the same answer
 
-  This case is a CROSS-LANGUAGE DIFFERENTIAL. The reference is `🐍️.py` in this directory: a
-  second implementation of the `s.raster.raster` layered document and all twelve typed mutations,
-  written in Python from `🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json` (all
-  twelve variants and their internally tagged wire form), from
-  `…/🧬️schema/🧬️mutations/📝️text/📖️.grammar.semio` (the twelve verbs and their argument
-  lists) and from the twelve committed specification vectors. It imports nothing from this
-  repository's Rust.
-
-  Why a second implementation rather than a third-party library. `s.raster.raster` is a LAYERED
-  DOCUMENT, not an image file. Its pixels live behind ids in a root `assets` pool and the vocabulary
-  edits the layer TREE around them. `png`, `image` and `tiff` read a different artifact entirely, and
-  Pillow — which really does read the pixel payloads — has nothing to say about a group's `children`,
-  a layer's blend mode, or a reorder that lifts a node out of a group. What a reference can genuinely
-  adjudicate is the tree algebra: insert-under-parent-at-index, delete-with-subtree,
-  move-between-parents, the per-node field edits, and the root asset pool.
-
-  A DEFECT IN THE SPECIFICATION, found while writing the reference and reported rather than worked
-  around. `…/🧬️schema/📸️snapshot/🔣️.json` does not describe this artifact at all: it is a
-  verbatim copy of `s.stdio.json`'s `JsonSnapshot` schema — `{schema, value}` — carrying the wrong
-  `$id`. The mutation schema's `RasterLayerNode` points at it and therefore points at nothing. The
-  document shape the reference implements was read off the twelve committed vectors instead, which
-  agree with one another on every field: a document is `{schema, id, title, layers, assets}`, and a
-  layer node is one of three kinds over a shared base of `id`, `name`, `visible`, `opacity`,
-  `blendMode` and `transform` — `group` adds `mask` and `children`, `pixel` adds `mask`, `width`,
-  `height` and `imageKey`, and `adjustment` adds `adjustmentKind` and `params` and carries no mask.
+  The subject applies Raster mutations in Rust. An independent Python reference checks the
+  layer tree and asset pool; pixel operations use a small owned image and compare RGBA samples.
+  Each inverse scenario also checks restoration of the original document. The remove-asset
+  rows start with a materialized wordmark so the inverse can recover its decoded image.
 
   The artifact is real. `shared://🖨️mutate-raster-1/🔣️.snapshot.json` was derived ONCE by
   `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️23/END-TO-END-TESTING-REFACTOR/w16-cross-language/🐍️derive-raster-board.py`,
@@ -41,7 +20,7 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
   taken verbatim from the committed `create-layer` vector's before-document. The derivation is that
   composition and nothing else; no field is edited.
 
-  It exists because the committed carrier is FLAT and three of the twelve kinds address a group:
+  It exists because the committed carrier is FLAT and three of the layer kinds address a group:
   `create-layer` takes a `parentId`, `delete-layer`'s committed vector removes a group with nested
   children, and `reorder-layers` can lift a node OUT of a group. It also closes a gap this case's own
   feature already named: `add-layer-asset` and `remove-layer-asset` had NO accepting committed
@@ -64,10 +43,12 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
   the fields it produces, and the carrier's own laws stay asserted in role on the Rust side.
 
   @id-mutate
-  @level-exhaustive
+  @level-long
   @mode-differential
   Scenario Outline: Apply <id> to the real derived Semio demo board
     Given the real derived board shared://🖨️mutate-raster-1/🔣️.snapshot.json
+    And the small unbound canvas shared://🧬️mutations/🖌️paint-stroke/🖌️paints/📸️snapshot/⬅️before/🔣️.json
+    And the owned wordmark image shared://🖨️mutate-raster-1/🎞️.wordmark.json
     When the <id> mutation is applied with the parameters the feature states
       """
       <mutation>
@@ -86,14 +67,28 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | resize-layer                 | {"mutation":"resizeLayer","layerId":"backdrop","newWidth":2048,"newHeight":1024}                                                                                                                                                                                                            |
       | change-layer-pixels | {"mutation":"changeLayerPixels","layerId":"backdrop","expectedImageKey":"semio-emblem","content":{"imageKey":"semio-emblem","width":2048,"height":512},"transform":null} |
       | change-layer-adjustment-kind | {"mutation":"changeLayerAdjustmentKind","layerId":"brighten","newAdjustmentKind":"curves"}                                                                                                                                                                                                  |
-      | add-layer-asset              | {"mutation":"addLayerAsset","assetId":"semio-wordmark","asset":{"childId":"raster-asset-9f2c1d7b40ae5533","target":{"artifactId":"semio-wordmark-image","dialect":{"artifactKind":"s.stdio.semio","standard":"v1","subset":"image"}}}}                                                        |
-      | remove-layer-asset           | {"mutation":"removeLayerAsset","assetId":"semio-emblem"}                                                                                                                                                                                                                                    |
+      | add-layer-asset              | {"mutation":"addLayerAsset","assetId":"semio-wordmark","asset":{"schema":"stdio.semio.image","width":2,"height":1,"colorspace":"rgba","bitDepth":8,"frames":[{"delayMs":25,"rgba8":"FCg8/2R4jP8="}],"icc":"AQIDBA==","metadata":[{"key":"Title","value":"Überblick"},{"key":"Author","value":"Raster"}]}}                                                        |
+      | remove-layer-asset           | {"mutation":"removeLayerAsset","assetId":"semio-wordmark"}                                                                                                                                                                                                                                    |
+
+      | change-layer-locked | {"mutation":"changeLayerLocked","layerId":"sketch","expected":false,"locked":true} |
+      | change-layer-adjustment-parameter | {"mutation":"changeLayerAdjustmentParameter","layerId":"brighten","parameter":"brightness","expected":0.12,"value":0.375} |
+      | change-layer-mask | {"mutation":"changeLayerMask","layerId":"sketch","expected":null,"mask":{"enabled":true,"linked":true,"invert":false,"width":32,"height":16,"imageKey":null,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}} |
+      | change-layer-transform | {"mutation":"changeLayerTransform","layerId":"artwork","expected":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1},"transform":{"x":-2,"y":4,"a":1,"b":0,"c":0.25,"d":1}} |
+
+      | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null} |
+      | fill-region | {"mutation":"fillRegion","layerId":"paint","target":"pixels","seed":{"x":1,"y":0},"tolerance":0,"color":[0,0,1,1],"selection":null} |
+      | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","amount":0,"selection":null} |
+      | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
+      | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
+      | write-pixel-region | {"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":3,"y":1,"width":1,"height":1,"samples":"AAD//w=="} |
 
   @id-inverse
-  @level-exhaustive
+  @level-long
   @mode-differential
   Scenario Outline: Undo <id> on the real derived board and land back on it
     Given the real derived board shared://🖨️mutate-raster-1/🔣️.snapshot.json
+    And the small unbound canvas shared://🧬️mutations/🖌️paint-stroke/🖌️paints/📸️snapshot/⬅️before/🔣️.json
+    And the owned wordmark image shared://🖨️mutate-raster-1/🎞️.wordmark.json
     When the <id> mutation is applied and then its own computed inverse is applied
       """
       <mutation>
@@ -112,8 +107,19 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | resize-layer                 | {"mutation":"resizeLayer","layerId":"backdrop","newWidth":2048,"newHeight":1024}                                                                                                                                                                                                            |
       | change-layer-pixels | {"mutation":"changeLayerPixels","layerId":"backdrop","expectedImageKey":"semio-emblem","content":{"imageKey":"semio-emblem","width":2048,"height":512},"transform":null} |
       | change-layer-adjustment-kind | {"mutation":"changeLayerAdjustmentKind","layerId":"brighten","newAdjustmentKind":"curves"}                                                                                                                                                                                                  |
-      | add-layer-asset              | {"mutation":"addLayerAsset","assetId":"semio-wordmark","asset":{"childId":"raster-asset-9f2c1d7b40ae5533","target":{"artifactId":"semio-wordmark-image","dialect":{"artifactKind":"s.stdio.semio","standard":"v1","subset":"image"}}}}                                                        |
-      | remove-layer-asset           | {"mutation":"removeLayerAsset","assetId":"semio-emblem"}                                                                                                                                                                                                                                    |
+      | add-layer-asset              | {"mutation":"addLayerAsset","assetId":"semio-wordmark","asset":{"schema":"stdio.semio.image","width":2,"height":1,"colorspace":"rgba","bitDepth":8,"frames":[{"delayMs":25,"rgba8":"FCg8/2R4jP8="}],"icc":"AQIDBA==","metadata":[{"key":"Title","value":"Überblick"},{"key":"Author","value":"Raster"}]}}                                                        |
+      | remove-layer-asset           | {"mutation":"removeLayerAsset","assetId":"semio-wordmark"}                                                                                                                                                                                                                                    |
+
+      | change-layer-locked | {"mutation":"changeLayerLocked","layerId":"sketch","expected":false,"locked":true} |
+      | change-layer-adjustment-parameter | {"mutation":"changeLayerAdjustmentParameter","layerId":"brighten","parameter":"brightness","expected":0.12,"value":0.375} |
+      | change-layer-mask | {"mutation":"changeLayerMask","layerId":"sketch","expected":null,"mask":{"enabled":true,"linked":true,"invert":false,"width":32,"height":16,"imageKey":null,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}} |
+      | change-layer-transform | {"mutation":"changeLayerTransform","layerId":"artwork","expected":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1},"transform":{"x":-2,"y":4,"a":1,"b":0,"c":0.25,"d":1}} |
+      | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null} |
+      | fill-region | {"mutation":"fillRegion","layerId":"paint","target":"pixels","seed":{"x":1,"y":0},"tolerance":0,"color":[0,0,1,1],"selection":null} |
+      | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","amount":0,"selection":null} |
+      | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
+      | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
+      | write-pixel-region | {"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":3,"y":1,"width":1,"height":1,"samples":"AAD//w=="} |
 
   @id-spec-vector
   @level-exhaustive
@@ -150,4 +156,7 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
     Given the real derived board shared://🖨️mutate-raster-1/🔣️.snapshot.json
     And the artifact's own committed carrier asset://🎬️demo/🗣️.dsl.semio
     When each implementation reads the derived board, and the Rust additionally parses the committed carrier, prints it back and parses it again
+      """
+      {"mutation":"changeLayerVisible","layerId":"backdrop","newVisible":true}
+      """
     Then both languages read the same document, and the Rust printing is an ArtifactDsl fixpoint

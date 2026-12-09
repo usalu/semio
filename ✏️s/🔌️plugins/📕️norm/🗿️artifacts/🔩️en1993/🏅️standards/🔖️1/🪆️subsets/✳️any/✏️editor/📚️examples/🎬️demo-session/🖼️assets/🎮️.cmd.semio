@@ -1,2 +1,10 @@
 semio norm.en1993.cmd v1
+# Demo session: load the compliant HEB 240 section, then re-run every check unit
 action=demo
+exampleId=heb240-compliant
+steps=[
+  setActiveExample exampleId=heb240-compliant
+  evaluateUnits reason=manual
+]
+actor=example
+started="0"

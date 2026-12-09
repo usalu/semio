@@ -5,7 +5,7 @@ use semio_framework::{ShellDeviceSignal, ShellHookCause, ShellHookDriver, ShellH
 use std::sync::Arc;
 
 fn request(app_id: &str, width_px: u32, touch: bool, has_selection: bool, prefs: Option<String>) -> ShellLayoutRequest {
-    ShellLayoutRequest { app_id: app_id.to_owned(), signal: ShellDeviceSignal { width_px, touch }, cause: ShellHookCause::Resize, prefs, has_selection, lang: "en".to_owned() }
+    ShellLayoutRequest { app_id: app_id.to_owned(), mode_id: String::new(), signal: ShellDeviceSignal { width_px, touch }, cause: ShellHookCause::Resize, prefs, has_selection, lang: "en".to_owned() }
 }
 
 fn key(scope: &str, key: &str, ctrl: bool, alt: bool, shift: bool) -> ShellKeyEvent {
@@ -368,5 +368,57 @@ fn the_framework_touch_lane_realises_the_gesture_table_of_every_device_class() {
         assert!(matches!(pinch.moved(10.0, 2, 300.0, 100.0).as_slice(), [TouchStep::Camera(step)] if (step.scale - 2.0).abs() < 1.0e-12), "{class:?}: two fingers are the camera");
         assert_eq!(map_gesture(class, Gesture::Drag { fingers: 2, on_handle: false }), Intent::Pan);
         assert_eq!(map_gesture(class, Gesture::Pinch { scale: 1.5 }), Intent::Zoom { factor: 1.5 });
+    }
+}
+
+mod modes {
+    use super::*;
+    use crate::{pane_row, pane_window, register_workspace, Workspace, WorkspaceMode};
+
+    const APP: &str = "s.norm.en1990#editor";
+
+    fn workspace() -> Workspace {
+        let mode = |id: &'static str, desktop: &'static str| WorkspaceMode { id, en: "Mode", de: "Modus", icon: "box", signature: vec!["viewport"], desktop: pane_row(vec![(1.0, pane_window(desktop))]), tablet: pane_window("viewport"), mobile: pane_window("outliner") };
+        Workspace { variant: "en1990", modes: vec![mode("design", "outliner"), mode("check", "checks")] }
+    }
+
+    fn asked(mode: &str, width: u32) -> Option<ShellLayoutChoice> {
+        NormShellHooks.choose_layout(&ShellLayoutRequest { mode_id: mode.to_owned(), cause: ShellHookCause::Mode, ..request(APP, width, width < 1000, false, None) })
+    }
+
+    #[test]
+    fn the_hook_answers_the_layout_of_the_active_mode_and_device() {
+        let workspace = workspace();
+        register_workspace(false, &workspace);
+        for (mode, width, device) in [("design", 1440, DeviceClass::Desktop), ("check", 1440, DeviceClass::Desktop), ("check", 390, DeviceClass::Mobile), ("design", 900, DeviceClass::Tablet)] {
+            let choice = asked(mode, width).expect("norm app");
+            assert_eq!(choice.layout_id, workspace.layout_id(mode, device), "{mode} {width}");
+            assert_eq!(Some(choice.layout), workspace.layout(mode, device), "{mode} {width}");
+        }
+        assert_eq!(asked("", 1440).map(|choice| choice.layout_id), Some(workspace.layout_id("design", DeviceClass::Desktop)), "no mode known yet keeps the default mode");
+    }
+
+    #[test]
+    fn the_shell_driver_switches_the_layout_with_the_mode_and_keeps_it_on_resize() {
+        let workspace = workspace();
+        register_workspace(false, &workspace);
+        let mut driver = ShellHookDriver::default();
+        driver.registry.install("norm", Arc::new(NormShellHooks));
+        driver.note_mode("design");
+        assert_eq!(driver.observe("norm", APP, 1440, None, "en").map(|choice| choice.layout_id), Some(workspace.layout_id("design", DeviceClass::Desktop)));
+        driver.note_mode("check");
+        assert_eq!(driver.observe("norm", APP, 1440, None, "en").map(|choice| choice.layout_id), Some(workspace.layout_id("check", DeviceClass::Desktop)), "the mode switch asks the hook");
+        assert_eq!(driver.observe("norm", APP, 390, None, "en").map(|choice| choice.layout_id), Some(workspace.layout_id("check", DeviceClass::Mobile)), "a resize keeps the active mode");
+    }
+
+    #[test]
+    fn the_workspace_the_app_declares_and_the_hook_agree() {
+        let workspace = workspace();
+        register_workspace(false, &workspace);
+        let (modes, named) = (workspace.mode_definitions(), workspace.named_layouts());
+        assert_eq!(workspace.app_disagreement(false, "design", &modes, &named), None);
+        assert!(workspace.app_disagreement(false, "check", &modes, &named).is_some_and(|text| text.contains("default mode")));
+        assert!(workspace.app_disagreement(false, "design", &modes, &named[1..]).is_some_and(|text| text.contains("missing")));
+        assert!(workspace.app_disagreement(true, "design", &modes, &named).is_some_and(|text| text.contains("shell hook")), "an unregistered viewer gets no answer");
     }
 }

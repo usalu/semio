@@ -3,16 +3,16 @@ use super::*;
 fn owner_liveness_matches_shared_scenarios() {
     let suite: Value = serde_json::from_str(include_str!("../🫀️silent-alive/🔣️.json")).unwrap();
     for row in suite["cases"].as_array().unwrap() {
-        let owner = match row["owner"].as_str() { Some("gone") => Owner::Gone, Some("queued") => Owner::Queued, Some("alive") => Owner::Alive, _ => Owner::Unknown };
+        let owner = match row["owner"].as_str() { Some("gone") => Owner::Gone, Some("queued") => Owner::Queued, Some("alive") => Owner::Alive, Some("stopped") => Owner::Stopped, _ => Owner::Unknown };
         assert_eq!(number(&policy()["heartbeatTimeoutMs"]), number(&row["timeout"]));
         assert_eq!(number(&policy()["liveSilenceMs"]), number(&row["live"]));
-        assert_eq!(due(number(&row["age"]), owner, row["load"].as_f64(), number(&row["timeout"]), number(&row["live"]), number(&row["grace"])), row["lost"].as_bool().unwrap(), "{row}");
+        assert_eq!(due(row["awake"].as_u64().map_or(number(&row["age"]), |ago| ago.min(number(&row["age"]))), owner, row["load"].as_f64(), number(&row["timeout"]), number(&row["live"]), number(&row["grace"]), row["stopped"].as_u64().unwrap_or_else(|| number(&policy()["stoppedSilenceMs"]))), row["lost"].as_bool().unwrap(), "{row}");
         let mut state = json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]});
         let request = json!({"id":"t","agent":"a","workspace":"w","class":"plan","priority":"interactive","depth":0,"key":"k","estimate":{"class":"plan","floorMegabytes":1,"limitMegabytes":1},"process":{"pid":123,"start":"fixture"}});
         store::apply(policy(), &mut state, &json!({"type":"submitted","at":0,"jobId":"job","request":request})).unwrap();
         store::apply(policy(), &mut state, &json!({"type":"started","at":0,"jobId":"job","runner":"t","reserveMegabytes":1})).unwrap();
         let mut events = Vec::new();
-        apply(policy(), &mut state, &mut events, number(&row["age"]), 4096, 4096, false, &|_| None, &|_| owner, row["load"].as_f64()).unwrap();
+        apply(policy(), &mut state, &mut events, number(&row["age"]), 4096, 4096, false, &|_| None, &|_| owner, row["load"].as_f64(), row["awake"].as_u64().map(|ago| number(&row["age"]) - ago)).unwrap();
         assert_eq!(events.iter().any(|event| event["type"] == "lost"), row["lost"].as_bool().unwrap(), "{row}");
     }
 }
@@ -46,7 +46,7 @@ fn extra_planning_admission_matches_scenarios() {
                 store::apply(&merged, &mut state, &json!({"type":"prioritized","at":at,"jobId":text(&job["ticket"]),"priority":"top"})).unwrap();
             }
             let mut events = Vec::new();
-            apply(&merged, &mut state, &mut events, at, budget, 16_384, false, &|_| None, &|_| Owner::Unknown, None).unwrap();
+            apply(&merged, &mut state, &mut events, at, budget, 16_384, false, &|_| None, &|_| Owner::Unknown, None, None).unwrap();
             for event in events.iter().filter(|event| event["type"] == "started") {
                 let job = jobs.iter().find(|job| job["ticket"] == event["runner"]).unwrap();
                 let id = text(&job["ticket"]);
@@ -73,7 +73,7 @@ fn warden_pause_lifecycle_matches_the_scenario() {
         store::apply(policy(), &mut state, &json!({"type":"submitted","at":seen,"jobId":"job","request":request})).unwrap();
         assert_eq!(state["jobs"]["job"]["tickets"]["ticket"]["process"], subject);
         let mut events = Vec::new();
-        apply(policy(), &mut state, &mut events, seen, 4096, 4096, false, &|_| None, &|_| Owner::Unknown, None).unwrap();
+        apply(policy(), &mut state, &mut events, seen, 4096, 4096, false, &|_| None, &|_| Owner::Unknown, None, None).unwrap();
         if row["cancelled"] == true {
             store::apply(policy(), &mut state, &json!({"type":"cancelled","at":seen+1,"ticket":"ticket"})).unwrap();
         }
@@ -81,7 +81,7 @@ fn warden_pause_lifecycle_matches_the_scenario() {
         apply(policy(), &mut state, &mut events, at, 4096, 4096, false, &|identity| {
             assert_eq!(identity, &subject);
             warden_pause::timing(&row["pause"])
-        }, &|_| Owner::Unknown, None).unwrap();
+        }, &|_| Owner::Unknown, None, None).unwrap();
         assert_eq!(events.iter().any(|event| matches!(event["type"].as_str(),Some("lost"|"completed"))),
             row["lost"].as_bool().unwrap(), "{}", row["name"]);
     }

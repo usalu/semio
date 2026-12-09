@@ -13,6 +13,14 @@ fn the_quiet_slice_closes_on_a_host_bound_output_a_yield_a_lost_clock_or_the_sli
  }
 }
 
+/// ⚖️ LAW: a retained intent step repeats within a turn exactly while it paid progress, collected no host-bound output and the quiet slice is open; before, every one-step state change of a pressed control cost a host turn.
+#[test]
+fn a_retained_intent_step_repeats_only_while_it_progresses_quietly_inside_the_slice(){
+ for row in contract()["intentRepeat"].as_array().unwrap(){
+  assert_eq!(intent_step_repeats(row["progressed"].as_bool().unwrap(),row["outputCollected"].as_bool().unwrap(),row["yielding"].as_bool().unwrap(),row["executingUs"].as_u64()),row["repeats"].as_bool().unwrap(),"{}",row["name"]);
+ }
+}
+
 /// 🔁️ Turns a model turn loop spends on `units` quiet units of `unit_us` each: it steps while the slice is open and the old one-step pacing is the slice of zero.
 fn turns_for(units:u64,unit_us:u64,slice_open:impl Fn(Option<u64>)->bool)->u64{
  let(mut remaining,mut turns)=(units,0);

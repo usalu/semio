@@ -67,5 +67,6 @@ fn sample_app(window_ids: &[&str], layout: Option<WindowLayout>) -> AppDefinitio
         command_grammar: semio_framework_async::block_on(semio_framework::CommandGrammar::empty()),
         io: semio_framework::AppIo::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }

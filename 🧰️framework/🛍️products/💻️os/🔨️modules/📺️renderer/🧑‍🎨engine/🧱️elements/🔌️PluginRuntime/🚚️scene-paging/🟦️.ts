@@ -20,8 +20,8 @@ export function withScenePagingV1<T extends PagingView>(view: T, bodies: readonl
   return { ...view, treeWindows: [...requests, ...keys.map(bodyKey => ({ bodyKey, nodeKey: WINDOW_RESOURCE.sceneSupportKey, offset: 0, rows: 0 }))] };
 }
 
-/** 🎯️ The action view may advertise only World3d kinds belonging to its actual window instances. */
+/** 🎯️ The action view advertises supported scene kinds belonging to its actual window instances. */
 export function withMountedScenePagingV1<T extends PagingView>(view: T, kinds: readonly WindowKind[]): T {
   const mounted = new Set((view.windowInstances ?? []).map(window => window.windowKindId));
-  return withScenePagingV1(view, kinds.filter(kind => mounted.has(kind.id) && kind.surfaceKind === "world-3d").map(kind => kind.bodyKey));
+  return withScenePagingV1(view, kinds.filter(kind => mounted.has(kind.id) && (kind.surfaceKind === "world-3d" || kind.surfaceKind === "canvas-2d")).map(kind => kind.bodyKey));
 }

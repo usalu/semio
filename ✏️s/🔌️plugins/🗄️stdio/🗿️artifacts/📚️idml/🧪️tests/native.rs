@@ -8,13 +8,19 @@ fn decode<T: semio_framework_value::FromValue>(value: &serde_json::Value) -> T {
     semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()
 }
 
+fn decode_snapshot(value: &serde_json::Value) -> IdmlSnapshot {
+    let mut value = value.clone();
+    value["schema"] = crate::DOCUMENT_SCHEMA.into();
+    decode(&value)
+}
+
 #[test]
 fn native_idml_fixture_mutations_are_atomic_and_invertible() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!("mutations.json")).unwrap();
     for case in corpus["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
-        let base: IdmlSnapshot = decode(&case["before"]);
-        let expected: IdmlSnapshot = decode(&case["after"]);
+        let base = decode_snapshot(&case["before"]);
+        let expected = decode_snapshot(&case["after"]);
         let mutation: IdmlMutation = decode(&case["mutation"]);
         let saved = base.clone();
         let outcome = mutation.diff(&base);
@@ -39,7 +45,7 @@ fn native_idml_fixture_mutations_are_atomic_and_invertible() {
 fn hostile_diff_does_not_modify_an_unpublished_snapshot() {
     use semio_framework_value::FromValue;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("intrinsic.json")).unwrap();
-    let mut base: IdmlSnapshot = decode(&fixture["valid"]);
+    let mut base = decode_snapshot(&fixture["valid"]);
     let saved = base.clone();
     let diff = IdmlDiff::from_value(semio_framework_value::DslValue::from(&serde_json::json!({"steps":[{"parts":[{"path":"designmap.xml","bytes":null}]}]}))).unwrap();
     assert!(semio_os_kernel::apply_diff_cold_into(&diff, &mut base).is_err());
@@ -56,7 +62,9 @@ fn native_pack_schema_hash_matches_independent_declaration_identity() {
 fn controlled_snapshot_admission_refuses_unchecked_xml_and_obeys_cancellation() {
     use semio_framework_value::{DslValue, NativeDecodeControl};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("intrinsic.json")).unwrap();
-    let value = DslValue::from(&fixture["valid"]);
+    let mut valid = fixture["valid"].clone();
+    valid["schema"] = crate::DOCUMENT_SCHEMA.into();
+    let value = DslValue::from(&valid);
     let mut proceed = |_| true;
     let mut control = NativeDecodeControl::new(64 << 20, &mut proceed);
     assert!(IdmlSnapshot::from_value_controlled(&value, &mut control).is_ok());
@@ -64,7 +72,7 @@ fn controlled_snapshot_admission_refuses_unchecked_xml_and_obeys_cancellation() 
     let mut control = NativeDecodeControl::new(64 << 20, &mut cancel);
     assert!(IdmlSnapshot::from_value_controlled(&value, &mut control).is_err());
     for case in fixture["invalid"].as_array().unwrap() {
-        let mut value = fixture["valid"].clone();
+        let mut value = valid.clone();
         match case["operation"].as_str().unwrap() {
             "setVersion" => value["domVersion"] = case["value"].clone(),
             "setPath" => value["parts"][1]["path"] = case["value"].clone(),
@@ -83,9 +91,9 @@ fn sequential_sparse_diff_composition_preserves_results_and_refusals() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!("mutations.json")).unwrap();
     let first = &corpus["cases"][0];
     let last = corpus["cases"].as_array().unwrap().last().unwrap();
-    let base: IdmlSnapshot = decode(&first["before"]);
-    let middle: IdmlSnapshot = decode(&first["after"]);
-    let target: IdmlSnapshot = decode(&last["after"]);
+    let base = decode_snapshot(&first["before"]);
+    let middle = decode_snapshot(&first["after"]);
+    let target = decode_snapshot(&last["after"]);
     let mut combined = IdmlDiff::changing(&base, &middle);
     combined.absorb(IdmlDiff::changing(&middle, &target));
     assert_eq!(semio_os_kernel::apply_diff_cold(&combined, &base).unwrap(), target);

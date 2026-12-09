@@ -1,4 +1,4 @@
-//! 🔨 Executes planned MCP build operations through the repository's public executable.
+//! 🔨 Executes planned MCP build operations: operations the catalogue declares native-owned run through the installed native repo executable, the same one a shell call uses.
 
 use super::{process::Process, BuildInvocation, BuildPolicy, BuildSurface, BuildTool, CallToolParams, CallToolResult, Content, Context, Error, HandlerError, Progress, Server};
 use serde_json::{json, Value};
@@ -36,6 +36,7 @@ static NEXT_ACTIVITY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU6
 struct Runtime {
     observer: Option<BuildObserver>,
     binary: PathBuf,
+    native: PathBuf,
     root: Box<dyn Fn(&Context) -> Result<PathBuf, HandlerError> + Send + Sync>,
     sessions: Mutex<BTreeMap<Vec<String>, Agent>>,
     running: Mutex<usize>,
@@ -57,6 +58,9 @@ fn bounded(text: &str, limit: usize) -> &str {
     while !text.is_char_boundary(end) { end -= 1; }
     &text[..end]
 }
+
+/// 🧭 The executable that serves a tool: the installed native entry for a native-owned operation, else this server's own executable.
+pub(super) fn executable<'a>(tool: &BuildTool, own: &'a Path, native: &'a Path) -> &'a Path { if tool.native { native } else { own } }
 
 impl Runtime {
     fn acquire(&self, limit: usize, context: &Context, progress: &Progress<'_>) -> Result<Permit<'_>, HandlerError> {
@@ -99,10 +103,11 @@ impl Runtime {
         };
         let _permit = self.acquire(policy.limits.concurrent, context, progress)?;
         let root = (self.root)(context)?;
-        let process = Process { root: &root, binary: &self.binary, policy };
+        let session = Process { root: &root, binary: &self.native, policy };
+        let process = Process { root: &root, binary: executable(tool, &self.binary, &self.native), policy };
         let mut hint = String::new();
         let client = progress.session.lock().client_name.clone();
-        let agent = self.agent(&process, context, &plan, &client).unwrap_or_else(|e| {
+        let agent = self.agent(&session, context, &plan, &client).unwrap_or_else(|e| {
             hint = format!("agent session not opened ({e}); the command attaches to its own session");
             Agent { name: "unattached".into(), session: String::new(), lane: String::new(), address: String::new() }
         });
@@ -194,10 +199,10 @@ impl Runtime {
 
 /// 🚪 Mounts native build tools on a repository server using the caller's resolved scope.
 pub fn register_build_tools(server: &mut Server, binary: PathBuf, root: PathBuf) -> Result<(), Error> {
-    register_build_tools_root(server, binary, move |_| Ok(root.clone()), None)
+    register_build_tools_root(server, binary, None, move |_| Ok(root.clone()), None)
 }
 
-pub(super) fn register_build_tools_root(server: &mut Server, binary: PathBuf, root: impl Fn(&Context) -> Result<PathBuf, HandlerError> + Send + Sync + 'static, observer: Option<BuildObserver>) -> Result<(), Error> {
-    let runtime = Runtime { observer, binary, root: Box::new(root), sessions: Mutex::new(BTreeMap::new()), running: Mutex::new(0), available: Condvar::new() };
+pub(super) fn register_build_tools_root(server: &mut Server, binary: PathBuf, native: Option<PathBuf>, root: impl Fn(&Context) -> Result<PathBuf, HandlerError> + Send + Sync + 'static, observer: Option<BuildObserver>) -> Result<(), Error> {
+    let runtime = Runtime { observer, native: native.unwrap_or_else(|| binary.clone()), binary, root: Box::new(root), sessions: Mutex::new(BTreeMap::new()), running: Mutex::new(0), available: Condvar::new() };
     BuildSurface::embedded()?.register(server, move |tool, policy, context, params, progress| runtime.call(tool, policy, context, params, progress))
 }

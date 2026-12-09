@@ -83,11 +83,11 @@ test("the overlay writer survives duplicate releases and recovers after process 
 }));
 
 test("arguments: command, stage, files after --, language and refusals",()=>{
- expect(stageArgumentsV1(["test","s","--json","--lang","de","--","a.ts","b.ts"])).toEqual({command:"test",stage:"s",files:["a.ts","b.ts"],json:true,resync:false,language:"de"});
+ expect(stageArgumentsV1(["test","s","--json","--language","de","--","a.ts","b.ts"])).toEqual({command:"test",stage:"s",files:["a.ts","b.ts"],json:true,resync:false,language:"de"});
  expect(stageArgumentsV1(["test","s","--resync"]).resync).toBe(true);
  expect(()=>stageArgumentsV1(["land","s"])).toThrow();
  expect(()=>stageArgumentsV1(["test","s","--x"])).toThrow();
- expect(()=>stageArgumentsV1(["test","s","--lang","fr"])).toThrow();
+ expect(()=>stageArgumentsV1(["test","s","--language","fr"])).toThrow();
 });
 
 const staged=(directory:string)=>{
@@ -170,7 +170,7 @@ test("stage reports missing prerequisites and expired grants in the requested la
 
 test("a cancelled run stops between files and exits 130; a missing stage exits 2 with a bilingual refusal",scratch(async directory=>{
  const {live,stage}=staged(directory),out:string[]=[],errors:string[]=[];
- expect(await runStageCliV1(live,["test",join(directory,"nope"),"--lang","de"],{},line=>out.push(line),{notice:line=>errors.push(line)})).toBe(2);
+ expect(await runStageCliV1(live,["test",join(directory,"nope"),"--language","de"],{},line=>out.push(line),{notice:line=>errors.push(line)})).toBe(2);
  expect(errors[0]).toContain("Kein Stage-Ordner");
  const stop=new AbortController();
  const result=await stageTestV1({root:live,directory:stage,files:["🧰️framework/m/🟦️.ts"],language:"en",environment:{},signal:stop.signal},{rule:{...STAGE_RUN_PROTOCOL_V1,maximumOverlayCharacters:512},journal:null,overlayBase:join(directory,"base"),build:(async(_root:string,overlay:string)=>{put(overlay,"🧰️framework/m/🟦️.ts","x\n");stop.abort();}) as never}).catch(error=>error as {code:string});

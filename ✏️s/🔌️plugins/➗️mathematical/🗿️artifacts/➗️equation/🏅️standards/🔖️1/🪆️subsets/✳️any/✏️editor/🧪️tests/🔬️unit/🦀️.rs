@@ -8,13 +8,13 @@ use crate::op::EquationMutation;
 use crate::{EquationGeometry, EquationGraph, EquationSnapshot, EQUATION_DIALECT};
 use semio_framework_pack_json::Value;
 use semio_framework_job::InteractiveJobCloseStep;
-use semio_plugin::retained_command::ArtifactCommandWorkStep;
+use semio_plugin::retained_command::{ArtifactCommandWork as _, ArtifactCommandWorkStep};
 use semio_plugin::AppOperationContext;
 use semio_plugin::ArtifactEditor;
 use semio_plugin::Editor;
 use semio_plugin::EditorApp;
 use semio_plugin::NoConfig;
-use crate::editor::equation::{EQUATION_TOOL_IDS, EQUATION_MAX_NODES, EQUATION_MAX_EDGES, EQUATION_MAX_POINTS, EQUATION_MAX_EDIT_JSON_BYTES, EQUATION_MAX_EDIT_OPERATIONS, EQUATION_DEFAULT_EDIT_OPERATIONS, equation_operation_identity, equation_edit_preflight, equation_command_extent, EquationRetainedCommandWork, EquationCommandJobFactory, EquationStorePreparationFactory};
+use crate::editor::equation::{EQUATION_TOOL_IDS, EQUATION_MAX_NODES, EQUATION_MAX_EDGES, EQUATION_MAX_POINTS, EQUATION_MAX_EDIT_JSON_BYTES, EQUATION_MAX_EDIT_OPERATIONS, EQUATION_DEFAULT_EDIT_OPERATIONS, equation_operation_identity, equation_edit_preflight, equation_command_extent, EquationRetainedCommandWork, EquationCommandJobFactory};
 
 /// 🎟️ Unbounded retained grant: the pre-migration step budget carried no retained limit.
 const UNBOUNDED_STEP_GRANT: semio_framework_job::RetainedCloneGrant = semio_framework_job::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
@@ -63,7 +63,7 @@ use semio_plugin::NoConfig;
         semio_plugin::App { definition: create_equation_app(), examples: Vec::new() }
     }
 
-    semio_plugin::history_edit_acceptance_law!("mathematical", EquationPlayApp, equation_app_manifest_for_tests, "../..");
+    semio_plugin::history_edit_acceptance_law!("mathematical", EquationPlayApp, equation_app_manifest_for_tests, "../../../..");
     semio_plugin::composed_reload_law!("mathematical", EquationPlayApp, equation_app_manifest_for_tests, "../..");
     
     /// 🧪️ An app wired to the real manifest registry — enforces View/Shell kind discipline.
@@ -147,15 +147,25 @@ fn graph_with_shape(node_count: usize, edge_count: usize) -> EquationGraph {
     EquationGraph { directed: true, nodes, edges, algorithm: "bfs".into(), algorithm_seed: Some("n0".into()) }
 }
 
-fn drive_retained(work: &mut EquationRetainedCommandWork, command: &EquationCommand, snapshot: &EquationSnapshot, operation: &AppOperationContext) -> semio_framework_value::DslValue {
+fn step_work(caller: &mut semio_plugin::artifact_app_laws::OriginalWorkFixture, work: &mut EquationRetainedCommandWork, command: &EquationCommand, snapshot: &EquationSnapshot, operation: &AppOperationContext) -> Result<ArtifactCommandWorkStep<EditorApp<EquationPlayApp>>, semio_framework_job::OriginalTurnFailure> {
     let config = NoConfig::default();
     let history = semio_plugin::HistoryView::empty();
     let interaction = protocol::InteractionState::default();
     let hover = semio_plugin::app::InteractionHoverState::default();
+    caller.work_turn(semio_plugin::artifact_app_laws::OriginalWorkFixture::stock(), 8, |cx| {
+        work.step(&semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: None, snapshot_read: semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(operation), command, snapshot, config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation }, cx)
+    })
+}
+
+fn drive_retained(work: &mut EquationRetainedCommandWork, command: &EquationCommand, snapshot: &EquationSnapshot, operation: &AppOperationContext) -> semio_framework_value::DslValue {
+    let mut stepper = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
     loop {
-        match work.step(&semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: None, command, snapshot, config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation }, &mut semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(256, u64::MAX, UNBOUNDED_STEP_GRANT), semio_framework_job::root_cancel_token(), || Some(0), &mut 0, &mut semio_framework_job::RetainedCloneProgress::default())).expect("retained Equation turn") {
-            ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::Progress { .. } => {}
-            ArtifactCommandWorkStep::Complete(emit) => return semio_framework_value::ToValue::to_value(&emit.artifact_mutations),
+        match step_work(&mut stepper, work, command, snapshot, operation).expect("retained Equation turn") {
+            ArtifactCommandWorkStep::Pending { .. } | ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::Progress { .. } => {}
+            ArtifactCommandWorkStep::Complete(emit) => {
+                stepper.finish();
+                return semio_framework_value::ToValue::to_value(&emit.artifact_mutations);
+            }
             ArtifactCommandWorkStep::CompleteWithEphemeral { .. } => panic!("Equation commands do not publish ephemeral state"),
             ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("Equation commands do not publish downloads"),
         }
@@ -236,20 +246,16 @@ async fn retained_interruption_replay_aba_cancel_and_repeated_close_are_exact() 
     let extent = equation_command_extent(&command, &snapshot).expect("retained extent");
     let identity = equation_operation_identity("nodeGraphEdit", &operation);
     let mut uninterrupted = EquationRetainedCommandWork::new("nodeGraphEdit", identity, extent);
-    let config = NoConfig::default();
-    let history = semio_plugin::HistoryView::empty();
-    let interaction = protocol::InteractionState::default();
-    let hover = semio_plugin::app::InteractionHoverState::default();
+    let mut stepper = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
     for _ in 0..9 {
         assert!(matches!(
-            uninterrupted
-                .step(&semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: None, command: &command, snapshot: &snapshot, config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation }, &mut semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(256, u64::MAX, UNBOUNDED_STEP_GRANT), semio_framework_job::root_cancel_token(), || Some(0), &mut 0, &mut semio_framework_job::RetainedCloneProgress::default()))
+            step_work(&mut stepper, &mut uninterrupted, &command, &snapshot, &operation)
                 .expect("checkpoint prefix"),
             ArtifactCommandWorkStep::Progress { .. }
         ));
     }
-    let mut checkpoint = [0_u8; 40];
-    assert_eq!(uninterrupted.checkpoint(&mut checkpoint, &mut semio_plugin::artifact_app_laws::fixture_identity()).expect("checkpoint"), 40);
+    let checkpoint: [u8; 40] = std::array::from_fn(|index| uninterrupted.checkpoint_byte(index).expect("checkpoint byte"));
+    assert_eq!(uninterrupted.checkpoint_byte(40), None);
     let aba_operation = retained_operation(14);
     let mut stale_aba = EquationRetainedCommandWork::new("nodeGraphEdit", equation_operation_identity("nodeGraphEdit", &aba_operation), extent);
     assert!(stale_aba.restore(&checkpoint).is_err());
@@ -263,26 +269,26 @@ async fn retained_interruption_replay_aba_cancel_and_repeated_close_are_exact() 
     assert_eq!(uninterrupted_output, replayed_output, "the DslValue-encoded mutation output must observe exact replay output");
 
     let mut cancelled_before = EquationRetainedCommandWork::new("nodeGraphEdit", identity, extent);
-    assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(1), |cx| cancelled_before.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Blocked);
+    assert_eq!(stepper.close(&mut cancelled_before, close_grant(1)).expect("original fixture close turn"), InteractiveJobCloseStep::Blocked);
     cancelled_before.begin_close();
-    assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(1), |cx| cancelled_before.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
-    assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(1), |cx| cancelled_before.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
+    assert_eq!(stepper.close(&mut cancelled_before, close_grant(1)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
+    assert_eq!(stepper.close(&mut cancelled_before, close_grant(1)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
     let mut cancelled_after = EquationRetainedCommandWork::new("nodeGraphEdit", identity, extent);
     assert!(matches!(
-        cancelled_after
-            .step(&semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: None, command: &command, snapshot: &snapshot, config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation }, &mut semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(256, u64::MAX, UNBOUNDED_STEP_GRANT), semio_framework_job::root_cancel_token(), || Some(0), &mut 0, &mut semio_framework_job::RetainedCloneProgress::default()))
+        step_work(&mut stepper, &mut cancelled_after, &command, &snapshot, &operation)
             .expect("cancel after admission"),
         ArtifactCommandWorkStep::Progress { .. }
     ));
     cancelled_after.begin_close();
-    assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(0), |cx| cancelled_after.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Pending { progress: Default::default() });
+    assert_eq!(stepper.close(&mut cancelled_after, close_grant(0)).expect("original fixture close turn"), InteractiveJobCloseStep::Pending { progress: Default::default() });
     while !cancelled_after.terminal_is_empty() {
         let grant = close_grant(1);
-        let step = semio_framework_job::close_with_self_funded_context(grant, |cx| cancelled_after.close_step(cx)).expect("original fixture close turn");
+        let step = stepper.close(&mut cancelled_after, grant).expect("original fixture close turn");
         assert!(step.progress().fits(grant) && matches!(step, InteractiveJobCloseStep::Pending { .. }));
     }
-    assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(1), |cx| cancelled_after.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
-    assert_eq!(semio_framework_job::close_with_self_funded_context(close_grant(1), |cx| cancelled_after.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
+    assert_eq!(stepper.close(&mut cancelled_after, close_grant(1)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
+    assert_eq!(stepper.close(&mut cancelled_after, close_grant(1)).expect("original fixture close turn"), InteractiveJobCloseStep::Complete { progress: Default::default() });
+    stepper.finish();
 }
 
 /// ⏱️ The runtime's own step law over the maximum document: `StepOverrunLedger` records any turn past
@@ -307,14 +313,10 @@ async fn retained_maximum_microturns_stay_below_eight_milliseconds() {
     let operation = retained_operation(23);
     let extent = equation_command_extent(&command, &snapshot).expect("maximum retained extent");
     let mut work = EquationRetainedCommandWork::new("nodeGraphEdit", equation_operation_identity("nodeGraphEdit", &operation), extent);
-    let config = NoConfig::default();
-    let history = semio_plugin::HistoryView::empty();
-    let interaction = protocol::InteractionState::default();
-    let hover = semio_plugin::app::InteractionHoverState::default();
+    let mut stepper = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
     loop {
         let started = std::time::Instant::now();
-        let step = work
-            .step(&semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: None, command: &command, snapshot: &snapshot, config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation }, &mut semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(256, u64::MAX, UNBOUNDED_STEP_GRANT), semio_framework_job::root_cancel_token(), || Some(0), &mut 0, &mut semio_framework_job::RetainedCloneProgress::default()))
+        let step = step_work(&mut stepper, &mut work, &command, &snapshot, &operation)
             .expect("maximum retained turn");
         admit(started.elapsed(), "micro");
         if matches!(step, ArtifactCommandWorkStep::Complete(_)) {
@@ -324,9 +326,10 @@ async fn retained_maximum_microturns_stay_below_eight_milliseconds() {
     work.begin_close();
     while !work.terminal_is_empty() {
         let started = std::time::Instant::now();
-        assert!(matches!(semio_framework_job::close_with_self_funded_context(close_grant(1), |cx| work.close_step(cx)).expect("original fixture close turn"), InteractiveJobCloseStep::Pending { .. }));
+        assert!(matches!(stepper.close(&mut work, close_grant(1)).expect("original fixture close turn"), InteractiveJobCloseStep::Pending { .. }));
         admit(started.elapsed(), "close");
     }
+    stepper.finish();
 }
 //#endregion 🔖️RetainedCommands
 
@@ -555,7 +558,7 @@ async fn a_value_decoded_document_carries_its_graph_and_admits_its_document_verb
 #[semio_framework_async_macros::async_test]
 async fn a_staged_json_text_operations_argument_survives_command_from_action() {
     let staged = semio_framework_value::DslValue::Object(vec![("operations".to_string(), semio_framework_value::DslValue::String(EQUATION_DEFAULT_EDIT_OPERATIONS.to_string()))]);
-    let command = <EquationPlayApp as ArtifactEditor>::command_from_action("nodeGraphEdit", Some((staged).clone()), None).expect("staged operations");
+    let command = <EquationPlayApp as ArtifactEditor>::command_from_action("nodeGraphEdit", &mut Some(staged), &mut None).expect("staged operations");
     let EquationCommand::NodeGraphEdit(payload) = &command else { panic!("nodeGraphEdit routes to its own command") };
     assert_eq!(payload.operations_json, EQUATION_DEFAULT_EDIT_OPERATIONS);
     assert_eq!(equation_edit_preflight(payload), Some(1), "the staged default is exactly one admitted operation");
@@ -569,8 +572,8 @@ async fn a_staged_json_text_operations_argument_survives_command_from_action() {
 #[semio_framework_async_macros::async_test]
 async fn the_store_preparation_derives_its_footprint_from_the_leaf() {
     use crate::standards::v1::subsets::graph::schema::mutations::{delete_node::DeleteNode, disconnect_nodes::DisconnectNodes};
-    let factory = EquationStorePreparationFactory::<EquationSnapshot, EquationMutation>::default();
-    let rows = |mutation: EquationMutation| store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory::preflight(&factory, &mutation, store::os_store::store_schema::HistoryLane::Document).expect("admitted").work_items;
+    let factory = store::cold_mutation_apply_preparation_factory::<EquationSnapshot, EquationMutation>();
+    let rows = |mutation: EquationMutation| store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory::preflight(&*factory, &mutation, store::os_store::store_schema::HistoryLane::Document).expect("admitted").work_items;
     assert_eq!(rows(EquationMutation::DisconnectNodes(DisconnectNodes { id: "edge".into() })), store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS);
     assert_eq!(rows(EquationMutation::DeleteNode(DeleteNode { id: "node".into() })), 1 + 1 + EQUATION_MAX_EDGES);
 }

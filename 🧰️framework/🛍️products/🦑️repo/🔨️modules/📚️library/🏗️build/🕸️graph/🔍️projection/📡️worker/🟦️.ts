@@ -261,7 +261,7 @@ export async function nativeDryRunV1(root: string, graph: BuildGraphV1, request:
  if (Object.hasOwn(answer,"refusal")) {
   if (validateJsonSchemaSubset(transport.definitions.DryRunRefusalResult,answer,transport).length) throw Error(message);
   const refusal=answer.refusal as Readonly<{kind:"dependency-cycle";tasks:string[]}|{kind:"task.arguments-policy"|"task.arguments-refused";task:string}>;
-  if(refusal.kind==="dependency-cycle")return Error(`Build task dependency cycle: ${refusal.tasks.join(" -> ")}`);
+  if(refusal.kind==="dependency-cycle")return refuseBuildV1("failed","graph.build-task-dependency-cycle",{tasks:refusal.tasks.join(" -> ")});
   return refuseBuildV1("invalid",refusal.kind,{task:refusal.task});
  }
  if (validateJsonSchemaSubset(planSchema,answer.plan).length) throw Error(message);

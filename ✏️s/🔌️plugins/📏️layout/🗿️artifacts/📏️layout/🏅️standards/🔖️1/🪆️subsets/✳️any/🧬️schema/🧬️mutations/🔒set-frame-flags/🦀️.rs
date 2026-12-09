@@ -1,6 +1,5 @@
 //! 🔒 `set-frame-flags` — sets a frame's locked and visible flags.
 
-#[cfg(test)] use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_diff::{LayoutPagesDelta, PageFramesDelta, PagePatch};
 use semio_s_artifact_layout_layout_diff::LayoutPagesModification;
 use semio_s_artifact_layout_layout_diff::{FramePatch, LayoutDiff};
@@ -82,8 +81,3 @@ pub fn inverse_set_frame_flags<Op: From<crate::set_frame_flags::SetFrameFlags>>(
 
     })())
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-

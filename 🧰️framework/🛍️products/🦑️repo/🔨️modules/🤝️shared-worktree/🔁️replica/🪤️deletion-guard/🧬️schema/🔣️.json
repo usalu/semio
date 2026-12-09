@@ -1,0 +1,120 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/shared-worktree/deletion-guard/v1",
+ "title": "Shared worktree mass-deletion guard: which bursts of deletions a replica holds instead of publishing or applying",
+ "description": "EN: A burst of deletions is held, not published (outgoing) and not applied (incoming), when the deletions of one sliding window exceed `maximumPaths`, or exceed `maximumBasisPoints` of the tracked files from `minimumPaths` on, or leave a top-level root of at least `rootMinimumPaths` files without a single live file. Paths below `exemptPrefixes` are never counted (the pack gate owns them). Held paths are kept in `.cache/f/held-deletions.json`, so they survive a restart, and are released (published or applied) or restored (re-created from the store, or re-asserted over the peer's deletion) only by an explicit request in `.cache/f/held-request.json`. DE: Ein Schwall von Löschungen wird zurückgehalten, nicht veröffentlicht (ausgehend) und nicht angewendet (eingehend), wenn die Löschungen eines gleitenden Fensters `maximumPaths` übersteigen, ab `minimumPaths` mehr als `maximumBasisPoints` der verfolgten Dateien betragen oder eine oberste Wurzel mit mindestens `rootMinimumPaths` Dateien ohne eine einzige lebende Datei zurücklassen. Pfade unter `exemptPrefixes` zählen nie (das Pack-Tor besitzt sie). Zurückgehaltene Pfade liegen in `.cache/f/held-deletions.json` und überstehen einen Neustart; sie werden nur durch eine ausdrückliche Anfrage in `.cache/f/held-request.json` freigegeben (veröffentlicht oder angewendet) oder wiederhergestellt (aus dem Store neu angelegt, oder über die Löschung des Peers hinweg erneut behauptet).",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "maximumPaths": 2000,
+    "maximumBasisPoints": 500,
+    "minimumPaths": 50,
+    "rootMinimumPaths": 20,
+    "windowMilliseconds": 120000,
+    "exemptPrefixes": [
+     ".git/"
+    ]
+   }
+  },
+  "Reason": {
+   "enum": [
+    "count",
+    "share",
+    "root"
+   ]
+  },
+  "Side": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "sinceMs",
+    "reasons",
+    "roots",
+    "paths"
+   ],
+   "properties": {
+    "sinceMs": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "reasons": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/definitions/Reason"
+     }
+    },
+    "roots": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "paths": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+     }
+    }
+   }
+  },
+  "Record": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "outgoing",
+    "incoming"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "outgoing": {
+     "$ref": "#/definitions/Side"
+    },
+    "incoming": {
+     "$ref": "#/definitions/Side"
+    }
+   }
+  },
+  "Request": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "action",
+    "prefix",
+    "wallMs"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "action": {
+     "enum": [
+      "release",
+      "restore"
+     ]
+    },
+    "prefix": {
+     "type": "string",
+     "maxLength": 4096
+    },
+    "wallMs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  }
+ }
+}

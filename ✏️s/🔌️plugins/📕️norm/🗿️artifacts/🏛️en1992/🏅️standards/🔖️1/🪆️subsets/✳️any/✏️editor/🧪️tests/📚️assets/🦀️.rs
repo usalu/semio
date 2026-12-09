@@ -9,7 +9,6 @@ use semio_s_plugin_norm_structural_scene::projection_kit::test_support::assert_p
 use semio_s_plugin_norm_structural_scene::EntityRef;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use semio_s_artifact_norm_en1992_editor::modes::edit::windows::checks;
 use semio_s_artifact_norm_en1992_editor::modes::edit::windows::diagrams;
 
 const FIXTURE_ONLY: &[&str] = &[];
@@ -148,10 +147,10 @@ fn every_bundled_asset_evaluates_projects_and_obeys_the_projection_laws() {
         let report = report_of(&document);
         assert!(!report.checks.is_empty(), "{id}: the document emits no check");
         let diagrams = semio_s_artifact_norm_en1992_scene::diagrams(&document, &report, None);
-        let live = crate::modes::edit::windows::viewport::scene_of(&document, &report);
-        assert_projection_laws(&live, &diagrams, &crate::modes::edit::windows::viewport::handles_of(&document, &select_all(&live)));
+        let projected = crate::modes::edit::windows::viewport::scene_of(&document, &report);
+        assert_projection_laws(&projected, &diagrams, &crate::modes::edit::windows::viewport::handles_of(&document, &select_all(&projected), &<crate::En1992Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&document, &live())));
         let full = crate::modes::edit::windows::viewport::full_scene_of(&document, &report);
-        assert_projection_laws(&full, &diagrams, &crate::modes::edit::windows::viewport::handles_of(&document, &select_all(&full)));
+        assert_projection_laws(&full, &diagrams, &crate::modes::edit::windows::viewport::handles_of(&document, &select_all(&full), &<crate::En1992Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&document, &live())));
     }
 }
 
@@ -220,9 +219,14 @@ fn the_flat_slab_palette_example_is_the_model_document_and_the_oracle_fixture_an
     assert_eq!(decode_en1992_snapshot_json(&fixture).expect("the oracle fixture decodes"), document);
     let report = report_of(&document);
     let diagrams = semio_s_artifact_norm_en1992_scene::diagrams(&document, &report, None);
-    let live = crate::modes::edit::windows::viewport::scene_of(&document, &report);
-    assert_projection_laws(&live, &diagrams, &crate::modes::edit::windows::viewport::handles_of(&document, &select_all(&live)));
+    let projected = crate::modes::edit::windows::viewport::scene_of(&document, &report);
+    assert_projection_laws(&projected, &diagrams, &crate::modes::edit::windows::viewport::handles_of(&document, &select_all(&projected), &<crate::En1992Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&document, &live())));
     let full = crate::modes::edit::windows::viewport::full_scene_of(&document, &report);
-    assert_projection_laws(&full, &diagrams, &crate::modes::edit::windows::viewport::handles_of(&document, &select_all(&full)));
+    assert_projection_laws(&full, &diagrams, &crate::modes::edit::windows::viewport::handles_of(&document, &select_all(&full), &<crate::En1992Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&document, &live())));
     assert!(report.checks.iter().any(|check| check.id.starts_with("en1992.9.4.3.studs.")));
+}
+
+/// 🪟️ The request of the window of the running test.
+fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+    semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
 }

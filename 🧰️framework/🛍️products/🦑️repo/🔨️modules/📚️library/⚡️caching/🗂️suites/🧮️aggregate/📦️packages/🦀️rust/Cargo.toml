@@ -1,0 +1,18 @@
+[package]
+name = "semio-framework-repo-suites-aggregate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../.."
+description = "Validates the canonical test aggregate from the current authored suite tables."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

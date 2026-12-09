@@ -46,7 +46,7 @@ pub struct QuestionKindContribution {
     pub default_value_json: Option<String>,
 }
 
-use semio_framework::ProgramContributionEntry;
+use semio_framework_manifest_contribution::ProgramContributionEntry;
 use semio_plugin::{PluginAssemblyError, UiAssemblyResult};
 use semio_ui_contract::{Label, UiText, UiValue, UiMapBuilder};
 

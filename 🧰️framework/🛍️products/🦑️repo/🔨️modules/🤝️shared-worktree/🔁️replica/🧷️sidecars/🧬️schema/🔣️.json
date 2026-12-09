@@ -1,35 +1,304 @@
 {
- "$schema": "http://json-schema.org/draft-07/schema#",
- "$id": "https://semio.tech/framework/repo/shared-worktree/replica/sidecars/v1",
- "title": "Sidecars of the replica daemon: the identity record that a sidecar launcher keeps fresh, and the lease that the daemon renews so that a restarted daemon can adopt a living sidecar",
- "definitions": {
-  "Count": {"type": "integer", "minimum": 0},
-  "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-  "Record": {
-   "description": "<name>.json below .cache/f/sidecars: written by the launcher of the sidecar at start and every two seconds (tmp + rename): its name, process, start, the time of this write and the sha256 of the entry script it runs. A daemon adopts the sidecar when the process lives, the write is at most fifteen seconds old and the entry script still has this hash.",
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["version", "name", "pid", "startMs", "startedMs", "wallMs", "entrySha256"],
-   "properties": {
-    "version": {"const": 1},
-    "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
-    "pid": {"type": "integer", "minimum": 1},
-    "startMs": {"type": "integer", "minimum": 1},
-    "startedMs": {"$ref": "#/definitions/Count"},
-    "wallMs": {"$ref": "#/definitions/Count"},
-    "entrySha256": {"$ref": "#/definitions/Sha256"}
-   }
-  },
-  "Lease": {
-   "description": "<name>.<launcher pid>.lease below .cache/f/sidecars: written by the daemon that owns the sidecar for that one launcher every five seconds (tmp + rename), so a launcher that a newer one replaced is never renewed. The launcher ends itself, and its child with it, once the last write is older than ten minutes: a daemon that restarts within that time adopts the sidecar, no daemon at all ends it.",
-   "type": "object",
-   "additionalProperties": false,
-   "required": ["version", "pid", "wallMs"],
-   "properties": {
-    "version": {"const": 1},
-    "pid": {"type": "integer", "minimum": 1},
-    "wallMs": {"$ref": "#/definitions/Count"}
-   }
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/shared-worktree/replica/sidecars/v1",
+  "title": "Sidecars of the replica daemon: the identity record that a sidecar launcher keeps fresh, and the lease that the daemon renews so that a restarted daemon can adopt a living sidecar",
+  "definitions": {
+    "Count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Record": {
+      "description": "<name>.json below .cache/f/sidecars: written by the launcher of the sidecar at start and every two seconds (tmp + rename): its name, process, start, the time of this write and the sha256 of the entry script it runs. A daemon adopts the sidecar when the process lives, the write is at most fifteen seconds old and the entry script still has this hash.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "name",
+        "pid",
+        "startMs",
+        "startedMs",
+        "wallMs",
+        "entrySha256"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startedMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "entrySha256": {
+          "$ref": "#/definitions/Sha256"
+        }
+      }
+    },
+    "Lease": {
+      "description": "<name>.<launcher pid>.lease below .cache/f/sidecars: written by the daemon that owns the sidecar for that one launcher every five seconds (tmp + rename), so a launcher that a newer one replaced is never renewed. The launcher ends itself, and its child with it, once the last write is older than ten minutes: a daemon that restarts within that time adopts the sidecar, no daemon at all ends it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "pid",
+        "wallMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "Protocol": {
+      "const": {
+        "renewMilliseconds": 5000,
+        "recordMilliseconds": 2000,
+        "aliveMilliseconds": 15000,
+        "leaseMilliseconds": 7200000,
+        "logMaximumBytes": 4194304,
+        "logKeepBytes": 1048576,
+        "logCheckMilliseconds": 60000,
+        "staleMilliseconds": 900000,
+        "heartbeatCheckMilliseconds": 30000,
+        "healthPublishMilliseconds": 30000,
+        "bootGraceMilliseconds": 120000,
+        "startDeadlineMilliseconds": 600000,
+        "tailLines": 20,
+        "tailLineCharacters": 240,
+        "tailBytes": 16384
+      },
+      "description": "EN: the times of the adoption protocol (a record counts as alive for 15 s, a lease lives 2 h), the bound of a child log and the heartbeat rule (a running child that wrote none of its declared heartbeats for staleMilliseconds, checked every heartbeatCheckMilliseconds, is ended and restarted with the usual back-off). DE: Die Zeiten des Übernahmeprotokolls, die Grenze eines Kindlogs und die Herzschlagregel."
+    },
+    "Case": {
+      "type": "object",
+      "required": [
+        "input",
+        "expected"
+      ],
+      "properties": {
+        "input": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "backoff",
+                "wanted",
+                "stale",
+                "claim",
+                "gate",
+                "stalled",
+                "tail"
+              ]
+            }
+          }
+        },
+        "expected": {}
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cases"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        }
+      }
+    },
+    "Heartbeats": {
+      "description": "EN: per child of the topology (the roles ready, graph, pool and spool are children of `build-agent`, not of the daemon), the records below `<store>/v1/origins/<origin>/` that its tree keeps fresh, with the field that holds a wall clock in milliseconds; the child is stale only when every readable one is older than Protocol.staleMilliseconds. Independent of this, every running child whose own launcher record (written every 2 s) is older than the bound is stale. DE: Je Kind der Topologie die Aufzeichnungen seines Baums mit dem Feld der Wanduhrzeit; unabhängig davon gilt jedes laufende Kind als hängend, dessen eigene Starter-Aufzeichnung älter ist als die Grenze.",
+      "const": {
+        "build-agent": [
+          {
+            "file": "memory.json",
+            "field": "atMs"
+          },
+          {
+            "file": "ready.json",
+            "field": "updatedMs"
+          }
+        ]
+      }
+    },
+    "Health": {
+      "description": "EN: `origins/<origin>/sidecars.json`, published by the daemon through the store path of attest every publishMilliseconds: when it was written, when the supervisor loop last ticked, how often, the gate that lets it start children, and per child the process, its start, the age of its record, why it last ended and how often it restarted. DE: Die Sidecar-Gesundheit je Herkunft, vom Daemon über den Speicherpfad der Attestierung veröffentlicht. DE/EN: `tail` is the last Protocol.tailLines lines (each cut to Protocol.tailLineCharacters, without control characters) of the child's log `.cache/f/sidecars/<name>.log`, so a child that hangs silently can be read remotely.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "originId",
+        "wallMs",
+        "tickMs",
+        "ticks",
+        "gate",
+        "roles"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "type": "string"
+        },
+        "wallMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tickMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "ticks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "healthy",
+            "attesterReady",
+            "admitted",
+            "parked",
+            "store"
+          ],
+          "properties": {
+            "healthy": {
+              "type": "boolean"
+            },
+            "attesterReady": {
+              "type": "boolean"
+            },
+            "admitted": {
+              "type": "boolean"
+            },
+            "parked": {
+              "type": "boolean"
+            },
+            "store": {
+              "type": "string"
+            }
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "state",
+              "pid",
+              "startedMs",
+              "recordAgeMs",
+              "lastExit",
+              "restarts",
+              "tail"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "off",
+                  "waiting",
+                  "running",
+                  "backoff",
+                  "stopped"
+                ]
+              },
+              "pid": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "startedMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "recordAgeMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "lastExit": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 300
+              },
+              "restarts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tail": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 240
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Beats": {
+      "description": "EN: per child of the topology, the local beat file of the process it runs (written by a thread of its own, next to the readiness record, never on the store): `file` below the machine path of `directory`, with the process `pid`, the wall clock `atMs` of the last write and the age `loopAgeMs` of the main loop at that write. A beat of the child's own process whose loop age grown by the time since the write reaches Protocol.staleMilliseconds proves a hung child, a beat of another process proves nothing. DE: Je Kind die lokale Schlagdatei des Prozesses, den es ausführt; der Schlag des eigenen Prozesses, dessen Schleifenalter die Grenze erreicht, beweist ein hängendes Kind.",
+      "const": {
+        "build-agent": {
+          "file": "agent-beat.json",
+          "directory": [
+            ".cache",
+            "f",
+            "ready"
+          ]
+        }
+      }
+    }
   }
- }
 }

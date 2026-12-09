@@ -1,0 +1,20 @@
+[package]
+name = "semio-framework-native-storage-backend-selection"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Selection of the declared native storage backend from the platform, required and preferred capabilities."
+workspace = "../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-backend-selection"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

@@ -44,6 +44,16 @@ def arguments(target, parts):
     return head + cargo["always"] + ([cargo["artifactFormat"]] if collides else []) + ["--"] + filters + [cargo["exact"]]
 
 
+def workspaces(crates, known, paths):
+    found = set()
+    for path in paths:
+        name = norm(path.split("::")[0])
+        if any(row["lib"] == name or norm(row["package"]) == name for row in known):
+            continue
+        found.update(row["workspace"] for row in crates if norm(row["name"]) == name and row["workspace"] != POLICY["rootManifest"])
+    return sorted(found)
+
+
 def binary_of(line):
     text = line.strip()
     if not text.startswith("Running ") or not text.endswith(")") or "(" not in text:
@@ -113,5 +123,6 @@ if __name__ == "__main__":
         "sharing": [may_share(row) for row in json.load(open(os.path.join(HERE, "merge-environment.json"), encoding="utf8"))],
         "selections": [select(row["path"], vectors["packages"]) for row in vectors["selections"]],
         "arguments": [arguments(row["target"], row["parts"]) for row in vectors["arguments"]],
+        "workspaces": [workspaces(row["crates"], row["known"], row["paths"]) for row in vectors["workspaces"]],
         "verdicts": [verdicts(row["output"], row["parts"], row.get("owners", {})) for row in vectors["verdicts"]],
     }, ensure_ascii=False))

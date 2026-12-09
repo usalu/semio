@@ -4265,6 +4265,126 @@
    "list": {}
   },
   {
+   "id": "V-05",
+   "annex": "En",
+   "tol": 1e-06,
+   "num": {
+    "fck": 30.0,
+    "bi": 1000.0,
+    "z": 400.0,
+    "v_ed": 300000.0,
+    "beta": 0.5,
+    "sigma_n": 0.5,
+    "rho": 0.003,
+    "alpha_deg": 90.0,
+    "fyk": 500.0
+   },
+   "text": {
+    "roughness": "rough"
+   },
+   "list": {}
+  },
+  {
+   "id": "V-05",
+   "annex": "En",
+   "tol": 1e-06,
+   "num": {
+    "fck": 30.0,
+    "bi": 300.0,
+    "z": 405.0,
+    "v_ed": 200000.0,
+    "rho": 0.05,
+    "alpha_deg": 90.0,
+    "sigma_n": 5.0,
+    "fyk": 500.0
+   },
+   "text": {
+    "roughness": "indented"
+   },
+   "list": {}
+  },
+  {
+   "id": "V-05",
+   "annex": "De",
+   "tol": 1e-06,
+   "num": {
+    "fck": 30.0,
+    "bi": 300.0,
+    "z": 405.0,
+    "v_ed": 200000.0,
+    "rho": 0.05,
+    "alpha_deg": 90.0,
+    "sigma_n": 5.0,
+    "fyk": 500.0
+   },
+   "text": {
+    "roughness": "indented"
+   },
+   "list": {}
+  },
+  {
+   "id": "V-05",
+   "annex": "En",
+   "tol": 1e-06,
+   "num": {
+    "fck": 30.0,
+    "bi": 800.0,
+    "z": 500.0,
+    "v_ed": 400000.0,
+    "fatigue": 1.0,
+    "sigma_n": 0.3
+   },
+   "text": {
+    "roughness": "smooth"
+   },
+   "list": {}
+  },
+  {
+   "id": "V-06",
+   "annex": "En",
+   "tol": 1e-06,
+   "num": {
+    "fck": 30.0,
+    "hf": 150.0,
+    "delta_fd": 250000.0,
+    "delta_x": 2000.0,
+    "cot_theta_f": 1.8,
+    "fyk": 500.0
+   },
+   "text": {},
+   "list": {}
+  },
+  {
+   "id": "V-06",
+   "annex": "De",
+   "tol": 1e-06,
+   "num": {
+    "fck": 40.0,
+    "hf": 120.0,
+    "delta_fd": 100000.0,
+    "delta_x": 1500.0,
+    "cot_theta_f": 1.9,
+    "tension_flange": 1.0
+   },
+   "text": {},
+   "list": {}
+  },
+  {
+   "id": "V-06",
+   "annex": "De",
+   "tol": 1e-06,
+   "num": {
+    "fck": 50.0,
+    "hf": 200.0,
+    "delta_fd": 900000.0,
+    "delta_x": 1000.0,
+    "cot_theta_f": 1.5,
+    "fyk": 500.0
+   },
+   "text": {},
+   "list": {}
+  },
+  {
    "id": "T-03",
    "annex": "De",
    "tol": 1e-06,

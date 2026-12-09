@@ -53,6 +53,7 @@ semio-framework-value-testing-allocator = { path = "../../../../../../🌱️val
 semio-framework-value-testing-admission = { path = "../../../../../../🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
 semio-framework-value-shared-issuance = { path = "../../../../../../🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust" }
 serde = { workspace = true }
+base64 = "0.22.1"
 serde_json = { version = "1.0.140", features = ["float_roundtrip"] }
 semio-framework-trace = { path = "../../../../../../⏱️trace/📦️packages/🦀️rust" }
 semio-framework-trace-memory-testing = { path = "../../../../../../⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }

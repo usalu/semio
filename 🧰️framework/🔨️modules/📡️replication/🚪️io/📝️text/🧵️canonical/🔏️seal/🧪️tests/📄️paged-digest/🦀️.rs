@@ -82,3 +82,26 @@ fn a_wide_work_turn_seals_the_same_digest_as_a_one_step_turn(){
   assert_eq!((wide_length,wide_digest),(one_length,one_digest),"count {count}");
  }
 }
+
+#[derive(semio_framework_value::RetireOwned)]
+struct Blob(semio_framework_value::retirement::NativeOctets);
+impl semio_framework_value::FromValue for Blob{fn from_value(value:semio_framework_value::DslValue)->Result<Self,semio_framework_value::ValueError>{semio_framework_value::bytes::from_value(value).map(|bytes|Self(semio_framework_value::retirement::NativeOctets(bytes)))}}
+impl ArtifactCanonicalJsonTree for Blob{fn canonical_tree_node(&self)->Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>,semio_framework_value::ValueError>{Ok(semio_framework_pack_json::ArtifactCanonicalJsonNode::Text(semio_framework_pack_json::ArtifactCanonicalJsonText::Octets(semio_framework_pack_json::ArtifactCanonicalOctetSource::Slice(&self.0.0))))}}
+
+/// 🧱️ A one mebibyte octet field seals through bulk base64 text runs to the digest of an independently framed base64 reference in far fewer turns than one per byte.
+#[test]
+fn a_one_mebibyte_octet_field_seals_to_the_independent_framed_base64_digest(){
+ use base64::Engine;
+ let bytes:Vec<u8>=(0..1usize<<20).map(|index|(index.wrapping_mul(31)^(index>>8))as u8).collect();
+ let text=base64::engine::general_purpose::STANDARD.encode(&bytes);
+ let json=serde_json::json!({"id":"octets","forwards":[text],"inverse":[],"sequenceNumber":3,"startedAt":"now","line":null});
+ let decode=||semio_framework_pack_json::from_json_str::<Edit<Blob>>(&json.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+ let canonical=format!("{{\"id\":\"octets\",\"forwards\":[\"{text}\"],\"inverse\":[],\"startedAt\":\"now\",\"line\":null}}");
+ let(paged_length,paged_digest,paged_turns)=seal(decode(),true);
+ assert_eq!(paged_length,canonical.len()as u64);
+ assert_eq!(paged_digest,framed_digest("octets",canonical.as_bytes()));
+ assert!(paged_turns*128<text.len(),"{paged_turns} seal turns for 1 MiB of octets");
+ let(exact_length,exact_digest,exact_turns)=seal(decode(),false);
+ assert_eq!((exact_length,exact_digest),(paged_length,paged_digest));
+ assert!(exact_turns*64<text.len(),"{exact_turns} quote-sized seal turns for 1 MiB of octets");
+}

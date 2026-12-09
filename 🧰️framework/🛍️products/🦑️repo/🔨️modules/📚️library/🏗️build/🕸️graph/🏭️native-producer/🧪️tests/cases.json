@@ -1,0 +1,482 @@
+{
+ "cases": [
+  {
+   "id": "mixed-ecosystems",
+   "files": {
+    "📋️project.json": "{\"name\": \"workspace\", \"targets\": {\"lint\": {\"command\": \"echo lint\", \"inputs\": [\"default\"]}}}",
+    "package.json": "{\"name\": \"root\", \"devDependencies\": {\"typescript\": \"5\"}}",
+    "libs/a/📋️project.json": "{\"name\": \"@x/a\", \"implicitDependencies\": [\"@x/b\", \"@x/b\", \"missing\"], \"namedInputs\": {\"default\": [\"{projectRoot}/**/*\"], \"b\": [\"a\"]}, \"targets\": {\"build\": {\"command\": \"echo a\", \"inputs\": [\"default\", \"^default\"]}, \"test\": {\"options\": {\"command\": \"echo t\"}}, \"serve\": {}}}",
+    "libs/a/package.json": "{\"name\": \"@x/a\", \"dependencies\": {\"@x/b\": \"*\", \"left-pad\": \"1\"}, \"devDependencies\": {\"@x/dev\": \"*\"}, \"peerDependencies\": {\"react\": \"18\"}}",
+    "libs/a/src/index.ts": "import {b} from \"@x/b\";\nimport type {T} from \"left-pad\";\nimport \"./side\";\nexport * from \"../../b/src/shared\";\nexport {x} from \"node:fs\";\nconst lazy = () => import(\"@x/dev\");\n// import \"@x/ignored\";\nconst s = \"import \\\"@x/string\\\"\";\nconst c = require(\"@x/c\");\n",
+    "libs/a/src/side.ts": "export const side = 1;\n",
+    "libs/a/src/a.test.ts": "import {t} from \"@x/test-only\";\nimport \"@x/b\";\n",
+    "libs/b/📋️project.json": "{\"name\": \"@x/b\"}",
+    "libs/b/package.json": "{\"name\": \"@x/b\", \"optionalDependencies\": {\"@x/a\": \"*\"}}",
+    "libs/b/Cargo.toml": "[package]\nname = \"proj\"\nversion = \"0.1.0\"\n",
+    "libs/b/src/shared.ts": "import {a} from \"@x/a/deep/path\";\n",
+    "libs/dev/📋️project.json": "{\"name\": \"@x/dev\"}",
+    "libs/dev/package.json": "{\"name\": \"@x/dev\"}",
+    "libs/c/📋️project.json": "{\"name\": \"@x/c\"}",
+    "libs/c/package.json": "{\"name\": \"@x/c\"}",
+    "crates/c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n\n[dependencies]\nd = { path = \"../d\" }\nserde = \"1\"\nwidget = { package = \"e-widget\", version = \"1\", features = [\"z\", \"a\"] }\n\n[dev-dependencies]\nproj = { path = \"../../libs/b\", version = \"0\" }\n\n[build-dependencies]\ncc = \"1\"\n\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\n",
+    "crates/d/Cargo.toml": "[package]\nname = \"d\"\nversion = \"0.1.0\"\n\n[dependencies]\nshared = { workspace = true }\n",
+    "crates/d/📋️project.json": "{\"name\": \"d-proj\", \"targets\": {\"native\": {\"command\": \"cargo build\"}}}",
+    "crates/shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+    "crates/Cargo.toml": "[workspace]\nmembers = [\"c\", \"d\", \"shared\"]\n\n[workspace.dependencies]\nshared = { path = \"shared\" }\n",
+    "crates/e/Cargo.toml": "[package\nname = broken\n",
+    "go/svc/📋️project.json": "{\"name\": \"svc\"}",
+    "go/svc/go.mod": "module example.com/svc\n\ngo 1.22\n\nrequire (\n\texample.com/lib v1.0.0 // indirect\n\tgithub.com/x/y v2.0.0\n)\n\nrequire example.com/single v0.1.0\n",
+    "go/lib/📋️project.json": "{\"name\": \"golib\"}",
+    "go/lib/go.mod": "module example.com/lib\n\ngo 1.22\n",
+    "dup1/📋️project.json": "{\"name\": \"dup\"}",
+    "dup2/📋️project.json": "{\"name\": \"dup\"}",
+    "noname/📋️project.json": "{}",
+    "bad/📋️project.json": "{",
+    "node_modules/x/📋️project.json": "{\"name\": \"never-node-modules\"}",
+    "target/debug/Cargo.toml": "[package]\nname = \"never-target\"\n",
+    "🧫️examples/ex/📋️project.json": "{\"name\": \"never-collection\"}",
+    "🔨️modules/🧫️examples/ok/📋️project.json": "{\"name\": \"module-example\"}",
+    "libs/a/🗑️generated/📋️project.json": "{\"name\": \"never-generated\"}"
+   },
+   "edges": [
+    {
+     "from": "@x/a",
+     "to": "@x/b",
+     "kind": "implicit"
+    },
+    {
+     "from": "@x/a",
+     "to": "@x/b",
+     "kind": "import"
+    },
+    {
+     "from": "@x/a",
+     "to": "@x/b",
+     "kind": "package"
+    },
+    {
+     "from": "@x/a",
+     "to": "@x/b",
+     "kind": "test-import"
+    },
+    {
+     "from": "@x/a",
+     "to": "@x/c",
+     "kind": "import"
+    },
+    {
+     "from": "@x/a",
+     "to": "@x/dev",
+     "kind": "dev-package"
+    },
+    {
+     "from": "@x/a",
+     "to": "@x/dev",
+     "kind": "import"
+    },
+    {
+     "from": "@x/b",
+     "to": "@x/a",
+     "kind": "import"
+    },
+    {
+     "from": "@x/b",
+     "to": "@x/a",
+     "kind": "package"
+    },
+    {
+     "from": "c",
+     "to": "@x/b",
+     "kind": "dev-cargo"
+    },
+    {
+     "from": "c",
+     "to": "d-proj",
+     "kind": "cargo"
+    },
+    {
+     "from": "d-proj",
+     "to": "shared",
+     "kind": "cargo"
+    },
+    {
+     "from": "svc",
+     "to": "golib",
+     "kind": "go"
+    }
+   ],
+   "externals": {
+    "@x/a": [
+     "@x/test-only",
+     "left-pad",
+     "react"
+    ],
+    "workspace": [
+     "typescript"
+    ]
+   },
+   "expected": {
+    "set": {
+     "projects": [
+      {
+       "root": "",
+       "name": "workspace",
+       "unavailable": false,
+       "files": [
+        "📋️project.json",
+        "package.json"
+       ]
+      },
+      {
+       "root": "bad",
+       "name": null,
+       "unavailable": true,
+       "files": [
+        "📋️project.json"
+       ]
+      },
+      {
+       "root": "crates",
+       "name": null,
+       "unavailable": false,
+       "files": [
+        "Cargo.toml"
+       ]
+      },
+      {
+       "root": "crates/c",
+       "name": "c",
+       "unavailable": false,
+       "files": [
+        "Cargo.toml"
+       ]
+      },
+      {
+       "root": "crates/d",
+       "name": "d-proj",
+       "unavailable": false,
+       "files": [
+        "📋️project.json",
+        "Cargo.toml"
+       ]
+      },
+      {
+       "root": "crates/e",
+       "name": null,
+       "unavailable": true,
+       "files": [
+        "Cargo.toml"
+       ]
+      },
+      {
+       "root": "crates/shared",
+       "name": "shared",
+       "unavailable": false,
+       "files": [
+        "Cargo.toml"
+       ]
+      },
+      {
+       "root": "dup1",
+       "name": "dup",
+       "unavailable": false,
+       "files": [
+        "📋️project.json"
+       ]
+      },
+      {
+       "root": "dup2",
+       "name": "dup",
+       "unavailable": false,
+       "files": [
+        "📋️project.json"
+       ]
+      },
+      {
+       "root": "go/lib",
+       "name": "golib",
+       "unavailable": false,
+       "files": [
+        "📋️project.json",
+        "go.mod"
+       ]
+      },
+      {
+       "root": "go/svc",
+       "name": "svc",
+       "unavailable": false,
+       "files": [
+        "📋️project.json",
+        "go.mod"
+       ]
+      },
+      {
+       "root": "libs/a",
+       "name": "@x/a",
+       "unavailable": false,
+       "files": [
+        "📋️project.json",
+        "package.json"
+       ]
+      },
+      {
+       "root": "libs/b",
+       "name": "@x/b",
+       "unavailable": false,
+       "files": [
+        "📋️project.json",
+        "package.json",
+        "Cargo.toml"
+       ]
+      },
+      {
+       "root": "libs/c",
+       "name": "@x/c",
+       "unavailable": false,
+       "files": [
+        "📋️project.json",
+        "package.json"
+       ]
+      },
+      {
+       "root": "libs/dev",
+       "name": "@x/dev",
+       "unavailable": false,
+       "files": [
+        "📋️project.json",
+        "package.json"
+       ]
+      },
+      {
+       "root": "noname",
+       "name": null,
+       "unavailable": false,
+       "files": [
+        "📋️project.json"
+       ]
+      },
+      {
+       "root": "🔨️modules/🧫️examples/ok",
+       "name": "module-example",
+       "unavailable": false,
+       "files": [
+        "📋️project.json"
+       ]
+      }
+     ],
+     "names": {
+      "workspace": "",
+      "c": "crates/c",
+      "d-proj": "crates/d",
+      "shared": "crates/shared",
+      "dup": "dup1",
+      "golib": "go/lib",
+      "svc": "go/svc",
+      "@x/a": "libs/a",
+      "@x/b": "libs/b",
+      "@x/c": "libs/c",
+      "@x/dev": "libs/dev",
+      "module-example": "🔨️modules/🧫️examples/ok"
+     },
+     "duplicates": [
+      "dup"
+     ]
+    },
+    "nodes": {
+     "": {
+      "root": "",
+      "name": "workspace",
+      "dependencies": [
+       "typescript"
+      ],
+      "namedInputs": {},
+      "targets": {
+       "lint": {
+        "command": "echo lint",
+        "inputs": [
+         "default"
+        ]
+       }
+      }
+     },
+     "crates": {
+      "root": "crates",
+      "name": null,
+      "dependencies": [
+       "shared"
+      ],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "crates/c": {
+      "root": "crates/c",
+      "name": "c",
+      "dependencies": [
+       "cc",
+       "d",
+       "libc",
+       "proj",
+       "serde",
+       "widget"
+      ],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "crates/d": {
+      "root": "crates/d",
+      "name": "d-proj",
+      "dependencies": [
+       "shared"
+      ],
+      "namedInputs": {},
+      "targets": {
+       "native": {
+        "command": "cargo build",
+        "inputs": []
+       }
+      }
+     },
+     "crates/shared": {
+      "root": "crates/shared",
+      "name": "shared",
+      "dependencies": [],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "dup1": {
+      "root": "dup1",
+      "name": "dup",
+      "dependencies": [],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "dup2": {
+      "root": "dup2",
+      "name": "dup",
+      "dependencies": [],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "go/lib": {
+      "root": "go/lib",
+      "name": "golib",
+      "dependencies": [],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "go/svc": {
+      "root": "go/svc",
+      "name": "svc",
+      "dependencies": [
+       "example.com/lib",
+       "example.com/single",
+       "github.com/x/y"
+      ],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "libs/a": {
+      "root": "libs/a",
+      "name": "@x/a",
+      "dependencies": [
+       "@x/b",
+       "@x/dev",
+       "left-pad",
+       "missing",
+       "react"
+      ],
+      "namedInputs": {
+       "b": [
+        "a"
+       ],
+       "default": [
+        "{projectRoot}/**/*"
+       ]
+      },
+      "targets": {
+       "build": {
+        "command": "echo a",
+        "inputs": [
+         "default",
+         "^default"
+        ]
+       },
+       "serve": {
+        "command": null,
+        "inputs": []
+       },
+       "test": {
+        "command": "echo t",
+        "inputs": []
+       }
+      }
+     },
+     "libs/b": {
+      "root": "libs/b",
+      "name": "@x/b",
+      "dependencies": [
+       "@x/a"
+      ],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "libs/c": {
+      "root": "libs/c",
+      "name": "@x/c",
+      "dependencies": [],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "libs/dev": {
+      "root": "libs/dev",
+      "name": "@x/dev",
+      "dependencies": [],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "noname": {
+      "root": "noname",
+      "name": null,
+      "dependencies": [],
+      "namedInputs": {},
+      "targets": {}
+     },
+     "🔨️modules/🧫️examples/ok": {
+      "root": "🔨️modules/🧫️examples/ok",
+      "name": "module-example",
+      "dependencies": [],
+      "namedInputs": {},
+      "targets": {}
+     }
+    }
+   },
+   "targets": {
+    "workspace": [
+     "lint"
+    ],
+    "@x/a": [
+     "build",
+     "serve",
+     "test"
+    ],
+    "d-proj": [
+     "build",
+     "check",
+     "native",
+     "test"
+    ],
+    "c": [
+     "build",
+     "check",
+     "test"
+    ],
+    "shared": [
+     "build",
+     "check",
+     "test"
+    ]
+   },
+   "description": "Project set and project nodes: expected values produced by the TypeScript derived-node kinds under bun and cross-checked against the Python tomllib oracle (graph-producer-oracle.ts). Edges, externals and targets: authored expectations of the native resolver."
+  }
+ ]
+}

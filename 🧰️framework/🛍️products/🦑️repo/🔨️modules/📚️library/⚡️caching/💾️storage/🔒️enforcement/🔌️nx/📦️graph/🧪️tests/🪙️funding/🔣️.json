@@ -3,9 +3,18 @@
   "charge": 167903232,
   "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da",
   "partitionBirthCases": [
-    { "availableBytes": 12884901888, "capacityBytes": 705691648 },
-    { "availableBytes": 42949672960, "capacityBytes": 1287651328 },
-    { "availableBytes": 85899345920, "capacityBytes": 1610612736 }
+    {
+      "availableBytes": 12884901888,
+      "capacityBytes": 705691648
+    },
+    {
+      "availableBytes": 42949672960,
+      "capacityBytes": 1287651328
+    },
+    {
+      "availableBytes": 85899345920,
+      "capacityBytes": 1610612736
+    }
   ],
   "capacityCases": [
     {
@@ -296,29 +305,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "funded",
       "requestedBytes": 0,
@@ -346,29 +339,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",9,2,1610612736,\"new-mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "funded",
       "requestedBytes": 0,
@@ -385,9 +362,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": false
+        "childPresent": false
       },
       "status": "new",
       "requestedBytes": 167903232,
@@ -454,9 +429,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": false
+        "childPresent": false
       },
       "status": "new",
       "requestedBytes": 167903232,
@@ -484,29 +457,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -534,29 +491,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -584,29 +525,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": true
+        "childPresent": false
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -623,28 +548,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
-      },
-      "status": "protected",
-      "requestedBytes": 0,
-      "admitted": false
-    },
-    {
-      "id": "unfunded-birth-directory",
-      "request": {
-        "effectiveCapacityBytes": 1610612736,
-        "state": {
-          "version": 1,
-          "sequence": 1,
-          "allocations": []
-        },
-        "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
-        "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -672,29 +576,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -722,29 +610,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -772,29 +644,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -822,29 +678,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -872,29 +712,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -922,29 +746,13 @@
                 "filesystemBytes": 166723583,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -972,29 +780,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772159,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -1022,86 +814,20 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "stale",
       "requestedBytes": 167903232,
       "admitted": true
     },
     {
-      "id": "wrong-namespace",
-      "request": {
-        "effectiveCapacityBytes": 1610612736,
-        "state": {
-          "version": 1,
-          "sequence": 1,
-          "allocations": [
-            {
-              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-              "owner": "repository:nx-namespace",
-              "kind": "compiler-state",
-              "bytes": 167903232,
-              "phase": "committed",
-              "child": {
-                "version": 1,
-                "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
-                "directory": "/pool/shard/native",
-                "filesystemBytes": 166723584,
-                "maximumPhysicalBytes": 167772160,
-                "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/foreign",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
-              }
-            }
-          ]
-        },
-        "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
-        "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
-      },
-      "status": "protected",
-      "requestedBytes": 0,
-      "admitted": false
-    },
-    {
-      "id": "protected-reserved-absent-false",
+      "id": "protected-reserved-absent",
       "request": {
         "effectiveCapacityBytes": 1610612736,
         "state": {
@@ -1122,79 +848,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": false
-      },
-      "status": "protected",
-      "requestedBytes": 0,
-      "admitted": false
-    },
-    {
-      "id": "protected-reserved-absent-true",
-      "request": {
-        "effectiveCapacityBytes": 1610612736,
-        "state": {
-          "version": 1,
-          "sequence": 1,
-          "allocations": [
-            {
-              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-              "owner": "repository:nx-namespace",
-              "kind": "compiler-state",
-              "bytes": 167903232,
-              "phase": "reserved",
-              "child": {
-                "version": 1,
-                "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
-                "directory": "/pool/shard/native",
-                "filesystemBytes": 166723584,
-                "maximumPhysicalBytes": 167772160,
-                "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
-              }
-            }
-          ]
-        },
-        "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
-        "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": true
+        "childPresent": false
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -1222,20 +882,6 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             },
             {
@@ -1252,29 +898,13 @@
                 "filesystemBytes": 166723584,
                 "maximumPhysicalBytes": 167772160,
                 "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              },
-              "namespace": {
-                "directory": "/pool/shard",
-                "bytes": 65536,
-                "parent": {
-                  "dev": "1",
-                  "ino": "4",
-                  "mode": 16877
-                },
-                "entry": {
-                  "dev": "1",
-                  "ino": "5",
-                  "mode": 16877
-                }
               }
             }
           ]
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -1308,9 +938,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": false
+        "childPresent": false
       },
       "status": "orphan",
       "requestedBytes": 167903232,
@@ -1344,9 +972,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": false
+        "childPresent": false
       },
       "status": "orphan",
       "requestedBytes": 167903232,
@@ -1380,45 +1006,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": true,
-        "birthDirectoryPresent": false
-      },
-      "status": "protected",
-      "requestedBytes": 0,
-      "admitted": false
-    },
-    {
-      "id": "orphan-reserved-with-birth-directory-protected",
-      "request": {
-        "effectiveCapacityBytes": 1610612736,
-        "state": {
-          "version": 1,
-          "sequence": 1,
-          "allocations": [
-            {
-              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-              "owner": "repository:nx-namespace",
-              "kind": "compiler-state",
-              "bytes": 167903232,
-              "phase": "reserved",
-              "child": {
-                "version": 1,
-                "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
-                "directory": "/pool/shard/native",
-                "filesystemBytes": 166723584,
-                "maximumPhysicalBytes": 167772160,
-                "policySha256": "389bce3fc59658739d4d63e76b9c874c20096bf0e34fa1d6d69923f8f03d77da"
-              }
-            }
-          ]
-        },
-        "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
-        "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": true
+        "childPresent": true
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -1452,9 +1040,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": false
+        "childPresent": false
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -1488,9 +1074,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": false
+        "childPresent": false
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -1524,9 +1108,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": false
+        "childPresent": false
       },
       "status": "protected",
       "requestedBytes": 0,
@@ -1560,9 +1142,7 @@
         },
         "parentIdentity": "[\"linux\",1,2,1610612736,\"mapping\"]",
         "childDirectory": "/pool/shard/native",
-        "namespaceDirectory": "/pool/shard",
-        "childPresent": false,
-        "birthDirectoryPresent": false
+        "childPresent": false
       },
       "status": "protected",
       "requestedBytes": 0,

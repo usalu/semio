@@ -376,7 +376,12 @@
           },
           "errors": {
             "definitionRequired": "Closed compile units value required: {detail}",
-            "parentMemoryRequired": "Component build needs {required} MiB for the local pass, but the parent granted {allowance} MiB and no fleet placement is admissible"
+            "parentMemoryRequired": "Component build needs {required} MiB for the local pass, but the parent granted {allowance} MiB and no fleet placement is admissible",
+            "growthUnattainable": "Component build needs {required} MiB for the local pass, but this machine has only {room} MiB free beyond its floor and interactive reserve, so even the minimal step of {step} MiB cannot be granted and no fleet placement is admissible; free memory or run on a larger machine"
+          },
+          "growth": {
+            "shrunk": "[component-jobs] {operation}: the {wanted} MB the pass would need above its grant exceed the {room} MB this machine can still give, so it grows by the minimal step of {step} MB and starts work with what it holds",
+            "keeps": "[component-jobs] {operation}: the {wanted} MB the pass would need above its grant exceed the {room} MB this machine can still give, so it starts work with the memory it already holds"
           },
           "fleet": {
             "plan": "[component-jobs] {operation}: {local} local slot(s) and up to {fleet} fleet slot(s); a fleet job reserves {footprint} MB here, the free worker slots are read again every {seconds} s ({slots} fit a final now)",
@@ -425,7 +430,12 @@
           },
           "errors": {
             "definitionRequired": "Geschlossener Compile-Einheiten-Wert erforderlich: {detail}",
-            "parentMemoryRequired": "Der Komponentenbau benötigt {required} MiB für den lokalen Durchlauf. Der übergeordnete Auftrag gewährt {allowance} MiB und es ist kein Flottenplatz zulässig"
+            "parentMemoryRequired": "Der Komponentenbau benötigt {required} MiB für den lokalen Durchlauf. Der übergeordnete Auftrag gewährt {allowance} MiB und es ist kein Flottenplatz zulässig",
+            "growthUnattainable": "Der Komponentenbau benötigt {required} MiB für den lokalen Durchlauf, dieser Rechner hat aber nur {room} MiB frei über seiner Untergrenze und Bedienreserve. Selbst der kleinste Schritt von {step} MiB ist nicht zu gewähren und es ist kein Flottenplatz zulässig; Speicher freigeben oder auf einem größeren Rechner bauen"
+          },
+          "growth": {
+            "shrunk": "[component-jobs] {operation}: die {wanted} MB, die der Durchlauf über seiner Zuteilung bräuchte, übersteigen die {room} MB, die dieser Rechner noch geben kann; er wächst daher um den kleinsten Schritt von {step} MB und beginnt mit dem, was er hält",
+            "keeps": "[component-jobs] {operation}: die {wanted} MB, die der Durchlauf über seiner Zuteilung bräuchte, übersteigen die {room} MB, die dieser Rechner noch geben kann; er beginnt daher mit dem Speicher, den er schon hält"
           },
           "fleet": {
             "plan": "[component-jobs] {operation}: {local} lokale Plätze und bis zu {fleet} Flotten-Plätze; ein Flotten-Job belegt hier {footprint} MB, freie Worker-Plätze werden alle {seconds} s neu gelesen ({slots} tragen jetzt ein Endstück)",

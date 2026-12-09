@@ -6,4 +6,4 @@ export function ownedWorkspaceOfV1(authority:Readonly<{root:string;original:stri
  return caller!==original&&within(caller)?original:within(original)?workspace:undefined;
 }
 
-export {frozenOriginOfV1,sameCheckoutRootsV1,sameWorkspaceCheckoutV1,workspaceCallerV1} from "./🟨️.mjs";
+export {frozenOriginOfV1,machineRootOfV1,sameCheckoutRootsV1,sameWorkspaceCheckoutV1,workspaceCallerV1} from "./🟨️.mjs";

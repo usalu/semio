@@ -1,7 +1,8 @@
-#[allow(unused_imports)] use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+#[allow(unused_imports)] use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 #[allow(unused_imports)] use semio_framework_value_derive::{FromValue, ToValue};
 #[allow(unused_imports)] use semio_s_artifact_layout_layout_editor_commands::patch_document::*;
 use semio_s_artifact_layout_layout_editor_commands::{patch_frame, patch_page};
+use semio_s_artifact_layout_layout_editor_commands::config::{LayoutConfigMutation, LayoutConfig};
 use semio_s_artifact_layout_layout_editor::unit_tests::context::{dispatch, layout_app};
 use semio_s_artifact_layout_layout_editor::LayoutCommand;
 
@@ -211,7 +212,7 @@ fn inherited_frames_dispatch_shared_content_and_explicit_parent_edits() {
     snapshot.pages[0].frames.clear();
     snapshot.links[0].artifact_kind = "s.stdio.pdf".into();
     snapshot.links[0].artifact_ref = "source-pdf".into();
-    let config = NoConfig::default();
+    let config = LayoutConfig::default();
     let history = semio_plugin::HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
     let cfg = ConfigView { snapshot: &config, window: None };
@@ -233,7 +234,7 @@ fn bounded_story_commits_preserve_text_outside_the_addressed_unicode_span() {
         let story_id = snapshot.stories[0].id.clone();
         let ranges = semio_s_artifact_layout_layout_editor_commands::patch_document::text_chunks::ranges(&content);
         let span=ranges.get(1).unwrap();
-        let config = NoConfig::default();
+        let config = LayoutConfig::default();
         let history = semio_plugin::HistoryView::empty();
         let doc = ArtifactView::new(&snapshot, &history);
         let cfg = ConfigView { snapshot: &config, window: None };
@@ -268,11 +269,11 @@ fn typed_byte_spans_edit_nonfirst_windows_and_refuse_reordered_members() {
     use semio_s_artifact_layout_layout_mutations::LayoutMutation;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🔣️concurrency.json")).unwrap();
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"bytes","value":null},{"questionId":"other","value":null}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"bytes","value":{"kind":"null"}},{"questionId":"other","value":{"kind":"null"}}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
     snapshot.data_fields.as_mut().unwrap().entries[0].value = semio_framework_value::DslValue::Bytes(fixture["byteValues"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect());
     let stamp = semio_s_artifact_layout_layout_editor_commands::patch_document::text_chunks::dictionary_stamp(&snapshot);
     let payload = PatchDocument { field: format!("data.0.value.bytes.128.256.{stamp}"), value: fixture["byteEdit"]["hex"].as_str().unwrap().into() };
-    let config = NoConfig::default();
+    let config = LayoutConfig::default();
     let history = semio_plugin::HistoryView::empty();
     let emit = semio_s_artifact_layout_layout_editor_commands::patch_document::handle(&payload, &ArtifactView::new(&snapshot, &history), &ConfigView { snapshot: &config, window: None }).unwrap();
     let LayoutMutation::ChangeDataFields(change) = &emit.artifact_mutations[0] else { panic!("native typed dictionary mutation") };
@@ -285,11 +286,11 @@ fn typed_byte_spans_edit_nonfirst_windows_and_refuse_reordered_members() {
 #[test]
 fn dictionary_text_spans_reject_remote_insertions_and_member_reordering() {
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"first","value":null},{"questionId":"second","value":null}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"first","value":{"kind":"null"}},{"questionId":"second","value":{"kind":"null"}}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
     snapshot.data_fields.as_mut().unwrap().entries[0].value = semio_framework_value::DslValue::String("😀é".repeat(300));
     let stamp = semio_s_artifact_layout_layout_editor_commands::patch_document::text_chunks::dictionary_stamp(&snapshot);
     let payload = PatchDocument { field: format!("data.0.value.chunk.85.170.{stamp}"), value: "Local draft".into() };
-    let config = NoConfig::default();
+    let config = LayoutConfig::default();
     let history = semio_plugin::HistoryView::empty();
     let mut changed = snapshot.clone();
     if let semio_framework_value::DslValue::String(value) = &mut changed.data_fields.as_mut().unwrap().entries[0].value { value.insert(0, 'X'); }
@@ -302,12 +303,12 @@ fn dictionary_text_spans_reject_remote_insertions_and_member_reordering() {
 #[test]
 fn scalar_dictionary_controls_and_nested_member_order_share_the_span_guard() {
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"object","value":{"a":"same","b":"same"}}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    snapshot.data_fields = Some(semio_framework_pack_json::from_json_str(r#"{"entries":[{"questionId":"object","value":{"kind":"object","members":[{"name":"a","value":{"kind":"text","value":"same"}},{"name":"b","value":{"kind":"text","value":"same"}}]}}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
     let stamp = semio_s_artifact_layout_layout_editor_commands::patch_document::text_chunks::dictionary_stamp(&snapshot);
     let payload = PatchDocument { field: format!("data.0.0.kind.at.{stamp}"), value: "number".into() };
     if let semio_framework_value::DslValue::Object(entries) = &mut snapshot.data_fields.as_mut().unwrap().entries[0].value { entries.swap(0, 1); }
     assert_ne!(semio_s_artifact_layout_layout_editor_commands::patch_document::text_chunks::dictionary_stamp(&snapshot), stamp);
-    let config = NoConfig::default();
+    let config = LayoutConfig::default();
     let history = semio_plugin::HistoryView::empty();
     assert!(semio_s_artifact_layout_layout_editor_commands::patch_document::handle(&payload, &ArtifactView::new(&snapshot, &history), &ConfigView { snapshot: &config, window: None }).is_err());
 }

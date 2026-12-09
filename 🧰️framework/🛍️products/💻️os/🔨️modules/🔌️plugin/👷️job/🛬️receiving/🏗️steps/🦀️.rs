@@ -23,7 +23,7 @@ pub fn retired(cx:&mut StepContext<'_>,demand:RetirementDemand,advance:impl FnOn
 pub fn retired_poll(cx:&mut StepContext<'_>,demand:RetirementDemand,advance:impl FnOnce(&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{semio_framework_job::close_original_effect_step(cx,demand,advance)}
 pub fn begun(cx:&mut StepContext<'_>,demand:RetirementDemand,begin:impl FnOnce(&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneStep>>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{retired_poll(cx,demand,|effect|{let turn=begin(effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(OriginalRetirementFailure::from),work:turn.work})})}
 pub fn funded<E:Into<OriginalTurnPrimary>>(cx:&mut StepContext<'_>,demand:RetirementDemand,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneStep,E>)->Result<Option<RetainedCloneStep>,OriginalTurnFailure>{
- let grant=cx.retained_grant();if cx.should_yield()||!retained_clone_grant_admits(grant,demand){return Ok(None)}
+ let grant=cx.retained_grant();if cx.should_yield(){return Ok(None)}if !retained_clone_grant_admits(grant,demand){cx.admit_supply(demand)?;return Ok(None)}
  let Some((poll,performed))=cx.with_original_effect(grant,|_,effect|run(effect))?else{return Ok(None)};
  let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work}};
  let overrun=performed>turn.work;let step=semio_framework_job::receive_original_retained_work(cx,turn)?;
@@ -39,7 +39,7 @@ pub fn covering_child<E>(cx:&StepContext<'_>,turn:RetainedWorkOutcome<RetainedCl
 pub fn scoped<E:Into<OriginalTurnPrimary>>(cx:&mut StepContext<'_>,demand:RetirementDemand,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneStep,E>)->Result<Option<RetainedCloneStep>,OriginalTurnFailure>{
  if cx.should_yield()||!retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(None)}
  let units=receiving_units(cx.fuel_remaining());let(mut scope,mut ran)=(None,None);
- if !cx.with_native_receiving_quoted(&mut scope,{let(grant,work)=(semio_framework_job::original_receiving_scope_quote(demand),units);semio_framework_value::invocation_extent(grant,work)?},|control,_|{ran=control.with_allocated_effect(demand,units,|_,effect|{let poll=run(effect);(poll,effect.performed_work())})?;Ok(())})?{return Ok(None)}
+ if !cx.with_native_receiving_exact(&mut scope,{let(grant,work)=(semio_framework_job::original_receiving_scope_quote(demand),units);semio_framework_value::invocation_extent(grant,work)?},|control,_|{ran=control.with_allocated_effect(demand,units,|_,effect|{let poll=run(effect);(poll,effect.performed_work())})?;Ok(())})?{return Ok(None)}
  scope_refusal(&scope.ok_or_else(||ValueError::invariant("original receiving scope vanished"))?)?;
  let Some((poll,performed))=ran else{return Ok(None)};
  let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work}};

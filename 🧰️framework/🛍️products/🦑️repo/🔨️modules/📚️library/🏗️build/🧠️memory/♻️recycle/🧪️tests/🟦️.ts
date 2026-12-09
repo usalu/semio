@@ -3,7 +3,7 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import schema from "../🧬️schema/🔣️.json";
-import {SLICE_RECYCLE_POLICY_V1 as policy,sliceRecycleCarriedV1,sliceRecycleDecisionV1,sliceRecycleEnvironmentV1,sliceRecycleErrorV1,sliceRecycleOfV1} from "../🟨️.mjs";
+import {SLICE_RECYCLE_POLICY_V1 as policy,sliceRecycleCarriedV1,sliceRecycleDecisionV1,sliceRecycleEnvironmentV1,sliceRecycleErrorV1,sliceRecycleHeapMegabytesV1,sliceRecycleOfV1} from "../🟨️.mjs";
 
 const MiB=1048576,environment=sliceRecycleEnvironmentV1(undefined);
 
@@ -26,11 +26,11 @@ test("the counters travel through the environment and the error carries them in 
  const decision=sliceRecycleDecisionV1({environment,kept:0,evicted:0,heapBytes:3000*MiB})!,error=sliceRecycleErrorV1({decision,round:2,passes:2,owners:1310});
  expect(error.code).toBe("SEMIO_SLICE_RECYCLE");expect(error.message.split("\n")).toHaveLength(2);
  expect(error.message).toContain("3000 MB");expect(error.message).toContain("recycle 1 of "+policy.maximumRecycles);expect(error.message).toContain("Erneuerung 1 von "+policy.maximumRecycles);
- expect(error.recycle).toEqual({recycles:1,round:2,passes:2,owners:1310,heapMegabytes:3000});
+ expect(error.recycle).toEqual({recycles:1,round:2,passes:2,owners:1310,heapMegabytes:3000,limitMegabytes:policy.heapMegabytes});
  expect(sliceRecycleCarriedV1({...environment,...sliceRecycleEnvironmentV1(error.recycle)})).toEqual(error.recycle);
  const later=sliceRecycleErrorV1({decision:{...decision,recycles:2},round:3,passes:1,owners:1,carried:error.recycle});expect(later.recycle.passes).toBe(3);
  expect(sliceRecycleOfV1(Object.assign(new Error("wrapped"),{cause:error}))).toEqual(error.recycle);expect(sliceRecycleOfV1(new Error("plain"))).toBeUndefined();expect(sliceRecycleOfV1(undefined)).toBeUndefined();
- expect(sliceRecycleCarriedV1({[policy.stateEnvironment]:"{broken"})).toEqual({recycles:0,round:0,passes:0,owners:0,heapMegabytes:0});
+ expect(sliceRecycleCarriedV1({[policy.stateEnvironment]:"{broken"})).toEqual({recycles:0,round:0,passes:0,owners:0,heapMegabytes:0,limitMegabytes:0});
 });
 
 test("below the ceiling a handover pays only when the next pass observes the declared share of the owners again (SQL oracle)",()=>{
@@ -62,4 +62,40 @@ test("the live case of the stalled read: a fresh worker that is not smaller than
  expect(sliceRecycleDecisionV1({environment:{...environment,...sliceRecycleEnvironmentV1({recycles:1,round:4,passes:2,owners:1035,heapMegabytes:2962})},heapBytes:3025*MiB,kept:0,evicted:0})).toBeUndefined();
  expect(sliceRecycleDecisionV1({environment:{...environment,...sliceRecycleEnvironmentV1({recycles:1,round:4,passes:2,owners:1035,heapMegabytes:3564})},heapBytes:2962*MiB,kept:0,evicted:0})).toBeDefined();
  expect(sliceRecycleDecisionV1({environment,heapBytes:3000*MiB,kept:0,evicted:0})).toBeDefined();
+});
+
+test("the threshold follows the measured need of the scope, clamped by the grant and the host, and never below the host share",()=>{
+ const host=16384,base=sliceRecycleHeapMegabytesV1(host);
+ expect(base).toBe(1638);
+ expect(sliceRecycleHeapMegabytesV1(host,policy,{})).toBe(base);
+ expect(sliceRecycleHeapMegabytesV1(host,policy,{measuredMegabytes:1000})).toBe(base);
+ expect(sliceRecycleHeapMegabytesV1(host,policy,{measuredMegabytes:1954})).toBe(2443);
+ expect(sliceRecycleHeapMegabytesV1(host,policy,{measuredMegabytes:1954,grantMegabytes:2000})).toBe(1638);
+ expect(sliceRecycleHeapMegabytesV1(host,policy,{measuredMegabytes:1954,grantMegabytes:4000})).toBe(2443);
+ expect(sliceRecycleHeapMegabytesV1(host,policy,{measuredMegabytes:9000})).toBe(4096);
+ expect(sliceRecycleHeapMegabytesV1(undefined,policy,{measuredMegabytes:9000})).toBe(policy.heapMegabytes);
+});
+
+test("a slice whose need exceeds the host share finishes after one handover; one that keeps growing is bounded by the maximum and the futile rule (simulation)",()=>{
+ const host=16384,grant=6000;
+ const run=(need:(worker:number)=>number)=>{
+  let carried:ReturnType<typeof sliceRecycleCarriedV1>|undefined,handovers=0;
+  for(let worker=0;worker<20;worker++){
+   const environment=sliceRecycleEnvironmentV1(carried,policy,host,{grantMegabytes:grant}),decision=sliceRecycleDecisionV1({environment,heapBytes:need(worker)*MiB,kept:0,evicted:0});
+   if(decision===undefined)return{finished:true,handovers};
+   handovers++;carried=sliceRecycleErrorV1({decision,round:1,passes:1,owners:1,carried}).recycle;
+  }
+  return{finished:false,handovers};
+ };
+ expect(run(()=>2000)).toEqual({finished:true,handovers:1});
+ expect(run(()=>1954)).toEqual({finished:true,handovers:1});
+ expect(run(worker=>2000+worker*600).handovers).toBeLessThanOrEqual(policy.maximumRecycles);
+ expect(run(()=>1000)).toEqual({finished:true,handovers:0});
+});
+
+test("the handover message states the scaled limit that ended the worker, not the policy maximum",()=>{
+ const decision=sliceRecycleDecisionV1({environment:sliceRecycleEnvironmentV1(undefined,policy,16384),heapBytes:1700*MiB,kept:0,evicted:0})!;
+ expect(decision.limitMegabytes).toBe(1638);
+ const error=sliceRecycleErrorV1({decision,round:1,passes:1,owners:1});
+ expect(error.message).toContain("above 1638 MB");expect(error.recycle.limitMegabytes).toBe(1638);
 });

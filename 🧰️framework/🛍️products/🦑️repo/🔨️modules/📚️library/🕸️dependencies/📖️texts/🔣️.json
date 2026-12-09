@@ -45,6 +45,10 @@
     "verify.new-dependencies": {
       "en": "[verify dependencies] {count} new third-party dependenc(y/ies) — approve deliberately with 'repo ./📜️script.ts verify dependencies write-baseline', or remove the dependency.",
       "de": "[verify dependencies] {count} neue Drittanbieter-Abhängigkeit(en) — bewusst freigeben mit 'repo ./📜️script.ts verify dependencies write-baseline' oder die Abhängigkeit entfernen."
+    },
+    "verify.clean": {
+      "en": "[verify dependencies] clean — no new third-party dependencies.",
+      "de": "[verify dependencies] sauber — keine neuen Abhängigkeiten von Drittanbietern."
     }
   }
 }

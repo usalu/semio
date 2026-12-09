@@ -11,7 +11,7 @@ fn flow_bridge_clock_ready() -> bool {
     { semio_framework_job::default_now_us().is_some() }
 }
 
-struct RetainedMessage {
+pub(super) struct RetainedMessage {
     _message: AbiMessage,
     pub(super) bytes: Vec<u8>,
 }

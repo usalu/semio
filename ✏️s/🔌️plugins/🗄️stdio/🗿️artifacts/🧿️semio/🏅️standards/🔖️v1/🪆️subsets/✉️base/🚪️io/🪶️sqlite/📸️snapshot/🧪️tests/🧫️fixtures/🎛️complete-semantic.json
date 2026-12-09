@@ -3886,36 +3886,14 @@
           "frames": [
             {
               "delayMs": 0,
-              "rgba8": [
-                0,
-                0,
-                0,
-                0,
-                255,
-                255,
-                255,
-                255
-              ]
+              "rgba8": "AAAAAP////8="
             },
             {
               "delayMs": 4294967295,
-              "rgba8": [
-                255,
-                0,
-                0,
-                255,
-                0,
-                255,
-                0,
-                127
-              ]
+              "rgba8": "/wAA/wD/AH8="
             }
           ],
-          "icc": [
-            0,
-            1,
-            255
-          ],
+          "icc": "AAH/",
           "metadata": [
             {
               "key": "same",
@@ -3943,11 +3921,7 @@
           "colorspace": "indexed",
           "bitDepth": 255,
           "frames": [],
-          "icc": [
-            0,
-            1,
-            255
-          ],
+          "icc": "AAH/",
           "metadata": [
             {
               "key": "same",

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "laws",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "image-lease-readers.declared-allowlist-class-required": {
+      "en": "Declared allowlist class required: {class}",
+      "de": "Deklarierte Allowlist-Klasse erforderlich: {class}"
+    },
+    "image-lease-readers.valid-image-lease-law-policy-required": {
+      "en": "Valid image lease law policy required: {problems}",
+      "de": "Gültige Richtlinie des Image-Lease-Gesetzes erforderlich: {problems}"
+    }
+  }
+}

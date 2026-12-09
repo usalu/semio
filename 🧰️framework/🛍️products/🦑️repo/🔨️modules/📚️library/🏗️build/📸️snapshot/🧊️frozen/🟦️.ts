@@ -6,6 +6,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import {snapshotInClosureV1} from "../⏩️advance/🟦️.ts";
 import {readUsedRecordV1,recordUsedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
 import {SNAPSHOT_OWN_BACKUP_SUFFIX_V1,snapshotEnumerateV1,snapshotObservedFilesV1,snapshotLeasedDeltaV1,snapshotFingerprintV1,snapshotRequirePackedManifestV1,validateSnapshotDocumentV1,type SnapshotPolicyV1,type SnapshotToolV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const rules=policy as SnapshotPolicyV1;
 const place=(root:string,path:string):string=>join(root,...path.split("/"));
@@ -101,12 +102,12 @@ export function snapshotHoldCutV1(path:string){
  let pinned:import("node:fs").BigIntStats;
  try{pinned=fstatSync(handle,{bigint:true});}catch(error){closeSync(handle);throw error;}
  let cached:ReturnType<typeof readCutV1>|undefined,closed=false;
- const requireOpen=()=>{if(closed)throw Error("Snapshot cut closed / Snapshot-Manifest geschlossen");};
+ const requireOpen=()=>{if(closed)throw refuseBuildV1("failed","snapshot.snapshot-cut-closed");};
  const same=(live:typeof pinned|undefined)=>live!==undefined&&live.dev===pinned.dev&&live.ino===pinned.ino&&live.size===pinned.size&&live.mtimeNs===pinned.mtimeNs;
  const current=()=>{
   try{return same(statSync(path,{bigint:true,throwIfNoEntry:false}));}catch{return false;}
  };
- const requireBound=()=>{if(!same(fstatSync(handle,{bigint:true})))throw Error("Snapshot manifest changed / Snapshot-Manifest geändert");};
+ const requireBound=()=>{if(!same(fstatSync(handle,{bigint:true})))throw refuseBuildV1("failed","snapshot.snapshot-manifest-changed");};
  return {
   read(){
    requireOpen();if(cached)return cached;

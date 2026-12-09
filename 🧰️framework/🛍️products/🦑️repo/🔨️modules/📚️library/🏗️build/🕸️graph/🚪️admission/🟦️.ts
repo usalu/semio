@@ -9,7 +9,7 @@ import registrySchema from "../../🧬️schema/📋️owners.json" with {type:"
 import admissionSchema from "../../🧬️schema/🚪️admission.json" with {type:"json"};
 import projectSchema from "../../🧬️schema/📋️project/🔣️.json" with {type:"json"};
 
-/** 🎯️ Declares exact task admission or intentional complete workspace ownership; `excludeDependencies` admits exactly the owners of the named tasks, so the task resolves from its own manifest and never reads or infers a dependency. */
+/** 🎯️ Declares exact task admission or intentional complete workspace ownership; `excludeDependencies` admits exactly the owners of the named tasks, plus the owners of its declared inputs, while leaving dependency tasks unscheduled. */
 export type BuildGraphSelectionV1={kind:"all"}|{kind:"owners";projects:string[];exclude:string[];targets?:string[]}|{kind:"tasks";tasks:{project:string;target:string;configuration?:string}[];excludeDependencies?:true};
 /** 🪪️ Resolves authored task and package names without evaluating independent owners. */
 export interface BuildOwnerRegistryV1{version:1;owners:{name:string;root:string;manifest:string;packages:string[];nativeRoots?:string[]}[];catalogProviders:{ownerRoot:string;sourcePath:string;consumerRoots:string[]}[]}
@@ -287,7 +287,7 @@ export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1
    const generatedDependencies=direct?undefined:value.generatedDependencies;
    revisions.set(name,revision);facts.set(name,{targets:new Set(Object.keys(value.project.targets)),...generatedDependencies===undefined?{}:{generatedDependencies}});changed=true;files.add(owner.manifest);
    for(const file of value.files){files.add(file);admitting.add(file);const dependency=sourceOwner(file);if(dependency&&!direct){const digest=dependency===name||seal===undefined||value.dependencies.includes(dependency)||seal.produced(file,dependency)?undefined:seal.digest(file);if(digest===undefined)admit(dependency,"file");else sealed.set(file,digest);}}for(const file of value.observedFiles??[]){files.add(file);observed.add(file);}if(!direct)for(const dependency of value.dependencies)admit(dependency,"dependency");
-   for(const[dependency,groups]of direct?[]:Object.entries(value.dependencyInputs??{}))requireInputs(dependency,groups);
+   for(const[dependency,groups]of Object.entries(value.dependencyInputs??{}))requireInputs(dependency,groups);
    for(const target of active){const operation=value.project.targets[target];if(!operation)throw Error("Unknown admitted build target: "+name+":"+target);
     if(!direct)for(const dependency of [...operation.dependsOn??[],...value.generatedDependencies?.[target]??[]]){
      if(typeof dependency==="string"){if(dependency.startsWith("^")){for(const owner of value.dependencies)task(owner,dependency.slice(1),true);}else if(dependency.includes(":")){const separator=dependency.lastIndexOf(":"),project=dependency.slice(0,separator);task(project,dependency.slice(separator+1));}else task(name,dependency);}

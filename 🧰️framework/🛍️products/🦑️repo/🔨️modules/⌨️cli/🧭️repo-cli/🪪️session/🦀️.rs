@@ -24,7 +24,7 @@ fn route<'a>(args: &'a [String], env: store::Environment<'_>) -> Option<(&'a str
             "--tool" => tool = Some(value.or_else(|| args.next())?.into()),
             "--workers" => workers = Some(value.or_else(|| args.next())?.into()),
             "--graph-policy" => graph = Some(value.or_else(|| args.next())?.into()),
-            "--lang" => { value.or_else(|| args.next())?; }
+            "--language" => { value.or_else(|| args.next())?; }
             "--" => { selected.push(argument); selected.extend(args); break; }
             _ => selected.push(argument),
         }
@@ -305,7 +305,7 @@ mod tests {
     fn claims_only_native_session_routes() {
         let args = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
         assert_eq!(route(&args(&["session","list","--all","--json"]), &|_| None), Some(("list", vec!["--all","--json"])));
-        assert_eq!(route(&args(&["--lang=de","--tool","nx","session","open","--agent=peer"]), &|_| None), Some(("open", vec!["--agent=peer"])));
+        assert_eq!(route(&args(&["--language=de","--tool","nx","session","open","--agent=peer"]), &|_| None), Some(("open", vec!["--agent=peer"])));
         assert_eq!(route(&args(&["session","close","--dead"]), &|_| None), Some(("close", vec!["--dead"])));
         assert_eq!(route(&args(&["session","status","--json"]), &|_| None), Some(("status", vec!["--json"])));
         for words in [["session","list","--help"], ["--tool=unknown","session","list"], ["mcp","session","open"]] {

@@ -15,7 +15,7 @@ are finite numbers (positive on a logarithmic quantity), and ``assignments`` are
 answers stay valid. Completeness is asked only of valid answers: every sheet item assigned or guessed
 (in every dimension, for matching); a recorded sorting order is complete where the keys show.
 
-@see ../../🧫️fixtures/✅️answer-validation/🔣️.json
+@see ../🧫️fixtures/✅️answer-validation/🔣️.json
 """
 
 # region 🔖️Imports

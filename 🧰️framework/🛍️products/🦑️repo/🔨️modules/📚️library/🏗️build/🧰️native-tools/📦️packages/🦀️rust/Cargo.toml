@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-native-tools"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Pinned native tool provisioning: host, pins, receipts, checksum-gated download, extraction and path pinning"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-native-tools"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-statutes = { path = "../../../../../📜️statutes/📦️packages/🦀️rust" }
+semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

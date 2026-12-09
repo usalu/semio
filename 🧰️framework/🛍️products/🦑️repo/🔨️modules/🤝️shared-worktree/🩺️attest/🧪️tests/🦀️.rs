@@ -1,0 +1,212 @@
+//! 🧪️ Plays the language-agnostic fixture of the attestation (`🧫️fixtures/🔣️.json`: digests, code, verdicts, agreements, Git evidence, bucketing) against the Rust twin; the TypeScript and Python twins play the same file.
+
+use super::*;
+use crate::attester::{incomplete_check, retryable_check, Attester, GitFacts, Options, Ports, Snapshot, Tick};
+use crate::{code::code_digest, fleet::{compare_checkpoints, judge_fleet}, gap::{git_path, windows_from_value}, record::*};
+use semio_framework_replica_book::terms::bucket_of;
+use serde_json::{json, Value};
+use std::{fs, path::PathBuf};
+
+fn fixture() -> Value { serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap() }
+
+fn scratch(label: &str) -> PathBuf {
+    let path = std::env::temp_dir().join(format!("attest-{label}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    fs::create_dir_all(&path).unwrap();
+    path
+}
+
+fn terms(entries: &Value) -> Vec<(String, String, String)> { entries.as_array().unwrap().iter().map(|entry| (entry["path"].as_str().unwrap().to_owned(), entry["operation"].as_str().unwrap().to_owned(), entry["value"].as_str().unwrap().to_owned())).collect() }
+
+#[test]
+fn every_manifest_digest_vector_is_reproduced() {
+    for row in fixture()["digests"].as_array().unwrap() {
+        let list = terms(&row["entries"]);
+        assert_eq!(recompute_manifest(list.iter().map(|(a, b, c)| (a.as_str(), b.as_str(), c.as_str()))).0, row["manifest"].as_str().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn every_code_digest_vector_is_reproduced() {
+    for row in fixture()["code"].as_array().unwrap() {
+        let root = scratch("code");
+        for file in row["files"].as_array().unwrap() {
+            let target = file["path"].as_str().unwrap().split('/').fold(root.clone(), |base, part| base.join(part));
+            fs::create_dir_all(target.parent().unwrap()).unwrap();
+            fs::write(target, file["text"].as_str().unwrap()).unwrap();
+        }
+        assert_eq!(code_digest(&root).unwrap(), row["code"].as_str().unwrap(), "{}", row["name"]);
+        let _ = fs::remove_dir_all(&root);
+    }
+}
+
+#[test]
+fn the_imports_of_a_source_are_followed_into_schemas_and_other_modules() {
+    let root = scratch("closure");
+    let (module, outside) = (root.join("module"), root.join("shared"));
+    fs::create_dir_all(module.join("a")).unwrap();
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(module.join("a").join("🟦️.ts"), "import x from \"./s.json\" with {type:\"json\"};\nimport {y} from '../../shared/lib.ts';\nconst z = await import(\"./late.mjs\");\nimport \"./side.js\";\nimport p from \"pkg\";\n// from \"./commented\" is read like code\n").unwrap();
+    for (path, text) in [(module.join("a").join("s.json"), "{}"), (outside.join("lib.ts"), "export const y=1;"), (module.join("a").join("late.mjs"), ""), (module.join("a").join("side.js"), ""), (module.join("a").join("commented"), "")] { fs::write(path, text).unwrap(); }
+    let sources = crate::code::module_sources(&module).unwrap();
+    assert_eq!(sources, vec!["a/🟦️.ts".to_owned()]);
+    assert_eq!(crate::code::import_closure(&module, &sources).unwrap(), vec!["../shared/lib.ts", "a/commented", "a/late.mjs", "a/s.json", "a/side.js"]);
+    assert_eq!(crate::code::specifiers("x from \"./a\"; xfrom \"./no\"; import(\"./b\") import './c'"), vec!["./a", "./b", "./c"]);
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn every_fleet_verdict_vector_is_reproduced() {
+    for row in fixture()["verdicts"].as_array().unwrap() {
+        let mut input = json!({"now": row["now"], "heads": row["heads"], "attestations": row["attestations"], "retirements": row["retirements"]});
+        if row.get("registered").is_some() { input["registered"] = row["registered"].clone(); }
+        assert_eq!(judge_fleet(&input), row["expected"], "{}", row["name"]);
+    }
+}
+
+#[test]
+fn every_agreement_vector_is_reproduced() {
+    for row in fixture()["agreements"].as_array().unwrap() {
+        let input = json!({"now": row["now"], "heads": row["heads"], "attestations": row["attestations"], "retirements": row["retirements"], "windows": row["windows"]});
+        assert_eq!(judge_fleet(&input), row["expected"], "{}", row["name"]);
+    }
+}
+
+#[test]
+fn every_git_evidence_vector_is_reproduced() {
+    for row in fixture()["gitComparisons"].as_array().unwrap() {
+        for (left, right) in [(&row["left"], &row["right"]), (&row["right"], &row["left"])] {
+            let found = compare_checkpoints(&json!({"git": left}), &json!({"git": right}), row["left"]["wallMs"].as_u64().unwrap(), &windows_from_value(&Value::Null));
+            assert_eq!(found.known.contains("git"), row["known"] == true, "{}", row["name"]);
+            assert_eq!(json!(found.items.iter().map(|item| json!({"field": item.field, "same": item.same})).collect::<Vec<_>>()), row["compared"], "{}", row["name"]);
+        }
+    }
+}
+
+#[test]
+fn every_bucketing_vector_is_reproduced() {
+    let fixture = fixture();
+    for row in fixture["bucketing"]["paths"].as_array().unwrap() { assert_eq!(bucket_of(row["path"].as_str().unwrap()) as u64, row["bucket"].as_u64().unwrap(), "{}", row["path"]); }
+    for row in fixture["bucketing"]["gitPaths"].as_array().unwrap() { assert_eq!(git_path(row["path"].as_str().unwrap()), row["git"] == true, "{}", row["path"]); }
+    for row in fixture["bucketing"]["manifests"].as_array().unwrap() {
+        let list = terms(&row["entries"]);
+        assert_eq!(recompute_buckets(list.iter().map(|(a, b, c)| (a.as_str(), b.as_str(), c.as_str()))), row["buckets"].as_str().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture["bucketing"]["views"].as_array().unwrap() {
+        let lines: Vec<String> = row["lines"].as_array().unwrap().iter().map(|line| line.as_str().unwrap().to_owned()).collect();
+        assert_eq!(view_buckets(&lines), row["buckets"].as_str().unwrap(), "{}", row["name"]);
+        assert_eq!(bucket_mask(row["pending"].as_array().unwrap().iter().map(|bucket| bucket.as_u64().unwrap() as usize)), row["mask"].as_str().unwrap());
+    }
+}
+
+#[test]
+fn the_records_of_the_store_are_closed_read_back_and_legacy_ones_are_marked() {
+    let store = scratch("store");
+    let attestation = fixture()["verdicts"][0]["attestations"]["a"].clone();
+    write_attestation(&store, &attestation).unwrap();
+    assert_eq!(read_attestation(&store, "a").unwrap(), attestation);
+    assert!(write_attestation(&store, &json!({"version": 1})).is_err());
+    let mut legacy = attestation.clone();
+    legacy["originId"] = json!("b");
+    legacy.as_object_mut().unwrap().remove("guards");
+    legacy.as_object_mut().unwrap().remove("latency");
+    let directory = store.join("v1").join("origins").join("b");
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(directory.join("attest.json"), legacy.to_string()).unwrap();
+    let found = read_attestation(&store, "b").unwrap();
+    assert!(found["legacy"] == true && found["guards"].is_null() && found["latency"] == silent_latency());
+    fs::write(directory.join("attest.json"), "{torn").unwrap();
+    assert!(read_attestation(&store, "b").is_none());
+    assert_eq!(read_attestations(&store).keys().collect::<Vec<_>>(), vec!["a"]);
+    let retirement = json!({"version": 1, "originId": "b", "by": "a", "hlc": "0000009990000-000000-a", "wallMs": 9_990_000, "reason": "gone", "retired": true});
+    write_retirement(&store, &retirement).unwrap();
+    assert_eq!(read_retirement(&store, "b").unwrap(), retirement);
+    assert!(read_retirement(&store, "a").is_none());
+    let _ = fs::remove_dir_all(&store);
+}
+
+#[test]
+fn the_digest_of_a_real_worktree_equals_the_one_the_typescript_twin_reports() {
+    let (Ok(worktree), Ok(expected)) = (std::env::var("SEMIO_ATTEST_WORKTREE"), std::env::var("SEMIO_ATTEST_EXPECTED")) else { return };
+    assert_eq!(code_digest(&crate::code::code_root(std::path::Path::new(&worktree))).unwrap(), expected);
+}
+
+fn native_tree(label: &str) -> PathBuf {
+    let root = scratch(label);
+    for (path, text) in [("Cargo.lock", "lock"), ("Cargo.toml", "[workspace]"), ("🧰️framework/a/🦀️.rs", "fn a(){}"), ("🧰️framework/a/🧬️schema/🔣️.json", "{}")] {
+        let target = path.split('/').fold(root.clone(), |base, part| base.join(part));
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::write(target, text).unwrap();
+    }
+    root
+}
+
+#[test]
+fn the_native_digest_is_the_sha256_of_path_length_and_bytes_that_python_computes() {
+    let root = native_tree("native-vector");
+    assert_eq!(crate::code::native_digest(&root).unwrap(), "58c4881bb0e7fcffb63149412cbe982eccba719c1ce1795617b082da83eea576");
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_native_digest_moves_with_rust_and_schemas_but_not_with_typescript_tests_or_project_metadata() {
+    let root = native_tree("native-moves");
+    let before = crate::code::native_digest(&root).unwrap();
+    for (path, text) in [("🧰️framework/a/🟦️.ts", "export {}"), ("🧰️framework/a/🧪️tests/🦀️.rs", "fn t(){}"), ("🧰️framework/a/📋️project.json", "{}"), ("🧰️framework/a/🧫️fixtures/x.json", "{}"), ("🧰️framework/a/target/x.rs", "x"), ("🟦️.ts", "x")] {
+        let target = path.split('/').fold(root.clone(), |base, part| base.join(part));
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::write(target, text).unwrap();
+    }
+    assert_eq!(crate::code::native_digest(&root).unwrap(), before);
+    fs::write(root.join("🧰️framework").join("a").join("🦀️.rs"), "fn a(){1}").unwrap();
+    let rust = crate::code::native_digest(&root).unwrap();
+    assert_ne!(rust, before);
+    fs::write(root.join("🧰️framework").join("a").join("🧬️schema").join("🔣️.json"), "{\"a\":1}").unwrap();
+    assert_ne!(crate::code::native_digest(&root).unwrap(), rust);
+    let mut probe = crate::code::NativeProbe::new(root.clone(), std::time::Duration::from_secs(3600));
+    let held = probe.digest();
+    fs::write(root.join("Cargo.lock"), "other").unwrap();
+    assert_eq!(probe.digest(), held);
+    let _ = fs::remove_dir_all(&root);
+}
+
+struct Quiet;
+
+impl Ports for Quiet {
+    fn now(&self) -> u64 { 1_000_000 }
+    fn code(&mut self) -> Option<String> { Some("d".repeat(64)) }
+    fn reachable(&mut self) -> bool { true }
+    fn admit(&mut self, _digest: &str) -> Result<(), String> { Ok(()) }
+    fn git(&mut self) -> Option<GitFacts> { Some(GitFacts { present: false, head: None, commit: None, index_tree: None, observation: None }) }
+}
+
+#[test]
+fn the_attestation_names_the_daemon_digest_and_the_adopted_snapshot_of_the_shared_vector() {
+    let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/daemon-identity.json")).unwrap();
+    for row in vectors["identity"].as_array().unwrap() {
+        let store = std::env::temp_dir().join(format!("attester-identity-{}-{}", std::process::id(), row["id"].as_str().unwrap().replace(' ', "-")));
+        let _ = fs::remove_dir_all(&store);
+        fs::create_dir_all(&store).unwrap();
+        let mut options = Options::new(store.clone(), "a1", "g1", "linux");
+        options.snapshot = row["snapshot"].as_str().map(str::to_owned);
+        let mut attester = Attester::new(Quiet, options);
+        assert!(attester.start());
+        let snapshot = Snapshot { sync: true, files: 1, manifest: "1".repeat(64), cursors: Default::default(), incoming: 0, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+        assert_eq!(attester.tick(&snapshot), Tick::Written);
+        let written = read_attestation(&store, "a1").unwrap();
+        assert_eq!(written["daemonDigest"], written["code"], "{}", row["id"]);
+        assert_eq!(written["daemonDigest"], json!("d".repeat(64)));
+        assert_eq!(written.get("snapshot"), row["snapshot"].as_str().map(|value| json!(value)).as_ref(), "{}", row["id"]);
+        let _ = fs::remove_dir_all(&store);
+    }
+}
+
+#[test]
+fn a_self_check_that_misses_a_module_is_incomplete_and_retryable_of_the_shared_vector() {
+    let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/daemon-identity.json")).unwrap();
+    for row in vectors["incomplete"].as_array().unwrap() {
+        let reason = row["reason"].as_str().unwrap();
+        assert_eq!(incomplete_check(reason), row["incomplete"].as_bool().unwrap(), "{}", row["id"]);
+        assert_eq!(retryable_check(reason), row["incomplete"].as_bool().unwrap() || reason.starts_with("self-check timed out"), "{}", row["id"]);
+    }
+}
+

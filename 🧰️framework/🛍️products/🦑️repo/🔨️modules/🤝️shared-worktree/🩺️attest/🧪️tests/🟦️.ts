@@ -19,7 +19,9 @@ import {parseGitViewV1} from "../../🌿️git/🟦️.ts";
 import {closeReplicaV1,CompactTableV1,fullWalkDueV1,stateIdleMillisecondsV1,compactV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBookV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
 import {homedOriginsV1,relayOnceV1} from "../../🔁️replica/🛰️relay/🟦️.ts";
 import {runReplicaCommandV1} from "../../🔁️replica/⌨️command/🟦️.ts";
-import {attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
+import {attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,retryableCheckV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
+import identity from "./🧫️fixtures/daemon-identity.json" with {type:"json"};
+import {incompleteCheckV1} from "../../🚦️canary/🟦️.ts";
 
 setDefaultTimeout(60_000);
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),validator=(definition:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${definition}`});
@@ -43,7 +45,7 @@ function runner(name:string,store:string,extra:Partial<ReplicaOptionsV1>={}):Run
 function start(who:Runner):void{who.done=runV1(who.options,who.controller.signal,event=>who.events.push(event));}
 async function stop(who:Runner):Promise<void>{who.controller.abort();await who.done;}
 async function fleet(names:readonly string[],extra:(name:string)=>Partial<ReplicaOptionsV1>=()=>({})){
- const store=temp("store"),runners=names.map(name=>runner(name,store,extra(name)));
+ const store=temp("store"),runners=names.map(name=>runner(name,store,{storageKit:async()=>"healthy",...extra(name)}));
  writeFileSync(join(runners[0]!.options.worktree,".gitignore"),"ignored\n");
  writeFileSync(join(runners[0]!.options.worktree,"a.txt"),"alpha\n");
  await seedV1(runners[0]!.options);
@@ -171,11 +173,11 @@ test("three replicas on one store attest and the fleet command exits 0 with a sc
   expect(result.exitCode).toBe(0);
   expect(validator("Report")(JSON.parse(lines[0]!))).toBe(true);
   const human:string[]=[];
-  await runReplicaCommandV1(["fleet","--worktree",runners[0]!.options.worktree,"--store",store,"--lang","de"],{root:runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>human.push(line)});
+  await runReplicaCommandV1(["fleet","--worktree",runners[0]!.options.worktree,"--store",store,"--language","de"],{root:runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>human.push(line)});
   expect(human.join("\n")).toContain("a1");
   expect(human.join("\n")).toContain("Flotte");
   const wait:string[]=[];
-  const waited=await runReplicaCommandV1(["fleet","--worktree",runners[0]!.options.worktree,"--store",store,"--wait","5","--lang","en"],{root:runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>wait.push(line)});
+  const waited=await runReplicaCommandV1(["fleet","--worktree",runners[0]!.options.worktree,"--store",store,"--wait","5","--language","en"],{root:runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>wait.push(line)});
   expect(waited.exitCode).toBe(0);
  }finally{for(const who of runners)await stop(who);}
 });
@@ -188,10 +190,10 @@ test("a replica with another commit is named by origin and field and the command
   expect(report.ok).toBe(false);
   expect(report.differing).toEqual([{originId:"a3",field:"head.commit",value:"b".repeat(40),expected:git.commit}]);
   const notices:string[]=[];
-  const result=await runReplicaCommandV1(["fleet","--worktree",runners[0]!.options.worktree,"--store",store,"--lang","en"],{root:runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
+  const result=await runReplicaCommandV1(["fleet","--worktree",runners[0]!.options.worktree,"--store",store,"--language","en"],{root:runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
   expect(result.exitCode).toBe(1);
   expect(notices.join("\n")).toContain("a3 differs in head.commit");
-  const started=Date.now(),waited=await runReplicaCommandV1(["fleet","--worktree",runners[0]!.options.worktree,"--store",store,"--wait","2","--lang","en"],{root:runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
+  const started=Date.now(),waited=await runReplicaCommandV1(["fleet","--worktree",runners[0]!.options.worktree,"--store",store,"--wait","2","--language","en"],{root:runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
   expect(waited.exitCode).toBe(1);
   expect(Date.now()-started).toBeGreaterThanOrEqual(1500);
   expect(notices.join("\n")).toContain("Waiting for agreement");
@@ -328,7 +330,7 @@ test("a self-check that only timed out is repeated after a pause and the machine
 });
 
 test("the daemon restarts exactly once after the code changed and stayed the same, and not while it still changes",async()=>{
- const store=temp("store"),root=code("code"),who=runner("a1",store,{codeRoot:root,restartStableMilliseconds:600});
+ const store=temp("store"),root=code("code"),who=runner("a1",store,{codeRoot:root,restartStableMilliseconds:3000});
  writeFileSync(join(who.options.worktree,"a.txt"),"alpha\n");
  await seedV1(who.options);
  start(who);
@@ -440,7 +442,7 @@ test("a replica whose manifest silently drifted from the settled fleet repairs i
 
 async function command(who:Runner,args:readonly string[],language:string="en"){
  const lines:string[]=[],notices:string[]=[];
- const result=await runReplicaCommandV1([...args,"--worktree",who.options.worktree,"--store",who.options.storeRoot,"--lang",language],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:line=>lines.push(line),notice:line=>notices.push(line)});
+ const result=await runReplicaCommandV1([...args,"--worktree",who.options.worktree,"--store",who.options.storeRoot,"--language",language],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:line=>lines.push(line),notice:line=>notices.push(line)});
  return {exitCode:result.exitCode,lines,text:notices.join("\n")};
 }
 
@@ -811,7 +813,7 @@ test("a view that differs on one of three replicas is a view warning and not a d
  const {store,runners}=await fleet(["a1","a2","a3"],name=>({gitView:async()=>viewOf(name==="a3"?[...lines,...extra]:lines)}));
  const run=async(who:Runner,args:string[])=>{
   const notices:string[]=[];
-  const result=await runReplicaCommandV1(["fleet",...args,"--worktree",who.options.worktree,"--store",store,"--lang","en"],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
+  const result=await runReplicaCommandV1(["fleet",...args,"--worktree",who.options.worktree,"--store",store,"--language","en"],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
   return {exitCode:result.exitCode,text:notices.join("\n")};
  };
  try{
@@ -848,7 +850,7 @@ test("a view that differs on one of three replicas is a view warning and not a d
  try{
   await until(async()=>{const report=await fleetReportV1(same.store);return report.ok&&report.rows.every(row=>row.view!==null);});
   const notices:string[]=[];
-  const result=await runReplicaCommandV1(["fleet","--diff","--worktree",same.runners[0]!.options.worktree,"--store",same.store,"--lang","de"],{root:same.runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
+  const result=await runReplicaCommandV1(["fleet","--diff","--worktree",same.runners[0]!.options.worktree,"--store",same.store,"--language","de"],{root:same.runners[0]!.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
   expect(result.exitCode).toBe(0);
   expect(notices.join("\n")).toContain("Arbeitsbaum-Ansicht");
  }finally{for(const who of same.runners)await stop(who);}
@@ -895,7 +897,7 @@ test("a replica whose guards differ is named by origin and field, capability dif
  const {store,runners}=await fleet(["a1","a2","a3"],name=>({gitGuards:async()=>name==="a3"?guardsOf({...mac,infoExclude:1,overBudget:2}):guardsOf()}));
  const run=async(who:Runner,language:string="en")=>{
   const notices:string[]=[];
-  const result=await runReplicaCommandV1(["fleet","--worktree",who.options.worktree,"--store",store,"--lang",language],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
+  const result=await runReplicaCommandV1(["fleet","--worktree",who.options.worktree,"--store",store,"--language",language],{root:who.options.worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>notices.push(line)});
   return {exitCode:result.exitCode,text:notices.join("\n")};
  };
  try{
@@ -1015,15 +1017,15 @@ test("current fleet heads validate one physical publication, including replaceme
  const validate=ajv.compile({definitions,$ref:"#/definitions/Head"}),at=(store:string)=>join(store,"v1","origins","a1","head.json"),first=temp("current-head"),second=temp("other-head");
  const {prior,replacement:next,invalid}=headFixture;
  for(const row of [prior,next])expect(validate(row)).toBe(true);
- expect(await journal.readCurrentHeadV1(first,"a1")).toBeUndefined();
+ expect<unknown>(await journal.readCurrentHeadV1(first,"a1")).toBeUndefined();
  for(const store of [first,second]){
   const path=at(store);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,JSON.stringify(prior));
  }
- expect(await journal.readCurrentHeadV1(first,"a1")).toEqual(prior);
+ expect<unknown>(await journal.readCurrentHeadV1(first,"a1")).toEqual(prior);
  const path=at(first),replacement=path+".tmp";
  writeFileSync(replacement,JSON.stringify(next));renameSync(replacement,path);
- expect(await journal.readCurrentHeadV1(first,"a1")).toEqual(next);
- expect(await journal.readCurrentHeadV1(second,"a1")).toEqual(prior);
+ expect<unknown>(await journal.readCurrentHeadV1(first,"a1")).toEqual(next);
+ expect<unknown>(await journal.readCurrentHeadV1(second,"a1")).toEqual(prior);
  expect(validate(invalid)).toBe(false);
  writeFileSync(path,JSON.stringify(invalid));
  await expect(journal.readCurrentHeadV1(first,"a1")).rejects.toThrow();
@@ -1036,7 +1038,7 @@ test("current fleet heads validate one physical publication, including replaceme
  }
  const abort=new AbortController();abort.abort();
  await expect(journal.readCurrentHeadV1(first,"a1",abort.signal)).rejects.toThrow();
- expect(await journal.readCurrentHeadV1(second,"a1")).toEqual(prior);
+ expect<unknown>(await journal.readCurrentHeadV1(second,"a1")).toEqual(prior);
 });
 
 test("a store file replaced under the reader is read again, a missing or always replaced one answers undefined and every other failure is thrown",async()=>{
@@ -1220,4 +1222,51 @@ test("a worker verdict reads one closed request snapshot and still checks the cu
  expect(await fleetViewStatusV1(store,"g1-a",now)).toBeUndefined();
  await write("g1-b",[" M own"]);
  expect((await query())?.diff.get("g1-b")).toBeNull();
+});
+
+test("a replica that holds back new files for want of disk is named by a disk-short warning while the failure is recent",async()=>{
+ const store=temp("store"),now=1_700_000_000_000,common={version:1 as const,groupId:"g1",platform:"linux",wallMs:now,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,queue:{incoming:0},guards:null,latency:silent};
+ await writeAttestationV1(store,{...common,originId:"a1",failures:[{kind:"blocked-disk-short",count:76,lastMs:now-5000}]});
+ await writeAttestationV1(store,{...common,originId:"a2",failures:[{kind:"blocked-disk-short",count:2,lastMs:now-900_000}]});
+ const report=await fleetReportV1(store,now);
+ expect(report.warnings.filter(item=>item.kind==="disk-short")).toEqual([{originId:"a1",kind:"disk-short",detail:"76"}]);
+ expect(validator("Report")(report)).toBe(true);
+});
+
+test("a replica whose apply loop stalled and restarted is named by an apply-stalled warning for six hours",async()=>{
+ const store=temp("store"),now=1_700_000_000_000,common={version:1 as const,groupId:"g1",platform:"linux",wallMs:now,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,queue:{incoming:0},guards:null,latency:silent};
+ await writeAttestationV1(store,{...common,originId:"a1",failures:[{kind:"apply-stalled",count:1,lastMs:now-3_600_000}]});
+ await writeAttestationV1(store,{...common,originId:"a2",failures:[{kind:"apply-stalled",count:1,lastMs:now-22_000_000}]});
+ const report=await fleetReportV1(store,now);
+ expect(report.warnings.filter(item=>item.kind==="apply-stalled")).toEqual([{originId:"a1",kind:"apply-stalled",detail:"1"}]);
+ expect(validator("Report")(report)).toBe(true);
+});
+
+test("a replica whose StorageKit daemon did not answer is named by a storagekit-wedged warning for twenty minutes",async()=>{
+ const store=temp("store"),now=1_700_000_000_000,common={version:1 as const,groupId:"g1",platform:"linux",wallMs:now,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,queue:{incoming:0},guards:null,latency:silent};
+ await writeAttestationV1(store,{...common,originId:"a1",failures:[{kind:"storagekit-wedged",count:1,lastMs:now-600_000}]});
+ await writeAttestationV1(store,{...common,originId:"a2",failures:[{kind:"storagekit-wedged",count:1,lastMs:now-1_300_000}]});
+ const report=await fleetReportV1(store,now);
+ expect(report.warnings.filter(item=>item.kind==="storagekit-wedged")).toEqual([{originId:"a1",kind:"storagekit-wedged",detail:"1"}]);
+ expect(validator("Report")(report)).toBe(true);
+});
+
+test("the attestation names the daemon digest and, when the daemon runs an adopted sealed snapshot, the snapshot id; without one the field is absent (shared vector)",async()=>{
+ for(const adopted of (identity.identity as {snapshot:string|null}[]).map(row=>row.snapshot)){
+  const store=temp("store");
+  const attester=createAttesterV1({storeRoot:store,originId:"a1",groupId:"g1",platform:"linux",now:()=>1_000_000,heartbeatMilliseconds:5000,stableMilliseconds:5000,codeRoot:code("daemon"),git:async()=>git,reachable:async()=>true,snapshot:()=>adopted});
+  await attester.start();
+  expect(await attester.tick({sync:true,files:1,manifest:"1".repeat(64),cursors:{},incoming:0,hlc:"0000001000000-000000-a1"})).toBe("written");
+  const written=(await readAttestationV1(store,"a1"))!;
+  expect(written.daemonDigest).toBe(written.code);
+  expect(written.daemonDigest).toMatch(/^[0-9a-f]{64}$/u);
+  expect(written.snapshot).toBe(adopted??undefined);
+ }
+});
+
+test("a self-check that misses a module or file is incomplete and retryable (shared vector)",()=>{
+ for(const row of identity.incomplete as {id:string;reason:string;incomplete:boolean}[]){
+  expect(incompleteCheckV1(row.reason),row.id).toBe(row.incomplete);
+  expect(retryableCheckV1(row.reason),row.id).toBe(row.incomplete||row.reason.startsWith("self-check timed out"));
+ }
 });

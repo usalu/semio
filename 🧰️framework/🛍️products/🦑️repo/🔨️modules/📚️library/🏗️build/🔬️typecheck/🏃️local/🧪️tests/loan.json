@@ -1,0 +1,1 @@
+{"compilerMs":600000,"workflowMs":7200000,"observedPreparationMs":3600000,"observedWasmMs":1344000,"samples":[{"remaining":7200000,"expected":600000},{"remaining":175000,"expected":175000},{"remaining":1,"expected":1}]}

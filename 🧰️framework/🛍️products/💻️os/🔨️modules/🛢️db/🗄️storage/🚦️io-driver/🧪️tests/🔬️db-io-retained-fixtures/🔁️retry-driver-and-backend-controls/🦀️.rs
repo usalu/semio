@@ -188,7 +188,7 @@ async fn db_io_all_five_backend_controls_require_explicit_terminal_close_witness
     }
     let _owner = fixture_owner();
     let before = ledger_witness();
-    for kind in [DbIoBackendKind::Memory, DbIoBackendKind::Filesystem, DbIoBackendKind::Sqlite, DbIoBackendKind::Postgres, DbIoBackendKind::Neo4j] {
+    for kind in [DbIoBackendKind::Memory, DbIoBackendKind::Filesystem, DbIoBackendKind::Log, DbIoBackendKind::Postgres, DbIoBackendKind::Neo4j] {
         let pool = db_io_test_pool();
         let control = register_db_io_backend(kind, Box::new(BlockingCompleteLawExecutor { terminal: false }), pool).unwrap();
         retire_db_io_backend(control).unwrap();

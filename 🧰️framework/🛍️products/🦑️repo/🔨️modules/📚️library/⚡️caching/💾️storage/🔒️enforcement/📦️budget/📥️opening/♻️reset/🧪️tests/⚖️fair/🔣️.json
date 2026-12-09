@@ -1,0 +1,13 @@
+{
+  "$comment": "The exclusive turn of a whole-image retirement: yielding (a later reader passes it) for background maintenance, fair (it closes the queue so later readers wait behind it) while the host is below its reserve; an image recovered in place never waits. Same corpus for every implementation.",
+  "requests": [
+    {"name": "background", "existingOnly": false, "fair": false, "request": {"version": 1, "wait": true, "yielding": true}},
+    {"name": "fair under pressure", "existingOnly": false, "fair": true, "request": {"version": 1, "wait": true}},
+    {"name": "in place recovery", "existingOnly": true, "fair": false, "request": {"version": 1, "wait": false}},
+    {"name": "in place recovery ignores fairness", "existingOnly": true, "fair": true, "request": {"version": 1, "wait": false}}
+  ],
+  "queue": [
+    {"name": "a yielding writer lets a later reader pass: the retirement starves while readers keep coming", "writer": {"yielding": true}, "readerMayProceed": true},
+    {"name": "a fair writer holds a later reader behind it: the retirement is served when the last holder leaves", "writer": {"yielding": false}, "readerMayProceed": false}
+  ]
+}

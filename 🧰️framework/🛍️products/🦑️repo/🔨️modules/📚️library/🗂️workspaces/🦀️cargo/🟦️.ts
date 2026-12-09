@@ -1,7 +1,9 @@
+import{routeRegisteredCommandV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {isRepoErrorV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import{profilePhaseV1}from"../../🏗️build/⏱️profile/🟨️.mjs";
-import{ConcurrentEditErrorV1,churnLanguagesV1,concurrentEditOfV1,concurrentEditV1,retryOnConcurrentEditV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import{ConcurrentEditErrorV1,STALE_IMPLEMENTATION_CODES_V1,churnLanguagesV1,concurrentEditOfV1,concurrentEditV1,retryOnConcurrentEditV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import selectionSchema from"./🧬️schema/🎯️selection.json"with{type:"json"};
+import cargoRequestSchema from"../../🏗️build/⌨️command/🦀️cargo/📥️request/🧬️schema/🔣️.json"with{type:"json"};
 import{requireIssuedResourceControlV1,withRequestedIssuedResourceControlV1,withIssuedResourceOperationV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{checkResourceLeaseControl,requireMaterializedPathV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{readPhysicalCargoSourceV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/📖️read/🟦️.ts";
@@ -10,12 +12,15 @@ import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃�
 import {parseCargoPreparationStorageV1,type CargoPreparationStorageV1} from "./🛠️preparation/📦️storage/🟦️.ts";
 import {retainedCargoRecipeMemoLookupV1,type CargoPreparationBatchV1} from "./🛠️preparation/🟦️.ts";
 import type {CargoPreparationControlV1,CargoWorkspaceControlV1,CargoWorkspaceProgressV1} from "./🛠️preparation/🎛️control/🟦️.ts";
+import type {CargoRecipeMemoStoreV1} from "./🛠️preparation/🧾️recipe-memo/🟦️.ts";
 import {createHash} from "node:crypto";
 import {runOwnedCommand,type OwnedCommandOptions} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {readCargoPreparationObservationFileV1,readCargoPreparationProgramContextV1,readCargoPreparationSourceEditV1,admitCargoPreparationObservationV1,assertCargoPreparationObservationCurrentV1,cargoPreparationProgramSourcesV1,assertRetainedCargoPreparationProgramV1,retainedCargoPreparationEnvironmentV1,type RetainedCargoPreparationBridgeV1,type CargoPreparationObservationV1} from "./🛠️preparation/🧾️custody/🟦️.ts";
 import {cargoPreparationWitnessHoldsV1,cargoPriorListingV1,cargoStatTextV1,observeCargoPhysicalV1,type CargoPriorListingV1,type CargoPhysicalObservationsV1,type CargoPhysicalOperationKindV1} from "./🛠️preparation/👁️witness/🟦️.ts";
 import custodySchema from "./🛠️preparation/🧾️custody/🧬️schema/🔣️.json" with { type: "json" };
 import invocationSchema from "./🧬️schema/🏃️invocation/🔣️.json" with { type: "json" };
+import {cargoMembershipUnhealableV1,sayCargoMembershipFindingsV1,type CargoMembershipFindingV1} from "./🧭️membership/🟦️.ts";
+import {snapshotLaneRootOfV1} from "../../🏗️build/📸️snapshot/🪞️lane-root/🟦️.ts";
 import {cargoFrozenLockCommandV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, type Dirent } from "node:fs";
 import workspaceModule from "../🟨️.cjs";
@@ -49,11 +54,11 @@ export function parseCargoWorkspaceContribution(value: unknown): CargoWorkspaceC
   return { schemaVersion: 1, members: [...row.members], exclude: [...row.exclude] };
 }
 
-type CargoPhysicalOperationV1=Readonly<{operation:"program";path:string;root:string}>|Readonly<{operation:"current";path:string;root:string;observation:CargoPreparationObservationV1}>|Readonly<{operation:"state";path:string;root:string}>|Readonly<{operation:"presence";path:string;root:string}>|Readonly<{operation:"list";path:string;root:string}>|Readonly<{operation:"text";path:string;root:string}>|Readonly<{operation:"recipe";path:string;root:string;args:string[];cwd:string;sourceSha256:string;environment:Record<string,string|undefined>}>|Readonly<{operation:"settle";path:string;root:string;attempt:(attempt:number)=>CargoPhysicalPlanV1<unknown>}>;
+type CargoPhysicalOperationV1=Readonly<{operation:"program";path:string;root:string}>|Readonly<{operation:"current";path:string;root:string;observation:CargoPreparationObservationV1;optional?:true}>|Readonly<{operation:"state";path:string;root:string}>|Readonly<{operation:"presence";path:string;root:string}>|Readonly<{operation:"list";path:string;root:string}>|Readonly<{operation:"text";path:string;root:string}>|Readonly<{operation:"recipe";path:string;root:string;args:string[];cwd:string;sourceSha256:string;environment:Record<string,string|undefined>}>|Readonly<{operation:"settle";path:string;root:string;attempt:(attempt:number)=>CargoPhysicalPlanV1<unknown>}>;
 type CargoPhysicalPlanV1<T>=Generator<CargoPhysicalOperationV1,T,any>;
 /** 🛡️ Rechecks current directory custody immediately before one physical operation: the directory itself every time, its ancestors once per `verified` pass instead of once per operation, which keeps a walk of N directories at O(N) instead of O(N·depth) metadata calls. */
 function directory(root:string,path:string,verified?:Set<string>,fresh=true):void {
- const full=resolve(root,path),local=slash(relative(root,full));if(local.startsWith("../")||isAbsolute(local))throw Error(`Cargo workspace path escapes repository: ${path}`);
+ const full=resolve(root,path),local=slash(relative(root,full));if(local.startsWith("../")||isAbsolute(local))throw Error(`Cargo workspace path escapes repository: ${path} (selected root: ${root})`);
  const parts=local.split("/").filter(Boolean);let current=resolve(root);for(let index=-1;index<parts.length;index++){if(index>=0)current=join(current,parts[index]!);if((index<parts.length-1||!fresh)&&verified?.has(current))continue;const info=lstatSync(current);if(info.isSymbolicLink())throw Error(`Cargo workspace path contains a symlink: ${path}`);if(!info.isDirectory())throw Error(`Cargo workspace path is not a directory: ${path}`);verified?.add(current);}
 }
 /** 🧾️ Guards actual recipe source and working directory immediately before child acquisition. */
@@ -68,6 +73,9 @@ const operate=(step:CargoPhysicalOperationV1,verified?:Set<string>,observations?
  if(step.operation==="presence"){try{const info=lstatSync(step.path);if(info.isSymbolicLink())throw Error(`Cargo workspace path contains a symlink: ${step.path}`);return true;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return false;throw error;}}
  const file=resolve(step.root,step.path),info=lstatSync(file);if(info.isSymbolicLink())throw Error(`Cargo workspace path contains a symlink: ${step.path}`);if(!info.isFile())throw Error(`Cargo manifest is not a regular file: ${step.path}`);return readFileSync(file,"utf8");
 };
+/** 🧠️ Parses one manifest text once while the same text is read again by the discovery, duplicate, member and publication passes of one run; the key is the exact text, so a changed manifest is always parsed anew. */
+const parsedTexts=new Map<string,unknown>();
+function parsedTomlV1(source:string):unknown{const held=parsedTexts.get(source);if(held!==undefined)return held;const value=runtimeParseTomlV1(source);if(parsedTexts.size>=16)parsedTexts.delete(parsedTexts.keys().next().value!);parsedTexts.set(source,value);return value;}
 /** 🏃️ Drains the same physical operation plan for synchronous repository consumers. */
 /** ♻️ Answers a listing from a prior settled pass when the directory still has exactly its recorded stat, still under verified non-symlink ancestors; the manifest entry is re-examined because the recorded names do not say file from directory. */
 function replayListing(step:Extract<CargoPhysicalOperationV1,{operation:"list"}>,prior:CargoPriorListingV1|undefined,verified?:Set<string>):Dirent[]|undefined {
@@ -86,18 +94,18 @@ function drain<T>(plan:CargoPhysicalPlanV1<T>,observations?:CargoPhysicalObserva
 /** 🛑️ Preserves original cancellation across every reported physical operation. */
 async function controlled<T>(plan:CargoPhysicalPlanV1<T>,control:CargoWorkspaceControlV1,observations?:CargoPhysicalObservationsV1,beforeRecipe?:()=>void,offset:number=0,bridge?:RetainedCargoPreparationBridgeV1):Promise<T> {
  control.signal.throwIfAborted();const verified=new Set<string>();let count=offset,step=plan.next();
- try{while(!step.done){control.signal.throwIfAborted();const operation=step.value;let value:any;if(operation.operation==="program"||operation.operation==="current"){if(!("leaseControl"in control))throw Error("Actual Cargo preparation phase required");const preparation=control as CargoPreparationControlV1;if(operation.operation==="program"){value=await cargoPreparationProgramSourcesV1(operation.root,operation.path,preparation,bridge);if(bridge)await assertRetainedCargoPreparationProgramV1(bridge,operation.root,operation.path,preparation,value);}else value=await assertCargoPreparationObservationCurrentV1(operation.observation,preparation,bridge);}else if(operation.operation==="settle"){const base=count;value=await retryOnConcurrentEditV1("build",attempt=>controlled(operation.attempt(attempt),control,observations,beforeRecipe,base,bridge).catch(error=>{const edit=concurrentEditOfV1(error);if(edit)console.error(`[cargo-preparation] ${edit.path} changed (${edit.reason}) while ${operation.path} was prepared: preparing it again`);throw error;}),{signal:control.signal,converge:true,onRetry:event=>{console.error(`[cargo-preparation] ${event.text}`);}});}else if(operation.operation==="recipe"){beforeRecipe?.();if(!("childBudget" in control)||typeof control.childBudget!=="function"||!("childOptions" in control)||typeof control.childOptions!=="function")throw Error("Original Cargo preparation child control required");await control.advance({operation:operation.operation,path:operation.path,completedOperations:count+1});control.signal.throwIfAborted();const budget=control.childBudget(30_000),bounded=control.childOptions(operation.environment),options=bridge?{...bounded,env:retainedCargoPreparationEnvironmentV1(bridge,control as CargoPreparationControlV1,{...bounded.env,SEMIO_WORKSPACE_ROOT:operation.root,SEMIO_CARGO_PREPARATION_ACTIVE:operation.environment.SEMIO_CARGO_PREPARATION_ACTIVE,SEMIO_CARGO_PREPARATION_OBSERVATION:operation.environment.SEMIO_CARGO_PREPARATION_OBSERVATION})}:bounded;if(!Number.isFinite(budget)||budget<=0||options.signal!==control.signal||!options.output||typeof options.onProgress!=="function")throw Error("Original Cargo preparation child options required");recipeCurrent(operation);try{await runOwnedCommand(process.execPath,[operation.path,...operation.args],operation.cwd,"cargo:owner-preparation",budget,{...options,stdout:"stderr"});}catch(error){control.signal.throwIfAborted();throw error;}}else value=observations?observeCargoPhysicalV1(observations,operation.operation as CargoPhysicalOperationKindV1,operation.path,()=>operate(operation,verified,observations)):operate(operation,verified,observations);control.signal.throwIfAborted();await control.advance({operation:operation.operation==="program"||operation.operation==="current"||operation.operation==="settle"?"recipe":operation.operation,path:operation.path,completedOperations:++count});control.signal.throwIfAborted();step=plan.next(value);}return step.value;}finally{plan.return(undefined as T);}
+ try{while(!step.done){control.signal.throwIfAborted();const operation=step.value;let value:any;if(operation.operation==="program"||operation.operation==="current"){if(!("leaseControl"in control))throw Error("Actual Cargo preparation phase required");const preparation=control as CargoPreparationControlV1;if(operation.operation==="program"){value=await cargoPreparationProgramSourcesV1(operation.root,operation.path,preparation,bridge);if(bridge)await assertRetainedCargoPreparationProgramV1(bridge,operation.root,operation.path,preparation,value);}else try{value=await assertCargoPreparationObservationCurrentV1(operation.observation,preparation,bridge);}catch(error){control.signal.throwIfAborted();if(operation.optional!==true||STALE_IMPLEMENTATION_CODES_V1.has((error as {code?:string})?.code??"")||concurrentEditOfV1(error))throw error;value=false;}}else if(operation.operation==="settle"){const base=count;value=await retryOnConcurrentEditV1("build",attempt=>controlled(operation.attempt(attempt),control,observations,beforeRecipe,base,bridge).catch(error=>{const edit=concurrentEditOfV1(error);if(edit)console.error(`[cargo-preparation] ${edit.path} changed (${edit.reason}) while ${operation.path} was prepared: preparing it again`);throw error;}),{signal:control.signal,converge:true,onRetry:event=>{console.error(`[cargo-preparation] ${event.text}`);}});}else if(operation.operation==="recipe"){beforeRecipe?.();if(!("childBudget" in control)||typeof control.childBudget!=="function"||!("childOptions" in control)||typeof control.childOptions!=="function")throw Error("Original Cargo preparation child control required");await control.advance({operation:operation.operation,path:operation.path,completedOperations:count+1});control.signal.throwIfAborted();const budget=control.childBudget(30_000),bounded=control.childOptions(operation.environment),options=bridge?{...bounded,env:retainedCargoPreparationEnvironmentV1(bridge,control as CargoPreparationControlV1,{...bounded.env,SEMIO_WORKSPACE_ROOT:operation.root,SEMIO_CARGO_PREPARATION_ACTIVE:operation.environment.SEMIO_CARGO_PREPARATION_ACTIVE,SEMIO_CARGO_PREPARATION_OBSERVATION:operation.environment.SEMIO_CARGO_PREPARATION_OBSERVATION})}:bounded;if(!Number.isFinite(budget)||budget<=0||options.signal!==control.signal||!options.output||typeof options.onProgress!=="function")throw Error("Original Cargo preparation child options required");recipeCurrent(operation);try{await runOwnedCommand(process.execPath,[operation.path,...operation.args],operation.cwd,"cargo:owner-preparation",budget,{...options,stdout:"stderr"});}catch(error){control.signal.throwIfAborted();throw error;}}else value=observations?observeCargoPhysicalV1(observations,operation.operation as CargoPhysicalOperationKindV1,operation.path,()=>operate(operation,verified,observations)):operate(operation,verified,observations);control.signal.throwIfAborted();await control.advance({operation:operation.operation==="program"||operation.operation==="current"||operation.operation==="settle"?"recipe":operation.operation,path:operation.path,completedOperations:++count});control.signal.throwIfAborted();step=plan.next(value);}return step.value;}finally{plan.return(undefined as T);}
 }
 /** 📁️ Refuses escaped or symlink-backed manifest ancestry before reading owner authority. */
 function* physicalPlan(root:string,path:string):CargoPhysicalPlanV1<string> {
- const full=resolve(root,path),rel=slash(relative(root,full));if(rel.startsWith("../")||isAbsolute(rel))throw Error(`Cargo workspace path escapes repository: ${path}`);
+ const full=resolve(root,path),rel=slash(relative(root,full));if(rel.startsWith("../")||isAbsolute(rel))throw Error(`Cargo workspace path escapes repository: ${path} (selected root: ${root})`);
  let current=resolve(root),info:any;
  for(const part of rel.split("/").filter(Boolean)){current=join(current,part);info=yield {operation:"state",path:current,root};if(info.isSymbolicLink())throw Error(`Cargo workspace path contains a symlink: ${path}`);}
  if(!info || !info.isFile())throw Error(`Cargo manifest is not a regular file: ${path}`);return full;
 }
 const physical=(root:string,path:string):string=>drain(physicalPlan(root,path));
 function* readPlan(root:string,path:string):CargoPhysicalPlanV1<Record<string,any>> {
- const full=yield* physicalPlan(root,path);return object(runtimeParseTomlV1(yield {operation:"text",path:full,root}));
+ const full=yield* physicalPlan(root,path);return object(parsedTomlV1(yield {operation:"text",path:full,root}));
 }
 const read=(root:string,path:string):Record<string,any>=>drain(readPlan(root,path));
 const scope = (directory: string, workspace: Record<string, any>): CargoWorkspaceScope => {
@@ -160,7 +168,7 @@ function memberRules(root:string,owner:CargoWorkspaceScope){
    rootAdmitted:patterns.some(pattern=>pattern.match("Cargo.toml"))&&!excluded.some(pattern=>pattern.match(".")||pattern.match("./")||pattern.match("Cargo.toml"))});
 }
 type CargoMemberRulesV1=ReturnType<typeof memberRules>;
-function* membersPlan(root:string,owner:CargoWorkspaceScope,within?:string):CargoPhysicalPlanV1<readonly CargoWorkspacePackage[]> {
+function* membersPlan(root:string,owner:CargoWorkspaceScope,within?:string,sink?:CargoMembershipFindingV1[]):CargoPhysicalPlanV1<readonly CargoWorkspacePackage[]> {
   const documents = new Map<string, Record<string, any>>(), scopes = new Map<string, CargoWorkspaceScope>();
   const readDocument=function*(path:string):CargoPhysicalPlanV1<Record<string,any>>{const current=documents.get(path);if(current)return current;const document=yield* readPlan(root,path);documents.set(path,document);return document;};
   const rules=memberRules(root,owner),cwd=rules.cwd,paths=new Set<string>(),target=within===undefined?undefined:slash(relative(cwd,resolve(root,within))).replace(/^\.$/u,"")||undefined;
@@ -187,12 +195,13 @@ function* membersPlan(root:string,owner:CargoWorkspaceScope,within?:string):Carg
   yield* walk("");
   const owned:string[]=[];
   for(const manifest of paths)if((yield* readDocument(manifest)).package!==undefined && (yield* selectPlan(root,manifest,readDocument,scopes)).directory===owner.directory)owned.push(manifest);
-  if(!owned.length&&within===undefined)throw Error(`Cargo workspace has no current source-bound members: ${owner.manifest}`);
-  const names=new Set<string>(),result:CargoWorkspacePackage[]=[];
+  if(!owned.length&&within===undefined&&!sink)throw Error(`Cargo workspace has no current source-bound members: ${owner.manifest}`);
+  const names=new Map<string,string>(),result:CargoWorkspacePackage[]=[];
   for(const manifest of owned.sort()){
    const document=yield* readDocument(manifest),name=document.package?.name;
-   if(typeof name!=="string" || !name || names.has(name))throw Error(`Cargo workspace member has a missing or duplicate name: ${manifest}`);
-   names.add(name);result.push({directory:slash(dirname(manifest)),manifest,name,workspace:owner.directory});
+   if(typeof name!=="string" || !name){if(sink){sink.push({kind:"nameless",workspace:owner.directory,manifest});continue;}throw refuseWorkspacesV1("failed","cargo.member-name-missing",{manifest});}
+   const first=names.get(name);if(first!==undefined){if(sink){const held=sink.findIndex(row=>row.kind==="duplicate-name"&&row.workspace===owner.directory&&row.name===name);sink.splice(held<0?sink.length:held,held<0?0:1,{kind:"duplicate-name",workspace:owner.directory,name,manifests:[...(held<0?[first]:(sink[held] as Extract<CargoMembershipFindingV1,{kind:"duplicate-name"}>).manifests),manifest]});continue;}throw refuseWorkspacesV1("failed","cargo.member-name-duplicate",{name,manifest,first});}
+   names.set(name,manifest);result.push({directory:slash(dirname(manifest)),manifest,name,workspace:owner.directory});
   }
   return result;
 }
@@ -331,7 +340,7 @@ export function cargoRepositoryPackage(root: string, name: string): CargoWorkspa
 
 /** 📐️ Checks declared native member patterns independently of physical package discovery. */
 export function cargoWorkspaceDeclaresMemberV1(source: string, directory: string): boolean {
-  const workspace = object(object(runtimeParseTomlV1(source)).workspace);
+  const workspace = object(object(parsedTomlV1(source)).workspace);
   const contribution = parseCargoWorkspaceContribution({ schemaVersion: 1, members: workspace.members, exclude: workspace.exclude ?? [] });
   return contribution.members.some(pattern => new GlobV1(pattern).match(directory)) && !contribution.exclude.some(pattern => new GlobV1(pattern).match(directory));
 }
@@ -359,7 +368,7 @@ export function publishCargoWorkspaceMembership(root: string, owner: CargoWorksp
 
 /** 👯️ Lists every repeated `members` or `exclude` entry of a manifest as `field: entry`, in first-repetition order, without admitting anything else. */
 export function cargoWorkspaceDuplicateEntriesV1(manifestText: string): readonly string[] {
-  const workspace = object(runtimeParseTomlV1(manifestText)).workspace;
+  const workspace = object(parsedTomlV1(manifestText)).workspace;
   return (["members", "exclude"] as const).flatMap(field => { const seen = new Set<string>(); return (Array.isArray(workspace?.[field]) ? workspace[field] as string[] : []).filter(entry => { const repeated = seen.has(entry); seen.add(entry); return repeated; }).map(entry => `${field}: ${entry}`); });
 }
 
@@ -391,15 +400,25 @@ function publishRootDuplicates(root: string, mode: "check" | "write"): void {
 export function publishCargoWorkspaceMemberships(root: string, mode: "check" | "write"): readonly Readonly<{ owner: CargoWorkspaceScope; changed: boolean }>[] {
   publishRootDuplicates(root, mode);
   const owners = discoverCargoWorkspaces(root);
-  return owners.map(owner => ({ owner, changed: publishMembership(root, owner, mode, owners) }));
+  return owners.map(owner => ({ owner, changed: publishMembership(root, owner, mode, owners, "live", true) }));
 }
 
 /** 📤️ Applies the current admitted native child boundaries to one guarded owner publication. */
 /** 📢️ Publishes selected member authority while retaining unrelated authored native exclusions. */
-export function publishSelectedCargoWorkspaceMembershipV1(root:string,owner:CargoWorkspaceScope,mode:"check"|"write",owners:readonly CargoWorkspaceScope[]):boolean {return publishMembership(root,owner,mode,owners,true);}
-function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "check" | "write", owners: readonly CargoWorkspaceScope[], retainExclusions=false): boolean {
-  const path=physical(root,owner.manifest),source=readFileSync(path,"utf8"),document=object(runtimeParseTomlV1(source));
-  const members=cargoWorkspaceMembers(root,owner).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory))) || ".");
+export function publishSelectedCargoWorkspaceMembershipV1(root:string,owner:CargoWorkspaceScope,mode:"check"|"write",owners:readonly CargoWorkspaceScope[]):boolean {return publishMembership(root,owner,mode,owners,"all");}
+type CargoExclusionRetentionV1=false|"all"|"live";
+/** 🧷️ Keeps the authored exclusions the derivation cannot reproduce: all of them, or only those still naming a manifest (or a glob), because Cargo also excludes path dependencies that way while an exclusion of a vanished crate is noise. */
+function retainedExclusions(root:string,owner:CargoWorkspaceScope,authored:readonly string[],retention:CargoExclusionRetentionV1):string[]{
+  if(!retention)return [];
+  if(retention==="all")return [...authored];
+  const base=resolve(root,owner.directory);
+  return authored.filter(entry=>/[*?[\]{}!]/u.test(entry)||existsSync(join(base,entry,"Cargo.toml"))||entry.endsWith("Cargo.toml")&&existsSync(join(base,entry)));
+}
+type CargoMembershipTargetV1=Readonly<{path:string;source:string;document:Record<string,any>;members:string[];exclude:string[]}>;
+/** 🎯️ Derives the member and exclude arrays of one owner from the crate manifests on disk, the single projection every publication and verification shares. */
+function membershipTarget(root: string, owner: CargoWorkspaceScope, owners: readonly CargoWorkspaceScope[], retainExclusions: CargoExclusionRetentionV1, sink?: CargoMembershipFindingV1[]): CargoMembershipTargetV1 {
+  const path=physical(root,owner.manifest),source=readFileSync(path,"utf8"),document=object(parsedTomlV1(source));
+  const members=drain(membersPlan(root,owner,undefined,sink)).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory))) || ".");
   const children=owners.filter(row=>row.directory!==owner.directory && (owner.directory==="." || row.directory.startsWith(owner.directory+"/"))).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory))));
   const known=new Map(owners.map(scope=>[scope.directory,scope]));
   if(owner.directory!==".")for(let directory=dirname(owner.directory);;directory=dirname(directory)){
@@ -408,8 +427,12 @@ function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "chec
     if(directory===".")break;
   }
   const foreign=[...known.values()].filter(other=>other.directory!==owner.directory&&!(owner.directory==="."||other.directory.startsWith(owner.directory+"/"))&&(other.directory==="."||owner.directory.startsWith(other.directory+"/"))).flatMap(other=>cargoWorkspaceMembers(root,other,undefined,owner.directory)).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory)))).filter(directory=>directory!=="."&&directory!==".."&&!directory.startsWith("../")&&!children.some(child=>directory===child||directory.startsWith(child+"/")));
-  const exclude=[...new Set([...owner.contribution.exclude,...(retainExclusions?document.workspace.exclude??[]:[]),...children,...foreign])].sort();
-  const authored=document.workspace.members,authoredSet=new Set(authored),sameMembers=authored.length===members.length&&authoredSet.size===members.length&&members.every(member=>authoredSet.has(member));
+  const exclude=[...new Set([...owner.contribution.exclude,...retainedExclusions(root,owner,document.workspace.exclude??[],retainExclusions),...children,...foreign])].sort();
+  return {path,source,document,members,exclude};
+}
+function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "check" | "write", owners: readonly CargoWorkspaceScope[], retainExclusions:CargoExclusionRetentionV1=false, canonical=false): boolean {
+  const {path,source,document,members,exclude}=membershipTarget(root,owner,owners,retainExclusions);
+  const authored=document.workspace.members,authoredSet=new Set(authored),sameMembers=authored.length===members.length&&authoredSet.size===members.length&&members.every(member=>authoredSet.has(member))&&(!canonical||members.every((member,index)=>authored[index]===member));
   if(sameMembers && JSON.stringify(document.workspace.exclude??[])===JSON.stringify(exclude))return false;
   if(mode==="check")throw Error(`Cargo source membership is stale: ${owner.manifest}`);
   let after=source;
@@ -428,6 +451,67 @@ function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "chec
   runtimeParseTomlV1(after);const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,after);renameSync(temporary,path);return true;
 }
 
+/** 🔍️ Verifies every workspace (or one) against the crate manifests on disk and returns typed findings without writing: a crate on disk the owner does not list, a listed member without an admitted crate, two crates claiming one name, a nameless crate, non-canonical order and missing derived exclusions; authored exclusions that still name a manifest are kept, because Cargo also excludes path dependencies that way.
+ * @see ./🧭️membership/🧬️schema/🔣️.json */
+export function cargoMembershipFindingsV1(root: string, owners: readonly CargoWorkspaceScope[] = discoverCargoWorkspaces(root), only?: CargoWorkspaceScope): readonly CargoMembershipFindingV1[] {
+  const result: CargoMembershipFindingV1[] = [], glob = /[*?[\]{}!]/u;
+  for (const owner of only ? [only] : owners) {
+    const found: CargoMembershipFindingV1[] = [], target = membershipTarget(root, owner, owners, "live", found), workspace = owner.directory, declared = target.document.workspace;
+    const listed = (field: "members" | "exclude"): string[] => Array.isArray(declared[field]) ? declared[field] : [];
+    const expected = new Set(target.members), authored = new Set(listed("members")), duplicated = new Set(found.flatMap(row => row.kind === "duplicate-name" ? row.manifests.map(manifest => slash(relative(resolve(root, owner.directory), resolve(root, dirname(manifest)))) || ".") : []));
+    for (const member of target.members) if (!authored.has(member)) found.push({ kind: "missing", workspace, member });
+    for (const member of authored) if (!expected.has(member) && !duplicated.has(member) && !glob.test(member)) found.push({ kind: "dangling", workspace, member, reason: existsSync(resolve(root, owner.directory, member, "Cargo.toml")) ? "not-admitted" : "absent" });
+    if (expected.size === authored.size && [...expected].every(member => authored.has(member)) && target.members.some((member, index) => listed("members")[index] !== member)) found.push({ kind: "order", workspace });
+    const present = new Set(listed("exclude"));
+    for (const entry of target.exclude) if (!present.has(entry)) found.push({ kind: "exclude-missing", workspace, entry });
+    result.push(...found);
+  }
+  return result;
+}
+
+/** 🧽️ Discovers the owners after dropping the repeated `members` and `exclude` entries a merge of two identical additions leaves in the selected owner chain, because discovery refuses repeated entries before any finding could name them. */
+function discoverHealingV1(root: string, selected: CargoWorkspaceScope): readonly CargoWorkspaceScope[] {
+  try { return discoverCargoWorkspaces(root); } catch (error) {
+    if (!(error instanceof Error) || !error.message.startsWith("Duplicate Cargo workspace ")) throw error;
+    for (let directory = selected.directory; ; directory = directory.includes("/") ? directory.slice(0, directory.lastIndexOf("/")) : ".") {
+      const path = join(root, directory === "." ? "" : directory, "Cargo.toml");
+      if (existsSync(path)) { const source = readFileSync(path, "utf8"), after = dedupeCargoWorkspaceEntriesV1(source); if (after !== source && readFileSync(path, "utf8") === source) { runtimeParseTomlV1(after); const temporary = `${path}.${process.pid}.tmp`; writeFileSync(temporary, after); renameSync(temporary, path); } }
+      if (directory === ".") break;
+    }
+    return discoverCargoWorkspaces(root);
+  }
+}
+
+/** 🔌️ The effects of the pre-admission heal: the lock refresh and the report, replaceable by a fixture. */
+export type CargoMembershipHealPortsV1 = Readonly<{ lock?: (owner: CargoWorkspaceScope) => Promise<void>; report?: (owner: CargoWorkspaceScope, findings: readonly CargoMembershipFindingV1[]) => void }>;
+
+/** 🩹️ Regenerates the members of every workspace the invocation selects from the manifests on disk and refreshes the affected lock in the same step, before the build is admitted to any queue, so a peer's unlisted crate or stale lock never costs a wait. Refuses at once, with the typed findings, when the drift needs a human (two crates claiming one name, a nameless crate). Returns the findings it healed.
+ * @see ./🧭️membership/🟦️.ts */
+export async function healCargoMembershipV1(root: string, args: readonly string[], cwd: string, environment: Readonly<Record<string, string | undefined>>, control: ResourceLeaseControl, ports: CargoMembershipHealPortsV1 = {}): Promise<readonly CargoMembershipFindingV1[]> {
+  if (!cargoCommandRequiresOwnerPreparationV1(args[0] ?? "") || cargoLockOnlyInvocationV1(args) || cargoManifestQueryInvocationV1(args)) return [];
+  const manifest = cargoManifestRelativeV1(root, cargoInvocationManifestV1(args, cwd), { ...process.env, ...environment });
+  let selected: CargoWorkspaceScope;
+  try { selected = cargoWorkspaceForManifest(root, manifest); } catch (error) {
+    if (!(error instanceof Error) || !error.message.startsWith("Duplicate Cargo workspace ")) return [];
+    discoverHealingV1(root, { directory: dirname(manifest) === "" ? "." : slash(dirname(manifest)) } as CargoWorkspaceScope);
+    try { selected = cargoWorkspaceForManifest(root, manifest); } catch { return []; }
+  }
+  const owners = discoverHealingV1(root, selected), named = args.slice(1, args.includes("--") ? args.indexOf("--") : undefined).some(arg => arg === "-p" || arg === "--package" || arg.startsWith("--package=") || (arg.startsWith("-p") && arg.length > 2));
+  const targets = owners.filter(owner => owner.directory === selected.directory || (named && (selected.directory === "." || owner.directory.startsWith(selected.directory + "/"))));
+  const healed: CargoMembershipFindingV1[] = [], pending = targets.map(owner => ({ owner, findings: cargoMembershipFindingsV1(root, owners, owner) })).filter(row => row.findings.length);
+  const blocked = pending.flatMap(row => cargoMembershipUnhealableV1(row.findings));
+  if (blocked.length) { sayCargoMembershipFindingsV1(blocked); throw refuseWorkspacesV1("failed", "cargo.membership-drift", { count: blocked.length, first: JSON.stringify(blocked[0]) }); }
+  for (const { owner, findings } of pending) {
+    control.signal.throwIfAborted();
+    for (let attempt = 1; ; attempt++) try { publishMembership(root, owner, "write", owners, "live", true); break; } catch (error) { if (attempt >= 3 || !(error instanceof ConcurrentEditErrorV1)) throw error; }
+    if (ports.lock) await ports.lock(owner);
+    else { const { ensureRepositoryCargoLockV1 } = await import("./🔒️lock/🟦️.ts"); await ensureRepositoryCargoLockV1({ workspaceRoot: root, cwd: resolve(root, owner.directory), program: "cargo", prefix: [], args: ["metadata", "--manifest-path", resolve(root, owner.manifest)], environment, control, force: false }); }
+    if (ports.report) ports.report(owner, findings); else sayWorkspacesV1("cargo.membership-healed", { manifest: owner.manifest, count: findings.length });
+    healed.push(...findings);
+  }
+  return healed;
+}
+
 export type CargoPreparationV1 = Readonly<{ script: string; command: readonly string[] }>;
 export type CargoPreparationDiagnosticPhaseV1 = "lease-wait" | "lease" | "discovery" | "inventory" | "closure" | "recipe" | "finished" | "publication";
 /** 🕰️ Emits opt-in preparation observations separately from machine-readable stdout. */
@@ -435,17 +519,20 @@ export function logCargoPreparationDiagnosticV1(phase: CargoPreparationDiagnosti
   console.error("[cargo-preparation-timing] " + JSON.stringify({ phase, owner, elapsedMs, items }));
 }
 import {preparationDiagnosticV1} from "./🩺️diagnostic/🟦️.ts";
+import { refuseWorkspacesV1, sayWorkspacesV1 } from "../📖️texts/🟦️.ts";
 /** 📖️ Admits an owner-authored executable recipe with literal argv and no implicit producer identity. */
 export function parseCargoPreparation(value: unknown): CargoPreparationV1 {
  const row=object(value);if(Object.keys(row).some(k=>!["script","command"].includes(k)) || (typeof row.script!=="string" || !row.script || isAbsolute(row.script) || /^[A-Za-z]:\//.test(row.script) || row.script.includes("\\")) || row.script.split("/").at(-1)!=="📜️script.ts" || !Array.isArray(row.command) || !row.command.length || row.command.some((v:unknown)=>typeof v!=="string" || !v || v.includes("\0")))throw new Error("Invalid Cargo preparation recipe");return {script:row.script,command:[...row.command]};
 }
 /** 🔗️ Selects only native scopes reached by the current workspace's authored local dependency paths. */
-export type CargoPreparationResultV1=Readonly<{manifests:readonly string[];owners:readonly string[];recipes:readonly CargoPreparationObservationV1[];recipeKeys:readonly string[];inventories:Readonly<Record<string,readonly CargoWorkspacePackage[]>>}>;
+export type CargoPreparationResultV1=Readonly<{manifests:readonly string[];owners:readonly string[];recipes:readonly CargoPreparationObservationV1[];recipeKeys:readonly string[];ran:number;inventories:Readonly<Record<string,readonly CargoWorkspacePackage[]>>}>;
 export function prepareCargoOwners(root:string,selected:CargoWorkspaceScope,names:readonly string[]=[],observationDirectory?:string,observations?:CargoPhysicalObservationsV1):CargoPreparationResultV1 {return drain(preparationPlan(root,selected,names,observationDirectory),observations);}
 /** 🎚️ Keeps selected dependency closure and real recipe execution under the original caller control. */
-export async function prepareCargoOwnersControlledV1(root:string,selected:CargoWorkspaceScope,control:CargoPreparationControlV1,names:readonly string[]=[],observationDirectory?:string,observations?:CargoPhysicalObservationsV1,beforeRecipe?:()=>void,bridge?:RetainedCargoPreparationBridgeV1,batch?:CargoPreparationBatchV1):Promise<CargoPreparationResultV1> {requireIssuedResourceControlV1(control.leaseControl);if(control.signal!==control.leaseControl.signal)throw Error("Actual Cargo preparation signal required");return controlled(preparationPlan(root,selected,names,observationDirectory,bridge,batch,control),control,observations,beforeRecipe,0,bridge);}
-function* retainedCargoRecipeAttemptV1(attempt:number,memo:CargoPreparationObservationV1|undefined,root:string,script:string,settle:(attempt:number)=>CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>):CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>{if(attempt===1&&memo){yield{operation:"current",path:script,root,observation:memo};return memo;}return yield* settle(attempt);}
-function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonly string[],observationDirectory?:string,bridge?:RetainedCargoPreparationBridgeV1,batch?:CargoPreparationBatchV1,control?:CargoPreparationControlV1):CargoPhysicalPlanV1<CargoPreparationResultV1> {
+export async function prepareCargoOwnersControlledV1(root:string,selected:CargoWorkspaceScope,control:CargoPreparationControlV1,names:readonly string[]=[],observationDirectory?:string,observations?:CargoPhysicalObservationsV1,beforeRecipe?:()=>void,bridge?:RetainedCargoPreparationBridgeV1,batch?:CargoPreparationBatchV1,memoStore?:CargoRecipeMemoStoreV1):Promise<CargoPreparationResultV1> {requireIssuedResourceControlV1(control.leaseControl);if(control.signal!==control.leaseControl.signal)throw Error("Actual Cargo preparation signal required");return controlled(preparationPlan(root,selected,names,observationDirectory,bridge,batch,control,memoStore),control,observations,beforeRecipe,0,bridge);}
+/** ♻️ Serves a remembered recipe observation while its custody is still current and runs the recipe otherwise: the observation of a live batch must hold, one remembered from an earlier run (`optional`) falls back to the run when its inputs or outputs moved.
+ * @see ./🛠️preparation/🧾️recipe-memo/🟦️.ts */
+export function* retainedCargoRecipeAttemptV1(attempt:number,memo:CargoPreparationObservationV1|undefined,root:string,script:string,settle:(attempt:number)=>CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>,optional:boolean=false):CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>{if(attempt===1&&memo){const held=yield{operation:"current",path:script,root,observation:memo,...optional?{optional:true as const}:{}};if(held!==false)return memo;}return yield* settle(attempt);}
+function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonly string[],observationDirectory?:string,bridge?:RetainedCargoPreparationBridgeV1,batch?:CargoPreparationBatchV1,control?:CargoPreparationControlV1,memoStore?:CargoRecipeMemoStoreV1):CargoPhysicalPlanV1<CargoPreparationResultV1> {
  const timed=process.env.SEMIO_CARGO_PREPARATION_TIMING==="1",started=timed?performance.now():0;
  const diagnostic=(phase:CargoPreparationDiagnosticPhaseV1,owner:string,start:number,items:number):void=>{if(timed)logCargoPreparationDiagnosticV1(phase,owner,performance.now()-start,items);};
  const recipes:CargoPreparationObservationV1[]=[],recipeKeys:string[]=[],settles:((attempt:number)=>CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>)[]=[];let stale=false;
@@ -454,8 +541,16 @@ function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonl
  diagnostic("discovery",selected.manifest,started,scopes.length);
  const document=function*(manifest:string):CargoPhysicalPlanV1<Record<string,any>>{observedManifests.add(manifest);let value=documents.get(manifest);if(!value){value=yield* readPlan(root,manifest);documents.set(manifest,value);}return value;};
  const members=function*(owner:CargoWorkspaceScope):CargoPhysicalPlanV1<readonly CargoWorkspacePackage[]>{observedOwners.add(owner.directory);let value=inventories.get(owner.directory);if(!value){const start=timed?performance.now():0;value=yield* membersPlan(root,owner);inventories.set(owner.directory,value);diagnostic("inventory",owner.manifest,start,value.length);}return value;};
- const binding=function*(manifest:string):CargoPhysicalPlanV1<{owner:CargoWorkspaceScope;pkg:CargoWorkspacePackage;current:Record<string,any>}>{const native=yield* selectPlan(root,manifest,document,nativeScopes),owner=native;if(!scopes.some(scope=>scope.manifest===owner.manifest))scopes.push(owner);const pkg=(yield* members(owner)).find(pkg=>pkg.manifest===manifest);if(!pkg)throw Error(`Cargo dependency lacks authored member authority: ${manifest}`);return{owner,pkg,current:yield* document(manifest)};};
- const refresh=function*():CargoPhysicalPlanV1<void>{if(!stale)return;stale=false;const manifests=scopes.map(scope=>scope.manifest);documents.clear();inventories.clear();nativeScopes.clear();scopes=[];for(const manifest of manifests){const current=yield* selectPlan(root,manifest,document,nativeScopes);if(current.manifest!==manifest)throw Error(`Prepared workspace boundary changed: ${manifest}`);if(!scopes.some(scope=>scope.manifest===current.manifest))scopes.push(current);}};
+ const scoped=new Map<string,CargoWorkspacePackage>(),scopedRules=new Map<string,CargoMemberRulesV1>();let scopedSelected=false,ran=0;
+ const member=function*(owner:CargoWorkspaceScope,manifest:string):CargoPhysicalPlanV1<CargoWorkspacePackage|undefined>{
+ if(owner.directory===selected.directory&&!scopedSelected)return (yield* members(owner)).find(pkg=>pkg.manifest===manifest);
+ let row=scoped.get(manifest);if(row)return row;
+ observedOwners.add(owner.directory);let rules=scopedRules.get(owner.directory);if(!rules){rules=memberRules(root,owner);scopedRules.set(owner.directory,rules);}
+ if(!(yield* memberPlan(root,rules,manifest,document)))return;
+ const name=(yield* document(manifest)).package?.name;if(typeof name!=="string"||!name)return;
+ row={directory:slash(dirname(manifest)),manifest,name,workspace:owner.directory};scoped.set(manifest,row);return row;};
+ const binding=function*(manifest:string):CargoPhysicalPlanV1<{owner:CargoWorkspaceScope;pkg:CargoWorkspacePackage;current:Record<string,any>}>{const native=yield* selectPlan(root,manifest,document,nativeScopes),owner=native;if(!scopes.some(scope=>scope.manifest===owner.manifest))scopes.push(owner);const pkg=yield* member(owner,manifest);if(!pkg)throw Error(`Cargo dependency lacks authored member authority: ${manifest}`);return{owner,pkg,current:yield* document(manifest)};};
+ const refresh=function*():CargoPhysicalPlanV1<void>{if(!stale)return;stale=false;const manifests=scopes.map(scope=>scope.manifest);documents.clear();inventories.clear();scoped.clear();scopedRules.clear();nativeScopes.clear();scopes=[];for(const manifest of manifests){const current=yield* selectPlan(root,manifest,document,nativeScopes);if(current.manifest!==manifest)throw Error(`Prepared workspace boundary changed: ${manifest}`);if(!scopes.some(scope=>scope.manifest===current.manifest))scopes.push(current);}};
  const localDependencies=function*(manifest:string,development:boolean):CargoPhysicalPlanV1<string[]>{
  const {owner,pkg,current}=yield* binding(manifest),authority=(yield* document(owner.manifest)).workspace,groups=[current,...Object.values(current.target??{})] as Record<string,any>[],paths:string[]=[];
  for(const group of groups)for(const kind of ["dependencies","dev-dependencies","build-dependencies"])for(const [alias,value] of Object.entries(group[kind]??{})){
@@ -464,7 +559,9 @@ function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonl
  const path=resolve(root,entry.workspace?owner.directory:pkg.directory,dependency.path,"Cargo.toml"),local=slash(relative(root,path));
  if(local.startsWith("../") || isAbsolute(local))throw Error(`Cargo dependency escapes preparation authority: ${alias}`);yield* physicalPlan(root,local);paths.push(local);
  }return paths;};
- const initial=yield* members(selected),initialRoots=new Set(initial.map(pkg=>pkg.manifest));let selectedPackages=[...initial];
+ let near:readonly CargoWorkspacePackage[]|undefined;if(names.length)try{near=yield* declaredPlan(root,selected.manifest,names);}catch{near=undefined;}
+ if(near){scopedSelected=true;observedOwners.add(selected.directory);for(const pkg of near)scoped.set(pkg.manifest,pkg);}
+ const initial=near??(yield* members(selected)),initialRoots=new Set(initial.map(pkg=>pkg.manifest));let selectedPackages=[...initial];
  if(names.some(name=>!initial.some(pkg=>pkg.name===name))){const reachable=new Set(initialRoots);for(const manifest of reachable)for(const dependency of (yield* localDependencies(manifest,initialRoots.has(manifest))))reachable.add(dependency);selectedPackages=[];for(const manifest of reachable)selectedPackages.push((yield* binding(manifest)).pkg);}
  const roots=new Set((names.length?names.map(name=>{const candidates=selectedPackages.filter(pkg=>pkg.name===name);if(candidates.length!==1)throw Error(`Cargo package ${name} is ${candidates.length?"ambiguous":"unknown"} among the ${selectedPackages.length} members reachable from ${selected.manifest}${candidates.length?": "+candidates.map(pkg=>pkg.manifest).join(", "):"; select its own workspace with --manifest-path"}`);return candidates[0]!;}):initial).map(pkg=>pkg.manifest)),pending=new Set(roots);
  const visiting=new Set<string>(),finished=new Set<string>();
@@ -482,12 +579,12 @@ function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonl
  const settle=function*(_attempt:number):CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>{
  const before=createHash("sha256").update(readFileSync(physical(root,script))).digest("hex"),program=observation?(yield{operation:"program",path:script,root}):undefined;
  if(observation)rmSync(observation,{force:true});
- stale=true;yield {operation:"recipe",path:script,root,args:[...recipe.command],cwd:resolve(root,pkg.directory),sourceSha256:before,environment:{...process.env,SEMIO_WORKSPACE_ROOT:root,SEMIO_CARGO_PREPARATION_ACTIVE:script,...(observation?{SEMIO_CARGO_PREPARATION_OBSERVATION:observation}:{})}};
+ ran++;stale=true;yield {operation:"recipe",path:script,root,args:[...recipe.command],cwd:resolve(root,pkg.directory),sourceSha256:before,environment:{...process.env,SEMIO_WORKSPACE_ROOT:root,SEMIO_CARGO_PREPARATION_ACTIVE:script,...(observation?{SEMIO_CARGO_PREPARATION_OBSERVATION:observation}:{})}};
  if(!observation)return;
- const captured=admitCargoPreparationObservationV1(readCargoPreparationObservationFileV1(observation,script,recipe.command),bridge);if(captured.root!==root||captured.sourceRoot!==program!.sourceRoot||captured.script!==script||JSON.stringify(captured.command)!==JSON.stringify(recipe.command)||captured.sources.find(input=>input.path===script)?.sha256!==before)throw Error("Preparation observation does not bind its original producer");yield{operation:"current",path:script,root,observation:captured};yield{operation:"current",path:script,root,observation:{...captured,sources:program!.sources,resolverInputs:program!.resolverInputs,inputs:program!.inputs,outputs:[],resolutions:program!.resolutions}};const merged={...captured,resolverInputs:program!.resolverInputs,resolutions:program!.resolutions,sources:[...new Map([...program!.sources,...captured.sources].map(input=>[input.path,input])).values()],inputs:[...new Map([...program!.inputs,...captured.inputs].map(input=>[JSON.stringify([input.path,input.kind]),input])).values()]};yield{operation:"current",path:script,root,observation:merged};return merged;
+ const captured=admitCargoPreparationObservationV1(readCargoPreparationObservationFileV1(observation,script,recipe.command),bridge);const unbound=[captured.root!==root&&`root ${captured.root} ≠ ${root}`,captured.sourceRoot!==program!.sourceRoot&&`sourceRoot ${captured.sourceRoot} ≠ ${program!.sourceRoot}`,captured.script!==script&&`script ${captured.script} ≠ ${script}`,JSON.stringify(captured.command)!==JSON.stringify(recipe.command)&&"command",captured.sources.find(input=>input.path===script)?.sha256!==before&&`script sha256 ${captured.sources.find(input=>input.path===script)?.sha256??"absent"} ≠ ${before}`].filter(Boolean);if(unbound.length)throw Error(`Preparation observation does not bind its original producer: ${unbound.join("; ")}`);yield{operation:"current",path:script,root,observation:captured};yield{operation:"current",path:script,root,observation:{...captured,sources:program!.sources,resolverInputs:program!.resolverInputs,inputs:program!.inputs,outputs:[],resolutions:program!.resolutions}};const merged={...captured,resolverInputs:program!.resolverInputs,resolutions:program!.resolutions,sources:[...new Map([...program!.sources,...captured.sources].map(input=>[input.path,input])).values()],inputs:[...new Map([...program!.inputs,...captured.inputs].map(input=>[JSON.stringify([input.path,input.kind]),input])).values()]};yield{operation:"current",path:script,root,observation:merged};return merged;
  };
- const memoKey=JSON.stringify([owner.manifest,manifest,resolve(root,pkg.directory),script,recipe.command]),memo=batch&&bridge&&control?retainedCargoRecipeMemoLookupV1(batch,bridge,root,control.leaseControl,memoKey):undefined;
- const settled=(yield{operation:"settle",path:script,root,attempt:(attempt:number)=>retainedCargoRecipeAttemptV1(attempt,memo,root,script,settle)})as CargoPreparationObservationV1|undefined;if(settled){recipes.push(settled);recipeKeys.push(memoKey);settles.push(settle);}
+ const memoKey=JSON.stringify([owner.manifest,manifest,resolve(root,pkg.directory),script,recipe.command]),batchMemo=batch&&bridge&&control?retainedCargoRecipeMemoLookupV1(batch,bridge,root,control.leaseControl,memoKey):undefined,stored=batchMemo===undefined&&!bridge?memoStore?.read(memoKey):undefined,memo=batchMemo??stored;
+ const ranBefore=ran,settled=(yield{operation:"settle",path:script,root,attempt:(attempt:number)=>retainedCargoRecipeAttemptV1(attempt,memo,root,script,settle,stored!==undefined)})as CargoPreparationObservationV1|undefined;if(settled){recipes.push(settled);recipeKeys.push(memoKey);settles.push(settle);if(ran>ranBefore&&!bridge)memoStore?.write(memoKey,settled);}
  diagnostic("recipe",manifest,recipeStart,1);
  yield* refresh();
  for(const dependency of (yield* localDependencies(manifest,roots.has(manifest)))){pending.add(dependency);yield* visit(dependency);}
@@ -504,7 +601,7 @@ function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonl
  }
  for(const [index,recipe] of recipes.entries())recipes[index]=(yield{operation:"settle",path:recipe.script,root,attempt:function*(attempt:number):CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>{if(attempt>1)return yield* settles[index]!(attempt);yield{operation:"current",path:recipe.script,root,observation:recipe};return recipe;}})as CargoPreparationObservationV1;
  diagnostic("finished",selected.manifest,started,pending.size);
- return {manifests:[...new Set([...observedManifests,...scopes.map(scope=>scope.manifest)])],owners:[...observedOwners],recipes,recipeKeys,inventories:Object.fromEntries([...observedOwners].flatMap(owner=>{const value=inventories.get(owner);return value?[[owner,value]]:[];}))};
+ return {manifests:[...new Set([...observedManifests,...scopes.map(scope=>scope.manifest)])],owners:[...observedOwners],recipes,recipeKeys,ran,inventories:Object.fromEntries([...observedOwners].map(owner=>[owner,inventories.get(owner)??[...scoped.values()].filter(pkg=>pkg.workspace===owner).sort((a,b)=>a.manifest<b.manifest?-1:a.manifest>b.manifest?1:0)]))};
 }
 
 export type CargoPreparationSelectionV1=Readonly<{manifest:string;packages:readonly string[]}>;
@@ -524,11 +621,30 @@ export function cargoLockOnlyInvocationV1(args: readonly string[]): boolean {
   return cargoFrozenLockCommandV1(args);
 }
 
+/** 🔎️ Holds for a manifest-only query (`metadata --no-deps`): it reads the declared manifests and compiles nothing, so no owner input has to be refreshed before it and it never queues behind the exclusive preparation of the repository. */
+export function cargoManifestQueryInvocationV1(args: readonly string[]): boolean {
+  const end = args.indexOf("--"), head = end < 0 ? args : args.slice(0, end);
+  return head[0] === "metadata" && head.includes("--no-deps");
+}
+
 /** 🦑️ Resolves the manifest selected by the repository's existing Cargo invocation grammar. */
 export function cargoInvocationManifestV1(args: readonly string[], cwd: string): string {
   const index = args.indexOf("--manifest-path"), inline = args.find(arg => arg.startsWith("--manifest-path="));
   const selected = index >= 0 ? args[index+1] : inline?.slice(16);
   return selected ? resolve(cwd, selected) : join(cwd, "Cargo.toml");
+}
+
+/** 🪟️ The variable a landing gate sets to the overlay it compiles: a manifest inside that overlay is relative to it, as one inside a snapshot lane is relative to its lane. */
+export const CARGO_LAND_OVERLAY_VARIABLE_V1: string = cargoRequestSchema.definitions.Configuration.const.landOverlay;
+
+/** 📸️ The repository-relative path (posix) of an invoked manifest: a manifest inside the snapshot lane the command runs in (`root` stays the original checkout while the lane holds the same tree) is relative to its lane, because the original has no path to it.
+ * @see ../../🏗️build/📸️snapshot/🪞️lane-root/🟦️.ts */
+export function cargoManifestRelativeV1(root: string, manifest: string, environment: Readonly<Record<string,string|undefined>> = {}): string {
+  const escapes = (path: string): boolean => path === ".." || path.startsWith("../") || path.startsWith("..\\") || isAbsolute(path);
+  const lane = snapshotLaneRootOfV1(environment), overlay = environment[CARGO_LAND_OVERLAY_VARIABLE_V1]?.trim();
+  if (!escapes(relative(root, manifest))) return slash(relative(root, manifest));
+  const overlaid = overlay && !escapes(relative(overlay, manifest)) ? overlay : undefined;
+  return slash(relative(overlaid ?? lane ?? root, manifest));
 }
 
 /** 🏠️ Checks the standalone manifest of a generated workspace while its caller holds its artifact directory. */
@@ -545,17 +661,17 @@ export const cargoPreparationCompilerlessEnvironmentV1:Readonly<Record<string,st
 export type CargoPreparationInvocationV1=Readonly<{command:string;args:readonly string[];cwd:string;environment:Readonly<Record<string,string>>}>;
 /** ▶️ Selects the current owned preparation launch without executing or borrowing a completed receipt. */
 export function cargoWorkspacePreparationInvocationV1(storage:CargoPreparationStorageV1,root: string, args: readonly string[], cwd: string, environment: Readonly<Record<string,string|undefined>>):CargoPreparationInvocationV1|undefined {
-  parseCargoPreparationStorageV1(storage);if (!cargoCommandRequiresOwnerPreparationV1(args[0] ?? "") || cargoLockOnlyInvocationV1(args)) return;
+  parseCargoPreparationStorageV1(storage);if (!cargoCommandRequiresOwnerPreparationV1(args[0] ?? "") || cargoLockOnlyInvocationV1(args) || cargoManifestQueryInvocationV1(args)) return;
   const path = cargoInvocationManifestV1(args, cwd);
   if (environment.SEMIO_CARGO_PREPARATION_ACTIVE) throw new Error(`Cargo recursion in owner preparation: ${environment.SEMIO_CARGO_PREPARATION_ACTIVE}`);
   const names:string[]=[];
   for(let cursor=1;cursor<args.length && args[cursor]!=="--";cursor++){const arg=args[cursor]!;if(arg==="-p" || arg==="--package"){const name=args[++cursor];if(!name)throw Error("Cargo package selector requires a current name");names.push(name);}else if(arg.startsWith("--package="))names.push(arg.slice(10));else if(arg.startsWith("-p") && arg.length>2)names.push(arg.slice(2));}
-  const selectedPackage=read(root,slash(relative(root,path))).package?.name;
+  const relativePath=cargoManifestRelativeV1(root,path,{...process.env,...environment}),selectedPackage=read(root,relativePath).package?.name;
   const named=names.length>0;
   if(!named && !args.includes("--workspace") && typeof selectedPackage==="string")names.push(selectedPackage);
-  const explicit=!named||args.some(arg=>arg==="--manifest-path"||arg.startsWith("--manifest-path=")),rows=explicit||!names.length?[]:cargoPackageSelectionsNearV1(root,slash(relative(root,path)),names);
+  const explicit=!named||args.some(arg=>arg==="--manifest-path"||arg.startsWith("--manifest-path=")),rows=explicit||!names.length?[]:cargoPackageSelectionsNearV1(root,relativePath,names);
   if(new Set(rows.map(row=>row.workspace)).size>1)throw Error(`Cargo command selects packages from different workspaces: ${names.join(", ")}`);
-  const owner = cargoWorkspaceForManifest(root, rows[0]?.manifest??slash(relative(root, path))), source = read(root, owner.manifest);
+  const owner = cargoWorkspaceForManifest(root, rows[0]?.manifest??relativePath), source = read(root, owner.manifest);
   if (source.workspace?.metadata?.semio?.repository === undefined)return;
   const selection=parseCargoPreparationSelectionV1({manifest:owner.manifest,packages:names}),env:Record<string,string>={};for(const [key,value] of Object.entries(environment))if(value!==undefined)env[key]=value;Object.assign(env,cargoPreparationCompilerlessEnvironmentV1);env.SEMIO_WORKSPACE_ROOT=root;env.SEMIO_CARGO_PREPARATION_STORAGE=JSON.stringify(storage);
   return{command:process.execPath,args:[storage.program,"synchronize","--manifest",selection.manifest,...selection.packages.flatMap(name=>["--package",name])],cwd:root,environment:env};
@@ -569,8 +685,13 @@ export function cargoPreparationInvocationCurrentV1(storage:CargoPreparationStor
 }
 /** 🛠️ Awaits the selected native workspace child under unchanged original control, unless its witnessed receipt still holds. */
 export async function prepareCargoWorkspaceInvocation(storage:CargoPreparationStorageV1,root:string,args:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl):Promise<void>{
- const request=profilePhaseV1("cargo.prepare.select",()=>cargoWorkspacePreparationInvocationV1(storage,root,args,cwd,environment));if(!request||profilePhaseV1("cargo.prepare.witness",()=>cargoPreparationInvocationCurrentV1(storage,root,request)))return;
- const result=await profilePhaseV1("cargo.prepare.child",()=>captureOwnedCommandResultV1(request.command,request.args,request.cwd,{control,env:request.environment,output:{maximumBytes:16777216,maximumLines:65536}}));
+ const select=():CargoPreparationInvocationV1|undefined=>profilePhaseV1("cargo.prepare.select",()=>cargoWorkspacePreparationInvocationV1(storage,root,args,cwd,environment));
+ let request:CargoPreparationInvocationV1|undefined;try{request=select();}catch(error){if(!(await healCargoMembershipV1(root,args,cwd,environment,control)).length)throw error;request=select();}
+ if(!request||profilePhaseV1("cargo.prepare.witness",()=>cargoPreparationInvocationCurrentV1(storage,root,request!)))return;
+ await profilePhaseV1("cargo.prepare.heal",()=>healCargoMembershipV1(root,args,cwd,environment,control));
+ const child="bun" in process.versions?{command:request.command,arguments:request.args,environment:request.environment,tool:"bun"}:routeRegisteredCommandV1("bun",request.args,request.cwd,request.environment);
+ if(!("bun" in process.versions)&&child.tool!=="bun")throw Error("Registered Bun runtime required for Cargo owner preparation");
+ const result=await profilePhaseV1("cargo.prepare.child",()=>captureOwnedCommandResultV1(child.command,child.arguments,request.cwd,{control,env:child.environment,output:{maximumBytes:16777216,maximumLines:65536}}));
  control.signal.throwIfAborted();
  if(result.status===0&&result.signal===null&&result.stderr)process.stderr.write(result.stderr);
  if(result.status!==0||result.signal!==null){
@@ -595,18 +716,18 @@ function stampDifferenceV1(before:string,after:string):string{try{const left:unk
  * Captured Source drift leaves the selection loan before entering the bounded snapshot retry. */
 export function withCargoWorkspaceSelectionV1<T>(root:string,manifest:string,control:ResourceLeaseControl,body:(view:CargoWorkspaceSelectionViewV1)=>Promise<T>):Promise<T>{return retryOnConcurrentEditV1("snapshot",()=>withCargoWorkspaceSelectionOnceV1(root,manifest,control,body),{signal:control?.signal,retryable:error=>error instanceof ConcurrentEditErrorV1});}
 async function withCargoWorkspaceSelectionOnceV1<T>(root:string,manifest:string,control:ResourceLeaseControl,body:(view:CargoWorkspaceSelectionViewV1)=>Promise<T>):Promise<T>{
- requireIssuedResourceControlV1(control);root=requireMaterializedPathV1(root);requireMaterializedPathV1(resolve(root,manifest));if(typeof body!=="function")throw Error("Actual bounded workspace selection body required");
+ requireIssuedResourceControlV1(control);root=requireMaterializedPathV1(root);requireMaterializedPathV1(resolve(root,manifest));if(typeof body!=="function")throw refuseWorkspacesV1("invalid","cargo.actual-bounded-workspace-selection-body-required");
  const texts=new Map<string,Buffer>(),observations=new Map<string,{operation:"state"|"presence";path:string;value:string}>();let bytes=0,published=0,live=true,accepting=true,pending=0,refusal:Promise<never>|undefined;
- const guard=(phase:ResourceLeaseControl)=>{if(!live)throw Error("Original Cargo workspace selection released");checkResourceLeaseControl(phase);},stamp=(value:ReturnType<typeof lstatSync>|boolean)=>{if(value===undefined)throw Error("Actual Cargo workspace Source observation required");return JSON.stringify(typeof value==="boolean"?value:value.isDirectory()?[String(value.dev),String(value.ino),String(value.mode),"directory"]:[value.isFile()?"file":value.isSymbolicLink()?"symlink":"other"]);},advance=async(phase:ResourceLeaseControl)=>{const now=Date.now();if(now-published>=250){published=now;await phase.publish({resource:"cargo:workspace-selection",mode:"shared",elapsedMs:0});}await phase.yieldContinuation();guard(phase);};
+ const guard=(phase:ResourceLeaseControl)=>{if(!live)throw refuseWorkspacesV1("failed","cargo.original-cargo-workspace-selection-released");checkResourceLeaseControl(phase);},stamp=(value:ReturnType<typeof lstatSync>|boolean)=>{if(value===undefined)throw refuseWorkspacesV1("invalid","cargo.actual-cargo-workspace-source-observation-required");return JSON.stringify(typeof value==="boolean"?value:value.isDirectory()?[String(value.dev),String(value.ino),String(value.mode),"directory"]:[value.isFile()?"file":value.isSymbolicLink()?"symlink":"other"]);},advance=async(phase:ResourceLeaseControl)=>{const now=Date.now();if(now-published>=250){published=now;await phase.publish({resource:"cargo:workspace-selection",mode:"shared",elapsedMs:0});}await phase.yieldContinuation();guard(phase);};
  const read=async(path:string,phase:ResourceLeaseControl)=>{
-  guard(phase);const previous=texts.get(path);if(!previous&&texts.size>=selectionLimits.maximumDocuments)throw Error("Cargo workspace Source document capacity exceeded");
+  guard(phase);const previous=texts.get(path);if(!previous&&texts.size>=selectionLimits.maximumDocuments)throw refuseWorkspacesV1("invalid","cargo.cargo-workspace-source-document-capacity-exceeded");
   const value=await readPhysicalCargoSourceV1(path,{version:1,root,expectedBytes:previous?.length??null,maximumBytes:Math.min(selectionLimits.maximumManifestBytes,selectionLimits.maximumAggregateBytes-bytes+(previous?.length??0)),remainingFiles:1},phase).catch(error=>{
    if(previous&&isRepoErrorV1(error)&&error.key==="process.source.read-extent-mismatched")throw concurrentEditV1("length",path,"Original Cargo workspace Source length changed","snapshot");
    throw error;
   });
   guard(phase);if(!value)throw concurrentEditV1("vanished",path,"Original Cargo workspace Source disappeared","snapshot");const result=Buffer.from(value);if(previous&&!previous.equals(result))throw concurrentEditV1("bytes",path,"Original Cargo workspace Source changed","snapshot");if(!previous){texts.set(path,result);bytes+=result.length;}return result;
  };
- const observe=(step:CargoPhysicalOperationV1)=>{if(step.operation!=="state"&&step.operation!=="presence")throw Error("Closed Cargo workspace selection observation required");requireMaterializedPathV1(step.path);const value=operate(step),key=step.operation+":"+step.path,identity=stamp(value),previous=observations.get(key);if(previous&&previous.value!==identity){if(!texts.has(step.path))throw concurrentEditV1("identity",step.path,"Original Cargo workspace topology changed ("+stampDifferenceV1(previous.value,identity)+")","snapshot");observations.set(key,{...previous,value:identity});}if(!previous){if(observations.size>=selectionLimits.maximumObservations)throw Error("Cargo workspace Source observation capacity exceeded");observations.set(key,{operation:step.operation,path:step.path,value:identity});}return value;};
+ const observe=(step:CargoPhysicalOperationV1)=>{if(step.operation!=="state"&&step.operation!=="presence")throw refuseWorkspacesV1("invalid","cargo.closed-cargo-workspace-selection-observation-required");requireMaterializedPathV1(step.path);const value=operate(step),key=step.operation+":"+step.path,identity=stamp(value),previous=observations.get(key);if(previous&&previous.value!==identity){if(!texts.has(step.path))throw concurrentEditV1("identity",step.path,"Original Cargo workspace topology changed ("+stampDifferenceV1(previous.value,identity)+")","snapshot");observations.set(key,{...previous,value:identity});}if(!previous){if(observations.size>=selectionLimits.maximumObservations)throw refuseWorkspacesV1("invalid","cargo.cargo-workspace-source-observation-capacity-exceeded");observations.set(key,{operation:step.operation,path:step.path,value:identity});}return value;};
  const recheck=async(phase:ResourceLeaseControl)=>{guard(phase);for(const row of observations.values()){guard(phase);observe({...row,root});await advance(phase);}for(const path of texts.keys()){await read(path,phase);await advance(phase);}};
  const select=async(phase:ResourceLeaseControl):Promise<CargoWorkspaceScope>=>{
   const plan=selectPlan(root,manifest,function*(path){const full=yield* physicalPlan(root,path);return object(runtimeParseTomlV1(yield{operation:"text",path:full,root}));},new Map());let step=plan.next();let selected:CargoWorkspaceScope;
@@ -614,7 +735,7 @@ async function withCargoWorkspaceSelectionOnceV1<T>(root:string,manifest:string,
   return selected;
  };
  const decode=(value:Buffer)=>new TextDecoder("utf-8",{fatal:true}).decode(value);
- const project=(selected:CargoWorkspaceScope):string=>{const value=texts.get(resolve(root,selected.manifest));if(!value)throw Error("Captured selected Cargo workspace Source required");const document=object(runtimeParseTomlV1(decode(value)));return JSON.stringify([cargoWorkspaceClosureScopeV1(selected,slash(relative(resolve(root,selected.directory),dirname(resolve(root,manifest))))||"."),document.profile??null,document.workspace?.metadata??null]);};
+ const project=(selected:CargoWorkspaceScope):string=>{const value=texts.get(resolve(root,selected.manifest));if(!value)throw refuseWorkspacesV1("invalid","cargo.captured-selected-cargo-workspace-source-required");const document=object(runtimeParseTomlV1(decode(value)));return JSON.stringify([cargoWorkspaceClosureScopeV1(selected,slash(relative(resolve(root,selected.directory),dirname(resolve(root,manifest))))||"."),document.profile??null,document.workspace?.metadata??null]);};
  let baseline="",chain:Promise<unknown>=Promise.resolve(),adoptions=0;
  const adopt=async(phase:ResourceLeaseControl,change:ConcurrentEditErrorV1):Promise<void>=>{
   const saved={texts:new Map(texts),observations:new Map(observations),bytes};let current=false;
@@ -630,8 +751,8 @@ async function withCargoWorkspaceSelectionOnceV1<T>(root:string,manifest:string,
   const selected=await select(phase);baseline=project(selected);const ownerText=decode(texts.get(resolve(root,selected.manifest))!);
   const scope=Object.freeze({...selected,contribution:Object.freeze({...selected.contribution,members:Object.freeze([...selected.contribution.members]),exclude:Object.freeze([...selected.contribution.exclude])}),memberManifests:Object.freeze([...selected.memberManifests])}),inputs=Object.freeze([...texts].map(([path,value])=>Object.freeze({path:slash(relative(root,path)),digest:createHash("sha256").update(value).digest("hex"),bytes:value.length})));
   const replay=():Promise<void>=>{
-   if(!live||!accepting)return Promise.reject(Error("Original Cargo workspace selection released"));
-   if(pending>=selectionLimits.maximumPending){refusal??=withIssuedResourceOperationV1(phase,async()=>{throw Error("Cargo workspace pending Source recheck capacity exceeded");});return refusal;}
+   if(!live||!accepting)return Promise.reject(refuseWorkspacesV1("failed","cargo.original-cargo-workspace-selection-released"));
+   if(pending>=selectionLimits.maximumPending){refusal??=withIssuedResourceOperationV1(phase,async()=>{throw refuseWorkspacesV1("invalid","cargo.cargo-workspace-pending-source-recheck-capacity-exceeded");});return refusal;}
    pending++;
    let task:Promise<void>;
    try{task=withIssuedResourceOperationV1(phase,async()=>{
@@ -642,7 +763,7 @@ async function withCargoWorkspaceSelectionOnceV1<T>(root:string,manifest:string,
    void task.then(()=>{pending--;},()=>{pending--;});
    return task;
   };
-  const workspaceManifestText=()=>{guard(phase);if(!accepting)throw Error("Original Cargo workspace selection released");return ownerText;};
+  const workspaceManifestText=()=>{guard(phase);if(!accepting)throw refuseWorkspacesV1("failed","cargo.original-cargo-workspace-selection-released");return ownerText;};
   try{return{kind:"current"as const,value:await body(Object.freeze({scope,control:phase,inputs,workspaceManifestText,recheck:replay}))};}
   catch(error){if(replayChange===undefined||error!==replayChange)throw error;return{kind:"changed"as const,change:replayChange};}
   finally{accepting=false;}

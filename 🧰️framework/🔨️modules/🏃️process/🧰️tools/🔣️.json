@@ -787,7 +787,7 @@
           ]
         }
       ],
-      "adapter": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts",
+      "adapter": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
       "adapterScope": [
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/**",
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/**",
@@ -839,15 +839,15 @@
             "operation": "tool-format",
             "kind": "script"
           },
-          {"command": "cargo", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script"},
-          {"command": "cargo", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script"},
-          {"command": "cargo", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script"},
-          {"command": "rustc", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script"},
-          {"command": "rustc", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script"},
-          {"command": "rustc", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script"},
-          {"command": "rustdoc", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script"},
-          {"command": "rustdoc", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script"},
-          {"command": "rustdoc", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script"}
+          {"command": "cargo", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "cargo", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "cargo", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustdoc", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustdoc", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustdoc", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script", "lightExempt": true}
         ]
       },
       "probe": {
@@ -1891,6 +1891,74 @@
           "--version"
         ],
         "pattern": "vitest/([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    },
+    {
+      "id": "prettier",
+      "kind": "formatter",
+      "summary": {
+        "en": "Code formatter for the files of the workspace.",
+        "de": "Code-Formatierer für die Dateien des Workspaces."
+      },
+      "capabilities": [
+        "format"
+      ],
+      "commands": [
+        "prettier"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ],
+      "pin": {
+        "state": "pinned",
+        "version": {
+          "file": "package.json",
+          "format": "json",
+          "pointer": "/devDependencies/prettier"
+        }
+      },
+      "provision": {
+        "kind": "package",
+        "command": "repo tools setup all",
+        "installer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts"
+      },
+      "locate": [
+        {
+          "kind": "environment",
+          "name": "SEMIO_TOOL_PRETTIER"
+        },
+        {
+          "kind": "package-script",
+          "package": "prettier",
+          "script": "bin/prettier.cjs",
+          "via": "bun"
+        }
+      ],
+      "adapter": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🍞️bun/🟦️.ts",
+      "adapterScope": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🍞️bun/**"
+      ],
+      "allowedCallers": [
+        "**"
+      ],
+      "environment": {
+        "mode": "inherit",
+        "pass": [],
+        "deny": [],
+        "set": {}
+      },
+      "capacity": {
+        "mode": "inherit",
+        "operation": "command",
+        "kind": "check"
+      },
+      "probe": {
+        "arguments": [
+          "--version"
+        ],
+        "pattern": "([0-9]+\\.[0-9]+\\.[0-9]+)"
       }
     },
     {
@@ -3116,7 +3184,7 @@
           "executable": "cargo-nextest"
         }
       ],
-      "adapter": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts",
+      "adapter": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
       "adapterScope": [
         "🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/**",
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/**",
@@ -3205,7 +3273,7 @@
           "executable": "cargo-llvm-cov"
         }
       ],
-      "adapter": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts",
+      "adapter": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
       "adapterScope": [
         "🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/**",
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/**",

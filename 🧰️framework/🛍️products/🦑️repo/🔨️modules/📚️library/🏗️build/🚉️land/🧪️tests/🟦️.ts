@@ -12,7 +12,7 @@ import selection from "../../⌨️command/🧭️selection/🔣️.json" with {
 import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
-import {landOverlayBaseV1,landDeviceOfV1,landSameDeviceParentV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landMergeGitV1,landRebaseV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
+import {landOverlayBaseV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landMergeGitV1,landRebaseV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
 import {landBuildOverlayV1,landBindDependenciesV1,landBindNestedDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1} from "../🪟️overlay/🟦️.ts";
 import {landFailedTestNamesV1,landTestFilesV1,landTestRowsV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1} from "../🔬️gates/🟦️.ts";
 import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
@@ -87,7 +87,7 @@ test("the operations catalogue, the front door and the command selection declare
  const operation=(catalogue as any).operations.find((row:any)=>row.name==="land");
  expect(operation,"operation land").toBeDefined();
  const names=landOptionNamesV1(),declared=(catalogue as any).flags.filter((flag:any)=>flag.operations?.includes("land")).map((flag:any)=>flag.name);
- for(const name of [...names.valued,...names.plain])expect(operation.flags.includes(name)||name==="--lang","flag "+name).toBe(true);
+ for(const name of [...names.valued,...names.plain])expect(operation.flags.includes(name)||name==="--language","flag "+name).toBe(true);
  for(const name of operation.flags)expect(declared.includes(name)||(catalogue as any).flags.some((flag:any)=>flag.name===name&&!flag.operations),name).toBe(true);
  expect(door.light.find((row:any)=>row.operation==="land")).toMatchObject({export:"runLandCliV1"});
  expect(selection.graph.freeVerbs).toContain("land");
@@ -218,12 +218,12 @@ test("`repo land verify` runs every gate over files that are already live, appli
  await expect(landRunV1(env.root,{...request(env.stage,{outage:true},"check"),directory:env.root,paths:["lib/missing.ts"]},{...stub,cacheDirectory:env.cache,now:inSlot},env.limits)).rejects.toMatchObject({key:"land.base.gone"});
  await expect(landRunV1(env.root,{...request(env.stage,{outage:true}),directory:env.root,paths:["lib/a.ts"]},{...stub,cacheDirectory:env.cache,now:inSlot},env.limits)).rejects.toMatchObject({key:"land.usage"});
  const base={directory:env.root,policy:env.limits,notice:()=>undefined,run:{...stub,cacheDirectory:env.cache,now:inSlot}};
- expect(await runLandCliV1(env.root,["--lang=en","--outage","verify","lib/a.ts"],{},line=>lines.push(line),base)).toBe(0);
+ expect(await runLandCliV1(env.root,["--language=en","--outage","verify","lib/a.ts"],{},line=>lines.push(line),base)).toBe(0);
  expect(lines.join("\n")).toContain("All gates passed");expect(read(env.root,"lib/a.ts")).toBe("export const a=1;\n");
- expect(await runLandCliV1(env.root,["--lang=en","verify"],{},line=>lines.push(line),base)).toBe(2);
+ expect(await runLandCliV1(env.root,["--language=en","verify"],{},line=>lines.push(line),base)).toBe(2);
  const failing={...base,run:{...base.run,tests:async()=>({passed:false,lines:[],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["the law holds"],detail:"failed"}]})}};
  lines.length=0;
- expect(await runLandCliV1(env.root,["--lang=de","--outage","verify","lib/a.ts"],{},line=>lines.push(line),failing)).toBe(1);
+ expect(await runLandCliV1(env.root,["--language=de","--outage","verify","lib/a.ts"],{},line=>lines.push(line),failing)).toBe(1);
  expect(lines.join("\n")).toContain("1 fehlschlagende(r) Test(s): the law holds");
 }));
 
@@ -497,28 +497,28 @@ test("the command stages, checks and lands from the shell interface and prints t
  const env=mini(directory),lines:string[]=[],notices:string[]=[];
  write(env.root,"lib/a.ts","export const a=1;\n");
  const base={directory:env.root,policy:env.limits,notice:(line:string)=>notices.push(line),run:{...stub,cacheDirectory:env.cache,now:inSlot}};
- expect(await runLandCliV1(env.root,["--lang=de","--lane","T1","checkout",env.stage,"lib/a.ts"],{},line=>lines.push(line),base)).toBe(0);
+ expect(await runLandCliV1(env.root,["--language=de","--lane","T1","checkout",env.stage,"lib/a.ts"],{},line=>lines.push(line),base)).toBe(0);
  expect(lines.join("\n")).toContain("Arbeitskopie von lib/a.ts angelegt");
  write(join(env.stage,"tree"),"lib/a.ts","export const a=2;\n");
  lines.length=0;
- expect(await runLandCliV1(env.root,["--lang=en","--outage","--title","CLI","check",env.stage],{},line=>lines.push(line),base)).toBe(0);
+ expect(await runLandCliV1(env.root,["--language=en","--outage","--title","CLI","check",env.stage],{},line=>lines.push(line),base)).toBe(0);
  expect(lines.join("\n")).toContain("All gates passed");expect(read(env.root,"lib/a.ts")).toBe("export const a=1;\n");
  lines.length=0;
- expect(await runLandCliV1(env.root,["--lang=de","--outage","--json",env.stage],{},line=>lines.push(line),base)).toBe(0);
+ expect(await runLandCliV1(env.root,["--language=de","--outage","--json",env.stage],{},line=>lines.push(line),base)).toBe(0);
  const parsed=JSON.parse(lines.join("\n")) as LandResultV1;
  expect(parsed.status).toBe("landed");expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
  expect(renderLandResultV1(parsed,"de")).toContain("gelandet");
  lines.length=0;
- expect(await runLandCliV1(env.root,["--lang=en",env.stage],{},line=>lines.push(line),base)).toBe(2);
- expect(await runLandCliV1(env.root,["--lang=en","--no-wait","rollback","nope"],{},line=>lines.push(line),base)).toBe(2);
- expect(await runLandCliV1(env.root,["--lang=de","--bogus"],{},line=>lines.push(line),base)).toBe(2);
+ expect(await runLandCliV1(env.root,["--language=en",env.stage],{},line=>lines.push(line),base)).toBe(2);
+ expect(await runLandCliV1(env.root,["--language=en","--no-wait","rollback","nope"],{},line=>lines.push(line),base)).toBe(2);
+ expect(await runLandCliV1(env.root,["--language=de","--bogus"],{},line=>lines.push(line),base)).toBe(2);
  expect(notices.join("\n")).toContain("Unbekannte Option");
 }));
 
 test("the overlay lives below a short per-machine folder so Unix socket paths stay below SUN_LEN, and package imports resolve to the overlay, never to the live tree",scratch(async directory=>{
- const base=landOverlayBaseV1("/Users/someone/Documents/semio",{},readLandPolicyV1(),"/Users/someone");
+ const base=landOverlayBaseV1("/Users/someone/Documents/semio",{},"/Users/someone");
  expect(base).toBe(join("/Users/someone",".l",base.split("/").pop()!));expect(base.split("/").pop()!.length).toBe(4);expect(base.length+"/H117".length,"an overlay root is shorter than a checkout below Documents, so no overlay path exceeds the 256 characters the checkout allows").toBeLessThan("/Users/someone/Documents/semio".length);
- expect(landOverlayBaseV1("/r",{SEMIO_LAND_CACHE:"/x"},readLandPolicyV1(),"/h").startsWith("/x/o/")).toBe(true);
+ expect(landOverlayBaseV1("/r",{SEMIO_LAND_CACHE:"/x"},"/h").startsWith("/x/o/")).toBe(true);
  const live=join(directory,"live"),overlay=join(directory,"overlay"),generation=join(directory,"generation");
  write(live,"🧰️framework/pkg/package.json","{}");write(overlay,"🧰️framework/pkg/package.json","{}");write(generation,"node_modules/third/index.js","");
  mkdirSync(join(generation,"node_modules/@scope"),{recursive:true});symlinkSync(join(live,"🧰️framework/pkg"),join(generation,"node_modules/@scope/pkg"),"junction");symlinkSync(join(generation,"node_modules/third"),join(generation,"node_modules/@scope/third"),"junction");
@@ -979,7 +979,7 @@ test("a batch leaves out a stage with an invalid or missing stage.json with a ty
  write(env.root,"lib/c.ts","export const c=1;\n");
  const next=sibling(env,directory,"s-next",{"lib/c.ts":"export const c=2;\n"});
  const base={directory:env.root,policy:env.limits,notice:()=>{},run:{...stub,cacheDirectory:env.cache,now:inSlot}};
- expect(await runLandCliV1(env.root,["batch",broken,next,"--lang=de","--lane","T1","--wave","Wave T"],{},line=>lines.push(line),base)).toBe(0);
+ expect(await runLandCliV1(env.root,["batch",broken,next,"--language=de","--lane","T1","--wave","Wave T"],{},line=>lines.push(line),base)).toBe(0);
  expect(lines.join("\n")).toContain("s-broken: seine stage.json ist ungültig (Der vorbereitete Änderungssatz");expect(lines.join("\n")).toContain("1 von 2");
 }));
 
@@ -1291,20 +1291,52 @@ test("an overlay that stays busy before a run refuses that run by name instead o
 }));
 
 import {createHash as digestOfV1} from "node:crypto";
+import {checkoutDeviceOfV1 as landDeviceOfV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
 test("the overlays of a checkout sit on the device of the checkout so they are clones, a parent on another device is refused whatever volume it is, and the host store volume is never chosen",scratch(directory=>{
  const hash=digestOfV1("sha256").update("/r").digest("hex").slice(0,4),devices:Record<string,number>={"/r":1,"/h/.l":2,"/.l":1};
  const deviceOf=(path:string)=>devices[path];
- expect(landSameDeviceParentV1("/r",["/h/.l","/.l"],deviceOf)).toBe("/.l");
- expect(landSameDeviceParentV1("/r",["/h/.l"],deviceOf)).toBeUndefined();
- expect(landSameDeviceParentV1("/missing",["/.l"],deviceOf)).toBeUndefined();
- expect(landOverlayBaseV1("/r",{},readLandPolicyV1(),"/h",deviceOf)).toBe(join("/.l",hash));
- expect(landOverlayBaseV1("/r",{},readLandPolicyV1(),"/h",()=>1)).toBe(join("/h",".l",hash));
- expect(landOverlayBaseV1("/r",{},readLandPolicyV1(),"/h",()=>undefined)).toBe(join("/h",".l",hash));
- expect(landOverlayBaseV1("/r",{SEMIO_LAND_VOLUME:"/h/.cache/semio/cas"},readLandPolicyV1(),"/h",()=>1)).toBe(join("/h",".l",hash));
- expect(landOverlayBaseV1("/r",{SEMIO_LAND_CACHE:"/x"},readLandPolicyV1(),"/h",deviceOf).startsWith(join("/x","o"))).toBe(true);
+ expect(landOverlayBaseV1("/r",{},"/h",deviceOf)).toBe(join("/.l",hash));
+ expect(landOverlayBaseV1("/r",{},"/h",()=>1)).toBe(join("/h",".l",hash));
+ expect(landOverlayBaseV1("/r",{},"/h",()=>undefined)).toBe(join("/h",".l",hash));
+ expect(landOverlayBaseV1("/r",{SEMIO_LAND_VOLUME:"/h/.cache/semio/cas"},"/h",()=>1)).toBe(join("/h",".l",hash));
+ expect(landOverlayBaseV1("/r",{SEMIO_LAND_CACHE:"/x"},"/h",deviceOf).startsWith(join("/x","o"))).toBe(true);
  const root=join(directory,"checkout"),home=join(directory,"home");mkdirSync(root);mkdirSync(home);
- const real=landOverlayBaseV1(root,{},readLandPolicyV1(),home);
+ const real=landOverlayBaseV1(root,{},home);
  expect(dirname(real)).toBe(join(home,".l"));
  expect(landDeviceOfV1(join(home,".l"))).toBe(landDeviceOfV1(root));
  expect(landDeviceOfV1(join(home,"missing","deeper"))).toBe(landDeviceOfV1(home));
+}));
+
+test("the overlay mirror holds the receipt of a cache partition as a physical file and links the rest, because the reset observes the receipt without following links",scratch(directory=>{
+ const live=join(directory,"live"),overlay=join(directory,"overlay");
+ write(live,"b/l/image.json","{\"version\":1}");write(live,"b/l/fixed.dmg","image");write(live,"b/c/queue.sqlite","queue");
+ landMirrorDirectoriesV1(live,overlay,3,policy.overlay.materialized);
+ const receipt=lstatSync(join(overlay,"b/l/image.json"));
+ expect(receipt.isFile()&&!receipt.isSymbolicLink()&&receipt.nlink===1).toBe(true);
+ expect(read(overlay,"b/l/image.json")).toBe("{\"version\":1}");
+ expect(lstatSync(join(overlay,"b/l/fixed.dmg")).isSymbolicLink()).toBe(true);
+ expect(lstatSync(join(overlay,"b/c/queue.sqlite")).isSymbolicLink()).toBe(true);
+ write(live,"b/l/image.json","{\"version\":2}");
+ landMirrorDirectoriesV1(live,overlay,3,policy.overlay.materialized);
+ expect(read(overlay,"b/l/image.json")).toBe("{\"version\":2}");
+ expect(read(live,"b/l/image.json")).toBe("{\"version\":2}");
+}));
+
+test("binding builds the overlay's node_modules under a fresh name and swaps it in, so the links of the shared generation are byte for byte what a Python oracle read before, and a folder of the overlay that is a link into the live tree is refused",scratch(directory=>{
+ const live=join(directory,"live"),overlay=join(directory,"overlay"),generation=join(directory,"generation");
+ write(live,"🧰️framework/pkg/package.json","{}");write(overlay,"🧰️framework/pkg/package.json","{}");write(generation,"node_modules/third/index.js","");
+ mkdirSync(join(generation,"node_modules/@scope"),{recursive:true});symlinkSync(join(live,"🧰️framework/pkg"),join(generation,"node_modules/@scope/pkg"),"junction");
+ symlinkSync(join(generation,"node_modules"),join(live,"node_modules"),"junction");symlinkSync(join(generation,"node_modules"),join(overlay,"node_modules"),"junction");
+ const oracle=()=>{const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️generation-links.py"),join(generation,"node_modules")],{encoding:"utf8"});expect(run.status).toBe(0);return JSON.parse(run.stdout) as Record<string,string>;};
+ const before=oracle();
+ landBindDependenciesV1(live,overlay,readLandPolicyV1());landBindDependenciesV1(live,overlay,readLandPolicyV1());
+ expect(oracle()).toEqual(before);
+ expect(Object.values(oracle()).some(target=>target.startsWith(overlay))).toBe(false);
+ expect(readdirSync(overlay).filter(name=>name.includes(".tmp")||name.endsWith(".old"))).toEqual([]);
+ expect(realpathSync(join(overlay,"node_modules/@scope/pkg"))).toBe(realpathSync(join(overlay,"🧰️framework/pkg")));
+ write(live,"hub/package.json","{}");symlinkSync(join(generation,"node_modules"),join(live,"hub/node_modules"),"junction");
+ symlinkSync(join(live,"hub"),join(overlay,"hub"),"junction");
+ expect(()=>landBindDependenciesV1(live,overlay,readLandPolicyV1(),"hub")).toThrow("overlay-dependency-folder-escapes-its-overlay");
+ expect(lstatSync(join(live,"hub/node_modules")).isSymbolicLink()).toBe(true);
+ expect(oracle()).toEqual(before);
 }));

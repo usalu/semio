@@ -26,6 +26,16 @@ pub mod canvas_pointer_down {
     pub mod tests;
 }
 #[path = "."]
+pub mod clear_page_drawing {
+    #[path = "../../🧹️clear-page-drawing/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+#[path = "."]
+pub mod focus_preflight_issue {
+    #[path = "../../🎯️focus-preflight-issue/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+#[path = "."]
 pub mod delete_selection {
     #[path = "../../🗑️delete-selection/🧪️tests/🔬️unit/🦀️.rs"]
     pub mod tests;
@@ -47,6 +57,14 @@ pub mod modes {
         #[path = "../../../🎭️modes/✏️edit/🧪️tests/🔬️unit/🦀️.rs"]
         pub mod tests;
         #[path = "."]
+        pub mod tools {
+            #[path = "."]
+            pub mod transform {
+                #[path = "../../../🎭️modes/✏️edit/🛠️tools/🔄️transform/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+        }
+        #[path = "."]
         pub mod windows {
             #[path = "."]
             pub mod blueprint {
@@ -57,11 +75,11 @@ pub mod modes {
                 }
                 #[path = "../../../🎭️modes/✏️edit/🪟️windows/📐️blueprint/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod tests;
-                #[path = "."]
-                pub mod transform {
-                    #[path = "../../../🎭️modes/✏️edit/🪟️windows/📐️blueprint/🪛️utilities/🔄️transform/🧪️tests/🔬️unit/🦀️.rs"]
-                    pub mod tests;
-                }
+            }
+            #[path = "."]
+            pub mod zoom {
+                #[path = "../../../🎭️modes/✏️edit/🪟️windows/🔭️zoom/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
             }
             #[path = "."]
             pub mod preview {
@@ -76,3 +94,5 @@ pub mod patch_document {
     #[path = "../../📄️patch-document/🧪️tests/🔬️unit/🦀️.rs"]
     pub mod tests;
 }
+#[path = "../../../🧪️tests/🔬️unit/🪟️first-render.rs"]
+mod first_render;

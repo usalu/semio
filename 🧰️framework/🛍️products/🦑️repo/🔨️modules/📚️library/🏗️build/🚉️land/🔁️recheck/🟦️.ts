@@ -1,10 +1,11 @@
 import {landBareResolverV1,landResolveSpecifierV1} from "../🧭️resolver/🟦️.ts";
-import {existsSync,readFileSync,realpathSync} from "node:fs";
+import {existsSync,realpathSync} from "node:fs";
 import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {landBaseProblemsV1,landHashV1,readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landSuiteLawReasonsV1} from "../⚖️suite-law/🟦️.ts";
 import {landCheckedScriptsV1,landDeclaredTestsV1,landTouchedCratesV1,type LandGateRowV1} from "../🔬️gates/🟦️.ts";
 import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
+import {landLiveBytesV1,landLiveTextV1} from "../📖️live-read/🟦️.ts";
 
 /** 🔁️ What a recheck must run again: the keys of the gates whose inputs changed (`typecheck`, `dangling-imports`, `suite-law`, `tests`, `test:<file>`, `rust`, `bench`), and the verdicts of the first run to keep for the others. */
 export type LandRecheckScopeV1=Readonly<{stale:ReadonlySet<string>;previous:readonly LandGateRowV1[]}>;
@@ -24,7 +25,7 @@ export function landClosureV1(root:string,starts:readonly string[],live:string=r
   if(key===undefined||seen.has(key)||!existsSync(path))continue;
   seen.add(key);
   if(!/\.(?:ts|tsx|mts|cts|mjs|cjs|js)$/u.test(path)||path.endsWith(".d.ts"))continue;
-  for(const specifier of landSpecifiersV1(readFileSync(path,"utf8"),true)){
+  for(const specifier of landSpecifiersV1(landLiveTextV1(path),true)){
    const found=specifier.startsWith(".")?landResolveSpecifierV1(dirname(path),specifier):bare(path,specifier);
    if(found!==undefined){const part=keyOf(found);queue.push(part!==undefined&&existsSync(resolve(root,part))?resolve(root,part):found);}
   }
@@ -55,7 +56,7 @@ export function landSnapshotV1(root:string,changeset:LandChangesetV1,inputs:Read
  return {inputs,hashes,staged:new Map(changeset.entries.map(entry=>[entry.path,entry.after])),rows};
 }
 
-const liveDigestV1=(root:string,file:string):string|null=>{try{return landHashV1(readFileSync(resolve(root,file)));}catch{return null;}};
+const liveDigestV1=(root:string,file:string):string|null=>{try{return landHashV1(landLiveBytesV1(resolve(root,file)));}catch{return null;}};
 
 /** 🔎️ The recorded input files whose live digest is not the recorded one now. */
 export const landChangedLiveV1=(root:string,snapshot:LandSnapshotV1):readonly string[]=>Object.freeze([...snapshot.hashes].filter(([file,hash])=>liveDigestV1(root,file)!==hash).map(([file])=>file).sort());

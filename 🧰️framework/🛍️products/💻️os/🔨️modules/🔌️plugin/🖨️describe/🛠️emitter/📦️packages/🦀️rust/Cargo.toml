@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-plugin-describe-emitter"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Pure descriptor emitter model: the closed emitter intent, pin, binding and publication request, the freshness of its compiler receipt, the prerequisite rebuild and the sealed release handoff, with the Cargo lock projection and the owner ports as trait boundaries"
+
+[package.metadata.semio]
+role = "library"
+id = "plugin-describe-emitter"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }

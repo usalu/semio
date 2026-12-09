@@ -211,12 +211,113 @@
     "version": 1,
     "manifest": "fixture/Cargo.toml",
     "package": "fixture",
-    "test": "selected",
+    "target": {
+      "kind": "test",
+      "name": "selected"
+    },
     "arguments": [
       "--test-threads=1"
     ]
   },
+  "libraryCases": [
+    {
+      "name": "library test artifact",
+      "records": [
+        {
+          "reason": "compiler-artifact",
+          "target": {
+            "name": "selected",
+            "kind": [
+              "lib"
+            ]
+          },
+          "profile": {
+            "test": true
+          },
+          "executable": "$ROOT/selected"
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "cdylib test artifact",
+      "records": [
+        {
+          "reason": "compiler-artifact",
+          "target": {
+            "name": "selected",
+            "kind": [
+              "cdylib"
+            ]
+          },
+          "profile": {
+            "test": true
+          },
+          "executable": "$ROOT/selected"
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "non-test library artifact",
+      "records": [
+        {
+          "reason": "compiler-artifact",
+          "target": {
+            "name": "selected",
+            "kind": [
+              "lib"
+            ]
+          },
+          "profile": {
+            "test": false
+          },
+          "executable": "$ROOT/selected"
+        }
+      ],
+      "refused": true
+    },
+    {
+      "name": "wrong library target",
+      "records": [
+        {
+          "reason": "compiler-artifact",
+          "target": {
+            "name": "other",
+            "kind": [
+              "lib"
+            ]
+          },
+          "profile": {
+            "test": true
+          },
+          "executable": "$ROOT/selected"
+        }
+      ],
+      "refused": true
+    },
+    {
+      "name": "integration is not a library",
+      "records": [
+        {
+          "reason": "compiler-artifact",
+          "target": {
+            "name": "selected",
+            "kind": [
+              "test"
+            ]
+          },
+          "profile": {
+            "test": true
+          },
+          "executable": "$ROOT/selected"
+        }
+      ],
+      "refused": true
+    }
+  ],
   "cases": [
+    {"name":"non-test profile is rejected", "records":[{"reason":"compiler-artifact","target":{"name":"selected","kind":["test"]},"profile":{"test":false},"executable":"$ROOT/selected"}],"refused":true},
     {
       "name": "exact test executable",
       "records": [
@@ -228,7 +329,10 @@
               "test"
             ]
           },
-          "executable": "$ROOT/selected"
+          "executable": "$ROOT/selected",
+          "profile": {
+            "test": true
+          }
         }
       ],
       "expected": "$ROOT/selected"
@@ -248,7 +352,10 @@
               "test"
             ]
           },
-          "executable": "$ROOT/other"
+          "executable": "$ROOT/other",
+          "profile": {
+            "test": true
+          }
         },
         {
           "reason": "compiler-artifact",
@@ -258,7 +365,10 @@
               "test"
             ]
           },
-          "executable": "$ROOT/selected"
+          "executable": "$ROOT/selected",
+          "profile": {
+            "test": true
+          }
         }
       ],
       "expected": "$ROOT/selected"
@@ -279,7 +389,10 @@
               "bin"
             ]
           },
-          "executable": "$ROOT/selected"
+          "executable": "$ROOT/selected",
+          "profile": {
+            "test": true
+          }
         }
       ],
       "refused": true
@@ -295,7 +408,10 @@
               "test"
             ]
           },
-          "executable": "$ROOT/selected"
+          "executable": "$ROOT/selected",
+          "profile": {
+            "test": true
+          }
         },
         {
           "reason": "compiler-artifact",
@@ -305,7 +421,10 @@
               "test"
             ]
           },
-          "executable": "$ROOT/other"
+          "executable": "$ROOT/other",
+          "profile": {
+            "test": true
+          }
         }
       ],
       "refused": true
@@ -321,7 +440,10 @@
               "test"
             ]
           },
-          "executable": "$ROOT/../outside"
+          "executable": "$ROOT/../outside",
+          "profile": {
+            "test": true
+          }
         }
       ],
       "refused": true

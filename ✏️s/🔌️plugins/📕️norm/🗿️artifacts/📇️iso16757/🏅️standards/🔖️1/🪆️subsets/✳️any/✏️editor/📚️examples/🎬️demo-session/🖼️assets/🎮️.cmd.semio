@@ -1,2 +1,10 @@
 semio norm.iso16757.cmd v1
+# Demo session: load the demo catalogue, then re-run every check unit
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  evaluateUnits reason=manual
+]
+actor=example
+started="0"

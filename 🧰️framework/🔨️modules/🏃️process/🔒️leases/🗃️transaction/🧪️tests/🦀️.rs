@@ -3,6 +3,99 @@ use rusqlite::Connection;
 use std::fs;
 use std::path::PathBuf;
 
+pub(crate) struct Peer(Option<(std::process::Child, std::io::BufReader<std::process::ChildStdout>)>);
+
+impl Peer {
+    pub(crate) fn spawn(path: &std::path::Path, mode: &str, stay: bool) -> (Self, String) {
+        use std::io::BufRead;
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "tests::sqlite_oracle_peer", "--nocapture", "--test-threads=1"])
+            .env("SEMIO_LEASE_ORACLE_PEER", format!("{}|{mode}|{stay}", path.display()))
+            .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+        let mut reader = std::io::BufReader::new(child.stdout.take().unwrap());
+        let mut verdict = None;
+        let mut line = String::new();
+        while verdict.is_none() && reader.read_line(&mut line).unwrap() > 0 {
+            verdict = line.find("verdict:").map(|at| line[at + 8..].trim().to_string());
+            line.clear();
+        }
+        let verdict = verdict.expect("oracle peer verdict");
+        if stay && verdict == "held" { return (Self(Some((child, reader))), verdict); }
+        std::io::copy(&mut reader, &mut std::io::sink()).unwrap();
+        child.wait().unwrap();
+        (Self(None), verdict)
+    }
+}
+
+#[test]
+fn sqlite_oracle_peer() {
+    use std::io::{BufRead, Write};
+    let Ok(spec) = std::env::var("SEMIO_LEASE_ORACLE_PEER") else { return };
+    let [path, mode, stay] = spec.split('|').collect::<Vec<_>>()[..] else { panic!("oracle peer spec") };
+    let flags = if mode == "exclusive" { rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE } else { rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY };
+    let connection = Connection::open_with_flags(path, flags).unwrap();
+    connection.busy_timeout(std::time::Duration::ZERO).unwrap();
+    let outcome = connection.execute_batch(if mode == "exclusive" { "BEGIN EXCLUSIVE" } else { "BEGIN" })
+        .and_then(|()| connection.query_row("SELECT count(*) FROM sqlite_schema", [], |row| row.get::<_, i64>(0)).map(|_| ()));
+    let verdict = match outcome {
+        Ok(()) => "held",
+        Err(error) if matches!(error.sqlite_error_code(), Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked)) => "busy",
+        Err(error) => panic!("{error}"),
+    };
+    writeln!(std::io::stdout(), "verdict:{verdict}").and_then(|()| std::io::stdout().flush()).unwrap();
+    if stay == "true" && verdict == "held" { std::io::stdin().lock().read_line(&mut String::new()).unwrap(); }
+}
+
+impl Peer {
+    pub(crate) fn kill(mut self) {
+        if let Some((mut child, _)) = self.0.take() { child.kill().unwrap(); let _ = child.wait(); }
+    }
+
+    pub(crate) fn spawn_rust(directory: &std::path::Path, resource: &str, exclusive: bool) -> (Self, String) {
+        use std::io::BufRead;
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "tests::rust_lease_peer", "--nocapture", "--test-threads=1"])
+            .env("SEMIO_LEASE_RUST_PEER", format!("{}|{resource}|{exclusive}", directory.display()))
+            .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+        let mut reader = std::io::BufReader::new(child.stdout.take().unwrap());
+        let mut verdict = None;
+        let mut line = String::new();
+        while verdict.is_none() && reader.read_line(&mut line).unwrap() > 0 {
+            verdict = line.find("verdict:").map(|at| line[at + 8..].trim().to_string());
+            line.clear();
+        }
+        (Self(Some((child, reader))), verdict.expect("rust peer verdict"))
+    }
+}
+
+#[test]
+fn rust_lease_peer() {
+    use std::io::{BufRead, Write};
+    let Ok(spec) = std::env::var("SEMIO_LEASE_RUST_PEER") else { return };
+    let [directory, resource, exclusive] = spec.split('|').collect::<Vec<_>>()[..] else { panic!("rust peer spec") };
+    let held = crate::Lease::try_acquire(std::path::Path::new(directory), resource, exclusive == "true", &|| false);
+    writeln!(std::io::stdout(), "verdict:{}", if held.is_ok() { "held" } else { "busy" }).and_then(|()| std::io::stdout().flush()).unwrap();
+    if held.is_ok() { std::io::stdin().lock().read_line(&mut String::new()).unwrap(); }
+}
+
+impl Drop for Peer {
+    fn drop(&mut self) {
+        if let Some((mut child, mut reader)) = self.0.take() {
+            drop(child.stdin.take());
+            let _ = std::io::copy(&mut reader, &mut std::io::sink());
+            let _ = child.wait();
+        }
+    }
+}
+
+fn seed_database(path: &std::path::Path, resource: &str, version: i64, name: &str, application: i64, journal: Option<&str>) {
+    let db = Connection::open(path).unwrap();
+    db.execute_batch(&format!("PRAGMA application_id={application}; CREATE TABLE semio_resource_lease(id INTEGER PRIMARY KEY, version INTEGER,resource TEXT)")).unwrap();
+    db.execute("INSERT INTO semio_resource_lease VALUES(1,?1,?2)", (version, name)).unwrap();
+    if let Some(mode) = journal { db.execute_batch(&format!("PRAGMA journal_mode={mode}")).unwrap(); }
+    let _ = resource;
+}
+
 #[test]
 fn existing_database_readers_follow_the_lease_contract() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
@@ -15,37 +108,31 @@ fn existing_database_readers_follow_the_lease_contract() {
         fs::create_dir(&directory).unwrap();
         let admission = "resource-directory-admission:v1";
         let resource = if case == "reserved-admission" { admission.to_string() } else { format!("fixture:{case}") };
-        let gate = if case == "missing-admission" { None } else {
-            let db = Connection::open(database_path(&directory, admission).unwrap()).unwrap();
-            db.execute_batch("PRAGMA application_id=1397574739; CREATE TABLE semio_resource_lease(id INTEGER PRIMARY KEY, version INTEGER,resource TEXT)").unwrap();
-            db.execute("INSERT INTO semio_resource_lease VALUES(1,1,?1)", [admission]).unwrap();
-            if case == "busy-admission" { db.execute_batch("BEGIN EXCLUSIVE").unwrap(); }
-            Some(db)
-        };
+        let admission_path = database_path(&directory, admission).unwrap();
         let path = database_path(&directory, &resource).unwrap();
-        let writer = if case != "missing" && case != "reserved-admission" {
-            let db = Connection::open(&path).unwrap();
-            db.execute_batch("PRAGMA application_id=1397574739; CREATE TABLE semio_resource_lease(id INTEGER PRIMARY KEY, version INTEGER,resource TEXT)").unwrap();
-            db.execute("INSERT INTO semio_resource_lease VALUES(1,?1,?2)", (if case=="wrong-version" {2} else {1}, if case=="wrong-resource" {"another"} else {&resource})).unwrap();
-            match case {
-                "foreign-id" => db.execute_batch("PRAGMA application_id=42").unwrap(),
-                "peer-reader" => db.execute_batch("BEGIN; SELECT * FROM semio_resource_lease").unwrap(),
-                "writer" => db.execute_batch("BEGIN EXCLUSIVE").unwrap(),
-                "wal" => db.execute_batch("PRAGMA journal_mode=WAL").unwrap(),
-                "hardlink" => fs::hard_link(&path,home.join("second-name")).unwrap(),
-                _ => (),
-            }
-            Some(db)
-        } else { None };
-        let acquired = LeaseReadTransaction::try_existing(&directory, &resource, &|| case=="cancelled");
+        if case != "missing-admission" { seed_database(&admission_path, admission, 1, admission, 1397574739, None); }
+        if case != "missing" && case != "reserved-admission" {
+            let version = if case == "wrong-version" { 2 } else { 1 };
+            let name = if case == "wrong-resource" { "another" } else { resource.as_str() };
+            let application = if case == "foreign-id" { 42 } else { 1397574739 };
+            seed_database(&path, &resource, version, name, application, (case == "wal").then_some("WAL"));
+            if case == "hardlink" { fs::hard_link(&path, home.join("second-name")).unwrap(); }
+        }
+        let peer = match case {
+            "peer-reader" => Some(Peer::spawn(&path, "shared", true)),
+            "writer" => Some(Peer::spawn(&path, "exclusive", true)),
+            "busy-admission" => Some(Peer::spawn(&admission_path, "exclusive", true)),
+            _ => None,
+        };
+        let acquired = LeaseReadTransaction::try_existing(&directory, &resource, &|| case == "cancelled");
         let actual = match acquired {
             Ok(held) => {
                 let other = LeaseReadTransaction::try_existing(&directory, &resource, &|| false).unwrap();
                 drop(other);
-                let writer = Connection::open(&path).unwrap();
-                writer.busy_timeout(std::time::Duration::ZERO).unwrap();
-                assert!(writer.execute_batch("BEGIN EXCLUSIVE").is_err());
+                assert_eq!(Peer::spawn(&path, "exclusive", false).1, "busy", "{case}");
+                assert_eq!(Peer::spawn(&path, "shared", false).1, "held", "{case}");
                 drop(held);
+                if peer.is_none() { assert_eq!(Peer::spawn(&path, "exclusive", false).1, "held", "{case}"); }
                 "held"
             }
             Err(LeaseTransactionError::Busy) => "busy",
@@ -54,8 +141,7 @@ fn existing_database_readers_follow_the_lease_contract() {
             Err(LeaseTransactionError::Cancelled) => "cancelled",
         };
         assert_eq!(actual,row["result"].as_str().unwrap(),"{case}");
-        drop(writer);
-        drop(gate);
+        drop(peer);
     }
     fs::remove_dir_all(home).unwrap();
 }
@@ -96,3 +182,6 @@ fn the_queue_and_claim_names_use_full_resource_digests() {
 
 #[path = "queued.rs"]
 mod queued;
+
+#[path = "locks.rs"]
+mod locks;

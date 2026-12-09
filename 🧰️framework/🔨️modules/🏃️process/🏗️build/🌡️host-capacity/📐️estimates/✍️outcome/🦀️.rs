@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 mod footprint;
 mod store;
-pub use footprint::trees as measure_trees;
+pub use footprint::trees;
 pub use store::update;
 
 static SCHEMA: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
@@ -66,7 +66,7 @@ pub fn record(policy: &Value, history: &Value, event: &Value) -> Option<Value> {
     SCHEMA.validate_json(&event.to_string()).ok()?;
     let measured = integer(event,"peakMegabytes");
     let need = integer(event,"needMegabytes");
-    if event["pressured"]==true || (event["status"]!="ok" && event["limited"]!=true && need<=measured) { return None; }
+    if (event["pressured"]==true && event["overran"]!=true) || (event["status"]!="ok" && event["limited"]!=true && need<=measured) { return None; }
     let peak = measured.max(need);
     if peak==0 { return None; }
     let operation=event["operation"].as_str()?;

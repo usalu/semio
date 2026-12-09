@@ -1,8 +1,8 @@
 {
   "arguments": [
     {"argv":["cache","status","--tasks","--tool=semio"],"native":true},
-    {"argv":["--lang=de","--json","cache","status","--tasks","--tool=semio"],"native":true},
-    {"argv":["--tool","semio","cache","status","--tasks","--json","--lang","en"],"native":true},
+    {"argv":["--language=de","--json","cache","status","--tasks","--tool=semio"],"native":true},
+    {"argv":["--tool","semio","cache","status","--tasks","--json","--language","en"],"native":true},
     {"argv":["cache","--tool=semio","status","--tasks"],"native":true},
     {"argv":["cache","status","--tasks"],"native":false},
     {"argv":["cache","status","--tasks","--tool=nx"],"native":false},

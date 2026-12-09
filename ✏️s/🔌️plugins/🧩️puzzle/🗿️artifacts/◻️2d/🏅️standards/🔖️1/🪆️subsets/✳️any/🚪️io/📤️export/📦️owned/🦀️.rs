@@ -85,7 +85,7 @@ fn admit_root<T: JsonRoot>(request: OwnedSerializerRequest, progress: RetainedCl
     Ok(OwnedSerializerAdmission { job: unsafe { Box::from_raw(pointer) }, progress })
 }
 /// 🏭️ Admits the native JSON producer against the original snapshot read.
-pub const JSON_FACTORY: OwnedSerializerFactory = OwnedSerializerFactory { demand, admit };
+pub const JSON_FACTORY: OwnedSerializerFactory = OwnedSerializerFactory { id: "puzzle.2d.export.json", demand, admit };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Phase {

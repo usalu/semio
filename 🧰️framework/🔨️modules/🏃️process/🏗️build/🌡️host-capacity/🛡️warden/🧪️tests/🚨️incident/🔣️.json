@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "record-before-signal",
+      "write": "ok",
+      "signal": "ok",
+      "events": [
+        "intent",
+        "signal"
+      ],
+      "persisted": true
+    },
+    {
+      "name": "write-failure-still-signals",
+      "write": "fail",
+      "signal": "ok",
+      "events": [
+        "intent",
+        "report",
+        "signal"
+      ],
+      "persisted": false
+    },
+    {
+      "name": "signal-refused-no-success",
+      "write": "ok",
+      "signal": "refuse",
+      "events": [
+        "intent",
+        "signal"
+      ],
+      "persisted": true
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{packRowListV1,sharedPackedRowStoreV1}from"../../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 
 export const TAKEN_MEMO_POLICY_V1=Object.freeze({...schema.definitions.Policy.const});
@@ -24,7 +25,7 @@ export function createPathRowMatcherV1(paths,scope){
  * The bytes it keeps are bounded by the declared budget (see the schema): the owner kept longest ago leaves first.
  * @see ./🧪️tests/🟦️.ts */
 export function createTakenMemoV1({holds,retain,policy=TAKEN_MEMO_POLICY_V1,store=sharedPackedRowStoreV1(),scope}){
- if(typeof holds!=="function"||typeof retain!=="function")throw Error("Row verification and row retention ports required");
+ if(typeof holds!=="function"||typeof retain!=="function")throw refuseBuildV1("invalid","graph.row-verification-and-row-retention-ports-required");
  const entries=new Map(),counters={remembered:0,reused:0,evictedNamed:0,evictedChanged:0,evictedKey:0,evictedBudget:0,passes:0,trusted:0},budget=policy.maximumMegabytes*MEGABYTE;
  let retained=0,peak=0;
  const readRows=entry=>entry.list===undefined?entry.plain:entry.list.rows();

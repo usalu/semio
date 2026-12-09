@@ -7,7 +7,7 @@
   "required": ["version", "flag", "argumentsEnd", "explicitVariable", "preferenceListVariable", "preferenceListSeparator", "environmentOrder", "subtagSeparators", "neutralTags", "withoutChoice", "osLocale", "refusal"],
   "properties": {
     "version": { "const": 1 },
-    "flag": { "description": "The command-line flag, as `--lang <value>` or `--lang=<value>`; the last one before `argumentsEnd` counts.", "type": "string", "pattern": "^--[a-z]+$" },
+    "flag": { "description": "The command-line flag, as `--language <value>` or `--language=<value>`; the last one before `argumentsEnd` counts.", "type": "string", "pattern": "^--[a-z]+$" },
     "argumentsEnd": { "description": "Arguments after this one belong to a child command and are never read.", "const": "--" },
     "explicitVariable": { "description": "The variable that chooses the language explicitly; it must name an offered language.", "$ref": "#/definitions/Variable" },
     "preferenceListVariable": { "description": "The GNU preference list; its first offered entry counts.", "$ref": "#/definitions/Variable" },

@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "name": "failed startup keeps old",
+      "events": [
+        "spawn",
+        "fail"
+      ],
+      "expect": "old"
+    },
+    {
+      "name": "timeout keeps old",
+      "events": [
+        "spawn",
+        "timeout"
+      ],
+      "expect": "old"
+    },
+    {
+      "name": "wrong nonce cannot transfer",
+      "events": [
+        "spawn",
+        "forged",
+        "timeout"
+      ],
+      "expect": "old"
+    },
+    {
+      "name": "source drift refuses candidate",
+      "events": [
+        "spawn",
+        "drift",
+        "ready",
+        "timeout"
+      ],
+      "expect": "old"
+    },
+    {
+      "name": "valid candidate takes authority",
+      "events": [
+        "spawn",
+        "ready",
+        "release",
+        "take",
+        "tick"
+      ],
+      "expect": "new"
+    },
+    {
+      "name": "failed post-release reacquires",
+      "events": [
+        "spawn",
+        "ready",
+        "release",
+        "fail",
+        "reacquire"
+      ],
+      "expect": "old"
+    },
+    {
+      "name": "old must not release before ready",
+      "events": [
+        "spawn",
+        "release"
+      ],
+      "expect": "old"
+    }
+  ]
+}

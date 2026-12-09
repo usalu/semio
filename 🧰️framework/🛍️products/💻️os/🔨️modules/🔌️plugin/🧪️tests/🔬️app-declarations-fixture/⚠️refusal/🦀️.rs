@@ -48,19 +48,21 @@ fn sqlite_guest_refusal_origin(dialect: &semio_framework_artifact_reference::Art
     }
 }
 
-fn sqlite_guest_refusal_export(_: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, _: &semio_framework::io_schema::IoPayload, _: &mut store::sqlite_snapshot::SqliteSnapshotControl<'_>, _: &mut semio_os_kernel::io::control::NativeSnapshotDecodeOwner<'_,'_>) -> semio_framework::io_schema::IoResult<store::sqlite_snapshot::SqliteDatabase> {
-    Err(sqlite_guest_refusal_origin(dialect))
+fn sqlite_guest_refusal_export(_: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, _: &semio_framework::io_schema::IoPayload, out: &mut Option<semio_framework::io_schema::IoResult<store::sqlite_snapshot::SqliteDatabase>>, _: &mut store::sqlite_snapshot::SqliteSnapshotControl<'_>, _: &mut semio_os_kernel::io::control::NativeSnapshotDecodeOwner<'_,'_>) -> store::os_store::serialization::ArtifactSqliteSnapshotTurn {
+    *out = Some(Err(sqlite_guest_refusal_origin(dialect)));
+    semio_framework_value::RetainedWorkOutcome { result: Ok(()), work: 0 }
 }
 
-fn sqlite_guest_refusal_import(_: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, _: &mut Option<store::sqlite_snapshot::SqliteDatabase>, _: store::sqlite_snapshot::SnapshotEncoding, _: &mut store::sqlite_snapshot::SqliteSnapshotControl<'_>, _: &mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_,'_>) -> semio_framework::io_schema::IoResult<semio_framework::io_schema::IoPayload> {
-    Err(sqlite_guest_refusal_origin(dialect))
+fn sqlite_guest_refusal_import(_: &str, dialect: &semio_framework_artifact_reference::ArtifactDialect, _: &mut Option<store::sqlite_snapshot::SqliteDatabase>, _: store::sqlite_snapshot::SnapshotEncoding, out: &mut Option<semio_framework::io_schema::IoResult<semio_framework::io_schema::IoPayload>>, _: &mut store::sqlite_snapshot::SqliteSnapshotControl<'_>, _: &mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_,'_>) -> store::os_store::serialization::ArtifactSqliteSnapshotTurn {
+    *out = Some(Err(sqlite_guest_refusal_origin(dialect)));
+    semio_framework_value::RetainedWorkOutcome { result: Ok(()), work: 0 }
 }
 
 fn sqlite_guest_assert_refusal(rejection: &semio_plugin_abi::sqlite_wire::SnapshotRejection, expected: &semio_framework::io_schema::IoError) {
     use semio_framework_value::ToValue;
     let value = rejection.to_value();
-    assert_eq!(value.get("kind").and_then(semio_framework_value::DslValue::as_str), Some(expected.cause.kind.as_str()), "actual guest rejection lost the intrinsic provider cause");
-    assert_eq!(rejection.message, expected.cause.message);
+    assert_eq!(value.get("kind").and_then(semio_framework_value::DslValue::as_str), Some(expected.cause.kind().as_str()), "actual guest rejection lost the intrinsic provider cause");
+    assert_eq!(rejection.message, expected.cause.message());
     assert_eq!(semio_plugin_abi::sqlite_wire::decode_diagnostics(&rejection.diagnostics).unwrap(), expected.diagnostics);
     let bytes = semio_os_kernel::pack_rt::encode_wire_value(&value);
     let restored = <semio_plugin_abi::sqlite_wire::SnapshotRejection as semio_framework_value::FromValue>::from_value(semio_os_kernel::pack_rt::decode_wire_value(&bytes).unwrap()).unwrap();

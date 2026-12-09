@@ -29,7 +29,7 @@
  * Documented limits: a schema property named like an array index (`"0"`, `"1"`) cannot keep its document order in a JavaScript object, so
  * its export is refused; integers beyond 2^53 stay exact, other floats print in JavaScript form (`1.0` as `1`); the tracked and untracked
  * files are listed through git, a tree that is no work tree is walked instead.
- * @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🟦️.ts
+ * @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🦀️.rs
  */
 import { existsSync } from "node:fs";
 import { dirname, relative, resolve, isAbsolute } from "node:path";

@@ -97,5 +97,40 @@
    "lx"
   ],
   "root": "/lanes/a/s/repo-1"
+ },
+ {
+  "name": "the second shared prefix resolves the live root",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/semio",
+  "segments": [
+   ".cache",
+   "b",
+   "c",
+   "m",
+   "data"
+  ],
+  "root": "/live/semio"
+ },
+ {
+  "name": "the second shared prefix itself is shared",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/semio",
+  "segments": [
+   ".cache",
+   "b",
+   "c"
+  ],
+  "root": "/live/semio"
+ },
+ {
+  "name": "a sibling of the second prefix is not shared",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/semio",
+  "segments": [
+   ".cache",
+   "b",
+   "cx"
+  ],
+  "root": "/lanes/a/s/repo-1"
  }
 ]

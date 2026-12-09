@@ -1,9 +1,9 @@
 //! 🖱️ 🖱️ Layout play app commands command — `canvas-pointer-down`.
 
-use crate::canvas::active_page;
+use crate::canvas::page_or_first;
 use crate::modes::edit::windows::blueprint::config::{current, LayoutWindowConfig};
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
+use crate::config::LayoutConfig;
+use crate::config::LayoutConfigMutation;
 use semio_s_artifact_layout_layout_engine::scene::display_list_and_hit_testing::hit_test_page_frames;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 #[cfg(test)]
@@ -15,8 +15,8 @@ use semio_framework_value_derive::{FromValue, ToValue};
 // 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: `dispatch_action` intercepts the six
 // framework interaction verbs BEFORE routing to `ArtifactApp::handle`, so `LayoutCommand::dispatch`
 // can no longer emit a selection mutation of its own; the hit test below is unchanged, only its
-// result now travels as a `crate::editor::layout::layout_select_effect`/`layout_clear_selection_effect`
-// redispatch instead of a `NoConfigMutation::SetSelection`.
+// result now travels as a `crate::layout_select_effect`/`crate::layout_clear_selection_effect`
+// redispatch instead of a `LayoutConfigMutation::SetSelection`.
 
 //#region 🔖️Shared
 /// 🖱️ A surface id names its blueprint/preview surface directly (`"layout.play.blueprint"` /
@@ -35,7 +35,7 @@ fn screen_to_world_for_surface(config: &LayoutWindowConfig, sx: f64, sy: f64, wi
 
 #[allow(clippy::too_many_arguments)]
 fn hit_test_at(doc: &LayoutSnapshot, config: &LayoutWindowConfig, sx: f64, sy: f64, width: f64, height: f64) -> Option<String> {
-    let page = active_page(doc, config)?;
+    let page = page_or_first(doc, &config.active_page_id)?;
     let (wx, wy) = screen_to_world_for_surface(config, sx, sy, width, height);
     hit_test_page_frames(doc, page, wx as f32, wy as f32)
 }
@@ -60,7 +60,7 @@ pub struct CanvasPointerDown {
     pub height: f64,
 }
 
-pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     let blueprint = surface_is_blueprint(payload.surface_id.as_deref());
     if !blueprint || payload.button != 0 {
         return Ok(Emit::default());

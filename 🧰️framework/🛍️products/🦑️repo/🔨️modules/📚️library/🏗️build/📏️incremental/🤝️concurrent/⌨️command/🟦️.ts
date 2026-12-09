@@ -14,7 +14,7 @@ const policy=schema.definitions.Policy.const,tools:readonly IncrementalToolV1[]=
 /** 🗨️ The closed arguments of `repo concurrency`. */
 export type ConcurrencyArgumentsV1=Readonly<{operation:typeof operations[number];workloads:readonly string[]|"all";sessions:number|undefined;criteria:string|undefined;tools:readonly IncrementalToolV1[];root:string|undefined;file:string|undefined;json:boolean;language:"en"|"de"|undefined}>;
 
-const both=(english:string,german:string)=>`${english}\n${german}`,valuedOptions=Object.freeze(["--workloads","--sessions","--criteria","--implementations","--root","--file","--lang"]),plainOptions=Object.freeze(["--json"]);
+const both=(english:string,german:string)=>`${english}\n${german}`,valuedOptions=Object.freeze(["--workloads","--sessions","--criteria","--implementations","--root","--file","--language"]),plainOptions=Object.freeze(["--json"]);
 
 /** 🏳️ The option names `repo concurrency` accepts, so the operations catalogue can be checked against the parser. */
 export function concurrencyOptionNamesV1():{valued:readonly string[];plain:readonly string[]}{return {valued:valuedOptions,plain:plainOptions};}
@@ -32,7 +32,7 @@ export function concurrencyArgumentsV1(args:readonly string[]):ConcurrencyArgume
   else if(plain.has(name)&&cut<0)flags.add(name);
   else throw Error(both(`Unknown concurrency option: ${argument}`,`Unbekannte Option für concurrency: ${argument}`));
  }
- const list=(name:string)=>values[name]?.split(",").filter(Boolean),chosen=list("--implementations")??[...tools],language=values["--lang"],picked=list("--workloads");
+ const list=(name:string)=>values[name]?.split(",").filter(Boolean),chosen=list("--implementations")??[...tools],language=values["--language"],picked=list("--workloads");
  for(const tool of chosen)if(!tools.includes(tool as IncrementalToolV1))throw Error(both(`Unknown implementation: ${tool} (${buildBackendAlternationV1()})`,`Unbekannte Implementierung: ${tool} (${buildBackendAlternationV1()})`));
  if(language!==undefined&&language!=="en"&&language!=="de")throw Error(both(`Unknown language: ${language} (en|de)`,`Unbekannte Sprache: ${language} (en|de)`));
  const count=values["--sessions"]===undefined?undefined:Number(values["--sessions"]);

@@ -767,7 +767,7 @@
       "cache": true,
       "options": {
         "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript",
-        "command": "repo ./📜️script.ts generate scale-fixture",
+        "command": "repo generate scale-fixture",
         "forwardAllArgs": true
       }
     },
@@ -791,7 +791,7 @@
       "outputs": [],
       "options": {
         "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript",
-        "command": "repo ./📜️script.ts scale-fixture check",
+        "command": "repo scale-fixture check",
         "forwardAllArgs": true
       }
     },

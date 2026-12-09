@@ -1,0 +1,6019 @@
+{
+ "_comment": "Cases of the memory safety law of the host warden (2026-12-06). `expect` is written by the independent Python oracle (python3 🐍️.py --write 🔣️.json), never by the TypeScript implementation.",
+ "cases": [
+  {
+   "name": "calm: compressed 30 percent and swap 5 percent end nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 6000,
+    "swapUsedMegabytes": 800,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 4900,
+    "pressure": "normal",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 900,
+     "suspended": true,
+     "suspendedSeconds": 900,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "calm",
+     "hold": false,
+     "trigger": null,
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "guard: compressed 52 percent ends no suspended subject, a paused subject sitting compressed is the relief working",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 8520,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 900,
+     "suspended": true,
+     "suspendedSeconds": 45,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 700,
+     "suspended": true,
+     "suspendedSeconds": 5,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p3",
+      "reason": "guard"
+     }
+    ]
+   },
+   "expect": {
+    "safety": {
+     "depth": 1,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p3",
+       "reason": "guard"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: compressed 63 percent terminates managed work, suspended first, never suspends or resumes",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 300,
+    "swapUsedMegabytes": 2000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10300,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "slice-worker",
+     "rank": 50,
+     "elapsedSeconds": 2000,
+     "megabytes": 3000,
+     "suspended": true,
+     "suspendedSeconds": 100,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 60,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 120,
+     "megabytes": 1400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p4",
+     "pid": 4,
+     "kind": "granted",
+     "rank": 50,
+     "elapsedSeconds": 90,
+     "megabytes": 400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "interactiveService": true
+    },
+    {
+     "id": "p5",
+     "pid": 5,
+     "kind": "mcp",
+     "rank": 50,
+     "elapsedSeconds": 90,
+     "megabytes": 60,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": false,
+     "service": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p2",
+      "reason": "danger"
+     },
+     {
+      "action": "resume",
+      "id": "p1",
+      "reason": "calm"
+     },
+     {
+      "action": "resume",
+      "id": "p5",
+      "reason": "calm"
+     }
+    ]
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2108,
+     "terminate": [
+      {
+       "id": "p1",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "resume",
+       "id": "p5",
+       "reason": "calm"
+      },
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: swap 41 percent alone",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 6800,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 3000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 500,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 500,
+     "megabytes": 2600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 500,
+     "megabytes": 3000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: compressed plus swap 90 percent while each stays below its own danger line",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 4700,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10100,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "vitest",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 2000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "vitest",
+     "rank": 50,
+     "elapsedSeconds": 900,
+     "megabytes": 2000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "vitest",
+     "rank": 50,
+     "elapsedSeconds": 50,
+     "megabytes": 2000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 1,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: a sustained swap-out rate under memory pressure with compressed memory below every ceiling",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 1500,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 4000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 2750
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 40,
+     "megabytes": 1900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "swap-churn"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "churn alone with a normal kernel and low memory ends nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9000,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 3000,
+    "pressure": "normal",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "calm",
+     "hold": false,
+     "trigger": null,
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: the last-resort stage goes last, infrastructure, interactive and service never",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 200,
+    "swapUsedMegabytes": 3000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 11000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "stage",
+     "rank": 50,
+     "elapsedSeconds": 3000,
+     "megabytes": 300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "lastResort": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "graph",
+     "rank": 50,
+     "elapsedSeconds": 3000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "infrastructure": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 3000,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p4",
+     "pid": 4,
+     "kind": "granted",
+     "rank": 50,
+     "elapsedSeconds": 10,
+     "megabytes": 1200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "interactiveService": true
+    },
+    {
+     "id": "p5",
+     "pid": 5,
+     "kind": "mcp",
+     "rank": 50,
+     "elapsedSeconds": 10,
+     "megabytes": 90,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": false,
+     "service": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 1500,
+     "terminate": [
+      {
+       "id": "p3",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: the processes already ended count as freed and nothing further is terminated",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 300,
+    "swapUsedMegabytes": 2000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10300,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 60,
+     "megabytes": 9000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 60,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false,
+    "pending": {
+     "p9": 9000
+    }
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2108,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: at most memoryTerminateMaximumPerTick subjects per tick",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 100,
+    "swapUsedMegabytes": 9000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 13000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 400
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 101,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 102,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 103,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p4",
+     "pid": 4,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 104,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p5",
+     "pid": 5,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 105,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p6",
+     "pid": 6,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 106,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p7",
+     "pid": 7,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 107,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p8",
+     "pid": 8,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 108,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p9",
+     "pid": 9,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 109,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p10",
+     "pid": 10,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 110,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p11",
+     "pid": 11,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 111,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p12",
+     "pid": 12,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 112,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p13",
+     "pid": 13,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 113,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p14",
+     "pid": 14,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 114,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p15",
+     "pid": 15,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 115,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p16",
+     "pid": 16,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 116,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p17",
+     "pid": 17,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 117,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p18",
+     "pid": 18,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 118,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p19",
+     "pid": 19,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 119,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p20",
+     "pid": 20,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 120,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p21",
+     "pid": 21,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 121,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p22",
+     "pid": 22,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 122,
+     "megabytes": 540,
+     "suspended": true,
+     "suspendedSeconds": 60,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 10532,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p4",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p6",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p8",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p10",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p12",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p14",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p16",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p18",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p20",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p22",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p1",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p3",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p5",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p7",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p9",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p4",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p6",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p8",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p10",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p12",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p14",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p16",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p18",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p20",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p22",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p5",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p7",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p9",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a running subject below the victim minimum is spared, a suspended one of any size is not",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 300,
+    "swapUsedMegabytes": 2000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10300,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 60,
+     "megabytes": 5,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 60,
+     "megabytes": 4,
+     "suspended": true,
+     "suspendedSeconds": 2,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 60,
+     "megabytes": 3000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p3",
+      "reason": "danger"
+     }
+    ]
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2108,
+     "terminate": [
+      {
+       "id": "p3",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "steady high swap: 7 GB of swap with 9 GB available, nothing swapping and no growth, ends nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9200,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 9,
+    "compressedMegabytes": 3000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 60,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "steady high swap with low available memory but no churn and no growth ends nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 3000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: swap-out churn with growing swap and low available memory terminates the large subject, never the 60 MB driver",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 120,
+    "compressedMegabytes": 3000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 600,
+    "compressedOwnedMegabytes": 5000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 60,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 90,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p4",
+     "pid": 4,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 2904,
+     "terminate": [
+      {
+       "id": "p3",
+       "trigger": "swap-ceiling"
+      },
+      {
+       "id": "p4",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p4",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: the victims cover the deficit by size, the floor of 5 percent of the deficit spares a 140 MB subject while larger ones exist",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 9000,
+    "swapOutMegabytesPerSecond": 120,
+    "compressedMegabytes": 3000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 600,
+    "compressedOwnedMegabytes": 6000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 140,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 10,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 3500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 4200,
+     "terminate": [
+      {
+       "id": "p3",
+       "trigger": "swap-ceiling"
+      },
+      {
+       "id": "p2",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "release: the pressure stopped 30 seconds ago, the law holds guard and terminates nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9200,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 3000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false,
+    "quietSeconds": 30
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "release: the pressure stopped 90 seconds ago, the law releases",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9200,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 3000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false,
+    "quietSeconds": 90
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: a build below an MCP server (underService) is a victim once it holds 256 MB, the MCP server itself and a small helper below it are not, a service that owns its own scope is never",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 300,
+    "swapUsedMegabytes": 2000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 10300,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "slice-worker",
+     "rank": 50,
+     "elapsedSeconds": 4000,
+     "megabytes": 4300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "service": true,
+     "underService": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 10,
+     "megabytes": 90,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "service": true,
+     "underService": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "mcp",
+     "rank": 50,
+     "elapsedSeconds": 40000,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "service": true
+    },
+    {
+     "id": "p4",
+     "pid": 4,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 20,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": [
+     {
+      "action": "resume",
+      "id": "p1",
+      "reason": "calm"
+     },
+     {
+      "action": "resume",
+      "id": "p3",
+      "reason": "calm"
+     }
+    ]
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2108,
+     "terminate": [
+      {
+       "id": "p1",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "resume",
+       "id": "p3",
+       "reason": "calm"
+      },
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: the largest build consumers are the victims and a door below the victim floor is never one, even suspended",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10500,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 60,
+     "suspended": true,
+     "suspendedSeconds": 300,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2100,
+     "terminate": [
+      {
+       "id": "p3",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "guard: a long suspended subject with a footprint below the victim floor is kept",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 8520,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 64,
+     "suspended": true,
+     "suspendedSeconds": 45,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 700,
+     "suspended": true,
+     "suspendedSeconds": 45,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1024
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 1,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: a run that holds no admission yet waits in the queue and is never a victim, however large and long suspended",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10500,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 900,
+     "suspended": true,
+     "suspendedSeconds": 900,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 800,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "calm: a compression our own processes did not cause (a quarter or less of it) raises no ceiling and ends nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 7000,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10500,
+    "pressure": "normal",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 900
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 700,
+     "suspended": true,
+     "suspendedSeconds": 300,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1024
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: a compression our own processes caused (a quarter or more of it) is relieved by ending the largest",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10500,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 4000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 700,
+     "suspended": true,
+     "suspendedSeconds": 300,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1024
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 800,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "guard hold only: stale swap 7 GB, a brief warn spike ended 30 seconds ago, a subject suspended beyond the brief limit stays suspended (no termination)",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9200,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 3000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 2500,
+     "suspended": true,
+     "suspendedSeconds": 120,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false,
+    "quietSeconds": 30
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: the panic case, 12.9 GiB compressed and 9 GB swap, the host is exhausted so the suspended subject is terminated by the ranking",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 500,
+    "swapUsedMegabytes": 9000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 13210,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "slice-worker",
+     "rank": 50,
+     "elapsedSeconds": 2000,
+     "megabytes": 2500,
+     "suspended": true,
+     "suspendedSeconds": 120,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 60,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 120,
+     "megabytes": 1400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p4",
+     "pid": 4,
+     "kind": "granted",
+     "rank": 50,
+     "elapsedSeconds": 90,
+     "megabytes": 400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "interactiveService": true
+    },
+    {
+     "id": "p5",
+     "pid": 5,
+     "kind": "mcp",
+     "rank": 50,
+     "elapsedSeconds": 90,
+     "megabytes": 60,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": false,
+     "service": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p2",
+      "reason": "danger"
+     },
+     {
+      "action": "resume",
+      "id": "p1",
+      "reason": "calm"
+     },
+     {
+      "action": "resume",
+      "id": "p5",
+      "reason": "calm"
+     }
+    ]
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 4800,
+     "terminate": [
+      {
+       "id": "p1",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "resume",
+       "id": "p5",
+       "reason": "calm"
+      },
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "swap-exhausted: 2026-12-06 host with swap 87 percent full and an unattributed holder ends managed work",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 7124,
+    "swapOutMegabytesPerSecond": 200,
+    "compressedMegabytes": 7184,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1059,
+    "swapVolumeFreeMegabytes": 4200,
+    "compressedOwnedMegabytes": 7154
+   },
+   "subjects": [
+    {
+     "id": "b1",
+     "pid": 11,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "b2",
+     "pid": 12,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 2100,
+     "terminate": [
+      {
+       "id": "b1",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "b1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "swap-exhausted: a nearly full swap with little backing memory ends nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9000,
+    "swapUsedMegabytes": 900,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 500,
+    "pressure": "normal",
+    "swapFreeMegabytes": 100,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "b1",
+     "pid": 11,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "b2",
+     "pid": 12,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "calm",
+     "hold": false,
+     "trigger": null,
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "stale swap 6.2 of 7.2 GB, normal pressure, 2.8 GB available, no churn and a growable swap volume terminates nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2800,
+    "swapUsedMegabytes": 6260,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 5400,
+    "pressure": "normal",
+    "swapFreeMegabytes": 900,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "b1",
+     "pid": 11,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "b2",
+     "pid": 12,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "calm",
+     "hold": false,
+     "trigger": null,
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "stale swap 6.2 of 7.2 GB, normal pressure, 9 GB available, no churn and a full swap volume terminates nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 9000,
+    "swapUsedMegabytes": 6260,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 5400,
+    "pressure": "normal",
+    "swapFreeMegabytes": 900,
+    "swapVolumeFreeMegabytes": 4200,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "b1",
+     "pid": 11,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "b2",
+     "pid": 12,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "calm",
+     "hold": false,
+     "trigger": null,
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: real exhaustion, swap growing fast, critical pressure, low available memory and no room to grow ends managed work",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1200,
+    "swapUsedMegabytes": 7124,
+    "swapOutMegabytesPerSecond": 200,
+    "compressedMegabytes": 7184,
+    "pressure": "critical",
+    "swapFreeMegabytes": 100,
+    "swapVolumeFreeMegabytes": 4200,
+    "swapGrowthMegabytesPerMinute": 900
+   },
+   "subjects": [
+    {
+     "id": "b1",
+     "pid": 11,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "b2",
+     "pid": 12,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 2100,
+     "terminate": [
+      {
+       "id": "b1",
+       "trigger": "swap-ceiling"
+      },
+      {
+       "id": "b2",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "b1",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "b2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "release: a recovered host (46 percent available, normal pressure) holds guard and a leftover swap-out timer terminates nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 7454,
+    "swapUsedMegabytes": 7688,
+    "swapOutMegabytesPerSecond": 258,
+    "compressedMegabytes": 3000,
+    "pressure": "normal",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": true,
+    "quietSeconds": 30
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 1,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "pressure",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "stale swap: 6.7 GB swap in use, warn pressure, 20 percent available and a small compressor growth hold guard and end a granted worker nothing (no sustained swap-out, available above the guard line)",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3253,
+    "swapUsedMegabytes": 6680,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 4125,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedGrowthMegabytesPerMinute": 400
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "slice-worker",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1614,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true,
+     "grantMegabytes": 1792
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "swap-used",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 1,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-used",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "live swap: the same totals with the available memory below the guard line end the unadmitted worker",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 6680,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 4125,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedGrowthMegabytesPerMinute": 400
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "slice-worker",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1614,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "danger",
+    "hold": true,
+    "trigger": "swap-used",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 1614,
+     "terminate": [],
+     "suspend": [
+      "p1"
+     ],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "stale swap hovering at the guard line: 5.7 GB swap in use, warn pressure, 20 percent available, no growth and no swap-out hold nothing and end nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3253,
+    "swapUsedMegabytes": 5700,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 2000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "slice-worker",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1614,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true,
+     "grantMegabytes": 1792
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 0,
+     "trigger": null,
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "calm",
+     "hold": false,
+     "trigger": null,
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "live compressor growth with the same swap holds guard and ends nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3253,
+    "swapUsedMegabytes": 5700,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 2000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedGrowthMegabytesPerMinute": 900
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "slice-worker",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1614,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true,
+     "grantMegabytes": 1792
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 1,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": false,
+     "resumeBlocked": false,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "guard",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "run 9 incident 2026-12-07: swap-churn with stale swap and no growth ends one root at most and never the 260 MB door",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 1500,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 4000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 2750
+   },
+   "subjects": [
+    {
+     "id": "door",
+     "pid": 17597,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 260,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 512,
+     "admission": 1
+    },
+    {
+     "id": "p95453",
+     "pid": 95453,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p97064",
+     "pid": 97064,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [
+      {
+       "id": "p95453",
+       "trigger": "swap-churn"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p95453",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a ceiling with the compressed memory still growing ends the roots up to what they can relieve, never the 260 MB door",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2600,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 7900,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 400,
+    "compressedOwnedMegabytes": 7450
+   },
+   "subjects": [
+    {
+     "id": "door",
+     "pid": 17597,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 260,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 512,
+     "admission": 1
+    },
+    {
+     "id": "p95453",
+     "pid": 95453,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p97064",
+     "pid": 97064,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 3300,
+     "terminate": [
+      {
+       "id": "p95453",
+       "trigger": "swap-ceiling"
+      },
+      {
+       "id": "p97064",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p95453",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p97064",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "swap-churn suspends a growing subject instead of ending it and ends nothing else in that tick",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 1500,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 4000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "growing": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "door",
+     "pid": 17597,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 260,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 512,
+     "admission": 1
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [
+      "p1"
+     ],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a ceiling with stale swap and the run 9 roots ends one root and spares the 260 MB door",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2600,
+    "swapUsedMegabytes": 7000,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 7900,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 7450
+   },
+   "subjects": [
+    {
+     "id": "door",
+     "pid": 17597,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 260,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 512,
+     "admission": 1
+    },
+    {
+     "id": "p95453",
+     "pid": 95453,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p97064",
+     "pid": 97064,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 3300,
+     "terminate": [
+      {
+       "id": "p95453",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p95453",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a critical slice worker with the most sunk progress is spared while a non-critical subject covers the deficit, whatever its size",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 3000,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 11000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 9000,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 1200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2808,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: with only critical subjects left the critical one is paused first, never ended in the same tick",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 3000,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 11000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 9000,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2500,
+     "terminate": [],
+     "suspend": [
+      "p1"
+     ],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a critical subject suspended and not exhausted stays paused while the non-critical one is ended",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 3000,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 11000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 9000,
+     "megabytes": 2500,
+     "suspended": true,
+     "suspendedSeconds": 30,
+     "canSuspend": false,
+     "canCancel": true,
+     "capCritical": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2808,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: of two non-critical subjects the one with the least sunk progress goes first, then the larger",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2500,
+    "swapUsedMegabytes": 3000,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 11000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 5000,
+     "megabytes": 2000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 50,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 50,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2808,
+     "terminate": [
+      {
+       "id": "p1",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "swap-churn whose swap is not ours (managed nonresident 100 of 6000 MB) ends and pauses nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2000,
+    "swapUsedMegabytes": 6000,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 4000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "nonresidentMegabytes": 100,
+     "growing": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "nonresidentMegabytes": 0
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1904,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "swap-churn whose swap is ours (managed nonresident 4000 of 6000 MB) ends the victim as before",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2000,
+    "swapUsedMegabytes": 6000,
+    "swapOutMegabytesPerSecond": 300,
+    "compressedMegabytes": 4000,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 400,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "nonresidentMegabytes": 4000
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "nonresidentMegabytes": 0
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1904,
+     "terminate": [
+      {
+       "id": "p1",
+       "trigger": "swap-churn"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run 12 incident 2026-12-07: swap ceiling at 637 MB/s and critical pressure with 6.5 GB swap held by unmanaged consumers never ends a 375 MB root within its 2925 MB grant",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2544,
+    "swapUsedMegabytes": 6600,
+    "swapOutMegabytesPerSecond": 637,
+    "compressedMegabytes": 5000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 600,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p91517",
+     "pid": 91517,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 5300,
+     "megabytes": 375,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 2925,
+     "nonresidentMegabytes": 40
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 2129,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "run 13 incident 2026-12-07: swap ceiling at 391 MB/s and critical pressure with 631 MB of 8.6 GB backing held by our work never ends the 340 MB door root within its 512 MB grant and pauses nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2194,
+    "swapUsedMegabytes": 2460,
+    "swapOutMegabytesPerSecond": 391.5,
+    "compressedMegabytes": 6121,
+    "compressedOwnedMegabytes": 631,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1635,
+    "swapVolumeFreeMegabytes": 24667
+   },
+   "subjects": [
+    {
+     "id": "p26139",
+     "pid": 26139,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 180,
+     "megabytes": 340,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": false,
+     "door": true,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p30055",
+     "pid": 30055,
+     "kind": "foreign-git-read",
+     "rank": 40,
+     "elapsedSeconds": 20,
+     "megabytes": 573,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    },
+    {
+     "id": "p27143",
+     "pid": 27143,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1946,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "missing probe: an unknown managed share pauses the critical subject and ends nothing at the swap ceiling, the door root included",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2194,
+    "swapUsedMegabytes": 2460,
+    "swapOutMegabytesPerSecond": 391.5,
+    "compressedMegabytes": 6121,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1635,
+    "swapVolumeFreeMegabytes": 24667
+   },
+   "subjects": [
+    {
+     "id": "p26139",
+     "pid": 26139,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 180,
+     "megabytes": 340,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": false,
+     "door": true,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p30055",
+     "pid": 30055,
+     "kind": "foreign-git-read",
+     "rank": 40,
+     "elapsedSeconds": 20,
+     "megabytes": 573,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    },
+    {
+     "id": "p27143",
+     "pid": 27143,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1946,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [
+      "p27143"
+     ],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p27143",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "door root: a door root that is not marked cancellable by its flag alone is never a victim under real swap exhaustion, its descendants are",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2194,
+    "swapUsedMegabytes": 5000,
+    "swapOutMegabytesPerSecond": 391.5,
+    "compressedMegabytes": 6121,
+    "compressedOwnedMegabytes": 5000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 300,
+    "swapVolumeFreeMegabytes": 24667
+   },
+   "subjects": [
+    {
+     "id": "p26139",
+     "pid": 26139,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 180,
+     "megabytes": 340,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "door": true,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p30055",
+     "pid": 30055,
+     "kind": "foreign-git-read",
+     "rank": 40,
+     "elapsedSeconds": 20,
+     "megabytes": 573,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    },
+    {
+     "id": "p27143",
+     "pid": 27143,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1946,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [
+      "p27143"
+     ],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p27143",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run 13 incident 2026-12-07: swap ceiling at 391 MB/s and critical pressure with 631 MB of 8.6 GB backing held by our work never ends the 340 MB door root within its 512 MB grant and pauses nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2194,
+    "swapUsedMegabytes": 2460,
+    "swapOutMegabytesPerSecond": 391.5,
+    "compressedMegabytes": 6121,
+    "compressedOwnedMegabytes": 631,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1635,
+    "swapVolumeFreeMegabytes": 24667
+   },
+   "subjects": [
+    {
+     "id": "p26139",
+     "pid": 26139,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 180,
+     "megabytes": 340,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": false,
+     "door": true,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p30055",
+     "pid": 30055,
+     "kind": "foreign-git-read",
+     "rank": 40,
+     "elapsedSeconds": 20,
+     "megabytes": 573,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    },
+    {
+     "id": "p27143",
+     "pid": 27143,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1946,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "missing probe: an unknown managed share pauses the critical subject and ends nothing at the swap ceiling, the door root included",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2194,
+    "swapUsedMegabytes": 2460,
+    "swapOutMegabytesPerSecond": 391.5,
+    "compressedMegabytes": 6121,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1635,
+    "swapVolumeFreeMegabytes": 24667
+   },
+   "subjects": [
+    {
+     "id": "p26139",
+     "pid": 26139,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 180,
+     "megabytes": 340,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": false,
+     "door": true,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p30055",
+     "pid": 30055,
+     "kind": "foreign-git-read",
+     "rank": 40,
+     "elapsedSeconds": 20,
+     "megabytes": 573,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    },
+    {
+     "id": "p27143",
+     "pid": 27143,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1946,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [
+      "p27143"
+     ],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p27143",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "door root: with a managed share of the backing above 25 percent the door root flagged as door is never a victim, only a descendant is ended",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2194,
+    "swapUsedMegabytes": 5000,
+    "swapOutMegabytesPerSecond": 391.5,
+    "compressedMegabytes": 6121,
+    "compressedOwnedMegabytes": 5000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 300,
+    "swapVolumeFreeMegabytes": 24667
+   },
+   "subjects": [
+    {
+     "id": "p26139",
+     "pid": 26139,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 180,
+     "megabytes": 340,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "door": true,
+     "grantMegabytes": 512
+    },
+    {
+     "id": "p30055",
+     "pid": 30055,
+     "kind": "foreign-git-read",
+     "rank": 40,
+     "elapsedSeconds": 20,
+     "megabytes": 573,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    },
+    {
+     "id": "p27143",
+     "pid": 27143,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 900,
+     "megabytes": 1946,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capCritical": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [
+      "p27143"
+     ],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p27143",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "run 14 incident 2026-12-07: swap-churn at warn pressure with 3.5 GB available after the pause only keeps pausing, a suspended pool-child is never ended whatever its age, and its compressed memory counts as relieved, not as managed share",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3488,
+    "swapUsedMegabytes": 3300,
+    "swapOutMegabytesPerSecond": 158.68,
+    "compressedMegabytes": 6000,
+    "compressedOwnedMegabytes": 3600,
+    "pressure": "warn",
+    "swapFreeMegabytes": 900,
+    "swapVolumeFreeMegabytes": 24000
+   },
+   "subjects": [
+    {
+     "id": "p16076",
+     "pid": 16076,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 400,
+     "megabytes": 1235,
+     "nonresidentMegabytes": 1200,
+     "suspended": true,
+     "suspendedSeconds": 5,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p15377",
+     "pid": 15377,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 500,
+     "megabytes": 2071,
+     "nonresidentMegabytes": 2000,
+     "suspended": true,
+     "suspendedSeconds": 5,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 2048
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "relief: pausing never raises the managed share, a host whose compressed memory is all ours but suspended ends no runner at swap-churn",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3488,
+    "swapUsedMegabytes": 3300,
+    "swapOutMegabytesPerSecond": 158.68,
+    "compressedMegabytes": 6000,
+    "compressedOwnedMegabytes": 3200,
+    "pressure": "warn",
+    "swapFreeMegabytes": 900,
+    "swapVolumeFreeMegabytes": 24000
+   },
+   "subjects": [
+    {
+     "id": "p16076",
+     "pid": 16076,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 400,
+     "megabytes": 1235,
+     "nonresidentMegabytes": 1200,
+     "suspended": true,
+     "suspendedSeconds": 5,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p15377",
+     "pid": 15377,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 500,
+     "megabytes": 2071,
+     "nonresidentMegabytes": 2000,
+     "suspended": true,
+     "suspendedSeconds": 5,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 2048
+    },
+    {
+     "id": "p9",
+     "pid": 9,
+     "kind": "pool-child",
+     "rank": 60,
+     "elapsedSeconds": 300,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "growing": false
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "run 14 livelock 2026-12-07: a pause the swap-out rate did not answer is ended, the critical slice worker (3.8 GB, 2.7 GB available, swap-churn) keeps running and is neither paused nor ended",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2800,
+    "swapUsedMegabytes": 3300,
+    "swapOutMegabytesPerSecond": 158,
+    "compressedMegabytes": 6000,
+    "compressedOwnedMegabytes": 3600,
+    "pressure": "warn",
+    "swapFreeMegabytes": 900,
+    "swapVolumeFreeMegabytes": 24000
+   },
+   "subjects": [
+    {
+     "id": "p4657",
+     "pid": 4657,
+     "kind": "slice-worker",
+     "rank": 60,
+     "elapsedSeconds": 2400,
+     "megabytes": 3846,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "capCritical": true,
+     "pauseIneffective": true
+    }
+   ],
+   "input": {
+    "swapSustained": true
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "swap",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-churn",
+     "deficitMegabytes": 1024,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-churn",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "run 16 2026-12-07 15:20: 1981 MB of ours out of 14319 MB compressed or swapped (5785 plus 8534) is 14 percent, below a quarter: the compression and swap are not ours, nothing of ours is ended",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 8534,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 5785,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 1981
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 700,
+     "suspended": true,
+     "suspendedSeconds": 300,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1024
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 800,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "run 16 2026-12-07 15:20 with 4300 MB of ours in the same 14319 MB (30 percent): the compression and swap are ours and the worker is still ended",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 8534,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 5785,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedOwnedMegabytes": 4300
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 700,
+     "suspended": true,
+     "suspendedSeconds": 300,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1024
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "local-unit",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "swap-ceiling",
+     "deficitMegabytes": 800,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "swap-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "swap-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a subject within its grant is never ended while ending it cannot relieve the deficit; the verdict reports what nothing owned can help",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10500,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 322,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1549
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 420,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1500
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 0,
+     "terminate": [],
+     "suspend": [],
+     "helplessMegabytes": 1566,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": []
+    }
+   }
+  },
+  {
+   "name": "danger: the largest consumer over its grant goes first, whatever its sunk progress",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10500,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 10,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1400
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 9000,
+     "megabytes": 2200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1000
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2308,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: repo-mcp:install is protected even when it is the largest consumer over its grant",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10500,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 50,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 1000,
+     "label": "repo-mcp:install"
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 2200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 2000
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2200,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a subject within its grant is ended when it alone clears the deficit",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10500,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 2300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 2500
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "grantMegabytes": 900
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2308,
+     "terminate": [],
+     "suspend": [
+      "p1"
+     ],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a subject that relieves less than a tenth of the deficit is skipped while the others clear it",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 13000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 512
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 5,
+     "megabytes": 340,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 3000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 200,
+     "megabytes": 1900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 4808,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p3",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a subject that relieves less than a tenth of the deficit is ended when the set together clears the deficit only with it",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 13000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 512
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 5,
+     "megabytes": 340,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 4600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 4808,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p1",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a foreign read is ended after every subject of ours and only when the set together clears the deficit",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 13000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 512
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "foreign-git-read",
+     "rank": 50,
+     "elapsedSeconds": 5,
+     "megabytes": 520,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 2600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 2400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 4808,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p3",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a foreign read that the others cannot make up for is ended last",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 900,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 13000,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 512
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "foreign-git-read",
+     "rank": 50,
+     "elapsedSeconds": 5,
+     "megabytes": 520,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 4400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 4808,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p1",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger 2026-12-09: the youngest subjects within their grants are never ended while a subject without a grant and one over its grant are left",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1623,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10535,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 512
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 315,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 2264
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 60,
+     "megabytes": 300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 1549
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 900,
+     "megabytes": 2600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p4",
+     "pid": 4,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 800,
+     "megabytes": 2200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 1500
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2343,
+     "terminate": [
+      {
+       "id": "p3",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: ungranted before over-grant, then the largest footprint beyond the grant",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1623,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10535,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 512
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 3000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 1500
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 2100,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 500
+    },
+    {
+     "id": "p3",
+     "pid": 3,
+     "kind": "bun-eval",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 1800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2343,
+     "terminate": [
+      {
+       "id": "p3",
+       "trigger": "compressed-ceiling"
+      },
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p3",
+       "reason": "danger"
+      },
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: only subjects within their grants are paused, not ended, while the host is not dire",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1623,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10535,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 512
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 2264
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 50,
+     "megabytes": 3000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 4000
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2343,
+     "terminate": [],
+     "suspend": [
+      "p2",
+      "p1"
+     ],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "suspend",
+       "id": "p2",
+       "reason": "danger"
+      },
+      {
+       "action": "suspend",
+       "id": "p1",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "danger: a dire host ends a subject within its grant instead of pausing it",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 300,
+    "swapUsedMegabytes": 1000,
+    "swapOutMegabytesPerSecond": 64,
+    "compressedMegabytes": 10535,
+    "pressure": "critical",
+    "swapFreeMegabytes": 1000,
+    "swapVolumeFreeMegabytes": 40000,
+    "compressedGrowthMegabytesPerMinute": 512
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 1,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 100,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 2264
+    },
+    {
+     "id": "p2",
+     "pid": 2,
+     "kind": "cargo",
+     "rank": 50,
+     "elapsedSeconds": 50,
+     "megabytes": 3000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 4000
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "expect": {
+    "safety": {
+     "depth": 2,
+     "trigger": "compressed-ceiling",
+     "deficitMegabytes": 2343,
+     "terminate": [
+      {
+       "id": "p2",
+       "trigger": "compressed-ceiling"
+      }
+     ],
+     "suspend": [],
+     "helplessMegabytes": 0,
+     "suspendBlocked": true,
+     "resumeBlocked": true,
+     "underServiceMinimumMegabytes": 256
+    },
+    "applied": {
+     "level": "danger",
+     "hold": true,
+     "trigger": "compressed-ceiling",
+     "actions": [
+      {
+       "action": "cancel",
+       "id": "p2",
+       "reason": "danger"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

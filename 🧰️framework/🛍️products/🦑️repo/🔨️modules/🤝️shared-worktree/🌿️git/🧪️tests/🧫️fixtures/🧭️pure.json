@@ -1,0 +1,204 @@
+{
+ "version": 1,
+ "realm": [
+  {
+   "path": ".cache/f/index-base",
+   "expect": true
+  },
+  {
+   "path": ".cache/f/index/a/b.txt",
+   "expect": true
+  },
+  {
+   "path": ".cache/f/index",
+   "expect": false
+  },
+  {
+   "path": ".cache/f/state.json",
+   "expect": false
+  },
+  {
+   "path": ".cache/f/indexed/a",
+   "expect": false
+  },
+  {
+   "path": "src/index",
+   "expect": false
+  },
+  {
+   "path": "a.txt",
+   "expect": false
+  },
+  {
+   "path": ".cache/f/index/",
+   "expect": true
+  }
+ ],
+ "branches": [
+  {
+   "path": ".git/HEAD",
+   "expect": true
+  },
+  {
+   "path": ".git/refs/heads/main",
+   "expect": true
+  },
+  {
+   "path": ".git/refs/heads/a/b",
+   "expect": true
+  },
+  {
+   "path": ".git/refs/remotes/origin/main",
+   "expect": false
+  },
+  {
+   "path": ".git/refs/tags/v1",
+   "expect": false
+  },
+  {
+   "path": ".git/packed-refs",
+   "expect": false
+  },
+  {
+   "path": ".git/HEADX",
+   "expect": false
+  },
+  {
+   "path": "src/.git/HEAD",
+   "expect": false
+  }
+ ],
+ "retries": [
+  {
+   "attempts": 0,
+   "expect": 1000
+  },
+  {
+   "attempts": 1,
+   "expect": 1000
+  },
+  {
+   "attempts": 2,
+   "expect": 2000
+  },
+  {
+   "attempts": 3,
+   "expect": 4000
+  },
+  {
+   "attempts": 4,
+   "expect": 8000
+  },
+  {
+   "attempts": 5,
+   "expect": 16000
+  },
+  {
+   "attempts": 6,
+   "expect": 30000
+  },
+  {
+   "attempts": 10,
+   "expect": 30000
+  },
+  {
+   "attempts": 20,
+   "expect": 30000
+  }
+ ],
+ "candidates": [
+  {
+   "id": "windows",
+   "platform": "win32",
+   "environment": {
+    "PATH": "C:\\tools;C:\\bin",
+    "SEMIO_GIT": "D:\\g\\git.exe",
+    "ProgramFiles": "C:\\Program Files",
+    "ProgramFiles(x86)": "C:\\Program Files (x86)",
+    "LOCALAPPDATA": "C:\\Users\\w\\AppData\\Local"
+   },
+   "expect": [
+    "D:\\g\\git.exe",
+    "C:\\tools\\git.exe",
+    "C:\\tools\\git.cmd",
+    "C:\\bin\\git.exe",
+    "C:\\bin\\git.cmd",
+    "C:\\Program Files\\Git\\cmd\\git.exe",
+    "C:\\Program Files\\Git\\bin\\git.exe",
+    "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
+    "C:\\Program Files (x86)\\Git\\cmd\\git.exe",
+    "C:\\Program Files (x86)\\Git\\bin\\git.exe",
+    "C:\\Program Files (x86)\\Git\\mingw64\\bin\\git.exe",
+    "C:\\Users\\w\\AppData\\Local\\Programs\\Git\\cmd\\git.exe",
+    "C:\\Users\\w\\AppData\\Local\\Programs\\Git\\bin\\git.exe",
+    "C:\\Users\\w\\AppData\\Local\\Programs\\Git\\mingw64\\bin\\git.exe"
+   ]
+  },
+  {
+   "id": "darwin",
+   "platform": "darwin",
+   "environment": {
+    "PATH": "/usr/local/sbin:/opt/x"
+   },
+   "expect": [
+    "/usr/local/sbin/git",
+    "/opt/x/git",
+    "/usr/bin/git",
+    "/opt/homebrew/bin/git",
+    "/usr/local/bin/git",
+    "/Library/Developer/CommandLineTools/usr/bin/git",
+    "/Applications/Xcode.app/Contents/Developer/usr/bin/git"
+   ]
+  },
+  {
+   "id": "linux-empty",
+   "platform": "linux",
+   "environment": {
+    "PATH": ""
+   },
+   "expect": [
+    "/usr/bin/git",
+    "/usr/local/bin/git",
+    "/bin/git",
+    "/usr/local/git/bin/git",
+    "/snap/bin/git"
+   ]
+  },
+  {
+   "id": "linux-dup",
+   "platform": "linux",
+   "environment": {
+    "PATH": "/usr/bin:/usr/bin:/opt/y",
+    "SEMIO_GIT": "/usr/bin/git"
+   },
+   "expect": [
+    "/usr/bin/git",
+    "/opt/y/git",
+    "/usr/local/bin/git",
+    "/bin/git",
+    "/usr/local/git/bin/git",
+    "/snap/bin/git"
+   ]
+  },
+  {
+   "id": "windows-lowercase-path",
+   "platform": "win32",
+   "environment": {
+    "Path": "C:\\a;D:\\b"
+   },
+   "expect": [
+    "C:\\a\\git.exe",
+    "C:\\a\\git.cmd",
+    "D:\\b\\git.exe",
+    "D:\\b\\git.cmd",
+    "C:\\Program Files\\Git\\cmd\\git.exe",
+    "C:\\Program Files\\Git\\bin\\git.exe",
+    "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
+    "C:\\Program Files (x86)\\Git\\cmd\\git.exe",
+    "C:\\Program Files (x86)\\Git\\bin\\git.exe",
+    "C:\\Program Files (x86)\\Git\\mingw64\\bin\\git.exe"
+   ]
+  }
+ ],
+ "pinsHash": "4c7bc38fc560"
+}

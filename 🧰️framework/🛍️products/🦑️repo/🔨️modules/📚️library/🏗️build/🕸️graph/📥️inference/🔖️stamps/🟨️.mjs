@@ -7,6 +7,9 @@ import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+import { resolveLanguageV1 } from "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
+import { CATALOG_LANGUAGES_V1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
 declareFormatStampV1("graph.inferrers", schema);
 
@@ -72,7 +75,7 @@ export const inferrerStampPathV1 = (id) => "inferrer:" + id;
 /** 🏷️ The stamp one inferrer of the loaded protocol carries. */
 export function inferrerStampV1(id) {
   const row = protocol.inferrers[id];
-  if (row === undefined) throw Error("Declared inferrer required: " + id);
+  if (row === undefined) throw refuseBuildV1("invalid","graph.declared-inferrer-required",{id:String(id)});
   return row.stamp;
 }
 
@@ -108,7 +111,7 @@ export function readCapturedConformanceV1(document,{libraryRoot,read,shaOf,fileE
 }
 
 /** 🧮️ Settles the conformance stamp of every derived inferrer once per process: the local record of its closure, the fleet's, or one evaluation of the corpus; an inferrer without a stamp keeps the content facts of its files. Never fails and never waits longer than the evaluation limit. */
-export async function settleConformanceStampsV1({ libraryRoot, directory = conformanceDirectoryV1(), runners, fleet = fleetPort, signal, say = (process.env.SEMIO_GRAPH_PHASES === "1" ? (text) => process.stderr.write("[conformance] " + text + "\n") : undefined), language = process.env.SEMIO_LANGUAGE === "de" ? "de" : "en", timeoutMilliseconds } = {}) {
+export async function settleConformanceStampsV1({ libraryRoot, directory = conformanceDirectoryV1(), runners, fleet = fleetPort, signal, say = (process.env.SEMIO_GRAPH_PHASES === "1" ? (text) => process.stderr.write("[conformance] " + text + "\n") : undefined), language = resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language, timeoutMilliseconds } = {}) {
   const results = [];
   try {
     const loaded = runners ?? (await import("./🧮️conformance/🏃️runners/🟨️.mjs")).RUNNERS_V1;

@@ -257,6 +257,8 @@ export interface WindowChromeProps {
   /** 💸️ Chip row shrink-wraps to its chips (context menus). */
   readonly capFitContent?: boolean;
   readonly centerCap?: boolean;
+  /** 📏️ Reserves the cap row's height inside the clipping stack, so a content-sized frame (a footer panel) never clips its own header. */
+  readonly capReservesHeight?: boolean;
   /** 🔗️ Which frame edge the chip row docks to — `"bottom"` for panels that grow upward from a bottom anchor. */
   readonly capDock?: "top" | "bottom";
   readonly capSlot?: string;
@@ -403,6 +405,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
       stackDataAttrs,
       capFitContent = false,
       centerCap = false,
+      capReservesHeight = false,
       capDock = "top",
       capSlot = "window-chrome-cap",
       chipSlot = "window-chrome-chip-cap",
@@ -481,7 +484,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
           data-dock={capDock}
           data-ui-reveal-region="window-cap"
           data-dim
-          className={cn("pointer-events-none absolute inset-x-0 flex min-w-0 items-stretch bg-transparent", centerCap ? "justify-center" : "justify-between", capDock === "bottom" ? "bottom-0" : "top-0", capFitContent ? "w-fit max-w-full" : "w-full")}
+          className={cn("pointer-events-none flex min-w-0 items-stretch bg-transparent", capReservesHeight ? cn("relative col-start-1 row-start-1", capDock === "bottom" ? "self-end" : "self-start") : cn("absolute inset-x-0", capDock === "bottom" ? "bottom-0" : "top-0"), centerCap ? "justify-center" : "justify-between", capFitContent ? "w-fit max-w-full" : "w-full")}
           style={WINDOW_CHROME_CHIP_ROW_STYLE}
         >
           {titleChips ? (
@@ -530,7 +533,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
         data-frame-state={geometry.state}
         data-level={level}
         data-active={active ? "true" : undefined}
-        className={cn("relative flex min-h-0 min-w-0 flex-col overflow-clip bg-transparent text-foreground", stackClassName, className)}
+        className={cn("relative flex min-h-0 min-w-0 flex-col overflow-clip bg-transparent text-foreground", capReservesHeight && "grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]", stackClassName, className)}
         style={{ ...style, ...frameVars }}
         {...stackBindProps}
         {...stackDataAttrs}
@@ -545,7 +548,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
           data-window-frame-content
           data-frame-state={geometry.state}
           data-dim
-          className={cn("window-frame-content-plane relative min-h-0 flex-1 border-0", bodyClassName)}
+          className={cn("window-frame-content-plane relative min-h-0 flex-1 border-0", capReservesHeight && "col-start-1 row-start-1", bodyClassName)}
           style={{ ...bodyStyle, ...WINDOW_CHROME_BODY_PLANE_STYLE }}
         >
           <SurfaceScope level={contentLevel} fill={bodyFill}>

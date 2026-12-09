@@ -2,6 +2,7 @@
 //! wall base. Its profile is the section of the selected beam or column type of the library, else a baseboard; its material is the selected material, else the first of the project. The ghost is the band the sweep covers along the face; it turns to
 //! a warning when the model would refuse it. One click writes the sweep.
 
+use super::opening::HostIndex;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axis_length, axis_point_at, axis_tangent_at, project, P};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS, REJECTED, TYPE_MISSING};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
@@ -30,6 +31,16 @@ pub fn nearest_wall<'a>(snapshot: &'a ModelSnapshot, storey: &str, at: P, reach:
         })
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, id, wall, side)| (id, wall, side))
+}
+
+/// 🔎️ [`nearest_wall`] for the context's storey: through the [`HostIndex`] of the model once the context knows its identity, else by scanning.
+pub fn nearest_wall_of<'a>(ctx: &ToolContext<'a>, at: P, reach: f64) -> Option<(&'a String, &'a Wall, f64)> {
+    let storey = ctx.storey()?;
+    if ctx.identity.is_none() {
+        return nearest_wall(ctx.snapshot, storey, at, reach);
+    }
+    let hit = ctx.memo("host-index", storey, || HostIndex::of(ctx.snapshot, storey)).nearest(at, reach, true).0?;
+    ctx.snapshot.walls.get_key_value(&hit.host).map(|(id, wall)| (id, wall, hit.side))
 }
 
 /// ▭️ The profile of a new sweep: the section of the selected beam or column type, else a baseboard.
@@ -68,8 +79,7 @@ pub struct Sweeping {
 
 impl Sweeping {
     fn candidate(&self, ctx: &ToolContext<'_>, pointer: &Pointer) -> Option<Candidate> {
-        let storey = ctx.storey()?;
-        let (host, wall, side) = nearest_wall(ctx.snapshot, storey, pointer.at, pointer.tolerance * PICK_PIXELS)?;
+        let (host, wall, side) = nearest_wall_of(ctx, pointer.at, pointer.tolerance * PICK_PIXELS)?;
         let side = if side < 0.0 { WallSide::Right } else { WallSide::Left };
         let material = ctx.library_type(&ctx.snapshot.materials);
         let sweep = WallSweep { host: host.clone(), side, profile: profile_of(ctx), height: 0.0, inset: 0.0, material: material.clone().unwrap_or_default(), name: ctx.name_of(|labels| labels.kind_wall_sweep, ctx.snapshot.wall_sweeps.len()) };

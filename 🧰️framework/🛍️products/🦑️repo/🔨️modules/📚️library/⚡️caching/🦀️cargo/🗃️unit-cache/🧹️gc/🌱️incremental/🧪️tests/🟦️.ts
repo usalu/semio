@@ -8,7 +8,6 @@ import {fileURLToPath} from "node:url";
 import {validateJsonSchemaSubset} from "../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
-import {reclaimUnitStorageV1} from "../../🟦️.ts";
 import {collectIncrementalV1,incrementalLockPathV1,incrementalRootsV1,measureIncrementalV1,planIncrementalV1,tryLockSessionV1,type IncrementalInputV1,type IncrementalLockPortV1} from "../🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),schemaPath=join(here,"..","🧬️schema","🔣️.json");
@@ -77,20 +76,5 @@ test("cancellation stops a collection between sessions",async()=>{
 });
 
 test("the compiler lock probe reports a missing lock file",()=>{expect(tryLockSessionV1("/nonexistent/s-1-a.lock")).toBe(process.platform==="win32"?"unsupported":"missing");});
-
-test("reclaiming before a reservation refuses removes superseded sessions, keeps the newest and the recent, and a running collector makes the second caller return at once",async()=>{
- const store=mkdtempSync(join(tmpdir(),"sinc-")),root=join(store,"b","p","prototype","incremental"),hour=3_600_000;
- try{
-  const superseded=session(root,"a-1","s-1-aaa-h1",3*hour,40_000);session(root,"a-1","s-2-bbb-h2",2*hour,40_000);const other=session(root,"b-1","s-3-ccc-h3",1000,40_000);
-  mkdirSync(join(store,"u"),{recursive:true});
-  const lines:string[]=[];
-  await reclaimUnitStorageV1(store,1,{report:{language:"de",write:line=>lines.push(line)}});
-  expect(existsSync(superseded)).toBe(false);expect(existsSync(other)).toBe(true);
-  expect(lines.some(line=>line.includes("Inkrementsitzung"))).toBe(true);
-  const { tryClaimV1 } = await import("../../../🔒️lock/🟦️.ts");
-  const claim=tryClaimV1(join(store,"u","k"),"gc");
-  try{expect(claim).toBeDefined();expect(await reclaimUnitStorageV1(store,1)).toBe(0);}finally{claim?.release();}
- }finally{rmSync(store,{recursive:true,force:true});}
-});
 
 test("canonical lane discovery separates build profiles from marker namespaces and preserves explicit target ownership",()=>{const root=mkdtempSync(join(tmpdir(),"lane-scan-"));try{for(const path of fixture.discovery.directories)mkdirSync(join(root,path),{recursive:true});expect(new Ajv({strict:false}).validate({...schema, $ref:"#/definitions/Discovery"},fixture.discovery)).toBe(true);const found=incrementalRootsV1(root);expect(found.map(path=>path.slice(root.length+1).replaceAll("\\","/")).sort()).toEqual(fixture.discovery.expected);expect(existsSync(join(root,"u/l/d1/v/prototype/incremental"))).toBe(true);expect(existsSync(join(root,"u/l/d1/m/prototype/incremental"))).toBe(true);}finally{rmSync(root,{recursive:true,force:true});}});

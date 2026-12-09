@@ -1,13 +1,14 @@
 import {randomBytes} from "node:crypto";
 import {rmSync} from "node:fs";
 import {join} from "node:path";
-import {createCargoInvocationObservationV1,publishCargoInvocationObservationV1} from "../🚪️launcher/🧾️observation/🟦️.ts";
+import {createCargoInvocationObservationV1,publishCargoInvocationObservationV1} from "./🧾️observation/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {refuseProcessV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📖️texts/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {verifyCargoGeneratedSourcesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🦀️compiler/🟦️.ts";
 import type {DeferredCargoSourcesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
 import type {CargoCompilationGraphV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🕸️units/🟦️.ts";
+import { refuseLibraryProcessV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🔬️ Selects the command whose generated Rust Source awaits the compiler's attestation: JSON compiler messages are appended once before any `--`, since only they carry the build-script output directory and the dep-info that attest it. A human-readable message format cannot attest and is refused.
  * @see https://doc.rust-lang.org/cargo/reference/external-tools.html#json-messages */
@@ -23,7 +24,7 @@ export type CargoObservedInvocationV1=Readonly<{observer:ReturnType<typeof creat
 
 /** 👁️ Starts observing the exact command about to run; the roots come from the owned compiler environment. */
 export function observeCargoInvocationV1(command:readonly string[],environment:Readonly<Record<string,string|undefined>>,storageRoot:string):CargoObservedInvocationV1{
- if(!environment.CARGO_BUILD_BUILD_DIR||!environment.CARGO_HOME)throw Error("Owned Cargo provenance roots required");
+ if(!environment.CARGO_BUILD_BUILD_DIR||!environment.CARGO_HOME)throw refuseLibraryProcessV1("invalid","cargo.owned-cargo-provenance-roots-required");
  return{observer:createCargoInvocationObservationV1(),args:Object.freeze([...command]),builtAtMs:Date.now(),buildDirectory:requireNativeStoragePathV1(storageRoot,environment.CARGO_BUILD_BUILD_DIR),cargoHome:requireNativeStoragePathV1(storageRoot,environment.CARGO_HOME)};
 }
 

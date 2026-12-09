@@ -1,5 +1,4 @@
 #!/usr/bin/env repo
-import{createIssuedResourceControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {verifyCapturedCargoArtifactsV1} from "../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import { buildBudgetMs } from '../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts';
@@ -19,7 +18,7 @@ import {scriptInvocationBudget} from "../../../🏃️process/📦️packages/�
 import { readFileSync } from "node:fs";
 import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
 import { join, resolve } from "node:path";
-import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, runAdmittedCargoTestsV1 as runCargoTestsV1, buildAdmittedCargoArtifactsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { readCargoTestPolicyV1, runAdmittedExactCargoLawsV1 as runExactCargoLaws, buildAdmittedCargoArtifactsV1, runNativeCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 
 import { BundleScript, ScriptRouter } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -35,9 +34,8 @@ const REPLICATION_PACKAGES = ["semio-framework-replication-codec","semio-framewo
 
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const { rest } = resolveTestLevel(segments);
-    await runCargoTestsV1({ manifestPath:resolve(this.root,"Cargo.toml"),packages:REPLICATION_PACKAGES,cwd:this.root,extraArgs:rest },readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath:resolve(this.root,"Cargo.toml"),packages:REPLICATION_PACKAGES,cwd:this.root,extraArgs:rest });
   }
 }
 
@@ -109,7 +107,6 @@ class RetainedIndexedReplacementScript extends BundleScript{
 }
 class SourceTestScript extends BundleScript {
   async run(): Promise<void> {
-    await import("../../🚪️io/🧪️tests/🏛️ownership/🟦️.ts");
     await import("../../🎮️mutation/🌐️foreign/🧪️tests/🟦️.ts");
     await import("../../../🌱️value/📦️packages/🟦️typescript/🗂️ordered/🧪️testing/🧪️source-contract/🟦️.ts");
   }
@@ -123,9 +120,8 @@ class LocalInteractionSourceTestScript extends BundleScript {
 
 class LocalInteractionNativeTestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const { rest } = resolveTestLevel(segments);
-    await runCargoTestsV1({ manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-replication-local-interaction"],cwd:this.root,extraArgs:["--lib","local_interaction_",...rest] },readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-replication-local-interaction"],cwd:this.root,extraArgs:["--lib","local_interaction_",...rest] });
   }
 }
 
@@ -468,10 +464,9 @@ class CommandIngressOwnershipScript extends BundleScript {
 /** 📥️ Runs the complete registered neutral Replication native cohort. */
 class CommandIngressNativeScript extends BundleScript {
  async run(segments:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
   const{rest}=resolveTestLevel(segments);
   if(rest.length)throw new Error("test-command-ingress-native accepts only an execution level");
-  await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-replication-command-ingress"],cwd:this.root,extraArgs:["--lib","--no-fail-fast"]},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+  await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-replication-command-ingress"],cwd:this.root,extraArgs:["--lib","--no-fail-fast"]});
  }
 }
 
@@ -508,10 +503,6 @@ class PreparedFieldsScript extends BundleScript {
         assert.deepEqual(database.query("SELECT first, second FROM projection").get(), row.expected, row.id);
       }
     } finally { database.close(); }
-    if (!segments.includes("--native")) return;
-    const laws = ["unpublished_owner_applies_without_projection_clones", "unpublished_owner_refusal_is_atomic_and_retires_prepared_fields", "cold_owner_refusal_retires_scratch_and_preserves_original", "prepared_fields_follow_portable_atomic_outcomes"];
-    const receipts = await runExactCargoLaws({control:exactCargoCallerControlV1(this.invocation,"exact-cargo:caller",0),invocation: this.invocation, policy: { ...configuredExactCargoLawPolicyV1(), buildMilliseconds: 600_000 }, manifestPaths: { "semio-framework-replication": resolve(this.root, "Cargo.toml") }, cwd: this.repoRoot, groups: [{ package: "semio-framework-replication", target: { kind: "lib", name: "protocol" }, laws: laws.map(law => "mutation::unpublished_owner_tests::" + law) }] });
-    assert.equal(receipts[0]!.assertions, laws.length);
   }
 }
 

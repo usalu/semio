@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{availableParallelism}from"node:os";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
@@ -15,7 +16,7 @@ export function renderLeanSliceMessageV1(key,fields,environment=process.env){
  const tag=String(environment.SEMIO_LANGUAGE??"").toLowerCase(),languages=tag==="en"||tag==="de"?[tag]:["en","de"];
  return languages.map(language=>{
   const template=LEAN_SLICE_MESSAGES_V1[language][key];
-  if(template===undefined)throw Error("Closed lean slice message required: "+key);
+  if(template===undefined)throw refuseBuildV1("invalid","memory.closed-lean-slice-message-required",{key:String(key)});
   return template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]));
  });
 }
@@ -26,7 +27,7 @@ export function renderLeanSliceMessageV1(key,fields,environment=process.env){
  */
 export function leanSlicePlanV1({limitMegabytes,ceilingMegabytes=Infinity,cores=availableParallelism(),residentMegabytes=0,environment=process.env,policy=LEAN_SLICE_POLICY_V1}){
  const mode=String(environment[policy.modeEnvironment]??"auto").toLowerCase();
- if(!policy.modes.includes(mode))throw Error("Lean slice mode of "+policy.modes.join(", ")+" required: "+policy.modeEnvironment);
+ if(!policy.modes.includes(mode))throw refuseBuildV1("invalid","memory.lean-slice-mode-of-required",{modes:policy.modes.join(", "),modeEnvironment:String(policy.modeEnvironment)});
  const bounded=Number.isFinite(limitMegabytes),lean=mode==="on"||mode==="auto"&&bounded;
  if(!lean)return Object.freeze({lean:false,limitMegabytes:bounded?limitMegabytes:null,parentMegabytes:0,childMegabytes:0,children:0,ownersPerChild:0,loopsPerChild:0,fits:true});
  const parent=Math.max(policy.parentMegabytes,Math.ceil(residentMegabytes)),room=bounded?Math.floor((limitMegabytes-parent)/policy.childMegabytes):Infinity,cap=Math.max(policy.minimumChildren,Math.floor(cores)-policy.coreReserve),children=Math.min(cap,Math.max(policy.minimumChildren,room));

@@ -23,3 +23,10 @@ pub use interaction_domain::*;
 #[path = "../🪟️manifest-and-media/🦀️.rs"]
 mod manifest_and_media;
 pub use manifest_and_media::*;
+
+#[path = "../🖐️handcrafted-workspace/🦀️.rs"]
+mod handcrafted_workspace;
+pub use handcrafted_workspace::*;
+
+#[path = "../🖐️handcrafted-panels/🦀️.rs"]
+pub mod handcrafted_panels;

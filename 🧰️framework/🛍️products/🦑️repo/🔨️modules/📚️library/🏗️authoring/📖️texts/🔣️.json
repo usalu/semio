@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "authoring",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "command.new-file-s-already-present": {
+      "en": "new: {rel} — {verb} {count} file(s), {count2} already present.",
+      "de": "new: {rel} — {verb} {count} Datei(en), {count2} bereits vorhanden."
+    },
+    "command.new-crates-unmirror-file-s-manifest-s": {
+      "en": "new crates --unmirror: {size} file(s), {size2} manifest(s), {removedLeaves} mirror re-export(s) removed, {repointedChains} path(s) re-pointed, {addedImports} import(s) added, {removedModules} module(s) removed{value}.",
+      "de": "new crates --unmirror: {size} Datei(en), {size2} Manifest(e), {removedLeaves} Mirror-Re-Export(e) entfernt, {repointedChains} Pfad(e) neu verknüpft, {addedImports} Import(e) hinzugefügt, {removedModules} Modul(e) entfernt{value}."
+    }
+  }
+}

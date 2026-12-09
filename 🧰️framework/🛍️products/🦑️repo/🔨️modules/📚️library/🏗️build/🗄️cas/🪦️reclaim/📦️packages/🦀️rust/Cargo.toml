@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-cas-reclaim"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native reclaim of objects of the host content-addressed store: pins, leases, holders, keepers and the access ledger decide, one object at a time"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-cas-reclaim"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -3,7 +3,7 @@
 use crate::direct_manipulation::{is_placement_write, placement_edits, writes_for};
 use crate::{commit_writes, gesture_handles, insert_value_at_path, is_view_write, lane_events, live_set_fields, set_value_at_path, Gesture, LiveInvocation, LiveView, NormEdit, NormLiveEditor, NormRetainedEditor, NormTransient};
 use semio_framework_value::{DslValue, FromValue, ToValue};
-use semio_s_plugin_norm_compliance::{CheckReport, NormFamily};
+use semio_s_plugin_norm_compliance::{CheckReport, LiveRequest, NormFamily};
 use semio_s_plugin_norm_structural_scene::projection_kit::placements_of;
 use semio_s_plugin_norm_structural_scene::{EntityRef, Handle, StructuralScene};
 use std::time::Instant;
@@ -13,6 +13,11 @@ pub const DRAG_P95_MS: f64 = 12.0;
 pub const COMMIT_P95_MS: f64 = 400.0;
 pub const COLD_MS: f64 = 1000.0;
 const TOUCH_STEPS: usize = 60;
+
+/// 🪟️ The request of the one window the bench paints in: the owner of its retained evaluation; the command lanes run on the instance owner, as in the product.
+fn window() -> LiveRequest {
+    LiveRequest::painting(Some("latency-bench"))
+}
 
 /// 👆️ The frame budget of a touch drag in milliseconds: the strictest of the touch device classes (the tablet's), because a finger moves handles at the display rate.
 pub fn touch_drag_budget_ms() -> f64 {
@@ -191,7 +196,7 @@ where
     A::Snapshot: ToValue + FromValue + Clone,
 {
     let decode = |tree: &DslValue| <A::Snapshot as FromValue>::from_value(tree.clone()).ok();
-    let count = |tree: &DslValue| decode(tree).map_or(0, |doc| A::live_entities(&doc).len());
+    let count = |tree: &DslValue| decode(tree).map_or(0, |doc| A::live_entities(&doc, &crate::instance_request()).len());
     let mut tree = seed.to_value();
     let mut entities = count(&tree);
     for (name, rows) in collections(&tree) {
@@ -213,8 +218,8 @@ fn gesture_json(entity: &EntityRef, handle: &Handle, s: f64, origin: f64, step: 
 }
 
 fn probe<A: NormLiveEditor>(doc: &A::Snapshot) -> Option<(EntityRef, Handle, f64, f64)> {
-    A::live_entities(doc).into_iter().find_map(|entity| {
-        A::live_handles(doc, std::slice::from_ref(&entity)).into_iter().find_map(|handle| {
+    A::live_entities(doc, &crate::instance_request()).into_iter().find_map(|entity| {
+        A::live_handles(doc, std::slice::from_ref(&entity), &crate::instance_request()).into_iter().find_map(|handle| {
             let lo = handle.limits.as_ref().map_or(0.0, |limits| limits.clamp(-1.0e9));
             let hi = handle.limits.as_ref().map_or(1.0, |limits| limits.clamp(1.0e9));
             (writes_for(&handle, lo) != writes_for(&handle, hi)).then(|| (entity.clone(), handle, lo, hi))
@@ -229,7 +234,7 @@ where
     let writes = commit_writes(handles, gesture)?;
     let (placed, plain): (Vec<_>, Vec<_>) = writes.into_iter().filter(|write| !is_view_write(write)).partition(is_placement_write);
     let mut tree = doc.to_value();
-    for edit in placement_edits(&placements_of(doc), &crate::standing_of::<A>(doc, handles), &placed).into_iter().chain(plain.into_iter().map(|write| NormEdit::SetField { path: write.path, value: write.value })) {
+    for edit in placement_edits(&placements_of(doc), &crate::standing_of::<A>(doc, handles, &crate::instance_request()), &placed).into_iter().chain(plain.into_iter().map(|write| NormEdit::SetField { path: write.path, value: write.value })) {
         match edit {
             NormEdit::SetField { path, value } => set_value_at_path(&mut tree, &path, value).ok()?,
             NormEdit::InsertItem { path, index, value } => insert_value_at_path(&mut tree, &path, index, value).ok()?,
@@ -245,14 +250,14 @@ where
     A::Snapshot: Clone + ToValue + FromValue,
 {
     let doc = scaled::<A>(seed);
-    let entities = A::live_entities(&doc).len();
+    let entities = A::live_entities(&doc, &crate::instance_request()).len();
     assert!(entities >= MIN_ENTITIES, "{variant}: the scaled document has {entities} entities, the bench needs {MIN_ENTITIES}");
     let (entity, handle, lo, hi) = probe::<A>(&doc).unwrap_or_else(|| panic!("{variant}: the scaled document offers a handle with a free range"));
-    let handles = gesture_handles::<A>(&doc, &Gesture::parse(&gesture_json(&entity, &handle, hi, lo, r#""phase":"stream""#)).expect("gesture json"));
+    let handles = gesture_handles::<A>(&doc, &Gesture::parse(&gesture_json(&entity, &handle, hi, lo, r#""phase":"stream""#)).expect("gesture json"), &crate::instance_request());
     let at = |i: usize| lo + (hi - lo) * (i + 1) as f64 / (DRAG_TICKS + 12) as f64;
 
     let started = Instant::now();
-    let committed = <<A as NormRetainedEditor>::Family as NormFamily>::live_report(&doc);
+    let committed = <<A as NormRetainedEditor>::Family as NormFamily>::live_report(&doc, &window());
     let cold_checks_ms = started.elapsed().as_secs_f64() * 1000.0;
     let started = Instant::now();
     std::hint::black_box(scene(&doc, &committed).entities.len());
@@ -263,8 +268,8 @@ where
         let stream = gesture_json(&entity, &handle, at(i), lo, r#""phase":"stream""#);
         let started = Instant::now();
         let invocation = LiveInvocation::set_fields("[]", Some(&stream), None).expect("gesture json");
-        let transient = lane_events::<A>(&invocation, &doc, &NormTransient::default()).into_iter().fold(NormTransient::default(), NormTransient::apply);
-        let shown = LiveView::<<A as NormRetainedEditor>::Family>::with_lanes(doc.clone(), None, &[], &transient);
+        let transient = lane_events::<A>(&invocation, &doc, &NormTransient::default(), &crate::instance_request()).into_iter().fold(NormTransient::default(), NormTransient::apply);
+        let shown = LiveView::<<A as NormRetainedEditor>::Family>::with_lanes(doc.clone(), None, &[], &transient, &window());
         let projected = scene(shown.host.document(), shown.host.report());
         let elapsed = started.elapsed().as_secs_f64() * 1000.0;
         std::hint::black_box(projected.entities.len());
@@ -283,8 +288,8 @@ where
         let steps = touch.moved(10.0 + i as f64, 1, 200.0 + 3.0 * (i as f64 + 3.0), 200.0);
         let stream = gesture_json(&entity, &handle, at(i), lo, r#""phase":"stream""#);
         let invocation = LiveInvocation::set_fields("[]", Some(&stream), None).expect("gesture json");
-        let transient = lane_events::<A>(&invocation, &doc, &NormTransient::default()).into_iter().fold(NormTransient::default(), NormTransient::apply);
-        let shown = LiveView::<<A as NormRetainedEditor>::Family>::with_lanes(doc.clone(), None, &[], &transient);
+        let transient = lane_events::<A>(&invocation, &doc, &NormTransient::default(), &crate::instance_request()).into_iter().fold(NormTransient::default(), NormTransient::apply);
+        let shown = LiveView::<<A as NormRetainedEditor>::Family>::with_lanes(doc.clone(), None, &[], &transient, &window());
         let projected = scene(shown.host.document(), shown.host.report());
         let elapsed = started.elapsed().as_secs_f64() * 1000.0;
         std::hint::black_box((steps.len(), projected.entities.len()));
@@ -299,10 +304,10 @@ where
         let button = gesture_json(&entity, &handle, to, lo, r#""phase":"commit","ctrl":true"#);
         let gesture = Gesture::parse(&button).expect("gesture json");
         let started = Instant::now();
-        let emitted = live_set_fields::<A>(&doc, "[]", Some(&button), None).expect("the nudge button commits");
+        let emitted = live_set_fields::<A>(&doc, "[]", Some(&button), None, &crate::instance_request()).expect("the nudge button commits");
         std::hint::black_box(emitted.artifact_mutations.len());
         let Some(next) = applied::<A>(&doc, &handles, &gesture) else { continue };
-        let report = <<A as NormRetainedEditor>::Family as NormFamily>::live_report(&next);
+        let report = <<A as NormRetainedEditor>::Family as NormFamily>::live_report(&next, &window());
         std::hint::black_box(scene(&next, &report).entities.len());
         touch_nudge.push(started.elapsed().as_secs_f64() * 1000.0);
     }
@@ -314,12 +319,12 @@ where
         let commit = gesture_json(&entity, &handle, lo + (hi - lo) * (i as f64 + 0.37) / (COMMITS as f64 + 1.0), lo, r#""phase":"commit""#);
         let gesture = Gesture::parse(&commit).expect("gesture json");
         let started = Instant::now();
-        let emitted = live_set_fields::<A>(&doc, "[]", Some(&commit), None).expect("the release commits");
+        let emitted = live_set_fields::<A>(&doc, "[]", Some(&commit), None, &crate::instance_request()).expect("the release commits");
         resolve.push(started.elapsed().as_secs_f64() * 1000.0);
         std::hint::black_box(emitted.artifact_mutations.len());
         let Some(next) = applied::<A>(&doc, &handles, &gesture) else { continue };
         let started = Instant::now();
-        let report = <<A as NormRetainedEditor>::Family as NormFamily>::live_report(&next);
+        let report = <<A as NormRetainedEditor>::Family as NormFamily>::live_report(&next, &window());
         checks.push(started.elapsed().as_secs_f64() * 1000.0);
         let started = Instant::now();
         let warm = scene(&next, &report);

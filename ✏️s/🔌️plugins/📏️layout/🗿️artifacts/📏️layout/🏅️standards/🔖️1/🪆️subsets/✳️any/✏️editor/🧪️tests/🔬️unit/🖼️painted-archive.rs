@@ -37,7 +37,7 @@ async fn produce_painted_viewer_archive() {
         envelope_pack: text_format::genesis_member_envelope_pack(DRAWING_DOCUMENT_SCHEMA, &member.handle.target, &owner, &drawing.encode_pack()).await.unwrap(),
     });
     artifact_app_laws::admit_document_archive_load(&mut app, 205, archive, scope.cx()).expect("painted archive ingress");
-    prioritize_replacement_turn(&mut app, 205, &mut scope, policy);
+    prioritize_replacement_turn(&mut app, 205, &mut scope, policy).await;
     artifact_app_laws::settle_document_archive_load(&mut app, 205, &mut identity, scope.cx()).await.expect("painted archive publication");
     assert_eq!(app.snapshot().unwrap(), document);
     let published = PluginApp::document_archive(&app).await.expect("published archive closure");

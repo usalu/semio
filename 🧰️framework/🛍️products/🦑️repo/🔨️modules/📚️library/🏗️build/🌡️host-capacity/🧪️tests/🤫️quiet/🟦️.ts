@@ -1,75 +1,155 @@
-/** 🤫️ Contract of the door: a quiet forecast holds until work really runs. The door that re-enters under the quiet grant it holds (as `repo run` does) starts at once beside a full machine with the tool told all its jobs and never grows the grant; a run whose tree outgrows the quiet reservation grows without an executor asking and is learned as one that executed work; every learned outcome and the forecast that follows it equal the independent Python model.
- * @see ./🐍️oracle/🐍️.py
+/** 🤫️ Subject adapter of the quiet-forecast case: the real door re-enters under the quiet grant it holds, grows a quiet reservation whose tree outgrows it, and learns every outcome and the forecast that follows it.
  * @see ./🥒️.feature
- * @see ../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🤫️quiet/🟦️.ts
- * @see ../../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️18/GET-CODEBASE-RUNNING-END-TO-END-AGAIN/result-quiet16.md */
-import {afterAll,expect,test} from "bun:test";
-import {mkdtempSync,readdirSync,rmSync} from "node:fs";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
-import {setTimeout as sleep} from "node:timers/promises";
-import {forecastHostQuietV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,readHostEstimateStoreV1,recordHostForecastV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostEstimateStoreV1,type HostForecastV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
-import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
-import {buildCapacityAskV1,upgradeBuildCapacityV1,withBuildCapacityV1} from "../../🟦️.ts";
-import oracle from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ * @see ./🐍️.py
+ * @see ../../🌡️host-capacity/🟦️.ts */
+import { type AdapterContext, defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { forecastHostQuietV1, newHostCapacityIdV1, readHostCapacityPolicyV1, readHostCapacityStatusV1, readHostEstimateStoreV1, recordHostForecastV1, updateHostEstimateStoreV1, withHostCapacityV1, type HostEstimateStoreV1, type HostForecastV1, type HostSampleV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import buildPolicy from "../../../🔣️policy.json" with { type: "json" };
+import { buildCapacityAskV1, upgradeBuildCapacityV1, withBuildCapacityV1 } from "../../🟦️.ts";
 
-const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"q16d-"));roots.push(root);return root;};
-afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
-const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const strip=(args:readonly string[])=>args.filter(argument=>!argument.startsWith("--tool")&&!argument.startsWith("--workers"));
-const args=["run","@x/y:build","--parallel=2"],leaf=buildCapacityAskV1(strip(args),{},policy)!.lineage.at(-1)!;
-const sample=async()=>({host:host(),swappedOutMegabytes:0});
-const control=()=>({signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
-const seed=async(directory:string,runs:readonly boolean[])=>{const base=Date.now()-3_600_000;for(const [index,executed] of runs.entries())await updateHostEstimateStoreV1(directory,policy,store=>recordHostForecastV1(policy,store,leaf,{executed,peakMegabytes:executed?9000:1200,activeMilliseconds:8000,peakAtMilliseconds:4000,endedAtMs:base+index*60_000}));};
-const holdMachine=(directory:string)=>{let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});const done=withHostCapacityV1({directory,policy,request:{id:newHostCapacityIdV1(),operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:13500,perJobMegabytes:0,cpuPerJob:1},control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample},async()=>hold);return{release,done};};
-const ports=(directory:string,over:object={})=>({directory,policy,strip,tool:"bazel",sample,observe:async()=>1100,write:()=>undefined,exitCode:()=>0,...over});
-const counts=(directory:string)=>{const store=readHostEstimateStoreV1(directory);return{quiet:store.classes[`${leaf}~quiet`]?.samples.length??0,busy:store.classes[`${leaf}~busy`]?.samples.length??0};};
+const VECTORS = "shared://🤫️quiet/🔣️.json";
 
-test("The door that re-enters under the quiet grant it holds starts at once beside a full machine, tells the tool all its jobs and never grows the grant",async()=>{
- const directory=fresh(),machine=holdMachine(directory),lines:string[]=[];
- await seed(directory,[false,false,false,false,false]);
- await sleep(40);
- const environment:NodeJS.ProcessEnv={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"},started=Date.now();let inner:{inherited:boolean;args:readonly string[];ms:number;quiet:boolean|undefined}|undefined;
- await withBuildCapacityV1(args,environment,async outer=>{
-  await withBuildCapacityV1(args,environment,async granted=>{
-   const row=(await readHostCapacityStatusV1({directory,policy,control:control(),sample})).grants.find(item=>item.id===outer.handle!.id)!;
-   inner={inherited:granted.handle!.inherited,args:granted.args,ms:Date.now()-started,quiet:row.quiet};
-   await sleep(80);
-  },ports(directory,{observe:async()=>100,write:(line:string)=>lines.push(line)}));
- },ports(directory,{observe:async()=>100,write:(line:string)=>lines.push(line)}));
- machine.release();await machine.done;
- expect(inner).toMatchObject({inherited:true,quiet:true});expect(inner!.args.at(-1),"the tool is told the full jobs").toBe("--parallel=2");
- expect(inner!.ms,"no capacity queue for the re-entered door").toBeLessThan(2500);
- expect(lines.filter(line=>/grow|grown/u.test(line))).toEqual([]);
- expect(counts(directory)).toEqual({quiet:6,busy:0});
- expect(readdirSync(join(directory,"grants"))).toEqual([]);
-},30000);
+type Step = { readonly nowMs: number; readonly asked: boolean; readonly peakMegabytes: number };
+type Vectors = {
+  readonly leaf: string;
+  readonly door: {
+    readonly args: readonly string[];
+    readonly quietRuns: readonly boolean[];
+    readonly quietPeakMegabytes: number;
+    readonly busyPeakMegabytes: number;
+    readonly activeMilliseconds: number;
+    readonly peakAtMilliseconds: number;
+    readonly holdMegabytes: number;
+    readonly reenteredPeakMegabytes: number;
+    readonly quietObservedMegabytes: number;
+    readonly outgrownObservedMegabytes: number;
+    readonly queueFreeWithinMilliseconds: number;
+    readonly growthLine: string;
+    readonly language: string;
+    readonly expect: { readonly quietReservedBelowMegabytes: number };
+  };
+  readonly sequences: readonly { readonly name: string; readonly store: HostEstimateStoreV1; readonly steps: readonly Step[]; readonly afterNowMs: number }[];
+};
 
-test("A run whose tree outgrows the quiet reservation grows although no executor asked, and is learned as one that executed work",async()=>{
- const directory=fresh(),lines:string[]=[];let observed=600;
- await seed(directory,[false,false,false,false,false]);
- await withBuildCapacityV1(args,{SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"de_DE.UTF-8"},async granted=>{
-  expect(granted.handle!.reservedMegabytes,"quiet").toBeLessThan(4096);
-  await sleep(60);observed=6000;await sleep(400);
- },ports(directory,{write:(line:string)=>lines.push(line),observe:async()=>observed}));
- expect(lines.some(line=>/^\[capacity\] run: Reservierung nach \d+ s von \d+ MB auf \d+ MB vergrößert/u.test(line)),lines.join("\n")).toBe(true);
- expect(counts(directory)).toEqual({quiet:5,busy:1});
-});
+const policy = readHostCapacityPolicyV1({ ...buildPolicy.hostCapacity, wait: { ...buildPolicy.hostCapacity.wait, pollMilliseconds: 10, progressMilliseconds: 20, heartbeatMilliseconds: 20, sampleMaximumAgeMilliseconds: 0 } });
+const strip = (args: readonly string[]) => args.filter((argument) => !argument.startsWith("--tool") && !argument.startsWith("--workers"));
+const host = (): HostSampleV1 => ({ version: 1, atMs: Date.now(), platform: "darwin", cores: 10, totalMegabytes: 32768, availableMegabytes: 20000, pressure: "normal", swapUsedMegabytes: 0, swapOutMegabytesPerSecond: 0, load: 1, openFiles: 8000, openFilesMaximum: 245760, attachedImages: 10 });
+const sample = async () => ({ host: host(), swappedOutMegabytes: 0 });
+const control = () => ({ signal: new AbortController().signal, remainingMilliseconds: () => null, publish: async () => undefined, yieldContinuation: async () => undefined });
+const ports = (directory: string, over: object = {}) => ({ directory, policy, strip, tool: "bazel", sample, observe: async () => 1100, write: () => undefined, exitCode: () => 0, ...over });
 
-test("Every learned outcome and the forecast that follows it equal the independent Python model, the live store of 14:50 included",async()=>{
- expect(oracle.leaf).toBe(leaf);
- for(const key of ["askedBusy","outgrownBusy","quiet","forecastQuiet","forecastFull","followUp"])expect((oracle.coverage as Record<string,number>)[key]??0,key).toBeGreaterThan(0);
- for(const sequence of oracle.sequences){
-  const directory=fresh();
-  await updateHostEstimateStoreV1(directory,policy,()=>sequence.store as unknown as HostEstimateStoreV1);
-  for(const [index,step] of sequence.steps.entries()){
-   const environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory};
-   expect(forecastHostQuietV1(policy,readHostEstimateStoreV1(directory),leaf,step.nowMs),`${sequence.name} #${index}`).toEqual(step.expect.forecast as HostForecastV1);
-   await withBuildCapacityV1(args,environment,async()=>{if(step.asked)await upgradeBuildCapacityV1(undefined,environment);await sleep(70);},ports(directory,{now:()=>step.nowMs,observe:async()=>step.peakMegabytes}));
-   const store=readHostEstimateStoreV1(directory),learned=(suffix:string)=>store.classes[`${leaf}~${suffix}`]?.samples.some(row=>row.atMs===step.nowMs)===true;
-   expect([learned("quiet"),learned("busy")],`${sequence.name} #${index}: executed ${step.expect.executed}`).toEqual([!step.expect.executed,step.expect.executed]);
+function vectors(ctx: AdapterContext): Vectors {
+  return JSON.parse(new TextDecoder().decode(ctx.inputBytes(VECTORS))) as Vectors;
+}
+
+/** 🧹️ Runs a handler with a scratch directory factory and removes every directory it made. */
+async function scoped<T>(body: (fresh: () => string) => Promise<T>): Promise<T> {
+  const roots: string[] = [];
+  try {
+    return await body(() => {
+      const root = mkdtempSync(join(tmpdir(), "q16d-"));
+      roots.push(root);
+      return root;
+    });
+  } finally {
+    for (const root of roots) rmSync(root, { recursive: true, force: true });
   }
-  expect(forecastHostQuietV1(policy,readHostEstimateStoreV1(directory),leaf,sequence.after.nowMs),`${sequence.name} after`).toEqual(sequence.after.forecast as HostForecastV1);
- }
-},120000);
+}
+
+const leafOf = (door: Vectors["door"]) => buildCapacityAskV1(strip(door.args), {}, policy)!.lineage.at(-1)!;
+const counts = (directory: string, leaf: string) => {
+  const store = readHostEstimateStoreV1(directory);
+  return { quiet: store.classes[`${leaf}~quiet`]?.samples.length ?? 0, busy: store.classes[`${leaf}~busy`]?.samples.length ?? 0 };
+};
+const seed = async (directory: string, leaf: string, door: Vectors["door"]) => {
+  const base = Date.now() - 3_600_000;
+  for (const [index, executed] of door.quietRuns.entries()) await updateHostEstimateStoreV1(directory, policy, (store) => recordHostForecastV1(policy, store, leaf, { executed, peakMegabytes: executed ? door.busyPeakMegabytes : door.quietPeakMegabytes, activeMilliseconds: door.activeMilliseconds, peakAtMilliseconds: door.peakAtMilliseconds, endedAtMs: base + index * 60_000 }));
+};
+
+/** 🚪️ The door re-enters under the quiet grant it holds beside a machine another run fills. */
+async function reentry(ctx: AdapterContext): Promise<unknown> {
+  const { door } = vectors(ctx), leaf = leafOf(door);
+  return scoped(async (fresh) => {
+    const directory = fresh(), lines: string[] = [];
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    const machine = withHostCapacityV1({ directory, policy, request: { id: newHostCapacityIdV1(), operation: "exec", priority: "batch", minimumJobs: 1, preferredJobs: 1, fixedMegabytes: door.holdMegabytes, perJobMegabytes: 0, cpuPerJob: 1 }, control: control(), environment: { LANG: "en_US.UTF-8" }, write: () => undefined, sample }, async () => hold);
+    await seed(directory, leaf, door);
+    await sleep(40);
+    const environment: NodeJS.ProcessEnv = { SEMIO_HOST_CAPACITY_DIRECTORY: directory, LANG: "en_US.UTF-8" }, started = Date.now();
+    let inner: { inherited: boolean; args: readonly string[]; ms: number; quiet: boolean | undefined } | undefined;
+    const write = (line: string) => lines.push(line);
+    await withBuildCapacityV1(door.args, environment, async (outer) => {
+      await withBuildCapacityV1(door.args, environment, async (granted) => {
+        const row = (await readHostCapacityStatusV1({ directory, policy, control: control(), sample })).grants.find((item) => item.id === outer.handle!.id)!;
+        inner = { inherited: granted.handle!.inherited, args: granted.args, ms: Date.now() - started, quiet: row.quiet };
+        await sleep(80);
+      }, ports(directory, { observe: async () => door.reenteredPeakMegabytes, write }));
+    }, ports(directory, { observe: async () => door.reenteredPeakMegabytes, write }));
+    release();
+    await machine;
+    return {
+      forecastQuiet: inner!.quiet === true,
+      inherited: inner!.inherited,
+      toolJobs: Number(inner!.args.at(-1)!.split("=")[1]),
+      queueFree: inner!.ms < door.queueFreeWithinMilliseconds,
+      growLines: lines.filter((line) => /grow|grown/u.test(line)).length,
+      learned: counts(directory, leaf),
+      grantsLeft: readdirSync(join(directory, "grants")).length,
+    };
+  });
+}
+
+/** 📈️ A quiet run whose tree outgrows its reservation grows without an executor asking. */
+async function outgrowth(ctx: AdapterContext): Promise<unknown> {
+  const { door } = vectors(ctx), leaf = leafOf(door);
+  return scoped(async (fresh) => {
+    const directory = fresh(), lines: string[] = [];
+    let observed = door.quietObservedMegabytes, reserved = Infinity;
+    await seed(directory, leaf, door);
+    await withBuildCapacityV1(door.args, { SEMIO_HOST_CAPACITY_DIRECTORY: directory, LANG: door.language }, async (granted) => {
+      reserved = granted.handle!.reservedMegabytes;
+      await sleep(60);
+      observed = door.outgrownObservedMegabytes;
+      await sleep(400);
+    }, ports(directory, { write: (line: string) => lines.push(line), observe: async () => observed }));
+    return { quietReservationBelowCeiling: reserved < door.expect.quietReservedBelowMegabytes, growthLineInLanguage: lines.some((line) => new RegExp(door.growthLine, "u").test(line)), learned: counts(directory, leaf) };
+  });
+}
+
+/** 🔁️ Every learned outcome and the forecast that follows it, replayed through the real door. */
+async function replays(ctx: AdapterContext): Promise<unknown> {
+  const document = vectors(ctx), leaf = document.leaf;
+  const result: Record<string, unknown> = {};
+  return scoped(async (fresh) => {
+    for (const sequence of document.sequences) {
+      const directory = fresh(), rows: unknown[] = [];
+      await updateHostEstimateStoreV1(directory, policy, () => sequence.store);
+      for (const step of sequence.steps) {
+        const environment: NodeJS.ProcessEnv = { LANG: "en_US.UTF-8", SEMIO_HOST_CAPACITY_DIRECTORY: directory };
+        const forecast = forecastHostQuietV1(policy, readHostEstimateStoreV1(directory), leaf, step.nowMs) as HostForecastV1;
+        await withBuildCapacityV1(document.door.args, environment, async () => {
+          if (step.asked) await upgradeBuildCapacityV1(undefined, environment);
+          await sleep(70);
+        }, ports(directory, { now: () => step.nowMs, observe: async () => step.peakMegabytes }));
+        const store = readHostEstimateStoreV1(directory), learned = (suffix: string) => store.classes[`${leaf}~${suffix}`]?.samples.some((row) => row.atMs === step.nowMs) === true;
+        rows.push({ forecast, executed: learned("busy") && !learned("quiet") });
+      }
+      result[sequence.name] = { steps: rows, after: forecastHostQuietV1(policy, readHostEstimateStoreV1(directory), leaf, sequence.afterNowMs) };
+    }
+    return result;
+  });
+}
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "reentered-door-keeps-the-quiet-grant": { subject: async (ctx) => ({ projection: await reentry(ctx) }) },
+    "outgrown-quiet-reservation-learns-work": { subject: async (ctx) => ({ projection: await outgrowth(ctx) }) },
+    "learned-outcomes-equal-the-numpy-model": { subject: async (ctx) => ({ projection: await replays(ctx) }) },
+  },
+});

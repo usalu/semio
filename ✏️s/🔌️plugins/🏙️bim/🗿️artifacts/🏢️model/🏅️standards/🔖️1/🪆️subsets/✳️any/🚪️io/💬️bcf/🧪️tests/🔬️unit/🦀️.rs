@@ -178,7 +178,20 @@ fn components_that_name_no_element_are_dropped_and_counted() {
     let bytes = export_bcf(&model).expect("encodes");
     let imported = import_bcf(&bytes, &|_| None).expect("decodes");
     assert!(imported.issues.values().all(|issue| issue.elements.is_empty()));
-    assert_eq!(imported.notes, ["3 selected component(s) name no element of the model and were dropped."]);
+    assert_eq!(imported.notes, ["3 selected component(s) name no element of the model and were dropped.", "1 isolated component(s) name no element of the model and were dropped."]);
+}
+
+#[test]
+fn an_unresolved_isolate_without_a_selection_is_reported() {
+    let mut model = model();
+    for id in model.issues.keys().cloned().collect::<Vec<_>>() {
+        let mut issue = model.issues[&id].clone();
+        issue.elements.clear();
+        model.issues.cold_insert(id, issue);
+    }
+    let imported = import_bcf(&export_bcf(&model).expect("encodes"), &|_| None).expect("decodes");
+    assert_eq!(imported.notes, ["1 isolated component(s) name no element of the model and were dropped."]);
+    assert_eq!((imported.issues.len(), imported.comments.len()), (3, 2));
 }
 
 #[test]
@@ -204,9 +217,26 @@ async fn the_serializer_writes_the_container_and_the_deserializer_reads_it_back_
     let payload = with_encoding(|owner| resolve_ready(<ModelIntoBcf as Serializer<ModelSnapshot>>::serialize(&model, &ArchiveChildren::empty(), &mut IoRunControl::encoding(owner.native(), original_grant())))).expect("serializes").value;
     assert_eq!(<BcfIntoModel as Deserializer<ModelSnapshot>>::sniff(&payload).await, Confidence::High);
     assert_eq!(<BcfIntoModel as Deserializer<ModelSnapshot>>::sniff(&IoPayload::Binary(b"ISO-10303-21;".to_vec())).await, Confidence::None);
-    let read = with_decoding(|owner| resolve_ready(<BcfIntoModel as Deserializer<ModelSnapshot>>::deserialize(&payload, &mut IoRunControl::decoding(owner.native(), original_grant())))).expect("deserializes").value;
-    assert_eq!((read.issues.len(), read.issue_comments.len()), (3, 2));
-    assert!(read.walls.is_empty());
+    let read = with_decoding(|owner| resolve_ready(<BcfIntoModel as Deserializer<ModelSnapshot>>::deserialize(&payload, &mut IoRunControl::decoding(owner.native(), original_grant())))).expect("deserializes");
+    assert_eq!(read.diagnostics.len(), 2);
+    assert_eq!(read.diagnostics[0].severity, semio_framework_diagnostic::Severity::Warning);
+    assert_eq!(read.diagnostics[0].message, "3 selected component(s) name no element of the model and were dropped.");
+    assert_eq!(read.diagnostics[1].severity, semio_framework_diagnostic::Severity::Warning);
+    assert_eq!(read.diagnostics[1].message, "1 isolated component(s) name no element of the model and were dropped.");
+    assert_eq!((read.value.issues.len(), read.value.issue_comments.len()), (3, 2));
+    assert!(read.value.walls.is_empty());
+
+    let mut unreferenced = model;
+    for id in unreferenced.issues.keys().cloned().collect::<Vec<_>>() {
+        let mut issue = unreferenced.issues[&id].clone();
+        issue.elements.clear();
+        if let Some(viewpoint) = &mut issue.viewpoint { viewpoint.isolate.clear(); }
+        unreferenced.issues.cold_insert(id, issue);
+    }
+    let payload = IoPayload::Binary(export_bcf(&unreferenced).expect("encodes"));
+    let read = with_decoding(|owner| resolve_ready(<BcfIntoModel as Deserializer<ModelSnapshot>>::deserialize(&payload, &mut IoRunControl::decoding(owner.native(), original_grant())))).expect("deserializes");
+    assert!(read.diagnostics.is_empty());
+    assert_eq!((read.value.issues.len(), read.value.issue_comments.len()), (3, 2));
 }
 
 #[test]

@@ -1,0 +1,9 @@
+{
+  "contentRectangleInset": {
+    "page": { "width": 300, "height": 400 },
+    "text": "Hello",
+    "bounds": { "x": 20, "y": 30, "width": 200, "height": 100, "rotation": 0 },
+    "inset": { "x": 7, "y": 11, "width": 150, "height": 60 },
+    "expected": { "idmlInsetSpacing": [11, 7, 29, 43], "origin": [27, 41], "tolerance": 3 }
+  }
+}

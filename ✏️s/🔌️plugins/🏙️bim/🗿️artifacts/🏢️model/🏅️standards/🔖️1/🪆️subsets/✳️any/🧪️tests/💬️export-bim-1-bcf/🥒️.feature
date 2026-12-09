@@ -11,3 +11,11 @@ Feature: Exchange coordination issues with BCF 2.1
     And its exported BCF 2.1 archive shared://🚪️bcf/🏢️frame/issues.bcf
     When the archive is opened and its topic and viewpoint references are followed
     Then the topic metadata, comments, selected IFC products, camera and clipping box agree with the authored issues within 1e-9
+
+  @id-import-bcf-standalone
+  @level-quick
+  @mode-differential
+  Scenario: Report references unavailable during standalone issue import
+    Given the exported BCF 2.1 archive shared://🚪️bcf/🏢️frame/issues.bcf
+    When the archive is imported without a model
+    Then all topics and comments survive, selected products and isolated products are absent, and warnings count the unavailable selections and isolates shared://🚪️bcf/🏢️frame/standalone.json

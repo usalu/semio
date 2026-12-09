@@ -16,7 +16,7 @@ const ARTIFACT_HISTORY_TOTAL_BYTES: u64 = ARTIFACT_HISTORY_OPERATION_BYTES * ART
 const ARTIFACT_HISTORY_OPERATION_ITEMS: usize = 20_481;
 
 #[derive(Clone, Copy)]
-struct ArtifactHistoryAdmissionSlot {
+pub struct ArtifactHistoryAdmissionSlot {
     pub generation: u64,
     pub bytes: u64,
     pub items: usize,
@@ -25,7 +25,7 @@ struct ArtifactHistoryAdmissionSlot {
 
 const EMPTY_ARTIFACT_HISTORY_SLOT: ArtifactHistoryAdmissionSlot = ArtifactHistoryAdmissionSlot { generation: 0, bytes: 0, items: 0, occupied: false };
 
-struct ArtifactHistoryAdmissionState {
+pub struct ArtifactHistoryAdmissionState {
     pub slots: [ArtifactHistoryAdmissionSlot; ARTIFACT_HISTORY_OPERATION_SLOTS],
     pub bytes: u64,
     pub next_generation: u64,
@@ -158,7 +158,7 @@ pub struct ArtifactHistoryState {
     pub abandoned: std::sync::atomic::AtomicBool,
     pub finished: std::sync::atomic::AtomicBool,
     pub progress: std::sync::atomic::AtomicU8,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub controlled_completion_hook: Mutex<Option<Box<dyn FnOnce(ArtifactHistoryOutcome, HistoryProgress) + Send>>>,
     #[cfg(any(test, feature = "testkit"))]
     pub controlled_publication_before_waker_hook: Mutex<Option<semio_framework_async::Job>>,

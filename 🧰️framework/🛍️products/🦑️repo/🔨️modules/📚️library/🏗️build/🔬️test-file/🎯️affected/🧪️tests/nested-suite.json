@@ -6,7 +6,7 @@
     "members": 1
   },
   {
-    "directory": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🧪️tests/📂️descriptors",
+    "directory": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🧪️tests/🔐️descriptors",
     "result": "🥒️.feature",
     "suite": "repo-case",
     "members": 2

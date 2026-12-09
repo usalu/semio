@@ -4,7 +4,9 @@
   "definitions": {
     "Policy": {
       "const": {
-        "idleMilliseconds": 3600000,
+        "idleMilliseconds": 600000,
+        "laneBudgetBytes": 4294967296,
+        "lanePattern": "/u/l/([^/]+)/",
         "minimumAgeMilliseconds": 600000,
         "budgetShare": 0.1,
         "sessionPrefix": "s-",

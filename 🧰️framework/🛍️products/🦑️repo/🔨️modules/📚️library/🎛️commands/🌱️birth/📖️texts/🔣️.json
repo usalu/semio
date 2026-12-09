@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "birth",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "birth.same-original-native-gateway-resources-required": {
+      "en": "Same original native gateway resources required",
+      "de": "Dieselben originalen nativen Gateway-Ressourcen erforderlich"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+[
+  {"name": "a genuine root receipt beside its snapshot", "receipt": "repo-1.receipt.json", "version": 1, "mode": "root", "liveRoot": "/live", "root": "/live", "inside": true, "selected": true},
+  {"name": "another live root is refused", "receipt": "repo-1.receipt.json", "version": 1, "mode": "root", "liveRoot": "/other", "root": "/live", "inside": true, "selected": false},
+  {"name": "a launch outside the snapshot is refused", "receipt": "repo-1.receipt.json", "version": 1, "mode": "root", "liveRoot": "/live", "root": "/live", "inside": false, "selected": false},
+  {"name": "a receipt not named after its snapshot is refused", "receipt": "other.receipt.json", "version": 1, "mode": "root", "liveRoot": "/live", "root": "/live", "inside": true, "selected": false},
+  {"name": "a digest-mode receipt is refused", "receipt": "repo-1.receipt.json", "version": 1, "mode": "digest", "liveRoot": "/live", "root": "/live", "inside": true, "selected": false},
+  {"name": "an unknown version is refused", "receipt": "repo-1.receipt.json", "version": 2, "mode": "root", "liveRoot": "/live", "root": "/live", "inside": true, "selected": false}
+]

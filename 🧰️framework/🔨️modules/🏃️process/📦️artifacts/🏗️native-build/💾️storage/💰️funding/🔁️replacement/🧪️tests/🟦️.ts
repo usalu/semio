@@ -31,7 +31,7 @@ test("Native usage inspection exposes measured excess without admitting it",()=>
  for(const row of corpus.usage){
   const data={version:1,purpose:"current-artifact-funding-usage",allocation:"1".repeat(32),bytes:row.bytes,maximumBytes:row.maximumBytes,authority:false};
   expect<unknown>(readNativeStorageObservedArtifactUsageV1(data),row.id).toEqual(data);
-  if(!row.accept)expect(()=>readNativeStorageFundedArtifactUsageV1(data),row.id).toThrow("Actual whole artifact exceeds its retained Native funding");
+  if(!row.accept)expect(()=>readNativeStorageFundedArtifactUsageV1(data),row.id).toThrow("actual-whole-artifact-exceeds-its-retained-native");
  }
 });
 test("fresh producer aggregate usage remains bounded by its actual retained charge",()=>{const db=new Database(":memory:");try{for(const row of corpus.usage){let accepted=true;try{const result=readNativeStorageFundedArtifactUsageV1({version:1,purpose:"current-artifact-funding-usage",allocation:"1".repeat(32),bytes:row.bytes,maximumBytes:row.maximumBytes,authority:false});expect(result.authority).toBe(false);}catch{accepted=false;}expect(accepted,row.id).toBe(row.accept);expect(accepted,row.id).toBe(Boolean((db.query("select ?<=? accepted").get(row.bytes,row.maximumBytes)as{accepted:number}).accepted));}}finally{db.close();}});

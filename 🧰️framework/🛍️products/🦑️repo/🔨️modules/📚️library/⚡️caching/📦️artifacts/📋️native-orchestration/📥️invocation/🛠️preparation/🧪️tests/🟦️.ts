@@ -3,7 +3,7 @@ import {matchesCargoPreparationWardenCancelV1,recoverCargoPreparationPairV1} fro
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
-import {cargoPreparationControlV1} from "../🟦️.ts";
+import {cargoPreparationControlV1,repositoryCargoPreparationDeclarationV1,repositoryCargoPreparationProgramAdmittedV1,repositoryCargoPreparationStorageV1} from "../🟦️.ts";
 import type {NativeCallerPhaseV1} from "../../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
@@ -24,4 +24,18 @@ test("warden recovery replays the whole pair and preserves refusals",async()=>{
   try{await recoverCargoPreparationPairV1(async capture=>{attempts++;if(row.mode==="warden"&&attempts>1)return;capture(failure,42);if(row.mode==="drift")throw drift;if(row.mode==="cancel"){abort.abort(cancel);throw failure;}throw failure;},{signal:abort.signal,report:()=>{},directory:".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated/warden-test-absent",read:(pid,now)=>{reads++;return row.mode==="generic"?null:{version:1,pid,start:"test",kind:"cargo",owner:"",command:"cargo",megabytes:1,atMs:now,reason:row.mode==="cap"?"cap":"danger",ancestors:[]};}});}catch(error){thrown=error;}
   expect(attempts).toBe(row.attempts);expect(reads).toBe(row.reads);if(row.mode==="cap"){expect((thrown as Error).cause).toBe(failure);expect((thrown as Error).message).toContain(failure.message);}else expect(thrown).toBe(row.mode==="warden"?undefined:row.mode==="drift"?drift:row.mode==="cancel"?cancel:failure);
  }
+});
+
+test("the preparation declaration of one admission derives from its original root, so a snapshot workspace cannot disagree with the declaring process",()=>{
+ const original="/repository/original",code="/repository/code",declared=repositoryCargoPreparationDeclarationV1({originalRoot:original,codeRoot:code});
+ expect(declared).toEqual(repositoryCargoPreparationStorageV1(original,code));
+ expect(declared.program.startsWith(code+"/")).toBe(true);
+ expect(declared.leaseDirectory).not.toBe(repositoryCargoPreparationStorageV1("/repository/snapshot",code).leaseDirectory);
+});
+
+test("the preparation executable of one admission is admitted from its original root and from its code root, and from nowhere else",()=>{
+ const authority={originalRoot:"/repository/original",codeRoot:"/repository/snapshot"},program=(root:string)=>repositoryCargoPreparationStorageV1("/repository/original",root).program;
+ expect(repositoryCargoPreparationProgramAdmittedV1(authority,program("/repository/original"))).toBe(true);
+ expect(repositoryCargoPreparationProgramAdmittedV1(authority,program("/repository/snapshot"))).toBe(true);
+ expect(repositoryCargoPreparationProgramAdmittedV1(authority,program("/repository/other"))).toBe(false);
 });

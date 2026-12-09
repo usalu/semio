@@ -157,6 +157,19 @@ mod filesystem {
                 }
                 let image = store.join(generation_name);
                 let target = image.join(endpoint_name);
+                let neutral = mutation.starts_with("neutral");
+                let linked = mutation.starts_with("neutral-linked");
+                let consumer_store = store.parent().unwrap().to_path_buf();
+                let physical = root.join("physical");
+                let mut neutral_source = consumer_store.join("consumer/neutral/node_modules");
+                if linked {
+                    fs::create_dir_all(physical.join("consumer/neutral")).unwrap();
+                    fs::create_dir_all(consumer_store.parent().unwrap()).unwrap();
+                    symlink(&physical, &consumer_store).unwrap();
+                    neutral_source = if mutation == "neutral-linked-wrong" { root.join("foreign-store/consumer/neutral/node_modules") } else { physical.canonicalize().unwrap().join("consumer/neutral/node_modules") };
+                } else if mutation == "neutral-wrong" {
+                    neutral_source = root.join("foreign/neutral/node_modules");
+                }
                 if index == 0 || mutation == "unready-image" {
                     fs::create_dir_all(&target).unwrap();
                     let receipt = image.join("bindings.json");
@@ -174,6 +187,26 @@ mod filesystem {
                         let properties = &source["$defs"]["SourceOwnerReady"]["properties"];
                         claim["purpose"] = properties["purpose"]["const"].clone();
                         claim["version"] = properties["version"]["const"].clone();
+                        if neutral {
+                            claim["bindings"][0]["sourceDirectory"] = json!(neutral_source);
+                            match mutation {
+                                "neutral-target" => {
+                                    let provider = image.join("provider");
+                                    fs::create_dir(&provider).unwrap();
+                                    claim["bindings"][0]["targetDirectory"] = json!(provider);
+                                }
+                                "neutral-duplicate" => claim["bindings"] = json!([claim["bindings"][0].clone(), claim["bindings"][0].clone()]),
+                                _ => {}
+                            }
+                            let consumers: Value = serde_json::from_slice(&fs::read(declarations.join(workspace["$defs"]["Protocol"]["const"]["managed"]["consumerSchema"].as_str().unwrap())).unwrap()).unwrap();
+                            let protocol = &consumers["$defs"]["Protocol"]["const"];
+                            let identity = &semio_framework_hash::sha256_hex(root.to_str().unwrap().as_bytes())[..protocol["idUnits"].as_u64().unwrap() as usize];
+                            let directory = consumer_store.join(protocol["directory"].as_str().unwrap());
+                            fs::create_dir_all(&directory).unwrap();
+                            let record = json!({"version": 1, "purpose": "dependency-consumer", "root": &root, "atMs": 0,
+                                "rows": [{"scope": ".", "generation": generation, "links": ["node_modules"]}]});
+                            fs::write(directory.join(format!("{identity}{}", protocol["suffix"].as_str().unwrap())), record.to_string()).unwrap();
+                        }
                         match mutation {
                             "generation" => claim["generation"] = json!("e".repeat(64)),
                             "binding-source" => claim["bindings"][0]["sourceDirectory"] = json!(root.join("wrong")),

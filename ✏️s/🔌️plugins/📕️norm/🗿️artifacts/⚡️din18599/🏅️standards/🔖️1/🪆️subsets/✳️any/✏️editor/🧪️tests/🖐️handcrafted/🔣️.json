@@ -1,0 +1,26 @@
+{
+  "norm": "din18599",
+  "defaultMode": "zones",
+  "devices": ["desktop", "tablet", "mobile"],
+  "windowKindPattern": "norm-din18599-<role>",
+  "editor": {
+    "modes": [
+      { "id": "zones", "label": { "en": "Zones", "de": "Zonen" }, "windows": ["zone-tree", "viewport", "properties", "outliner", "checks"], "signature": ["zone-tree"] },
+      { "id": "balance", "label": { "en": "Balance", "de": "Bilanz" }, "windows": ["monthly-balance", "diagrams", "properties", "checks"], "signature": ["monthly-balance"] },
+      { "id": "systems", "label": { "en": "Systems", "de": "Anlagentechnik" }, "windows": ["system-chain", "energy-flow", "properties", "checks"], "signature": ["system-chain", "energy-flow"] }
+    ]
+  },
+  "viewer": {
+    "modes": [
+      { "id": "zones", "label": { "en": "Zones", "de": "Zonen" }, "windows": ["zone-tree", "viewport", "checks"], "signature": ["zone-tree"] },
+      { "id": "balance", "label": { "en": "Balance", "de": "Bilanz" }, "windows": ["monthly-balance", "diagrams", "checks"], "signature": ["monthly-balance"] },
+      { "id": "systems", "label": { "en": "Systems", "de": "Anlagentechnik" }, "windows": ["system-chain", "energy-flow", "checks"], "signature": ["system-chain", "energy-flow"] }
+    ]
+  },
+  "signatureWindows": [
+    { "role": "zone-tree", "title": { "en": "Zone tree with usage profiles", "de": "Zonenbaum mit Nutzungsprofilen" }, "vocabulary": { "en": ["Usage profile", "Net floor area", "Heating setpoint"], "de": ["Nutzungsprofil", "Nettogrundfläche", "Heizsolltemperatur"] }, "commands": ["setField", "insertItem", "removeItem"] },
+    { "role": "monthly-balance", "title": { "en": "Monthly balance Q_h / Q_c", "de": "Monatsbilanz Q_h / Q_c" }, "vocabulary": { "en": ["Net heating demand Q_h,b", "Net cooling demand Q_c,b", "Jan", "Dec"], "de": ["Nutzheizwärmebedarf Q_h,b", "Nutzkältebedarf Q_c,b", "Jan", "Dez"] }, "commands": ["setField"] },
+    { "role": "system-chain", "title": { "en": "System chain", "de": "Anlagenkette" }, "vocabulary": { "en": ["Generation", "Storage", "Distribution", "Transfer", "Energy carrier"], "de": ["Erzeugung", "Speicherung", "Verteilung", "Übergabe", "Energieträger"] }, "commands": ["setField", "applyRemedy"] },
+    { "role": "energy-flow", "title": { "en": "Energy flow to primary energy", "de": "Energiefluss zur Primärenergie" }, "vocabulary": { "en": ["Useful energy", "Final energy", "Primary energy"], "de": ["Nutzenergie", "Endenergie", "Primärenergie"] }, "commands": [] }
+  ]
+}

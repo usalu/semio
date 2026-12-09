@@ -1,0 +1,1 @@
+[["program-dispatch","const startedOperation = startedTypedOperationV1(response.output);","console.log('[pd]', action.action, JSON.stringify({ out: response.output, hp: response.historyPatch, eff: response.requestedEffects?.length }, (k, v) => typeof v === 'bigint' ? String(v) : v)?.slice(0, 900)); const startedOperation = startedTypedOperationV1(response.output);"]]

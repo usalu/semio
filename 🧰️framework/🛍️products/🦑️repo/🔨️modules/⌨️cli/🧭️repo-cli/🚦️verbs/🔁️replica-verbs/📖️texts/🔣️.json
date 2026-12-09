@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "progress.fold": {
+      "en": "Folded {done} of {total} origins.",
+      "de": "{done} von {total} Ursprüngen gefaltet."
+    }
+  }
+}

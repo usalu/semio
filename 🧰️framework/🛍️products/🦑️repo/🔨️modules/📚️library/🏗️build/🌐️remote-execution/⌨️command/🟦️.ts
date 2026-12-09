@@ -31,10 +31,10 @@ type Operation="serve"|"status"|"workers"|"cancel";
 
 const LANGUAGES=texts.languages as readonly RemoteCacheLanguageV1[],LOOPBACK=["127.0.0.1","localhost","::1","[::1]"],
  OPTIONS:Readonly<Record<Operation,Readonly<{valued:readonly string[];plain:readonly string[]}>>>={
-  serve:{valued:["--bind","--grpc-port","--worker-port","--cache","--local-workers","--concurrency","--advertise","--tls-certificate","--tls-key","--sandbox","--work-directory","--lang"],plain:[]},
-  status:{valued:["--join","--lang"],plain:[]},
-  cancel:{valued:["--join","--lang"],plain:[]},
-  workers:{valued:["--join","--name","--origin","--concurrency","--sandbox","--properties","--work-directory","--load-interval","--lang"],plain:[]},
+  serve:{valued:["--bind","--grpc-port","--worker-port","--cache","--local-workers","--concurrency","--advertise","--tls-certificate","--tls-key","--sandbox","--work-directory","--language"],plain:[]},
+  status:{valued:["--join","--language"],plain:[]},
+  cancel:{valued:["--join","--language"],plain:[]},
+  workers:{valued:["--join","--name","--origin","--concurrency","--sandbox","--properties","--work-directory","--load-interval","--language"],plain:[]},
  };
 
 /** 🧾️ The options each operation accepts, valued ones by name and plain flags; the catalogue row of the operation lists exactly their union. */
@@ -106,7 +106,7 @@ const bracket=(host:string):string=>host.includes(":")&&!host.startsWith("[")?`[
 
 /** 🚀️ Runs the in-house remote execution service until the phase is cancelled: the shared store (started here unless one is named), the gRPC and worker listeners with their scheduler, and local worker processes. Prints the environment a client sets and the command another machine joins with. */
 export async function serveRemoteExecutionV1(args:readonly string[],context:RemoteExecutionCommandContextV1):Promise<RemoteExecutionCommandResultV1>{
- const parsed=parseRemoteExecutionArgumentsV1(["serve",...args]),flags=parsed.values,languages=remoteCacheLanguagesV1(flags["--lang"],context.environment),say=reporter(context,languages);
+ const parsed=parseRemoteExecutionArgumentsV1(["serve",...args]),flags=parsed.values,languages=remoteCacheLanguagesV1(flags["--language"],context.environment),say=reporter(context,languages);
  const policy=readRemoteExecutionPolicyV1(),cachePolicy=readRemoteCachePolicyV1(),names=policy.environment,server=policy.server;
  const read=optional(context.environment,cachePolicy.server.tokenEnvironment.read),write=optional(context.environment,cachePolicy.server.tokenEnvironment.write),worker=optional(context.environment,names.workerToken);
  const host=flags["--bind"]??server.host,loopback=LOOPBACK.includes(host);
@@ -149,7 +149,7 @@ export async function serveRemoteExecutionV1(args:readonly string[],context:Remo
   const count=flags["--local-workers"]===undefined?server.localWorkers:whole("--local-workers",flags["--local-workers"],0,64);
   const childEnvironment:Record<string,string>={...Object.fromEntries(["SEMIO_REMOTE_EXECUTION_WORKER_ACTIONS","SEMIO_REMOTE_EXECUTION_UNCONFINED_ANY"].flatMap(name=>context.environment[name]===undefined?[]:[[name,context.environment[name]!]])),...(worker?{[names.workerToken]:worker}:{}),...(token?{[cachePolicy.defaults.tokenEnvironment]:token}:{})};
   for(let index=0;index<count;index++){
-   const childArgs=["--join",workerUrl,"--name",`${hostname()}-local-${index+1}`,...(flags["--concurrency"]?["--concurrency",flags["--concurrency"]]:[]),...(flags["--sandbox"]?["--sandbox",flags["--sandbox"]]:[]),...(flags["--work-directory"]?["--work-directory",flags["--work-directory"]]:[]),...(flags["--lang"]?["--lang",flags["--lang"]]:[])];
+   const childArgs=["--join",workerUrl,"--name",`${hostname()}-local-${index+1}`,...(flags["--concurrency"]?["--concurrency",flags["--concurrency"]]:[]),...(flags["--sandbox"]?["--sandbox",flags["--sandbox"]]:[]),...(flags["--work-directory"]?["--work-directory",flags["--work-directory"]]:[]),...(flags["--language"]?["--language",flags["--language"]]:[])];
    children.push(context.spawnWorker(childArgs,childEnvironment));
   }
   await context.progress("remote-execution:workers");
@@ -166,7 +166,7 @@ export async function serveRemoteExecutionV1(args:readonly string[],context:Remo
 
 /** 👷️ Runs one worker agent of this machine until the phase is cancelled: it joins the scheduler named by `--join` (or the environment), offers this machine's platform properties and confines every action with the hermetic strategies of the host. */
 export async function runRemoteExecutionWorkersV1(args:readonly string[],context:RemoteExecutionCommandContextV1):Promise<RemoteExecutionCommandResultV1>{
- const parsed=parseRemoteExecutionArgumentsV1(["workers",...args]),flags=parsed.values,languages=remoteCacheLanguagesV1(flags["--lang"],context.environment),say=reporter(context,languages);
+ const parsed=parseRemoteExecutionArgumentsV1(["workers",...args]),flags=parsed.values,languages=remoteCacheLanguagesV1(flags["--language"],context.environment),say=reporter(context,languages);
  const policy=readRemoteExecutionPolicyV1(),cachePolicy=readRemoteCachePolicyV1(),names=policy.environment,scheduler=flags["--join"]??optional(context.environment,names.scheduler);
  if(scheduler===undefined)throw Error(both("error.join",{variable:names.scheduler}));
  let properties:readonly RemoteExecutionPropertyV1[];
@@ -227,7 +227,7 @@ export async function remoteExecutionStatusV1(args:readonly string[],context:Rem
 
 /** 🛑️ Frees a wedged build without restarting anything: asks the scheduler to end one operation (its id or action digest from `GET /v1/fleet/load`, at least 8 characters) or every `all-stuck` one older than the policy's `stuckSeconds`. The clients that wait for them hear a cancellation and compile the unit locally; a worker that still runs one is told to stop it. Prints what was ended in both languages and the closed `Cancellation` document. */
 export async function remoteExecutionCancelV1(args:readonly string[],context:RemoteExecutionCommandContextV1):Promise<RemoteExecutionCommandResultV1>{
- const parsed=parseRemoteExecutionArgumentsV1(["cancel",...args]),flags=parsed.values,languages=remoteCacheLanguagesV1(flags["--lang"],context.environment),say=reporter(context,languages);
+ const parsed=parseRemoteExecutionArgumentsV1(["cancel",...args]),flags=parsed.values,languages=remoteCacheLanguagesV1(flags["--language"],context.environment),say=reporter(context,languages);
  const target=flags.target!,reply=await requestRemoteCancellationV1(context.root,context.environment,target,flags["--join"],context.signal,async()=>{await context.progress("remote-execution:cancel");say("cancel.start",{target});});
  if(reply.kind==="no-endpoint")throw Error(both("error.join",{variable:readRemoteExecutionPolicyV1().environment.scheduler}));
  if(reply.kind==="transport")throw Error(both("cancel.transport"));

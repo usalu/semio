@@ -44,7 +44,7 @@ test.skipIf(!binary || !artifacts)("public units plan inventories a Git-less roo
       expect(new Ajv({strict:true}).validate(transport.definitions.Response, response)).toBe(true);
       expect(response.files).toEqual(found);
     }
-    const run = Bun.spawnSync([binary!, "units", "plan", "--for=python", "--root", root, "--json", "--lang=en"], {cwd: process.cwd(), stdout: "pipe", stderr: "pipe"});
+    const run = Bun.spawnSync([binary!, "units", "plan", "--for=python", "--root", root, "--json", "--language=en"], {cwd: process.cwd(), stdout: "pipe", stderr: "pipe"});
     expect(run.exitCode, run.stderr.toString()).toBe(0);
     expect(run.stderr.toString()).toContain("units:inventory:native");
     const graph = JSON.parse(run.stdout.toString());
@@ -53,7 +53,7 @@ test.skipIf(!binary || !artifacts)("public units plan inventories a Git-less roo
     expect([...new Set<string>(graph.units.flatMap((unit: {sources: string[]}) => unit.sources))].sort()).toEqual(fixture.expected.python);
     writeFileSync(join(root, "pkg", "number7.py"), "");
     writeFileSync(join(root, ".gitignore"), ignore + "pkg/number[[:digit:]].py\n");
-    const fallback = Bun.spawnSync([binary!, "units", "plan", "--for=python", "--root", root, "--json", "--lang=en"], {cwd:process.cwd(), stdout:"pipe", stderr:"pipe"});
+    const fallback = Bun.spawnSync([binary!, "units", "plan", "--for=python", "--root", root, "--json", "--language=en"], {cwd:process.cwd(), stdout:"pipe", stderr:"pipe"});
     expect(fallback.exitCode, fallback.stderr.toString()).toBe(0);
     expect(fallback.stderr.toString()).toContain("units:inventory:replica");
     expect(JSON.parse(fallback.stdout.toString())).toEqual(graph);

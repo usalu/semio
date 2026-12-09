@@ -28,6 +28,7 @@
   },
   "landings": {"file": "landings.md", "defaultWave": "Landing"},
   "rechecks": {"maximum": 3},
+  "verify": {"attempts": 5, "backoffMilliseconds": 40},
   "overlay": {
     "roots": ["🧰️framework", ".storybook"],
     "rustRoots": ["✏️s"],
@@ -35,6 +36,7 @@
     "ownerRegistry": "📋️build-owners.json",
     "manifestFiles": ["Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "📋️project.json"],
     "mirrors": {".cache": 3},
+    "materialized": ["image.json"],
     "heavyMembers": ["node_modules"],
     "links": ["node_modules", ".cache", ".nx", "✏️s", ".🧬semio", "🌎️hub"],
     "inputs": [".cargo", ".devcontainer", ".github", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🔣️.json", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🟦️.ts"],
@@ -59,12 +61,13 @@
     },
     "maximumTests": 24,
     "affected": true,
+    "fleetCircuit": {"infrastructureRefusals": 2},
     "testBudgetMs": 600000,
     "offloadEnvironment": {"SEMIO_TEST_FILE_OFFLOAD": "never"},
     "workspaceBound": ["Exact Original workspace required", "exact managed workspace Source binding required", "Bounded physical current reset intent required", "Exact bounded recovery ancestry required", "must be a real directory, not a symbolic link", "Physical same-volume recovery capsule required"],
-    "grantWait": {"deadlineMilliseconds": 2700000, "progressMilliseconds": 30000, "offloadAfterMilliseconds": 45000, "waiting": ["[capacity] waiting", "[capacity] wartet seit"], "repeated": ["nothing changed since the last line", "seit der letzten Zeile unverändert"], "admitted": ["[capacity] admitted", "[capacity] zugelassen"]},
+    "grantWait": {"progressMilliseconds": 30000, "offloadAfterMilliseconds": 45000, "waiting": ["[capacity] waiting", "[capacity] wartet seit"], "repeated": ["nothing changed since the last line", "seit der letzten Zeile unverändert"], "admitted": ["[capacity] admitted", "[capacity] zugelassen"]},
     "benchCommand": ["bench", "latency", "--strict"],
-    "remote": {"variable": "SEMIO_LAND_REMOTE", "modes": ["auto", "never"], "typecheckSeconds": 1800, "testSeconds": 900, "parallel": 4, "waitSeconds": 60, "pollSeconds": 15}
+    "remote": {"variable": "SEMIO_LAND_REMOTE", "modes": ["auto", "never"], "typecheckSeconds": 1800, "testSeconds": 900, "parallel": 4, "waitSeconds": 60, "pollSeconds": 15, "detailCharacters": 1200}
   },
   "limits": {"maximumEntries": 512, "maximumBytes": 33554432, "maximumPathCharacters": 256, "diagnosticCharacters": 400},
   "refusedSegments": [".git", "node_modules", ".cache", "target"]

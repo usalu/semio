@@ -69,7 +69,7 @@ impl Arguments {
             let (name, value) = option(word);
             let destination = match name {
                 "--join" => &mut result.join,
-                "--lang" => &mut result.language,
+                "--language" => &mut result.language,
                 _ => return Err(both("error.option", &[("operation", "status"), ("option", word)])),
             };
             if destination.is_some() { return Err(both("error.repeated", &[("option", name)])); }

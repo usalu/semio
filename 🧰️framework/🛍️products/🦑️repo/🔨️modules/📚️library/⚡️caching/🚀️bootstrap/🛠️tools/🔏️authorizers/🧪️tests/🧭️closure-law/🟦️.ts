@@ -12,7 +12,7 @@ import{buildBackendDriverUrlV1,buildBackendIdsV1}from"../../../../../../🏗️b
 
 const posixRelative=(from:string,to:string)=>posix.relative(from,to),here=dirname(fileURLToPath(import.meta.url)),root=resolve(here,"../../../../../../../../../../.."),library="\u{1F9F0}️framework/\u{1F6CD}️products/\u{1F991}️repo/\u{1F528}️modules/\u{1F4DA}️library/",command=library+"\u{1F3D7}️build/⌨️command/";
 type Row={owner:string;count:number;roots:readonly string[]};
-const table=schema.$defs.ComputedImportSites.const as readonly Row[],kernels=Object.values(selection.properties.kernels.const as Record<string,string>).map(path=>command+path);
+const table=schema.$defs.ComputedImportSites.const as readonly Row[],doorMain=library+"🏗️build/🚪️door/🏃️main/🟦️.ts",kernels=Object.values(selection.properties.kernels.const as Record<string,string>).map(path=>command+path);
 const compare=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 
 test("the remote overlay worker and cargo have closed source closures without test runners",async()=>{
@@ -42,21 +42,22 @@ function installedManifestV1(name:string):string{
  for(;;){const manifest=join(directory,"package.json");if(existsSync(manifest)&&(JSON.parse(readFileSync(manifest,"utf8"))as{name?:string}).name===name)return manifest;const parent=dirname(directory);if(parent===directory)throw Error("Installed package manifest required: "+name);directory=parent;}
 }
 
-/** 🔭️ The union of every file a repository command kernel can load, with the import maps the loader enforces. */
+/** 🔭️ The union of every file a repository command kernel or the build door with its light commands can load, with the import maps the loader enforces. */
 async function kernelClosuresV1(){
  const files=new Map<string,Uint8Array>(),imports=new Map<string,Readonly<Record<string,string>>>(),roots=new Map(table.filter(row=>row.roots.length).map(row=>[row.owner,row.roots]as const));
- for(const entry of kernels){const source=await captureNxAuthorizerSourcesV1(root,entry,new AbortController().signal,{installed:true});for(const[path,bytes]of nxAuthorizerCapturedBytesV1(source))files.set(path,bytes);for(const[path,map]of nxAuthorizerCapturedImportsV1(root,source))imports.set(path,map);}
- return{files,imports,roots};
+ for(const entry of[...kernels,doorMain]){const source=await captureNxAuthorizerSourcesV1(root,entry,new AbortController().signal,{installed:true});for(const[path,bytes]of nxAuthorizerCapturedBytesV1(source))files.set(path,bytes);for(const[path,map]of nxAuthorizerCapturedImportsV1(root,source))imports.set(path,map);}
+ const roster=files.get(nxAuthorizerGraphRosterPathV1),rosterData=new Set(roster?nxAuthorizerGraphCompanionsV1(roster).companions:[]);
+ return{files,imports,roots,rosterData};
 }
 
 /** 🧪️ No literal import, require, createRequire(...)(x) or resolve site of any command closure can be refused by the loader, and every computed site is declared once. */
 test("the command closures contain no site the capture would refuse",async()=>{
- const{files,imports}=await kernelClosuresV1(),undeclared:string[]=[],computed=new Map<string,number>();
+ const{files,imports,rosterData}=await kernelClosuresV1(),undeclared:string[]=[],computed=new Map<string,number>();
  for(const[path,bytes]of files){
   if(!/\.[cm]?[jt]sx?$/u.test(path)||/\.d\.[cm]?ts$/u.test(path))continue;
-  const map=imports.get(path)!,sites=astSitesV1(path,Buffer.from(bytes).toString("utf8"));
+  const map=imports.get(path)!,data=rosterData.has(path)&&!Object.keys(map).length,sites=astSitesV1(path,Buffer.from(bytes).toString("utf8"));
   for(const site of sites){
-   if(site.form==="computed"){computed.set(path,(computed.get(path)??0)+1);continue;}if(site.anchor==="other")continue;
+   if(site.form==="computed"){computed.set(path,(computed.get(path)??0)+1);continue;}if(site.anchor==="other"||data)continue;
    const specifier=site.specifier!,kind=closureSpecifierKindV1(specifier);
    if(kind==="builtin"||kind==="absolute"||kind==="scheme")continue;
    if(!Object.hasOwn(map,specifier))undeclared.push(path+" -> "+specifier);
@@ -104,3 +105,12 @@ test("the installed graph authority capture holds every file its roster declares
  expect(declared).toContain(library+"🏗️build/🧬️schema/🪶️lean.json");
  for(const path of declared)expect(bytes.has(path),path).toBe(true);
 },300000);
+
+/** 🔌️ The designated script provider modules are exactly the declared roots of the provider loader's computed sites, so the capture holds every module the loader may require. */
+test("the provider loader roots equal the provider designation",()=>{
+ const designation=JSON.parse(readFileSync(join(root,library,"🏃️process/🔌️providers/🔣️.json"),"utf8"))as{providers:Record<string,string>};
+ const expected=Object.values(designation.providers).map(path=>posix.normalize(posix.join(library,"🏃️process/🔌️providers",path))).sort(compare);
+ const row=table.find(row=>row.owner==="🧰️framework/🔨️modules/🏃️process/🔌️providers/🟦️.ts");
+ expect([...(row?.roots??[])].sort(compare)).toEqual(expected);
+ for(const path of expected)expect(existsSync(join(root,path)),path).toBe(true);
+});

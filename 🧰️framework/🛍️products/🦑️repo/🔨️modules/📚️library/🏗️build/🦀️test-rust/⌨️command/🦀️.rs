@@ -26,7 +26,7 @@ fn message(language: &str, key: &str, fields: &[(&str, &str)]) -> String {
 
 fn command(executable: &Path, root: &Path, language: &str) -> Command {
     let mut child = Command::new(executable);
-    child.current_dir(root).arg("--repo").arg(root).arg(format!("--lang={language}"));
+    child.current_dir(root).arg("--repo").arg(root).arg(format!("--language={language}"));
     child
 }
 
@@ -39,11 +39,11 @@ fn paths(args: &[String]) -> Option<(Vec<&str>, bool)> {
     while let Some(word) = args.get(index) {
         index += 1;
         match word.as_str() {
-            "--lang" | "--language" => {
+            "--language" => {
                 args.get(index)?;
                 index += 1;
             }
-            value if value.starts_with("--lang=") || value.starts_with("--language=") => {}
+            value if value.starts_with("--language=") => {}
             "build" if !verb => {}
             "test-rust" if !verb => verb = true,
             "--no-merge" if verb => direct = true,

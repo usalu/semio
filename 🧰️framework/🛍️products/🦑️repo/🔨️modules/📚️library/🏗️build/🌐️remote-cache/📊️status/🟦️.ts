@@ -1,9 +1,10 @@
 import {observeRemoteCacheStatusV1} from "./📥️observation/🟦️.ts";
 import limits from "./🔣️observation.json" with {type:"json"};
+import { refuseBuildV1, sayBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📨️ Obtains redacted observations using the credentialed transport for the calling checkout. */
 async function main():Promise<void>{
- if(process.argv.length!==2)throw Error("Closed remote-cache observation invocation required");
+ if(process.argv.length!==2)throw refuseBuildV1("invalid","remote-cache.closed-remote-cache-observation-invocation-required");
  const root=process.cwd();
  const {buildBackendIdsV1}=await import("../../🔌️backends/🟦️.ts");
  const {loadBuildBackendV1}=await import("../../🔌️backends/🚚️loading/🟦️.ts");
@@ -14,9 +15,9 @@ async function main():Promise<void>{
   result=await observeRemoteCacheStatusV1({root,environment:process.env,signal:cancellation.signal,progress:async()=>{},tools:()=>Promise.all(buildBackendIdsV1().map(async id=>(await loadBuildBackendV1(id)).remoteCache()))});
  }finally{process.removeListener("SIGINT",cancel);process.removeListener("SIGTERM",cancel);}
  const document=JSON.stringify(result);
- if(new TextEncoder().encode(document).length>limits.maximumFrameBytes)throw Error("Remote-cache observation exceeded its bound");
+ if(new TextEncoder().encode(document).length>limits.maximumFrameBytes)throw refuseBuildV1("invalid","remote-cache.remote-cache-observation-exceeded-its-bound");
  await new Promise<void>((resolve,reject)=>process.stdout.write(document+"\n",error=>error?reject(error):resolve()));
 }
 
 try{await main();process.exit(0);}
-catch{process.stderr.write("Remote-cache observation failed / Remote-Cache-Beobachtung fehlgeschlagen\n",()=>process.exit(1));}
+catch{sayBuildV1("remote-cache.observation-failed",{},"error");process.exit(1);}

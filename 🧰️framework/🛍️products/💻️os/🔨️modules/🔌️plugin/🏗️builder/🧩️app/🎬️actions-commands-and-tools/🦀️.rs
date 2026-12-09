@@ -203,6 +203,24 @@ impl AppBuilder {
         self
     }
 
+    /// 🛠️ Declares an always-on app-wide tool that no mode lists, so it never appears in a toolbar.
+    pub async fn ambient_tool(mut self, tool: ToolDefinition) -> Self {
+        self.scopes.ambient_tools.push(tool);
+        self
+    }
+
+    /// 👑️ Declares the one slot that owns an interaction domain's selection.
+    pub async fn interaction_owner(mut self, interaction_id: impl Into<String>, owner: InteractionOwner) -> Self {
+        self.scopes.interaction_owners.push(InteractionOwnerDefinition { interaction_id: interaction_id.into(), owner });
+        self
+    }
+
+    /// 🗂️ Declares the slot a custom panel tab fills.
+    pub async fn panel_slot(mut self, panel_tab_id: impl Into<String>, slot: PanelSlot) -> Self {
+        self.scopes.panel_slots.push(PanelSlotDefinition { panel_tab_id: panel_tab_id.into(), slot });
+        self
+    }
+
     /// 🧰️ Declares a utility with default settings (no group/keys/cursor/category, gates actions while active).
     pub async fn utility_simple(self, id: impl Into<String>, label: impl Into<LocalizedLabel>, icon_id: impl Into<IconName>) -> Self {
         self.utility(UtilityDefinition::new(id, label, icon_id)).await

@@ -1,0 +1,13 @@
+[
+ {"name":"empty core","input":"0061736d01000000","output":"0061736d01000000"},
+ {"name":"name and producers removed","input":"0061736d010000000005046e616d65000b0970726f64756365727300","output":"0061736d01000000"},
+ {"name":"other custom preserved","input":"0061736d010000000006046b656570aa","output":"0061736d010000000006046b656570aa"},
+ {"name":"bad header","input":"0061736d0d000100","invalid":true},
+ {"name":"truncated section length","input":"0061736d010000000080","invalid":true},
+ {"name":"padded section and name lengths","input":"0061736d01000000008400810078aa","output":"0061736d01000000008400810078aa"},
+ {"name":"overflow section length","input":"0061736d01000000008080808010","invalid":true},
+ {"name":"truncated section body","input":"0061736d01000000010300","invalid":true},
+ {"name":"truncated custom name","input":"0061736d0100000000020361","invalid":true},
+ {"name":"invalid utf8 custom name","input":"0061736d01000000000201ff","invalid":true},
+ {"name":"invalid section id","input":"0061736d010000000e00","invalid":true}
+]

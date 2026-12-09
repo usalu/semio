@@ -57,7 +57,7 @@ fn close_config_original<T:semio_framework_value::retirement::RetireOwned>(origi
 
 #[test]
 fn test_config_original_record_receiving_preserves_nullable_selection() {
-    use replication::{OpBinary, OpBinaryReceiving};
+    use replication::{OpBinary, OpBinaryReceiving, OpBinaryReceivingCursor};
     use semio_framework_value::RetainedCloneGrant;
     use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
     use semio_framework_value_testing_admission::{bank_run,EffectBank,Wallet};

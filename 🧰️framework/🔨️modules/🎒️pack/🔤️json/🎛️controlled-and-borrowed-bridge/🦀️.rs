@@ -54,7 +54,7 @@ fn json_native_node<'a>(source: &'a DslValue, path: &[usize]) -> Result<JsonNati
 }
 
 #[derive(Clone,Copy)]
-pub enum JsonWriteNode<'a>{Null,Bool(bool),Number(semio_framework_value::Number),Float32(f32),QuotedUnsigned(u128),String(&'a str),NativeString(&'a dyn semio_framework_value::paged::Utf8Text),Array(usize),Object(usize)}
+pub enum JsonWriteNode<'a>{Null,Bool(bool),Number(semio_framework_value::Number),Float32(f32),QuotedUnsigned(u128),String(&'a str),NativeString(&'a dyn semio_framework_value::paged::Utf8Text),Octets(&'a [u8]),Array(usize),Object(usize)}
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct JsonWriteEdge{pub child:usize,pub cursor:usize}
@@ -68,7 +68,7 @@ pub trait JsonWriteSource{
 impl JsonWriteSource for DslValue{
     fn node_at_path(&self,path:&[usize])->Result<JsonWriteNode<'_>,ValueError>{Ok(match json_native_node(self,path)?{
         JsonNativeNode::Byte(value)=>JsonWriteNode::Number(semio_framework_value::Number::UInt(u64::from(value))),
-        JsonNativeNode::Value(value)=>match value{Self::Null=>JsonWriteNode::Null,Self::Bool(value)=>JsonWriteNode::Bool(*value),Self::Number(value)=>JsonWriteNode::Number(*value),Self::String(value)=>JsonWriteNode::String(value),Self::Array(value)=>JsonWriteNode::Array(value.len()),Self::Bytes(value)=>JsonWriteNode::Array(value.len()),Self::Object(value)=>JsonWriteNode::Object(value.len())},
+        JsonNativeNode::Value(value)=>match value{Self::Null=>JsonWriteNode::Null,Self::Bool(value)=>JsonWriteNode::Bool(*value),Self::Number(value)=>JsonWriteNode::Number(*value),Self::String(value)=>JsonWriteNode::String(value),Self::Array(value)=>JsonWriteNode::Array(value.len()),Self::Bytes(value)=>JsonWriteNode::Octets(value),Self::Object(value)=>JsonWriteNode::Object(value.len())},
     })}
     fn object_key_at_path(&self,path:&[usize],index:usize)->Result<&str,ValueError>{match json_native_node(self,path)?{JsonNativeNode::Value(Self::Object(entries))=>entries.get(index).map(|(key,_)|key.as_str()).ok_or_else(||ValueError::new(ValueRefusalKind::InvariantViolated,"JSON source key is absent")),_=>Err(ValueError::new(ValueRefusalKind::InvariantViolated,"JSON source key owner is absent"))}}
 }
@@ -81,12 +81,13 @@ fn writer_metadata_demand<S:JsonWriteSource+?Sized>(cursor:&JsonBorrowedWriteCur
  let word=size_of::<usize>();let frame_bytes=size_of::<JsonWriteFrame>();let finish=frame_bytes+word+if cursor.frames.len()>1{2*word}else{0};let child=2*frame_bytes+3*word;
  let(extra,raw)=match(frame.state,node){
   (0,JsonWriteNode::Null|JsonWriteNode::Bool(_)|JsonWriteNode::Number(_)|JsonWriteNode::Float32(_)|JsonWriteNode::QuotedUnsigned(_))=>(finish,1),
-  (0,JsonWriteNode::String(_)|JsonWriteNode::NativeString(_)|JsonWriteNode::Array(_)|JsonWriteNode::Object(_))=>(size_of::<u8>(),1),
+  (0,JsonWriteNode::String(_)|JsonWriteNode::NativeString(_)|JsonWriteNode::Octets(_)|JsonWriteNode::Array(_)|JsonWriteNode::Object(_))=>(size_of::<u8>(),1),
   (1,JsonWriteNode::Array(length))=>if frame.index==*length{(finish,1)}else{(2*word+child,usize::from(frame.index!=0))},
   (2,JsonWriteNode::Object(length))=>if frame.index==*length{(finish,1)}else{(size_of::<u8>()+3*word,1+usize::from(frame.index!=0))},
   (3,JsonWriteNode::Object(_))=>{let text=source.object_key_at_path(&cursor.path,frame.source_index)?;let remaining=text.get(frame.position..).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON object key position changed"))?;if remaining.is_empty(){(size_of::<u8>(),2)}else{(word,1)}},
   (5,JsonWriteNode::String(text))=>{let remaining=text.get(frame.position..).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON text position changed"))?;if remaining.is_empty(){(finish,1)}else{(word,1)}},
   (4,JsonWriteNode::Object(_))=>(size_of::<u8>()+word+child,0),
+  (7,JsonWriteNode::Octets(bytes))=>if frame.position>=bytes.len(){(finish,1)}else{(word,1)},
   (6,JsonWriteNode::NativeString(text))=>{if frame.index==text.text_chunk_count(){(finish,1)}else{let remaining=text.text_chunk(frame.index).and_then(|text|text.get(frame.position..)).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON native text position changed"))?;if remaining.is_empty(){(2*word,0)}else{(word,1)}}},
   _=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON writer source state changed")),
  };Ok((frame_bytes+extra,raw))
@@ -135,6 +136,7 @@ impl JsonBorrowedWriteCursor {
             2=>{let JsonWriteNode::Object(length)=node else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON next object source changed"));};measured.bytes=if frame.index==length{1}else{1+usize::from(frame.index!=0)};},
             3|5=>{let text=if frame.state==3{source.object_key_at_path(&self.path,frame.source_index)?}else{let JsonWriteNode::String(text)=node else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON next string source changed"));};text};let remaining=text.get(frame.position..).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON next text position changed"))?;if remaining.is_empty(){measured.bytes=if frame.state==3{2}else{1};}else{let length=json_text_block(remaining,copy,writing).0;for character in remaining[..length].chars(){measured.character(character,&mut control)?;}}},
             6=>{let JsonWriteNode::NativeString(text)=node else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON next native string source changed"));};if frame.index==text.text_chunk_count(){measured.bytes=1;}else{let body=text.text_chunk(frame.index).and_then(|text|text.get(frame.position..)).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON next native text position changed"))?;if !body.is_empty(){let length=json_text_block(body,copy,writing).0;for character in body[..length].chars(){measured.character(character,&mut control)?;}}}},
+            7=>{let JsonWriteNode::Octets(bytes)=node else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON next octet source changed"));};match bytes.get(frame.position..){Some([])=>measured.bytes=1,Some(rest)=>{let word=semio_framework_value::bytes::base64_word(&rest[..rest.len().min(3)]);measured.raw(std::str::from_utf8(&word).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON octet word is not text"))?,&mut control)?;},None=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON octet position changed"))}},
             _=>{},
         }
         let raw=if measured.metadata>0{measured.metadata/size_of::<usize>()}else{raw};let raw_metadata=raw.checked_mul(size_of::<usize>()).and_then(|value|value.checked_mul(1+usize::from(writing))).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"JSON writer metadata demand overflow"))?;demand.copy_bytes=metadata.checked_add(raw_metadata).and_then(|value|value.checked_add(if writing{measured.bytes}else{0})).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"JSON writer copy demand overflow"))?;let _=copy;Ok(demand)
@@ -264,7 +266,7 @@ impl ControlledWriter {
         control.scoped_depth(MAX_DEPTH as usize + 1, |control| { control.checkpoint()?; match value {
             DslValue::Null => self.raw("null", control), DslValue::Bool(value) => self.raw(if *value { "true" } else { "false" }, control), DslValue::Number(value) => self.number(*value, control), DslValue::String(value) => self.string(value, control),
             DslValue::Array(values) => { self.raw("[", control)?; control.scoped_stage(|control| -> Result<(), ValueError> { control.begin_stage(values.len())?; for (index, value) in values.iter().enumerate() { if index > 0 { self.raw(",", control)?; } self.value(value, control)?; control.step()?; } Ok(()) })?; self.raw("]", control) },
-            DslValue::Bytes(values) => { self.raw("[", control)?; control.scoped_stage(|control| -> Result<(), ValueError> { control.begin_stage(values.len())?; for (index, value) in values.iter().enumerate() { if index > 0 { self.raw(",", control)?; } self.number(semio_framework_value::Number::UInt(u64::from(*value)), control)?; control.step()?; } Ok(()) })?; self.raw("]", control) },
+            DslValue::Bytes(values) => { self.raw("\"", control)?; control.scoped_stage(|control| -> Result<(), ValueError> { control.begin_stage(values.len())?; for group in values.chunks(3) { let word = semio_framework_value::bytes::base64_word(group); self.raw(std::str::from_utf8(&word).map_err(|_| ValueError::literal(ValueRefusalKind::InvariantViolated, "JSON octet word is not text"))?, control)?; control.advance(group.len())?; } Ok(()) })?; self.raw("\"", control) },
             DslValue::Object(entries) => { self.raw("{", control)?; control.scoped_stage(|control| -> Result<(), ValueError> { control.begin_stage(entries.len())?; for (index, (key, value)) in entries.iter().enumerate() { if index > 0 { self.raw(",", control)?; } self.string(key, control)?; self.raw(":", control)?; self.value(value, control)?; control.step()?; } Ok(()) })?; self.raw("}", control) }
         } })
     }
@@ -377,6 +379,7 @@ fn advance_source<S:JsonWriteSource+?Sized,W:JsonWriteOutput>(frames:&mut Vec<Js
                     JsonWriteNode::QuotedUnsigned(value) => writer.quoted_unsigned(value, control)?,
                     JsonWriteNode::String(_) => { writer.raw("\"", control)?; frames.last_mut().unwrap().state = 5;copied+=size_of::<u8>(); return Ok(()); }
                     JsonWriteNode::NativeString(_) => {writer.raw("\"",control)?;frames.last_mut().unwrap().state=6;copied+=size_of::<u8>();return Ok(());}
+                    JsonWriteNode::Octets(_) => {writer.raw("\"",control)?;let next=frames.last_mut().unwrap();next.state=7;next.position=0;copied+=size_of::<u8>();return Ok(());}
                     JsonWriteNode::Array(_) => { writer.raw("[", control)?; frames.last_mut().unwrap().state = 1;copied+=size_of::<u8>(); return Ok(()); }
                     JsonWriteNode::Object(_) => { writer.raw("{", control)?; frames.last_mut().unwrap().state = 2;copied+=size_of::<u8>(); return Ok(()); }
                 }
@@ -399,6 +402,14 @@ fn advance_source<S:JsonWriteSource+?Sized,W:JsonWriteOutput>(frames:&mut Vec<Js
                 else { writer.raw("\"", control)?; if frame.state == 5 { copied+=finish_source_node(frames,path); } else { writer.raw(":", control)?; frames.last_mut().unwrap().state = 4;copied+=size_of::<u8>(); } }
             }
             4 => { let next = frames.last_mut().unwrap(); next.state = 2; next.index += 1;copied+=size_of::<u8>()+size_of::<usize>(); copied+=child_source_node(frames,path,frame.source_index)?; }
+            7 => {
+                let JsonWriteNode::Octets(bytes)=node else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON octet source changed"));};
+                match bytes.get(frame.position..) {
+                    Some([]) => {writer.raw("\"",control)?;copied+=finish_source_node(frames,path);}
+                    Some(rest) => {let count=rest.len().min(3);let word=semio_framework_value::bytes::base64_word(&rest[..count]);writer.raw(std::str::from_utf8(&word).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON octet word is not text"))?,control)?;frames.last_mut().unwrap().position+=count;copied+=size_of::<usize>();}
+                    None => return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON octet position changed")),
+                }
+            }
             6 => {
                 let JsonWriteNode::NativeString(text)=node else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON native text source changed"));};
                 if frame.index==text.text_chunk_count(){writer.raw("\"",control)?;copied+=finish_source_node(frames,path);}

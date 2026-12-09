@@ -10,6 +10,7 @@ fn fixture() -> serde_json::Value {
 fn snapshot(fixture: &serde_json::Value) -> IdmlSnapshot {
     let story = fixture["before"].as_str().unwrap().as_bytes().to_vec();
     IdmlSnapshot {
+        schema: "stdio.idml".into(),
         dom_version: "8.0".into(),
         parts: vec![
             IdmlPart { path: "designmap.xml".into(), bytes: b"<Document/>".to_vec() },

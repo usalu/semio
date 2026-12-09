@@ -51,47 +51,89 @@ fn p2(p: Point2) -> P {
     [p.x, p.y]
 }
 
-/// 👆️ The anchor under a pointer on the plan of the storey: the strongest of the wall ends, column centres, opening centres, grid lines and wall faces within the pick reach (the nearest among equals),
-/// else the snapped point.
-pub fn pick_anchor(ctx: &ToolContext<'_>, pointer: &Pointer) -> Picked {
-    let reach = pointer.tolerance * PICK_PIXELS;
-    let at = pointer.at;
-    let mut best: Option<(u8, f64, AnnotationAnchor, P)> = None;
-    let mut offer = |rank: u8, distance: f64, anchor: AnnotationAnchor, marked: P| {
-        if distance <= reach && best.as_ref().is_none_or(|(held, nearest, ..)| rank < *held || (rank == *held && distance < *nearest)) {
-            best = Some((rank, distance, anchor, marked));
-        }
-    };
-    if let Some(storey) = ctx.storey() {
+/// 👆️ What an anchor measures from: a point, or a segment (a grid line, a wall face) whose nearest point to the pointer is the anchor.
+enum Reach {
+    Point(P),
+    Segment(P, P),
+}
+
+/// 👆️ One thing a pointer can anchor to: its rank (a wall end beats a column centre beats an opening centre beats a grid line beats a wall face), the anchor, where the mark stands (the pointer itself for a segment) and its reach.
+struct Anchored {
+    rank: u8,
+    anchor: AnnotationAnchor,
+    marked: Option<P>,
+    reach: Reach,
+}
+
+/// 👆️ Every anchor of the plan of one storey in a spatial grid, built once per model: a pointer move tests the few anchors near it instead of every wall, column, opening and grid line.
+pub struct AnchorIndex {
+    items: Vec<Anchored>,
+    grid: semio_framework_geometry::spatial_grid::SpatialGrid,
+}
+
+impl AnchorIndex {
+    /// 🏗️ Builds the index of `storey`, listing the anchors in the order the strongest-nearest-earliest rule ties on.
+    pub fn of(ctx: &ToolContext<'_>, storey: &str) -> Self {
+        let mut items = Vec::new();
         let snapshot = ctx.snapshot;
         for (id, wall) in snapshot.walls.iter().filter(|(_, wall)| wall.storey == storey) {
             let (start, end) = match &wall.axis {
                 semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis::Line { start, end } | semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis::Arc { start, end, .. } => (p2(*start), p2(*end)),
             };
-            offer(0, dist(at, start), AnnotationAnchor::WallEnd { wall: id.clone(), end: AnchorEnd::Start }, start);
-            offer(0, dist(at, end), AnnotationAnchor::WallEnd { wall: id.clone(), end: AnchorEnd::End }, end);
+            items.push(Anchored { rank: 0, anchor: AnnotationAnchor::WallEnd { wall: id.clone(), end: AnchorEnd::Start }, marked: Some(start), reach: Reach::Point(start) });
+            items.push(Anchored { rank: 0, anchor: AnnotationAnchor::WallEnd { wall: id.clone(), end: AnchorEnd::End }, marked: Some(end), reach: Reach::Point(end) });
         }
         for (id, column) in snapshot.columns.iter().filter(|(_, column)| column.storey == storey) {
-            offer(1, dist(at, p2(column.position)), AnnotationAnchor::ColumnCentre { column: id.clone() }, p2(column.position));
+            items.push(Anchored { rank: 1, anchor: AnnotationAnchor::ColumnCentre { column: id.clone() }, marked: Some(p2(column.position)), reach: Reach::Point(p2(column.position)) });
         }
         for (id, frame) in ctx.inference.opening_frames.iter().filter(|(id, frame)| frame.host_length > 0.0 && semio_s_artifact_bim_model_entities::editor::bim::entities::storey_of(snapshot, id).as_deref() == Some(storey)) {
-            offer(2, dist(at, p2(frame.point)), AnnotationAnchor::OpeningCentre { opening: id.clone() }, p2(frame.point));
+            items.push(Anchored { rank: 2, anchor: AnnotationAnchor::OpeningCentre { opening: id.clone() }, marked: Some(p2(frame.point)), reach: Reach::Point(p2(frame.point)) });
         }
         let building = snapshot.storeys.get(storey).map(|row| row.building.as_str());
         for (id, grid) in snapshot.grids.iter().filter(|(_, grid)| Some(grid.building.as_str()) == building) {
-            offer(3, segment_distance(p2(grid.start), p2(grid.end), at), AnnotationAnchor::Grid { grid: id.clone() }, at);
+            items.push(Anchored { rank: 3, anchor: AnnotationAnchor::Grid { grid: id.clone() }, marked: None, reach: Reach::Segment(p2(grid.start), p2(grid.end)) });
         }
         for (id, wall) in snapshot.walls.iter().filter(|(_, wall)| wall.storey == storey) {
             let Some(layout) = ctx.inference.wall_layout.get(id).filter(|layout| !layout.footprint.is_empty()) else { continue };
             for (side, face) in [(WallSide::Left, layout.left_face), (WallSide::Right, layout.right_face)] {
                 if face.bulge == 0.0 && !matches!(wall.axis, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis::Arc { .. }) {
-                    offer(4, segment_distance(p2(face.start), p2(face.end), at), AnnotationAnchor::WallFace { wall: id.clone(), side }, at);
+                    items.push(Anchored { rank: 4, anchor: AnnotationAnchor::WallFace { wall: id.clone(), side }, marked: None, reach: Reach::Segment(p2(face.start), p2(face.end)) });
                 }
             }
         }
+        let bounds = items.iter().map(|item| match item.reach {
+            Reach::Point(p) => semio_framework_geometry::Rect::new(p[0], p[1], p[0], p[1]),
+            Reach::Segment(a, b) => semio_framework_geometry::Rect::new(a[0].min(b[0]), a[1].min(b[1]), a[0].max(b[0]), a[1].max(b[1])),
+        });
+        let grid = semio_framework_geometry::spatial_grid::SpatialGrid::build(bounds.collect(), None);
+        Self { items, grid }
     }
+
+    /// 👆️ The strongest anchor within `reach` of `at` (the nearest among equals, the earlier of those), the point to mark and what the query cost.
+    pub fn best(&self, at: P, reach: f64) -> (Option<(AnnotationAnchor, P)>, semio_framework_geometry::spatial_grid::QueryCost) {
+        let mut best: Option<(u8, f64, u32)> = None;
+        let cost = self.grid.query(semio_framework_geometry::Rect::new(at[0] - reach, at[1] - reach, at[0] + reach, at[1] + reach), |index| {
+            let item = &self.items[index as usize];
+            let distance = match item.reach {
+                Reach::Point(p) => dist(at, p),
+                Reach::Segment(a, b) => segment_distance(a, b, at),
+            };
+            if distance <= reach && best.is_none_or(|(rank, nearest, ordinal)| item.rank.cmp(&rank).then(distance.total_cmp(&nearest)).then(index.cmp(&ordinal)).is_lt()) {
+                best = Some((item.rank, distance, index));
+            }
+        });
+        (best.map(|(_, _, index)| (self.items[index as usize].anchor.clone(), self.items[index as usize].marked.unwrap_or(at))), cost)
+    }
+}
+
+/// 👆️ The anchor under a pointer on the plan of the storey: the strongest of the wall ends, column centres, opening centres, grid lines and wall faces within the pick reach (the nearest among equals),
+/// else the snapped point.
+pub fn pick_anchor(ctx: &ToolContext<'_>, pointer: &Pointer) -> Picked {
+    let reach = pointer.tolerance * PICK_PIXELS;
+    let at = pointer.at;
+    let best = ctx.storey().and_then(|storey| ctx.memo("anchor-index", storey, || AnchorIndex::of(ctx, storey)).best(at, reach).0);
     match best {
-        Some((_, _, anchor, marked)) => Picked { anchor, at: marked, snap: None },
+        Some((anchor, marked)) => Picked { anchor, at: marked, snap: None },
         None => {
             let hit = ctx.snapped(pointer, None, &[], &[]);
             Picked { anchor: AnnotationAnchor::Point { point: point2(hit.point) }, at: hit.point, snap: Some(hit) }

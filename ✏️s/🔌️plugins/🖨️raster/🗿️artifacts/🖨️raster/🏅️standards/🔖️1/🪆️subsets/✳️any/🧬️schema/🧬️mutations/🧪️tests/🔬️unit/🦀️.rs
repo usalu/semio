@@ -122,7 +122,7 @@ fn populated_base() -> RasterSnapshot {
 async fn unbound_pixel_and_mask_writes_restore_absent_asset() {
     let corpus:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
     for case in corpus["cases"].as_array().unwrap() {
-        let target=case["target"].as_str().unwrap();let samples=case["samples"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap() as u8).collect();
+        let target=case["target"].as_str().unwrap();let samples=semio_framework_value::bytes::decode_base64(case["samples"].as_str().unwrap()).unwrap();
         let mut base=empty_raster_snapshot();let mut layer=pixel_layer("l1","Base");
         if let RasterLayerNode::Pixel{width,height,mask,..}=&mut layer{*width=Some(2);*height=Some(2);if target=="mask"{*mask=Some(RasterLayerMask{enabled:true,linked:false,invert:false,width:Some(2),height:Some(2),image_key:None,transform:RasterTransform::default()});}}
         base.layers.push(layer);
@@ -447,6 +447,18 @@ fn mutation_json_bridge_applies_and_inverts_a_populated_before_document() {
     assert!(applied.contains("\"brightness\"") && applied.contains("\"seed\""), "the applied answer keeps both populated maps: {applied}");
     let inverted = undo_raster_mutation_json(&before_json, RENAME).expect("the bridge walks the inverse over a populated before-document");
     assert!(inverted.contains("\"Sketch\""), "the metamorphic half restores the prior name: {inverted}");
+}
+
+/// 🧹 An unavailable detached asset owner returns its refusal after retiring the decoded document.
+#[test]
+fn mutation_json_inverse_retires_on_detached_asset_refusal() {
+    let mut before = empty_raster_snapshot();
+    before.assets.insert("seed".into(), semio_s_artifact_raster_raster_io::mint_raster_asset_child("seed", &RasterImageAsset { mime: "image/png".into(), data: SEED_ASSET_PNG.to_vec() })).expect("asset fits");
+    let before_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&before)));
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(before);
+    let mutation = r#"{"mutation":"removeLayerAsset","assetId":"seed"}"#;
+    let error = undo_raster_mutation_json(&before_json, mutation).expect_err("detached owner is refused");
+    assert!(error.contains("raster.asset-owner-unavailable"), "{error}");
 }
 
 /// 📤️ The same whole-document law on the `s.stdio.json` export serializer, which hands the snapshot

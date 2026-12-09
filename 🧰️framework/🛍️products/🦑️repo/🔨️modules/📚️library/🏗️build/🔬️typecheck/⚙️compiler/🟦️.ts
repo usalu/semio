@@ -10,6 +10,7 @@ import {typecheckCacheDirectoryV1,typecheckCompilerFilesV1,typecheckSplitFileLis
 import termination from "../../../../../../../🔨️modules/🏃️process/🪓️termination/🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import schema from "./🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const port = schema.definitions.Port.const;
 type CompilerReceipt = Readonly<{version:1; status:number|null; signal:number|null; timedOut:boolean; overflow:boolean}>;
@@ -39,11 +40,11 @@ export async function nativeTypecheckCompileV1(request:Parameters<TypecheckCompi
     control,input:{version:1,text:input},env:{...(request.environment??process.env),[policy.cache.variable]:cache?resolve(cache):undefined},output:{maximumBytes:port.maximumOutputBytes+port.maximumHeaderBytes,maximumLines:port.maximumOutputLines},
    }));
    if(captured.status===port.unavailable&&captured.signal===null&&!captured.stdout&&!captured.stderr)return undefined;
-   if(captured.status!==0||captured.signal!==null||captured.stderr)throw Error("Native TypeScript compiler process failed");
+   if(captured.status!==0||captured.signal!==null||captured.stderr)throw refuseBuildV1("failed","typecheck.native-typescript-compiler-process-failed");
    const line=captured.stdout.indexOf("\n");
-   if(line<0||line>=port.maximumHeaderBytes)throw Error("Bounded native compiler receipt required");
+   if(line<0||line>=port.maximumHeaderBytes)throw refuseBuildV1("invalid","typecheck.bounded-native-compiler-receipt-required");
    const receipt=JSON.parse(captured.stdout.slice(0,line)) as CompilerReceipt;
-   if(validateJsonSchemaSubset({$ref:"#/definitions/Receipt"},receipt,schema).length||receipt.overflow)throw Error("Bounded native compiler output required");
+   if(validateJsonSchemaSubset({$ref:"#/definitions/Receipt"},receipt,schema).length||receipt.overflow)throw refuseBuildV1("invalid","typecheck.bounded-native-compiler-output-required");
    const output=captured.stdout.slice(line+1);
    profileMarkV1("typecheck.native-compiler.served",mode);
    if(receipt.timedOut)return {status:null,output:output+"\n[timeout]"};

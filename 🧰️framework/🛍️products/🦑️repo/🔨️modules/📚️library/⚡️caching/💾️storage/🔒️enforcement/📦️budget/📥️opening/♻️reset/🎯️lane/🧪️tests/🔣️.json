@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "id": "idle",
+      "valid": true,
+      "live": false,
+      "lock": "free",
+      "removal": true,
+      "outcome": "removed",
+      "reason": null
+    },
+    {
+      "id": "missing",
+      "valid": false,
+      "live": false,
+      "lock": "free",
+      "removal": true,
+      "outcome": "refused",
+      "reason": "identity"
+    },
+    {
+      "id": "live",
+      "valid": true,
+      "live": true,
+      "lock": "free",
+      "removal": true,
+      "outcome": "held",
+      "reason": "live"
+    },
+    {
+      "id": "lock held",
+      "valid": true,
+      "live": false,
+      "lock": "held",
+      "removal": true,
+      "outcome": "held",
+      "reason": "compiler-lock"
+    },
+    {
+      "id": "lock unavailable",
+      "valid": true,
+      "live": false,
+      "lock": "unsupported",
+      "removal": true,
+      "outcome": "refused",
+      "reason": "compiler-unresolved"
+    },
+    {
+      "id": "claim lost",
+      "valid": true,
+      "live": false,
+      "lock": "free",
+      "removal": false,
+      "outcome": "held",
+      "reason": "lane-claim-or-live"
+    }
+  ]
+}

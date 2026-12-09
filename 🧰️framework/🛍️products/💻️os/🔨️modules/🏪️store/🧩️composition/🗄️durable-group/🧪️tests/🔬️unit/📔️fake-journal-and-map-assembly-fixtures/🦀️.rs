@@ -98,7 +98,7 @@ fn next_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueErr
     fn next_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.retirement_demands(0)?.release_bytes) }
     fn next_depth_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.retirement_demands(0)?.depth) }
 
-    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
+    fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
         use semio_framework_value::retained_clone::{RetainedCloneStep, RetainedCloneProgress};
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
         if !self.close_started || grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
@@ -176,7 +176,7 @@ fn map_member_admission(store: &ArtifactStore<DemoSnapshot, DemoMutation>, ordin
         semio_framework_job::OperationId(300 + ordinal),
         store.generation_now() + u64::from(stale),
         store.content_revision_now(),
-        semio_framework_value::SharedUtf8::admit(format!("map-owner-{ordinal}"), semio_framework_value::testing::physical_test_close_grant()).result.unwrap_or_else(|(error,_)| panic!("funded original actor: {error}")).0,
+        semio_framework_value::SharedUtf8::admit(format!("map-owner-{ordinal}"), semio_framework_value::testing::physical_test_close_grant(),&mut None).result.unwrap_or_else(|(error,_)| panic!("funded original actor: {error}")).0,
         DemoMutation::SetN(SetN { n: next }),
     )
 }
@@ -216,7 +216,7 @@ let grant = copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
     panic!("fixed-three assembly did not mount within its bounded turns");
 }
 
-fn take_mounted_host_funded(assembly:&mut DemoMapAssembly)->semio_os_store_durable_group::DurableOwnedMapCommitHostV1<DemoSnapshot,DemoMutation,DemoSnapshot,DemoMutation,DemoSnapshot,DemoMutation>{
+fn take_mounted_host_funded(assembly:&mut DemoMapAssembly)->semio_os_store_durable_group_commit::DurableOwnedMapCommitHostV1<DemoSnapshot,DemoMutation,DemoSnapshot,DemoMutation,DemoSnapshot,DemoMutation>{
     let demand=DemoMapAssembly::mounted_host_handoff_demand();
     let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
     let mut receiving=semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant);

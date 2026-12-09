@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The retirement module's contribution to the repository test platform: SQLite is the reference of the finite fixture-work arithmetic and of the selected close grant admission.",
+  "oracles": [
+    {
+      "id": "retirement-sqlite",
+      "kind": "standards-reference-tool",
+      "ecosystem": "javascript",
+      "package": "bun:sqlite",
+      "version": "builtin",
+      "packages": [
+        {
+          "package": "ajv",
+          "version": "8.20.0",
+          "license": "MIT",
+          "homepage": "https://ajv.js.org",
+          "role": "validates the committed work limits against the closed schema before any arithmetic is judged"
+        }
+      ],
+      "source": {
+        "repository": "https://sqlite.org",
+        "license": "blessing"
+      },
+      "engine": {
+        "family": "sqlite",
+        "implementation": "SQLite expression evaluation through bun:sqlite",
+        "version": "builtin"
+      },
+      "capabilities": [
+        "value-retirement-fixture-work"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "blessing",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://sqlite.org/lang_expr.html",
+      "rationale": "🧮️ The close-work policy and the grant admission are integer comparisons the Rust crate states once. SQLite evaluates the same bounds (`turns < fixed + rows * perRow`, `idle < maximumIdle`, `grant >= demand`) in its own engine, from the neutral limits alone, so a transcription slip of a constant or a comparison in the crate cannot be repeated by the reference."
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": [],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-framework-value-control-contract",
+      "path": "🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust",
+      "rationale": "🎟️ The selected close grant admission lives in the control contract crate that the retirement crate builds on."
+    }
+  ]
+}

@@ -201,18 +201,18 @@ describe("🧊️ the batch export of the 3D models", () => {
   });
 
   it("refuses a malformed command line in both languages and names the offending flag", () => {
-    expect(() => parseBatchArguments(["--out", "x"])).toThrow(/--lang[\s\S]*--lang/);
-    expect(() => parseBatchArguments(["--lang", "en"])).toThrow(/--style[\s\S]*--style/);
-    expect(() => parseBatchArguments(["--lang", "en", "--bogus", "1"])).toThrow(/unknown --bogus[\s\S]*unbekanntes --bogus/);
-    expect(() => parseBatchArguments(["--lang", "en", "--style", "realistic", "--scale", "0"])).toThrow(/must be among[\s\S]*muss unter/);
-    expect(() => parseBatchArguments(["--lang", "en", "--style", "realistic", "--view", "sepia"])).toThrow(/must be among[\s\S]*muss unter/);
-    expect(parseBatchArguments(["--lang", "en", "--style", "goofy", "--scale", "100,50", "--view", "thermal,light-solid"])).toMatchObject({ scales: [100, 50], views: ["thermal", "light-solid"] });
-    expect(parseBatchArguments(["--lang", "de", "--style", "realistic", "--asset", "a,b", "--force"])).toMatchObject({ language: "de", style: "realistic", assets: ["a", "b"], force: true });
+    expect(() => parseBatchArguments(["--out", "x"])).toThrow(/--language[\s\S]*--language/);
+    expect(() => parseBatchArguments(["--language", "en"])).toThrow(/--style[\s\S]*--style/);
+    expect(() => parseBatchArguments(["--language", "en", "--bogus", "1"])).toThrow(/unknown --bogus[\s\S]*unbekanntes --bogus/);
+    expect(() => parseBatchArguments(["--language", "en", "--style", "realistic", "--scale", "0"])).toThrow(/must be among[\s\S]*muss unter/);
+    expect(() => parseBatchArguments(["--language", "en", "--style", "realistic", "--view", "sepia"])).toThrow(/must be among[\s\S]*muss unter/);
+    expect(parseBatchArguments(["--language", "en", "--style", "goofy", "--scale", "100,50", "--view", "thermal,light-solid"])).toMatchObject({ scales: [100, 50], views: ["thermal", "light-solid"] });
+    expect(parseBatchArguments(["--language", "de", "--style", "realistic", "--asset", "a,b", "--force"])).toMatchObject({ language: "de", style: "realistic", assets: ["a", "b"], force: true });
   });
 
   it("stops the emit loops of the export command when the signal aborts", async () => {
     const out = temporary();
-    const options = parseArguments(["--style", "realistic", "--asset", "tealight", "--clip", "flicker", "--view", "light-solid", "--viewpoint", "elevation", "--scale", "50", "--fps", "2", "--format", "svg", "--out", out, "--lang", "en"]);
+    const options = parseArguments(["--style", "realistic", "--asset", "tealight", "--clip", "flicker", "--view", "light-solid", "--viewpoint", "elevation", "--scale", "50", "--fps", "2", "--format", "svg", "--out", out, "--language", "en"]);
     const controller = new AbortController();
     await expect(runExport(options, undefined, { signal: controller.signal, progress: (done, total, label) => { if (label.en === "Evaluating frames" && done === total) controller.abort(); } })).rejects.toThrow();
     expect(existsSync(out) ? readdirSync(out) : []).toEqual([]);

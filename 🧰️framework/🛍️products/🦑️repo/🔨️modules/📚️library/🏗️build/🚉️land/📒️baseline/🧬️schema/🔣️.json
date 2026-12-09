@@ -11,20 +11,21 @@
         "directory": [".cache", "f", "land-baseline"],
         "verdictsFile": "live-verdicts.json",
         "redsFile": "live-reds.json",
-        "passedMaximumAgeMs": 86400000,
-        "failedMaximumAgeMs": 1800000,
         "maximumRows": 4096,
         "maximumNames": 10000,
         "maximumNameCharacters": 2000,
         "fillChunk": 24,
         "typecheckVerdictsFile": "live-typecheck.json",
-        "typecheckMaximumAgeMs": 21600000,
         "typecheckUncachedMaximumFiles": 16,
         "maximumDiagnostics": 200,
         "maximumMessageCharacters": 2000,
         "loadTimeoutPerCpuMinimum": 2,
         "unverifiedRetries": 1,
-        "unverifiedRetryBudgetMilliseconds": 900000
+        "unverifiedRetryBudgetMilliseconds": 900000,
+        "scopeInputs": ["/📣️publication/🔣️.json"],
+        "scopeSkippedDirectories": ["node_modules", "dist", "target", "🤖️generated", "🗑️generated"],
+        "scopeSkippedPrefix": ".",
+        "externalSignals": ["SIGKILL", "SIGTERM", "SIGINT", "SIGHUP"]
       }
     },
     "Names": {"type": "array", "maxItems": 10000, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 2000}},
@@ -37,7 +38,9 @@
         "key": {"$ref": "#/definitions/Digest"},
         "status": {"type": "string", "enum": ["passed", "failed"]},
         "names": {"$ref": "#/definitions/Names"},
-        "at": {"type": "integer", "minimum": 0}
+        "at": {"type": "integer", "minimum": 0},
+        "scope": {"$ref": "#/definitions/Digest"},
+        "volatile": {"type": "boolean", "const": true}
       }
     },
     "Verdicts": {
@@ -287,6 +290,16 @@
         "unverified": {"type": "boolean"}
       }
     },
+    "KilledCase": {
+      "type": "object",
+      "required": ["name", "detail", "killed"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "detail": {"type": "string"},
+        "killed": {"type": "boolean"}
+      }
+    },
     "Texts": {
       "const": {
         "live-red": {"en": "{file}: red on the live tree too, not caused by this stage ({count} failing test(s): {names}); the landing goes on, the live red is recorded in {ledger}", "de": "{file}: auch auf dem Live-Baum rot, nicht von dieser Stage verursacht ({count} fehlschlagende(r) Test(s): {names}); die Landung geht weiter, das Live-Rot steht in {ledger}"},
@@ -303,6 +316,7 @@
         "refused.unknown": {"en": " [no verdict on the live tree ({reason}), so the red counts as caused by this stage]", "de": " [kein Urteil auf dem Live-Baum ({reason}), daher gilt das Rot als von dieser Stage verursacht]"},
         "unknown.not-verified": {"en": "not verified on this machine: {detail}", "de": "auf dieser Maschine nicht verifiziert: {detail}"},
         "unknown.expired": {"en": "stopped while waiting for a capacity grant", "de": "beim Warten auf eine Kapazitätszusage abgebrochen"},
+        "unknown.killed": {"en": "the run was ended from outside with {signal} (the host, not a failing test)", "de": "der Lauf wurde von außen mit {signal} beendet (der Host, kein fehlschlagender Test)"},
         "unknown.no-verdict": {"en": "the run named no result for the file", "de": "der Lauf nannte kein Ergebnis für die Datei"},
         "unknown.fault": {"en": "the run failed: {detail}", "de": "der Lauf schlug fehl: {detail}"},
         "list.header": {"en": "{count} test file(s) red on the live tree (ledger {ledger}):", "de": "{count} Testdatei(en) auf dem Live-Baum rot (Ledger {ledger}):"},

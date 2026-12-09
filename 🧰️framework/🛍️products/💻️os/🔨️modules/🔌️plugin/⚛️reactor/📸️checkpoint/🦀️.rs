@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, ToValue, Deserialize, FromValue)]
 #[serde(deny_unknown_fields)]
-struct InstanceCheckpoint {
+pub struct InstanceCheckpoint {
     pub id: u32,
     pub app_id: String,
     pub actor: String,

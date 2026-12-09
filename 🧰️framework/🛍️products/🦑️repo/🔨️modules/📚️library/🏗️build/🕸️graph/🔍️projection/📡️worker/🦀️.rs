@@ -151,7 +151,7 @@ pub fn try_run(args: &[std::ffi::OsString], cancelled: &dyn Fn() -> bool) -> Opt
         "reset-plan" => semio_framework_repo_graph_generation_reader::project_reset,
         "semio-products-reset-plan" => semio_framework_repo_task_model::products_reset::project,
         #[cfg(target_os = "macos")]
-        "semio-products-retire-files" => semio_framework_repo_cache_store::retire_products_files,
+        "semio-products-retire-files" => semio_framework_repo_cache_custody::retire_products_files,
         "affected-projects" => semio_framework_repo_task_model::affected,
         "task-plan" | "task-execution-plan" => semio_framework_repo_task_model::execution,
         _ => return general_projection(&source, &operation, maximum, unavailable, cancelled),

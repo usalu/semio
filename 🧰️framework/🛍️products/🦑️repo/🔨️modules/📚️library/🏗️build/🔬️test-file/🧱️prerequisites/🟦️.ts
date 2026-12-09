@@ -3,7 +3,7 @@ import {posix as unix,resolve} from "node:path";
 import {spawn} from "node:child_process";
 import {bootstrapRepoCommandV1} from "../../📥️caller/🚪️command/🟦️.ts";
 import {isRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {readCheckoutTestFilePolicyV1,resolveTestFilesV1,testFileArgumentsV1,type TestFilePolicyV1} from "../🟦️.ts";
+import {readCheckoutTestFilePolicyV1,resolveTestFilesV1,testFileResolutionRootV1,testFileArgumentsV1,type TestFilePolicyV1} from "../🟦️.ts";
 import {testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import {testFileVitestDeclarationsV1,type VitestDeclarationCacheV1} from "../🧪️vitest/🟦️.ts";
 import snapshotPolicy from "../../📸️snapshot/🔣️.json" with {type:"json"};
@@ -91,7 +91,7 @@ export async function ensureTestFileCommandPrerequisitesV1(root:string,typed:rea
   if(at<0)return undefined;
   const options=testFileArgumentsV1(typed.slice(at+1)),rules=readCheckoutTestFilePolicyV1(root);
   if(options.dryRun||options.affected||options.remoteOnly)return undefined;
-  rows=testFilePrerequisitesV1(root,resolveTestFilesV1(root,directory,options.files,rules,environment[snapshotPolicy.environment.liveRoot]),rules);
+  rows=testFilePrerequisitesV1(root,resolveTestFilesV1(testFileResolutionRootV1(root,environment,environment[snapshotPolicy.environment.liveRoot]),directory,options.files,rules,environment[snapshotPolicy.environment.liveRoot]),rules);
  }catch(error){if(isRepoErrorV1(error))return undefined;throw error;}
  const {SEMIO_TEST_ARTIFACT_DIR:_artifact,SEMIO_TEST_FILE_RESULT:_result,...clean}=environment;
  return ensureTestFilePrerequisitesV1(rows,run,clean,signal,languages,notice);

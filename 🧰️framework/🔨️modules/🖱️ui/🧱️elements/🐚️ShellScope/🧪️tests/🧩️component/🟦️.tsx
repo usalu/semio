@@ -199,9 +199,8 @@ function scopedShell(shellId: string, appearance: "light" | "dark"): ScopedShell
 // #region 🪟️FloatingSurfaceAppearanceScope
 describe("floating surfaces resolve the shell's appearance scope", () => {
   it("mounts every floating surface inside the shell's own portal layer, never on document.body", () => {
-    const shell = scopedShell("floating-surface-scope", "dark");
-    const view = render(
-      <ShellScopeProvider scope={shell.scope}>
+    const surfaces: Record<string, React.ReactElement> = {
+      "select-content": (
         <Select id="ui.example.picker" defaultOpen defaultValue="hex">
           <SelectTrigger>
             <SelectValue />
@@ -211,31 +210,36 @@ describe("floating surfaces resolve the shell's appearance scope", () => {
             <SelectItem value="torus">Sphere Cut With Torus</SelectItem>
           </SelectContent>
         </Select>
+      ),
+      "popover-content": (
         <Popover defaultOpen>
           <PopoverTrigger>Options</PopoverTrigger>
           <PopoverContent aria-label="Window options">Rename</PopoverContent>
         </Popover>
+      ),
+      "dialog-portal": (
         <Dialog defaultOpen>
           <DialogTrigger>Command</DialogTrigger>
           <DialogContent>
             <DialogTitle>Command palette</DialogTitle>
           </DialogContent>
         </Dialog>
-      </ShellScopeProvider>,
-      { container: shell.app, baseElement: shell.root },
-    );
-    try {
-      for (const slot of ["select-content", "popover-content", "dialog-portal"]) {
+      ),
+    };
+    for (const [slot, element] of Object.entries(surfaces)) {
+      const shell = scopedShell("floating-surface-scope", "dark");
+      const view = render(<ShellScopeProvider scope={shell.scope}>{element}</ShellScopeProvider>, { container: shell.app, baseElement: shell.root });
+      try {
         const surface = shell.root.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
         expect(surface, slot).not.toBeNull();
         expect(shell.portal.contains(surface!), slot).toBe(true);
         expect(surface!.closest(".semio-scope"), slot).toBe(shell.root);
         expect(surface!.parentElement === document.body, slot).toBe(false);
+        expect(document.body.querySelector(`:scope > [data-slot="${slot}"]`), slot).toBeNull();
+      } finally {
+        view.unmount();
+        shell.dispose();
       }
-      expect(document.body.querySelector(':scope > [data-slot="select-content"]')).toBeNull();
-    } finally {
-      view.unmount();
-      shell.dispose();
     }
   });
 

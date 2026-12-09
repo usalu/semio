@@ -1,0 +1,73 @@
+{
+  "line": "line {index:07} of the output of a very talkative task\r\n",
+  "atALine": {
+    "lines": 120000,
+    "preamble": ""
+  },
+  "modes": {
+    "head": "\u001b]2;build output\u0007\u001b[?25l\u001b[?2004h\u001b[?1003h\u001b[38;2;10;200;30;1m",
+    "lines": 60000,
+    "tail": "\u001b[48;5;17m\u001b[?1049h\u001b[?1049l\u001b[3;12r\u001b[?25h",
+    "tailLines": 10,
+    "replayPreamble": "\u001b[?1003h\u001b[?2004h\u001b[?25l\u001b]2;build output\u0007\u001b[0;1;38;2;10;200;30m",
+    "wholePreamble": "\u001b[?1003h\u001b[?2004h\u001b[3;12r\u001b]2;build output\u0007\u001b[0;1;38;2;10;200;30;48;5;17m",
+    "title": "build output"
+  },
+  "inputModes": {
+    "head": "\u001b[?1h\u001b[?2004h\u001b[?1000h\u001b[?1002h\u001b[?1006h\u001b[?1004h\u001b=",
+    "lines": 60000,
+    "replayPreamble": "\u001b[?1h\u001b[?1000h\u001b[?1002h\u001b[?1004h\u001b[?1006h\u001b[?2004h\u001b=",
+    "off": "\u001b[?2004l\u001b[?1000l\u001b[?1l\u001b>",
+    "afterOffPreamble": "\u001b[?1002h\u001b[?1004h\u001b[?1006h"
+  },
+  "fullScreen": {
+    "linesBefore": 40,
+    "enter": "\u001b[?1049h\u001b[2J\u001b[H",
+    "frames": 120000,
+    "frame": "\u001b[{row};1Hframe {index:06}\u001b[K",
+    "rows": 20,
+    "preamble": ""
+  },
+  "files": {
+    "lines": 200000,
+    "earlyBytes": 4096,
+    "tailBytes": 100,
+    "retireLines": 760000,
+    "segmentsKept": 2,
+    "ringBytes": 2097152,
+    "segmentBytes": 8388608
+  },
+  "rerun": {
+    "first": "first run\u001b[?25l\u001b[?1049h\u001b[31m",
+    "second": "second run\r\n",
+    "separator": "\u001b[0m\u001b[?1049l\u001b[?25h\r\n",
+    "restoredSeparator": "\u0018\u001bc"
+  },
+  "sweep": {
+    "kept": "kept\r\n",
+    "dropped": "dropped\r\n",
+    "keptEnd": 6,
+    "droppedEnd": 0
+  },
+  "daemon": {
+    "exitCode": 7,
+    "exitText": "exiting with 7",
+    "burstMebibytes": 12,
+    "stalledMinimumBytes": 8388608,
+    "retained": 128,
+    "pages": 8,
+    "olderSessions": 200,
+    "attached": "old-199",
+    "subscribed": "old-198",
+    "title": "daemon test title",
+    "marker": "full screen marker"
+  },
+  "property": {
+    "lineCounts": [
+      40000,
+      50001,
+      75321,
+      120000
+    ]
+  }
+}

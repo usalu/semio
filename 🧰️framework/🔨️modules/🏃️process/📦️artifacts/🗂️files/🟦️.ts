@@ -1,7 +1,7 @@
 import sourceSchema from "../📤️publication/📥️sources/🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { lstat, opendir } from "node:fs/promises";
-import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, relative,resolve,isAbsolute } from "node:path";
 
 /** 🪶️ Writes generated text only when its bytes changed, preserving no-op prerequisite mtimes. */
@@ -12,7 +12,9 @@ export function writeGeneratedFileIfChanged(path: string, content: string): bool
     if (readFileSync(path).equals(Buffer.from(content,"utf8"))) return false;
   }
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, content, "utf8");
+  const staged = `${path}.${process.pid}.tmp`;
+  writeFileSync(staged, content, "utf8");
+  renameSync(staged, path);
   return true;
 }
 

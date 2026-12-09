@@ -205,7 +205,7 @@ fn original_flow_failure_retains_and_closes_complete_value_cause() {
                         if owner.terminal_is_empty() { break; }
                         assert!(turn < 1_048_575, "complete original Flow refusal must close");
                         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: owner.next_capacity_byte_demand(copy).unwrap(), maximum_release_bytes: owner.next_release_byte_demand().unwrap(), maximum_depth: owner.next_depth_demand().unwrap() };
-                        let (result, heap) = observe(|| owner.step(grant));
+                        let (result, heap) = observe(|| semio_framework_value_clone_source_testing::drive::drive(grant, 1 << 20, |effect| owner.step(copy, effect)).result.map_err(|failure| failure.into_value_error()));
                         let step = result.unwrap();
                         assert!(step.progress().fits(grant));
                         assert_eq!((step.progress().retained_capacity_bytes, step.progress().released_bytes), (heap.requested_bytes, heap.released_bytes));

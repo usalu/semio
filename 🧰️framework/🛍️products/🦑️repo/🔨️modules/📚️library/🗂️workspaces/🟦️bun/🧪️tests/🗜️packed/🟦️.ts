@@ -29,7 +29,7 @@ test("a virtual store of five hundred thousand paths is walked under a declared 
  expect(peak,"peak footprint of the walking process in megabytes").toBeLessThan(host.limitMegabytes);
 },600000);
 
-const parsed=ts.createSourceFile("ownership.cjs",readFileSync(ownershipFile,"utf8"),ts.ScriptTarget.Latest,true,ts.ScriptKind.JS),declared=["stateKindNames","stateKindCodes","listingKindChars","listingKindNames","internedNameCapacity","internedNames","emptyListing","isListing"],functions=["internName","packListing","listingEntries","listingEquals","PackedObservations","packedRow","observedRows","ownershipChange","retainOwnershipObservationV1","FrontierProof"];
+const parsed=ts.createSourceFile("ownership.cjs",readFileSync(ownershipFile,"utf8"),ts.ScriptTarget.Latest,true,ts.ScriptKind.JS),declared=["stateKindNames","stateKindCodes","listingKindChars","listingKindNames","internedNameCapacity","internedNames","emptyListing","isListing","refusal"],functions=["internName","packListing","listingEntries","listingEquals","PackedObservations","packedRow","observedRows","ownershipChange","retainOwnershipObservationV1","FrontierProof"];
 const body=parsed.statements.filter(node=>(ts.isFunctionDeclaration(node)||ts.isClassDeclaration(node))&&functions.includes(node.name!.text)||ts.isVariableStatement(node)&&node.declarationList.declarations.some(declaration=>ts.isIdentifier(declaration.name)&&(declared.includes(declaration.name.text)||declaration.name.text==="physicalObservations"))).map(node=>node.getText(parsed)).join(";\n");
 const api=new Function("limits","edited",body+";return{create:physicalObservations,retain:retainOwnershipObservationV1,pack:packListing,entries:listingEntries,equals:listingEquals,Proof:FrontierProof}")({maximumObservationPaths:64,maximumObservationFacts:128},(message:string)=>Error(message));
 const state=(index:number)=>["directory",String(16777232+index),String(2000000000000+index*7),16877];
@@ -58,7 +58,7 @@ test("packed observations refuse a changed state or listing and keep fact order,
  expect(()=>api.retain(store,"state","/a",state(2))).toThrow("changed during verification");expect(()=>api.retain(store,"list","/a",[{name:"b",kind:"symlink"}])).toThrow("changed during verification");
  expect(()=>api.retain(store,"list","/nowhere",[])).toThrow("Original Bun directory state observation required");
  api.retain(store,"state","/f",["file","1","2",33188]);expect(()=>api.retain(store,"list","/f",[])).toThrow("Original Bun directory state observation required");
- expect(()=>api.retain(store,"state","/odd",["directory","007","2",16877])).toThrow("Closed Bun ownership observation");expect(()=>api.retain(store,"state","/odd",["socket","1","2",1])).toThrow("Closed Bun ownership observation");
+ expect(()=>api.retain(store,"state","/odd",["directory","007","2",16877])).toThrow("closed-ownership-observation-kind-required");expect(()=>api.retain(store,"state","/odd",["socket","1","2",1])).toThrow("closed-ownership-observation-kind-required");
  expect(store.size).toBe(2);expect(store.record("/a").state).toEqual(state(1));expect(store.record("/odd")).toBeUndefined();
 });
 

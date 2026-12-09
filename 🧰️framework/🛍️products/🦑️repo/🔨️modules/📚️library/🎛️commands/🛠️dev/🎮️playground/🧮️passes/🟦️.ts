@@ -1,7 +1,8 @@
+import { refuseDevV1 } from "../../📖️texts/🟦️.ts";
 /** 🧭️ Isolates an explicit fresh host component while retaining normal missing-component work. */
 export function playgroundComponentPassesV1(host:string,missing:ReadonlySet<string>,freshLane:boolean,strategy:"grouped"|"per-component"="grouped"):readonly Readonly<{selected:ReadonlySet<string>;freshLane:boolean}>[]{
  const remaining=new Set(missing),passes:Readonly<{selected:ReadonlySet<string>;freshLane:boolean}>[]=[];
- if(freshLane){if(!host)throw Error("Fresh playground component requires its host");passes.push({selected:new Set([host]),freshLane:true});remaining.delete(host);}
+ if(freshLane){if(!host)throw refuseDevV1("failed","playground.fresh-playground-component-requires-its-host");passes.push({selected:new Set([host]),freshLane:true});remaining.delete(host);}
  if(strategy==="per-component"){
   if(remaining.delete(host))passes.push({selected:new Set([host]),freshLane:false});
   for(const id of remaining)passes.push({selected:new Set([id]),freshLane:false});

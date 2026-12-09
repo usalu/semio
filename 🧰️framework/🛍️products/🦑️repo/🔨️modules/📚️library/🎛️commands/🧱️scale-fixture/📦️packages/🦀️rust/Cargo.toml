@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-scale-fixture"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native scale-fixture command: seeded 50x50 plugin registry and catalog generator and freshness check"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-scale-fixture"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-command-context = { path = "../../../🧰️context/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }

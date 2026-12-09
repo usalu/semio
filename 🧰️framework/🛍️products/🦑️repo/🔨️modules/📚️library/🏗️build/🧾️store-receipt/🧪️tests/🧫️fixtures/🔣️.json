@@ -977,26 +977,27 @@
       }
     },
     {
-      "name": "a failed run with gone store content repairs and retries once",
+      "name": "a failed run with gone store content keeps the original failure",
       "receipt": "store-missing",
       "firstRun": "fail",
       "repairWrites": "valid",
       "secondRun": "ok",
       "expected": {
-        "runs": 2,
-        "repairs": 1,
-        "outcome": "ok"
+        "runs": 1,
+        "repairs": 0,
+        "outcome": "error",
+        "message": "run failed"
       }
     },
     {
-      "name": "a retry that fails again is its failure",
-      "receipt": "store-missing",
+      "name": "a failed run with a malformed receipt keeps the original failure",
+      "receipt": "malformed",
       "firstRun": "fail",
       "repairWrites": "valid",
       "secondRun": "fail",
       "expected": {
-        "runs": 2,
-        "repairs": 1,
+        "runs": 1,
+        "repairs": 0,
         "outcome": "error",
         "message": "run failed"
       }

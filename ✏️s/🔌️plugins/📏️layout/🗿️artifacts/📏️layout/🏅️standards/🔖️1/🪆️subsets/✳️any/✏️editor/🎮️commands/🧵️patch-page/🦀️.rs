@@ -1,7 +1,7 @@
 //! ✏️ ✏️ Layout play app commands command — `patch-page`.
 
-use semio_plugin::{NoConfig, NoConfigMutation};
-use crate::modes::edit::windows::blueprint::config::current;
+use crate::config::{LayoutConfigMutation, LayoutConfig};
+use crate::faults::{PAGE_REQUIRED, PAGE_UNKNOWN};
 use semio_s_artifact_layout_layout_mutations_content::change_page_height::ChangePageHeight;
 use semio_s_artifact_layout_layout_mutations_content::change_page_width::ChangePageWidth;
 use semio_s_artifact_layout_layout_mutations_content::delete_page::DeletePage;
@@ -12,7 +12,6 @@ use semio_s_artifact_layout_layout_mutations_content::reorder_pages::ReorderPage
 use semio_s_artifact_layout_layout_mutations_frames::create_layer::CreateLayer;
 use semio_s_artifact_layout_layout_mutations_content::set_page_guides::SetPageGuides;
 use semio_s_artifact_layout_layout_mutations_content::set_page_parent::SetPageParent;
-use semio_s_artifact_layout_layout_mutations_content::set_page_background_drawing::SetPageBackgroundDrawing;
 use semio_s_artifact_layout_layout_model::LayoutRect;
 use semio_s_artifact_layout_layout_mutations_frames::update_layer::UpdateLayer;
 use semio_s_artifact_layout_layout_mutations_content::update_page_columns::UpdatePageColumns;
@@ -31,7 +30,6 @@ use semio_framework_value_derive::{FromValue, ToValue};
 fn page_field_mutation(document: &LayoutSnapshot, page: &Page, field: &str, value: &str) -> Option<LayoutMutation> {
     let id = page.id.clone();
     match field {
-        "copyDocumentDrawing"|"clearPageDrawing"|"pageDrawingWidth"|"pageDrawingHeight" => page_drawing_mutation(document,page,field,value),
         "name" => Some(LayoutMutation::RenamePage(RenamePage { id, new_name: value.into() })),
         "width" => value.parse::<f64>().ok().map(|new_width| LayoutMutation::ChangePageWidth(ChangePageWidth { id, new_width })),
         "height" => value.parse::<f64>().ok().map(|new_height| LayoutMutation::ChangePageHeight(ChangePageHeight { id, new_height })),
@@ -84,10 +82,6 @@ fn page_field_mutation(document: &LayoutSnapshot, page: &Page, field: &str, valu
     }
 }
 
-
-fn page_drawing_mutation(_document:&LayoutSnapshot,page:&Page,field:&str,_value:&str)->Option<LayoutMutation>{
-    (field=="clearPageDrawing").then(||LayoutMutation::SetPageBackgroundDrawing(SetPageBackgroundDrawing{page_id:page.id.clone(),drawing:None}))
-}
 
 fn guide_mutation(page: &Page, field: &str, value: &str) -> Option<LayoutMutation> {
     let rest = field.strip_prefix("guide.")?;
@@ -160,10 +154,11 @@ pub struct PatchPage {
     pub value: String,
 }
 
-pub fn handle(payload: &PatchPage, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &PatchPage, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     if matches!(payload.field.as_str(),"pageDrawingWidth"|"pageDrawingHeight"|"copyDocumentDrawing") { return Err(Fault::from("Drawing child changes require their original retained child command route")); }
-    let page_id = payload.page_id.clone().unwrap_or_else(|| current(cfg).active_page_id);
-    match doc.snapshot.pages.iter().find(|page| page.id == page_id).and_then(|page| page_field_mutation(doc.snapshot, page, &payload.field, &payload.value)) {
+    let page_id = payload.page_id.as_deref().filter(|id| !id.is_empty()).ok_or_else(|| PAGE_REQUIRED.fault())?;
+    let page = doc.snapshot.pages.iter().find(|page| page.id == page_id).ok_or_else(|| PAGE_UNKNOWN.fault())?;
+    match page_field_mutation(doc.snapshot, page, &payload.field, &payload.value) {
         Some(mutation) => Ok(Emit::mutations(vec![mutation])),
         None => Ok(Emit::default()),
     }

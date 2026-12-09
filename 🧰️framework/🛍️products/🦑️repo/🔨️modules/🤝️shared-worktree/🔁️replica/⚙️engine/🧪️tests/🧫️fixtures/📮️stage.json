@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "name": "a committed and staged tree reaches the member's index",
+      "steps": [
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "init",
+            "-q",
+            "-b",
+            "main"
+          ]
+        },
+        {
+          "do": "write",
+          "who": "g1-server",
+          "path": "a.txt",
+          "text": "one\n"
+        },
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "add",
+            "a.txt"
+          ]
+        },
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "commit",
+            "-q",
+            "-m",
+            "one"
+          ]
+        },
+        {
+          "do": "write",
+          "who": "g1-server",
+          "path": "b.txt",
+          "text": "two\n"
+        },
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "add",
+            "b.txt"
+          ]
+        },
+        {
+          "do": "settle",
+          "rounds": 4
+        },
+        {
+          "do": "expect",
+          "who": "g1-m01",
+          "same": "g1-server",
+          "commands": [
+            [
+              "ls-files",
+              "-s"
+            ],
+            [
+              "rev-parse",
+              "HEAD"
+            ]
+          ]
+        },
+        {
+          "do": "expect",
+          "who": "g1-m01",
+          "commands": [
+            [
+              "ls-files"
+            ]
+          ],
+          "answer": [
+            "a.txt",
+            "b.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "later staging rounds follow: add, unstage and commit",
+      "steps": [
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "init",
+            "-q",
+            "-b",
+            "main"
+          ]
+        },
+        {
+          "do": "write",
+          "who": "g1-server",
+          "path": "a.txt",
+          "text": "one\n"
+        },
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "add",
+            "a.txt"
+          ]
+        },
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "commit",
+            "-q",
+            "-m",
+            "one"
+          ]
+        },
+        {
+          "do": "settle",
+          "rounds": 4
+        },
+        {
+          "do": "write",
+          "who": "g1-server",
+          "path": "c.txt",
+          "text": "three\n"
+        },
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "add",
+            "c.txt"
+          ]
+        },
+        {
+          "do": "settle",
+          "rounds": 4
+        },
+        {
+          "do": "expect",
+          "who": "g1-m01",
+          "commands": [
+            [
+              "ls-files"
+            ]
+          ],
+          "answer": [
+            "a.txt",
+            "c.txt"
+          ]
+        },
+        {
+          "do": "expect",
+          "who": "g1-m01",
+          "same": "g1-server",
+          "commands": [
+            [
+              "ls-files",
+              "-s"
+            ],
+            [
+              "rev-parse",
+              "HEAD"
+            ]
+          ]
+        },
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "rm",
+            "-q",
+            "--cached",
+            "c.txt"
+          ]
+        },
+        {
+          "do": "settle",
+          "rounds": 4
+        },
+        {
+          "do": "expect",
+          "who": "g1-m01",
+          "same": "g1-server",
+          "commands": [
+            [
+              "ls-files",
+              "-s"
+            ],
+            [
+              "rev-parse",
+              "HEAD"
+            ]
+          ]
+        },
+        {
+          "do": "expect",
+          "who": "g1-m01",
+          "commands": [
+            [
+              "ls-files"
+            ]
+          ],
+          "answer": [
+            "a.txt"
+          ]
+        },
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "add",
+            "c.txt"
+          ]
+        },
+        {
+          "do": "git",
+          "who": "g1-server",
+          "args": [
+            "commit",
+            "-q",
+            "-m",
+            "three"
+          ]
+        },
+        {
+          "do": "settle",
+          "rounds": 4
+        },
+        {
+          "do": "expect",
+          "who": "g1-m01",
+          "same": "g1-server",
+          "commands": [
+            [
+              "ls-files",
+              "-s"
+            ],
+            [
+              "rev-parse",
+              "HEAD"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

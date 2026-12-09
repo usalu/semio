@@ -1,0 +1,15 @@
+{
+  "variant": "cad",
+  "example": "default",
+  "ports": { "react": 6020, "wgpu": 6120 },
+  "locales": ["en", "de"],
+  "journey": ["boot", "interactions"],
+  "assetRoot": "🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions",
+  "surfaces": ["window:cad-play-shape", "window:cad-play-building", "window:cad-play-energy", "window:cad-play-structure-classic"],
+  "families": [
+    { "family": "shape", "surface": "window:cad-play-shape", "asset": "📐️spatial.shape/🕹️interactions/📦️box.json", "id": "primitive.box", "outcome": "new-object", "steps": [{ "pick": [0.62, 0.76] }, { "pick": [0.82, 0.72] }, { "entry": "2" }, { "entry": "" }, { "entry": "" }] },
+    { "family": "shape", "surface": "window:cad-play-shape", "asset": "📐️spatial.shape/🕹️interactions/🚚️move.json", "id": "transform.move", "outcome": "pose", "preSelect": [[0.6, 0.6], [0.65, 0.55], [0.7, 0.5], [0.75, 0.6]], "steps": [{ "entry": "" }, { "pick": [0.62, 0.76] }, { "pick": [0.82, 0.72] }] },
+    { "family": "building", "surface": "window:cad-play-building", "asset": "🏢️aec.building/🕹️interactions/🏛️placeColumn.json", "id": "building.building.placeColumn", "outcome": "new-object", "steps": [{ "pick": [0.62, 0.76] }, { "pick": [0.82, 0.72] }] },
+    { "family": "energy", "surface": "window:cad-play-energy", "asset": "🔥️aec.building.energy/🕹️interactions/🚧️constructExternalWall.json", "id": "energy.energy.constructExternalWall", "outcome": "new-object", "steps": [{ "entry": "2Points" }, { "pick": [0.62, 0.76] }, { "pick": [0.82, 0.72] }, { "entry": "2.7" }] }
+  ]
+}

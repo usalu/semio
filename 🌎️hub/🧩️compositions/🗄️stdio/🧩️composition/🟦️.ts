@@ -312,6 +312,9 @@ export function prepareStdioCatalogDefinition(repoRoot: string, hubRoot: string,
   return { definitions: definitions.length, receipts: receipts.length, bytes: bytes.length };
 }
 
+/** ⚖️ Most editors one generated editor catalog law crate instantiates: a larger composition owner is carved into balanced parts so each test unit, rustc and its linker together, stays under the warden's local unit cap (19 semio editors held 9954 MB of a 9830 MB cap, 10 office editors fit). */
+const LAW_CRATE_EDITORS = 10;
+
 /** 🛂️ Refreshes only this composition's authored output regions and source projections. */
 export function prepareStdioComposition(repoRoot: string, hubRoot: string, selectedOwner?: string, excludedOwner?: string): { contributions: number; apps: number; receipts: number } {
   observeCargoPreparationSourceV1(fileURLToPath(import.meta.url),fileURLToPath(new URL("./📋️contract/🟦️.ts",import.meta.url)));
@@ -340,6 +343,12 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
   const registrationManifest = (library: AppPartitionV1) => relative(hubRoot, resolve(hubRoot, dirname(library.root), "🪪️registration/📦️packages/🦀️rust/Cargo.toml"));
   const registrationPackageNames = new Map(config.filter((owner) => owner.appLibraries).flatMap(appPartitions).map((library) => [library.root, (Bun.TOML.parse(read(hubRoot, registrationManifest(library))) as { package: { name: string } }).package.name]));
   const registrationCrates = new Map([...registrationPackageNames].map(([root, name]) => [root, name.replaceAll("-", "_")]));
+  const editors = rows.flatMap(row => row.apps).filter(app => app.role === "editor");
+  const ownerCrate = (owner: OwnerV1) => { const { package: { name }, lib } = Bun.TOML.parse(read(hubRoot, relative(hubRoot, resolve(hubRoot, ownerDirectory(owner), "📦️packages/🦀️rust/Cargo.toml")))) as { package: { name: string }; lib?: { name?: string } }; return lib?.name ?? name.replaceAll("-", "_"); };
+  const lawOwners = config.flatMap(owner => {
+    const owned = editors.filter(app => app.owner === owner.id), parts = Math.ceil(owned.length / LAW_CRATE_EDITORS), size = Math.ceil(owned.length / Math.max(parts, 1)), folder = basename(dirname(owner.root)), name = `editor_catalog_${owner.id.replaceAll("-", "_")}`;
+    return Array.from({ length: parts }, (_, index) => ({ owner, name: parts > 1 ? `${name}_${index + 1}` : name, folder: parts > 1 ? `${folder}/🧩️${index + 1}` : folder, crates: [ownerCrate(owner)], editors: owned.slice(index * size, (index + 1) * size) }));
+  });
   for (const owner of config) {
     publishingOwner = owner.id;
     const partitions = appPartitions(owner);
@@ -371,7 +380,7 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
     const registrationDependencies = owner.appLibraries ? partitions.map((library) => `${registrationPackageNames.get(library.root)} = { path = ${JSON.stringify(relative(dirname(resolve(hubRoot, path)), dirname(resolve(hubRoot, registrationManifest(library)))).split(sep).join("/"))} }`) : [];
     const dependencies = [...direct.map((name) => `${name} = { workspace = true }`), ...shardDependencies, ...registrationDependencies].join("\n");
     let manifest = region(read(hubRoot, path), "Composition Dependencies", dependencies);
-    if (owner.main) manifest = region(manifest, "Composition Test Dependencies", unique(rows.flatMap(hostedPackages)).filter((name) => !direct.includes(name)).map((name) => `${name} = { workspace = true }`).join("\n"));
+    if (owner.main) manifest = region(region(manifest, "Composition Test Dependencies", unique(rows.flatMap(hostedPackages)).filter((name) => !direct.includes(name)).map((name) => `${name} = { workspace = true }`).join("\n")), "Editor Catalog Tests", lawOwners.map(entry => `[[test]]\nname = "${entry.name}"\npath = "../../🤖️generated/🧪️editor-laws/${entry.folder}/🦀️.rs"`).join("\n\n"));
     publish(path, manifest);
     const playgrounds = rows.flatMap((row) => row.playgrounds.filter((entry) => entry.owner === owner.id));
     const playgroundSource = playgrounds.map((entry) => `[[package.metadata.semio.playground]]\nvariant = ${JSON.stringify(entry.variant)}\napp = ${JSON.stringify(entry.app)}\naliases = ${JSON.stringify(entry.aliases)}\nports = { react = ${entry.ports.react}, wgpu = ${entry.ports.wgpu} }${entry.devContribution === undefined ? "" : `\ndevContribution = ${JSON.stringify(entry.devContribution)}`}`).join("\n\n");
@@ -403,9 +412,8 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
   const aggregates = mutationDescriptors.map(entry => `    (${JSON.stringify(entry.name)}, descriptors::<${entry.snapshot}, ${entry.mutation}>),`).join("\n");
   const coordinates = rows.flatMap(row => row.mutationCoordinates).map(entry => `    (${[entry.artifact, entry.standard, entry.subset, entry.surface, entry.owner, entry.prefix].map(value => JSON.stringify(value)).join(", ")}),`).join("\n");
   publish("🤖️generated/🧩️mutations/🦀️.rs", `const AGGREGATES: &[(&str, fn() -> &'static [MutationLeafDescriptor])] = &[\n${aggregates}\n];\nconst COORDINATES: &[(&str, &str, &str, &str, &str, &str)] = &[\n${coordinates}\n];\n`);
-  const editors = rows.flatMap(row => row.apps).filter(app => app.role === "editor");
-  const editorLaws = editors.map(app => `    (${app.laws!.editing}, ${app.laws!.sqliteSnapshot}, ${app.type}, ${app.factory}),`).join("\n");
-  publish("🤖️generated/🧪️editor-laws/🦀️.rs", editors.length ? `editor_catalog_laws! {\n${editorLaws}\n}\n` : "const EDITOR_COUNT: usize = 0;\n");
+  publish("🤖️generated/🧪️editor-laws/🦀️.rs", `const EDITOR_COUNT: usize = ${editors.length};\n`);
+  for (const entry of lawOwners) publish(`🤖️generated/🧪️editor-laws/${entry.folder}/🦀️.rs`, `//! ${entry.folder.match(/^[^a-z0-9]+/u)?.[0] ?? "✏️"} Editor catalog laws of the ${entry.owner.id} composition owner: only its editors and packages, so its test unit fits the local unit ceiling.\n\n#![recursion_limit = \"256\"]\n\n#[macro_use]\n#[path = "${"../".repeat(entry.folder.split("/").length + 2)}🧪️tests/✏️editor-catalog/⚖️laws/🦀️.rs"]\nmod laws;\n\neditor_catalog_laws! {\n    [${entry.crates.join(", ")}]\n${entry.editors.map(app => `    (${app.laws!.editing}, ${app.laws!.sqliteSnapshot}, ${app.type}, ${app.factory}),`).join("\n")}\n}\n`);
   const receipts = selectedReceipts(rows);
   publish("🔌️plugin/📇️catalog/📜️native-codec-factories.json", JSON.stringify(receiptProjection(receipts), null, 2) + "\n");
   const payload = JSON.parse(read(hubRoot, "📇️publication/📜️native-catalog.json"));

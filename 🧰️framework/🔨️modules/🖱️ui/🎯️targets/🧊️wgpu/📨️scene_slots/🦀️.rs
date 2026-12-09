@@ -47,6 +47,7 @@ pub struct ScenePaintCursor {
     page: usize,
     byte: usize,
     external_completed: u64,
+    external_sample: Option<(u8, u64, u64, u64, bool)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,6 +96,7 @@ impl ScenePaintCursor {
         self.page = 0;
         self.byte = 0;
         self.external_completed = 0;
+        self.external_sample = None;
         Ok(())
     }
 
@@ -134,6 +136,16 @@ impl ScenePaintCursor {
         Ok(())
     }
 
+    /// 📊️ Tracks changes from an external producer whose stage counters may restart.
+    pub fn observe_external_sample(&mut self, stage: u8, generation: u64, completed: u64, total: u64, done: bool) -> Result<(), ScenePaintCursorError> {
+        let sample = (stage, generation, completed, total, done);
+        if self.external_sample.is_some_and(|previous| previous != sample) {
+            self.external_completed = self.external_completed.checked_add(1).ok_or(ScenePaintCursorError::CounterExhausted)?;
+        }
+        self.external_sample = Some(sample);
+        Ok(())
+    }
+
     pub const fn progress_witness(&self) -> (bool, u16, usize, usize, usize, u64) {
         (self.node.is_some(), self.phase, self.item, self.page, self.byte, self.external_completed)
     }
@@ -145,6 +157,7 @@ impl ScenePaintCursor {
         self.page = 0;
         self.byte = 0;
         self.external_completed = 0;
+        self.external_sample = None;
         ScenePaintStep::Complete
     }
 
@@ -155,6 +168,7 @@ impl ScenePaintCursor {
             self.page = 0;
             self.byte = 0;
             self.external_completed = 0;
+            self.external_sample = None;
             return false;
         }
         true

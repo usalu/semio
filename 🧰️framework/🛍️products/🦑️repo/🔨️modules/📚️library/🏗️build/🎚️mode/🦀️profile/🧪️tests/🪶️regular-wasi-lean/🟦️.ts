@@ -11,6 +11,10 @@ const protocol=schema.definitions.PolicyProtocol.const,owner={kind:"repository",
 const known=[...fixture.first,...fixture.regular,...fixture.others,...fixture.unlisted,...fixture.future,...fixture.isolated];
 const request=(mode:string,compositions:string[])=>({version:1,mode,target:fixture.target,producer:fixture.producer,operation:fixture.operation,compositions});
 
+test("CAD extension prototype finals use the same lean policy as release",()=>{
+ const db=new Database(":memory:");try{for(const name of fixture.prototypeLeanCad){const oracle=db.query("select 'off' as lto").get() as {lto:string};for(const mode of ["prototype","release"])expect(planCargoProfilePolicyV1(request(mode,[name]),owner).target.lto,name+" "+mode).toBe(oracle.lto);}}finally{db.close();}
+});
+
 /** 🧷️ Release WASI components link lean by default; only a listed thin opt-out with a reason keeps ThinLTO, so a new component never stays thin silently. */
 test("the release default is lean and every thin opt-out names a unique package with a reason",()=>{
  const links=protocol.componentLinks;

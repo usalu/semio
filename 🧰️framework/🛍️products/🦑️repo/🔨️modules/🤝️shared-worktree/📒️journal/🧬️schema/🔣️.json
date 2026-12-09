@@ -4,6 +4,7 @@
  "title": "Shared worktree journal: one append-only event line, the per-origin head, the read cursor and the full-manifest snapshot",
  "definitions": {
   "SegmentPolicy": {"const":{"maximumEvents":4096}},
+  "StorePolicy": {"description": "The timings and sizes of the store client that both the TypeScript and the Rust implementation obey: segment size, how long a read head or origin listing is trusted, the settle steps of the flat heads listing, the retries of a replaced-under-reader read and of a rename that the file system refuses for a moment.", "const":{"segmentBytes":4194304,"headRevalidateMilliseconds":5000,"flatSettleMilliseconds":[30,1100],"flatRefreshMilliseconds":10000,"replacedAttempts":12,"replacedDelayMilliseconds":500,"renameAttempts":5,"renameDelayMilliseconds":25,"futureMilliseconds":60000,"maximumCounter":999999,"maximumMilliseconds":9999999999999}},
   "CurrentHeadPolicy": {"const":{"maximumBytes":4096,"parallelOrigins":8}},
   "Hlc": {
    "type": "string",
@@ -72,6 +73,10 @@
     "executable": {
      "type": "boolean"
     },
+    "kind": {
+     "description": "The entry kind the put leaves: always a regular file; absent on events written before the kind was carried.",
+     "const": "file"
+    },
     "base": {
      "$ref": "#/definitions/Base"
     }
@@ -99,6 +104,82 @@
     },
     "path": {
      "$ref": "#/definitions/Path"
+    },
+    "base": {
+     "$ref": "#/definitions/Base"
+    }
+   }
+  },
+  "DeleteFileEvent": {
+   "description": "A delete that names the regular file it removed: its executable mode, so a restore is exact.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "base",
+    "executable",
+    "hlc",
+    "kind",
+    "operation",
+    "path",
+    "version"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "hlc": {
+     "$ref": "#/definitions/Hlc"
+    },
+    "operation": {
+     "const": "delete"
+    },
+    "path": {
+     "$ref": "#/definitions/Path"
+    },
+    "kind": {
+     "const": "file"
+    },
+    "executable": {
+     "type": "boolean"
+    },
+    "base": {
+     "$ref": "#/definitions/Base"
+    }
+   }
+  },
+  "DeleteLinkEvent": {
+   "description": "A delete that names the symbolic link it removed: its target, so a restore is a symlink again.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "base",
+    "hlc",
+    "kind",
+    "operation",
+    "path",
+    "target",
+    "version"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "hlc": {
+     "$ref": "#/definitions/Hlc"
+    },
+    "operation": {
+     "const": "delete"
+    },
+    "path": {
+     "$ref": "#/definitions/Path"
+    },
+    "kind": {
+     "const": "link"
+    },
+    "target": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 4096
     },
     "base": {
      "$ref": "#/definitions/Base"
@@ -146,6 +227,12 @@
     },
     {
      "$ref": "#/definitions/DeleteEvent"
+    },
+    {
+     "$ref": "#/definitions/DeleteFileEvent"
+    },
+    {
+     "$ref": "#/definitions/DeleteLinkEvent"
     },
     {
      "$ref": "#/definitions/LinkEvent"

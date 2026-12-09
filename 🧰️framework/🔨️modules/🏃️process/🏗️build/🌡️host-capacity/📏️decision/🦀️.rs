@@ -12,8 +12,14 @@ mod observation;
 mod queue;
 #[path = "🤲️lend/🦀️.rs"]
 mod lend;
+#[path = "🛤️light-lane/🦀️.rs"]
+mod light_lane;
 #[path = "🌱️grow/🦀️.rs"]
-mod grow;
+pub mod grow;
+#[path = "🧾️blockers/🦀️.rs"]
+mod blockers;
+
+pub use blockers::{blockers,Blocker};
 
 pub use grow::{decide_growth, Growth, GrowthStep, GrowthWindow};
 
@@ -65,10 +71,32 @@ fn hard(host:&Value, policy:&Value) -> Option<&'static str> {
 /// 🌋️ Determines whether an observed run is under pressure and cannot teach its class.
 pub fn under_pressure(policy:&Value,host:&Value)->bool { host.text("pressure")!="normal" || hard(host,policy).is_some() }
 
+/// 🌡️ Names the soft host condition that lets a lone request through after its wait: pressure warning, open files or attached images.
+pub fn soft_reason(policy:&Value,host:&Value)->Option<&'static str>{conflict(host,policy)}
+
 /// 🧱️ The free-memory floor on this host, read from the authored policy.
 pub fn floor(policy:&Value, total:Number)->Number{
     let memory=&policy["memory"];
     total.min(fraction(total,memory.number("floorBasisPoints")).floor().min(memory.number("floorMaximumMegabytes")).max(memory.number("floorMinimumMegabytes")))
+}
+
+/// 🧮️ The sample as admission reads it, never more generous than the memory warden: it takes back the memory the sampler credited as available for the compressor's pages beyond what `memory.pressureCharge.compressedBasisPoints` allows, and counts the share `swapBasisPoints` of the swap in use above `swapToleratedBasisPoints` of the physical memory as occupied. The taken megabytes lower the available memory (never below 0) and raise the unmanaged memory alike; unchanged without the policy rule.
+/// @see ./🟦️.ts (`admissionHostV1`)
+pub fn admission_host(policy:&Value,host:&Value)->Value{
+    let memory=&policy["memory"];
+    let Some(rules)=memory.get("pressureCharge") else{return host.clone()};
+    let compressed=host.number("compressedMegabytes");
+    let credited=memory.optional("compressedReclaimBasisPoints").filter(|_|host.text("pressure")=="normal").map_or(0.,|basis|(compressed*basis/10_000.).floor());
+    let allowed=(compressed*(10_000.-rules.number("compressedBasisPoints"))/10_000.).floor();
+    let swapped=((host.number("swapUsedMegabytes")-fraction(host.number("totalMegabytes"),rules.number("swapToleratedBasisPoints")).floor()).max(0.)*rules.number("swapBasisPoints")/10_000.).floor();
+    let ceiling=rules.optional("maximumBasisPoints").map_or(f64::INFINITY,|basis|fraction(host.number("totalMegabytes"),basis).floor());
+    let taken=host.number("availableMegabytes").min((credited-allowed).max(0.)+swapped).min(ceiling);
+    let mut host=host.clone();
+    if taken>0. {
+        host["availableMegabytes"]=json!(host.number("availableMegabytes")-taken);
+        if host.has("unmanagedMegabytes") {host["unmanagedMegabytes"]=json!(host.number("unmanagedMegabytes")+taken);}
+    }
+    host
 }
 
 /// 🪪️ Returns the decision with the host's measured unmanaged memory folded into the reported sample: the kernel's available memory is the one source, the warden's foreign footprint is a guard signal and never subtracted again.
@@ -91,16 +119,57 @@ pub fn idle_report(policy:&Value,grant:&Value,now:u64)->Option<Value>{
     Some(json!({"kind":if orphaned{"orphaned"}else{"idle"},"idleMilliseconds":idle as u64,"chargedMegabytes":charged as u64}))
 }
 
+/// 💳️ The memory a grant commits against the admission budget under one memory policy.
+pub fn committed_megabytes(memory:&Value,share:Number,grant:&Value,now:Number)->Number{charge::Charge{memory,share,now}.committed(grant)}
+
+/// 💳️ The reservation of a grant that it does not yet hold, given what it holds now.
+pub fn unrealized_megabytes(memory:&Value,share:Number,grant:&Value,held:Number,now:Number)->Number{charge::Charge{memory,share,now}.unrealized(grant,held)}
+
+/// 🪆️ The grants the machine budget charges: a grant that draws its reservation from the grant of an ancestor (`nestedIn`) is part of that grant and charges nothing of its own.
+fn charged(ledger:&[Value])->Vec<Value>{ledger.iter().filter(|grant|grant.get("nestedIn").is_none()).cloned().collect()}
+
+/// 🛠️ The install class: the waiters of the single-flight rebuild of the repo binary (`request.install`) get the priority `top`; the queue lets them count the reserved-but-unobserved memory as reclaimable. Mirrors `hostInstallTopV1`.
+/// @see ./🟦️.ts (`hostInstallTopV1`)
+pub fn install_top(waiters:&[Value])->Vec<Value>{
+    waiters.iter().map(|waiter|{
+        let mut row=waiter.clone();
+        if row["request"].yes("install")&&row["request"].text("priority")!="lent"{row["request"]["priority"]=json!("top");}
+        row
+    }).collect()
+}
+
 /// 🧮️ Applies the complete deterministic admission policy to a host sample and roster.
-pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], waiters:&[Value], now:Number, cancelled:&dyn Fn()->bool) -> Option<Value> {
-    let mut observation=lend::evaluate(policy,host,ledger,waiters,now,cancelled)?;
+pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], asked:&[Value], now:Number, cancelled:&dyn Fn()->bool) -> Option<Value> {
+    let waiters=&install_top(asked)[..];
+    let charged=charged(ledger);
+    let mut observation=match light_lane::light_lane(policy,host,&charged,waiters){
+        None=>lend::evaluate(policy,host,&charged,waiters,now,cancelled)?,
+        Some((mut decisions,heavy,rest))=>{
+            let started:Vec<Value>=decisions.iter().map(|row|json!({"id":row["id"],"operation":"command","jobs":row["jobs"],"cpu":1,"reservedMegabytes":row["reservedMegabytes"],"admittedAtMs":now,"observedMegabytes":row["reservedMegabytes"],"pid":0,"startMs":0,"bootAtMs":0})).collect();
+            let with_lane:Vec<Value>=charged.iter().cloned().chain(started).collect();
+            let mut observation=lend::evaluate(policy,&heavy,&with_lane,&rest,now,cancelled)?;
+            decisions.append(observation["decisions"].as_array_mut()?);
+            observation["decisions"]=json!(decisions);
+            observation
+        }
+    };
     integral_numbers(&mut observation);
     Some(observation)
 }
 
+/// 🧱️ The physical ledger: a quiet forecast grant holds its whole reservation like any retained grant, so the idle shrink that only the loaned view applies to it does not free memory here.
+fn physical(ledger:&[Value])->Vec<Value>{
+    charged(ledger).into_iter().map(|mut grant|{
+        if grant.yes("quiet"){
+            if let Some(row)=grant.as_object_mut(){row.remove("quiet");row.insert("retainReservation".into(),Value::Bool(true));}
+        }
+        grant
+    }).collect()
+}
+
 /// 🧮️ Confirms which requests fit before an owner applies a loan to the ledger.
 pub fn evaluate_unloaned(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
-    let mut observation=queue::decide(policy,host,ledger,waiters,now,cancelled)?;
+    let mut observation=queue::decide(policy,host,&physical(ledger),waiters,now,cancelled)?;
     integral_numbers(&mut observation);
     Some(observation)
 }
@@ -109,7 +178,7 @@ pub fn evaluate_unloaned(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Val
 pub fn evaluate_paid_graph(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,
     cancelled:&dyn Fn()->bool,
 )->Option<Value>{
-    let mut observation=queue::decide_with_plan_loans(policy,host,ledger,waiters,now,cancelled,false)?;
+    let mut observation=queue::decide_with_plan_loans(policy,host,&charged(ledger),waiters,now,cancelled,false)?;
     integral_numbers(&mut observation);
     Some(observation)
 }
@@ -126,11 +195,3 @@ fn integral_numbers(value:&mut Value){
         _=>{},
     }
 }
-
-#[cfg(test)]
-#[path = "../🧪️tests/👁️observed-tree/🦀️.rs"]
-mod observed_tree_tests;
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔼️upgrade/🌱️grow/🦀️.rs"]
-mod growth_tests;

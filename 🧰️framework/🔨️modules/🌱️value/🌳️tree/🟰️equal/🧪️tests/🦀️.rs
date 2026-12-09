@@ -1,4 +1,4 @@
-#[path="../../../♻️retirement/🧪️tests/⏱️work/🦀️.rs"]mod close_work_policy;
+#[path="../../../♻️retirement/🧪️tests/🔬️unit/⏱️work/🦀️.rs"]mod close_work_policy;
 use semio_framework_test_fixtures::fixture_text;
 use super::*;
 use crate::{RetainedEquality as EqualityDerive,RetireOwned as RetireDerive,ToValue};

@@ -8,7 +8,7 @@ import { pythonEnvironmentInterpreterV1, pythonEnvironmentOfProjectV1 } from "..
 import { createScriptProcessEnvelope, Script, ScriptRouter, withScriptProcessEnvelope, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { diskZeroTouchTreeV1, scanModuleSpecifiersV1 } from "../../../🏗️build/📥️source/🛗️zero-touch/🟦️.ts";
 import { readRootCommandHelpRequestV1, readRootCommandRegistryV1, registerRootCommandsV1, renderRootCommandHelpV1, rootCommandHelpV1, rootCommandRegistryV1, rootCommandRequirementV1, type RootCommandRequiresV1, type RootCommandRouteV1, type RootCommandV1 } from "../🟦️.ts";
-import { buildOwnedInvocationV1, dependencyGateV1, dependencyProvisionPortsV1, ensureRootDependenciesV1, provisionEnvironmentV1, type DependencyProvisionPortsV1 } from "../🥾️provision/🟦️.ts";
+import { buildOwnedInvocationV1, dependencyGateV1, dependencyProvisionPortsV1, ensureRootDependenciesV1, provisionCommandLineV1, provisionEnvironmentV1, type DependencyProvisionPortsV1 } from "../🥾️provision/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import data from "../🔣️.json" with { type: "json" };
 import fixture from "./🔣️.json" with { type: "json" };
@@ -181,9 +181,9 @@ for (const row of fixture.gate) {
     } else await attempt;
     expect(calls.length).toBe(row.provisions ? 1 : 0);
     if (!row.provisions) return expect(lines).toEqual([]);
-    const owner = registry.commands.find((candidate) => candidate.id === "repo")!;
     expect(calls[0]!.command).toBe(process.execPath);
-    expect(calls[0]!.args).toEqual([join(root, owner.module), "repo", "dependencies", "ensure"]);
+    expect(calls[0]!.args).toEqual(fixture.provisionCommandLine.map((part: string, index: number) => index === 0 ? join(root, part) : part));
+    expect(calls[0]!.args).toEqual(provisionCommandLineV1(root));
     expect(calls[0]!.cwd).toBe(root);
     expect(calls[0]!.label).toBe("dependencies");
     expect(Object.keys(calls[0]!.environment)).toEqual(["PATH", "SEMIO_LANGUAGE"]);

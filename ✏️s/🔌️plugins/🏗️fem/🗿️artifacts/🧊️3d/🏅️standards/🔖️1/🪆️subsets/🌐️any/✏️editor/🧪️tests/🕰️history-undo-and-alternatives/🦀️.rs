@@ -1,6 +1,6 @@
 //! 🕰️ History laws of the `s.fem.fem3d` play app: undo and redo never wedge the app, and the History panel actions Create Alternative and Commit Checkpoint work on a document that has no explicit checkpoint yet.
 
-use crate::context::{close, dispatch, fem3d_demo_app, history_verb, Fem3dApp};
+use crate::context::{close, dispatch, fem3d_demo_app, history_verb, try_history_verb, Fem3dApp};
 use semio_s_artifact_fem_3d_editor::editor::fem3d::Fem3dCommand;
 use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_node;
 
@@ -62,19 +62,36 @@ async fn create_alternative_with_pending_edits_checkpoints_them_3d() {
     close(&mut app);
 }
 
-/// 🚩️ LAW: Commit Checkpoint works with pending edits and is a no-op without any, and the app stays live and undoable after both.
+/// 🚩️ LAW: Commit Checkpoint with pending edits writes a checkpoint; with nothing uncommitted it is refused with the typed `history.nothing-to-commit` and the document stays as it was, and the app stays live and undoable after both.
 #[semio_framework_async_macros::async_test]
-async fn commit_checkpoint_works_with_and_without_pending_edits_3d() {
+async fn commit_checkpoint_works_with_pending_edits_and_is_refused_without_any_3d() {
+    let nothing = Err(semio_framework::FaultCode::new("history.nothing-to-commit"));
     let mut app = fem3d_demo_app().await;
     let base = nodes(&app);
-    history_verb(&mut app, "commitCheckpoint").await;
+    assert_eq!(try_history_verb(&mut app, "commitCheckpoint").await, nothing, "a clean document has nothing to commit");
     add(&mut app, 1.0).await;
-    history_verb(&mut app, "commitCheckpoint").await;
-    history_verb(&mut app, "commitCheckpoint").await;
+    assert_eq!(try_history_verb(&mut app, "commitCheckpoint").await, Ok(()), "a pending edit commits");
+    assert_eq!(try_history_verb(&mut app, "commitCheckpoint").await, nothing, "the checkpoint just written left nothing to commit");
     add(&mut app, 2.0).await;
     assert_eq!(nodes(&app), base + 2);
     history_verb(&mut app, "undo").await;
     assert_eq!(nodes(&app), base + 1);
+    close(&mut app);
+}
+
+/// 🌿️ LAW: Create Alternative from a clean, already committed document still branches (the branch point is the head checkpoint, no new commit is needed), and the branch keeps its own undoable edits.
+#[semio_framework_async_macros::async_test]
+async fn create_alternative_from_a_clean_committed_document_branches_without_a_new_commit_3d() {
+    let mut app = fem3d_demo_app().await;
+    let base = nodes(&app);
+    add(&mut app, 1.0).await;
+    history_verb(&mut app, "commitCheckpoint").await;
+    history_verb(&mut app, "createAlternative").await;
+    assert_eq!(nodes(&app), base + 1, "the committed edit survives the branch point");
+    add(&mut app, 2.0).await;
+    assert_eq!(nodes(&app), base + 2);
+    history_verb(&mut app, "undo").await;
+    assert_eq!(nodes(&app), base + 1, "the alternative's edit is undoable");
     close(&mut app);
 }
 

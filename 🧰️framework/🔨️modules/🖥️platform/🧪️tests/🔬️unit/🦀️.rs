@@ -55,6 +55,7 @@ async fn adds_first_app_as_active() {
             command_grammar: semio_framework_manifest_app_surface::CommandGrammar::empty().await,
             io: semio_framework_manifest_media::AppIo::default(),
             fault_notices: Vec::new(),
+            scopes: Default::default(),
         })
         .await;
     assert_eq!(platform.active_app_id, "draw-play");
@@ -109,6 +110,7 @@ async fn minimal_app(id: &str) -> AppDefinition {
         command_grammar: semio_framework_manifest_app_surface::CommandGrammar::empty().await,
         io: semio_framework_manifest_media::AppIo::default(),
         fault_notices: Vec::new(),
+        scopes: Default::default(),
     }
 }
 

@@ -88,7 +88,7 @@ fn standing(language:&str,row:&Value)->String {
 }
 
 /// 📢️ Formats holders, waiters, cycles, violations and machine admission using the authored texts.
-pub(crate) fn lines(language:&str,report:&Value)->Vec<String>{
+pub fn lines(language:&str,report:&Value)->Vec<String>{
     let say=|key:&str,values:&[(&str,String)]|render(&STATUS,language,key,values);
     let count=|key:&str|array(&report[key]).len().to_string();
     let directory=value(report,"directory");

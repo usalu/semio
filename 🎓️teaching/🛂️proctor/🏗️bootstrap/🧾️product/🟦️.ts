@@ -22,7 +22,7 @@ import { createIssuedResourceControlV1, requireIssuedScriptInvocationV1, scriptI
 import { writeOwnedCommandOutputV1 } from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import type { BuildMode } from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { validateJsonSchemaSubset } from "../../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { launchRepositoryCargoV1, readRepositoryCargoLaunchV1 } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏃️process/🦀️cargo/🚪️launcher/🟦️.ts";
+import { holdNativeCargoWordsV1 } from "../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🛤️native/🟦️.ts";
 import { readNativeCallerAuthorityV1 } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import { PROCTOR_PACKAGE, TEACHING_WORKSPACE, buildProctor, developmentDataSettled, launchProctor, LAUNCHER_SIGNALS, proctorBuildMode, proctorDevelopmentEnvironment, proctorSourceDirectories, type ProctorArtifact, type ProctorExecutable, type ProctorProcess } from "../🟦️.ts";
 import messages from "./💬️messages/🔣️.json" with { type: "json" };
@@ -394,10 +394,9 @@ export interface BuildProctorProductOptions {
   readonly env?: NodeJS.ProcessEnv;
 }
 
-/** 🔨️ `@teaching/proctor:build`: compiles the proctor through the issued Cargo launcher of the shared store (the code of
- * `repo cargo --store=shared --configuration=<mode> -- build …`, run in the teaching workspace under this invocation's
- * control, so progress and cancellation are the invocation's) and captures the result with {@link captureProctorProduct}
- * while the store is still retained. */
+/** 🔨️ `@teaching/proctor:build`: compiles the proctor through the native verb `repo cargo --store=shared --configuration=<mode> --hold -- build …`,
+ * run in the teaching workspace under this invocation's cancellation, and captures the result with
+ * {@link captureProctorProduct} while the verb still holds the store. */
 export async function buildProctorProduct(repoRoot: string, invocation: ScriptInvocation, options: BuildProctorProductOptions = {}): Promise<ProctorProductReceipt> {
   requireIssuedScriptInvocationV1(invocation);
   const root = resolve(repoRoot), env = options.env ?? process.env;
@@ -405,13 +404,12 @@ export async function buildProctorProduct(repoRoot: string, invocation: ScriptIn
   const environment = scriptInvocationEnvironment(invocation, { ...env, SEMIO_BUILD_MODE: mode });
   const control = createIssuedResourceControlV1(invocation, "proctor:build", 0);
   options.signal?.throwIfAborted();
-  const request = readRepositoryCargoLaunchV1(proctorCargoArguments(mode), environment);
-  return launchRepositoryCargoV1(invocation, control, root, request, join(root, TEACHING_WORKSPACE), environment, {
+  return holdNativeCargoWordsV1(["cargo", ...proctorCargoArguments(mode)], join(root, TEACHING_WORKSPACE), environment, {
     maximumMilliseconds: 0,
-    output: "capture",
+    signal: options.signal === undefined ? control.signal : AbortSignal.any([control.signal, options.signal]),
     limits: { maximumBytes: 16_777_216, maximumLines: 65_536 },
-    consume: async (result, context) => {
-      if (result.stderr) await writeOwnedCommandOutputV1(process.stderr, result.stderr, context.control);
+    consume: async (result) => {
+      if (result.stderr) await writeOwnedCommandOutputV1(process.stderr, result.stderr, control);
       if (result.status !== 0 || result.signal !== null) throw Error(`The proctor build ended with ${JSON.stringify({ status: result.status, signal: result.signal })}`);
       options.signal?.throwIfAborted();
       return captureProctorProduct(root, mode, result.stdout, { prune: options.prune ?? true, inputs: manifestInputs(root), env });

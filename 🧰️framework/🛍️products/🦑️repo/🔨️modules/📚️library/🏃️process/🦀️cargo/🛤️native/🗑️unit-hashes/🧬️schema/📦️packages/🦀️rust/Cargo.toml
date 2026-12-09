@@ -1,0 +1,16 @@
+[package]
+name = "semio-framework-repo-cargo-unit-hashes-policy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../../.."
+description = "The declared policy, messages and byte formatting of the area cargo-unit-hashes."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json.workspace = true

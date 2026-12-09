@@ -35,3 +35,13 @@ fn check_reports_invalid_json_and_passes_when_valid() {
     assert!(check_generated_plugin_registry(Some(&root)).is_empty());
     std::fs::remove_dir_all(&root).ok();
 }
+
+#[test]
+fn publishing_runs_the_native_repo_binary_and_never_a_javascript_runtime() {
+    let (program, args) = generate_command(None, Some(Path::new("/opt/semio/repo"))).unwrap();
+    assert_eq!((program.as_str(), args), ("/opt/semio/repo", vec!["run".to_string(), "@semio-tech/plugin-registry:generate".to_string()]));
+    let (program, args) = generate_command(Some("@x/y"), Some(Path::new("/opt/semio/semio"))).unwrap();
+    assert_eq!((program.as_str(), args[1].as_str()), ("repo", "@x/y:generate"));
+    assert_eq!(generate_command(None, None).unwrap().0, "repo");
+    for refused in ["", "-x", "a b"] { assert!(generate_command(Some(refused), None).is_err(), "{refused:?}"); }
+}

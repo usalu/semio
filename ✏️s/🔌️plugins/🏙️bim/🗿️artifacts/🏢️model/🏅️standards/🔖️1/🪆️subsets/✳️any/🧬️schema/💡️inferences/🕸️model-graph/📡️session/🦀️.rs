@@ -27,7 +27,13 @@ pub struct UpdateReport {
     pub carried: usize,
     pub confirmed: usize,
     pub computed_by_kind: BTreeMap<&'static str, usize>,
+    pub compared: usize,
+    pub cloned: usize,
 }
+
+/// 🪪️ The identity of the document revision a snapshot is the committed state of: two syncs with the same stamp are the same snapshot without looking at it. Callers that cannot name a revision sync unstamped and are compared.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
+pub struct SnapshotStamp(pub [u8; 32]);
 
 /// 📈️ Where a run stands: finished nodes of the plan and a fraction that never decreases.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -54,6 +60,9 @@ impl DiffRegions for Touches {
     }
 }
 
+/// ⏩️ Graph nodes one funded step may finish.
+pub const FUNDED_STEP_NODES: usize = 256;
+
 type Update = FieldUpdate<ModelNode, ModelValue>;
 type Delta = FieldDelta<ModelNode, ModelValue>;
 
@@ -69,11 +78,19 @@ pub struct SessionRun {
     failed:bool,
     computed_by_kind: BTreeMap<&'static str, usize>,
     epoch: u64,
+    stamp: Option<SnapshotStamp>,
+    held: bool,
+    changed: bool,
+    compared: usize,
 }
 
 impl SessionRun {
     fn new(gated: bool, touches: TouchedPaths, epoch: u64) -> Self {
-        Self { instance_access:Default::default(),touches: Touches(touches), update: None, cancelled: false, gated, fault: None,failed:false, computed_by_kind: BTreeMap::new(), epoch }
+        Self { instance_access:Default::default(),touches: Touches(touches), update: None, cancelled: false, gated, fault: None,failed:false, computed_by_kind: BTreeMap::new(), epoch, stamp: None, held: false, changed: true, compared: 0 }
+    }
+
+    fn spent(epoch: u64) -> Self {
+        Self { cancelled: true, failed: true, ..Self::new(false, TouchedPaths::default(), epoch) }
     }
 
     /// 🛑️ Stops the run: later steps refuse with `InferenceError::Cancelled`; the nodes finished so far stay in the session's cache.
@@ -118,6 +135,7 @@ pub struct ModelInferenceSession {
     inference: ModelInference,
     report: UpdateReport,
     previous: Option<ModelSnapshot>,
+    settled: Option<SnapshotStamp>,
     rendered_revision: Option<[u8; 32]>,
     pending: Option<ModelDiff>,
     stale: bool,
@@ -148,7 +166,7 @@ impl ModelInferenceSession {
     pub fn with_cache_budget(bytes: usize) -> Self {
         let cache = ::semio_framework_async::poll::resolve_ready(InferenceCache::new(InferenceCacheConfig { enabled: true, budget_bytes: bytes, ..InferenceCacheConfig::default() }));
         let engine = ::semio_framework_async::poll::resolve_ready(InferenceSession::new());
-        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, rendered_revision: None, pending: None, stale: false, epoch: 0 }
+        Self { cache, engine, nodes: 0, inference: ModelInference::default(), report: UpdateReport::default(), previous: None, settled: None, rendered_revision: None, pending: None, stale: false, epoch: 0 }
     }
 
     /// 💡️ What the last complete run produced (the default inference before the first).
@@ -169,8 +187,15 @@ impl ModelInferenceSession {
         !self.stale && self.rendered_revision == Some(revision)
     }
 
-    /// 📝️ Adds the concrete diff of mutations emitted since the last run to the pending sum that [`sync`](Self::sync) trusts.
+    /// 📝️ Adds the concrete diff of mutations emitted since the last run to the pending sum that [`sync`](Self::sync) trusts, and carries the held snapshot to what the diff leads to in place (the cost of the diff, never a clone), so the next sync verifies against it.
     pub fn record(&mut self, diff: ModelDiff) {
+        if let Some(previous) = self.previous.as_mut() {
+            if protocol::apply_diff_cold_into(&diff, previous).is_err() {
+                if let Some(broken) = self.previous.take() {
+                    <ModelDiff as protocol::MutationDiff<ModelSnapshot>>::retire_projection(broken);
+                }
+            }
+        }
         match self.pending.as_mut() {
             Some(pending) => pending.absorb(diff),
             None => self.pending = Some(diff),
@@ -189,37 +214,69 @@ impl ModelInferenceSession {
         self.begin(&Everything)
     }
 
-    /// 🚪️ Opens the run that brings the session to `snapshot` from the diffs [`record`](Self::record)ed since the last run: the same snapshot is gated, recorded diffs are trusted only
-    /// when applying them to the held snapshot yields exactly `snapshot`, any other change (undo, a peer's edit, a load, a cancelled run) walks the plan.
+    /// 🚪️ Opens the run that brings the session to `snapshot` from the diffs [`record`](Self::record)ed since the last run, for a snapshot nobody can name a revision of: the held snapshot (which already carries the recorded diffs) is compared once, equal
+    /// means gated or the recorded diff, any other change (undo, a peer's edit, a load, a cancelled run) walks the plan.
     pub fn begin_sync(&mut self, snapshot: &ModelSnapshot) -> SessionRun {
-        let pending = self.pending.take();
-        match (self.previous.as_ref(), pending) {
-            (Some(previous), _) if !self.stale && previous == snapshot => self.begin(&ModelDiff::default()),
-            (Some(previous), Some(pending)) if !self.stale && protocol::apply_diff_cold(&pending, previous).is_ok_and(|applied| &applied == snapshot) => self.begin(&pending),
-            _ => self.begin_full(),
-        }
+        self.begin_sync_at(None, snapshot)
     }
 
-    /// 🎟️ Admits the original first run inline before any previous snapshot or pending diff exists.
-    pub fn begin_sync_funded(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<SessionRun>,InferenceWorkFailure>{
+    /// 🚪️ [`begin_sync`](Self::begin_sync) for the committed snapshot of revision `stamp`: the revision the session settled at is answered without looking at the snapshot (no compare, no clone, the recorded diffs stay for the commit that follows).
+    pub fn begin_sync_at(&mut self, stamp: Option<SnapshotStamp>, snapshot: &ModelSnapshot) -> SessionRun {
+        if !self.stale && self.nodes > 0 && stamp.is_some() && stamp == self.settled {
+            let mut run = self.begin(&ModelDiff::default());
+            run.stamp = stamp;
+            run.held = true;
+            run.changed = false;
+            return run;
+        }
+        let pending = self.pending.take();
+        let (mut run, compared, held, changed) = match self.previous.as_ref() {
+            Some(previous) if !self.stale && previous == snapshot => {
+                let changed = pending.is_some();
+                (self.begin(&pending.unwrap_or_default()), 1, true, changed)
+            }
+            Some(_) if !self.stale => (self.begin_full(), 1, false, true),
+            _ => (self.begin_full(), 0, false, true),
+        };
+        run.stamp = stamp;
+        run.compared = compared;
+        run.held = held;
+        run.changed = changed;
+        run
+    }
+
+    /// 🎟️ Admits the original run: the revision the session settled at is gated, any other walks the whole plan (a stepped, cancellable walk; the unbounded snapshot compare of the cold path is never paid under a funded caller).
+    pub fn begin_sync_funded(&mut self,stamp:Option<SnapshotStamp>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<SessionRun>,InferenceWorkFailure>{
         cx.original_source_parent()?;
-        if self.previous.is_some()||self.pending.is_some(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original model graph snapshot comparison and diff donation require their funded producer").into())}
         let grant=cx.retained_grant();
         if cx.is_cancelled()||cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(None)}
         cx.consume_fuel(1);cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,..Default::default()})?;
-        Ok(Some(SessionRun::new(false,Default::default(),self.epoch)))
+        if !self.stale&&self.nodes>0&&stamp.is_some()&&stamp==self.settled{
+            let mut run=self.begin(&ModelDiff::default());
+            run.stamp=stamp;run.held=true;run.changed=false;
+            return Ok(Some(run))
+        }
+        self.pending=None;
+        let mut run=self.begin_full();
+        run.stamp=stamp;
+        Ok(Some(run))
     }
 
-    /// 🎟️ Drives the original field when its defining snapshot and plan are funded.
-    pub fn step(&mut self,run:&mut SessionRun,_snapshot:&ModelSnapshot,cx:&mut semio_framework_job::StepContext<'_>)->Result<RunProgress,InferenceWorkFailure> {
+    /// 🎟️ Drives the funded run by at most [`FUNDED_STEP_NODES`] node computes and the fuel the caller has left, charging what it finished; a cancelled caller cancels the run, a refused step is handed over once.
+    pub fn step(&mut self,run:&mut SessionRun,snapshot:&ModelSnapshot,cx:&mut semio_framework_job::StepContext<'_>)->Result<RunProgress,InferenceWorkFailure> {
+        if run.failed{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original model graph already handed its complete failure to the caller").into())}
         if run.gated {
             return Ok(run.progress());
         }
-        if run.failed{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original model graph already handed its complete failure to the caller").into())}
-        if run.cancelled||cx.is_cancelled(){return Err(InferenceError::Cancelled.into())}
+        if run.cancelled||cx.is_cancelled(){run.cancel();return Err(InferenceError::Cancelled.into())}
         cx.original_source_parent()?;
-        run.failed=true;
-        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original model graph requires a funded graph plan and node producers").into())
+        let fuel=usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX).min(FUNDED_STEP_NODES);
+        if cx.should_yield()||fuel==0{return Ok(run.progress())}
+        let before=run.finished();
+        match self.step_cold(run,snapshot,fuel){
+            Ok(progress)=>{cx.consume_fuel(progress.completed.saturating_sub(before).max(1) as u64);Ok(progress)}
+            Err(error)=>{run.failed=true;Err(error.into())}
+        }
     }
 
     /// ⏩️ Advances an unpublished reference run by up to `fuel` uncached node computations.
@@ -245,15 +302,17 @@ impl ModelInferenceSession {
         }
     }
 
-    /// 🏁️ Ends `run`: a finished run is adopted and the held inference moves to `snapshot`; a cancelled or failed run changes nothing the consumers read, the session stays unsettled
-    /// and the nodes the run finished stay cached.
-    pub fn finish(&mut self,_run:&mut SessionRun,_snapshot:&ModelSnapshot,_cx:&mut semio_framework_job::StepContext<'_>)->Result<&ModelInference,InferenceWorkFailure>{
-        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original model graph projection publication and owner retirement have no funded producer").into())
+    /// 🏁️ Ends a funded `run`: a finished run is adopted and the held inference moves to `snapshot`; a cancelled or failed run changes nothing the consumers read and the nodes it finished stay cached. The run is spent either way.
+    pub fn finish(&mut self,run:&mut SessionRun,snapshot:&ModelSnapshot,cx:&mut semio_framework_job::StepContext<'_>)->Result<&ModelInference,InferenceWorkFailure>{
+        cx.original_source_parent()?;
+        if cx.is_cancelled(){run.cancel();}
+        let ended=std::mem::replace(run,SessionRun::spent(self.epoch));
+        self.finish_cold(ended,snapshot).map_err(InferenceWorkFailure::from)
     }
 
     /// 🏁️ Publishes a completed reference run while retaining the last complete inference on cancellation.
     pub fn finish_cold(&mut self, run: SessionRun, snapshot: &ModelSnapshot) -> Result<&ModelInference, InferenceError> {
-        let SessionRun { update, cancelled, gated, fault, computed_by_kind, epoch, .. } = run;
+        let SessionRun { update, cancelled, gated, fault, computed_by_kind, epoch, stamp, held, changed, compared, .. } = run;
         let computed: usize = computed_by_kind.values().sum();
         if epoch != self.epoch {
             return Ok(&self.inference);
@@ -266,23 +325,32 @@ impl ModelInferenceSession {
             Some(fault.unwrap_or_else(|| InferenceError::Compute { key: "model-graph".into(), fault: InferenceFault::new("model-session-unfinished", "the run was finished before it was done") }))
         };
         if let Some(error) = ended {
-            self.stale = true;
-            self.engine = ::semio_framework_async::poll::resolve_ready(InferenceSession::new());
-            self.report = UpdateReport { cancelled: matches!(error, InferenceError::Cancelled), fault: Some(error.clone()), nodes: self.nodes, computed, reused: update.as_ref().map_or(0, Update::completed).saturating_sub(computed), computed_by_kind, ..UpdateReport::default() };
+            if update.is_some() {
+                self.stale = true;
+                self.engine = ::semio_framework_async::poll::resolve_ready(InferenceSession::new());
+            }
+            self.report = UpdateReport { cancelled: matches!(error, InferenceError::Cancelled), fault: Some(error.clone()), nodes: self.nodes, computed, reused: update.as_ref().map_or(0, Update::completed).saturating_sub(computed), computed_by_kind, compared, ..UpdateReport::default() };
             return Err(error);
         }
-        self.epoch += 1;
+        if !gated {
+            self.epoch += 1;
+        }
         let delta = update.map(|update| self.engine.finish_update(update)).filter(|delta| !delta.gated);
         let (carried, confirmed) = delta.as_ref().map_or((0, 0), |delta| (delta.carried, delta.confirmed));
         if let Some(delta) = delta {
             self.adopt(delta);
         }
-        if !gated || self.previous.as_ref() != Some(snapshot) {
+        let mut cloned = 0;
+        if !held {
             self.previous = Some(snapshot.clone());
+            cloned = 1;
+        }
+        if changed || !gated {
             self.rendered_revision = None;
         }
+        self.settled = stamp.or(if changed { None } else { self.settled });
         self.stale = false;
-        self.report = UpdateReport { gated, cancelled: false, fault: None, nodes: self.nodes, computed, reused: self.nodes.saturating_sub(computed), carried, confirmed, computed_by_kind };
+        self.report = UpdateReport { gated, cancelled: false, fault: None, nodes: self.nodes, computed, reused: self.nodes.saturating_sub(computed), carried, confirmed, computed_by_kind, compared, cloned };
         Ok(&self.inference)
     }
 
@@ -301,6 +369,12 @@ impl ModelInferenceSession {
     /// 🔁️ The same from the recorded diffs (see [`begin_sync`](Self::begin_sync)).
     pub fn try_sync(&mut self, snapshot: &ModelSnapshot) -> Result<&ModelInference, InferenceError> {
         let run = self.begin_sync(snapshot);
+        self.complete(run, snapshot)
+    }
+
+    /// 🔁️ The same for the committed snapshot of revision `stamp` (see [`begin_sync_at`](Self::begin_sync_at)).
+    pub fn try_sync_at(&mut self, stamp: Option<SnapshotStamp>, snapshot: &ModelSnapshot) -> Result<&ModelInference, InferenceError> {
+        let run = self.begin_sync_at(stamp, snapshot);
         self.complete(run, snapshot)
     }
 

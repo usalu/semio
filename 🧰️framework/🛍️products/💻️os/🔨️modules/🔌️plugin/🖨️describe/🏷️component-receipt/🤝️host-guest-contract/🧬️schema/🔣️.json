@@ -22,6 +22,10 @@
           "incompatible": {
             "en": "incompatible with the current host contract: {contractChangedCount} host-guest contract file(s) changed since the build, first {path}",
             "de": "inkompatibel mit dem aktuellen Host-Vertrag: {contractChangedCount} Host-Gast-Vertragsdatei(en) seit dem Build geändert, zuerst {path}"
+          },
+          "rebuildRequired": {
+            "en": "{pluginId} is incompatible with the current host contract: {path} changed since the build, a rebuild is required, serve cannot serve it",
+            "de": "{pluginId} ist inkompatibel mit dem aktuellen Host-Vertrag: {path} seit dem Build geändert, ein Neubau ist erforderlich, serve kann es nicht bereitstellen"
           }
         }
       }

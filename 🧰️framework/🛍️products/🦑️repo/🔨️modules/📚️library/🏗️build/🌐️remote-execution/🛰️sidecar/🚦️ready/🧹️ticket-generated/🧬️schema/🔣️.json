@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "description": "EN: Ticket output is local by design: the boundary policy keeps `🗑️generated` folders out of the shared worktree, so the replica neither copies them nor propagates their deletion. This sweep is the one designated local worker that clears them: folders of CLOSED tickets go as a whole, only when no live process works on them and only after the idle limits of the local output policy; the folder of an OPEN ticket never goes as a whole, but while it holds more than its cap, its idle entries (lane folders, logs, files) go, the longest rested first, only when nothing holds them, never with a tracked file or a live registered writer; always with a dry run available and every decision written to the audit log. DE: Ticket-Ausgaben sind absichtlich lokal: die Grenzrichtlinie hält `🗑️generated`-Ordner aus dem gemeinsamen Arbeitsbaum, das Replikat kopiert sie also nicht und gibt ihre Löschung nicht weiter. Dieser Sweep ist der eine bestimmte lokale Worker, der sie aufräumt: Ordner GESCHLOSSENER Tickets gehen als Ganzes, nur wenn kein laufender Prozess daran arbeitet und nur nach den Ruhegrenzen der Richtlinie für lokale Ausgaben; der Ordner eines OFFENEN Tickets geht nie als Ganzes, aber solange er mehr als seine Grenze enthält, gehen seine ruhenden Einträge (Lane-Ordner, Protokolle, Dateien), die am längsten ruhenden zuerst, nur wenn nichts sie hält, nie mit einer verfolgten Datei oder einem angemeldeten lebenden Schreiber; stets mit Probelauf und jede Entscheidung im Prüfprotokoll.",
+  "description": "EN: Ticket output is local by design: the boundary policy keeps `🗑️generated` folders out of the shared worktree, so the replica neither copies them nor propagates their deletion. This sweep is the one designated local worker that clears them: folders of CLOSED tickets go as a whole, only when no live process works on them and only after the idle limits of the local output policy; nothing inside the folder of an OPEN ticket is ever removed; always with a dry run available and every decision written to the audit log. DE: Ticket-Ausgaben sind absichtlich lokal: die Grenzrichtlinie hält `🗑️generated`-Ordner aus dem gemeinsamen Arbeitsbaum, das Replikat kopiert sie also nicht und gibt ihre Löschung nicht weiter. Dieser Sweep ist der eine bestimmte lokale Worker, der sie aufräumt: Ordner GESCHLOSSENER Tickets gehen als Ganzes, nur wenn kein laufender Prozess daran arbeitet und nur nach den Ruhegrenzen der Richtlinie für lokale Ausgaben; nichts im Ordner eines OFFENEN Tickets wird je entfernt; stets mit Probelauf und jede Entscheidung im Prüfprotokoll.",
   "definitions": {
     "Policy": {
       "const": {
@@ -50,10 +50,6 @@
           "sweep.age": {
             "en": "the idle limit has passed",
             "de": "die Ruhegrenze ist überschritten"
-          },
-          "sweep.trim": {
-            "en": "the folder of the open ticket is over its {cap} cap and the entry rested with nothing holding it",
-            "de": "der Ordner des offenen Tickets liegt über seiner Grenze von {cap} und der Eintrag ruht, ohne dass ihn etwas hält"
           },
           "sweep.requested": {
             "en": "a collection was requested, so the rules for a short volume apply",

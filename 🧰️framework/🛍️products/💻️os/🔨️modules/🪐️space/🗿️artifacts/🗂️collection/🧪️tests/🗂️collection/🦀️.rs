@@ -73,7 +73,7 @@ fn package_declaration_matches_serde_json_oracle() {
 
 #[test]
 fn collection_document_example_matches_codec_and_pack_contract() {
-    let parsed = CollectionSnapshot::parse_dsl(crate::test_inputs::text("📚️examples/🎬️demo.collection")).expect("parse collection example");
+    let parsed = CollectionSnapshot::parse_dsl(crate::test_inputs::text("📚️examples/🎬️demo/🖼️assets/🎬️.collection")).expect("parse collection example");
     assert_eq!(CollectionSnapshot::envelope_id(), S_COLLECTION_SCHEMA);
     assert_eq!(parsed.schema, "s.collection");
     semio_os_store_test_support::assert_dsl_round_trip(&parsed);

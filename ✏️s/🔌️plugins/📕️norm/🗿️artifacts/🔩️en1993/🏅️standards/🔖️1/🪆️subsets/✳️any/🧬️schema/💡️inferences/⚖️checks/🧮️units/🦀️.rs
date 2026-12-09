@@ -1,6 +1,6 @@
 //! 🧮️ EN 1993 check units (shared by editor and viewer): the full evaluation is the ordered fold of one integrity unit and one unit per checked row, in exactly the order of `check_full_steel_structure`.
 
-use super::{check_entity, check_integrity};
+use super::{check_entity, check_integrity, subject_is_empty};
 use semio_s_artifact_norm_en1993_model::En1993Snapshot;
 use semio_s_plugin_norm_compliance::incremental_evaluation::{CheckUnit, CostTier, EntityEdge, EntityRef, ReadSet, UnitId, UnitSource};
 
@@ -36,7 +36,19 @@ fn unit(row: Row<'_>) -> CheckUnit<En1993Snapshot> {
     if row.collection == "formingGains" {
         reads = reads.with("coldFormedMembers");
     }
-    if matches!(row.tag, "members" | "vidMaterials") {
+    if row.tag == "jointRows" {
+        reads = reads.with("joints").with("jointRows");
+    }
+    if matches!(row.tag, "joints" | "vidJoints") {
+        reads = reads.with("jointRows");
+    }
+    if matches!(row.collection, "jointPlates" | "foundationBlocks") {
+        reads = reads.with("joints");
+    }
+    if row.tag == "plasticAnalysis" {
+        reads = reads.with("restraints");
+    }
+    if matches!(row.tag, "members" | "vidMaterials" | "ductilityGate") {
         reads = reads.with("materialDuctility");
     }
     let (tag, id) = (row.tag, row.id.to_string());
@@ -54,6 +66,9 @@ impl UnitSource for En1993Units {
 
     fn units(d: &En1993Snapshot) -> Vec<CheckUnit<En1993Snapshot>> {
         let integrity = CheckUnit::new(UnitId::new("global", "document"), Vec::new(), ReadSet::new(["*"]), CostTier::T0, check_integrity);
+        if subject_is_empty(d) {
+            return vec![integrity];
+        }
         std::iter::once(integrity)
             .chain(rows(&d.members, "members", "members", |e| e.id.as_str(), all, CostTier::T1, false))
             .chain(rows(&d.joints, "joints", "joints", |e| e.id.as_str(), all, CostTier::T0, true))
@@ -71,20 +86,26 @@ impl UnitSource for En1993Units {
             .chain(rows(&d.piles, "piles", "piles", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.crane_runways, "craneRunways", "craneRunways", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.storeys, "storeys", "storeys", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.frame_nodes, "frameNodes", "frameNodes", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.frame_bars, "frameBars", "frameBars", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.restraints, "restraints", "restraints", |e| e.id.as_str(), all, CostTier::T1, true))
+            .chain(rows(&d.members, "plasticAnalysis", "members", |e| e.id.as_str(), |m| m.analysis == semio_s_artifact_norm_en1993_model::AnalysisKind::Plastic, CostTier::T0, true))
             .chain(rows(&d.built_up_members, "builtUpMembers", "builtUpMembers", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.weld_groups, "weldGroups", "weldGroups", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.joint_plates, "jointPlates", "jointPlates", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.foundation_blocks, "foundationBlocks", "foundationBlocks", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.parametric_sections, "parametricSections", "parametricSections", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.hollow_joints, "hollowJoints", "hollowJoints", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.joint_rows, "jointRows", "jointRows", |e| e.id.as_str(), all, CostTier::T0, true))
-            .chain(rows(&d.frame_nodes, "frameNodes", "frameNodes", |e| e.id.as_str(), all, CostTier::T0, true))
-            .chain(rows(&d.frame_bars, "frameBars", "frameBars", |e| e.id.as_str(), all, CostTier::T0, true))
-            .chain(rows(&d.joint_plates, "jointPlates", "jointPlates", |e| e.id.as_str(), all, CostTier::T0, true))
-            .chain(rows(&d.foundation_blocks, "foundationBlocks", "foundationBlocks", |e| e.id.as_str(), all, CostTier::T0, true))
-            .chain(rows(&d.fatigue_stresses, "fatigueStresses", "fatigueStresses", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.silo_shells, "annexSiloShells", "siloShells", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.plated_panels, "annexPlatedPanels", "platedPanels", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.bridge_fatigue, "annexBridgeFatigue", "bridgeFatigue", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.cold_formed_members, "annexColdFormed", "coldFormedMembers", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.buckling_lengths, "bucklingLengths", "bucklingLengths", |e| e.id.as_str(), all, CostTier::T0, true))
-            .chain(rows(&d.forming_gains, "formingGains", "formingGains", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.fatigue_stresses, "fatigueStresses", "fatigueStresses", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.fastened_joints, "fastenedJoints", "fastenedJoints", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.forming_gains, "formingGains", "formingGains", |e| e.id.as_str(), all, CostTier::T0, true))
+            .chain(rows(&d.members, "ductilityGate", "members", |e| e.id.as_str(), |m| m.analysis == semio_s_artifact_norm_en1993_model::AnalysisKind::Plastic, CostTier::T0, true))
             .chain(rows(&d.material_ductility, "materialDuctility", "materialDuctility", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.materials, "vidMaterials", "materials", |e| e.id.as_str(), |m| m.kind != semio_s_artifact_norm_en1993_model::MaterialKind::Stainless, CostTier::T0, false))
             .chain(rows(&d.members, "vidMembers", "members", |e| e.id.as_str(), all, CostTier::T1, false))

@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{compareCodePointsV1}from"../🧮️fact-codec/🟨️.mjs";
 
 const KEYS_V1=Object.freeze(["owners","paths","packages","modules","workspaces"]);
@@ -21,19 +22,19 @@ export const NO_EDGE_READS_V1=Object.freeze({owner(){},path(){},package(){},modu
 
 /** 📖️ Admits one closed record of the reads of an owner: sorted lists of bounded texts, `lock` only as true. */
 export function readEdgeReadsV1(value,items=65536,length=4096){
- if(value===null||typeof value!=="object"||Array.isArray(value))throw Object.assign(Error("Closed edge reads required"),{code:"GENERATION_INVALID"});
+ if(value===null||typeof value!=="object"||Array.isArray(value))throw Object.assign(refuseBuildV1("invalid","graph.closed-edge-reads-required"),{code:"GENERATION_INVALID"});
  for(const key of Object.keys(value)){
-  if(key==="lock"){if(value.lock!==true)throw Object.assign(Error("Edge reads lock must be true"),{code:"GENERATION_INVALID"});continue;}
-  if(!KEYS_V1.includes(key))throw Object.assign(Error("Closed edge reads required: unknown "+key),{code:"GENERATION_INVALID"});
+  if(key==="lock"){if(value.lock!==true)throw Object.assign(refuseBuildV1("invalid","graph.edge-reads-lock-must-be-true"),{code:"GENERATION_INVALID"});continue;}
+  if(!KEYS_V1.includes(key))throw Object.assign(refuseBuildV1("invalid","graph.closed-edge-reads-required-unknown",{key:String(key)}),{code:"GENERATION_INVALID"});
   const list=value[key];
-  if(!Array.isArray(list)||!list.length||list.length>items||list.some((text,at)=>typeof text!=="string"||!text||text.length>length||(at>0&&compare(list[at-1],text)>=0)))throw Object.assign(Error("Sorted bounded edge reads required: "+key),{code:"GENERATION_INVALID"});
+  if(!Array.isArray(list)||!list.length||list.length>items||list.some((text,at)=>typeof text!=="string"||!text||text.length>length||(at>0&&compare(list[at-1],text)>=0)))throw Object.assign(refuseBuildV1("invalid","graph.sorted-bounded-edge-reads-required",{key:String(key)}),{code:"GENERATION_INVALID"});
  }
  return value;
 }
 
 /** 🧭️ Admits the stored parts of an environment (the owner table is not stored, it is the owner rows of the manifest). */
 export function readEnvironmentPartsV1(value){
- const bad=()=>Object.assign(Error("Closed environment parts required"),{code:"GENERATION_INVALID"}),pairs=list=>Array.isArray(list)&&list.every(row=>Array.isArray(row)&&row.length===2&&row.every(text=>typeof text==="string"));
+ const bad=()=>Object.assign(refuseBuildV1("invalid","graph.closed-environment-parts-required"),{code:"GENERATION_INVALID"}),pairs=list=>Array.isArray(list)&&list.every(row=>Array.isArray(row)&&row.length===2&&row.every(text=>typeof text==="string"));
  if(value===null||typeof value!=="object"||Array.isArray(value)||Object.keys(value).sort().join()!=="lock,modules,packages,taxonomy,workspaces")throw bad();
  if(!pairs(value.packages)||!pairs(value.modules)||!pairs(value.workspaces)||![value.lock,value.taxonomy].every(digest=>digest===null||typeof digest==="string"))throw bad();
  return value;

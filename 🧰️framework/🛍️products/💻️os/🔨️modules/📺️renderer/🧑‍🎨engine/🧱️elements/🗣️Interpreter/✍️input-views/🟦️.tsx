@@ -60,7 +60,7 @@ import { selectOptionDomId } from "../🎛️control-port/label-target.ts";
 //#region ComponentRenderers
 type DraftPending = { value: string; raw: string; baseRevision: string | null; cancelled: boolean; settled: boolean; outcome: InputOutcomeV1 | undefined };
 type DraftSender = (value: string, active: () => boolean, subscribeActive: (listener: () => void) => () => void) => UiControlCompletion;
-type DraftState = { scope: string; lifetime: object; listeners: Set<() => void>; guard: string; revision: string | null; published: string; draft: string; committed: string; queue: { value: string; publication: string }[]; awaiting: DraftPending | null; busy: boolean; conflicted: boolean; instances: number; render: (() => void) | null; sender: DraftSender };
+type DraftState = { scope: string; lifetime: object; listeners: Set<() => void>; guard: string; revision: string | null; published: string; draft: string; committed: string; queue: { value: string; publication: string }[]; awaiting: DraftPending | null; busy: boolean; conflicted: boolean; instances: number; renders: Set<() => void>; sender: DraftSender };
 const DRAFT_NO_LIFETIME: object = {};
 const draftOwners = new WeakMap<object, Map<string, DraftState>>();
 
@@ -71,6 +71,13 @@ function draftStateOf(lifetime: object, scope: string, create: () => DraftState)
   let state = scopes.get(scope);
   if (!state) { state = create(); scopes.set(scope, state); }
   return state;
+}
+
+/** 🔗️ Re-registers a draft that was forgotten between its render and its mount: a replacing node renders before the node it replaces unmounts, so the old node's release can drop the entry the new node already holds. */
+function adoptDraftState(state: DraftState): void {
+  let scopes = draftOwners.get(state.lifetime);
+  if (!scopes) { scopes = new Map(); draftOwners.set(state.lifetime, scopes); }
+  if (!scopes.has(state.scope)) scopes.set(state.scope, state);
 }
 
 /** 🧹️ Forgets a draft once nothing shows it and nothing is left to settle. */
@@ -87,15 +94,16 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
   const rerender = useRef(() => {});
   rerender.current = () => render((value) => value + 1);
   const owner = lifetime ?? DRAFT_NO_LIFETIME;
-  const state = draftStateOf(owner, scope, () => ({ scope, lifetime: owner, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [], awaiting: null, busy: false, conflicted: false, instances: 0, render: null, sender: send }));
+  const state = draftStateOf(owner, scope, () => ({ scope, lifetime: owner, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [], awaiting: null, busy: false, conflicted: false, instances: 0, renders: new Set<() => void>(), sender: send }));
   state.sender = send;
   useEffect(() => {
     const show = () => rerender.current();
     state.instances += 1;
-    state.render = show;
+    adoptDraftState(state);
+    state.renders.add(show);
     return () => {
       state.instances -= 1;
-      if (state.render === show) state.render = null;
+      state.renders.delete(show);
       for (const listener of state.listeners) listener();
       releaseDraftState(state);
     };
@@ -128,7 +136,7 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
     if (state.draft === previous && state.queue.length === 0) { state.draft = published; state.committed = published; }
     else if (!accepted && !state.awaiting) state.conflicted = state.draft !== published;
   }
-  const update = () => { state.render?.(); };
+  const update = () => { for (const show of [...state.renders]) show(); };
   const drain = async () => {
     if (state.busy || state.awaiting !== null || state.queue.length === 0 || state.conflicted) return;
     state.busy = true;

@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/cargo-native/v1/broker",
+  "title": "Native repository Cargo broker: session directories, broker protocol and admission subset.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "session": {
+          "directoryPrefix": "semio-cargo-",
+          "directoryPattern": "^semio-cargo-([0-9]+)-[0-9a-f]{12}$",
+          "jobserverName": "jobserver.fifo",
+          "brokerName": "broker.sock",
+          "wrapperEnvironment": "SEMIO_CARGO_WRAPPER",
+          "parallelismEnvironment": "SEMIO_COMPILER_PARALLELISM",
+          "jobsEnvironment": "CARGO_BUILD_JOBS",
+          "temporaryEnvironment": [
+            "TMPDIR",
+            "TMP",
+            "TEMP"
+          ]
+        },
+        "broker": {
+          "heartbeatMilliseconds": 1000,
+          "listenerPollMilliseconds": 50,
+          "queueMilliseconds": 3600000
+        }
+      }
+    },
+    "Admission": {
+      "description": "Subset of the admission policy this crate reads; a test compares it with the full schema.",
+      "const": {
+        "version": 1,
+        "maximumReserveBytes": 6442450944,
+        "reserveBasisPoints": 2500,
+        "floorBytes": 268435456,
+        "coldBaseBytes": 644245094,
+        "coldBytesPerKloc": 41943040,
+        "coldExternalBaseBytes": 402653184,
+        "coldExternalBytesPerKloc": 4194304,
+        "componentFinalBytes": 6442450944,
+        "componentLeanFinalBytes": 3221225472,
+        "componentColdQuantile": 0.5,
+        "componentColdMinimumRows": 3,
+        "headroom": 1.15,
+        "outlierFactor": 1.5,
+        "quantile": 0.95,
+        "window": 8,
+        "swapOutBytesPerSecond": 67108864,
+        "resumeFraction": 0.9,
+        "nonRustcWindowMs": 10000,
+        "brokerEnvironment": "SEMIO_BUILD_BROKER",
+        "passEnvironment": "SEMIO_BUILD_PASS",
+        "placementEnvironment": "SEMIO_BUILD_PASS_PLACEMENT",
+        "storeNamespace": "semio.build-telemetry/v1",
+        "storeDirectory": "build-telemetry",
+        "storeFile": "units.jsonl",
+        "unitHistoryReadMaximumBytes": 16777216,
+        "unitHistoryReadMaximumLineBytes": 4096,
+        "unitHistoryGrowthFactor": 1.1,
+        "sourceExtension": ".rs",
+        "packageManifestFile": "Cargo.toml",
+        "forecastSizeToleranceBasisPoints": 2500,
+        "externalSourceMarkers": [
+          "/registry/src/",
+          "/git/checkouts/",
+          "/vendor/"
+        ],
+        "sourceSkipDirectories": [
+          "target",
+          "node_modules",
+          "dist",
+          ".git"
+        ],
+        "available": {
+          "description": "Admission against available host memory on top of the resident-set budget. Warden guard, warden danger and swap-out above the freeze threshold hold every start. Otherwise a unit starts when available memory is unknown or its predicted peak fits the available bytes less the margin and the unrealized share of running units. An idle broker with insufficient room starts one unit after the wait only while the warden is calm. A prior warden cancellation doubles the wait.",
+          "marginBasisPoints": 1500,
+          "waitMilliseconds": 180000,
+          "pollMilliseconds": 1000,
+          "cancelledFactorBasisPoints": 12500,
+          "cancelledMemoryMilliseconds": 3600000,
+          "cancelsShareMilliseconds": 1000
+        },
+        "bounds": {
+          "stallMilliseconds": 90000
+        }
+      }
+    }
+  }
+}

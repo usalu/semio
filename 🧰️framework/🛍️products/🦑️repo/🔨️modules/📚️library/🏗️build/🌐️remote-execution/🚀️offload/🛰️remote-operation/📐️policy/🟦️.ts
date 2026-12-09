@@ -2,6 +2,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️module
 import catalogue from "../../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {checkoutTestPathIsV1,type CheckoutTestCutV1,type CheckoutTestOverlayEntryV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored remote operation policy.
  * @see ../🧬️schema/🔣️.json */
@@ -47,7 +48,7 @@ export function remoteOperationProblemV1(definition:Definition,value:unknown):st
 /** 💬️ Renders one catalogue text in one language. */
 export function remoteOperationTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>={}):string{
  const message=(schema.messages[language] as Readonly<Record<string,string>>)[key];
- if(message===undefined)throw Error(`Declared remote operation text required: ${key}`);
+ if(message===undefined)throw refuseBuildV1("invalid","remote-execution.declared-remote-operation-text-required",{key:String(key)});
  return message.replace(/\{(\w+)\}/gu,(_,name:string)=>String(variables[name]??""));
 }
 

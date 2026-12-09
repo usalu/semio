@@ -38,10 +38,73 @@
     },
     {
       "id": "missing-target",
-      "args": ["--lang=en", "run"],
+      "args": ["--language=en", "run"],
       "title": {"en": "Missing build target", "de": "Fehlendes Build-Ziel"},
       "expectedExit": 2,
       "wallMs": 25,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "ticket-list",
+      "args": ["ticket", "list"],
+      "title": {"en": "repo ticket list", "de": "repo ticket list"},
+      "wallMs": 50,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "goal-list",
+      "args": ["goal", "list"],
+      "title": {"en": "repo goal list", "de": "repo goal list"},
+      "wallMs": 50,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "session-list",
+      "args": ["session", "list"],
+      "title": {"en": "repo session list", "de": "repo session list"},
+      "wallMs": 50,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "todo-list",
+      "args": ["todo", "list"],
+      "title": {"en": "repo todo list", "de": "repo todo list"},
+      "wallMs": 100,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "interaction-list",
+      "args": ["interaction", "list"],
+      "title": {"en": "repo interaction list", "de": "repo interaction list"},
+      "wallMs": 100,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "show-projects",
+      "args": ["show", "projects"],
+      "title": {"en": "repo show projects (sealed graph, graph policy current)", "de": "repo show projects (versiegelter Graph, Graph-Richtlinie current)"},
+      "wallMs": 200,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "show-project",
+      "args": ["show", "project", "@teaching/proctor", "--graph-policy=current"],
+      "title": {"en": "repo show project <project> (sealed graph, graph policy current)", "de": "repo show project <Projekt> (versiegelter Graph, Graph-Richtlinie current)"},
+      "wallMs": 200,
       "toleranceMs": 0,
       "phases": {},
       "trips": {}

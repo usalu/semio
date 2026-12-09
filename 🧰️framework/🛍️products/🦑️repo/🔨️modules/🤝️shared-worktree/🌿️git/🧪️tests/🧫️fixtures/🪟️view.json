@@ -1,0 +1,194 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "staged-deleted",
+   "porcelain": "AD added.txt\u0000MD changed.txt\u0000 M kept.txt\u0000",
+   "extra": {
+    "deleted": [
+     "added.txt",
+     "changed.txt",
+     "Gone.txt"
+    ]
+   },
+   "expect": {
+    "staged": 2,
+    "modified": 1,
+    "deleted": 3,
+    "untracked": 0,
+    "digest": "2c2a01ea1f1665e7512757edf68cccdfcf6f3a2df13728dac91ffc1ade84068a",
+    "lines": [
+     " D Gone.txt",
+     " M kept.txt",
+     "AD added.txt",
+     "MD changed.txt"
+    ],
+    "stage": [
+     "A added.txt",
+     "M changed.txt"
+    ]
+   }
+  },
+  {
+   "id": "plain",
+   "porcelain": "AD added.txt\u0000MD changed.txt\u0000 M kept.txt\u0000",
+   "extra": {},
+   "expect": {
+    "staged": 2,
+    "modified": 1,
+    "deleted": 2,
+    "untracked": 0,
+    "digest": "618ef38f2d4b0417b8ea4853568a06d875871d72a594668bcbdbeeecd483496a",
+    "lines": [
+     " M kept.txt",
+     "AD added.txt",
+     "MD changed.txt"
+    ],
+    "stage": [
+     "A added.txt",
+     "M changed.txt"
+    ]
+   }
+  },
+  {
+   "id": "rename-skips-old-path",
+   "porcelain": "R  new.txt\u0000old.txt\u0000?? u.txt\u0000 D d.txt\u0000",
+   "extra": {},
+   "expect": {
+    "staged": 1,
+    "modified": 0,
+    "deleted": 1,
+    "untracked": 1,
+    "digest": "a9ae9ef56b1f12f35753c4a625abb8170f0383c90516e1e22ea8373aa3e5acf5",
+    "lines": [
+     " D d.txt",
+     "?? u.txt"
+    ],
+    "stage": [
+     "R new.txt"
+    ]
+   }
+  },
+  {
+   "id": "copy-in-worktree-column",
+   "porcelain": " C copy.txt\u0000src.txt\u0000M  s.txt\u0000",
+   "extra": {},
+   "expect": {
+    "staged": 1,
+    "modified": 1,
+    "deleted": 0,
+    "untracked": 0,
+    "digest": "2b734345edad26837044a20c8e84fd42856d3719545a03a3498fe666e4fa4198",
+    "lines": [
+     " C copy.txt"
+    ],
+    "stage": [
+     "M s.txt"
+    ]
+   }
+  },
+  {
+   "id": "ignored-and-short-records",
+   "porcelain": "!! ignored.log\u0000??\u0000xx\u0000?? ok.txt\u0000A  a.txt\u0000",
+   "extra": {},
+   "expect": {
+    "staged": 1,
+    "modified": 0,
+    "deleted": 0,
+    "untracked": 1,
+    "digest": "c2397a976538fd789a0f6ff7b64d2e1bf7e1be98ed21e285caa5de80479bd86c",
+    "lines": [
+     "?? ok.txt"
+    ],
+    "stage": [
+     "A a.txt"
+    ]
+   }
+  },
+  {
+   "id": "nfd-path-becomes-nfc",
+   "porcelain": "?? café.txt\u0000 M café/x.txt\u0000",
+   "extra": {
+    "untracked": [
+     "café.txt",
+     "composed́.txt"
+    ]
+   },
+   "expect": {
+    "staged": 0,
+    "modified": 1,
+    "deleted": 0,
+    "untracked": 2,
+    "digest": "6132b891faff2de2efb3c16ee858ab838e9e13d0f0d4b34ead2a45804dd6e8ec",
+    "lines": [
+     " M café/x.txt",
+     "?? café.txt",
+     "?? composed́.txt"
+    ],
+    "stage": []
+   }
+  },
+  {
+   "id": "refused-paths-leave-the-view",
+   "porcelain": "?? trailing./x.txt\u0000?? dev/aux.txt\u0000?? bad\\name.txt\u0000?? ok/a.txt\u0000 M tracked.txt\u0000",
+   "extra": {},
+   "expect": {
+    "staged": 0,
+    "modified": 1,
+    "deleted": 0,
+    "untracked": 1,
+    "digest": "936a079d1380f62cf980a48ce9509854ed79dedac8ab055dac7dd2af1e9eea5e",
+    "lines": [
+     " M tracked.txt",
+     "?? ok/a.txt"
+    ],
+    "stage": []
+   }
+  },
+  {
+   "id": "untracked-extra-and-deleted-extra",
+   "porcelain": "?? a.txt\u0000M  m.txt\u0000",
+   "extra": {
+    "deleted": [
+     "m.txt",
+     "z.txt",
+     "z.txt"
+    ],
+    "untracked": [
+     "a.txt",
+     "b.txt"
+    ]
+   },
+   "expect": {
+    "staged": 1,
+    "modified": 0,
+    "deleted": 2,
+    "untracked": 2,
+    "digest": "ea5c53844c9b6cf4d788bf4ab5c0baec9680d99308c0c46ebfec38ec76bffb34",
+    "lines": [
+     " D z.txt",
+     "?? a.txt",
+     "?? b.txt",
+     "MD m.txt"
+    ],
+    "stage": [
+     "M m.txt"
+    ]
+   }
+  },
+  {
+   "id": "empty",
+   "porcelain": "",
+   "extra": {},
+   "expect": {
+    "staged": 0,
+    "modified": 0,
+    "deleted": 0,
+    "untracked": 0,
+    "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": [],
+    "stage": []
+   }
+  }
+ ]
+}

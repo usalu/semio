@@ -1,0 +1,9 @@
+# Compiler Charge Lease Ordering
+
+Launch `20261208T185902762Z-40011-jo8qea` failed during Cargo owner preparation after holding the exclusive `repo:compiler-charge:…:prototype` lease and waiting 15 seconds for the exclusive `native-storage:[16777234,1251596,32211247104,16777255]` journal lease. Both are rank-7 image resources; the hold-and-wait policy rejects the prolonged nested wait. The failure establishes contention, not by itself a cycle. A later leases status showed no cycles, but cannot identify the original blocking holder after the fact.
+
+`repositoryCompilerReservationV1` in the repository compiler store holds the compiler receipt lease while it observes, acquires or recovers, rechecks, and potentially commits the native storage allocation. Those operations enter the serialized native storage journal. The sibling `repositoryCacheStoreReservationV1` already avoids that nesting: it recovers or atomically creates the unique owner allocation with `acquireNativeStorageOwnerV1` first, then takes its separate receipt lease only to validate or publish the receipt, and rechecks after release.
+
+The compiler charge now uses that established order: it quotes and validates any existing receipt, acquires the owner allocation atomically with the expected allocation identity, verifies the exact owner/kind/size and committed state, publishes or compares the receipt under the compiler receipt lease without entering the journal, releases it, then rechecks the allocation and image. No lease policy was changed.
+
+A focused fixture first reproduced the nested-journal failure, then passed five cases and 25 assertions against an independent SQLite oracle. It covers first and existing receipts, mismatches, and another writer publishing either the same or a different receipt between quote and lock. The real bounded-backing suite and concurrent first-owner behavior have not been rerun; the atomic owner implementation is shared with the existing cache store.

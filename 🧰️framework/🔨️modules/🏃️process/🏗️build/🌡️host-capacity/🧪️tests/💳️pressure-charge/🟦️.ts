@@ -1,0 +1,51 @@
+/** 💳️ Contract: the pressure charge never takes more than its declared share of the physical memory, so a 16 GB host with parked swap (the measured m08: 17330 MB swap, 6210 MB compressed, 8519 MB foreign, 7017 MB available) keeps room and budget for one maintenance job instead of reading as having none.
+ * @see ../../📏️decision/🟦️.ts */
+import{expect,test}from"bun:test";
+import{spawnSync}from"node:child_process";
+import{admissionHostV1,hostFloorMegabytesV1,hostInteractiveReserveMegabytesV1,type HostCapacityPolicyV1,type HostSampleV1}from"../../📏️decision/🟦️.ts";
+import policyFile from"../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json"with{type:"json"};
+import vectors from"./🔣️.json"with{type:"json"};
+
+const policy=policyFile.hostCapacity as unknown as HostCapacityPolicyV1;
+const reach=(rules:HostCapacityPolicyV1,host:HostSampleV1)=>{
+ const seen=admissionHostV1(rules,host),floor=hostFloorMegabytesV1(rules,seen),unmanaged=Math.max(seen.unmanagedMegabytes??0,hostInteractiveReserveMegabytesV1(rules,seen)),share=Math.max(0,seen.totalMegabytes-floor-unmanaged);
+ return{available:seen.availableMegabytes,room:Math.min(seen.availableMegabytes,seen.totalMegabytes)-floor,budget:Math.floor(share*rules.memory.budgetBasisPoints/10000)};
+};
+
+test("the charge is capped by the declared share of the memory, equal to Python on 16, 32 and 64 GB hosts",()=>{
+ const model=`import json,sys
+p=json.loads(sys.argv[1]);out=[]
+for v in json.loads(sys.argv[2]):
+    h=v["host"];m=p["memory"];r=m["pressureCharge"]
+    total=h["totalMegabytes"];comp=h["compressedMegabytes"]
+    credited=comp*m["compressedReclaimBasisPoints"]//10000 if h["pressure"]=="normal" else 0
+    allowed=comp*(10000-r["compressedBasisPoints"])//10000
+    swapped=int(max(0,h["swapUsedMegabytes"]-total*r["swapToleratedBasisPoints"]//10000)*r["swapBasisPoints"]/10000)
+    cap=total*r["maximumBasisPoints"]//10000 if "maximumBasisPoints" in r else float("inf")
+    taken=min(h["availableMegabytes"],max(0,credited-allowed)+swapped,cap)
+    avail=h["availableMegabytes"]-taken;unm=h["unmanagedMegabytes"]+taken
+    floor=min(total,max(m["floorMinimumMegabytes"],min(m["floorMaximumMegabytes"],total*m["floorBasisPoints"]//10000)))
+    res=min(total,max(m["interactiveReserveMinimumMegabytes"],min(m["interactiveReserveMaximumMegabytes"],total*m["interactiveReserveBasisPoints"]//10000)))
+    share=max(0,total-floor-max(unm,res))
+    out.append([avail,min(avail,total)-floor,share*m["budgetBasisPoints"]//10000])
+print(json.dumps(out))`;
+ const run=spawnSync("python3",["-I","-c",model,JSON.stringify(policy),JSON.stringify(vectors.hosts)],{encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const expected=JSON.parse(run.stdout) as number[][];
+ vectors.hosts.forEach((vector,at)=>{const row=reach(policy,vector.host as HostSampleV1);expect([row.available,row.room,row.budget],vector.name).toEqual(expected[at]!);});
+});
+
+test("the measured m08 host keeps room and budget for one maintenance job; without the cap both are zero",()=>{
+ const m08=vectors.hosts.find(row=>row.name==="m08 16 GB, swap parked")!.host as HostSampleV1,job=vectors.maintenanceMegabytes;
+ const capped=reach(policy,m08);expect(capped.room).toBeGreaterThanOrEqual(job);expect(capped.budget).toBeGreaterThanOrEqual(job);
+ const uncapped=reach({...policy,memory:{...policy.memory,pressureCharge:{...policy.memory.pressureCharge!,maximumBasisPoints:undefined}}} as HostCapacityPolicyV1,m08);
+ expect(Math.min(uncapped.room,uncapped.budget)).toBeLessThan(job);expect(uncapped.available).toBe(0);
+ expect(policy.memory.pressureCharge!.maximumBasisPoints).toBe(750);
+});
+
+test("the g1-server host (32 GB, 19.2 GB swap parked, 6.8 GB compressed, 11.4 GB available) can give out memory: the charge stops at 750 basis points, 2457 MB",()=>{
+ const g1=vectors.hosts.find(row=>row.name.startsWith("g1-server"))!.host as HostSampleV1,seen=reach(policy,g1);
+ expect(seen.available).toBe(g1.availableMegabytes-Math.floor(g1.totalMegabytes*750/10000));
+ expect(seen.available).toBe(8943);
+ expect(Math.min(seen.room,seen.budget)).toBeGreaterThanOrEqual(1549);
+});

@@ -9,6 +9,7 @@
         "stallMilliseconds": 600000,
         "stallEnvironment": "SEMIO_SCRIPT_STALL_MS",
         "idleTreeMilliseconds": 1800000,
+        "treeWorkMinimumMilliseconds": 2000,
         "idleTreeEnvironment": "SEMIO_SCRIPT_IDLE_TREE_MS",
         "defunctIdleMilliseconds": 300000,
         "defunctIdleEnvironment": "SEMIO_SCRIPT_DEFUNCT_IDLE_MS",

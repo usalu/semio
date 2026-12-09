@@ -1,0 +1,192 @@
+{
+ "schemaVersion": 1,
+ "cases": [
+  {
+   "name": "clean",
+   "files": {
+    "Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"crates/a\", \"crates/b\"]\nexclude=[\"standalone\"]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"crates/*/Cargo.toml\"]\nowner-manifests=[\"standalone/Cargo.toml\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/a/🦀️.rs": "pub fn law() {}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/b/🦀️.rs": "pub fn law() {}\n",
+    "standalone/Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"lone\"]\nexclude=[]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"lone/Cargo.toml\"]\n",
+    "standalone/lone/Cargo.toml": "[package]\nname=\"lone\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "standalone/lone/🦀️.rs": "pub fn law() {}\n"
+   },
+   "findings": [],
+   "healable": true,
+   "healedMembers": [
+    "crates/a",
+    "crates/b"
+   ]
+  },
+  {
+   "name": "missing",
+   "files": {
+    "Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"crates/a\"]\nexclude=[\"standalone\"]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"crates/*/Cargo.toml\"]\nowner-manifests=[\"standalone/Cargo.toml\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/a/🦀️.rs": "pub fn law() {}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/b/🦀️.rs": "pub fn law() {}\n",
+    "standalone/Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"lone\"]\nexclude=[]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"lone/Cargo.toml\"]\n",
+    "standalone/lone/Cargo.toml": "[package]\nname=\"lone\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "standalone/lone/🦀️.rs": "pub fn law() {}\n"
+   },
+   "findings": [
+    {
+     "kind": "missing",
+     "workspace": ".",
+     "member": "crates/b"
+    }
+   ],
+   "healable": true,
+   "healedMembers": [
+    "crates/a",
+    "crates/b"
+   ]
+  },
+  {
+   "name": "dangling-absent",
+   "files": {
+    "Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"crates/a\", \"crates/gone\"]\nexclude=[\"standalone\"]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"crates/*/Cargo.toml\"]\nowner-manifests=[\"standalone/Cargo.toml\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/a/🦀️.rs": "pub fn law() {}\n",
+    "standalone/Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"lone\"]\nexclude=[]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"lone/Cargo.toml\"]\n",
+    "standalone/lone/Cargo.toml": "[package]\nname=\"lone\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "standalone/lone/🦀️.rs": "pub fn law() {}\n"
+   },
+   "findings": [
+    {
+     "kind": "dangling",
+     "workspace": ".",
+     "member": "crates/gone",
+     "reason": "absent"
+    }
+   ],
+   "healable": true,
+   "healedMembers": [
+    "crates/a"
+   ]
+  },
+  {
+   "name": "dangling-not-admitted",
+   "files": {
+    "Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"crates/a\", \"other/x\"]\nexclude=[\"standalone\"]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"crates/*/Cargo.toml\"]\nowner-manifests=[\"standalone/Cargo.toml\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/a/🦀️.rs": "pub fn law() {}\n",
+    "standalone/Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"lone\"]\nexclude=[]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"lone/Cargo.toml\"]\n",
+    "standalone/lone/Cargo.toml": "[package]\nname=\"lone\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "standalone/lone/🦀️.rs": "pub fn law() {}\n",
+    "other/x/Cargo.toml": "[package]\nname=\"x\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "other/x/🦀️.rs": "pub fn law() {}\n"
+   },
+   "findings": [
+    {
+     "kind": "dangling",
+     "workspace": ".",
+     "member": "other/x",
+     "reason": "not-admitted"
+    }
+   ],
+   "healable": true,
+   "healedMembers": [
+    "crates/a"
+   ]
+  },
+  {
+   "name": "duplicate-name",
+   "files": {
+    "Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"crates/a\", \"crates/b\"]\nexclude=[\"standalone\"]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"crates/*/Cargo.toml\"]\nowner-manifests=[\"standalone/Cargo.toml\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"same\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/a/🦀️.rs": "pub fn law() {}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"same\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/b/🦀️.rs": "pub fn law() {}\n",
+    "standalone/Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"lone\"]\nexclude=[]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"lone/Cargo.toml\"]\n",
+    "standalone/lone/Cargo.toml": "[package]\nname=\"lone\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "standalone/lone/🦀️.rs": "pub fn law() {}\n"
+   },
+   "findings": [
+    {
+     "kind": "duplicate-name",
+     "workspace": ".",
+     "name": "same",
+     "manifests": [
+      "crates/a/Cargo.toml",
+      "crates/b/Cargo.toml"
+     ]
+    }
+   ],
+   "healable": false,
+   "healedMembers": null
+  },
+  {
+   "name": "order",
+   "files": {
+    "Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"crates/b\", \"crates/a\"]\nexclude=[\"standalone\"]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"crates/*/Cargo.toml\"]\nowner-manifests=[\"standalone/Cargo.toml\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/a/🦀️.rs": "pub fn law() {}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/b/🦀️.rs": "pub fn law() {}\n",
+    "standalone/Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"lone\"]\nexclude=[]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"lone/Cargo.toml\"]\n",
+    "standalone/lone/Cargo.toml": "[package]\nname=\"lone\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "standalone/lone/🦀️.rs": "pub fn law() {}\n"
+   },
+   "findings": [
+    {
+     "kind": "order",
+     "workspace": "."
+    }
+   ],
+   "healable": true,
+   "healedMembers": [
+    "crates/a",
+    "crates/b"
+   ]
+  },
+  {
+   "name": "standalone-listed",
+   "files": {
+    "Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"crates/a\", \"standalone/lone\"]\nexclude=[\"standalone\"]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"crates/*/Cargo.toml\"]\nowner-manifests=[\"standalone/Cargo.toml\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/a/🦀️.rs": "pub fn law() {}\n",
+    "standalone/Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"lone\"]\nexclude=[]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"lone/Cargo.toml\"]\n",
+    "standalone/lone/Cargo.toml": "[package]\nname=\"lone\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "standalone/lone/🦀️.rs": "pub fn law() {}\n"
+   },
+   "findings": [
+    {
+     "kind": "dangling",
+     "workspace": ".",
+     "member": "standalone/lone",
+     "reason": "not-admitted"
+    }
+   ],
+   "healable": true,
+   "healedMembers": [
+    "crates/a"
+   ]
+  },
+  {
+   "name": "standalone-exclusion-missing",
+   "files": {
+    "Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"crates/a\"]\nexclude=[]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"crates/*/Cargo.toml\"]\nowner-manifests=[\"standalone/Cargo.toml\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "crates/a/🦀️.rs": "pub fn law() {}\n",
+    "standalone/Cargo.toml": "[workspace]\nresolver=\"2\"\nmembers=[\"lone\"]\nexclude=[]\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nmember-manifests=[\"lone/Cargo.toml\"]\n",
+    "standalone/lone/Cargo.toml": "[package]\nname=\"lone\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"🦀️.rs\"\n",
+    "standalone/lone/🦀️.rs": "pub fn law() {}\n"
+   },
+   "findings": [
+    {
+     "kind": "exclude-missing",
+     "workspace": ".",
+     "entry": "standalone"
+    }
+   ],
+   "healable": true,
+   "healedMembers": [
+    "crates/a"
+   ]
+  }
+ ]
+}

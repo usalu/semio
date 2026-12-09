@@ -1,0 +1,19 @@
+{
+  "policy": {"minBytes": 1000, "quietMs": 60000, "clearWriteBits": true, "skipPattern": "(^\\.|\\.(db|log|tmp)$)"},
+  "clock": 2000000000000,
+  "workspaces": {
+    "first": [
+      {"path": "a/same.bin", "size": 5000, "fill": 3},
+      {"path": "b/copy.bin", "size": 5000, "fill": 3},
+      {"path": "c/twin-size.bin", "size": 5000, "fill": 4},
+      {"path": "only.bin", "size": 7000, "fill": 5},
+      {"path": "small.bin", "size": 10, "fill": 1},
+      {"path": "x.log", "size": 5000, "fill": 3}
+    ],
+    "second": [
+      {"path": "nested/same.bin", "size": 5000, "fill": 3},
+      {"path": "own.bin", "size": 6000, "fill": 8},
+      {"path": "only.bin", "size": 7000, "fill": 5}
+    ]
+  }
+}

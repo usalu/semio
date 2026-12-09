@@ -25,6 +25,7 @@ type Store=Parameters<Parameters<typeof withRepositoryCacheStoreV1>[4]>[0];
 declare const completionGroupBrand:unique symbol;
 export type PreparedBrowserCompletionGroupV1=Readonly<{readonly [completionGroupBrand]:true}>;
 type Scope=Readonly<{invocation:ScriptInvocation;group:Group;store:Store;members:ReadonlyMap<string,string>;recheck:()=>Promise<void>}>;
+type Item=Readonly<{row:Row;target:ReturnType<typeof componentStageTargetV1>;browser:string;bytePath:string;completionPath:string;initial:Awaited<ReturnType<typeof readArtifactBytesV1>>;completion:Completion;intent:Parameters<typeof readRetainedComponentModelV1>[0];model:ReturnType<typeof componentModelRequestV1>}>;
 const scopes=new WeakMap<object,Scope>();
 
 /** 🔐️ Borrows one verified member only inside its original live completion group. */
@@ -43,7 +44,7 @@ export async function withPreparedBrowserCompletionsV1<T>(workspace:string,invoc
  const cut=requirePreparedComponentCutV1(proof,invocation,control),selected=rows.map(row=>row.pluginId),modules=builtPluginModulesRootIn(workspace,"prototype",{version:1,sourceDigest:cut.sourceDigest});
  if(!rows.length||new Set(selected).size!==rows.length||new Set(rows.map(row=>row.directoryName)).size!==rows.length||typeof body!=="function")throw Error("Distinct prepared component declarations required");
  return withRepositoryCacheStoreV1(workspace,"products",invocation,control,async(store,phase)=>{
-  const products=sourceCutProductsRootV1(store.root,{version:1,sourceDigest:cut.sourceDigest}),policy=artifactsStorageSchema.definitions.Protocol.const,items=[];
+  const products=sourceCutProductsRootV1(store.root,{version:1,sourceDigest:cut.sourceDigest}),policy=artifactsStorageSchema.definitions.Protocol.const,items:Item[]=[];
   for(const row of rows){
    const plan=requirePreparedComponentCutPlanV1(proof,invocation,phase,new Set([row.pluginId])),target=componentStageTargetV1(cut.sourceRoot,join(cut.sourceRoot,row.cratePath,"Cargo.toml"));
    if(target.pluginId!==row.pluginId||target.cratePath!==row.cratePath||plan.passes.length!==1||plan.passes[0]?.packages.length!==1||plan.passes[0].packages[0]?.name!==target.packageName||(plan.jobs?.length??0)!==0||Object.values(plan.stageAfter??{}).some(value=>value.length))throw Error("Exact prepared completion target required");

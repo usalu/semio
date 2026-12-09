@@ -1138,6 +1138,17 @@ fn the_hole_grips_drag_the_position_and_the_diameter_of_the_cutout_in_metres() {
 }
 
 #[test]
+fn a_typed_entity_grip_quantises_in_the_stored_unit_of_its_field() {
+    let document = with_entities();
+    let grips = handles(&document, &[], &select("diaphragm-1", scene::EntityKind::Group, "diaphragms"));
+    let handle = grip(&grips, "diaphragm-1", "b_i");
+    let write = &handle.writes[0];
+    assert_eq!((write.path.as_str(), write.unit.as_str()), ("diaphragms[id=diaphragm-1].panelWidthM", "m"));
+    assert_eq!(write.quantise, Some(scene::Quantise::Round { step: 0.01 }), "a 10 mm step is 0.01 m once the field is stored in metres");
+    assert_ne!(write.value_at(0.3), write.value_at(2.5), "the limits of the grip stay distinguishable after quantising");
+}
+
+#[test]
 fn the_notch_depth_grip_writes_the_depth_through_the_mirrored_effective_depth() {
     let document = with_entities();
     let origin = Layout::of(&document, &[]).entity("cutout-1").cloned().expect("origin");

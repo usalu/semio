@@ -35,7 +35,7 @@ fn one_entity_commit_meets_the_commit_budget() {
 fn a_responsive_paint_over_a_settled_session_is_far_below_the_commit_budget() {
     let shared = Arc::new(SharedEvaluation::<Mock>::new(Doc::default()));
     let doc = base();
-    shared.report_for(&doc);
+    shared.report_for(&doc, &CancelToken::never());
     let mut samples = Vec::new();
     for _ in 0..100 {
         let started = Instant::now();
@@ -55,11 +55,11 @@ fn a_repeated_read_of_a_settled_thousand_member_session_copies_and_merges_nothin
     let mut doc = base();
     doc.members = (0..1000).map(|i| Member { id: format!("m{i}"), section: format!("s{}", i % 4), load: 10.0 }).collect();
     let shared = SharedEvaluation::<Mock>::new(Doc::default());
-    let settled = shared.report_for(&doc);
+    let settled = shared.report_for(&doc, &CancelToken::never());
     let mut samples = Vec::new();
     for _ in 0..100 {
         let started = Instant::now();
-        let again = shared.report_for(&doc);
+        let again = shared.report_for(&doc, &CancelToken::never());
         samples.push(started.elapsed().as_secs_f64() * 1000.0);
         assert!(Arc::ptr_eq(&settled, &again), "the same allocation, no merge and no clone per tick");
     }

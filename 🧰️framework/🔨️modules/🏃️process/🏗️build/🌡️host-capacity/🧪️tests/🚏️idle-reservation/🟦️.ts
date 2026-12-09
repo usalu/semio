@@ -5,14 +5,15 @@
 import {expect,test} from "bun:test";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy,pinnedPolicyFileV1} from "../📌️policy/🟦️.ts";
 import {evaluateHostCapacityV1,readHostCapacityPolicyV1,settledRetainedHostMegabytesV1,withUnmanagedHostV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import fixture from "./🔣️.json";
 
 type Oracle={name:string;decisions:Record<string,{verdict:"admit"|"wait";reservedMegabytes:number}>}[];
+import {chargeLawsPolicyV1} from "../🪨️unit-peak/🧰️plain.ts";
 const python=testPythonV1()??Bun.which("python3")??"python3",script=fileURLToPath(new URL("./🐍️.py",import.meta.url));
-const expected=(()=>{const done=Bun.spawnSync([python,"-I",script]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as Oracle;})();
-const now=1_000_000_000,policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),{memory:{retainedKeepMegabytes:_a,retainedKeepBasisPoints:_b,...kept}}=buildPolicy.hostCapacity,unsettled=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:kept} as never);
+const expected=(()=>{const done=Bun.spawnSync([python,"-I",script],{env:{...process.env,POLICY:pinnedPolicyFileV1()}});if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as Oracle;})();
+const now=1_000_000_000,laws=chargeLawsPolicyV1(buildPolicy.hostCapacity),policy=readHostCapacityPolicyV1(laws),{memory:{retainedKeepMegabytes:_a,retainedKeepBasisPoints:_b,...kept}}=laws,unsettled=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:kept} as never);
 type Row=(typeof fixture)["grants"][number]&{rampMilliseconds?:number};
 const grantOf=(row:Row,age:number):HostGrantV1=>({id:row.id,operation:row.operation,jobs:1,cpu:1,reservedMegabytes:row.reservedMegabytes,observedMegabytes:row.observedMegabytes,admittedAtMs:now-age*1000,pid:100,bootAtMs:0,label:row.id,priority:"batch",session:row.session,...(row as {retain?:boolean}).retain?{retainReservation:true}:{},...(row as {quiet?:boolean}).quiet?{quiet:true,rampMilliseconds:300000}:{}}) as never;
 const waiterOf=(row:(typeof fixture)["waiters"][number],at:number):HostWaiterV1=>({arrivedAtMs:now-row.waitedSeconds*1000,pid:at+1,session:row.session,request:{id:row.id,operation:row.operation,priority:row.priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:row.fixedMegabytes,perJobMegabytes:0,cpuPerJob:1,label:row.operation,...(row as {minimumMegabytes?:number}).minimumMegabytes===undefined?{}:{minimumMegabytes:(row as {minimumMegabytes:number}).minimumMegabytes},...(row as {floorMegabytes?:number}).floorMegabytes===undefined?{}:{floorMegabytes:(row as {floorMegabytes:number}).floorMegabytes},...(row as {retain?:boolean}).retain?{retainReservation:true}:{},...(row as {quiet?:boolean}).quiet?{quiet:true,rampMilliseconds:300000}:{}}}) as never;
@@ -35,12 +36,12 @@ test("every case of the snapshot gives the verdicts and reservations of the orac
  }
 });
 
-test("the live snapshot: the planner that waited 3138 s is admitted shrunk, the idle cargo headroom is no longer charged, and everything behind it keeps its order",()=>{
+test("the live snapshot: the planner that waited 3138 s is admitted shrunk, the idle cargo headroom is no longer charged, and everything behind it waits for its own memory, because the aged requests ahead of it no longer hold the line",()=>{
  const evaluation=decide(0),plan=evaluation.decisions.find(row=>row.id==="plan1")!;
  expect(plan).toMatchObject({verdict:"admit",reason:"shrunk"});
  expect(plan.reservedMegabytes).toBeGreaterThanOrEqual(2048);
  expect(evaluation.unrealizedMegabytes,"256 MB margin of two cargo grants and 89 MB of the third").toBe(601);
- for(const id of ["plan2","decoder","editor"])expect(evaluation.decisions.find(row=>row.id===id)).toMatchObject({verdict:"wait",reason:"queue-order"});
+ for(const [id,reason] of [["plan2","memory"],["decoder","memory"],["editor","memory"]] as const)expect(evaluation.decisions.find(row=>row.id===id)).toMatchObject({verdict:"wait",reason});
 });
 
 test("the same snapshot without the settle rule reproduces the starvation: 2080 MB unrealized, 845 MB of room, the planner waits for memory and everyone else for its turn",()=>{
@@ -60,7 +61,7 @@ test("head of the line reserves the next free room: a newer request that fits al
 test("two planners never book the same room: one is admitted, the second waits behind it",()=>{
  const rows=decide(6).decisions;
  expect(rows.filter(row=>row.verdict==="admit").map(row=>row.id)).toEqual(["plan1"]);
- expect(rows.find(row=>row.id==="plan2")).toMatchObject({verdict:"wait",reason:"queue-order"});
+ expect(rows.find(row=>row.id==="plan2")).toMatchObject({verdict:"wait",reason:"memory"});
 });
 
 test("the charge of a settled retained grant: holds plus margin, never above its reservation, never for a graph plan, a young grant or an unobserved one",()=>{

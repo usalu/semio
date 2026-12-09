@@ -78,12 +78,26 @@ const SETTLE_PAUSE_MILLISECONDS_V1: u64 = 40;
 /// 🔎️ `symlink_metadata` that settles across an atomic replace and names the path on failure.
 pub fn lstat_v1(path: impl AsRef<Path>) -> io::Result<fs::Metadata> { let path = path.as_ref(); settled_v1(path, || fs::symlink_metadata(path)) }
 
+const VIRTUAL_WORKSPACE_V1: &str = "/semio/workspace/";
+
+/// 📍️ The real location of the producer's own source as the expanding compiler sees it: `file!()` of the proc-macro crate is workspace-relative (or under the virtual workspace root the compiler wrapper names), never the absolute directory of the checkout, so the proc-macro's bytes are the same in every checkout and cut. A relative name is found below the working directory, else below the nearest ancestor of the caller's manifest directory that holds it (the producer and its caller live in one checkout); an absolute name is kept.
+pub fn producer_location(file: &str) -> PathBuf {
+    let relative = file.strip_prefix(VIRTUAL_WORKSPACE_V1).unwrap_or(file);
+    let path = Path::new(relative);
+    if path.is_absolute() && relative == file { return path.to_path_buf(); }
+    let mut bases: Vec<PathBuf> = std::env::current_dir().into_iter().collect();
+    if let Ok(manifest) = std::env::var("CARGO_MANIFEST_DIR") { bases.extend(Path::new(&manifest).ancestors().map(Path::to_path_buf)); }
+    bases.iter().map(|base| base.join(path.strip_prefix("/").unwrap_or(path))).find(|candidate| candidate.is_file()).unwrap_or_else(|| absolute(path))
+}
+
 /// 🏭️ Records a completed actual proc-macro entry, including an explicit empty read roster.
-pub fn with_compiler_resources_v1<R>(producer_manifest: &str, producer_source: &str, caller_source: Option<PathBuf>, root: Option<String>, track: fn(&Path), run: impl FnOnce() -> R) -> R {
+pub fn with_compiler_resources_v1<R>(producer_source: &str, manifest_offset: &str, caller_source: Option<PathBuf>, root: Option<String>, track: fn(&Path), run: impl FnOnce() -> R) -> R {
+    let producer_source = producer_location(producer_source);
+    let producer_manifest = producer_source.parent().map(|directory| if manifest_offset == "." { directory.to_path_buf() } else { directory.join(manifest_offset) }).unwrap_or_else(|| PathBuf::from(manifest_offset));
     let built_at = now();
     let directory = root.map(|root| absolute(root).join(format!("{}-{}-{}", built_at, std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed))));
     if let Some(directory) = &directory { fs::create_dir_all(directory).expect("create compiler resource capture"); }
-    let capture = Capture { directory, producer_manifest: absolute(producer_manifest).join("Cargo.toml"), producer_source: absolute(producer_source), caller_manifest: absolute(std::env::var("CARGO_MANIFEST_DIR").expect("actual caller manifest directory")).join("Cargo.toml"), caller_crate: std::env::var("CARGO_CRATE_NAME").unwrap_or_default(), caller_source: caller_source.map(absolute), built_at, complete: true, rows: Vec::new(), track };
+    let capture = Capture { directory, producer_manifest: producer_manifest.join("Cargo.toml"), producer_source, caller_manifest: absolute(std::env::var("CARGO_MANIFEST_DIR").expect("actual caller manifest directory")).join("Cargo.toml"), caller_crate: std::env::var("CARGO_CRATE_NAME").unwrap_or_default(), caller_source: caller_source.map(absolute), built_at, complete: true, rows: Vec::new(), track };
     let previous = CURRENT.with(|current| current.replace(Some(capture)));
     let result = catch_unwind(AssertUnwindSafe(run));
     let capture = CURRENT.with(|current| current.replace(previous)).expect("active compiler resource capture");

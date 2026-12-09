@@ -112,10 +112,22 @@ def output_path(ticket, agent):
     return out if len(unicodedata.normalize("NFC", out)) <= P["maximumOutputPathLength"] else None
 
 
+def read_case(name, now, files, damaged):
+    rows = [{"name": "%013d-a-%s.json" % (at, i), "event": ev(i, "claimed", "a", "src/a.ts", at)} for i, at in files]
+    rows += [{"name": "%013d-a-%s.json" % (at, i), "raw": "{"} for i, at in damaged]
+    kept = sorted([(at, i) for i, at in files if at >= now - P["retentionMilliseconds"]], reverse=True)
+    return {"name": name, "nowMs": now, "files": rows, "events": [i for _, i in kept]}
+
+
+READS = [read_case("events older than the retention are skipped and damaged files ignored", 2000000000000,
+                   [("00000001", 2000000000000 - P["retentionMilliseconds"] - 1), ("00000002", 2000000000000 - P["retentionMilliseconds"]), ("00000003", 2000000000000 - 10)],
+                   [("0000000f", 2000000000000 - 5)])]
+
+
 def product():
     return {"version": 1, "paths": [{"input": p, "path": normalize(p)} for p in PATHS], "agents": [{"agent": a, "valid": agent_valid(a)} for a in AGENTS],
             "outputs": [{"ticket": t, "agent": a, "path": output_path(t, a)} for t in OUTPUT_TICKETS for a in ["H273", "bad agent"]],
-            "scenarios": [scenario(s) for s in SCENARIOS]}
+            "scenarios": [scenario(s) for s in SCENARIOS], "reads": READS}
 
 
 def main():
@@ -125,7 +137,7 @@ def main():
     fixture = json.load(open(FIXTURE_PATH, encoding="utf8"))
     expected = product()
     mismatches = 0
-    for key in ("paths", "agents", "outputs"):
+    for key in ("paths", "agents", "outputs", "reads"):
         if fixture[key] != expected[key]:
             mismatches += 1
             print("MISMATCH", key)

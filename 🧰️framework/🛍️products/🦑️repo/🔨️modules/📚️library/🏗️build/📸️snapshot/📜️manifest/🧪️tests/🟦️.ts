@@ -99,8 +99,8 @@ test("publication observes newly selected names only inside the snapshot invento
  expect(Object.hasOwn(admitted.files,row.added)).toBe(false);
  expect(paths.sort()).toEqual([row.added,row.before,row.unrelated].sort());
  expect(gate(selected,undefined,{source,paths}).changed).toEqual([row.added]);
- expect(()=>gate(selected,undefined,{source:"foreign",paths})).toThrow("Original input manifest membership");
- await expect(snapshotPublicationMembershipV1(live,{...bound,SEMIO_SOURCE_SNAPSHOT_RECEIPT:file})).rejects.toThrow("Original publication snapshot receipt");
+ expect(()=>gate(selected,undefined,{source:"foreign",paths})).toThrow("original-input-manifest-membership-required");
+ await expect(snapshotPublicationMembershipV1(live,{...bound,SEMIO_SOURCE_SNAPSHOT_RECEIPT:file})).rejects.toThrow("original-publication-snapshot-receipt-required");
  await expect(snapshotPublicationMembershipV1(live,bound,AbortSignal.abort(Error("cancelled membership")))).rejects.toThrow("cancelled membership");
 }));
 

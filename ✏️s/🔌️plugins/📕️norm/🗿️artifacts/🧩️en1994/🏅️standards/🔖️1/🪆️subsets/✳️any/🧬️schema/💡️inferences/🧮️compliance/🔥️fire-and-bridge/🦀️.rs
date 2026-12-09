@@ -30,12 +30,12 @@ const DETAIL_NDPS: &[&str] = &[
     "ndp.en1994.2.end-plate-bearing",
 ];
 
-fn ins_ref() -> SubjectRef {
-    SubjectRef::new("", "insulationThicknessM", lc("Fire insulation", "Brandschutzdämmung"))
+fn ins_ref(owner: &str) -> SubjectRef {
+    SubjectRef::new(owner, "insulationThicknessM", lc("Fire insulation", "Brandschutzdämmung"))
 }
 
-fn fire_rem(cur: f64, req: f64, en: &str, de: &str) -> Remedy {
-    Remedy::at_least(ins_ref(), length(cur), length(req), lc(en, de))
+fn fire_rem(owner: &str, cur: f64, req: f64, en: &str, de: &str) -> Remedy {
+    Remedy::at_least(ins_ref(owner), length(cur), length(req), lc(en, de))
 }
 
 fn insulation_for(mut ok: impl FnMut(f64) -> bool, current: f64) -> f64 {
@@ -62,11 +62,11 @@ pub(crate) fn evaluate_fire(report: &mut CheckReport, doc: &En1994Snapshot, scop
     for (_, beam) in doc.beams.iter().enumerate().filter(|(index, _)| scope.admits("fireBeams", *index)) {
         let steel = SteelSection::resolve(&beam.steel);
         let t_req = part_1_2::insulation_thickness_m(rating, beam.sheeting.profile, steel.height_m, a);
-        let mut tab = head(a, format!("en1994.1-2.4.2.insulation.{}", beam.id), "1994-1-2", "4.2", ins_ref(), "Tabulated fire insulation thickness", "Tabellarische Brandschutzdämmstärke")
+        let mut tab = head(a, format!("en1994.1-2.4.2.insulation.{}", beam.id), "1994-1-2", "4.2", ins_ref(&beam.id), "Tabulated fire insulation thickness", "Tabellarische Brandschutzdämmstärke")
             .minimum(length(doc.insulation_thickness_m), length(t_req))
             .explanation(lc(format!("Provided {:.0} mm, required {:.0} mm for {rating:?} / {} / h = {:.3} m.", doc.insulation_thickness_m * 1e3, t_req * 1e3, beam.sheeting.profile, steel.height_m), format!("Vorhanden {:.0} mm, erforderlich {:.0} mm für {rating:?} / {} / h = {:.3} m.", doc.insulation_thickness_m * 1e3, t_req * 1e3, beam.sheeting.profile, steel.height_m)));
         if doc.insulation_thickness_m < t_req {
-            tab = tab.remedy(fire_rem(doc.insulation_thickness_m, t_req, &format!("Increase the insulation to ≥ {:.0} mm.", t_req * 1e3), &format!("Dämmstärke auf ≥ {:.0} mm erhöhen.", t_req * 1e3)));
+            tab = tab.remedy(fire_rem(&beam.id, doc.insulation_thickness_m, t_req, &format!("Increase the insulation to ≥ {:.0} mm.", t_req * 1e3), &format!("Dämmstärke auf ≥ {:.0} mm erhöhen.", t_req * 1e3)));
         }
         report.push(tab.build());
 
@@ -76,24 +76,24 @@ pub(crate) fn evaluate_fire(report: &mut CheckReport, doc: &En1994Snapshot, scop
         let uls_e = part_en1990::uls_composite(&beam.actions, beam.span_m, beam.adjacent_span_m, beam.support, beam.spacing_m, a, doc.reliability_class);
         let eta_fi = if uls_e.m_nm > 1.0 { (fire_e.m_nm / uls_e.m_nm).clamp(0.02, 0.99) } else { 0.65 };
         let theta_cr = part_1_2::critical_temperature_c(eta_fi);
-        let mut crit = head(a, format!("en1994.1-2.4.3.theta.{}", beam.id), "1994-1-2", "4.3", ins_ref(), "Critical temperature method", "Kritische-Temperatur-Verfahren")
+        let mut crit = head(a, format!("en1994.1-2.4.3.theta.{}", beam.id), "1994-1-2", "4.3", ins_ref(&beam.id), "Critical temperature method", "Kritische-Temperatur-Verfahren")
             .utilization(temperature(theta_a), temperature(theta_cr))
             .explanation(lc(format!("θ_g({t_min:.0} min) = {theta_g:.0} °C, θ_a = {theta_a:.0} °C (A_p/V = {am_v:.0} 1/m, board {:.0} mm), θ_cr = {theta_cr:.0} °C (η_fi = {eta_fi:.2}, {}).", doc.insulation_thickness_m * 1e3, fire_e.label_en), format!("θ_g({t_min:.0} min) = {theta_g:.0} °C, θ_a = {theta_a:.0} °C (A_p/V = {am_v:.0} 1/m, Platte {:.0} mm), θ_cr = {theta_cr:.0} °C (η_fi = {eta_fi:.2}, {}).", doc.insulation_thickness_m * 1e3, fire_e.label_de)));
         if theta_a > theta_cr {
             let need = insulation_for(|d| part_1_2::steel_temperature_c(rating, am_v, d) <= theta_cr, doc.insulation_thickness_m);
-            crit = crit.remedy(fire_rem(doc.insulation_thickness_m, need, &format!("Increase the insulation to ≥ {:.0} mm so θ_a ≤ θ_cr.", need * 1e3), &format!("Dämmung auf ≥ {:.0} mm erhöhen, damit θ_a ≤ θ_cr.", need * 1e3)));
+            crit = crit.remedy(fire_rem(&beam.id, doc.insulation_thickness_m, need, &format!("Increase the insulation to ≥ {:.0} mm so θ_a ≤ θ_cr.", need * 1e3), &format!("Dämmung auf ≥ {:.0} mm erhöhen, damit θ_a ≤ θ_cr.", need * 1e3)));
         }
         report.push(crit.build());
 
         let fire = part_1_2::beam_fire(beam, doc.steel_f_y_pa, doc.insulation_thickness_m);
         let mfi = |theta: f64| fire.reduced(theta, None).m_nm;
         let m_rd = mfi(theta_a);
-        let mut mf = head(a, format!("en1994.1-2.4.3.mfi.{}", beam.id), "1994-1-2", "4.3.4", ins_ref(), "Fire bending resistance at the steel temperature", "Brandbiegetragfähigkeit bei Stahltemperatur")
+        let mut mf = head(a, format!("en1994.1-2.4.3.mfi.{}", beam.id), "1994-1-2", "4.3.4", ins_ref(&beam.id), "Fire bending resistance at the steel temperature", "Brandbiegetragfähigkeit bei Stahltemperatur")
             .utilization(moment(fire_e.m_nm), moment(m_rd))
             .explanation(lc(format!("M_fi,Ed = {:.1} kNm, M_fi,Rd(θ_a = {theta_a:.0} °C, k_y,θ = {:.2}) = {:.1} kNm (uniform steel temperature, γ_M,fi = 1.0; k_y,θ of EN 1993-1-2 Table 3.1, unverified: ndp.en1993.1-2.t31.ky.*; slab and reinforcement are not in this model).", fire_e.m_nm / 1e3, cat::ky_theta(theta_a), m_rd / 1e3), format!("M_fi,Ed = {:.1} kNm, M_fi,Rd(θ_a = {theta_a:.0} °C, k_y,θ = {:.2}) = {:.1} kNm (gleichmäßige Stahltemperatur, γ_M,fi = 1,0; k_y,θ nach EN 1993-1-2 Tabelle 3.1, ungeprüft: ndp.en1993.1-2.t31.ky.*; Platte und Bewehrung sind nicht Teil dieses Modells).", fire_e.m_nm / 1e3, cat::ky_theta(theta_a), m_rd / 1e3)));
         if fire_e.m_nm > m_rd {
             let need = insulation_for(|d| mfi(part_1_2::steel_temperature_c(rating, am_v, d)) >= fire_e.m_nm, doc.insulation_thickness_m);
-            mf = mf.remedy(fire_rem(doc.insulation_thickness_m, need, &format!("Increase the insulation to ≥ {:.0} mm.", need * 1e3), &format!("Dämmung auf ≥ {:.0} mm erhöhen.", need * 1e3)));
+            mf = mf.remedy(fire_rem(&beam.id, doc.insulation_thickness_m, need, &format!("Increase the insulation to ≥ {:.0} mm.", need * 1e3), &format!("Dämmung auf ≥ {:.0} mm erhöhen.", need * 1e3)));
         }
         let steel_ky = cat::beam_fire::steel_reduction_ndp_ids();
         report.push(mf.ndps(&steel_ky.iter().map(String::as_str).collect::<Vec<_>>()).build());
@@ -200,7 +200,15 @@ pub(crate) fn evaluate_bridge(report: &mut CheckReport, doc: &En1994Snapshot, sc
             .utilization(stress(delta), stress(limit))
             .explanation(lc(format!("Δσ = {:.1} MPa, Δσ_R = {:.1} MPa (detail {}, N = {:.2e}, W_el = I/z from the resolved section), damage D = n/N_R = {:.3}.", delta / 1e6, limit / 1e6, doc.fatigue_detail, beam.n_cycles, steel_curve.damage(delta, beam.n_cycles)), format!("Δσ = {:.1} MPa, Δσ_R = {:.1} MPa (Detail {}, N = {:.2e}, W_el = I/z am aufgelösten Querschnitt), Schädigung D = n/N_R = {:.3}.", delta / 1e6, limit / 1e6, doc.fatigue_detail, beam.n_cycles, steel_curve.damage(delta, beam.n_cycles))));
         if delta > limit {
-            fat = fat.remedy(Remedy::at_least(bref("steel.wPlYM3"), dim(beam.steel.w_pl_y_m3), dim(beam.steel.w_pl_y_m3 * delta / limit), lc("Increase the section modulus or reduce the FLM stress.", "Widerstandsmoment erhöhen oder FLM-Spannung reduzieren.")));
+            let fatigue_action = beam.actions.iter().filter(|x| x.kind == semio_s_artifact_norm_en1994_model::ActionKind::Fatigue && x.delta_sigma_k_pa >= 1.0).max_by(|x, y| x.delta_sigma_k_pa.total_cmp(&y.delta_sigma_k_pa));
+            if let Some(action) = fatigue_action {
+                fat = fat.remedy(Remedy::at_most(bref(&format!("actions[id={}].deltaSigmaKPa", action.id)), stress(action.delta_sigma_k_pa), stress(limit), lc("Reduce the FLM stress range Δσ_k.", "Spannungsschwingbreite Δσ_k des FLM verringern.")));
+            } else {
+                let clearing: Vec<String> = beam.steel.heavier_options().into_iter().filter(|d| SteelSection::from_catalogue(d).is_some_and(|t| part_en1990::flm3_delta_sigma_pa(beam.span_m, part_1_1::isection(&t).w_el()) < delta)).collect();
+                if !clearing.is_empty() {
+                    fat = fat.remedy(Remedy::one_of(bref("steel.designation"), clearing, lc("Select a heavier steel section.", "Schwereren Stahlquerschnitt wählen.")));
+                }
+            }
         }
         report.push(fat.build());
 
@@ -216,8 +224,22 @@ pub(crate) fn evaluate_bridge(report: &mut CheckReport, doc: &En1994Snapshot, sc
         let mut sf = head(a, format!("en1994.2.6.8.3.stud.{}", beam.id), "1994-2", "6.8.3", thinnest.map_or_else(|| SubjectRef::new(beam.id.clone(), "studs", lc(format!("Shear studs of {}", beam.id), format!("Kopfbolzendübel von {}", beam.id))), |s| SubjectRef::new(beam.id.clone(), format!("studs[id={}].diameterM", s.id), lc(format!("Shear stud {} of {}", s.id, beam.id), format!("Kopfbolzendübel {} von {}", s.id, beam.id)))), "Stud fatigue Δτ (FLM3)", "Bolzenermüdung Δτ (FLM3)")
             .utilization(stress(dtau), stress(stud_lim))
             .explanation(lc(format!("Δτ = {:.1} MPa, Δτ_R = {:.1} MPa (Δτ_c = 90 MPa, m = 8), damage D = n/N_R = {:.3}.", dtau / 1e6, stud_lim / 1e6, stud_curve.damage(dtau, beam.n_cycles)), format!("Δτ = {:.1} MPa, Δτ_R = {:.1} MPa (Δτ_c = 90 MPa, m = 8), Schädigung D = n/N_R = {:.3}.", dtau / 1e6, stud_lim / 1e6, stud_curve.damage(dtau, beam.n_cycles))));
+        let fatigue_action = beam.actions.iter().filter(|x| x.kind == semio_s_artifact_norm_en1994_model::ActionKind::Fatigue && x.delta_tau_k_pa >= 1.0).max_by(|x, y| x.delta_tau_k_pa.total_cmp(&y.delta_tau_k_pa));
         if let Some(s) = thinnest.filter(|_| dtau > stud_lim) {
-            sf = sf.remedy(Remedy::at_least(SubjectRef::new(beam.id.clone(), format!("studs[id={}].diameterM", s.id), lc(format!("Shear stud {} of {}", s.id, beam.id), format!("Kopfbolzendübel {} von {}", s.id, beam.id))), length(s.diameter_m), length(s.diameter_m * (dtau / stud_lim).sqrt()), lc(format!("Increase the diameter of stud {}.", s.id), format!("Durchmesser von Bolzen {} erhöhen.", s.id))));
+            if let Some(action) = fatigue_action {
+                sf = sf.remedy(Remedy::at_most(bref(&format!("actions[id={}].deltaTauKPa", action.id)), stress(action.delta_tau_k_pa), stress(stud_lim), lc("Reduce the FLM shear stress range Δτ_k.", "Schubspannungsschwingbreite Δτ_k des FLM verringern.")));
+            } else {
+                let required = s.diameter_m * (dtau / stud_lim).sqrt() * 1.001;
+                let raised: Vec<_> = studs.rows.iter().filter(|r| r.diameter_m < required).collect();
+                let paths: Vec<String> = raised.iter().map(|r| format!("studs[id={}].diameterM", r.id)).collect();
+                if paths.len() <= semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES {
+                    for (row, path) in raised.iter().zip(&paths) {
+                        let mut remedy = Remedy::at_least(SubjectRef::new(beam.id.clone(), path.clone(), lc(format!("Shear stud {} of {}", row.id, beam.id), format!("Kopfbolzendübel {} von {}", row.id, beam.id))), length(row.diameter_m), length(required), lc(format!("Raise the diameter of all {} governing studs of {} to {:.1} mm.", paths.len(), beam.id, required * 1e3), format!("Durchmesser aller {} maßgebenden Bolzen von {} auf {:.1} mm erhöhen.", paths.len(), beam.id, required * 1e3)));
+                        remedy.options = paths.clone();
+                        sf = sf.remedy(remedy);
+                    }
+                }
+            }
         }
         if thinnest.is_none() {
             sf = sf.not_applicable(lc("No studs on the beam.", "Keine Bolzen am Träger."));
@@ -271,7 +293,7 @@ pub(crate) fn evaluate_bridge(report: &mut CheckReport, doc: &En1994Snapshot, sc
                 format!("b₀ = {:.0} mm: κ = {kappa:.3}, β = {beta:.3} (Feld, L_e = {le:.1} m), κ_Stütz = {kappa_h:.3}, β₂ = {beta_h:.3} (Stütze, L_e = {le_h:.1} m); Spannung im Untergurt {:.1} MPa mit abgeminderten Gurten gegen {:.1} MPa ungemindert, f_yd = {:.0} MPa; Beiwerte nach EN 1993-1-5 Tabelle 3.1 (ungeprüft: en1994.2.shear-lag).", b0 * 1e3, lagged / 1e6, nominal / 1e6, fyd / 1e6),
             ));
         if lagged > fyd {
-            let heavier = SteelSection::heavier_heb_options(&beam.steel.designation);
+            let heavier = beam.steel.heavier_options();
             if !heavier.is_empty() {
                 lag = lag.remedy(Remedy::one_of(bref("steel.designation"), heavier, lc("Select a heavier steel section.", "Schwereren Stahlquerschnitt wählen.")));
             }

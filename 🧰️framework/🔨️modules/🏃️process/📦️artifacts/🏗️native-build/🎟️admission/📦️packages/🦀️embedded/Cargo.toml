@@ -1,0 +1,13 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-repo-compiler-scheduler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The memory-admitting rustc wrapper embedded in the repo binary."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🧩️embedded.rs"

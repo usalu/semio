@@ -106,6 +106,16 @@ test("pruning skips a lane a live command holds however old it is or however man
  expect(existsSync(join(base,"held.lock"))).toBe(true);
 }));
 
+test("the declared policy caps idle lanes by age and by count (language-agnostic vectors in declared-caps.json)",scratch(async directory=>{
+ expect(policy.storage.keepHours).toBeLessThanOrEqual(8);expect(policy.storage.maximumLanes).toBeLessThanOrEqual(8);
+ const rows=JSON.parse(readFileSync(join(here,"🔣️declared-caps.json"),"utf8")) as {id:string;lanes:{name:string;hours:number}[];gone:string[]}[];
+ for(const row of rows){
+  const base=join(directory,row.id);
+  for(const entry of row.lanes)lane(base,entry.name,entry.hours);
+  expect([...await snapshotPruneV1(base,Date.now(),policy as never)].sort(),row.id).toEqual([...row.gone].sort());
+ }
+}));
+
 test("lane pruning preserves the live owner's frozen writeback backup",scratch(async directory=>{
  const rows=JSON.parse(readFileSync(join(here,"🔣️frozen-prune.json"),"utf8")) as {id:string;maximumLanes:number;lanes:{name:string;hours:number;held:boolean;backup:boolean}[];gone:string[];preservedBackups:string[]}[];
  const schema=JSON.parse(readFileSync(join(here,"🔣️frozen-prune.schema.json"),"utf8"));

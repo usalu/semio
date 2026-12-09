@@ -20,6 +20,7 @@ impl AppBuilder {
             utilities: Vec::new(),
             interactions: Vec::new(),
             tools: Vec::new(),
+            scopes: AppScopes::default(),
             commands: Vec::new(),
             named_layouts: Vec::new(),
             default_layout: None,

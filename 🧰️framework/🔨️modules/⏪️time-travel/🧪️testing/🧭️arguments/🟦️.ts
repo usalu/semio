@@ -55,5 +55,14 @@ export const configure = (segments: readonly string[], defaultOutDir: string, si
 };
 
 /** 🌐️ The route of the serve under test: the universal route, else the scenario's playground at the serve origin. */
-export const routeUrl = () => universalRoute ?? `${serveOrigin}/?plugin=${scenario?.variant ?? ""}`;
+export const routeUrl = () => {
+  if (universalRoute !== null) return universalRoute;
+  const declared = new URL(scenario?.defaultServes[renderer] ?? "/", serveOrigin);
+  const route = new URL(serveOrigin);
+  route.pathname = declared.pathname;
+  route.search = declared.search;
+  route.hash = declared.hash;
+  route.searchParams.set("plugin", scenario?.variant ?? "");
+  return route.href;
+};
 //#endregion 🔖️Arguments

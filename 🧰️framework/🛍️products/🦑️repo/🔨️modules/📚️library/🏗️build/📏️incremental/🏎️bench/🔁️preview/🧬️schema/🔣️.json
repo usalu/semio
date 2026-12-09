@@ -19,7 +19,7 @@
         "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts",
         "proofArguments": ["land", "proof"],
         "environment": {"keep": ["SEMIO_BUILD_BUDGET_MS"], "prefixes": ["SEMIO_FLEET_", "SEMIO_REMOTE_CACHE_", "SEMIO_HOST_CAPACITY_"]},
-        "options": {"valued": ["--project", "--editor-file", "--schema-file", "--scenarios"], "plain": [], "shared": ["--runs", "--root", "--lang", "--file", "--json"]}
+        "options": {"valued": ["--project", "--editor-file", "--schema-file", "--scenarios"], "plain": [], "shared": ["--runs", "--root", "--language", "--file", "--json"]}
       }
     },
     "Phases": {

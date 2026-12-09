@@ -1,0 +1,7 @@
+# Installer Capacity Contract At de7167
+
+The active managed installer was observed compiling source cut `/Users/ueli/.lv/o/3f08/c/de7167a92270`. At the read-only comparison, its host-capacity schema SHA-256 was `8326d8dde2d51e2b20dff309b1767cb81aa401b275aff3fd5f50469404228e9c`; live was `7b63b10afa385382ec100c11a0d868cc353e7ed50b676cb21699a65d0b9beb94`. Their 42 `x-contract` pointers are identical, but a Python comparison using the exact Rust reducer rules found one changed contract target, `/definitions/Policy` (`20261209T105138687Z-12125-s1ay3v`).
+
+The material difference is an added integer field `/definitions/Policy/properties/memory/properties/pressureCharge/properties/maximumBasisPoints`, bounded 0–10,000 (`20261209T105149388Z-12461-x8lipy`). The corresponding live policy sets it to 750; the cut policy lacks it. This is not a prose annotation. The capacity schema reducer source and native gate contract source are byte-identical between the cut and live (`20261209T105203108Z-12885-n6daei`). Accordingly, a native binary faithfully compiled from this cut and using that gate will not pass the live schema equality check. Actual executable, release receipt, pointer activation and runtime behavior remain unverified until installation completes. The Cargo request schema is byte-identical between the cut and live; matching it alone does not satisfy the separate capacity gate.
+
+No build, telemetry scan or process mutation was initiated by this comparison.

@@ -164,12 +164,6 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("correctionAsOf.year", m("Correction year", "Korrekturjahr", None)),
     ("correctionAsOf.month", m("Correction month", "Korrekturmonat", None)),
     ("strictMode", m("Strict mode", "Strict Mode", None)),
-    ("index", m("Catalogue index", "Katalogindex", None)),
-    ("index.entries[]", m("Index entry", "Indexeintrag", None)),
-    ("index.entries[].productId", m("Index product id", "Index-Produkt-ID", None)),
-    ("index.entries[].sheet", m("Index sheet", "Index-Blatt", None)),
-    ("index.entries[].tags[]", m("Index tag", "Index-Tag", None)),
-    ("index.entries[].dn", m("Index DN", "Index-DN", None)),
 ];
 
 /// 🏷️ Exact-path / `[]`-wildcard metadata for manufacturer-catalogue fields.

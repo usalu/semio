@@ -29,7 +29,7 @@ async fn translate_selection_persists_transform_into_flow_graph() {
 //#region 🛠️GumballTool
 /// 🧾️ Every applied history row that carries document operations, oldest first.
 async fn edit_rows(app: &mut context::Generation3dAppFixture) -> Vec<semio_framework::kernel::HistoryEntry> {
-    let mut rows: Vec<semio_framework::kernel::HistoryEntry> = semio_plugin::PluginApp::history_snapshot(app).await.expect("history").upserts.into_iter().filter(|entry| entry.applied && !entry.op_lines.is_empty()).collect();
+    let mut rows: Vec<semio_framework::kernel::HistoryEntry> = semio_plugin::PluginApp::history_snapshot(&mut app.0).await.expect("history").upserts.into_iter().filter(|entry| entry.applied && !entry.op_lines.is_empty()).collect();
     rows.sort_by_key(|entry| entry.seq);
     rows
 }
@@ -78,15 +78,15 @@ async fn a_streamed_gumball_drag_is_one_edit_and_an_abort_is_zero_trace() {
     for (dx, phase) in [(1.0, "stream"), (2.0, "stream"), (0.5, "commit")] {
         tick(&mut app, serde_json::json!({ "nodeIds": ["extrude"], "dx": dx, "dy": 0.0, "dz": 0.0, "phase": phase, "windowId": "preview-1" })).await;
         if phase == "stream" {
-            assert_eq!(committed(&*app), [0.0; 3], "a tick is provisional, never history");
+            assert_eq!(committed(&app), [0.0; 3], "a tick is provisional, never history");
         }
     }
-    assert_eq!(committed(&*app), [3.5, 0.0, 0.0], "the release commits the net offset");
+    assert_eq!(committed(&app), [3.5, 0.0, 0.0], "the release commits the net offset");
     let rows = edit_rows(&mut app).await;
     assert_eq!(rows.len() - before, 1, "one streamed drag, one row: {:?}", &rows[before..]);
     tick(&mut app, serde_json::json!({ "nodeIds": ["extrude__gumball_translate"], "dx": 4.0, "dy": 0.0, "dz": 0.0, "phase": "stream", "windowId": "preview-1" })).await;
     tick(&mut app, serde_json::json!({ "phase": "abort", "reason": "captureLost", "windowId": "preview-1" })).await;
-    assert_eq!(committed(&*app), [3.5, 0.0, 0.0], "an aborted drag leaves zero trace");
+    assert_eq!(committed(&app), [3.5, 0.0, 0.0], "an aborted drag leaves zero trace");
     assert_eq!(edit_rows(&mut app).await.len() - before, 1, "and no row");
     let rows_after = semio_plugin::PluginApp::history_snapshot(&mut *app).await.expect("history").upserts.len();
     assert_eq!(rows_after - rows_before, 1, "a tick or an abort logs no session row of its own either");

@@ -1,7 +1,8 @@
 /** 🧠️ Contract: the memory of a store is bounded by design. The index holds at most the entries its budget (`indexBytes`) allows, the least valuable leave first; under a steady stream of puts, reads and collections the retained heap stays flat once the store is full; every structure beside the index (blobs put and not yet pinned, pins, releases, adoptions, writes in flight, orphans) stays within a fixed multiple of the cap, and the digests the index holds follow its entries. */
 import {afterAll,expect,test} from "bun:test";
 import {heapSize} from "bun:jsc";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync} from "node:fs";
+import {rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {CAS_POLICY_V1} from "../../../../🗄️cas/🧬️schema/🟦️.ts";
@@ -11,7 +12,7 @@ import {openProvenanceV1} from "../../../🧾️provenance/🟦️.ts";
 import {publishEntryV1} from "../🧰️entries.ts";
 
 const scratch:string[]=[],directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`rcache-bounded-${label}-`));scratch.push(path);return path;};
-afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+afterAll(async()=>{await Promise.all(scratch.map(path=>rm(path,{recursive:true,force:true})));},600_000);
 const retention={minimumAgeMilliseconds:86400000,targetHours:48,consistencyBatch:0,dropLogBytes:1048576};
 const open=(signal?:AbortSignal)=>RemoteCacheStoreV1.open({...(signal===undefined?{}:{signal}),identity:"bounded",directory:directory("store"),host:createCasStoreV1({root:directory("cas"),policy:{...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}}}),maximumBytes:2**36,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:1,blobBoundBytes:()=>2**36,retention,indexBytes:1,startupScan:"await"});
 const settled=()=>{Bun.gc(true);Bun.gc(true);return heapSize();};

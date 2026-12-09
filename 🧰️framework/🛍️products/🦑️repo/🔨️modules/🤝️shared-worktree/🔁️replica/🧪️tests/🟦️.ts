@@ -5,6 +5,7 @@ import Ajv from "ajv";
 import {appendFileSync,chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
+import {fleetProtocolV1} from "../📶️protocol/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {parseReplicaArgumentsV1} from "../⌨️command/🟦️.ts";
 import {readRetirementV1,retiredPathV1,writeRetirementV1,type RetirementV1} from "../../🩺️attest/🟦️.ts";
@@ -12,7 +13,8 @@ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import stateSchema from "../💾️state/🧬️schema/🔣️.json" with {type:"json"};
 import {decodeRecordsV1,frameV1,payloadsV1,readCheckpointV1,scanWalV1,walHeaderV1} from "../💾️state/🟦️.ts";
 import {blobPathV1,foldEventsV1,formatHlcV1,readEventsV1,readHeadV1,readNewestSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
-import {checkpointReplicaV1,closeReplicaV1,flushRefusalsV1,CompactTableV1,compactV1,conflictWinnerV1,followOnceV1,foldStoreV1,joinV1,localPathsV1,JoinRefusedV1,openReplicaV1,publishOnceV1,recallV1,ReplicaBookV1,scanDelayV1,ReplicaBusyV1,ReplicaFoldsV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,syncEnabledV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
+import {readLocalConflictsV1} from "../📣️conflicts/🟦️.ts";
+import {checkpointReplicaV1,closeReplicaV1,walkYieldV1,flushRefusalsV1,repairV1,holdInboundForPublishV1,inboundYieldsV1,publishLagV1,CompactTableV1,compactV1,followOnceV1,foldStoreV1,joinV1,localPathsV1,JoinRefusedV1,openReplicaV1,publishOnceV1,recallV1,ReplicaBookV1,scanDelayV1,ReplicaBusyV1,ReplicaFoldsV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,syncEnabledV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
 import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
 import {WATCH_POLICY_V1} from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
 import {ownProcessIdentityV1,readProcessStartV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -23,7 +25,7 @@ const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`replica-${labe
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 
 type Machine={name:string;options:ReplicaOptionsV1;events:ReplicaEventV1[];replica?:ReplicaV1};
-const fast={pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0};
+const fast={pollMilliseconds:10,scanSeconds:1,debounceMilliseconds:5,persistMilliseconds:0,space:async()=>({free:2**40,total:2**41})};
 let clockTick=1_700_000_000;
 
 function machine(name:string,store:string,group="g1"):Machine{return {name,events:[],options:{worktree:temp(name),storeRoot:store,originId:name,groupId:group,...fast}};}
@@ -49,6 +51,7 @@ async function fleet(names:readonly string[],store:string=temp("store")){
 }
 const walk=(directory:string):string[]=>existsSync(directory)?readdirSync(directory,{withFileTypes:true}).flatMap(item=>item.isDirectory()?walk(join(directory,item.name)):[join(directory,item.name)]):[];
 const hidden=(path:string)=>path.split("/").some(part=>part===".cache"||part===".git"||part==="ignored"||part.endsWith(".log"));
+const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 function shared(who:Machine):Record<string,string>{
  const root=who.options.worktree,rows:Record<string,string>={};
  for(const file of walk(root)){const path=file.slice(root.length+1).split("\\").join("/");if(!hidden(path))rows[path]=lstatSync(file).isSymbolicLink()?`-> ${readlinkSync(file)}`:readFileSync(file,"utf8");}
@@ -65,7 +68,7 @@ function oracleCompare(store:string,who:Machine):{status:number|null;report:{ok:
 }
 
 type Step={machine:string;op:"write"|"remove"|"publish"|"follow"|"settle";path?:string;text?:string;mtime?:"future"};
-type Scenario={name:string;machines:string[];steps:Step[];expect:{tree?:Record<string,string>;absent?:string[];absentOn?:string[];absentFromStore?:string[];converged?:string[];lost?:Record<string,number>;lostTexts?:Record<string,string[]>;staleOn?:string[];keptOn?:string[];mergedOn?:string[];silent?:string[]}};
+type Scenario={name:string;machines:string[];steps:Step[];expect:{tree?:Record<string,string>;absent?:string[];absentOn?:string[];absentFromStore?:string[];converged?:string[];lost?:Record<string,number>;lostTexts?:Record<string,string[]>;staleOn?:string[];keptOn?:string[];mergedOn?:string[];silent?:string[];heldBackOn?:string[]}};
 
 for(const scenario of fixture.scenarios as unknown as Scenario[])test(`scenario ${scenario.name} converges and agrees with the Python oracle`,async()=>{
  const {store,machines}=await fleet(scenario.machines),by=new Map(machines.map(who=>[who.name,who] as const));
@@ -84,9 +87,9 @@ for(const scenario of fixture.scenarios as unknown as Scenario[])test(`scenario 
   if(wanted.converged!==undefined){const reference=shared(by.get(wanted.converged[0]!)!);for(const name of wanted.converged)expect(shared(by.get(name)!)).toEqual(reference);}
   for(const [name,count] of Object.entries(wanted.lost??{}))expect(lostFiles(by.get(name)!)).toHaveLength(count);
   for(const [name,texts] of Object.entries(wanted.lostTexts??{}))expect(lostFiles(by.get(name)!).map(file=>readFileSync(file,"utf8")).sort()).toEqual([...texts].sort());
-  for(const name of wanted.staleOn??[])expect(by.get(name)!.events.some(event=>event.event==="stale-base")).toBe(true);
+  for(const name of wanted.heldBackOn??[])expect(by.get(name)!.events.some(event=>event.event==="held-back")).toBe(true);
   for(const name of wanted.keptOn??[])expect(by.get(name)!.events.some(event=>event.event==="kept")).toBe(true);
-  for(const name of wanted.mergedOn??[])expect(by.get(name)!.events.filter(event=>event.event==="merged"||event.event==="stale-base").map(event=>event.event)).toEqual(["merged"]);
+  for(const name of wanted.mergedOn??[])expect(by.get(name)!.events.filter(event=>event.event==="merged"||event.event==="held-back").map(event=>event.event)).toEqual(["merged"]);
   for(const name of wanted.silent??[])expect(await readHeadV1(store,name)).toBeUndefined();
   const journal=walk(store).filter(file=>file.includes("origins")).map(file=>readFileSync(file,"utf8")).join("\n"),names=walk(store).join("\n");
   for(const needle of wanted.absentFromStore??[]){expect(journal).not.toContain(needle);expect(names).not.toContain(needle);}
@@ -103,26 +106,66 @@ test("fold vectors give the same manifest in TypeScript and in the Python oracle
  if(python){const result=Bun.spawnSync([python,"-I",oracle,"fold",fixturePath],{stdout:"pipe",stderr:"pipe"});expect(result.exitCode).toBe(0);}
 });
 
-test("conflict vectors give the same winner in TypeScript and in the Python oracle",()=>{
- for(const vector of fixture.conflicts)expect({vector:vector.name,winner:conflictWinnerV1(vector.localMtimeMs??undefined,vector.remoteHlc) as string}).toEqual({vector:vector.name,winner:vector.winner});
- if(python){const result=Bun.spawnSync([python,"-I",oracle,"conflicts",fixturePath],{stdout:"pipe",stderr:"pipe"});expect(result.exitCode).toBe(0);}
-});
-
-test("an offline edit written long after the remote event is not published, the fleet content stays and the edit is kept in lost",async()=>{
+test("an unmergeable local edit is kept whatever its age: the fleet content goes to lost, the clash is recorded with base, local and fleet hash, and the edit publishes on top",async()=>{
  const {store,machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
  write(a,"x.txt","base");await publish(a);await follow(b);
  write(b,"x.txt","b newer",true);write(a,"x.txt","a older");await publish(a);
- expect(await follow(b)).toMatchObject({kept:0,applied:1,queued:0});
- const stale=b.events.find(event=>event.event==="stale-base")!;
- expect(stale).toMatchObject({path:"x.txt"});
- expect(validator("ProgressEvent")(JSON.parse(JSON.stringify(stale)))).toBe(true);
- expect(await readHeadV1(store,"b")).toBeUndefined();
- const heads=async()=>JSON.stringify([await readHeadV1(store,"a"),await readHeadV1(store,"b")]);
- const before=await heads();
- await settle(machines);await settle(machines);
- expect(await heads()).toBe(before);
- expect(read(a,"x.txt")).toBe("a older");expect(read(b,"x.txt")).toBe("a older");
- expect(lostFiles(a)).toHaveLength(0);expect(lostFiles(b).map(file=>readFileSync(file,"utf8"))).toEqual(["b newer"]);
+ expect(await follow(b)).toMatchObject({kept:1,applied:0,queued:0});
+ const held=b.events.find(event=>event.event==="held-back")!;
+ expect(held).toMatchObject({path:"x.txt",winner:"a"});
+ expect(validator("ProgressEvent")(JSON.parse(JSON.stringify(held)))).toBe(true);
+ expect(b.events.some(event=>event.event==="overwritten")).toBe(false);
+ const ledger=(await readLocalConflictsV1({directory:b.replica!.paths.directory,storeRoot:store,originId:"b",now:()=>Date.now()}))[0]!;
+ const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
+ expect(ledger).toMatchObject({path:"x.txt",loserOrigin:"a",loserSha256:sha("a older"),winnerOrigin:"b",winnerSha256:sha("b newer"),baseSha256:sha("base")});
+ await publish(b);await settle(machines);await settle(machines);
+ expect(read(a,"x.txt")).toBe("b newer");expect(read(b,"x.txt")).toBe("b newer");
+ expect(lostFiles(a)).toHaveLength(0);expect(lostFiles(b).map(file=>readFileSync(file,"utf8"))).toEqual(["a older"]);
+});
+
+test("an incoming republication of the content the replica already holds never replaces a local edit",async()=>{
+ const {machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
+ write(a,"e.txt","base");await publish(a);await follow(b);
+ write(b,"e.txt","b edit",true);
+ writeFileSync(at(a,"e.txt"),"base");utimesSync(at(a,"e.txt"),new Date(Date.now()+2000),new Date(Date.now()+2000));await publish(a);
+ await follow(b);
+ expect(read(b,"e.txt")).toBe("b edit");
+ expect(lostFiles(b)).toHaveLength(0);
+ await publish(b);await settle(machines);await settle(machines);
+ expect(read(a,"e.txt")).toBe("b edit");
+});
+
+test("a full walk yields up to three turns to reported edits and then runs",()=>{
+ for(const vector of fixture.walkYield)expect(walkYieldV1(vector.due,vector.touched,vector.deferrals)).toEqual(vector.expect);
+});
+
+async function lagging(probe:number|undefined,budget?:number){
+ const {machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
+ await shut(b);Object.assign(b.options,{concurrentEditMilliseconds:1,...probe===undefined?{}:{catchUpProbeEvents:probe},...budget===undefined?{}:{catchUpMilliseconds:budget}});await open(b);
+ write(a,"e.txt","base");write(a,"f.txt","base");await publish(a);await follow(b);
+ for(let index=0;index<8;index++)write(a,`backlog/${index}.txt`,`backlog ${index}`);
+ write(a,"e.txt","a edit");await publish(a);
+ await new Promise(done=>setTimeout(done,30));
+ return {a,b};
+}
+
+test("a local edit publishes at once while the replica lags behind a backlog that does not touch its path",async()=>{
+ const {a,b}=await lagging(undefined);
+ write(b,"f.txt","b edit");
+ const started=Date.now(),result=await publish(b);
+ expect(result.published).toBe(1);expect(Date.now()-started).toBeLessThan(3000);
+ expect(b.events.some(item=>item.event==="blocked")).toBe(false);
+ await settle([a,b]);expect(read(a,"f.txt")).toBe("b edit");
+});
+
+test("when the probe of unread events is cut off the fence fails open: the local edit publishes, a warning is recorded and the fleet content is reconciled when applied",async()=>{
+ const {a,b}=await lagging(3,0);
+ write(b,"e.txt","b edit");
+ expect((await publish(b)).published).toBe(1);
+ expect(b.events.some(item=>item.event==="blocked")).toBe(false);
+ expect(b.events.filter(item=>item.event==="fence-open")).toHaveLength(1);
+ await settle([a,b]);await settle([a,b]);
+ expect(read(a,"e.txt")).toBe("b edit");expect(read(b,"e.txt")).toBe("b edit");
 });
 
 test("an offline edit written within the concurrency window still wins by modification time and is published once",async()=>{
@@ -132,7 +175,6 @@ test("an offline edit written within the concurrency window still wins by modifi
  const remote=(await readHeadV1(store,"a"))!.hlc;
  write(b,"w.txt","b newer");utimesSync(at(b,"w.txt"),new Date(Date.now()+5000),new Date(Date.now()+5000));
  expect(await follow(b)).toMatchObject({kept:1,applied:0,queued:0});
- expect(b.events.some(event=>event.event==="stale-base")).toBe(false);
  const events=(await readEventsV1(store,"b",undefined)).events;
  expect(events).toHaveLength(1);
  expect(events[0]).toMatchObject({operation:"put",path:"w.txt",base:createHash("sha256").update("a older").digest("hex")});
@@ -172,19 +214,43 @@ test("a local delete has no modification time: the remote put wins, the file com
  expect(await readHeadV1(store,"b")).toBeUndefined();
 });
 
-test("a restarted daemon does not publish an offline edit written on a stale view over what the other machine published meanwhile",async()=>{
+test("a local delete beats a stale replay of the content it deleted: the file stays deleted and the delete is published",async()=>{
+ const {store,machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
+ write(a,"y.txt","base");await publish(a);await follow(b);
+ rmSync(at(b,"y.txt"));
+ writeFileSync(at(a,"y.txt"),"base");utimesSync(at(a,"y.txt"),new Date(Date.now()+2000),new Date(Date.now()+2000));await publish(a);
+ await follow(b);
+ expect(read(b,"y.txt")).toBeUndefined();
+ expect(await publish(b)).toMatchObject({deleted:1});
+ await settle(machines);await settle(machines);
+ expect(read(a,"y.txt")).toBeUndefined();expect(read(b,"y.txt")).toBeUndefined();
+ expect(await readLocalConflictsV1({directory:b.replica!.paths.directory,storeRoot:store,originId:"b",now:()=>Date.now()})).toHaveLength(0);
+});
+
+test("a local delete meets a concurrent remote edit of the deleted content: the edit wins, comes back and the delete is recorded as the loser",async()=>{
+ const {store,machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
+ write(a,"y.txt","base");await publish(a);await follow(b);
+ rmSync(at(b,"y.txt"));write(a,"y.txt","a edit");await publish(a);
+ await follow(b);
+ expect(read(b,"y.txt")).toBe("a edit");
+ const [record]=await readLocalConflictsV1({directory:b.replica!.paths.directory,storeRoot:store,originId:"b",now:()=>Date.now()});
+ expect(record).toMatchObject({path:"y.txt",loserOrigin:"b",winnerOrigin:"a",winnerOperation:"put",winnerSha256:sha("a edit"),loserSha256:sha("base"),baseSha256:sha("base")});
+ await settle(machines);expect(read(a,"y.txt")).toBe("a edit");
+});
+
+test("a restarted daemon keeps an offline edit over what the other machine published meanwhile and publishes it on top",async()=>{
  const {store,machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
  write(a,"d.txt","base");await publish(a);await follow(b);await shut(b);
  write(a,"d.txt","a while b was down");await publish(a);
  write(b,"d.txt","b offline newer",true);
  await Bun.sleep(300);
- const controller=new AbortController(),events:ReplicaEventV1[]=[],running=runV1({...b.options,concurrentEditMilliseconds:100},controller.signal,event=>events.push(event));
- await until(()=>events.some(event=>event.event==="stale-base"));
+ const controller=new AbortController(),events:ReplicaEventV1[]=[],running=runV1({...b.options},controller.signal,event=>events.push(event));
+ await until(()=>events.some(event=>event.event==="held-back"));
+ for(let waited=0;(await readHeadV1(store,"b"))===undefined&&waited<150;waited++)await Bun.sleep(100);
  controller.abort();await running;
  await follow(a);
- expect(await readHeadV1(store,"b")).toBeUndefined();
- expect(read(a,"d.txt")).toBe("a while b was down");expect(read(b,"d.txt")).toBe("a while b was down");
- expect(lostFiles(a)).toHaveLength(0);expect(lostFiles(b).map(file=>readFileSync(file,"utf8"))).toEqual(["b offline newer"]);
+ expect(read(a,"d.txt")).toBe("b offline newer");expect(read(b,"d.txt")).toBe("b offline newer");
+ expect(lostFiles(a)).toHaveLength(0);expect(lostFiles(b).map(file=>readFileSync(file,"utf8"))).toEqual(["a while b was down"]);
 },60000);
 
 test("the path book interns many unicode paths exactly once across pages and rejects lone surrogates",()=>{
@@ -341,29 +407,30 @@ test("state, cursors and clock survive a restart and are closed documents",async
  expect(read(b,"two.txt")).toBe("2");
 });
 
-test("the loser of a concurrent edit is kept under lost/<hlc>/<path> and reported as overwritten",async()=>{
+test("the fleet content that cannot be merged with a local edit is kept under lost/<hlc>/<path> and reported as held back",async()=>{
  const {machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
  write(a,"c.txt","base text");await publish(a);await follow(b);
- write(a,"c.txt","A wins");write(b,"c.txt","B loses");
+ write(a,"c.txt","A is held back");write(b,"c.txt","B stays");
  await publish(a);await follow(b);
- const overwritten=b.events.find(event=>event.event==="overwritten");
- expect(overwritten?.path).toBe("c.txt");
- expect(readFileSync(join(b.options.worktree,".cache","f",overwritten!.lost!),"utf8")).toBe("B loses");
- expect(read(b,"c.txt")).toBe("A wins");
- expect((await publish(b)).published).toBe(0);
+ const held=b.events.find(event=>event.event==="held-back");
+ expect(held?.path).toBe("c.txt");
+ expect(readFileSync(join(b.options.worktree,".cache","f",held!.lost!),"utf8")).toBe("A is held back");
+ expect(read(b,"c.txt")).toBe("B stays");
+ await settle(machines);await settle(machines);
+ expect(read(a,"c.txt")).toBe("B stays");
 });
 
 test("a read-only copy left under lost by an earlier round is written again instead of blocking the path, and the kept copy stays writable",async()=>{
  const {machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
  write(a,"s.txt","base text");await publish(a);await follow(b);
- write(a,"s.txt","A wins again");write(b,"s.txt","B loses again");await publish(a);
+ write(a,"s.txt","A is held back again");write(b,"s.txt","B stays again");await publish(a);
  const hlc=a.replica!.files.get("s.txt")?.hlc;
  expect(typeof hlc,"the publisher records the clock of its event").toBe("string");
  const earlier=join(b.options.worktree,".cache","f","lost",hlc as string,"s.txt");mkdirSync(join(earlier,".."),{recursive:true});writeFileSync(earlier,"half");chmodSync(earlier,0o444);
  await follow(b);
- const again=b.events.find(event=>event.event==="overwritten"&&event.path==="s.txt"),copy=join(b.options.worktree,".cache","f",again!.lost!);
+ const again=b.events.find(event=>event.event==="held-back"&&event.path==="s.txt"),copy=join(b.options.worktree,".cache","f",again!.lost!);
  expect(copy,"the copy is the one the earlier round left").toBe(earlier);
- expect(readFileSync(copy,"utf8")).toBe("B loses again");expect(statSync(copy).mode&0o200,"the kept copy is writable").toBe(0o200);expect(read(b,"s.txt")).toBe("A wins again");
+ expect(readFileSync(copy,"utf8")).toBe("A is held back again");expect(statSync(copy).mode&0o200,"the kept copy is writable").toBe(0o200);expect(read(b,"s.txt")).toBe("B stays again");
  expect(b.events.filter(event=>event.event==="blocked")).toEqual([]);
 });
 
@@ -829,13 +896,14 @@ async function chaos(seed:number,stages:Stage[],options:{kill?:boolean}={}):Prom
   else if(roll<0.97&&stages.length>1)await relays();
   else if(options.kill){const who=pick(all);await who.replica!.release();who.replica=undefined;await open(who);}
  }
- let quiet=false;
+ let quiet=false,waited=false;
  for(let round=0;round<12&&!quiet;round++){
-  let activity=0;
-  for(const who of all){const result=await publish(who);activity+=result.published+result.deleted+result.retry.length;}
+  let activity=0,held=0;
+  for(const who of all){const result=await publish(who);activity+=result.published+result.deleted;held+=result.retry.length;}
   if(stages.length>1)activity+=await relays();
   for(const who of all){const result=await follow(who);activity+=result.applied+result.queued;}
-  quiet=activity===0;
+  quiet=activity===0&&held===0;
+  if(!quiet&&activity===0&&!waited){waited=true;await Bun.sleep(WATCH_POLICY_V1.coalesce.quietMilliseconds+500);}
  }
  expect(quiet).toBe(true);
  for(const who of all){const result=await publish(who);expect({machine:who.name,published:result.published,deleted:result.deleted,retry:result.retry}).toEqual({machine:who.name,published:0,deleted:0,retry:[]});}
@@ -963,4 +1031,105 @@ test("the relay copies retirement records of every origin, the newer record wins
  await compactV1(one,"a",0);
  expect(await readRetirementV1(one,"a")).toEqual(retirement("a",false,5000,"b"));
  expect(existsSync(retiredPathV1(one,"z9"))).toBe(true);
+});
+
+test("a repair after a drift keeps a local deletion that is not published yet and the next walk publishes it, a requested repair restores it; the Python model agrees on the fixture vectors",async()=>{
+ if(python){const result=Bun.spawnSync([python,"-I",oracle,"repairs",fixturePath,join(import.meta.dirname,"..","🧬️schema","🔣️.json")],{stdout:"pipe",stderr:"pipe"});expect(result.exitCode).toBe(0);}
+ for(const vector of fixture.repairs){
+  const {store,machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
+  try{
+   for(const path of vector.applied)write(a,path,`text ${path}`);
+   await settle(machines);
+   for(const path of vector.applied.filter(path=>!vector.disk.includes(path)))rmSync(at(b,path));
+   const queued=await repairV1(b.replica!,undefined,vector.trigger as "drift"|"request");
+   expect({vector:vector.name,queued}).toEqual({vector:vector.name,queued:vector.restored.length});
+   await settle(machines);
+   const manifest=(await foldStoreV1(store)).manifest;
+   for(const path of vector.applied){
+    const present=!vector.disk.includes(path)?vector.restored.includes(path):true;
+    expect({vector:vector.name,path,disk:existsSync(at(b,path)),manifest:manifest.get(path)?.operation}).toEqual({vector:vector.name,path,disk:present,manifest:present?"put":"delete"});
+    expect(existsSync(at(a,path))).toBe(present);
+   }
+  }finally{for(const who of machines)await shut(who);}
+ }
+});
+
+test("status names a volume below the apply reserve with the files that wait, in both languages, and validates against the schema",async()=>{
+ const {machines}=await fleet(["a"]),[a]=machines as [Machine];
+ try{
+  const low=async()=>({free:3*2**30,total:926*2**30}),high=async()=>({free:200*2**30,total:926*2**30});
+  const short=await statusV1({...a.options,space:low});
+  expect(short.disk).toEqual({freeBytes:3*2**30,reserveBytes:10*2**30,short:true});
+  expect(validator("Status")(JSON.parse(JSON.stringify(short)))).toBe(true);
+  expect((await statusV1({...a.options,space:high})).disk).toEqual({freeBytes:200*2**30,reserveBytes:10*2**30,short:false});
+  const texts=JSON.parse(readFileSync(join(import.meta.dirname,"..","📖️texts","🔣️.json"),"utf8")).messages??JSON.parse(readFileSync(join(import.meta.dirname,"..","📖️texts","🔣️.json"),"utf8"));
+  const flat=JSON.stringify(texts);
+  for(const key of ["status.disk.short","status.disk.ok","fleet.warning.disk-short"])expect(flat).toContain(`"${key}"`);
+ }finally{for(const who of machines)await shut(who);}
+});
+
+test("the schedule rules (inbound yields to waiting local changes, publish lag after two minutes, log stamps) give the same answers in TypeScript and in the Python model",async()=>{
+ const {stampLogLineV1,stampingV1}=await import("../🛟️supervisor/🟦️.ts");
+ if(python){const result=Bun.spawnSync([python,"-I",oracle,"schedule",fixturePath],{stdout:"pipe",stderr:"pipe"});expect(result.exitCode).toBe(0);}
+ for(const row of fixture.schedule.yields)expect({row:row.name,value:inboundYieldsV1(row.elapsed,row.slice,row.pending)}).toEqual({row:row.name,value:row.expected});
+ for(const row of fixture.schedule.lags)expect({row:row.name,value:publishLagV1(row.pendingSince??undefined,row.now,row.lag)}).toEqual({row:row.name,value:row.expected});
+ for(const row of fixture.schedule.stamps)expect({row:row.name,value:stampLogLineV1(row.line,row.atMs)}).toEqual({row:row.name,value:row.stamped});
+ const out:string[]=[],stamper=stampingV1(text=>out.push(text),()=>1796579685196);
+ stamper.write("{\"event\":\"a\"}\npartial ");stamper.write("line\nnext");stamper.end();
+ expect(out.join("")).toBe("{\"at\":\"2026-12-06T17:54:45.196Z\",\"event\":\"a\"}\n2026-12-06T17:54:45.196Z partial line\n2026-12-06T17:54:45.196Z next\n");
+});
+
+test("while local changes wait the inbound work writes new files only for its slice and the rest stays queued, then resumes",async()=>{
+ const {machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
+ try{
+  for(let index=0;index<40;index++)write(a,`bulk/${index}.txt`,`text ${index}`);
+  await publish(a);
+  let waiting=true;
+  holdInboundForPublishV1(b.replica!,()=>waiting,0);
+  await follow(b);
+  const during=Object.keys(shared(b)).filter(path=>path.startsWith("bulk/")).length;
+  expect(during).toBeLessThan(40);
+  expect(b.replica!.queue.size).toBeGreaterThan(0);
+  waiting=false;
+  await follow(b);await follow(b);
+  expect(Object.keys(shared(b)).filter(path=>path.startsWith("bulk/"))).toHaveLength(40);
+ }finally{for(const who of machines)await shut(who);}
+});
+
+test("a file the fleet deleted that reappears untouched on a replica that missed the delete is reconciled away, never republished; one written after the delete is an edit",async()=>{
+ const {machines:[a,b]}=await fleet(["a","b"]);
+ write(a!,"old/stale.txt","stale\n");write(a!,"old/fresh.txt","fresh\n");
+ await settle([a!,b!]);
+ expect(read(b!,"old/stale.txt")).toBe("stale\n");
+ rmSync(at(a!,"old/stale.txt"));rmSync(at(a!,"old/fresh.txt"));
+ await settle([a!,b!]);
+ expect(read(b!,"old/stale.txt")).toBeUndefined();
+ write(b!,"old/stale.txt","stale\n",false);utimesSync(at(b!,"old/stale.txt"),1_000_000,1_000_000);
+ write(b!,"old/fresh.txt","reborn\n",true);
+ await settle([a!,b!]);
+ expect(read(a!,"old/stale.txt")).toBeUndefined();
+ expect(read(b!,"old/stale.txt")).toBeUndefined();
+ expect(lostFiles(b!).some(file=>file.endsWith("old/stale.txt"))).toBe(true);
+ expect(read(a!,"old/fresh.txt")).toBe("reborn\n");
+ await shut(a!);await shut(b!);
+});
+
+test("the closed kind field is published only when every live origin advertises protocol 2: a reader without protocol.json keeps publishers on the shape it parses",async()=>{
+ const segmentsOf=(store:string,origin:string):string=>{const directory=join(store,"v1","origins",origin,"segments");return readdirSync(directory).map(name=>readFileSync(join(directory,name),"utf8")).join("");};
+ const elder=(store:string,advertise:boolean):void=>{const directory=join(store,"v1","origins","elder");mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"attest.json"),"{}");if(advertise)writeFileSync(join(directory,"protocol.json"),JSON.stringify({version:1,protocol:2}));};
+ const held=temp("store");elder(held,false);
+ const {machines:[a]}=await fleet(["a"],held);
+ write(a!,"gate.txt","one\n");await publish(a!);rmSync(at(a!,"gate.txt"));await publish(a!);
+ expect(segmentsOf(held,"a")).toContain("\"path\":\"gate.txt\"");
+ expect(segmentsOf(held,"a")).not.toContain("\"kind\"");
+ expect(JSON.parse(readFileSync(join(held,"v1","origins","a","protocol.json"),"utf8"))).toEqual({version:1,protocol:2});
+ await shut(a!);
+ const ready=temp("store");elder(ready,true);
+ const {machines:[b]}=await fleet(["b"],ready);
+ write(b!,"gate.txt","one\n");await publish(b!);rmSync(at(b!,"gate.txt"));await publish(b!);
+ expect(segmentsOf(ready,"b")).toContain("\"kind\":\"file\"");
+ await shut(b!);
+ expect(await fleetProtocolV1(held,"a")).toBe(1);
+ expect(await fleetProtocolV1(held,"a",Date.now()+8*24*3600*1000)).toBe(2);
+ expect(await fleetProtocolV1(ready,"b")).toBe(2);
 });

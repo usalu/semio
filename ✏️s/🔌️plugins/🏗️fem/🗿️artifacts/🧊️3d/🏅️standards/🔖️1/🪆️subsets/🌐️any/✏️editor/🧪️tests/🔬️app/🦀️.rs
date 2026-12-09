@@ -253,3 +253,5 @@ mod patch_load_case;
 mod patch_material;
 #[path = "../⚖️declared-verbs/🦀️.rs"]
 mod declared_verbs;
+#[path = "../⏱️command-cost/🦀️.rs"]
+mod command_cost;

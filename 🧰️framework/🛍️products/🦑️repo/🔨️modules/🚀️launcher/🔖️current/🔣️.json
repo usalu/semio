@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "minimumLauncher": "1.1.0",
+  "probeTimeoutMilliseconds": 5000,
+  "versionSource": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go/🏛️core/🐹️.go",
+  "installers": {
+    "posix": "bash \"🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🐚️.sh\"",
+    "win32": "powershell -NoProfile -ExecutionPolicy Bypass -File \"🧰️framework\\🛍️products\\🦑️repo\\🔨️modules\\🚀️launcher\\📥️install\\🔵️.ps1\""
+  },
+  "texts": {
+    "stale": {
+      "en": "The installed repo launcher ({installed}) is older than this checkout needs ({minimum}). Publishing a new dependency generation now would leave it unable to run any command. Nothing was published; rebuild the launcher first with: {command}",
+      "de": "Der installierte repo-Launcher ({installed}) ist älter, als dieser Checkout braucht ({minimum}). Eine neue Abhängigkeitsgeneration jetzt zu veröffentlichen, ließe ihn keinen Befehl mehr ausführen. Es wurde nichts veröffentlicht; baue zuerst den Launcher neu mit: {command}"
+    }
+  }
+}

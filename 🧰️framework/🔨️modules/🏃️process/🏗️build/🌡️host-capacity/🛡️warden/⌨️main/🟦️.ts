@@ -1,3 +1,4 @@
+import {REPO_LIGHT_WARDEN_DOORS_V1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🛡️warden/🟦️.ts";
 /** ⌨️ The entry of the host warden: `bun 🟦️.ts [--observe] [--directory <host capacity directory>] [--within <pid>] [--handover <pid>]` runs the loop with the real machine until it has no subject for a while, its sources changed or it is terminated (SIGTERM and SIGINT resume everything it suspended, then end it). The mode is `observe` with the argument, else the content of `warden/mode` (`observe` or `enforce`), else the authored `defaultMode` of the policy.
  * @see ../🔁️loop/🟦️.ts */
 import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
@@ -5,6 +6,8 @@ import capacitySchema from "../../🧬️schema/🔣️.json" with {type:"json"}
 import {dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
+import {sayV1} from "../../../🗣️language/📣️progress/🟦️.ts";
+import {PROCESS_TEXTS_V1} from "../../../../📖️texts/🟦️.ts";
 import {defaultHostWardenPortsV1,runHostWardenLoopV1,spawnHostWardenSuccessorV1} from "../🔁️loop/🟦️.ts";
 
 const argv=process.argv.slice(2),directoryAt=argv.indexOf("--directory"),handoverAt=argv.indexOf("--handover"),withinAt=argv.indexOf("--within"),controller=new AbortController();
@@ -19,7 +22,7 @@ const watermark=await(async()=>{
   const{createRealDiskWatermarkV1}=await import("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts");
   const environment={...process.env,[capacitySchema.definitions.Protocol.const.directoryEnvironment]:dirname(ports.directory)};
   return createRealDiskWatermarkV1({workspace:fileURLToPath(import.meta.url).split("/🧰️framework/")[0]!,wardenDirectory:ports.directory,environment});
- }catch(error){process.stderr.write(`[warden] disk watermark unavailable / Platten-Wasserstand nicht verfügbar: ${String((error as Error)?.message??error).split("\n")[0]}\n`);return undefined;}
+ }catch(error){sayV1(PROCESS_TEXTS_V1,"warden.disk-watermark-unavailable",{reason:String((error as Error)?.message??error).split("\n")[0]!},"warn");return undefined;}
 })();
-const result=await runHostWardenLoopV1({ports,hostPolicy,signal:controller.signal,...watermark===undefined?{}:{watermark},prefixes:[process.cwd()+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},successor:()=>spawnHostWardenSuccessorV1({observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
+const result=await runHostWardenLoopV1({ports,hostPolicy,lightDoors:REPO_LIGHT_WARDEN_DOORS_V1,signal:controller.signal,...watermark===undefined?{}:{watermark},prefixes:[process.cwd()+"/",...home?[home+"/"]:[]],...handoverAt>=0?{handover:Number(argv[handoverAt+1])}:{},...within===undefined?{}:{within},successor:()=>spawnHostWardenSuccessorV1({observe,...directory===undefined?{}:{directory},...within===undefined?{}:{within}})});
 void result;process.exit(0);

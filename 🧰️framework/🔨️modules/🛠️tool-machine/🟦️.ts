@@ -331,8 +331,8 @@ export function drivePress<G, Tick, M>(kind: GestureToolKind<G, Tick, M>, held: 
   return { ok: true, drive: { committed, next, closed: named !== undefined && phase.kind !== "stream" ? named : ended } };
 }
 
-/** 📡️ The host facts that may end a window's open gesture: the window lost focus or its pointer capture, its utility switched, it is closing, a history edit froze the document, a remote edit moved the base. */
-export const GESTURE_HOST_EVENTS = ["blur", "captureLost", "utilityChanged", "retiring", "timeTravelFrozen", "baseMoved"] as const;
+/** 📡️ The host facts that may end a window's open gesture: the window lost focus or its pointer capture, its utility switched, the app tool switched, it is closing, a history edit froze the document, a remote edit moved the base. */
+export const GESTURE_HOST_EVENTS = ["blur", "captureLost", "utilityChanged", "toolChanged", "retiring", "timeTravelFrozen", "baseMoved"] as const;
 export type GestureHostEvent = (typeof GESTURE_HOST_EVENTS)[number];
 
 /** 🔓️ The reason a host fact ends an open gesture with (law table `hostEvents`); `undefined` keeps the gesture: a moved base ends only one pinned to a base revision. */
@@ -343,6 +343,7 @@ export function gestureHostAbortReason(event: GestureHostEvent, baseBound: boole
     case "captureLost":
       return "captureLost";
     case "utilityChanged":
+    case "toolChanged":
     case "retiring":
       return "retired";
     case "timeTravelFrozen":

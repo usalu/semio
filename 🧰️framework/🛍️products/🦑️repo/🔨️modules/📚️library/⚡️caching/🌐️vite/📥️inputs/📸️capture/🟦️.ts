@@ -13,6 +13,7 @@ import { withRepositoryArtifactGroupV1, withRepositoryArtifactGroupTaskV1 } from
 import { inspectArtifactV1, readArtifactManifestV1 } from "../../../📦️artifacts/👓️reading/📥️inspection/🟦️.ts";
 import type { RepositoryArtifactReaderOptionsV1, RepositoryArtifactRequestV1 } from "../../../📦️artifacts/👓️reading/📋️contract/🟦️.ts";
 import { readViteArtifactInputsV1 } from "../🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 const manifestFile = ".semio-artifact.json";
 const identityKeys = ["dev", "ino", "mode", "nlink", "size", "mtimeNs", "ctimeNs"] as const;
@@ -35,9 +36,9 @@ export async function captureViteArtifactInputsV1(options: Readonly<{
   temporary: string;
 }>): Promise<ViteCapturedInputsV1> {
   const { workspace, invocation, store, control } = options;
-  if (store.invocation !== invocation) throw Error("Actual Vite capture owner required");
+  if (store.invocation !== invocation) throw refuseCachingV1("invalid","vite.actual-vite-capture-owner-required");
   const requests = readViteArtifactInputsV1(options.requests);
-  if (requests.length === 0) throw Error("Captured Vite configuration requires declared artifact inputs");
+  if (requests.length === 0) throw refuseCachingV1("failed","vite.captured-vite-configuration-requires-declared-artifact-i");
   const root = requireNativeStoragePathV1(store.root, join(options.temporary, "inputs"));
   await store.recheck();
   checkResourceLeaseControl(control);
@@ -46,7 +47,7 @@ export async function captureViteArtifactInputsV1(options: Readonly<{
   const assertRootIdentity = () => {
     const actual = lstatSync(requireNativeStoragePathV1(store.root, root), { bigint: true });
     if (!actual.isDirectory() || actual.isSymbolicLink() || actual.dev !== originalRoot.dev || actual.ino !== originalRoot.ino) {
-      throw Error("Private Vite artifact root changed");
+      throw refuseCachingV1("failed","vite.private-vite-artifact-root-changed");
     }
   };
   const checkRoot = async (phase: ResourceLeaseControl) => {
@@ -64,14 +65,14 @@ export async function captureViteArtifactInputsV1(options: Readonly<{
       for (const [index, artifact] of group.artifacts.entries()) {
         await checkRoot(group.control);
         const source = requests[index];
-        if (!source || artifact.path !== source.path || artifact.owner !== source.owner) throw Error("Vite capture order changed");
+        if (!source || artifact.path !== source.path || artifact.owner !== source.owner) throw refuseCachingV1("failed","vite.vite-capture-order-changed");
         const directory = requireNativeStoragePathV1(store.root, join(root, String(index)));
         await mkdir(directory, { mode: 0o700 });
         const admittedDigests = artifact.fileDigests;
-        if (!admittedDigests) throw Error("Vite artifact has no admitted file identities");
+        if (!admittedDigests) throw refuseCachingV1("failed","vite.vite-artifact-has-no-admitted-file-identities");
         for (const name of [manifestFile, ...artifact.files]) {
           const content = admittedDigests[name];
-          if (content === undefined) throw Error("Vite artifact file has no admitted content digest");
+          if (content === undefined) throw refuseCachingV1("failed","vite.vite-artifact-file-has-no-admitted-content");
           const output = requireNativeStoragePathV1(directory, join(directory, name));
           await mkdir(dirname(output), { recursive: true, mode: 0o700 });
           const input = requireNativeStoragePathV1(artifact.path, join(artifact.path, name));
@@ -87,7 +88,7 @@ export async function captureViteArtifactInputsV1(options: Readonly<{
         const digests = new Map<string, string>();
         const fingerprints = await inspectArtifactV1(read, artifact.files, group.control, manifest.fingerprint, undefined, digests);
         for (const [name, digest] of digests) {
-          if (digest !== admittedDigests[name]) throw Error("Private Vite artifact differs from admitted publication");
+          if (digest !== admittedDigests[name]) throw refuseCachingV1("invalid","vite.private-vite-artifact-differs-from-admitted-publication");
         }
         result.set(artifact.path, Object.freeze({ request, files: artifact.files, manifest: manifest.fingerprint, fingerprints }));
       }
@@ -97,7 +98,7 @@ export async function captureViteArtifactInputsV1(options: Readonly<{
   const assertCurrent = (path: string, expected: BigIntStats) => {
     const actual = lstatSync(requireNativeStoragePathV1(root, path), { bigint: true });
     if (!actual.isFile() || actual.isSymbolicLink() || !identityMatches(actual, expected)) {
-      throw Error("Private Vite artifact file changed");
+      throw refuseCachingV1("failed","vite.private-vite-artifact-file-changed");
     }
   };
   const used = new Set<string>();
@@ -106,12 +107,12 @@ export async function captureViteArtifactInputsV1(options: Readonly<{
     rootFor(publishedRoot: string) {
       checkResourceLeaseControl(control);
       const entry = snapshots.get(publishedRoot);
-      if (!projecting || !entry) throw Error("Vite configuration requested an undeclared artifact input");
+      if (!projecting || !entry) throw refuseCachingV1("failed","vite.vite-configuration-requested-an-undeclared-artifact-inpu");
       used.add(publishedRoot);
       return entry.request.path;
     },
     sealProjection() {
-      if (!projecting || used.size !== snapshots.size) throw Error("Vite configuration did not consume every declared artifact input");
+      if (!projecting || used.size !== snapshots.size) throw refuseCachingV1("invalid","vite.vite-configuration-did-not-consume-every-declared");
       projecting = false;
     },
     openFile(path: string) {
@@ -139,9 +140,9 @@ export async function captureViteArtifactInputsV1(options: Readonly<{
         for (const entry of snapshots.values()) {
           const read = { ...scope, request: entry.request };
           const manifest = await readArtifactManifestV1(read, phase);
-          if (manifest.fingerprint !== entry.manifest) throw Error("Private Vite artifact manifest changed");
+          if (manifest.fingerprint !== entry.manifest) throw refuseCachingV1("failed","vite.private-vite-artifact-manifest-changed");
           const fingerprints = await inspectArtifactV1(read, entry.files, phase, entry.manifest);
-          if (JSON.stringify(fingerprints) !== JSON.stringify(entry.fingerprints)) throw Error("Private Vite artifact bytes or identity changed");
+          if (JSON.stringify(fingerprints) !== JSON.stringify(entry.fingerprints)) throw refuseCachingV1("failed","vite.private-vite-artifact-bytes-or-identity-changed");
         }
         await checkRoot(phase);
       });

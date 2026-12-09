@@ -29,3 +29,5 @@ export function forgetLaunchdRefusalV1(root:string,options?:{platform?:string;ho
 export const ACCESS_PROOF_VERSION_V1:number;
 export function mountSignatureV1(root:string,options?:{stat?:(path:string)=>Promise<{dev:unknown}>;list?:(path:string)=>Promise<unknown>}):Promise<string>;
 export function createMountReproofV1(options:{root:string;probe:(root:string)=>Promise<ConsentProbeV1>;childProbe?:(root:string)=>Promise<{place:string;error:string}|undefined>;signature?:(root:string)=>Promise<string>}):{prime():Promise<void>;check():Promise<{changed:boolean;found:{place:string;error:string;by:"service"|"worker"}|undefined}>};
+export function probeAccessBlockV1(root:string,options?:{platform?:string;home?:string;timeoutMilliseconds?:number;spawn?:unknown;executable?:string}):Promise<ConsentProbeV1>;
+export function probeStallConsentV1(root:string,options?:{platform?:string;home?:string;timeoutMilliseconds?:number;probe?:(root:string,options?:unknown)=>Promise<ConsentProbeV1>;access?:(root:string,options?:unknown)=>Promise<ConsentProbeV1>}):Promise<ConsentProbeV1>;

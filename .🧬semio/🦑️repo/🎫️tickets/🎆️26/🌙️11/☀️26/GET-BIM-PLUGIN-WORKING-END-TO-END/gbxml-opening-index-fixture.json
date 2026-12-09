@@ -1,0 +1,169 @@
+{
+  "children": [
+    {
+      "room": 0,
+      "ordinal": 0,
+      "parent": "A",
+      "element": "shared",
+      "valid": false
+    },
+    {
+      "room": 0,
+      "ordinal": 1,
+      "parent": "A",
+      "element": "",
+      "valid": true
+    },
+    {
+      "room": 0,
+      "ordinal": 2,
+      "parent": "B",
+      "element": "b",
+      "valid": true
+    },
+    {
+      "room": 0,
+      "ordinal": 3,
+      "parent": "A",
+      "element": "a",
+      "valid": true
+    },
+    {
+      "room": 1,
+      "ordinal": 0,
+      "parent": "A",
+      "element": "other-room",
+      "valid": true
+    },
+    {
+      "room": 1,
+      "ordinal": 1,
+      "parent": "Z",
+      "element": "shared",
+      "valid": true
+    },
+    {
+      "room": 1,
+      "ordinal": 2,
+      "parent": "Z",
+      "element": "",
+      "valid": true
+    },
+    {
+      "room": 1,
+      "ordinal": 3,
+      "parent": "Z",
+      "element": "new",
+      "valid": true
+    },
+    {
+      "room": 0,
+      "ordinal": 4,
+      "parent": "16",
+      "element": "c1",
+      "valid": true
+    },
+    {
+      "room": 0,
+      "ordinal": 5,
+      "parent": "21",
+      "element": "c2",
+      "valid": true
+    },
+    {
+      "room": 0,
+      "ordinal": 6,
+      "parent": "16",
+      "element": "c3",
+      "valid": true
+    }
+  ],
+  "hosts": [
+    {
+      "name": "paired",
+      "room": 0,
+      "id": "A",
+      "otherRoom": 1,
+      "otherId": "Z",
+      "curtain": false
+    },
+    {
+      "name": "other",
+      "room": 0,
+      "id": "B",
+      "otherRoom": null,
+      "otherId": null,
+      "curtain": false
+    },
+    {
+      "name": "room-local",
+      "room": 1,
+      "id": "A",
+      "otherRoom": null,
+      "otherId": null,
+      "curtain": false
+    },
+    {
+      "name": "curtain",
+      "room": 0,
+      "id": "C",
+      "otherRoom": null,
+      "otherId": null,
+      "curtain": true
+    },
+    {
+      "name": "collision",
+      "room": 0,
+      "id": "16",
+      "otherRoom": null,
+      "otherId": null,
+      "curtain": false
+    }
+  ],
+  "expected": [
+    [
+      "paired",
+      0,
+      1
+    ],
+    [
+      "paired",
+      0,
+      3
+    ],
+    [
+      "paired",
+      1,
+      3
+    ],
+    [
+      "other",
+      0,
+      2
+    ],
+    [
+      "room-local",
+      1,
+      0
+    ],
+    [
+      "curtain",
+      null,
+      null
+    ],
+    [
+      "collision",
+      0,
+      4
+    ],
+    [
+      "collision",
+      0,
+      6
+    ]
+  ],
+  "collision": [
+    "16",
+    "21"
+  ]
+}

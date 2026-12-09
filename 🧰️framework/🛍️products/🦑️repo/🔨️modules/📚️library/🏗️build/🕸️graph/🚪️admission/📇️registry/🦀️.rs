@@ -69,21 +69,40 @@ pub struct RegistryAuthority {
 impl RegistryAuthority {
     /// 📖️ Reads a bounded single-link registry after establishing its original physical ancestry.
     pub fn capture(workspace: &Path,cancelled: &dyn Fn()->bool) -> Result<Self,RegistryError> {
-        Self::capture_for_owner(workspace,None,cancelled).map(|(authority,_)|authority)
+        Self::capture_with(workspace,None,cancelled).map(|(authority,_)|authority)
+    }
+
+    /// 🗃️ Captures the same authority while remembering the validated identity under the stat fingerprint of the registry file, so an unchanged settled registry is neither read nor parsed again.
+    pub fn capture_remembered(workspace: &Path, observations: &Path, cancelled: &dyn Fn()->bool) -> Result<Self,RegistryError> {
+        let _memo=source::memo::Scope::open(observations,workspace);
+        Self::capture_with(workspace,None,cancelled).map(|(authority,_)|authority)
     }
 
     /// 🎯️ Looks up one manifest in the same physically observed, fully validated owner registry.
     pub fn capture_for_owner(workspace:&Path, owner:Option<&str>, cancelled:&dyn Fn()->bool) -> Result<(Self,Option<String>),RegistryError> {
+        Self::capture_with(workspace,Some(owner),cancelled)
+    }
+
+    fn capture_with(workspace:&Path, selection:Option<Option<&str>>, cancelled:&dyn Fn()->bool) -> Result<(Self,Option<String>),RegistryError> {
+        let owner=selection.flatten();
         let ancestry = ancestry(workspace,cancelled)?;
         let directory = Workspace::new(workspace).map_err(observation_error)?;
         if Some(&directory_facts(&directory,cancelled)?) != ancestry.first() { return Err(Changed); }
         let file = file(&directory,cancelled)?;
-        let mut bytes = Vec::with_capacity(file.byte_length() as usize);
-        let actual = directory.observe_entry_bytes(&LAW.file,LAW.maximum,&file,cancelled,&mut |part|bytes.extend_from_slice(part)).map_err(observation_error)?;
-        if actual != IndexedRead::Observed { return Err(Changed); }
-        let text = std::str::from_utf8(&bytes).map_err(|_|Invalid)?;
-        let (identity,manifest) = identity_for_owner(text,owner,cancelled)?;
-        let source_digest = semio_framework_hash::sha256_hex(&bytes);
+        let remembered = if selection.is_none() { source::memo::digest(&LAW.file,&file).zip(source::memo::imports(&LAW.file,&file).and_then(|list|list.into_iter().next())) } else { None };
+        let (identity,source_digest,manifest) = match remembered {
+            Some((digest,identity)) => (identity,digest,None),
+            None => {
+                let mut bytes = Vec::with_capacity(file.byte_length() as usize);
+                let actual = directory.observe_entry_bytes(&LAW.file,LAW.maximum,&file,cancelled,&mut |part|bytes.extend_from_slice(part)).map_err(observation_error)?;
+                if actual != IndexedRead::Observed { return Err(Changed); }
+                let text = std::str::from_utf8(&bytes).map_err(|_|Invalid)?;
+                let (identity,manifest) = identity_for_owner(text,owner,cancelled)?;
+                let digest = semio_framework_hash::sha256_hex(&bytes);
+                if selection.is_none() { source::memo::remember(&LAW.file,&file,&digest,Some(&[identity.clone()])); }
+                (identity,digest,manifest)
+            }
+        };
         let authority = Self { root:workspace.into(), ancestry, file, identity, source_digest };
         authority.recheck(cancelled)?;
         Ok((authority,manifest))

@@ -30,3 +30,10 @@ test("uploads byte arrays and blobs",async()=>{
   expect(bodies).toEqual([[1,2,3],[4,5]]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("a state root that is not absolute turns the fleet tier off, so no `fl` state directory lands in the working directory",()=>{
+ const environment={SEMIO_REMOTE_CACHE_ENDPOINT:"http://10.0.0.5:6094",SEMIO_REMOTE_CACHE_ACCESS:"read-write"};
+ for(const root of ["",".","state"])expect(readFleetSettingsV1(root,environment),root).toBeUndefined();
+ const absolute=realpathSync(mkdtempSync(join(realpathSync(tmpdir()),"unit-state-")));
+ try{expect(readFleetSettingsV1(absolute,environment)?.stateDirectory).toBe(join(absolute,"fl"));}finally{rmSync(absolute,{recursive:true,force:true});}
+});

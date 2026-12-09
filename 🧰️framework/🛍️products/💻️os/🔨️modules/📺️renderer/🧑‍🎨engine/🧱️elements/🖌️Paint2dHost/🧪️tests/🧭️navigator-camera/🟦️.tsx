@@ -280,8 +280,8 @@ it("blocks Navigator recenter while its Pan projection is pending", async () => 
   await uiI18n.changeLanguage("en");
   const actions: any[] = [];
   const scene = { documentSyncJson: "{\"layers\":[]}", assetsJson: "{}", cameraJson: "{\"x\":0,\"y\":0,\"zoom\":1}", selectionJson: "[]", activeUtility: "brush", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "navigator" as const, compositeWindowId: "composite" };
-  const register = { surfaceId: "navigator", utilityId: null, read: () => ({ value: "panCanvas", generation: 1 }) };
-  const view = render(<WindowActiveUtilityContext.Provider value={register}><Paint2dHost node={{ type: "componentScene", surfaceId: "navigator", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={action => actions.push(action)} /></WindowActiveUtilityContext.Provider>);
+  const register = { surfaceId: "navigator", utilityId: null, read: () => ({ value: "panCanvas", generation: 1, revision: 1, pending: false }) };
+  const view = render(<WindowActiveUtilityContext.Provider value={register}><Paint2dHost node={{ type: "componentScene", surfaceId: "navigator", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={action => { actions.push(action); }} /></WindowActiveUtilityContext.Provider>);
   const input = view.getByRole("application", { name: "Raster navigator" });
   input.setPointerCapture = () => {}; input.hasPointerCapture = () => false;
   await act(async () => { for (const phase of ["pointerdown", "pointerup"]) input.dispatchEvent(new PointerEvent(phase, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: 10, clientY: 10 })); });
@@ -332,9 +332,9 @@ it("gates each Composite on the app tool until its scene catches up, while Pan o
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   let utility: string | null = null, overrideFor: string | null = null, tool = "paintBrush", pending = true;
-  const register = { surfaceId: "composite", utilityId: null, read: () => ({ value: utility, generation: 1 }), readTool: () => ({ value: tool, generation: 1, pending }) };
+  const register = { surfaceId: "composite", utilityId: null, read: () => ({ value: utility, generation: 1, revision: 1, pending: false }), readTool: () => ({ value: tool, generation: 1, revision: 1, pending }) };
   const scene = { documentSyncJson: '{"layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: "[]", activeUtility: "paintBrush", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "composite" as const };
-  const show = (activeUtility: string) => <>{["composite", "composite-split"].map(surfaceId => <WindowActiveUtilityContext.Provider key={surfaceId} value={{...register,surfaceId,read:()=>({value:surfaceId==="composite"&&overrideFor?overrideFor:utility,generation:1})}}><Paint2dHost node={{ type: "componentScene", surfaceId, controllerId: "raster", componentKind: "paint2d", paint2d: { ...scene, activeUtility: surfaceId==="composite"&&overrideFor?overrideFor:activeUtility } }} onAction={() => {}} /></WindowActiveUtilityContext.Provider>)}</>;
+  const show = (activeUtility: string) => <>{["composite", "composite-split"].map(surfaceId => <WindowActiveUtilityContext.Provider key={surfaceId} value={{...register,surfaceId,read:()=>({value:surfaceId==="composite"&&overrideFor?overrideFor:utility,generation:1,revision:1,pending:false})}}><Paint2dHost node={{ type: "componentScene", surfaceId, controllerId: "raster", componentKind: "paint2d", paint2d: { ...scene, activeUtility: surfaceId==="composite"&&overrideFor?overrideFor:activeUtility } }} onAction={() => {}} /></WindowActiveUtilityContext.Provider>)}</>;
   const view = render(show("paintBrush"));
   const hosts = [...view.container.querySelectorAll<HTMLElement>('[data-view-mode="composite"]')];
   expect(hosts).toHaveLength(2);
@@ -351,6 +351,7 @@ it("gates each Composite on the app tool until its scene catches up, while Pan o
 
 it("a Viewer image exposes camera navigation without editing controls", async () => {
   await uiI18n.changeLanguage("en");
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const actions: any[] = [];
   const scene = { documentSyncJson: '{"schema":"raster.document","layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: "[]", activeUtility: "panCanvas", brushSize: 12, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 512, height: 512, bilinear: true } }, viewMode: "viewer" as const, compositeWindowId: "forged" };
   const view = render(<Paint2dHost node={{ type: "componentScene", surfaceId: "image", controllerId: "1", componentKind: "paint2d", paint2d: scene }} onAction={action => { actions.push(action); }} />);

@@ -794,3 +794,37 @@ for (const phase of ["typed", "committed"] as const) it(`keeps a ${phase} draft 
   expect(replaced.value).toBe("kept");
   expect(replaced.hasAttribute("data-draft-dirty")).toBe(false);
 });
+
+import sharedDraft from "../🧫️fixtures/♿️editable-controls/👯️shared-draft.json";
+
+it("keeps showing the typed draft in the window that stays after another window of the same draft target closes", () => {
+  const store = new UiDocumentStore("shared-draft");
+  const intents: any[] = [];
+  const context = { store, onAction: () => {}, onIntent: (intent: unknown) => { intents.push(intent); return new Promise<InputOutcomeV1>(() => {}); } };
+  const node = (id: number) => ({ id, key: `cell-${id}`, component: { type: "input", kind: "text", value: sharedDraft.published, commit: "blur", draftTarget: sharedDraft.draftTarget, publicationRevision: sharedDraft.revision }, disabled: false, children: [], layout: { kind: "leaf", width: "hug", height: "hug" }, style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" }, accessibility: { label: `Cell ${id}`, description: null, live: "off", shortcut: null, hidden: false }, bindings: [{ trigger: "commit", action: { scope: "csv", name: "set-cell", version: 1 }, args: { row: 0, column: 0, revision: "0" } }] });
+  store.loadSnapshot({ surface: "shared-draft", revision: 1, root: 1, layoutEpoch: 0n, nodes: [node(1), node(2)] } as any);
+  const first = render(createElement(UiNodeView, { store, id: 1, context }));
+  const second = render(createElement(UiNodeView, { store, id: 2, context }));
+  second.unmount();
+  const control = first.getByRole("textbox", { name: "Cell 1" }) as HTMLInputElement;
+  fireEvent.change(control, { target: { value: sharedDraft.typed } });
+  expect(control.value).toBe(sharedDraft.expected.shownAfterTyping);
+  expect(control.hasAttribute("data-draft-dirty")).toBe(sharedDraft.expected.dirtyAfterTyping);
+  fireEvent.blur(control);
+  expect(intents.map((intent) => ({ input: intent.input }))).toEqual(sharedDraft.expected.commits);
+});
+
+it("keeps the typed draft when a node replaces another node of the same draft target", () => {
+  const store = new UiDocumentStore("replacing-draft");
+  const intents: any[] = [];
+  const context = { store, onAction: () => {}, onIntent: (intent: unknown) => { intents.push(intent); return new Promise<InputOutcomeV1>(() => {}); } };
+  const node = (id: number) => ({ id, key: `cell-${id}`, component: { type: "input", kind: "text", value: sharedDraft.published, commit: "blur", draftTarget: sharedDraft.draftTarget, publicationRevision: sharedDraft.revision }, disabled: false, children: [], layout: { kind: "leaf", width: "hug", height: "hug" }, style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" }, accessibility: { label: "Cell", description: null, live: "off", shortcut: null, hidden: false }, bindings: [{ trigger: "commit", action: { scope: "csv", name: "set-cell", version: 1 }, args: { row: 0, column: 0, revision: "0" } }] });
+  store.loadSnapshot({ surface: "replacing-draft", revision: 1, root: 1, layoutEpoch: 0n, nodes: [node(1), node(2)] } as any);
+  const view = render(createElement(UiNodeView, { key: "first", store, id: 1, context }));
+  view.rerender(createElement(UiNodeView, { key: "second", store, id: 2, context }));
+  const control = view.getByRole("textbox", { name: "Cell" }) as HTMLInputElement;
+  fireEvent.change(control, { target: { value: sharedDraft.replacement.typed } });
+  expect(control.value).toBe(sharedDraft.replacement.expected.shownAfterTyping);
+  fireEvent.blur(control);
+  expect(intents.map((intent) => ({ input: intent.input }))).toEqual(sharedDraft.replacement.expected.commits);
+});

@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-library-build-unit-inventory"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Physical source names for the authored compilation-unit languages"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-library-build-unit-inventory"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-process-stdio = { path = "../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
+semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

@@ -7,7 +7,7 @@ import {landLiveLawsV1} from "../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 const python=testPythonV1();
-const rules=readTestFilePolicyV1({...readTestFilePolicyV1(),needs:{system:{},conditions:fixture.conditions,files:fixture.files}});
+const rules=readTestFilePolicyV1({...readTestFilePolicyV1(),needs:{system:{},conditions:fixture.conditions,sources:[],files:fixture.files}});
 
 test("which test files only the live checkout can verify: the rule, the language-agnostic table and the independent Python implementation agree",()=>{
  const rows=fixture.cases;

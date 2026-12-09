@@ -7,6 +7,7 @@ import {dirname,join,resolve} from "node:path";
 import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {codeDigestV1} from "../../../🩺️attest/🟦️.ts";
 import {codeDirectoryV1,existingCompanionsV1,importClosureV1,moduleSourcesV1,publishCodeSnapshotV1,sealCodeV1,sealCompanionsV1,storeCodeDirectoryV1,verifyCodeSnapshotV1} from "../../../🛡️resilience/🟦️.ts";
+import {parseTopologyArgumentsV1} from "../../⌨️command/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {kitDirectoryV1,kitFilesV1,maintainKitV1,publishKitV1,refreshKitV1,verifyKitV1} from "../🟦️.ts";
 
@@ -410,8 +411,22 @@ test("a failure of another kind keeps its own exit code and message, a success p
  expect(quiet.code).toBe(0);expect(quiet.out).toContain("HANDLED");
 });
 
+test.skipIf(process.platform==="win32")("every topology call of a new machine carries the resolved store address, which the topology command accepts for each operation that the scripts run",()=>{
+ const wrapper=shellText.split("\n").find(line=>line.startsWith("fleet() {"))!;
+ const operations=[...new Set([...shellText.matchAll(/\bfleet ([a-z-]+) --group /gu)].map(match=>match[1]!))].sort();
+ expect(operations).toEqual(["facts","mount-plan","server-plan","worker-service"]);
+ for(const operation of operations){
+  const run=Bun.spawnSync([bash,"-c",`skew_guard(){ "$@"; }\nrun_as(){ shift; printf '%s\\n' "$@"; }\nWORKTREE=/ TOPOLOGY_RELATIVE=t STORE_ORIGIN=g1-server NFS_HOST=192.0.2.7\n${wrapper}\nfleet ${operation} --group g1`]);
+  const args=run.stdout.toString().trim().split("\n").slice(1);
+  expect(args).toEqual([operation,"--addresses","g1-server=192.0.2.7","--group","g1"]);
+  expect(parseTopologyArgumentsV1(args).values["--addresses"]).toBe("g1-server=192.0.2.7");
+ }
+ expect(shellText.match(/--addresses/gu)).toHaveLength(1);
+ expect(powershellText.match(/'--addresses'/gu)).toHaveLength(1);
+});
+
 test("the guard wraps both fleet entry points and the missing boot program counts as old code; the overlay runs before the first fleet call, and only the documented exit code 5 is new",()=>{
- expect(shellText).toContain('fleet() { (cd "$WORKTREE" && skew_guard run_as repo "$WORKTREE/$TOPOLOGY_RELATIVE/📜️script.ts" "$@"); }');
+ expect(shellText).toContain('fleet() { local operation=$1; shift; (cd "$WORKTREE" && skew_guard run_as repo "$WORKTREE/$TOPOLOGY_RELATIVE/📜️script.ts" "$operation" --addresses "$STORE_ORIGIN=$NFS_HOST" "$@"); }');
  expect(shellText).toContain('"$FLEET_REPLICA_DIRECTORY/📜️script.ts" "$operation" "$@"); }');
  expect(shellText).toContain('[ -n "$ENTRY_PROGRAM" ] || skew_fail');
  expect(shellText.indexOf("\noverlay_code\n")).toBeGreaterThan(0);

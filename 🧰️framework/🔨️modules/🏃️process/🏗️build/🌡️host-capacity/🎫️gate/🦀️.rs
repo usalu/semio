@@ -10,7 +10,7 @@ mod publication;
 #[path = "../../../🧬️record-schema/🦀️.rs"]
 mod record_schema;
 
-static HOST_SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("capacity contract"));
+static HOST_SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🗜️runtime/🔣️.json")).expect("capacity contract"));
 
 struct Layout {
     lock: String, owner: String, exclusive_lock: String, exclusive_protocol: String, grants: String, queue: String, growth_worker:String, need_worker:String, phase_worker:String,
@@ -36,7 +36,10 @@ static LAYOUT: LazyLock<Layout> = LazyLock::new(|| {
 });
 static SERIAL: AtomicU64 = AtomicU64::new(0);
 
-fn invalid() -> io::Error { io::ErrorKind::InvalidData.into() }
+fn invalid() -> io::Error { if std::env::var_os("SEMIO_DEBUG_INVALID").is_some() { eprintln!("INVALID {}", std::backtrace::Backtrace::force_capture()); } io::ErrorKind::InvalidData.into() }
+
+/// 🗣️ A custody refusal that names its cause in English and German.
+fn refusal(english: &str, german: &str) -> io::Error { io::Error::new(io::ErrorKind::InvalidData, format!("{english} / {german}")) }
 
 fn bounded(path: &Path) -> io::Result<()> {
     if path.to_str().is_some_and(|text| text.encode_utf16().count() <= 256) { Ok(()) }
@@ -200,8 +203,10 @@ impl LedgerTransaction {
         {
             return Err(invalid());
         }
-        if let Some(current) = self.read_grant(id)? {
-            return if current == grant { Ok(()) } else { Err(io::ErrorKind::AlreadyExists.into()) };
+        match self.read_grant_isolated(id)? {
+            rows::GrantRead::Current(current, _) => return if current == grant { Ok(()) } else { Err(io::ErrorKind::AlreadyExists.into()) },
+            rows::GrantRead::Foreign => return Err(io::ErrorKind::AlreadyExists.into()),
+            rows::GrantRead::Absent => {}
         }
         if self.conflicts_with_attached_root(id, &grant)? {
             return Err(io::Error::new(io::ErrorKind::WouldBlock, "An attached process tree overlaps the requested grant holder"));
@@ -233,6 +238,13 @@ impl LedgerTransaction {
     }
 }
 
+#[path = "🌱️growth-worker/🦀️.rs"]
+pub mod growth_protocol;
+
+#[path = "⚓️anchor/🦀️.rs"]
+mod anchor;
+pub use anchor::BootAnchor;
+
 #[path = "📋️rows/🦀️.rs"]
 mod rows;
 use rows::{grant_id, parse_record};
@@ -247,9 +259,11 @@ mod roster;
 pub use roster::Roster;
 pub use serde_json::Value;
 
+#[path = "🫳️holder-lend/🦀️.rs"]
+mod holder_lend;
 #[path = "📜️receipt/🦀️.rs"]
 mod receipt;
-pub use receipt::{AttachmentMeter,fixed_rebuild_scope,CommandScope,ScopeError,ScopedOutcome,AdmissionReceipt, BorrowedAdmission, BorrowError, BorrowPurpose, ExecuteError, Finished, HolderSample, MonitorPolicy, Minimum, Stop};
+pub use receipt::{AttachmentMeter,borrowable_parent,fixed_rebuild_scope,CommandScope,ScopeError,ScopedOutcome,AdmissionReceipt, BorrowedAdmission, BorrowError, BorrowPurpose, ExecuteError, Finished, HolderSample, MonitorPolicy, Minimum, Stop};
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

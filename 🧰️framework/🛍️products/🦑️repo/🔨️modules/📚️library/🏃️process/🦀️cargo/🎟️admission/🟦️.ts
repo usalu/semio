@@ -1,52 +1,29 @@
-import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import{appendCargoProfileSelectorsV1}from"../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
-import{withPlannedTestWorkersV1}from"../../../🏗️build/🌡️host-capacity/🧪️workers/🟦️.ts";
-import{withCompilerWorkspaceSharedWriteV1}from"../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
-import {resolve,relative,basename} from "node:path";
+import {relative,resolve} from "node:path";
 import {getWorkspaceRoot} from "../../../🗂️workspaces/🟦️.ts";
 import {cargoPackageSelectionsNearV1,cargoWorkspaceForManifest,prepareCargoWorkspaceInvocation} from "../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import {repositoryCargoPreparationStorageV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
-import {cargoNextestAvailableV1,repositoryCargoTestPolicyV1} from "../🔣️policy/🟦️.ts";
-import {packageTestBudgetMs} from "../⏱️budget/🟦️.ts";
-import {TEST_LEVELS,type TestLevel} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
-import {scriptInvocationEnvironment,createIssuedResourceControlV1,createRequestedIssuedResourceControlV1,createRenewableIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {withRepositoryCargoInputsV1,repositoryCargoNetworkV1} from "../📥️dependencies/🟦️.ts";
+import {createIssuedResourceControlV1,createRenewableIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,scriptInvocationEnvironment,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {buildPreparationBudgetMs,progressDeadlinePolicyV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import {readBuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
-import {OwnedCommandFailure} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import {launchRepositoryCargoV1,readRepositoryCargoLaunchV1,repositoryCargoPlanningPortV1,repositoryCargoSourceMemoV1} from "../🚪️launcher/🟦️.ts";
-import {join} from "node:path";
-import {runCargoTestsV1,runCargoLintV1,cargoTestCompilerArgumentsV1,cargoLintPlanV1,type CargoTestAdmissionV1,type CargoTestPolicyV1,type CargoTestRequestV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import {runNativeCargoTestsV1,runNativeCargoWordsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {withRepositoryCompilerLaneV1} from "./../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
-import {repositoryCargoConfigurationStepArgumentsV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🟦️.ts";
+import {join} from "node:path";
+import {readFileSync} from "node:fs";
+import type {BuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
+import {renderCargoProfileConfigurationV1,type CargoProfilePolicyRequestV1} from "../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
+import {rustupHostTripleV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🦀️rustup/🖥️host/🟦️.ts";
+import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 
-async function execute(request:CargoTestRequestV1,policy:CargoTestPolicyV1,workspace:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,lint:boolean,assertion?:CargoTestAdmissionV1["assertion"]):Promise<void>{
- requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);
- const control=createRequestedIssuedResourceControlV1(phaseControl,policy.buildBudgetMs),network=repositoryCargoNetworkV1(invocation,workspace);
- await withRepositoryCompilerLaneV1(workspace,policy.mode,control,scriptInvocationEnvironment(invocation,request.environment??process.env),{crates:request.packages,unitCache:!lint&&!policy.coveragePath},async (store,actualPhase)=>{
-  requireIssuedResourceControlInvocationV1(actualPhase,invocation);requireIssuedResourceControlRefinementV1(control,actualPhase);checkResourceLeaseControl(actualPhase);
-  const nextest=lint?policy.nextest:cargoNextestAvailableV1(store.environment);if(!lint&&!nextest)throw Error("Prepared pinned Cargo test runner required");
-  const bounded={...policy,nextest,targetDirectory:store.environment.CARGO_TARGET_DIR!,buildDirectory:store.buildDirectory,artifactDirectory:store.captureDirectory,...(policy.coveragePath?{coveragePath:join(store.captureDirectory,basename(policy.coveragePath))}: {})};
-  await(lint?runCargoLintV1:runCargoTestsV1)({...request,environment:store.environment},bounded,{workspaceRoot:workspace,control:actualPhase,storage:store.storage,sourceBoundary:store.sourceBoundary,planningPort:repositoryCargoPlanningPortV1(store),sourceMemo:repositoryCargoSourceMemoV1(store),...(lint?{}:{assertion:(run,assertionControl)=>withPlannedTestWorkersV1("cargo-test",request.environment??process.env,relative(workspace,policy.manifestPath),()=>assertion?assertion(run,assertionControl):run(),policy.assertionThreads,()=>{})}),withCargoInputs:(compiler,body)=>withRepositoryCargoInputsV1({invocation,consumption:{kind:"compiler",producer:"artifact",operation:lint?"clippy":"test"},workspace,cwd:compiler.cwd,manifest:compiler.manifest,args:compiler.arguments,network,control:compiler.control,storage:store.storage,environment:compiler.environment},input=>body({arguments:input.selections[0]!.arguments,environment:input.environment,control:input.control,writer:(control,run)=>withCompilerWorkspaceSharedWriteV1(store.storage,machinePathV1(workspace,".cache/b/l/m/data"),control,run),admit:args=>repositoryCargoConfigurationStepArgumentsV1(input.selections[0]!.configuration,args)}))});
-  checkResourceLeaseControl(actualPhase);
- });checkResourceLeaseControl(control);
-}
-/** 🧪️ Composes original repository caller authority with one bounded compiler backing. */
-export function runRepositoryCargoTestsV1(request:CargoTestRequestV1,policy:CargoTestPolicyV1,workspace:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,assertion?:CargoTestAdmissionV1["assertion"]):Promise<void>{return execute(request,policy,workspace,invocation,phaseControl,false,assertion);}
-/** 🛠️ Composes original Clippy authority with the same bounded backing and selected Source admission. */
-export function runRepositoryCargoLintV1(request:CargoTestRequestV1,policy:CargoTestPolicyV1,workspace:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<void>{return execute(request,policy,workspace,invocation,phaseControl,true);}
-
-/** 🦀️ Executes one exact compiler command through the canonical issued launcher in the shared compiler store, failing on a nonzero Cargo status.
- * @see ../🚪️launcher/🟦️.ts */
+/** 🦀️ Executes one exact compiler command as `repo cargo --store=<store> --configuration=<mode> -- <args>`, the native verb that owns the Cargo ingress, tool registry, capacity grant, progress and cancellation; fails with the exact status of a failed Cargo.
+ * @see ../🛤️native/🧬️schema/capture.json the contract of `repo cargo --capture` */
 export async function runRepositoryCargoCommandV1(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,workspace:string,args:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>,maximumMilliseconds:number,emit=true,store:"shared"|"isolated"="shared"):Promise<void>{
- requireIssuedResourceControlInvocationV1(phaseControl,invocation);const mode=readBuildMode(environment.SEMIO_BUILD_MODE),request=readRepositoryCargoLaunchV1(["--store="+store,"--configuration="+mode,"--",...args],{...environment,SEMIO_BUILD_MODE:mode}),status=emit?await launchRepositoryCargoV1(invocation,phaseControl,workspace,request,cwd,environment,{maximumMilliseconds,output:"stream"}):await launchRepositoryCargoV1(invocation,phaseControl,workspace,request,cwd,environment,{maximumMilliseconds,output:"capture",limits:{maximumBytes:16777216,maximumLines:65536},consume:async result=>{if(result.status!==0||result.signal!==null)throw new OwnedCommandFailure("cargo:command",{version:1,status:result.status,signal:result.signal});return result.status;}});
- if(status!==0)throw new OwnedCommandFailure("cargo:command",{version:1,status,signal:null});
+ requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);
+ const mode=readBuildMode(environment.SEMIO_BUILD_MODE);
+ await runNativeCargoWordsV1("cargo:command",["cargo","--store="+store,"--configuration="+mode,"--",...args],cwd,{...environment,SEMIO_BUILD_MODE:mode},{signal:phaseControl.signal,stream:emit,maximumMilliseconds});
 }
 
-/** ▶️ Composes selected repository workspace preparation with explicit neutral Cargo execution. */
-export async function runRepositoryCargoTests(packages:string[],cwd:string,invocation:ScriptInvocation,extraArgs:string[]=[],env:Readonly<Record<string,string|undefined>>=process.env,assertion?:CargoTestAdmissionV1["assertion"]):Promise<void>{
+/** ▶️ Prepares the selected repository workspaces and runs the tests of the named packages as one `repo cargo test` per Cargo workspace scope, the manifest of the first package of the scope. */
+export async function runRepositoryCargoTests(packages:string[],cwd:string,invocation:ScriptInvocation,extraArgs:string[]=[],env:Readonly<Record<string,string|undefined>>=process.env):Promise<void>{
   const phaseControl=createIssuedResourceControlV1(invocation,"cargo:repository-tests",0);checkResourceLeaseControl(phaseControl);
   const repository=getWorkspaceRoot(), rows=cargoPackageSelectionsNearV1(repository,join(cwd,"Cargo.toml"),packages);
   const manifests=rows.length?[...new Set(rows.map(row=>row.manifest))]:[relative(repository,join(cwd,"Cargo.toml"))];
@@ -56,8 +33,13 @@ export async function runRepositoryCargoTests(packages:string[],cwd:string,invoc
     const manifest=resolve(repository,manifests[0]!),names=rows.filter(row=>manifests.includes(row.manifest)).map(row=>row.name);
     await prepareCargoWorkspaceInvocation(repositoryCargoPreparationStorageV1(repository),repository,["test","--manifest-path",manifest,...names.flatMap(name=>["-p",name])],cwd,scriptInvocationEnvironment(invocation,env),createRenewableIssuedResourceControlV1(phaseControl,progressDeadlinePolicyV1("native-child",0,env,{maximumMilliseconds:buildPreparationBudgetMs(env)}),0));
     checkResourceLeaseControl(phaseControl);
-    const policy=repositoryCargoTestPolicyV1(manifest,cwd,env);
-    await runRepositoryCargoTestsV1({manifestPath:manifest,packages:names,cwd,extraArgs,environment:env},{...policy,assertionBudgets:names.length?Object.fromEntries(TEST_LEVELS.map(value=>[value,packageTestBudgetMs(names,value,env)])) as Record<TestLevel,number>:policy.assertionBudgets},repository,invocation,phaseControl,assertion);checkResourceLeaseControl(phaseControl);
+    await runNativeCargoTestsV1({manifestPath:manifest,packages:names,cwd,extraArgs,environment:env,signal:invocation.control.signal,remainingMilliseconds:invocation.control.remainingMilliseconds});checkResourceLeaseControl(phaseControl);
   }
 }
 
+
+/** 🎚️ Renders the inline `--config profile.<mode>.*` selectors of one Cargo operation on the workspace that owns `manifest`, by the same policy the compiler ingress applies: the repository workspaces carry their authored package constraints, any other workspace is isolated. */
+export function cargoProfileSelectorsV1(workspace:string,manifest:string,mode:BuildMode,operation:CargoProfilePolicyRequestV1["operation"]):readonly string[]{
+ const owner=cargoWorkspaceForManifest(workspace,relative(workspace,resolve(workspace,manifest))).manifest,document=runtimeParseTomlV1(readFileSync(join(workspace,owner),"utf8")) as {workspace?:{metadata?:{semio?:{repository?:unknown}}}};
+ return renderCargoProfileConfigurationV1({version:1,mode,target:rustupHostTripleV1(process.platform,process.arch),producer:"artifact",operation},owner,document.workspace?.metadata?.semio?.repository===undefined?"isolated":"repository").selectors;
+}

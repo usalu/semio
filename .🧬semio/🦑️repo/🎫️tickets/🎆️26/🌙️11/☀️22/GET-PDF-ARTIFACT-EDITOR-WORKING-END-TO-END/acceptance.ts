@@ -119,9 +119,9 @@ let componentReceipt: unknown;
 try {
   if (stages.includes("gates")) {
     await run("gates", "acceptance-matrix-contract", ["repo", "tools", "exec", "--light", "node", "--", "--test", join(here, "acceptance-coverage.test.mjs")]);
-    const proofTests = ["worker-core-network.test.ts", "worker-cdp.test.ts", "proof-receipt.test.ts", "retirement-proof.test.ts", "acceptance-native.test.ts", "connected-runtime-path.test.ts"];
+    const proofTests = ["worker-core-network.test.ts", "worker-cdp.test.ts", "proof-receipt.test.ts", "retirement-proof.test.ts", "acceptance-native.test.ts", "connected-runtime-path.test.ts", "pdf-custody.test.ts", "native-pdf-custody.test.ts", "connected-pdf-fresh.test.ts", "connected-pdf-catalog.test.ts"];
     await run("gates", "browser-proof-contract", ["repo", "tools", "exec", "--light", "bun", "--", "test", ...proofTests.map(file => join(here, file))]);
-    for (const target of ["check", "build", "test"]) await run("gates", `repo-stdio-pdf-${target}`, ["repo", "--tool=semio", "--workers=off", "run", `@semio-tech/stdio-pdf:${target}`, "--lang=en", "--parallel=1"]);
+    for (const target of ["check", "build", "test"]) await run("gates", `repo-stdio-pdf-${target}`, ["repo", "--tool=semio", "--workers=off", "run", `@semio-tech/stdio-pdf:${target}`, "--language=en", "--parallel=1"]);
     await run("gates", "typecheck-harness", ["repo", "capacity", "run", "--memory=3584", "--", process.execPath, join(here, "typecheck-pdf-harness.ts"), ...["acceptance.ts", "journey-kit.ts", ...suites.map(suite => suite.source), "serve-pdf-native.ts", "probe-connected-pdf-peers.ts", "probe-pdf-live-export.ts", "run-connected-pdf-native.ts", "connected-pdf-owner.ts"].map(file => join(here, file))]);
     const nativeGate = "cargo-pdf-native";
     const contractGate = "cargo-stdio-contract-editing-details";

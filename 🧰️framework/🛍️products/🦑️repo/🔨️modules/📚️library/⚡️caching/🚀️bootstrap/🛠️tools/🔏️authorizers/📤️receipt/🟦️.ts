@@ -5,6 +5,7 @@ import {dirname,join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import snapshotPolicy from "../📦️snapshot/🔣️policy.json" with {type:"json"};
 import {compileJsonSchemaSubset,validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🔏️ Actual compiled bytes and their frozen source census belong to one release toolkit. */
 export interface NxAuthorizerReceiptV1 {readonly version:1;readonly mode:"release";readonly sourceSha256:string;readonly entry:"semio-authorizers.mjs";readonly outputs:readonly {readonly path:"semio-authorizers.mjs";readonly sha256:string}[];}
@@ -24,10 +25,10 @@ const authorizerFileStamp=(status:BigIntStats)=>[status.dev,status.ino,status.mo
 /** 🔐️ Streams only the compiler-admitted original authorizer body and rechecks its descriptor and name. */
 export function observeNxAuthorizerBundleV1(directory:string,check:()=>void=()=>{}):Readonly<{sha256:string;stamp:string}>{
  check();const path=originalAuthorizerPath(directory,"semio-authorizers.mjs"),before=lstatSync(path,{bigint:true});
- if(!before.isFile()||before.isSymbolicLink()||before.size>BigInt(snapshotPolicy.maximumOutputBytes))throw Error("Original bounded authorizer module required");
+ if(!before.isFile()||before.isSymbolicLink()||before.size>BigInt(snapshotPolicy.maximumOutputBytes))throw refuseCachingV1("invalid","bootstrap.original-bounded-authorizer-module-required");
  const stamp=authorizerFileStamp(before),fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
  try{
-  check();if(authorizerFileStamp(fstatSync(fd,{bigint:true}))!==stamp)throw Error("Original authorizer descriptor required");
+  check();if(authorizerFileStamp(fstatSync(fd,{bigint:true}))!==stamp)throw refuseCachingV1("invalid","bootstrap.original-authorizer-descriptor-required");
   const digest=createHash("sha256"),bytes=Buffer.allocUnsafe(Math.min(Number(before.size),65536));
   for(let offset=0;offset<Number(before.size);){check();const count=readSync(fd,bytes,0,Math.min(bytes.length,Number(before.size)-offset),offset);if(count===0)throw descriptorRefusalV1("immutable",path,{en:"Authorizer module",de:"Autorisierungsmodul"});digest.update(bytes.subarray(0,count));offset+=count;}
   check();if(authorizerFileStamp(fstatSync(fd,{bigint:true}))!==stamp||authorizerFileStamp(lstatSync(path,{bigint:true}))!==stamp)throw descriptorRefusalV1("immutable",path,{en:"Authorizer module",de:"Autorisierungsmodul"});return{sha256:digest.digest("hex"),stamp};

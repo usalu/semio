@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.command-code-style/v1",
+  "title": "Code-style command vectors",
+  "description": "Plans of the `lint` command recorded from the retired TypeScript command: the stdout lines and every tool call, in order.",
+  "type": "object",
+  "required": ["cases"],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "segments", "stdout", "calls"],
+        "additionalProperties": false,
+        "properties": {
+          "command": {"const": "lint"},
+          "segments": {"type": "array", "items": {"type": "string"}},
+          "stdout": {"type": "array", "items": {"type": "string"}},
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["tool", "arguments"],
+              "additionalProperties": false,
+              "properties": {"tool": {"type": "string"}, "arguments": {"type": "array", "items": {"type": "string"}}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "variant": "en1995",
+  "defaultMode": "members",
+  "modes": [
+    {
+      "id": "members",
+      "windows": ["outliner", "properties", "viewport", "notch", "kmod", "checks", "diagrams"],
+      "signature": ["notch", "kmod"]
+    },
+    {
+      "id": "connections",
+      "windows": ["fasteners", "viewport", "diagrams", "properties", "outliner", "checks"],
+      "signature": ["fasteners"]
+    },
+    {
+      "id": "fire",
+      "windows": ["properties", "outliner", "charring", "diagrams", "viewport", "checks"],
+      "signature": ["charring"]
+    }
+  ],
+  "signatureWindowIds": {
+    "notch": "norm-en1995-notch",
+    "kmod": "norm-en1995-kmod",
+    "fasteners": "norm-en1995-fasteners",
+    "charring": "norm-en1995-charring"
+  },
+  "devices": ["desktop", "tablet", "mobile"]
+}

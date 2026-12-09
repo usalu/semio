@@ -1,5 +1,5 @@
-//! 📚️ Example demo for stdio.semio. 🚧 scaffolded by W1b — a trivial hex-encoded instance,
-//! matching gif's own demo convention (a short marker, not a fully worked-out document).
+//! 📚️ Example demo for stdio.semio — the envelope's own `demo_semio_snapshot()` (a flow pipeline wrapped in the `stdio.semio` envelope),
+//! shipped as its genuine `print_dsl` text and `encode_pack` bytes, the same documents as the `🌐️envelope` example.
 
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;

@@ -32,7 +32,7 @@ test("scheduler receipt: holds exactly while sources, compiler identity and exec
 test("the standalone compiler wrapper receipt covers both physical process owners",()=>{
  const manifest=join(import.meta.dir,"../..","📦️packages","🦀️rust","Cargo.toml");
  const inputs=schedulerInputsV1(manifest);
- expect(new Set(inputs).size).toBe(9);
+ expect(new Set(inputs).size).toBe(10);
  const sources=inputs.map(path=>readFileSync(path,"utf8"));
  for(const witness of ["wait_without_reaping","ChildJob::spawn","pub struct ChildJob","CreateJobObjectW","graceMilliseconds"]){
   expect(sources.some(source=>source.includes(witness))).toBe(true);

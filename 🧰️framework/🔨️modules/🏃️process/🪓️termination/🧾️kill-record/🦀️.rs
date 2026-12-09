@@ -40,19 +40,40 @@ fn ids() -> (u32, u32, String) {
 #[cfg(windows)]
 fn ids() -> (u32, u32, String) { (0, 0, "user".into()) }
 
+/// 🧾️ The directory of the journal: the host capacity directory of the user (`SEMIO_HOST_CAPACITY_DIRECTORY`, else the cache of the platform below `semio/host-capacity`) and `stop-requests`, the very one the TypeScript reader resolves (`stopRequestDirectoryV1`); never below the temporary directory, which differs per environment and is wiped.
+/// @see ../../🎛️owned-execution/🪦️death-note/🟦️.ts
+pub fn journal_directory(get: &dyn Fn(&str) -> Option<String>) -> std::path::PathBuf {
+    let present = |name: &str| get(name).filter(|value| !value.is_empty());
+    let home = present("HOME").or_else(|| present("USERPROFILE")).unwrap_or_default();
+    let base = if let Some(over) = present("SEMIO_HOST_CAPACITY_DIRECTORY") { return std::path::PathBuf::from(over).join(DIRECTORY); }
+    else if cfg!(target_os = "macos") { std::path::PathBuf::from(&home).join("Library").join("Caches") }
+    else if cfg!(windows) { present("LOCALAPPDATA").map_or_else(|| std::path::PathBuf::from(&home).join("AppData").join("Local"), std::path::PathBuf::from) }
+    else { present("XDG_CACHE_HOME").filter(|value| std::path::Path::new(value).is_absolute()).map_or_else(|| std::path::PathBuf::from(&home).join(".cache"), std::path::PathBuf::from) };
+    base.join("semio").join("host-capacity").join(DIRECTORY)
+}
+
 /// 📝️ Notes before it is sent that this process sends `signal` (`TERM`, `KILL`, ...) to `target` (a pid, or minus a process group) for `reason`; never fails the signal.
 pub fn record_kill(target: i32, signal: &str, reason: &str) {
     static SEQUENCE: AtomicU32 = AtomicU32::new(0);
-    let (_, ppid, uid) = ids();
+    let (_, ppid, _) = ids();
     let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis());
     let command = std::env::args().collect::<Vec<_>>().join(" ").chars().take(300).collect::<String>();
-    let directory = std::env::temp_dir().join("semio-repo").join(uid).join(DIRECTORY);
+    let directory = journal_directory(&|name| std::env::var(name).ok());
     let line = kill_record_json(at, std::process::id(), ppid, &command, reason, Some(target), Some(&format!("SIG{signal}")));
     let _ = std::fs::create_dir_all(&directory).and_then(|()| std::fs::write(directory.join(format!("{at}-{}-{}.json", std::process::id(), SEQUENCE.fetch_add(1, Relaxed))), line));
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_journal_directory_ignores_the_temporary_directory_and_honours_the_override() {
+        let env = |pairs: &'static [(&'static str, &'static str)]| move |name: &str| pairs.iter().find(|(key, _)| *key == name).map(|(_, value)| value.to_string());
+        assert_eq!(super::journal_directory(&env(&[("SEMIO_HOST_CAPACITY_DIRECTORY", "/state"), ("TMPDIR", "/a")])), std::path::PathBuf::from("/state/stop-requests"));
+        assert_eq!(super::journal_directory(&env(&[("SEMIO_HOST_CAPACITY_DIRECTORY", "/state"), ("TMPDIR", "/b")])), std::path::PathBuf::from("/state/stop-requests"));
+        let plain = super::journal_directory(&env(&[("HOME", "/home/u"), ("TMPDIR", "/a")]));
+        assert!(plain.ends_with("semio/host-capacity/stop-requests") && !plain.starts_with("/a"));
+    }
+
     #[test]
     fn writes_the_lines_of_the_shared_fixture() {
         let cases = include_str!("../../🎛️owned-execution/🪦️death-note/🧪️tests/🧫️kill-record/cases.tsv");

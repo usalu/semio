@@ -3,12 +3,12 @@
 # #region 🔖️Header
 # Zero-touch macOS/Linux bootstrap: the native C/C++ toolchain (apt-get, dnf, pacman, zypper or Homebrew; pinned Zig when Linux cannot install packages), the Node.js
 # the build tool runs on (`package.json` engines.node), rustup with the `rust-toolchain.toml` pin, .NET, and uv,
-# then the `repo` launcher built from the checkout (it provisions the pinned JavaScript runtime itself, so no Bun is installed here),
+# then the `repo` launcher built from the checkout (it provisions the pinned JavaScript runtime itself, so no Bun is installed here), `repo dependencies ensure` (the planner of the first `repo run` imports `typescript` from the dependency scopes, so the native stage of a worker whose install was lost heals itself),
 # the dependency scopes (`repo dependencies sync --all`, as the CI jobs of a fresh checkout do: the planner of every later `repo run` imports `typescript` from them) and `workspace:setup`. Every downloaded installer is pinned and sha256-verified before it runs,
 # from `🧬️schema/🔣️.json` next to this script; the runtime pins live in the launcher registry.
 # 🧭️Invoke from a fresh clone: `bash "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh" setup` (full
-# bootstrap); `repo ./📜️script.ts setup native rust` installs only Rust and its C/C++ compiler.
-# `repo ./📜️script.ts setup native node` (`… 🐚️.sh node`) installs only the pinned Node.js.
+# bootstrap); `repo setup native rust` installs only Rust and its C/C++ compiler.
+# `repo setup native node` (`… 🐚️.sh node`) installs only the pinned Node.js.
 # Every step probes before it installs and never writes user-global tool configuration.
 # Native setup is rooted here and does not depend on devcontainer scripts.
 # #endregion 🔖️Header
@@ -853,6 +853,32 @@ rustup_attempt_owned() {
   IFS= read -r saved < "$receipt" && [ "$saved" = "$toolchain" ]
 }
 
+# 📌️ The rustup arguments, one per line, that install exactly the toolchain `rust-toolchain.toml` pins (channel, profile, components, targets), so a machine with no rustup default never has to choose one. A missing or channel-less file is a source-level wait: the checkout is not replicated yet, and the line names the file in the form the readiness retry recognises.
+# @see https://rust-lang.github.io/rustup/overrides.html#the-toolchain-file
+rust_toolchain_install_arguments() {
+  local file channel profile line item list
+  file="$(pwd -P)/rust-toolchain.toml"
+  if [ ! -f "$file" ] || [ -L "$file" ]; then
+    log "ENOENT: no such file or directory, stat '$file' (the checkout is not replicated yet / die Arbeitskopie ist noch nicht repliziert)"
+    return 1
+  fi
+  channel="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$file" | head -n 1)"
+  profile="$(sed -n 's/^[[:space:]]*profile[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$file" | head -n 1)"
+  case "$channel" in ""|*[!A-Za-z0-9._-]*) log "$file pins no valid channel / $file legt keinen gültigen Kanal fest."; return 1 ;; esac
+  case "$profile" in *[!A-Za-z0-9._-]*) log "$file pins an invalid profile / $file legt ein ungültiges Profil fest."; return 1 ;; esac
+  printf '%s\n' toolchain install "$channel"
+  [ -z "$profile" ] || printf '%s\n' --profile "$profile"
+  for line in components:-c targets:-t; do
+    list="$(sed -n "s/^[[:space:]]*${line%%:*}[[:space:]]*=[[:space:]]*\\[\\(.*\\)\\].*/\\1/p" "$file" | head -n 1 | tr ',' '\n' | tr -d '" \t')"
+    while IFS= read -r item; do
+      [ -n "$item" ] || continue
+      case "$item" in *[!A-Za-z0-9._-]*) log "$file pins an invalid ${line%%:*} entry / $file legt einen ungültigen Eintrag fest."; return 1 ;; esac
+      printf '%s\n' "${line##*:}" "$item"
+    done <<< "$list"
+  done
+  printf '%s\n' --no-self-update
+}
+
 install_rustup_toolchain_with_receipt() {
   local policy prefix pattern toolchain tools target receipt owned=0
   policy="$(grep -F '"RustupInstallation":' "$PINS_FILE")" || return 1
@@ -877,7 +903,11 @@ install_rustup_toolchain_with_receipt() {
       fi
     fi
   fi
-  rustup toolchain install --no-self-update || return $?
+  local arguments item
+  local -a install=()
+  arguments="$(rust_toolchain_install_arguments)" || return $?
+  while IFS= read -r item; do install+=("$item"); done <<< "$arguments"
+  rustup "${install[@]}" || return $?
   if [ "$owned" = 1 ] && rustup_attempt_owned "$receipt" "$toolchain"; then
     rm -f -- "$receipt" || return 1
   fi
@@ -996,6 +1026,7 @@ ensure_node() {
 }
 
 dotnet_sdk_pin() {
+  [ -r "$REPO_ROOT/global.json" ] || return 0
   sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([0-9][0-9.]*\)".*/\1/p' "$REPO_ROOT/global.json" | sed -n '1p'
 }
 
@@ -1251,6 +1282,10 @@ ensure_dotnet() {
   export PATH="$LOCAL_BIN:$PATH"
   local row installer sdk
   sdk="$(dotnet_sdk_pin)"
+  if [ ! -r "$REPO_ROOT/global.json" ]; then
+    log "$REPO_ROOT/global.json is missing or unreadable (source tree incomplete or still replicating); the supervisor retries once it exists."
+    return 1
+  fi
   [ -n "$sdk" ] || {
     log "No SDK version pinned in $REPO_ROOT/global.json."
     return 1
@@ -1281,10 +1316,16 @@ ensure_dotnet() {
     rm -f "$installer"
     return 1
   }
-  bash "$installer" --version "$sdk" --install-dir "$DOTNET_ROOT" --no-path || {
-    rm -f "$installer"
-    return 1
-  }
+  local attempt=1
+  until bash "$installer" --version "$sdk" --install-dir "$DOTNET_ROOT" --no-path; do
+    log ".NET SDK $sdk install attempt $attempt failed (arch $(uname -m), install dir $DOTNET_ROOT)."
+    if [ "$attempt" -ge "${SEMIO_DOTNET_ATTEMPTS:-3}" ]; then
+      rm -f "$installer"
+      return 1
+    fi
+    sleep "${SEMIO_DOTNET_BACKOFF:-$((attempt * 5))}"
+    attempt=$((attempt + 1))
+  done
   rm -f "$installer"
   mkdir -p "$LOCAL_BIN"
   ln -sf "$DOTNET_ROOT/dotnet" "$LOCAL_BIN/dotnet"
@@ -1332,7 +1373,11 @@ verified_repo() {
 ensure_launcher() {
   local installed physical_seed
   export PATH="$LOCAL_BIN:$PATH"
-  installed="$(verified_repo)" || return $?
+  installed="$(verified_repo)" || installed=""
+  if [ -n "$installed" ] && ! "$installed" --help >/dev/null 2>&1; then
+    log "The installed native repository command cannot run; rebuilding it from the checkout."
+    installed=""
+  fi
   if [ -n "$installed" ]; then
     log "Reusing the verified native repository command."
     BOOTSTRAP_REPO="$installed"
@@ -1370,6 +1415,7 @@ repo_bootstrap() {
   log "Installing the native repository command…"
   (
     ensure_launcher || exit $?
+    PATH="$(dirname "$BOOTSTRAP_REPO"):$PATH" "$BOOTSTRAP_REPO" dependencies ensure || exit $?
     PATH="$(dirname "$BOOTSTRAP_REPO"):$PATH" "$BOOTSTRAP_REPO" run repo-mcp:install || return $?
   ) || return $?
   local installed
@@ -1385,6 +1431,10 @@ repo_bootstrap() {
     return 1
   }
   "$installed" --help >/dev/null || return $?
+  if [ "${REPO_BOOTSTRAP_INSTALL_ONLY:-0}" = "1" ]; then
+    log "Native repository command installed (REPO_BOOTSTRAP_INSTALL_ONLY=1)."
+    return 0
+  fi
   log "Installing the dependency scopes (the planner of every later run needs them)…"
   "$installed" dependencies sync --all || return $?
   log "workspace:setup…"

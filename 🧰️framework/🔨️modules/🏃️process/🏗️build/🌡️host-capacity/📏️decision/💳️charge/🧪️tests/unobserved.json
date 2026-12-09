@@ -1,0 +1,18 @@
+{
+  "memory": {
+    "rampMilliseconds": 60000,
+    "settledAfterMilliseconds": 900000,
+    "retainedKeepBasisPoints": 12500,
+    "retainedKeepMegabytes": 256,
+    "unobserved": {"afterMilliseconds": 900000, "keepMegabytes": 1024, "keepBasisPoints": 2500}
+  },
+  "cases": [
+    {"case": "a young unobserved service parent is charged its whole reservation", "operation": "command", "reserved": 10496, "ageMs": 600000, "observed": null, "committed": 10496},
+    {"case": "an unobserved service parent past the window keeps a quarter of its reservation", "operation": "command", "reserved": 10496, "ageMs": 900000, "observed": null, "committed": 2624},
+    {"case": "a small unobserved reservation keeps the megabyte floor", "operation": "command", "reserved": 1500, "ageMs": 7200000, "observed": null, "committed": 1024},
+    {"case": "a floor above the reservation never exceeds it", "operation": "command", "reserved": 800, "ageMs": 7200000, "observed": null, "committed": 800},
+    {"case": "a measured settled grant follows the settled rule, not the unobserved one", "operation": "command", "reserved": 10496, "ageMs": 7200000, "observed": 8000, "committed": 10000},
+    {"case": "a graph plan is never discounted without a measurement", "operation": "graph-plan", "reserved": 10496, "ageMs": 7200000, "observed": null, "committed": 10496},
+    {"case": "a farm child is never discounted by this rule", "operation": "command", "label": "graph-farm", "reserved": 10496, "ageMs": 7200000, "observed": null, "committed": 10496}
+  ]
+}

@@ -73,7 +73,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -133,7 +133,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -152,7 +152,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -275,7 +275,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -366,7 +366,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -426,7 +426,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -445,7 +445,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -464,7 +464,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -671,7 +671,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -690,7 +690,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -780,7 +780,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -843,7 +843,7 @@
        "cache",
        "gc",
        "--reclaim=16106127360",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -926,7 +926,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -981,7 +981,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -1041,7 +1041,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {
@@ -1690,7 +1690,7 @@
        "cache",
        "gc",
        "--reclaim=11542724608",
-       "--area=dependencies"
+       "--area=remote-execution-worker"
       ],
       "scope": "image",
       "image": "dependencies"
@@ -1719,7 +1719,7 @@
        "cache",
        "gc",
        "--reclaim=805306368",
-       "--area=graph"
+       "--area=graph-inference,graph-closures,graph-derived-nodes,graph-stat-index,graph-lock-closures,graph-generations"
       ],
       "scope": "image",
       "image": "graph"
@@ -1803,7 +1803,7 @@
        "cache",
        "gc",
        "--reclaim=11542724608",
-       "--area=products"
+       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1826,7 +1826,7 @@
        "cache",
        "gc",
        "--reclaim=11435350426",
-       "--area=products"
+       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1849,7 +1849,7 @@
        "cache",
        "gc",
        "--reclaim=11327976244",
-       "--area=products"
+       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1872,7 +1872,7 @@
        "cache",
        "gc",
        "--reclaim=11220602062",
-       "--area=products"
+       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1895,7 +1895,7 @@
        "cache",
        "gc",
        "--reclaim=11113227880",
-       "--area=products"
+       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1918,7 +1918,7 @@
        "cache",
        "gc",
        "--reclaim=11005853698",
-       "--area=products"
+       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1941,7 +1941,7 @@
        "cache",
        "gc",
        "--reclaim=10898479516",
-       "--area=products"
+       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -2013,25 +2013,6 @@
       "atMs": 0,
       "kind": "start",
       "level": "soft",
-      "reclaimBytes": 10737418240,
-      "arguments": [
-       "cache",
-       "gc",
-       "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
-      ]
-     },
-     {
-      "atMs": 5000,
-      "kind": "end",
-      "level": "soft",
-      "outcome": "futile",
-      "freedBytes": 107374182
-     },
-     {
-      "atMs": 5000,
-      "kind": "start",
-      "level": "soft",
       "reclaimBytes": 57982058496,
       "arguments": [
        "cache",
@@ -2042,7 +2023,7 @@
       "image": "rust"
      },
      {
-      "atMs": 15000,
+      "atMs": 10000,
       "kind": "end",
       "level": "soft",
       "outcome": "reclaimed",
@@ -2051,7 +2032,7 @@
       "image": "rust"
      },
      {
-      "atMs": 15000,
+      "atMs": 10000,
       "kind": "level",
       "level": "ok"
      }
@@ -2221,7 +2202,7 @@
        "cache",
        "gc",
        "--reclaim=11542724608",
-       "--area=products"
+       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -2248,11 +2229,11 @@
       "atMs": 6000,
       "kind": "start",
       "level": "hard",
-      "reclaimBytes": 23622320128,
+      "reclaimBytes": 27917287424,
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=23622320128"
+       "--reclaim=27917287424"
       ]
      },
      {
@@ -2265,7 +2246,7 @@
      {
       "atMs": 10000,
       "kind": "level",
-      "level": "ok"
+      "level": "soft"
      },
      {
       "atMs": 10000,
@@ -2276,7 +2257,7 @@
        "cache",
        "gc",
        "--reclaim=11542724608",
-       "--area=products"
+       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -3998,7 +3979,7 @@
        "cache",
        "gc",
        "--reclaim=10737418240",
-       "--area=unit-cache,cargo-store"
+       "--area=unit-cache,cargo-store,source-snapshots"
       ]
      },
      {

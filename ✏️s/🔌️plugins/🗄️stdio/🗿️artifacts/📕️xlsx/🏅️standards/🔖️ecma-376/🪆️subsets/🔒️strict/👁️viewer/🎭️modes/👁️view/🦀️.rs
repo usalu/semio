@@ -19,6 +19,6 @@ pub fn definition() -> ModeDefinition {
 /// capable surface's own layout.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn layout() -> WindowLayout {
-    semio_s_artifact_stdio_xlsx_base::worksheet_pin::windows::layout(None)
+    semio_s_artifact_stdio_xlsx_base::worksheet_pin::windows::layout(&[])
 }
 //#endregion 🔖️Definition

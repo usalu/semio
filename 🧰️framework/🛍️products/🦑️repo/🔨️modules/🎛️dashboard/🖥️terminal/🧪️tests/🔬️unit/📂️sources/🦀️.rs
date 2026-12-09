@@ -19,12 +19,13 @@ fn view() -> (Dashboard, Tui, std::path::PathBuf) { view_sized(120, 34) }
 
 fn view_sized(width: u16, height: u16) -> (Dashboard, Tui, std::path::PathBuf) {
     static SERIAL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("caller-owned source editor artifacts required");
+    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(|| std::env::temp_dir().join("semio-source-editor-tests"), std::path::PathBuf::from);
     let root = std::path::PathBuf::from(artifacts).join(format!("doc{}.{}", std::process::id(), SERIAL.fetch_add(1, Ordering::Relaxed)));
     assert!(root.to_string_lossy().encode_utf16().count() < 220);
     std::fs::create_dir_all(&root).unwrap();
     let mut tui = Tui::new(Size { width, height }, Theme::new(AppearanceName::Dark));
     let dashboard = Dashboard::new(&mut tui, root.clone(), dashboard_preferences::Preferences { language: Some("en".into()), ..Default::default() }, root.join("prefs.jsonl"), false);
+    let mut dashboard = dashboard; dashboard_terminal::testing::connect(&mut dashboard);
     (dashboard, tui, root)
 }
 

@@ -71,23 +71,38 @@ fn edited(base: &Value, collection: &str, edit: impl FnOnce(&mut serde_json::Map
     snapshot_of(&json)
 }
 
-fn variants(base: &Value) -> Vec<(String, ModelSnapshot)> {
+/// 🧬️ The rows of `base` that get variants: `(collection, id)`, without building any snapshot.
+fn variant_rows(base: &Value) -> Vec<(String, String)> {
+    base.as_object().into_iter().flatten().filter(|(name, _)| name.as_str() != "project").flat_map(|(collection, rows)| rows.as_object().into_iter().flat_map(|rows| rows.keys()).map(move |id| (collection.clone(), id.clone()))).collect()
+}
+
+/// 🧬️ The delete, create and perturb variants of the given rows, built when asked for so a window of rows holds only its own snapshots.
+fn variants_of(base: &Value, rows: &[(String, String)]) -> Vec<(String, ModelSnapshot)> {
     let mut found = Vec::new();
-    for (collection, rows) in base.as_object().into_iter().flatten().filter(|(name, _)| name.as_str() != "project") {
-        for id in rows.as_object().into_iter().flat_map(|rows| rows.keys()) {
-            let deleted = edited(base, collection, |rows| {
-                rows.remove(id);
-            });
-            let created = edited(base, collection, |rows| {
-                rows.insert(format!("{id}~new"), rows[id].clone());
-            });
-            let perturbed = [true, false].into_iter().find_map(|strings| edited(base, collection, |rows| rows.get_mut(id).into_iter().for_each(|row| perturb(row, strings))));
-            for (what, variant) in [("delete", deleted), ("create", created), ("perturb", perturbed)] {
-                found.extend(variant.map(|variant| (format!("{what} {collection}/{id}"), variant)));
-            }
+    for (collection, id) in rows {
+        let deleted = edited(base, collection, |rows| {
+            rows.remove(id);
+        });
+        let created = edited(base, collection, |rows| {
+            rows.insert(format!("{id}~new"), rows[id].clone());
+        });
+        let perturbed = [true, false].into_iter().find_map(|strings| edited(base, collection, |rows| rows.get_mut(id).into_iter().for_each(|row| perturb(row, strings))));
+        for (what, variant) in [("delete", deleted), ("create", created), ("perturb", perturbed)] {
+            found.extend(variant.map(|variant| (format!("{what} {collection}/{id}"), variant)));
         }
     }
     found
+}
+
+/// ⚡️ Runs `work` over `rows` split across all cores and returns the parts in order; a panic of a worker is raised again unchanged.
+fn in_parallel<T: Send>(rows: &[(String, String)], work: impl Fn(&[(String, String)]) -> T + Sync) -> Vec<T> {
+    let width = std::thread::available_parallelism().map_or(1, usize::from);
+    let part = rows.len().div_ceil(width).max(1);
+    std::thread::scope(|scope| {
+        let work = &work;
+        let workers: Vec<_> = rows.chunks(part).map(|chunk| scope.spawn(move || work(chunk))).collect();
+        workers.into_iter().map(|worker| worker.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect()
+    })
 }
 
 fn dependencies(snapshot: &ModelSnapshot) -> BTreeMap<ModelNode, DslValue> {
@@ -133,17 +148,22 @@ fn a_node_whose_dependency_a_diff_changed_is_always_reported_touched() {
         let json: Value = serde_json::from_str(text).expect("the fixture is JSON");
         let base = snapshot_of(&json).expect("the fixture decodes");
         let before = dependencies(&base);
-        for (what, variant) in variants(&json) {
-            let diff = between(&base, &variant);
-            let touches = diff.touches();
-            for step in semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::plan::build(&variant, semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::closure(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::ALL)) {
-                let Some(old) = before.get(&step.key) else { continue };
-                checked += 1;
-                if !touched(&variant, &step.key, &touches) {
-                    assert_eq!(&dependency(&variant, &step.key), old, "{name}: {what}: the dependency of {:?} changed but the diff regions {:?} do not reach it", step.key, touches.paths);
+        let rows = variant_rows(&json);
+        checked += in_parallel(&rows, |rows| {
+            let mut checked = 0;
+            for (what, variant) in variants_of(&json, rows) {
+                let diff = between(&base, &variant);
+                let touches = diff.touches();
+                for step in semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::plan::build(&variant, semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::closure(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::ALL)) {
+                    let Some(old) = before.get(&step.key) else { continue };
+                    checked += 1;
+                    if !touched(&variant, &step.key, &touches) {
+                        assert_eq!(&dependency(&variant, &step.key), old, "{name}: {what}: the dependency of {:?} changed but the diff regions {:?} do not reach it", step.key, touches.paths);
+                    }
                 }
             }
-        }
+            checked
+        }).into_iter().sum::<usize>();
     }
     assert!(checked > 1_000, "the law was exercised on {checked} (node, edit) pairs");
 }
@@ -170,8 +190,9 @@ fn an_incremental_update_equals_a_fresh_inference_after_every_row_edit_and_back(
         session.update(&base, &ModelDiff::default());
         assert_eq!(session.inference(), &fresh_base, "{name}: the first update");
         let mut served = 0;
-        let all = variants(&json);
-        for window in all.chunks(WINDOW) {
+        for rows in variant_rows(&json).chunks(WINDOW.div_ceil(3)) {
+            let window: Vec<(String, ModelSnapshot)> = in_parallel(rows, |rows| variants_of(&json, rows)).into_iter().flatten().collect();
+            let window = window.as_slice();
             for ((what, variant), fresh) in window.iter().zip(fresh_of(window)) {
                 let Some(fresh) = fresh else { continue };
                 let updated = session.update(variant, &between(&base, variant)).clone();

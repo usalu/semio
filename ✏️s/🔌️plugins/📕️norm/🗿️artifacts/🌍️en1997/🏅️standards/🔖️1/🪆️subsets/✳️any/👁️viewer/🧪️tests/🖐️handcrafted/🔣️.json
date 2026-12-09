@@ -1,0 +1,107 @@
+{
+  "norm": "en1997",
+  "defaultMode": "ground",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "modes": [
+    {
+      "id": "ground",
+      "windows": [
+        "soil-profile",
+        "viewport",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "soil-profile"
+      ]
+    },
+    {
+      "id": "foundations",
+      "windows": [
+        "footing",
+        "design-approach",
+        "viewport",
+        "diagrams",
+        "checks"
+      ],
+      "signature": [
+        "footing",
+        "design-approach"
+      ]
+    },
+    {
+      "id": "retaining",
+      "windows": [
+        "retaining-wall",
+        "viewport",
+        "diagrams",
+        "checks"
+      ],
+      "signature": [
+        "retaining-wall"
+      ]
+    }
+  ],
+  "signatureWindows": [
+    {
+      "role": "soil-profile",
+      "vocabulary": {
+        "en": [
+          "Ground model (EN 1997-1, 2.4.3 and 3.2)",
+          "Layers"
+        ],
+        "de": [
+          "Baugrundmodell (EN 1997-1, 2.4.3 und 3.2)",
+          "Schichten"
+        ]
+      }
+    },
+    {
+      "role": "footing",
+      "vocabulary": {
+        "en": [
+          "Governing load case",
+          "Spread foundations"
+        ],
+        "de": [
+          "Maßgebender Lastfall",
+          "Flachgründungen"
+        ]
+      }
+    },
+    {
+      "role": "design-approach",
+      "vocabulary": {
+        "en": [
+          "Design approach (EN 1997-1, 2.4.7.3.4)",
+          "Partial factor sets of the approach",
+          "Verifications"
+        ],
+        "de": [
+          "Nachweisverfahren (EN 1997-1, 2.4.7.3.4)",
+          "Teilsicherheitssätze des Verfahrens",
+          "Nachweise"
+        ]
+      }
+    },
+    {
+      "role": "retaining-wall",
+      "vocabulary": {
+        "en": [
+          "Retaining walls",
+          "Earth pressure regime",
+          "Wall movement"
+        ],
+        "de": [
+          "Stützwände",
+          "Erddruckansatz",
+          "Wandbewegung"
+        ]
+      }
+    }
+  ]
+}

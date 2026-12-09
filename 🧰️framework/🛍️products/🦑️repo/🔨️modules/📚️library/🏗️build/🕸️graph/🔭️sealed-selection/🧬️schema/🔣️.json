@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "description": {"en": "Why a bounded read of a selected scope from the sealed generation refused; every refusal hands the request back to the ordinary path that waits for or builds a valid generation.", "de": "Warum ein begrenztes Lesen eines gewählten Umfangs aus der versiegelten Generation abgelehnt wurde; jede Ablehnung gibt die Anfrage an den üblichen Weg zurück, der auf eine gültige Generation wartet oder sie baut."},
+  "modes": ["prototype", "release"],
+  "abortNames": ["AbortError", "TimeoutError"],
+  "codes": {
+    "unsealed": ["GENERATION_NONE_SEALED", "GENERATION_EMPTY"],
+    "retired": ["closure-missing", "GENERATION_INCOMPLETE", "GENERATION_CORRUPT", "GENERATION_CONFLICT"],
+    "unknown-project": ["GENERATION_UNKNOWN_OWNER", "SLICE_UNKNOWN_PROJECT"],
+    "unknown-external": ["GENERATION_UNKNOWN_EXTERNAL"]
+  },
+  "texts": {
+    "unsealed": {"en": "no sealed generation holds the selected closure for this cut", "de": "keine versiegelte Generation hält die gewählte Hülle für diesen Schnitt"},
+    "retired": {"en": "the sealed generation was retired or is incomplete while it was read", "de": "die versiegelte Generation wurde beim Lesen ausgemustert oder ist unvollständig"},
+    "unknown-project": {"en": "a selected project is unknown to the sealed generation", "de": "ein gewähltes Projekt ist der versiegelten Generation unbekannt"},
+    "unknown-external": {"en": "a selected external input is unknown to the sealed generation", "de": "eine gewählte externe Eingabe ist der versiegelten Generation unbekannt"},
+    "selection-mismatch": {"en": "the sealed read answers another selection than the request", "de": "das versiegelte Lesen beantwortet eine andere Auswahl als die Anfrage"},
+    "registry-mismatch": {"en": "a selected project lives elsewhere in the owner registry than in the sealed generation", "de": "ein gewähltes Projekt liegt in der Owner-Registry anderswo als in der versiegelten Generation"},
+    "registry-moved": {"en": "the owner registry moved while the sealed generation was read", "de": "die Owner-Registry hat sich beim Lesen der versiegelten Generation bewegt"},
+    "closure-incomplete": {"en": "the task prerequisites reach a project the sealed closure lacks", "de": "die Task-Voraussetzungen erreichen ein Projekt, das der versiegelten Hülle fehlt"}
+  }
+}

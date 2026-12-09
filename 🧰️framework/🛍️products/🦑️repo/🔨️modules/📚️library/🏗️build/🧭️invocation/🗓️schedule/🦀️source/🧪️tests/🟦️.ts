@@ -70,7 +70,7 @@ test("inferred mounts can be absent only when no held input exists",()=>{
 
 test("linked input failure identifies its checkout-relative path",()=>{
  const world=setup();
- try{const target=join(world.root,"crates/a/src/lib.rs");expect(()=>invoke(world,{stat:(path:string)=>path===target?{...lstatSync(path),isSymbolicLink:()=>true}:lstatSync(path)})).toThrow("Linked Cargo source \"crates/a/src/lib.rs\"");}finally{world.done();}
+ try{const target=join(world.root,"crates/a/src/lib.rs");expect(()=>invoke(world,{stat:(path:string)=>path===target?{...lstatSync(path),isSymbolicLink:()=>true}:lstatSync(path)})).toThrow("linked-cargo-source");}finally{world.done();}
 });
 
 test("only held policy-defined dependency binding stages project out",()=>{

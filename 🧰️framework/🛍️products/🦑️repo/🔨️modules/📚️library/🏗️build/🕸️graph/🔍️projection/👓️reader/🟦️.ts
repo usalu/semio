@@ -2,6 +2,7 @@ import type {GenerationImplementationInputV1} from "../../🕰️generations/�
 import ownedCaptureSchema from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🧬️schema/🔣️.json" with {type:"json"};
 import currentCatalogueTransport from "../../🕰️generations/📖️documents/📡️worker/🔣️.json" with {type:"json"};
 import {isAbsolute} from "node:path";
+import refusalSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {captureOwnedCommandResultV1,finishOwnedCommandChannelInputV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,streamOwnedCommandChannelV1,withOwnedCommandChannelV1,writeOwnedCommandChannelV1,type OwnedCommandOutputSinkV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {checkResourceLeaseControl, type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {withRequestedIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -12,9 +13,19 @@ import transport from "../📡️worker/🔣️.json" with {type:"json"};
 
 import assemblyTransport from "../🧩️assembly/🔣️.json" with {type:"json"};
 import type {GenerationAssemblyV1} from "../../🕰️generations/🔌️load/🟨️.mjs";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 export const worker = transport.definitions.Worker.const;
 export const message = "Invalid native build graph projection / Ungültige native Build-Graph-Projektion";
+export const PROJECTION_REFUSALS_V1=refusalSchema.definitions.Refusals.const as Readonly<Record<string,{readonly en:string;readonly de:string}>>;
+
+/** 🚫️ The refusal of one projection answer: the authored message and the named reason in both languages, with the observed cause. */
+export function projectionRefusalV1(code:string,cause?:unknown):Error{
+ const row=PROJECTION_REFUSALS_V1[code];
+ if(row===undefined)throw Error(`unknown projection refusal ${code}`);
+ const head=(cause as {head?:unknown}|undefined)?.head;
+ return Error(`${message} [${code}]: ${row.en} / ${row.de}${typeof head==="string"&&head!==""?` — ${head}`:""}`,{cause});
+}
 
 /** 🔒️ Resolves the exact graph worker bound by the native launcher. */
 export async function projectionExecutableV1(root:string):Promise<string|undefined>{
@@ -45,9 +56,10 @@ export async function sendProjection(root:string,executable:string,argument:stri
  checkResourceLeaseControl(control);
  requireIssuedResourceControlInvocationV1(control, original);
  if (result.status === worker.unavailable && result.signal === null) return undefined;
- if (result.status !== 0 || result.signal !== null || result.stderr !== "") throw Error(message);
+ if (result.status !== 0 || result.signal !== null) throw projectionRefusalV1("worker-status", {status:result.status,signal:result.signal});
+ if (result.stderr !== "") throw projectionRefusalV1("worker-stderr", {stderrBytes:Buffer.byteLength(result.stderr),head:result.stderr.slice(0,400)});
  const answer = JSON.parse(result.stdout);
- if (!answer || answer.version !== 1 || Object.keys(answer).length !== 2) throw Error(message);
+ if (!answer || answer.version !== 1 || Object.keys(answer).length !== 2) throw projectionRefusalV1("worker-answer");
  return answer;
 }
 
@@ -59,8 +71,8 @@ export async function streamNativeBuildGraphV1(root:string,graph:BuildGraphV1|Bu
  const policy=transport.definitions.Stream.const,{writeJsonStreamV1}=await import("../../🕰️generations/🌊️json-stream/🟨️.mjs");
  await profilePhaseV1("graph.native-stream",()=>withRequestedIssuedResourceControlV1(control,policy.maximumMilliseconds,async reader=>{
   const result=await withOwnedCommandChannelV1(executable,[policy.argument],root,{control:reader,env:{},output:{maximumBytes:4096,maximumLines:4}},async channel=>{
-   if(await readOwnedCommandChannelLineV1(channel)!==policy.ready)throw Error(message);
-   await streamOwnedCommandChannelV1(channel,{stdout:output,stderr:{write(_text,complete){complete(Error(message));}},streamInput:true});
+   if(await readOwnedCommandChannelLineV1(channel)!==policy.ready)throw projectionRefusalV1("stream-ready");
+   await streamOwnedCommandChannelV1(channel,{stdout:output,stderr:{write(_text,complete){complete(projectionRefusalV1("stream-stderr"));}},streamInput:true});
    await writeJsonStreamV1(graph,async text=>{
     const bytes=Buffer.from(text);
     for(let offset=0;offset<bytes.length;offset+=policy.chunkBytes){
@@ -70,9 +82,9 @@ export async function streamNativeBuildGraphV1(root:string,graph:BuildGraphV1|Bu
    },{indent:0,chunkCharacters:policy.chunkBytes,signal:reader.signal});
    await finishOwnedCommandChannelInputV1(channel);
    const terminal=await readOwnedCommandChannelTerminalV1(channel);
-   if(terminal.status!==0||terminal.signal!==null)throw Error(message);
+   if(terminal.status!==0||terminal.signal!==null)throw projectionRefusalV1("stream-terminal");
   });
-  if(result.capture.status!==0||result.capture.signal!==null)throw Error(message);
+  if(result.capture.status!==0||result.capture.signal!==null)throw projectionRefusalV1("capture-status");
  }));
  checkResourceLeaseControl(control);
  requireIssuedResourceControlInvocationV1(control,original);
@@ -86,7 +98,7 @@ export async function nativeBuildGraphAssemblyV1(root:string,original:ScriptInvo
  if(executable===undefined)return undefined;
  const policy=assemblyTransport.definitions.Policy.const,{writeJsonStreamV1}=await import("../../🕰️generations/🌊️json-stream/🟨️.mjs");
  return async (source:GenerationAssemblyV1,actual:unknown):Promise<boolean>=>{
-  const control=actual as ResourceLeaseControl,oversize=Error("Native graph assembly exceeds its finite stream allocation");
+  const control=actual as ResourceLeaseControl,oversize=refuseBuildV1("invalid","graph.native-graph-assembly-exceeds-its-finite-stream");
   const argument=source.scope?policy.projectArgument:policy.argument,hello=source.scope?policy.projectReady:policy.ready;
   const phase=source.scope?"graph.native-project-assembly":"graph.native-assembly";
   requireIssuedResourceControlInvocationV1(control,original);
@@ -95,8 +107,8 @@ export async function nativeBuildGraphAssemblyV1(root:string,original:ScriptInvo
     const result=await withOwnedCommandChannelV1(executable,[argument],root,{control:reader,env:{},output:{maximumBytes:4096,maximumLines:4}},async channel=>{
      const ready=await readOwnedCommandChannelLineV1(channel);
      if(ready===undefined)return false;
-     if(ready!==hello)throw Error(message);
-     await streamOwnedCommandChannelV1(channel,{stdout:output,stderr:{write(_text,complete){complete(Error(message));}},streamInput:true});
+     if(ready!==hello)throw projectionRefusalV1("hello");
+     await streamOwnedCommandChannelV1(channel,{stdout:output,stderr:{write(_text,complete){complete(projectionRefusalV1("stream-stderr"));}},streamInput:true});
      let streamBytes=0;
      const record=async (value:object)=>{
       let lineBytes=0;
@@ -116,7 +128,7 @@ export async function nativeBuildGraphAssemblyV1(root:string,original:ScriptInvo
      const tail=await source.read(async projects=>{
       for(const [name,project] of Object.entries(projects)){
        const owner=Object.hasOwn(source.owners,name)?source.owners[name]:undefined;
-       if(owner?.kind!=="project")throw Error(message);
+       if(owner?.kind!=="project")throw projectionRefusalV1("owner-kind");
        await record({kind:"member",name,fragment:owner.fragment,project});
       }
      });
@@ -126,13 +138,13 @@ export async function nativeBuildGraphAssemblyV1(root:string,original:ScriptInvo
      await finishOwnedCommandChannelInputV1(channel);
      const terminal=await readOwnedCommandChannelTerminalV1(channel);
      if(terminal.status===worker.unavailable&&terminal.signal===null)return false;
-     if(terminal.status!==0||terminal.signal!==null)throw Error(message);
+     if(terminal.status!==0||terminal.signal!==null)throw projectionRefusalV1("stream-terminal");
      return true;
     });
     checkResourceLeaseControl(control);
     requireIssuedResourceControlInvocationV1(control,original);
     if(!result.value)return false;
-    if(result.capture.status!==0||result.capture.signal!==null)throw Error(message);
+    if(result.capture.status!==0||result.capture.signal!==null)throw projectionRefusalV1("capture-status");
     profileMarkV1(phase+".served");
     return true;
    }));
@@ -146,7 +158,7 @@ export async function nativeCatalogueNamesV1(root:string,subject:"projects"|"tar
  const rows=subject==="projects"?[projects.map(row=>row.name)]:projects.map(row=>row.targets);
  const answer=await profilePhaseV1("graph.native-catalogue",()=>project(root,{version:1,operation:"catalogue",subject,rows},original,control));
  if(answer===undefined)return undefined;
- if(!Array.isArray(answer.names)||answer.names.some(name=>typeof name!=="string"))throw Error(message);
+ if(!Array.isArray(answer.names)||answer.names.some(name=>typeof name!=="string"))throw projectionRefusalV1("names-shape");
  profileMarkV1("graph.native-catalogue.served");
  return answer.names as string[];
 }
@@ -194,9 +206,9 @@ async function bindCurrentProjectionV1(root:string,original:ScriptInvocation,con
     profileMarkV1(span+".unavailable");
     return undefined;
    }
-   if(result.status!==0||result.signal!==null||result.stderr!=="")throw Error(message,{cause:{status:result.status,signal:result.signal,stdoutBytes:Buffer.byteLength(result.stdout),stderrBytes:Buffer.byteLength(result.stderr)}});
+   if(result.status!==0||result.signal!==null||result.stderr!=="")throw projectionRefusalV1("current-status",{status:result.status,signal:result.signal,stdoutBytes:Buffer.byteLength(result.stdout),stderrBytes:Buffer.byteLength(result.stderr),head:result.stderr.slice(0,400)});
    const answer=JSON.parse(result.stdout);
-   if(validateJsonSchemaSubset(currentCatalogueTransport.definitions.Result,answer,currentCatalogueTransport).length)throw Error(message);
+   if(validateJsonSchemaSubset(currentCatalogueTransport.definitions.Result,answer,currentCatalogueTransport).length)throw projectionRefusalV1("current-schema");
    return answer.current as CurrentProjectionResultV1;
   })));
  };
@@ -212,7 +224,7 @@ export async function bindNativeCurrentCatalogueV1(root:string,subject:"projects
   if(result===undefined)return undefined;
   const {catalogue,generation,owners,modifiedMs,stale}=result;
   if(typeof stale!=="boolean"||validateJsonSchemaSubset(transport.definitions.SealedCatalogueResult,catalogue,transport).length||
-     typeof catalogue!=="object"||catalogue===null||Boolean(presentation)!==("document" in catalogue))throw Error(message);
+     typeof catalogue!=="object"||catalogue===null||Boolean(presentation)!==("document" in catalogue))throw projectionRefusalV1("current-document");
   profileMarkV1("graph.native-current-catalogue.served");
   if(implementation.mode==="captured")profileMarkV1("graph.native-current-catalogue.capture-verified");
   if(implementation.mode==="workspace"||implementation.mode==="workspace-preflight")profileMarkV1("graph.native-current-catalogue.workspace-verified");
@@ -235,7 +247,7 @@ export async function nativeCurrentProjectSourceV1<T>(root:string,name:string,or
   const scope={subject:"project",presentation:"names",name} as const,implementation={mode:"workspace"} as const;
   const probe=await profilePhaseV1(phase+".probe",()=>actor(scope,implementation,phase+".probe"));
   if(probe===undefined)return undefined;
-  if(probe.projectSource===undefined||probe.witness===undefined||probe.stale!==undefined)throw Error(message);
+  if(probe.projectSource===undefined||probe.witness===undefined||probe.stale!==undefined)throw projectionRefusalV1("probe-sources");
   const names=new Set<string>(),witness=probe.witness;
   let rounds=0,transferred=probe.projectSource.member.base64.length+probe.projectSource.global.base64.length;
   const loadMembers=async(requested:readonly string[])=>{
@@ -246,7 +258,7 @@ export async function nativeCurrentProjectSourceV1<T>(root:string,name:string,or
    if(batch===undefined)return undefined;
    const rows=batch.memberSources;
    if(rows===undefined||batch.witness!==witness||batch.generation!==probe.generation||batch.stale!==undefined||
-      rows.length!==requested.length||rows.some((row,index)=>row.name!==requested[index]))throw Error(message);
+      rows.length!==requested.length||rows.some((row,index)=>row.name!==requested[index]))throw projectionRefusalV1("rows-names");
    transferred+=rows.reduce((bytes,row)=>bytes+row.member.base64.length,0);
    if(transferred>policy.maximumProjectTransferBytes)return undefined;
    for(const member of requested)names.add(member);
@@ -260,7 +272,7 @@ export async function nativeCurrentProjectSourceV1<T>(root:string,name:string,or
    if(source===undefined)return undefined;
    const rows=source.inventorySources;
    if(rows===undefined||source.witness!==witness||source.generation!==probe.generation||source.stale!==undefined||
-      rows.length!==inputs.length||rows.some((row,index)=>row.namespace!==inputs[index]?.namespace||row.digest!==inputs[index]?.digest))throw Error(message);
+      rows.length!==inputs.length||rows.some((row,index)=>row.namespace!==inputs[index]?.namespace||row.digest!==inputs[index]?.digest))throw projectionRefusalV1("rows-inputs");
    consumed=inputs;
    return rows;
   };
@@ -270,7 +282,7 @@ export async function nativeCurrentProjectSourceV1<T>(root:string,name:string,or
    ...consumed?{attestInputs:consumed}:{}},implementation,phase+".attestation"));
   if(receipt===undefined)return undefined;
   if(receipt.witness!==witness||receipt.generation!==probe.generation||typeof receipt.stale!=="boolean"||
-     receipt.projectSource!==undefined||receipt.memberSources!==undefined||receipt.inventorySources!==undefined)throw Error(message);
+     receipt.projectSource!==undefined||receipt.memberSources!==undefined||receipt.inventorySources!==undefined)throw projectionRefusalV1("receipt-sources");
   return{generation:receipt.generation,owners:receipt.owners,modifiedMs:receipt.modifiedMs,stale:receipt.stale,value};
  });
  if(result!==undefined)profileMarkV1(phase+".workspace-verified");
@@ -290,7 +302,7 @@ export async function nativeSealedBuildCatalogueV1(root:string,subject:"projects
  const answer=await profilePhaseV1("graph.native-sealed-catalogue",()=>sendProjection(root,executable,policy.argument,Buffer.from(header+"\n"+document),original,control));
  if(answer===undefined)return undefined;
  const catalogue=answer.catalogue as SealedCatalogueResultV1;
- if(validateJsonSchemaSubset(transport.definitions.SealedCatalogueResult,catalogue,transport).length||Boolean(render)!==("document" in catalogue))throw Error(message);
+ if(validateJsonSchemaSubset(transport.definitions.SealedCatalogueResult,catalogue,transport).length||Boolean(render)!==("document" in catalogue))throw projectionRefusalV1("sealed-schema");
  profileMarkV1("graph.native-sealed-catalogue.served");
  if(render)profileMarkV1("graph.native-catalogue-rendered");
  return catalogue;
@@ -301,7 +313,7 @@ export async function nativeBuildProjectDocumentV1(root:string,record:unknown,or
  if(process.env[worker.environment]!=="1")return undefined;
  const answer=await profilePhaseV1("graph.native-project",()=>project(root,{version:1,operation:"single-project",project:record},original,control));
  if(answer===undefined)return undefined;
- if(typeof answer.document!=="string")throw Error(message);
+ if(typeof answer.document!=="string")throw projectionRefusalV1("document-shape");
  profileMarkV1("graph.native-project.served");
  return answer.document;
 }
@@ -313,7 +325,7 @@ export async function nativeBuildProjectSelectionV1(root:string,name:string,proj
  if(executable===undefined)return undefined;
  requireIssuedResourceControlInvocationV1(control,original);
  const {writeJsonStreamV1}=await import("../../🕰️generations/🌊️json-stream/🟨️.mjs");
- const chunks:string[]=[],oversize=Error("Native selected project exceeds the finite request allocation");
+ const chunks:string[]=[],oversize=refuseBuildV1("invalid","graph.native-selected-project-exceeds-the-finite-request");
  let bytes=0;
  try{
   await writeJsonStreamV1({version:1,operation:"select-project",name,projects},async chunk=>{
@@ -325,7 +337,7 @@ export async function nativeBuildProjectSelectionV1(root:string,name:string,proj
  }catch(error){if(error===oversize)return undefined;throw error;}
  const answer=await profilePhaseV1("graph.native-project-selection",()=>sendProjection(root,executable,worker.argument,Buffer.from(chunks.join("")),original,control));
  if(answer===undefined)return undefined;
- if(answer.document!==null&&typeof answer.document!=="string")throw Error(message);
+ if(answer.document!==null&&typeof answer.document!=="string")throw projectionRefusalV1("document-shape");
  profileMarkV1("graph.native-project-selection.served");
  return answer.document;
 }

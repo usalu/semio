@@ -71,3 +71,27 @@ async fn definition_binds_the_preflight_tab_to_this_body_key() {
     assert_eq!(definition.id(), LAYOUT_PLAY_PREFLIGHT_TAB_ID);
     assert_eq!(definition.body_key.as_deref(), Some(LAYOUT_PLAY_BODY_PREFLIGHT));
 }
+
+#[test]
+fn preflight_stays_linear_in_the_document_size() {
+    let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let (link, story) = (document.links[0].clone(), document.stories[0].clone());
+    let frames: Vec<_> = document.pages[0].frames.clone();
+    for index in 0..2_000 {
+        let (mut link, mut story) = (link.clone(), story.clone());
+        (link.id, story.id) = (format!("link-{index}"), format!("story-{index}"));
+        document.links.push(link);
+        document.stories.push(story);
+    }
+    for index in 0..6_000 {
+        let mut frame = frames[index % frames.len()].clone();
+        let (Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. }) = &mut frame;
+        *id = format!("frame-{index}");
+        document.pages[0].frames.push(frame);
+    }
+    let started = std::time::Instant::now();
+    let issues = run_layout_preflight(&document, LayoutLabels::labels(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
+    let elapsed = started.elapsed();
+    eprintln!("preflight over {} frames, {} links, {} stories: {} issues in {elapsed:?}", document.pages[0].frames.len(), document.links.len(), document.stories.len(), issues.len());
+    assert!(elapsed < std::time::Duration::from_secs(2), "preflight is no longer linear: {elapsed:?}");
+}

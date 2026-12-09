@@ -4,7 +4,7 @@ import { typecheckAdmittedProjectV1 } from "../../../../../🧰️framework/🔨
 import { BundleScript, ScriptRouter, receiveScriptProcessInvocation, runScriptMain } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolveTestLevel } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { runVitest } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧪️vitest/🟦️.ts";
-/** 🧍️ `@teaching/staffage` router: `repo ./📜️script.ts <test [exhaustive] | typecheck | export-models [--lang en|de] [--out dir] [--scale 50,100] [--asset a,b] [--view v,w] [--force]>`. */
+/** 🧍️ `@teaching/staffage` router: `repo ./📜️script.ts <test [exhaustive] | typecheck | export-models [--language en|de] [--out dir] [--scale 50,100] [--asset a,b] [--view v,w] [--force]>`. */
 
 /** 🧪️ `test` — every module's and the schema twin's unit suite. */
 class TestScript extends BundleScript {

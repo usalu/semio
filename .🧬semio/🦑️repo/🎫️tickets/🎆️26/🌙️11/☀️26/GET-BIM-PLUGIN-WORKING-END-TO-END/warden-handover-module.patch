@@ -1,0 +1,45 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🤝️handover/🟦️.ts
+@@ -0,0 +1,42 @@
++import type {ChildProcess} from "node:child_process";
++
++export type WardenCandidateOptionsV1 = Readonly<{
++ child:ChildProcess;nonce:string;digest:string;start:string;
++ identity:(pid:number)=>string;current:()=>string;now:()=>number;deadline:number;
++ validate:(value:unknown)=>boolean;
++}>;
++
++/** 🤝 A bounded candidate cannot acquire authority until its exact owner commits it. */
++export function createWardenCandidateV1({child,nonce,digest,start,identity,current,now,deadline,validate}:WardenCandidateOptionsV1) {
++ let state:"pending"|"ready"|"committing"|"committed"|"failed"="pending",seen=false;
++ const valid=()=>{try{return child.connected && typeof child.pid==="number" && child.pid>0 && start!=="" && identity(child.pid)===start && current()===digest;}catch{return false;}};
++ const abort=()=>{if(child.connected)try{child.send?.({version:1,kind:"abort",nonce,digest},()=>{});}catch{}state="failed";};
++ child.on("message",(value:unknown)=>{
++  if(state==="committing"||state==="committed")return;
++  if(state!=="pending"||seen){abort();return;}
++  seen=true;
++  if(!validate(value)){abort();return;}
++  const message=value as {version:number;kind:string;nonce:string;digest:string;pid:number};
++  if(message.version!==1||message.kind!=="ready"||message.nonce!==nonce||message.digest!==digest||message.pid!==child.pid){abort();return;}
++  state="ready";
++ });
++ child.once("error",abort);child.once("exit",()=>{state="failed";});child.once("disconnect",()=>{if(state!=="committed")state="failed";});
++ return Object.freeze({
++  poll(){if(state!=="failed"&&(now()>=deadline||!valid()))abort();return state;},
++  commit(){if(this.poll()!=="ready"||child.send===undefined)return false;state="committing";try{child.send({version:1,kind:"commit",nonce,digest},error=>{if(error)abort();else if(state==="committing")state="committed";});return true;}catch{abort();return false;}},
++  fence(parentPid:number,parentStart:string):WardenFenceV1|undefined {
++   if(this.poll()!=="ready"||typeof child.pid!=="number")return undefined;
++   return {version:1,parentPid,parentStart,childPid:child.pid,childStart:start,nonce,digest,expiresMs:deadline};
++  },
++  cancel:abort,
++ });
++}
++
++export type WardenFenceV1=Readonly<{version:1;parentPid:number;parentStart:string;childPid:number;childStart:string;nonce:string;digest:string;expiresMs:number}>;
++
++/** 🔒 The held authority record must name this exact candidate and remain unexpired. */
++export function matchesWardenFenceV1(value:unknown,expected:WardenFenceV1,now:number,validate:(value:unknown)=>boolean):boolean {
++ if(!validate(value))return false;
++ const found=value as WardenFenceV1;
++ return found.version===1&&found.parentPid===expected.parentPid&&found.parentStart===expected.parentStart&&found.childPid===expected.childPid&&found.childStart===expected.childStart&&found.nonce===expected.nonce&&found.digest===expected.digest&&found.expiresMs===expected.expiresMs&&now<found.expiresMs;
++}

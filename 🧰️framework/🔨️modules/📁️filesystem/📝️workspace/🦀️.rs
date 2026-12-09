@@ -450,6 +450,82 @@ impl Workspace {
         Ok(Some(facts))
     }
 
+    /// 🎯️ Visits only the given ascending byte ranges of a bounded single-link file, verifying its descriptor and pathname around the reads.
+    pub fn observe_owned_file_ranges(&self, path: &str, maximum: u64, device: Option<u64>, ranges: &[std::ops::Range<u64>],
+        cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(usize, &[u8])) -> Result<Option<EntryFacts>, Error> {
+        use std::io::{Seek, SeekFrom};
+        validate_relative(path)?;
+        bounded(&self.root.join(path))?;
+        let check = || if cancelled() { Err(error(ErrorKind::Cancelled, path, "Source observation cancelled")) } else { Ok(()) };
+        check()?;
+        let mut file = match native::open_in(&self.root, &self.anchor, path) {
+            Ok(file) => file,
+            Err(failure) if failure.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(failure) => return Err(io(path, failure)),
+        };
+        let facts = EntryFacts::from_handle(&file, path)?;
+        if facts.directory || facts.link_count() != 1 || device.is_some_and(|device| facts.physical_identity().0 != device) {
+            return Err(error(ErrorKind::Boundary, path, "Owned single-link file on the selected volume required"));
+        }
+        let length = facts.stamp.length;
+        if length > maximum { return Err(error(ErrorKind::TooLarge, path, format!("Source exceeds {maximum} bytes"))); }
+        let mut floor = 0;
+        let mut chunk = [0u8; 16384];
+        for (index, range) in ranges.iter().enumerate() {
+            if range.start < floor || range.start > range.end || range.end > length { return Err(error(ErrorKind::Boundary, path, "Ascending byte ranges within the file required")); }
+            floor = range.end;
+            file.seek(SeekFrom::Start(range.start)).map_err(|e| io(path, e))?;
+            let mut left = range.end - range.start;
+            while left > 0 {
+                check()?;
+                let take = left.min(16384) as usize;
+                let count = file.read(&mut chunk[..take]).map_err(|e| io(path, e))?;
+                if count == 0 { return Err(error(ErrorKind::Conflict, path, "Source shrank while reading")); }
+                left -= count as u64;
+                visitor(index, &chunk[..count]);
+            }
+        }
+        let after = native::stamp(&file).map_err(|e| io(path, e))?;
+        let current = native::open_in(&self.root, &self.anchor, path).and_then(|current| native::stamp(&current)).map_err(|e| error(ErrorKind::Conflict, path, e))?;
+        if facts.stamp != after || facts.stamp != current { return Err(error(ErrorKind::Conflict, path, "Source changed while reading")); }
+        check()?;
+        Ok(Some(facts))
+    }
+
+    /// 📜️ Reads the complete-line prefix of a bounded append-only single-link file without any writer lock: exactly the bytes its open descriptor reported, cut after the last newline, so bytes appended meanwhile and a half-written tail are never read; a file replaced meanwhile still yields the consistent older snapshot.
+    pub fn observe_append_only_lines(&self, path: &str, maximum: u64, device: Option<u64>, cancelled: &dyn Fn() -> bool) -> Result<Option<(EntryFacts, Vec<u8>)>, Error> {
+        validate_relative(path)?;
+        bounded(&self.root.join(path))?;
+        let check = || if cancelled() { Err(error(ErrorKind::Cancelled, path, "Source observation cancelled")) } else { Ok(()) };
+        check()?;
+        let file = match native::open_in(&self.root, &self.anchor, path) {
+            Ok(file) => file,
+            Err(failure) if failure.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(failure) => return Err(io(path, failure)),
+        };
+        let facts = EntryFacts::from_handle(&file, path)?;
+        if facts.directory || facts.link_count() != 1 || device.is_some_and(|device| facts.physical_identity().0 != device) {
+            return Err(error(ErrorKind::Boundary, path, "Owned single-link file on the selected volume required"));
+        }
+        let length = facts.stamp.length;
+        if length > maximum { return Err(error(ErrorKind::TooLarge, path, format!("Source exceeds {maximum} bytes"))); }
+        let mut bytes = Vec::with_capacity(length as usize);
+        let mut chunk = [0u8; 16384];
+        let mut left = length;
+        let mut reader = file;
+        while left > 0 {
+            check()?;
+            let take = left.min(16384) as usize;
+            let count = reader.read(&mut chunk[..take]).map_err(|e| io(path, e))?;
+            if count == 0 { return Err(error(ErrorKind::Conflict, path, "Source shrank while reading")); }
+            left -= count as u64;
+            bytes.extend_from_slice(&chunk[..count]);
+        }
+        bytes.truncate(bytes.iter().rposition(|byte| *byte == b'\n').map_or(0, |last| last + 1));
+        check()?;
+        Ok(Some((facts, bytes)))
+    }
+
     /// 🔐️ Streams one single-link indexed file, verifying its descriptor and pathname throughout the read.
     pub fn observe_indexed_bytes(&self, path: &str, maximum: u64, expected: Option<IndexedFile>, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8])) -> Result<IndexedRead, Error> {
         self.observe_matching_bytes(path, maximum, |stamp| expected.is_none_or(|row| row.matches(stamp)), cancelled, visitor)

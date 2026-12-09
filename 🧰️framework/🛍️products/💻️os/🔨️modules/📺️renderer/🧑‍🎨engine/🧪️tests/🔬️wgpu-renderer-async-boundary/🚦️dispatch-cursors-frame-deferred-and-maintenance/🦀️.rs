@@ -612,3 +612,64 @@ fn cancelled_workspace_paste_returns_the_borrowed_command_owner() {
     while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
     caller.finish();
 }
+
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn deferred_handback_retires_original_before_returning_interaction() {
+    let runtime = native_reference_runtime();
+    let interaction = frame_maintenance_test_owner(122, 0).interaction.take().expect("interaction fixture");
+    let mut caller = crate::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    let mut cursor = FrameDeferredCursor::new(FrameActionOwners::default(), false, false, false, false, 122, caller.alias());
+    for _ in 0..16 { if caller.turn_funded(64, |cx| cursor.admit_original(cx)).unwrap() { break; } }
+    let mut owner = runtime.try_lock().unwrap();
+    owner.interaction = Some(interaction);
+    let checked_out = owner.check_out_interaction("deferred-source-return-law").unwrap();
+    let mut apply = RuntimeApply::ResumeFrameDeferred { interaction: Some(checked_out), cursor: Some(cursor) };
+    let handle = runtime.downgrade();
+    caller.turn_funded(64, |cx| apply.apply_step(&mut *owner, &handle, cx)).unwrap();
+    let mut foreign = crate::fixture_original_turn::FixtureTurnV1::with_identity(ui_contract::UI_WORKER_RETIREMENT_POLICY, semio_framework_job::OperationId(42), semio_framework_job::Generation(7));
+    assert!(foreign.turn_funded(64, |cx| apply.apply_step(&mut *owner, &handle, cx)).is_err());
+    foreign.finish();
+    for _ in 0..32 {
+        caller.turn_funded(64, |cx| apply.apply_step(&mut *owner, &handle, cx)).expect("the same original source remains valid through its paid close");
+        if owner.interaction_available() { break; }
+    }
+    assert!(owner.interaction_available(), "the checked-out interaction returns after source retirement");
+    if let RuntimeApply::ResumeFrameDeferred { cursor: Some(cursor), .. } = &mut apply {
+        cursor.begin_close();
+        while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    }
+    drop(owner);
+    caller.finish();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn cancelled_deferred_handback_rejects_foreign_and_finishes_retirement() {
+    let runtime = native_reference_runtime();
+    let interaction = frame_maintenance_test_owner(122, 0).interaction.take().expect("interaction fixture");
+    let mut caller = crate::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    let mut cursor = FrameDeferredCursor::new(FrameActionOwners::default(), false, false, false, false, 122, caller.alias());
+    for _ in 0..16 { if caller.turn_funded(64, |cx| cursor.admit_original(cx)).unwrap() { break; } }
+    let mut owner = runtime.try_lock().unwrap();
+    owner.interaction = Some(interaction);
+    let checked_out = owner.check_out_interaction("deferred-source-return-law").unwrap();
+    let mut apply = RuntimeApply::ResumeFrameDeferred { interaction: Some(checked_out), cursor: Some(cursor) };
+    let handle = runtime.downgrade();
+    caller.turn_funded(64, |cx| apply.apply_step(&mut *owner, &handle, cx)).unwrap();
+    let mut foreign = crate::fixture_original_turn::FixtureTurnV1::with_identity(ui_contract::UI_WORKER_RETIREMENT_POLICY, semio_framework_job::OperationId(42), semio_framework_job::Generation(7));
+    assert!(foreign.turn_funded(64, |cx| apply.close_returned_interaction_step(&mut *owner, cx)).is_err());
+    foreign.finish();
+    for _ in 0..32 {
+        caller.turn_funded(64, |cx| apply.close_returned_interaction_step(&mut *owner, cx)).expect("the same original source remains valid through its paid close");
+        if owner.interaction_available() { break; }
+    }
+    assert!(owner.interaction_available(), "the checked-out interaction returns after source retirement");
+    if let RuntimeApply::ResumeFrameDeferred { cursor: Some(cursor), .. } = &mut apply {
+        cursor.begin_close();
+        while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    }
+    drop(owner);
+    caller.finish();
+}

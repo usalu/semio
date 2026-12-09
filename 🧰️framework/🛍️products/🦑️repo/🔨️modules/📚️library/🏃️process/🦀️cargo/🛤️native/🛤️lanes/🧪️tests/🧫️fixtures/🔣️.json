@@ -1,0 +1,307 @@
+{
+ "version": 1,
+ "retains": [
+  {
+   "name": "a fresh ledger is published whole and the lane is emptied",
+   "lane": {
+    "cargo-unit-provenance-a.json": "A",
+    "cargo-unit-provenance-b.json": "BB"
+   },
+   "shared": {},
+   "links": false,
+   "summary": {
+    "published": 2,
+    "same": 0,
+    "conflicts": [],
+    "refused": 0,
+    "bytes": 3
+   },
+   "lines": {
+    "en": [],
+    "de": []
+   },
+   "laneAfter": {},
+   "sharedAfter": {
+    "cargo-unit-provenance-a.json": "A",
+    "cargo-unit-provenance-b.json": "BB"
+   }
+  },
+  {
+   "name": "same bytes are dropped, other bytes are conflicts and stay, new names are published",
+   "lane": {
+    "cargo-unit-provenance-1.json": "same",
+    "cargo-unit-provenance-2.json": "mine",
+    "cargo-unit-provenance-3.json": "new"
+   },
+   "shared": {
+    "cargo-unit-provenance-1.json": "same",
+    "cargo-unit-provenance-2.json": "theirs"
+   },
+   "links": false,
+   "summary": {
+    "published": 1,
+    "same": 1,
+    "conflicts": [
+     "cargo-unit-provenance-2.json"
+    ],
+    "refused": 0,
+    "bytes": 3
+   },
+   "lines": {
+    "en": [
+     "[repo cargo] lane lane1 holds 1 provenance file(s) whose names already exist in the shared ledger with other bytes (cargo-unit-provenance-2.json); they stay in the lane and were not published"
+    ],
+    "de": [
+     "[repo cargo] Lane lane1 enthält 1 Provenienz-Datei(en), deren Namen im gemeinsamen Hauptbuch schon mit anderen Bytes existieren (cargo-unit-provenance-2.json); sie bleiben in der Lane und wurden nicht veröffentlicht"
+    ]
+   },
+   "laneAfter": {
+    "cargo-unit-provenance-2.json": "mine"
+   },
+   "sharedAfter": {
+    "cargo-unit-provenance-1.json": "same",
+    "cargo-unit-provenance-2.json": "theirs",
+    "cargo-unit-provenance-3.json": "new"
+   }
+  },
+  {
+   "name": "other names, directories and links are ignored and a receipt over the file bound is refused",
+   "lane": {
+    "notes.txt": "x",
+    "cargo-unit-provenance-big.json": {
+     "sparse": 134217729
+    },
+    "cargo-unit-provenance-ok.json": "ok"
+   },
+   "shared": {},
+   "links": true,
+   "summary": {
+    "published": 1,
+    "same": 0,
+    "conflicts": [],
+    "refused": 1,
+    "bytes": 2
+   },
+   "lines": {
+    "en": [],
+    "de": []
+   },
+   "laneAfter": {
+    "cargo-unit-provenance-big.json": "sha",
+    "cargo-unit-provenance-dir.json": "<not a file>",
+    "cargo-unit-provenance-link.json": "<not a file>",
+    "notes.txt": "x"
+   },
+   "sharedAfter": {
+    "cargo-unit-provenance-ok.json": "ok"
+   }
+  },
+  {
+   "name": "six conflicts report four names",
+   "lane": {
+    "cargo-unit-provenance-1.json": "lane1",
+    "cargo-unit-provenance-2.json": "lane2",
+    "cargo-unit-provenance-3.json": "lane3",
+    "cargo-unit-provenance-4.json": "lane4",
+    "cargo-unit-provenance-5.json": "lane5",
+    "cargo-unit-provenance-6.json": "lane6"
+   },
+   "shared": {
+    "cargo-unit-provenance-1.json": "other1",
+    "cargo-unit-provenance-2.json": "other2",
+    "cargo-unit-provenance-3.json": "other3",
+    "cargo-unit-provenance-4.json": "other4",
+    "cargo-unit-provenance-5.json": "other5",
+    "cargo-unit-provenance-6.json": "other6"
+   },
+   "links": false,
+   "summary": {
+    "published": 0,
+    "same": 0,
+    "conflicts": [
+     "cargo-unit-provenance-1.json",
+     "cargo-unit-provenance-2.json",
+     "cargo-unit-provenance-3.json",
+     "cargo-unit-provenance-4.json",
+     "cargo-unit-provenance-5.json",
+     "cargo-unit-provenance-6.json"
+    ],
+    "refused": 0,
+    "bytes": 0
+   },
+   "lines": {
+    "en": [
+     "[repo cargo] lane lane1 holds 6 provenance file(s) whose names already exist in the shared ledger with other bytes (cargo-unit-provenance-1.json, cargo-unit-provenance-2.json, cargo-unit-provenance-3.json, cargo-unit-provenance-4.json); they stay in the lane and were not published"
+    ],
+    "de": [
+     "[repo cargo] Lane lane1 enthält 6 Provenienz-Datei(en), deren Namen im gemeinsamen Hauptbuch schon mit anderen Bytes existieren (cargo-unit-provenance-1.json, cargo-unit-provenance-2.json, cargo-unit-provenance-3.json, cargo-unit-provenance-4.json); sie bleiben in der Lane und wurden nicht veröffentlicht"
+    ]
+   },
+   "laneAfter": {
+    "cargo-unit-provenance-1.json": "lane1",
+    "cargo-unit-provenance-2.json": "lane2",
+    "cargo-unit-provenance-3.json": "lane3",
+    "cargo-unit-provenance-4.json": "lane4",
+    "cargo-unit-provenance-5.json": "lane5",
+    "cargo-unit-provenance-6.json": "lane6"
+   },
+   "sharedAfter": {
+    "cargo-unit-provenance-1.json": "other1",
+    "cargo-unit-provenance-2.json": "other2",
+    "cargo-unit-provenance-3.json": "other3",
+    "cargo-unit-provenance-4.json": "other4",
+    "cargo-unit-provenance-5.json": "other5",
+    "cargo-unit-provenance-6.json": "other6"
+   }
+  },
+  {
+   "name": "nothing to retain",
+   "lane": {},
+   "shared": {
+    "cargo-unit-provenance-x.json": "x"
+   },
+   "links": false,
+   "summary": {
+    "published": 0,
+    "same": 0,
+    "conflicts": [],
+    "refused": 0,
+    "bytes": 0
+   },
+   "lines": {
+    "en": [],
+    "de": []
+   },
+   "laneAfter": {},
+   "sharedAfter": {
+    "cargo-unit-provenance-x.json": "x"
+   }
+  }
+ ],
+ "wrapped": [
+  {
+   "name": "a body that succeeds publishes its receipts after it and records the destination",
+   "lane": {},
+   "shared": {},
+   "body": "ok",
+   "outcome": {
+    "value": "value"
+   },
+   "ran": true,
+   "released": 1,
+   "lines": [],
+   "marker": "{\"version\":1,\"targetDirectory\":\"<root>/u/l/abc12/t-ce555540\",\"sharedBuild\":\"<root>/b/p\"}\n",
+   "laneAfter": {},
+   "sharedAfter": null
+  },
+  {
+   "name": "a body that fails still publishes its receipts and keeps its own error",
+   "lane": {
+    "cargo-unit-provenance-a.json": "A"
+   },
+   "shared": {},
+   "body": "fail",
+   "outcome": {
+    "error": {
+     "message": "body failed"
+    }
+   },
+   "ran": true,
+   "released": 1,
+   "lines": [],
+   "marker": "{\"version\":1,\"targetDirectory\":\"<root>/u/l/abc12/t-ce555540\",\"sharedBuild\":\"<root>/b/p\"}\n",
+   "laneAfter": {},
+   "sharedAfter": {
+    "cargo-unit-provenance-a.json": "A"
+   }
+  },
+  {
+   "name": "a conflict after a successful body is the error",
+   "lane": {
+    "cargo-unit-provenance-a.json": "mine"
+   },
+   "shared": {
+    "cargo-unit-provenance-a.json": "theirs"
+   },
+   "body": "ok",
+   "outcome": {
+    "error": {
+     "message": "Lane receipt custody remains unresolved"
+    }
+   },
+   "ran": true,
+   "released": 1,
+   "lines": [
+    "[repo cargo] lane abc12 holds 1 provenance file(s) whose names already exist in the shared ledger with other bytes (cargo-unit-provenance-a.json); they stay in the lane and were not published"
+   ],
+   "marker": "{\"version\":1,\"targetDirectory\":\"<root>/u/l/abc12/t-ce555540\",\"sharedBuild\":\"<root>/b/p\"}\n",
+   "laneAfter": {
+    "cargo-unit-provenance-a.json": "mine"
+   },
+   "sharedAfter": {
+    "cargo-unit-provenance-a.json": "theirs"
+   }
+  },
+  {
+   "name": "a conflict after a failing body joins both errors",
+   "lane": {
+    "cargo-unit-provenance-a.json": "mine"
+   },
+   "shared": {
+    "cargo-unit-provenance-a.json": "theirs"
+   },
+   "body": "fail",
+   "outcome": {
+    "error": {
+     "aggregate": [
+      "body failed",
+      "Lane receipt custody remains unresolved"
+     ]
+    }
+   },
+   "ran": true,
+   "released": 1,
+   "lines": [
+    "[repo cargo] lane abc12 holds 1 provenance file(s) whose names already exist in the shared ledger with other bytes (cargo-unit-provenance-a.json); they stay in the lane and were not published"
+   ],
+   "marker": "{\"version\":1,\"targetDirectory\":\"<root>/u/l/abc12/t-ce555540\",\"sharedBuild\":\"<root>/b/p\"}\n",
+   "laneAfter": {
+    "cargo-unit-provenance-a.json": "mine"
+   },
+   "sharedAfter": {
+    "cargo-unit-provenance-a.json": "theirs"
+   }
+  },
+  {
+   "name": "a ledger without a recorded destination is refused before the body",
+   "lane": {
+    "cargo-unit-provenance-a.json": "A"
+   },
+   "shared": {},
+   "body": "ok",
+   "outcome": {
+    "error": {
+     "message": "Lane ledger lacks its original target destination"
+    }
+   },
+   "ran": false,
+   "released": 1,
+   "lines": [],
+   "marker": null,
+   "laneAfter": {
+    "cargo-unit-provenance-a.json": "A"
+   },
+   "sharedAfter": null
+  }
+ ],
+ "modelPolicy": {
+  "ledgerPattern": "^cargo-unit-provenance-[A-Za-z0-9._-]{1,200}\\.json$",
+  "maximumFiles": 4096,
+  "maximumFileBytes": 134217728,
+  "layout": {
+   "lanes": "l",
+   "target": "t",
+   "targetNamespace": "t-ce555540"
+  }
+ }
+}

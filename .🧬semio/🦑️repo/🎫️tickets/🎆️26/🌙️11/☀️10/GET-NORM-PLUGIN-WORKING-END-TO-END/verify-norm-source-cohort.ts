@@ -8,9 +8,9 @@ import { publishedModules, root } from "./guarded-play.ts";
 const defaults = ["norm", "norm-energy", "norm-eurocode", "norm-eurocode-materials", "norm-eurocode-structural"];
 
 /** 📸️ Holds one verified physical checkout for a read-only receipt comparison. */
-export async function holdNormSourceSnapshot(snapshot: string) {
+export async function holdNormSourceSnapshot(snapshot: string, owner = process.pid) {
   if (!checkoutSnapshotOfV1(snapshot, root) || !(await lstat(snapshot)).isDirectory()) throw Error("A managed checkout snapshot is required");
-  await holdCheckoutSnapshotV1(root, basename(snapshot));
+  await holdCheckoutSnapshotV1(root, basename(snapshot), process.env, owner);
   return requireCheckoutSnapshotRootV1(snapshot, root);
 }
 
@@ -27,20 +27,27 @@ export async function inspectNormSourceCohort(selected: readonly string[], activ
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  let sourceRoot = root;
-  if (args[0] === "--snapshot-root") {
-    const snapshot = args[1];
-    if (!snapshot) throw Error("A managed checkout snapshot is required");
-    const { digest } = await holdNormSourceSnapshot(snapshot);
-    console.log(JSON.stringify({ snapshot: digest }));
-    sourceRoot = snapshot;
-    args.splice(0, 2);
-  }
-  if (new Set(args).size !== args.length || args.some(id => !defaults.includes(id))) {
-    throw Error("Pass one or more distinct Norm plugin IDs");
-  }
-  for (const result of await inspectNormSourceCohort(args.length ? args : defaults, undefined, sourceRoot)) {
-    console.log(JSON.stringify(result));
-    if (result.verdict?.kind !== "current") process.exitCode = 1;
+  if (args[0] === "--hold-for") {
+    const owner = Number(args[1]);
+    if (args.length !== 3 || !Number.isSafeInteger(owner) || owner < 2) throw Error("Pass the release process ID and snapshot path");
+    const { digest } = await holdNormSourceSnapshot(args[2]!, owner);
+    console.log(JSON.stringify({ snapshot: digest, owner }));
+  } else {
+    let sourceRoot = root;
+    if (args[0] === "--snapshot-root") {
+      const snapshot = args[1];
+      if (!snapshot) throw Error("A managed checkout snapshot is required");
+      const { digest } = await holdNormSourceSnapshot(snapshot);
+      console.log(JSON.stringify({ snapshot: digest }));
+      sourceRoot = snapshot;
+      args.splice(0, 2);
+    }
+    if (new Set(args).size !== args.length || args.some(id => !defaults.includes(id))) {
+      throw Error("Pass one or more distinct Norm plugin IDs");
+    }
+    for (const result of await inspectNormSourceCohort(args.length ? args : defaults, undefined, sourceRoot)) {
+      console.log(JSON.stringify(result));
+      if (result.verdict?.kind !== "current") process.exitCode = 1;
+    }
   }
 }

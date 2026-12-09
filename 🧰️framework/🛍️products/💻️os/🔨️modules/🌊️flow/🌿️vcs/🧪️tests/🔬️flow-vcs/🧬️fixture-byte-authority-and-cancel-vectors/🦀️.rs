@@ -170,7 +170,7 @@ fn retained_vcs_fixture_cancel_and_fault_execute_all_twenty_four_exact_transfer_
             if rollback_steps.is_some() {
                 for _ in 0..2048 {
                     let operation = session.operations[usize::from(handle.slot)].as_ref().expect("transfer operation");
-                    if operation.cursor.phase == FlowVcsCursorPhase::PublishPage && operation.cursor.visibility_published {
+                    if operation.cursor.phase() == FlowVcsCursorPhase::PublishPage && operation.cursor.visibility_published {
                         break;
                     }
                     session.poll(handle, grant).expect("reach rollback publication boundary");

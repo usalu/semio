@@ -27,7 +27,7 @@ export function nativeRepoLayoutV1(platform, home, localAppData) {
     const directory = platform === "win32" ? path.join(root, install.windowsPublicDirectory) : path.join(home, ...install.unixDirectory);
     const executable = path.join(directory, name(platform, "repo"));
     if ([root, directory, executable, path.join(directory, ".repo-stage-" + "0".repeat(16)),
-        path.join(root, generation.directory, "0".repeat(64), install.backendName + ".exe")].some(value => value.length > install.maximumPathLength)) {
+        path.join(root, generation.directory, "0".repeat(64), "repo.exe")].some(value => value.length > install.maximumPathLength)) {
         throw refused("host path contract");
     }
     return { root, directory, executable };
@@ -102,6 +102,14 @@ function physicalBytes(file, maximum) {
     });
 }
 
+/** 🌱️ Whether the physical file is a launcher seed, recognized by the identity marker its version line carries (`launcherSeed` in the installation schema), wherever it was installed. */
+export function launcherSeedV1(file, platform) {
+    try {
+        const bytes = physicalBytes(file, install.launcherSeed.maximumBytes);
+        return nativeHeader(bytes, platform) && bytes.includes(install.launcherSeed.marker);
+    } catch { return false; }
+}
+
 function record(file, definition) {
     const value = JSON.parse(physicalBytes(file, generation.maximumRecordBytes).toString("utf8"));
     const required = definitions[definition]?.required;
@@ -134,10 +142,9 @@ function pair(root, id, platform) {
     const receipt = record(join(directory, generation.receipt));
     const withRelease = Object.hasOwn(receipt, "release");
     const required = definitions[withRelease ? "ReleasePair" : "Pair"].required;
-    const key = withRelease ? [generation.releaseDomain, platform, receipt.frontend, receipt.release] : [generation.domain, platform, receipt.frontend, receipt.backend ?? ""];
+    const key = withRelease ? [generation.releaseDomain, platform, receipt.frontend, receipt.release] : [generation.domain, platform, receipt.frontend];
     if (Object.keys(receipt).length !== required.length || !required.every(field => Object.hasOwn(receipt, field))
-        || receipt.platform !== platform || !digest(receipt.frontend) || receipt.backend !== null && !digest(receipt.backend)
-        || withRelease && (!digest(receipt.release) || receipt.backend !== null)
+        || receipt.platform !== platform || !digest(receipt.frontend) || withRelease && !digest(receipt.release)
         || createHash("sha256").update(key.join("\0")).digest("hex") !== id) {
         throw refused("generation receipt");
     }
@@ -174,14 +181,6 @@ function verifiedNativeSelection({platform = process.platform, home = homedir(),
             const target = resolve(dirname(executable), readlinkSync(executable));
             if (samePath(target, resolve(bootstrap), platform) || (facts(bootstrap)?.isFile() && realpathSync(executable) === realpathSync(bootstrap))) return undefined;
         }
-        const legacy = join(root, install.receiptFile);
-        if (publicFile.isFile() && facts(legacy)) {
-            const receipt = record(legacy, "previous");
-            if (receipt.platform === platform && typeof receipt.executable === "string" && samePath(receipt.executable, executable, platform)) {
-                verifiedBinary(executable, receipt.digest, platform);
-                return undefined;
-            }
-        }
         throw refused("foreign public executable");
     }
     const selected = record(current, "Activation");
@@ -192,9 +191,6 @@ function verifiedNativeSelection({platform = process.platform, home = homedir(),
     if (active.release && selected.mode !== "release") throw refused("release activation mode");
     const frontend = join(active.directory, name(platform, "repo"));
     verifiedBinary(frontend, active.frontend, platform);
-    const backend = join(active.directory, name(platform, install.backendName));
-    if (active.backend !== null) verifiedBinary(backend, active.backend, platform);
-    else if (facts(backend)) throw refused("unexpected backend in the native generation");
     if (!publicFile) return undefined;
     accessSync(executable, constants.X_OK);
     const actual = nativeRepoDigestV1(executable, () => {}, platform);
@@ -202,7 +198,7 @@ function verifiedNativeSelection({platform = process.platform, home = homedir(),
         const marker = record(dispatcher, "Dispatch");
         if (marker.digest !== actual) continue;
         const first = marker.generation === selected.generation ? active : pair(root, marker.generation, platform);
-        if (first.frontend === actual && (dispatcher.endsWith(generation.dispatch) || first.backend === null)) {
+        if (first.frontend === actual) {
             if (selected.mode === "release" && !active.release) return undefined;
             return {dispatcher:executable,frontend,digest:active.frontend,releaseDigest:active.release};
         }

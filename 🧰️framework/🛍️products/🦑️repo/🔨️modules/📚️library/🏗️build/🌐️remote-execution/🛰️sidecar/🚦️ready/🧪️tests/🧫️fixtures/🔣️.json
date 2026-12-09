@@ -704,6 +704,7 @@
     "lease": "free",
     "inflight": "workspace",
     "memoryOk": false,
+        "yield": true,
     "failure": null,
     "now": 1000000
    }

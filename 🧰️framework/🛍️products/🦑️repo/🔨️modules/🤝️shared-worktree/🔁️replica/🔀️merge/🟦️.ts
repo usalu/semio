@@ -1,8 +1,11 @@
-/** 📏️ Largest side in bytes the apply merges (8 MiB); a bigger file is never merged. */
-export const mergeBytesLimitV1=8*1024*1024;
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+/** 📏️ Largest side in bytes the apply merges (8 MiB); a bigger file is never merged.
+ * @see ./🧬️schema/🔣️.json */
+export const mergeBytesLimitV1=schema.definitions.Limits.const.bytes;
 
 /** ✂️ Most line edits between the base and one side that the merge aligns (4096); a side further away is not merged. */
-export const mergeEditsLimitV1=4096;
+export const mergeEditsLimitV1=schema.definitions.Limits.const.edits;
 
 /** 🧾️ The answer of the three-way merge: the merged bytes, or why there are none. */
 export type MergeOutcomeV1=Readonly<{clean:true;merged:Uint8Array}>|Readonly<{clean:false;reason:"binary"|"too-large"|"too-different"|"conflict"}>;

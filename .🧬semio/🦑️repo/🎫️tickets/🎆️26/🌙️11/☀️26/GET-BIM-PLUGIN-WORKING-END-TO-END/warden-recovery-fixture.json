@@ -1,0 +1,12 @@
+[
+  {"case":"healthy exact owner", "owner":"live-exact", "heartbeat":"fresh", "generation":"verified", "firstTick":true, "expected":"observe"},
+  {"case":"stale live or paused owner", "owner":"live-exact", "heartbeat":"stale", "generation":"verified", "firstTick":true, "expected":"alert"},
+  {"case":"unknown identity", "owner":"unknown", "heartbeat":"stale", "generation":"verified", "firstTick":true, "expected":"alert"},
+  {"case":"crashed owner", "owner":"dead-exact", "heartbeat":"stale", "generation":"verified", "firstTick":false, "expected":"recover-under-gate"},
+  {"case":"missing lock and verified generation", "owner":"none", "heartbeat":"missing", "generation":"verified", "firstTick":false, "expected":"recover-under-gate"},
+  {"case":"crashed owner without last good generation", "owner":"dead-exact", "heartbeat":"stale", "generation":"missing", "firstTick":false, "expected":"alert"},
+  {"case":"replacement cannot boot", "owner":"live-exact", "heartbeat":"fresh", "generation":"invalid", "firstTick":true, "expected":"observe"},
+  {"case":"fresh pre-tick claim is not healthy", "owner":"live-exact", "heartbeat":"fresh", "generation":"verified", "firstTick":false, "expected":"alert"},
+  {"case":"replacement failed first tick", "owner":"live-exact", "heartbeat":"stale", "generation":"verified", "firstTick":false, "expected":"alert"},
+  {"case":"unverified state cannot promote", "owner":"none", "heartbeat":"missing", "generation":"invalid", "firstTick":false, "expected":"alert"}
+]

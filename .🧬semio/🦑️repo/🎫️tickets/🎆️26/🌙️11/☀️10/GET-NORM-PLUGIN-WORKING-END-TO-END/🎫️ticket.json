@@ -3,7 +3,7 @@
   "emoji": "📕",
   "status": "open",
   "description": "Get norms plugin working end to end. Coordinate with Opus 5.5 main chat, Sonnet 5.5 agents for medium/high complexity execution, Haiku 5.5 agents for read-only exploration/audits/low complexity. Use a parallel fleet. Fix fundamental unrelated issues found along the way.",
-  "summary": "Graph-plan booking ignores ceiling-cut samples, graph-plan charge shrinks to its settled residency (planPeakKeepBasisPoints), session budgets are split per agent and nested workspaces no longer fork sessions. Report: capacity-graph-plan-starvation-2026-11-29.md. Service not restarted.",
+  "summary": "Edit-health gate: reports bound to SHA-256 of file bytes (stale ones dropped), cargo proof no longer reaches TypeScript files above crates (sealed door/tool tests), admission-cancelled wait exits 75 with bilingual text instead of 130. Fixtures, Python oracle and tests added; promoted sealed door.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2788"
   },
@@ -13,7 +13,9 @@
     "f2cc5acb-455b-4f8e-a247-8f65e30743e4",
     "55f9c547-7cc4-431f-b2c1-f2b46a86d25e",
     "fcfc4866-7d6d-4ee2-aed0-208d1491a4c7",
-    "18ed5625-3ceb-4b67-8e5b-43f5398049db"
+    "18ed5625-3ceb-4b67-8e5b-43f5398049db",
+    "21dd1d1d-7bf2-4eb9-ae2a-8cf631bf5cbd",
+    "b20f957a-d7be-4025-80ad-0253b04342cc"
   ],
   "interactions": [
     {
@@ -471,6 +473,74 @@
       "prompt": "Continue: norms end to end — nested family suites, five-component signed publication and 15-route Play sweep still in progress. Capacity graph-plan starvation fix landed (needs service restart to apply).",
       "llm": "opus-5-5",
       "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-06 17:03:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4061a9d158ad69a5ebcf89805758cf11c1317c8f",
+      "summary": "Restored the hung Norm preview on 6033 (live prototype cohort, 45 hashes verified), added a liveness watchdog with descendant cleanup and a restart supervisor. Smoke could not run because of a harness refusal; see preview-6033-hang-2026-12-06.md."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-06 17:03:23",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Reopened: a subagent closed the ticket while the goal is still in progress (release cohort, editor workspaces, window suite, feature sweep Rust side and scene cases are still pending)."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-06 17:09:55",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4061a9d158ad69a5ebcf89805758cf11c1317c8f",
+      "summary": "Edit-health gate: reports bound to SHA-256 of file bytes (stale ones dropped), cargo proof no longer reaches TypeScript files above crates (sealed door/tool tests), admission-cancelled wait exits 75 with bilingual text instead of 130. Fixtures, Python oracle and tests added; promoted sealed door.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🚒️edithealth💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🚒️edithealth🗃️⏳️wait💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🚒️edithealth🗃️🔌️adapters💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🚒️edithealth🗃️🧪️tests💻🐍️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🚒️edithealth🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🚒️edithealth🗃️🧪️tests🗃️🧫️fixtures⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🔁️replica🗃️🚒️edithealth🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️📸️snapshot🗃️🚪️door💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️📸️snapshot🗃️🧊️frozen🗃️📋️used💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️📸️snapshot🗃️🧪️tests💻🟦️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-06 17:10:12",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Reopened again: a subagent (edit-health stale reports) closed the coordinator's ticket. Goal still in progress; only the coordinator closes this ticket."
     }
   ]
 }

@@ -662,7 +662,7 @@ async fn sqlite_snapshot_primary_geojson_public_payload() {
     assert_eq!(snapshot.to_serde_value(), independent);
     assert!(semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::schema::check_geojson_conformance(&snapshot).iter().all(|diagnostic| !matches!(diagnostic.severity, semio_framework::Severity::Error | semio_framework::Severity::Fatal)));
     assert_primary_snapshot_payload(snapshot, row).await;
-    use semio_os_kernel::{pack::snapshot::ArtifactDsl, pack::snapshot::ArtifactPack};
+    use pack::snapshot::{ArtifactDsl, ArtifactPack};
     let native = semio_framework::ArtifactDialect { artifact_kind: row["kind"].as_str().unwrap().into(), standard: row["standard"].as_str().unwrap().into(), subset: row["subset"].as_str().unwrap().into() };
     let export = semio_os_kernel::io::io_mechanism::io_route(&native, &semio_framework::io_schema::SQLITE_SNAPSHOT.into(), 1).await.unwrap().value;
     for invalid in row["invalidNaturalTexts"].as_array().unwrap() {

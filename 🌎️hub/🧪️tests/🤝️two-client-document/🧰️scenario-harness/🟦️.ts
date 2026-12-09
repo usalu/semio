@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.ts | the two-client document e2e}: a phase of the scenario over the same bindings, moved verbatim. */
 import { withLocalHubHostTaskV1, startLocalHub } from "../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { setTimeout as sleep } from "node:timers/promises";
-import { expect } from "vitest";
+import assert from "node:assert/strict";
 import type { Frame, Holder, Minted } from "./📐️scenario-types/🟦️.ts";
 
 /** 🧪️ Waits for the hub and builds the sign in, timed fetch and directory command helpers. */
@@ -22,7 +22,7 @@ export async function prepareScenarioHarness({ waitReady, run, origin, context, 
       headers: { "content-type": "application/json", origin: "http://127.0.0.1:6066" },
       body: JSON.stringify({ schema: "semio.hub.auth.credential-sign-in/v1", email, password, deviceInstanceId: device, clientClass: "browser" }),
     });
-    expect(res.status).toBe(200);
+    assert.strictEqual(res.status, 200);
     return ((await res.json()) as { token: string }).token;
   };
 
@@ -95,7 +95,7 @@ export function prepareSocketHelpers({ scenario, run, fetchTimed, origin, parseD
       body: JSON.stringify({ schema: "semio.hub.document-open-intent/v1", version: 1, scope: { spaceId: scenario.spaceId, documentId: scenario.documentId }, requestedSurfaceId: scenario.surfaceId, clientInstanceId: `tc-${label}` }),
     });
     const planText = await planRes.text();
-    expect(planRes.status, planText.slice(0, 200)).toBe(200);
+    assert.strictEqual(planRes.status, 200, planText.slice(0, 200));
     const plan = JSON.parse(planText);
     const mintedSurface = plan.surface?.surfaceId ?? scenario.surfaceId;
     const mintedSchema = plan.artifact.schema;
@@ -106,7 +106,7 @@ export function prepareSocketHelpers({ scenario, run, fetchTimed, origin, parseD
       body: JSON.stringify({ schema: "semio.hub.document-plan-socket-grant-intent/v1", version: 1, planReceipt: plan.receipt }),
     });
     const grantText = await grantRes.text();
-    expect(grantRes.status, grantText.slice(0, 200)).toBe(200);
+    assert.strictEqual(grantRes.status, 200, grantText.slice(0, 200));
     const receipt = parseDocumentSocketGrantReceiptV1(JSON.parse(grantText));
     const scope = `${scenario.spaceId}/${scenario.documentId}`;
     const wsUrl = `${wsOrigin}/scopes/${encodeURIComponent(scope)}/document/ws?surface=${encodeURIComponent(mintedSurface)}`;
@@ -150,10 +150,7 @@ export function prepareSocketHelpers({ scenario, run, fetchTimed, origin, parseD
       } catch { /* ignore */ }
     });
     for (let i = 0; i < 200 && socket.readyState === WebSocket.CONNECTING; i++) await sleep(50);
-    expect(
-      socket.readyState,
-      `${minted.label} socket closed before open code=${closeCode} reason=${closeReason} protocols=${JSON.stringify(minted.protocols)} url=${minted.wsUrl}`,
-    ).toBe(WebSocket.OPEN);
+    assert.strictEqual(socket.readyState, WebSocket.OPEN, `${minted.label} socket closed before open code=${closeCode} reason=${closeReason} protocols=${JSON.stringify(minted.protocols)} url=${minted.wsUrl}`);
     const packSchemaHash = [...(minted.packSchemaHashHex.match(/../gu) ?? [])].map((p) => Number.parseInt(p, 16));
     socket.send(encodeClientFrame({ SocketHelloV1: { wire_version: 1, protocol_version: 1, schema: minted.artifactSchema, pack_schema_hash: packSchemaHash, resume_token: resumeToken, frontier: null } }, "command"));
     const admitted = await waitFrame(holder, (f) => "Welcome" in f || "Error" in f, "Welcome", admitWithinMs);
@@ -161,7 +158,7 @@ export function prepareSocketHelpers({ scenario, run, fetchTimed, origin, parseD
       socket.close();
       throw new Error(`${minted.label} refused: ${JSON.stringify(admitted.Error)}`);
     }
-    expect(holder.welcome.server_frontier.document_id ?? holder.welcome.server_frontier.documentId).toBe(scenario.documentId);
+    assert.strictEqual(holder.welcome.server_frontier.document_id ?? holder.welcome.server_frontier.documentId, scenario.documentId);
     return holder;
   };
   return { mint, openSocket, waitFrame };

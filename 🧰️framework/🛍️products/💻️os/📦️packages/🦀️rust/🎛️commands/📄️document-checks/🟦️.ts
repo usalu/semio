@@ -503,20 +503,20 @@ export class DocumentOpeningAttemptNativeCheckScript extends BundleScript {
 
 //#region 🌪️ReopenStorm
 /** 🌪️ The reopen-storm laws of the db engine: a hub restart's reconnect storm, measured where the storage lives. `unit`
- * greets two dozen grown documents at once after a reopen (bound 30 s, the growth e2e's reopen bound); `fs`, `sqlite`,
+ * greets two dozen grown documents at once after a reopen (bound 30 s, the growth e2e's reopen bound); `fs`, `log`,
  * `postgres` and `neo4j` are the throughput laws that grow, reopen alone and reopen as a storm and bound the storm against
  * the solo reopen (`🛢️db/⚙️engine/🧫️fixtures/⏱️throughput`). `postgres`/`neo4j` run against the ONE shared development
  * server claimed by `os-hub-ts backend run <postgres|neo4j> -- …` (its `OS_HUB_*` environment selects it), so they are
  * selected only by name and `all` never includes them. */
-const REOPEN_STORM_LAWS: Readonly<Record<string, Readonly<{ law: string; features: string; claimed?: string }>>> = {
-  unit: { law: "db_engine::tests::long::two_dozen_grown_documents_greeted_at_once_after_a_reopen_are_welcomed_within_the_reopen_bound", features: "sqlite" },
-  fs: { law: "db_engine::throughput_tests::fs_commits_and_reopen_storms_stay_within_their_throughput_bounds", features: "sqlite" },
-  sqlite: { law: "db_engine::throughput_tests::sqlite_commits_and_reopen_storms_stay_within_their_throughput_bounds", features: "sqlite" },
-  postgres: { law: "db_engine::throughput_tests::postgres_commits_and_reopen_storms_stay_within_their_throughput_bounds", features: "sqlite,postgres", claimed: "OS_HUB_DATABASE_URL" },
-  neo4j: { law: "db_engine::throughput_tests::neo4j_commits_and_reopen_storms_stay_within_their_throughput_bounds", features: "sqlite,neo4j", claimed: "OS_HUB_NEO4J_URI" },
+const REOPEN_STORM_LAWS: Readonly<Record<string, Readonly<{ law: string; claimed?: string }>>> = {
+  unit: { law: "db_engine::tests::long::two_dozen_grown_documents_greeted_at_once_after_a_reopen_are_welcomed_within_the_reopen_bound" },
+  fs: { law: "db_engine::throughput_tests::fs_commits_and_reopen_storms_stay_within_their_throughput_bounds" },
+  log: { law: "db_engine::throughput_tests::log_commits_and_reopen_storms_stay_within_their_throughput_bounds" },
+  postgres: { law: "db_engine::throughput_tests::postgres_commits_and_reopen_storms_stay_within_their_throughput_bounds", claimed: "OS_HUB_DATABASE_URL" },
+  neo4j: { law: "db_engine::throughput_tests::neo4j_commits_and_reopen_storms_stay_within_their_throughput_bounds", claimed: "OS_HUB_NEO4J_URI" },
 };
 
-/** 🌪️ `reopen-storm-check [unit|fs|sqlite|all]…` — runs each selected law alone in its own cargo test process (in place,
+/** 🌪️ `reopen-storm-check [unit|fs|log|all]…` — runs each selected law alone in its own cargo test process (in place,
  * `SEMIO_DB_ISOLATED_LAW`), streams its output, reads the storm welcome distribution it prints and publishes the
  * acceptance record. Ctrl-C stops the running law. */
 export class ReopenStormCheckScript extends BundleScript {
@@ -537,11 +537,11 @@ export class ReopenStormCheckScript extends BundleScript {
     let cancelled = false;
     for (const [index, name] of wanted.entries()) {
       if (cancelled) break;
-      const { law, features, claimed } = REOPEN_STORM_LAWS[name]!;
+      const { law, claimed } = REOPEN_STORM_LAWS[name]!;
       console.log(`[reopen-storm] ${index + 1}/${wanted.length} ${name}: ${law}`);
       const { status, lines } = await runLawProcess(
         "cargo",
-        ["test", "-p", "semio-os-kernel-db", "--features", features, "--lib", "--no-fail-fast", "--", "--exact", law, "--nocapture", "--test-threads=1", ...(claimed ? ["--include-ignored"] : [])],
+        ["test", "-p", "semio-os-kernel-db", "--lib", "--no-fail-fast", "--", "--exact", law, "--nocapture", "--test-threads=1", ...(claimed ? ["--include-ignored"] : [])],
         { cwd: this.repoRoot, env: { ...process.env, CARGO_INCREMENTAL: "0", RUST_MIN_STACK: "268435456", SEMIO_DB_ISOLATED_LAW: law } },
         () => {
           cancelled = true;

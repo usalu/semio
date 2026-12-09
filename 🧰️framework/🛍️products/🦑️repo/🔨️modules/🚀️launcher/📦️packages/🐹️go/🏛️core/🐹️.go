@@ -5,7 +5,7 @@ import "fmt"
 // #region 🚀️Contract
 
 // 🔖️Version is the version of this launcher.
-const Version = "1.0.0"
+const Version = "1.1.0"
 
 // 📜️Contract is the runtime registry contract this launcher implements.
 const Contract = 1

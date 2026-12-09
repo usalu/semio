@@ -5,7 +5,7 @@ import {mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {createFleetRegistryV1,createFleetVerifierV1,ensureFleetIdentityV1,fleetContentHashV1,fleetIdentityDirectoryV1,fleetInterfaceAddressV1,fleetPeerAllowedV1,fleetRegistrationPathV1,fleetSignedFetchV1,fleetTargetV1,loadFleetSignerV1,requireFleetIdentityShapeV1,rotateFleetIdentityV1,syncFleetIdentityV1,FLEET_TIME_HEADER_V1,type FleetRegistrationV1,type FleetRoleV1} from "../🟦️.ts";
+import {createFleetRegistryV1,createFleetVerifierV1,verifyFleetDocumentV1,signFleetDocumentV1,ensureFleetIdentityV1,fleetContentHashV1,fleetIdentityDirectoryV1,fleetInterfaceAddressV1,fleetPeerAllowedV1,fleetRegistrationPathV1,fleetSignedFetchV1,fleetTargetV1,loadFleetSignerV1,requireFleetIdentityShapeV1,rotateFleetIdentityV1,syncFleetIdentityV1,FLEET_TIME_HEADER_V1,type FleetRegistrationV1,type FleetRoleV1} from "../🟦️.ts";
 
 const scratch:string[]=[];
 const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`identity-${label}-`));scratch.push(path);return path;};
@@ -182,4 +182,16 @@ test("the fleet network check admits loopback and the fleet CIDR only, and finds
  expect(fleetPeerAllowedV1("10.9.9.9",["0.0.0.0/0"])).toBe(true);expect(fleetPeerAllowedV1("10.9.9.9",["10.9.9.9/32","bad"])).toBe(true);
  const interfaces={en0:[{address:"192.168.178.71",family:"IPv4",internal:false,netmask:"255.255.255.0",mac:"",cidr:null}],lo0:[{address:"127.0.0.1",family:"IPv4",internal:true,netmask:"",mac:"",cidr:null}]} as never;
  expect(fleetInterfaceAddressV1("192.168.178.0/24",interfaces)).toBe("192.168.178.71");expect(fleetInterfaceAddressV1("10.0.0.0/8",interfaces)).toBeUndefined();
+});
+
+test("a document signed with a key registered after the last read of a long-lived registry verifies after one forced re-read, never against the stale key",async()=>{
+ const store=directory("store"),a=machine(store,"g1-m01");await registration(a,store);
+ const live=createFleetRegistryV1({storeRoot:store,group:"g1"});
+ const old=signFleetDocumentV1(a,"submit","doc","one")!;
+ expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","one",old.signature)).toBe(true);
+ await rotateFleetIdentityV1({root:a,originId:"g1-m01",group:"g1",roles:["submit"]});await syncFleetIdentityV1({root:a});
+ const fresh=signFleetDocumentV1(a,"submit","doc","two")!;
+ expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","two",fresh.signature),"inside the TTL of the cached view").toBe(true);
+ expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","one",old.signature),"the superseded key stays refused").toBe(false);
+ expect(await verifyFleetDocumentV1(live,"g1-m01","submit","doc","two",fresh.signature.replace(/.$/u,"A")),"a forged signature stays refused").toBe(false);
 });

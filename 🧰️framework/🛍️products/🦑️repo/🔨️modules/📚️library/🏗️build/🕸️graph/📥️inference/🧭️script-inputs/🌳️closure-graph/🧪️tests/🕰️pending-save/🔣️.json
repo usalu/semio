@@ -1,0 +1,8 @@
+{
+  "shared": "export const shared = 1;\n",
+  "cases": [
+    { "name": "one owner", "owners": 1 },
+    { "name": "three owners", "owners": 3 },
+    { "name": "eight owners", "owners": 8 }
+  ]
+}

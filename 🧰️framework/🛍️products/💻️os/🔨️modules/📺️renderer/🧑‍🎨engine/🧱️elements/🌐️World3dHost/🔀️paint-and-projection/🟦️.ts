@@ -118,7 +118,7 @@ export function useWorldPaintAndProjection(core: WorldCore4) {
     setProjectionFramePending(false);
   }, [retainViewport]);
 
-  const worldProjectionSpec: WorldProjectionSpec = cameraState.projectionSpec ?? (cameraState.projection === "orthographic" ? worldProjectionDefaults("orthographic") : worldProjectionDefaults("threePoint"));
+  const worldProjectionSpec: WorldProjectionSpec = useMemo(() => cameraState.projectionSpec ?? (cameraState.projection === "orthographic" ? worldProjectionDefaults("orthographic") : worldProjectionDefaults("threePoint")), [cameraState.projectionSpec, cameraState.projection]);
   /** 📷️ Keep fitting the live content bounds into seeded projection panes (esp. orthographic Top) until the
    * user takes ownership — otherwise tool-placed objects that expand the scene fall outside the one-shot
    * initial frustum and only remain visible in the wider perspective pane. */

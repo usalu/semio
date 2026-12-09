@@ -179,7 +179,7 @@ pub(super) fn durable_fixture_record(fixture: &serde_json::Value) -> DurableFixt
         apply_semio_value_mutation(&mut value_post, &work.value);
         let proposal = semio_framework_pack_json::to_json_string(&work.parent).into_bytes();
         let inverse = semio_framework_pack_json::to_json_string(&work.parent_inverse).into_bytes();
-        let record = directory::os_store::durable_group::durable_owned_group_journal_test_record_from_edits(
+        let record = semio_os_store_durable_group_testing::durable_owned_group_journal_test_record_from_edits(
             semio_framework_artifact_reference::ArtifactRef { artifact_id: document_key.into(), dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.gis.gismap".into(), standard: "1".into(), subset: "*".into() } },
             directory::os_store::durable_group::DurableOwnedGroupTestMember {
                 edit: durable_edit(1, identity, edit_actor, timestamp, work.parent, work.parent_inverse),

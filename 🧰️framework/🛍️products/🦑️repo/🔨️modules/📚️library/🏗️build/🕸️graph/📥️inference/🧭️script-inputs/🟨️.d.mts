@@ -1,5 +1,7 @@
 /** 🧭️ Types of the script-inputs component: command closures stay structural data (their rows are untrusted until a producer admits them). */
 export type ScriptInputsValueV1 = any;
+/** 🔎️ Whether a refusal says that an observed field is absent. */
+export function fieldAbsentV1(error:unknown):boolean;
 export const component: "script-inputs";
 export function wire(registry: ScriptInputsValueV1): void;
 export function createScriptInputCache(context?: ScriptInputsValueV1): ScriptInputsValueV1;

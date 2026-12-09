@@ -6,6 +6,7 @@ import {networkInterfaces} from "node:os";
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🎭️ The five roles of the fleet, each with its own key so one leaked key is one role: `cache-read` and `cache-write` for the cache, `submit` for handing actions to the scheduler, `worker` for executing them, `admin` for the group server only. */
 export const FLEET_ROLES_V1=Object.freeze(["cache-read","cache-write","submit","worker","admin"] as const);
@@ -21,7 +22,7 @@ export type FleetRegistrationV1=Readonly<{version:1;originId:string;group:string
 export type FleetOriginStatusV1=Readonly<{status:"ok"|"retired"|"conflict"|"invalid"|"pending";reason?:string;sequence?:number}>;
 
 const AUDIENCES:Readonly<Record<FleetRoleV1,readonly FleetAudienceV1[]>>=Object.freeze({"cache-read":["cache"],"cache-write":["cache"],submit:["execution"],worker:["execution"],admin:["cache","execution"]});
-const SCHEME="Semio-Fleet",CONTENT_HEADER="x-semio-content-sha256",TIME_HEADER="x-semio-time",PREFIX="semio-fleet-v1",ORIGIN=/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u,SKEW=60000,KEYS=4096;
+const SCHEME="Semio-Fleet",CONTENT_HEADER="x-semio-content-sha256",TIME_HEADER="x-semio-time",PREFIX="semio-fleet-v1",ORIGIN=/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u,SKEW=60000,KEYS=4096,FORCED=1000;
 
 /** 🏷️ The header that carries the hash of the request body (`-` when the body is not bound), signed together with the request. */
 export const FLEET_CONTENT_HEADER_V1=CONTENT_HEADER;
@@ -136,7 +137,7 @@ export const fleetRegistrationPathV1=(storeRoot:string,originId:string):string=>
 
 async function bounded<T>(work:Promise<T>,milliseconds:number):Promise<T>{
  let timer:ReturnType<typeof setTimeout>|undefined;
- try{return await Promise.race([work,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error(`store took longer than ${milliseconds} ms`)),milliseconds);})]);}
+ try{return await Promise.race([work,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(refuseBuildV1("failed","remote-cache.store-took-longer-than-ms",{milliseconds:String(milliseconds)})),milliseconds);})]);}
  finally{if(timer)clearTimeout(timer);work.catch(()=>{});}
 }
 
@@ -193,13 +194,19 @@ export function signFleetDocumentV1(root:string,role:FleetRoleV1,label:string,te
  }catch{return undefined;}
 }
 
-/** 🔍️ Checks a document signature against the key that the group store registers for the origin and role (pinned, not retired). */
+const forcedAt=new WeakMap<FleetRegistryV1,number>();
+/** 🔍️ Checks a document signature against the key that the group store registers for the origin and role (pinned, not retired). A signature that does not verify against the cached view is checked once more after a forced re-read of the store, so a rotation or a registration the replica has caught up on since the last read is never refused with a stale key. */
 export async function verifyFleetDocumentV1(registry:FleetRegistryV1,origin:string,role:FleetRoleV1,label:string,text:string,signature:string):Promise<boolean>{
  if(!ORIGIN.test(origin))return false;
+ const data=Buffer.from(`${PREFIX}-document\n${label}\n${text}`),check=():boolean=>{const key=registry.key(origin,role);return key!==undefined&&valid(key,data,signature);};
  await registry.refresh();
- let key=registry.key(origin,role);
- if(key===undefined&&registry.status(origin).status==="pending"){await registry.learn(origin);key=registry.key(origin,role);}
- return key!==undefined&&valid(key,Buffer.from(`${PREFIX}-document\n${label}\n${text}`),signature);
+ if(registry.status(origin).status==="pending")await registry.learn(origin);
+ if(check())return true;
+ const now=Date.now();
+ if(now-(forcedAt.get(registry)??-Infinity)<FORCED)return false;
+ forcedAt.set(registry,now);
+ await registry.refresh(true);
+ return check();
 }
 
 /** 🌐️ The path and query of a URL, the part of the request that is signed. */
@@ -276,7 +283,7 @@ export interface FleetRegistryV1{
 /** 📚️ What `createFleetRegistryV1` needs. */
 export type FleetRegistryOptionsV1=Readonly<{storeRoot:string;group:string;groups?:readonly string[];peerStores?:Readonly<Record<string,string>>;pinned?:Readonly<Record<string,string>>;pinsPath?:string;ttlMilliseconds?:number;timeoutMilliseconds?:number;now?:()=>number}>;
 
-/** 📚️ Reads `origins/<origin>/fleet-auth.json` and `retired.json` of the group store, at most once per TTL (5 s) and bounded by a timeout; an origin it does not know yet is looked up on its own, at most once per second per origin, keeping the last good view when the store stalls. The fleet may be several groups: `groups` names the peer groups whose origins are admitted when they appear in this store (copied by the relay), `peerStores` maps a peer group to the folder where its store is mounted, and its `origins/` are read from there; `pinned` maps an origin to the public key that is trusted for it before anything is seen (a topology pin, stronger than first sight). Pins the origin key of the first valid registration per origin in `pinsPath`; a later registration with another origin key is accepted only with a rotation signature of the pinned key, or after the origin was retired and re-admitted; a retired origin has no keys. */
+/** 📚️ Reads `origins/<origin>/fleet-auth.json` and `retired.json` of the group store, at most once per TTL (5 s), bounded by a timeout (a read that fails or times out is retried after one second, not after a whole TTL); an origin it does not know yet is looked up on its own, at most once per second per origin, keeping the last good view when the store stalls. The fleet may be several groups: `groups` names the peer groups whose origins are admitted when they appear in this store (copied by the relay), `peerStores` maps a peer group to the folder where its store is mounted, and its `origins/` are read from there; `pinned` maps an origin to the public key that is trusted for it before anything is seen (a topology pin, stronger than first sight). Pins the origin key of the first valid registration per origin in `pinsPath`; a later registration with another origin key is accepted only with a rotation signature of the pinned key, or after the origin was retired and re-admitted; a retired origin has no keys. */
 export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegistryV1{
  const clock=options.now??Date.now,ttl=options.ttlMilliseconds??5000,timeout=options.timeoutMilliseconds??1500;
  let checked=-Infinity,view=new Map<string,{status:FleetOriginStatusV1;keys:Map<FleetRoleV1,KeyObject>;group?:string}>(),pins:Record<string,{publicKey:string;pinnedAtMs:number}>|undefined,running:Promise<void>|undefined;
@@ -341,7 +348,7 @@ export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegis
  };
  const refresh=async(force=false):Promise<void>=>{
   if(!force&&clock()-checked<ttl)return;
-  running??=bounded(read(),timeout).then(()=>{checked=clock();},()=>{checked=clock();}).finally(()=>{running=undefined;});
+  running??=bounded(read(),timeout).then(()=>{checked=clock();},()=>{checked=clock()-Math.max(0,ttl-FORCED);}).finally(()=>{running=undefined;});
   await running;
  };
  return Object.freeze<FleetRegistryV1>({refresh,learn,key:(id,role)=>view.get(id)?.keys.get(role),groupOf:id=>view.get(id)?.group,status:id=>view.get(id)?.status??{status:"pending",reason:"unknown origin"},origins:()=>Object.fromEntries([...view].map(([id,row])=>[id,row.status]))});

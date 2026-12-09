@@ -1,0 +1,20 @@
+[package]
+name = "semio-framework-native-storage-cleanup-state"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The pure cleanup evidence and decisions of native images: the settlement state machine, funding, operation admission and the receiver, command, preparation and retirement decisions."
+workspace = "../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-cleanup-state"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

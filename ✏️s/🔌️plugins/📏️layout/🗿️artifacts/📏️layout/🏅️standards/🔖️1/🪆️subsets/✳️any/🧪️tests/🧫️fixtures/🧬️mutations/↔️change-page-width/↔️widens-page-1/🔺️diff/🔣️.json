@@ -17,7 +17,8 @@
         "id": "page-1",
         "patch": {
           "name": null,
-          "width": 240,
+          "spread_id": null,
+          "width": 240.0,
           "height": null,
           "margin_top": null,
           "margin_right": null,

@@ -50,8 +50,8 @@ for(const row of timeline)test(row.name,()=>{
  const seconds=rig.events[0]!/1000;expect(seconds).toBeGreaterThanOrEqual(row.restartsAt[0]);expect(seconds).toBeLessThanOrEqual(row.restartsAt[1]);
 });
 
-test("every role but the cache restarts for its whole closure by its own 15 minute rule, and the cache hands over within a bound that leaves room to read its index but not to wait an hour for a retry",()=>{
- for(const role of ["agent","scheduler","graph","pool","ready","spool"]){
+test("every role but the cache, the agent and the scheduler restarts for its whole closure by its own 15 minute rule, and the cache hands over within a bound that leaves room to read its index but not to wait an hour for a retry",()=>{
+ for(const role of ["graph","pool","ready","spool"]){
   const scope=sidecarRestartScopeV1(role),policy=sidecarRestartPolicyForV1(role);
   expect(scope.own.length,role).toBeGreaterThan(0);
   expect(policy.maximumDeferralMilliseconds+policy.graceMilliseconds,role).toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
@@ -94,4 +94,16 @@ test("the real closure of the cache server is mostly libraries: its own digest h
   expect(owned.some(path=>path.endsWith(row.path)),row.path).toBe(true);
  }
  expect(paths.filter(path=>/[\\/]🚦️ready[\\/]/u.test(path)).every(path=>!sidecarOwnPathV1(own,path)),"the readiness role is not part of the cache").toBe(true);
+});
+
+test("the agent restarts promptly for the code that frees the disk it is asked to collect: the collection, the cache gc, the image budget and the disk recovery are its own code, not a foreign library",()=>{
+ const own=sidecarRestartScopeV1("agent").own;
+ for(const path of ["/x/🏗️build/🧺️fleet-collect/🖼️cache-images/🟦️.ts","/x/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts","/x/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts","/x/🏗️build/🌡️host-capacity/🧹️disk-recovery/🟦️.ts","/x/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts"])expect(sidecarOwnPathV1(own,path),path).toBe(true);
+ expect(sidecarOwnPathV1(own,"/x/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts")).toBe(false);
+});
+
+test("a stale agent restarts within half an hour for a foreign library edit, never after two hours",()=>{
+ const scope=sidecarRestartScopeV1("agent");
+ expect(scope.foreign).toEqual({quietMilliseconds:300_000,maximumDeferralMilliseconds:1_800_000,minimumIntervalMilliseconds:900_000});
+ expect(scope.foreign!.maximumDeferralMilliseconds).toBeLessThanOrEqual(1_800_000);
 });

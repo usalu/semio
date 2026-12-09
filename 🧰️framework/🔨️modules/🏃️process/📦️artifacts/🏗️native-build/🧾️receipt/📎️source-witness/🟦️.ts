@@ -11,6 +11,7 @@ import {requireNativeStoragePathV1} from "../../💾️storage/🌐️platform/�
 import type {CargoSourceDriftV1} from "../../📥️source/👁️drift/🟦️.ts";
 import {cargoDepInfoChecksumsV1,type CargoDepInfoChecksumV1,type CargoInputObservationV1} from "../🟦️.ts";
 import schema from "../../../📤️publication/📥️sources/🧬️schema/🔣️.json" with {type:"json"};
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const compilerArtifactExtension=/\.(?:rlib|rmeta|so|dylib|dll|lib|wasm|exe)$/u;
 
@@ -137,7 +138,7 @@ export class CargoSourceWitnessV1 implements CargoSourceAdmissionWitnessV1 {
     this.workspace=workspace;
     this.directory=directory;
     this.storage=storage;
-    if(!Number.isSafeInteger(maximumBytes)||maximumBytes<1)throw Error("Finite compiler source witness extent required");
+    if(!Number.isSafeInteger(maximumBytes)||maximumBytes<1)throw refuseNativeBuildV1("invalid","receipt.finite-compiler-source-witness-extent-required");
     this.budget=Math.min(maximumBytes,storage.allocation.bytes,schema.properties.maximumRetainedCompilationBytes.const);
   }
 
@@ -275,9 +276,9 @@ export class CargoSourceWitnessV1 implements CargoSourceAdmissionWitnessV1 {
   async recheck(physical:()=>FileObservationControlV1):Promise<void>{
     await mapBoundedV1([...new Set(this.selected.values())],CURRENT_PHYSICAL_CONCURRENCY_V1,async blob=>{
       const info=await lstat(blob.path);
-      if(!info.isFile()||info.isSymbolicLink()||info.nlink!==1||info.size!==blob.length)throw Error("Actual retained compiler source witness required");
+      if(!info.isFile()||info.isSymbolicLink()||info.nlink!==1||info.size!==blob.length)throw refuseNativeBuildV1("invalid","receipt.actual-retained-compiler-source-witness-required");
       const {bytes,claim}=await readPhysicalFileV1(blob.path,physical());
-      if(claim.sha256!==blob.sha256||bytes.byteLength!==blob.length||checksum(bytes)!==blob.blake3)throw Error("Retained compiler source witness changed before transfer");
+      if(claim.sha256!==blob.sha256||bytes.byteLength!==blob.length||checksum(bytes)!==blob.blake3)throw refuseNativeBuildV1("failed","receipt.retained-compiler-source-witness-changed-before-transfer");
     });
   }
 

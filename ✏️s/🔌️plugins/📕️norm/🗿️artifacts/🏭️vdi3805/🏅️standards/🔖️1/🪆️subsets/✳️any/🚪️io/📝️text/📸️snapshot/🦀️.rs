@@ -34,7 +34,7 @@ pub type Vdi3805SnapshotText = String;
 mod snapshot_codec {
 use crate::snapshot::*;
 use semio_s_artifact_norm_vdi3805_model::*;
-use semio_s_artifact_norm_vdi3805_model::{CatalogIndex, CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ParametricGeometry, SecurityLimits};
+use semio_s_artifact_norm_vdi3805_model::{CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ParametricGeometry, SecurityLimits};
 use framework_schema::ArtifactSchema;
 use std::collections::BTreeMap;
 
@@ -54,7 +54,7 @@ use crate::snapshot::*;
 use semio_s_artifact_norm_vdi3805_schema::*;
 use semio_s_artifact_norm_vdi3805_model::attributes_from_records;
 use std::collections::BTreeMap;
-use semio_s_artifact_norm_vdi3805_model::{GenericAttributes, CatalogIndex, CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ManufacturerFile, ParametricGeometry, SecurityLimits};
+use semio_s_artifact_norm_vdi3805_model::{GenericAttributes, CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ManufacturerFile, ParametricGeometry, SecurityLimits};
 use ::framework_schema::ArtifactSchema;
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId, LocalizedCopy, NormError, SubjectRef};
 /// 📐️ Pure VDI 3805 compliance helpers — native-text parsing with typed record families,
@@ -192,7 +192,7 @@ mod snapshot_wire2_codec {
 use crate::snapshot::parse_native_text;
 use semio_s_artifact_norm_vdi3805_schema::*;
 use std::collections::BTreeMap;
-use semio_s_artifact_norm_vdi3805_model::{GenericAttributes, CatalogIndex, CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ManufacturerFile, ParametricGeometry, SecurityLimits};
+use semio_s_artifact_norm_vdi3805_model::{GenericAttributes, CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ManufacturerFile, ParametricGeometry, SecurityLimits};
 use ::framework_schema::ArtifactSchema;
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId, LocalizedCopy, NormError, SubjectRef};
 /// 📐️ Pure VDI 3805 compliance helpers — native-text parsing with typed record families,

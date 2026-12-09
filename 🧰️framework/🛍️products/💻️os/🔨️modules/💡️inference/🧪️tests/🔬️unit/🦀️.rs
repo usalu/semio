@@ -480,7 +480,12 @@ async fn a_parent_named_before_it_is_computed_is_a_loud_error_not_a_dropped_pare
 
 //#region 🧪️TypedCache
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
-struct Opaque(Arc<Vec<i64>>);
+struct Opaque(semio_framework_value::retirement::arc_custody::ArcLease<Vec<i64>>);
+impl Opaque {
+    fn chain(&self) -> &[i64] {
+        self.0.get().expect("an opaque value keeps its allocation")
+    }
+}
 
 struct OpaqueSum;
 impl InferredField<DagSnapshot> for OpaqueSum {
@@ -499,12 +504,12 @@ impl InferredField<DagSnapshot> for OpaqueSum {
         WeightSum::dep_input(snapshot, key, parents)
     }
     fn compute(snapshot: &DagSnapshot, key: &Self::Key, parents: &[Self::Value]) -> Self::Value {
-        let mut chain: Vec<i64> = parents.iter().flat_map(|parent| parent.0.iter().copied()).collect();
+        let mut chain: Vec<i64> = parents.iter().flat_map(|parent| parent.chain().iter().copied()).collect();
         chain.push(snapshot.weights.get(key.as_str()).copied().unwrap_or(0));
-        Opaque(Arc::new(chain))
+        Opaque(semio_framework_value::retirement::arc_custody::ArcLease::new(Arc::new(chain)))
     }
     fn value_bytes(value: &Self::Value) -> usize {
-        value.0.len() * size_of::<i64>()
+        value.chain().len() * size_of::<i64>()
     }
 }
 
@@ -516,7 +521,7 @@ async fn values_that_cannot_be_encoded_are_cached_typed_and_cold_equals_warm_equ
     assert_eq!(infer_field::<DagSnapshot, OpaqueSum>(&snapshot, Some(&mut cache)), pure);
     assert_eq!(infer_field::<DagSnapshot, OpaqueSum>(&snapshot, Some(&mut cache)), pure);
     assert_eq!(cache.stats().await.hits, 4);
-    assert_eq!(cache.used_bytes(), pure.values().map(|value| value.0.len() * 8).sum::<usize>());
+    assert_eq!(cache.used_bytes(), pure.values().map(|value| value.chain().len() * 8).sum::<usize>());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -526,7 +531,7 @@ async fn a_hit_hands_out_the_stored_allocation_not_a_re_decoded_copy() {
     let first = infer_field::<DagSnapshot, OpaqueSum>(&snapshot, Some(&mut cache));
     let second = infer_field::<DagSnapshot, OpaqueSum>(&snapshot, Some(&mut cache));
     for (key, value) in &first {
-        assert!(Arc::ptr_eq(&value.0, &second[key].0), "{key}: the warm run shares the cached allocation");
+        assert!(value.0.addr() == second[key].0.addr(), "{key}: the warm run shares the cached allocation");
     }
 }
 

@@ -30,6 +30,15 @@ export function nativeImageInventoryV1(text:string):Record<string,unknown>{
  return nativeImageInformationV1(text.slice(start,end+8));
 }
 
+/** 🧯️ The kernel image inventory stayed empty, torn or unreadable through every bounded attempt: a typed refusal that names the attempts and the last fault in both languages, never a crash of the caller. */
+export class NativeImageInventoryExhaustedErrorV1 extends Error{
+ readonly attempts:number;readonly texts:Readonly<{en:string;de:string}>;
+ constructor(failure:Error,attempts:number){
+  const en=`${failure.message} (${attempts} consistent inventory attempts exhausted)`,de=`Das Image-Inventar des Systems blieb nach ${attempts} Versuchen leer, unvollständig oder unlesbar: ${failure.message}`;
+  super(en+" / "+de,{cause:failure});this.name="NativeImageInventoryExhaustedErrorV1";this.attempts=attempts;this.texts={en,de};
+ }
+}
+
 /** 🔁️ Re-reads the kernel image inventory until a snapshot is whole and satisfies `accept`: a snapshot taken during concurrent attach or detach may drop images or list one mount point twice, while a lasting violation survives every attempt. */
 export async function observeNativeImageInventoryV1<T>(capture:()=>Promise<string>,accept:(information:Record<string,unknown>,text:string)=>T,policy:NativeImageInventoryPolicyV1):Promise<T>{
  let failure:unknown;
@@ -39,7 +48,7 @@ export async function observeNativeImageInventoryV1<T>(capture:()=>Promise<strin
   try{text=await capture();}catch(error){if(!(error instanceof Error&&/ exited with status [0-9]+ signal null/u.test(error.message)))throw error;failure=error;continue;}
   try{return accept(nativeImageInventoryV1(text),text);}catch(error){failure=error;}
  }
- throw failure instanceof Error?new Error(failure.message+" ("+policy.attempts+" consistent inventory attempts exhausted)",{cause:failure}):failure;
+ throw failure instanceof Error?new NativeImageInventoryExhaustedErrorV1(failure,policy.attempts):failure;
 }
 
 /** 📄️ Captures complete bounded system image metadata before strict structural admission. */

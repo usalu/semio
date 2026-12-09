@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Attaching the fixed images of the build caches",
+  "description": "EN: how a detached fixed image (.cache/b/<id>/fixed.dmg) is attached again: a declared timeout per attempt, a bounded retry with back-off for a busy or hung attach, the force detach of a stale attachment whose owner process is dead, and the typed refusal codes a failed attach ends with. DE: wie ein getrenntes festes Abbild (.cache/b/<id>/fixed.dmg) wieder angehängt wird: ein erklärtes Zeitlimit je Versuch, eine begrenzte Wiederholung mit Wartezeit bei belegtem oder hängendem Anhängen, das erzwungene Abhängen einer veralteten Anbindung, deren Besitzerprozess tot ist, und die typisierten Verweigerungscodes eines gescheiterten Anhängens.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "attachTimeoutMilliseconds": 60000,
+        "infoTimeoutMilliseconds": 30000,
+        "detachTimeoutMilliseconds": 30000,
+        "maximumAttempts": 4,
+        "backoffMilliseconds": [2000, 5000, 10000],
+        "busyTexts": ["Resource busy", "resource busy", "is busy", "already attached", "Device busy"],
+        "retryableCodes": ["attach-busy", "attach-timeout"],
+        "fallbackArguments": ["attach", "-nobrowse", "-owners", "on", "-mountpoint"],
+        "probeArguments": ["image", "attach", "--help"],
+        "probeMilliseconds": 10000,
+        "markers": [".fseventsd/no_log", ".metadata_never_index"],
+        "markerDirectoryMode": 493,
+        "markerMode": 420
+      }
+    },
+    "Texts": {
+      "const": {
+        "attached": {
+          "en": "Attached the fixed image(s) {names} that a reboot or crash had detached.",
+          "de": "Das/die feste(n) Abbild(er) {names} angehängt, die ein Neustart oder Absturz getrennt hatte."
+        },
+        "failed": {
+          "en": "Could not attach the fixed image {name}: {message}",
+          "de": "Das feste Abbild {name} konnte nicht angehängt werden: {message}"
+        },
+        "retrying": {
+          "en": "Fixed image {name} is busy or did not answer (attempt {attempt} of {attempts}), trying again in {seconds} s: {message}",
+          "de": "Festes Abbild {name} ist belegt oder antwortete nicht (Versuch {attempt} von {attempts}), neuer Versuch in {seconds} s: {message}"
+        },
+        "forced": {
+          "en": "Force-detached the stale attachment {device} of fixed image {name}: its owner process {pid} is gone.",
+          "de": "Veraltete Anbindung {device} des festen Abbilds {name} erzwungen abgehängt: ihr Besitzerprozess {pid} existiert nicht mehr."
+        },
+        "codes": {
+          "attach-timeout": {
+            "en": "attach-timeout: diskutil did not answer within {seconds} s on each of {attempts} attempts",
+            "de": "attach-timeout: diskutil antwortete bei keinem von {attempts} Versuchen innerhalb von {seconds} s"
+          },
+          "attach-busy": {
+            "en": "attach-busy: the image stayed busy after {attempts} attempts",
+            "de": "attach-busy: das Abbild blieb nach {attempts} Versuchen belegt"
+          },
+          "attach-refused": {
+            "en": "attach-refused",
+            "de": "attach-refused"
+          }
+        }
+      }
+    }
+  }
+}

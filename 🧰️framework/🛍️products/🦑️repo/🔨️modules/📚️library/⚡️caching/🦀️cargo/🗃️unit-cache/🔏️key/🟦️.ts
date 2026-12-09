@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
-import {mkdirSync,readFileSync,realpathSync,statSync,writeFileSync} from "node:fs";
+import {mkdirSync,readFileSync,realpathSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
-import {basename,isAbsolute,join,resolve} from "node:path";
+import {basename,dirname,isAbsolute,join,resolve} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {machineNeutralRemapV1} from "../🧭️remap/🟦️.ts";
 
@@ -287,23 +287,41 @@ export function parseDepInfoV1(text:string):{dependencies:string[];environment:A
 /** 🗂️ Resolves a dependency path against the compiler's working directory. */
 export function resolveDependencyV1(cwd:string,path:string):string{return isAbsolute(path)?path:resolve(cwd,path);}
 
-/** 🧬️ The identity of the compiler behind `inner`, from its `-vV` text: `SEMIO_UNIT_CACHE_TOOLCHAIN` when the launcher states it, else a probe memoised for one minute. */
-export function toolchainIdentityV1(root:string,inner:readonly string[],environment:Readonly<Record<string,string|undefined>>):string{
- if(environment.SEMIO_UNIT_CACHE_TOOLCHAIN)return environment.SEMIO_UNIT_CACHE_TOOLCHAIN;
- const memo=join(root,"tc-"+sha256V1(inner.join("\0")+"\0"+(environment.RUSTUP_TOOLCHAIN??"")).slice(0,16));
- try{if(Date.now()-statSync(memo).mtimeMs<60000)return readFileSync(memo,"utf8");}catch{}
- const result=spawnSync(inner[0]!,[...inner.slice(1),"-vV"],{windowsHide:true,encoding:"utf8",env:environment as NodeJS.ProcessEnv});
- if(result.status!==0)throw Error("Compiler identity probe failed");
- mkdirSync(root,{recursive:true});writeFileSync(memo,result.stdout);return result.stdout;
+/** 🧠️ How long a compiler probe stays valid for the Cargo process that asked it. */
+const PROBE_MEMO_MILLISECONDS_V1=3600000;
+
+/** 🧠️ The text a compiler probe memo holds for this Cargo process (`undefined` when none was taken by it within {@link PROBE_MEMO_MILLISECONDS_V1}): one Cargo run never changes its compiler, so every wrapper it starts reads the first answer instead of spawning the compiler again (each spawn of a probe is a process launch a busy host can hold for seconds, once per unit).
+ * @see ./🧪️tests/🧠️memo/🟦️.ts */
+export function readProbeMemoV1(memo:string,owner:number=process.ppid,now:number=Date.now()):string|undefined{
+ try{
+  if(now-statSync(memo).mtimeMs>=PROBE_MEMO_MILLISECONDS_V1)return undefined;
+  const text=readFileSync(memo,"utf8"),end=text.indexOf("\n");
+  return end>0&&text.slice(0,end)===String(owner)?text.slice(end+1):undefined;
+ }catch{return undefined;}
 }
 
-/** 📍️ The sysroot of the compiler behind `inner` (`--print sysroot`), memoised for one minute like {@link toolchainIdentityV1}; undefined when the probe fails. */
+/** 🧠️ Keeps one probe answer for the Cargo process `owner`; never throws. */
+export function writeProbeMemoV1(memo:string,text:string,owner:number=process.ppid):void{
+ try{mkdirSync(dirname(memo),{recursive:true});const temporary=memo+"."+String(process.pid)+".tmp";writeFileSync(temporary,String(owner)+"\n"+text);renameSync(temporary,memo);}catch{void 0;}
+}
+
+/** 🧬️ The identity of the compiler behind `inner`, from its `-vV` text: `SEMIO_UNIT_CACHE_TOOLCHAIN` when the launcher states it, else one probe per Cargo process ({@link readProbeMemoV1}). */
+export function toolchainIdentityV1(root:string,inner:readonly string[],environment:Readonly<Record<string,string|undefined>>):string{
+ if(environment.SEMIO_UNIT_CACHE_TOOLCHAIN)return environment.SEMIO_UNIT_CACHE_TOOLCHAIN;
+ const memo=join(root,"tc-"+sha256V1(inner.join("\0")+"\0"+(environment.RUSTUP_TOOLCHAIN??"")).slice(0,16)),known=readProbeMemoV1(memo);
+ if(known!==undefined)return known;
+ const result=spawnSync(inner[0]!,[...inner.slice(1),"-vV"],{windowsHide:true,encoding:"utf8",env:environment as NodeJS.ProcessEnv});
+ if(result.status!==0)throw Error("Compiler identity probe failed");
+ writeProbeMemoV1(memo,result.stdout);return result.stdout;
+}
+
+/** 📍️ The sysroot of the compiler behind `inner` (`--print sysroot`), kept once per Cargo process like {@link toolchainIdentityV1}; undefined when the probe fails. */
 export function rustSysrootV1(root:string,inner:readonly string[],environment:Readonly<Record<string,string|undefined>>):string|undefined{
- const memo=join(root,"sr-"+sha256V1(inner.join("\0")+"\0"+(environment.RUSTUP_TOOLCHAIN??"")).slice(0,16));
- try{if(Date.now()-statSync(memo).mtimeMs<60000)return readFileSync(memo,"utf8")||undefined;}catch{}
+ const memo=join(root,"sr-"+sha256V1(inner.join("\0")+"\0"+(environment.RUSTUP_TOOLCHAIN??"")).slice(0,16)),known=readProbeMemoV1(memo);
+ if(known!==undefined)return known||undefined;
  const result=spawnSync(inner[0]!,[...inner.slice(1),"--print","sysroot"],{windowsHide:true,encoding:"utf8",env:environment as NodeJS.ProcessEnv});
  if(result.status!==0)return undefined;
- const sysroot=result.stdout.trim();mkdirSync(root,{recursive:true});writeFileSync(memo,sysroot);return sysroot||undefined;
+ const sysroot=result.stdout.trim();writeProbeMemoV1(memo,sysroot);return sysroot||undefined;
 }
 
 /** 📨️ What the build broker is told about a unit: exactly the fields of the scheduler's `AdmitRequestV1` (the Rust `parse_unit` is the reference), `undefined` for probes. */

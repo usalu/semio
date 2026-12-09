@@ -20,3 +20,12 @@ test("neutral accepted image cleanup decisions have an independent relational or
   expect(rows.map(({id,...row})=>({id,expected:{...row,primaryFailure:Boolean(row.primaryFailure),cleanupFailure:Boolean(row.cleanupFailure)}}))).toEqual(corpus.cases.map(row=>({id:row.id,expected:row.expected})).sort((left,right)=>left.id<right.id?-1:left.id>right.id?1:0));
  }finally{database.close();}
 });
+
+test("sibling child retirement flushes its host parent directory, never one outside the mounted root",async()=>{
+ const{mkdtempSync,mkdirSync,realpathSync}=await import("node:fs"),{join,dirname}=await import("node:path"),{tmpdir}=await import("node:os"),{syncNativeCleanupDirectoryV1,syncNativeSiblingParentDirectoryV1}=await import("../♻️retirement/💾️durability/🟦️.ts");
+ const host=realpathSync(mkdtempSync(join(tmpdir(),"sibling-"))),mount=join(host,"n","m"),child=join(host,"n-"+"a".repeat(40));mkdirSync(mount,{recursive:true});mkdirSync(child);
+ await syncNativeCleanupDirectoryV1(dirname(child),dirname(child),()=>{});
+ await expect(syncNativeCleanupDirectoryV1(mount,dirname(child),()=>{})).rejects.toThrow("escapes actual backing: directory "+dirname(child)+" is outside root "+mount);
+ await syncNativeSiblingParentDirectoryV1(child,()=>{});
+ await expect(syncNativeSiblingParentDirectoryV1(join(host,"absent","n-"+"b".repeat(40)),()=>{})).rejects.toThrow();
+});

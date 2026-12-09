@@ -1,7 +1,7 @@
 use semio_s_artifact_norm_vdi3805_inferences::*;
 use semio_s_plugin_norm_compliance::CheckStatus;
 use std::collections::BTreeSet;
-use semio_s_artifact_norm_vdi3805_model::{all_conforming_blatt_examples, conforming_blatt_dataset, conforming_valve_dataset, nonconforming_blatt_dataset, nonconforming_valve_dataset, AccessoryLink, CatalogIndex, CompositionLink, EditionProfileChoice, GenericAttributes, RadiatorAttributes, RecordFamilyId, SheetAttributes, SheetId, Vdi3805Snapshot, ASSESSED_BLATT_SHEETS};
+use semio_s_artifact_norm_vdi3805_model::{all_conforming_blatt_examples, conforming_blatt_dataset, conforming_valve_dataset, nonconforming_blatt_dataset, nonconforming_valve_dataset, AccessoryLink, CompositionLink, EditionProfileChoice, GenericAttributes, RadiatorAttributes, RecordFamilyId, SheetAttributes, SheetId, Vdi3805Snapshot, ASSESSED_BLATT_SHEETS};
 
 #[semio_framework_async_macros::async_test]
 async fn evaluate_conforming_dataset_complies() {
@@ -118,7 +118,6 @@ async fn radiator_heat_exponent_bounds() {
         depth_m: 0.1,
         connection_type: "side".into(),
     });
-    doc.index = CatalogIndex::from_catalog(&doc.catalog);
     let report = evaluate(&doc);
     let n = report.checks.iter().find(|c| c.id.contains("vdi3805.6.n")).expect("n check");
     assert_eq!(n.status, CheckStatus::Fail);

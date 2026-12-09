@@ -103,7 +103,7 @@ fn oracle_reading(example_id: &str, slider_id: &str, value: f64, lod_mode: &str)
             widget_errors.extend(tessellation_refusals(&eval_json, host, semio_s_artifact_procedural_3d_preview_eval::preview_tolerance(lod_mode)));
         }
         crate::flow_operators::retire_flow_eval_session(session);
-        PreviewReading { mesh_ids: payload_mesh_ids(&payload.meshes_json), bounds: semio_s_artifact_procedural_3d_preview_eval::preview_payload_bounds(&payload.meshes_json), widget_errors }
+        PreviewReading { mesh_ids: payload_mesh_ids(&payload.meshes_json), bounds: payload.bounds, widget_errors }
     }).expect("the evaluation host binds its snapshot")
 }
 
@@ -130,6 +130,16 @@ fn tessellation_refusals(eval_json: &str, host: &semio_os_flow::FlowHost, tolera
         }
     }
     refusals
+}
+
+/// 📦️ The bounds the preview delivered, read back from the `boundsMin`/`boundsMax` of the scene's published fit lane.
+fn fit_bounds(fit_json: Option<&str>) -> Option<([f64; 3], [f64; 3])> {
+    let fit: serde_json::Value = serde_json::from_str(fit_json?).ok()?;
+    let corner = |key: &str| -> Option<[f64; 3]> {
+        let values = fit.get(key)?.as_array()?;
+        Some([values.first()?.as_f64()?, values.get(1)?.as_f64()?, values.get(2)?.as_f64()?])
+    };
+    Some((corner("boundsMin")?, corner("boundsMax")?))
 }
 
 /// 🧿️ Every value this fixture grades, answered ONCE and up front — keyed by example and by the
@@ -208,7 +218,7 @@ fn delivered_preview(preview_body_json: &str) -> DeliveredPreview {
         }
     }
     DeliveredPreview {
-        reading: PreviewReading { mesh_ids: payload_mesh_ids(&world.meshes_json), bounds: semio_s_artifact_procedural_3d_preview_eval::preview_payload_bounds(&world.meshes_json), widget_errors },
+        reading: PreviewReading { mesh_ids: payload_mesh_ids(&world.meshes_json), bounds: fit_bounds(world.fit_json.as_deref()), widget_errors },
         phase: status.get("phase").and_then(serde_json::Value::as_str).unwrap_or("<absent>").to_string(),
         computing: status.get("computing").and_then(serde_json::Value::as_bool).unwrap_or(false),
     }

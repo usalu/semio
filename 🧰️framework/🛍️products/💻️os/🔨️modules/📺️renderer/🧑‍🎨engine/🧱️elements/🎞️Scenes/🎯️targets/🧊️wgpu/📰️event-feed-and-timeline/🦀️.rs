@@ -595,11 +595,11 @@ pub fn render_event_feed(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut F
 #[serde(rename_all = "camelCase")]
 pub struct HistoryColumnAuthorJson {
     #[serde(default)]
-    pub(crate) id: String,
+    pub id: String,
     #[serde(default)]
-    pub(crate) name: String,
+    pub name: String,
     #[serde(default, deserialize_with = "deserialize_history_avatar")]
-    avatar: Option<String>,
+    pub avatar: Option<String>,
 }
 
 fn deserialize_history_avatar<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {

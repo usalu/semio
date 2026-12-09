@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {mkdtempSync,writeFileSync,renameSync,rmSync} from "node:fs";
+import {join} from "node:path";import {fileURLToPath} from "node:url";
+const base=fileURLToPath(new URL("./🗑️generated/",import.meta.url)),childFile=fileURLToPath(new URL("./warden-fence-child.mjs",import.meta.url));
+const nonceA="a".repeat(32),nonceB="c".repeat(32),digest="b".repeat(16);
+async function child(dir,nonce,expires){const p=spawn(process.execPath,[childFile,dir,nonce,digest,String(expires)],{stdio:["ignore","ignore","pipe","ipc"]});let messages=[];p.on("message",m=>messages.push(m));const exit=new Promise(resolve=>p.on("exit",code=>resolve(code)));for(let i=0;i<100&&!messages.some(m=>m.kind==="ready");i++)await Bun.sleep(5);assert.ok(messages.some(m=>m.kind==="ready"));return {p,messages,exit};}
+function fence(dir,c,nonce,expires){const x={version:1,parentPid:process.pid,parentStart:"parent",childPid:c.p.pid,childStart:"child-"+c.p.pid,nonce,digest,expiresMs:expires};writeFileSync(join(dir,"temp"),JSON.stringify(x));renameSync(join(dir,"temp"),join(dir,"fence"));}
+async function race(){const dir=mkdtempSync(join(base,"fence-race-")),expires=Date.now()+2000;try{writeFileSync(join(dir,"lock"),"old");const a=await child(dir,nonceA,expires),b=await child(dir,nonceB,expires);fence(dir,a,nonceA,expires);a.p.send({kind:"commit",nonce:nonceA});fence(dir,b,nonceB,expires);b.p.send({kind:"commit",nonce:nonceB});rmSync(join(dir,"lock"));const [ac,bc]=await Promise.all([a.exit,b.exit]);assert.equal(ac,3);assert.equal(bc,0);assert.ok(a.messages.some(x=>x.kind==="refused"));assert.ok(b.messages.some(x=>x.kind==="accepted"));}finally{rmSync(dir,{recursive:true,force:true});}}
+async function invalid(text){const dir=mkdtempSync(join(base,"fence-bad-")),expires=Date.now()+1200;try{writeFileSync(join(dir,"lock"),"old");const a=await child(dir,nonceA,expires);writeFileSync(join(dir,"fence"),text);a.p.send({kind:"commit",nonce:nonceA});rmSync(join(dir,"lock"));assert.equal(await a.exit,3);assert.ok(a.messages.some(x=>x.kind==="refused"));}finally{rmSync(dir,{recursive:true,force:true});}}
+await race();await invalid("{");await invalid(JSON.stringify({version:1,expiresMs:0}));console.log("real Bun IPC and exclusive lock: stale contender, partial and expired fence refused");

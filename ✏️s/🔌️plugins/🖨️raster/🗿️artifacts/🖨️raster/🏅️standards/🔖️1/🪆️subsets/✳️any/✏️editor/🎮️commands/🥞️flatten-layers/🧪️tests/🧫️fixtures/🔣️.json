@@ -177,5 +177,10 @@
   "assetCapacities": [
     3,
     64
-  ]
+  ],
+  "cancelSettlement": {
+    "side": 512,
+    "advanceTurns": [3, 12, 40, 200, 1000, 4000],
+    "maximumCloseTurns": 64
+  }
 }

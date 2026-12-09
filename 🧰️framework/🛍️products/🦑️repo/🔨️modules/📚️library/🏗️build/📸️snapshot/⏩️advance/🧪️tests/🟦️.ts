@@ -2,7 +2,7 @@ import {expect,test} from "bun:test";
 import {snapshotCutV1} from "../../🧊️frozen/🟦️.ts";
 import {createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
-import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {snapshotAcquireV1,snapshotAdvanceV1,snapshotArgumentPathsV1,snapshotBasePathsV1,snapshotInClosureV1,snapshotRefreshLaneV1,snapshotWithBaseLockV1,type SnapshotAdvancePortsV1} from "../🟦️.ts";
@@ -53,6 +53,26 @@ test("the first acquire verifies the whole closure (via listing); the next one r
  expect(read(next.snapshotRoot,"🧰️framework/a/x.ts")).toBe("export const x=99;\n");
  expect(next.digest).toBe(oracle(root,all));
  expect(validateSnapshotReceiptV1(next)).toEqual([]);
+}));
+
+test("a journal removal removes the folders the removed file leaves empty, in the persistent snapshot and in the lane root, and keeps every folder that still holds a file",scratch(async directory=>{
+ const root=live(directory),options=ports(directory);
+ write(root,"🧰️framework/gone/deep/only.ts","export const only=1;\n");write(root,"🧰️framework/kept/deep/one.ts","export const one=1;\n");write(root,"🧰️framework/kept/deep/two.ts","export const two=2;\n");
+ event(options.store,1,"seed.rs");
+ const first=(await acquire(root,"h96",options))!;
+ expect(existsSync(join(first.snapshotRoot,"🧰️framework/gone/deep/only.ts"))).toBe(true);
+ rmSync(join(root,"🧰️framework/gone"),{recursive:true,force:true});rmSync(join(root,"🧰️framework/kept/deep/one.ts"));
+ event(options.store,Date.now(),"🧰️framework/gone/deep/only.ts","delete");event(options.store,Date.now()+1,"🧰️framework/kept/deep/one.ts","delete");
+ const next=(await acquire(root,"h96",options))!;
+ expect(next.via).toBe("journal");
+ for(const base of [next.snapshotRoot,options.base!]){
+  const at=existsSync(join(base,"🧰️framework/kept/deep/two.ts"))?base:undefined;
+  if(at===undefined)continue;
+  expect(existsSync(join(at,"🧰️framework/gone"))).toBe(false);
+  expect(existsSync(join(at,"🧰️framework/kept/deep/two.ts"))).toBe(true);
+  expect(existsSync(join(at,"🧰️framework/kept/deep/one.ts"))).toBe(false);
+ }
+ expect(existsSync(join(next.snapshotRoot,"🧰️framework/gone"))).toBe(false);
 }));
 
 test("a reused lane restores missing files and subtrees before admitting its manifest",scratch(async directory=>{
@@ -159,7 +179,7 @@ test("an interrupted refresh leaves no sealed donor or old generation and retrie
  expect(JSON.parse(read(base,"one."+policy.storage.manifestFile)).open).toBe(true);
  const clones:string[]=[];
  const recovered=(await acquire(root,"one",{...options,cloning:(_lane:string,_files:number,reason:string)=>{clones.push(reason);}}))!;
- expect(clones).toEqual([]);expect(JSON.parse(read(base,"one.lane.json"))).toEqual({generation:2,cutGeneration:2});
+ expect(clones).toEqual([]);expect(JSON.parse(read(base,"one.lane.json"))).toEqual({generation:2,cutGeneration:2,cursor:0,verifiedAtMs:expect.any(Number)});
  expect(read(recovered.snapshotRoot,file)).toBe("changed");expect(recovered.digest).toBe(oracle(root,all));
  expect(snapshotCutV1(base,"one").hashes.has(file)).toBe(true);
 }));
@@ -272,7 +292,7 @@ test("generation pin: a lane root does not move while the persistent snapshot ad
  expect(snapshotCutV1(options.base!,"digest-a").hashes.get(path)).toBe(cutA.hashes.get(path));
  expect(read(digest.snapshotRoot,path)).toBe("export const x=1;\n");
  expect(digest.digest).toBe(oracle(digest.snapshotRoot,all));
- expect(()=>snapshotCutV1(options.base!,"unbound")).toThrow("Closed snapshot manifest required");
+ expect(()=>snapshotCutV1(options.base!,"unbound")).toThrow("closed-snapshot-manifest-required");
  expect(snapshotCutV1(options.base!,"lane-b").hashes.get(path)).not.toBe(cutA.hashes.get(path));
  const again=(await acquire(root,"lane-a",options))!;
  expect([again.generation,again.copied]).toEqual([2,1]);expect(read(again.snapshotRoot,"🧰️framework/a/x.ts")).toBe("export const x=7;\n");
@@ -413,10 +433,10 @@ test("journal-backed default and explicit digest commands give graph planning th
   try{
    expect(receipt.snapshotRoot).toBe(join(options.base!,row.lane));
    expect(receipt.copied).toBeGreaterThan(0);
-   expect(notices).toContain(language==="en"?`Cloning ${receipt.files} source snapshot entries into lane ${row.lane}: lane pin missing or invalid.`:`Klone ${receipt.files} Einträge der Quelltext-Momentaufnahme in Lane ${row.lane}: Lane-Markierung fehlt oder ist ungültig.`);
+   expect(notices).toContain(language==="en"?`Cloning ${receipt.files} source snapshot entries into lane ${row.lane}: the lane has no valid pin yet (new, pruned or interrupted clone), so it is cloned once and pinned.`:`Klone ${receipt.files} Einträge der Quelltext-Momentaufnahme in Lane ${row.lane}: die Lane hat noch keine gültige Markierung (neu, bereinigt oder abgebrochener Klon), sie wird einmal geklont und markiert.`);
    expect(receipt.digest).toBe(oracle(receipt.snapshotRoot,all));
    expect(existsSync(lock)).toBe(true);
-   expect(await snapshotPlanRootsV1(environment,root)).toEqual({root,snapshot:{root:receipt.snapshotRoot,digest:receipt.digest}});
+   expect(await snapshotPlanRootsV1(environment,root)).toEqual({root:realpathSync(root),snapshot:{root:receipt.snapshotRoot,digest:receipt.digest}});
   }finally{await outcome.finish();}
   expect(existsSync(lock)).toBe(false);
  }
@@ -445,7 +465,7 @@ test("advance on its own reports what it did and keeps the journal cursor across
  expect([idle.changed,idle.generation,idle.digest]).toEqual([0,2,step.digest]);
 }));
 
-test("an event of another machine whose file has not reached this checkout yet stays pending and is applied when the file arrives, without a new event; it expires after the declared seconds",scratch(async directory=>{
+test("an event of another machine whose file has not reached this checkout yet stays pending and is applied when the file arrives, without a new event; it never expires and only a newer event or the arrival resolves it",scratch(async directory=>{
  const root=live(directory),options=ports(directory);let clock=Date.now();
  event(options.store,1,"seed.rs");await acquire(root,"h95",{...options,now:()=>clock});
  const content="export const late=1;\n",sha=createHash("sha256").update(content).digest("hex");
@@ -457,8 +477,30 @@ test("an event of another machine whose file has not reached this checkout yet s
  expect(arrived.pending).toBe(0);expect(read(arrived.snapshotRoot,"🧰️framework/a/late.ts")).toBe(content);
  event(options.store,Date.now(),"🧰️framework/a/never.ts","put","f".repeat(64));
  const waiting=(await acquire(root,"h95",{...options,now:()=>clock}))!;expect(waiting.pending).toBe(1);
- clock+=121_000;
- const expired=(await acquire(root,"h95",{...options,now:()=>clock}))!;expect(expired.pending).toBe(0);
+ clock+=30*24*3600_000;
+ const kept=(await acquire(root,"h95",{...options,now:()=>clock}))!;expect(kept.pending).toBe(1);
+ event(options.store,Date.now(),"🧰️framework/a/never.ts","delete");
+ const superseded=(await acquire(root,"h95",{...options,now:()=>clock}))!;expect(superseded.pending).toBe(0);
+}));
+
+test("a peer's journal event that runs far ahead of the replicated content (47 minutes in the field) still brings the directory into the base and a held lane when the files finally arrive without any new event",scratch(async directory=>{
+ const root=live(directory),options=ports(directory);let clock=Date.now();
+ event(options.store,1,"seed.rs");await acquire(root,"h95",{...options,now:()=>clock});
+ const fresh=["🧰️framework/📥️inputs/📦️metadata/🟨️.mjs","🧰️framework/📥️inputs/📦️metadata/🧪️tests/🟦️.test.ts","🧰️framework/📥️inputs/📦️metadata/🧬️schema/🔣️.json"];
+ for(const path of fresh)event(options.store,Date.now(),path,"put",createHash("sha256").update("export const m=1;\n").digest("hex"));
+ const early=(await acquire(root,"h95",{...options,now:()=>clock}))!;
+ expect(early.pending).toBe(fresh.length);
+ for(const minute of [3,10,25,47]){
+  clock+=minute*60_000;
+  const held=(await acquire(root,"h96",{...options,now:()=>clock}))!;
+  if(held.via==="journal")expect(held.pending).toBe(fresh.length);
+  for(const path of fresh)expect(existsSync(join(held.snapshotRoot,path))).toBe(false);
+ }
+ for(const path of fresh)write(root,path,"export const m=1;\n");
+ const arrived=(await acquire(root,"h95",{...options,now:()=>clock}))!;
+ expect(arrived.pending).toBe(0);
+ for(const path of fresh)expect(read(arrived.snapshotRoot,path),path).toBe("export const m=1;\n");
+ expect(arrived.digest).toBe(oracle(root,[...all,...fresh]));
 }));
 
 test("a remote delete that has not reached this checkout yet keeps the file in the snapshot (live still has it) and removes it once the delete arrives",scratch(async directory=>{
@@ -681,3 +723,50 @@ test("cold and warm snapshot acquisition expose their costly phases",async()=>{
   }
  })();
 });
+
+test("a verified lane checks a rotating bounded window and one full pass after its verification age",scratch(async directory=>{
+ const root=live(directory),options=ports(directory),limits={...policy,incremental:{...policy.incremental,materializationBudget:1}};
+ let now=1_000_000;
+ const run=()=>snapshotAcquireV1({root,lane:"window",mode:"root",base:options.base!,build:true},{...options,now:()=>now},limits)
+ event(options.store,1,"seed.rs");
+ const first=(await run())!,lost=all.slice(1);
+ const missing=()=>lost.filter(file=>!existsSync(join(first.snapshotRoot,file))).length;
+ for(const file of lost)rmSync(join(first.snapshotRoot,file));
+ expect(missing()).toBe(lost.length);
+ await run();
+ expect(missing()).toBeGreaterThanOrEqual(lost.length-2);
+ expect(missing()).toBeLessThan(lost.length);
+ let passes=1;
+ while(missing()>0&&passes<all.length+2){await run();passes++;}
+ expect(missing()).toBe(0);
+ expect(passes).toBeLessThanOrEqual(all.length+1);
+ for(const file of lost)rmSync(join(first.snapshotRoot,file));
+ now+=policy.incremental.fullVerifySeconds*1000+1;
+ const repaired=(await run())!;
+ expect(missing()).toBe(0);
+ expect(repaired.digest).toBe(first.digest);
+ expect(repaired.digest).toBe(oracle(repaired.snapshotRoot,all));
+}));
+
+test("a directory that appears in the live tree reaches the next snapshot whether the journal names its files or only the directory, in the base and in a warm lane",scratch(async directory=>{
+ const root=live(directory),options=ports(directory);
+ event(options.store,1,"seed.rs");
+ const first=(await acquire(root,"h95",options))!;
+ expect(first.digest).toBe(oracle(root,all));
+ const fresh=["🧰️framework/⚛️replace/🟦️.ts","🧰️framework/⚛️replace/🧪️tests/🟦️.ts","🧰️framework/⚛️replace/🔣️.json"];
+ for(const path of fresh)write(root,path,"export const r=1;\n");
+ event(options.store,Date.now(),"🧰️framework/⚛️replace");
+ const bare=(await acquire(root,"h95",options))!;
+ for(const path of fresh)expect(read(bare.snapshotRoot,path),path).toBe("export const r=1;\n");
+ expect(bare.digest).toBe(oracle(root,[...all,...fresh]));
+ write(root,"🧰️framework/b/deep/n.ts","export const n=1;\n");write(root,"🧰️framework/b/deep/target/skip.rs","junk");write(root,"🧰️framework/b/node_modules/dep.js","dep");
+ event(options.store,Date.now(),"🧰️framework/b");
+ const nested=(await acquire(root,"h95",options))!;
+ expect(read(nested.snapshotRoot,"🧰️framework/b/deep/n.ts")).toBe("export const n=1;\n");
+ expect(existsSync(join(nested.snapshotRoot,"🧰️framework/b/deep/target"))).toBe(false);
+ expect(existsSync(join(nested.snapshotRoot,"🧰️framework/b/node_modules"))).toBe(false);
+ expect(nested.digest).toBe(oracle(root,[...all,...fresh,"🧰️framework/b/deep/n.ts"]));
+ write(root,"🧰️framework/c/m.ts","export const m=1;\n");event(options.store,Date.now(),"🧰️framework/c/m.ts");
+ const files=(await acquire(root,"h95",options))!;
+ expect(read(files.snapshotRoot,"🧰️framework/c/m.ts")).toBe("export const m=1;\n");
+}));

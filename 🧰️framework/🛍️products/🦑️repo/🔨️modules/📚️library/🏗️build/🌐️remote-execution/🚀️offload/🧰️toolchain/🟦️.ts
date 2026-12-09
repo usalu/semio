@@ -8,6 +8,7 @@ import {offloadMemoRootRefusalV1} from "../🚦️admission/🟦️.ts";
 import {parseRustcIdentityV1,type OffloadToolchainV1} from "../📜️action/🟦️.ts";
 import {sdkIdentityV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
 import {rustSourceRemapArgumentsV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const policy=OFFLOAD_POLICY_V1;
 type Environment=Readonly<Record<string,string|undefined>>;
@@ -59,7 +60,7 @@ export function offloadLinkerIdentityV1(sysroot:string,memoRoot?:string):string|
  for(const row of files)hash.update(`${row.path.slice(sysroot.length).split("\\").join("/")}\0${createHash("sha256").update(readFileSync(row.path)).digest("hex")}\n`);
  const identity=hash.digest("hex").slice(0,16);
  linkerMemo.set(sysroot,{signature,identity});
- if(memoPath!==undefined){const refusal=offloadMemoRootRefusalV1(memoRoot!);if(refusal!==undefined)throw new Error(`offload memo root ${JSON.stringify(memoRoot)} is no cache directory (${refusal})`);}
+ if(memoPath!==undefined){const refusal=offloadMemoRootRefusalV1(memoRoot!);if(refusal!==undefined)throw refuseBuildV1("failed","remote-execution.offload-memo-root-is-no-cache-directory-1d9895",{detail:JSON.stringify(memoRoot),refusal:String(refusal)});}
  if(memoPath!==undefined)try{mkdirSync(memoRoot!,{recursive:true});const temporary=memoPath+"."+process.pid;writeFileSync(temporary,JSON.stringify({sysroot,signature,identity}));renameSync(temporary,memoPath);}catch{}
  return identity;
 }

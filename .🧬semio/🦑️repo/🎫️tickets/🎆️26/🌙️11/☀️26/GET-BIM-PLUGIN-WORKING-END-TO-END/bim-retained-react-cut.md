@@ -1,0 +1,9 @@
+# BIM Retained React Cut
+
+The root playground request schema now admits BIM React prototype for both a fresh owned cut and a full lowercase retained digest. Its existing WGPU and profile restrictions remain in force. The prepared React renderer policy also selects BIM: the existing held preparation seals the full BIM component selection together with Surface, Editor and NodeGraph engine manifests, uses the verified catalog and issued resource control, and publishes from the exact source cut. No validation or ownership checks were relaxed.
+
+The captured cut cbe7634e39036680c9c95fe25166fe88c27a1305269b89e842d56642eb1ee064 cannot be recovered by this live policy edit. Its immutable source contains the prior root schema, which excludes BIM in both cut admission clauses, and its prior renderer policy excludes BIM. The retained overlay child runs its own captured script and arguments. That captured dev entrypoint calls rootDevPlaygroundRequestV1 and rejects an invalid request before reading the received cut, so the child independently refuses BIM even if the live outer owner now accepts it. The cut was not modified; a fresh capture that contains the policy is required.
+
+The language-neutral retained digest and route fixtures include BIM positive and negative variants; the renderer fixture checks React prototype versus WGPU, release and no-cut. SQLite independently states both selection rules. The red run 20261209T000208693Z-94411-d4acai failed the two new positive cases before the schema edits; 20261209T000238104Z-767-tomgbl passed all eight retained/renderer tests and 20261209T000313634Z-6061-k8rflu passed all four route tests. No full build or held React browser launch was performed.
+
+Changed files under the repo root: playground birth schema, retained-cut JSON and test, cut-route JSON; prepared renderer schema and its JSON fixture and test.

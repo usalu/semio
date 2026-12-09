@@ -7,11 +7,11 @@ import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
 import schema from "../../../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {enterLaneV1,lanePathsV1,readLaneBuildsV1,recordLaneBuildV1} from "../../../🧵️lane/🟦️.ts";
+import {countedLaneBuildsV1,enterLaneV1,holdLaneV1,lanePathsV1,readLaneBuildsV1,recordLaneBuildV1} from "../../../🧵️lane/🟦️.ts";
 import {LANE_UNITS_POLICY_V1 as policy,laneFillPercentV1,measureLaneUnitsV1,planLaneUnitsV1,pruneLaneUnitsV1,type LaneUnitsStateV1} from "../🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),schemaPath=join(here,"..","..","..","🧬️schema","🔣️.json"),hour=3_600_000;
-const oracle=(states:readonly LaneUnitsStateV1[]):unknown[]=>{const run=spawnSync("python3",["-I",join(here,"🐍️.py"),schemaPath],{input:JSON.stringify(states),encoding:"utf8",maxBuffer:1<<28});if(run.status!==0)throw Error(run.stderr);return JSON.parse(run.stdout);};
+const oracle=(states:readonly unknown[],mode:"plan"|"counted"="plan"):unknown[]=>{const run=spawnSync("python3",["-I",join(here,"🐍️.py"),schemaPath,mode],{input:JSON.stringify(states),encoding:"utf8",maxBuffer:1<<28});if(run.status!==0)throw Error(run.stderr);return JSON.parse(run.stdout);};
 const validate=(name:"LaneUnitsPrune"|"LaneBuilds")=>new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/"+name});
 
 test("the authored vectors give the planned answer from the code and from the independent Python oracle",()=>{
@@ -72,7 +72,7 @@ test("a unit a build touched since it was measured stays, a lane a build holds a
   const touching=await pruneLaneUnitsV1(root,id,{nowMs:now,volume,lock:path=>{if(path===join(old,".lock")){const at=new Date();for(const target of[join(old,"fingerprint","dep-lib-serde"),join(old,"fingerprint")])utimesSync(target,at,at);}return free;}});
   expect(touching).toMatchObject({kind:"pruned",units:0,heldUnits:1});expect(existsSync(old)&&existsSync(current)).toBe(true);
   const entered=enterLaneV1(root,id);try{expect((await pruneLaneUnitsV1(root,id,{nowMs:Date.now(),volume,lock:()=>free})).kind).toBe("held");expect(existsSync(old)).toBe(true);}finally{entered.release();}
-  expect(paths.builds.endsWith(policy.recordedBuilds===8?"lane.builds":"")).toBe(true);
+  expect(paths.builds.endsWith("lane.builds")).toBe(true);
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 
@@ -89,6 +89,50 @@ test("every entry into a lane records its start, newest first, bounded to the re
 test("both lane acquisitions prune before a build registers in the lane, and nothing else prunes a held lane",()=>{
  const pool=readFileSync(join(here,"..","..","..","🧵️lane","🏊️pool","🟦️.ts"),"utf8"),product=readFileSync(join(here,"..","..","..","🧵️lane","🏊️pool","🎯️product","🟦️.ts"),"utf8");
  for(const source of[pool,product])expect(source.indexOf("await pruneLaneUnitsBeforeBuildV1(")).toBeGreaterThan(0);
- expect(pool.indexOf("await pruneLaneUnitsBeforeBuildV1(root,id")).toBeLessThan(pool.indexOf("entered=enterLaneV1(root,id,request.owner"));
+ expect(pool.indexOf("await pruneLaneUnitsBeforeBuildV1(root,id")).toBeLessThan(pool.indexOf("entered=enter(root,id,request.owner"));
  expect(product.indexOf("await pruneLaneUnitsBeforeBuildV1(root,id")).toBeLessThan(product.indexOf("const entered=enterLaneV1(root,id,request.owner"));
+});
+
+test("the counted builds are the recorded starts without the interrupted ones, from the code and from the independent Python oracle",()=>{
+ const answers=oracle(fixture.counted,"counted");
+ fixture.counted.forEach((row,index)=>{expect<unknown>([...countedLaneBuildsV1(row.startedMs,row.interruptedMs)],row.name).toEqual(row.expected);expect<unknown>(answers[index],row.name).toEqual(row.expected);});
+});
+
+const sleep=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
+const worker=join(here,"📥️worker","🟦️.ts");
+const killedPass=(root:string,id:string,mode:"finish"|"die",count:number)=>{const run=spawnSync(process.execPath,[worker,root,id,mode,String(count)],{encoding:"utf8"});expect(run.status===0,run.stderr).toBe(false);};
+const finished=100;
+
+test("the units a pass finished before the host killed it stay reusable when later attempts die before they compile, and an ended-build count would have pruned them",async()=>{
+ const volume=()=>full;
+ const scenario=async(forget:boolean)=>{
+  const {base,root,id,paths,unit}=lane(),later=Date.now()+10*hour;
+  try{
+   for(const ago of[53,52,51,50])recordLaneBuildV1(root,id,Date.now()-ago*hour);
+   killedPass(root,id,"finish",finished);await sleep(25);
+   for(let attempt=0;attempt<5;attempt++){killedPass(root,id,"die",0);await sleep(25);}
+   const twins=Array.from({length:finished},(_,index)=>unit("c"+index,"twin",`lib-c${index}`,60_000,later)),dead=Array.from({length:finished},(_,index)=>join(paths.base,"prototype","build","c"+index,"dead"+index));
+   expect(dead.every(existsSync)).toBe(true);
+   if(forget){rmSync(paths.live,{recursive:true,force:true});const row=JSON.parse(readFileSync(paths.builds,"utf8"));delete row.interruptedMs;writeFileSync(paths.builds,JSON.stringify(row));}
+   const answer=await pruneLaneUnitsV1(root,id,{nowMs:later,volume,lock:()=>free});
+   return {answer,survivors:dead.filter(existsSync).length,twins:twins.filter(existsSync).length,counted:readLaneBuildsV1(root,id).length};
+  }finally{rmSync(base,{recursive:true,force:true});}
+ };
+ const kept=await scenario(false),forgotten=await scenario(true);
+ expect(kept.answer).toMatchObject({kind:"clean",units:0});expect(kept.survivors).toBe(finished);expect(kept.twins).toBe(finished);expect(kept.counted).toBe(4);
+ expect(forgotten.answer).toMatchObject({kind:"pruned",units:finished});expect(forgotten.survivors).toBe(0);
+},60_000);
+
+test("a pass the host killed holds its lane and is not counted, so the retry meets the units it finished, and the next entry clears the hold",async()=>{
+ const {base,root,id,unit}=lane(),now=Date.now(),volume=()=>full;
+ try{
+  for(const ago of[6,5,4,3])recordLaneBuildV1(root,id,now-ago*hour);
+  const current=unit("serde","aaaa","lib-serde",hour,now),old=unit("serde","bbbb","lib-serde",30*hour,now);
+  const entered=enterLaneV1(root,id);expect(readLaneBuildsV1(root,id).length).toBe(5);
+  expect(holdLaneV1(root,id,Date.now())).toBe(true);entered.release();
+  expect(readLaneBuildsV1(root,id).length).toBe(4);
+  expect((await pruneLaneUnitsV1(root,id,{nowMs:Date.now(),volume,lock:()=>free})).kind).toBe("held");expect(existsSync(old)&&existsSync(current)).toBe(true);
+  enterLaneV1(root,id).release();
+  expect((await pruneLaneUnitsV1(root,id,{nowMs:Date.now(),volume,lock:()=>free})).kind).toBe("pruned");expect(existsSync(old)).toBe(false);
+ }finally{rmSync(base,{recursive:true,force:true});}
 });

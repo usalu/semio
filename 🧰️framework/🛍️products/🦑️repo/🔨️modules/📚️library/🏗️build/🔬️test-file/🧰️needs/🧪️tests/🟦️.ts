@@ -68,6 +68,16 @@ test("every declared need names something declared: a managed tool of the reposi
  expect(testFileNeedV1("nothing/declared.ts")).toBeUndefined();
 });
 
+test("a file whose source launches Chromium needs the pinned browser, and one that does not needs nothing",()=>{
+ const managed=new Set(TOOL_SETUP_V1.tools.map(row=>row.id));
+ for(const row of rules.needs.sources)for(const id of row.managed)expect(managed.has(id),id).toBe(true);
+ const file="🧰️framework/x/🧪️tests/🟦️.ts";
+ const part=(...words:string[])=>words.join("");
+ for(const source of ["import {"+part("launch","Chromium")+"} from \"../x\";","import {chromium} from \""+part("play","wright")+"\";","await chromium."+part("lau","nch")+"({});","await "+part("launchBrowser","V1")+"();"])expect(testFileNeedV1(file,rules,source),source).toEqual({file,managed:["chromium"]});
+ for(const source of ['import {test} from "vitest";','const chromiumNote = "chromium is a browser";'])expect(testFileNeedV1(file,rules,source),source).toBeUndefined();
+ expect(testFileNeedV1(file,rules)).toBeUndefined();
+});
+
 test("a machine that has the managed tools runs the file as it is; a missing one is provisioned through the tool setup first and checked again",async()=>{
  const have=machine({tools:["cargo-nextest"]});
  expect(await ensureTestFileNeedsV1({file:"a",managed:["cargo-nextest"]},have.ports,signal,rules)).toEqual({met:true,provisioned:[]});

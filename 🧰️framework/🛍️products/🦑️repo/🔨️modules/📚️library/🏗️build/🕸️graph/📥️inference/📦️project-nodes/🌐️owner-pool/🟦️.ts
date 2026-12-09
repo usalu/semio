@@ -4,6 +4,7 @@ import type {GraphStateV1} from "../../../../🪪️graph-state/🟦️.ts";
 import type {ProjectClaimV1} from "../../../../🪪️graph-state/📦️project-records/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {sleepUnlessAborted} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored numbers of the pool: poll intervals, retry delays, claim windows, how many child processes a machine runs and how much memory each may hold.
  * @see ./🧬️schema/🔣️.json */
@@ -62,7 +63,7 @@ export async function readOwnerPoolFailureV1(client:GraphFleetClientV1,recordDig
 const readPointerRaw=async(client:GraphFleetClientV1):Promise<Readonly<{pointer?:OwnerPoolPointerV1;expected:string}>>=>{
  let expected="none";
  const entry=await fetchGraphEntryV1(client,ownerPoolStateV1("pointer"),undefined,undefined,undefined,undefined,digest=>{expected=digest;});
- if(entry==="fault")throw new Error("the fleet cache did not answer");
+ if(entry==="fault")throw refuseBuildV1("invalid","graph.the-fleet-cache-did-not-answer");
  if(entry===undefined)return {expected};
  const bytes=documentOf(entry.documents,P.pointerName);
  if(bytes===undefined)return {expected};

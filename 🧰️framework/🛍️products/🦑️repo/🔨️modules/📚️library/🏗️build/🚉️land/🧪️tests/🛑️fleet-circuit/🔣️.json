@@ -1,0 +1,18 @@
+{
+  "alphabet": {"v": "verdict", "i": "infrastructure", "b": "no-idle-machine", "q": "queue-timeout", "c": "cancelled", "k": "circuit-open", "d": "disabled", "n": "no-capable-worker"},
+  "cases": [
+    {"limit": 1, "answers": "v", "open": [false]},
+    {"limit": 1, "answers": "i", "open": [true]},
+    {"limit": 2, "answers": "ii", "open": [false, true]},
+    {"limit": 2, "answers": "ivi", "open": [false, false, false]},
+    {"limit": 2, "answers": "ibi", "open": [false, false, false]},
+    {"limit": 2, "answers": "iqi", "open": [false, false, false]},
+    {"limit": 2, "answers": "icii", "open": [false, false, true, true]},
+    {"limit": 2, "answers": "iki", "open": [false, false, true]},
+    {"limit": 2, "answers": "idi", "open": [false, false, true]},
+    {"limit": 2, "answers": "iiv", "open": [false, true, true]},
+    {"limit": 3, "answers": "iinii", "open": [false, false, false, false, false]},
+    {"limit": 3, "answers": "iiiv", "open": [false, false, true, true]},
+    {"limit": 4, "answers": "iiiin", "open": [false, false, false, true, true]}
+  ]
+}

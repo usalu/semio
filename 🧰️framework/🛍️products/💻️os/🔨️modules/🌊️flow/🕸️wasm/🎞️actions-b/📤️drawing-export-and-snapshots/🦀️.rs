@@ -55,7 +55,6 @@ impl FlowAction2599 {
 impl FlowActionState for FlowAction2599 {
     fn retained_receipt(&self)->Option<RetainedCloneProgress>{Some(self.receipt)}
     fn work_receipt(&self)->Option<usize>{Some(self.work_units)}
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_599
     }
@@ -88,7 +87,6 @@ pub struct FlowAction2600 {
 }
 
 impl FlowActionState for FlowAction2600 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_600
     }
@@ -127,7 +125,6 @@ pub struct FlowAction2601 {
 }
 
 impl FlowActionState for FlowAction2601 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_601
     }
@@ -166,7 +163,6 @@ pub struct FlowAction2602 {
 }
 
 impl FlowActionState for FlowAction2602 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_602
     }
@@ -207,7 +203,7 @@ impl FlowAction2605{pub fn new(args:&FlowArguments)->Self{Self{program:FlowProgr
 impl FlowActionState for FlowAction2605{
  fn retained_receipt(&self)->Option<RetainedCloneProgress>{Some(self.trace.retained_receipt())}
  fn work_receipt(&self)->Option<usize>{Some(self.trace.work_receipt())}
- #[cfg(test)]fn operation(&self)->u16{2605}
+ fn operation(&self)->u16{2605}
  fn advance(&mut self,_:&mut FlowDomainAdapter,_:&FlowArguments,budget:AbiWorkBudget)->FlowFeatureStep{if budget.cancelled||budget.interrupted||budget.deadline_ms.is_some_and(|deadline|budget.now_ms>=deadline)||budget.byte_credit==0{return FlowFeatureStep::Failed(original_trace::abi_refusal(if budget.cancelled{AbiErrorCode::Cancelled}else if budget.interrupted{AbiErrorCode::Interrupted}else if budget.deadline_ms.is_some_and(|deadline|budget.now_ms>=deadline){AbiErrorCode::DeadlineExceeded}else{AbiErrorCode::NoCredit}));}FlowFeatureStep::Failed(FlowFailure::from_value(AbiErrorCode::NoCredit,semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"Flow trace requires its original native caller context")))}
  fn advance_on_original_caller(&mut self,_:&mut FlowDomainAdapter,args:&FlowArguments,cx:&mut semio_framework_job::StepContext<'_>)->FlowFeatureStep{match self.trace.advance_original(args,cx){Ok(step)=>step,Err(error)=>FlowFeatureStep::Failed(error)}}
  fn close_step(&mut self,_:&mut FlowArguments,budget:AbiWorkBudget)->Result<bool,FlowFailure>{let Some(done)=semio_os_flow_host_core::cold_effect(budget.retained,|effect|self.trace.close_step(effect)).map_err(|error|FlowFailure::from_value(AbiErrorCode::NoCredit,error))? else{return Ok(false)};done.map_err(|error|FlowFailure::from_value(AbiErrorCode::NoCredit,error))}
@@ -218,7 +214,6 @@ pub struct FlowAction2606 {
 }
 
 impl FlowActionState for FlowAction2606 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_606
     }
@@ -257,7 +252,6 @@ pub struct FlowAction2607 {
 }
 
 impl FlowActionState for FlowAction2607 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_607
     }
@@ -302,7 +296,6 @@ pub struct FlowAction2608 {
 }
 
 impl FlowActionState for FlowAction2608 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_608
     }
@@ -346,7 +339,6 @@ pub struct FlowAction2609 {
 }
 
 impl FlowActionState for FlowAction2609 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_609
     }
@@ -385,7 +377,6 @@ pub struct FlowAction2610 {
 }
 
 impl FlowActionState for FlowAction2610 {
-    #[cfg(test)]
     fn operation(&self) -> u16 {
         2_610
     }

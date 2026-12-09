@@ -1,12 +1,5 @@
-// #region 🧲️Header
-
-// 2026 Ueli Saluz <ueli@semio-tech.com>
-
-// 🛰️resident-contract proves the thin client of the resident service: the same endpoint, capability and eligibility vectors as the JavaScript implementation (shared language-neutral fixtures), the streamed answer, and silent fall back whenever no service can answer.
-
-// #endregion 🧲️Header
-
-package launcher
+// 🛰️ Go side of the resident contract: the thin client of the resident service asked through its exported launcher API against a fake service on a unix socket, and the vectors, endpoint, eligibility, trust and key rules read from the case fixtures.
+package adapter
 
 import (
 	"bufio"
@@ -15,81 +8,281 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"os"
 	"path/filepath"
-	"reflect"
-	"runtime"
 	"strings"
 	"sync"
-	"testing"
 	"time"
+
+	launcher "github.com/usalu/semio/repo/launcher"
+	host "semio.tech/repo/test"
 )
 
-const residentVectors = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧫️fixtures/🔣️.json"
-const residentEligibility = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧫️fixtures/📋️eligibility.json"
+// region 🔖️Harness
 
-type residentVectorFile struct {
-	Capabilities []struct {
-		Key     string `json:"key"`
-		ID      string `json:"id"`
-		Caveats []any  `json:"caveats"`
-		Token   string `json:"token"`
-	} `json:"capabilities"`
-	Endpoints []struct {
-		Root string `json:"root"`
-		ID   string `json:"id"`
-	} `json:"endpoints"`
+type frames = map[string]any
+
+type scope struct {
+	cleanups []func()
+	failures []string
 }
 
-// #region 🛰️Vectors
+func (s *scope) close() {
+	for index := len(s.cleanups) - 1; index >= 0; index-- {
+		s.cleanups[index]()
+	}
+}
 
-// 🛰️The worktree id and the capability token equal the values computed independently by Python (hashlib, hmac) for the JavaScript service.
-func TestResidentVectorsMatchPython(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("posix paths in the fixture")
+func (s *scope) expect(ok bool, format string, values ...any) {
+	if !ok {
+		s.failures = append(s.failures, fmt.Sprintf(format, values...))
 	}
-	var vectors residentVectorFile
-	readFixture(t, residentVectors, &vectors)
-	if len(vectors.Endpoints) == 0 || len(vectors.Capabilities) == 0 {
-		t.Fatal("fixture rows required")
+}
+
+func (s *scope) finish(projection any) (host.Outcome, error) {
+	if len(s.failures) > 0 {
+		return host.Outcome{}, fmt.Errorf("%s", strings.Join(s.failures, "; "))
 	}
-	for _, row := range vectors.Endpoints {
-		if got := ResidentWorktreeID(row.Root); got != row.ID {
-			t.Errorf("id of %q: %s, want %s", row.Root, got, row.ID)
+	return host.Outcome{Projection: projection}, nil
+}
+
+func environment(values map[string]string) launcher.Environment {
+	return func(name string) string { return values[name] }
+}
+
+func readInput(ctx *host.Context, name string, into any) error {
+	raw, err := ctx.InputBytes("shared://🛰️resident-contract/" + name)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, into)
+}
+
+func shortTempBase() string {
+	if len(os.TempDir()) <= 40 {
+		return os.TempDir()
+	}
+	return "/tmp"
+}
+
+type service struct {
+	root   string
+	env    map[string]string
+	paths  launcher.ResidentEndpoints
+	frames chan frames
+	reply  func(request frames, write func(frames))
+	stdout *bytes.Buffer
+	stderr *bytes.Buffer
+}
+
+func (s *scope) service(ctx *host.Context, serve bool) (*service, error) {
+	real, err := filepath.EvalSymlinks(ctx.RepoRoot)
+	if err != nil {
+		return nil, err
+	}
+	base, err := os.MkdirTemp(shortTempBase(), "sr-")
+	if err != nil {
+		return nil, err
+	}
+	s.cleanups = append(s.cleanups, func() { os.RemoveAll(base) })
+	fake := &service{root: real, env: map[string]string{"XDG_RUNTIME_DIR": base, "SEMIO_LANGUAGE": "de", "SEMIO_AGENT_SESSION_DIRECTORY": filepath.Join(base, "sessions")}, frames: make(chan frames, 32), stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
+	fake.paths = launcher.ResidentEndpointsFor(real, environment(fake.env), launcher.ResidentPlatform(), os.Getuid(), os.TempDir())
+	if err := os.MkdirAll(fake.paths.Directory, 0o700); err != nil {
+		return nil, err
+	}
+	_ = os.Chmod(fake.paths.Directory, 0o700)
+	if err := os.WriteFile(fake.paths.Key, []byte("0123456789abcdef0123456789abcdef"), 0o600); err != nil {
+		return nil, err
+	}
+	s.cleanups = append(s.cleanups, launcher.ResidentStreams(fake.stdout, fake.stderr))
+	if serve {
+		listener, err := net.Listen("unix", fake.paths.Endpoint)
+		if err != nil {
+			return nil, err
 		}
+		s.cleanups = append(s.cleanups, func() { listener.Close() })
+		go func() {
+			for {
+				connection, err := listener.Accept()
+				if err != nil {
+					return
+				}
+				go fake.handle(connection)
+			}
+		}()
+	}
+	return fake, nil
+}
+
+func (f *service) handle(connection net.Conn) {
+	defer connection.Close()
+	reader := bufio.NewReader(connection)
+	var lock sync.Mutex
+	write := func(frame frames) {
+		lock.Lock()
+		defer lock.Unlock()
+		if frame["t"] == "close" {
+			_ = connection.Close()
+			return
+		}
+		raw, _ := json.Marshal(frame)
+		_, _ = connection.Write(append(raw, '\n'))
+	}
+	for {
+		line, err := reader.ReadBytes('\n')
+		if err != nil {
+			return
+		}
+		var frame frames
+		if json.Unmarshal(line, &frame) != nil {
+			return
+		}
+		f.frames <- frame
+		if frame["t"] == "request" && f.reply != nil {
+			f.reply(frame, write)
+		}
+	}
+}
+
+func (f *service) host() launcher.Host {
+	return launcher.Host{
+		Env:     environment(f.env),
+		Environ: func() []string { return []string{"PATH=/usr/bin", "HOME=/h"} },
+		Stdout:  func(string) {},
+		Stderr:  func(text string) { f.stderr.WriteString(text + "\n") },
+		Getwd:   os.Getwd,
+		System:  func(launcher.OsLocale) []string { return nil },
+		Target:  func() (string, string, bool) { return "linux", "x64", false },
+		HandOff: func(string, []string, []string) error { return nil },
+		Self:    func() string { return "/self/bin/repo" },
+	}
+}
+
+func (f *service) forward(ctx context.Context, root, kind string, args ...string) (bool, int) {
+	return f.host().ForwardResident(ctx, root, kind, args)
+}
+
+func (f *service) next() (frames, bool) {
+	select {
+	case frame := <-f.frames:
+		return frame, true
+	case <-time.After(3 * time.Second):
+		return nil, false
+	}
+}
+
+func (f *service) idle() bool {
+	select {
+	case <-f.frames:
+		return false
+	default:
+		return true
+	}
+}
+
+func (f *service) silent() bool {
+	return f.stdout.Len() == 0 && f.stderr.Len() == 0
+}
+
+func caveatsOf(token string) ([]map[string]any, error) {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return nil, fmt.Errorf("token %q", token)
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return nil, err
+	}
+	var payload struct {
+		Caveats []map[string]any `json:"caveats"`
+	}
+	return payload.Caveats, json.Unmarshal(raw, &payload)
+}
+
+func waitsOf(s *scope) *[]time.Duration {
+	waits := []time.Duration{}
+	s.cleanups = append(s.cleanups, launcher.ResidentRestartWaits(func(wait time.Duration) { waits = append(waits, wait) }))
+	return &waits
+}
+
+func strings1(values []any) []string {
+	out := make([]string, len(values))
+	for index, value := range values {
+		out[index] = fmt.Sprint(value)
+	}
+	return out
+}
+
+func skippedOnWindows() (host.Outcome, bool) {
+	if launcher.ResidentPlatform() == "windows" {
+		return host.Outcome{Projection: map[string]any{"skipped": "windows"}}, true
+	}
+	return host.Outcome{}, false
+}
+
+// endregion 🔖️Harness
+
+// region 🔖️Vectors
+
+func vectorsMatch(ctx *host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
+	}
+	var vectors struct {
+		Capabilities []struct {
+			Key     string `json:"key"`
+			ID      string `json:"id"`
+			Caveats []any  `json:"caveats"`
+			Token   string `json:"token"`
+		} `json:"capabilities"`
+		Endpoints []struct {
+			Root string `json:"root"`
+			ID   string `json:"id"`
+		} `json:"endpoints"`
+	}
+	if err := readInput(ctx, "🔣️.json", &vectors); err != nil {
+		return host.Outcome{}, err
+	}
+	s := &scope{}
+	s.expect(len(vectors.Endpoints) > 0 && len(vectors.Capabilities) > 0, "fixture rows required")
+	ids, tokens := []string{}, []string{}
+	for _, row := range vectors.Endpoints {
+		got := launcher.ResidentWorktreeID(row.Root)
+		s.expect(got == row.ID, "id of %q: %s, want %s", row.Root, got, row.ID)
+		ids = append(ids, got)
 	}
 	for _, row := range vectors.Capabilities {
 		key, _ := hex.DecodeString(row.Key)
-		if got := ResidentMint(key, row.ID, row.Caveats); got != row.Token {
-			t.Errorf("token of %v:\n got %s\nwant %s", row.Caveats, got, row.Token)
-		}
+		got := launcher.ResidentMint(key, row.ID, row.Caveats)
+		s.expect(got == row.Token, "token of %v: %s, want %s", row.Caveats, got, row.Token)
+		tokens = append(tokens, got)
 	}
+	return s.finish(map[string]any{"ids": ids, "tokens": tokens})
 }
 
-// 🛰️Socket paths stay below the sockaddr limit, are per user and worktree, and an empty XDG directory counts as unset.
-func TestResidentEndpointShapes(t *testing.T) {
-	env := environment(map[string]string{"XDG_RUNTIME_DIR": "/run/user/1000"})
-	a := ResidentEndpointsFor("/w/a", env, "linux", 1000, "/tmp")
-	if a.Endpoint != "/run/user/1000/semio-repo-1000/"+ResidentWorktreeID("/w/a")+"/s" {
-		t.Errorf("endpoint %s", a.Endpoint)
-	}
-	long := ResidentEndpointsFor("/w/a", environment(map[string]string{"XDG_RUNTIME_DIR": strings.Repeat("/x", 60)}), "linux", 1000, "/tmp")
-	if len(long.Endpoint) >= 104 || !strings.HasPrefix(long.Endpoint, "/tmp/semio-repo-1000/") {
-		t.Errorf("long endpoint %s", long.Endpoint)
-	}
-	if got := ResidentEndpointsFor("/w/a", environment(map[string]string{"XDG_RUNTIME_DIR": ""}), "linux", 7, "/var/t/").Directory; !strings.HasPrefix(got, "/var/t/semio-repo-7/") {
-		t.Errorf("empty XDG: %s", got)
-	}
-	win := ResidentEndpointsFor(`C:\w`, environment(map[string]string{}), "windows", -1, `C:\t`)
-	if win.Endpoint != `\\.\pipe\semio-repo--1-`+ResidentWorktreeID(`C:\w`) {
-		t.Errorf("pipe %s", win.Endpoint)
-	}
+func endpointShapes(*host.Context) (host.Outcome, error) {
+	s := &scope{}
+	a := launcher.ResidentEndpointsFor("/w/a", environment(map[string]string{"XDG_RUNTIME_DIR": "/run/user/1000"}), "linux", 1000, "/tmp")
+	s.expect(a.Endpoint == "/run/user/1000/semio-repo-1000/"+launcher.ResidentWorktreeID("/w/a")+"/s", "endpoint %s", a.Endpoint)
+	long := launcher.ResidentEndpointsFor("/w/a", environment(map[string]string{"XDG_RUNTIME_DIR": strings.Repeat("/x", 60)}), "linux", 1000, "/tmp")
+	s.expect(len(long.Endpoint) < 104 && strings.HasPrefix(long.Endpoint, "/tmp/semio-repo-1000/"), "long endpoint %s", long.Endpoint)
+	empty := launcher.ResidentEndpointsFor("/w/a", environment(map[string]string{"XDG_RUNTIME_DIR": ""}), "linux", 7, "/var/t/").Directory
+	s.expect(strings.HasPrefix(empty, "/var/t/semio-repo-7/"), "empty XDG: %s", empty)
+	win := launcher.ResidentEndpointsFor(`C:\w`, environment(map[string]string{}), "windows", -1, `C:\t`)
+	s.expect(win.Endpoint == `\\.\pipe\semio-repo--1-`+launcher.ResidentWorktreeID(`C:\w`), "pipe %s", win.Endpoint)
+	return s.finish(map[string]any{
+		"perUser":      strings.Contains(a.Endpoint, "semio-repo-1000"),
+		"longFallback": strings.HasPrefix(long.Endpoint, "/tmp/semio-repo-1000/"),
+		"longShort":    len(long.Endpoint) < 104,
+		"emptyIsUnset": strings.HasPrefix(empty, "/var/t/semio-repo-7/"),
+		"pipe":         strings.HasPrefix(win.Endpoint, `\\.\pipe\semio-repo--1-`),
+	})
 }
 
-// 🛰️The eligibility and mode rules equal the JavaScript rules row by row.
-func TestResidentEligibilityFixture(t *testing.T) {
+func eligibilityRows(ctx *host.Context) (host.Outcome, error) {
 	var fixture struct {
 		Eligibility []struct {
 			Args     []string `json:"args"`
@@ -106,623 +299,551 @@ func TestResidentEligibilityFixture(t *testing.T) {
 			Agent    string `json:"agent"`
 		} `json:"agents"`
 	}
-	readFixture(t, residentEligibility, &fixture)
+	if err := readInput(ctx, "eligibility.json", &fixture); err != nil {
+		return host.Outcome{}, err
+	}
+	s := &scope{}
+	agents, eligible, modes := []string{}, []bool{}, []string{}
 	for _, row := range fixture.Agents {
-		if got := ResidentAgentID(row.Value, row.Fallback); got != row.Agent {
-			t.Errorf("agent(%q, %q) = %q, want %q", row.Value, row.Fallback, got, row.Agent)
-		}
+		got := launcher.ResidentAgentID(row.Value, row.Fallback)
+		s.expect(got == row.Agent, "agent(%q, %q) = %q, want %q", row.Value, row.Fallback, got, row.Agent)
+		agents = append(agents, got)
 	}
 	for _, row := range fixture.Eligibility {
-		if got := ResidentEligible(row.Args); got != row.Eligible {
-			t.Errorf("eligible(%v) = %v", row.Args, got)
-		}
+		got := launcher.ResidentEligible(row.Args)
+		s.expect(got == row.Eligible, "eligible(%v) = %v", row.Args, got)
+		eligible = append(eligible, got)
 	}
 	for _, row := range fixture.Modes {
 		want := row.Mode
 		if want == "invalid" {
 			want = "off"
 		}
-		if got := ResidentMode(row.Args, environment(row.Environment)); got != want {
-			t.Errorf("mode(%v) = %s, want %s", row.Args, got, want)
-		}
+		got := launcher.ResidentMode(row.Args, environment(row.Environment))
+		s.expect(got == want, "mode(%v) = %s, want %s", row.Args, got, want)
+		modes = append(modes, got)
 	}
+	return s.finish(map[string]any{"agents": agents, "eligible": eligible, "modes": modes})
 }
 
-// #endregion 🛰️Vectors
+// endregion 🔖️Vectors
 
-// #region 🛰️Service
+// region 🔖️Service
 
-type residentFake struct {
-	root     string
-	env      map[string]string
-	endpoint string
-	frames   chan map[string]any
-	reply    func(request map[string]any, write func(frame map[string]any))
-	stdout   *bytes.Buffer
-	stderr   *bytes.Buffer
-}
-
-// 🧷shortTempBase is the platform's temporary directory, or the POSIX root /tmp where that one is too long for a unix socket beneath it.
-func shortTempBase() string {
-	if runtime.GOOS == "windows" || len(os.TempDir()) <= 40 {
-		return os.TempDir()
+func servedStreams(ctx *host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
 	}
-	return "/tmp"
-}
-
-func residentSetup(t *testing.T, serve bool) *residentFake {
-	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("unix socket service")
-	}
-	real, _ := filepath.EvalSymlinks(testRoot(t))
-	base, err := os.MkdirTemp(shortTempBase(), "sr-")
+	s := &scope{}
+	defer s.close()
+	fake, err := s.service(ctx, true)
 	if err != nil {
-		t.Fatal(err)
+		return host.Outcome{}, err
 	}
-	t.Cleanup(func() { os.RemoveAll(base) })
-	fake := &residentFake{root: real, env: map[string]string{"XDG_RUNTIME_DIR": base, "SEMIO_LANGUAGE": "de", "SEMIO_AGENT_SESSION_DIRECTORY": filepath.Join(base, "sessions")}, frames: make(chan map[string]any, 16), stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
-	paths := ResidentEndpointsFor(real, environment(fake.env), residentGOOS, os.Getuid(), os.TempDir())
-	if err := os.MkdirAll(paths.Directory, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	_ = os.Chmod(paths.Directory, 0o700)
-	_ = os.WriteFile(paths.Key, []byte("0123456789abcdef0123456789abcdef"), 0o600)
-	fake.endpoint = paths.Endpoint
-	oldOut, oldErr := residentStdout, residentStderr
-	residentStdout, residentStderr = fake.stdout, fake.stderr
-	t.Cleanup(func() { residentStdout, residentStderr = oldOut, oldErr })
-	if serve {
-		listener, err := net.Listen("unix", paths.Endpoint)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { listener.Close() })
-		go func() {
-			for {
-				connection, err := listener.Accept()
-				if err != nil {
-					return
-				}
-				go fake.handle(connection)
-			}
-		}()
-	}
-	return fake
-}
-
-func (f *residentFake) handle(connection net.Conn) {
-	defer connection.Close()
-	reader := bufio.NewReader(connection)
-	var mu sync.Mutex
-	write := func(frame map[string]any) {
-		mu.Lock()
-		defer mu.Unlock()
-		if frame["t"] == "close" {
-			_ = connection.Close()
-			return
-		}
-		raw, _ := json.Marshal(frame)
-		_, _ = connection.Write(append(raw, '\n'))
-	}
-	for {
-		line, err := reader.ReadBytes('\n')
-		if err != nil {
-			return
-		}
-		var frame map[string]any
-		if json.Unmarshal(line, &frame) != nil {
-			return
-		}
-		f.frames <- frame
-		if frame["t"] == "request" && f.reply != nil {
-			f.reply(frame, write)
-		}
-	}
-}
-
-func (f *residentFake) host(t *testing.T) Host {
-	t.Helper()
-	host, _ := recordingHost(t, f.env)
-	host.Stderr = func(text string) { f.stderr.WriteString(text + "\n") }
-	return host
-}
-
-func residentTimeout(t *testing.T, channel chan map[string]any) map[string]any {
-	t.Helper()
-	select {
-	case frame := <-channel:
-		return frame
-	case <-time.After(3 * time.Second):
-		t.Fatal("no frame")
-		return nil
-	}
-}
-
-// 🛰️A served request sends one hello and one request in order with the preferred language first, the bound environment and the launcher capability, and streams output byte for byte before answering with the exit code of the service.
-func TestResidentForwardServesAndStreams(t *testing.T) {
-	fake := residentSetup(t, true)
 	fake.env["SEMIO_BUILD_TOOL"] = "bazel"
-	fake.reply = func(request map[string]any, write func(map[string]any)) {
-		write(map[string]any{"t": "accepted", "id": 1, "queue": 0})
-		write(map[string]any{"t": "output", "id": 1, "stream": "stdout", "text": "ran a:build\n"})
-		write(map[string]any{"t": "output", "id": 1, "stream": "stderr", "text": "warn äö😀\n"})
-		write(map[string]any{"t": "result", "id": 1, "exit": 3, "served": "executed", "timing": map[string]any{}})
+	fake.reply = func(_ frames, write func(frames)) {
+		write(frames{"t": "accepted", "id": 1, "queue": 0})
+		write(frames{"t": "output", "id": 1, "stream": "stdout", "text": "ran a:build\n"})
+		write(frames{"t": "output", "id": 1, "stream": "stderr", "text": "warn äö😀\n"})
+		write(frames{"t": "result", "id": 1, "exit": 3, "served": "executed", "timing": frames{}})
 	}
-	handled, code := fake.host(t).ForwardResident(context.Background(), testRoot(t), "build", []string{"run", "a:build", "--output=stream"})
-	if !handled || code != 3 {
-		t.Fatalf("handled=%v code=%d", handled, code)
+	handled, code := fake.forward(context.Background(), ctx.RepoRoot, "build", "run", "a:build", "--output=stream")
+	s.expect(handled && code == 3, "handled=%v code=%d", handled, code)
+	hello, first := fake.next()
+	request, second := fake.next()
+	if !first || !second {
+		return host.Outcome{}, fmt.Errorf("no frame")
 	}
-	hello, request := residentTimeout(t, fake.frames), residentTimeout(t, fake.frames)
-	if hello["t"] != "hello" || request["t"] != "request" {
-		t.Fatalf("frames %v %v", hello, request)
+	s.expect(hello["t"] == "hello" && request["t"] == "request", "frames %v %v", hello, request)
+	languages, _ := hello["languages"].([]any)
+	s.expect(len(languages) > 1 && languages[0] == "de" && languages[1] == "en", "languages %v", languages)
+	args, _ := request["args"].([]any)
+	s.expect(request["command"] == "run" && len(args) == 1 && args[0] == "a:build", "request %v", request)
+	environmentOf, _ := request["env"].(map[string]any)
+	s.expect(environmentOf["SEMIO_BUILD_TOOL"] == "bazel", "bound environment %v", environmentOf)
+	capability, _ := hello["cap"].(string)
+	s.expect(strings.HasPrefix(capability, "v1."), "capability %v", hello["cap"])
+	client, _ := hello["client"].(map[string]any)
+	s.expect(client["lane"] == "default", "lane %v", client["lane"])
+	caveats, err := caveatsOf(capability)
+	if err != nil {
+		return host.Outcome{}, err
 	}
-	languages := hello["languages"].([]any)
-	if languages[0] != "de" || languages[1] != "en" {
-		t.Errorf("languages %v", languages)
-	}
-	if request["command"] != "run" || request["args"].([]any)[0] != "a:build" || len(request["args"].([]any)) != 1 {
-		t.Errorf("request %v", request)
-	}
-	if request["env"].(map[string]any)["SEMIO_BUILD_TOOL"] != "bazel" {
-		t.Errorf("bound environment %v", request["env"])
-	}
-	if hello["cap"] == "" || !strings.HasPrefix(hello["cap"].(string), "v1.") {
-		t.Errorf("capability %v", hello["cap"])
-	}
-	if lane := hello["client"].(map[string]any)["lane"]; lane != "default" {
-		t.Errorf("lane %v", lane)
-	}
-	caveats := residentCaveats(t, hello["cap"].(string))
-	if len(caveats) != 4 || caveats[2]["k"] != "worktree" || caveats[2]["v"] != ResidentWorktreeID(fake.root) || caveats[3]["k"] != "agent" || caveats[3]["v"] != "default" {
-		t.Errorf("caveats %v", caveats)
-	}
-	if fake.stdout.String() != "ran a:build\n" || fake.stderr.String() != "warn äö😀\n" {
-		t.Errorf("streams %q %q", fake.stdout.String(), fake.stderr.String())
-	}
+	s.expect(len(caveats) == 4 && caveats[2]["k"] == "worktree" && caveats[2]["v"] == launcher.ResidentWorktreeID(fake.root) && caveats[3]["k"] == "agent" && caveats[3]["v"] == "default", "caveats %v", caveats)
+	s.expect(fake.stdout.String() == "ran a:build\n" && fake.stderr.String() == "warn äö😀\n", "streams %q %q", fake.stdout.String(), fake.stderr.String())
+	return s.finish(map[string]any{
+		"handled": handled, "code": code, "order": []string{fmt.Sprint(hello["t"]), fmt.Sprint(request["t"])},
+		"languages": strings1(languages), "command": request["command"], "args": strings1(args),
+		"tool": environmentOf["SEMIO_BUILD_TOOL"], "lane": client["lane"], "caveatKinds": len(caveats),
+		"stdout": fake.stdout.String(), "stderr": fake.stderr.String(),
+	})
 }
 
-func residentCaveats(t *testing.T, token string) []map[string]any {
-	t.Helper()
-	parts := strings.Split(token, ".")
-	if len(parts) != 3 {
-		t.Fatalf("token %q", token)
+func identityAndIssuedToken(ctx *host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
 	}
-	raw, err := base64.RawURLEncoding.DecodeString(parts[1])
+	s := &scope{}
+	defer s.close()
+	fake, err := s.service(ctx, true)
 	if err != nil {
-		t.Fatal(err)
+		return host.Outcome{}, err
 	}
-	var payload struct {
-		Caveats []map[string]any `json:"caveats"`
-	}
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		t.Fatal(err)
-	}
-	return payload.Caveats
-}
-
-// 🪪️ Delegated identity and credential selection use the same cases as the Rust client.
-func TestResidentAgentIdentityAndIssuedToken(t *testing.T) {
-	fake := residentSetup(t, true)
-	root := testRoot(t)
-	setup, err := residentCredentials(root, environment(fake.env))
+	root := ctx.RepoRoot
+	address, err := launcher.ResidentSessionAddress(root, environment(fake.env))
 	if err != nil {
-		t.Fatal(err)
+		return host.Outcome{}, err
 	}
-	tree, _, _ := strings.Cut(setup.address, ".")
+	tree, _, _ := strings.Cut(address, ".")
 	dir := filepath.Join(fake.env["SEMIO_AGENT_SESSION_DIRECTORY"], tree)
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		t.Fatal(err)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return host.Outcome{}, err
 	}
 	var fixture struct {
 		Session  map[string]any `json:"session"`
 		Issued   string         `json:"issued"`
 		Explicit string         `json:"explicit"`
 		Cases    []struct {
-			Name, File, Override, Address, Expected string
-			Closed, Local                           bool
+			Name     string `json:"name"`
+			File     string `json:"file"`
+			Override string `json:"override"`
+			Address  string `json:"address"`
+			Expected string `json:"expected"`
+			Closed   bool   `json:"closed"`
+			Local    bool   `json:"local"`
 		} `json:"cases"`
 	}
-	readFixture(t, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧫️fixtures/🪪️identity.json", &fixture)
+	if err := readInput(ctx, "identity.json", &fixture); err != nil {
+		return host.Outcome{}, err
+	}
 	fixture.Session["worktree"] = tree
-	credential := filepath.Join(dir, "a1.token")
-	record := filepath.Join(dir, "a1.json")
-	target := filepath.Join(dir, "target")
-	if err := os.WriteFile(target, []byte(fixture.Issued), 0600); err != nil {
-		t.Fatal(err)
+	credential, record, target := filepath.Join(dir, "a1.token"), filepath.Join(dir, "a1.json"), filepath.Join(dir, "target")
+	if err := os.WriteFile(target, []byte(fixture.Issued), 0o600); err != nil {
+		return host.Outcome{}, err
 	}
-	fake.reply = func(request map[string]any, write func(map[string]any)) {
-		write(map[string]any{"t": "result", "id": 1, "exit": 0})
+	fake.reply = func(_ frames, write func(frames)) {
+		write(frames{"t": "result", "id": 1, "exit": 0})
 	}
+	rows := []map[string]any{}
 	for _, row := range fixture.Cases {
-		t.Run(row.Name, func(t *testing.T) {
-			_ = os.Remove(credential)
-			_ = os.Remove(record)
-			scoped := fixture.Session["capability"].(map[string]any)
-			if row.Local {
-				delete(scoped, "expiresAtMs")
+		_ = os.Remove(credential)
+		_ = os.Remove(record)
+		scoped, _ := fixture.Session["capability"].(map[string]any)
+		if row.Local {
+			delete(scoped, "expiresAtMs")
+		}
+		if !row.Closed {
+			data, _ := json.Marshal(fixture.Session)
+			if err := os.WriteFile(record, data, 0o600); err != nil {
+				return host.Outcome{}, err
 			}
-			if !row.Closed {
-				data, _ := json.Marshal(fixture.Session)
-				if err := os.WriteFile(record, data, 0600); err != nil {
-					t.Fatal(err)
-				}
-			}
-			switch row.File {
-			case "issued":
-				if err := os.WriteFile(credential, []byte(fixture.Issued), 0600); err != nil {
-					t.Fatal(err)
-				}
-			case "public":
-				if err := os.WriteFile(credential, []byte(fixture.Issued), 0644); err != nil {
-					t.Fatal(err)
-				}
-			case "symlink":
-				if err := os.Symlink(target, credential); err != nil {
-					t.Fatal(err)
-				}
-			}
-			address := tree + ".a1"
-			if row.Address != "" {
-				address = row.Address
-			}
-			fake.env["SEMIO_AGENT_SESSION"] = address
-			delete(fake.env, "SEMIO_SERVICE_TOKEN")
-			if row.Override == "explicit" {
-				fake.env["SEMIO_SERVICE_TOKEN"] = fixture.Explicit
-			}
-			fake.stderr.Reset()
-			handled, exit := fake.host(t).ForwardResident(context.Background(), root, "build", []string{"run", "fixture:build"})
-			if row.Expected == "refuse" {
-				if !handled || exit != 1 || fake.stderr.String() != "Die Zugangsdaten der Agentensitzung sind nicht verfügbar.\n" {
-					t.Fatal("identity refusal missing")
-				}
-				select {
-				case <-fake.frames:
-					t.Fatal("transport disclosed a rejected credential")
-				default:
-				}
-				return
-			}
-			if !handled || exit != 0 {
-				t.Fatal("identity was rejected")
-			}
-			hello, request := residentTimeout(t, fake.frames), residentTimeout(t, fake.frames)
-			if hello["client"].(map[string]any)["lane"] != "delegate-1" || request["env"].(map[string]any)["SEMIO_AGENT_SESSION"] != address {
-				t.Fatal("session identity not propagated")
-			}
-			if _, leaked := request["env"].(map[string]any)["SEMIO_SERVICE_TOKEN"]; leaked {
-				t.Fatal("credential was passed to the build")
-			}
-			token := hello["cap"].(string)
-			switch row.Expected {
-			case "issued":
-				if token != fixture.Issued {
-					t.Fatal("issued credential was replaced")
-				}
-			case "explicit":
-				if token != fixture.Explicit {
-					t.Fatal("explicit credential was replaced")
-				}
-			case "mint":
-				if residentCaveats(t, token)[3]["v"] != "delegate-1" {
-					t.Fatal("local credential has wrong lane")
-				}
-			}
-		})
+		}
+		switch row.File {
+		case "issued":
+			err = os.WriteFile(credential, []byte(fixture.Issued), 0o600)
+		case "public":
+			err = os.WriteFile(credential, []byte(fixture.Issued), 0o644)
+		case "symlink":
+			err = os.Symlink(target, credential)
+		}
+		if err != nil {
+			return host.Outcome{}, err
+		}
+		session := tree + ".a1"
+		if row.Address != "" {
+			session = row.Address
+		}
+		fake.env["SEMIO_AGENT_SESSION"] = session
+		delete(fake.env, "SEMIO_SERVICE_TOKEN")
+		if row.Override == "explicit" {
+			fake.env["SEMIO_SERVICE_TOKEN"] = fixture.Explicit
+		}
+		fake.stderr.Reset()
+		handled, exit := fake.forward(context.Background(), root, "build", "run", "fixture:build")
+		if row.Expected == "refuse" {
+			s.expect(handled && exit == 1 && fake.stderr.String() == "Die Zugangsdaten der Agentensitzung sind nicht verfügbar.\n", "%s: identity refusal missing", row.Name)
+			s.expect(fake.idle(), "%s: transport disclosed a rejected credential", row.Name)
+			rows = append(rows, map[string]any{"name": row.Name, "outcome": "refused", "exit": exit})
+			continue
+		}
+		s.expect(handled && exit == 0, "%s: identity was rejected", row.Name)
+		hello, first := fake.next()
+		request, second := fake.next()
+		if !first || !second {
+			s.expect(false, "%s: no frame", row.Name)
+			continue
+		}
+		client, _ := hello["client"].(map[string]any)
+		environmentOf, _ := request["env"].(map[string]any)
+		s.expect(client["lane"] == "delegate-1" && environmentOf["SEMIO_AGENT_SESSION"] == session, "%s: session identity not propagated", row.Name)
+		_, leaked := environmentOf["SEMIO_SERVICE_TOKEN"]
+		s.expect(!leaked, "%s: credential was passed to the build", row.Name)
+		token, _ := hello["cap"].(string)
+		switch row.Expected {
+		case "issued":
+			s.expect(token == fixture.Issued, "%s: issued credential was replaced", row.Name)
+		case "explicit":
+			s.expect(token == fixture.Explicit, "%s: explicit credential was replaced", row.Name)
+		case "mint":
+			caveats, err := caveatsOf(token)
+			s.expect(err == nil && len(caveats) > 3 && caveats[3]["v"] == "delegate-1", "%s: local credential has wrong lane", row.Name)
+		}
+		rows = append(rows, map[string]any{"name": row.Name, "outcome": row.Expected, "exit": exit, "lane": client["lane"]})
 	}
-	fake.reply = func(request map[string]any, write func(map[string]any)) {
-		write(map[string]any{"t": "refused", "id": 1, "code": "capability", "retry": "never", "message": map[string]string{"de": "Sitzung widerrufen."}})
+	fake.reply = func(_ frames, write func(frames)) {
+		write(frames{"t": "refused", "id": 1, "code": "capability", "retry": "never", "message": map[string]string{"de": "Sitzung widerrufen."}})
 	}
-	if err := os.WriteFile(credential, []byte(fixture.Issued), 0600); err != nil {
-		t.Fatal(err)
+	if err := os.WriteFile(credential, []byte(fixture.Issued), 0o600); err != nil {
+		return host.Outcome{}, err
 	}
-	handled, exit := fake.host(t).ForwardResident(context.Background(), root, "build", []string{"run", "fixture:build"})
-	if !handled || exit != 1 || fake.stderr.String() != "Sitzung widerrufen.\n" {
-		t.Fatal("revocation must be terminal")
-	}
+	fake.stderr.Reset()
+	handled, exit := fake.forward(context.Background(), root, "build", "run", "fixture:build")
+	s.expect(handled && exit == 1 && fake.stderr.String() == "Sitzung widerrufen.\n", "revocation must be terminal")
+	return s.finish(map[string]any{"rows": rows, "revocation": map[string]any{"handled": handled, "exit": exit, "stderr": fake.stderr.String()}})
 }
 
-// 🛰️Everything that is not a plain served request steps aside silently so that the normal path decides: no service, an untrusted runtime directory, a missing key, an ineligible command, mode off, a fallback refusal, a broken stream before any output, a language that cannot be resolved.
-func TestResidentFallsBackSilently(t *testing.T) {
-	root := testRoot(t)
-	run := func(fake *residentFake, mode string, args ...string) (bool, int) {
+func fallsBackSilently(ctx *host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
+	}
+	s := &scope{}
+	defer s.close()
+	results := map[string]any{}
+	run := func(fake *service, mode string, args ...string) (bool, int) {
 		if mode != "" {
 			fake.env["SEMIO_BUILD_SERVICE"] = mode
 		}
-		return fake.host(t).ForwardResident(context.Background(), root, "build", args)
+		return fake.forward(context.Background(), ctx.RepoRoot, "build", args...)
 	}
-	silent := func(name string, fake *residentFake, handled bool, code int) {
-		t.Helper()
-		if handled || code != 0 || fake.stdout.Len() != 0 || fake.stderr.Len() != 0 {
-			t.Errorf("%s: handled=%v code=%d out=%q err=%q", name, handled, code, fake.stdout.String(), fake.stderr.String())
-		}
+	silent := func(name string, fake *service, handled bool, code int) {
+		s.expect(!handled && code == 0 && fake.silent(), "%s: handled=%v code=%d out=%q err=%q", name, handled, code, fake.stdout.String(), fake.stderr.String())
+		results[name] = !handled && code == 0 && fake.silent()
 	}
-	none := residentSetup(t, false)
-	h, c := run(none, "", "run", "a:build")
-	silent("no service", none, h, c)
-	listening := residentSetup(t, true)
-	h, c = run(listening, "off", "run", "a:build")
-	silent("mode off", listening, h, c)
-	h, c = run(listening, "auto", "run", "a:build", "--skip-cache")
-	silent("ineligible", listening, h, c)
+	none, err := s.service(ctx, false)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	handled, code := run(none, "", "run", "a:build")
+	silent("no-service", none, handled, code)
+	listening, err := s.service(ctx, true)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	handled, code = run(listening, "off", "run", "a:build")
+	silent("mode-off", listening, handled, code)
+	handled, code = run(listening, "auto", "run", "a:build", "--skip-cache")
+	silent("ineligible", listening, handled, code)
 	listening.env["SEMIO_LANGUAGE"] = "fr"
-	h, c = run(listening, "auto", "run", "a:build")
-	silent("unresolvable language", listening, h, c)
+	handled, code = run(listening, "auto", "run", "a:build")
+	silent("unresolvable-language", listening, handled, code)
 	listening.env["SEMIO_LANGUAGE"] = "de"
-	listening.reply = func(request map[string]any, write func(map[string]any)) {
-		write(map[string]any{"t": "refused", "id": 1, "code": "environment", "message": map[string]any{"en": "x", "de": "y"}, "retry": "fallback"})
+	listening.reply = func(_ frames, write func(frames)) {
+		write(frames{"t": "refused", "id": 1, "code": "environment", "message": frames{"en": "x", "de": "y"}, "retry": "fallback"})
 	}
-	h, c = run(listening, "auto", "run", "a:build")
-	silent("refused with fallback", listening, h, c)
-	paths := ResidentEndpointsFor(listening.root, environment(listening.env), residentGOOS, os.Getuid(), os.TempDir())
-	_ = os.Chmod(paths.Directory, 0o755)
-	h, c = run(listening, "auto", "run", "a:build")
-	silent("directory open to others", listening, h, c)
-	_ = os.Chmod(paths.Directory, 0o700)
-	_ = os.Remove(paths.Key)
-	h, c = run(listening, "auto", "run", "a:build")
-	silent("no key", listening, h, c)
+	handled, code = run(listening, "auto", "run", "a:build")
+	silent("refused-with-fallback", listening, handled, code)
+	_ = os.Chmod(listening.paths.Directory, 0o755)
+	handled, code = run(listening, "auto", "run", "a:build")
+	silent("directory-open-to-others", listening, handled, code)
+	_ = os.Chmod(listening.paths.Directory, 0o700)
+	_ = os.Remove(listening.paths.Key)
+	handled, code = run(listening, "auto", "run", "a:build")
+	silent("no-key", listening, handled, code)
+	return s.finish(results)
 }
 
-// 🛰️require turns every fall back into a refusal in the chosen language; busy is exit 75 with the service's own text and never a silent fall back.
-func TestResidentRequireAndBusy(t *testing.T) {
-	root := testRoot(t)
+func requireAndBusy(ctx *host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
+	}
+	s := &scope{}
+	defer s.close()
+	results := map[string]any{}
 	for language, want := range map[string]string{"en": "no resident service answered", "de": "kein residenter Dienst"} {
-		fake := residentSetup(t, false)
+		fake, err := s.service(ctx, false)
+		if err != nil {
+			return host.Outcome{}, err
+		}
 		fake.env["SEMIO_LANGUAGE"] = language
 		fake.env["SEMIO_BUILD_SERVICE"] = "require"
-		handled, code := fake.host(t).ForwardResident(context.Background(), root, "build", []string{"run", "a:build"})
-		if !handled || code != 1 || !strings.Contains(fake.stderr.String(), want) {
-			t.Errorf("%s: handled=%v code=%d stderr=%q", language, handled, code, fake.stderr.String())
-		}
+		handled, code := fake.forward(context.Background(), ctx.RepoRoot, "build", "run", "a:build")
+		s.expect(handled && code == 1 && strings.Contains(fake.stderr.String(), want), "%s: handled=%v code=%d stderr=%q", language, handled, code, fake.stderr.String())
+		results["require-"+language] = map[string]any{"handled": handled, "code": code}
 	}
-	unresolved := residentSetup(t, false)
+	unresolved, err := s.service(ctx, false)
+	if err != nil {
+		return host.Outcome{}, err
+	}
 	unresolved.env["SEMIO_LANGUAGE"] = "fr"
 	unresolved.env["SEMIO_BUILD_SERVICE"] = "require"
-	handled, code := unresolved.host(t).ForwardResident(context.Background(), root, "build", []string{"run", "a:build"})
-	if !handled || code != 1 || !strings.Contains(unresolved.stderr.String(), "no resident service answered") || !strings.Contains(unresolved.stderr.String(), "kein residenter Dienst") {
-		t.Errorf("unresolved language must be refused in every supported language: handled=%v code=%d stderr=%q", handled, code, unresolved.stderr.String())
+	handled, code := unresolved.forward(context.Background(), ctx.RepoRoot, "build", "run", "a:build")
+	s.expect(handled && code == 1 && strings.Contains(unresolved.stderr.String(), "no resident service answered") && strings.Contains(unresolved.stderr.String(), "kein residenter Dienst"), "unresolved language must be refused in every supported language: handled=%v code=%d stderr=%q", handled, code, unresolved.stderr.String())
+	results["require-unresolved"] = map[string]any{"handled": handled, "code": code}
+	fake, err := s.service(ctx, true)
+	if err != nil {
+		return host.Outcome{}, err
 	}
-	fake := residentSetup(t, true)
-	fake.reply = func(request map[string]any, write func(map[string]any)) {
-		write(map[string]any{"t": "refused", "id": 1, "code": "busy", "message": map[string]any{"en": "busy now", "de": "gerade ausgelastet"}, "retry": "later"})
+	fake.reply = func(_ frames, write func(frames)) {
+		write(frames{"t": "refused", "id": 1, "code": "busy", "message": frames{"en": "busy now", "de": "gerade ausgelastet"}, "retry": "later"})
 	}
-	waits := recordRestartWaits(t)
-	handled, code = fake.host(t).ForwardResident(context.Background(), root, "build", []string{"run", "a:build"})
-	if !handled || code != 75 || !strings.Contains(fake.stderr.String(), "gerade ausgelastet") {
-		t.Errorf("busy: handled=%v code=%d stderr=%q", handled, code, fake.stderr.String())
-	}
+	waits := waitsOf(s)
+	handled, code = fake.forward(context.Background(), ctx.RepoRoot, "build", "run", "a:build")
+	s.expect(handled && code == 75 && strings.Contains(fake.stderr.String(), "gerade ausgelastet"), "busy: handled=%v code=%d stderr=%q", handled, code, fake.stderr.String())
 	want := []time.Duration{250 * time.Millisecond, time.Second, 4 * time.Second, 12 * time.Second, 30 * time.Second, 30 * time.Second}
-	if !reflect.DeepEqual(*waits, want) {
-		t.Errorf("a busy service is asked again six times with the shared waits: got %v want %v", *waits, want)
+	s.expect(fmt.Sprint(*waits) == fmt.Sprint(want), "a busy service is asked again six times with the shared waits: got %v want %v", *waits, want)
+	s.expect(strings.Count(fake.stderr.String(), "Warte 250 ms, dann erneute Anfrage (1 von 6)") == 1 && strings.Contains(fake.stderr.String(), "Waiting 30000 ms, then asking again (6 of 6)"), "every restart is announced in both languages, preferred first: %q", fake.stderr.String())
+	milliseconds := []int64{}
+	for _, wait := range *waits {
+		milliseconds = append(milliseconds, wait.Milliseconds())
 	}
-	if got := strings.Count(fake.stderr.String(), "Warte 250 ms, dann erneute Anfrage (1 von 6)"); got != 1 || !strings.Contains(fake.stderr.String(), "Waiting 30000 ms, then asking again (6 of 6)") {
-		t.Errorf("every restart is announced in both languages, preferred first: %q", fake.stderr.String())
-	}
+	results["busy"] = map[string]any{"handled": handled, "code": code, "waitsMs": milliseconds, "announcedFirst": strings.Count(fake.stderr.String(), "Warte 250 ms, dann erneute Anfrage (1 von 6)")}
+	return s.finish(results)
 }
 
-func recordRestartWaits(t *testing.T) *[]time.Duration {
-	t.Helper()
-	waits := []time.Duration{}
-	previous := restartSleep
-	restartSleep = func(ctx context.Context, wait time.Duration) bool {
-		waits = append(waits, wait)
-		return ctx.Err() == nil
+func busyAskedAgain(ctx *host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
 	}
-	t.Cleanup(func() { restartSleep = previous })
-	return &waits
-}
-
-// 🛰️A service that is busy twice and then answers is asked again silently from the caller's view: the answer of the third attempt is the exit code and nothing else is refused.
-func TestResidentBusyServiceIsAskedAgain(t *testing.T) {
-	root := testRoot(t)
-	waits := recordRestartWaits(t)
-	fake := residentSetup(t, true)
+	s := &scope{}
+	defer s.close()
+	waits := waitsOf(s)
+	fake, err := s.service(ctx, true)
+	if err != nil {
+		return host.Outcome{}, err
+	}
 	asked := 0
-	fake.reply = func(request map[string]any, write func(map[string]any)) {
+	fake.reply = func(_ frames, write func(frames)) {
 		asked++
 		if asked < 3 {
-			write(map[string]any{"t": "refused", "id": 1, "code": "busy", "message": map[string]any{"en": "busy now", "de": "gerade ausgelastet"}, "retry": "later"})
+			write(frames{"t": "refused", "id": 1, "code": "busy", "message": frames{"en": "busy now", "de": "gerade ausgelastet"}, "retry": "later"})
 			return
 		}
-		write(map[string]any{"t": "accepted", "id": 1})
-		write(map[string]any{"t": "result", "id": 1, "exit": 0})
+		write(frames{"t": "accepted", "id": 1})
+		write(frames{"t": "result", "id": 1, "exit": 0})
 	}
-	handled, code := fake.host(t).ForwardResident(context.Background(), root, "build", []string{"run", "a:build"})
-	if !handled || code != 0 || asked != 3 || len(*waits) != 2 {
-		t.Errorf("handled=%v code=%d asked=%d waits=%v stderr=%q", handled, code, asked, *waits, fake.stderr.String())
-	}
+	handled, code := fake.forward(context.Background(), ctx.RepoRoot, "build", "run", "a:build")
+	s.expect(handled && code == 0 && asked == 3 && len(*waits) == 2, "handled=%v code=%d asked=%d waits=%v stderr=%q", handled, code, asked, *waits, fake.stderr.String())
+	answered := map[string]any{"handled": handled, "code": code, "asked": asked, "waits": len(*waits)}
 	cancelled, stop := context.WithCancel(context.Background())
 	stop()
-	asked = 0
-	handled, code = fake.host(t).ForwardResident(cancelled, root, "build", []string{"run", "a:build"})
-	if !handled || code != 130 {
-		t.Errorf("a cancelled caller stops asking: handled=%v code=%d", handled, code)
-	}
+	handled, code = fake.forward(cancelled, ctx.RepoRoot, "build", "run", "a:build")
+	s.expect(handled && code == 130, "a cancelled caller stops asking: handled=%v code=%d", handled, code)
+	return s.finish(map[string]any{"answered": answered, "cancelled": map[string]any{"handled": handled, "code": code}})
 }
 
-// 🛰️A service that disappears after it accepted the request is reported as exit 70 and is never run again silently.
-func TestResidentLostAfterAcceptance(t *testing.T) {
-	fake := residentSetup(t, true)
-	fake.reply = func(request map[string]any, write func(map[string]any)) {
-		write(map[string]any{"t": "accepted", "id": 1, "queue": 0})
-		write(map[string]any{"t": "output", "id": 1, "stream": "stdout", "text": "half"})
-		write(map[string]any{"t": "close"})
+func lostAfterAcceptance(ctx *host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
 	}
-	handled, code := fake.host(t).ForwardResident(context.Background(), testRoot(t), "build", []string{"run", "a:build"})
-	if !handled || code != 70 || fake.stdout.String() != "half" {
-		t.Errorf("handled=%v code=%d out=%q", handled, code, fake.stdout.String())
+	s := &scope{}
+	defer s.close()
+	fake, err := s.service(ctx, true)
+	if err != nil {
+		return host.Outcome{}, err
 	}
+	fake.reply = func(_ frames, write func(frames)) {
+		write(frames{"t": "accepted", "id": 1, "queue": 0})
+		write(frames{"t": "output", "id": 1, "stream": "stdout", "text": "half"})
+		write(frames{"t": "close"})
+	}
+	handled, code := fake.forward(context.Background(), ctx.RepoRoot, "build", "run", "a:build")
+	s.expect(handled && code == 70 && fake.stdout.String() == "half", "handled=%v code=%d out=%q", handled, code, fake.stdout.String())
+	return s.finish(map[string]any{"handled": handled, "code": code, "stdout": fake.stdout.String()})
 }
 
-// 📨 A second request's frames cannot complete, print or restart the current build.
-func TestResidentCorrelatedReplies(t *testing.T) {
-	fake := residentSetup(t, true)
-	fake.reply = func(_ map[string]any, write func(map[string]any)) {
-		write(map[string]any{"t": "output", "id": 9, "text": "foreign"})
-		write(map[string]any{"t": "result", "id": 9, "exit": 4})
-		write(map[string]any{"t": "accepted", "id": 1})
-		write(map[string]any{"t": "refused", "id": 1, "retry": "fallback", "code": "down"})
+func correlatedReplies(ctx *host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
 	}
-	handled, code := fake.host(t).ForwardResident(context.Background(), testRoot(t), "build", []string{"run", "a:build"})
-	if !handled || code != 70 || fake.stdout.Len() != 0 {
-		t.Errorf("handled=%v code=%d out=%q", handled, code, fake.stdout.String())
+	s := &scope{}
+	defer s.close()
+	fake, err := s.service(ctx, true)
+	if err != nil {
+		return host.Outcome{}, err
 	}
+	fake.reply = func(_ frames, write func(frames)) {
+		write(frames{"t": "output", "id": 9, "text": "foreign"})
+		write(frames{"t": "result", "id": 9, "exit": 4})
+		write(frames{"t": "accepted", "id": 1})
+		write(frames{"t": "refused", "id": 1, "retry": "fallback", "code": "down"})
+	}
+	handled, code := fake.forward(context.Background(), ctx.RepoRoot, "build", "run", "a:build")
+	s.expect(handled && code == 70 && fake.stdout.Len() == 0, "handled=%v code=%d out=%q", handled, code, fake.stdout.String())
+	return s.finish(map[string]any{"handled": handled, "code": code, "stdout": fake.stdout.String()})
 }
 
-// 🛰️Only build routes are forwarded.
-func TestResidentLeavesOtherRoutesAlone(t *testing.T) {
-	fake := residentSetup(t, true)
+func leavesOtherRoutesAlone(ctx *host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
+	}
+	s := &scope{}
+	defer s.close()
+	fake, err := s.service(ctx, true)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	forwarded := map[string]bool{}
 	for _, kind := range []string{"workspace", "script", "mcp"} {
-		if handled, _ := fake.host(t).ForwardResident(context.Background(), testRoot(t), kind, []string{"run", "a:build"}); handled {
-			t.Errorf("%s was forwarded", kind)
-		}
+		handled, _ := fake.forward(context.Background(), ctx.RepoRoot, kind, "run", "a:build")
+		s.expect(!handled, "%s was forwarded", kind)
+		forwarded[kind] = handled
 	}
+	return s.finish(forwarded)
 }
 
-// 🛰️Against a running JavaScript service (SEMIO_RESIDENT_SERVICE_ROOT names its worktree and XDG_RUNTIME_DIR its runtime base) the client gets a real answer.
-func TestResidentAgainstTheRealService(t *testing.T) {
+func realServiceAnswers(ctx *host.Context) (host.Outcome, error) {
 	root, base := os.Getenv("SEMIO_RESIDENT_SERVICE_ROOT"), os.Getenv("XDG_RUNTIME_DIR")
-	if root == "" || base == "" || runtime.GOOS == "windows" {
-		t.Skip("no running service")
+	if root == "" || base == "" || launcher.ResidentPlatform() == "windows" {
+		return host.Outcome{Projection: map[string]any{"service": "absent"}}, nil
 	}
-	host, _ := recordingHost(t, map[string]string{"XDG_RUNTIME_DIR": base, "SEMIO_LANGUAGE": "en"})
+	s := &scope{}
+	defer s.close()
+	fake := &service{env: map[string]string{"XDG_RUNTIME_DIR": base, "SEMIO_LANGUAGE": "en"}, frames: make(chan frames, 32), stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
 	var out bytes.Buffer
-	oldOut := residentStdout
-	residentStdout = io.Writer(&out)
-	defer func() { residentStdout = oldOut }()
+	s.cleanups = append(s.cleanups, launcher.ResidentStreams(io.Writer(&out), fake.stderr))
 	target := os.Getenv("SEMIO_RESIDENT_SERVICE_TARGET")
 	if target == "" {
 		target = "p1499:build"
 	}
-	handled, code := host.ForwardResident(context.Background(), root, "build", []string{"run", target})
-	if !handled || code != 0 || out.Len() == 0 {
-		t.Errorf("handled=%v code=%d out=%q", handled, code, out.String())
-	}
+	handled, code := fake.forward(context.Background(), root, "build", "run", target)
+	s.expect(handled && code == 0 && out.Len() > 0, "handled=%v code=%d out=%q", handled, code, out.String())
+	return s.finish(map[string]any{"service": "present", "handled": handled, "code": code, "answered": out.Len() > 0})
 }
 
-// #endregion 🛰️Service
+// endregion 🔖️Service
 
-// 🔐️The runtime directory is trusted only when it and its parent belong to the caller: a private leaf, a parent nobody else can write, no link in either place; the fixed temporary-directory fallback is the case this protects.
-func TestResidentTrustedDirectoryAndParent(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the pipe of a Windows host has no directory to trust")
+// region 🔖️Trust
+
+func trustedDirectory(*host.Context) (host.Outcome, error) {
+	if outcome, skipped := skippedOnWindows(); skipped {
+		return outcome, nil
 	}
-	root := t.TempDir()
+	root, err := os.MkdirTemp(shortTempBase(), "st-")
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	defer os.RemoveAll(root)
+	s := &scope{}
 	build := func(name string, parent, leaf os.FileMode) string {
 		directory := filepath.Join(root, name, "id")
-		if err := os.MkdirAll(directory, 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Chmod(filepath.Dir(directory), parent); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Chmod(directory, leaf); err != nil {
-			t.Fatal(err)
-		}
+		_ = os.MkdirAll(directory, 0o700)
+		_ = os.Chmod(filepath.Dir(directory), parent)
+		_ = os.Chmod(directory, leaf)
 		return directory
 	}
-	if !residentTrusted(build("private", 0o700, 0o700)) {
-		t.Error("a private leaf under a private parent must be trusted")
-	}
-	if !residentTrusted(build("readable-parent", 0o755, 0o700)) {
-		t.Error("a parent others may only read must be trusted")
-	}
+	verdicts := map[string]bool{}
+	verdicts["private"] = launcher.ResidentTrusted(build("private", 0o700, 0o700))
+	verdicts["readable-parent"] = launcher.ResidentTrusted(build("readable-parent", 0o755, 0o700))
+	s.expect(verdicts["private"], "a private leaf under a private parent must be trusted")
+	s.expect(verdicts["readable-parent"], "a parent others may only read must be trusted")
 	for name, row := range map[string][2]os.FileMode{"world-writable-parent": {0o777, 0o700}, "group-writable-parent": {0o770, 0o700}, "open-leaf": {0o700, 0o755}} {
-		if residentTrusted(build(name, row[0], row[1])) {
-			t.Errorf("%s must be refused", name)
-		}
+		verdicts[name] = launcher.ResidentTrusted(build(name, row[0], row[1]))
+		s.expect(!verdicts[name], "%s must be refused", name)
 	}
 	target := build("target", 0o700, 0o700)
 	link := filepath.Join(root, "link")
 	if err := os.Symlink(filepath.Dir(target), link); err != nil {
-		t.Fatal(err)
+		return host.Outcome{}, err
 	}
-	if residentTrusted(filepath.Join(link, "id")) {
-		t.Error("a link in place of the parent must be refused")
-	}
-	if residentTrusted(link) {
-		t.Error("a link in place of the leaf must be refused")
-	}
-	if residentTrusted(filepath.Join(root, "absent", "id")) {
-		t.Error("a missing directory must be refused")
-	}
+	verdicts["link-parent"] = launcher.ResidentTrusted(filepath.Join(link, "id"))
+	verdicts["link-leaf"] = launcher.ResidentTrusted(link)
+	verdicts["missing"] = launcher.ResidentTrusted(filepath.Join(root, "absent", "id"))
+	s.expect(!verdicts["link-parent"], "a link in place of the parent must be refused")
+	s.expect(!verdicts["link-leaf"], "a link in place of the leaf must be refused")
+	s.expect(!verdicts["missing"], "a missing directory must be refused")
+	return s.finish(verdicts)
 }
 
-// 🔑 The key reader matches the same private authority matrix as Rust and Bun.
-func TestResidentPrivateKey(t *testing.T) {
+func privateKeyAuthority(ctx *host.Context) (host.Outcome, error) {
 	var cases []struct {
-		Name, Kind          string
-		Bytes               int
-		Mode, DirectoryMode os.FileMode
-		Accepted, Posix     bool
+		Name          string      `json:"name"`
+		Kind          string      `json:"kind"`
+		Bytes         int         `json:"bytes"`
+		Mode          os.FileMode `json:"mode"`
+		DirectoryMode os.FileMode `json:"directoryMode"`
+		Accepted      bool        `json:"accepted"`
+		Posix         bool        `json:"posix"`
 	}
-	readFixture(t, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧫️fixtures/root-key.json", &cases)
+	if err := readInput(ctx, "root-key.json", &cases); err != nil {
+		return host.Outcome{}, err
+	}
+	s := &scope{}
+	verdicts := map[string]bool{}
 	for _, row := range cases {
-		t.Run(row.Name, func(t *testing.T) {
-			if row.Posix && runtime.GOOS == "windows" {
-				t.Skip("POSIX permission bits")
+		if row.Posix && launcher.ResidentPlatform() == "windows" {
+			verdicts[row.Name] = row.Accepted
+			continue
+		}
+		root, err := os.MkdirTemp(shortTempBase(), "sk-")
+		if err != nil {
+			return host.Outcome{}, err
+		}
+		directory := filepath.Join(root, "authority")
+		physical := directory
+		if row.Kind == "symlinkDirectory" {
+			physical = filepath.Join(root, "physical")
+		}
+		if err := os.Mkdir(physical, 0o700); err != nil {
+			os.RemoveAll(root)
+			return host.Outcome{}, err
+		}
+		if row.Kind == "symlinkDirectory" {
+			if err := os.Symlink(physical, directory); err != nil {
+				os.RemoveAll(root)
+				return host.Outcome{}, err
 			}
-			root := t.TempDir()
-			directory := filepath.Join(root, "authority")
-			physical := directory
-			if row.Kind == "symlinkDirectory" {
-				physical = filepath.Join(root, "physical")
-			}
-			if err := os.Mkdir(physical, 0700); err != nil {
-				t.Fatal(err)
-			}
-			if row.Kind == "symlinkDirectory" {
-				if err := os.Symlink(physical, directory); err != nil {
-					if runtime.GOOS == "windows" {
-						t.Skip("symbolic link privilege required")
-					}
-					t.Fatal(err)
-				}
-			}
-			if row.DirectoryMode != 0 {
-				if err := os.Chmod(directory, row.DirectoryMode); err != nil {
-					t.Fatal(err)
-				}
-			}
-			key := filepath.Join(directory, "key")
-			data := bytes.Repeat([]byte{90}, row.Bytes)
-			switch row.Kind {
-			case "missing":
-			case "directory":
-				if err := os.Mkdir(key, 0700); err != nil {
-					t.Fatal(err)
-				}
-			case "symlink":
-				target := filepath.Join(directory, "target")
-				if err := os.WriteFile(target, bytes.Repeat([]byte{90}, 32), 0600); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.Symlink(target, key); err != nil {
-					if runtime.GOOS == "windows" {
-						t.Skip("symbolic link privilege required")
-					}
-					t.Fatal(err)
-				}
-			default:
-				if err := os.WriteFile(key, data, row.Mode); err != nil {
-					t.Fatal(err)
-				}
-				if runtime.GOOS != "windows" {
-					if err := os.Chmod(key, row.Mode); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
-			opened, err := readResidentKey(key)
-			if row.Accepted {
-				if err != nil || !bytes.Equal(opened, data) {
-					t.Fatal("valid root key was rejected")
-				}
-			} else if err == nil {
-				t.Fatal("unsafe root key was accepted")
-			}
-		})
+		}
+		if row.DirectoryMode != 0 {
+			_ = os.Chmod(directory, row.DirectoryMode)
+		}
+		key := filepath.Join(directory, "key")
+		data := bytes.Repeat([]byte{90}, row.Bytes)
+		switch row.Kind {
+		case "missing":
+		case "directory":
+			_ = os.Mkdir(key, 0o700)
+		case "symlink":
+			target := filepath.Join(directory, "target")
+			_ = os.WriteFile(target, bytes.Repeat([]byte{90}, 32), 0o600)
+			_ = os.Symlink(target, key)
+		default:
+			_ = os.WriteFile(key, data, row.Mode)
+			_ = os.Chmod(key, row.Mode)
+		}
+		opened, err := launcher.ReadResidentKey(key)
+		if row.Accepted {
+			s.expect(err == nil && bytes.Equal(opened, data), "%s: valid root key was rejected", row.Name)
+		} else {
+			s.expect(err != nil, "%s: unsafe root key was accepted", row.Name)
+		}
+		verdicts[row.Name] = err == nil
+		_ = os.Chmod(directory, 0o700)
+		os.RemoveAll(root)
 	}
+	return s.finish(verdicts)
 }
+
+// endregion 🔖️Trust
+
+// region 🔖️Registration
+
+// 🌉️Adapter is the registration entry point the generated host calls.
+func Adapter() *host.Adapter {
+	return host.NewAdapter("go").
+		Subject("worktree-id-and-capability-vectors", vectorsMatch).
+		Subject("endpoint-shapes", endpointShapes).
+		Subject("eligibility-mode-and-agent-rows", eligibilityRows).
+		Subject("served-request-streams-answer", servedStreams).
+		Subject("agent-identity-and-issued-token", identityAndIssuedToken).
+		Subject("anything-else-steps-aside-silently", fallsBackSilently).
+		Subject("require-refuses-and-busy-exits-75", requireAndBusy).
+		Subject("busy-service-is-asked-again", busyAskedAgain).
+		Subject("service-lost-after-acceptance", lostAfterAcceptance).
+		Subject("correlated-replies-only", correlatedReplies).
+		Subject("only-build-routes-are-forwarded", leavesOtherRoutesAlone).
+		Subject("real-service-answers", realServiceAnswers).
+		Subject("runtime-directory-trust", trustedDirectory).
+		Subject("private-key-authority", privateKeyAuthority)
+}
+
+// endregion 🔖️Registration

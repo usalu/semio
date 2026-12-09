@@ -5,7 +5,7 @@
     "readerPrefix": "normWire",
     "readerType": "NormWireReader",
     "jsonType": "NormJson",
-    "generatedBy": "repo ./📜️script.ts schema twins generate",
+    "generatedBy": "repo schema twins generate",
     "recordPrefix": "^(?:En|Din|Iso|Vdi)\\d*"
   },
   "facets": {

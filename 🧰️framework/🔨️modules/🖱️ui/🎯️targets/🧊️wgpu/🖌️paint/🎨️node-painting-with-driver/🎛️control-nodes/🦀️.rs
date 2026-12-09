@@ -18,7 +18,8 @@ pub(super) fn paint_button_node_step(
     flags: NodeFlags,
     labels: UiDriverLabels,
 ) -> RetainedNodePaintStep {
-    let icon_only = labels == UiDriverLabels::Icons && !button.icon_id.as_str().is_empty();
+    let icon_cell = bounds.w <= theme.control_height + 0.5;
+    let icon_only = (labels == UiDriverLabels::Icons || icon_cell) && !button.icon_id.as_str().is_empty();
     let picked = presence.selected && button.id.as_deref().is_some_and(|id| id.starts_with("picker."));
     let ringed = flags.contains(NodeFlags::PICKER_FOCUS);
     let hovered = presence.state != UiState::Disabled && hover_owner(flags);

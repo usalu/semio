@@ -50,9 +50,9 @@ pub(crate) mod testing_fixtures_unit_1 {
             let mut presence_diff = PublicationPresenceDiff::default();
             presence_diff.absorb(PublicationPresenceDiff { revision: Some(7) });
             assert_eq!(protocol::apply_diff_cold(&presence_diff, &presence_before).unwrap(), PublicationPresence { revision: 7 });
-        let presence_after = protocol::apply_diff_cold(presence.diff(&presence_before).diff(), &presence_before).unwrap();
+        let presence_after = protocol::apply_diff_cold(PublicationPresenceMutation::from(presence.clone()).diff(&presence_before).diff(), &presence_before).unwrap();
             assert_eq!(presence_after, PublicationPresence { revision: 7 });
-            let [presence_inverse] = <[PublicationPresenceMutation; 1]>::try_from(presence.inverse(&presence_before).expect("valid retained mutation inverse fixture")).unwrap();
+            let [presence_inverse] = <[PublicationPresenceMutation; 1]>::try_from(PublicationPresenceMutation::from(presence.clone()).inverse(&presence_before).expect("valid retained mutation inverse fixture")).unwrap();
             assert_eq!(protocol::apply_diff_cold(presence_inverse.diff(&presence_after).diff(), &presence_after).unwrap(), presence_before);
     
             let transient = ChangePublicationTransient { revision: 11 };
@@ -61,9 +61,9 @@ pub(crate) mod testing_fixtures_unit_1 {
             let mut transient_diff = PublicationTransientDiff::default();
             transient_diff.absorb(PublicationTransientDiff { revision: Some(11) });
             assert_eq!(protocol::apply_diff_cold(&transient_diff, &transient_before).unwrap(), PublicationTransient { revision: 11 });
-        let transient_after = protocol::apply_diff_cold(transient.diff(&transient_before).diff(), &transient_before).unwrap();
+        let transient_after = protocol::apply_diff_cold(PublicationTransientMutation::from(transient.clone()).diff(&transient_before).diff(), &transient_before).unwrap();
             assert_eq!(transient_after, PublicationTransient { revision: 11 });
-            let [transient_inverse] = <[PublicationTransientMutation; 1]>::try_from(transient.inverse(&transient_before).expect("valid retained mutation inverse fixture")).unwrap();
+            let [transient_inverse] = <[PublicationTransientMutation; 1]>::try_from(PublicationTransientMutation::from(transient.clone()).inverse(&transient_before).expect("valid retained mutation inverse fixture")).unwrap();
             assert_eq!(protocol::apply_diff_cold(transient_inverse.diff(&transient_after).diff(), &transient_after).unwrap(), transient_before);
     
             assert_eq!(<PublicationPresenceMutation as Mutation<PublicationPresence>>::DESCRIPTORS, &[ChangePublicationPresence::DESCRIPTOR]);

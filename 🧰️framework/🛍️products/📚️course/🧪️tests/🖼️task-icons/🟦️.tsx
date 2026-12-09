@@ -14,7 +14,7 @@ import { MOTIONS, type Sheet } from "@semio-tech/course";
 import { ICON_HOSTS, ICON_LOOP_MS, IconLabel, PreferencesPanel, TaskGlyph, effectiveIconMotion, playTappedIcons, localStore, memoryStorageOrigin, courseText, readPreferences, textPresentation, withIcons } from "@semio-tech/course-react";
 import { TaskView } from "@semio-tech/course-react/modules/run/.tsx";
 import { quizStylesheet } from "@semio-tech/course-react/stylesheet";
-import sheets from "../../🧫️fixtures/🃏️sheet-assembly/🔣️.json";
+import sheets from "../🧫️fixtures/🃏️sheet-assembly/🔣️.json";
 
 const css = quizStylesheet;
 const glyph = (container: HTMLElement): HTMLElement | null => container.querySelector<HTMLElement>(".course-glyph");

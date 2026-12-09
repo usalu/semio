@@ -3,6 +3,7 @@
 use super::*;
 
 use semio_framework_value::retained_clone::{RetainedCloneProgress, RetainedCloneStep};
+use semio_framework_value::testing::{fx, settled};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 static TRANSFERS: AtomicUsize = AtomicUsize::new(0);
@@ -27,7 +28,7 @@ fn close(preparation: &mut dyn ArtifactEphemeralOneItemPreparation<String, Strin
     preparation.begin_close();
     let grant = physical_grant();
     for _ in 0..32_768 {
-        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| preparation.close_step(grant).result.unwrap());
+        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| settled(fx(grant.retained_grant(),|effect|preparation.close_step(grant.maximum_copy_bytes,effect))).result.unwrap());
         assert!(step.progress().fits(grant.retained_grant()));
         assert_eq!((allocated, released), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
         if preparation.terminal_is_empty() { return; }
@@ -60,10 +61,12 @@ fn ephemeral_transfer_preparation_preserves_handed_off_and_aliased_owners() {
         close(preparation.as_mut());
         assert_eq!(serde_json::to_value(retained.as_ref()).unwrap(), serde_json::to_value(&payload).unwrap());
         assert_eq!(Arc::strong_count(&retained), 1);
-        let mut cleanup = ReturnedSnapshotReadRetirement::new(retained, retirement.clone());
+        let value = Arc::try_unwrap(retained).unwrap_or_else(|_| panic!("the preparation released its alias"));
+        let storage = semio_framework_value::factory::SharedOriginalStorage::from_cold(value);
+        let mut cleanup = ReturnedSnapshotReadRetirement::new(storage, retirement.clone());
         for _ in 0..32_768 {
             let grant = physical_grant().retained_grant();
-            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| cleanup.close_step(grant).result.unwrap());
+            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| settled(fx(grant,|effect|cleanup.close_step(grant.maximum_copy_bytes,effect))).result.unwrap());
             assert!(step.progress().fits(grant));
             assert_eq!((allocated, released), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
             if cleanup.terminal_is_empty() { break; }
@@ -135,7 +138,8 @@ fn ephemeral_transfer_preparation_obeys_neutral_grants_and_bounded_retirement() 
         }
         preparation.cancel();
         preparation.begin_close();
-        let denied = preparation.close_step(ArtifactStoreOneItemGrant { maximum_items: 0, ..physical_grant() }).result.unwrap();
+        let denied_grant = ArtifactStoreOneItemGrant { maximum_items: 0, ..physical_grant() };
+        let denied = settled(fx(denied_grant.retained_grant(), |effect| preparation.close_step(denied_grant.maximum_copy_bytes, effect))).result.unwrap();
         assert_eq!(denied.progress(), semio_framework_value::RetainedCloneProgress::default());
         assert!(!preparation.terminal_is_empty());
         close(preparation.as_mut());

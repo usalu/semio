@@ -1,6 +1,7 @@
+import { refuseCachingV1 } from "../../../../../../../📖️texts/🟦️.ts";
 /** 🌊️ Reads one graph authority receipt (`{"version":..,"observations":[..],..}`) as text chunks without ever holding more than one record: every header value and every element of `observations` is handed to the sink as soon as its text is complete, so memory is bounded by `maximumUnitUnits`, never by the receipt. Self-contained on purpose: the headroom receipt program embeds `createAuthorityStreamV1.toString()` into a plain Node child. */
 export function createAuthorityStreamV1(maximumUnitUnits,sink){
- const refuse=()=>{throw Error("Closed streamed authority DATA required");},special=/["\\]/gu;
+ const refuse=()=>{throw refuseCachingV1("invalid","storage.closed-streamed-authority-data-required");},special=/["\\]/gu;
  let depth=0,inString=false,escaped=false,keyMode=false,pendingKey="",key=null,want="open",unit="",collecting=false,unitDepth=0,inObservations=false,done=false,sawObservations=false;
  const finish=()=>{collecting=false;const text=unit;unit="";if(text.length>maximumUnitUnits)refuse();let value;try{value=JSON.parse(text);}catch{refuse();}if(inObservations)sink.observation(value);else sink.header(key,value);};
  const feed=text=>{

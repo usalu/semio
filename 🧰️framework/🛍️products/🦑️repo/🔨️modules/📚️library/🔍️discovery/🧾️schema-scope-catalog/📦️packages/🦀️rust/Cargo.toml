@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-schema-catalog"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native schema scope catalog: inventory, generate, check, docs, audit, verify and entries"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-schema-catalog"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-js-regex = { path = "../../../🔡️js-regex/📦️packages/🦀️rust" }
+semio-framework-repo-command-context = { path = "../../../../🎛️commands/🧰️context/📦️packages/🦀️rust" }
+semio-framework-repo-discovery = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-rust-syntax = { path = "../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+semio-framework-hash = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

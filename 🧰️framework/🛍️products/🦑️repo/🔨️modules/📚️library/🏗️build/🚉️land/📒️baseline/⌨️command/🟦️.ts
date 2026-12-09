@@ -4,8 +4,8 @@ import {readTestFilePolicyV1,readTestFileTablesV1} from "../../../🔬️test-fi
 import {landTypecheckCurrentV1} from "../🔬️typecheck/🟦️.ts";
 import {LAND_BASELINE_POLICY_V1,landBaselineCurrentV1,landBaselineLedgerNameV1,landBaselineLookupV1,landBaselineTextV1,type LandBaselineLanguageV1,type LandBaselinePortV1} from "../🟦️.ts";
 
-/** 🎛️ What `repo land baseline` touches besides the checkout: the files it checks, the port that measures them, the clock and the size of one measured chunk; tests replace them. */
-export type LandBaselineCommandPortsV1=Readonly<{files?:(root:string)=>readonly string[];now?:()=>number;chunk?:number}>;
+/** 🎛️ What `repo land baseline` touches besides the checkout: the files it checks, the port that measures them and the size of one measured chunk; tests replace them. */
+export type LandBaselineCommandPortsV1=Readonly<{files?:(root:string)=>readonly string[];chunk?:number}>;
 
 /** 📂️ Every test file the suites tables of the test-file policy name, checkout-relative and sorted: what each owner root discovers, without the helpers its table declares. */
 export function landBaselineFilesV1(root:string,discover:(directory:string)=>readonly string[]=discoverProcessTestFilesV1):readonly string[]{
@@ -18,7 +18,7 @@ const stamp=(at:number):string=>new Date(at).toISOString().slice(0,16).replace("
 
 /** ▶️ `repo land baseline [--list] [--json] [--dry-run]`. Without `--list` it checks every test file of the suites tables on the live tree without a stage, in chunks through `port` (idle fleet workers with no delta, else here), reporting progress after each chunk; a file whose live verdict is current is skipped and every chunk is stored when done, so a cancelled or interrupted run resumes where it stopped; `--dry-run` only counts what would run. With `--list` it prints the live reds the ledger records (`--json`: the ledger document). Returns the document it printed. */
 export async function runLandBaselineV1(root:string,input:Readonly<{list:boolean;json:boolean;dryRun:boolean;language:LandBaselineLanguageV1;port:LandBaselinePortV1;write:(text:string)=>void;notice:(line:string)=>void;signal?:AbortSignal;cancelled:()=>Error}>,ports:LandBaselineCommandPortsV1={}):Promise<void>{
- const text=(key:string,values:Readonly<Record<string,string|number>>={})=>landBaselineTextV1(input.language,key,values),ledger=landBaselineLedgerNameV1(),now=ports.now??Date.now;
+ const text=(key:string,values:Readonly<Record<string,string|number>>={})=>landBaselineTextV1(input.language,key,values),ledger=landBaselineLedgerNameV1();
  if(input.list){
   const current=landBaselineCurrentV1(root),typecheck=landTypecheckCurrentV1(root);
   const tests=current.reds.length?[text("list.header",{count:current.reds.length,ledger}),...current.reds.map(red=>"  "+(red.names.length?text("list.row",{file:red.file,count:red.names.length,names:red.names.join("; "),since:stamp(red.since)}):text("list.row.crashed",{file:red.file,since:stamp(red.since)})))]:[];
@@ -26,7 +26,7 @@ export async function runLandBaselineV1(root:string,input:Readonly<{list:boolean
   input.write(input.json?JSON.stringify({...current,typecheck},null,2):tests.length+types.length?[...tests,...types].join("\n"):text("list.none",{ledger}));
   return;
  }
- const files=(ports.files??landBaselineFilesV1)(root),known=landBaselineLookupV1(root,files,now()).hits.size;
+ const files=(ports.files??landBaselineFilesV1)(root),known=landBaselineLookupV1(root,files).hits.size;
  input.notice(text("fill.files",{total:files.length}));
  if(input.dryRun){input.write(input.json?JSON.stringify({version:1,total:files.length,cached:known,missing:files.length-known},null,2):text("fill.plan",{total:files.length,cached:known,missing:files.length-known}));return;}
  const size=ports.chunk??LAND_BASELINE_POLICY_V1.fillChunk;let done=0,passed=0,red=0,unknown=0,cached=0;

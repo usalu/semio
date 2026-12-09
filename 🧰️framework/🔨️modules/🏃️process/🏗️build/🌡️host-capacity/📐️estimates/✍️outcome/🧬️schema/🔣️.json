@@ -46,6 +46,10 @@
     "pressured": {
       "type": "boolean"
     },
+    "overran": {
+      "type": "boolean",
+      "description": "The peak the run measured is above the memory it was booked with: a pressured run that overran still teaches its class, because the peak is then a floor of what the class needs."
+    },
     "limited": {
       "type": "boolean"
     },

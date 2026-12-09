@@ -40,7 +40,7 @@
   },
   "backends": [
     {
-      "backend": "sqlite",
+      "backend": "log",
       "mechanism": "sidecar-file-lock",
       "ownershipLoss": "process-exit-only",
       "crashRelease": "immediate"
@@ -65,7 +65,7 @@
       "contender": "same-process-instance",
       "expect": "conflict",
       "backends": [
-        "sqlite",
+        "log",
         "postgres",
         "neo4j"
       ]
@@ -76,7 +76,7 @@
       "contender": "other-process",
       "expect": "conflict",
       "backends": [
-        "sqlite",
+        "log",
         "postgres",
         "neo4j"
       ]
@@ -87,7 +87,7 @@
       "contender": "same-process-instance",
       "expect": "acquire",
       "backends": [
-        "sqlite",
+        "log",
         "postgres",
         "neo4j"
       ]
@@ -98,7 +98,7 @@
       "contender": "same-process-instance",
       "expect": "acquire",
       "backends": [
-        "sqlite",
+        "log",
         "postgres",
         "neo4j"
       ]

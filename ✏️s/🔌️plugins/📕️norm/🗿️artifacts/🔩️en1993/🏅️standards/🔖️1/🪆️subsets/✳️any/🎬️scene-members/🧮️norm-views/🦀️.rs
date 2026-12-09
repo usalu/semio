@@ -95,7 +95,7 @@ fn bolt_forces(input: &SceneInput, layout: &Layout, out: &mut Out) {
         }
         if let Some((cx, cy)) = view.centre {
             let at = along(&along(&pose.bolt_centre, &pose.across, cx / 1e3), &pose.line, cy / 1e3);
-            let frame = Frame { origin: along(&at, &pose.normal, -pose.bottom), x: pose.across.clone(), y: pose.line.clone(), z: pose.normal.clone() };
+            let frame = Frame { origin: along(&at, &pose.normal, -pose.bottom), x: pose.line.clone(), y: pose.across.clone(), z: pose.normal.clone() };
             out.push(
                 Spec {
                     kind: EntityKind::Solid,

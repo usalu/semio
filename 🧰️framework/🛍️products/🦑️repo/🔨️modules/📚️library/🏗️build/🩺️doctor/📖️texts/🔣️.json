@@ -251,6 +251,10 @@
     "en": "doctor cancelled",
     "de": "doctor abgebrochen"
   },
+  "growRow": {
+    "en": "{id}: grew by {mib} MiB",
+    "de": "{id}: um {mib} MiB gewachsen"
+  },
   "rootStateGone": {
     "en": "gone, its ticket is stale",
     "de": "beendet, sein Ticket ist veraltet"

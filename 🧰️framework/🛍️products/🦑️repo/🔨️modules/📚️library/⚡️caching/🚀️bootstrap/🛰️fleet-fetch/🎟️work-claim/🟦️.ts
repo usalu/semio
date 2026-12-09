@@ -2,6 +2,7 @@ import {createHash,randomBytes} from "node:crypto";
 import {hostname} from "node:os";
 import type {FleetFetchContextV1} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored work-claim policy: key prefix, lease and heartbeat, wait bounds and the kinds of work.
  * @see ./🧬️schema/🔣️.json */
@@ -17,7 +18,7 @@ export type WorkClaimV1=Readonly<{outcome:"ready"|"granted"|"alone";key:string;w
 
 /** 🔑️ The claim key of one piece of work: `work-<kind>-<sha256 of the identity>`, the same on every machine and every platform for the same identity, and within the key alphabet of the claim route. */
 export function workClaimKeyV1(kind:WorkKindV1,identity:string):string{
- if(!(policy.kinds as readonly string[]).includes(kind))throw Error("Known work kind required / Bekannte Arbeitsart erforderlich");
+ if(!(policy.kinds as readonly string[]).includes(kind))throw refuseCachingV1("invalid","bootstrap.known-work-kind-required");
  return `${policy.keyPrefix}${kind}-${createHash("sha256").update(identity).digest("hex")}`;
 }
 

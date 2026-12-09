@@ -1,0 +1,21 @@
+[package]
+name = "semio-framework-native-storage-mapping"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The parent mapping admission of native storage: a bounded, ordered grant of shared readers and one exclusive writer per physical root."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-mapping"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+semio-framework-process-lease-transaction = { path = "../../../../../../🔒️leases/🗃️transaction/📦️packages/🦀️rust" }

@@ -2,6 +2,8 @@
 
 #[path="project_frame.rs"]
 pub(crate) mod project_frame;
+#[path="task_plan.rs"]
+pub(crate) mod task_plan;
 
 use super::{JsonProjectionWriter, RenderError, sealed};
 use semio_framework_schema_validator::{JsonValue, OwnedJsonSchemaValidator};
@@ -23,6 +25,7 @@ static TAIL: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     let mut schema = GRAPH.clone();
     schema["required"] = json!(["dependencies", "namedInputs", "externalNodes", "unavailable"]);
     schema["properties"]["kind"] = json!({"const":"end"});
+    schema["properties"]["nativeClosures"] = json!({"type":"object","additionalProperties":{"type":"object","additionalProperties":false,"properties":{"direct":{"type":"array","items":{"type":"string"}},"tests":{"type":"array","items":{"type":"string"}}}}});
     OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("portable graph assembly tail schema")
 });
 
@@ -68,11 +71,57 @@ struct End<'a> {
     named_inputs: &'a RawValue,
     external_nodes: &'a RawValue,
     unavailable: &'a RawValue,
+    #[serde(default)]
+    native_closures: Option<&'a RawValue>,
+}
+
+/// 🔓️ The owners a native dependency input names: reached from `owner` through the closure table (the test row at the root when `tests`), without the owner, in code unit order.
+fn closure_owners(table: &Value, owner: &str, tests: bool) -> Vec<String> {
+    let row = |name: &str, key: &str| table[name][key].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>();
+    let mut seen = HashSet::from([owner.to_owned()]);
+    let mut pending = row(owner, if tests { "tests" } else { "direct" });
+    while let Some(next) = pending.pop() {
+        if !seen.insert(next.clone()) { continue; }
+        pending.extend(row(&next, "direct"));
+    }
+    seen.remove(owner);
+    let mut owners: Vec<String> = seen.into_iter().collect();
+    owners.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
+    owners
+}
+
+/// 🪢️ The project text with every compact `{closureOf, tests}` project list of its target inputs expanded; `None` when it holds none.
+fn expand_closures(text: &str, table: Option<&Value>) -> Result<Option<String>, i32> {
+    if !text.contains("\"closureOf\"") { return Ok(None); }
+    let table = table.ok_or(2)?;
+    let mut project: Value = serde_json::from_str(text).map_err(|_| 2)?;
+    for target in project["targets"].as_object_mut().ok_or(2)?.values_mut() {
+        for input in target["inputs"].as_array_mut().into_iter().flatten() {
+            let Some(reference) = input.get("projects").and_then(Value::as_object) else { continue; };
+            let owner = reference.get("closureOf").and_then(Value::as_str).ok_or(2)?;
+            let expanded = closure_owners(table, owner, reference.get("tests") == Some(&json!(true)));
+            input["projects"] = json!(expanded);
+        }
+    }
+    serde_json::to_string(&project).map(Some).map_err(|_| 2)
 }
 
 fn record<'a, T: serde::Deserialize<'a>>(source: &'a str) -> Result<T, i32> {
     if !source.trim_ascii_start().starts_with('{') { return Err(2); }
     serde_json::from_str(source).map_err(|_| 2)
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Tail {
+    #[serde(default)]
+    native_closures: Option<Box<RawValue>>,
+}
+
+fn closure_table(tail: &[u8]) -> Result<Option<Value>, i32> {
+    if tail.is_empty() { return Ok(None); }
+    let tail: Tail = record(std::str::from_utf8(tail).map_err(|_| 2)?)?;
+    tail.native_closures.map(|table| serde_json::from_str(table.get()).map_err(|_| 2)).transpose()
 }
 
 fn digest(value: &str) -> bool {
@@ -134,18 +183,18 @@ pub(crate) fn reconstruct(mut source: impl BufRead, output: impl Write, scoped: 
     let registry = begin.registry;
     if begin.kind != "begin" || begin.scope.is_some() != scoped || !digest(&registry) { return Err(2); }
     let manifest = sealed::verify(&begin.document, &begin.sha256, &begin.identity, begin.generation, cancelled)?;
-    reconstruct_rows(source, output, &manifest, &registry, begin.scope.as_ref(), remaining, cancelled)
+    reconstruct_rows(source, output, &manifest, &registry, begin.scope.as_ref(), remaining, sealed::Origin::Unsealed, cancelled)
 }
 
 /// 🧾️ Projects rows under a generation manifest already owned by the physical Store reader.
 pub(crate) fn reconstruct_current(source: impl BufRead, output: impl Write, manifest: &JsonValue,
     registry: &str, maximum_bytes: usize, cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
     if !digest(registry) { return Err(2); }
-    reconstruct_rows(source, output, manifest, registry, None, maximum_bytes, cancelled)
+    reconstruct_rows(source, output, manifest, registry, None, maximum_bytes, sealed::Origin::Sealed, cancelled)
 }
 
 fn reconstruct_rows(mut source: impl BufRead, mut output: impl Write, manifest: &JsonValue, registry: &str,
-    scope: Option<&ProjectScope>, mut remaining: usize, cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
+    scope: Option<&ProjectScope>, mut remaining: usize, origin: sealed::Origin, cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
     let next = |source: &mut _, text: &mut _, remaining: &mut _| line(source, text, remaining, cancelled);
     let mut text = String::new();
     let owners = manifest["owners"].as_object().ok_or(2)?;
@@ -172,7 +221,7 @@ fn reconstruct_rows(mut source: impl BufRead, mut output: impl Write, manifest: 
         if member.kind != "member" { return Err(2); }
         let name = member.name;
         let owner = expected.remove(name.as_str()).ok_or(2)?;
-        let project = sealed::validated_document(&PROJECT, member.project.get(), cancelled)?;
+        let project = sealed::checked_document(&PROJECT, member.project.get(), origin, cancelled)?;
         portable(&project, cancelled)?;
         let root = project["root"].as_str().ok_or(2)?;
         if owner["fragment"].as_str() != Some(member.fragment.as_str()) || owner["root"] != root || project["name"].as_str() != Some(name.as_str()) || !roots.insert(root.to_owned()) {
@@ -190,8 +239,9 @@ fn reconstruct_rows(mut source: impl BufRead, mut output: impl Write, manifest: 
     if !next(&mut source, &mut text, &mut remaining)? { return Err(2); }
     let end: End = record(&text)?;
     if end.kind != "end" { return Err(2); }
-    let tail = sealed::validated_document(&TAIL, &text, cancelled)?;
+    let tail = sealed::checked_document(&TAIL, &text, origin, cancelled)?;
     if next(&mut source, &mut String::new(), &mut remaining)? { return Err(2); }
+    let closures: Option<Value> = match end.native_closures { Some(table) => Some(serde_json::from_str(table.get()).map_err(|_| 2)?), None => None };
     let external = tail["externalNodes"].as_object().ok_or(2)?;
     let external_names: HashSet<_> = external.iter().map(|(name, _)| name).collect();
     for edge in tail["dependencies"].as_array().ok_or(2)? {
@@ -218,7 +268,8 @@ fn reconstruct_rows(mut source: impl BufRead, mut output: impl Write, manifest: 
     if scope.is_some() {
         let [(_, project)] = members.as_slice() else { return Err(2); };
         let mut writer = JsonProjectionWriter::new(&mut output, 1024, usize::MAX);
-        writer.feed(project.get().as_bytes(), cancelled).map_err(render_status)?;
+        let text = expand_closures(project.get(), closures.as_ref())?;
+        writer.feed(text.as_deref().unwrap_or(project.get()).as_bytes(), cancelled).map_err(render_status)?;
         writer.finish(cancelled).map_err(render_status)?;
         return output.write_all(b"\n").and_then(|_| output.flush()).map_err(|_| 1);
     }
@@ -231,7 +282,7 @@ fn reconstruct_rows(mut source: impl BufRead, mut output: impl Write, manifest: 
         if position != 0 { write(",")?; }
         write(&serde_json::to_string(&name).map_err(|_| 2)?)?;
         write(":")?;
-        write(project.get())?;
+        match expand_closures(project.get(), closures.as_ref())? { Some(text) => write(&text)?, None => write(project.get())? }
     }
     write(r#"},"dependencies":"#)?;
     write(end.dependencies.get())?;
@@ -256,5 +307,21 @@ fn render_status(error: RenderError) -> i32 {
         RenderError::Limit => 75,
         RenderError::Invalid => 2,
         RenderError::Output => 1,
+    }
+}
+
+#[cfg(test)]
+mod closure_tests {
+    use super::*;
+
+    #[test]
+    fn compact_native_closures_expand_to_the_sorted_transitive_owner_list() {
+        let table = json!({"a": {"direct": ["b", "c"], "tests": ["b", "c", "t"]}, "b": {"direct": ["d"]}, "c": {"direct": ["d"]}, "d": {"direct": []}});
+        let project = json!({"targets": {"build": {"inputs": ["x", {"input": "nativeSources", "projects": {"closureOf": "a", "tests": false}}]}, "test": {"inputs": [{"input": "nativeTestSources", "projects": {"closureOf": "a", "tests": true}}]}}});
+        let expanded: Value = serde_json::from_str(&expand_closures(&project.to_string(), Some(&table)).unwrap().unwrap()).unwrap();
+        assert_eq!(expanded["targets"]["build"]["inputs"][1]["projects"], json!(["b", "c", "d"]));
+        assert_eq!(expanded["targets"]["test"]["inputs"][0]["projects"], json!(["b", "c", "d", "t"]));
+        assert!(expand_closures("{\"targets\":{}}", None).unwrap().is_none());
+        assert!(expand_closures(&project.to_string(), None).is_err());
     }
 }

@@ -11,7 +11,7 @@ fn store_diagnostic_stage_preserves_originals_and_independent_report_through_fun
         let rows: Vec<_> = case["rows"].as_array().unwrap().iter().map(|row| semio_os_spr::MutationMessage { level: semio_framework_diagnostic::Severity::from_value(row["level"].clone().into()).unwrap(), code: row["code"].as_str().unwrap().to_owned().into(), message: row["message"].as_str().unwrap().to_owned(), target: row["target"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect(), op_index: Some(row["opIndex"].as_u64().unwrap() as u32) }).collect();
         let originals: Vec<_> = rows.iter().map(|row| row.message.as_ptr()).collect();
         let mut publication = MutationMessagePublication::new(rows);
-        while !publication.ready() { publication.advance(grant).unwrap(); }
+        while !publication.ready() { publication.advance(grant).result.unwrap(); }
         let mut batch = MutationMessagePublicationBatch::default();
         batch.reserve(1, grant).unwrap();
         match batch.append(publication, grant) { Ok(_) => {}, Err(_) => panic!("fixture batch reservation must retain its original") }
@@ -19,9 +19,9 @@ fn store_diagnostic_stage_preserves_originals_and_independent_report_through_fun
         let mut turns = 0;
         while !stage.prepared() {
             if case["cancelAt"].as_u64().is_some_and(|phase| stage.phase == phase as u8) { break; }
-            let (blocked, heap) = observe_heap_allocations_on_this_thread(|| stage.advance(case["editId"].as_str().unwrap(), RetainedCloneGrant { maximum_items: 0, ..grant }).unwrap());
+            let (blocked, heap) = observe_heap_allocations_on_this_thread(|| {let denied=RetainedCloneGrant { maximum_items: 0, ..grant };semio_framework_value::testing::fx(denied,|effect|stage.advance(case["editId"].as_str().unwrap(), effect)).unwrap()});
             assert_eq!(blocked.progress(), Default::default()); assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
-            let (step, heap) = observe_heap_allocations_on_this_thread(|| stage.advance(case["editId"].as_str().unwrap(), grant).unwrap());
+            let (step, heap) = observe_heap_allocations_on_this_thread(|| semio_framework_value::testing::fx(grant,|effect|stage.advance(case["editId"].as_str().unwrap(), effect)).unwrap());
             assert!(step.progress().fits(grant)); assert_eq!(heap.requested_bytes, step.progress().retained_capacity_bytes); assert_eq!(heap.released_bytes, step.progress().released_bytes);
             turns += 1; assert!(turns < 10000, "unchanged diagnostic authority must progress");
         }
@@ -40,7 +40,7 @@ fn store_diagnostic_stage_preserves_originals_and_independent_report_through_fun
         }
         stage.begin_close();
         while !stage.terminal_is_empty() {
-            let (step, heap) = observe_heap_allocations_on_this_thread(|| stage.close_step(grant).unwrap());
+            let (step, heap) = observe_heap_allocations_on_this_thread(|| semio_framework_value::testing::fx(grant,|effect|stage.close_step(effect)).unwrap());
             assert!(step.progress().fits(grant)); assert_eq!(heap.requested_bytes, step.progress().retained_capacity_bytes); assert_eq!(heap.released_bytes, step.progress().released_bytes);
             turns += 1; assert!(turns < 20000, "diagnostic cancellation must reach terminal ownership");
         }
@@ -55,12 +55,12 @@ fn store_diagnostic_stage_applies_final_neutral_bound_before_actual_context_publ
     for case in law["cases"].as_array().unwrap(){
         if !law["publication"]["copyableCases"].as_array().unwrap().contains(&case["name"]){continue;}
         let rows=case["rows"].as_array().unwrap().iter().enumerate().map(|(index,row)|semio_os_spr::MutationMessage{level:[semio_framework_diagnostic::Severity::Info,semio_framework_diagnostic::Severity::Warning,semio_framework_diagnostic::Severity::Error,semio_framework_diagnostic::Severity::Fatal][row["level"].as_u64().unwrap()as usize],code:"mutation.invariant".to_string().into(),message:row["text"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap()as usize),target:row["targets"].as_array().unwrap().iter().map(|target|target.as_str().unwrap().to_owned()).collect(),op_index:Some(index as u32)}).collect();
-        let mut publication=MutationMessagePublication::new(rows);while !publication.ready(){publication.advance(grant).unwrap();}let mut stage=ArtifactStoreDiagnosticStage::from_publication(Some(publication));let identity=case["editId"].as_str().unwrap();
-        for turn in 0..100000{if stage.prepared(){break;}let(step,heap)=observe_heap_allocations_on_this_thread(||stage.advance(identity,grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert!(turn<99999);}
+        let mut publication=MutationMessagePublication::new(rows);while !publication.ready(){publication.advance(grant).result.unwrap();}let mut stage=ArtifactStoreDiagnosticStage::from_publication(Some(publication));let identity=case["editId"].as_str().unwrap();
+        for turn in 0..100000{if stage.prepared(){break;}let(step,heap)=observe_heap_allocations_on_this_thread(||semio_framework_value::testing::fx(grant,|effect|stage.advance(identity,effect)).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert!(turn<99999);}
         assert!(stage.prepared());let(record,report,worst,receipt)=stage.take(grant).unwrap().unwrap();assert!(receipt.fits(grant));assert!(record.bytes()<=4096);assert_eq!(record.bytes(),record.entry().messages.iter().fold(identity.len(),|bytes,row|bytes+ARTIFACT_EDIT_MESSAGE_OWNER_BYTES+row.code.0.len()+row.message.len()+row.target.iter().map(|target|ARTIFACT_EDIT_MESSAGE_TARGET_BYTES+target.len()).sum::<usize>()));
         let durable=record.into_entry();assert_eq!(durable.edit_id,identity);assert_eq!(report.len(),1);assert_eq!(durable,report[0]);assert_eq!(serde_json::to_value(durable.messages.iter().filter(|row|row.code.0!="mutation.cascade").map(|row|row.op_index.unwrap()as usize).collect::<Vec<_>>()).unwrap(),case["expectedKept"]);assert_eq!(worst,durable.messages.iter().map(|row|row.level).max());
         for(original,copy)in durable.messages.iter().zip(&report[0].messages){if !original.message.is_empty(){assert_ne!(original.message.as_ptr(),copy.message.as_ptr());}}
-        let mut original=semio_os_spr::command::EditMessageLedgerRetirement::new(vec![durable]);while !original.terminal_is_empty(){original.close_step(grant).unwrap();}let mut report=semio_os_spr::command::EditMessageLedgerRetirement::new(report);while !report.terminal_is_empty(){report.close_step(grant).unwrap();}stage.begin_close();while !stage.terminal_is_empty(){stage.close_step(grant).unwrap();}let(_,heap)=observe_heap_allocations_on_this_thread(||drop(stage));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+        let mut original=semio_os_spr::command::EditMessageLedgerRetirement::new(vec![durable]);while !original.terminal_is_empty(){original.close_step(grant).unwrap();}let mut report=semio_os_spr::command::EditMessageLedgerRetirement::new(report);while !report.terminal_is_empty(){report.close_step(grant).unwrap();}stage.begin_close();while !stage.terminal_is_empty(){semio_framework_value::testing::fx(grant,|effect|stage.close_step(effect)).unwrap();}let(_,heap)=observe_heap_allocations_on_this_thread(||drop(stage));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
     }
 }
 

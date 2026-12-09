@@ -1,6 +1,6 @@
 //! 📋️ Presents the machine admission snapshot alongside its read-only publications.
 
-use crate::repo_cli::{host_capacity,session_store::{self,number,rows,text}};
+use crate::{host_capacity,session_store::{self,number,rows,text}};
 use serde_json::{Value,json};
 use std::path::Path;
 
@@ -8,34 +8,14 @@ use std::path::Path;
 mod sections;
 #[path="💽️disk/🦀️.rs"]
 mod disk;
+use semio_framework_repo_sealed_status as sealed;
+pub(super) use sealed::fill;
 
 fn integer(value:&Value)->i64 { value.as_i64().unwrap_or_default() }
 fn seconds(now:u64,from:&Value)->i64 { (((now as f64-number(from) as f64)/1000.)+0.5).floor() as i64 }
-fn display(value:&Value)->String {
-    match value {
-        Value::String(value)=>value.clone(),
-        Value::Number(number) if number.is_f64()=>{
-            let value=number.as_f64().unwrap_or_default();
-            if value==0.{"0".into()}else{value.to_string()}
-        }
-        _=>value.to_string(),
-    }
-}
 fn present(value:&Value,otherwise:&str)->Value { if value.is_null(){json!(otherwise)}else{value.clone()} }
 
-pub(super) fn fill(template:&Value,values:&Value)->String {
-    let mut parts=text(template).split('{');
-    let mut output=parts.next().unwrap_or_default().to_owned();
-    for part in parts {
-        if let Some((name,rest))=part.split_once('}') {
-            if let Some(value)=values.get(name) { output.push_str(&display(value));output.push_str(rest);continue; }
-        }
-        output.push('{');output.push_str(part);
-    }
-    output
-}
-
-pub(super) fn model(observation:host_capacity::Observation,directory:&Path,policy:&Value,env:session_store::Environment<'_>,now:u64,cancelled:&dyn Fn()->bool)->Option<Value> {
+pub(super) fn model(observation:host_capacity::Observation,directory:&Path,workspace:&Path,policy:&Value,env:session_store::Environment<'_>,now:u64,cancelled:&dyn Fn()->bool)->Option<Value> {
     let mut snapshot=observation.snapshot;
     let grants=rows(&snapshot["grants"]);
     let idle:Vec<_>=grants.iter().filter_map(|grant| {
@@ -50,6 +30,7 @@ pub(super) fn model(observation:host_capacity::Observation,directory:&Path,polic
     snapshot["idleGrants"]=json!(idle);
     snapshot["warden"]=observation.warden.unwrap_or(Value::Null);
     snapshot["disk"]=disk::state(&host_capacity::warden_directory(directory),now).unwrap_or(Value::Null);
+    snapshot["sealed"]=sealed::state(workspace,cancelled)?;
     snapshot["sessions"]=json!(sessions);
     snapshot["unitWaits"]=json!(unit_waits);
     snapshot["estimates"]=sections::estimates(directory);
@@ -72,6 +53,7 @@ pub(super) fn lines(report:&Value,language:&str,now:u64,cancelled:&dyn Fn()->boo
     }
     sections::warden_lines(&report["warden"],language,&mut lines);
     disk::lines(&report["disk"],language,now,&mut lines);
+    if !report["sealed"].is_null(){lines.extend(sealed::lines(&report["sealed"],language,now));}
     let idle:std::collections::HashMap<_,_>=rows(&report["idleGrants"]).iter().map(|row|(text(&row["id"]),row)).collect();
     for grant in grants {
         if cancelled(){return None;}

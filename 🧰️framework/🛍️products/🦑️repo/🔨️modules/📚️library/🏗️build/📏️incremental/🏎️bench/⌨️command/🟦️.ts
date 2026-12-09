@@ -16,7 +16,7 @@ const policy=schema.definitions.Policy.const,tools:readonly BenchToolV1[]=["nx",
 /** 🍘️ The closed arguments of `repo bench`. */
 export type BenchArgumentsV1=Readonly<{operation:typeof operations[number];slo:readonly string[]|"all";runs:number|undefined;baseline:string|undefined;saveBaseline:string|undefined;current:string|undefined;history:string|undefined;markdown:string|undefined;maxLoad:number|undefined;tools:readonly BenchToolV1[];root:string|undefined;file:string|undefined;json:boolean;prepare:boolean;language:"en"|"de"|undefined}>;
 
-const both=(english:string,german:string)=>`${english}\n${german}`,valuedOptions=Object.freeze(["--slo","--runs","--baseline","--save-baseline","--current","--history","--markdown","--max-load","--implementations","--root","--file","--lang"]),plainOptions=Object.freeze(["--json","--prepare"]);
+const both=(english:string,german:string)=>`${english}\n${german}`,valuedOptions=Object.freeze(["--slo","--runs","--baseline","--save-baseline","--current","--history","--markdown","--max-load","--implementations","--root","--file","--language"]),plainOptions=Object.freeze(["--json","--prepare"]);
 
 /** 🍙️ The option names `repo bench` accepts, so the operations catalogue can be checked against the parser. */
 export function benchOptionNamesV1():{valued:readonly string[];plain:readonly string[]}{const own=acceptance.definitions.Policy.const.options,late=latency.definitions.Policy.const.options;return {valued:[...valuedOptions,...own.valued,...late.valued],plain:[...plainOptions,...own.plain,...late.plain]};}
@@ -34,7 +34,7 @@ export function benchArgumentsV1(args:readonly string[]):BenchArgumentsV1{
   else if(plain.has(name)&&cut<0)flags.add(name);
   else throw Error(both(`Unknown bench option: ${argument}`,`Unbekannte Option für bench: ${argument}`));
  }
- const list=(name:string)=>values[name]?.split(",").filter(Boolean),chosen=list("--implementations")??[...tools],language=values["--lang"],picked=list("--slo");
+ const list=(name:string)=>values[name]?.split(",").filter(Boolean),chosen=list("--implementations")??[...tools],language=values["--language"],picked=list("--slo");
  for(const tool of chosen)if(!tools.includes(tool as BenchToolV1))throw Error(both(`Unknown implementation: ${tool} (nx|bazel)`,`Unbekannte Implementierung: ${tool} (nx|bazel)`));
  if(language!==undefined&&language!=="en"&&language!=="de")throw Error(both(`Unknown language: ${language} (en|de)`,`Unbekannte Sprache: ${language} (en|de)`));
  const runs=values["--runs"]===undefined?undefined:Number(values["--runs"]);

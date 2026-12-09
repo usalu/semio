@@ -429,7 +429,8 @@ mod fleet_window {
 
     fn wide_dashboard(language: &str) -> (Dashboard, Tui, usize) {
         let mut tui = Tui::new(Size { width: 200, height: 60 }, Theme::new(AppearanceName::Dark));
-        let mut dashboard = Dashboard::new(&mut tui, "workspace".into(), Preferences { language: Some(language.into()), ..Default::default() }, std::env::temp_dir().join("unused-dashboard-preferences"), false);
+        let mut dashboard = Dashboard::new(&mut tui, workspace_root(), Preferences { language: Some(language.into()), ..Default::default() }, std::env::temp_dir().join("unused-dashboard-preferences"), false);
+        dashboard_terminal::testing::connect(&mut dashboard);
         dashboard.link = Link::offline();
         dashboard.state = LinkState::Connected;
         dashboard.set_registry(&mut tui, registry());
@@ -490,5 +491,29 @@ mod fleet_window {
         let snapshot = golden("overview-90d.json");
         let kinds: Vec<Freshness> = snapshot.rows.iter().map(|row| row.freshness).collect();
         assert_eq!(kinds, [Freshness::Live, Freshness::Stale, Freshness::Missing]);
+    }
+    #[test]
+    fn the_fleet_status_shows_below_the_overview_in_both_languages_and_keeps_the_last_good_facts() {
+        let status = |refreshing: &[&str], failed: &[(&str, &str)]| dashboard_fleet::StatusView {
+            at_ms: dashboard_wire::ipc::now_ms(),
+            lines: [("en", "Fleet 3 running"), ("de", "Flotte 3 laufend")].into_iter().map(|(language, line)| (language.to_owned(), vec![line.to_owned()])).collect(),
+            refreshing: refreshing.iter().map(|id| (*id).to_owned()).collect(),
+            failed: failed.iter().map(|(id, error)| dashboard_fleet::StatusFailure { id: (*id).to_owned(), error: (*error).to_owned() }).collect(),
+        };
+        for (language, summary, refreshing, failed) in [("en", "Fleet 3 running", "Refreshing: rates", "Not readable, showing the last good facts: cas (timed out)"), ("de", "Flotte 3 laufend", "Wird aktualisiert: rates", "Nicht lesbar, die letzten guten Werte bleiben sichtbar: cas (timed out)")] {
+            let (mut dashboard, mut tui, index) = open(language);
+            feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+            let plain_rows = rows(&dashboard, index);
+            assert!(!plain_rows.iter().any(|row| row.contains(summary)), "no status before the daemon sent one");
+            dashboard.apply(&mut tui, Message::Control(ServerMsg::FleetStatus { status: Box::new(status(&["rates"], &[("cas", "timed out")])) }));
+            dashboard.frame(&mut tui);
+            let shown = rows(&dashboard, index);
+            assert!(shown.starts_with(&plain_rows), "the origins stay where they were");
+            for expected in [summary, refreshing, failed] { assert!(shown.iter().any(|row| row.contains(expected)), "{language}: {expected} in {shown:?}"); }
+            dashboard.apply(&mut tui, Message::Control(ServerMsg::FleetStatus { status: Box::new(status(&[], &[])) }));
+            dashboard.frame(&mut tui);
+            let done = rows(&dashboard, index);
+            assert!(done.iter().any(|row| row.contains(summary)) && !done.iter().any(|row| row.contains(refreshing) || row.contains(failed)));
+        }
     }
 }

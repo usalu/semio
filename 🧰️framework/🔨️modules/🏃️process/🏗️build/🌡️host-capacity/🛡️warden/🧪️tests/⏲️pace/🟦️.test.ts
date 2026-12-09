@@ -1,3 +1,4 @@
+import {TEST_WARDEN_INPUT_V1} from "../🎛️policy/🟦️.ts";
 /** ⏲️ Contract: the loop of the warden waits as long as its tick costs (`paceHostWardenV1`): the authored interval, stretched so the tick uses at most its duty share of a core and never longer than the cap, the same numbers an independent Python oracle computes from the fixture; and the loop applies it, with a fake host and an injected clock, in calm, quiet and guarded host states.
  * @see ./🐍️.py
  * @see ./🔣️.json */
@@ -42,7 +43,7 @@ const waits=async(options:{available:number;rows:readonly HostWardenRowV1[];cost
  const base=mkdtempSync(join(tmpdir(),"warden-pace-")),directory=join(base,"warden"),asked:number[]=[];let clock=1_800_000_000_000;
  mkdirSync(directory,{recursive:true});
  try{
-  await runHostWardenLoopV1({maxTicks:options.ticks,code:"pace",workspaces:["/work/semio"],grants:()=>[],waiters:()=>[],policy:asPolicy({idleMilliseconds:3_600_000,...options.policy}),
+  await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,maxTicks:options.ticks,code:"pace",workspaces:["/work/semio"],grants:()=>[],waiters:()=>[],policy:asPolicy({idleMilliseconds:3_600_000,...options.policy}),
    ports:{directory,now:()=>clock,write:()=>undefined,mode:()=>"observe",signal:()=>undefined,table:async()=>options.rows,
     sample:async()=>{clock+=options.cost;return host(options.available);},sleep:async milliseconds=>{asked.push(milliseconds);clock+=milliseconds;}}});
   return asked;

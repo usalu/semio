@@ -20,7 +20,7 @@ test("the floor and measured free inodes cannot exceed a known inode total",()=>
 });
 
 test("the pressure plan is bounded, oldest first and preserves held and pinned units",()=>{
- const units=Array.from({length:40},(_,i)=>({name:String(i).padStart(2,"0"),bytes:1,recencyMs:i,...i===0?{held:"live"}:{}})),target={id:schema.owner,kind:"area" as const,budgetBytes:1000,unusedAgeMs:null,quietMs:10,units},base={id:schema.owner,budgetBytes:1000,retainedBytes:40,overBudgetBytes:0,removals:[],kept:[]},plan=inodePressurePlansV1([target],[base],100)[0]!;
+ const units=Array.from({length:40},(_,i)=>({name:String(i).padStart(2,"0"),bytes:1,recencyMs:i,...i===0?{held:"live"}:{}})),target={id:schema.owner,kind:"area" as const,budgetBytes:1000,unusedAgeMs:null,quietMs:10,units},base={id:schema.owner,kind:"area" as const,totalBytes:40,budgetBytes:1000,retainedBytes:40,overBudgetBytes:0,removals:[],kept:[]},plan=inodePressurePlansV1([target],[base],100)[0]!;
  expect(plan.removals.length).toBe(schema.maximumUnits);expect(plan.removals[0]!.name).toBe("01");expect(plan.removals.some(row=>row.name==="00")).toBe(false);expect(inodePressurePlansV1([{...target,pinned:true}],[base],100)[0]!.removals).toEqual([]);
 });
 
@@ -48,7 +48,7 @@ test.skipIf(process.platform!=="linux")("Linux inode pressure binds real volume 
   expect(boundary).not.toThrow();
   expect(()=>inodePressureBoundaryV1(target,path,link)).toThrow();
   renameSync(unit,join(path,"prior-unit"));mkdirSync(unit);
-  expect(boundary).toThrow("Inode volume changed during removal");
+  expect(boundary).toThrow("inode-volume-changed-during-removal");
   const marker=join(foreign,"retained");
   writeFileSync(marker,"retained");
   writeFileSync(join(unit,"removable"),"one unit");

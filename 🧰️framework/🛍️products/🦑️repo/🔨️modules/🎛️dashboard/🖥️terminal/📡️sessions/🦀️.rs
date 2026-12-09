@@ -7,6 +7,7 @@
 
 use super::launcher::{LauncherCatalogue, Start};
 use dashboard_feedback::{Failure,Operation};
+use dashboard_preferences::Change;
 use super::windows::{Body, Dashboard, Kind, LinkState, Place};
 use dashboard_inventory::Update;
 use dashboard_wire::client::{Connection, Message};
@@ -18,12 +19,12 @@ use semio_ui_tui_core::geometry::Size;
 use semio_ui_tui_frame::layout::activate_stack_tab;
 use semio_ui_tui_widgets::widget::WidgetState;
 
-const PENDING_LIMIT: usize = 128;
-const SHUTDOWN_PATIENCE: Duration = Duration::from_secs(5);
+pub const PENDING_LIMIT: usize = 128;
+pub const SHUTDOWN_PATIENCE: Duration = Duration::from_secs(5);
 /// 🧹 Full reset plus cleared history: what a terminal needs before the daemon replays its screen.
-const RESET: &[u8] = &[0x1b, b'c', 0x1b, b'[', b'3', b'J'];
-const RECONNECT_FIRST: Duration = Duration::from_millis(500);
-const RECONNECT_LAST: Duration = Duration::from_secs(8);
+pub const RESET: &[u8] = &[0x1b, b'c', 0x1b, b'[', b'3', b'J'];
+pub const RECONNECT_FIRST: Duration = Duration::from_millis(500);
+pub const RECONNECT_LAST: Duration = Duration::from_secs(8);
 
 /// 🗂️ The observed dashboard sessions and their local projection version.
 #[derive(Default)]
@@ -50,7 +51,7 @@ impl std::ops::Deref for Sessions {
     fn deref(&self) -> &Self::Target { &self.rows }
 }
 
-struct StopIntent {
+pub struct StopIntent {
     pid: u32,
     started_ms: u64,
     confirmed: bool,
@@ -61,13 +62,13 @@ impl StopIntent {
     fn matches(&self, session: &SessionInfo) -> bool { session.pid == Some(self.pid) && session.started_ms == self.started_ms }
 }
 
-struct SentStart {
+pub struct SentStart {
     message: ClientMsg,
     state: LaunchState,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum LaunchState {
+pub enum LaunchState {
     Awaiting,
     Withdrawn,
     StopPending,
@@ -78,18 +79,18 @@ enum LaunchState {
 /// 🔗️ The connection to the daemon and the work waiting for it.
 pub struct Link {
     pub connection: Option<Connection>,
-    connecting: Option<std::sync::mpsc::Receiver<std::io::Result<Connection>>>,
-    next_reconnect: Instant,
+    pub connecting: Option<std::sync::mpsc::Receiver<std::io::Result<Connection>>>,
+    pub next_reconnect: Instant,
     pub pending: VecDeque<ClientMsg>,
-    sent_starts: BTreeMap<String, SentStart>,
-    launch_epoch: Option<String>,
+    pub sent_starts: BTreeMap<String, SentStart>,
+    pub launch_epoch: Option<String>,
     launch_sequence: u64,
-    stops: BTreeMap<String, StopIntent>,
+    pub stops: BTreeMap<String, StopIntent>,
     pub restoring: bool,
-    pub(super) receiving_sessions: bool,
-    archive_restore: bool,
-    archive_request: bool,
-    replaying: BTreeSet<String>,
+    pub receiving_sessions: bool,
+    pub archive_restore: bool,
+    pub archive_request: bool,
+    pub replaying: BTreeSet<String>,
     pub enabled: bool,
     pub outbox: Vec<ClientMsg>,
     backoff: Duration,
@@ -131,7 +132,7 @@ pub struct Polled { pub changed: bool, pub quit: bool }
 
 
 
-fn without_graph_reuse(command: &SessionCommand) -> SessionCommand {
+pub fn without_graph_reuse(command: &SessionCommand) -> SessionCommand {
     let mut command = command.clone();
     command.env.retain(|(key, _)| key != dashboard_registry::GRAPH_REUSE.0);
     command
@@ -152,7 +153,7 @@ impl Dashboard {
         self.link.connection.as_mut().ok_or_else(|| std::io::Error::from(std::io::ErrorKind::NotConnected))?.send(message)
     }
 
-    fn send_start(&mut self, mut message: ClientMsg) -> Result<(), (ClientMsg, std::io::Error)> {
+    pub fn send_start(&mut self, mut message: ClientMsg) -> Result<(), (ClientMsg, std::io::Error)> {
         let mut assigned = false;
         if let ClientMsg::SpawnGroup { receipt, .. } = &mut message {
             if receipt.is_none() {
@@ -175,20 +176,6 @@ impl Dashboard {
             }
         }
         Ok(())
-    }
-
-    fn flush_starts(&mut self) -> bool {
-        if self.link.restoring || !self.online() { return false; }
-        let mut changed = false;
-        while let Some(request) = self.link.pending.pop_front() {
-            changed = true;
-            if let Err((request, error)) = self.send_start(request) {
-                self.link.pending.push_front(request);
-                self.record_io(Operation::Start, error);
-                break;
-            }
-        }
-        changed
     }
 
     /// 🚀️ Resolves a launcher request through the registry and starts it: the launcher window becomes the
@@ -256,7 +243,7 @@ impl Dashboard {
             Some(WidgetState::Terminal(terminal)) => terminal.feed(data),
             _ => Vec::new(),
         };
-        if !signals.is_empty() { self.on_signals(tui, signals.into_iter().map(|signal| (node, signal)).collect()); }
+        if !signals.is_empty() { let sink = self.signal_sink; sink(self, tui, signals.into_iter().map(|signal| (node, signal)).collect()); }
     }
 
     /// ✋️ Withdraws a start that never reached the daemon.
@@ -267,86 +254,7 @@ impl Dashboard {
         true
     }
 
-    /// 🎛️ Restarts, stops or kills the task selected in the overview or open in an output window.
-    pub fn control_session(&mut self, tui: &mut Tui, index: usize, action: &str) {
-        let Some(session_id) = self.selected_session_id(index).map(str::to_owned) else { return };
-        if action != "restart-task" && self.cancel_pending_start(tui, &session_id) { return; }
-        if action != "restart-task" {
-            if let Some(start) = self.link.sent_starts.get_mut(&session_id) {
-                if action == "stop-task" && matches!(start.message, ClientMsg::SpawnGroup { receipt: Some(_), .. }) {
-                    if start.state == LaunchState::Awaiting { start.state = LaunchState::StopPending; }
-                    self.notice = Some(self.text().launch_stop_waiting.as_str().into());
-                    return;
-                }
-                start.state = LaunchState::Withdrawn;
-                if !self.online() || self.link.restoring {
-                    self.notice = Some(self.text().start_withdrawn.as_str().into());
-                    return;
-                }
-            }
-        }
-        if action == "stop-task" {
-            if self.sessions.get(&session_id).is_some_and(|session| session.status == SessionStatus::Stopping) { return; }
-            if let Some(session) = self.sessions.get(&session_id).filter(|session| session.status == SessionStatus::Running && session.started_ms != 0) {
-                if let Some(pid) = session.pid {
-                    if self.link.stops.len() >= PENDING_LIMIT && !self.link.stops.contains_key(&session_id) {
-                        self.notice = Some(self.text().stop_queue_full.as_str().into());
-                        return;
-                    }
-                    let confirmed = self.online() && !self.link.restoring;
-                    self.link.stops.entry(session_id).or_insert(StopIntent { pid, started_ms: session.started_ms, confirmed, sent: false });
-                    self.notice = Some(self.text().stop_waiting.as_str().into());
-                    self.flush_stops();
-                    return;
-                }
-            }
-        }
-        let message = match action { "restart-task" => ClientMsg::Restart { session_id }, "stop-task" => ClientMsg::Stop { session_id }, _ => ClientMsg::Kill { session_id } };
-        if let Err(error) = self.send(&message) { self.record_io(match action{"restart-task"=>Operation::Restart,"stop-task"=>Operation::Stop,_=>Operation::Kill},error); }
-    }
-
-    fn observe_stop(&mut self, session: &SessionInfo) {
-        let Some(intent) = self.link.stops.get_mut(&session.session_id) else { return; };
-        if intent.matches(session) && session.status == SessionStatus::Running {
-            intent.confirmed = true;
-        } else {
-            let requested = intent.matches(session) && session.status == SessionStatus::Stopping
-                || intent.sent && !session.status.live();
-            self.link.stops.remove(&session.session_id);
-            self.notice = Some(if requested { self.text().stop_sent } else { self.text().stop_expired }.as_str().into());
-        }
-    }
-
-    fn observe_start(&mut self, session: &SessionInfo) {
-        let Some(start) = self.link.sent_starts.get_mut(&session.session_id) else { return; };
-        if matches!(start.state, LaunchState::StopPending | LaunchState::StopObserved | LaunchState::StopSent)
-            && matches!(session.status, SessionStatus::Pending | SessionStatus::Running) {
-            if start.state == LaunchState::StopPending { start.state = LaunchState::StopObserved; }
-        } else {
-            self.link.sent_starts.remove(&session.session_id);
-        }
-    }
-
-    fn flush_launch_stops(&mut self) -> bool {
-        if self.link.restoring || !self.online() { return false; }
-        let requests: Vec<_> = self.link.sent_starts.iter().filter_map(|(id, start)| match (&start.state, &start.message) {
-            (LaunchState::StopObserved, ClientMsg::SpawnGroup { receipt: Some(receipt), .. }) => Some((id.clone(), receipt.clone())),
-            _ => None,
-        }).collect();
-        let mut changed = false;
-        for (session_id, receipt) in requests {
-            if let Err(error) = self.send(&ClientMsg::StopLaunch { session_id: session_id.clone(), receipt }) {
-                self.record_io(Operation::Stop, error);
-                break;
-            }
-            if let Some(start) = self.link.sent_starts.get_mut(&session_id) { start.state = LaunchState::StopSent; }
-            self.notice = Some(self.text().stop_sent.as_str().into());
-            changed = true;
-        }
-        changed
-    }
-
-    fn flush_stops(&mut self) -> bool {
+    pub fn flush_stops(&mut self) -> bool {
         if self.link.restoring || !self.online() { return false; }
         let requests: Vec<_> = self.link.stops.iter().filter(|(_, intent)| intent.confirmed && !intent.sent)
             .map(|(session_id, intent)| ClientMsg::StopRun { session_id: session_id.clone(), pid: intent.pid, started_ms: intent.started_ms }).collect();
@@ -490,11 +398,12 @@ impl Dashboard {
 
     /// 🪟️ Projects one session change onto its window, creating the window for a task seen first.
     pub fn update_session(&mut self, tui: &mut Tui, info: SessionInfo) {
+        if !info.status.live() { self.plane.invalidate(); }
         if self.project_session(tui, info) { self.remount(tui); }
         self.refresh_panes(tui);
     }
 
-    fn project_session(&mut self, tui: &mut Tui, info: SessionInfo) -> bool {
+    pub fn project_session(&mut self, tui: &mut Tui, info: SessionInfo) -> bool {
         self.sessions.insert(info.session_id.clone(), info.clone());
         if self.hidden.contains(&info.session_id) { return false; }
         let existing = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == info.session_id));
@@ -511,6 +420,67 @@ impl Dashboard {
         true
     }
 
+    pub fn reset_terminal(&mut self, tui: &mut Tui, index: usize) {
+        if let Some(WidgetState::Terminal(terminal)) = tui.scene.node_mut(self.windows[index].list).widget() { terminal.feed_replay(RESET); }
+    }
+
+    /// 🕒️ Repaints when a running observation passes the freshness deadline.
+    pub fn tick_agent_jobs(&mut self) -> bool {
+        let now = dashboard_wire::ipc::now_ms();
+        let stale = dashboard_wire::agent_jobs::POLICY.observation_stale_ms;
+        let aged = self.agent_jobs.iter().filter(|row| now.saturating_sub(row.observed_ms) >= stale).count();
+        std::mem::replace(&mut self.agent_jobs_aged, aged) != aged
+    }
+
+}
+// #endregion 🔖️Sessions
+
+// #region 🔖️Discovery
+impl Dashboard {
+    pub fn discover_inventory(&mut self, refresh: bool) {
+        self.inventory = Some(dashboard_inventory::start_projected(&self.root, refresh, LauncherCatalogue::prepare));
+    }
+
+    pub fn refresh_ticket_commands(&mut self) {
+        if self.catalogue.is_some() && self.inventory.is_none() {
+            self.inventory = Some(dashboard_inventory::refresh_ticket_commands(&self.root, LauncherCatalogue::prepare));
+        }
+    }
+
+    pub fn refresh_inventory(&mut self) {
+        self.discover_inventory(true);
+        self.notice = Some(self.text().state_discovering.as_str().into());
+    }
+
+    pub fn cancel_inventory(&mut self) {
+        self.inventory = None;
+        self.pending_worker_test = None;
+        self.notice = Some(self.text().state_discovery_cancelled.as_str().into());
+    }
+
+    /// 📚️ Adopts a newer registry in the dashboard and in every launcher, whose trees keep their open folders, filter and selection.
+    pub fn set_registry(&mut self, tui: &mut Tui, registry: std::sync::Arc<dashboard_registry::Registry>) {
+        let catalogue = LauncherCatalogue::prepare(registry, &std::sync::atomic::AtomicBool::new(false)).expect("uncancelled launcher projection");
+        self.set_catalogue(tui, catalogue);
+        self.resume_worker_test(tui);
+    }
+
+    pub fn set_catalogue(&mut self, tui: &mut Tui, catalogue: std::sync::Arc<LauncherCatalogue>) {
+        if self.catalogue.as_ref().is_some_and(|known| std::sync::Arc::ptr_eq(known, &catalogue)) { return; }
+        for window in &mut self.windows {
+            let (Body::Launcher(launcher), Some(node)) = (&mut window.body, window.tree) else { continue };
+            launcher.set_catalogue(catalogue.clone());
+            let mut found = tui.scene.node_mut(node);
+            if let Some(WidgetState::Tree(tree)) = found.widget() { *tree = launcher.rebuild_tree(Some(tree)); }
+        }
+        self.registry = Some(catalogue.registry.clone());
+        self.catalogue = Some(catalogue);
+    }
+
+}
+// #endregion 🔖️Discovery
+
+impl Dashboard {
     pub fn apply(&mut self, tui: &mut Tui, message: Message) -> bool {
         match message {
             Message::Control(ServerMsg::LaunchEpoch { epoch }) => { self.link.launch_epoch = Some(epoch); }
@@ -550,6 +520,7 @@ impl Dashboard {
                 self.agent_jobs_current = true;
             }
             Message::Control(ServerMsg::Fleet { snapshot }) => self.apply_fleet(tui, *snapshot),
+            Message::Control(ServerMsg::FleetStatus { status }) => self.apply_fleet_status(tui, *status),
             Message::Control(ServerMsg::SessionRemoved { session_id }) => {
                 self.link.replaying.remove(&session_id);
                 self.link.sent_starts.remove(&session_id);
@@ -622,47 +593,8 @@ impl Dashboard {
         false
     }
 
-    fn clear_daemon_link(&mut self) {
-        self.link.connection = None;
-        self.link.receiving_sessions = false;
-        for window in &mut self.windows { window.pane.follow_session_end = false; }
-        self.link.launch_epoch = None;
-        self.link.archive_request |= std::mem::take(&mut self.link.archive_restore);
-        for intent in self.link.stops.values_mut() { intent.confirmed = false; intent.sent = false; }
-        for start in self.link.sent_starts.values_mut() {
-            if matches!(start.state, LaunchState::StopObserved | LaunchState::StopSent) { start.state = LaunchState::StopPending; }
-        }
-        self.link.replaying.clear();
-        self.fleet.clear();
-        self.agent_jobs_current = false;
-    }
-
-    fn finish_unconfirmed_start(&mut self, tui: &mut Tui, id: &str, status: SessionStatus, detail: Option<&str>) {
-        if let Some(mut info) = self.sessions.get(id).cloned() {
-            info.status = status;
-            if status == SessionStatus::Exited { info.code = Some(130); }
-            info.ended_ms = Some(dashboard_wire::ipc::now_ms());
-            self.update_session(tui, info);
-            if let (Some(detail), Some(index)) = (detail, self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == id))) {
-                self.feed(tui, index, detail);
-            }
-        }
-    }
-
-    fn reset_terminal(&mut self, tui: &mut Tui, index: usize) {
-        if let Some(WidgetState::Terminal(terminal)) = tui.scene.node_mut(self.windows[index].list).widget() { terminal.feed_replay(RESET); }
-    }
-
-    /// 🕒️ Repaints when a running observation passes the freshness deadline.
-    pub fn tick_agent_jobs(&mut self) -> bool {
-        let now = dashboard_wire::ipc::now_ms();
-        let stale = dashboard_wire::agent_jobs::POLICY.observation_stale_ms;
-        let aged = self.agent_jobs.iter().filter(|row| now.saturating_sub(row.observed_ms) >= stale).count();
-        std::mem::replace(&mut self.agent_jobs_aged, aged) != aged
-    }
-
     /// 🔄️ Connects in the background, flushes waiting starts and applies what the daemon sent.
-    pub fn poll_daemon(&mut self, tui: &mut Tui) -> Polled {
+    pub fn poll_daemon(&mut self, tui: &mut Tui, spawn: fn(&std::path::Path, &std::path::Path) -> Result<(), String>) -> Polled {
         let mut polled = Polled::default();
         if self.shutdown_since.is_some_and(|since| since.elapsed() > SHUTDOWN_PATIENCE) {
             self.shutdown_since = None;
@@ -678,7 +610,7 @@ impl Dashboard {
             std::thread::spawn(move || {
                 let result = Connection::connect(&root).or_else(|_| {
                     let executable = std::env::current_exe()?;
-                    dashboard_daemon::lifecycle::spawn_daemon(&root, &executable).map_err(|error| std::io::Error::other(format!("{}: {error}", text.cli_daemon_startup_failed.as_str())))?;
+                    spawn(&root, &executable).map_err(|error| std::io::Error::other(format!("{}: {error}", text.cli_daemon_startup_failed.as_str())))?;
                     Connection::connect(&root)
                 });
                 let _ = sender.send(result);
@@ -732,50 +664,6 @@ impl Dashboard {
         }
         polled
     }
-}
-// #endregion 🔖️Sessions
-
-// #region 🔖️Discovery
-impl Dashboard {
-    pub fn discover_inventory(&mut self, refresh: bool) {
-        self.inventory = Some(dashboard_inventory::start_projected(&self.root, refresh, LauncherCatalogue::prepare));
-    }
-
-    pub(super) fn refresh_ticket_commands(&mut self) {
-        if self.catalogue.is_some() && self.inventory.is_none() {
-            self.inventory = Some(dashboard_inventory::refresh_ticket_commands(&self.root, LauncherCatalogue::prepare));
-        }
-    }
-
-    pub fn refresh_inventory(&mut self) {
-        self.discover_inventory(true);
-        self.notice = Some(self.text().state_discovering.as_str().into());
-    }
-
-    pub fn cancel_inventory(&mut self) {
-        self.inventory = None;
-        self.pending_worker_test = None;
-        self.notice = Some(self.text().state_discovery_cancelled.as_str().into());
-    }
-
-    /// 📚️ Adopts a newer registry in the dashboard and in every launcher, whose trees keep their open folders, filter and selection.
-    pub fn set_registry(&mut self, tui: &mut Tui, registry: std::sync::Arc<dashboard_registry::Registry>) {
-        let catalogue = LauncherCatalogue::prepare(registry, &std::sync::atomic::AtomicBool::new(false)).expect("uncancelled launcher projection");
-        self.set_catalogue(tui, catalogue);
-        self.resume_worker_test(tui);
-    }
-
-    fn set_catalogue(&mut self, tui: &mut Tui, catalogue: std::sync::Arc<LauncherCatalogue>) {
-        if self.catalogue.as_ref().is_some_and(|known| std::sync::Arc::ptr_eq(known, &catalogue)) { return; }
-        for window in &mut self.windows {
-            let (Body::Launcher(launcher), Some(node)) = (&mut window.body, window.tree) else { continue };
-            launcher.set_catalogue(catalogue.clone());
-            let mut found = tui.scene.node_mut(node);
-            if let Some(WidgetState::Tree(tree)) = found.widget() { *tree = launcher.rebuild_tree(Some(tree)); }
-        }
-        self.registry = Some(catalogue.registry.clone());
-        self.catalogue = Some(catalogue);
-    }
 
     /// 🔃️ Takes what discovery and the preference writer have finished since the last poll.
     pub fn poll_background(&mut self, tui: &mut Tui) -> bool {
@@ -803,6 +691,7 @@ impl Dashboard {
         }
         if let Some(catalogue) = catalogue { self.set_catalogue(tui, catalogue); }
         changed |= self.resume_worker_test(tui);
+        changed |= self.poll_plane(tui);
         if let Some(job) = &self.inventory {
             self.phase = Some(job.progress.phase());
             let elapsed = job.started.elapsed().as_secs();
@@ -810,5 +699,142 @@ impl Dashboard {
         }
         changed
     }
+
+    /// 🎛️ Restarts, stops or kills the task selected in the overview or open in an output window.
+    pub fn control_session(&mut self, tui: &mut Tui, index: usize, action: &str) {
+        let Some(session_id) = self.selected_session_id(index).map(str::to_owned) else { return };
+        if action != "restart-task" && self.cancel_pending_start(tui, &session_id) { return; }
+        if action != "restart-task" {
+            if let Some(start) = self.link.sent_starts.get_mut(&session_id) {
+                if action == "stop-task" && matches!(start.message, ClientMsg::SpawnGroup { receipt: Some(_), .. }) {
+                    if start.state == LaunchState::Awaiting { start.state = LaunchState::StopPending; }
+                    self.notice = Some(self.text().launch_stop_waiting.as_str().into());
+                    return;
+                }
+                start.state = LaunchState::Withdrawn;
+                if !self.online() || self.link.restoring {
+                    self.notice = Some(self.text().start_withdrawn.as_str().into());
+                    return;
+                }
+            }
+        }
+        if action == "stop-task" {
+            if self.sessions.get(&session_id).is_some_and(|session| session.status == SessionStatus::Stopping) { return; }
+            if let Some(session) = self.sessions.get(&session_id).filter(|session| session.status == SessionStatus::Running && session.started_ms != 0) {
+                if let Some(pid) = session.pid {
+                    if self.link.stops.len() >= PENDING_LIMIT && !self.link.stops.contains_key(&session_id) {
+                        self.notice = Some(self.text().stop_queue_full.as_str().into());
+                        return;
+                    }
+                    let confirmed = self.online() && !self.link.restoring;
+                    self.link.stops.entry(session_id).or_insert(StopIntent { pid, started_ms: session.started_ms, confirmed, sent: false });
+                    self.notice = Some(self.text().stop_waiting.as_str().into());
+                    self.flush_stops();
+                    return;
+                }
+            }
+        }
+        let message = match action { "restart-task" => ClientMsg::Restart { session_id }, "stop-task" => ClientMsg::Stop { session_id }, _ => ClientMsg::Kill { session_id } };
+        if let Err(error) = self.send(&message) { self.record_io(match action{"restart-task"=>Operation::Restart,"stop-task"=>Operation::Stop,_=>Operation::Kill},error); }
+    }
+
+    fn flush_launch_stops(&mut self) -> bool {
+        if self.link.restoring || !self.online() { return false; }
+        let requests: Vec<_> = self.link.sent_starts.iter().filter_map(|(id, start)| match (&start.state, &start.message) {
+            (LaunchState::StopObserved, ClientMsg::SpawnGroup { receipt: Some(receipt), .. }) => Some((id.clone(), receipt.clone())),
+            _ => None,
+        }).collect();
+        let mut changed = false;
+        for (session_id, receipt) in requests {
+            if let Err(error) = self.send(&ClientMsg::StopLaunch { session_id: session_id.clone(), receipt }) {
+                self.record_io(Operation::Stop, error);
+                break;
+            }
+            if let Some(start) = self.link.sent_starts.get_mut(&session_id) { start.state = LaunchState::StopSent; }
+            self.notice = Some(self.text().stop_sent.as_str().into());
+            changed = true;
+        }
+        changed
+    }
+
+    fn flush_starts(&mut self) -> bool {
+        if self.link.restoring || !self.online() { return false; }
+        let mut changed = false;
+        while let Some(request) = self.link.pending.pop_front() {
+            changed = true;
+            if let Err((request, error)) = self.send_start(request) {
+                self.link.pending.push_front(request);
+                self.record_io(Operation::Start, error);
+                break;
+            }
+        }
+        changed
+    }
+
+    fn observe_stop(&mut self, session: &SessionInfo) {
+        let Some(intent) = self.link.stops.get_mut(&session.session_id) else { return; };
+        if intent.matches(session) && session.status == SessionStatus::Running {
+            intent.confirmed = true;
+        } else {
+            let requested = intent.matches(session) && session.status == SessionStatus::Stopping
+                || intent.sent && !session.status.live();
+            self.link.stops.remove(&session.session_id);
+            self.notice = Some(if requested { self.text().stop_sent } else { self.text().stop_expired }.as_str().into());
+        }
+    }
+
+    fn observe_start(&mut self, session: &SessionInfo) {
+        let Some(start) = self.link.sent_starts.get_mut(&session.session_id) else { return; };
+        if matches!(start.state, LaunchState::StopPending | LaunchState::StopObserved | LaunchState::StopSent)
+            && matches!(session.status, SessionStatus::Pending | SessionStatus::Running) {
+            if start.state == LaunchState::StopPending { start.state = LaunchState::StopObserved; }
+        } else {
+            self.link.sent_starts.remove(&session.session_id);
+        }
+    }
+
+    fn clear_daemon_link(&mut self) {
+        self.link.connection = None;
+        self.link.receiving_sessions = false;
+        for window in &mut self.windows { window.pane.follow_session_end = false; }
+        self.link.launch_epoch = None;
+        self.link.archive_request |= std::mem::take(&mut self.link.archive_restore);
+        for intent in self.link.stops.values_mut() { intent.confirmed = false; intent.sent = false; }
+        for start in self.link.sent_starts.values_mut() {
+            if matches!(start.state, LaunchState::StopObserved | LaunchState::StopSent) { start.state = LaunchState::StopPending; }
+        }
+        self.link.replaying.clear();
+        self.fleet.clear();
+        self.agent_jobs_current = false;
+    }
+
+    fn finish_unconfirmed_start(&mut self, tui: &mut Tui, id: &str, status: SessionStatus, detail: Option<&str>) {
+        if let Some(mut info) = self.sessions.get(id).cloned() {
+            info.status = status;
+            if status == SessionStatus::Exited { info.code = Some(130); }
+            info.ended_ms = Some(dashboard_wire::ipc::now_ms());
+            self.update_session(tui, info);
+            if let (Some(detail), Some(index)) = (detail, self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == id))) {
+                self.feed(tui, index, detail);
+            }
+        }
+    }
+
+    /// 📥️ Folds a durable preference event into the live view: language, appearance, keymap and launchers.
+    fn adopt_preference(&mut self, tui: &mut Tui, change: &Change) {
+        self.preferences.apply(change);
+        self.locale = self.preferences.locale().expect("resolved preference language");
+        self.set_appearance(tui, self.preferences.appearance == "light");
+        let (keymap, problems) = self.preferences.keymap();
+        self.keymap = keymap;
+        self.notice = Some(problems.first().map_or_else(|| self.text().prefs_saved.as_str().to_string(), |problem| self.text().prefs_keymap_problem.fill(&[("problem", problem)]).into_string()));
+        for window in &mut self.windows {
+            let (Body::Launcher(launcher), Some(node)) = (&mut window.body, window.tree) else { continue };
+            launcher.set_locale(self.locale);
+            launcher.set_preferences(self.preferences.clone());
+            let mut found = tui.scene.node_mut(node);
+            if let Some(WidgetState::Tree(tree)) = found.widget() { *tree = launcher.rebuild_tree(Some(tree)); }
+        }
+        self.remount(tui);
+    }
 }
-// #endregion 🔖️Discovery

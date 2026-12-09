@@ -12,8 +12,8 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
-use crate::modes::view;
-use crate::modes::view::windows::{checks, diagrams, viewport};
+use crate::modes::view::windows::{diagrams, signature, viewport};
+use semio_s_plugin_norm_app_surface::{StandardWindow, StandardWindows};
 use semio_s_artifact_norm_en1993_model::En1993Snapshot;
 use semio_s_artifact_norm_en1993_model::{EN1993_DIALECT, EN1993_DOCUMENT_SCHEMA};
 use semio_plugin::{ArtifactView, ArtifactViewer, ConfigView, Fault, NoConfig, NoConfigMutation, NoPresence, NoPresenceMutation, ViewEmit, Viewer};
@@ -33,7 +33,7 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_en1
 
 semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(En1993ViewBoundedCommandJobFactory, En1993Viewer);
 
-semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1993Viewer, En1993ViewCommand, owner = "norm-eurocode-structural", variant = "en1993", report = |d: &En1993Snapshot| semio_s_artifact_norm_en1993_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET).0, scene = |d: &En1993Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1993_scene::live_scene_of(d, r), diagrams = |d: &En1993Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1993", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1993_scene::diagrams(d, r, focus)).to_vec());
+semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1993Viewer, En1993ViewCommand, owner = "norm-eurocode-structural", variant = "en1993", report = |d: &En1993Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1993_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1993_inferences::live::progress(request.owner())), scene = |d: &En1993Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1993_scene::live_scene_of(d, r), diagrams = |d: &En1993Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1993", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1993_scene::diagrams(d, r, focus)).to_vec());
 //#endregion 🔖️Command
 
 //#region 🔖️Viewer
@@ -135,10 +135,16 @@ impl ArtifactViewer for En1993Viewer {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+        let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
         match body_key {
-            viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
-            diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
-            checks::BODY_CHECKS => checks::render(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, checks::BODY_CHECKS), view_state.locale).map(semio_plugin::built_to_component_tree),
+            viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+            diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+            key if StandardWindows::viewer("en1993").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1993_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1993_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+            _ if signature::of_body(body_key).is_some() => {
+                let window = signature::of_body(body_key).expect("a signature body");
+                let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1993_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1993_inferences::live::progress(request.owner()));
+                signature::render(window, doc.snapshot, &report, None, &semio_plugin::TreeWindows::for_body(view_state, body_key), view_state.locale).map(semio_plugin::built_to_component_tree)
+            }
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -147,20 +153,23 @@ impl ArtifactViewer for En1993Viewer {
 
 //#region 🔖️Manifest
 pub fn create_en1993_viewer() -> semio_plugin::AppDefinition {
-    Viewer::builder(EN1993_DIALECT)
+    let workspace = handcrafted::workspace(true);
+    workspace.register(true);
+    let builder = Viewer::builder(EN1993_DIALECT)
         .document(["semio", "norm", "en1993"])
         .interaction(semio_s_plugin_norm_app_surface::viewer_interaction_definition("en1993"))
         .utility(semio_s_plugin_norm_app_surface::transform_utility_definition())
         .icon_id("check-circle")
-        .mode_def(view::definition())
-        .default_mode_id(semio_s_plugin_norm_app_surface::MODE_VIEW)
+        .default_mode_id(workspace.default_mode_id())
         .window_kind_def(viewport::definition())
-        .window_kind_def(checks::definition())
+        .window_kind_def(StandardWindows::viewer("en1993").definition(StandardWindow::Checks, true))
         .window_kind_def(diagrams::definition())
-        .default_layout(view::layout())
-        .named_layout(semio_s_plugin_norm_app_surface::view_named_layout("en1993", "desktop"))
-        .named_layout(semio_s_plugin_norm_app_surface::view_named_layout("en1993", "mobile"))
-        .named_layout(semio_s_plugin_norm_app_surface::view_named_layout("en1993", "tablet"))
+        .window_kind_def(signature::definition(&signature::WINDOWS[0]))
+        .window_kind_def(signature::definition(&signature::WINDOWS[1]))
+        .window_kind_def(signature::definition(&signature::WINDOWS[2]))
+        .default_layout(workspace.default_layout());
+    let builder = workspace.mode_definitions().into_iter().fold(builder, |builder, mode| builder.mode_def(mode));
+    workspace.named_layouts().into_iter().fold(builder, |builder, layout| builder.named_layout(layout))
         .action_with(
             semio_plugin::ActionDefinition::new_catalog("viewportAct", semio_ui_locale::LocalizedLabel::native("Viewport Action", "Viewport-Aktion"), semio_plugin::ActionKind::View).with_args(vec![
                 semio_plugin::ActionArgDef::text("action", semio_ui_locale::LocalizedLabel::native("Action", "Aktion")),
@@ -178,6 +187,10 @@ pub fn create_en1993_viewer() -> semio_plugin::AppDefinition {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🖐️handcrafted/🦀️.rs"]
+mod handcrafted_tests;
 //#endregion 🧪️Tests
 
 //#region 🪢️Mounts
@@ -186,6 +199,8 @@ pub mod config {
     #[path = "🎚️config/🧬️schema/🦀️.rs"]
     pub mod schema;
 }
+#[path = "../🖐️handcrafted/🦀️.rs"]
+pub mod handcrafted;
 #[path = "."]
 pub mod modes {
     #[path = "🎭️modes/👁️view/🦀️.rs"]

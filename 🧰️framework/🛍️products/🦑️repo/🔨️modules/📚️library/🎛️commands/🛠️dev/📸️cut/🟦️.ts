@@ -5,9 +5,11 @@ import {lstat,readdir,realpath} from "node:fs/promises";
 import {requireIssuedResourceControlDescendantV1,requireIssuedResourceControlRefinementV1,scriptInvocationEnvironment,withIssuedResourceControlV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "@semio-tech/process/routing";
 import {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,writeOwnedCommandChannelV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1} from "@semio-tech/process/execution";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {captureCheckoutSnapshotV1,checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {captureCheckoutSnapshotV1,checkoutSnapshotBaseOfV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {readOwnedBuildInvocationV1} from "../../../🏗️build/📥️caller/🟦️.ts";
 import {rootDevPlaygroundRequestV1} from "../🌱️birth/📨️playground-request/🟦️.ts";
+import {sourceCutResumeArgumentsV1} from "../🌱️birth/📸️cut-flag/🟦️.ts";
+import {registerRestartResumptionV1} from "../../../🏗️build/🧷️format-stamps/🔄️reexec/🟨️.mjs";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import wireSchema from "./🧬️schema/📨️child.json" with {type:"json"};
@@ -19,9 +21,10 @@ import {repositoryCachePartitionRootDataV1} from "../../../⚡️caching/💾️
 import {isGeneratedDirectoryName} from "../../../⚡️caching/🟦️.ts";
 import {preparationCutRetryErrorV1,type PreparationCutRetryV1} from "./🔁️retry/🟦️.ts";
 import {sameWorkspaceCheckoutV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
+import { refuseDevV1 } from "../📖️texts/🟦️.ts";
 
 export type PlaygroundSourceCutV1=Readonly<{version:1;sourceRoot:string;sourceDigest:string}>;
-const cuts=new WeakMap<object,Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;workspace:string;argv:readonly string[]}>>();
+const cuts=new WeakMap<object,Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;workspace:string;argv:readonly string[];retained:boolean}>>();
 const receivedCuts=new WeakMap<object,Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl}>>();
 const receivedRoots=new WeakMap<object,string>();
 const receivedDemands=new WeakMap<object,Readonly<{name:string;endpoint:string;secret:string}>>();
@@ -29,9 +32,9 @@ const overlays=new WeakMap<object,Readonly<{invocation:ScriptInvocation;control:
 
 /** 🛂️ Requires the actual cut held by this exact live Original. */
 export function requireOwnedPlaygroundSourceCutV1(invocation:ScriptInvocation,value:unknown):PlaygroundSourceCutV1{
- if(!value||typeof value!=="object")throw Error("Actual held playground source cut required");
+ if(!value||typeof value!=="object")throw refuseDevV1("invalid","cut.actual-held-playground-source-cut-required");
  const owner=cuts.get(value);
- if(!owner||owner.invocation!==invocation)throw Error("Actual held playground source cut required");
+ if(!owner||owner.invocation!==invocation)throw refuseDevV1("invalid","cut.actual-held-playground-source-cut-required");
  checkResourceLeaseControl(owner.control);
  return value as PlaygroundSourceCutV1;
 }
@@ -47,44 +50,45 @@ export function requireOwnedPlaygroundSourceCutControlV1(invocation:ScriptInvoca
 export function requireOwnedPlaygroundSourceCutRequestV1(invocation:ScriptInvocation,value:unknown){
  const cut=requireOwnedPlaygroundSourceCutV1(invocation,value);
  const request=rootDevPlaygroundRequestV1(cuts.get(cut)!.argv);
- if(!request?.sourceCut)throw Error("Exact held playground request required");
+ if(!request?.sourceCut)throw refuseDevV1("invalid","cut.exact-held-playground-request-required");
  return request;
 }
 
 /** 📌️ Identifies a cut explicitly selected by digest in its owning Original. */
 export function isRetainedPlaygroundSourceCutV1(invocation:ScriptInvocation,value:unknown):boolean{
- requireOwnedPlaygroundSourceCutV1(invocation,value);return rootDevPlaygroundRequestV1(cuts.get(value as object)!.argv)?.sourceCutDigest!==undefined;
+ requireOwnedPlaygroundSourceCutV1(invocation,value);return cuts.get(value as object)!.retained;
 }
 
-async function captureOwnedPlaygroundSourceCutV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,digest?:string,selected?:ReadonlySet<string>):Promise<PlaygroundSourceCutV1>{
+async function captureOwnedPlaygroundSourceCutV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,digest?:string,selected?:ReadonlySet<string>,borrow:boolean=false):Promise<PlaygroundSourceCutV1>{
  checkResourceLeaseControl(control);
  const excluded=new Set(checkoutSnapshotProtocolV1().excludeRootEntries),rootEntries=async()=>playgroundSourceEntriesV1(await readdir(workspace),excluded);
- const entries=await rootEntries();checkResourceLeaseControl(control);
- if(!checkoutSnapshotProtocolV1().generatedOutputLinkDirectories.every(isGeneratedDirectoryName))throw Error("Generated output link policy required");
+ const entries=borrow?[]:await rootEntries();checkResourceLeaseControl(control);
+ if(!checkoutSnapshotProtocolV1().generatedOutputLinkDirectories.every(isGeneratedDirectoryName))throw refuseDevV1("invalid","cut.generated-output-link-policy-required");
  const dependencyRoot=repositoryCachePartitionRootDataV1(workspace,"dependencies");
  const request=rootDevPlaygroundRequestV1(argv);
  const settle=digest===undefined&&request?.variant==="stdio-xlsx"&&request.renderer==="react"&&request.profile==="prototype"&&!request.sourceCutDigest&&!request.sourceCutComponent&&selected?(await import("./🔒️xlsx-lock-scope.ts")).xlsxSnapshotLockSettlerV1(workspace,selected,request.publishedEmitter!==undefined):undefined;
- const snapshot=digest===undefined?await captureCheckoutSnapshotV1({workspace,entries,...settle?{settle}:{},omitGeneratedOutputLinks:true,omitGeneratedDependencyBindingLink:path=>isJavascriptDependencyStageLinkV1(workspace,dependencyRoot,path),signal:control.signal,onProgress:()=>{checkResourceLeaseControl(control);}}):await (async()=>{const id=checkoutSnapshotIdV1(digest),root=join(checkoutSnapshotBaseV1(workspace),id);await holdCheckoutSnapshotV1(workspace,id);const proof=await requireCheckoutSnapshotRootV1(root,workspace);if(proof.digest!==digest)throw Error("Retained playground source digest changed");const protocol=checkoutSnapshotProtocolV1(),heldEntries=playgroundSourceEntriesV1(await readdir(root),excluded,new Set([protocol.receiptName,protocol.rowsName]));if(JSON.stringify(entries)!==JSON.stringify(heldEntries))throw Error("Retained playground source root entries differ");const verified=await verifyCheckoutSnapshotV1(root,{signal:control.signal,strictLinks:true,onProgress:()=>{checkResourceLeaseControl(control);}});if(!verified.ok||verified.digest!==digest)throw Error("Retained playground source verification failed");return{root,digest};})();
- if(JSON.stringify(entries)!==JSON.stringify(await rootEntries()))throw Error("Playground source root entries changed during capture");
+ const snapshot=digest===undefined?await captureCheckoutSnapshotV1({workspace,entries,churn:"tolerant",...settle?{settle}:{},omitGeneratedOutputLinks:true,omitGeneratedDependencyBindingLink:path=>isJavascriptDependencyStageLinkV1(workspace,dependencyRoot,path),signal:control.signal,onProgress:()=>{checkResourceLeaseControl(control);}}):await (async()=>{const id=checkoutSnapshotIdV1(digest),root=join(checkoutSnapshotBaseOfV1(workspace,id),id);await holdCheckoutSnapshotV1(workspace,id);const proof=await requireCheckoutSnapshotRootV1(root,workspace);if(proof.digest!==digest)throw refuseDevV1("failed","cut.retained-playground-source-digest-changed");const protocol=checkoutSnapshotProtocolV1(),heldEntries=playgroundSourceEntriesV1(await readdir(root),excluded,new Set([protocol.receiptName,protocol.rowsName]));if(!borrow&&JSON.stringify(entries)!==JSON.stringify(heldEntries))throw refuseDevV1("invalid","cut.retained-playground-source-root-entries-differ");const verified=await verifyCheckoutSnapshotV1(root,{signal:control.signal,strictLinks:true,onProgress:()=>{checkResourceLeaseControl(control);}});if(!verified.ok||verified.digest!==digest)throw refuseDevV1("failed","cut.retained-playground-source-verification-failed");return{root,digest};})();
+ if(!borrow&&JSON.stringify(entries)!==JSON.stringify(await rootEntries()))throw refuseDevV1("failed","cut.playground-source-root-entries-changed-during-capture");
  checkResourceLeaseControl(control);
  const proof=await requireCheckoutSnapshotRootV1(snapshot.root,workspace);
- if(proof.digest!==snapshot.digest)throw Error("Captured playground source digest changed");
+ if(proof.digest!==snapshot.digest)throw refuseDevV1("failed","cut.captured-playground-source-digest-changed");
  const cut=Object.freeze({version:1 as const,sourceRoot:snapshot.root,sourceDigest:proof.digest});
- if(validateJsonSchemaSubset(schema,cut).length)throw Error("Closed playground source cut required");
- cuts.set(cut,{invocation,control,workspace:resolve(workspace),argv:Object.freeze([...argv])});return cut;
+ registerRestartResumptionV1("playground-source-cut",argv=>sourceCutResumeArgumentsV1(argv,cut.sourceDigest),pid=>holdCheckoutSnapshotV1(workspace,checkoutSnapshotIdV1(cut.sourceDigest),process.env,pid));
+ if(validateJsonSchemaSubset(schema,cut).length)throw refuseDevV1("invalid","cut.closed-playground-source-cut-required");
+ cuts.set(cut,{invocation,control,workspace:resolve(workspace),argv:Object.freeze([...argv]),retained:digest!==undefined});return cut;
 }
 
 function requirePlaygroundCutRequestV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[]):void{
  const request=rootDevPlaygroundRequestV1(argv);
- if(!request?.sourceCut)throw Error("Exact React playground source cut request required");
+ if(!request?.sourceCut)throw refuseDevV1("invalid","cut.exact-react-playground-source-cut-request-required");
  const original=readOwnedBuildInvocationV1(workspace,invocation,argv);
- if(original.buildMode!==request.profile||!sameWorkspaceCheckoutV1(original,workspace))throw Error("Original playground source and profile required");
+ if(original.buildMode!==request.profile||!sameWorkspaceCheckoutV1(original,workspace))throw refuseDevV1("invalid","cut.original-playground-source-and-profile-required");
 }
 
 /** 📸️ Retains one observed checkout cut inside the exact issued React s request. */
 export async function withOwnedPlaygroundSourceCutV1<T>(workspace:string,invocation:ScriptInvocation,argv:readonly string[],body:(cut:PlaygroundSourceCutV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  requirePlaygroundCutRequestV1(workspace,invocation,argv);
- if(rootDevPlaygroundRequestV1(argv)?.sourceCutDigest)throw Error("Retained playground cut requires a held preparation batch");
+ if(rootDevPlaygroundRequestV1(argv)?.sourceCutDigest)throw refuseDevV1("failed","cut.retained-playground-cut-requires-a-held-preparation");
  return withIssuedResourceControlV1(invocation,"dev:playground:source-cut",0,async control=>{
   const cut=await captureOwnedPlaygroundSourceCutV1(workspace,invocation,argv,control);
   try{
@@ -105,17 +109,17 @@ export async function withOwnedPlaygroundPreparedCutV1<P,T>(workspace:string,inv
  const outcome=await withIssuedResourceControlV1(invocation,"dev:playground:source-cut",0,async control=>{
   let cut:PlaygroundSourceCutV1|undefined,capturing=false;
   const capture:CapturePreparedCutV1=async(held,batch,batchControl,selected)=>{
-   if(cut||capturing)throw Error("One prepared source cut required");capturing=true;
+   if(cut||capturing)throw refuseDevV1("invalid","cut.one-prepared-source-cut-required");capturing=true;
    try{
    requireIssuedResourceControlRefinementV1(control,batchControl);
    const {requirePendingCargoPreparationBatchV1,requireHeldCargoPreparationV1}=await import("../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts");
    requirePendingCargoPreparationBatchV1(batch,held,batchControl);
-   if(held.some(item=>resolve(requireHeldCargoPreparationV1(item,batchControl).root)!==resolve(workspace)))throw Error("Prepared cut batch workspace mismatch");
+   if(held.some(item=>resolve(requireHeldCargoPreparationV1(item,batchControl).root)!==resolve(workspace)))throw refuseDevV1("invalid","cut.prepared-cut-batch-workspace-mismatch");
    cut=await captureOwnedPlaygroundSourceCutV1(workspace,invocation,argv,control,rootDevPlaygroundRequestV1(argv)?.sourceCutDigest,selected);
    requirePendingCargoPreparationBatchV1(batch,held,batchControl);return cut;
    }catch(error){capturing=false;throw error;}
   };
-  try{const proof=await prepare(control,capture);const retry=preparationCutRetryErrorV1(proof);if(retry)return {retry} as const;if(!cut)throw Error("Prepared source cut was not captured");requireOwnedPlaygroundSourceCutV1(invocation,cut);const result=await body(cut,control,proof as P);checkResourceLeaseControl(control);return {result} as const;}finally{if(cut)cuts.delete(cut);}
+  try{const proof=await prepare(control,capture);const retry=preparationCutRetryErrorV1(proof);if(retry)return {retry} as const;if(!cut)throw refuseDevV1("invalid","cut.prepared-source-cut-was-not-captured");requireOwnedPlaygroundSourceCutV1(invocation,cut);const result=await body(cut,control,proof as P);checkResourceLeaseControl(control);return {result} as const;}finally{if(cut)cuts.delete(cut);}
  });
  if("retry" in outcome)throw outcome.retry;return outcome.result;
 }
@@ -124,9 +128,9 @@ export type PlaygroundSourceOverlayV1=Readonly<{version:1;root:string;sourceDige
 
 /** 🛂️ Requires the actual overlay retained by this exact live Original. */
 export function requireOwnedPlaygroundSourceOverlayV1(invocation:ScriptInvocation,value:unknown):PlaygroundSourceOverlayV1{
- if(!value||typeof value!=="object")throw Error("Actual held playground source overlay required");
+ if(!value||typeof value!=="object")throw refuseDevV1("invalid","cut.actual-held-playground-source-overlay-required");
  const owner=overlays.get(value);
- if(!owner||owner.invocation!==invocation)throw Error("Actual held playground source overlay required");
+ if(!owner||owner.invocation!==invocation)throw refuseDevV1("invalid","cut.actual-held-playground-source-overlay-required");
  checkResourceLeaseControl(owner.control);return value as PlaygroundSourceOverlayV1;
 }
 
@@ -134,15 +138,15 @@ export type RetainedPlaygroundPreparationOverlayV1=Readonly<{version:1;workspace
 /** 🔏️ Requires the exact live issued cut and overlay under the original preparation control. */
 export function requireRetainedPlaygroundPreparationOverlayV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl):RetainedPlaygroundPreparationOverlayV1{
  requireOwnedPlaygroundSourceCutControlV1(invocation,cut,control);requireOwnedPlaygroundSourceOverlayV1(invocation,overlay);
- const owner=overlays.get(overlay);if(!owner||owner.invocation!==invocation||owner.cut!==cut||!isRetainedPlaygroundSourceCutV1(invocation,cut)||overlay.sourceDigest!==cut.sourceDigest)throw Error("Exact retained playground preparation overlay required");
+ const owner=overlays.get(overlay);if(!owner||owner.invocation!==invocation||owner.cut!==cut||!isRetainedPlaygroundSourceCutV1(invocation,cut)||overlay.sourceDigest!==cut.sourceDigest)throw refuseDevV1("invalid","cut.exact-retained-playground-preparation-overlay-required");
  requireIssuedResourceControlRefinementV1(owner.control,control);const workspace=cuts.get(cut)!.workspace;
- const result=Object.freeze({version:1 as const,workspace,sourceRoot:cut.sourceRoot,sourceDigest:cut.sourceDigest,overlayRoot:overlay.root});if(validateJsonSchemaSubset(preparationOverlaySchema,result).length)throw Error("Closed retained preparation overlay facts required");return result;
+ const result=Object.freeze({version:1 as const,workspace,sourceRoot:cut.sourceRoot,sourceDigest:cut.sourceDigest,overlayRoot:overlay.root});if(validateJsonSchemaSubset(preparationOverlaySchema,result).length)throw refuseDevV1("invalid","cut.closed-retained-preparation-overlay-facts-required");return result;
 }
 
 /** 🪪️ Rechecks physical cut and overlay identity while their issued custody remains live. */
 export async function recheckRetainedPlaygroundPreparationOverlayV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl):Promise<RetainedPlaygroundPreparationOverlayV1>{
- const facts=requireRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control),owner=overlays.get(overlay)!,identity=await lstat(overlay.root,{bigint:true});if(!identity.isDirectory()||identity.isSymbolicLink()||identity.dev!==owner.dev||identity.ino!==owner.ino)throw Error("Retained preparation overlay inode changed");
- const snapshot=await requireCheckoutSnapshotRootV1(cut.sourceRoot,facts.workspace);if(snapshot.digest!==cut.sourceDigest)throw Error("Retained preparation snapshot changed");requireRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);return facts;
+ const facts=requireRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control),owner=overlays.get(overlay)!,identity=await lstat(overlay.root,{bigint:true});if(!identity.isDirectory()||identity.isSymbolicLink()||identity.dev!==owner.dev||identity.ino!==owner.ino)throw refuseDevV1("failed","cut.retained-preparation-overlay-inode-changed");
+ const snapshot=await requireCheckoutSnapshotRootV1(cut.sourceRoot,facts.workspace);if(snapshot.digest!==cut.sourceDigest)throw refuseDevV1("failed","cut.retained-preparation-snapshot-changed");requireRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);return facts;
 }
 
 /** 🪞️ Retains a private source copy and its bound dependencies through the consumer. */
@@ -160,14 +164,14 @@ export async function withOwnedPlaygroundSourceOverlayV1<T>(invocation:ScriptInv
  requireOwnedPlaygroundSourceCutV1(invocation,cut);const owner=cuts.get(cut)!;
  requireIssuedResourceControlRefinementV1(owner.control,phase);
  const proof=await requireCheckoutSnapshotRootV1(cut.sourceRoot,owner.workspace);
- if(proof.digest!==cut.sourceDigest)throw Error("Actual held source cut required");
+ if(proof.digest!==cut.sourceDigest)throw refuseDevV1("invalid","cut.actual-held-source-cut-required");
  const {withShortLandSourceOverlayV1}=await import("./🪟️overlay/📏️short/🟦️.ts");
  const {materializePlaygroundSourceOverlayV1}=await import("./🪟️overlay/🟦️.ts");
- return withShortLandSourceOverlayV1(owner.workspace,cut.sourceRoot,proof.bytes,phase,async root=>{
-  if(root.length>160)throw Error("Bounded playground overlay root required");
+ return withShortLandSourceOverlayV1(owner.workspace,cut.sourceRoot,{bytes:proof.bytes,files:proof.files},phase,async root=>{
+  if(root.length>160)throw refuseDevV1("invalid","cut.bounded-playground-overlay-root-required");
   await materializePlaygroundSourceOverlayV1(owner.workspace,cut.sourceRoot,cut.sourceDigest,root,phase);
   requireOwnedPlaygroundSourceCutV1(invocation,cut);
-  const identity=await lstat(root,{bigint:true});if(!identity.isDirectory()||identity.isSymbolicLink())throw Error("Actual playground overlay directory required");
+  const identity=await lstat(root,{bigint:true});if(!identity.isDirectory()||identity.isSymbolicLink())throw refuseDevV1("invalid","cut.actual-playground-overlay-directory-required");
   const overlay=Object.freeze({version:1 as const,root,sourceDigest:cut.sourceDigest});overlays.set(overlay,{invocation,control:phase,cut,dev:identity.dev,ino:identity.ino});
   try{return await body(overlay,phase);}finally{overlays.delete(overlay);}
  });
@@ -175,11 +179,22 @@ export async function withOwnedPlaygroundSourceOverlayV1<T>(invocation:ScriptInv
 
 /** 🪟️ Borrows the explicitly requested immutable cut and its verified writable preparation overlay. */
 export async function withRetainedPlaygroundPreparationOverlayV1<T>(workspace:string,invocation:ScriptInvocation,argv:readonly string[],body:(cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
- requirePlaygroundCutRequestV1(workspace,invocation,argv);const digest=rootDevPlaygroundRequestV1(argv)?.sourceCutDigest;if(!digest||typeof body!=="function")throw Error("Explicit retained playground preparation request required");
+ requirePlaygroundCutRequestV1(workspace,invocation,argv);const digest=rootDevPlaygroundRequestV1(argv)?.sourceCutDigest;if(!digest||typeof body!=="function")throw refuseDevV1("invalid","cut.explicit-retained-playground-preparation-request-require");
+ return withRetainedPreparationOverlayV1(workspace,invocation,argv,digest,true,body);
+}
+
+/** 🪟️ Borrows one retained immutable cut by its exact digest and its verified writable preparation overlay without capturing or comparing the live root: only the digest, receipt and rows identity of the cut count, so a cut older than any live edit stays borrowable.
+ * @see ../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts the retained bridge that prepares inside the overlay */
+export function withRetainedSourceCutPreparationOverlayV1<T>(workspace:string,invocation:ScriptInvocation,argv:readonly string[],digest:string,body:(cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{return withRetainedPreparationOverlayV1(workspace,invocation,argv,digest,false,body);}
+
+/** 🪟️ Borrows the retained cut and its overlay, comparing the live root entries only when `live`.
+ * @see ../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts the retained bridge that prepares inside the overlay */
+async function withRetainedPreparationOverlayV1<T>(workspace:string,invocation:ScriptInvocation,argv:readonly string[],digest:string,live:boolean,body:(cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+ if(!/^[a-f0-9]{64}$/.test(digest)||typeof body!=="function")throw refuseDevV1("invalid","cut.explicit-retained-playground-preparation-request-require");
  return withIssuedResourceControlV1(invocation,"dev:playground:retained-preparation",0,async control=>{
-  const root=join(checkoutSnapshotBaseV1(workspace),checkoutSnapshotIdV1(digest));
+  const root=join(checkoutSnapshotBaseOfV1(workspace,checkoutSnapshotIdV1(digest)),checkoutSnapshotIdV1(digest));
   return withExistingCheckoutSnapshotV1(workspace,root,control.signal,async snapshot=>{
-   if(snapshot.digest!==digest)throw Error("Exact retained playground preparation snapshot required");const cut=await captureOwnedPlaygroundSourceCutV1(workspace,invocation,argv,control,digest);
+   if(snapshot.digest!==digest)throw refuseDevV1("invalid","cut.exact-retained-playground-preparation-snapshot-required");const cut=await captureOwnedPlaygroundSourceCutV1(workspace,invocation,argv,control,digest,undefined,!live);
    try{return await withOwnedPlaygroundSourceOverlayV1(invocation,cut,control,async(overlay,phase)=>{await recheckRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,phase);const result=await body(cut,overlay,phase);await recheckRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,phase);checkResourceLeaseControl(phase);return result;});}finally{cuts.delete(cut);}
   });
  });
@@ -194,18 +209,18 @@ export async function withOwnedPlaygroundOverlayChildV1(invocation:ScriptInvocat
 export async function withOwnedPlaygroundOverlayChildV1<T>(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl,consumer:PlaygroundOverlayConsumerV1<T>,demand?:PlaygroundDemandGrantV1){
  requireOwnedPlaygroundSourceCutV1(invocation,cut);requireOwnedPlaygroundSourceOverlayV1(invocation,overlay);
  const cutOwner=cuts.get(cut)!,overlayOwner=overlays.get(overlay)!;
- if(overlayOwner.cut!==cut||overlay.sourceDigest!==cut.sourceDigest)throw Error("Exact original playground overlay cut required");
+ if(overlayOwner.cut!==cut||overlay.sourceDigest!==cut.sourceDigest)throw refuseDevV1("invalid","cut.exact-original-playground-overlay-cut-required");
  requireIssuedResourceControlRefinementV1(overlayOwner.control,control);
  const demandCheck=demand?(await import("../🎮️playground/🧩️demand/🏭️producer/🟦️.ts")).requirePreparedComponentDemandChannelV1:undefined;
  if(demand)demandCheck!(invocation,cut,demand.proof,demand.channel);
- const recheck=async()=>{requireOwnedPlaygroundSourceOverlayV1(invocation,overlay);const row=await lstat(overlay.root,{bigint:true});if(!row.isDirectory()||row.isSymbolicLink()||row.dev!==overlayOwner.dev||row.ino!==overlayOwner.ino)throw Error("Held playground overlay inode changed");};
- await recheck();const original=readOwnedBuildInvocationV1(cutOwner.workspace,invocation,cutOwner.argv),proof=await requireCheckoutSnapshotRootV1(cut.sourceRoot,cutOwner.workspace);if(proof.digest!==cut.sourceDigest)throw Error("Held playground source proof changed");
+ const recheck=async()=>{requireOwnedPlaygroundSourceOverlayV1(invocation,overlay);const row=await lstat(overlay.root,{bigint:true});if(!row.isDirectory()||row.isSymbolicLink()||row.dev!==overlayOwner.dev||row.ino!==overlayOwner.ino)throw refuseDevV1("failed","cut.held-playground-overlay-inode-changed");};
+ await recheck();const original=readOwnedBuildInvocationV1(cutOwner.workspace,invocation,cutOwner.argv),proof=await requireCheckoutSnapshotRootV1(cut.sourceRoot,cutOwner.workspace);if(proof.digest!==cut.sourceDigest)throw refuseDevV1("failed","cut.held-playground-source-proof-changed");
  const args=[join(overlay.root,"📜️script.ts"),...cutOwner.argv];
  const options={control,env:scriptInvocationEnvironment(invocation,process.env),output:{maximumBytes:Math.min(65536,original.native.transport.maximumBytes),maximumLines:Math.min(512,original.native.transport.maximumLines)}};
  const handshake=async(channel:OwnedCommandChannelV1)=>{
-  const line=await readOwnedCommandChannelLineV1(channel);if(line===null||line.length>1024)throw Error("Bounded playground child hello required");
-  const hello=JSON.parse(line) as {version:1;kind:"hello";pid:number;nonce:string};if(validateJsonSchemaSubset(wireSchema.definitions.Hello,hello).length||hello.pid!==channel.pid)throw Error("Exact playground child hello required");
-  await recheck();requireOwnedPlaygroundSourceCutV1(invocation,cut);if(demand)demandCheck!(invocation,cut,demand.proof,demand.channel);if("sinks" in consumer)await streamOwnedCommandChannelV1(channel,consumer.sinks);const frame={version:1,kind:"cut",parent:process.pid,nonce:hello.nonce,cut,overlayRoot:overlay.root,...demand?{demand:demand.channel}:{}};if(validateJsonSchemaSubset(wireSchema.definitions.Cut,frame).length)throw Error("Closed playground child cut frame required");await writeOwnedCommandChannelV1(channel,{version:1,text:JSON.stringify(frame)+"\n"});
+  const line=await readOwnedCommandChannelLineV1(channel);if(line===null||line.length>1024)throw refuseDevV1("invalid","cut.bounded-playground-child-hello-required");
+  const hello=JSON.parse(line) as {version:1;kind:"hello";pid:number;nonce:string};if(validateJsonSchemaSubset(wireSchema.definitions.Hello,hello).length||hello.pid!==channel.pid)throw refuseDevV1("invalid","cut.exact-playground-child-hello-required");
+  await recheck();requireOwnedPlaygroundSourceCutV1(invocation,cut);if(demand)demandCheck!(invocation,cut,demand.proof,demand.channel);if("sinks" in consumer)await streamOwnedCommandChannelV1(channel,consumer.sinks);const frame={version:1,kind:"cut",parent:process.pid,nonce:hello.nonce,cut,overlayRoot:overlay.root,...demand?{demand:demand.channel}:{}};if(validateJsonSchemaSubset(wireSchema.definitions.Cut,frame).length)throw refuseDevV1("invalid","cut.closed-playground-child-cut-frame-required");await writeOwnedCommandChannelV1(channel,{version:1,text:JSON.stringify(frame)+"\n"});
  };
  if("sinks" in consumer)return withOwnedResidentCommandChannelV1(process.execPath,args,overlay.root,{...options,sinks:consumer.sinks},handshake);
  return withRequestedIssuedResourceControlV1(control,original.native.child.maximumElapsedMilliseconds,childControl=>withOwnedCommandChannelV1(process.execPath,args,overlay.root,{...options,control:childControl},async channel=>{await handshake(channel);return consumer.body(channel);}));
@@ -217,12 +232,12 @@ export async function withOwnedPlaygroundCutChildV1<T>(invocation:ScriptInvocati
  const owner=cuts.get(cut)!;requireIssuedResourceControlRefinementV1(owner.control,control);
  const original=readOwnedBuildInvocationV1(owner.workspace,invocation,owner.argv);
  const proof=await requireCheckoutSnapshotRootV1(cut.sourceRoot,owner.workspace);
- if(proof.digest!==cut.sourceDigest)throw Error("Held playground source proof changed");
+ if(proof.digest!==cut.sourceDigest)throw refuseDevV1("failed","cut.held-playground-source-proof-changed");
  return withOwnedCommandChannelV1(process.execPath,[join(cut.sourceRoot,"📜️script.ts"),...owner.argv],cut.sourceRoot,{control,env:scriptInvocationEnvironment(invocation,process.env),output:{maximumBytes:Math.min(65536,original.native.transport.maximumBytes),maximumLines:Math.min(512,original.native.transport.maximumLines)}},async channel=>{
   const line=await readOwnedCommandChannelLineV1(channel);
-  if(line===null||line.length>1024)throw Error("Bounded playground child hello required");
+  if(line===null||line.length>1024)throw refuseDevV1("invalid","cut.bounded-playground-child-hello-required");
   const hello=JSON.parse(line) as {version:1;kind:"hello";pid:number;nonce:string};
-  if(validateJsonSchemaSubset(wireSchema.definitions.Hello,hello).length||hello.pid!==channel.pid)throw Error("Exact playground child hello required");
+  if(validateJsonSchemaSubset(wireSchema.definitions.Hello,hello).length||hello.pid!==channel.pid)throw refuseDevV1("invalid","cut.exact-playground-child-hello-required");
   requireOwnedPlaygroundSourceCutV1(invocation,cut);checkResourceLeaseControl(control);
   await writeOwnedCommandChannelV1(channel,{version:1,text:JSON.stringify({version:1,kind:"cut",parent:process.pid,nonce:hello.nonce,cut})+"\n"});
   return body(channel);
@@ -232,62 +247,62 @@ export async function withOwnedPlaygroundCutChildV1<T>(invocation:ScriptInvocati
 /** 📥️ Receives the parent's cut through this child's owned input pipe. */
 export async function receiveOwnedPlaygroundCutV1(invocation:ScriptInvocation,argv:readonly string[]):Promise<PlaygroundSourceCutV1>{
  const capabilities=invocation.capabilities as {workspaceRoot?:unknown};
- if(typeof capabilities.workspaceRoot!=="string")throw Error("Original playground workspace required");
+ if(typeof capabilities.workspaceRoot!=="string")throw refuseDevV1("invalid","cut.original-playground-workspace-required");
  const request=rootDevPlaygroundRequestV1(argv),original=readOwnedBuildInvocationV1(capabilities.workspaceRoot,invocation,argv);
- if(!request?.sourceCut||request.profile!==original.buildMode)throw Error("Exact original React playground source cut request required");
+ if(!request?.sourceCut||request.profile!==original.buildMode)throw refuseDevV1("invalid","cut.exact-original-react-playground-source-cut-request");
  const nonce=randomBytes(32).toString("hex");process.stdout.write(JSON.stringify({version:1,kind:"hello",pid:process.pid,nonce})+"\n");
  const line=await new Promise<string>((accept,reject)=>{
   let bytes=Buffer.alloc(0);const clean=()=>{process.stdin.off("data",data);process.stdin.off("end",end);process.stdin.off("error",fail);invocation.control.signal.removeEventListener("abort",abort);process.stdin.pause();};
   const fail=(error:unknown)=>{clean();reject(error);};
-  const data=(chunk:Buffer)=>{if(chunk.length>2048-bytes.length)return fail(Error("Bounded playground cut frame required"));bytes=Buffer.concat([bytes,chunk]);const end=bytes.indexOf(10);if(end<0)return;if(end!==bytes.length-1)return fail(Error("One playground cut frame required"));clean();accept(bytes.subarray(0,end).toString("utf8"));};
-  const end=()=>fail(Error("Playground parent channel closed")),abort=()=>fail(invocation.control.signal.reason);process.stdin.on("data",data);process.stdin.once("end",end);process.stdin.once("error",fail);invocation.control.signal.addEventListener("abort",abort,{once:true});if(invocation.control.signal.aborted)abort();else process.stdin.resume();
+  const data=(chunk:Buffer)=>{if(chunk.length>2048-bytes.length)return fail(refuseDevV1("invalid","cut.bounded-playground-cut-frame-required"));bytes=Buffer.concat([bytes,chunk]);const end=bytes.indexOf(10);if(end<0)return;if(end!==bytes.length-1)return fail(refuseDevV1("invalid","cut.one-playground-cut-frame-required"));clean();accept(bytes.subarray(0,end).toString("utf8"));};
+  const end=()=>fail(refuseDevV1("failed","cut.playground-parent-channel-closed")),abort=()=>fail(invocation.control.signal.reason);process.stdin.on("data",data);process.stdin.once("end",end);process.stdin.once("error",fail);invocation.control.signal.addEventListener("abort",abort,{once:true});if(invocation.control.signal.aborted)abort();else process.stdin.resume();
  });
  const frame=JSON.parse(line) as {parent:number;nonce:string;cut:PlaygroundSourceCutV1;overlayRoot?:string;demand?:Readonly<{name:string;endpoint:string;secret:string}>};
- if(validateJsonSchemaSubset(wireSchema.definitions.Cut,frame).length||frame.parent!==process.ppid||frame.nonce!==nonce)throw Error("Actual playground parent cut required");
+ if(validateJsonSchemaSubset(wireSchema.definitions.Cut,frame).length||frame.parent!==process.ppid||frame.nonce!==nonce)throw refuseDevV1("invalid","cut.actual-playground-parent-cut-required");
  const proof=await requireCheckoutSnapshotRootV1(frame.cut.sourceRoot,original.workspaceRoot);
- if(proof.digest!==frame.cut.sourceDigest)throw Error("Playground child source proof changed");
+ if(proof.digest!==frame.cut.sourceDigest)throw refuseDevV1("failed","cut.playground-child-source-proof-changed");
  const cut=Object.freeze({...frame.cut});
  if(frame.overlayRoot!==undefined){
   const root=await realpath(frame.overlayRoot),cwd=await realpath(process.cwd()),entry=await realpath(process.argv[1]??""),expected=await realpath(join(root,"📜️script.ts"));
-  if(root!==resolve(frame.overlayRoot)||cwd!==root||entry!==expected)throw Error("Exact playground overlay child execution required");
+  if(root!==resolve(frame.overlayRoot)||cwd!==root||entry!==expected)throw refuseDevV1("invalid","cut.exact-playground-overlay-child-execution-required");
   const hash=createHash("sha256");let bytes=0;
-  for await(const chunk of createReadStream(join(root,checkoutSnapshotProtocolV1().rowsName),{signal:invocation.control.signal})){bytes+=chunk.length;if(bytes>overlaySchema.definitions.Policy.const.maximumReceiptBytes)throw Error("Bounded playground overlay receipt required");hash.update(chunk);}
-  if(hash.digest("hex")!==cut.sourceDigest)throw Error("Playground overlay source receipt changed");
+  for await(const chunk of createReadStream(join(root,checkoutSnapshotProtocolV1().rowsName),{signal:invocation.control.signal})){bytes+=chunk.length;if(bytes>overlaySchema.definitions.Policy.const.maximumReceiptBytes)throw refuseDevV1("invalid","cut.bounded-playground-overlay-receipt-required");hash.update(chunk);}
+  if(hash.digest("hex")!==cut.sourceDigest)throw refuseDevV1("failed","cut.playground-overlay-source-receipt-changed");
   receivedRoots.set(cut,root);
  }
- if(frame.demand!==undefined){if(frame.overlayRoot===undefined)throw Error("Demand channel requires a held playground overlay");receivedDemands.set(cut,Object.freeze({...frame.demand}));}
+ if(frame.demand!==undefined){if(frame.overlayRoot===undefined)throw refuseDevV1("failed","cut.demand-channel-requires-a-held-playground-overlay");receivedDemands.set(cut,Object.freeze({...frame.demand}));}
  return cut;
 }
 
 /** 🛂️ Requires the actual cut retained by this exact live child Original. */
 export function requireReceivedPlaygroundCutV1(invocation:ScriptInvocation,value:unknown):PlaygroundSourceCutV1{
- if(!value||typeof value!=="object")throw Error("Actual received playground source cut required");
+ if(!value||typeof value!=="object")throw refuseDevV1("invalid","cut.actual-received-playground-source-cut-required");
  const owner=receivedCuts.get(value);
- if(!owner||owner.invocation!==invocation)throw Error("Actual received playground source cut required");
+ if(!owner||owner.invocation!==invocation)throw refuseDevV1("invalid","cut.actual-received-playground-source-cut-required");
  checkResourceLeaseControl(owner.control);return value as PlaygroundSourceCutV1;
 }
 
 /** 🎟️ Requires the exact phase that holds the received cut. */
 export function requireReceivedPlaygroundCutControlV1(invocation:ScriptInvocation,value:unknown,control:ResourceLeaseControl):void{
  requireReceivedPlaygroundCutV1(invocation,value);
- if(receivedCuts.get(value as object)?.control!==control)throw Error("Exact received playground source control required");
+ if(receivedCuts.get(value as object)?.control!==control)throw refuseDevV1("invalid","cut.exact-received-playground-source-control-required");
 }
 
 /** 🪞️ Reads the verified execution root only while the child retains its source cut. */
 export function requireReceivedPlaygroundExecutionRootV1(invocation:ScriptInvocation,value:unknown):string{
  requireReceivedPlaygroundCutV1(invocation,value);const root=receivedRoots.get(value as object);
- if(root===undefined)throw Error("Actual playground overlay child required");return root;
+ if(root===undefined)throw refuseDevV1("invalid","cut.actual-playground-overlay-child-required");return root;
 }
 
 /** 📡️ Reads the parent-projected demand channel only inside the live received cut. */
 export function requireReceivedPlaygroundDemandChannelV1(invocation:ScriptInvocation,value:unknown):Readonly<{name:string;endpoint:string;secret:string}>{
  requireReceivedPlaygroundCutV1(invocation,value);const channel=receivedDemands.get(value as object);
- if(channel===undefined)throw Error("Actual playground component demand channel required");return channel;
+ if(channel===undefined)throw refuseDevV1("invalid","cut.actual-playground-component-demand-channel-required");return channel;
 }
 
 /** 📨️ Retains the received source cut for the child's issued operation lifetime. */
 export async function withReceivedPlaygroundCutV1<T>(invocation:ScriptInvocation,argv:readonly string[],body:(cut:PlaygroundSourceCutV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
- const stop=new AbortController(),lost=()=>stop.abort(Error("Playground parent channel closed")),unexpected=()=>stop.abort(Error("Unexpected playground parent frame"));
+ const stop=new AbortController(),lost=()=>stop.abort(refuseDevV1("failed","cut.playground-parent-channel-closed")),unexpected=()=>stop.abort(refuseDevV1("invalid","cut.unexpected-playground-parent-frame"));
  process.stdin.once("end",lost);process.stdin.once("close",lost);
  try{return await withIssuedResourceControlV1(invocation,"dev:playground:received-cut",0,async control=>{
   const cut=await receiveOwnedPlaygroundCutV1(invocation,argv);

@@ -24,10 +24,8 @@ function isBrowserGeometrySessionV1(value:unknown):value is BrowserGeometrySessi
 export interface GeometryCloseReceipt { phase:"blocked" | "pending" | "complete"; items:number; copyBytes:number; capacityBytes:number; releaseBytes:number; }
 export interface GeometryCloseOptions { maximumItems?:number; maximumCopyBytes?:number; maximumCapacityBytes?:number; maximumReleaseBytes?:number; maximumDepth?:number; cancelled?:() => boolean; onProgress?:(receipt:GeometryCloseReceipt) => void; }
 async function initializeBindings() {
-  const bindings = await import("./📦️packages/🦀️rust/🕸️bindings/semio_session.js");
-  const source = new URL("./📦️packages/🦀️rust/🕸️bindings/semio_session_bg.wasm", import.meta.url);
-  const module_or_path = source.protocol === "file:" ? await (await import("node:fs/promises")).readFile(source) : source;
-  await bindings.default({ module_or_path });
+  const bindings = await import("@semio-tech/s-spatial-kernel-semio-session");
+  await bindings.default();
   return bindings;
 }
 let initializedBindings:ReturnType<typeof initializeBindings> | undefined;

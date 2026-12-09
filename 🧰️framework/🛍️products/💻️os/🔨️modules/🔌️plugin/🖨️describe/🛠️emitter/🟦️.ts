@@ -1,3 +1,4 @@
+import type {OrdinaryDescriptorLaneV1} from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts";
 import { repositoryCachePartitionRootDataV1, withRepositoryCompilerStoreV1, withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import {requireRepositoryCompilerStoreV1,type RepositoryCompilerStoreV1} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {inspectCompletedCargoRetainedWorkspaceV1,readCompletedCargoRetainedIndexV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/📥️reading/🟦️.ts";
@@ -53,7 +54,7 @@ export async function buildPreparedDescriptorEmitterV1(workspace:string,invocati
  if(authority.original.buildMode!=="prototype"||!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual prepared prototype emitter owner required");
  const intent=readDescriptorEmitterIntentV1({version:1,mode:"prototype",platform:process.platform}),name=descriptorEmitterBinaryNameV1(intent);
  let selected:DescriptorEmitterPinV1|undefined;
- await buildRepositoryCargoArtifacts(join(cut.sourceRoot,DESCRIPTOR_EMITTER_MANIFEST_V1),[...descriptorEmitterCargoArgumentsV1(intent.mode)],workspace,{producer:"descriptor-emitter",sourceRoot:cut.sourceRoot,invocation,network:repositoryCargoNetworkV1(invocation,workspace),control,retainCompilationBytes:compilerInventory.properties.maximumRetainedCompilationBytes.const,retainConsumedSources:true,consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async native=>withCapturedCargoCompilationTaskV1(capture,async compilation=>{
+ await buildRepositoryCargoArtifacts(join(cut.sourceRoot,DESCRIPTOR_EMITTER_MANIFEST_V1),[...descriptorEmitterCargoArgumentsV1(intent.mode)],workspace,{producer:"descriptor-emitter",sourceRoot:cut.sourceRoot,descriptorLaneCut:cut,invocation,network:repositoryCargoNetworkV1(invocation,workspace),control,retainCompilationBytes:compilerInventory.properties.maximumRetainedCompilationBytes.const,retainConsumedSources:true,consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async native=>withCapturedCargoCompilationTaskV1(capture,async compilation=>{
   requirePreparedDescriptorEmitterSelectionV1(proof,invocation,native.control);
   const binary=native.files.get(name),index=compilation.files.get("index.json");
   if(!binary||!index||[...native.files.keys()].some(file=>file!==name&&!/\.(?:pdb|dwp)$/u.test(file)))throw Error("One captured prepared descriptor executable required");
@@ -72,9 +73,9 @@ export async function buildPreparedDescriptorEmitterV1(workspace:string,invocati
 }
 /** 🔧️ Publishes the actual captured executable and actual completed compiler observation before producer cleanup; the registry fetch and compilation run first, and only the final publication runs inside `publishing`, so a caller that serializes publications never holds its singleton while it waits for the registry fetch lease.
  * @see ./🥾️prerequisite/🟦️.ts */
-export function buildDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,publishing:(body:()=>Promise<void>)=>Promise<void>=body=>body(),release?:DescriptorEmitterReleaseRequestV1,sourceRoot:string=workspace):Promise<void>{
+export function buildDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,publishing:(body:()=>Promise<void>)=>Promise<void>=body=>body(),release?:DescriptorEmitterReleaseRequestV1,sourceRoot:string=workspace,descriptorLaneOrdinary?:OrdinaryDescriptorLaneV1):Promise<void>{
  requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),intent=readDescriptorEmitterIntentV1({version:1,mode:authority.original.buildMode,platform:process.platform}),name=descriptorEmitterBinaryNameV1(intent);if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual emitter workspace required");
- return buildRepositoryCargoArtifacts(join(sourceRoot,DESCRIPTOR_EMITTER_MANIFEST_V1),[...descriptorEmitterCargoArgumentsV1(intent.mode)],workspace,{producer:"descriptor-emitter",sourceRoot,invocation,network:repositoryCargoNetworkV1(invocation,workspace),control,retainCompilationBytes:compilerInventory.properties.maximumRetainedCompilationBytes.const,retainConsumedSources:true,consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async native=>withCapturedCargoCompilationTaskV1(capture,async compilation=>{
+ return buildRepositoryCargoArtifacts(join(sourceRoot,DESCRIPTOR_EMITTER_MANIFEST_V1),[...descriptorEmitterCargoArgumentsV1(intent.mode)],workspace,{producer:"descriptor-emitter",sourceRoot,...descriptorLaneOrdinary?{descriptorLaneOrdinary}:{},invocation,network:repositoryCargoNetworkV1(invocation,workspace),control,retainCompilationBytes:compilerInventory.properties.maximumRetainedCompilationBytes.const,retainConsumedSources:true,consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async native=>withCapturedCargoCompilationTaskV1(capture,async compilation=>{
   const binary=native.files.get(name);if(!binary||[...native.files.keys()].some(file=>file!==name&&!/\.(?:pdb|dwp)$/u.test(file)))throw Error("One self-contained captured descriptor executable required");
   await publishing(async()=>{
    await withRepositoryCacheStoreV1(workspace,"products",invocation,native.control,(store,storePhase)=>withArtifactScratchV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,mode:intent.mode,owner:"browser/tools/descriptor-emitter"}},scratch=>withArtifactDestinationTaskV1(scratch,invocation,async sink=>{
@@ -156,7 +157,7 @@ export async function descriptorEmitterAbsentV1(directory:string,intent:Descript
 /** 🥾️ Makes the published emitter current before a component build: a fresh one is kept, a missing, stale or unusable one is rebuilt and republished by the same `buildDescriptorEmitterV1` the `:build` target runs.
  * Inspection takes its reader inside its own scope and releases it before the publisher takes the writer; the build, including its registry fetch, runs without any lease of ours, and one exclusive tool singleton serializes only the final publication, because a tool singleton must never wait for the registry fetch lease of another build.
  * @see ./🥾️prerequisite/🟦️.ts */
-export function ensureFreshDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,report:(line:string)=>void=console.log,release?:DescriptorEmitterReleaseRequestV1,sourceRoot:string=workspace):Promise<"fresh"|"built">{
+export function ensureFreshDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,report:(line:string)=>void=console.log,release?:DescriptorEmitterReleaseRequestV1,sourceRoot:string=workspace,descriptorLaneOrdinary?:OrdinaryDescriptorLaneV1):Promise<"fresh"|"built">{
  requireIssuedResourceControlInvocationV1(control,invocation);
  const authority=readNativeCallerAuthorityV1(invocation.capabilities);
  if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual emitter workspace required");
@@ -181,7 +182,7 @@ export function ensureFreshDescriptorEmitterV1(workspace:string,invocation:Scrip
      return {kind:"unreadable",reason:error instanceof Error?error.message:String(error)};
     }
    },
-   publish:publishing=>buildDescriptorEmitterV1(workspace,invocation,phase(),publishing,release,sourceRoot),
+   publish:publishing=>buildDescriptorEmitterV1(workspace,invocation,phase(),publishing,release,sourceRoot,descriptorLaneOrdinary),
    serialize:async body=>{
     const lease=await acquireResourceLease({directory,resource:descriptorEmitterPrerequisiteResourceV1(intent),mode:"exclusive",signal:actual.signal,control:actual});
     try{return await body();}finally{lease.release();}
@@ -213,10 +214,10 @@ export function ensurePinnedDescriptorEmitterV1(workspace:string,invocation:Scri
 }
 
 /** 📌️ Retains the exact source-checked prototype emitter before the component compiler takes custody. */
-export function ensureFreshPinnedDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,report:(line:string)=>void=console.log,sourceRoot:string=workspace):Promise<DescriptorEmitterPinV1>{
+export function ensureFreshPinnedDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,report:(line:string)=>void=console.log,sourceRoot:string=workspace,descriptorLaneOrdinary?:OrdinaryDescriptorLaneV1):Promise<DescriptorEmitterPinV1>{
  requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(authority.original.buildMode!=="prototype"||!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual prototype emitter owner required");
  return retainFreshDescriptorEmitterWithV1({
-  ensure:()=>ensureFreshDescriptorEmitterV1(workspace,invocation,control,report,undefined,sourceRoot),
+  ensure:()=>ensureFreshDescriptorEmitterV1(workspace,invocation,control,report,undefined,sourceRoot,descriptorLaneOrdinary),
   select:()=>withDescriptorEmitterV1(workspace,invocation,control,async emitter=>{
    if((await inspectDescriptorEmitterWorkspaceV1(emitter,invocation)).kind==="foreign")throw Error("Descriptor emitter compiler workspace changed");
    return withDescriptorEmitterTaskV1(emitter,invocation,async tool=>{

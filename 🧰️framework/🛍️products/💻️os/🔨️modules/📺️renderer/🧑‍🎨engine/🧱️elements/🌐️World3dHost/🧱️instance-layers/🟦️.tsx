@@ -24,7 +24,7 @@ import { world3dComponentInteractionTarget, world3dInstanceHoverGroups } from ".
 import { applyGumballLivePreviewDeltaToPose, applyGumballLivePreviewPoseToObject3D, clearWorldGumballTransformPreview, GUMBALL_TRANSFORM_EPSILON, gumballLivePreviewDeltaBetweenPoses, isWorldInstanceRootObject3D, isWorldTransformGumballMode, setWorldGumballTransformPreview, worldGumballConfigForProjection, type WorldGumballLivePose, type WorldGumballTransformPreview, type WorldPaintOrigin } from "../🧮️gumball-math/🟦️.ts";
 import { componentPickMergeMode, resolveWorldMergeMode } from "../🎯️marquee-and-bridges/🟦️.tsx";
 import { SceneGumball } from "./🎛️scene-gumball/🟦️.tsx";
-import { WORLD_INSTANCE_UNIT_SCALE, WorldInstanceNode, worldInstanceQuaternion } from "./🧊️instance-node/🟦️.tsx";
+import { WORLD_INSTANCE_UNIT_SCALE, WORLD_NO_COMPONENT_IDS, WorldInstanceNode, worldInstancePosition, worldInstanceQuaternion } from "./🧊️instance-node/🟦️.tsx";
 import { createWorldInstanceChromeStore, worldHoverPaintIdV1, WorldInstanceChromeContext } from "./🪟️instance-chrome-store/🟦️.ts";
 
 //#region 🔖️World3dHost
@@ -70,7 +70,8 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[]):Map<strin
   return meshVisuals;
 }
 
-export function WorldInstancesLayer({
+/** 🧊️ The instances layer. Memoized: a host re-render that changes no input (a camera gesture's navigation flags, a settled camera pose) skips it, and its nodes keep their props. */
+export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLayer({
   meshVisuals,
   instances,
   meshes,
@@ -186,8 +187,8 @@ export function WorldInstancesLayer({
   }, [meshVisuals]);
   const targets = useMemo(() => selection.targets ?? { mesh: true, vertex: false, edge: false, face: false }, [selection.targets]);
   const selectionMode = selection.selectionMode ?? selection.granularity ?? "mesh";
-  const currentComponentIds = new Set(selection.componentIds ?? []);
-  const mergedComponentIdsSet = mergedComponentIds ? new Set(mergedComponentIds) : null;
+  const currentComponentIds = useMemo(() => new Set(selection.componentIds ?? []), [selection.componentIds]);
+  const mergedComponentIdsSet = useMemo(() => (mergedComponentIds ? new Set(mergedComponentIds) : null), [mergedComponentIds]);
   const selectedComponentIds = useMemo(
     () => (mergedComponentIdsSet ? new Set([...currentComponentIds].filter((id) => mergedComponentIdsSet.has(id))) : currentComponentIds),
     [currentComponentIds, mergedComponentIdsSet],
@@ -213,7 +214,7 @@ export function WorldInstancesLayer({
     }
     return byInstance;
   }, [instances, meshById, selection.gumballSelectionIds, selectionMode]);
-  const mergedInstanceIdsSet = mergedInstanceIds ? new Set(mergedInstanceIds) : null;
+  const mergedInstanceIdsSet = useMemo(() => (mergedInstanceIds ? new Set(mergedInstanceIds) : null), [mergedInstanceIds]);
   const selectedIds = selection.ids ?? [];
   const instanceChromeStore = useMemo(() => createWorldInstanceChromeStore(windowInstanceId), [windowInstanceId]);
   const localHoverGroups = useMemo(() => interactionDomainId ? world3dInstanceHoverGroups(instances) : undefined, [instances, interactionDomainId]);
@@ -521,11 +522,11 @@ export function WorldInstancesLayer({
           const meshRecord = meshById.get(meshId);
           const meshData = meshRecord?.data;
           const geometry = geometries.get(meshId);
-          const position = instance.position ?? [instance.x ?? index, instance.y ?? 0, instance.z ?? 0];
+          const position = worldInstancePosition(instance, index);
           const scale = instance.scale ?? WORLD_INSTANCE_UNIT_SCALE;
           const quaternion = worldInstanceQuaternion(instance);
           const isActiveObject = instance.id === selection.activeObjectId || (instance.interactionId != null && instance.interactionId === selection.activeObjectId);
-          const componentIds = instance.componentSource ? analyticComponentIdsByInstance.get(instance.id) ?? new Set<number>() : isActiveObject ? selectedComponentIds : new Set<number>();
+          const componentIds = instance.componentSource ? analyticComponentIdsByInstance.get(instance.id) ?? new Set<number>() : isActiveObject ? selectedComponentIds : WORLD_NO_COMPONENT_IDS;
           const selectedIds = instance.componentSource && isActiveObject && mergedComponentIdsSet ? new Set([...componentIds].filter(id => mergedComponentIdsSet.has(id))) : componentIds;
           return (
             <WorldInstanceNode
@@ -585,6 +586,6 @@ export function WorldInstancesLayer({
     </WorldLayerStack>
     </WorldInstanceChromeContext.Provider>
   );
-}
+});
 //#endregion WorldInstancesLayer
 //#endregion 🔖️World3dHost

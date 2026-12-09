@@ -1,0 +1,9 @@
+# Uncaptured Provider Require Refusal
+
+Symptom: every `repo run` failed after "Checking the Cargo manifests before the project graph is read" with `Uncaptured implementation require refused: <absolute path of repository-tooling/provider> (required by process/providers/index)`, diagnostic `declaringImage:true, declared:false, targetImage:false`.
+
+Root cause: not the capture or the new builtin read redirection. Commands do not run the live tree but the sealed implementation snapshot (`[implementation] ... running the sealed snapshot b59d0dbdd934 promoted at 13:26:21`, files under `.cache/f/code/<digest>/files`). That snapshot (14:02) held the new synchronous `requireModule(path)` of `process/providers` but the authorizers schema `ComputedImportSites` row of that owner still had `"roots": []`, so the capture had no declared target and `declaredTarget` (which already handles absolute and relative specifiers, `file:` URLs, and the `semio-root:` scheme) correctly refused. The peer edit that declares the nine provider roots (15:21) and the law `the provider loader roots equal the provider designation` only existed in the live tree, which reaches no command until promotion.
+
+Verification of the live tree: a fresh `captureNxAuthorizerSourcesV1` of the Cargo manifest gate captures all declared provider modules including `repository-tooling/provider`; the law passes; `SEMIO_REPO_SEAL=promote repo run @semio-tech/framework-os-dev:plugin --dry-run -- stdio-pdf-1-7` promoted a consistent snapshot and exited 0 without the refusal.
+
+Regression laws (already present, language-agnostic): `closure/tests/sites/index.json` cases `declared-root-require` (absolute specifier inside a declared root admitted), `undeclared-root-require` (outside refused) run through the real loader in en and de; `authorizers/tests/closure-law` `the provider loader roots equal the provider designation` pins the schema row to the designation file.

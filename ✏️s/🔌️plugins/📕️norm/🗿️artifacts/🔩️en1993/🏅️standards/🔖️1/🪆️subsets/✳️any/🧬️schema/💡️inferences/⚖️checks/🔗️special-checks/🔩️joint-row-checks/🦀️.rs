@@ -52,7 +52,7 @@ pub(super) fn check_joint_rows(document: &En1993Snapshot, annex: AnnexChoice, pa
             }
             report.push(b.build());
         }
-        if scope.admits("joints", &j.id) && result.z > 0.0 && j.moment_demand != 0.0 {
+        if entities.last().is_some_and(|row| scope.includes("jointRows", &row.id)) && result.z > 0.0 && j.moment_demand != 0.0 {
             report.push(compression_check(j, &result, annex));
         }
     }

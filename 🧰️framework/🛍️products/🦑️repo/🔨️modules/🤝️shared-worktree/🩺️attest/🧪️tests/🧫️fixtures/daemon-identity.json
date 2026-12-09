@@ -1,0 +1,45 @@
+{
+ "description": "Vectors of the daemon identity of an attestation (daemonDigest, snapshot) and of the self-check failures that mean an incomplete tree; shared by the TypeScript and the Rust attester tests.",
+ "identity": [
+  {
+   "id": "no adopted snapshot",
+   "snapshot": null
+  },
+  {
+   "id": "adopted sealed snapshot",
+   "snapshot": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+ ],
+ "incomplete": [
+  {
+   "id": "published refusal of 2026-12-09",
+   "reason": "self-check exited with 1: Cannot find module './🧬️schema/🔣️.json' imported from /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs",
+   "incomplete": true
+  },
+  {
+   "id": "windows path",
+   "reason": "self-check exited with 1: Cannot find module '../x.ts' imported from C:\\\\semio\\\\y.ts",
+   "incomplete": true
+  },
+  {
+   "id": "schema fault",
+   "reason": "self-check exited with 1: texts/🔣️.json: languages must be a non-empty list of names",
+   "incomplete": false
+  },
+  {
+   "id": "timeout is retryable but not incomplete",
+   "reason": "self-check timed out after 60 s",
+   "incomplete": false
+  },
+  {
+   "id": "older candidate cannot read newer events (m06, m17 of 2026-12-09)",
+   "reason": "self-check exited with 1: the daemon does not boot: Closed fleet event required:  must match exactly one oneOf branch",
+   "incomplete": true
+  },
+  {
+   "id": "other boot failure is blamed",
+   "reason": "self-check exited with 1: the daemon does not boot: port already in use",
+   "incomplete": false
+  }
+ ]
+}

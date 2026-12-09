@@ -14,7 +14,11 @@ pub fn entity<'a>(scene: &'a StructuralScene, id: &str) -> &'a SceneEntity {
 
 /// ⚖️ The laws every projection obeys: it validates, entity and annotation ids are unique, every entity sits on an existing layer and carries both languages.
 pub fn assert_scene_laws(scene: &StructuralScene) {
-    assert_eq!(scene.validate(), Ok(()), "scene violations");
+    let violations: Vec<String> = scene.validate().err().unwrap_or_default().iter().map(|v| {
+        let entity = v.path.strip_prefix("$.entities[").and_then(|rest| rest.split_once(']')).and_then(|(index, _)| index.parse::<usize>().ok()).and_then(|index| scene.entities.get(index)).map_or(String::new(), |e| format!(" ({})", e.entity.id));
+        format!("{}{entity}: {}", v.path, v.rule)
+    }).collect();
+    assert_eq!(violations, Vec::<String>::new(), "scene violations");
     assert_eq!(scene.schema, SCENE_SCHEMA_ID);
     let ids: BTreeSet<_> = scene.entities.iter().map(|e| e.entity.id.as_str()).collect();
     assert_eq!(ids.len(), scene.entities.len(), "duplicate entity ids");
@@ -225,14 +229,26 @@ pub fn diagram_law_violations(diagram: &Diagram2d) -> Vec<String> {
     out
 }
 
-/// 📋️ Every diagram validates, carries a non-empty table twin and obeys [`diagram_law_violations`].
-pub fn assert_diagram_laws(diagrams: &[Diagram2d]) {
+/// 📋️ Every violation of the diagram laws over all `diagrams` in one pass: validation, a non-empty table twin, German text leaks and [`diagram_law_violations`], each prefixed by its diagram id.
+pub fn diagram_findings(diagrams: &[Diagram2d]) -> Vec<String> {
+    let mut findings = Vec::new();
     for diagram in diagrams {
-        assert_eq!(diagram.validate(), Ok(()), "diagram {}", diagram.id);
-        assert!(diagram.table_twin.rows() > 0, "diagram {} has no table twin", diagram.id);
-        assert_eq!(crate::projection::description::german_diagram_leaks(diagram), Vec::<String>::new(), "German diagram texts read as English");
-        assert_eq!(diagram_law_violations(diagram), Vec::<String>::new(), "diagram {} breaks the diagram laws", diagram.id);
+        if let Err(violations) = diagram.validate() {
+            findings.push(format!("diagram {} fails validation: {violations:?}", diagram.id));
+        }
+        if diagram.table_twin.rows() == 0 {
+            findings.push(format!("diagram {} has no table twin", diagram.id));
+        }
+        findings.extend(crate::projection::description::german_diagram_leaks(diagram).into_iter().map(|leak| format!("diagram {} German text reads as English: {leak}", diagram.id)));
+        findings.extend(diagram_law_violations(diagram));
     }
+    findings
+}
+
+/// 📋️ Every diagram validates, carries a non-empty table twin and obeys [`diagram_law_violations`]; all violations are reported together.
+pub fn assert_diagram_laws(diagrams: &[Diagram2d]) {
+    let findings = diagram_findings(diagrams);
+    assert!(findings.is_empty(), "{} diagram law violations:\n{}", findings.len(), findings.join("\n"));
 }
 
 /// 🧭️ The basis law: the scene and every diagram show the badge of `family` under the annex the document selects, and the badge changes with the annex. `project` gives the scene and the diagrams of the example document under the annex.

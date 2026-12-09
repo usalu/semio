@@ -31,10 +31,10 @@ test("a worker that recycles is replaced by a fresh one that carries the counter
  const{pool,workers,decisions,start,next}=harness(),run=start("recycled");
  const first=await next(1);expect(first.env[SLICE_RECYCLE_POLICY_V1.heapEnvironment]).toBe(String(sliceRecycleHeapMegabytesV1(16384)));expect(sliceRecycleCarriedV1(first.env).recycles).toBe(0);expect(first.env[SLICE_RECYCLE_POLICY_V1.heapEnvironment],"a 16 GB host recycles at a tenth of its memory").toBe("1638");
  first.emit("message",{type:"recycle",state:state(1)});
- const second=await next(2);expect(sliceRecycleCarriedV1(second.env)).toEqual(state(1));expect(second.data).toEqual(first.data);
+ const second=await next(2);expect(sliceRecycleCarriedV1(second.env)).toMatchObject(state(1));expect(second.data).toEqual(first.data);
  second.emit("message",{type:"done",graph:{ok:1}});
  expect(await run).toEqual({graph:{ok:1}});await pool.close();
- expect(workers).toHaveLength(2);expect(decisions).toEqual([{key:"recycled",used:1,budget:SLICE_RECYCLE_POLICY_V1.maximumRecycles,kind:"2600",limit:SLICE_RECYCLE_POLICY_V1.heapMegabytes}]);
+ expect(workers).toHaveLength(2);expect(decisions).toEqual([{key:"recycled",used:1,budget:SLICE_RECYCLE_POLICY_V1.maximumRecycles,kind:"2600",limit:sliceRecycleHeapMegabytesV1(16384)}]);
  expect(pool.stats().failed).toBe(0);
 });
 

@@ -84,19 +84,6 @@
     "month": 1
   },
   "strictMode": false,
-  "index": {
-    "entries": [
-      {
-        "productId": "VLV-50-001",
-        "sheet": 2,
-        "tags": [
-          "Regelventil DN50",
-          "Regulating valve DN50"
-        ],
-        "dn": 50
-      }
-    ]
-  },
   "geometry": {
     "geom-valve-50": {
       "id": "geom-valve-50",

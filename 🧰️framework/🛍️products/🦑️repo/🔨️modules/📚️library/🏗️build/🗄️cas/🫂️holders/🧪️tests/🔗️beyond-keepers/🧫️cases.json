@@ -1,0 +1,7 @@
+[
+ {"links": 0, "keepers": 5, "expect": 0, "asked": false},
+ {"links": 1, "keepers": 1, "expect": 1, "asked": false},
+ {"links": 2, "keepers": 1, "expect": 1, "asked": true},
+ {"links": 3, "keepers": 0, "expect": 3, "asked": true},
+ {"links": 4, "keepers": 3, "expect": 1, "asked": true}
+]

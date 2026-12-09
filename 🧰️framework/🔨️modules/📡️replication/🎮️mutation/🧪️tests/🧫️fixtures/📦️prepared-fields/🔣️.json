@@ -4,6 +4,8 @@
   "cases": [
     { "id": "changed-fields", "diff": { "first": 7, "second": 8 }, "expected": { "first": 7, "second": 8 }, "refused": false },
     { "id": "late-refusal", "diff": { "first": 7, "second": 8, "refuse": true }, "expected": { "first": 1, "second": 2 }, "refused": true },
-    { "id": "untouched-field", "diff": { "first": 7 }, "expected": { "first": 7, "second": 2 }, "refused": false }
+    { "id": "untouched-field", "diff": { "first": 7 }, "expected": { "first": 7, "second": 2 }, "refused": false },
+    { "id": "early-refusal", "diff": { "first": 7, "refuse": true }, "expected": { "first": 1, "second": 2 }, "refused": true },
+    { "id": "empty-diff", "diff": {}, "expected": { "first": 1, "second": 2 }, "refused": false }
   ]
 }

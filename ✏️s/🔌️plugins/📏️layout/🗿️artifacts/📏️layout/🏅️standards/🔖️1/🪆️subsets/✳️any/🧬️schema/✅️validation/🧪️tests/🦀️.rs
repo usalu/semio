@@ -30,8 +30,8 @@ use semio_framework_value_clone_source_testing::{FixtureSource,drive::drive_repl
 
 fn original_turn<T:'static>(
     grant:RetainedCloneGrant,
-    progress:impl Fn(&T)->RetainedCloneProgress,
     mut run:impl FnMut(&mut RetainedAllocationEffect<'_>)->Result<T,ValueError>,
+    progress:impl Fn(&T)->RetainedCloneProgress,
 )->Result<T,ValueError>{
     drive_reply(grant,1<<17,|value|value.as_ref().map_or_else(ValueError::retained_progress,&progress),
         |effect,reply,recover|{assert!(!recover);Ok(reply.complete(run(effect)))}

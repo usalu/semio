@@ -11,7 +11,7 @@ import{checkScriptInvocation,requireIssuedResourceControlInvocationV1,type Scrip
 import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{readBuildMode,type BuildMode}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import{requireNativeStoragePathV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import{collectGarbageSingleFlightV1}from"../../../../../🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts";
+import{collectGarbageNativeV1}from"../../../../../🦀️cargo/🗃️unit-cache/🧹️gc/🚰️single-flight/🟦️.ts";
 import{unitCacheCapacityBytesV1,unitCacheRootV1}from"../../../../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 /** ♻️ Reclaims only finalized compact units under the retained real writer without queueing behind a caller's own readers. */
@@ -21,7 +21,7 @@ export async function recoverCompactCompilerHeadroomV1(workspace:string,mode:Bui
 }
 
 /** 🧹️ Frees idle unit-cache lanes, incremental sets and objects for the bytes a refused compile still misses, through the single-flight collector (live lanes are never touched; a running collector is left alone). Never throws for a busy or missing cache. */
-export async function relieveUnitCacheHeadroomV1(storage:NativeStorageReservationV1,demandBytes:number,collect:typeof collectGarbageSingleFlightV1=collectGarbageSingleFlightV1):Promise<void>{
+export async function relieveUnitCacheHeadroomV1(storage:NativeStorageReservationV1,demandBytes:number,collect:typeof collectGarbageNativeV1=collectGarbageNativeV1):Promise<void>{
  if(storage.allocation.kind!=="compiler-workspace"||!Number.isSafeInteger(demandBytes)||demandBytes<=0)return;
  await collect(unitCacheRootV1(storage.backing.root),unitCacheCapacityBytesV1({capacityBytes:storage.backing.maximumPhysicalBytes,maximumWorkspaceBytes:storage.allocation.bytes}),{demandBytes});
 }

@@ -4,7 +4,7 @@
     "Policy": {
       "const": {
         "maximumSnapshotBytes": 16777216,
-        "maximumLoaderBytes": 32768,
+        "maximumLoaderBytes": 65536,
         "maximumURLUnits": 4096,
         "maximumPathUnits": 256
       }
@@ -32,11 +32,11 @@
         },
         "arguments": {
           "type": "array",
-          "minItems": 4,
+          "minItems": 2,
           "maxItems": 4,
           "items": {
             "type": "string",
-            "maxLength": 32768
+            "maxLength": 65536
           }
         },
         "input": {

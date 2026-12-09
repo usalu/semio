@@ -77,7 +77,7 @@ fn app_tool_transitions_preserve_window_utilities() {
         if step["kind"] == "set" {
             let captured = shell.docs.session.clone();
             let effects = vec![semio_framework::kernel::Effect::SetActiveTool { tool_id: tool_id.into() }];
-            assert!(matches!(shell.docs.host_effect_earned_scope(&effects), UiDirtyScope::Partial { tools: true, .. }));
+            assert!(matches!(shell.docs.host_effect_earned_scope(&effects), UiDirtyScope::Partial { tools: true, engagements: true, measures: true, .. }));
             WindowActionsCtx::of(&mut shell).queue_host_effects(&controller_id, effects);
             let _ = semio_framework_async::block_on(ActionsCtx::of(&mut shell).apply_ops_inner(&[], true, UiDirtyScope::None, captured));
         } else {
@@ -95,6 +95,18 @@ fn app_tool_transitions_preserve_window_utilities() {
         let other = fixture["windowIds"][1].as_str().unwrap();
         assert_eq!(shell.windows.active_utility_for_window(other), None);
     }
+}
+
+/// 🛠️ A tool switch refreshes the engagements, so a window line offered under one tool appears and disappears with it.
+#[test]
+fn app_tool_activation_refreshes_engagements_like_measures() {
+    let mut shell = split_pane_shell();
+    for tool in [Some("arrayFormula"), None] {
+        let scope = shell.docs.write_active_tool(|_| true, tool).expect("the register moved");
+        assert!(matches!(scope, UiDirtyScope::Partial { tools: true, engagements: true, measures: true, .. }), "{tool:?}");
+        assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.as_deref(), tool);
+    }
+    assert!(shell.docs.write_active_tool(|_| true, None).is_none(), "an unchanged tool refreshes nothing");
 }
 
 fn chip_of(name: &str) -> WindowPaneChip {

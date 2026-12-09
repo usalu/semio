@@ -1,0 +1,22 @@
+[package]
+name = "semio-framework-native-storage-whole-decisions"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The pure decisions of whole recomputable retirement: journal verdicts, remaining-subset and identity rebinding, evidence, payload roots and bounds."
+workspace = "../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-whole-decisions"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+semio-framework-native-storage-mount-directory = { path = "../../../../🌐️platform/📋️contract/📂️mount/📦️packages/🦀️rust" }
+semio-framework-native-storage-backend-selection = { path = "../../../../🔌️backends/🧭️selection/📦️packages/🦀️rust" }

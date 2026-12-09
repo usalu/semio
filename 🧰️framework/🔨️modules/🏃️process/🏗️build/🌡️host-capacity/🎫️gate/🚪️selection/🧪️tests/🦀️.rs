@@ -5,9 +5,11 @@ use std::{ffi::{OsStr, OsString}, fs, path::PathBuf, sync::atomic::{AtomicBool, 
 
 fn setup() -> (GatePolicy, Policy) {
     let source=include_str!("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json");
-    let build: Value=serde_json::from_str(source).unwrap();
+    let mut build: Value=serde_json::from_str(source).unwrap();
+    build["hostCapacity"].as_object_mut().unwrap().remove("lightLane");
+    build["hostCapacity"]["wait"]["headOfLineMilliseconds"]=60000.into();
     (GatePolicy::from_host_policy(build["hostCapacity"].to_string().as_bytes()).unwrap(),
-        Policy::from_build_policy(source.as_bytes()).unwrap())
+        Policy::from_build_policy(build.to_string().as_bytes()).unwrap())
 }
 
 fn prepare(policy: &Policy, cwd: &Path, memory:u64, priority:&str, argv:&[OsString]) -> Prepared {
@@ -47,23 +49,40 @@ fn retained_scheduler_reserve_and_unapplied_idle_loans_stay_effective() {
         let host = json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":row["total"],
             "availableMegabytes":row["available"],"pressure":"normal","swapUsedMegabytes":0,
             "swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":0});
-        let grant = json!({"revision":1,"id":"running-1234","operation":row["heldOperation"],"jobs":1,"cpu":1,
+        let mut grant = json!({"revision":1,"id":"running-1234","operation":row["heldOperation"],"jobs":1,"cpu":1,
             "reservedMegabytes":row["held"],"retainReservation":true,"priority":"batch","observedMegabytes":0,
             "admittedAtMs":now-n("heldAge"),"pid":321,"startMs":1000,"bootAtMs":100000});
+        if let Some(extra) = row["heldExtra"].as_object() { grant.as_object_mut().unwrap().extend(extra.clone()); }
         let args = [format!("--memory={}", n("wanted")).into(), format!("--operation={}", row["operation"].as_str().unwrap()).into(),
             "--".into(), "tool".into()];
         let prepared = request::prepare(&args, &root, "pending-1234", Some(OsStr::new(row["priority"].as_str().unwrap())), &policy).unwrap();
         let pending = Pending::new(&root, &prepared, owner, None).unwrap();
-        let roster = Roster { grants: vec![grant], waiters: vec![pending.waiter.clone()] };
+        let mut waiters = vec![pending.waiter.clone()];
+        waiters.extend(row["waitersExtra"].as_array().cloned().unwrap_or_default());
+        let mut grants = vec![grant];
+        grants.extend(row["grantsExtra"].as_array().cloned().unwrap_or_default());
+        let roster = Roster { grants, waiters };
         let result = policy::pick(&gate, &pending, &host, &roster, now, &||false).unwrap();
         let actual = match result {
             policy::Choice::Admit { .. } => "admit".to_owned(),
             policy::Choice::Wait(Wait::Lane) => "lane".to_owned(),
             policy::Choice::Wait(Wait::Loan) => "loan".to_owned(),
-            policy::Choice::Wait(Wait::Capacity(reason)) => reason,
+            policy::Choice::Wait(Wait::Capacity(capacity)) | policy::Choice::Unreachable { capacity, .. } => { if capacity.reason != row["result"] { eprintln!("{}: {:?}", row["name"], capacity.facts); } capacity.reason }
             policy::Choice::Wait(other) => panic!("{}: {other:?}", row["name"]),
         };
         assert_eq!(actual, row["result"], "{}", row["name"]);
+    }
+}
+
+#[test]
+fn vanished_owners_leave_no_competing_ownership() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("vanished.json")).unwrap();
+    for row in cases {
+        let dead: Vec<u64> = row["absent"].as_array().unwrap().iter().map(|pid| pid.as_u64().unwrap()).collect();
+        let mut roster = Roster { grants: row["grants"].as_array().unwrap().clone(), waiters: row["waiters"].as_array().unwrap().clone() };
+        let reclaimed = policy::without_vanished(&mut roster, &|pid| dead.contains(&pid));
+        assert_eq!(reclaimed.len(), row["reclaimed"].as_u64().unwrap() as usize, "{}", row["name"]);
+        assert_eq!(policy::competing_ownership(&roster, None), row["competing"] == true, "{}", row["name"]);
     }
 }
 
@@ -150,6 +169,12 @@ mod inherited;
 #[path = "policy-sized.rs"]
 mod policy_sized;
 
+#[path = "stress.rs"]
+mod stress;
+
+#[path = "unfittable.rs"]
+mod unfittable;
+
 #[test]
 fn parentless_graph_owner_holds_only_a_physically_paid_floor_and_starts_its_owned_child() {
     let root=Scratch::new("resident-graph");
@@ -206,10 +231,10 @@ fn cancelled_native_request_conserves_the_active_shared_upgrade() {
     let mut grant = fixture["grant"].clone();
     grant.as_object_mut().unwrap().remove("revision");
     grant["rebuildScope"] = "retained-scope".into();
-    assert!(!policy::competing_ownership(&Roster { grants: vec![grant.clone()], waiters: vec![] }));
+    assert!(!policy::competing_ownership(&Roster { grants: vec![grant.clone()], waiters: vec![] }, None));
     let mut active_rebuild = grant.clone();
     active_rebuild["rebuildBookedAtMs"] = clock().into();
-    assert!(policy::competing_ownership(&Roster { grants: vec![active_rebuild], waiters: vec![] }));
+    assert!(policy::competing_ownership(&Roster { grants: vec![active_rebuild], waiters: vec![] }, None));
     let mut upgrade = fixture["waiter"].clone();
     for row in [&mut grant, &mut upgrade] {
         row["pid"] = owner.pid.into();
@@ -253,4 +278,33 @@ fn cancelled_native_request_conserves_the_active_shared_upgrade() {
     assert_eq!(rows.grants[0]["reservedMegabytes"], contract["activeMegabytes"]);
     assert_eq!(rows.waiters, vec![upgrade]);
     assert_eq!(fs::read_dir(root.0.join("queue")).unwrap().count(), 1);
+}
+
+#[test]
+fn the_compiler_grant_of_a_cargo_launch_is_the_whole_reservation_it_holds_and_never_less_than_its_plan() {
+    assert_eq!(compiler_grant_megabytes(2048,4027),4027);
+    assert_eq!(compiler_grant_megabytes(2048,2048),2048);
+    assert_eq!(compiler_grant_megabytes(4096,1024),4096);
+    assert_eq!(compiler_grant_megabytes(0,0),0);
+}
+
+
+#[test]
+fn stable_contract_refuses_only_readable_matching_observations() {
+    let output=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let base=output.join(format!("capacity-contract-{}",std::process::id()));
+    std::fs::create_dir_all(&base).unwrap();
+    let schema=base.join("schema.json");
+    let policy=base.join("policy.json");
+    std::fs::write(&schema,br#"{"version":1}"#).unwrap();
+    std::fs::write(&policy,br#"{"version":2}"#).unwrap();
+    let mismatch=|a:&Value,b:&Value|a["version"]!=b["version"];
+    assert!(stable_contract_mismatch(&schema,&policy,mismatch));
+    std::fs::write(&policy,br#"{"version":1}"#).unwrap();
+    assert!(!stable_contract_mismatch(&schema,&policy,mismatch));
+    std::fs::write(&policy,b"{").unwrap();
+    assert!(!stable_contract_mismatch(&schema,&policy,mismatch));
+    std::fs::remove_file(&policy).unwrap();
+    assert!(!stable_contract_mismatch(&schema,&policy,mismatch));
+    std::fs::remove_dir_all(base).unwrap();
 }

@@ -106,7 +106,7 @@ fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSql
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
 pub(crate) struct DummyDiff {
     pub count: Option<i32>,
 }
@@ -198,8 +198,8 @@ struct DummyFixtureJob {
     pub page: usize,
 }
 
-impl semio_framework_job::InteractiveJob for DummyFixtureJob {
-    fn step<'a>(&'a mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+impl DummyFixtureJob {
+    fn step_body<'a>(&'a mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         if cx.is_cancelled() {
             return semio_framework_job::JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into);
         }
@@ -217,6 +217,12 @@ impl semio_framework_job::InteractiveJob for DummyFixtureJob {
         if self.owners.pending_is_empty(){let value=self.count+1;if !self.owners.prepare_emission(cx,std::mem::size_of::<i32>(),0,||Ok(Emit::mutations(vec![SetDummyCount{value}.into()])))?{return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)}return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)}
         if !self.owners.complete(cx)?{return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)}
         semio_framework_job::JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into)
+    }
+}
+
+impl semio_framework_job::InteractiveJob for DummyFixtureJob {
+    fn step<'a>(&'a mut self, cx: &mut semio_framework_job::StepContext<'_>, _return_claim: &mut semio_framework_job::OriginalJobReturnClaim<'_>) -> semio_framework_job::InteractiveJobStep<'a> {
+        semio_framework_job::InteractiveJobStep::from_callback(self.step_body(cx))
     }
 
     fn borrow_outcome<'a>(&'a self, descriptor: &'a semio_framework_job::JobOutcomeDescriptor) -> Result<semio_framework_job::JobOutcomeView<'a>, semio_framework_value::ValueError> {
@@ -415,8 +421,19 @@ impl ArtifactApp for DummyApp {
 fn dummy_fixture_caller() -> (semio_plugin_mounted_owner::MountedOwnerPolicyV1, usize) {
     let law: serde_json::Value = serde_json::from_str(include_str!("../🔬️plugin-runtime-runtime-close-budget/🧫️fixtures/🧾️fixture-caller/🔣️.json")).unwrap();
     let grant = &law["native"]["grant"];
-    let original = semio_framework_value::RetainedCloneGrant { maximum_items: grant[0].as_u64().unwrap() as usize, maximum_copy_bytes: grant[1].as_u64().unwrap() as usize, maximum_capacity_bytes: grant[2].as_u64().unwrap() as usize, maximum_release_bytes: grant[3].as_u64().unwrap() as usize, maximum_depth: grant[4].as_u64().unwrap() as usize };
+    let original = semio_framework_value::RetainedCloneGrant { maximum_items: grant[0].as_u64().unwrap() as usize, maximum_copy_bytes: grant[1].as_u64().unwrap() as usize, maximum_capacity_bytes: (grant[2].as_u64().unwrap() as usize).max(1 << 20), maximum_release_bytes: grant[3].as_u64().unwrap() as usize, maximum_depth: grant[4].as_u64().unwrap() as usize };
     (semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: original, maintenance: original, close: original }.validate().unwrap(), law["native"]["maximumIdentityBytes"].as_u64().unwrap() as usize)
+}
+
+async fn set_active_example<A: semio_plugin_reactor_app::PluginApp>(app: &mut A, args: semio_framework_value::DslValue, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework::InvocationResult, semio_framework_job::OriginalTurnFailure> {
+    let mut source = Some(args);
+    let mut action_meta = Some(meta("actor"));
+    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
+        if let Some(result) = app.handle_action("setActiveExample", &mut source, &mut action_meta, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await? {
+            return Ok(result);
+        }
+    }
+    panic!("setActiveExample did not settle under the original fixture caller")
 }
 
 #[semio_framework_async_macros::async_test]
@@ -427,15 +444,15 @@ async fn set_active_example_loads_the_registered_catalogue_without_a_declared_ac
     let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(maximum_identity_bytes, &mut observer as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).unwrap();
     let mut app = new_app::<DummyApp>(protocol::ActorId("actor".into()), mounted_policy, &mut identity).await;
     let args = semio_framework_value::DslValue::object([("exampleId".to_string(), semio_framework_value::DslValue::String("four".to_string()))]);
-    let result = app.dispatch_action("setActiveExample", Some(&args), &meta("actor"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("catalogue load");
+    let result = set_active_example(&mut app, args, cx).await.expect("catalogue load");
     let semio_framework::kernel::Effect::LoadDocument { pack, .. } = result.requested_effects.first().expect("load effect") else {
         panic!("expected LoadDocument");
     };
     let loaded = <DummySnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).expect("pack");
     assert_eq!(loaded, DummySnapshot { count: 4 });
     let missing = semio_framework_value::DslValue::object([("exampleId".to_string(), semio_framework_value::DslValue::String("missing".to_string()))]);
-    let refused = app.dispatch_action("setActiveExample", Some(&missing), &meta("actor"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect_err("unknown example");
-    assert_eq!(refused.code.0, "app.example.unknown");
+    let refused = set_active_example(&mut app, missing, cx).await.expect_err("unknown example");
+    assert_eq!(refused.primary_fault().expect("a diagnostic fault").code.0, "app.example.unknown");
     close_registered_fixture_app(&mut app, mounted_policy,cx).expect("original fixture terminal close");
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original caller paid terminal retirement");result
@@ -507,6 +524,10 @@ store::space_members! {
 }
 
 impl store::os_store::document_store_owners::MemberStoreProducer<DummySnapshot,DummyMutation> for DummyMemberStoreProducer {
+    fn member_store_owners_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
+        Ok(0)
+    }
+
     /// 🚪️ This roster exists to BE a non-default roster, never to open a member: the law that uses it
     /// drives the registered ladder (construct, attach, dispatch, settle, exchange, close) and admits
     /// no child, so the un-openable operation is the honest declaration.

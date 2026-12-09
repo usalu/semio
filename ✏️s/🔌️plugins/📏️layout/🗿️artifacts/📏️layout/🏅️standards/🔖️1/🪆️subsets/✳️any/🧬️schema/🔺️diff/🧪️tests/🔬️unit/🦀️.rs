@@ -53,7 +53,7 @@ fn absorb_keeps_structural_patches_in_order() {
     assert_eq!(apply(&sum, &base), apply(&restored, &apply(&removed, &base)));
 }
 
-/// ⚖️ A page added and then removed is no row at all; a story patched after being added keeps its own modified entry.
+/// ⚖️ A page added and then removed is no row at all; a story patched after being added folds into its insertion.
 #[test]
 fn absorb_cancels_added_then_removed_and_folds_patches_into_adds() {
     let base = default_document();
@@ -68,7 +68,7 @@ fn absorb_cancels_added_then_removed_and_folds_patches_into_adds() {
     let edited = LayoutDiff { stories: Some(LayoutStoriesDelta { modified: vec![LayoutStoriesModification { id: "story-9".into(), patch: TextStoryPatch { content: Some("b".into()), style_runs: None } }], ..Default::default() }), ..Default::default() };
     let sum = absorbed(&stories, &edited);
     let delta = sum.stories.as_ref().expect("stories");
-    assert_eq!((delta.inserted.len(), delta.modified.len(), delta.inserted[0].row.content.as_str()), (1, 1, "a"));
+    assert_eq!((delta.inserted.len(), delta.modified.len(), delta.inserted[0].row.content.as_str()), (1, 0, "b"));
 }
 
 /// 📍️ Positional rows compose by final length: a shrink followed by a growth keeps exactly the rows the growth carries.

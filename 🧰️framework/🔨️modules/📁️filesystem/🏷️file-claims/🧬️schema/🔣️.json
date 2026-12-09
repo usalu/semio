@@ -12,6 +12,11 @@
         "retentionMilliseconds": 86400000,
         "maximumEventBytes": 4096,
         "maximumEvents": 20000,
+        "readConcurrency": 32,
+        "readDeadlineMilliseconds": 2500,
+        "modelRefreshMilliseconds": 30000,
+        "modelDirectory": [".cache", "f", "claim-model"],
+        "modelFile": "index.json",
         "maximumNoteLength": 200,
         "maximumPathLength": 240,
         "agentPattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$",
@@ -77,16 +82,28 @@
         }
       }
     },
+    "Read": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "nowMs", "files", "events"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "nowMs": { "type": "integer", "minimum": 0 },
+        "files": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name"], "properties": { "name": { "type": "string" }, "event": { "$ref": "#/definitions/Event" }, "raw": { "type": "string" } } } },
+        "events": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-f]{8}$" } }
+      }
+    },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "paths", "agents", "outputs", "scenarios"],
+      "required": ["version", "paths", "agents", "outputs", "scenarios", "reads"],
       "properties": {
         "version": { "const": 1 },
         "paths": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["input", "path"], "properties": { "input": { "type": "string" }, "path": { "anyOf": [{ "type": "null" }, { "type": "string" }] } } } },
         "agents": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["agent", "valid"], "properties": { "agent": { "type": "string" }, "valid": { "type": "boolean" } } } },
         "outputs": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["ticket", "agent", "path"], "properties": { "ticket": { "type": "string" }, "agent": { "type": "string" }, "path": { "anyOf": [{ "type": "null" }, { "type": "string" }] } } } },
-        "scenarios": { "type": "array", "items": { "$ref": "#/definitions/Scenario" } }
+        "scenarios": { "type": "array", "items": { "$ref": "#/definitions/Scenario" } },
+        "reads": { "type": "array", "items": { "$ref": "#/definitions/Read" } }
       }
     }
   }

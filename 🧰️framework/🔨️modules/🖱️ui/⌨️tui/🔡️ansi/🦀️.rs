@@ -41,6 +41,3 @@ use semio_ui_tui_core::geometry::Pos;
 
 #[cfg(test)]
 include!("../🧪️tests/🔬️ansi-unit/🦀️.rs");
-
-#[cfg(test)]
-include!("../🧪️tests/⌨️input-decoding/🦀️.rs");

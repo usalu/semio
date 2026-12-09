@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, lstatSync, utimesSync, symlinkSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, lstatSync, utimesSync, symlinkSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -24,7 +24,7 @@ export async function testArtifactFiles(outputDirectory: string): Promise<void> 
       const before = lstatSync(target,{bigint:true});
       assert.equal(writeGeneratedFileIfChanged(target, row.next), row.rewritten, row.name);
       assert.deepEqual(readFileSync(target), Buffer.from(row.next), row.name);
-      const after=lstatSync(target,{bigint:true});assert.equal(after.mtimeNs === before.mtimeNs, !row.rewritten, row.name);if(!row.rewritten)assert.deepEqual([after.dev,after.ino,after.size,after.ctimeNs],[before.dev,before.ino,before.size,before.ctimeNs],row.name+" no-op file identity");
+      const after=lstatSync(target,{bigint:true});assert.deepEqual(readdirSync(temporary).filter(name=>name.endsWith(".tmp")),[],row.name+" leaves no staged file");assert.equal(after.mtimeNs === before.mtimeNs, !row.rewritten, row.name);if(!row.rewritten)assert.deepEqual([after.dev,after.ino,after.size,after.ctimeNs],[before.dev,before.ino,before.size,before.ctimeNs],row.name+" no-op file identity");
     }
     for (const row of corpus.collections) {
       const root = join(temporary, row.name); mkdirSync(root);
@@ -43,19 +43,25 @@ export async function testArtifactFiles(outputDirectory: string): Promise<void> 
       switch (refusal) {
         case "generated-directory": assert.throws(() => writeGeneratedFileIfChanged(root, "x"), /Invalid generated file/); break;
         case "generated-link": assert.throws(() => writeGeneratedFileIfChanged(fileLink, "x"), /Invalid generated file/); break;
-        case "artifact-file-root": await assert.rejects(() => collectArtifactFiles(file), /Invalid artifact root/); break;
-        case "artifact-link-root": await assert.rejects(() => collectArtifactFiles(rootLink), /Invalid artifact root/); break;
-        case "artifact-link-child": await assert.rejects(() => collectArtifactFiles(root), /Unsupported artifact file/); break;
+        case "artifact-file-root": await assert.rejects(() => collectArtifactFiles(file), /Regular artifact root required/); break;
+        case "artifact-link-root": await assert.rejects(() => collectArtifactFiles(rootLink), /Regular artifact root required/); break;
+        case "artifact-link-child": await assert.rejects(() => collectArtifactFiles(root), /Single-link regular artifact file required/); break;
         case "cancelled-before-walk": { const controller = new AbortController(); controller.abort(); await assert.rejects(() => collectArtifactFiles(root, controller.signal), /abort/i); break; }
         default: assert.fail(`Unknown portable refusal: ${refusal}`);
       }
     }
     const bundled = join(temporary, "artifact-files.mjs");
     const result = await require("esbuild").build({ entryPoints: [source], outfile: bundled, bundle: true, platform: "node", format: "esm", metafile: true });
-    assert.deepEqual(Object.keys(result.metafile.inputs).map((path: string) => path.replaceAll("\\", "/")), [source.substring(process.cwd().length + 1).replaceAll("\\","/")]);
+    const inputs = Object.keys(result.metafile.inputs).map((path: string) => path.replaceAll("\\", "/"));
+    assert.ok(inputs.includes(source.substring(process.cwd().length + 1).replaceAll("\\", "/")) && inputs.every(path => !path.includes("node_modules")), "the bundle holds the module and its own repository imports only");
     const program = `const api = await import(${JSON.stringify(pathToFileURL(bundled).href)}); const rows = JSON.parse(${JSON.stringify(JSON.stringify(corpus.collections))}); const output=[]; for(const row of rows)output.push([...await api.collectArtifactFiles(${JSON.stringify(temporary)}+'/'+row.name)].map(([key])=>key)); console.log(JSON.stringify(output));`;
+    const tools = spawnSync("repo", ["tools", "list", "--json"], { encoding: "utf8", timeout: 120000 });
+    assert.equal(tools.status, 0, `repo tools list failed / repo tools list ist fehlgeschlagen: ${tools.stderr}`);
+    const registered = new Map((JSON.parse(tools.stdout) as readonly { id: string; command: string }[]).map(tool => [tool.id, tool.command]));
     for (const runtime of ["bun", "node"]) {
-      const child = spawnSync(runtime, ["--input-type=module", "-e", program], { encoding: "utf8", timeout: 15000 });
+      const command = registered.get(runtime);
+      assert.ok(command !== undefined && existsSync(command), `The ${runtime} runtime is not provisioned: run \`repo tools setup\` / Die Laufzeit ${runtime} ist nicht bereitgestellt: \`repo tools setup\` ausführen`);
+      const child = spawnSync(command, ["--input-type=module", "-e", program], { encoding: "utf8", timeout: 15000 });
       assert.equal(child.status, 0, `${runtime}: ${child.stderr}`); assert.deepEqual(JSON.parse(child.stdout), corpus.collections.map(row => row.ordered));
     }
   } finally { rmSync(temporary, { recursive: true, force: true }); }

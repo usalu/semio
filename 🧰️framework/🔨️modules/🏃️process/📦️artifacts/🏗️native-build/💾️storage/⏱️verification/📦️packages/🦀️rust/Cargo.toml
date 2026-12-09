@@ -1,0 +1,20 @@
+[package]
+name = "semio-framework-native-storage-verification"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Opt-in bounded timing diagnostics of native storage verification phases."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-verification"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

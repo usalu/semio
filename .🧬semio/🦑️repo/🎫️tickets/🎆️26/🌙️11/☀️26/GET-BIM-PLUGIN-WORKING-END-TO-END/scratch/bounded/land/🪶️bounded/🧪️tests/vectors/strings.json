@@ -1,0 +1,5 @@
+{"cases":[
+ {"name":"repeats keep the first id","texts":["a","b","a","c","b","a"]},
+ {"name":"empty and unicode","texts":["","🟦️","a","","🟦️","ä","é"]},
+ {"name":"long paths","texts":["/Users/x/"," /Users/x/"," /Users/x/","/Users/x/"]}
+]}

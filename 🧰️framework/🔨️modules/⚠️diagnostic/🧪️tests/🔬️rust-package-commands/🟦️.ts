@@ -1,8 +1,7 @@
-import { createIssuedResourceControlV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve } from "node:path";
 import { runOwnedCommand } from "../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { BundleScript, scriptInvocationBudget } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { readCargoTestPolicyV1, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runNativeCargoTestsV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { advanceScriptInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
 
@@ -29,5 +28,5 @@ export class OriginalDomainSource extends BundleScript {
 /** 🦀️ Original domain custody, exact wire, denied System events and full paid retirement. */
 export class OriginalDomainNative extends OriginalDomainSource {
  async run(args:string[]):Promise<void>{
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);await super.run(args);await runCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-diagnostic"],cwd:this.root,signal:this.invocation.control.signal,remainingMilliseconds:()=>scriptInvocationBudget(this.invocation,0),extraArgs:["--offline","--lib","-E","test(original_fault_domain_wire_same_object_exact_u64_bytes_paid_scalar_denials_and_full_close) | test(controlled_diagnostic_all_owner_corpus_and_exact_admission) | test(controlled_diagnostic_independent_ajv_schema_oracle)","--","--nocapture"]},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);}
+await super.run(args);await runNativeCargoTestsV1({manifestPath:resolve(this.root,"Cargo.toml"),packages:["semio-framework-diagnostic"],cwd:this.root,signal:this.invocation.control.signal,remainingMilliseconds:()=>scriptInvocationBudget(this.invocation,0),extraArgs:["--offline","--lib","-E","test(original_fault_domain_wire_same_object_exact_u64_bytes_paid_scalar_denials_and_full_close) | test(controlled_diagnostic_all_owner_corpus_and_exact_admission) | test(controlled_diagnostic_independent_ajv_schema_oracle)","--","--nocapture"]});}
 }

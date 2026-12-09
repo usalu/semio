@@ -38,13 +38,15 @@ pub enum ShellHookCause {
     Resize,
     InputModality,
     Selection,
+    Mode,
 }
 
-/// 📨️ The question the shell asks: the app, the device, the cause, the plugin's own stored preferences as the text it saved them in, whether something is selected and the language.
+/// 📨️ The question the shell asks: the app, the active mode, the device, the cause, the plugin's own stored preferences as the text it saved them in, whether something is selected and the language.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShellLayoutRequest {
     pub app_id: String,
+    pub mode_id: String,
     pub signal: ShellDeviceSignal,
     pub cause: ShellHookCause,
     pub prefs: Option<String>,
@@ -317,23 +319,24 @@ impl std::fmt::Debug for ShellHookRegistry {
     }
 }
 
-/// 👁️ Decides when the shell asks: remembers the last device signal and selection and names what changed.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// 👁️ Decides when the shell asks: remembers the last device signal, selection and active mode and names what changed.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ShellHookTracker {
-    last: Option<(ShellDeviceSignal, bool)>,
+    last: Option<(ShellDeviceSignal, bool, String)>,
 }
 
 impl ShellHookTracker {
-    /// 🔔️ The cause to ask for, or `None` when nothing changed: the first observation is a start, then a width change is a resize, a touch change an input-modality change and a selection change a selection change; a resize wins when several change at once.
-    pub fn observe(&mut self, signal: ShellDeviceSignal, has_selection: bool) -> Option<ShellHookCause> {
-        let cause = match self.last {
+    /// 🔔️ The cause to ask for, or `None` when nothing changed: the first observation is a start, then a width change is a resize, a touch change an input-modality change, a mode change a mode switch and a selection change a selection change; the earlier of these wins when several change at once.
+    pub fn observe(&mut self, signal: ShellDeviceSignal, has_selection: bool, mode_id: &str) -> Option<ShellHookCause> {
+        let cause = match &self.last {
             None => Some(ShellHookCause::Start),
-            Some((before, _)) if before.width_px != signal.width_px => Some(ShellHookCause::Resize),
-            Some((before, _)) if before.touch != signal.touch => Some(ShellHookCause::InputModality),
-            Some((_, selected)) if selected != has_selection => Some(ShellHookCause::Selection),
+            Some((before, ..)) if before.width_px != signal.width_px => Some(ShellHookCause::Resize),
+            Some((before, ..)) if before.touch != signal.touch => Some(ShellHookCause::InputModality),
+            Some((_, _, mode)) if mode != mode_id => Some(ShellHookCause::Mode),
+            Some((_, selected, _)) if *selected != has_selection => Some(ShellHookCause::Selection),
             Some(_) => None,
         };
-        self.last = Some((signal, has_selection));
+        self.last = Some((signal, has_selection, mode_id.to_owned()));
         cause
     }
 
@@ -351,6 +354,7 @@ pub struct ShellHookDriver {
     pub touch: bool,
     pub width_px: u32,
     pub has_selection: bool,
+    pub mode_id: String,
     pub sheet: Option<ShellBottomSheet>,
     pub prefs_text: Option<String>,
     platform: Option<ShellPlatformPrefs>,
@@ -384,6 +388,13 @@ impl ShellHookDriver {
         self.has_selection = has_selection;
     }
 
+    /// 🎭️ Records the active mode of the open app, the shell's feed for the layout of a mode; a change makes the next [`ShellHookDriver::observe`] ask the plugin with [`ShellHookCause::Mode`].
+    pub fn note_mode(&mut self, mode_id: &str) {
+        if self.mode_id != mode_id {
+            self.mode_id = mode_id.to_owned();
+        }
+    }
+
     /// 🗄️ The storage key to read the plugin's layout preferences from, once per opened app: `Some(key)` the first time it is asked for an app, then `None` until another app opens; the shell answers with [`ShellHookDriver::supply_prefs`].
     pub fn prefs_to_load(&mut self, plugin_id: &str, app_id: &str) -> Option<String> {
         if self.prefs_for.as_deref() == Some(app_id) {
@@ -400,7 +411,7 @@ impl ShellHookDriver {
         self.tracker.reset();
     }
 
-    /// 📐️ Called by the shell on start, on every frame's size and on input and selection changes; asks the plugin only when something changed and keeps the sheet of its answer; another app starts again with a start.
+    /// 📐️ Called by the shell on start, on every frame's size and on input and selection changes; asks the plugin only when something changed (the device, the selection or the active mode set with [`ShellHookDriver::note_mode`]) and keeps the sheet of its answer; another app starts again with a start.
     pub fn observe(&mut self, plugin_id: &str, app_id: &str, width_px: u32, prefs: Option<&str>, lang: &str) -> Option<ShellLayoutChoice> {
         if self.app_id.as_deref() != Some(app_id) {
             self.app_id = Some(app_id.to_owned());
@@ -409,8 +420,8 @@ impl ShellHookDriver {
         }
         self.width_px = width_px;
         let signal = ShellDeviceSignal { width_px, touch: self.touch };
-        let cause = self.tracker.observe(signal, self.has_selection)?;
-        let request = ShellLayoutRequest { app_id: app_id.to_owned(), signal, cause, prefs: prefs.map(str::to_owned).or_else(|| self.prefs_text.clone()), has_selection: self.has_selection, lang: lang.to_owned() };
+        let cause = self.tracker.observe(signal, self.has_selection, &self.mode_id)?;
+        let request = ShellLayoutRequest { app_id: app_id.to_owned(), mode_id: self.mode_id.clone(), signal, cause, prefs: prefs.map(str::to_owned).or_else(|| self.prefs_text.clone()), has_selection: self.has_selection, lang: lang.to_owned() };
         let choice = self.registry.choose_layout(plugin_id, &request);
         self.sheet = choice.as_ref().and_then(|choice| choice.sheet.clone());
         choice

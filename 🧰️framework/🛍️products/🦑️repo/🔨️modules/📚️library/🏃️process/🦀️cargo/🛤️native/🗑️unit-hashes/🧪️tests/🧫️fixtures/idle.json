@@ -1,0 +1,318 @@
+{
+  "comment": "Superseded incremental sessions of one crate directory (the newest s-* stays, older ones go once idle for ten minutes and unlocked) and idle lanes (removed whole once idle for thirty minutes, never claimed or held ones).",
+  "sessions": [
+    {
+      "name": "newest stays older goes",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 600000,
+        "sessions": [
+          {
+            "name": "s-a-1-x",
+            "usedMs": 592800000,
+            "held": false
+          },
+          {
+            "name": "s-b-2-y",
+            "usedMs": 596400000,
+            "held": false
+          },
+          {
+            "name": "s-c-3-z",
+            "usedMs": 598200000,
+            "held": false
+          }
+        ]
+      },
+      "expect": [
+        "s-a-1-x",
+        "s-b-2-y"
+      ]
+    },
+    {
+      "name": "older but not idle for ten minutes stays",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 600000,
+        "sessions": [
+          {
+            "name": "s-a-1-x",
+            "usedMs": 599460000,
+            "held": false
+          },
+          {
+            "name": "s-b-2-y",
+            "usedMs": 599940000,
+            "held": false
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "exactly ten minutes goes",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 600000,
+        "sessions": [
+          {
+            "name": "s-a-1-x",
+            "usedMs": 599400000,
+            "held": false
+          },
+          {
+            "name": "s-b-2-y",
+            "usedMs": 599940000,
+            "held": false
+          }
+        ]
+      },
+      "expect": [
+        "s-a-1-x"
+      ]
+    },
+    {
+      "name": "held by a compiler stays",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 600000,
+        "sessions": [
+          {
+            "name": "s-a-1-x",
+            "usedMs": 592800000,
+            "held": true
+          },
+          {
+            "name": "s-b-2-y",
+            "usedMs": 594600000,
+            "held": false
+          },
+          {
+            "name": "s-c-3-z",
+            "usedMs": 599940000,
+            "held": false
+          }
+        ]
+      },
+      "expect": [
+        "s-b-2-y"
+      ]
+    },
+    {
+      "name": "a single session stays whatever its age",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 600000,
+        "sessions": [
+          {
+            "name": "s-a-1-x",
+            "usedMs": 300000000,
+            "held": false
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "newest held and idle stays",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 600000,
+        "sessions": [
+          {
+            "name": "s-a-1-x",
+            "usedMs": 582000000,
+            "held": false
+          },
+          {
+            "name": "s-b-2-y",
+            "usedMs": 588000000,
+            "held": true
+          }
+        ]
+      },
+      "expect": [
+        "s-a-1-x"
+      ]
+    },
+    {
+      "name": "tie on use keeps the greater name",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 600000,
+        "sessions": [
+          {
+            "name": "s-a-1-x",
+            "usedMs": 596400000,
+            "held": false
+          },
+          {
+            "name": "s-b-2-y",
+            "usedMs": 596400000,
+            "held": false
+          }
+        ]
+      },
+      "expect": [
+        "s-a-1-x"
+      ]
+    },
+    {
+      "name": "empty",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 600000,
+        "sessions": []
+      },
+      "expect": []
+    }
+  ],
+  "lanes": [
+    {
+      "name": "idle over thirty minutes goes oldest first",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 1800000,
+        "lanes": [
+          {
+            "id": "a",
+            "claimed": false,
+            "held": false,
+            "lastUsedMs": 597600000
+          },
+          {
+            "id": "b",
+            "claimed": false,
+            "held": false,
+            "lastUsedMs": 582000000
+          },
+          {
+            "id": "c",
+            "claimed": false,
+            "held": false,
+            "lastUsedMs": 598140000
+          }
+        ]
+      },
+      "expect": [
+        "b",
+        "a",
+        "c"
+      ]
+    },
+    {
+      "name": "younger than thirty minutes stays",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 1800000,
+        "lanes": [
+          {
+            "id": "a",
+            "claimed": false,
+            "held": false,
+            "lastUsedMs": 598260000
+          },
+          {
+            "id": "b",
+            "claimed": false,
+            "held": false,
+            "lastUsedMs": 599940000
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "exactly thirty minutes goes",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 1800000,
+        "lanes": [
+          {
+            "id": "a",
+            "claimed": false,
+            "held": false,
+            "lastUsedMs": 598200000
+          }
+        ]
+      },
+      "expect": [
+        "a"
+      ]
+    },
+    {
+      "name": "a claimed lane stays",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 1800000,
+        "lanes": [
+          {
+            "id": "a",
+            "claimed": true,
+            "held": false,
+            "lastUsedMs": 546000000
+          },
+          {
+            "id": "b",
+            "claimed": false,
+            "held": false,
+            "lastUsedMs": 594000000
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "a lane held for a restart stays",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 1800000,
+        "lanes": [
+          {
+            "id": "a",
+            "claimed": false,
+            "held": true,
+            "lastUsedMs": 546000000
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "tie goes by id",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 1800000,
+        "lanes": [
+          {
+            "id": "b",
+            "claimed": false,
+            "held": false,
+            "lastUsedMs": 596400000
+          },
+          {
+            "id": "a",
+            "claimed": false,
+            "held": false,
+            "lastUsedMs": 596400000
+          }
+        ]
+      },
+      "expect": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "empty",
+      "input": {
+        "nowMs": 600000000,
+        "idleMs": 1800000,
+        "lanes": []
+      },
+      "expect": []
+    }
+  ]
+}

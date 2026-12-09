@@ -14,7 +14,7 @@
       "rambergOsgoodN": 0.0
     },
     {
-      "id": "mat-1.4301",
+      "id": "mat-1-4301",
       "grade": "1.4301",
       "fy": 210000000.0,
       "fu": 520000000.0,
@@ -96,7 +96,7 @@
       "label": "Stainless beam-column",
       "memberType": "BeamColumn",
       "sectionId": "sec-heb240",
-      "materialId": "mat-1.4301",
+      "materialId": "mat-1-4301",
       "length": 4.0,
       "bucklingLengthY": 4.0,
       "bucklingLengthZ": 4.0,

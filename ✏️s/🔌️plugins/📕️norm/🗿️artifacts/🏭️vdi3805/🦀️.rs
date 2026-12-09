@@ -22,7 +22,6 @@ use semio_s_artifact_norm_vdi3805_model::{Domain, SheetId, SHEET_ENTRIES};
 use semio_s_artifact_norm_vdi3805_model::EditionId;
 use semio_s_artifact_norm_vdi3805_model::SchemaStatus;
 use semio_s_artifact_norm_vdi3805_model::RecordFamilyId;
-use semio_s_artifact_norm_vdi3805_model::CatalogIndex;
 use semio_s_artifact_norm_vdi3805_model::SecurityLimits;
 use semio_s_artifact_norm_vdi3805_model::VdiUnit;
 use semio_s_artifact_norm_vdi3805_model::SheetEntry;

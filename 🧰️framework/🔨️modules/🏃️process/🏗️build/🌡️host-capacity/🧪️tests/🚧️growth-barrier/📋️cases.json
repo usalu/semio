@@ -1,0 +1,191 @@
+{
+ "totalMegabytes": 16384,
+ "cases": [
+  {
+   "name": "run 11: the growth fits what the host could ever give (5836 MB) but not what the running grants free now (5395 MB): the barrier holds the new test-file back",
+   "availableMegabytes": 3150,
+   "unmanagedMegabytes": 8500,
+   "growthMegabytes": 5491,
+   "growthWaitedMilliseconds": 90000,
+   "smallMegabytes": 1024,
+   "smallWaitedMilliseconds": 2000,
+   "grants": [
+    {
+     "id": "plan____",
+     "operation": "graph-plan",
+     "reservedMegabytes": 1767,
+     "observedMegabytes": 2194,
+     "pid": 100
+    },
+    {
+     "id": "files___",
+     "operation": "test-file",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2099,
+     "pid": 500
+    }
+   ],
+   "expect": {
+    "plan____": "wait:memory",
+    "small___": "wait:queue-order"
+   },
+   "smallOperation": "test-file",
+   "smallPriority": "batch"
+  },
+  {
+   "name": "the growth is younger than the bypass window: the small request passes",
+   "availableMegabytes": 3150,
+   "unmanagedMegabytes": 8500,
+   "growthMegabytes": 5491,
+   "growthWaitedMilliseconds": 10000,
+   "smallMegabytes": 1024,
+   "smallWaitedMilliseconds": 2000,
+   "grants": [
+    {
+     "id": "plan____",
+     "operation": "graph-plan",
+     "reservedMegabytes": 1767,
+     "observedMegabytes": 2194,
+     "pid": 100
+    },
+    {
+     "id": "files___",
+     "operation": "test-file",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2099,
+     "pid": 500
+    }
+   ],
+   "expect": {
+    "plan____": "wait:memory",
+    "small___": "admit"
+   },
+   "smallOperation": "test-file",
+   "smallPriority": "batch"
+  },
+  {
+   "name": "the growth can never fit (reach 4836 MB below 5491 MB): typed verdict growth-exceeds-host, small work is not held for it",
+   "availableMegabytes": 3150,
+   "unmanagedMegabytes": 9500,
+   "growthMegabytes": 5491,
+   "growthWaitedMilliseconds": 90000,
+   "smallMegabytes": 1024,
+   "smallWaitedMilliseconds": 2000,
+   "grants": [
+    {
+     "id": "plan____",
+     "operation": "graph-plan",
+     "reservedMegabytes": 1767,
+     "observedMegabytes": 2194,
+     "pid": 100
+    },
+    {
+     "id": "files___",
+     "operation": "test-file",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2099,
+     "pid": 500
+    }
+   ],
+   "expect": {
+    "plan____": "wait:growth-exceeds-host",
+    "small___": "admit"
+   },
+   "smallOperation": "test-file",
+   "smallPriority": "batch"
+  },
+  {
+   "name": "a small request without an estimate is held back even when it would fit beside the growth: strict reservation, no silent backfill",
+   "availableMegabytes": 3150,
+   "unmanagedMegabytes": 8500,
+   "growthMegabytes": 5491,
+   "growthWaitedMilliseconds": 90000,
+   "smallMegabytes": 256,
+   "smallWaitedMilliseconds": 2000,
+   "grants": [
+    {
+     "id": "plan____",
+     "operation": "graph-plan",
+     "reservedMegabytes": 1767,
+     "observedMegabytes": 2194,
+     "pid": 100
+    },
+    {
+     "id": "files___",
+     "operation": "test-file",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2099,
+     "pid": 500
+    }
+   ],
+   "expect": {
+    "plan____": "wait:memory",
+    "small___": "wait:queue-order"
+   },
+   "smallOperation": "test-file",
+   "smallPriority": "batch"
+  },
+  {
+   "name": "the growth fits the memory free now: both are admitted",
+   "availableMegabytes": 9000,
+   "unmanagedMegabytes": 2000,
+   "growthMegabytes": 5491,
+   "growthWaitedMilliseconds": 90000,
+   "smallMegabytes": 1024,
+   "smallWaitedMilliseconds": 2000,
+   "grants": [
+    {
+     "id": "plan____",
+     "operation": "graph-plan",
+     "reservedMegabytes": 1767,
+     "observedMegabytes": 2194,
+     "pid": 100
+    },
+    {
+     "id": "files___",
+     "operation": "test-file",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2099,
+     "pid": 500
+    }
+   ],
+   "expect": {
+    "plan____": "admit",
+    "small___": "admit"
+   },
+   "smallOperation": "test-file",
+   "smallPriority": "batch"
+  },
+  {
+   "name": "run 12: a lent fleet remote-execution lease (2304 MB) never passes the waiting graph-plan growth 4583 to 5772 MB, however young the growth wait",
+   "availableMegabytes": 3150,
+   "unmanagedMegabytes": 8400,
+   "growthMegabytes": 5772,
+   "growthWaitedMilliseconds": 787000,
+   "smallMegabytes": 2304,
+   "smallWaitedMilliseconds": 1000,
+   "grants": [
+    {
+     "id": "plan____",
+     "operation": "graph-plan",
+     "reservedMegabytes": 4583,
+     "observedMegabytes": 4583,
+     "pid": 100
+    },
+    {
+     "id": "files___",
+     "operation": "test-file",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2099,
+     "pid": 500
+    }
+   ],
+   "expect": {
+    "plan____": "wait:memory",
+    "small___": "wait:queue-order"
+   },
+   "smallOperation": "remote-execution",
+   "smallPriority": "lent"
+  }
+ ]
+}

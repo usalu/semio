@@ -20,6 +20,9 @@ mod delivery;
 #[path = "📊️fleet/🦀️.rs"]
 pub mod fleet;
 
+#[path = "📡️status/🦀️.rs"]
+pub mod status;
+
 #[path = "🧠️supervisor/🦀️.rs"]
 pub mod supervisor;
 

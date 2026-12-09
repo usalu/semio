@@ -216,7 +216,7 @@ fn bar(input: &SceneInput, layout: &Layout, b: &FrameBar, shapes: Option<&Shapes
         &[p.clone(), q],
     );
     if let Some(shape) = mode {
-        tracks::push_mode(out, Mode::Frame, "frameBars", &b.id, &b.label, section_outline, &frame, length, shape, bar_release);
+        tracks::push_mode(out, Mode::Frame, "frameBars", &b.id, (&b.label, &format!("Rahmenstab {}", b.label)), section_outline, &frame, length, shape, bar_release);
     }
 }
 
@@ -341,7 +341,7 @@ fn imperfection_glyph(layout: &Layout, n: &FrameNode, combination: &str, force: 
         return;
     }
     let at = layout.frame_point(n.x, n.z);
-    let name = loc(&format!("Sway imperfection force at {} ({combination})", n.id), &format!("Schiefstellungskraft an {} ({combination})", n.id));
+    let name = loc(&format!("Sway imperfection force at {} ({combination})", n.id), &format!("Schiefstellungskraft für Knoten {} ({combination})", n.id));
     out.push(
         Spec {
             kind: EntityKind::Load,

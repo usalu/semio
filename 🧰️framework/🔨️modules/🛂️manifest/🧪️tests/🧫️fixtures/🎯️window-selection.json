@@ -1,0 +1,91 @@
+{
+  "verbs": [
+    "interactionSelect",
+    "interactionHover",
+    "clearSelection",
+    "selectAll",
+    "setSelectionMode",
+    "setInteractionGranularity"
+  ],
+  "app": {
+    "actions": [
+      {
+        "id": "interactionSelect",
+        "kind": "interaction"
+      },
+      {
+        "id": "interactionHover",
+        "kind": "interaction"
+      },
+      {
+        "id": "clearSelection",
+        "kind": "interaction"
+      },
+      {
+        "id": "selectAll",
+        "kind": "interaction"
+      },
+      {
+        "id": "setSelectionMode",
+        "kind": "interaction"
+      },
+      {
+        "id": "setInteractionGranularity",
+        "kind": "interaction"
+      },
+      {
+        "id": "copy",
+        "kind": "clipboard"
+      }
+    ],
+    "windowKinds": [
+      {
+        "id": "editing",
+        "interactions": [
+          "items"
+        ],
+        "actions": [
+          {
+            "id": "zoomToSelection",
+            "kind": "view"
+          },
+          {
+            "id": "zoomToPage",
+            "kind": "view"
+          }
+        ]
+      },
+      {
+        "id": "rendering",
+        "interactions": [],
+        "actions": [
+          {
+            "id": "zoomToPage",
+            "kind": "view"
+          }
+        ]
+      }
+    ]
+  },
+  "offered": {
+    "editing": [
+      "zoomToSelection",
+      "zoomToPage",
+      "interactionSelect",
+      "interactionHover",
+      "clearSelection",
+      "selectAll",
+      "setSelectionMode",
+      "setInteractionGranularity",
+      "copy"
+    ],
+    "rendering": [
+      "zoomToPage",
+      "copy"
+    ]
+  },
+  "hasSelection": {
+    "editing": true,
+    "rendering": false
+  }
+}

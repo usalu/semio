@@ -311,28 +311,28 @@ fn async_run_matches_sync_run() {
 #[test]
 fn render_right_after_edit_has_checks_without_evaluate() {
     let shared = SharedEvaluation::<Mock>::new(base());
-    assert_eq!(*shared.report_for(&base()), evaluate_units::<Mock>(&base()));
+    assert_eq!(*shared.report_for(&base(), &CancelToken::never()), evaluate_units::<Mock>(&base()));
     let mut edited = base();
     edited.members[2].load += 40.0;
-    let editor_view = shared.commit(edited.clone(), &ChangedSet::at(["members.2.load"], vec![]), &[]);
-    let viewer_view = shared.report_for(&edited);
+    let editor_view = shared.commit(edited.clone(), &ChangedSet::at(["members.2.load"], vec![]), &[], &CancelToken::never());
+    let viewer_view = shared.report_for(&edited, &CancelToken::never());
     assert!(!editor_view.checks.is_empty());
     assert_eq!(editor_view, viewer_view);
     assert_eq!(*viewer_view, evaluate_units::<Mock>(&edited));
     let mut unseen = edited.clone();
     unseen.gamma += 0.1;
-    assert_eq!(*shared.report_for(&unseen), evaluate_units::<Mock>(&unseen));
+    assert_eq!(*shared.report_for(&unseen, &CancelToken::never()), evaluate_units::<Mock>(&unseen));
 }
 
 #[test]
 fn a_settled_session_hands_every_reader_the_one_retained_report_without_copying() {
     let shared = SharedEvaluation::<Mock>::new(base());
-    let first = shared.report_for(&base());
-    assert!(Arc::ptr_eq(&first, &shared.report_for(&base())), "the same document answers with the same allocation");
+    let first = shared.report_for(&base(), &CancelToken::never());
+    assert!(Arc::ptr_eq(&first, &shared.report_for(&base(), &CancelToken::never())), "the same document answers with the same allocation");
     assert!(Arc::ptr_eq(&first, &shared.report_now()), "a paint that runs nothing reads the same allocation");
     let mut edited = base();
     edited.members[2].load += 40.0;
-    let next = shared.report_for(&edited);
+    let next = shared.report_for(&edited, &CancelToken::never());
     assert!(!Arc::ptr_eq(&first, &next), "an edit publishes a new report");
     assert_eq!(*first, evaluate_units::<Mock>(&base()), "a handle keeps the report it was given");
     assert_eq!(*next, evaluate_units::<Mock>(&edited));
@@ -418,10 +418,10 @@ fn the_report_is_readable_while_the_worker_runs_and_the_edit_cancels_it() {
     assert!(partial.checks.len() <= evaluate_units::<Slow>(&base()).checks.len());
     let mut edited = base();
     edited.members[1].load += 5.0;
-    let latest = shared.commit(edited.clone(), &ChangedSet::at(["members.1.load"], vec![]), &[]);
+    let latest = shared.commit(edited.clone(), &ChangedSet::at(["members.1.load"], vec![]), &[], &CancelToken::never());
     worker.join();
     assert_eq!(*latest, evaluate_units::<Slow>(&edited));
-    assert_eq!(*shared.report_for(&edited), evaluate_units::<Slow>(&edited));
+    assert_eq!(*shared.report_for(&edited, &CancelToken::never()), evaluate_units::<Slow>(&edited));
     assert!(shared.settled());
 }
 
@@ -433,7 +433,120 @@ fn cancelling_a_background_run_keeps_finished_units_and_leaves_the_rest_stale() 
     assert_eq!(worker.join(), RunOutcome::Cancelled);
     assert!(!shared.settled());
     assert!(shared.progress().cancelled);
-    assert_eq!(*shared.report_for(&base()), evaluate_units::<Slow>(&base()));
+    assert_eq!(*shared.report_for(&base(), &CancelToken::never()), evaluate_units::<Slow>(&base()));
+}
+
+/// 🧷️ The session is shared by every caller of a family: a `cancel` of the live paint never truncates the report of a synchronous commit or `report_for` of another caller, and a narrow changed set relative to the caller's previous document never serves a unit that an interleaved `report_for` of another document left stale.
+#[test]
+fn a_concurrent_cancel_of_the_shared_handle_never_truncates_a_commit_or_a_report() {
+    let shared = Arc::new(SharedEvaluation::<Slow>::new(Doc::default()));
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let canceller = {
+        let (shared, stop) = (shared.clone(), stop.clone());
+        std::thread::spawn(move || {
+            while !stop.load(std::sync::atomic::Ordering::Acquire) {
+                shared.cancel_handle().cancel();
+                std::thread::yield_now();
+            }
+        })
+    };
+    for round in 0..6 {
+        let mut edited = base();
+        edited.members[1].load += f64::from(round);
+        let committed = shared.commit(edited.clone(), &ChangedSet::at(["members.1.load"], vec![]), &[], &CancelToken::never());
+        assert_eq!(*committed, evaluate_units::<Slow>(&edited), "round {round}: commit (a changed set relative to the caller's previous document, not the session's)");
+        let mut other = base();
+        other.members[0].load += f64::from(round) + 0.5;
+        assert_eq!(*shared.report_for(&other, &CancelToken::never()), evaluate_units::<Slow>(&other), "round {round}: report_for");
+    }
+    stop.store(true, std::sync::atomic::Ordering::Release);
+    canceller.join().expect("the canceller thread ends");
+}
+
+/// ⏱️ One window's long evaluation holds only its own session: the report of another document is served at once, never behind the slow one, and a cancel of the shared handle does not wait for the session lock.
+#[test]
+fn a_slow_evaluation_of_one_document_never_delays_the_report_of_another() {
+    let pool = Arc::new(SessionPool::<Slow>::new());
+    let started = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let mut slow = base();
+    slow.members = (0..40).map(|i| Member { id: format!("m{i}"), section: "s0".into(), load: 10.0 + f64::from(i) }).collect();
+    let worker = {
+        let (pool, started, slow) = (pool.clone(), started.clone(), slow.clone());
+        std::thread::spawn(move || {
+            let session = pool.session_of("window:slow", Doc::default);
+            started.store(true, std::sync::atomic::Ordering::Release);
+            let begun = std::time::Instant::now();
+            let report = session.report_for(&slow, &CancelToken::never());
+            (begun.elapsed(), report)
+        })
+    };
+    while !started.load(std::sync::atomic::Ordering::Acquire) {
+        std::thread::yield_now();
+    }
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    let quick = Doc { members: Vec::new(), ..base() };
+    let begun = std::time::Instant::now();
+    let report = pool.session_of("window:quick", Doc::default).report_for(&quick, &CancelToken::never());
+    let waited = begun.elapsed();
+    assert_eq!(*report, evaluate_units::<Slow>(&quick));
+    let cancelled = std::time::Instant::now();
+    pool.cancel("window:slow");
+    assert!(cancelled.elapsed() < std::time::Duration::from_millis(100), "a cancel never waits for the session lock held by a running evaluation");
+    let (slow_took, slow_report) = worker.join().expect("the slow evaluation ends");
+    assert!(slow_took > std::time::Duration::from_millis(500), "the slow document really is slow ({slow_took:?}); the bound below is only meaningful then");
+    assert!(waited < std::time::Duration::from_millis(250), "the report of another document waited {waited:?} behind a {slow_took:?} evaluation");
+    let _ = slow_report;
+}
+
+/// 🖼️ Windows on different documents never evict each other: each owner leases its own session by its key, whatever another owner painted in between, and the repaint of an unchanged document re-runs nothing.
+#[test]
+fn two_owners_on_different_documents_keep_their_own_retained_evaluation() {
+    let pool = SessionPool::<Slow>::new();
+    let (a, mut b) = (base(), base());
+    b.gamma += 0.5;
+    let settled_a = pool.session_of("window:a", Doc::default).report_for(&a, &CancelToken::never());
+    pool.session_of("window:b", Doc::default).report_for(&b, &CancelToken::never());
+    let (for_a, for_b) = (pool.session_of("window:a", Doc::default), pool.session_of("window:b", Doc::default));
+    assert!(!Arc::ptr_eq(&for_a, &for_b), "each owner reads its own session");
+    assert!(Arc::ptr_eq(&pool.session_of("window:a", Doc::default), &for_a), "the repaint of A after B's paint reads A's session again");
+    assert!(Arc::ptr_eq(&settled_a, &for_a.report_now()), "with its memoised report, nothing re-run");
+    assert_eq!(*for_b.report_now(), evaluate_units::<Slow>(&b));
+}
+
+/// 🪟️ Two owners on the same document do not displace each other, cancelling one owner never reaches the other and closing a window drops its session.
+#[test]
+fn owners_cancel_and_retire_independently_and_the_pool_stays_bounded() {
+    let pool = SessionPool::<Slow>::new();
+    let one = pool.session_of("window:one", Doc::default);
+    let two = pool.session_of("window:two", Doc::default);
+    one.report_for(&base(), &CancelToken::never());
+    two.report_for(&base(), &CancelToken::never());
+    pool.cancel("window:one");
+    assert!(two.report_for(&base(), &CancelToken::never()).checks.len() == evaluate_units::<Slow>(&base()).checks.len());
+    assert!(pool.peek("window:one").is_some());
+    pool.retire("window:one");
+    assert!(pool.peek("window:one").is_none() && pool.peek("window:two").is_some());
+    for index in 0..SessionPool::<Slow>::MAX_OWNERS * 2 {
+        pool.session_of(&format!("window:{index}"), Doc::default);
+    }
+    assert!(pool.len() <= SessionPool::<Slow>::MAX_OWNERS);
+}
+
+/// 🛑️ The caller's own token does stop its commit: the unfinished slow units stay stale, and a later settle completes them.
+#[test]
+fn cancelling_the_callers_own_token_stops_its_commit_and_its_report() {
+    let shared = Arc::new(SharedEvaluation::<Slow>::new(Doc::default()));
+    let handle = CancelHandle::default();
+    let token = handle.token();
+    handle.cancel();
+    let mut edited = base();
+    edited.members[0].load += 3.0;
+    let truncated = shared.commit(edited.clone(), &ChangedSet::all(), &[], &token);
+    assert_ne!(*truncated, evaluate_units::<Slow>(&edited), "a cancelled commit leaves the slow units unfinished");
+    assert!(!shared.settled());
+    assert_ne!(*shared.report_for(&edited, &token), evaluate_units::<Slow>(&edited), "a cancelled report stays partial");
+    assert_eq!(*shared.report_for(&edited, &CancelToken::never()), evaluate_units::<Slow>(&edited));
+    assert!(shared.settled());
 }
 
 #[test]
@@ -480,19 +593,23 @@ crate::live_report!(mod live_slow(Doc) = Slow);
 fn a_responsive_paint_returns_within_its_budget_and_a_later_one_is_the_full_evaluation() {
     let budget = std::time::Duration::from_millis(5);
     let started = std::time::Instant::now();
-    let (partial, settled) = live_slow::responsive(&base(), budget);
+    let request = LiveRequest::new("window:slow-paint", CancelToken::never());
+    let (partial, settled) = live_slow::responsive(&base(), budget, &request);
     assert!(!settled, "three slow units of 100 ms cannot finish inside 5 ms");
     assert!(started.elapsed() < std::time::Duration::from_millis(90), "a paint never waits for the slow units");
     assert!(partial.checks.len() < evaluate_units::<Slow>(&base()).checks.len());
-    assert!(live_slow::progress().total > 0);
+    assert!(live_slow::progress(request.owner()).total > 0);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-    while !live_slow::settled() && std::time::Instant::now() < deadline {
+    while !live_slow::settled(request.owner()) && std::time::Instant::now() < deadline {
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    let (full, settled) = live_slow::responsive(&base(), budget);
+    let (full, settled) = live_slow::responsive(&base(), budget, &request);
     assert!(settled);
     assert_eq!(*full, evaluate_units::<Slow>(&base()));
-    assert_eq!(full, live_slow::report(&base()));
+    assert_eq!(full, live_slow::report(&base(), &request));
+    assert!(live_slow::report_now(request.owner()).checks.len() == full.checks.len());
+    live_slow::retire(request.owner());
+    assert!(live_slow::report_now(request.owner()).checks.is_empty(), "a retired owner holds no session");
 }
 
 static WHOLE_CONVERSIONS: AtomicUsize = AtomicUsize::new(0);

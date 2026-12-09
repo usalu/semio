@@ -1,6 +1,7 @@
 import {createConnection} from "node:net";
 import {UNIT_CACHE_POLICY_V1,type AdmitFactsV1} from "../🔏️key/🟦️.ts";
 import {renewedLinkV1} from "../../../../🏗️build/💓️renewal/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1.broker;
 type Environment=Readonly<Record<string,string|undefined>>;
@@ -23,7 +24,7 @@ function attempt(endpoint:string,message:object,reply:"verdict"|"unit"|"headroom
  return new Promise((done,fail)=>{
   const socket=createConnection(endpoint),timer=setTimeout(()=>{socket.destroy();done(undefined);},policy.timeoutMilliseconds);let text="",connected=false;
   const finish=(value:Record<string,unknown>|undefined)=>{clearTimeout(timer);socket.destroy();done(value);};
-  const dropped=()=>{clearTimeout(timer);socket.destroy();if(connected)fail(Object.assign(new Error("the broker closed the connection before it answered"),{lost:true}));else done(undefined);};
+  const dropped=()=>{clearTimeout(timer);socket.destroy();if(connected)fail(Object.assign(refuseCachingV1("failed","cargo.the-broker-closed-the-connection-before-it"),{lost:true}));else done(undefined);};
   signal?.addEventListener("abort",()=>finish(undefined),{once:true});
   socket.on("error",dropped);
   socket.on("connect",()=>{connected=true;socket.write(JSON.stringify(message)+"\n");});

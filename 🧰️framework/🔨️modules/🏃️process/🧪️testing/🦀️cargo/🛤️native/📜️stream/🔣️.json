@@ -1,0 +1,46 @@
+{
+  "lines": [
+    {
+      "reason": "compiler-artifact",
+      "target": {
+        "name": "dep",
+        "kind": [
+          "lib"
+        ]
+      },
+      "executable": null
+    },
+    {
+      "reason": "compiler-message",
+      "message": {
+        "rendered": "error: failure\n"
+      }
+    },
+    {
+      "reason": "compiler-artifact",
+      "manifest_path": "/other/Cargo.toml",
+      "target": {
+        "name": "host",
+        "kind": [
+          "bin"
+        ]
+      },
+      "executable": "/target/wrong"
+    },
+    {
+      "reason": "compiler-artifact",
+      "target": {
+        "name": "host",
+        "kind": [
+          "bin"
+        ]
+      },
+      "executable": "/target/host",
+      "manifest_path": "/source/Cargo.toml"
+    }
+  ],
+  "expected": {
+    "executable": "/target/host",
+    "diagnostics": "error: failure\n"
+  }
+}

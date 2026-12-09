@@ -6,7 +6,8 @@ import { runCargo } from "../../../../../../../../🧰️framework/🔨️module
 import { BundleScript, ScriptRouter } from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runTestScript, runCanonicalScript } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
-class BrowserScript extends BundleScript { async run(): Promise<void> { const { sessionLaws } = await import("../../🧪️tests/🏷️ownership/🟦️.ts"); sessionLaws(); const { browserSessionLaws } = await import("../../🧪️tests/🌐️browser/🟦️.ts"); await browserSessionLaws(); } }
+import {scriptCompilerAdmissionControlV1} from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
+class BrowserScript extends BundleScript { async run(): Promise<void> { const { sessionLaws } = await import("../../🧪️tests/🏷️ownership/🟦️.ts"); sessionLaws(); const { browserSessionLaws } = await import("../../🧪️tests/🌐️browser/🟦️.ts"); const {withPublishedSpatialSessionV1}=await import("../../🧪️tests/🌐️browser/📦️publication/🟦️.ts");await withPublishedSpatialSessionV1(this.invocation,scriptCompilerAdmissionControlV1(this.invocation,"spatial:browser-laws",0),browserSessionLaws); } }
 class SourceScript extends BundleScript { async run(): Promise<void> { const { sessionLaws } = await import("../../🧪️tests/🏷️ownership/🟦️.ts"); sessionLaws(); } }
 class CheckScript extends BundleScript { async run(args: string[]): Promise<void> { await runCargo(["check", "-p", "semio-s-spatial-kernel-semio-session", ...args], this.repoRoot); } }
 class TestScript extends BundleScript {
@@ -17,7 +18,7 @@ class TestScript extends BundleScript {
 class PreviewGeneratedScript extends BundleScript {
   async run(): Promise<void> {
     const files = ["semio_session.js", "semio_session_bg.wasm", "semio_session.d.ts"];
-    console.log(`Session bindings preview: ${files.length} files under ${join(this.root, "🕸️bindings")}: ${files.join(", ")}`);
+    console.log(`Session package preview: ${files.length} files via ${join(this.root, ".🧾️store", "wasm.json")}: ${files.join(", ")}`);
   }
 }
 class CanonicalScript extends BundleScript {

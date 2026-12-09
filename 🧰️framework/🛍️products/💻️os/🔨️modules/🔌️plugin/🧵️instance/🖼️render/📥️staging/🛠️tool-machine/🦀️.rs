@@ -142,12 +142,18 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// A gesture lent to the tool follow's retained read is deferred by the ledger and ends once the follow returns the read
     /// ([`Self::settle_deferred_tool_aborts`]); the refold this requests makes the follow return it.
     pub fn end_window_gesture(&mut self, event: &HostEvent) {
-        match self.tool_machines.gestures.host_event(event.window_id(), gesture_host_event(event)) {
+        let Some(window) = event.window_id() else {
+            let steps = self.tool_machines.gestures.host_event_all(gesture_host_event(event));
+            if steps.iter().any(|(_, step)| matches!(step, ToolStep::Aborted(..))) { self.tool_machines.gesture_ended = true; }
+            if !steps.is_empty() || self.tool_machines.gestures.aborts_deferred() { self.follow_tool_machines(true); }
+            return;
+        };
+        match self.tool_machines.gestures.host_event(window, gesture_host_event(event)) {
             ToolStep::Aborted(..) => {
                 self.tool_machines.gesture_ended = true;
                 self.follow_tool_machines(true);
             }
-            _ if self.tool_machines.gestures.abort_deferred(event.window_id()) => self.follow_tool_machines(true),
+            _ if self.tool_machines.gestures.abort_deferred(window) => self.follow_tool_machines(true),
             _ => {}
         }
     }
@@ -275,7 +281,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let ceiling=cx.original_turn_ceiling().0;
         if let Some((resource,demanded,granted))=semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,ceiling){return Err(ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,format!("the tool follow retirement that precedes the {writer} writer needs {demanded} {resource} but no turn grants more than {granted}")).into())}
         if let Some((resource,demanded,granted))=semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,grant){return Ok(Unit::Waiting(PublicationWait::shortfall("the tool follow retirement that precedes the tool writer is not funded","follow retirement before writer admission",resource,demanded,granted)))}
+        let spent=(cx.retained_progress(),cx.original_work_units_spent());
+        let at=self.tools.original_tool_follow.as_ref().map(|follow|follow.progress());
         self.tool_overlay_retirement_step(cx,grant,false)?;
+        if (cx.retained_progress(),cx.original_work_units_spent())==spent{
+            cx.note_silent_gate("tool-settlement:press-follow-unspent",None);
+            return Ok(Unit::Waiting(follow_unspent_wait(at)))
+        }
         Ok(Unit::Advanced)
     }
 
@@ -298,7 +310,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let Some(owner)=self.tools.original_press_settlement.as_mut()else{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original press settlement was not admitted").into())};
         if !owner.matches_context(cx){return Ok(Unit::Waiting(PublicationWait::shortfall("the press settlement is held by another receiving context","receiving context","source and decoder identity",0,0)))}
         if !owner.accepts(base,actor,emit){return Ok(Unit::Waiting(PublicationWait::shortfall("the press settlement owner does not accept this emission","emission check","emission identity (actor, base, backing, lengths)",0,0)))}
-        if owner.awaits_writer()&&self.tools.original_tool_follow.is_some(){return self.follow_before_writer(cx,"press")}
+        if owner.awaits_writer(&self.tool_machines.presses)&&self.tools.original_tool_follow.as_ref().is_some(){return self.follow_before_writer(cx,"press")}
         let Some(owner)=self.tools.original_press_settlement.as_mut()else{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original press settlement was not admitted").into())};
         if !owner.terminal_is_empty(){let spent=(cx.original_work_units_spent(),cx.retained_progress());let advanced=owner.advance(&mut self.tool_machines.presses,base,actor,emit,cx)?;let phase=owner.phase_name();return Ok(match advanced{None if (cx.original_work_units_spent(),cx.retained_progress())==spent=>{cx.note_silent_gate("tool-settlement:press-phase-unfunded",None);Unit::Waiting(PublicationWait::shortfall("the press settlement phase ran no funded step",phase,"a construction quote the turn's retained grant could not fund",0,0))},None=>Unit::Advanced,Some(wait)=>{if wait.demand==0&&wait.grant==0{cx.note_silent_gate(if self.tools.original_tool_follow.is_some(){"tool-settlement:press-writer-blocked-follow-present"}else if self.tools.original_scrub_dispatch.is_some(){"tool-settlement:press-writer-blocked-scrub-dispatch-present"}else{"tool-settlement:press-writer-blocked-no-follow"},None);Unit::Waiting(PublicationWait::shortfall("the press settlement cannot admit its writer",wait.phase,wait.resource,0,0))}else{Unit::Waiting(PublicationWait::shortfall("the press settlement step is not funded",wait.phase,wait.resource,wait.demand,wait.grant))}}})}
         let published=owner.result();let mut demand=owner.shell_close_demands();demand.copy_bytes+=std::mem::size_of::<Option<bool>>()+std::mem::size_of::<u64>()+std::mem::size_of::<bool>();
@@ -360,7 +372,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         let Some(owner)=self.tools.original_typing_settlement.as_mut()else{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original typing settlement was not admitted").into())};
         if !owner.matches_context(cx)||!owner.accepts(operation,base,actor,emit){return Ok(Unit::Waiting(PublicationWait::shortfall("the typing settlement owner does not accept this emission","typing settlement check","receiving context or emission identity",0,0)))}
-        if owner.awaits_writer(&self.tool_machines.typing)&&self.tools.original_tool_follow.is_some(){return self.follow_before_writer(cx,"typing")}
+        if owner.awaits_writer(&self.tool_machines.typing)&&self.tools.original_tool_follow.as_ref().is_some(){return self.follow_before_writer(cx,"typing")}
         let Some(owner)=self.tools.original_typing_settlement.as_mut()else{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original typing settlement was not admitted").into())};
         if !owner.terminal_is_empty(){owner.advance(&mut self.tool_machines.typing,operation,base,actor,emit,cx)?;return Ok(Unit::Advanced)}
         if !owner.received(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original typing edit closed before publication").into())}
@@ -444,3 +456,23 @@ fn note_admission_decline<O>(cx:&semio_framework_job::StepContext<'_>,gate:&'sta
 }
 
 //#endregion 🔖️Driver
+
+/// 🧭️ The named wait of a tool follow whose step ran before a writer admission and spent nothing: its phase rides as the demand and its lane as the grant, so a trace names the stuck step instead of reporting progress.
+fn follow_unspent_wait(at:Option<(u8,u8,usize,u32,bool,bool)>)->semio_plugin_retained_command_operation::typed_operation::PublicationWait{
+    let (phase,lane)=at.map_or((u64::MAX,u64::MAX),|(phase,lane,..)|(u64::from(phase),u64::from(lane)));
+    semio_plugin_retained_command_operation::typed_operation::PublicationWait::shortfall("the tool follow ran no funded step before the writer admission","follow phase (demand) and lane (grant)","an unfunded follow step, a held read or a missing receiving scope",phase,lane)
+}
+
+#[cfg(test)]
+mod follow_wait_tests{
+    use super::follow_unspent_wait;
+
+    #[test]
+    fn an_unspent_follow_step_names_its_phase_and_lane_instead_of_advancing(){
+        let wait=follow_unspent_wait(Some((1,3,0,7,false,false)));
+        assert_eq!((wait.have[1],wait.have[2]),(1,3));
+        assert!(wait.cause.contains("no funded step")&&wait.phase.contains("phase"));
+        let absent=follow_unspent_wait(None);
+        assert_eq!((absent.have[1],absent.have[2]),(u64::MAX,u64::MAX));
+    }
+}

@@ -22,14 +22,14 @@
         "bazel",
         "show",
         "projects",
-        "--lang",
+        "--language",
         "de"
       ],
       "expected": [
         "--tool=bazel",
         "show",
         "projects",
-        "--lang=de"
+        "--language=de"
       ]
     },
     {
@@ -110,7 +110,7 @@
         "a",
         "--",
         "tool",
-        "--lang",
+        "--language",
         "de",
         "--workers",
         "on"
@@ -120,7 +120,7 @@
         "--projects=a",
         "--",
         "tool",
-        "--lang",
+        "--language",
         "de",
         "--workers",
         "on"
@@ -181,12 +181,12 @@
       "name": "a following option is no value",
       "args": [
         "show",
-        "--lang",
+        "--language",
         "--json"
       ],
       "expected": [
         "show",
-        "--lang",
+        "--language",
         "--json"
       ]
     },
@@ -194,12 +194,12 @@
       "name": "an empty value is a value",
       "args": [
         "show",
-        "--lang",
+        "--language",
         ""
       ],
       "expected": [
         "show",
-        "--lang="
+        "--language="
       ]
     },
     {
@@ -266,7 +266,7 @@
         "--tool",
         "bazel",
         "show",
-        "--lang",
+        "--language",
         "de",
         "projects"
       ],
@@ -297,7 +297,7 @@
       "name": "flags before the task",
       "args": [
         "run",
-        "--lang=en",
+        "--language=en",
         "--dry-run",
         "@semio-tech/gis-js:test"
       ],
@@ -311,7 +311,7 @@
       "name": "global with separate value before the task",
       "args": [
         "run",
-        "--lang",
+        "--language",
         "en",
         "--dry-run",
         "@semio-tech/gis-js:test"
@@ -380,7 +380,7 @@
       "name": "other commands keep their order",
       "args": [
         "show",
-        "--lang=en",
+        "--language=en",
         "project",
         "a:b"
       ],

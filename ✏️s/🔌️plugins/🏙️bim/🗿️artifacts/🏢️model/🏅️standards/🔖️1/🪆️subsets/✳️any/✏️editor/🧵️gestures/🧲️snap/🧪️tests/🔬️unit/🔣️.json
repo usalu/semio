@@ -1,0 +1,249 @@
+{
+  "tolerance": 0.1,
+  "anchor": [
+    1.0,
+    1.0
+  ],
+  "queries": [
+    {
+      "name": "endpoint-south-west",
+      "raw": [
+        0.05,
+        0.04
+      ],
+      "kind": "Endpoint",
+      "point": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "endpoint-south-east",
+      "raw": [
+        7.96,
+        0.03
+      ],
+      "kind": "Endpoint",
+      "point": [
+        8.0,
+        0.0
+      ]
+    },
+    {
+      "name": "endpoint-north-east",
+      "raw": [
+        8.02,
+        5.97
+      ],
+      "kind": "Endpoint",
+      "point": [
+        8.0,
+        6.0
+      ]
+    },
+    {
+      "name": "endpoint-north-west",
+      "raw": [
+        0.04,
+        6.05
+      ],
+      "kind": "Endpoint",
+      "point": [
+        0.0,
+        6.0
+      ]
+    },
+    {
+      "name": "midpoint-south",
+      "raw": [
+        4.03,
+        0.02
+      ],
+      "kind": "Midpoint",
+      "point": [
+        4.0,
+        0.0
+      ]
+    },
+    {
+      "name": "midpoint-east",
+      "raw": [
+        8.02,
+        3.04
+      ],
+      "kind": "Midpoint",
+      "point": [
+        8.0,
+        3.0
+      ]
+    },
+    {
+      "name": "midpoint-north",
+      "raw": [
+        3.97,
+        6.03
+      ],
+      "kind": "Midpoint",
+      "point": [
+        4.0,
+        6.0
+      ]
+    },
+    {
+      "name": "midpoint-west",
+      "raw": [
+        0.03,
+        2.96
+      ],
+      "kind": "Midpoint",
+      "point": [
+        0.0,
+        3.0
+      ]
+    },
+    {
+      "name": "edge-south",
+      "raw": [
+        2.0,
+        0.05
+      ],
+      "kind": "Edge",
+      "point": [
+        2.0,
+        0.0
+      ]
+    },
+    {
+      "name": "edge-east",
+      "raw": [
+        7.97,
+        4.9
+      ],
+      "kind": "Edge",
+      "point": [
+        8.0,
+        4.9
+      ]
+    },
+    {
+      "name": "edge-north",
+      "raw": [
+        6.0,
+        5.95
+      ],
+      "kind": "Edge",
+      "point": [
+        6.0,
+        6.0
+      ]
+    },
+    {
+      "name": "edge-west",
+      "raw": [
+        0.04,
+        1.5
+      ],
+      "kind": "Edge",
+      "point": [
+        0.0,
+        1.5
+      ]
+    },
+    {
+      "name": "intersection-2.05-3.04",
+      "raw": [
+        2.05,
+        3.04
+      ],
+      "kind": "Intersection",
+      "point": [
+        2.0,
+        3.0
+      ]
+    },
+    {
+      "name": "intersection-2.03-2.96",
+      "raw": [
+        2.03,
+        2.96
+      ],
+      "kind": "Intersection",
+      "point": [
+        2.0,
+        3.0
+      ]
+    },
+    {
+      "name": "grid-g-a",
+      "raw": [
+        5.0,
+        3.05
+      ],
+      "kind": "Grid",
+      "point": [
+        5.0,
+        3.0
+      ]
+    },
+    {
+      "name": "grid-g-1",
+      "raw": [
+        2.04,
+        4.5
+      ],
+      "kind": "Grid",
+      "point": [
+        2.0,
+        4.5
+      ]
+    },
+    {
+      "name": "orthogonal-horizontal",
+      "raw": [
+        4.0,
+        1.04
+      ],
+      "kind": "Orthogonal",
+      "point": [
+        4.0,
+        1.0
+      ]
+    },
+    {
+      "name": "orthogonal-vertical",
+      "raw": [
+        1.03,
+        4.0
+      ],
+      "kind": "Orthogonal",
+      "point": [
+        1.0,
+        4.0
+      ]
+    },
+    {
+      "name": "orthogonal-diagonal",
+      "raw": [
+        4.0,
+        4.05
+      ],
+      "kind": "Orthogonal",
+      "point": [
+        4.025,
+        4.025
+      ]
+    },
+    {
+      "name": "orthogonal-anti-diagonal",
+      "raw": [
+        -2.0,
+        4.02
+      ],
+      "kind": "Orthogonal",
+      "point": [
+        -2.01,
+        4.01
+      ]
+    }
+  ]
+}

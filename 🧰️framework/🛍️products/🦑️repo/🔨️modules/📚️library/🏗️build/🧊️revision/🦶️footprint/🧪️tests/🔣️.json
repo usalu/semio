@@ -1,0 +1,163 @@
+{
+ "stat": [
+  {
+   "name": "plain file",
+   "input": {
+    "type": "f",
+    "size": 12,
+    "mtimeMs": 1700000000123.6,
+    "mode": 33188
+   },
+   "expect": "f:12:1700000000124:33188"
+  },
+  {
+   "name": "half rounds up",
+   "input": {
+    "type": "f",
+    "size": 0,
+    "mtimeMs": 2.5,
+    "mode": 33261
+   },
+   "expect": "f:0:3:33261"
+  },
+  {
+   "name": "whole millisecond",
+   "input": {
+    "type": "f",
+    "size": 7,
+    "mtimeMs": 1700000000000,
+    "mode": 33188
+   },
+   "expect": "f:7:1700000000000:33188"
+  },
+  {
+   "name": "directory keeps only its mode",
+   "input": {
+    "type": "d",
+    "size": 4096,
+    "mtimeMs": 1700000000999.1,
+    "mode": 16877
+   },
+   "expect": "d:16877"
+  },
+  {
+   "name": "symbolic link",
+   "input": {
+    "type": "l",
+    "size": 9,
+    "mtimeMs": 5.4,
+    "mode": 41471
+   },
+   "expect": "l:9:5:41471"
+  },
+  {
+   "name": "other entry",
+   "input": {
+    "type": "o",
+    "size": 0,
+    "mtimeMs": 5.4,
+    "mode": 4480
+   },
+   "expect": "o:0:5:4480"
+  },
+  {
+   "name": "tolerated missing path",
+   "input": null,
+   "expect": "none"
+  }
+ ],
+ "listing": [
+  {
+   "name": "plain names, any order",
+   "input": [
+    "b.ts",
+    "a.ts",
+    "c"
+   ],
+   "expect": "b76ae2ca34c9c65d95c38cea"
+  },
+  {
+   "name": "same names, other order",
+   "input": [
+    "c",
+    "a.ts",
+    "b.ts"
+   ],
+   "expect": "b76ae2ca34c9c65d95c38cea"
+  },
+  {
+   "name": "typed entries",
+   "input": [
+    {
+     "name": "src",
+     "type": "d"
+    },
+    {
+     "name": "package.json",
+     "type": "f"
+    },
+    {
+     "name": "link",
+     "type": "o"
+    }
+   ],
+   "expect": "be61cd79fd7c0aa67ac1a8f3"
+  },
+  {
+   "name": "emoji names",
+   "input": [
+    "🧪️tests",
+    "🟦️.ts"
+   ],
+   "expect": "27a12119c57a6203a45e2b46"
+  },
+  {
+   "name": "empty",
+   "input": [],
+   "expect": "e3b0c44298fc1c149afbf4c8"
+  }
+ ],
+ "real": [
+  {
+   "name": "the root itself",
+   "root": "/work/a",
+   "value": "/work/a",
+   "expect": "~"
+  },
+  {
+   "name": "inside",
+   "root": "/work/a",
+   "value": "/work/a/src/x.ts",
+   "expect": "~/src/x.ts"
+  },
+  {
+   "name": "sibling with the same prefix",
+   "root": "/work/a",
+   "value": "/work/ab/x.ts",
+   "expect": "/work/ab/x.ts"
+  },
+  {
+   "name": "outside",
+   "root": "/work/a",
+   "value": "/usr/lib/x",
+   "expect": "/usr/lib/x"
+  }
+ ],
+ "failure": [
+  {
+   "name": "missing",
+   "code": "ENOENT",
+   "expect": "E:ENOENT"
+  },
+  {
+   "name": "not a directory",
+   "code": "ENOTDIR",
+   "expect": "E:ENOTDIR"
+  },
+  {
+   "name": "denied",
+   "code": "EACCES",
+   "expect": "X:EACCES"
+  }
+ ]
+}

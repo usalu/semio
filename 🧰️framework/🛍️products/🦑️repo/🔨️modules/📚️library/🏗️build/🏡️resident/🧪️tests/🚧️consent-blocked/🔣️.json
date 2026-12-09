@@ -1,0 +1,63 @@
+{
+ "version": 1,
+ "description": "Language-agnostic vectors of the consent door: what the probe child reports and what the door makes of it, what binary a door names, and the fault text. Every implementation of the door (TypeScript, Rust) runs the same file.",
+ "root": "/Users/worker/Documents/semio",
+ "home": "/Users/worker",
+ "judge": [
+  {"name": "both calls ok", "message": {"done": true, "read": "ok", "write": "ok"}, "expect": {"state": "ok", "folder": "Documents"}},
+  {"name": "read refused with EPERM", "message": {"done": true, "read": "EPERM", "write": "ok"}, "expect": {"state": "denied", "folder": "Documents", "cause": "denied", "step": "read", "place": "/Users/worker/Documents/semio/package.json", "error": "EPERM"}},
+  {"name": "write refused with EPERM", "message": {"done": true, "read": "ok", "write": "EPERM"}, "expect": {"state": "denied", "folder": "Documents", "cause": "denied", "step": "write", "place": "/Users/worker/Documents/semio/.cache", "error": "EPERM"}},
+  {"name": "both refused names the read first", "message": {"done": true, "read": "EPERM", "write": "EPERM"}, "expect": {"state": "denied", "folder": "Documents", "cause": "denied", "step": "read", "place": "/Users/worker/Documents/semio/package.json", "error": "EPERM"}},
+  {"name": "EACCES is an ordinary permission", "message": {"done": true, "read": "EACCES", "write": "EACCES"}, "expect": {"state": "ok", "folder": "Documents"}},
+  {"name": "a missing file is no access problem", "message": {"done": true, "read": "ENOENT", "write": "ok"}, "expect": {"state": "ok", "folder": "Documents"}}
+ ],
+ "hang": [
+  {"name": "hangs before any call", "announced": [], "expect": {"state": "waiting", "folder": "Documents", "cause": "timeout", "step": "start", "place": "/Users/worker/Documents/semio", "error": "no answer"}},
+  {"name": "hangs in the read", "announced": ["read"], "expect": {"state": "waiting", "folder": "Documents", "cause": "timeout", "step": "read", "place": "/Users/worker/Documents/semio/package.json", "error": "no answer"}},
+  {"name": "hangs in the write", "announced": ["read", "write"], "expect": {"state": "waiting", "folder": "Documents", "cause": "timeout", "step": "write", "place": "/Users/worker/Documents/semio/.cache", "error": "no answer"}}
+ ],
+ "unprotected": [
+  {"name": "linux needs no consent", "platform": "linux", "root": "/Users/worker/Documents/semio"},
+  {"name": "a checkout outside the protected folders", "platform": "darwin", "root": "/Users/worker/semio"},
+  {"name": "the shared folder of a group server", "platform": "darwin", "root": "/Users/Shared/semio"}
+ ],
+ "binary": [
+  {"name": "a generation directory names the public entry", "executable": "/Users/worker/.local/share/semio/repo/g/5fb192595dc2b31c7079a3f37309ce68cccf72be3748ad2c583e1df102a99daa/repo", "expect": "/Users/worker/.local/bin/repo"},
+  {"name": "another generation names the same entry", "executable": "/Users/worker/.local/share/semio/repo/g/d32a3d233e4790e5e5bcb5b8158670a1c552d9754a18201c988e16f11592ba5e/repo", "expect": "/Users/worker/.local/bin/repo"},
+  {"name": "the public entry is its own binary", "executable": "/Users/worker/.local/bin/repo", "expect": "/Users/worker/.local/bin/repo"},
+  {"name": "the launcher is its own binary", "executable": "/Users/worker/.local/share/semio/launcher/bin/repo", "expect": "/Users/worker/.local/share/semio/launcher/bin/repo"},
+  {"name": "a terminal is its own binary", "executable": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal", "expect": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"}
+ ],
+ "fault": [
+  {
+   "name": "denied read of the cli door",
+   "verdict": {"state": "denied", "folder": "Documents", "cause": "denied", "step": "read", "place": "/Users/worker/Documents/semio/package.json", "error": "EPERM"},
+   "door": "cli", "binary": "/Users/worker/.local/bin/repo", "identity": "same", "timeoutMilliseconds": 8000,
+   "expect": {
+    "cause": "denied", "step": "read", "exit": 4, "identity": "same", "door": "cli", "binary": "/Users/worker/.local/bin/repo",
+    "en": "macOS blocks `/Users/worker/.local/bin/repo` from your Documents folder: the read of /Users/worker/Documents/semio/package.json is refused (EPERM), so the checkout /Users/worker/Documents/semio cannot be used (cli). The one step: open System Settings, Privacy & Security, Files & Folders (or Full Disk Access) and switch on Documents Folder for /Users/worker/.local/bin/repo, then run the command again.",
+    "de": "macOS sperrt `/Users/worker/.local/bin/repo` für deinen Ordner Documents: Lesen von /Users/worker/Documents/semio/package.json wird verweigert (EPERM), daher kann der Checkout /Users/worker/Documents/semio nicht verwendet werden (cli). Der eine Schritt: Öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff) und schalte den Ordner Documents für /Users/worker/.local/bin/repo ein, dann führe den Befehl erneut aus.",
+    "userStepEn": "System Settings, Privacy & Security, Files & Folders (or Full Disk Access): switch on Documents Folder for /Users/worker/.local/bin/repo.",
+    "userStepDe": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff): schalte den Ordner Documents für /Users/worker/.local/bin/repo ein."
+   }
+  },
+  {
+   "name": "timeout in the write of a worker stage with a changed identity",
+   "verdict": {"state": "waiting", "folder": "Documents", "cause": "timeout", "step": "write", "place": "/Users/worker/Documents/semio/.cache", "error": "no answer"},
+   "door": "worker-stage", "binary": "/Users/worker/.local/share/semio/launcher/bin/repo", "identity": "changed", "timeoutMilliseconds": 8000,
+   "expect": {
+    "cause": "timeout", "step": "write", "exit": 4, "identity": "changed", "door": "worker-stage", "binary": "/Users/worker/.local/share/semio/launcher/bin/repo",
+    "en": "macOS holds `/Users/worker/.local/share/semio/launcher/bin/repo` at your Documents folder: the write of /Users/worker/Documents/semio/.cache gave no answer within 8 s, so a consent dialog probably waits for you and the checkout /Users/worker/Documents/semio cannot be used (worker-stage). The one step: click Allow on the dialog, or open System Settings, Privacy & Security, Files & Folders (or Full Disk Access) and switch on Documents Folder for /Users/worker/.local/share/semio/launcher/bin/repo, then run the command again.",
+    "de": "macOS hält `/Users/worker/.local/share/semio/launcher/bin/repo` an deinem Ordner Documents an: Schreiben von /Users/worker/Documents/semio/.cache antwortete nicht innerhalb von 8 s, wahrscheinlich wartet eine Zustimmungsabfrage auf dich, daher kann der Checkout /Users/worker/Documents/semio nicht verwendet werden (worker-stage). Der eine Schritt: Klicke in der Abfrage auf Erlauben oder öffne Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff) und schalte den Ordner Documents für /Users/worker/.local/share/semio/launcher/bin/repo ein, dann führe den Befehl erneut aus.",
+    "userStepEn": "System Settings, Privacy & Security, Files & Folders (or Full Disk Access): switch on Documents Folder for /Users/worker/.local/share/semio/launcher/bin/repo.",
+    "userStepDe": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff): schalte den Ordner Documents für /Users/worker/.local/share/semio/launcher/bin/repo ein."
+   }
+  }
+ ],
+  "gate": [
+    {"name": "a refused read", "verdict": {"state": "denied", "step": "read", "cause": "denied"}},
+    {"name": "a refused write", "verdict": {"state": "denied", "step": "write", "cause": "denied"}},
+    {"name": "a read that hangs", "verdict": {"state": "waiting", "step": "read", "cause": "timeout"}},
+    {"name": "a write that hangs", "verdict": {"state": "waiting", "step": "write", "cause": "timeout"}}
+  ]
+}

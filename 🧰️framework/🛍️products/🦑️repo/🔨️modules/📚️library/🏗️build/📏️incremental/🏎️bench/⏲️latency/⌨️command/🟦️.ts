@@ -25,7 +25,7 @@ export function latencyArgumentsV1(args:readonly string[]):LatencyArgumentsV1{
   else if(plain.has(name)&&cut<0)flags.add(name);
   else throw Error(both(`Unknown bench latency option: ${argument}`,`Unbekannte Option für bench latency: ${argument}`));
  }
- const language=values["--lang"],picked=values["--commands"]?.split(",").filter(Boolean),runs=values["--runs"]===undefined?3:Number(values["--runs"]);
+ const language=values["--language"],picked=values["--commands"]?.split(",").filter(Boolean),runs=values["--runs"]===undefined?3:Number(values["--runs"]);
  if(language!==undefined&&language!=="en"&&language!=="de")throw Error(both(`Unknown language: ${language} (en|de)`,`Unbekannte Sprache: ${language} (en|de)`));
  if(values["--runs"]!==undefined&&(!/^[1-9][0-9]*$/u.test(values["--runs"])||runs>policy.maximumRuns))throw Error(both(`Runs must be a whole number from 1 to ${policy.maximumRuns}`,`Läufe müssen eine ganze Zahl von 1 bis ${policy.maximumRuns} sein`));
  return Object.freeze({commands:picked===undefined||picked.includes("all")?"all":picked,runs,root:values["--root"],file:values["--file"],json:flags.has("--json"),strict:flags.has("--strict"),language:language as "en"|"de"|undefined});

@@ -7,7 +7,6 @@
   {"id":"","identity":{"manufacturerCode":"","productGroup":"","articleNumber":""},"title":[],"sheet":65534,"records":[],"configuration":{"id":"","attributes":{"kind":"generic","entries":[{"key":"duplicate","value":"世界\u0000","unit":""},{"key":"duplicate","value":"","unit":null},{"key":"","value":"任意"}]},"geometryRef":null,"functionRefs":[]},"accessories":[],"components":[],"extensions":{"fields":{}}}
  ],"extensions":{"fields":{"":"catalogue","__proto__":"catalogue-owned"}}},
  "editionProfile":{"":"legacy","任意\u0000":"current","__proto__":"current"},"correctionAsOf":{"year":65535,"month":255},"strictMode":false,
- "index":{"entries":[{"productId":"unresolved","sheet":65535,"tags":["","任意\u0000",""],"dn":65535},{"productId":"unresolved","sheet":0,"tags":[],"dn":null}]},
  "geometry":{"":{"id":"independent-id","bbox":{"minX":-1.5,"minY":2.25,"minZ":-3.125,"maxX":4.5,"maxY":-5.25,"maxZ":6.125},"connections":[{"id":"duplicate","medium":"任意\u0000","position":[-1.25,2.5,-3.75],"direction":[4.25,-5.5,6.75],"diameterMm":-125.5},{"id":"duplicate","medium":"","position":[0,0,0],"direction":[0,0,0],"diameterMm":null}],"parameters":{"":-0.75,"__proto__":1.625}}},
  "curves":{"任意\u0000":{"id":"independent-curve","xUnit":{"symbol":"任意","kind":"length","delta":true,"siFactor":-0.625},"yUnit":{"symbol":"","kind":"thermalConductivity","delta":false,"siFactor":1.875},"points":[{"x":-0.25,"y":2.5},{"x":-0.25,"y":-3.5}]}},
  "limits":{"maxFileBytes":4294967295,"maxRecords":0,"maxFieldLength":2147483648,"maxNestingDepth":65535}

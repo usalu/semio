@@ -44,7 +44,7 @@ pub(super) trait Vacant:Sized+'static{fn vacant()->&'static VacantCell<Self>;}
 macro_rules! vacant{($type:ty,$new:expr)=>{impl super::storage::Vacant for $type{fn vacant()->&'static super::storage::VacantCell<Self>{static CELL:std::sync::OnceLock<super::storage::VacantCell<$type>>=std::sync::OnceLock::new();CELL.get_or_init(||super::storage::VacantCell::new($new))}}}}
 pub(super) use vacant;
 unsafe fn seed_part<T:Vacant>(target:*mut MaybeUninit<T>,offset:usize,bytes:usize){unsafe{let source=(&raw const *T::vacant().0).cast::<MaybeUninit<u8>>();target.cast::<MaybeUninit<u8>>().add(offset).copy_from_nonoverlapping(source.add(offset),bytes)}}
-fn template<T:Vacant>()->NativeSeedTemplate<T>{unsafe{NativeSeedTemplate::new(seed_part::<T>)}}
+fn template<T:Vacant>()->NativeSeedTemplate<T>{unsafe{NativeSeedTemplate::new("evaluation-source.authoring.storage",seed_part::<T>)}}
 /// 📦️ A large work lives in native backing seeded in bounded parts and returned through its box, so no single event copies the whole work.
 pub(super) struct Slot<T>{storage:NativeOwnedStorage<T>,closed:ManuallyDrop<Option<Box<T>>>}
 impl<T> Slot<T>{

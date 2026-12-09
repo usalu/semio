@@ -1,8 +1,7 @@
 import type { ScriptInvocation } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { createIssuedResourceControlV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve } from "node:path";
 import { runBudgetedTestCommand } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
-import { readCargoTestPolicyV1, runAdmittedCargoTestsV1 as runCargoTestsV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runNativeCargoTestsV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel, testLevelBudgetMs } from "../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { cmdBudgetMs } from "../../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { resolveTypescriptCompilerV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -17,10 +16,9 @@ export async function runOwnershipScript(context: Readonly<{ root: string; repoR
 
 /** 🧲️ Runs the `NativeScript` command under the caller's roots and invocation. */
 export async function runNativeScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, segments:string[]): Promise<void> {
-  const cargoPhase=createIssuedResourceControlV1(context.invocation,"cargo:script-entry",0);
   const{rest}=resolveTestLevel(segments);
   if(rest.length)throw Error("test-native accepts only an execution level");
-  await runCargoTestsV1({manifestPath:resolve(context.root,"Cargo.toml"),packages:["semio-framework-io-schema"],cwd:context.root,extraArgs:["--lib","--no-fail-fast"]},readCargoTestPolicyV1(process.env), context.repoRoot, context.invocation,cargoPhase);
+  await runNativeCargoTestsV1({manifestPath:resolve(context.root,"Cargo.toml"),packages:["semio-framework-io-schema"],cwd:context.root,extraArgs:["--lib","--no-fail-fast"]});
 }
 
 /** ▶️ Runs the `RefusalScript` command under the caller's roots and invocation. */

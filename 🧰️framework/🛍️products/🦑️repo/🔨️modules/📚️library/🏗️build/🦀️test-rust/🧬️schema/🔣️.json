@@ -12,7 +12,7 @@
   "Policy": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["version", "cargo", "discovery", "estimate", "merged", "patterns", "texts"],
+   "required": ["version", "cargo", "discovery", "rootManifest", "manifestArgument", "estimate", "merged", "patterns", "texts"],
    "properties": {
     "version": { "const": 1 },
     "cargo": {
@@ -28,6 +28,8 @@
      }
     },
     "discovery": { "const": ["tools", "exec", "--light", "cargo", "--", "metadata", "--format-version=1", "--no-deps", "--offline", "--locked"] },
+    "rootManifest": { "const": "Cargo.toml" },
+    "manifestArgument": { "const": "--manifest-path" },
     "estimate": {
      "type": "object",
      "additionalProperties": false,
@@ -115,7 +117,7 @@
    "description": "Language-neutral target selection, Cargo arguments and harness verdicts for Rust, TypeScript and the Python oracle.",
    "type": "object",
    "additionalProperties": false,
-   "required": ["version", "packages", "selections", "arguments", "verdicts"],
+   "required": ["version", "packages", "selections", "arguments", "workspaces", "verdicts"],
    "properties": {
     "version": { "const": 1 },
     "packages": {
@@ -146,6 +148,22 @@
        "id": { "type": "string" },
        "target": { "$ref": "#/definitions/Target" },
        "parts": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Part" } },
+       "expected": { "type": "array", "items": { "type": "string" } }
+      }
+     }
+    },
+    "workspaces": {
+     "type": "array",
+     "description": "Which nested Cargo workspaces a call has to describe besides the root workspace.",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "crates", "known", "paths", "expected"],
+      "properties": {
+       "id": { "type": "string" },
+       "crates": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "workspace"], "properties": { "name": { "type": "string" }, "workspace": { "type": "string" } } } },
+       "known": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["package", "lib", "tests"], "properties": { "package": { "type": "string" }, "lib": { "type": "string" }, "tests": { "type": "array", "items": { "type": "string" } } } } },
+       "paths": { "type": "array", "items": { "type": "string" } },
        "expected": { "type": "array", "items": { "type": "string" } }
       }
      }

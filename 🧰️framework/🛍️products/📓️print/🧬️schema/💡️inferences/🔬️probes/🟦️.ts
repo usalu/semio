@@ -11,10 +11,10 @@ import { chartInferenceResultChecks } from "../../../🧪️tests/📜️chart-i
 import { chartSpecificationChecks } from "../../../🧪️tests/📜️chart-specification/🟦️.ts";
 import { chartMutationInferenceChecks } from "../../../🧪️tests/🧬️chart-mutations/🟦️.ts";
 import { inferLayerScenario } from "../../../🧪️tests/🧮️inferred-layer-pipeline/🟦️.ts";
-import inferredLayerPipelineFixture from "../../../🧪️tests/🧮️inferred-layer-pipeline/🔣️.json" with { type: "json" };
-import renderSceneAxisFixture from "../../../🧪️tests/🎬️render-scene/🔣️axis.json" with { type: "json" };
-import renderSceneBaselineFixture from "../../../🧪️tests/🎬️render-scene/🔣️baseline.json" with { type: "json" };
-import renderSceneCustomizationFixture from "../../../🧪️tests/🎬️render-scene/🔣️customization.json" with { type: "json" };
+import inferredLayerPipelineFixture from "../../../🧪️tests/🧮️inferred-layer-pipeline/🧫️fixtures/🔣️.json" with { type: "json" };
+import renderSceneAxisFixture from "../../../🧪️tests/🎬️render-scene/🧫️fixtures/🔣️axis.json" with { type: "json" };
+import renderSceneBaselineFixture from "../../../🧪️tests/🎬️render-scene/🧫️fixtures/🔣️baseline.json" with { type: "json" };
+import renderSceneCustomizationFixture from "../../../🧪️tests/🎬️render-scene/🧫️fixtures/🔣️customization.json" with { type: "json" };
 import { type Level, type VizKernelCheck, recordD3Path } from "./🧰️probe-kit/🟦️.ts";
 import { scaleChecks, formatChecks } from "./📐️scale-and-format/🟦️.ts";
 import { transformChecks, shapeChecks } from "./🧮️transform-and-shape/🟦️.ts";

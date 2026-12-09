@@ -1,8 +1,8 @@
 {
-  "schemaBytes": 10820,
-  "rows": 62,
-  "valueBytes": 2965,
-  "tables": 32,
+  "schemaBytes": 10309,
+  "rows": 57,
+  "valueBytes": 2794,
+  "tables": 30,
   "columns": 27,
   "cases": [
     {
@@ -206,7 +206,7 @@
       ],
       "nativePath": [
         {
-          "f": 5
+          "f": 4
         }
       ],
       "key": "",
@@ -288,7 +288,7 @@
       ],
       "nativePath": [
         {
-          "f": 5
+          "f": 4
         },
         {
           "k": ""
@@ -320,7 +320,7 @@
       ],
       "nativePath": [
         {
-          "f": 6
+          "f": 5
         }
       ],
       "key": "任意\u0000",

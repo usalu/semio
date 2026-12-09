@@ -7,12 +7,13 @@ import {CARGO_PROFILE_POLICY_SOURCE_PATHS_V1} from "../../../🏗️build/🎚�
 import {createOwnerRegistryTextV1} from "../../../🏗️build/🕸️graph/🧾️registry-consistency/🔏️writer/🟦️.ts";
 import {captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import {adoptRustToolchainReadOnlyV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🦀️rustup/🧰️adoption/🟦️.ts";
+import { refuseTestingV1 } from "../../📖️texts/🟦️.ts";
 const policy=schema.definitions.Policy.const;
 type KindV1=keyof typeof policy.kinds;
 type LanguageV1="en"|"de";
 /** 🧰️ One installed tool adopted read-only from the live store: its store root, its directory and the sha256 of its defining content. @see ./🧬️schema/🔣️.json */
 export interface ToolAdoptionV1{readonly version:1;readonly kind:KindV1;readonly storeRoot:string;readonly directory:string;readonly identity:string;}
-const text=(language:LanguageV1,key:"refused"|"absent"|"operation",values:Record<string,string>)=>{const catalog=policy.texts[key];if(language!=="en"&&language!=="de")throw Error("Unknown language: "+String(language)+" (en|de)");return Object.entries(values).reduce((line,[name,value])=>line.replaceAll("{"+name+"}",value),catalog[language]);};
+const text=(language:LanguageV1,key:"refused"|"absent"|"operation",values:Record<string,string>)=>{const catalog=policy.texts[key];if(language!=="en"&&language!=="de")throw refuseTestingV1("invalid","private-repository.unknown-language-en-de",{String:String(language)});return Object.entries(values).reduce((line,[name,value])=>line.replaceAll("{"+name+"}",value),catalog[language]);};
 const adopted=new Map<string,string>();
 /** 🔍️ Finds the installed tool of one kind below the checkout's live tools store by plain reads: nothing is mounted, leased, created or written. */
 export function adoptInstalledToolV1(checkout:string,kind:KindV1,language:LanguageV1="en",wanted?:string):ToolAdoptionV1{
@@ -53,6 +54,11 @@ export function adoptAuthoredNxConfigurationForV1(workspace:string,checkout:stri
 export function adoptBuildOwnerRegistryForV1(workspace:string,checkout:string):void{
  try{createOwnerRegistryTextV1(join(resolve(workspace),"📋️build-owners.json"),readFileSync(join(resolve(checkout),"📋️build-owners.json"),"utf8"));}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
 }
+/** 📖️ Gives one private repository the checkout's frozen vocabulary file, which the test platform reads from the repository root it serves (`testTaxonomy`); an existing file or a checkout without one is left as it is. */
+export function adoptTestTaxonomyForV1(workspace:string,checkout:string):void{
+ const relativePath="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json",target=join(resolve(workspace),relativePath);
+ try{mkdirSync(dirname(target),{recursive:true});copyFileSync(join(resolve(checkout),relativePath),target,constants.COPYFILE_EXCL);}catch(error){const code=(error as NodeJS.ErrnoException).code;if(code!=="ENOENT"&&code!=="EEXIST")throw error;}
+}
 /** 🦀️ Gives one private repository an empty authored Cargo configuration file, which every compiler configuration capture passes to Cargo as its `--config` file (Cargo refuses a missing file as a malformed dotted key); the checkout's own configuration is not copied, so a fixture sees only the settings it declares; an existing file is left as it is. */
 export function adoptAuthoredCargoConfigurationForV1(workspace:string):void{
  const target=join(resolve(workspace),".cargo/config.toml");
@@ -66,7 +72,7 @@ export function adoptCargoProfilePolicySourcesForV1(workspace:string,checkout:st
 /** 📦️ Gives one private repository the captured Source closure of one authorizer entry (the compiler code a sealed Rust generation is built from), byte for byte as the checkout holds it, so the private repository seals the same code inside its own store; an existing file is left as it is and the number of written files is returned. */
 export async function adoptAuthorizerSourcesForV1(workspace:string,checkout:string,entry:string,signal:AbortSignal=new AbortController().signal):Promise<number>{
  const captured=await captureNxAuthorizerSourcesV1(resolve(checkout),entry,signal),bytes=nxAuthorizerCapturedBytesV1(captured);let written=0;
- for(const row of captured.manifest.sources){const target=join(resolve(workspace),row.path),content=bytes.get(row.path);if(content===undefined)throw Error("Captured authorizer bytes required: "+row.path);mkdirSync(dirname(target),{recursive:true});try{writeFileSync(target,content,{flag:"wx",mode:0o644});written++;}catch(error){if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;}}
+ for(const row of captured.manifest.sources){const target=join(resolve(workspace),row.path),content=bytes.get(row.path);if(content===undefined)throw refuseTestingV1("invalid","private-repository.captured-authorizer-bytes-required",{path:String(row.path)});mkdirSync(dirname(target),{recursive:true});try{writeFileSync(target,content,{flag:"wx",mode:0o644});written++;}catch(error){if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;}}
  return written;
 }
 /** 🧭️ Gives one private repository the paired build and package markers of a package workspace, so a script started inside it resolves the private repository as its own workspace root; an existing marker is left as it is. */

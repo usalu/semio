@@ -41,7 +41,7 @@ test("the schema, the authored policy and the message catalogue agree between th
 test("the catalogue row lists exactly the options the command accepts, every flag is defined for the operation, and the examples start with repo",()=>{
  const operation=(catalog.operations as any[]).find(row=>row.name==="remote-execution");
  expect(operation.synopsis).toBe("remote-execution serve|status|workers|cancel");expect(operation.subcommands.map((row:any)=>row.name)).toEqual(["serve","status","workers","cancel"]);
- const accepted=(name:"serve"|"status"|"workers"|"cancel")=>[...REMOTE_EXECUTION_OPTIONS_V1[name].valued,...REMOTE_EXECUTION_OPTIONS_V1[name].plain].filter(flag=>flag!=="--lang");
+ const accepted=(name:"serve"|"status"|"workers"|"cancel")=>[...REMOTE_EXECUTION_OPTIONS_V1[name].valued,...REMOTE_EXECUTION_OPTIONS_V1[name].plain].filter(flag=>flag!=="--language");
  for(const subcommand of operation.subcommands)expect([...subcommand.flags].sort(),subcommand.name).toEqual(accepted(subcommand.name).sort());
  expect([...operation.flags].sort()).toEqual([...new Set(["serve","status","workers","cancel"].flatMap(name=>accepted(name as "serve")))].sort());
  const defined=(flag:string)=>(catalog.flags as any[]).find(row=>row.name===flag&&(row.operations??[]).includes("remote-execution"));
@@ -99,7 +99,7 @@ test("status describes the contract, probes the endpoint with the protocol's cap
 test("serve starts the store, the service and a worker process, prints what a client sets and a machine joins with in the chosen language, runs an action and stops cleanly when cancelled",async()=>{
  const root=mkdtempSync(join(testScratchRootV1("rexec-inhouse"),"cmd-")),controller=new AbortController(),lines:string[]=[],stages:string[]=[],entry=join(here,"..","..","🏃️entry","🟦️.ts"),children:ReturnType<typeof Bun.spawn>[]=[];
  try{
-  const running=runRemoteExecutionCommandV1(["serve","--grpc-port","0","--worker-port","0","--local-workers","1","--sandbox","isolated-root","--concurrency","2","--lang","de"],{
+  const running=runRemoteExecutionCommandV1(["serve","--grpc-port","0","--worker-port","0","--local-workers","1","--sandbox","isolated-root","--concurrency","2","--language","de"],{
    root,environment:{PATH:process.env.PATH},signal:controller.signal,progress:async stage=>{stages.push(stage);},write:line=>{lines.push(line);},
    spawnWorker:(args,environment)=>{const child=Bun.spawn([registeredToolExecutableV1("bun"),entry,...args],{cwd:root,env:{...process.env,...environment,SEMIO_REMOTE_EXECUTION_HOST_VIEW:writeHostViewV1(root+"/view.json"),SEMIO_REMOTE_EXECUTION_WORKER_ACTIONS:"any",SEMIO_REMOTE_EXECUTION_UNCONFINED_ANY:"I-ACCEPT-THE-RISK"},stdout:"pipe",stderr:"pipe"});children.push(child);return {exited:child.exited,stop:async()=>{child.kill("SIGTERM");await child.exited;}};},
   });

@@ -1,0 +1,263 @@
+{
+ "_comment": "Hand-authored. A saturated host (little free memory, big grants) and small versus heavy requests. `laneAdmits` and `heavyView` (the free memory the heavy decision sees: the free memory without the unused part of the lane) are computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript or Rust implementation; `admitted` (every request that starts) is the agreement of the TypeScript and Rust evaluators.",
+ "totalMegabytes": 16384,
+ "grantAgeSeconds": 120,
+ "lane": {
+  "megabytes": 2048,
+  "maximumRequestMegabytes": 1024
+ },
+ "cases": [
+  {
+   "name": "saturated host: the small request starts at once, the older heavy request waits",
+   "lane": true,
+   "availableMegabytes": 2500,
+   "pressure": "normal",
+   "grants": [
+    {
+     "reservedMegabytes": 8000
+    }
+   ],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 4096,
+     "waitedSeconds": 900
+    },
+    {
+     "id": "light-a",
+     "megabytes": 256,
+     "waitedSeconds": 5
+    }
+   ],
+   "laneAdmits": [
+    "light-a"
+   ],
+   "heavyView": 452,
+   "admitted": [
+    "light-a"
+   ]
+  },
+  {
+   "name": "control: without a declared lane the same small request waits behind the saturated host",
+   "lane": false,
+   "availableMegabytes": 2500,
+   "pressure": "normal",
+   "grants": [
+    {
+     "reservedMegabytes": 8000
+    }
+   ],
+   "waiters": [
+    {
+     "id": "heavy-a",
+     "megabytes": 4096,
+     "waitedSeconds": 900
+    },
+    {
+     "id": "light-a",
+     "megabytes": 256,
+     "waitedSeconds": 5
+    }
+   ],
+   "laneAdmits": [],
+   "heavyView": 2500,
+   "admitted": []
+  },
+  {
+   "name": "a full lane sends the small request to the ordinary queue",
+   "lane": true,
+   "availableMegabytes": 2500,
+   "pressure": "normal",
+   "grants": [
+    {
+     "reservedMegabytes": 8000
+    },
+    {
+     "reservedMegabytes": 512
+    },
+    {
+     "reservedMegabytes": 512
+    },
+    {
+     "reservedMegabytes": 512
+    }
+   ],
+   "waiters": [
+    {
+     "id": "light-b",
+     "megabytes": 768,
+     "waitedSeconds": 5
+    }
+   ],
+   "laneAdmits": [],
+   "heavyView": 1988,
+   "admitted": []
+  },
+  {
+   "name": "a request above the small limit is heavy",
+   "lane": true,
+   "availableMegabytes": 2500,
+   "pressure": "normal",
+   "grants": [
+    {
+     "reservedMegabytes": 8000
+    }
+   ],
+   "waiters": [
+    {
+     "id": "middle",
+     "megabytes": 2048,
+     "waitedSeconds": 5
+    }
+   ],
+   "laneAdmits": [],
+   "heavyView": 452,
+   "admitted": []
+  },
+  {
+   "name": "critical pressure closes the lane",
+   "lane": true,
+   "availableMegabytes": 2500,
+   "pressure": "critical",
+   "grants": [
+    {
+     "reservedMegabytes": 8000
+    }
+   ],
+   "waiters": [
+    {
+     "id": "light-a",
+     "megabytes": 256,
+     "waitedSeconds": 5
+    }
+   ],
+   "laneAdmits": [],
+   "heavyView": 452,
+   "admitted": []
+  },
+  {
+   "name": "small requests are admitted in arrival order until the lane is full",
+   "lane": true,
+   "availableMegabytes": 2500,
+   "pressure": "normal",
+   "grants": [
+    {
+     "reservedMegabytes": 8000
+    }
+   ],
+   "waiters": [
+    {
+     "id": "l3",
+     "megabytes": 512,
+     "waitedSeconds": 10
+    },
+    {
+     "id": "l1",
+     "megabytes": 1024,
+     "waitedSeconds": 30
+    },
+    {
+     "id": "l2",
+     "megabytes": 1024,
+     "waitedSeconds": 20
+    }
+   ],
+   "laneAdmits": [
+    "l1",
+    "l2"
+   ],
+   "heavyView": 452,
+   "admitted": [
+    "l1",
+    "l2"
+   ]
+  },
+  {
+   "name": "heavy requests cannot consume the lane",
+   "lane": true,
+   "availableMegabytes": 6500,
+   "pressure": "normal",
+   "grants": [],
+   "waiters": [
+    {
+     "id": "heavy-b",
+     "megabytes": 3500,
+     "waitedSeconds": 30
+    }
+   ],
+   "laneAdmits": [],
+   "heavyView": 4452,
+   "admitted": []
+  },
+  {
+   "name": "control: without a lane the same heavy request takes that memory",
+   "lane": false,
+   "availableMegabytes": 6500,
+   "pressure": "normal",
+   "grants": [],
+   "waiters": [
+    {
+     "id": "heavy-b",
+     "megabytes": 3500,
+     "waitedSeconds": 30
+    }
+   ],
+   "laneAdmits": [],
+   "heavyView": 6500,
+   "admitted": [
+    "heavy-b"
+   ]
+  },
+  {
+   "name": "a grant nested in an ancestor grant charges nothing and stays outside the lane",
+   "lane": true,
+   "availableMegabytes": 2500,
+   "pressure": "normal",
+   "grants": [
+    {
+     "reservedMegabytes": 8000
+    },
+    {
+     "reservedMegabytes": 1024,
+     "nested": true
+    }
+   ],
+   "waiters": [
+    {
+     "id": "light-a",
+     "megabytes": 1024,
+     "waitedSeconds": 5
+    }
+   ],
+   "laneAdmits": [
+    "light-a"
+   ],
+   "heavyView": 452,
+   "admitted": [
+    "light-a"
+   ]
+  },
+  {
+   "name": "an elastic request is never small",
+   "lane": true,
+   "availableMegabytes": 2500,
+   "pressure": "normal",
+   "grants": [
+    {
+     "reservedMegabytes": 8000
+    }
+   ],
+   "waiters": [
+    {
+     "id": "worker",
+     "megabytes": 256,
+     "waitedSeconds": 5,
+     "elastic": true
+    }
+   ],
+   "laneAdmits": [],
+   "heavyView": 452,
+   "admitted": []
+  }
+ ]
+}

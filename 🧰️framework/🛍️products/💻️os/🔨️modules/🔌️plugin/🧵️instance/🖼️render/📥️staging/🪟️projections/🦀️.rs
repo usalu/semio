@@ -238,7 +238,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         Ok(Some(self.stores.stamp_polled_load_document_effects(effects)))
     }
 
-    /// 🗂️ Applies the idempotent context-menu organizer at the common emission boundary.
+    /// 🗂️ Applies the idempotent context-menu organizer at the common emission boundary; a focused window that already left the roster contributes no window config instead of silencing the menu.
     pub async fn context_menu(&mut self, request: &ContextMenuRequest, view_state: &ViewModel) -> Vec<ContextMenuItemSpec> {
         if self.refresh_cache().await.is_err() {
             return Vec::new();
@@ -250,10 +250,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let draft_references = self.time_travel.draft_references();
         let interaction_hover_owners = self.interaction.interaction_hover_owners.clone();
         let interaction = InteractionView::new(&interaction_state, &interaction_hover, interaction_peers.as_ref(), &draft_references).with_hover_owners(&interaction_hover_owners);
-        let window_config = match self.stores.window_config_store.capture(Some(view_state)).await {
-            Ok(snapshot) => snapshot,
-            Err(_) => return Vec::new(),
-        };
+        let window_config = self.stores.window_config_store.capture(Some(view_state)).await.unwrap_or(None);
         let render_operation = self.tools.live_render_operation(&self.mounted_policy, &self.stores);
         let parent_document_id = self.stores.store.envelope().id.clone();
         let RenderCtx { app: _, history: command_history, child_composition, tools, .. } = self;

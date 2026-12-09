@@ -58,16 +58,14 @@ pub async fn metadata(artifact_kind: &'static str, inference_schema: &'static st
         let identity = metadata("s.test.conflict", "s.test.conflict.inference").await;
         let first = ArtifactInferenceService::new(identity, echo,completed_child_demands);
         assert_eq!(first.executable_identity(), ArtifactInferenceService::new(identity, echo,completed_child_demands).executable_identity());
-        assert_ne!(first.executable_identity(), ArtifactInferenceService::new(identity, reject,completed_child_demands).executable_identity());
+        assert_eq!(first.executable_identity(), ArtifactInferenceService::new(identity, reject,completed_child_demands).executable_identity(), "the executable identity is the explicit schema id, not a function address");
+        assert!(first.identical_to(&ArtifactInferenceService::new(identity, reject,completed_child_demands)), "distinct function addresses with the same metadata are one registration in every profile");
+        assert_ne!(first.executable_identity(), ArtifactInferenceService::new(metadata("s.test.conflict", "s.test.conflict.other").await, echo,completed_child_demands).executable_identity());
         let mut changed_metadata = metadata("s.test.conflict", "s.test.conflict.inference").await;
         changed_metadata.algorithm_version = 2;
         let mut registry = ArtifactInferenceServiceRegistry::new();
         registry.register(first).unwrap();
-        let executable_error = registry.register(ArtifactInferenceService::new(identity, reject,completed_child_demands)).unwrap_err();
-        let ArtifactInferenceRegistrationError::Conflict(conflict) = executable_error else {
-            panic!("in-memory registry must report a registration conflict");
-        };
-        assert_eq!(conflict.existing, conflict.incoming);
+        registry.register(ArtifactInferenceService::new(identity, reject,completed_child_demands)).expect("a twin with another function address is idempotent");
         let error = registry.register(ArtifactInferenceService::new(changed_metadata, reject,completed_child_demands)).unwrap_err();
         let ArtifactInferenceRegistrationError::Conflict(conflict) = error else {
             panic!("in-memory registry must report a registration conflict");

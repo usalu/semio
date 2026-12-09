@@ -1,4 +1,4 @@
-//! 🧊️ EN 1999 play app — the 3D viewport window: the projected steel scene with utilisation colouring, supports, loads and joints.
+//! 🧊️ EN 1999 play app — the 3D viewport window: the projected aluminium scene with utilisation colouring, HAZ zones, supports, loads and joints.
 
 use semio_plugin::{BuiltNode, UiAssemblyResult, WindowKindDefinition};
 use semio_ui_locale::{Locale, LocalizedLabel};

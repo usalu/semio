@@ -1,7 +1,9 @@
 #[semio_framework_async_macros::async_test]
 async fn primary_asset_is_nonempty() {
     let text = runtime_fixture_text("../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🖼️assets/🎮️.cmd.semio");
-    assert!(text.len() > 8);
+    assert!(text.len() > 64, "cmd session must carry real steps");
+    assert!(text.starts_with("semio trinity.jack.cmd v1\n"));
+    assert!(text.contains("setActiveExample"));
 }
 
 fn runtime_fixture_text(relative: &str) -> &'static str {

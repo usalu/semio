@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-schema-twins"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native schema twin projection: generate, check and annotate the generated twins"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-schema-twins"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-command-context = { path = "../../../../../🎛️commands/🧰️context/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

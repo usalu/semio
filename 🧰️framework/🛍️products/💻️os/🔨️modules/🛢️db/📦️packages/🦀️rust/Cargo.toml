@@ -43,7 +43,7 @@ semio-os-kernel-db-storage = { path = "../../🗄️storage/📦️packages/🦀
 semio-os-kernel-db-storage-memory = { path = "../../🗄️storage/🗃️memory/📦️packages/🦀️rust" }
 semio-os-kernel-db-storage-neo4j = { path = "../../🗄️storage/🌐️neo4j/📦️packages/🦀️rust" }
 semio-os-kernel-db-storage-postgres = { path = "../../🗄️storage/🐘️postgres/📦️packages/🦀️rust" }
-semio-os-kernel-db-storage-sqlite = { path = "../../🗄️storage/🪶️sqlite/📦️packages/🦀️rust" }
+semio-os-kernel-db-storage-log = { path = "../../🗄️storage/📜️log/📦️packages/🦀️rust" }
 semio-os-kernel-db-sync = { path = "../../🔄️sync/📦️packages/🦀️rust" }
 semio-os-kernel-db-wal-log = { path = "../../📝️wal/🧾️log/📦️packages/🦀️rust" }
 semio-framework-async = { workspace = true }

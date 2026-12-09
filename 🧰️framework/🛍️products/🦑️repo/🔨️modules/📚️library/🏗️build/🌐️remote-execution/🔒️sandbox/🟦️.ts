@@ -5,6 +5,7 @@ import {tmpdir} from "node:os";
 import {dirname,isAbsolute,posix,relative,resolve,sep,win32} from "node:path";
 import {HERMETIC_TABLE_V1} from "../../🏃️execution/🔒️hermetic/🟦️.ts";
 import type {RemoteExecutionSandboxV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧱️ What a sandbox must confine: the command, its exact environment, where it runs, the one tree it may write (the private input root with its scratch directory) and whether it may use the network. */
 export type RemoteExecutionSandboxSpecV1=Readonly<{argv:readonly string[];env:Readonly<Record<string,string>>;cwd:string;root:string;network:boolean;readable?:readonly string[]}>;
@@ -110,7 +111,7 @@ export function remoteExecutionSandboxOrderV1(platform:string=process.platform):
 export function selectRemoteExecutionSandboxV1(requested:"auto"|RemoteExecutionSandboxV1,platform:string=process.platform):RemoteExecutionSandboxStrategyV1{
  if(requested!=="auto"){
   const strategy=STRATEGIES[requested];
-  if(!strategy.available())throw Error(`Sandbox strategy not available on this host: ${requested}`);
+  if(!strategy.available())throw refuseBuildV1("invalid","remote-execution.sandbox-strategy-not-available-on-this-host",{requested:String(requested)});
   return strategy;
  }
  for(const name of remoteExecutionSandboxOrderV1(platform)){const strategy=STRATEGIES[name];if(strategy.available())return strategy;}

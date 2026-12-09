@@ -26,13 +26,9 @@
   }
 ],
  "identities":[
-  {"platform":"darwin","frontend":"a","backend":"b","generation":"3d9dcdcf87468847679bf36c0c2078e8aae4e04b945184c6a4c7e4836b2f4f61"},
-  {"platform":"linux","frontend":"a","backend":"b","generation":"a4ce9c9958fe15db4bec55fb15e809d475bdbcfb4804c729ff6cc6b8d4d95a4d"},
-  {"platform":"win32","frontend":"a","backend":"b","generation":"000b2be6790e4b04f9e7a7c530e53413de1a9866df501d43270dbf7edf4fccbc"},
-  {"platform":"win32","frontend":"a","backend":"c","generation":"d608bcebe0a1705169f806bb1e924b69be141e4a1c8ea031d11b031a5cd51170"},
-  {"platform":"darwin","frontend":"a","backend":null,"generation":"bfa3b7cf2bed0df2eff4e6cacfd3c828238cf65de88672ab464ee7faf78fd0a8"},
-  {"platform":"linux","frontend":"a","backend":null,"generation":"d41b2dca4f6cc30729ac32b96b57874cdb12d0b17c1a495137e37c5a5c74579c"},
-  {"platform":"win32","frontend":"a","backend":null,"generation":"7224c6085042d0d38d18a9d76349e1381912ed4d96230a761c61fbdeb18ae2dc"}
+  {"platform":"darwin","frontend":"a","generation":"f964aba2fffa00f22ecd3dc4cadf7500c8340a16a036f3ebd4e6f5d3f4a97631"},
+  {"platform":"linux","frontend":"a","generation":"25e69607f2e126fd4a5ae228a734c7495c75b03a9ed570e9a66968010312a52e"},
+  {"platform":"win32","frontend":"a","generation":"486207c6f6d7a7611441f181c277b955faab5806d26dd9fd6a7247b9c01c8616"}
  ],
  "activationModes":[
   {"receipt":false,"mode":"prototype","executable":true},
@@ -40,8 +36,11 @@
   {"receipt":true,"mode":"prototype","executable":false},
   {"receipt":true,"mode":"release","executable":true}
  ],
+ "heldReplacements":[
+  {"held":true,"result":"busy"},
+  {"held":false,"result":"replaced"}
+ ],
  "interruptions":[
-  {"phase":"backend","active":"old","retry":"new"},
   {"phase":"activating","active":"old","retry":"new"}
  ]
 }

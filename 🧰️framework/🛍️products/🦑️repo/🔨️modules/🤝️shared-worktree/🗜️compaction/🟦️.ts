@@ -1,5 +1,6 @@
 import journalSchema from "../📒️journal/🧬️schema/🔣️.json" with {type:"json"};
 import {conflictHashesV1} from "../🔁️replica/📣️conflicts/🟦️.ts";
+import {pruneDeleteBatchesV1,trashHashesV1} from "../🔁️replica/🧯️delete-breaker/🗑️ledger/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {mkdir,open,opendir,readdir,readFile,rename,rm,stat,unlink,utimes,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
@@ -220,7 +221,7 @@ async function restoreTrash(storeRoot:string,names?:readonly string[]):Promise<n
 /** 🪆️ Puts back every blob a reclaim that died had set aside in `v1/trash`; the compaction lock must be held. Returns how many were put back. */
 export async function recoverTrashV1(storeRoot:string):Promise<number>{return restoreTrash(storeRoot);}
 
-/** 🛷️ Reclaims blobs that nothing refers to: a blob goes when no entry of the snapshot, no retrievable record of a conflict ledger and no event after the snapshot's cursors names it and it is at least `safetyMilliseconds` old. A blob is first renamed into `v1/trash`; then the events appended meanwhile are read again, and the blob is put back if it is named now or if its modification time changed since the scan (the publisher of a blob that already exists touches it before it appends its event, see `storeBlobV1`), and deleted only otherwise, so a publish that raced with the reclaim never ends with an event whose blob is gone. A segment the reading needs having vanished (another compaction passed this snapshot) puts everything back and stops. Without `apply` it only measures. The compaction lock must be held. Hooks for tests: `referenced` (hashes the caller already collected from the snapshot), `scanned` (after a candidate was measured), `between` (after a batch was set aside, with its hashes). */
+/** 🛷️ Reclaims blobs that nothing refers to: a blob goes when no entry of the snapshot, no retrievable record of a conflict ledger, no delete batch of the last 24 h (the trash, see `🧯️delete-breaker/🗑️ledger`) and no event after the snapshot's cursors (a put, or a delete naming it as its `base`) names it and it is at least `safetyMilliseconds` old. A blob is first renamed into `v1/trash`; then the events appended meanwhile are read again, and the blob is put back if it is named now or if its modification time changed since the scan (the publisher of a blob that already exists touches it before it appends its event, see `storeBlobV1`), and deleted only otherwise, so a publish that raced with the reclaim never ends with an event whose blob is gone. A segment the reading needs having vanished (another compaction passed this snapshot) puts everything back and stops. Without `apply` it only measures. The compaction lock must be held. Hooks for tests: `referenced` (hashes the caller already collected from the snapshot), `scanned` (after a candidate was measured), `between` (after a batch was set aside, with its hashes). */
 export async function reclaimBlobsV1(storeRoot:string,snapshot:SnapshotRefV1,options:Readonly<{now:number;safetyMilliseconds:number;apply:boolean;signal?:AbortSignal;progress?:(done:number,total:number,blobs:number,bytes:number)=>void;batch?:number;referenced?:Set<string>;scanned?:(sha256:string)=>Promise<void>;between?:(held:readonly string[])=>Promise<void>}>):Promise<ReclaimResultV1>{
  const {blobs:directory}=storePathsV1(storeRoot),trash=trashDirectory(storeRoot),limit=options.now-options.safetyMilliseconds,referenced=options.referenced??new Set<string>(),seen:Record<string,FleetCursorV1>={...snapshot.cursors},batchSize=options.batch??2048,token=randomBytes(6).toString("hex");
  let scanned=0,blobs=0,bytes=0,pending=0,pendingBytes=0,restored=0,aborted=false;
@@ -228,6 +229,7 @@ export async function reclaimBlobsV1(storeRoot:string,snapshot:SnapshotRefV1,opt
  if(options.apply){await ensureStoreDirectoryV1(storeRoot,trash);restored+=await restoreTrash(storeRoot);}
  if(options.referenced===undefined)await scanSnapshotV1(snapshot.file,snapshot.hlc,sha=>{referenced.add(sha);});
  for(const sha of await conflictHashesV1(storeRoot))referenced.add(sha);
+ await trashHashesV1(storeRoot,options.now,sha=>{referenced.add(sha);});
  const refresh=async():Promise<boolean>=>{
   for(const origin of await listOriginsV1(storeRoot)){
    for(;;){
@@ -235,7 +237,7 @@ export async function reclaimBlobsV1(storeRoot:string,snapshot:SnapshotRefV1,opt
     const before=seen[origin]??{segment:0,bytes:0};
     let read:Awaited<ReturnType<typeof readEventSpansV1>>;
     try{read=await readEventSpansV1(storeRoot,origin,before,1);}catch(error){if(gone(error))return false;throw error;}
-    for(const event of read.events)if(event.operation==="put")referenced.add(event.sha256!);
+    for(const event of read.events){if(event.operation==="put")referenced.add(event.sha256!);else if(event.operation==="delete"&&typeof event.base==="string")referenced.add(event.base);}
     seen[origin]=read.cursor;
     if(read.cursor.segment===before.segment&&read.cursor.bytes===before.bytes)break;
    }
@@ -285,6 +287,7 @@ export async function reclaimBlobsV1(storeRoot:string,snapshot:SnapshotRefV1,opt
   if(batch.size>0){await settle(batch);if(aborted)return result();}
   options.progress?.(++done,prefixes.length,blobs,bytes);
  }
+ if(options.apply)await pruneDeleteBatchesV1(storeRoot,options.now).catch(()=>0);
  return result();
 }
 

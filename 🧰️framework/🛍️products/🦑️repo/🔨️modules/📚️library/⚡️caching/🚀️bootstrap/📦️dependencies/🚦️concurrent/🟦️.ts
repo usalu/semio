@@ -4,6 +4,7 @@ import {generationCanonicalJsonV1,generationSha256V1} from "../🧾️generation
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import generationSchema from "../🧾️generation/🧬️schema/🔣️.json" with {type:"json"};
 import {declareFormatStampV1} from "../../../../🏗️build/🧷️format-stamps/🟨️.mjs";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 declareFormatStampV1("dependency.walk",generationSchema);
 
@@ -137,7 +138,7 @@ export function concurrentRequiredImageBytesV1(sharing:boolean):number{
 /** 🏭️ Is the size the remote-execution work directory needs inside the dependencies volume for one machine role: its reserve plus one action for every slot, so a worker always holds all its slots (the ledger declares the worker role's value as the byte budget of its nested area). */
 export function concurrentWorkDirectoryBytesV1(role:ConcurrentRoleV1="worker"):number{
  const rule=protocol.budget.remoteExecution,slots=rule.slots[role];
- if(slots===undefined)throw Error("Declared machine role required");
+ if(slots===undefined)throw refuseCachingV1("invalid","bootstrap.declared-machine-role-required");
  return rule.reserveBytes+slots*rule.perActionBytes;
 }
 /** 🧽️ Names the scratch directories no process has touched for the stale period (shortened under pressure), judged by name and modification time alone. */

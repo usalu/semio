@@ -1,0 +1,13 @@
+{
+  "widthMetres": 3,
+  "lengthMetres": 2,
+  "verticalNewtons": 60000,
+  "cases": [
+    { "momentNewtonMetres": 15000, "reachMetres": 3, "minimumKilopascals": 5, "maximumKilopascals": 15 },
+    { "momentNewtonMetres": -15000, "reachMetres": 3, "minimumKilopascals": 5, "maximumKilopascals": 15 },
+    { "momentNewtonMetres": 60000, "reachMetres": 1.5, "minimumKilopascals": 0, "maximumKilopascals": 40 },
+    { "momentNewtonMetres": -60000, "reachMetres": 1.5, "minimumKilopascals": 0, "maximumKilopascals": 40 },
+    { "momentNewtonMetres": 90000, "reachMetres": null },
+    { "momentNewtonMetres": -100000, "reachMetres": null }
+  ]
+}

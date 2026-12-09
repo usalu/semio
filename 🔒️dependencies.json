@@ -248,7 +248,7 @@
       "name": "@noble/hashes",
       "version": "2.4.0",
       "kinds": [
-        "repository-tooling"
+        "test-oracle"
       ],
       "users": [
         "package.json",
@@ -257,7 +257,13 @@
         "🧰️framework/🔨️modules/🎒️pack/🌱️value/📦️packages/🦀️rust/package.json",
         "🧰️framework/🔨️modules/📁️filesystem/package.json"
       ],
-      "productionReachable": false
+      "productionReachable": false,
+      "oracleIds": [
+        "os-plugin-model-noble-sha256"
+      ],
+      "capabilities": [
+        "os-plugin-model-generation-digest"
+      ]
     },
     {
       "ecosystem": "js",
@@ -1223,8 +1229,13 @@
         "ajv-repo-events",
         "ajv-ticket-schema",
         "ajv-todo-line-vectors",
+        "clone-source-custody-sqlite",
         "course-ajv-structure",
-        "pets-ajv-structure"
+        "dashboard-ajv-authority",
+        "dashboard-ajv-windows",
+        "pets-ajv-structure",
+        "replication-io-protobufjs",
+        "retirement-sqlite"
       ]
     },
     {
@@ -1346,6 +1357,33 @@
     },
     {
       "ecosystem": "js",
+      "name": "bun:sqlite",
+      "version": "builtin",
+      "kinds": [
+        "test-oracle"
+      ],
+      "users": [
+        "🧰️framework/🔨️modules/🌱️value/♻️retirement/🔮️oracles",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🔮️oracles",
+        "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🔮️oracles",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔮️oracles"
+      ],
+      "productionReachable": false,
+      "oracleIds": [
+        "clone-source-custody-sqlite",
+        "repo-cli-entrypoint-sqlite",
+        "retirement-sqlite",
+        "unpublished-owner-sqlite"
+      ],
+      "capabilities": [
+        "replication-unpublished-owner-application",
+        "repo-cli-entrypoint-routing",
+        "value-clone-source-custody",
+        "value-retirement-fixture-work"
+      ]
+    },
+    {
+      "ecosystem": "js",
       "name": "check-error",
       "version": "2.1.3",
       "kinds": [
@@ -1392,13 +1430,16 @@
       "name": "cli-truncate",
       "version": "^4.0.0",
       "kinds": [
-        "repository-tooling"
+        "test-oracle"
       ],
       "users": [
         "package.json",
         "🧰️framework/🔨️modules/🖱️ui/package.json"
       ],
-      "productionReachable": false
+      "productionReachable": false,
+      "oracleIds": [
+        "tui-pointer-routing-cli-truncate"
+      ]
     },
     {
       "ecosystem": "js",
@@ -1434,13 +1475,16 @@
       "name": "color-convert",
       "version": "2.0.1",
       "kinds": [
-        "repository-tooling"
+        "test-oracle"
       ],
       "users": [
         "package.json",
         "🧰️framework/🔨️modules/🖱️ui/package.json"
       ],
-      "productionReachable": false
+      "productionReachable": false,
+      "oracleIds": [
+        "tui-input-decoding-readline"
+      ]
     },
     {
       "ecosystem": "js",
@@ -1473,7 +1517,8 @@
       ],
       "productionReachable": false,
       "oracleIds": [
-        "course-react-colord-contrast"
+        "course-react-colord-contrast",
+        "tui-status-roles-colord"
       ]
     },
     {
@@ -1531,7 +1576,8 @@
       ],
       "productionReachable": false,
       "oracleIds": [
-        "d3-array"
+        "d3-array",
+        "tui-charts-d3"
       ]
     },
     {
@@ -1674,7 +1720,8 @@
       ],
       "productionReachable": false,
       "oracleIds": [
-        "d3-format"
+        "d3-format",
+        "tui-charts-d3"
       ]
     },
     {
@@ -1728,7 +1775,8 @@
       ],
       "productionReachable": false,
       "oracleIds": [
-        "d3-hierarchy"
+        "d3-hierarchy",
+        "tui-text-elements-d3-hierarchy"
       ]
     },
     {
@@ -1860,6 +1908,7 @@
       "oracleIds": [
         "course-react-d3-scale",
         "d3-scale",
+        "tui-charts-d3",
         "ui-number-controls-d3-scale"
       ]
     },
@@ -1963,6 +2012,7 @@
       "productionReachable": false,
       "oracleIds": [
         "manifest-number-facets-decimal-js",
+        "tui-charts-d3",
         "ui-number-controls-decimal-js"
       ]
     },
@@ -2139,6 +2189,7 @@
         "store-tool-transaction-fast-check",
         "time-travel-fast-check",
         "tool-machine-fast-check",
+        "tui-rows-fast-check",
         "ui-text-splice-fast-check"
       ]
     },
@@ -2781,14 +2832,17 @@
       "name": "minimatch",
       "version": "9.0.3",
       "kinds": [
-        "repository-tooling"
+        "test-oracle"
       ],
       "users": [
         "package.json",
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/package.json",
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📦️packages/🟦️typescript/package.json"
       ],
-      "productionReachable": false
+      "productionReachable": false,
+      "oracleIds": [
+        "replication-io-protobufjs"
+      ]
     },
     {
       "ecosystem": "js",
@@ -2961,14 +3015,17 @@
       "name": "playwright",
       "version": "^1.57.0",
       "kinds": [
-        "repository-tooling"
+        "test-oracle"
       ],
       "users": [
         "package.json",
         "🧰️framework/🔨️modules/🖱️ui/package.json",
         "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/package.json"
       ],
-      "productionReachable": false
+      "productionReachable": false,
+      "oracleIds": [
+        "chromium-native-canvas"
+      ]
     },
     {
       "ecosystem": "js",
@@ -3036,12 +3093,15 @@
       "name": "protobufjs",
       "version": "^8.8.0",
       "kinds": [
-        "repository-tooling"
+        "test-oracle"
       ],
       "users": [
         "package.json"
       ],
-      "productionReachable": false
+      "productionReachable": false,
+      "oracleIds": [
+        "replication-io-protobufjs"
+      ]
     },
     {
       "ecosystem": "js",
@@ -3353,14 +3413,20 @@
       "name": "string-width",
       "version": "7.2.0",
       "kinds": [
-        "repository-tooling"
+        "test-oracle"
       ],
       "users": [
         "package.json",
         "🧰️framework/🔨️modules/🖱️ui/package.json",
         "🧰️framework/🛍️products/🦑️repo/package.json"
       ],
-      "productionReachable": false
+      "productionReachable": false,
+      "oracleIds": [
+        "tui-drag-preview-string-width",
+        "tui-pointer-routing-cli-truncate",
+        "tui-status-roles-colord",
+        "tui-text-elements-d3-hierarchy"
+      ]
     },
     {
       "ecosystem": "js",
@@ -3837,6 +3903,21 @@
     },
     {
       "ecosystem": "python",
+      "name": "attrs",
+      "version": ">=23.1",
+      "kinds": [
+        "test-oracle"
+      ],
+      "users": [
+        "🧰️framework/🔨️modules/🖱️ui/🔮️oracles/🔣️.json"
+      ],
+      "productionReachable": false,
+      "oracleIds": [
+        "tui-layout-stretchable"
+      ]
+    },
+    {
+      "ecosystem": "python",
       "name": "black",
       "version": ">=26.5.1",
       "kinds": [
@@ -3905,7 +3986,8 @@
       ],
       "productionReachable": false,
       "oracleIds": [
-        "html5lib-html-5-mutate-reader"
+        "html5lib-html-5-mutate-reader",
+        "presentation-lxml-html5lib"
       ]
     },
     {
@@ -3944,6 +4026,8 @@
       "productionReachable": false,
       "oracleIds": [
         "bim-1-jsonpatch-diff",
+        "os-list-delta-jsonpatch",
+        "os-plugin-model-jsonpatch",
         "puzzle-2d-jsonpatch-diff"
       ]
     },
@@ -3964,7 +4048,7 @@
         "bim-1-jsonschema-properties",
         "course-jsonschema",
         "energyplus-25-2-0-direct-epjson",
-        "energyplus-25-2-0-direct-epjson",
+        "expression-python-ast-networkx",
         "iso16757-1-python-compliance",
         "pets-jsonschema",
         "puzzle-2d-jsonschema-js-payloads",
@@ -4002,7 +4086,8 @@
         "bim-1-lxml-shapely-svg",
         "lxml-svg-1-1-basic-mutate-reader",
         "lxml-svg-1-1-tiny-mutate-reader",
-        "lxml-xml-1-0-valid-mutate-reader"
+        "lxml-xml-1-0-valid-mutate-reader",
+        "presentation-lxml-html5lib"
       ]
     },
     {
@@ -4045,7 +4130,9 @@
       "productionReachable": false,
       "oracleIds": [
         "bim-1-numpy-expression-families",
-        "puzzle-2d-networkx-graph"
+        "expression-python-ast-networkx",
+        "puzzle-2d-networkx-graph",
+        "tui-window-contour-networkx"
       ]
     },
     {
@@ -4066,7 +4153,8 @@
         "course-scipy-stats",
         "example-geometry-scipy",
         "pets-numpy",
-        "pets-scipy"
+        "pets-scipy",
+        "tui-shared-splitters-numpy"
       ]
     },
     {
@@ -4115,6 +4203,36 @@
     },
     {
       "ecosystem": "python",
+      "name": "pillow",
+      "version": ">=12.2.0",
+      "kinds": [
+        "test-oracle"
+      ],
+      "users": [
+        "pyproject.toml"
+      ],
+      "productionReachable": false,
+      "oracleIds": [
+        "tui-emphasis-pillow"
+      ]
+    },
+    {
+      "ecosystem": "python",
+      "name": "prompt_toolkit",
+      "version": "3.0.48",
+      "kinds": [
+        "test-oracle"
+      ],
+      "users": [
+        "🧰️framework/🔨️modules/🖱️ui/🔮️oracles/🔣️.json"
+      ],
+      "productionReachable": false,
+      "oracleIds": [
+        "prompt-toolkit"
+      ]
+    },
+    {
+      "ecosystem": "python",
       "name": "py-straight-skeleton",
       "version": ">=0.1.0",
       "kinds": [
@@ -4158,6 +4276,22 @@
         "pypdf-pdf-1-7-encryption-reader",
         "pypdf-pdf-1-7-encryption-reader",
         "pypdf-pdf-1-7-encryption-reader"
+      ]
+    },
+    {
+      "ecosystem": "python",
+      "name": "pyte",
+      "version": "0.8.2",
+      "kinds": [
+        "test-oracle"
+      ],
+      "users": [
+        "🧰️framework/🔨️modules/🖱️ui/🔮️oracles/🔣️.json"
+      ],
+      "productionReachable": false,
+      "oracleIds": [
+        "pyte",
+        "tui-incremental-render-pyte"
       ]
     },
     {
@@ -4337,6 +4471,36 @@
         "steputils-step-ap214-cc4-mutate-reader",
         "steputils-step-ap214-cc5-mutate-reader",
         "steputils-step-ap214-cc6-mutate-reader"
+      ]
+    },
+    {
+      "ecosystem": "python",
+      "name": "stretchable",
+      "version": "1.1.8",
+      "kinds": [
+        "test-oracle"
+      ],
+      "users": [
+        "🧰️framework/🔨️modules/🖱️ui/🔮️oracles/🔣️.json"
+      ],
+      "productionReachable": false,
+      "oracleIds": [
+        "tui-layout-stretchable"
+      ]
+    },
+    {
+      "ecosystem": "python",
+      "name": "wcwidth",
+      "version": ">=0.7.0",
+      "kinds": [
+        "test-oracle"
+      ],
+      "users": [
+        "pyproject.toml"
+      ],
+      "productionReachable": false,
+      "oracleIds": [
+        "tui-text-width-wcwidth"
       ]
     },
     {
@@ -6497,7 +6661,7 @@
         "🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🏛️laws/📦️packages/🦀️rust/Cargo.toml",
         "🌎️hub/🧪️tests/🔬️bin-unit/📇️directory/🏛️laws/📦️packages/🦀️rust/Cargo.toml",
         "🎓️teaching/🛂️proctor/🔨️modules/🧱️base/📦️packages/🦀️rust/Cargo.toml",
-        "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🪶️sqlite/📦️packages/🦀️rust/Cargo.toml"
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📜️log/📦️packages/🦀️rust/Cargo.toml"
       ],
       "productionReachable": true
     },
@@ -9961,7 +10125,7 @@
         "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🚦️io-driver/📦️packages/🦀️rust/Cargo.toml",
         "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🧱️io-core/📦️packages/🦀️rust/Cargo.toml",
         "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🧱️io-core/🧪️tests/🔬️laws/📦️packages/🦀️rust/Cargo.toml",
-        "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🪶️sqlite/📦️packages/🦀️rust/Cargo.toml",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📜️log/📦️packages/🦀️rust/Cargo.toml",
         "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗜️compact/📦️packages/🦀️rust/Cargo.toml",
         "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/📦️packages/🦀️rust/Cargo.toml",
         "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/📜️history/📦️packages/🦀️rust/Cargo.toml",

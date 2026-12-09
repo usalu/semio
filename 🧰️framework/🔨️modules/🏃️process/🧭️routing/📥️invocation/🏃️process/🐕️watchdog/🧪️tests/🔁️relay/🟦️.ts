@@ -1,0 +1,51 @@
+import{expect,test}from"bun:test";
+import{spawn}from"node:child_process";
+import{fileURLToPath}from"node:url";
+import{admissionWaitEdgeOfLineV1,admissionWaitRelayEnvironmentV1,admissionWaitedMillisecondsV1,beginAdmissionWaitV1,createAdmissionWaitFilterV1,createAdmissionWaitRelayV1,stripAdmissionWaitRecordsV1}from"../../🟦️.ts";
+import{withCreditedBodyBudgetV1}from"../../../../../../🧪️testing/📥️invocation/🪟️isolation/🟦️.ts";
+const script=fileURLToPath(new URL("./👶️child.ts",import.meta.url)),X=100,delay=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
+const busy=async(milliseconds:number)=>{const end=performance.now()+milliseconds;while(performance.now()<end)await delay(2);};
+const run=(...args:string[])=>new Promise<number|null>(resolve=>{const relay=createAdmissionWaitRelayV1(),child=spawn(process.execPath,[script,...args],{env:admissionWaitRelayEnvironmentV1(process.env),stdio:["ignore","inherit","pipe"]});child.stderr.on("data",bytes=>relay.feed(bytes));child.once("close",code=>{relay.end();resolve(code);});});
+
+/** 🧪️ A child's open admission wait is a credited wait of every ledger up its parent chain. */
+const row=(edge:string)=>'[script] {"owner":"semio:admission","command":"admission-wait","stage":"running","admissionWait":"'+edge+'"}';
+test("the typed admission-wait record is read by schema, any other line is not one",()=>{
+ expect(admissionWaitEdgeOfLineV1(row("open"))).toBe("open");expect(admissionWaitEdgeOfLineV1(row("close"))).toBe("close");
+ for(const other of[row("middle"),'[script] {"owner":"semio:admission","command":"admission-wait","stage":"running"}','[script] {"owner":"x","command":"admission-wait","stage":"running","admissionWait":"open"}','[script] {"owner":"semio:admission","command":"admission-wait","stage":"running","admissionWait":"open","extra":1}',"[admission-wait] open","[script] not json",""])expect(admissionWaitEdgeOfLineV1(other),other).toBeUndefined();
+});
+test("the records are stripped from captured text and from a stream a person reads, other lines stay as they were",()=>{
+ const text="before\n"+row("open")+"\n[script] {\"owner\":\"o\",\"command\":\"c\",\"stage\":\"running\"}\n"+row("close")+"\nafter";
+ expect(stripAdmissionWaitRecordsV1(text)).toBe('before\n[script] {"owner":"o","command":"c","stage":"running"}\nafter');
+ expect(stripAdmissionWaitRecordsV1("no record\n")).toBe("no record\n");
+ const filter=createAdmissionWaitFilterV1();let out="";for(const piece of["bef","ore\n"+row("open").slice(0,30),row("open").slice(30)+"\nafter\n","tail"])out+=filter.push(piece);out+=filter.flush();
+ expect(out).toBe("before\nafter\ntail");
+});
+test("the relay opens one wait per open record, also across split chunks, and closes it on the close record",()=>{
+ const relay=createAdmissionWaitRelayV1(),before=admissionWaitedMillisecondsV1();
+ relay.feed(row("open").slice(0,20));relay.feed(row("open").slice(20)+"\nnoise\n");
+ const open=admissionWaitedMillisecondsV1();relay.feed(row("open")+"\n");relay.feed(row("close")+"\r\n");
+ const closed=admissionWaitedMillisecondsV1();expect(closed-open,"a second open record opens no second wait, the close record ends it").toBeLessThan(50);
+ expect(admissionWaitedMillisecondsV1()-closed,"nothing counts after the close record").toBeLessThan(5);expect(open).toBeGreaterThanOrEqual(before);
+ const end=beginAdmissionWaitV1();relay.end();end();
+});
+test("a child that waits three times the parent budget and then works under it passes",async()=>{
+ const code=await withCreditedBodyBudgetV1(X*2,()=>run("wait-work",String(X*3),String(X/4)),10);expect(code).toBe(0);
+});
+test("a child whose work exceeds the parent budget fails, also after it waited",async()=>{
+ await expect(withCreditedBodyBudgetV1(X,()=>run("wait-work",String(X*2),String(X*4)),10)).rejects.toThrow("deadline exhausted");
+});
+test("a child that dies in the middle of its wait releases the credit of its parent",async()=>{
+ const before=admissionWaitedMillisecondsV1(),code=await run("die-in-wait",String(X),"0");expect(code).toBe(3);
+ const afterExit=admissionWaitedMillisecondsV1();expect(afterExit-before).toBeGreaterThanOrEqual(X/2);
+ await delay(X);expect(admissionWaitedMillisecondsV1()-afterExit,"the credit stopped with the child").toBeLessThan(20);
+});
+test("the wait of a grandchild reaches the budget of the grandparent",async()=>{
+ const code=await withCreditedBodyBudgetV1(X*2,()=>run("relay-grandchild",String(X*3),String(X/4)),10);expect(code).toBe(0);
+});
+
+const nativeRows=fileURLToPath(new URL("../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🧪️tests/wait-relay-rows.json",import.meta.url));
+/** 🧪️ The exact rows the native capacity gate writes while it queues keep a parent with a short loan alive: the loan is 2X, the native child queues 3X. @see ../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🧪️tests/wait-relay-rows.json */
+test("a parent with a short loan does not exhaust while a native child queues past that loan",async()=>{
+ const code=await withCreditedBodyBudgetV1(X*2,()=>run("native-rows",String(X*3),String(X/4),nativeRows),10);expect(code).toBe(0);
+ await expect(withCreditedBodyBudgetV1(X*2,()=>run("native-rows",String(X*3),String(X*4),nativeRows),10)).rejects.toThrow("deadline exhausted");
+});

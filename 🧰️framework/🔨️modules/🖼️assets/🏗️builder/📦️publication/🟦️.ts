@@ -1,7 +1,8 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { renderCatalogArtifacts, type AssetArtifact } from "../../🔣️icons/🏗️builder/📽️projection/🟦️.ts";
 import { renderMetabolismArtifacts } from "../../🌱️metabolism/🏗️builder/📽️projection/🟦️.ts";
+import { writeGeneratedFileIfChanged } from "../../../🏃️process/📦️artifacts/🗂️files/🟦️.ts";
 
 const assetsRoot = (): string => join(import.meta.dirname, "..", "..");
 
@@ -95,11 +96,7 @@ function pruneOwnedAssetOutputs(artifacts: readonly AssetArtifact[]): void {
 
 /** 🪞️ Preserves unchanged asset files and their readers while publishing changed bytes. */
 export function writeAssetArtifacts(artifacts: readonly AssetArtifact[]): void {
-  for (const artifact of artifacts) {
-    if (existsSync(artifact.path) && readFileSync(artifact.path, "utf8") === artifact.content) continue;
-    mkdirSync(dirname(artifact.path), { recursive: true });
-    writeFileSync(artifact.path, artifact.content, "utf8");
-  }
+  for (const artifact of artifacts) writeGeneratedFileIfChanged(artifact.path, artifact.content);
 }
 
 export function publishAssetArtifacts(): number {

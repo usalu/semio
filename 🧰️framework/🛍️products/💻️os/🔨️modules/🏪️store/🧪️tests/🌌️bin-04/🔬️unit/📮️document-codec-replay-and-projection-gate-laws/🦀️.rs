@@ -175,6 +175,13 @@ async fn dialect_migration_preflight_and_batch_commit_are_conflict_free_or_noop(
     register_dialect_migrations(vec![migration.clone()]).expect("batch migration registration");
     assert_eq!(migrate_document(&from, &to, b"seed").await.expect("registered migration"), b"seed-migrated");
 
+    fn twin_marker(bytes: &[u8]) -> Result<Vec<u8>, String> {
+        Ok([bytes, b"-twin"].concat())
+    }
+    let twin = DialectMigration { migrate_pack: twin_marker, ..migration.clone() };
+    assert!(!std::ptr::fn_addr_eq(twin.migrate_pack, migration.migrate_pack), "the twin carries another function address");
+    assert!(same_dialect_migration(&twin, &migration), "distinct function addresses with the same dialect pair are one registration in every profile");
+    preflight_dialect_migrations(std::slice::from_ref(&twin)).await.expect("a twin with another address is idempotent");
     let conflict = DialectMigration { lossless: false, ..migration };
     assert!(matches!(preflight_dialect_migrations(std::slice::from_ref(&conflict)).await, Err(DialectMigrationRegistryError::Conflict { .. })), "preflight must reject a descriptor change before batch commit");
     assert_eq!(migrate_document(&from, &to, b"seed").await.expect("first migration remains authoritative"), b"seed-migrated");
@@ -404,4 +411,21 @@ async fn check_in_replay_preserves_one_authored_media_edit_and_its_undo() {
         &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.unwrap();
     assert_eq!(undone.into_snapshot().n, Some(fixture["expected"]["undo"].as_i64().unwrap() as i32));
     close_test_store(&mut author);
+}
+
+fn twin_replay<'a>(_: &'a [u8], _: &'a [u8], _: &'a [u8]) -> ArtifactCodecApplyFuture<'a> {
+    Box::pin(async { Err(VcsError::NothingToUndo) })
+}
+
+#[semio_framework_async_macros::async_test]
+async fn document_codec_identity_is_the_explicit_schema_and_native_identity_never_a_function_address() {
+    let first = artifact_codec::<DemoSnapshot, DemoMutation>("test.codec-twin-probe/v1");
+    let mut twin = first.clone();
+    twin.reference.as_mut().expect("reference").replay_envelopes = twin_replay;
+    assert!(!std::ptr::fn_addr_eq(first.reference().unwrap().replay_envelopes, twin.reference().unwrap().replay_envelopes), "the twin carries another function address");
+    assert!(same_document_codec(&first, &twin), "distinct function addresses with the same schema and native identity are one registration in every profile");
+    register_document_codec(first.clone()).expect("first registration");
+    register_document_codec(twin).expect("a twin with another address is idempotent");
+    let other = ArtifactCodec { extension: "other", ..first.clone() };
+    assert!(!same_document_codec(&first, &other), "a different explicit extension is a different registration");
 }

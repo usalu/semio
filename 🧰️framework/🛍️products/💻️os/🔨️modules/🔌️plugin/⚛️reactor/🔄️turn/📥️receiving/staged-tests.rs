@@ -41,7 +41,7 @@ fn staged_request_original_pack_census_move_and_close_keep_exact_receipts(){
  }
  assert_eq!(serde_json::to_value(output.as_ref().unwrap()).unwrap(),row);
  let mut output=ControlledRetirement::new(output).map_err(|_|()).unwrap();
- for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){if output.terminal_is_empty(){break}semio_framework_job::close_original_retained_step(&mut cx,output.selected_demand(32768).unwrap(),|grant|output.step(grant)).unwrap();}
+ for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){if output.terminal_is_empty(){break}semio_framework_job::close_original_effect_step(&mut cx,output.selected_demand(32768).unwrap(),|effect|output.step(32768,effect)).unwrap();}
  assert!(output.terminal_is_empty());drop(output);
  for turn in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){
   let before=cx.retained_progress();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||input.close_step(&mut cx));let after=cx.retained_progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(after.retained_capacity_bytes-before.retained_capacity_bytes,after.released_bytes-before.released_bytes));
@@ -59,7 +59,7 @@ fn staged_request_cancelled_prefixes_retire_on_the_same_original_source(){
   for _ in 0..cut{output=input.step(&mut cx).unwrap();if output.is_some(){break}}
   cx.original_cancel_token().cancel_now();let before=cx.retained_progress();assert!(input.step(&mut cx).unwrap().is_none());assert_eq!(cx.retained_progress(),before);
   let mut output=ControlledRetirement::new(output).map_err(|_|()).unwrap();
-  for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){if output.terminal_is_empty(){break}semio_framework_job::close_original_retained_step(&mut cx,output.selected_demand(32768).unwrap(),|grant|output.step(grant)).unwrap();}
+  for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){if output.terminal_is_empty(){break}semio_framework_job::close_original_effect_step(&mut cx,output.selected_demand(32768).unwrap(),|effect|output.step(32768,effect)).unwrap();}
   assert!(output.terminal_is_empty());drop(output);
   for turn in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){
    let before=cx.retained_progress();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||input.close_step(&mut cx));let after=cx.retained_progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(after.retained_capacity_bytes-before.retained_capacity_bytes,after.released_bytes-before.released_bytes));

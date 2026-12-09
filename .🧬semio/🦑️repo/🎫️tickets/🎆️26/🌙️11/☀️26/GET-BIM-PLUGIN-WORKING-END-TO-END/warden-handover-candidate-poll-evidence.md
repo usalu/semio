@@ -1,0 +1,11 @@
+# Staged candidate polling recovery
+
+The ticket-only `warden-handover-integration-poll-recovery.patch` adds a 100 ms independent retry around `replacement.poll()` to the existing sleep-recovery draft. On a thrown poll it leaves the candidate, authorization fence and lock untouched and returns to a new observation tick before retrying. It does not interpret an exception as candidate failure or commit. The live Warden source and service were not changed.
+
+`warden-candidate-poll-recovery-check.mjs` uses the real staged loop and candidate state machine with a test-owned child and IPC. After the candidate receives commit and the exact fence has been published, its poll wrapper repeatedly throws. The test checks the fence bytes, parent PID/start and child PID, current lock PID, bounded retry count, and advancing state heartbeat with the same current owner. The child has a shorter monotonic lock-wait deadline and returns terminal `locked` while the parent remains owner. After injected polling recovers, the real candidate reports terminal `failed` and the old owner retires the fence. No host-enforcement signals are sent. The child runs the staged loop with fake observe ports.
+
+- Before the poll recovery draft, run `20261209T200537811Z-53150-33xaki` failed: the outside-tick exception unwound and cleanup removed the fence before the check.
+- With the draft, run `20261209T200614692Z-54319-9r4egb` passed the poll/terminal-owner case.
+- Previous actual-loop boot, contender races, and revocation/sleep cases also passed: `20261209T200614692Z-54321-tmbt3d`, `20261209T200614692Z-54320-39cejj`, and `20261209T200614692Z-54318-1saj5u`.
+
+This covers a throwing outer `poll()` while an owner remains live. It does not establish recovery from an exception inside a partially completed candidate transition, failure of the independent timer, other outside-tick operations such as `ports.now()`, process death, immutable publication, real enforcement, or cross-platform execution. Recovering arbitrary partially completed transitions requires an explicit supervisor/reconciliation protocol that can establish the candidate's terminal state and current authority without replaying commit or releasing the lock prematurely. The draft is not deployment-ready.

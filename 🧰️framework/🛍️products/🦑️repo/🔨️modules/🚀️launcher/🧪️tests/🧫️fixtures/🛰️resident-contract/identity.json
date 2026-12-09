@@ -1,0 +1,27 @@
+{
+  "session": {
+    "version": 1,
+    "id": "a1",
+    "worktree": "000000000000",
+    "agent": {"id": "delegate-1", "client": "service", "origin": "service"},
+    "anchors": [],
+    "openedAtMs": 1,
+    "resources": {"cargo": {"lane": "a1"}, "bazel": {"preference": 1}, "nx": {"namespace": "000000000000"}, "tests": {"root": "a1"}},
+    "lease": {"owner": "delegate-1/a1"},
+    "budget": {"weight": 1},
+    "capability": {"scopes": ["query"], "projects": ["fixture"], "expiresAtMs": 3600000000000}
+  },
+  "issued": "v1.fixture-issued.abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG",
+  "explicit": "v1.fixture-explicit.abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG",
+  "cases": [
+    {"name": "issued credential from current session", "file": "issued", "expected": "issued"},
+    {"name": "explicit credential supersedes issued", "file": "issued", "override": "explicit", "expected": "explicit"},
+    {"name": "explicit credential does not read issued file", "file": "symlink", "override": "explicit", "expected": "explicit"},
+    {"name": "delegation with removed credential", "expected": "refuse"},
+    {"name": "symlink credential", "file": "symlink", "expected": "refuse"},
+    {"name": "nonprivate credential", "file": "public", "expected": "refuse"},
+    {"name": "session outside repository", "address": "111111111111.a1", "expected": "refuse"},
+    {"name": "closed session", "closed": true, "file": "issued", "expected": "refuse"},
+    {"name": "local session without a delegated credential", "local": true, "expected": "mint"}
+  ]
+}

@@ -402,7 +402,7 @@ test("the command lists, plans and runs the authored workloads through its ports
   const w=world(base,{commands:{}},{}),files:Record<string,string>={};
   for(const row of set.workloads)for(const owner of [{id:"setup",steps:row.setup},...row.sessions])for(const step of owner.steps)if(step.kind==="edit"&&!existsSync(join(w.copy,step.file))){mkdirSync(dirname(join(w.copy,step.file)),{recursive:true});writeFileSync(join(w.copy,step.file),"// source\n");files[step.file]="x";}
   const out:string[]=[],stages:string[]=[],reports:unknown[]=[],ports=(over:Partial<IncrementalCommandPortsV1>={})=>commandPorts(base,w.copy,out,stages,reports,over);
-  await runConcurrencyCommandV1(root,["concurrency","list","--lang=de"],ports());
+  await runConcurrencyCommandV1(root,["concurrency","list","--language=de"],ports());
   expect(out.at(-1)).toContain(set.workloads[0]!.title.de);expect(out.at(-1)).toContain("ts[g-ts]");
   out.length=0;await runConcurrencyCommandV1(root,["list","--json"],ports());expect(JSON.parse(out[0]!)[0]).toMatchObject({id:"disjoint-projects",sessions:[{id:"ts",group:"g-ts"},{id:"rust",group:"g-rust"},{id:"go",group:"g-go"},{id:"schema",group:"g-schema"}]});
   await expect(runConcurrencyCommandV1(root,["concurrency","run","--root="+join(base,"none")],ports())).rejects.toThrow("Prepare the disposable root first");
@@ -418,7 +418,7 @@ test("the command lists, plans and runs the authored workloads through its ports
   expect(readFileSync(join(w.copy,(set.workloads[3]!.sessions[0]!.steps[0] as {file:string}).file),"utf8")).toBe("// source\n");
   writeFileSync(join(w.copy,"stub.json"),JSON.stringify({live:leaseRoot,lease:leasePath,dedupe:true,commands:{},default:{exit:2}}));
   out.length=0;
-  await expect(runConcurrencyCommandV1(root,["concurrency","run","--workloads=readers-while-edit","--implementations=bazel","--root="+w.copy,"--lang=de"],ports())).rejects.toThrow("Konformität der Gleichzeitigkeit verletzt in");
+  await expect(runConcurrencyCommandV1(root,["concurrency","run","--workloads=readers-while-edit","--implementations=bazel","--root="+w.copy,"--language=de"],ports())).rejects.toThrow("Konformität der Gleichzeitigkeit verletzt in");
   expect(out.join("\n")).toContain("Abnahmekriterien");expect(out.join("\n")).toContain("conc-graph: fehlgeschlagen");
   const cancelled=ports({check:()=>{throw Error("cancelled");}});
   await expect(runConcurrencyCommandV1(root,["concurrency","plan","--root="+w.copy],cancelled)).rejects.toThrow("cancelled");
@@ -427,9 +427,9 @@ test("the command lists, plans and runs the authored workloads through its ports
 
 test("the command arguments are closed, bilingual in their errors and default to both implementations, every workload and three sessions",()=>{
  expect(concurrencyArgumentsV1(["list"])).toMatchObject({operation:"list",workloads:"all",sessions:undefined,criteria:undefined,tools:buildBackendIdsV1(),json:false});
- expect(concurrencyArgumentsV1(["run","--workloads=a,b","--sessions=4","--criteria=smoke","--implementations","bazel","--json","--root=/tmp/x","--file=r.json","--lang=de"])).toMatchObject({operation:"run",workloads:["a","b"],sessions:4,criteria:"smoke",tools:["bazel"],json:true,root:"/tmp/x",file:"r.json",language:"de"});
+ expect(concurrencyArgumentsV1(["run","--workloads=a,b","--sessions=4","--criteria=smoke","--implementations","bazel","--json","--root=/tmp/x","--file=r.json","--language=de"])).toMatchObject({operation:"run",workloads:["a","b"],sessions:4,criteria:"smoke",tools:["bazel"],json:true,root:"/tmp/x",file:"r.json",language:"de"});
  expect(concurrencyArgumentsV1(["plan","--workloads=all"]).workloads).toBe("all");
- for(const[bad,message]of [[[],"Expected repo concurrency"],[["go"],"Expected repo concurrency"],[["run","extra"],"Expected repo concurrency"],[["run","--wat"],"Unknown concurrency option"],[["run","--json","--json"],"Repeated option"],[["run","--workloads"],"needs a value"],[["run","--sessions=0"],"Sessions must be a whole number"],[["run","--sessions=9"],"Sessions must be a whole number"],[["run","--sessions=1.5"],"Sessions must be a whole number"],[["run","--implementations=make"],"Unknown implementation"],[["run","--lang=fr"],"Unknown language"],[["run","--json=1"],"Unknown concurrency option"]] as const)
+ for(const[bad,message]of [[[],"Expected repo concurrency"],[["go"],"Expected repo concurrency"],[["run","extra"],"Expected repo concurrency"],[["run","--wat"],"Unknown concurrency option"],[["run","--json","--json"],"Repeated option"],[["run","--workloads"],"needs a value"],[["run","--sessions=0"],"Sessions must be a whole number"],[["run","--sessions=9"],"Sessions must be a whole number"],[["run","--sessions=1.5"],"Sessions must be a whole number"],[["run","--implementations=make"],"Unknown implementation"],[["run","--language=fr"],"Unknown language"],[["run","--json=1"],"Unknown concurrency option"]] as const)
   expect(()=>concurrencyArgumentsV1(bad as never),JSON.stringify(bad)).toThrow(message);
  expect(()=>concurrencyArgumentsV1(["go"])).toThrow("Erwartet: repo concurrency");
 });
@@ -438,7 +438,7 @@ test("the catalogue declares the concurrency operation with its subcommands, fla
  const row=catalog.operations.find(entry=>entry.name==="concurrency") as unknown as {name:string;requires:string;implementations:Record<string,string>;progress:boolean;cancellable:boolean;subcommands:{name:string;summary:{en:string;de:string}}[];flags:string[];summary:{en:string;de:string};examples:{command:string;description:{en:string;de:string}}[]};
  expect(row).toBeDefined();expect(row.requires).toBe("none");expect((row as {implementations?:unknown}).implementations).toBeUndefined();expect(row.progress&&row.cancellable).toBe(true);
  expect(row.subcommands.map(sub=>sub.name)).toEqual(["list","plan","run"]);
- const names=concurrencyOptionNamesV1(),accepted=new Set([...names.valued,...names.plain].filter(name=>name!=="--lang"));
+ const names=concurrencyOptionNamesV1(),accepted=new Set([...names.valued,...names.plain].filter(name=>name!=="--language"));
  expect(new Set(row.flags)).toEqual(accepted);
  for(const name of accepted){const flag=catalog.flags.find(entry=>entry.name===name) as unknown as {value:string;operations:string[]};expect(flag,name).toBeDefined();expect(flag.operations,name).toContain("concurrency");expect(flag.value,name).toBe(names.plain.includes(name)?"none":"required");}
  for(const text of [row.summary,...row.examples.map(example=>example.description),...row.subcommands.map(sub=>sub.summary)]){expect(text.en).not.toBe("");expect(text.de).not.toBe(text.en);}

@@ -4,6 +4,8 @@ import {once} from "node:events";
 import {existsSync,writeFileSync} from "node:fs";
 import {setTimeout as wait} from "node:timers/promises";
 import {createServer} from "vite";
+import {adoptCatalogProjectionRootV1,requiredRuntimeCatalogProjectionRootV1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
+import {startLiveness, terminateDescendants, type Liveness} from "./preview-liveness.ts";
 const root = resolve(import.meta.dirname, "../../../../../../..");
 const play = join(root, "🏢️semio-tech/🎡️play");
 const port = Number(process.env.SEMIO_TECH_PLAY_PORT ?? "6034");
@@ -12,6 +14,8 @@ Object.assign(process.env, {
   SEMIO_VITE_CACHE_DIRECTORY:join(root, ".cache/b/p/m/vite", "play-standards-native-" + port)
 });
 const sourceRoot = process.env.NORM_PLAY_REPLAY_SOURCE;
+adoptCatalogProjectionRootV1(root);
+requiredRuntimeCatalogProjectionRootV1();
 const controller = new AbortController();
 const cancel = () => controller.abort();
 process.once("SIGTERM", cancel);
@@ -23,6 +27,7 @@ if (supervised) {
 }
 const {signal} = controller;
 let server: Awaited<ReturnType<typeof createServer>> | undefined;
+let liveness: Liveness | undefined;
 let restore: Awaited<ReturnType<typeof import("./stage-norm-play-replay.ts").stageNormPlayReplay>> | undefined;
 try {
   const ready = process.env.NORM_PLAY_HANDOFF_READY, release = process.env.NORM_PLAY_HANDOFF_RELEASE;
@@ -48,7 +53,9 @@ try {
   }
   signal.throwIfAborted();
   await server.listen();
+  if (restore) console.log(`Standards replay listening on http://127.0.0.1:${port}/`);
   server.printUrls();
+  if (process.env.NORM_PLAY_LIVENESS !== "off") liveness = startLiveness({url:`http://127.0.0.1:${port}/`});
   await once(server.httpServer!, "close", {signal});
 } catch (error) {
   if (!signal.aborted) throw error;
@@ -59,6 +66,11 @@ try {
     process.stdin.removeListener("end", cancel);
     process.stdin.pause();
   }
-  if (server) await server.close();
-  else await restore?.close();
+  liveness?.stop();
+  try {
+    if (server) await server.close();
+    else await restore?.close();
+  } finally {
+    terminateDescendants();
+  }
 }

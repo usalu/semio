@@ -1,0 +1,324 @@
+[
+  {
+    "reason": "unsupportedHost",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "Repository tools cannot take a native capacity grant on this platform or language. Run it on a supported platform (macOS, Linux or Windows) with language en or de. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Repository-Werkzeuge können auf dieser Plattform oder in dieser Sprache keine native Kapazitätszusage erhalten. Auf einer unterstützten Plattform (macOS, Linux oder Windows) mit Sprache en oder de ausführen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "noDirectory",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The machine capacity directory cannot be located. Set a writable home directory (HOME or USERPROFILE) or SEMIO_CAPACITY_DIRECTORY. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Kapazitätsverzeichnis der Maschine ist nicht auffindbar. Ein beschreibbares Home-Verzeichnis (HOME oder USERPROFILE) oder SEMIO_CAPACITY_DIRECTORY setzen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "contractChanged",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The capacity policy of the checkout is unreadable or no longer fits this repo binary, or its schema changed the ledger contract (x-contract) this binary was built with; reinstall repo (repo run repo-mcp:install). Reinstall repo: repo run repo-mcp:install. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Kapazitätsrichtlinie des Checkouts ist unlesbar oder passt nicht mehr zu diesem repo, oder sein Schema hat den Ledger-Vertrag (x-contract) geändert, mit dem dieses repo gebaut wurde; repo neu installieren (repo run repo-mcp:install). repo neu installieren: repo run repo-mcp:install. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "switchedOff",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "Exact capacity reservation is switched off for this process (SEMIO_HOST_CAPACITY=off). Unset SEMIO_HOST_CAPACITY or set it to on. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die exakte Kapazitätsreservierung ist für diesen Prozess abgeschaltet (SEMIO_HOST_CAPACITY=off). SEMIO_HOST_CAPACITY entfernen oder auf on setzen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "handover",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "A reservation handover is pending and needs its issuing owner. Let the process that issued the handover finish or release it, then retry. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Eine Reservierungsübergabe steht aus und braucht ihren ausstellenden Besitzer. Den Prozess, der die Übergabe ausgestellt hat, beenden oder freigeben lassen und erneut versuchen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "inheritWithoutGrant",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The process runs inside a scheduled job but carries no capacity grant to borrow. Start the command through repo cargo or repo capacity run so it receives a grant. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Der Prozess läuft in einem geplanten Auftrag, trägt aber keine Kapazitätszusage zum Ausleihen. Den Befehl über repo cargo oder repo capacity run starten, damit er eine Zusage erhält. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "disabled",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "Host capacity management is disabled by the repository policy. Enable host capacity in the capacity policy of the repository. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Kapazitätsverwaltung ist durch die Repository-Richtlinie abgeschaltet. Die Kapazitätsverwaltung in der Kapazitätsrichtlinie des Repositorys einschalten. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "gatePolicy",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The host capacity policy of the repository is invalid. Fix the host capacity policy file named in the path, then retry. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Kapazitätsrichtlinie des Repositorys ist ungültig. Die im Pfad genannte Kapazitätsrichtlinie korrigieren und erneut versuchen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "hostMemory",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The physical memory of the host cannot be read. Check that the operating system reports its physical memory, then retry. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Der physische Speicher des Rechners ist nicht lesbar. Prüfen, dass das Betriebssystem den physischen Speicher meldet, und erneut versuchen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "requestSizing",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The capacity request for this Cargo command cannot be sized. Check the Cargo arguments and that the workspace at the path loads. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Kapazitätsanfrage für diesen Cargo-Befehl lässt sich nicht bemessen. Die Cargo-Argumente und das Laden des Arbeitsbereichs am Pfad prüfen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "ledgerUnavailable",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The capacity ledger cannot be opened. Make the ledger directory at the path writable, or repo cache gc if the volume is full. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Kapazitätsverzeichnis lässt sich nicht öffnen. Das Ledger-Verzeichnis am Pfad beschreibbar machen oder bei vollem Datenträger repo cache gc ausführen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "ledgerBusy",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The capacity ledger stayed locked by other writers while the parent grant was being read. Wait for the other capacity writers to finish, then retry. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Kapazitätsverzeichnis blieb beim Lesen der übergeordneten Zusage von anderen Schreibern gesperrt. Auf das Ende der anderen Kapazitätsschreiber warten und erneut versuchen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "grantUnreadable",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The parent capacity grant cannot be read. Retry; if it persists, repo doctor repairs the capacity ledger. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die übergeordnete Kapazitätszusage ist nicht lesbar. Erneut versuchen; besteht der Fehler, repariert repo doctor das Kapazitäts-Ledger. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "grantGone",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The parent capacity grant ended while this command started. Start the command again from the parent that still holds its grant. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die übergeordnete Kapazitätszusage endete, während dieser Befehl startete. Den Befehl erneut vom übergeordneten Prozess starten, der seine Zusage noch hält. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "cancelled",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "Cancelled while waiting for the parent capacity grant. Run the command again when you want it to proceed. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Beim Warten auf die übergeordnete Kapazitätszusage abgebrochen. Den Befehl erneut ausführen, wenn er fortfahren soll. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "killLedger",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The process runs under a kill ledger (SEMIO_KILL_LEDGER), which forbids native tool starts. Unset SEMIO_KILL_LEDGER or start the tool through repo. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Der Prozess läuft unter einem Kill-Ledger (SEMIO_KILL_LEDGER), das native Werkzeugstarts verbietet. SEMIO_KILL_LEDGER entfernen oder das Werkzeug über repo starten. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "toolRegistry",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The tool registry of the checkout is unreadable or not trusted. Repair the tool registry at the path (repo tools setup all) or reinstall repo. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Werkzeugverzeichnis des Checkouts ist unlesbar oder nicht vertrauenswürdig. Das Werkzeugverzeichnis am Pfad reparieren (repo tools setup all) oder repo neu installieren. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "launcherRegistry",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The launcher registry of the checkout is unreadable. Repair the launcher registry at the path (repo tools setup all). Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Starterverzeichnis des Checkouts ist unlesbar. Das Starterverzeichnis am Pfad reparieren (repo tools setup all). Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "runtimeEnvironment",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The runtime environment variables of the launcher are not supported on this host. Remove the unsupported variable named in the value from the launcher environment. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Laufzeit-Umgebungsvariablen des Starters werden auf diesem Host nicht unterstützt. Die im Wert genannte nicht unterstützte Variable aus der Starterumgebung entfernen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "languageProtocol",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The language protocol of the launcher is unreadable. Repair the language protocol file at the path or reinstall repo. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Sprachprotokoll des Starters ist unlesbar. Die Sprachprotokolldatei am Pfad reparieren oder repo neu installieren. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "selfPath",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The path of this repo executable cannot be resolved. Start repo by an absolute path that still exists. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Der Pfad dieser repo-Programmdatei ist nicht auflösbar. repo über einen absoluten, noch vorhandenen Pfad starten. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "captureUnsupported",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The checkout does not support receipt capture for this tool. Run the tool through a registered capture-capable launcher. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Der Checkout unterstützt für dieses Werkzeug keine Belegerfassung. Das Werkzeug über einen registrierten Starter mit Erfassung ausführen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "toolUnknown",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The requested tool is not registered in the tool registry. Register the tool named in the value in the tool registry (repo tools setup all) or check its spelling. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das angeforderte Werkzeug ist im Werkzeugverzeichnis nicht eingetragen. Das im Wert genannte Werkzeug im Werkzeugverzeichnis eintragen (repo tools setup all) oder die Schreibweise prüfen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "languageUnknown",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The language of the command cannot be determined (SEMIO_LANGUAGE or the system language). Set SEMIO_LANGUAGE=en or de, or pass --language=en|de. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Sprache des Befehls ist nicht bestimmbar (SEMIO_LANGUAGE oder Systemsprache). SEMIO_LANGUAGE=en oder de setzen oder --language=en|de angeben. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "probeNotAdmitted",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The tool needs a capacity grant, but a read-only probe (tool resolution without admission) cannot take one. Run the tool itself (not a probe) so it is admitted. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Werkzeug braucht eine Kapazitätszusage, die eine schreibgeschützte Abfrage (Werkzeugauflösung ohne Zulassung) nicht erhalten kann. Das Werkzeug selbst (keine Abfrage) ausführen, damit es zugelassen wird. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "requestUndeclared",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The registry declares no admission for this tool request. Declare the admission of this tool request in the tool registry. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Verzeichnis deklariert für diese Werkzeuganfrage keine Zulassung. Die Zulassung dieser Werkzeuganfrage im Werkzeugverzeichnis deklarieren. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "workingDirectoryUnreadable",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The working directory cannot be read. Check the permissions of the working directory at the path. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Arbeitsverzeichnis ist nicht lesbar. Die Berechtigungen des Arbeitsverzeichnisses am Pfad prüfen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "workingDirectoryForbidden",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The working directory lies outside the namespace allowed for tool starts. Run the tool from a directory inside the repository. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Arbeitsverzeichnis liegt außerhalb des für Werkzeugstarts erlaubten Namensraums. Das Werkzeug aus einem Verzeichnis innerhalb des Repositorys ausführen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "workingDirectoryMissing",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The working directory does not exist or is not a directory. Pass an existing directory with --cwd or change into one. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Arbeitsverzeichnis existiert nicht oder ist kein Verzeichnis. Mit --cwd ein vorhandenes Verzeichnis angeben oder in eines wechseln. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "bunGuard",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The guarded Bun test entry cannot be prepared. Run repo tools setup bun, then retry. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Der geschützte Bun-Testeinstieg ist nicht vorbereitbar. repo tools setup bun ausführen und erneut versuchen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "bunIndirect",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "Bun runs only registered direct commands. Run a registered Bun command instead of an arbitrary one. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Bun führt nur registrierte direkte Befehle aus. Einen registrierten Bun-Befehl statt eines beliebigen ausführen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "runtimeUnavailable",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The runtime of the launcher is not installed or cannot be probed. Install the runtime named in the value (repo tools setup all). Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Laufzeit des Starters ist nicht installiert oder nicht prüfbar. Die im Wert genannte Laufzeit installieren (repo tools setup all). Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "environmentNotUnicode",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The process environment holds a name or value that is not valid Unicode. Remove or fix the environment entry named in the value. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Prozessumgebung enthält einen Namen oder Wert, der kein gültiges Unicode ist. Den im Wert genannten Umgebungseintrag entfernen oder korrigieren. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "launchEnvironment",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The launch environment of the runtime is malformed. Fix the launch environment entry named in the value. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Startumgebung der Laufzeit ist fehlerhaft. Den im Wert genannten Eintrag der Startumgebung korrigieren. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "toolUnresolved",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The registered tool cannot be resolved to an executable on this host. Install the tool or repair its registry entry (repo tools setup all). Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das registrierte Werkzeug ist auf diesem Host nicht zu einer Programmdatei auflösbar. Das Werkzeug installieren oder seinen Verzeichniseintrag reparieren (repo tools setup all). Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "programRefused",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The resolved tool program is not an absolute executable path or is this repo executable itself. Point the registry entry to an absolute path of the real tool, not to repo. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das aufgelöste Werkzeugprogramm ist kein absoluter Programmpfad oder ist diese repo-Programmdatei selbst. Den Verzeichniseintrag auf den absoluten Pfad des echten Werkzeugs setzen, nicht auf repo. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "guardedAffixes",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "A guarded tool start cannot carry resolver prefixes or suffixes. Remove the resolver prefix or suffix from the guarded tool start. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Ein geschützter Werkzeugstart kann keine Auflöser-Präfixe oder -Suffixe tragen. Das Auflöser-Präfix oder -Suffix aus dem geschützten Werkzeugstart entfernen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "invocationUnclaimed",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The arguments are not a native tools exec invocation (the build tool or worker selection is invalid, or help or a service was asked). Call it as repo tools exec <tool> -- <arguments> with a valid tool and without help or service flags. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die Argumente sind kein nativer tools-exec-Aufruf (Build-Werkzeug oder Worker-Auswahl ungültig, oder Hilfe oder ein Dienst wurde verlangt). Als repo tools exec <Werkzeug> -- <Argumente> mit gültigem Werkzeug und ohne Hilfe- oder Dienst-Schalter aufrufen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "startDirectory",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The start directory of the process cannot be read. Start the process from a directory that still exists and is readable. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Startverzeichnis des Prozesses ist nicht lesbar. Den Prozess aus einem vorhandenen, lesbaren Verzeichnis starten. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "checkoutUnpaired",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "This repo binary is not paired with the checkout of the working directory. Run the repo binary of this checkout (repo run repo-mcp:install installs it). Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Diese repo-Binärdatei ist nicht mit dem Checkout des Arbeitsverzeichnisses gepaart. Die repo-Binärdatei dieses Checkouts ausführen (repo run repo-mcp:install installiert sie). Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "workspaceUnprepared",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The workspace of the checkout could not be prepared for the tool. Check that the workspace at the path loads, then retry. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Der Arbeitsbereich des Checkouts konnte für das Werkzeug nicht vorbereitet werden. Prüfen, dass der Arbeitsbereich am Pfad ladbar ist, und erneut versuchen. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "cancellationUnobservable",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The cancellation of the parent cannot be observed for a captured tool. Start the tool from a parent that can signal cancellation (repo cargo). Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Der Abbruch des Elternprozesses ist für ein erfasstes Werkzeug nicht beobachtbar. Das Werkzeug aus einem Elternprozess starten, der Abbruch signalisieren kann (repo cargo). Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "preparationUnreasoned",
+    "path": "/work/repo/🧰️x.json",
+    "value": "cargo after tool-resolution",
+    "en": "The tool preparation ended without a recorded reason. Please report this bug: the preparation refused without a recorded cause; the value names the tool and the last preparation step it reached. Path: /work/repo/🧰️x.json; value: cargo after tool-resolution.",
+    "de": "Die Werkzeugvorbereitung endete ohne festgehaltenen Grund. Bitte diesen Fehler melden: die Vorbereitung lehnte ohne erfasste Ursache ab; der Wert nennt das Werkzeug und den zuletzt erreichten Vorbereitungsschritt. Pfad: /work/repo/🧰️x.json; Wert: cargo after tool-resolution."
+  },
+  {
+    "reason": "goTestShape",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The registered Go test child accepts exactly the arguments `test <target>`. Pass exactly one target after test. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das registrierte Go-Testkind akzeptiert genau die Argumente `test <Ziel>`. Genau ein Ziel nach test übergeben. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "testFileParentUnverified",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "The parent test-file grant of the Go test child cannot be verified. Start the test through repo test-file so the parent holds the grant. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Die übergeordnete Testdatei-Zusage des Go-Testkinds lässt sich nicht verifizieren. Den Test über repo test-file starten, damit der Elternprozess die Zusage hält. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+  },
+  {
+    "reason": "unrecorded",
+    "path": "/work/repo/🧰️x.json",
+    "value": "sample-value",
+    "en": "Unrecorded refusal: please report this bug. The call site sample-value refused without recording a cause.",
+    "de": "Nicht erfasste Ablehnung: bitte diesen Fehler melden. Die Aufrufstelle sample-value hat ohne erfasste Ursache abgelehnt."
+  }
+]

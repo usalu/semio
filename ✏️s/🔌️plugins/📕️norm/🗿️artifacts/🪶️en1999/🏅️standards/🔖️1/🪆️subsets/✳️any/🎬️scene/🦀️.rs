@@ -14,6 +14,9 @@ pub use semio_s_artifact_norm_en1999_scene_core::handles::handles;
 pub mod diagrams;
 pub use diagrams::diagrams;
 
+#[path = "../🖐️handcrafted/📐️drawings/🦀️.rs"]
+pub mod handcrafted;
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod unit;

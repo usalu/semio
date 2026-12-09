@@ -4,7 +4,7 @@ import{afterAll,expect,test}from"bun:test";
 import{chmodSync,mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import{READY_TREE_POLICY_V1 as TREE,readyScaledTreePolicyV1,readyStaleWaitingV1,readyWaitLineV1,readyWaitedMillisecondsV1}from"../../🌲️process-tree/🟦️.ts";
+import{READY_TREE_POLICY_V1 as TREE,readyScaledTreePolicyV1,readyStaleWaitingV1,readyWaitLineV1,readyWaitingNowV1,readyWaitedMillisecondsV1}from"../../🌲️process-tree/🟦️.ts";
 import{READY_STAGES_V1 as STAGES,readyRefusalV1,readyReasonV1,runReadyStageV1}from"../../🟦️.ts";
 
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -68,4 +68,23 @@ test("the age of a wait is read from its own line in both languages, nothing els
  expect(readyWaitedMillisecondsV1("[capacity] waiting 15549s for command: an earlier request is still waiting (need 2048 MB)")).toBe(15_549_000);
  expect(readyWaitedMillisecondsV1("[Kapazität] wartet 120s für command: x")).toBe(120_000);
  for(const line of["[capacity] waiting for nothing","built unit 3 of 99","","[capacity] admitted command: 1 job(s)"])expect(readyWaitedMillisecondsV1(line),line).toBeNull();
+});
+
+test("law: a heartbeat of the repo command between the wait lines never hides the wait, as an independent model says",async()=>{
+ const wait="[capacity] waiting 4039s for run: not enough free memory, nothing changed since the last line",beat=["[repo] still working after 4040 s; last phase started: door.capacity","[repo] arbeitet seit 4040 s; zuletzt begonnene Phase: door.capacity","[repository:command] still running after 80 s"],work="built unit 3 of 99";
+ for(const heartbeat of beat){
+  expect(readyWaitingNowV1([wait,heartbeat]),heartbeat).toBe(true);expect(readyWaitingNowV1([wait,heartbeat,heartbeat]),heartbeat).toBe(true);
+  expect(readyWaitingNowV1([wait,work,heartbeat]),heartbeat).toBe(false);expect(readyWaitingNowV1([heartbeat]),heartbeat).toBe(false);
+ }
+ expect(readyWaitingNowV1([])).toBe(false);
+ const oracle=Bun.spawnSync(["python3","-c",`import json,re,sys
+beat=[re.compile(p) for p in json.loads(sys.argv[1])]
+wait=[re.compile(p) for p in json.loads(sys.argv[2])]
+lines=json.loads(sys.argv[3])
+out=False
+for line in reversed(lines):
+    if any(b.search(line) for b in beat): continue
+    out=any(w.search(line) for w in wait); break
+print(json.dumps(out))`,JSON.stringify(TREE.heartbeatPatterns),JSON.stringify(TREE.capacityWaitPatterns),JSON.stringify([wait,beat[0],beat[1]])]);
+ expect(JSON.parse(oracle.stdout.toString())).toBe(readyWaitingNowV1([wait,beat[0]!,beat[1]!]));
 });

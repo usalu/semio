@@ -1,0 +1,77 @@
+{
+  "plans": [
+    {
+      "name": "one sheet cannot be removed or moved",
+      "locale": "en",
+      "sheets": ["Sheet1"],
+      "rows": [{"name": "Sheet1", "moveUp": null, "moveDown": null, "remove": false}],
+      "addName": "Sheet2"
+    },
+    {
+      "name": "three sheets move within the list",
+      "locale": "en",
+      "sheets": ["Sheet1", "Sheet2", "Sheet3"],
+      "rows": [
+        {"name": "Sheet1", "moveUp": null, "moveDown": 2, "remove": true},
+        {"name": "Sheet2", "moveUp": 1, "moveDown": 3, "remove": true},
+        {"name": "Sheet3", "moveUp": 2, "moveDown": null, "remove": true}
+      ],
+      "addName": "Sheet4"
+    },
+    {
+      "name": "a taken default name is skipped",
+      "locale": "en",
+      "sheets": ["Sheet1", "Sheet3"],
+      "rows": [
+        {"name": "Sheet1", "moveUp": null, "moveDown": 2, "remove": true},
+        {"name": "Sheet3", "moveUp": 1, "moveDown": null, "remove": true}
+      ],
+      "addName": "Sheet4"
+    },
+    {
+      "name": "german stem",
+      "locale": "de",
+      "sheets": ["Tabelle1", "Tabelle2"],
+      "rows": [
+        {"name": "Tabelle1", "moveUp": null, "moveDown": 2, "remove": true},
+        {"name": "Tabelle2", "moveUp": 1, "moveDown": null, "remove": true}
+      ],
+      "addName": "Tabelle3"
+    },
+    {
+      "name": "default names compare case-insensitively",
+      "locale": "de",
+      "sheets": ["tabelle1", "TABELLE3"],
+      "rows": [
+        {"name": "tabelle1", "moveUp": null, "moveDown": 2, "remove": true},
+        {"name": "TABELLE3", "moveUp": 1, "moveDown": null, "remove": true}
+      ],
+      "addName": "Tabelle4"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "rename, reorder, add and remove from navigator rows",
+      "locale": "en",
+      "initial": ["Sheet1", "Sheet2", "Sheet3"],
+      "steps": [
+        {"via": {"row": "Sheet2", "control": "rename"}, "command": "rename-worksheet", "args": {"name": "Sheet2", "value": "Data"}, "after": ["Sheet1", "Data", "Sheet3"]},
+        {"via": {"row": "Data", "control": "moveDown"}, "command": "move-worksheet", "args": {"name": "Data", "position": 3}, "after": ["Sheet1", "Sheet3", "Data"]},
+        {"via": {"row": null, "control": "add"}, "command": "add-worksheet", "args": {"name": "Sheet4"}, "after": ["Sheet1", "Sheet3", "Data", "Sheet4"]},
+        {"via": {"row": "Sheet4", "control": "moveUp"}, "command": "move-worksheet", "args": {"name": "Sheet4", "position": 3}, "after": ["Sheet1", "Sheet3", "Sheet4", "Data"]},
+        {"via": {"row": "Sheet1", "control": "remove"}, "command": "remove-worksheet", "args": {"name": "Sheet1"}, "after": ["Sheet3", "Sheet4", "Data"]}
+      ]
+    },
+    {
+      "name": "german workbook down to its last sheet",
+      "locale": "de",
+      "initial": ["Tabelle1", "Tabelle2"],
+      "steps": [
+        {"via": {"row": null, "control": "add"}, "command": "add-worksheet", "args": {"name": "Tabelle3"}, "after": ["Tabelle1", "Tabelle2", "Tabelle3"]},
+        {"via": {"row": "Tabelle3", "control": "moveUp"}, "command": "move-worksheet", "args": {"name": "Tabelle3", "position": 2}, "after": ["Tabelle1", "Tabelle3", "Tabelle2"]},
+        {"via": {"row": "Tabelle1", "control": "remove"}, "command": "remove-worksheet", "args": {"name": "Tabelle1"}, "after": ["Tabelle3", "Tabelle2"]},
+        {"via": {"row": "Tabelle2", "control": "remove"}, "command": "remove-worksheet", "args": {"name": "Tabelle2"}, "after": ["Tabelle3"]}
+      ]
+    }
+  ]
+}

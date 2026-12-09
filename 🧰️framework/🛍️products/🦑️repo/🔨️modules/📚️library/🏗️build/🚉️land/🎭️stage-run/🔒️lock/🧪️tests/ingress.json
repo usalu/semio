@@ -1,8 +1,8 @@
 {
  "cases":[
   {"name":"frozen metadata stays offline with its locked graph","arguments":["stage","cargo","a stage","--","metadata","--no-deps","--format-version=1","--frozen"],"selection":{"command":"cargo","stage":"a stage","json":false,"arguments":["metadata","--no-deps","--format-version=1","--frozen"]}},
-  {"name":"direct English lock","arguments":["--lang=en","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
-  {"name":"wrapped German lock","arguments":["build","--tool","semio","stage","lock","a stage","--lang","de","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
+  {"name":"direct English lock","arguments":["--language=en","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
+  {"name":"wrapped German lock","arguments":["build","--tool","semio","stage","lock","a stage","--language","de","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
   {"name":"inline tool selects the same lock","arguments":["build","--tool=semio","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
   {"name":"plain build wrapper selects the same lock","arguments":["build","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
   {"name":"decimal format stays separate","arguments":["stage","cargo","a stage","--json","--","metadata","--no-deps","--format-version","1","--offline"],"selection":{"command":"cargo","stage":"a stage","json":true,"arguments":["metadata","--no-deps","--format-version","1","--offline"]}},

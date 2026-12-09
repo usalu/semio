@@ -29,16 +29,19 @@ semio-framework-schema = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
+semio-s-artifact-norm-en1990-checks = { workspace = true }
 semio-s-artifact-norm-en1990-inferences = { workspace = true }
 semio-s-artifact-norm-en1990-model = { workspace = true }
 semio-s-artifact-norm-en1990-mutations = { workspace = true }
 semio-s-artifact-norm-en1990-scene = { workspace = true }
+semio-s-artifact-norm-en1990-scene-combinations = { workspace = true }
 semio-s-artifact-norm-en1990-scene-diagrams = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 semio-s-plugin-norm-app-surface = { workspace = true }
 semio-s-plugin-norm-structural-scene = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

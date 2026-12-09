@@ -410,7 +410,7 @@ fn durable_boxed_terminal_retirement_requires_its_exact_release_grant(){
     use semio_framework_value::{ErasedSnapshotRetirement,ValueError,RetirementDemand,retained_clone::{RetainedCloneGrant,RetainedCloneStep,RetainedCloneProgress}};
     struct Terminal(bool);
     impl ErasedSnapshotRetirement for Terminal{
-        fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> {Ok(RetainedCloneStep::Complete(Default::default()))})(); semio_framework_value::RetirementPollExit::settle(effect, result) }
+        fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> {Ok(RetainedCloneStep::Complete(Default::default()))})(); semio_framework_value::RetirementPollExit::settle(effect, result) }
         fn terminal_is_empty(&self)->bool{self.0}
         fn next_demand(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
         fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
@@ -425,9 +425,9 @@ fn durable_boxed_terminal_retirement_requires_its_exact_release_grant(){
         let d=semio_os_store_testing_prelude::artifact_retirement_box_demands(owner.as_ref().unwrap(),512).unwrap();
         assert_eq!((d.copy_bytes,d.capacity_bytes,d.depth),(0,0,depth));assert_eq!(d.release_bytes,std::mem::size_of::<Terminal>());
         let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:if row["funded"].as_bool().unwrap(){d.release_bytes}else{d.release_bytes-1},maximum_depth:d.depth};
-        let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_os_store_testing_prelude::artifact_retirement_box_close_step(&mut owner,grant).result.unwrap());
+        let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value::poll_fn!(semio_os_store_testing_prelude::artifact_retirement_box_close_step,&mut owner,grant).result.unwrap());
         assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,step.progress().released_bytes));assert_eq!(owner.is_some(),row["retained"].as_bool().unwrap());assert_eq!(step.progress()!=RetainedCloneProgress::default(),row["visible"].as_bool().unwrap());
-        if owner.is_some(){semio_os_store_testing_prelude::artifact_retirement_box_close_step(&mut owner,RetainedCloneGrant{maximum_release_bytes:d.release_bytes,..grant}).result.unwrap();}assert!(owner.is_none());
+        if owner.is_some(){semio_framework_value::poll_fn!(semio_os_store_testing_prelude::artifact_retirement_box_close_step,&mut owner,RetainedCloneGrant{maximum_release_bytes:d.release_bytes,..grant}).result.unwrap();}assert!(owner.is_none());
     }
 }
 
@@ -517,3 +517,40 @@ assert!(closed&&prepared.originals_empty());*parent.owners.mutation_retirement_f
     });
 }
 
+
+/// 🧪️ One mebibyte of octets plans in a few hundred one-item turns, byte-identical to serde: the planner measures and writes whole chunks per item, never one item per output byte.
+#[test]
+fn durable_canonical_planning_pays_a_mebibyte_octet_field_by_chunks_not_by_bytes() {
+    use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant};
+    use semio_os_store_canonical_json::{ArtifactCanonicalJson, ArtifactCanonicalJsonNode, ArtifactCanonicalJsonText};
+    struct Octets(Vec<u8>);
+    impl ArtifactCanonicalJson for Octets {
+        fn canonical_json_node(&self, path: &[usize]) -> Result<ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {
+            match path {
+                [] => Ok(ArtifactCanonicalJsonNode::Object(1)),
+                [0] => Ok(ArtifactCanonicalJsonNode::Array(self.0.len())),
+                [0, index] => self.0.get(*index).map(|byte| ArtifactCanonicalJsonNode::U64(u64::from(*byte))).ok_or_else(|| semio_framework_value::ValueError::invariant("octet index")),
+                _ => Err(semio_framework_value::ValueError::invariant("octet path")),
+            }
+        }
+        fn canonical_json_key(&self, _: &[usize], _: usize) -> Result<ArtifactCanonicalJsonText<'_>, semio_framework_value::ValueError> { Ok("rgba8".into()) }
+    }
+    let octets: Vec<u8> = (0..1usize << 20).map(|index| (index.wrapping_mul(2654435761) >> 7) as u8).collect();
+    let expected = serde_json::to_vec(&serde_json::json!({ "rgba8": octets })).unwrap();
+    let source = Octets(octets);
+    let mut output = planning::DurableCanonicalOutputV1::default();
+    let mut accepted = |_| true;
+    let mut native = NativeEncodeControl::new_retained(&mut accepted);
+    let mut turns = 0usize;
+    while !output.ready() {
+        turns += 1;
+        assert!(turns <= 2_000, "a 1 MiB octet field must plan in a few hundred items, not one per byte: {turns} turns");
+        let demand = output.next_demand();
+        let funded = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(1 << 20), maximum_capacity_bytes: demand.capacity_bytes.max(1 << 24), maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+        let receipt = output.advance(&source, 1 << 24, funded, &mut native).unwrap();
+        assert!(receipt.fits(funded));
+    }
+    let (bytes, _) = output.take(copy_grant(4096).retained_grant()).unwrap();
+    assert_eq!(bytes, expected);
+    assert!(output.terminal_is_empty());
+}

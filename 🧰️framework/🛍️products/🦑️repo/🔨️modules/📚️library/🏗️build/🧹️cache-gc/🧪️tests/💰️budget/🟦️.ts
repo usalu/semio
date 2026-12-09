@@ -91,17 +91,17 @@ test("status and gc print the machine budget in both languages, take it from --b
  expect(()=>cacheArgumentsV1(["verify","--deep","--budget=1G"],ledger)).toThrow();
  expect(()=>cacheArgumentsV1(["status","--budget"],ledger)).toThrow();
  const run=async(args:string[],environment:Record<string,string|undefined>={SEMIO_LANGUAGE:"en"})=>{const out:string[]=[];const code=await runCacheLedgerCommandV1(args,{workspace,environment,write:line=>out.push(line),ledger,partitions},ports());return{code,out};};
- const english=await run(["status","--lang=en","--budget=12GiB"]),german=await run(["status","--lang=de","--budget=12GiB"]);
+ const english=await run(["status","--language=en","--budget=12GiB"]),german=await run(["status","--language=de","--budget=12GiB"]);
  expect(english.code).toBe(0);
  expect(english.out.join("\n")).toContain("Machine budget: 12.00 GiB (from --budget)");expect(german.out.join("\n")).toContain("Rechner-Budget: 12.00 GiB (aus --budget)");
- expect((await run(["status","--lang=en"],{SEMIO_CACHE_BUDGET_BYTES:"25GiB"})).out.join("\n")).toContain("25.00 GiB (from the environment)");
+ expect((await run(["status","--language=en"],{SEMIO_CACHE_BUDGET_BYTES:"25GiB"})).out.join("\n")).toContain("25.00 GiB (from the environment)");
  mkdirSync(join(workspace,"r/cache"),{recursive:true});writeFileSync(join(workspace,"r/cache/🎚️machine-budget.json"),JSON.stringify({version:1,totalBytes:"18GiB"}));
- expect((await run(["status","--lang=en"])).out.join("\n")).toContain("18.00 GiB (from the machine file)");
+ expect((await run(["status","--language=en"])).out.join("\n")).toContain("18.00 GiB (from the machine file)");
  const json=JSON.parse((await run(["status","--json","--budget=9GiB"])).out.join("\n"));
  expect(json.machine.totalBytes).toBe(9*1024**3);expect(json.machine.source).toBe("argument");expect(json.machine.stores.length).toBe(9);
  await expect(run(["status","--budget=lots"])).rejects.toThrow("Keine Bytezahl");
  await expect(run(["status","--budget=1MiB"])).rejects.toThrow("below the floors");
- const gc=await run(["gc","--dry-run","--lang=de","--budget=12GiB"]);
+ const gc=await run(["gc","--dry-run","--language=de","--budget=12GiB"]);
  expect(gc.out.join("\n")).toContain("Rechner-Budget: 12.00 GiB");expect(gc.out.join("\n")).toContain("Lose Caches dürfen");
 });
 

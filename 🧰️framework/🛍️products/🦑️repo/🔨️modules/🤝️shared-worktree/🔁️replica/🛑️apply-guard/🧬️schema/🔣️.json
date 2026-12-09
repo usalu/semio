@@ -1,13 +1,150 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "description": "EN: The disk rule of the replica apply: a file that arrives from the store is written only while the volume keeps `reserveBytes` plus `reserveBasisPoints` of its size free after the write. Deletions, the daemon's own code and the git stage are never held back (they free space or repair the daemon). DE: Die Plattenregel des Replikat-Anwendens: Eine Datei aus dem Store wird nur geschrieben, solange das Volume danach `reserveBytes` plus `reserveBasisPoints` seiner Größe frei behält. Löschungen, der eigene Code des Daemons und die Git-Stufe werden nie zurückgehalten (sie geben Platz frei oder reparieren den Daemon).",
+  "description": "EN: The disk rule of the replica apply: a file that arrives from the store is written only while the volume keeps `reserveBytes` plus `reserveBasisPoints` of its size (at most `maximumShareBytes`) free after the write, the size of the file included; the reserve is 2 GiB plus 1 percent of the volume up to 8 GiB, so at most 10 GiB (it was 3 percent without a cap, 29.8 GiB on a 926 GiB volume, which held back every new file of a host that had 27 GiB free). Deletions, the daemon's own code and the git stage are never held back (they free space or repair the daemon). DE: Die Plattenregel des Replikat-Anwendens: Eine Datei aus dem Store wird nur geschrieben, solange das Volume danach `reserveBytes` plus `reserveBasisPoints` seiner Größe (höchstens `maximumShareBytes`) frei behält, die Größe der Datei eingerechnet; die Reserve beträgt 2 GiB plus 1 Prozent des Volumes bis 8 GiB, also höchstens 10 GiB (vorher 3 Prozent ohne Deckel, 29,8 GiB auf einem 926-GiB-Volume). Löschungen, der eigene Code des Daemons und die Git-Stufe werden nie zurückgehalten (sie geben Platz frei oder reparieren den Daemon).",
   "definitions": {
     "Policy": {
       "const": {
         "version": 1,
         "reserveBytes": 2147483648,
-        "reserveBasisPoints": 300,
+        "reserveBasisPoints": 100,
+        "maximumShareBytes": 8589934592,
         "cacheMilliseconds": 2000
+      }
+    },
+    "Space": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "free",
+        "total"
+      ],
+      "properties": {
+        "free": {
+          "type": "number",
+          "minimum": 0
+        },
+        "total": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "space",
+        "incoming",
+        "short",
+        "reserve",
+        "message"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "space": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Space"
+            }
+          ]
+        },
+        "incoming": {
+          "type": "number"
+        },
+        "short": {
+          "type": "boolean"
+        },
+        "reserve": {
+          "type": "number",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "now",
+        "volume",
+        "incoming",
+        "short",
+        "reads"
+      ],
+      "properties": {
+        "now": {
+          "type": "number"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Space"
+            }
+          ]
+        },
+        "incoming": {
+          "type": "number"
+        },
+        "short": {
+          "type": "boolean"
+        },
+        "reads": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cases",
+        "cache"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        },
+        "cache": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cacheMilliseconds",
+            "steps"
+          ],
+          "properties": {
+            "cacheMilliseconds": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/definitions/Step"
+              }
+            }
+          }
+        }
       }
     }
   }

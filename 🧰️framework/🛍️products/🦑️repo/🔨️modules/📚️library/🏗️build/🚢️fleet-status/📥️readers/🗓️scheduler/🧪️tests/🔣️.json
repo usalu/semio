@@ -1,0 +1,173 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "snapshot": {
+    "version": 1,
+    "atMs": 1,
+    "hostBudgetMegabytes": 14336,
+    "reservedMegabytes": 512,
+    "running": [
+     {
+      "jobId": "run",
+      "key": "run",
+      "class": "command",
+      "priority": "normal",
+      "depth": 0,
+      "owner": "a",
+      "agents": [
+       "a",
+       "b"
+      ],
+      "tickets": 2,
+      "reserveMegabytes": 512,
+      "waitedMs": 12345,
+      "runMs": 90500,
+      "progress": {
+       "phase": "compile",
+       "done": 3,
+       "total": 9
+      },
+      "stopping": true
+     }
+    ],
+    "queued": [
+     {
+      "jobId": "wait",
+      "key": "wait",
+      "class": "command",
+      "priority": "normal",
+      "depth": 0,
+      "owner": "a",
+      "agents": [
+       "a",
+       "b"
+      ],
+      "tickets": 2,
+      "reserveMegabytes": 512,
+      "waitedMs": 12345,
+      "position": 1
+     }
+    ],
+    "perAgentShare": {
+     "2": {
+      "running": 1,
+      "queued": 0,
+      "served": 4,
+      "share": 0.125
+     },
+     "10": {
+      "running": 0,
+      "queued": 0,
+      "served": 1,
+      "share": 0.005
+     },
+     "a": {
+      "running": 0,
+      "queued": 0,
+      "served": 7,
+      "share": 0.245
+     },
+     "b": {
+      "running": 0,
+      "queued": 1,
+      "served": 20,
+      "share": 0.625
+     }
+    },
+    "finished": []
+   },
+   "expected": {
+    "budgetMegabytes": 14336,
+    "reservedMegabytes": 512,
+    "running": [
+     {
+      "key": "run",
+      "class": "command",
+      "priority": "normal",
+      "depth": 0,
+      "agents": [
+       "a",
+       "b"
+      ],
+      "tickets": 2,
+      "reserveMegabytes": 512,
+      "waitedSeconds": 12,
+      "runSeconds": 90,
+      "progress": {
+       "phase": "compile",
+       "done": 3,
+       "total": 9
+      },
+      "stopping": true
+     }
+    ],
+    "queued": [
+     {
+      "key": "wait",
+      "class": "command",
+      "priority": "normal",
+      "depth": 0,
+      "agents": [
+       "a",
+       "b"
+      ],
+      "tickets": 2,
+      "reserveMegabytes": 512,
+      "waitedSeconds": 12,
+      "position": 1
+     }
+    ],
+    "agents": [
+     {
+      "agent": "2",
+      "running": 1,
+      "queued": 0,
+      "served": 4,
+      "percent": 13
+     },
+     {
+      "agent": "10",
+      "running": 0,
+      "queued": 0,
+      "served": 1,
+      "percent": 1
+     },
+     {
+      "agent": "a",
+      "running": 0,
+      "queued": 0,
+      "served": 7,
+      "percent": 25
+     },
+     {
+      "agent": "b",
+      "running": 0,
+      "queued": 1,
+      "served": 20,
+      "percent": 63
+     }
+    ]
+   }
+  },
+  {
+   "snapshot": {
+    "version": 1,
+    "atMs": 1,
+    "hostBudgetMegabytes": 100,
+    "reservedMegabytes": 0,
+    "running": [],
+    "queued": [],
+    "perAgentShare": {},
+    "finished": []
+   },
+   "expected": {
+    "budgetMegabytes": 100,
+    "reservedMegabytes": 0,
+    "running": [],
+    "queued": [],
+    "agents": []
+   }
+  }
+ ]
+}

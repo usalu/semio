@@ -5,6 +5,7 @@ import {dirname,join} from "node:path";
 import {profileMarkV1} from "../../⏱️profile/🟨️.mjs";
 import {snapshotWorkerReplyV1} from "../../📸️snapshot/🚪️worker/🟦️.ts";
 import schema from "../../📸️snapshot/🪟️copy/🧬️schema/overlay-bytes.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const;
 const stat=(path:string)=>lstatSync(path,{bigint:true,throwIfNoEntry:false});
@@ -16,7 +17,7 @@ const ownDirectory=(path:string,status:BigIntStats|undefined):boolean=>{
  const current=stat(path);
  return current?.isDirectory()===true&&current.dev===status?.dev&&current.ino===status?.ino;
 };
-const changed=()=>Error("Overlay file changed during refresh");
+const changed=()=>refuseBuildV1("failed","land.overlay-file-changed-during-refresh");
 
 async function equalFiles(from:string,to:string,source:BigIntStats,target:BigIntStats,buffers:readonly [Buffer,Buffer],signal?:AbortSignal):Promise<boolean>{
  const flags=constants.O_RDONLY|(constants.O_NONBLOCK??0)|(constants.O_NOFOLLOW??0);
@@ -84,7 +85,7 @@ export function overlayFileBatchV1(sourceRoot:string,targetRoot:string,signal?:A
   if(reply!==undefined){
    if(!reply||typeof reply!=="object"||Object.keys(reply).length!==2||!("version" in reply)||reply.version!==1
       ||!("matches" in reply)||!Array.isArray(reply.matches)||reply.matches.length!==paths.length
-      ||!reply.matches.every(value=>typeof value==="boolean"||value===null))throw Error("Invalid overlay comparison response");
+      ||!reply.matches.every(value=>typeof value==="boolean"||value===null))throw refuseBuildV1("invalid","land.invalid-overlay-comparison-response");
    matches=reply.matches;
    profileMarkV1("stage.overlay.native-byte-comparison",String(paths.length));
   }

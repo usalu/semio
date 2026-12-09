@@ -6,7 +6,7 @@
 #
 # Summary: Windows-native bootstrap for the compose monorepo. Invoke from a fresh clone with Windows PowerShell 5.1 or PowerShell 7:
 # `powershell -NoProfile -ExecutionPolicy Bypass -File "🧰️framework\🛍️products\🦑️repo\🔨️modules\🔩️native\🥾️bootstrap\🔵️.ps1" setup`
-# `repo ./📜️script.ts setup native rust` installs only Rust and its C++ linker; `repo ./📜️script.ts setup native node` (`… 🔵️.ps1 node`) installs only the pinned Node.js.
+# `repo setup native rust` installs only Rust and its C++ linker; `repo setup native node` (`… 🔵️.ps1 node`) installs only the pinned Node.js.
 # Saved as UTF-8 with BOM: Windows PowerShell 5.1
 # decodes a BOM-less script with the ANSI code page and would turn every emoji path literal below into a different path.
 #
@@ -330,7 +330,10 @@ function Test-DotnetSdkInstalled {
 function Install-PinnedDotnetSdk {
     param([string]$RepoRoot)
 
-    $sdk = (Get-Content -LiteralPath (Join-Path $RepoRoot "global.json") -Raw -Encoding UTF8 | ConvertFrom-Json).sdk.version
+    $pin = Join-Path $RepoRoot "global.json"
+    if (-not (Test-Path -LiteralPath $pin)) { throw "$pin is missing (source tree incomplete or still replicating); the supervisor retries once it exists." }
+    $sdk = (Get-Content -LiteralPath $pin -Raw -Encoding UTF8 | ConvertFrom-Json).sdk.version
+    if (-not $sdk) { throw "No SDK version pinned in $pin." }
     $dotnetRoot = Join-Path $env:LOCALAPPDATA "Microsoft\dotnet"
     if (-not (Test-DotnetSdkInstalled -Version $sdk)) {
         $asset = Get-PinnedAsset -Tool "dotnet-install-powershell"
@@ -339,8 +342,13 @@ function Install-PinnedDotnetSdk {
             $installer = Join-Path $scratch "dotnet-install.ps1"
             Save-VerifiedDownload -Url $asset.url -Sha256 $asset.sha256 -Destination $installer
             Write-Step "Installing .NET SDK $sdk..."
-            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Version $sdk -InstallDir $dotnetRoot -NoPath | Out-Host
-            if ($LASTEXITCODE -ne 0) { throw "dotnet-install failed with exit code $LASTEXITCODE" }
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+                & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Version $sdk -InstallDir $dotnetRoot -NoPath | Out-Host
+                if ($LASTEXITCODE -eq 0) { break }
+                Write-Step ".NET SDK $sdk install attempt $attempt failed with exit code $LASTEXITCODE (arch $env:PROCESSOR_ARCHITECTURE, install dir $dotnetRoot)."
+                if ($attempt -eq 3) { throw "dotnet-install failed with exit code $LASTEXITCODE" }
+                Start-Sleep -Seconds (5 * $attempt)
+            }
         } finally {
             Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
         }
@@ -390,13 +398,41 @@ function Invoke-WithRustupInstallLock {
     }
 }
 
+function Get-RustToolchainInstallArguments {
+    param([string]$repoRoot)
+    $config = Join-Path $repoRoot "rust-toolchain.toml"
+    $entry = Get-Item -LiteralPath $config -Force -ErrorAction SilentlyContinue
+    if (-not $entry -or ($entry.Attributes -band ([IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint))) {
+        throw "ENOENT: no such file or directory, stat '$config' (the checkout is not replicated yet / die Arbeitskopie ist noch nicht repliziert)"
+    }
+    $text = [IO.File]::ReadAllText($config)
+    $name = '[A-Za-z0-9._-]+'
+    $channel = [Regex]::Match($text, "(?m)^\s*channel\s*=\s*`"($name)`"")
+    if (-not $channel.Success) { throw "$config pins no valid channel / $config legt keinen gültigen Kanal fest." }
+    $arguments = [Collections.Generic.List[string]]::new()
+    $arguments.AddRange([string[]]@("toolchain", "install", $channel.Groups[1].Value))
+    $profile = [Regex]::Match($text, "(?m)^\s*profile\s*=\s*`"($name)`"")
+    if ($profile.Success) { $arguments.AddRange([string[]]@("--profile", $profile.Groups[1].Value)) }
+    foreach ($row in @(@("components", "-c"), @("targets", "-t"))) {
+        $list = [Regex]::Match($text, "(?m)^\s*$($row[0])\s*=\s*\[([^\]]*)\]")
+        if (-not $list.Success) { continue }
+        foreach ($item in [Regex]::Matches($list.Groups[1].Value, "`"([^`"]*)`"")) {
+            if ($item.Groups[1].Value -cnotmatch "\A$name\z") { throw "$config pins an invalid $($row[0]) entry / $config legt einen ungültigen Eintrag fest." }
+            $arguments.AddRange([string[]]@($row[1], $item.Groups[1].Value))
+        }
+    }
+    $arguments.Add("--no-self-update")
+    return ($arguments -join " ")
+}
+
 function Invoke-RustupCommandUnderLock {
     param([IO.FileStream]$Lock, [string]$FilePath, [string]$repoRoot, [switch]$Bootstrap, [string]$Retire)
+    $install = if ($Bootstrap -or $Retire) { $null } else { Get-RustToolchainInstallArguments -repoRoot $repoRoot }
     if (-not ("Semio.Bootstrap.RustupProcess" -as [type])) {
         $policy = (Get-Content -LiteralPath $script:PinsFile -Raw -Encoding UTF8 | ConvertFrom-Json).definitions.RustupInstallation.const
         Add-Type -Path (Join-Path $repoRoot $policy.windowsProcess)
     }
-    $exit = [Semio.Bootstrap.RustupProcess]::Run($Lock.SafeFileHandle, $FilePath, $repoRoot, [bool]$Bootstrap, $Retire)
+    $exit = [Semio.Bootstrap.RustupProcess]::Run($Lock.SafeFileHandle, $FilePath, $repoRoot, [bool]$Bootstrap, $Retire, $install)
     if ($exit -ne 0) { throw "$FilePath failed with exit code $exit" }
 }
 
@@ -601,6 +637,23 @@ function Install-LauncherSeed {
     param([string]$RepoRoot, [string]$Target)
     $node = Get-CommandPathOrThrow -Label "Node.js" -Candidates @("node.exe")
     Invoke-RepoCommand -FilePath $node -ArgumentList @($script:LauncherInstall, $Target) -WorkingDirectory $RepoRoot
+}
+
+function Publish-ColdLauncherSeed {
+    param([string]$SeedDirectory)
+    $source = Join-Path $SeedDirectory "repo.exe"
+    $target = Join-Path $script:LauncherBin "repo.exe"
+    $staged = $null
+    try {
+        Ensure-Directory -Path $script:LauncherBin
+        $staged = Join-Path $script:LauncherBin (".seed-" + [Guid]::NewGuid().ToString("N") + ".exe")
+        Copy-Item -LiteralPath $source -Destination $staged -Force
+        Move-Item -LiteralPath $staged -Destination $target -Force
+        Write-Step "The launcher seed is published at $target so the readiness supervisor and fleet requests find a repo binary before the dependency stage ends."
+    } catch {
+        if ($staged) { Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue }
+        Write-Step "The launcher seed could not be published at $target ($($_.Exception.Message)); the installed repo command stays the only one."
+    }
 }
 
 function Test-PinnedNodeDirectory {
@@ -875,7 +928,14 @@ if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
     $nodePath = Get-CommandPathOrThrow -Label "Node.js" -Candidates @("node.exe")
     $verifier = Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\💻️client\🔌️mcp\📥️installation\✅️verification\🟨️.mjs"
     $bootstrapRepo = & $nodePath $verifier
-    if ($LASTEXITCODE -ne 0) { throw "Verified native repo installation generation required." }
+    if ($LASTEXITCODE -ne 0) { $bootstrapRepo = $null }
+    if (-not [string]::IsNullOrEmpty($bootstrapRepo)) {
+        & $bootstrapRepo --help *> $null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Step "The installed native repository command cannot run; rebuilding it from the checkout."
+            $bootstrapRepo = $null
+        }
+    }
     Stop-RepoPythonProcesses -RepoRoot $repoRoot -Consent:$StopRepoPython
     $cold = [string]::IsNullOrEmpty($bootstrapRepo)
     $seedDirectory = $null
@@ -886,12 +946,14 @@ if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
             $seedDirectory = New-ScratchDirectory
             Install-LauncherSeed -RepoRoot $repoRoot -Target $seedDirectory
             $bootstrapRepo = Join-Path $seedDirectory "repo.exe"
+            Publish-ColdLauncherSeed -SeedDirectory $seedDirectory
             $env:Path = $seedDirectory + ";" + $env:Path
         } else {
             Write-Step "Reusing the verified native repository command."
             $script:VerifiedRepoDirectory = Split-Path -Parent $bootstrapRepo
             Refresh-CurrentProcessPath
         }
+        Invoke-RepoCommand -FilePath $bootstrapRepo -ArgumentList @("dependencies", "ensure") -WorkingDirectory $repoRoot
         Invoke-RepoCommand -FilePath $bootstrapRepo -ArgumentList @("run", "repo-mcp:install") -WorkingDirectory $repoRoot
     } finally {
         if ($seedDirectory) {
@@ -907,12 +969,16 @@ if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
     $repoPath = Get-CommandPathOrThrow -Label "repo" -Candidates @("repo.exe")
     if ([IO.Path]::GetFullPath($repoPath) -ine [IO.Path]::GetFullPath($publicExecutable)) { throw "Current process PATH must select the installed native repository command." }
     Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("--help") -WorkingDirectory $repoRoot
+    if ($env:REPO_BOOTSTRAP_INSTALL_ONLY -eq "1") {
+        Write-Step "Native repository command installed (REPO_BOOTSTRAP_INSTALL_ONLY=1)."
+    } else {
     Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("dependencies", "sync", "--all") -WorkingDirectory $repoRoot
     Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("run", "workspace:setup") -WorkingDirectory $repoRoot
     try {
         Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("run", "@semio-tech/repo-developer-tools:setup-debugger") -WorkingDirectory $repoRoot
     } catch {
         Write-Step "Native debugger setup needs noninteractive install privileges or a working LLDB already on PATH. Setup continues."
+    }
     }
 }
 #endregion 🧱️RepoBootstrap

@@ -54,7 +54,7 @@ pub const MAXIMUM_VALUE_BYTES: usize = 32_770;
 impl PatchQuestions {
     /// 🧾️ Validates direct typed callers as well as action ingress before reading a value.
     pub fn value_json(&self) -> Result<String, Fault> {
-        if self.question_ids.is_empty() || self.question_ids.len() > 64 || self.question_ids.iter().any(|id| id.is_empty() || id.len() > 512) || self.question_ids.iter().map(String::len).sum::<usize>() > 8_192 || self.value_json_chunks.len() > 65 || self.field.is_empty() || self.field.len() > 128 || self.param_key.as_ref().is_some_and(|key| key.is_empty() || key.len() > 128) { return Err(Fault::from("forms.patch.invalid-target")); }
+        if self.question_ids.is_empty() || self.question_ids.len() > 64 || self.question_ids.iter().any(|id| id.is_empty() || id.len() > 512) || self.question_ids.iter().map(String::len).sum::<usize>() > 8_192 || self.value_json_chunks.len() > 65 || self.field.is_empty() || self.field.len() > 128 || self.param_key.as_ref().is_some_and(|key| key.len() > 128) { return Err(Fault::from("forms.patch.invalid-target")); }
         semio_ui_contract::UiValue::join_text_chunks(self.value_json_chunks.iter().map(String::as_str), MAXIMUM_VALUE_BYTES).map_err(|_| Fault::from("forms.patch.invalid-chunks"))
     }
 }

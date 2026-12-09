@@ -324,9 +324,12 @@ fn pair_child_grant(mut grant:RetainedCloneGrant)->RetainedCloneGrant{grant.maxi
 fn pair_error(slot:&mut Option<OriginalArtifactPairFailure>,error:OriginalArtifactPairFailure)->ValueError{
  assert!(slot.is_none(),"complete pair failure destination must be vacant before its producer runs");let mut progress=error.progress;progress.copied_bytes=progress.copied_bytes.checked_add(pair_failure_demand().copy_bytes).expect("prequoted pair failure copy fits");*slot=Some(error);invalid("original Window Pack/SPR receiving refused; complete cause remains retained").with_retained_progress(progress)
 }
+thread_local!{static PAIR_QUOTE:std::cell::Cell<(usize,usize,usize,usize,usize)>=const{std::cell::Cell::new((0,0,0,0,0))};}
+/// 🔬️ The last pair quote the stage-1 gate judged, for stall diagnostics.
+pub fn diagnostic_pair_quote()->(usize,usize,usize,usize,usize){PAIR_QUOTE.with(std::cell::Cell::get)}
 fn pair_demand(cx:&mut StepContext<'_>,slot:&mut Option<OriginalArtifactPairFailure>,query:impl FnOnce(&mut dyn NativeDecodeCloseControl)->Result<RetirementDemand,OriginalArtifactPairFailure>)->Result<Option<RetirementDemand>,OriginalTurnFailure>{
  if cx.retirement_should_yield()||slot.is_some()||!fits(cx,pair_failure_demand()){return Ok(None)}
- match cx.with_native_retirement(|native|Ok::<_,ValueError>(query(native)))?{Ok(demand)=>{let mut total=demand;total.copy_bytes=total.copy_bytes.checked_add(pair_failure_demand().copy_bytes).ok_or_else(||invalid("pair failure capture quote overflow"))?;Ok(fits(cx,total).then_some(demand))},Err(error)=>{let diagnostic=pair_error(slot,error);cx.consume_retained(diagnostic.retained_progress())?;cx.consume_fuel(1);Err(diagnostic.into())}}
+ match cx.with_native_retirement(|native|Ok::<_,ValueError>(query(native)))?{Ok(demand)=>{let mut total=demand;total.copy_bytes=total.copy_bytes.checked_add(pair_failure_demand().copy_bytes).ok_or_else(||invalid("pair failure capture quote overflow"))?;PAIR_QUOTE.with(|quote|quote.set((total.copy_bytes,total.capacity_bytes,total.release_bytes,total.depth,total.copy_bytes)));Ok(fits(cx,total).then_some(demand))},Err(error)=>{let diagnostic=pair_error(slot,error);cx.consume_retained(diagnostic.retained_progress())?;cx.consume_fuel(1);Err(diagnostic.into())}}
 }
 /// 🧾️ A stored pair failure pays its prequoted capture copy once after the action that produced it.
 fn captured(cx:&mut StepContext<'_>,fault:&Option<OriginalArtifactPairFailure>,ran:Result<(),OriginalTurnFailure>)->Result<(),OriginalTurnFailure>{
@@ -336,7 +339,7 @@ fn vacant_edit()->HistoryEdit{HistoryEdit{id:String::new(),actor:None,started_at
 fn vacant_message()->HistoryMessage{HistoryMessage{level:0,code:String::new(),message:String::new(),target:Vec::new(),op_index:None}}
 impl<O:WindowConfigOwner> TypedWindowConfigPackLoad<O>{
  pub fn diagnostic_stage(&self)->u64{self.stage as u64}
- pub fn diagnostic_stall(&self)->String{format!("gate {} copy {} capacity {} flags {}",self.stall_note&0xff,(self.stall_note>>8)&0xffffff,(self.stall_note>>32)&0xfffffff,self.stall_note>>60)}
+ pub fn diagnostic_stall(&self)->String{format!("last pair quote {:?}; gate {} copy {} capacity {} flags {}",diagnostic_pair_quote(),self.stall_note&0xff,(self.stall_note>>8)&0xffffff,(self.stall_note>>32)&0xfffffff,self.stall_note>>60)}
  pub fn progress_now(&self)->WindowConfigPackLoadProgress{WindowConfigPackLoadProgress{phase:self.phase,completed_bytes:self.completed_bytes.min(self.total_bytes),total_bytes:self.total_bytes}}
  pub fn pending(&self)->WindowConfigPackLoadStep{WindowConfigPackLoadStep::Pending(self.progress_now())}
  pub fn reject_stale(&mut self)->WindowConfigPackLoadStep{self.reject(WindowConfigPackLoadDiagnostic::Stale)}

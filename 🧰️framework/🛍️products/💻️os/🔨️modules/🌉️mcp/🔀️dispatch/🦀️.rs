@@ -231,12 +231,13 @@ impl ActionAdapter {
         }
         let key = serde_json::to_string(&target).map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, error.to_string()))?;
         let mut targets = self.targets.lock().expect("target directory lock poisoned");
-        let instance = match targets.get(&key) {
-            Some((instance, _)) => *instance,
-            None if targets.len() >= 4096 => return Err(GatewayError::new(GatewayErrorCode::BudgetExceeded, "session target directory is full")),
-            None => 0x8000_0000 + targets.len() as u32,
-        };
-        let resolved = self.channel.lock().expect("artifact channel lock poisoned").select_target(instance, capability_id, &target).map_err(|fault| map_fault(&fault))?;
+        let known = targets.get(&key).map(|(instance, _)| *instance);
+        if known.is_none() && targets.len() >= 4096 {
+            return Err(GatewayError::new(GatewayErrorCode::BudgetExceeded, "session target directory is full"));
+        }
+        let fresh = 0x8000_0000 + targets.len() as u32;
+        let resolved = self.channel.lock().expect("artifact channel lock poisoned").select_target(known.unwrap_or(fresh), capability_id, &target).map_err(|fault| map_fault(&fault))?;
+        let instance = known.or_else(|| targets.values().find(|(_, existing)| same_guest(existing, &resolved)).map(|(instance, _)| *instance)).unwrap_or(fresh);
         targets.insert(key, (instance, resolved));
         Ok(instance)
     }
@@ -808,3 +809,8 @@ impl ActionAdapter {
 
 //#region 🧪️Tests
 //#endregion 🧪️Tests
+
+/// 🪪️ One guest identity: two resolved targets naming the same guest must share one session instance.
+fn same_guest(left: &semio_os_mcp_port::channel_port::ActionTarget, right: &semio_os_mcp_port::channel_port::ActionTarget) -> bool {
+    left.artifact_ref == right.artifact_ref && left.plugin_id == right.plugin_id && left.app_id == right.app_id && left.mode_id == right.mode_id && left.window_id == right.window_id && left.instance_id == right.instance_id
+}

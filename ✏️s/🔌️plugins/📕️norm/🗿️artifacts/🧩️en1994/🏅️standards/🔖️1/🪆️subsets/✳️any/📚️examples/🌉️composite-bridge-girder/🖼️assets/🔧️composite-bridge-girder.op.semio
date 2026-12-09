@@ -1,2 +1,5 @@
 semio norm.en1994.op v1
-edit reuse started="0" actor=example
+# composite-bridge-girder: widen the girder spacing, raise the steel grade and shorten the lateral-torsional buckling length
+{"ChangeBeamSpacingM":{"id":"girder-G1","newSpacingM":3.75}}
+{"ChangeSteelFYPa":{"newSteelFYPa":460000000.0}}
+{"ChangeBeamLtbLengthM":{"id":"girder-G1","newLtbLengthM":5.0}}

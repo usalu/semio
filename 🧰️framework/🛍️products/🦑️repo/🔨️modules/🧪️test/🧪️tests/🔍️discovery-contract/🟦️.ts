@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { withBuildTestInvocationV1 } from "@semio-tech/process/testing/invocation";
 import { createIssuedResourceControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative, sep } from "node:path";
 import { minimatch } from "minimatch";
@@ -16,7 +16,7 @@ import { isBlockingBreach } from "@semio-tech/repo-lib/policy";
 import { repoTestArtifactEnvironment } from "@semio-tech/repo-lib/process";
 import oracleDirectoryCases from "../🧫️fixtures/🧭️contribution-directory-ownership/🔣️.json";
 import { type TestCasePlan, type FeatureScenario } from "@semio-tech/framework/test/adapter";
-import { CORE_COMPARISON_PROFILES, mutationVocabularyRequiresCatalog, discoverTestContributions, oracleImportsInProduction, cleanTestOutputs, discoverTestCases, isExcludedTestPath, markOutputDir, readOutputMarker, testCacheDir, testCacheRoot, testFilenameForKind, testLocationPath, testProjectName, testTaxonomy, caseContractBreaches, subjectRawInputsByScenario, makeAdapterContext } from "../../📦️packages/🟦️typescript/🟦️.ts";
+import { CORE_COMPARISON_PROFILES, mutationVocabularyRequiresCatalog, discoverTestContributions, CONTRIBUTION_DIRECTORY_RECHECK_MS, oracleImportsInProduction, cleanTestOutputs, discoverTestCases, isExcludedTestPath, markOutputDir, readOutputMarker, testCacheDir, testCacheRoot, testFilenameForKind, testLocationPath, testProjectName, testTaxonomy, caseContractBreaches, subjectRawInputsByScenario, makeAdapterContext } from "../../📦️packages/🟦️typescript/🟦️.ts";
 import { exemptAreas, HOST_PROTOCOL_PARITY_CASE_DIR, implementationAreas, repoCases, repoContributions, repoRegistry, repoRoot, repoWideBreaches, withTestArtifacts } from "../🧰️repository-scan/🟦️.ts";
 //#endregion 🔌️Adapters
 
@@ -214,6 +214,37 @@ describe("🧭️ contribution directory ownership", () => {
       expect(discoverTestContributions(root).map(({ owner }) => owner)).toEqual(["🧩️other"]);
       expect(scanDeclaredDependencies(root).find(({ name }) => name === "selected-reference")?.productionReachable).toBe(false);
       expect(oracleImportsInProduction(root).some(({ path }) => path.startsWith("🎠️kernel/🔮️oracles/"))).toBe(false);
+    } finally {
+      clearContributionCache(root);
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a manifest edited, added or removed, and a brand-new oracle directory, are seen by the next discovery without clearing the memo", async () => {
+    const root = mkdtempSync(join(tmpdir(), "contribution-memo-freshness-"));
+    const vocabulary = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json";
+    const entry = (id: string) => ({ id, package: "semver", ecosystem: "javascript", capabilities: [], comparisonProfiles: [], license: "ISC", testOnly: true });
+    const manifest = (owner: string) => join(root, owner, "🔮️oracles", "🔣️.json");
+    const write = (owner: string, ids: string[], seconds: number) => {
+      mkdirSync(join(root, owner, "🔮️oracles"), { recursive: true });
+      writeFileSync(manifest(owner), JSON.stringify({ schemaVersion: 2, oracles: ids.map(entry) }));
+      utimesSync(manifest(owner), seconds, seconds);
+    };
+    const ids = () => discoverTestContributions(root).flatMap(({ owner, oracles }) => oracles.map(({ id }) => `${owner}:${id}`)).sort();
+    try {
+      mkdirSync(join(root, vocabulary, ".."), { recursive: true });
+      writeFileSync(join(root, vocabulary), readFileSync(join(repoRoot, vocabulary)));
+      write("🎠️kernel", ["first"], 1_700_000_000);
+      expect(ids()).toEqual(["🎠️kernel:first"]);
+      write("🎠️kernel", ["first", "second"], 1_700_000_100);
+      expect(ids()).toEqual(["🎠️kernel:first", "🎠️kernel:second"]);
+      write("🧩️other", ["third"], 1_700_000_200);
+      await new Promise((done) => setTimeout(done, CONTRIBUTION_DIRECTORY_RECHECK_MS + 100));
+      expect(ids()).toEqual(["🎠️kernel:first", "🎠️kernel:second", "🧩️other:third"]);
+      rmSync(manifest("🎠️kernel"));
+      expect(ids()).toEqual(["🧩️other:third"]);
+      write("🎠️kernel", ["fourth"], 1_700_000_300);
+      expect(ids()).toEqual(["🎠️kernel:fourth", "🧩️other:third"]);
     } finally {
       clearContributionCache(root);
       rmSync(root, { recursive: true, force: true });

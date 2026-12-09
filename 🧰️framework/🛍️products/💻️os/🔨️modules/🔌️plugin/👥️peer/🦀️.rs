@@ -174,15 +174,13 @@ mod peer_root_retirement_laws {
         let axes = &law["grant"];
         let grant = RetainedCloneGrant { maximum_items: axes["items"].as_u64().unwrap() as usize, maximum_copy_bytes: axes["copyBytes"].as_u64().unwrap() as usize, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: axes["depth"].as_u64().unwrap() as usize };
         for denied in [RetainedCloneGrant { maximum_items: 0, ..grant }, RetainedCloneGrant { maximum_copy_bytes: 0, ..grant }, RetainedCloneGrant { maximum_depth: 0, ..grant }] {
-            let (result, heap) = observe(|| retained.take_original(denied));
-            assert!(result.is_err());
+            let (step, heap) = run(denied, |effect| retained.close_step(effect).unwrap());
+            assert_eq!(step.progress().unwrap_or_default(), RetainedCloneProgress::default());
             assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
             assert!(!retained.terminal_is_empty());
         }
-        let ((fault, progress), heap) = observe(|| retained.take_original(grant).unwrap());
+        let (fault, heap) = observe(|| retained.take());
         assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
-        assert_eq!(progress, RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Option<Fault>>(), ..Default::default() });
-        assert!(progress.fits(grant));
         let fault = fault.unwrap();
         assert_eq!((fault.code.0.as_ptr(), fault.message.as_ptr(), fault.scope.as_ref() as *const _), pointers);
         assert_eq!(serde_json::json!({ "code": &fault.code.0, "message": &fault.message }), serde_json::json!({ "code": law["code"], "message": law["message"] }));

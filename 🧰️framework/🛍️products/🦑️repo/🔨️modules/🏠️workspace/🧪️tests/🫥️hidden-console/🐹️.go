@@ -1,24 +1,41 @@
-// 🫥️ Registered tool commands (git included) start without a console window on Windows.
-
-package workspace
+// 🫥️ Go side of the hidden console case: the subject half builds a registered tool command and reads back its process attributes.
+package adapter
 
 import (
 	"reflect"
 	"runtime"
-	"testing"
+
+	workspace "github.com/usalu/semio/repo/workspace"
+	host "semio.tech/repo/test"
 )
 
-// 🫥️A registered tool command is hidden on Windows (CREATE_NO_WINDOW 0x08000000 and a hidden window, the values of the Win32 documentation) and untouched on Unix.
-func TestToolCommandIsHidden(t *testing.T) {
-	command := ToolCommand("git", "--version")
-	if runtime.GOOS != "windows" {
-		if command.SysProcAttr != nil {
-			t.Fatal("a Unix tool command must keep its default attributes")
+// region 🔖️Scenarios
+
+const createNoWindow = 0x08000000
+
+func toolCommandIsHidden(ctx *host.Context) (host.Outcome, error) {
+	command := workspace.ToolCommand("git", "--version")
+	projection := map[string]any{"platform": "unix", "hidden": false, "noWindow": false, "attributesUntouched": command.SysProcAttr == nil}
+	if runtime.GOOS == "windows" {
+		attributes := reflect.ValueOf(command.SysProcAttr)
+		projection["platform"] = "windows"
+		projection["attributesUntouched"] = attributes.IsNil()
+		if !attributes.IsNil() {
+			projection["hidden"] = attributes.Elem().FieldByName("HideWindow").Bool()
+			projection["noWindow"] = attributes.Elem().FieldByName("CreationFlags").Uint()&createNoWindow != 0
 		}
-		return
 	}
-	attributes := reflect.ValueOf(command.SysProcAttr)
-	if attributes.IsNil() || !attributes.Elem().FieldByName("HideWindow").Bool() || attributes.Elem().FieldByName("CreationFlags").Uint()&0x08000000 == 0 {
-		t.Fatal("a Windows tool command must be hidden with CREATE_NO_WINDOW")
-	}
+	return host.Outcome{Projection: projection}, nil
 }
+
+// endregion 🔖️Scenarios
+
+// region 🔖️Registration
+
+// 🌉️Adapter is the registration entry point the generated host calls.
+func Adapter() *host.Adapter {
+	return host.NewAdapter("go").
+		Subject("tool-command-is-hidden", toolCommandIsHidden)
+}
+
+// endregion 🔖️Registration

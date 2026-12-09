@@ -6,24 +6,23 @@
 
 //#region 🔌️Adapters
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import Ajv2020 from "ajv/dist/2020";
+import { defineTestAdapter } from "../../../../../../📦️packages/🟦️typescript/🧪️test/🔌️adapter/🟦️.ts";
 //#endregion 🔌️Adapters
 
 //#region 🧭️Oracle
 
 /**
  * 🧭️ Independent TypeScript derivation of the build surface from the neutral catalogue and the authored policy, validated by Ajv.
- * It shares no code with the Go implementation: both read the same two authored files, and the golden vectors decide.
+ * It shares no code with the Rust implementation: both read the same two authored files, and the golden vectors decide.
  */
-const modules = join(import.meta.dirname, "../../..");
+const modules = join(import.meta.dir, "../../..");
 const read = (...segments: string[]): any => JSON.parse(readFileSync(join(modules, ...segments), "utf8"));
 const backendIds: string[] = read("📚️library", "🏗️build", "🔌️backends", "📋️registry", "🔣️.json").backends.map((row: any) => row.id);
 const catalogue = JSON.parse(readFileSync(join(modules, "📚️library", "🏗️build", "⚙️operations", "🔣️catalog.json"), "utf8").replaceAll("{backends}", backendIds.join("|")));
 const policy = read("🔌️mcp", "🖼️assets", "🏗️build-surface.json");
 const golden = read("🔌️mcp", "🧪️tests", "🧫️fixtures", "🏗️build-surface.json");
-const AjvConstructor = createRequire(import.meta.url)("ajv") as new (options: Record<string, unknown>) => { compile(schema: unknown): ((data: unknown) => boolean) & { errors?: unknown } };
 
 const closedValues = (valueName?: string): string[] | undefined => {
   if (!valueName || !valueName.includes("|")) return undefined;
@@ -51,9 +50,9 @@ function inputSchema(spec: any): Record<string, unknown> {
   const properties: Record<string, unknown> = {};
   const required: string[] = [];
   for (const positional of spec.positional ?? []) {
-    if (positional.argv) properties[positional.name] = { type: "array", items: { type: "string", minLength: 1 }, minItems: 1, maxItems: policy.limits.maxArguments };
+    if (positional.argv) properties[positional.name] = { type: "array", items: { type: "string", ...(positional.allowEmpty ? {} : { minLength: 1 }) }, minItems: 1, maxItems: policy.limits.maxArguments };
     else if (positional.enum) properties[positional.name] = { type: "string", enum: positional.enum };
-    else properties[positional.name] = { type: "string", minLength: 1, ...(positional.pattern ? { pattern: positional.pattern } : {}) };
+    else properties[positional.name] = { type: "string", minLength: 1, pattern: positional.pattern ?? "^[^-]" };
     if (!positional.optional) required.push(positional.name);
   }
   const bound = Object.keys(spec.bind ?? {});
@@ -100,7 +99,7 @@ function fleetSchemas(): Map<string, Record<string, unknown>> {
       }
       if (arg.min) required.push(arg.name);
     }
-    const language = policy.globals.find((row:any) => row.flag === "--lang");
+    const language = policy.globals.find((row:any) => row.flag === "--language");
     props[language.input] = {enum: closedValues(catalogue.flags.find((row:any) => row.name === language.flag).valueName)};
     props[policy.identity.argument] = {type:"string", pattern:policy.identity.pattern};
     result.set(route.name ?? "fleet_run_"+id.replaceAll(/[ -]/g,"_"), {type:"object",properties:props,required,additionalProperties:false,
@@ -126,60 +125,69 @@ function uncovered(): string[] {
 
 //#region 🧪️Cases
 
-describe("build surface oracle", () => {
-  it("derives exactly the golden tool names", () => {
-    expect([...policy.tools.map(toolName), ...fleetSchemas().keys()].sort()).toEqual(golden.tools);
-  });
+const names = (): string[] => [...policy.tools.map(toolName), ...fleetSchemas().keys()].sort();
+const owned = (operation: string): boolean => (catalogue.operations.find((row: any) => row.name === operation)?.nativeHandlers ?? []).length > 0;
+const routeOperation = (name: string): string => policy.tools.find((spec: any) => toolName(spec) === name)?.operation ?? "fleet";
+const validators = (): Map<string, ((data: unknown) => boolean) & { errors?: unknown }> => {
+  const ajv = new Ajv2020({ strict: false });
+  const compiled = new Map<string, ((data: unknown) => boolean) & { errors?: unknown }>(policy.tools.map((spec: any) => [toolName(spec), ajv.compile(inputSchema(spec))]));
+  for (const [name, schema] of fleetSchemas()) compiled.set(name, ajv.compile(schema));
+  return compiled;
+};
+const declaredPriorities = (): [string, string][] => policy.tools.filter((row: any) => row.priority !== undefined).map((row: any): [string, string] => [toolName(row), row.priority]).sort();
 
-  it("declares a lease priority per entry point: fan-out tools are background, every valid golden vector carries exactly the declared class, nothing is interactive", () => {
-    const declared = new Map<string, string>(policy.tools.filter((row: any) => row.priority !== undefined).map((row: any) => [toolName(row), row.priority]));
-    expect(policy.priority.variable).toBe("SEMIO_LEASE_PRIORITY");
-    expect([...declared.keys()].sort()).toEqual(["affected", "bench_run", "concurrency_run", "conformance_run", "incremental_run", "run_many", "test", "test_target", "units_run"]);
-    for (const value of declared.values()) expect(value).toBe("background");
-    const vectors = golden.vectors.filter((vector: any) => vector.environment !== null && vector.environment !== undefined);
-    expect(vectors.length).toBeGreaterThan(10);
-    for (const vector of vectors) expect([vector.id, vector.environment[policy.priority.variable]]).toEqual([vector.id, declared.get(vector.tool)]);
-    expect(declared.size).toBeLessThan(policy.tools.length);
-  });
-
-  it("matches every exposed or excluded command to the current CLI catalogue", () => {
-    expect(uncovered()).toEqual([]);
-    for (const row of [...policy.tools, ...policy.excluded]) {
-      const operation = catalogue.operations.find((candidate: any) => candidate.name === row.operation);
-      expect(operation, row.operation).toBeDefined();
-      if (row.subcommand) expect(operation.subcommands?.some((sub: any) => sub.name === row.subcommand), `${row.operation} ${row.subcommand}`).toBe(true);
-    }
-    for (const row of policy.excluded) {
-      expect(row.reason.en.length).toBeGreaterThan(0);
-      expect(row.reason.de.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("states every authored text in both languages", () => {
-    const texts: { en?: string; de?: string }[] = [policy.identity.description, ...Object.values<any>(policy.environment).map((row) => row.description), ...Object.values<any>(policy.kinds).map((row) => row.note), ...policy.tools.flatMap((spec: any) => [...(spec.summary ? [spec.summary] : []), ...(spec.positional ?? []).map((positional: any) => positional.description)])];
-    for (const text of texts) {
-      expect(text.en && text.de).toBeTruthy();
-    }
-    expect(both({ en: "a", de: "b" })).toBe("EN: a\nDE: b");
-  });
-
-  it("accepts and refuses exactly the golden argument vectors under a JSON Schema validator", () => {
-    const ajv = new AjvConstructor({ strict: false });
-    const validators = new Map<string, ((data: unknown) => boolean) & { errors?: unknown }>(policy.tools.map((spec: any) => [toolName(spec), ajv.compile(inputSchema(spec))]));
-    for(const [name,schema] of fleetSchemas()) validators.set(name,ajv.compile(schema));
-    for (const vector of golden.vectors) {
-      const validate = validators.get(vector.tool)!;
-      expect(validate(vector.arguments), `${vector.id}: ${JSON.stringify(validate.errors)}`).toBe(vector.valid);
-    }
-  });
-
-  it("binds the sealed graph to every graph query by default", () => {
-    for (const name of ["show_projects", "show_project", "show_targets", "graph"]) {
-      const spec = policy.tools.find((row: any) => toolName(row) === name);
-      expect(spec.defaults["--graph-policy"]).toBe("current");
-      expect(spec.bind["--json"]).toBe(true);
-    }
-  });
+/** 🟦️ Ajv and the independent derivation project every scenario of the build surface. */
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "tool-set": { oracle: () => ({ projection: { tools: names(), uncovered: uncovered() } }) },
+    "argument-verdicts": {
+      oracle: () => {
+        const compiled = validators();
+        return { projection: golden.vectors.map((vector: any) => ({ id: vector.id, valid: compiled.get(vector.tool)!(vector.arguments) === true })) };
+      },
+    },
+    "queries-read-the-sealed-graph": {
+      oracle: () => ({
+        projection: ["show_projects", "show_project", "show_targets", "graph"].map((name) => {
+          const spec = policy.tools.find((row: any) => toolName(row) === name);
+          return { tool: name, graphPolicyDefault: spec.defaults["--graph-policy"], bindsJson: spec.bind["--json"] === true };
+        }),
+      }),
+    },
+    "agent-attribution": {
+      oracle: () => ({
+        projection: {
+          argument: policy.identity.argument,
+          sessionVariable: policy.identity.environment.session,
+          agentOfCall: validators().get("run")!({ target: "a:b", agent: "alpha" }) === true ? "alpha" : null,
+          callSetsSessionVariable: Object.values<any>(policy.environment).some((row) => row.variable === policy.identity.environment.session),
+          stripped: policy.strip,
+        },
+      }),
+    },
+    cancellation: { oracle: () => ({ projection: { cancelGraceMs: policy.limits.cancelGraceMs, progressIntervalMs: policy.limits.progressIntervalMs, heartbeatMs: policy.limits.heartbeatMs } }) },
+    "native-owner": {
+      oracle: () => ({
+        projection: {
+          nativeTools: names().filter((name) => owned(routeOperation(name))),
+          ownTools: names().filter((name) => !owned(routeOperation(name))),
+        },
+      }),
+    },
+    "lease-priority": {
+      oracle: () => {
+        const declared = declaredPriorities();
+        return {
+          projection: {
+            variable: policy.priority.variable,
+            background: declared.filter(([, priority]) => priority === "background").map(([name]) => name),
+            others: declared.filter(([, priority]) => priority !== "background").map(([name]) => name),
+          },
+        };
+      },
+    },
+  },
 });
 
 //#endregion 🧪️Cases

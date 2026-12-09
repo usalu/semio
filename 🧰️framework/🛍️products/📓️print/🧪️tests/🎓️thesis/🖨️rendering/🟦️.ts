@@ -6,7 +6,7 @@ import { withCompiledPrintProbeV1, type CompiledPrintProbeV1 } from "../../../�
 import { inspectPrintCompilerRefusalV1 } from "../../../🔨️modules/🖨️tectonic-template-compilation/📥️refusal/🟦️.ts";
 import type { PrintExecutionV1 } from "../../../📦️artifacts/🎛️operation/🟦️.ts";
 import { thesisPreamble, escapeThesisText, type Thesis } from "../../../🧾️template/🎓️thesis/🟦️.ts";
-import fixture from "../🔣️.json";
+import fixture from "../🧫️fixtures/🔣️.json";
 import contrastFixture from "../../../🔨️modules/🎨print-design-token-paints/🧪️tests/🔣️.json";
 
 const normalize = (value: string): string => value.normalize("NFC").replace(/[‘’]/g, "'").replace(/\s+/g, "");

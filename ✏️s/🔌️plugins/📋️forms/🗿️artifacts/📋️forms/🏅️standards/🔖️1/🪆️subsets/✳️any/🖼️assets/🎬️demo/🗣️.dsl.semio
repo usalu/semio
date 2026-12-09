@@ -17,7 +17,7 @@ steps=[
   { id=count label="Instance Count" kind=number default=6 min=1 max=20 step=1 }
   { id=height-factor label="Height Factor" kind=slider default=7 min=0 max=10 step=0.5 unit=m }
   { id=offset label=Offset kind=vector step=0.1 fields=[ { key=x label=X value=0 } { key=y label=Y value=0 } { key=z label=Z value=0 } ] schema=vec3 }
-  { id=geometry label="Hexagonal Column" kind=buildingComponent description="Parametric column geometry from procedural flow." required=true fixture-slug=hexagonal-mushroom-column params=8 }
+  { id=geometry label="Hexagonal Column" kind=buildingComponent description="Parametric column geometry from procedural flow." required=true example-id=hexagonal-mushroom-column params=8 }
   { id=reference-image label=Reference kind=image src="" }
   { id=spec-file label="Spec Sheet" kind=file accept=".pdf,.dwg" }
  ] }

@@ -29,10 +29,10 @@ impl Mode {
 
 /// 🌀️ Appends the mode sibling `<member>:mode:<layer>` carrying the eigenform overlay on the member's own geometry.
 #[allow(clippy::too_many_arguments)]
-pub fn push_mode(out: &mut Out, mode: Mode, collection: &'static str, member: &str, label: &str, section: SectionShape, frame: &Frame, length: f64, shape: DeformationOverlay, release: EndRelease) {
+pub fn push_mode(out: &mut Out, mode: Mode, collection: &'static str, member: &str, label: (&str, &str), section: SectionShape, frame: &Frame, length: f64, shape: DeformationOverlay, release: EndRelease) {
     let (layer, en, de) = mode.row();
     let end = along(&frame.origin, &frame.x, length);
-    let name = loc(&format!("{label}: {en}"), &format!("{label}: {de}"));
+    let name = loc(&format!("{}: {en}", label.0), &format!("{}: {de}", label.1));
     out.push(
         Spec {
             kind: EntityKind::Member,

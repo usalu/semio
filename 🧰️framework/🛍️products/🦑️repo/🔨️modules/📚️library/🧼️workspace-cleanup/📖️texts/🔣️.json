@@ -1,0 +1,14 @@
+{
+  "closedCommand": {"en": "Closed workspace cleanup command required", "de": "Geschlossener Arbeitsbereich-Bereinigungsbefehl erforderlich"},
+  "noTestDomain": {"en": "The taxonomy declares no testDomainPath: `clean test` has no owner to delegate to.", "de": "Die Taxonomie deklariert keinen testDomainPath: `clean test` hat keinen Eigentümer, an den es delegieren kann."},
+  "processTableUnreadable": {"en": "cache-prune skipped: the process table is unreadable, so an active Semio Tech build cannot be ruled out", "de": "cache-prune übersprungen: die Prozesstabelle ist nicht lesbar, ein aktiver Semio-Tech-Build lässt sich nicht ausschließen"},
+  "activeBuild": {"en": "cache-prune skipped active Semio Tech build", "de": "cache-prune wegen aktivem Semio-Tech-Build übersprungen"},
+  "progress.tickets": {"en": "discovering tickets", "de": "Tickets werden gesucht"},
+  "progress.misplaced": {"en": "looking for misplaced mounts", "de": "falsch platzierte Einhängepunkte werden gesucht"},
+  "progress.windows-illegal": {"en": "looking for names illegal on Windows", "de": "unter Windows unzulässige Namen werden gesucht"},
+  "progress.gitignore": {"en": "looking for oversized ignored files", "de": "übergroße ignorierte Dateien werden gesucht"},
+  "progress.ticket-generated": {"en": "planning closed-ticket generated output", "de": "erzeugte Ausgaben geschlossener Tickets werden geplant"},
+  "progress.build-artifact": {"en": "looking for build artifacts", "de": "Build-Artefakte werden gesucht"},
+  "progress.cargo-incremental": {"en": "looking for rustc incremental caches", "de": "rustc-Inkrementalcaches werden gesucht"},
+  "progress.removal": {"en": "removing", "de": "Entfernen"}
+}

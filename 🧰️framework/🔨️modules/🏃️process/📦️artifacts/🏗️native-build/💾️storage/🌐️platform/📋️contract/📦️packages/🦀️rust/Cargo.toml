@@ -1,0 +1,21 @@
+[package]
+name = "semio-framework-native-storage-platform-contract"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The platform contract of native storage images: the image root, the reserved service entries, the allocation envelope, bounded directory inventory and the boundary-enforcing path admissions."
+workspace = "../../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-platform-contract"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-native-storage-sibling = { path = "../../../../📍️sibling/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

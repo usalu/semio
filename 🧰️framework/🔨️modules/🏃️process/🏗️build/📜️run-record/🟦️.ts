@@ -1,7 +1,11 @@
-import{appendFileSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync}from"node:fs";
+import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
+import{appendFileSync,closeSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,realpathSync,renameSync,statSync,utimesSync,writeFileSync}from"node:fs";
+import{uptime}from"node:os";
 import{randomBytes}from"node:crypto";
+import{createRequire}from"node:module";
 import{basename,dirname,isAbsolute,join,relative,sep}from"node:path";
 import{PROCESS_IDENTITY_POLICY_V1,readProcessStartV1,type ProcessStartReadV1}from"../../🔖️identity/🟦️.ts";
+import{processPidLivenessV1}from"../../🔖️identity/🫀️pid-existence/🟦️.ts";
 import{bindCatalogV1,handleTextV1}from"../🗣️language/📖️catalog/🟦️.ts";
 import{machinePathV1}from"../🏠️machine-state/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -11,7 +15,13 @@ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 export const RUN_RECORD_POLICY_V1=schema.definitions.Policy.const;
 /** 🗣️ The bilingual catalog of the lines `repo` prints about a run. */
 export const RUN_RECORD_TEXTS_V1=bindCatalogV1("run-record",schema.definitions.Messages.const);
-export type RunRecordV1=Readonly<{version:1;id:string;command:string;pid:number;startedAtMs:number;state:"running"|"finished";ticket?:string;agent?:string;finishedAtMs?:number;exitCode?:number}>;
+export type RunStateV1="running"|"finished"|"failed"|"cancelled"|"abandoned";
+export type RunAbandonReasonV1="owner-gone"|"pid-reused"|"boot-changed";
+export type RunFirstFailureV1=Readonly<{kind:string;task?:string;line:string}>;
+export type RunRecordV1=Readonly<{version:1;id:string;command:string;pid:number;startedAtMs:number;state:RunStateV1;ticket?:string;agent?:string;finishedAtMs?:number;exitCode?:number;durationMs?:number;signal?:number;result?:readonly string[];reason?:RunAbandonReasonV1;firstFailure?:RunFirstFailureV1}>;
+/** 🔎️ The declared first-failure patterns of every kind of output (cargo, tsc, bun test, panic).
+ * @see ./🧬️schema/🔣️.json */
+export const RUN_FAILURE_POLICY_V1=schema.definitions.Failure.const;
 type ObservedRunV1=Pick<RunRecordV1,"state"|"pid"|"exitCode">&Partial<Pick<RunRecordV1,"startedAtMs">>;
 export type RunEntryV1=Readonly<{name:string;newestMs:number;directory:boolean;record:ObservedRunV1|null}>;
 export type RunBoundV1=Readonly<{maximumAgeMilliseconds:number;failedMaximumAgeMilliseconds:number;keepNewest:number;directoryPattern:string}>;
@@ -22,7 +32,7 @@ const idPattern=new RegExp(RUN_RECORD_POLICY_V1.idPattern,"u");
 export function runIdV1(atMs:number,pid:number,random:string):string{
  const stamp=new Date(atMs).toISOString().replace(/[-:.]/gu,"");
  const id=`${stamp}-${pid}-${random}`;
- if(!idPattern.test(id))throw Error("A run id of the declared shape required / Eine Lauf-Kennung der deklarierten Form erforderlich: "+id);
+ if(!idPattern.test(id))throw refuseProcessV1("invalid","build.a-run-id-of-the-declared-shape",{id:String(id)});
  return id;
 }
 
@@ -46,11 +56,11 @@ export function runsDirectoryV1(root:string):string{
  };
  if(!entersSource(routed))return routed;
  const fallback=join(dirname(parent),...policy.directory);
- if(entersSource(fallback))throw Error("Run record storage intersects a sealed checkout");
+ if(entersSource(fallback))throw refuseProcessV1("failed","build.run-record-storage-intersects-a-sealed-checkout");
  return fallback;
 }
 /** 🗂️ The folder of one run. */
-export const runDirectoryV1=(root:string,id:string):string=>{if(!idPattern.test(id))throw Error("A run id of the declared shape required / Eine Lauf-Kennung der deklarierten Form erforderlich: "+id);return join(runsDirectoryV1(root),id);};
+export const runDirectoryV1=(root:string,id:string):string=>{if(!idPattern.test(id))throw refuseProcessV1("invalid","build.a-run-id-of-the-declared-shape",{id:String(id)});return join(runsDirectoryV1(root),id);};
 
 /** 🗣️ The bilingual line `repo` prints for a run: its id and where its output and log are. */
 export function runReferenceTextV1(key:"run.started"|"run.finished",values:Readonly<{id:string;path:string;code?:number}>,language:RunLanguageV1="both"):string{
@@ -65,7 +75,7 @@ const writeRecord=(directory:string,record:RunRecordV1):void=>{
 
 /** 📖️ The record of a run folder, `null` when it is missing or not a record of this version. */
 export function readRunRecordV1(directory:string):RunRecordV1|null{
- try{const value=JSON.parse(readFileSync(join(directory,RUN_RECORD_POLICY_V1.recordFile),"utf8")) as RunRecordV1;return value.version===1&&typeof value.id==="string"&&(value.state==="running"||value.state==="finished")?value:null;}catch{return null;}
+ try{const value=JSON.parse(readFileSync(join(directory,RUN_RECORD_POLICY_V1.recordFile),"utf8")) as RunRecordV1;return value.version===1&&typeof value.id==="string"&&(RUN_RECORD_POLICY_V1.states as readonly string[]).includes(value.state)?value:null;}catch{return null;}
 }
 
 /** ▶️ Opens the record of a run: creates its folder under the central runs folder, writes the record as running and, when a ticket folder is named, one reference line (run id and path, nothing else) below its `🗑️generated` folder. Answers the id, the folder, the output file the caller writes to and the bilingual line to print.
@@ -83,28 +93,123 @@ export function startRunV1(root:string,input:Readonly<{command:string;pid?:numbe
  return Object.freeze({id,directory,outputPath,reference:runReferenceTextV1("run.started",{id,path:directory})});
 }
 
-/** ⏹️ Closes the record of a run folder with its exit code; a folder without a record is ignored. Answers the bilingual line to print. */
-export function finishRunDirectoryV1(directory:string,input:Readonly<{exitCode:number;now?:()=>number}>):string|undefined{
+type PatternV1=Readonly<{starts?:string;contains?:readonly string[];excludes?:readonly string[]}>;
+const matchesV1=(line:string,pattern:PatternV1):boolean=>{
+ if(pattern.starts!==undefined&&!line.startsWith(pattern.starts))return false;
+ let at=0;
+ for(const fragment of pattern.contains??[]){const found=line.indexOf(fragment,at);if(found<0)return false;at=found+fragment.length;}
+ return !(pattern.excludes??[]).some(fragment=>line.includes(fragment));
+};
+const cutV1=(text:string,characters:number):string=>Array.from(text).slice(0,characters).join("");
+const captureV1=(line:string,task:Readonly<{after:string;until?:string}>):string|undefined=>{
+ const found=line.indexOf(task.after);if(found<0)return undefined;
+ let rest=line.slice(found+task.after.length);
+ if(task.until!==undefined){const end=rest.indexOf(task.until);if(end>=0)rest=rest.slice(0,end);}
+ rest=rest.trim();return rest===""?undefined:rest;
+};
+
+/** 🔎️ The first failure of the lines of a run: the earliest line any declared pattern matches (cut to the declared characters, a panic carries the message of its next line), the kind of its pattern and the first failing task found by the declared task patterns (on the line itself, after it or before it), `undefined` when no line matches. Pure.
+ * @see ./🧬️schema/🔣️.json */
+export function firstFailureV1(lines:readonly string[]):RunFirstFailureV1|undefined{
+ const policy=RUN_FAILURE_POLICY_V1;
+ for(let index=0;index<lines.length;index++){
+  const line=lines[index]!,pattern=policy.patterns.find(row=>matchesV1(line,row as PatternV1));
+  if(pattern===undefined)continue;
+  const follow=(pattern as {followLine?:boolean}).followLine===true&&index+1<lines.length?" "+lines[index+1]!.trim():"";
+  const text=cutV1(line.trim()+follow,policy.lineCharacters);
+  for(const task of policy.tasks){
+   if(!(task.kinds as readonly string[]).includes(pattern.kind))continue;
+   const range=task.scope==="same"?[index]:task.scope==="after"?Array.from({length:lines.length-index},(_,offset)=>index+offset):Array.from({length:index+1},(_,offset)=>index-offset);
+   for(const at of range){
+    const row=lines[at]!;
+    if(!matchesV1(row,task as PatternV1))continue;
+    const name=captureV1(row,task);
+    if(name!==undefined)return Object.freeze({kind:pattern.kind,task:name,line:text});
+   }
+  }
+  return Object.freeze({kind:pattern.kind,line:text});
+ }
+ return undefined;
+}
+
+/** 🗣️ The bilingual line naming the first failure of a run: its kind, its task and its first error line; `undefined` without a failure. */
+export function firstFailureTextV1(failure:RunFirstFailureV1|undefined,language:RunLanguageV1="both"):string|undefined{
+ if(failure===undefined)return undefined;
+ const kinds=RUN_FAILURE_POLICY_V1.kinds as Readonly<Record<string,{en:string;de:string}>>;
+ const one=(lang:"en"|"de")=>handleTextV1(RUN_RECORD_TEXTS_V1,failure.task===undefined?"run.first-failure-untasked":"run.first-failure",lang,{kind:kinds[failure.kind]?.[lang]??failure.kind,line:failure.line,...failure.task===undefined?{}:{task:failure.task}});
+ return language==="both"?one("en")+" / "+one("de"):one(language);
+}
+
+const outputLinesV1=(file:string,from:"head"|"tail",bytes:number):string[]=>{
+ let handle:number|undefined;
+ try{
+  handle=openSync(file,"r");
+  const size=fstatSync(handle).size,length=Math.min(size,bytes),buffer=Buffer.alloc(length);
+  readSync(handle,buffer,0,length,from==="tail"?size-length:0);
+  const lines=buffer.toString("utf8").split("\n");
+  if(from==="tail"&&size>length)lines.shift();
+  return lines;
+ }catch{return [];}finally{if(handle!==undefined)closeSync(handle);}
+};
+
+/** 🧾️ The result lines of a run: the last non-empty lines of its output, each cut to the declared characters. */
+export function runResultLinesV1(outputPath:string):readonly string[]{
+ const policy=RUN_RECORD_POLICY_V1;
+ return outputLinesV1(outputPath,"tail",policy.tailReadBytes).map(line=>line.trimEnd()).filter(line=>line!=="").slice(-policy.resultLines).map(line=>cutV1(line,policy.resultLineCharacters));
+}
+
+/** 🔎️ The first failure in the output file of a run, scanned from its start up to the declared bytes. */
+export const runFirstFailureV1=(outputPath:string):RunFirstFailureV1|undefined=>firstFailureV1(outputLinesV1(outputPath,"head",RUN_RECORD_POLICY_V1.failureScanBytes));
+
+/** 🧯️ The bilingual diagnosis of a run the host warden killed: the exit codes of a kill by signal (137 for SIGKILL, 143 for SIGTERM), the cancel records the warden wrote, before it signalled, for a process below the run's own pid since the run started, rendered as the English and the German text of the warden (its name, the kind, pid, owner and megabytes of every victim and the reason). `undefined` for any other exit code, for a kill nobody announced and when the warden is unavailable. The warden is loaded on demand, never at startup.
+ * @see ../🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts */
+export function runKillDiagnosisV1(record:Pick<RunRecordV1,"pid"|"startedAtMs">,exitCode:number,nowMs:number,wardenDirectory?:string):string|undefined{
+ if(exitCode!==137&&exitCode!==143)return undefined;
+ try{
+  const loop=createRequire(import.meta.url)("../🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts") as typeof import("../🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),cancels=loop.readHostWardenCancelsBelowV1(record.pid,record.startedAtMs,wardenDirectory,nowMs);
+  return cancels.length===0?undefined:new loop.HostWardenCancelledErrorV1(cancels).message;
+ }catch{return undefined;}
+}
+
+/** ⏹️ Closes the record of a run folder with its exit code, its duration, the signal that ended it (`signal`, else the shell convention of an exit code of 129 to 159), the result lines of its output and, for a failure, the first failing task with its first error line. A folder without a record is ignored, a record that is no longer running is never rewritten. Answers the bilingual line to print, followed by the first failure and, for a run the host warden killed (exit 137 or 143), by the bilingual diagnosis of {@link runKillDiagnosisV1}, which the run output carries as well.
+ * @see ./🧪️tests/🟦️.ts */
+export function finishRunDirectoryV1(directory:string,input:Readonly<{exitCode:number;signal?:number;now?:()=>number;wardenDirectory?:string}>):string|undefined{
  const record=readRunRecordV1(directory);
- if(record===null)return undefined;
- writeRecord(directory,{...record,state:"finished",finishedAtMs:(input.now??Date.now)(),exitCode:input.exitCode});
- return runReferenceTextV1("run.finished",{id:record.id,path:directory,code:input.exitCode});
+ if(record===null||record.state!=="running")return undefined;
+ const finishedAtMs=(input.now??Date.now)(),diagnosis=runKillDiagnosisV1(record,input.exitCode,finishedAtMs,input.wardenDirectory),output=join(directory,RUN_RECORD_POLICY_V1.outputFile);
+ const signal=input.signal??(input.exitCode>128&&input.exitCode<160?input.exitCode-128:undefined),failure=input.exitCode===0?undefined:runFirstFailureV1(output),result=runResultLinesV1(output);
+ writeRecord(directory,{...record,state:input.exitCode===0?"finished":"failed",finishedAtMs,durationMs:Math.max(0,finishedAtMs-record.startedAtMs),exitCode:input.exitCode,...signal===undefined?{}:{signal},result,...failure===undefined?{}:{firstFailure:failure}});
+ const line=runReferenceTextV1("run.finished",{id:record.id,path:directory,code:input.exitCode}),failureLine=firstFailureTextV1(failure),extra=[failureLine,diagnosis].filter((row):row is string=>row!==undefined);
+ if(extra.length===0)return line;
+ try{appendFileSync(output,"\n"+line+"\n"+extra.join("\n")+"\n");}catch{}
+ return line+"\n"+extra.join("\n");
 }
 
 /** ⏹️ Closes the record of a run by its id. */
-export const finishRunV1=(root:string,id:string,input:Readonly<{exitCode:number;now?:()=>number}>):string|undefined=>finishRunDirectoryV1(runDirectoryV1(root,id),input);
+export const finishRunV1=(root:string,id:string,input:Readonly<{exitCode:number;signal?:number;now?:()=>number;wardenDirectory?:string}>):string|undefined=>finishRunDirectoryV1(runDirectoryV1(root,id),input);
 
 /** ⏹️ Closes the run the launcher opened for this very process (its pid is the pid of the record, so a child process that inherits the variables never closes the run of its parent); answers the line to print, `undefined` when there is nothing to close. */
-export function finishRunFromEnvironmentV1(environment:Readonly<Record<string,string|undefined>>,exitCode:number,pid:number=process.pid):string|undefined{
+export function finishRunFromEnvironmentV1(environment:Readonly<Record<string,string|undefined>>,exitCode:number,pid:number=process.pid,signal?:number):string|undefined{
  const directory=environment[RUN_RECORD_POLICY_V1.environmentDirectory];
  if(directory===undefined||directory==="")return undefined;
  const record=readRunRecordV1(directory);
- return record===null||record.pid!==pid||record.state!=="running"?undefined:finishRunDirectoryV1(directory,{exitCode});
+ return record===null||record.pid!==pid||record.state!=="running"?undefined:finishRunDirectoryV1(directory,{exitCode,...signal===undefined?{}:{signal}});
+}
+
+/** 🛑️ Closes the run of this process when a signal ends it: on SIGTERM, SIGHUP and SIGINT (when no other listener takes the signal) the record is finalized with exit code 128 plus the signal number and the signal, then the signal is raised again with its default action, so the exit status stays that of the signal. Answers the function that removes the listeners.
+ * @see ./🧪️tests/🟦️.ts */
+export function finishRunOnSignalsV1(environment:Readonly<Record<string,string|undefined>>,pid:number=process.pid):()=>void{
+ const stops:(()=>void)[]=[];
+ for(const [name,number] of [["SIGTERM",15],["SIGHUP",1],["SIGINT",2]] as const){
+  const finish=()=>{process.off(name,finish);if(process.listenerCount(name)>0)return;try{finishRunFromEnvironmentV1(environment,128+number,pid,number);}catch{}process.kill(process.pid,name);};
+  process.on(name,finish);stops.push(()=>process.off(name,finish));
+ }
+ return()=>{for(const stop of stops)stop();};
 }
 
 /** 🔍️ Projects the terminal facts a machine can prove without changing the recorded events. A pid whose birth overlaps or precedes the run is insufficient to prove that it still owns the original run. */
 export function projectRunOutcomeV1(record:ObservedRunV1,birth:(pid:number)=>ProcessStartReadV1=readProcessStartV1,bootAtMs=0):"finished"|"lost"|"unverified"{
- if(record.state==="finished")return "finished";
+ if(record.state!=="running")return "finished";
  if(!Number.isSafeInteger(record.pid)||record.pid<1)return "unverified";
  const limit=(record.startedAtMs??Infinity)+PROCESS_IDENTITY_POLICY_V1.toleranceMilliseconds;
  if(bootAtMs>limit)return "lost";
@@ -122,4 +227,64 @@ export function selectRunRecordsV1(entries:readonly RunEntryV1[],now:number,boun
   const clean=entry.record?.state==="finished"&&entry.record.exitCode===0;
   return index>=bound.keepNewest&&now-entry.newestMs>(clean?bound.maximumAgeMilliseconds:bound.failedMaximumAgeMilliseconds);
  }).map(entry=>entry.name).sort();
+}
+
+/** 🪦️ Why a running record has no owner any more, pure: its pid is gone, its pid was born after the run started (the pid was reused by another process) or the machine booted after the run started; `undefined` for a record that is not running and for an owner that lives or cannot be told (an unreadable process table never abandons). The process start time, not the pid alone, names the owner.
+ * @see ./🧪️tests/🟦️.ts */
+export function runAbandonReasonV1(record:ObservedRunV1,birth:(pid:number)=>ProcessStartReadV1=readProcessStartV1,bootAtMs=0):RunAbandonReasonV1|undefined{
+ if(record.state!=="running"||!Number.isSafeInteger(record.pid)||record.pid<1)return undefined;
+ const limit=(record.startedAtMs??Infinity)+PROCESS_IDENTITY_POLICY_V1.toleranceMilliseconds;
+ if(bootAtMs>limit)return "boot-changed";
+ const seen=birth(record.pid);
+ return seen==="gone"?"owner-gone":typeof seen==="number"&&seen>limit?"pid-reused":undefined;
+}
+
+/** 🗣️ The bilingual line `repo` prints for an abandoned run. */
+export function runAbandonedTextV1(record:Pick<RunRecordV1,"id"|"pid"|"startedAtMs"|"finishedAtMs"|"reason">,path:string,language:RunLanguageV1="both"):string{
+ const one=(lang:"en"|"de")=>handleTextV1(RUN_RECORD_TEXTS_V1,"run.abandoned",lang,{id:record.id,pid:String(record.pid),reason:handleTextV1(RUN_RECORD_TEXTS_V1,`run.abandoned.${record.reason??"owner-gone"}` as "run.abandoned.owner-gone",lang,{}),seconds:String(Math.round(((record.finishedAtMs??record.startedAtMs)-record.startedAtMs)/1000)),path});
+ return language==="both"?one("en")+" / "+one("de"):one(language);
+}
+
+/** 🪦️ Finalizes the record of a run whose owner is gone as `abandoned`: its duration up to now, the reason, the last lines of its output as `result` and the first failure found in it; the record of a run that is not running, or whose owner lives, is left as it is. Answers the finalized record, `undefined` when nothing changed. A line saying so is appended to the run output.
+ * @see ./🧪️tests/🟦️.ts */
+export function abandonRunDirectoryV1(directory:string,input:Readonly<{now?:()=>number;birth?:(pid:number)=>ProcessStartReadV1;bootAtMs?:number}>={}):RunRecordV1|undefined{
+ const record=readRunRecordV1(directory);
+ if(record===null)return undefined;
+ const reason=runAbandonReasonV1(record,input.birth,input.bootAtMs);
+ if(reason===undefined)return undefined;
+ const finishedAtMs=(input.now??Date.now)(),output=join(directory,RUN_RECORD_POLICY_V1.outputFile),failure=runFirstFailureV1(output);
+ const settled:RunRecordV1={...record,state:"abandoned",finishedAtMs,durationMs:Math.max(0,finishedAtMs-record.startedAtMs),reason,result:runResultLinesV1(output),...failure===undefined?{}:{firstFailure:failure}};
+ writeRecord(directory,settled);
+ try{appendFileSync(output,"\n"+runAbandonedTextV1(settled,directory)+"\n");}catch{}
+ return settled;
+}
+
+/** 👁️ The process table as the reaper reads it: a pid the kernel does not know is gone without any process spawn (a dead pid would otherwise cost one `ps` each), a live pid is judged by its start time. */
+export const runOwnerBirthV1=(pid:number):ProcessStartReadV1=>processPidLivenessV1(pid)==="absent"?"gone":readProcessStartV1(pid);
+
+/** 🧹️ Finalizes every run of the central folder whose owner is gone as `abandoned`, newest first; the records of runs that live or are settled are not touched. Throttled by the declared interval through the mtime of a marker file unless `force`; answers the abandoned records. A listing or a start calls it, so no record stays `running` after its process died (a kill -9, a crash, a reboot).
+ * @see ./🧪️tests/🟦️.ts */
+export function reapAbandonedRunsV1(root:string,input:Readonly<{now?:()=>number;birth?:(pid:number)=>ProcessStartReadV1;bootAtMs?:number;force?:boolean;directory?:string}>={}):readonly RunRecordV1[]{
+ const policy=RUN_RECORD_POLICY_V1,runs=input.directory??runsDirectoryV1(root),now=input.now??Date.now,birth=input.birth??runOwnerBirthV1,marker=join(runs,policy.reapMarkerFile);
+ let names:string[];
+ try{names=readdirSync(runs).filter(name=>idPattern.test(name)).sort().reverse();}catch{return [];}
+ if(input.force!==true){try{if(now()-statSync(marker).mtimeMs<policy.reapIntervalMilliseconds)return [];}catch{}}
+ const bootAtMs=input.bootAtMs??Math.round(now()-uptime()*1000),abandoned:RunRecordV1[]=[];
+ for(const name of names){
+  const folder=join(runs,name),settled=abandonRunDirectoryV1(folder,{now,birth,bootAtMs});
+  if(settled!==undefined)abandoned.push(settled);
+ }
+ try{writeFileSync(marker,"");utimesSync(marker,new Date(now()),new Date(now()));}catch{}
+ return abandoned;
+}
+
+/** 📋️ The records of the central runs folder, newest first, after the abandoned ones were finalized: what `repo runs` and the status listings show, so a dead run never reads `running`. */
+export function listRunsV1(root:string,input:Readonly<{now?:()=>number;birth?:(pid:number)=>ProcessStartReadV1;bootAtMs?:number;limit?:number;directory?:string}>={}):readonly RunRecordV1[]{
+ const runs=input.directory??runsDirectoryV1(root);
+ reapAbandonedRunsV1(root,{...input,force:true,directory:runs});
+ let names:string[];
+ try{names=readdirSync(runs).filter(name=>idPattern.test(name)).sort().reverse();}catch{return [];}
+ const rows:RunRecordV1[]=[];
+ for(const name of names.slice(0,input.limit??names.length)){const record=readRunRecordV1(join(runs,name));if(record!==null)rows.push(record);}
+ return rows;
 }

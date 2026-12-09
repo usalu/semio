@@ -4,17 +4,20 @@ import{withCompiledPrintProbeV1}from"../../🔨️modules/🖨️tectonic-templa
 import {mkdirSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {parseProbeJsonLines} from "../../🔨️modules/🧪️viz-probe/🟦️.ts";
-import {defineTestAdapter} from "@semio-tech/framework/test/adapter";
-import fixtures from "./🔣️.json";
-import customization from "./⚙️.json";
+import {defineTestAdapter,type AdapterContext} from "@semio-tech/framework/test/adapter";
+import fixtures from "./🧫️fixtures/🔣️.json";
+import customization from "./🧫️fixtures/⚙️.json";
 
 type Check = {readonly module:string;readonly name:string;readonly subject:()=>unknown;readonly oracle:()=>unknown;readonly tolerance:number};
 type Row = Record<string,string|number|null>;
 const columns:Record<string,string[]> = {pie:["startAngle","endAngle","padAngle","x","y","radius"],stack:["y0","y1"],bin:["x0","x1","count"],hexbin:["x","y","count"],beeswarm:["x","y"],jitter:["x","y"],arc:["x","y"],chord:["startAngle","endAngle","targetStartAngle","targetEndAngle","value"],sankey:["x","y","x2","y2","width"],alluvial:["x","y","x2","y2","width"],treemap:["x0","y0","x1","y1"],partition:["x0","y0","x1","y1"],pack:["x","y","radius"],force:["x","y"],tree:["x","y"],cluster:["x","y"],dag:["x","y"],bundling:["detail","order","x","y"],voronoi:["x","y"],delaunay:["x","y"],hull:["x","y"],contour:["x","y","value"],density:["x","y","value"],projection:["x","y"]};
 const polygonKinds = new Set(["voronoi","delaunay","hull","contour","density"]);
 
-function source():string {
-  const cases=[...fixtures,...customization].map(entry=>{
+type Entry = typeof fixtures[number] | typeof customization[number];
+const EVERYTHING: readonly Entry[] = [...fixtures, ...customization];
+
+function source(entries: readonly Entry[]):string {
+  const cases=entries.map(entry=>{
     const algorithm=entry.layer.layout.algorithm;
     const rows=entry.rows as Row[],cols=Object.keys(rows[0]!),options=Object.entries(entry.layer.layout.options??{}).map(([key,value])=>`${key}={${value}}`).join(",");
     return `\\SemioVizTable{${entry.name}}{${cols.join(",")}}\n`+rows.map(row=>`\\SemioVizRow{${entry.name}}{${cols.map(col=>`{${row[col]??""}}`).join(",")}}`).join("\n")+`\n\\SemioVizLayout{${algorithm}}{${entry.name}}{${entry.name}}[${options}]\n`+columns[algorithm]!.map(col=>`\\ProbeLayoutColumn{${entry.name}/${col}}{${entry.name}}{${col}}`).join("\n");
@@ -46,12 +49,12 @@ function source():string {
 `+cases.join("\n")+"\n\\SemioVizProbeEnd\n\\end{document}\n";
 }
 
-async function reference():Promise<Record<string,readonly number[]>> {
+async function reference(entries: readonly Entry[]):Promise<Record<string,readonly number[]>> {
   const [array,shape,hierarchy,network,geo,spatial,hex,flow] = await Promise.all([import("d3-array"),import("d3-shape"),import("d3-hierarchy"),import("d3-force"),import("d3-geo"),import("d3-delaunay"),import("d3-hexbin"),import("d3-sankey")]);
   const result:Record<string,readonly number[]>={};
   let scenario="";
   const put=(name:string,rows:Record<string,unknown>[])=>{for(const col of columns[name]!)result[`${scenario}/${col}`]=rows.map(row=>Number(row[col]));};
-  for(const entry of [...fixtures,...customization]){
+  for(const entry of entries){
     scenario=entry.name;
     const name=entry.layer.layout.algorithm,rows=entry.rows as Row[],opt=(entry.layer.layout.options??{}) as Record<string,string|number|boolean>,width=Number(opt.width??80),height=Number(opt.height??40),points=rows.map(row=>[Number(row[String(opt.x??"x")]),Number(row[String(opt.y??"y")])] as [number,number]);
     if(name==="pie")put(name,shape.pie<Row>().value(row=>Number(row[String(opt.value??"value")])).sort(null).sortValues(opt.sort==="descending"?array.descending:opt.sort==="ascending"?array.ascending:null).startAngle(Number(opt.startAngle??0)).endAngle(Number(opt.endAngle??2*Math.PI)).padAngle(Number(opt.padAngle??0))(rows).map(span=>({...span,x:Number(opt.cx??width/2),y:Number(opt.cy??height/2),radius:Number(opt.outerRadius??Math.min(width,height)/2)})));
@@ -102,20 +105,28 @@ async function reference():Promise<Record<string,readonly number[]>> {
 }
 
 /** ⚖️ Compiles all authored algorithms in place, then checks numeric geometry columns. */
-export async function nativeLayoutGrammarChecks(execution:PrintExecutionV1):Promise<readonly Check[]> {
-  const [records,oracle]=await Promise.all([withCompiledPrintProbeV1(execution,{version:1,kind:"probe",name:"probe.tex",source:source()},async probe=>parseProbeJsonLines(new TextDecoder("utf-8",{fatal:true}).decode(await probe.read("probe.probe.jsonl",1048576)))),reference()]);
+export async function nativeLayoutGrammarChecks(execution:PrintExecutionV1,entries:readonly Entry[]=EVERYTHING):Promise<readonly Check[]> {
+  const [records,oracle]=await Promise.all([withCompiledPrintProbeV1(execution,{version:1,kind:"probe",name:"probe.tex",source:source(entries)},async probe=>parseProbeJsonLines(new TextDecoder("utf-8",{fatal:true}).decode(await probe.read("probe.probe.jsonl",1048576)))),reference(entries)]);
   const expected=projection(oracle),actual=projection(Object.fromEntries(Object.keys(oracle).map(key=>[key,records.filter(record=>record.key===key).flatMap(record=>record.values.map(Number))])));
   return Object.entries(expected).map(([key,values])=>({module:"native-layout",name:key,subject:()=>actual[key]!,oracle:()=>values,tolerance:2e-5}));
 }
 function arraySorted(values:readonly number[]):number[]{return [...values].sort((a,b)=>a-b);}
 function projection(raw:Record<string,readonly number[]>):Record<string,readonly number[]> {
   const result=Object.fromEntries(Object.entries(raw).map(([key,values])=>[key,polygonKinds.has(key.split("/")[0]!.replace(/-controls$/,""))?arraySorted(values):values]));
-  for(const entry of [...fixtures,...customization]){
-    if(!polygonKinds.has(entry.layer.layout.algorithm))continue;
+  for(const entry of EVERYTHING){
+    if(!polygonKinds.has(entry.layer.layout.algorithm)||raw[`${entry.name}/x`]===undefined)continue;
     const fields=entry.layer.layout.algorithm==="contour"||entry.layer.layout.algorithm==="density"?["x","y","value"]:["x","y"],xs=raw[`${entry.name}/x`]!;
     const tuples=xs.map((_,index)=>fields.map(field=>raw[`${entry.name}/${field}`]![index]!)).sort((a,b)=>{for(let i=0;i<a.length;i++){const delta=Math.round(a[i]!*1e6)-Math.round(b[i]!*1e6);if(delta)return delta;}return 0;});
     result[`${entry.name}/geometry`]=tuples.flat();
   }
   return result;
 }
-export default defineTestAdapter({implementation:"typescript",scenarios:{"all-layout-kinds":{subject:async context=>withPrintExecutionV1({workspace:context.repoRoot,invocation:context.invocation,phaseControl:context.phaseControl,kind:"probe"},async execution=>({projection:Object.fromEntries((await nativeLayoutGrammarChecks(execution)).map(check=>[check.name,check.subject() as number[]]))})),oracle:async()=>({projection:projection(await reference())})}}});
+/** 📐️ The projection of one group of authored layouts: native TeX compilation as subject, independent d3 as oracle. */
+function layouts(entries: readonly Entry[]) {
+  return {
+    subject: (context: AdapterContext) => withPrintExecutionV1({ workspace: context.repoRoot, invocation: context.invocation, phaseControl: context.phaseControl, kind: "probe" }, async execution => ({ projection: Object.fromEntries((await nativeLayoutGrammarChecks(execution, entries)).map(check => [check.name, check.subject() as number[]])) })),
+    oracle: async () => ({ projection: projection(await reference(entries)) }),
+  };
+}
+
+export default defineTestAdapter({ implementation: "typescript", scenarios: { "all-layout-kinds": layouts(fixtures), "layout-customization": layouts(customization) } });

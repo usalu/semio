@@ -7,7 +7,8 @@
 import { checkScriptInvocation, readIssuedScriptProcessEnvelopeV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { withAcceptanceRecord, publishAcceptanceCheckResult, acceptanceCheckResult } from "../../../../../🦑️repo/🔨️modules/🧪️test/🎯️acceptance/📋️orchestration/🟦️.ts";
-import { adoptTimeTravelCatalogV1, timeTravelServeRequestV1, type TimeTravelPlaygroundV1 } from "./🚀️boot/🟦️.ts";
+import { timeTravelServeRequestV1, type TimeTravelPlaygroundV1 } from "./🚀️boot/🟦️.ts";
+import { adoptCatalogProjectionRootV1 } from "../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import {readBuildMode} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {loadFrameworkOsPlaygroundCatalog} from "../../../../../🦑️repo/🔨️modules/📚️library/🎮️playground/📚️catalog/🟦️.ts";
 import { ensureDevServe, devServePortV1 } from "../../🚀️local-hub/🏃️execution/🟦️.ts";
@@ -56,7 +57,7 @@ export async function runTimeTravelCli(invocation: ScriptInvocation, repoRoot: s
     async () => {
       let variant: string | null = null;
       const startServe = async () => {
-        const request = timeTravelServeRequestV1({ activated: segments.includes("--activated"), universal: universalRoute !== null, url: routeUrl(), renderer, explicit: flagValue(segments, "--variant"), scenarioVariant: scenarioDefinition?.variant, profile, port: devServePortV1(serveUrl), logPath: join(OUT, `${base}-serve.log`) }, loadFrameworkOsPlaygroundCatalog<TimeTravelPlaygroundV1>(adoptTimeTravelCatalogV1(repoRoot)));
+        const request = timeTravelServeRequestV1({ activated: segments.includes("--activated"), universal: universalRoute !== null, url: routeUrl(), renderer, explicit: flagValue(segments, "--variant"), scenarioVariant: scenarioDefinition?.variant, profile, port: devServePortV1(serveUrl), logPath: join(OUT, `${base}-serve.log`) }, loadFrameworkOsPlaygroundCatalog<TimeTravelPlaygroundV1>(adoptCatalogProjectionRootV1(repoRoot)));
         variant = request.variant;
         if (universalRoute !== null) {
           const route = new URL(universalRoute);

@@ -199,7 +199,7 @@
         let operation = semio_framework_job::Operation::new(semio_framework_job::OperationId(41), semio_framework_job::RevisionId(2), semio_framework_job::Generation(3), 5);
         let policy=semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
         let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation,operation.generation,crate::job_close_fixture::original_fixture_stock(),||Some(0),u64::MAX,1<<24);
-        let mut decoder=semio_framework_job::OriginalJobDecodeOwner::empty();
+        let stock=crate::job_close_fixture::original_fixture_stock();caller.birth_returns(stock);let mut decoder=caller.receipted_decoder(stock);
         let original_completion = ArtifactToolCompletion::<TestApp>::new();
         let original_consumer = original_completion.clone();
         let (original_payload,original_issuer) = test_retained_command_payload(original_completion).await;

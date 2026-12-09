@@ -1,0 +1,67 @@
+{
+ "version": 1,
+ "names": [
+  {
+   "key": "run @semio-tech/ui-styling-tokens:generate#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "name": "f3feb81b443993c5db7a12aa3c1bd2f785704b7990ec7de19c17c233d18b9f1a.log"
+  },
+  {
+   "key": "capacity run#6b01ccdf7efb3c1c876eac8d3b5456902177fcf645dd185821afbf5961237219",
+   "name": "01052ac13ffbda20fe2484410fa1523b55154ae847787ae609d5e4028d653ee7.log"
+  },
+  {
+   "key": "café#é/id-1",
+   "name": "ab00b8d12b4c7c8422fa6c1527d128cf837601802913d42674f7d9dfece0622a.log"
+  },
+  {
+   "key": "",
+   "name": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.log"
+  }
+ ],
+ "tails": [
+  {
+   "text": "",
+   "lines": 3,
+   "tail": ""
+  },
+  {
+   "text": "a\nb\n",
+   "lines": 3,
+   "tail": "a\nb"
+  },
+  {
+   "text": "1\n2\n3\n4\n5\n",
+   "lines": 2,
+   "tail": "4\n5"
+  },
+  {
+   "text": "1\n\n\n",
+   "lines": 5,
+   "tail": "1"
+  },
+  {
+   "text": "x\r\ny\r\nz",
+   "lines": 2,
+   "tail": "y\nz"
+  }
+ ],
+ "chunks": {
+  "appended": [
+   "one\ntw",
+   "o\nthr",
+   "ee"
+  ],
+  "emitted": [
+   [
+    "one"
+   ],
+   [
+    "two"
+   ],
+   []
+  ],
+  "flushed": [
+   "three"
+  ]
+ }
+}

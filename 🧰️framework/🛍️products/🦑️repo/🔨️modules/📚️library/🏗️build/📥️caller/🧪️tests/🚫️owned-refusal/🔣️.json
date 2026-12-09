@@ -1,0 +1,13 @@
+{
+  "root": "live",
+  "tokens": {"live": "/work/live", "lane": "/work/lane", "other": "/work/other"},
+  "base": {"tool": "nx", "buildMode": "prototype", "workspaceRoot": "live", "codeRoot": "live", "arguments": ["repo", "run", "a:b"], "selection": ["repo", "run", "a:b"], "launches": [["repo", "run", "a:b"]], "native": {"artifactDirectory": "live", "transport": {"maximumBytes": 1, "maximumLines": 1}, "child": {"maximumElapsedMilliseconds": 1}, "network": {"offline": true}}},
+  "rows": [
+    {"id": "repo-build-caller", "patch": [], "key": null},
+    {"id": "snapshot-caller-of-this-original", "patch": [{"op": "replace", "path": "/workspaceRoot", "value": "lane"}, {"op": "add", "path": "/originalRoot", "value": "live"}], "key": null},
+    {"id": "nx-task-caller", "patch": [{"op": "remove", "path": "/tool"}, {"op": "replace", "path": "/arguments", "value": ["nx", "run", "a:b"]}, {"op": "replace", "path": "/selection", "value": ["nx", "run", "a:b"]}], "key": "caller.first-argument-refused", "named": ["nx"]},
+    {"id": "repo-caller-without-tool", "patch": [{"op": "remove", "path": "/tool"}], "key": "caller.schema-refused", "named": ["/tool"]},
+    {"id": "repo-caller-of-another-checkout", "patch": [{"op": "replace", "path": "/workspaceRoot", "value": "other"}], "key": "caller.checkout-refused", "named": ["live", "other"]},
+    {"id": "snapshot-caller-of-another-original", "patch": [{"op": "replace", "path": "/workspaceRoot", "value": "lane"}, {"op": "add", "path": "/originalRoot", "value": "other"}], "key": "caller.checkout-refused", "named": ["live", "lane", "other"]}
+  ]
+}

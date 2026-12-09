@@ -73,14 +73,45 @@ fn pointer_argument(args: Option<&DslValue>, direct: &str, chunks: &str) -> Resu
     }
 }
 
+/// 🔤️ Value encoding of a JSON source text that parses into the inserted or set value.
+pub const JSON_VALUE_ENCODING: &str = "json";
+/// 🏷️ Value encoding of a typed XML element name that becomes a new empty element.
+pub const XML_ELEMENT_NAME_VALUE_ENCODING: &str = "xml-element-name";
+/// 🏷️ Value encoding of a typed XML attribute name that becomes a new attribute with an empty value.
+pub const XML_ATTRIBUTE_NAME_VALUE_ENCODING: &str = "xml-attribute-name";
+/// 📝️ Value encoding of typed text that becomes a new XML text node.
+pub const XML_TEXT_VALUE_ENCODING: &str = "xml-text";
+
+fn xml_name(name: &str) -> Result<&str, Fault> {
+    let name = name.trim();
+    let admitted = !name.is_empty() && !name.starts_with(|first: char| first.is_ascii_digit() || matches!(first, '-' | '.')) && !name.chars().any(|character| character.is_whitespace() || character.is_control() || matches!(character, '<' | '>' | '&' | '"' | '\'' | '=' | '/' | '!' | '?' | '[' | ']'));
+    admitted.then_some(name).ok_or_else(|| edit_fault("stdio.snapshot-edit.invalid-name", "an XML name must not be empty or contain whitespace or markup characters"))
+}
+
+fn xml_element_template(name: &str) -> DslValue {
+    DslValue::Object(vec![("kind".into(), DslValue::String("element".into())), ("name".into(), DslValue::String(name.into())), ("attrs".into(), DslValue::Array(Vec::new())), ("children".into(), DslValue::Array(Vec::new()))])
+}
+
+fn xml_attribute_template(name: &str) -> DslValue {
+    DslValue::Object(vec![("name".into(), DslValue::String(name.into())), ("value".into(), DslValue::String(String::new()))])
+}
+
+fn xml_text_template(text: &str) -> DslValue {
+    DslValue::Object(vec![("kind".into(), DslValue::String("text".into())), ("text".into(), DslValue::String(text.into()))])
+}
+
 pub fn snapshot_edit_event_from_action(action: &str, args: Option<&DslValue>) -> Result<Option<SnapshotEditEvent>, Fault> {
     let json_value = || -> Result<DslValue, Fault> {
         let value = argument(args, "value")?;
-        if matches!(argument(args, "valueEncoding"), Ok(DslValue::String(encoding)) if encoding == "json") {
-            let DslValue::String(source) = value else { return Err(edit_fault("stdio.snapshot-edit.argument-type", "a JSON-encoded control value must be text")) };
-            return parse_snapshot_json(source).map_err(snapshot_edit_fault);
+        let Ok(DslValue::String(encoding)) = argument(args, "valueEncoding") else { return Ok(value.clone()) };
+        let DslValue::String(text) = value else { return Err(edit_fault("stdio.snapshot-edit.argument-type", "an encoded control value must be text")) };
+        match encoding.as_str() {
+            JSON_VALUE_ENCODING => parse_snapshot_json(text).map_err(snapshot_edit_fault),
+            XML_ELEMENT_NAME_VALUE_ENCODING => xml_name(text).map(xml_element_template),
+            XML_ATTRIBUTE_NAME_VALUE_ENCODING => xml_name(text).map(xml_attribute_template),
+            XML_TEXT_VALUE_ENCODING => Ok(xml_text_template(text)),
+            _ => Ok(value.clone()),
         }
-        Ok(value.clone())
     };
     let event = match action {
         SET_SNAPSHOT_VALUE_ACTION_ID => SnapshotEditEvent::SetValue { path: pointer_argument(args, "path", "pathChunks")?, value: json_value()? },
@@ -113,7 +144,7 @@ pub fn snapshot_edit_commands() -> Vec<semio_plugin::CommandDefinition> {
     let path_chunks = || ActionArgDef::text_list("pathChunks", LocalizedLabel::native("Path Chunks", "Pfadsegmente"));
     let value = || ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required();
     let encoding = || ActionArgDef::text("valueEncoding", LocalizedLabel::native("Value Encoding", "Wertkodierung"));
-    let mutation = |id, en, de, args| semio_plugin::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args);
+    let mutation = |id, en, de, args| semio_plugin::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args).with_in_palette(false);
     vec![
         mutation(SET_SNAPSHOT_VALUE_ACTION_ID, "Set Value", "Wert setzen", vec![path(), path_chunks(), value(), encoding()]),
         mutation(INSERT_SNAPSHOT_VALUE_ACTION_ID, "Insert Value", "Wert einfügen", vec![path(), path_chunks(), value(), encoding()]),

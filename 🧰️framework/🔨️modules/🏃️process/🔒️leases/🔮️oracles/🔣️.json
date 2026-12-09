@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🔐️ The physical lease tier's contribution to the repository test platform: references that state, independently of the repository's own code, what a descriptor transfer leaves open and what the kernel's file lock does.",
+  "oracles": [
+    {
+      "id": "python-sqlite3",
+      "kind": "third-party-cli",
+      "ecosystem": "native",
+      "package": "python",
+      "version": "3.13",
+      "source": {
+        "repository": "https://github.com/python/cpython",
+        "license": "PSF-2.0"
+      },
+      "engine": {
+        "family": "cpython",
+        "implementation": "CPython 3.13 sqlite3 module (the SQLite library) evaluating the descriptor ledger as SQL",
+        "version": "3.13"
+      },
+      "capabilities": [
+        "physical-descriptor-custody"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "PSF-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "homepage": "https://www.python.org",
+      "rationale": "The ledger rule of a refused descriptor transfer (opened, closed, retained) is restated as one SQL expression that SQLite evaluates; the subject must report the same counts from the real descriptor calls.",
+      "hostImplementation": "typescript",
+      "executables": [
+        "python3"
+      ]
+    },
+    {
+      "id": "python-fcntl-flock",
+      "kind": "third-party-cli",
+      "ecosystem": "native",
+      "package": "python",
+      "version": "3.13",
+      "source": {
+        "repository": "https://github.com/python/cpython",
+        "license": "PSF-2.0"
+      },
+      "engine": {
+        "family": "cpython",
+        "implementation": "CPython 3.13 fcntl.flock (the operating system advisory lock)",
+        "version": "3.13"
+      },
+      "capabilities": [
+        "physical-kernel-lock"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "PSF-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "homepage": "https://www.python.org",
+      "rationale": "An independent process takes the same kind of advisory lock through the C library of the interpreter, so a lock the repository claims to hold is checked by another implementation of the kernel contract.",
+      "hostImplementation": "typescript",
+      "executables": [
+        "python3"
+      ]
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": [],
+  "oracleHostPackages": []
+}

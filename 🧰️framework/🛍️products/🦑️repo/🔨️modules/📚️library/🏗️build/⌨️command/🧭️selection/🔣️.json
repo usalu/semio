@@ -9,7 +9,6 @@
     "utility": "🧰️utility/🟦️.ts",
     "cache": "💾️cache/🟦️.ts",
     "cache-ledger": "💾️cache/📋️ledger/🟦️.ts",
-    "cargo": "🦀️cargo/🟦️.ts",
     "task": "🏃️task/🟦️.ts"
   },
   "graph": {
@@ -37,7 +36,6 @@
   },
   "capped": {
     "kinds": [
-      "cargo",
       "cache",
       "cache-ledger"
     ]
@@ -270,7 +268,7 @@
         "--",
         "check"
       ],
-      "kind": "cargo"
+      "kind": "runtime"
     },
     {
       "args": [
@@ -281,7 +279,7 @@
         "--",
         "test"
       ],
-      "kind": "cargo"
+      "kind": "runtime"
     },
     {
       "args": [

@@ -4,6 +4,10 @@ import type{NativeStorageVerificationSnapshotV1,NativeStorageVerificationTimingV
 /** 🧷️ Requires the defining loaded Source and policy epoch. */
 export function requireCurrentInferenceInventoryReuseV1():void;
 /** 📋️ Captures only inert finite inventory reference names. */
+/** 📏️ The owners a captured document names (the members of its `projects` record, or its own members). */
+export function inferenceReferenceOwnersV1(value:unknown):number;
+/** 📐️ The value and text capacities of one capture of `owners` owners. */
+export function inferenceReferenceCapacitiesV1(owners:number):Readonly<{values:number;textBytes:number}>;
 export function captureInferenceInventoryReferencesV1(value:unknown):readonly string[];
 /** 🧮️ Bounds the next cohort using only the defining private policies. */
 export function admitInferenceInventoryCohortV1(usedBytes:number,records:number,maximumBytes?:number):number;

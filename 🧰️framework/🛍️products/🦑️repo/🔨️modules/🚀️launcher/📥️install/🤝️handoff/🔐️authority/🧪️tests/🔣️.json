@@ -1,0 +1,172 @@
+[
+  {
+    "name": "base",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "keys in another order",
+    "registry": "{\"languages\": [\"en\", \"de\"], \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"selected\": \"bun\", \"contract\": 1}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "indented",
+    "registry": "{\n    \"contract\": 1,\n    \"selected\": \"bun\",\n    \"runtimes\": {\n        \"bun\": {\n            \"version\": \"1.4.2\",\n            \"distributions\": [\n                {\n                    \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n                    \"bytes\": 123\n                }\n            ]\n        }\n    },\n    \"implementation\": {\n        \"version\": {\n            \"file\": \"package.json\",\n            \"key\": \"version\"\n        },\n        \"entries\": {\n            \"build\": {\n                \"script\": \"door.ts\",\n                \"prefix\": [\n                    \"repo\"\n                ]\n            },\n            \"workspace\": {\n                \"script\": \"script.ts\",\n                \"prefix\": []\n            }\n        }\n    },\n    \"messages\": {\n        \"ready\": {\n            \"en\": \"Ready\",\n            \"de\": \"Bereit\"\n        }\n    },\n    \"languages\": [\n        \"en\",\n        \"de\"\n    ]\n}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "surrounding blanks",
+    "registry": " \n{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}\n ",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "texts languages and restart are not authority",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready now\", \"de\": \"Bereit\"}}, \"languages\": [\"de\", \"en\", \"fr\"], \"restart\": {\"policy\": \"x\"}}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "runtime archive pin changes",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}],\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "implementation entry changes",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"other.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"other.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "contract changes",
+    "registry": "{\"contract\": 2, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":2,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "selected runtime changes",
+    "registry": "{\"contract\": 1, \"selected\": \"node\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"}},\"selected\":\"node\"}"
+  },
+  {
+    "name": "implementation missing",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "entries missing",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "runtimes missing",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "root is a list",
+    "registry": "[]",
+    "canonical": null
+  },
+  {
+    "name": "duplicate key",
+    "registry": "{\"contract\": 1, \"contract\": 2, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "duplicate key in a text",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"en\": \"Ok\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "fraction in authority",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}], \"maximum\": 1.5}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "exponent in authority",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 1e2}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "negative zero in authority",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": -0}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "leading zero",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 0123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "fraction outside authority is only skipped",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}, \"ratio\": 0.5}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "trailing comma",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"],}",
+    "canonical": null
+  },
+  {
+    "name": "trailing garbage",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]} x",
+    "canonical": null
+  },
+  {
+    "name": "empty",
+    "registry": "",
+    "canonical": null
+  },
+  {
+    "name": "byte order mark",
+    "registry": "﻿{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "escaped characters",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}], \"note\": \"café 😀 \\\\ \\\" / \\u0001\"}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"note\":\"café 😀 \\\\ \\\" / \\u0001\",\"version\":\"1.4.2\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "escapes written out",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"\\u0031\\u002e4.2\\/\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2/\"}},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "lone high surrogate",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"\\ud800\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "lone low surrogate",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"\\udc00\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "raw control character in a string",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1\u00014\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "unknown escape",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"\\q\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "sorted by utf-8 bytes",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}, \"é\": 1, \"z\": 2, \"B\": 3}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"B\":3,\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"},\"z\":2,\"é\":1},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "nesting within the bound",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}, \"deep\": [[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": "{\"contract\":1,\"entries\":{\"build\":{\"prefix\":[\"repo\"],\"script\":\"door.ts\"},\"workspace\":{\"prefix\":[],\"script\":\"script.ts\"}},\"runtimes\":{\"bun\":{\"distributions\":[{\"bytes\":123,\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"version\":\"1.4.2\"},\"deep\":[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]},\"selected\":\"bun\"}"
+  },
+  {
+    "name": "nesting beyond the bound",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}, \"deep\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  },
+  {
+    "name": "nesting beyond the bound outside authority",
+    "registry": "{\"contract\": 1, \"selected\": \"bun\", \"runtimes\": {\"bun\": {\"version\": \"1.4.2\", \"distributions\": [{\"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bytes\": 123}]}}, \"implementation\": {\"version\": {\"file\": \"package.json\", \"key\": \"version\"}, \"entries\": {\"build\": {\"script\": \"door.ts\", \"prefix\": [\"repo\"]}, \"workspace\": {\"script\": \"script.ts\", \"prefix\": []}}}, \"messages\": {\"ready\": {\"en\": \"Ready\", \"de\": \"Bereit\"}, \"deep\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}, \"languages\": [\"en\", \"de\"]}",
+    "canonical": null
+  }
+]

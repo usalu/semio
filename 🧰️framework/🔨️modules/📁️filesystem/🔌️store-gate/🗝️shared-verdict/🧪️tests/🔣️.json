@@ -1,0 +1,16 @@
+{
+  "sharedVerdictMilliseconds": 5000,
+  "fileNames": [
+    { "store": "/Volumes/semio-store", "file": "_Volumes_semio_store.json" },
+    { "store": "C:\\Users\\a b\\store", "file": "C_Users_a_b_store.json" }
+  ],
+  "adoption": [
+    { "name": "fresh ok verdict is never adopted because consent belongs to the asking process", "access": "ok", "ageMilliseconds": 0, "adopted": false },
+    { "name": "fresh waiting-for-consent verdict is adopted", "access": "waiting-for-consent", "ageMilliseconds": 0, "adopted": true },
+    { "name": "fresh stalled verdict is adopted so no process waits again", "access": "stalled", "ageMilliseconds": 4999, "adopted": true },
+    { "name": "verdict at the limit is probed again", "access": "stalled", "ageMilliseconds": 5000, "adopted": false },
+    { "name": "verdict from the future is not adopted", "access": "stalled", "ageMilliseconds": -1, "adopted": false },
+    { "name": "unknown is never adopted", "access": "unknown", "ageMilliseconds": 10, "adopted": false },
+    { "name": "damaged access is never adopted", "access": "bogus", "ageMilliseconds": 10, "adopted": false }
+  ]
+}

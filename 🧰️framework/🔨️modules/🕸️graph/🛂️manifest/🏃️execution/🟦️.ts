@@ -1,4 +1,4 @@
-import {runAdmittedCargoTestsV1 as runCargoTestsV1,runAdmittedCargoLintV1 as runCargoLintV1} from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runNativeCargoTestsV1, runNativeCargoLintV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { runOwnedCommand } from "../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { buildBudgetMs, cmdBudgetMs } from "../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { resolveTestLevel } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
@@ -19,14 +19,14 @@ import { runtimeTestArgumentsV1 } from "../../../⚙️runtime/🚀️process/�
 
 export class GenerateScript extends BundleScript {
   async run(): Promise<void> {
-    const root = this.repoRoot;
-    const outDir = join(this.root, "..", "..", "🤖️generated");
+    const root = this.preparationRoot;
+    const outDir = this.preparationCheckoutPath(join(this.root, "..", "..", "🤖️generated"));
     const read = (path: string): string => {
       const bytes = readFileSync(path);
       observeCargoPreparationInputV1(path, "file", bytes);
       return bytes.toString("utf8");
     };
-    const catalog = readGraphOutputCatalog(join(this.root, "../../🛂️manifest/📇️outputs.json"), read);
+    const catalog = readGraphOutputCatalog(this.preparationCheckoutPath(join(this.root, "../../🛂️manifest/📇️outputs.json")), read);
     const rendered = renderGraphArtifacts(root, outDir, catalog, true, { read, observe: (path, kind, suffix) => observeCargoPreparationInputV1(path, kind, undefined, suffix) });
     writeGraphArtifacts(outDir, rendered.artifacts);
     for (const artifact of rendered.artifacts) observeCargoPreparationOutputV1(artifact.path, artifact.content);
@@ -84,7 +84,7 @@ export class TestScript extends BundleScript {
     const sourcePhase=createRequestedIssuedResourceControlV1(phaseControl,cmdBudgetMs());
     await runOwnedCommand(runtimeExecutableV1(), runtimeTestArgumentsV1([resolve(this.root, "../../🧪️tests/🧩️suite/🟦️.ts")]), this.repoRoot, "tool:owner", 0, {deadline:sourcePhase,env:scriptInvocationEnvironment(this.invocation,process.env),signal:sourcePhase.signal});
     checkResourceLeaseControl(sourcePhase);
-    await runCargoTestsV1({ manifestPath: resolve(this.repoRoot, "🧰️framework/Cargo.toml"), packages: GRAPH_PACKAGES, cwd: this.root, extraArgs: rest }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,phaseControl);
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.repoRoot, "🧰️framework/Cargo.toml"), packages: GRAPH_PACKAGES, cwd: this.root, extraArgs: rest });
   }
 }
 
@@ -94,7 +94,7 @@ export class LintScript extends BundleScript {
     const phaseControl=createIssuedResourceControlV1(this.invocation,"graph:lint",0);
     const { readCargoTestPolicyV1 } = await import("../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts");
     checkResourceLeaseControl(phaseControl);
-    await runCargoLintV1({manifestPath:resolve(this.repoRoot,"🧰️framework/Cargo.toml"),packages:GRAPH_PACKAGES,cwd:this.root,extraArgs:segments},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,phaseControl);
+    await runNativeCargoLintV1({manifestPath:resolve(this.repoRoot,"🧰️framework/Cargo.toml"),packages:GRAPH_PACKAGES,cwd:this.root,extraArgs:segments});
   }
 }
 

@@ -37,8 +37,8 @@ async fn decode_pathmap(bytes: &[u8]) -> Result<DslValue, DbError> {
 /// instead hand-rolls `serde_json::to_vec` produces bytes `decode_pathmap` cannot read (it expects
 /// `store::pack_rt`'s binary encoding, not raw JSON text), which is exactly the "wire error:
 /// truncated" bug this function exists to make structurally impossible to repeat.
-pub async fn encode_pathmap_json(value: &serde_json::Value) -> Result<Vec<u8>, DbError> {
-    Ok(encode_pathmap(&semio_framework_value::DslValue::from(value)).await)
+pub async fn encode_pathmap_json(value: &serde_json::Value) -> Result<protocol::CausalPayload, DbError> {
+    encode_pathmap_payload(&semio_framework_value::DslValue::from(value)).await
 }
 
 /// 🧰️ Inverse of `encode_pathmap_json` — also the general "read back one stored/queried

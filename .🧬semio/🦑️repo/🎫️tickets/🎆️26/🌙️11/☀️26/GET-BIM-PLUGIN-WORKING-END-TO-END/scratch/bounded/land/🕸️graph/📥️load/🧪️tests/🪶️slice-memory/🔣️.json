@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "rowPool": {
+    "rows": 20000,
+    "duplicateEvery": 4,
+    "pathCharacters": [
+      150,
+      450
+    ],
+    "maximumOverheadBytesPerRow": 360,
+    "maximumBytesPerRow": [
+      1500,
+      2600
+    ]
+  },
+  "memoRows": {
+    "rows": 50000,
+    "pathCharacters": 150,
+    "maximumHotBytesPerRow": 80,
+    "maximumColdBytesPerRow": 700,
+    "maximumColdShareOfObjects": 0.7
+  },
+  "witnessLoad": {
+    "nodes": 3000,
+    "typedRowsPerNode": 10,
+    "maximumRetainedBytesPerTypedRow": 32
+  },
+  "registry": {
+    "owners": 3000,
+    "reads": 5,
+    "maximumAddedCopies": 0.25
+  },
+  "machineLocalMemo": {
+    "directories": 400,
+    "filesPerDirectory": 150,
+    "maximumRetainedBytesPerFile": 16
+  },
+  "firstOwner": {
+    "owner": 0,
+    "stride": 40,
+    "maximumMegabytes": 360,
+    "maximumReleasedMegabytes": 310,
+    "maximumObjects": 1900000
+  },
+  "ownerSeries": {
+    "owner": 0,
+    "stride": 40,
+    "owners": 4,
+    "maximumFirstMegabytes": 850,
+    "maximumLastMegabytes": 1024,
+    "maximumGrowthAfterSecondMegabytesPerOwner": 40,
+    "maximumReleasedMegabytes": 900
+  }
+}

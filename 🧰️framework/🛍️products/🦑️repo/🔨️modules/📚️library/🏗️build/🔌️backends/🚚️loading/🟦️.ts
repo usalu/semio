@@ -1,5 +1,6 @@
 import type {BuildBackendV1} from "../🟦️.ts";
 import {buildBackendRowV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const loaded=new Map<string,Promise<BuildBackendV1>>();
 let verified:Promise<unknown>|undefined;
@@ -14,7 +15,7 @@ export async function loadBuildBackendV1(id:string):Promise<BuildBackendV1>{
  let pending=loaded.get(row.id);
  if(!pending){
   pending=import(new URL(row.module,new URL("../🟦️.ts",import.meta.url)).href).then((module:{backend?:BuildBackendV1})=>{
-   if(!module.backend||module.backend.id!==row.id)throw Error(`Build backend module ${row.module} must export backend with id ${row.id}`);
+   if(!module.backend||module.backend.id!==row.id)throw refuseBuildV1("invalid","backends.build-backend-module-must-export-backend-with",{module:String(row.module),id:String(row.id)});
    return module.backend;
   });
   loaded.set(row.id,pending);

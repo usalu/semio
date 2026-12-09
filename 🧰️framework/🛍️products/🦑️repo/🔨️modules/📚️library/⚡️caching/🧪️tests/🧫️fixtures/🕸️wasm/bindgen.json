@@ -46,6 +46,11 @@
       "expected": null
     }
   ],
+  "diagnostics": [
+    {"name": "unavailable", "exists": false, "status": null, "output": "", "expected": "unavailable / nicht vorhanden"},
+    {"name": "failed probe", "exists": true, "status": 1, "output": "", "expected": "probe failed / Prüfung fehlgeschlagen (1)"},
+    {"name": "mismatched version", "exists": true, "status": 0, "output": "wasm-bindgen 0.2.126\n", "expected": "version mismatch / Versionsabweichung: wasm-bindgen 0.2.126"}
+  ],
   "matches": [
     {
       "output": "wasm-bindgen 0.2.129\n",

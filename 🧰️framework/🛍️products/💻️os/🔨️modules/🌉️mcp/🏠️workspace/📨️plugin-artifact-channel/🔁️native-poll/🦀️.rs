@@ -84,12 +84,17 @@ pub(super) fn poll_turn<T>(poll: &mut NativePoll, purpose: PollPurpose, events: 
         let source = EventJsonSource(ordinary);
         let input = poll.event_input(&source, page).map_err(|error| PluginArtifactChannel::not_wired("guest poll input", error))?;
         let input = std::pin::pin!(input);
+        if std::env::var_os("SEMIO_LOAD_TRACE").is_some() { let (nodes, bytes) = NativePoll::json_shape(input.as_ref().get_ref()); eprintln!("[load-trace] poll-input nodes={nodes} json-bytes~={bytes}"); }
         let mut result = None;
         let mut steps_since_yield = 0;
+        let mut drive_steps = 0_u64;
         loop {
             scope.checkpoint()?;
+            drive_steps += 1;
             let status = poll.drive_step(input.as_ref(), &mut |output, _, _| {
                 if let Some(receive) = receive.take() {
+                    if std::env::var_os("SEMIO_LOAD_TRACE_RESULT").is_some() { eprintln!("[load-trace] turn-result {:?}", output.result); }
+                    if std::env::var_os("SEMIO_LOAD_TRACE").is_some() { eprintln!("[load-trace] turn-output effects={} ui-patches-debug-bytes={} result-debug-bytes={} status={:?}", output.result.effects.len(), format!("{:?}", output.result.ui_patches).len(), format!("{:?}", output.result).len(), output.result.status); }
                     result = Some(match &output.result.status {
                         semio_framework::kernel::TurnStatus::Faulted(detail) => Err(decode_guest_fault(detail)),
                         _ => receive(&output.result),
@@ -99,6 +104,7 @@ pub(super) fn poll_turn<T>(poll: &mut NativePoll, purpose: PollPurpose, events: 
             });
             match status {
                 GuestPollSessionStatus::Complete => {
+                    if std::env::var_os("SEMIO_LOAD_TRACE").is_some() { eprintln!("[load-trace] poll-turn drive_steps={drive_steps} events={} event-debug-bytes={} {}", events.len(), format!("{events:?}").len(), poll.pending_diagnostic()); if let Some(line) = poll.take_stage_profile() { eprintln!("[load-trace] {line}"); } }
                     if let Some(bytes) = poll.take_actor_fault_bytes() {
                         if result.is_some() { return Err(PluginArtifactChannel::not_wired("guest failure", "turn returned both a kernel output and an actor failure")); }
                         actor_failure::retry_lifecycle(&bytes, matches!(purpose, PollPurpose::Lifecycle).then_some(events))?;

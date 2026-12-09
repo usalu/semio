@@ -1,0 +1,55 @@
+{
+  "doc": "Mode tool shortcuts: the active mode's tools resolve a bare keydown to the first declared tool whose keys chord matches, unless a control owns the key. Language-neutral; consumed by the TS vitest suite (and mirrorable by the wgpu shell).",
+  "app": {
+    "tools": [
+      { "id": "select", "keys": "v" },
+      { "id": "brush", "keys": "b" },
+      { "id": "brushAlias", "keys": "b" },
+      { "id": "append", "keys": "a" },
+      { "id": "chorded", "keys": "shift+x" },
+      { "id": "multi", "keys": "q, w" },
+      { "id": "unbound" },
+      { "id": "pickOther", "keys": "v" }
+    ],
+    "modes": [
+      { "id": "paint", "tools": ["select", "brush", "brushAlias", "chorded", "multi", "unbound"] },
+      { "id": "table", "tools": ["pickOther", "append", "select"] },
+      { "id": "empty", "tools": [] }
+    ]
+  },
+  "cases": [
+    { "name": "bare key activates the tool", "mode": "paint", "event": { "key": "v" }, "focus": "none", "expected": "select" },
+    { "name": "uppercase key (caps lock) still matches", "mode": "paint", "event": { "key": "B" }, "focus": "none", "expected": "brush" },
+    { "name": "duplicate keys in one mode resolve to the first declared", "mode": "paint", "event": { "key": "b" }, "focus": "none", "expected": "brush" },
+    { "name": "mode switch remaps the same key", "mode": "table", "event": { "key": "v" }, "focus": "none", "expected": "pickOther" },
+    { "name": "a key of a tool outside the active mode does nothing", "mode": "paint", "event": { "key": "a" }, "focus": "none", "expected": null },
+    { "name": "table mode owns its own key", "mode": "table", "event": { "key": "a" }, "focus": "none", "expected": "append" },
+    { "name": "a mode without tools resolves nothing", "mode": "empty", "event": { "key": "v" }, "focus": "none", "expected": null },
+    { "name": "unknown mode resolves nothing", "mode": "ghost", "event": { "key": "v" }, "focus": "none", "expected": null },
+    { "name": "tool without keys never matches", "mode": "paint", "event": { "key": "u" }, "focus": "none", "expected": null },
+    { "name": "second chord of a list matches", "mode": "paint", "event": { "key": "w" }, "focus": "none", "expected": "multi" },
+    { "name": "declared modifier chord matches", "mode": "paint", "event": { "key": "X", "shiftKey": true }, "focus": "none", "expected": "chorded" },
+    { "name": "declared modifier chord needs its modifier", "mode": "paint", "event": { "key": "x" }, "focus": "none", "expected": null },
+    { "name": "ctrl suppresses a bare shortcut", "mode": "paint", "event": { "key": "v", "ctrlKey": true }, "focus": "none", "expected": null },
+    { "name": "meta suppresses a bare shortcut", "mode": "paint", "event": { "key": "v", "metaKey": true }, "focus": "none", "expected": null },
+    { "name": "alt suppresses a bare shortcut", "mode": "paint", "event": { "key": "v", "altKey": true }, "focus": "none", "expected": null },
+    { "name": "shift suppresses a bare shortcut", "mode": "paint", "event": { "key": "V", "shiftKey": true }, "focus": "none", "expected": null },
+    { "name": "text input owns the key", "mode": "paint", "event": { "key": "v" }, "focus": "input", "expected": null },
+    { "name": "textarea owns the key", "mode": "paint", "event": { "key": "v" }, "focus": "textarea", "expected": null },
+    { "name": "contenteditable owns the key", "mode": "paint", "event": { "key": "v" }, "focus": "contenteditable", "expected": null },
+    { "name": "editing table cell (textbox role) owns the key", "mode": "table", "event": { "key": "a" }, "focus": "textbox", "expected": null },
+    { "name": "composition owns the key", "mode": "paint", "event": { "key": "v", "isComposing": true }, "focus": "none", "expected": null },
+    { "name": "a focused button lets the key through", "mode": "paint", "event": { "key": "v" }, "focus": "button", "expected": "select" },
+    { "name": "a combobox keeps its typeahead", "mode": "paint", "event": { "key": "v" }, "focus": "combobox", "expected": null },
+    { "name": "a non-editing grid cell lets the key through", "mode": "table", "event": { "key": "a" }, "focus": "gridcell", "expected": "append" }
+  ],
+  "chords": [
+    { "chord": "v", "event": { "key": "v" }, "matches": true },
+    { "chord": "v", "event": { "key": "v", "ctrlKey": true }, "matches": false },
+    { "chord": "shift+x", "event": { "key": "X", "shiftKey": true }, "matches": true },
+    { "chord": "shift+x", "event": { "key": "x" }, "matches": false },
+    { "chord": "mod+z", "event": { "key": "z", "metaKey": true }, "matches": true },
+    { "chord": "mod+z", "event": { "key": "z" }, "matches": false },
+    { "chord": "space", "event": { "key": " " }, "matches": true }
+  ]
+}

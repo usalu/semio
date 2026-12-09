@@ -8,6 +8,11 @@
       "const": {
         "version": 1,
         "directory": "generation",
+        "exports": {
+          "purpose": "dependency-exports-attestation",
+          "receiptSuffix": ".exports.json",
+          "maximumReceiptBytes": 4096
+        },
         "adopt": {
           "purpose": "dependency-adopt-receipt",
           "receiptSuffix": ".adopt.json",
@@ -117,6 +122,38 @@
           "$ref": "#/$defs/AdoptRuntime"
         },
         "installed": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256"
+        }
+      }
+    },
+    "ExportsAttestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "purpose",
+        "generation",
+        "installed",
+        "mappingsSha256",
+        "sha256"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "purpose": {
+          "const": "dependency-exports-attestation"
+        },
+        "generation": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "installed": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "mappingsSha256": {
           "$ref": "#/$defs/Sha256"
         },
         "sha256": {

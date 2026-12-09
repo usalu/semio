@@ -1,0 +1,43 @@
+9428005dff25e5299ac80dc975527d7c60a716db4c9c8318f9b253d4ceed052a  🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+d1b87c077f2674c48ab1d404df9e68a5a31abb19e5ecca9f5863beb3887a5342  🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json
+3b8cd37429f2cf9cc3349b5ff0fe5e57b6352aa74e7bb61cbd74046080665f4f  🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+d3c25755bf22551542ca343ccf4286b4d976f648646bcca8deca53637a215eec  🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+4111fe2cb1b9fdd7aa79f81a418de9971123a7bfa6fd306bcac908ae940dd3e8  🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚑️priority/🟦️.ts
+63655b6d931cf3c6cbe8bcbe721e0cefa39903f3c6ea1037574d50fa2ad69718  🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts
+a31effa4974a836d439a6ed29c92b6ddb520b0bffefac15ef0d33fe75f801d10  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+55fecc9e4a0b46a798288ebec51670264abfc2ebf3e9be0e6caeabc930d86c10  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+e13eee33e0da12f34a22bc89438b9dfffd2c8f4cd815e728d6b2ce00dd83872e  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts
+ed63a6974d8b608bf57249b78e32ce87f0a8c4a756b499ea607ae36b102d7416  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+443345a247901c20c8ebe051c7b05dad7ab6439bc153f527aa11657c2b2c1948  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts
+7c68f5e47fd2b23f14bba65a0e5229513c0103abb3023c05b71de2773b110ac6  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+f27dd0d2f5325756fad066d576274b0397fe2bd58cc328cfb217928295e8bd17  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts
+03455ab96766a5a436b3550d7c7b2080f46aab1924e039c5aaa38476d7ccd141  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts
+0ead16d695babedf7694d04f84cea0999054c7ab1180dbfc4b78c1df1c7af7da  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts
+86f1f535a99ecbe259315aea2313a1086b636ef4a443e6dbcd245435d0834753  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts
+780a0ec8764f31c43f120db8ad0c4a7aa3004dd339a9b6506e5f48e3144fbaa4  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts
+d8978ba73d66e5a6e6340409e0f5a1dc3c744a4393951b934dce512c0dfc6bfc  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+675acfbbc9ac151e94e0e36b29d7db84a86daead2d962a7ba0a7dcbf6832abe7  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+f1945e9191d25d1c9c01afe7b179bbe05d37f5675e80c87fa82f0aa634a254f0  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts
+7514b7500bf37751e5cc04e11f180a17bd7642230a30b93640a19c2a78c6e064  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts
+98ce7b4301b6d4fa20ae6a1008f87da1099b5b0f2856b4095a56bc00143ab7c4  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts
+995b191e49b2fd95f70d53241c247679a5034d53629176216aa945c76bea8b2f  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts
+04af0c283d83a11c0ca194ad6f8d35a81320f4a89d2c368476f1743ec86cad95  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔼️upgrade/🟦️.ts
+7c3cecde61e1e077fd63044da5a90c593a04efbb85bb9295493dfcabf19d61e1  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔼️upgrade/👥️agents/🟦️.ts
+6270ecea6915c71226078fe76e6b8a90ad35be8fb63ab42267d5e899bedc0841  /Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔼️upgrade/🌱️grow/🟦️.ts
+1f39b0267d160b2ea1f370737e471bb400d7aaeb08f7573de0cbca487ef82eac  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+f7530fb50836f2716d4583fe1e8c42b4894ffb2cb814cc35d631a8b2ea50855c  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+08acb3a42aea26489ac733570da65d23819d316f2b67ffe01170bae1ca459575  /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🪟️partial/🟦️.ts
+c2b9e7c4a84e69274ac0e5d7e4d359a2a9f52271c71166228311498f8eb52c96
+73fc108ea9ed23e4d055fec6fcfffe607a69387cc80a627dc8da0e674c3d1a9d
+0c373a89064085fb6beb3aa84d92623236469e9f464de5d9361bdb2710405330
+6de9cd05b9364ba48a4601f0f21dbff6836dd89f92cc476e669599f69919486d
+6b0af0b93a73cc8d349c65c8a02a72606265090b3b0159610e8281729d0c1373
+7c7ae311bc074287d23eecbdd6817e52f837c98b245818e4fc831db711b5bdae
+47ed8e69151ac6982466ffe65182756b7a5f8dcf8a19665f912aecc5d170f730
+b2aa631f33f159bbecc846ff2f582a215e34ca0afa8b7113e3fcf1aa55ee30ba
+009e2d2d822fca2e934fadcfd691297a7c75a065d31f2b80c28ebf270cfe6d88
+39d5c141549ddc88e971eabf83370d05fb7759a177cdaf92dd9ba33e6ad04a1f
+bc3a53264de660b7877caffc19632e5cef3410315ca632567e28b06f0ca2806b
+c7246af2bd063f926bb233582f370f64994eb5cb0af8f3f296316bb988ecb512
+db5b28107e0fb11322692f760fe1d26cece0cdb684e36cf8d2b08fa75818b278
+2b2aca4d1adf28d7574e1f676cd6ce61673dfaea4b7f18f05d79a3fdd3612f66

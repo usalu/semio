@@ -2,7 +2,7 @@ import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/�
 import {generationCanonicalJsonV1,generationSha256V1} from "../🧾️generation/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
-const protocol=schema.$defs.Protocol.const,adoptSchema=compileJsonSchemaSubset(schema.$defs.AdoptReceipt as never,schema as never);
+const protocol=schema.$defs.Protocol.const,adoptSchema=compileJsonSchemaSubset(schema.$defs.AdoptReceipt as never,schema as never),exportsSchema=compileJsonSchemaSubset(schema.$defs.ExportsAttestation as never,schema as never);
 const compareBytes=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 
 /** 🪞️ Names the closed neutral contract (the schema) every adoption receipt, projection and clone follows. */
@@ -14,6 +14,20 @@ export interface AdoptFileV1{readonly path:string;readonly bytes:Uint8Array}
 /** 🧾️ Is the sealed claim that a complete installed generation was produced for exactly this install projection by this runtime. */
 export interface AdoptReceiptV1{readonly version:1;readonly purpose:"dependency-adopt-receipt";readonly generation:string;readonly projectionSha256:string;readonly runtime:AdoptRuntimeV1;readonly installed:string;readonly sha256:string}
 
+/** 📜️ Is the sealed claim that the workspace exports of a complete installed generation were observed correct once: it is keyed by the generation, the installed digest and the digest of the workspace mappings the exports were checked against. */
+export interface ExportsAttestationV1{readonly version:1;readonly purpose:"dependency-exports-attestation";readonly generation:string;readonly installed:string;readonly mappingsSha256:string;readonly sha256:string}
+/** 🔏️ Seals an exports attestation. */
+export const sealExportsAttestationV1=(body:Omit<ExportsAttestationV1,"sha256">):ExportsAttestationV1=>Object.freeze({...body,sha256:generationSha256V1(generationCanonicalJsonV1(body))});
+/** 🔓️ Admits only a schema-valid, correctly sealed exports attestation. */
+export function parseExportsAttestationV1(bytes:Uint8Array):ExportsAttestationV1{
+ if(bytes.length>protocol.exports.maximumReceiptBytes)throw Error("Bounded exports attestation required");
+ const value=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes))as ExportsAttestationV1&Record<string,unknown>,errors=exportsSchema.validate(value);
+ if(errors.length)throw Error("Closed exports attestation required",{cause:errors.slice(0,4)});
+ const{sha256,...body}=value;if(generationSha256V1(generationCanonicalJsonV1(body))!==sha256)throw Error("Sealed exports attestation required");
+ return Object.freeze(value);
+}
+/** 🔑️ Digests the workspace mappings (source, name and projected slot of every member) an exports attestation is bound to. */
+export const exportsMappingsSha256V1=(mappings:readonly Readonly<{source:string;name:string;projected:string}>[]):string=>generationSha256V1(JSON.stringify(mappings.map(row=>[row.source,row.name,row.projected])));
 /** ✂️ Drops the install-inert top-level fields of a package manifest and renders it canonically; every other file stays byte exact. */
 export function installProjectionBytesV1(path:string,bytes:Uint8Array):Uint8Array{
  if(path!=="package.json"&&!path.endsWith("/package.json"))return bytes;

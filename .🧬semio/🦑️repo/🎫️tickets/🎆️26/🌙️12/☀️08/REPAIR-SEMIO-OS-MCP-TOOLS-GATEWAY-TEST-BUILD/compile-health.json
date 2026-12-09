@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-os-mcp-tools-gateway",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m04",
+ "atMs": 1796752899096,
+ "digest": "85b8b8be1fbfa0f4",
+ "firstError": {
+  "target": "lib:semio_os_mcp_tools_gateway",
+  "message": "type `PromptDefinition` is private",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧳️gateway-tools/📦️packages/🦀️rust/../../../💬️prompts/🧪️tests/🔬️quick/🦀️.rs",
+  "line": 62
+ }
+}

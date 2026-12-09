@@ -1,0 +1,7 @@
+# EN 1995 Diff Memory Ceiling (2026-12-09)
+
+The Materials WASI release compiled `semio-s-artifact-norm-en1995-diff@semio_s_artifact_norm_en1995_diff|wasm32-wasip2|release+lto-off+cgu-16|lib` at a measured 1580 MB, 44 MB (2.9%) above the 16g library ceiling of 1536 MB. The producer is `🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/Cargo.toml`, whose Rust source contains the family of row patch and list delta implementations. It is not a final link.
+
+The current native-build ceiling policy has `enforcement: report`. The component pass collects a blocking breach only under `fail`; this log continued from 760 to 772 compiled units after the warning, so this observation did not terminate that build. Completion and component staging remain unproven. The report policy explicitly says `repo limits` and the land gate can reject newly introduced over-budget units. A unit without a capacity grant may still be cancelled by the host warden at its generic ceiling; a granted unit is governed by its grant.
+
+The schema describes a per-crate/target carving entry with measured peak, budget at or above the measured value and at most 10% above it, and an action; its closed list is stated to be shrink-only. Long-term reduction would split diff work along the existing timber domain taxonomy and measure the resulting units, rather than treating a declaration as a fix. No policy or source was changed and no new build was started.

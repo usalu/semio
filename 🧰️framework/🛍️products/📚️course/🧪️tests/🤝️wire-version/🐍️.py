@@ -13,7 +13,7 @@ committed pair: the contract changed without a raise, or the pair was raised wit
 Run directly, this file prints the pair to commit to ``shared://🤝️wire-version/🔣️.json`` once the version is raised.
 
 @see ../../🧬️schema/🔣️.json — ``$defs/WireVersion``
-@see ../../🧫️fixtures/🤝️wire-version/🔣️.json
+@see ../🧫️fixtures/🤝️wire-version/🔣️.json
 @see http://www.isthe.com/chongo/tech/comp/fnv/ — FNV-1a
 """
 

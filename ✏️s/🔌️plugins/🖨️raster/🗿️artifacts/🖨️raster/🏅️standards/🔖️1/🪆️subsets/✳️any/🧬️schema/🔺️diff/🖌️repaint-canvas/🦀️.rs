@@ -30,13 +30,18 @@ pub enum Refusal {
 
 /// 🧩️ The decoded image behind `key`, from the asset pool's own materialized child.
 pub fn asset_image(base: &RasterSnapshot, key: &str) -> Result<SemioImageSnapshot, Refusal> {
+    Ok(asset_shared(base, key)?.as_ref().clone())
+}
+
+/// 🧩️ The shared decoded image behind `key`: read in place, never copied.
+pub fn asset_shared(base: &RasterSnapshot, key: &str) -> Result<std::sync::Arc<SemioImageSnapshot>, Refusal> {
     let child = base.assets.get(key).ok_or_else(|| Refusal::Error("mutation.target-missing", format!("Image asset \"{key}\" is not in the document.")))?;
     let image = child.local_owner::<SemioImageSnapshot>().ok_or_else(|| Refusal::Fatal("mutation.apply.image-unmaterialized", format!("Image asset \"{key}\" has no materialized pixels.")))?;
     let frame = image.frames.first().ok_or_else(|| Refusal::Fatal("mutation.apply.image-invalid", format!("Image asset \"{key}\" has no frame.")))?;
     if validate_extent(image.width, image.height).ok().map(|count| count * 4) != Some(frame.rgba8.len()) {
         return Err(Refusal::Fatal("mutation.apply.image-invalid", format!("Image asset \"{key}\" does not hold one RGBA8 pixel per pixel of its extent.")));
     }
-    Ok(image.as_ref().clone())
+    Ok(image)
 }
 
 /// 🫥️ A blank `width × height` image filled with `pixel`, refused when the extent is outside the pixel budget.
@@ -87,6 +92,33 @@ pub fn canvas(layer_id: &str, target: &str, base: &RasterSnapshot) -> Result<Can
         None => blank(layer_extent.0, layer_extent.1, [0; 4])?,
     };
     Ok(Canvas { source, previous: image_key.clone(), mask: None, extent: (*width, *height), placement })
+}
+
+/// 🔭️ The image a repaint of a target reads, shared and unnormalized, with the same refusals as [`canvas`]; `image` is `None`
+/// while the target shows no image yet (the repaint then files a first one whole), `mask` whether the target is the mask.
+pub struct CanvasView {
+    pub image: Option<std::sync::Arc<SemioImageSnapshot>>,
+    pub mask: bool,
+}
+
+/// 🔭️ Resolves what a repaint of `layer_id`'s `target` reads on `base` without copying a pixel.
+pub fn canvas_view(layer_id: &str, target: &str, base: &RasterSnapshot) -> Result<CanvasView, Refusal> {
+    let layer = find_layer(&base.layers, layer_id).ok_or_else(|| Refusal::Error("mutation.target-missing", format!("Layer \"{layer_id}\" is not in the document.")))?;
+    if !layer_protection(&base.layers, layer_id).is_some_and(|protection| protection.editable) {
+        return Err(Refusal::Error("mutation.target-mismatch", format!("Layer \"{layer_id}\" is locked.")));
+    }
+    if target == "mask" {
+        let mask = match layer {
+            RasterLayerNode::Pixel { mask, .. } | RasterLayerNode::Group { mask, .. } => mask.as_ref(),
+            RasterLayerNode::Adjustment { .. } => None,
+        }
+        .ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("Layer \"{layer_id}\" has no mask.")))?;
+        return Ok(CanvasView { image: mask.image_key.as_deref().map(|key| asset_shared(base, key)).transpose()?, mask: true });
+    }
+    let RasterLayerNode::Pixel { image_key, .. } = layer else {
+        return Err(Refusal::Error("mutation.target-mismatch", format!("Layer \"{layer_id}\" holds no pixels.")));
+    };
+    Ok(CanvasView { image: image_key.as_deref().map(|key| asset_shared(base, key)).transpose()?, mask: false })
 }
 
 /// 🎨️ What one repaint did: the canvas it painted, the painted image as an asset, and the key it is filed under.

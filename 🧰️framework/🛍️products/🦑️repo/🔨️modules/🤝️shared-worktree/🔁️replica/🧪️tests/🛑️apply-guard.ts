@@ -31,7 +31,7 @@ test("a short volume holds back files from the store but not deletions, and the 
   put(source.worktree,"base.txt","base\n");
   expect((await publishOnceV1(peer,undefined,["base.txt"])).published).toBe(1);
   await until(()=>existsSync(join(receiver.worktree,"base.txt")));
-  free=14*GIB;
+  free=6*GIB;
   await new Promise(resume=>setTimeout(resume,2200));
   rmSync(join(source.worktree,"base.txt"));
   put(source.worktree,"later.txt","later\n");

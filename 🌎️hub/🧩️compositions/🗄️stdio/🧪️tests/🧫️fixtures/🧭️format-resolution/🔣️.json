@@ -289,7 +289,7 @@
         "application/vnd.bcf+xml"
       ],
       "extensions": [
-        ".bcf"
+        ".bcfzip"
       ]
     },
     {
@@ -849,9 +849,9 @@
       "basis": "mime"
     },
     {
-      "id": "bcf-.bcf",
+      "id": "bcf-.bcfzip",
       "query": {
-        "fileName": "sample.bcf"
+        "fileName": "sample.bcfzip"
       },
       "artifact": "bcf",
       "pending": false,

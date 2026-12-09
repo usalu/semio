@@ -1,0 +1,15 @@
+import {lstatSync,readFileSync} from "node:fs";
+import {lstat} from "node:fs/promises";
+import {join} from "node:path";
+const lane=process.argv[2]!,manifest=process.argv[3]!;
+const doc=JSON.parse(readFileSync(manifest,"utf8")) as {entries:Record<string,[string,string|null]>};
+const paths=Object.keys(doc.entries).filter(path=>!doc.entries[path]![1]?.startsWith("link:"));
+let t=performance.now();
+let sync=0;for(const path of paths)if(lstatSync(join(lane,path),{throwIfNoEntry:false}))sync++;
+const syncMs=performance.now()-t;
+const width=Number(process.argv[4]??64);
+t=performance.now();
+let next=0,found=0;
+await Promise.all(Array.from({length:width},async()=>{for(;;){const i=next++;if(i>=paths.length)return;if(await lstat(join(lane,paths[i]!)).then(()=>true,()=>false))found++;}}));
+const asyncMs=performance.now()-t;
+console.log(JSON.stringify({entries:paths.length,sync,syncMs:Math.round(syncMs),found,asyncMs:Math.round(asyncMs),width}));

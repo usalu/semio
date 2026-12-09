@@ -111,6 +111,15 @@ export async function sealEntriesV1(options:Readonly<{cas:CasStoreV1;workspace:s
 /** 🔓️ Releases one pin. A revision stays in the store while any other holder pins it; with none left its objects are plain least-recently-accessed candidates. */
 export const releasePinV1=(cas:CasStoreV1,pin:PinV1):Promise<void>=>cas.release(pin.holder);
 
+/** 📌️ Pins a revision that is already in the store for another holder, without reading or staging a single input: loads its manifest, proves that every object is still there (`unknown-revision` otherwise) and claims them for the new holder. A plan that is answered from a sealed earlier plan takes its pin this way. */
+export async function repinRevisionV1(options:Readonly<{cas:CasStoreV1;revision:DigestV1;holder:string;ttlMs?:number;now?():number;signal?:AbortSignal}>):Promise<Readonly<{revision:RevisionV1;manifest:InputManifestV1;pin:PinV1}>>{
+ const now=options.now??Date.now,ttl=options.ttlMs??REVISION_POLICY_V1.pinTtlMs,loaded=await loadManifestV1(options.cas,options.revision,options.signal);
+ if(!(await options.cas.has(loaded.digests)).every(Boolean))throw revisionErrorV1("unknown-revision",{revision:options.revision});
+ const holder=holderOf(options.holder,options.revision);
+ await options.cas.pin(holder,loaded.digests,ttl);
+ return Object.freeze({revision:loaded.revision,manifest:loaded.manifest,pin:Object.freeze({version:1 as const,revision:options.revision,holder,expiresMs:now()+ttl})});
+}
+
 /** 🔁️ Renews a pin for another lease period; fails with `unknown-revision` when an object already left the store. */
 export async function renewPinV1(cas:CasStoreV1,pin:PinV1,options:{ttlMs?:number;now?():number;signal?:AbortSignal}={}):Promise<PinV1>{
  const ttl=options.ttlMs??REVISION_POLICY_V1.pinTtlMs,now=options.now??Date.now;

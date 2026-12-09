@@ -129,5 +129,3 @@ impl<M:MutationPayload<SetPageSpread>> SpreadOutput<M>{
  pub fn terminal_is_empty(&self)->bool{self.closing&&self.lists.iter().all(OriginalField::terminal_is_empty)&&self.texts.iter().all(OriginalField::terminal_is_empty)&&self.lookup.iter().all(LayoutTargetLookup::terminal_is_empty)&&self.held.iter().all(|v|v.is_none())&&self.strings.iter().all(|v|v.is_none())&&self.retirement.is_empty()&&self.m.is_none()&&self.b.is_none()&&self.flight.idle()}
 }
 impl<M:MutationPayload<SetPageSpread>> Drop for SpreadOutput<M>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"spread output requires original funded closure")}}
-
-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;

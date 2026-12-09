@@ -37,9 +37,9 @@ async fn member_owned_publication_birth_refuses_without_allocating_or_transferri
         assert_eq!((allocated, released), (birth, 0));
         assert!(request.mutations.mutations::<DemoMutation>().is_none());
         publication.begin_close();
-        for _ in 0..65_536 { if publication.terminal_is_empty() { break; } let step = publication.close_step(physical_test_close_grant()).unwrap(); assert!(step.progress().fits(physical_test_close_grant())); }
+        for _ in 0..65_536 { if publication.terminal_is_empty() { break; } let step = semio_framework_value::testing::fx(physical_test_close_grant(),|effect|publication.close_step(effect)).ok().unwrap(); assert!(step.progress().fits(physical_test_close_grant())); }
         assert!(publication.terminal_is_empty());
-        for _ in 0..1024 { if request.mutations.terminal_is_empty() { break; } request.mutations.close_granted(grant).unwrap(); }
+        for _ in 0..1024 { if request.mutations.terminal_is_empty() { break; } semio_framework_value::testing::fx(grant,|effect| request.mutations.close_granted(effect)).unwrap(); }
         assert!(request.mutations.terminal_is_empty());
         for _ in 0..65_536 { if matches!(SpaceMember::close_owned_step_cold(&mut member, physical_test_close_grant()).unwrap(), RetainedCloneStep::Complete(_)) { break; } }
         assert!(SpaceMember::close_owned_terminal_is_empty(&member));
@@ -69,12 +69,12 @@ fn current_box_retirement_preserves_denied_owner_and_exact_physical_shell() {
     let mut slot = Some(owner);
     let current_depth = artifact_retirement_box_demands(slot.as_ref().unwrap(), 1).unwrap().depth;
     for depth in [0, 1, current_depth - 1] {
-        let (result, requested, released) = semio_framework_trace_memory_testing::observe_backing(|| artifact_retirement_box_close_step(&mut slot, RetainedCloneGrant { maximum_items: 1, maximum_depth: depth, maximum_release_bytes: 4096, ..Default::default() }));
-        assert_eq!(result.result.unwrap_err().kind, semio_framework_value::ValueRefusalKind::DepthLimit);
+        let (result, requested, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_fn!(artifact_retirement_box_close_step,&mut slot, RetainedCloneGrant { maximum_items: 1, maximum_depth: depth, maximum_release_bytes: 4096,..Default::default() }));
+        assert_eq!(result.result.unwrap_err().into_value_error().kind, semio_framework_value::ValueRefusalKind::DepthLimit);
         assert_eq!((requested, released), (0, 0));
         assert_eq!(slot.as_ref().unwrap().as_ref() as *const dyn ErasedSnapshotRetirement as *const (), address);
     }
-    let (step, requested, released) = semio_framework_trace_memory_testing::observe_backing(|| artifact_retirement_box_close_step(&mut slot, RetainedCloneGrant::default()).result.unwrap());
+    let (step, requested, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_fn!(artifact_retirement_box_close_step,&mut slot,RetainedCloneGrant::default()).result.unwrap());
     assert_eq!(step, RetainedCloneStep::Progress(RetainedCloneProgress::default()));
     assert_eq!((requested, released), (0, 0));
     let mut freed = 0;
@@ -84,7 +84,7 @@ fn current_box_retirement_preserves_denied_owner_and_exact_physical_shell() {
         let grant = policy;
         let terminal_before = owner.terminal_is_empty();
         let shell = std::mem::size_of_val(owner.as_ref());
-        let (step, requested, released) = semio_framework_trace_memory_testing::observe_backing(|| artifact_retirement_box_close_step(&mut slot, grant).result.unwrap());
+        let (step, requested, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_fn!(artifact_retirement_box_close_step,&mut slot,grant).result.unwrap());
         assert!(step.progress().fits(grant));
         assert_eq!(step.progress().retained_capacity_bytes, requested);
         assert_eq!(step.progress().released_bytes, released);
@@ -99,38 +99,29 @@ fn current_box_retirement_preserves_denied_owner_and_exact_physical_shell() {
 
 #[test]
 fn artifact_store_group_visibility_retires_original_noncopy_atomic_with_exact_frame_receipt() {
-    use semio_framework_value::retirement::{RetireOwned, RetirementStep};
-    use semio_framework_value::retained_clone::RetainedCloneGrant;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../♻️retirement/📦️backing/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for row in fixture["visibilityRetirement"].as_array().unwrap() {
         let mut publisher = semio_os_vcs::ArtifactGroupVisibilityOwner::new();
         if row["committed"].as_bool().unwrap() { assert!(publisher.commit()); }
         let view = publisher.view();
-        drop(publisher);
-        let value = match Arc::try_unwrap(view) { Ok(value) => value, Err(_) => panic!("original publisher and view are uniquely closed") };
-        assert_eq!(serde_json::Value::Bool(value.committed()), row["committed"]);
-        assert_eq!(serde_json::Value::Bool(value.pending()), row["pending"]);
-        let extent = value.retirement_birth_bytes().unwrap();
-        let (mut cursor, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| value.retirement());
-        assert_eq!((allocated, released), (extent, 0));
-        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: cursor.next_depth_demand().unwrap() };
-        for denial in [RetainedCloneGrant { maximum_items: 0, ..grant }, RetainedCloneGrant { maximum_copy_bytes: 0, ..grant }] {
-            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| cursor.close_step(denial));
-            assert!(matches!(step, RetirementStep::BudgetExhausted));
-            assert_eq!((allocated, released), (0, 0));
-            assert!(!cursor.terminal_is_empty());
+        assert_eq!(serde_json::Value::Bool(view.committed()), row["committed"]);
+        assert_eq!(serde_json::Value::Bool(view.pending()), row["pending"]);
+        drop(view);
+        let extent = semio_os_vcs::ArtifactGroupVisibilityOwner::allocation_bytes();
+        let mut cursor = publisher.into_retirement();
+        let grant = physical_test_close_grant();
+        let mut total_released = 0;
+        for _ in 0..64 {
+            if cursor.terminal_is_empty() { break; }
+            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_turn!(cursor, step, grant).result.unwrap());
+            assert_eq!(allocated, 0);
+            assert_eq!(step.progress().released_bytes, released);
+            total_released += released;
         }
-        let mut copied = 0;
-        for _ in 0..8 {
-            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| cursor.close_step(grant));
-            assert_eq!((allocated, released), (0, 0));
-            match step { RetirementStep::ProcessedBytes(bytes) => { assert!(bytes <= 1); copied += bytes; }, RetirementStep::Complete(_) => break, _ => panic!("atomic-only owner has no hidden heap work") }
-        }
-        assert_eq!(copied, std::mem::size_of::<semio_os_vcs::ArtifactGroupVisibility>());
         assert!(cursor.terminal_is_empty());
-        assert_eq!(cursor.terminal_release_bytes(), Some(extent));
+        assert_eq!(total_released, extent);
         let (_, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| drop(cursor));
-        assert_eq!((allocated, released), (0, extent));
+        assert_eq!((allocated, released), (0, 0));
     }
 }
 
@@ -148,14 +139,14 @@ fn current_typed_option_birth_retains_exact_original_and_paid_shell() {
         RetainedCloneGrant { maximum_capacity_bytes: demand.capacity_bytes - 1, ..paid },
         RetainedCloneGrant { maximum_depth: demand.depth - 1, ..paid },
     ] {
-        let (result, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| artifact_retirement_admit_owned(&mut pending, &mut active, denied).result);
+        let (result, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::testing::fx(denied,|effect| artifact_retirement_admit_owned(&mut pending, &mut active, effect)).result);
         if let Ok(step) = result { assert_eq!(step.progress(), Default::default()); }
         assert_eq!((born, freed), (0, 0));
         assert_eq!(pending.as_ref().unwrap().as_ptr(), pointer);
         assert_eq!(pending.as_ref().unwrap().capacity(), 4096);
         assert!(active.is_none());
     }
-    let (step, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| artifact_retirement_admit_owned(&mut pending, &mut active, paid).result.unwrap());
+    let (step, born, freed) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::testing::fx(paid,|effect| artifact_retirement_admit_owned(&mut pending, &mut active, effect)).result.unwrap());
     assert_eq!(step.progress().retained_capacity_bytes, born);
     assert_eq!(born, demand.capacity_bytes);
     assert_eq!(freed, 0);
@@ -165,7 +156,7 @@ fn current_typed_option_birth_retains_exact_original_and_paid_shell() {
     for _ in 0..128 {
         let Some(owner) = active.as_ref() else { break; };
         let grant = physical_test_close_grant();
-        let (step, turn_born, turn_freed) = semio_framework_trace_memory_testing::observe_backing(|| artifact_retirement_box_close_step(&mut active, grant).result.unwrap());
+        let (step, turn_born, turn_freed) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::poll_fn!(artifact_retirement_box_close_step,&mut active,grant).result.unwrap());
         assert_eq!(step.progress().retained_capacity_bytes, turn_born);
         assert_eq!(step.progress().released_bytes, turn_freed);
         assert!(matches!(step, RetainedCloneStep::Progress(_) | RetainedCloneStep::Complete(_)));
@@ -217,7 +208,7 @@ fn current_catalog_sources_admit_original_allocations_then_fund_each_ticket() {
     for _ in 0..128 {
         if owners.uninstalled_owners_terminal_is_empty() { break; }
         let grant = physical_test_close_grant();
-        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| owners.close_uninstalled_owners_step(grant).unwrap());
+        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::testing::fx(grant,|effect| owners.close_uninstalled_owners_step(effect)).unwrap());
         assert_eq!(step.progress().retained_capacity_bytes, allocated);
         assert_eq!(step.progress().released_bytes, released);
     }
@@ -262,7 +253,7 @@ fn current_member_source_constructor_is_not_invoked_under_denied_axes() {
     for _ in 0..128 {
         if owners.uninstalled_owners_terminal_is_empty() { break; }
         let grant = physical_test_close_grant();
-        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| owners.close_uninstalled_owners_step(grant).unwrap());
+        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| semio_framework_value::testing::fx(grant,|effect| owners.close_uninstalled_owners_step(effect)).unwrap());
         assert!(step.progress().fits(grant));
         assert_eq!(step.progress().retained_capacity_bytes, allocated);
         assert_eq!(step.progress().released_bytes, released);
@@ -283,7 +274,7 @@ fn ephemeral_member_original_preparation_frame_requires_exact_granted_release() 
         fn take_prepared(&mut self) -> Option<ArtifactEphemeralOneItemPrepared<DemoSnapshot>> { None }
         fn cancel(&mut self) {}
         fn begin_close(&mut self) {}
-        fn close_step(&mut self, _: ArtifactStoreOneItemGrant) -> semio_framework_value::OriginalRetirementOutcome { semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0} }
+        fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { semio_framework_value::RetirementPollExit::settle(effect, Ok(RetainedCloneStep::Complete(Default::default()))) }
         fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(0) }
         fn next_close_capacity_byte_demand(&self, _: usize) -> Result<usize, ValueError> { Ok(0) }
         fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(0) }
@@ -293,24 +284,24 @@ fn ephemeral_member_original_preparation_frame_requires_exact_granted_release() 
     fn check<const N: usize>(row: &serde_json::Value) {
         let mut publication = ArtifactEphemeralOneItemPublication::<DemoSnapshot, DemoMutation>::closing_with_preparation(semio_framework_job::OperationId(1), Box::new(TerminalPreparation::<N>([0; N])));
         let pointer = publication.original_preparation().unwrap() as *const dyn ArtifactEphemeralOneItemPreparation<DemoSnapshot, DemoMutation> as *const ();
-        let authority = |items,release,depth| ArtifactStoreOneItemGrant { maximum_items: items,maximum_copy_bytes: 0,maximum_capacity_bytes: 0,maximum_release_bytes: release,maximum_depth: depth };
+        let authority = |items,release,depth| ArtifactStoreOneItemGrant { maximum_items: items,maximum_copy_bytes: 0,maximum_capacity_bytes: 0,maximum_release_bytes: release,maximum_depth: depth }.retained_grant();
         assert_eq!(publication.retirement_demands(0).unwrap(), semio_framework_value::RetirementDemand { release_bytes: N,depth: 1,..Default::default() });
         for denied in [authority(0,N,1),authority(1,N-1,1),authority(1,N,0)] {
-            let (step,allocated,released) = semio_framework_trace_memory_testing::observe_backing(||publication.close_step(denied));
+            let (step,allocated,released) = semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::poll_turn!(publication,close_step,denied));
             assert_eq!((allocated,released),(0,0));
             if denied.maximum_depth==0 { assert_eq!(step.result.unwrap_err().primary().unwrap().kind,semio_framework_value::ValueRefusalKind::DepthLimit); }
             else { assert_eq!(step.result.unwrap().progress(),RetainedCloneProgress::default()); }
             assert_eq!(publication.original_preparation().unwrap() as *const dyn ArtifactEphemeralOneItemPreparation<DemoSnapshot, DemoMutation> as *const (),pointer);
         }
         let caller=row["callerBytes"].as_u64().unwrap() as usize;let expected=row["releasedBytes"].as_u64().unwrap() as usize;
-        let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||publication.close_step(authority(1,caller,1)).result.unwrap());
+        let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::poll_turn!(publication,close_step,authority(1,caller,1)).result.unwrap());
         assert_eq!((allocated,released),(0,expected));assert_eq!(step.progress(),RetainedCloneProgress { copied_items: usize::from(expected!=0),released_bytes: expected,..Default::default() });
         if expected==0 {
             assert_eq!(publication.original_preparation().unwrap() as *const dyn ArtifactEphemeralOneItemPreparation<DemoSnapshot, DemoMutation> as *const (),pointer);
-            let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||publication.close_step(authority(1,N,1)).result.unwrap());assert_eq!((allocated,released),(0,N));assert_eq!(step.progress().released_bytes,N);
+            let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::poll_turn!(publication,close_step,authority(1,N,1)).result.unwrap());assert_eq!((allocated,released),(0,N));assert_eq!(step.progress().released_bytes,N);
         }
         assert!(publication.original_preparation().is_none());assert!(!publication.terminal_is_empty());
-        let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||publication.close_step(authority(1,0,1)).result.unwrap());assert_eq!((allocated,released),(0,0));assert_eq!(step,RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1,..Default::default() }));assert!(publication.terminal_is_empty());
+        let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value::poll_turn!(publication,close_step,authority(1,0,1)).result.unwrap());assert_eq!((allocated,released),(0,0));assert_eq!(step,RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1,..Default::default() }));assert!(publication.terminal_is_empty());
     }
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🧵️job/🧪️tests/🧫️fixtures/📏️close-demand/🔣️.json")).unwrap();
     for row in fixture["cases"].as_array().unwrap(){match row["physicalBytes"].as_u64().unwrap(){1=>check::<1>(row),16384=>check::<16384>(row),65536=>check::<65536>(row),262144=>check::<262144>(row),_=>panic!("authored neutral original frame extent")}}

@@ -2,6 +2,8 @@ import { mkdir, readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { productFingerprint } from "./browser-fingerprint.ts";
 import { buildSnapshotMcpArtifact, matchesSnapshotExecutable } from "./connected-pdf-source.ts";
+import { requireFreshConnectedRequestV1, withFreshConnectedSourceV1 } from "./connected-pdf-fresh.ts";
+import { withConnectedCatalogV1 } from "./connected-pdf-catalog.ts";
 import { join } from "node:path";
 import { MCP_BINARY_NAME } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️binary/🟦️.ts";
 import { buildMcpArtifactV1, MCP_MANIFEST_REL } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🟦️.ts";
@@ -15,18 +17,19 @@ import { loadScriptProviderV1 } from "../../../../../../../🧰️framework/🔨
 import { ARTIFACT_STAGING_PROVIDER_V1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/📤️publication/🔌️provider/🟦️.ts";
 import { CARGO_WORKSPACE_PROVIDER_V1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🟦️.ts";
 import { validateAndPublishTrustedStdioGisCandidate } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
-import { withMaterializedTrustedCatalogBundleV1 } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
+import { withMaterializedTrustedCatalogBundleV1, withRetainedMaterializedTrustedCatalogBundleV1 } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
 import { trustedBootstrapSelectPackages } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts";
 import { withBuiltLocalHubHostV1, withLocalHubHostTaskV1 } from "../../../../../../../🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts";
+import { ensureInfiniteFontPublicationV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/🛠️preparation/🟦️.ts";
 
 /** 🧷️ Retains the canonical Hub and catalog throughout the isolated connected PDF journey. */
 class ConnectedPdfOwner extends BundleScript {
-  async run(args: string[]): Promise<void> {
+  async run(args: string[], retainedSource?: string, freshCatalog = false): Promise<void> {
     if (args.length > 1 || (args[0] !== undefined && args[0] !== "--auth-only")) throw new Error("Expected no argument or --auth-only");
     if (readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode !== "release") throw new Error("Connected PDF requires release authority from SEMIO_BUILD_MODE=release");
     const authOnly = args[0] === "--auth-only";
     const sourceOptions = process.env.PDF_CONNECTED_SNAPSHOT_SOURCES === "1" ? { snapshotSources: true } as const : undefined;
-    const sourceRoot = process.env.PDF_CONNECTED_SOURCE_ROOT;
+    const sourceRoot = retainedSource ?? process.env.PDF_CONNECTED_SOURCE_ROOT;
     if (sourceRoot && (sourceOptions || authOnly)) throw new Error("A retained native release source requires the full snapshot-only journey");
     const mcpName = process.platform === "win32" ? `${MCP_BINARY_NAME}.exe` : MCP_BINARY_NAME;
     const phase = scriptCompilerAdmissionControlV1(this.invocation, "pdf:connected", 0);
@@ -48,9 +51,13 @@ class ConnectedPdfOwner extends BundleScript {
         await buildMcpArtifactV1(this.repoRoot, this.invocation, phase, undefined, sourceOptions);
       }
     }
+    await ensureInfiniteFontPublicationV1(this.repoRoot, this.invocation, "release");
     await withBuiltLocalHubHostV1(this.invocation, phase, (host, context) =>
-      withMaterializedTrustedCatalogBundleV1(host, context.control, selection, async (receipt, actualPhase) => {
-        await validateAndPublishTrustedStdioGisCandidate(host, actualPhase, receipt);
+      withConnectedCatalogV1(freshCatalog, host, context.control, selection, {
+        live: withMaterializedTrustedCatalogBundleV1,
+        retained: withRetainedMaterializedTrustedCatalogBundleV1,
+        publishLive: validateAndPublishTrustedStdioGisCandidate,
+      }, async actualPhase => {
         await withLocalHubHostTaskV1(host, actualPhase, async owned => {
           const run = async (control: typeof owned.control, binary?: string) => {
             const env = scriptResourceProcessEnvironmentV1(control, { ...process.env, ...owned.environment, PDF_CONNECTED_HUB_BIN: owned.binaryPath, PDF_CONNECTED_CATALOG_ROOT: owned.dataRoot, PDF_CONNECTED_ASSETS_ROOT: activationRoot, SEMIO_OS_MCP_BIN: binary });
@@ -70,6 +77,16 @@ class ConnectedPdfOwner extends BundleScript {
   }
 }
 
+/** 📸️ Holds one fresh managed checkout cut across the complete connected journey. */
+class FreshConnectedPdfOwner extends ConnectedPdfOwner {
+  async run(args: string[]): Promise<void> {
+    requireFreshConnectedRequestV1(args, process.env);
+    if (readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode !== "release") throw new Error("Connected PDF requires release authority from SEMIO_BUILD_MODE=release");
+    const phase = scriptCompilerAdmissionControlV1(this.invocation, "pdf:connected-source", 0);
+    await withFreshConnectedSourceV1(this.repoRoot, phase.signal, source => super.run(args, source, true));
+  }
+}
+
 /** 🛂️ Checks the managed caller and its native providers without acquiring or building artifacts. */
 class ConnectedPdfAuthorityCheck extends BundleScript {
   async run(args: string[]): Promise<void> {
@@ -82,5 +99,5 @@ class ConnectedPdfAuthorityCheck extends BundleScript {
   }
 }
 
-const router = new ScriptRouter(import.meta.dir).register("run", ConnectedPdfOwner).register("check-authority", ConnectedPdfAuthorityCheck);
+const router = new ScriptRouter(import.meta.dir).register("run", ConnectedPdfOwner).register("run-fresh", FreshConnectedPdfOwner).register("check-authority", ConnectedPdfAuthorityCheck);
 await receiveScriptProcessInvocation(process.env, invocation => runScriptMain(router, { invocation, defaultCommand: "run" }));

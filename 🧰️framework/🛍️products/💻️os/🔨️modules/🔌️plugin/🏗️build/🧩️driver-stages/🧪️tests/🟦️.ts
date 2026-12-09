@@ -9,6 +9,7 @@ import {Database} from "bun:sqlite";
 import argsCases from "./🔣️component-args.json" with {type:"json"};
 import argsSchema from "./📐️component-args.json" with {type:"json"};
 import lockAdmission from "./🔣️lock-admission.json" with {type:"json"};
+import schedulerSources from "./🔣️scheduler-source.json" with {type:"json"};
 
 const driver = readFileSync(new URL("../🟦️.ts", import.meta.url), "utf8");
 const script = readFileSync(new URL("../📜️script.ts", import.meta.url), "utf8");
@@ -19,10 +20,22 @@ const body = (name: string): string => {
   return driver.slice(start, next < 0 ? undefined : next);
 };
 
+test("release receipts bind the digest to the plan job and lockfile checkout",()=>{
+ expect(driver).toContain("nativeBuildPipelinePlanV1(repoRoot, pipeline, mode, options.components)");
+ expect(driver).toContain('lockfile=resolve(repoRoot,"Cargo.lock")');
+ expect(driver).toContain("sourceDigest:releaseJobSourceDigestV1(repoRoot)");
+});
+
 test("the held component cut checks the broker before emitter work",()=>{
   const held=driver.indexOf("await requireCheckoutSnapshotRootV1(root, repoRoot)"),run=driver.indexOf("runRepositoryComponentDriverRootedV1(repoRoot,root",held);
   const rooted=driver.indexOf("async function runRepositoryComponentDriverRootedV1"),check=driver.indexOf("requireNativeBuildSchedulerCompatibilityV1(",rooted),emitter=driver.indexOf("await ensurePinnedDescriptorEmitterV1(",rooted);
   expect(held).toBeGreaterThan(0);expect(run).toBeGreaterThan(held);expect(check).toBeGreaterThan(rooted);expect(emitter).toBeGreaterThan(check);
+});
+
+test("the scheduler follows each proved component source generation",()=>{
+ const match=/const schedulerSource=(\{[^\n]+\});/u.exec(driver);expect(match).not.toBeNull();
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(`return (${match![1]});`),select=new Function("repoRoot","sourceRoot","heldSource",code),db=new Database(":memory:");
+ try{for(const row of schedulerSources){const actual=select(row.origin,row.source,row.held),oracle=db.query("SELECT ?1 <> ?2 AS snapshot").get(row.origin,row.source) as {snapshot:number};expect(actual.cwd,row.name).toBe(row.source);expect(actual.originCwd,row.name).toBe(row.origin);expect(actual.schedulerFromPreparedCut===true,row.name).toBe(Boolean(oracle.snapshot));expect(Boolean(oracle.snapshot),row.name).toBe(row.snapshot);}}finally{db.close();}
 });
 
 test("the component route can request a fresh Cargo lane without replacing the emitter selection", () => {
@@ -52,7 +65,7 @@ test("every component build entry prepares declared crate preparations before th
   expect(describe).toContain("runComponentDescribeV1(");
   expect(describe).toContain("prepare:()=>prepareComponentOwnersV1(");
   expect(describe).toContain("build:()=>runRepositoryComponentDriverV1(");
-  expect(describe).toContain("snapshotSources ? {snapshotSources:true as const}");
+  expect(describe).toContain("...(snapshotSources===undefined?{}:{snapshotSources})");
 });
 
 test("component owner preparation reuses the Cargo owner preparation and names no generator", () => {
@@ -65,7 +78,7 @@ test("component owner preparation reuses the Cargo owner preparation and names n
 
 test("a requested prototype snapshot uses the same proved source root as a release build", () => {
   const entry = body("buildComponentClosureV1");
-  expect(entry).toContain("snapshotSources: options.snapshotSources");
+  expect(entry).toContain("snapshotSources:planned.snapshotSources");expect(entry).toContain("snapshotSources:options.snapshotSources");
   const rooted = driver.split("async function runRepositoryComponentDriverV1")[1]!.split("\n}\n")[0]!;
   expect(rooted).toContain('mode !== "release" && !options.snapshotSources && declared === repoRoot');
   expect(rooted).toContain('typeof options.snapshotSources === "string"');
@@ -107,7 +120,7 @@ test("component plans fund their compiler store by declared work", async () => {
 test("describe forwards the retained snapshot to the proved write-mode driver",()=>{
  const entry=body("describeComponentsV1");
  expect(entry).toContain('describeMode:"write"');
- expect(entry).toContain("{snapshotSources:snapshotRoot}");
+ expect(entry).toContain("componentsDescribePlanV1(");expect(readFileSync(new URL("../📸️plan/🧭️closure/🟦️.ts",import.meta.url),"utf8")).toContain("snapshotSources:snapshotSources===true?true as const:snapshotRoot");
  expect(entry).toContain("snapshotSettle:componentSnapshotLockSettlementV1(");
  expect(body("buildComponentClosureV1")).toContain("componentSnapshotLockSettlementV1(repoRoot,pluginIds,mode,livePlan)");
  const rooted=driver.split("async function runRepositoryComponentDriverV1")[1]!.split("\n}\n")[0]!;
@@ -178,7 +191,7 @@ test("describe publishes support before preparation only for browser",async()=>{
 
 test("describe forwards the verified prototype emitter into the normal descriptor writer", () => {
   const entry=body("describeComponentsV1");
-  expect(entry).toContain("descriptorEmitterPinArgumentsV1(publishedEmitter,mode,process.platform)");
+  expect(entry).toContain("platform:process.platform");expect(readFileSync(new URL("../📸️plan/🧭️closure/🟦️.ts",import.meta.url),"utf8")).toContain("descriptorEmitterPinArgumentsV1(publishedEmitter,input.mode,input.platform)");
   expect(entry).toContain('describeMode:"write"');
   expect(entry).toContain("...(emitterPin===undefined?{}:{emitterPin})");
   const rooted=driver.slice(driver.indexOf("async function runRepositoryComponentDriverRootedV1"));

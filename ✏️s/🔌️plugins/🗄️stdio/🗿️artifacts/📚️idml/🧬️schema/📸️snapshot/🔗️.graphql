@@ -1,4 +1,4 @@
 scalar IdmlByte
 
 type IdmlSnapshotPart { path: String!, bytes: [IdmlByte!]! }
-type IdmlSnapshot { domVersion: String!, parts: [IdmlSnapshotPart!]! }
+type IdmlSnapshot { schema: String!, domVersion: String!, parts: [IdmlSnapshotPart!]! }

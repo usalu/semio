@@ -257,7 +257,7 @@
     {
       "name": "localized-neutral-control",
       "args": [
-        "--lang=de",
+        "--language=de",
         "--workers=off",
         "--tool=nx",
         "capacity",
@@ -536,7 +536,7 @@
       "name": "language-before-capacity",
       "args": [
         "repo",
-        "--lang",
+        "--language",
         "en",
         "capacity",
         "status",
@@ -552,7 +552,7 @@
       "name": "all-global-options-before-leases",
       "args": [
         "build",
-        "--lang=de",
+        "--language=de",
         "--workers",
         "off",
         "--tool=bazel",
@@ -569,7 +569,7 @@
     {
       "name": "localized-capacity-help",
       "args": [
-        "--lang=de",
+        "--language=de",
         "--tool=nx",
         "capacity",
         "--help"
@@ -585,7 +585,7 @@
       "name": "ordinary-build-keeps-language-option",
       "args": [
         "repo",
-        "--lang=en",
+        "--language=en",
         "--workers=off",
         "run",
         "app:test"
@@ -593,7 +593,7 @@
       "route": "admitted",
       "expected": [
         "repo",
-        "--lang=en",
+        "--language=en",
         "--workers=off",
         "run",
         "app:test"
@@ -602,13 +602,13 @@
     {
       "name": "opaque-language-child",
       "args": [
-        "--lang=en",
+        "--language=en",
         "capacity",
         "run",
         "--memory=2048",
         "--",
         "repo",
-        "--lang=de",
+        "--language=de",
         "run",
         "app:test"
       ],
@@ -618,7 +618,7 @@
         "--memory=2048",
         "--",
         "repo",
-        "--lang=de",
+        "--language=de",
         "run",
         "app:test"
       ]
@@ -627,7 +627,7 @@
       "name": "ordinary-build-normalizes-scoped-option",
       "args": [
         "repo",
-        "--lang=en",
+        "--language=en",
         "run",
         "app:test",
         "--configuration",
@@ -636,7 +636,7 @@
       "route": "admitted",
       "expected": [
         "repo",
-        "--lang=en",
+        "--language=en",
         "run",
         "app:test",
         "--configuration=release"

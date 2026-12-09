@@ -128,7 +128,7 @@ struct DocumentJson {
 pub(super) enum LayerNode {
     Pixel { id: String, visible: bool, locked: bool, opacity: f32, blend: BlendMode, transform: Affine, width: u32, height: u32, image_key: Option<String>, mask: Option<MaskState> },
     Group { id: String, visible: bool, locked: bool, opacity: f32, blend: BlendMode, transform: Affine, children: Vec<LayerNode>, mask: Option<MaskState> },
-    Adjustment { visible: bool, opacity: f32, blend: BlendMode, kind: String, params: AdjustmentParamsJson },
+    Adjustment,
 }
 
 #[derive(Clone)]
@@ -141,7 +141,7 @@ pub(super) struct MaskState {
 #[derive(Clone)]
 pub(super) struct RasterDocument {
     pub(super) layers: Vec<LayerNode>,
-    pub(super) stack: Vec<RasterStackLayer>,
+    pub(super) stack: Arc<Vec<RasterStackLayer>>,
 }
 
 pub(super) fn blend_from_str(raw: &str) -> BlendMode {
@@ -190,7 +190,7 @@ fn parse_layer(raw: LayerNodeJson) -> LayerNode {
         LayerNodeJson::Group { id, visible, locked, opacity, blend_mode, transform, mask, children, .. } => {
             LayerNode::Group { id, visible, locked, opacity: opacity.clamp(0.0, 1.0), blend: blend_from_str(&blend_mode), transform: affine_from_json(&transform), children: children.into_iter().map(parse_layer).collect(), mask: mask.map(|m| parse_mask(m,512,512)) }
         }
-        LayerNodeJson::Adjustment { visible, opacity, blend_mode, adjustment_kind, params, .. } => LayerNode::Adjustment { visible, opacity: opacity.clamp(0.0, 1.0), blend: blend_from_str(&blend_mode), kind: adjustment_kind, params },
+        LayerNodeJson::Adjustment { .. } => LayerNode::Adjustment,
     }
 }
 
@@ -200,6 +200,6 @@ pub(super) fn parse_document(json: &str) -> Result<RasterDocument, FrameworkSurf
         return Err(FrameworkSurfacePaintError::UnsupportedSchema(doc.schema));
     }
     let stack=compositing::layers(&doc.layers).map_err(FrameworkSurfacePaintError::Composite)?;
-    Ok(RasterDocument { layers: doc.layers.into_iter().map(parse_layer).collect(),stack })
+    Ok(RasterDocument { layers: doc.layers.into_iter().map(parse_layer).collect(),stack: Arc::new(stack) })
 }
 // #endregion 🔖️Document

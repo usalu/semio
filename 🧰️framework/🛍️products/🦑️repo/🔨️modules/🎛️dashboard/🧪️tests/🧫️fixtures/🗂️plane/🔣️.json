@@ -1,0 +1,45 @@
+{
+  "goals": [
+    { "id": "APP", "title": "Application", "status": "open", "due": "2026-12-31" },
+    { "id": "APP/UI", "title": "Interface", "status": "open", "due": "" },
+    { "id": "OPS", "title": "Operations", "status": "closed", "due": "2026-01-01" }
+  ],
+  "tickets": [
+    { "id": "26/12/06/ADD-VIEW", "status": "open", "title": "Add the tickets view", "goal": "APP/UI", "folder": "tickets/26/12/06/ADD-VIEW" },
+    { "id": "26/12/05/FIX-LAYOUT", "status": "closed", "title": "Fix the layout", "goal": "APP/UI", "folder": "tickets/26/12/05/FIX-LAYOUT" },
+    { "id": "26/12/04/SHIP-CORE", "status": "open", "title": "Ship the core", "goal": "APP", "folder": "tickets/26/12/04/SHIP-CORE" },
+    { "id": "26/12/03/LOOSE-END", "status": "open", "title": "A ticket without a known goal", "goal": "", "folder": "tickets/26/12/03/LOOSE-END" },
+    { "id": "26/01/02/RETIRE-HOST", "status": "closed", "title": "Retire the old host", "goal": "OPS", "folder": "tickets/26/01/02/RETIRE-HOST" }
+  ],
+  "forest": [
+    { "id": "OPS", "depth": 0, "open": 0, "total": 1 },
+    { "id": "APP", "depth": 0, "open": 2, "total": 3 },
+    { "id": "APP/UI", "depth": 1, "open": 1, "total": 2 }
+  ],
+  "claims": [
+    { "path": "src/lib.rs", "agent": "alpha", "sinceMs": 1000, "atMs": 1000, "ticket": "26/12/06/ADD-VIEW", "note": "wiring the view" },
+    { "path": "docs/", "agent": "beta", "sinceMs": 2000, "atMs": 2000 }
+  ],
+  "conflicts": [
+    { "path": "src/lib.rs", "agent": "beta", "atMs": 3000, "heldBy": "alpha", "heldPath": "src/lib.rs" }
+  ],
+  "agents": [
+    { "session": "d", "agent": "alpha", "client": "claude", "state": "live", "lastSeenMs": 9000, "openedMs": 1000, "shareBasisPoints": 6000, "atMs": 10000 },
+    { "session": "e", "agent": "default", "client": "human", "state": "idle", "lastSeenMs": 1000, "openedMs": 500, "shareBasisPoints": 0, "atMs": 10000 }
+  ],
+  "nowMs": 10000,
+  "rows": {
+    "tickets-flat": {
+      "en": [
+        "open 26/12/06/ADD-VIEW  Add the tickets view  APP/UI",
+        "open 26/12/04/SHIP-CORE  Ship the core  APP",
+        "open 26/12/03/LOOSE-END  A ticket without a known goal  (no goal)"
+      ],
+      "de": [
+        "offen 26/12/06/ADD-VIEW  Add the tickets view  APP/UI",
+        "offen 26/12/04/SHIP-CORE  Ship the core  APP",
+        "offen 26/12/03/LOOSE-END  A ticket without a known goal  (kein Ziel)"
+      ]
+    }
+  }
+}

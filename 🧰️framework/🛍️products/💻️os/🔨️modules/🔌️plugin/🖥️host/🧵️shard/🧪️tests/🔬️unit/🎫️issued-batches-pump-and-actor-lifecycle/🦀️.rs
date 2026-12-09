@@ -147,7 +147,8 @@ async fn pump_drives_one_turn_per_actor_and_reports_it_as_a_shard_outcome() {
     assert!(shard.is_registered(actor).await);
 
     let run = kernel.pump(&mut shard).await.expect("pump succeeds");
-    assert!(run.calls() >= 2, "admission and dispatch each hand the original call back for a continuation");
+    assert_eq!(run.admissions(), [false, false, false, true], "the original admission takes four crossings and the last one is ready");
+    assert!(run.calls() >= 6, "four admissions, the dispatch and at least one retirement crossing each hand the original call back: {} calls", run.calls());
     assert_eq!(run.driven, run.calls() + 1, "every continuation request and the terminal outcome are one pump opportunity each");
     assert_eq!(run.outcomes.len(), run.calls() + 1, "the continuation requests and one terminal ShardOutcome");
     match run.terminal() {

@@ -3,7 +3,7 @@
  * @see ./🔣️.json */
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
 import {evaluateHostCapacityV1,hostReservationEndMillisecondsV1,readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
 import fixture from "./🔣️.json";

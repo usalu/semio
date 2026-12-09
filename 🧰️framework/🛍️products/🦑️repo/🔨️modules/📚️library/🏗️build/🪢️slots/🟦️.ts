@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 🪢️ The request header that carries the slot of a stored entry.
  * @see ./🧬️schema/🔣️.json */
@@ -29,7 +30,7 @@ export const SLOT_GRACE_MILLISECONDS_V1=600000;
 
 /** 🪪️ Names the slot of one unit: the SHA-256 of the canonical JSON array of the domain and the identity parts (no content inputs). Parts keep their order; callers sort set-like parts (features, cfg) first. */
 export function slotIdV1(domain:SlotDomainV1,parts:readonly string[]):string{
- for(const part of parts)if(typeof part!=="string")throw Error("Slot parts must be strings / Slot-Teile müssen Zeichenketten sein");
+ for(const part of parts)if(typeof part!=="string")throw refuseBuildV1("invalid","slots.slot-parts-must-be-strings");
  return createHash("sha256").update(JSON.stringify(["semio-slot-v1",domain,...parts])).digest("hex");
 }
 

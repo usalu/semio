@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-book"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The replica state model: the path book, the compact tables, the case folds and the checkpoint and log loader"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-book"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-replica-boundary = { path = "../../../../🚧️boundary/📦️packages/🦀️rust" }
+semio-framework-replica-state = { path = "../../../💾️state/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-io-base64 = { path = "../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }

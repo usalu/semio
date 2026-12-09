@@ -1,0 +1,294 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/shared-worktree/replica/supervisor/v1",
+  "title": "Supervision rules of the Rust replica daemon: limits, stall, restart for new code, shim end rule, run history and the fixture that the TypeScript supervisor and the Rust crate both play",
+  "definitions": {
+    "Count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "Policy": {
+      "description": "EN: the constants of the supervisor (limits of the boot stage in milliseconds, the end rule of the shim in seconds, the restart rule defaults, the history length). DE: Die Konstanten des Supervisors.",
+      "const": {
+        "earlyMs": 60000,
+        "readyMs": 900000,
+        "blockMs": 60000,
+        "killMs": 120000,
+        "graceMs": 20000,
+        "beatMs": 1000,
+        "storeMs": 20000,
+        "stallMs": 300000,
+        "shimStableSeconds": 20,
+        "stableMilliseconds": 5000,
+        "jitterSpanMilliseconds": 60000,
+        "minimumUptimeMilliseconds": 30000,
+        "returnMilliseconds": 300000,
+        "busyCapMilliseconds": 300000,
+        "historyLimit": 64,
+        "codeKeep": 4,
+        "sealAfterMilliseconds": 60000,
+        "publishAfterMilliseconds": 600000
+      }
+    },
+    "LimitsCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "env",
+        "expected"
+      ],
+      "properties": {
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "expected": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Count"
+          }
+        }
+      }
+    },
+    "StallCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "progressAtMs",
+        "nowMs",
+        "stallMs",
+        "expected"
+      ],
+      "properties": {
+        "phase": {
+          "type": "string"
+        },
+        "progressAtMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "nowMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "stallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "type": "boolean"
+        }
+      }
+    },
+    "StampCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "line",
+        "atMs",
+        "expected"
+      ],
+      "properties": {
+        "line": {
+          "type": "string"
+        },
+        "atMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "type": "string"
+        }
+      }
+    },
+    "ExitCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "ranSeconds",
+        "stopping",
+        "expected"
+      ],
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "ranSeconds": {
+          "$ref": "#/definitions/Count"
+        },
+        "stopping": {
+          "type": "boolean"
+        },
+        "expected": {
+          "enum": [
+            "stop",
+            "retry"
+          ]
+        }
+      }
+    },
+    "RuleSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stable",
+        "deferLimit",
+        "jitterSpan",
+        "minimumUptime",
+        "returnAfter",
+        "busyCap"
+      ],
+      "properties": {
+        "stable": {
+          "$ref": "#/definitions/Count"
+        },
+        "deferLimit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "EN: null is no limit. DE: null ist keine Grenze."
+        },
+        "jitterSpan": {
+          "$ref": "#/definitions/Count"
+        },
+        "minimumUptime": {
+          "$ref": "#/definitions/Count"
+        },
+        "returnAfter": {
+          "$ref": "#/definitions/Count"
+        },
+        "busyCap": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "RestartStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "now",
+        "observed",
+        "busy",
+        "expected"
+      ],
+      "properties": {
+        "now": {
+          "$ref": "#/definitions/Count"
+        },
+        "observed": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "EN: the digest of the code on disk read this round, null when it was not read. DE: Der in dieser Runde gelesene Digest, null wenn nicht gelesen."
+        },
+        "busy": {
+          "type": "boolean"
+        },
+        "expected": {
+          "enum": [
+            "idle",
+            "check",
+            "restart"
+          ]
+        },
+        "answer": {
+          "enum": [
+            "ok",
+            "refuse",
+            "retryable",
+            "again"
+          ],
+          "description": "EN: how the check that this step asked is answered afterwards. DE: Wie die in diesem Schritt gestellte Prüfung danach beantwortet wird."
+        },
+        "retryAt": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "RestartCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "origin",
+        "started",
+        "bootAt",
+        "rule",
+        "steps"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "type": "string"
+        },
+        "started": {
+          "type": "string"
+        },
+        "bootAt": {
+          "$ref": "#/definitions/Count"
+        },
+        "rule": {
+          "$ref": "#/definitions/RuleSettings"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RestartStep"
+          }
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "limits",
+        "stall",
+        "stamp",
+        "exits",
+        "restart"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LimitsCase"
+          }
+        },
+        "stall": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StallCase"
+          }
+        },
+        "stamp": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StampCase"
+          }
+        },
+        "exits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ExitCase"
+          }
+        },
+        "restart": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RestartCase"
+          }
+        }
+      }
+    }
+  }
+}

@@ -30,7 +30,70 @@
       }
     ]
   },
+  "namedInsertRejections": [
+    "",
+    "   ",
+    "two words",
+    "a<b",
+    "a=b",
+    "a/b",
+    "1start",
+    "-start"
+  ],
   "actionInputs": [
+    {
+      "id": "typed-element-name",
+      "action": "insertSnapshotValue",
+      "args": {
+        "path": "/items/-",
+        "value": " row ",
+        "valueEncoding": "xml-element-name"
+      },
+      "expectedEvent": {
+        "operation": "insertValue",
+        "path": "/items/-",
+        "value": {
+          "kind": "element",
+          "name": "row",
+          "attrs": [],
+          "children": []
+        }
+      }
+    },
+    {
+      "id": "typed-attribute-name",
+      "action": "insertSnapshotValue",
+      "args": {
+        "path": "/items/-",
+        "value": "x:r",
+        "valueEncoding": "xml-attribute-name"
+      },
+      "expectedEvent": {
+        "operation": "insertValue",
+        "path": "/items/-",
+        "value": {
+          "name": "x:r",
+          "value": ""
+        }
+      }
+    },
+    {
+      "id": "typed-text",
+      "action": "insertSnapshotValue",
+      "args": {
+        "path": "/items/-",
+        "value": "any <text> & more",
+        "valueEncoding": "xml-text"
+      },
+      "expectedEvent": {
+        "operation": "insertValue",
+        "path": "/items/-",
+        "value": {
+          "kind": "text",
+          "text": "any <text> & more"
+        }
+      }
+    },
     {
       "id": "direct-bool",
       "action": "setSnapshotValue",

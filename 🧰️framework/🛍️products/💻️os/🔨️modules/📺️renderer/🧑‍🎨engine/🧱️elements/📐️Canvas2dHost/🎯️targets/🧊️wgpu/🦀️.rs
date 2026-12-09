@@ -38,6 +38,8 @@ pub struct GumballMeta {
     pub pivot_layer: [f64; 2],
     #[serde(default)]
     pub model_to_layer: Option<ModelToLayer>,
+    #[serde(default)]
+    pub bodies: Vec<[f64; 4]>,
     pub selection_ids: Vec<String>,
     pub config: GumballConfig,
 }
@@ -69,8 +71,17 @@ pub(crate) fn knobs(pivot: (f64, f64)) -> [(GumballHandle, f64, f64); 5] {
     ]
 }
 
+/// 🧱️ Whether local `(x, y)` lies inside one of the selected bodies under `view`.
+fn body_at(meta: &GumballMeta, view: &GumballView, x: f64, y: f64) -> bool {
+    meta.bodies.iter().any(|[left, top, width, height]| {
+        let (from_x, from_y) = pivot_screen([*left, *top], view);
+        let (to_x, to_y) = pivot_screen([left + width, top + height], view);
+        x >= from_x && x <= to_x && y >= from_y && y <= to_y
+    })
+}
+
 /// 👆️ The handle a press at local `(x, y)` grabs: the topmost enabled knob within its hit radius, else the turn ring
-/// within its band.
+/// within its band, else a selected body.
 pub(crate) fn handle_at(meta: &GumballMeta, view: &GumballView, x: f64, y: f64) -> Option<GumballHandle> {
     if !meta.active {
         return None;
@@ -81,6 +92,7 @@ pub(crate) fn handle_at(meta: &GumballMeta, view: &GumballView, x: f64, y: f64) 
         .find(|(kind, knob_x, knob_y)| kind.enabled(&meta.config) && (x - knob_x).hypot(y - knob_y) <= HIT_RADIUS)
         .map(|(kind, _, _)| kind)
         .or_else(|| (meta.config.rotate && ((x - pivot.0).hypot(y - pivot.1) - ROTATE_RADIUS).abs() <= RING_HIT_BAND).then_some(GumballHandle::Rotate))
+        .or_else(|| (GumballHandle::MoveBody.enabled(&meta.config) && body_at(meta, view, x, y)).then_some(GumballHandle::MoveBody))
 }
 //#endregion 📐️Geometry
 
@@ -149,7 +161,7 @@ pub fn begin(meta: &GumballMeta, kind: GumballHandle, x: f64, y: f64) -> Gumball
 
 pub fn identity(kind: GumballHandle) -> GumballMotion {
     match kind {
-        GumballHandle::MoveX | GumballHandle::MoveY => GumballMotion::Translate { dx: 0.0, dy: 0.0 },
+        GumballHandle::MoveBody | GumballHandle::MoveX | GumballHandle::MoveY => GumballMotion::Translate { dx: 0.0, dy: 0.0 },
         GumballHandle::Rotate => GumballMotion::Rotate { angle: 0.0 },
         GumballHandle::ScaleX | GumballHandle::ScaleY | GumballHandle::ScaleUniform => GumballMotion::Scale { sx: 1.0, sy: 1.0 },
     }
@@ -236,8 +248,8 @@ fn owns(slot: &GumballSlot, pointer_id: ui_render::PointerId, window_id: &str, h
     slot.pointer_id == pointer_id && slot.window_id == window_id && slot.host_id == host_id && slot.document_generation == document_generation
 }
 
-/// 🖱️ The Canvas2d pointer button seam: under the Transform utility a primary press grabs the handle it hits (or
-/// nothing — the press never reaches the document, as in React) and the release ends the gesture it owns. `None` leaves
+/// 🖱️ The Canvas2d pointer button seam: under the Transform utility a primary press grabs the handle or selected body it
+/// hits (a press on a miss reaches the canvas, which selects as under Select) and the release ends the gesture it owns. `None` leaves
 /// the event to the canvas's own gestures (middle-button pan, other utilities).
 #[allow(clippy::too_many_arguments)]
 pub fn pointer_button_into(
@@ -264,8 +276,8 @@ pub fn pointer_button_into(
     }
     let view = view_of(inner, camera);
     let (local_x, local_y) = local(inner, x, y);
-    let Some(meta) = scene.canvas_2d.as_ref().and_then(|canvas| parse_meta(canvas.layers_json.as_str())) else { return Ok(Some(true)) };
-    let Some(kind) = handle_at(&meta, &view, local_x, local_y) else { return Ok(Some(true)) };
+    let Some(meta) = scene.canvas_2d.as_ref().and_then(|canvas| parse_meta(canvas.layers_json.as_str())) else { return Ok(None) };
+    let Some(kind) = handle_at(&meta, &view, local_x, local_y) else { return Ok(None) };
     if GUMBALL.with(|cell| cell.borrow().is_some()) {
         cancel_into(None, "captureLost", input)?;
     }
@@ -408,9 +420,9 @@ pub fn paint(scene: &UiComponentSceneNode, inner: Rect, camera: (f64, f64, f64),
         let (pointer_x, pointer_y) = (inner.x + slot.pointer.0 as f32, inner.y + slot.pointer.1 as f32);
         let (start_x, start_y) = (inner.x + slot.gesture.start.0 as f32, inner.y + slot.gesture.start.1 as f32);
         match slot.gesture.kind {
-            GumballHandle::MoveX | GumballHandle::MoveY => {
-                let x = if slot.gesture.kind == GumballHandle::MoveX { cx + pointer_x - start_x } else { cx };
-                let y = if slot.gesture.kind == GumballHandle::MoveY { cy + pointer_y - start_y } else { cy };
+            GumballHandle::MoveBody | GumballHandle::MoveX | GumballHandle::MoveY => {
+                let x = if slot.gesture.kind != GumballHandle::MoveY { cx + pointer_x - start_x } else { cx };
+                let y = if slot.gesture.kind != GumballHandle::MoveX { cy + pointer_y - start_y } else { cy };
                 draw.push_line(cx, cy, x, y, marker, 1.5);
                 ring(draw, x, y, 5.0, marker, 2.0, false);
             }

@@ -201,3 +201,82 @@ fn a_run_another_run_overtook_is_dropped_and_changes_nothing() {
     assert_eq!(session.sync(&edited), &fresh(&edited));
     assert!(session.report().gated, "the session is settled at the newer snapshot");
 }
+
+#[test]
+fn a_gated_sync_while_a_cold_run_is_in_flight_never_cancels_that_run() {
+    let snapshot = house();
+    let mut session = ModelInferenceSession::new();
+    session.sync(&snapshot);
+    let mut cold = session.begin_full();
+    assert!(!session.step_cold(&mut cold, &snapshot, 3).expect("the step runs").done, "the cold run is under way");
+    for _ in 0..3 {
+        session.sync(&snapshot);
+        assert!(session.report().gated && session.report().computed == 0, "a pointer move answers from memory");
+    }
+    loop {
+        match session.step_cold(&mut cold, &snapshot, 3) {
+            Ok(progress) if progress.done => break,
+            Ok(_) => {}
+            Err(error) => panic!("the gated syncs cancelled the cold run: {error}"),
+        }
+    }
+    assert_eq!(session.finish_cold(cold, &snapshot).expect("the cold run is adopted").clone(), fresh(&snapshot));
+    assert!(!session.report().gated && session.report().fault.is_none(), "the cold run finished as a walk of the plan");
+}
+
+fn stamp(byte: u8) -> Option<semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::SnapshotStamp> {
+    Some(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::SnapshotStamp([byte; 32]))
+}
+
+#[test]
+fn the_settled_revision_is_answered_without_comparing_or_cloning_the_snapshot() {
+    let snapshot = house();
+    let mut session = ModelInferenceSession::new();
+    session.try_sync_at(stamp(1), &snapshot).expect("the first sync walks the plan");
+    assert_eq!((session.report().compared, session.report().cloned), (0, 1), "the first sync keeps one copy and compares nothing");
+    for _ in 0..3 {
+        assert_eq!(session.try_sync_at(stamp(1), &snapshot).expect("syncs"), &fresh(&snapshot));
+        let report = session.report();
+        assert!(report.gated && report.computed == 0 && (report.compared, report.cloned) == (0, 0), "{report:?}");
+    }
+}
+
+#[test]
+fn a_recorded_edit_costs_one_read_only_comparison_and_no_clone_and_an_unexplained_change_one_clone() {
+    let snapshot = house();
+    let mut session = ModelInferenceSession::new();
+    session.try_sync_at(stamp(1), &snapshot).expect("syncs");
+    let edit = moved_wall();
+    let edited = after(&snapshot, &edit);
+    session.record(edit);
+    assert_eq!(session.try_sync_at(stamp(1), &snapshot).expect("syncs"), &fresh(&snapshot), "the old revision still stands before the commit lands");
+    assert!(session.report().gated && session.report().compared == 0);
+    assert_eq!(session.try_sync_at(stamp(2), &edited).expect("syncs"), &fresh(&edited));
+    let report = session.report();
+    assert!(!report.gated && report.computed > 0 && (report.compared, report.cloned) == (1, 0), "{report:?}");
+    assert_eq!(session.try_sync_at(stamp(2), &edited).expect("syncs"), &fresh(&edited));
+    assert_eq!((session.report().compared, session.report().cloned), (0, 0));
+    let undone = after(&edited, &taller());
+    session.try_sync_at(stamp(3), &undone).expect("syncs");
+    let report = session.report();
+    assert!(!report.gated && (report.compared, report.cloned) == (1, 1), "{report:?}");
+}
+
+#[test]
+fn a_cancelled_run_that_never_stepped_leaves_the_session_settled() {
+    let snapshot = house();
+    let mut session = ModelInferenceSession::new();
+    session.sync(&snapshot);
+    let mut run = session.begin_full();
+    run.cancel();
+    assert_eq!(session.finish_cold(run, &snapshot).err(), Some(InferenceError::Cancelled));
+    assert_eq!(session.sync(&snapshot), &fresh(&snapshot));
+    assert!(session.report().gated && session.report().computed == 0, "nothing was lost, so nothing is walked again");
+}
+
+#[test]
+fn stamped_sessions_and_displaced_projections_have_retirement_contracts() {
+    fn requires_retirement<T: semio_framework_value::RetireOwned>() {}
+    requires_retirement::<semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::SnapshotStamp>();
+    let _: fn(ModelSnapshot) = <ModelDiff as protocol::MutationDiff<ModelSnapshot>>::retire_projection;
+}

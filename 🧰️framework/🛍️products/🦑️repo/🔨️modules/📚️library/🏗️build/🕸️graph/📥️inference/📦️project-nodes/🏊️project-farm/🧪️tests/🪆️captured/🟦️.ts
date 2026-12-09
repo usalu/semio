@@ -1,3 +1,4 @@
+import{capturedLoaderPrefixV1}from"../../../../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 /** 🪆️ Contract: a farm that runs from a captured snapshot starts its workers from that same snapshot (a private file their environment names, the channel stays the standard one), so a worker reports the captured implementation of its parent and is adopted; a worker of another implementation or another record identity is refused; the shared verb kernel entry serves the worker role without an invocation; a worker recycled right after its job leaves its staged leaves for the parent. Independent oracles: the digest Python computes from the snapshot file, and the process ids and replies of real worker processes. */
 import{afterAll,expect,test}from"bun:test";
 import{EventEmitter}from"node:events";
@@ -12,7 +13,7 @@ import{GRAPH_FARM_WORKER_ROLE_V1,graphFarmIdentityDifferenceV1,graphFarmIdentity
 import{createFarmV1,GRAPH_FARM_POLICY_V1}from"../../🏊️pool/🟨️.mjs";
 import{farmGrantEnvironmentV1}from"../🧫️fixtures/🎟️grant/🟨️.mjs";
 import{closeProjectFarmsV1,openProjectFarmV1 as openFarmV1}from"../../🟨️.mjs";
-const openProjectFarmV1=(options:Parameters<typeof openFarmV1>[0])=>openFarmV1({adopt:(()=>({published:1,present:0,declined:false})) as never,...options});
+const openProjectFarmV1=(options:Parameters<typeof openFarmV1>[0])=>openFarmV1({adopt:(()=>({published:1,present:0,declined:false})) as never,availableMegabytes:262144,liveMegabytes:0,hostMegabytes:262144,maximumWorkers:1,...options});
 import{inferenceRecordIdentityV1}from"../../../../../../👁️observation/🟨️.mjs";
 import{buildSourceClosureStreamLoaderV1}from"../../../../../../📥️source/🔏️closure/🟦️.ts";
 
@@ -31,7 +32,7 @@ const snapshot=()=>{
  const file=join(area(),"snapshot.json");writeFileSync(file,JSON.stringify({version:1,root,entry:rel(entry),files}),{mode:0o600});
  return{file,digest:pythonDigest(file)};
 };
-const capturedPool=(image:{file:string;digest:string},own:ReturnType<typeof graphFarmIdentityV1>,options:Record<string,unknown>={})=>createFarmV1({entry:GRAPH_FARM_WORKER_ROLE_V1,service:pathToFileURL(service).href,session:{records:"law-records"},workers:2,megabytes:100000,environment:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},command:process.execPath,commandArguments:["--eval",buildSourceClosureStreamLoaderV1,"--",image.digest],auxiliaryFile:image.file,accept:(identity:unknown)=>sameGraphFarmIdentityV1(own,identity),...options} as never);
+const capturedPool=(image:{file:string;digest:string},own:ReturnType<typeof graphFarmIdentityV1>,options:Record<string,unknown>={})=>createFarmV1({entry:GRAPH_FARM_WORKER_ROLE_V1,service:pathToFileURL(service).href,session:{records:"law-records"},workers:2,megabytes:100000,environment:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},command:process.execPath,commandArguments:[...capturedLoaderPrefixV1(buildSourceClosureStreamLoaderV1),image.digest],auxiliaryFile:image.file,accept:(identity:unknown)=>sameGraphFarmIdentityV1(own,identity),...options} as never);
 
 test("the farm identity is the captured implementation and the record identity, and only an equal pair is accepted",()=>{
  const own=graphFarmIdentityV1("r","a".repeat(64));
@@ -83,9 +84,9 @@ test("a farm in a captured process starts every worker with the snapshot file it
   const spawned:{command:string;args:readonly string[];stdio:unknown[];env:Record<string,string>;text:string;mode:number}[]=[],lines:string[]=[];
   const area1=area(),farm=openProjectFarmV1({workspaceRoot:area1,context:{registry:null},contracts:{},projects:566,commandInputs:null,projectsByRoot:new Map(),componentRoots:[],environment:farmGrantEnvironmentV1(area1,"farm_image_0001"),processed:()=>24,cores:10,write:(line:string)=>lines.push(line),launch,
    spawnProcess:((command:string,args:readonly string[],options:{stdio:unknown[];env:Record<string,string>})=>{const file=options.env.SEMIO_GRAPH_WORKER_SNAPSHOT!;spawned.push({command,args,stdio:options.stdio,env:options.env,text:readFileSync(file,"utf8"),mode:statSync(file).mode&0o777});return new ScriptedChild(offered);}) as never,
-   request:(()=>({granted:Promise.resolve(undefined),release:()=>undefined})) as never})!;
+   request:(()=>({granted:Promise.resolve(undefined),release:()=>undefined})) as never})??(()=>{throw Error("farm declined: "+lines.join(" | "));})();
   for(let index=0;index<GRAPH_FARM_POLICY_V1.minimumProjects;index++)await farm.prepare(job("miss"+index));
-  expect(spawned).toHaveLength(1);
+  expect(spawned,lines.join("|")).toHaveLength(1);
   const[start]=spawned;
   expect(start!.command).toBe(launch.command);expect(start!.args).toEqual([...launch.arguments,GRAPH_FARM_WORKER_ROLE_V1]);
   expect(start!.stdio).toEqual(["ignore","inherit","inherit","ipc"]);

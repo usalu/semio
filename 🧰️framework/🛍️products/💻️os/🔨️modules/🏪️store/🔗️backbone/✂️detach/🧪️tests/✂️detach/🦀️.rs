@@ -64,7 +64,7 @@ async fn observe_refusal(case_id: &str) {
                 break;
             }
             let grant = cleanup_grant("backbone");
-            let step = retirement.close_step(grant).result.expect("retire exact returned owner before assertions");
+            let step = semio_framework_value::poll_turn!(retirement,close_step,grant).result.expect("retire exact returned owner before assertions");
             assert!(step.progress().fits(grant));
         }
         assert!(retirement.terminal_is_empty());

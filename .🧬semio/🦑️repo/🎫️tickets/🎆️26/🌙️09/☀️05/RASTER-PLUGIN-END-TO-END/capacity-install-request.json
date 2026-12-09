@@ -1,0 +1,38 @@
+{
+  "request": {
+    "id": "install01",
+    "operation": "run",
+    "priority": "batch",
+    "minimumJobs": 1,
+    "preferredJobs": 1,
+    "fixedMegabytes": 2048,
+    "perJobMegabytes": 0,
+    "cpuPerJob": 1
+  },
+  "cases": [
+    {
+      "name": "absent",
+      "expected": true
+    },
+    {
+      "name": "install",
+      "install": true,
+      "expected": true
+    },
+    {
+      "name": "ordinary",
+      "install": false,
+      "expected": true
+    },
+    {
+      "name": "reject non-boolean",
+      "install": "true",
+      "expected": false
+    },
+    {
+      "name": "reject unknown field",
+      "unknown": true,
+      "expected": false
+    }
+  ]
+}

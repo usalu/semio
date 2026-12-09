@@ -1,0 +1,12 @@
+{
+  "value": {
+    "version": 1,
+    "message": "captured"
+  },
+  "wire": {
+    "encoding": "gzip-base64",
+    "version": 1,
+    "bytes": 34,
+    "data": "H4sIAAAAAAAC/6tWKkstKs7Mz1OyMtRRyk0tLk5MT1WyUkpOLCgpLUpNUaoFAD+uIJQiAAAA"
+  }
+}

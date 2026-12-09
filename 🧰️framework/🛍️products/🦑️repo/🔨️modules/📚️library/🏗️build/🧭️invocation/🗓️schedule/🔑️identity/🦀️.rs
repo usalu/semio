@@ -8,6 +8,9 @@ const VIEW:&str=include_str!("../../../📋️queue-view/🧬️schema/🔣️.j
 static POLICY:LazyLock<Value>=LazyLock::new(||serde_json::from_str::<Value>(SCHEDULER).unwrap()["definitions"]["Policy"]["const"].take());
 static ARGUMENTS:LazyLock<Value>=LazyLock::new(||serde_json::from_str::<Value>(VIEW).unwrap()["definitions"]["Policy"]["const"].take());
 
+#[path="📜️task-log/🦀️.rs"]
+pub mod task_log;
+
 /// 📍 Checks that the checkout and executable use the same fingerprint and normalization rules.
 pub fn supports(root:&Path)->bool{
     [(SCHEDULER,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧬️schema/🔣️.json"),(VIEW,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📋️queue-view/🧬️schema/🔣️.json")].iter()
@@ -145,7 +148,7 @@ mod tests{
                     OsString::from_wide(&serde_json::from_value::<Vec<u16>>(wide.clone()).unwrap())
                 }
             };
-            let mut args=["capacity","--lang=de","run","--","child"].map(OsString::from).to_vec();
+            let mut args=["capacity","--language=de","run","--","child"].map(OsString::from).to_vec();
             args.push(value);
             assert_eq!(key(&args,"checkout"),row["key"]);
         }

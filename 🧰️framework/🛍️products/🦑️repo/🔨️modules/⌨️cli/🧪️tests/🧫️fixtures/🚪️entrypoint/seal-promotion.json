@@ -1,0 +1,9 @@
+[
+  {"value": null, "promotion": false},
+  {"value": "", "promotion": false},
+  {"value": "sealed", "promotion": false},
+  {"value": "live", "promotion": false},
+  {"value": "promote", "promotion": true},
+  {"value": "Promote", "promotion": true},
+  {"value": "PROMOTE", "promotion": true}
+]

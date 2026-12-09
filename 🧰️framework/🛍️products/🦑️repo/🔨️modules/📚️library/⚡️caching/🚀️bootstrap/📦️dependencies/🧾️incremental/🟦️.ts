@@ -9,6 +9,12 @@ const installedSchema=schemaOf("InstalledReceipt"),syncSchema=schemaOf("SyncRece
 export const incrementalProtocolV1=protocol;
 /** 🧰️ Carries cancellation and bounded progress for every long incremental verification loop. */
 export interface IncrementalControlV1{readonly check:()=>void;readonly tick:(work:number)=>Promise<void>}
+/** ⏱️ Paces a verification loop's tick by elapsed time: the turn (publish and yield) runs once `progressIntervalMilliseconds` passed since the last one, and the next one is spaced by at least `turnOverheadRatio` times the cost of this turn, so a slow lease turn can never take more than a bounded share of the loop however many directories it walks.
+ * @see ./🧪️tests/⏱️paced-tick/🟦️.ts */
+export function pacedIncrementalTickV1(pace:Readonly<{progressIntervalMilliseconds:number;turnOverheadRatio:number}>,turn:(work:number)=>Promise<void>):(work:number)=>Promise<void>{
+ let next=performance.now()+pace.progressIntervalMilliseconds;
+ return async work=>{if(performance.now()<next)return;const started=performance.now();await turn(work);const now=performance.now();next=now+Math.max(pace.progressIntervalMilliseconds,pace.turnOverheadRatio*(now-started));};
+}
 const compareBytes=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 const decimal=(value:unknown):value is string=>typeof value==="string"&&/^[0-9]+$/u.test(value);
 const hex64=(value:unknown):value is string=>typeof value==="string"&&/^[a-f0-9]{64}$/u.test(value);

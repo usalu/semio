@@ -152,7 +152,7 @@ describe("🧊️ DWG of the axonometric view", () => {
     configureDwg({});
     await withScratch(async (out) => {
       const asset = pick("duct-fan");
-      const base = ["--style", "realistic", "--asset", asset.id, "--pose", asset.presentation.defaultPose, "--view", "light-solid", "--scale", `${SCALE}`, "--lang", "en", "--out", out, "--viewpoint", "axonometric", "--format", "dwg"];
+      const base = ["--style", "realistic", "--asset", asset.id, "--pose", asset.presentation.defaultPose, "--view", "light-solid", "--scale", `${SCALE}`, "--language", "en", "--out", out, "--viewpoint", "axonometric", "--format", "dwg"];
       const progress: string[] = [];
       const [file] = await runExport(parseArguments(base), undefined, { progress: (_done, _total, label) => void progress.push(label.en) });
       expect(file).toContain("axonometric");
@@ -173,7 +173,7 @@ describe("🧊️ the export command writes the axonometric view", () => {
   it("writes SVG, PDF and DXF whose names carry the viewpoint, and reports progress", async () => {
     await withScratch(async (out) => {
       const asset = pick("duct-fan");
-      const base = ["--style", "realistic", "--asset", asset.id, "--pose", asset.presentation.defaultPose, "--view", "light-solid", "--scale", `${SCALE}`, "--lang", "en", "--out", out, "--viewpoint", "axonometric"];
+      const base = ["--style", "realistic", "--asset", asset.id, "--pose", asset.presentation.defaultPose, "--view", "light-solid", "--scale", `${SCALE}`, "--language", "en", "--out", out, "--viewpoint", "axonometric"];
       const progress: number[] = [];
       const written: string[] = [];
       for (const format of ["svg", "pdf", "dxf"]) written.push(...(await runExport(parseArguments([...base, "--format", format, ...(format === "svg" ? ["--camera", "dimetric"] : [])]), undefined, { progress: (done) => void progress.push(done) })));

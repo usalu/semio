@@ -3,7 +3,7 @@
 use super::*;
 
 //#region 🔖️Limits
-pub(super) fn db_io_allocate_task(mut task: DbIoTask) -> Result<DbIoTaskHandle, (DbError, DbIoTask)> {
+pub fn db_io_allocate_task(mut task: DbIoTask) -> Result<DbIoTaskHandle, (DbError, DbIoTask)> {
         let fault_custody = match db_io_fault_custody_reserve() { Ok(custody) => custody, Err(error) => return Err((error, task)) };
     let poll_custody = match db_io_fault_custody_reserve() { Ok(custody) => custody, Err(error) => return Err((error, task)) };
     let cleanup_custody = match db_io_fault_custody_reserve() { Ok(custody) => custody, Err(error) => return Err((error, task)) };

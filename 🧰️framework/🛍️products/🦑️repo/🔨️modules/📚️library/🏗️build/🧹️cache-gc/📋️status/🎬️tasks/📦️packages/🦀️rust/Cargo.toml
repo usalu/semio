@@ -19,6 +19,6 @@ workspace = true
 [dependencies]
 semio-framework-filesystem-workspace = { workspace = true }
 semio-framework-native-storage-contract = { path = "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust" }
-semio-framework-repo-cache-store = { path = "../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📦️packages/🦀️rust" }
+semio-framework-repo-cache-custody = { path = "../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust" }
 serde = { workspace = true }
 serde_json = { workspace = true }

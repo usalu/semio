@@ -177,6 +177,7 @@ pub struct Supervisor {
     shutdown: bool,
     behind: bool,
     fleet: super::fleet::Feed,
+    status: super::status::StatusFeed,
     agent_scope: String,
     agent_jobs: BTreeMap<String, Observed>,
     agent_jobs_revision: u64,
@@ -204,7 +205,7 @@ impl Supervisor {
         let poller = Poller::new()?;
         let waker = poller.waker();
         let (probe_send, probe_results) = mpsc::channel();
-        Ok(Self { root: root.to_path_buf(), log_dir, journal, sessions, clients: BTreeMap::new(), groups: BTreeMap::new(), listener, poller, waker, next_client: 1, probe_send, probe_results, probing: 0, next_probe: 1, shutdown_at: None, workspace_retired: false, shutdown: false, behind: false, fleet: Default::default(), agent_scope: ipc::workspace_key(root), agent_jobs: BTreeMap::new(), agent_jobs_revision: 0, delivery: Default::default() })
+        Ok(Self { root: root.to_path_buf(), log_dir, journal, sessions, clients: BTreeMap::new(), groups: BTreeMap::new(), listener, poller, waker, next_client: 1, probe_send, probe_results, probing: 0, next_probe: 1, shutdown_at: None, workspace_retired: false, shutdown: false, behind: false, fleet: Default::default(), status: Default::default(), agent_scope: ipc::workspace_key(root), agent_jobs: BTreeMap::new(), agent_jobs_revision: 0, delivery: Default::default() })
     }
 
     /// 📋 The sessions in the order they were created.
@@ -246,7 +247,7 @@ impl Supervisor {
         self.read_sessions();
         self.maintain();
         self.advance_groups();
-        if !self.workspace_retired { self.fleet.pump(&mut self.clients, &self.root, &self.waker); }
+        if !self.workspace_retired { self.fleet.pump(&mut self.clients, &self.root, &self.waker); self.status.pump(&mut self.clients, &self.root, &self.waker); }
         self.send_agent_jobs();
         self.write_clients();
         Ok(())

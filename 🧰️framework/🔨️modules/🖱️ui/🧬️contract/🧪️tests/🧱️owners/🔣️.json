@@ -1,5 +1,8 @@
 {
   "version": 1,
+  "sharedTestSupport": [
+    "🔨️modules/🌱️value/🧪️testing/📥️admission/receiver-driver.rs"
+  ],
   "owners": [
     {
       "name": "values",
@@ -60,9 +63,7 @@
     {
       "name": "typegen",
       "root": "🧬️schema/🟦️projection",
-      "declarations": [
-        "SchemaMetadata"
-      ]
+      "declarations": []
     },
     {
       "name": "operations",

@@ -1,2 +1,11 @@
 semio note.note.cmd v1
+# Demo session: load the demo note, then add two text blocks
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addBlock kind=text x=48 y=120
+  addBlock kind=text x=48 y=240
+]
+actor=example
+started="0"

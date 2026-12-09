@@ -1,6 +1,5 @@
 //! 🪜 `reorder-frame` — moves one page frame one step forward or backward in the paint order.
 
-#[cfg(test)] use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_diff::{LayoutPagesDelta, PageFramesDelta, PagePatch};
 use semio_s_artifact_layout_layout_diff::LayoutPagesModification;
 use semio_s_artifact_layout_layout_diff::LayoutDiff;
@@ -81,7 +80,3 @@ fn neighbor(index: usize, len: usize, forward: bool) -> Option<usize> {
         index.checked_sub(1)
     }
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

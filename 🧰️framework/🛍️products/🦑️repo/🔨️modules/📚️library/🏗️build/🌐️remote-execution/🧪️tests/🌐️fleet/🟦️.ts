@@ -32,7 +32,7 @@ async function startFleet(names:readonly string[],scheduler:Record<string,unknow
  const view=(name:string,host:Partial<Record<string,unknown>>={},extra:Parameters<typeof writeHostViewV1>[2]={})=>{writeHostViewV1(join(directory,`${name}.view.json`),host,extra);};
  const spawnWorker=(name:string):Spawned=>{
   view(name);
-  const proc=Bun.spawn([bun,entry,"--join",urls.worker,"--name",name,"--origin",name,"--concurrency","2","--sandbox","isolated-root","--work-directory",join(directory,`work-${name}`),"--load-interval","1","--lang","en"],{stdout:"ignore",stderr:"ignore",cwd:directory,env:{...process.env,SEMIO_REMOTE_EXECUTION_HOST_VIEW:join(directory,`${name}.view.json`)}});
+  const proc=Bun.spawn([bun,entry,"--join",urls.worker,"--name",name,"--origin",name,"--concurrency","2","--sandbox","isolated-root","--work-directory",join(directory,`work-${name}`),"--load-interval","1","--language","en"],{stdout:"ignore",stderr:"ignore",cwd:directory,env:{...process.env,SEMIO_REMOTE_EXECUTION_HOST_VIEW:join(directory,`${name}.view.json`)}});
   workers.set(name,proc);return proc;
  };
  const load=async():Promise<any>=>{const body=await (await fetch(`${urls.worker}/v1/fleet/load`)).json();requireRemoteExecutionShapeV1("FleetLoad",body,"fleet load");return body;};

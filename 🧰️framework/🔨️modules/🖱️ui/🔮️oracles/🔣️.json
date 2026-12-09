@@ -281,6 +281,541 @@
       "homepage": "https://threejs.org/docs/#api/en/math/MathUtils.damp",
       "hostPath": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript",
       "rationale": "Judges the pointer follow of 🥞️layered-overview-geometry in `🧪️tests/🔬️unit`: `followFactor`, `followStep` and `followRect` must close the gap to their target exactly as three.js's frame-rate independent `MathUtils.damp` does with the decay of 12 % per 60 Hz frame, at 201 elapsed times up to half a second — so the pan takes the same time at 60 Hz, at 120 Hz and under a browser that paints slowly. three is a runtime dependency of this package for its 3D elements; the geometry module itself imports nothing from it."
+    },
+    {
+      "id": "terminfo-xterm-256color",
+      "kind": "third-party-cli",
+      "ecosystem": "native",
+      "package": "ncurses",
+      "version": "6.5",
+      "source": {
+        "repository": "https://github.com/mirror/ncurses",
+        "license": "X11"
+      },
+      "engine": {
+        "family": "ncurses",
+        "implementation": "ncurses terminfo entry xterm-256color read with `infocmp -x -1 xterm-256color`: the key strings every terminfo-driven program matches the terminal against",
+        "version": "6.5"
+      },
+      "capabilities": [
+        "tui-terminal-keys"
+      ],
+      "comparisonProfiles": [
+        "key-bytes-v1"
+      ],
+      "license": "X11",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "homepage": "https://invisible-island.net/ncurses/",
+      "rationale": "The terminfo entry is the published statement of the bytes a child reads for each key (cursor keys in application mode, Home and End, Insert and Delete, Page keys, F1 to F63, the modified forms and the focus reports). The Rust key encoder must produce exactly those strings for the key and the modes; the oracle never reads the encoder.",
+      "hostImplementation": "python",
+      "executables": [
+        "infocmp"
+      ]
+    },
+    {
+      "id": "prompt-toolkit",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "prompt_toolkit",
+      "version": "3.0.48",
+      "source": {
+        "repository": "https://github.com/prompt-toolkit/python-prompt-toolkit",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "prompt_toolkit",
+        "implementation": "prompt_toolkit.key_binding.key_processor / input.vt100_parser mouse decode tables (xterm_sgr_mouse_events, typical_mouse_events, urxvt_mouse_events)",
+        "version": "3.0.48"
+      },
+      "capabilities": [
+        "tui-terminal-mouse"
+      ],
+      "comparisonProfiles": [
+        "mouse-report-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://python-prompt-toolkit.readthedocs.io/",
+      "rationale": "prompt_toolkit decodes the pointer reports of every reporting level and encoding (SGR 1006, X10, urxvt 1015) into button, modifier, motion and wheel events independently of the Rust encoder; each event the encoder reports must decode back to the same event."
+    },
+    {
+      "id": "pyte",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pyte",
+      "version": "0.8.2",
+      "source": {
+        "repository": "https://github.com/selectel/pyte",
+        "license": "LGPL-3.0-only"
+      },
+      "engine": {
+        "family": "pyte",
+        "implementation": "pyte.Screen and pyte.Stream, a VT100 and xterm screen emulator",
+        "version": "0.8.2"
+      },
+      "capabilities": [
+        "tui-terminal-screen"
+      ],
+      "comparisonProfiles": [
+        "screen-grid-v1"
+      ],
+      "license": "LGPL-3.0-only",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://pyte.readthedocs.io/",
+      "rationale": "pyte replays each byte stream a child writes (cursor addressing, erase and insert/delete families, scroll regions, tab stops, origin mode, saved cursors, UTF-8 and wide characters) into a screen grid with its own parser; the rows and the cursor it ends on must equal what the Rust screen shows."
+    },
+    {
+      "id": "tui-text-width-wcwidth",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "wcwidth",
+      "version": "0.7.0",
+      "source": {
+        "repository": "https://github.com/jquast/wcwidth",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "wcwidth",
+        "implementation": "wcwidth wcwidth(), iter_graphemes() and width(), the terminal cell widths of Unicode 17 and the extended grapheme clusters of UAX #29",
+        "version": "0.7.0"
+      },
+      "capabilities": [
+        "tui-text-width"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://wcwidth.readthedocs.io/",
+      "rationale": "wcwidth is the reference every Python terminal toolkit measures cells with. It segments a string into the extended grapheme clusters of UAX #29, gives every scalar its terminal width (zero for marks and joiners, two for wide and emoji presentation) and measures whole strings including variation selectors and ZWJ sequences, all independently of the Rust tables the cell model derives from unicode-segmentation and unicode-width. Every committed string, every scalar, every short sequence and every byte offset of the text-width case is answered by the Rust subject and by wcwidth alone."
+    },
+    {
+      "id": "tui-status-roles-colord",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "colord",
+      "version": "2.10.0",
+      "packages": [
+        {
+          "package": "string-width",
+          "version": "7.2.0",
+          "license": "MIT",
+          "homepage": "https://github.com/sindresorhus/string-width",
+          "role": "Measures the terminal cells of every status and chrome glyph the Rust theme draws."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/omgovich/colord",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "colord",
+        "implementation": "colord a11y plugin contrast() and luminance(), string-width",
+        "version": "2.10.0"
+      },
+      "capabilities": [
+        "tui-status-roles"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://github.com/omgovich/colord",
+      "rationale": "colord's accessibility plugin implements the WCAG 2.x relative luminance and contrast ratio on its own gamma tables, and string-width counts the terminal cells of a glyph. The oracle reads every colour pair and glyph the Rust theme draws from the raw bytes of the subject run, so the pairs are the ones the theme really produces, and measures them without the theme's own luminance and width code."
+    },
+    {
+      "id": "tui-input-decoding-readline",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "color-convert",
+      "version": "2.0.1",
+      "packages": [
+        {
+          "package": "node:readline",
+          "version": "builtin",
+          "license": "MIT",
+          "homepage": "https://nodejs.org/api/readline.html",
+          "role": "Decodes the key streams of the shared fixture into keypress events with emitKeypressEvents."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/Qix-/color-convert",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "color-convert",
+        "implementation": "color-convert rgb.ansi256 and rgb.ansi16 beside Node readline emitKeypressEvents and the WHATWG TextDecoder",
+        "version": "2.0.1"
+      },
+      "capabilities": [
+        "tui-input-decoding"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://github.com/Qix-/color-convert",
+      "rationale": "Node's readline emitKeypressEvents is the decoder every Node terminal program reads CSI, SS3 and modified key sequences with, the WHATWG TextDecoder is the standard UTF-8 decoder of a bracketed paste and color-convert is the library that maps truecolor to the 256 and 16 colour palettes. None of them shares code with the Rust ANSI parser or the colour quantizer. The pointer reports are judged by a small model of the xterm control sequence specification and the committed fixture vectors answer the rules no library knows (escape timeouts, terminal replies, click counting, the capability table)."
+    },
+    {
+      "id": "tui-charts-d3",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-scale",
+      "version": "4.0.2",
+      "packages": [
+        {
+          "package": "d3-array",
+          "version": "3.2.4",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-array",
+          "role": "Finds the minimum, maximum and sum of the buckets that overlap one chart column."
+        },
+        {
+          "package": "d3-format",
+          "version": "3.1.0",
+          "license": "ISC",
+          "homepage": "https://d3js.org/d3-format",
+          "role": "Writes a rounded number in the decimal sign of the language."
+        },
+        {
+          "package": "decimal.js",
+          "version": "10.6.0",
+          "license": "MIT",
+          "homepage": "https://mikemcl.github.io/decimal.js/",
+          "role": "Rounds a value half to even to a fixed count of places."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/d3/d3-scale",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3",
+        "implementation": "d3-scale scaleLinear() and scaleThreshold(), d3-array min(), max() and sum(), d3-format formatLocale() and decimal.js toDecimalPlaces()",
+        "version": "4.0.2"
+      },
+      "capabilities": [
+        "tui-charts"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://d3js.org/d3-scale",
+      "rationale": "d3-scale is the reference for putting a value on a clamped linear range and for cutting a number line at thresholds, d3-array for the extremes and sums of the buckets a column covers, decimal.js for half to even rounding and d3-format for the decimal sign of a language. The oracle recomputes every quantized level, dot row, bar fill, gauge level, resampled column, tier boundary, domain and formatted value of the committed Python vectors from the vector inputs alone and refuses to answer when a vector was invented; the rendered rows are specification snapshots."
+    },
+    {
+      "id": "tui-pointer-routing-cli-truncate",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "cli-truncate",
+      "version": "4.0.0",
+      "packages": [
+        {
+          "package": "string-width",
+          "version": "7.2.0",
+          "license": "MIT",
+          "homepage": "https://github.com/sindresorhus/string-width",
+          "role": "Measures the terminal cells of every painted chrome row and every elided label."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/sindresorhus/cli-truncate",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "cli-truncate",
+        "implementation": "cli-truncate with position end beside string-width, and a small model of the pointer routing rules over the declared chip geometry",
+        "version": "4.0.0"
+      },
+      "capabilities": [
+        "tui-pointer-routing"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://github.com/sindresorhus/cli-truncate",
+      "rationale": "cli-truncate puts the ellipsis of a label exactly where every Node terminal program puts it and string-width counts the cells of wide text, neither sharing code with the Rust cell model. A small independent model of the routing rules re-derives the chrome signals of every pointer sequence from the declared chip geometry alone, and the golden frame rows show that the geometry the engine hit-tests is the geometry it paints."
+    },
+    {
+      "id": "tui-window-contour-networkx",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "networkx",
+      "version": "3.6.1",
+      "source": {
+        "repository": "https://github.com/networkx/networkx",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "networkx",
+        "implementation": "networkx Graph, connected_components() and neighbors() over the contour segments of a window box and its chips",
+        "version": "3.6.1"
+      },
+      "capabilities": [
+        "tui-window-contour"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://networkx.org/",
+      "rationale": "networkx builds the contour graph of a window from the declared box and chip geometry, tells whether it is one connected component and reads the directions incident to every cell, so the box glyph every cell must show and the role of every shared cell are derived without the Rust chrome painter. The Rust subject reports the glyphs and colour roles it actually painted."
+    },
+    {
+      "id": "tui-rows-fast-check",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "fast-check",
+      "version": "3.23.2",
+      "source": {
+        "repository": "https://github.com/dubzzz/fast-check",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "fast-check",
+        "implementation": "fast-check fc.assert and fc.property over a plain lowercase token scan",
+        "version": "3.23.2"
+      },
+      "capabilities": [
+        "tui-rows"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://github.com/dubzzz/fast-check",
+      "rationale": "fast-check runs the laws of the row filter (ascending order, token order, repeated tokens, conjunction) as properties over generated word pairs, and a plain lowercase scan with the lowercase folding of the JavaScript engine answers every query, count and keystroke bound the Rust filter index was asked, read from the raw bytes of the subject run. It shares no table with the Rust lowercase folding or the index history."
+    },
+    {
+      "id": "tui-text-elements-d3-hierarchy",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "d3-hierarchy",
+      "version": "3.1.2",
+      "packages": [
+        {
+          "package": "node:intl",
+          "version": "builtin",
+          "license": "MIT",
+          "homepage": "https://tc39.es/ecma402/#segmenter-objects",
+          "role": "Intl.Segmenter cuts the extended grapheme clusters of UAX #29."
+        },
+        {
+          "package": "string-width",
+          "version": "7.2.0",
+          "license": "MIT",
+          "homepage": "https://github.com/sindresorhus/string-width",
+          "role": "Measures the terminal cells of a painted row, a caret column and a glyph, per cluster and per scalar."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/d3/d3-hierarchy",
+        "license": "ISC"
+      },
+      "engine": {
+        "family": "d3-hierarchy",
+        "implementation": "d3-hierarchy stratify() beside Intl.Segmenter and string-width",
+        "version": "3.1.2"
+      },
+      "capabilities": [
+        "tui-text-elements"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "ISC",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://github.com/d3/d3-hierarchy",
+      "rationale": "d3-hierarchy stratifies the filtered tree and yields the ancestors of every match, Intl.Segmenter (ECMA-402, UAX #29) cuts the grapheme clusters the caret of an input crosses and string-width measures the cells of every painted row and caret column per cluster and per scalar. None of them shares code with the Rust widget states, the unicode-segmentation tables or the cell model; the keys, the pointer and the painted cells of the remaining elements are specification vectors of the committed fixture."
+    },
+    {
+      "id": "tui-drag-preview-string-width",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "string-width",
+      "version": "7.2.0",
+      "source": {
+        "repository": "https://github.com/sindresorhus/string-width",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "string-width",
+        "implementation": "string-width stringWidth() beside a structural comparison of the preview and the committed chip",
+        "version": "7.2.0"
+      },
+      "capabilities": [
+        "tui-drag-preview"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://github.com/sindresorhus/string-width",
+      "rationale": "string-width measures the cells of the drag grip glyph and of the label of the proposed tab, which the oracle adds to the committed chrome cells to size the tab on its own, and the oracle compares the preview rectangle and chip glyphs the Rust engine painted with the chip it committed, from the raw bytes of the subject run. An independent Taffy layout is a Rust crate and Rust oracle crates are refused, so the JavaScript measure stands in for it. The overflow, cancel, canvas scope and mount rules are specification vectors of the committed fixture."
+    },
+    {
+      "id": "tui-emphasis-pillow",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pillow",
+      "version": "12.2.0",
+      "module": "PIL",
+      "source": {
+        "repository": "https://github.com/python-pillow/Pillow",
+        "license": "MIT-CMU"
+      },
+      "engine": {
+        "family": "pillow",
+        "implementation": "Pillow Image, ImageDraw.rectangle and point, Image.getpixel and ImageChops.lighter rasterizing the outlines of window chips and the colour planes of a tree",
+        "version": "12.2.0"
+      },
+      "capabilities": [
+        "tui-chrome-emphasis",
+        "tui-tree-emphasis"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT-CMU",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://pillow.readthedocs.io/",
+      "rationale": "Pillow rasterizes what the terminal ui paints on its own pixel grid, one pixel per terminal cell. For the window chips the oracle reads the chip geometry and the theme palette the Rust subject drew from the raw bytes of the subject run, inks the outline of every chip with ImageDraw in the colour its role names, keeps the stronger role on a shared wall with ImageChops.lighter and reads the pixels back with getpixel. For the tree it rebuilds the parent path of the hovered item from the depths of the committed items, decides the role of every label, chevron and guide on its own, inks the foreground and background planes and reads them back. The painted cells are judged against those rasters, never against the painter's own rules."
+    },
+    {
+      "id": "tui-layout-stretchable",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "stretchable",
+      "version": "1.1.8",
+      "packages": [
+        {
+          "package": "attrs",
+          "version": ">=23.1",
+          "license": "MIT",
+          "homepage": "https://www.attrs.org/",
+          "role": "The class toolkit stretchable's styles are built on."
+        }
+      ],
+      "source": {
+        "repository": "https://github.com/vgalin/stretchable",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "taffy",
+        "implementation": "stretchable Node, Style and compute_layout, the Python binding of the Taffy flexbox engine, with Display.NONE on hidden children",
+        "version": "1.1.8"
+      },
+      "capabilities": [
+        "tui-visible-layout"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://github.com/vgalin/stretchable",
+      "rationale": "Taffy is the flexbox layout engine of the Rust ecosystem and stretchable binds it to Python. The oracle lays out the same container with the committed extent, gap, fixed and weighted children and display none on every hidden child, then reads the rectangle of every child back, so the rectangles the Rust scene gives to visible children and the empty rectangles of hidden ones are judged against an independent flexbox solver."
+    },
+    {
+      "id": "tui-shared-splitters-numpy",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "numpy",
+      "version": ">=2.5.0",
+      "source": {
+        "repository": "https://github.com/numpy/numpy",
+        "license": "BSD-3-Clause"
+      },
+      "engine": {
+        "family": "numpy",
+        "implementation": "numpy.array_split, numpy.cumsum, numpy.diff and numpy.arange splitting an extent among stacks that share their splitter cell, with unicodedata.lookup naming the box drawing glyphs of the junctions",
+        "version": ">=2.5.0"
+      },
+      "capabilities": [
+        "tui-shared-splitters"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://numpy.org/doc/stable/reference/",
+      "rationale": "A weighted axis hands its extent plus the cells its stacks share to equally weighted stacks, the remainder to the leading ones, which is exactly what numpy.array_split computes. The oracle splits the extent of every committed axis with it, places the stacks with numpy.cumsum less one cell of overlap, turns the pointer positions of a drag into incremental deltas with numpy.diff, and resolves the box drawing glyph of every junction by the Unicode name of its edges, so the geometry of the Rust solver and of the mounted scene, the drag reports and the junction glyphs are judged without the layout code."
+    },
+    {
+      "id": "tui-incremental-render-pyte",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "pyte",
+      "version": "0.8.2",
+      "source": {
+        "repository": "https://github.com/selectel/pyte",
+        "license": "LGPL-3.0-only"
+      },
+      "engine": {
+        "family": "pyte",
+        "implementation": "pyte.Screen and pyte.Stream, a VT100 and xterm screen emulator replaying the patches and full repaints of the terminal ui",
+        "version": "0.8.2"
+      },
+      "capabilities": [
+        "tui-incremental-render"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "LGPL-3.0-only",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "homepage": "https://pyte.readthedocs.io/",
+      "rationale": "pyte parses the ANSI bytes the engine emits (cursor addressing and true colour SGR, wide and combining characters) with its own parser into screens of its own. The Rust subject hands every incremental patch and every full repaint to the oracle as raw bytes; pyte replays the patches into one screen and each full repaint into a fresh one and compares the cells, so the equivalence of incremental and full rendering, the patch of each mutation, the cells changed by a one-cell change, the first checkpoint that shows a lost patch and the width of combining marks are judged by an emulator that shares no code with the diff and patch emitter or with the owned VT interpreter."
     }
   ],
   "noOracleDecisions": [
@@ -294,12 +829,89 @@
         "specification-vectors",
         "metamorphic-laws"
       ]
+    },
+    {
+      "id": "table-band-seam-structure",
+      "capabilities": [
+        "table-row-seams"
+      ],
+      "rationale": "The case checks repository-owned markup attributes (data-shared-border-edges, data-shared-border-delegate), the hairline stroke variable in cell classes and one rule of the repository stylesheet. No third-party library defines or knows these attributes, so agreeing with one would prove nothing. The checked structure is parsed from the real rendered markup by jsdom, and the feature carries the specification.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ]
     }
   ],
-  "comparisonProfiles": [],
+  "comparisonProfiles": [
+    {
+      "id": "key-bytes-v1",
+      "description": "The encoded bytes of one key under the child modes in force, compared as an ordered list of byte values; the capability name and the key label are projection labels, never compared.",
+      "arrays": "ordered"
+    },
+    {
+      "id": "mouse-report-v1",
+      "description": "The event a pointer report decodes to: button, modifiers, motion bit, wheel bit and cell position, as an ordered record; the encoding that carried it is not compared.",
+      "arrays": "ordered"
+    },
+    {
+      "id": "screen-grid-v1",
+      "description": "The rows of a screen with trailing blanks trimmed and the cursor (row, column) wherever the case pins one; a null cursor marks a pending wrap and is not compared.",
+      "arrays": "ordered"
+    }
+  ],
   "oracleHostPackages": [],
   "migrationStatus": {
     "🧰️framework/🔨️modules/🖱️ui/🔨️modules/🏷️class-name-composition": "legacy-removed",
     "🧰️framework/🔨️modules/🖱️ui/🔨️modules/🧬️style-variants": "legacy-removed"
-  }
+  },
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-core",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧱️cell-model/📦️packages/🦀️rust",
+      "rationale": "🧱️ The terminal cell model: geometry, theme, events, text model, cell buffer and rows that every tui case drives."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-styling",
+      "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust",
+      "rationale": "🎨️ The styling tokens whose appearance names and chrome palettes the terminal theme resolves."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-terminal",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/📺️terminal/📦️packages/🦀️rust",
+      "rationale": "📺️ The terminal I/O of the tui: the ANSI codec, the input parser, the click counter and the capability detection."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-charts",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/📈️charts/📦️packages/🦀️rust",
+      "rationale": "📈️ The chart primitives: scale, sparkline, line chart, gauge and stat cell."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-widgets",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧩️widgets/📦️packages/🦀️rust",
+      "rationale": "🧩️ The widget states of the terminal target: list, wizard, table, tree, input, log, select, scrollable, progress, toggle and divider."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-frame",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🏛️frame/📦️packages/🦀️rust",
+      "rationale": "🏛️ The scene, the window chrome and the docking layout the engine mounts."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-engine",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/⚙️engine/📦️packages/🦀️rust",
+      "rationale": "⚙️ The retained mode engine that dispatches pointer events, previews window drops and paints frames."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-ui-tui-vt",
+      "path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/📟️vt/📦️packages/🦀️rust",
+      "rationale": "📟️ The owned VT interpreter that replays the patches the engine emits."
+    }
+  ]
 }

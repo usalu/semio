@@ -1,0 +1,1494 @@
+{
+ "schema": "bim.tool-latency.scenarios/v1",
+ "description": "One scripted pointer interaction per tool of the BIM gesture registry, replayed on a small and a large model through the mounted editor app. Language-agnostic: any runner that replays these scripts and writes bim.tool-latency.results/v1 is judged by the same budgets.",
+ "sampling": {
+  "percentile": "nearest-rank",
+  "unit": "microseconds"
+ },
+ "defaults": {
+  "moves": 200,
+  "wobbleMetres": 0.12,
+  "wobbleCycles": 3,
+  "toolTimeCapSeconds": 150,
+  "canvas": {
+   "width": 800,
+   "height": 600,
+   "pixelsPerMetre": 40
+  }
+ },
+ "budgets": {
+  "interactive": {
+   "description": "The interactive feel on an optimised build: a pointer move, including the render of the window body, fits a quarter of a 60 Hz frame; a commit fits one frame.",
+   "perMoveP95Ms": 4.0,
+   "perMoveMaxMs": 16.0,
+   "firstMoveMaxMs": 50.0,
+   "commitP95Ms": 16.0,
+   "scalingFactor": 2.0,
+   "scalingFloorMs": 0.25
+  },
+  "prototype": {
+   "description": "The prototype test profile: the BIM crates compile at opt-level 1 (the profile constraints file), every other crate unoptimised with debug assertions. Ten times the interactive budget, so a regression of the hot path still fails while the unoptimised host plumbing does not.",
+   "perMoveP95Ms": 40.0,
+   "perMoveMaxMs": 160.0,
+   "firstMoveMaxMs": 2000.0,
+   "commitP95Ms": 160.0,
+   "scalingFactor": 4.0,
+   "scalingFloorMs": 2.0
+  }
+ },
+ "models": {
+  "house": {
+   "description": "The bundled family house: nine ground-floor walls, openings, families and components, three sheets. The basement plan view is dropped so the ground plan is the active plan, and one ground beam and one ground curtain wall are added.",
+   "source": "house-asset",
+   "dropViews": [
+    "v-plan-st-basement"
+   ],
+   "extras": {
+    "beams": [
+     {
+      "id": "bm-latency",
+      "storey": "st-ground",
+      "from": [
+       4.5,
+       1.0
+      ],
+      "to": [
+       9.0,
+       1.0
+      ]
+     }
+    ],
+    "curtainWalls": [
+     {
+      "id": "cw-latency",
+      "storey": "st-ground",
+      "from": [
+       0.0,
+       -2.0
+      ],
+      "to": [
+       6.0,
+       -2.0
+      ]
+     }
+    ]
+   },
+   "anchors": {
+    "f1": [
+     1.0,
+     1.0
+    ],
+    "f2": [
+     6.0,
+     2.5
+    ],
+    "f3": [
+     6.0,
+     6.5
+    ],
+    "p1": [
+     0.5,
+     0.5
+    ],
+    "p2": [
+     9.5,
+     6.5
+    ],
+    "s1": [
+     0.5,
+     0.1
+    ],
+    "s2": [
+     9.5,
+     0.1
+    ],
+    "wS": [
+     4.3,
+     0.0
+    ],
+    "wV": [
+     3.6,
+     3.4
+    ],
+    "wH": [
+     9.0,
+     5.0
+    ],
+    "side": [
+     6.0,
+     3.4
+    ],
+    "empty": [
+     8.7,
+     3.0
+    ],
+    "a1": [
+     0.0,
+     0.0
+    ],
+    "a2": [
+     10.0,
+     0.0
+    ],
+    "dl": [
+     5.0,
+     -1.5
+    ],
+    "colP": [
+     4.0,
+     3.0
+    ],
+    "beamP": [
+     6.0,
+     1.0
+    ],
+    "cwP": [
+     3.0,
+     -2.0
+    ]
+   }
+  },
+  "large": {
+   "description": "A generated lattice tower: the house asset as template, every storey a 16 by 15 bay lattice of 4 m bays with windows, doors, columns, beams, a slab, curtain walls, components and spaces, 33 grid lines for the building.",
+   "source": "house-asset",
+   "dropViews": [
+    "v-plan-st-basement"
+   ],
+   "lattice": {
+    "storeys": 20,
+    "rows": 15,
+    "columns": 16,
+    "bay": 4.0,
+    "storeyHeight": 3.0,
+    "windowEvery": 3,
+    "windowsPerStorey": 64,
+    "doorEvery": 7,
+    "doorsPerStorey": 16,
+    "columnEvery": 2,
+    "beamsPerStorey": 16,
+    "curtainWallsPerStorey": 4,
+    "componentsPerStorey": 8,
+    "spacesPerStorey": 16
+   },
+   "extras": {
+    "beams": [],
+    "curtainWalls": []
+   },
+   "anchors": {
+    "f1": [
+     1.0,
+     1.0
+    ],
+    "f2": [
+     6.0,
+     2.5
+    ],
+    "f3": [
+     6.0,
+     6.5
+    ],
+    "p1": [
+     0.5,
+     0.5
+    ],
+    "p2": [
+     9.5,
+     6.5
+    ],
+    "s1": [
+     0.5,
+     0.1
+    ],
+    "s2": [
+     9.5,
+     0.1
+    ],
+    "wS": [
+     6.0,
+     0.0
+    ],
+    "wV": [
+     4.0,
+     2.0
+    ],
+    "wH": [
+     6.0,
+     4.0
+    ],
+    "side": [
+     6.0,
+     2.0
+    ],
+    "empty": [
+     2.0,
+     3.0
+    ],
+    "a1": [
+     0.0,
+     0.0
+    ],
+    "a2": [
+     4.0,
+     0.0
+    ],
+    "dl": [
+     2.0,
+     -1.5
+    ],
+    "colP": [
+     8.0,
+     8.0
+    ],
+    "beamP": [
+     6.0,
+     2.0
+    ],
+    "cwP": [
+     2.0,
+     -2.0
+    ]
+   }
+  }
+ },
+ "scenarios": [
+  {
+   "id": "wall",
+   "utility": "wall",
+   "window": "plan",
+   "family": "chain",
+   "description": "Anchor the chain, rubber-band to the second point, click it to write the segment.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "wall-arc",
+   "utility": "wall-arc",
+   "window": "plan",
+   "family": "chain",
+   "description": "Start, end, then the through point of the arc.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "f1"
+    },
+    {
+     "op": "click",
+     "at": "f2"
+    },
+    {
+     "op": "hover",
+     "from": "f2",
+     "to": "f3"
+    },
+    {
+     "op": "click",
+     "at": "f3",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "curtain-wall",
+   "utility": "curtain-wall",
+   "window": "plan",
+   "family": "chain",
+   "description": "Anchor the chain, rubber-band to the second point, click it to write the segment.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "beam",
+   "utility": "beam",
+   "window": "plan",
+   "family": "chain",
+   "description": "Anchor the chain, rubber-band to the second point, click it to write the segment.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "beam-arc",
+   "utility": "beam-arc",
+   "window": "plan",
+   "family": "chain",
+   "description": "Start, end, then the through point of the arc.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "f1"
+    },
+    {
+     "op": "click",
+     "at": "f2"
+    },
+    {
+     "op": "hover",
+     "from": "f2",
+     "to": "f3"
+    },
+    {
+     "op": "click",
+     "at": "f3",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "grid",
+   "utility": "grid",
+   "window": "plan",
+   "family": "chain",
+   "description": "Anchor the chain, rubber-band to the second point, click it to write the segment.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "railing",
+   "utility": "railing",
+   "window": "plan",
+   "family": "chain",
+   "description": "Three vertices, a double click writes the whole polyline.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "f1"
+    },
+    {
+     "op": "click",
+     "at": "f2"
+    },
+    {
+     "op": "hover",
+     "from": "f2",
+     "to": "f3"
+    },
+    {
+     "op": "click",
+     "at": "f3"
+    },
+    {
+     "op": "double",
+     "at": "f3",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "ramp",
+   "utility": "ramp",
+   "window": "plan",
+   "family": "chain",
+   "description": "Three vertices, a double click writes the whole polyline.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "f1"
+    },
+    {
+     "op": "click",
+     "at": "f2"
+    },
+    {
+     "op": "hover",
+     "from": "f2",
+     "to": "f3"
+    },
+    {
+     "op": "click",
+     "at": "f3"
+    },
+    {
+     "op": "double",
+     "at": "f3",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "measure",
+   "utility": "measure",
+   "window": "plan",
+   "family": "chain",
+   "description": "Measure between two points; nothing is written.",
+   "expectEdits": 0,
+   "steps": [
+    {
+     "op": "click",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "slab",
+   "utility": "slab",
+   "window": "plan",
+   "family": "area",
+   "description": "Drag a rectangle from the first to the second corner and release.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f3"
+    },
+    {
+     "op": "release",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "slab-walls",
+   "utility": "slab-walls",
+   "window": "plan",
+   "family": "area",
+   "description": "Click inside a room: the room is probed through a model clone.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "ceiling",
+   "utility": "ceiling",
+   "window": "plan",
+   "family": "area",
+   "description": "Drag a rectangle from the first to the second corner and release.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f3"
+    },
+    {
+     "op": "release",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "ceiling-space",
+   "utility": "ceiling-space",
+   "window": "plan",
+   "family": "area",
+   "description": "Click inside a room: the room is probed through a model clone.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "roof",
+   "utility": "roof",
+   "window": "plan",
+   "family": "area",
+   "description": "Drag a rectangle from the first to the second corner and release.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f3"
+    },
+    {
+     "op": "release",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "window",
+   "utility": "window",
+   "window": "plan",
+   "family": "opening",
+   "description": "Hover along the south wall, click a free spot of it.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "s1",
+     "to": "s2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "door",
+   "utility": "door",
+   "window": "plan",
+   "family": "opening",
+   "description": "Hover along the south wall, click a free spot of it.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "s1",
+     "to": "s2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "opening",
+   "utility": "opening",
+   "window": "plan",
+   "family": "opening",
+   "description": "Hover along the south wall, click a free spot of it.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "s1",
+     "to": "s2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "column",
+   "utility": "column",
+   "window": "plan",
+   "family": "point",
+   "description": "Hover the plan, click a free spot.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "space",
+   "utility": "space",
+   "window": "plan",
+   "family": "point",
+   "description": "Hover the plan, click inside a room.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "stair",
+   "utility": "stair",
+   "window": "plan",
+   "family": "point",
+   "description": "Press the foot, drag to the direction, release.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f2"
+    },
+    {
+     "op": "release",
+     "at": "f2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "component",
+   "utility": "component",
+   "window": "plan",
+   "family": "place",
+   "description": "Hover the ghost of the first family over the plan, click to place.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "select",
+   "utility": "select",
+   "window": "plan",
+   "family": "select",
+   "description": "Hover the plan, pick the wall under the pointer.",
+   "expectEdits": 0,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "marquee",
+   "utility": "select",
+   "window": "plan",
+   "family": "select",
+   "description": "Press on nothing and drag a right-to-left marquee over the plan.",
+   "expectEdits": 0,
+   "steps": [
+    {
+     "op": "press",
+     "at": "p2"
+    },
+    {
+     "op": "hover",
+     "from": "p2",
+     "to": "p1"
+    },
+    {
+     "op": "release",
+     "at": "p1",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "move",
+   "utility": "move",
+   "window": "plan",
+   "family": "transform",
+   "description": "Press the wall, drag to the target, release.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "wH"
+    },
+    {
+     "op": "hover",
+     "from": "wH",
+     "to": "f3"
+    },
+    {
+     "op": "release",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "rotate",
+   "utility": "rotate",
+   "window": "plan",
+   "family": "transform",
+   "description": "Pivot on a wall, reference direction, then the target direction.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "wV"
+    },
+    {
+     "op": "click",
+     "at": "f2"
+    },
+    {
+     "op": "hover",
+     "from": "f2",
+     "to": "f3"
+    },
+    {
+     "op": "click",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "copy",
+   "utility": "copy",
+   "window": "plan",
+   "family": "duplicate",
+   "description": "Press the wall, drag to the target, release.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "wH"
+    },
+    {
+     "op": "hover",
+     "from": "wH",
+     "to": "f3"
+    },
+    {
+     "op": "release",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "mirror",
+   "utility": "mirror",
+   "window": "plan",
+   "family": "duplicate",
+   "description": "Two clicks define the mirror line of the wall under the first.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "wH"
+    },
+    {
+     "op": "hover",
+     "from": "wH",
+     "to": "f3"
+    },
+    {
+     "op": "click",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "array",
+   "utility": "array",
+   "window": "plan",
+   "family": "duplicate",
+   "description": "Base, first copy, then the count along the direction.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "wH"
+    },
+    {
+     "op": "click",
+     "at": "f3"
+    },
+    {
+     "op": "hover",
+     "from": "f3",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "p2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "array-radial",
+   "utility": "array-radial",
+   "window": "plan",
+   "family": "duplicate",
+   "description": "Centre, reference point, then the angle step.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "wH"
+    },
+    {
+     "op": "click",
+     "at": "f3"
+    },
+    {
+     "op": "hover",
+     "from": "f3",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "p2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "offset",
+   "utility": "offset",
+   "window": "plan",
+   "family": "reshape",
+   "description": "Press the wall, move to the side, click to write the parallel wall.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "press",
+     "at": "wV"
+    },
+    {
+     "op": "hover",
+     "from": "wV",
+     "to": "side"
+    },
+    {
+     "op": "press",
+     "at": "side",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "trim",
+   "utility": "trim",
+   "window": "plan",
+   "family": "reshape",
+   "description": "Press the target wall, then the wall to meet it.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "click",
+     "at": "wV"
+    },
+    {
+     "op": "hover",
+     "from": "wV",
+     "to": "wH"
+    },
+    {
+     "op": "click",
+     "at": "wH",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "extend",
+   "utility": "extend",
+   "window": "plan",
+   "family": "reshape",
+   "description": "Press the target wall, then the wall to extend to it.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "click",
+     "at": "wV"
+    },
+    {
+     "op": "hover",
+     "from": "wV",
+     "to": "wH"
+    },
+    {
+     "op": "click",
+     "at": "wH",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "align",
+   "utility": "align",
+   "window": "plan",
+   "family": "reshape",
+   "description": "Select a wall, press the reference wall.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "click",
+     "at": "wV",
+     "utility": "select"
+    },
+    {
+     "op": "hover",
+     "from": "wV",
+     "to": "wH"
+    },
+    {
+     "op": "click",
+     "at": "wH",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "split",
+   "utility": "split",
+   "window": "plan",
+   "family": "reshape",
+   "description": "Press a beam where it parts, or a slab and its cut line.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "beamP"
+    },
+    {
+     "op": "hover",
+     "from": "beamP",
+     "to": "f3"
+    },
+    {
+     "op": "click",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "split-wall",
+   "utility": "split-wall",
+   "window": "plan",
+   "family": "split",
+   "description": "Hover along the south wall, click where it parts.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "s1",
+     "to": "s2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "sweep",
+   "utility": "sweep",
+   "window": "plan",
+   "family": "sweep",
+   "description": "Hover along the south wall, click to write the baseboard sweep.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "s1",
+     "to": "s2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "dimension",
+   "utility": "dimension",
+   "window": "plan",
+   "family": "annotate",
+   "description": "Two anchors, then the place of the dimension line.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "a1"
+    },
+    {
+     "op": "click",
+     "at": "a2"
+    },
+    {
+     "op": "hover",
+     "from": "a2",
+     "to": "dl"
+    },
+    {
+     "op": "click",
+     "at": "dl",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "tag",
+   "utility": "tag",
+   "window": "plan",
+   "family": "annotate",
+   "description": "Hover the plan, click an element to tag.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "text-note",
+   "utility": "text-note",
+   "window": "plan",
+   "family": "annotate",
+   "description": "Hover the plan, click a place for the note.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "leader",
+   "utility": "leader",
+   "window": "plan",
+   "family": "annotate",
+   "description": "Click what to point at, then where the text goes.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "click",
+     "at": "wS"
+    },
+    {
+     "op": "hover",
+     "from": "wS",
+     "to": "f3"
+    },
+    {
+     "op": "click",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "column-tilt",
+   "utility": "column-tilt",
+   "window": "plan",
+   "family": "frame",
+   "description": "Click a column, then the point its top leans over.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "click",
+     "at": "colP"
+    },
+    {
+     "op": "hover",
+     "from": "colP",
+     "to": "f2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "curtain-grid",
+   "utility": "curtain-grid",
+   "window": "plan",
+   "family": "frame",
+   "description": "Hover, click near a curtain wall to add a grid line.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "cwP",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "curtain-cell",
+   "utility": "curtain-cell",
+   "window": "plan",
+   "family": "frame",
+   "description": "Hover, click a curtain cell to open it.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "cwP",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "route",
+   "utility": "route",
+   "window": "plan",
+   "family": "route",
+   "description": "Three vertices of a duct, a double click writes the element.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "click",
+     "at": "f1"
+    },
+    {
+     "op": "hover",
+     "from": "f1",
+     "to": "f2"
+    },
+    {
+     "op": "click",
+     "at": "f2"
+    },
+    {
+     "op": "hover",
+     "from": "f2",
+     "to": "f3"
+    },
+    {
+     "op": "click",
+     "at": "f3"
+    },
+    {
+     "op": "double",
+     "at": "f3",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  },
+  {
+   "id": "support",
+   "utility": "support",
+   "window": "plan",
+   "family": "structure",
+   "description": "Hover, click an analytical member.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "load-point",
+   "utility": "load-point",
+   "window": "plan",
+   "family": "structure",
+   "description": "Hover, click an analytical member.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "load-line",
+   "utility": "load-line",
+   "window": "plan",
+   "family": "structure",
+   "description": "Two stations on one member.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "click",
+     "at": "wS"
+    },
+    {
+     "op": "hover",
+     "from": "wS",
+     "to": "wH"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "load-area",
+   "utility": "load-area",
+   "window": "plan",
+   "family": "structure",
+   "description": "Hover, click an analytical member.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "wS",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "viewport",
+   "utility": "viewport",
+   "window": "sheet",
+   "family": "viewports",
+   "description": "Hover the sheet window, click to place the next view.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "hover",
+     "from": "p1",
+     "to": "p2"
+    },
+    {
+     "op": "click",
+     "at": "f2",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "select-sheet",
+   "utility": "select",
+   "window": "sheet",
+   "family": "viewports",
+   "description": "Press a viewport of the sheet, drag it, release.",
+   "expectEdits": "any",
+   "steps": [
+    {
+     "op": "press",
+     "at": "f2"
+    },
+    {
+     "op": "hover",
+     "from": "f2",
+     "to": "f3"
+    },
+    {
+     "op": "release",
+     "at": "f3",
+     "commit": true
+    }
+   ]
+  },
+  {
+   "id": "typed-line",
+   "utility": "wall",
+   "window": "plan",
+   "family": "typed",
+   "description": "Type an anchor point, keystroke the polar offset, submit it.",
+   "expectEdits": 1,
+   "steps": [
+    {
+     "op": "submit",
+     "value": "1, 1"
+    },
+    {
+     "op": "type",
+     "value": "@4.25<30"
+    },
+    {
+     "op": "submit",
+     "value": "@4<0",
+     "commit": true
+    },
+    {
+     "op": "escape"
+    }
+   ]
+  }
+ ]
+}

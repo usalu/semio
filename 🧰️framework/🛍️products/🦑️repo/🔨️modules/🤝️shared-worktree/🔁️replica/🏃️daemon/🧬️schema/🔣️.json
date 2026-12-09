@@ -1,0 +1,104 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/repo/shared-worktree/replica/daemon/v1",
+ "title": "Replica daemon loop: the pace of its tiers and the notices it emits",
+ "description": "EN: The numbers of the loop of the Rust replica daemon (the TypeScript daemon keeps the same names in `🔁️replica/🟦️.ts`). DE: Die Zahlen der Schleife des Rust-Replikat-Daemons (der TypeScript-Daemon führt dieselben Namen in `🔁️replica/🟦️.ts`).",
+ "definitions": {
+  "Pace": {
+   "const": {
+    "pollMilliseconds": 250,
+    "hintMilliseconds": 50,
+    "slowTurnMilliseconds": 500,
+    "hotMilliseconds": 300,
+    "debounceMilliseconds": 150,
+    "healthMilliseconds": 5000,
+    "attestMilliseconds": 5000,
+    "statusMilliseconds": 20000,
+    "persistMilliseconds": 60000,
+    "walkSeconds": 60,
+    "walkDutyPercent": 10,
+    "walkChunk": 2000,
+    "walkSliceMilliseconds": 50,
+    "hotLimit": 20000,
+    "hotChunk": 200,
+    "hotSeconds": 600,
+    "followSliceMilliseconds": 2000,
+    "storeProbeMilliseconds": 1000,
+    "failureBackoffMilliseconds": 250,
+    "failureBackoffMaximumMilliseconds": 30000,
+    "handoverMilliseconds": 30000,
+    "hintBytes": 1048576,
+    "hookBytes": 33554432,
+    "hintPaths": 5000,
+    "hintStaleMilliseconds": 60000,
+    "watchPollMilliseconds": 2000,
+    "watchBurst": 5000,
+    "sweepMilliseconds": 2000,
+    "sweepSliceMilliseconds": 10,
+    "sweepDutyPercent": 10,
+    "fileSeconds": 60,
+    "fileSliceMilliseconds": 10,
+    "fileDutyPercent": 5,
+    "hotDutyPercent": 8,
+    "recentLiveMilliseconds": 30000,
+    "recentProvingMilliseconds": 1500,
+    "recentDutyPercent": 8,
+    "recentWindowMilliseconds": 21600000,
+    "recentFileLimit": 4096,
+    "recentDirectoryLimit": 96,
+    "recentRoundDirectories": 12,
+    "scanKeepMilliseconds": 1000,
+    "scanMaxAgeMilliseconds": 21600000,
+    "restartFlushMilliseconds": 5000,
+    "stallMilliseconds": 1200000,
+    "stallPollMilliseconds": 5000
+   }
+  },
+  "Notice": {
+   "description": "EN: One NDJSON line of the daemon on stdout. DE: Eine NDJSON-Zeile des Daemons auf stdout.",
+   "type": "object",
+   "required": [
+    "version",
+    "event",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "event": {
+     "enum": [
+      "started",
+      "stopped",
+      "scan",
+      "progress",
+      "published",
+      "applied",
+      "blocked",
+      "store-unreachable",
+      "store-reachable",
+      "error",
+      "paused",
+      "repaired",
+      "slow-turn"
+     ]
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    },
+    "endMs": {
+     "type": "integer",
+     "description": "EN: Only on `slow-turn`: the wall clock at the end of the turn. DE: Nur bei `slow-turn`: die Wanduhr am Ende des Durchlaufs."
+    },
+    "milliseconds": {
+     "type": "integer",
+     "description": "EN: Only on `slow-turn`: how long the turn took. DE: Nur bei `slow-turn`: wie lange der Durchlauf dauerte."
+    }
+   }
+  }
+ }
+}

@@ -2,14 +2,15 @@
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {dirname,join,relative,resolve} from "node:path";
 import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {renderRepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {ensureUnitCacheShimV1,unitCacheWrapperV1,sealedUnitCacheV1,UNIT_CACHE_ENTRY_V1,UNIT_CACHE_SCRIPT_V1} from "../../🚪️launch/🟦️.ts";
-import {leaseSealedV1,sealModulesV1} from "../🟦️.ts";
+import {leaseSealedV1,sealModulesV1,sealStoreV1,supersedingSealV1} from "../🟦️.ts";
 import ts from "typescript";
 import importCases from "./🧫️fixtures/imports.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -19,6 +20,7 @@ const scratch=():string=>mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??t
 const write=(live:string,path:string,text:string):string=>{const file=join(live,path);mkdirSync(dirname(file),{recursive:true});try{chmodSync(file,0o644);}catch{}writeFileSync(file,text);return file;};
 const populate=(live:string):string=>{for(const [path,text] of Object.entries(fixture.files))write(live,path,text);return join(live,fixture.entry);};
 const run=(entry:string):string=>{const result=spawnSync(process.execPath,[entry],{encoding:"utf8"});expect(result.status,result.stderr).toBe(0);return result.stdout;};
+const thrown=(body:()=>unknown):Error=>{try{body();}catch(error){return error as Error;}throw new Error("expected a refusal");};
 const lib=(live:string):string=>join(live,"set","lib","x.ts");
 const sandbox=(body:(live:string,cache:string,entry:string)=>void):void=>{const root=scratch(),live=join(root,"live"),cache=join(root,"cache");try{body(live,cache,populate(live));}finally{rmSync(root,{recursive:true,force:true});}};
 
@@ -53,6 +55,25 @@ test("compiler seals distinguish emitted import text from executable dependencie
  }
 }));
 
+test("a last good snapshot older than the bound is refused, so a stale seal never pins a build", () => sandbox((live,cache,entry) => {
+ const good=sealModulesV1(cache,[entry],{...instant,checked:[entry]});
+ write(live,"set/lib/x.ts","export const value=;\n");
+ const late=Date.now()+policy.lastGoodMaximumMilliseconds+1000;
+ expect(()=>sealModulesV1(cache,[entry],{...instant,checked:[entry],attempts:2,nowMs:late})).toThrow();
+ expect(sealModulesV1(cache,[entry],{...instant,checked:[entry],attempts:2,nowMs:Date.now()}).digest).toBe(good.digest);
+}));
+
+test("a snapshot is superseded once a newer one of the same entries exists, so a long-lived watcher retires", () => sandbox((live,cache,entry) => {
+ const first=sealModulesV1(cache,[entry],{...instant,checked:[entry]});
+ expect(supersedingSealV1(cache,first.digest)).toBeUndefined();
+ write(live,"set/lib/x.ts","export const value=77;\n");
+ const next=sealModulesV1(cache,[entry],{...instant,checked:[entry],nowMs:Date.now()+5000});
+ expect(next.digest).not.toBe(first.digest);
+ const marker=join(cache,policy.directory,next.digest,policy.marker),later=new Date(Date.now()+5000);utimesSync(marker,later,later);
+ expect(supersedingSealV1(cache,first.digest)).toBe(next.digest);
+ expect(supersedingSealV1(cache,next.digest)).toBeUndefined();
+}));
+
 test("a half-finished edit is never sealed: the last good snapshot serves and the blocking place is named", () => sandbox((live,cache,entry) => {
  const good=sealModulesV1(cache,[entry],{...instant,checked:[entry]});
  write(live,"set/lib/x.ts","export const value=;\n");
@@ -64,7 +85,8 @@ test("a half-finished edit is never sealed: the last good snapshot serves and th
 
 test("without a good snapshot a tree that does not parse refuses with the first blocking place", () => sandbox((live,cache,entry) => {
  write(live,"set/lib/x.ts","export const value=;\n");
- expect(()=>sealModulesV1(cache,[entry],{...instant,attempts:2})).toThrow(/after 2 attempt\(s\): .*x\.ts:\d+:\d+/u);
+ const refusal=thrown(()=>sealModulesV1(cache,[entry],{...instant,attempts:2}));
+ expect(renderRepoErrorV1(refusal,"en")).toMatch(/after 2 attempt\(s\): .*x\.ts:\d+:\d+/u);expect(renderRepoErrorV1(refusal,"de")).toMatch(/Nach 2 Versuch\(en\).*x\.ts:\d+:\d+/u);
  expect(existsSync(join(cache,policy.directory,fixture.digest))).toBe(false);
 }));
 
@@ -72,7 +94,7 @@ test("an edit that parses but does not load (a missing export) is not sealed", (
  const good=sealModulesV1(cache,[entry],{...instant,checked:[entry]});
  write(live,"set/lib/x.ts","export const other=1;\n");
  const served=sealModulesV1(cache,[entry],{...instant,checked:[entry],attempts:1});
- expect(served.digest).toBe(good.digest);expect(served.stale[0]!.message).toContain("does not load");
+ expect(served.digest).toBe(good.digest);const text=served.stale[0]!.message,loaded={key:"caching.cargo.does-not-load",values:{relative:"set/main.ts",failure:""}};expect(text).not.toContain("caching.cargo.does-not-load");expect(text).toContain("set/main.ts does not load: ");expect(text).toContain("set/main.ts lässt sich nicht laden: ");expect(renderRepoErrorV1(loaded,"en")).toBe("set/main.ts does not load: ");expect(renderRepoErrorV1(loaded,"de")).toBe("set/main.ts lässt sich nicht laden: ");
  expect(readdirSync(join(cache,policy.directory)).filter(name=>name.startsWith(".stage-")),"a refused stage never stays").toEqual([]);
 }));
 
@@ -190,5 +212,17 @@ test("the compiler wrapper seals the exact independent TypeScript parser closure
   visit(sealed.directory);
   expect(new Set(actual)).toEqual(new Set(expected));
   expect(expected.filter(path=>/warden\/⌨️main|disk-watermark\/🔌️real/u.test(path.replaceAll("\\","/")))).toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a snapshot root that is relative or a source checkout is refused and nothing is written, so no `units/sealed` lands in the source tree",()=>{
+ const root=scratch(),checkout=join(root,"checkout"),cwd=process.cwd();
+ try{
+  mkdirSync(join(checkout,".git"),{recursive:true});
+  for(const refused of ["","units",".",checkout])expect(()=>sealStoreV1(refused),refused).toThrow();
+  expect(()=>sealModulesV1("",[],instant)).toThrow();
+  expect(()=>leaseSealedV1("rel","a".repeat(policy.digestCharacters))).toThrow();
+  expect(existsSync(join(cwd,policy.directory))).toBe(false);expect(existsSync(join(checkout,policy.directory))).toBe(false);
+  expect(sealStoreV1(join(root,"cache"))).toBe(join(root,"cache",policy.directory));
  }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -121,6 +121,7 @@
       "cargoSources",
       "default",
       "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🧫️fixtures/**/*",
+      "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🧪️tests/🧫️fixtures/**/*",
       "{workspaceRoot}/🧰️framework/🛍️products/📚️course/🧬️schema/**/*"
     ]
   },

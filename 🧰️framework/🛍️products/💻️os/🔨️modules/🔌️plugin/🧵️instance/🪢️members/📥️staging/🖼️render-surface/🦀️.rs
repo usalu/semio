@@ -150,13 +150,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             let transient = self.stores.transient_store.current_root();
             let transient = TransientView { snapshot: transient.as_ref(), window: window_transient.as_ref().map(|authority| &authority.snapshot) };
             if A::uses_render_work(body_key){
+                loop{
+                let spent=cx.original_work_units_spent();
                 let identity=self.pending.pending_render_tree_identity.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render query has no original identity"))?;
                 let work=self.pending.pending_render_work.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render query has no owner"))?.original(identity,cx)?.ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render query lost its original owner"))?;
                 let demand=A::render_work_demand(work,cx.retained_grant().maximum_copy_bytes)?;
                 use semio_plugin_instance_jobs::jobs_render::work::demand::{render_readiness,RenderReadiness};
                 match render_readiness(demand,cx.retained_grant(),cx.original_total_retained_grant(),cx.is_cancelled()){RenderReadiness::Enter=>{},RenderReadiness::Pending|RenderReadiness::Cancelled=>return Ok(None),RenderReadiness::Refused=>return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original render action exceeds its caller's independent physical authority").into())}
                 let retained=self.pending.pending_render_source.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original render source loan is missing"))?.snapshot_loan(identity,doc.snapshot,cx)?;
-                A::render_with_work_context(work,&self.tools.instance_operation_owner,body_key,retained,&doc,&cfg,view_state,&transient,&interaction,cx).await?
+                let rendered=A::render_with_work_context(work,&self.tools.instance_operation_owner,body_key,retained,&doc,&cfg,view_state,&transient,&interaction,cx).await?;
+                if rendered.is_some()||cx.should_yield()||cx.original_work_units_spent()==spent{break rendered}
+                }
             }else{
                 A::render_with_peers(&self.tools.instance_operation_owner, body_key, &doc, &cfg, view_state, &transient, &interaction, &PresencePeersView::new(self.stores.presence_store.peers_root().as_ref()),cx).await?
             }

@@ -1,0 +1,4 @@
+{
+  "comment": "Profile directories below a lane (u/l/<lane>/), as lanes lay them out: the profile directly in the lane, a target directory of a ticket, the shared b directory with and without a target triple, release as well as debug. Every one holds a superseded and a newest hash of one crate; discovery must reach all of them.",
+  "profiles": ["debug", "release", "t-ce555540/debug", "b/debug", "b/release", "b/aarch64-apple-darwin/debug", "b/aarch64-apple-darwin/release"]
+}

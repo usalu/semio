@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/testing/acceptance-witness.json",
+  "title": "CAD browser acceptance matrix",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["variant", "example", "ports", "locales", "journey", "assetRoot", "surfaces", "families"],
+  "properties": {
+    "variant": { "const": "cad" },
+    "example": { "type": "string", "minLength": 1 },
+    "ports": { "type": "object", "additionalProperties": false, "required": ["react", "wgpu"], "properties": { "react": { "type": "integer", "minimum": 1024, "maximum": 65535 }, "wgpu": { "type": "integer", "minimum": 1024, "maximum": 65535 } } },
+    "locales": { "type": "array", "uniqueItems": true, "minItems": 2, "items": { "enum": ["en", "de"] } },
+    "journey": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["boot", "interactions"] } },
+    "assetRoot": { "type": "string", "minLength": 1 },
+    "surfaces": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "type": "string", "pattern": "^window:cad-play-[a-z-]+$" } },
+    "families": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["family", "surface", "asset", "id", "outcome", "steps"],
+        "properties": {
+          "family": { "enum": ["shape", "building", "energy"] },
+          "surface": { "type": "string", "pattern": "^window:cad-play-[a-z-]+$" },
+          "asset": { "type": "string", "minLength": 1 },
+          "id": { "type": "string", "minLength": 1 },
+          "outcome": { "enum": ["new-object", "pose"] },
+          "preSelect": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/fraction" } },
+          "steps": { "type": "array", "minItems": 1, "items": { "oneOf": [{ "$ref": "#/definitions/pick" }, { "$ref": "#/definitions/entry" }] } }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "fraction": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0.5, "maximum": 1 } },
+    "pick": { "type": "object", "additionalProperties": false, "required": ["pick"], "properties": { "pick": { "$ref": "#/definitions/fraction" } } },
+    "entry": { "type": "object", "additionalProperties": false, "required": ["entry"], "properties": { "entry": { "type": "string" } } }
+  }
+}

@@ -1,6 +1,6 @@
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {appendFileSync,closeSync,existsSync,fsyncSync,mkdirSync,mkdtempSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync,writeSync} from "node:fs";
+import {appendFileSync,closeSync,existsSync,fsyncSync,mkdirSync,mkdtempSync,fstatSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync,writeSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
@@ -8,6 +8,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {importKeysV1} from "../🔬️typecheck/🟦️.ts";
 import {refuseLandV1,type LandLanguageV1} from "./📖️texts/🟦️.ts";
+import {checkoutShortParentV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
 
 /** 📐️ The closed policy of `repo land`: areas and cadence classes, lock protocol, overlay roots, gates and limits.
  * @see ./🧬️schema/🔣️.json */
@@ -27,7 +28,7 @@ export type LandAreaV1=Readonly<{area:string;cadence:"closure"|"fixed"|undefined
 /** 📍️ A rollback point on disk: the entries as landed; the previous bytes sit beside it. */
 export type LandRollbackPointV1=Readonly<{version:1;id:string;lane:string;title:string;atMs:number;entries:readonly LandEntryV1[]}>;
 
-const rules=policy as LandPolicyV1,valued=["--lane","--title","--wave","--lang"] as const,plain=["--json","--dry-run","--outage","--rebase","--no-wait","--bench","--list"] as const;
+const rules=policy as LandPolicyV1,valued=["--lane","--title","--wave","--language"] as const,plain=["--json","--dry-run","--outage","--rebase","--no-wait","--bench","--list"] as const;
 const posix=(path:string):string=>path.split(sep).join("/");
 const keyOf=(file:string):string=>file.replace(/(?:\.d\.mts|\.mts|\.mjs|\.tsx|\.ts|\.js|\.jsx|\.cjs|\.cts)$/u,"");
 
@@ -59,7 +60,7 @@ export function landArgumentsV1(args:readonly string[]):LandOptionsV1{
   else if((plain as readonly string[]).includes(name)&&cut<0)flags.add(name);
   else throw refuseLandV1("usage","option.unknown",{option:argument});
  }
- const language=values.get("--lang");
+ const language=values.get("--language");
  if(language!==undefined&&language!=="en"&&language!=="de")throw refuseLandV1("usage","language.unknown",{value:language});
  if(!words.length)throw refuseLandV1("usage","usage");
  return Object.freeze({words:Object.freeze(words),json:flags.has("--json"),dryRun:flags.has("--dry-run"),outage:flags.has("--outage"),rebase:flags.has("--rebase"),noWait:flags.has("--no-wait"),bench:flags.has("--bench"),list:flags.has("--list"),lane:values.get("--lane"),title:values.get("--title"),wave:values.get("--wave"),language:language as LandLanguageV1|undefined});
@@ -76,26 +77,9 @@ export function landCacheDirectoryV1(root:string,environment:NodeJS.ProcessEnv=p
  return join(parent,"semio",limits.overlay.cacheDirectory,hash);
 }
 
-/** 🧭️ The device of the nearest existing ancestor of a path, `undefined` when none can be read. */
-export function landDeviceOfV1(path:string):number|undefined{
- for(let at=resolve(path);;at=dirname(at)){
-  try{return statSync(at).dev;}catch{if(dirname(at)===at)return undefined;}
- }
-}
-
-/** 🪞️ The first overlay parent on the device of the checkout, `undefined` when there is none: only there is the overlay an APFS or reflink clone of the checkout (near-zero cost); a parent on another device would make every file a full copy. */
-export function landSameDeviceParentV1(root:string,candidates:readonly string[],deviceOf:(path:string)=>number|undefined=landDeviceOfV1):string|undefined{
- const device=deviceOf(root);
- return device===undefined?undefined:candidates.find(candidate=>deviceOf(candidate)===device);
-}
-
-/** 🗂️ The short parent of the scratch overlays of one checkout (`~/.l/<4 hex>`, always shorter than a checkout below `~/Documents`): the repository limits every path to 256 characters and a Unix socket path must stay below `SUN_LEN` (104 on macOS), so an overlay may not sit deep in a platform cache directory; the variable of the policy, when set, still wins, else the first of `~/.l` and `<checkout parent>/.l` that sits on the device of the checkout (never another volume, such as the host store: a clone cannot cross devices), else `~/.l` (a plain copy). */
-export function landOverlayBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:LandPolicyV1=rules,home:string=homedir(),deviceOf:(path:string)=>number|undefined=landDeviceOfV1):string{
- const chosen=environment[limits.overlay.variable],hash=createHash("sha256").update(root).digest("hex").slice(0,4);
- if(chosen)return resolve(chosen,"o",hash);
- const candidates=[join(home,".l"),join(dirname(resolve(root)),".l")];
- return join(landSameDeviceParentV1(root,candidates,deviceOf)??candidates[0]!,hash);
-}
+/** 🗂️ The short parent of the scratch overlays of one checkout, the ONE placement shared with the cut store (`<base>/c`) and the snapshot lanes (`<base>/s`): every clone source and its overlay sit on one volume. It is derived by `checkoutShortParentV1` (the repo-owned overlay volume `~/.lv/o/<4 hex>` where the platform has one, else `~/.l/<4 hex>` on the device of the checkout, always shorter than a checkout below `~/Documents`): the repository limits every path to 256 characters and a Unix socket path must stay below `SUN_LEN` (104 on macOS), so an overlay may not sit deep in a platform cache directory.
+ * @see ../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts */
+export const landOverlayBaseV1=(root:string,environment:NodeJS.ProcessEnv=process.env,home:string=homedir(),deviceOf?:(path:string)=>number|undefined,volumeOf?:(home:string)=>string|undefined):string=>checkoutShortParentV1(resolve(root),environment,home,deviceOf,undefined,volumeOf);
 
 /** 📍️ Resolves one path to a checkout-relative POSIX path of a regular-file candidate; protected folders, paths outside the checkout and overlong paths are refused. */
 export function landPathV1(root:string,directory:string,input:string,limits:LandPolicyV1=rules):string{
@@ -141,8 +125,20 @@ const writeAtomic=(path:string,data:string|Uint8Array):void=>{
  try{writeFileSync(handle,data);fsyncSync(handle);}finally{closeSync(handle);}
  renameSync(temporary,path);
 };
+/** 🪞️ The bytes of a live file, `null` when it is absent. `repo land` runs from a sealed implementation image whose loader answers `readFileSync` of every file of the image with the captured bytes, so every read of the live tree goes through the raw descriptor calls the loader leaves alone: a base check, a three-way rebase, a read-back or a rollback point of a file that is part of the image then sees the file as it is now, not as it was captured.
+ * @see ../🏛️sealed/README.md */
+export function landReadLiveBytesV1(path:string):Uint8Array|null{
+ let descriptor:number;
+ try{descriptor=openSync(path,"r");}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"||(error as NodeJS.ErrnoException).code==="ENOTDIR")return null;throw error;}
+ try{
+  const size=fstatSync(descriptor).size,buffer=Buffer.allocUnsafe(size);
+  let filled=0;
+  while(filled<size){const count=readSync(descriptor,buffer,filled,size-filled,filled);if(count===0)break;filled+=count;}
+  return filled===size?buffer:buffer.subarray(0,filled);
+ }finally{closeSync(descriptor);}
+}
 const liveHash=(root:string,path:string):string|null=>{
- try{return statSync(resolve(root,path)).isFile()?landHashV1(readFileSync(resolve(root,path))):null;}catch{return null;}
+ try{return statSync(resolve(root,path)).isFile()?landHashV1(landReadLiveBytesV1(resolve(root,path))!):null;}catch{return null;}
 };
 
 /** 📖️ Reads a stage directory; a missing or invalid `stage.json` is a typed refusal. */
@@ -163,7 +159,7 @@ export function landCheckoutV1(root:string,directory:string,paths:readonly strin
   const path=landPathV1(root,cwd,input,limits),live=resolve(root,path);
   if(existsSync(live)&&!statSync(live).isFile())throw refuseLandV1("invalid","path.kind",{path:input});
   if(existsSync(live)){
-   const bytes=readFileSync(live),sha=landHashV1(bytes);
+   const bytes=landReadLiveBytesV1(live)!,sha=landHashV1(bytes);
    if(!(path in bases))bases[path]=sha;
    if(!existsSync(join(directory,"tree",path)))writeAtomic(join(directory,"tree",path),bytes);
    if(!existsSync(join(directory,"base",sha)))writeAtomic(join(directory,"base",sha),bytes);
@@ -182,7 +178,7 @@ export function landDeleteV1(root:string,directory:string,paths:readonly string[
   const path=landPathV1(root,cwd,input,limits),sha=liveHash(root,path);
   if(sha===null)throw refuseLandV1("missing","base.gone",{path});
   if(!(path in bases))bases[path]=sha;
-  const live=readFileSync(resolve(root,path));
+  const live=landReadLiveBytesV1(resolve(root,path))!;
   if(!existsSync(join(directory,"base",sha)))writeAtomic(join(directory,"base",sha),live);
   rmSync(join(directory,"tree",path),{force:true});deletes.add(path);
  }
@@ -225,19 +221,20 @@ export function landVerifyChangesetV1(root:string,directory:string,paths:readonl
  for(const input of [...new Set(paths.map(path=>landPathV1(root,directory,path,limits)))].sort()){
   const live=resolve(root,input);
   if(!existsSync(live)||!statSync(live).isFile())throw refuseLandV1("missing","base.gone",{path:input});
-  const content=readFileSync(live),sha=landHashV1(content);
+  const content=landReadLiveBytesV1(live)!,sha=landHashV1(content);
   bases[input]=sha;bytes.set(input,content);entries.push({path:input,op:"write",base:sha,after:sha,area:landAreaOfV1(input,limits).area});
  }
  if(entries.length>limits.limits.maximumEntries)throw refuseLandV1("invalid","entries.too-many",{maximum:limits.limits.maximumEntries,count:entries.length});
  return Object.freeze({stage:{version:1,id:"verify",lane:meta.lane,title:meta.title,bases,deletes:[]},entries:Object.freeze(entries),bytes});
 }
 
-/** 🔬️ Compares every staged base with the live tree and names each path that moved. `held` overlays the outputs of the stages that land before this one (path to the hash they leave, `null` when they delete it): a base is then compared with that output instead of the live file, so a chain of stages that build on each other is stale only where it truly conflicts. */
-export function landBaseProblemsV1(root:string,changeset:LandChangesetV1,held:ReadonlyMap<string,string|null>=new Map()):readonly LandBaseProblemV1[]{
+/** 🔬️ Compares every staged base with the live tree and names each path that moved; with `tolerateLanded` a write whose live content already is the landed content (someone put the same bytes there while the gates ran) is not a problem, so the apply is idempotent. `held` overlays the outputs of the stages that land before this one (path to the hash they leave, `null` when they delete it): a base is then compared with that output instead of the live file, so a chain of stages that build on each other is stale only where it truly conflicts. */
+export function landBaseProblemsV1(root:string,changeset:LandChangesetV1,held:ReadonlyMap<string,string|null>=new Map(),tolerateLanded:boolean=false):readonly LandBaseProblemV1[]{
  const rows:LandBaseProblemV1[]=[];
  for(const entry of changeset.entries){
   const live:string|null=held.has(entry.path)?held.get(entry.path) as string|null:liveHash(root,entry.path);
   if(live===entry.base)continue;
+  if(tolerateLanded&&entry.op==="write"&&live===entry.after)continue;
   if(entry.op==="delete")rows.push({path:entry.path,kind:live===null?"gone":"deleted-changed",live});
   else if(entry.base===null)rows.push({path:entry.path,kind:"exists",live});
   else rows.push({path:entry.path,kind:live===null?"gone":"stale",live});
@@ -290,7 +287,7 @@ export function landRebaseV1(root:string,directory:string,changeset:LandChangese
  for(const problem of problems){
   const entry=entries.get(problem.path)!,fresh=problem.kind==="exists"&&chained,known=entry.base!==null&&existsSync(join(directory,"base",entry.base));
   if(!(problem.kind==="stale"||fresh)||entry.op!=="write"||problem.live===null||!(fresh||known)){remaining.push(problem);continue;}
-  const result=merge(fresh?new Uint8Array():readFileSync(join(directory,"base",entry.base!)),bytes.get(entry.path)!,readFileSync(resolve(root,entry.path)));
+  const result=merge(fresh?new Uint8Array():readFileSync(join(directory,"base",entry.base!)),bytes.get(entry.path)!,landReadLiveBytesV1(resolve(root,entry.path))!);
   if(result===undefined){unavailable=true;remaining.push(problem);continue;}
   if(result.conflicts>0){remaining.push(problem);hunks.set(problem.path,landHunkV1(result.merged));continue;}
   const after=landHashV1(result.merged);
@@ -345,7 +342,7 @@ export function landApplyV1(root:string,changeset:LandChangesetV1,ports:LandAppl
  try{
   order.forEach((entry,index)=>{
    failing=entry.path;
-   previous.set(entry.path,existsSync(target(entry.path))?readFileSync(target(entry.path)):null);
+   previous.set(entry.path,landReadLiveBytesV1(target(entry.path)));
    ports.before?.({phase:entry.op==="write"?"rename":"delete",path:entry.path,index});
    if(entry.op==="write")rename(temporaries.get(entry.path)!,target(entry.path));else rmSync(target(entry.path),{force:true});
    renamed.push(entry.path);
@@ -359,10 +356,52 @@ export function landApplyV1(root:string,changeset:LandChangesetV1,ports:LandAppl
  for(const area of areas)bumpGeneration(ports.lockRoot,area,limits);
 }
 
+/** 🔌️ The seams of the read-back: the read of one live file (`null` when absent, a throw when unreadable), the bytes the file held before the landing, the wait between two attempts and the merge. */
+export type LandVerifyPortsV1=Readonly<{read?:(path:string)=>Uint8Array|null;before?:(path:string)=>Uint8Array|null;sleep?:(milliseconds:number)=>void;merge?:LandMergeV1}>;
+/** 🔬️ One entry the read-back could not confirm: `unreadable` when every attempt failed to read it, `diverged` when it holds bytes that neither are the landed ones nor keep every landed hunk. */
+export type LandVerifyProblemV1=Readonly<{path:string;kind:"unreadable"|"diverged";reason:string}>;
+const waitSync=(milliseconds:number):void=>{if(milliseconds>0)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds);};
+
+const observe=(root:string,path:string):string=>{
+ try{const file=resolve(root,path),info=statSync(file),bytes=readFileSync(file);return `${landHashV1(bytes).slice(0,12)} ${bytes.length} B, inode ${info.ino}, mtime ${info.mtime.toISOString()}, read ${new Date().toISOString()}`;}catch(error){return String((error as NodeJS.ErrnoException).code??(error as Error).message);}
+};
+/** 🔁️ Reads a landed changeset back while the landing locks are held and names every entry that is not confirmed. A read error or other bytes are read again `verify.attempts` times (the replica and the fleet touch the live tree at any moment, and an unreadable file is not a changed file); bytes that differ at the end still count as landed when the three-way merge of the bytes before the landing, the landed bytes and the live bytes has no conflict and equals the live bytes, which is exactly an edit of someone else in other hunks on top of the landing.
+ * @see ./🧪️tests/🟦️.ts */
+export function landVerifyAppliedV1(root:string,changeset:LandChangesetV1,ports:LandVerifyPortsV1={},limits:LandPolicyV1=rules):readonly LandVerifyProblemV1[]{
+ const read=ports.read??(path=>landReadLiveBytesV1(resolve(root,path))),sleep=ports.sleep??waitSync,merge=ports.merge??landMergeGitV1,rows:LandVerifyProblemV1[]=[];
+ for(const entry of changeset.entries){
+  let problem:LandVerifyProblemV1|undefined;
+  for(let attempt=0;attempt<limits.verify.attempts;attempt++){
+   if(attempt>0)sleep(limits.verify.backoffMilliseconds*attempt);
+   problem=undefined;
+   let live:Uint8Array|null;
+   try{live=read(entry.path);}catch(error){problem={path:entry.path,kind:"unreadable",reason:String((error as NodeJS.ErrnoException).code??(error as Error).message).slice(0,limits.limits.diagnosticCharacters)};continue;}
+   if((live===null?null:landHashV1(live))===entry.after)break;
+   problem={path:entry.path,kind:"diverged",reason:observe(root,entry.path)};
+   const ours=changeset.bytes.get(entry.path),before=entry.op==="write"&&live!==null&&ours!==undefined?(ports.before?.(entry.path)??new Uint8Array()):undefined;
+   if(before!==undefined&&ours!==undefined&&live!==null){
+    const merged=merge(before,ours,live);
+    if(merged!==undefined&&merged.conflicts===0&&landHashV1(merged.merged)===landHashV1(live)){problem=undefined;break;}
+   }
+  }
+  if(problem!==undefined)rows.push(problem);
+ }
+ return Object.freeze(rows);
+}
+
+/** 📜️ The refusal of a failed read-back: the typed text of the first problem. */
+export function landVerifyRefusalV1(problems:readonly LandVerifyProblemV1[]):ReturnType<typeof refuseLandV1>{
+ const first=problems[0]!;
+ return first.kind==="unreadable"?refuseLandV1("failed","apply.verify-unreadable",{path:problems.map(row=>row.path).join(", "),reason:first.reason}):refuseLandV1("failed","apply.verify-failed",{path:problems.map(row=>row.path).join(", "),observed:first.reason});
+}
+
+/** 📚️ The bytes a path held before the landing, read from the rollback point `id`; `null` when the path did not exist. */
+export const landRollbackBeforeV1=(cacheDirectory:string,id:string)=>(path:string):Uint8Array|null=>{const file=join(cacheDirectory,"rollback",id,"before",path);return existsSync(file)?readFileSync(file):null;};
+
 /** 📍️ Records the rollback point of a changeset before it is applied: the manifest and the previous bytes of every path that exists. */
 export function landRecordRollbackV1(root:string,changeset:LandChangesetV1,cacheDirectory:string,atMs:number):string{
  const id=changeset.stage.id+"-"+new Date(atMs).toISOString().replace(/[-:]/gu,"").replace(/\..*/u,"")+"-"+createHash("sha256").update(changeset.entries.map(entry=>entry.path+entry.after).join("|")).digest("hex").slice(0,6),directory=join(cacheDirectory,"rollback",id);
- for(const entry of changeset.entries)if(existsSync(resolve(root,entry.path)))writeAtomic(join(directory,"before",entry.path),readFileSync(resolve(root,entry.path)));
+ for(const entry of changeset.entries){const live=landReadLiveBytesV1(resolve(root,entry.path));if(live!==null)writeAtomic(join(directory,"before",entry.path),live);}
  const point:LandRollbackPointV1={version:1,id,lane:changeset.stage.lane,title:changeset.stage.title,atMs,entries:changeset.entries};
  writeAtomic(join(directory,"rollback.json"),JSON.stringify(point,null,1));
  return id;

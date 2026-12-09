@@ -1,0 +1,186 @@
+//! 🔬 Concurrent stale callers of one machine install once and all observe that install's result; a failed install waits for a changed source snapshot.
+use super::{compile_error_files, held, holder, last, proven, recent_edit, single_flight, snapshot};
+use super::super::Outcome;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
+
+fn scratch(name: &str) -> PathBuf {
+    let path = std::env::temp_dir().join(format!("semio-flight-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    std::fs::create_dir_all(&path).unwrap();
+    path
+}
+
+fn call(directory: &Path, snapshot: &str, installs: &AtomicUsize, result: Result<(), &str>) -> Outcome {
+    let target = PathBuf::from("/store/g/new/repo");
+    single_flight(directory, &|| snapshot.to_owned(), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
+        &mut |_| { installs.fetch_add(1, Ordering::SeqCst); std::thread::sleep(Duration::from_millis(400)); match result { Ok(()) => Outcome::Installed(PathBuf::from("/store/g/new/repo")), Err(output) => Outcome::Failed(output.to_owned()) } })
+}
+
+fn together(directory: &Path, snapshot: &str, installs: &AtomicUsize, result: Result<(), &'static str>, callers: usize) -> Vec<Outcome> {
+    std::thread::scope(|scope| {
+        let all: Vec<_> = (0..callers).map(|_| scope.spawn(|| call(directory, snapshot, installs, result))).collect();
+        all.into_iter().map(|handle| handle.join().unwrap()).collect()
+    })
+}
+
+#[test]
+fn many_concurrent_stale_callers_run_exactly_one_install_and_all_observe_its_success() {
+    let directory = scratch("ok");
+    let installs = AtomicUsize::new(0);
+    let outcomes = together(&directory, "s1", &installs, Ok(()), 12);
+    assert_eq!(installs.load(Ordering::SeqCst), 1);
+    assert!(outcomes.iter().all(|outcome| *outcome == Outcome::Installed(PathBuf::from("/store/g/new/repo"))));
+}
+
+#[test]
+fn a_failed_install_is_observed_by_every_caller_and_not_retried_while_the_snapshot_is_unchanged() {
+    let directory = scratch("failed");
+    let installs = AtomicUsize::new(0);
+    let outcomes = together(&directory, "s1", &installs, Err("crate size gate"), 8);
+    assert_eq!(installs.load(Ordering::SeqCst), 1);
+    assert!(outcomes.iter().all(|outcome| *outcome == Outcome::Failed("crate size gate".to_owned())));
+    assert_eq!(call(&directory, "s1", &installs, Ok(())), Outcome::Failed("crate size gate".to_owned()));
+    assert_eq!(installs.load(Ordering::SeqCst), 1, "the next caller on the same snapshot does not install");
+    assert_eq!(call(&directory, "s2", &installs, Ok(())), Outcome::Installed(PathBuf::from("/store/g/new/repo")));
+    assert_eq!(installs.load(Ordering::SeqCst), 2, "a changed snapshot installs again");
+}
+
+#[test]
+fn a_waiter_follows_a_generation_that_another_process_activated_and_a_cancelled_waiter_leaves() {
+    let directory = scratch("waiter");
+    let holder = super::open(&directory).unwrap();
+    holder.try_lock().unwrap();
+    let target = PathBuf::from("/store/g/other/repo");
+    let moved = single_flight(&directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
+    assert_eq!(moved, Outcome::Installed(target.clone()));
+    let left = single_flight(&directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| true, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
+    assert_eq!(left, Outcome::Cancelled);
+}
+
+#[test]
+fn the_snapshot_follows_the_sources_and_ignores_build_output() {
+    let root = scratch("snapshot");
+    for (path, body) in [("a/one.rs", "1"), ("target/debug/out", "x"), (".git/HEAD", "h"), ("node_modules/m/x", "m")] {
+        let file = root.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, body).unwrap();
+    }
+    let before = snapshot(&root, 1);
+    std::fs::write(root.join("target/debug/out"), "changed output").unwrap();
+    std::fs::write(root.join(".git/HEAD"), "changed head").unwrap();
+    assert_eq!(snapshot(&root, 2), before);
+    std::fs::write(root.join("a/one.rs"), "12").unwrap();
+    assert_ne!(snapshot(&root, 3), before);
+}
+
+#[test]
+fn the_snapshot_skip_lists_equal_the_scheduler_policy_they_mirror() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../../../🗓️scheduler/🧬️schema/🔣️.json")).unwrap();
+    let mine = &super::POLICY;
+    let scheduler = serde_json::to_value(&schema).unwrap();
+    let skips = find(&scheduler, "fingerprintSkips").unwrap();
+    assert_eq!(&mine["snapshotSkips"], skips);
+    assert_eq!(&mine["snapshotSkipPrefixes"], find(&scheduler, "fingerprintSkipPrefixes").unwrap());
+    assert_eq!(&mine["snapshotMaximumEntries"], find(&scheduler, "fingerprintEntries").unwrap());
+}
+
+fn find<'a>(value: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
+    match value {
+        serde_json::Value::Object(map) => map.get(key).filter(|found| found.is_array() || found.is_number()).or_else(|| map.values().find_map(|inner| find(inner, key))),
+        serde_json::Value::Array(rows) => rows.iter().find_map(|inner| find(inner, key)),
+        _ => None,
+    }
+}
+
+fn fly(directory: &Path, check: &mut dyn FnMut(&str)) -> Outcome {
+    let target = PathBuf::from("/store/g/new/repo");
+    single_flight(directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
+        &mut |nonce| { check(nonce); Outcome::Installed(PathBuf::from("/store/g/new/repo")) })
+}
+
+#[test]
+fn the_real_child_of_the_live_holder_is_exempt() {
+    let directory = scratch("proof-child");
+    fly(&directory, &mut |nonce| {
+        let record = holder(&directory).expect("the holder writes its pid and nonce while it holds the lock");
+        assert_eq!(record.pid, u64::from(std::process::id()));
+        assert_eq!(record.nonce, nonce);
+        assert!(proven(&directory, nonce, &|pid| pid == record.pid), "the child descends from the holder and carries its nonce");
+    });
+}
+
+#[test]
+fn a_sibling_with_a_copied_marker_queues() {
+    let directory = scratch("proof-sibling");
+    fly(&directory, &mut |nonce| assert!(!proven(&directory, nonce, &|_| false), "the copied nonce is right but the holder is no ancestor of the sibling"));
+}
+
+#[test]
+fn a_marker_inherited_from_a_dead_holder_queues() {
+    let directory = scratch("proof-dead");
+    let mut kept = String::new();
+    fly(&directory, &mut |nonce| kept = nonce.to_owned());
+    assert!(holder(&directory).is_none(), "a finished holder leaves no record");
+    assert!(!proven(&directory, &kept, &|_| true), "even an ancestor claim cannot revive a marker without a live holder");
+}
+
+#[test]
+fn a_wrong_nonce_of_the_live_holder_queues() {
+    let directory = scratch("proof-wrong");
+    fly(&directory, &mut |_| assert!(!proven(&directory, "forged", &|_| true)));
+}
+
+#[test]
+fn the_flight_is_held_only_while_a_caller_installs_and_the_last_record_names_its_snapshot() {
+    let directory = scratch("held");
+    assert!(!held(&directory) && last(&directory).is_none());
+    let installs = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        let flight = scope.spawn(|| call(&directory, "s1", &installs, Err("boom")));
+        std::thread::sleep(Duration::from_millis(150));
+        assert!(held(&directory), "the lock is held while the install runs");
+        flight.join().unwrap();
+    });
+    assert!(!held(&directory));
+    let record = last(&directory).expect("a record");
+    assert_eq!((record.snapshot.as_str(), record.ok), ("s1", false));
+}
+
+#[test]
+fn a_closure_edited_within_the_window_is_not_quiet_until_the_edit_ages_out_and_build_output_never_counts() {
+    let root = scratch("quiet");
+    let file = root.join("source.rs");
+    std::fs::write(&file, "fn main() {}").unwrap();
+    std::fs::create_dir_all(root.join("target")).unwrap();
+    std::fs::write(root.join("target").join("fresh.o"), "x").unwrap();
+    let scopes = vec![root.clone()];
+    let now = super::now_ms();
+    assert_eq!(recent_edit(&scopes, now, 180_000), Some(file.clone()));
+    assert_eq!(recent_edit(&scopes, now + 181_000, 180_000), None);
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(recent_edit(&scopes, now, 180_000), None, "build output is skipped");
+    let outside = scratch("quiet-outside");
+    std::fs::write(outside.join("other.rs"), "x").unwrap();
+    assert_eq!(recent_edit(&scopes, now, 180_000), None, "an edit outside the scopes does not matter");
+}
+
+#[test]
+fn the_closure_follows_path_dependencies_to_their_module_directories() {
+    let root = scratch("closure");
+    let (cli, dependency) = (root.join("cli").join("📦️packages").join("rust"), root.join("dep").join("📦️packages").join("rust"));
+    std::fs::create_dir_all(&cli).unwrap();
+    std::fs::create_dir_all(&dependency).unwrap();
+    std::fs::write(dependency.join("Cargo.toml"), "[package]\nname = \"dep\"\n").unwrap();
+    std::fs::write(cli.join("Cargo.toml"), "[dependencies]\ndep = { path = \"../../../dep/📦️packages/rust\" }\n").unwrap();
+    let scopes = super::closure_of(&cli.join("Cargo.toml"));
+    let names: Vec<String> = scopes.iter().map(|path| path.file_name().unwrap().to_string_lossy().into_owned()).collect();
+    assert!(names.contains(&"cli".to_owned()) && names.contains(&"dep".to_owned()), "{names:?}");
+}
+
+#[test]
+fn compile_errors_name_their_files_and_ignore_the_summary_and_warnings() {
+    let output = "warning: unused\n  --> a/warn.rs:1:1\nerror[E0425]: cannot find value\n  --> b/one.rs:206:35\n   |\nerror[E0061]: arguments\n --> c/two.rs:2:1\nerror[E0425]: again\n  --> b/one.rs:9:9\nerror: could not compile `x`\n";
+    assert_eq!(compile_error_files(output), vec!["b/one.rs".to_owned(), "c/two.rs".to_owned()]);
+}

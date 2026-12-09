@@ -71,7 +71,7 @@ test("short writes are continued and a write of nothing is refused",async()=>{
  const input=sample(3*MIB),chunk=protectedArtifactInputChunkV1(3*MIB,34359738368),file=new CountingFile("f",POSIX,1*MIB);
  expect(await copyProtectedArtifactInputV1(file,input.data,chunk,ports(file))).toBe(input.buffer.length);expect(file.bytes).toBe(input.buffer.length);
  const stuck=new CountingFile("f",POSIX,0);
- await expect(copyProtectedArtifactInputV1({write:()=>0},input.data,chunk,ports(stuck))).rejects.toThrow("made no progress");
+ await expect(copyProtectedArtifactInputV1({write:()=>0},input.data,chunk,ports(stuck))).rejects.toThrow("immutable-input-write-made-no-progress");
 });
 
 test("cancellation is checked before every call of the file and stops at the next step",async()=>{

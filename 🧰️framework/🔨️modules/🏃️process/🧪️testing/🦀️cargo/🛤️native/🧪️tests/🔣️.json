@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "shapes": [
+    {
+      "name": "package-level",
+      "verb": "test",
+      "request": {
+        "manifestPath": "/work/crate/Cargo.toml",
+        "packages": [
+          "semio-example"
+        ],
+        "cwd": "/work/crate",
+        "extraArgs": [
+          "--lib"
+        ],
+        "environment": {
+          "SEMIO_TEST_LEVEL": "quick"
+        }
+      },
+      "arguments": [
+        "cargo",
+        "test",
+        "--packages",
+        "semio-example",
+        "--manifest-path",
+        "/work/crate/Cargo.toml",
+        "--cwd",
+        "/work/crate",
+        "--level",
+        "quick",
+        "--",
+        "--lib"
+      ]
+    },
+    {
+      "name": "package-raw",
+      "verb": "test",
+      "request": {
+        "manifestPath": "/work/crate/Cargo.toml",
+        "packages": [
+          "semio-example"
+        ],
+        "cwd": "/work/crate",
+        "extraArgs": [
+          "--lib",
+          "name"
+        ],
+        "environment": {}
+      },
+      "arguments": [
+        "cargo",
+        "test",
+        "--packages",
+        "semio-example",
+        "--manifest-path",
+        "/work/crate/Cargo.toml",
+        "--cwd",
+        "/work/crate",
+        "--",
+        "--lib",
+        "name"
+      ]
+    },
+    {
+      "name": "package-bare",
+      "verb": "test",
+      "request": {
+        "manifestPath": "/work/crate/Cargo.toml",
+        "packages": [
+          "semio-example"
+        ],
+        "cwd": "/work/crate",
+        "environment": {}
+      },
+      "arguments": [
+        "cargo",
+        "test",
+        "--packages",
+        "semio-example",
+        "--manifest-path",
+        "/work/crate/Cargo.toml",
+        "--cwd",
+        "/work/crate"
+      ]
+    },
+    {
+      "name": "workspace-packages",
+      "verb": "test",
+      "request": {
+        "manifestPath": "/work/crate/Cargo.toml",
+        "packages": [
+          "semio-example",
+          "semio-example-tests"
+        ],
+        "cwd": "/work",
+        "extraArgs": [
+          "--lib",
+          "--no-fail-fast"
+        ],
+        "environment": {
+          "SEMIO_TEST_LEVEL": "long"
+        }
+      },
+      "arguments": [
+        "cargo",
+        "test",
+        "--packages",
+        "semio-example,semio-example-tests",
+        "--manifest-path",
+        "/work/crate/Cargo.toml",
+        "--cwd",
+        "/work",
+        "--level",
+        "long",
+        "--",
+        "--lib",
+        "--no-fail-fast"
+      ]
+    },
+    {
+      "name": "workspace-default",
+      "verb": "test",
+      "request": {
+        "manifestPath": "/work/crate/Cargo.toml",
+        "packages": [],
+        "cwd": "/work/crate",
+        "extraArgs": [
+          "--lib"
+        ],
+        "environment": {}
+      },
+      "arguments": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/work/crate/Cargo.toml",
+        "--cwd",
+        "/work/crate",
+        "--",
+        "--lib"
+      ]
+    },
+    {
+      "name": "package-deadline",
+      "verb": "test",
+      "remaining": 599999.7,
+      "request": {
+        "manifestPath": "/work/crate/Cargo.toml",
+        "packages": [
+          "semio-example"
+        ],
+        "cwd": "/work/crate",
+        "extraArgs": [
+          "--lib"
+        ],
+        "environment": {}
+      },
+      "arguments": [
+        "cargo",
+        "test",
+        "--packages",
+        "semio-example",
+        "--manifest-path",
+        "/work/crate/Cargo.toml",
+        "--cwd",
+        "/work/crate",
+        "--deadline-ms",
+        "599999",
+        "--",
+        "--lib"
+      ]
+    },
+    {
+      "name": "lint",
+      "verb": "lint",
+      "request": {
+        "manifestPath": "/work/crate/Cargo.toml",
+        "packages": [
+          "semio-example"
+        ],
+        "cwd": "/work/crate",
+        "environment": {}
+      },
+      "arguments": [
+        "cargo",
+        "lint",
+        "--packages",
+        "semio-example",
+        "--manifest-path",
+        "/work/crate/Cargo.toml",
+        "--cwd",
+        "/work/crate"
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "name": "generated producer ancestry reaches nested Cargo",
+      "parent": {"PATH":"/bin","SEMIO_GENERATED_SOURCE_ANCESTRY":"[\"ui\"]"},
+      "request": {},
+      "child": {"PATH":"/bin","SEMIO_GENERATED_SOURCE_ANCESTRY":"[\"ui\"]","SEMIO_NATIVE_CARGO_CONTRACT_SHA256":"$contract"}
+    },
+    {
+      "name": "private caller variables are dropped",
+      "parent": {
+        "PATH": "/bin",
+        "SEMIO_SCRIPT_PROCESS_INVOCATION": "{}",
+        "SEMIO_SOURCE_SNAPSHOT": "/snap"
+      },
+      "request": {
+        "SEMIO_BUILD_MODE": "prototype",
+        "SEMIO_SOURCE_SNAPSHOT_USED": "1",
+        "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT": "/live"
+      },
+      "child": {
+        "PATH": "/bin",
+        "SEMIO_BUILD_MODE": "prototype",
+        "SEMIO_NATIVE_CARGO_CONTRACT_SHA256": "$contract"
+      }
+    },
+    {
+      "name": "undefined request values are dropped and request values win",
+      "parent": {
+        "PATH": "/bin",
+        "SEMIO_BUILD_MODE": "release"
+      },
+      "request": {
+        "SEMIO_BUILD_MODE": "prototype",
+        "EMPTY": null
+      },
+      "child": {
+        "PATH": "/bin",
+        "SEMIO_BUILD_MODE": "prototype",
+        "SEMIO_NATIVE_CARGO_CONTRACT_SHA256": "$contract"
+      }
+    }
+  ],
+  "pinnedTools": [
+    {
+      "name": "both Cargo tools provisioned lead the PATH in pin order",
+      "provisioned": [
+        "cargo-llvm-cov",
+        "cargo-nextest"
+      ],
+      "parentPath": "/usr/bin:/bin",
+      "leading": [
+        "cargo-nextest",
+        "cargo-llvm-cov"
+      ]
+    },
+    {
+      "name": "only the provisioned tool is added",
+      "provisioned": [
+        "cargo-nextest"
+      ],
+      "parentPath": "/usr/bin",
+      "leading": [
+        "cargo-nextest"
+      ]
+    },
+    {
+      "name": "an unprovisioned checkout adds nothing and never fails",
+      "provisioned": [],
+      "parentPath": "/usr/bin",
+      "leading": []
+    }
+  ],
+  "profiles": [
+    {
+      "name": "test of the actor crate",
+      "verb": "test",
+      "operation": "test",
+      "mode": "prototype",
+      "manifest": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/Cargo.toml",
+      "extraArgs": [
+        "--test",
+        "typegen"
+      ],
+      "headBefore": [
+        "--test",
+        "typegen"
+      ]
+    },
+    {
+      "name": "lint of the actor crate keeps libtest operands behind the delimiter",
+      "verb": "lint",
+      "operation": "clippy",
+      "mode": "prototype",
+      "manifest": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/Cargo.toml",
+      "extraArgs": [
+        "--lib",
+        "--",
+        "name"
+      ],
+      "headBefore": [
+        "--lib"
+      ],
+      "tail": [
+        "--",
+        "name"
+      ]
+    }
+  ]
+}

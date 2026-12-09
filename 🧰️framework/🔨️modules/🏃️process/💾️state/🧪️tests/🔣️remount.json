@@ -1,0 +1,4 @@
+[
+ {"name":"missing capability","capability":"missing","accepted":false},
+ {"name":"forged plain object","capability":"forged","accepted":false}
+]

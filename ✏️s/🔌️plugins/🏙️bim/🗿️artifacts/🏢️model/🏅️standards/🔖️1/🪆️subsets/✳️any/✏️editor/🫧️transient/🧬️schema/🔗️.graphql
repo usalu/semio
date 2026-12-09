@@ -1,5 +1,17 @@
+enum BimMarkShape { Path Dot Label Snap }
+enum BimMarkStyle { Ghost Guide Snap Handle Warning Selection }
+type BimMark {
+  shape: BimMarkShape!
+  style: BimMarkStyle!
+  closed: Boolean!
+  points: [Float!]!
+  text: String!
+}
+type BimPreview {
+  marks: [BimMark!]!
+}
 type BimWindowTransient {
   engagementInput: String!
   pointerGeneration: Long!
-  preview: String!
+  preview: BimPreview!
 }

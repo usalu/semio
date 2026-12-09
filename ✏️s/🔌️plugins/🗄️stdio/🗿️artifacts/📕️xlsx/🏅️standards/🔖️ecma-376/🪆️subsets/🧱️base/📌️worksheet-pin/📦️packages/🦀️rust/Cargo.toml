@@ -36,3 +36,4 @@ semio-ui-locale = { path = "../../../../../../../../../../../../🧰️framework
 calamine = { version = "0.36.1", default-features = false }
 semio-s-artifact-stdio-xlsx-base-io = { path = "../../../🚪️io/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
+semio-os-store-one-item = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }

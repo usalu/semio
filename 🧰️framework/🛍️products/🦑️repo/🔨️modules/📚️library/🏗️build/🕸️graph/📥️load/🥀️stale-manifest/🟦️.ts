@@ -1,5 +1,6 @@
 import {isAbsolute,relative,sep} from "node:path";
 import type {BuildOwnerRegistryV1} from "../../🚪️admission/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const ABSENT=new Set(["ENOENT","ENOTDIR"]),QUOTED=/'((?:\/|[A-Za-z]:[\\/])[^']+)'/gu,GONE=/ENOENT|ENOTDIR|no such file/iu;
 
@@ -26,7 +27,7 @@ export function staleOwnerManifestFailureV1(error:unknown,input:{readonly root:s
   for(const path of absentPathsV1(error)){
     const local=isAbsolute(path)?relative(input.root,path).split(sep).join("/"):path,stale=manifests.get(local);
     if(stale===undefined)continue;
-    return Object.assign(new Error("Build owner manifest absent: "+local+" (required by "+input.owner+"; stale owner "+stale+")",{cause:error}),{code:"BUILD_OWNER_MANIFEST_ABSENT"});
+    return Object.assign(refuseBuildV1("invalid","graph.build-owner-manifest-absent-required-by-stale",{local:String(local),owner:String(input.owner),stale:String(stale)},{cause:error}),{code:"BUILD_OWNER_MANIFEST_ABSENT"});
   }
   return undefined;
 }

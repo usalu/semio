@@ -29,4 +29,4 @@ pub use grips::row_handles;
 
 #[path = "🏷️typed/🦀️.rs"]
 mod typed;
-pub use typed::{creep_diagram, finish, project, rehome};
+pub use typed::{creep_diagram, finish, project, rehome, rehome_binding};

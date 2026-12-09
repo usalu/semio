@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "totalMegabytes": 16384,
+  "request": {
+    "minimumJobs": 1,
+    "preferredJobs": 1,
+    "fixedMegabytes": 1536,
+    "perJobMegabytes": 4439,
+    "cpuPerJob": 1
+  },
+  "cases": [
+    {
+      "name": "a cargo build whose learned reservation exceeds everything the host can give out starts with what is free",
+      "minimumMegabytes": 5975,
+      "floorMegabytes": 2112,
+      "expected": {
+        "verdict": "admit",
+        "reason": "shrunk",
+        "reservedMegabytes": 2912
+      },
+      "roomMegabytes": 2912
+    },
+    {
+      "name": "the same build with a little more room, still below the learned reservation",
+      "minimumMegabytes": 5975,
+      "floorMegabytes": 2112,
+      "expected": {
+        "verdict": "admit",
+        "reason": "shrunk",
+        "reservedMegabytes": 3724
+      },
+      "roomMegabytes": 3724
+    },
+    {
+      "name": "a request without a reduced start waits, the gate refuses it once waiting cannot help",
+      "expected": {
+        "verdict": "wait",
+        "reason": "memory"
+      },
+      "roomMegabytes": 2912
+    },
+    {
+      "name": "a reduced start that the host cannot give either waits and is refused by the gate",
+      "minimumMegabytes": 5975,
+      "floorMegabytes": 2112,
+      "expected": {
+        "verdict": "wait",
+        "reason": "memory"
+      },
+      "roomMegabytes": 1752
+    }
+  ]
+}

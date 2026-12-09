@@ -79,6 +79,8 @@
     "overlay",
     "focus-lost",
     "removed",
-    "reparented"
+    "reparented",
+    "overlay-closed",
+    "hidden"
   ]
 }

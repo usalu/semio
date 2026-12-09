@@ -1,0 +1,17 @@
+{
+  "norm": "en1993",
+  "app": "editor",
+  "defaultMode": "members",
+  "devices": ["desktop", "mobile", "tablet"],
+  "windows": ["outliner", "properties", "viewport", "diagrams", "checks", "profile", "buckling", "connection"],
+  "modes": [
+    { "id": "members", "label": { "en": "Members", "de": "Bauteile" }, "primary": "profile", "desktopWindows": ["outliner", "properties", "profile", "viewport", "diagrams", "checks"] },
+    { "id": "connections", "label": { "en": "Connections", "de": "Anschlüsse" }, "primary": "connection", "desktopWindows": ["outliner", "properties", "connection", "checks", "diagrams", "viewport"] },
+    { "id": "stability", "label": { "en": "Stability", "de": "Stabilität" }, "primary": "buckling", "desktopWindows": ["buckling", "diagrams", "viewport", "outliner", "properties", "checks"] }
+  ],
+  "signatureWindows": [
+    { "id": "norm-en1993-profile", "bodyKey": "norm.en1993.play.profile", "label": { "en": "Profile and section class", "de": "Profil und Querschnittsklasse" }, "diagramKeys": ["profile", "class"], "commands": ["setField"] },
+    { "id": "norm-en1993-buckling", "bodyKey": "norm.en1993.play.buckling", "label": { "en": "Buckling curve", "de": "Knicklinie" }, "diagramKeys": ["buckling"], "commands": ["setField", "setFields"] },
+    { "id": "norm-en1993-connection", "bodyKey": "norm.en1993.play.connection", "label": { "en": "Bolted connection", "de": "Schraubenanschluss" }, "diagramKeys": ["bolt-layout"], "commands": ["setField", "setFields"] }
+  ]
+}

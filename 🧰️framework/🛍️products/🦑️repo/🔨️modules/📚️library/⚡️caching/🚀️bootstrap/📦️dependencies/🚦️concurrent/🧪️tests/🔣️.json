@@ -576,6 +576,29 @@
  ],
  "stale": [
   {
+   "name": "bun extraction scratch is named after its package and swept by age",
+   "pressure": false,
+   "nowMs": 1800000000000,
+   "rows": [
+    {
+     "name": ".14d320e055f04dab-18C.playwright-core",
+     "modifiedAtMs": 1799900000000
+    },
+    {
+     "name": ".103fe36661d94359-97.canvas-linux-x64-musl",
+     "modifiedAtMs": 1799990000000
+    },
+    {
+     "name": ".14926eae1a53fa1-F.canvas-linux-x64-gnu",
+     "modifiedAtMs": 1799000000000
+    },
+    {
+     "name": ".14d320e055f04dab-18c.lowercase-counter",
+     "modifiedAtMs": 0
+    }
+   ]
+  },
+  {
    "name": "normal period keeps a young scratch directory",
    "pressure": false,
    "nowMs": 1800000000000,
@@ -619,7 +642,7 @@
      "modifiedAtMs": 0
     },
     {
-     "name": ".18f4dcdd67fbfed8-00000001.bin",
+     "name": ".18f4dcdd67fbfed8.bin",
      "modifiedAtMs": 0
     },
     {

@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "languages": ["en", "de"],
+ "messages": {
+  "fault.read-failed": {
+   "en": "The journal of {origin} cannot be read at {segment} byte {byte} ({reason}). The other origins keep applying; the read is retried every turn.",
+   "de": "Das Journal von {origin} ist bei {segment} Byte {byte} nicht lesbar ({reason}). Die anderen Ursprünge werden weiter angewendet; das Lesen wird in jedem Durchlauf wiederholt."
+  },
+  "fault.newer-code": {
+   "en": "The journal of {origin} holds an event this code cannot read at {segment} byte {byte} ({reason}). Nothing is skipped: the origin waits until this machine runs newer code (update the replica code from the sealed fleet code, or bootstrap the machine).",
+   "de": "Das Journal von {origin} enthält bei {segment} Byte {byte} ein Ereignis, das dieser Code nicht lesen kann ({reason}). Nichts wird übersprungen: der Ursprung wartet, bis diese Maschine neueren Code ausführt (Replica-Code aus dem versiegelten Flottencode aktualisieren oder die Maschine neu aufsetzen)."
+  },
+  "fault.event-quarantined": {
+   "en": "The line at {segment} byte {byte} of {origin} stayed unreadable for {after} s and was set aside byte for byte in the quarantine file of that origin; the read continues behind it ({reason}). Replay it from the quarantine file once the cause is fixed.",
+   "de": "Die Zeile bei {segment} Byte {byte} von {origin} blieb {after} s unlesbar und wurde Byte für Byte in der Quarantänedatei dieses Ursprungs abgelegt; das Lesen geht dahinter weiter ({reason}). Nach Behebung der Ursache aus der Quarantänedatei wiedereinspielen."
+  },
+  "fault.blob-missing": {
+   "en": "The content {reason} of event {event} for {path} is not in the store; the path stays queued while all other paths apply. Another machine must put the blob back.",
+   "de": "Der Inhalt {reason} des Ereignisses {event} für {path} fehlt im Speicher; der Pfad bleibt in der Warteschlange, alle anderen Pfade werden angewendet. Eine andere Maschine muss den Blob zurücklegen."
+  },
+  "fault.blob-corrupt": {
+   "en": "The content {reason} of event {event} for {path} does not hash to its name; the path stays queued while all other paths apply.",
+   "de": "Der Inhalt {reason} des Ereignisses {event} für {path} passt nicht zu seinem Namen; der Pfad bleibt in der Warteschlange, alle anderen Pfade werden angewendet."
+  },
+  "fault.apply-failed": {
+   "en": "Event {event} for {path} could not be applied ({reason}); the path stays queued while all other paths apply.",
+   "de": "Das Ereignis {event} für {path} konnte nicht angewendet werden ({reason}); der Pfad bleibt in der Warteschlange, alle anderen Pfade werden angewendet."
+  }
+ }
+}

@@ -105,7 +105,7 @@ test("the command exits 0 for near, 1 for over or near with --strict, 2 for usag
  expect(await run(["src","--json"])).toBe(1);expect(validateLimitsReportV1(JSON.parse(out.at(-1)!))).toEqual([]);
  expect(await run([])).toBe(2);expect(await run(["--all","src"])).toBe(2);expect(await run(["--bogus","src"])).toBe(2);
  expect(await run(["nope.ts"])).toBe(2);
- expect(await runLimitsCliV1(directory,["src/near.ts","--lang","de"],{},line=>out.push(line),{directory,check:{peaks:new Map()}})).toBe(0);expect(out.at(-1)).toContain("NAHE");
+ expect(await runLimitsCliV1(directory,["src/near.ts","--language","de"],{},line=>out.push(line),{directory,check:{peaks:new Map()}})).toBe(0);expect(out.at(-1)).toContain("NAHE");
 }));
 
 test("the limits gate warns for a written crate near the active line boundary of the compiler admission and for its predicted peak, still never failing the landing",scratch(async directory=>{

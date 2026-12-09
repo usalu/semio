@@ -1,0 +1,263 @@
+{
+ "trees": [
+  {
+   "name": "root workspace present",
+   "files": {
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"root-pkg\", \"root\": \"m/a\", \"manifest\": \"m/a/Cargo.toml\", \"packages\": []}, {\"name\": \"scope-pkg\", \"root\": \"s/p/b\", \"manifest\": \"s/p/b/Cargo.toml\", \"packages\": []}, {\"name\": \"scope-peer\", \"root\": \"s/p/c\", \"manifest\": \"s/p/c/Cargo.toml\", \"packages\": []}, {\"name\": \"iso-pkg\", \"root\": \"iso/ws\", \"manifest\": \"iso/ws/Cargo.toml\", \"packages\": []}, {\"name\": \"gone-pkg\", \"root\": \"gone\", \"manifest\": \"gone/Cargo.toml\", \"packages\": []}, {\"name\": \"twin\", \"root\": \"t1\", \"manifest\": \"t1/Cargo.toml\", \"packages\": []}, {\"name\": \"twin\", \"root\": \"t2\", \"manifest\": \"t2/Cargo.toml\", \"packages\": []}], \"catalogProviders\": []}",
+    "m/a/Cargo.toml": "[package]\nname = \"root-pkg\"\nworkspace = \"../..\"\n",
+    "s/Cargo.toml": "[workspace]\nmembers = [\"p/b\", \"p/c\"]\n",
+    "s/p/b/Cargo.toml": "[package]\nname = \"scope-pkg\"\n",
+    "s/p/c/Cargo.toml": "[package]\nname = \"scope-peer\"\n",
+    "iso/ws/Cargo.toml": "[package]\nname = \"iso-pkg\"\n\n[workspace]\n",
+    "t1/Cargo.toml": "[package]\nname = \"twin\"\n",
+    "t2/Cargo.toml": "[package]\nname = \"twin\"\n",
+    "Cargo.toml": "[workspace]\nmembers = [\"m/a\"]\n"
+   },
+   "cases": [
+    {
+     "name": "a package of the root workspace stays Cargo's",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "root-pkg"
+     ],
+     "expected": [
+      "check",
+      "-p",
+      "root-pkg"
+     ]
+    },
+    {
+     "name": "a package of a scope workspace binds its manifest",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "scope-pkg"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "s/p/b/Cargo.toml",
+      "-p",
+      "scope-pkg"
+     ]
+    },
+    {
+     "name": "a package of an isolated workspace binds its manifest",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "iso-pkg",
+      "--lib"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "iso/ws/Cargo.toml",
+      "-p",
+      "iso-pkg",
+      "--lib"
+     ]
+    },
+    {
+     "name": "the manifest is relative to the working directory",
+     "cwd": "s",
+     "args": [
+      "check",
+      "--package=scope-pkg"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "p/b/Cargo.toml",
+      "--package=scope-pkg"
+     ]
+    },
+    {
+     "name": "two packages of one workspace bind the first manifest",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "scope-pkg",
+      "-p",
+      "scope-peer"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "s/p/b/Cargo.toml",
+      "-p",
+      "scope-pkg",
+      "-p",
+      "scope-peer"
+     ]
+    },
+    {
+     "name": "packages of different workspaces stay Cargo's",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "scope-pkg",
+      "-p",
+      "root-pkg"
+     ],
+     "expected": [
+      "check",
+      "-p",
+      "scope-pkg",
+      "-p",
+      "root-pkg"
+     ]
+    },
+    {
+     "name": "a package missing from the index stays Cargo's",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "unknown-pkg"
+     ],
+     "expected": [
+      "check",
+      "-p",
+      "unknown-pkg"
+     ]
+    },
+    {
+     "name": "a package whose manifest is gone stays Cargo's",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "gone-pkg"
+     ],
+     "expected": [
+      "check",
+      "-p",
+      "gone-pkg"
+     ]
+    },
+    {
+     "name": "a package named by two owners stays Cargo's",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "twin"
+     ],
+     "expected": [
+      "check",
+      "-p",
+      "twin"
+     ]
+    },
+    {
+     "name": "an explicit manifest wins",
+     "cwd": ".",
+     "args": [
+      "check",
+      "--manifest-path",
+      "x/Cargo.toml",
+      "-p",
+      "scope-pkg"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "x/Cargo.toml",
+      "-p",
+      "scope-pkg"
+     ]
+    },
+    {
+     "name": "arguments after the delimiter are not selectors",
+     "cwd": ".",
+     "args": [
+      "test",
+      "--",
+      "-p",
+      "scope-pkg"
+     ],
+     "expected": [
+      "test",
+      "--",
+      "-p",
+      "scope-pkg"
+     ]
+    },
+    {
+     "name": "no package selector changes nothing",
+     "cwd": ".",
+     "args": [
+      "check",
+      "--workspace"
+     ],
+     "expected": [
+      "check",
+      "--workspace"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "no root workspace",
+   "files": {
+    "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"root-pkg\", \"root\": \"m/a\", \"manifest\": \"m/a/Cargo.toml\", \"packages\": []}, {\"name\": \"scope-pkg\", \"root\": \"s/p/b\", \"manifest\": \"s/p/b/Cargo.toml\", \"packages\": []}, {\"name\": \"scope-peer\", \"root\": \"s/p/c\", \"manifest\": \"s/p/c/Cargo.toml\", \"packages\": []}, {\"name\": \"iso-pkg\", \"root\": \"iso/ws\", \"manifest\": \"iso/ws/Cargo.toml\", \"packages\": []}, {\"name\": \"gone-pkg\", \"root\": \"gone\", \"manifest\": \"gone/Cargo.toml\", \"packages\": []}, {\"name\": \"twin\", \"root\": \"t1\", \"manifest\": \"t1/Cargo.toml\", \"packages\": []}, {\"name\": \"twin\", \"root\": \"t2\", \"manifest\": \"t2/Cargo.toml\", \"packages\": []}], \"catalogProviders\": []}",
+    "m/a/Cargo.toml": "[package]\nname = \"root-pkg\"\nworkspace = \"../..\"\n",
+    "s/Cargo.toml": "[workspace]\nmembers = [\"p/b\", \"p/c\"]\n",
+    "s/p/b/Cargo.toml": "[package]\nname = \"scope-pkg\"\n",
+    "s/p/c/Cargo.toml": "[package]\nname = \"scope-peer\"\n",
+    "iso/ws/Cargo.toml": "[package]\nname = \"iso-pkg\"\n\n[workspace]\n",
+    "t1/Cargo.toml": "[package]\nname = \"twin\"\n",
+    "t2/Cargo.toml": "[package]\nname = \"twin\"\n"
+   },
+   "cases": [
+    {
+     "name": "without a root workspace a root-declared package binds its manifest",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "root-pkg"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "m/a/Cargo.toml",
+      "-p",
+      "root-pkg"
+     ]
+    },
+    {
+     "name": "without a root workspace a scope package still binds its manifest",
+     "cwd": ".",
+     "args": [
+      "check",
+      "-p",
+      "scope-pkg"
+     ],
+     "expected": [
+      "check",
+      "--manifest-path",
+      "s/p/b/Cargo.toml",
+      "-p",
+      "scope-pkg"
+     ]
+    }
+   ]
+  }
+ ],
+ "outside": {
+  "cwd": "/",
+  "args": [
+   "check",
+   "-p",
+   "scope-pkg"
+  ]
+ }
+}

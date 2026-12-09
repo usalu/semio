@@ -1,25 +1,13 @@
 //! 🧾️ Reads an attached graph store under the image, mapping and journal transactions.
 
 use super::GraphImageReadLeases;
-use crate::{DirectoryAttachment, DirectoryAttachmentError, GraphMarker, GraphReservation, GraphReservationError};
+use semio_framework_repo_cache_store::{observation_error, Charge, DirectoryAttachment, DirectoryAttachmentError, GraphMarker, GraphReservation, GraphReservationError, StoreIdentity};
 use semio_framework_process_lease_transaction::QueuedRead;
-
-impl From<DirectoryAttachmentError> for GraphReservationError {
-    fn from(error: DirectoryAttachmentError) -> Self {
-        match error {
-            DirectoryAttachmentError::Unavailable => Self::Unavailable,
-            DirectoryAttachmentError::Changed => Self::Changed,
-            DirectoryAttachmentError::Cancelled => Self::Cancelled,
-            DirectoryAttachmentError::Invalid => Self::Invalid,
-            DirectoryAttachmentError::Unsupported => Self::Unsupported,
-        }
-    }
-}
 
 enum Platform {
     Directory(DirectoryAttachment),
     #[cfg(target_os = "macos")]
-    Mounted(crate::MountedGraphAttachment,std::time::Instant),
+    Mounted(semio_framework_repo_cache_store::MountedGraphAttachment,std::time::Instant),
 }
 
 /// 📎️ The attachment observed under the original image and mapping grants.
@@ -28,7 +16,7 @@ pub struct GraphAttachment { platform: Platform }
 struct AttachmentBacking<'a> {
     root: &'a std::path::Path,
     file: &'a std::path::Path,
-    identity: crate::StoreIdentity,
+    identity: StoreIdentity,
     maximum: u64,
     journal: &'a str,
 }
@@ -74,7 +62,7 @@ impl GraphImageReadLeases<'_> {
     pub fn observe_mounted(&self, filesystem_bytes: u64, maximum_physical_bytes: u64, deadline: std::time::Instant,
         cancelled: &dyn Fn() -> bool) -> Result<GraphAttachment, GraphReservationError> {
         self.recheck()?;
-        let attachment = crate::MountedGraphAttachment::observe(&self.keys.image_directory, filesystem_bytes, maximum_physical_bytes, deadline, cancelled)?;
+        let attachment = semio_framework_repo_cache_store::MountedGraphAttachment::observe(&self.keys.image_directory, filesystem_bytes, maximum_physical_bytes, deadline, cancelled)?;
         self.recheck()?;
         Ok(GraphAttachment { platform: Platform::Mounted(attachment,deadline) })
     }
@@ -92,32 +80,36 @@ impl<'a> GraphImageReadLeases<'a> {
     /// 📖️ Recovers the graph allocation under the exact third grant derived from the verified attachment.
     pub fn recover(self, attachment: GraphAttachment, journal: QueuedRead<'a>, capacity: u64, artifact_bytes: u64,
         cancelled: &dyn Fn() -> bool) -> Result<GraphStoreRead<'a>, GraphReservationError> {
-        self.recover_charge(attachment,journal,capacity,artifact_bytes,crate::reservation::Charge::Graph,cancelled)
+        self.recover_charge(attachment,Some(journal),capacity,artifact_bytes,Charge::Graph,cancelled)
     }
 
-    pub(crate) fn recover_charge(self, attachment:GraphAttachment, journal:QueuedRead<'a>, capacity:u64, artifact_bytes:u64,
-        charge:crate::reservation::Charge, cancelled:&dyn Fn()->bool) -> Result<GraphStoreRead<'a>,GraphReservationError> {
+    pub(crate) fn recover_charge(self, attachment:GraphAttachment, journal:Option<QueuedRead<'a>>, capacity:u64, artifact_bytes:u64,
+        charge:Charge, cancelled:&dyn Fn()->bool) -> Result<GraphStoreRead<'a>,GraphReservationError> {
         if cancelled() { return Err(GraphReservationError::Cancelled); }
         let backing = attachment.backing();
         if backing.file.parent() != Some(self.keys.image_directory.as_path()) ||
-            !journal.covers(self.directory, backing.journal) {
+            journal.as_ref().is_some_and(|held| !held.covers(self.directory, backing.journal)) {
             return Err(GraphReservationError::Invalid);
         }
         self.recheck()?;
         attachment.recheck(cancelled)?;
         let ceiling = capacity.min(backing.maximum);
-        let reservation = backing.identity.read_reservation(backing.root, backing.file, ceiling, artifact_bytes, charge, cancelled)?;
+        let reservation = if journal.is_some() {
+            backing.identity.read_reservation(backing.root, backing.file, ceiling, artifact_bytes, charge, cancelled)?
+        } else {
+            backing.identity.read_reservation_snapshot(backing.root, backing.file, ceiling, artifact_bytes, charge, cancelled)?
+        };
         let read = GraphStoreRead { image: self, attachment, journal, reservation };
         read.recheck(cancelled)?;
         Ok(read)
     }
 }
 
-/// 🔏️ Holds the graph charge, the exact backing attachment and all three queued transactions.
+/// 🔏️ Holds the graph charge, the exact backing attachment, the image and mapping transactions and, for a writer, the journal transaction; a reader of a sealed generation holds no journal transaction and proves its charge from the append-only journal.
 pub struct GraphStoreRead<'a> {
     image: GraphImageReadLeases<'a>,
     attachment: GraphAttachment,
-    journal: QueuedRead<'a>,
+    journal: Option<QueuedRead<'a>>,
     reservation: GraphReservation,
 }
 
@@ -132,7 +124,7 @@ impl GraphStoreRead<'_> {
     pub fn recheck(&self, cancelled: &dyn Fn() -> bool) -> Result<(), GraphReservationError> {
         if cancelled() { return Err(GraphReservationError::Cancelled); }
         self.image.recheck()?;
-        if !self.journal.covers(self.image.directory, self.attachment.journal_resource()) { return Err(GraphReservationError::Changed); }
+        if self.journal.as_ref().is_some_and(|held| !held.covers(self.image.directory, self.attachment.journal_resource())) { return Err(GraphReservationError::Changed); }
         self.attachment.recheck(cancelled)?;
         let backing = self.attachment.backing();
         self.reservation.recheck(backing.root, backing.file, cancelled)
@@ -175,6 +167,13 @@ pub struct GraphGenerationFiles<'a> {
     cancelled: &'a dyn Fn()->bool,
 }
 
+impl<'a> GraphGenerationFiles<'a> {
+    /// 🪞️ Opens the same bounded reads over a plain directory that no lease protects, for the retained copy of a sealed generation.
+    pub(crate) fn over(directory: semio_framework_filesystem_workspace::Workspace, device: u64, ceiling: u64, cancelled: &'a dyn Fn()->bool) -> Self {
+        Self { directory, device, ceiling, cancelled }
+    }
+}
+
 impl GraphGenerationFiles<'_> {
     /// 🕓️ Reads the modification time used by the local sealed-generation age notice.
     pub fn modified_ms(&self, relative: &str) -> Option<u64> {
@@ -187,6 +186,17 @@ impl GraphGenerationFiles<'_> {
     /// 📄️ Streams a bounded regular generation file and verifies that the name still identifies the original.
     pub fn visit(&self, relative: &str, maximum: u64, visitor: &mut dyn FnMut(&[u8])) -> Result<bool,GraphReservationError> {
         self.visit_regular(&format!("generations/{relative}"),maximum,visitor)
+    }
+
+    /// 🎯️ Streams only the given ascending byte ranges of a bounded regular generation file under the same name and descriptor checks.
+    pub fn visit_ranges(&self, relative: &str, maximum: u64, ranges: &[std::ops::Range<u64>], visitor: &mut dyn FnMut(usize,&[u8])) -> Result<bool,GraphReservationError> {
+        use semio_framework_filesystem_workspace::ErrorKind;
+        self.directory.observe_owned_file_ranges(&format!("generations/{relative}"), maximum.min(self.ceiling), Some(self.device), ranges, self.cancelled, visitor)
+            .map(|facts| facts.is_some()).map_err(|error| match error.kind {
+                ErrorKind::Conflict => GraphReservationError::Changed,
+                ErrorKind::Boundary | ErrorKind::TooLarge => GraphReservationError::Invalid,
+                _ => observation_error(error).into(),
+            })
     }
 
     /// 🔎️ Streams only a typed content-addressed inventory leaf through the same held filesystem descriptor.
@@ -203,7 +213,7 @@ impl GraphGenerationFiles<'_> {
             .map(|facts| facts.is_some()).map_err(|error| match error.kind {
                 ErrorKind::Conflict => GraphReservationError::Changed,
                 ErrorKind::Boundary | ErrorKind::TooLarge => GraphReservationError::Invalid,
-                _ => crate::observation_error(error).into(),
+                _ => observation_error(error).into(),
             })
     }
 }
@@ -214,9 +224,9 @@ impl GraphStoreRead<'_> {
         use semio_framework_filesystem_workspace::Workspace;
         if self.read_graph_marker(cancelled)? != GraphMarker::Current { return Err(GraphReservationError::Unsupported); }
         let AttachmentBacking { root, identity, .. } = self.attachment.backing();
-        let directory = Workspace::new(root).map_err(crate::observation_error)?;
-        if directory.root_identity().map_err(crate::observation_error)? != identity.root { return Err(GraphReservationError::Changed); }
-        let files = GraphGenerationFiles { directory, device:identity.root.0, ceiling:self.reservation.bytes(), cancelled };
+        let directory = Workspace::new(root).map_err(observation_error)?;
+        if directory.root_identity().map_err(observation_error)? != identity.physical_root() { return Err(GraphReservationError::Changed); }
+        let files = GraphGenerationFiles { directory, device:identity.physical_root().0, ceiling:self.reservation.bytes(), cancelled };
         let value = observe(&files)?;
         self.recheck(cancelled)?;
         Ok(value)
@@ -235,9 +245,9 @@ impl GraphStoreRead<'_> {
         let resource = format!("build-graph:{}", path.to_str().ok_or(Invalid)?);
         crate::request::with_content_read(self.image.directory, &resource, cancelled, progress, || {
             self.with_generations(cancelled, |files| {
-                let parent = || files.directory.entry_facts("snapshots", cancelled).map_err(crate::observation_error)?
+                let parent = || files.directory.entry_facts("snapshots", cancelled).map_err(observation_error)?
                     .filter(|entry| entry.directory && entry.physical_identity().0 == files.device)
-                    .map(|entry| entry.physical_identity()).ok_or(Unavailable);
+                    .map(|entry| entry.physical_identity()).ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::SnapshotsDirectory));
                 let before = parent()?;
                 let result = files.directory.with_indexed_entry(&manifest, maximum.min(files.ceiling), cancelled, |facts| {
                     if facts.physical_identity().0 != files.device { return Err(Invalid); }
@@ -247,10 +257,10 @@ impl GraphStoreRead<'_> {
                             if hash.len() != 64 || !hash.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')) { return Err(Invalid); }
                         }
                         let mut bytes = Vec::new();
-                        if !files.visit_regular(name, limit, &mut |chunk| bytes.extend_from_slice(chunk))? { return Err(Unavailable); }
+                        if !files.visit_regular(name, limit, &mut |chunk| bytes.extend_from_slice(chunk))? { return Err(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::SnapshotFile)); }
                         Ok(bytes)
                     }))
-                }).map_err(crate::observation_error)??;
+                }).map_err(observation_error)??;
                 if parent()? != before { return Err(Changed); }
                 Ok(result)
             })

@@ -3,7 +3,8 @@
 #![allow(dead_code)]
 
 use crate::*;
-use semio_s_artifact_norm_din18599_editor::modes::edit::windows::checks;
+use semio_s_artifact_norm_din18599_editor::windows::standard::standard;
+use semio_s_plugin_norm_app_surface::StandardWindow;
 use semio_plugin::artifact_app_laws::{meta, new_app_with_registry_and_members};
 use semio_plugin::{EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
 
@@ -50,9 +51,9 @@ pub async fn dispatch(app: &mut NormApp, command: Din18599Command) -> Invocation
     let mut action_meta = meta("local");
     if command.command_id() == "setSelectedCheckId" {
         action_meta.view_state = Some(ViewModel {
-            window_id: Some(checks::WINDOW_CHECKS.into()),
-            focused_window_id: Some(checks::WINDOW_CHECKS.into()),
-            window_instances: vec![ViewWindowInstance { id: checks::WINDOW_CHECKS.into(), window_kind_id: checks::WINDOW_CHECKS.into() }],
+            window_id: Some(standard().window_id(StandardWindow::Checks).into()),
+            focused_window_id: Some(standard().window_id(StandardWindow::Checks).into()),
+            window_instances: vec![ViewWindowInstance { id: standard().window_id(StandardWindow::Checks).into(), window_kind_id: standard().window_id(StandardWindow::Checks).into() }],
             ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
         }.into());
     }
@@ -69,5 +70,5 @@ pub async fn settle(app: &mut NormApp) {
 }
 
 pub async fn render(app: &mut NormApp, body_key: &str) -> String {
-    semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("render projection")
+    semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
 }

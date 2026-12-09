@@ -83,6 +83,27 @@ describe("🖱️ Canvas2dHost gesture sample lane", () => {
     expect(receiver.sent.length).toBe(2);
   });
 
+  it("keeps only the newest samples of a stalled batch, so the guest never replays the stale path of a long stall (latest wins)", async () => {
+    const receiver = manualReceiver();
+    const live = session(receiver.dispatch);
+    live.pointerDown(0, 0, 0, false, { shift: false, ctrl: false, meta: false, alt: false });
+    for (let index = 1; index <= 300; index += 1) live.pointerMove(index, 2 * index);
+    expect(receiver.sent.length).toBe(1);
+    expect(live.gestureLane()!.owed()).toBe(256);
+    await receiver.settleOne();
+    expect(receiver.sent.length).toBe(2);
+    const move = receiver.sent[1]!;
+    const samples = move.args.samples as readonly (readonly [number, number])[];
+    const worldSamples = move.args.worldSamples as readonly (readonly [number, number])[];
+    expect(samples.length).toBe(256);
+    expect(samples[0]).toEqual([45, 90]);
+    expect(samples[255]).toEqual([300, 600]);
+    expect(worldSamples.length).toBe(256);
+    expect(move.args).toMatchObject({ x: 300, y: 600 });
+    await receiver.settleAll();
+    expect(receiver.sent.length).toBe(2);
+  });
+
   it("delivers down, moves, up in issue order and never interleaves the release with owed samples", async () => {
     const receiver = manualReceiver();
     const live = session(receiver.dispatch);

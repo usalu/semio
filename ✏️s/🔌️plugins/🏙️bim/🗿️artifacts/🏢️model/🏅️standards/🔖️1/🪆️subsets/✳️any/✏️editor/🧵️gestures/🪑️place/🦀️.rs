@@ -10,6 +10,7 @@ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session:
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::snap::SnapHit;
 use semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::INVALID;
+use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::HostIndex;
 use semio_s_artifact_bim_model_entities::editor::bim::entities::components::{placeable, system_of, wall_mounted, SYSTEMS};
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::thickness_of;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, MepSystem};
@@ -64,7 +65,18 @@ pub fn fit(axis: &Axis, thickness: f64, at: P) -> (P, f64) {
     ([found.point[0] + outward[0] * thickness / 2.0, found.point[1] + outward[1] * thickness / 2.0], (-outward[0]).atan2(outward[1]))
 }
 
-/// 🧱️ The wall of `storey` that carries a component put at `at`: the closest wall within half its thickness plus `reach` metres.
+/// 🧱️ [`mount`] for the context's storey: through the [`HostIndex`] of the model once the context knows its identity, else by scanning.
+pub fn mount_of(ctx: &ToolContext<'_>, at: P, reach: f64) -> Option<Mount> {
+    let storey = ctx.storey()?;
+    if ctx.identity.is_none() {
+        return mount(ctx.snapshot, storey, at, reach);
+    }
+    let host = ctx.memo("host-index", storey, || HostIndex::of(ctx.snapshot, storey)).nearest(at, reach, true).0?;
+    let (origin, yaw) = fit(&host.axis, host.thickness, at);
+    Some(Mount { wall: host.host, origin, yaw })
+}
+
+/// 🧱️ The wall of `storey` that carries a component put at `at`: the closest wall within half its thickness plus `reach` metres (the earlier of equals); scans every wall, the oracle of [`mount_of`].
 pub fn mount(snapshot: &ModelSnapshot, storey: &str, at: P, reach: f64) -> Option<Mount> {
     snapshot
         .walls
@@ -79,6 +91,14 @@ pub fn mount(snapshot: &ModelSnapshot, storey: &str, at: P, reach: f64) -> Optio
         .map(|(_, id, (origin, yaw))| Mount { wall: id.clone(), origin, yaw })
 }
 //#endregion 🔖️Frame
+
+/// 🔢️ How many components each family has: the ordinal of the next default name is read from it in one lookup instead of one pass over the components per move.
+pub fn family_counts(snapshot: &ModelSnapshot) -> std::collections::BTreeMap<String, usize> {
+    snapshot.components.values().fold(std::collections::BTreeMap::new(), |mut counts, component| {
+        *counts.entry(component.family.clone()).or_insert(0) += 1;
+        counts
+    })
+}
 
 //#region 🔖️Options
 fn clean(value: f64) -> f64 {
@@ -168,14 +188,14 @@ impl Place {
         let storey = ctx.storey()?.to_string();
         let family = self.current_family(ctx)?;
         let category = ctx.snapshot.families.get(&family)?.category;
-        let mounted = (wall_mounted(category) && !pointer.modifiers.subtractive()).then(|| mount(ctx.snapshot, &storey, pointer.at, pointer.tolerance * PICK_PIXELS)).flatten();
+        let mounted = (wall_mounted(category) && !pointer.modifiers.subtractive()).then(|| mount_of(ctx, pointer.at, pointer.tolerance * PICK_PIXELS)).flatten();
         let hit = mounted.is_none().then(|| ctx.snapped(pointer, None, &[], &[]));
         let at = hit.as_ref().map_or(pointer.at, |hit| hit.point);
         let frame = match &mounted {
             Some(mount) => Frame { origin: mount.origin, yaw: mount.yaw + self.rotation, mirrored: self.mirrored },
             None => Frame { origin: at, yaw: self.rotation, mirrored: self.mirrored },
         };
-        let count = ctx.snapshot.components.values().filter(|component| component.family == family).count();
+        let count = if ctx.identity.is_some() { ctx.memo("family-counts", "", || family_counts(ctx.snapshot)).get(&family).copied().unwrap_or(0) } else { ctx.snapshot.components.values().filter(|component| component.family == family).count() };
         let name = format!("{} {}", ctx.snapshot.families.get(&family).map_or("", |row| row.name.as_str()), count + 1);
         let component = Component { storey, family, position: point2(at), elevation: self.elevation, rotation: self.rotation, mirrored: self.mirrored, host: mounted.map(|mount| mount.wall), system: self.system, name };
         let probe = ModelMutation::CreateComponent(semio_s_artifact_bim_model_mut_any_154::standards::v1::subsets::any::schema::mutations::create_component::CreateComponent { id: "probe".into(), component: component.clone() });

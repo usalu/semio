@@ -26,7 +26,7 @@ use semio_plugin::WindowKindDefinition;
 #[allow(unused_imports)]
 use semio_plugin::WindowOptions;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig;
-use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::{active_storey, active_view, records, render, pick, pixel_to_model};
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::{active_storey, active_view, records, render, pick, pixel_to_model, PlanPick};
 
 fn demo() -> (ModelSnapshot, ModelInference) {
     let snapshot = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
@@ -87,3 +87,21 @@ async fn pixels_map_to_model_metres_and_back_through_the_mirror() {
     let (x, y) = pixel_to_model(&viewport, 420.0, 280.0, 800.0, 600.0);
     assert!((x - 2.0).abs() < 1e-9 && (y - 3.0).abs() < 1e-9);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn the_pick_index_picks_what_the_scan_of_the_plan_picks() {
+    let (_, inference) = demo();
+    for (view, linework) in &inference.view_linework {
+        let plan = &linework.lines;
+        let index = PlanPick::of(plan);
+        for tolerance in [0.02, 0.08, 0.5] {
+            for step_x in -10..=50 {
+                for step_y in -10..=40 {
+                    let at = (step_x as f64 * 0.2 + 0.007, step_y as f64 * 0.2 - 0.011);
+                    assert_eq!(index.at(at, tolerance).0, pick(plan, at, tolerance), "{view} at {at:?} within {tolerance}");
+                }
+            }
+        }
+    }
+}
+

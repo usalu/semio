@@ -190,8 +190,13 @@ impl<W: Write> JsonProjectionWriter<W> {
 
 /// 📝️ Formats the admitted compact project record in its own field order.
 pub fn write_project(source: &RawValue, limit: usize, cancelled: &dyn Fn() -> bool) -> Result<String, RenderError> {
+    write_project_text(source.get(), limit, cancelled)
+}
+
+/// 📤️ Writes one project given as JSON text under the same bounds as {@link write_project}.
+pub fn write_project_text(source: &str, limit: usize, cancelled: &dyn Fn() -> bool) -> Result<String, RenderError> {
     let mut writer = JsonProjectionWriter::new(Vec::new(), 128, limit);
-    writer.feed(source.get().as_bytes(), cancelled)?;
+    writer.feed(source.as_bytes(), cancelled)?;
     let document = writer.finish(cancelled)?;
     String::from_utf8(document).map_err(|_| RenderError::Invalid)
 }

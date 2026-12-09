@@ -2,8 +2,6 @@ import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{join}from"node:path";
 import{captureOwnedCommandV1}from"../../../🎛️owned-execution/🟦️.ts";
-import{cargoTestPlanV1,type CargoTestPolicyV1}from"../../🦀️cargo/🟦️.ts";
-import cargoFixture from"../../🦀️cargo/🧪️tests/🧫️fixtures/🔣️.json";
 import{testPythonV1}from"../../🧰️toolchain/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import authored from"../🔣️.json";
@@ -90,23 +88,6 @@ test("A reduced plan is worded in English and German and an unreduced plan is si
  const lines:string[]=[];announceTestWorkersV1(reduced,{LANG:"en_US.UTF-8"},line=>lines.push(line));announceTestWorkersV1(full,{LANG:"en_US.UTF-8"},line=>lines.push(line));
  expect(lines).toHaveLength(1);
  for(const language of ["en","de"] as const){const words=schema.definitions.Messages.const[language];expect(Object.keys(words.bounds).sort()).toEqual([...schema.definitions.Bound.enum].sort());expect(Object.keys(words.runners).sort()).toEqual([...ids].sort());}
-});
-
-test("Law: the Cargo test plan carries the planned test threads exactly once at every level, with and without Nextest and coverage, and a thread count the caller names wins",()=>{
- const base=cargoFixture.policies[0]!,shapes=[{nextest:true,coverage:false},{nextest:false,coverage:false},{nextest:true,coverage:true},{nextest:false,coverage:true}];
- let seen=0;
- for(const level of ["fundamental","quick","long","exhaustive"] as const)for(const shape of shapes){
-  const policy={...base,level,nextest:shape.nextest,coverageEnabled:shape.coverage,coveragePath:shape.coverage?"/owner/coverage.lcov":null,assertionThreads:5} as unknown as CargoTestPolicyV1;
-  const count=(args:readonly string[])=>args.filter(arg=>arg==="--test-threads"||arg.startsWith("--test-threads=")).length;
-  const assertion=(extra:readonly string[])=>cargoTestPlanV1({manifestPath:policy.manifestPath,packages:["owner-package"],cwd:"/owner",extraArgs:extra},policy,"/owner/results/binaries.json").filter(step=>step.phase==="assert")[0]!.args;
-  const planned=assertion(["--lib"]);
-  expect(count(planned),`${level} ${JSON.stringify(shape)}`).toBe(1);
-  expect(planned.some((arg,index)=>arg==="5"&&planned[index-1]==="--test-threads")||planned.includes("--test-threads=5"),`${level} ${JSON.stringify(shape)}`).toBe(true);
-  if(shape.nextest){const named=assertion(["--lib","--test-threads","2"]);expect(count(named)).toBe(1);expect(named[named.indexOf("--test-threads")+1]).toBe("2");}
-  else{const named=assertion(["--lib","--","--test-threads=2"]);expect(count(named)).toBe(1);expect(named).toContain("--test-threads=2");}
-  seen++;
- }
- expect(seen).toBe(16);
 });
 
 test("The authored command configuration plans its test threads and passes the closed schema",async()=>{

@@ -1,0 +1,7 @@
+# Native Fleet Readiness At 12:40 UTC
+
+One paired read-only sample at `1796820034040` using current installed generation `572f5f72a4246f0a793706276931f406e8981add993065f5c83688a40aeb10b8` found two ready macOS worker rows. `g1-m18` is a new candidate relative to the 12:16 refusal: ready/ready, record age 5 seconds and heartbeat age 0; scheduler advertises native `test`, no running actions, no draining and headroom, last seen 4 seconds ago. Its worker memory record is absent. Its ability to admit a 3,409 MB native compile, authenticate the desired source cut and execute both Stdio files therefore remains unproven.
+
+`g1-m06` was also ready/ready (record 9 seconds, 7,242 MB available at age 3 seconds), but is the worker that just rejected the prior managed placement; this observation does not justify a duplicate stale offer. Windows `g1-m05` reported working/running despite scheduler idle and 36,844 MB available; Linux `g1-m04` remained offline. The workers report exited 0 without the prior backlog panic or incomplete warning. Boolean scheduler headroom is not a reservation or execution verdict. No test, offer or state mutation was made.
+
+The subsequent managed Stdio offer requested 3,409 MB and both verified test paths on `g1-m18`. Placement declined with `no-idle-machine`, one with headroom and zero eligible, exit 2 (`20261209T124136645Z-83948-e3l4rq`). No remote harness discovery or test ran. The local attempt continued waiting for capacity.

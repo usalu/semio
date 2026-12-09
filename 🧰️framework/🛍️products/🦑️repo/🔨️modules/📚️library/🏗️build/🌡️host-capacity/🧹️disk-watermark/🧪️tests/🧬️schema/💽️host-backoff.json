@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "passes",
+      "ended",
+      "free",
+      "baseline",
+      "hard",
+      "pending",
+      "inode",
+      "until"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "passes": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "ended": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "free": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "baseline": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "hard": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "pending": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "inode": {
+        "type": "boolean"
+      },
+      "until": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

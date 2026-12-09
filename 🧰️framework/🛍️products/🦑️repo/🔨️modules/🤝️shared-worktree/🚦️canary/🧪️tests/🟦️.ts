@@ -1,5 +1,6 @@
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import Ajv from "ajv";
+import {createHash} from "node:crypto";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -8,7 +9,7 @@ import {listOriginsV1,readFlatHeadsV1} from "../../📒️journal/🟦️.ts";
 import {readAttestationsV1} from "../../🩺️attest/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {blamesCheckV1,blamesStartV1,blamesWatchdogV1,canaryCandidatesV1,canaryLimitsV1,canaryReasonV1,createCanaryTrackerV1,decideCanaryV1,publishRefusalV1,readRefusalsOfV1,readRefusalsV1,refusalsPathV1,requireCanaryShapeV1,type CanaryInputV1,type CanaryPeerV1,type CanaryVerdictV1} from "../🟦️.ts";
+import {blamesCheckV1,blamesStartV1,blamesWatchdogV1,judgedByV1,canaryCandidatesV1,canaryLimitsV1,canaryReasonV1,createCanaryTrackerV1,decideCanaryV1,publishRefusalV1,readRefusalsOfV1,readRefusalsV1,refusalsPathV1,requireCanaryShapeV1,watchdogWindowMsV1,type CanaryInputV1,type CanaryPeerV1,type CanaryVerdictV1} from "../🟦️.ts";
 
 setDefaultTimeout(60_000);
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),scratch:string[]=[],python=testPythonV1();
@@ -122,10 +123,17 @@ test("a failed start and an end by the watchdog blame the new code, a revert and
  expect(blamesStartV1("the code on disk ran before and was superseded")).toBe(false);
  const supervisor=readFileSync(join(import.meta.dirname,"..","..","🔁️replica","🛟️supervisor","🟦️.ts"),"utf8");
  expect(supervisor).toContain("the worktree code does not start");
- expect(blamesWatchdogV1({firstRunMs:1000,endedMs:1000+60_000,windowMs:1_800_000})).toBe(true);
- expect(blamesWatchdogV1({firstRunMs:1000,endedMs:1000+1_800_000,windowMs:1_800_000})).toBe(true);
- expect(blamesWatchdogV1({firstRunMs:1000,endedMs:1001+1_800_000,windowMs:1_800_000})).toBe(false);
- expect(blamesWatchdogV1({firstRunMs:5000,endedMs:4000,windowMs:1_800_000})).toBe(false);
- expect(blamesWatchdogV1({firstRunMs:undefined,endedMs:4000,windowMs:1_800_000})).toBe(false);
- expect(blamesWatchdogV1({firstRunMs:5000,endedMs:undefined,windowMs:1_800_000})).toBe(false);
+ expect(blamesWatchdogV1({firstRunMs:1000,endedMs:1000+60_000,windowMs:1_800_000,judged:true})).toBe(true);
+ expect(blamesWatchdogV1({firstRunMs:1000,endedMs:1000+1_800_000,windowMs:1_800_000,judged:true})).toBe(true);
+ expect(blamesWatchdogV1({firstRunMs:1000,endedMs:1001+1_800_000,windowMs:1_800_000,judged:true})).toBe(false);
+ expect(blamesWatchdogV1({firstRunMs:5000,endedMs:4000,windowMs:1_800_000,judged:true})).toBe(false);
+ expect(blamesWatchdogV1({firstRunMs:undefined,endedMs:4000,windowMs:1_800_000,judged:true})).toBe(false);
+ expect(blamesWatchdogV1({firstRunMs:5000,endedMs:undefined,windowMs:1_800_000,judged:true})).toBe(false);
+ expect(blamesWatchdogV1({firstRunMs:1000,endedMs:1000+60_000,windowMs:1_800_000,judged:false})).toBe(false);
+});
+
+test("an older supervisor that ends the cold start of a new code never refuses it: only the record of the code's own supervisor blames it",()=>{
+ const supervisor=Buffer.from("supervisor of the new code"),own=createHash("sha256").update(supervisor).digest("hex"),first=1000,ended=first+90_000;
+ const decide=(recorded:string|undefined)=>blamesWatchdogV1({firstRunMs:first,endedMs:ended,windowMs:watchdogWindowMsV1,judged:judgedByV1(recorded,supervisor)});
+ expect({old:decide(undefined),other:decide(createHash("sha256").update("older supervisor").digest("hex")),own:decide(own),unreadable:judgedByV1(own,undefined)}).toEqual({old:false,other:false,own:true,unreadable:false});
 });

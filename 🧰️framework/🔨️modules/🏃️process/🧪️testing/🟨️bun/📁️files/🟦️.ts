@@ -14,6 +14,7 @@ import{validateJsonSchemaSubset}from"../../../../🧬️schema/✅️validator/�
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import { runtimeSupportsV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import { runtimeTestArgumentsV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
+import { refuseProcessV1 } from "../../../📖️texts/🟦️.ts";
 const contract=structuredClone(schema);
 /** 🛑️ The longest per-test timeout a selection admits, read from its schema. */
 export const OWNED_BUN_TIMEOUT_CEILING_MILLISECONDS_V1:number=contract.definitions.Selection.properties.timeoutMilliseconds.maximum;
@@ -63,7 +64,7 @@ export function runOwnedBunFilesV1(options:OwnedBunFilesRequestV1):Promise<reado
      await withRequestedIssuedResourceControlV1(phase,0,actual=>onFileResult(result,index,actual));
      await phase.publish({resource:"bun:test:file:"+index,mode:"shared",elapsedMs:performance.now()-started});await phase.yieldContinuation();checkResourceLeaseControl(phase);
     };
-    const local=async(index:number):Promise<void>=>{const file=files[index];if(file===undefined)throw Error("Exact admitted Bun file required");
+    const local=async(index:number):Promise<void>=>{const file=files[index];if(file===undefined)throw refuseProcessV1("invalid","testing.exact-admitted-bun-file-required");
      checkResourceLeaseControl(phase);let childPid:number|undefined, childBorn=0;
      const began=performance.now(),run=(onSpawn?:OwnedCommandSpawnHookV1)=>captureOwnedCommandResultV1(process.execPath,[...runtimeTestArgumentsV1([file],selection.timeoutMilliseconds===undefined?undefined:{timeoutMilliseconds:selection.timeoutMilliseconds}),...selection.arguments],cwd,{control:phase,env:granted===undefined?scriptInvocationEnvironment(invocation,environment):scriptProcessEnvironment({...readIssuedScriptProcessEnvelopeV1(invocation),capabilities:granted},environment),output:{maximumBytes:policy.maximumFileOutputBytes,maximumLines:policy.maximumFileOutputLines,overflow:policy.overflow??"refuse"},onSpawn:(pid,kill)=>{childPid=pid;childBorn=Date.now();return onSpawn?.(pid,kill);}});
      let capture:OwnedCommandCaptureV1,memory:OwnedBunFileResultV1["memory"];

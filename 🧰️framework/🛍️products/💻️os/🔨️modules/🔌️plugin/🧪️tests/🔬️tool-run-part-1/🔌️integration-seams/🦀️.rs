@@ -16,13 +16,11 @@ fn window_view(window_id: &str, cursor: Option<ToolRunTraceCursor>) -> ViewModel
 /// 🎬️ Renders the `world` body for `cursor` and returns its assembled scene plus the decoded trace delta.
 async fn render_world(app: &mut ToyApp, cursor: Option<ToolRunTraceCursor>, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> (World3dScene, Option<ToolRunTraceDelta>) {
     let lane = &fixture()["traceLane"];
-    let view=window_view(text(&lane["windowId"]),cursor);let mut tree=None;
-    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){tree=app.render(text(&lane["bodyKey"]),None,&view,caller.context).await.unwrap_or_else(|fault|panic!("render world: {fault:?}"));if tree.is_some(){break}}
-    let tree=tree.expect("world render did not settle under the original fixture caller");
-    let scene = artifact_app_laws::observe_and_retire_fixture_tree(tree, |root| {
+    let view=window_view(text(&lane["windowId"]),cursor);
+    let scene = semio_plugin_testing_instance_laws::observe_registered_fixture_app(app, text(&lane["bodyKey"]), &view, caller.context, |root| {
         let surface = root.children.iter().find(|child| child.key.as_str() == text(&lane["surfaceId"])).expect("the world body carries its scene surface");
-        artifact_app_laws::built_surface_scene::<World3dScene>(surface).expect("the scene surface assembles")
-    });
+        semio_plugin_testing_instance_laws::built_surface_scene::<World3dScene>(surface).expect("the scene surface assembles")
+    }).await.unwrap_or_else(|fault|panic!("render world: {fault:?}"));
     let delta = scene.tool_run_trace.as_deref().map(|lane| ToolRunTraceDelta::decode(&base64_codec::base64_url_decode(lane).expect("the lane is base64url")).expect("the lane is one ToolRunTraceDelta"));
     (scene, delta)
 }
@@ -140,8 +138,7 @@ async fn tool_run_tick_dirty_scope_is_the_panel_plus_the_scene_windows_and_exclu
     pump_until(&mut app, "job admitted", |app| app.tool_runs.state() == Some(ToolRunState::Running), &mut caller).await;
     render_world(&mut app, None, &mut caller).await;
     let other = text(&fixture["traceLane"]["otherWindowId"]);
-    let tree = app.render(text(&expected["excludedWindowBody"]), None, &window_view(other, None)).await.expect("render the unrelated window");
-    artifact_app_laws::project_and_retire_fixture_tree(tree).expect("project the unrelated window");
+    semio_plugin_testing_instance_laws::render_registered_fixture_app(&mut app, text(&expected["excludedWindowBody"]), &window_view(other, None), caller.context).await.expect("project the unrelated window");
     app.tool_run_ctx().flush_tool_run_ui_dirty();
     while app.take_typed_operation_ui_scope().is_some() {}
     let before = app.tool_runs.provisional().len();

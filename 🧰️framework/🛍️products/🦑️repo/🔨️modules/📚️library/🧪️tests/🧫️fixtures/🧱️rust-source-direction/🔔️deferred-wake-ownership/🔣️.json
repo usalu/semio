@@ -37,7 +37,7 @@
     "db_io_memory_backend_heap_tables_have_exact_preflight_credit_and_terminal_return",
     "db_io_retained_page_results_survive_same_task_slot_reuse_and_return_exact_credit",
     "fs_storage_canonical_alias_writer_fences_all_six_mutations",
-    "sqlite_wal_writer_real_database_alias_and_crash_are_exclusive",
+    "log_wal_writer_real_database_alias_and_crash_are_exclusive",
     "fs_wal_directory_barriers_match_neutral_order_and_duplicate_create_is_atomic",
     "fs_wal_directory_faults_retain_seal_and_delete_order_until_explicit_retry",
     "fs_replacement_reports_failure_until_renamed_parent_is_synced",

@@ -1,6 +1,7 @@
 import {processPidExistsV1} from "./🫀️pid-existence/🟦️.ts";
 export {processPidExistsV1} from "./🫀️pid-existence/🟦️.ts";
 import {spawnSync} from "node:child_process";
+import {createRequire} from "node:module";
 import {readWindowsProcessStartNativeV1} from "../🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type: "json"};
 
@@ -33,6 +34,47 @@ export function parsePosixProcessStartV1(text: string): number | null {
   return month < 0 ? null : Date.UTC(Number(found[6]), month, Number(found[2]), Number(found[3]), Number(found[4]), Number(found[5]));
 }
 
+/** 🕰️ Converts the kernel timeval to the same epoch-millisecond identity as native Rust. */
+export function darwinTimevalMillisecondsV1(seconds:bigint,microseconds:bigint):number|undefined{
+ if(seconds<=0n||microseconds<0n||microseconds>=1000000n)return undefined;
+ const result=seconds*1000n+microseconds/1000n;return result<=BigInt(Number.MAX_SAFE_INTEGER)?Number(result):undefined;
+}
+
+let darwinBootInfo:(()=>number|undefined)|null|undefined;
+/** 🥾️ Reads macOS kern.boottime with the same timeval precision as the native grant owner. */
+export function readDarwinBootTimeV1(platform:NodeJS.Platform=process.platform):number|undefined{
+ if(platform!=="darwin"||process.platform!=="darwin"||!process.versions.bun)return undefined;
+ if(darwinBootInfo===undefined){
+  try{
+   const {dlopen,FFIType,ptr}=createRequire(import.meta.url)("bun:ffi");
+   const lib=dlopen("/usr/lib/libSystem.B.dylib",{sysctlbyname:{args:[FFIType.ptr,FFIType.ptr,FFIType.ptr,FFIType.ptr,FFIType.u64],returns:FFIType.i32}});
+   darwinBootInfo=()=>{const name=Buffer.from("kern.boottime\0"),value=new Uint8Array(16),size=new BigUint64Array([16n]);if(lib.symbols.sysctlbyname(ptr(name),ptr(value),ptr(size),null,0n)!==0||size[0]!==16n)return undefined;const view=new DataView(value.buffer);return darwinTimevalMillisecondsV1(view.getBigInt64(0,true),BigInt(view.getInt32(8,true)));};
+  }catch{darwinBootInfo=null;}
+ }
+ try{return darwinBootInfo?.();}catch{return undefined;}
+}
+
+let darwinProcessInfo: ((pid: number) => number | undefined) | null | undefined;
+/** 🍎️ The creation time of a live process read from the kernel in microseconds of work (`proc_pidinfo(PROC_PIDTBSDINFO)` through the runtime's FFI, with millisecond precision), `undefined` when this is not macOS under Bun or the kernel does not name the process (another user's, gone): the caller then asks the process table. A spawned `ps` is a process launch that a busy host can hold for seconds, and the unit cache pays one in every unit before it starts.
+ * @see https://developer.apple.com/documentation/kernel/proc_bsdinfo */
+export function readDarwinProcessStartV1(pid: number, platform: NodeJS.Platform = process.platform): number | undefined {
+  if (platform !== "darwin" || process.platform !== "darwin" || !process.versions.bun) return undefined;
+  if (darwinProcessInfo === undefined) {
+    try {
+      const {dlopen, FFIType, ptr} = createRequire(import.meta.url)("bun:ffi");
+      const lib = dlopen("libproc.dylib", {proc_pidinfo: {args: [FFIType.i32, FFIType.i32, FFIType.u64, FFIType.ptr, FFIType.i32], returns: FFIType.i32}});
+      darwinProcessInfo = (target: number): number | undefined => {
+        const buffer = new Uint8Array(136);
+        if (lib.symbols.proc_pidinfo(target, 3, 0n, ptr(buffer), 136) !== 136) return undefined;
+        const view = new DataView(buffer.buffer);
+        if (view.getUint32(12, true) !== target || view.getUint32(4, true) === 5) return undefined;
+        return darwinTimevalMillisecondsV1(view.getBigUint64(120, true), view.getBigUint64(128, true));
+      };
+    } catch { darwinProcessInfo = null; }
+  }
+  try { return darwinProcessInfo?.(pid); } catch { return undefined; }
+}
+
 /** 🕰️ Reads the creation time of one process from the operating system: Windows asks `Win32_Process.CreationDate` (the creation FILETIME), macOS and Linux ask `ps -o lstart=` with the C locale in UTC.
  * @see https://learn.microsoft.com/windows/win32/cimwin32prov/win32-process */
 export function readProcessStartV1(pid: number, platform: NodeJS.Platform = process.platform): ProcessStartReadV1 {
@@ -50,6 +92,8 @@ export function readProcessStartV1(pid: number, platform: NodeJS.Platform = proc
       const value = Number(text);
       return Number.isFinite(value) && value > 0 ? value : "unknown";
     }
+    const native = readDarwinProcessStartV1(id, platform);
+    if (native !== undefined) return native;
     const run = spawnSync("ps", ["-p", String(id), "-o", POSIX_COLUMNS], {encoding: "utf8", timeout, env: {...process.env, LC_ALL: "C", TZ: "UTC0"}});
     if (run.error !== undefined || run.status === null) return "unknown";
     const row = String(run.stdout).split("\n").map(parsePosixProcessStartV1).find(value => value !== null);

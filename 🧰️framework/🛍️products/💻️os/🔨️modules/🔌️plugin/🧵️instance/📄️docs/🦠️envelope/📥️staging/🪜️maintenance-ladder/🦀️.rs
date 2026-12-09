@@ -510,6 +510,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                 }
                 let target = match self.poll_artifact_store_replacement(handle) {
                     ArtifactEnvelopeDecodeOperationPoll::Pending | ArtifactEnvelopeDecodeOperationPoll::Progress => {
+                        
                         let refused = self.store_replacement_jobs.get(handle.operation.0).and_then(|replacement| replacement.refusal).and_then(ArtifactStoreReplacementRefusal::load_fault);
                         if let Some(fault) = refused { active.request_fault(&fault); }
                         return Ok(PluginLifecycleStep::Progress(empty));

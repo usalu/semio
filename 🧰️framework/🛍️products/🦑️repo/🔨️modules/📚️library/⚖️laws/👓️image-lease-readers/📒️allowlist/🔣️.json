@@ -40,7 +40,7 @@
   "^(censusNxToolingStoreV1|collectUnpinnedDependencyGenerationsV1|dedupeTreeV1)$"
  ],
  "leaseCallees": [
-  "^(withNativeImageSharedReadV1|readUnderImageLeaseV1|withRepositoryCacheStoreV1|withRepositoryCacheStoreMaintenanceV1)$",
+  "^(withNativeImageSharedReadV1|withRepositoryCacheStoreV1|withRepositoryCacheStoreMaintenanceV1)$",
   "(^|\\.)(reader|peek)\\.run$",
   "^held$",
   "^createNativeImageSharedSampleV1$"
@@ -69,24 +69,6 @@
   {
    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts",
    "site": "existsSync(store)",
-   "class": "metadata-probe",
-   "reason": {
-    "en": "Asks only whether the mount directory exists to report an image that is not attached; it opens no file, and the answer is the same while a writer holds the image.",
-    "de": "Fragt nur, ob das Mount-Verzeichnis existiert, um ein nicht angehängtes Image zu melden; es öffnet keine Datei, und die Antwort ist dieselbe, während ein Schreiber das Image hält."
-   }
-  },
-  {
-   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/📦️dependencies/🟦️.ts",
-   "site": "existsSync(mount)",
-   "class": "metadata-probe",
-   "reason": {
-    "en": "Asks only whether the mount directory exists to report an image that is not attached; it opens no file, and the answer is the same while a writer holds the image.",
-    "de": "Fragt nur, ob das Mount-Verzeichnis existiert, um ein nicht angehängtes Image zu melden; es öffnet keine Datei, und die Antwort ist dieselbe, während ein Schreiber das Image hält."
-   }
-  },
-  {
-   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🕸️graph/🟦️.ts",
-   "site": "existsSync(mount)",
    "class": "metadata-probe",
    "reason": {
     "en": "Asks only whether the mount directory exists to report an image that is not attached; it opens no file, and the answer is the same while a writer holds the image.",

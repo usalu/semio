@@ -434,7 +434,7 @@ describe("🧊️ the CAD scene is the visible linework in the picture plane", (
 });
 
 describe("🧊️ the command line, the cast manifest and the Python consumer ask for the same view", () => {
-  const base = ["--style", "realistic", "--asset", "sample-figure", "--pose", POSE, "--view", "light-line", "--scale", "100", "--lang", "en", "--out", "out"];
+  const base = ["--style", "realistic", "--asset", "sample-figure", "--pose", POSE, "--view", "light-line", "--scale", "100", "--language", "en", "--out", "out"];
 
   it("--viewpoint axonometric with --camera, --views and the file names of D14", () => {
     const one = parseArguments([...base, "--format", "svg", "--viewpoint", "axonometric"]);

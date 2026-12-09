@@ -1,6 +1,6 @@
 /** 📦️ The complete 3D model set of the catalog as files: per asset one GLB per named pose (every authored scale and mode as glTF scenes, all seven views inside), the multi-scene neutral model JSON of every pose and clip, one FBX per clip, authored scale and view, and the ZIP of all of them, plus one manifest of the whole set.
  *
- * `repo tools exec bun -- 🔨️modules/📤️export/📦️batch/🟦️.ts --lang en|de [--out dir] [--scale 50,100] [--view light-solid,thermal] [--asset a,b,c] [--environment preset] [--span-k kelvin] [--catalog dir] [--parent pid] [--force]`
+ * `repo tools exec bun -- 🔨️modules/📤️export/📦️batch/🟦️.ts --language en|de [--out dir] [--scale 50,100] [--view light-solid,thermal] [--asset a,b,c] [--environment preset] [--span-k kelvin] [--catalog dir] [--parent pid] [--force]`
  *
  * Output layout under `--out` (default `📦️packages/🟦️typescript/📤️dist/🧊️models` of this package, which is not checked in):
  * `manifest.json` and `<asset>/<asset>.<pose>.glb`, `<asset>/<asset>.<pose>.pose.json`, `<asset>/<asset>.<clip>.clip.json`, `<asset>/<asset>.<clip>.s<scale>.<view>.fbx`, `<asset>/<asset>.zip` (members `glb/`, `fbx/`, `model/`, every planned file that exists), the names of {@link plannedFiles}.
@@ -309,7 +309,7 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
 }
 
 const FLAGS = ["lang", "style", "out", "scale", "asset", "view", "environment", "span-k", "catalog", "parent", "force"];
-const FLAG_LIST = "--lang <en|de> --style <realistic|goofy|aquarell|manga|futuristic|retro> [--out <dir>] [--scale <50,100,200,500>] [--asset <a,b,c>] [--view <view,view>] [--environment <preset>] [--span-k <kelvin>] [--catalog <dir>] [--parent <pid>] [--force]";
+const FLAG_LIST = "--language <en|de> --style <realistic|goofy|aquarell|manga|futuristic|retro> [--out <dir>] [--scale <50,100,200,500>] [--asset <a,b,c>] [--view <view,view>] [--environment <preset>] [--span-k <kelvin>] [--catalog <dir>] [--parent <pid>] [--force]";
 const USAGE: Text = { en: `usage: ${FLAG_LIST} (every authored scale, every asset and all seven FBX views by default; --scale and --view restrict the FBX files of this run and never delete the files of other scales)`, de: `Aufruf: ${FLAG_LIST} (standardmässig jeder erstellte Massstab, jedes Asset und alle sieben FBX-Ansichten; --scale und --view beschränken die FBX-Dateien dieses Laufs und löschen nie die Dateien anderer Massstäbe)` };
 const bad = (en: string, de: string): BatchUsageError => new BatchUsageError({ en: `${en}\n${USAGE.en}`, de: `${de}\n${USAGE.de}` });
 
@@ -334,7 +334,7 @@ export function parseBatchArguments(argv: readonly string[]): BatchCommand {
     index += 1;
   }
   const language = values.get("lang");
-  if (language === undefined || !(LANGUAGES as readonly string[]).includes(language)) throw bad(`--lang must be one of ${LANGUAGES.join(", ")}`, `--lang muss eines von ${LANGUAGES.join(", ")} sein`);
+  if (language === undefined || !(LANGUAGES as readonly string[]).includes(language)) throw bad(`--language must be one of ${LANGUAGES.join(", ")}`, `--language muss eines von ${LANGUAGES.join(", ")} sein`);
   const number = (key: string, fallback?: number): number | undefined => {
     const raw = values.get(key);
     const value = raw === undefined ? fallback : Number(raw);

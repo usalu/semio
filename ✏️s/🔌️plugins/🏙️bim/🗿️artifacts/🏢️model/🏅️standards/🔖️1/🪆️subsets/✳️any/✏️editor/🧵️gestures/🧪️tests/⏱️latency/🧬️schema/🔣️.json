@@ -1,0 +1,139 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "bim.tool-latency.scenarios/v1",
+ "title": "BIM tool interaction latency scenarios",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "description", "sampling", "defaults", "budgets", "models", "scenarios"],
+ "properties": {
+  "schema": {"const": "bim.tool-latency.scenarios/v1"},
+  "description": {"type": "string"},
+  "sampling": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["percentile", "unit"],
+   "properties": {"percentile": {"const": "nearest-rank"}, "unit": {"const": "microseconds"}}
+  },
+  "defaults": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["moves", "wobbleMetres", "wobbleCycles", "toolTimeCapSeconds", "canvas"],
+   "properties": {
+    "moves": {"type": "integer", "minimum": 1},
+    "wobbleMetres": {"type": "number", "minimum": 0},
+    "wobbleCycles": {"type": "number", "minimum": 0},
+    "toolTimeCapSeconds": {"type": "integer", "minimum": 1},
+    "canvas": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["width", "height", "pixelsPerMetre"],
+     "properties": {"width": {"type": "number", "minimum": 1}, "height": {"type": "number", "minimum": 1}, "pixelsPerMetre": {"type": "number", "minimum": 1}}
+    }
+   }
+  },
+  "budgets": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["interactive", "prototype"],
+   "properties": {"interactive": {"$ref": "#/definitions/budget"}, "prototype": {"$ref": "#/definitions/budget"}}
+  },
+  "models": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["house", "large"],
+   "properties": {"house": {"$ref": "#/definitions/model"}, "large": {"$ref": "#/definitions/model"}}
+  },
+  "scenarios": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/scenario"}}
+ },
+ "definitions": {
+  "budget": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["description", "perMoveP95Ms", "perMoveMaxMs", "firstMoveMaxMs", "commitP95Ms", "scalingFactor", "scalingFloorMs"],
+   "properties": {
+    "description": {"type": "string"},
+    "perMoveP95Ms": {"type": "number", "minimum": 0},
+    "perMoveMaxMs": {"type": "number", "minimum": 0},
+    "firstMoveMaxMs": {"type": "number", "minimum": 0},
+    "commitP95Ms": {"type": "number", "minimum": 0},
+    "scalingFactor": {"type": "number", "minimum": 1},
+    "scalingFloorMs": {"type": "number", "minimum": 0}
+   }
+  },
+  "point": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+  "segment": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["id", "storey", "from", "to"],
+   "properties": {"id": {"type": "string"}, "storey": {"type": "string"}, "from": {"$ref": "#/definitions/point"}, "to": {"$ref": "#/definitions/point"}}
+  },
+  "lattice": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["storeys", "rows", "columns", "bay", "storeyHeight", "windowEvery", "windowsPerStorey", "doorEvery", "doorsPerStorey", "columnEvery", "beamsPerStorey", "curtainWallsPerStorey", "componentsPerStorey", "spacesPerStorey"],
+   "properties": {
+    "storeys": {"type": "integer", "minimum": 1},
+    "rows": {"type": "integer", "minimum": 1},
+    "columns": {"type": "integer", "minimum": 1},
+    "bay": {"type": "number", "minimum": 1},
+    "storeyHeight": {"type": "number", "minimum": 1},
+    "windowEvery": {"type": "integer", "minimum": 1},
+    "windowsPerStorey": {"type": "integer", "minimum": 0},
+    "doorEvery": {"type": "integer", "minimum": 1},
+    "doorsPerStorey": {"type": "integer", "minimum": 0},
+    "columnEvery": {"type": "integer", "minimum": 1},
+    "beamsPerStorey": {"type": "integer", "minimum": 0},
+    "curtainWallsPerStorey": {"type": "integer", "minimum": 0},
+    "componentsPerStorey": {"type": "integer", "minimum": 0},
+    "spacesPerStorey": {"type": "integer", "minimum": 0}
+   }
+  },
+  "model": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["description", "source", "dropViews", "extras", "anchors"],
+   "properties": {
+    "description": {"type": "string"},
+    "source": {"const": "house-asset"},
+    "dropViews": {"type": "array", "items": {"type": "string"}},
+    "lattice": {"$ref": "#/definitions/lattice"},
+    "extras": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["beams", "curtainWalls"],
+     "properties": {"beams": {"type": "array", "items": {"$ref": "#/definitions/segment"}}, "curtainWalls": {"type": "array", "items": {"$ref": "#/definitions/segment"}}}
+    },
+    "anchors": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/definitions/point"}}
+   }
+  },
+  "step": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["op"],
+   "properties": {
+    "op": {"enum": ["press", "release", "click", "double", "finish", "escape", "hover", "type", "submit"]},
+    "at": {"type": "string"},
+    "from": {"type": "string"},
+    "to": {"type": "string"},
+    "moves": {"type": "integer", "minimum": 1},
+    "value": {"type": "string"},
+    "utility": {"type": "string"},
+    "commit": {"type": "boolean"}
+   }
+  },
+  "scenario": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["id", "utility", "window", "family", "description", "expectEdits", "steps"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "utility": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "window": {"enum": ["plan", "sheet"]},
+    "family": {"type": "string"},
+    "description": {"type": "string"},
+    "expectEdits": {"oneOf": [{"type": "integer", "minimum": 0}, {"const": "any"}]},
+    "steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/step"}}
+   }
+  }
+ }
+}

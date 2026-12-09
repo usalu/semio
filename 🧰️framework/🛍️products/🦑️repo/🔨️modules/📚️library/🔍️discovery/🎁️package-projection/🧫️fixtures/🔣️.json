@@ -1,0 +1,282 @@
+{
+ "collisionPolicy": {
+  "comparisons": [
+   "byte",
+   "nfc",
+   "case-fold",
+   "vs16-fold",
+   "same-kind"
+  ],
+  "maxPathUtf16Units": 256,
+  "maxComponentUtf8Bytes": 255,
+  "rejectWindowsReservedNames": true,
+  "rejectTrailingDotsAndSpaces": true
+ },
+ "exactOwnerPath": [
+  {
+   "path": "",
+   "expected": false
+  },
+  {
+   "path": "a",
+   "expected": true
+  },
+  {
+   "path": "a/b",
+   "expected": true
+  },
+  {
+   "path": "/a",
+   "expected": false
+  },
+  {
+   "path": "a//b",
+   "expected": false
+  },
+  {
+   "path": "a/./b",
+   "expected": false
+  },
+  {
+   "path": "a/../b",
+   "expected": false
+  },
+  {
+   "path": "a\\b",
+   "expected": false
+  },
+  {
+   "path": "a\u0001b",
+   "expected": false
+  },
+  {
+   "path": "compose",
+   "expected": false
+  },
+  {
+   "path": "compose/x",
+   "expected": false
+  },
+  {
+   "path": "temp/compose",
+   "expected": false
+  },
+  {
+   "path": "temp/compose/y",
+   "expected": false
+  },
+  {
+   "path": "temp",
+   "expected": true
+  },
+  {
+   "path": "composer/x",
+   "expected": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/x/📦️packages/🦀️rust/Cargo.toml",
+   "expected": true
+  },
+  {
+   "path": "a/",
+   "expected": false
+  },
+  {
+   "path": "./a",
+   "expected": false
+  },
+  {
+   "path": "é/x",
+   "expected": false
+  }
+ ],
+ "pathBudget": [
+  {
+   "path": "short",
+   "expected": []
+  },
+  {
+   "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expected": [
+    "path-component-too-long"
+   ]
+  },
+  {
+   "path": "a/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/b",
+   "expected": [
+    "path-too-long",
+    "path-component-too-long"
+   ]
+  },
+  {
+   "path": "abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/abcd/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "expected": [
+    "path-too-long"
+   ]
+  },
+  {
+   "path": "🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️🧰️",
+   "expected": [
+    "path-too-long",
+    "path-component-too-long"
+   ]
+  },
+  {
+   "path": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "expected": [
+    "path-component-too-long"
+   ]
+  },
+  {
+   "path": "a\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expected": [
+    "path-too-long",
+    "path-component-too-long"
+   ]
+  }
+ ],
+ "currentDestination": [
+  {
+   "input": {
+    "kind": "jco-canonical-package-v1",
+    "packageId": "jcoprobe-guest",
+    "semanticOwnerRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest",
+    "packageRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust",
+    "cargoManifestPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.toml",
+    "cargoLockPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.lock",
+    "componentPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/🧩️component/🦀️.rs",
+    "witPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/🧬️schema/📜️world.wit",
+    "adapterPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/📚️library/🦀️.rs"
+   },
+   "expected": {
+    "ok": {
+     "adapterPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/📚️library/🦀️.rs",
+     "cargoLockPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.lock",
+     "cargoManifestPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.toml",
+     "componentPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/🧩️component/🦀️.rs",
+     "kind": "jco-canonical-package-v1",
+     "packageId": "jcoprobe-guest",
+     "packageRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust",
+     "semanticOwnerRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest",
+     "witPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/🧬️schema/📜️world.wit"
+    }
+   }
+  },
+  {
+   "input": {
+    "kind": "jco-canonical-package-v1",
+    "packageId": "jcoprobe-guest",
+    "semanticOwnerRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest",
+    "packageRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust",
+    "cargoManifestPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.toml",
+    "cargoLockPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.lock",
+    "componentPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/🧩️component/🦀️.rs",
+    "witPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/🧬️schema/📜️world.wit",
+    "adapterPath": "other/🦀️.rs"
+   },
+   "expected": {
+    "error": "Current JCO destination differs from its explicit handpicked authority"
+   }
+  },
+  {
+   "input": null,
+   "expected": {
+    "error": "Current JCO destination must be an object"
+   }
+  },
+  {
+   "input": [],
+   "expected": {
+    "error": "Current JCO destination must be an object"
+   }
+  },
+  {
+   "input": "x",
+   "expected": {
+    "error": "Current JCO destination must be an object"
+   }
+  },
+  {
+   "input": {
+    "kind": "jco-canonical-package-v1",
+    "packageId": "jcoprobe-guest",
+    "semanticOwnerRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest",
+    "packageRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust",
+    "cargoManifestPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.toml",
+    "cargoLockPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.lock",
+    "componentPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/🧩️component/🦀️.rs",
+    "witPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/🧬️schema/📜️world.wit",
+    "adapterPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/📚️library/🦀️.rs",
+    "extra": 1
+   },
+   "expected": {
+    "error": "Current JCO destination differs from its explicit handpicked authority"
+   }
+  },
+  {
+   "input": {
+    "packageId": "jcoprobe-guest",
+    "semanticOwnerRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest",
+    "packageRoot": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust",
+    "cargoManifestPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.toml",
+    "cargoLockPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.lock",
+    "componentPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/🧩️component/🦀️.rs",
+    "witPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/🧬️schema/📜️world.wit",
+    "adapterPath": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/📚️library/🦀️.rs"
+   },
+   "expected": {
+    "error": "Current JCO destination differs from its explicit handpicked authority"
+   }
+  }
+ ],
+ "posix": [
+  {
+   "from": "a/b",
+   "to": "a/c",
+   "relative": "../c",
+   "fromDirname": "a"
+  },
+  {
+   "from": "a/b/c",
+   "to": "a",
+   "relative": "../..",
+   "fromDirname": "a/b"
+  },
+  {
+   "from": "a",
+   "to": "a/b/c",
+   "relative": "b/c",
+   "fromDirname": "."
+  },
+  {
+   "from": ".",
+   "to": "a/b",
+   "relative": "a/b",
+   "fromDirname": "."
+  },
+  {
+   "from": "a/b",
+   "to": ".",
+   "relative": "../..",
+   "fromDirname": "a"
+  },
+  {
+   "from": "a/b",
+   "to": "a/b",
+   "relative": "",
+   "fromDirname": "a"
+  },
+  {
+   "from": "x/y",
+   "to": "p/q/r",
+   "relative": "../../p/q/r",
+   "fromDirname": "x"
+  },
+  {
+   "from": "🧰️a/b",
+   "to": "🧰️a/c/d",
+   "relative": "../c/d",
+   "fromDirname": "🧰️a"
+  }
+ ]
+}

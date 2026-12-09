@@ -11,7 +11,7 @@ test("the flow Wasm outputs are indexable only once the static workspace manifes
   mkdirSync(join(root,owner),{recursive:true});mkdirSync(join(root,source),{recursive:true});
   cpSync(join(workspace,owner,"📋️project.json"),join(root,owner,"📋️project.json"));writeFileSync(join(root,source,"Cargo.toml"),"[package]\nname='flow'\nversion='0.1.0'\n");
   const owners=[{name:"semio-framework-os-flow-browser-package",root:owner,manifest:owner+"/📋️project.json"}];
-  expect(()=>wasmCompileOutputIndexV1(root,owners,reader(root))).toThrow("Physical authored Wasm package metadata required");
+  expect(()=>wasmCompileOutputIndexV1(root,owners,reader(root))).toThrow("physical-authored-wasm-package-metadata-required");
   bootstrapFlowCorePackage(root);
   const index=wasmCompileOutputIndexV1(root,owners,reader(root));
   expect([...index.outputs.keys()].filter(key=>key.startsWith("@")).sort()).toEqual(["@semio-tech/flow-core","@semio-tech/flow-core/🌐️flow-browser.js","@semio-tech/flow-core/🖥️flow-host.js"]);

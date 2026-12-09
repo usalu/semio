@@ -10,7 +10,6 @@ does not know, and end of input never unmakes a request the peer already deliver
 ## 📦️ Packages
 
 - `📦️packages/🦀️rust` — `semio-framework-repo-mcp` (the `repo` binary lives in `⌨️cli`)
-- `📦️packages/🐹️go` — `github.com/usalu/semio/repo/mcp`, entry point in `📦️packages/🐹️go/🚀️bin`
 
 ## 🧪️ Tests
 

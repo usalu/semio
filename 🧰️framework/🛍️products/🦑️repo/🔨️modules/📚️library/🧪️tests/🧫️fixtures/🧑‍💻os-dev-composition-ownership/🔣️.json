@@ -30,7 +30,6 @@
       "id": "plugin-build-plan",
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/📋️plan/🟦️.ts",
       "exports": [
-        "pluginOutRoot",
         "resolvePluginBuildTargets"
       ]
     },
@@ -38,8 +37,6 @@
       "id": "plugin-build-materialization",
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/📦️materialization/🟦️.ts",
       "exports": [
-        "buildPluginCargo",
-        "materializePlugin",
         "iterateComponentV1"
       ]
     },
@@ -55,7 +52,7 @@
       "id": "plugin-build-installation",
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/📥️installation/🟦️.ts",
       "exports": [
-        "syncBuiltExtensionsToInstallRoot"
+        "assertExtensionOutputsFresh"
       ]
     },
     {
@@ -63,8 +60,7 @@
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🏃️execution/🟦️.ts",
       "exports": [
         "PluginBuildScript",
-        "buildPlugins",
-        "buildPluginsStreaming"
+        "buildPlugins"
       ]
     },
     {
@@ -79,13 +75,6 @@
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📊️size/🟦️.ts",
       "exports": [
         "PluginSizeScript"
-      ]
-    },
-    {
-      "id": "browser-host-staging",
-      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️browser-host/🏗️staging/🟦️.ts",
-      "exports": [
-        "stageTestBrowserHostV1"
       ]
     },
     {
@@ -273,7 +262,7 @@
       "id": "distribution-compiler",
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🏗️compiler/🟦️.ts",
       "exports": [
-        "materializeDistributionBundle"
+        "compileDistributionProductV1"
       ]
     },
     {
@@ -308,9 +297,7 @@
       "id": "scale-fixture-publication",
       "path": "🧰️framework/🛍️products/💻️os/🧪️testing/⚖️scale/📤️publication/🟦️.ts",
       "exports": [
-        "ScaleFixtureGenerateScript",
-        "ScaleFixturePreviewGeneratedScript",
-        "ScaleFixtureCheckScript"
+        "ScaleFixturePreviewGeneratedScript"
       ]
     },
     {
@@ -420,8 +407,6 @@
     "checkDistributionBundle",
     "DistributionBundleScript",
     "renderScaleFixtureArtifacts",
-    "ScaleFixtureGenerateScript",
-    "ScaleFixtureCheckScript",
     "BENCH_BUDGETS",
     "benchNativeRows",
     "benchWebRows",
@@ -557,24 +542,6 @@
         {
           "name": "📊️size",
           "kind": "plugin-size"
-        }
-      ]
-    },
-    {
-      "owner": "browser-host-staging",
-      "parentKind": "members-of-modules",
-      "members": [
-        {
-          "name": "♻️activation",
-          "kind": "os-dev-activation"
-        },
-        {
-          "name": "🌐️browser-host",
-          "kind": "browser-host"
-        },
-        {
-          "name": "🏗️staging",
-          "kind": "browser-host-staging"
         }
       ]
     },
@@ -1112,53 +1079,15 @@
   "ownerImporterPath": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🧰️test-kit/🟦️.ts",
   "consumers": [
     {
-      "id": "hub-browser-host-staging",
-      "mode": "direct-import",
-      "path": "🌎️hub/📦️packages/🦀️rust/📜️script.ts",
-      "requiredTokens": [
-        "stageTestBrowserHostV1",
-        "♻️activation/🌐️browser-host/🏗️staging/🟦️.ts"
-      ],
-      "forbiddenTokens": [
-        "const devScript = await import(join(repoRoot, \"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts\"))",
-        "devScript.stageTestBrowserHostV1"
-      ]
-    },
-    {
       "id": "hub-hash",
       "mode": "direct-import",
       "path": "🌎️hub/🏗️bootstrap/🧾️provenance/🗃️bootstrap-bundle/🟦️.ts",
       "requiredTokens": [
         "blake3Hex",
-        "🧰️framework/🔨️modules/🔏️hash/🟦️.ts"
+        "from \"@semio-tech/framework-hash\""
       ],
       "forbiddenTokens": [
         "const { blake3Hex } = await import(join(repoRoot, \"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts\"))"
-      ]
-    },
-    {
-      "id": "registry-playground-source-fixture",
-      "mode": "source-data",
-      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧫️fixtures/🎮️playground-session/🔣️.json",
-      "requiredTokens": [
-        "producerSource",
-        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🔄️refresh/🟦️.ts"
-      ],
-      "forbiddenTokens": [
-        "\"producerSource\": \"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts\""
-      ]
-    },
-    {
-      "id": "registry-playground-source-reader",
-      "mode": "source-data",
-      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧪️tests/🎮️playground-session/🟦️.ts",
-      "requiredTokens": [
-        "fixture.default.producerSource",
-        "export async function ensurePluginRegistry",
-        "export { assertPluginCatalogComplete, buildPluginCatalog }"
-      ],
-      "forbiddenTokens": [
-        "fixture.default.producerScript), \"utf8\""
       ]
     },
     {
@@ -1166,7 +1095,6 @@
       "mode": "direct-import",
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🧰️test-kit/🟦️.ts",
       "requiredTokens": [
-        "../../♻️activation/🌐️browser-host/🏗️staging/🟦️.ts",
         "../../🚚️distribution/🏗️compiler/🟦️.ts",
         "../../🧬️schema/🛂️validation/🟦️.ts"
       ],
@@ -1175,12 +1103,12 @@
       ]
     },
     {
-      "id": "distribution-detached-compiler",
-      "mode": "detached-import",
+      "id": "distribution-execution-compiler-capture",
+      "mode": "direct-import",
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🏃️execution/🟦️.ts",
       "requiredTokens": [
-        "new URL(\"../🏗️compiler/🟦️.ts\", import.meta.url).href",
-        "materializeDistributionBundle"
+        "withDistributionPlanV1",
+        "\"../🏗️compiler/📥️capture/🟦️.ts\""
       ],
       "forbiddenTokens": [
         "new URL(import.meta.url)"
@@ -1192,7 +1120,7 @@
       "path": "🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/🎛️commands/✍️wal-checks/🟦️.ts",
       "requiredTokens": [
         "blake3Hex",
-        "🔏️hash/🟦️.ts"
+        "from \"@semio-tech/framework-hash\""
       ],
       "forbiddenTokens": [
         "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts"
@@ -1204,7 +1132,7 @@
       "path": "🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/🎛️commands/🪪️member-history-identity/🟦️.ts",
       "requiredTokens": [
         "blake3Hex",
-        "🔏️hash/🟦️.ts"
+        "from \"@semio-tech/framework-hash\""
       ],
       "forbiddenTokens": [
         "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts"
@@ -1216,7 +1144,7 @@
       "path": "🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/🎛️commands/📚️member-history-dictionary/🟦️.ts",
       "requiredTokens": [
         "blake3Hex",
-        "🔏️hash/🟦️.ts"
+        "from \"@semio-tech/framework-hash\""
       ],
       "forbiddenTokens": [
         "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts"
@@ -1228,7 +1156,7 @@
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🪪️initial-child-identity/🟦️.ts",
       "requiredTokens": [
         "blake3Hex",
-        "🔏️hash/🟦️.ts"
+        "from \"@semio-tech/framework-hash\""
       ],
       "forbiddenTokens": [
         "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts"
@@ -1240,7 +1168,7 @@
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏭️fresh-component/🟦️.ts",
       "requiredTokens": [
         "blake3Hex",
-        "🔏️hash/🟦️.ts"
+        "from \"@semio-tech/framework\""
       ],
       "forbiddenTokens": [
         "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts"
@@ -1252,7 +1180,7 @@
       "path": "🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/📜️script.ts",
       "requiredTokens": [
         "blake3Hex",
-        "🔏️hash/🟦️.ts"
+        "from \"@semio-tech/framework-hash\""
       ],
       "forbiddenTokens": [
         "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts"
@@ -1277,7 +1205,6 @@
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/**/*",
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/{📇️registry/🔄️refresh,🏗️build,📊️size}/**/*",
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🧪️testing/⚖️scale/{📽️projection,📤️publication}/🟦️.ts",
-        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/{🏗️build/📥️inputs/🧊️stable-file,🗂️workspaces/📁️data-directories,🚨️policy,🧪️testing,🏃️process,🎮️playground,🎛️commands/📝️commit}/**/*.ts",
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🟦️.ts",
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts",
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🔤️guestslim-fonts/🟦️.ts",
@@ -1370,15 +1297,15 @@
       "filename": "🟨️shard-worker.js",
       "constant": "SHARD_WORKER_FILE",
       "authorityPath": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts",
-      "producerOwner": "browser-host-staging",
-      "producerToken": "join(shardRoot, SHARD_WORKER_FILE)"
+      "producerPath": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📥️installation/🟦️.ts",
+      "producerToken": "join(outDir, SHARD_WORKER_FILE)"
     },
     {
       "id": "module-bridge",
       "filename": "🌉️bridge.js",
       "constant": "MODULE_BRIDGE_FILE",
-      "authorityPath": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts",
-      "producerOwner": "browser-host-staging",
+      "authorityPath": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/📋️data/🟦️.ts",
+      "producerPath": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📥️installation/🟦️.ts",
       "producerToken": "join(outDir, MODULE_BRIDGE_FILE)"
     }
   ]

@@ -11,6 +11,10 @@ import {fleetFirstTaskV1,fleetReadyV1,type FleetReceiptV1,fleetDiskLawsV1,fleetH
 import {countingRustcV1,createFleetCheckoutV1,eventuallyV1,externHashV1,pressuredHostProbeV1,rustEnvironmentV1,startFleetServicesV1,withinV1,workerEnvironmentV1} from "../🧰️harness/🟦️.ts";
 import {incrementalChildEnvironmentV1} from "../../../🏃️runner/🟦️.ts";
 import {terminateOwnedChildTree} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import { sayBuildV1 } from "../../../../📖️texts/🟦️.ts";
+import { resolveLanguageV1 } from "../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
+import { CATALOG_LANGUAGES_V1 } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
 const policy=fleetPolicyV1,sha=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex"),both=(english:string,german:string)=>`${english}\n${german}`;
 const self=fileURLToPath(import.meta.url),encoder=new TextEncoder();
@@ -110,7 +114,7 @@ async function offloadPressure(directory:string,root:string):Promise<FleetValues
   await eventuallyV1(async()=>{const status=await (await fetch(services.server.workerUrl+"/status")).json() as {workers?:unknown[]};return (status.workers?.length??0)>=policy.offload.workers;},120000,"the worker to join");
   await eventuallyV1(async()=>{const response=await fetch(services.server.workerUrl+"/v1/fleet/load");if(!response.ok)return false;const table=await response.json() as {machines?:{headroom?:boolean}[]};return table.machines?.some(row=>row.headroom===true)===true;},120000,"the worker to report its load");
   const run=await wrappedUnit(directory,{[FLEET_POINTER_OVERRIDE_ENVIRONMENT_V1]:"1",SEMIO_REMOTE_EXECUTION_ENDPOINT:services.server.grpcUrl,SEMIO_REMOTE_CACHE_ENDPOINT:services.cache.url.replace("//0.0.0.0","//127.0.0.1"),SEMIO_REMOTE_CACHE_INSTANCE:"main"},"offload",policy.offload.wallTimeoutMilliseconds,{pressed:true,offload:"distribute"}),moved=run.status===0&&run.localCalls===0&&run.kinds.includes("offload-run")&&services.cache.store.usage().entries>0;
-  if(!moved)process.stderr.write(`[fleet] loopback offload did not complete remotely: status=${run.status} local=${run.localCalls} events=${JSON.stringify(run.events)}\n`);
+  if(!moved)sayBuildV1("incremental.fleet-loopback-offload-did-not-complete-remotely",{status:String(run.status),localCalls:String(run.localCalls),detail:JSON.stringify(run.events)});
   return moved?{offloadedUnits:1,offloadMs:run.milliseconds}:{offloadedUnits:0};
  }finally{
   for(const child of children)terminateOwnedChildTree(child);
@@ -166,7 +170,7 @@ async function liveNxCache(directory:string,root:string):Promise<FleetValuesV1>{
 async function liveBazelCache(directory:string,root:string):Promise<FleetValuesV1>{
  const {readdirSync}=await import("node:fs"),{startBazelRemoteCacheProxyV1,bazelRemoteCacheV1}=await import("../../../../🔧️tools/🏗️bazel/🌐️remote-cache/🟦️.ts"),{resolveRemoteCacheV1}=await import("../../../../🌐️remote-cache/🛰️fleet/🟦️.ts");
  const live=await liveFleet(root),environment={...process.env,...live.environment,SEMIO_WORKSPACE_ROOT:root} as Record<string,string>,resolved=resolveRemoteCacheV1(environment);
- const binaries=join(root,".cache","b","t","m","bazel","bin"),found=environment.SEMIO_TOOL_BAZEL??(existsSync(binaries)?readdirSync(binaries).sort().map(name=>join(binaries,name,process.platform==="win32"?"bazel.exe":"bazel")).find(path=>existsSync(path)):undefined);
+ const binaries=machinePathV1(root,".cache","b","t","m","bazel","bin"),found=environment.SEMIO_TOOL_BAZEL??(existsSync(binaries)?readdirSync(binaries).sort().map(name=>join(binaries,name,process.platform==="win32"?"bazel.exe":"bazel")).find(path=>existsSync(path)):undefined);
  if(found===undefined||resolved===undefined)throw Error(both("No Bazel binary or fleet cache is available on this machine","Auf diesem Rechner sind weder ein Bazel-Programm noch ein Flottencache verfügbar"));
  const proxy=await startBazelRemoteCacheProxyV1(environment);
  if(proxy.url===undefined)throw Error(both("The signing proxy for Bazel could not start","Der Signatur-Proxy für Bazel konnte nicht starten"));
@@ -197,7 +201,7 @@ async function liveOffload(directory:string,root:string):Promise<FleetValuesV1>{
  const live=await liveFleet(root),{resolveRemoteExecutionEndpointV1}=await import("../../../../🌐️remote-execution/🧭️endpoint/🟦️.ts"),endpoint=resolveRemoteExecutionEndpointV1({environment:{...process.env,...live.environment},root});
  if(endpoint===undefined)throw Error(both("No remote execution endpoint is configured on this machine","Auf diesem Rechner ist kein Endpunkt für Remote-Ausführung eingerichtet"));
  const run=await wrappedUnit(directory,{...live.environment,SEMIO_REMOTE_EXECUTION_ENDPOINT:endpoint.endpoint},"live-offload",policy.live.offloadTimeoutMilliseconds,{pressed:true,offload:"distribute"}),moved=run.status===0&&run.localCalls===0&&run.kinds.includes("offload-run");
- if(!moved)process.stderr.write(`[fleet] live offload stayed local: status=${run.status} local=${run.localCalls} events=${JSON.stringify(run.events)}\n`);
+ if(!moved)sayBuildV1("incremental.fleet-live-offload-stayed-local-status-local",{status:String(run.status),localCalls:String(run.localCalls),detail:JSON.stringify(run.events)});
  return moved?{offloadedUnits:1,offloadMs:run.milliseconds}:{offloadedUnits:0};
 }
 
@@ -207,7 +211,7 @@ export function fleetLiveRunCommandV1(root:string,target:string,environment:Read
 }
 
 async function liveRunWarm(root:string):Promise<FleetValuesV1>{
- const target=policy.live.runTarget,environment=incrementalChildEnvironmentV1(process.env,{SEMIO_LANGUAGE:process.env.SEMIO_LANGUAGE??"en"}),run=()=>new Promise<{lines:{atMs:number;text:string}[];wallMs:number}>((accept,reject)=>{
+ const target=policy.live.runTarget,environment=incrementalChildEnvironmentV1(process.env,{SEMIO_LANGUAGE:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language}),run=()=>new Promise<{lines:{atMs:number;text:string}[];wallMs:number}>((accept,reject)=>{
   const started=performance.now(),lines:{atMs:number;text:string}[]=[];
   const [command,args,env]=fleetLiveRunCommandV1(root,target,environment);
   const child=spawn(command,args,{windowsHide:true,cwd:root,env,detached:process.platform!=="win32",stdio:["ignore","pipe","pipe"]}),timer=setTimeout(()=>terminateOwnedChildTree(child),policy.live.runTimeoutMilliseconds);

@@ -1,6 +1,6 @@
 //! 🧪️ Reference fixture of the VDI 3805 snapshot: the reference snapshot and the conforming valve dataset. See [`super`].
 
-use super::catalog_model::{sync_identity_into_records, sync_titles_into_records, sync_typed_attributes_into_records, BoundingBox, CatalogIndex, CatalogueProduct, CharacteristicCurve, Configuration, ConnectionPoint, CurvePoint, ManufacturerCatalog, ParametricGeometry};
+use super::catalog_model::{sync_identity_into_records, sync_titles_into_records, sync_typed_attributes_into_records, BoundingBox, CatalogueProduct, CharacteristicCurve, Configuration, ConnectionPoint, CurvePoint, ManufacturerCatalog, ParametricGeometry};
 use super::limits_and_code_tables::SecurityLimits;
 use super::localized_text_and_units::{bilingual, VdiQuantityKind, VdiUnit};
 use super::product_identity_and_links::{AccessoryLink, CompositionLink, ExtensionBag, ManufacturerFile, ProductIdentity};
@@ -13,6 +13,27 @@ use std::collections::BTreeMap;
 
 pub fn reference_fixture() -> Vdi3805Snapshot {
     conforming_valve_dataset()
+}
+
+/// 📈️ The conforming valve dataset grown to `products` catalogue products: every extra product repeats the reference valve under its own article number, configuration id and identity record, all of them sharing the reference geometry and curve; the document of the real-time latency gates.
+pub fn scaled_valve_dataset(products: usize) -> Vdi3805Snapshot {
+    let mut doc = conforming_valve_dataset();
+    let template = doc.catalog.products[0].clone();
+    let extra = (1..products).map(|n| {
+        let article = format!("{}-{n:04}", template.id);
+        let mut product = template.clone();
+        product.id = article.clone();
+        product.identity.article_number = article.clone();
+        product.configuration.id = format!("cfg.{article}");
+        sync_identity_into_records(&mut product);
+        if let Some(r110) = product.records.iter_mut().find(|record| record.family.0 == RecordFamilyId::R110) {
+            r110.fields[1] = product.configuration.id.clone();
+        }
+        product
+    });
+    doc.catalog.products.extend(extra);
+    doc.catalog.file.record_count = doc.catalog.products.iter().map(|p| p.records.len() as u32).sum();
+    doc
 }
 
 /// ✅️ Fully conforming sheet-2 heating control valve dataset (Part 1 + Blatt 2).
@@ -157,13 +178,11 @@ pub fn conforming_valve_dataset() -> Vdi3805Snapshot {
         },
     )]);
     catalog.file.record_count = catalog.products.iter().map(|p| p.records.len() as u32).sum();
-    let index = CatalogIndex::from_catalog(&catalog);
     Vdi3805Snapshot {
         catalog,
         edition_profile: RetainedOrderedMap::new(),
         correction_as_of: EditionId::new(2024, 1),
         strict_mode: false,
-        index,
         geometry,
         curves,
         limits: SecurityLimits::default(),
@@ -216,7 +235,6 @@ pub fn nonconforming_valve_dataset() -> Vdi3805Snapshot {
         extensions: ExtensionBag::default(),
     });
     doc.strict_mode = true;
-    doc.index = CatalogIndex::from_catalog(&doc.catalog);
     doc
 }
 /// 📋 Assessed operative Blätter that require committed examples (CORRECTION 13:43 + Wave D Round 3).
@@ -282,13 +300,11 @@ fn snapshot_with_products(products: Vec<CatalogueProduct>) -> Vdi3805Snapshot {
     let mut file = base_header();
     file.record_count = products.iter().map(|p| p.records.len() as u32).sum();
     let catalog = ManufacturerCatalog { file, products, extensions: ExtensionBag::default() };
-    let index = CatalogIndex::from_catalog(&catalog);
     Vdi3805Snapshot {
         catalog,
         edition_profile: RetainedOrderedMap::new(),
         correction_as_of: EditionId::new(2024, 1),
         strict_mode: false,
-        index,
         geometry: RetainedOrderedMap::new(),
         curves: RetainedOrderedMap::new(),
         limits: SecurityLimits::default(),
@@ -322,7 +338,6 @@ pub fn conforming_radiator_dataset() -> Vdi3805Snapshot {
     doc.geometry.cold_clear();
     doc.curves.cold_clear();
     doc.catalog.file.record_count = doc.catalog.products.iter().map(|p| p.records.len() as u32).sum();
-    doc.index = CatalogIndex::from_catalog(&doc.catalog);
     doc
 }
 /// ❌️ Non-conforming Blatt-6 radiator (≥2 fails).
@@ -368,7 +383,6 @@ pub fn conforming_pump_dataset() -> Vdi3805Snapshot {
     sync_typed_attributes_into_records(&mut doc.catalog.products[0]);
     sync_titles_into_records(&mut doc.catalog.products[0]);
     doc.catalog.file.record_count = doc.catalog.products.iter().map(|p| p.records.len() as u32).sum();
-    doc.index = CatalogIndex::from_catalog(&doc.catalog);
     doc
 }
 /// ❌️ Non-conforming Blatt-4 pump.
@@ -405,7 +419,6 @@ pub fn conforming_heat_generator_dataset() -> Vdi3805Snapshot {
     doc.geometry.cold_clear();
     doc.curves.cold_clear();
     doc.catalog.file.record_count = doc.catalog.products.iter().map(|p| p.records.len() as u32).sum();
-    doc.index = CatalogIndex::from_catalog(&doc.catalog);
     doc
 }
 /// ❌️ Non-conforming Blatt-3 heat generator.

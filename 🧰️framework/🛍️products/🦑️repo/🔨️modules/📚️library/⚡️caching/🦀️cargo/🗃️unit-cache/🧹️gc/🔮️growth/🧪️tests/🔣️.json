@@ -1,0 +1,1 @@
+{"cases":[{"id":"hardlink","sameInode":true,"expected":8},{"id":"separate","sameInode":false,"expected":16}]}

@@ -108,6 +108,11 @@ fn mint_capability() -> ApplyCapability {
     ApplyCapability { _sealed: () }
 }
 
+/// 🧮️ The capability for pure algebra composition: it folds a later patch into a row the composed diff itself inserts, and reaches no published projection.
+pub fn composition_capability() -> ApplyCapability {
+    mint_capability()
+}
+
 /// 🧪️ A capability for the conformance laws of retained mutation owners, which install a field or exchange a row without a diff to commit.
 #[cfg(feature = "testkit")]
 pub fn testing_apply_capability() -> ApplyCapability {

@@ -73,7 +73,7 @@ impl WorkbookPhysicalCommit {
     /// 🌱 Describes the vacant owner as independently funded native metadata fields.
     pub fn seed_template()->semio_framework_value_native_storage::NativeSeedTemplate<Self>{
         let parts=10+WorksheetCandidateFrontier::seed_template().part_count()+post_gate::WorkbookPostGate::seed_template().part_count();
-        unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields(parts,Self::seed_size,Self::seed_write)}
+        unsafe{semio_framework_value_native_storage::NativeSeedTemplate::fields("xlsx.workbook-commit",parts,Self::seed_size,Self::seed_write)}
     }
 
     unsafe fn seed_size(target:*mut std::mem::MaybeUninit<Self>,part:usize)->Option<usize>{

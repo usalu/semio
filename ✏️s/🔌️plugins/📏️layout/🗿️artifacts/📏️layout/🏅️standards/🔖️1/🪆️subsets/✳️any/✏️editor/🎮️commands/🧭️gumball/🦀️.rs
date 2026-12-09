@@ -1,14 +1,15 @@
-//! 🧭️ Blueprint gumball — the `translateSelection`/`rotateSelection`/`scaleSelection` verbs. Each is one dispatch of the
-//! Transform utility's tool machine: a one-shot (no `phase`) or one `stream`/`commit`/`abort` step of a gesture the canvas
+//! 🧭️ Transform gumball — the `translateSelection`/`rotateSelection`/`scaleSelection` verbs. Each is one dispatch of the
+//! Transform tool's machine: a one-shot (no `phase`) or one `stream`/`commit`/`abort` step of a gesture the canvas
 //! overlay streams, yielding the parametric `drag-frames`/`rotate-frames`/`scale-frames` leaf in ONE tool transaction.
 
-use crate::canvas::active_page;
-use crate::modes::edit::windows::blueprint::config::current;
-use crate::modes::edit::windows::blueprint::transform::{layout_transform_dispatch, layout_unique_targets, LayoutFrameMotion, LayoutFrameRecord, LayoutTransformDispatch, LayoutTransformPhase, LayoutTransformToolState};
+use crate::config::{LayoutConfigMutation, LayoutConfig};
+use crate::faults::TRANSFORM_PHASE_INVALID;
+use crate::modes::edit::tools::transform::{layout_transform_dispatch, layout_unique_targets, LayoutFrameMotion, LayoutFrameRecord, LayoutTransformDispatch, LayoutTransformPhase, LayoutTransformToolState};
 use semio_s_artifact_layout_layout_diff::layout_frame_selection_pivot;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_s_artifact_layout_layout_model::Page;
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 /// ✋️ `translateSelection` — moves the frames by `{dx, dy}` page units.
@@ -112,15 +113,22 @@ impl ScaleSelection {
     }
 }
 
-/// 🧭️ Runs one gumball verb through the window's transform tool on the active page of `cfg`: the frames are the verb's
-/// `ids`, else `selected`; a turn or scaling records the centroid of the frame centres as its pivot. An unknown phase is
-/// refused without touching the gesture. `notice` is the localized sentence a fully locked request raises.
-pub fn transform(verb: LayoutGumballVerb<'_>, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>, selected: &[String], open: Option<&LayoutTransformToolState>, notice: Option<&str>) -> LayoutTransformDispatch {
+/// 📄️ The page that owns the first of `targets` and those targets that lie on it; `None` when no target lies on a page of the document.
+fn owning_page<'a>(document: &'a LayoutSnapshot, targets: Vec<String>) -> Option<(&'a Page, Vec<String>)> {
+    let page = document.pages.iter().find(|page| page.frames.iter().any(|frame| targets.iter().any(|id| id == frame.id())))?;
+    let on_page = targets.into_iter().filter(|id| page.frames.iter().any(|frame| frame.id() == id)).collect();
+    Some((page, on_page))
+}
+
+/// 🧭️ Runs one gumball verb through the window's transform tool on the page that owns its frames: the frames are the
+/// verb's `ids`, else `selected`; a turn or scaling records the centroid of the frame centres as its pivot. An unknown
+/// phase is refused with [`TRANSFORM_PHASE_INVALID`] without touching the gesture. `notice` is the localized sentence a
+/// fully locked request raises.
+pub fn transform(verb: LayoutGumballVerb<'_>, doc: &ArtifactView<'_, LayoutSnapshot>, selected: &[String], open: Option<&LayoutTransformToolState>, notice: Option<&str>) -> Result<LayoutTransformDispatch, Fault> {
     let Some(phase) = LayoutTransformPhase::parse(verb.phase, verb.reason) else {
-        return LayoutTransformDispatch { emit: Emit { ui_scope: semio_framework::kernel::UiDirtyScope::None, ..Emit::default() }, tool: None };
+        return Err(TRANSFORM_PHASE_INVALID.fault());
     };
-    let record = active_page(doc.snapshot, &current(cfg)).and_then(|page| {
-        let targets = layout_unique_targets(if verb.ids.is_empty() { selected } else { verb.ids }.iter().cloned());
+    let record = owning_page(doc.snapshot, layout_unique_targets(if verb.ids.is_empty() { selected } else { verb.ids }.iter().cloned())).and_then(|(page, targets)| {
         let motion = verb.intent.motion(|| layout_frame_selection_pivot(page, &targets))?;
         Some(LayoutFrameRecord { page_id: page.id.clone(), targets, motion })
     });
@@ -132,21 +140,21 @@ pub fn transform(verb: LayoutGumballVerb<'_>, doc: &ArtifactView<'_, LayoutSnaps
     } else {
         phase
     };
-    layout_transform_dispatch(verb.verb, phase, record, doc.snapshot, open, seed, &revision, notice)
+    Ok(layout_transform_dispatch(verb.verb, phase, record, doc.snapshot, open, seed, &revision, notice))
 }
 
 /// ✋️ `translateSelection` without a window: a one-shot transaction (a streamed phase has no window to persist in).
-pub fn handle(payload: &TranslateSelection, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
-    Ok(transform(payload.verb(), doc, cfg, &[], None, None).emit)
+pub fn handle(payload: &TranslateSelection, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
+    Ok(transform(payload.verb(), doc, &[], None, None)?.emit)
 }
 
 /// 🔃️ `rotateSelection` without a window: a one-shot transaction.
-pub fn rotate(payload: &RotateSelection, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
-    Ok(transform(payload.verb(), doc, cfg, &[], None, None).emit)
+pub fn rotate(payload: &RotateSelection, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
+    Ok(transform(payload.verb(), doc, &[], None, None)?.emit)
 }
 
 /// 🗜️ `scaleSelection` without a window: a one-shot transaction.
-pub fn scale(payload: &ScaleSelection, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
-    Ok(transform(payload.verb(), doc, cfg, &[], None, None).emit)
+pub fn scale(payload: &ScaleSelection, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
+    Ok(transform(payload.verb(), doc, &[], None, None)?.emit)
 }
 

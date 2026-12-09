@@ -1,3 +1,4 @@
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 import schema from"./🔣️schema.json"with{type:"json"};
 import storageSchema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{validateJsonSchemaSubset}from"../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -7,10 +8,10 @@ export type NativeStorageOwnerRequestV1=Readonly<{version:1;owner:string;kind:Na
 
 /** 🎟️ Admits the exact singleton owner quote without issuing storage custody. */
 export function readNativeStorageOwnerRequestV1(value:unknown):NativeStorageOwnerRequestV1{
- if(validateJsonSchemaSubset(schema,value,schema,[storageSchema]).length)throw Error("Closed Native storage owner quote required");return Object.freeze({...value as NativeStorageOwnerRequestV1});
+ if(validateJsonSchemaSubset(schema,value,schema,[storageSchema]).length)throw refuseNativeBuildV1("invalid","storage.closed-native-storage-owner-quote-required");return Object.freeze({...value as NativeStorageOwnerRequestV1});
 }
 
 /** 🧮️ Selects only one matching durable owner, retaining every ambiguous or changed charge. */
 export function nativeStorageOwnerAllocationV1(allocations:readonly NativeStorageAllocationV1[],request:NativeStorageOwnerRequestV1):NativeStorageAllocationV1|undefined{
- const rows=allocations.filter(row=>row.owner===request.owner);if(rows.length>1)throw Error("Original Native owner allocation is ambiguous");const row=rows[0];if(request.expectedAllocation!==undefined&&row?.id!==request.expectedAllocation||row&&(row.kind!==request.kind||row.bytes!==request.bytes||row.phase==="retiring"))throw Error("Original Native owner allocation disagrees with quote");return row;
+ const rows=allocations.filter(row=>row.owner===request.owner);if(rows.length>1)throw refuseNativeBuildV1("failed","storage.original-native-owner-allocation-is-ambiguous");const row=rows[0];if(request.expectedAllocation!==undefined&&row?.id!==request.expectedAllocation||row&&(row.kind!==request.kind||row.bytes!==request.bytes||row.phase==="retiring"))throw refuseNativeBuildV1("invalid","storage.original-native-owner-allocation-disagrees-with-quote");return row;
 }

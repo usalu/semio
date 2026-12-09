@@ -43,6 +43,7 @@ semio-ui-scene = { path = "../../../../../../../../../../../../../🧰️framewo
 semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-value-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+semio-s-artifact-sourcing-curation-catalog = { path = "../../../📚️catalog/📦️packages/🦀️rust" }
 semio-s-artifact-sourcing-curation-examples = { path = "../../../../📚️examples/🎬️demo/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }

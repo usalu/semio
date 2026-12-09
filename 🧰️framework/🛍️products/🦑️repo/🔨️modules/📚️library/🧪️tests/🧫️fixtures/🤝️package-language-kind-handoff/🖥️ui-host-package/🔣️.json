@@ -158,11 +158,10 @@
     "BundleScript",
     "ScriptRouter",
     "buildBudgetMs",
-    "readCargoTestPolicyV1",
     "resolve",
     "resolveTestLevel",
     "runBudgetedTestCommand",
-    "runCargoTestsV1",
+    "runNativeCargoTestsV1",
     "runScriptMain"
   ],
   "nativeCases": [
@@ -171,14 +170,7 @@
         "test"
       ],
       "level": "fundamental",
-      "rest": [],
-      "partition": {
-        "buildArgs": [],
-        "executionArgs": [
-          "--no-fail-fast"
-        ],
-        "libtestArgs": []
-      }
+      "rest": []
     },
     {
       "segments": [
@@ -191,16 +183,7 @@
       "rest": [
         "-E",
         "test(input_admission_)"
-      ],
-      "partition": {
-        "buildArgs": [],
-        "executionArgs": [
-          "--no-fail-fast",
-          "-E",
-          "test(input_admission_)"
-        ],
-        "libtestArgs": []
-      }
+      ]
     },
     {
       "segments": [
@@ -219,19 +202,7 @@
         "count:1/2",
         "--",
         "--nocapture"
-      ],
-      "partition": {
-        "buildArgs": [],
-        "executionArgs": [
-          "--no-fail-fast",
-          "--filter-expr=test(input_admission_)",
-          "--partition",
-          "count:1/2"
-        ],
-        "libtestArgs": [
-          "--nocapture"
-        ]
-      }
+      ]
     },
     {
       "segments": [
@@ -246,17 +217,7 @@
         "--",
         "input_admission_",
         "--exact"
-      ],
-      "partition": {
-        "buildArgs": [],
-        "executionArgs": [
-          "--no-fail-fast"
-        ],
-        "libtestArgs": [
-          "input_admission_",
-          "--exact"
-        ]
-      }
+      ]
     }
   ],
   "checks": [
@@ -399,8 +360,7 @@
     {
       "module": "../../../../🏃️process/🧪️testing/🦀️cargo/🟦️.ts",
       "names": [
-        "readCargoTestPolicyV1",
-        "runCargoTestsV1"
+        "runNativeCargoTestsV1"
       ]
     },
     {

@@ -38,7 +38,7 @@ const run=()=>{
 test("the declared decision table equals an independent Python implementation",()=>{
  const outcome=run();
  const observed=cases.map(row=>outcome.result.published.has(row.path)?"publish":outcome.result.same.includes(row.path)?"same":outcome.result.conflicts.includes(row.path)?"conflict":outcome.result.refused.includes(row.path)?"refused":"missing");
- expect(observed).toEqual(cases.map(row=>row.expect));
+ expect<unknown>(observed).toEqual(cases.map(row=>row.expect));
  expect(oracle.decisions).toEqual(observed);
 });
 

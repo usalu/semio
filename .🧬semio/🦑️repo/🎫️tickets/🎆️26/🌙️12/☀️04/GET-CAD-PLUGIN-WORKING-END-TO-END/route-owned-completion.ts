@@ -1,0 +1,5 @@
+import {readFileSync,writeFileSync} from "node:fs";
+const path="🌎️hub/🧪️testing/🎛️run/🟦️.ts",source=readFileSync(path,"utf8");
+const before='await dependencies.recheck();await withRequestedIssuedResourceControlV1(sink.control,cadBudget.testMs,async actual=>{const {runAuthenticatedCadRootV1}=await import("../../🧪️tests/🤝️two-client-document/📐️cad-authenticated-root/🏃️scenario.ts");await runAuthenticatedCadRootV1(invocation,actual,"sqlite");});await dependencies.recheck();requireCadRootCompletionCountV1(1);process.stdout.write(CAD_ROOT_COMPLETION_MARKER_V1+"\\n");return;';
+const after='await completeOwnedCadRootV1(async()=>{await dependencies.recheck();await withRequestedIssuedResourceControlV1(sink.control,cadBudget.testMs,async actual=>{const {runAuthenticatedCadRootV1}=await import("../../🧪️tests/🤝️two-client-document/📐️cad-authenticated-root/🏃️scenario.ts");await runAuthenticatedCadRootV1(invocation,actual,"sqlite");});await dependencies.recheck();},line=>{process.stdout.write(line);});return;';
+if(source.split(before).length!==2)throw Error("Unexpected completion boundary");writeFileSync(path,source.replace(before,after));

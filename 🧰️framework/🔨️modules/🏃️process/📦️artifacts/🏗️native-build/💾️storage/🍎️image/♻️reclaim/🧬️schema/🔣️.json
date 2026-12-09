@@ -242,6 +242,11 @@
         "latched": {
           "type": "boolean"
         },
+        "holders": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The processes that hold a file of the mounted image (default 0); a busy refusal is never forced while one exists."
+        },
         "failures": {
           "type": "object",
           "additionalProperties": {

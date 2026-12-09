@@ -34,7 +34,18 @@ impl ArtifactEditor for EquationPlayApp {
     const DOCUMENT_SCHEMA: &'static str = MATH_DOCUMENT_SCHEMA;
 
     fn build_artifact_store_one_item_preparation_factory() -> Option<Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Snapshot, Self::Mutation>>> {
-        Some(Arc::new(EquationStorePreparationFactory::<Self::Snapshot, Self::Mutation>::default()))
+        Some(store::cold_mutation_apply_preparation_factory::<Self::Snapshot, Self::Mutation>())
+    }
+
+    fn document_store_owners_source_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
+    }
+
+    fn build_document_store_owners(grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_framework_value::retained_clone::RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
+        Some(semio_plugin::cold_replay_document_store_owners::<Self::Snapshot, Self::Mutation>(grant).map(|(mut owners, progress)| {
+            owners.operation_wire = store::os_store::ArtifactOperationWire::semantic::<Self::Snapshot>().with_batch_digest().with_original_encoded_binary_receiving().with_original_target(store::os_store::whole_document_target::<Self::Mutation>);
+            (owners, progress)
+        }))
     }
 
     fn build_document_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ArtifactStore<Self::Snapshot, Self::Mutation>>>> {
@@ -259,6 +270,8 @@ pub fn create_equation_app() -> semio_plugin::AppDefinition {
         .default_layout(edit::layout())
         .panel_tab_def(artifact_panel::definition())
         .interaction(artifact_panel::interaction_definition())
+        .window_kind_interactions(graph_window::MATH_PLAY_WINDOW_GRAPH, vec![semio_plugin::InteractionRef::new(artifact_panel::MATH_PLAY_INTERACTION_DOMAIN)])
+        .window_kind_interactions(geometry_window::MATH_PLAY_WINDOW_GEOMETRY, vec![semio_plugin::InteractionRef::new(artifact_panel::MATH_PLAY_INTERACTION_DOMAIN)])
         .mutation_command("editEquation", LocalizedLabel::native("Edit Equation", "Gleichung bearbeiten"), "document")
         .mutation_command("setAlgorithm", LocalizedLabel::native("Set Algorithm", "Algorithmus festlegen"), "document")
         .mutation_command("setDirected", LocalizedLabel::native("Set Directed", "Gerichtet festlegen"), "document")

@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "id": "stdio-ledger",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "stdio-ledger.stdio-is-not-closed-schema-owned-support": {
+      "en": "[stdio] {gate} is not closed: {count} schema-owned support ledgers remain unimplemented; no runtime, fuzz, or cross-platform support is claimed.",
+      "de": "[stdio] {gate} ist nicht geschlossen: {count} schemaeigene Support-Ledger bleiben unimplementiert; weder Laufzeit-, Fuzz- noch plattformübergreifender Support wird beansprucht."
+    },
+    "stdio-ledger.stdio-epw-must-remain-mime-unregistered-in": {
+      "en": "[stdio] EPW must remain MIME-unregistered in the schema ledger.",
+      "de": "[stdio] EPW muss im schemaeigenen Ledger ohne MIME-Registrierung bleiben."
+    },
+    "stdio-ledger.stdio-registry-must-expose-the-schema-owned": {
+      "en": "[stdio] registry must expose the schema-owned artifact definition assembly.",
+      "de": "[stdio] Registry muss die schemaeigene Artefaktdefinitions-Assembly bereitstellen."
+    },
+    "stdio-ledger.stdio-registry-must-derive-descriptors-from-schema": {
+      "en": "[stdio] registry must derive descriptors from schema-owned definitions.",
+      "de": "[stdio] Registry muss Deskriptoren aus schemaeigenen Definitionen ableiten."
+    },
+    "stdio-ledger.stdio-txt-must-own-text-plain": {
+      "en": "[stdio] TXT must own text/plain.",
+      "de": "[stdio] TXT muss text/plain besitzen."
+    },
+    "stdio-ledger.stdio-epw-must-remain-mime-unregistered": {
+      "en": "[stdio] EPW must remain MIME-unregistered.",
+      "de": "[stdio] EPW muss ohne MIME-Registrierung bleiben."
+    },
+    "stdio-ledger.stdio-is-claimed-by-both-and": {
+      "en": "[stdio] {label} {claim} is claimed by both {existing} and {owner}.",
+      "de": "[stdio] {label} {claim} wird sowohl von {existing} als auch von {owner} beansprucht."
+    },
+    "stdio-ledger.stdio-cyclic-definition-dependency-at": {
+      "en": "[stdio] cyclic definition dependency at {id}.",
+      "de": "[stdio] zyklische Definitionsabhängigkeit bei {id}."
+    },
+    "stdio-ledger.stdio-codec-references-an-unknown-source-dialect": {
+      "en": "[stdio] {id} codec {id2} references an unknown source dialect.",
+      "de": "[stdio] {id} Codec {id2} verweist auf einen unbekannten Quelldialekt."
+    },
+    "stdio-ledger.stdio-support-ledger-reference-does-not-resolve": {
+      "en": "[stdio] {id} support ledger reference {reference} does not resolve.",
+      "de": "[stdio] {id} Support-Ledger-Referenz {reference} lässt sich nicht auflösen."
+    },
+    "stdio-ledger.stdio-support-ledger-fixtures-diverge-from-conformance": {
+      "en": "[stdio] {id} support ledger fixtures diverge from conformance suites.",
+      "de": "[stdio] {id} Support-Ledger-Fixtures weichen von den Konformitätssuiten ab."
+    },
+    "stdio-ledger.stdio-support-ledger-inferences-diverge-from-definitions": {
+      "en": "[stdio] {id} support ledger inferences diverge from definitions.",
+      "de": "[stdio] {id} Support-Ledger-Inferenzen weichen von den Definitionen ab."
+    },
+    "stdio-ledger.stdio-support-ledger-mutations-diverge-from-definitions": {
+      "en": "[stdio] {id} support ledger mutations diverge from definitions.",
+      "de": "[stdio] {id} Support-Ledger-Mutationen weichen von den Definitionen ab."
+    },
+    "stdio-ledger.stdio-support-ledger-code-points-diverge-from": {
+      "en": "[stdio] {id} support ledger code points diverge from source dialects.",
+      "de": "[stdio] {id} Support-Ledger-Codepunkte weichen von den Quelldialekten ab."
+    },
+    "stdio-ledger.stdio-support-ledger-profiles-diverge-from-schema": {
+      "en": "[stdio] {id} support ledger profiles diverge from schema profiles.",
+      "de": "[stdio] {id} Support-Ledger-Profile weichen von den Schema-Profilen ab."
+    },
+    "stdio-ledger.stdio-fixture-does-not-resolve-locally": {
+      "en": "[stdio] {id} fixture {fixture} does not resolve locally.",
+      "de": "[stdio] {id} Fixture {fixture} lässt sich lokal nicht auflösen."
+    },
+    "stdio-ledger.stdio-has-an-invalid-dependency": {
+      "en": "[stdio] {id} has an invalid dependency {dependency}.",
+      "de": "[stdio] {id} hat eine ungültige Abhängigkeit {dependency}."
+    },
+    "stdio-ledger.stdio-claims-implemented-support-without-normative-valid": {
+      "en": "[stdio] {artifactId} claims implemented support without normative, validator, and fixture evidence.",
+      "de": "[stdio] {artifactId} beansprucht implementierten Support ohne normativen Beleg sowie ohne Validator- und Fixture-Nachweis."
+    },
+    "stdio-ledger.stdio-has-an-invalid-support-ledger": {
+      "en": "[stdio] {id} has an invalid support ledger.",
+      "de": "[stdio] {id} hat ein ungültiges Support-Ledger."
+    },
+    "stdio-ledger.stdio-must-own-resources-and-conformance-suites": {
+      "en": "[stdio] {artifactId} must own resources and conformance suites.",
+      "de": "[stdio] {artifactId} muss Ressourcen und Konformitätssuiten besitzen."
+    },
+    "stdio-ledger.stdio-must-own-exactly-one-english-and": {
+      "en": "[stdio] {artifactId} must own exactly one English and German descriptor.",
+      "de": "[stdio] {artifactId} muss genau einen englischen und einen deutschen Deskriptor besitzen."
+    },
+    "stdio-ledger.stdio-has-unsupported-locale": {
+      "en": "[stdio] {artifactId} has unsupported locale {locale}.",
+      "de": "[stdio] {artifactId} hat nicht unterstütztes Gebietsschema {locale}."
+    },
+    "stdio-ledger.stdio-runtime-representation-does-not-claim-a": {
+      "en": "[stdio] runtime representation {id} does not claim a representation leaf.",
+      "de": "[stdio] Laufzeitrepräsentation {id} beansprucht kein Repräsentationsblatt."
+    },
+    "stdio-ledger.stdio-runtime-capability-has-no-claims": {
+      "en": "[stdio] runtime capability {capabilityId} has no claims.",
+      "de": "[stdio] Laufzeitfähigkeit {capabilityId} hat keine Ansprüche."
+    },
+    "stdio-ledger.stdio-invalid-runtime-capability-category": {
+      "en": "[stdio] invalid runtime capability category {category}.",
+      "de": "[stdio] ungültige Laufzeitfähigkeitskategorie {category}."
+    },
+    "stdio-ledger.stdio-inference-has-an-invalid-implementation-status": {
+      "en": "[stdio] inference {id} has an invalid implementation status.",
+      "de": "[stdio] Inferenz {id} hat einen ungültigen Implementierungsstatus."
+    },
+    "stdio-ledger.stdio-inferences-executable-registration-must-be-boolean": {
+      "en": "[stdio] {artifactId}.inferences[{index}].executable_registration must be boolean.",
+      "de": "[stdio] {artifactId}.inferences[{index}].executable_registration muss boolesch sein."
+    },
+    "stdio-ledger.stdio-mutation-has-an-invalid-implementation-status": {
+      "en": "[stdio] mutation {id} has an invalid implementation status.",
+      "de": "[stdio] Mutation {id} hat einen ungültigen Implementierungsstatus."
+    },
+    "stdio-ledger.stdio-gltf-mutation-is-not-semantically-specific": {
+      "en": "[stdio] GLTF mutation {id} is not semantically specific.",
+      "de": "[stdio] GLTF-Mutation {id} ist semantisch nicht spezifisch."
+    },
+    "stdio-ledger.stdio-mutations-executable-registration-must-be-boolean": {
+      "en": "[stdio] {artifactId}.mutations[{index}].executable_registration must be boolean.",
+      "de": "[stdio] {artifactId}.mutations[{index}].executable_registration muss boolesch sein."
+    },
+    "stdio-ledger.stdio-codec-has-an-invalid-implementation-status": {
+      "en": "[stdio] codec {id} has an invalid implementation status.",
+      "de": "[stdio] Codec {id} hat einen ungültigen Implementierungsstatus."
+    },
+    "stdio-ledger.stdio-codec-is-not-owned-by-a": {
+      "en": "[stdio] codec {id} is not owned by a declared standard.",
+      "de": "[stdio] Codec {id} gehört keinem deklarierten Standard."
+    },
+    "stdio-ledger.stdio-codecs-executable-registration-must-be-boolean": {
+      "en": "[stdio] {artifactId}.codecs[{index}].executable_registration must be boolean.",
+      "de": "[stdio] {artifactId}.codecs[{index}].executable_registration muss boolesch sein."
+    },
+    "stdio-ledger.stdio-must-give-each-declared-standard-its": {
+      "en": "[stdio] {artifactId} must give each declared standard its own representation.",
+      "de": "[stdio] {artifactId} muss jedem deklarierten Standard eine eigene Repräsentation geben."
+    },
+    "stdio-ledger.stdio-has-no-file-extension": {
+      "en": "[stdio] {id} has no file extension.",
+      "de": "[stdio] {id} hat keine Dateierweiterung."
+    },
+    "stdio-ledger.stdio-invalid-representation-identity": {
+      "en": "[stdio] invalid representation identity {id}.",
+      "de": "[stdio] ungültige Repräsentationsidentität {id}."
+    },
+    "stdio-ledger.stdio-has-no-representations": {
+      "en": "[stdio] {artifactId} has no representations.",
+      "de": "[stdio] {artifactId} hat keine Repräsentationen."
+    },
+    "stdio-ledger.stdio-representations-neutral-must-be-boolean": {
+      "en": "[stdio] {artifactId}.representations[{index}].neutral must be boolean.",
+      "de": "[stdio] {artifactId}.representations[{index}].neutral muss boolesch sein."
+    },
+    "stdio-ledger.stdio-representations-is-binary-must-be-boolean": {
+      "en": "[stdio] {artifactId}.representations[{index}].is_binary must be boolean.",
+      "de": "[stdio] {artifactId}.representations[{index}].is_binary muss boolesch sein."
+    },
+    "stdio-ledger.stdio-invalid-source-dialect-identity": {
+      "en": "[stdio] invalid source dialect identity {id}.",
+      "de": "[stdio] ungültige Quelldialekt-Identität {id}."
+    },
+    "stdio-ledger.stdio-has-no-source-dialects": {
+      "en": "[stdio] {artifactId} has no source dialects.",
+      "de": "[stdio] {artifactId} hat keine Quelldialekte."
+    },
+    "stdio-ledger.stdio-invalid-profile-identity": {
+      "en": "[stdio] invalid profile identity {id}.",
+      "de": "[stdio] ungültige Profilidentität {id}."
+    },
+    "stdio-ledger.stdio-has-no-profiles": {
+      "en": "[stdio] {artifactId} has no profiles.",
+      "de": "[stdio] {artifactId} hat keine Profile."
+    },
+    "stdio-ledger.stdio-standard-must-be": {
+      "en": "[stdio] standard {id} must be {id2}.",
+      "de": "[stdio] Standard {id} muss {id2} sein."
+    },
+    "stdio-ledger.stdio-has-no-standards": {
+      "en": "[stdio] {id} has no standards.",
+      "de": "[stdio] {id} hat keine Standards."
+    },
+    "stdio-ledger.stdio-standard-revision-is-not-a-canonical": {
+      "en": "[stdio] {id} standard revision {detail} is not a canonical identity fragment.",
+      "de": "[stdio] {id} Standardrevision {detail} ist kein kanonisches Identitätsfragment."
+    },
+    "stdio-ledger.stdio-invalid-artifact-slug": {
+      "en": "[stdio] invalid artifact slug {detail}.",
+      "de": "[stdio] ungültiger Artefakt-Slug {detail}."
+    },
+    "stdio-ledger.stdio-definition-does-not-own": {
+      "en": "[stdio] definition {id} does not own {artifactId}.",
+      "de": "[stdio] Definition {id} besitzt {artifactId} nicht."
+    },
+    "stdio-ledger.stdio-artifact-definition-version-must-equal-1": {
+      "en": "[stdio] artifact definition_version must equal 1.",
+      "de": "[stdio] Artefakt-definition_version muss 1 sein."
+    },
+    "stdio-ledger.stdio-catalog-definition-paths-are-not-the": {
+      "en": "[stdio] catalog definition paths are not the complete schema-owned artifact definition set.",
+      "de": "[stdio] Katalog-Definitionspfade sind nicht die vollständige schemaeigene Artefaktdefinitionsmenge."
+    },
+    "stdio-ledger.stdio-artifact-definition-is-missing": {
+      "en": "[stdio] artifact definition is missing: {definitionPath}.",
+      "de": "[stdio] Artefaktdefinition fehlt: {definitionPath}."
+    },
+    "stdio-ledger.stdio-artifact-definition-escapes-the-stdio-artifact": {
+      "en": "[stdio] artifact definition escapes the stdio artifact root: {definitionPath}.",
+      "de": "[stdio] Artefaktdefinition verlässt das stdio-Artefaktstammverzeichnis: {definitionPath}."
+    },
+    "stdio-ledger.stdio-catalog-paths-must-target-artifact-definition": {
+      "en": "[stdio] catalog paths must target artifact definition leaves.",
+      "de": "[stdio] Katalogpfade müssen auf Artefaktdefinitionsblätter zeigen."
+    },
+    "stdio-ledger.stdio-catalog-must-contain-artifact-definition-paths": {
+      "en": "[stdio] catalog must contain artifact_definition_paths.",
+      "de": "[stdio] Katalog muss artifact_definition_paths enthalten."
+    },
+    "stdio-ledger.stdio-must-be-an-array": {
+      "en": "[stdio] {label} must be an array.",
+      "de": "{label} muss ein Array sein."
+    },
+    "stdio-ledger.stdio-must-be-a-string-or-null": {
+      "en": "[stdio] {label} must be a string or null.",
+      "de": "{label} muss eine Zeichenkette oder null sein."
+    },
+    "stdio-ledger.stdio-must-be-a-string-array": {
+      "en": "[stdio] {label} must be a string array.",
+      "de": "{label} muss ein Zeichenketten-Array sein."
+    },
+    "stdio-ledger.stdio-must-be-a-non-empty-string": {
+      "en": "[stdio] {label} must be a non-empty string.",
+      "de": "{label} muss eine nicht leere Zeichenkette sein."
+    },
+    "stdio-ledger.stdio-must-be-an-object": {
+      "en": "[stdio] {label} must be an object.",
+      "de": "{label} muss ein Objekt sein."
+    },
+    "stdio-ledger.stdio-must-be-a-canonical-vn-leaf": {
+      "en": "[stdio] {detail} must be a canonical vN leaf below {detail2}.",
+      "de": "[stdio] {detail} muss ein kanonisches vN-Blatt unterhalb von {detail2} sein."
+    },
+    "stdio-ledger.stdio-runtime-capability-is-not-owned-by": {
+      "en": "[stdio] runtime capability {detail} is not owned by a declared standard.",
+      "de": "[stdio] Laufzeitfähigkeit {detail} gehört keinem deklarierten Standard."
+    },
+    "stdio-ledger.stdio-definition-identity-is-missing": {
+      "en": "[stdio] definition identity {detail} is missing {suffix}.",
+      "de": "[stdio] Definitionsidentität {detail} fehlt {suffix}."
+    },
+    "stdio-ledger.stdio-non-canonical-definition-identity": {
+      "en": "[stdio] non-canonical definition identity {detail}.",
+      "de": "[stdio] nicht kanonische Definitionsidentität {detail}."
+    },
+    "stdio-ledger.stdio-must-be-one-of": {
+      "en": "[stdio] {label} must be one of {members}.",
+      "de": "[stdio] {label} muss eines von {members} sein."
+    }
+  }
+}

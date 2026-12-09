@@ -142,6 +142,31 @@
      },
      "ownerRel": {
       "type": "string"
+     },
+     "crates": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "ownerRel",
+        "libRelPath"
+       ],
+       "properties": {
+        "ownerRel": {
+         "type": "string"
+        },
+        "libRelPath": {
+         "type": "string"
+        },
+        "targetRelPaths": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       }
+      }
      }
     }
    }

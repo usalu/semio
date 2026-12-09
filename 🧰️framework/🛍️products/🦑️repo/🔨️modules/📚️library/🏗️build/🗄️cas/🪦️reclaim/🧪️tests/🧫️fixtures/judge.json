@@ -1,0 +1,15 @@
+{
+ "minimumAgeMs": 180000,
+ "cases": [
+  {"name": "gone", "facts": {"exists": false, "isFile": false, "links": 0, "keepers": 0, "held": false, "pinned": false, "leased": false, "ageMs": 999999}, "verdict": "missing"},
+  {"name": "a directory is missing", "facts": {"exists": true, "isFile": false, "links": 1, "keepers": 0, "held": false, "pinned": false, "leased": false, "ageMs": 999999}, "verdict": "missing"},
+  {"name": "plain and old goes", "facts": {"exists": true, "isFile": true, "links": 1, "keepers": 0, "held": false, "pinned": false, "leased": false, "ageMs": 180000}, "verdict": "reclaim"},
+  {"name": "young stays", "facts": {"exists": true, "isFile": true, "links": 1, "keepers": 0, "held": false, "pinned": false, "leased": false, "ageMs": 179999}, "verdict": "recent"},
+  {"name": "a workspace link makes it shared", "facts": {"exists": true, "isFile": true, "links": 2, "keepers": 0, "held": false, "pinned": false, "leased": false, "ageMs": 999999}, "verdict": "shared"},
+  {"name": "a keeper link alone is not foreign", "facts": {"exists": true, "isFile": true, "links": 2, "keepers": 1, "held": false, "pinned": false, "leased": false, "ageMs": 999999}, "verdict": "reclaim"},
+  {"name": "a held object with a workspace link is held, not shared", "facts": {"exists": true, "isFile": true, "links": 3, "keepers": 1, "held": true, "pinned": false, "leased": false, "ageMs": 999999}, "verdict": "held"},
+  {"name": "a pin beats a hold", "facts": {"exists": true, "isFile": true, "links": 1, "keepers": 0, "held": true, "pinned": true, "leased": true, "ageMs": 1}, "verdict": "pinned"},
+  {"name": "a lease keeps an old object", "facts": {"exists": true, "isFile": true, "links": 1, "keepers": 0, "held": false, "pinned": false, "leased": true, "ageMs": 999999}, "verdict": "leased"},
+  {"name": "shared beats pinned", "facts": {"exists": true, "isFile": true, "links": 2, "keepers": 0, "held": false, "pinned": true, "leased": false, "ageMs": 1}, "verdict": "shared"}
+ ]
+}

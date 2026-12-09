@@ -7,7 +7,7 @@ use semio_plugin::retained_command::{ArtifactCommandInputs,ArtifactCommandWork,A
 use semio_plugin::{ArtifactView,ConfigView,Emit,Fault};
 use semio_framework_pixels::editing::{PixelSelectionJob,PixelFloodSelectionJob,SelectionShape,SelectionMerge,SelectionCombineJob};
 use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterSelectionSpan;
-use semio_s_artifact_raster_raster_host::RasterPixelSourceWork;
+use semio_s_artifact_raster_raster_host_pixel_pipeline::RasterPixelSourceWork;
 use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,RetainedCloneProgress,RetainedCloneStep,ValueError,ValueRefusalKind};
 use semio_framework_job::{StepContext,OriginalTurnFailure};
 use semio_framework_pixels::RasterImage;

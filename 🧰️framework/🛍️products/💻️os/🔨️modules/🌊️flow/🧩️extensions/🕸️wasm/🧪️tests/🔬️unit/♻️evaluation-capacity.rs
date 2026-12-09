@@ -96,8 +96,8 @@ fn wire_reply(owner: &mut ExtensionEvaluationResources, caller: &mut semio_frame
         assert_eq!(step.retained_progress, caller.receipt());
         assert!(step.refusal.is_none(), "{:?}", step.refusal);
         if let Some(bytes) = step.payload {
-            let limits = semio_framework_pack::record::DecodeOptions::default().limits;
-            let reply = semio_framework_pack::record::decode_value_record_body_exact(&bytes, 1, &limits).unwrap();
+            let limits = pack::record::DecodeOptions::default().limits;
+            let reply = pack::record::decode_value_record_body_exact(&bytes, 1, &limits).unwrap();
             let logical = serde_json::Value::from(&reply);
             evaluation_retire_cold(reply);
             evaluation_retire_cold(bytes);

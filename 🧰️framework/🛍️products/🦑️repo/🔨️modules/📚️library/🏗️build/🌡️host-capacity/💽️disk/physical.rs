@@ -1,7 +1,7 @@
 //! 📐️ Measures the authorized CAS, workspace and supported Rust-image volumes.
 
 use super::{number,read_limit,Observation,Volume,POLICY,SCHEMA};
-use crate::repo_cli::session_store;
+use semio_framework_agent_sessions as session_store;
 use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_repo_cas_status::{disk_admission_laws,disk_admission_partition};
 use semio_framework_repo_preflight::physical::{platform,volume};
@@ -107,7 +107,7 @@ impl Scope {
 
     #[cfg(target_os="linux")]
     fn declared(&self,directory:&Path,cancelled:&dyn Fn()->bool,progress:&mut dyn FnMut(u64))->Result<DirectoryPartitionSpace,()>{
-        let limits=&crate::repo_cli::host_capacity::SCHEMA["definitions"]["Limits"]["const"];
+        let limits=&semio_framework_repo_fleet_status_readers::host_capacity::SCHEMA["definitions"]["Limits"]["const"];
         let until=Instant::now()+Duration::from_millis(number(limits,"commandTimeoutMilliseconds"));
         directory_partition_space(directory,until,cancelled,progress).map_err(|_|())
     }
@@ -173,7 +173,7 @@ impl Scope {
             let cas=raw(&self.cas)?;
             let workspace=raw(&self.workspace)?;
             let distinct=cas.as_ref().zip(workspace.as_ref()).is_none_or(|(cas,workspace)|cas.mount!=workspace.mount);
-            let mut measure=|path:&Path,facts:Option<semio_framework_repo_cas_status::DiskAdmissionPartition>|{
+            let measure=|path:&Path,facts:Option<semio_framework_repo_cas_status::DiskAdmissionPartition>|{
                 #[allow(unused_mut)]
                 let mut facts=facts;
                 if cancelled(){return Err(());}

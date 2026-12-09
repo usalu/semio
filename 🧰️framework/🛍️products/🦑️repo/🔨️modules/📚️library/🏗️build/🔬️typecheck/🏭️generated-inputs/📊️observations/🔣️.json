@@ -25,6 +25,15 @@
         "asked": { "type": "number", "minimum": 0 }
       }
     },
+    "ManagedWasmDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceOwner", "file"],
+      "properties": {
+        "sourceOwner": { "$ref": "#/definitions/GeneratedPath" },
+        "file": { "$ref": "#/definitions/GeneratedPath" }
+      }
+    },
     "WasmProducer": {
       "type": "object",
       "additionalProperties": false,
@@ -33,7 +42,8 @@
         "specifier": { "$ref": "#/definitions/GeneratedPath" },
         "target": { "$ref": "#/definitions/GeneratedPath" },
         "record": { "$ref": "#/definitions/GeneratedPath" },
-        "declarations": { "$ref": "#/definitions/GeneratedPath" }
+        "declarations": { "$ref": "#/definitions/GeneratedPath" },
+        "managedDeclaration": { "$ref": "#/definitions/ManagedWasmDeclaration" }
       }
     },
     "Stale": {

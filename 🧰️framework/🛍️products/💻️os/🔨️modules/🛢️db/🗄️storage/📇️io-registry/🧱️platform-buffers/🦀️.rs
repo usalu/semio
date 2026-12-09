@@ -294,7 +294,7 @@ pub async fn db_io_copy_observed_text(mut reservation: DbIoDriverReservation, so
 pub enum DbIoBackendKind {
     Memory,
     Filesystem,
-    Sqlite,
+    Log,
     Postgres,
     Neo4j,
 }

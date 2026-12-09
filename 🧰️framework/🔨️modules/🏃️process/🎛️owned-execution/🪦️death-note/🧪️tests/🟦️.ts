@@ -1,13 +1,13 @@
 /** 🪦️ Contract: a child that dies from a signal nobody here sent leaves its reason behind, in both languages: the signal, its last stderr lines (or the plain statement that it wrote none) and, on macOS, the crash report the operating system wrote for exactly that pid.
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
-import {mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {mkdtempSync,readdirSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {deathCauseV1,findCrashReportV1,killReasonKindV1,killRecordLineV1,killSenderV1,killSendersBetweenV1,ownedDeathNoteV1,recordKillV1,recordStopRequestV1,stopRequestSenderV1,wardenKillSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
+import {deathCauseV1,findCrashReportV1,formatKillJournalV1,killJournalNotesV1,killJournalV1,stopRequestDirectoryV1,killReasonKindV1,killRecordLineV1,killSenderV1,killSendersBetweenV1,ownedDeathNoteSignalV1,ownedDeathNoteV1,recordKillV1,recordStopRequestV1,stopRequestSenderV1,wardenKillSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
 import {ownedKillRecorderV1} from "../../../🪓️termination/🟦️.ts";
 import {runOwnedCommand} from "../../🟦️.ts";
 
@@ -142,4 +142,62 @@ test("every signal an owned command sends leaves one record through the recorder
  ownedKillRecorderV1("cargo",()=>"timeout 5000ms",()=>undefined,input=>{rows.push(input);return undefined;})({pid:4711},"SIGTERM");
  expect(rows).toEqual([{reason:"timeout 5000ms",target:4711,signal:"SIGTERM"}]);
  for(const [reason,kind] of [["cancelled","cancellation"],["deadline","deadline"],["timeout 5 ms","timeout"],["SIGTERM","interrupt"],["host warden cancel","warden-cancel"],["lease revoked","lease-revoke"],["owner exited","parent-exit"],["whatever","other"]] as const)expect(killReasonKindV1(reason),reason).toBe(kind);
+});
+
+const journalHere=(name:string)=>fileURLToPath(new URL("./🧫️kill-journal/"+name,import.meta.url));
+
+test("the kill journal lines are the same in TypeScript and the Python oracle for every case, in both languages",()=>{
+ const cases=JSON.parse(readFileSync(journalHere("cases.json"),"utf8")) as {language:"en"|"de";now:number;limit:number;rows:Parameters<typeof formatKillJournalV1>[1]}[],expected=JSON.parse(readFileSync(journalHere("expected.json"),"utf8")) as string[][];
+ const python=["python3","python"].find(name=>spawnSync(name,["-c","pass"]).status===0),oracle=python?JSON.parse(spawnSync(python,["-I","-X","utf8",journalHere("🐍️.py"),journalHere("cases.json"),fileURLToPath(new URL("../🧬️schema/🔣️.json",import.meta.url))],{encoding:"utf8"}).stdout) as string[][]:expected;
+ expect(oracle).toEqual(expected);
+ expect(cases.map(row=>formatKillJournalV1(row.language,row.rows,row.now,row.limit))).toEqual(expected);
+});
+
+test("the journal keeps the signals of a whole day, newest first, and names the sender of a death nobody reported",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"kill-journal-")),now=1_000_000_000_000,hour=3_600_000;
+ try{
+  recordKillV1({reason:"warden-cancel 2865.51a77536 danger/swap-ceiling bun-eval root 2865",target:2865,signal:"SIGKILL"},directory,now-20*hour);
+  recordKillV1({reason:"deadline",target:-4711,signal:"SIGTERM"},directory,now-hour);
+  recordStopRequestV1("repo service host stop",directory,now-5_000);
+  const rows=killJournalV1(directory,now);
+  expect(rows.map(row=>row.target)).toEqual([-4711,2865]);
+  expect(formatKillJournalV1("en",rows,now)[0]).toContain("2 signal(s)");
+  recordKillV1({reason:"cancellation",target:7,signal:"SIGINT"},directory,now);
+  expect(killJournalV1(directory,now+5*hour).map(row=>row.target),"a record of 25 h ago is no longer read, one of 6 h stays").toEqual([7,-4711]);
+  expect(readdirSync(directory)).toHaveLength(4);
+  recordKillV1({reason:"cancellation",target:8,signal:"SIGINT"},directory,now+5*hour);
+  expect(readdirSync(directory),"the next write removes the record older than a day").toHaveLength(4);
+  expect(killJournalV1(directory,now+5*hour).map(row=>row.target)).toEqual([8,7,-4711]);
+  expect(killJournalV1(join(directory,"none"),now)).toEqual([]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a pause is journaled (a stopped process looks like a hang) and the continue that follows it is not",()=>{
+ expect(["SIGKILL","SIGTERM","SIGINT","SIGHUP","SIGSTOP"].map(killJournalNotesV1)).toEqual([true,true,true,true,true]);
+ expect(killJournalNotesV1("SIGCONT")).toBe(false);
+});
+
+test("a death note is read back to its signal in both languages, whoever ended the child, and no other text is",()=>{
+ const base={label:"a/b.ts",pid:7,status:null as number|null,stderrTail:"oops"};
+ const warden={alarm:"7.ab@1",action:"cancel",reason:"danger",trigger:"swap-churn",text:{en:"[warden] cancelled",de:"[Wächter] abgebrochen"}};
+ for(const [facts,signal] of [[{...base,signal:"SIGKILL"},"SIGKILL"],[{...base,signal:"SIGTERM",sender:"repo land (pid 3)"},"SIGTERM"],[{...base,signal:"SIGKILL",warden},"SIGKILL"],[{...base,signal:"SIGSEGV"},"SIGSEGV"]] as const){
+  const [en,de]=ownedDeathNoteV1(facts).split("\n");
+  expect(ownedDeathNoteSignalV1(en!)).toBe(signal);expect(ownedDeathNoteSignalV1(de!)).toBe(signal);
+  expect(ownedDeathNoteSignalV1("failed (fail) a test | "+en+" | tail")).toBe(signal);
+ }
+ expect(ownedDeathNoteSignalV1("failed (fail) harness runs a file | expected 0 received 1")).toBeUndefined();
+ expect(ownedDeathNoteSignalV1("")).toBeUndefined();
+});
+
+test("the kill journal is resolved alike by every writer and reader, whatever their TMPDIR, and survives the wipe of the temporary directory (2026-12-07: the journal of 786 signals read 0)",()=>{
+ const state=mkdtempSync(join(tmpdir(),"journal-state-")),tmpA=mkdtempSync(join(tmpdir(),"journal-tmp-a-")),tmpB=mkdtempSync(join(tmpdir(),"journal-tmp-b-")),now=1_000_000_000_000;
+ try{
+  const writer={SEMIO_HOST_CAPACITY_DIRECTORY:state,TMPDIR:tmpA},reader={SEMIO_HOST_CAPACITY_DIRECTORY:state,TMPDIR:tmpB};
+  expect(stopRequestDirectoryV1(writer)).toBe(stopRequestDirectoryV1(reader));
+  expect(stopRequestDirectoryV1(writer).startsWith(tmpA)).toBe(false);
+  recordKillV1({reason:"orphaned drain of superseded snapshot",target:66267,signal:"SIGKILL"},stopRequestDirectoryV1(writer),now-1000);
+  rmSync(join(tmpA,"semio-repo"),{recursive:true,force:true});rmSync(tmpA,{recursive:true,force:true});
+  expect(killJournalV1(stopRequestDirectoryV1(reader),now).map(row=>row.target)).toEqual([66267]);
+  expect(stopRequestDirectoryV1({TMPDIR:"/x"})).toBe(stopRequestDirectoryV1({TMPDIR:"/y"}));
+ }finally{for(const path of [state,tmpA,tmpB])rmSync(path,{recursive:true,force:true});}
 });

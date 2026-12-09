@@ -11,7 +11,8 @@
     "canvasPointerMove",
     "canvasPointerUp",
     "canvasDragOver",
-    "canvasDragLeave"
+    "canvasDragLeave",
+    "canvasDrop"
   ],
   "commands": [
     "addFrame",
@@ -19,7 +20,6 @@
     "patchPage",
     "patchFrame",
     "patchDocument",
-    "canvasDrop",
     "translateSelection",
     "rotateSelection",
     "scaleSelection",

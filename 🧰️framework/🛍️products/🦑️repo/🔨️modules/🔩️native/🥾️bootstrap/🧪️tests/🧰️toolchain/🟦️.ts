@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, readdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import Ajv from "ajv";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -12,6 +12,7 @@ import writers from "./rustup-writers.json" with {type:"json"};
 import attempts from "./rustup-attempts.json" with {type:"json"};
 import {Database} from "bun:sqlite";
 import bootstrapSchema from "../../🧬️schema/🔣️.json";
+import { readySourceTransientV1 } from "../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts";
 import { nativeBootstrapCommandV1 } from "../../🟦️.ts";
 import { nativeTemporaryPlanV1, withNativeTemporaryDirectoryV1, type NativeTemporaryPortV1 } from "../../📁️temporary/🟦️.ts";
 const semver:{gte(actual:string,required:string):boolean;eq(actual:string,required:string):boolean}=createRequire(import.meta.url)("semver");
@@ -24,6 +25,8 @@ if (!output) throw Error("Bootstrap toolchain tests require SEMIO_TEST_ARTIFACT_
 const generated = resolve(output, `bt-${process.pid}`);
 mkdirSync(generated, { recursive: true });
 const pins = resolve(import.meta.dir,"../../🧬️schema/🔣️.json");
+const pinnedToolchain = (Bun.TOML.parse(readFileSync(join(root, "rust-toolchain.toml"), "utf8")) as {toolchain: {channel: string; profile?: string; components?: string[]; targets?: string[]}}).toolchain;
+const pinnedInstallArguments = ["toolchain", "install", pinnedToolchain.channel, ...(pinnedToolchain.profile ? ["--profile", pinnedToolchain.profile] : []), ...(pinnedToolchain.components ?? []).flatMap(item => ["-c", item]), ...(pinnedToolchain.targets ?? []).flatMap(item => ["-t", item]), "--no-self-update"];
 const body = (name: string, next: string) => bootstrap.slice(bootstrap.indexOf(name + "() {"), bootstrap.indexOf(next + "() {"));
 const linuxHost = (name: string): string => {
   const directory = join(generated, name);
@@ -381,8 +384,38 @@ ensure_rust_toolchain
   expect(result.status, result.stderr).toBe(0);
   const actual = readFileSync(args, "utf8").trim().split("\n");
   for (const argument of corpus.rustupRequiredArguments) expect(actual).toContain(argument);
-  expect(readFileSync(toolchainArgs, "utf8").trim().split("\n")).toEqual(corpus.rustupToolchainArguments);
+  expect(readFileSync(toolchainArgs, "utf8").trim().split("\n")).toEqual(pinnedInstallArguments);
   expect(bootstrap).toContain("unset RUSTUP_TOOLCHAIN");
+});
+
+test("Rust bootstrap installs the pinned toolchain by name, so a machine without a rustup default never has to choose one", () => {
+  const script = body("rust_toolchain_install_arguments", "install_rustup_toolchain_with_receipt") + `
+log() { printf '%s\\n' "$*" >&2; }
+cd "$REPO_ROOT" || exit 117
+rust_toolchain_install_arguments
+`;
+  const result = execute(script, { REPO_ROOT: root });
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout.trim().split("\n")).toEqual(pinnedInstallArguments);
+  expect(bootstrap).toContain('rustup "${install[@]}"');
+  expect(bootstrap).not.toContain("rustup toolchain install --no-self-update");
+});
+
+test("Rust bootstrap waits on a checkout that has no toolchain file yet and names it as a source-level fault", () => {
+  const empty = join(generated, "no-toolchain-file");
+  mkdirSync(empty, { recursive: true });
+  const script = body("rust_toolchain_install_arguments", "install_rustup_toolchain_with_receipt") + `
+log() { printf '%s\\n' "$*" >&2; }
+rustup() { echo "rustup must not run" >&2; return 99; }
+cd "$REPO_ROOT" || exit 117
+rust_toolchain_install_arguments
+`;
+  const result = execute(script, { REPO_ROOT: empty });
+  expect(result.status).toBe(1);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toContain("ENOENT: no such file or directory, stat '");
+  expect(result.stderr).not.toContain("must not run");
+  expect(readySourceTransientV1([result.stderr.trim().split("\n")[0]!], realpathSync(empty))).toBe(true);
 });
 
 test("Rust bootstrap replaces an installed rustup whose version is not the pin, and keeps one that is",()=>{
@@ -459,7 +492,7 @@ Ensure-RustToolchain -repoRoot $env:REPO_ROOT
     expect(performance.now()-waiting).toBeGreaterThanOrEqual(writers.timeoutSeconds*1000-100);
   }finally{writeFileSync(release,"");}
   await until(()=>existsSync(done));
-  expect(readFileSync(done,"utf8").trim().split(/\s+/u)).toEqual(corpus.rustupToolchainArguments);
+  expect(readFileSync(done,"utf8").trim().split(/\s+/u)).toEqual(pinnedInstallArguments);
   expect(await settled(start(writers.second))).toBe(0);
 },45000);
 
@@ -470,11 +503,9 @@ test("Windows Rust bootstrap keeps profiles and the pinned installer untouched",
   expect(installer).toBeDefined();
   for (const argument of corpus.rustupRequiredArguments) expect(installer).toContain(argument);
   expect(windows).toContain("Remove-Item Env:RUSTUP_TOOLCHAIN -ErrorAction SilentlyContinue");
-  const toolchain = native.match(/String\.IsNullOrEmpty\(retire\) \? "([^"]+)"/u)?.[1];
-  expect(toolchain).toBeDefined();
-  const args = toolchain?.split(/\s+/u);
-  expect(new Ajv().validate({ type: "array", items: { type: "string" } }, args)).toBe(true);
-  expect(args).toEqual(corpus.rustupToolchainArguments);
+  expect(native).toContain('String.IsNullOrEmpty(retire) ? install : "toolchain uninstall "');
+  expect(windows).toContain("Get-RustToolchainInstallArguments -repoRoot $repoRoot");
+  expect(windows).not.toContain('"toolchain install --no-self-update"');
   expect(windows).toContain('Get-FirstCommandPath @("uvx.exe")');
   expect(windows).toContain(".definitions.WindowsNodeInstallation.const");
   expect(windows).toContain("Join-Path $Directory $Policy.npm");
@@ -488,7 +519,7 @@ test("Windows Rust bootstrap keeps profiles and the pinned installer untouched",
 
 test("container graphics has a Vulkan loader and software ICD", () => {
   const dockerfile = readFileSync(join(root, ".devcontainer/Dockerfile"), "utf8");
-  const install = dockerfile.match(/RUN apt-get update && apt-get install -y --no-install-recommends ([\s\S]*?)&& apt-get clean/u)?.[1];
+  const install = dockerfile.match(/RUN apt-get\b[^\n]*\bupdate\b[\s\\]*&&\s*apt-get\b[^\n]*\binstall -y --no-install-recommends([\s\S]*?)&&\s*apt-get clean/u)?.[1];
   expect(install).toBeDefined();
   const packages = install!.replaceAll("\\", "").split(/\s+/u).filter(Boolean);
   for (const required of corpus.imageRequiredPackages) {
@@ -749,6 +780,7 @@ test("a fresh Unix checkout synchronizes scopes before workspace setup and prese
   const harness = boot + `
 BOOTSTRAP_REPO=repo
 verified_repo() { printf repo; }
+ensure_launcher() { :; }
 log() { :; }
 repo() {
   printf '%s\\n' "$*" >> "$SEMIO_TEST_REPO_LOG"
@@ -756,18 +788,24 @@ repo() {
 }
 repo_bootstrap
 `;
-  const commands = ["run repo-mcp:install","--help","dependencies sync --all","run workspace:setup","run @semio-tech/repo-developer-tools:setup-debugger"];
+  const commands = ["dependencies ensure","run repo-mcp:install","--help","dependencies sync --all","run workspace:setup","run @semio-tech/repo-developer-tools:setup-debugger"];
+  writeFileSync(log,"");
+  const installOnly = execute(harness,{LOCAL_BIN:generated,REPO_ROOT:generated,SEMIO_TEST_REPO_LOG:log,SEMIO_TEST_SYNC_EXIT:"37",SKIP_REPO_BOOTSTRAP:"0",REPO_BOOTSTRAP_INSTALL_ONLY:"1"});
+  expect(installOnly.status,installOnly.stderr).toBe(0);
+  expect(readFileSync(log,"utf8").trim().split("\n"),"the install-only mode of the ready stage `native` stops after the verified native command").toEqual(commands.slice(0,3));
   for (const exit of [0,37]) {
     writeFileSync(log,"");
     const result = execute(harness,{LOCAL_BIN:generated,REPO_ROOT:generated,SEMIO_TEST_REPO_LOG:log,SEMIO_TEST_SYNC_EXIT:String(exit),SKIP_REPO_BOOTSTRAP:"0"});
     expect(result.status,result.stderr).toBe(exit);
-    expect(readFileSync(log,"utf8").trim().split("\n")).toEqual(exit===0?commands:commands.slice(0,3));
+    expect(readFileSync(log,"utf8").trim().split("\n")).toEqual(exit===0?commands:commands.slice(0,4));
   }
 });
 
-test("Windows bootstrap synchronizes scopes before workspace setup", () => {
+test("Windows bootstrap ensures the dependencies before the first repo run and synchronizes scopes before workspace setup", () => {
   const windows = readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1"),"utf8");
   const commands = ['"run", "repo-mcp:install"','"dependencies", "sync", "--all"','"run", "workspace:setup"'].map(command=>windows.indexOf(command));
+  expect(windows.indexOf('"dependencies", "ensure"')).toBeGreaterThanOrEqual(0);
+  expect(windows.indexOf('"dependencies", "ensure"')).toBeLessThan(commands[0]!);
   expect(commands[0]).toBeGreaterThanOrEqual(0);
   expect(commands[1]).toBeGreaterThan(commands[0]!);
   expect(commands[2]).toBeGreaterThan(commands[1]!);
@@ -862,6 +900,43 @@ ensure_dotnet
   expect(result.status, result.stderr).toBe(0);
   expect(result.stderr).not.toContain("pin called");
   expect(readFileSync(join(local, "dotnet"), "utf8")).toContain("--list-sdks");
+});
+
+test("a missing global.json is diagnosed as an incomplete source tree without a sed error", () => {
+  const empty = join(generated, "dotnet-no-pin");
+  mkdirSync(empty, { recursive: true });
+  const result = execute(body("dotnet_sdk_pin", "link_user_tool") + `
+log() { printf '%s\\n' "$*" >&2; }
+pin_row() { printf 'pin called\\n' >&2; return 1; }
+ensure_dotnet
+`, { REPO_ROOT: empty, HOME: join(generated, "dotnet-no-pin-home"), LOCAL_BIN: join(generated, "dotnet-no-pin-local"), PATH: "/usr/bin:/bin" });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("global.json is missing or unreadable");
+  expect(result.stderr).not.toContain("sed:");
+  expect(result.stderr).not.toContain("pin called");
+});
+
+test("the .NET installer is retried with diagnostics before provisioning fails", () => {
+  const directory = join(generated, "dotnet-retry");
+  const local = join(directory, "local"), counter = join(directory, "count"), installer = join(directory, "dotnet-install.sh");
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(installer, `#!/bin/bash\nn=$(($(cat "$SEMIO_TEST_COUNT" 2>/dev/null || echo 0) + 1))\nprintf '%s' "$n" > "$SEMIO_TEST_COUNT"\n[ "$n" -ge "$SEMIO_TEST_SUCCEED_AT" ] || exit 1\nmkdir -p "$DOTNET_ROOT"\nprintf '#!/bin/sh\\n' > "$DOTNET_ROOT/dotnet"\nchmod 755 "$DOTNET_ROOT/dotnet"\n`, { mode: 0o755 });
+  const run = (succeedAt: string) => execute(body("dotnet_sdk_pin", "link_user_tool") + `
+log() { printf '%s\\n' "$*" >&2; }
+pin_row() { printf 'row'; }
+fetch_pinned() { cp "$SEMIO_TEST_INSTALLER" "$2"; }
+provide_curl() { return 0; }
+provide_tar_gzip() { return 0; }
+ensure_dotnet
+`, { REPO_ROOT: root, HOME: join(directory, "home"), DOTNET_ROOT: join(directory, "root"), LOCAL_BIN: local, PATH: "/usr/bin:/bin", SEMIO_DOTNET_BACKOFF: "0", SEMIO_TEST_INSTALLER: installer, SEMIO_TEST_COUNT: counter, SEMIO_TEST_SUCCEED_AT: succeedAt });
+  const recovered = run("3");
+  expect(recovered.status, recovered.stderr).toBe(0);
+  expect(recovered.stderr).toContain("install attempt 2 failed (arch ");
+  expect(existsSync(join(local, "dotnet"))).toBe(true);
+  writeFileSync(counter, "0");
+  const exhausted = run("99");
+  expect(exhausted.status).toBe(1);
+  expect(readFileSync(counter, "utf8")).toBe("3");
 });
 
 test("Rust commands already on PATH are linked into the local bin", () => {

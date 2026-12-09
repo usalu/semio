@@ -1,0 +1,541 @@
+{
+ "project": "app",
+ "target": "run",
+ "root": "pkg/app",
+ "mode": "prototype",
+ "cases": [
+  {
+   "name": "native-script-with-environment-and-arguments",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}",
+     "env": {
+      "A": "1"
+     }
+    },
+    "outputs": [
+     "{projectRoot}/out"
+    ],
+    "configurations": {
+     "prototype": {
+      "execution": {
+       "env": {
+        "B": "2"
+       }
+      }
+     }
+    }
+   },
+   "configuration": "prototype",
+   "explicit": true,
+   "args": [
+    "--x"
+   ],
+   "step": {
+    "argv": [
+     "./run.ts",
+     "go",
+     "--x"
+    ],
+    "cwd": "pkg/app",
+    "env": {
+     "A": "1",
+     "B": "2",
+     "SEMIO_BUILD_MODE": "prototype",
+     "SEMIO_TASK_CONFIGURATION": "prototype",
+     "SEMIO_TASK_PROJECT": "app",
+     "SEMIO_TASK_TARGET": "run",
+     "SEMIO_BUILD_TOOL": "semio"
+    }
+   }
+  },
+  {
+   "name": "dependency-receives-no-arguments",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}"
+    }
+   },
+   "explicit": false,
+   "args": [
+    "--x"
+   ],
+   "step": {
+    "argv": [
+     "./run.ts",
+     "go"
+    ],
+    "cwd": "pkg/app",
+    "env": {}
+   }
+  },
+  {
+   "name": "default-arguments-precede-forwarded",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}",
+     "args": [
+      "--d"
+     ]
+    }
+   },
+   "explicit": true,
+   "args": [
+    "--x"
+   ],
+   "step": {
+    "argv": [
+     "./run.ts",
+     "go",
+     "--d",
+     "--x"
+    ],
+    "cwd": "pkg/app",
+    "env": {}
+   }
+  },
+  {
+   "name": "forward-all-args-false-drops-all-arguments",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}",
+     "args": [
+      "--d"
+     ],
+     "forwardAllArgs": false
+    }
+   },
+   "explicit": true,
+   "args": [
+    "--x"
+   ],
+   "step": {
+    "argv": [
+     "./run.ts",
+     "go"
+    ],
+    "cwd": "pkg/app",
+    "env": {}
+   }
+  },
+  {
+   "name": "noop-runs-nothing",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "noop"
+    }
+   },
+   "explicit": true,
+   "args": [],
+   "skip": true
+  },
+  {
+   "name": "cached-task",
+   "definition": {
+    "cache": true,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}"
+    }
+   },
+   "refusal": {
+    "executor": "command",
+    "reason": "cached"
+   }
+  },
+  {
+   "name": "undeclared-cache",
+   "definition": {
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}"
+    }
+   },
+   "refusal": {
+    "executor": "command",
+    "reason": "cached"
+   }
+  },
+  {
+   "name": "continuous",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}"
+    },
+    "continuous": true
+   },
+   "refusal": {
+    "executor": "continuous",
+    "reason": "executor"
+   }
+  },
+  {
+   "name": "program-runs-as-itself-with-its-own-working-directory",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "pkg/app",
+     "program": "cargo",
+     "args": [
+      "build"
+     ]
+    }
+   },
+   "explicit": true,
+   "args": [
+    "--x"
+   ],
+   "step": {
+    "program": "cargo",
+    "argv": [
+     "build",
+     "--x"
+    ],
+    "cwd": "pkg/app",
+    "env": {
+     "SEMIO_BUILD_TOOL": "semio",
+     "SEMIO_TASK_PROJECT": "app"
+    }
+   }
+  },
+  {
+   "name": "program-in-the-workspace-root-ignores-forward-all-args-and-skips-arguments-of-dependencies",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "program": "cargo",
+     "args": [
+      "check"
+     ],
+     "forwardAllArgs": false
+    }
+   },
+   "explicit": false,
+   "args": [
+    "--x"
+   ],
+   "step": {
+    "program": "cargo",
+    "argv": [
+     "check"
+    ],
+    "cwd": ".",
+    "env": {
+     "SEMIO_TASK_TARGET": "run"
+    }
+   }
+  },
+  {
+   "name": "program-outside-the-workspace",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "program": "cargo",
+     "cwd": "../..",
+     "kind": "command"
+    }
+   },
+   "refusal": {
+    "executor": "command",
+    "reason": "directory"
+   }
+  },
+  {
+   "name": "commands",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}",
+     "commands": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "refusal": {
+    "executor": "commands",
+    "reason": "executor"
+   }
+  },
+  {
+   "name": "native-owner-command",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}",
+     "nativeOwnerCommand": {
+      "kind": "native-owner-command"
+     }
+    }
+   },
+   "refusal": {
+    "executor": "native-owner-command",
+    "reason": "executor"
+   }
+  },
+  {
+   "name": "ready-when",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}",
+     "readyWhen": {
+      "printed": "x"
+     }
+    }
+   },
+   "refusal": {
+    "executor": "ready-when",
+    "reason": "executor"
+   }
+  },
+  {
+   "name": "owner-arguments",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}",
+     "ownerArguments": true
+    }
+   },
+   "refusal": {
+    "executor": "owner-arguments",
+    "reason": "executor"
+   }
+  },
+  {
+   "name": "orchestration",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}"
+    },
+    "metadata": {
+     "semio": {
+      "execution": {
+       "kind": "orchestration"
+      }
+     }
+    }
+   },
+   "refusal": {
+    "executor": "orchestration",
+    "reason": "executor"
+   }
+  },
+  {
+   "name": "rust-unit",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}"
+    },
+    "metadata": {
+     "semio": {
+      "rustUnit": {
+       "version": 1
+      }
+     }
+    }
+   },
+   "refusal": {
+    "executor": "rust-unit",
+    "reason": "executor"
+   }
+  },
+  {
+   "name": "shell-command",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "echo hi",
+     "cwd": "{projectRoot}"
+    }
+   },
+   "refusal": {
+    "executor": "command (shell)",
+    "reason": "executor"
+   }
+  },
+  {
+   "name": "store-receipt",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}"
+    },
+    "outputs": [
+     "{projectRoot}/.🧾️store/run.json"
+    ]
+   },
+   "refusal": {
+    "executor": "command",
+    "reason": "receipt"
+   }
+  },
+  {
+   "name": "cargo-directory",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}",
+     "env": {
+      "CARGO_TARGET_DIR": "t"
+     }
+    }
+   },
+   "refusal": {
+    "executor": "command",
+    "reason": "cargo"
+   }
+  },
+  {
+   "name": "configuration-beyond-the-environment",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}"
+    },
+    "configurations": {
+     "prototype": {
+      "execution": {
+       "env": {
+        "B": "2"
+       },
+       "args": [
+        "x"
+       ]
+      }
+     }
+    }
+   },
+   "configuration": "prototype",
+   "refusal": {
+    "executor": "command",
+    "reason": "configuration"
+   }
+  },
+  {
+   "name": "forwarded-to-dependencies",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{projectRoot}"
+    },
+    "dependsOn": [
+     {
+      "target": "x",
+      "params": "forward"
+     }
+    ]
+   },
+   "explicit": true,
+   "args": [
+    "--x"
+   ],
+   "refusal": {
+    "executor": "command",
+    "reason": "forwarded"
+   }
+  },
+  {
+   "name": "unresolved-directory-token",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "{options.dir}"
+    }
+   },
+   "refusal": {
+    "executor": "command",
+    "reason": "directory"
+   }
+  },
+  {
+   "name": "directory-outside-the-workspace",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./run.ts go",
+     "cwd": "../.."
+    }
+   },
+   "refusal": {
+    "executor": "command",
+    "reason": "directory"
+   }
+  },
+  {
+   "name": "missing-script",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "command",
+     "command": "repo ./missing.ts",
+     "cwd": "{projectRoot}"
+    }
+   },
+   "refusal": {
+    "executor": "command",
+    "reason": "script"
+   }
+  },
+  {
+   "name": "unknown-kind",
+   "definition": {
+    "cache": false,
+    "execution": {
+     "kind": "weird"
+    }
+   },
+   "refusal": {
+    "executor": "weird",
+    "reason": "executor"
+   }
+  }
+ ]
+}

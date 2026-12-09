@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "accept": { "suffix": ".json", "hidden": false },
+  "scenarios": [
+    { "name": "a new journal file is noticed", "depth": 0, "setup": [], "steps": [{ "write": "a.json" }], "notified": true },
+    { "name": "a temporary file is ignored", "depth": 0, "setup": [], "steps": [{ "write": ".a.json.tmp" }, { "write": "note.txt" }], "notified": false },
+    { "name": "a hidden journal file is ignored", "depth": 0, "setup": [], "steps": [{ "write": ".a.json" }], "notified": false },
+    { "name": "a changed file is noticed", "depth": 0, "setup": [{ "write": "a.json", "text": "1" }], "steps": [{ "write": "a.json", "text": "22" }], "notified": true },
+    { "name": "a removed file is noticed", "depth": 0, "setup": [{ "write": "a.json" }], "steps": [{ "remove": "a.json" }], "notified": true },
+    { "name": "a file in a new nested folder within depth is noticed", "depth": 2, "setup": [], "steps": [{ "mkdir": "x/y" }, { "write": "x/y/t.json" }], "notified": true },
+    { "name": "a file below the depth is not noticed", "depth": 1, "setup": [{ "mkdir": "x/y" }], "steps": [{ "write": "x/y/t.json" }], "notified": false },
+    { "name": "a whole folder moved in is noticed", "depth": 2, "setup": [], "steps": [{ "stage": "s/t.json", "move": "s", "to": "x" }], "notified": true }
+  ]
+}

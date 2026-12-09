@@ -6,7 +6,7 @@
  * undeclared member and an unknown tag.
  * @see ../../📇️registry/🧬️contract/🟦️.ts
  * @see ../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️30/NON-DESTRUCTIVE-HISTORY-EDITING/🧪️s2-norm-ts-twins.ts */
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type Ajv from "ajv";
@@ -97,7 +97,7 @@ export const encode = (schemas: Schemas, value: Json, node: Schema, base: Schema
 //#endregion 🔤️Spelling
 
 //#region 🗂️Corpus
-interface Wire { readonly path: string; readonly text: string; readonly role: "mutation" | "snapshot" | "diff"; readonly negative: boolean }
+interface Wire { readonly path: string; readonly role: "mutation" | "snapshot" | "diff"; readonly negative: boolean }
 const bundles = (directory: string): string[] =>
   existsSync(join(directory, "🔣️.mutation.json")) ? [directory] : existsSync(directory) ? readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap((entry) => bundles(join(directory, entry.name))) : [];
 /** 🚫️ A negative witness (design §11): its committed outcome refuses the payload with `mutation.invariant`, so its leaf schema must too. */
@@ -112,8 +112,7 @@ const wires = (subset: string): Wire[] =>
       { path: join(bundle, "🔣️.mutation.json"), role: "mutation" as const, negative: negativeWitness(bundle) },
       ...["before", "after"].map((role) => ({ path: join(bundle, `🔣️.${role}.json`), role: "snapshot" as const, negative: false })).filter((wire) => existsSync(wire.path)),
       ...[{ path: join(bundle, "🔣️.diff.json"), role: "diff" as const, negative: false }].filter((wire) => existsSync(wire.path)),
-    ])
-    .map((wire) => ({ ...wire, text: readFileSync(wire.path, "utf8") }));
+    ]);
 
 const foreignSchemas = (schemas: Schemas, ajv: Ajv): void => {
   const scopes = Object.values(read(CATALOG).scopes as Record<string, { path: string; formats: Record<string, string> }>);
@@ -156,19 +155,15 @@ const artifacts = readdirSync(ARTIFACTS, { withFileTypes: true })
   .sort();
 
 interface Setup {
-  readonly artifact: string;
-  readonly subset: string;
   readonly schemas: Schemas;
   readonly twins: Readonly<Record<Wire["role"], NormWireReader<unknown>>>;
   readonly oracles: Readonly<Record<Wire["role"], (value: unknown) => unknown>>;
   readonly roots: Readonly<Record<Wire["role"], Schema>>;
   readonly external: boolean;
-  readonly corpus: readonly Wire[];
 }
 
-/** 🧰️ One artifact's oracle, twins and committed corpus, built before any test registers. */
-const setup = async (artifact: string): Promise<Setup> => {
-  const subset = join(ARTIFACTS, artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any");
+/** 🧰️ Builds the wire validators for one artifact's tests. */
+const setup = async (subset: string): Promise<Setup> => {
   const schema = join(subset, "🧬️schema");
   const aggregate = read(join(schema, "🧬️mutations/🔣️.json"));
   const snapshot = read(join(schema, "📸️snapshot/🔣️.json"));
@@ -185,8 +180,6 @@ const setup = async (artifact: string): Promise<Setup> => {
   }
   foreignSchemas(schemas, ajv);
   return {
-    artifact,
-    subset,
     schemas,
     twins: {
       mutation: (await import(join(schema, "🧬️mutations/🟦️.ts")))[`parse${aggregate.title}`],
@@ -196,16 +189,20 @@ const setup = async (artifact: string): Promise<Setup> => {
     oracles: { mutation: ajv.getSchema(aggregate.$id)!, snapshot: ajv.getSchema(snapshot.$id)!, diff: ajv.getSchema(diff.$id)! },
     roots: { mutation: aggregate, snapshot, diff },
     external: (aggregate.oneOf as Schema[]).every((branch) => branch.properties && Object.keys(branch.properties).length === 1),
-    corpus: wires(subset),
   };
 };
-export const setups = await Promise.all(artifacts.map(setup));
 
 describe("norm wire twins", () => {
-  test("cover all fifteen artifacts", () => expect(setups).toHaveLength(15));
-  for (const { artifact, subset, schemas, twins, oracles, roots, external, corpus } of setups) {
+  test("cover all fifteen artifacts", () => expect(artifacts).toHaveLength(15));
+  for (const artifact of artifacts) {
+    const subset = join(ARTIFACTS, artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any");
+    const corpus = wires(subset);
     describe(artifact, () => {
+      let configured: Setup | undefined;
+      beforeAll(async () => { configured = await setup(subset); });
+      afterAll(() => { configured = undefined; });
       test("commits a corpus with every role and a twin per role", () => {
+        const { twins } = configured!;
         expect(corpus.some((wire) => wire.role === "mutation")).toBe(true);
         expect(corpus.some((wire) => wire.role === "snapshot")).toBe(true);
         expect(corpus.some((wire) => wire.role === "diff")).toBe(true);
@@ -215,13 +212,15 @@ describe("norm wire twins", () => {
       });
       for (const wire of corpus) {
         test(wire.path.slice(subset.length + 1), () => {
-          const value = JSON.parse(wire.text) as Json;
+          const { schemas, twins, oracles, roots, external } = configured!;
+          const text = readFileSync(wire.path, "utf8");
+          const value = JSON.parse(text) as Json;
           const admitted = oracles[wire.role](value) === true;
           expect(admitted).toBe(!wire.negative);
           expect(refuses(twins[wire.role], value)).toBe(!admitted);
           if (!admitted) return;
           const parsed = twins[wire.role](value) as Json;
-          expect(`${encode(schemas, parsed, roots[wire.role], roots[wire.role])}\n` === wire.text, `canonical wire bytes differ: ${wire.path}`).toBe(true);
+          expect(`${encode(schemas, parsed, roots[wire.role], roots[wire.role])}\n` === text, `canonical wire bytes differ: ${wire.path}`).toBe(true);
           const broken = splice(value, wire.role === "mutation" && external);
           expect(oracles[wire.role](broken)).toBe(false);
           expect(refuses(twins[wire.role], broken)).toBe(true);

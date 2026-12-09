@@ -152,6 +152,12 @@ test("the worker identifies an accounted terminal Poll and retains its exact sou
       expect(actor.transport.takeTerminalActorFailure(error, { ...activation })).toBe(false);
       expect(actor.transport.takeTerminalActorFailure(error, activation)).toBe(kind === "semantic");
       expect(actor.transport.takeTerminalActorFailure(error, activation)).toBe(false);
+      if (kind === "semantic") {
+        const later = await actor.turn().then(() => undefined, (failure: Error) => failure);
+        expect(later?.message).toContain("actor-poll.terminal");
+        const frame = await actor.send({ kind: "frame", activationGeneration: 1n, frame: { kind: "Grant", actor: "a", budget: { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 }, envelopes: [] } }).then(() => undefined, (failure: Error) => failure);
+        expect(frame?.message).toContain("actor-poll.terminal");
+      }
       expect(actor.stock.liveSources).toBe(1);
       expect(actor.state.originalClosures.size).toBe(0);
       await actor.retire();

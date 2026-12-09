@@ -6,7 +6,7 @@ use semio_framework_value::ValueRefusalKind;
 #[derive(Clone,Copy,Debug,Default)]
 pub struct VectorSceneGrant { pub maximum_source_items:usize, pub maximum_depth:usize, pub maximum_copy_bytes:usize, pub maximum_capacity_bytes:usize, pub maximum_release_bytes:usize }
 /// 🧾️ Actual source visits and numeric ancestry backing effects, including refused turns.
-#[derive(Clone,Copy,Debug,Default)]
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
 pub struct VectorSceneReceipt { pub source_items:usize, pub copied_bytes:usize, pub retained_capacity_bytes:usize, pub released_bytes:usize }
 /// 🎨️ One style borrows its name while carrying only fixed-size presentation values.
 #[derive(Clone,Copy,Debug)]

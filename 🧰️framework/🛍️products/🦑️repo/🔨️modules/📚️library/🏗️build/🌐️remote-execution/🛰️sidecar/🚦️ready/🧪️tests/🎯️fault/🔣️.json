@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "name": "the internal error stays first although stack frames and progress rows follow it",
+      "lines": [
+        "[script] build:neutral-child · Running the neutral build child",
+        "[DATA] Fault detail / Fehlerdetail 7cf1d461 [{\"name\":\"Error\"}]",
+        "Internal error: Native Cargo owner preparation failed: Cargo workspace member has a duplicate name",
+        "      at membersPlan (/repo/a.ts:200:64)",
+        "      at async run (/repo/b.ts:54:9)",
+        "Bun v1.4.2 (macOS arm64)",
+        "repository:command failed with exit code 1"
+      ],
+      "fault": "Internal error: Native Cargo owner preparation failed: Cargo workspace member has a duplicate name"
+    },
+    {
+      "name": "a fault detail row ranks above a bare failed row",
+      "lines": ["build failed somewhere", "[DATA] Fault detail / Fehlerdetail 1 []"],
+      "fault": "[DATA] Fault detail / Fehlerdetail 1 []"
+    },
+    {
+      "name": "a log without any error row names no fault",
+      "lines": ["[script] build:neutral-child · Running", "all fine"],
+      "fault": null
+    }
+  ]
+}

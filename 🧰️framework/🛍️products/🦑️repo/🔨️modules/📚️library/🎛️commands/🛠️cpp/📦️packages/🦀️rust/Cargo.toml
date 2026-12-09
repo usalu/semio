@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-cpp"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native cpp workspace command: closed CMake command router"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-cpp"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

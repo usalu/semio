@@ -15,6 +15,7 @@ import {isHostCapacityV1} from "../../../../../../../../../../🔨️modules/�
 import {readBoundedRecordV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
 import {boundedLinesV1} from "../../../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { refuseBuildV1 } from "../../../../../📖️texts/🟦️.ts";
 
 type Env=Readonly<Record<string,string|undefined>>;
 type Ask=Readonly<{megabytes:number;minimumMegabytes?:number;floorMegabytes?:number;queuedSinceMs?:number;
@@ -30,8 +31,8 @@ const modulePath=protocol.workerModule.split("/");
 const moduleFile=fileURLToPath(new URL("../👷️worker.ts",import.meta.url));
 const implementationRoot=modulePath.reduce(directory=>dirname(directory),moduleFile);
 const registeredModule=moduleFile===join(implementationRoot,...modulePath);
-const refused=()=>Error("Native graph capacity unavailable. / Native Graphkapazität nicht verfügbar.");
-const resize=()=>Promise.reject(Error("The native graph owner must be readmitted to resize. / Für eine andere Graph-Zuteilung ist eine neue Zulassung nötig."));
+const refused=()=>refuseBuildV1("failed","resident.native-graph-capacity-unavailable");
+const resize=()=>Promise.reject(refuseBuildV1("invalid","resident.the-native-graph-owner-must-be-readmitted"));
 const valid=(name:"Ask"|"Ready"|"Started"|"Start",value:unknown)=>validateJsonSchemaSubset(graph.definitions[name],value,graph).length===0;
 
 /** 🏡 Reserves the native parent's paid capacity and issues one real graph worker through it. */
@@ -101,7 +102,7 @@ export async function reserveNativeSliceV1(ask:Ask,environment:Env):Promise<Rese
  })().catch(fail);
  child.once("close",(code,signal)=>{void output.finally(()=>{
   ended=true;ask.signal?.removeEventListener("abort",abort);
-  fail(Error("Native graph owner exited ("+(code??signal)+"). / Nativer Graph-Eigentümer beendet ("+(code??signal)+")."));
+  fail(refuseBuildV1("failed","resident.native-graph-owner-exited",{value:String((code??signal))}));
   stderr.end();
   proxy?.emit("exit",code,signal);proxy?.emit("disconnect");proxy?.emit("close");
   try{if(!proxy&&spool)removeScratchDirectoryV1(spool);}finally{closed.resolve();}

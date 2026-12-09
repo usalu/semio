@@ -1,9 +1,12 @@
 {
   "title": "Raster Plugin End To End",
   "emoji": "🖨️",
-  "status": "closed",
+  "status": "open",
   "description": "Get the 🖨️raster plugin (✏️s/🔌️plugins/🖨️raster) working end to end: the crate builds natively and for wasm32-wasip2, its tests and oracle fixtures pass, the descriptor is regenerated, and `bun run dev:raster` boots with every window rendering non-empty content, examples loading and switchable, and editor actions dispatching at runtime.",
   "summary": "Opened and verified the local Raster React preview for hands-on testing. The normal development launcher is rebuilding its descriptor emitter.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2819"
+  },
   "goal": "🎯runningframework🎯runningproducts🎯runningos🎯runnings",
   "sessions": [
     "⚪feae8329-6c36-42e3-88bd-6e53d7e1043a",
@@ -838,6 +841,17 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-hands-on-launch-2026-12-06.md"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-06 15:29:38",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4061a9d158ad69a5ebcf89805758cf11c1317c8f",
+      "prompt": "Goal session 2026-12-06: get the raster plugin working end to end, semio native, extremely performant and interactive. Close remaining gaps: normal dev launcher (dev:raster) boot, WGPU edited-session example switching, every window rendering, editor actions, performance of interactions.",
+      "llm": "opus-5-5",
+      "effort": "medium"
     }
   ]
 }

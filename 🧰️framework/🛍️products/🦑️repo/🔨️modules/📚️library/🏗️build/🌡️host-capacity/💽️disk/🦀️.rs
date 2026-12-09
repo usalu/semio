@@ -1,10 +1,11 @@
 //! ⏳️ Admits generic heavy children against the selected disk warden's current publication.
 
-use crate::repo_cli::{host_capacity, session_store};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_repo_fleet_status_readers::host_capacity;
 use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_repo_preflight::disk_admission::{format_bytes,notice_content,wait_live,Notice,Observation,Outcome,Progress,Volume,WaitRules};
 use serde_json::{Value,json};
-use super::status::fill;
+use semio_framework_repo_sealed_status::fill;
 use std::{ffi::OsStr, fs, io, path::{Path, PathBuf}, sync::LazyLock, time::{Duration,Instant}};
 
 #[path = "physical.rs"]
@@ -14,7 +15,7 @@ const ROOT: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/
 const POLICY_BYTES: &str = include_str!("../🧹️disk-watermark/🔣️.json");
 const SCHEMA_BYTES: &str = include_str!("../🧹️disk-watermark/🧬️schema/🔣️.json");
 static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(POLICY_BYTES).expect("authored disk-watermark policy"));
-pub(crate) static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA_BYTES).expect("authored disk-watermark schema"));
+pub static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA_BYTES).expect("authored disk-watermark schema"));
 
 fn number(row: &Value, name: &str) -> u64 { row[name].as_f64().unwrap_or_default() as u64 }
 
@@ -29,7 +30,18 @@ fn read_limit() -> usize {
     number(&host_capacity::SCHEMA["definitions"]["Limits"]["const"], "commandOutputBytes") as usize
 }
 
+/// 🔁️ Reads the publication again with bounded backoff while its atomic replacement is in flight, so only a lasting fault retains the controller.
 fn read_state(warden: &Path, now: u64) -> Result<Option<Value>, ()> {
+    let mut attempt = 0u32;
+    loop {
+        match read_state_once(warden, now) {
+            Err(()) if attempt < 8 => { attempt += 1; std::thread::sleep(Duration::from_millis(10 << attempt.min(5))); }
+            outcome => return outcome,
+        }
+    }
+}
+
+fn read_state_once(warden: &Path, now: u64) -> Result<Option<Value>, ()> {
     let path = POLICY["state"]["file"].as_str().ok_or(())?;
     let directory = match Workspace::new(warden) {
         Ok(directory) => directory,
@@ -46,7 +58,7 @@ fn read_state(warden: &Path, now: u64) -> Result<Option<Value>, ()> {
 }
 
 /// 💽️ Reads the same bounded publication consumed by capacity status and admission.
-pub(crate) fn state(warden: &Path, now: u64) -> Option<Value> {
+pub fn state(warden: &Path, now: u64) -> Option<Value> {
     read_state(warden, now).ok().flatten()
 }
 
@@ -58,23 +70,30 @@ fn needs_controller(program: &OsStr, has_store: bool) -> bool {
     stem.map_or(basename, |(stem, _)| stem) != "repo"
 }
 
+static CONTRACT: LazyLock<(Value, Option<Value>)> = LazyLock::new(|| (host_capacity::without_annotations(&POLICY), host_capacity::schema_contract(&SCHEMA)));
+
+/// 🔏 Whether the checkout carries the disk policy and schema contract this binary was built with; prose edits do not count.
+pub fn contract_holds(policy: &Value, schema: &Value) -> bool {
+    host_capacity::without_annotations(policy) == CONTRACT.0 && CONTRACT.1.is_some() && host_capacity::schema_contract(schema) == CONTRACT.1
+}
+
 fn policy_holds(source: &Path) -> bool {
     let Ok(source) = Workspace::new(source) else { return false; };
-    let matches = |name, expected: &str| source.read_opened_record(&format!("{ROOT}/{name}"), expected.len(), &|| false)
-        .is_ok_and(|bytes| bytes.is_some_and(|bytes| bytes == expected.as_bytes()));
-    if !matches("🔣️.json", POLICY_BYTES) || !matches("🧬️schema/🔣️.json", SCHEMA_BYTES) { return false; }
+    let parsed = |name: &str| source.read_opened_record(&format!("{ROOT}/{name}"), read_limit(), &|| false).ok().flatten()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+    let Some((policy, schema)) = parsed("🔣️.json").zip(parsed("🧬️schema/🔣️.json")) else { return false; };
+    if !contract_holds(&policy, &schema) { return false; }
     source.read_opened_record(WARDEN_SOURCE, read_limit(), &|| false).ok().flatten()
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
         .and_then(|row| row.pointer("/definitions/Policy/const/directory").cloned())
         .is_some_and(|directory| directory == host_capacity::WARDEN["definitions"]["Policy"]["const"]["directory"])
 }
 
-pub(crate) enum Selection { Proceed, Retained, Wait(Admission) }
+pub enum Selection { Proceed, Retained, Wait(Admission) }
 
 /// 📑 Selects an exact-source wait or delegates when the compiled policy differs.
-pub(crate) fn select(source: &Path, capacity_directory: &Path, program: &OsStr, has_store: bool, now: u64) -> Selection {
+pub fn select(source: &Path, capacity_directory: &Path, program: &OsStr, has_store: bool, now: u64) -> Selection {
     if !needs_controller(program, has_store) { return Selection::Proceed; }
-    if !policy_holds(source) { return Selection::Retained; }
     let warden = host_capacity::warden_directory(capacity_directory);
     match read_state(&warden, now) {
         Ok(Some(_)) => Selection::Wait(Admission(warden)),
@@ -83,7 +102,7 @@ pub(crate) fn select(source: &Path, capacity_directory: &Path, program: &OsStr, 
     }
 }
 
-pub(crate) struct Admission(PathBuf);
+pub struct Admission(PathBuf);
 
 fn progress(row: &Value) -> Progress {
     match row["gc"]["state"].as_str() {
@@ -94,7 +113,7 @@ fn progress(row: &Value) -> Progress {
     }
 }
 
-pub(crate) enum Child { Proceed, Retained, Cancelled }
+pub enum Child { Proceed, Retained, Cancelled }
 
 fn cas_root()->Option<PathBuf> {
     let setting=|name|std::env::var_os(name).filter(|value|!value.is_empty()).map(PathBuf::from);
@@ -114,7 +133,7 @@ fn prepare_child(source:&Path,capacity:&Path,workspace:&Path,program:&OsStr)->Re
 }
 
 /// 🔭️ Checks whether a future disk wait can stay with this scheduler before acquiring custody.
-pub(crate) fn supports_child(source:&Path,capacity:&Path,workspace:&Path,program:&OsStr)->bool {
+pub fn supports_child(source:&Path,capacity:&Path,workspace:&Path,program:&OsStr)->bool {
     match prepare_child(source,capacity,workspace,program){
         Ok(None)=>true,
         Ok(Some((_,scope)))=>scope.supports(),
@@ -123,7 +142,7 @@ pub(crate) fn supports_child(source:&Path,capacity:&Path,workspace:&Path,program
 }
 
 /// 🧰️ Admits a generic child on the live disk authority before reserving compute capacity.
-pub(crate) fn wait_for_child(source:&Path,capacity:&Path,workspace:&Path,program:&OsStr,language:&str,cancelled:&dyn Fn()->bool)->Child {
+pub fn wait_for_child(source:&Path,capacity:&Path,workspace:&Path,program:&OsStr,language:&str,cancelled:&dyn Fn()->bool)->Child {
     if cancelled(){return Child::Cancelled;}
     let (admission,scope)=match prepare_child(source,capacity,workspace,program){
         Ok(None)=>return Child::Proceed,
@@ -165,7 +184,7 @@ fn wait_rules()->WaitRules{
 
 impl Admission {
     /// ⏱️ Waits without a memory grant in hand, rechecking physical facts and the original publication.
-    pub(crate) fn wait(
+    pub fn wait(
         &self,
         observe: &mut dyn FnMut() -> Observation,
         cancelled: &dyn Fn() -> bool,
@@ -176,7 +195,7 @@ impl Admission {
     }
 }
 
-pub(super) fn fmt_bytes(value:&Value)->String { format_bytes(value.as_f64().unwrap_or_default()) }
+pub fn fmt_bytes(value:&Value)->String { format_bytes(value.as_f64().unwrap_or_default()) }
 
 fn notice_line(notice:&Notice, language:&str)->String{
     let messages = &SCHEMA["$defs"]["Messages"]["const"]["messages"];

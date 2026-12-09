@@ -3,6 +3,7 @@ import {isAbsolute,join,posix,relative,sep,win32} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {parseJsoncV1} from "../../🔌️managers/📖️formats/🟦️.ts";
 import {refuseBootstrapV1} from "../../../📖️texts/🟦️.ts";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 type ManifestV1={workspaces?:unknown;semio?:{workspace?:{owners?:unknown}}};
 const ownerPattern=new RegExp(schema.$defs.Protocol.const.ownerPattern,"u");
@@ -49,7 +50,7 @@ export function javascriptPublishedLockInputsV1(root:string,manifestName:string,
  if(!existsSync(rootFile))return [manifestName,lockName];
  const read=(path:string)=>{
   const resolved=realpathSync(path),inside=relative(workspace,resolved);
-  if(inside===".."||inside.startsWith(".."+sep)||isAbsolute(inside))throw Error("Dependency scope manifest escapes the workspace: "+path);
+  if(inside===".."||inside.startsWith(".."+sep)||isAbsolute(inside))throw refuseCachingV1("failed","bootstrap.dependency-scope-manifest-escapes-the-workspace",{path:String(path)});
   return readJavascriptLockManifestV1(resolved);
  };
  const rootManifest=read(rootFile),paths=new Set<string>();

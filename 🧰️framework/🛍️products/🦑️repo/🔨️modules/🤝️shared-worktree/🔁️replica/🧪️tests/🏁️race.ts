@@ -5,7 +5,7 @@ import sharingQueue from "./🕰️sharing-queue.json" with {type:"json"};
 import renameEpermFixture from "./🧫️fixtures/🧾️rename-eperm.json" with {type:"json"};
 import windowsReplaceFixture from "./🧫️fixtures/🪟️windows-replace.json" with {type:"json"};
 import * as real from "node:fs/promises";
-import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {appendEventsV1,blobPathV1,formatHlcV1,readEventsV1,readHeadV1,storeBlobV1} from "../../📒️journal/🟦️.ts";
@@ -15,6 +15,8 @@ import durableFixture from "./🧫️fixtures/📬️durable-hints.json" with {t
 import {hintsPathV1,writeHintV1} from "../../🎣️tiers/🟦️.ts";
 import {createStoreGuardV1} from "../../🛡️resilience/🟦️.ts";
 import {createHash} from "node:crypto";
+import {WATCH_POLICY_V1} from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
+import replicaSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import type {ReplicaEventV1} from "../🟦️.ts";
 import fixture from "../../🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 
@@ -600,7 +602,8 @@ for(const {replace} of outboundFixture.cases)test("an ordinary large outbound pr
  const base=mkdtempSync(join(artifactRoot,"lr-"));scratch.push(base);
  const store=join(base,"s"),worktree=join(base,"w");
  mkdirSync(worktree);writeFileSync(join(worktree,"anchor.txt"),"initial");
- const options={worktree,storeRoot:store,originId:"g1-server",groupId:"g1",watch:false,lock:false,pollMilliseconds:10,scanSeconds:3600,debounceMilliseconds:5,persistMilliseconds:0,hintMilliseconds:15};
+ let skew=0;
+ const options={worktree,storeRoot:store,originId:"g1-server",groupId:"g1",watch:false,lock:false,pollMilliseconds:10,scanSeconds:3600,debounceMilliseconds:5,persistMilliseconds:0,hintMilliseconds:15,now:()=>Date.now()+skew};
  await seedV1(options);
  const position=await readHeadV1(store,options.originId),database=new Database(":memory:"),controller=new AbortController();
  const gate=Promise.withResolvers<void>(),probe=Promise.withResolvers<void>();
@@ -630,7 +633,9 @@ for(const {replace} of outboundFixture.cases)test("an ordinary large outbound pr
   expect(event?.operation==="put"?event.sha256:null).toBe(createHash("sha256").update(hint.text).digest("hex"));
   if(replace){const handle=await real.open(source,"r+");try{await handle.write(replacement,0,"utf8");}finally{await handle.close();}}
   gate.resolve();
-  expect(await wait(async()=>(await lookup()).events.some(row=>row.path===large.path),10000)).toBe(true);
+  if(replace)skew=WATCH_POLICY_V1.coalesce.byteWindowMilliseconds+1;
+  const rewriteHold=replace?replicaSchema.definitions.LargePublish.const.retryMilliseconds+10000:10000;
+  expect(await wait(async()=>(await lookup()).events.some(row=>row.path===large.path),rewriteHold)).toBe(true);
   const resulting=(await lookup()).events.filter(row=>sequence.includes(row.path));
   expect(resulting.map(row=>row.path)).toEqual(sequence);
   const largeEvent=resulting.find(row=>row.path===large.path);
@@ -638,7 +643,7 @@ for(const {replace} of outboundFixture.cases)test("an ordinary large outbound pr
  }finally{
   hook=undefined;gate.resolve();controller.abort();await daemon;database.close();
  }
-},35000);
+},40000);
 
 
 for(const scope of durableFixture.scopes)test("an incomplete "+scope+" hint survives a replica restart",async()=>{
@@ -797,21 +802,18 @@ test("ordinary file sweeps leave incoming paths to the retry that owns them",()=
  const script=ts.transpileModule(declaration.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const rows=JSON.parse(readFileSync(new URL("./🧫️fixtures/🧹️sweep-queue.json",import.meta.url),"utf8"));
  const db=new Database(":memory:"),workspace=mkdtempSync(join(tmpdir(),"sweep-queue-"));
- let probes=0;
- const changed=new Function("lstatSync","absolute","gone","linkless","sharedV1",script+"\nreturn hotChanged;")(
-  (path:string)=>{probes++;return lstatSync(path);},join,(error:NodeJS.ErrnoException)=>error.code==="ENOENT",()=>false,()=>true);
+ const changed=new Function("readlinkSync","absolute","gone","linkless","sharedV1","isStatsV1","racyMilliseconds",script+"\nreturn hotChanged;")(
+  readlinkSync,join,(error:NodeJS.ErrnoException)=>error.code==="ENOENT",()=>false,()=>true,(value:unknown)=>typeof (value as {isFile?:unknown})?.isFile==="function",1000);
  try{
   for(const [index,row] of rows.entries()){
    const path="path-"+index+".txt",target=join(workspace,path);
    if(row.present)writeFileSync(target,"physical value");
-   const stamp=row.present?lstatSync(target):undefined,id=row.known?0:undefined,owner={settings:{worktree:workspace,modeless:true},book:{find:()=>id},
+   const stamp=row.present?lstatSync(target):undefined,id=row.known?0:undefined,found=stamp??Object.assign(Error("ENOENT"),{code:"ENOENT"}),owner={settings:{worktree:workspace,modeless:true},book:{find:()=>id},
     queue:{has:()=>row.queued,hasId:()=>row.queued},files:{live:()=>row.known,operationAt:()=>"put",bytes:[(stamp?.size??0)+(row.settled?0:1)],mtime:[stamp?.mtimeMs],racyAt:()=>false}};
-   const expected=db.query<{probes:number;changed:number},[number,number,number,number]>(
-    "select (not ?2) as probes, (not ?2 and case when ?1 then (not ?3 or not ?4) else ?3 end) as changed"
+   const expected=db.query<{changed:number},[number,number,number,number]>(
+    "select (not ?2 and case when ?1 then (not ?3 or not ?4) else ?3 end) as changed"
    ).get(Number(row.known),Number(row.queued),Number(row.present),Number(row.settled))!;
-   const before=probes;
-   expect(changed(owner,path,Date.now(),target),row.name).toBe(Boolean(expected.changed));
-   expect(probes-before,row.name).toBe(expected.probes);
+   expect(changed(owner,path,Date.now(),target,found),row.name).toBe(Boolean(expected.changed));
   }
  }finally{db.close();rmSync(workspace,{recursive:true,force:true});}
 });

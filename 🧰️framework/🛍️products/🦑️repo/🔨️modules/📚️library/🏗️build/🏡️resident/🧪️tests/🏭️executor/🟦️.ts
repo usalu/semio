@@ -5,6 +5,7 @@ import markerCorpus from "./🔣️.json";
 import {isolateRequestV1,serveExecutorV1} from "../../🏭️executor/🟨️.mjs";
 import {createExecutorPoolV1} from "../../🏊️delegate/🏭️executor/🟨️.mjs";
 import {sleep,waitFor} from "../🟦️.ts";
+import {hostCapacityErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 
 const FIXTURE=join(import.meta.dir,"🏗️fixture","🟨️.mjs");
 const pool=(extra:Record<string,string>={},size=1)=>createExecutorPoolV1({command:[process.execPath,FIXTURE],environment:{...process.env,FORCE_COLOR:"0",...extra},cwd:process.cwd(),size,readyTimeoutMilliseconds:20000});
@@ -103,10 +104,24 @@ describe("executor processes",()=>{
   await p.close();
   const keyed=pool();keyed.top();expect(await waitFor(()=>keyed.idleCount()===1,20000)).toBe(true);
   expect(await keyed.run(keyed.take()!,{id:2,argv:["refuse-key"]},collect())).toMatchObject({exit:70,refusal:"authority"});expect(keyed.refused).toBe(true);await keyed.close();
+  for(const kind of["first-argument","schema","checkout"]){const named=pool();named.top();expect(await waitFor(()=>named.idleCount()===1,20000)).toBe(true);expect(await named.run(named.take()!,{id:3,argv:["refuse-caller-"+kind+"-refused"]},collect()),kind).toMatchObject({exit:70,refusal:"authority"});await named.close();}
   const busy=pool({FIXTURE_CUSTODY_FAIL:"1"});busy.top();await sleep(1500);expect(busy.idleCount()).toBe(0);await busy.close();
   const limited=pool({FIXTURE_MAX:"2"});limited.top();expect(await waitFor(()=>limited.idleCount()===1,20000)).toBe(true);
   await limited.run(limited.take()!,{id:1,argv:["echo"]},collect());await limited.run(limited.take()!,{id:2,argv:["echo"]},collect());
   expect(await waitFor(()=>limited.stats().executors===0,5000)).toBe(true);
   await limited.close();
  },60000);
+});
+
+describe("typed refusals through the resident service",()=>{
+ test("a capacity refusal thrown by a command is rendered in the language of the service and answers a non-zero exit, not a machine line",async()=>{
+  const frames:any[]=[],stderr:string[]=[],refusal=hostCapacityErrorV1("queueFull",{},{SEMIO_LANGUAGE:"de"}) as Error&{texts:{en:string;de:string}};
+  const state:any={env:{SEMIO_LANGUAGE:"de"},exitCode:undefined,cwd:()=>"/",chdir:()=>undefined,stderr:{write:(text:string)=>stderr.push(text)},console:{log:()=>undefined,error:()=>undefined},on:()=>undefined};
+  const lines=(async function*(){yield JSON.stringify({id:1,argv:["x"]});})();
+  await serveExecutorV1({lines,write:text=>frames.push(JSON.parse(text)),openSession:async()=>({run:async<T,>(body:(control:unknown)=>Promise<T>)=>body({}),close:async()=>undefined}),run:async()=>{throw refusal;},limits:{maximumRequests:5,maximumAgeMilliseconds:1e9},state});
+  const done=frames.find(frame=>frame.t==="done");
+  expect(done.exit).toBe(1);
+  expect(stderr.join("")).toBe(refusal.texts.de+"\n");
+  expect(refusal.texts.en).not.toBe(refusal.texts.de);
+ });
 });

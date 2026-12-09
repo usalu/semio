@@ -696,7 +696,8 @@ async fn merge_convergence_holds_for_a_commutative_fold() {
         let mut batch = batch.to_vec();
         batch.sort_by_key(|envelope| envelope.timestamp);
         batch.iter().fold(0i64, |state, envelope| {
-            let payload = std::str::from_utf8(&envelope.diff.payload).unwrap();
+            let bytes = envelope.diff.payload.to_vec_owner();
+            let payload = std::str::from_utf8(&bytes).unwrap();
             let index: i64 = payload.strip_prefix("index:").unwrap().parse().unwrap();
             state + index
         })

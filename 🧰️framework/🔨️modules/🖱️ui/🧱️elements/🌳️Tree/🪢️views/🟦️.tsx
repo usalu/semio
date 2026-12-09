@@ -2,6 +2,7 @@ import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import type { TreeWindowRowExtent } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
 import * as React from "react";
 import { TreeContext } from "../📏️row-alignment/🟦️.tsx";
+import { TreeValueText } from "../🎨️chrome/🟦️.tsx";
 import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { TREE_SECTION_REORDER_MIME } from "../../../🔨️modules/🧲️panel-dock/🟦️.tsx";
 import { type TreeDataItem, type TreeDataSection, TreeItemCollapsibleState } from "../📋️data/🟦️.ts";
@@ -113,7 +114,7 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
       windowRowTotal={windowRowTotal}
       windowRowExtent={windowRowExtent}
     >
-      {hasControl && !hasNestedTreeItems ? item.control : null}
+      {hasControl && !hasNestedTreeItems ? (typeof item.control === "string" || typeof item.control === "number" ? <TreeValueText>{item.control}</TreeValueText> : item.control) : null}
       {renderTreeWindowSpacer(direction === "up" ? spacerRows.trailing : spacerRows.leading, direction === "up" ? "trailing" : "leading", childWindow?.rowExtent)}
       {item.content}
       {childItems.map((childItem, index) => (

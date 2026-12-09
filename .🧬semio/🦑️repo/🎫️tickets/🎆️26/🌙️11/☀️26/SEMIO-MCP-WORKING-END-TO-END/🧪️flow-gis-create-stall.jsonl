@@ -1,0 +1,1 @@
+{"name":"artifact_create","attempts":2,"interval":5,"arguments":{"artifactId":"gis-${run}","kind":"s.gis.gismap"},"expect":"ok"}

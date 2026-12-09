@@ -1,0 +1,6 @@
+[
+  {"stack":[],"selected":["ui","other"],"run":["ui","other"]},
+  {"stack":["ui"],"selected":["ui","other"],"run":["other"]},
+  {"stack":["ui","other"],"selected":["other"],"run":[]},
+  {"stack":["ui","other"],"selected":["ui"],"cycle":"ui"}
+]

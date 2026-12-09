@@ -11,6 +11,7 @@
     { "$ref": "#/definitions/Fixture" }
   ],
   "definitions": {
+  "Layout": {"description": "The fixed numbers and the element type of every part of the container; every implementation reads them from here. / Die festen Zahlen und der Elementtyp jedes Teils.", "const": {"checkpointMagic": "SEMIOSNP", "walMagic": "SEMIOWAL", "formatVersion": 1, "checkpointHeaderBytes": 96, "walHeaderBytes": 16, "frameHeaderBytes": 16, "directoryEntryBytes": 32, "partNameBytes": 24, "frameLimitBytes": 1048576, "chunkBytes": 4194304, "parts": {"meta": "f64", "origins": "text", "fold": "u8", "book.starts": "f64", "book.lengths": "u16", "book.hashes": "u32", "book.folded": "u32", "book.pages": "u8", "files.flags": "u8", "files.ms": "f64", "files.counter": "u32", "files.origin": "u16", "files.bytes": "f64", "files.sha": "u8", "files.mtime": "f64", "files.seen": "f64", "files.targets": "u8", "queue.ids": "i32", "queue.flags": "u8", "queue.ms": "f64", "queue.counter": "u32", "queue.origin": "u16", "queue.bytes": "f64", "queue.sha": "u8", "queue.targets": "u8", "folds.slots": "i32", "folds.dirs": "i32", "folds.parents": "i32", "dirs.mtime": "f64", "dirs.present": "u8", "dirs.members": "i32"}}},
     "Count": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
     "Sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "Hlc": { "type": "string", "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$" },

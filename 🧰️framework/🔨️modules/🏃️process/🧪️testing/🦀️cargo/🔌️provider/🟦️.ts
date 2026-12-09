@@ -6,24 +6,21 @@ import type { CargoArtifactBuildOptionsV1, CargoArtifactPlanV1 } from "../../../
 import type { NativeStorageReservationV1 } from "../../../📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import type { CargoSourceBoundaryPolicyV1 } from "../../../📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
 import type { BuildMode } from "../../../🏗️build/🎚️mode/🟦️.ts";
-import type { CargoTestPolicyV1, CargoTestRequestV1 } from "../🟦️.ts";
 import type { ExactCargoLawOptions, ExactCargoLawReceipt } from "../🎯️exact/🟦️.ts";
 
 /** 📨️ Carries one exact Cargo law request; the provider completes it with its selected preparation, storage and source authority. */
-export type ExactCargoLawRequestV1 = Omit<ExactCargoLawOptions, "storage" | "sourceBoundary" | "leaseDirectory" | "manifestPaths" | "cargoTargetDir" | "artifactDir" | "cancelled"> & Readonly<{ manifestPath?: string; manifestPaths?: Readonly<Record<string, string>> }>;
+export type ExactCargoLawRequestV1 = Omit<ExactCargoLawOptions, "storage" | "sourceBoundary" | "leaseDirectory" | "manifestPaths" | "cargoTargetDir" | "artifactDir" | "cancelled"> & Readonly<{ manifestPath?: string; manifestPaths?: Readonly<Record<string, string>>; sourceRoot?: string }>;
 /** 🔨️ Carries one Cargo artifact production request; the provider completes it with its selected storage, source and network authority. */
 export type CargoArtifactBuildRequestV1 = Omit<CargoArtifactBuildOptionsV1, "storage" | "sourceBoundary" | "maximumObservationBytes" | "withCargoInputs" | "scheduler"> & Readonly<{ invocation: ScriptInvocation; producer: "artifact" | "descriptor-emitter"; sourceRoot?: string }>;
 
 /** 🏪️ Exposes the bounded compiler store a provider holds open for one operation. */
 export type CompilerStoreViewV1 = Readonly<{ control: ResourceLeaseControl; root: string; buildDirectory: string; captureDirectory: string; storage: NativeStorageReservationV1; sourceBoundary: CargoSourceBoundaryPolicyV1; withCargoInputs: CargoCompilerInputsPortV1; environment: Readonly<Record<string, string | undefined>> }>;
 
-/** 🔌️ Admits and runs Cargo compiler work under the authority an issuing parent selected for the whole script process. */
+/** 🔌️ Admits and runs Cargo compiler work (exact commands, package tests, exact laws, artifact production) under the authority an issuing parent selected for the whole script process. */
 export interface CargoAdmissionProviderV1 {
-  runTests(request: CargoTestRequestV1, policy: CargoTestPolicyV1, workspace: string, invocation: ScriptInvocation, phaseControl: ResourceLeaseControl): Promise<void>;
-  runLint(request: CargoTestRequestV1, policy: CargoTestPolicyV1, workspace: string, invocation: ScriptInvocation, phaseControl: ResourceLeaseControl): Promise<void>;
   runCommand(invocation: ScriptInvocation, phaseControl: ResourceLeaseControl, workspace: string, args: readonly string[], cwd: string, environment: Readonly<Record<string, string | undefined>>, maximumMilliseconds: number, emit?: boolean, store?: "shared" | "isolated"): Promise<void>;
   runPackageTests(packages: string[], cwd: string, invocation: ScriptInvocation, extraArgs?: string[], environment?: Readonly<Record<string, string | undefined>>): Promise<void>;
-  testPolicy(manifestPath: string, cwd: string, environment?: Readonly<Record<string, string | undefined>>): CargoTestPolicyV1;
+  profileSelectors(workspace: string, manifest: string, mode: BuildMode, operation: "test" | "clippy"): readonly string[];
   runExactLaws(request: ExactCargoLawRequestV1): Promise<readonly ExactCargoLawReceipt[]>;
   buildArtifacts(manifest: string, args: string[], root: string, request: CargoArtifactBuildRequestV1): Promise<void>;
   withArtifactPlan<T>(manifest:string,args:string[],root:string,request:CargoArtifactBuildRequestV1,purpose:"inspect"|"produce",body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
@@ -32,17 +29,9 @@ export interface CargoAdmissionProviderV1 {
 }
 
 /** 🧷️ Names the port and the exact functions its implementation must expose. */
-export const CARGO_ADMISSION_PROVIDER_V1 = defineScriptProviderV1<CargoAdmissionProviderV1>("cargo-admission", ["runTests", "runLint", "runCommand", "runPackageTests", "testPolicy", "runExactLaws", "buildArtifacts", "withArtifactPlan", "withCompilerStore", "withPublishedExecutable"]);
+export const CARGO_ADMISSION_PROVIDER_V1 = defineScriptProviderV1<CargoAdmissionProviderV1>("cargo-admission", ["runCommand", "runPackageTests", "profileSelectors", "runExactLaws", "buildArtifacts", "withArtifactPlan", "withCompilerStore", "withPublishedExecutable"]);
 const provider = (): Promise<CargoAdmissionProviderV1> => loadScriptProviderV1(CARGO_ADMISSION_PROVIDER_V1);
 
-/** 🧪️ Runs Cargo tests of one manifest under the issued compiler admission. */
-export async function runAdmittedCargoTestsV1(request: CargoTestRequestV1, policy: CargoTestPolicyV1, workspace: string, invocation: ScriptInvocation, phaseControl: ResourceLeaseControl): Promise<void> {
-  return (await provider()).runTests(request, policy, workspace, invocation, phaseControl);
-}
-/** 🧹️ Runs Clippy of one manifest under the issued compiler admission. */
-export async function runAdmittedCargoLintV1(request: CargoTestRequestV1, policy: CargoTestPolicyV1, workspace: string, invocation: ScriptInvocation, phaseControl: ResourceLeaseControl): Promise<void> {
-  return (await provider()).runLint(request, policy, workspace, invocation, phaseControl);
-}
 /** 🦀️ Runs one exact Cargo command under the issued compiler admission, failing on a nonzero status. */
 export async function runAdmittedCargoCommandV1(invocation: ScriptInvocation, phaseControl: ResourceLeaseControl, workspace: string, args: readonly string[], cwd: string, environment: Readonly<Record<string, string | undefined>>, maximumMilliseconds: number, emit?: boolean, store?: "shared" | "isolated"): Promise<void> {
   return (await provider()).runCommand(invocation, phaseControl, workspace, args, cwd, environment, maximumMilliseconds, emit, store);
@@ -51,9 +40,9 @@ export async function runAdmittedCargoCommandV1(invocation: ScriptInvocation, ph
 export async function runAdmittedCargoPackageTestsV1(packages: string[], cwd: string, invocation: ScriptInvocation, extraArgs?: string[], environment?: Readonly<Record<string, string | undefined>>): Promise<void> {
   return (await provider()).runPackageTests(packages, cwd, invocation, extraArgs, environment);
 }
-/** 🔐️ Authors the Cargo test policy the provider selected for one manifest. */
-export async function admittedCargoTestPolicyV1(manifestPath: string, cwd: string, environment?: Readonly<Record<string, string | undefined>>): Promise<CargoTestPolicyV1> {
-  return (await provider()).testPolicy(manifestPath, cwd, environment);
+/** 🎚️ Renders the inline Cargo profile selectors of one operation on the workspace owning a manifest. */
+export async function admittedCargoProfileSelectorsV1(workspace: string, manifest: string, mode: BuildMode, operation: "test" | "clippy", environment: Readonly<Record<string, string | undefined>> = process.env): Promise<readonly string[]> {
+  return (await loadScriptProviderV1(CARGO_ADMISSION_PROVIDER_V1, environment)).profileSelectors(workspace, manifest, mode, operation);
 }
 /** 🎯️ Runs exact Cargo laws under the issued compiler admission. */
 export async function runAdmittedExactCargoLawsV1(request: ExactCargoLawRequestV1): Promise<readonly ExactCargoLawReceipt[]> {

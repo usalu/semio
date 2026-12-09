@@ -172,7 +172,7 @@ pub fn ui_document_ingress_generation(minted: Option<(u64, u64)>, revision: u64)
 pub struct UiDocumentIngress {
     pub document: UiDocumentTree,
     pub has_resource_marker: bool,
-    pub has_world3d_lane: bool,
+    pub has_scene_resource_lane: bool,
     pub next_page: usize,
     pub node_count: usize,
     pub validation_cursor: usize,

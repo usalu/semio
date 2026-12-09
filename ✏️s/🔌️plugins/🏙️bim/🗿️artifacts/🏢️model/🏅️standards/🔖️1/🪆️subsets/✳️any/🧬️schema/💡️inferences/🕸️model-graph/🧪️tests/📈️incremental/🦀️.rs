@@ -235,12 +235,19 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
             ("type name read by a tag", ModelDiff::wall_types("wt-300", Entry::Patched(WallTypePatch { name: Some("Brick 300 renamed".into()), ..Default::default() })), true),
             ("storey above", ModelDiff::storeys("st-first", Entry::Patched(StoreyPatch { height: Some(3.3), ..Default::default() })), false),
         ];
-        for (what, edit, reads) in edits {
-            current = protocol::apply_diff_cold(&edit, &current).expect("the edit applies");
-            let incremental = session.update(&current, &edit).clone();
+        let stages: Vec<ModelSnapshot> = edits.iter().map(|(_, edit, _)| {
+            current = protocol::apply_diff_cold(edit, &current).expect("the edit applies");
+            current.clone()
+        }).collect();
+        let fresh: Vec<ModelInference> = std::thread::scope(|scope| {
+            let runs: Vec<_> = stages.iter().map(|stage| scope.spawn(|| ModelInference::infer(stage).expect("infers"))).collect();
+            runs.into_iter().map(|run| run.join().expect("the fresh reference infers")).collect()
+        });
+        for (((what, edit, reads), stage), fresh) in edits.iter().zip(&stages).zip(&fresh) {
+            let incremental = session.update(stage, edit).clone();
             let report = session.report().clone();
-            assert_eq!(report.computed_by_kind.get("annotation").copied().unwrap_or(0), usize::from(reads), "{what}: {report:?}");
-            assert_eq!(incremental, ModelInference::infer(&current).expect("infers"), "{what}: the incremental result equals a fresh inference");
+            assert_eq!(report.computed_by_kind.get("annotation").copied().unwrap_or(0), usize::from(*reads), "{what}: {report:?}");
+            assert_eq!(incremental, *fresh, "{what}: the incremental result equals a fresh inference");
         }
         let set = &session.inference().annotations["st-ground"];
         assert_eq!(set.tags["tag-type"].text, "Brick 300 renamed");
@@ -569,11 +576,20 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
             ModelDiff::viewports("vp-south", Entry::Patched(ViewportPatch { position: Some(Point2 { x: 60.0, y: 40.0 }), ..Default::default() })),
             ModelDiff::viewports("vp-south", Entry::Patched(ViewportPatch { view: Some("v-elevation-east".into()), ..Default::default() })),
         ];
-        for edit in edits {
-            let incremental = apply(&mut session, &mut snapshot, &edit);
+        let mut stage = snapshot.clone();
+        let stages: Vec<ModelSnapshot> = edits.iter().map(|edit| {
+            stage = protocol::apply_diff_cold(edit, &stage).expect("the edit applies");
+            stage.clone()
+        }).collect();
+        let fresh: Vec<ModelInference> = std::thread::scope(|scope| {
+            let runs: Vec<_> = stages.iter().map(|stage| scope.spawn(|| ModelInference::infer(stage).expect("infers"))).collect();
+            runs.into_iter().map(|run| run.join().expect("the fresh reference infers")).collect()
+        });
+        for (edit, fresh) in edits.iter().zip(&fresh) {
+            let incremental = apply(&mut session, &mut snapshot, edit);
             let report = session.report().clone();
             assert_eq!(report.computed_by_kind.get("sheet"), Some(&1), "{report:?}");
-            assert_eq!(incremental, ModelInference::infer(&snapshot).expect("infers"));
+            assert_eq!(incremental, *fresh);
         }
         assert_eq!(session.inference().sheet_layouts["sh-elevations"].viewports[0].scale, 50);
     }
@@ -726,4 +742,28 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
             assert!(steps.iter().any(|step| matches!(step.key, ModelNode::ClashSet(_))) == (wanted & kinds::CLASHES != 0));
         }
     }
+}
+
+/// 🧮️ The cost of syncing an unchanged document is the same for a tiny and a large model: no snapshot compare and no snapshot clone, counted by the session's own report.
+#[test]
+fn syncing_the_settled_revision_costs_the_same_for_a_small_and_a_large_model() {
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::SnapshotStamp;
+    let costs: Vec<(usize, usize, usize, bool)> = [(1, 2), (12, 12)].into_iter().map(|(rows, columns)| {
+        let snapshot = big_model(rows, columns, 0);
+        let mut session = ModelInferenceSession::new();
+        let stamp = Some(SnapshotStamp([9; 32]));
+        session.try_sync_at(stamp, &snapshot).expect("the first sync walks the plan");
+        let mut worst = (0, 0, 0, true);
+        for _ in 0..5 {
+            session.try_sync_at(stamp, &snapshot).expect("syncs");
+            let report = session.report();
+            worst = (worst.0.max(report.compared), worst.1.max(report.cloned), worst.2.max(report.computed), worst.3 && report.gated);
+        }
+        take_computed();
+        take_hashed();
+        (snapshot.walls.len(), worst.0, worst.1, worst.3 && worst.2 == 0)
+    }).collect();
+    assert!(costs[0].0 < 10 && costs[1].0 > 300, "{costs:?}");
+    assert_eq!((costs[0].1, costs[0].2, costs[0].3), (0, 0, true), "{costs:?}");
+    assert_eq!((costs[1].1, costs[1].2, costs[1].3), (costs[0].1, costs[0].2, costs[0].3), "the cost does not grow with the model: {costs:?}");
 }

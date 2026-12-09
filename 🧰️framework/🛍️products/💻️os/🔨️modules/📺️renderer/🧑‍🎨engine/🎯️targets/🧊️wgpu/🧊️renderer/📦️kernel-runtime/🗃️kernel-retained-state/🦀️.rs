@@ -706,6 +706,30 @@ fn mounted_replay_recovery_owner_close_one(owner: &mut MountedReplayRecoveryOwne
     true
 }
 
+/// 🔭️ Copies the observable identity of one mounted replay recovery owner without exposing its log or publication.
+#[cfg(any(test, feature = "testkit"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MountedReplayRecoveryOwnerView {
+    pub generation: u64,
+    pub actor: ActorId,
+    pub job: u64,
+}
+
+#[cfg(any(test, feature = "testkit"))]
+impl MountedReplayRecoveryRegistry {
+    pub fn slot_epoch(&self, index: usize) -> u64 {
+        self.slots[index].epoch
+    }
+
+    pub fn slot_reserved(&self, index: usize) -> bool {
+        self.slots[index].reserved
+    }
+
+    pub fn slot_owner_view(&self, index: usize) -> Option<MountedReplayRecoveryOwnerView> {
+        self.slots[index].owner.as_ref().map(|owner| MountedReplayRecoveryOwnerView { generation: owner.generation, actor: owner.actor, job: owner.job })
+    }
+}
+
 pub fn mounted_replay_recovery_registry() -> &'static Mutex<MountedReplayRecoveryRegistry> {
     static REGISTRY: OnceLock<Mutex<MountedReplayRecoveryRegistry>> = OnceLock::new();
     REGISTRY.get_or_init(|| Mutex::new(MountedReplayRecoveryRegistry::new()))

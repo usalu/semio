@@ -2,14 +2,14 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://semio.tech/schema/repo/remote-cache/memory.json",
   "title": "The memory of the cache server: bounds derived from the memory of the host, a governor that sheds and applies backpressure (never restarts) and one bound for the buffers of requests",
-  "description": "The cache server keeps its index (one row per stored value) and handles sealed exchanges in memory, so the heap of its process is the one resource a busy fleet can take from the host (incident 12/01: 8.3 GB of a 32 GB host after 4.5 h, the process ignored SIGTERM under swap and starved the landing train). Restarting is never the remedy: memory is bounded by construction at any uptime. Every number is a share of the memory of the host and is clamped. softBytes = max(softFloorBytes, softPercentOfHost of the host); hardBytes = min(hardCeilingBytes, max(hardPercentOfHost of the host, softBytes)); softBytes is then at most hardBytes. bufferBytes = max(bufferFloorBytes, bufferPercentOfHost of the host): the bytes the copies of sealed requests in flight may take together (a request reserves bufferCopies times its size, a streamed reply streamBytes; the only exchange in flight is always admitted). The governor measures the heap of the runtime (its own heap and the memory it reports for buffers) every sampleMilliseconds. Above softBytes (level 1) it asks the runtime to collect every reclaimEverySamples samples without waiting and admits only softBufferPercent of the buffer bytes; above hardBytes (level 2) it asks the runtime to collect without waiting, every reclaimEverySamples samples, drops the caches that are rebuilt on demand every shedEverySamples samples and admits one exchange at a time. The runtime is never asked to collect synchronously (a synchronous full collection of a multi-gigabyte heap blocks the event loop for seconds, and a live set above the bound made the governor repeat it every second at 100 % CPU): an action that does not lower the heap by at least gainPercent of what it was at the previous action doubles the wait before the next one (reclaim up to maxReclaimEverySamples, shedding up to maxShedEverySamples samples), an action that does resets the wait, and a level that ends resets it too, so a live set above the bound costs one background collection a minute and the work that is refused (503) is the only thing that holds the heap, so new work is refused with 503 and retry-after until the heap is back; a level ends when the heap is at most relaxPercent of its bound. Nothing in this module ends, hands over or restarts a process.",
+  "description": "The cache server keeps its index (one row per stored value) and handles sealed exchanges in memory, so the heap of its process is the one resource a busy fleet can take from the host (incident 12/01: 8.3 GB of a 32 GB host after 4.5 h, the process ignored SIGTERM under swap and starved the landing train). Restarting is never the remedy: memory is bounded by construction at any uptime. Every number is a share of the memory of the host and is clamped. softBytes = max(softFloorBytes, softPercentOfHost of the host); hardBytes = min(hardCeilingBytes, max(hardPercentOfHost of the host, softBytes)); softBytes is then at most hardBytes. bufferBytes = max(bufferFloorBytes, bufferPercentOfHost of the host): the bytes the copies of sealed requests in flight may take together (a request reserves bufferCopies times its size, a streamed reply streamBytes; the only exchange in flight is always admitted). The governor measures every sampleMilliseconds the footprint of the process (what the operating system charges it: the pages the allocator keeps after a collection, not only the heap of the runtime, which swung between 0.6 and 3.9 GiB on 12/06 while the footprint stood at 5.9 to 7.2 GiB and peaked at 15 GB), never less than the heap. The bounds are therefore shares of the host that count real pages: soft 12 %, hard 20 % (3.84 and 6.4 GiB of a 32 GiB host); the index share of soft is 21 % so the index keeps the 0.8 GiB it had. Above softBytes (level 1) it asks the runtime to collect every reclaimEverySamples samples without waiting and admits only softBufferPercent of the buffer bytes; above hardBytes (level 2) it asks the runtime to collect without waiting, every reclaimEverySamples samples, drops the caches that are rebuilt on demand every shedEverySamples samples and admits one exchange at a time. The runtime is never asked to collect synchronously (a synchronous full collection of a multi-gigabyte heap blocks the event loop for seconds, and a live set above the bound made the governor repeat it every second at 100 % CPU): an action that does not lower the heap by at least gainPercent of what it was at the previous action doubles the wait before the next one (reclaim up to maxReclaimEverySamples, shedding up to maxShedEverySamples samples), an action that does resets the wait, and a level that ends resets it too, so a live set above the bound costs one background collection a minute and the work that is refused (503) is the only thing that holds the heap, so new work is refused with 503 and retry-after until the heap is back; a level ends when the heap is at most relaxPercent of its bound. Nothing in this module ends, hands over or restarts a process.",
   "definitions": {
     "Policy": {
       "const": {
-        "softPercentOfHost": 6,
-        "hardPercentOfHost": 12,
+        "softPercentOfHost": 12,
+        "hardPercentOfHost": 20,
         "softFloorBytes": 2147483648,
-        "hardCeilingBytes": 8589934592,
+        "hardCeilingBytes": 12884901888,
         "relaxPercent": 85,
         "sampleMilliseconds": 250,
         "reclaimEverySamples": 4,
@@ -22,7 +22,9 @@
         "bufferCopies": 3,
         "softBufferPercent": 25,
         "peerBufferBytes": 134217728,
-        "streamBytes": 1048576, "indexPercentOfSoft": 40
+        "streamBytes": 1048576,
+        "indexPercentOfSoft": 21,
+        "recycleAfterSeconds": 900
       }
     },
     "Texts": {
@@ -31,12 +33,14 @@
           "soft": "cache memory {heap} is above its soft bound of {soft} ({percent} % of the {host} of this machine): collecting garbage and admitting fewer sealed exchanges at once, no restart",
           "hard": "cache memory {heap} is above its hard bound of {hard} ({host} on this machine): asking the runtime to collect in the background, dropping the caches and admitting one sealed exchange at a time until it is back below its bound, no restart",
           "calm": "cache memory {heap} is back below its bounds (soft {soft}): admitting sealed exchanges as usual",
+          "recycle": "cache memory has stayed above its hard bound for {seconds} s although the caches were dropped {sheds} times: handing the port over to a fresh process, no request is refused",
           "busy": "Busy: the sealed exchanges in flight hold {used} of {budget} of memory, try again"
         },
         "de": {
           "soft": "Cache-Speicher {heap} liegt über der weichen Grenze von {soft} ({percent} % der {host} dieses Rechners): sammelt Müll und lässt weniger versiegelte Austausche gleichzeitig zu, kein Neustart",
           "hard": "Cache-Speicher {heap} liegt über der harten Grenze von {hard} ({host} auf diesem Rechner): bittet die Laufzeit im Hintergrund zu sammeln, verwirft die Zwischenspeicher und lässt nur einen versiegelten Austausch auf einmal zu, bis er wieder unter der Grenze liegt, kein Neustart",
           "calm": "Cache-Speicher {heap} liegt wieder unter seinen Grenzen (weich {soft}): versiegelte Austausche werden wie gewohnt zugelassen",
+          "recycle": "Cache-Speicher liegt seit {seconds} s über der harten Grenze, obwohl die Zwischenspeicher {sheds}-mal verworfen wurden: übergibt den Port an einen frischen Prozess, keine Anfrage wird abgewiesen",
           "busy": "Ausgelastet: die laufenden versiegelten Austausche halten {used} von {budget} Speicher, bitte erneut versuchen"
         }
       }

@@ -87,6 +87,10 @@ name = "mutation_laws"
 path = "../../🧪️tests/🔬️mutation-laws/🦀️.rs"
 
 [[test]]
+name = "window_model_scope_laws"
+path = "../../🧪️tests/🔬️window-model-scope-laws/🦀️.rs"
+
+[[test]]
 name = "edit_rules_laws"
 path = "../../🧪️tests/🔬️edit-rules-laws/🦀️.rs"
 

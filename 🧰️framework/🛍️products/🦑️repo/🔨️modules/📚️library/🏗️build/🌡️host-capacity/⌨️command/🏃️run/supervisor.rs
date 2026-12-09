@@ -1,6 +1,6 @@
 //! 🎛️ Owns the native run record and the private child that holds the scheduler and capacity grants.
-use super::{host_capacity,inherited,scheduled_run,session_store,POLICY};
-use crate::repo_cli::{entrypoint::RuntimeArguments,owned_child,run_record::Run,scheduler,script_runtime,version};
+use super::{host_capacity,inherited,scheduled_run,session_store};
+use crate::{owned_child,run_record::Run,scheduler,version,Invocation,Runtime};
 use semio_framework_capacity_ledger::LedgerTransaction;
 use semio_framework_capacity_run_request::{self as request,Policy};
 use serde_json::{json,Value};
@@ -50,14 +50,14 @@ struct Arguments<'a>{
     language:&'a str,
 }
 
-fn arguments<'a>(input:&RuntimeArguments<'_>,root:&Path,registry:&'a Value,env:version::Environment<'_>)->Option<Arguments<'a>>{
+fn arguments<'a>(input:&Invocation<'_>,root:&Path,registry:&'a Value,env:version::Environment<'_>)->Option<Arguments<'a>>{
     let (head,tail)=input.options.split_at(input.options.iter().position(|v|v=="--").unwrap_or(input.options.len()));
     let mut words=head.iter().map(String::as_str);
     let mut options=Vec::new();
     while let Some(word)=words.next(){
         match word{
-            "--lang"=>{if !matches!(words.next(),Some("en"|"de")){return None;}},
-            "--lang=en"|"--lang=de"=>{},
+            "--language"=>{if !matches!(words.next(),Some("en"|"de")){return None;}},
+            "--language=en"|"--language=de"=>{},
             word=>options.push(word),
         }
     }
@@ -69,54 +69,65 @@ fn arguments<'a>(input:&RuntimeArguments<'_>,root:&Path,registry:&'a Value,env:v
     Some(Arguments{flags:flags.iter().map(|flag|(*flag).to_owned()).collect(),operands,language})
 }
 
-pub(super) fn usage_fault(root:&Path,language:&str,error:&request::Error)->Option<i32>{
-    const CONTRACT:&str="🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧬️schema/🔣️.json";
-    let message=error.usage_message(language)?;
-    let source=crate::repo_cli::lease_status::snapshot::document(&root.join(CONTRACT))?;
-    if !request::Error::contract_matches(&source) || !super::policy_holds(root){return None;}
-    if matches!(error,request::Error::InvalidUnit) && !super::unit_registry_holds(root){return None;}
+pub(super) fn usage_fault(language:&str,error:&request::Error)->Option<i32>{
+    if matches!(error,request::Error::Cancelled){return Some(130);}
     semio_framework_repo_profile::mark("capacity.native.usage",Some("run"));
-    eprintln!("{message}");
-    Some(1)
+    match error.usage_message(language){
+        Some(message)=>{eprintln!("{message}");Some(1)},
+        None=>{eprintln!("{error}");Some(2)},
+    }
 }
 
-pub(crate) fn try_run(input:&RuntimeArguments<'_>,root:&Path,cwd:&Path,executable:&Path,registry:&Value,env:version::Environment<'_>)->Option<i32>{
+pub fn try_run(runtime:&dyn Runtime,input:&Invocation<'_>,root:&Path,cwd:&Path,executable:&Path,registry:&Value,env:version::Environment<'_>)->Option<i32>{
+    let mut reason="arguments";
+    let code=attempt(runtime,input,root,cwd,executable,registry,env,&mut reason);
+    if code.is_none(){semio_framework_repo_profile::mark("capacity.native.declined",Some(reason));}
+    code
+}
+
+fn attempt(runtime:&dyn Runtime,input:&Invocation<'_>,root:&Path,cwd:&Path,executable:&Path,registry:&Value,env:version::Environment<'_>,reason:&mut &'static str)->Option<i32>{
     let args=arguments(input,root,registry,env)?;
     let flags:Vec<OsString>=args.flags.iter().map(OsString::from).collect();
     let raw:Vec<_>=flags.iter().chain(&args.operands).cloned().collect();
     let parsed=match request::RunArguments::parse(&raw){
         Ok(parsed)=>parsed,
-        Err(error)=>return usage_fault(root,args.language,&error),
+        Err(error)=>return usage_fault(args.language,&error),
     };
     if let Some(job)=env("SEMIO_SCHEDULED_JOB"){
         return inherited::run(&job,parsed,args.language,root,cwd,executable,env);
     }
+    let submitted=submitted_at(&args.flags,session_store::now());
     let (token,ticket)=identifiers();
-    let policy=Policy::from_host_policy(&serde_json::to_vec(&POLICY["hostCapacity"]).ok()?).ok()?;
+    let policy=Policy::from_host_policy(&serde_json::to_vec(&*super::checkout::of(root)?).ok()?).ok()?;
     let priority=env(Policy::priority_environment()).map(OsString::from);
-    let prepared=match parsed.prepare(cwd,&token,priority.as_deref(),&policy,&|_|Ok(None)){
-        Ok(prepared)=>prepared,
-        Err(error)=>return usage_fault(root,args.language,&error),
-    };
+    if let Err(error)=parsed.prepare(cwd,&token,priority.as_deref(),&policy,&|_|Ok(None)){return usage_fault(args.language,&error);}
     if !cfg!(any(target_os="linux",target_os="macos")){return None;}
+    *reason="child";
     let child=Path::new(args.operands.get(1)?);
     if cwd.to_str().is_none(){return None;}
     let bound=child.is_absolute() && matches!(child.file_name().and_then(|v|v.to_str()),Some("repo"|"repo.exe"))
         && fs::canonicalize(child).is_ok_and(|path|fs::canonicalize(executable).is_ok_and(|own|own==path));
-    if !super::unit_policy_holds(root,&prepared){return None;}
+    *reason="nested-or-switched-off";
     let host=&host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
     let setting=|key:&str|env(host[key].as_str()?);
     if setting("grantEnvironment").is_some_and(|id|!id.is_empty()) || setting("handoverEnvironment").is_some_and(|id|!id.is_empty()) || setting("switchEnvironment").as_deref()==Some("off"){return None;}
+    *reason="directory";
     let directory=host_capacity::directory(env)?;
-    if !LedgerTransaction::recognizes(&directory).ok()? || !semio_framework_repo_scheduler_identity::supports(root){return None;}
-    scheduler::supports(root,env)?;
-    if let Err(code)=script_runtime::prepare_workspace(root,registry,input.options,env,false)?{return Some(code);}
+    *reason="ledger";
+    LedgerTransaction::initialize(&directory).ok()?;
+    *reason="scheduler";
+    scheduler::environment_supported()?;
+    *reason="workspace";
+    if let Err(code)=runtime.prepare_workspace(root,registry,input.options,env)?{return Some(code);}
     let mut command=Command::new(executable);
-    script_runtime::configure_build_executable(&mut command,executable);
+    runtime.configure_build_executable(&mut command,executable);
     if !bound {
+        *reason="disk";
         if !super::disk_admission::supports_child(root,&directory,cwd,child.as_os_str()){return None;}
-        if let Err(code)=script_runtime::configure_capacity_program(&mut command,root,registry,executable.parent()?,input.options,env)?{return Some(code);}
+        *reason="program";
+        if let Err(code)=runtime.configure_capacity_program(&mut command,root,registry,executable.parent()?,input.options,env)?{return Some(code);}
     }
+    *reason="session";
     let session=session_store::scheduled_session(cwd,env,semio_framework_repo_workspace::spawn_command).ok()?;
     let wire=json!({"version":1,"parentPid":std::process::id(),"id":token,"address":session.address,"weight":session.weight,
         "language":args.language,"scheduler":{"id":ticket,"agent":session.agent_id,"options":args.flags}});
@@ -129,5 +140,32 @@ pub(crate) fn try_run(input:&RuntimeArguments<'_>,root:&Path,cwd:&Path,executabl
     let record=Run::start_build(root,input.arguments,env);
     if let Some(record)=&record{record.command_environment(&mut command);}
     let _profile=semio_framework_repo_profile::enter("capacity.native.supervisor",None);
-    Some(owned_child::run(command,record))
+    let code=owned_child::run(command,record);
+    if code==scheduled_run::number("preemptedExit") as i32{eprintln!("{}",retry_advice(submitted));}
+    Some(code)
+}
+
+fn submitted_at(flags:&[String],now:u64)->u64{
+    let mut words=flags.iter().map(String::as_str);
+    while let Some(word)=words.next(){
+        let value=if word=="--queued-since"{words.next()}else{word.strip_prefix("--queued-since=")};
+        if let Some(parsed)=value.and_then(|value|value.parse().ok()){return parsed;}
+    }
+    now
+}
+
+fn retry_advice(submitted:u64)->String{scheduled_run::protocol("retryAdvice").replace("{submitted}",&submitted.to_string())}
+
+#[cfg(test)]
+#[test]
+fn preempted_run_advises_its_original_submission_time(){
+    let corpus:Value=serde_json::from_str(include_str!("🧪️tests/retry-advice.json")).unwrap();
+    assert_eq!(corpus["preemptedExit"].as_u64(),Some(scheduled_run::number("preemptedExit")));
+    let now=corpus["now"].as_u64().unwrap();
+    for case in corpus["cases"].as_array().unwrap(){
+        let flags:Vec<String>=case["flags"].as_array().unwrap().iter().map(|flag|flag.as_str().unwrap().to_owned()).collect();
+        let submitted=submitted_at(&flags,now);
+        assert_eq!(submitted,case["submitted"].as_u64().unwrap());
+        assert_eq!(retry_advice(submitted),case["advice"].as_str().unwrap());
+    }
 }

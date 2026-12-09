@@ -10,7 +10,7 @@
     {
       "id": "full",
       "rows": 21,
-      "valueBytes": 835,
+      "valueBytes": 833,
       "sourceSnapshot": {
         "schema": "stdio.semio.image",
         "width": 2,
@@ -20,36 +20,14 @@
         "frames": [
           {
             "delayMs": 0,
-            "rgba8": [
-              0,
-              0,
-              0,
-              0,
-              255,
-              255,
-              255,
-              255
-            ]
+            "rgba8": "AAAAAP////8="
           },
           {
             "delayMs": 4294967295,
-            "rgba8": [
-              255,
-              0,
-              0,
-              255,
-              0,
-              255,
-              0,
-              127
-            ]
+            "rgba8": "/wAA/wD/AH8="
           }
         ],
-        "icc": [
-          0,
-          1,
-          255
-        ],
+        "icc": "AAH/",
         "metadata": [
           {
             "key": "same",
@@ -65,7 +43,7 @@
     {
       "id": "metadataRetainingEmpty",
       "rows": 3,
-      "valueBytes": 131,
+      "valueBytes": 129,
       "sourceSnapshot": {
         "schema": "stdio.semio.image",
         "width": 2,
@@ -73,11 +51,7 @@
         "colorspace": "indexed",
         "bitDepth": 255,
         "frames": [],
-        "icc": [
-          0,
-          1,
-          255
-        ],
+        "icc": "AAH/",
         "metadata": [
           {
             "key": "same",

@@ -4,7 +4,7 @@
  * turn and releases the lane, and a queued turn is never reported while it waits. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/⏱️command-stall.json" with { type: "json" };
-import { COMMAND_STALL_CONTRACT_V1, CommandCancelledErrorV1, commandStallBandTextV1, commandStallCancelTextV1, commandStallHeldSecondsV1, createCommandStallWatchV1 } from "../../🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
+import { COMMAND_STALL_CONTRACT_V1, CommandCancelledErrorV1, commandStallBandTextV1, commandStallCancelTextV1, commandStallHeldSecondsV1, commandStallProgressTextV1, createCommandStallWatchV1 } from "../../🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
 import { serializePerActor } from "../../🧱️elements/🔌️PluginRuntime/🟦️.tsx";
 import { commandStallLineV1 } from "../../🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
 
@@ -86,4 +86,21 @@ describe("command stall band label (fixture)", () => {
       expect(commandStallLineV1(stall, programs, spawned, session, "default", "en", COMMAND_STALL_CONTRACT_V1.stallBoundMs)).toBe(commandStallBandTextV1(testCase.expect, null, COMMAND_STALL_CONTRACT_V1.stallBoundMs / 1_000, "en"));
     });
   }
+});
+
+describe("command stall progress (reported stall carries the turn's own progress)", () => {
+  it("reads the live progress of a reported stall and names it in both languages", async () => {
+    const watch = createCommandStallWatchV1({ now: () => Date.now(), setTimer: (run, delayMs) => setTimeout(run, delayMs), clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>) });
+    let progress: { phase: "pages" | "work"; done: number; total?: number } | undefined = { phase: "pages", done: 775, total: 1550 };
+    const held = watch.watch({ actorId: "progress-law", programId: "p", commandId: null, progress: () => progress }, () => new Promise<string>((resolve) => setTimeout(() => resolve("done"), 9_000)));
+    await vi.advanceTimersByTimeAsync(COMMAND_STALL_CONTRACT_V1.stallBoundMs);
+    const [stall] = watch.stalls();
+    expect(commandStallProgressTextV1(stall!.progress!()!, "en")).toBe("Reading pages: 775 of 1,550");
+    expect(commandStallProgressTextV1(stall!.progress!()!, "de")).toBe("Seiten werden gelesen: 775 von 1.550");
+    progress = { phase: "work", done: 12_345 };
+    expect(commandStallProgressTextV1(stall!.progress!()!, "en")).toBe("Working: 12,345 work units done");
+    expect(commandStallProgressTextV1(stall!.progress!()!, "de")).toBe("In Arbeit: 12.345 Arbeitseinheiten erledigt");
+    await vi.advanceTimersByTimeAsync(5_000);
+    await expect(held).resolves.toBe("done");
+  });
 });

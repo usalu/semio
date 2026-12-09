@@ -1,5 +1,6 @@
 //! 🖼️ Converts Layout display-list pieces into the host canvas layer format.
 
+pub use super::display_list_and_hit_testing::CanvasChrome;
 use serde_json::{json, Value};
 
 pub fn rect_segments(x: f64, y: f64, width: f64, height: f64) -> Value {
@@ -208,6 +209,19 @@ pub fn host_layer(id: impl Into<String>, segments: &Value, fill: Option<[f32; 4]
     layer
 }
 
+/// 🧷️ A [`host_layer`] whose stroke is editor chrome: `screenSpace`, so it keeps its CSS pixel width at any zoom.
+pub fn chrome_layer(id: impl Into<String>, segments: &Value, fill: Option<[f32; 4]>, stroke: Option<([f32; 4], f64, Option<[f64; 2]>)>) -> Value {
+    screen_space_stroke(host_layer(id, segments, fill, stroke))
+}
+
+/// 📏️ Marks the stroke of an editor-chrome layer (selection, hover, guides, drop preview) as `screenSpace`: the host draws it `width` CSS pixels wide at any zoom, while document strokes keep their document width.
+pub fn screen_space_stroke(mut layer: Value) -> Value {
+    if let Some(stroke) = layer.get_mut("stroke").and_then(Value::as_object_mut) {
+        stroke.insert("screenSpace".into(), Value::Bool(true));
+    }
+    layer
+}
+
 fn guide_stroke_color(kind: &str) -> [f32; 4] {
     match kind {
         "margin" => [0.75, 0.2, 0.2, 0.35],
@@ -229,7 +243,7 @@ pub fn drop_preview_fill(kind: &str) -> [f32; 4] {
 pub const LAYOUT_DROP_PREVIEW_WIDTH: f64 = 200.0;
 pub const LAYOUT_DROP_PREVIEW_HEIGHT: f64 = 120.0;
 
-pub(crate) fn append_piece_layers(layers:&mut Vec<Value>,piece:super::display_list_and_hit_testing::StackPiece<'_>,blueprint:bool,plan_index:&mut usize,frame_index:&mut usize){
+pub(crate) fn append_piece_layers(layers:&mut Vec<Value>,piece:super::display_list_and_hit_testing::StackPiece<'_>,blueprint:bool,chrome:CanvasChrome,plan_index:&mut usize,frame_index:&mut usize){
         match piece {
             super::display_list_and_hit_testing::StackPiece::Stroke(stroke) => {
                 push_plan_stroke(layers, stroke, format!("drawing.plan.{plan_index}"));
@@ -242,7 +256,7 @@ pub(crate) fn append_piece_layers(layers:&mut Vec<Value>,piece:super::display_li
             super::display_list_and_hit_testing::StackPiece::Rect(rect) => {
                 let segments = rotated_rect_segments(rect.x as f64, rect.y as f64, rect.width as f64, rect.height as f64, rect.rotation as f64);
                 let fill = rect.fill.as_ref().map(|color| color.0);
-                let dash = (blueprint && rect.inherited).then_some([4.0, 3.0]);
+                let dash = (blueprint && chrome.inherited_frames && rect.inherited).then_some([4.0, 3.0]);
                 let stroke = if let Some(stroke_color) = &rect.stroke {
                     let width = if rect.selected { 2.5 } else if rect.hovered { 1.75 } else { 1.0 };
                     Some((stroke_color.0, width, dash))
@@ -253,7 +267,8 @@ pub(crate) fn append_piece_layers(layers:&mut Vec<Value>,piece:super::display_li
                 } else {
                     None
                 };
-                layers.push(host_layer(rect.object_id.clone(), &segments, fill, stroke));
+                let layer = host_layer(rect.object_id.clone(), &segments, fill, stroke);
+                layers.push(if (rect.selected || rect.hovered) && (rect.stroke.is_some() || blueprint) { screen_space_stroke(layer) } else { layer });
             }
             super::display_list_and_hit_testing::StackPiece::Image(image) => {
                 let rotation = image.rotation as f64;
@@ -328,7 +343,7 @@ impl PageBackdropRow {
     fn as_value(&self, id: impl Into<String>) -> Value {
         let [x, y, width, height] = self.rect;
         let segments = if self.line { line_segments(x, y, x + width, y) } else { rect_segments(x, y, width, height) };
-        host_layer(id, &segments, self.fill.then_some(self.color), (!self.fill).then_some((self.color, 1.0, None)))
+        screen_space_stroke(host_layer(id, &segments, self.fill.then_some(self.color), (!self.fill).then_some((self.color, 1.0, None))))
     }
 
     /// 🧱 Writes one bounded path without allocating a temporary JSON tree.
@@ -349,32 +364,32 @@ impl PageBackdropRow {
         let paint = if self.fill { br#"],"fill":{"color":"#.as_slice() } else { br#"],"stroke":{"color":"#.as_slice() };
         out.write_all(paint)?;
         serde_json::to_writer(&mut *out, &self.color.map(f64::from)).map_err(std::io::Error::other)?;
-        if !self.fill { out.write_all(br#", "width":1.0"#)?; }
+        if !self.fill { out.write_all(br#", "width":1.0,"screenSpace":true"#)?; }
         out.write_all(b"}}")
     }
 }
 
-pub(crate) fn page_layers(list: &super::display_list_and_hit_testing::DisplayList, blueprint: bool) -> Vec<Value> {
+pub(crate) fn page_layers(list: &super::display_list_and_hit_testing::DisplayList, blueprint: bool, chrome: CanvasChrome) -> Vec<Value> {
     let page = PageBackdropRow::page(list.page_width, list.page_height, blueprint);
     let mut layers = vec![page.as_value(page.id)];
     if blueprint {
-        layers.extend(list.guides.iter().map(|guide| PageBackdropRow::guide(&guide.kind, &guide.rect)
+        layers.extend(list.guides.iter().filter(|guide| chrome.shows_guide(&guide.kind)).map(|guide| PageBackdropRow::guide(&guide.kind, &guide.rect)
             .as_value(format!("layout.guide.{}", guide.kind))));
     }
     layers
 }
 
 /// 🖼️ Projects an ordered display list to the host canvas.
-pub fn display_list_to_host_layers(list: &super::display_list_and_hit_testing::DisplayList, blueprint: bool, drop_preview: &semio_s_artifact_layout_layout_model::LayoutDropPreviewState) -> Vec<Value> {
-    let mut layers = page_layers(list, blueprint);
+pub fn display_list_to_host_layers(list: &super::display_list_and_hit_testing::DisplayList, blueprint: bool, chrome: CanvasChrome, drop_preview: &semio_s_artifact_layout_layout_model::LayoutDropPreviewState) -> Vec<Value> {
+    let mut layers = page_layers(list, blueprint, chrome);
     let mut plan_index = 0usize;
     let mut frame_index = 0usize;
-    for piece in super::display_list_and_hit_testing::stack_pieces(list){append_piece_layers(&mut layers,piece,blueprint,&mut plan_index,&mut frame_index);}
+    for piece in super::display_list_and_hit_testing::stack_pieces(list){append_piece_layers(&mut layers,piece,blueprint,chrome,&mut plan_index,&mut frame_index);}
 
     if blueprint && !drop_preview.kind.is_empty() && drop_preview.kind != "page" {
         let segments = rect_segments(drop_preview.x, drop_preview.y, LAYOUT_DROP_PREVIEW_WIDTH, LAYOUT_DROP_PREVIEW_HEIGHT);
         let fill = drop_preview_fill(&drop_preview.kind);
-        layers.push(host_layer("layout.drop-preview", &segments, Some(fill), Some(([0.1, 0.45, 0.95, 0.85], 2.0, None))));
+        layers.push(chrome_layer("layout.drop-preview", &segments, Some(fill), Some(([0.1, 0.45, 0.95, 0.85], 2.0, None))));
     }
 
     layers
@@ -387,5 +402,5 @@ pub fn preview_layers(
     camera: &semio_s_artifact_layout_layout_model::LayoutCamera,
 ) -> String {
     let list = super::layout_engine_and_views::build_interactive_display_list(document, page, &page.id, &[], None, false, camera.x, camera.y, camera.zoom, None);
-    serde_json::to_string(&display_list_to_host_layers(&list, false, &Default::default())).unwrap_or_else(|_| "[]".into())
+    serde_json::to_string(&display_list_to_host_layers(&list, false, CanvasChrome::default(), &Default::default())).unwrap_or_else(|_| "[]".into())
 }

@@ -22,7 +22,7 @@ null, never as a number), when a sorting draft repeats an item (``duplicate-id``
 dimension — the ``THINKING_LIMIT`` both cores share, which the design text does not state.
 
 @see ../../🧬️schema/🔣️.json
-@see ../../🧫️fixtures/👥️shared-presence/🔣️.json
+@see ../🧫️fixtures/👥️shared-presence/🔣️.json
 """
 
 # region 🔖️Imports

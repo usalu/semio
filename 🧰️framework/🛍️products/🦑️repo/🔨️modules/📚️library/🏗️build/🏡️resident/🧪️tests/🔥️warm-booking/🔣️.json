@@ -1,0 +1,8 @@
+[
+ {"name":"never measured","cold":0,"warm":0},
+ {"name":"cold only: a load finished, no warm load measured yet, the cold peak is booked","cold":6553,"warm":0},
+ {"name":"warm measured below cold","cold":6553,"warm":900},
+ {"name":"warm measured above cold","cold":2000,"warm":2600},
+ {"name":"warm without a cold peak is not trusted","cold":0,"warm":900},
+ {"name":"tiny warm","cold":6553,"warm":1}
+]

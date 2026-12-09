@@ -12,7 +12,7 @@ pub const WINDOW_KIND_ID: &str = ImageWindowKit::KIND_ID;
 pub const BODY_KEY: &str = ImageWindowKit::KIND_ID;
 
 pub fn definition() -> WindowKindDefinition {
-    ImageWindowKit::editable_window_kind()
+    ImageWindowKit::window_kind()
 }
 
 pub fn render(snapshot: &PngSnapshot, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {

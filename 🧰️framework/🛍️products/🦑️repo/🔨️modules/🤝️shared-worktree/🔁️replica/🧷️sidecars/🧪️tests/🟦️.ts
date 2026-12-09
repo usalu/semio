@@ -1,11 +1,11 @@
 import {afterEach,expect,test} from "bun:test";
 import {spawn,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,relative} from "node:path";
-import {countPlatformPeersV1,createSidecarsV1,sidecarBackoffMillisecondsV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
-import {ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {countPlatformPeersV1,createSidecarsV1,sidecarBackoffMillisecondsV1,sidecarFilesV1,sidecarHeartbeatAgeV1,sidecarGateOpenV1,sidecarProtocolV1,sidecarStaleNoteV1,sidecarClaimVerdictV1,sidecarStartStalledNoteV1,signalSidecarTreeV1,sidecarTailLinesV1,readSidecarTailV1,writeSidecarRecordV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
+import {processIdentityForPidV1,ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const here=import.meta.dir,scratch:string[]=[],stoppers:(()=>Promise<void>)[]=[];
 afterEach(async()=>{for(const stop of stoppers.splice(0))await stop();for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
@@ -228,4 +228,111 @@ test("a launcher that a newer live launcher of the same sidecar superseded leave
  const newer=Bun.spawn([process.execPath,box.entry,"role"],{env:environment,stdout:"ignore",stderr:"ignore"});stoppers.push(async()=>{try{newer.kill("SIGKILL");}catch{}});
  await until(()=>{try{return JSON.parse(readFileSync(box.record,"utf8")).pid===newer.pid;}catch{return false;}},20000,"the newer launcher took over the record");
  expect(newer.exitCode).toBeNull();
+});
+
+test("the language-agnostic fixture (also run by the Rust crate) agrees with the back-off schedule and the choice of children",()=>{
+ const fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")) as {cases:{input:Record<string,any>;expected:unknown}[]};
+ for(const {input,expected} of fixture.cases){
+  const mine=input.kind==="backoff"?sidecarBackoffMillisecondsV1(input.restart,input.failures):input.kind==="stale"?sidecarStaleNoteV1(input as never)??null:input.kind==="claim"?sidecarClaimVerdictV1(input as never):input.kind==="stalled"?sidecarStartStalledNoteV1(input as never)??null:input.kind==="tail"?sidecarTailLinesV1(input.text,input.lines,input.characters):input.kind==="gate"?sidecarGateOpenV1(input.attesterReady,input.startedMs,input.nowMs,input.graceMs):wantedSidecarsV1(settings(input.settings.children,{enabled:input.settings.enabled}),input.server,input.peers,input.override).map((item:{name:string})=>item.name);
+  expect<unknown>(mine,JSON.stringify(input)).toEqual(expected);
+ }
+});
+
+test("the python oracle gives the verdict of every case of the fixture",()=>{
+ const fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")) as {cases:{input:unknown;expected:unknown}[]};
+ const run=spawnSync("python3",["-I",join(here,"🐍️oracle","🐍️.py")],{input:JSON.stringify(fixture.cases.map(row=>row.input)),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ expect(JSON.parse(run.stdout)).toEqual(fixture.cases.map(row=>row.expected));
+});
+
+const beat=(facts:ReturnType<typeof machine>,file:string,field:string,at:number)=>{const directory=join(facts.storeRoot,"v1","origins",facts.originId);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,file),JSON.stringify({[field]:at}));};
+
+test("the heartbeat of a child is the freshest of its declared records; an independent python computation agrees, and nothing readable or declared means no verdict",()=>{
+ const facts=machine(),now=1_000_000_000_000;
+ expect(sidecarHeartbeatAgeV1(facts.storeRoot,facts.originId,"build-agent",now)).toBeUndefined();
+ beat(facts,"memory.json","atMs",now-5000);beat(facts,"ready.json","updatedMs",now-90_000);
+ const mine=sidecarHeartbeatAgeV1(facts.storeRoot,facts.originId,"build-agent",now);
+ const oracle=spawnSync("python3",["-I","-c","import json,sys;d=sys.argv[1];n=int(sys.argv[2]);a=[n-json.load(open(d+'/memory.json'))['atMs'],n-json.load(open(d+'/ready.json'))['updatedMs']];print(min(a))",join(facts.storeRoot,"v1","origins",facts.originId),String(now)],{encoding:"utf8"});
+ expect(Number(oracle.stdout)).toBe(mine!.ageMs);expect(mine!.file).toBe("memory.json");
+ expect(sidecarHeartbeatAgeV1(facts.storeRoot,facts.originId,"build-cache",now)).toBeUndefined();
+});
+
+test("a running child whose own heartbeats are all stale is ended and restarted with a typed note; a fresh one, one without records and a young one are left alone",async()=>{
+ const protocol={staleMilliseconds:400,heartbeatCheckMilliseconds:20};
+ const stale=machine();beat(stale,"memory.json","atMs",Date.now()-3_600_000);beat(stale,"ready.json","updatedMs",Date.now()-3_600_000);
+ const supervisor=run(stale,settings([child("build-agent","stay")]),{protocol});drive(supervisor,()=>true);
+ await until(()=>starts(stale).length>=2,15000,"the stalled child is restarted");
+ expect(supervisor.report()[0]!.restarts).toBeGreaterThanOrEqual(1);
+ await until(()=>(supervisor.report()[0]!.lastExit??"").startsWith("heartbeat-stale "),15000,"typed note");
+ expect(supervisor.report()[0]!.lastExit).toMatch(/^heartbeat-stale (memory|ready)\.json \d+ s old, bound 0 s \(/u);
+ const fresh=machine(),keep=setInterval(()=>{beat(fresh,"ready.json","updatedMs",Date.now());beat(fresh,"memory.json","atMs",Date.now()-3_600_000);},50);
+ const alive=run(fresh,settings([child("build-agent","stay")]),{protocol});drive(alive,()=>true);
+ const none=machine(),silent=run(none,settings([child("build-agent","stay")]),{protocol});drive(silent,()=>true);
+ await sleep(1500);clearInterval(keep);
+ expect(starts(fresh).length,"fresh heartbeat").toBe(1);expect(starts(none).length,"no records").toBe(1);
+});
+
+test("a wedged role whose process lives but whose record went silent for the stale bound is ended before its replacement starts; a record silent for less is replaced as before",async()=>{
+ const alive=(pid:number)=>{try{process.kill(pid,0);return true;}catch{return false;}};
+ const silentFor=async(milliseconds:number)=>{
+  const facts=machine(),wedged=spawn("sleep",["60"],{stdio:"ignore",detached:true});wedged.unref();
+  const identity=processIdentityForPidV1(wedged.pid!);
+  writeSidecarRecordV1(sidecarFilesV1(facts.worktree,"ready").record,{version:1,name:"ready",pid:wedged.pid!,startMs:identity.startMs,startedMs:identity.startMs,wallMs:Date.now()-milliseconds,entrySha256:"0".repeat(64)});
+  const supervisor=run(facts,settings([child("ready","stay")]),{protocol:{staleMilliseconds:60_000}});drive(supervisor,()=>true);
+  await until(()=>starts(facts).length>=1,15000,"the replacement starts");
+  const gone=!alive(wedged.pid!),note=supervisor.report()[0]!.lastExit;
+  try{process.kill(wedged.pid!,"SIGKILL");}catch{}
+  return {gone,note};
+ };
+ const stale=await silentFor(120_000);expect(stale.gone,"ended before the replacement").toBe(true);expect(stale.note).toMatch(/^heartbeat-stale record \d+ s old, bound 60 s/u);
+ const brief=await silentFor(20_000);expect(brief.gone,"a record silent for less than the bound is not ended").toBe(false);
+});
+
+test("the sidecar health is published in the closed schema shape: the last tick, the gate and, per role, process, start, record age, last exit and restarts; a third-party validator agrees",async()=>{
+ const {default:Ajv}=await import("ajv"),schema=(await import("../🧬️schema/🔣️.json",{with:{type:"json"}})).default as {definitions:Record<string,unknown>};
+ const facts=machine(),supervisor=run(facts,settings([child("ready","stay"),child("flaky","crash",{arguments:["300"]})]));
+ const gate={attesterReady:true,admitted:true,parked:false,store:"ok"};
+ expect(supervisor.health(gate).tickMs).toBeNull();
+ drive(supervisor,()=>true);
+ await until(()=>supervisor.report()[0]!.state==="running"&&supervisor.report()[1]!.restarts>=1,15000,"a role runs and one restarted");
+ const record=supervisor.health(gate),validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/Health"} as never);
+ expect(validate(record),JSON.stringify(validate.errors)).toBe(true);
+ expect(record.ticks).toBeGreaterThan(0);expect(record.tickMs).not.toBeNull();expect(record.gate).toEqual({healthy:true,...gate});
+ const ready=record.roles.find(row=>row.name==="ready")!;expect(ready.state).toBe("running");expect(ready.pid).toBe(supervisor.report()[0]!.pid);expect(ready.startedMs).not.toBeNull();
+ expect(record.roles.find(row=>row.name==="flaky")!.restarts).toBeGreaterThanOrEqual(1);expect(record.roles.find(row=>row.name==="flaky")!.lastExit).toBe("exit 3");
+});
+
+test("a running child whose own launcher record went silent for the stale bound is ended and restarted, whatever the declared heartbeat files say",async()=>{
+ const facts=machine(),supervisor=run(facts,settings([child("compile-health","stay")]),{protocol:{staleMilliseconds:400,heartbeatCheckMilliseconds:20}});drive(supervisor,()=>true);
+ await until(()=>supervisor.report()[0]!.state==="running",10000,"runs");
+ const pid=supervisor.report()[0]!.pid!,identity=processIdentityForPidV1(pid);
+ writeSidecarRecordV1(sidecarFilesV1(facts.worktree,"compile-health").record,{version:1,name:"compile-health",pid,startMs:identity.startMs,startedMs:identity.startMs,wallMs:Date.now()-3_600_000,entrySha256:"0".repeat(64)});
+ await until(()=>starts(facts).length>=2,15000,"restarted");
+ expect(supervisor.report()[0]!.lastExit).toMatch(/^heartbeat-stale record \d+ s old/u);
+});
+
+test("the supervisor gate opens when the attester is ready or, once its boot hangs, after the schema-declared grace",()=>{
+ expect(sidecarGateOpenV1(true,1000,1000)).toBe(true);
+ expect(sidecarGateOpenV1(false,1000,1000+sidecarProtocolV1.bootGraceMilliseconds-1)).toBe(false);
+ expect(sidecarGateOpenV1(false,1000,1000+sidecarProtocolV1.bootGraceMilliseconds)).toBe(true);
+});
+
+test("a child that never beats is ended with a typed start-stalled note, restarts with a growing back-off, and the supervisor publishes the tail of its output",async()=>{
+ const facts=machine(),supervisor=run(facts,settings([child("build-agent","stay")]),{protocol:{startDeadlineMilliseconds:300,heartbeatCheckMilliseconds:20,staleMilliseconds:3_600_000}});drive(supervisor,()=>true);
+ await until(()=>supervisor.report()[0]!.state==="running",10000,"runs");
+ await until(()=>starts(facts).length>=2,15000,"restarted for never beating");
+ expect(supervisor.report()[0]!.lastExit).toMatch(/^start-stalled no beat \d+ s after start, bound \d+ s \(/u);
+ appendFileSync(join(facts.worktree,".cache","f","sidecars","build-agent.log"),"hello\n\u001b[31mred\u001b[0m\nlast line\n");
+ const record=supervisor.health({attesterReady:true,admitted:true,parked:false,store:"ok"}),row=record.roles[0]!;
+ expect(row.tail).toEqual(expect.arrayContaining(["hello","[31mred[0m","last line"]));expect(row.tail.some(line=>line.includes("\u001b"))).toBe(false);
+ expect(readSidecarTailV1(join(facts.worktree,"missing.log"))).toEqual([]);
+});
+
+test("ending a child ends the whole process group it started, so no install or compiler survives as an orphan holding a lock",async()=>{
+ if(process.platform==="win32")return;
+ const child=spawn("sh",["-c","sleep 60 & echo $! ; wait"],{detached:true,stdio:["ignore","pipe","ignore"]});
+ const grand=await new Promise<number>(resolve=>child.stdout!.once("data",chunk=>resolve(Number(String(chunk).trim()))));
+ expect(()=>process.kill(grand,0)).not.toThrow();
+ signalSidecarTreeV1(child.pid!,"SIGTERM");
+ await until(()=>{try{process.kill(grand,0);return false;}catch{return true;}},5000,"grandchild gone");
 });

@@ -8,7 +8,7 @@ import { type Implementation } from "@semio-tech/framework/test/adapter";
 import { lstatSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { findWorkspaceRoot } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { findWorkspaceRoot } from "../../../../../🔨️modules/🏃️process/🧭️routing/🏠️workspace/🟦️.ts";
 import { implementationOfAdapterKey, isExcludedTestPath, testAdapterFilenames, testFeatureFilename, testTaxonomy, type TestTaxonomy } from "../🗂️taxonomy/🟦️.ts";
 import { digest } from "../🔢️digests/🟦️.ts";
 //#endregion 🔌️Adapters

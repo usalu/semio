@@ -17,7 +17,7 @@ pub fn owned_json_file(input: proc_macro::TokenStream) -> proc_macro::TokenStrea
 }
 
 fn observe_compiler_resources<R>(run: impl FnOnce() -> R) -> R {
-    compiler_resources::with_compiler_resources_v1(env!("CARGO_MANIFEST_DIR"), concat!(env!("CARGO_MANIFEST_DIR"), "/../../🦀️.rs"), proc_macro::Span::call_site().local_file(), proc_macro::tracked::env_var("SEMIO_COMPILER_RESOURCE_ROOT").ok(), |path| proc_macro::tracked::path(path), run)
+    compiler_resources::with_compiler_resources_v1(file!(), "📦️packages/🦀️rust", proc_macro::Span::call_site().local_file(), proc_macro::tracked::env_var("SEMIO_COMPILER_RESOURCE_ROOT").ok(), |path| proc_macro::tracked::path(path), run)
 }
 
 pub(crate) fn expand(path: &LitStr) -> syn::Result<TokenStream> {

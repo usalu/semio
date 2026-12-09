@@ -1,5 +1,6 @@
 /** 🧠️ Contract: the closed owner admission of a selected read and the facts of each of its owners are remembered on the machine, keyed by the scope and the admission format (the hash of the admission modules and schemas and of the declared inferrer stamps only, never of the whole graph implementation or of the bytes of a discovery module); the admission is served again only while every fact it was derived from holds, a memo that no longer holds still lends the facts of the owners whose own rows hold, and a corrupt, foreign, other-format or oversized memo is a miss, never an error.
  * @see ../🟦️.ts */
+import{createPathRowDecoderV1}from"../../📍️path-table/🟦️.ts";
 import{expect,test}from"bun:test";
 import{createHash}from"node:crypto";
 import{mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync}from"node:fs";
@@ -29,7 +30,7 @@ test("a written memo is served for its format and scope and its observations are
  const root=directory();try{
   const path=join(root,"s.admission.json");await writeAdmissionMemoV1(path,record(),1<<20);
   const hit=await readAdmissionMemoV1(path,"s".repeat(8),accept);
-  expect(hit?.admission).toEqual(record().admission);expect([...hit!.observations]).toEqual(record().observations);expect(hit!.observations.length).toBe(record().observations.length);expect(hit!.observations.ids.length).toBe(hit!.observations.length);
+  expect(hit?.admission).toEqual(record().admission);expect([...hit!.observations]).toEqual([...record().observations]);expect(hit!.observations.length).toBe(record().observations.length);expect(hit!.observations.ids.length).toBe(hit!.observations.length);
   expect(await collect(ownersOfAdmissionMemoV1(hit!))).toEqual([{suffix:"o\0[[],[]]",facts:{closure:1},rows:[row("/w/o/📋️project.json"),row("/w/o/src.ts")]}]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
@@ -183,9 +184,10 @@ test("a memo is written in chunks to the exact bytes of its JSON, and a memo abo
   const path=join(root,"big.admission.json"),rows=Array.from({length:4000},(_,at)=>row("/w/"+"x".repeat(900)+at,at)),memo=packAdmissionMemoV1({...record(),observations:rows,owners:[{suffix:"o",facts:{closure:"🧬".repeat(10)},rows:rows.slice(0,3000)},{suffix:"p",facts:null,rows:[]}]});
   const text=JSON.stringify(memo);expect(text.length).toBeGreaterThan(3*(1<<20));
   expect(await writeAdmissionMemoV1(path,memo,Buffer.byteLength(text))).toBe(true);
-  expect(readFileSync(path,"utf8")).toBe(text);expect(JSON.parse(readFileSync(path,"utf8"))).toEqual(JSON.parse(text));
-  rmSync(path);
-  expect(await writeAdmissionMemoV1(path,memo,Buffer.byteLength(text)-1)).toBe(false);expect(readdirSync(root)).toEqual([]);
+  const stored=JSON.parse(readFileSync(path,"utf8")),decode=createPathRowDecoderV1(stored.inventory)!;
+  expect(stored.observations.map(decode)).toEqual(JSON.parse(text).observations);expect({...stored,inventory:undefined,observations:undefined,owners:undefined}).toEqual({...JSON.parse(text),inventory:undefined,observations:undefined,owners:undefined});expect(stored.owners).toEqual(JSON.parse(text).owners);expect(readFileSync(path).length).toBeLessThan(text.length);
+  const size=readFileSync(path).length;rmSync(path);
+  expect(await writeAdmissionMemoV1(path,memo,size-1)).toBe(false);expect(readdirSync(root)).toEqual([]);
   expect(await writeAdmissionMemoV1(path,memo,1<<20)).toBe(false);expect(readdirSync(root)).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -33,7 +33,7 @@ test("300 000 digests pin in slices as the plain sorted unique set, with duplica
  expect(slicer.turns(),"the validation, the buckets and the ordering all yielded").toBeGreaterThan(300_000/(50*8)-50);
  expect(slicer.longestMilliseconds()).toBeLessThanOrEqual(50+2);
  expect((await readCasPinsV1(root,2000)).size).toBe(new Set(digests).size);
- await expect(pinCasV1(root,{leaseMaxMs:3600000},"holder-b",[hex("x"),"not-a-digest"],600000,1000)).rejects.toThrow("Valid digest required");
+ await expect(pinCasV1(root,{leaseMaxMs:3600000},"holder-b",[hex("x"),"not-a-digest"],600000,1000)).rejects.toThrow("valid-digest-required");
  await pinCasV1(root,{leaseMaxMs:3600000},"holder-c",[],600000,1000);
  expect(JSON.parse(readFileSync(join(casPinDirectoryV1(root),"holder-c.json"),"utf8")).digests).toEqual([]);
 },60000);

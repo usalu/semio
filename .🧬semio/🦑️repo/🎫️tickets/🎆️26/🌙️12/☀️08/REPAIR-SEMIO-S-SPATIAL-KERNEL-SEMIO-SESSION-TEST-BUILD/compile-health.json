@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-spatial-kernel-semio-session",
+ "family": "tests",
+ "workspace": "✏️s/Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796770100611,
+ "digest": "ccb573ebe00c7abd",
+ "firstError": {
+  "code": "E0308",
+  "target": "test:session_construction",
+  "message": "mismatched types",
+  "file": "🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/../../🏗️construction/🧪️tests/🦀️.rs",
+  "line": 11
+ }
+}

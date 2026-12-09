@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "a learned test class above every reservation a loaded host can give",
+      "subcommand": "test",
+      "fixedMegabytes": 1536,
+      "declaredPerJobMegabytes": 2048,
+      "peakHintMegabytes": 4439,
+      "expected": {
+        "perJobMegabytes": 4439,
+        "minimumMegabytes": 5975,
+        "floorMegabytes": 2112
+      }
+    },
+    {
+      "name": "a check class takes the smaller unit",
+      "subcommand": "check",
+      "fixedMegabytes": 1536,
+      "declaredPerJobMegabytes": 2048,
+      "peakHintMegabytes": 0,
+      "expected": {
+        "perJobMegabytes": 2048,
+        "minimumMegabytes": 3584,
+        "floorMegabytes": 1664
+      }
+    },
+    {
+      "name": "a typical class without a hint",
+      "subcommand": "build",
+      "fixedMegabytes": 1536,
+      "declaredPerJobMegabytes": 2048,
+      "peakHintMegabytes": 1088,
+      "expected": {
+        "perJobMegabytes": 2048,
+        "minimumMegabytes": 3584,
+        "floorMegabytes": 2112
+      }
+    }
+  ]
+}

@@ -17,10 +17,7 @@ products [id:TEXT identity:REC title:TABLE sheet:UINT records:TABLE configuratio
 }
 edition-profile={
 }
-correction-as-of=year=2023 month=6 index=
-entries [product-id:TEXT sheet:UINT tags:LIST dn:UINT] {
-  BRN-01 8 [ "Brenner" "Burner" ] _
-}
+correction-as-of=year=2023 month=6
 geometry={
 }
 curves={

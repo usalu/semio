@@ -10,6 +10,7 @@ import doorPolicy from "../../🚪️door/🔣️.json" with {type:"json"};
 import {normalizeBuildOptionsV1} from "../../⚙️operations/🔤️options/🟦️.ts";
 import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import recoverySchema from "../../🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧾️ The request the front door hands to `snapshotRunV1`, with the sources the command is known to use named so the journal is never trusted for them: the command line goes to the child exactly as typed, the leading `repo` of the launcher included, because the child enters the same door and the router behind it dispatches on that first word (`repo`, `build`, `test`); dropping it made the child read `cargo` or `run` as a router command. */
 export function snapshotDoorRequestV1(root:string,typed:readonly string[],operation:readonly string[],environment:NodeJS.ProcessEnv,mode:NonNullable<ReturnType<typeof snapshotDueV1>>,entry:string,cwd:string,source?:SnapshotSourcePlanV1,pin?:string):Parameters<typeof snapshotRunV1>[0]{
@@ -73,7 +74,7 @@ export async function snapshotDoorV1(root:string,typed:readonly string[],operati
   if(ports.pin!==undefined&&!inside&&source?.kind!=="snapshot")throw snapshotSourceRefusalV1(environment,"pin.needs",{task:operation[1]??""});
  }catch(error){if(error instanceof SnapshotRefusalV1){process.stderr.write(error.message+"\n");return 2;}throw error;}
  const mode=source?.kind==="snapshot"&&due!==undefined?"root" as const:due;
- if(terminal&&!inside&&(operation[0]!=="test-file"||mode!=="root"||!environment.SEMIO_TEST_ARTIFACT_DIR))throw Error("Snapshot terminal receipt requires a root-mode test-file snapshot and owned directory");
+ if(terminal&&!inside&&(operation[0]!=="test-file"||mode!=="root"||!environment.SEMIO_TEST_ARTIFACT_DIR))throw refuseBuildV1("failed","snapshot.snapshot-terminal-receipt-requires-a-root-mode");
  if(mode===undefined)return undefined;
  if(mode==="digest"&&environment.SEMIO_SOURCE_SNAPSHOT_MODE===undefined&&environment.SEMIO_SOURCE_SNAPSHOT_FRESH!=="1"&&await ownsSourceBoundaryV1(root,operation,environment))return undefined;
  if(source?.kind==="snapshot")for(const language of snapshotLanguagesV1(environment))process.stderr.write(snapshotTextV1(language,"source.chosen",{task:source.task,from:source.from==="option"?"--source":"executionSource",outputs:source.outputs.length})+"\n");
@@ -85,11 +86,12 @@ export async function snapshotDoorV1(root:string,typed:readonly string[],operati
    const {ensureTestFileCommandPrerequisitesV1}=await import("../../🔬️test-file/🧱️prerequisites/🟦️.ts"),code=await ensureTestFileCommandPrerequisitesV1(root,typed,environment,controller.signal,snapshotLanguagesV1(environment),line=>{process.stderr.write(line+"\n");});
    if(code!==undefined)return code;
   }
+  let admissionStopped=false;
   const attempt=async(signal:AbortSignal,stop?:AbortSignal):Promise<SnapshotAdmittedV1>=>{
    if(mode==="root"){
     const wait=ports.wait??(await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/⏳️wait/🟦️.ts")).waitForHealthyTreeV1;
     const health=await wait({root,environment,operation:operation[0]??"",paths:operation.slice(1).filter(argument=>!argument.startsWith("-")),scope:()=>snapshotEditHealthScopeV1({root,cwd:process.cwd(),operation:snapshotAdmissionArgumentsV1(typed)}),languages:["en","de"],signal,say:line=>{process.stderr.write(`[edit-health] ${line}\n`);}}).catch(()=>undefined);
-    if(health==="cancelled"||signal.aborted)return "cancelled";
+    if(health==="cancelled"||signal.aborted){admissionStopped=!controller.signal.aborted;return "cancelled";}
    }
    return (ports.capture??snapshotRunV1)(snapshotDoorRequestV1(root,typed,operation,environment,mode,process.argv[1]??"",process.cwd(),source,ports.pin),{signal,...stop===undefined?{}:{stop}},snapshotSourceLimitsV1(policy as SnapshotPolicyV1,source?.kind==="snapshot"?source.roots:[]));
   };
@@ -97,7 +99,12 @@ export async function snapshotDoorV1(root:string,typed:readonly string[],operati
   const outcome=snapshotAdmitsFirstV1(operation,mode)
    ?await (ports.admit??await snapshotRealAdmitV1(root,environment))(snapshotAdmissionArgumentsV1(typed),environment,granted=>attempt(AbortSignal.any([controller.signal,...granted.signal?[granted.signal]:[]]),granted.handle?.preempted),{repositoryRoot:root})
    :await attempt(controller.signal);
-  if(outcome==="cancelled")return 130;
+  if(outcome==="cancelled"){
+   if(!admissionStopped||controller.signal.aborted)return 130;
+   const{EDIT_HEALTH_POLICY_V1:health,editHealthTextV1}=await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts");
+   process.stderr.write(`[edit-health] ${editHealthTextV1("wait.cancelled",{code:health.cancelledExitCode,switch:health.switchVariable},["en","de"])}\n`);
+   return health.cancelledExitCode;
+  }
   if(outcome.kind==="joined"){const{reportBuildCapacityJoinedV1}=await import("../../🌡️host-capacity/🟦️.ts"),code=reportBuildCapacityJoinedV1(outcome,line=>{process.stderr.write(line+"\n");});return controller.signal.aborted?130:code;}
   if(outcome.kind==="inline"&&outcome.finish)bindFinish?.(outcome.finish);
   return controller.signal.aborted?130:outcome.kind==="spawned"?outcome.code:undefined;

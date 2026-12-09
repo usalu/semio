@@ -1,0 +1,10 @@
+import {setTimeout as delay} from "node:timers/promises";
+const [nonce,digest,behavior,ms]=process.argv.slice(2);
+if(behavior==="failure")process.exit(2);
+if(!process.send||!process.connected)process.exit(3);
+let done=false;
+const stop=()=>{if(!done){done=true;if(process.connected)process.disconnect();}};
+process.once("disconnect",stop);
+process.on("message",m=>{if(done)return;if(m?.version===1&&m.kind==="commit"&&m.nonce===nonce&&m.digest===digest){process.send?.({version:1,kind:"taken",nonce,digest,pid:process.pid});}else stop();});
+if(behavior!=="timeout")process.send({version:1,kind:"ready",nonce:behavior==="forged"?"bad":nonce,digest:behavior==="drift"?"bad":digest,pid:process.pid});
+await delay(Number(ms));stop();

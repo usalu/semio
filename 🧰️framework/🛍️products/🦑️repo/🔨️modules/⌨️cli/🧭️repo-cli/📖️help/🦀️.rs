@@ -104,7 +104,7 @@ fn requested_language(args: &[String], env: super::version::Environment<'_>, sys
 }
 
 pub(super) fn domain_language(explicit: Option<&str>) -> Result<&'static str, String> {
-    let args: Vec<_> = explicit.map(|value| format!("--lang={value}")).into_iter().collect();
+    let args: Vec<_> = explicit.map(|value| format!("--language={value}")).into_iter().collect();
     super::version::language(&LANGUAGE_PROTOCOL, &LANGUAGES, &args, &|name| std::env::var(name).ok(), super::version::system_languages)
 }
 
@@ -116,6 +116,22 @@ pub(super) fn domain_help(parsed: &semio_framework_repo_cli_command_framework::P
     Ok(super::command_tree::command_help(&path, language, string(&labels["usage"][language]), string(&labels["commands"][language])))
 }
 
+/// 📖️ Renders the help page of a raw verb whose arguments were not parsed by the tree, e.g. `repo schema generate --help --language de`.
+pub(super) fn raw_help(parsed: &semio_framework_repo_cli_command_framework::Parsed<'_>) -> Option<Result<String, String>> {
+    const HELPED: [&str; 3] = ["lint", "format", "schema"];
+    let selected = parsed.selected();
+    if !selected.raw || !HELPED.contains(&selected.name()) { return None; }
+    let words: Vec<&str> = parsed.positional.iter().map(String::as_str).take_while(|word| *word != "--").collect();
+    if !words.iter().any(|word| matches!(*word, "-h" | "--help")) { return None; }
+    Some(domain_language(parsed.explicit_language()).map(|language| {
+        let child = words.iter().find(|word| !word.starts_with('-')).copied();
+        let mut path = vec![selected.name()];
+        if let Some(child) = child.filter(|child| super::command_tree::is_registered(&[selected.name(), child])) { path.push(child); }
+        let labels = &HELP_INDEX["labels"];
+        super::command_tree::command_help(&path, language, string(&labels["usage"][language]), string(&labels["commands"][language]))
+    }))
+}
+
 pub(super) fn refuse_build_syntax(args: &[String], registry: &Value, env: &dyn Fn(&str) -> Option<String>) -> Option<i32> {
     let (message, code) = build_syntax_refusal(args, registry, env)?;
     eprintln!("{message}");
@@ -123,7 +139,7 @@ pub(super) fn refuse_build_syntax(args: &[String], registry: &Value, env: &dyn F
 }
 
 fn build_syntax_refusal(args: &[String], registry: &Value, env: &dyn Fn(&str) -> Option<String>) -> Option<(String, i32)> {
-    let index = super::entrypoint::build_operation_index(args)?;
+    let index = super::version::build_operation_index(args)?;
     let command = args.get(index)?.as_str();
     let next = args.get(index + 1).map(String::as_str).filter(|word| !word.starts_with('-'));
     let (id, value_key, value, choices) = if let Some(word) = next {
@@ -205,8 +221,8 @@ fn render_requested_help(args: &[String], env: impl Fn(&str) -> Option<String>) 
     let head = args.iter().map(String::as_str).take_while(|arg| *arg != "--");
     let implicit_root = match args {
         [] => true,
-        [flag] => flag.strip_prefix("--lang=").is_some_and(|value| !value.is_empty()),
-        [flag, language] => flag == "--lang" && !language.is_empty() && !language.starts_with('-'),
+        [flag] => flag.strip_prefix("--language=").is_some_and(|value| !value.is_empty()),
+        [flag, language] => flag == "--language" && !language.is_empty() && !language.starts_with('-'),
         _ => false,
     };
     if !implicit_root && !head.clone().any(|arg| matches!(arg, "--help" | "-h")) {
@@ -251,7 +267,7 @@ mod tests {
         for row in rows(&cases) {
             for language in ["en","de"] {
                 for help in [None,Some("--help"),Some("-h")] {
-                    let args=std::iter::once(format!("--lang={language}"))
+                    let args=std::iter::once(format!("--language={language}"))
                         .chain(rows(&row["args"]).iter().map(|value|string(value).to_owned()))
                         .chain(help.map(str::to_owned)).collect::<Vec<_>>();
                     let mut out=Vec::new();
@@ -304,7 +320,7 @@ mod tests {
 
     #[test]
     fn native_build_syntax_matches_shared_public_vectors() {
-        let cases: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/required-arguments.json")).unwrap();
+        let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/required-arguments.json")).unwrap();
         let registry: Value = serde_json::from_str(LAUNCHER).unwrap();
         for row in rows(&cases) {
             let args = rows(&row["args"]).iter().map(|arg| string(arg).to_owned()).collect::<Vec<_>>();
@@ -327,7 +343,7 @@ mod tests {
                     assert_eq!(render_root(language), expected, "{language} {page}");
                 } else {
                     let args = page.split_whitespace().map(str::to_owned)
-                        .chain(["--help".into(), format!("--lang={language}")]).collect::<Vec<_>>();
+                        .chain(["--help".into(), format!("--language={language}")]).collect::<Vec<_>>();
                     assert_eq!(render_requested_help(&args, |_| None), Some(expected), "{language} {page}");
                 }
             }
@@ -339,20 +355,20 @@ mod tests {
         let env = |name: &str| (name == "LANG").then(|| "de_CH.UTF-8".into());
         let render = |args: &[&str]| render_requested_help(&args.iter().map(|arg| (*arg).into()).collect::<Vec<_>>(), env);
         assert!(render(&[]).unwrap().starts_with("repo - "));
-        let cases: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/implicit-help.json")).unwrap();
+        let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚪️entrypoint/implicit-help.json")).unwrap();
         for row in rows(&cases) {
             let args = rows(&row["args"]).iter().map(string).collect::<Vec<_>>();
             let explicit = rows(&row["explicit"]).iter().map(string).collect::<Vec<_>>();
             assert_eq!(render(&args), Some(render(&explicit).unwrap()));
         }
-        assert!(render(&["--lang=en", "-h"]).unwrap().contains("\nUsage:\n"));
+        assert!(render(&["--language=en", "-h"]).unwrap().contains("\nUsage:\n"));
         assert_eq!(render(&["--tool", "bazel", "cache", "--workers", "on", "clear", "--help"]), render(&["cache", "clear", "-h"]));
         assert_eq!(render(&["run-many", "-t", "test", "-p", "a", "--help"]), render(&["run-many", "-h"]));
-        assert_eq!(render(&["tools", "exec", "--help", "--", "--lang=en"]), render(&["tools", "exec", "-h"]));
+        assert_eq!(render(&["tools", "exec", "--help", "--", "--language=en"]), render(&["tools", "exec", "-h"]));
         for args in [
             &["file", "--help"][..], &["mcp", "--help"], &["script.ts", "--help"],
             &["tools", "exec", "--", "child", "--help"], &["--", "--help"],
-            &["--lang=fr", "--help"], &["--tool=unknown", "cache", "--help"],
+            &["--language=fr", "--help"], &["--tool=unknown", "cache", "--help"],
             &["run", "@semio-tech/repo-dashboard-rs:run", "--help"],
         ] {
             assert_eq!(render(args), None, "{args:?}");

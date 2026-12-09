@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.replica.tree-epoch/v1",
+  "title": "Tree epoch: a counter that changes whenever the shared tree of this checkout may have changed",
+  "description": "File `.cache/f/tree-epoch.json` of the checkout, replaced atomically (write a temporary file, then rename) by the replica daemon. A reader that wants to know whether the live tree changed compares `epoch` with the value it remembered instead of walking the checkout, and trusts it only while `trusted` (see vectors) holds; otherwise it falls back to the stat walk.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "origin", "pid", "startMs", "epoch", "state", "wallMs"],
+  "properties": {
+    "version": {"const": 1},
+    "origin": {"type": "string", "minLength": 1, "description": "The origin id of the daemon that wrote the record."},
+    "pid": {"type": "integer", "minimum": 1, "description": "The process id of the daemon."},
+    "startMs": {"type": "integer", "minimum": 0, "description": "The start time of that process in epoch milliseconds (its identity together with `pid`)."},
+    "epoch": {"type": "integer", "minimum": 1, "description": "Monotonic counter, also across restarts of the daemon: a starting daemon continues after the value of the file it finds."},
+    "state": {"enum": ["running", "stopped"], "description": "`stopped` is written by a daemon that shuts down cleanly with a last bump."},
+    "wallMs": {"type": "integer", "minimum": 0, "description": "When the record was written; the daemon rewrites it at least every `heartbeatMilliseconds`, also when nothing changed."}
+  },
+  "definitions": {
+    "Policy": {
+      "heartbeatMilliseconds": 5000,
+      "maximumAgeMilliseconds": 15000
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🎟️ Test-only reference of the build input storage owner: SQLite decides the optional-headroom custody questions that case 🎟️custody asks.",
+  "oracles": [
+    {
+      "id": "custody-sqlite-headroom",
+      "kind": "standards-reference-tool",
+      "ecosystem": "javascript",
+      "package": "bun:sqlite",
+      "version": "builtin",
+      "packages": [
+        {
+          "package": "ajv",
+          "version": "8.20.0",
+          "license": "MIT",
+          "homepage": "https://ajv.js.org",
+          "role": "validates every committed custody row against its closed schema before any decision is judged"
+        }
+      ],
+      "source": {
+        "repository": "https://sqlite.org",
+        "license": "blessing"
+      },
+      "engine": {
+        "family": "sqlite",
+        "implementation": "SQLite expression evaluation through bun:sqlite deciding inventory, retirement and refusal",
+        "version": "builtin"
+      },
+      "capabilities": [
+        "build-graph-optional-headroom-custody"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "blessing",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://sqlite.org/lang_expr.html",
+      "rationale": "🎟️ Whether an optional inventory runs, whether a leaf is retired and whether the required publication headroom is refused are integer comparisons of the committed quota policy that the build graph states once. SQLite evaluates the same bounds (used above the low-water mark, available below the required headroom, available plus the retired bytes below it) from the committed rows alone, so a transcription slip of a bound or a comparison in the graph cannot be repeated by the reference; Ajv keeps the rows themselves honest."
+    }
+  ],
+  "noOracleDecisions": [],
+  "comparisonProfiles": []
+}

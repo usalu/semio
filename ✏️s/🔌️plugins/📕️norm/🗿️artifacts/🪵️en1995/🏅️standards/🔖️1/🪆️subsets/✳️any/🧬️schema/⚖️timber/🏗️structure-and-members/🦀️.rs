@@ -100,12 +100,18 @@ pub fn evaluate_structure(document: &En1995Snapshot) -> CheckReport {
     evaluate_scoped(document, Scope::All)
 }
 
+/// 🧹️ Drops the registry reads no check cites, so a read made outside a check never reaches the next check: a unit cites the same parameters whether it runs alone or after its predecessors.
+fn discard_ndp_reads() {
+    let _ = semio_s_plugin_norm_compliance::drain_ndp_reads();
+}
+
 /// 🎯️ The evaluation restricted to `scope` (global integrity and verdicts, or one member, connection or catalogue-case row); the ordered concatenation of all scopes is [`evaluate_structure`].
 pub fn evaluate_scoped(document: &En1995Snapshot, scope: Scope<'_>) -> CheckReport {
     let annex = document.annex;
     let (members, connections) = (&document.members, &document.connections);
     let mut report = CheckReport::default();
     let params = AnnexParams::new(annex, document.reliability_class).with_uls_equation(document.uls_equation);
+    discard_ndp_reads();
     if scope.globals() {
         push_referential_integrity(&mut report, annex, members, connections, &document.placements, &document.tapers, &document.cutouts, &document.fasteners, &document.panels, &document.floors, &document.diaphragms, &document.trusses, &document.bracings, &document.decks);
         push_duplicate_ids(&mut report, annex, "cases", &document.cases.iter().map(|c| c.id.clone()).collect::<Vec<_>>(), &|id| format!("cases[id={id}].id"));
@@ -129,16 +135,20 @@ pub fn evaluate_scoped(document: &En1995Snapshot, scope: Scope<'_>) -> CheckRepo
         }
     }
     for (index, m) in members.iter().enumerate().filter(|(index, _)| scope.admits("members", *index)) {
+        discard_ndp_reads();
         report.extend(evaluate_member(annex, &params, m));
     }
     for (index, c) in connections.iter().enumerate().filter(|(index, _)| scope.admits("connections", *index)) {
+        discard_ndp_reads();
         report.extend(evaluate_connection(annex, &params, c));
     }
     for (index, c) in document.cases.iter().enumerate().filter(|(index, _)| scope.admits("cases", *index)) {
+        discard_ndp_reads();
         report.extend(evaluate_case_row(annex, c));
     }
     for table in ENTITY_TABLES {
         for index in (0..entity_ids(document, table).len()).filter(|index| scope.admits(table, *index)) {
+            discard_ndp_reads();
             report.extend(evaluate_entity(document, table, index));
         }
     }
@@ -163,7 +173,7 @@ fn evaluate_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember) -
         .explanation(loc(&format!("Unknown strength class '{}'.", m.strength_class.id()), &format!("Unbekannte Festigkeitsklasse '{}'.", m.strength_class.id())))
         .remedy(Remedy::one_of(
             member_subject(m, "strengthClass"),
-            strength_class_options().iter().map(|s| s.to_string()).collect(),
+            strength_class_options().iter().map(|s| s.to_ascii_lowercase()).collect(),
             loc("Select a tabulated strength class (EN 338 / EN 14080).", "Tabellierte Festigkeitsklasse wählen (EN 338 / EN 14080)."),
         ))
         .annex(annex)

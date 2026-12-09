@@ -1,5 +1,6 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {ADMISSION_POLICY_V1,POST_LINK_POLICY_V1,admitWaitersV1,availableAdmissionV1,formatAdmissionHeldV1,forecastHistoryV1,postLinkLinesV1,predictPeakBytesV1,predictPostLinkBytesV1,type UnitObservationV1} from "../../🎟️admission/🟦️.ts";
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const POLICY=schema.definitions.Policy.const,MEBI=1048576;
 type StageRowV1=Readonly<{baseMegabytes:number;megabytesPerInputMegabyte:number}>|Readonly<{postLink:string}>;
@@ -11,11 +12,11 @@ export const STAGE_MEMORY_POLICY_V1=POLICY;
 
 /** 🧮️ The predicted peak resident bytes of one stage run on `inputBytes`: the peaks recorded for a comparable input first, else the cold estimate the schema declares for the stage (a post-link tool stage uses the base and the scaling the admission schema declares for that tool, without the post-link budget cap of the worker class: a core that needs more than the class budget is measured at its real need, wasm-opt held 4123 MB for a 105 MB core, the schema says 4128 MB). */
 export function stageMemoryBytesV1(stage:string,inputBytes:number,peaks:readonly number[]=[]):number{
- if(!Number.isSafeInteger(inputBytes)||inputBytes<0)throw Error("Finite stage input extent required");
+ if(!Number.isSafeInteger(inputBytes)||inputBytes<0)throw refuseNativeBuildV1("invalid","component-pass.finite-stage-input-extent-required");
  const row=rowOf(stage);
  if("postLink" in row){
   const tool=(POST_LINK_POLICY_V1.tools as Readonly<Record<string,Readonly<{crate:string;baseMegabytes:number;megabytesPerInputMegabyte:number}>>>)[row.postLink];
-  if(!tool)throw Error(`Unknown post-link tool ${row.postLink}`);
+  if(!tool)throw refuseNativeBuildV1("invalid","component-pass.unknown-post-link-tool",{postLink:String(row.postLink)});
   return peaks.length?predictPostLinkBytesV1(peaks,{name:row.postLink,...tool},inputBytes):Math.ceil(tool.baseMegabytes*MEBI+tool.megabytesPerInputMegabyte*inputBytes);
  }
  const base=row.baseMegabytes*MEBI;

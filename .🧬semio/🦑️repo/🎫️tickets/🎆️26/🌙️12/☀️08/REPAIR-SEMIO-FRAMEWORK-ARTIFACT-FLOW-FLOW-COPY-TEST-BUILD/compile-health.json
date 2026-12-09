@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-artifact-flow-flow-copy",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "FX6b-20261208T063603-e9e60f",
+ "origin": "g1-m01",
+ "atMs": 1796721292923,
+ "digest": "82355c016cb220b9",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_framework_artifact_flow_flow_copy",
+  "message": "unresolved import `semio_framework_value::FactoryRetirementAdmissionError`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧵️retained/📑️copy/📦️packages/🦀️rust/../../🧪️tests/📑️copy/🦀️.rs",
+  "line": 231
+ }
+}

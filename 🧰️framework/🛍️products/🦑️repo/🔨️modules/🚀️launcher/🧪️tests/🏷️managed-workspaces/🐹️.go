@@ -275,3 +275,35 @@ func TestWorkspaceDriftedHandsOverToTheImplementation(t *testing.T) {
 		t.Fatalf("a receipt of a future format blocked the implementation: code=%d notices=%q", code, setup.log.err)
 	}
 }
+
+// 🩹️The repair operations the catalogue declares without dependencies run when the namespace link is unusable and name the remedy; an operation that needs dependencies is refused with the same remedy in every language.
+func TestUnusableNamespaceNeverBlocksItsRepair(t *testing.T) {
+	policy := workspaceLinksPolicy(t)
+	for _, language := range []string{"en", "de"} {
+		for _, row := range []struct {
+			args    []string
+			blocked bool
+		}{{[]string{"dependencies", "sync", "--all"}, false}, {[]string{"--language", language, "tools", "setup", "toolchains"}, false}, {[]string{"capacity", "status"}, false}, {[]string{"run", "a:b"}, true}} {
+			setup, sandbox := seededHost(t, map[string]string{"SEMIO_LANGUAGE": language}, true), launcherSandbox(t)
+			contract, err := readWorkspaceManagedContract(sandbox, policy)
+			if err != nil {
+				t.Fatal(err)
+			}
+			target := filepath.Join(contract.generationRoot, strings.Repeat("c", contract.prefixUnits+1), contract.rootEndpoint)
+			if err := os.MkdirAll(target, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := createWorkspaceDirectoryLink(target, filepath.Join(sandbox, policy.Directory)); err != nil {
+				t.Fatal(err)
+			}
+			setup.host.Prepare = func(ctx context.Context, _ string) error { return PrepareWorkspacePackageLinks(ctx, sandbox, policy) }
+			handedOff := false
+			setup.host.HandOff = func(string, []string, []string) error { handedOff = true; return nil }
+			code := setup.host.Execute(context.Background(), setup.root, "build", row.args)
+			notice := lines(setup.log.err)
+			if row.blocked == handedOff || (code != 0) != row.blocked || !strings.Contains(notice, RepairCommand) || strings.Contains(notice, "{") || strings.Contains(notice, "Unexpected error") || strings.Contains(notice, "Unerwarteter Fehler") {
+				t.Fatalf("%v (%s): code=%d handedOff=%v notice=%q", row.args, language, code, handedOff, notice)
+			}
+		}
+	}
+}

@@ -1,0 +1,230 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native repo cargo capture policy subset",
+  "description": "The constants of the full schema this crate embeds; a test proves each equals its definition.",
+  "definitions": {
+    "PlanningLimits": {
+      "const": {
+        "maximumBytes": 134217728,
+        "maximumLines": 65536,
+        "diagnosticMaximumBytes": 65536
+      }
+    },
+    "ObservationLimits": {
+      "const": {
+        "maximumLineBytes": 1048576,
+        "maximumMessages": 100000,
+        "maximumMessageBytes": 67108864
+      }
+    },
+    "Projection": {
+      "const": {
+        "version": 1,
+        "execution": "run",
+        "planning": "build",
+        "forwardedArguments": "exclude",
+        "defaultBinary": "metadata"
+      }
+    },
+    "CapacityRefusal": {
+      "type": "object",
+      "const": {
+        "notRunExit": 3,
+        "refusedExit": 75,
+        "refusedPattern": "^\\s*process didn't exit successfully: .*\\(exit status: 75\\)\\s*$",
+        "compileFailurePattern": "^error: could not compile ",
+        "otherFailurePattern": "^error(?:\\[[A-Z0-9]+\\])?: (?!could not compile )"
+      }
+    },
+    "Messages": {
+      "type": "object",
+      "const": {
+        "en": {
+          "captureWritten": "Cargo capture written to {path}: {units} unit(s), exit {status}",
+          "captureUnavailable": "Cannot write the Cargo capture {path}: {reason}",
+          "captureOption": "--capture needs a file path",
+          "captureUnsupported": "--capture needs a compiling Cargo command (build, check, test, doc, ...)",
+          "planUnavailable": "The Cargo compilation graph is unavailable: {reason}",
+          "observationRefused": "The Cargo invocation is not a complete successful observation: {reason}",
+          "needsJson": "--message-format={format} cannot attest generated sources; use json or json-render-diagnostics",
+          "notRun": "NOT RUN (capacity, retry later)  cargo {command}: {units} unit(s) were refused for lack of memory and not compiled; this is not a compile error, no code was judged wrong; retry when the host is calm or use a fleet worker"
+        },
+        "de": {
+          "captureWritten": "Cargo-Erfassung nach {path} geschrieben: {units} Einheit(en), Exit {status}",
+          "captureUnavailable": "Cargo-Erfassung {path} nicht schreibbar: {reason}",
+          "captureOption": "--capture braucht einen Dateipfad",
+          "captureUnsupported": "--capture braucht einen kompilierenden Cargo-Befehl (build, check, test, doc, ...)",
+          "planUnavailable": "Der Cargo-Kompilationsgraph ist nicht verfügbar: {reason}",
+          "observationRefused": "Der Cargo-Aufruf ist keine vollständige erfolgreiche Beobachtung: {reason}",
+          "needsJson": "--message-format={format} kann generierte Quellen nicht belegen; json oder json-render-diagnostics verwenden",
+          "notRun": "NICHT AUSGEFÜHRT (Kapazität, später erneut versuchen)  cargo {command}: {units} Einheit(en) wegen fehlenden Speichers abgelehnt und nicht kompiliert; das ist kein Kompilierfehler, kein Code wurde als falsch beurteilt; erneut versuchen, wenn der Host ruhig ist, oder einen Flotten-Worker nutzen"
+        }
+      }
+    },
+    "Profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "opt_level",
+        "lto",
+        "codegen_backend",
+        "codegen_units",
+        "debuginfo",
+        "split_debuginfo",
+        "debug_assertions",
+        "overflow_checks",
+        "rpath",
+        "incremental",
+        "panic",
+        "strip"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "opt_level": {
+          "enum": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "s",
+            "z"
+          ]
+        },
+        "lto": {
+          "enum": [
+            "false",
+            "off",
+            "thin",
+            "fat",
+            "true"
+          ]
+        },
+        "codegen_backend": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "codegen_units": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 256
+        },
+        "debuginfo": {
+          "enum": [
+            null,
+            0,
+            1,
+            2,
+            "none",
+            "limited",
+            "full",
+            "line-tables-only",
+            "line-directives-only"
+          ]
+        },
+        "split_debuginfo": {
+          "enum": [
+            null,
+            "off",
+            "packed",
+            "unpacked"
+          ]
+        },
+        "debug_assertions": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "overflow_checks": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "rpath": {
+          "type": "boolean"
+        },
+        "incremental": {
+          "type": "boolean"
+        },
+        "panic": {
+          "enum": [
+            "abort",
+            "unwind"
+          ]
+        },
+        "strip": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "resolved"
+              ],
+              "properties": {
+                "resolved": {
+                  "oneOf": [
+                    {
+                      "const": "None"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "Named"
+                      ],
+                      "properties": {
+                        "Named": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "deferred"
+              ],
+              "properties": {
+                "deferred": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            }
+          ]
+        },
+        "trim_paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 3,
+          "items": {
+            "enum": [
+              "diagnostics",
+              "macro",
+              "object"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

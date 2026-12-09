@@ -384,6 +384,8 @@ impl OpBinary for RetainedTextMutation {
     }
 }
 
+semio_os_dsl::original_decoded_operation_receiving!(RetainedTextMutation);
+
 impl ArtifactCanonicalJson for RetainedTextMutation {
     fn canonical_json_borrowed_root(&self) -> Result<Option<ArtifactCanonicalJsonValue<'_>>, semio_framework_value::ValueError> {
         let Self::SetRetainedText(value) = self;

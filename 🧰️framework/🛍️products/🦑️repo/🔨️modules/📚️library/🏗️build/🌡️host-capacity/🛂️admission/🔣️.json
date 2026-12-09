@@ -1,18 +1,117 @@
 {
- "version": 1,
- "rows": [
-  { "command": "preflight", "operation": "command", "disk": false },
-  { "command": "reset", "operation": "command", "disk": false },
-  { "command": "tools", "subcommands": ["setup", "exec"], "operation": "command", "disk": true },
-  { "command": "tools", "subcommands": ["verify"], "operation": "command", "disk": false },
-  { "command": "cache", "subcommands": ["gc", "dedupe", "cas", "clear"], "operation": "maintenance", "disk": false },
-  { "command": "cache", "subcommands": ["verify"], "operation": "command", "disk": false },
-  { "command": "remote-cache", "subcommands": ["gc"], "operation": "maintenance", "disk": false },
-  { "command": "remote-cache", "subcommands": ["rotate"], "operation": "command", "disk": false },
-  { "command": "incremental", "subcommands": ["prepare", "run"], "operation": "command", "disk": true },
-  { "command": "concurrency", "subcommands": ["run"], "operation": "command", "disk": true },
-  { "command": "conformance", "subcommands": ["run"], "operation": "command", "disk": true },
-  { "command": "units", "subcommands": ["run", "emit", "exec"], "operation": "command", "disk": true },
-  { "command": "bench", "subcommands": ["run", "acceptance", "latency"], "operation": "command", "disk": true }
- ]
+  "version": 1,
+  "rows": [
+    {
+      "command": "doctor",
+      "operation": "command",
+      "disk": false
+    },
+    {
+      "command": "preflight",
+      "operation": "command",
+      "disk": false
+    },
+    {
+      "command": "reset",
+      "operation": "command",
+      "disk": false
+    },
+    {
+      "command": "tools",
+      "subcommands": [
+        "setup",
+        "exec"
+      ],
+      "operation": "command",
+      "disk": true
+    },
+    {
+      "command": "tools",
+      "subcommands": [
+        "verify"
+      ],
+      "operation": "command",
+      "disk": false
+    },
+    {
+      "command": "cache",
+      "subcommands": [
+        "gc",
+        "dedupe",
+        "cas",
+        "clear"
+      ],
+      "operation": "maintenance",
+      "disk": false
+    },
+    {
+      "command": "cache",
+      "subcommands": [
+        "verify"
+      ],
+      "operation": "command",
+      "disk": false
+    },
+    {
+      "command": "remote-cache",
+      "subcommands": [
+        "gc"
+      ],
+      "operation": "maintenance",
+      "disk": false
+    },
+    {
+      "command": "remote-cache",
+      "subcommands": [
+        "rotate"
+      ],
+      "operation": "command",
+      "disk": false
+    },
+    {
+      "command": "incremental",
+      "subcommands": [
+        "prepare",
+        "run"
+      ],
+      "operation": "command",
+      "disk": true
+    },
+    {
+      "command": "concurrency",
+      "subcommands": [
+        "run"
+      ],
+      "operation": "command",
+      "disk": true
+    },
+    {
+      "command": "conformance",
+      "subcommands": [
+        "run"
+      ],
+      "operation": "command",
+      "disk": true
+    },
+    {
+      "command": "units",
+      "subcommands": [
+        "run",
+        "emit",
+        "exec"
+      ],
+      "operation": "command",
+      "disk": true
+    },
+    {
+      "command": "bench",
+      "subcommands": [
+        "run",
+        "acceptance",
+        "latency"
+      ],
+      "operation": "command",
+      "disk": true
+    }
+  ]
 }

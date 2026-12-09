@@ -1,7 +1,7 @@
 {
  "nowMs": 5000000,
  "total": 16384,
- "memory": {"floorBasisPoints":1250,"floorMinimumMegabytes":1536,"floorMaximumMegabytes":4096,"rampMilliseconds":60000},
+ "memory": {"floorBasisPoints":2000,"floorMinimumMegabytes":1536,"floorMaximumMegabytes":4096,"rampMilliseconds":60000},
  "bound": {"afterRampMilliseconds":600000,"basisPoints":1000},
  "request": {"fixedMegabytes":578},
  "cases": [

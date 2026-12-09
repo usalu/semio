@@ -19,3 +19,4 @@ test("a tool ended because the caller aborted its signal is named as ended by th
  const text=await running;
  expect(text.length).toBeGreaterThan(0);expect(text).not.toContain("sent from outside this process");
 });
+

@@ -24,7 +24,7 @@ export function languageSubtagV1(value: string | undefined): string | undefined 
   return tag === undefined || tag === "" || protocol.neutralTags.includes(tag) ? undefined : tag;
 }
 
-/** 🏳️ Reads the last `--lang <value>` or `--lang=<value>` before the `--` separator. */
+/** 🏳️ Reads the last `--language <value>` or `--language=<value>` before the `--` separator. */
 export function languageFlagV1(args: readonly string[]): string | undefined {
   const boundary = args.indexOf(protocol.argumentsEnd), head = args.slice(0, boundary < 0 ? undefined : boundary), prefix = `${protocol.flag}=`;
   let explicit: string | undefined;
@@ -46,7 +46,7 @@ export const osLanguageListV1: OsLanguageListV1 = () => {
   return (remembered = process.platform === "win32" ? [Intl.DateTimeFormat().resolvedOptions().locale] : []);
 };
 
-/** ⚖️ Chooses the language without throwing: `--lang`, `SEMIO_LANGUAGE` (both must name an offered language), `LANGUAGE` (first offered entry), the first non-empty of `LC_ALL`, `LC_MESSAGES`, `LANG`, then the operating system list; a source that names no offered language is skipped. */
+/** ⚖️ Chooses the language without throwing: `--language`, `SEMIO_LANGUAGE` (both must name an offered language), `LANGUAGE` (first offered entry), the first non-empty of `LC_ALL`, `LC_MESSAGES`, `LANG`, then the operating system list; a source that names no offered language is skipped. */
 export function chooseLanguageV1<T extends string>(languages: readonly T[], args: readonly string[], environment: LanguageEnvironmentV1, osLanguages: OsLanguageListV1 = osLanguageListV1): LanguageResolutionV1<T> | Readonly<{ refusal: LanguageRefusalV1 }> {
   const offered: readonly string[] = languages, chosen = (tag: string | undefined): tag is T => tag !== undefined && offered.includes(tag);
   const flag = languageFlagV1(args);

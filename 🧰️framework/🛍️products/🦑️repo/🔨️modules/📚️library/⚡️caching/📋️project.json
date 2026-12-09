@@ -251,7 +251,6 @@
         "test-cargo-build-lease",
         "test-cargo-code-publication-processes",
         "test-cargo-ingress",
-        "test-cargo-launcher",
         "test-cargo-provenance",
         "test-cargo-retirement",
         "test-cargo-unit-cache-processes",
@@ -528,7 +527,6 @@
             "{projectRoot}/🧹️pruning/⏱️recency/🧪️tests/🟦️.ts",
             "{projectRoot}/🧹️pruning/🌐️workspace/🧪️tests/🧮️projection/🟦️.ts",
             "{projectRoot}/🧹️pruning/🧪️tests/🧮️plan/🟦️.ts",
-            "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧪️tests/🟦️.ts",
             "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🧬️schema-authoring/🟦️.ts",
             "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts",
             "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/✅️validator/🧪️tests/🔗️reference/🟦️.ts",
@@ -563,7 +561,6 @@
           ],
           "closure": {
             "resources": [
-              "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🟦️.ts",
               "{workspaceRoot}/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
               "{workspaceRoot}/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🕸️mesh/🔣️.json",
               "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🔣️.json",
@@ -2498,36 +2495,6 @@
       "options": {
         "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching",
         "command": "repo ./📜️script.ts test runtime-verification-storage-runtime",
-        "forwardAllArgs": false
-      },
-      "metadata": {
-        "semio": {
-          "execution": {
-            "version": 1,
-            "kind": "source"
-          },
-          "cache": {
-            "version": 1,
-            "class": "live",
-            "reason": "exercises-host-resources"
-          }
-        }
-      }
-    },
-    "test-cargo-launcher": {
-      "executor": "repo:script",
-      "inputs": [
-        "default",
-        "^default",
-        "testEnv",
-        "reads"
-      ],
-      "cache": false,
-      "outputs": [],
-      "dependsOn": [],
-      "options": {
-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching",
-        "command": "repo ./📜️script.ts test cargo-launcher",
         "forwardAllArgs": false
       },
       "metadata": {
@@ -7019,8 +6986,8 @@
       "{projectRoot}/🧪️tests/🧱️command-source/🟦️.ts",
       "{projectRoot}/🧪️tests/🧱️command-source/🧬️schema/🔣️.json",
       "{projectRoot}/🧪️tests/🧫️fixtures/🧱️command-source/🔣️.json",
-      "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🟦️.ts",
       "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/{🏗️build/📥️inputs/🧊️stable-file,🗂️workspaces/📁️data-directories,🚨️policy,🧪️testing,🏃️process,🎮️playground,🎛️commands/📝️commit}/**/*.ts",
+      "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🦀️.rs",
       "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/**/*.ts",
       "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json",
       "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🟨️.mjs",

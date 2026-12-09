@@ -22,11 +22,11 @@ import { sealSpaceArtifactCreateV1 } from "@semio-tech/framework-os/modules/dire
 import { exactCargoStageEnvironments } from "../../../🏗️build/🛂staging-environment/🟦️.ts";
 import { issueLocalCredential } from "../../../🚀️local-bootstrap/🔐️credential-issuance/🟦️.ts";
 import { type LocalProfile } from "../../../🚀️local-bootstrap/🛂authentication/🟦️.ts";
-import { finishLocalHub, TRUSTED_CATALOG_READINESS_STALL_BOUND_MS, type LocalHubRun, type LocalHubHostV1, withLocalHubHostTaskV1, withLocalHubHostCandidateV1, withLocalHubRunTaskV1, withCapturedLocalHubHostV1, startLocalHub, waitForReadiness } from "../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
+import { finishLocalHub, TRUSTED_CATALOG_READINESS_STALL_BOUND_MS, type LocalHubRun, type LocalHubHostV1, withLocalHubHostTaskV1, withLocalHubHostCandidateV1, withRetainedLocalHubHostCandidateV1, withLocalHubRunTaskV1, withCapturedLocalHubHostV1, startLocalHub, waitForReadiness } from "../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { type TrustedBootstrapMaterializationV1, type TrustedBootstrapPublishedV1, trustedBootstrapRecordReceipt } from "../🗃️bootstrap-bundle/🟦️.ts";
 import { trustedBootstrapExecutionProtocol } from "../🧮️bootstrap-claims/🟦️.ts";
 import { trustedBootstrapReadRegular, type TrustedBootstrapPackageSpecV1 } from "../🧭️bootstrap-selection/🟦️.ts";
-import { withMaterializedTrustedCatalogBundleV1 } from "./🧱️materialized-bundle/🟦️.ts";
+import { withMaterializedTrustedCatalogBundleV1,withRetainedMaterializedTrustedCatalogProductionV1 } from "./🧱️materialized-bundle/🟦️.ts";
 import { liveDirectoryCommandRequestId, postLiveDirectoryCommand } from "../../../🚀️local-bootstrap/🧰️mcp-process-support/🟦️.ts";
 import { proveTrustedGisColdMapComponentV1, stageTrustedBootstrapCandidateCurrent } from "./🗺️gis-proofs-and-staging/🟦️.ts";
 import { trustedBootstrapCurrent, trustedBootstrapPublicationRevision, trustedBootstrapReadCurrentPointer, trustedBootstrapVerifyPublication } from "./🔄️rotation-and-current-pointer/🟦️.ts";
@@ -45,7 +45,7 @@ async function publishTrustedBootstrapCurrent(host:LocalHubHostV1,phaseControl:C
   const control={cancelled:()=>actual.signal.aborted,remainingMs:()=>Math.min(checkResourceLeaseControl(actual)??Infinity,TRUSTED_CATALOG_READINESS_STALL_BOUND_MS-(performance.now()-lastProgressMs)),progressed:()=>{checkResourceLeaseControl(actual);lastProgressMs=performance.now();}};
   let processResult: TrustedPublicationChildResultV1 | undefined;
   try {
-    processResult = await runTrustedPublicationChild(binaryPath, ["trusted-catalog", "publish"], input, dataRoot, evidenceRoot, control);
+    processResult = await runTrustedPublicationChild(binaryPath, ["trusted-catalog", "publish"], input, dataRoot, evidenceRoot, control, context.environment);
     const published = trustedPublicationChildReceipt(processResult, command, publicationRevision, evidenceRoot);
     const current = trustedBootstrapCurrent(dataRoot);
     if (!current || current.currentSha256 !== published.currentSha256) throw new Error("trusted current changed after native publication; do not activate the candidate plan");
@@ -66,6 +66,9 @@ export function withPublishedIsolatedTrustedCatalogV1<T>(host:LocalHubHostV1,pha
     return consume(candidate,actual,receipt,published);
   })));
 }
+
+/** 🧬️ Publishes a private candidate using the Host's actually retained snapshot producers. */
+export function withPublishedRetainedIsolatedTrustedCatalogV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(host:LocalHubHostV1,phase:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,published:TrustedBootstrapPublishedV1)=>Promise<T>):Promise<T>{return withRetainedLocalHubHostCandidateV1(host,phaseControl,(candidate,context)=>withRetainedMaterializedTrustedCatalogProductionV1(candidate,context.control,selection,(receipt,actual)=>withLocalHubHostTaskV1(candidate,actual,async owned=>{const published=await publishTrustedBootstrapCurrent(candidate,actual,receipt,mkdtempSync(join(owned.dataRoot,"publication-")),null);return consume(candidate,actual,receipt,published);})));}
 
 async function proveTrustedStdioGisCandidatePlan(run: LocalHubRun, receipt: TrustedBootstrapMaterializationV1, envelope: Record<string, any>): Promise<Record<string, any>> {
   return withLocalHubRunTaskV1(run,async control=>{
@@ -222,10 +225,10 @@ function trustedBootstrapValidationRoot(dataRoot: string): string {
 }
 
 /** 🟢️ Publishes current metadata only after exact GIS proof and isolated candidate validation. */
-export async function validateAndPublishTrustedStdioGisCandidate(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,stalePlan?:Record<string,any>):Promise<Record<string,any>>{
+export async function validateAndPublishTrustedStdioGisCandidate(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,stalePlan?:Record<string,any>,sourceRoot?:string):Promise<Record<string,any>>{
  return withLocalHubHostTaskV1(host,phaseControl,async context=>{
   const {invocation,workspace:repoRoot,dataRoot,control}=context,expectedCurrent=trustedBootstrapReadCurrentPointer(dataRoot),validationRoot=trustedBootstrapValidationRoot(dataRoot);
-  await proveTrustedGisColdMapComponentV1(invocation,control,repoRoot,receipt);
+  await proveTrustedGisColdMapComponentV1(invocation,control,repoRoot,receipt,sourceRoot);
   return withLocalHubHostCandidateV1(host,control,async(candidateHost,candidateContext)=>{
    const profile:LocalProfile={profileId:"trusted-bootstrap-probe",subject:"trusted-bootstrap-subject",displayName:"Trusted Bootstrap Probe",allowedClientClasses:["native"]};
    stageTrustedBootstrapCandidateCurrent(candidateContext.dataRoot,receipt,()=>{checkResourceLeaseControl(candidateContext.control);});

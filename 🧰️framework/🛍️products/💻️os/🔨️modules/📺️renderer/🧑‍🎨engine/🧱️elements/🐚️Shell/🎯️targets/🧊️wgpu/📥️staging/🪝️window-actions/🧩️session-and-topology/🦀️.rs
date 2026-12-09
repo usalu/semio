@@ -147,7 +147,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 }
                 let mut window_view = semio_renderer_wgpu_shell_session::LiveViewState(view_state.for_window_instance(&window_id).ok_or_else(|| format!("window '{}' is absent from the live view", window_id))?);
                 #[cfg(not(target_arch = "wasm32"))]
-                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key);
+                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key, kind.surface_kind);
                 let previous = self.docs.window_ui.remove(&window_id);
                 self.docs.retire_one_surface_document(previous)?;
                 rendered += 1;

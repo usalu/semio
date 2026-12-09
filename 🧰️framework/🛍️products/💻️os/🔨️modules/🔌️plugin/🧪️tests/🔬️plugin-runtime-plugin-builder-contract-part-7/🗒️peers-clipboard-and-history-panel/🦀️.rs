@@ -15,7 +15,8 @@
 
         let state = InteractionState::default();
         let hover = InteractionHoverState::new();
-        let view = InteractionView::new(&state, &hover, &peers, &std::collections::BTreeMap::new());
+        let no_widths = std::collections::BTreeMap::new();
+        let view = InteractionView::new(&state, &hover, &peers, &no_widths);
 
         let selecting = view.peers_selecting("items", "item-1");
         assert_eq!(selecting.len(), 2, "only alice and zed selected item-1");

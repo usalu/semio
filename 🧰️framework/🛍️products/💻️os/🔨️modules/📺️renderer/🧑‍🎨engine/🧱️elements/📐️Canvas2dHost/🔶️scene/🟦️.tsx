@@ -1,6 +1,6 @@
 /** 🔶️ The scene phase of Canvas2dHost. */
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
-import { useLabel, useShellScopeOptional } from "@semio-tech/ui-react";
+import { measureWindowChromeInsets, useLabel, useShellScopeOptional } from "@semio-tech/ui-react";
 import type { WasmCanvasSession } from "@semio-tech/framework/canvas/react-renderer";
 import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
@@ -49,6 +49,16 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   const presenceWindowId = windowInstanceId ?? node.surfaceId ?? "canvas";
   const localPresenceActor = useLocalPresenceActorIdV1(presenceRuntimeKey);
   const presencePointerRef = useRef<readonly [number, number] | null>(null);
+  const presenceFrameRef = useRef<number | null>(null);
+  /** 🎞️ Publishes the live camera to the React state once per animation frame: a gesture moves the canvas camera locally on every input, the overlays that read the state follow at frame rate. */
+  const schedulePresenceCamera = useCallback(() => {
+    if (presenceFrameRef.current !== null) return;
+    presenceFrameRef.current = requestAnimationFrame(() => {
+      presenceFrameRef.current = null;
+      setPresenceCamera(cameraRef.current);
+    });
+  }, []);
+  useEffect(() => () => { if (presenceFrameRef.current !== null) cancelAnimationFrame(presenceFrameRef.current); }, []);
   const presencePublishAtRef = useRef(0);
   /** 👕️ Publishes this window's camera and the pointer in WORLD coordinates for the next presence beat (throttled), so a
    * peer paints the cursor at the same drawing position whatever its own camera. */
@@ -111,7 +121,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
         (next, origin) => {
           cameraRef.current = next;
           sessionRef.current?.updateCamera(next);
-          setPresenceCamera(next);
+          schedulePresenceCamera();
           publishCanvasPresenceView(false);
           if (!cameraSyncRef.current) return;
           if (cameraSyncTimeoutRef.current) clearTimeout(cameraSyncTimeoutRef.current);
@@ -130,12 +140,13 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
         } : undefined,
         () => framingRef.current,
         () => shellScope?.selection.get(),
+        () => measureWindowChromeInsets(containerRef.current),
       );
       sessionRef.current = session;
       demandingSessionRef.current = null;
       return session;
     };
-  }, [dispatch, hasPointerActions, publishCanvasPresenceView, shellScope]);
+  }, [dispatch, hasPointerActions, publishCanvasPresenceView, schedulePresenceCamera, shellScope]);
 
   useEffect(() => {
     if (!hasScene) return;

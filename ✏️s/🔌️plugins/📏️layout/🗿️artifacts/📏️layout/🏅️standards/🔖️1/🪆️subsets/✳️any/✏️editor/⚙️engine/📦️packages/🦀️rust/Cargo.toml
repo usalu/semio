@@ -50,6 +50,7 @@ semio-framework-value-clone-source-testing = { path = "../../../../../../../../.
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-framework-io-ports = { workspace = true, features = ["testkit"] }
 semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-s-artifact-draw-drawing-model = { workspace = true, features = ["testkit"] }
 
 [features]
 testkit = ["semio-s-artifact-layout-layout-text-engine/testkit"]

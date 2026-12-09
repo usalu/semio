@@ -7,7 +7,7 @@ type Reply<'a>=OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailur
 type Complete<'a>=OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>;
 fn invalid()->ValueError{ValueError::invariant("immutable clone changed its retained native projection")}
 impl<S:ImmutableRootProjection> ImmutableRootCursor<S>{
- const fn clone_seed_template()->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::fields(8,Self::clone_seed_size,Self::clone_seed_write)}}
+ const fn clone_seed_template()->NativeSeedTemplate<Self>{unsafe{NativeSeedTemplate::fields("projection.clone.immutable-root-cursor",8,Self::clone_seed_size,Self::clone_seed_write)}}
  unsafe fn clone_seed_size(target:*mut MaybeUninit<Self>,index:usize)->Option<usize>{
   fn extent<T>(_:*mut T)->usize{size_of::<T>()}
   let target=target.cast::<Self>();Some(match index{

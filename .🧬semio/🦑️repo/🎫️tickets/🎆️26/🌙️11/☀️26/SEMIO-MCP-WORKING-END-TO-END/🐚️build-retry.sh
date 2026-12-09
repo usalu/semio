@@ -1,0 +1,11 @@
+#!/bin/sh
+# usage: build-retry.sh TARGET LOGPREFIX ; retries after 5 min on exit 75 (peer half-landed edit) or a contract/native-start refusal, max 8 tries
+t=$1; p=$2; n=0
+while :; do
+  n=$((n+1)); repo run "$t" > "🗑️generated/$p-$n.txt" 2>&1; c=$?
+  echo "EXIT $c" >> "🗑️generated/$p-$n.txt"
+  refused=0
+  grep -q -e "does not match the checkout's contract" -e "Repository Cargo cannot start natively" -e "HostCapacityRefused" "🗑️generated/$p-$n.txt" && refused=1
+  { [ $c -eq 75 ] || [ $refused -eq 1 ]; } && [ $n -lt 8 ] && { sleep 300; continue; }
+  echo "$p-$n" > "🗑️generated/$p-last.txt"; exit $c
+done

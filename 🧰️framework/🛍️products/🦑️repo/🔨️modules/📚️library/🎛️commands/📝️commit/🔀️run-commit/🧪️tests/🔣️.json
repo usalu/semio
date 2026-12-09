@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "contributor": {
+    "alias": "ueli",
+    "emoji": "🐙️",
+    "name": "Ueli",
+    "email": "u@example.com",
+    "emails": []
+  },
+  "branch": "⛳️wip",
+  "base": {
+    "README.md": "readme\n"
+  },
+  "wipSubject": "🐙️ueli🎆️26🌙️12☀️04🔀️",
+  "commits": [
+    {
+      "subject": "🐙️ueli🎆️26🌙️12☀️05🚩️1",
+      "body": "🎆️26🌙️12☀️05⏰️10⌚️00⏱️00",
+      "files": {
+        "framework/core/a.ts": "l1\nl2\nl3\n",
+        "framework/core/data.json": "{\"a\":1,\"b\":2}\n",
+        "framework/core/tool.py": "x = 1\ny = 2\n",
+        "ui/button/b.rs": "fn b() {}\nfn c() {}\n",
+        "ui/button/readme.md": "# button\ntext\n"
+      }
+    },
+    {
+      "subject": "🐙️ueli🎆️26🌙️12☀️06🚩️2",
+      "body": "🎆️26🌙️12☀️06⏰️09⌚️00⏱️00",
+      "files": {
+        "framework/core/a.ts": "l1\nl2\nl3\nl4\nl5\n",
+        "ui/button/c.rs": "fn d() {}\n",
+        "framework/core/tool.py": "x = 1\ny = 2\nz = 3\n"
+      }
+    }
+  ],
+  "body": "🏘️framework🧰️core\n🎆️26🌙️12☀️05\n🧪️add core files\n🎆️26🌙️12☀️06\n🚀extend core\n\n🖱️ui🧩️button\n🎆️26🌙️12☀️05\n🔥add button\n🎆️26🌙️12☀️06\n🔥add rust button\n",
+  "staged": {
+    "files": {
+      "framework/core/a.ts": "l1\nl2\nl3\nl4\nl5\nl6\n",
+      "framework/core/z.ts": "z1\nz2\n"
+    },
+    "bullets": [
+      "🧪️tweak core",
+      "🚀add z"
+    ]
+  },
+  "now": [
+    2026,
+    12,
+    6,
+    10,
+    0,
+    0
+  ],
+  "expected": {
+    "commitMessage": "🐙️ueli🎆️26🌙️12☀️06🔀️\n\n🏘️framework🧰️core📊️metric📃uloc💯️12📈️10➗️500➕️10🟰️10📊️metric💾size💯️47B📈️47B➕️47B🟰️47B\n🎆️26🌙️12☀️05📊️metric📃uloc💯️12📈️7➗️140➕️7🟰️7📊️metric💾size💯️47B📈️35B➗️292➕️35B🟰️35B\n🧪️add core files\n🎆️26🌙️12☀️06📊️metric📃uloc💯️12📈️3➗️33.3➕️3🟰️3📊️metric💾size💯️47B📈️12B➗️34.3➕️12B✏️21B🟰️33B\n🚀extend core\n\n🖱️ui🧩️button📊️metric📃uloc💯️8📈️5➗️167➕️5🟰️5📊️metric💾size💯️44B📈️44B➕️44B🟰️44B\n🎆️26🌙️12☀️05📊️metric📃uloc💯️8📈️4➗️100➕️4🟰️4📊️metric💾size💯️44B📈️34B➗️340➕️34B🟰️34B\n🔥add button\n🎆️26🌙️12☀️06📊️metric📃uloc💯️8📈️1➗️14.3➕️1🟰️1📊️metric💾size💯️44B📈️10B➗️29.4➕️10B🟰️10B\n🔥add rust button\n📊️metric📃uloc💯️22📈️15➗️214➕️15🟰️15\n📊️metric💾size💯️98B📈️91B➗️1300➕️91B🟰️91B\n📊️metric🟦️typescript📃uloc💯️6📈️5➗️500➕️5🟰️5\n📊️metric🟦️typescript💾size💯️15B📈️15B➕️15B🟰️15B\n📊️metric📝️markdown📃uloc💯️5📈️2➗️66.7➕️2🟰️2\n📊️metric📝️markdown💾size💯️21B📈️14B➗️200➕️14B🟰️14B\n📊️metric🦀️rust📃uloc💯️5📈️3➗️150➕️3🟰️3\n📊️metric🦀️rust💾size💯️30B📈️30B➕️30B🟰️30B\n📊️metric🐍️python📃uloc💯️4📈️3➗️300➕️3🟰️3\n📊️metric🐍️python💾size💯️18B📈️18B➕️18B🟰️18B\n📊️metric🧾️json📃uloc💯️2📈️2➕️2🟰️2\n📊️metric🧾️json💾size💯️14B📈️14B➕️14B🟰️14B\n\nSigned-off-by: Ueli <u@example.com>\n",
+    "microMessage": "🐙️ueli🎆️26🌙️12☀️06🚩️003\n🎆️26🌙️12☀️06⏰️10⌚️00⏱️00\n🧪️tweak core\n🚀add z\n\n📊️metric📃uloc💯️26📈️3➗️13➕️3🟰️3\n📊️metric💾size💯️107B📈️9B➗️9.18➕️9B✏️15B🟰️24B\n📊️metric🟦️typescript📃uloc💯️10📈️3➗️42.9➕️3🟰️3\n📊️metric🟦️typescript💾size💯️24B📈️9B➗️60➕️9B✏️15B🟰️24B\n📊️metric📝️markdown📃uloc💯️5\n📊️metric📝️markdown💾size💯️21B\n📊️metric🦀️rust📃uloc💯️5\n📊️metric🦀️rust💾size💯️30B\n📊️metric🐍️python📃uloc💯️4\n📊️metric🐍️python💾size💯️18B\n📊️metric🧾️json📃uloc💯️2\n📊️metric🧾️json💾size💯️14B\n\nSigned-off-by: Ueli <u@example.com>\n"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "budget": [
+    { "name": "explicit grant above the host share", "explicitMegabytes": "2181", "expectedMegabytes": 2181 },
+    { "name": "explicit grant below the minimum is ignored", "explicitMegabytes": "512", "expectedMegabytes": null },
+    { "name": "no explicit grant uses the host rule", "explicitMegabytes": null, "expectedMegabytes": null }
+  ],
+  "retention": {
+    "budgetMegabytes": 3000,
+    "floorMegabytes": 1536,
+    "steps": [
+      { "do": "finish", "ownerGrowthMegabytes": 600, "pressure": false },
+      { "do": "finish", "ownerGrowthMegabytes": 600, "pressure": false },
+      { "do": "finish", "ownerGrowthMegabytes": 600, "pressure": false },
+      { "do": "inflight", "ownerGrowthMegabytes": 1500, "pressure": true }
+    ]
+  }
+}

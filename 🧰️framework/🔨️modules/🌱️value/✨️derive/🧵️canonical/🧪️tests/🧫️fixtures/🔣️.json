@@ -14,36 +14,28 @@
       "padByte": 0,
       "quote": "double",
       "position": "0",
-      "octets": [],
+      "octets": "",
       "tail": null,
       "maybe": null,
-      "expected": "{\"octets\":[],\"maybe\":null}"
+      "expected": "{\"octets\":\"\",\"maybe\":null}"
     },
     {
       "padByte": 7,
       "quote": "single",
       "position": "18446744073709551615",
-      "octets": [
-        0,
-        1,
-        255
-      ],
-      "tail": [
-        9
-      ],
-      "maybe": [],
-      "expected": "{\"padByte\":7,\"quote\":\"single\",\"position\":\"18446744073709551615\",\"octets\":[0,1,255],\"tail\":[9],\"maybe\":[]}"
+      "octets": "AAH/",
+      "tail": "CQ==",
+      "maybe": "",
+      "expected": "{\"padByte\":7,\"quote\":\"single\",\"position\":\"18446744073709551615\",\"octets\":\"AAH/\",\"tail\":\"CQ==\",\"maybe\":\"\"}"
     },
     {
       "padByte": 255,
       "quote": "double",
       "position": "9007199254740993",
-      "octets": [],
-      "tail": [],
-      "maybe": [
-        1
-      ],
-      "expected": "{\"padByte\":255,\"position\":\"9007199254740993\",\"octets\":[],\"tail\":[],\"maybe\":[1]}"
+      "octets": "",
+      "tail": "",
+      "maybe": "AQ==",
+      "expected": "{\"padByte\":255,\"position\":\"9007199254740993\",\"octets\":\"\",\"tail\":\"\",\"maybe\":\"AQ==\"}"
     }
   ],
   "hexWords": [

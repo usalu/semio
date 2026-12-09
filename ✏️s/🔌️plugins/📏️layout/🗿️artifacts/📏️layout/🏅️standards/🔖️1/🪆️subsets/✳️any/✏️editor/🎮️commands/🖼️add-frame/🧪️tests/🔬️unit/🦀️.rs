@@ -1,9 +1,14 @@
 #[allow(unused_imports)] use semio_s_artifact_layout_layout_model::Frame;
 #[allow(unused_imports)] use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 #[allow(unused_imports)] use semio_framework_value_derive::{FromValue, ToValue};
-#[allow(unused_imports)] use semio_s_artifact_layout_layout_editor_commands::add_frame::*;
-use semio_s_artifact_layout_layout_editor_commands::{add_page::AddPage, patch_frame, patch_page, set_active_page::SetActivePage};
-use semio_s_artifact_layout_layout_editor::unit_tests::context::{dispatch, dispatch_in, layout_app, PREVIEW_WINDOW};
+#[allow(unused_imports)] use semio_s_artifact_layout_layout_editor_commands::add_frame::{self, *};
+use semio_s_artifact_layout_layout_editor_commands::{add_page::{self, AddPage}, patch_frame, patch_page, set_active_page::SetActivePage};
+use semio_s_artifact_layout_layout_editor_commands::config::{LayoutConfig, LayoutConfigMutation};
+use semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document;
+use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
+use semio_s_artifact_layout_layout_mutations::LayoutMutation;
+use semio_plugin::HistoryView;
+use semio_s_artifact_layout_layout_editor::unit_tests::context::{dispatch, dispatch_in, dispatch_refused_in, layout_app, PREVIEW_WINDOW};
 use semio_s_artifact_layout_layout_editor::LayoutCommand;
 
 #[semio_framework_async_macros::async_test]
@@ -22,85 +27,105 @@ async fn undo_redo_round_trips_add_frame() {
 }
 
 
-#[semio_framework_async_macros::async_test]
-async fn add_frame_from_preview_defaults_to_its_page_and_mints_a_fresh_identity() {
+fn authoring_view<'a>(document: &'a LayoutSnapshot, history: &'a HistoryView) -> ArtifactView<'a, LayoutSnapshot> {
+    let operation = semio_plugin::AppOperationContext {
+        app_instance_id: 1,
+        parent_document_id: "layout-a".into(),
+        operation_id: 1,
+        generation: 1,
+        canonical_base_revision: [0; 32],
+        retained: Default::default(),
+        authoring_seed: "local:clock-17".into(),
+    };
+    ArtifactView::with_operation(document, history, operation)
+}
+
+fn fault_code(result: Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault>) -> String {
+    result.err().expect("the command is refused").code.as_str().to_owned()
+}
+
+#[test]
+fn page_commands_resolve_their_page_from_payload_or_document_never_from_a_window() {
     let contract: serde_json::Value = serde_json::from_str(include_str!("page-scope.json")).unwrap();
-    let mut app = layout_app().await;
-    dispatch_in(&mut app, LayoutCommand::SetActivePage(SetActivePage {
-        page_id: contract["activePage"].as_str().unwrap().into(),
-    }), PREVIEW_WINDOW).await;
-    let mut seen: std::collections::BTreeSet<_> = app.snapshot().expect("projection")
-        .pages.iter().flat_map(|page| page.frames.iter().map(|frame| frame.id().to_owned()))
-        .collect();
-    for row in contract["cases"].as_array().unwrap() {
-        let before = app.snapshot().expect("committed projection");
-        dispatch_in(&mut app, LayoutCommand::AddFrame(AddFrame {
-            kind: "rect".into(), x: None, y: None,
-            page_id: row["explicitPage"].as_str().map(str::to_owned),
-        }), PREVIEW_WINDOW).await;
-        let after = app.snapshot().expect("committed projection");
-        for (old_page, page) in before.pages.iter().zip(&after.pages) {
-            assert_eq!(page.id, old_page.id);
-            if Some(page.id.as_str()) == row["expectedPage"].as_str() {
-                assert_eq!(page.frames.len(), old_page.frames.len() + 1);
-                let frame = page.frames.last().unwrap();
-                assert!(frame.id().starts_with("frame-"));
-                assert!(seen.insert(frame.id().to_owned()), "new frame id must be unique");
-            } else {
-                assert_eq!(page.frames, old_page.frames);
+    let document = default_document();
+    let history = HistoryView::empty();
+    let doc = authoring_view(&document, &history);
+    let config = LayoutConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let wanted = |row: &serde_json::Value, key: &str| row[key].as_str().map(str::to_owned);
+    for row in contract["addFrame"].as_array().unwrap() {
+        let result = add_frame::handle(&AddFrame { kind: "rect".into(), x: None, y: None, page_id: wanted(row, "page") }, &doc, &cfg);
+        match wanted(row, "fault") {
+            Some(code) => assert_eq!(fault_code(result), code, "{}", row["name"]),
+            None => assert!(matches!(&result.expect("accepted").artifact_mutations[..], [.., LayoutMutation::CreateFrame(created)] if Some(&created.page_id) == wanted(row, "expectedPage").as_ref()), "{}", row["name"]),
+        }
+    }
+    for row in contract["addPage"].as_array().unwrap() {
+        let result = add_page::handle(&AddPage { after_page_id: wanted(row, "after") }, &doc, &cfg);
+        match wanted(row, "fault") {
+            Some(code) => assert_eq!(fault_code(result), code, "{}", row["name"]),
+            None => {
+                let emit = result.expect("accepted");
+                let [LayoutMutation::CreatePage(created)] = &emit.artifact_mutations[..] else { panic!("one page is created: {}", row["name"]) };
+                let expected = match &row["expectedIndex"] { serde_json::Value::String(_) => document.pages.len(), index => index.as_u64().unwrap() as usize };
+                assert_eq!(created.index, Some(expected), "{}", row["name"]);
+                let template = match row["template"].as_str().unwrap() { "last" => document.pages.last().unwrap(), id => document.pages.iter().find(|page| page.id == id).unwrap() };
+                assert_eq!((created.page.width, created.page.height, &created.page.spread_id), (template.width, template.height, &template.spread_id), "{}", row["name"]);
             }
+        }
+    }
+    for row in contract["patchPage"].as_array().unwrap() {
+        let result = patch_page::handle(&patch_page::PatchPage { page_id: wanted(row, "page"), field: "width".into(), value: "300".into() }, &doc, &cfg);
+        assert_eq!(fault_code(result), wanted(row, "fault").unwrap(), "{}", row["name"]);
+    }
+    for row in contract["patchFrame"].as_array().unwrap() {
+        let result = patch_frame::handle(&patch_frame::PatchFrame { frame_id: wanted(row, "frame").unwrap(), page_id: wanted(row, "page"), field: "x".into(), value: "7".into() }, &doc, &cfg);
+        match wanted(row, "fault") {
+            Some(code) => assert_eq!(fault_code(result), code, "{}", row["name"]),
+            None => assert!(matches!(&result.expect("accepted").artifact_mutations[..], [LayoutMutation::MoveFrame(moved)] if Some(&moved.page_id) == wanted(row, "expectedPage").as_ref()), "{}", row["name"]),
         }
     }
 }
 
 #[semio_framework_async_macros::async_test]
-async fn add_page_focuses_only_its_invoking_window_on_the_created_identity() {
-    let contract: serde_json::Value = serde_json::from_str(include_str!("page-scope.json")).unwrap();
-    let scope = &contract["createPage"];
-    let template_id = scope["templatePage"].as_str().unwrap();
-    let blueprint_id = scope["blueprintPage"].as_str().unwrap();
+async fn a_page_less_palette_or_shortcut_command_acts_on_the_page_its_invoking_window_shows() {
     let mut app = layout_app().await;
-    dispatch_in(&mut app, LayoutCommand::SetActivePage(SetActivePage {
-        page_id: template_id.into(),
-    }), PREVIEW_WINDOW).await;
-    let width = scope["templateWidth"].as_f64().unwrap();
-    dispatch_in(&mut app, LayoutCommand::PatchPage(patch_page::PatchPage {
-        page_id: Some(template_id.into()), field: "width".into(), value: width.to_string(),
-    }), PREVIEW_WINDOW).await;
-    let before = app.snapshot().expect("committed projection");
-    let template = before.pages.iter().find(|page| page.id == template_id).unwrap();
-    assert_eq!(template.width, width);
-    let blueprint = before.pages.iter().find(|page| page.id == blueprint_id).unwrap();
-    dispatch_in(&mut app, LayoutCommand::AddPage(AddPage {}), PREVIEW_WINDOW).await;
-    let after_create = app.snapshot().expect("committed projection");
-    assert_eq!(after_create.pages.len(), before.pages.len() + 1);
-    let created = after_create.pages.last().unwrap();
-    assert!(created.id.starts_with(scope["idPrefix"].as_str().unwrap()));
-    assert_eq!((created.width, created.height), (template.width, template.height));
-    let created_id = created.id.clone();
-    let unnamed_frame = || LayoutCommand::AddFrame(AddFrame {
-        kind: "rect".into(), x: None, y: None, page_id: None,
-    });
-    dispatch_in(&mut app, unnamed_frame(), PREVIEW_WINDOW).await;
-    let after_preview = app.snapshot().expect("committed projection");
-    assert_eq!(after_preview.pages.iter().find(|page| page.id == created_id).unwrap().frames.len(), 1);
-    assert_eq!(after_preview.pages.iter().find(|page| page.id == blueprint_id).unwrap().frames, blueprint.frames);
-    dispatch(&mut app, unnamed_frame()).await;
-    let after_blueprint = app.snapshot().expect("committed projection");
-    assert_eq!(after_blueprint.pages.iter().find(|page| page.id == created_id).unwrap().frames.len(), 1);
-    assert_eq!(after_blueprint.pages.iter().find(|page| page.id == blueprint_id).unwrap().frames.len(), blueprint.frames.len() + 1);
+    dispatch(&mut app, LayoutCommand::SetActivePage(SetActivePage { page_id: "page-2".into() })).await;
+    let before = app.snapshot().expect("projection");
+    dispatch(&mut app, LayoutCommand::AddFrame(AddFrame { kind: "rect".into(), x: None, y: None, page_id: None })).await;
+    let after = app.snapshot().expect("projection");
+    assert_eq!(after.pages[1].frames.len(), before.pages[1].frames.len() + 1, "the shown page receives the frame");
+    assert_eq!(after.pages[0].frames, before.pages[0].frames);
+    dispatch(&mut app, LayoutCommand::AddFrame(AddFrame { kind: "rect".into(), x: None, y: None, page_id: Some("page-1".into()) })).await;
+    let named = app.snapshot().expect("projection");
+    assert_eq!(named.pages[0].frames.len(), before.pages[0].frames.len() + 1, "an explicit page wins over the window");
+    dispatch(&mut app, LayoutCommand::AddPage(AddPage { after_page_id: None })).await;
+    let created = app.snapshot().expect("projection");
+    assert_eq!(created.pages.len(), before.pages.len() + 1);
+    assert_eq!((created.pages[0].id.as_str(), created.pages[1].id.as_str()), ("page-1", "page-2"));
+    dispatch(&mut app, LayoutCommand::SetActivePage(SetActivePage { page_id: "page-1".into() })).await;
+    dispatch(&mut app, LayoutCommand::AddPage(AddPage { after_page_id: None })).await;
+    let after_first = app.snapshot().expect("projection");
+    assert_eq!(after_first.pages[1].id.as_str() == "page-2", false, "a new page follows the shown page 1");
+    assert_eq!(after_first.pages[0].id, "page-1");
+}
 
-    dispatch(&mut app, LayoutCommand::PatchPage(patch_page::PatchPage {
-        page_id: Some(template_id.into()), field: "delete".into(), value: String::new(),
-    })).await;
-    let after_delete = app.snapshot().expect("committed projection");
-    assert!(!after_delete.pages.iter().any(|page| page.id == template_id));
-    dispatch_in(&mut app, LayoutCommand::AddPage(AddPage {}), PREVIEW_WINDOW).await;
-    let after_recreate = app.snapshot().expect("committed projection");
-    assert_eq!(after_recreate.pages.len(), after_delete.pages.len() + 1);
-    let next = after_recreate.pages.last().unwrap();
-    assert_ne!(next.id, created_id);
-    assert!(after_recreate.pages.iter().any(|page| page.id == created_id));
+#[semio_framework_async_macros::async_test]
+async fn authoring_verbs_addressed_to_a_preview_window_change_nothing() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("page-scope.json")).unwrap();
+    let mut app = layout_app().await;
+    let before = app.snapshot().expect("projection");
+    for verb in contract["windows"]["previewRefused"].as_array().unwrap() {
+        let command = match verb.as_str().unwrap() {
+            "addFrame" => LayoutCommand::AddFrame(AddFrame { kind: "rect".into(), x: None, y: None, page_id: Some("page-1".into()) }),
+            "addPage" => LayoutCommand::AddPage(AddPage { after_page_id: None }),
+            "patchPage" => LayoutCommand::PatchPage(patch_page::PatchPage { page_id: Some("page-1".into()), field: "width".into(), value: "731".into() }),
+            "patchFrame" => LayoutCommand::PatchFrame(patch_frame::PatchFrame { frame_id: "frame-1".into(), page_id: Some("page-1".into()), field: "x".into(), value: "80".into() }),
+            other => panic!("unlisted verb {other}"),
+        };
+        dispatch_refused_in(&mut app, command, PREVIEW_WINDOW, "layout.window.blueprint-required").await;
+        assert_eq!(app.snapshot().expect("projection"), before, "{verb} addressed to a preview window changes the document");
+    }
 }
 
 #[test]

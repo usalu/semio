@@ -54,12 +54,14 @@ impl RetainedIdmlAdmission {
     pub fn advance_replacement(&mut self,original:RetainedCloneRef<'_,IdmlSnapshot>,replacement:RetainedCloneRef<'_,Vec<u8>>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,work:&mut u128)->Result<RetainedIdmlAdmissionAdvance,ValueError>{self.read_advance(original,Some(replacement),body,maximum,effect,work)}
     fn read_advance(&mut self,original:RetainedCloneRef<'_,IdmlSnapshot>,replacement:Option<RetainedCloneRef<'_,Vec<u8>>>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,work:&mut u128)->Result<RetainedIdmlAdmissionAdvance,ValueError>{
         let demand=self.read_demand(original,replacement,body,maximum)?;
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),demand){return Ok(RetainedIdmlAdmissionAdvance::Progress(Default::default()));}
         let turn=original.bind(&mut self.source,effect);*work+=turn.work;
         if let Some(progress)=turn.result?{return Ok(RetainedIdmlAdmissionAdvance::Progress(progress));}
         if let Some(replacement)=replacement{let turn=replacement.bind(&mut self.replacement_source,effect);*work+=turn.work;if let Some(progress)=turn.result?{return Ok(RetainedIdmlAdmissionAdvance::Progress(progress));}}
         let capacity=demand.capacity_bytes;let maximum_work=if capacity!=0{1}else{Self::steps(body,maximum).max(1)};
         let step=self.cursor.advance(IdmlAdmissionSource{snapshot:original.get(),replacement:self.replacement_index.zip(replacement).map(|(index,source)|IdmlPartReplacement{index,bytes:source.get().as_slice()}),compare_version:self.replacement_index.is_none()},IdmlAdmissionGrant{maximum_work,maximum_copy_bytes:if capacity!=0{self.cursor.next_copy_bytes()}else{0},maximum_capacity_bytes:capacity,maximum_release_bytes:0});
         *work+=step.work.max(1) as u128;
+        if step.retained_capacity_bytes!=0{*effect.actual()=Some(step.retained_capacity_bytes);}
         let progress=RetainedCloneProgress{copied_items:1,copied_bytes:FIXED+step.work*UNIT+step.copied_bytes,retained_capacity_bytes:step.retained_capacity_bytes,..Default::default()};
         if step.done||step.error.is_some(){self.ready=true;self.error=step.error;self.version=step.version;return Ok(RetainedIdmlAdmissionAdvance::Ready(progress,self.error.is_none()));}
         Ok(RetainedIdmlAdmissionAdvance::Progress(progress))
@@ -95,6 +97,7 @@ impl RetainedIdmlAdmission {
     pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>,flight:&mut Flight,recover:bool,work:&mut u128)->Result<RetainedCloneStep,RetirementPollExit>{
         if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()));}
         let grant=effect.grant();
+        if !recover&&!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,self.close_demand(body).map_err(RetirementPollExit::from)?){return Ok(RetainedCloneStep::Progress(Default::default()));}
         if self.cursor.next_release_bytes()!=0{let step=self.cursor.close_one(grant.maximum_release_bytes);*work+=1;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:FIXED,released_bytes:step.released_bytes,..Default::default()}));}
         let step=polled(flight,effect,recover,1,body,work,|e|RetainedCloneBinding::close_one(if self.replacement_source.is_some(){&mut self.replacement_source}else{&mut self.source},body,e))?.map_err(RetirementPollExit::from)?;Ok(if self.terminal_is_empty(){RetainedCloneStep::Complete(step.progress())}else{RetainedCloneStep::Progress(step.progress())})
     }

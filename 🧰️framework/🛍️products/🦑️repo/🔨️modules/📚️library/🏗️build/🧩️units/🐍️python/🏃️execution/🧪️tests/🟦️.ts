@@ -63,7 +63,7 @@ test.skipIf(!candidate||!artifacts)("public native Python action preserves depen
   const spec=specs(area,source,Object.keys(fixture.files),version);
   const native=join(area,"n"),retained=join(area,"r");
   for(const id of fixture.units){
-   const common=["--root",source,"--spec",spec(id), "--lang=de"];
+   const common=["--root",source,"--spec",spec(id), "--language=de"];
    expect(invoke([...common,"--out-root",native])).toContain(id+": gebaut");
    await runUnitsCommandV1(root,["exec",...common,"--out-root",retained],retainedPorts);
    const name=unitTargetNameV1(id);

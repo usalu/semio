@@ -19,6 +19,17 @@ In the wall document checks: slenderness 5.5.1, material conformance, compressio
 
 Catalogue only: M-03, M-05, M-07, M-11 to M-16, M-20, M-21, M-30, M-34, M-41 to M-44, M-50, M-51, M-60, M-61, M-80 to M-83, M-90, M-91, M-95 (cavity thickness, piers, flanged sections, ties, anchors, confined and prestressed masonry, seismic q ranges).
 
+### Workspace
+
+The editor and the read-only viewer open in three handcrafted modes, each with its own window layout on desktop, tablet and mobile: Walls (wall panel, reduction factor), Concentrated loads (eccentricity) and Lateral loads. Each mode has its own signature windows next to the shared outliner, properties, 3D model, checks and diagrams:
+
+- Wall panel: elevation of the wall with its openings and supports (held edges, floor bearings), rows for length, height, thickness, held sides and bearing depth, and add or remove for openings.
+- Reduction factor: Φ at top, middle and bottom as table rows, Φ over the height and Φ_m over the slenderness, with rows for height, thickness, held sides and Φ∞.
+- Eccentricity: e at top, middle (e_mk) and bottom as table rows and the e(z) curve with the limits 0.05 t and 0.2 t, rows for the declared eccentricities and add or remove for the concentrated loads of the first load case.
+- Lateral loads: the coefficient α₁ and the lateral capacity over the aspect ratio, with rows for wind and earth action and the panel geometry.
+
+Every signature window has a text alternative and a table twin, works by keyboard and marks status with a glyph and a word, never colour alone. The editor changes the document only through `setField`, `setFields`, `insertItem`, `removeItem` and `applyRemedy`; the viewer shows the same windows read-only. Labels and norm terms are available in English and German.
+
 ### Not covered
 
 Not model entities: confined and prestressed masonry, ties, anchors and ring ties, flanged shear walls and bracing layout, piers and lintels with positions, anchorage bars, shear reinforcement and deep beams, frost class and cover, deflection, soil data for the basement rule, isotherm depth for fire. Annex E fixed-edge tables other than S-S-S-S, S-S-S-F and two free edges are not transcribed; the yield-line solver gives the collapse load (square panel: 24 m/l^2, all edges fixed 48, SSFF 8, XXFF 16, FXFF 2) but not the verbatim table coefficients. Concentrated loads assume a1 = 0. Not drawn: cavity walls, ring beams, header, English and Flemish bonds, shear-wall compression zones and overturn line, local crushing region, anchorage length, plaster equivalent in fire, moment contours, the arching thrust line. Opening and concentrated-load positions are rules of the layout, not document data.
@@ -60,6 +71,17 @@ Geschrieben, noch nicht kompiliert oder ausgeführt (Berichte vom 02.11.2026). N
 In den Wand-Dokumentnachweisen: Schlankheit 5.5.1, Baustoffkonformität, Druck oben, in der Mitte und unten mit Phi_m (Anhang G) und Exzentrizitäten, Einzellasten 6.1.3 (60-Grad-Ausbreitung, Prüfung der Aufstandsfläche), Schub 6.2 (f_vk mit EN-Kappung oder NA-DE f_vlt), Biegung quer 6.3 mit Erddruck, bewehrte Wände 6.6, Dauerhaftigkeit und Lagerfuge, Brand (EN 1996-1-2 tabellarisch), vereinfachtes Verfahren der EN 1996-3 mit NA-DE-Grenzen und Keller. Neue Wandnachweise: Steinpassung und Überbindung, Brüstung plus Öffnungshöhe, A_b gegen 0,45 A_ef, Brandlast. Dokumentfälle M-01, M-02, M-04, M-06, M-10, M-31, M-32, M-33, M-40, M-52, M-70 laufen aus dem Dokument; die beiden alternativen Quermodelle (Bruchlinien, Gewölbewirkung) warnen nur und schlagen nie fehl.
 
 Nur Katalog: M-03, M-05, M-07, M-11 bis M-16, M-20, M-21, M-30, M-34, M-41 bis M-44, M-50, M-51, M-60, M-61, M-80 bis M-83, M-90, M-91, M-95 (Hohlraumdicke, Pfeiler, Flanschquerschnitte, Anker, umschnürtes und vorgespanntes Mauerwerk, Erdbeben-q-Bereiche).
+
+### Arbeitsbereich
+
+Editor und schreibgeschützter Betrachter öffnen in drei handgefertigten Modi mit je eigenem Fensterlayout für Desktop, Tablet und Mobilgerät: Wände (Wandtafel, Abminderungsfaktor), Einzellasten (Ausmitte) und Horizontallasten. Jeder Modus hat eigene Signaturfenster neben den gemeinsamen Fenstern Gliederung, Eigenschaften, 3D-Modell, Nachweise und Diagramme:
+
+- Wandtafel: Ansicht der Wand mit Öffnungen und Auflagern (gehaltene Ränder, Deckenauflager), Zeilen für Länge, Höhe, Dicke, gehaltene Seiten und Auflagertiefe sowie Hinzufügen und Entfernen von Öffnungen.
+- Abminderungsfaktor: Φ an Kopf, Mitte und Fuß als Tabellenzeilen, Φ über die Höhe und Φ_m über die Schlankheit, mit Zeilen für Höhe, Dicke, gehaltene Seiten und Φ∞.
+- Ausmitte: e an Kopf, Mitte (e_mk) und Fuß als Tabellenzeilen und die Kurve e(z) mit den Grenzen 0,05 t und 0,2 t, Zeilen für die angesetzten Ausmitten sowie Hinzufügen und Entfernen der Einzellasten des ersten Lastfalls.
+- Horizontallasten: der Beiwert α₁ und die Querkraftragfähigkeit über das Seitenverhältnis, mit Zeilen für Wind- und Erddruckeinwirkung und die Tafelgeometrie.
+
+Jedes Signaturfenster hat eine Textalternative und einen Tabellenzwilling, ist per Tastatur bedienbar und kennzeichnet den Status mit Zeichen und Wort, nie nur mit Farbe. Der Editor ändert das Dokument nur über `setField`, `setFields`, `insertItem`, `removeItem` und `applyRemedy`; der Betrachter zeigt dieselben Fenster schreibgeschützt. Beschriftungen und Normbegriffe gibt es auf Englisch und Deutsch.
 
 ### Nicht abgedeckt
 

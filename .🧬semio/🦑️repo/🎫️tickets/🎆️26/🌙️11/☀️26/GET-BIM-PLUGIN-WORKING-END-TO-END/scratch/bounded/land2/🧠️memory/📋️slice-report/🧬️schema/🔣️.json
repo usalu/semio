@@ -1,0 +1,155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Slice memory report / Speicherbericht des Slice-Workers",
+  "description": "EN: What the slice worker that reads the project graph writes next to the readiness files of its machine while it reads (every intervalMilliseconds and the moment the plan guard stops a plan): the phase it is in, the memory counters of the process, the heap statistics (most numerous object types), the sizes of the caches it holds and what every part of the read says about itself (owners taken, fetched, inferred, wanted, in flight, retained collections), so that a machine nobody has a shell on can be diagnosed from the store. The file is bounded by fileBytes (sources are dropped, largest first, until it fits). DE: Was der Slice-Worker, der den Projektgraphen liest, neben den Bereitschaftsdateien seiner Maschine schreibt, solange er liest (alle intervalMilliseconds und im Moment, in dem die Plan-Wache einen Plan stoppt): die Phase, die Speicherzähler des Prozesses, die Heap-Statistik (häufigste Objekttypen), die Größen der gehaltenen Caches und was jeder Teil des Lesens über sich sagt (Eigner übernommen, geholt, abgeleitet, gewünscht, in Arbeit, gehaltene Sammlungen), damit eine Maschine ohne Shell aus dem Speicher diagnostiziert werden kann. Die Datei ist durch fileBytes begrenzt (Quellen fallen, größte zuerst, bis sie passt).",
+  "definitions": {
+    "Steps": {
+      "description": "EN: The steps of a read that follow the owner pass and the waits inside them: while one runs the progress line names it (English and German), how long it has run and the bound it is expected to end within; a step that runs past its bound is still named, with a note, at every tick. DE: Die Schritte eines Lesens nach dem Eigner-Durchgang und die Wartezeiten darin: solange einer läuft, nennt die Fortschrittszeile ihn (Englisch und Deutsch), wie lange er läuft und die Grenze, in der er enden soll; ein Schritt über seiner Grenze wird bei jedem Takt weiter genannt, mit Hinweis.",
+      "const": {
+        "idleMilliseconds": 120000,
+        "factsVerified": { "en": "{rows} verified source facts", "de": "{rows} bestätigte Quellfakten" },
+        "inventoryObservations": { "en": "{rows} distinct source observations", "de": "{rows} verschiedene Quellbeobachtungen" },
+        "inventoryOwnerChecks": { "en": "{rows} completed owner checks", "de": "{rows} abgeschlossene Projektprüfungen" },
+        "inventoryMemoChecks": { "en": "{rows} verified memo rows", "de": "{rows} bestätigte Memozeilen" },
+        "inventoryCheckpointRestored": { "en": "{rows} restored owner checkpoints", "de": "{rows} wiederhergestellte Projektprüfpunkte" },
+        "inventoryCheckpointDeclined": { "en": "{rows} owner checkpoints not durable", "de": "{rows} nicht dauerhafte Projektprüfpunkte" },
+        "inventoryCheckpointWritten": { "en": "{written} owner checkpoints durable, {pending} waiting", "de": "{written} Projektprüfpunkte dauerhaft, {pending} wartend" },
+        "inventoryOwnerSources": { "en": "{memo} memoized, {discovered} discovered", "de": "{memo} aus dem Memo übernommen, {discovered} ermittelt" },
+        "inventoryAdmittedOwners": { "en": "{rows} owners admitted", "de": "{rows} zugelassene Projekte" },
+        "inventoryPhases": {
+          "registry-check": { "en": "checking the owner registry", "de": "Prüfe das Projektregister" },
+          "memo-read": { "en": "reading the admission memo", "de": "Lese das Zulassungsmemo" },
+          "memo-seed": { "en": "seeding owner facts from the memo", "de": "Übernehme Projektfakten aus dem Memo" },
+          "memo-check": { "en": "checking the memo against the tree", "de": "Prüfe das Memo gegen den Baum" },
+          "scoped-discovery": { "en": "scanning the owners", "de": "Durchsuche die Projekte" },
+          "memo-publish": { "en": "publishing the admission memo", "de": "Veröffentliche das Zulassungsmemo" },
+          "catalog": { "en": "listing the workspace files", "de": "Liste die Arbeitsbereichsdateien auf" },
+          "membership-hash": { "en": "hashing the file membership", "de": "Bilde den Hash der Dateimitgliedschaft" }
+        },
+        "takeVerified": { "en": "{rows} inventory records and fleet records verified", "de": "{rows} Inventar- und Flotteneinträge bestätigt" },
+        "steps": {
+          "worker-boot": { "boundMilliseconds": 300000, "en": "starting the slice worker and loading its modules", "de": "Starte den Slice-Worker und lade seine Module" },
+          "slice-prepare": { "boundMilliseconds": 300000, "en": "preparing the slice read (backend, compiler runtime, native recheck)", "de": "Bereite das Lesen des Ausschnitts vor (Backend, Compiler-Laufzeit, native Prüfung)" },
+          "registry-read": { "boundMilliseconds": 120000, "en": "loading the graph modules and reading the owner registry", "de": "Lade die Graphmodule und lese das Projektregister" },
+          "graph-state": { "boundMilliseconds": 600000, "en": "opening the graph store and its quota ledger and taking the graph state lease", "de": "Öffne den Graphspeicher samt Kontingentbuch und nehme die Graphstatus-Leihe" },
+          "module-load": { "boundMilliseconds": 120000, "en": "loading the graph inference modules", "de": "Lade die Graph-Ableitungsmodule" },
+          "inventory": { "boundMilliseconds": 600000, "en": "checking the file inventory of the tree (attempt {round})", "de": "Prüfe das Dateiverzeichnis des Baums (Versuch {round})" },
+          "owners-round": { "boundMilliseconds": 3600000, "en": "reading the owners (round {round})", "de": "Lese die Projekte (Runde {round})" },
+          "facts-hold": { "boundMilliseconds": 600000, "en": "checking that the observed source facts still hold (round {round})", "de": "Prüfe, ob die beobachteten Quellfakten noch gelten (Runde {round})" },
+          "receipt-check": { "boundMilliseconds": 600000, "en": "checking the sealed receipt of an earlier read against the tree", "de": "Prüfe die versiegelte Quittung eines früheren Lesens gegen den Baum" },
+          "seal": { "boundMilliseconds": 600000, "en": "sealing and publishing the graph of this read", "de": "Versiegle und veröffentliche den Graphen dieses Lesens" },
+          "exchange-look": { "boundMilliseconds": 120000, "en": "asking the fleet for the sealed graph of this selection", "de": "Frage die Flotte nach dem versiegelten Graphen dieser Auswahl" },
+          "exchange-wait": { "boundMilliseconds": 1500000, "en": "waiting for {who} to seal this selection", "de": "Warte darauf, dass {who} diese Auswahl versiegelt" },
+          "exchange-install": { "boundMilliseconds": 600000, "en": "installing the sealed graph of the fleet", "de": "Installiere den versiegelten Graphen der Flotte" },
+          "exchange-publish": { "boundMilliseconds": 600000, "en": "publishing the sealed graph to the fleet", "de": "Veröffentliche den versiegelten Graphen an die Flotte" },
+          "heavy-wait": { "boundMilliseconds": 1800000, "en": "waiting for the fleet to infer {names}", "de": "Warte darauf, dass die Flotte {names} ableitet" },
+          "orphan-sweep": { "boundMilliseconds": 3600000, "en": "reading the owners nobody ran: {names}", "de": "Lese die Projekte, die niemand ausführte: {names}" }
+        }
+      }
+    },
+    "StageOwner": {
+      "type": "string",
+      "pattern": "^ready:[0-9a-f]{12}:[^\\r\\n]+:[0-9]{1,16}$"
+    },
+    "Owned": {
+      "description": "EN: Readiness keeps one machine-local report slot for its current stage attempt. Its contents carry that attempt's lease owner token. DE: Die Bereitschaft hält einen maschinenlokalen Berichtsplatz für ihren laufenden Stufenversuch. Der Inhalt trägt dessen Leihbesitzer-Kennung.",
+      "const": {
+        "directory": [".cache", "f", "ready", "slice"],
+        "slotHexCharacters": 24,
+        "fileBytes": 65536,
+        "grantEnvironment": "SEMIO_READY_SLICE_REPORT_GRANT",
+        "grantName": "report.key",
+        "grantHexCharacters": 32
+      }
+    },
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directory": ".cache/f",
+        "name": "slice-memory.json",
+        "fileBytes": 98304,
+        "collectionsTop": 20,
+        "collectionsBytes": 32768,
+        "collectionSample": 16,
+        "referenceSlotBytes": 8,
+        "collectMinimumHeapMegabytes": 2500,
+        "intervalMilliseconds": 30000,
+        "topTypes": 14,
+        "stopLines": 400,
+        "progressMilliseconds": 5000,
+        "censusChildren": 8,
+        "censusTimeoutMilliseconds": 5000
+      }
+    },
+    "InventoryAwaitPhase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "elapsedMilliseconds"],
+      "properties": {
+        "phase": {"enum": ["registry-check", "memo-read", "memo-seed", "memo-check", "scoped-discovery", "memo-publish", "catalog", "membership-hash"]},
+        "elapsedMilliseconds": {"type": "integer", "minimum": 0},
+        "observations": {"type": "integer", "minimum": 0},
+        "completedOwners": {"type": "integer", "minimum": 0},
+        "admittedOwners": {"type": "integer", "minimum": 0},
+        "verifiedMemoRows": {"type": "integer", "minimum": 0},
+        "checkpointRestoredOwners": {"type": "integer", "minimum": 0},
+        "checkpointDeclinedFlushes": {"type": "integer", "minimum": 0},
+        "checkpointWrittenFlushes": {"type": "integer", "minimum": 0},
+        "checkpointPendingOwners": {"type": "integer", "minimum": 0},
+        "memoizedOwners": {"type": "integer", "minimum": 0},
+        "discoveredOwners": {"type": "integer", "minimum": 0},
+        "files": {"type": "integer", "minimum": 0},
+        "directories": {"type": "integer", "minimum": 0},
+        "reused": {"type": "boolean"},
+        "published": {"type": "boolean"}
+      }
+    },
+    "InventoryAwait": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "active", "completed"],
+      "properties": {
+        "version": {"const": 1},
+        "active": {"anyOf": [{"$ref":"#/definitions/InventoryAwaitPhase"},{"type":"null"}]},
+        "activeOwner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["owner", "stage", "elapsedMilliseconds"],
+          "properties": {
+            "owner": {"type":"string", "minLength": 1, "maxLength": 256},
+            "stage": {"enum": ["lookup", "memo-check", "discovery"]},
+            "operation": {"enum": ["declaration", "catalog-targets", "command-sources", "native-closure", "normalization", "native-preparation", "source-inputs", "source-closure", "compile-closure"]},
+            "elapsedMilliseconds": {"type":"integer", "minimum": 0}
+          }
+        },
+        "completed": {"type":"array", "maxItems": 8, "items":{"$ref":"#/definitions/InventoryAwaitPhase"}},
+        "note": {"type":"object", "additionalProperties": false, "required": ["en","de"], "properties": {"en":{"type":"string","maxLength":480},"de":{"type":"string","maxLength":480}}}
+      }
+    },
+    "Report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "atMs", "reason", "pid", "uptimeSeconds", "phase", "memory", "sources"],
+      "properties": {
+        "version": { "const": 1 },
+        "atMs": { "type": "integer", "minimum": 0 },
+        "reason": { "enum": ["start", "interval", "plan-stop", "end"] },
+        "pid": { "type": "integer", "minimum": 1 },
+        "readyOwner": { "$ref": "#/definitions/StageOwner" },
+        "uptimeSeconds": { "type": "number", "minimum": 0 },
+        "phase": { "type": "object", "additionalProperties": false, "required": ["name", "done", "total"], "properties": { "name": { "type": "string" }, "done": { "type": "number" }, "total": { "type": "number" } } },
+        "stage": { "type": "object", "additionalProperties": false, "required": ["stage", "operation", "managedMegabytes", "residentMegabytes"], "properties": { "stage": { "type": "string" }, "operation": { "type": "string" }, "managedMegabytes": { "type": "number" }, "residentMegabytes": { "type": "number" } } },
+        "memory": { "type": "object", "additionalProperties": false, "required": ["rss", "heapUsed", "heapTotal", "external", "arrayBuffers"], "properties": { "rss": { "type": "number" }, "heapUsed": { "type": "number" }, "heapTotal": { "type": "number" }, "external": { "type": "number" }, "arrayBuffers": { "type": "number" } } },
+        "heap": { "type": "object", "additionalProperties": false, "required": ["heapMegabytes", "extraMegabytes", "objectCount", "types"], "properties": { "heapMegabytes": { "type": "number" }, "extraMegabytes": { "type": "number" }, "objectCount": { "type": "integer" }, "types": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["type", "count"], "properties": { "type": { "type": "string" }, "count": { "type": "integer" } } } } } },
+        "stop": { "type": "object", "additionalProperties": false, "required": ["stage", "operation", "usedMegabytes", "budgetMegabytes"], "properties": { "stage": { "type": "string" }, "operation": { "type": "string" }, "usedMegabytes": { "type": "number" }, "budgetMegabytes": { "type": "number" } } },
+        "collections": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "entries", "estimatedBytes"], "properties": { "name": { "type": "string" }, "entries": { "type": "integer", "minimum": 0 }, "estimatedBytes": { "type": "integer", "minimum": 0 }, "logicalRows": { "type": "integer", "minimum": 0, "description": "Consumed rows across shared layers before deduplication." } } } },
+        "sources": { "type": "object", "properties": {"inventory":{"$ref":"#/definitions/InventoryAwait"}} },
+        "dropped": { "type": "array", "items": { "type": "string" } },
+        "guard": { "description": "EN: The number the plan guard compares with its limit, with its parts (the managed bytes of the process: heapUsed plus external; children, resident pages and mapped files are not in it). DE: Die Zahl, die die Plan-Wache mit ihrem Limit vergleicht, mit ihren Teilen (die verwalteten Bytes des Prozesses: heapUsed plus external; Kindprozesse, residente Seiten und abgebildete Dateien gehören nicht dazu).", "type": "object", "additionalProperties": false, "required": ["measure", "megabytes", "heapUsed", "external"], "properties": { "measure": { "const": "heapUsed+external" }, "megabytes": { "type": "number" }, "heapUsed": { "type": "number" }, "external": { "type": "number" } } },
+        "footprintMegabytes": { "description": "EN: The physical footprint of this process (macOS phys_footprint, Linux smaps_rollup), measured outside the report tick. DE: Der physische Fußabdruck dieses Prozesses (macOS phys_footprint, Linux smaps_rollup), außerhalb des Berichtstakts gemessen.", "type": "number" },
+        "treeFootprintMegabytes": { "description": "EN: The physical footprint of this process and its children together (what the slice ceiling gate judges); only while children exist. DE: Der physische Fußabdruck dieses Prozesses und seiner Kinder zusammen (was die Slice-Obergrenze beurteilt); nur solange Kinder existieren.", "type": "number" },
+        "processes": { "description": "EN: The process table of this process and its descendants (ps): the resident and virtual megabytes of the process itself, the count and summed resident megabytes of its children and the largest of them with their roles. DE: Die Prozesstabelle dieses Prozesses und seiner Nachfahren (ps): residente und virtuelle Megabyte des Prozesses selbst, Anzahl und summierte residente Megabyte der Kinder und die größten davon mit ihren Rollen.", "type": "object", "additionalProperties": false, "required": ["count", "rssMegabytes", "children"], "properties": { "self": { "type": "object", "additionalProperties": false, "required": ["rssMegabytes", "vszMegabytes"], "properties": { "rssMegabytes": { "type": "number" }, "vszMegabytes": { "type": "number" } } }, "count": { "type": "integer", "minimum": 0 }, "rssMegabytes": { "type": "number" }, "children": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["pid", "role", "rssMegabytes", "vszMegabytes"], "properties": { "pid": { "type": "integer" }, "role": { "type": "string" }, "rssMegabytes": { "type": "number" }, "vszMegabytes": { "type": "number" } } } } } }
+      }
+    }
+  }
+}

@@ -103,7 +103,7 @@ test("the fleet CLI keeps the verdict on stdout and prints the refused-log notic
    ["de",507,"Der Cache hat das vollständige Testprotokoll abgelehnt (HTTP 507)."],
   ] as const){
    const output:string[]=[],progress:string[]=[];
-   const code=await runFleetRunCliV1(".",["run","--on","worker","--platform=linux-x64",`--lang=${language}`,"leases","status"],{SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),{
+   const code=await runFleetRunCliV1(".",["run","--on","worker","--platform=linux-x64",`--language=${language}`,"leases","status"],{SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),{
     scratch,registry:join(scratch,"registry"),progress:line=>progress.push(line),ports:{
      replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},
      openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),

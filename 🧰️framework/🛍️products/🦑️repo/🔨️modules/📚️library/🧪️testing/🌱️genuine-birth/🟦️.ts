@@ -12,7 +12,9 @@ import { repoTestArtifactEnvironment } from "../../🏃️process/🌿️environ
 import { guardArgumentsV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import policy from "./🔣️.json" with { type: "json" };
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import {machineStateDirectoryV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {refuseBuildV1} from "../../🏗️build/📖️texts/🟦️.ts";
+import { refuseTestingV1 } from "../📖️texts/🟦️.ts";
 
 /** 🌱️ Names one declared way of giving a test file a genuine Original process birth. */
 export type GenuineBirthV1 = Readonly<{ id: string; arguments: readonly string[]; sdk: boolean; environment: Readonly<Record<string, string>>; after?: string; preparation?: "target-execution"; namespace?: boolean; watcher?: boolean }>;
@@ -58,10 +60,16 @@ export async function withTargetExecutionInventoryV1(root: string, environment: 
   await verifyTargetExecutionInventoryV1(output, digest, control);
 }
 
-/** 🏛️ The original checkout of an issued invocation (its `originalRoot` inside a frozen source snapshot, else `root`): where the stores and the Nx installation live, whatever snapshot the code runs from. */
+/** 🏛️ The original checkout of an issued invocation (its `originalRoot` inside a frozen source snapshot, else `root`): where the stores live, whatever snapshot the code runs from. */
 function originalRootOf(original: ScriptInvocation, root: string): string {
   const held = (original.capabilities as { originalRoot?: unknown }).originalRoot;
   return typeof held === "string" && isAbsolute(held) ? resolve(held) : root;
+}
+
+/** 🏛️ The checkout whose Nx installation a genuine birth uses: the original root, else the checkout whose own `.cache` the machine declares as its state directory (a snapshot lane declares `<live>/.cache`, while the live checkout keeps its installation pointer in `<live>/.nx`, which it does not move below a state directory it does not declare), else `root`. */
+export function genuineToolkitRootV1(held: string, environment: Readonly<Record<string, string | undefined>>): string {
+  const state = machineStateDirectoryV1(environment);
+  return state !== undefined && basename(state) === ".cache" ? dirname(state) : held;
 }
 
 /** 🧪️ Describes one test file run inside a genuine Original birth. */
@@ -96,8 +104,8 @@ export async function runGenuineBunTestV1(request: GenuineBunTestRequestV1): Pro
     const { nxInstallationPathV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/🔗️activation/🟦️.ts"), { withRepositoryToolingStoreV1 } = await import("../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts"), { withNxToolingUseV1, nxToolingUseStorageV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/📥️use/🟦️.ts");
     return withRepositoryToolingStoreV1(originalRootOf(original, root), original, createIssuedResourceControlV1(original, "fixture:tooling-store", 0), async (_store, phase) => {
       const { newestNxAuthorizerBundleV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/📦️bundle/🟦️.ts");
-      const toolkitRoot = await realpath(nxInstallationPathV1(originalRootOf(original, root))), identity = basename(toolkitRoot), bundle = newestNxAuthorizerBundleV1(dirname(dirname(toolkitRoot)), identity);
-      if (bundle === undefined) throw Error("Installed Nx authorizer bundle required");
+      const toolkitRoot = await realpath(nxInstallationPathV1(genuineToolkitRootV1(originalRootOf(original, root), environment))), identity = basename(toolkitRoot), bundle = newestNxAuthorizerBundleV1(dirname(dirname(toolkitRoot)), identity);
+      if (bundle === undefined) throw refuseTestingV1("invalid","genuine-birth.installed-nx-authorizer-bundle-required");
       return withNxToolingUseV1(nxToolingUseStorageV1(originalRootOf(original, root)), { identity, toolkitRoot, authorizer: basename(bundle), invocation: original }, phase, () => start(original, { SEMIO_NX_TOOLING_ROOT: toolkitRoot, SEMIO_NX_TOOLING_IDENTITY: identity, SEMIO_NX_AUTHORIZER_ROOT: bundle, ...namespace }));
     });
     };
@@ -107,7 +115,7 @@ export async function runGenuineBunTestV1(request: GenuineBunTestRequestV1): Pro
     await prepareNxToolingStorageV1(originalRootOf(original, root), original, phase);
     await prepareNxGraphCacheStorageV1(originalRootOf(original, root), original, phase, 0, "queued");
     return withRepositoryNxStorageV1(originalRootOf(original, root), original, phase, async bind => {
-      const identity = basename(await realpath(nxInstallationPathV1(originalRootOf(original, root)))), admission = projectionAdmissionV1(createRequire(import.meta.url)("../../🟨️.mjs"));
+      const identity = basename(await realpath(nxInstallationPathV1(genuineToolkitRootV1(originalRootOf(original, root), environment)))), admission = projectionAdmissionV1(createRequire(import.meta.url)("../../🟨️.mjs"));
       admission.admit();
       const watcher = birth.watcher ? createHash("sha256").update(`${root}\0${birth.id}`).digest("hex").slice(0, 24) : undefined, bound = await bind(identity, watcher === undefined ? null : createHash("sha256").update(`${root}\0${birth.id}\0graph`).digest("hex"), admission.identity(), root, watcher);
       try { return await withSdk({ ...bound.environment, SEMIO_NX_IMPLEMENTATION_IDENTITY: admission.identity(), SEMIO_NX_WATCHER_IDENTITY: watcher }); } finally { await bound.release(); }

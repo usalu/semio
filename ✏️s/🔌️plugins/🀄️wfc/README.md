@@ -18,16 +18,16 @@ Fünf Artefakteditoren teilen den WFC-Löser und die Plugin-Komposition. Befehle
 | 3D slot graph / 3D-Slotgraph | `wfc3d` | [localhost:6045](http://localhost:6045) |
 
 ```sh
-repo run @semio-tech/framework-os-dev:dev-bitmap-react-prototype --parallel=1 --lang=en
-repo run @semio-tech/framework-os-dev:dev-grid2d-react-prototype --parallel=1 --lang=en
-repo run @semio-tech/framework-os-dev:dev-wfc2d-react-prototype --parallel=1 --lang=en
-repo run @semio-tech/framework-os-dev:dev-grid3d-react-prototype --parallel=1 --lang=en
-repo run @semio-tech/framework-os-dev:dev-wfc3d-react-prototype --parallel=1 --lang=en
+repo run @semio-tech/framework-os-dev:dev-bitmap-react-prototype --parallel=1 --language=en
+repo run @semio-tech/framework-os-dev:dev-grid2d-react-prototype --parallel=1 --language=en
+repo run @semio-tech/framework-os-dev:dev-wfc2d-react-prototype --parallel=1 --language=en
+repo run @semio-tech/framework-os-dev:dev-grid3d-react-prototype --parallel=1 --language=en
+repo run @semio-tech/framework-os-dev:dev-wfc3d-react-prototype --parallel=1 --language=en
 ```
 
-Choose a variant and open its URL once the server reports readiness. Use `--lang=de` for German command output. Stop the selected server with Ctrl+C. The same commands apply in the devcontainer, Windows, macOS and Linux.
+Choose a variant and open its URL once the server reports readiness. Use `--language=de` for German command output. Stop the selected server with Ctrl+C. The same commands apply in the devcontainer, Windows, macOS and Linux.
 
-Eine Variante wählen und ihre URL öffnen, sobald der Server bereit ist. `--lang=de` wählt deutsche Befehlsausgaben. Strg+C beendet den gewählten Server. Dieselben Befehle gelten im Devcontainer sowie unter Windows, macOS und Linux.
+Eine Variante wählen und ihre URL öffnen, sobald der Server bereit ist. `--language=de` wählt deutsche Befehlsausgaben. Strg+C beendet den gewählten Server. Dieselben Befehle gelten im Devcontainer sowie unter Windows, macOS und Linux.
 
 Load a bundled example, author tiles and adjacency rules or paint the bitmap sample, then start **Solve**. The fill tool provides progress, pause, resume, stepping and cancellation. Solves produce a preview; the authored model, seed and pins are document content. The bitmap editor's **Pin Solution** action keeps its result as output pins. Clearing the example selection restores the editor's initial example.
 

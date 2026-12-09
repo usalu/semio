@@ -11,7 +11,7 @@
         "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️schema-catalog.json"
       ],
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema generate",
+        "command": "repo schema generate",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -26,7 +26,7 @@
         "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📓️schema-catalog.md"
       ],
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema docs",
+        "command": "repo schema docs",
         "cwd": "."
       },
       "cache": true
@@ -38,7 +38,7 @@
       ],
       "outputs": [],
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema check",
+        "command": "repo schema check",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -54,7 +54,7 @@
         "schemaSources"
       ],
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema check --fixture-boundary",
+        "command": "repo schema check --fixture-boundary",
         "cwd": "."
       },
       "outputs": []
@@ -69,7 +69,7 @@
       ],
       "outputs": [],
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema verify",
+        "command": "repo schema verify",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -79,7 +79,7 @@
       "executor": "repo:script",
       "cache": true,
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema audit",
+        "command": "repo schema audit",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -89,7 +89,7 @@
       "executor": "repo:script",
       "cache": true,
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema oracle",
+        "command": "repo schema oracle",
         "cwd": "."
       },
       "outputs": []
@@ -98,7 +98,7 @@
       "executor": "repo:script",
       "cache": true,
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema compile",
+        "command": "repo schema compile",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -108,7 +108,7 @@
       "executor": "repo:script",
       "cache": true,
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema entries",
+        "command": "repo schema entries",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -118,7 +118,7 @@
       "executor": "repo:script",
       "cache": true,
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema test",
+        "command": "repo schema test",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -128,7 +128,7 @@
       "executor": "repo:script",
       "cache": true,
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema parsers report",
+        "command": "repo schema parsers report",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -138,7 +138,7 @@
       "executor": "repo:script",
       "cache": false,
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema parsers apply --closing --formats 🟦️typescript",
+        "command": "repo schema parsers apply --closing --formats 🟦️typescript",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -157,7 +157,7 @@
       "executor": "repo:script",
       "cache": false,
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema parsers apply --closing --formats 🟦️typescript --restate all",
+        "command": "repo schema parsers apply --closing --formats 🟦️typescript --restate all",
         "forwardAllArgs": true,
         "cwd": "."
       },
@@ -176,7 +176,7 @@
       "executor": "repo:script",
       "cache": true,
       "options": {
-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📜️script.ts schema parsers check",
+        "command": "repo schema parsers check",
         "forwardAllArgs": true,
         "cwd": "."
       },

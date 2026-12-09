@@ -14,13 +14,17 @@ use semio_framework_dsl_record::Shape;
 use semio_framework_io_sqlite_snapshot::SqliteDatabase; use semio_framework_io_sqlite_snapshot::SqliteDatabaseLimits; use semio_framework_io_sqlite_snapshot::SqliteRow; use semio_framework_io_sqlite_snapshot::SqliteSnapshotControl; use semio_framework_io_sqlite_snapshot::SqliteSnapshotPhase; use semio_framework_io_sqlite_snapshot::SqliteValue;
 use semio_framework_value::{ValueError, ValueRefusalKind,RetainedCloneGrant,retirement::{RetireOwned,RetirementCursor}};
 
+type Buffer = semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>;
+fn buffer(bytes: &[u8]) -> Buffer { Buffer::try_from_slice(bytes).unwrap() }
+fn funded<R>(grant: RetainedCloneGrant, operation: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> R) -> Option<R> { semio_framework_value::AuthoringWallet::new(grant, 1 << 24).run_invoked(grant, 1 << 12, operation).ok().flatten().map(|authored| authored.output) }
 struct DecodedBuffers {
-    buffers: Vec<Vec<u8>>,
+    buffers: Vec<Buffer>,
 }
 impl RetireOwned for DecodedBuffers {
-    fn retirement(self)->Box<dyn RetirementCursor>{self.buffers.retirement()}
+    type RetirementCursor=<Vec<Buffer> as RetireOwned>::RetirementCursor;
+    fn retirement_seed(self)->Self::RetirementCursor{self.buffers.retirement_seed()}
     fn retirement_birth_bytes(&self)->Option<usize>{self.buffers.retirement_birth_bytes()}
-    fn controlled_retirement_supported()->bool{<Vec<Vec<u8>> as RetireOwned>::controlled_retirement_supported()}
+    fn controlled_retirement_supported()->bool{<Vec<Buffer> as RetireOwned>::controlled_retirement_supported()}
 }
 fn caller_grant()->RetainedCloneGrant{
     let fixture:serde_json::Value=crate::fixture_json(file!(), "🧫️fixtures/🔣️.json");
@@ -58,7 +62,7 @@ fn buffer_spec_producer() -> semio_framework_dsl_record::RecordSpecProducer {
 fn sqlite_snapshot_erased_export_dispatches_only_the_declared_controlled_native_owner() {
     let fixture: serde_json::Value = crate::fixture_json(file!(), "🧫️fixtures/🔣️.json");
     let case = &fixture["erasedDispatch"];
-    let snapshot = DecodedBuffers { buffers: vec![vec![1; case["bufferBytes"].as_u64().unwrap() as usize]] };
+    let snapshot = DecodedBuffers { buffers: vec![buffer(&vec![1; case["bufferBytes"].as_u64().unwrap() as usize])] };
     let bytes = snapshot.encode_pack();
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "fixture.buffers".into(), standard: "1".into(), subset: "*".into() };
     ORDINARY_DECODER_CALLS.with(|count| count.set(0));
@@ -67,12 +71,12 @@ fn sqlite_snapshot_erased_export_dispatches_only_the_declared_controlled_native_
     let mut callback=|_|true;
     let mut native=NativeDecodeControl::new(fixture["nativeMaximumBytes"].as_u64().unwrap()as usize,&mut callback);
     native.install_retirement_recipient(&mut recipient).unwrap();
-    let outcome = (<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec().export)("fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes.clone()), &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),&mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant())).unwrap();
-    assert_eq!(outcome.value.table("decoded_buffer").unwrap().single_row().unwrap().blob(1).unwrap(), snapshot.buffers[0]);
+    let outcome = crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes.clone()), &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),&mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant())).unwrap();
+    assert_eq!(outcome.value.table("decoded_buffer").unwrap().single_row().unwrap().blob(1).unwrap(), snapshot.buffers[0].to_vec_owner().as_slice());
     ORDINARY_DECODER_CALLS.with(|count| assert_eq!(count.get() as u64, case["ordinaryCalls"].as_u64().unwrap()));
     CONTROLLED_DECODER_CALLS.with(|count| assert_eq!(count.get() as u64, case["controlledCalls"].as_u64().unwrap()));
     let mut reached = false;
-    let result = (<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec().export)(
+    let result = crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),
         "fixture.buffers/v1",
         &dialect,
         &semio_framework_io_schema::IoPayload::Binary(bytes),
@@ -144,7 +148,7 @@ impl semio_os_store_text_io::ArtifactStoreSnapshot for DecodedBuffers {
 
 }
 
-fn bind_original_buffers(record: &mut RecordValue, snapshot_output: &mut Option<DecodedBuffers>, native: &mut NativeDecodeControl<'_>, body: &mut semio_os_io::control::NativeSnapshotBodyWallet) -> Result<(), ValueError> {
+fn bind_with_body(record: &mut RecordValue, snapshot_output: &mut Option<DecodedBuffers>, native: &mut NativeDecodeControl<'_>, body: &mut semio_os_io::control::NativeSnapshotBodyWallet) -> Result<(), ValueError> {
     let Some(FieldValue::List(fields)) = record.fields.get_mut(&1) else {
         return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "expected buffers"));
     };
@@ -157,11 +161,27 @@ fn bind_original_buffers(record: &mut RecordValue, snapshot_output: &mut Option<
         let FieldValue::Bytes64(bytes) = field else {
             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "expected intrinsic octets"));
         };
-        let copy_bytes = 2 * std::mem::size_of::<Vec<u8>>();
+        let copy_bytes = 2 * std::mem::size_of::<Buffer>();
         body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy_bytes, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 3 })?;
         native.step()?;
         buffers.push(std::mem::take(bytes));
         body.record_progress(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })?;
+    }
+    Ok(())
+}
+fn bind_original_buffers(record: &mut RecordValue, snapshot_output: &mut Option<DecodedBuffers>, native: &mut NativeDecodeControl<'_>) -> Result<(), ValueError> {
+    let Some(FieldValue::List(fields)) = record.fields.get_mut(&1) else {
+        return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "expected buffers"));
+    };
+    *snapshot_output = Some(DecodedBuffers { buffers: Vec::new() });
+    let buffers = &mut snapshot_output.as_mut().unwrap().buffers;
+    *buffers = native.allocate_vec(fields.len())?;
+    for field in fields {
+        let FieldValue::Bytes64(bytes) = field else {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "expected intrinsic octets"));
+        };
+        native.step()?;
+        buffers.push(std::mem::take(bytes));
     }
     COMPLETED_DECODERS.with(|count| count.set(count.get() + 1));
     Ok(())
@@ -169,15 +189,16 @@ fn bind_original_buffers(record: &mut RecordValue, snapshot_output: &mut Option<
 
 impl ArtifactSqliteSnapshotHost for DecodedBuffers {
     
-    fn decode_sqlite_snapshot_native(payload: &semio_framework_io_schema::IoPayload, control: &mut SqliteSnapshotControl<'_>, native: &mut NativeSnapshotDecodeOwner<'_, '_>) -> Result<Self, ValueError> {
+    fn decode_sqlite_snapshot_native(payload: &semio_framework_io_schema::IoPayload, control: &mut SqliteSnapshotControl<'_>, native: &mut NativeSnapshotDecodeOwner<'_, '_>, output: &mut Option<crate::receiving::Output<Self>>) -> crate::receiving::Outcome {
         CONTROLLED_DECODER_CALLS.with(|count| count.set(count.get() + 1));
         decode_sqlite_snapshot_record_native(
             payload,
             Self::envelope_id(),
             buffer_spec_producer(),
-            bind_original_buffers,
+            &mut bind_original_buffers,
             control,
             native,
+            output,
         )
     }
     
@@ -193,13 +214,13 @@ fn to_sqlite_database(&self, control: &mut SqliteSnapshotControl<'_>) -> Result<
         let mut database = SqliteDatabase::from_schema(Self::SQLITE_SCHEMA)?;
         for (index, bytes) in self.buffers.iter().enumerate() {
             let id = i64::try_from(index + 1).map_err(|_| ValueError::new(ValueRefusalKind::WorkLimit, "buffer ordinal exceeds i64"))?;
-            database.table_mut("decoded_buffer")?.rows.push(SqliteRow { rowid: id, values: vec![SqliteValue::Integer(id), SqliteValue::Blob(bytes.clone())] });
+            database.table_mut("decoded_buffer")?.rows.push(SqliteRow { rowid: id, values: vec![SqliteValue::Integer(id), SqliteValue::Blob(bytes.to_vec_owner())] });
         }
         Ok(database)
     }
 fn from_sqlite_database(database: &SqliteDatabase, control: &mut SqliteSnapshotControl<'_>) -> Result<Self, ValueError> {
         control.check_database(database, SqliteSnapshotPhase::ReconstructSnapshot)?;
-        Ok(Self { buffers: database.table("decoded_buffer")?.rows.iter().map(|row| row.blob(1).map(<[u8]>::to_vec)).collect::<Result<_, _>>()? })
+        Ok(Self { buffers: database.table("decoded_buffer")?.rows.iter().map(|row| row.blob(1).and_then(Buffer::try_from_slice)).collect::<Result<_, _>>()? })
     }
 }
 
@@ -207,10 +228,10 @@ fn from_sqlite_database(database: &SqliteDatabase, control: &mut SqliteSnapshotC
 fn sqlite_snapshot_binding_moves_original_octet_allocations_with_exact_structural_receipt() {
     let policy = caller_grant();
     let mut record = RecordValue::default();
-    record.fields.insert(1, FieldValue::List(vec![FieldValue::Bytes64(vec![7; 16384]), FieldValue::Bytes64(vec![9; 16384])]));
+    record.fields.insert(1, FieldValue::List(vec![FieldValue::Bytes64(buffer(&[7; 16384])), FieldValue::Bytes64(buffer(&[9; 16384]))]));
     let original = match record.get(1).unwrap() {
         FieldValue::List(fields) => match (&fields[0], &fields[1]) {
-            (FieldValue::Bytes64(a), FieldValue::Bytes64(b)) => [a.as_ptr(), b.as_ptr()],
+            (FieldValue::Bytes64(a), FieldValue::Bytes64(b)) => [a.retained_bytes().backing_ptr(0), b.retained_bytes().backing_ptr(0)],
             _ => unreachable!(),
         },
         _ => unreachable!(),
@@ -219,27 +240,28 @@ fn sqlite_snapshot_binding_moves_original_octet_allocations_with_exact_structura
     let mut callback = |_| true;
     let mut native = NativeDecodeControl::new(1048576, &mut callback);
     let mut denied = semio_os_io::control::NativeSnapshotBodyWallet::new(RetainedCloneGrant { maximum_copy_bytes: 0, ..policy });
-    let (refusal, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| bind_original_buffers(&mut record, &mut output, &mut native, &mut denied));
+    let (refusal, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| bind_with_body(&mut record, &mut output, &mut native, &mut denied));
     assert_eq!(refusal.unwrap_err().kind, ValueRefusalKind::OwnershipLimit);
     assert_eq!((allocated, released), (0, 0));
     assert!(output.is_none());
     let mut wallet = semio_os_io::control::NativeSnapshotBodyWallet::new(policy);
-    let (result, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| bind_original_buffers(&mut record, &mut output, &mut native, &mut wallet));
+    let (result, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| bind_with_body(&mut record, &mut output, &mut native, &mut wallet));
     result.unwrap();
-    assert_eq!((allocated, released), (2 * std::mem::size_of::<Vec<u8>>(), 0));
+    assert_eq!((allocated, released), (2 * std::mem::size_of::<Buffer>(), 0));
     assert_eq!(wallet.progress().retained_capacity_bytes, allocated);
-    assert_eq!(wallet.progress().copied_bytes, std::mem::size_of::<Option<DecodedBuffers>>() + 5 * std::mem::size_of::<Vec<u8>>());
+    assert_eq!(wallet.progress().copied_bytes, std::mem::size_of::<Option<DecodedBuffers>>() + 5 * std::mem::size_of::<Buffer>());
     let buffers = &output.as_ref().unwrap().buffers;
-    assert_eq!([buffers[0].as_ptr(), buffers[1].as_ptr()], original);
-    assert!(buffers[0].iter().all(|byte| *byte == 7) && buffers[1].iter().all(|byte| *byte == 9));
+    assert_eq!([buffers[0].retained_bytes().backing_ptr(0), buffers[1].retained_bytes().backing_ptr(0)], original);
+    assert!(buffers[0].iter().all(|byte| byte == 7) && buffers[1].iter().all(|byte| byte == 9));
     let FieldValue::List(fields) = record.get(1).unwrap() else { unreachable!() };
-    assert!(fields.iter().all(|field| matches!(field, FieldValue::Bytes64(bytes) if bytes.is_empty() && bytes.capacity() == 0)));
+    assert!(fields.iter().all(|field| matches!(field, FieldValue::Bytes64(bytes) if bytes.is_empty())));
     let mut retirement = semio_framework_value::retirement::controlled::ControlledRetirement::new((record, output)).unwrap_or_else(|(error, _)| panic!("{error}"));
     for _ in 0..131072 {
         if retirement.terminal_is_empty() { break; }
-        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| retirement.step(policy).unwrap());
-        assert!(step.progress().fits(policy));
-        assert_eq!((allocated, released), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
+        let (poll, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| funded(policy, |effect| retirement.step(policy.maximum_copy_bytes, effect)).expect("retirement turn funded"));
+        let progress = match poll { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result.unwrap().progress(), semio_framework_value::RetainedWorkPoll::Pending { .. } => Default::default() };
+        assert!(progress.fits(policy));
+        assert_eq!((allocated, released), (progress.retained_capacity_bytes, progress.released_bytes));
     }
     assert!(retirement.terminal_is_empty());
     let (_, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| drop(retirement));
@@ -257,7 +279,7 @@ fn sqlite_snapshot_native_decoding_admits_compressed_aggregate_before_projection
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "fixture.buffers".into(), standard: "1".into(), subset: "*".into() };
     for case in fixture["cases"].as_array().unwrap() {
         let snapshot =
-            DecodedBuffers { buffers: case["bufferBytes"].as_array().unwrap().iter().map(|value| vec![0; value.as_u64().unwrap() as usize]).chain(std::iter::repeat_with(Vec::new).take(case["emptyBuffers"].as_u64().unwrap() as usize)).collect() };
+            DecodedBuffers { buffers: case["bufferBytes"].as_array().unwrap().iter().map(|value| buffer(&vec![0; value.as_u64().unwrap() as usize])).chain(std::iter::repeat_with(Buffer::default).take(case["emptyBuffers"].as_u64().unwrap() as usize)).collect() };
         let mut options = PackEncodeOptions::default();
         options.codec = semio_os_pack::CodecId(1);
         options.chunk_threshold = u64::MAX;
@@ -273,7 +295,7 @@ fn sqlite_snapshot_native_decoding_admits_compressed_aggregate_before_projection
         child.stdin.take().unwrap().write_all(input.to_string().as_bytes()).unwrap();
         let result = child.wait_with_output().unwrap();
         assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
-        assert_eq!(String::from_utf8(result.stdout).unwrap(), snapshot.buffers.iter().map(Vec::len).sum::<usize>().to_string());
+        assert_eq!(String::from_utf8(result.stdout).unwrap(), snapshot.buffers.iter().map(Buffer::len).sum::<usize>().to_string());
         let mut limits = SqliteDatabaseLimits::default();
         limits.max_allocation_bytes = maximum;
         COMPLETED_DECODERS.with(|count| count.set(0));
@@ -281,13 +303,13 @@ fn sqlite_snapshot_native_decoding_admits_compressed_aggregate_before_projection
         let mut callback=|_|true;
         let mut native=NativeDecodeControl::new(fixture["nativeMaximumBytes"].as_u64().unwrap()as usize,&mut callback);
         native.install_retirement_recipient(&mut recipient).unwrap();
-        let result = (<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec().export)("fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes.clone()), &mut SqliteSnapshotControl::new(&mut |_| true, limits),&mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant()));
+        let result = crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes.clone()), &mut SqliteSnapshotControl::new(&mut |_| true, limits),&mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant()));
         let decoded = case["decoded"].as_bool().unwrap();
         assert_eq!(result.is_ok(), decoded, "{}: {result:?}", case["id"]);
         COMPLETED_DECODERS.with(|count| assert_eq!(count.get(), usize::from(decoded), "{}", case["id"]));
         close_original_recipient(&mut native);
         COMPLETED_DECODERS.with(|count| count.set(0));
-        let result = (<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec().export)("fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes), &mut SqliteSnapshotControl::new(&mut |event| event.phase != SqliteSnapshotPhase::DecodeNative, limits),&mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant()));
+        let result = crate::receiving::exported(&<DecodedBuffers as semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations>::sqlite_codec(),"fixture.buffers/v1", &dialect, &semio_framework_io_schema::IoPayload::Binary(bytes), &mut SqliteSnapshotControl::new(&mut |event| event.phase != SqliteSnapshotPhase::DecodeNative, limits),&mut NativeSnapshotDecodeOwner::new(&mut native,caller_grant()));
         assert!(result.is_err());
         COMPLETED_DECODERS.with(|count| assert_eq!(count.get(), 0));
         close_original_recipient(&mut native);
@@ -301,7 +323,7 @@ fn sqlite_snapshot_native_decoding_admits_inline_empty_collection_storage() {
     let fixture: serde_json::Value = crate::fixture_json(file!(), "🧫️fixtures/🔣️.json");
     let case = fixture["cases"].as_array().unwrap().iter().find(|case| case["emptyBuffers"].as_u64().unwrap() > 0).unwrap();
     let mut record = semio_framework_dsl_record::RecordValue::default();
-    record.fields.insert(1, semio_framework_dsl_record::FieldValue::List(std::iter::repeat_with(|| semio_framework_dsl_record::FieldValue::Bytes64(Vec::new())).take(case["emptyBuffers"].as_u64().unwrap() as usize).collect()));
+    record.fields.insert(1, semio_framework_dsl_record::FieldValue::List(std::iter::repeat_with(|| semio_framework_dsl_record::FieldValue::Bytes64(Buffer::default())).take(case["emptyBuffers"].as_u64().unwrap() as usize).collect()));
     let bytes = pack_rt::encode_record_body(&buffer_spec(), &record, &PackEncodeOptions::default()).unwrap();
     let mut options = PackDecodeOptions::default();
     options.limits.max_total_alloc = case["maximumBytes"].as_u64().unwrap();
@@ -319,7 +341,7 @@ fn sqlite_snapshot_metadata_admits_final_file_before_mutating_domain_database() 
     
     let rows = fixture["metadataAdmission"]["domainRows"].as_u64().unwrap() as usize;
     let file_rows = fixture["metadataAdmission"]["fileRows"].as_u64().unwrap() as usize;
-    let snapshot = DecodedBuffers { buffers: std::iter::repeat_with(Vec::new).take(rows).collect() };
+    let snapshot = DecodedBuffers { buffers: std::iter::repeat_with(Buffer::default).take(rows).collect() };
     let database = snapshot.to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits { max_rows: rows, ..Default::default() })).unwrap();
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "fixture.buffers".into(), standard: "1".into(), subset: "*".into() };
     for limits in [

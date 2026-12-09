@@ -138,7 +138,7 @@ test("a new error the stage causes in a file the stage does not touch is refused
  const env=mini(directory),green=await land(env,render([RED]),[],BODY);
  expect(green.result.status).toBe("failed");expect(green.gate.status).toBe("failed");expect(green.text).toContain("lib/b.ts(3,1): error TS2741: Property 'finalLinks' is missing.");expect(green.text).toContain("[not on the live tree: caused by this stage]");expect(existsSync(landBaselineLedgerPathV1(env.root))).toBe(true);expect(ledger(env.root).typecheck).toEqual([]);
  const other=mini(join(directory,"o")),mixed=await land(other,render([RED,{...RED,code:"TS2322",message:"A new one."}]),[RED],BODY);
- expect(mixed.gate.status).toBe("failed");expect(mixed.text).toContain("on the live tree too (TS2741)");expect(mixed.text).toContain("lib/b.ts(3,1): error TS2322: A new one. [not on the live tree: caused by this stage]");expect(mixed.text).not.toContain("error TS2741");
+ expect(mixed.gate.status).toBe("failed");expect(mixed.text).toContain("on the live tree too (TS2741)");expect(mixed.notes.filter(line=>line.includes("[not on the live tree: caused by this stage]")).length,"the notice names the error the stage causes").toBe(1);expect(mixed.notes.some(line=>line.includes("error TS2322: A new one."))).toBe(true);expect(mixed.text).toContain("lib/b.ts(3,1): error TS2322: A new one. [not on the live tree: caused by this stage]");expect(mixed.text).not.toContain("error TS2741");
  const twice=mini(join(directory,"t")),copy=await land(twice,render([RED,MOVED]),[RED],BODY);
  expect(copy.gate.status).toBe("failed");expect(copy.text.match(/\[not on the live tree: caused by this stage\]/gu)?.length).toBe(1);
 }));

@@ -44,7 +44,7 @@ pub(super) fn plan_fields(fields: &Fields) -> Vec<FieldPlan> {
         let ident = field.ident.clone().expect("dsl_derive only supports named fields");
         let (kind, elem_ty) = classify_field(&field.ty, &attrs);
         let key = attrs.key.clone().unwrap_or_else(|| to_kebab(&ident.to_string()));
-        let optional = !attrs.required && matches!(kind, FieldKind::OptionScalar(_) | FieldKind::OptionStatements(_));
+        let optional = !attrs.required && matches!(kind, FieldKind::OptionScalar(_) | FieldKind::OptionBytes64 | FieldKind::OptionStatements(_));
         let positional = if attrs.positional && !attrs.skip {
             let p = positional_counter;
             positional_counter += 1;
@@ -141,6 +141,22 @@ pub(super) fn record_codegen(fields: &Fields) -> (Vec<proc_macro2::TokenStream>,
                 quote! {
                     match value {
                         ::semio_framework_dsl_record::FieldValue::Bytes64(bytes) => bytes.iter().collect(),
+                        other => return Err(::semio_framework_dsl_record::TextError::new(::semio_framework_value::ValueRefusalKind::InvalidValue,format!("expected Bytes64, found {other:?}"),::semio_framework_dsl_record::TextSpan::at(1,1))),
+                    }
+                },
+            ),
+            FieldKind::OptionBytes64 => (
+                quote! { ::semio_framework_dsl_record::Shape::Bytes64 },
+                quote! {
+                    match &self.#ident {
+                        Some(v) => ::semio_framework_dsl_record::FieldValue::Bytes64(::semio_framework_dsl_record::RecordBytes::try_from_slice(v).expect("declared Bytes64 field capacity")),
+                        None => ::semio_framework_dsl_record::FieldValue::Absent,
+                    }
+                },
+                quote! {
+                    match value {
+                        ::semio_framework_dsl_record::FieldValue::Absent => None,
+                        ::semio_framework_dsl_record::FieldValue::Bytes64(bytes) => Some(bytes.iter().collect()),
                         other => return Err(::semio_framework_dsl_record::TextError::new(::semio_framework_value::ValueRefusalKind::InvalidValue,format!("expected Bytes64, found {other:?}"),::semio_framework_dsl_record::TextSpan::at(1,1))),
                     }
                 },
@@ -368,7 +384,7 @@ pub(super) fn schema_record_codegen(fields:&Fields)->Vec<proc_macro2::TokenStrea
         let shape=match kind{
             FieldKind::Scalar=>refinement.unwrap_or_else(||quote!{<#elem_ty as ::semio_framework_dsl_record::DslField>::shape_controlled(control)?}),
             FieldKind::OptionScalar(inner)=>refinement.unwrap_or_else(||quote!{<#inner as ::semio_framework_dsl_record::DslField>::shape_controlled(control)?}),
-            FieldKind::Bytes64=>quote!{::semio_framework_dsl_record::Shape::Bytes64},
+            FieldKind::Bytes64|FieldKind::OptionBytes64=>quote!{::semio_framework_dsl_record::Shape::Bytes64},
             FieldKind::VecList(inner)=>quote!{::semio_framework_dsl_record::Shape::List(::semio_framework_dsl_record::producer::boxed(<#inner as ::semio_framework_dsl_record::DslField>::shape_controlled(control)?,control)?)},
             FieldKind::VecTuple(inner)=>quote!{::semio_framework_dsl_record::Shape::Tuple(::semio_framework_dsl_record::producer::boxed(<#inner as ::semio_framework_dsl_record::DslField>::shape_controlled(control)?,control)?,None)},
             FieldKind::VecTable(inner)=>quote!{::semio_framework_dsl_record::Shape::Table(<#inner>::__dsl_spec_producer())},

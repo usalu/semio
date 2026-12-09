@@ -3,19 +3,50 @@
 use semio_framework_value::RetainedCloneStep;
 use std::sync::Arc;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
-use semio_plugin_window_transient::window_transient::{ErasedWindowTransientPublication, TypedWindowTransientStoreOwner, WindowTransientAuthority, WindowTransientMutation, WindowTransientOwner, WindowTransientOwnerBundle, WindowTransientOwnerRegistry, WindowTransientSnapshot, WindowTransientStore};
+use semio_plugin_window_transient::window_transient::{CapturedWindowMutationIssuer, ErasedWindowTransientPublication, ErasedWindowTransientStoreOwner, transfer_owners_birth_demands, TypedWindowTransientStoreOwner, WindowTransientAuthority, WindowTransientMutation, WindowTransientOwner, WindowTransientOwnerBundle, WindowTransientOwnerRegistry, WindowTransientSnapshot, WindowTransientStore};
 use semio_framework::{Fault, ViewModel};
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError};
 use semio_plugin_window_config_registry::{WindowRegistry, fits};
 use semio_os_kernel as store;
 use semio_plugin_transient_publication::transient_publication::transient_store_disposer;
+use semio_framework_value::{RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll};
+use semio_framework_value_testing_admission::{bank_run,EffectBank,Wallet};
+fn bank()->EffectBank{EffectBank::new(Wallet::from_profile(&serde_json::json!({"items":1<<16,"copyBytes":1<<28,"capacityBytes":1<<28,"releaseBytes":1<<28,"depth":1<<16,"fuel":1<<20})))}
+/// 🏦️ Runs one result-shaped owner turn under exactly `grant`, charging the work it performed.
+fn funded<T,E>(grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->Result<T,E>)->Result<T,E>{
+    match bank_run(&mut bank(),grant,1<<16,|effect|{let before=effect.performed_work();let result=run(effect);let work=effect.performed_work()-before;RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work})}).0{RetainedWorkPoll::Complete(turn)=>turn.result,RetainedWorkPoll::Pending{..}=>panic!("funded window turn stayed pending")}
+}
+/// 🏦️ Runs one poll-shaped owner turn under exactly `grant`.
+fn polled<T,E>(grant:RetainedCloneGrant,run:impl FnOnce(&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<T,E>)->Result<T,E>{
+    match bank_run(&mut bank(),grant,1<<16,run).0{RetainedWorkPoll::Complete(turn)=>turn.result,RetainedWorkPoll::Pending{..}=>panic!("funded window turn stayed pending")}
+}
+/// 🏦️ Runs one owner turn under exactly `grant` and returns its output with the heap it physically moved.
+macro_rules! observed{($grant:expr,|$effect:ident| $body:expr)=>{{
+    match bank_run(&mut bank(),$grant,1<<16,|$effect|{let before=$effect.performed_work();let(out,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||$body);let work=$effect.performed_work()-before;RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok::<_,()>((out,heap)),work})}).0{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap(),RetainedWorkPoll::Pending{..}=>panic!("observed window turn stayed pending")}
+}}}
+/// 🧵️ Advances one publication inside a native Store receiving turn of the original caller and pays its receipt.
+fn advance_turn(registry:&mut WindowTransientOwnerRegistry,publication:&mut dyn ErasedWindowTransientPublication,grant:store::os_store::one_item::ArtifactStoreOneItemGrant,cx:&mut semio_framework_job::StepContext<'_>)->Result<store::os_store::one_item_publication::ArtifactStoreOneItemAdvance,semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary>{
+    use store::os_store::one_item_publication::ArtifactStoreOneItemAdvance;
+    let source_grant=cx.retained_grant();
+    for _ in 0..4_096{
+        semio_plugin_testing_laws::artifact_app_laws::fixture_renew_turn(cx,semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(),source_grant).unwrap();
+        let retained=cx.retained_grant();let mut scope=None;let mut out=None;
+        if cx.with_native_receiving(&mut scope,|receiving,_|{out=Some(registry.advance(&mut *publication,grant,receiving));Ok(())}).expect("the fixture opens a native Store receiving turn"){
+            let advance=out.expect("native Store step ran");
+            let ownership=match &advance{Ok(ArtifactStoreOneItemAdvance::PreparationProgress(_,ownership))|Ok(ArtifactStoreOneItemAdvance::Published(_,ownership))=>*ownership,_=>Default::default()};
+            cx.consume_receiving_retained(retained,ownership).expect("the fixture pays the Store receipt");
+            return advance;
+        }
+    }
+    panic!("the fixture never opened a native Store receiving turn")
+}
 
 fn original_transient_grant() -> RetainedCloneGrant { RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 65_536, maximum_release_bytes: 65_536, maximum_depth: 64 } }
 
 #[test]
 fn window_config_paged_registry_actual_transient_partition_custody() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎚️config/🗂️registry/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::json!({"addresses": ["window/😀", "window/", "window/λ", "window/a"], "maximumPageBytes": 4096, "addressRepeat": 17, "owningCopies": 2});
     let copies = fixture["owningCopies"].as_u64().unwrap() as usize;
     let (mut registry, birth) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| {
         let mut registry = WindowTransientOwnerRegistry::for_document_generation(9);
@@ -41,11 +72,11 @@ fn window_config_paged_registry_actual_transient_partition_custody() {
         if demand.release_bytes > 0 { denied.push(RetainedCloneGrant { maximum_release_bytes: demand.release_bytes - 1, ..grant }); }
         if demand.depth > 0 { denied.push(RetainedCloneGrant { maximum_depth: demand.depth - 1, ..grant }); }
         for denied in denied {
-            let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| registry.close_step(denied));
+            let (step, heap) = observed!(denied, |effect| registry.close_step(effect));
             assert_eq!(step.unwrap().progress(), Some(RetainedCloneProgress::default()));
             assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
         }
-        let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| registry.close_step(grant));
+        let (step, heap) = observed!(grant, |effect| registry.close_step(effect));
         let progress = step.unwrap().progress().unwrap();
         assert!(progress.fits(grant));
         assert_eq!((heap.requested_bytes, heap.released_bytes), (progress.retained_capacity_bytes, progress.released_bytes));
@@ -79,11 +110,11 @@ fn retained_window_input_preserves_owner_generation() {
         let digest = semio_plugin_job::test_window_transient_context_identity(Some(&snapshot));
         let duplicate=snapshot.try_duplicate().unwrap();
         assert_eq!(digest, semio_plugin_job::test_window_transient_context_identity(Some(&duplicate)));
-        crate::window_mutation_tests::tests::close_with(duplicate,||{let demand=owner.maintenance_returned_reads_demands(4096).unwrap();owner.maintenance_returned_reads_step(&factory,quoted(demand,1)).unwrap();});
+        crate::window_mutation_tests::tests::close_with(duplicate,||{let demand=owner.maintenance_returned_reads_demands(4096).unwrap();polled(quoted(demand,1),|effect|owner.maintenance_returned_reads_step(&factory,effect)).unwrap();});
         assert_ne!(digest, semio_plugin_job::test_window_transient_context_identity(None));
         digests.insert(digest);
         identities.insert((snapshot.window_id().to_owned(), snapshot.window_kind_id().to_owned(), snapshot.generation(), snapshot.document_generation()));
-        crate::window_mutation_tests::tests::close_with(snapshot,||{let demand=owner.maintenance_returned_reads_demands(4096).unwrap();owner.maintenance_returned_reads_step(&factory,quoted(demand,1)).unwrap();});
+        crate::window_mutation_tests::tests::close_with(snapshot,||{let demand=owner.maintenance_returned_reads_demands(4096).unwrap();polled(quoted(demand,1),|effect|owner.maintenance_returned_reads_step(&factory,effect)).unwrap();});
     }
     assert_eq!(identities.len(), fixture["expectedUniqueOwners"].as_u64().unwrap() as usize);
     assert_eq!(digests.len(), identities.len());
@@ -109,8 +140,7 @@ impl WindowTransientOwner for ReplacementWindow {
     }
 }
 
-#[test]
-fn retained_window_input_replacement_rejects_old_authority_and_publication() {
+fn retained_window_input_replacement_rejects_old_authority_and_publication_body(cx: &mut semio_framework_job::StepContext<'_>) {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪟️retained-window-input/🔣️.json")).unwrap();
     let expected = &fixture["documentReplacement"];
     let mut old = WindowTransientOwnerRegistry::default();
@@ -126,28 +156,28 @@ fn retained_window_input_replacement_rejects_old_authority_and_publication() {
         let authority = old.capture(Some(&view(id))).unwrap().unwrap();
         let mut publication = old.begin(semio_framework_job::OperationId(1), &authority, mutation(id, revision.as_u64().unwrap())).unwrap();
         for _ in 0..1024 {
-            if matches!(old.advance(publication.as_mut(), grant).unwrap(), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
+            if matches!(advance_turn(&mut old, publication.as_mut(), grant, cx).unwrap(), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
                 assert!(publication.acknowledge());
                 break;
             }
         }
         publication.begin_close();
         for _ in 0..1024 {
-            if matches!(publication.close_step(grant.retained_grant()).unwrap(), RetainedCloneStep::Complete(_)) {
+            if matches!(polled(grant.retained_grant(),|effect|publication.close_step(grant.retained_grant().maximum_copy_bytes,effect)).unwrap(), RetainedCloneStep::Complete(_)) {
                 break;
             }
         }
         assert!(publication.terminal_is_empty());
-        let observed=old.capture(Some(&view(id))).unwrap().unwrap(); assert_eq!(observed.snapshot.get::<ReplacementWindow>().unwrap().revision, revision.as_u64().unwrap()); crate::window_mutation_tests::tests::close_with(observed,||{let demand=old.maintenance_demands(4096).unwrap();old.maintenance_step(quoted(demand,1)).unwrap();}); crate::window_mutation_tests::tests::close_with(authority,||{let demand=old.maintenance_demands(4096).unwrap();old.maintenance_step(quoted(demand,1)).unwrap();});
+        let observed=old.capture(Some(&view(id))).unwrap().unwrap(); assert_eq!(observed.snapshot.get::<ReplacementWindow>().unwrap().revision, revision.as_u64().unwrap()); crate::window_mutation_tests::tests::close_with(observed,||{let demand=old.maintenance_demands(4096).unwrap();funded(quoted(demand,1),|effect|old.maintenance_step(effect)).unwrap();}); crate::window_mutation_tests::tests::close_with(authority,||{let demand=old.maintenance_demands(4096).unwrap();funded(quoted(demand,1),|effect|old.maintenance_step(effect)).unwrap();});
     }
     let authority = old.capture(Some(&view("canvas-left"))).unwrap().unwrap();
     let mut pending = old.begin(semio_framework_job::OperationId(2), &authority, mutation("canvas-left", 9)).unwrap();
     let mut replacement = WindowTransientOwnerRegistry::for_document_generation(expected["documentGeneration"].as_u64().unwrap());
     replacement.register::<ReplacementWindow>().unwrap();
     let rejected=replacement.begin(semio_framework_job::OperationId(3),&authority,mutation("canvas-left",9)).err().unwrap(); assert!(!expected["oldPublicationAccepted"].as_bool().unwrap()); crate::window_mutation_tests::tests::close_original(rejected.mutation);
-    assert!(replacement.advance(pending.as_mut(), grant).is_err());
+    assert!(advance_turn(&mut replacement, pending.as_mut(), grant, cx).is_err());
     for _ in 0..1024 {
-        if matches!(pending.close_step(grant.retained_grant()).unwrap(), RetainedCloneStep::Complete(_)) {
+        if matches!(polled(grant.retained_grant(),|effect|pending.close_step(grant.retained_grant().maximum_copy_bytes,effect)).unwrap(), RetainedCloneStep::Complete(_)) {
             break;
         }
     }
@@ -159,16 +189,16 @@ fn retained_window_input_replacement_rejects_old_authority_and_publication() {
         .map(|id| {
             let snapshot = replacement.capture(Some(&view(id))).unwrap().unwrap().snapshot;
             assert_eq!(snapshot.document_generation(), 1);
-            let result=(id.clone(),serde_json::json!(snapshot.get::<ReplacementWindow>().unwrap().revision)); crate::window_mutation_tests::tests::close_with(snapshot,||{let demand=replacement.maintenance_demands(4096).unwrap();replacement.maintenance_step(quoted(demand,1)).unwrap();}); result
+            let result=(id.clone(),serde_json::json!(snapshot.get::<ReplacementWindow>().unwrap().revision)); crate::window_mutation_tests::tests::close_with(snapshot,||{let demand=replacement.maintenance_demands(4096).unwrap();funded(quoted(demand,1),|effect|replacement.maintenance_step(effect)).unwrap();}); result
         })
         .collect();
     assert_eq!(serde_json::Value::Object(actual), expected["after"]);
-    crate::window_mutation_tests::tests::close_with(authority,||{let demand=old.maintenance_demands(4096).unwrap();old.maintenance_step(quoted(demand,1)).unwrap();});
+    crate::window_mutation_tests::tests::close_with(authority,||{let demand=old.maintenance_demands(4096).unwrap();funded(quoted(demand,1),|effect|old.maintenance_step(effect)).unwrap();});
     for registry in [&mut old, &mut replacement] {
-        assert_eq!(registry.close_step(RetainedCloneGrant { maximum_items: 0, ..original_transient_grant() }).unwrap(), PluginLifecycleStep::Progress(Default::default()));
+        assert_eq!(funded(RetainedCloneGrant { maximum_items: 0, ..original_transient_grant() },|effect|registry.close_step(effect)).unwrap(), PluginLifecycleStep::Progress(Default::default()));
         assert!(!registry.terminal_is_empty());
         for _ in 0..2048 {
-            if matches!(registry.close_step(original_transient_grant()).unwrap(), PluginLifecycleStep::Complete(_)) {
+            if matches!(funded(original_transient_grant(),|effect|registry.close_step(effect)).unwrap(), PluginLifecycleStep::Complete(_)) {
                 break;
             }
         }
@@ -183,7 +213,7 @@ pub fn quoted(demand:RetirementDemand,items:usize)->RetainedCloneGrant {
 
 struct PausedPartitionDisposer {
     pub paused: Arc<std::sync::atomic::AtomicBool>,
-    pub inner: Box<dyn ArtifactOwnedDisposer<WindowTransientStore<ReplacementWindow>>>,
+    pub inner: Option<Box<dyn ArtifactOwnedDisposer<WindowTransientStore<ReplacementWindow>>>>,
 }
 
 impl ArtifactOwnedDisposer<WindowTransientStore<ReplacementWindow>> for PausedPartitionDisposer {
@@ -223,40 +253,39 @@ fn retained_window_input_retirement_reaches_later_partitions_and_kinds() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪟️retained-window-input/🔣️.json")).unwrap();
     let fairness = &fixture["retirementFairness"];
     let paused = Arc::new(std::sync::atomic::AtomicBool::new(true));
-    let mut owner = TypedWindowTransientStoreOwner::<ReplacementWindow> { partitions: WindowRegistry::new(), owners: Some(ReplacementWindow::build_owners()), factory_close: [None, None, None], partition_close_cursor: 0, partition_open: 0, partition_address: None };
+    let mut owner = TypedWindowTransientStoreOwner::<ReplacementWindow>::laws_born(ReplacementWindow::build_owners());
     for id in fairness["owners"].as_array().unwrap() {
-        owner.partition(id.as_str().unwrap());
+        owner.laws_open_partition(id.as_str().unwrap());
     }
-    owner.partitions.get_mut("first").unwrap().disposer = Some(Box::new(PausedPartitionDisposer { paused: paused.clone(), inner: Some(transient_store_disposer(ReplacementWindow::build_owners().state_retirement)) }));
-    assert_eq!(owner.close_step(RetainedCloneGrant { maximum_items: 0, ..original_transient_grant() }).unwrap(), PluginLifecycleStep::Progress(Default::default()));
+    owner.laws_install_partition_disposer("first", Box::new(PausedPartitionDisposer { paused: paused.clone(), inner: Some(transient_store_disposer(ReplacementWindow::build_owners().state_retirement)) }));
+    assert_eq!(funded(RetainedCloneGrant { maximum_items: 0, ..original_transient_grant() },|effect|owner.close_step(effect)).unwrap(), PluginLifecycleStep::Progress(Default::default()));
     assert_eq!(owner.partition_close_cursor, 0);
     for _ in 0..65_536 {
-        owner.close_step(original_transient_grant()).unwrap();
-        if owner.partitions.iter().filter(|(_, partition)| partition.disposer.is_some()).count() == 1 { break; }
+        funded(original_transient_grant(),|effect|owner.close_step(effect)).unwrap();
+        if owner.laws_partitions_with_disposer().len() == 1 { break; }
     }
-    assert_eq!(serde_json::to_value(owner.partitions.iter().filter(|(_, partition)| partition.disposer.is_some()).map(|(key, _)| key).collect::<Vec<_>>()).unwrap(), fairness["expectedSurvivors"]);
+    assert_eq!(serde_json::to_value(owner.laws_partitions_with_disposer()).unwrap(), fairness["expectedSurvivors"]);
     let mut registry = WindowTransientOwnerRegistry::default();
     registry.owners.insert("first", Some(Box::new(owner)));
-    registry.owners.insert("second", Some(Box::new(TypedWindowTransientStoreOwner::<ReplacementWindow> { partitions: WindowRegistry::new(), owners: Some(ReplacementWindow::build_owners()), factory_close: [None, None, None], partition_close_cursor: 0, partition_open: 0, partition_address: None })));
+    registry.owners.insert("second", Some(Box::new(TypedWindowTransientStoreOwner::<ReplacementWindow>::laws_born(ReplacementWindow::build_owners()))));
     registry.owner_open = 2;
-    assert_eq!(registry.close_step(RetainedCloneGrant { maximum_items: 0, ..original_transient_grant() }).unwrap(), PluginLifecycleStep::Progress(Default::default()));
+    assert_eq!(funded(RetainedCloneGrant { maximum_items: 0, ..original_transient_grant() },|effect|registry.close_step(effect)).unwrap(), PluginLifecycleStep::Progress(Default::default()));
     assert_eq!(registry.owners.len(), 2);
     for _ in 0..65_536 {
-        registry.close_step(original_transient_grant()).unwrap();
+        funded(original_transient_grant(),|effect|registry.close_step(effect)).unwrap();
         if registry.owner_open == 1 { break; }
     }
     assert_eq!(serde_json::to_value(registry.owners.iter().filter(|(_, owner)| owner.is_some()).map(|(key, _)| key).collect::<Vec<_>>()).unwrap(), fairness["expectedSurvivors"]);
     paused.store(false, std::sync::atomic::Ordering::Release);
     for _ in 0..65_536 {
-        if matches!(registry.close_step(original_transient_grant()).unwrap(), PluginLifecycleStep::Complete(_)) {
+        if matches!(funded(original_transient_grant(),|effect|registry.close_step(effect)).unwrap(), PluginLifecycleStep::Complete(_)) {
             break;
         }
     }
     assert!(registry.terminal_is_empty());
 }
 
-#[test]
-fn retained_window_input_refresh_admits_live_generation_after_a_committed_write() {
+fn retained_window_input_refresh_admits_live_generation_after_a_committed_write_body(cx: &mut semio_framework_job::StepContext<'_>) {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪟️retained-window-input/🔣️.json")).unwrap();
     let expected = &fixture["liveWriteGeneration"];
     let mut registry = WindowTransientOwnerRegistry::default();
@@ -268,33 +297,53 @@ fn retained_window_input_refresh_admits_live_generation_after_a_committed_write(
     };
     let mutation = |revision| WindowTransientMutation::of::<ReplacementWindow>("canvas-left", semio_plugin_testing_fixtures_publication::publication_fixture::transient::mutations::change_publication_transient::ChangePublicationTransient { revision }.into());
     let grant = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 65_536, maximum_release_bytes: 65_536, maximum_depth: 64 };
-    let publish = |registry: &mut WindowTransientOwnerRegistry, authority: &WindowTransientAuthority, revision: u64| {
+    let publish = |registry: &mut WindowTransientOwnerRegistry, authority: &WindowTransientAuthority, revision: u64, cx: &mut semio_framework_job::StepContext<'_>| {
         let mut publication = registry.begin(semio_framework_job::OperationId(1), authority, mutation(revision)).unwrap();
         for _ in 0..1024 {
-            if matches!(registry.advance(publication.as_mut(), grant).unwrap(), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
+            if matches!(advance_turn(registry, publication.as_mut(), grant, cx).unwrap(), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
                 assert!(publication.acknowledge());
                 break;
             }
         }
         publication.begin_close();
         for _ in 0..1024 {
-            if matches!(publication.close_step(grant.retained_grant()).unwrap(), RetainedCloneStep::Complete(_)) {
+            if matches!(polled(grant.retained_grant(),|effect|publication.close_step(grant.retained_grant().maximum_copy_bytes,effect)).unwrap(), RetainedCloneStep::Complete(_)) {
                 break;
             }
         }
         assert!(publication.terminal_is_empty());
     };
     let captured = registry.capture(Some(&view)).unwrap().unwrap();
-    publish(&mut registry, &captured, expected["firstRevision"].as_u64().unwrap());
+    publish(&mut registry, &captured, expected["firstRevision"].as_u64().unwrap(), cx);
     let rejected=registry.begin(semio_framework_job::OperationId(2),&captured,mutation(expected["staleRevision"].as_u64().unwrap())).err().unwrap(); assert!(!expected["staleBeginAccepted"].as_bool().unwrap()); crate::window_mutation_tests::tests::close_original(rejected.mutation);
-    let captured_generation=captured.generation; let mut live=captured; for _ in 0..1024 {let demand=registry.refresh_demands(&live,4096).unwrap();if matches!(registry.refresh(&mut live,quoted(demand,1)).unwrap(),semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(_)){break;}} assert_ne!(live.generation,captured_generation);
+    let captured_generation=captured.generation; let mut live=captured; for _ in 0..1024 {let demand=registry.refresh_demands(&live,4096).unwrap();if matches!(funded(quoted(demand,1),|effect|registry.refresh(&mut live,effect)).unwrap(),semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(_)){break;}} assert_ne!(live.generation,captured_generation);
     assert!(expected["refreshedBeginAccepted"].as_bool().unwrap());
-    publish(&mut registry, &live, expected["liveRevision"].as_u64().unwrap());
-    crate::window_mutation_tests::tests::close_with(live,||{let demand=registry.maintenance_demands(4096).unwrap();registry.maintenance_step(quoted(demand,1)).unwrap();});
+    publish(&mut registry, &live, expected["liveRevision"].as_u64().unwrap(), cx);
+    crate::window_mutation_tests::tests::close_with(live,||{let demand=registry.maintenance_demands(4096).unwrap();funded(quoted(demand,1),|effect|registry.maintenance_step(effect)).unwrap();});
     for _ in 0..2048 {
-        if matches!(registry.close_step(original_transient_grant()).unwrap(), PluginLifecycleStep::Complete(_)) {
+        if matches!(funded(original_transient_grant(),|effect|registry.close_step(effect)).unwrap(), PluginLifecycleStep::Complete(_)) {
             break;
         }
     }
     assert!(registry.terminal_is_empty());
+}
+
+#[test]
+fn retained_window_input_replacement_rejects_old_authority_and_publication() {
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");
+    let mut context = caller.context();
+    retained_window_input_replacement_rejects_old_authority_and_publication_body(&mut context);
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("original caller paid terminal retirement");
+}
+
+#[test]
+fn retained_window_input_refresh_admits_live_generation_after_a_committed_write() {
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");
+    let mut context = caller.context();
+    retained_window_input_refresh_admits_live_generation_after_a_committed_write_body(&mut context);
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("original caller paid terminal retirement");
 }

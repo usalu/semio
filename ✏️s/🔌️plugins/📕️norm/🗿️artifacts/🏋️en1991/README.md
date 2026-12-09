@@ -92,3 +92,7 @@ Mitgelieferte Beispiele: Büro DE (erfüllt) und ein nicht erfülltes Modell mit
 2. Das Modell mit mehreren Fehlern öffnen und mit ] die nicht erfüllten Nachweise durchgehen; jeder Eingabenachweis bietet die zulässigen Werte als Abhilfe-Vorschläge.
 
 Referenzwerte (Spezifikation und Orakel, noch nicht ausgeführt): Einheits-Temperaturzeitkurve 945,3 Grad C bei 60 min (20 + 345 log10(8t + 1)); Janssen-Druck p_ho = gamma a / mu gegen ein Gleichgewicht per Differentialgleichung geprüft; E14-12 ergibt R^2 = 0,03856, nu = 0,2939 Hz, k_p = 3,403, c_s c_d = 0,8444.
+
+## Handcrafted workspace
+
+Modes: Imposed, Snow, Wind, Thermal and accidental. Signature windows: the imposed category table (q_k, Q_k, floors), the snow roof (zone, s_k, μ₁, μ₂, s), the wind pressure zones A to J (c_pe over the loaded area, q_p, w_e) and the thermal and accidental actions. Source: `🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted`, mounted in the editor and the viewer; the viewer renders the same windows read-only.

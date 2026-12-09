@@ -9,6 +9,7 @@ import {Readable} from "node:stream";
 import {remoteCacheFetchV1,resolveRemoteCacheV1,fleetStoreRootV1} from "../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {claimFleetWorkV1,WORK_CLAIM_POLICY_V1,type WorkClaimEventV1} from "./🎟️work-claim/🟦️.ts";
+import { refuseCachingV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📐️ The authored fetch policy: store layout, timeouts, size limits and environment names.
  * @see ./🧬️schema/🔣️.json */
@@ -75,7 +76,7 @@ export async function recordFleetFetchV1(context:FleetFetchContextV1,entry:Omit<
 
 /** 🗂️ The store path of a blob: `<store>/v1/fleet/fetch/<first two hex>/<sha256>`. */
 export function fleetBlobStorePathV1(storeRoot:string,sha256:string):string{
- if(!DIGEST.test(sha256))throw Error("Lowercase sha256 required");
+ if(!DIGEST.test(sha256))throw refuseCachingV1("invalid","bootstrap.lowercase-sha256-required");
  return join(storeRoot,...policy.storeDirectory,sha256.slice(0,2),sha256);
 }
 

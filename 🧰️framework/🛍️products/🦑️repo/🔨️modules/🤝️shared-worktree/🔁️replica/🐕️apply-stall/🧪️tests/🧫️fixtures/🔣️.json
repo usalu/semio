@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "staleMs": 100,
+  "sequences": [
+    {
+      "id": "caught-up-never-stalls",
+      "steps": [
+        {"now": 0, "token": "a", "behind": 0, "stalled": false},
+        {"now": 500, "token": "a", "behind": 0, "stalled": false},
+        {"now": 5000, "token": "a", "behind": 0, "stalled": false}
+      ]
+    },
+    {
+      "id": "head-ahead-and-nothing-moves",
+      "steps": [
+        {"now": 0, "token": "a", "behind": 1, "stalled": false},
+        {"now": 99, "token": "a", "behind": 1, "stalled": false},
+        {"now": 100, "token": "a", "behind": 1, "stalled": true},
+        {"now": 400, "token": "a", "behind": 2, "stalled": true}
+      ]
+    },
+    {
+      "id": "moving-cursors-restart-the-clock",
+      "steps": [
+        {"now": 0, "token": "a", "behind": 1, "stalled": false},
+        {"now": 90, "token": "b", "behind": 1, "stalled": false},
+        {"now": 180, "token": "b", "behind": 1, "stalled": false},
+        {"now": 190, "token": "b", "behind": 1, "stalled": true},
+        {"now": 200, "token": "c", "behind": 1, "stalled": false}
+      ]
+    },
+    {
+      "id": "not-following-restarts-the-clock",
+      "steps": [
+        {"now": 0, "token": "a", "behind": 1, "stalled": false},
+        {"now": 90, "token": "a", "behind": null, "stalled": false},
+        {"now": 150, "token": "a", "behind": 1, "stalled": false},
+        {"now": 189, "token": "a", "behind": 1, "stalled": false},
+        {"now": 190, "token": "a", "behind": 1, "stalled": true}
+      ]
+    },
+    {
+      "id": "catching-up-in-between-restarts-the-clock",
+      "steps": [
+        {"now": 0, "token": "a", "behind": 1, "stalled": false},
+        {"now": 80, "token": "a", "behind": 0, "stalled": false},
+        {"now": 120, "token": "a", "behind": 1, "stalled": false},
+        {"now": 179, "token": "a", "behind": 1, "stalled": false},
+        {"now": 180, "token": "a", "behind": 1, "stalled": true}
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 use crate::io::text::snapshot::*;
-use crate::{CharacterStyle, Frame, GridSettings, Layer, LayoutBounds, Page, PageColumns, PageMargins, PageOverride, LAYOUT_DOCUMENT_SCHEMA};
+use crate::{CharacterStyle, Frame, GridSettings, Layer, LayoutBounds, Page, PageColumns, PageMargins, PageOverride, LAYOUT_DOCUMENT_SCHEMA, LayoutSnapshot};
 
 fn minimal_document_with_character_style() -> LayoutSnapshot {
     LayoutSnapshot {

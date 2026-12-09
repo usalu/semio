@@ -27,7 +27,7 @@ semio-plugin-actor-host = { path = "../../../../🌐host/📦️packages/🦀️
 semio-plugin-decl-app = { path = "../../../../📜️declaration/🧩️app/📦️packages/🦀️rust", features = ["artifact-app-testing", "reserved-producer-testing"] }
 semio-plugin-decl-emission = { path = "../../../../📜️declaration/📨️emission/📦️packages/🦀️rust" }
 semio-plugin-decl-views = { path = "../../../../📜️declaration/👁️view/📦️packages/🦀️rust", features = ["media-turn-testing"] }
-semio-plugin-decl-media = { path = "../../../../📜️declaration/🎞️media/📦️packages/🦀️rust" }
+semio-plugin-decl-media = { path = "../../../../📜️declaration/🎞️media/📦️packages/🦀️rust", features = ["protocol-laws"] }
 semio-plugin-document-media = { path = "../../../../🗃️document/📦️packages/🦀️rust", features = ["artifact-app-testing", "media-turn-testing"] }
 semio-plugin-operation = { path = "../../../../♻️cancellation/📦️packages/🦀️rust", features = ["media-turn-testing"] }
 semio-plugin-reactor-app = { path = "../../../../⚛️reactor/🔌️app/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
@@ -57,6 +57,8 @@ semio_ui_runtime = { path = "../../../../../../../../🔨️modules/🖱️ui/�
 semio_ui_scene = { path = "../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust", package = "semio-ui-scene" }
 serde_json = "1.0.140"
 semio-framework-job-payload = { workspace = true }
+semio-framework-job-testing-caller = { path = "../../../../../../../../🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust" }
+semio-framework-value-allocation-return = { path = "../../../../../../../../🔨️modules/🌱️value/♻️retirement/📦️allocation-return/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 
 [dev-dependencies]

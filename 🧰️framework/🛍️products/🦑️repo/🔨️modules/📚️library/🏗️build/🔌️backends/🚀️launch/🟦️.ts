@@ -1,4 +1,5 @@
 import {buildBackendIdsV1,buildBackendRowV1,requireBuildBackendIdV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🚀️ What the door needs of a backend before any kernel runs: the arguments its own tool is launched with. */
 export interface BuildBackendLaunchV1{bootstrapArguments(args:readonly string[]):readonly string[]|undefined}
@@ -13,7 +14,7 @@ export async function buildBackendBootstrapV1(args:readonly string[],tool:string
   const row=buildBackendRowV1(id);
   if(!row.launch)continue;
   const launch=((await import(new URL(row.launch,new URL("../🟦️.ts",import.meta.url)).href)) as {launch:BuildBackendLaunchV1}).launch.bootstrapArguments(args),namespace=row.nativeCaller?.namespace;
-  if(launch){if(!namespace)throw Error(`Build backend ${id} launches its tool and must declare nativeCaller`);return {namespace,arguments:launch};}
+  if(launch){if(!namespace)throw refuseBuildV1("invalid","backends.build-backend-launches-its-tool-and-must",{id:String(id)});return {namespace,arguments:launch};}
  }
  return undefined;
 }

@@ -14,7 +14,7 @@ async fn definition_binds_the_framework_inspection_tab_to_this_body_key() {
 /// 👁️ The config-driven pointer: an id the report does not hold reports the unavailable selection instead of silently showing the first check; no selection shows the first check.
 #[semio_framework_async_macros::async_test]
 async fn an_absent_selected_check_id_reports_the_unavailable_selection() {
-    let host = NormHost::<En1994Family>::live(semio_s_artifact_norm_en1994_model::En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
+    let host = NormHost::<En1994Family>::live(semio_s_artifact_norm_en1994_model::En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), &live());
     let first = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, None, semio_ui_locale::Locale::En, None).expect("node assembly"))).expect("json");
     let absent = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, Some("no.such.check"), semio_ui_locale::Locale::En, None).expect("node assembly"))).expect("json");
     if host.report().checks.is_empty() {
@@ -29,4 +29,9 @@ async fn renders_a_single_check() {
     let mut app = context::app_with_registry().await;
     assert!(!context::render(&mut app, BODY_INSPECTION).await.contains("Unknown body"));
     context::close(&mut app);
+}
+
+/// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
+fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+    semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
 }

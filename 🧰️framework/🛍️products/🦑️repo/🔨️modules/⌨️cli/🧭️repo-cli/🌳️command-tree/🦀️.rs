@@ -1,5 +1,10 @@
 //! 🏠️ The declared repo command tree, twin of `NewRootWithConfig`: the flag builders, the command builders and the root.
 
+use semio_framework_repo_cli_replica_verbs as replica_verbs;
+use semio_framework_replica_conflict_verbs as replica_conflict_verbs;
+use semio_framework_replica_join_verbs as replica_join_verbs;
+use semio_framework_replica_store_verbs as replica_store_verbs;
+use semio_framework_replica_verify_verbs as replica_verify_verbs;
 use semio_framework_repo_cli_verbs as verbs;
 pub use semio_framework_repo_cli_command_framework::Command;
 use semio_framework_repo_cli_command_framework::{Action, Arity, Flag};
@@ -46,6 +51,15 @@ fn child_command(parent: &str, name: &str) -> Command {
     Command::new(row.usage, row.summary["en"])
 }
 
+/// 🔎️ Whether the native command catalogue declares this command path.
+pub fn is_registered(path: &[&str]) -> bool {
+    let mut children = ROOT_COMMANDS.as_slice();
+    path.iter().all(|name| match children.iter().find(|row| row.usage.split_ascii_whitespace().next() == Some(*name)) {
+        Some(row) => { children = &row.children; true }
+        None => false,
+    })
+}
+
 /// 🚫️ Formats a rejected operand in the request language.
 pub fn invalid_operand(path: &[&str], language: &str, operand: &str) -> String {
     registered(path).invalid_operand[language].replace("{operand}", operand)
@@ -66,7 +80,7 @@ pub fn summaries(language: &str) -> Vec<(String, String)> {
 /// 🌳️ The whole declared repo command tree, twin of `NewRootWithConfig`.
 pub fn root(mcp: Action) -> Command {
     Command::new("repo", "Monorepo CLI for Compose")
-        .persistent(Flag::text("lang", "", "Output language (en or de)"))
+        .persistent(Flag::text("language", "", "Output language (en or de)"))
         .persistent(Flag::text("format", "md", "Output format: md, text, json"))
         .persistent(Flag::boolean("md", "Shorthand for --format md"))
         .persistent(Flag::boolean("text", "Shorthand for --format text"))
@@ -139,7 +153,26 @@ pub fn root(mcp: Action) -> Command {
             root_command("analyze").args(Arity::AtMost(1)).run(verbs::analyze),
             root_command("entity-emojis").args(Arity::None).run(verbs::entity_emojis),
             root_command("configure").run(verbs::configure),
+            root_command("os").raw().run(verbs::os),
+            root_command("semio").raw().run(verbs::semio),
+            root_command("cpp").raw().run(verbs::cpp),
+            root_command("commit").raw().run(verbs::commit),
             root_command("micro-commit").raw().run(verbs::micro_commit),
+            root_command("agents").raw().run(verbs::agents),
+            root_command("setup").raw().run(verbs::setup),
+            root_command("new").raw().run(verbs::new),
+            root_command("build").raw().run(verbs::build),
+            root_command("clean").raw().run(verbs::clean),
+            root_command("stdio").raw().run(verbs::stdio),
+            root_command("examples").raw().run(verbs::examples),
+            root_command("generate").raw().run(verbs::generate),
+            root_command("scale-fixture").raw().run(verbs::scale_fixture),
+            root_command("lint").raw().run(verbs::lint),
+            root_command("format").raw().run(verbs::format),
+            root_command("schema").raw().run(verbs::schema),
+            root_command("publish").raw().run(verbs::publish),
+            root_command("components").raw().run(verbs::components),
+            root_command("release").raw().run(verbs::release),
             root_command("benchmark").flag(Flag::boolean("dry-run", "Initialize and exit without running benchmarks")).run(verbs::benchmark),
             root_command("update")
                 .flag(Flag::boolean("dry-run", "Show what would be updated without making changes"))
@@ -165,6 +198,23 @@ pub fn root(mcp: Action) -> Command {
                 list_command("draft", verbs::draft_list),
             ]),
             root_command("definition").children(vec![child_command("definition", "list").alias("tree").args(Arity::AtMost(1)).flag(Flag::text("file", "", "File path")).flags(stream_flags()).run(verbs::definition_list)]),
+            root_command("replica").children(vec![
+                child_command("replica", "undo").raw().run(replica_verbs::undo),
+                child_command("replica", "confirm").raw().run(replica_verbs::confirm),
+                child_command("replica", "restore").raw().run(replica_verbs::restore),
+                child_command("replica", "intend").raw().run(replica_verbs::intend),
+                child_command("replica", "status").raw().run(replica_verbs::status),
+                child_command("replica", "run").raw().run(replica_verbs::run),
+                child_command("replica", "conflicts").raw().run(replica_conflict_verbs::conflicts),
+                child_command("replica", "snapshot").raw().run(replica_store_verbs::snapshot),
+                child_command("replica", "compact").raw().run(replica_store_verbs::compact),
+                child_command("replica", "compaction").raw().run(replica_store_verbs::compaction),
+                child_command("replica", "seed").raw().run(replica_join_verbs::seed),
+                child_command("replica", "join").raw().run(replica_join_verbs::join),
+                child_command("replica", "verify").raw().run(replica_verify_verbs::verify),
+                child_command("replica", "relocate").raw().run(replica_conflict_verbs::relocate),
+                child_command("replica", "self-check").raw().run(replica_verbs::self_check),
+            ]),
         ])
 }
 
@@ -391,6 +441,7 @@ fn todo_command() -> Command {
             .run(verbs::todo_change),
         child_command("todo", "delete").args(Arity::AtMost(1)).flag(Flag::text("id", "", "Todo ID")).run(verbs::todo_delete),
         child_command("todo", "search").args(Arity::AtMost(1)).run(verbs::todo_search),
+        child_command("todo", "watch").run(verbs::todo_watch),
         list_command("todo", verbs::todo_list),
     ])
 }

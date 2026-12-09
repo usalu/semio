@@ -1,7 +1,7 @@
 //! 🎬️ Admits the exact public Semio task cache observation.
 
 use semio_framework_filesystem_workspace::{EntryFacts, Workspace};
-use semio_framework_repo_cache_store::{GraphReservationError, GraphStoreBackend, observe_settled_repository_products};
+use semio_framework_repo_cache_custody::{GraphReservationError, GraphStoreBackend, observe_settled_repository_products};
 use serde::Serialize;
 use serde_json::Value;
 use std::{ffi::OsString, path::Path, sync::LazyLock, time::{Duration, Instant}};

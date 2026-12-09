@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Spatial Kernel Semio Session Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-spatial-kernel-semio-session` (✏️s/Cargo.toml) no longer compiles its tests check at revision OPS1c-20261208T120747-79edd9: E0308 mismatched types (🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/../../🏗️construction/🧪️tests/🦀️.rs:11). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/Cargo.toml --jobs 1 -p semio-s-spatial-kernel-semio-invoke -p semio-s-spatial-kernel-semio-mesh-export -p semio-s-spatial-kernel-semio-session -p semio-s-spatial-kernel-semio-session-component -p semio-s-spatial-kernel-semio-operator-registration -p semio-s-fem-static -p semio-s-fem-algebra -p semio-s-fem-formulation -p semio-s-fem-model -p semio-s-fem-elements2d -p semio-s-fem-payload-turns -p semio-s-fem-sparse-subspace -p semio-s-fem-sparse -p semio-s-fem-sparse-pcg -p semio-s-fem-sparse-ldlt -p semio-s-fem-mesh -p semio-s-fem-mesh-derived -p semio-s-fem-test-support -p semio-s-fem-analyses -p semio-s-fem-analyses-model -p semio-s-fem-analyses-assembly -p semio-s-fem-elements3d -p semio-s-imperative -p semio-s-imperative-extension-sdk`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-08 22:48:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "`semio-s-spatial-kernel-semio-session` (✏️s/Cargo.toml) no longer compiles its tests check at revision OPS1c-20261208T120747-79edd9: E0308 mismatched types (🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/../../🏗️construction/🧪️tests/🦀️.rs:11). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/Cargo.toml --jobs 1 -p semio-s-spatial-kernel-semio-invoke -p semio-s-spatial-kernel-semio-mesh-export -p semio-s-spatial-kernel-semio-session -p semio-s-spatial-kernel-semio-session-component -p semio-s-spatial-kernel-semio-operator-registration -p semio-s-fem-static -p semio-s-fem-algebra -p semio-s-fem-formulation -p semio-s-fem-model -p semio-s-fem-elements2d -p semio-s-fem-payload-turns -p semio-s-fem-sparse-subspace -p semio-s-fem-sparse -p semio-s-fem-sparse-pcg -p semio-s-fem-sparse-ldlt -p semio-s-fem-mesh -p semio-s-fem-mesh-derived -p semio-s-fem-test-support -p semio-s-fem-analyses -p semio-s-fem-analyses-model -p semio-s-fem-analyses-assembly -p semio-s-fem-elements3d -p semio-s-imperative -p semio-s-imperative-extension-sdk`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

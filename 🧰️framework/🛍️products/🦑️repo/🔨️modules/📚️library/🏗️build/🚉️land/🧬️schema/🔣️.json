@@ -47,7 +47,7 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "rechecks", "overlay", "gates", "limits", "refusedSegments"],
+      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "rechecks", "verify", "overlay", "gates", "limits", "refusedSegments"],
       "properties": {
         "version": {"const": 1},
         "areas": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/AreaRule"}},
@@ -92,6 +92,13 @@
             "staleMinutes": {"type": "integer", "minimum": 1}
           }
         },
+        "verify": {
+          "description": "How the apply is read back while the landing locks are held. A read that fails or returns other bytes is read again up to `attempts` times, `backoffMilliseconds` times the attempt number apart, because the replica and the fleet touch the live tree at any moment; a file that holds other bytes at the end still counts as landed when a three-way merge of the staged before, the landed after and the live bytes keeps every landed hunk and adds only an edit of someone else.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["attempts", "backoffMilliseconds"],
+          "properties": {"attempts": {"type": "integer", "minimum": 1}, "backoffMilliseconds": {"type": "integer", "minimum": 0}}
+        },
         "rechecks": {
           "description": "How often a landing whose staged files moved on the live tree while its gates ran merges again and checks only what the change touches, before it refuses.",
           "type": "object",
@@ -108,13 +115,14 @@
         "overlay": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "heavyMembers", "rootFiles", "links", "inputs", "cacheDirectory", "variable", "retain", "removal"],
+          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "materialized", "heavyMembers", "rootFiles", "links", "inputs", "cacheDirectory", "variable", "retain", "removal"],
           "properties": {
             "roots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
             "rustRoots": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "ownerRegistry": {"type": "string", "minLength": 1},
             "manifestFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "mirrors": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+            "materialized": {"description": "File names inside a mirrored folder that the overlay holds as physical single-link files, cloned from the live ones and brought up to date at every binding, not as links: the receipt of a cache partition is observed without following links, so a link in its place refuses the reset observation of the stage lock. The other entries of the partition stay links.", "type": "array", "items": {"type": "string", "minLength": 1}},
             "heavyMembers": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "rootFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "links": {"type": "array", "items": {"type": "string", "minLength": 1}},
@@ -138,19 +146,20 @@
         "gates": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["scriptExtensions", "rustExtensions", "suiteLaw", "maximumTests", "affected", "testBudgetMs", "offloadEnvironment", "workspaceBound", "grantWait", "benchCommand", "remote"],
+          "required": ["scriptExtensions", "rustExtensions", "suiteLaw", "maximumTests", "affected", "fleetCircuit", "testBudgetMs", "offloadEnvironment", "workspaceBound", "grantWait", "benchCommand", "remote"],
           "properties": {
             "scriptExtensions": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^\\."}},
             "rustExtensions": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "suiteLaw": {"description": "Which landings put the suite laws (every test file routed by exactly one suite, every platform verdict following its evidence) under check: a staged path ending in one of `paths` (a route table, a project target file, the platform evidence rules), or a staged test file (a path holding `testSegment` and ending in `testExtension`) that is added, removed or changed, a move being a removal and an addition. `tests` are the law files they run.", "type": "object", "additionalProperties": false, "required": ["paths", "testSegment", "testExtension", "tests"], "properties": {"paths": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^/"}}, "testSegment": {"type": "string", "pattern": "^/.+/$"}, "testExtension": {"type": "string", "pattern": "^\\."}, "tests": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}},
             "maximumTests": {"type": "integer", "minimum": 1},
             "affected": {"type": "boolean"},
+            "fleetCircuit": {"type": "object", "additionalProperties": false, "required": ["infrastructureRefusals"], "description": "The fleet circuit of one gate run: after `infrastructureRefusals` answers in a row that were an infrastructure refusal (the fleet could not be observed or uploaded to) the run stops asking the fleet, aborts its open fleet requests and runs every gate here at once; any other answer resets the count.", "properties": {"infrastructureRefusals": {"type": "integer", "minimum": 1}}},
             "testBudgetMs": {"type": "integer", "minimum": 1000},
             "offloadEnvironment": {"type": "object", "additionalProperties": {"type": "string"}},
             "workspaceBound": {"type": "array", "items": {"type": "string", "minLength": 3}},
-            "grantWait": {"type": "object", "additionalProperties": false, "description": "The capacity wait of the test files of one gate run: they queue once, in order, and wait together for at most `deadlineMilliseconds` (the time spent waiting for a grant, never the time a file runs); while a file waits the gate says every `progressMilliseconds` where it stands, and after `offloadAfterMilliseconds` it asks the fleet to run that file instead.", "required": ["deadlineMilliseconds", "progressMilliseconds", "offloadAfterMilliseconds", "waiting", "repeated", "admitted"], "properties": {"deadlineMilliseconds": {"type": "integer", "minimum": 1000}, "progressMilliseconds": {"type": "integer", "minimum": 1000}, "offloadAfterMilliseconds": {"type": "integer", "minimum": 1000}, "repeated": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "waiting": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "admitted": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}}},
+            "grantWait": {"type": "object", "additionalProperties": false, "description": "The capacity wait of the test files of one gate run: they queue once, in order, and wait together until they are admitted or the landing is cancelled, with no deadline (a landing check must not fail because the host is busy); while a file waits the gate says every `progressMilliseconds` where it stands, and after `offloadAfterMilliseconds` it asks the fleet to run that file instead.", "required": ["progressMilliseconds", "offloadAfterMilliseconds", "waiting", "repeated", "admitted"], "properties": {"progressMilliseconds": {"type": "integer", "minimum": 1000}, "offloadAfterMilliseconds": {"type": "integer", "minimum": 1000}, "repeated": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "waiting": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "admitted": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}}},
             "benchCommand": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-            "remote": {"type": "object", "additionalProperties": false, "required": ["variable", "modes", "typecheckSeconds", "testSeconds", "parallel", "waitSeconds", "pollSeconds"], "properties": {"variable": {"type": "string", "minLength": 1}, "modes": {"type": "array", "minItems": 1, "items": {"enum": ["auto", "never"]}}, "typecheckSeconds": {"type": "integer", "minimum": 1}, "testSeconds": {"type": "integer", "minimum": 1}, "parallel": {"type": "integer", "minimum": 1}, "waitSeconds": {"type": "integer", "minimum": 0}, "pollSeconds": {"type": "integer", "minimum": 1}}}
+            "remote": {"type": "object", "additionalProperties": false, "required": ["variable", "modes", "typecheckSeconds", "testSeconds", "parallel", "waitSeconds", "pollSeconds", "detailCharacters"], "properties": {"variable": {"type": "string", "minLength": 1}, "modes": {"type": "array", "minItems": 1, "items": {"enum": ["auto", "never"]}}, "typecheckSeconds": {"type": "integer", "minimum": 1}, "testSeconds": {"type": "integer", "minimum": 1}, "parallel": {"type": "integer", "minimum": 1}, "waitSeconds": {"type": "integer", "minimum": 0}, "pollSeconds": {"type": "integer", "minimum": 1}, "detailCharacters": {"type": "integer", "minimum": 300}}}
           }
         },
         "limits": {

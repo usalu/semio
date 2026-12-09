@@ -1,6 +1,5 @@
 //! 🗂 `update-layer` — sets a page layer's name, visibility, and lock.
 
-#[cfg(test)] use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_diff::{LayerPatch, LayoutPagesDelta, PageLayersDelta, PagePatch};
 use semio_s_artifact_layout_layout_diff::LayoutPagesModification;
 use semio_s_artifact_layout_layout_diff::LayoutDiff;
@@ -81,7 +80,3 @@ pub fn inverse_update_layer<Op: From<crate::update_layer::UpdateLayer>>(payload:
 
     })())
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

@@ -51,6 +51,9 @@ impl Proofs {
     }
 }
 
+/// 🧾️ Exposes the navigation tool proofs to the Viewer owner.
+pub fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> { Proofs::bounded_first_step_tool_proofs() }
+
 pub fn extent(command: &RasterViewCommand, _: &RasterSnapshot, _: &protocol::InteractionState) -> Option<usize> {
     IDS.contains(&command.command_id()).then_some(1)
 }
@@ -69,10 +72,10 @@ pub fn reduce(command: &RasterViewCommand, _: &RasterSnapshot, _: &semio_plugin:
         }
         RasterViewCommand::Noop => return Err(Fault::from("raster-view-command-invalid")),
     };
-    let mutation = semio_s_artifact_raster_raster_host::navigation::RasterCompositeWindowConfigMutation::Set(patch.clone());
+    let mutation = semio_s_artifact_raster_raster_host_navigation::RasterCompositeWindowConfigMutation::Set(patch.clone());
     if !mutation.admissible() { return Err(Fault::from("raster-view-camera-invalid")); }
     let target_view = target.map(|id| view.scope_window_instance(id).ok_or_else(|| Fault::from("raster-view-window-stale"))).transpose()?;
     let mut emit = semio_plugin::Emit::default();
-    emit.window_config_mutations.push(navigation::addressed(target_view.as_ref().unwrap_or(view), patch)?);
+    emit.window_config_mutations.push(match &target_view { Some(scoped) => navigation::addressed(scoped, patch)?, None => navigation::addressed(view, patch)? });
     Ok(emit)
 }

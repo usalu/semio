@@ -15,10 +15,10 @@ import{tryClaimV1}from"../../../../🔒️lock/🟦️.ts";
 import{laneMessageV1}from"../../../../🚪️launch/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../../🔏️key/🟦️.ts";
 import{crateKeyV1,enterLaneV1,lanePathsV1,readLanePeaksV1,recordLanePeakV1,recordLaneSizeV1,removeLaneV1}from"../../../🟦️.ts";
-import{ensureLaneImageV1,laneFullVerdictV1,laneIdleSlackBytesV1,laneImageDirectoryV1,laneImagePathV1,laneMeasuredNeedBytesV1,laneSizesV1,reclaimLeakedLaneImagesV1,repairLaneImagesV1,repairRefusingShardsV1,requireShardsWritableV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1,type LaneImagePortsV1,type LaneImageWorldV1}from"../🟦️.ts";
+import{ensureLaneImageV1,laneFullVerdictV1,laneIdleSlackBytesV1,laneImageDirectoryV1,laneImagePathV1,laneImageCommitmentDetailV1,laneMeasuredNeedBytesV1,laneSizesV1,reclaimIdleLaneImageCommitmentV1,reclaimLeakedLaneImagesV1,repairLaneImagesV1,repairRefusingShardsV1,requireShardsWritableV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1,type LaneImagePortsV1,type LaneImageWorldV1}from"../🟦️.ts";
 
 const GiB=1073741824,scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
-const rule:NativeImageShardRuleV1={enabled:true,headroomPercent:100,hostFreeReservePercent:66,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:8*GiB}]};
+const rule:NativeImageShardRuleV1={enabled:true,headroomPercent:100,volumeBytes:400e9,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:8*GiB}]};
 function world(hostFreeGiB:number,options:Readonly<{enabled?:boolean}>={}){
  const base=mkdtempSync(join(tmpdir(),"lane-image-"));scratch.push(base);
  const directory=join(base,".cache","b","r"),root=join(directory,"m","u"),calls:string[]=[];
@@ -197,7 +197,7 @@ test("an explicit free-space minimum sizes a new or quiet compiler lane",async()
 
 test("a lane image is sized from the measured lanes: a host with less room than the declared need still births one, a roomy host keeps the preferred size, an existing image grows by its plan and a holder makes it wait",async()=>{
  const samples=[5*GiB,6*GiB,6*GiB,7*GiB];
- const poor=world(21);
+ const poor=world(40e9/GiB+13);
  expect(await ensureLaneImageV1(poor.root,"p000001",poor.ports,poor.fake)).toEqual({kind:"refused",id:"p000001",detail:"host-free"});
  expect(await ensureLaneImageV1(poor.root,"p000002",{...poor.ports,laneSizes:()=>samples},poor.fake)).toMatchObject({kind:"birth",id:"p000002"});
  expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(poor.directory)).get("p000002")!.capacityBytes).toBe(13*GiB);
@@ -211,6 +211,15 @@ test("a lane image is sized from the measured lanes: a host with less room than 
  const tight:LaneImagePortsV1={...full,measure:()=>({usedBytes:28*GiB,hostFreeBytes:4*GiB})};
  expect(await ensureLaneImageV1(roomy.root,"p000001",tight,roomy.fake)).toEqual({kind:"existing",id:"p000001"});
  expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(roomy.directory)).get("p000001")!.capacityBytes).toBe(30*GiB);
+});
+
+test("a crate set without evidence of its own is sized from the largest lane, not from a percentile of many small ones",()=>{
+ const w=world(100);
+ for(const [id,size] of [["psmall01",2],["psmall02",3],["psmall03",4],["pbig0001",30]] as const){enterLaneV1(w.root,id,evidenceOwner,[]).release();recordLaneSizeV1(w.root,id,size*GiB,0,1000);}
+ const unknown=crateKeyV1(["never-built-before"]);
+ expect(laneSizesV1(w.root,unknown)).toEqual([30*GiB]);
+ expect(laneMeasuredNeedBytesV1(w.root,unknown)).toBe(30*GiB);
+ expect(laneSizesV1(w.root).slice().sort((left,right)=>left-right)).toEqual([2*GiB,3*GiB,4*GiB,30*GiB]);
 });
 
 const evidenceOwner={session:"s.1",agent:"a"};
@@ -332,4 +341,53 @@ test("emergency retirement tries ordinary lanes first, rechecks recovered space 
  const ports:LaneImagePortsV1={...w.ports,hostFreeBytes:()=>free,rule:{...rule,roots:[{...rule.roots[0]!,needBytes:2*GiB}]},measure:()=>({usedBytes:GiB,hostFreeBytes:free}),lifecycle:{...w.ports.lifecycle,async retire(layout){w.calls.push("retire:"+layout.id);free=100*GiB;}}};
  try{expect(await retireClampedLaneImagesV1(w.root,ports,now,{...w.fake,available:()=>GiB/2})).toEqual(["pnormal"]);}finally{claim.release();}
  expect([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).keys()].sort()).toEqual(["pclaim1","qretain"]);
+});
+
+const reserveGiB=4;
+function commitmentWorld(ceilingGiB:number,ids:readonly string[],holdersOf:(id:string)=>number=()=>0){
+ const w=world(100);
+ for(const id of ids)appendNativeImageShardEventV1(w.directory,{type:"born",id,key:id,root:0,path:"u/l/"+id,capacityBytes:16*GiB,atMs:1});
+ const ports:LaneImagePortsV1={...w.ports,hostCommitment:()=>({committedBytes:nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).size*reserveGiB*GiB,ceilingBytes:ceilingGiB*GiB}),holders:async layout=>holdersOf(layout.key??"")};
+ return{...w,ports};
+}
+
+test("a birth refused for the host commitment first retires idle lane images nothing holds, only as many as it needs, and never a claimed lane",async()=>{
+ const w=commitmentWorld(14,["phold001","pidle001","pidle002"]),held=enterLaneV1(w.root,"phold001",evidenceOwner,["a"]);
+ try{
+  for(const id of["pidle001","pidle002"])enterLaneV1(w.root,id,evidenceOwner,[id]).release();
+  const made=await ensureLaneImageV1(w.root,"pnew0001",w.ports,w.fake);
+  expect(made.kind).toBe("birth");
+  const retired=w.calls.filter(call=>call.startsWith("retire:"));
+  expect(retired).toHaveLength(1);expect(retired).not.toContain("retire:phold001");
+  expect(w.calls).toContain("create:pnew0001");
+  expect([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).keys()].sort()).toHaveLength(3);
+  expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).has("phold001")).toBe(true);
+ }finally{held.release();}
+});
+
+test("a lane image refused for the commitment names the images that hold it, retires none a process holds and leaves the lane in the home image, never on a mount of its own",async()=>{
+ const w=commitmentWorld(14,["pbusy001","pbusy002","pbusy003"],()=>1);
+ for(const id of["pbusy001","pbusy002","pbusy003"])enterLaneV1(w.root,id,evidenceOwner,[id]).release();
+ const refused=await ensureLaneImageV1(w.root,"pnew0001",w.ports,w.fake);
+ expect(refused.kind).toBe("refused");
+ expect(refused.detail).toBe(laneImageCommitmentDetailV1(w.ports));
+ expect(refused.detail).toMatch(/^commitment: held by pbusy00[123] 16\.0 GiB, pbusy00[123] 16\.0 GiB, pbusy00[123] 16\.0 GiB$/u);
+ expect(w.calls).toEqual([]);
+ expect(await reclaimIdleLaneImageCommitmentV1(w.root,w.ports,Date.now())).toEqual([]);
+ expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).has("pnew0001")).toBe(false);
+ expect(w.fake.mounted(lanePathsV1(w.root,"pnew0001").base)).toBe(false);
+ expect(await reclaimIdleLaneImageCommitmentV1(w.root,undefined,Date.now())).toEqual([]);
+});
+
+test("a lane image refused for the host floor retires the largest idle lane images until the volume-scaled floor holds the birth, then retries and is born; a host that cannot be helped stays refused with its reason",async()=>{
+ const floor=40e9,w=world(0);let free=floor+4*GiB;
+ for(const[id,gib]of[["old1",20],["old2",10],["old3",6]]as const)appendNativeImageShardEventV1(w.directory,{type:"born",id,key:id,root:0,path:"u/l/"+id,capacityBytes:gib*GiB,atMs:1});
+ const sizes=new Map([["old1",20],["old2",10],["old3",6]]);
+ const ports:LaneImagePortsV1={...w.ports,hostFreeBytes:()=>free,lifecycle:{...w.ports.lifecycle,async retire(layout){w.calls.push("retire:"+layout.id);free+=(sizes.get(layout.id)??0)*GiB;}}};
+ const made=await ensureLaneImageV1(w.root,"q57d9b5",ports,w.fake);
+ expect(made).toMatchObject({kind:"birth"});
+ expect(w.calls.filter(call=>call.startsWith("retire"))).toEqual(["retire:old1"]);
+ const live=nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory));expect([...live.keys()].sort()).toEqual(["old2","old3","q57d9b5"]);
+ const stuck=world(0),tight:LaneImagePortsV1={...stuck.ports,hostFreeBytes:()=>floor+GiB};
+ expect(await ensureLaneImageV1(stuck.root,"q57d9b5",tight,stuck.fake)).toEqual({kind:"refused",id:"q57d9b5",detail:"host-free"});
 });

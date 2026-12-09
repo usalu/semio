@@ -34,7 +34,7 @@ pub fn serve_native_mcp(arguments: &[String], selected: Option<&std::path::Path>
         let root = match root { Some(root) => root, None => select_mcp_root(&current, None, None, None)? };
         let repository = RepoRepository::open(&root, profile);
         return semio_framework_repo_profile::phase("mcp.workspace.initialize", None, ||
-            semio_framework_repo_mcp::workspace_server(repository, profile, root, None)
+            semio_framework_repo_mcp::workspace_server(repository, profile, root, None, None)
         ).map(drop).map_err(|error| error.to_string());
     }
     let observer = std::env::current_exe().ok().and_then(|executable| semio_framework_repo_dashboard::agent_activity::Publisher::new(executable).ok())
@@ -50,9 +50,10 @@ pub fn serve_native_mcp(arguments: &[String], selected: Option<&std::path::Path>
             };
             publisher.observe(root, Job { id: activity.id, tool: activity.tool, agent: activity.agent, sequence: activity.sequence, updates: activity.updates, status, exit_code });
         }) as semio_framework_repo_mcp::BuildObserver);
+    let native = semio_framework_repo_installation::installed_entry();
     match root {
-        Some(root) => serve_workspace(RepoRepository::open(&root, profile), profile, root, observer),
+        Some(root) => serve_workspace(RepoRepository::open(&root, profile), profile, root, native, observer),
         None => serve_client_workspace(profile, move |root| RepoRepository::open(root, profile),
-            |uris| select_mcp_client_root(uris.iter().map(String::as_str)), observer),
+            |uris| select_mcp_client_root(uris.iter().map(String::as_str)), native, observer),
     }.map_err(|error| error.to_string())
 }

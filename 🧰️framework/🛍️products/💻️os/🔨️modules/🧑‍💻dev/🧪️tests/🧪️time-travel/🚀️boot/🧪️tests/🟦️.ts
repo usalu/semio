@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import Ajv from "ajv";
 import { playgroundCatalog } from "@semio-tech/framework-plugin/build/plan";
 import { loadFrameworkOsPlaygroundCatalog } from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎮️playground/📚️catalog/🟦️.ts";
-import { adoptTimeTravelCatalogV1, timeTravelCatalogRootV1, timeTravelServeVariantV1, timeTravelServeRequestV1, type TimeTravelServeSelectionV1, type TimeTravelPlaygroundV1 } from "../🟦️.ts";
+import { adoptCatalogProjectionRootV1, publishedCatalogProjectionRootV1 } from "../../../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
+import { timeTravelServeVariantV1, timeTravelServeRequestV1, type TimeTravelServeSelectionV1, type TimeTravelPlaygroundV1 } from "../🟦️.ts";
 import { playgroundActivationTargetV1 } from "../../../../♻️activation/🎯️target/🟦️.ts";
 import { ensureDevServe, devServeCommandV1 } from "../../../../🚀️local-hub/🏃️execution/🟦️.ts";
 import schema from "../../../../🧬️schema/🔣️.json";
@@ -112,7 +113,7 @@ describe("owned history journey startup", () => {
 describe("puzzle playgrounds the browser targets drive", () => {
   const { playgrounds } = read("../🧫️fixtures/🧩️puzzle-playgrounds/🔣️.json") as { playgrounds: { variant: string; react: number; wgpu: number }[] };
   const repoRoot = fileURLToPath(new URL("../../../../../../../../../", import.meta.url));
-  const declared = loadFrameworkOsPlaygroundCatalog<TimeTravelPlaygroundV1>(timeTravelCatalogRootV1(repoRoot));
+  const declared = loadFrameworkOsPlaygroundCatalog<TimeTravelPlaygroundV1>(publishedCatalogProjectionRootV1(repoRoot));
   for (const row of playgrounds) it(`${row.variant} is declared exactly once with its ports`, () => {
     expect(declared.filter(entry => entry.variant === row.variant || entry.aliases.includes(row.variant))).toHaveLength(1);
     expect(timeTravelServeVariantV1({ universal: false, url: `http://127.0.0.1:${row.react}/`, renderer: "react", scenarioVariant: row.variant }, declared)).toBe(row.variant);
@@ -121,18 +122,18 @@ describe("puzzle playgrounds the browser targets drive", () => {
     expect(declared.filter(item => item.ports.react === row.react || item.ports.wgpu === row.wgpu)).toHaveLength(1);
   });
   it("an explicit catalog root wins over the publication manifest", () => {
-    expect(timeTravelCatalogRootV1("/repo", { SEMIO_PLUGIN_CATALOG: "out/cat" })).toBe("/repo/out/cat");
+    expect(publishedCatalogProjectionRootV1("/repo", { SEMIO_PLUGIN_CATALOG: "out/cat" })).toBe("/repo/out/cat");
   });
   it("a run without a launcher catalog hands the published one to everything it starts", () => {
     const environment: Record<string, string | undefined> = {};
-    const root = adoptTimeTravelCatalogV1(repoRoot, environment);
-    expect(root).toBe(timeTravelCatalogRootV1(repoRoot, {}));
+    const root = adoptCatalogProjectionRootV1(repoRoot, environment);
+    expect(root).toBe(publishedCatalogProjectionRootV1(repoRoot, {}));
     expect(environment.SEMIO_PLUGIN_CATALOG).toBe(root);
     const supplied: Record<string, string | undefined> = { SEMIO_PLUGIN_CATALOG: "out/cat" };
-    expect(adoptTimeTravelCatalogV1("/repo", supplied)).toBe("/repo/out/cat");
+    expect(adoptCatalogProjectionRootV1("/repo", supplied)).toBe("/repo/out/cat");
     expect(supplied.SEMIO_PLUGIN_CATALOG).toBe("/repo/out/cat");
     const absent: Record<string, string | undefined> = {};
-    expect(adoptTimeTravelCatalogV1("/missing-repository", absent)).toBeUndefined();
+    expect(adoptCatalogProjectionRootV1("/missing-repository", absent)).toBeUndefined();
     expect("SEMIO_PLUGIN_CATALOG" in absent).toBe(false);
   });
 });

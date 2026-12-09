@@ -2232,7 +2232,7 @@ fn layouts_leave_titles_to_the_localized_window_labels_and_the_canvas_has_a_name
     }
     let mut found = Vec::new();
     titles(&document_layout(WINDOW_KIND_ID).root, &mut found);
-    assert_eq!(found.len(), 5);
+    assert_eq!(found.len(), 6);
     assert!(found.iter().all(Option::is_none), "{found:?}");
     for locale in Locale::ALL {
         let labels = pdf_editor_labels(locale);
@@ -2364,4 +2364,40 @@ fn document_inputs_carry_their_sibling_values() {
     assert_eq!((field("pdf-doc-id-permanent").value.as_str(), field("pdf-doc-id-permanent").text.as_deref()), ("first", Some("second")));
     assert_eq!((field("pdf-doc-id-changing").value.as_str(), field("pdf-doc-id-changing").text.as_deref()), ("second", Some("first")));
     assert_eq!((field("pdf-page-label-prefix").value.as_str(), field("pdf-page-label-prefix").text.as_deref()), ("P-", Some("romanLower")));
+}
+
+#[test]
+fn page_requests_of_an_unchanged_canvas_reuse_the_prepared_pages_and_any_changed_input_replaces_them() {
+    let doc = sample();
+    let view = ViewState::default();
+    let viewport = (1024.0, 768.0);
+    let requests = semio_plugin::WindowResourceRequests { window_id: "window", body_key: BODY_KEY, requests: &[] };
+    let render = |doc: &PdfSnapshot, selected: &[String], locale: Locale| format!("{:?}", render_view_retaining(0, doc, selected, &view, viewport, Vec::new(), locale, &requests).unwrap());
+    let reference = |doc: &PdfSnapshot, selected: &[String], locale: Locale| {
+        let paint = canvas_paint(doc, selected.iter().map(String::as_str), locale);
+        let description = paint.description(locale);
+        format!("{:?}", semio_plugin::scene_surface_with_resources(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene_for_view(doc, paint.layers, &view, viewport, Vec::new()), pdf_editor_labels(locale).canvas_name.as_str(), Some(description.as_str()), &requests).unwrap())
+    };
+    let first = render(&doc, &[], Locale::En);
+    assert_eq!(first, reference(&doc, &[], Locale::En));
+    let retained = paged_canvas_identity().unwrap();
+    assert_eq!(render(&doc, &[], Locale::En), first);
+    assert_eq!(paged_canvas_identity(), Some(retained));
+    let selected = vec!["p0:paper".to_string()];
+    assert_eq!(render(&doc, &selected, Locale::En), reference(&doc, &selected, Locale::En));
+    let after_selection = paged_canvas_identity().unwrap();
+    assert_ne!(after_selection, retained);
+    assert_eq!(render(&doc, &selected, Locale::De), reference(&doc, &selected, Locale::De));
+    let after_locale = paged_canvas_identity().unwrap();
+    assert_ne!(after_locale, after_selection);
+    let mut edited = doc.clone();
+    edited.pages.push(PdfPage::new(100.0, 100.0));
+    assert_eq!(render(&edited, &selected, Locale::De), reference(&edited, &selected, Locale::De));
+    assert_ne!(paged_canvas_identity().unwrap(), after_locale);
+    let other_window = semio_plugin::WindowResourceRequests { window_id: "other", body_key: BODY_KEY, requests: &[] };
+    let before_window = paged_canvas_identity().unwrap();
+    render_view_retaining(0, &edited, &selected, &view, viewport, Vec::new(), Locale::De, &other_window).unwrap();
+    assert_ne!(paged_canvas_identity().unwrap(), before_window);
+    render_view_retaining(usize::MAX, &edited, &selected, &view, viewport, Vec::new(), Locale::De, &requests).unwrap();
+    assert_eq!(paged_canvas_identity(), None);
 }

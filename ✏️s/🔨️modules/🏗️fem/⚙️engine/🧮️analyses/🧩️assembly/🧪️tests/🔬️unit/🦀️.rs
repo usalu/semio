@@ -531,13 +531,16 @@ struct StepLatency {
     consecutive: u32,
     longest_run: u32,
     overruns: u32,
-    worst: std::time::Duration,
+    worst: u64,
 }
 
+/// ⛽️ Most fuel one assembly step may spend (the fixtures grant 128 at most): the deterministic cost of a step, in place of its wall time.
+const STEP_FUEL_CEILING: u64 = 128;
+
 impl StepLatency {
-    fn admit(&mut self, elapsed: std::time::Duration) {
-        self.worst = self.worst.max(elapsed);
-        if semio_framework_job::interactive_step_contract_violated(u64::try_from(elapsed.as_micros()).unwrap_or(u64::MAX)) {
+    fn admit(&mut self, spent: u64) {
+        self.worst = self.worst.max(spent);
+        if spent > STEP_FUEL_CEILING {
             self.consecutive += 1;
             self.overruns += 1;
             self.longest_run = self.longest_run.max(self.consecutive);
@@ -549,7 +552,7 @@ impl StepLatency {
     fn assert_interactive(&self, what: &str) {
         assert!(
             self.longest_run < semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS,
-            "{what}: {} consecutive steps overran the 8 ms ceiling (worst {:?}, {} overruns in total)",
+            "{what}: {} consecutive steps overran the fuel ceiling (worst {} fuel, {} overruns in total)",
             self.longest_run,
             self.worst,
             self.overruns
@@ -562,9 +565,8 @@ fn finish_assembly_job<'model>(mut job: AssemblyJob<'model>, operation: Operatio
     let mut previews = Vec::new();
     let mut latency = StepLatency::default();
     loop {
-        let started = std::time::Instant::now();
         let outcome = original.step_seen(&mut job, TEST_GRANT, fuel.max(128), u64::MAX);
-        latency.admit(started.elapsed());
+        latency.admit(original.last_step_fuel());
         match outcome {
             Seen::Preview(pages) => previews.push(decode_value(&pages_bytes(&pages)).expect("assembly preview decodes")),
             Seen::Complete(_) => break,
@@ -652,7 +654,7 @@ fn p6h_element_stiffness_microcursor_deadline_stale_cancel_close_and_stage_laws(
         ];
         let mut seen = HashSet::new();
         let mut sequence = 0;
-        let mut maximum_micros = 0;
+        let mut maximum_step_fuel = 0;
         for _ in 0..1_024 {
             let before = job.state.pending_build.as_ref().map(|build| (build.stage, build.scalar_cursor, build.lookup_cursor, build.lookup_match, build.indices_new.len(), build.positions.len(), build.stiffness.len()));
             if let Some((stage, ..)) = before.filter(|(stage, ..)| required.contains(stage)) {
@@ -674,11 +676,11 @@ fn p6h_element_stiffness_microcursor_deadline_stale_cancel_close_and_stage_laws(
                 assert_eq!(seen_of(job.step_plain(&mut cancelled)), Seen::Cancelled);
                 assert_eq!(job.state.pending_build.as_ref().map(|build| (build.stage, build.scalar_cursor, build.lookup_cursor, build.lookup_match, build.indices_new.len(), build.positions.len(), build.stiffness.len())), before);
             }
-            let started = std::time::Instant::now();
             let mut sequence_receipt = RetainedCloneProgress::default();
             let mut context = StepContext::new(operation.operation, operation.generation, semio_framework_job::StepBudget::new(1, u64::MAX, TEST_GRANT), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut sequence_receipt);
+            let fuel = context.fuel_remaining();
             assert!(matches!(seen_of(job.step_plain(&mut context)), Seen::Yield | Seen::Preview(_) | Seen::Checkpoint(_)));
-            maximum_micros = maximum_micros.max(started.elapsed().as_micros());
+            maximum_step_fuel = maximum_step_fuel.max(fuel - context.fuel_remaining());
             if job.state.pending.is_some() {
                 break;
             }
@@ -689,7 +691,7 @@ fn p6h_element_stiffness_microcursor_deadline_stale_cancel_close_and_stage_laws(
         for (actual, expected) in actual.iter().zip(expected) {
             assert!((actual - expected).abs() <= expected.abs().max(1.0) * 1e-12, "mounted stiffness mismatch: {actual} vs {expected}");
         }
-        assert!(maximum_micros < 8_000, "fixed mounted cell exceeded timing ceiling: {maximum_micros} us");
+        assert!(maximum_step_fuel <= STEP_FUEL_CEILING, "fixed mounted cell exceeded its fuel ceiling: {maximum_step_fuel}");
         let mut close_turns = 0;
         loop {
             close_turns += 1;
@@ -736,13 +738,13 @@ fn p6h_owned_assembly_lookup_partition_scan_transfer_interrupt_replay_and_timing
         AnalysisModel { nodes, elements, supports: Vec::new() }
     }
 
-    fn run(operation: Operation) -> (Vec<f64>, Vec<f64>, u128) {
+    fn run(operation: Operation) -> (Vec<f64>, Vec<f64>, u64) {
         let mut construction = AssemblyJobConstruction::new_owned(Arc::new(model()), operation, 4);
         while !construction.step_one().expect("owned assembly construction") {}
         let mut job = construction.take_complete().expect("owned assembly job");
         let mut sequence = 0;
         let mut original = OriginalNumericalFixture::new(operation);
-        let mut maximum_micros = 0;
+        let mut maximum_step_fuel = 0;
         for _ in 0..100_000 {
             let merge = matches!(job.state.stage, AssemblyJobStage::MergeFull | AssemblyJobStage::MergeFree);
             let lookup =
@@ -781,15 +783,14 @@ fn p6h_owned_assembly_lookup_partition_scan_transfer_interrupt_replay_and_timing
                 let mut cancelled = StepContext::new(operation.operation, operation.generation, semio_framework_job::StepBudget::new(1, u64::MAX, TEST_GRANT), token, || Some(0), &mut sequence, &mut sequence_receipt);
                 assert_eq!(seen_of(job.step_plain(&mut cancelled)), Seen::Cancelled);
             }
-            let started = std::time::Instant::now();
             if matches!(original.step_seen(&mut job, TEST_GRANT, 128, u64::MAX), Seen::Complete(_)) {
                 original.turn(TEST_GRANT, 128, u64::MAX, |cx| { job.retire_outcome(cx); Ok(()) }).unwrap();
+                maximum_step_fuel = maximum_step_fuel.max(original.last_step_fuel());
                 original.finish();
-                maximum_micros = maximum_micros.max(started.elapsed().as_micros());
                 let system = job.finish().expect("owned assembly completes");
-                return (system.k_full_coo.to_dense().data, system.k_ff_coo.to_dense().data, maximum_micros);
+                return (system.k_full_coo.to_dense().data, system.k_ff_coo.to_dense().data, maximum_step_fuel);
             }
-            maximum_micros = maximum_micros.max(started.elapsed().as_micros());
+            maximum_step_fuel = maximum_step_fuel.max(original.last_step_fuel());
         }
         panic!("owned assembly cursor law did not complete")
     }
@@ -797,7 +798,7 @@ fn p6h_owned_assembly_lookup_partition_scan_transfer_interrupt_replay_and_timing
     let first = run(test_operation(307));
     let second = run(test_operation(307));
     assert_eq!((first.0, first.1), (second.0, second.1));
-    assert!(first.2.max(second.2) < 8_000);
+    assert!(first.2.max(second.2) <= STEP_FUEL_CEILING, "an owned assembly step spent {} fuel", first.2.max(second.2));
 }
 
 /// 🗂️ The neutral NumPy matrix order crosses DOF, index and compact pages with exact funded admission.

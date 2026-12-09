@@ -10,6 +10,7 @@ import {bootstrapKeyV1,lockedVersionV1,type LockGraphV1} from "../../⚡️cachi
 import {currentHostV1,selectPackageManagerV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📚️catalog/🟦️.ts";
 import {resolveDependencyBindingsV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔗️consumers/🟦️.ts";
 import {fileURLToPath} from "node:url";
+import {machineRootOfV1,sameWorkspaceCheckoutV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
 import type {JavascriptDependencyStoreSelectionV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts";
 import {buildParserReceiptMatchesV1,readBuildParserInspectionV1,readInstalledBuildParserEntryPathV1,type BuildParserReceiptV1} from "./📦️parsers/🟦️.ts";
@@ -119,12 +120,19 @@ export const capacityBuildEnvironmentInstallerV1:BuildEnvironmentInstallerV1=asy
   requireRanHereV1(await withBuildCapacityV1(["dependencies","ensure"],process.env,()=>completeBuildEnvironmentInstallerV1(root,original,phase,recheck),{control:phase,admitDeferred:true}));
 };
 
+/** 🪞️ The checkout whose machine state (dependency store, receipts, `node_modules` bindings) the parser bootstrap binds: the original live checkout, which a snapshot lane process reaches as `originalRoot` of its capabilities. The sources are the snapshot's by value, the state is never the snapshot's; a `requested` root that is neither the issued workspace nor its original is refused.
+ * @see ../📸️snapshot/🪞️lane-root/🟦️.ts */
+export function buildBootstrapRootV1(requested:string,invocation:ScriptInvocation):string{
+  const issued=invocation.capabilities as {workspaceRoot?:unknown;originalRoot?:unknown};
+  if(typeof issued.workspaceRoot!=="string"||issued.originalRoot!==undefined&&typeof issued.originalRoot!=="string"||!sameWorkspaceCheckoutV1({workspaceRoot:issued.workspaceRoot,...issued.originalRoot===undefined?{}:{originalRoot:issued.originalRoot}},requested))throw new Error("Original build bootstrap repository required");
+  return machineRootOfV1({workspaceRoot:issued.workspaceRoot,...issued.originalRoot===undefined?{}:{originalRoot:issued.originalRoot}});
+}
+
 /** 🥾️ Acquires locked parser dependencies and returns whether material preparation completed, after producer custody closes and its exact receipt is verified. */
-export async function ensureBuildEnvironmentV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,install:BuildEnvironmentInstallerV1=completeBuildEnvironmentInstallerV1,publish:(root:string)=>void=publishBuildBootstrapSourcesV1,requestedScope?:string):Promise<boolean> {
+export async function ensureBuildEnvironmentV1(requested:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,install:BuildEnvironmentInstallerV1=completeBuildEnvironmentInstallerV1,publish:(root:string)=>void=publishBuildBootstrapSourcesV1,requestedScope?:string):Promise<boolean> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);const check=()=>{checkScriptInvocation(invocation);checkResourceLeaseControl(phaseControl);};check();
-  publish(root);check();
-  const bootstrap=dependencyInstallSchema.$defs.SourceOwnerBootstrapProtocol.const,scope=requestedScope??bootstrap.scope,base=scope==="."?root:join(root,...scope.split("/")),workspace=(invocation.capabilities as {workspaceRoot?:unknown}).workspaceRoot;
-  if(typeof workspace!=="string"||resolve(workspace)!==resolve(root))throw new Error("Original build bootstrap repository required");
+  const root=buildBootstrapRootV1(requested,invocation);publish(root);check();
+  const bootstrap=dependencyInstallSchema.$defs.SourceOwnerBootstrapProtocol.const,scope=requestedScope??bootstrap.scope,base=scope==="."?root:join(root,...scope.split("/")),workspace=root;
   const {withJavascriptDependencyStorageV1,withJavascriptDependencyReceiptStorageV1,readJavascriptDependencySourceOwnerScopeReadV1,readJavascriptDependencySourceOwnerReadyV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),{requireJavascriptDependencyStorageV1,javascriptDependencyReadContextV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/📥️read-context/🟦️.ts");
   const {requireNativeStoragePathV1}=await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts");
   const bounded=(path:string,maximum:number,installed=false)=>withArtifactReadFileSyncV1(path,check,file=>{const before=file.stat();if((installed?before.nlink<1n:before.nlink!==1n)||before.size>BigInt(maximum))throw new Error("Bounded regular bootstrap input required");const bytes=Buffer.alloc(Number(before.size));let offset=0;while(offset<bytes.length){check();const count=file.read(bytes,offset,Math.min(65536,bytes.length-offset),offset);if(!count)throw new Error("Bootstrap input truncated");offset+=count;}const after=file.stat(),current=lstatSync(path,{bigint:true});check();if(file.read(Buffer.alloc(1),0,1,offset)||["dev","ino","mode","nlink","size","mtimeNs","ctimeNs"].some(key=>before[key as keyof typeof before]!==after[key as keyof typeof after]||before[key as keyof typeof before]!==current[key as keyof typeof current]))throw new Error("Bootstrap input changed during read");return bytes;});

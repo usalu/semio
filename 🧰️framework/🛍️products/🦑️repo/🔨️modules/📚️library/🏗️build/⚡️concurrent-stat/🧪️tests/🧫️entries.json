@@ -1,0 +1,11 @@
+{
+  "entries": [
+    {"path": "a/one.txt", "kind": "file", "bytes": 10},
+    {"path": "a/empty.bin", "kind": "file", "bytes": 0},
+    {"path": "b", "kind": "directory"},
+    {"path": "link", "kind": "symlink", "target": "a/one.txt"},
+    {"path": "missing/never.txt", "kind": "absent"},
+    {"path": "z.dat", "kind": "file", "bytes": 4096}
+  ],
+  "widths": [1, 2, 3, 64]
+}

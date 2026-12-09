@@ -1,0 +1,7 @@
+{
+  "owned": { "sequences": 64, "steps": 80 },
+  "emulated": { "sequences": 24, "steps": 80, "every": 16 },
+  "stale": { "seeds": [1, 2, 3, 4, 5, 6], "steps": 80 },
+  "combining": ["é", "A界é", "ä́", "שּ"],
+  "scalarText": "⌨️ab 🧰️cd"
+}

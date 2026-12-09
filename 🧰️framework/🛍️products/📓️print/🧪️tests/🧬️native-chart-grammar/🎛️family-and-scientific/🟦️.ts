@@ -3,7 +3,7 @@
  * @see ../🧰️grammar-kit/🟦️.ts — the equality check
  * @see ../🟦️.ts — the native grammar run that calls these compilations
  */
-import { nativeControlPdfPaint, type NativeControlPdfPath } from "../🎨️paint/🟦️.ts";
+import { nativeControlPdfPaint, type NativeControlPdfPath } from "../../../🔨️modules/🎨️native-pdf-paint/🟦️.ts";
 import { PRINT_PDF_OPS_V1 as OPS, printPdfPageV1, printPdfTransformV1, printPdfApplyV1, printPdfInverseV1, printPdfArrayV1, printPdfVectorV1, printPdfNameV1, type PrintPdfPageV1 } from "../../../📦️artifacts/📖️pdf/🟦️.ts";
 import { basename } from "node:path";
 import { withPrintScratchV1, type PrintExecutionV1 } from "../../../📦️artifacts/🎛️operation/🟦️.ts";
@@ -20,7 +20,7 @@ import { path as d3Path } from "d3-path";
 import { rgb } from "d3-color";
 import { sum, max, group as d3Group } from "d3-array";
 import { compileVizProbeDocument, inspectVizProbeDocumentRefusalV1, withCompiledVizProbeDocumentV1 } from "../../../🔨️modules/🧪️viz-probe/🟦️.ts";
-import fixture from "../🔣️.json";
+import fixture from "../🧫️fixtures/🔣️.json";
 import chartSchema from "../../../🧬️schema/🔣️.json";
 import Ajv2020 from "ajv/dist/2020.js";
 import { equal } from "../🧰️grammar-kit/🟦️.ts";

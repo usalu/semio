@@ -35,3 +35,11 @@ Feature: Take off the quantities of walls, slabs, columns, beams and spaces and 
     And the committed mutation shared://💡️inferences/🧮️quantities/🛗️storey-move/🦠️mutation/🔣️.json that stands that wall on the first storey
     When the mutation is applied and 🧮️quantities is inferred for the moved model
     Then the wall and its openings are on the first storey, the ground storey lost one wall and the first storey gained it, and every element's quantities and every total equal the table shared://💡️inferences/🧮️quantities/🛗️storey-move/💡️inference/🧮️quantities/🔣️.json
+
+  @id-quantities-frame-joins
+  @level-quick
+  @mode-differential
+  Scenario: Leaning columns and the beams cut back to them resolve to their lengths, profile areas, volumes and totals
+    Given the committed frame model shared://💡️inferences/🧮️quantities/🏛️frame-tilt-joins/📸️snapshot/🔣️.json
+    When 🧮️quantities is inferred for it
+    Then every column's and beam's quantities and every total equal the table shared://💡️inferences/🧮️quantities/🏛️frame-tilt-joins/💡️inference/🧮️quantities/🔣️.json

@@ -200,6 +200,36 @@
      "solo"
     ]
    ]
+  },
+  {
+   "name": "a dependency Cargo does not lock for a path package outside the members is not demanded",
+   "patch": {
+    "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n\n[dependencies]\nserde = { workspace = true }\nb = { path = \"../b\" }\nc = { path = \"../c\" }\n\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\n",
+    "c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n\n[dev-dependencies]\nrand = \"0.8\"\n",
+    "Cargo.lock": "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\ndependencies = [\n \"b\",\n \"c\",\n \"libc\",\n \"serde\",\n]\n\n[[package]]\nname = \"b\"\nversion = \"0.1.0\"\ndependencies = [\n \"serde\",\n \"tempfile\",\n]\n\n[[package]]\nname = \"c\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"libc\"\nversion = \"0.2.150\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.200\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"tempfile\"\nversion = \"3.10.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+   },
+   "manifests": [
+    "a/Cargo.toml"
+   ],
+   "expected": []
+  },
+  {
+   "name": "the same dev-dependency of a member must be locked",
+   "patch": {
+    "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\", \"c\"]\n\n[workspace.dependencies]\nserde = \"1\"\n",
+    "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n\n[dependencies]\nserde = { workspace = true }\nb = { path = \"../b\" }\nc = { path = \"../c\" }\n\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\n",
+    "c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n\n[dev-dependencies]\nrand = \"0.8\"\n",
+    "Cargo.lock": "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\ndependencies = [\n \"b\",\n \"c\",\n \"libc\",\n \"serde\",\n]\n\n[[package]]\nname = \"b\"\nversion = \"0.1.0\"\ndependencies = [\n \"serde\",\n \"tempfile\",\n]\n\n[[package]]\nname = \"c\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"libc\"\nversion = \"0.2.150\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.200\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"tempfile\"\nversion = \"3.10.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+   },
+   "manifests": [
+    "a/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "dependency",
+     "c -> rand"
+    ]
+   ]
   }
  ],
  "semver": [

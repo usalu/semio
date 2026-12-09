@@ -4,5 +4,5 @@
 
 export const VDI3805_EDITOR_DIALECT = { artifactKind: "s.norm.vdi3805", standard: "1", subset: "*" } as const;
 
-export const VDI3805_EDIT_MODE_ID = "edit" as const;
+export const VDI3805_EDITOR_MODE_IDS = ["sheets", "families", "performance"] as const;
 

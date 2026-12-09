@@ -9,7 +9,7 @@
         "height": 1,
         "colorspace": "indexed",
         "bitDepth": 255,
-        "icc": [],
+        "icc": "",
         "metadata": [
           {
             "key": "same",
@@ -23,16 +23,7 @@
         "frames": [
           {
             "delayMs": 4294967295,
-            "rgba8": [
-              0,
-              1,
-              127,
-              255,
-              9,
-              10,
-              11,
-              12
-            ]
+            "rgba8": "AAF//wkKCww="
           }
         ]
       }
@@ -45,7 +36,7 @@
         "height": 1,
         "colorspace": "indexed",
         "bitDepth": 255,
-        "icc": [],
+        "icc": "",
         "metadata": [
           {
             "key": "same",
@@ -59,7 +50,7 @@
         "frames": [
           {
             "delayMs": 4294967295,
-            "rgba8": []
+            "rgba8": ""
           }
         ]
       }
@@ -72,7 +63,7 @@
         "height": 1,
         "colorspace": "indexed",
         "bitDepth": 255,
-        "icc": [],
+        "icc": "",
         "metadata": [
           {
             "key": "same",
@@ -86,11 +77,7 @@
         "frames": [
           {
             "delayMs": 4294967295,
-            "rgba8": [
-              0,
-              127,
-              255
-            ]
+            "rgba8": "AH//"
           }
         ]
       }
@@ -103,7 +90,7 @@
         "height": 1,
         "colorspace": "indexed",
         "bitDepth": 255,
-        "icc": [],
+        "icc": "",
         "metadata": [
           {
             "key": "same",
@@ -117,17 +104,7 @@
         "frames": [
           {
             "delayMs": 4294967295,
-            "rgba8": [
-              0,
-              1,
-              2,
-              3,
-              4,
-              5,
-              6,
-              7,
-              255
-            ]
+            "rgba8": "AAECAwQFBgf/"
           }
         ]
       }

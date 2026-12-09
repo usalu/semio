@@ -11,7 +11,7 @@ import {Database} from "bun:sqlite";
 import {refusalOfPlanV1} from "../../../🧭️invocation/🛰️plan/🟦️.ts";
 import {PlanRefusedErrorV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 import waitSchema from "../../🚪️client/🛰️plan/🧬️schema/🔣️.json" with {type:"json"};
-import {HostUnavailableErrorV1,connectHostV1,waitMessagesV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
+import {HostUnavailableErrorV1,connectHostV1,createStartProgressV1,waitMessagesV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 
 const listen=(endpoint:string)=>new Promise<import("node:net").Server>(resolve=>{const server=createServer(socket=>socket.destroy());server.listen(endpoint,()=>resolve(server));});
@@ -55,7 +55,7 @@ test("startup refusal keeps the live ceiling, unknown PID, and bounded logs for 
      appendFileSync(first.log,"first startup marker\n");
      if(alive){writeFileSync(moved.log,"ignored large moved line with résumé 🙂\n".repeat(1200));appendFileSync(moved.log,"moved startup marker\n");}
      return alive?{pid:row.pid,alive:()=>true}:undefined;
-    },policy:{startCeilingMilliseconds:2350,startTimeoutMilliseconds:250,startPollMilliseconds:20,startLivenessMilliseconds:20}}).then(()=>undefined,error=>error);
+    },policy:{startCeilingMilliseconds:row.mode==="phase-stall"?20000:2350,startTimeoutMilliseconds:250,startStallMilliseconds:row.mode==="phase-stall"?2300:3600000,startPollMilliseconds:20,startLivenessMilliseconds:20}}).then(()=>undefined,error=>error);
     expect(failure,String(failure?.stack)).toBeInstanceOf(HostUnavailableErrorV1);
     expect(failure.reason).toBe("timeout");
     expect(failure.startup.mode).toBe(row.mode);expect(failure.startup.pid).toBe(row.pid);expect(failure.startup.seen).toBe(row.implementationCount);
@@ -90,5 +90,39 @@ test("the start ceiling counts from the last move of the implementation, so edit
   const failure:any=await connectHostV1({implementation:first,environment,platform:startPlatform,languages:["en"],identify:()=>Date.now()-began>1500?next:first,spawnService:()=>({alive:()=>true}),policy:{startCeilingMilliseconds:2600,startTimeoutMilliseconds:2600,startPollMilliseconds:50,startLivenessMilliseconds:50}}).then(()=>undefined,error=>error);
   expect(failure).toBeInstanceOf(HostUnavailableErrorV1);expect(failure.reason).toBe("timeout");
   expect(Date.now()-began).toBeGreaterThanOrEqual(4400);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("a service that lives but reports no new phase or line for the stall limit ends the wait with a typed error that names the phase, while a service that keeps reporting is left alone",async()=>{
+ const base=mkdtempSync(join(shortBase,"start-identity-")),environment=privateEnvironment(base),stuck=basename(base)+"-stuck",busy=basename(base)+"-busy",policy={startCeilingMilliseconds:1500,startTimeoutMilliseconds:60000,startStallMilliseconds:400,startPollMilliseconds:20,startLivenessMilliseconds:20};
+ try{
+  const idle=hostEndpointsV1(stuck,environment,startPlatform),beat=(path:string,seconds:number)=>appendFileSync(path,"[repo] still working after "+seconds+" s; last phase started: source.served\n[repository:command] still running after "+seconds+" s\n[script] {\"owner\":\"repository:build\",\"command\":\"repo\",\"stage\":\"running\"}\n");
+  let seconds=0,timer:ReturnType<typeof setInterval>|undefined;
+  const failure:any=await connectHostV1({implementation:stuck,environment,platform:startPlatform,languages:["en","de"],spawnService:({runtime}:any)=>{appendFileSync(runtime.log,"access-proof version=3 root=/r\n");timer=setInterval(()=>beat(runtime.log,seconds+=5),30);return{pid:4242,alive:()=>true};},policy}).then(()=>undefined,error=>error);
+  clearInterval(timer);
+  expect(failure).toBeInstanceOf(HostUnavailableErrorV1);expect(failure.reason).toBe("timeout");expect(failure.startup.mode).toBe("phase-stall");expect(failure.startup.phase).toBe("source.served");
+  const rendered:any=refusalOfPlanV1(failure,"en",{HostUnavailableErrorV1,PlanRefusedErrorV1}),german:any=refusalOfPlanV1(failure,"de",{HostUnavailableErrorV1,PlanRefusedErrorV1});
+  expect(rendered.values.reason).toContain("no progress in phase source.served");expect(german.values.reason).toContain("keinen Fortschritt in der Phase source.served");
+  expect(idle.tag).toBe(failure.startup.candidates[0].tag);
+  let step=0,ticker:ReturnType<typeof setInterval>|undefined;
+  const alive:any=await connectHostV1({implementation:busy,environment,platform:startPlatform,languages:["en"],spawnService:({runtime}:any)=>{ticker=setInterval(()=>appendFileSync(runtime.log,"[script] {\"stage\":\"running\",\"activity\":{\"resource\":\"build:graph-phase:"+step+++"\"}}\n"),60);return{alive:()=>true};},policy}).then(()=>undefined,error=>error);
+  clearInterval(ticker);
+  expect(alive.startup.mode).toBe("live-ceiling");
+ }finally{rmSync(base,{recursive:true,force:true});}
+},20000);
+
+test("the start progress watch counts a new line or a new phase and never a heartbeat of an unchanged phase",()=>{
+ const base=mkdtempSync(join(shortBase,"start-identity-")),path=join(base,"host.log");
+ try{
+  writeFileSync(path,"old line\n");
+  const moved=createStartProgressV1(path,Buffer.byteLength("old line\n"));
+  expect(moved()).toBe(false);
+  appendFileSync(path,"[repo] still working after 5 s; last phase started: source.served\n");expect(moved()).toBe(true);
+  appendFileSync(path,"[repo] still working after 35 s; last phase started: source.served\n[repository:command] still running after 40 s\n");expect(moved()).toBe(false);
+  appendFileSync(path,"[repo] still working after 65 s; last phase started: source.capture (walked 12 files, now a)\n");expect(moved()).toBe(true);
+  appendFileSync(path,"[repo] still working after 95 s; last phase started: source.capture (walked 12 files, now b)\n[repo] still wor");expect(moved()).toBe(false);
+  appendFileSync(path,"king after 125 s; last phase started: source.capture (walked 40 files, now c)\n");expect(moved()).toBe(true);
+  appendFileSync(path,"graph-snapshot {}\n");expect(moved()).toBe(true);
+  expect(moved()).toBe(false);
  }finally{rmSync(base,{recursive:true,force:true});}
 });

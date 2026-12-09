@@ -15,7 +15,7 @@ async fn definition_binds_the_framework_inspection_tab_to_this_body_key() {
 /// 👁️ An unknown selected check id renders the unavailable row instead of silently showing the first check.
 #[semio_framework_async_macros::async_test]
 async fn an_unknown_selected_check_id_renders_the_unavailable_row_not_the_first_check() {
-    let host = NormHost::<En1992Family>::live(semio_s_artifact_norm_en1992_model::En1992Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
+    let host = NormHost::<En1992Family>::live(semio_s_artifact_norm_en1992_model::En1992Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), &live());
     let project = |selected: Option<&str>| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, selected, semio_ui_locale::Locale::En, None).expect("node assembly"))).expect("json");
     assert_ne!(project(None), project(Some("no-such-check")));
 }
@@ -25,4 +25,9 @@ async fn renders_a_single_check() {
     let mut app = context::app_with_registry().await;
     assert!(!context::render(&mut app, BODY_INSPECTION).await.contains("Unknown body"));
     context::close(&mut app);
+}
+
+/// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
+fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+    semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
 }

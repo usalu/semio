@@ -27,6 +27,27 @@
         "forwardAllArgs": true
       }
     },
+    "members-verify": {
+      "executor": "repo:script",
+      "inputs": [
+        "default",
+        "^default",
+        "reads"
+      ],
+      "outputs": [],
+      "cache": false,
+      "options": {
+        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo",
+        "command": "repo ./📜️script.ts members --verify",
+        "forwardAllArgs": true
+      },
+      "metadata": {
+        "semio": {
+          "workspaceCommand": ["verify", "cargo-members"],
+          "cache": { "version": 1, "class": "diagnostic", "reason": "measures-environment" }
+        }
+      }
+    },
     "members-write": {
       "executor": "repo:script",
       "cache": false,

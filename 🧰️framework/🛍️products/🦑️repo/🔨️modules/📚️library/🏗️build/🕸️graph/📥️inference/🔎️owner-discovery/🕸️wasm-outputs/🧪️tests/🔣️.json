@@ -118,7 +118,12 @@
       "name": "@semio-tech/trinity-jack-lsp",
       "root": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🔨️modules/🧠️lsp/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🔨️modules/🧠️lsp/📦️packages/🦀️rust/📋️project.json"
+    },
+    {
+      "name": "@semio-tech/s-spatial-kernel-semio-session-rs",
+      "root": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/📋️project.json"
     }
   ],
-  "moduleCount": 14
+  "moduleCount": 15
 }

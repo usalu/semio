@@ -1,0 +1,16 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-js-regex"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The JavaScript regular expression engine the repository source scans share."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde_json = { workspace = true }

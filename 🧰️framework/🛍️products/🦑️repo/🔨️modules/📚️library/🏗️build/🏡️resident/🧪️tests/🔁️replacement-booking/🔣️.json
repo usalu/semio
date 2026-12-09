@@ -1,0 +1,10 @@
+{
+ "policy": {"needHeadroomBasisPoints": 12500, "grantHeapShareBasisPoints": 7000},
+ "cases": [
+  {"name": "a first worker books its warm peak unchanged", "heap": 0, "warm": true, "measured": 900, "floor": 0, "booksWarm": true, "books": 900},
+  {"name": "run 9: a 2000 MB heap ended the worker, the warm peak of 1300 is lifted to the grant that keeps the cap above the need", "heap": 2000, "warm": true, "measured": 1300, "floor": 3572, "booksWarm": false, "books": 3572},
+  {"name": "a measured peak above the floor stays", "heap": 1000, "warm": false, "measured": 6553, "floor": 1786, "booksWarm": false, "books": 6553},
+  {"name": "a replacement is never warm even when the first worker was", "heap": 1, "warm": true, "measured": 0, "floor": 3, "booksWarm": false, "books": 3},
+  {"name": "no measurement at all still has the floor", "heap": 1638, "warm": false, "measured": 0, "floor": 2926, "booksWarm": false, "books": 2926}
+ ]
+}

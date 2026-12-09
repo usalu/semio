@@ -38,7 +38,8 @@ describe("control chrome", () => {
         const row = container.querySelector('[data-slot="window-chrome-cap"]') as HTMLElement;
         expect(row.style.zIndex).toBe("2");
         expect(row.style.pointerEvents === "none" || row.className.includes("pointer-events-none")).toBe(true);
-        expect(row.className).toContain("absolute");
+        expect(row.className).toContain("relative");
+        expect(row.className).toContain("col-start-1 row-start-1");
         expect(row.closest("[data-window-frame]")).toBeTruthy();
         expect(chip.closest("[data-window-frame]")).toBe(body.closest("[data-window-frame]"));
         expect(body.style.clipPath).toBe("");

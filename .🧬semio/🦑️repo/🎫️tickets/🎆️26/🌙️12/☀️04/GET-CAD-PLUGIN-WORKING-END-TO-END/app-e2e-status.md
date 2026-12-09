@@ -91,3 +91,28 @@ Activation restarted with the fixes.
 - Activation (with SEMIO_GRAPH_PLAN_LIMIT_MB=9800 exported by 📜️activate-cad-react.sh) is running unattended in the background (log 🗑️generated/activate-cad-react.txt, ends ACTIVATE-DONE / EXIT=n). It is throttled by the machine: swap 9.3 of 10 GB used, host warden "danger" holds, 6+ agents' builds competing; each worker handover now resumes from checkpoints.
 - NOT done: serve on 6020, boot probe, interaction battery (they need the activation to finish: `screen -dmS cad6020 ./📜️serve-cad-react.sh`, then `bun 🐍️boot-surfaces-probe.mjs`, then `SEMIO_PROBE_RUNS=… bun 🐍️cad-interaction-run-probe.mjs`).
 - Open root-cause item: the owners round holds ~4-5 M observation rows in one worker (see heap summary above); a bounded design (drop persisted rows after each owner, or hand over inside the owners round like the inventory handover) is needed so a plan stays under the 6553 MB tree share on a 16 GB host without the env override.
+
+## Update 2026-12-06 17:00 (packed settle scope, override removed)
+- Owners-round fix: `PackedSettleScopeV1` in `observation/🟨️.mjs` holds the rows of a settle round as 4-byte ids of the shared packed row store (deduped by id, units packed, conflicts streamed by digest with meaning read only for repeated identities). `SEMIO_GRAPH_PLAN_LIMIT_MB` override removed from `📜️activate-cad-react.sh`.
+- Tests: new `observation/🧪️tests/🗜️️settle-packed` (sqlite oracle, retained entries bound, conflict parity) 3 pass; scope-rows 3 pass (bench heap delta negative), settle-backoff 3, settle-conflict 3, conflict 2, spilled-capture, owner-scale pass (direct bun after `repo test-file` was broken by other agents' in-flight edits).
+- Activation restarted without override; log `🗑️generated/activate-cad-react.txt`.
+
+## 2026-12-08 04:40 - Update since Dec 6 (activation still in flight)
+
+Status: activation not finished yet; :6020 not served; boot probe and interaction battery not run.
+
+Fixed, with tests:
+- Graph plan memory: packed settle scope streams conflict detection (digest of identity, meaning read only on duplicate identities). The owners round passes under the cap with no `SEMIO_GRAPH_PLAN_LIMIT_MB` override. Tests: `settle-packed` (sqlite oracle for the distinct union, bounded retained entries, conflict parity).
+- Authorizer source root: the compile program now uses the shared law (`readNativeCallerAuthorityV1` and `requireNativeCallerCheckoutV1`) instead of an ad-hoc check. Tests: foreign-workspace refusal in the authorizer tests, positive snapshot-lane case in the caller-root tests (frozen copy as repositoryRoot, live root as issued original).
+- Unowned artifact directory self-heal: an unmarked leftover with no consumer lease and only bytes the publication would write is renamed to a retire area, logged in en and de, then deleted. A directory with any lease or foreign byte is still refused. Tests: retire, refusal, foreign-bytes (9 pass under `repo test-file`, run by the warden agent).
+- Snapshot Nx artifact refusal ("Original Nx artifact or network selection changed"): fixed by another agent (`nativeNxChildEnvironmentV1` resolves through `machineRootOfV1`); the snapshot-lane test passes. End-to-end proof awaits the snapshot activation.
+- Native-caller isolation: "actual native owner process receives original build mode policy and deadline" now uses a private repository workspace as original root and unsets `SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT`. `repo test-file`: 19 pass, 0 fail.
+
+Activation attempts and why each died:
+1. Stale 1.0.0 launcher: "exact managed workspace Source binding required". Fixed by rebuilding the launcher (1.1.0 first on PATH) and attaching the fixed images.
+2. Promotion blocked by the promoter's stale post-crash inventory (fixed by another agent).
+3. Authorizer compile: "Original authorizer Source root required" (fixed above).
+4. "Unowned artifact directory" from pre-marker debris (self-heal above).
+5. Snapshot Nx refusal (above).
+6. Live-source runs repeatedly lost to other agents' in-flight edits (invalid catalog entry, edit-health waits). A snapshot run is immune.
+Current: live run PID 49544 and snapshot run PID 53951 both reading the graph slice; the first to finish is kept, the other is killed by PID.

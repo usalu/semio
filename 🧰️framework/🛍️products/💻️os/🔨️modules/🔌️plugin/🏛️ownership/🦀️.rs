@@ -354,6 +354,12 @@ impl<T> ArtifactFixedRegistry<T> {
         Self{slots:RegistryBacking::default(),occupied:0,allocation_admitted:false,capacity}
     }
 
+    /// 🧲️ Moves the whole registry out in O(1), leaving an unadmitted empty table of the same slot count, so one owner can be borrowed in place while the rest of its host is mutably borrowed.
+    pub fn detach(&mut self) -> Self {
+        let capacity = self.capacity;
+        std::mem::replace(self, Self::unallocated(capacity))
+    }
+
     /// 🪙️ Allocates the exact empty slot body under the receiving caller's independent currencies.
     pub fn admit_backing_granted(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{
         if self.allocation_admitted{return Ok(RetainedCloneStep::Complete(Default::default()))}
@@ -525,6 +531,12 @@ pub fn plugin_grant_funds(demand: RetirementDemand, grant: RetainedCloneGrant) -
     plugin_grant_shortfall(demand, grant).is_none()
 }
 
+/// 🔬️ One diagnostic text of a quoted `demand` against its `grant` on every axis, as `axis=demand/grant` with the unfunded ones marked `!`.
+pub fn plugin_grant_demand_text(demand: RetirementDemand, grant: RetainedCloneGrant) -> String {
+    let axes = [("items", 1usize, grant.maximum_items), ("copy", demand.copy_bytes, grant.maximum_copy_bytes), ("capacity", demand.capacity_bytes, grant.maximum_capacity_bytes), ("release", demand.release_bytes, grant.maximum_release_bytes), ("depth", demand.depth, grant.maximum_depth)];
+    axes.iter().map(|(axis, needed, granted)| format!("{axis}={needed}/{granted}{}", if needed > granted { "!" } else { "" })).collect::<Vec<_>>().join(" ")
+}
+
 /// 📏️ The first resource of `demand` that `grant` cannot cover, as its name, the demanded and the granted figure.
 pub fn plugin_grant_shortfall(demand: RetirementDemand, grant: RetainedCloneGrant) -> Option<(&'static str, u64, u64)> {
     if grant.maximum_items == 0 { return Some(("items", 1, 0)); }
@@ -543,6 +555,27 @@ pub fn original_plugin_turn_grant(policy:RetainedCloneGrant,remaining:RetainedCl
 #[cfg(test)]
 mod typed_owner_work_tests {
     use super::*;
+
+    #[test]
+    fn the_demand_text_names_every_axis_and_marks_the_unfunded_ones() {
+        let demand = RetirementDemand { copy_bytes: 96, capacity_bytes: 7, release_bytes: 11, depth: 2 };
+        let grant = RetainedCloneGrant { maximum_items: 4, maximum_copy_bytes: 64, maximum_capacity_bytes: 7, maximum_release_bytes: 8, maximum_depth: 2 };
+        assert_eq!(plugin_grant_demand_text(demand, grant), "items=1/4 copy=96/64! capacity=7/7 release=11/8! depth=2/2");
+        assert_eq!(plugin_grant_demand_text(demand, RetainedCloneGrant { maximum_items: 0, ..grant }), "items=1/0! copy=96/64! capacity=7/7 release=11/8! depth=2/2");
+    }
+
+    #[test]
+    fn a_detached_registry_lends_its_large_owner_in_place_and_reattaches_it_unmoved() {
+        let mut registry = ArtifactFixedRegistry::<[u8; 32768]>::with_slots(2);
+        registry.insert(7, [3; 32768]).ok().expect("slot is vacant");
+        let address = registry.get(7).expect("owner") as *const _;
+        let mut detached = registry.detach();
+        assert!(registry.is_empty() && !registry.allocation_admitted);
+        assert_eq!(detached.get_mut(7).expect("owner") as *const _, address);
+        registry = detached;
+        assert_eq!(registry.get(7).expect("owner") as *const _, address);
+        assert_eq!(registry.remove(7).expect("owner")[0], 3);
+    }
 
     #[test]
     fn a_self_funded_grant_funds_its_demand_and_the_body_it_was_quoted_against() {

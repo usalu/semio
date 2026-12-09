@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-supervisor"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The supervision rules of the replica daemon: boot limits, stall and restart decisions, restart jitter, run history and sealed code snapshots"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-supervisor"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-replica-sidecars = { path = "../../../🧷️sidecars/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+serde_json = { workspace = true }

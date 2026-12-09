@@ -27,9 +27,9 @@ type AffineMeasure = { readonly volume: number; readonly centerOfMass: Vec3; rea
 type AffineKernelOps<S> = { readonly close?: () => Promise<void>; readonly make: (solid: AffineSolid) => Promise<S>; readonly apply: (shape: S, step: AffineStep) => Promise<S>; readonly measure: (shape: S) => Promise<AffineMeasure> };
 
 /** 🧠️ The CAD runtime's own path: the Rust `BrepKernel` over the `brep_invoke` wire (`invokeBrep`, Semio session wasm). */
-async function semioAffineOps(fixture: AffineFixture): Promise<AffineKernelOps<string>> {
+async function semioAffineOps(fixture: AffineFixture,openSession:SemioTestDependencies["openSession"]): Promise<AffineKernelOps<string>> {
   const { SemioGeometrySession } = await import("@semio-tech/s-spatial-kernel-semio-session-ts");
-  const session = new SemioGeometrySession();
+  const session = new SemioGeometrySession(openSession);
   const invokeBrep = session.invoke.bind(session);
   const handle = async (method: string, args: Record<string, unknown>) => (await invokeBrep<{ readonly handle: string }>(method, args)).handle;
   return {
@@ -170,14 +170,15 @@ async function openCascadeAffineOps(): Promise<AffineKernelOps<object>> {
 }
 
 export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, dependencies: SemioTestDependencies, source: TestSource): Promise<void> {
-  const { SemioBrepKernel } = dependencies;
+  const { SemioBrepKernel,openSession } = dependencies;
+  const {SemioGeometrySession}=await import("@semio-tech/s-spatial-kernel-semio-session-ts");
 
   const { beforeEach, describe, expect, it } = vitest;
   const { bootstrapCadModules } = await import("@semio-tech/cad-cad-ts/standards/1/subsets/any/editor/engine/runtime");
   bootstrapCadModules();
 
   describe("@semio-tech/cad-js/spatial-kernel/semio", () => {
-    const kernel = new SemioBrepKernel();
+    const kernel = new SemioBrepKernel(new SemioGeometrySession(openSession));
 
     beforeEach(async () => {
       await kernel.resetDerivedPipelineForTest();
@@ -258,13 +259,13 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
 
     it("the semio brep kernel answers every affine-transform vector and refuses every degenerate one", async () => {
       const fixture = await affineFixture(source);
-      const ops = await semioAffineOps(fixture);
+      const ops = await semioAffineOps(fixture,openSession);
       try { expect(await affineDisagreements(fixture, ops)).toEqual([]); } finally { await ops.close?.(); }
     }, 30_000);
 
     it("a retained session closes in time slices, not with one timer round trip per close step", async () => {
       const { SemioGeometrySession } = await import("@semio-tech/s-spatial-kernel-semio-session-ts");
-      const session = new SemioGeometrySession();
+      const session = new SemioGeometrySession(openSession);
       const { handle } = await session.invoke<{ readonly handle: string }>("box", { width: 2, depth: 3, height: 4 });
       await session.invoke("tessellate", { shape: handle, tolerance: 0.1 });
       const realSetTimeout = globalThis.setTimeout;

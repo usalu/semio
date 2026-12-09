@@ -2,27 +2,37 @@ import {createHash} from "node:crypto";
 import {mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve,sep} from "node:path";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {runProbe} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {runToolSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {errorTextsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {manifestClosureV1} from "../🧮️manifest-closure/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=schema.definitions.Policy.const;
 const sha256=(value:string|Uint8Array)=>createHash("sha256").update(value).digest("hex");
-const fill=(text:{en:string;de:string},values:Record<string,string|number>)=>[text.en,text.de].map(row=>row.replace(/\{(\w+)\}/gu,(_all,name:string)=>String(values[name]))).join(" | ");
+const render=(row:string,values:Record<string,string|number>)=>row.replace(/\{(\w+)\}/gu,(_all,name:string)=>String(values[name]));
+const fill=(text:{en:string;de:string},values:Record<string,string|number>)=>[text.en,text.de].map(row=>render(row,values)).join(" | ");
+
+/** 🚫️ The typed refusal of an unreadable Cargo manifest: a boundary renders `texts` in the chosen language and exits non-zero.
+ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🧬️schema/🔣️.json TypedRefusals */
+export class CargoManifestRefusedV1 extends Error{
+ readonly texts:Readonly<{en:string;de:string}>;
+ constructor(texts:Readonly<{en:string;de:string}>){super(texts.en);this.name="CargoManifestRefused";this.texts=texts;}
+}
 const posix=(path:string)=>path.split(sep).join("/");
 
 /** 🔌️ The one way the gate asks Cargo: arguments, working directory and cancellation in, exit status and diagnostics out. */
 export type CargoManifestPortV1=(args:readonly string[],cwd:string,signal?:AbortSignal)=>Promise<Readonly<{status:number|null;stderr:string}>>;
 /** 🚧️ The verdict of one gate run: `unchanged` when the stamp matched and Cargo was not asked, `skipped` when the command has no Cargo work. */
-export type CargoManifestGateOutcomeV1=Readonly<{state:"skipped"|"unchanged"|"passed"|"failed";attempts:number;manifest?:string;message?:string;text?:string}>;
+export type CargoManifestGateOutcomeV1=Readonly<{state:"skipped"|"unchanged"|"passed"|"failed";attempts:number;manifest?:string;message?:string;text?:string;texts?:Readonly<{en:string;de:string}>}>;
 /** 🎛️ Everything the gate reads: the repository root, the invocation arguments, an optional Cargo port, sleep (settle pause) and progress sink. */
 export type CargoManifestGateOptionsV1=Readonly<{root:string;args:readonly string[];environment?:NodeJS.ProcessEnv;signal?:AbortSignal;write?:(line:string)=>void;port?:CargoManifestPortV1;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;stateRoot?:string}>;
 
-/** 🔨️ The default port: Cargo through the repository tooling provider, output captured, never inherited. */
+/** 🔨️ The default port: Cargo through the tool registry, output captured, never inherited. It never loads a script provider, so the gate runs inside every command closure, including the minimal pinned one that carries no provider module. */
 export const repositoryCargoManifestPortV1=(environment:NodeJS.ProcessEnv=process.env):CargoManifestPortV1=>async(args,cwd,signal)=>{
  signal?.throwIfAborted();
- const result=runProbe("cargo",[...args],{cwd,env:environment,budgetMs:policy.budgetMilliseconds});
+ const result=runToolSyncV1("cargo",[...args],{cwd,env:environment,encoding:"utf8",timeout:policy.budgetMilliseconds,killSignal:"SIGKILL"});
+ if(result.error)throw result.error;
  return {status:result.status,stderr:result.stderr};
 };
 
@@ -62,7 +72,7 @@ async function checkV1(options:CargoManifestGateOptionsV1,workspaces:readonly st
  for(const workspace of workspaces){
   let result:Awaited<ReturnType<CargoManifestPortV1>>;
   try{result=await port([...policy.cargo,"--manifest-path",resolve(options.root,workspace)],options.root,options.signal);}
-  catch(error){if(options.signal?.aborted)throw error;return {manifest:workspace,message:String((error as Error).message??error).slice(0,policy.maximumMessageCharacters),unavailable:true};}
+  catch(error){if(options.signal?.aborted)throw error;return {manifest:workspace,message:errorTextsV1(error).slice(0,policy.maximumMessageCharacters),unavailable:true};}
   if(result.status!==0){const message=result.stderr.trim().slice(0,policy.maximumMessageCharacters);return {manifest:offenderV1(options.root,result.stderr,workspace),message:message||"exit status "+String(result.status)};}
  }
  return undefined;
@@ -86,10 +96,10 @@ export async function cargoManifestGateV1(options:CargoManifestGateOptionsV1):Pr
   signal?.throwIfAborted();
   failure=await checkV1(options,current?.workspaces??["Cargo.toml"],port);
   if(failure===undefined){if(current!==undefined)rememberV1(file,root,current.key);write(fill(policy.texts.passed,{}));return {state:"passed",attempts:attempt};}
-  if(attempt<policy.attempts){write(fill(policy.texts.settling,{seconds:policy.settleMilliseconds/1000}));await pause(policy.settleMilliseconds,signal);current=snapshotV1(root)??current;}
+  if(attempt<policy.attempts){write(fill(policy.texts.settling,{seconds:policy.settleMilliseconds/1000,manifest:failure.manifest,message:failure.message}));await pause(policy.settleMilliseconds,signal);current=snapshotV1(root)??current;}
   else{
-   const text=fill(failure.unavailable?policy.texts.unavailable:policy.texts.failed,{manifest:failure.manifest,message:failure.message});
-   return {state:"failed",attempts:attempt,manifest:failure.manifest,message:failure.message,text};
+   const row=failure.unavailable?policy.texts.unavailable:policy.texts.failed,values={manifest:failure.manifest,message:failure.message},text=fill(row,values);
+   return {state:"failed",attempts:attempt,manifest:failure.manifest,message:failure.message,text,texts:Object.freeze({en:render(row.en,values),de:render(row.de,values)})};
   }
  }
  throw Error("unreachable");

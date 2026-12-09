@@ -1,6 +1,0 @@
-[
- {"reason":"compiler-artifact","target":{"name":"semio-os-run","kind":["bin"]},"executable":"C:/build/semio-os-run.exe"},
- {"reason":"compiler-artifact","target":{"name":"other","kind":["bin"]},"executable":"C:/build/other.exe"},
- {"reason":"compiler-artifact","target":{"name":"semio-os-run","kind":["lib"]},"executable":"C:/build/lib.exe"},
- {"reason":"compiler-artifact","target":{"name":"semio-os-run","kind":["bin"]},"executable":"relative.exe"}
-]

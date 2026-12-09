@@ -1,0 +1,17 @@
+{
+  "norm": "en1994",
+  "app": "editor",
+  "defaultMode": "beams",
+  "devices": ["desktop", "mobile", "tablet"],
+  "windows": ["outliner", "properties", "viewport", "diagrams", "checks", "composite", "studs", "slab"],
+  "modes": [
+    { "id": "beams", "label": { "en": "Beams", "de": "Träger" }, "primary": "composite", "desktopWindows": ["outliner", "properties", "composite", "viewport", "diagrams", "checks"] },
+    { "id": "shear-connection", "label": { "en": "Shear connection", "de": "Verdübelung" }, "primary": "studs", "desktopWindows": ["outliner", "properties", "studs", "checks", "diagrams", "composite", "viewport"] },
+    { "id": "slabs", "label": { "en": "Slabs", "de": "Decken" }, "primary": "slab", "desktopWindows": ["outliner", "properties", "slab", "checks", "diagrams", "viewport"] }
+  ],
+  "signatureWindows": [
+    { "id": "norm-en1994-composite", "bodyKey": "norm.en1994.play.composite", "label": { "en": "Composite section", "de": "Verbundquerschnitt" }, "diagramKeys": ["composite-section", "stress-blocks"], "commands": ["setField", "setFields"] },
+    { "id": "norm-en1994-studs", "bodyKey": "norm.en1994.play.studs", "label": { "en": "Stud layout", "de": "Dübelanordnung" }, "diagramKeys": ["stud-layout", "partial-connection"], "commands": ["setField", "setFields", "insertItem", "removeItem"] },
+    { "id": "norm-en1994-slab", "bodyKey": "norm.en1994.play.slab", "label": { "en": "Composite slab", "de": "Verbunddecke" }, "diagramKeys": ["slab-span"], "commands": ["setField", "setFields"] }
+  ]
+}

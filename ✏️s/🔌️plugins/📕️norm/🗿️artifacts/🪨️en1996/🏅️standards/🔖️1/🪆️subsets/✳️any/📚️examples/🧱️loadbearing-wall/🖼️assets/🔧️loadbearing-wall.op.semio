@@ -1,2 +1,5 @@
 semio norm.en1996.op v1
-edit reuse started="0" actor=example
+# loadbearing-wall: lower and thicken the wall and raise the imposed load of the ultimate case
+{"ChangeWallHeight":{"id":"wall-north","newHeightM":2.5}}
+{"ChangeWallThickness":{"id":"wall-north","newThicknessM":0.49}}
+{"ChangeQKImposed":{"wallId":"wall-north","id":"ulsinz","newQKImposedPa":2500.0}}

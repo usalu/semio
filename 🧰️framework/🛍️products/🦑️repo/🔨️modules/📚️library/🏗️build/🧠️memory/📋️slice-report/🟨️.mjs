@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{execFile}from"node:child_process";
 import{mkdirSync}from"node:fs";
@@ -89,7 +90,7 @@ export async function sliceReadWaitStepV1(id,run,detail={}){
  * @see ./🧬️schema/🔣️.json */
 export function openSliceReadStepV1(id,detail={},diagnostics){
  const interned=readSliceReportSourceV1("caches")?.interned,row={id,startedMs:performance.now(),progressMs:performance.now(),progressSign:"",internedStart:Number.isSafeInteger(interned)?interned:0,detail,diagnostics,boundMilliseconds:detail.boundMilliseconds??STEPS.steps[id]?.boundMilliseconds};
- if(row.boundMilliseconds===undefined)throw Error("Declared slice read step required: "+id);
+ if(row.boundMilliseconds===undefined)throw refuseBuildV1("invalid","memory.declared-slice-read-step-required",{id:String(id)});
  steps.push(row);movedAt=performance.now();
  return()=>{const at=steps.lastIndexOf(row);if(at>=0){steps.splice(at,1);movedAt=performance.now();}};
 }
@@ -110,9 +111,11 @@ export function describeSliceReadStepV1(now=performance.now()){
    if(Number.isSafeInteger(checks)&&checks>(row.completedOwnerChecks??0))row.completedOwnerChecks=checks;
    const verified=discovery?.verifiedMemoRows;
    if(Number.isSafeInteger(verified)&&verified>(row.verifiedMemoRows??0))row.verifiedMemoRows=verified;
-   for(const key of ["checkpointRestoredOwners","memoizedOwners","discoveredOwners"]){
-    const count=discovery?.[key];
-    if(Number.isSafeInteger(count)&&count>=0)row[key]=Math.max(count,row[key]??0);
+   for(const key of ["checkpointRestoredOwners","checkpointDeclinedFlushes","checkpointFailedFlushes","checkpointWrittenFlushes","checkpointPendingOwners","memoizedOwners","discoveredOwners"]){
+    for(const source of key.startsWith("checkpoint")&&key!=="checkpointRestoredOwners"?[sample?.active,...Array.isArray(completed)?completed:[]]:[discovery]){
+     const count=source?.[key];
+     if(Number.isSafeInteger(count)&&count>=0)row[key]=key==="checkpointPendingOwners"?count:Math.max(count,row[key]??0);
+    }
    }
    const named=sample?.active?.phase;if(typeof named==="string"&&STEPS.inventoryPhases[named]!==undefined)row.phaseName=named;
    const note=sample?.note;if(typeof note?.en==="string"&&typeof note?.de==="string")row.note={en:note.en.slice(0,480),de:note.de.slice(0,480)};
@@ -130,11 +133,14 @@ export function describeSliceReadStepV1(now=performance.now()){
  const ownerChecks=language=>row.completedOwnerChecks===undefined?"":" ("+fill(STEPS.inventoryOwnerChecks[language],{rows:row.completedOwnerChecks})+")";
  const memoChecks=language=>row.verifiedMemoRows===undefined?"":" ("+fill(STEPS.inventoryMemoChecks[language],{rows:row.verifiedMemoRows})+")";
  const checkpointRestores=language=>row.checkpointRestoredOwners===undefined?"":" ("+fill(STEPS.inventoryCheckpointRestored[language],{rows:row.checkpointRestoredOwners})+")";
+ const checkpointWrites=language=>row.checkpointWrittenFlushes===undefined?"":" ("+fill(STEPS.inventoryCheckpointWritten[language],{written:row.checkpointWrittenFlushes,pending:row.checkpointPendingOwners??0})+")";
+ const checkpointDeclines=language=>!row.checkpointDeclinedFlushes?"":" ("+fill(STEPS.inventoryCheckpointDeclined[language],{rows:row.checkpointDeclinedFlushes})+")";
+ const checkpointFailures=language=>!row.checkpointFailedFlushes?"":" ("+fill(STEPS.inventoryCheckpointFailed[language],{rows:row.checkpointFailedFlushes})+")";
  const ownerSources=language=>row.memoizedOwners===undefined||row.discoveredOwners===undefined?"":" ("+fill(STEPS.inventoryOwnerSources[language],{memo:row.memoizedOwners,discovered:row.discoveredOwners})+")";
  const admittedOwners=language=>row.admittedOwners===undefined?"":" ("+fill(STEPS.inventoryAdmittedOwners[language],{rows:row.admittedOwners})+")";
  const followed=language=>row.note===undefined?"":" ["+row.note[language]+"]";
  const named=language=>row.phaseName===undefined?"":": "+STEPS.inventoryPhases[row.phaseName][language];
- const text=language=>fill(spec[language],fields)+named(language)+factsVerified(language)+observations(language)+ownerChecks(language)+memoChecks(language)+checkpointRestores(language)+ownerSources(language)+admittedOwners(language)+followed(language);
+ const text=language=>fill(spec[language],fields)+named(language)+factsVerified(language)+observations(language)+ownerChecks(language)+memoChecks(language)+checkpointRestores(language)+checkpointWrites(language)+checkpointDeclines(language)+checkpointFailures(language)+ownerSources(language)+admittedOwners(language)+followed(language);
  return{id:row.id,phase:text("en")+" / "+text("de"),done:seconds,total:bound};
 }
 

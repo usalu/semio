@@ -1,6 +1,6 @@
 /** 🔐️ File access consent of the long-lived roles: macOS gives the right to read the Documents, Desktop and Downloads folders of a user to one identity, once per machine; this module says which checkouts need it, which identity it is given to, probes it without ever blocking, and keeps the receipts `repo preflight` reads. */
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {fork} from "node:child_process";
+import {fork,spawn} from "node:child_process";
 import {createHash} from "node:crypto";
 import {mkdirSync,readdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {lstat,readdir} from "node:fs/promises";
@@ -8,6 +8,7 @@ import {homedir,uptime} from "node:os";
 import {isAbsolute,join,relative,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import consentSchema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const launcherFiles=consentSchema.definitions.LauncherFiles.const;
 
@@ -110,6 +111,28 @@ export async function probeConsentV1(root,{platform=process.platform,home=homedi
  try{return await Promise.race([listing,limitation]);}finally{clearTimeout(timer);}
 }
 
+/** 🧱️ Asks the kernel the question that blocks behind a pending consent dialog, in a throwaway child (`access` for reading and writing, which is what compilers and package managers ask first; `stat`, `open` and a listing keep answering at once, so `probeConsentV1` cannot see it): a child that has not answered within `timeoutMilliseconds` is `waiting` (it is killed and never awaited, it may stay parked until the dialog is answered), any answer is `ok` because a refused read is no consent problem here, a checkout that needs no consent is `unprotected` and is not touched. */
+export function probeAccessBlockV1(root,{platform=process.platform,home=homedir(),timeoutMilliseconds=5000,spawn:start=spawn,executable="/bin/sh"}={}){
+ const folder=protectedFolderOfV1(root,{platform,home});
+ if(folder===undefined)return Promise.resolve({state:"unprotected",folder:""});
+ return new Promise(done=>{
+  let child,timer,settled=false;
+  const finish=state=>{if(settled)return;settled=true;clearTimeout(timer);if(state==="waiting")try{child?.kill?.("SIGKILL");}catch{}try{child?.unref?.();}catch{}done(state==="waiting"?{state,folder,error:"no answer",place:root}:{state,folder});};
+  try{child=start(executable,["-c",'[ -r "$1" ] && [ -w "$1" ]',"sh",root],{stdio:"ignore",detached:platform!=="win32",windowsHide:true});}catch{finish("ok");return;}
+  child.once("exit",()=>finish("ok"));child.once("error",()=>finish("ok"));
+  timer=setTimeout(()=>finish("waiting"),timeoutMilliseconds);
+ });
+}
+
+/** 🩺️ The consent probe of a command that already runs: the reading probe (`probeConsentV1`) and the blocking-call probe (`probeAccessBlockV1`) run side by side, a refusal or a wait of either is the answer (the reading probe wins), everything else is `ok`; a checkout that needs no consent is `unprotected`. */
+export async function probeStallConsentV1(root,{platform=process.platform,home=homedir(),timeoutMilliseconds=5000,probe=probeConsentV1,access=probeAccessBlockV1}={}){
+ const folder=protectedFolderOfV1(root,{platform,home});
+ if(folder===undefined)return{state:"unprotected",folder:""};
+ const [listing,blocking]=await Promise.all([probe(root,{platform,home,timeoutMilliseconds}),access(root,{platform,home,timeoutMilliseconds})]);
+ if(listing.state==="denied"||listing.state==="waiting")return listing;
+ return blocking.state==="waiting"?blocking:{state:"ok",folder};
+}
+
 const shaped=value=>value!==null&&typeof value==="object"&&value.version===1&&typeof value.role==="string"&&ROLE_V1.test(value.role)&&Number.isInteger(value.pid)&&value.pid>0&&STATES_V1.includes(value.state)&&typeof value.root==="string"&&value.root.length>0&&typeof value.folder==="string"&&typeof value.identity==="string"&&Number.isInteger(value.at)&&value.at>=0&&(value.error===undefined||typeof value.error==="string")&&(value.launcherSha256===undefined||/^[0-9a-f]{64}$/u.test(value.launcherSha256))&&(value.place===undefined||typeof value.place==="string")&&(value.route===undefined||ROUTES_V1.includes(value.route))&&(value.ppid===undefined||Number.isInteger(value.ppid)&&value.ppid>=0)&&Object.keys(value).every(key=>["version","role","pid","state","root","folder","identity","at","error","launcherSha256","place","route","ppid"].includes(key));
 
 /** 📛️ The diagnostic receipt filename for one role. */
@@ -117,7 +140,7 @@ export const accessReceiptFileNameV1=role=>role==="launcher"?launcherFiles.recei
 
 /** ✍️ Writes the receipt of one role atomically below `directory` (owner only); a receipt that does not fit `🧬️schema` is refused and nothing is written. */
 export function writeAccessReceiptV1(directory,receipt){
- if(!shaped(receipt))throw Error("Declared access receipt required: "+JSON.stringify(receipt)+"\nErklärter Zugriffsbeleg erforderlich");
+ if(!shaped(receipt))throw refuseBuildV1("invalid","resident.declared-access-receipt-required",{detail:JSON.stringify(receipt)});
  mkdirSync(directory,{recursive:true,mode:0o700});
  const file=join(directory,accessReceiptFileNameV1(receipt.role)),temporary=file+"."+process.pid+".tmp";
  try{writeFileSync(temporary,JSON.stringify(receipt),{mode:0o600});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
@@ -139,7 +162,7 @@ export function accessReceiptsLackingV1(receipts,{now=Date.now(),maximumAgeMilli
 
 /** 🙋️ The typed refusal of a probe that found no access: code `consent` (exit status 4, the consent code of the provision script), the message key and its fields; a probe that found access is no refusal. */
 export function consentRefusalV1(probe,{root,identity}){
- if(probe.state!=="denied"&&probe.state!=="waiting")throw Error("A denied or waiting probe is required\nEine verweigerte oder wartende Prüfung ist erforderlich");
+ if(probe.state!=="denied"&&probe.state!=="waiting")throw refuseBuildV1("invalid","resident.a-denied-or-waiting-probe-is-required");
  return{code:"consent",key:probe.state==="denied"?"consent-denied":"consent-waiting",fields:{folder:probe.folder,root,place:probe.place??root,identity:identity?.path??"repo"},retry:"later"};
 }
 
@@ -168,7 +191,7 @@ export function launcherConsentedV1(root,options={}){return launcherStateV1(root
 /** ✍️ Writes the marker after the launcher listed the checkout (run by the probe job under the launcher identity). */
 export function writeLauncherMarkerV1(root,{platform=process.platform,home=homedir(),environment=process.env,digest=launcherDigestV1,now=Date.now}={}){
  const identity=consentIdentityV1({platform,home,environment}),sha256=identity&&digest(identity.path);
- if(sha256===undefined)throw Error("The launcher is not readable\nDer Launcher ist nicht lesbar");
+ if(sha256===undefined)throw refuseBuildV1("invalid","resident.the-launcher-is-not-readable");
  const file=launcherMarkerPathV1(root,{platform,home,environment}),temporary=file+"."+process.pid+".tmp";
  mkdirSync(join(file,".."),{recursive:true,mode:0o700});
  writeFileSync(temporary,JSON.stringify({version:1,sha256,root,at:now()}),{mode:0o600});renameSync(temporary,file);

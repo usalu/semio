@@ -1,4 +1,5 @@
 import {spawn} from "node:child_process";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🔑 Reads the registered Rust scheduler identity and drains the process on cancellation. */
 export async function nativeCommandKeyV1(executable:string,cwd:string,nonce:string,args:readonly string[],environment:NodeJS.ProcessEnv,signal?:AbortSignal):Promise<string>{
@@ -21,11 +22,11 @@ export async function nativeCommandKeyV1(executable:string,cwd:string,nonce:stri
   if(signal?.aborted)cancel();
   const code=await closed;
   signal?.throwIfAborted();
-  if(code!==0||bytes>8192)throw Error("Scheduler directory fingerprint failed / Verzeichnisfingerabdruck fehlgeschlagen");
+  if(code!==0||bytes>8192)throw refuseBuildV1("failed","invocation.scheduler-directory-fingerprint-failed");
   const result=JSON.parse(Buffer.concat(chunks).toString("utf8"));
   if(typeof result.key!=="string"||!/#(?:[0-9a-f]{64})$/u.test(result.key)||
    typeof result.fingerprint!=="string"||!(/^[0-9a-f]{64}$/u.test(result.fingerprint)||result.fingerprint==="unbounded:"+nonce||result.fingerprint==="unreadable:"+nonce)){
-   throw Error("Invalid scheduler directory fingerprint / Ungültiger Verzeichnisfingerabdruck");
+   throw refuseBuildV1("invalid","invocation.invalid-scheduler-directory-fingerprint");
   }
   return result.key;
  }finally{signal?.removeEventListener("abort",cancel);}

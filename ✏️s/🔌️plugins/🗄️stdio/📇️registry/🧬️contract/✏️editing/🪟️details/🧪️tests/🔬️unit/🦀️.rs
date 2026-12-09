@@ -30,3 +30,5 @@ include!("🌳️collection-and-table-laws/🦀️.rs");
 include!("🧬️schema-template-laws/🦀️.rs");
 
 include!("🔀️union-source-and-window-laws/🦀️.rs");
+
+include!("🪟️window-kind-laws/🦀️.rs");

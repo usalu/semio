@@ -16,7 +16,7 @@ test("the second planning of the same sealed index is O(1): the same object, no 
 });
 test("another unit, other bytes or another snapshot never reuse a verdict",async()=>{
  const{sealedSdkIndexV1,sdkIndexCopyBytesV1}=await plan(),bytes=bytesOf(300),a=sealedSdkIndexV1(bytes,snapshot);let steps=0;await sdkIndexCopyBytesV1(a,4096,()=>{},async()=>{steps++;});const other=await sdkIndexCopyBytesV1(a,65536,()=>{},async()=>{steps++;});expect(other).toEqual(reference(a,65536));
- expect(()=>sealedSdkIndexV1(bytes,"b".repeat(64))).toThrow("Exact planned sealed SDK index required");expect(()=>sealedSdkIndexV1(Buffer.from(bytes.toString().replace("\n"," \n")),snapshot)).toThrow("Exact planned sealed SDK index required");
+ expect(()=>sealedSdkIndexV1(bytes,"b".repeat(64))).toThrow("exact-planned-sealed-sdk-index-required");expect(()=>sealedSdkIndexV1(Buffer.from(bytes.toString().replace("\n"," \n")),snapshot)).toThrow("exact-planned-sealed-sdk-index-required");
  const changed=bytesOf(301);expect(sealedSdkIndexV1(changed,snapshot)).not.toBe(a);
 });
 test("a cancelled check stops the walk and is not remembered",async()=>{

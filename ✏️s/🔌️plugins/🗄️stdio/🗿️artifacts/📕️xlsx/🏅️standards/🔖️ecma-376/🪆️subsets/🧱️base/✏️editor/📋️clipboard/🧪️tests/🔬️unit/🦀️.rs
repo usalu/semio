@@ -113,18 +113,19 @@ fn creation_matches_the_independent_array_in_both_profiles() {
     use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::stamp_workbook_namespaces;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️array-creation/🔣️.json")).unwrap();
-    let action = main::definition().actions.into_iter().find(|action| action.id == "create-array-formula").unwrap();
+    let definition = create_xlsx_editor();
+    let action = definition.commands.iter().find(|command| command.id == main::CREATE_ARRAY_FORMULA).unwrap();
     assert!(!action.in_palette);
     let args = DslValue::Object([
         ("sheetName".into(), DslValue::String(fixture["worksheet"].as_str().unwrap().into())),
         ("range".into(), DslValue::String(fixture["range"].as_str().unwrap().into())),
         ("value".into(), DslValue::String(format!("={}", fixture["formula"].as_str().unwrap()))),
     ].into_iter().collect());
-    let bound = DslValue::Object([
+    let combined = DslValue::Object([
         ("sheetName".into(), DslValue::String(fixture["worksheet"].as_str().unwrap().into())),
         ("value".into(), DslValue::String(format!("{} ={}", fixture["range"].as_str().unwrap(), fixture["formula"].as_str().unwrap()))),
     ].into_iter().collect());
-    assert_eq!(xlsx_cell_command_from_action(&action.id, Some(&bound)).unwrap(), xlsx_cell_command_from_action(&action.id, Some(&args)).unwrap());
+    assert!(xlsx_cell_command_from_action(&action.id, Some(&combined)).is_err(), "the range is its own argument");
     let command = xlsx_cell_command_from_action(&action.id, Some(&args)).unwrap();
     let classified = SnapshotEditingCommand::Native(command.clone());
     assert_eq!(XlsxEditor::command_id(&classified), "create-array-formula");
@@ -483,10 +484,14 @@ async fn worksheet_navigation_selects_the_existing_sheet_and_falls_back_when_sta
     let worksheet_domain = definition.interactions.iter().find(|domain| domain.id == SHEETS_DOMAIN).unwrap();
     assert!(matches!(worksheet_domain.hierarchy, semio_plugin::HierarchyProvider::Topology));
     let outline = worksheet_domain.outline().await;
-    for id in fixture["gridActions"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()) {
-        assert!(definition.window_kinds.iter().find(|window| window.id == grid).unwrap().actions.iter().any(|action| action.id == id));
+    for id in fixture["gridOptions"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()) {
+        assert!(definition.window_kinds.iter().find(|window| window.id == grid).unwrap().actions.iter().any(|action| action.id == id), "{id} is a grid action");
         assert!(!definition.window_kinds.iter().find(|window| window.id == navigator).unwrap().actions.iter().any(|action| action.id == id));
         assert!(!definition.actions.iter().any(|action| action.id == id));
+    }
+    for id in fixture["cellCommands"].as_array().unwrap().iter().chain(fixture["transferCommands"].as_array().unwrap()).map(|id| id.as_str().unwrap()) {
+        assert!(definition.commands.iter().any(|command| command.id == id), "{id} is an app command");
+        assert!(definition.window_kinds.iter().all(|window| window.actions.iter().all(|action| action.id != id)), "{id} is on no window kind");
     }
     let hover = InteractionHoverState::default();
     let peers = semio_plugin::app::PeerPresenceRoot::EMPTY;

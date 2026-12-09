@@ -12,8 +12,9 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
-use crate::modes::view;
-use crate::modes::view::windows::{checks, diagrams, viewport};
+use crate::handcrafted::{Context as HandcraftedContext, Surface};
+use crate::windows::viewport;
+use semio_s_plugin_norm_app_surface::{StandardWindow, StandardWindows};
 use semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot;
 use semio_s_artifact_norm_vdi3805_model::{VDI3805_DIALECT, VDI3805_DOCUMENT_SCHEMA};
 use semio_plugin::{ArtifactView, ArtifactViewer, ConfigView, Fault, NoConfig, NoConfigMutation, NoPresence, NoPresenceMutation, ViewEmit, Viewer};
@@ -33,7 +34,7 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_vdi
 
 semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(Vdi3805ViewBoundedCommandJobFactory, Vdi3805Viewer);
 
-semio_s_plugin_norm_app_surface::norm_viewer_surface!(Vdi3805Viewer, Vdi3805ViewCommand, owner = "norm", variant = "vdi3805", report = |d: &Vdi3805Snapshot| semio_s_artifact_norm_vdi3805_inferences::live::report(d), scene = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_vdi3805_scene::live_scene_of(d, r), diagrams = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("vdi3805", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_vdi3805_scene::diagrams(d, r, focus)).to_vec());
+semio_s_plugin_norm_app_surface::norm_viewer_surface!(Vdi3805Viewer, Vdi3805ViewCommand, owner = "norm", variant = "vdi3805", report = |d: &Vdi3805Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(d, request)), scene = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_vdi3805_scene::live_scene_of(d, r), diagrams = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("vdi3805", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_vdi3805_scene::diagrams(d, r, focus)).to_vec());
 //#endregion 🔖️Command
 
 //#region 🔖️Viewer
@@ -131,14 +132,23 @@ impl ArtifactViewer for Vdi3805Viewer {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
+        match Surface::View.role_of(body_key) {
+            Some(role) => {
+                let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
+                let report = semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request));
+                let picked = interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(crate::handcrafted::VARIANT)).ids.clone();
+                crate::handcrafted::render(role, &HandcraftedContext { surface: Surface::View, document: doc.snapshot, report: &report, picked: &picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) }).map(|built| Some(semio_plugin::built_to_component_tree(built))).map_err(Into::into)
+            }
+            None => semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction),
+        }
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+        let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
         match body_key {
-            viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
-            diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
-            checks::BODY_CHECKS => checks::render(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, checks::BODY_CHECKS), view_state.locale).map(semio_plugin::built_to_component_tree),
+            viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+            key if StandardWindows::viewer("vdi3805").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+            key if Surface::View.role_of(key).is_some() => crate::handcrafted::render(Surface::View.role_of(key).unwrap_or_default(), &HandcraftedContext { surface: Surface::View, document: doc.snapshot, report: &semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request)), picked: &[], locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, key) }).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -147,20 +157,21 @@ impl ArtifactViewer for Vdi3805Viewer {
 
 //#region 🔖️Manifest
 pub fn create_vdi3805_viewer() -> semio_plugin::AppDefinition {
-    Viewer::builder(VDI3805_DIALECT)
+    let workspace = crate::handcrafted::workspace();
+    workspace.register(true);
+    let builder = Viewer::builder(VDI3805_DIALECT);
+    let builder = workspace.mode_definitions().into_iter().fold(builder, |builder, mode| builder.mode_def(mode));
+    let builder = crate::handcrafted::window_definitions(Surface::View).into_iter().fold(builder, |builder, window| builder.window_kind_def(window));
+    let builder = workspace.named_layouts().into_iter().fold(builder, |builder, layout| builder.named_layout(layout));
+    builder
         .document(["semio", "norm", "vdi3805"])
         .interaction(semio_s_plugin_norm_app_surface::viewer_interaction_definition("vdi3805"))
         .utility(semio_s_plugin_norm_app_surface::transform_utility_definition())
         .icon_id("check-circle")
-        .mode_def(view::definition())
-        .default_mode_id(semio_s_plugin_norm_app_surface::MODE_VIEW)
+        .default_mode_id(workspace.default_mode_id())
         .window_kind_def(viewport::definition())
-        .window_kind_def(checks::definition())
-        .window_kind_def(diagrams::definition())
-        .default_layout(view::layout())
-        .named_layout(semio_s_plugin_norm_app_surface::view_named_layout("vdi3805", "desktop"))
-        .named_layout(semio_s_plugin_norm_app_surface::view_named_layout("vdi3805", "mobile"))
-        .named_layout(semio_s_plugin_norm_app_surface::view_named_layout("vdi3805", "tablet"))
+        .window_kind_def(StandardWindows::viewer("vdi3805").definition(StandardWindow::Checks, true))
+        .default_layout(workspace.default_layout())
         .action_with(
             semio_plugin::ActionDefinition::new_catalog("viewportAct", semio_ui_locale::LocalizedLabel::native("Viewport Action", "Viewport-Aktion"), semio_plugin::ActionKind::View).with_args(vec![
                 semio_plugin::ActionArgDef::text("action", semio_ui_locale::LocalizedLabel::native("Action", "Aktion")),
@@ -178,6 +189,9 @@ pub fn create_vdi3805_viewer() -> semio_plugin::AppDefinition {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/🖐️handcrafted/🦀️.rs"]
+mod handcrafted_tests;
 //#endregion 🧪️Tests
 
 //#region 🪢️Mounts
@@ -187,10 +201,12 @@ pub mod config {
     pub mod schema;
 }
 #[path = "."]
-pub mod modes {
-    #[path = "🎭️modes/👁️view/🦀️.rs"]
-    pub mod view;
+pub mod windows {
+    #[path = "🪟️windows/🧊️viewport/🦀️.rs"]
+    pub mod viewport;
 }
+#[path = "../🖐️handcrafted/🦀️.rs"]
+pub mod handcrafted;
 #[path = "."]
 pub mod presence {
     #[path = "👥️presence/🧬️schema/🦀️.rs"]

@@ -3,6 +3,7 @@ import {dirname,isAbsolute,join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {parserTypescriptV1} from "../../🚀️bootstrap/📦️parsers/🟨️.mjs";
 import type {ReadFsV1} from "./🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 declare const Bun:{plugin(options:{name:string;setup(build:any):void}):void;resolveSync(specifier:string,from:string):string};
 
@@ -82,7 +83,7 @@ const resolveHook=(args:{path:string;importer?:string}):{path:string;namespace?:
 
 const loadHook=(args:{path:string}):{contents:string;loader:string}=>{
  const {id,path}=split(args.path),scope=scopes.get(id);
- if(scope===undefined)throw Error("The plan of this module is over: "+path);
+ if(scope===undefined)throw refuseBuildV1("failed","revision.the-plan-of-this-module-is-over",{path:String(path)});
  const text=scope.port.readFileSync(path,"utf8") as string,loader=LOADERS[extensionOf(path)]??"js";
  scope.loaded.add(path);
  if(loader==="json")return{contents:"export default "+JSON.stringify(JSON.parse(text))+";",loader:"js"};

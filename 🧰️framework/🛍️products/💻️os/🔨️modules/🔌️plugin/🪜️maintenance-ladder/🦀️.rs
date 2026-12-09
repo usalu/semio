@@ -677,31 +677,41 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         }
         let cursor = if closing { &mut self.close.close_document_archive_cursor } else { &mut self.maintenance.maintenance_document_archive_cursor };
         *cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
-        let mut active = self.ingest.document_archive_loads.remove(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "recursive document archive retirement authority changed during one bounded step"))?;
+        let mut loads = self.ingest.document_archive_loads.detach();
+        let step = self.drive_document_archive_slot(&mut loads, operation, closing, grant, cx);
+        self.ingest.document_archive_loads = loads;
+        step
+    }
+
+    /// 🧲️ Steps one load where it lives: the registry is detached from the ingest for the turn, so the 25 KiB load is borrowed in place instead of being moved out of and back into its slot on every bounded step.
+    fn drive_document_archive_slot(&mut self, loads: &mut ArtifactFixedRegistry<semio_plugin_document_media::ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>>, operation: u64, closing: bool, grant: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        let empty = RetainedCloneProgress::default();
+        let active = loads.get_mut(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "recursive document archive retirement authority changed during one bounded step"))?;
         if closing && !active.terminal() {
             active.request_terminal(ActiveDocumentArchiveLoadState::Cancelled);
         }
-        let quoted = self.ingest.document_archive_load_demands(&active, closing, grant.maximum_copy_bytes).map_err(plugin_retirement_fault);
+        let quoted = self.ingest.document_archive_load_demands(&*active, closing, grant.maximum_copy_bytes).map_err(plugin_retirement_fault);
         let unfunded_axis = quoted.as_ref().ok().and_then(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(*demand, grant)).map_or("turn admission", |(resource, _, _)| resource);
         let funded = quoted.and_then(|demand| plugin_turn_admitted(demand, grant));
         if !matches!(funded, Ok(true)) {
             if !closing && funded.is_ok() { self.maintenance.archive_stall.starve(unfunded_axis); }
-            self.ingest.document_archive_loads.insert_admitted(operation, active);
             return funded.map(|_| PluginLifecycleStep::Progress(empty)).map_err(Into::into);
         }
         if closing && active.terminal() && active.inputs_are_empty() {
             let demand = active.terminal_removal_demands();
-            if demand.release_bytes != 0 {
-                drop(std::mem::take(&mut active.fault));
+            if let Some(mut owner) = loads.remove(operation) {
+                if demand.release_bytes != 0 {
+                    drop(std::mem::take(&mut owner.fault));
+                }
+                drop(owner);
             }
-            drop(active);
             return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress {
                 copied_bytes: demand.copy_bytes,
                 released_bytes: demand.release_bytes,
                 ..item()
             }));
         }
-        let step=self.ingest.advance_document_archive_load(&mut *self.stores, &mut *self.child_composition, &mut active, grant, cx);
+        let step=self.ingest.advance_document_archive_load(&mut *self.stores, &mut *self.child_composition, &mut *active, grant, cx);
         let step=match step{
             Err(failure) if active.terminal_target.is_none()&&failure.receipt_refusal.is_none()&&failure.context_refusal.is_none()&&failure.work_refusal.is_none() => match &failure.primary{
                 semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Fault(fault)=>{active.request_fault(fault);Ok(PluginLifecycleStep::Progress(failure.effects))}
@@ -709,7 +719,6 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
             },
             step=>step,
         };
-        self.ingest.document_archive_loads.insert_admitted(operation, active);
         step
     }
 }
@@ -1013,7 +1022,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
             if let Some((operation, load)) = self.ingest.document_archive_loads.entry(index) {
                 let demand = self.ingest.document_archive_load_demands(load, false, grant.maximum_copy_bytes);
                 let funded = demand.as_ref().ok().map(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_funds(*demand, grant));
-                lines.push(format!("archive op={operation} state={:?} phase={:?} target={:?} merge={} terminal={} awaits_merge={} replacement={:?} members={} demand={demand:?} funded={funded:?} {}", load.state, load.phase, load.terminal_target, load.merge, load.terminal(), load.awaits_merge(), load.replacement.map(|handle| handle.operation.0), load.archive.as_ref().map_or(0, |archive| archive.members.len()), load.history.as_ref().map_or_else(|| String::from("history[absent]"), |history| history.diagnostic(grant.maximum_copy_bytes))));
+                lines.push(format!("archive op={operation} state={:?} phase={:?} target={:?} merge={} terminal={} awaits_merge={} replacement={:?} members={} demand={demand:?} funded={funded:?} {} {}", load.state, load.phase, load.terminal_target, load.merge, load.terminal(), load.awaits_merge(), load.replacement.map(|handle| handle.operation.0), load.archive.as_ref().map_or(0, |archive| archive.members.len()), load.history.as_ref().map_or_else(|| String::from("history[absent]"), |history| history.diagnostic(grant.maximum_copy_bytes)), load.hydration.as_ref().map_or_else(String::new, |hydration| hydration.diagnostic())));
             }
             if let Some((operation, replacement)) = self.ingest.store_replacement_jobs.entry(index) {
                 let demand = store_replacement_unit_demands::<A, M>(replacement, false, grant.maximum_copy_bytes);

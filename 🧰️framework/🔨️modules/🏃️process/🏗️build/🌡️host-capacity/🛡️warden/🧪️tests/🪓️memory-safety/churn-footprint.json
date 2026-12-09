@@ -1,0 +1,59 @@
+{
+  "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2756,
+    "swapUsedMegabytes": 3868,
+    "swapOutMegabytesPerSecond": 195.51,
+    "compressedMegabytes": 7768,
+    "compressedOwnedMegabytes": 7971,
+    "pressure": "warn",
+    "swapFreeMegabytes": 1252,
+    "swapVolumeFreeMegabytes": 19030,
+    "swapGrowthMegabytesPerMinute": 1956.8,
+    "compressedGrowthMegabytesPerMinute": 4958.4
+  },
+  "subject": {
+    "kind": "granted",
+    "rank": 70,
+    "elapsedSeconds": 100,
+    "suspended": false,
+    "suspendedSeconds": 0,
+    "canSuspend": true,
+    "canCancel": true,
+    "lastResort": true,
+    "growing": true
+  },
+  "cases": [
+    {
+      "name": "large browser over grant",
+      "megabytes": 7420,
+      "grantMegabytes": 3072,
+      "action": "cancel"
+    },
+    {
+      "name": "growing at boundary",
+      "megabytes": 1024,
+      "grantMegabytes": 512,
+      "action": "suspend"
+    },
+    {
+      "name": "growing beyond boundary",
+      "megabytes": 1025,
+      "grantMegabytes": 512,
+      "action": "cancel"
+    },
+    {
+      "name": "critical remains suspendable",
+      "megabytes": 7420,
+      "grantMegabytes": 3072,
+      "capCritical": true,
+      "action": "suspend"
+    },
+    {
+      "name": "within grant remains suspendable",
+      "megabytes": 7420,
+      "grantMegabytes": 8000,
+      "action": "suspend"
+    }
+  ]
+}

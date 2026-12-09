@@ -15,6 +15,7 @@ pub struct Producer {
     pub target: String,
     pub record: String,
     pub declarations: Option<String>,
+    pub managed_declaration: Option<(String, String)>,
 }
 
 fn read_project(path: &Path) -> io::Result<Option<Value>> {
@@ -31,15 +32,19 @@ fn project(scan: &Scan<'_>, path: &Path, rows: &mut BTreeMap<String, Producer>) 
     let (Some(name), Some(targets)) = (document["name"].as_str(),document["targets"].as_object()) else { return Ok(()) };
     let folder = path.parent().unwrap().strip_prefix(&scan.root).map_err(io::Error::other)?;
     for (target, row) in targets {
-        let Some(outputs) = row["metadata"]["semio"]["wasmPackageSourceV1"]["compileOutputs"].as_array() else { continue };
+        let binding = &row["metadata"]["semio"]["wasmPackageSourceV1"];
+        let Some(outputs) = binding["compileOutputs"].as_array() else { continue };
         let record = folder.join(".🧾️store").join(format!("{target}.json"));
         let relative = record.to_str().ok_or_else(|| io::Error::other("Portable WASM publication path required"))?;
         let relative = relative.replace('\\', "/");
         super::parts(&relative)?;
         for item in outputs {
             let Some(specifier) = item["specifier"].as_str() else { continue };
+            let managed_declaration = binding["sourceOwner"].as_str()
+                .zip(item["managedDeclaration"].as_str()).map(|(owner, file)| (owner.to_owned(), file.to_owned()));
             rows.insert(specifier.into(),Producer {
-                target: format!("{name}:{target}"), record: relative.clone(), declarations:item["declarations"].as_str().map(str::to_owned),
+                target: format!("{name}:{target}"), record: relative.clone(),
+                declarations: item["declarations"].as_str().map(str::to_owned), managed_declaration,
             });
         }
     }

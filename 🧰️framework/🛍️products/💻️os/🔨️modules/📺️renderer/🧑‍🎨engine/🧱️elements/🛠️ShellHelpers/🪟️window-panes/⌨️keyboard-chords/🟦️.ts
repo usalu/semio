@@ -123,6 +123,26 @@ export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: strin
   return (event.key === " " ? "space" : event.key.toLowerCase()) === key.toLowerCase();
 }
 
+/** 🛠️ Widgets whose own letter keys (typeahead, value stepping) a bare tool shortcut must not steal; plain buttons, tabs, tree rows and grid cells consume no letters, so a tool key reaches the tool while one of them holds focus. */
+const TOOL_SHORTCUT_TYPEAHEAD_SELECTOR = '[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="slider"],[role="spinbutton"]';
+
+/** 🛠️ True when focus is in a text-editing surface (or mid-composition) or a typeahead/value widget, so a bare tool shortcut must stay out of the way. */
+export function toolShortcutBlockedByFocus(event: { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
+  if (event.isComposing) return true;
+  if (isEditableEventTarget(event.target)) return true;
+  return event.target instanceof Element && event.target.closest(TOOL_SHORTCUT_TYPEAHEAD_SELECTOR) !== null;
+}
+
+/** 🛠️ The mode tool a bare keydown activates: the FIRST declared tool (declaration order of the active mode's tools) whose `keys` chord list matches, or `null` — never while focus blocks it (`toolShortcutBlockedByFocus`) and never for an event carrying a modifier the chord does not declare. Twin fixture: `🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json`. */
+export function resolveToolShortcutIdV1(tools: readonly { readonly id: string; readonly keys?: string | null }[], event: KeyboardEventLike, focusBlocksKey: boolean): string | null {
+  if (focusBlocksKey) return null;
+  for (const tool of tools) {
+    const chords = (tool.keys ?? "").split(",").map((chord) => chord.trim().toLowerCase()).filter((chord) => chord !== "");
+    if (chords.some((chord) => keyboardEventMatchesChord(event, chord))) return tool.id;
+  }
+  return null;
+}
+
 export type KeybindingIntent = { readonly kind: "fire" } | { readonly kind: "open"; readonly actionId: string } | { readonly kind: "execute"; readonly actionId: string; readonly args: Record<string, unknown> };
 
 /**

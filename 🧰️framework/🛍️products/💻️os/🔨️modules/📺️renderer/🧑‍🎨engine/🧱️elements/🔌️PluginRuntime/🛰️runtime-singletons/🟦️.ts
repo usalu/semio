@@ -53,6 +53,17 @@ export function isolatedJobStepsPerSerializedAdmission(stepsPerYield: number): n
   return Math.max(1, stepsPerYield);
 }
 
+/** ⏱️ Wall budget of one serialized Isolated job admission: about two frames of guest steps (the guest bounds each step at 8 ms), so a command turn queued behind the job waits for at most this slice and one step, never for a whole batch of {@link isolatedJobStepsPerSerializedAdmission}. */
+export const ISOLATED_JOB_ADMISSION_WALL_MS = 16;
+
+/** 🤝️ Whether an Isolated job hands its lane back before its batch is spent: a command (a multi-turn Commit or Tick) is queued behind it, or its wall slice is gone. Without this every continuation turn of a queued command waited a whole 32-step batch (about 260 ms), so a 16-turn Commit waited about 4 s behind a re-solve. */
+export function isolatedJobYieldsLane(queuedCommands: number, elapsedMs: number): boolean {
+  return queuedCommands > 0 || elapsedMs >= ISOLATED_JOB_ADMISSION_WALL_MS;
+}
+
+/** 🛤️ An Isolated job's step batches queue on `Background`, below commands (`Interactive`) and UI drains (`UserVisible`): on `Interactive` every next batch out-ranked the drain that renders a just-committed edit, so a FEM inspection edit showed its value only when the background re-solve ended, about 11 s later (ticket 26/11/22, `fem-resolve-latency-2026-12-06.md`). */
+export const ISOLATED_JOB_STEP_LANE = "Background";
+
 /** 🗳️ True on every `stride` Isolated step so fillBuildTick can poll Count without grabbing every admission. */
 export function isolatedJobUiPollEverySteps(step: number, stride = 128): boolean {
   return step > 0 && step % Math.max(1, stride) === 0;

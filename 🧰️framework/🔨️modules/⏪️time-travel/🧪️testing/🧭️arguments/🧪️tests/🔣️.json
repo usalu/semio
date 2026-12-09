@@ -1,0 +1,5 @@
+[
+  {"scenario":"http://localhost:3000/?plugin=old&role=editor&example=House","origin":"http://localhost:3000","variant":"cad","universal":null,"expected":"http://localhost:3000/?plugin=cad&role=editor&example=House"},
+  {"scenario":"http://localhost:3000/workspace?role=editor&plugin=old&plugin=other#history","origin":"http://127.0.0.1:8080","variant":"cad","universal":null,"expected":"http://127.0.0.1:8080/workspace?role=editor&plugin=cad#history"},
+  {"scenario":"http://localhost:3000/workspace?role=editor","origin":"http://127.0.0.1:8080","variant":"cad","universal":"https://example.test/other?plugin=other#stay","expected":"https://example.test/other?plugin=other#stay"}
+]

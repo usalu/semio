@@ -1,0 +1,5 @@
+[
+  {"name": "the runner leads an existing path", "path": ["/usr/bin", "/bin"], "runner": "/store/nextest", "expected": ["/store/nextest", "/usr/bin", "/bin"]},
+  {"name": "a listed runner keeps its place", "path": ["/usr/bin", "/store/nextest"], "runner": "/store/nextest", "expected": ["/usr/bin", "/store/nextest"]},
+  {"name": "an absent path becomes the runner", "path": null, "runner": "/store/nextest", "expected": ["/store/nextest"]}
+]

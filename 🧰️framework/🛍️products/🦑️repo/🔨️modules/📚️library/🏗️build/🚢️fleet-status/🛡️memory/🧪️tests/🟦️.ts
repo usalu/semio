@@ -101,7 +101,7 @@ test.skipIf(!worker||!launcher||!artifact)("public fleet workers uses native mem
    const run=async(native:boolean)=>{
     const env=native?{...base,SEMIO_FLEET_NATIVE_READER:worker,SEMIO_FLEET_NATIVE_MEMORY:"1"}:base;
     const start=performance.now();
-    const child=Bun.spawn([launcher!,"--lang="+language,"fleet","status","--section=workers","--json",...origin?["--origin="+origin]:[]],{env,stdout:"pipe",stderr:"pipe"});
+    const child=Bun.spawn([launcher!,"--language="+language,"fleet","status","--section=workers","--json",...origin?["--origin="+origin]:[]],{env,stdout:"pipe",stderr:"pipe"});
     const [stdout,stderr,exit]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);
     expect(exit,stderr).toBe(0);
     const output=JSON.parse(stdout).sections.workers;

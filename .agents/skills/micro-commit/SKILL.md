@@ -31,7 +31,7 @@ description: >-
 Run **`diff` then `prepare`**. Do not stage. Do not run `micro-commit stage`, `git add`, or `git add -A`.
 
 ```bash
-repo ./📜️script.ts micro-commit diff
+repo micro-commit diff
 ```
 
 Read the diff **silently** (do not paste it to the user). That diff is **only the index**. Unstaged and untracked paths are not part of this commit. If stdout is empty, do not invent bullets and do not stage anything to create a diff — run `prepare` with empty stdin and reply with its error fence.
@@ -39,7 +39,7 @@ Read the diff **silently** (do not paste it to the user). That diff is **only th
 When the diff is non-empty, write 1–8 bullets from **this** diff only — not chat memory. **Cover every staged area** that matters (see below)—the script rejects commits that skip an entire area. **Sort by impact**: highest-impact bullet first, then descending (never alphabetical or file-path order). For each line, choose **whatever single emoji best fits that specific change** (no fixed palette).
 
 ```bash
-repo ./📜️script.ts micro-commit prepare [gc|gp|g.] <<'EOF'
+repo micro-commit prepare [gc|gp|g.] <<'EOF'
 {emoji}{highest-impact change from the diff}
 {emoji}{next change}
 EOF

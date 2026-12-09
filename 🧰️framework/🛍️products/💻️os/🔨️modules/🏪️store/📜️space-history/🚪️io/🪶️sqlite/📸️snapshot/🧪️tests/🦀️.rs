@@ -98,10 +98,10 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
     semio_os_io::io_mechanism::attach_sqlite_snapshot_metadata(&mut independent, &dialect(), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap();
     let independent_bytes = export_sqlite_database(&independent, limits, &mut |_| true).unwrap();
     let export_refusal = async{let original_file_dialect=&dialect();let original_file_input=live.snapshot_ref();let original_file_encoding=encoding;let original_file_limits=limits;let original_file_progress:&mut dyn FnMut(semio_framework_io_sqlite_snapshot::SqliteSnapshotProgress)->bool=&mut |_| true;semio_os_io::testing::with_snapshot_file_decoding(semio_os_io::testing::SnapshotFileCaller{grant:caller_grant(),native_maximum_bytes:1073741824,close_grant:caller_grant(),maximum_close_turns:65536},original_file_limits,original_file_progress,async|sqlite_control,native_owner|semio_os_io::io_mechanism::io_export_sqlite_snapshot(original_file_dialect,original_file_input,original_file_encoding,sqlite_control,native_owner).await).await}.await.unwrap_err();
-    assert_eq!(export_refusal.cause.kind, semio_framework_value::ValueRefusalKind::UnsupportedOwner);
+    assert_eq!(export_refusal.cause.kind(), semio_framework_value::ValueRefusalKind::UnsupportedOwner);
     assert!(export_refusal.diagnostics.is_empty());
     let import_refusal = async{let original_file_dialect=&dialect();let original_file_input=&independent_bytes;let original_file_limits=limits;let original_file_progress:&mut dyn FnMut(semio_framework_io_sqlite_snapshot::SqliteSnapshotProgress)->bool=&mut |_| true;semio_os_io::testing::with_snapshot_file_encoding(semio_os_io::testing::SnapshotFileCaller{grant:caller_grant(),native_maximum_bytes:1073741824,close_grant:caller_grant(),maximum_close_turns:65536},original_file_limits,original_file_progress,async|sqlite_control,native_owner|semio_os_io::io_mechanism::io_import_sqlite_snapshot::<SpaceHistorySnapshot>(original_file_dialect,original_file_input,sqlite_control,native_owner).await).await}.await.unwrap_err();
-    assert_eq!(import_refusal.cause.kind, semio_framework_value::ValueRefusalKind::UnsupportedOwner);
+    assert_eq!(import_refusal.cause.kind(), semio_framework_value::ValueRefusalKind::UnsupportedOwner);
     assert!(import_refusal.diagnostics.is_empty());
     assert_eq!(live.envelope().dialect, expected_envelope_dialect);
     assert_eq!(*live.snapshot_ref(), source);
@@ -159,7 +159,7 @@ fn sqlite_snapshot_framework_space_history_independent_surrogate_renumber_preser
     let codec = codec();
     let changed = oracle::renumber(&database(), f()["identityOffset"].as_i64().unwrap());
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
-        let native = with_original_import(changed.clone(),|input,native_owner|(codec.import)(S_SPACE_HISTORY_SCHEMA, &dialect(), input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),native_owner)).unwrap().value;
+        let native = with_original_import(changed.clone(),|input,native_owner|import_native(&codec,&dialect(),input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),native_owner)).unwrap().value;
         assert_eq!(decode(native), source);
     }
 }
@@ -168,6 +168,26 @@ use semio_os_store_text_io::ArtifactSqliteSnapshotHost;
 /// 🫴️ The full History caller wallet of a law that drives several native operations through one control: one copy turn spans a whole text span, so its copy credit equals its capacity credit.
 fn history_caller_grant()->semio_framework_value::RetainedCloneGrant{semio_framework_value::RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:16777216,maximum_capacity_bytes:16777216,maximum_release_bytes:16777216,maximum_depth:4096}}
 fn caller_grant()->semio_framework_value::RetainedCloneGrant{serde_json::from_str(include_str!("🧫️fixtures/🫴️grant/🔣️.json")).expect("original authored History caller policy")}
+
+type Stage<T>=semio_framework_io_sqlite_snapshot::SqliteStageFailure<T,semio_os_io::control::NativeSnapshotFailure>;
+/// 🧳️ Reduces one retained stage failure to the original native failure its caller observes.
+fn stage_failure<T>(failure:Stage<T>)->semio_os_io::control::NativeSnapshotFailure{
+    use semio_framework_io_sqlite_snapshot::SqliteStageFailure as S;
+    match failure{
+        S::NotStarted(error)=>error.into(),
+        S::Operation(error)=>error,
+        S::WorkSettlement{operation,allocation,..}=>match(operation,allocation){(Err(error),_)=>error,(Ok(_),Some((error,_)))=>error.into(),(Ok(_),None)=>semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original work settlement refused").into()},
+        S::Settlement{operation,refusal,..}=>match operation{Err(error)=>error,Ok(_)=>refusal.into()},
+    }
+}
+/// 🫴️ Joins one receiving turn with the output slot it filled.
+fn received<T>(turn:semio_framework_value::RetainedWorkOutcome<(),Stage<()>>,out:Option<Result<T,Stage<T>>>)->Result<T,semio_os_io::control::NativeSnapshotFailure>{
+    match turn.result{Err(failure)=>Err(stage_failure(failure)),Ok(())=>match out.expect("original receiving slot filled"){Ok(value)=>Ok(value),Err(failure)=>Err(stage_failure(failure))}}
+}
+fn decode_native(payload:&semio_os_io::IoPayload,control:&mut SqliteSnapshotControl<'_>,owner:&mut semio_os_io::control::NativeSnapshotDecodeOwner<'_,'_>)->Result<SpaceHistorySnapshot,semio_framework_value::ValueError>{let mut out=None;let turn=<SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::decode_sqlite_snapshot_native(payload,control,owner,&mut out);received(turn,out).map_err(|failure|failure.to_value_error())}
+fn encode_native(source:&SpaceHistorySnapshot,encoding:SnapshotEncoding,control:&mut SqliteSnapshotControl<'_>,owner:&mut semio_os_io::control::NativeSnapshotEncodeOwner<'_,'_>)->Result<semio_os_io::IoPayload,semio_framework_value::ValueError>{let mut out=None;let turn=<SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::encode_sqlite_snapshot_native(source,encoding,control,owner,&mut out);received(turn,out).map_err(|failure|failure.to_value_error())}
+fn export_native(codec:&semio_os_store_text_io::ArtifactSqliteSnapshotCodec,dialect:&semio_framework_artifact_reference::ArtifactDialect,native:&semio_os_io::IoPayload,control:&mut SqliteSnapshotControl<'_>,owner:&mut semio_os_io::control::NativeSnapshotDecodeOwner<'_,'_>)->semio_framework_io_schema::IoResult<SqliteDatabase>{let mut out=None;let turn=(codec.export)(S_SPACE_HISTORY_SCHEMA,dialect,native,&mut out,control,owner);match turn.result{Err(failure)=>Err(semio_framework_io_schema::IoError::from_native_snapshot_failure(failure)),Ok(())=>out.expect("original export slot filled")}}
+fn import_native(codec:&semio_os_store_text_io::ArtifactSqliteSnapshotCodec,dialect:&semio_framework_artifact_reference::ArtifactDialect,input:&mut Option<SqliteDatabase>,encoding:SnapshotEncoding,control:&mut SqliteSnapshotControl<'_>,owner:&mut semio_os_io::control::NativeSnapshotEncodeOwner<'_,'_>)->semio_framework_io_schema::IoResult<semio_os_io::IoPayload>{let mut out=None;let turn=(codec.import)(S_SPACE_HISTORY_SCHEMA,dialect,input,encoding,&mut out,control,owner);match turn.result{Err(failure)=>Err(semio_framework_io_schema::IoError::from_native_snapshot_failure(failure)),Ok(())=>out.expect("original import slot filled")}}
 /// 🫴️ Installs and drains one actual caller recipient for each independent decode fixture operation.
 fn with_original_decode<T>(operation:impl FnOnce(&mut semio_os_io::control::NativeSnapshotDecodeOwner<'_,'_>)->T)->T{let mut recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();let mut progress=|event:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|{assert!(event.owned_bytes<=1<<30&&(event.total==0||event.completed<=event.total));true};let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1<<30,&mut progress);native.install_retirement_recipient(&mut recipient).unwrap();let mut owner=semio_os_io::control::NativeSnapshotDecodeOwner::new(&mut native,caller_grant());let output=operation(&mut owner);drop(owner);close_native_history_recipient(&mut native);drop(native);assert!(!recipient.has_owner());output}
 /// 🫴️ Installs and drains one actual caller recipient for each independent encode fixture operation.
@@ -178,7 +198,7 @@ fn with_original_import<T>(database:SqliteDatabase,operation:impl FnOnce(&mut Op
  with_original_encode(|native|{
   let mut input=semio_framework_value::retirement::controlled::ControlledRetirement::new(Some(database)).unwrap_or_else(|_|panic!("SQL fixture supports original retirement"));
   let result=operation(input.original_mut().unwrap(),native);
-  for _ in 0..100000{if input.terminal_is_empty(){break}let grant=native.remaining_grant();let capacity=input.next_capacity_byte_demand(grant.maximum_copy_bytes).unwrap();native.native().checkpoint().unwrap();native.native().charge(capacity).unwrap();let step=input.step(grant).unwrap();let progress=step.progress();assert!(progress.fits(grant));native.record_progress(progress).unwrap();assert!(progress!=Default::default()||input.terminal_is_empty(),"original SQL fixture close made no funded progress");}
+  for _ in 0..100000{if input.terminal_is_empty(){break}let grant=native.remaining_grant();let capacity=input.next_capacity_byte_demand(grant.maximum_copy_bytes).unwrap();native.native().checkpoint().unwrap();native.native().charge(capacity).unwrap();let step=semio_framework_value::testing::settled(semio_framework_value::testing::fx(grant,|effect|input.step(grant.maximum_copy_bytes,effect))).result.unwrap();let progress=step.progress();assert!(progress.fits(grant));native.record_progress(progress).unwrap();assert!(progress!=Default::default()||input.terminal_is_empty(),"original SQL fixture close made no funded progress");}
   assert!(input.terminal_is_empty());result
  })
 }
@@ -207,7 +227,7 @@ fn sqlite_snapshot_framework_space_history_json_turns_preserve_original_ceiling_
     observed.install_retirement_recipient(&mut observed_recipient).unwrap();
     let mut sql_accepted = |_| true;
     let mut sql = SqliteSnapshotControl::new(&mut sql_accepted, limits);
-    let output = <SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::encode_sqlite_snapshot_native(&source, SnapshotEncoding::Text, &mut sql, &mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut observed,history_caller_grant())).unwrap();
+    let output = encode_native(&source, SnapshotEncoding::Text, &mut sql, &mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut observed,history_caller_grant())).unwrap();
     let observed_owned = observed.owned_bytes();
     close_encode_history_recipient(&mut observed);
     let semio_os_io::IoPayload::Text(text) = output else { panic!("declared text carrier") };
@@ -226,7 +246,7 @@ fn sqlite_snapshot_framework_space_history_json_turns_preserve_original_ceiling_
         original.charge(3).unwrap();
         let mut sql_accepted = |_| true;
         let mut sql = SqliteSnapshotControl::new(&mut sql_accepted, limits);
-        let result = <SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::encode_sqlite_snapshot_native(&source, SnapshotEncoding::Text, &mut sql, &mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut original,history_caller_grant()));
+        let result = encode_native(&source, SnapshotEncoding::Text, &mut sql, &mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut original,history_caller_grant()));
         assert_eq!(original.maximum_bytes(), maximum);
         assert_eq!(limits.max_allocation_bytes - sql.allocation_remaining_bytes(), original.owned_bytes() - 3);
         if deficit == 0 {
@@ -235,7 +255,7 @@ fn sqlite_snapshot_framework_space_history_json_turns_preserve_original_ceiling_
             assert_eq!(original.owned_bytes(), maximum);
             let mut fresh_sql_accepted = |_| true;
             let mut fresh_sql = SqliteSnapshotControl::new(&mut fresh_sql_accepted, limits);
-            assert!(<SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::encode_sqlite_snapshot_native(&source, SnapshotEncoding::Text, &mut fresh_sql, &mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut original,history_caller_grant())).is_err());
+            assert!(encode_native(&source, SnapshotEncoding::Text, &mut fresh_sql, &mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut original,history_caller_grant())).is_err());
             assert_eq!(original.owned_bytes(), maximum);
         } else {
             assert_eq!(result.unwrap_err().kind, semio_framework_value::ValueRefusalKind::OwnershipLimit);
@@ -303,10 +323,7 @@ fn sqlite_snapshot_framework_space_history_known_unicode_native_frontiers_cancel
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
         let native = payload(&source, encoding);
         let mut decoded_interior = false;
-        let export = with_original_decode(|native_owner|(codec.export)(
-            S_SPACE_HISTORY_SCHEMA,
-            &dialect(),
-            &native,
+        let export = with_original_decode(|native_owner|export_native(&codec,&dialect(),&native,
             &mut SqliteSnapshotControl::new(
                 &mut |event| {
                     if event.phase == SqliteSnapshotPhase::DecodeNative && event.completed > 0 && event.completed < event.total {
@@ -321,10 +338,7 @@ fn sqlite_snapshot_framework_space_history_known_unicode_native_frontiers_cancel
          native_owner));
         assert!(decoded_interior && export.is_err(), "native input must expose known interior Unicode work before typed construction");
         let mut encoded_interior = false;
-        let import = with_original_import(expected.clone(),|input,native_owner|(codec.import)(
-            S_SPACE_HISTORY_SCHEMA,
-            &dialect(),
-            input,
+        let import = with_original_import(expected.clone(),|input,native_owner|import_native(&codec,&dialect(),input,
             encoding,
             &mut SqliteSnapshotControl::new(
                 &mut |event| {
@@ -360,8 +374,8 @@ fn sqlite_snapshot_framework_space_history_erased_both_directions_preserve_all_s
     let expected = database();
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
         let native = payload(&source, encoding);
-        assert_eq!(with_original_decode(|native_owner|(codec.export)(S_SPACE_HISTORY_SCHEMA, &dialect(), &native, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).unwrap().value, expected);
-        let native = with_original_import(expected.clone(),|input,native_owner|(codec.import)(S_SPACE_HISTORY_SCHEMA, &dialect(), input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits),native_owner)).unwrap().value;
+        assert_eq!(with_original_decode(|native_owner|export_native(&codec,&dialect(),&native, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).unwrap().value, expected);
+        let native = with_original_import(expected.clone(),|input,native_owner|import_native(&codec,&dialect(),input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits),native_owner)).unwrap().value;
         assert_eq!(decode(native), source);
     }
 }
@@ -370,7 +384,7 @@ fn sqlite_snapshot_framework_space_history_independent_sql_edit_retains_literal_
     let codec = codec();
     let edited = oracle::edit(&database(), &f());
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
-        let native = with_original_import(edited.clone(),|input,native_owner|(codec.import)(S_SPACE_HISTORY_SCHEMA, &dialect(), input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),native_owner)).unwrap().value;
+        let native = with_original_import(edited.clone(),|input,native_owner|import_native(&codec,&dialect(),input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),native_owner)).unwrap().value;
         let value = decode(native);
         assert!(value.checkpoints.iter().all(|row| row.message == f()["edit"]["value"].as_str().unwrap()));
     }
@@ -386,14 +400,14 @@ fn sqlite_snapshot_framework_space_history_authored_schema_and_exact_semantic_ro
         let native = payload(&source, encoding);
         for maximum in [rows - 1, rows] {
             let limits = SqliteDatabaseLimits { max_rows: maximum, ..SqliteDatabaseLimits::default() };
-            let output = with_original_decode(|native_owner|(codec.export)(S_SPACE_HISTORY_SCHEMA, &dialect(), &native, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner));
-            let input = with_original_import(expected.clone(),|input,native_owner|(codec.import)(S_SPACE_HISTORY_SCHEMA, &dialect(), input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits),native_owner));
+            let output = with_original_decode(|native_owner|export_native(&codec,&dialect(),&native, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner));
+            let input = with_original_import(expected.clone(),|input,native_owner|import_native(&codec,&dialect(),input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits),native_owner));
             assert_eq!(output.is_ok(), maximum == rows);
             assert_eq!(input.is_ok(), maximum == rows);
         }
         let limits = SqliteDatabaseLimits { max_schema_bytes: SQL.len() - 1, ..SqliteDatabaseLimits::default() };
-        assert!(with_original_decode(|native_owner|(codec.export)(S_SPACE_HISTORY_SCHEMA, &dialect(), &native, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).is_err());
-        assert!(with_original_import(expected.clone(),|input,native_owner|(codec.import)(S_SPACE_HISTORY_SCHEMA, &dialect(), input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits),native_owner)).is_err());
+        assert!(with_original_decode(|native_owner|export_native(&codec,&dialect(),&native, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).is_err());
+        assert!(with_original_import(expected.clone(),|input,native_owner|import_native(&codec,&dialect(),input, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits),native_owner)).is_err());
     }
 }
 #[test]
@@ -405,10 +419,7 @@ fn sqlite_snapshot_framework_space_history_all_owned_phases_cancel_and_wrong_dia
         let native = payload(&source, encoding);
         for phase in [SqliteSnapshotPhase::DecodeNative, SqliteSnapshotPhase::ProjectSnapshot] {
             let mut seen = false;
-            let result = with_original_decode(|native_owner|(codec.export)(
-                S_SPACE_HISTORY_SCHEMA,
-                &dialect(),
-                &native,
+            let result = with_original_decode(|native_owner|export_native(&codec,&dialect(),&native,
                 &mut SqliteSnapshotControl::new(
                     &mut |p| {
                         if p.phase == phase {
@@ -425,10 +436,7 @@ fn sqlite_snapshot_framework_space_history_all_owned_phases_cancel_and_wrong_dia
         }
         for phase in [SqliteSnapshotPhase::ReconstructSnapshot, SqliteSnapshotPhase::EncodeNative] {
             let mut seen = false;
-            let result = with_original_import(expected.clone(),|input,native_owner|(codec.import)(
-                S_SPACE_HISTORY_SCHEMA,
-                &dialect(),
-                input,
+            let result = with_original_import(expected.clone(),|input,native_owner|import_native(&codec,&dialect(),input,
                 encoding,
                 &mut SqliteSnapshotControl::new(
                     &mut |p| {
@@ -444,7 +452,7 @@ fn sqlite_snapshot_framework_space_history_all_owned_phases_cancel_and_wrong_dia
             assert!(result.is_err() && seen);
         }
         let wrong = semio_framework_artifact_reference::ArtifactDialect { subset: "invented".into(), ..dialect() };
-        assert!(with_original_decode(|native_owner|(codec.export)(S_SPACE_HISTORY_SCHEMA, &wrong, &native, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).is_err());
+        assert!(with_original_decode(|native_owner|export_native(&codec,&wrong,&native, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).is_err());
     }
 }
 
@@ -474,7 +482,7 @@ fn sqlite_snapshot_framework_space_history_native_input_retained_materialization
         let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1<<30,&mut native_progress);
         native.install_retirement_recipient(&mut original_recipient).unwrap();
         let mut native_owner=semio_os_io::control::NativeSnapshotDecodeOwner::new(&mut native,caller_grant());
-        let Err(error) = <SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::decode_sqlite_snapshot_native(&payload, &mut control,&mut native_owner) else { panic!("zero physical allowance must refuse before native construction") };
+        let Err(error) = decode_native(&payload, &mut control,&mut native_owner) else { panic!("zero physical allowance must refuse before native construction") };
         assert_eq!(error.kind.as_str(), contract["zeroPhysical"]["expectedKind"].as_str().unwrap());
         assert_eq!(limits.max_value_bytes - control.reconstruction_remaining_bytes().unwrap(), contract["zeroPhysical"]["expectedCharge"].as_u64().unwrap() as usize);
         assert_eq!(control.allocation_remaining_bytes(), 0);
@@ -488,7 +496,7 @@ fn sqlite_snapshot_framework_space_history_native_input_retained_materialization
         let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1<<30,&mut native_progress);
         native.install_retirement_recipient(&mut original_recipient).unwrap();
         let mut native_owner=semio_os_io::control::NativeSnapshotDecodeOwner::new(&mut native,caller_grant());
-        let first = <SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::decode_sqlite_snapshot_native(&payload, &mut control,&mut native_owner).unwrap();
+        let first = decode_native(&payload, &mut control,&mut native_owner).unwrap();
         assert_eq!(first, source);
         let owned = charged(&control, limits);
         let ceiling = owned.checked_mul(ratio["ceilingNumerator"].as_u64().unwrap() as usize).unwrap() / ratio["ceilingDenominator"].as_u64().unwrap() as usize;
@@ -503,10 +511,10 @@ fn sqlite_snapshot_framework_space_history_native_input_retained_materialization
         let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1<<30,&mut native_progress);
         native.install_retirement_recipient(&mut original_recipient).unwrap();
         let mut native_owner=semio_os_io::control::NativeSnapshotDecodeOwner::new(&mut native,caller_grant());
-            let retained = <SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::decode_sqlite_snapshot_native(&payload, &mut control,&mut native_owner).unwrap();
+            let retained = decode_native(&payload, &mut control,&mut native_owner).unwrap();
             assert_eq!(retained, source);
             assert_eq!(charged(&control, limits), owned);
-            let Err(error) = <SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::decode_sqlite_snapshot_native(&payload, &mut control,&mut native_owner) else { panic!("second retained native input must not reset either caller ledger") };
+            let Err(error) = decode_native(&payload, &mut control,&mut native_owner) else { panic!("second retained native input must not reset either caller ledger") };
             assert_eq!(error.kind.as_str(), ratio["expectedKind"].as_str().unwrap());
             assert!(charged(&control, limits) >= owned);
         drop(native_owner);close_native_history_recipient(&mut native);drop(native);assert!(!original_recipient.has_owner());
@@ -520,7 +528,7 @@ fn sqlite_snapshot_framework_space_history_native_input_retained_materialization
         let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1<<30,&mut native_progress);
         native.install_retirement_recipient(&mut original_recipient).unwrap();
         let mut native_owner=semio_os_io::control::NativeSnapshotDecodeOwner::new(&mut native,caller_grant());
-        let Err(error) = <SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::decode_sqlite_snapshot_native(&payload, &mut control,&mut native_owner) else { panic!("native census must refuse after parser ownership") };
+        let Err(error) = decode_native(&payload, &mut control,&mut native_owner) else { panic!("native census must refuse after parser ownership") };
         assert_eq!(error.kind.as_str(), contract["rowRefusal"]["expectedKind"].as_str().unwrap());
         let refused_owned = charged(&control, limits);
         drop(native_owner);close_native_history_recipient(&mut native);drop(native);assert!(!original_recipient.has_owner());
@@ -542,7 +550,7 @@ fn sqlite_snapshot_framework_space_history_native_input_retained_materialization
         let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1<<30,&mut native_progress);
         native.install_retirement_recipient(&mut original_recipient).unwrap();
         let mut native_owner=semio_os_io::control::NativeSnapshotDecodeOwner::new(&mut native,caller_grant());
-        let Err(error) = <SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::decode_sqlite_snapshot_native(&payload, &mut control,&mut native_owner) else { panic!("known interior native frontier must cancel") };
+        let Err(error) = decode_native(&payload, &mut control,&mut native_owner) else { panic!("known interior native frontier must cancel") };
         assert_eq!(error.kind.as_str(), contract["cancellation"]["expectedKind"].as_str().unwrap());
         let canceled_owned = charged(&control, limits);
         drop(native_owner);close_native_history_recipient(&mut native);drop(native);assert!(!original_recipient.has_owner());
@@ -563,7 +571,7 @@ fn sqlite_snapshot_framework_space_history_native_output_full_requests_and_cumul
         let native_deadline=std::time::Instant::now()+std::time::Duration::from_secs(60);
         let mut native_progress=|event|{let semio_framework_value::native_encoding::NativeEncodeProgress{completed,total,owned_bytes}=event;assert!(owned_bytes<=1<<30&& (total==0||completed<=total));std::time::Instant::now()<native_deadline};
         let mut native_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut native=semio_framework_value::NativeEncodeControl::new(1<<30,&mut native_progress);native.install_retirement_recipient(&mut native_recipient).unwrap();
-  let (result,requested)=semio_framework_trace_memory_testing::observe(||<SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::encode_sqlite_snapshot_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())));
+  let (result,requested)=semio_framework_trace_memory_testing::observe(||encode_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())));
   let first=result.expect("valid full History native output");
   close_encode_history_recipient(&mut native);
   let debit=limits.max_allocation_bytes-control.allocation_remaining_bytes();
@@ -576,7 +584,7 @@ fn sqlite_snapshot_framework_space_history_native_output_full_requests_and_cumul
         let native_deadline=std::time::Instant::now()+std::time::Duration::from_secs(60);
         let mut native_progress=|event|{let semio_framework_value::native_encoding::NativeEncodeProgress{completed,total,owned_bytes}=event;assert!(owned_bytes<=1<<30&& (total==0||completed<=total));std::time::Instant::now()<native_deadline};
         let mut native_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut native=semio_framework_value::NativeEncodeControl::new(1<<30,&mut native_progress);native.install_retirement_recipient(&mut native_recipient).unwrap();
-  let error=<SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::encode_sqlite_snapshot_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())).unwrap_err();
+  let error=encode_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())).unwrap_err();
   close_encode_history_recipient(&mut native);
   assert_eq!(error.kind.as_str(),output["zeroPhysical"]["expectedKind"].as_str().unwrap());
   assert_eq!(zero-control.allocation_remaining_bytes(),usize::try_from(output["zeroPhysical"]["expectedCharge"].as_u64().unwrap()).unwrap());
@@ -587,12 +595,12 @@ fn sqlite_snapshot_framework_space_history_native_output_full_requests_and_cumul
         let native_deadline=std::time::Instant::now()+std::time::Duration::from_secs(60);
         let mut native_progress=|event|{let semio_framework_value::native_encoding::NativeEncodeProgress{completed,total,owned_bytes}=event;assert!(owned_bytes<=1<<30&& (total==0||completed<=total));std::time::Instant::now()<native_deadline};
         let mut native_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut native=semio_framework_value::NativeEncodeControl::new(1<<30,&mut native_progress);native.install_retirement_recipient(&mut native_recipient).unwrap();
-   let result=<SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::encode_sqlite_snapshot_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant()));
+   let result=encode_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant()));
    close_encode_history_recipient(&mut native);
    if allowance<debit{let error=result.unwrap_err();assert_eq!(error.kind,semio_framework_value::ValueRefusalKind::OwnershipLimit);continue;}
    let retained=result.expect("exact admitted History native output");
    assert_eq!(allowance-control.allocation_remaining_bytes(),debit);
-   let error=<SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::encode_sqlite_snapshot_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())).unwrap_err();
+   let error=encode_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())).unwrap_err();
    close_encode_history_recipient(&mut native);
    assert_eq!(error.kind.as_str(),output["cumulative"]["expectedKind"].as_str().unwrap());
    assert!(allowance-control.allocation_remaining_bytes()>=debit);
@@ -604,7 +612,7 @@ fn sqlite_snapshot_framework_space_history_native_output_full_requests_and_cumul
         let native_deadline=std::time::Instant::now()+std::time::Duration::from_secs(60);
         let mut native_progress=|event|{let semio_framework_value::native_encoding::NativeEncodeProgress{completed,total,owned_bytes}=event;assert!(owned_bytes<=1<<30&& (total==0||completed<=total));std::time::Instant::now()<native_deadline};
         let mut native_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let mut native=semio_framework_value::NativeEncodeControl::new(1<<30,&mut native_progress);native.install_retirement_recipient(&mut native_recipient).unwrap();
-  let error=<SpaceHistorySnapshot as semio_os_store_text_io::ArtifactSqliteSnapshotHost>::encode_sqlite_snapshot_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())).unwrap_err();
+  let error=encode_native(&source,encoding,&mut control,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())).unwrap_err();
   close_encode_history_recipient(&mut native);
   assert_eq!(error.kind.as_str(),output["cancellation"]["expectedKind"].as_str().unwrap());
   assert!(limits.max_allocation_bytes-control.allocation_remaining_bytes()>0,"admitted canceled output must retain its caller debit");
@@ -645,13 +653,13 @@ fn sqlite_snapshot_framework_space_history_complete_native_semantic_text_roles_a
    let mut original_native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1<<30,&mut original_progress);
    original_native.install_retirement_recipient(&mut original_recipient).unwrap();
    let mut original_owner=semio_os_io::control::NativeSnapshotDecodeOwner::new(&mut original_native,caller_grant());
-   let retained=SpaceHistorySnapshot::decode_sqlite_snapshot_native(&input,&mut SqliteSnapshotControl::new(&mut |_|true,defaults), &mut original_owner).unwrap();assert_eq!(retained,source);retained.retire_sqlite_snapshot();
+   let retained=decode_native(&input,&mut SqliteSnapshotControl::new(&mut |_|true,defaults), &mut original_owner).unwrap();assert_eq!(retained,source);retained.retire_sqlite_snapshot();
    let short=SqliteDatabaseLimits{max_columns:7-1,..defaults};
-   assert!(SpaceHistorySnapshot::decode_sqlite_snapshot_native(&input,&mut SqliteSnapshotControl::new(&mut |_|true,short), &mut original_owner).is_err(),"{} borrowed complete native columns must refuse before typed materialization",sample["id"]);
+   assert!(decode_native(&input,&mut SqliteSnapshotControl::new(&mut |_|true,short), &mut original_owner).is_err(),"{} borrowed complete native columns must refuse before typed materialization",sample["id"]);
    drop(original_owner);close_native_history_recipient(&mut original_native);drop(original_native);assert!(!original_recipient.has_owner());
    for maximum in[bytes-1,bytes]{
     let limits=SqliteDatabaseLimits{max_value_bytes:maximum,..defaults};
-    let output=with_original_encode(|native_owner|source.encode_sqlite_snapshot_native(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits),native_owner));
+    let output=with_original_encode(|native_owner|encode_native(&source,encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits),native_owner));
     assert_eq!(output.is_ok(),maximum==bytes,"{} complete typed semantic output cells",sample["id"]);
     let preflight=source.preflight_sqlite_snapshot_encoding(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits));
     assert_eq!(preflight.is_ok(),maximum==bytes,"{} complete borrowed semantic preflight cells",sample["id"]);
@@ -686,27 +694,25 @@ fn sqlite_snapshot_framework_space_history_original_native_owner_cancels_and_kee
   let mut original_recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();
   let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(1<<30,&mut observe);native.install_retirement_recipient(&mut original_recipient).unwrap();native.charge(7).unwrap();armed.set(true);
   let mut native_owner=semio_os_io::control::NativeSnapshotDecodeOwner::new(&mut native,caller_grant());
-  let error=SpaceHistorySnapshot::decode_sqlite_snapshot_native(&input,&mut sql,&mut native_owner).unwrap_err();drop(native_owner);assert_eq!(error.kind.as_str(),contract["cancellation"]["expectedKind"].as_str().unwrap());let debit=native.owned_bytes()-7;assert_eq!(native.maximum_bytes(),1<<30);assert_eq!(debit,limits.max_allocation_bytes-sql.allocation_remaining_bytes());assert_eq!(debit,limits.max_value_bytes-sql.reconstruction_remaining_bytes().unwrap());armed.set(false);close_native_history_recipient(&mut native);drop(native);drop(observe);assert!(!original_recipient.has_owner());assert!(reached);
+  let error=decode_native(&input,&mut sql,&mut native_owner).unwrap_err();drop(native_owner);assert_eq!(error.kind.as_str(),contract["cancellation"]["expectedKind"].as_str().unwrap());let debit=native.owned_bytes()-7;assert_eq!(native.maximum_bytes(),1<<30);assert_eq!(debit,limits.max_allocation_bytes-sql.allocation_remaining_bytes());assert_eq!(debit,limits.max_value_bytes-sql.reconstruction_remaining_bytes().unwrap());armed.set(false);close_native_history_recipient(&mut native);drop(native);drop(observe);assert!(!original_recipient.has_owner());assert!(reached);
   let mut sql_progress=|_|true;let mut sql=SqliteSnapshotControl::new(&mut sql_progress,limits);let armed=std::cell::Cell::new(false);let mut reached=false;let mut observe=|event:semio_framework_value::native_encoding::NativeEncodeProgress|{if armed.get()&&(!interior||(event.completed>=minimum&&event.completed<event.total)){reached=true;false}else{true}};
   let mut native=semio_framework_value::NativeEncodeControl::new(1<<30,&mut observe);native.charge(7).unwrap();armed.set(true);
-  let error=source.encode_sqlite_snapshot_native(encoding,&mut sql,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())).unwrap_err();assert_eq!(error.kind.as_str(),contract["cancellation"]["expectedKind"].as_str().unwrap());assert_eq!(native.maximum_bytes(),1<<30);assert_eq!(native.owned_bytes()-7,limits.max_allocation_bytes-sql.allocation_remaining_bytes());drop(native);drop(observe);assert!(reached);
+  let error=encode_native(&source,encoding,&mut sql,&mut semio_os_io::control::NativeSnapshotEncodeOwner::new(&mut native,history_caller_grant())).unwrap_err();assert_eq!(error.kind.as_str(),contract["cancellation"]["expectedKind"].as_str().unwrap());assert_eq!(native.maximum_bytes(),1<<30);assert_eq!(native.owned_bytes()-7,limits.max_allocation_bytes-sql.allocation_remaining_bytes());drop(native);drop(observe);assert!(reached);
  }}
 }
 
 
 #[test]
 fn sqlite_snapshot_framework_space_history_installed_work_loan_is_admitted_until_exhausted_and_never_replaced(){
- struct Loan{remaining:u64}
- impl semio_framework_value_native_owned::native_decoding::NativeDecodeWorkRecipient for Loan{
-  fn available_work(&mut self,observed:u64)->Result<u64,semio_framework_value::ValueError>{self.remaining.checked_sub(observed).ok_or_else(||semio_framework_value::ValueError::invariant("native observed work exceeds its actual finite scope"))}
-  fn admits(&mut self,observed:u64,additional:u64)->Result<bool,semio_framework_value::ValueError>{Ok(observed.checked_add(additional).is_some_and(|total|total<=self.remaining))}
- }
- let mut callback=|_|true;let mut native=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64,&mut callback);
+ use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,OriginalWorkAuthority};
+ use crate::original_close::WorkStock;
+ type Refused=Result<Result<(),semio_framework_value::ValueError>,semio_framework_value::ValueError>;
+ let replaced=|native:&mut NativeDecodeControl<'_>|->Refused{OriginalWorkAuthority::new(WorkStock(9)).with_loan(&mut (),|other|native.with_work_recipient(other,|_|Ok::<(),semio_framework_value::ValueError>(())))};
+ let mut callback=|_|true;let mut native=NativeDecodeControl::new(64,&mut callback);
  assert!(native.prepare_work(1).is_err());
- let mut loan=Loan{remaining:1};let mut issuer=semio_framework_value_native_owned::native_decoding::NativeDecodeWorkIssuer::new();let mut work_loan=issuer.loan(&mut loan);
- native.with_work_recipient(&mut work_loan,|native|{assert!(native.prepare_work(1)?);native.commit_work(1)?;assert!(!native.prepare_work(1)?);assert_eq!(native.actual_work(),1);let mut other=Loan{remaining:9};let mut other_issuer=semio_framework_value_native_owned::native_decoding::NativeDecodeWorkIssuer::new();let mut other_loan=other_issuer.loan(&mut other);assert!(native.with_work_recipient(&mut other_loan,|_|Ok::<(),semio_framework_value::ValueError>(())).is_err());Ok(())}).unwrap();
- let mut again=|_|true;let mut first=Loan{remaining:9};let mut first_issuer=semio_framework_value_native_owned::native_decoding::NativeDecodeWorkIssuer::new();let mut first_loan=first_issuer.loan(&mut first);let mut second=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64,&mut again);
- second.with_work_recipient(&mut first_loan,|native|{let mut other=Loan{remaining:9};let mut other_issuer=semio_framework_value_native_owned::native_decoding::NativeDecodeWorkIssuer::new();let mut other_loan=other_issuer.loan(&mut other);assert!(native.with_work_recipient(&mut other_loan,|_|Ok::<(),semio_framework_value::ValueError>(())).is_err());Ok(())}).unwrap();
+ OriginalWorkAuthority::new(WorkStock(1)).with_loan(&mut (),|loan|native.with_work_recipient(loan,|native|{assert!(native.prepare_work(1)?);native.commit_work(1)?;assert!(!native.prepare_work(1)?);assert_eq!(native.actual_work(),1);assert!(replaced(native).map_or(true,|result|result.is_err()));Ok::<(),semio_framework_value::ValueError>(())})).unwrap().unwrap();
+ let mut again=|_|true;let mut second=NativeDecodeControl::new(64,&mut again);
+ OriginalWorkAuthority::new(WorkStock(9)).with_loan(&mut (),|first|second.with_work_recipient(first,|native|{assert!(replaced(native).map_or(true,|result|result.is_err()));Ok::<(),semio_framework_value::ValueError>(())})).unwrap().unwrap();
 }
 
 #[path="../🛂️validation/🧪️tests/🦀️.rs"]

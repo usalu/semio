@@ -118,7 +118,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
     debug_runtime_line(format_args!("[TRACE] plugin_exchange entry instance={instance_id} command={}", command.is_some()));
     let constructing = with_instances_mut(runtime, |list| { let instance = find_instance(list, instance_id)?; Ok(instance.app.store_constructor_is_pending()) }).await?;
     if constructing {
-        let mut output = with_instances_original_mut(runtime, |list| { let mut instance = find_instance(list, instance_id)?; let cell=instance.cell;let mut pages=match cell.result_pages.try_lock(){Ok(pages)=>pages,Err(std::sync::TryLockError::WouldBlock)=>return Ok(PluginExchangeOutput::default()),Err(std::sync::TryLockError::Poisoned(_))=>return Err(plugin_internal_fault("original result receiving authority is poisoned").into())}; advance_typed_operation_output(&mut instance.app, instance_id, &mut pages, identity,cx) }).await?;
+        let mut output = with_instances_original_mut(runtime, |list| { let mut instance = find_instance(list, instance_id)?; let cell=instance.cell;let mut pages=match cell.result_pages.try_lock(){Ok(pages)=>pages,Err(std::sync::TryLockError::WouldBlock)=>{cx.note_silent_gate("exchange#result-pages-busy",None);return Ok(PluginExchangeOutput::default())},Err(std::sync::TryLockError::Poisoned(_))=>return Err(plugin_internal_fault("original result receiving authority is poisoned").into())}; advance_typed_operation_output(&mut instance.app, instance_id, &mut pages, identity,cx) }).await?;
         return Ok(output);
     }
     let mut frames=&mut state.frames;
@@ -131,7 +131,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
     let mut flags = ExchangeFlags::default();
     if let Some((seq,ingress))=command.take(){match ingress.advance_original(COMMAND_INGRESS_MOVES_PER_TURN,cx){
         PluginCommandIngressStep::Refused{owner,failure}=>{*command=Some((seq,owner));return Err(failure.into())},
-        PluginCommandIngressStep::Pending(ingress)=>{*command=Some((seq,ingress));return Ok(PluginExchangeOutput::default())},
+        PluginCommandIngressStep::Pending(ingress)=>{*command=Some((seq,ingress));cx.note_silent_gate("exchange#command-ingress-pending",None);return Ok(PluginExchangeOutput::default())},
         PluginCommandIngressStep::Ready(owner)=>*command=Some((seq,PluginCommandIngress::Decoded(owner))),
         PluginCommandIngressStep::TerminalOriginalFailure(failure)=>return Err(failure.into()),
         PluginCommandIngressStep::Closed=>return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"retired command cannot enter semantic dispatch").into()),
@@ -157,7 +157,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         let manifest_result=if owner.command_seq.is_some(){
             match owner.advance_manifest_step(runtime,instance_id,identity,cx).await{
                 Ok(Some(result))=>Some(result),
-                result=>{if let Err(failure)=result{let identity=owner.receiving.as_ref().map_or((cx.operation(),cx.generation()),|owner|owner.identity());retain_decoded_exchange_failure(command,Some(failure),identity,None);}return Ok(PluginExchangeOutput::default())}
+                result=>{if let Err(failure)=result{let identity=owner.receiving.as_ref().map_or((cx.operation(),cx.generation()),|owner|owner.identity());retain_decoded_exchange_failure(command,Some(failure),identity,None);}cx.note_silent_gate("exchange#manifest-step-pending",None);return Ok(PluginExchangeOutput::default())}
             }
         }else{None};
         if let Some(result)=manifest_result{state.manifest=Some(result)}
@@ -321,10 +321,11 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
                     semio_plugin_runtime_ops::ops_typed_operations::advance_original_media_operation_output(&mut instance.app, instance_id, identity, cx)
                 }).await;
             }
+            cx.note_silent_gate("exchange#media-in-pending",None);
             return Ok(PluginExchangeOutput::default());
         }
         let original_media_complete=owner.original_media_finished();let mut original_media_descriptor=None;
-        let command=if let Some((command,descriptor))=state.media_input.as_mut(){original_media_descriptor=Some(descriptor);command}else{if !owner.capture_dispatch_step(&mut state.dispatch,cx)?{return Ok(PluginExchangeOutput::default())}state.dispatch.as_mut().expect("actual Source receiver owns its dispatched command")};
+        let command=if let Some((command,descriptor))=state.media_input.as_mut(){original_media_descriptor=Some(descriptor);command}else{if !owner.capture_dispatch_step(&mut state.dispatch,cx)?{cx.note_silent_gate("exchange#dispatch-capture-pending",None);return Ok(PluginExchangeOutput::default())}state.dispatch.as_mut().expect("actual Source receiver owns its dispatched command")};
         match command {
             protocol::AppCommand::Presence { .. } => unreachable!("Presence commands are admitted from their fixed header before whole-command decoding"),
             protocol::AppCommand::LocalInteractionQuery { .. } => arm_local_interaction_query(runtime, instance_id, &mut frames, command).await?,
@@ -345,8 +346,8 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::LoadChildren { .. } => arm_load_children(runtime, instance_id, identity, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::ReadChildren { .. } => arm_read_children(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::ReadChildHeads { .. } => arm_read_child_heads(runtime, instance_id, &mut frames, command).await?,
-            protocol::AppCommand::LoadDocumentArchive { .. } => {if !arm_load_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_admission,cx).await?{return Ok(PluginExchangeOutput::default())}},
-            protocol::AppCommand::MergeDocumentArchive { .. } => {if !arm_merge_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_admission,cx).await?{return Ok(PluginExchangeOutput::default())}},
+            protocol::AppCommand::LoadDocumentArchive { .. } => {if !arm_load_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_admission,cx).await?{cx.note_silent_gate("exchange#load-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
+            protocol::AppCommand::MergeDocumentArchive { .. } => {if !arm_merge_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_admission,cx).await?{cx.note_silent_gate("exchange#merge-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
             protocol::AppCommand::PollDocumentArchiveLoad { .. } => arm_poll_document_archive_load(runtime, instance_id, identity, cx, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::CancelDocumentArchiveLoad { .. } => arm_cancel_document_archive_load(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::AcknowledgeDocumentArchiveLoad { .. } => arm_acknowledge_document_archive_load(runtime, instance_id, &mut frames, command).await?,

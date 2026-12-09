@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{createGenerationPlanV1}from"./🧭️plan/🟨️.mjs";
 export{unfoundedWithheldOwnersV1}from"./🧭️plan/🟨️.mjs";
 import{readEdgeReadsV1,readEnvironmentPartsV1}from"./🧵️edge-reads/🟨️.mjs";
@@ -399,7 +400,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   for(const name of carry.dropped)dropped.add(name);
   for(const name of carry.returned)returned.add(name);
   for(const name of returned)dropped.delete(name);
-  if(ephemeral&&(cold||repair||!usable))throw Object.assign(Error("An overlay refreshes the owners of a sealed generation"),{code:"GENERATION_OVERLAY_COLD"});
+  if(ephemeral&&(cold||repair||!usable))throw Object.assign(refuseBuildV1("failed","graph.an-overlay-refreshes-the-owners-of-a"),{code:"GENERATION_OVERLAY_COLD"});
     if(noisy)say?.("indexing",{count:Object.keys(owners).length});
     await progress?.({phase:"patching",done:0,total:1});
     let index=await profilePhaseV1("graph.build.patch",async()=>{

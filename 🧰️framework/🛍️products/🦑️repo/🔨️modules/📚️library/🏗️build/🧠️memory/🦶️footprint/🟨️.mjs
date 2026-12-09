@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{platform as osPlatform,tmpdir}from"node:os";
 import{appendFileSync,mkdirSync}from"node:fs";
 import{createRequire}from"node:module";
@@ -26,7 +27,7 @@ const P=FOOTPRINT_POLICY_V1,MEGABYTE=1048576,megabytes=bytes=>Math.round(bytes/M
 export function renderFootprintMessageV1(key,fields,environment=process.env){
  return[...noticeLanguagesV1(P.languages,environment)].map(language=>{
   const template=FOOTPRINT_MESSAGES_V1[language][key];
-  if(template===undefined)throw Error("Closed footprint message required: "+key);
+  if(template===undefined)throw refuseBuildV1("invalid","memory.closed-footprint-message-required",{key:String(key)});
   return template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]));
  });
 }

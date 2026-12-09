@@ -64,9 +64,9 @@ test("the digest table finds, frees and reuses ids like a map of 200 000 random 
  }
  expect(table.count).toBe(model.size);
  for(const hex of pool)expect(table.find(hex)).toBe(model.get(hex)?.id??-1);
- const kept=table.intern(sha("kept"));table.pause();table.release(kept);const fresh=table.intern(sha("fresh"));
+ const kept=table.intern(sha("kept"));const pass=table.pause();table.release(kept);const fresh=table.intern(sha("fresh"));
  expect(fresh,"an id freed while paused is not handed out again").not.toBe(kept);expect(table.hex(kept),"its digest still reads").toBe(sha("kept"));
- table.resume();table.release(fresh);expect(table.intern(sha("again"))).toBe(fresh);
+ table.resume(pass);table.release(fresh);expect(table.intern(sha("again"))).toBe(fresh);
  const text=table.intern("selection"),upper=table.intern("ABC"),count=table.count;
  expect([table.hex(text),table.hex(upper),table.find("selection"),table.intern("selection")]).toEqual(["selection","ABC",text,text]);
  table.release(text);table.release(text);table.release(upper);
@@ -75,9 +75,9 @@ test("the digest table finds, frees and reuses ids like a map of 200 000 random 
 
 test("a paused index keeps the key and the columns of a removed row and reuses no row until it resumes",()=>{
  const index=new RemoteCacheIndexV1(),first=index.upsert("main/ac/00/one",5,1);index.setMeta(first,{slot:sha("s"),storedAt:3,refs:[sha("b")]});
- const blob=index.refIds(first)[0]!;index.pause();index.remove("main/ac/00/one");const second=index.upsert("main/ac/00/two",7,2);
+ const blob=index.refIds(first)[0]!;const pass=index.pause();index.remove("main/ac/00/one");const second=index.upsert("main/ac/00/two",7,2);
  expect(second).not.toBe(first);expect(index.alive(first)).toBe(false);expect(index.key(first)).toBe("main/ac/00/one");expect(index.digests.find(sha("b"))).toBe(-1);expect(index.digests.hex(blob)).toBe(sha("b"));
- index.resume();index.remove("main/ac/00/two");expect(index.upsert("main/ac/00/three",1,1)).toBe(second);
+ index.resume(pass);index.remove("main/ac/00/two");expect(index.upsert("main/ac/00/three",1,1)).toBe(second);
  expect(index.size).toBe(1);expect(index.bytes).toBe(1);expect(index.slotted).toBe(0);expect(index.digests.count).toBe(0);
 });
 

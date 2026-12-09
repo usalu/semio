@@ -1,8 +1,12 @@
-//! 🧮️ Funded triplet to CSR conversion: sequence-ordered heap sort, duplicate merge and row pointers, one admitted action per call.
+//! 🧮️ Funded triplet to CSR conversion: in-place row bucketing, a sequence-ordered heap sort of every row, duplicate merge and row pointers, one admitted action per call.
 
 use super::*;
 
 const CSR_TRIPLET_QUOTE: &[u8] = b"fem.triplet-csr-quote";
+
+fn n_plus_one(n: usize) -> Result<usize, &'static [u8]> {
+    n.checked_add(1).ok_or(CSR_TRIPLET_QUOTE)
+}
 
 /// 🔁️ Most in-place units one quoted step runs back to back; each unit is still quoted against the same grant, so a denied axis ends the batch.
 const CSR_UNITS_PER_STEP: usize = 256;
@@ -27,7 +31,12 @@ impl SparseTriplet {
 pub enum CsrTripletBuildStage {
     ReserveRows,
     InitializeRows,
-    Sort,
+    ReserveStarts,
+    CountRows,
+    StartRows,
+    PlaceRows,
+    ResetRows,
+    SortRows,
     CountUnique,
     ReserveIndices,
     ReserveValues,
@@ -41,16 +50,24 @@ pub enum CsrTripletBuildStage {
 impl CsrTripletBuildStage {
     /// 🔁️ Whether every unit of the phase only reads and writes reserved slots, so one quoted step may batch several units without allocating.
     fn is_in_place(self) -> bool {
-        matches!(self, Self::InitializeRows | Self::Sort | Self::CountUnique | Self::Merge | Self::ReleaseEntries | Self::Indptr)
+        matches!(self, Self::InitializeRows | Self::CountRows | Self::StartRows | Self::PlaceRows | Self::ResetRows | Self::SortRows | Self::CountUnique | Self::Merge | Self::ReleaseEntries | Self::Indptr)
     }
 }
 
-/// 🧵️ Retained triplet to CSR conversion. Every heap-sort comparison and swap, duplicate merge, row count and output entry advances
-/// under its own quoted grant, so a denied item, copy, capacity or depth axis leaves the build exactly as it was.
+/// 🧵️ Retained triplet to CSR conversion. The triplets are first bucketed by row in place (one counting pass, one prefix pass, one cycle-leader
+/// placement pass of at most two units per triplet), then every row is heap-sorted on its own by column and assembly sequence, so a unit costs
+/// `O(log row length)` instead of `O(log triplets)`; the result is the exact `(row, column, sequence)` order of one global sort. Every placement,
+/// comparison and swap, duplicate merge, row count and output entry advances under its own quoted grant, so a denied item, copy, capacity or depth
+/// axis leaves the build exactly as it was.
 pub struct CsrTripletBuild {
     pub entries: PagedList<SparseTriplet, SPARSE_INDEX_SPACE>,
     pub stage: CsrTripletBuildStage,
     pub sort: HeapSortCursor,
+    pub sort_row: usize,
+    pub sort_base: usize,
+    pub bucket_cursor: usize,
+    pub bucket_running: u32,
+    pub starts: PagedList<u32, SPARSE_INDEX_SPACE>,
     pub count_cursor: usize,
     pub unique_count: usize,
     pub count_key: Option<(u32, u32)>,
@@ -69,11 +86,15 @@ pub struct CsrTripletBuild {
 impl CsrTripletBuild {
     /// 🏗️ Takes ownership of the unsorted triplets of an order-`n` matrix.
     pub fn new(n: usize, entries: PagedList<SparseTriplet, SPARSE_INDEX_SPACE>) -> Self {
-        let sort = HeapSortCursor::new(entries.len());
         Self {
             entries,
             stage: CsrTripletBuildStage::ReserveRows,
-            sort,
+            sort: HeapSortCursor::new(0),
+            sort_row: 0,
+            sort_base: 0,
+            bucket_cursor: 0,
+            bucket_running: 0,
+            starts: PagedList::default(),
             count_cursor: 0,
             unique_count: 0,
             count_key: None,
@@ -92,7 +113,7 @@ impl CsrTripletBuild {
 
     /// 📦️ The physical backing every owner of this build retains, including the finished matrix until it is taken.
     pub fn allocated_bytes(&self) -> usize {
-        self.entries.allocated_bytes() + self.row_counts.allocated_bytes() + self.indptr.allocated_bytes() + self.indices.allocated_bytes() + self.values.allocated_bytes() + self.matrix.as_ref().map_or(0, Csr::allocated_bytes)
+        self.entries.allocated_bytes() + self.row_counts.allocated_bytes() + self.starts.allocated_bytes() + self.indptr.allocated_bytes() + self.indices.allocated_bytes() + self.values.allocated_bytes() + self.matrix.as_ref().map_or(0, Csr::allocated_bytes)
     }
 
     fn quote_reserve<T>(owner: &PagedList<T, SPARSE_INDEX_SPACE>, target: usize) -> Result<RetirementDemand, &'static [u8]> {
@@ -124,9 +145,34 @@ impl CsrTripletBuild {
             CsrTripletBuildStage::ReserveRows => Self::quote_reserve(&self.row_counts, self.n),
             CsrTripletBuildStage::InitializeRows if self.row_counts.len() < self.n => Self::quote(size_of::<u32>(), Self::quote_push(&self.row_counts)?),
             CsrTripletBuildStage::InitializeRows => Self::quote(size_of::<usize>(), 1),
-            CsrTripletBuildStage::Sort => match self.sort.next() {
-                HeapSortWork::Compare { left, right } | HeapSortWork::Swap { left, right } => Self::quote(size_of::<HeapSortCursor>() + 2 * entry, Self::quote_get(&self.entries, left)? + Self::quote_get(&self.entries, right)?),
-                HeapSortWork::Advance | HeapSortWork::Complete => Self::quote(size_of::<HeapSortCursor>(), 1),
+            CsrTripletBuildStage::ReserveStarts => Self::quote_reserve(&self.starts, n_plus_one(self.n)?),
+            CsrTripletBuildStage::CountRows => match self.entries.get(self.bucket_cursor) {
+                Some(item) => Self::quote(entry + size_of::<usize>(), Self::quote_get(&self.entries, self.bucket_cursor)? + Self::quote_get(&self.row_counts, item.row as usize)?),
+                None => Self::quote(size_of::<usize>(), 1),
+            },
+            CsrTripletBuildStage::StartRows if self.bucket_cursor < self.n => Self::quote(3 * size_of::<u32>(), Self::quote_get(&self.row_counts, self.bucket_cursor)? + Self::quote_push(&self.starts)?),
+            CsrTripletBuildStage::StartRows => Self::quote(size_of::<u32>(), Self::quote_push(&self.starts)?),
+            CsrTripletBuildStage::PlaceRows if self.bucket_cursor < self.n => {
+                let row = self.bucket_cursor;
+                let (Some(position), Some(end)) = (self.row_counts.get(row).copied(), self.starts.get(row + 1).copied()) else { return Self::quote(size_of::<usize>(), 1) };
+                let placement = match self.entries.get(position as usize) {
+                    Some(item) if position < end => {
+                        let target = item.row as usize;
+                        let slot = self.row_counts.get(target).copied().unwrap_or(0) as usize;
+                        Self::quote_get(&self.entries, position as usize)? + if target == row { 0 } else { Self::quote_get(&self.row_counts, target)? + Self::quote_get(&self.entries, slot)? }
+                    }
+                    _ => 0,
+                };
+                Self::quote(2 * entry + 3 * size_of::<u32>(), Self::quote_get(&self.row_counts, row)? + Self::quote_get(&self.starts, row + 1)? + placement)
+            }
+            CsrTripletBuildStage::PlaceRows => Self::quote(size_of::<usize>(), 1),
+            CsrTripletBuildStage::ResetRows if self.bucket_cursor < self.n => Self::quote(size_of::<u32>(), Self::quote_get(&self.row_counts, self.bucket_cursor)?),
+            CsrTripletBuildStage::ResetRows => Self::quote(size_of::<usize>(), 1),
+            CsrTripletBuildStage::SortRows => match self.sort.next() {
+                HeapSortWork::Compare { left, right } | HeapSortWork::Swap { left, right } => Self::quote(size_of::<HeapSortCursor>() + 2 * entry, Self::quote_get(&self.entries, self.sort_base + left)? + Self::quote_get(&self.entries, self.sort_base + right)?),
+                HeapSortWork::Advance => Self::quote(size_of::<HeapSortCursor>(), 1),
+                HeapSortWork::Complete if self.sort_row < self.n => Self::quote(size_of::<HeapSortCursor>() + 2 * size_of::<u32>(), Self::quote_get(&self.starts, self.sort_row)? + Self::quote_get(&self.starts, self.sort_row + 1)?),
+                HeapSortWork::Complete => Self::quote(size_of::<usize>(), 1),
             },
             CsrTripletBuildStage::CountUnique if self.count_cursor < self.entries.len() => Self::quote(entry + 2 * size_of::<usize>(), Self::quote_get(&self.entries, self.count_cursor)?),
             CsrTripletBuildStage::CountUnique => Self::quote(size_of::<usize>(), 1),
@@ -174,21 +220,88 @@ impl CsrTripletBuild {
                 if self.row_counts.len() < n {
                     self.row_counts.push_reserved(0).map_err(|_| b"fem.triplet-csr-row-placement" as &'static [u8])?;
                 } else {
-                    self.stage = CsrTripletBuildStage::Sort;
+                    self.stage = CsrTripletBuildStage::ReserveStarts;
                 }
             }
-            CsrTripletBuildStage::Sort => match self.sort.next() {
-                HeapSortWork::Complete => self.stage = CsrTripletBuildStage::CountUnique,
+            CsrTripletBuildStage::ReserveStarts => {
+                if Self::reserve(&mut self.starts, n.checked_add(1).ok_or(b"fem.triplet-csr-starts-overflow" as &'static [u8])?, b"fem.triplet-csr-starts-allocation", effect)? {
+                    self.stage = CsrTripletBuildStage::CountRows;
+                }
+            }
+            CsrTripletBuildStage::CountRows => {
+                if let Some(item) = self.entries.get(self.bucket_cursor).copied() {
+                    let count = self.row_counts.get_mut(item.row as usize).ok_or(b"fem.triplet-csr-row-bound" as &'static [u8])?;
+                    *count = count.checked_add(1).ok_or(b"fem.triplet-csr-row-overflow" as &'static [u8])?;
+                    self.bucket_cursor += 1;
+                } else {
+                    self.bucket_cursor = 0;
+                    self.stage = CsrTripletBuildStage::StartRows;
+                }
+            }
+            CsrTripletBuildStage::StartRows => {
+                self.starts.push_reserved(self.bucket_running).map_err(|_| b"fem.triplet-csr-starts-placement" as &'static [u8])?;
+                if let Some(count) = self.row_counts.get_mut(self.bucket_cursor) {
+                    let following = self.bucket_running.checked_add(*count).ok_or(b"fem.triplet-csr-row-overflow" as &'static [u8])?;
+                    *count = self.bucket_running;
+                    self.bucket_running = following;
+                    self.bucket_cursor += 1;
+                } else {
+                    self.bucket_cursor = 0;
+                    self.stage = CsrTripletBuildStage::PlaceRows;
+                }
+            }
+            CsrTripletBuildStage::PlaceRows => {
+                let row = self.bucket_cursor;
+                if row >= n {
+                    self.bucket_cursor = 0;
+                    self.stage = CsrTripletBuildStage::ResetRows;
+                } else {
+                    let position = *self.row_counts.get(row).ok_or(b"fem.triplet-csr-row-bound" as &'static [u8])?;
+                    let end = *self.starts.get(row + 1).ok_or(b"fem.triplet-csr-starts-bound" as &'static [u8])?;
+                    if position >= end {
+                        self.bucket_cursor += 1;
+                    } else {
+                        let target = self.entries.get(position as usize).ok_or(b"fem.triplet-csr-left-entry" as &'static [u8])?.row as usize;
+                        if target == row {
+                            *self.row_counts.get_mut(row).ok_or(b"fem.triplet-csr-row-bound" as &'static [u8])? += 1;
+                        } else {
+                            let slot = self.row_counts.get_mut(target).ok_or(b"fem.triplet-csr-row-bound" as &'static [u8])?;
+                            let other = *slot as usize;
+                            *slot += 1;
+                            if other >= self.entries.len() { return Err(b"fem.triplet-csr-sort-bound"); }
+                            self.entries.swap(position as usize, other);
+                        }
+                    }
+                }
+            }
+            CsrTripletBuildStage::ResetRows => {
+                if let Some(count) = self.row_counts.get_mut(self.bucket_cursor) {
+                    *count = 0;
+                    self.bucket_cursor += 1;
+                } else {
+                    self.bucket_cursor = 0;
+                    self.stage = CsrTripletBuildStage::SortRows;
+                }
+            }
+            CsrTripletBuildStage::SortRows => match self.sort.next() {
+                HeapSortWork::Complete if self.sort_row >= n => self.stage = CsrTripletBuildStage::CountUnique,
+                HeapSortWork::Complete => {
+                    let start = *self.starts.get(self.sort_row).ok_or(b"fem.triplet-csr-starts-bound" as &'static [u8])? as usize;
+                    let end = *self.starts.get(self.sort_row + 1).ok_or(b"fem.triplet-csr-starts-bound" as &'static [u8])? as usize;
+                    self.sort_base = start;
+                    self.sort = HeapSortCursor::new(end.saturating_sub(start));
+                    self.sort_row += 1;
+                }
                 HeapSortWork::Compare { left, right } => {
-                    let left_key = self.entries.get(left).ok_or(b"fem.triplet-csr-left-entry" as &'static [u8])?.key();
-                    let right_key = self.entries.get(right).ok_or(b"fem.triplet-csr-right-entry" as &'static [u8])?.key();
+                    let left_key = self.entries.get(self.sort_base + left).ok_or(b"fem.triplet-csr-left-entry" as &'static [u8])?.key();
+                    let right_key = self.entries.get(self.sort_base + right).ok_or(b"fem.triplet-csr-right-entry" as &'static [u8])?.key();
                     self.sort.advance(Some(left_key.cmp(&right_key))).map_err(|_| b"fem.triplet-csr-sort" as &'static [u8])?;
                 }
                 HeapSortWork::Swap { left, right } => {
-                    if left >= self.entries.len() || right >= self.entries.len() {
+                    if self.sort_base + left >= self.entries.len() || self.sort_base + right >= self.entries.len() {
                         return Err(b"fem.triplet-csr-sort-bound");
                     }
-                    self.entries.swap(left, right);
+                    self.entries.swap(self.sort_base + left, self.sort_base + right);
                     self.sort.advance(None).map_err(|_| b"fem.triplet-csr-sort" as &'static [u8])?;
                 }
                 HeapSortWork::Advance => self.sort.advance(None).map_err(|_| b"fem.triplet-csr-sort" as &'static [u8])?,
@@ -323,7 +436,7 @@ impl CsrTripletBuild {
             Err(()) => return (false, 0, 0),
             Ok(None) => {}
         }
-        for owner in [&mut self.row_counts, &mut self.indptr, &mut self.indices] {
+        for owner in [&mut self.row_counts, &mut self.starts, &mut self.indptr, &mut self.indices] {
             match close_paged_owner_step(owner, maximum_bytes) {
                 Ok(Some((items, bytes))) => return (false, items, bytes),
                 Err(()) => return (false, 0, 0),

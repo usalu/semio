@@ -117,14 +117,21 @@ const scrollsContent = (element: HTMLElement): boolean => {
 };
 
 /** 🧩️ The owner whose overlay paints `element` as a cell: the framed parent of a `data-shared-border-cells` owner (a bare `input`, `select` or `textarea` child of it is a cell too: its row is the owner of its edges), or for an element carrying `.shared-border-cell` / `data-shared-border-cell` the nearest ancestor owner that is not itself a cell (frames that are cells are walked past, and so are plain wrappers). Cells paint their four edges in that overlay and register no frame of their own. */
-export function sharedBorderCellOwner(element: Element): HTMLElement | null {
+export function sharedBorderCellOwner(element: Element, memo?: Map<Element, HTMLElement | null>): HTMLElement | null {
+  if (memo?.has(element)) return memo.get(element)!;
+  const owner = resolveSharedBorderCellOwner(element, memo);
+  memo?.set(element, owner);
+  return owner;
+}
+
+function resolveSharedBorderCellOwner(element: Element, memo?: Map<Element, HTMLElement | null>): HTMLElement | null {
   const parent = element.parentElement;
   if (!parent) return null;
   if (parent.hasAttribute("data-shared-border-cells") && (element.matches(selector) || element.matches(bareFieldSelector))) return parent;
   if (!element.matches(cellSelector)) return null;
   let scroller: HTMLElement | null = null;
   for (let ancestor: HTMLElement | null = parent; ancestor && !ancestor.hasAttribute("data-window-frame"); ancestor = ancestor.parentElement) {
-    if (!ancestor.matches(ownerSelector) || !(ancestor.matches(groupSelector) || sharedBorderCellOwner(ancestor) === null)) continue;
+    if (!ancestor.matches(ownerSelector) || !(ancestor.matches(groupSelector) || sharedBorderCellOwner(ancestor, memo) === null)) continue;
     if (ancestor.matches(selector) || !scrollsContent(ancestor)) return ancestor;
     scroller ??= ancestor;
   }
@@ -138,8 +145,8 @@ export const isSharedBorderCell = (element: Element): boolean => sharedBorderCel
 export const holdsNoOverlay = (element: Element): boolean => /^(input|select|textarea|img|canvas|video|audio|iframe|object|embed|br|hr|svg)$/i.test(element.localName) || element.namespaceURI !== "http://www.w3.org/1999/xhtml";
 
 /** 🏠️ A host paints an overlay: every frame, every cells owner and group, except a plain cell. */
-export function isSharedBorderHost(element: Element): boolean {
-  return element.matches(ownerSelector) && !holdsNoOverlay(element) && (!isSharedBorderCell(element) || element.matches(groupSelector));
+export function isSharedBorderHost(element: Element, memo?: Map<Element, HTMLElement | null>): boolean {
+  return element.matches(ownerSelector) && !holdsNoOverlay(element) && (sharedBorderCellOwner(element, memo) === null || element.matches(groupSelector));
 }
 
 /** ⌨️ Realm-safe `:focus-visible` test; engines without the pseudo-class never paint focus. */
@@ -333,6 +340,7 @@ export class BorderCompositor {
   };
   /** 🧭️ Frames moved or resized but none was added, removed or reclassified (a pan, a scroll, a resize): measure again, keep what is known of the structure. */
   scheduleGeometry = () => {
+    this.ownerMemo.clear();
     this.geometryDirty = true;
     this.queue();
   };
@@ -342,6 +350,8 @@ export class BorderCompositor {
     this.queue();
   };
   private geometryDirty = true;
+  /** 🧩️ Cell owners resolved since the last structure or geometry change: a hover, focus or press repaints without asking the DOM again which owner paints each cell (that read forces style and layout for every ancestor of every cell). */
+  private ownerMemo = new Map<Element, HTMLElement | null>();
   private measured = new Map<Element, Measure>();
   private measure(element: Element): Measure {
     const known = this.measured.get(element);
@@ -438,11 +448,11 @@ export class BorderCompositor {
     const frameSources = new Map<string, { element: HTMLElement; frame: Frame; width: number; height: number; sides: string | null }>();
     const scope = this.root.closest(".semio-scope");
     const found = this.candidates ??= { owners: [...this.root.querySelectorAll<HTMLElement>(ownerSelector)], frames: [...this.root.querySelectorAll<HTMLElement>(selector)], chips: [...this.root.querySelectorAll<HTMLElement>("[data-window-frame-chip]")], cells: [...this.root.querySelectorAll<HTMLElement>(`${cellSelector}, ${selector}, ${bareFieldSelector}`)] };
-    const hosts = found.owners.filter(element => !element.hasAttribute("data-window-frame") && element.closest(".semio-scope") === scope && isSharedBorderHost(element));
+    const hosts = found.owners.filter(element => !element.hasAttribute("data-window-frame") && element.closest(".semio-scope") === scope && isSharedBorderHost(element, this.ownerMemo));
     const hostSet = new Set<Element>(hosts);
     const replaced = new Map<HTMLElement, HTMLElement>();
     for (const element of found.frames) {
-      if (!holdsNoOverlay(element) || element.closest(".semio-scope") !== scope || sharedBorderCellOwner(element)) continue;
+      if (!holdsNoOverlay(element) || element.closest(".semio-scope") !== scope || sharedBorderCellOwner(element, this.ownerMemo)) continue;
       let owner = element.parentElement;
       while (owner && holdsNoOverlay(owner)) owner = owner.parentElement;
       if (!owner) continue;
@@ -461,12 +471,12 @@ export class BorderCompositor {
       if (window) put({ id: boxId(chip), element: chip, kind: "chip", paint: window as HTMLElement, parent: null });
     }
     for (const host of hosts) {
-      const cell = sharedBorderCellOwner(host);
+      const cell = sharedBorderCellOwner(host, this.ownerMemo);
       put({ id: boxId(host), element: host, kind: cell ? "cell" : host.matches(selector) ? "frame" : "group", paint: cell ? (hostSet.has(cell) ? cell : null) : host, parent: null });
     }
     for (const [element, owner] of replaced) put({ id: boxId(element), element, kind: "frame", paint: owner, parent: null });
     for (const element of found.cells) {
-      const owner = sharedBorderCellOwner(element);
+      const owner = sharedBorderCellOwner(element, this.ownerMemo);
       if (owner && hostSet.has(owner) && !element.hasAttribute("data-window-frame") && element.closest(".semio-scope") === scope) put({ id: boxId(element), element, kind: "cell", paint: owner, parent: null });
     }
     const parents = new Set<Box | null>();

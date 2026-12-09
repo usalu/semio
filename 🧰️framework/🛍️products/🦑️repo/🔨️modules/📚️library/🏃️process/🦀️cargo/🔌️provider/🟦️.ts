@@ -3,19 +3,16 @@ import {receiveScriptProcessInvocation} from "../../../../../../../🔨️module
 import {readNativeCallerAuthorityV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import type { CargoAdmissionProviderV1, CompilerStoreViewV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { buildRepositoryCargoArtifacts,withRepositoryCargoArtifactPlanV1 } from "../../../⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts";
-import { runRepositoryCargoCommandV1, runRepositoryCargoLintV1, runRepositoryCargoTests, runRepositoryCargoTestsV1 } from "../🎟️admission/🟦️.ts";
+import { cargoProfileSelectorsV1, runRepositoryCargoCommandV1, runRepositoryCargoTests } from "../🎟️admission/🟦️.ts";
 import { configuredRepositoryCargoPreparationPolicyV1, runRepositoryExactCargoLaws } from "../🎯️exact/🟦️.ts";
 import { withRepositoryCompilerStoreV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import { repositoryCargoCompilerInputsV1, repositoryCargoConsumptionV1, repositoryCargoNetworkV1 } from "../📥️dependencies/🟦️.ts";
-import { repositoryCargoTestPolicyV1 } from "../🔣️policy/🟦️.ts";
 
 /** 🔌️ Implements the framework Cargo admission port with the repository compiler stores, dependency custody and source admission. */
 export const provider: CargoAdmissionProviderV1 = {
-  runTests: runRepositoryCargoTestsV1,
-  runLint: runRepositoryCargoLintV1,
   runCommand: runRepositoryCargoCommandV1,
   runPackageTests: runRepositoryCargoTests,
-  testPolicy: repositoryCargoTestPolicyV1,
+  profileSelectors: cargoProfileSelectorsV1,
   runExactLaws: request => runRepositoryExactCargoLaws({ ...request, preparation: configuredRepositoryCargoPreparationPolicyV1() }),
   withPublishedExecutable:withRepositoryPublishedCargoExecutableV1,
   withCompilerStore: (workspace,mode,control,environment,body) => receiveScriptProcessInvocation(environment,original=>withRepositoryCompilerStoreV1(workspace,mode,control,environment,async(store,phase)=>{

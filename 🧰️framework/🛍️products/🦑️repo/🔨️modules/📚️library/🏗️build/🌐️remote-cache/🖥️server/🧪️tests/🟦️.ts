@@ -71,7 +71,7 @@ test.skipIf(!python||!Bun.which("openssl"))("over TLS the server is reachable by
   await expect(fetch(`${server.url}/healthz`)).rejects.toThrow();
   const plain=await fetch(`http://127.0.0.1:${server.port}/healthz`).then(response=>response.status,()=>"refused");expect(plain).not.toBe(200);
  }finally{await server.stop();}
- await expect(serve({tls:{certificate:join(folder,"missing.pem"),key:pair.key}})).rejects.toThrow("TLS file required");
+ await expect(serve({tls:{certificate:join(folder,"missing.pem"),key:pair.key}})).rejects.toThrow("tls-file-required");
 },90000);
 
 type Vector={name:string;kind:"result"|"tree";hex:string;valid:boolean;blobs?:string[]};
@@ -186,7 +186,7 @@ test("one server owns a directory: a living owner blocks a second server, a dead
 test("the environment switches a server to read-only and rejects a value that is neither true nor false",async()=>{
  const folder=directory("env"),lines:string[]=[],controller=new AbortController();
  const context=(environment:Record<string,string>,write:(line:string)=>void):RemoteCacheCommandContextV1=>({root:folder,environment,signal:controller.signal,progress:async()=>{},write,tools:async()=>[]});
- const running=serveRemoteCacheV1(["--port","0","--directory","store","--lang","en"],context({SEMIO_REMOTE_CACHE_SERVER_READ_ONLY:"true"},line=>lines.push(line)));
+ const running=serveRemoteCacheV1(["--port","0","--directory","store","--language","en"],context({SEMIO_REMOTE_CACHE_SERVER_READ_ONLY:"true"},line=>lines.push(line)));
  const address=await new Promise<string>((resolve,reject)=>{const started=Date.now(),timer=setInterval(()=>{const line=lines.find(candidate=>candidate.startsWith("[remote-cache] listening "));if(line){clearInterval(timer);resolve(line.slice(25));}else if(Date.now()-started>20000){clearInterval(timer);reject(Error("no listening line"));}},20);});
  expect((await fetch(`${address}/cas/${sha("x")}`,{method:"PUT",body:"x"})).status).toBe(403);
  expect(((await (await fetch(`${address}/status`)).json()) as {readOnly:boolean}).readOnly).toBe(true);expect(lines.some(line=>line.includes("(read-only, plain HTTP"))).toBe(true);
@@ -244,12 +244,12 @@ test("a successor on the same directory and port takes over while the first drai
  }finally{await second.stop();}
 });
 
-test("more requests than the file budget allows are answered 503 with a retry hint instead of being opened, and the ones in flight finish",async()=>{
+test("more requests than the file budget allows wait their turn for a moment and are then answered 503 with a jittered retry hint instead of being opened, and the ones in flight finish",async()=>{
  const full=Promise.withResolvers<void>();let peak=0;
- const server=await serve({onActivity:active=>{peak=Math.max(peak,active);if(active===2)full.resolve();},tokens:{read:"r",write:"w"},validation:"off",maximumConcurrentRequests:2}),held:(()=>void)[]=[],slow=(name:string)=>{const body=new ReadableStream<Uint8Array>({start(controller){controller.enqueue(new TextEncoder().encode("a"));held.push(()=>{controller.enqueue(new TextEncoder().encode("b"));controller.close();});}});return fetch(`${server.url}/main/cas/${sha("ab")}`,{method:"PUT",headers:{authorization:"Bearer w","content-length":"2","x-name":name},body,duplex:"half"} as RequestInit);};
+ const server=await serve({onActivity:active=>{peak=Math.max(peak,active);if(active===2)full.resolve();},tokens:{read:"r",write:"w"},validation:"off",maximumConcurrentRequests:2,admission:{waitMilliseconds:50}}),held:(()=>void)[]=[],slow=(name:string)=>{const body=new ReadableStream<Uint8Array>({start(controller){controller.enqueue(new TextEncoder().encode("a"));held.push(()=>{controller.enqueue(new TextEncoder().encode("b"));controller.close();});}});return fetch(`${server.url}/main/cas/${sha("ab")}`,{method:"PUT",headers:{authorization:"Bearer w","content-length":"2","x-name":name},body,duplex:"half"} as RequestInit);};
  try{
   const one=slow("one"),two=slow("two");await full.promise;
-  const alive=await fetch(`${server.url}/healthz`);expect(alive.status,"liveness costs no descriptor and is answered at the ceiling").toBe(200);await alive.arrayBuffer();const refused=await fetch(`${server.url}/main/cas/${sha("ab")}`,{headers:{authorization:"Bearer r"}});expect(refused.status).toBe(503);expect(refused.headers.get("retry-after")).toBe("1");await refused.arrayBuffer();
+  const alive=await fetch(`${server.url}/healthz`);expect(alive.status,"liveness costs no descriptor and is answered at the ceiling").toBe(200);await alive.arrayBuffer();const refused=await fetch(`${server.url}/main/cas/${sha("ab")}`,{headers:{authorization:"Bearer r"}});expect(refused.status).toBe(503);expect(Number(refused.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);expect(Number(refused.headers.get("retry-after"))).toBeLessThanOrEqual(2);expect(await refused.text()).toContain("Ausgelastet");
   const denied=await fetch(`${server.url}/status`,{headers:{authorization:"Bearer wrong"}});expect(denied.status).toBe(401);
   const observed=await fetch(`${server.url}/status`,{headers:{authorization:"Bearer r"}});expect(observed.status).toBe(200);
   expect(await observed.json()).toMatchObject({version:1});expect(peak).toBe(3);

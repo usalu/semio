@@ -1,0 +1,26 @@
+[
+  {
+    "name": "228 GiB host",
+    "totalGiB": 228,
+    "freeGiB": 36,
+    "needMiB": 1977,
+    "reserveGiB": 24,
+    "kind": "grow"
+  },
+  {
+    "name": "large host",
+    "totalGiB": 1000,
+    "freeGiB": 60,
+    "needMiB": 2048,
+    "reserveGiB": 50,
+    "kind": "grow"
+  },
+  {
+    "name": "large host protected",
+    "totalGiB": 1000,
+    "freeGiB": 51,
+    "needMiB": 2048,
+    "reserveGiB": 50,
+    "kind": "host-reserve"
+  }
+]

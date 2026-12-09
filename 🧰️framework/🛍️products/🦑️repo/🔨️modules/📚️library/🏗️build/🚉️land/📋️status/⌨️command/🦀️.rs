@@ -1,6 +1,8 @@
 //! ⌨️ The public `repo land status` route before script runtime selection.
 
-use crate::repo_cli::{language, session_store, version};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_repo_cli_launcher_context as version;
+use semio_framework_runtime_language as language;
 use semio_framework_repo_land_status as land;
 use serde_json::Value;
 use std::io::{self, Write};
@@ -19,7 +21,7 @@ fn arguments(args: &[String]) -> Option<bool> {
         }
         let (key, inline) = word.split_once('=').map_or((word, None), |(key, value)| (key, Some(value)));
         match key {
-            "--lang" if matches!(inline.or_else(|| args.next()), Some("en" | "de")) => {},
+            "--language" if matches!(inline.or_else(|| args.next()), Some("en" | "de")) => {},
             "--tool" if inline.or_else(|| args.next()).is_some_and(semio_framework_repo_library_build_graph::is_build_tool) => {},
             "--workers" if matches!(inline.or_else(|| args.next()), Some("on" | "off")) => {},
             "--graph-policy" if matches!(inline.or_else(|| args.next()), Some("current" | "fresh")) => {},

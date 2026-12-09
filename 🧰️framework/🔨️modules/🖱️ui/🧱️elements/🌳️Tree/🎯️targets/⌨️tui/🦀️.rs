@@ -463,7 +463,3 @@ pub fn paint_tree(t: &TreeState, theme: &Theme, rect: Rect, buf: &mut CellBuffer
     }
     paint_scroll_bar(buf, theme, Rect::new(rect.x + rect.width - 1, area.y, 1, area.height), window.start, rows, count);
 }
-
-#[cfg(test)]
-#[path = "../../🧪️tests/⌨️tui/🦀️.rs"]
-mod tests;

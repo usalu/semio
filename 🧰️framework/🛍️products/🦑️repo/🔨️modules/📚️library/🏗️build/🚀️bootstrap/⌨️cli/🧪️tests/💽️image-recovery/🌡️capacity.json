@@ -1,5 +1,7 @@
 {
   "cases": [
+    { "args": ["run", "repo-cache-reset:cache-grow-rust", "--output=stream"], "darwin": "command" },
+    { "args": ["run", "repo-cache-reset:cache-grow-rust", "--path=/untrusted"], "darwin": "run" },
     { "args": ["run", "repo-cache-reset:cache-reclaim-rust", "--output=stream"], "darwin": "command" },
     { "args": ["run", "repo-cache-reset:cache-reclaim-wait-rust", "--output=stream"], "darwin": "command" },
     { "args": ["run", "repo-cache-reset:cache-reclaim-wait-rust", "--path=/untrusted"], "darwin": "run" },

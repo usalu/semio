@@ -1,7 +1,6 @@
 /** 📊️ Full authored chart entities are independently readable and editable as SQLite. */
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import "../../../🧪️tests/🏛️ownership/🟦️.ts";
 
 import Ajv2020 from "ajv";
 import {sum} from "d3-array";

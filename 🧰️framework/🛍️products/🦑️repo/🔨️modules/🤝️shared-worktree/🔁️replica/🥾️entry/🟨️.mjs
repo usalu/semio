@@ -4,10 +4,10 @@ import {createHash,randomBytes} from "node:crypto";
 import {promises as fs,chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {dirname,extname,join,posix,resolve,win32} from "node:path";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath,pathToFileURL} from "node:url";
 
 /** 🔢️ Version of the installed boot program, which moves forward only after its own self-test. */
-export const bootVersionV1=8;
+export const bootVersionV1=12;
 
 /** 🧭️ Where the module lives below the repository root. */
 export const moduleRelativeV1="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree";
@@ -30,7 +30,7 @@ export function entryDirectoryV1(env=process.env,platform=process.platform,home=
 /** ⏱️ The limits in milliseconds, each overridable by `SEMIO_FLEET_ENTRY_<NAME>`: a start is early while it has not reached its ready state or ran for less than `EARLY_MS`; a daemon not ready after `READY_MS` (which also bounds the boot and open phases), silent for `SILENT_MS` or, once it runs, blocked for `KILL_MS` is killed; a stopping daemon gets `GRACE_MS`; the watch polls every `POLL_MS`; with nothing runnable the program waits `BACKOFF_MS`, doubling up to `BACKOFF_MAX_MS`; the store answers within `STORE_MS`; a refused snapshot is skipped for `REFUSE_MS`. */
 export function limitsV1(env=process.env){
  const number=(name,fallback)=>{const raw=env[`SEMIO_FLEET_ENTRY_${name}`],value=raw===undefined||raw===""?NaN:Number(raw);return Number.isFinite(value)&&value>=0?value:fallback;};
- return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),silentMs:number("SILENT_MS",30_000),killMs:number("KILL_MS",120_000),graceMs:number("GRACE_MS",20_000),pollMs:number("POLL_MS",1000),backoffMs:number("BACKOFF_MS",5000),backoffMaxMs:number("BACKOFF_MAX_MS",300_000),storeMs:number("STORE_MS",20_000),refuseMs:number("REFUSE_MS",3_600_000)};
+ return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),silentMs:number("SILENT_MS",30_000),killMs:number("KILL_MS",120_000),graceMs:number("GRACE_MS",20_000),pollMs:number("POLL_MS",1000),backoffMs:number("BACKOFF_MS",5000),backoffMaxMs:number("BACKOFF_MAX_MS",300_000),storeMs:number("STORE_MS",20_000),refuseMs:number("REFUSE_MS",3_600_000),gateMs:number("GATE_MS",180_000),gateRetryMs:number("GATE_RETRY_MS",600_000)};
 }
 
 function intact(directory){
@@ -127,12 +127,24 @@ async function recordBlock(root,pid,beat,reason){
  try{for(const stale of readdirSync(boot).filter(item=>/^loop-blocked-\d+\.sample\.txt$/u.test(item)&&item!==name).sort().slice(0,-2))rmSync(join(boot,stale),{force:true});}catch{}
 }
 
+function upgradeV1(context){
+ const box=context.upgrade,environment=context.environment??process.env;
+ if(box===undefined||engineWordV1(context.entry)!=="auto")return false;
+ if(box.ready){if(nativeEngineV1(context.entry,context.root,environment)!==undefined)return true;box.ready=false;}
+ if(!box.running&&Date.now()-box.at>=context.limits.gateRetryMs){
+  box.running=true;box.at=Date.now();
+  gateNativeV1(context.entry,context.storeRoot(),environment,context.limits,context.say).then(ok=>{box.ready=ok;},()=>{}).finally(()=>{box.running=false;});
+ }
+ return false;
+}
+
 function launch(spec,context){
  const {root,moduleRel,environment,limits,signal,state,say}=context;
  return new Promise(done=>{
   const boot=join(root,".cache","f","boot"),beatFile=join(boot,"beat.json"),readyFile=join(boot,"ready.json"),startedAt=Date.now(),replica=join(root,...moduleRel.split("/"),"🔁️replica"),reloadToken=randomBytes(16).toString("hex");
-  let ready=false,waiting=false,stopping=false,finished=false,recording=false,killed="",termTimer,ownedBeat,ownedBeatAt=startedAt;
-  const proc=spawn(process.execPath,[spec.script,"--boot-child",...context.args],{cwd:existsSync(replica)?replica:root,env:{...environment,SEMIO_FLEET_ENTRY:"boot",SEMIO_FLEET_BOOT_ROOT:root,SEMIO_FLEET_BOOT_BASE:spec.base,SEMIO_FLEET_BOOT_SOURCE:spec.source,SEMIO_FLEET_BOOT_REASON:spec.reason,SEMIO_FLEET_BOOT_FORCE:spec.force?"1":"",SEMIO_FLEET_BOOT_RELOAD_TOKEN:reloadToken,...spec.watch===undefined?{}:{SEMIO_FLEET_CODE_WATCH:spec.watch}},stdio:"inherit",windowsHide:true});
+  let ready=false,waiting=false,stopping=false,switching=false,finished=false,recording=false,killed="",termTimer,ownedBeat,ownedBeatAt=startedAt;
+  const command=spec.native===undefined?process.execPath:spec.native.command,args=spec.native===undefined?[spec.script,"--boot-child",...context.args]:spec.native.args;
+  const proc=spawn(command,args,{cwd:spec.native===undefined&&existsSync(replica)?replica:root,env:{...environment,SEMIO_FLEET_ENTRY:"boot",SEMIO_FLEET_BOOT_ROOT:root,SEMIO_FLEET_BOOT_BASE:spec.base,SEMIO_FLEET_BOOT_SOURCE:spec.source,SEMIO_FLEET_BOOT_REASON:spec.reason,SEMIO_FLEET_BOOT_FORCE:spec.force?"1":"",SEMIO_FLEET_BOOT_RELOAD_TOKEN:reloadToken,...spec.watch===undefined?{}:{SEMIO_FLEET_CODE_WATCH:spec.watch}},stdio:"inherit",windowsHide:true});
   const pid=proc.pid??0,kill=(why,beat,reason)=>{
    killed=killed||why;
    if(beat!==undefined&&reason!==undefined&&beat.phase==="run"){
@@ -153,6 +165,7 @@ function launch(spec,context){
     if(!stopping&&now-ownedBeatAt>limits.silentMs)kill("the watchdog of the daemon fell silent",beat,"silent");
     else if(!stopping&&beat.phase==="run"&&(beat.lagMs??0)>=limits.killMs)kill(`the event loop was blocked for ${Math.round((beat.lagMs??0)/1000)} s${beat.activity===undefined||beat.activity==="idle"?"":` in ${beat.activity}`}`,beat,"blocked");
    }
+   if(spec.native===undefined&&!stopping&&!finished&&upgradeV1(context)){switching=true;say("The native daemon passed its health gate, the script daemon hands over to it / Der native Daemon hat seine Gesundheitsprüfung bestanden, der Skript-Daemon übergibt an ihn");stop();}
    if((ready||waiting)&&state.get().phase==="starting")state.set({phase:waiting?"waiting":"running"});
    if(!ready&&!waiting&&now-startedAt>limits.readyMs&&!stopping)kill(`the daemon was not ready after ${Math.round(limits.readyMs/1000)} s`);
   },Math.max(10,Math.min(1000,limits.pollMs)));
@@ -167,7 +180,7 @@ function launch(spec,context){
   proc.on("error",error=>{end({kind:"early",code:1,reason:`could not start: ${error.message}`});});
   proc.on("exit",(code,name)=>{
    const status=code??(name===null?1:128+({SIGTERM:15,SIGINT:2,SIGKILL:9,SIGHUP:1}[name]??0)||1),uptime=Date.now()-startedAt;
-   if(stopping)return end({kind:"exit",code:killed===""?code??0:status});
+   if(stopping)return end(switching?{kind:"reload"}:{kind:"exit",code:killed===""?code??0:status});
    if(code===0){const receipt=readJson(readyFile);if(receipt?.pid===pid&&receipt.waiting===false&&receipt.reloadToken===reloadToken&&Object.keys(receipt).sort().join(",")==="pid,reloadToken,waiting")return end({kind:"reload"});}
    if(code===0||code===75)return end({kind:"exit",code});
    if(!ready||uptime<limits.earlyMs)return end({kind:"early",code:status,reason:killed===""?`exit ${status}`:killed,uptime});
@@ -175,6 +188,78 @@ function launch(spec,context){
    return end({kind:"exit",code:status,killed});
   });
  });
+}
+
+const nativeFileV1=entry=>join(entry,"native",process.platform==="win32"?"repo.exe":"repo");
+const gateFileV1=entry=>join(entry,"native","gate.json");
+const targetV1=()=>`${{darwin:"darwin",win32:"win32"}[process.platform]??"linux"}-${{arm64:"aarch64",x64:"x86_64",ia32:"x86"}[process.arch]??process.arch}`;
+const fileShaV1=file=>{try{return sha(readFileSync(file));}catch{return undefined;}};
+const engineWordV1=entry=>{try{return readFileSync(join(entry,"engine"),"utf8").trim()||"auto";}catch{return "auto";}};
+
+/** 🦀️ The native daemon of this machine. The word of the file `engine` of the entry directory chooses: `script` runs the script daemon, `rust` forces the native one (the binary `SEMIO_FLEET_REPO` names, else `native/repo`), anything else, also no file, is `auto`: the native binary `native/repo` runs only while the health gate (`native/gate.json`) holds a pass for exactly this binary, otherwise the script daemon runs. The result is the command `repo replica run --handover` for the worktree, or `undefined`. */
+export function nativeEngineV1(entry,root,environment=process.env){
+ const word=engineWordV1(entry),own=nativeFileV1(entry);
+ let candidates;
+ if(word==="script")return undefined;
+ if(word==="rust")candidates=[...environment.SEMIO_FLEET_REPO===undefined?[]:[environment.SEMIO_FLEET_REPO],own];
+ else{const gate=readJson(gateFileV1(entry));candidates=gate?.ok===true&&gate.sha256===fileShaV1(own)?[own]:[];}
+ const command=candidates.find(file=>{try{return statSync(file).isFile();}catch{return false;}});
+ return command===undefined?undefined:{command,args:["replica","run","--handover","--worktree",root]};
+}
+
+/** 🩺️ The self-check of a native binary: it runs `replica self-check` without the boot variables and must print `ok:true` before the limit; resolves to `undefined` when it passes, else to the reason. */
+function selfCheckV1(file,limits,environment){
+ return new Promise(done=>{
+  const env={...environment};for(const name of ["SEMIO_FLEET_ENTRY","SEMIO_FLEET_ENTRY_DIR","SEMIO_FLEET_BOOT_ROOT"])delete env[name];
+  let out="",finished=false,proc,timer;
+  const finish=result=>{if(finished)return;finished=true;clearTimeout(timer);done(result);};
+  try{proc=spawn(file,["replica","self-check","--boot-seconds",String(Math.max(1,Math.round(limits.gateMs/1500)))],{env,stdio:["ignore","pipe","ignore"]});}catch(error){return finish(`self-check could not start: ${text(error)}`);}
+  timer=setTimeout(()=>{try{proc.kill("SIGKILL");}catch{}finish(`self-check timed out after ${Math.round(limits.gateMs/1000)} s`);},limits.gateMs);
+  proc.stdout.on("data",chunk=>{out+=chunk;});
+  proc.on("error",error=>finish(`self-check could not start: ${error.message}`));
+  proc.on("exit",code=>{
+   const record=out.trim().split("\n").reverse().map(line=>{try{return JSON.parse(line);}catch{return undefined;}}).find(item=>item!==undefined);
+   finish(code===0&&record?.ok===true?undefined:`self-check failed: ${record?.error??`exit ${code}`}`);
+  });
+ });
+}
+
+const writeGateV1=(entry,value)=>{try{writeAtomic(gateFileV1(entry),JSON.stringify({version:1,...value,atMs:Date.now()}));}catch{}};
+
+/** 🛒️ The native binary offered by the store for this platform: the intact sealed snapshot of the most attested code that holds `bin/repo-<target>`. */
+async function offeredNativeV1(entry,store,limits){
+ const name=`bin/repo-${targetV1()}${process.platform==="win32"?".exe":""}`;
+ for(const offer of await storeOffers(store,entry,limits,Date.now()))try{
+  const seal=JSON.parse(await timed(fs.readFile(join(offer.directory,"sealed.json"),"utf8"),limits.storeMs)),file=seal.files?.find(item=>item.path===name);
+  if(file===undefined)continue;
+  const data=await timed(fs.readFile(join(offer.directory,"files",...name.split("/"))),limits.storeMs);
+  if(data.length===file.bytes&&sha(data)===file.sha256)return {digest:offer.digest,data};
+ }catch{}
+ return undefined;
+}
+
+/** 🩺️ The health gate of the native daemon: makes sure `native/repo` exists (fetched from the store when it is missing) and holds a self-check pass for exactly this binary in `native/gate.json`. A failed pass is not repeated for the same binary before `gateRetryMs`. Resolves to whether the native daemon may run. */
+export async function gateNativeV1(entry,store,environment,limits,say=()=>{}){
+ const file=nativeFileV1(entry),gate=readJson(gateFileV1(entry)),now=Date.now();
+ let present=fileShaV1(file);
+ if(present===undefined){
+  if(gate?.ok===false&&gate.sha256===null&&now-gate.atMs<limits.gateRetryMs)return false;
+  const found=store===undefined?undefined:await offeredNativeV1(entry,store,limits);
+  if(found===undefined){writeGateV1(entry,{ok:false,sha256:null,reason:"the store offers no native binary"});return false;}
+  const part=`${file}.${randomBytes(4).toString("hex")}.part`;
+  try{mkdirSync(dirname(file),{recursive:true});writeFileSync(part,found.data);chmodSync(part,0o755);}catch(error){rmSync(part,{force:true});writeGateV1(entry,{ok:false,sha256:null,reason:text(error)});return false;}
+  const failure=await selfCheckV1(part,limits,environment);
+  if(failure!==undefined){rmSync(part,{force:true});writeGateV1(entry,{ok:false,sha256:sha(found.data),reason:failure});say(`The native binary ${found.digest.slice(0,12)} of the store failed its self-check (${failure}) / Die native Binärdatei ${found.digest.slice(0,12)} des Stores hat ihren Selbsttest nicht bestanden (${failure})`);return false;}
+  try{renameSync(part,file);writeAtomic(join(entry,"native","repo.digest"),found.digest);}catch(error){rmSync(part,{force:true});writeGateV1(entry,{ok:false,sha256:null,reason:text(error)});return false;}
+  writeGateV1(entry,{ok:true,sha256:sha(found.data),reason:""});
+  say(`The native binary ${found.digest.slice(0,12)} was fetched from the store and passed its self-check / Die native Binärdatei ${found.digest.slice(0,12)} wurde aus dem Store geholt und hat ihren Selbsttest bestanden`);
+  return true;
+ }
+ if(gate?.sha256===present&&(gate.ok===true||now-gate.atMs<limits.gateRetryMs))return gate.ok===true;
+ const failure=await selfCheckV1(file,limits,environment);
+ writeGateV1(entry,{ok:failure===undefined,sha256:present,reason:failure??""});
+ if(failure!==undefined)say(`The native binary failed its self-check (${failure}), the script daemon runs / Die native Binärdatei hat ihren Selbsttest nicht bestanden (${failure}), der Skript-Daemon läuft`);
+ return failure===undefined;
 }
 
 function stateOf(entry,startedMs){
@@ -193,6 +278,15 @@ async function cycle(context){
   state.attempt({source:spec.source,digest:spec.digest??null,outcome:outcome.kind==="exit"?`exit ${outcome.code}${outcome.killed?` (${outcome.killed})`:""}`:outcome.kind==="reload"?"graceful reload":`early: ${outcome.reason}`});
   return outcome;
  };
+ const environment=context.environment??process.env;
+ let native=nativeEngineV1(entry,root,environment);
+ if(native===undefined&&engineWordV1(entry)==="auto"&&fileShaV1(nativeFileV1(entry))!==undefined&&await gateNativeV1(entry,context.storeRoot(),environment,limits,say))native=nativeEngineV1(entry,root,environment);
+ if(native!==undefined){
+  const first=await run({native,script:native.command,base:root,source:"worktree",reason:"",force:false});
+  if(first.kind!=="early")return first;
+  if(engineWordV1(entry)==="auto")writeGateV1(entry,{ok:false,sha256:fileShaV1(native.command)??null,reason:`the daemon did not start: ${first.reason}`});
+  say(`The native daemon does not start (${first.reason}), the script daemon runs instead / Der native Daemon startet nicht (${first.reason}), stattdessen läuft der Skript-Daemon`);
+ }
  const worktreeScript=supervisorOf(root,moduleRel);
  if(worktreeScript!==undefined){
   const first=await run({script:worktreeScript,base:root,source:"worktree",reason:"",force:false});
@@ -237,7 +331,8 @@ async function cycle(context){
 
 /** 🥾️ The boot loop: it runs the daemon from the first code that starts, in this order, and never ends by itself. (1) The code of the worktree, as the child process of its supervisor file. (2) The newest sealed snapshot below `<worktree>/.cache/f/code` or `<entry>/code` that is intact (every file hash checked) and not refused. (3) A snapshot of `<store>/v1/bootstrap/code/<digest>/`, ranked by fresh attestations, fetched with a per-file sha256 check into `<entry>/code`. (4) The worktree code once more, forced, when it was refused only as a revert. A start that ends early (not ready or under `earlyMs`) with an error moves on to the next code and refuses a failing snapshot for `refuseMs`; a verified graceful reload starts a new worker under the same boot owner. Unmarked exit 0, exit 75 and actual stop end the owner, while a late crash is restarted with bounded delay. With nothing runnable the loop writes `state.json` (phase `exhausted`, reasons, attempts, the next try) and polls again after a doubling backoff. A missing worktree is the phase `waiting`. `context`: `entry`, `worktree`, `moduleRel`, `storeRoot` (function), `environment`, `limits`, `args`, `say`. */
 export async function runBootV1(context,signal){
- const startedMs=Date.now(),state=stateOf(context.entry,startedMs),full={...context,root:context.worktree,signal,state};
+ const startedMs=Date.now(),state=stateOf(context.entry,startedMs),full={...context,root:context.worktree,signal,state,upgrade:{ready:false,running:false,at:0}};
+ attachFixedImagesInBackgroundV1(context.worktree);
  const beat=setInterval(()=>{state.set({});},10_000);beat.unref?.();
  try{
   let wait=context.limits.backoffMs,crashes=[];
@@ -269,6 +364,18 @@ export async function runBootV1(context,signal){
    wait=Math.min(wait*2,context.limits.backoffMaxMs);
   }
  }finally{clearInterval(beat);}
+}
+
+/** 🖼️ Attaches the fixed images of the build caches that a reboot or crash detached, in a process of its own that nobody waits for: the daemon starts first and independently, because a hung `diskutil` (a wedged disk arbitration) must never stop the shared tree from replicating. The code is the worktree's shared module (macOS only; every other platform keeps the caches in plain directories).
+ * @see ../../../🖼️fixed-images/🟨️.mjs */
+function attachFixedImagesInBackgroundV1(worktree){
+ try{
+  const file=join(worktree,...moduleRelativeV1.split("/"),"🖼️fixed-images","🟨️.mjs");
+  if(!existsSync(file))return;
+  const code=`import(${JSON.stringify(pathToFileURL(file).href)}).then(shared=>shared.attachFixedImagesV1(${JSON.stringify(worktree)},{say(){}}))`;
+  const child=spawn(process.execPath,["-e",code],{detached:true,stdio:"ignore"});
+  child.on("error",()=>{});child.unref();
+ }catch{}
 }
 
 /** 🧪️ Proves this boot program on throwaway directories before it may be installed: (A) a worktree whose supervisor starts is run, found ready and stopped by an abort with code 0; (B) a worktree whose supervisor fails with 70 falls back to a sealed snapshot in the entry directory, which starts. Resolves to `undefined` when both hold, else to the reason. */

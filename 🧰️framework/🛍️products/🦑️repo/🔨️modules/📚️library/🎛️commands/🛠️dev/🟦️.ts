@@ -8,6 +8,7 @@ import { resolveMcpBin } from "../../🚨️policy/🖥️cli/🟦️.ts";
 import { Script, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, scriptInvocationEnvironment, type ScriptCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { refuseDevV1, sayDevV1 } from "./📖️texts/🟦️.ts";
 
 const REPO_MCP_PROFILE_ENV = "SEMIO_REPO_MCP_CLIENT";
 
@@ -67,13 +68,13 @@ export class DevScript extends Script {
       const control = createIssuedResourceControlV1(this.invocation, "dev:playground:bootstrap", 0);
       return withRepositoryCompilerRuntimeEntriesV1(original.codeRoot, this.invocation, control, async () => {
         if (request.sourceCut) {
-          if (resolve(this.repoRoot) === resolve(workspace)) {
+          if (resolve(this.implementationRoot) === resolve(workspace)) {
             const {withPreparedPlaygroundCutChildV1} = await import("./🎮️playground/📸️prepared/🟦️.ts");
             return withPreparedPlaygroundCutChildV1(workspace, this.invocation, argv, control, {stdout:process.stdout,stderr:process.stderr});
           }
           const {rootReceivedPlaygroundV1} = await import("./📸️cut/🚪️entry/🟦️.ts");
           const received = rootReceivedPlaygroundV1(this.invocation);
-          if (!received || received.root !== resolve(this.repoRoot) || received.workspace !== workspace) throw Error("Exact received playground execution root required");
+          if (!received || received.root !== resolve(this.implementationRoot) || received.workspace !== workspace) throw refuseDevV1("invalid","dev.exact-received-playground-execution-root-required");
           if (request.renderer === "wgpu") {
             const {serveReceivedWgpuPlaygroundV1} = await import("./🎮️playground/🟦️.ts");
             return serveReceivedWgpuPlaygroundV1(workspace, this.invocation, request.variant, request.profile, received.cut, received.control);
@@ -82,7 +83,7 @@ export class DevScript extends Script {
           const project = join(received.root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
           return new ServeScript(project, workspace, this.invocation).runWithReceivedPlaygroundV1([request.variant,request.renderer,request.profile], received.cut, received.control);
         }
-        if (resolve(this.repoRoot) !== resolve(workspace)) throw Error("Original live playground workspace required");
+        if (resolve(this.repoRoot) !== resolve(workspace)) throw refuseDevV1("invalid","dev.original-live-playground-workspace-required");
         const { serveRootPlaygroundV1 } = await withRepositoryCacheStoreV1(this.repoRoot, "dependencies", this.invocation, control, (_dependencies, phase) =>
           withRepositoryCacheStoreV1(this.repoRoot, "products", this.invocation, phase, () => import("./🎮️playground/🟦️.ts")),
         );
@@ -108,7 +109,7 @@ export class DevScript extends Script {
       await this.runMcp(segments.slice(1));
       return;
     }
-    console.error(`[dev] unknown route ${JSON.stringify(segments.join(" "))}: expected hub, playground, storybook, storybook-static, time-travel or mcp.`);
+    sayDevV1("dev.dev-unknown-route-expected-hub-playground-storybook",{detail:JSON.stringify(segments.join(" "))},"error");
     process.exit(1);
   }
 
@@ -134,7 +135,7 @@ export class DevScript extends Script {
       : [];
     for (const id of scopeIds) {
       if (!/^[a-z0-9][a-z0-9/-]*$/i.test(id)) {
-        throw Error(`[dev.storybook] invalid scope ${JSON.stringify(id)}`);
+        throw refuseDevV1("invalid","dev.dev-storybook-invalid-scope",{detail:JSON.stringify(id)});
       }
     }
     if (scopeIds.length > 0) {
@@ -170,7 +171,7 @@ export class DevScript extends Script {
       return;
     }
     if (a !== undefined && a !== "repo") {
-      console.error(`[dev] unknown mcp route ${JSON.stringify(segments.join(" "))}: expected stdio, repo or nothing (the inspector).`);
+      sayDevV1("dev.dev-unknown-mcp-route-expected-stdio-repo",{detail:JSON.stringify(segments.join(" "))},"error");
       process.exit(1);
     }
     const host = process.env.DEVCONTAINER === "true" ? "0.0.0.0" : "127.0.0.1";
@@ -226,7 +227,7 @@ export class DevScript extends Script {
 
   private runMcpStdioRepo(slugs: string[]): void {
     if (slugs.length > 1) {
-      console.error("[dev] `dev mcp stdio` accepts one repo client profile.");
+      sayDevV1("dev.dev-dev-mcp-stdio-accepts-one-repo",{},"error");
       process.exit(1);
     }
     const profile = (slugs[0] ?? "client").trim().toLowerCase();

@@ -1,0 +1,19 @@
+[package]
+name = "semio-framework-native-storage-metadata"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Durable flush of a directory inside a native storage backing with custody of its physical ancestry."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-metadata"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]

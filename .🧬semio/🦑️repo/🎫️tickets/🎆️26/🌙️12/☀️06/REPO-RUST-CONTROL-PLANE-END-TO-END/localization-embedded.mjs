@@ -1,0 +1,10 @@
+import { readFileSync, writeFileSync } from "node:fs";
+const law = await import(process.cwd() + "/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🟦️.ts");
+const file = process.argv[2];
+const WS = "[ \\t\\n\\r\\f\\v\\u00a0]";
+const re = new RegExp(`((?:new${WS}+|throw${WS}+)?\\bError\\(${WS}*)("(?:[^"\\\\\\n]|\\\\.)*"|'(?:[^'\\\\\\n]|\\\\.)*')`, "gu");
+const text = readFileSync(file, "utf8");
+const out = text.split("\n").map((line) => /^\s*(\/\/|\/\*|\*)/u.test(line) ? line : line.replace(re, (all, head, lit) => law.isProseV1(lit.slice(1, -1)) ? head + lit[0] + lit.slice(1, -1).replace(/(?<=\S)\s+(?=\S)/gu, "-") + lit[0] : all)).join("\n");
+if (readFileSync(file, "utf8") !== text) throw new Error("changed");
+writeFileSync(file, out);
+console.log(law.proseSitesV1(out));

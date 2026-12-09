@@ -16,6 +16,14 @@ struct PackageWire {
     parts: Vec<IdmlPart>,
 }
 
+#[derive(semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SnapshotWire {
+    pub(crate) schema: String,
+    pub(crate) dom_version: String,
+    pub(crate) parts: Vec<IdmlPart>,
+}
+
 impl ToValue for crate::IdmlPackage {
     fn to_value(&self) -> DslValue {
         PackageWire { dom_version: self.dom_version.clone(), parts: self.parts().map(|(path, bytes)| IdmlPart { path: path.into(), bytes: bytes.into() }).collect() }.to_value()

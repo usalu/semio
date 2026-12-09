@@ -12,7 +12,7 @@ for attempt in $(seq 1 40); do
   echo "attempt r$attempt exit $code"
   [ "$code" -eq 0 ] && exit 0
   tail -n +"$((mark + 1))" "$log" > "$log.attempt"
-  if [ "$code" -eq 75 ] || grep -q -E "^(TypeError|SyntaxError|ReferenceError|error: Cannot find module)|No space left on device|cannot update the lock file|by the host memory warden|\(signal: (9|15), SIG|could not compile .* due to [0-9]+ previous error" "$log.attempt"; then
+  if [ "$code" -eq 75 ] || [ "$code" -eq 137 ] || [ "$code" -eq 130 ] || grep -q -E "^(TypeError|SyntaxError|ReferenceError|error: Cannot find module)|No space left on device|cannot update the lock file|exceeds the bound of its publication|sealed front door did not start|by the host memory warden|\(signal: (9|15), SIG|could not compile .* due to [0-9]+ previous error" "$log.attempt"; then
     rm -f "$log.attempt"; sleep 120; continue
   fi
   rm -f "$log.attempt"; exit "$code"

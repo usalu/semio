@@ -313,6 +313,36 @@ mod tests {
         changing.revision = ui_contract::UiRevision(2);
         assert!(matches!(current.step(&changing, grant), Err(WorldResourceScanFault::Identity)));
     }
+    #[test]
+    fn canvas_manifest_preserves_resource_ownership_and_rejects_kind_mismatch() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+        let first = fixture["first"].as_str().unwrap();
+        let second = fixture["second"].as_str().unwrap();
+        let scene = ui_scene::Canvas2dScene::base(0.0, 0.0, 1.0, format!("{first}{second}")).split_lanes().0;
+        let lane = ui_scene::Canvas2dSceneLane::Layers;
+        let first_resource = with_world_resource_owner("section", lane.body_key(), 0, |owner| ui_contract::window_resource::WindowResource::new("window", owner, first).unwrap()).unwrap();
+        let second_resource = with_world_resource_owner("section", lane.body_key(), 1, |owner| ui_contract::window_resource::WindowResource::new("window", owner, second).unwrap()).unwrap();
+        let first_page = WindowResourcePage { resource: first_resource, index: 1 };
+        let second_page = WindowResourcePage { resource: second_resource, index: 1 };
+        let props = ui_scene::encode(ui_contract::SurfaceKind::Canvas2d, &scene).unwrap();
+        let document = make_document(vec![record(1,"section",ui_contract::Component::Surface(props),&[2]), record(2,lane.body_key(),container(),&[3,4]), record(3,&first_page.key(),container(),&[]), record(4,&second_page.key(),container(),&[])]);
+        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: WorldManifestCursor::birth_copy_bytes().max(WorldManifestCursor::step_copy_bytes()), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+        let reference = scene.lanes.iter().find(|reference| reference.lane == lane.name()).unwrap();
+        let (mut scan, _) = WorldManifestCursor::new(&document, 1, UiNodeId(1), "window", "section", lane, reference, grant).unwrap().unwrap();
+        let mut complete = false;
+        for _ in 0..4096 { match scan.step(&document, 1, grant).unwrap() { WorldManifestStep::Advanced(_) => {}, WorldManifestStep::Complete => { complete = true; break; }, _ => panic!("canvas manifest stalled") } }
+        assert!(complete);
+        assert_eq!(scan.len(), 2);
+        assert_eq!(scan.segment(0), Some((first_page,UiNodeId(3),false)));
+        assert_eq!(scan.segment(1), Some((second_page,UiNodeId(4),false)));
+        assert_eq!(scan.with_owner(1, |window, owner| second_resource.matches_owner(window,owner)), Some(true));
+        assert!(matches!(scan.step(&document, 2, grant), Err(WorldResourceScanFault::Identity)));
+        let props = ui_scene::encode(ui_contract::SurfaceKind::World3d, &ui_scene::World3dScene::base("{}".into(), "[]".into(), "[]".into(), "{}".into())).unwrap();
+        let foreign = make_document(vec![record(1,"section",ui_contract::Component::Surface(props),&[])]);
+        let (mut wrong, _) = WorldManifestCursor::new(&foreign, 1, UiNodeId(1), "window", "section", lane, reference, grant).unwrap().unwrap();
+        assert!(matches!(wrong.step(&foreign, 1, grant), Err(WorldResourceScanFault::Identity)));
+    }
+
 }
 
 #[cfg(test)]

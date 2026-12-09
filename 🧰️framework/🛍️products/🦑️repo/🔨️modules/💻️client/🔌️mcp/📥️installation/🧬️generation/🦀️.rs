@@ -30,7 +30,11 @@ mod windows_path;
 
 #[path = "🚪️dispatch/🦀️.rs"]
 mod dispatch;
-pub use dispatch::{dispatch_installed, publish_invocation};
+
+#[path = "🧹️retirement/🦀️.rs"]
+mod retirement;
+pub use retirement::{hold_running_generation, running_executables, Hold, Reason, Retirement};
+pub use dispatch::{active_installation, dispatch_installed, installation_root, installed_entry, publish_invocation};
 
 const RELEASE_SCHEMA: &str = include_str!("../../🔨️build/📦️release/🔣️.json");
 static RELEASE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(RELEASE_SCHEMA).expect("release source schema"));
@@ -57,9 +61,8 @@ impl Platform {
         match self { Self::Darwin => "darwin", Self::Linux => "linux", Self::Windows => "win32" }
     }
 
-    fn filename(self, frontend: bool) -> String {
-        let stem = if frontend { "repo" } else { policy()["backendName"].as_str().unwrap() };
-        format!("{stem}{}", if self == Self::Windows { ".exe" } else { "" })
+    fn filename(self) -> String {
+        format!("repo{}", if self == Self::Windows { ".exe" } else { "" })
     }
 
     fn binary(self, header: &[u8]) -> bool {
@@ -77,21 +80,19 @@ impl Platform {
 pub struct InstallSource<'a> {
     pub frontend: &'a Path,
     pub frontend_digest: &'a str,
-    pub backend_digest: Option<&'a str>,
     pub release_digest: Option<&'a str>,
     pub mode: &'a str,
 }
 
 /// 📶️ Bounds cancellation between staging chunks and before activation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Progress { Waiting, Frontend(u64), Backend(u64), Staged, Activating, Profiles }
+pub enum Progress { Waiting, Frontend(u64), Staged, Activating, Profiles }
 
 /// 📌️ The two physical paths and provenance read from one committed selection.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Generation {
     pub id: String,
     pub frontend: PathBuf,
-    pub backend: Option<(PathBuf, String)>,
     pub frontend_digest: String,
     pub release_digest: Option<String>,
     pub source: PathBuf,
@@ -191,6 +192,9 @@ fn validate_keys(value: &Value, definition: &str) -> bool {
         && required.iter().all(|field| object.contains_key(field.as_str().unwrap()))) && value["version"] == contract()["version"]
 }
 
+/// 🗑️ Whether an error means the entry is absent or not in the current format, never an I/O failure.
+pub(crate) fn unreadable(error: &io::Error) -> bool { matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::InvalidData) }
+
 fn sync_dir(path: &Path) -> io::Result<()> {
     #[cfg(unix)]
     { File::open(path)?.sync_all() }
@@ -226,9 +230,8 @@ fn inspect_binary(source: &Path, mut output: Option<File>, platform: Platform, e
     Ok(total)
 }
 
-fn generation(platform: Platform, frontend: &str, backend: Option<&str>) -> String {
-    let backend = backend.unwrap_or_default();
-    sha256_hex(format!("{}\0{}\0{frontend}\0{backend}", name("domain"), platform.text()).as_bytes())
+fn generation(platform: Platform, frontend: &str) -> String {
+    sha256_hex(format!("{}\0{}\0{frontend}", name("domain"), platform.text()).as_bytes())
 }
 
 fn release_generation(platform: Platform, frontend: &str, receipt: &str) -> String {
@@ -249,7 +252,7 @@ fn release_bytes(path: &Path, platform: Platform, frontend: &str, size: u64, exp
     let (row, _) = RELEASE_VALIDATOR.validate_document_with_control(text, &Default::default())
         .map_err(|_| refused("Closed release source receipt required"))?;
     let binary = &row["binary"];
-    if binary["name"].as_str() != Some(platform.filename(true).as_str()) || binary["sha256"].as_str() != Some(frontend) || binary["bytes"].as_u64() != Some(size) {
+    if binary["name"].as_str() != Some(platform.filename().as_str()) || binary["sha256"].as_str() != Some(frontend) || binary["bytes"].as_u64() != Some(size) {
         return Err(refused("Release source receipt does not bind the executable"));
     }
     Ok(bytes)
@@ -269,7 +272,7 @@ impl Store {
         if !root.is_absolute() || !path_bound(root) { return Err(refused("Bounded absolute installation root required")); }
         directory(root)?;
         let canonical = root.canonicalize()?;
-        if !path_bound(&canonical.join(name("directory")).join("0".repeat(64)).join(platform.filename(false))) {
+        if !path_bound(&canonical.join(name("directory")).join("0".repeat(64)).join(platform.filename())) {
             return Err(refused("Installation generation exceeds path bound"));
         }
         Ok(Self { root: canonical, platform })
@@ -304,17 +307,13 @@ impl Store {
         directory(&selected)?;
         let receipt = read_record(&selected.join(name("receipt")))?;
         let frontend_digest = receipt["frontend"].as_str().filter(|value| digest(value)).ok_or_else(|| refused("Invalid frontend digest"))?;
-        let backend_digest = if receipt["backend"].is_null() { None } else {
-            Some(receipt["backend"].as_str().filter(|value| digest(value)).ok_or_else(|| refused("Invalid backend digest"))?)
-        };
         let release_digest = match receipt.get("release") {
-            None if validate_keys(&receipt, "Pair") && generation(self.platform, frontend_digest, backend_digest) == id => None,
-            Some(Value::String(value)) if validate_keys(&receipt, "ReleasePair") && backend_digest.is_none()
-                && digest(value) && release_generation(self.platform, frontend_digest, value) == id => Some(value.clone()),
+            None if validate_keys(&receipt, "Pair") && generation(self.platform, frontend_digest) == id => None,
+            Some(Value::String(value)) if validate_keys(&receipt, "ReleasePair") && digest(value) && release_generation(self.platform, frontend_digest, value) == id => Some(value.clone()),
             _ => return Err(refused("Managed installation generation required")),
         };
         if receipt["platform"] != self.platform.text() { return Err(refused("Installation generation platform changed")); }
-        let frontend = selected.join(self.platform.filename(true));
+        let frontend = selected.join(self.platform.filename());
         let size = open_path(&frontend, false)?.metadata()?.len();
         let release_path = selected.join(release_filename());
         if let Some(expected) = &release_digest {
@@ -327,18 +326,7 @@ impl Store {
                 Ok(_) => return Err(refused("Unexpected release source receipt in installation generation")),
             }
         }
-        let binary = selected.join(self.platform.filename(false));
-        let backend = if let Some(expected) = backend_digest {
-            open_path(&binary, false)?;
-            Some((binary, expected.into()))
-        } else {
-            match fs::symlink_metadata(&binary) {
-                Err(error) if error.kind() == io::ErrorKind::NotFound => None,
-                Err(error) => return Err(error),
-                Ok(_) => return Err(refused("Unexpected backend in the native generation")),
-            }
-        };
-        Ok(Generation { id: id.into(), frontend, backend, frontend_digest: frontend_digest.into(), release_digest, source, mode })
+        Ok(Generation { id: id.into(), frontend, frontend_digest: frontend_digest.into(), release_digest, source, mode })
     }
 
     /// 🧭️ Selects a generation whose release receipt agrees with its declared execution mode.
@@ -348,6 +336,32 @@ impl Store {
             return Err(refused("Release activation mode requires a matching source receipt"));
         }
         Ok(selection)
+    }
+
+    /// 📍️ The prior activation for compare-and-replace; a record whose generation is absent or in an older format counts as no prior but stays in place, so the generation it names keeps running until the new one replaces it.
+    pub(crate) fn selected_or_replaceable(&self) -> io::Result<Option<Generation>> {
+        match self.selected() { Err(error) if unreadable(&error) => Ok(None), other => other }
+    }
+
+    /// 🧹️ Removes the obsolete record files of earlier installers; they name no generation, so nothing can be running from them.
+    pub(crate) fn remove_obsolete(&self) {
+        for file in contract()["obsolete"].as_array().into_iter().flatten().filter_map(Value::as_str) { let _ = fs::remove_file(self.root.join(file)); }
+    }
+
+    /// 🛡️ Discards unreadable unselected generations only after the published activation has been validated under the installer lock.
+    pub(crate) fn discard_unreadable(&self) -> io::Result<()> {
+        let selected = self.active()?.map(|generation| generation.id);
+        let referenced = retirement::references(self)?;
+        let generations = self.root.join(name("directory"));
+        if let Ok(entries) = fs::read_dir(&generations) {
+            for entry in entries.flatten().filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir())) {
+                let Some(id) = entry.file_name().into_string().ok().filter(|id| digest(id)) else { continue };
+                if selected.as_ref() == Some(&id) || referenced.iter().any(|(_, reference)| reference == &id) || retirement::held(&entry.path()) { continue; }
+                if self.pair(&id, PathBuf::new(), "prototype".into()).is_err_and(|error| unreadable(&error)) { let _ = fs::remove_dir_all(entry.path()); }
+            }
+            sync_dir(&generations)?;
+        }
+        Ok(())
     }
 
     /// 📍️ Reads the prior pointer for compare-and-replace under the publication lock.
@@ -367,6 +381,7 @@ impl Store {
     /// 📦️ Stages the original binaries, then publishes one activation record.
     pub fn publish(&self, source: InstallSource<'_>, mut check: impl FnMut(Progress) -> io::Result<()>) -> io::Result<Generation> {
         let _lock = self.lock(&mut check)?;
+        self.discard_unreadable()?;
         let prior = self.selected()?;
         let candidate = self.stage(source, &mut check)?;
         self.activate(&candidate, prior.as_ref(), &mut check)?;
@@ -375,9 +390,9 @@ impl Store {
 
     fn stage(&self, source: InstallSource<'_>, check: &mut impl FnMut(Progress) -> io::Result<()>) -> io::Result<Generation> {
         if !source.frontend.is_absolute() || !path_bound(source.frontend) || !mode(source.mode) ||
-            !digest(source.frontend_digest) || source.backend_digest.is_some_and(|value| !digest(value)) ||
+            !digest(source.frontend_digest) ||
             (source.mode == "release") != source.release_digest.is_some() ||
-            source.release_digest.is_some_and(|value| !digest(value) || source.backend_digest.is_some()) {
+            source.release_digest.is_some_and(|value| !digest(value)) {
             return Err(refused("Original native source required"));
         }
         let generations = self.root.join(name("directory"));
@@ -390,28 +405,38 @@ impl Store {
             let size = open_path(source.frontend, false)?.metadata()?.len();
             release_bytes(&source.frontend.with_file_name(release_filename()), self.platform, source.frontend_digest, size, expected)
         }).transpose()?;
-        let id = source.release_digest.map_or_else(|| generation(self.platform, source.frontend_digest, source.backend_digest),
+        let id = source.release_digest.map_or_else(|| generation(self.platform, source.frontend_digest),
             |receipt| release_generation(self.platform, source.frontend_digest, receipt));
         let selected = generations.join(&id);
         if release.is_some() && !path_bound(&selected.join(release_filename())) { return Err(refused("Release source receipt exceeds path bound")); }
-        let copy = match fs::symlink_metadata(&selected) {
+        let mut copy = match fs::symlink_metadata(&selected) {
             Ok(_) => false,
             Err(error) if error.kind() == io::ErrorKind::NotFound => true,
             Err(error) => return Err(error),
         };
+        if !copy {
+            let intact = self.pair(&id, source.frontend.to_path_buf(), source.mode.into())
+                .and_then(|held| inspect_binary(&held.frontend, None, self.platform, &held.frontend_digest, &mut |bytes| check(Progress::Frontend(bytes))));
+            match intact {
+                Err(error) if unreadable(&error) => {
+                    if retirement::held(&selected) {
+                        return Err(io::Error::new(io::ErrorKind::WouldBlock, "Held installation generation cannot be replaced"));
+                    }
+                    fs::remove_dir_all(&selected)?;
+                    sync_dir(&generations)?;
+                    copy = true;
+                }
+                other => { other?; }
+            }
+        }
         let random = RandomState::new().hash_one(std::process::id());
         if copy {
             let stage = generations.join(format!("{}-{random:016x}", name("stage")));
             fs::create_dir(&stage)?;
             let _cleanup = Scratch { path: stage.clone(), directory: true };
-            let frontend_out = create_file(&stage.join(self.platform.filename(true)), true)?;
+            let frontend_out = create_file(&stage.join(self.platform.filename()), true)?;
             inspect_binary(source.frontend, Some(frontend_out), self.platform, source.frontend_digest, &mut |bytes| check(Progress::Frontend(bytes)))?;
-            if let Some(expected) = source.backend_digest {
-                let backend = source.frontend.with_file_name(self.platform.filename(false));
-                let backend_out = create_file(&stage.join(self.platform.filename(false)), true)?;
-                inspect_binary(&backend, Some(backend_out), self.platform, expected, &mut |bytes| check(Progress::Backend(bytes)))?;
-            }
-            let mut receipt = json!({"version":1,"platform":self.platform.text(),"frontend":source.frontend_digest,"backend":source.backend_digest});
+            let mut receipt = json!({"version":1,"platform":self.platform.text(),"frontend":source.frontend_digest});
             if let Some(bytes) = release {
                 let mut file = create_file(&stage.join(release_filename()), false)?;
                 file.write_all(&bytes)?;
@@ -424,14 +449,7 @@ impl Store {
             rename::publish(&stage, &selected, false)?;
             sync_dir(&generations)?;
         }
-        let candidate = self.pair(&id, source.frontend.to_path_buf(), source.mode.into())?;
-        if !copy {
-            inspect_binary(&candidate.frontend, None, self.platform, &candidate.frontend_digest, &mut |bytes| check(Progress::Frontend(bytes)))?;
-            if let Some((binary, expected)) = &candidate.backend {
-                inspect_binary(binary, None, self.platform, expected, &mut |bytes| check(Progress::Backend(bytes)))?;
-            }
-        }
-        Ok(candidate)
+        self.pair(&id, source.frontend.to_path_buf(), source.mode.into())
     }
 
     fn activate(&self, candidate: &Generation, prior: Option<&Generation>, check: &mut impl FnMut(Progress) -> io::Result<()>) -> io::Result<()> {
@@ -444,8 +462,8 @@ impl Store {
         let deadline = Instant::now() + Duration::from_secs(2);
         loop {
             check(Progress::Activating)?;
-            if self.selected()?.as_ref() != prior { return Err(refused("Original installation activation changed")); }
-            match rename::publish(&next, &self.root.join(name("pointer")), prior.is_some()) {
+            if self.selected_or_replaceable()?.as_ref() != prior { return Err(refused("Original installation activation changed")); }
+            match rename::publish(&next, &self.root.join(name("pointer")), fs::symlink_metadata(self.root.join(name("pointer"))).is_ok()) {
                 Ok(()) => break,
                 Err(error) if cfg!(windows) && matches!(error.raw_os_error(), Some(5 | 32 | 33)) && Instant::now() < deadline => {
                     std::thread::sleep(Duration::from_millis(10));

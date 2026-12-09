@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-replica-journal"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The store client of the shared worktree journal: clock, events, heads, append, read and fold, byte-compatible with the TypeScript client"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-journal"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash.workspace = true
+semio-framework-process-identity = { path = "../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

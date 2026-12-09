@@ -1,0 +1,103 @@
+{
+  "norm": "en1996",
+  "defaultMode": "walls",
+  "devices": [
+    "desktop",
+    "tablet",
+    "mobile"
+  ],
+  "modes": [
+    {
+      "id": "walls",
+      "windows": [
+        "elevation",
+        "reduction",
+        "viewport",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "elevation",
+        "reduction"
+      ]
+    },
+    {
+      "id": "concentrated",
+      "windows": [
+        "eccentricity",
+        "viewport",
+        "checks",
+        "diagrams"
+      ],
+      "signature": [
+        "eccentricity"
+      ]
+    },
+    {
+      "id": "lateral",
+      "windows": [
+        "lateral",
+        "diagrams",
+        "viewport",
+        "checks"
+      ],
+      "signature": [
+        "lateral"
+      ]
+    }
+  ],
+  "signatureWindows": [
+    {
+      "role": "elevation",
+      "vocabulary": {
+        "en": [
+          "Wall panel — openings and supports",
+          "Wall and supports (5.5.1.2)"
+        ],
+        "de": [
+          "Wandtafel — Öffnungen und Auflager",
+          "Wand und Auflager (5.5.1.2)"
+        ]
+      }
+    },
+    {
+      "role": "reduction",
+      "vocabulary": {
+        "en": [
+          "Slenderness reduction factor Φ",
+          "Φ at top, middle and bottom (6.1.2.2)"
+        ],
+        "de": [
+          "Schlankheitsabminderung Φ",
+          "Φ an Kopf, Mitte und Fuß (6.1.2.2)"
+        ]
+      }
+    },
+    {
+      "role": "eccentricity",
+      "vocabulary": {
+        "en": [
+          "Eccentricity at top, middle and bottom",
+          "Declared eccentricities"
+        ],
+        "de": [
+          "Ausmitte an Kopf, Mitte und Fuß",
+          "Angesetzte Ausmitten"
+        ]
+      }
+    },
+    {
+      "role": "lateral",
+      "vocabulary": {
+        "en": [
+          "Lateral loads on the wall panel",
+          "Wind and earth action (6.3)"
+        ],
+        "de": [
+          "Horizontallasten auf die Wandtafel",
+          "Wind- und Erddruckeinwirkung (6.3)"
+        ]
+      }
+    }
+  ]
+}

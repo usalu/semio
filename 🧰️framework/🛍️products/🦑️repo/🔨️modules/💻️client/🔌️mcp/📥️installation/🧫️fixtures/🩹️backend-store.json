@@ -1,0 +1,90 @@
+{
+ "description": "The store of a machine whose generations were written with a backend digest: the current pointer, both dispatch records, the legacy installed.json and five generations, none readable by the backend-free contract.",
+ "empty": [
+  "install.lock"
+ ],
+ "records": {
+  "current.json": {
+   "generation": "841f37a5fb552321d975f2b948012f2df2889d3a5cb61d101d88cd9afc1c7df9",
+   "mode": "release",
+   "source": "/w/.cache/bin/release/repo/repo",
+   "version": 1
+  },
+  "dispatch.json": {
+   "digest": "1e94687b6a200e5b603dda8d2319ae8090cb07e690f46465c1b0df5c35f320a5",
+   "generation": "25f61a7ece9b326a1ebaaa003fa6252ebb53725dd071546f4dacb507f4c9bd76",
+   "version": 1
+  },
+  "dispatch-native.json": {
+   "digest": "02387166e41c7dddb04012f56254f4200e3f009f04446fcc41dbe74e902e9e96",
+   "generation": "75b7d4513f9de20d75e268c261316558ebff63a25314bd31ccc3b27e900a644e",
+   "version": 1
+  },
+  "installed.json": {
+   "version": 1,
+   "platform": "darwin",
+   "digest": "8735eda323e26697b19c5af95f8d2f8cd331c5338d04a209e7f69563ad6e6eac",
+   "backendDigest": "9cf3678234c86095f6ab6c8e99b9d808e4620672e453bc43713b84387b0b69e2",
+   "executable": "/home/u/.local/bin/repo",
+   "directory": "/home/u/.local/bin",
+   "source": "/w/.cache/bin/prototype/repo/repo",
+   "mode": "prototype"
+  },
+  "g/25f61a7ece9b326a1ebaaa003fa6252ebb53725dd071546f4dacb507f4c9bd76/pair.json": {
+   "backend": "2b446b3bef2a79e4001586d93a1301884ee3cec3c6c8c6b20767479ea6732d00",
+   "frontend": "1e94687b6a200e5b603dda8d2319ae8090cb07e690f46465c1b0df5c35f320a5",
+   "platform": "darwin",
+   "version": 1
+  },
+  "g/75b7d4513f9de20d75e268c261316558ebff63a25314bd31ccc3b27e900a644e/pair.json": {
+   "backend": null,
+   "frontend": "02387166e41c7dddb04012f56254f4200e3f009f04446fcc41dbe74e902e9e96",
+   "platform": "darwin",
+   "release": "60a6ec6b1531eec9f9a1ef8484f8ee5f167cf54647fd4cb403d8909867cf1ca1",
+   "version": 1
+  },
+  "g/8162ab1fef073bd835c920103b604ac143e06c53d954ac9af8b80429fda17df4/pair.json": {
+   "backend": null,
+   "frontend": "51be5f7fd0e3ac0d4f536b561e8fee2d682f5bf71db1b1421f51ca9252f504b2",
+   "platform": "darwin",
+   "release": "a819125fd38db209ab851a5fdcf53afacbbd05bab22ab1908f686fa5b3310264",
+   "version": 1
+  },
+  "g/841f37a5fb552321d975f2b948012f2df2889d3a5cb61d101d88cd9afc1c7df9/pair.json": {
+   "backend": null,
+   "frontend": "da830f9f777ad7b93f9d4bda0cefedc7ca358ed5949419c596e980463c03a145",
+   "platform": "darwin",
+   "release": "5a64cafbcd223b97320838b09534ee9529e53b14272fb327568a44a2498a6b36",
+   "version": 1
+  },
+  "g/d3471442935765c5859cac772b44421690785436580870a1519a1d60b2bac1e7/pair.json": {
+   "backend": null,
+   "frontend": "e723852c3ae99c22edaecb0407fd922aa0a004a8f8f8ecef32fe132bd9e35ca0",
+   "platform": "darwin",
+   "release": "94d5059cf364f0b0233dfa8d85ca0a57954936849eabb9df8b6d3cd39b732cd2",
+   "version": 1
+  }
+ },
+ "placeholders": {
+  "g/25f61a7ece9b326a1ebaaa003fa6252ebb53725dd071546f4dacb507f4c9bd76": [
+   "repo",
+   "repo-build"
+  ],
+  "g/75b7d4513f9de20d75e268c261316558ebff63a25314bd31ccc3b27e900a644e": [
+   "repo",
+   "release-source.json"
+  ],
+  "g/8162ab1fef073bd835c920103b604ac143e06c53d954ac9af8b80429fda17df4": [
+   "repo",
+   "release-source.json"
+  ],
+  "g/841f37a5fb552321d975f2b948012f2df2889d3a5cb61d101d88cd9afc1c7df9": [
+   "repo",
+   "release-source.json"
+  ],
+  "g/d3471442935765c5859cac772b44421690785436580870a1519a1d60b2bac1e7": [
+   "repo",
+   "release-source.json"
+  ]
+ }
+}

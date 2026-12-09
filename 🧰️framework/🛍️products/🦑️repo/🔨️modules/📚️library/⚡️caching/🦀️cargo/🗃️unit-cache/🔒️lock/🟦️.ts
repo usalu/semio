@@ -7,6 +7,7 @@ import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {enterScriptProcessWaitV1} from "../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {parseProcessIdentityV1,ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1;
 /** ⏳️ Cancellable pause that counts as a declared wait for the process watchdog: a process that sleeps here for a lane, a claim or a slot is waiting, not stalled (bounded by the watchdog's wait ceiling). It sleeps with the shared {@link sleepUnlessAborted} (no abort listener survives a pause, so loops on one long-lived signal keep none per turn), which resolves on abort; this pause then rejects with the signal's reason, so a waiting loop unwinds.
@@ -211,7 +212,7 @@ export function tryAcquireSlotV1(root:string,count:number):ClaimV1|undefined{
 export class SlotWaitTimeoutV1 extends Error{readonly waitedMs:number;constructor(waitedMs:number){super("compile slot not free after "+String(waitedMs)+" ms");this.waitedMs=waitedMs;this.name="SlotWaitTimeoutV1";}}
 
 export async function acquireSlotV1(root:string,count:number,options:Readonly<{signal?:AbortSignal;onWait?:(waitedMs:number)=>void;since?:number;maximumWaitMilliseconds?:number}>={}):Promise<ClaimV1>{
- if(!Number.isSafeInteger(count)||count<1)throw Error("Positive compile slot count required");
+ if(!Number.isSafeInteger(count)||count<1)throw refuseCachingV1("invalid","cargo.positive-compile-slot-count-required");
  const slots=join(root,policy.layout.slots),tickets=join(root,policy.layout.tickets);mkdirSync(slots,{recursive:true});mkdirSync(tickets,{recursive:true});
  const started=Date.now(),name=String(Math.min(started,options.since??started)).padStart(15,"0")+"-"+randomBytes(4).toString("hex")+"-"+process.pid,ticket=join(tickets,name);
  const writeTicket=()=>{const fd=openSync(ticket,"w");try{writeSync(fd,JSON.stringify({...ownProcessIdentityV1(),token:name,atMs:started,count}));}finally{closeSync(fd);}};
@@ -241,9 +242,9 @@ export async function acquireSlotV1(root:string,count:number,options:Readonly<{s
 /** 🧍️ Takes the whole host for one unit: every compile slot, serialised by one claim so two such units never wait for each other's slots, and released together. It waits for the running units to finish, reports the wait through `onWait`, and honours the abort signal at once, leaving no claim or ticket behind.
  * @see ../🧪️tests/🧍️alone/🟦️.ts */
 export async function acquireAloneV1(root:string,count:number,options:Readonly<{signal?:AbortSignal;onWait?:(waitedMs:number)=>void;since?:number;maximumWaitMilliseconds?:number}>={}):Promise<ClaimV1>{
- if(!Number.isSafeInteger(count)||count<1)throw Error("Positive compile slot count required");
+ if(!Number.isSafeInteger(count)||count<1)throw refuseCachingV1("invalid","cargo.positive-compile-slot-count-required");
  const started=Date.now(),limit=options.maximumWaitMilliseconds,guard=await acquireUnitClaimV1(join(root,policy.layout.locks),"alone",{maximumWaitMs:limit??Number.MAX_SAFE_INTEGER,...options.signal?{signal:options.signal}:{},...options.onWait?{onWait:options.onWait}:{}});
- if(guard===undefined)throw limit===undefined?Error("alone claim not granted"):new SlotWaitTimeoutV1(Date.now()-started);
+ if(guard===undefined)throw limit===undefined?refuseCachingV1("invalid","cargo.alone-claim-not-granted"):new SlotWaitTimeoutV1(Date.now()-started);
  const held:ClaimV1[]=[],release=():void=>{for(const claim of held.splice(0).reverse())claim.release();guard.release();};
  try{
   for(let index=0;index<count;index++){options.signal?.throwIfAborted();held.push(await acquireSlotV1(root,count,{...limit===undefined?{}:{maximumWaitMilliseconds:Math.max(1,limit-(Date.now()-started))},...options.signal?{signal:options.signal}:{},...options.onWait?{onWait:options.onWait}:{},...options.since===undefined?{}:{since:options.since}}));}

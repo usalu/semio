@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/ui/contract/typegen-schema.json",
+  "title": "UiContractTypegenSchemaTable",
+  "description": "Source of record for the TypeScript mirror of the semantic UI wire types: a header followed by one versioned declaration per exported type, rendered in order, separated by one blank line and ended by one newline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "header", "types"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "header": { "type": "string" },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "typescript"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+          "version": { "type": "integer", "minimum": 1 },
+          "typescript": { "type": "string" }
+        }
+      }
+    }
+  }
+}

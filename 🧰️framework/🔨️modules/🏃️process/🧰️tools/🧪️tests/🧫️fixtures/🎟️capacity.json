@@ -162,7 +162,8 @@
         "-vV"
       ],
       "operation": "tool-query",
-      "kind": "script"
+      "kind": "script",
+      "lightExempt": true
     },
     {
       "command": "cargo",
@@ -177,6 +178,34 @@
       "command": "rustc",
       "arguments": [
         "file.rs"
+      ],
+      "operation": "cargo",
+      "kind": "build"
+    },
+    {
+      "command": "cargo",
+      "arguments": [
+        "--version"
+      ],
+      "operation": "tool-query",
+      "kind": "script",
+      "lightExempt": true
+    },
+    {
+      "command": "cargo",
+      "arguments": [
+        "-V",
+        "--verbose"
+      ],
+      "operation": "tool-query",
+      "kind": "script",
+      "lightExempt": true
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "--print",
+        "sysroot"
       ],
       "operation": "cargo",
       "kind": "build"

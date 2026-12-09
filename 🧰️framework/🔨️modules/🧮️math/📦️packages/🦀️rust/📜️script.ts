@@ -1,10 +1,9 @@
 #!/usr/bin/env repo
-import{createIssuedResourceControlV1}from"../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runOwnedCommand, resolveTypescriptCompilerV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { scriptInvocationBudget } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve } from "node:path";
-import { readCargoTestPolicyV1, runAdmittedCargoTestsV1 as runCargoTestsV1, runAdmittedCargoLintV1 as runCargoLintV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runNativeCargoTestsV1, runNativeCargoLintV1 } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 /** 📜️ `@semio-tech/framework-math` — cargo test and clippy gates over the token-sampling crate family under `🎯️sampling`. */
 
@@ -17,17 +16,15 @@ import { runtimeTypeEnvironmentV1 } from "../../../⚙️runtime/🏷️identity
 
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
     const { rest } = resolveTestLevel(segments);
-    await runCargoTestsV1({ manifestPath: resolve(this.repoRoot, "🧰️framework/Cargo.toml"), packages: PACKAGES, cwd: this.root, extraArgs: rest }, readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.repoRoot, "🧰️framework/Cargo.toml"), packages: PACKAGES, cwd: this.root, extraArgs: rest });
   }
 }
 
 /** 🧹️Zero-warning clippy gate: `cargo clippy` over every sampling package `--all-targets -- -D warnings`. */
 class LintScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    const cargoPhase=createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0);
-    await runCargoLintV1({manifestPath:resolve(this.repoRoot,"🧰️framework/Cargo.toml"),packages:PACKAGES,cwd:this.root,extraArgs:segments},readCargoTestPolicyV1(process.env), this.repoRoot, this.invocation,cargoPhase);
+    await runNativeCargoLintV1({manifestPath:resolve(this.repoRoot,"🧰️framework/Cargo.toml"),packages:PACKAGES,cwd:this.root,extraArgs:segments});
   }
 }
 
@@ -50,7 +47,7 @@ class RankScript extends BundleScript {
 }
 
 /** 🧮️ Native algebra gates select their actual narrow retained owner. */
-class DenseNativeScript extends BundleScript{async run(args:string[]):Promise<void>{await runCargoTestsV1({manifestPath:resolve(this.repoRoot,"🧰️framework/🔨️modules/🧮️math/🧮️algebra/🔲️dense/📦️packages/🦀️rust/Cargo.toml"),packages:["semio-framework-math-dense"],cwd:this.root,extraArgs:args},readCargoTestPolicyV1(process.env),this.repoRoot,this.invocation,createIssuedResourceControlV1(this.invocation,"cargo:script-entry",0));}}
+class DenseNativeScript extends BundleScript{async run(args:string[]):Promise<void>{await runNativeCargoTestsV1({manifestPath:resolve(this.repoRoot,"🧰️framework/🔨️modules/🧮️math/🧮️algebra/🔲️dense/📦️packages/🦀️rust/Cargo.toml"),packages:["semio-framework-math-dense"],cwd:this.root,extraArgs:args});}}
 
 const router = new ScriptRouter(import.meta.dirname).register("test", TestScript).register("lint", LintScript).register("verify-dense-source", DenseSourceScript).register("verify-inverse-source",InverseSourceScript).register("verify-rank",RankScript).register("verify-dense-native",DenseNativeScript).register("verify-inverse-native",DenseNativeScript);
 

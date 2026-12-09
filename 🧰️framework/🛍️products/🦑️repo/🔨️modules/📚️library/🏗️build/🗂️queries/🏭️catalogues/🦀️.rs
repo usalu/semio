@@ -154,6 +154,17 @@ fn write_native_dispatch(out: &Path, routes: &[BuildRoute<'_>], catalogue: &Valu
         writeln!(source, "{:?} => &{:?},", route.operation, route.native_graph_requests).unwrap();
     }
     source.push_str("_ => &[],\n} }\n");
+    source.push_str("pub(super) fn query_route(operation: &str, subcommand: Option<&str>) -> bool { match (operation, subcommand) {\n");
+    for operation in catalogue["operations"].as_array().expect("catalogue operations") {
+        let name = text(&operation["name"]);
+        let effect = |row: &Value| row["effect"].as_str().map(|effect| { assert!(matches!(effect, "query" | "command"), "invalid effect {effect} of {name}"); effect == "query" });
+        let default = effect(operation).expect("declared operation effect");
+        for sub in operation["subcommands"].as_array().into_iter().flatten() {
+            if let Some(query) = effect(sub).filter(|query| *query != default) { writeln!(source, "({name:?}, Some({:?})) => {query},", text(&sub["name"])).unwrap(); }
+        }
+        writeln!(source, "({name:?}, _) => {default},").unwrap();
+    }
+    source.push_str("_ => false,\n} }\n");
     source.push_str("fn native_handlers(operation: &str) -> &'static [NativeHandler] { match operation {\n");
     for route in routes.iter().filter(|row| !row.native_handlers.is_empty()) {
         write!(source, "{:?} => &[", route.operation).unwrap();

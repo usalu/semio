@@ -1,0 +1,14 @@
+{
+  "drag": { "positions": [3, 5] },
+  "junctions": [
+    { "cell": "left-top", "name": "DOWN AND HORIZONTAL" },
+    { "cell": "splitter-bottom", "name": "UP AND HORIZONTAL" }
+  ],
+  "keyboard": [
+    { "rig": "two-stacks", "step": "tab-right", "path": [0], "delta": 1 },
+    { "rig": "two-stacks", "step": "left", "path": [0], "delta": -1 },
+    { "rig": "three-windows", "step": "first-splitter-right", "path": [0], "delta": 1 },
+    { "rig": "three-windows", "step": "second-splitter-right", "path": [1], "delta": 1 },
+    { "rig": "three-windows", "step": "second-splitter-left", "path": [1], "delta": -1 }
+  ]
+}

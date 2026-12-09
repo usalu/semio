@@ -270,5 +270,119 @@
         0.05
       ]
     }
+  ],
+  "insetCases": [
+    {
+      "name": "top-pill-row",
+      "request": {
+        "revision": 1,
+        "bounds": [
+          0,
+          0,
+          100,
+          100
+        ],
+        "padding": 24
+      },
+      "viewport": [
+        800,
+        600
+      ],
+      "insets": {
+        "top": 48,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      },
+      "expected": [
+        50.0,
+        45.23809523809524,
+        5.04
+      ]
+    },
+    {
+      "name": "top-and-bottom-pill-rows",
+      "request": {
+        "revision": 1,
+        "bounds": [
+          0,
+          0,
+          100,
+          100
+        ],
+        "padding": 24
+      },
+      "viewport": [
+        800,
+        600
+      ],
+      "insets": {
+        "top": 48,
+        "right": 0,
+        "bottom": 48,
+        "left": 0
+      },
+      "expected": [
+        50.0,
+        50.0,
+        4.56
+      ]
+    },
+    {
+      "name": "left-dock",
+      "request": {
+        "revision": 1,
+        "bounds": [
+          0,
+          0,
+          100,
+          100
+        ],
+        "padding": 24
+      },
+      "viewport": [
+        800,
+        600
+      ],
+      "insets": {
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 100
+      },
+      "expected": [
+        40.94202898550725,
+        50.0,
+        5.52
+      ]
+    },
+    {
+      "name": "insets-cover-viewport",
+      "request": {
+        "revision": 1,
+        "bounds": [
+          0,
+          0,
+          100,
+          100
+        ],
+        "padding": 24
+      },
+      "viewport": [
+        800,
+        600
+      ],
+      "insets": {
+        "top": 300,
+        "right": 0,
+        "bottom": 300,
+        "left": 0
+      },
+      "expected": [
+        50.0,
+        50.0,
+        5.52
+      ]
+    }
   ]
 }

@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-build-reporting"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native build report publication: declared report names, JavaScript-identical re-encoding, retention and atomic placement in the diagnostics store"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-build-reporting"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-process-machine-state = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

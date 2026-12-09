@@ -201,6 +201,14 @@ test("a cache hit whose receipt names missing store content is a miss that re-ex
  }
 });
 
+test("a failed backend run preserves its error without restoring or repairing receipts",async()=>{
+ const root=workspace(),file=join(root,receiptName("build")),task:StoreReceiptTaskV1={id:"fixture/project:build",receipt:file},failure=new Error("prerequisite failed");
+ mkdirSync(dirname(file),{recursive:true});writeFileSync(file,encodeStoreReceiptV1(receipt()));rmSync(join(root,"store/site"),{recursive:true,force:true});
+ let runs=0,restores=0,repairs=0,caught:unknown;
+ try{await withStoreReceiptsV1({root,tasks:[task],run:async()=>{runs++;throw failure;},restore:async()=>{restores++;},repair:async()=>{repairs++;}});}catch(error){caught=error;}
+ expect(caught).toBe(failure);expect({runs,restores,repairs}).toEqual({runs:1,restores:0,repairs:0});
+});
+
 test("without a declared receipt the selected run is the whole story",async()=>{
  let runs=0;
  await withStoreReceiptsV1({root:workspaceRoot,tasks:[],run:async()=>{runs+=1;},repair:async()=>{throw Error("never");}});

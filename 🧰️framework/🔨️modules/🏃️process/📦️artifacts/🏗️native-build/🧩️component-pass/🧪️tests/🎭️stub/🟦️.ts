@@ -6,7 +6,7 @@ import { currentLeaseLineageV1, heldLeasesV1, leaseLedgerSnapshotV1 } from "../.
 import { availableParallelism } from "node:os";
 import { withBuildTestInvocationV1 } from "../../../../../🧪️testing/📥️invocation/🟦️.ts";
 import { expect } from "bun:test";
-import { spawnSync } from "node:child_process";
+import { privateRepositoryWorkspaceV1 } from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🟦️.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
@@ -16,8 +16,8 @@ import { NATIVE_BUILD_DRIVER_POLICY_V1, runNativeBuildDriverV1, type NativeBuild
 import { writeStubWorkspaceFilesV1 } from "./🧱️workspace/🟦️.ts";
 import { type NativeBuildJobV1, type NativeBuildPassV1, type NativeBuildPlanV1 } from "../../📋️contract/🟦️.ts";
 
-/** 📂️ The artifact directory every stub run writes below. */
-export const artifacts = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!);
+/** 📂️ The artifact directory every stub run writes below: a scratch directory of this process's private repository, so the Cargo lock custody of a stub workspace never reaches the live store of the checkout. @see ../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🟦️.ts */
+export const artifacts = resolve(await (await privateRepositoryWorkspaceV1()).scratch("stub-"));
 mkdirSync(artifacts, { recursive: true });
 /** 🧱️ The component header every stub links. */
 export const header = Buffer.from(NATIVE_BUILD_DRIVER_POLICY_V1.componentHeader);
@@ -61,6 +61,7 @@ if (["fleet-fallback", "unit-grant"].includes(process.env.STUB_MODE)) {
   appendFileSync(${JSON.stringify(calls)}, JSON.stringify({ reply }) + "\\n");
   process.exit(101);
 }
+if (process.env.STUB_MODE === "diagnostic-live") { for (const row of JSON.parse(process.env.STUB_DIAGNOSTIC_FIXTURE)) process.stdout.write(JSON.stringify(row) + "\\n"); await new Promise(done=>setTimeout(done,150)); process.stdout.write(JSON.stringify({reason:"fixture-progress"}) + "\\n"); process.exit(101); }
 if (process.env.STUB_MODE === "hang") await new Promise(() => setInterval(() => {}, 1000));
 const failing = ["error-last", "error-touch"].includes(process.env.STUB_MODE) || process.env.STUB_MODE === "reclaim-error" && basename(root) === "hub";
 const linked = process.env.STUB_MODE === "omit-last" || failing ? packages.slice(0, -1) : packages;

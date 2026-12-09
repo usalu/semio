@@ -1,0 +1,20 @@
+[package]
+name = "semio-framework-native-storage-retirement-file"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded reads of native image retirement records through a pinned descriptor and stable identity."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-retirement-file"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

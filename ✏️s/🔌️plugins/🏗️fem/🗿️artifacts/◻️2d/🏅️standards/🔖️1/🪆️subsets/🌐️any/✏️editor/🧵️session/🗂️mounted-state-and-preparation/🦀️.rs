@@ -272,6 +272,20 @@ impl MountedState {
         JobStep::Running(None)
     }
 
+    /// 📡️ The progress frame a still-running step reports to the host: the stage ordinal with its completed and total counts, the solver iteration and its cap while the solve runs and zero counts in every other stage.
+    pub(super) fn progress_frame(&self) -> Vec<u8> {
+        let (completed, total) = match self.stage {
+            MountedStage::Pcg | MountedStage::SyncPcgVisual | MountedStage::RecoverReactions => (self.visual.progress_completed as u64, self.visual.progress_total as u64),
+            _ => (0, 0),
+        };
+        let mut frame = Vec::with_capacity(SESSION_PROGRESS_FRAME_BYTES);
+        frame.push(SESSION_PROGRESS_FRAME_VERSION);
+        frame.push(self.stage as u8);
+        frame.extend_from_slice(&completed.to_le_bytes());
+        frame.extend_from_slice(&total.to_le_bytes());
+        frame
+    }
+
     pub(super) fn prepare_domain_one(&mut self) -> Result<bool, &'static [u8]> {
         let snapshot = self.snapshot.as_ref().ok_or(b"fem2d.session-snapshot-missing" as &'static [u8])?;
         let Some(region) = snapshot.regions.get(self.region_cursor) else { return Ok(true) };

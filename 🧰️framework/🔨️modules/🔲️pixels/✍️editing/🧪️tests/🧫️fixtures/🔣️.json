@@ -1294,6 +1294,16 @@
       0
     ]
   },
+  "strokeSweepBudget": {
+    "width": 48,
+    "height": 32,
+    "budgets": [1, 2, 3, 4, 5, 7, 8, 13, 31, 64, 255, 256, 257],
+    "brushes": [
+      {"name": "polyline", "points": [[6.0, 8.0], [20.5, 12.0], [40.0, 24.5]], "size": 9.0, "opacity": 0.8, "hardness": 0.5, "color": [200, 30, 90, 255], "erase": false},
+      {"name": "dab", "points": [[24.0, 16.0]], "size": 6.0, "opacity": 1.0, "hardness": 1.0, "color": [10, 20, 30, 255], "erase": false},
+      {"name": "eraser", "points": [[2.0, 2.0], [30.0, 6.0], [46.0, 30.0], [4.0, 28.0]], "size": 5.0, "opacity": 0.6, "hardness": 0.2, "color": [0, 0, 0, 255], "erase": true}
+    ]
+  },
   "strokeBounds": [
     {
       "name": "A segment's box is the union of both endpoint discs, widened by the radius",

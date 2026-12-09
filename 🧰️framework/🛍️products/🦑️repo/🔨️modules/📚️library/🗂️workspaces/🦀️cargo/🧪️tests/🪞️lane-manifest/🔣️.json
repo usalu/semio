@@ -1,0 +1,78 @@
+{
+ "version": 1,
+ "rows": [
+  {
+   "id": "live-manifest-stays-live",
+   "root": "/w/live",
+   "manifest": "/w/live/✏️s/a/Cargo.toml",
+   "environment": {},
+   "expected": "✏️s/a/Cargo.toml"
+  },
+  {
+   "id": "lane-manifest-without-lane-is-refused-later",
+   "root": "/w/live",
+   "manifest": "/w/state/s/repo/✏️s/a/Cargo.toml",
+   "environment": {},
+   "expected": "../state/s/repo/✏️s/a/Cargo.toml"
+  },
+  {
+   "id": "lane-manifest-is-relative-to-its-lane",
+   "root": "/w/live",
+   "manifest": "/w/state/s/repo/✏️s/a/Cargo.toml",
+   "environment": {
+    "SEMIO_SOURCE_SNAPSHOT": "sha256:1",
+    "SEMIO_SOURCE_SNAPSHOT_RECEIPT": "/w/state/s/repo.receipt.json"
+   },
+   "expected": "✏️s/a/Cargo.toml"
+  },
+  {
+   "id": "numbered-lane",
+   "root": "/w/live",
+   "manifest": "/w/state/s/repo-3/✏️s/b/Cargo.toml",
+   "environment": {
+    "SEMIO_SOURCE_SNAPSHOT": "sha256:1",
+    "SEMIO_SOURCE_SNAPSHOT_RECEIPT": "/w/state/s/repo-3.receipt.json"
+   },
+   "expected": "✏️s/b/Cargo.toml"
+  },
+  {
+   "id": "live-manifest-wins-over-a-lane",
+   "root": "/w/live",
+   "manifest": "/w/live/✏️s/a/Cargo.toml",
+   "environment": {
+    "SEMIO_SOURCE_SNAPSHOT": "sha256:1",
+    "SEMIO_SOURCE_SNAPSHOT_RECEIPT": "/w/state/s/repo.receipt.json"
+   },
+   "expected": "✏️s/a/Cargo.toml"
+  },
+  {
+   "id": "no-marker-no-lane",
+   "root": "/w/live",
+   "manifest": "/w/state/s/repo/✏️s/a/Cargo.toml",
+   "environment": {
+    "SEMIO_SOURCE_SNAPSHOT_RECEIPT": "/w/state/s/repo.receipt.json"
+   },
+   "expected": "../state/s/repo/✏️s/a/Cargo.toml"
+  },
+  {
+   "id": "overlay-manifest-is-relative-to-its-overlay",
+   "root": "/w/live",
+   "manifest": "/w/state/warm-1/🌎️hub/Cargo.toml",
+   "environment": {
+    "SEMIO_SOURCE_SNAPSHOT": "sha256:1",
+    "SEMIO_SOURCE_SNAPSHOT_RECEIPT": "/w/state/s/main.receipt.json",
+    "SEMIO_LAND_OVERLAY_ROOT": "/w/state/warm-1"
+   },
+   "expected": "🌎️hub/Cargo.toml"
+  },
+  {
+   "id": "overlay-without-lane",
+   "root": "/w/live",
+   "manifest": "/w/state/warm-1/✏️s/a/Cargo.toml",
+   "environment": {
+    "SEMIO_LAND_OVERLAY_ROOT": "/w/state/warm-1"
+   },
+   "expected": "✏️s/a/Cargo.toml"
+  }
+ ]
+}

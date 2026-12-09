@@ -6,6 +6,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { ScriptInvocation } from "@semio-tech/process/routing";
 import { requireReceivedPlaygroundCutV1, requireReceivedPlaygroundExecutionRootV1, type PlaygroundSourceCutV1 } from "../../📸️cut/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseDevV1 } from "../../📖️texts/🟦️.ts";
 
 const protocol = schema.definitions.Protocol.const;
 type Channel = Readonly<{name:string;endpoint:string;secret:string}>;
@@ -17,7 +18,7 @@ export function sourceCutViteRequestAdmittedV1(method: string | undefined, path:
 
 /** 🎯️ Selects the GIS renderer facet only from the actual received Original request. */
 export function receivedCutEngineFacetV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1):"renderer"|"default"{
- requireReceivedPlaygroundCutV1(invocation,cut);const workspace=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,argv=process.argv.slice(2),request=rootDevPlaygroundRequestV1(argv);readOwnedBuildInvocationV1(workspace,invocation,argv);if(!request?.sourceCut)throw Error("Exact original playground source cut request required");return request.sourceCutComponent==="gis"?"renderer":"default";
+ requireReceivedPlaygroundCutV1(invocation,cut);const workspace=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,argv=process.argv.slice(2),request=rootDevPlaygroundRequestV1(argv);readOwnedBuildInvocationV1(workspace,invocation,argv);if(!request?.sourceCut)throw refuseDevV1("invalid","playground.exact-original-playground-source-cut-request-required");return request.sourceCutComponent==="gis"?"renderer":"default";
 }
 
 /** 📸️ Lends the received, still-held cut to the one Vite child for this callback. */
@@ -28,11 +29,11 @@ export async function withSourceCutViteChannelV1<T>(invocation: ScriptInvocation
     if (!accepting || pending >= protocol.maximumPending) { response.writeHead(503); response.end(); return; }
     if (!sourceCutViteRequestAdmittedV1(request.method,request.url,request.headers[protocol.header],secret) || request.headers["transfer-encoding"] !== undefined || (request.headers["content-length"] !== undefined && request.headers["content-length"] !== "0")) { request.resume(); response.writeHead(403); response.end(); return; }
     pending++;
-    try { const held = requireReceivedPlaygroundCutV1(invocation,cut); let executionRoot:string;try{executionRoot=requireReceivedPlaygroundExecutionRootV1(invocation,cut);}catch(error){if(!(error instanceof Error)||error.message!=="Actual playground overlay child required")throw error;requireReceivedPlaygroundCutV1(invocation,cut);executionRoot=held.sourceRoot;}const workspaceRoot=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,engineFacet=receivedCutEngineFacetV1(invocation,held);const bytes = Buffer.from(JSON.stringify({...held,executionRoot,workspaceRoot,engineFacet})); response.writeHead(200,{"content-type":"application/json","content-length":String(bytes.length),"cache-control":"no-store"}); response.end(bytes); }
+    try { const held = requireReceivedPlaygroundCutV1(invocation,cut); let executionRoot:string;try{executionRoot=requireReceivedPlaygroundExecutionRootV1(invocation,cut);}catch(error){if(!(error instanceof Error)||!error.message.includes("actual-playground-overlay-child-required"))throw error;requireReceivedPlaygroundCutV1(invocation,cut);executionRoot=held.sourceRoot;}const workspaceRoot=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,engineFacet=receivedCutEngineFacetV1(invocation,held);const bytes = Buffer.from(JSON.stringify({...held,executionRoot,workspaceRoot,engineFacet})); response.writeHead(200,{"content-type":"application/json","content-length":String(bytes.length),"cache-control":"no-store"}); response.end(bytes); }
     catch { response.writeHead(503); response.end(); } finally { pending--; }
   });
   server.maxConnections = protocol.maximumConnections; server.headersTimeout = protocol.requestMilliseconds; server.requestTimeout = protocol.requestMilliseconds; server.on("clientError",(_error,socket)=>socket.destroy());
   await new Promise<void>((resolve,reject) => { server.once("error",reject); server.listen(0,"127.0.0.1",() => {server.off("error",reject); resolve();}); });
-  const address = server.address(); if (!address || typeof address === "string") throw Error("Actual source-cut listener required");
+  const address = server.address(); if (!address || typeof address === "string") throw refuseDevV1("invalid","playground.actual-source-cut-listener-required");
   try { return await body(Object.freeze({name:protocol.name,endpoint:`http://127.0.0.1:${address.port}${protocol.path}`,secret})); } finally { accepting = false; const closed = new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve())); server.closeAllConnections(); await closed; }
 }

@@ -2,6 +2,7 @@ import { closeSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, r
 import { createHash, hash, randomBytes } from "node:crypto";
 import { dirname, join, relative, resolve } from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type: "json"};
+import { refuseCachingV1 } from "../📖️texts/🟦️.ts";
 
 /** 🗃️ The on-disk index format version; see `./🧬️schema/🔣️.json`. */
 export const RECORD_STORE_FORMAT = 1;
@@ -185,7 +186,7 @@ export function openRecordStore(directory: string, options:RecordStoreOptionsV1=
       for(const[key,offset,length,digest]of index.records)locations.set(key,{pack:index.pack,offset,length,digest});
       packs.add(index.pack);return;
     }
-    throw Error("Record retirement snapshot did not stabilize");
+    throw refuseCachingV1("invalid","records.record-retirement-snapshot-did-not-stabilize");
   };
   const store: RecordStore = {
     has(key) { return pending.has(key) || locations.has(key) && !damaged.has(key); },
@@ -196,7 +197,7 @@ export function openRecordStore(directory: string, options:RecordStoreOptionsV1=
       return value;
     },
     put(key, value) {
-      if (!RECORD_KEY.test(key)) throw new Error(`Record key must be 64 lowercase hex digits: ${key}`);
+      if (!RECORD_KEY.test(key)) throw refuseCachingV1("invalid","records.record-key-must-be-64-lowercase-hex",{key:String(key)});
       accessed.add(key);
       if (locations.has(key) && !damaged.has(key) || pending.has(key)) return;
       pending.set(key, value);

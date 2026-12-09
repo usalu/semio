@@ -1,5 +1,6 @@
 import schema from "./🧬️schema/batch-files.json" with {type:"json"};
 import {snapshotWorkerReplyV1} from "../🚪️worker/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const;
 const pair=schema.definitions.Result.properties.results.items.anyOf[0]!.items!;
@@ -14,7 +15,7 @@ export async function snapshotBatchCopyV1(source:string,target:string,paths:read
  if(!reply||typeof reply!=="object"||Object.keys(reply).length!==2||!("version" in reply)||reply.version!==version||!("results" in reply)||!Array.isArray(reply.results)
     ||reply.results.length!==paths.length||!reply.results.every(value=>value===false||value===null||Array.isArray(value)&&value.length===2&&typeof value[0]==="string"&&fingerprint.test(value[0])
       &&typeof value[1]==="string"&&sha256.test(value[1]))){
-  throw new Error("Invalid snapshot batch copy reply");
+  throw refuseBuildV1("invalid","snapshot.invalid-snapshot-batch-copy-reply");
  }
  return reply.results;
 }

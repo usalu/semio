@@ -7,7 +7,7 @@ import { findWorkspaceRoot } from "@semio-tech/process/routing";
 import { printDocument, printLibrarySources } from "../../../🔨️modules/🖨️tectonic-template-compilation/📇️catalog/🟦️.ts";
 import { renderPrintLatexTokenStylesheet } from "../../../🔨️modules/🎨print-design-token-paints/🟦️.ts";
 import fonts from "../../../🔨️modules/🔤print-font-catalog/🔣️.json";
-import fixture from "../🔣️.json";
+import fixture from "../🧫️fixtures/🔣️.json";
 
 const product = "🧰️framework/🛍️products/📓️print", limits = fixture.privateWorkspace;
 const digest = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");

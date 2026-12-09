@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 use semio_framework_repo_library_build_unit_planner as unit_graph;
 pub use semio_framework_repo_task_model::run_many_request;
 pub use semio_framework_repo_graph_generation_reader::public_catalogue;
-pub use semio_framework_repo_graph_generation_reader::pinned_snapshot;
+pub use semio_framework_repo_graph_generation_reader::project_reset;
 pub use semio_framework_repo_graph_snapshot_records::catalogue as pinned_catalogue;
 pub use semio_framework_repo_graph_snapshot_records::inputs::{dry_run as pinned_dry_run, TaskInputSelection};
 
@@ -25,10 +25,9 @@ pub fn graph_file() -> &'static str {
     PATH.get_or_init(|| {
         let publication: serde_json::Value = serde_json::from_str(include_str!("../../🧬️schema/📣️publication.json")).expect("graph publication declaration");
         let policy: serde_json::Value = serde_json::from_str(include_str!("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json")).expect("cache partition declaration");
-        let image: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json")).expect("native image declaration");
         let fields = &publication["properties"];
         let partition = fields["partition"]["const"].as_str().expect("graph partition identity");
-        format!("{}/{}/{}", policy["partitions"][partition]["directory"].as_str().expect("graph partition directory"), image["definitions"]["ImageProtocol"]["const"]["mountDirectory"].as_str().expect("graph mount directory"), fields["graph"]["const"].as_str().expect("graph publication filename"))
+        format!("{}/{}/{}", policy["partitions"][partition]["directory"].as_str().expect("graph partition directory"), semio_framework_native_storage_contract::definitions()["ImageProtocol"]["const"]["mountDirectory"].as_str().expect("graph mount directory"), fields["graph"]["const"].as_str().expect("graph publication filename"))
     }).as_str()
 }
 

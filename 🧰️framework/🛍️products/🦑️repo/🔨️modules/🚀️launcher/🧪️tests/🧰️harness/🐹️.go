@@ -50,6 +50,25 @@ func launcherSandbox(t *testing.T) string {
 	return directory
 }
 
+// 🏠️shortStateDirectory answers a fresh directory short enough to be a declared machine state (a longer declaration is no declaration), below the issued temporary directory or, when that is too long, below the shared temporary directory of Unix.
+func shortStateDirectory(t *testing.T) string {
+	t.Helper()
+	for _, base := range []string{os.TempDir(), "/tmp"} {
+		directory, err := os.MkdirTemp(base, "ms-")
+		if err != nil {
+			continue
+		}
+		if !withinPathBudget(directory, machineStateMaximumCharacters) {
+			os.RemoveAll(directory)
+			continue
+		}
+		t.Cleanup(func() { os.RemoveAll(directory) })
+		return directory
+	}
+	t.Fatal("no temporary directory is short enough for a declared machine state")
+	return ""
+}
+
 func testRoot(t *testing.T) string {
 	t.Helper()
 	start, err := StartDirectory(os.Getenv, os.Getwd)

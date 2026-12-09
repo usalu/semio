@@ -49,7 +49,7 @@ Every logarithmic reach below the cap is also held to exact rational arithmetic:
 correctly rounded, i.e. the squares of the midpoints to its neighbouring doubles must bracket ``hi / lo``.
 
 @see ../../🧬️schema/🔣️.json
-@see ../../🧫️fixtures/⛰️challenge-rules/🔣️.json
+@see ../🧫️fixtures/⛰️challenge-rules/🔣️.json
 @see https://numpy.org/doc/stable/reference/generated/numpy.sqrt.html
 @see https://numpy.org/doc/stable/reference/generated/numpy.maximum.html
 @see https://numpy.org/doc/stable/reference/generated/numpy.argmax.html

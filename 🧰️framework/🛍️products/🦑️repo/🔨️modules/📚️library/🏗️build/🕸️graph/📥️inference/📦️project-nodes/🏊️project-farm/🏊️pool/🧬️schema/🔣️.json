@@ -37,6 +37,7 @@
         "retainedMinimumMegabytes": 384,
         "initTimeoutMilliseconds": 180000,
         "jobTimeoutMilliseconds": 1800000,
+        "projectDeadlineMilliseconds": 1200000,
         "shutdownGraceMilliseconds": 3000,
         "holdRecheckMilliseconds": 500,
         "queue": {

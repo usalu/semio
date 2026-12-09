@@ -527,6 +527,7 @@ pub fn create_bim_viewer() -> semio_plugin::AppDefinition {
             },
         })
         .window_kind_interactions(semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::WINDOW_KIND_ID, vec![InteractionRef::new(ELEMENT_DOMAIN)])
+        .window_kind_interactions(semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::WINDOW_KIND_ID, vec![InteractionRef::new(ELEMENT_DOMAIN)])
         .build_definition()
 }
 //#endregion 🔖️Manifest

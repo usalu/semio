@@ -1,0 +1,46 @@
+{
+ "image": "/r/a/fixed.dmg",
+ "root": "/r/a/m",
+ "cases": [
+  {
+   "name": "not mounted and absent settles",
+   "mounted": false,
+   "inventory": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array></array></dict></plist>"
+  },
+  {
+   "name": "not mounted and listed settles",
+   "mounted": false,
+   "inventory": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/r/a/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk4</string></dict></array></dict></array></dict></plist>"
+  },
+  {
+   "name": "mounted and listed once at the root settles",
+   "mounted": true,
+   "inventory": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/r/a/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk4</string></dict><dict><key>dev-entry</key><string>/dev/disk4s1</string><key>mount-point</key><string>/r/a/m</string></dict></array></dict></array></dict></plist>"
+  },
+  {
+   "name": "mounted and absent is torn",
+   "mounted": true,
+   "inventory": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array></array></dict></plist>"
+  },
+  {
+   "name": "mounted and only a foreign image listed is torn",
+   "mounted": true,
+   "inventory": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/r/b/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk5s1</string><key>mount-point</key><string>/r/b/m</string></dict></array></dict></array></dict></plist>"
+  },
+  {
+   "name": "mounted and listed without the root mount is torn",
+   "mounted": true,
+   "inventory": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/r/a/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk4</string></dict></array></dict></array></dict></plist>"
+  },
+  {
+   "name": "mounted and listed at another mount point is torn",
+   "mounted": true,
+   "inventory": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/r/a/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk4s1</string><key>mount-point</key><string>/Volumes/other</string></dict></array></dict></array></dict></plist>"
+  },
+  {
+   "name": "mounted and listed twice is torn",
+   "mounted": true,
+   "inventory": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/r/a/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk4s1</string><key>mount-point</key><string>/r/a/m</string></dict></array></dict><dict><key>image-path</key><string>/r/a/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk6s1</string><key>mount-point</key><string>/r/a/m</string></dict></array></dict></array></dict></plist>"
+  }
+ ]
+}

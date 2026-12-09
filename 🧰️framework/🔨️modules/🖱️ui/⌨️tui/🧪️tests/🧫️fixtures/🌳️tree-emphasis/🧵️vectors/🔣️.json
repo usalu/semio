@@ -1,0 +1,17 @@
+{
+  "rebuild": { "afterCollapse": null, "afterFilter": null },
+  "pointer": {
+    "first": { "changed": true, "hover": 2 },
+    "second": { "changed": true, "labelForeground": true, "guideEmphasized": true },
+    "gutter": { "changed": true, "hover": null },
+    "collapsed": { "changed": false, "hover": null },
+    "scrollbar": { "changed": true, "hover": null }
+  },
+  "clip": {
+    "top": 1,
+    "guideEmphasized": true,
+    "outsideUntouched": true,
+    "label": { "foreground": true, "window": true, "bold": true },
+    "keys": ["selection-changed:1", "selection-changed:2"]
+  }
+}

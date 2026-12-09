@@ -272,3 +272,46 @@ async fn stream_ticks_in_flight_together_never_lose_the_gesture() {
     assert_eq!(node_position(&app, "n20_l1"), before, "and undo restores it exactly");
     close(&mut app);
 }
+
+/// 🔢️ Host turns one body render of a streamed gesture may cost under the browser's grant, with slack over the measured count.
+const RENDER_TURNS_MAX: usize = 8;
+
+/// 🔢️ Funded retirement steps one tick's superseded preview may cost: its snapshot is cold and retires whole in one step, with one spare.
+const PREVIEW_STEPS_PER_TICK_MAX: usize = 2;
+
+/// 🔢️ LAW (3D twin, deterministic cost, no wall clock): one pointer tick of a streamed gumball gesture, followed by both world windows, costs a small constant number of host turns on the browser's issued grant: the preview is built once per tick and shared by the windows, and its retirement is a handful of funded steps.
+#[semio_framework_async_macros::async_test]
+async fn a_pointer_tick_costs_a_small_constant_number_of_host_turns_under_the_browsers_issued_grant() {
+    let mut app = fem3d_demo_app().await;
+    let fuel = semio_plugin::artifact_app_laws::arm_host_turn_fuel(50_000_000);
+    let _grant = semio_plugin::artifact_app_laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
+    let _lifetime = semio_plugin::artifact_app_laws::arm_host_lifetime(app.1.cx());
+    let mut dispatches = Vec::new();
+    for dx in [0.25, 0.5, 0.75, 1.0] {
+        let mut marks = vec![(fuel.turns(), Fem3dPlayApp::parked_preview_counts())];
+        assert!(dispatch_rows(&mut app, translate(dx, Some("stream"))).await.is_empty(), "a stream tick is no history");
+        for body in [model::FEM3D_BODY_MODEL, results_window::FEM3D_BODY_RESULTS] {
+            marks.push((fuel.turns(), Fem3dPlayApp::parked_preview_counts()));
+            render(&mut app, body);
+        }
+        marks.push((fuel.turns(), Fem3dPlayApp::parked_preview_counts()));
+        let [dispatch, model_render, results_render]: [(usize, usize, usize); 3] = std::array::from_fn(|phase| (marks[phase + 1].0 - marks[phase].0, marks[phase + 1].1.0 - marks[phase].1.0, marks[phase + 1].1.1 - marks[phase].1.1));
+        assert!(model_render.0 <= RENDER_TURNS_MAX && results_render.0 <= RENDER_TURNS_MAX, "a render of either world window costs at most {RENDER_TURNS_MAX} host turns: {model_render:?} {results_render:?}");
+        assert!(model_render.1 + results_render.1 + dispatch.1 <= PREVIEW_STEPS_PER_TICK_MAX, "the superseded preview retires in a handful of funded steps per tick: {dispatch:?} {model_render:?} {results_render:?}");
+        assert_eq!(results_render.1, 0, "the sibling window reuses the resident preview");
+        assert!(dispatch.2 + model_render.2 + results_render.2 <= PREVIEW_STEPS_PER_TICK_MAX, "no more than a handful of host maintenance turns retire a tick");
+        dispatches.push(dispatch.0);
+    }
+    assert!(dispatches[1..].windows(2).all(|pair| pair[0] == pair[1]), "a tick dispatch costs a constant number of host turns that does not grow with the ticks of one gesture: {dispatches:?}");
+    close(&mut app);
+}
+
+/// ❄️ LAW (3D twin): a FEM snapshot, preview or committed, is cold: its persistent node and material pages and every plain list quote the heap they release, within the cold release ceiling, so the funded close retires it in one step and not one per row.
+#[test]
+fn a_snapshot_is_cold_so_a_superseded_preview_retires_in_one_step() {
+    use semio_framework_value::retirement::RetireOwned;
+    let snapshot = semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::fem3d_demo_snapshot().expect("demo snapshot");
+    let quote = snapshot.retirement_cold_bytes().expect("the demo snapshot is cold");
+    assert!(quote > 0 && quote <= semio_framework_value::retirement::COLD_RELEASE_CEILING_BYTES, "its quote {quote} fits one funded release");
+    <Fem3dSnapshot as semio_framework_value::FromValue>::retire_decoded(snapshot);
+}

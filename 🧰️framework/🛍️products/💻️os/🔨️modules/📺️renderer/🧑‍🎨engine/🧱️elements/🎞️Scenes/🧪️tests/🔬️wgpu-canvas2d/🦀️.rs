@@ -448,10 +448,10 @@ fn scene_camera_deadlines_saturate_before_ownership_and_close_cursor_restores_on
     let mut cursor = SceneCameraDispatchCursor::begin(app_now_ms(), camera_fixture_grant()).unwrap().0;
     assert!(matches!(cursor.step(camera_fixture_grant()).unwrap().0, SceneCameraDispatchStep::Fault("scene camera deadline credits exceeded")));
     for remaining in (0..SCENE_CAMERA_DISPATCH_CAPACITY).rev() {
-        assert!(!matches!(cursor.close_step(camera_fixture_grant()), semio_framework_job::InteractiveJobCloseStep::Complete { .. }));
+        assert!(!matches!(cursor.close_step(camera_fixture_grant()).unwrap(), semio_framework_job::InteractiveJobCloseStep::Complete { .. }));
         assert_eq!(cursor.entries.len(), remaining);
     }
-    assert!(matches!(cursor.close_step(camera_fixture_grant()), semio_framework_job::InteractiveJobCloseStep::Complete { .. }));
+    assert!(matches!(cursor.close_step(camera_fixture_grant()).unwrap(), semio_framework_job::InteractiveJobCloseStep::Complete { .. }));
     assert!(cursor.terminal_is_empty());
     SCENE_CAMERA_DISPATCH_DEADLINES_MS.with(|cell| assert_eq!(cell.borrow().len(), SCENE_CAMERA_DISPATCH_CAPACITY));
     clear_camera_fixture(camera_fixture_grant());
@@ -478,9 +478,14 @@ fn canvas_framing_waits_for_measurement_and_preserves_navigation() {
 //#region 🧭️Gumball
 /// 🧭️ An armed Transform utility: the `meta:utility` and `meta:gumball` layers a plugin emits (pivot at the world origin).
 fn gumball_scene(surface_id: &str, live: bool) -> UiComponentSceneNode {
+    gumball_scene_with_bodies(surface_id, live, json!([]))
+}
+
+/// 🧱️ The same armed gumball with the selected bodies (layer-unit `[x, y, width, height]` rectangles) a press may grab.
+fn gumball_scene_with_bodies(surface_id: &str, live: bool, bodies: Value) -> UiComponentSceneNode {
     let layers = json!([
         { "id": "meta:utility", "role": "meta", "utility": "transform" },
-        { "id": "meta:gumball", "role": "meta", "gumball": { "active": true, "liveDispatch": live, "gestureActions": { "translate": "streamTranslateSelection", "rotate": "streamRotateSelection", "scale": "streamScaleSelection", "abort": "abortTransform" }, "pivotLayer": [0, 0], "selectionIds": ["frame-1"], "config": { "moveAxes": true, "rotate": true, "scaleAxes": true, "scaleUniform": true } } }
+        { "id": "meta:gumball", "role": "meta", "gumball": { "active": true, "liveDispatch": live, "gestureActions": { "translate": "streamTranslateSelection", "rotate": "streamRotateSelection", "scale": "streamScaleSelection", "abort": "abortTransform" }, "pivotLayer": [0, 0], "bodies": bodies, "selectionIds": ["frame-1"], "config": { "moveAxes": true, "rotate": true, "scaleAxes": true, "scaleUniform": true } } }
     ]);
     let node = canvas_scene(surface_id, layers.to_string());
     mutate_scene_state(surface_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 });
@@ -493,7 +498,8 @@ fn gumball_actions(input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>
 
 /// 🧭️ The live seam: a press on the x knob (pivot at the canvas centre, knob 56 px right) opens the gumball gesture —
 /// never a document pointer action — each move streams its cumulative offset from the press and the release commits the whole offset, every dispatch
-/// addressed to the canvas surface; a press beside the handles under the Transform utility reaches nothing.
+/// addressed to the canvas surface; a press beside the handles and every body under the Transform utility reaches the document as a
+/// plain click (`canvasPointerDown` / `canvasPointerUp`), so a frame is selected exactly as under Select.
 #[test]
 fn a_live_gumball_drag_streams_and_commits_through_the_canvas_seam() {
     let _camera_owner = camera_fixture_lease(camera_fixture_grant());
@@ -515,8 +521,32 @@ fn a_live_gumball_drag_streams_and_commits_through_the_canvas_seam() {
     assert_eq!(actions[1].1["windowId"], json!("canvas2d-gumball-window"));
     assert!(CANVAS_GESTURE.with(|cell| cell.borrow().get(pointer).is_none()), "the gumball never opens a document pointer gesture");
     assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 205.0, 160.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
-    assert!(!canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 205.0, 160.0, false, 0, SceneModifiers::default(), &mut input).unwrap(), "no gesture owns the release");
-    assert!(gumball_actions(&mut input).is_empty(), "a press beside the handles reaches nothing under the Transform utility, as in React");
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 205.0, 160.0, false, 0, SceneModifiers::default(), &mut input).unwrap(), "the document gesture owns the release");
+    assert_eq!(gumball_actions(&mut input).iter().map(|(action, _)| action.as_str()).collect::<Vec<_>>(), ["canvasPointerDown", "canvasPointerUp"], "a press beside the handles and bodies is a plain document click under the Transform utility, as in React");
+}
+
+/// 🧱️ The body grab: a press inside a selected body and on no handle opens a free move of the selection — never a document
+/// pointer action — streaming and committing the offset of BOTH axes, as React's `moveBody` does; a press outside every body is a click.
+#[test]
+fn a_live_body_drag_moves_the_selection_along_both_axes_through_the_canvas_seam() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let node = gumball_scene_with_bodies("canvas2d-gumball-body", true, json!([[-80, -40, 160, 80]]));
+    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
+    let pointer = ui_render::PointerId(43);
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 140.0, 125.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(canvas_pointer_move_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 170.0, 135.0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 180.0, 140.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
+    let actions = gumball_actions(&mut input);
+    assert_eq!(actions.iter().map(|(action, args)| (action.as_str(), args["phase"].as_str(), args["dx"].as_f64(), args["dy"].as_f64())).collect::<Vec<_>>(), [
+        ("streamTranslateSelection", Some("stream"), Some(30.0), Some(10.0)),
+        ("translateSelection", Some("commit"), Some(40.0), Some(15.0)),
+    ]);
+    assert!(CANVAS_GESTURE.with(|cell| cell.borrow().get(pointer).is_none()), "the body grab never opens a document pointer gesture");
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 20.0, 20.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 20.0, 20.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert_eq!(gumball_actions(&mut input).iter().map(|(action, _)| action.as_str()).collect::<Vec<_>>(), ["canvasPointerDown", "canvasPointerUp"], "a press outside every body is a document click");
 }
 
 /// 🧯️ A host cancel of a streamed gesture aborts it with zero trace; a non-live gesture dispatches only ONE one-shot pose

@@ -57,7 +57,7 @@ fn projection_uses_original_controlled_retirement_with_priced_births_and_release
         assert!(demand.release_bytes<=65536);
         let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
         drive_reply(grant,1024,
-            |answer|answer.as_ref().map_or_else(OriginalRetirementFailure::retained_progress,RetainedCloneStep::progress),
+            |answer|answer.as_ref().map_or_else(OriginalRetirementFailure::retained_progress,|step:&RetainedCloneStep|step.progress()),
             |effect,reply,_|Ok(match owner.step(body,effect){
                 RetainedWorkPoll::Pending{..}=>reply.pending(),
                 RetainedWorkPoll::Complete(turn)=>reply.complete(turn.result),

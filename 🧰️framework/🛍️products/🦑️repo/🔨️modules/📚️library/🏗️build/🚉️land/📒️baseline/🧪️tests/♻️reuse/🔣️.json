@@ -1,0 +1,51 @@
+{
+  "hits": [
+    {"name": "same file and key without a scope", "rows": [{"file": "a", "key": "k1"}], "file": "a", "key": "k1", "scoped": false, "digest": null, "hit": true},
+    {"name": "another key is a miss", "rows": [{"file": "a", "key": "k1"}], "file": "a", "key": "k2", "scoped": false, "digest": null, "hit": false},
+    {"name": "no key (inputs too large) is a miss", "rows": [{"file": "a", "key": "k1"}], "file": "a", "key": null, "scoped": false, "digest": null, "hit": false},
+    {"name": "another file with the same key is a miss", "rows": [{"file": "b", "key": "k1"}], "file": "a", "key": "k1", "scoped": false, "digest": null, "hit": false},
+    {"name": "a scoped file hits only on the same scope digest", "rows": [{"file": "a", "key": "k1", "scope": "d1"}], "file": "a", "key": "k1", "scoped": true, "digest": "d1", "hit": true},
+    {"name": "a scoped file misses on another scope digest", "rows": [{"file": "a", "key": "k1", "scope": "d1"}], "file": "a", "key": "k1", "scoped": true, "digest": "d2", "hit": false},
+    {"name": "a scoped file never hits when the scope cannot be digested", "rows": [{"file": "a", "key": "k1", "scope": "d1"}, {"file": "a", "key": "k1"}], "file": "a", "key": "k1", "scoped": true, "digest": null, "hit": false},
+    {"name": "a scoped file never takes a row stored without a scope", "rows": [{"file": "a", "key": "k1"}], "file": "a", "key": "k1", "scoped": true, "digest": "d1", "hit": false},
+    {"name": "a plain file never takes a row stored under a scope", "rows": [{"file": "a", "key": "k1", "scope": "d1"}], "file": "a", "key": "k1", "scoped": false, "digest": null, "hit": false},
+    {"name": "a volatile row is never reused", "rows": [{"file": "a", "key": "k1", "volatile": true}], "file": "a", "key": "k1", "scoped": false, "digest": null, "hit": false}
+  ],
+  "volatile": [
+    {"name": "a failing test that is not a timeout is a firm verdict", "names": ["x"], "timedOut": [], "bound": false, "volatile": false},
+    {"name": "every failing test timed out", "names": ["x", "y"], "timedOut": ["x", "y"], "bound": false, "volatile": true},
+    {"name": "one failing test timed out and one did not", "names": ["x", "y"], "timedOut": ["x"], "bound": false, "volatile": false},
+    {"name": "a crash without a named test", "names": [], "timedOut": [], "bound": false, "volatile": true},
+    {"name": "a failure bound to the workspace of the run", "names": ["x"], "timedOut": [], "bound": true, "volatile": true}
+  ],
+  "scope": {
+    "rule": {"paths": ["/🗂️suites/🔣️.json", "/📋️project.json"], "testSegment": "/🧪️tests/", "testExtension": ".ts"},
+    "inputs": ["/📣️publication/🔣️.json"],
+    "skipped": ["node_modules", "dist", "target", "🤖️generated", "🗑️generated"],
+    "prefix": ".",
+    "tree": {
+      "m/🗂️suites/🔣️.json": "{\"suites\":1}",
+      "m/📋️project.json": "{\"targets\":{}}",
+      "m/🧪️tests/🟦️.ts": "test one\n",
+      "m/🧪️tests/🧫️fixture.json": "{}",
+      "n/deep/🧪️tests/b.ts": "test two\n",
+      "e/📣️publication/🔣️.json": "{\"p\":1}",
+      "m/🟦️.ts": "export const x=1;\n",
+      "node_modules/p/🧪️tests/🟦️.ts": "ignored\n",
+      "dist/🗂️suites/🔣️.json": "ignored\n",
+      ".hidden/🧪️tests/🟦️.ts": "ignored\n",
+      "m/target/🧪️tests/🟦️.ts": "ignored\n"
+    },
+    "changes": [
+      {"name": "a route table changes", "file": "m/🗂️suites/🔣️.json", "content": "{\"suites\":2}", "moves": true},
+      {"name": "a test source changes", "file": "m/🧪️tests/🟦️.ts", "content": "test one!\n", "moves": true},
+      {"name": "a test source is added", "file": "n/🧪️tests/c.ts", "content": "new\n", "moves": true},
+      {"name": "the publication catalog changes", "file": "e/📣️publication/🔣️.json", "content": "{\"p\":2}", "moves": true},
+      {"name": "a plain source changes", "file": "m/🟦️.ts", "content": "export const x=2;\n", "moves": false},
+      {"name": "a fixture beside the tests changes", "file": "m/🧪️tests/🧫️fixture.json", "content": "{\"a\":1}", "moves": false},
+      {"name": "a skipped folder changes", "file": "node_modules/p/🧪️tests/🟦️.ts", "content": "other\n", "moves": false},
+      {"name": "a hidden folder changes", "file": ".hidden/🧪️tests/🟦️.ts", "content": "other\n", "moves": false},
+      {"name": "a nested skipped folder changes", "file": "m/target/🧪️tests/🟦️.ts", "content": "other\n", "moves": false}
+    ]
+  }
+}

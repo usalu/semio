@@ -240,7 +240,7 @@ function runEntry(machine:Home,blobs:Map<string,Uint8Array>,text:string):BuildEn
  return{version:1,key:"k".repeat(64).replace(/k/gu,"1"),package:"ring",facts:[{path:"build.rs",kind:"file",sha256:header},{path:".",kind:"package",sha256:sha256V1("tree")}],environment:[{name:"CC",value:null}],outputs:[{path:"nested/dir/gen.rs",sha256:generated,bytes:10,executable:false,template:true},{path:"table.bin",sha256:binary,bytes:5,executable:false,template:false}],stdout:put("cargo:rerun-if-changed=build.rs\ncargo:rustc-link-search="+machine.cargo+"/registry/src/x/lib\n"),stderr:null,createdMs:1};
 }
 
-test("a build script run travels between two machines: roots become tokens on the way out and the other machine's roots on the way in; output names with slashes survive",()=>{
+test("a build script run travels between two machines: roots become tokens on the way out, the other machine stores the run as it came and its roots replace the tokens only when the run is served; output names with slashes survive",()=>{
  const a=homeA(),b=homeB(),blobs=new Map<string,Uint8Array>(),entry=runEntry(a,blobs,"// from "+a.cargo+"/registry/src/y\n");
  const header={key:"2".repeat(64),localKey:"3".repeat(64),slot:"4".repeat(64),platform,costMs:7};
  const rootsA=portableRootsV1({cwd:a.root,workspace:a.root,...toolRootsV1(homeEnvironment(a))}),rootsB=portableRootsV1({cwd:b.root,workspace:b.root,...toolRootsV1(homeEnvironment(b))});
@@ -249,9 +249,10 @@ test("a build script run travels between two machines: roots become tokens on th
  expect(packed.unit.outputs.map(output=>output.name).sort()).toEqual(["f:nested%2Fdir%2Fgen.rs","f:table.bin","run.json"]);
  const wire=new Map(packed.contents),texts=[...wire.values()].map(bytes=>Buffer.from(bytes).toString("latin1")).join("\n");
  expect(texts).not.toContain(a.cargo);expect(texts).toContain("@@semio-cargo-home@@");
- const stored=new Map<string,Uint8Array>(),back=unpackRunV1({localKey:"5".repeat(64),roots:rootsB,manifest:packed.unit,blobs:wire,put:bytes=>{const sha=sha256V1(bytes);stored.set(sha,bytes);return sha;}});
+ const stored=new Map<string,Uint8Array>(),back=unpackRunV1({localKey:"5".repeat(64),manifest:packed.unit,blobs:wire,put:bytes=>{const sha=sha256V1(bytes);stored.set(sha,bytes);return sha;}});
  expect(back.outputs.map(output=>output.path).sort()).toEqual(["nested/dir/gen.rs","table.bin"]);
- const text=(sha:string|null)=>Buffer.from(stored.get(sha!)!).toString("utf8");
+ const text=(sha:string|null)=>localTextV1(Buffer.from(stored.get(sha!)!).toString("utf8"),rootsB),kept=(sha:string|null)=>Buffer.from(stored.get(sha!)!).toString("utf8");
+ expect(kept(back.stdout)).not.toContain(b.cargo);expect(kept(back.stdout)).toContain("@@semio-cargo-home@@");
  expect(text(back.stdout)).toContain("cargo:rustc-link-search="+b.cargo+"/registry/src/x/lib");expect(text(back.stdout)).not.toContain(a.cargo);
  expect(text(back.outputs.find(output=>output.path==="nested/dir/gen.rs")!.sha256)).toContain(b.cargo+"/registry/src/y");
  expect([...stored.get(back.outputs.find(output=>output.path==="table.bin")!.sha256)!]).toEqual([0,1,2,3,255]);

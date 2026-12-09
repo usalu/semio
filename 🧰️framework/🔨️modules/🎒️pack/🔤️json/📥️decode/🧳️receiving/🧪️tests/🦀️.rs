@@ -32,7 +32,7 @@ panic!("original JSON source close stalled")
 fn by_shape(row:&serde_json::Value,cut:Option<usize>,owned_cut:Option<Option<usize>>)->usize{by_shape_policy(row,cut,owned_cut,JsonInputPolicy::Canonical)}
 fn by_shape_policy(row:&serde_json::Value,cut:Option<usize>,owned_cut:Option<Option<usize>>,policy:JsonInputPolicy)->usize{if row["value"].is_string(){schedule_mode::<String>(row,cut,owned_cut,policy)}else if row["value"].is_array(){schedule_mode::<Vec<String>>(row,cut,owned_cut,policy)}else{schedule_mode::<u64>(row,cut,owned_cut,policy)}}
 fn schedule_mode<M>(row:&serde_json::Value,cut:Option<usize>,owned_cut:Option<Option<usize>>,policy:JsonInputPolicy)->usize where M:NativeReceive<DslValue>+ArtifactCanonicalJsonTree+Sync+std::fmt::Debug+serde::Serialize{
-let bytes=row["wire"].as_str().unwrap().as_bytes().to_vec();let pointer=bytes.as_ptr();let mut bank=bank();let mut root=source(bytes);let g=grant();
+let bytes=row["wire"].as_str().unwrap().as_bytes().to_vec();let pointer=bytes.as_ptr();let mut bank=bank();let mut root=source(bytes);let g=RetainedCloneGrant{maximum_capacity_bytes:row["capacity"].as_u64().map_or(grant().maximum_capacity_bytes,|capacity|capacity as usize),maximum_copy_bytes:row["copy"].as_u64().map_or(grant().maximum_copy_bytes,|copy|copy as usize),maximum_release_bytes:row["release"].as_u64().map_or(grant().maximum_release_bytes,|release|release as usize),..grant()};
 let wire=alias_of(&root,&mut bank,g);assert_eq!(wire.borrow().unwrap().get().as_ptr(),pointer);
 let factory:Arc<dyn ArtifactOwnedValueRetirementFactory<M>>=Arc::new(OwnedValueRetirementFactory::<M>::default());
 let mut payer=Authorities::new();
@@ -44,14 +44,14 @@ for _ in 0..100000{
 if cut==Some(turns){break;}
 let phase=owner.phase;
 let d=owner.demands(body).unwrap();
-let items=owner.minimum_advance_items(body,WORK).unwrap();
+let least=owner.minimum_advance_items(body,WORK).unwrap();let items=least.max(row["items"].as_u64().unwrap_or(0) as usize);
 let g=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:body.max(d.copy_bytes),..g};
 let mut foreign_accept=|_|true;let mut foreign=NativeDecodeControl::new_retained(&mut foreign_accept);
 let(result,heap)=actual(||complete(owner.advance(&mut foreign,payer.turn.witness(),body,WORK,g)).result);
 assert!(result.is_err());assert_eq!((heap.requested_bytes,heap.released_bytes,foreign.owned_bytes()),(0,0,0));
 for axis in 0..5{
 if axis==1&&d.copy_bytes==0||axis==2&&d.capacity_bytes==0||axis==3&&d.release_bytes==0{continue;}
-let denied=match axis{0=>RetainedCloneGrant{maximum_items:items-1,..g},1=>RetainedCloneGrant{maximum_copy_bytes:0,..g},2=>RetainedCloneGrant{maximum_capacity_bytes:0,..g},3=>RetainedCloneGrant{maximum_release_bytes:0,..g},_=>RetainedCloneGrant{maximum_depth:0,..g}};
+let denied=match axis{0=>RetainedCloneGrant{maximum_items:least-1,..g},1=>RetainedCloneGrant{maximum_copy_bytes:0,..g},2=>RetainedCloneGrant{maximum_capacity_bytes:0,..g},3=>RetainedCloneGrant{maximum_release_bytes:0,..g},_=>RetainedCloneGrant{maximum_depth:0,..g}};
 let admitted=control.owned_bytes();let calls=callbacks.get();
 let(step,heap)=actual(||payer.receive(&mut control,denied,|control,witness|complete(owner.advance(control,witness,body,WORK,denied))).result.unwrap());
 
@@ -152,4 +152,18 @@ for row in corpus["cases"].as_array().unwrap().iter().filter(|row|row["canonical
 fn well_formed_policy_accepts_noncanonical_json_but_checks_the_header(){
  let corpus:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();
  for row in corpus["cases"].as_array().unwrap(){let turns=by_shape_policy(row,None,None,JsonInputPolicy::WellFormed);for cut in [0,1,2,turns/2,turns.saturating_sub(1)]{by_shape_policy(row,Some(cut),None,JsonInputPolicy::WellFormed);}if row["wellFormed"]==true{for cut in corpus["ownedHandoffCancelPrefixes"].as_array().unwrap(){by_shape_policy(row,None,Some(Some(cut.as_u64().unwrap() as usize)),JsonInputPolicy::WellFormed);}}}
+}
+
+fn octets_text<S:serde::Serializer>(bytes:&Vec<u8>,serializer:S)->Result<S::Ok,S::Error>{use base64::Engine;serializer.serialize_str(&base64::engine::general_purpose::STANDARD.encode(bytes))}
+#[derive(Debug,PartialEq,serde::Serialize,semio_framework_value::NativeReceive,semio_framework_value::RetireOwned,semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = crate)]
+struct OctetsWire{#[value(with="semio_framework_value::bytes")]#[serde(serialize_with="octets_text")]payload:Vec<u8>}
+#[test]
+fn a_one_mebibyte_octet_field_round_trips_as_base64_text_in_a_few_hundred_turns(){
+use base64::Engine;
+let payload:Vec<u8>=(0..1usize<<20).map(|index|(index.wrapping_mul(2654435761)>>7) as u8).collect();
+let text=base64::engine::general_purpose::STANDARD.encode(&payload);
+let row=serde_json::json!({"name":"octets-1mib","header":"","canonical":true,"items":64,"capacity":1usize<<23,"release":1usize<<23,"copy":1usize<<16,"wire":format!("{{\"payload\":\"{text}\"}}"),"value":{"payload":text}});
+let turns=schedule_mode::<OctetsWire>(&row,None,None,JsonInputPolicy::Canonical);
+assert!(turns<=400,"1 MiB octets took {turns} turns");
 }

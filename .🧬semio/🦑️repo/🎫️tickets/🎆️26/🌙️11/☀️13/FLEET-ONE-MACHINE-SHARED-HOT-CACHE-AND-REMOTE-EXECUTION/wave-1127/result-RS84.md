@@ -1,22 +1,46 @@
-# RS84: restage of MM2a3, MM2b3, MM2c4, JH2a8, HR2b2j, CM1d, F3b7b, RT1h (+ GI1k, LB1e)
+# RS84 result (final, 17:40, 12/06)
 
-Final precheck (`conflicts.py queue.txt 400`, after the last restage): all eleven OK (MM2a3 MM2b3 MM2c4 JH2a8 HR2b2j CM1d F3b7b RT1h GI1k LB1e, and CL4b2 which was RS83's). The queue moves under me (others restage concurrently), so re-run before landing. No queue lines were edited. Tools: `🧰️scripts/RS84-{auto,merge,addadd,inst,chk,show,hunk}.py` (RS83 tools plus CRLF-safe merge and add-add to modify). Backups of every stage I touched: `~/semio-wave-sp/1206/RS84/*.old`.
+## State at the last full precheck (17:36)
+OK: LFbroker, LFwarden, MM2a3, MM2b3, MM2c4, MM1a7, MM1b7, MM1d4, MM1e10, MM1c-a10, JH2b10, HR2b2j (linear chain order, deps now set: MM1b7 after MM1a7, MM1d4 after MM1b7, MM1e10 after MM1d4, MM1c-a10 after MM1e10, JH2b10 after MM1c-a10, HR2b2j after JH2b10), A1n, A2g, G1o, H478h, H461j, CM1d, RT1h, JH2a8, MM1h1e.
+Not OK:
+- GI1k, LB1e: blocked by TG10, FX18h, GVF1c, FS1b (not landed). GI1k has 3 real conflicts (land gates retry/repeat, land tests, land overlay guard) that need the blockers' content first.
+- FX9d: startup@FX7, upstream FX7/LT2d/JH1e conflict (SI1g is not mine). Not blocking the chain any more.
+- F3b1b..F3b7b: the whole F3b chain conflicts again because F3k landed (bridge, writer, equation files). Needs one ordered --tip pass F3b1b, F3b2b, F3b3, F3b4b, F3b5, F3b6b, F3b7b. F3b7b itself passed its scratch cargo check earlier (before this churn).
+- MM1d1, MM1f1: MM1d1 adds `daemons/🟦️.ts` and its schema as new files, but live has a newer and different version (live: 202 lines, `sample`/`runs` ports; stage: 159 lines, `lsof`/`ps` ports). MM1d1 looks superseded by landed work. Decision needed from the owner: drop MM1d1 and MM1f1, or rewrite them on live's version. I did not drop them.
 
-## Per entry
-- RT1h: already OK after other lanes' restages (bases == tip); nothing edited. CL4b2 is now OK too (RS83: it cleared without my edit).
-- MM2a3: cause = A2g added the 6 invocation files (schema, tests, broker test, oracle .py, fixtures) as v1, MM2a3 added them again as v2 (base null). Resolution: tip content equals A2g's tree for all 6, MM2a3's tree extends it, so they became modifications on the tip (base = tip hash, `RS84-addadd.py`); the `available/broker` test merged 3-way (clean). Export check vs tip: 0 missing. MM2b3, MM2c4, CM1d were knock-ons and became OK with no edit (exports checked vs tip, 0 missing, bun build ok).
-- JH2a8: cause = JH1e and D1 added the supervisor/job/tests/fixtures/schema/step/command files that JH2a8 also adds. Same fix (9 files add-add -> modify; JH1e tree == tip for 8, the `step` file is D1's and JH2a8 extends it by the hint import and call). Gate and startup json merged 3-way. chk 0 missing, bun build ok. Knock-ons I had to rebase: JH2b10 (gate, decision), HR2b2j (gate), MM1g-a9 (gate, decision, law), CM2a2 (gate, decision), all clean 3-way and OK. JH2b10/MM1g-a9/CM2a2 are RS77 stage dirs, edited in place only for these base refreshes.
-- HR2b2j: cause = JH2b10 edited the old decision file (session-cap `sessionLimited`, graph-plan request `label`, `graphPlanRequestV1`/`graphPlanBookingV1`) while HR2b2j moves that logic into law/. Replayed the tip's changes into `⚖️law/🟦️.ts` (patch, 3 hunks) and the graph-plan block plus the `label` edit into the remaining decision file, twice (the tip moved once more mid-run). Defect found by the export check: the stage decision dropped the re-exports `hostServiceWaiterV1` and `hostReservationEndMillisecondsV1` (tests `service-first`, `head-yield`, `head-of-line` import them via host-capacity/🟦️.ts); added to the `export {...} from "../⚖️law/🟦️.ts"` list. bun build ok.
-- F3b7b: cause = CRLF live file vs LF stage tree (whole-file conflict) plus later live edits. Merged with EOL normalised to the tip's; two textual conflicts (`paged-one-item/🦀️.rs`: live reformatted the close routing, took live and re-applied the `semio_framework_value_retirement::RetainedWorkOutcome` path; `🛂️guest.rs`: stage's split `use` lines plus live's added `mod picker_read`). OK. Cargo NOT run: `repo stage cargo` of the proof stage refuses (19586 entries, limit 512), the stage is 2899 files on a chain of F3b1..F3b6.
-- GI1k (coordinator add): conflicts in land `🧪️tests`, `📒️baseline`, `🔬️gates`, `🪟️overlay`. Token merges (RS83-tok) plus one manual hunk: the stage's `tree?:()=>Promise<string>` option added to live's new `LandBaselineSplitInputV1` and to the flake step's `input.port` call, alongside live's `placement`. Live's `machineRoot`/`toolRoot` removal kept. Merged twice (tip changed under me). bun build ok on all three; OK.
-- LB1e: knock-on of GI1k, OK without edit. Its stage tree lacks `landAdmissionWaitV1` of the tip because its base is older than the tip and the precheck accepts it as a line merge at land (chk false positive, base != tip), not a dropped export.
+## Merges and fixes done in this round
+- MM1 chain: every stage re-merged onto the simulated tip in order. Hand resolutions: ledger/ticket/diagnose import lines, `capacity run` help lines (kept `--queued-since`), `+rawCredit` admit line together with `sessionLimited(waiter)`, `CapacityCommandContextV1` token merge (`onChildStart` added, `historyRoot` dropped), docstring of the host sample (kept both sentences), take-live for the pure-move hunks.
+- FX9d (authority over blockers): 7 conflict hunks were moves already done in live (registry language, admission waits block, taxonomy import, unit-waits path, command imports, door main, test-file workspace); took live's. Then one more hunk in the capacity command (live dropped the `historyRoot` branch).
+- MM2a3: ported the stage's `invocation` field and `sourceSizeMatchesV1` into live's `📒️learned-peaks/🟦️.ts` (live moved the types there) and updated the import and re-export in admission.
+- F3b7b earlier: three facade-only conflicts resolved by migrating the tip content; four Cargo.lock conflicts resolved as a set merge (stage leaf crates plus live's `semio-framework-trace`).
+- F3b1b, F3b2b, F3b5: pure facade-migration conflicts resolved by taking live and migrating (not re-verified after F3k).
+- MM1h1e companion test: live's new seam path plus the stage's `pattern` import.
 
-## Proofs
-- HR2b2j (proof stage, 5 declared host-capacity tests): not run; `repo stage test` aborts in `ensureTestFileNeedsV1` with `LanguageTextError unknown-key run.needs-unusable` (language catalog of the live/overlay lacks a key; not from my files).
-- MM2c4 (proof stage, 24 test files incl. admission/invocation chain): partial. The log shows 8 failing tests: units oracle `KeyError unitQuantileBasisPoints` (capacity/units, another lane), warden/lanes/texts messages and requeue tests, replay `compiler chain ... fleet tier` (expects `fleet.test`, environment reports the live remote endpoint: environment-dependent), `stopped child exit status 147`. The admission `tests/🟦️.ts` and invocation tests were not reached in the log before the run ended (rc=1). So MM2a3/MM2b3/MM2c4 are NOT proven.
-- JH2a8 (proof stage, 5 job tests): process killed (rc=137) after the overlay build of 868 s. NOT proven.
-- F3b7b cargo: refused (see above). Not proven.
-- Syntax: `bun build --no-bundle` on every touched .ts (RS84-chk): 0 errors for MM2a3/b3/c4, CM1d, JH2a8, JH2b10, MM1g-a9, CM2a2, GI1k, F3b7b; the three HR2b2j files and the three GI1k merged files checked individually.
+## MM2c4 failures that also fail on live
+- Broker, 3 tests (grant starts at once, host spare holds a second unit, head unit bigger than the budget): the tests assumed a warden at `danger` still starts a unit that fits its grant. Live code (`availableAdmissionV1`: `granted` requires not shedding) and the language-agnostic fixtures say a warden at `danger` sheds. Stage `~/semio-wave-sp/1206/RS84/LFbroker`: test default is a non-shedding `guard` warden. 24 of 24 pass with it. Queued at the head.
+- Warden jsonschema test: built one validator per record (0.19 s each, over 60 s). Stage `LFwarden`: one validator per record kind, 3 s. Queued at the head. The warden swap test passes on live now.
+- Jobserver (3 failing tests, plus 2 skipped after the first): same on the unmodified baseline. They run `repo cargo build` inside a stage overlay (549 s), then abort with `Original Repo build caller required`. Harness/environment failure, not a code defect; not fixable from a test file. Needs a native `repo test` run with the original caller.
+- Storage shard: fails on the baseline too, with an allocated-bytes value 16384 higher than the oracle's value (5632000 vs 5615616): a one-page drift of the image on this APFS volume between the two measurements. Not staged (relaxing the equality changes the law).
+- host-capacity `deferred disk relief` and two `repo capacity status` tests: timeouts at 5 s under load; they pass on live when run alone.
+- JH2a8 proof: the 3 failures were in the sandbox tests of a proof closure that mixed an older landed schema with live; the sandbox tests pass on live (23 of 23). The named job tests passed.
 
-## Not mine, seen
-CM4o/CM4k/CM4d/CM4g/CM4h flipped briefly as knock-ons of my law/decision/gate changes and went OK again after CM4's own restages. MM1d1/MM1f1, FX5a2, D1, N4b3, FX15b (RS83) still non-OK in the last full listing.
+## Risks
+Cross-lane edits (backups in ~/semio-wave-sp/1206/RS84/*.old): H447i, H440j, H445A0q, FX9d, A1n, G1o, H478h, A2g, MM1*, JH2b10, MM1g-a9r, CM2a2, F3b stages. CL4b2 cleared by itself after RT1h became OK.
+The queue churns by the minute (F3k landed in this round and flipped the F3b chain); every OK above is a snapshot.
+
+## Round 3 (18:30-19:05)
+
+- Urgent chain JH1e, SI1g, LT2d, FX7, FX9d, FF1a, FF1c and LK1a: all OK at the last precheck (resolutions: SI1g `recentMs`, LT2d catalog `effect`+`needs`, FX7/FX9d startup budgets summed, FF1a job `bound`).
+- F3b chain (F3f..F3b7b) and F1a3: OK; `🌎️hub/Cargo.lock` dropped from the stages because live no longer has it.
+- MM chain re-merged in order (A2g, MM2a3, MM2b3, MM2c4, MM1a7, MM1b7, MM1d4, MM1e10, MM1c-a10, JH2b10, HR2b2j, RT1h): all OK. Hand resolutions: A2g/MM2a3 import line (live moved the waits import; keep the invocation import), MM1d4 `--json` line (helpers plus `orphanFactsV1`), JH2b10 `--json`-text line (both insertions), HR2b2j (reclaim functions of live moved into the stage's split `decision` file), RT1h (`phase("cli.action", .. action.call(..))`).
+- MM1d1 and MM1f1 dropped from the queue (superseded by live's daemons module).
+- LFbroker and LFwarden staged at the queue head.
+- Not mine, still failing: H445A0q (CM4's stage, `no-base` on land, schema, batch, process-chain, tests), FX15b (RS83's, needs a rebase after FX7), GI1k and LB1e (wait for FX18h, GVF1c, FS1b).
+- Environmental failures with no staged fix: jobserver baseline, storage shard (one-page drift).
+
+## Round 4
+
+- FX15b rebased after FX9d/FX7 (took the stage's hermetic child environment without the settle clock); precheck OK.
+- Storage shard test (`🍎️image/🧩️shard/🧪️tests/🟦️.ts`, "two real shards are born lazily..."): the gap of 16384 bytes is neither page rounding nor allocated-vs-logical. The test compared the allocation the kick read at the end of shard A's cycle with an `lstat` taken after shard B's whole kick, so any later background write of the guest APFS to image A showed up as drift (flaky: 1 of 2 runs failed). Source fix: `kickNativeImageV1` now takes its final allocation sample after the disposal has settled (same settle poll as before the disposal, extracted as `settle`), failing-first test added in `👟️kick/🧪️tests`. Test fix: the shard test records, inside the port's `allocated` hook, the code's reading together with the Python oracle read at the same instant and asserts they are equal and that `afterBytes` is that reading; the equality is not relaxed. 3 of 3 runs green (32/32), kick test 13/13.
+- Stage `LFshard` (queued after LFwarden), precheck OK. Live files were edited briefly to prove it and restored from HEAD.
+- Jobserver harness limit left alone (CM4).

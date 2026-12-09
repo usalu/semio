@@ -6,17 +6,18 @@
 import {expect,test} from "bun:test";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+import {pinnedBuildPolicyV1 as buildPolicy,pinnedPolicyFileV1} from "../📌️policy/🟦️.ts";
 import {evaluateHostCapacityV1,hostMeasuredPlanGrowthV1,orderHostWaitersV1,readHostCapacityPolicyV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {reduceHostSampleV1,type HostCountersV1} from "../../📡️sampling/🟦️.ts";
 import fixture from "./📋️cases.json";
 
 type Oracle={samples:number[];ramps:{available:number;unrealized:number;spare:number;spareFull:number}[]};
+import {chargeLawsPolicyV1} from "../🪨️unit-peak/🧰️plain.ts";
 const python=testPythonV1()??Bun.which("python3")??"python3",script=fileURLToPath(new URL("./🐍️oracle.py",import.meta.url));
-const oracle=(()=>{const done=Bun.spawnSync([python,"-I",script]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as Oracle;})();
+const oracle=(()=>{const done=Bun.spawnSync([python,"-I",script],{env:{...process.env,POLICY:pinnedPolicyFileV1()}});if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as Oracle;})();
 const MiB=1048576,now=1_000_000_000_000;
 const {rampLookaheadMilliseconds:_look,compressedReclaimBasisPoints:_reclaim,...plainMemory}=buildPolicy.hostCapacity.memory as Record<string,unknown>;
-const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),plain=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:plainMemory});
+const policy=readHostCapacityPolicyV1(chargeLawsPolicyV1(buildPolicy.hostCapacity)),plain=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:plainMemory});
 type Row={kernelAvailableMegabytes:number;compressedMegabytes:number|null;swapMegabytes?:number;pressure?:string};
 const sample=(row:Row,rules=policy):HostSampleV1=>reduceHostSampleV1(rules,{platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,atMs:now,load:2},{availableBytes:row.kernelAvailableMegabytes*MiB,compressedBytes:row.compressedMegabytes===null?null:row.compressedMegabytes*MiB,constrainedBytes:null,swapUsedBytes:(row.swapMegabytes??0)*MiB,swappedOutBytes:null,pressureLevel:(row.pressure??"normal") as HostCountersV1["pressureLevel"],stallPercent:null,openFiles:6000,openFilesMaximum:122880,attachedImages:0});
 const grant=(id:string,row:{reservedMegabytes:number;observedMegabytes:number|null;ageMilliseconds:number;rampMilliseconds?:number},over:Partial<HostGrantV1>={}):HostGrantV1=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:row.reservedMegabytes,admittedAtMs:now-row.ageMilliseconds,observedMegabytes:row.observedMegabytes,pid:100,bootAtMs:0,...row.rampMilliseconds===undefined?{}:{rampMilliseconds:row.rampMilliseconds},...over} as HostGrantV1);

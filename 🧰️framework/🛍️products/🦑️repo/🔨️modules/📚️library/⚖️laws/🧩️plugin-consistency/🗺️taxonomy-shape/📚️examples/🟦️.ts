@@ -126,26 +126,27 @@ function policyValidateExampleUnit(
       solution: `Add ${testsRel}/ with ${rustTest} and ${tsTest}.`,
     });
   } else {
-    if (!existsSync(join(repoRoot, testsRel, rustTest))) {
+    const testDirs = [testsRel, ...policyReaddirSafe(repoRoot, testsRel).filter((e) => e.isDirectory).map((e) => `${testsRel}/${e.name}`)];
+    if (!testDirs.some((dir) => existsSync(join(repoRoot, dir, rustTest)))) {
       breaches.push({
         id: `semio-examples-test-rs-${exampleRel}`,
         summary: `"${testsRel}" is missing ${rustTest}`,
         kind: "taxonomy/semio-examples",
         scope,
         priority,
-        reason: "Example tests must include the Rust test leaf.",
-        solution: `Add ${testsRel}/${rustTest}.`,
+        reason: "Example tests must include the Rust test leaf, directly or in a test-kind directory.",
+        solution: `Add ${testsRel}/${rustTest} or ${testsRel}/<test-kind>/${rustTest}.`,
       });
     }
-    if (!existsSync(join(repoRoot, testsRel, tsTest))) {
+    if (!testDirs.some((dir) => existsSync(join(repoRoot, dir, tsTest)))) {
       breaches.push({
         id: `semio-examples-test-ts-${exampleRel}`,
         summary: `"${testsRel}" is missing ${tsTest}`,
         kind: "taxonomy/semio-examples",
         scope,
         priority,
-        reason: "Example tests must include the TypeScript test leaf.",
-        solution: `Add ${testsRel}/${tsTest}.`,
+        reason: "Example tests must include the TypeScript test leaf, directly or in a test-kind directory.",
+        solution: `Add ${testsRel}/${tsTest} or ${testsRel}/<test-kind>/${tsTest}.`,
       });
     }
   }
@@ -153,61 +154,85 @@ function policyValidateExampleUnit(
 }
 
 /**
- * 📏️ Semio example layout: ≥1 emoji-slug under each artifact and each app `📚️examples/`
- * (not under `⚙️engine`); slug matches pattern; definition leaf + 🖼️assets/ + 🧪️tests/; no plural
- * dirs; no plugin-root `📚️examples`.
+ * 📏️ Semio example layout: ≥1 emoji-slug unit under each artifact container's artifact (its own `📚️examples/` or a
+ * subset's) and each surface `📚️examples/` (not under `⚙️engine`); slug matches pattern; definition leaf + 🖼️assets/ +
+ * 🧪️tests/ (test leaves directly or in a test-kind directory); no plural dirs. An artifact without a `🧬️schema/` is
+ * no document kind (definition-only or inventory) and owes no example. Only a plugin container (an owner
+ * holding `🗿️artifacts/`) is checked for a root `📚️examples`; below it, an artifact `📚️examples/` beside subset ones
+ * is a manifest or catalog and subset units keep their subset-level assets, so only an artifact's own units and surface
+ * units are validated. The `📦️packages/` crate directory and shared `🧪️tests/` directory beside units are not units.
  */
 export function policySemioArtifactExamplesBreaches(repoRoot: string, crates: readonly PolicyCrateRef[]): BreachRecord[] {
   const taxonomy = loadTaxonomy();
   const examplesDir = "📚️examples";
+  const schemaDir = "🧬️schema";
   const rustExampleLeaf = taxonomyMappedFilename(taxonomy, taxonomy.exampleFileKinds, "🦀️rust");
   const breaches: BreachRecord[] = [];
-  for (const crate of crates) {
-    const ownerRoot = crate.ownerRel;
-    const scopeId = crate.pluginId || policyStripEmoji(ownerRoot.split("/").pop() ?? "");
-    const priority = policyNewSurfacePriority(crate, "medium");
-    if (existsSync(join(repoRoot, ownerRoot, examplesDir))) {
+  const validated = new Set<string>();
+  const validateExamples = (examplesRel: string, scope: string, priority: BreachRecord["priority"], emptyId: string, emptyReason: string, emptySolution: string): void => {
+    if (validated.has(examplesRel)) return;
+    validated.add(examplesRel);
+    const sets = policyReaddirSafe(repoRoot, examplesRel).filter((e) => e.isDirectory && e.name !== taxonomy.packagesDirName && e.name !== taxonomy.exampleTestsDirName);
+    if (sets.length === 0) {
       breaches.push({
-        id: `semio-examples-plugin-root-${ownerRoot}`,
-        summary: `"${ownerRoot}/${examplesDir}" must not exist at plugin root`,
+        id: emptyId,
+        summary: `"${examplesRel}" has no example slug directory`,
         kind: "taxonomy/semio-examples",
-        scope: scopeId,
-        priority: policyNewSurfacePriority(crate, "high"),
-        reason: "Examples belong under 🗿️artifacts/<artifact>/📚️examples or a subset's 👁️viewer|✏️editor/📚️examples — never at the plugin root.",
-        solution: `Move fixtures into artifact or app ${examplesDir}/<emoji-slug>/ units.`,
+        scope,
+        priority,
+        reason: emptyReason,
+        solution: emptySolution,
       });
     }
+    for (const set of sets) breaches.push(...policyValidateExampleUnit(repoRoot, `${examplesRel}/${set.name}`, scope, priority));
+  };
+  const subsetExamplesOf = (artifactRel: string): string[] => {
+    const standardsRel = `${artifactRel}/${taxonomy.standardsDirName}`;
+    return policyReaddirSafe(repoRoot, standardsRel)
+      .filter((e) => e.isDirectory)
+      .flatMap((standard) => policyReaddirSafe(repoRoot, `${standardsRel}/${standard.name}/${taxonomy.subsetsDirName}`).filter((e) => e.isDirectory).map((subset) => `${standardsRel}/${standard.name}/${taxonomy.subsetsDirName}/${subset.name}/${examplesDir}`))
+      .filter((rel) => existsSync(join(repoRoot, rel)));
+  };
+  const owners = new Set<string>();
+  for (const crate of crates) {
+    const ownerRoot = crate.ownerRel;
+    if (owners.has(ownerRoot)) continue;
+    owners.add(ownerRoot);
+    const scopeId = crate.pluginId || policyStripEmoji(ownerRoot.split("/").pop() ?? "");
+    const priority = policyNewSurfacePriority(crate, "medium");
     const artifactsRoot = `${ownerRoot}/${taxonomy.artifactsDirName}`;
+    if (existsSync(join(repoRoot, artifactsRoot))) {
+      if (existsSync(join(repoRoot, ownerRoot, examplesDir))) {
+        breaches.push({
+          id: `semio-examples-plugin-root-${ownerRoot}`,
+          summary: `"${ownerRoot}/${examplesDir}" must not exist at plugin root`,
+          kind: "taxonomy/semio-examples",
+          scope: scopeId,
+          priority: policyNewSurfacePriority(crate, "high"),
+          reason: "Examples belong under 🗿️artifacts/<artifact>/📚️examples or a subset's 📚️examples, 👁️viewer or ✏️editor — never at the plugin root.",
+          solution: `Move fixtures into artifact or app ${examplesDir}/<emoji-slug>/ units.`,
+        });
+      }
+    }
     for (const artifact of policyReaddirSafe(repoRoot, artifactsRoot).filter((e) => e.isDirectory)) {
       const artifactRel = `${artifactsRoot}/${artifact.name}`;
       const examplesRel = `${artifactRel}/${examplesDir}`;
       const artScope = `${scopeId}/${policyStripEmoji(artifact.name)}`;
-      if (!existsSync(join(repoRoot, examplesRel))) {
+      const hasOwn = existsSync(join(repoRoot, examplesRel));
+      const hasSubset = subsetExamplesOf(artifactRel).length > 0;
+      if (!hasOwn && !hasSubset) {
+        if (!existsSync(join(repoRoot, artifactRel, schemaDir))) continue;
         breaches.push({
           id: `semio-examples-missing-${examplesRel}`,
           summary: `"${examplesRel}" is missing`,
           kind: "taxonomy/semio-examples",
           scope: artScope,
           priority,
-          reason: "Every artifact must ship at least one emoji-slug example unit.",
+          reason: "Every artifact must ship at least one emoji-slug example unit, in its own 📚️examples or in a subset's.",
           solution: `Add ${examplesRel}/<emoji-slug>/{${rustExampleLeaf}, ${taxonomy.exampleAssetsDirName}/, ${taxonomy.exampleTestsDirName}/}.`,
         });
-        continue;
-      }
-      const sets = policyReaddirSafe(repoRoot, examplesRel).filter((e) => e.isDirectory);
-      if (sets.length === 0) {
-        breaches.push({
-          id: `semio-examples-empty-${examplesRel}`,
-          summary: `"${examplesRel}" has no example slug directory`,
-          kind: "taxonomy/semio-examples",
-          scope: artScope,
-          priority,
-          reason: "Artifact examples must contain at least one emoji-slug example unit.",
-          solution: `Add ${examplesRel}/<emoji-slug>/ with definition leaves, assets, and tests.`,
-        });
-      }
-      for (const set of sets) {
-        breaches.push(...policyValidateExampleUnit(repoRoot, `${examplesRel}/${set.name}`, artScope, priority));
+      } else if (!hasSubset) {
+        validateExamples(examplesRel, artScope, priority, `semio-examples-empty-${examplesRel}`, "Artifact examples must contain at least one emoji-slug example unit.", `Add ${examplesRel}/<emoji-slug>/ with definition leaves, assets, and tests.`);
       }
     }
     for (const surfaceRoot of policySurfaceRoots(repoRoot, ownerRoot, taxonomy)) {
@@ -217,21 +242,14 @@ export function policySemioArtifactExamplesBreaches(repoRoot: string, crates: re
       const surfaceScope = `${scopeId}/${policyStripEmoji(subsetName ?? "")}/${policyStripEmoji(roleDirName ?? "")}`;
       const surfaceExamples = `${surfaceRoot}/${examplesDir}`;
       if (!existsSync(join(repoRoot, surfaceExamples))) continue;
-      const sets = policyReaddirSafe(repoRoot, surfaceExamples).filter((e) => e.isDirectory);
-      if (sets.length === 0) {
-        breaches.push({
-          id: `semio-examples-surface-empty-${surfaceExamples}`,
-          summary: `"${surfaceExamples}" has no example slug directory`,
-          kind: "taxonomy/semio-examples",
-          scope: surfaceScope,
-          priority,
-          reason: "A declared surface 📚️examples/ must contain at least one emoji-slug example unit.",
-          solution: `Add ${surfaceExamples}/<emoji-slug>/ with definition leaves, assets, and tests, or remove the empty ${examplesDir}/ dir.`,
-        });
-      }
-      for (const set of sets) {
-        breaches.push(...policyValidateExampleUnit(repoRoot, `${surfaceExamples}/${set.name}`, surfaceScope, priority));
-      }
+      validateExamples(
+        surfaceExamples,
+        surfaceScope,
+        priority,
+        `semio-examples-surface-empty-${surfaceExamples}`,
+        "A declared surface 📚️examples/ must contain at least one emoji-slug example unit.",
+        `Add ${surfaceExamples}/<emoji-slug>/ with definition leaves, assets, and tests, or remove the empty ${examplesDir}/ dir.`,
+      );
     }
   }
   return breaches;
@@ -315,4 +333,19 @@ export function policyComponentFileBreaches(repoRoot: string, crates: readonly P
     walk(`${ownerRoot}/${taxonomy.artifactsDirName}`);
   }
   return breaches;
+}
+
+/** 🚪️ A crate whose manifest declares no Rust entry file the repository contains is reported instead of aborting the run. */
+export function policyCrateEntryBreaches(crates: readonly PolicyCrateRef[]): BreachRecord[] {
+  return crates
+    .filter((crate) => !crate.libRelPath)
+    .map((crate) => ({
+      id: `crate-entry-unresolved-${crate.dir}`,
+      summary: `"${crate.dir}" declares no Rust entry file the repository contains`,
+      kind: "taxonomy/crate-entry",
+      scope: crate.dir,
+      priority: policyNewSurfacePriority(crate, "high"),
+      reason: "Every Rust package declares an entry file its manifest or the taxonomy entry filenames name.",
+      solution: `Declare a [lib] path in ${crate.dir}/Cargo.toml or add the taxonomy entry file.`,
+    }));
 }

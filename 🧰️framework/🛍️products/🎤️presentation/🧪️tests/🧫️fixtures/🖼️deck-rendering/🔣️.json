@@ -1,0 +1,908 @@
+{
+ "decks": [
+  {
+   "id": "expanded",
+   "options": {
+    "hash": false,
+    "slideNumber": false
+   },
+   "intro": {
+    "language": "de",
+    "title": {
+     "full": [
+      "A",
+      "B",
+      "C"
+     ],
+     "short": "Short"
+    },
+    "description": {
+     "full": [
+      "D1",
+      "D2"
+     ],
+     "short": "D short"
+    },
+    "goal": [
+     "G1"
+    ],
+    "authors": {
+     "lines": [
+      [
+       {
+        "name": "Alice"
+       }
+      ]
+     ]
+    },
+    "affiliations": {
+     "steps": [
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni",
+        "shortName": "LUH",
+        "suffix": {
+         "mark": "x",
+         "name": "Chair X"
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "queries": [
+    {
+     "id": "sections",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section",
+     "kind": "count",
+     "expected": 7
+    },
+    {
+     "id": "first-auto-animate",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[1][@data-auto-animate]",
+     "kind": "count",
+     "expected": 1
+    },
+    {
+     "id": "reveal-width",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' reveal ')][contains(@style,'width: 100%')]",
+     "kind": "count",
+     "expected": 1
+    },
+    {
+     "id": "reveal-height-follows-visible-viewport",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' reveal ')][contains(@style,'height: 100dvh')]",
+     "kind": "count",
+     "expected": 1
+    },
+    {
+     "id": "title-morph",
+     "xpath": "//*[starts-with(@data-id,'title')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "description-morph",
+     "xpath": "//*[starts-with(@data-id,'description')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "goal-morph",
+     "xpath": "//*[starts-with(@data-id,'goal')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "authors-morph",
+     "xpath": "//*[starts-with(@data-id,'authors--')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "institutions-morph",
+     "xpath": "//*[starts-with(@data-id,'institutions--')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "no-fit-text",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' r-fit-text ')]",
+     "kind": "count",
+     "expected": 0
+    }
+   ]
+  },
+  {
+   "id": "flow",
+   "options": {
+    "hash": false,
+    "slideNumber": false,
+    "surfaceChrome": false
+   },
+   "intro": {
+    "language": "de",
+    "title": {
+     "full": [
+      "A",
+      "B",
+      "C"
+     ],
+     "short": "Short"
+    },
+    "description": {
+     "full": [
+      "D1",
+      "D2"
+     ],
+     "short": "D short"
+    },
+    "goal": [
+     "G1"
+    ],
+    "authors": {
+     "lines": [
+      [
+       {
+        "name": "Alice"
+       }
+      ]
+     ]
+    },
+    "affiliations": {
+     "steps": [
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni",
+        "shortName": "LUH",
+        "suffix": {
+         "mark": "x",
+         "name": "Chair X"
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "queries": [
+    {
+     "id": "morph-sections",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@data-auto-animate-id='einleitung--m0'][@data-auto-animate]",
+     "kind": "count",
+     "expected": 7
+    },
+    {
+     "id": "flow-interactive-missing",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@data-auto-animate-id='einleitung--m0'][not(contains(concat(' ',normalize-space(@class),' '),' presentation-arrangement--interactive '))]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "flow-intro-missing",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@data-auto-animate-id='einleitung--m0'][not(contains(concat(' ',normalize-space(@class),' '),' presentation-arrangement--intro '))]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "flow-positioned",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@data-auto-animate-id='einleitung--m0'][contains(concat(' ',normalize-space(@class),' '),' presentation-arrangement--positioned ')]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "flow-canvas",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@data-auto-animate-id='einleitung--m0']//*[contains(concat(' ',normalize-space(@class),' '),' presentation-arrangement-canvas ')]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "flow-surface",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@data-auto-animate-id='einleitung--m0']//*[contains(concat(' ',normalize-space(@class),' '),' presentation-arrangement-surface ')]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "flow-without-dispositions",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@data-auto-animate-id='einleitung--m0'][not(.//*[@data-disposition-id])]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "title-slide-heading",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='title']//h2[starts-with(@data-id,'title')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "title-slide-excludes-description",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='title']//*[starts-with(@data-id,'description')]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "description-slide-heading",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='description']//h2[starts-with(@data-id,'description')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "goal-slide-heading",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='goal']//h2[starts-with(@data-id,'goal')]",
+     "kind": "present",
+     "expected": true
+    }
+   ]
+  },
+  {
+   "id": "layered",
+   "options": {
+    "hash": false,
+    "slideNumber": false,
+    "surfaceChrome": false
+   },
+   "intro": {
+    "language": "de",
+    "title": {
+     "full": [
+      "A"
+     ],
+     "short": "Short"
+    },
+    "description": {
+     "full": [
+      "D"
+     ],
+     "short": "D short"
+    },
+    "goal": [
+     "G"
+    ],
+    "authors": {
+     "lines": [
+      [
+       {
+        "name": "Alice"
+       }
+      ]
+     ]
+    },
+    "affiliations": {
+     "steps": [
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni",
+        "shortName": "LUH",
+        "suffix": {
+         "mark": "x",
+         "name": "Chair X"
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "queries": [
+    {
+     "id": "description-muted",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='description']//*[contains(concat(' ',normalize-space(@class),' '),' opacity-20 ')]",
+     "kind": "present",
+     "expected": true
+    }
+   ]
+  },
+  {
+   "id": "morph",
+   "options": {
+    "hash": false,
+    "slideNumber": false,
+    "surfaceChrome": false
+   },
+   "intro": {
+    "language": "de",
+    "title": {
+     "full": [
+      "A",
+      "B",
+      "C"
+     ],
+     "short": "Short"
+    },
+    "description": {
+     "full": [
+      "D1",
+      "D2"
+     ],
+     "short": "D short"
+    },
+    "goal": [
+     "G1"
+    ],
+    "authors": {
+     "lines": [
+      [
+       {
+        "name": "Alice Example",
+        "marks": [
+         "a",
+         "1",
+         "x"
+        ]
+       },
+       {
+        "name": "Bob Beta",
+        "marks": [
+         "a",
+         "1",
+         "x"
+        ]
+       }
+      ],
+      [
+       {
+        "name": "Carol Creator"
+       }
+      ]
+     ]
+    },
+    "affiliations": {
+     "steps": [
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni",
+        "shortName": "LUH",
+        "suffix": {
+         "mark": "x",
+         "name": "Chair X"
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "queries": [
+    {
+     "id": "title-lines",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='title']//h2[starts-with(@data-id,'title')]",
+     "kind": "count",
+     "expected": 3
+    },
+    {
+     "id": "description-keeps-title",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='description']//h2[@data-id='title']",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "description-title-not-framed",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='description']//div[@data-id='title'][contains(concat(' ',normalize-space(@class),' '),' presentation-disposition-frame ')]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "description-lines",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='description']//h2[starts-with(@data-id,'description')]",
+     "kind": "count",
+     "expected": 2
+    },
+    {
+     "id": "goal-keeps-short-description",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='goal']//h2[@data-id='description'][normalize-space(.)='D short']",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "goal-description-not-interactive",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='goal']//*[contains(concat(' ',normalize-space(@class),' '),' presentation-interactive-disposition ')][@data-id='description']",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "description-not-interactive",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='description']//*[contains(concat(' ',normalize-space(@class),' '),' presentation-interactive-disposition ')][@data-id='description']",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "goal-heading",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='goal']//h2[starts-with(@data-id,'goal')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "author-lines",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='authors']//h4[starts-with(@data-id,'authors--')]",
+     "kind": "count",
+     "expected": 3
+    },
+    {
+     "id": "authors-morph-group",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='authors'][starts-with(@data-auto-animate-id,'einleitung--')]",
+     "kind": "count",
+     "expected": 1
+    },
+    {
+     "id": "author-line-gap",
+     "xpath": "(//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='authors']//*[contains(concat(' ',normalize-space(@class),' '),' presentation-intro-line ')])[1][contains(@class,'gap-x-')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-1-institutions",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-1']//h4[starts-with(@data-id,'institutions--')]",
+     "kind": "count",
+     "expected": 1
+    },
+    {
+     "id": "affiliations-2-institutions",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-2']//h4[starts-with(@data-id,'institutions--')]",
+     "kind": "count",
+     "expected": 2
+    },
+    {
+     "id": "affiliations-3-institutions",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//h4[starts-with(@data-id,'institutions--')]",
+     "kind": "count",
+     "expected": 2
+    },
+    {
+     "id": "affiliations-3-institution-parts",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//*[starts-with(@data-id,'institutions--')]",
+     "kind": "count",
+     "expected": 3
+    },
+    {
+     "id": "affiliations-2-no-heading",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-2']//h5[@data-id='institutions']",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "affiliations-2-uni",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-2']//h4[@data-id='institutions--1'][contains(.,'Uni')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-3-short-name",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//h4[@data-id='institutions--1'][contains(.,'LUH')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-3-suffix",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3'][contains(.,'Chair X')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-3-no-morph-source",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//*[contains(concat(' ',normalize-space(@class),' '),' presentation-affiliation-morph-source ')]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "affiliations-3-row",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//h4[@data-id='institutions--1'][contains(concat(' ',normalize-space(@class),' '),' presentation-affiliation-row ')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-3-suffix-text",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//*[@data-id='institutions--x'][contains(.,'Chair X')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-3-suffix-nested",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//h4[@data-id='institutions--1']//*[@data-id='institutions--x']",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-1-mark",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-1']//h4[@data-id='authors--Alice Example']/sup[normalize-space(.)='a']",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-2-marks",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-2']//h4[@data-id='authors--Alice Example']/sup[normalize-space(.)='a,1']",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-2-current-mark",
+     "xpath": "(//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-2']//h4[@data-id='authors--Alice Example']/sup//span[not(contains(concat(' ',normalize-space(@class),' '),' opacity-20 '))])[1][normalize-space(.)='1']",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-3-marks",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//h4[@data-id='authors--Alice Example']/sup[normalize-space(.)='a,1,x']",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-3-current-mark",
+     "xpath": "(//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//h4[@data-id='authors--Alice Example']/sup//span[not(contains(concat(' ',normalize-space(@class),' '),' opacity-20 '))])[1][normalize-space(.)='x']",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-1-short-author",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-1']//*[@data-id='authors--Alice Example'][contains(.,'A. Example')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-1-author-muted",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-1']//*[@data-id='authors--Alice Example']//*[contains(concat(' ',normalize-space(@class),' '),' opacity-20 ')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "authors-slide-author-not-muted",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='authors']//*[@data-id='authors--Alice Example']//*[contains(concat(' ',normalize-space(@class),' '),' opacity-20 ')]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "authors-slide-full-name",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='authors']//*[@data-id='authors--Alice Example'][contains(.,'Alice Example')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-2-faculty-muted",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-2']//h4[@data-id='institutions--a']//*[contains(concat(' ',normalize-space(@class),' '),' opacity-20 ')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-2-current-not-muted",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-2']//h4[@data-id='institutions--1']//*[contains(concat(' ',normalize-space(@class),' '),' opacity-20 ')]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "affiliations-3-faculty-muted",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//h4[@data-id='institutions--a']//*[contains(concat(' ',normalize-space(@class),' '),' opacity-20 ')]",
+     "kind": "present",
+     "expected": true
+    },
+    {
+     "id": "affiliations-3-suffix-not-muted",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@title='affiliations-3']//*[@data-id='institutions--x']//*[contains(concat(' ',normalize-space(@class),' '),' opacity-20 ')]",
+     "kind": "count",
+     "expected": 0
+    }
+   ]
+  },
+  {
+   "id": "sizes",
+   "options": {
+    "hash": false,
+    "slideNumber": false,
+    "surfaceChrome": false
+   },
+   "intro": {
+    "language": "de",
+    "title": {
+     "full": [
+      "A",
+      "B",
+      "C"
+     ],
+     "short": "Short"
+    },
+    "description": {
+     "full": [
+      "D1",
+      "D2"
+     ],
+     "short": "D short"
+    },
+    "goal": [
+     "G1"
+    ],
+    "authors": {
+     "lines": [
+      [
+       {
+        "name": "Alice",
+        "marks": [
+         "1"
+        ]
+       },
+       {
+        "name": "Bob"
+       }
+      ],
+      [
+       {
+        "name": "Carol"
+       }
+      ]
+     ]
+    },
+    "affiliations": {
+     "steps": [
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni",
+        "shortName": "LUH",
+        "suffix": {
+         "mark": "x",
+         "name": "Chair X"
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "queries": [
+    {
+     "id": "title-without-title-size",
+     "xpath": "//*[self::h1 or self::h2][starts-with(@data-id,'title')][not(contains(concat(' ',normalize-space(@class),' '),' presentation-morph-text ')) or not(contains(concat(' ',normalize-space(@class),' '),' presentation-morph-text--title '))]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "secondary-without-secondary-size",
+     "xpath": "//*[self::h2 or self::p][starts-with(@data-id,'description') or starts-with(@data-id,'goal')][not(contains(concat(' ',normalize-space(@class),' '),' presentation-morph-text ')) or not(contains(concat(' ',normalize-space(@class),' '),' presentation-morph-text--secondary '))]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "title-with-secondary-size",
+     "xpath": "//h2[starts-with(@data-id,'title')][contains(concat(' ',normalize-space(@class),' '),' presentation-morph-text--secondary ')]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "goal-with-title-size",
+     "xpath": "//h2[starts-with(@data-id,'goal')][contains(concat(' ',normalize-space(@class),' '),' presentation-morph-text--title ')]",
+     "kind": "count",
+     "expected": 0
+    }
+   ]
+  },
+  {
+   "id": "unmatched",
+   "options": {
+    "hash": false,
+    "slideNumber": false,
+    "surfaceChrome": false
+   },
+   "intro": {
+    "language": "de",
+    "title": {
+     "full": [
+      "A"
+     ],
+     "short": "Short"
+    },
+    "description": {
+     "full": [
+      "D"
+     ],
+     "short": "D short"
+    },
+    "goal": [
+     "G1",
+     "G2"
+    ],
+    "authors": {
+     "lines": [
+      [
+       {
+        "name": "Alice",
+        "marks": [
+         "a"
+        ]
+       },
+       {
+        "name": "Bob",
+        "marks": [
+         "a"
+        ]
+       }
+      ],
+      [
+       {
+        "name": "Carol",
+        "marks": [
+         "a"
+        ]
+       }
+      ]
+     ]
+    },
+    "affiliations": {
+     "steps": [
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni"
+       }
+      ],
+      [
+       {
+        "mark": "a",
+        "name": "Faculty"
+       },
+       {
+        "mark": "1",
+        "name": "Uni",
+        "shortName": "LUH",
+        "suffix": {
+         "mark": "x",
+         "name": "Chair X"
+        }
+       }
+      ]
+     ]
+    }
+   },
+   "queries": [
+    {
+     "id": "unmatched-intro-missing",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@data-auto-animate-id='einleitung--m0'][not(contains(concat(' ',normalize-space(@class),' '),' presentation-arrangement--intro ')) or not(@data-auto-animate)]",
+     "kind": "count",
+     "expected": 0
+    },
+    {
+     "id": "unmatched-surface",
+     "xpath": "//*[contains(concat(' ',normalize-space(@class),' '),' slides ')]/section/section[@data-auto-animate-id='einleitung--m0']//*[contains(concat(' ',normalize-space(@class),' '),' presentation-arrangement-surface ')]",
+     "kind": "count",
+     "expected": 0
+    }
+   ]
+  }
+ ],
+ "stylesheet": {
+  "stylesheet": "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🎨️.css",
+  "rules": [
+   {
+    "id": "interactive-overflow-visible",
+    "pattern": "\\.presentation-arrangement--interactive\\s*\\{[^}]*overflow\\s*:\\s*visible",
+    "present": true
+   },
+   {
+    "id": "canvas-disposition-clips",
+    "pattern": "\\.presentation-arrangement-canvas\\s*>\\s*\\.presentation-interactive-disposition\\[data-id\\][\\s\\S]*:not\\(\\s*\\.presentation-interactive-disposition--gesturing\\s*\\)[\\s\\S]*overflow\\s*:\\s*hidden",
+    "present": true
+   },
+   {
+    "id": "interactive-not-positioned",
+    "pattern": "\\.presentation-arrangement--interactive\\s*\\{[^}]*position\\s*:\\s*relative",
+    "present": false
+   },
+   {
+    "id": "intro-headings-unspaced",
+    "pattern": "\\.presentation-arrangement--intro:not\\(\\.presentation-arrangement--positioned\\)[\\s\\S]*:is\\(h1,\\s*h2,\\s*h3,\\s*h4,\\s*p\\)[\\s\\S]*margin:\\s*0",
+    "present": true
+   },
+   {
+    "id": "no-intro-id-selectors",
+    "pattern": "data-auto-animate-id\\^=\"intro--\"",
+    "present": false
+   }
+  ]
+ }
+}

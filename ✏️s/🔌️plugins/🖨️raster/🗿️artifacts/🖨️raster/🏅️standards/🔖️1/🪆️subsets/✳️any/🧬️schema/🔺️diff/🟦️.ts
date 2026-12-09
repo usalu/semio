@@ -1,5 +1,6 @@
 /** 🧬️ Raster diff schema — sparse field delta over the artifact. */
 import {inverse} from "@semio-tech/framework/pixels/compositing";
+import {base64StandardDecode} from "@semio-tech/framework/io/base64";
 import {
   parseRasterArtifact,
   parseSemioImageSnapshot,
@@ -72,7 +73,7 @@ export interface RasterPixelRegion {
   y: number;
   width: number;
   height: number;
-  samples: number[];
+  samples: Uint8Array;
 }
 
 export interface RasterLayerModification {
@@ -138,6 +139,16 @@ export const rasterRasterDiffGuardString = (value: unknown, at: string, bounds: 
   if (bounds.maxLength !== undefined && length > bounds.maxLength) rasterRasterDiffGuardReject(at, `string is longer than ${bounds.maxLength}`);
   if (bounds.pattern !== undefined && !new RegExp(bounds.pattern, "u").test(value)) rasterRasterDiffGuardReject(at, `string does not match ${bounds.pattern}`);
   return value;
+};
+/** 🔤️ Octet fields travel as canonical padded base64; in-memory values are already octets. */
+export const rasterRasterDiffGuardOctets = (value: unknown, at: string): Uint8Array => {
+  if (value instanceof Uint8Array) return value;
+  if (typeof value !== "string") return rasterRasterDiffGuardReject(at, "value is not a base64 string");
+  try {
+    return base64StandardDecode(value);
+  } catch {
+    return rasterRasterDiffGuardReject(at, "value is not canonical padded base64");
+  }
 };
 export const rasterRasterDiffGuardBoolean = (value: unknown, at: string): boolean => (typeof value === "boolean" ? value : rasterRasterDiffGuardReject(at, "value is not a boolean"));
 export const rasterRasterDiffGuardNumber = (value: unknown, at: string, bounds: rasterRasterDiffGuardRangeBounds = {}): number => {
@@ -231,7 +242,7 @@ export function parseRasterPixelRegion(value: unknown, at = "$"): RasterPixelReg
     y: rasterRasterDiffGuardInteger(row["y"], `${at}.y`, { minimum: 0 }),
     width: rasterRasterDiffGuardInteger(row["width"], `${at}.width`, { minimum: 0 }),
     height: rasterRasterDiffGuardInteger(row["height"], `${at}.height`, { minimum: 0 }),
-    samples: rasterRasterDiffGuardArray(row["samples"], `${at}.samples`).map((item, index) => rasterRasterDiffGuardInteger(item, `${at}.samples[${index}]`, { minimum: 0, maximum: 255 })),
+    samples: rasterRasterDiffGuardOctets(row["samples"], `${at}.samples`),
   };
 }
 

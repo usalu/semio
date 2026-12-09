@@ -38,13 +38,17 @@ fn workbook_commands_and_grid_actions_are_owned_by_the_same_surfaces_in_every_di
             assert_eq!(definition.commands.iter().filter(|command| command.id == *id).count(), if editable { 1 } else { 0 }, "{id}");
             assert!(definition.window_kinds.iter().all(|window| window.actions.iter().all(|action| action.id != *id)), "{id}");
         }
-        for id in windows["gridActions"].as_array().unwrap().iter().map(|action| action.as_str().unwrap()) {
+        for id in windows["cellCommands"].as_array().unwrap().iter().map(|command| command.as_str().unwrap()) {
+            assert_eq!(definition.commands.iter().filter(|command| command.id == id).count(), if editable { 1 } else { 0 }, "{id}");
+            assert!(definition.window_kinds.iter().all(|window| window.actions.iter().all(|action| action.id != id)), "{id}");
+        }
+        for id in windows["gridOptions"].as_array().unwrap().iter().map(|option| option.as_str().unwrap()) {
             assert!(definition.commands.iter().all(|command| command.id != id), "{id}");
             let owners: Vec<_> = definition.window_kinds.iter()
                 .filter(|window| window.actions.iter().any(|action| action.id == id))
                 .map(|window| window.id.as_str())
                 .collect();
-            assert_eq!(owners, if editable { vec![grid] } else { Vec::new() }, "{id}");
+            assert_eq!(owners, vec![grid], "{id}");
         }
     }
 }

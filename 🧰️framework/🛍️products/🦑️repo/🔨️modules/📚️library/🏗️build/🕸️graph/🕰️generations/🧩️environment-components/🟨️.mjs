@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{createHash}from"node:crypto";
 import{compareCodePointsV1}from"../🧮️fact-codec/🟨️.mjs";
 
@@ -28,7 +29,7 @@ export function indexEnvironmentV1(parts){
   if(kind==="p"||kind==="m"){const list=(kind==="p"?packages:modules).get(argument);return list?H([...list].sort(cp)):"-";}
   if(kind==="w"){const list=workspaces.filter(([directory])=>directory===argument).map(row=>row[1]).sort(cp);return list.length?H(list):"-";}
   if(kind==="W"){const list=workspaces.filter(([directory])=>related(directory,argument));return list.length?H(list):"-";}
-  throw Error("Closed component kind required: "+key);
+  throw refuseBuildV1("invalid","graph.closed-component-kind-required",{key:String(key)});
  };
  return Object.freeze({rows,digest:key=>{let found=memo.get(key);if(found===undefined)memo.set(key,found=compute(key));return found;},tableDigest:H([parts.taxonomy,parts.lock??null,parts.owners,parts.packages,parts.modules,parts.workspaces])});
 }

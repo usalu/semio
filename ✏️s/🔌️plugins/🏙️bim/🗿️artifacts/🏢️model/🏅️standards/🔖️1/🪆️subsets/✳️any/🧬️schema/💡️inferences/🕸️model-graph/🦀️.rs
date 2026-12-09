@@ -57,7 +57,7 @@ pub mod original_storeys;
 #[path = "🧰️standalone/🦀️.rs"]
 pub mod standalone;
 
-pub use session::{ModelInferenceSession, RunProgress, SessionRun, UpdateReport};
+pub use session::{ModelInferenceSession, RunProgress, SessionRun, SnapshotStamp, UpdateReport};
 
 //#region 🔖️Kinds
 /// 🧩️ The kind of a node; the selections of [`kinds`] are sets of kinds.

@@ -119,7 +119,7 @@ pub fn db_io_backend_control(kind: DbIoBackendKind, slot: u16, generation: u64) 
     match kind {
         DbIoBackendKind::Memory => DbIoBackendControl::Memory { slot, generation },
         DbIoBackendKind::Filesystem => DbIoBackendControl::Filesystem { slot, generation },
-        DbIoBackendKind::Sqlite => DbIoBackendControl::Sqlite { slot, generation },
+        DbIoBackendKind::Log => DbIoBackendControl::Log { slot, generation },
         DbIoBackendKind::Postgres => DbIoBackendControl::Postgres { slot, generation },
         DbIoBackendKind::Neo4j => DbIoBackendControl::Neo4j { slot, generation },
     }

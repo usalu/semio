@@ -14,6 +14,18 @@ static LANGUAGES: LazyLock<Value> = LazyLock::new(|| serde_json::json!(["en", "d
 #[path = "pinned_inputs.rs"]
 pub(super) mod pinned_inputs;
 
+#[path = "input_glob.rs"]
+pub(super) mod input_glob;
+
+#[path = "task_keys.rs"]
+pub(super) mod task_keys;
+
+#[path = "task_plan_reply.rs"]
+pub(super) mod task_plan_reply;
+
+#[path = "current_plan.rs"]
+pub(super) mod current_plan;
+
 /// 📤️ Prints the selected neutral catalogue query before starting the build backend.
 pub fn show_fast_build_query(args: &[String]) -> Option<i32> {
     let output = render(args, |name| std::env::var(name).ok(), super::version::system_languages)?;
@@ -29,18 +41,18 @@ pub(super) fn current_catalogue(root:&std::path::Path, args:&[String], registry:
     env:super::version::Environment<'_>, record:&mut Option<super::run_record::Run>,
     query:semio_framework_repo_library_build_graph::public_catalogue::Query<'_>) -> Option<i32> {
     let file=query.file;
-    current(root,args,registry,env,record,Some(query),file,None)
+    current(root,args,registry,env,record,Some(query),file,None,None)
 }
 
 pub(super) fn current_graph(root:&std::path::Path, args:&[String], registry:&Value,
     env:super::version::Environment<'_>, record:&mut Option<super::run_record::Run>,
     request:semio_framework_repo_library_build_graph::projection::current::Request<'_>) -> Option<i32> {
-    current(root,args,registry,env,record,None,request.file,request.project)
+    current(root,args,registry,env,record,None,request.file,request.project,request.task)
 }
 
 fn current(root:&std::path::Path, args:&[String], registry:&Value,
     env:super::version::Environment<'_>, record:&mut Option<super::run_record::Run>,
-    query:Option<semio_framework_repo_library_build_graph::public_catalogue::Query<'_>>, file:Option<&str>, project:Option<&str>) -> Option<i32> {
+    query:Option<semio_framework_repo_library_build_graph::public_catalogue::Query<'_>>, file:Option<&str>, project:Option<&str>, task:Option<&str>) -> Option<i32> {
     use semio_framework_repo_library_build_graph::{projection,public_catalogue};
     use semio_framework_process_stdio::WorkerOutput;
     use super::{script_runtime::{namespace::bounded_file, observe_cancellation}, version};
@@ -60,10 +72,17 @@ fn current(root:&std::path::Path, args:&[String], registry:&Value,
             Some((language, backend))
         })();
         if interrupt() { return Some(130); }
-        let (language, backend) = admission?;
+        let Some((language, backend)) = admission else {
+            if query.is_none() && project.is_none() && (task.is_some() || file.is_some()) { return None; }
+            let both = ["en","de"].map(|language| public_catalogue::native_refused(language,"Admission").unwrap_or_default());
+            if let Ok(mut output)=WorkerOutput::stderr(interrupt) { let _=writeln!(output,"{} / {}",both[0],both[1]); }
+            return Some(1);
+        };
         let budget = machine_state::path(root, [".cache/b"], env);
-        let deadline = std::time::Instant::now() + public_catalogue::Query::duration();
-        let (phase,resource,served) = if project.is_some() {
+        let deadline = std::cell::Cell::new(std::time::Instant::now() + public_catalogue::Query::duration());
+        let (phase,resource,served) = if task.is_some() {
+            ("inputs.native-current.ingress","inputs.native-current.resource","inputs.native-current.ingress-served")
+        } else if project.is_some() {
             ("graph.native-current-project.ingress","graph.native-current-project.resource","graph.native-current-project.ingress-served")
         } else if query.is_some() {
             ("graph.native-current-catalogue.ingress","graph.native-current-catalogue.resource","graph.native-current-catalogue.ingress-served")
@@ -90,7 +109,7 @@ fn current(root:&std::path::Path, args:&[String], registry:&Value,
                     }
                 };
                 let path=projection::current::publish_existing_report_guarded(root,&budget,backend,name,answer.document.as_bytes(),
-                    deadline,interrupt,&progress,&|| current()&&held()).map_err(|error| {
+                    deadline.get(),interrupt,&progress,&|| current()&&held()).map_err(|error| {
                         changed.set(error.changed);
                         HeadError::Changed
                     })?;
@@ -99,25 +118,84 @@ fn current(root:&std::path::Path, args:&[String], registry:&Value,
                 Ok(answer)
         };
         #[cfg(unix)]
-        let publication=file.map(|name| {
+        let publication_for=||file.map(|name| {
             let publish=&publish;
             Box::new(move |answer,held:&dyn Fn()->bool|publish(name,answer,held)) as public_catalogue::ReportConsumer<'_>
         });
         #[cfg(not(unix))]
-        let publication=None;
-        let projected = semio_framework_repo_profile::phase(phase,None,|| match (query,project) {
-            (Some(query),_) => public_catalogue::read(root, &budget, backend, query.subject, query.json, deadline, interrupt, &observe,publication),
-            (None,Some(name)) => projection::current::read_project(root,&budget,backend,name,file.is_some(),deadline,interrupt,&observe,publication),
-            (None,None) => projection::current::read(root, &budget, backend, file.is_some(), deadline, interrupt, &observe,publication),
+        let publication_for=||None::<public_catalogue::ReportConsumer<'_>>;
+        let publication=publication_for();
+        let native_query=query.as_ref().filter(|query|query.file.is_none()).map(|query|(matches!(query.subject,public_catalogue::Subject::Targets),query.json));
+        let attempt = |publication| semio_framework_repo_profile::phase(phase,None,|| match (query.as_ref(),project) {
+            _ if task.is_some() => projection::current::read_task_inputs(root,&budget,backend,task.unwrap_or_default(),deadline.get(),interrupt,&observe),
+            (Some(query),_) => public_catalogue::read(root, &budget, backend, query.subject, query.json, deadline.get(), interrupt, &observe,publication),
+            (None,Some(name)) => projection::current::read_project(root,&budget,backend,name,file.is_some(),deadline.get(),interrupt,&observe,publication),
+            (None,None) => projection::current::read(root, &budget, backend, file.is_some(), deadline.get(), interrupt, &observe,publication),
         });
+        let sole_reader = query.is_some() || project.is_some() || (task.is_none() && file.is_none());
+        let decline = |reason:&str| {
+            semio_framework_repo_profile::mark("graph.native-current.declined",Some(reason));
+            let message = if sole_reader { public_catalogue::native_refused(language,reason) } else { public_catalogue::native_declined(language,reason) };
+            if let Some(message)=message {
+                if let Ok(mut output)=WorkerOutput::stderr(interrupt) { let _=writeln!(output,"{message}"); }
+            }
+            if sole_reader { Some(1) } else { task.map(|_| 1) }
+        };
+        let repeatable = publication.is_none();
+        let mut projected = attempt(publication);
+        for _ in 0..2 {
+            if repeatable && matches!(projected, Err(projection::current::HeadError::Changed | projection::current::HeadError::Incomplete))
+                && !interrupt() && std::time::Instant::now() < deadline.get() {
+                semio_framework_repo_profile::mark("graph.native-current.retry", Some(&format!("{:?}", projected.as_ref().err())));
+                projected = attempt(None);
+            }
+        }
+        if matches!(projected, Err(projection::current::HeadError::Unsupported)) && !changed.get() && !interrupt()
+            && public_catalogue::unsupported_reason_is("stale-for-output") {
+            semio_framework_repo_profile::mark("graph.native-current.reseal", None);
+            let sealed = {
+                let _seal = semio_framework_repo_profile::enter("graph.native-fresh.seal", None);
+                super::script_runtime::native_graph::seal(root, args, &|name| std::env::var(name).ok(), &signal)
+            };
+            match sealed {
+                Ok(_) => {
+                    deadline.set(std::time::Instant::now() + public_catalogue::Query::duration());
+                    projected = attempt(publication_for());
+                }
+                Err(code) => return Some(code),
+            }
+        }
         let result = if interrupt() { Err(130) } else {
-            let answer=match projected { Ok(answer)=>answer, Err(_) if changed.get()=>return Some(1), Err(_)=>return None };
+            let answer=match projected {
+                Ok(answer)=>answer,
+                Err(_) if changed.get()=>return Some(1),
+                Err(projection::current::HeadError::NoLocalGeneration)=>{
+                    let native=native_query.and_then(|(targets,json)|{
+                        let names=semio_framework_repo_graph_producer::catalogue_names(root,if targets{"targets"}else{"projects"})?;
+                        Some(if json{serde_json::to_string_pretty(&names).ok()?}else{names.join("\n")}+"\n")
+                    });
+                    if let Some(text)=native {
+                        if interrupt() { return Some(130); }
+                        let written=WorkerOutput::stdout(interrupt).and_then(|mut output|output.write_all(text.as_bytes()));
+                        if let Some(record)=record { record.copy(text.as_bytes()); }
+                        return Some(if written.is_ok(){0}else{1});
+                    }
+                    let message=public_catalogue::never_sealed(language,project)?+"\n";
+                    if interrupt() { return Some(130); }
+                    if let Ok(mut output)=WorkerOutput::stderr(interrupt) { let _=output.write_all(message.as_bytes()); }
+                    if let Some(record)=record { record.copy(message.as_bytes()); }
+                    return Some(1);
+                }
+                Err(projection::current::HeadError::Cancelled) if !interrupt() && std::time::Instant::now() >= deadline.get() => return decline("DeadlineExceeded"),
+                Err(projection::current::HeadError::Unsupported)=>return decline(&public_catalogue::unsupported_reason(language,&public_catalogue::take_unsupported_reason())),
+                Err(error)=>return decline(&format!("{error:?}")),
+            };
             let still_current=current();
             if interrupt() { return Some(130); }
-            if !still_current { return if changed.get(){Some(1)}else{None}; }
+            if !still_current { return if changed.get(){Some(1)}else{decline("Changed")}; }
             let notices = answer.notices(language, super::session_store::now());
             if interrupt() { return Some(130); }
-            let Some(notices)=notices else { return if changed.get(){Some(1)}else{None}; };
+            let Some(notices)=notices else { return if changed.get(){Some(1)}else{decline("Unsupported")}; };
             let mut bytes=answer.document.into_bytes();
             if !bytes.ends_with(b"\n") { bytes.push(b'\n'); }
             let mut diagnostic = if notices.is_empty() { None } else { WorkerOutput::stderr(interrupt).ok() };

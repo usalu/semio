@@ -72,21 +72,6 @@
       ]
     },
     {
-      "id": "cargo-launcher",
-      "budgetMs": 300000,
-      "typecheck": "none",
-      "files": [
-        "../🏃️process/🦀️cargo/🚪️launcher/🧪️tests/🟦️.ts"
-      ],
-      "platforms": [
-        "darwin",
-        "linux"
-      ],
-      "platformCauses": [
-        "python3-command"
-      ]
-    },
-    {
       "id": "runtime-verification-storage",
       "budgetMs": 300000,
       "typecheck": "none",
@@ -443,10 +428,8 @@
       ],
       "platforms": [
         "darwin",
-        "linux"
-      ],
-      "platformCauses": [
-        "symlink"
+        "linux",
+        "win32"
       ]
     },
     {
@@ -692,7 +675,6 @@
         "🧹️pruning/⏱️recency/🧪️tests/🟦️.ts",
         "🧹️pruning/🌐️workspace/🧪️tests/🧮️projection/🟦️.ts",
         "🧹️pruning/🧪️tests/🧮️plan/🟦️.ts",
-        "../🎛️commands/🧬️schema/🧪️tests/🟦️.ts",
         "../🧪️tests/🔬️workspace-contract/🧬️schema-authoring/🟦️.ts",
         "../🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts",
         "../../../../../🔨️modules/🧬️schema/✅️validator/🧪️tests/🔗️reference/🟦️.ts",
@@ -775,6 +757,9 @@
         "darwin",
         "linux",
         "win32"
+      ],
+      "files": [
+        "🚧️import-gate/🧪️tests/🟦️.ts"
       ]
     },
     {
@@ -835,7 +820,8 @@
         "💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🕸️units/🟦️.ts",
         "💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🟦️.ts",
         "💾️storage/🔒️enforcement/🏗️compiler/🛤️lane/🧪️tests/🟦️.ts",
-        "💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🧪️tests/🪜️steps/🟦️.ts"
+        "💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🧪️tests/🪜️steps/🟦️.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🛠️native-compiler/🪟️windows/🧪️tests/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1246,7 +1232,8 @@
         "🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧪️tests/🟦️.ts",
         "🚀️bootstrap/🔌️nx-plugin/🧪️tests/🦀️native-dependency-closures/🟦️.ts",
         "🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🧪️tests/🟦️.ts",
-        "📦️bundle/🧪️tests/🟦️.ts"
+        "📦️bundle/🧪️tests/🟦️.ts",
+        "📦️bundle/🔏️captured-worker/🧪️tests/🟦️.test.ts"
       ],
       "fileLaunchers": {
         "🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧪️tests/📥️native-caller/🟦️.ts": "nx-watcher-namespace",
@@ -1306,7 +1293,9 @@
         "🦀️cargo/📦️units/🧪️tests/📐️profile/♻️preparation/🟦️.ts",
         "🦀️cargo/📦️units/🧪️tests/📥️source/🟦️.ts",
         "🦀️cargo/📦️units/🧭️context/🧪️tests/🟦️.ts",
-        "🦀️cargo/🧮️manifest-closure/🧪️tests/🟦️.ts"
+        "🦀️cargo/🧮️manifest-closure/🧪️tests/🟦️.ts",
+        "🦀️cargo/🚧️manifest-gate/🧪️tests/🟦️.ts",
+        "🦀️cargo/🧪️tests/🧩️primary/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1405,7 +1394,9 @@
         "📦️artifacts/📋️native-orchestration/🧪️tests/📬️test-body/🟦️.ts",
         "📦️artifacts/📋️native-orchestration/🧪️tests/🗺️owner-test-manifests/🟦️.ts",
         "📦️artifacts/🟦️typescript/🧪️tests/🧭️bundle-runtime/🟦️.ts",
-        "📦️artifacts/🧪️tests/🟦️.ts"
+        "📦️artifacts/🧪️tests/🟦️.ts",
+        "📦️artifacts/🏗️native-build/🧪️tests/🟦️.ts",
+        "📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🧪️tests/🟦️.ts"
       ],
       "platforms": [
         "darwin",

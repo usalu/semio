@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "id": "land-stage-q",
+ "lane": "agent",
+ "title": "Rust gate and land check queue until admitted",
+ "bases": {
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🛂️capacity/🟦️.ts": "81394b37dab2063fa3ee82644362ccb025bcbb67dc91eaa69e09f221c0f57b64",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts": "5e111cb1eb9e2813a4a8f218714ceb9f4ffe814e11917c085323f6cb253a8ef3",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🔣️.json": "0d6468fdfbe2900ee383fece2481610d7aa14b2f8d02f34fc34959027c41d0b6",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/📖️texts/🔣️.json": "0f06fe255c018c1a3461f1d77e836c2f611ff9aca96164635f56813a3482631c",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🧪️tests/🟦️.ts": "f1efacd56a0c239c78f20759be34e6745474d90f2518730ad94aa7353228afb2",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/⏳️grant-wait/🟦️.ts": "4be4fa70e4185a94a3b5e02a74b3000f7c10c68ed7352640c0157c6e8e66b8ae",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts": "9664a4abbb5485a554ae99b4e5583ec1ed5c301368b916fb924097e269ac385a",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔣️.json": "8e930965240e31aa8edd98e68bd3f54b863f863cd624355b12458af3dd2babe3",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧬️schema/🔣️.json": "5d295ae1a9a6c8834aa68fa5321ce8462c55bf46d14a6870d13b726737cafb08",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📖️texts/🔣️.json": "349e30bf52d6c836c3065c2fa2cda42a424f10c14c304ecda4291a22a4ed9b0f",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts": "bb93e54cb396de4a6af3cf661a2476c2bcb3c26ef9f5cfe3a96922fabc0b62ba",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts": "2b110e49421c3424ea185fd1ed1d0e84d921d6946598b02b4a4146b6818719f1",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/⏳️grant-wait/🟦️.ts": "bb77fcfaafa91fdd822f45aa7cf3b2c3504ae6ca83dcefbb586d6f1cc4bd3bfc",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/⏳️gate-queue/🟦️.ts": "0e68f1bb657be42a8a9f88456e689997cdca8e2f00d238e05e6dd8faf8ed1de9",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️tests/⏱️running-budget/🟦️.ts": "3784d0e95a850a916a41fe18269d3649e87eda005df1b38df8c91265f93789b7"
+ },
+ "deletes": []
+}

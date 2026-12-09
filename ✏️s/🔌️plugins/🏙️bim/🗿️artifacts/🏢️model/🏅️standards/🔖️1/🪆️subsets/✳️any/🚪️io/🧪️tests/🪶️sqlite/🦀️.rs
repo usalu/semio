@@ -138,7 +138,11 @@ fn sqlite_snapshot_bim_complete_public_exact_words(){
  on_sqlite_law_stack(|| {
  let provider=semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::io().native.codec.snapshot_sqlite.expect("original BIM public capability");
  let counts=counts();let laws:serde_json::Value=serde_json::from_str(read_fixture("🧪️tests/🧫️fixtures/🎛️control/🔣️.json")).unwrap();let words=laws["binary64Words"].as_array().expect("neutral ordered binary64 corpus");assert_eq!(words.len(),11);
- for word in words{let word=word.as_str().expect("neutral word is hexadecimal text");assert_eq!(word.len(),16);let bits=u64::from_str_radix(word,16).expect("neutral binary64 word");
+ let words:Vec<&str>=words.iter().map(|word|word.as_str().expect("neutral word is hexadecimal text")).collect();
+ let width=std::thread::available_parallelism().map_or(1,usize::from).min(4);let part=words.len().div_ceil(width).max(1);
+ std::thread::scope(|scope|{
+  let workers:Vec<_>=words.chunks(part).map(|chunk|{let(provider,counts)=(&provider,&counts);std::thread::Builder::new().name("bim-public-sqlite-words".into()).stack_size(16*1024*1024).spawn_scoped(scope,move||{
+ for&word in chunk{assert_eq!(word.len(),16);let bits=u64::from_str_radix(word,16).expect("neutral binary64 word");
   let mut record=fixture().__dsl_to_record();replace_record_floats(&mut record,f64::from_bits(bits));let expected=ModelSnapshot::__dsl_from_record(&record).unwrap();let original=pack::snapshot::ArtifactPack::encode_pack(&expected);
   for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{let input=payload(&expected,encoding);let database=public_export(&provider,&input,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default())).unwrap();
    let bytes=export_sqlite_database(&database,SqliteDatabaseLimits::default(),&mut |_|true).unwrap();
@@ -149,5 +153,8 @@ fn sqlite_snapshot_bim_complete_public_exact_words(){
    assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&decode(&output)),original,"{bits:016x} {encoding:?}");
   }
  }
+  }).expect("the word thread starts")}).collect();
+  for worker in workers{if let Err(failure)=worker.join(){std::panic::resume_unwind(failure);}}
+ });
  });
 }

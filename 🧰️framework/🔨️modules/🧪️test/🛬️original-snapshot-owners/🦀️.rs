@@ -11,7 +11,7 @@ use semio_framework_artifact_reference::ArtifactDialect;
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use semio_os_kernel::sqlite_snapshot::{SnapshotEncoding, SqliteDatabase, SqliteDatabaseLimits, SqliteSnapshotControl, SqliteSnapshotProgress, SqliteStageFailure};
 use semio_os_kernel::{NativeSnapshotDecodeOwner, NativeSnapshotEncodeOwner};
-use semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;
+use semio_framework_value_native_owned::native_decoding::{NativeAllocationAuthority, NativeAllocationAuthorityPort, NativeAllocationEvent, NativeAllocationReply, NativeAllocationReplyComplete, NativeDecodeRetirementRecipient};
 use semio_framework_value::native_encoding::NativeEncodeRetirementRecipient;
 use semio_framework_value::{ErasedSnapshotRetirement as _, NativeEncodeControl, OriginalRetirementFailure, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
@@ -204,9 +204,24 @@ pub fn with_sqlite_recipient<T>(limits: SqliteDatabaseLimits, accept: &mut dyn F
 /// 🚏️ Executes a routed IO payload under original native and SQLite authorities, then closes both native directions. The decode and encode controls install their own Work and construction loans for the whole run, so both share the one lifetime the run's `IoRunControl` demands.
 pub async fn io_run(route: &IoRoute, payload: IoPayload, limits: SqliteDatabaseLimits, progress: &mut dyn FnMut(SqliteSnapshotProgress) -> bool) -> IoResult<IoPayload> {
     with_original_native(|native| {
-        let mut snapshot = SqliteSnapshotControl::new(progress, limits);
-        io_run_with_snapshot_control(route, &mut Some(payload), native, &mut snapshot).into_inner()
+        let mut authority = NativeAllocationAuthority::new(AcceptingAllocation);
+        let result = authority.with_send_loan(&mut (), |loan| {
+            let mut snapshot = SqliteSnapshotControl::new_forwarded(progress, limits, loan);
+            io_run_with_snapshot_control(route, &mut Some(payload), native, &mut snapshot).into_inner()
+        }).expect("original SQLite allocation port validates");
+        assert!(authority.into_port().is_ok(), "original SQLite allocation port settles every transaction");
+        result
     })
+}
+
+/// 🏦️ The original receiving allocation port of the test caller: it admits every backing transaction, as the host's reserving port does within its ceiling.
+struct AcceptingAllocation;
+impl NativeAllocationAuthorityPort for AcceptingAllocation {
+    type Context<'turn, 'source> = () where 'source: 'turn;
+    fn validate_context<'turn, 'source>(&self, _: &()) -> Result<(), ValueError> where 'source: 'turn { Ok(()) }
+    fn source_turn<'turn, 'source>(&self, _: &()) -> Option<OriginalSourceTurnIdentity> where 'source: 'turn { None }
+    fn receive<'reply, 'turn, 'source>(&mut self, _: &mut (), _: NativeAllocationEvent, reply: NativeAllocationReply<'reply>) -> Result<NativeAllocationReplyComplete<'reply>, ValueError> where 'source: 'turn { Ok(reply.complete(Ok(()))) }
+    fn recover<'reply, 'turn, 'source>(&mut self, _: &mut (), _: NativeAllocationEvent, reply: NativeAllocationReply<'reply>) -> Result<NativeAllocationReplyComplete<'reply>, ValueError> where 'source: 'turn { Ok(reply.pending()) }
 }
 
 /// 🏃️ Runs one registered IO entry under original native decode and encode owners and closes both directions afterwards.

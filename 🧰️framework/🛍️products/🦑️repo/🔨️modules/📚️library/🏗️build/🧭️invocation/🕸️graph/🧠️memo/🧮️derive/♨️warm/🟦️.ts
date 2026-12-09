@@ -11,6 +11,7 @@ import {fileURLToPath} from "node:url";
 import {GRAPH_MEMO_POLICY_V1,type MemoRowV1} from "../../🟦️.ts";
 import type {MemoDeriverV1} from "../🟦️.ts";
 import type {TypeScriptProgramReuseV1} from "../../../../../🕸️graph/📥️inference/🧭️script-inputs/♨️reuse/🟨️.mjs";
+import { refuseBuildV1 } from "../../../../../📖️texts/🟦️.ts";
 
 const policy=GRAPH_MEMO_POLICY_V1.warm;
 /** 🧾️ One file of a captured closure. */
@@ -55,7 +56,7 @@ export async function serveWarmDeriverV1(input:Readonly<{endpoint:string;identit
  const listen=()=>new Promise<void>((done,refuse)=>{server.once("error",refuse);server.listen(input.endpoint,()=>{server.off("error",refuse);done();});});
  try{await listen();}catch(error){
   if((error as NodeJS.ErrnoException).code!=="EADDRINUSE"||process.platform==="win32")throw error;
-  if(await warmEndpointAliveV1(input.endpoint))throw Object.assign(Error("A warm deriver already serves this endpoint / Ein warmer Ableiter bedient diesen Endpunkt bereits"),{code:"EADDRINUSE"});
+  if(await warmEndpointAliveV1(input.endpoint))throw Object.assign(refuseBuildV1("failed","invocation.a-warm-deriver-already-serves-this-endpoint"),{code:"EADDRINUSE"});
   rmSync(input.endpoint,{force:true});await listen();
  }
  rearm();

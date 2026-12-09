@@ -5,7 +5,7 @@ import retention from "../🧫️fixtures/📌️retention.json" with {type:"jso
 import {partitionGroupV1,partitionReferencesV1,acquirePartitionGroupV1,partitionUsableV1,readPartitionPinV1,releasePartitionPinV1,withPartitionRootsV1} from "../../🔀️partition/📌️retention/🟦️.ts";
 import {sealedEntryOfV1,sealedHashV1,sealedPolicyV1,writeSealedFileV1} from "../../🟦️.ts";
 import {collectSealedStoreV1} from "../../📤️promotion/🟦️.ts";
-import {mkdtempSync,rmSync,existsSync} from "node:fs";
+import {mkdtempSync,rmSync,existsSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawn} from "node:child_process";
@@ -68,4 +68,49 @@ test("a vanished pin is restored only to the exact group it named",()=>{
    if(restored){expect(partitionGroupDigestV1(restored.group)).toBe(digest);expect(readPartitionPinV1(root,restored.token,policy)?.door.digest).toBe(a.digest);world.collect(world.install("door","a"));expect(world.snapshot(a)).toBe(true);releasePartitionPinV1(root,restored.token,policy);}
   }finally{rmSync(root,{recursive:true,force:true});}
  }
+});
+test("collection keeps the loader a pinned root names even when the receipt of its digest was rewritten with another loader",()=>{
+ const world=leaseWorld("loader-root-"),{root,policy}=world;
+ try{
+  const a=world.install("door","a"),b=world.install("kernel","a"),pinned=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(a,[b]),policy),entry=sealedEntryOfV1(root,"door",policy);
+  const other="loader other",otherHash=sealedHashV1(other);
+  writeSealedFileV1(entry.loader(otherHash),other);
+  const receipt=JSON.parse(readFileSync(entry.receipt(a.digest),"utf8"));writeSealedFileV1(entry.receipt(a.digest),JSON.stringify({...receipt,loader:otherHash}));
+  world.collect(world.install("door","b"));
+  expect(existsSync(entry.loader(a.loader))).toBe(true);
+  expect(existsSync(entry.snapshot(a.digest))).toBe(true);
+  releasePartitionPinV1(root,pinned.token,policy);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("a pin is never handed out after its owner ended, and the exact group is restored while its files remain",async()=>{
+ const world=leaseWorld("dead-owner-"),{root,policy}=world;let child:ReturnType<typeof spawn>|undefined;
+ try{
+  const a=world.install("door","a"),b=world.install("kernel","a"),group=partitionGroupV1(a,[b]),original=acquirePartitionGroupV1(root,"door",["kernel"],group,policy);
+  child=spawn(process.execPath,[fileURLToPath(new URL("./📌️child.ts",import.meta.url)),root,original.token],{stdio:["pipe","pipe","inherit"]});
+  const [bytes]=await once(child.stdout!,"data"),token=String(bytes).trim();
+  releasePartitionPinV1(root,original.token,policy);
+  expect(readPartitionPinV1(root,token,policy)).toBeDefined();
+  const exited=once(child,"exit");child.kill("SIGKILL");await exited;
+  expect(readPartitionPinV1(root,token,policy)).toBeUndefined();
+  const restored=repinPartitionGroupV1(root,partitionGroupDigestV1(group),policy);
+  expect(restored?.group.door.digest).toBe(a.digest);
+  expect(readPartitionPinV1(root,restored!.token,policy)).toBeDefined();
+  releasePartitionPinV1(root,restored!.token,policy);
+ }finally{child?.kill();rmSync(root,{recursive:true,force:true});}
+},30000);
+test("a nested command that needs another kernel than the inherited pin gets its own group of the same door, and both pins survive collection",()=>{
+ const world=leaseWorld("nested-"),{root,policy}=world;
+ try{
+  const door=world.install("door","a"),capacity=world.install("capacity","a"),cargo=world.install("cargo","a");
+  const outer=acquirePartitionGroupV1(root,"door",["capacity"],partitionGroupV1(door,[capacity]),policy);
+  expect(outer.group.kernels.some(value=>value.entry==="cargo")).toBe(false);
+  const inner=acquirePartitionGroupV1(root,"door",["cargo"],partitionGroupV1(door,[cargo]),policy);
+  expect(inner.token).not.toBe(outer.token);expect(inner.group.door.digest).toBe(door.digest);expect(inner.group.kernels.map(value=>value.entry)).toEqual(["cargo"]);
+  const later=world.install("door","b");world.install("capacity","b");world.install("cargo","b");
+  world.collect(later);
+  expect(readPartitionPinV1(root,outer.token,policy)?.kernels[0]?.entry).toBe("capacity");
+  expect(readPartitionPinV1(root,inner.token,policy)?.kernels[0]?.entry).toBe("cargo");
+  expect(world.snapshot(cargo)&&world.snapshot(capacity)&&world.snapshot(door)).toBe(true);
+  releasePartitionPinV1(root,inner.token,policy);releasePartitionPinV1(root,outer.token,policy);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

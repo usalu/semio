@@ -1,0 +1,14 @@
+{
+  "description": "Why a worker went quiet, from what it published last: the cause class of `worker-offline-<cause>`; the TypeScript twin and the Rust core must agree on every row.",
+  "rows": [
+    {"name": "the replica waits for consent", "worker": {"access": "waiting-for-consent", "refusal": null}, "memory": null, "cause": "consent"},
+    {"name": "the replica was denied", "worker": {"access": "denied", "refusal": null}, "memory": null, "cause": "consent"},
+    {"name": "the worker's consent door published the fault", "worker": {"refusal": {"code": "consent-blocked", "en": "macOS blocks the repo binary from the Documents folder", "de": "macOS sperrt das repo-Programm für den Ordner Dokumente"}}, "memory": null, "cause": "consent"},
+    {"name": "another refusal explains nothing", "worker": {"refusal": {"code": "tools-missing", "en": "tools are missing", "de": "Werkzeuge fehlen"}}, "memory": null, "cause": "down"},
+    {"name": "the consent fault wins over a memory danger", "worker": {"refusal": {"code": "consent-blocked", "en": "x", "de": "y"}}, "memory": {"absent": false, "level": "danger", "hold": false}, "cause": "consent"},
+    {"name": "a memory danger without a refusal", "worker": {"refusal": null}, "memory": {"absent": false, "level": "danger", "hold": false}, "cause": "memory"},
+    {"name": "a memory hold", "worker": {"refusal": null}, "memory": {"absent": false, "level": "ok", "hold": true}, "cause": "memory"},
+    {"name": "an absent memory record explains nothing", "worker": {"refusal": null}, "memory": {"absent": true, "level": "danger", "hold": true}, "cause": "down"},
+    {"name": "nothing published explains it", "worker": {"refusal": null}, "memory": null, "cause": "down"}
+  ]
+}

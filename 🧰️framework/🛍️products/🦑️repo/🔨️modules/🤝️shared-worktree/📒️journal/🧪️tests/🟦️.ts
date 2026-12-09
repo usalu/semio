@@ -10,7 +10,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {storeBlobV1 as storeReadOnlyBlobV1,largeBlobBytesV1 as readOnlyThresholdV1} from "../🟦️.ts";
 import {expiredHorizonV1,expiredTombstoneV1,repairBlobV1,tombstoneLifetimeMillisecondsV1} from "../🟦️.ts";
-import {appendEventsV1,blobPathV1,reclaimStagingV1,readEventSpansV1,streamMembersV1,foldEventsV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventsV1,readHeadV1,readNewestSnapshotV1,replaceOriginFileV1,requireEventV1,requireOriginIdV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,writeSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../🟦️.ts";
+import {appendEventsV1,blobPathV1,reclaimStagingV1,readEventSpansV1,streamMembersV1,foldEventsV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventsV1,quarantineCorruptLineV1,lineStartV1,readHeadV1,readNewestSnapshotV1,replaceOriginFileV1,requireEventV1,requireOriginIdV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,writeSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 type Clock={ms:number;counter:number};
@@ -439,4 +439,83 @@ test("an origin file that refuses to be replaced in place (read-only on Windows,
  await replaceOriginFileV1(store,"g1-m05","attest.json",JSON.stringify({wallMs:2}));
  expect(JSON.parse(readFileSync(join(directory,"attest.json"),"utf8"))).toEqual({wallMs:2});
  expect(readdirSync(storePathsV1(store).tmp)).toEqual([]);
+});
+
+const faults=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures","🚧️faults.json"),"utf8")) as {stalledEvent:{line:string;hlc:string;bytes:number};unreadableLine:string};
+
+test("the event where a replica stalled is closed and valid, a shape this code does not know holds its origin as upgrade needed, a truncated line is corrupt",async()=>{
+ expect(requireEventV1(JSON.parse(faults.stalledEvent.line)).hlc).toBe(faults.stalledEvent.hlc);
+ const root=temporary(),segments=join(root,"v1","origins","b","segments");
+ mkdirSync(segments,{recursive:true});
+ const good=faults.stalledEvent.line.replace("g1-server","b"),shapes=[`{"version":2,"x":1}`,`{"version":1,"hlc":"1-000000-b","operation":"rename"}`];
+ for(const line of shapes){
+  const text=`${good}\n${line}\n`;
+  writeFileSync(join(segments,"000000000000.jsonl"),text);
+  writeFileSync(join(root,"v1","origins","b","head.json"),JSON.stringify({version:1,segment:0,bytes:Buffer.byteLength(text),events:2,hlc:"1796807499126-000000-b"}));
+  await expect(readEventSpansV1(root,"b",undefined)).rejects.toThrow(/unsupported event version/u);
+ }
+ const text=`${faults.unreadableLine}\n`;
+ writeFileSync(join(segments,"000000000000.jsonl"),text);
+ writeFileSync(join(root,"v1","origins","b","head.json"),JSON.stringify({version:1,segment:0,bytes:Buffer.byteLength(text),events:1,hlc:"1796807499126-000000-b"}));
+ await expect(readEventSpansV1(root,"b",undefined)).rejects.toThrow(/is corrupt at byte 0/u);
+});
+
+describe("quarantine of a corrupt line",()=>{
+ const torn='{"version":1,"hlc":"1796807001540-000000-g1-m18","operation":"delete","path":"b.txt","base":"'+"a".repeat(64)+'"}';
+ const event=(path:string):string=>JSON.stringify({version:1,hlc:"1796807001541-000000-g1-m18",operation:"delete",path,base:"a".repeat(64)});
+ const segment=(root:string,text:string):void=>{const directory=join(root,"v1","origins","w","segments");mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"000000000001.jsonl"),text);};
+ test("a torn append that a later append continued is kept aside and the cursor moves over it, the real event after it is read",async()=>{
+  const root=temporary(),first=event("a.txt")+"\n",bad='{"ve'+torn+"\n",after=event("c.txt")+"\n";
+  segment(root,first+bad+after);
+  const failure=await readEventSpansV1(root,"w",{segment:1,bytes:0},undefined,{segment:1,bytes:(first+bad+after).length} as never).catch(error=>error as Error);
+  expect(failure).toBeInstanceOf(Error);expect((failure as Error).message).toContain(`is corrupt at byte ${first.length}`);
+  const result=await quarantineCorruptLineV1(root,"w",1,first.length,join(root,"kept","w.corrupt.jsonl"));
+  expect(result.cursor).toEqual({segment:1,bytes:(first+bad).length});
+  expect(result.sha256).toBe(createHash("sha256").update(bad.slice(0,-1)).digest("hex"));
+  expect(readFileSync(join(root,"kept","w.corrupt.jsonl"),"utf8")).toBe(bad);
+  const resumed=await readEventSpansV1(root,"w",result.cursor,undefined,{segment:1,bytes:(first+bad+after).length} as never);
+  expect(resumed.events.map(item=>item.path)).toEqual(["c.txt"]);
+ });
+ test("readable lines, a line without newline and a wrong offset are never skipped",async()=>{
+  const root=temporary(),first=event("a.txt")+"\n";
+  segment(root,first+'{"ve');
+  await expect(quarantineCorruptLineV1(root,"w",1,0,join(root,"k"))).rejects.toThrow("readable event");
+  await expect(quarantineCorruptLineV1(root,"w",1,first.length,join(root,"k"))).rejects.toThrow("no newline");
+  await expect(quarantineCorruptLineV1(root,"w",1,3,join(root,"k"))).rejects.toThrow("no line starts");
+ });
+});
+
+describe("an append never leaves a torn line",()=>{
+ const put=(path:string,ms:number):FleetEventV1=>({version:1,hlc:`${ms}-000000-w`,operation:"delete",path,base:"a".repeat(64)} as FleetEventV1);
+ test("a head that points into the middle of a line seals the segment at its last newline and goes on in the next one",async()=>{
+  const root=temporary(),first=JSON.stringify(put("a.txt",1796807001540))+"\n",torn='{"ve';
+  const directory=join(root,"v1","origins","w","segments");mkdirSync(directory,{recursive:true});
+  writeFileSync(join(directory,"000000000001.jsonl"),first+torn);
+  writeFileSync(join(root,"v1","origins","w","head.json"),JSON.stringify({version:1,segment:1,bytes:first.length+torn.length,events:1,hlc:`1796807001540-000000-w`}));
+  const repairs:unknown[]=[];
+  const head=await appendEventsV1(root,"w",[put("b.txt",1796807001541)],repair=>repairs.push(repair));
+  expect(repairs).toEqual([{segment:1,bytes:first.length,found:1}]);
+  expect(head.segment).toBe(2);
+  expect(readFileSync(join(directory,"000000000001.jsonl"),"utf8")).toBe(first);
+  const read=await readEventsV1(root,"w",{segment:1,bytes:0});
+  expect(read.events.map(item=>item.path)).toEqual(["a.txt","b.txt"]);
+ });
+ test("a clean head appends in place without a repair",async()=>{
+  const root=temporary(),repairs:unknown[]=[];
+  await appendEventsV1(root,"w",[put("a.txt",1796807001540)],repair=>repairs.push(repair));
+  const head=await appendEventsV1(root,"w",[put("b.txt",1796807001541)],repair=>repairs.push(repair));
+  expect(repairs).toEqual([]);expect(head.events).toBe(2);
+ });
+});
+
+test("a cursor in the middle of a line moves to the start of that line and the whole line is read",async()=>{
+ const root=temporary(),first=JSON.stringify({version:1,hlc:"1796807001540-000000-w",operation:"delete",path:"a.txt",base:"a".repeat(64)})+"\n",second=JSON.stringify({version:1,hlc:"1796807001541-000000-w",operation:"delete",path:"b.txt",base:"a".repeat(64)})+"\n";
+ const directory=join(root,"v1","origins","w","segments");mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"000000000001.jsonl"),first+second);
+ expect(await lineStartV1(root,"w",1,first.length+52)).toBe(first.length);
+ expect(await lineStartV1(root,"w",1,first.length)).toBe(first.length);
+ expect(await lineStartV1(root,"w",1,10)).toBe(0);
+ const head={segment:1,bytes:(first+second).length} as never;
+ await expect(readEventSpansV1(root,"w",{segment:1,bytes:first.length+52},undefined,head)).rejects.toThrow("is corrupt");
+ const read=await readEventSpansV1(root,"w",{segment:1,bytes:first.length},undefined,head);
+ expect(read.events.map(item=>item.path)).toEqual(["b.txt"]);
 });

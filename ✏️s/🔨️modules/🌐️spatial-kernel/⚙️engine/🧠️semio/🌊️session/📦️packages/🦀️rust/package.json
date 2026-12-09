@@ -1,0 +1,8 @@
+{
+  "name": "@semio-tech/s-spatial-kernel-semio-session",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": { "types": "./semio_session.d.ts", "default": "./semio_session.js" }
+  }
+}

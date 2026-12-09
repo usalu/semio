@@ -1,0 +1,17 @@
+[package]
+workspace = "../../../../../../../../../../../.."
+name = "semio-framework-repo-fleet-tls"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The TLS seam of the fleet readers: a connector interface and the system backends (Security.framework, SChannel, OpenSSL loaded at run time), without a link-time or crate dependency"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-fleet-tls"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"

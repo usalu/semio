@@ -122,6 +122,8 @@ export function observationRoundV1():object|undefined;
 export function forgetRoundReadsV1():void;
 /** 🔂️ Runs `compute` inside one validation round (the open one when there is one), so stored facts and memoized computations are validated once per round. */
 export function withObservationRoundV1<T>(compute:()=>T):T;
+export function createRoundTableV1<V extends object>():WeakMap<object,V>;
+export function releaseObservationRoundV1(round:object):void;
 /** ▶️ Runs a computation with its observations detached from the running inference; returns its rows and the shared row arrays it reused. */
 export function observeDetachedV1<T>(compute:()=>T|Promise<T>):Promise<{value:T;rows:SourceObservationV1[];layers:(readonly unknown[])[]}>;
 /** 📚️ The facts a detached computation read before it failed, or undefined for an error that carries none. */
@@ -174,6 +176,7 @@ export function registerLoadedImplementationRowsV1(rows:readonly {kind:string;pa
 export function finishOnLoadedImplementationV1():void;
 export function loadedImplementationRecordedFactV1(kind:string,path:string,fact:unknown):unknown;
 export function staleSourceFactsErrorV1(rows:readonly {kind:string;path:string}[]):Error;
+export function requirePinnedImplementationFactsV1(rows:readonly {kind:string;path:string;fact:{sha256:string}}[],signal?:AbortSignal):void;
 
 /** 🪡️ Projects finite aggregate observation budget admission DATA. */
 export function observationBlockBudgetAdmitsV1(used:number,next:number,maximum:number):boolean;

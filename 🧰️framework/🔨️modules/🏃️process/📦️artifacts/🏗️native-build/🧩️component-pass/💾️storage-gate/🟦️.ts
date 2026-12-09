@@ -4,6 +4,7 @@ import { quantileR7V1 } from "../../🎟️admission/📐️quantile/🟦️.ts"
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { runContainedComponentPassV1 } from "../../🧯️warden-retry/🟦️.ts";
 import type { ResourceLeaseControl } from "../../../../🔒️leases/🟦️.ts";
+import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const policy = schema.definitions.Policy.const, messages = schema.definitions.Messages.const;
 const MiB = 1024 ** 2;
@@ -34,12 +35,12 @@ export function mountHeadroomV1(rootDevice:string,rootBytes:number,hostBytes:num
 }
 
 /** 🧭️ Measures each write device once, resolving a not-yet-created path through its closest existing ancestor. */
-export function measureWriteMountsV1(rootDevice:string,targets:readonly string[],stat:(path:string)=>Readonly<{dev:string}>|undefined,available:(path:string)=>number):readonly Readonly<{device:string;available:number}>[]{
- const seen=new Set([rootDevice]),mounts:{device:string;available:number}[]=[];
+export function measureWriteMountsV1(rootDevice:string,targets:readonly string[],stat:(path:string)=>Readonly<{dev:string}>|undefined,available:(path:string)=>number):readonly Readonly<{device:string;available:number;path:string}>[]{
+ const seen=new Set([rootDevice]),mounts:{device:string;available:number;path:string}[]=[];
  for(const target of targets){
   let path=target,info=stat(path);
-  while(info===undefined){const parent=dirname(path);if(parent===path)throw Error("Existing write mount ancestor required");path=parent;info=stat(path);}
-  if(!seen.has(info.dev)){seen.add(info.dev);mounts.push({device:info.dev,available:available(path)});}
+  while(info===undefined){const parent=dirname(path);if(parent===path)throw refuseNativeBuildV1("invalid","component-pass.existing-write-mount-ancestor-required");path=parent;info=stat(path);}
+  if(!seen.has(info.dev)){seen.add(info.dev);mounts.push({device:info.dev,available:available(path),path});}
  }
  return mounts;
 }
@@ -153,16 +154,17 @@ export type StorageGatePortsV1 = Readonly<{
   pass: string; predictedBytes: number; measured: boolean; reserveBytes: number;
   headroom(): number; running(): readonly StorageRunV1[]; settled(): readonly Promise<unknown>[];
   laneShortfall?(neededBytes:number):string|undefined;
+  limit?():Readonly<{mount:string;freeBytes:number}>|undefined;
   reconcile(): void; reclaim?(request: Readonly<{ needBytes: number }>): Promise<void>; grow?: StorageGrowPortV1;
   hold?(): void; check(): void; log(line: string): void; now(): number; sleep(milliseconds: number): Promise<void>;
   pollMilliseconds?: number; progressMilliseconds?: number;
 }>;
 
 /** 💬️ Renders one closed gate message in both languages on one line (English first, German second), the way the driver logs its other bilingual lines. */
-export function describeStorageGateV1(name: "credit" | "waiting" | "reclaiming" | "grown" | "growthRefused" | "refused", values: Readonly<Record<string, string | number>>, growth?: Readonly<{ key: keyof typeof messages.en.growth; values: Readonly<Record<string, string | number>> }>): string {
+export function describeStorageGateV1(name: "credit" | "waiting" | "reclaiming" | "grown" | "growthRefused" | "refused", values: Readonly<Record<string, string | number>>, growth?: Readonly<{ key: keyof typeof messages.en.growth; values: Readonly<Record<string, string | number>> }>, limit?: Readonly<{ mount: string; freeBytes: number }>): string {
   return (["en", "de"] as const).map((language) => {
     const catalogue = messages[language], text = growth === undefined ? "" : fill(catalogue.growth[growth.key], growth.values);
-    return fill(catalogue[name], { ...values, unmeasured: values.unmeasured === 1 ? catalogue.unmeasured : "", growth: text, reason: values.reason ?? text });
+    return fill(catalogue[name], { ...values, unmeasured: values.unmeasured === 1 ? catalogue.unmeasured : "", limit: limit === undefined ? "" : fill(catalogue.limit, { mount: limit.mount, free: mebibytes(limit.freeBytes) }), growth: text, reason: values.reason ?? text });
   }).join(" / ");
 }
 
@@ -208,7 +210,7 @@ export async function admitPassStorageV1(ports: StorageGatePortsV1): Promise<Sto
       ports.log(describeStorageGateV1("growthRefused", values(gate), growth));
     }
   }
-  throw new NativeBuildStorageShortfallV1(gate.neededBytes, describeStorageGateV1("refused", values(gate), growth), ports.laneShortfall?.(gate.neededBytes));
+  throw new NativeBuildStorageShortfallV1(gate.neededBytes, describeStorageGateV1("refused", values(gate), growth, ports.limit?.()), ports.laneShortfall?.(gate.neededBytes));
 }
 
 /** 🔑️ The ledger key of one batch: its profile, target and sorted component names, so the same batch finds its own measured growth again. */

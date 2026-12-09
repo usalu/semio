@@ -23,7 +23,7 @@
     "patchDocument.data.0.kind",
     "patchDocument.data.0.value",
     "patchDocument.addStory",
-    "patchDocument.story.story-1.content"
+    "global.story.story-1.content"
   ],
   "runCount": 6
 }

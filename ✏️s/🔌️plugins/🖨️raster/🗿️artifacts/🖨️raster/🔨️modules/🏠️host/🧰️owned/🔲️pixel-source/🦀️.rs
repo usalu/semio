@@ -34,6 +34,7 @@ pub struct RasterPixelSourceWork {
     depth: usize,
     address: Option<RasterLayerAddress>,
     key_bytes: usize,
+    substitute: Option<(std::sync::Arc<SemioImageSnapshot>,Option<String>)>,
     closing: bool,
 }
 
@@ -74,7 +75,7 @@ impl RasterPixelSourceWork {
         if grant.maximum_items == 0 || grant.maximum_depth < demand.depth || raster_short(grant, demand) { return Ok(None); }
         let descriptor = RasterPixelSourceDescriptor { layer_id: raster_exact_string_from_parts(&[layer_id.as_bytes()]).map_err(source_error)?, target: raster_exact_string_from_parts(&[target.as_bytes()]).map_err(source_error)?, image_key: None, width:0, height:0, mask:target=="mask", protected:false,visible:false };
         let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() };
-        Ok(Some((Self { owned: std::mem::ManuallyDrop::new(Some(SourceOwned { descriptor, pixels: Some(Vec::new()) })), retirement: std::mem::ManuallyDrop::new(None), base_binding: base as *const RasterSnapshot as usize, frame_binding:None, phase:0,path:[0;RASTER_MAXIMUM_NESTED_DEPTH],locks:[false;RASTER_MAXIMUM_NESTED_DEPTH],visibility:[true;RASTER_MAXIMUM_NESTED_DEPTH],depth:1,address:None,key_bytes:0,closing:false }, progress)))
+        Ok(Some((Self { owned: std::mem::ManuallyDrop::new(Some(SourceOwned { descriptor, pixels: Some(Vec::new()) })), retirement: std::mem::ManuallyDrop::new(None), base_binding: base as *const RasterSnapshot as usize, frame_binding:None, phase:0,path:[0;RASTER_MAXIMUM_NESTED_DEPTH],locks:[false;RASTER_MAXIMUM_NESTED_DEPTH],visibility:[true;RASTER_MAXIMUM_NESTED_DEPTH],depth:1,address:None,key_bytes:0,substitute:None,closing:false }, progress)))
     }
 
     pub fn descriptor(&self) -> Result<&RasterPixelSourceDescriptor, ValueError> { self.owned.as_ref().map(|owned| &owned.descriptor).ok_or_else(|| source_error("pixel source descriptor was retired")) }
@@ -122,6 +123,7 @@ impl RasterPixelSourceWork {
         if key.map_or(0,str::len)!=self.key_bytes||width!=owned.descriptor.width||height!=owned.descriptor.height{return Err(source_error("pixel source geometry changed"))}
         owned.descriptor.image_key=key.map(|key|raster_exact_string_from_parts(&[key.as_bytes()]).map_err(source_error)).transpose()?;
         self.frame_binding=key.map(|key|source_image(base,key).map(|image|image.frames[0].rgba8.as_ptr()as usize)).transpose()?;
+        if let Some((image,key))=self.substitute.as_ref(){let fits=!owned.descriptor.mask&&key.is_some()&&key.as_deref()==owned.descriptor.image_key.as_deref()&&image.width==width&&image.height==height&&image.frames.first().is_some_and(|frame|frame.rgba8.len()==width as usize*height as usize*4);if !fits{self.substitute=None;}}
         self.phase=2;
         Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:owned.descriptor.image_key.as_ref().map_or(0,String::capacity),..Default::default()}))
     }
@@ -148,6 +150,7 @@ impl RasterPixelSourceWork {
             let image = source_image(base, key)?;
             let frame = image.frames.first().ok_or_else(|| source_error("pixel source frame disappeared"))?;
             if Some(frame.rgba8.as_ptr() as usize) != self.frame_binding { return Err(source_error("pixel source image revision changed")); }
+            let frame = match self.substitute.as_ref() { Some((seed,_)) => seed.frames.first().ok_or_else(|| source_error("seed frame missing"))?, None => frame };
             let bytes = frame.rgba8.get(pixels.len()..end).ok_or_else(|| source_error("pixel source frame extent changed"))?;
             if descriptor.mask {
                 for pixel in bytes.chunks_exact(4) { pixels.extend_from_slice(&[255,255,255,semio_framework_pixels::compositing::layers::mask_coverage([pixel[0],pixel[1],pixel[2],pixel[3]])]); }
@@ -156,6 +159,12 @@ impl RasterPixelSourceWork {
         let receipt = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
         if pixels.len() == length { self.phase = 4; Ok(RetainedCloneStep::Complete(receipt)) } else { Ok(RetainedCloneStep::Progress(receipt)) }
     }
+
+    /// 🌱️ Copies `image`, the previous preview of the same base, instead of the base image when its extent and key fit.
+    pub fn substitute(&mut self, image: std::sync::Arc<SemioImageSnapshot>, base_key: Option<String>) { self.substitute = Some((image, base_key)); }
+
+    /// 🌱️ Whether the pixels copied are the substituted previous preview.
+    pub fn substituted(&self) -> bool { self.substitute.is_some() && self.phase >= 2 }
 
     pub fn progress(&self) -> (usize, usize) { self.owned.as_ref().map_or((0,0), |owned| (owned.pixels.as_ref().map_or(0, Vec::len), owned.descriptor.width as usize * owned.descriptor.height as usize * 4)) }
 
@@ -167,7 +176,7 @@ impl RasterPixelSourceWork {
         Some(semio_framework_pixels::RasterImage { width: owned.descriptor.width, height: owned.descriptor.height, pixels })
     }
 
-    pub(super) fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+    pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         raster_owned_close_work(self.retirement.as_deref(), !self.terminal_is_empty(), body)
     }
 

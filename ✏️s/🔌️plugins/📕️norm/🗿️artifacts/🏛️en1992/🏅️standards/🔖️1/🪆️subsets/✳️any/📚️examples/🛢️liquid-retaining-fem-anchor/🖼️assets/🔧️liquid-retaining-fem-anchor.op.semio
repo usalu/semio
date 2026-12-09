@@ -1,2 +1,5 @@
 semio norm.en1992.op v1
-edit reuse started="0" actor=example
+# liquid-retaining-fem-anchor: thicken the tank wall, enlarge its vertical bars and the anchor
+{"ChangeMemberWidth":{"memberId":"wall-W1","newValue":0.42}}
+{"ChangeBarLayerDiameter":{"memberId":"wall-W1","layerId":"vert","newDiameter":0.02}}
+{"ChangeAnchorD":{"anchorId":"anc-1","newD":0.024}}

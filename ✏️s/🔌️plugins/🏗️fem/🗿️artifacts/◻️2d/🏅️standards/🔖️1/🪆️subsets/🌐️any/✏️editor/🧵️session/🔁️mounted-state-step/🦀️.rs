@@ -31,7 +31,7 @@ impl MountedState {
                         self.stage = MountedStage::PrepareDomain;
                         match output {
                             Some(bytes) => JobStep::Running(Some(bytes)),
-                            None => self.fail(b"fem2d.graph-output-capacity".to_vec()),
+                            None => self.progress(b"fem2d.graph-complete"),
                         }
                     }
                     ChildEnd::Preview { bytes: payload, .. } | ChildEnd::Checkpoint(payload) => match payload {
@@ -215,7 +215,7 @@ impl MountedState {
             } else if let Some(plan) = PLANS.get(self.graph_plans.len()).cloned() {
                 self.graph_plans.push(plan);
             } else {
-                self.graph = Some(FemJobGraph::new(self.identity.operation(cx.operation(), cx.generation()), std::mem::take(&mut self.graph_plans), 1));
+                self.graph = Some(FemJobGraph::new_mounted(self.identity.operation(cx.operation(), cx.generation()), std::mem::take(&mut self.graph_plans), 1));
                 self.stage = MountedStage::Graph;
             }
             cx.consume_fuel(1);

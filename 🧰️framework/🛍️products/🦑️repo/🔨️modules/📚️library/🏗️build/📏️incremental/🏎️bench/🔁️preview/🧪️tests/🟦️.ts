@@ -96,11 +96,11 @@ test("scenarios are chosen by their file option and refused in both languages wh
 });
 
 test("the arguments are closed and the report renders in both languages",async()=>{
- expect(previewArgumentsV1(["--project","p:t","--editor-file=e.ts","--runs","2","--lang=de"])).toMatchObject({project:"p:t",runs:2,language:"de",scenarios:"all"});
- for(const bad of [[],["--project","p","--project","q"],["--project","p","--runs","0"],["--project","p","--runs","21"],["--project","p","--lang","fr"],["--project","p","--nope"]])expect(()=>previewArgumentsV1(bad)).toThrow(/\n/u);
+ expect(previewArgumentsV1(["--project","p:t","--editor-file=e.ts","--runs","2","--language=de"])).toMatchObject({project:"p:t",runs:2,language:"de",scenarios:"all"});
+ for(const bad of [[],["--project","p","--project","q"],["--project","p","--runs","0"],["--project","p","--runs","21"],["--project","p","--language","fr"],["--project","p","--nope"]])expect(()=>previewArgumentsV1(bad)).toThrow(/\n/u);
  expect(previewOptionNamesV1().valued).toEqual(PREVIEW_POLICY_V1.options.valued);
  const run=fake([{exit:0,wallMs:100,stderr:profile({"cargo.build":60,"cargo.link":20})}]),out:string[]=[];
- const report=await runPreviewCommandV1(["--project","@x/editor:preview","--editor-file","editor.ts","--lang","de","--file","/out/r.json"],{write:line=>out.push(line),writeText:async(path,text)=>{run.written.set(path,text);},environment:{},root:"/root",executable:"bun",runs:run.ports});
+ const report=await runPreviewCommandV1(["--project","@x/editor:preview","--editor-file","editor.ts","--language","de","--file","/out/r.json"],{write:line=>out.push(line),writeText:async(path,text)=>{run.written.set(path,text);},environment:{},root:"/root",executable:"bun",runs:run.ports});
  expect(out[0]).toContain("Änderung bis Vorschau");expect(out[0]).toContain("Kompilieren | 60");expect(out[0]).toContain("Linken | 20");
  expect(JSON.parse(run.written.get("/out/r.json")!).results.length).toBe(1);
  expect(previewRenderV1(report,"en")).toContain("Edit to preview");expect(previewRenderV1(report,"en")).toContain("Linking | 20");

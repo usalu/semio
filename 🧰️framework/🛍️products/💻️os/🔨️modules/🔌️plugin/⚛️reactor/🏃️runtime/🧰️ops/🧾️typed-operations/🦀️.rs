@@ -53,32 +53,54 @@ impl PluginExchangeOutput{
     }
     fn original_receipt_family(&self)->Option<OriginalPublicationFamily>{let mut families=[self.constructor_receipt.is_some().then_some(OriginalPublicationFamily::Constructor),self.preparation_receipt.is_some().then_some(OriginalPublicationFamily::Preparation),self.retirement_receipt.is_some().then_some(OriginalPublicationFamily::Retirement),self.history_command_receipt.is_some().then_some(OriginalPublicationFamily::History),self.tool_run_receipt.is_some().then_some(OriginalPublicationFamily::Tool)].into_iter().flatten();let first=families.next()?;families.next().is_none().then_some(first)}
 }
-/// 🎰️ Highest typed-operation slot occupancy any instance of this guest has reached, and whether that
-/// peak still owes its drain witness — the two values that bound the diagnostic below to at most two
-/// console lines per distinct peak, i.e. at most `2 × ARTIFACT_LIVE_OUTPUT_SLOTS` for a whole session.
-static PEAK_TYPED_OPERATION_SLOTS: AtomicU64 = AtomicU64::new(0);
-static TYPED_OPERATION_SLOT_DRAIN_PENDING: AtomicBool = AtomicBool::new(false);
-/// 🎰️ Reports the guest's live typed-operation slot occupancy on the console channel the rest of this
-/// runtime's `[TRACE]` diagnostics already use — no wire, no protocol frame, and nothing the host may
-/// branch on. A browser probe reads `live=0` as the proof every admitted slot reached its release path;
-/// a `peak` that rises and never drains is the retirement leak that refused
-/// `engagementAbort`/`setCamera`/`openVortexSuggestions` 39 times in the 2026-09-11 puzzle3d battery
-/// (ticket 26/09/02/PUZZLE-3D-END-TO-END wave B8). Every new peak and its first full drain print
-/// unconditionally because that pair IS the leak signal and is self-limiting; every intermediate
-/// transition prints only under [`semio_framework_trace::runtime_diagnostics_enabled`].
+struct TypedSlotTrace {
+    peak: AtomicU64,
+    drain_pending: AtomicBool,
+    last: AtomicU64,
+}
+
+impl TypedSlotTrace {
+    const fn new() -> Self {
+        Self { peak: AtomicU64::new(0), drain_pending: AtomicBool::new(false), last: AtomicU64::new(u64::MAX) }
+    }
+
+    fn observe(&self, live: u64, diagnostics: bool) -> Option<u64> {
+        let previous = self.peak.fetch_max(live, Ordering::Relaxed);
+        let peak = previous.max(live);
+        let raised = live > previous;
+        if raised { self.drain_pending.store(true, Ordering::Relaxed); }
+        let drained = live == 0 && self.drain_pending.swap(false, Ordering::Relaxed);
+        let changed = self.last.swap(live, Ordering::Relaxed) != live;
+        (raised || drained || diagnostics && changed).then_some(peak)
+    }
+}
+
+static TYPED_OPERATION_SLOT_TRACE: TypedSlotTrace = TypedSlotTrace::new();
+
+/// 🎰️ Reports new peaks and their first drain, plus observed occupancy changes when diagnostics are enabled.
 fn trace_typed_operation_slot_occupancy<PA: PluginApp>(app: &PA, instance: u32) {
     let live = app.live_typed_operation_slots() as u64;
-    let previous = PEAK_TYPED_OPERATION_SLOTS.fetch_max(live, Ordering::Relaxed);
-    let peak = previous.max(live);
-    let raised = live > previous;
-    if raised {
-        TYPED_OPERATION_SLOT_DRAIN_PENDING.store(true, Ordering::Relaxed);
+    if let Some(peak) = TYPED_OPERATION_SLOT_TRACE.observe(live, semio_framework_trace::runtime_diagnostics_enabled()) {
+        eprintln!("[TRACE] typed-operation slots instance={instance} live={live}/{} peak={peak}", semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS);
     }
-    let drained = live == 0 && TYPED_OPERATION_SLOT_DRAIN_PENDING.swap(false, Ordering::Relaxed);
-    if !raised && !drained && !semio_framework_trace::runtime_diagnostics_enabled() {
-        return;
+}
+#[cfg(test)]
+mod slot_trace_tests {
+    use super::TypedSlotTrace;
+
+    #[test]
+    fn slot_trace_matches_language_neutral_cases() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️slot-trace/🔣️.json")).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let trace = TypedSlotTrace::new();
+            for step in case["steps"].as_array().unwrap() {
+                let live = step["live"].as_u64().unwrap();
+                let diagnostics = step["diagnostics"].as_bool().unwrap();
+                let emitted = (0..step["repeat"].as_u64().unwrap()).filter(|_| trace.observe(live, diagnostics).is_some()).count();
+                assert_eq!(emitted as u64, step["emitted"].as_u64().unwrap(), "{}", case["name"]);
+            }
+        }
     }
-    eprintln!("[TRACE] typed-operation slots instance={instance} live={live}/{} peak={peak}", semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS);
 }
 #[doc(hidden)]
 pub fn advance_typed_operation_output_with_leftover<PA: PluginApp>(app: &mut PA, instance: u32, pages: &mut semio_plugin_reactor_lifecycle::result_publication::NativeResultPages, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(PluginExchangeOutput, Option<TypedOperationLeftover>), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
@@ -261,8 +283,9 @@ impl TypedOperationGrant {
     pub fn spent(&self, output: &PluginExchangeOutput) -> bool {
         output.original_receiving.is_some() || output.constructor_receipt.is_some() || output.preparation_receipt.is_some() || output.retirement_receipt.is_some() || output.history_command_receipt.is_some() || output.tool_run_receipt.is_some() || output.typed_operation_pages >= TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM || (!output.frames.is_empty() && output.frames.len() >= self.max_frames) || (!output.effects.is_empty() && output.effects.len() >= self.max_effects)
     }
-    pub fn expired(&self) -> bool {
-        self.deadline_us.is_some_and(|deadline| (self.clock)().is_none_or(|now|now>=deadline))
+    /// ⌛️ Whether the slice is over, read through `stride` (the turn's calibrated one, see [`semio_framework_job::StepContext::clock_stride`]): per unit this was a raw clock import, one jco async task per unit inside a Wasm guest (28% of a shard worker, ticket 26/11/22 `📓️guest-clock-reads.md`). The slice now overshoots by at most [`semio_framework_job::ClockStride::TARGET_READ_INTERVAL_US`] plus one unit.
+    pub fn expired(&self, stride: &mut semio_framework_job::ClockStride) -> bool {
+        self.deadline_us.is_some_and(|deadline| !stride.before_deadline(self.clock, deadline))
     }
 }
 fn pending_typed_operation_instance<PA: PluginApp>(runtime: &PluginRuntime<PA>, start: usize) -> Result<(Option<(usize, u32)>, TypedOperationScan), Fault> {
@@ -288,6 +311,11 @@ fn pending_typed_operation_instance<PA: PluginApp>(runtime: &PluginRuntime<PA>, 
         }
     }
     Ok((None, TypedOperationScan { runnable: false, contended }))
+}
+/// 🛟️ The floor an admitted, runnable typed-operation continuation needs the turn to keep for it before command ingress runs, so a pending command page that spends everything it is offered can never leave the continuation unable to fund ONE receiving step ([`semio_framework_job::original_receiving_step_items`]) nor to retire a backing of the release share (`MountedOwnerPolicyV1::turn_release_share`) of its own; nothing is held while no typed operation is runnable.
+pub fn plugin_typed_operation_turn_reserve<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> Result<semio_framework_job::TurnFloor, Fault> {
+    let (_, scan) = pending_typed_operation_instance(runtime, 0)?;
+    Ok(if scan.runnable { semio_framework_job::TurnFloor { items: semio_framework_job::original_receiving_step_items(), release_bytes: runtime.mounted_policy.turn_release_share() } } else { semio_framework_job::TurnFloor::default() })
 }
 /// ⏱️ Drives armed pending-effects owners against their latest mounted view. Document work and contention leave each owner armed. A paid poll returning `None` reports runnable work, and `Some` publishes and lowers the owner.
 /// Every published effect is handed to `admit` with its owning instance, so job render bindings and timer authority see the real owner.
@@ -347,10 +375,11 @@ fn trace_silent_typed_operation_unit<PA:PluginApp>(output:&PluginExchangeOutput,
 pub async fn plugin_continue_typed_operations<PA: PluginApp>(runtime: &PluginRuntime<PA>, grant: TypedOperationGrant, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(Option<(u32, PluginExchangeOutput)>, TypedOperationScan), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
     let mut driven: Option<(u32, PluginExchangeOutput)> = None;
     let mut units = 0;
+    let mut stride = cx.clock_stride().recalibrating();
     loop {
         let (next, scan) = pending_typed_operation_instance(runtime, runtime.typed_continuation_cursor.get())?;
         let Some((index, instance)) = next else { return Ok((driven, scan)) };
-        if units >= grant.units || driven.as_ref().is_some_and(|(owner, _)| *owner != instance) || (units > 0 && grant.expired()) {
+        if units >= grant.units || driven.as_ref().is_some_and(|(owner, _)| *owner != instance) || (units > 0 && grant.expired(&mut stride)) {
             return Ok((driven, scan));
         }
         runtime.typed_continuation_cursor.set((index + 1) % PLUGIN_RUNTIME_INSTANCE_SLOTS);
@@ -658,5 +687,48 @@ mod slice_deadline_laws {
         assert_eq!(TypedOperationGrant::slice_deadline_us(Some(4_999_000), 5_000_000), 5_000_000);
         assert_eq!(TypedOperationGrant::slice_deadline_us(None, 5_000_000), 5_000_000);
         assert_eq!(TypedOperationGrant::slice_deadline_us(Some(u64::MAX), 7), 7);
+    }
+
+    thread_local! { static NOW_US: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; static READS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
+    fn counted_now_us() -> Option<u64> { READS.with(|reads| reads.set(reads.get() + 1)); Some(NOW_US.with(std::cell::Cell::get)) }
+
+    fn drive(unit_cost_us: u64, units: u32, deadline_us: u64) -> (u64, u64, u32) {
+        NOW_US.with(|now| now.set(1_000_000));
+        READS.with(|reads| reads.set(0));
+        let grant = TypedOperationGrant { units, max_frames: usize::MAX, max_effects: usize::MAX, deadline_us: Some(deadline_us), clock: counted_now_us };
+        let mut stride = semio_framework_job::ClockStride::new().recalibrating();
+        let mut driven = 0;
+        while driven < grant.units {
+            if driven > 0 && grant.expired(&mut stride) { break }
+            NOW_US.with(|now| now.set(now.get() + unit_cost_us));
+            driven += 1;
+        }
+        (READS.with(std::cell::Cell::get), NOW_US.with(std::cell::Cell::get), driven)
+    }
+
+    #[test]
+    fn a_full_typed_operation_turn_reads_the_clock_a_bounded_number_of_times() {
+        let (reads, _, driven) = drive(40, super::TYPED_OPERATION_UNITS_PER_TURN, u64::MAX);
+        assert_eq!(driven, super::TYPED_OPERATION_UNITS_PER_TURN);
+        assert!(reads <= 255 / 4, "{reads} clock reads for 255 expiry checks");
+    }
+
+    #[test]
+    fn a_typed_operation_slice_reads_once_per_stride_and_overshoots_its_deadline_by_at_most_one_interval() {
+        let unit_cost_us = 40;
+        let deadline_us = 1_000_000 + 8_000;
+        let (reads, stopped_at_us, driven) = drive(unit_cost_us, super::TYPED_OPERATION_UNITS_PER_TURN, deadline_us);
+        assert!(driven < super::TYPED_OPERATION_UNITS_PER_TURN, "the slice deadline stops the turn");
+        assert!(reads <= u64::from(driven) / 4, "{reads} clock reads for {driven} units");
+        assert!(stopped_at_us >= deadline_us);
+        assert!(stopped_at_us - deadline_us <= semio_framework_job::ClockStride::TARGET_READ_INTERVAL_US + unit_cost_us, "overshot by {} µs", stopped_at_us - deadline_us);
+    }
+
+    #[test]
+    fn a_typed_operation_slice_without_a_clock_is_expired() {
+        fn lost() -> Option<u64> { None }
+        let grant = TypedOperationGrant { units: 1, max_frames: 1, max_effects: 1, deadline_us: Some(1), clock: lost };
+        assert!(grant.expired(&mut semio_framework_job::ClockStride::new()));
+        assert!(!TypedOperationGrant { deadline_us: None, ..grant }.expired(&mut semio_framework_job::ClockStride::new()));
     }
 }

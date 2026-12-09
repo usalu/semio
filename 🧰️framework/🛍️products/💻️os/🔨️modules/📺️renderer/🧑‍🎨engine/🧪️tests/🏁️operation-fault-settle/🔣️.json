@@ -1,1 +1,22 @@
-{"origins":[{"origin":"user","notice":true},{"origin":"tutorial","notice":true},{"origin":"replay","notice":true},{"origin":"gesture","notice":false},{"origin":"guest","notice":false},{"origin":"tick","notice":false},{"origin":"agent","notice":false}]}
+{"origins":[{"origin":"user","notice":true},{"origin":"tutorial","notice":true},{"origin":"replay","notice":true},{"origin":"gesture","notice":false},{"origin":"guest","notice":false},{"origin":"tick","notice":false},{"origin":"agent","notice":false}],
+  "unconfirmed": [
+    {
+      "operation": "448",
+      "currentOwner": true,
+      "outcome": {
+        "kind": "refused",
+        "reason": "completion-unconfirmed",
+        "retryable": false
+      }
+    },
+    {
+      "operation": "512",
+      "currentOwner": false,
+      "outcome": {
+        "kind": "refused",
+        "reason": "completion-unconfirmed",
+        "retryable": false
+      }
+    }
+  ]
+}

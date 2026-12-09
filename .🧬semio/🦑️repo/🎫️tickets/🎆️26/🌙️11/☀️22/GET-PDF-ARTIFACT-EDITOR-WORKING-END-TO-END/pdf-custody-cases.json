@@ -1,0 +1,9 @@
+[
+  {"change":"none","accepted":true},
+  {"change":"missing","accepted":false},
+  {"change":"duplicate","accepted":false},
+  {"change":"extra","accepted":false},
+  {"change":"unfinished","accepted":false},
+  {"change":"digest","accepted":false},
+  {"change":"observation","accepted":false}
+]

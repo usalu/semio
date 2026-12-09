@@ -601,6 +601,14 @@
       ]
     }
   ],
+  "testFileOriginals": [
+    {"name": "unbounded-orchestrator-gets-timeout-plus-slack", "timeoutMilliseconds": 120000, "slackMilliseconds": 120000, "environment": {}, "expected": 240000},
+    {"name": "zero-slack", "timeoutMilliseconds": 5000, "slackMilliseconds": 0, "environment": {}, "expected": 5000},
+    {"name": "declared-finite-orchestrator-wins", "timeoutMilliseconds": 120000, "slackMilliseconds": 120000, "environment": {"SEMIO_ORCHESTRATOR_BUDGET_MS": "30000"}, "expected": 30000},
+    {"name": "explicit-zero-is-unbounded-and-derived", "timeoutMilliseconds": 1000, "slackMilliseconds": 500, "environment": {"SEMIO_ORCHESTRATOR_BUDGET_MS": "0"}, "expected": 1500},
+    {"name": "no-timeout-refused", "timeoutMilliseconds": 0, "slackMilliseconds": 500, "environment": {}, "expected": null},
+    {"name": "malformed-orchestrator-refused", "timeoutMilliseconds": 1000, "slackMilliseconds": 500, "environment": {"SEMIO_ORCHESTRATOR_BUDGET_MS": "x"}, "expected": null}
+  ],
   "progressDerivations": [
     {
       "kind": "native-release",

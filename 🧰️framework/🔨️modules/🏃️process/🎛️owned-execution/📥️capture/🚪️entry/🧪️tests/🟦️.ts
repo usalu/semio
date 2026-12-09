@@ -37,3 +37,12 @@ test("the ordinary owned capture sends each admitted runtime image to a child by
   expect(JSON.parse(result),row.name).toEqual({bytes:Buffer.byteLength(text),sha256:hash(text)});
  }
 }));
+
+test("a refused captured command names its field and limit but never its content, and the real stdin loader fits the declared bound",async()=>{
+ const {buildSourceClosureStdinLoaderV1}=await import("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟦️.ts");
+ const {default:entrySchema}=await import("../🧬️schema/🔣️.json",{with:{type:"json"}}),limit=entrySchema.definitions.Policy.const.maximumLoaderBytes,secret="SECRET-IMAGE-CONTENT",input=secret;
+ expect(entrySchema.definitions.Command.properties.arguments.items.maxLength).toBe(limit);expect(Buffer.byteLength(buildSourceClosureStdinLoaderV1)).toBeLessThanOrEqual(limit*3/4);
+ const loader="y",data={version:1 as const,program:"p".repeat(257),arguments:["--eval",loader,"--",hash(input)],input,implementation:hash(input),loader:hash(loader),environment:{BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"as const}};
+ let message="";try{readCapturedRuntimeEntryCommandV1(data);}catch(error){message=String(error);}
+ expect(message).toContain("/program must contain at most 256 character(s)");expect(message).not.toContain(secret);
+});

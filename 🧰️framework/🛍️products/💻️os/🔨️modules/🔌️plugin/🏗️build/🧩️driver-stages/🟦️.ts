@@ -1,3 +1,4 @@
+import {withOrdinaryDescriptorLaneV1} from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts";
 import {retryComponentPassWardenV1,runContainedComponentPassV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧯️warden-retry/🟦️.ts";
 import type {StageMemoryV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
 import {NativeBuildReserveShortfallV1,retryComponentBuildStorageV1,retryNativeBuildLaneStorageV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts";
@@ -5,15 +6,16 @@ import {preparedBrowserCompletionEnabledV1,publishPreparedBrowserCompletionV1} f
 import {requireOwnedPlaygroundSourceCutRequestV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {type PreparedComponentCutV1} from "./📸️plan/✅️held/🟦️.ts";
 import {componentSnapshotPlanV1} from "./📸️plan/🟦️.ts";
-import {requireComponentSourceV1,requireComponentSourcePlanV1,requireRetainedComponentBuildV1} from "./📸️plan/🧭️authority/🟦️.ts";
+import {componentClosurePlanSourceV1,componentClosureRunV1,componentClosureStartV1,componentSnapshotLockScopeV1,componentsDescribePlanV1,componentsDescribeSummaryV1} from "./📸️plan/🧭️closure/🟦️.ts";
+import {requireComponentSourceV1,requireComponentSourcePlanV1} from "./📸️plan/🧭️authority/🟦️.ts";
 import type {RetainedComponentClaimV1} from "./📸️plan/🔏️retained/🟦️.ts";
 import {ensureNativeTranspileV1} from "../../🌐️browser-bundle/🏗️materialization/🦀️native-transpile/📜️script.ts";
 import {checkDescriptorEmitterCapabilitiesV1,descriptorEmitterReleaseReplyExistsV1,ensureFreshDescriptorEmitterV1,ensureFreshPinnedDescriptorEmitterV1,ensurePinnedDescriptorEmitterV1,withCompilerStoreDescriptorEmitterV1,withDescriptorEmitterTaskV1,withDescriptorEmitterV1,requireRetainedReleaseDescriptorEmitterRequestV1,type RetainedReleaseDescriptorEmitterV1,type DescriptorEmitterV1} from "../../🖨️describe/🛠️emitter/🟦️.ts";
-import {createDescriptorEmitterReleaseJobV1,descriptorEmitterReleaseArtifactRequestV1} from "../../🖨️describe/🛠️emitter/🤝️release-handoff/🟦️.ts";
+import {collectDescriptorEmitterReleaseHandoffsV1,createDescriptorEmitterReleaseJobV1,descriptorEmitterReleaseArtifactRequestV1} from "../../🖨️describe/🛠️emitter/🤝️release-handoff/🟦️.ts";
 import{readNativeStorageReservationPolicyV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import type{CargoCompilerInputsPortV1}from"@semio-tech/process/artifacts/native-build/inputs";
-import{DESCRIPTOR_EMITTER_MANIFEST_V1,descriptorEmitterPinArgumentsV1,type DescriptorEmitterPinV1}from"../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
+import{DESCRIPTOR_EMITTER_MANIFEST_V1,type DescriptorEmitterPinV1}from"../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import { availableParallelism } from "node:os";
 import { captureOwnedCommandResultV1,OwnedCommandFailure,runOwnedCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 import { retireArtifactDirectoriesV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
@@ -27,11 +29,11 @@ import type {ScriptInvocation} from "../../../../../../🔨️modules/🏃️pro
 import { readNativeCallerAuthorityV1,sameCallerCheckoutV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { withRepositoryCargoPassInputsV1, repositoryCargoSourceMemoV1, repositoryCargoCompilerInputsV1, repositoryCargoConsumptionV1, type CargoDependencyNetworkV1, componentPassPlanV1, nativeBuildPipelinePlanV1, prepareCargoWorkspaceInvocation } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import { repositoryCargoPreparationStorageV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
-import { reclaimUnitStorageV1, relieveUnitStorageV1, repositoryCachePartitionRootDataV1, retryAfterOutOfSpaceV1, withUnitPressureRecheckV1, withRepositoryCompilerStoreV1, withRepositoryComponentLaneV1, withCompilerWorkspaceSharedWriteV1, withCompilerWorkspaceStageWriteV1, withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+import { reclaimUnitStorageNativeV1, relieveUnitStorageV1, repositoryCachePartitionRootDataV1, retryAfterOutOfSpaceV1, withUnitPressureRecheckV1, withRepositoryCompilerStoreV1, withRepositoryComponentLaneV1, withCompilerWorkspaceSharedWriteV1, withCompilerWorkspaceStageWriteV1, withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import {runtimeCatalogBuildInventoryV1} from "../../📇️registry/📖️catalog-view/🟦️.ts";
 import { acquireQueuedResourceLease,requireMaterializedPathV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { compileUnitsForHostV1, describeCompileUnitsV1, planFleetJobsV1, readCompileUnitsHostV1, requireGrantedCompileUnitsV1, withCompilerCapacityConsumptionV1, type CompilerAdmissionControl } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import { buildModeEnvironment, buildModePolicy, readBuildMode, type BuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
+import { buildModeEnvironment, readBuildMode, type BuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { resolveLanguageV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import { CATALOG_LANGUAGES_V1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import { createHash,randomBytes } from "node:crypto";
@@ -43,7 +45,7 @@ import{nativeReleaseWorkUnitsV1,type NativeBuildGenerationKindV1,type NativeBuil
 import { optimizeComponentCoresV1,publishComponentBrowserV1, transpileComponentModulesV1, type ComponentModuleWorkV1, type TranspiledComponentV1, type OptimizedComponentV1 } from "../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
 import { componentDeliverableV1, SHIPPED_COMPONENT_PROFILE, componentProfileV1, type ComponentReceiptV1 } from "../../🖨️describe/🏷️component-receipt/🟦️.ts";
 import { componentSourcesV1, type ComponentSourcesV1 } from "../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
-import { componentStageTargetV1, componentsDescribeArgumentsV1, settleComponentDescriptorV1, type ComponentDescribeModeV1 } from "../../🖨️describe/🧩️component-stage/🟦️.ts";
+import { componentStageTargetV1, settleComponentDescriptorV1, type ComponentDescribeModeV1 } from "../../🖨️describe/🧩️component-stage/🟦️.ts";
 import type { SemanticDescriptorEmissionV1 } from "../../🖨️describe/🛂️descriptor-emission/🟦️.ts";
 
 
@@ -51,6 +53,7 @@ import {withComponentModelPublicationV1,describeComponentModelV1,publishComponen
 import {captureComponentProductLeaseTaskV1} from "../../📦️model/🔒️lease-task/🟦️.ts";
 import {componentStagePlanV1,runComponentDescribeV1,type ComponentStageFacetV1} from "./📋️contract/🟦️.ts";
 import { runtimeComponentClosure } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟨️.mjs";
+import { holdRunSourceV1, type RunSourceV1 } from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
 import { captureCheckoutSnapshotV1, checkoutSnapshotOfV1, checkoutSnapshotOriginPathV1, checkoutSnapshotPathV1, forgetCheckoutSnapshotStepV1, holdCheckoutSnapshotV1, requireCheckoutSnapshotRootV1, type CheckoutSettlerV1 } from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {settleSnapshotCargoLocksV1,stagedCargoLockEnsurerV1,type SnapshotLockEnsureV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
 import {cargoWorkspaceForManifest} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
@@ -106,17 +109,18 @@ type ComponentCargoLaneV1=Readonly<{freshLane?:boolean;minimumLaneFreeBytes?:num
 type ComponentSnapshotSettlementV1=(ensure:SnapshotLockEnsureV1)=>CheckoutSettlerV1;
 
 /** 🔒️ Limits snapshot lock reconciliation to the workspaces in the live and captured component plans. */
-function componentSnapshotLockSettlementV1(repoRoot:string,pluginIds:ReadonlySet<string>,mode:BuildMode,livePlan:NativeBuildPlanV1):ComponentSnapshotSettlementV1{
+function componentSnapshotLockSettlementV1(repoRoot:string,pluginIds:ReadonlySet<string>,mode:BuildMode,livePlan:NativeBuildPlanV1,extraManifests:readonly string[]=[]):ComponentSnapshotSettlementV1{
  return ensure=>async input=>{
   input.signal.throwIfAborted();
-  let stagedPlan:NativeBuildPlanV1;
-  try{stagedPlan=componentSnapshotPlanV1(repoRoot,input.stage,pluginIds,mode);}
-  catch{input.signal.throwIfAborted();return settleSnapshotCargoLocksV1({...input,ensure});}
-  input.signal.throwIfAborted();
-  const plans=[livePlan,stagedPlan];
-  if(plans.some(plan=>!plan.passes.length||(plan.jobs?.length??0)>0||Object.values(plan.stageAfter??{}).some(rows=>rows.length>0)))return settleSnapshotCargoLocksV1({...input,ensure});
-  const manifests=[...plans.flatMap(plan=>plan.passes.map(pass=>relative(repoRoot,pass.manifest).split(sep).join("/"))),DESCRIPTOR_EMITTER_MANIFEST_V1];
-  return settleSnapshotCargoLocksV1({...input,ensure,scope:{manifests,workspaceManifest:(stage,manifest)=>cargoWorkspaceForManifest(stage,manifest).manifest}});
+  const workspaceManifest=(stage:string,manifest:string)=>cargoWorkspaceForManifest(stage,manifest).manifest;
+  let stagedPlan:NativeBuildPlanV1|undefined;
+  if(pluginIds.size){
+   try{stagedPlan=componentSnapshotPlanV1(repoRoot,input.stage,pluginIds,mode);}
+   catch{input.signal.throwIfAborted();return settleSnapshotCargoLocksV1({...input,ensure});}
+   input.signal.throwIfAborted();
+  }
+  const scope=componentSnapshotLockScopeV1({repoRoot,pluginIds,livePlan,stagedPlan,extraManifests});
+  return settleSnapshotCargoLocksV1(scope.kind==="unscoped"?{...input,ensure}:{...input,ensure,scope:{manifests:scope.manifests,workspaceManifest}});
  };
 }
 
@@ -142,6 +146,30 @@ async function captureRepositoryComponentSnapshotV1(repoRoot:string,mode:BuildMo
  });
 }
 
+/** 🔖️ Reads the named reusable snapshot step and its owning process from the environment of a run. */
+function snapshotStepOwnerV1(environment:Readonly<Record<string,string|undefined>>):Readonly<{step:string|undefined;owner:number|undefined}>{
+ const step=environment.SEMIO_SOURCE_SNAPSHOT_STEP??process.env.SEMIO_SOURCE_SNAPSHOT_STEP,ownerText=environment.SEMIO_SOURCE_SNAPSHOT_OWNER??process.env.SEMIO_SOURCE_SNAPSHOT_OWNER;
+ return Object.freeze({step,owner:ownerText===undefined||!/^[1-9][0-9]*$/u.test(ownerText)?undefined:Number(ownerText)});
+}
+
+/** 📸️ Captures the one immutable managed checkout of the live tree that every compiling route of one dev run reads: the selected components and any extra Cargo manifests are prepared and lock-settled once, so models, emitter, transpile and renderer of the run share one source and concurrent live edits can never restart or invalidate their builds. A caller that already runs from a managed snapshot is held and returned as it is.
+ * @see ../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts */
+export async function captureComponentRunSourceV1(repoRoot:string,options:Readonly<{invocation:ScriptInvocation;control:CompilerAdmissionControl;pluginIds:ReadonlySet<string>;cargo?:readonly Readonly<{manifest:string;arguments:readonly string[]}>[];log?:(line:string)=>void}>):Promise<RunSourceV1>{
+ requireIssuedResourceControlInvocationV1(options.control,options.invocation);
+ const authority=readNativeCallerAuthorityV1(options.invocation.capabilities),mode=authority.original.buildMode,say=options.log??console.log;
+ if(!sameCallerCheckoutV1(authority.original,repoRoot))throw Error("Actual run source workspace required");
+ if(authority.sourceRoot!==repoRoot)return holdRunSourceV1(authority.sourceRoot,repoRoot);
+ const environment=buildModeEnvironment(mode),livePlan=componentPassPlanV1(repoRoot,options.pluginIds,mode),cargo=options.cargo??[];
+ await prepareComponentOwnersV1(repoRoot,livePlan,options.invocation,environment,options.control);
+ const storage=repositoryCargoPreparationStorageV1(repoRoot);
+ for(const row of cargo)await prepareCargoWorkspaceInvocation(storage,repoRoot,["build","--manifest-path",row.manifest,...row.arguments],repoRoot,scriptInvocationEnvironment(options.invocation,environment),options.control);
+ const {step,owner}=snapshotStepOwnerV1(environment),extra=cargo.map(row=>relative(repoRoot,row.manifest).split(sep).join("/"));
+ const root=await captureRepositoryComponentSnapshotV1(repoRoot,mode,{invocation:options.invocation,control:options.control,environment},{onEvent:text=>say("[snapshot] "+text),...step!==undefined&&owner!==undefined?{step,owner}:{}},componentSnapshotLockSettlementV1(repoRoot,options.pluginIds,mode,livePlan,extra));
+ const source=await holdRunSourceV1(root,repoRoot);
+ say(`[snapshot] run source ${source.root} digest ${source.digest}`);
+ return source;
+}
+
 /** 📸️ Binds release builds and explicitly requested prototype builds to one immutable source generation. The Cargo passes, configuration, lockfile and provenance read the held checkout. Authority, leases, caches and committed descriptor pairs stay on the live root.
  * @see ../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts */
 async function runRepositoryComponentDriverV1(repoRoot: string, mode: BuildMode, plan: NativeBuildPlanV1, options: Parameters<typeof runRepositoryComponentDriverRootedV1>[4] & Readonly<{snapshotSources?: true | string;snapshotSettle?:ComponentSnapshotSettlementV1;sourceProof?:Readonly<{root:string;digest:string}>}>): Promise<NativeBuildOutcomeV1> {
@@ -150,13 +178,13 @@ async function runRepositoryComponentDriverV1(repoRoot: string, mode: BuildMode,
   const requested = typeof options.snapshotSources === "string" ? options.snapshotSources : undefined;
   if (declared !== repoRoot && requested !== undefined && requested !== declared) throw Error("Component snapshot must match the Original source root");
   if (requested !== undefined && (!checkoutSnapshotOfV1(requested, repoRoot) || !lstatSync(requested).isDirectory())) throw Error("Retained component snapshot must be a managed checkout directory");
-  const step=options.environment.SEMIO_SOURCE_SNAPSHOT_STEP??process.env.SEMIO_SOURCE_SNAPSHOT_STEP,ownerText=options.environment.SEMIO_SOURCE_SNAPSHOT_OWNER??process.env.SEMIO_SOURCE_SNAPSHOT_OWNER,owner=ownerText===undefined||!/^[1-9][0-9]*$/u.test(ownerText)?undefined:Number(ownerText);
+  const {step,owner}=snapshotStepOwnerV1(options.environment);
   const root = requested ?? (declared!==repoRoot?declared:await captureRepositoryComponentSnapshotV1(repoRoot,mode,options,{onEvent:text=>say("[snapshot] "+text),...step!==undefined&&owner!==undefined?{step,owner}:{}},options.snapshotSettle));
   if(options.sourceProof!==undefined&&options.sourceProof.root!==root)throw Error("Exact proved component source required");
   if (requested !== undefined && options.sourceProof===undefined) await holdCheckoutSnapshotV1(repoRoot, basename(root));
   const proof = options.sourceProof??await requireCheckoutSnapshotRootV1(root, repoRoot);
   say(`[snapshot] source root ${root} digest ${proof.digest}`);
-  try{return await runRepositoryComponentDriverRootedV1(repoRoot,root,mode,plan,options);}
+  try{return await runRepositoryComponentDriverRootedV1(repoRoot,root,mode,plan,{...options,snapshotDigest:proof.digest});}
   catch(error){
    if(step!==undefined&&(isConcurrentEditV1(error)||/lockfile|source snapshot/iu.test(error instanceof Error?error.message:String(error))))await forgetCheckoutSnapshotStepV1(repoRoot,step);
    throw error;
@@ -172,11 +200,11 @@ async function runRepositoryComponentDriverV1(repoRoot: string, mode: BuildMode,
  * @see ../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🔣️policy.json
  * @see ../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts
  * @see ../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟦️.ts */
-async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot: string, mode: BuildMode, plan: NativeBuildPlanV1, options: Readonly<{ invocation:ScriptInvocation;sourceTargets?:boolean;preparedCut?:PreparedComponentCutV1;retainedClaim?:RetainedComponentClaimV1;retainedEmitter?:RetainedReleaseDescriptorEmitterV1;facet:ComponentStageFacetV1;describeMode:ComponentDescribeModeV1;network: CargoDependencyNetworkV1; control: CompilerAdmissionControl; environment: Readonly<Record<string, string | undefined>>; generation: NativeBuildGenerationKindV1; emitterHeld?:true; emitterPin?:DescriptorEmitterPinV1; releaseEmitter?:DescriptorEmitterReleaseJobV1; independentJobs?:true; serialPassFallback?:true; serialCompilerGrowth?:true; partialProvenance?:true; releaseWorkUnits?: number; consume?:NativeBuildDriverOptionsV1["consume"];maximumObservationBytes?:number;retainCompilationBytes?:number; jobEnvironment?: (job: NativeBuildJobV1, generation: NativeBuildGenerationV1) => Readonly<Record<string, string>>; log?: (line: string) => void }> & ComponentCargoLaneV1): Promise<NativeBuildOutcomeV1> {
+async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot: string, mode: BuildMode, plan: NativeBuildPlanV1, options: Readonly<{ invocation:ScriptInvocation;snapshotDigest?:string;sourceTargets?:boolean;preparedCut?:PreparedComponentCutV1;retainedClaim?:RetainedComponentClaimV1;retainedEmitter?:RetainedReleaseDescriptorEmitterV1;facet:ComponentStageFacetV1;describeMode:ComponentDescribeModeV1;network: CargoDependencyNetworkV1; control: CompilerAdmissionControl; environment: Readonly<Record<string, string | undefined>>; generation: NativeBuildGenerationKindV1; emitterHeld?:true; emitterPin?:DescriptorEmitterPinV1; releaseEmitter?:DescriptorEmitterReleaseJobV1; independentJobs?:true; serialPassFallback?:true; serialCompilerGrowth?:true; partialProvenance?:true; releaseWorkUnits?: number; consume?:NativeBuildDriverOptionsV1["consume"];maximumObservationBytes?:number;retainCompilationBytes?:number; jobEnvironment?: (job: NativeBuildJobV1, generation: NativeBuildGenerationV1) => Readonly<Record<string, string>>; log?: (line: string) => void }> & ComponentCargoLaneV1): Promise<NativeBuildOutcomeV1> {
   if (!plan.passes.length) throw Error("Component build driver requires declared Cargo passes");
   const heldSource=requireComponentSourceV1(options,options.invocation,options.control);if(heldSource&&heldSource.sourceRoot!==sourceRoot)throw Error("Exact component source root required");
   const preparedVariant=options.preparedCut&&heldSource?requireOwnedPlaygroundSourceCutRequestV1(options.invocation,heldSource).variant:undefined;
-  const schedulerSource={cwd:sourceRoot,originCwd:repoRoot,...heldSource?{schedulerFromPreparedCut:true as const}:{}};
+  const schedulerSource={cwd:sourceRoot,originCwd:repoRoot,...sourceRoot!==repoRoot?{schedulerFromPreparedCut:true as const}:{}};
   requireNativeBuildSchedulerCompatibilityV1({...schedulerSource,environment:{...options.environment,SEMIO_BUILD_MODE:mode}});
   const source=Object.freeze({root:sourceRoot,origin:repoRoot}),toSource=(path:string):string=>checkoutSnapshotPathV1(source,path),toOrigin=(path:string):string=>checkoutSnapshotOriginPathV1(source,path);
   const sourcePlan:NativeBuildPlanV1=sourceRoot===repoRoot?plan:Object.freeze({...plan,passes:plan.passes.map(pass=>Object.freeze({...pass,manifest:toSource(pass.manifest),packages:pass.packages.map(row=>Object.freeze({...row,manifest:toSource(row.manifest)}))}))});
@@ -188,8 +216,12 @@ async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot
    if(mode!=="prototype"||options.emitterHeld||options.releaseEmitter||planEmitterJobV1(repoRoot,plan))throw Error("Published descriptor emitter selection requires an independent prototype component build");
    await ensurePinnedDescriptorEmitterV1(repoRoot,options.invocation,options.control,selectedEmitterPin);
   }else if(!options.retainedEmitter&&!options.emitterHeld&&!options.releaseEmitter&&!planEmitterJobV1(repoRoot,plan)){
-   if(mode==="prototype")selectedEmitterPin=await ensureFreshPinnedDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,sourceRoot);
-   else await ensureFreshDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,undefined,sourceRoot);
+   const ensure=async(lane?:Parameters<typeof ensureFreshPinnedDescriptorEmitterV1>[5])=>{
+    if(mode==="prototype")selectedEmitterPin=await ensureFreshPinnedDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,sourceRoot,lane);
+    else await ensureFreshDescriptorEmitterV1(repoRoot,options.invocation,options.control,options.log,undefined,sourceRoot,lane);
+   };
+   if(options.snapshotDigest!==undefined)await withOrdinaryDescriptorLaneV1(repoRoot,sourceRoot,options.snapshotDigest,options.invocation,options.control,ensure);
+   else await ensure();
   }
   if(options.facet==="browser"&&targets.some(target=>target.directoryName!==undefined))await ensureNativeTranspileV1(repoRoot,options.invocation,options.control,options.environment,sourceRoot);
   const declarations=targets.map(target=>({manifest:snapshotTargets?toOrigin(target.manifestPath):target.manifestPath,intent:{version:1 as const,mode,pluginId:target.pluginId,cratePath:target.cratePath},packageId:target.packageId,packageName:target.packageName}));
@@ -234,10 +266,10 @@ async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot
    };
    const phased=async<T>(body:(jobPhases:ReleaseJobPhasesV1|undefined)=>Promise<T>):Promise<T>=>retryNativeBuildLaneStorageV1(async()=>{
     if(mode!=="release"||!sourcePlan.jobs?.length)return body(undefined);
-    const hub="../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/",[{diskPhaseStoreV1},{releaseSourceDigestV1,withReleaseJobPhasesV1}]=await Promise.all([import(hub+"💾️disk-store/🟦️.ts"),import(hub+"🕸️node-gate/🚀️release-jobs/🟦️.ts")]),lockfile=resolve(repoRoot,"Cargo.lock");
-    return withReleaseJobPhasesV1({jobs:sourcePlan.jobs,store:diskPhaseStoreV1(join(store.root,"components","job-phases")),generationId:`release:${store.toolchain.root}`,toolchain:store.toolchain.root,lockfileSha256:createHash("sha256").update(existsSync(lockfile)?readFileSync(lockfile):"").digest("hex"),sourceDigest:releaseSourceDigestV1,outputRoot:machinePathV1(repoRoot,".cache","b","p","m"),control:{cancelled:()=>control.signal.aborted}},body);
+    const hub="../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/",[{diskPhaseStoreV1},{releaseJobSourceDigestV1,withReleaseJobPhasesV1}]=await Promise.all([import(hub+"💾️disk-store/🟦️.ts"),import(hub+"🕸️node-gate/🚀️release-jobs/🟦️.ts")]),lockfile=resolve(repoRoot,"Cargo.lock");
+    return withReleaseJobPhasesV1({jobs:sourcePlan.jobs,store:diskPhaseStoreV1(join(store.root,"components","job-phases")),generationId:`release:${store.toolchain.root}`,toolchain:store.toolchain.root,lockfileSha256:createHash("sha256").update(existsSync(lockfile)?readFileSync(lockfile):"").digest("hex"),sourceDigest:releaseJobSourceDigestV1(repoRoot),outputRoot:machinePathV1(repoRoot,".cache","b","p","m"),control:{cancelled:()=>control.signal.aborted}},body);
    },{signal:control.signal,laneDevice:()=>{try{return String(statSync(lane.build).dev);}catch{return undefined;}},recover:minimum=>lane.recoverStorage(minimum)});
-   return phased(jobPhases=>retryComponentPassWardenV1(()=>retryAfterOutOfSpaceV1({store:store.root,language,report:say,retryable:error=>!(error instanceof NativeBuildReserveShortfallV1)},()=>withUnitPressureRecheckV1(()=>relieveUnitStorageV1(store.root,{environment:store.environment,language,report:say}),()=>runContainedComponentPassV1(control,control=>withRepositoryCargoPassInputsV1({...passInputs,control},requests(control),inputs=>runNativeBuildDriverV1({storage:store.storage,sourceBoundary:store.sourceBoundary,sourceMemo:repositoryCargoSourceMemoV1(store),decorateStageCache:stageFleetDecoratorV1({workspaceRoot:repoRoot,environment:store.environment,report:event=>say(stageFleetEventTextV1(language,event))}),withCargoInputs:withCargoInputs(control),withPassInputs:(rows,body)=>withRepositoryCargoPassInputsV1({...passInputs,control:inputs},rows,body),plan:sourcePlan,serialCompilerGrowth,serialPassFallback:options.serialPassFallback,...(options.partialProvenance?{partialProvenance:true as const}:{}),...schedulerSource,cacheRoot:join(store.root,"components"),shared:{target:lane.target,build:lane.build},generation:options.generation,leaseDirectory:leaseDirectory,environment:store.environment,control:inputs,withCapacity:(async compile=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log;await relieveUnitStorageV1(store.root,{environment:store.environment,language,report:line=>report(line)});const units=await compileUnitsForHostV1({environment:store.environment,signal:inputs.signal}),waitStart=Date.now(),operation="component build";report(describeCompileUnitsV1(language,"planned",{operation,preferred:units.decision.preferred,minimum:units.decision.minimum,cores:units.host.cores,reason:units.decision.reason}));return withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,inputs,writer=>withCompilerCapacityConsumptionV1({request:units.request,directory:leaseDirectory,control:writer,environment:store.environment,...(options.independentJobs?{independentJobs:true as const}:{})},async(facts,held)=>{requireGrantedCompileUnitsV1(units.decision,facts.parallelism);report(describeCompileUnitsV1(language,"granted",{operation,granted:facts.parallelism,cores:units.host.cores,seconds:Math.round((Date.now()-waitStart)/1000)}));return withComponentModelPublicationV1({workspace:repoRoot,invocation:options.invocation,preparedCut:options.preparedCut,retainedClaim:options.retainedClaim,storage:store.storage,storageControl:store.control,control:held,toolchain:store.toolchain,declarations,withProductLeaseTask},publisher=>compile(facts,held,publisher));}));}) as NonNullable<NativeBuildDriverOptionsV1["withCapacity"]>,fleetJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),idle=await fleetIdleSlotsV1(store.environment,{signal:facts.signal}),plan=planFleetJobsV1({local:facts.local,fleetIdle:idle,grantedMegabytes:host.grantedMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});fleetLight=plan.remote;report(describeCompileUnitsV1(language,"fleet",{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,idle:idle??0,reason:plan.reason}));return plan;},componentJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),root=store.environment.SEMIO_UNIT_CACHE_ROOT,recorded=root===undefined?undefined:await readUnitHistoryV1(unitHistoryPathV1(join(store.root,"components"))).catch(()=>undefined);const peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:recorded===undefined?[]:componentFinalCratePeaksV1(recorded,peakProfiles.historyProfileOf)}),slots=await linkedSlots(peak,facts.signal),plan=planComponentJobsV1({local:1,fleetSlots:slots,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});report(describeComponentJobsV1(language,{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,slots:slots??0,peak,reason:plan.reason}));return plan;},fleetSlots:async facts=>{const root=store.environment.SEMIO_UNIT_CACHE_ROOT,peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:[]});return linkedSlots(peak,facts.signal);},fleetRunning:()=>store.environment.SEMIO_UNIT_CACHE_ROOT?lightSlotsHeldV1(store.environment.SEMIO_UNIT_CACHE_ROOT,fleetLight):0,withStageWriter:(phase,write)=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,phase,write),reclaimStorage:({needBytes})=>reclaimUnitStorageV1(store.root,needBytes,{signal:inputs.signal,report:{language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,write:(line:string)=>(options.log??console.log)(line)}}).then(()=>undefined),stages:(component,publisher)=>componentDriverStagesV1(repoRoot,options.invocation,publisher as ComponentModelPublicationV1,options.facet,options.describeMode,withDescribe,withBrowserLeaseTask,sourceRoot,options.preparedCut,options.preparedCut&&mode==="prototype"&&options.facet==="browser"&&targets[0]?.directoryName!==undefined&&preparedBrowserCompletionEnabledV1(preparedVariant??"",plan.passes.length,plan.passes[0]?.packages.length??0,plan.jobs?.length??0,Object.values(plan.stageAfter??{}).reduce((count,rows)=>count+rows.length,0))?(work,model)=>withProductLeaseTask(()=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,work.control,writer=>publishPreparedBrowserCompletionV1({...work,control:writer},model,selectedEmitterPin))):undefined,options.retainedClaim,control,options.sourceTargets)(originOf(component)).map(stage=>stage.name==="describe"||stage.capacity==="cleanup"?stage:{...stage,run:context=>withIssuedResourceOperationV1(context.control,()=>withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,context.control,()=>stage.run(context)))}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}),...(options.jobEnvironment?{jobEnvironment:options.jobEnvironment}:{}),...(options.releaseEmitter?{jobAttempt}:{}),...(options.log?{log:options.log}:{}),...(jobPhases?{jobPhases}:{})}))))),{signal:control.signal,report:say}));
+   return phased(jobPhases=>retryComponentPassWardenV1(()=>retryAfterOutOfSpaceV1({store:store.root,language,report:say,retryable:error=>!(error instanceof NativeBuildReserveShortfallV1)},()=>withUnitPressureRecheckV1(()=>relieveUnitStorageV1(store.root,{environment:store.environment,language,report:say}),()=>runContainedComponentPassV1(control,control=>withRepositoryCargoPassInputsV1({...passInputs,control},requests(control),inputs=>runNativeBuildDriverV1({storage:store.storage,sourceBoundary:store.sourceBoundary,sourceMemo:repositoryCargoSourceMemoV1(store),decorateStageCache:stageFleetDecoratorV1({workspaceRoot:repoRoot,environment:store.environment,report:event=>say(stageFleetEventTextV1(language,event))}),withCargoInputs:withCargoInputs(control),withPassInputs:(rows,body)=>withRepositoryCargoPassInputsV1({...passInputs,control:inputs},rows,body),plan:sourcePlan,serialCompilerGrowth,serialPassFallback:options.serialPassFallback,...(options.partialProvenance?{partialProvenance:true as const}:{}),...schedulerSource,cacheRoot:join(store.root,"components"),shared:{target:lane.target,build:lane.build},generation:options.generation,leaseDirectory:leaseDirectory,environment:store.environment,control:inputs,withCapacity:(async compile=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log;await relieveUnitStorageV1(store.root,{environment:store.environment,language,report:line=>report(line)});const units=await compileUnitsForHostV1({environment:store.environment,signal:inputs.signal}),waitStart=Date.now(),operation="component build";report(describeCompileUnitsV1(language,"planned",{operation,preferred:units.decision.preferred,minimum:units.decision.minimum,cores:units.host.cores,reason:units.decision.reason}));return withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,inputs,writer=>withCompilerCapacityConsumptionV1({request:units.request,directory:leaseDirectory,control:writer,environment:store.environment,...(options.independentJobs?{independentJobs:true as const}:{})},async(facts,held)=>{requireGrantedCompileUnitsV1(units.decision,facts.parallelism);report(describeCompileUnitsV1(language,"granted",{operation,granted:facts.parallelism,cores:units.host.cores,seconds:Math.round((Date.now()-waitStart)/1000)}));return withComponentModelPublicationV1({workspace:repoRoot,sourceRoot,invocation:options.invocation,preparedCut:options.preparedCut,retainedClaim:options.retainedClaim,storage:store.storage,storageControl:store.control,control:held,toolchain:store.toolchain,declarations,withProductLeaseTask},publisher=>compile(facts,held,publisher));}));}) as NonNullable<NativeBuildDriverOptionsV1["withCapacity"]>,fleetJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),idle=await fleetIdleSlotsV1(store.environment,{signal:facts.signal}),plan=planFleetJobsV1({local:facts.local,fleetIdle:idle,grantedMegabytes:host.grantedMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});fleetLight=plan.remote;report(describeCompileUnitsV1(language,"fleet",{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,idle:idle??0,reason:plan.reason}));return plan;},componentJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),root=store.environment.SEMIO_UNIT_CACHE_ROOT,recorded=root===undefined?undefined:await readUnitHistoryV1(unitHistoryPathV1(join(store.root,"components"))).catch(()=>undefined);const peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:recorded===undefined?[]:componentFinalCratePeaksV1(recorded,peakProfiles.historyProfileOf)}),slots=await linkedSlots(peak,facts.signal),plan=planComponentJobsV1({local:1,fleetSlots:slots,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});report(describeComponentJobsV1(language,{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,slots:slots??0,peak,reason:plan.reason}));return plan;},fleetSlots:async facts=>{const root=store.environment.SEMIO_UNIT_CACHE_ROOT,peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:[]});return linkedSlots(peak,facts.signal);},fleetRunning:()=>store.environment.SEMIO_UNIT_CACHE_ROOT?lightSlotsHeldV1(store.environment.SEMIO_UNIT_CACHE_ROOT,fleetLight):0,withStageWriter:(phase,write)=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,phase,write),reclaimStorage:({needBytes})=>reclaimUnitStorageNativeV1(store.root,needBytes,{signal:inputs.signal,report:{language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,write:(line:string)=>(options.log??console.log)(line)}}).then(()=>undefined),stages:(component,publisher)=>componentDriverStagesV1(repoRoot,options.invocation,publisher as ComponentModelPublicationV1,options.facet,options.describeMode,withDescribe,withBrowserLeaseTask,sourceRoot,options.preparedCut,options.preparedCut&&mode==="prototype"&&options.facet==="browser"&&targets[0]?.directoryName!==undefined&&preparedBrowserCompletionEnabledV1(preparedVariant??"",plan.passes.length,plan.passes[0]?.packages.length??0,plan.jobs?.length??0,Object.values(plan.stageAfter??{}).reduce((count,rows)=>count+rows.length,0))?(work,model)=>withProductLeaseTask(()=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,work.control,writer=>publishPreparedBrowserCompletionV1({...work,control:writer},model,selectedEmitterPin))):undefined,options.retainedClaim,control,options.sourceTargets)(originOf(component)).map(stage=>stage.name==="describe"||stage.capacity==="cleanup"?stage:{...stage,run:context=>withIssuedResourceOperationV1(context.control,()=>withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,context.control,()=>stage.run(context)))}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}),...(options.jobEnvironment?{jobEnvironment:options.jobEnvironment}:{}),...(options.releaseEmitter?{jobAttempt}:{}),...(options.log?{log:options.log}:{}),...(jobPhases?{jobPhases}:{})}))))),{signal:control.signal,report:say}));
    });
    },options.releaseWorkUnits ?? nativeReleaseWorkUnitsV1(plan));
   });
@@ -254,11 +286,12 @@ export async function buildReleasePipelineV1(repoRoot: string, pipeline: NativeB
   const { plan, jobEnvironment } = nativeBuildPipelinePlanV1(repoRoot, pipeline, mode, options.components);
   const ordered=nativeBuildIndependentJobPlanV1(plan,availableParallelism());
   const emitter=mode==="release"?planEmitterJobV1(repoRoot,plan):undefined;
-  const releaseEmitter=emitter===undefined?undefined:createDescriptorEmitterReleaseJobV1(options.invocation,emitter.id);
+  const products=repositoryCachePartitionRootDataV1(repoRoot,"products"),leaseDirectory=machinePathV1(repoRoot,".cache/b/l/m/data");
+  const releaseEmitter=emitter===undefined?undefined:createDescriptorEmitterReleaseJobV1(options.invocation,emitter.id,products,leaseDirectory,options.control);
   const run=async(control:CompilerAdmissionControl)=>{
    for(const job of ordered.before){
     await withRequestedIssuedResourceControlV1(control,0,async phase=>{
-     const carried=releaseEmitter?.id===job.id?releaseEmitter.attempt(phase,async request=>{
+     const carried=releaseEmitter?.id===job.id?await releaseEmitter.attempt(phase,async request=>{
       if(!await descriptorEmitterReleaseReplyExistsV1(repoRoot,options.invocation,phase,request))return false;
       return withDescriptorEmitterV1(repoRoot,options.invocation,phase,emitter=>withDescriptorEmitterTaskV1(emitter,options.invocation,async()=>true),request);
      }):undefined;
@@ -279,14 +312,14 @@ export async function buildReleasePipelineV1(repoRoot: string, pipeline: NativeB
   return withAcceptedPhysicalCleanupV1(options.control,{version:1,kind:"artifact-scratch",resource:"descriptor-emitter-release-handoff",reserveMilliseconds:5000},async(enrollment,control)=>{
    let value:NativeBuildOutcomeV1|undefined;
    const failures:unknown[]=[];
-   try{value=await run(control);}catch(error){failures.push(error);}
+   try{await withRepositoryCacheStoreV1(repoRoot,"products",options.invocation,control,async(store,phase)=>{await store.recheck();await collectDescriptorEmitterReleaseHandoffsV1(store.root,leaseDirectory,phase);await store.recheck();});value=await run(control);}catch(error){failures.push(error);}
    try{
     await beginAcceptedPhysicalCleanupV1(enrollment);
     checkAcceptedPhysicalCleanupV1(enrollment);
-    const products=repositoryCachePartitionRootDataV1(repoRoot,"products"),requests=releaseEmitter.requests();
-    const retired=await retireArtifactDirectoriesV1(requests.map(request=>descriptorEmitterReleaseArtifactRequestV1(products,request).path),{leaseDirectory:machinePathV1(repoRoot,".cache/b/l/m/data"),signal:readAcceptedPhysicalCleanupV1(enrollment).cleanupSignal});
+    const requests=releaseEmitter.requests();
+    const retired=await retireArtifactDirectoriesV1(requests.map(request=>descriptorEmitterReleaseArtifactRequestV1(products,request).path),{leaseDirectory,signal:readAcceptedPhysicalCleanupV1(enrollment).cleanupSignal});
     if(retired.held.length)throw Error("Release descriptor emitter handoff still has unjoined artifact custody");
-   }catch(error){if(!failures.includes(error))failures.push(error);}
+   }catch(error){if(!failures.includes(error))failures.push(error);}finally{try{releaseEmitter.release();}catch(error){failures.push(error);}}
    if(failures.length>1)throw new AggregateError(failures,"Native release and descriptor emitter handoff retirement failed");
    if(failures.length)throw failures[0];
    return value!;
@@ -330,28 +363,22 @@ export async function buildComponentClosureV1(repoRoot: string, pluginIds: Reado
   requireIssuedResourceControlInvocationV1(options.control,options.invocation);
   const authority=readNativeCallerAuthorityV1(options.invocation.capabilities),mode=authority.original.buildMode;if(!sameCallerCheckoutV1(authority.original,repoRoot))throw Error("Actual component driver workspace required");
   const cut=requireComponentSourceV1(options,options.invocation,options.control);
-  requireRetainedComponentBuildV1({retained:options.retainedClaim!==undefined,emitter:options.retainedEmitter!==undefined,mode,facet:options.facet,emitterHeld:options.emitterHeld===true,emitterPin:options.emitterPin!==undefined});
-  if(options.retainedClaim&&options.snapshotSources!==undefined&&options.snapshotSources!==cut?.sourceRoot)throw Error("Exact retained component snapshot required");
-  if(options.retainedEmitter&&cut)requireRetainedReleaseDescriptorEmitterRequestV1(options.retainedEmitter,options.invocation,options.control,cut.sourceRoot);
-  const environment=buildModeEnvironment(mode),requested=typeof options.snapshotSources==="string"?options.snapshotSources:undefined;
-  if(authority.sourceRoot!==repoRoot&&requested!==undefined&&requested!==authority.sourceRoot)throw Error("Component snapshot must match the Original source root");
-  if(requested!==undefined&&(!checkoutSnapshotOfV1(requested,repoRoot)||!lstatSync(requested).isDirectory()))throw Error("Retained component snapshot must be a managed checkout directory");
-  let sourceRoot=cut?.sourceRoot??requested??authority.sourceRoot;
-  if(!cut&&sourceRoot===repoRoot){
+  const environment=buildModeEnvironment(mode),start=componentClosureStartV1({repoRoot,authoritySourceRoot:authority.sourceRoot,mode,facet:options.facet,retainedClaim:options.retainedClaim!==undefined,retainedEmitter:options.retainedEmitter!==undefined,emitterHeld:options.emitterHeld===true,emitterPin:options.emitterPin!==undefined,...(cut===undefined?{}:{cutSourceRoot:cut.sourceRoot}),...(options.snapshotSources===undefined?{}:{snapshotSources:options.snapshotSources}),admitRetainedEmitter:()=>{if(options.retainedEmitter&&cut)requireRetainedReleaseDescriptorEmitterRequestV1(options.retainedEmitter,options.invocation,options.control,cut.sourceRoot);},managed:path=>checkoutSnapshotOfV1(path,repoRoot)&&lstatSync(path).isDirectory()});
+  let sourceRoot=start.sourceRoot;
+  if(start.prepareLive){
     const livePlan=componentPassPlanV1(repoRoot,pluginIds,mode);
     await prepareComponentOwnersV1(repoRoot,livePlan,options.invocation,environment,options.control);
-    if(options.snapshotSources===true){
-      const step=environment.SEMIO_SOURCE_SNAPSHOT_STEP??process.env.SEMIO_SOURCE_SNAPSHOT_STEP;
-      const ownerText=environment.SEMIO_SOURCE_SNAPSHOT_OWNER??process.env.SEMIO_SOURCE_SNAPSHOT_OWNER;
-      const owner=ownerText===undefined||!/^[1-9][0-9]*$/u.test(ownerText)?undefined:Number(ownerText);
+    if(start.capture){
+      const {step,owner}=snapshotStepOwnerV1(environment);
       sourceRoot=await captureRepositoryComponentSnapshotV1(repoRoot,mode,{...options,environment},{onEvent:text=>(options.log??console.log)("[snapshot] "+text),...step!==undefined&&owner!==undefined?{step,owner}:{}},componentSnapshotLockSettlementV1(repoRoot,pluginIds,mode,livePlan));
     }
   }
-  if(requested!==undefined&&!cut)await holdCheckoutSnapshotV1(repoRoot,basename(sourceRoot));
+  if(start.hold)await holdCheckoutSnapshotV1(repoRoot,basename(sourceRoot));
   const sourceProof=sourceRoot===repoRoot?undefined:{root:sourceRoot,...await requireCheckoutSnapshotRootV1(sourceRoot,repoRoot)};
-  const plan=requireComponentSourcePlanV1(options,options.invocation,options.control,pluginIds)??(sourceRoot!==repoRoot?componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode):componentPassPlanV1(repoRoot,pluginIds,mode));
-  if(options.retainedClaim&&((plan.jobs?.length??0)>0||Object.values(plan.stageAfter??{}).some(rows=>rows.length>0)))throw Error("Independent retained component plan required");
-  const run=(control:CompilerAdmissionControl,minimumLaneFreeBytes=options.minimumLaneFreeBytes)=>runRepositoryComponentDriverV1(repoRoot,mode,plan, { invocation:options.invocation,sourceTargets:sourceRoot!==repoRoot,...(!cut&&sourceProof?{sourceProof}:{}),retainedClaim:options.retainedClaim,retainedEmitter:options.retainedEmitter,facet:options.facet,describeMode:mode==="release"?"verify":"local",network: options.network, control, environment, generation:options.generation??"warm",serialCompilerGrowth:options.serialCompilerGrowth,...(sourceRoot!==repoRoot&&sourceRoot!==authority.sourceRoot?{snapshotSources:sourceRoot}:{snapshotSources: options.snapshotSources}),preparedCut:options.preparedCut,...(options.freshLane===true?{freshLane: options.freshLane}:{}),...(minimumLaneFreeBytes===undefined?{}:{minimumLaneFreeBytes}),...(options.emitterHeld?{emitterHeld:true as const}:{}),...(options.emitterPin?{emitterPin:options.emitterPin}:{}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}), ...(options.log ? { log: options.log } : {}) });
+  const planSource=componentClosurePlanSourceV1({repoRoot,sourceRoot,authority:cut!==undefined});
+  const plan=planSource==="authority"?requireComponentSourcePlanV1(options,options.invocation,options.control,pluginIds)!:planSource==="snapshot"?componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode):componentPassPlanV1(repoRoot,pluginIds,mode);
+  const planned=componentClosureRunV1({repoRoot,authoritySourceRoot:authority.sourceRoot,mode,sourceRoot,...(options.snapshotSources===undefined?{}:{snapshotSources:options.snapshotSources}),retainedClaim:options.retainedClaim!==undefined,plan});
+  const run=(control:CompilerAdmissionControl,minimumLaneFreeBytes=options.minimumLaneFreeBytes)=>runRepositoryComponentDriverV1(repoRoot,mode,plan, { invocation:options.invocation,sourceTargets:planned.sourceTargets,...(!cut&&sourceProof?{sourceProof}:{}),retainedClaim:options.retainedClaim,retainedEmitter:options.retainedEmitter,facet:options.facet,describeMode:planned.describeMode,network: options.network, control, environment, generation:options.generation??"warm",serialCompilerGrowth:options.serialCompilerGrowth,snapshotSources:planned.snapshotSources,preparedCut:options.preparedCut,...(options.freshLane===true?{freshLane: options.freshLane}:{}),...(minimumLaneFreeBytes===undefined?{}:{minimumLaneFreeBytes}),...(options.emitterHeld?{emitterHeld:true as const}:{}),...(options.emitterPin?{emitterPin:options.emitterPin}:{}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}), ...(options.log ? { log: options.log } : {}) });
  return retryComponentBuildStorageV1(run,{control:options.control,recoverBacking:async minimum=>{
   const {recoverRepositoryRustPassStorageV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts");
   return await recoverRepositoryRustPassStorageV1(options.invocation,options.control,minimum)===true;
@@ -378,15 +405,12 @@ export function scopedPlaygroundComponentClosureV1(variant:string,component:stri
  * links; iterate bytes are built and described one component at a time. */
 export async function describeComponentsV1(repoRoot: string, invocation:ScriptInvocation, segments: readonly string[], control: CompilerAdmissionControl,network:CargoDependencyNetworkV1): Promise<void> {
   requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode;
-  const {all,pluginIds,profile,facet,snapshotRoot,snapshotSources,minimumLaneFreeBytes,publishedEmitter}=componentsDescribeArgumentsV1(segments);if(!sameCallerCheckoutV1(authority.original,repoRoot)||profile!==componentProfileV1(buildModePolicy(mode).cargoProfile))throw Error("Describe selection must match its actual Original workspace and mode");
-  const emitterPin=publishedEmitter===undefined?undefined:descriptorEmitterPinArgumentsV1(publishedEmitter,mode,process.platform);
-  const selected=all?undefined:new Set(pluginIds);
-  const plan=componentPassPlanV1(repoRoot,selected,mode);
+  const {facet,profile,selected,plan,emitterPin,minimumLaneFreeBytes,snapshotLockScoped,snapshotSources}=componentsDescribePlanV1({repoRoot,mode,sameCheckout:sameCallerCheckoutV1(authority.original,repoRoot),platform:process.platform,segments});
   const environment=buildModeEnvironment(mode);
   const outcome=await runComponentDescribeV1({version:1,facet},{
     support:async()=>{const {SupportScript}=await import("../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts");await new SupportScript(join(repoRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript"),repoRoot,invocation).run([]);},
     prepare:()=>prepareComponentOwnersV1(repoRoot,plan,invocation,environment,control),
-    build:()=>runRepositoryComponentDriverV1(repoRoot,mode,plan,{invocation,facet,describeMode:"write",network,control,environment,generation:"warm",...(snapshotSources&&selected?{snapshotSettle:componentSnapshotLockSettlementV1(repoRoot,selected,mode,plan)}:{}),...(emitterPin===undefined?{}:{emitterPin}),...(minimumLaneFreeBytes===undefined?{}:{minimumLaneFreeBytes}),...(snapshotSources ? {snapshotSources:true as const} : snapshotRoot === undefined ? {} : {snapshotSources:snapshotRoot})}),
+    build:()=>runRepositoryComponentDriverV1(repoRoot,mode,plan,{invocation,facet,describeMode:"write",network,control,environment,generation:"warm",...(snapshotLockScoped&&selected?{snapshotSettle:componentSnapshotLockSettlementV1(repoRoot,selected,mode,plan)}:{}),...(emitterPin===undefined?{}:{emitterPin}),...(minimumLaneFreeBytes===undefined?{}:{minimumLaneFreeBytes}),...(snapshotSources===undefined?{}:{snapshotSources})}),
   });
-  console.log(`components describe: ${outcome.staged.length} component(s) described from ${profile} bytes; report ${outcome.report}`);
+  console.log(componentsDescribeSummaryV1(outcome.staged.length,profile,outcome.report));
 }

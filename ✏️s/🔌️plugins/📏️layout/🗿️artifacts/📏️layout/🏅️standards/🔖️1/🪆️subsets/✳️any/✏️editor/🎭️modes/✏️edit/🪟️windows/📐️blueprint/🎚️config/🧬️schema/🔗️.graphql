@@ -1,3 +1,21 @@
+type LayoutWindowFraming {
+  revision: Int!
+  minX: Float!
+  minY: Float!
+  maxX: Float!
+  maxY: Float!
+  padding: Float!
+}
+
+input LayoutWindowFramingInput {
+  revision: Int!
+  minX: Float!
+  minY: Float!
+  maxX: Float!
+  maxY: Float!
+  padding: Float!
+}
+
 type LayoutWindowCamera {
   x: Float!
   y: Float!
@@ -6,8 +24,11 @@ type LayoutWindowCamera {
 
 type LayoutWindowConfig {
   activePageId: String!
-  activeUtility: String!
   camera: LayoutWindowCamera!
+  framing: LayoutWindowFraming!
+  showGuides: Boolean!
+  showMargins: Boolean!
+  showInheritedFrames: Boolean!
 }
 
 input LayoutWindowCameraInput {
@@ -18,6 +39,9 @@ input LayoutWindowCameraInput {
 
 input LayoutWindowConfigPatch {
   activePageId: String
-  activeUtility: String
   camera: LayoutWindowCameraInput
+  framing: LayoutWindowFramingInput
+  showGuides: Boolean
+  showMargins: Boolean
+  showInheritedFrames: Boolean
 }

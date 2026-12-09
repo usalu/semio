@@ -58,3 +58,70 @@ The offload memo (`offload-store-full.json`, window `storeFullMemoMilliseconds` 
 
 ## Follow-up 15:20: coordinator asked to restore the host term
 No live edit made. cas.dmg allocation 104.26 GiB of 104.31 (+1.1 GiB since 10:00) shows the host disk fall is not the cache; host-only bound = the 12.52 == reserve collapse again. See coordination.md OPS2 15:20.
+
+## Follow-up: gc stall and 507/503 rates (OPS2c)
+
+### Why `repo cache gc --area=source-snapshots --reclaim=20GiB` freed nothing after 2.7 h
+- It did not hang. The log (6,232 s at the last `still working` line, then `Removed 0 entries, 0 B freed, 2 kept`) shows about 23,700 `cache:source-snapshots` progress ticks: the generic collector (`observe` in cache-gc/runner) measures every unit `~/.l/<hash>` by walking its whole tree (up to 5,000,000 entries each, 100,000 for a held one) before it decides anything. A unit is a whole snapshot base with ~190 lanes of ~180,000 inodes each, so the walk costs hours.
+- Both units were then kept (`in use (pid:12455)`, `in use (pid:72902)`), because the unit is the hash folder, not the lane. The per-lane retirement (`snapshotPruneV1`, lease per lane, oldest first) ran only for `--resource=inodes` (command line ~139). A bytes reclaim never reached it, so it could free nothing while any lane of a unit was held.
+- `source.served` is only the mark that the gc child process started (sealed/execution), so the message "last phase started: source.served" says nothing about where the child waits. The progress stage carried no n/total and no bytes freed.
+
+### Fix (stage OPS2c, /Users/ueli/semio-wave-sp/1206/OPS2/c, queued last)
+- `snapshotPruneReclaimV1` (snapshot/): retires idle lanes oldest first, never a held, mounted, recent or main lane, until `reclaimBytes` more bytes are available; reports `retire:<n>/<total>:<lane>:<MiB>-MiB-freed` before each lane; cancellable per lane (AbortSignal); no tree walk.
+- `repo cache gc --reclaim=<bytes>` (resource bytes, not dry-run, area unset or source-snapshots) now runs it before the collector walk and prints the retired lanes.
+- Test (reuses `pressure.vectors.json`, same expected lanes as pressure pruning, checks the n/total/MiB format, cancellation and unknown free space): `snapshot/tests/lane-in-use/` "a byte reclaim ..." passes. Not done: the collector walk itself is still serial and unreported per unit n/total; the byte-reclaim path no longer depends on it for source-snapshots only.
+- Precheck: `OPS2c ['chain-conflict:command@DG1f']`; DG1f itself reports `chain-conflict:command@DG1e`, so the conflict is inherited from DG1e/DG1f, not from OPS2c (base = precheck tip, three-way merged, snapshot files OK). It needs DG1f fixed or dropped first. No `repo stage` proof ran (no proof slot).
+- Unrelated failures seen in cache-gc tests on the live tree: "a cancelled walk stops at once" (stage text is now `walk-0-entries-0-MiB`) and "a delegated reclaim refusal" (No space for the owner claim); also lane-in-use "pruning skips a lane a live command holds" (flaky/env).
+
+### 507/503 rate of the sidecar :6094 (build-cache.log, UTC, per minute, averaged per half hour)
+| half hour | 507 /min | 503 /min |
+|---|---|---|
+| 08:00 | 9,398 | - |
+| 08:30 | 5,996 | 822 |
+| 09:00 | 7,258 | 117 |
+| 09:30 | 6,256 | 82 |
+| 10:00 | 1,199 | 834 |
+| 10:30 | 2,354 | 2,378 |
+| 11:00 | 252 | 6,591 |
+| 11:30 | 244 | 28,732 |
+| 12:00 | 95 | 50,256 |
+| 12:30 (to 12:42) | 196 | 41,251 |
+| 13:00 (after OPS2a) | 0 | 2,818 |
+| 13:30 | 0 | 7,848 |
+| 14:00 | 2,545 | 17,257 |
+| 14:30 | 2,891 | 3,573 |
+| 15:00 | 360 | 8,045 |
+| 15:30 | - | 8,873 |
+- 507 before 12:42: 5,000-9,400/min until 10:00 (the formula collapse), then 100-2,400. After 12:42: zero for the first hour; the 14:43-14:49 and 15:19-15:24 bursts are a real cap (59.04 of 61 GiB, 40 GiB free, pin 14.23 GiB), not the collapse.
+- 503 is a different cause (busy/overloaded sidecar, up to 50k/min before, 3k-17k/min after); OPS2a does not address 503.
+
+## Follow-up 2: DG1e/DG1f chain, OPS2d
+- DG1e/DG1f: DG1f's tree already held DG1e's `disk` hunk, so its base was wrong, not its content. Rebased in place (originals kept as DG1e/DG1f.stage.json.bak in the lane scratchpad): DG1e = three-way(DG1e, DG1c tree, live), DG1f = three-way(DG1f, DG1c tree, DG1e'); both cache-gc command bases now chain correctly. DG1e's queue dependency on DG1c was dropped (no shared content; DG1c's own conflict is gone). Precheck: DG1c OK, DG1e OK, DG1f OK, OPS2c OK, OPS2d OK. Still failing, not mine: OPS2b/OPS1a (server@RC1m), OPS1e (cache@RC1i), DG1d (snapshot@SC5s2e), SH1a (door@FF1c).
+- OPS2d (/Users/ueli/semio-wave-sp/1206/OPS2/d, after OPS2c):
+  - real bug: a delegated owner refusal (e.g. cargo "No space for the owner claim") aborted the whole gc; now it is a structured `failed` row, other owners' answers kept, exit 1 (existing sqlite-oracle test passes).
+  - stale test: "pruning skips a lane a live command holds" - the dead holder's lock had no `started-at`; the schema'd rule (processRecordAliveV1: a record without a start time is conservatively live) keeps it. Test now writes a start time; a new test pins both cases. Not a flake.
+  - cancelled-walk stage text: the test passes on live now (stage `walk-0-entries-0-MiB`), nothing to change.
+  - collector scan: four units at once (`unitConcurrency` in the ledger schema), stage `scan:<id>/<unit>-<n>/<total>-units-<MiB>-MiB`, unit order unchanged; test checks the format and the order against an SQL ordering. cache-gc test file: 32 pass with the stage applied to live (then reverted).
+- Not run: `repo stage` proofs via proof-slot (no slot; tests were run directly with bun).
+
+## Follow-up 3: RC1 chain, B152428 refusal
+- B152428 (land-B152428.json): RC1a+RC1b+RC1j (and +TG4) passed all gates; the batch landed nothing because an apply failed ("remote-cache/sealed/🟦️.ts no longer has the landed content": a live write to that file between check and apply, 0 changesets landed, rolled back). They were dropped from queue.txt; I re-added RC1a, RC1b, RC1j, TG4 (1205/TG4) at the head.
+- Suite-law "platforms of every suite follow its evidence": red on live too. The gate itself says so ("red on the live tree too, not caused by this stage", also for the caching, build-library and process suite-law tests), so the baseline did classify it; it is not what refused the batch. RC1k's "typecheck" failure was an infrastructure fault (sealed loader: "Actual single evaluated immutable loader required", exit 75 on g1-m01), not a code error.
+- RC1h fixed in its tree: listener-watch test policy literal gets `stallMilliseconds:120000` (TS2741); beyond-keepers test casts the Python oracle result to `(number|boolean)[][]` (TS2769). Not proven (no proof slot, no `repo stage` run). RC1k unchanged. Both are back at the queue head; held-RC1kh.txt emptied.
+- Chain rebase (tip merges, bases reconstructed from stage trees or the nearest git version when none matched): precheck OK now for RC1a b c d2 e f g j k h l m, TG4, FF1a, FF1c, OPS1e, OPS2c, OPS2d, DG1c/e/f.
+- Still not OK, each needs a hand merge: RC1i (store@RC1d2 no-base); OPS1a (store, server conflicts); OPS2b (offload conflict, chained to OPS1a); RX2e (server, chained to OPS2b); DG1d (snapshot/script, SC5s2e; base only approximated); SH1a (door/script.ts and launcher README conflicts). Conflict texts for the earlier ones are in the lane scratchpad.
+
+## Follow-up 4: hand merges (RC1i, OPS1a, OPS2b, RX2e, DG1d, SH1a) and full precheck
+- OPS1a: store conflicts resolved to OPS1a's side (it already has both the reversed fresh list and the Math.max bound), server taken from the tip plus OPS1a's single `withCapacityReasonsV1(opened, ...)` change. OPS2b: offload file rebuilt as a fresh diff against the tip (import `clearFleetStoreRefusalV1` + `onWriteAccepted`). RX2e: only inherited conflicts. DG1d: snapshot file = tip (the physical-measure hunk is already in the chain); the physical module itself is carried by DG1d (only stage creating `snapshot/physical/`; SC1a/OPS2c use it and are later in the queue). SH1a: live has Declare/ExecProbe but not the receipt-keyed `machineStateStartV1`/`machineStateVerifyV1`, so SH1a is kept and its door-script start now calls `machineStateStartV1(root, process.env)` (README taken from tip); no new test for the wiring, the module's own tests cover StartV1.
+- Full precheck (queue.txt, 350 lines): 280 OK. Mine: DG1d OK, OPS2b OK, RX2e OK, SH1a OK, RC1c/d2/e/f/g/l/m OK, RC1a/b/j/k/h OK, TG4 OK, OPS1e OK, OPS2c/d OK. Not OK among mine: RC1i (sidecar cache file conflicts with the tip again after RC1h moved to the head; store no-base@RC1d2), OPS1a (store no-base@FX6a, another stage now ahead of it), SH1b/SH1e (launcher@SH1a, SH1a's launcher files changed under them).
+- Not OK and foreign (about 65): RX3b, TG11, GI1k, LB1e, BS1d, GT1d, N5f, H445A0q/A1f/Be, H448a12, FX18h, CB2b, CL2c, PN1d, TY2h, US1c, N4b3, J1d, FR1e, J2e, A1Rg, PS1d, MM1a7, SC1s2g, SC1s3b, SC2s4, MM1e10, SC3s2f, SC3s3d, HR2b4f, PY1b, FX5a2, FX12b, FX16a, HL1, CL4a3/b2/c2, RE1, RE2a, CM1b2, CM1e2, DG2b, WD2d, SN1a, SK1e, FQ3g, CM4d/e/i/m/l, CM2e, AW1b/c/d/e, GS1b/c/e, DG4a, SC1a, SC1b, EH1a. Several (AW1b, SK1e, CM4i, HR2b4f) are live-gone: their base files no longer exist.
+- Proofs for OPS2c/OPS2d still not run: no proof slot.
+
+## Follow-up 5
+SH1b/SH1e/RC1i/OPS1a and the four live-gone stages are precheck-OK. The only open items are the live red (dangling Rust test mounts) and the OPS2c/OPS2d proofs.
+
+## Follow-up 6
+OPS2e staged (see coordination 12-07); OPS2c+OPS2d proven merged on live (stage OPS2/proof). Open: compile proof of OPS2e (stage cargo infra faults), receiver-law port debt.
+
+## Follow-up 7
+OPS2c+OPS2d re-proved (merged proof stage, 88.8 s). OPS2e ports the two receiver tests to `record_receiving` (receiver-driver.rs); compile check pending GP1a/GP1b.

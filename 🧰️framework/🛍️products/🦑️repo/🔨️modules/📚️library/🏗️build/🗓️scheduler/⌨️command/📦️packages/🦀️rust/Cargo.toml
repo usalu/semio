@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-scheduler-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native scheduler command: the ticketed scheduler store, queue writer, snapshot and its public status, cancel and prioritize verbs."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-capacity-sampling = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📦️packages/🦀️rust" }
+semio-framework-physical-lock = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust" }
+semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+semio-framework-process-lease-status = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status-readers = { path = "../../../../🚢️fleet-status/📥️readers/📦️packages/🦀️rust" }
+semio-framework-repo-run-record = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+semio-framework-repo-scheduler-ticket = { path = "../../../🎟️ticket/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+semio-framework-warden-pause = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

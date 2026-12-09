@@ -8,12 +8,54 @@ import {createStagedPutsV1,stagedPutStampV1} from "../📥️staged-put/🟦️.
 import {mergeBytesLimitV1,mergeTextV1} from "../🔀️merge/🟦️.ts";
 import {admitEntryScriptV1,entryGuardedV1} from "../🥾️entry/🟦️.ts";
 import {packPartsV1} from "../🧷️packgate/🟦️.ts";
-import {readOthersWantsV1,wantsLimitV1,writeWantsV1} from "../🩹️blobs/🟦️.ts";
+import {readOthersWantsV1,wantsLimitV1,wantsQueueLimitV1,writeWantsV1} from "../🩹️blobs/🟦️.ts";
+import {createDurabilityV1,createTornLedgerV1,tornFindingV1,type DurabilityV1,type TornFindingV1,type TornLedgerV1} from "../⚓️durable/🟦️.ts";
 import {createHash} from "node:crypto";
 import {type Stats} from "node:fs";
-import {chmod,copyFile,lstat,mkdir,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
+import {chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
 import {dirname,join,sep} from "node:path";
-import {absolute,ancestryOf,capable,code,conflictWinnerV1,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,staleEditV1,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
+import {absolute,ancestryOf,capable,code,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
+
+const durabilities=new WeakMap<ReplicaV1,DurabilityV1>(),tornLedgers=new WeakMap<ReplicaV1,TornLedgerV1>();
+
+/** 🧱️ The durability barrier of the applies of `replica`: every apply notes the directory it changed, `persist` settles the barrier before it writes the state rows that name them.
+ * @see ../⚓️durable/🟦️.ts */
+export function durabilityOf(replica:ReplicaV1):DurabilityV1{
+ let held=durabilities.get(replica);
+ if(held===undefined){held=createDurabilityV1(replica.paths.directory);durabilities.set(replica,held);}
+ return held;
+}
+
+const tornLedgerOf=(replica:ReplicaV1):TornLedgerV1=>{
+ let held=tornLedgers.get(replica);
+ if(held===undefined){held=createTornLedgerV1();tornLedgers.set(replica,held);}
+ return held;
+};
+
+/** 🩺️ The finding of the health record while torn files were restored recently. */
+export function tornFindingsV1(replica:ReplicaV1):readonly TornFindingV1[]{
+ const torn=tornLedgers.get(replica)?.current(replica.settings.now());
+ return torn===undefined?[]:[tornFindingV1(replica.settings.originId,torn)];
+}
+
+/** 🩹️ Re-applies the recorded content `known` of `path` from the store over a file that turned into NUL bytes of its recorded size (`tornVerdictV1`): the blob is copied verified and fsynced, renamed over the file and noted for the barrier, the state row takes the new modification time, `torn-restored` is said and counted for the finding. A missing or corrupt blob is wanted from the fleet, a refused rename is noted as blocked; either way nothing is published for the path and the next round tries again. Returns whether the file was restored. */
+export async function restoreTornV1(replica:ReplicaV1,path:string,known:StateEntry,signal?:AbortSignal):Promise<boolean>{
+ const target=absolute(replica.settings.worktree,path),sha256=known.sha256!,temporary=join(replica.paths.tmp,token());
+ await mkdir(replica.paths.tmp,{recursive:true});
+ let verdict:"ok"|"corrupt";
+ try{verdict=await copyVerifiedV1(blobPathV1(replica.settings.storeRoot,sha256),temporary,sha256,{signal,sync:true,mode:!replica.settings.modeless&&known.executable?0o755:0o644});}
+ catch(error){if(!gone(error))throw error;verdict="corrupt";}
+ if(verdict==="corrupt"){wantBlob(replica,path,sha256);noteOnce(replica,`blob-wanted:${path}`,{event:"blob-missing",path,hlc:known.hlc,reason:sha256});return false;}
+ const nativeCode=await replaceTarget(replica,temporary,target,await lstat(target).catch(()=>undefined));
+ if(nativeCode!==undefined){await rm(temporary,{force:true});noteOnce(replica,`blocked:${path}`,{event:"blocked",path,reason:"sharing-violation"});return false;}
+ durabilityOf(replica).note(dirname(target));
+ const info=await lstat(target),now=replica.settings.now();
+ setFile(replica,path,{...known,mtimeMs:info.mtimeMs,seenMs:Math.max(now,info.mtimeMs+racyMilliseconds)});
+ releaseBlob(replica,path,sha256);
+ tornLedgerOf(replica).note(path,now);
+ replica.say({event:"torn-restored",path,hlc:known.hlc,reason:sha256});
+ return true;
+}
 
 export async function retrying(job:()=>Promise<void>,maximumRetries=5):Promise<TargetSharingCodeV1|undefined>{
  for(let attempt=0;;attempt++){
@@ -86,13 +128,10 @@ export async function differs(target:string,here:Stats,known:StateEntry|undefine
  return (await hashFileV1(target)).sha256!==known.sha256;
 }
 
-function noteStale(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,here:Stats):void{
- if(staleEditV1(here.mtimeMs,entry.hlc,replica.settings.concurrentEditMilliseconds))replica.say({event:"stale-base",path,hlc:entry.hlc,seconds:Math.ceil((here.mtimeMs-parseHlcV1(entry.hlc).ms)/1000)});
-}
-
+/** 🛡️ Keeps the local edit of `path` over the inbound `entry` that the replica last applied or that merely repeats it: the inbound event becomes the known state with an unknown stamp, so that the edit is hashed, found different and published on top of it. */
 async function keepNewer(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,here:Stats):Promise<Outcome>{
  setFile(replica,path,entry.operation==="delete"?{hlc:entry.hlc,operation:"delete",mtimeMs:0}:{...plain(entry),mtimeMs:0});
- replica.say({event:"kept",path,hlc:entry.hlc,reason:"newer-than-remote",seconds:Math.max(0,Math.ceil((here.mtimeMs-parseHlcV1(entry.hlc).ms)/1000))});
+ replica.say({event:"kept",path,hlc:entry.hlc,reason:"local-edit"});
  return "kept";
 }
 
@@ -107,13 +146,37 @@ async function mergeLocal(replica:ReplicaV1,target:string,here:Stats,known:State
  }catch{return undefined;}
 }
 
-/** 🪡️ Writes the clean merge over the inbound content the apply just installed, so that the local edit survives on top of the fleet content and publishes as an ordinary local edit once the replica has caught up; the local bytes stay in `lost/<hlc>/<path>` as well. When the target refuses the write, the inbound content stays and the event says nothing was merged. */
+/** 🪡️ Writes the clean merge over the inbound content the apply just installed, so that the local edit survives on top of the fleet content and publishes as an ordinary local edit once the replica has caught up; the local bytes stay in `lost/<hlc>/<path>` as well. The merge is fsynced before its rename, like every apply. When the target refuses the write, the inbound content stays and the event says nothing was merged. */
 async function installMerged(replica:ReplicaV1,path:string,target:string,merged:Uint8Array,entry:FleetManifestEntryV1,here:Stats):Promise<void>{
- const temporary=join(replica.paths.tmp,token());
- await writeFile(temporary,merged,{mode:!replica.settings.modeless&&entry.executable?0o755:0o644});
+ const temporary=join(replica.paths.tmp,token()),handle=await open(temporary,"wx",!replica.settings.modeless&&entry.executable?0o755:0o644);
+ try{await handle.writeFile(merged);await handle.sync();}finally{await handle.close();}
  const nativeCode=await replaceTarget(replica,temporary,target,await lstat(target).catch(()=>undefined));
- if(nativeCode!==undefined){await rm(temporary,{force:true});noteStale(replica,path,entry,here);return;}
+ if(nativeCode!==undefined){await rm(temporary,{force:true});return;}
+ durabilityOf(replica).note(dirname(target));
  replica.say({event:"merged",path,hlc:entry.hlc,lost:`lost/${entry.hlc}/${path}`});
+}
+
+/** 🧱️ The inbound put that cannot be merged with the unpublished local edit: the local file stays whatever the age of both, the inbound bytes are kept in `lost/<hlc>/<path>`, the clash is recorded in the conflict ledger with the base, the local and the inbound hash, and the edit publishes on top as an ordinary local edit. */
+/** 🗑️ Records that a remote edit meets a local delete of the content it was based on: the edit is genuinely newer, so it wins and the file comes back; the delete is the loser in the conflict ledger with the deleted hash as base. */
+async function recordDeleteLoss(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,known:StateEntry):Promise<void>{
+ try{
+  const record=await recordConflictV1(conflictHome(replica),{path,loserOrigin:replica.settings.originId,winnerOrigin:parseHlcV1(entry.hlc).originId,winnerHlc:entry.hlc,winnerOperation:"put",winnerSha256:entry.sha256??null,loserSha256:known.sha256!,loserBytes:known.bytes!,baseSha256:known.sha256??null,kept:null});
+  if(record!==undefined)await publishConflictsV1(conflictHome(replica)).catch(()=>undefined);
+ }catch{}
+}
+async function holdBack(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,here:Stats,known:StateEntry|undefined):Promise<Outcome>{
+ const target=absolute(replica.settings.worktree,path),copy=join(replica.paths.lost,entry.hlc,...path.split("/"));
+ try{
+  await mkdir(dirname(copy),{recursive:true});
+  await chmod(copy,0o666).catch(error=>{if(!gone(error))throw error;});
+  await copyFile(blobPathV1(replica.settings.storeRoot,entry.sha256!),copy);
+  await chmod(copy,0o644);
+  const local=await hashFileV1(target);
+  const record=await recordConflictV1(conflictHome(replica),{path,loserOrigin:parseHlcV1(entry.hlc).originId,winnerOrigin:replica.settings.originId,winnerHlc:entry.hlc,winnerOperation:"put",winnerSha256:local.sha256,loserSha256:entry.sha256!,loserBytes:entry.bytes!,baseSha256:known?.operation==="put"?known.sha256??null:null,kept:copy});
+  if(record!==undefined)await publishConflictsV1(conflictHome(replica)).catch(()=>undefined);
+ }catch{}
+ replica.say({event:"held-back",path,hlc:entry.hlc,winner:parseHlcV1(entry.hlc).originId,lost:`lost/${entry.hlc}/${path}`});
+ return keepNewer(replica,path,entry,here);
 }
 
 /** 🛟️ Keeps the local file an incoming event is about to overwrite under `lost/<hlc>/<path>` and records the loss in the conflict ledger (`📣️conflicts`): the event names the winner, the lost bytes are named by their hash. `winner` is the incoming entry; a structural loss has none. The copy is always writable: a copy inherits the read-only attribute of its source, and a round that is repeated after a later failure writes the same copy again, which a read-only copy would refuse forever. */
@@ -244,10 +307,10 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   if(other!==undefined&&other!==path)here=undefined;
   if(here!==undefined&&!here.isDirectory()){
    const lose=await differs(target,here,known).catch(error=>{if(gone(error))return false;throw error;});
-   if(lose&&conflictWinnerV1(here.mtimeMs,entry.hlc,Infinity)==="local")return keepNewer(replica,path,entry,here);
-   if(lose)await keepLost(replica,path,target,here,entry.hlc,entry);
+   if(lose)return keepNewer(replica,path,entry,here);
     const nativeCode=await removeTarget(target,here);
    if(nativeCode!==undefined){noteOnce(replica,`blocked:${path}`,{event:"blocked",path,reason:"sharing-violation"},incomingWorktree,nativeCode,"unlink");return "queued";}
+   durabilityOf(replica).note(dirname(target));
    await prune(replica,dirname(target));
   }
   setFile(replica,path,{hlc:entry.hlc,operation:"delete",mtimeMs:0});
@@ -273,8 +336,15 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
    }else lose=await differs(target,here,known);
   }
  }
- if(lose&&conflictWinnerV1(here!.mtimeMs,entry.hlc,replica.settings.concurrentEditMilliseconds)==="local")return keepNewer(replica,path,entry,here!);
- if(lose&&entry.operation!=="put")noteStale(replica,path,entry,here!);
+ if(lose&&(entry.operation!=="put"||known?.operation==="put"&&known.sha256===entry.sha256))return keepNewer(replica,path,entry,here!);
+ if(here===undefined&&entry.operation==="put"&&known?.operation==="put"){
+  if(known.sha256===entry.sha256){
+   setFile(replica,path,{...plain(entry),mtimeMs:0});
+   replica.say({event:"kept",path,hlc:entry.hlc,reason:"local-delete"});
+   return "kept";
+  }
+  await recordDeleteLoss(replica,path,entry,known);
+ }
  const mark=entry.operation==="put"?stales.get(replica)?.get(replica.book.find(path)!):undefined;
  if(mark!==undefined&&!same&&!lose&&here?.isFile()===true&&known?.operation==="put"&&shortSha(known.sha256)===mark){
   stales.get(replica)!.delete(replica.book.find(path)!);
@@ -284,6 +354,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
  if(same){
   if(entry.operation==="put"&&!replica.settings.modeless&&((here!.mode&0o111)!==0)!==entry.executable)await chmod(target,entry.executable?0o755:0o644);
   await respell(replica,path);
+  durabilityOf(replica).note(dirname(target));
   const info=await lstat(target);
   setFile(replica,path,{...plain(entry),mtimeMs:info.mtimeMs,seenMs});
   return "applied";
@@ -295,7 +366,6 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
  }
  if(entry.operation==="link"){
   try{
-   if(lose)await keepLost(replica,path,target,here!,entry.hlc,entry);
    for(let attempt=0;;attempt++){
     try{
      await mkdir(dirname(target),{recursive:true});
@@ -312,6 +382,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
    if(code(error)==="EPERM"||code(error)==="EACCES"||code(error)==="ENOSYS"||code(error)==="UNKNOWN"){capable.set(replica,false);noteOnce(replica,`skipped:${path}`,{event:"skipped",path,reason:"symlink-unsupported"});setFile(replica,path,{...plain(entry),mtimeMs:0});return "applied";}
    throw error;
   }
+  durabilityOf(replica).note(dirname(target));
   setFile(replica,path,{...plain(entry),mtimeMs:(await lstat(target)).mtimeMs});
   return "applied";
  }
@@ -328,7 +399,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
    let verdict:"ok"|"corrupt",observedBytes=0;
    const report=entry.bytes!>=largeBlobBytesV1?throttled((done,total)=>replica.say({event:"progress",stage:"apply-blob",path,done,total})):undefined;
    try{
-    verdict=await copyVerifiedV1(source,temporary,entry.sha256!,{signal,mode:!replica.settings.modeless&&entry.executable?0o755:0o644,clone:true,progress:(done,total)=>{
+    verdict=await copyVerifiedV1(source,temporary,entry.sha256!,{signal,sync:true,mode:!replica.settings.modeless&&entry.executable?0o755:0o644,clone:true,progress:(done,total)=>{
      signal?.throwIfAborted();
      if(done>observedBytes){observedBytes=done;replica.beat();}
      report?.(done,total);
@@ -352,6 +423,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   stamp=(await lstat(temporary)).mtimeMs;
   if(lose){
    merged=await mergeLocal(replica,target,here!,known,temporary);
+   if(merged===undefined)return await holdBack(replica,path,entry,here!,known);
    await keepLost(replica,path,target,here!,entry.hlc,entry);
   }
   for(let attempt=0;;attempt++){
@@ -381,20 +453,51 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   if(cached){if(installed)stages.applied(path,cached);else if(!kept)await stages.invalidate(path);}
   else if(!installed&&!kept)await rm(temporary,{force:true});
  }
+ durabilityOf(replica).note(dirname(target));
  setFile(replica,path,{...plain(entry),mtimeMs:stamp,seenMs:stamp%1000===0?seenMs:Math.max(seenMs,stamp+racyMilliseconds)});
  releaseBlob(replica,path,entry.sha256!);
  if(merged!==undefined)await installMerged(replica,path,target,merged,entry,here!);
- else if(lose)noteStale(replica,path,entry,here!);
  return "applied";
 }
 
 export const wanted=new WeakMap<ReplicaV1,Map<string,string>>(),announced=new WeakMap<ReplicaV1,string>(),offered=new WeakMap<ReplicaV1,Map<string,number>>(),offerPauseMilliseconds=300_000;
 
-function wantBlob(replica:ReplicaV1,path:string,sha256:string):void{
+const gitWant=(path:string):boolean=>path.startsWith(".git/");
+const wantRotation=new WeakMap<ReplicaV1,{source:number;git:number}>();
+
+/** 🙋️ Notes that `path` waits for the blob `sha256`: at most `Wants.queueLimit` hashes are held, a source want displaces the oldest Git want when the queue is full, and a Git want never replaces the path of a source want that waits for the same hash.
+ * @see ../🩹️blobs/🧬️schema/🔣️.json */
+export function wantBlob(replica:ReplicaV1,path:string,sha256:string):void{
  let held=wanted.get(replica);
  if(held===undefined){held=new Map();wanted.set(replica,held);}
- if(held.size>=1024&&!held.has(sha256))return;
+ const known=held.get(sha256);
+ if(known!==undefined){if(!gitWant(known)&&gitWant(path))return;held.set(sha256,path);return;}
+ if(held.size>=wantsQueueLimitV1){
+  if(gitWant(path))return;
+  const victim=[...held].find(([,held_path])=>gitWant(held_path));
+  if(victim===undefined)return;
+  held.delete(victim[0]);
+ }
  held.set(sha256,path);
+}
+
+const takeRotating=<T>(items:readonly T[],cursor:number,limit:number):{taken:T[];cursor:number}=>{
+ const count=Math.min(items.length,limit);
+ if(count===0)return {taken:[],cursor:0};
+ const taken:T[]=[];
+ for(let n=0;n<count;n++)taken.push(items[(cursor+n)%items.length]!);
+ return {taken,cursor:(cursor+count)%items.length};
+};
+
+/** 🎡️ The wants of this round, at most `wantsLimitV1`: the source wants first, rotating through them over the rounds, the rest of the record rotating through the Git wants, so every want is announced within bounded rounds. */
+function announcement(replica:ReplicaV1):{sha256:string;path:string}[]{
+ const all=[...(wanted.get(replica)??new Map<string,string>())].sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:0).map(([sha256,path])=>({sha256,path}));
+ if(all.length<=wantsLimitV1)return all;
+ const state=wantRotation.get(replica)??{source:0,git:0};
+ const sources=all.filter(want=>!gitWant(want.path)),gits=all.filter(want=>gitWant(want.path));
+ const first=takeRotating(sources,state.source,wantsLimitV1),second=takeRotating(gits,state.git,wantsLimitV1-first.taken.length);
+ wantRotation.set(replica,{source:first.cursor,git:second.cursor});
+ return [...first.taken,...second.taken];
 }
 
 function releaseBlob(replica:ReplicaV1,path:string,sha256:string):void{
@@ -409,7 +512,7 @@ export function holdersOfV1(replica:ReplicaV1,shas:Iterable<string>):Map<string,
 
 /** 🫗️ Looks after unreadable blobs: announces the blobs this machine cannot read (missing, or not hashing to their name; at most 64) in `origins/<origin>/wants.json` of the store whenever they change, and puts back every blob that another origin announces and that this machine still holds as a live, applied file whose bytes hash to the blob name (the store copy is replaced through a staged copy and a rename; a holder whose file changed writes nothing). A hash is paid once per blob and five minutes. Returns how many wants this machine announces and how many blobs it repaired. */
 export async function tendBlobsV1(replica:ReplicaV1,signal?:AbortSignal):Promise<Readonly<{announced:number;repaired:number}>>{
- const {storeRoot,originId}=replica.settings,mine=[...(wanted.get(replica)??new Map<string,string>())].sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:0).slice(0,wantsLimitV1).map(([sha256,path])=>({sha256,path})),signature=JSON.stringify(mine);
+ const {storeRoot,originId}=replica.settings,mine=announcement(replica),signature=JSON.stringify(mine);
  if(signature!==(announced.get(replica)??"[]")){
   await writeWantsV1(storeRoot,{version:1,originId,wallMs:replica.settings.now(),wants:mine});
   announced.set(replica,signature);

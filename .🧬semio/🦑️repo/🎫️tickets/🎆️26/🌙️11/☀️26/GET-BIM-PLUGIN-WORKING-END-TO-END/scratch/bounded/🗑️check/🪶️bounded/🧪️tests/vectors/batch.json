@@ -1,0 +1,8 @@
+{"cases":[
+ {"name":"roomy","budgetMegabytes":1024,"floorMegabytes":150,"spilledOwners":0,"perOwnerPeakMegabytes":50,"unmeasuredMegabytes":64,"limit":8,"expect":8},
+ {"name":"measured peak bounds the batch","budgetMegabytes":1024,"floorMegabytes":150,"spilledOwners":0,"perOwnerPeakMegabytes":300,"unmeasuredMegabytes":64,"limit":8,"expect":2},
+ {"name":"unmeasured owners count as the declared guess","budgetMegabytes":1024,"floorMegabytes":150,"spilledOwners":0,"perOwnerPeakMegabytes":0,"unmeasuredMegabytes":300,"limit":8,"expect":2},
+ {"name":"an exhausted budget still runs one owner","budgetMegabytes":1024,"floorMegabytes":1100,"spilledOwners":0,"perOwnerPeakMegabytes":10,"unmeasuredMegabytes":64,"limit":8,"expect":1},
+ {"name":"the index of many spilled owners counts","budgetMegabytes":200,"floorMegabytes":150,"spilledOwners":524288,"perOwnerPeakMegabytes":25,"unmeasuredMegabytes":64,"limit":8,"expect":1},
+ {"name":"the limit caps","budgetMegabytes":1000000,"floorMegabytes":0,"spilledOwners":0,"perOwnerPeakMegabytes":1,"unmeasuredMegabytes":64,"limit":3,"expect":3}
+]}

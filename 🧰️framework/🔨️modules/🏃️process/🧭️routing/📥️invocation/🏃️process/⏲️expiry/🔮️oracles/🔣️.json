@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../../../../../🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The process deadline expiry module's contribution to the repository test platform: its own fixed-clock deadline law has no third-party oracle.",
+  "oracles": [],
+  "noOracleDecisions": [
+    {
+      "id": "fixed-wall-and-monotonic-clock-law",
+      "capabilities": [
+        "process-deadline-timers"
+      ],
+      "rationale": "The birth, body cutoff and terminal cleanup deadlines of an Original process are fixed clocks of this repository's own, credited for the time the process waits for machine admission. No timer library defines that credit, so the scenarios are specified by the authored vectors and the executable law, not compared with a third party.",
+      "substitutes": [
+        "specification-vectors"
+      ]
+    }
+  ],
+  "comparisonProfiles": [],
+  "oracleHostPackages": [],
+  "migrationStatus": {}
+}

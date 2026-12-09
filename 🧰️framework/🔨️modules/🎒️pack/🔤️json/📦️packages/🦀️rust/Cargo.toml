@@ -34,6 +34,7 @@ semio-framework-value-native-owned = { path = "../../../../🌱️value/🛬️d
 semio-framework-value-factory = { path = "../../../../🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+base64 = "0.22.1"
 serde = { workspace = true }
 semio-framework-value-shared-issuance = { path = "../../../../🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
@@ -70,3 +71,7 @@ path = "../../🧪️tests/📏️quote-equals-receipt/🦀️.rs"
 [[test]]
 name = "original-json-owner"
 path = "../../📥️decode/🧳️receiving/🧪️tests/🔬️owner/🦀️.rs"
+
+[[test]]
+name = "parse-complexity-law"
+path = "../../🧪️tests/📈️parse-complexity/🦀️.rs"

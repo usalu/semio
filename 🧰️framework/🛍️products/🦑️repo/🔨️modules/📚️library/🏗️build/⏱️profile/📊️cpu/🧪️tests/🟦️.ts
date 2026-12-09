@@ -45,7 +45,7 @@ test("the sealed launcher retains the loader and parent operation behind CPU fla
 
 /** 🔏️ Exercises the actual launcher function through owned ports without replacing their Original or loader data. */
 test("the sealed launcher port retains exact custody and add only the closed profiler prefix",async()=>{
- const ts=await import("typescript"),path=await import("node:path"),url=await import("node:url");
+ const ts=await import("typescript"),path=await import("node:path"),url=await import("node:url"),establishing=await import("../../../🏛️sealed/📍️establish/🟦️.ts");
  const fixture={text:"fixture",sha256:"a".repeat(64)},original=Object.freeze({identity:"original"}),control={signal:new AbortController().signal};
  for(const enabled of [false,true]){
   const environment:Record<string,string>={SEMIO_LANGUAGE:"en",SEMIO_SEALED_PARTITION_PIN:"pin",SEMIO_SEALED_DOOR_DIGEST:"door",...(enabled?{SEMIO_REPO_CPU_PROFILE:'{"version":1,"directory":"/tmp/generated"}'}:{})},calls:{command:string;args:readonly string[];options:Record<string,unknown>;budget:number}[]=[];
@@ -67,11 +67,12 @@ test("the sealed launcher port retains exact custody and add only the closed pro
    writeOwnedCommandOutputV1:()=>{},
    sealedLanguagesV1:()=>["en"],
    sealedTextV1:(_languages:unknown,key:string)=>key,
-   partitionDigestVariableV1:"SEMIO_SEALED_PARTITION_DIGEST",
-   releasePartitionPinV1:()=>{throw Error("No pin is restored while the inherited one is readable");},
-   repinPartitionGroupV1:()=>{throw Error("No pin is restored while the inherited one is readable");},
+   resolvePartitionPinV1:establishing.resolvePartitionPinV1,
+   holdInheritedPartitionPinV1:(_root:string,_environment:unknown,resolution:unknown)=>resolution,
+   pinnedCommandEnvironmentV1:establishing.pinnedCommandEnvironmentV1,
+   partitionPinPortsV1:()=>({read:(token:unknown)=>{expect(token).toBe("pin");return {door:{digest:"door"},kernels:[{entry:"entry.ts",digest:fixture.sha256}]};},repin:()=>{throw Error("No pin is restored while the inherited one is readable");},establish:()=>{throw Error("No pin is established while one is inherited");}}),
+   releasePartitionPinV1:()=>{throw Error("No lease is held while the inherited pin is readable");},
    sealedEntryOfV1:()=>({}),
-   readPartitionPinV1:(_root:unknown,token:unknown)=>{expect(token).toBe("pin");return {door:{digest:"door"},kernels:[{entry:"entry.ts",digest:fixture.sha256}]};},
    readSealedSnapshotV1:()=>fixture.text,
    readSealedLoaderV1:()=>"loader",
    sealedPolicyV1:{maximumCommandLineCharacters:32767},

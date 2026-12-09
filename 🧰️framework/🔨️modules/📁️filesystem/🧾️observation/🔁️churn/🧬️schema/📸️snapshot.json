@@ -22,7 +22,9 @@
           "de": {
             "settle": "{path} wurde vor {age} ms bearbeitet: warte {delay} ms, bis die Bearbeitung abgeschlossen ist, bevor der Schnappschuss gilt."
           }
-        }
+        },
+        "churnRounds": 6,
+        "churnFileAttempts": 4
       }
     }
   }

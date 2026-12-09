@@ -16,6 +16,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/actor/return/schema.json": "🧰️framework/🔨️modules/🎭️actor/📤️return/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/actor/shard-client/liveness/schema.json": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🫀️liveness/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/actor/shard-client/segmented-download/schema.json": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📤️segmented-download/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/typegen-schema.json": "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🧬️schema/🔣️.schema.json",
     "https://semio.tech/schemas/actor/original-bootstrap-port/v1": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🏛️bootstrap/📮️port/🧬️schema/🔣️.json",
     "https://semio.tech/schemas/actor/original-succession/v1": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json",
     "https://semio.tech/schemas/actor/shard-core-modules/v1": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧊️core-modules/🧬️schema/🔣️.json",

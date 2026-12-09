@@ -57,7 +57,7 @@ pub fn render(argv: &[String], env: impl Fn(&str) -> Option<String>, language: i
     let mut valid_language = true;
     while let Some(argument) = args.next() {
         let (flag, value) = option(argument);
-        if flag == "--lang" {
+        if flag == "--language" {
             let language = value.or_else(|| args.next())?;
             languages += 1;
             valid_language &= !language.is_empty() && !language.starts_with("--");

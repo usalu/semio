@@ -1,0 +1,322 @@
+{
+ "facts": [
+  "declared",
+  "protected",
+  "provisioned",
+  "marker",
+  "probe"
+ ],
+ "cases": [
+  {
+   "name": "a declaration wins over everything",
+   "facts": {
+    "declared": true,
+    "protected": true,
+    "provisioned": true,
+    "marker": "none",
+    "probe": "hung"
+   },
+   "expected": {
+    "directory": "declared",
+    "probe": false,
+    "marker": "none",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "an unprotected checkout stays",
+   "facts": {
+    "declared": false,
+    "protected": false,
+    "provisioned": true,
+    "marker": "none",
+    "probe": "hung"
+   },
+   "expected": {
+    "directory": "checkout",
+    "probe": false,
+    "marker": "none",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "an unprotected checkout ignores a fresh marker",
+   "facts": {
+    "declared": false,
+    "protected": false,
+    "provisioned": true,
+    "marker": "fresh",
+    "probe": "unprobed"
+   },
+   "expected": {
+    "directory": "checkout",
+    "probe": false,
+    "marker": "none",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "a protected checkout without state takes the default",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": false,
+    "marker": "none",
+    "probe": "unprobed"
+   },
+   "expected": {
+    "directory": "default",
+    "probe": false,
+    "marker": "none",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "a protected checkout without state ignores a hung probe",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": false,
+    "marker": "stale",
+    "probe": "hung"
+   },
+   "expected": {
+    "directory": "default",
+    "probe": false,
+    "marker": "none",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "a fresh marker takes the default without probing",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "fresh",
+    "probe": "unprobed"
+   },
+   "expected": {
+    "directory": "default",
+    "probe": false,
+    "marker": "keep",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "a fresh marker is not re-probed even when the probe would be ok",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "fresh",
+    "probe": "ok"
+   },
+   "expected": {
+    "directory": "default",
+    "probe": false,
+    "marker": "keep",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "no marker asks for the probe",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "none",
+    "probe": "unprobed"
+   },
+   "expected": {
+    "directory": "checkout",
+    "probe": true,
+    "marker": "none",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "a stale marker asks for the probe",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "stale",
+    "probe": "unprobed"
+   },
+   "expected": {
+    "directory": "checkout",
+    "probe": true,
+    "marker": "none",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "an ok probe stays in the checkout",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "none",
+    "probe": "ok"
+   },
+   "expected": {
+    "directory": "checkout",
+    "probe": false,
+    "marker": "none",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "an ok probe drops a stale marker",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "stale",
+    "probe": "ok"
+   },
+   "expected": {
+    "directory": "checkout",
+    "probe": false,
+    "marker": "clear",
+    "notice": false,
+    "fail": false
+   }
+  },
+  {
+   "name": "a hung probe takes the default, writes the marker and says so",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "none",
+    "probe": "hung"
+   },
+   "expected": {
+    "directory": "default",
+    "probe": false,
+    "marker": "write",
+    "notice": true,
+    "fail": false
+   }
+  },
+  {
+   "name": "a hung probe renews a stale marker",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "stale",
+    "probe": "hung"
+   },
+   "expected": {
+    "directory": "default",
+    "probe": false,
+    "marker": "write",
+    "notice": true,
+    "fail": false
+   }
+  },
+  {
+   "name": "a failed probe stays and fails",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "none",
+    "probe": "failed"
+   },
+   "expected": {
+    "directory": "checkout",
+    "probe": false,
+    "marker": "none",
+    "notice": false,
+    "fail": true
+   }
+  },
+  {
+   "name": "a failed probe leaves a stale marker",
+   "facts": {
+    "declared": false,
+    "protected": true,
+    "provisioned": true,
+    "marker": "stale",
+    "probe": "failed"
+   },
+   "expected": {
+    "directory": "checkout",
+    "probe": false,
+    "marker": "none",
+    "notice": false,
+    "fail": true
+   }
+  }
+ ],
+ "markers": [
+  {
+   "name": "absent",
+   "text": null,
+   "now": 1000,
+   "expected": "none"
+  },
+  {
+   "name": "just written",
+   "text": "{\"choice\":\"default\",\"checkedMilliseconds\":1000}",
+   "now": 1000,
+   "expected": "fresh"
+  },
+  {
+   "name": "exactly a day old",
+   "text": "{\"choice\":\"default\",\"checkedMilliseconds\":1000}",
+   "now": 86401000,
+   "expected": "fresh"
+  },
+  {
+   "name": "a millisecond over a day",
+   "text": "{\"choice\":\"default\",\"checkedMilliseconds\":1000}",
+   "now": 86401001,
+   "expected": "stale"
+  },
+  {
+   "name": "from the future",
+   "text": "{\"choice\":\"default\",\"checkedMilliseconds\":1000}",
+   "now": 999,
+   "expected": "stale"
+  },
+  {
+   "name": "another choice",
+   "text": "{\"choice\":\"checkout\",\"checkedMilliseconds\":1000}",
+   "now": 1000,
+   "expected": "stale"
+  },
+  {
+   "name": "no timestamp",
+   "text": "{\"choice\":\"default\"}",
+   "now": 1000,
+   "expected": "stale"
+  },
+  {
+   "name": "not json",
+   "text": "{",
+   "now": 1000,
+   "expected": "stale"
+  },
+  {
+   "name": "null",
+   "text": "null",
+   "now": 1000,
+   "expected": "stale"
+  }
+ ]
+}

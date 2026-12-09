@@ -1,0 +1,12 @@
+{
+  "description": "Turn reserve law: a phase that runs before a later phase must not be able to starve it of the turn's non-fungible currencies. The retained items, the release bytes and the one payload page grant per turn are all held for the later phase while the reserve is taken, and all are handed to it on release; the release hold is at most half of what the turn has left, so the earlier phase keeps a share it can retire an indivisible backing with. Language-neutral model: `turn_items` retained items, `turn_release` release bytes and one page grant per turn, an earlier phase that spends `earlier_items` items and `earlier_release` release bytes and takes the page when `earlier_takes_page`, a reserve of `reserve` items and `reserve_release` release bytes taken before it and released after it.",
+  "turn_items": 64,
+  "turn_release": 65536,
+  "cases": [
+    { "name": "the earlier phase spends everything and takes the page", "reserve": 11, "reserve_release": 32768, "earlier_items": 64, "earlier_release": 65536, "earlier_takes_page": true,  "earlier_spent": 53, "earlier_release_spent": 32768, "later_items": 11, "later_release": 32768, "later_page_free": true },
+    { "name": "the earlier phase spends little and takes the page",     "reserve": 11, "reserve_release": 32768, "earlier_items": 4,  "earlier_release": 1000,  "earlier_takes_page": true,  "earlier_spent": 4,  "earlier_release_spent": 1000,  "later_items": 60, "later_release": 64536, "later_page_free": true },
+    { "name": "the earlier phase leaves the page alone",               "reserve": 11, "reserve_release": 32768, "earlier_items": 64, "earlier_release": 65536, "earlier_takes_page": false, "earlier_spent": 53, "earlier_release_spent": 32768, "later_items": 11, "later_release": 32768, "later_page_free": true },
+    { "name": "a reserve beyond the turn still leaves the earlier phase its one item and half the release", "reserve": 100, "reserve_release": 60000, "earlier_items": 64, "earlier_release": 65536, "earlier_takes_page": true, "earlier_spent": 1, "earlier_release_spent": 32768, "later_items": 63, "later_release": 32768, "later_page_free": true },
+    { "name": "no reserve (idle instance): the earlier phase keeps the whole turn and the page", "reserve": 0, "reserve_release": 0, "earlier_items": 64, "earlier_release": 65536, "earlier_takes_page": true, "earlier_spent": 64, "earlier_release_spent": 65536, "later_items": 0, "later_release": 0, "later_page_free": false }
+  ]
+}

@@ -1,0 +1,343 @@
+[
+ {
+  "name": "checkout stages existing and new files with base hashes",
+  "files": {
+   "a/x.ts": "alpha\n",
+   "b.txt": "beta",
+   "dir/inner.txt": "i"
+  },
+  "steps": [
+   {
+    "op": "checkout",
+    "paths": [
+     "a/x.ts",
+     "new.ts"
+    ],
+    "lane": "agent",
+    "title": "First",
+    "rows": [
+     {
+      "path": "a/x.ts",
+      "state": "existing"
+     },
+     {
+      "path": "new.ts",
+      "state": "new"
+     }
+    ],
+    "result": "ok",
+    "lines": {
+     "en": [
+      "staged copy of a/x.ts",
+      "new file new.ts (edit it in the staged tree)"
+     ],
+     "de": [
+      "Arbeitskopie von a/x.ts angelegt",
+      "neue Datei new.ts (im vorbereiteten Baum bearbeiten)"
+     ]
+    },
+    "stage": "{\n \"version\": 1,\n \"id\": \"stage-dir\",\n \"lane\": \"agent\",\n \"title\": \"First\",\n \"bases\": {\n  \"a/x.ts\": \"b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060\",\n  \"new.ts\": null\n },\n \"deletes\": []\n}",
+    "tree": {
+     "a/x.ts": "alpha\n"
+    },
+    "base": {
+     "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060": "alpha\n"
+    }
+   },
+   {
+    "op": "checkout",
+    "paths": [
+     "b.txt"
+    ],
+    "lane": "",
+    "title": "",
+    "rows": [
+     {
+      "path": "b.txt",
+      "state": "existing"
+     }
+    ],
+    "result": "ok",
+    "lines": {
+     "en": [
+      "staged copy of b.txt"
+     ],
+     "de": [
+      "Arbeitskopie von b.txt angelegt"
+     ]
+    },
+    "stage": "{\n \"version\": 1,\n \"id\": \"stage-dir\",\n \"lane\": \"agent\",\n \"title\": \"First\",\n \"bases\": {\n  \"a/x.ts\": \"b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060\",\n  \"new.ts\": null,\n  \"b.txt\": \"f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753\"\n },\n \"deletes\": []\n}",
+    "tree": {
+     "a/x.ts": "alpha\n",
+     "b.txt": "beta"
+    },
+    "base": {
+     "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753": "beta",
+     "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060": "alpha\n"
+    }
+   },
+   {
+    "op": "checkout",
+    "paths": [
+     "a/x.ts"
+    ],
+    "lane": "other",
+    "title": "",
+    "rows": [
+     {
+      "path": "a/x.ts",
+      "state": "existing"
+     }
+    ],
+    "result": "ok",
+    "lines": {
+     "en": [
+      "staged copy of a/x.ts"
+     ],
+     "de": [
+      "Arbeitskopie von a/x.ts angelegt"
+     ]
+    },
+    "stage": "{\n \"version\": 1,\n \"id\": \"stage-dir\",\n \"lane\": \"other\",\n \"title\": \"First\",\n \"bases\": {\n  \"a/x.ts\": \"b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060\",\n  \"new.ts\": null,\n  \"b.txt\": \"f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753\"\n },\n \"deletes\": []\n}",
+    "tree": {
+     "a/x.ts": "alpha\n",
+     "b.txt": "beta"
+    },
+    "base": {
+     "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753": "beta",
+     "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060": "alpha\n"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete stages the base and drops the staged copy, checkout takes it back",
+  "files": {
+   "a/x.ts": "alpha\n",
+   "c.ts": "gamma"
+  },
+  "steps": [
+   {
+    "op": "checkout",
+    "paths": [
+     "c.ts"
+    ],
+    "lane": "agent",
+    "title": "T",
+    "rows": [
+     {
+      "path": "c.ts",
+      "state": "existing"
+     }
+    ],
+    "result": "ok",
+    "lines": {
+     "en": [
+      "staged copy of c.ts"
+     ],
+     "de": [
+      "Arbeitskopie von c.ts angelegt"
+     ]
+    },
+    "stage": "{\n \"version\": 1,\n \"id\": \"stage-dir\",\n \"lane\": \"agent\",\n \"title\": \"T\",\n \"bases\": {\n  \"c.ts\": \"be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67\"\n },\n \"deletes\": []\n}",
+    "tree": {
+     "c.ts": "gamma"
+    },
+    "base": {
+     "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67": "gamma"
+    }
+   },
+   {
+    "op": "delete",
+    "paths": [
+     "a/x.ts",
+     "c.ts"
+    ],
+    "result": "ok",
+    "lines": {
+     "en": [
+      "a/x.ts will be deleted",
+      "c.ts will be deleted"
+     ],
+     "de": [
+      "a/x.ts wird gelöscht",
+      "c.ts wird gelöscht"
+     ]
+    },
+    "stage": "{\n \"version\": 1,\n \"id\": \"stage-dir\",\n \"lane\": \"agent\",\n \"title\": \"T\",\n \"bases\": {\n  \"c.ts\": \"be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67\",\n  \"a/x.ts\": \"b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060\"\n },\n \"deletes\": [\n  \"a/x.ts\",\n  \"c.ts\"\n ]\n}",
+    "tree": {},
+    "base": {
+     "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67": "gamma",
+     "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060": "alpha\n"
+    }
+   },
+   {
+    "op": "checkout",
+    "paths": [
+     "c.ts"
+    ],
+    "lane": "agent",
+    "title": "",
+    "rows": [
+     {
+      "path": "c.ts",
+      "state": "existing"
+     }
+    ],
+    "result": "ok",
+    "lines": {
+     "en": [
+      "staged copy of c.ts"
+     ],
+     "de": [
+      "Arbeitskopie von c.ts angelegt"
+     ]
+    },
+    "stage": "{\n \"version\": 1,\n \"id\": \"stage-dir\",\n \"lane\": \"agent\",\n \"title\": \"T\",\n \"bases\": {\n  \"c.ts\": \"be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67\",\n  \"a/x.ts\": \"b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060\"\n },\n \"deletes\": [\n  \"a/x.ts\"\n ]\n}",
+    "tree": {
+     "c.ts": "gamma"
+    },
+    "base": {
+     "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67": "gamma",
+     "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060": "alpha\n"
+    }
+   }
+  ]
+ },
+ {
+  "name": "delete without a stage starts one and refuses a missing file",
+  "files": {
+   "z.ts": "zed"
+  },
+  "steps": [
+   {
+    "op": "delete",
+    "paths": [
+     "z.ts"
+    ],
+    "result": "ok",
+    "lines": {
+     "en": [
+      "z.ts will be deleted"
+     ],
+     "de": [
+      "z.ts wird gelöscht"
+     ]
+    },
+    "stage": "{\n \"version\": 1,\n \"id\": \"stage-dir\",\n \"lane\": \"agent\",\n \"title\": \"\",\n \"bases\": {\n  \"z.ts\": \"ae8f5080a348fbfeb2c776957979728034cdf3eee0160c8667ee66daa8440a48\"\n },\n \"deletes\": [\n  \"z.ts\"\n ]\n}",
+    "tree": {},
+    "base": {
+     "ae8f5080a348fbfeb2c776957979728034cdf3eee0160c8667ee66daa8440a48": "zed"
+    }
+   },
+   {
+    "op": "delete",
+    "paths": [
+     "gone.ts"
+    ],
+    "result": "refused",
+    "key": "land.base.gone",
+    "values": {
+     "path": "gone.ts"
+    },
+    "messages": {
+     "en": "gone.ts was staged but is gone from the live tree",
+     "de": "gone.ts wurde vorbereitet, fehlt aber inzwischen im Live-Baum"
+    },
+    "stage": "{\n \"version\": 1,\n \"id\": \"stage-dir\",\n \"lane\": \"agent\",\n \"title\": \"\",\n \"bases\": {\n  \"z.ts\": \"ae8f5080a348fbfeb2c776957979728034cdf3eee0160c8667ee66daa8440a48\"\n },\n \"deletes\": [\n  \"z.ts\"\n ]\n}",
+    "tree": {},
+    "base": {
+     "ae8f5080a348fbfeb2c776957979728034cdf3eee0160c8667ee66daa8440a48": "zed"
+    }
+   }
+  ]
+ },
+ {
+  "name": "refusals name the offending path",
+  "files": {
+   "d/e.txt": "e"
+  },
+  "steps": [
+   {
+    "op": "checkout",
+    "paths": [
+     "../outside.txt"
+    ],
+    "lane": "agent",
+    "title": "",
+    "result": "refused",
+    "key": "land.path.outside",
+    "values": {
+     "path": "../outside.txt"
+    },
+    "messages": {
+     "en": "Path is outside the checkout: ../outside.txt",
+     "de": "Pfad liegt außerhalb des Checkouts: ../outside.txt"
+    },
+    "stage": null,
+    "tree": {},
+    "base": {}
+   },
+   {
+    "op": "checkout",
+    "paths": [
+     "node_modules/x.js"
+    ],
+    "lane": "agent",
+    "title": "",
+    "result": "refused",
+    "key": "land.path.segment",
+    "values": {
+     "path": "node_modules/x.js"
+    },
+    "messages": {
+     "en": "Path is in a protected folder: node_modules/x.js",
+     "de": "Pfad liegt in einem geschützten Ordner: node_modules/x.js"
+    },
+    "stage": null,
+    "tree": {},
+    "base": {}
+   },
+   {
+    "op": "checkout",
+    "paths": [
+     "d"
+    ],
+    "lane": "agent",
+    "title": "",
+    "result": "refused",
+    "key": "land.path.kind",
+    "values": {
+     "path": "d"
+    },
+    "messages": {
+     "en": "Not a regular file: d",
+     "de": "Keine reguläre Datei: d"
+    },
+    "stage": null,
+    "tree": {},
+    "base": {}
+   },
+   {
+    "op": "checkout",
+    "paths": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "lane": "agent",
+    "title": "",
+    "result": "refused",
+    "key": "land.path.long",
+    "values": {
+     "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "messages": {
+     "en": "Path is longer than the allowed path length: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "de": "Pfad ist länger als die erlaubte Pfadlänge: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "stage": null,
+    "tree": {},
+    "base": {}
+   }
+  ]
+ }
+]

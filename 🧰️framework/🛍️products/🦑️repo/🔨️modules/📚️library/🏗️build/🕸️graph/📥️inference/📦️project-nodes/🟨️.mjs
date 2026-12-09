@@ -49,6 +49,7 @@ import {isForeignFailureV1,isOwnerFailureV1,ownerFailureOfReplyV1,ownerFailureRe
 import { assertNotReadParentV1, readParentObservedCountsV1, withReadParentScopeV1, withTakeLookScopeV1 } from "../../../../🏗️build/👁️observation/🚧️read-parent/🟨️.mjs";
 import { createLookQueueV1 } from "./🔭️look-queue/🟨️.mjs";
 import { keepTakenThenReleaseV1 } from "./♻️taken-memo/🟨️.mjs";
+import { createLazyProjectsV1 } from "../../../🪶️bounded/💤️lazy-projects/🟨️.mjs";
 import { ownerSourceFailureV1, replicaUnsettledV1 } from "./🚧️source-failure/🟨️.mjs";
 /** 🧹️ Reads the compile output a generator produced for a path; made outside the function that builds a cache so the cache, which lives for the whole read, holds the workspace, contracts and context and not the scope of the read around it (its options, the observations of the wave).
  * @see ../../../🧠️memory/🧽️settle/🔭️heap-profile/🟨️.mjs the profile that named the retention */
@@ -104,7 +105,7 @@ export function setAsideOverrunV1({ error, never, alone, recorder, factor, say }
   if (error?.code !== "graph.farm-overrun") return false;
   never.add(error.project); alone.add(error.project);
   try { recorder?.record({ key: error.project, kind: "project", takenBytes: Math.round(error.megabytes * 1048576 / factor), seconds: 0, stopped: true }); } catch {}
-  say(language => OVERRUN_ASIDE_V1[language === "de" ? "de" : "en"].replace("{name}", error.project).replace("{megabytes}", error.megabytes).replace("{cap}", error.capMegabytes));
+  say(language => OVERRUN_ASIDE_V1[language].replace("{name}", error.project).replace("{megabytes}", error.megabytes).replace("{cap}", error.capMegabytes));
   return true;
 }
 
@@ -318,7 +319,7 @@ export function useGeneratorContractsV1(workspaceRoot, contracts) { if (contract
 registerGlobalFactV1(GENERATOR_CONTRACTS_FACT_V1, (workspaceRoot, segments, fact) => {
   let contracts = readContractsV1.get(workspaceRoot);
   if (contracts === undefined) {
-    const path = join(workspaceRoot, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json"), status = statSync(path), stamp = status.size + ":" + status.mtimeMs, held = taxonomyContractsV1.get(workspaceRoot);
+    const path = join(workspaceRoot, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json"), status = rawStatSync(path), stamp = status.size + ":" + status.mtimeMs, held = taxonomyContractsV1.get(workspaceRoot);
     if (held?.stamp !== stamp) taxonomyContractsV1.set(workspaceRoot, { stamp, contracts: projectGeneratorContractsV1(workspaceRoot) });
     contracts = taxonomyContractsV1.get(workspaceRoot).contracts;
   }
@@ -740,7 +741,7 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
     catch (error) { if (error?.code !== "BUILD_SOURCE_UNPARSEABLE") throw error; unavailable.set(root, unavailableProjectV1(root, undefined, workspaceRoot, error)); continue; }
     if (!manifest.package?.name) continue;
     const name = manifest.package.name;
-    if (rootsByName.has(name)) throw new Error(`Duplicate Build project ${name}: ${rootsByName.get(name)} and ${root}`);
+    if (rootsByName.has(name)) throw refuseBuildV1("invalid","graph.duplicate-build-project-and",{name:String(name),get:String(rootsByName.get(name)),root:String(root)});
     rootsByName.set(name, root);
     if (!wanted(root)) { results.push([configFile, { projects: { [name]: { name, root, projectType: "library", targets: {} } } }]); if (ahead(root)) aheadCargo.push({ name, root }); continue; }
     const build = async () => {
@@ -758,6 +759,7 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
   const jobs=results.flatMap(([,result])=>Object.entries(result.projects).map(([name,json])=>({result,name,json}))).filter(job=>wanted(job.json.root));const aheadJobs=[];let aheadBuilt=false;const buildAheadV1=async()=>{if(aheadBuilt||aheadRoots===undefined)return;aheadBuilt=true;const cargoRoots=new Set(aheadCargo.map(row=>row.root));for(const [,result] of results)for(const [name,json] of Object.entries(result.projects))if(ahead(json.root)&&!cargoRoots.has(json.root))aheadJobs.push({name,json});const began=performance.now();for(const {name,root} of aheadCargo){if(performance.now()-began>AHEAD_BUILD_MS_V1)break;let stamp="-";try{const status=rawStatSync(join(workspaceRoot,root,"Cargo.toml"));stamp=status.mtimeMs+":"+status.size;}catch{}const key=[workspaceRoot,root,commandRevision,stamp].join("\0");let job=aheadMemoV1.get(key);if(job===undefined){try{const targets=await cargoTargets(root,workspaceRoot,commandInputs,scripts);job={name,json:{name,root,projectType:"library",tags:["language:cargo","discovery:manifest"],targets:{...targets,...componentBuildTargets(root,workspaceRoot),...playgroundSiteTargetsForAdmissionV1(root,playgroundCatalog,workspaceRoot,context.registry,undefined)}}};}catch{continue;}aheadMemoV1.set(key,job);}aheadJobs.push(job);}};let projectIndex=0,cursor=0,stopped=false,stalled=false,takeScope,released;const deferred=new Set();const missed=new Set();const taken=new Set(),inflight=new Map(),ledger=createTakeLedgerV1(jobs.length),adopt=createAdoptCountersV1(),listedNames=createHotNamesV1({read:()=>fleetPublishedNamesV1(process.env.SEMIO_FLEET_STORE_ROOT,Date.now(),TAKE_POLICY_V1,{registryDigest,commandRevision,late}),counters:adopt}),resolved=new Promise(resolve=>{released=resolve;});
   const lookPhases={authority:0,observe:0,refs:0,rows:0},lap=(key,milliseconds)=>{lookPhases[key]+=milliseconds;};
   const takenMemo=late?undefined:context.takenMemo,memoContext=takenMemo===undefined?"":createHash("sha256").update(serialize([registryDigest,commandRevision,late,[...projectsByRoot],componentRoots,contracts])).digest("hex"),memoKeyOf=job=>createHash("sha256").update(memoContext+"\0"+JSON.stringify(job.json)+"\0"+JSON.stringify(options?.ownerAdmission?ownerAdmissionOfV1(options.ownerAdmission,job):null)).digest("hex");
+  const lazyProjects=createLazyProjectsV1();
   const inferProject=async({result,name,json},away=work=>work(),withdraw=waveSignal)=>{
     const memoKey=takenMemo===undefined?undefined:memoKeyOf({name,json});
     if(options?.ownerAdmission?.generatedDependencies?.[name])json=withOwnerGeneratedDependenciesV1(json,options.ownerAdmission.generatedDependencies[name],workspaceRoot);
@@ -780,6 +782,7 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
     if(result.projects[name].unavailable){letGo();unavailable.set(root,result.projects[name].unavailable);delete result.projects[name];return;}
     result.projects[name].targets={...inactive,...result.projects[name].targets};noteProjectSizeV1(name,result.projects[name]);
     keepTakenThenReleaseV1({memo:takenMemo,name,key:memoKey,project:result.projects[name],read:()=>projectInferenceObservationsV1(cachePath),release:letGo});
+    lazyProjects.release(result.projects,name);
   };
   const phases=context.invocation?createGraphPhaseClockV1({publish:async resource=>{context.invocation.control.signal.throwIfAborted();await context.invocation.control.publish({owner:context.invocation.policy.owner,command:"build:projects",stage:"running",activity:{resource,mode:"shared",elapsedMs:0}});},write:writeGraphPhaseRowV1}):undefined;let finished=0;
   await phases?.begin("inference",jobs.length);
@@ -819,7 +822,7 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
   const ticker=phases?setInterval(()=>{Promise.resolve(publishRunning()).catch(()=>{});},RUNNING_TICK_MS):undefined;ticker?.unref?.();
   const staleRowsSeen=new Set(),staleOwnerRowV1=(name,row,taking)=>{const key=[name,row.kind,row.path,row.recorded].join("\0");if(staleRowsSeen.has(key)||staleRowsSeen.size>=400)return;staleRowsSeen.add(key);if(taking)adopt.staleRow(row.kind);takeSay(language=>ledger.staleRowLine(language,name,row));try{process.stderr.write("[graph-stale] "+JSON.stringify(staleRowEventV1(name,taking?"take":"infer",row,ledger))+"\n");}catch{}};
   const takeSay=text=>{try{for(const language of selectGraphMemoryLanguagesV1(process.env))process.stderr.write("[owners] "+text(language)+"\n");}catch{}};
-  const byName=new Map(jobs.map(job=>[job.name,job])),lookProject=inferProject,takeAway=Object.assign(()=>{throw Object.assign(Error("not stored here or in the fleet cache"),{code:"BUILD_TAKE_MISS"});},{take:true});let poll=Promise.resolve();
+  const byName=new Map(jobs.map(job=>[job.name,job])),lookProject=inferProject,takeAway=Object.assign(()=>{throw Object.assign(refuseBuildV1("invalid","graph.not-stored-here-or-in-the-fleet"),{code:"BUILD_TAKE_MISS"});},{take:true});let poll=Promise.resolve();
   const lookQueue=farm===undefined||options?.ownerAdmission?undefined:createLookQueueV1({farm,jobOf:name=>{const job=byName.get(name);return{name,root:job.json.root,json:job.json,cacheKey:ownerCacheKeyV1(job.json.root),cachePath:ownerCachePathV1(workspaceRoot,job.json.root)};},shared:()=>({globals:{registryDigest,commandRevision,late},closureStore:closureStoreDirectoryV1(workspaceRoot),verdicts:closureVerdictScopeV1(),refs:late&&options?.rowLog!==undefined&&closureVerdictScopeV1()!==undefined}),refuse:(name,reason)=>farmJobRefusedV1(name,byName.get(name)?.json.root,"the look ("+reason+")"),say:text=>takeSay(text)});
   farm?.onReady(()=>lookQueue?.kick());
   const looks={count:0,milliseconds:0,maximum:0,buckets:[0,0,0,0]},lookActive=new Map(),lookSlowest=[];
@@ -879,7 +882,7 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
     if(pending.length===0||stopped)return;
     if(takeScope===undefined||ownerPool===undefined)throw refuseHeavy(pending.map(job=>job.name));
     ownerPool.miss(Number.MAX_SAFE_INTEGER);
-    const fleetStore=process.env.SEMIO_FLEET_STORE_ROOT,askUnits=pending.map(job=>({name:job.name,kind:ownerKindV1(job.json,workspaceRoot),expectedMilliseconds:OWNER_SLOW_SECONDS_V1*2000,megabytes:Math.max(1,enforcement.known?.(job.name)??Math.round(enforcement.soloLimitBytes()/1048576*enforcement.cost.ownerCostPolicyV1.footprintFactor)+1),...options?.ownerAdmission?{admission:ownerAdmissionOfV1(options.ownerAdmission,job)}:{},json:job.json})),need=Math.max(0,...askUnits.map(unit=>unit.megabytes)),seeFleet=()=>ownerPoolReadFleetV1(fleetStore),seeProducers=()=>ownerPoolProducersV1(seeFleet(),need,Date.now()),storeNote=language=>{const text=fleetStore===undefined?undefined:storeGateV1.text(fleetStore);return text===undefined?"":" ("+text[language==="de"?"de":"en"]+")";};
+    const fleetStore=process.env.SEMIO_FLEET_STORE_ROOT,askUnits=pending.map(job=>({name:job.name,kind:ownerKindV1(job.json,workspaceRoot),expectedMilliseconds:OWNER_SLOW_SECONDS_V1*2000,megabytes:Math.max(1,enforcement.known?.(job.name)??Math.round(enforcement.soloLimitBytes()/1048576*enforcement.cost.ownerCostPolicyV1.footprintFactor)+1),...options?.ownerAdmission?{admission:ownerAdmissionOfV1(options.ownerAdmission,job)}:{},json:job.json})),need=Math.max(0,...askUnits.map(unit=>unit.megabytes)),seeFleet=()=>ownerPoolReadFleetV1(fleetStore),seeProducers=()=>ownerPoolProducersV1(seeFleet(),need,Date.now()),storeNote=language=>{const text=fleetStore===undefined?undefined:storeGateV1.text(fleetStore);return text===undefined?"":" ("+text[language]+")";};
     await storeGateV1.settle(fleetStore);
     if(seeFleet().length>0&&seeProducers().length===0){const why=ownerPoolNoProducerTextV1(seeFleet(),need,Date.now());takeSay(()=>why);throw refuseHeavy(pending.map(job=>job.name),why);}
     await ownerPool.ask(askUnits).catch(()=>false);
@@ -888,10 +891,10 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
     const left=await sliceReadStepV1("heavy-wait",()=>wantedModule.awaitWantedV1({projects:names,signal:waveSignal,policy:{...wantedModule.wantedPolicyV1,waitMilliseconds:wantedModule.wantedPolicyV1.heavyWaitMilliseconds},
       take:async name=>{const outcome=await look(byName.get(name));if(outcome==="present"||outcome==="fetched"){ledger.mark(name,outcome==="fetched"?"fetched":"present");finished++;countedNames.add(name);return true;}return false;},
       alive:()=>sign()+Math.max(0,...seeProducers().map(row=>row.updatedMs)),progressSign:()=>heavyProgressSignV1(names,taken),renew:async()=>{await storeGateV1.settle(fleetStore);ownerPool.miss(Number.MAX_SAFE_INTEGER);await ownerPool.ask(askUnits,true).catch(()=>false);},end:cause=>{ended=cause;},
-      progress:({arrived,wanted})=>takeSay(language=>HEAVY_WAIT_V1[language==="de"?"de":"en"].replace("{arrived}",arrived).replace("{wanted}",wanted).replace("{names}",names.filter(name=>!taken.has(name)).slice(0,3).join(", ")).replace("{megabytes}",Math.max(0,...names.map(name=>enforcement.known?.(name)??0))).replace("{produced}",Object.keys(fleetPort?.producers?.()??{}).length)+storeNote(language))}),{names:names.slice(0,3).join(", ")});
+      progress:({arrived,wanted})=>takeSay(language=>HEAVY_WAIT_V1[language].replace("{arrived}",arrived).replace("{wanted}",wanted).replace("{names}",names.filter(name=>!taken.has(name)).slice(0,3).join(", ")).replace("{megabytes}",Math.max(0,...names.map(name=>enforcement.known?.(name)??0))).replace("{produced}",Object.keys(fleetPort?.producers?.()??{}).length)+storeNote(language))}),{names:names.slice(0,3).join(", ")});
     const again=heavyRetryNamesV1(left,retriedAlone);
-    if(again.length>0){retriedAlone=true;takeSay(language=>HEAVY_RETRY_V1[language==="de"?"de":"en"].replace("{count}",again.length).replace("{names}",again.slice(0,3).join(", ")));for(const name of again){never.delete(name);const job=byName.get(name);if(job!==undefined)jobs.push(job);}await loop(Infinity);const rest=again.filter(name=>never.has(name)&&!["present","fetched","inferred"].includes(ledger.state(name)));if(rest.length>0){takeSay(language=>HEAVY_ENDED_V1[language==="de"?"de":"en"].replace("{count}",rest.length).replace("{cause}",String(ended)));throw refuseHeavy(rest);}return;}
-    if(left.length>0){takeSay(language=>HEAVY_ENDED_V1[language==="de"?"de":"en"].replace("{count}",left.length).replace("{cause}",String(ended)));throw refuseHeavy(left);}
+    if(again.length>0){retriedAlone=true;takeSay(language=>HEAVY_RETRY_V1[language].replace("{count}",again.length).replace("{names}",again.slice(0,3).join(", ")));for(const name of again){never.delete(name);const job=byName.get(name);if(job!==undefined)jobs.push(job);}await loop(Infinity);const rest=again.filter(name=>never.has(name)&&!["present","fetched","inferred"].includes(ledger.state(name)));if(rest.length>0){takeSay(language=>HEAVY_ENDED_V1[language].replace("{count}",rest.length).replace("{cause}",String(ended)));throw refuseHeavy(rest);}return;}
+    if(left.length>0){takeSay(language=>HEAVY_ENDED_V1[language].replace("{count}",left.length).replace("{cause}",String(ended)));throw refuseHeavy(left);}
   };
   const largestOf=holder=>Object.entries(holder??{}).flatMap(([key,value])=>value instanceof Map||value instanceof Set?[[key,value.size]]:value!==null&&typeof value==="object"&&!Array.isArray(value)?Object.entries(value).filter(([,inner])=>inner instanceof Map||inner instanceof Set).map(([inner,collection])=>[key+"."+inner,collection.size]):[]).sort((a,b)=>b[1]-a[1]).slice(0,10);
   let jobsBytes;const collectionsOff=registerSliceCollectionsV1("owners",()=>{const all=results.flatMap(([,row])=>Object.values(row.projects));jobsBytes??=jobs.reduce((sum,job)=>sum+JSON.stringify(job.json).length,0);return[{name:"owners:results.projects",entries:all.length,sample:()=>all.slice(0,16)},{name:"owners:jobs (real JSON)",entries:jobs.length,bytes:jobsBytes},{name:"owners:resolvedProjects (real JSON of "+projectSizesV1.count+" finished: "+projectSizesV1.top.map(row=>row.name.split("/").pop()+" "+row.bytes).join(", ")+")",entries:projectSizesV1.count,bytes:projectSizesV1.bytes},describeCollectionV1("owners:jobs",jobs),describeCollectionV1("owners:taken",taken),describeCollectionV1("owners:inflight",inflight),describeCollectionV1("owners:missed",missed),describeCollectionV1("owners:rowCounts",rowCounts),describeCollectionV1("owners:never",never),describeCollectionV1("owners:alone",alone),describeCollectionV1("owners:stages",stagesV1)];});

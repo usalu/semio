@@ -17,6 +17,6 @@ export function ownerRecordsPresentV1(directory, roots) {
 
 /** 💬️ The one line that tells a reader how many owner records are present, in the given language (English or German). */
 export function ownerRecordsPresentTextV1(language, census) {
-  const row = TEXTS[language === "de" ? "de" : "en"];
+  const row = TEXTS[language];
   return row.present.replace("{present}", String(census.present.size)).replace("{total}", String(census.total)).replace("{missing}", String(census.total - census.present.size));
 }

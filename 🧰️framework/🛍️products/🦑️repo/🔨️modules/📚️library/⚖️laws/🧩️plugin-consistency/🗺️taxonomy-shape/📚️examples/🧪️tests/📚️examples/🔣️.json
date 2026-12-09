@@ -27,7 +27,8 @@
    "files": {
     "✏️s/🔌️plugins/🔭️alpha/📚️examples/x": [],
     "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🦀️.rs": [],
-    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️b/📚️examples/🎬️ok/🦀️.rs": []
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️b/📚️examples/🎬️ok/🦀️.rs": [],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🧬️schema/🔣️.json": []
    },
    "expect": [
     [
@@ -255,7 +256,8 @@
    "id": "non-plugin-owner-reports-at-low-priority",
    "rule": "policySemioArtifactExamplesBreaches",
    "files": {
-    "🧰️framework/🔨️modules/🔸️o/🗿️artifacts/🔸️a/🦀️.rs": []
+    "🧰️framework/🔨️modules/🔸️o/🗿️artifacts/🔸️a/🦀️.rs": [],
+    "🧰️framework/🔨️modules/🔸️o/🗿️artifacts/🔸️a/🧬️schema/🔣️.json": []
    },
    "expect": [
     [
@@ -319,6 +321,309 @@
      "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
      "pluginId": "alpha"
     }
+   ]
+  },
+  {
+   "id": "owner-below-the-plugin-root-may-own-examples",
+   "rule": "policySemioArtifactExamplesBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🖼️assets/data.json": [
+     "{}"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🧪️tests/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🧪️tests/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🦀️.rs": []
+   },
+   "expect": [],
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any",
+     "pluginId": "alpha"
+    },
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
+     "pluginId": "alpha"
+    }
+   ]
+  },
+  {
+   "id": "owner-below-the-plugin-root-is-not-a-container",
+   "rule": "policySemioArtifactExamplesBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/note.txt": [
+     "x"
+    ]
+   },
+   "expect": [],
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any",
+     "pluginId": "alpha"
+    }
+   ]
+  },
+  {
+   "id": "subset-examples-satisfy-an-artifact",
+   "rule": "policySemioArtifactExamplesBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🖼️assets/data.json": [
+     "{}"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🧪️tests/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🧪️tests/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️b/🏅️standards/🔖️1/🪆️subsets/✳️any/🦀️.rs": [],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️c/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️bare/🦀️.rs": [],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️b/🧬️schema/🔣️.json": []
+   },
+   "expect": [
+    [
+     "semio-examples-missing-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️b/📚️examples",
+     "taxonomy/semio-examples",
+     "medium",
+     0
+    ]
+   ],
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
+     "pluginId": "alpha"
+    }
+   ]
+  },
+  {
+   "id": "test-leaves-may-sit-in-a-test-kind-directory",
+   "rule": "policySemioArtifactExamplesBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️kind/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️kind/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️kind/🖼️assets/data.json": [
+     "{}"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️kind/🧪️tests/🧩️example/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️kind/🧪️tests/🧩️example/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️bare/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️bare/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️bare/🖼️assets/data.json": [
+     "{}"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️bare/🧪️tests/🧩️example/🦀️.rs": [
+     "//"
+    ]
+   },
+   "expect": [
+    [
+     "semio-examples-test-ts-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️bare",
+     "taxonomy/semio-examples",
+     "medium",
+     0
+    ]
+   ],
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
+     "pluginId": "alpha"
+    }
+   ]
+  },
+  {
+   "id": "crate-and-shared-test-directories-are-not-units",
+   "rule": "policySemioArtifactExamplesBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️ok/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️ok/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️ok/🖼️assets/data.json": [
+     "{}"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️ok/🧪️tests/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🎬️ok/🧪️tests/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/📦️packages/🦀️rust/Cargo.toml": [
+     "[package]"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🧪️tests/🦀️.rs": [
+     "//"
+    ]
+   },
+   "expect": [],
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
+     "pluginId": "alpha"
+    }
+   ]
+  },
+  {
+   "id": "only-crate-and-shared-test-directories-leave-no-unit",
+   "rule": "policySemioArtifactExamplesBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/📦️packages/🦀️rust/Cargo.toml": [
+     "[package]"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🧪️tests/🦀️.rs": [
+     "//"
+    ]
+   },
+   "expect": [
+    [
+     "semio-examples-empty-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples",
+     "taxonomy/semio-examples",
+     "medium",
+     0
+    ]
+   ],
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
+     "pluginId": "alpha"
+    }
+   ]
+  },
+  {
+   "id": "artifact-examples-beside-subset-examples-are-a-catalog",
+   "rule": "policySemioArtifactExamplesBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🖼️assets/data.json": [
+     "{}"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🧪️tests/🦀️.rs": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️ok/🧪️tests/🟦️.ts": [
+     "//"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/🛂️manifest.json": [
+     "{}"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️a/📚️examples/⚙️catalog/🔣️.json": [
+     "{}"
+    ]
+   },
+   "expect": [],
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
+     "pluginId": "alpha"
+    }
+   ]
+  },
+  {
+   "id": "artifacts-without-a-schema-owe-no-example",
+   "rule": "policySemioArtifactExamplesBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️def/🦀️.rs": [],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️def/📜️artifact-definition.json": [],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️doc/🧬️schema/🔣️.json": [],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️doc/📚️examples/🎬️ok/🦀️.rs": []
+   },
+   "expect": [
+    [
+     "semio-examples-leaf-ts-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️doc/📚️examples/🎬️ok",
+     "taxonomy/semio-examples",
+     "medium",
+     0
+    ],
+    [
+     "semio-examples-assets-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️doc/📚️examples/🎬️ok",
+     "taxonomy/semio-examples",
+     "medium",
+     0
+    ],
+    [
+     "semio-examples-tests-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔸️doc/📚️examples/🎬️ok",
+     "taxonomy/semio-examples",
+     "medium",
+     0
+    ]
+   ],
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
+     "pluginId": "alpha"
+    }
+   ]
+  },
+  {
+   "id": "crate-without-an-entry-file-is-reported",
+   "rule": "policyCrateEntryBreaches",
+   "files": {},
+   "crates": [
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
+     "pluginId": "alpha",
+     "dir": "✏️s/🔌️plugins/🔭️alpha/📦️packages/🦀️rust",
+     "libRelPath": ""
+    },
+    {
+     "ownerRel": "✏️s/🔌️plugins/🔭️alpha",
+     "pluginId": "alpha",
+     "dir": "✏️s/🔌️plugins/🔭️alpha/📦️packages/🦀️rust/🎯️targets/ok",
+     "libRelPath": "✏️s/🔌️plugins/🔭️alpha/🦀️.rs"
+    },
+    {
+     "ownerRel": "🧰️framework/🧱️core",
+     "pluginId": "",
+     "dir": "🧰️framework/🧱️core/📦️packages/🦀️rust",
+     "libRelPath": ""
+    }
+   ],
+   "expect": [
+    [
+     "crate-entry-unresolved-✏️s/🔌️plugins/🔭️alpha/📦️packages/🦀️rust",
+     "taxonomy/crate-entry",
+     "high",
+     0
+    ],
+    [
+     "crate-entry-unresolved-🧰️framework/🧱️core/📦️packages/🦀️rust",
+     "taxonomy/crate-entry",
+     "low",
+     0
+    ]
    ]
   }
  ]

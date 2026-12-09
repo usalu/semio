@@ -8,10 +8,10 @@ import fixture from "./🧫️fixtures/🔣️.json";
 import "./📥️consumption/🟦️.ts";
 import "./🔒️fetch-order/🟦️.ts";
 
-test("neutral dependency acquisition preserves closed network grants and fetches the complete platform set planning reads",()=>{
+test("neutral dependency acquisition takes only the closed network grant, never the child offline argument, and fetches the complete platform set planning reads",()=>{
  const validate=new Ajv({strict:false}).compile(schema),manifest=resolve(process.cwd(),fixture.manifest);
- for(const row of fixture.cases){expect(validate(row.network)).toBe(true);expect(cargoDependencyFetchArgumentsV1(manifest,row.args,row.network)).toEqual(["fetch","--locked","--manifest-path",manifest,...row.suffix]);}
- for(const network of [undefined,{}, {offline:false,ambient:true}]){expect(validate(network)).toBe(false);expect(()=>cargoDependencyFetchArgumentsV1(manifest,[],network as any)).toThrow("network grant");}
+ for(const row of fixture.cases){expect(validate(row.network)).toBe(true);expect(cargoDependencyFetchArgumentsV1(manifest,row.network)).toEqual(["fetch","--locked","--manifest-path",manifest,...row.suffix]);}
+ for(const network of [undefined,{}, {offline:false,ambient:true}]){expect(validate(network)).toBe(false);expect(()=>cargoDependencyFetchArgumentsV1(manifest,network as any)).toThrow("network grant");}
 });
 
 test("flag views are compared per target: the guard agrees with node:util parseArgs on every fixture case",async()=>{

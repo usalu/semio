@@ -155,7 +155,7 @@ pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, absent: &dyn
         _ => return None,
     };
     let mut arguments = rules["arguments"].as_array()?.iter().map(|value| value.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
-    arguments.extend(["test".into(), "-p".into(), crate_name.to_owned()]);
+    arguments.extend(["test".into(), "--manifest-path".into(), manifest.clone(), "-p".into(), crate_name.to_owned()]);
     let kind = if let Some(target) = &selection { arguments.extend(["--test".into(), target.clone()]); "test" }
         else { arguments.push("--lib".into()); "lib" };
     Some(Some(Selection::Cargo {

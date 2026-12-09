@@ -1,46 +1,57 @@
+@capability-viz-frame-junctions
+@oracle-mathjs
+@comparison-floating-point-v1
 Feature: Frames share their borders
   Every bordered element of a page is a closed rectangle, and two neighbours share the edge between them.
 
-  Scenario Outline: A frame that directly follows another shares its edge
-    Given the junction <case> in the shared language-neutral fixture
+  @id-junction-top
+  @level-quick
+  @mode-differential
+  Scenario: A frame that directly follows another shares its edge
+    Given the junction each case in the shared language-neutral fixture
     When the second frame opens while the first frame's record is pending
     Then the glue the first frame left below itself is cancelled
     And the second frame moves up by exactly one hairline
     And the shared edge is one hairline in the neutral border colour, whatever accent either frame has
 
-    Examples:
-      | case                      |
-      | heading to heading        |
-      | heading to window         |
-      | window to window          |
-      | window to heading         |
-      | list to heading           |
-      | chapter to kind window    |
-      | heading to list           |
-      | stretched list to heading |
 
+  @id-accent-edges
+  @level-quick
+  @mode-differential
   Scenario: Only vertical edges carry an accent colour
     Given a frame with an accent colour in the shared language-neutral fixture
     When its edges are drawn
     Then its horizontal edges, shared with the sections above and below, are neutral
     And its vertical edges may carry its accent colour
 
+  @id-breakable-window
+  @level-quick
+  @mode-conformance
   Scenario: A breakable window after a heading opens without an empty paragraph
     Given a heading followed by a numbered window in the shared language-neutral fixture
     When the window is breakable and the heading forbids a break before it
     Then the window still opens on the heading's bottom edge
 
+  @id-list-opening
+  @level-quick
+  @mode-conformance
   Scenario: A list that directly follows a frame opens as a frame
     Given a heading followed by a list in the shared language-neutral fixture
     When the list opens
     Then its opening line is the heading's bottom edge
     And its first cell is padded below that line like every following cell
 
+  @id-release-record
+  @level-quick
+  @mode-conformance
   Scenario: A paragraph or authored space keeps frames apart
     Given a closed frame in the shared language-neutral fixture
     When a paragraph begins or vertical space is authored
     Then the record is released and the next frame keeps its ordinary separation
 
+  @id-heading-chips
+  @level-quick
+  @mode-conformance
   Scenario: Heading chips are in-content
     Given a heading in the shared language-neutral fixture
     When it is rendered
@@ -48,6 +59,9 @@ Feature: Frames share their borders
     And its title chip draws its right and bottom edges and its number chip its left and bottom edges
     And no rule runs below the chip row
 
+  @id-text-column
+  @level-quick
+  @mode-differential
   Scenario: The text column is a closed frame
     Given the page geometry in the shared language-neutral fixture
     When a page with running bars is shipped
@@ -57,40 +71,48 @@ Feature: Frames share their borders
     And two side borders run from the navbar rule to the footer rule
     And prose is inset from them by the window body padding while frames span the column
 
+  @id-table-break
+  @level-quick
+  @mode-conformance
   Scenario: A long table that breaks across pages stays open at the break
     Given a long table in the shared language-neutral fixture
     When it breaks across pages
     Then the rule below its last row on the page is taken back, so the row runs down to the footer rule
     And the table's real last row keeps its closing rule
 
-  Scenario Outline: A frame that ends a page closes on the footer rule
-    Given the edge sample <sample> of a window, table or list of the column in the shared language-neutral fixture
+  @id-edge-samples
+  @level-quick
+  @mode-differential
+  Scenario: A frame that ends a page closes on the footer rule
+    Given every edge sample of a window, table or list of the column in the shared language-neutral fixture
     When its bottom edge is shipped within the edge reach above the bottom of the text area
     Then the next pass keeps the edge's glue but draws no hairline, so the footer rule closes the frame
     And this holds whether the page breaks directly below it, later at a heading, or by force, and whatever anchors, writes or colour changes follow it
     And when no break follows, its bottom edge is drawn exactly where it was
     And when it ends higher on a page that is ended by force, it keeps its bottom edge
 
-    Examples:
-      | sample                               |
-      | edge on the text bottom              |
-      | edge below the text bottom           |
-      | edge just inside the reach           |
-      | edge just outside the reach          |
-      | edge higher on a page ended by force |
 
+  @id-arrangement-height
+  @level-quick
+  @mode-conformance
   Scenario: An arrangement as tall as the text area fills its page
     Given a window arrangement of the text height in the shared language-neutral fixture
     When it is placed
     Then it occupies exactly the text height
     And it is drawn one body padding taller, so its bottom edge and its tile dividers run onto the footer rule
 
+  @id-list-cells
+  @level-quick
+  @mode-differential
   Scenario: A list is split into one cell per point
     Given a list in the shared language-neutral fixture
     When it is rendered
     Then one hairline opens the list, one separates each pair of neighbouring points and one closes it
     And a page that breaks between two points drops the hairline at the break, so the cell above closes on the footer rule
 
+  @id-row-tiles
+  @level-quick
+  @mode-differential
   Scenario: Neighbouring tiles of a row or column share their border
     Given a window arrangement in the shared language-neutral fixture
     When its tiles are placed

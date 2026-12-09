@@ -8,11 +8,11 @@ use semio_framework_value::SharedUtf8;
 use semio_framework::kernel::{Effect, UiDirtyScope};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, RequestId};
 use semio_framework_value_derive::{FromValue, ToValue};
-#[cfg(test)]
+#[cfg(any(test, feature = "serde-oracle"))]
 use serde::de::Deserializer;
-#[cfg(test)]
+#[cfg(any(test, feature = "serde-oracle"))]
 use serde::ser::Serializer;
-#[cfg(test)]
+#[cfg(any(test, feature = "serde-oracle"))]
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -45,12 +45,12 @@ impl From<&str> for ChunkAddressableJson {
     fn from(value: &str) -> Self { Self(value.into()) }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "serde-oracle"))]
 impl Serialize for ChunkAddressableJson {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> { serializer.serialize_str(self) }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "serde-oracle"))]
 impl<'de> Deserialize<'de> for ChunkAddressableJson {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct Visitor;

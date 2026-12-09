@@ -177,7 +177,7 @@ pub fn ticket_owner(queued: &std::collections::HashSet<u64>, subject: &Value) ->
     let Some(pid) = subject["pid"].as_u64().filter(|pid| *pid > 0 && *pid <= u32::MAX as u64) else { return Owner::Unknown; };
     let Some(expected) = subject["start"].as_str().filter(|start| !start.is_empty()) else { return Owner::Unknown; };
     let classify=|actual:&str|{
-        if actual!=expected{Owner::Gone}else if queued.contains(&pid){Owner::Queued}else{Owner::Alive}
+        if actual!=expected{Owner::Gone}else if queued.contains(&pid){Owner::Queued}else if pid!=u64::from(std::process::id())&&process_stopped(pid){Owner::Stopped}else{Owner::Alive}
     };
     if pid==u64::from(std::process::id()){return own_start().map_or(Owner::Unknown,classify);}
     #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -189,6 +189,18 @@ pub fn ticket_owner(queued: &std::collections::HashSet<u64>, subject: &Value) ->
         }
     }
     ticket_start(pid).as_deref().map_or(Owner::Unknown,classify)
+}
+
+/// ⏸️ Whether the kernel reports the process as stopped (a Warden suspension): a stopped process cannot heartbeat, so its silence is not death.
+fn process_stopped(pid:u64)->bool{
+    #[cfg(any(target_os="macos",target_os="linux"))]
+    {
+        let locale=if cfg!(target_os="macos"){"en_US.UTF-8"}else{"C.UTF-8"};
+        Command::new("ps").env("LC_ALL",locale).args(["-o","state=","-p",&pid.to_string()]).output()
+            .is_ok_and(|output|output.status.success()&&output.stdout.trim_ascii_start().starts_with(b"T"))
+    }
+    #[cfg(not(any(target_os="macos",target_os="linux")))]
+    { let _=pid; false }
 }
 
 fn leave(directory: &Path, name: &str) { let _ = fs::remove_file(directory.join(text(&store_protocol()["queue"])).join(name)); }

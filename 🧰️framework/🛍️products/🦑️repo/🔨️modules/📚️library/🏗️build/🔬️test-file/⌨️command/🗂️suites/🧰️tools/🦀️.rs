@@ -2,25 +2,23 @@
 
 use super::super::{metadata, Value, Workspace};
 use std::collections::HashSet;
+use semio_framework_hash::sha256_hex;
 use std::sync::LazyLock;
 
 const PROTOCOL_PATH: &str = "🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🔣️.json";
 const REGISTRY_PATH: &str = "🧰️framework/🔨️modules/🏃️process/🧰️tools/🔣️.json";
 const PROTOCOL_SOURCE: &str = include_str!("../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🔣️.json");
-const REGISTRY_SOURCE: &str = include_str!("../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🔣️.json");
+const REGISTRY_RUNTIME: &str = include_str!("../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🗜️runtime/🔣️.json");
 static USAGE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(PROTOCOL_SOURCE).expect("test tool policy"));
-static PYTHON_REGISTERED: LazyLock<bool> = LazyLock::new(|| {
-    let registry: Value = serde_json::from_str(REGISTRY_SOURCE).expect("tool registry");
-    registry["tools"].as_array().is_some_and(|tools| tools.iter().any(|tool| tool["id"] == "python"))
-});
+static REGISTRY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(REGISTRY_RUNTIME).expect("tool registry runtime form"));
+static PYTHON_REGISTERED: LazyLock<bool> = LazyLock::new(|| REGISTRY["tools"].as_array().is_some_and(|tools| tools.iter().any(|tool| tool == "python")));
 
 pub(super) fn current(workspace: &Workspace, cancelled: &dyn Fn() -> bool) -> Option<()> {
-    for (path, expected) in [(PROTOCOL_PATH, PROTOCOL_SOURCE), (REGISTRY_PATH, REGISTRY_SOURCE)] {
-        if metadata(workspace, path, cancelled)?? != expected {
-            return None;
-        }
+    if metadata(workspace, PROTOCOL_PATH, cancelled)?? != PROTOCOL_SOURCE {
+        return None;
     }
-    Some(())
+    let registry = metadata(workspace, REGISTRY_PATH, cancelled)??;
+    (registry.len() as u64 == REGISTRY["bytes"].as_u64()? && REGISTRY["sha256"] == sha256_hex(registry.as_bytes()).as_str()).then_some(())
 }
 
 fn space(ch: char) -> bool {

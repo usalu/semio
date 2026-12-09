@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "root": {
+    "groups": 12,
+    "perGroup": 25,
+    "chain": 3
+  },
+  "nested": {
+    "directory": "app/ext",
+    "members": [
+      "crates/ext-a",
+      "crates/ext-b",
+      "crates/ext-c"
+    ],
+    "packages": [
+      {
+        "name": "ext-a",
+        "uses": [
+          "lib-0-0",
+          "lib-5-7"
+        ]
+      },
+      {
+        "name": "ext-b",
+        "uses": [
+          "ext-a",
+          "lib-11-24"
+        ]
+      },
+      {
+        "name": "ext-c",
+        "uses": []
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "nested-whole",
+      "manifest": "app/ext/Cargo.toml",
+      "names": []
+    },
+    {
+      "id": "nested-named",
+      "manifest": "app/ext/Cargo.toml",
+      "names": [
+        "ext-b"
+      ]
+    },
+    {
+      "id": "nested-leaf",
+      "manifest": "app/ext/Cargo.toml",
+      "names": [
+        "ext-c"
+      ]
+    },
+    {
+      "id": "root-named",
+      "manifest": "Cargo.toml",
+      "names": [
+        "lib-3-3"
+      ]
+    }
+  ]
+}

@@ -941,6 +941,23 @@
           "additionalProperties": false
         },
         {
+          "description": "The fleet status the daemon reads natively (no process), sent to the connection that watches the fleet whenever it changed: `status` is `#/definitions/StatusView` of the fleet schema (`🧬️schema/📊️fleet/🔣️.json`), the summary lines by language, the readers still running and the readers that failed (their sections keep the last good facts).",
+          "type": "object",
+          "required": [
+            "type",
+            "status"
+          ],
+          "properties": {
+            "type": {
+              "const": "fleet_status"
+            },
+            "status": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
           "type": "object",
           "required": [
             "type"

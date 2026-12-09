@@ -222,10 +222,7 @@
     {
       "id": "attachment",
       "fileName": "a.bin",
-      "data": [
-        0,
-        255
-      ],
+      "data": "AP8=",
       "listed": true
     }
   ],

@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/ready-stage/warden/safety.py", line 9, in <module>
+    with open(os.path.join(HERE, "..", "..", "🧬️schema", "🔣️.json"), encoding="utf8") as handle:
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/ready-stage/warden/../../🧬️schema/🔣️.json'

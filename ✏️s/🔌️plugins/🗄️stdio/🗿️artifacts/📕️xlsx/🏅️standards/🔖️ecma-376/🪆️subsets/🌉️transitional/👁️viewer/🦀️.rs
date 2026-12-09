@@ -128,7 +128,7 @@ pub fn create_xlsx_transitional_viewer() -> semio_plugin::AppDefinition {
         .default_mode_id(view::XLSX_TRANSITIONAL_VIEW_MODE_ID)
         .window_kind_def(semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::definition(main::definition()))
         .window_kind_def(worksheet_windows::navigator_definition())
-        .default_layout(worksheet_windows::layout(None))
+        .default_layout(worksheet_windows::layout(&[]))
         .build_definition();
     worksheet_windows::install_sheet_interaction(&mut definition, main::WINDOW_KIND_ID, worksheet_windows::NAVIGATOR_KIND_ID);
     definition

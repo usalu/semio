@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build/revision/footprint",
+  "description": "🦶️ The footprint of one captured plan: every filesystem observation the plan made (file reads, stats, existence checks, directory listings, real paths) with a fingerprint of the answer, so a later request proves in one pass of cheap probes that the plan would observe the same world. / Der Fußabdruck eines erfassten Plans: jede Beobachtung des Dateisystems mit dem Fingerabdruck der Antwort, damit eine spätere Anfrage in einem Durchgang billiger Abfragen beweist, dass der Plan dieselbe Welt beobachten würde.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "chunk": 4096,
+        "maximumRows": 4194304,
+        "fingerprintLength": 24
+      }
+    },
+    "Kind": {
+      "enum": ["file", "stat", "lstat", "exists", "readdir", "real"]
+    },
+    "Row": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "[kind, workspace-relative POSIX path, JSON text of the options of the call (empty when none), fingerprint]."
+    },
+    "Fingerprints": {
+      "const": {
+        "file": "stat of the followed path: d:<mode> for a directory, else <f|l|o>:<size>:<mtime in whole ms>:<mode>; E:<code> when the path is absent",
+        "stat": "same as file",
+        "lstat": "same as file, not following a link",
+        "exists": "1 or 0",
+        "readdir": "first 24 hex characters of the sha256 of the sorted entry lines (name for a plain listing, name NUL d|f|o for a listing with file types) joined by LF",
+        "real": "the real path with the workspace root replaced by ~ when inside it, else as is",
+        "error": "E:<code> for ENOENT and ENOTDIR, X:<code> for any other failure"
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "held": "The observed world of the plan is unchanged ({rows} observations checked).",
+          "moved": "The observed world of the plan changed at {path} ({kind}); the plan is read again."
+        },
+        "de": {
+          "held": "Die beobachtete Welt des Plans ist unverändert ({rows} Beobachtungen geprüft).",
+          "moved": "Die beobachtete Welt des Plans hat sich bei {path} geändert ({kind}); der Plan wird neu gelesen."
+        }
+      }
+    }
+  }
+}

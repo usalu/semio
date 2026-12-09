@@ -1,0 +1,290 @@
+import generatedDependencySchema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {spawn} from "node:child_process";
+import {randomBytes} from "node:crypto";
+import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {cp,rm} from "node:fs/promises";
+import {basename,dirname,isAbsolute,join,relative,resolve} from "node:path";
+import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
+import {landLiveTextV1} from "../📖️live-read/🟦️.ts";
+import {GlobV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
+import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import {landCopyInputsV1} from "../📥️inputs/🟦️.ts";
+import {writeLandCheckoutRecordV1} from "../🏷️checkout/🟦️.ts";
+import {refuseLandV1} from "../📖️texts/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+
+/** 🔌️ The dependencies of overlay creation and cleanup. */
+export type LandOverlayPortsV1=Readonly<{update?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;synced?:(name:string)=>void;clone?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;remove?:(path:string)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>;
+
+/** 🏃️ Waits for a child process and collects its output. */
+export const landSpawnWaitV1=(command:string,args:readonly string[],options:Readonly<{cwd?:string;signal?:AbortSignal;environment?:NodeJS.ProcessEnv}>):Promise<Readonly<{status:number|null;output:string}>>=>new Promise((finish,fail)=>{
+ const child=spawn(command,[...args],{cwd:options.cwd,stdio:["ignore","pipe","pipe"],signal:options.signal,env:options.environment??process.env,windowsHide:true});
+ let output="",aborted:Error|undefined;
+ child.stdout.on("data",chunk=>{output+=chunk;});child.stderr.on("data",chunk=>{output+=chunk;});
+ child.on("error",error=>{if(options.signal?.aborted)aborted=error;else fail(error);});
+ child.on("close",status=>{if(aborted)fail(aborted);else finish({status,output});});
+});
+
+/** 🔗️ Makes `path` a link to `target` and never fails because it exists: a link that already points there is kept, a link to another target is replaced atomically (a temporary link renamed over it, so a reader never sees a missing link), a file or folder in the way is removed first. */
+export function landSymlinkV1(target:string,path:string,type?:"junction"|"dir"|"file"):void{
+ const held=lstatSync(path,{throwIfNoEntry:false});
+ if(held?.isSymbolicLink()&&readlinkSync(path)===target)return;
+ if(held!==undefined&&!held.isSymbolicLink())rmSync(path,{recursive:true,force:true});
+ if(held?.isSymbolicLink()){
+  const temporary=`${path}.${process.pid}.tmp`;
+  rmSync(temporary,{force:true});symlinkSync(target,temporary,type);renameSync(temporary,path);return;
+ }
+ symlinkSync(target,path,type);
+}
+
+const containsV1=(root:string,path:string):boolean=>{const part=relative(root,path);return part===""||!isAbsolute(part)&&part!==".."&&!part.startsWith("..\\")&&!part.startsWith("../");};
+const canonicalV1=(path:string):string=>{
+ let current=resolve(path);const suffix:string[]=[];
+ while(lstatSync(current,{throwIfNoEntry:false})===undefined){const parent=dirname(current);if(parent===current)throw Error("Tree clone path has no existing ancestor");suffix.unshift(basename(current));current=parent;}
+ try{return resolve(realpathSync(current),...suffix);}catch(error){
+  if(suffix.length!==0||(error as NodeJS.ErrnoException).code!=="ENOENT"||!lstatSync(current).isSymbolicLink())throw error;
+  return join(realpathSync(dirname(current)),basename(current));
+ }
+};
+
+/** 🛡️ Checks source existence and resolved root separation before a clone may replace its destination. */
+export function requireDisjointCloneRootsV1(source:string,target:string):void{
+ lstatSync(source);
+ const from=canonicalV1(source),to=canonicalV1(target);
+ if(containsV1(from,to)||containsV1(to,from))throw Error("Tree clone source and target overlap");
+}
+
+/** 🪞️ Clones a tree copy-on-write where the file system can (APFS `cp -c`, reflink `cp`), else copies it. */
+export async function landCloneTreeV1(source:string,target:string,signal?:AbortSignal,platform:string=process.platform):Promise<void>{
+ signal?.throwIfAborted();
+ requireDisjointCloneRootsV1(source,target);
+ mkdirSync(dirname(target),{recursive:true});
+ try{
+  const run=platform==="darwin"?await landSpawnWaitV1("cp",["-cR",source,target],{signal}):platform==="linux"?await landSpawnWaitV1("cp",["-a","--reflink=auto",source,target],{signal}):{status:1,output:""};
+  signal?.throwIfAborted();
+  if(run.status===0)return;
+ }catch{signal?.throwIfAborted();}
+ await rm(target,{recursive:true,force:true});
+ await cp(source,target,{recursive:true,mode:constants.COPYFILE_FICLONE,verbatimSymlinks:true,filter:()=>{signal?.throwIfAborted();return true;}});
+ signal?.throwIfAborted();
+}
+
+/** 🧹️ Removes a scratch overlay and tolerates a late child: a mounted image still being detached or a test process still closing its files holds a folder busy for a moment, so a refusal whose code the policy lists is tried again after a pause and the last refusal is returned, never thrown, so that a verdict that is already known is never lost to the cleanup; undefined when the overlay is gone.
+ * @see ../🔣️.json the declared attempts, pause and codes */
+export async function landRemoveOverlayV1(overlay:string,ports:LandOverlayPortsV1={},limits:LandPolicyV1=readLandPolicyV1()):Promise<string|undefined>{
+ const remove=ports.remove??((path:string)=>rmSync(path,{recursive:true,force:true})),sleep=ports.sleep??landPauseV1,rule=limits.overlay.removal;
+ let last="";
+ for(let attempt=1;attempt<=rule.attempts;attempt++){
+  try{remove(overlay);return undefined;}catch(error){last=(error as NodeJS.ErrnoException).code??"EUNKNOWN";if(!rule.retryCodes.includes(last)||attempt===rule.attempts)return last;}
+  try{await sleep(rule.retryMilliseconds,ports.signal);}catch{return last;}
+ }
+ return last;
+}
+
+/** 🏷️ The marker of an overlay that holds a finished clone of its roots: it is written when a cold build ends and stays through every warm build, which only updates in place and is safe to repeat after it died; a cold build that died leaves none, so a half clone is never mistaken for a tree that can be brought up to date. */
+export const landOverlayMarkerV1=".land-overlay";
+
+/** ♻️ Brings the clone `target` of the folder `source` up to date in place: a file whose size and modification time equal the live file's stays untouched, a changed or missing file is cloned again (and gets the live modification time), a link is re-pointed when it differs, and anything the live folder no longer holds is removed. `visit` is told every folder it enters and a cancellation is honoured before every entry. Reads write no file system event, so a run whose tree barely changed writes a handful of events where a clone and a removal write one per file.
+ * @see ../🔣️.json `overlay.retain` */
+export async function landUpdateTreeV1(source:string,target:string,signal?:AbortSignal,visit?:(directory:string)=>void):Promise<void>{
+ const live=lstatSync(source);
+ if(!live.isDirectory()||!existsSync(target)||!lstatSync(target).isDirectory()){rmSync(target,{recursive:true,force:true});await landCloneTreeV1(source,target,signal);return;}
+ if(signal?.aborted)throw new Error("cancelled");
+ visit?.(source);
+ const names=new Set(readdirSync(source));
+ for(const name of readdirSync(target))if(!names.has(name))rmSync(join(target,name),{recursive:true,force:true});
+ for(const name of names){
+  if(signal?.aborted)throw new Error("cancelled");
+  const from=join(source,name),to=join(target,name),entry=lstatSync(from);
+  const held=(()=>{try{return lstatSync(to);}catch{return undefined;}})();
+  if(entry.isDirectory()){await landUpdateTreeV1(from,to,signal,visit);continue;}
+  if(entry.isSymbolicLink()){
+   if(held?.isSymbolicLink()&&readlinkSync(to)===readlinkSync(from))continue;
+   rmSync(to,{recursive:true,force:true});landSymlinkV1(readlinkSync(from),to);continue;
+  }
+  if(held!==undefined&&held.isFile()&&held.size===entry.size&&Math.abs(held.mtimeMs-entry.mtimeMs)<2)continue;
+  rmSync(to,{recursive:true,force:true});
+  copyFileSync(from,to,constants.COPYFILE_FICLONE);
+  utimesSync(to,entry.atime,entry.mtime);
+ }
+}
+
+/** 🗂️ The folder of the scratch overlay of one lane below the short overlay base: stable per checkout and lane so the compiler's incremental state survives between runs. */
+export const landOverlayRootV1=(overlayBase:string,lane:string):string=>join(overlayBase,lane.replace(/[^A-Za-z0-9._-]+/gu,"-").replace(/^[^A-Za-z0-9]+/u,"")||"lane");
+
+/** 🔗️ Binds the dependencies of an overlay (or of one folder of it, `folder`, which holds its own `node_modules` generation) to the overlay itself: `node_modules` becomes a real folder (an unmanaged namespace, which the launcher accepts for any root, where a link to the managed generation names only the live checkout as its Source) whose entries are the links of the live generation, except the workspace packages, which point to their folder inside the overlay, so a module imported by package name is the overlay's copy and never the live one (a workspace package of any cloned top folder, not only of the declared roots, because the generations of `✏️s` and `🌎️hub` link packages of all three); a link already at `node_modules` (a cloned one, or one a dependency install made) is replaced and never followed, because a write through it would rewrite the links of the generation (the new folder is built under a fresh name this call alone created and swapped in by rename, so a concurrent writer that turns `node_modules` into a link cannot redirect a write, and a folder of the overlay that resolves outside the overlay is refused) the live checkout shares. */
+export function landBindDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1(),folder:string=""):void{
+ const realRoot=realpathSync(root),source=realpathSync(join(root,folder,"node_modules")),inside=(path:string):string|undefined=>{
+  const offset=relative(realRoot,path),name=offset.split(/[\\/]/u)[0]!;
+  if(offset===""||offset.startsWith("..")||isAbsolute(offset)||name==="node_modules"||(limits.overlay.mirrors as Record<string,number>)[name]!==undefined)return undefined;
+  const mapped=join(overlay,offset);return existsSync(mapped)?mapped:undefined;
+ },bind=(from:string,to:string):void=>{
+  landSymlinkV1(inside(realpathSync(from))??realpathSync(from),to,"junction");
+ };
+ const parent=join(overlay,folder),home=realpathSync(overlay),held=realpathSync(parent),offset=relative(home,held);
+ if(offset.startsWith("..")||isAbsolute(offset))throw new Error("Overlay dependency folder escapes its overlay: "+parent);
+ const fresh=join(held,`node_modules.${process.pid}.${randomBytes(6).toString("hex")}.tmp`),aside=fresh+".old";
+ mkdirSync(fresh);
+ try{
+  for(const entry of readdirSync(source,{withFileTypes:true})){
+   const from=join(source,entry.name),to=join(fresh,entry.name);
+   if(entry.name===generatedDependencySchema.definitions.GeneratedDependencyCache.const)continue;
+   if(entry.name.startsWith("@")&&statSync(from,{throwIfNoEntry:false})?.isDirectory()){
+    mkdirSync(to);
+    for(const child of readdirSync(from))try{bind(join(from,child),join(to,child));}catch{}
+   }else try{bind(from,to);}catch{}
+  }
+  const current=join(held,"node_modules");
+  if(lstatSync(current,{throwIfNoEntry:false})!==undefined)renameSync(current,aside);
+  renameSync(fresh,current);
+  rmSync(aside,{recursive:true,force:true});
+ }catch(error){rmSync(fresh,{recursive:true,force:true});if(!existsSync(join(held,"node_modules"))&&lstatSync(aside,{throwIfNoEntry:false}))renameSync(aside,join(held,"node_modules"));throw error;}
+}
+
+/** 🪞️ Mirrors the first `depth` levels of a live folder as real folders whose other entries are links to the live ones, except the files named in `materialized`, which are cloned as physical files (the receipt of a cache partition): the storage laws refuse a symbolic link among the ancestors of a cache partition. */
+export function landMirrorDirectoriesV1(source:string,target:string,depth:number,materialized:readonly string[]=[]):void{
+ mkdirSync(target,{recursive:true});
+ for(const entry of readdirSync(source,{withFileTypes:true})){
+  const from=join(source,entry.name),to=join(target,entry.name);
+  if(depth>1&&entry.isDirectory())landMirrorDirectoriesV1(from,to,depth-1,materialized);
+  else if(entry.isFile()&&materialized.includes(entry.name)){rmSync(to,{recursive:true,force:true});copyFileSync(from,to,constants.COPYFILE_FICLONE);}
+  else landSymlinkV1(from,to,"junction");
+ }
+}
+
+/** 🦀️ The member directories a Cargo workspace manifest names (`[workspace] members`, literal or glob), found as folders holding a `Cargo.toml` below `folder`; a manifest that does not parse or names no members names none. */
+export function landCargoMembersV1(folder:string):readonly string[]{
+ let members:unknown;
+ try{members=(runtimeParseTomlV1(landLiveTextV1(join(folder,"Cargo.toml"))) as {workspace?:{members?:unknown}}).workspace?.members;}catch{return[];}
+ if(!Array.isArray(members))return[];
+ const found=new Set<string>(),opaque=new Set(["node_modules","target","dist","build"]);
+ const walk=(directory:string,matchers:readonly GlobV1[]):void=>{
+  for(const entry of readdirSync(join(folder,directory),{withFileTypes:true})){
+   if(!entry.isDirectory()||entry.name.startsWith(".")||opaque.has(entry.name))continue;
+   const path=directory?directory+"/"+entry.name:entry.name;
+   if(matchers.some(matcher=>matcher.match(path))&&existsSync(join(folder,path,"Cargo.toml")))found.add(path);
+   walk(path,matchers);
+  }
+ };
+ const globs:GlobV1[]=[];
+ for(const member of members){
+  if(typeof member!=="string"||member.split("/").includes("..")||isAbsolute(member))continue;
+  if(/[*?\[{]/u.test(member))globs.push(new GlobV1(member));
+  else if(existsSync(join(folder,member,"Cargo.toml")))found.add(member.replace(/\/+$/u,""));
+ }
+ if(globs.length)walk("",globs);
+ return[...found].sort();
+}
+
+/** 📜️ Gives every top-level folder of the live tree that the overlay does not hold (other Cargo workspaces and packages outside the cloned roots) its own manifests and locks, and every project manifest the owner registry of the root names inside such a folder, and the `Cargo.toml` of every member its Cargo workspace names (a member whose owner manifest is not its `Cargo.toml` would otherwise be missing from member discovery), so a law that reads `<folder>/Cargo.toml` or a declared owner finds the same file as on the live tree; the folders stay otherwise empty. */
+export function landManifestFoldersV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1()):void{
+ const held=new Set(readdirSync(overlay));
+ for(const entry of readdirSync(root,{withFileTypes:true})){
+  if(!entry.isDirectory()||existsSync(join(overlay,entry.name))||limits.refusedSegments.includes(entry.name))continue;
+  const files=limits.overlay.manifestFiles.filter(name=>existsSync(join(root,entry.name,name)));
+  if(!files.length)continue;
+  mkdirSync(join(overlay,entry.name));
+  for(const name of files)copyFileSync(join(root,entry.name,name),join(overlay,entry.name,name),constants.COPYFILE_FICLONE);
+  for(const member of landCargoMembersV1(join(root,entry.name))){
+   if(existsSync(join(overlay,entry.name,member,"Cargo.toml")))continue;
+   mkdirSync(join(overlay,entry.name,member),{recursive:true});
+   copyFileSync(join(root,entry.name,member,"Cargo.toml"),join(overlay,entry.name,member,"Cargo.toml"),constants.COPYFILE_FICLONE);
+  }
+ }
+ let owners:readonly {readonly manifest?:string}[]=[];
+ try{owners=JSON.parse(landLiveTextV1(join(root,limits.overlay.ownerRegistry))).owners??[];}catch{}
+ for(const owner of owners){
+  const manifest=owner.manifest??"",top=manifest.split("/")[0]??"";
+  if(!manifest.includes("/")||held.has(top)||limits.refusedSegments.includes(top)||manifest.split("/").includes("..")||!existsSync(join(root,manifest))||existsSync(join(overlay,manifest)))continue;
+  mkdirSync(dirname(join(overlay,manifest)),{recursive:true});
+  copyFileSync(join(root,manifest),join(overlay,manifest),constants.COPYFILE_FICLONE);
+ }
+}
+
+/** 🔗️ Attaches each copied top folder's dependency generation, including when a source snapshot omitted `node_modules`. Workspace packages resolve to the overlay's captured copies. */
+export function landBindNestedDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1()):void{
+ for(const entry of readdirSync(overlay,{withFileTypes:true}))if(entry.isDirectory()&&entry.name!=="node_modules"&&statSync(join(root,entry.name,"node_modules"),{throwIfNoEntry:false})?.isDirectory())landBindDependenciesV1(root,overlay,limits,entry.name);
+}
+
+/** 🦀️ Gives a Rust root of the live tree (`✏️s`) to the overlay as a real folder: its heavy members are linked, because the source capture refuses a symbolic link inside it, and every other member is cloned when the overlay does not hold it yet and brought up to date in place when it does, so a warm overlay never clones the whole Rust tree again; a member the live root no longer holds is removed. */
+export async function landLinkRustRootV1(root:string,overlay:string,name:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1()):Promise<void>{
+ const live=join(realpathSync(join(root,name))),target=join(overlay,name),children=readdirSync(live);
+ mkdirSync(target,{recursive:true});
+ for(const held of readdirSync(target))if(!children.includes(held))rmSync(join(target,held),{recursive:true,force:true});
+ for(const child of children){
+  const from=join(live,child),to=join(target,child),present=lstatSync(to,{throwIfNoEntry:false});
+  if(signal?.aborted)throw new Error("cancelled");
+  if(limits.overlay.heavyMembers.includes(child)){
+   landSymlinkV1(from,to,"junction");
+  }else if(statSync(from).isDirectory()){
+   if(present?.isDirectory())await landUpdateTreeV1(from,to,signal);else{rmSync(to,{recursive:true,force:true});await clone(from,to,signal);}
+  }else{rmSync(to,{recursive:true,force:true});copyFileSync(from,to,constants.COPYFILE_FICLONE);}
+ }
+}
+
+/** 🔗️ Binds the overlay or snapshot to the current workspace dependency generation and links any missing root files, mirrors, Rust members and declared inputs; the Rust roots named in `refresh` are brought up to date in place when the overlay holds them. */
+export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1(),refresh:ReadonlySet<string>=new Set()):Promise<void>{
+ const rootFiles=limits.overlay.rootFiles.includes("*")?readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>entry.name):limits.overlay.rootFiles;
+ for(const name of rootFiles)if(existsSync(join(root,name))&&!existsSync(join(overlay,name)))copyFileSync(join(root,name),join(overlay,name),constants.COPYFILE_FICLONE);
+ for(const name of limits.overlay.links)if(existsSync(join(root,name))&&(name==="node_modules"||refresh.has(name)||!existsSync(join(overlay,name)))){
+  if(name==="node_modules")landBindDependenciesV1(root,overlay,limits);
+  else if((limits.overlay.mirrors as Record<string,number>)[name]!==undefined)landMirrorDirectoriesV1(realpathSync(join(root,name)),join(overlay,name),(limits.overlay.mirrors as Record<string,number>)[name]!,limits.overlay.materialized);
+  else if(limits.overlay.rustRoots.includes(name)&&statSync(join(root,name)).isDirectory())await landLinkRustRootV1(root,overlay,name,clone,signal,limits);
+  else landSymlinkV1(realpathSync(join(root,name)),join(overlay,name),"junction");
+ }
+ landManifestFoldersV1(root,overlay,limits);
+ await landCopyInputsV1(root,overlay,limits.overlay.inputs,clone,signal);
+ for(const name of limits.overlay.rustRoots)if(existsSync(join(overlay,name))&&existsSync(join(root,name)))for(const child of limits.overlay.heavyMembers)if(existsSync(join(root,name,child))&&!existsSync(join(overlay,name,child)))landSymlinkV1(join(realpathSync(join(root,name)),child),join(overlay,name,child),"junction");
+ landBindNestedDependenciesV1(root,overlay,limits);
+}
+
+/** 📐️ The tracked land policy and its schema: a staged policy is judged by the staged schema when the stage carries one. */
+export const landPolicyFileV1="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔣️.json",landSchemaFileV1="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧬️schema/🔣️.json";
+/** 🛡️ The policy a changeset stages, read under the schema the same changeset stages (else the live one); nothing when it stages no policy.
+ * @see ../🧬️schema/🔣️.json */
+export function landStagedPolicyV1(changeset:LandChangesetV1):LandPolicyV1|undefined{
+ const decode=(bytes:Uint8Array):unknown=>JSON.parse(new TextDecoder().decode(bytes)),policyBytes=changeset.bytes.get(landPolicyFileV1),schemaBytes=changeset.bytes.get(landSchemaFileV1);
+ return policyBytes===undefined?undefined:readLandPolicyV1(decode(policyBytes),schemaBytes===undefined?undefined:decode(schemaBytes));
+}
+
+/** 🧱️ Builds the scratch overlay of the live tree and leaves the record of its checkout in the base of the overlays (the sweep removes the base once the checkout is gone) (a Rust root that is not staged is a real folder: its small members are cloned, its heavy members linked, because the source capture refuses a symbolic link inside it): the clone of the declared roots (and the top folder of every staged path), the root files, the dependency links, then the staged writes and deletes, then the inputs a staged land policy declares (a staged policy is the policy of its own overlay). The live tree is only read. */
+export async function landBuildOverlayV1(root:string,overlay:string,changeset:LandChangesetV1,ports:LandOverlayPortsV1={},limits:LandPolicyV1=readLandPolicyV1()):Promise<void>{
+ const clone=ports.clone??landCloneTreeV1,top=new Set<string>(limits.overlay.roots),rust=changeset.entries.some(entry=>limits.gates.rustExtensions.some(extension=>entry.path.endsWith(extension)));
+ const staged=new Set(changeset.entries.map(entry=>entry.path.split("/")[0]!));
+ for(const name of staged)top.add(name);
+ if(rust)for(const name of limits.overlay.rustRoots){top.add(name);staged.add(name);}
+ const marker=join(overlay,landOverlayMarkerV1),kept=new Set([...top].filter(name=>!(limits.overlay.links.includes(name)&&!staged.has(name))&&existsSync(join(root,name))&&statSync(join(root,name)).isDirectory()));
+ const warm=limits.overlay.retain&&existsSync(marker);
+ if(warm){
+  for(const name of readdirSync(overlay))if(name!==landOverlayMarkerV1&&!kept.has(name)&&!limits.overlay.rustRoots.includes(name))rmSync(join(overlay,name),{recursive:true,force:true});
+ }else{
+  const stuck=await landRemoveOverlayV1(overlay,ports,limits);
+  if(stuck!==undefined)throw refuseLandV1("refused","overlay.stuck",{directory:overlay,code:stuck});
+ }
+ mkdirSync(overlay,{recursive:true});
+ writeLandCheckoutRecordV1(dirname(overlay),root);
+ const update=ports.update??landUpdateTreeV1;
+ for(const name of [...top].sort()){
+  if(limits.overlay.links.includes(name)&&!staged.has(name))continue;
+  if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");
+  const source=join(root,name);
+  if(existsSync(source)&&statSync(source).isDirectory())await(warm?update:clone)(source,join(overlay,name),ports.signal);
+  else if(existsSync(source))copyFileSync(source,join(overlay,name));
+  ports.synced?.(name);
+ }
+ await landLinkWorkspaceV1(root,overlay,clone,ports.signal,limits,new Set(warm?limits.overlay.rustRoots.filter(name=>!staged.has(name)):[]));
+ for(const entry of changeset.entries){
+  const path=resolve(overlay,entry.path);
+  if(entry.op==="write"){mkdirSync(dirname(path),{recursive:true});writeFileSync(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});
+ }
+ const stagedPolicy=landStagedPolicyV1(changeset);
+ if(stagedPolicy!==undefined)await landCopyInputsV1(root,overlay,stagedPolicy.overlay.inputs,clone,ports.signal);
+ if(limits.overlay.retain)writeFileSync(marker,"1\n");
+}
+
+/** ⏳️ Sleeps for `milliseconds`; rejects at once when `signal` aborts. */
+export const landPauseV1=async(milliseconds:number,signal?:AbortSignal):Promise<void>=>{
+ await sleepUnlessAborted(milliseconds,signal);
+ if(signal?.aborted)throw new Error("aborted");
+};
+

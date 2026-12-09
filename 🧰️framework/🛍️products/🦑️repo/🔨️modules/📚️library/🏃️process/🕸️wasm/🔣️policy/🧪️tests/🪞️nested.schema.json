@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"array","items":{"type":"object","required":["id","change","accepted"],"additionalProperties":false,"properties":{"id":{"type":"string"},"change":{"enum":["none","marker","receipt","inconsistent","command","component","inner"]},"accepted":{"type":"boolean"}}}}

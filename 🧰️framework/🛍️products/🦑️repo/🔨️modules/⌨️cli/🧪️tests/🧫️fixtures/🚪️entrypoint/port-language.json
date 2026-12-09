@@ -1,0 +1,69 @@
+[
+  {
+    "args": [
+      "--language",
+      "de",
+      "--repo",
+      "r",
+      "codex"
+    ],
+    "language": "de",
+    "remaining": [
+      "--repo",
+      "r",
+      "codex"
+    ]
+  },
+  {
+    "args": [
+      "--language=en",
+      "--language=de",
+      "list",
+      "--",
+      "--language",
+      "literal"
+    ],
+    "language": "de",
+    "remaining": [
+      "list",
+      "--",
+      "--language",
+      "literal"
+    ]
+  },
+  {
+    "args": [
+      "--repo",
+      "--language=en",
+      "r"
+    ],
+    "language": null,
+    "remaining": [
+      "--repo",
+      "--language=en",
+      "r"
+    ]
+  },
+  {
+    "args": [
+      "--language=fr",
+      "codex"
+    ],
+    "invalid": true
+  },
+  {
+    "args": [
+      "--language"
+    ],
+    "invalid": true
+  },
+  {
+    "args": [
+      "codex"
+    ],
+    "language": null,
+    "remaining": [
+      "codex"
+    ]
+  }
+]

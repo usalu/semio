@@ -18,10 +18,10 @@ type Offer=Snapshot&Readonly<{healthy:number}>;
 const provenOriginsV1=2;
 type Outcome=Readonly<{kind:"exit";code:number}>|Readonly<{kind:"early";code:number;reason:string}>;
 type Watch=Readonly<{shared:SharedArrayBuffer;beat:string;health:string;parent:number;parentStart:ProcessStartReadV1;startedMs:number;base:string;source:string;blockMs:number;beatMs:number}>;
-type Beat=Readonly<{pid?:number;wallMs?:number;phase?:string;lagMs?:number;activity?:string;longestMs?:number;longestActivity?:string}>;
+type Beat=Readonly<{turns?:number;pid?:number;wallMs?:number;phase?:string;lagMs?:number;activity?:string;longestMs?:number;longestActivity?:string;memory?:unknown}>;
 
 /** 📐️ The limits of the boot stage in milliseconds: a start counts as early while it has not reached its ready state or ran for less than `earlyMs`; a daemon that is not ready after `readyMs` is killed; a block of the event loop is recorded as a failure after `blockMs` and ends the process after `killMs` (120 s) once the daemon runs (the boot and open phases are bounded by `readyMs` instead), with a `loop-blocked-restart` record and a stack sample taken first; a stopping daemon gets `graceMs` before it is killed; the watchdog writes its beat every `beatMs`; fetching from the store gives up after `storeMs`. `SEMIO_FLEET_BOOT_<NAME>` overrides each one (`EARLY_MS`, `READY_MS`, `BLOCK_MS`, `KILL_MS`, `GRACE_MS`, `BEAT_MS`, `STORE_MS`). */
-export type BootLimitsV1=Readonly<{earlyMs:number;readyMs:number;blockMs:number;killMs:number;graceMs:number;beatMs:number;storeMs:number}>;
+export type BootLimitsV1=Readonly<{earlyMs:number;readyMs:number;blockMs:number;killMs:number;graceMs:number;beatMs:number;storeMs:number;stallMs:number}>;
 
 /** 🧭️ Where the module lives below the repository root; the stable default of every worktree. */
 export const bootModuleRelativeV1="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree";
@@ -91,7 +91,7 @@ const timed=<T>(work:Promise<T>,milliseconds:number):Promise<T>=>new Promise<T>(
 /** ⏱️ Reads the limits from the environment. */
 export function bootLimitsV1(environment:Readonly<Record<string,string|undefined>>):BootLimitsV1{
  const number=(name:string,fallback:number):number=>{const raw=environment[`SEMIO_FLEET_BOOT_${name}`],value=raw===undefined||raw===""?NaN:Number(raw);return Number.isFinite(value)&&value>=0?value:fallback;};
- return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),blockMs:number("BLOCK_MS",60_000),killMs:number("KILL_MS",120_000),graceMs:number("GRACE_MS",20_000),beatMs:number("BEAT_MS",1000),storeMs:number("STORE_MS",20_000)};
+ return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),blockMs:number("BLOCK_MS",60_000),killMs:number("KILL_MS",120_000),graceMs:number("GRACE_MS",20_000),beatMs:number("BEAT_MS",1000),storeMs:number("STORE_MS",20_000),stallMs:number("STALL_MS",300_000)};
 }
 
 function refusedOf(root:string):Set<string>{
@@ -105,24 +105,32 @@ function refuse(root:string,digest:string):void{
  try{writeAtomic(file,JSON.stringify({version:1,runs:Array.isArray(value?.runs)?value.runs:[],refused:[...refused,digest].slice(-64)}));}catch{}
 }
 
-function intact(directory:string):Seal|undefined{
+/** 🛡️ Reads the seal of a snapshot and hashes its files one by one on the libuv pool, so a slow filesystem never holds the loop; the signal ends it between files (undefined when damaged or cancelled). */
+async function intact(directory:string,signal?:AbortSignal):Promise<Seal|undefined>{
  try{
-  const seal=JSON.parse(readFileSync(join(directory,"sealed.json"),"utf8")) as Seal;
+  const seal=JSON.parse(await readFile(join(directory,"sealed.json"),"utf8")) as Seal;
   if(!Array.isArray(seal.files)||seal.files.length===0)return undefined;
-  for(const file of seal.files)if(sha(readFileSync(join(directory,"files",...file.path.split("/"))))!==file.sha256)return undefined;
+  for(const file of seal.files){
+   signal?.throwIfAborted();
+   if(sha(await readFile(join(directory,"files",...file.path.split("/"))))!==file.sha256)return undefined;
+  }
   return seal;
  }catch{return undefined;}
 }
 
-function snapshotsOf(root:string):Snapshot[]{
+/** 📚️ Lists the sealed snapshots of the worktree, newest first, with asynchronous reads and a stop between entries. */
+async function snapshotsOf(root:string,signal?:AbortSignal):Promise<Snapshot[]>{
  const base=codeDirectory(root),refused=refusedOf(root),found:Snapshot[]=[];
- try{for(const entry of readdirSync(base,{withFileTypes:true})){
+ try{for(const entry of await readdir(base,{withFileTypes:true})){
+  signal?.throwIfAborted();
   if(!entry.isDirectory()||!/^[0-9a-f]{64}$/u.test(entry.name)||refused.has(entry.name))continue;
-  const seal=readJson(join(base,entry.name,"sealed.json")) as {createdMs?:unknown}|undefined;
+  const seal=await readFile(join(base,entry.name,"sealed.json"),"utf8").then(text=>JSON.parse(text) as {createdMs?:unknown}).catch(()=>undefined);
   if(seal!==undefined)found.push({digest:entry.name,createdMs:Number(seal.createdMs)||0,directory:join(base,entry.name)});
  }}catch{}
  return found.sort((left,right)=>right.createdMs-left.createdMs||(left.digest<right.digest?-1:1));
 }
+
+export {intact as intactSnapshotV1,snapshotsOf as snapshotsOfV1};
 
 async function storeOffers(root:string,limits:BootLimitsV1,now:number):Promise<Readonly<{store:string;offers:Offer[]}>|undefined>{
  const machine=readJson(join(root,".cache","f","machine.json")) as {storeRoot?:unknown}|undefined;
@@ -140,9 +148,9 @@ async function storeOffers(root:string,limits:BootLimitsV1,now:number):Promise<R
  }catch{return undefined;}
 }
 
-async function install(root:string,offer:Snapshot,limits:BootLimitsV1):Promise<string|undefined>{
+async function install(root:string,offer:Snapshot,limits:BootLimitsV1,signal?:AbortSignal):Promise<string|undefined>{
  const target=join(codeDirectory(root),offer.digest);
- if(intact(target)!==undefined)return target;
+ if(await intact(target,signal)!==undefined)return target;
  const temporary=join(codeDirectory(root),`.tmp-${randomBytes(8).toString("hex")}`);
  try{
   const sealText=await timed(readFile(join(offer.directory,"sealed.json"),"utf8"),limits.storeMs),seal=JSON.parse(sealText) as Seal;
@@ -180,7 +188,7 @@ function watchdogLoop(config:Watch):void{
   const present=processAlive(config.parent),verify=present&&now-identityAt>=identityCheckMilliseconds;
   if(verify)identityAt=now;
   if(!present||(verify&&!parentLives(config.parent,config.parentStart)))process.kill(process.pid,"SIGKILL");
-  try{writeAtomic(config.beat,JSON.stringify({version:1,...ownProcessIdentityV1(),parent:config.parent,startedMs:config.startedMs,wallMs:now,phase:phases[shared[1]!]??"boot",base:config.base,source:config.source,lagMs:lag,activity,longestMs:Math.round(longest),longestActivity}));}catch{}
+  try{writeAtomic(config.beat,JSON.stringify({version:1,...ownProcessIdentityV1(),parent:config.parent,startedMs:config.startedMs,wallMs:now,phase:phases[shared[1]!]??"boot",base:config.base,source:config.source,lagMs:lag,activity,turns:Math.round(shared[7]!),longestMs:Math.round(longest),longestActivity,...shared[6]!>0?{memory:{footprintMegabytes:shared[3]!,heapMegabytes:shared[4]!,residentMegabytes:shared[5]!,budgetMegabytes:shared[6]!}}:{}}));}catch{}
   if(lag>=config.blockMs&&!blocked){blocked=true;record();}
   else if(lag<2000)blocked=false;
  };
@@ -193,11 +201,13 @@ if(!isMainThread&&(workerData as {semioBoot?:Watch}|null)?.semioBoot!==undefined
 type Dog=Readonly<{phase:(phase:"boot"|"open"|"run")=>void}>;
 
 function startWatchdog(root:string,base:string,source:string,limits:BootLimitsV1):Dog{
- const shared=new SharedArrayBuffer(24),view=new Float64Array(shared),record=Symbol.for("semio.fleet.blocked");
+ const shared=new SharedArrayBuffer(64),view=new Float64Array(shared),record=Symbol.for("semio.fleet.blocked");
  view[0]=Date.now();
  const holder=globalThis as unknown as Record<symbol,unknown>,earlier=readJson(restartFile(root)) as {count?:unknown;wallMs?:unknown;activity?:unknown;longestActivity?:unknown}|undefined;
+ holder[Symbol.for("semio.fleet.memory")]=(sample:{footprintMegabytes:number;heapMegabytes:number;residentMegabytes:number;budgetMegabytes:number}):void=>{view[3]=sample.footprintMegabytes;view[4]=sample.heapMegabytes;view[5]=sample.residentMegabytes;view[6]=sample.budgetMegabytes;};
+ holder[Symbol.for("semio.fleet.turns")]=(turns:number):void=>{view[7]=turns;};
  holder[Symbol.for("semio.fleet.activity")]=(name:string):void=>{const index=activities.indexOf(name as never);if(index>=0)view[2]=index;};
- if(typeof earlier?.count==="number"&&typeof earlier.wallMs==="number"){const where=earlier.longestActivity??earlier.activity;holder[Symbol.for("semio.fleet.blockedRestart")]={count:earlier.count,lastMs:earlier.wallMs,...typeof where==="string"&&/^[a-z]{1,12}$/u.test(where)?{activity:where}:{}};}
+ if(typeof earlier?.count==="number"&&typeof earlier.wallMs==="number"){const where=earlier.longestActivity??earlier.activity;holder[Symbol.for("semio.fleet.blockedRestart")]={count:earlier.count,lastMs:earlier.wallMs,...(earlier as {reason?:unknown}).reason==="stalled"?{stalled:true}:{},...typeof where==="string"&&/^[a-z]{1,12}$/u.test(where)?{activity:where}:{}};}
  const config:Watch={shared,beat:join(bootDirectory(root),"beat.json"),health:join(root,".cache","f","health.json"),parent:process.ppid,parentStart:readProcessStartV1(process.ppid),startedMs:Date.now(),base,source,blockMs:limits.blockMs,beatMs:limits.beatMs};
  try{const worker=new Worker(fileURLToPath(import.meta.url),{workerData:{semioBoot:config}});worker.unref();worker.on("error",()=>{});}catch{}
  let last=Date.now();
@@ -235,9 +245,9 @@ async function attempt(args:readonly string[],root:string,module:string,base:str
 async function inProcess(args:readonly string[],root:string,module:string,context:Context):Promise<number>{
  const strict=args[0]==="self-check";
  let first=true,lastResort:(()=>Promise<number>)|undefined;
- for(const snapshot of strict?[]:[undefined,...snapshotsOf(root)]){
+ for(const snapshot of strict?[]:[undefined,...await snapshotsOf(root,context.signal)]){
   const base=snapshot===undefined?root:join(snapshot.directory,"files");
-  if(snapshot!==undefined&&intact(snapshot.directory)===undefined)continue;
+  if(snapshot!==undefined&&await intact(snapshot.directory,context.signal)===undefined)continue;
   const result=await attempt(args,root,module,base,context,{worktree:snapshot===undefined,force:false,watch:snapshot===undefined?undefined:module});
   if(result.ran){if(snapshot!==undefined)context.notice(`Ran the sealed code ${base} until the worktree code starts again / Der versiegelte Code ${base} lief, bis der Code des Arbeitsverzeichnisses wieder startet`);return result.code;}
   if(result.rejected){lastResort=async()=>{const again=await attempt(args,root,module,root,context,{worktree:false,force:true});return again.ran?again.code:1;};}
@@ -301,9 +311,54 @@ function sampled(pid:number,file:string,milliseconds:number):Promise<boolean>{
  });
 }
 
+/** 🐌️ Whether a daemon in the run phase made no progress: its completed-turn counter (`turns` of the beat) did not change for `stallMs`. A fresh beat proves nothing, only a completed turn does.
+ * @see ../🧬️schema/🔣️.json `Stall` */
+export function stallDueV1(phase:string|undefined,progressAtMs:number,nowMs:number,stallMs:number):boolean{return phase==="run"&&stallMs>0&&nowMs-progressAtMs>=stallMs;}
+
+/** 🧵️ The threads of a process as text, per platform (`Stall.dumps` of the schema): macOS `sample`, Linux the task table of /proc, Windows the thread list of PowerShell; `unavailable: <why>` where the platform cannot say. Never throws. */
+export async function threadDumpV1(pid:number,milliseconds:number,platform:NodeJS.Platform=process.platform):Promise<string>{
+ const run=(command:string,args:readonly string[]):Promise<string>=>new Promise<string>(done=>{
+  let out="",finished=false,proc:ReturnType<typeof spawn>;
+  const finish=(text:string):void=>{if(finished)return;finished=true;clearTimeout(timer);done(text);};
+  const timer=setTimeout(()=>{try{proc.kill("SIGKILL");}catch{}finish(`${out}\nunavailable: ${command} did not answer within ${milliseconds} ms`);},milliseconds);
+  try{proc=spawn(command,[...args],{stdio:["ignore","pipe","pipe"],windowsHide:true});}catch(error){finish(`unavailable: ${String(error)}`);return;}
+  proc.stdout?.on("data",(chunk:Buffer)=>{out+=chunk.toString("utf8");});
+  proc.stderr?.on("data",(chunk:Buffer)=>{out+=chunk.toString("utf8");});
+  proc.on("error",error=>{finish(`unavailable: ${error.message}`);});
+  proc.on("close",()=>{finish(out);});
+ });
+ if(platform==="darwin")return run("sample",[String(pid),"3"]);
+ if(platform==="win32")return run("powershell.exe",["-NoProfile","-NonInteractive","-Command",`Get-Process -Id ${pid} | Select-Object -ExpandProperty Threads | Format-Table Id,ThreadState,WaitReason,StartTime -AutoSize | Out-String -Width 200`]);
+ try{
+  const rows:string[]=[];
+  for(const task of readdirSync(`/proc/${pid}/task`)){
+   const read=(name:string):string=>{try{return readFileSync(`/proc/${pid}/task/${task}/${name}`,"utf8").trim();}catch{return "-";}};
+   rows.push(`thread ${task} comm=${read("comm")} wchan=${read("wchan")} stat=${read("stat").split(" ").slice(2,3).join("")}\n${read("stack")}`);
+  }
+  return rows.join("\n");
+ }catch(error){return `unavailable: ${String(error)}`;}
+}
+
+async function recordStall(root:string,pid:number,beat:Beat,stallMs:number,lines:readonly string[]):Promise<void>{
+ const previous=readJson(restartFile(root)) as {count?:unknown}|undefined,count=(typeof previous?.count==="number"?previous.count:0)+1,stamp=new Date().toISOString().replace(/[:.]/gu,"-"),name=`stalled-${stamp}-${pid}`,directory=join(root,".cache","f","diagnostics",name);
+ const write=(sample:string|null):void=>{try{writeAtomic(restartFile(root),JSON.stringify({version:1,count,pid,wallMs:Date.now(),lagMs:beat.lagMs??0,phase:beat.phase??"run",reason:"stalled",judge:judgeV1(),activity:beat.activity??null,sample,diagnostics:name,...beat.longestMs===undefined?{}:{longestMs:beat.longestMs,longestActivity:beat.longestActivity??null}}));}catch{}};
+ write(null);
+ try{
+  mkdirSync(directory,{recursive:true});
+  writeFileSync(join(directory,"activity.json"),JSON.stringify({version:1,pid,wallMs:Date.now(),activity:beat.activity??null,turns:beat.turns??0,stallMs,beat}));
+  writeFileSync(join(directory,"log-tail.txt"),lines.slice(-200).join("\n")+"\n");
+  writeFileSync(join(directory,"threads.txt"),await threadDumpV1(pid,10_000));
+  write(null);
+ }catch{}
+ try{for(const stale of readdirSync(join(root,".cache","f","diagnostics")).filter(item=>/^stalled-/u.test(item)&&item!==name).sort().slice(0,-5))rmSync(join(root,".cache","f","diagnostics",stale),{recursive:true,force:true});}catch{}
+}
+
+/** 🧑‍⚖️ The digest of this supervisor file: a record that carries it says which judge ended the daemon, so a code is blamed only by its own supervisor and never by the older one that runs its cold start. */
+function judgeV1():string{try{return createHash("sha256").update(readFileSync(fileURLToPath(import.meta.url))).digest("hex");}catch{return "";}}
+
 async function recordBlock(root:string,pid:number,beat:Beat,reason:"blocked"|"silent"):Promise<void>{
  const previous=readJson(restartFile(root)) as {count?:unknown}|undefined,count=(typeof previous?.count==="number"?previous.count:0)+1,name=`loop-blocked-${pid}.sample.txt`;
- const write=(sample:string|null):void=>{try{writeAtomic(restartFile(root),JSON.stringify({version:1,count,pid,wallMs:Date.now(),lagMs:beat.lagMs??0,phase:beat.phase??"run",reason,activity:beat.activity??null,sample,...beat.longestMs===undefined?{}:{longestMs:beat.longestMs,longestActivity:beat.longestActivity??null}}));}catch{}};
+ const write=(sample:string|null):void=>{try{writeAtomic(restartFile(root),JSON.stringify({version:1,count,pid,wallMs:Date.now(),lagMs:beat.lagMs??0,phase:beat.phase??"run",reason,judge:judgeV1(),activity:beat.activity??null,sample,...beat.longestMs===undefined?{}:{longestMs:beat.longestMs,longestActivity:beat.longestActivity??null}}));}catch{}};
  write(null);
  if(await sampled(pid,join(bootDirectory(root),name),10_000))write(name);
  try{for(const stale of readdirSync(bootDirectory(root)).filter(item=>/^loop-blocked-\d+\.sample\.txt$/u.test(item)&&item!==name).sort().slice(0,-2))rmSync(join(bootDirectory(root),stale),{force:true});}catch{}
@@ -324,13 +379,24 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
  return new Promise<Outcome>(done=>{
   const startedAt=Date.now(),beatFile=join(bootDirectory(root),"beat.json"),readyFile=join(bootDirectory(root),"ready.json");
   let ready=false,waiting=false,stopping=false,finished=false,killed="",termTimer:ReturnType<typeof setTimeout>|undefined;
-  const proc=spawn(process.execPath,[fileURLToPath(import.meta.url),"--boot-child",...args],{env:{...environment,SEMIO_FLEET_BOOT_BASE:base,SEMIO_FLEET_BOOT_SOURCE:source,SEMIO_FLEET_BOOT_REASON:reason,SEMIO_FLEET_BOOT_FORCE:force?"1":""} as NodeJS.ProcessEnv,stdio:["inherit","inherit","pipe"],windowsHide:true});
+  const proc=spawn(process.execPath,[fileURLToPath(import.meta.url),"--boot-child",...args],{env:{...environment,SEMIO_FLEET_BOOT_BASE:base,SEMIO_FLEET_BOOT_SOURCE:source,SEMIO_FLEET_BOOT_REASON:reason,SEMIO_FLEET_BOOT_FORCE:force?"1":""} as NodeJS.ProcessEnv,stdio:["inherit","pipe","pipe"],windowsHide:true});
   let errorTail="";
-  proc.stderr?.on("data",(chunk:Buffer)=>{try{process.stderr.write(chunk);}catch{}errorTail=(errorTail+chunk.toString("utf8")).slice(-4000);});
+  const stampedOut=stampingV1(text=>{remember(text);try{process.stdout.write(text);}catch{}}),stampedErr=stampingV1(text=>{remember(text);try{process.stderr.write(text);}catch{}});
+  proc.stdout?.on("data",(chunk:Buffer)=>{stampedOut.write(chunk.toString("utf8"));});
+  proc.stderr?.on("data",(chunk:Buffer)=>{stampedErr.write(chunk.toString("utf8"));errorTail=(errorTail+chunk.toString("utf8")).slice(-4000);});
+  proc.once("close",()=>{stampedOut.end();stampedErr.end();});
   let recording=false,ownedBeat:Beat|undefined,ownedBeatAt=startedAt;
-  const pid=proc.pid??0,kill=(why:string,beat?:Beat,reason?:"blocked"|"silent"):void=>{
+  const pid=proc.pid??0,ring:string[]=[],remember=(text:string):void=>{for(const line of text.split("\n"))if(line!==""){ring.push(line);if(ring.length>400)ring.splice(0,ring.length-200);}};
+  let progressAt=startedAt,turnsSeen=-1;
+  const kill=(why:string,beat?:Beat,reason?:"blocked"|"silent"|"stalled"):void=>{
    killed=killed||why;
-   if(beat!==undefined&&reason!==undefined&&beat.phase==="run"){
+   if(beat!==undefined&&reason==="stalled"&&beat.phase==="run"){
+    if(recording)return;
+    recording=true;
+    void recordStall(root,pid,beat,limits.stallMs,ring).catch(()=>{}).finally(()=>{if(!finished&&!stopping)try{proc.kill("SIGKILL");}catch{}});
+    return;
+   }
+   if(beat!==undefined&&reason!==undefined&&reason!=="stalled"&&beat.phase==="run"){
     if(recording)return;
     recording=true;
     void recordBlock(root,pid,beat,reason).catch(()=>{}).finally(()=>{if(!finished&&!stopping)try{proc.kill("SIGKILL");}catch{}});
@@ -347,6 +413,8 @@ function candidate(args:readonly string[],root:string,environment:Readonly<Recor
    if(beat!==undefined){
     if(beat.phase==="run")ready=true;
     if(!stopping&&now-ownedBeatAt>30_000)kill("the watchdog of the daemon fell silent",beat,"silent");
+    if(beat.phase==="run"&&(beat.turns??0)!==turnsSeen){turnsSeen=beat.turns??0;progressAt=now;}
+    if(!stopping&&!recording&&stallDueV1(beat.phase,progressAt,now,limits.stallMs)){const seconds=Math.round((now-progressAt)/1000),where=beat.activity===undefined||beat.activity==="idle"?"":beat.activity;kill(`stalled-restart: no turn completed for ${seconds} s${where===""?"":` in ${where}`}, evidence in .cache/f/diagnostics / stalled-restart: seit ${seconds} s keine Runde abgeschlossen${where===""?"":` in ${where}`}, Beweise in .cache/f/diagnostics`,beat,"stalled");}
     else if(!stopping&&beat.phase==="run"&&(beat.lagMs??0)>=limits.killMs)kill(`the event loop was blocked for ${Math.round((beat.lagMs??0)/1000)} s${beat.activity===undefined||beat.activity==="idle"?"":` in ${beat.activity}`}`,beat,"blocked");
    }
    if(!ready&&!waiting&&now-startedAt>limits.readyMs&&!stopping)kill(`the daemon was not ready after ${Math.round(limits.readyMs/1000)} s`);
@@ -401,7 +469,7 @@ async function supervise(args:readonly string[],root:string,module:string,enviro
  const fetchOffer=async(offer:Offer):Promise<number|undefined>=>{
   if(signal.aborted)return 143;
   if(tried.has(offer.digest))return undefined;
-  const directory=await install(root,offer,limits);
+  const directory=await install(root,offer,limits,signal);
   if(directory===undefined){notice(`The code ${offer.digest.slice(0,12)} of the store could not be fetched / Der Code ${offer.digest.slice(0,12)} des Stores konnte nicht geholt werden`);return undefined;}
   return run(directory,offer.digest,"store");
  };
@@ -409,10 +477,10 @@ async function supervise(args:readonly string[],root:string,module:string,enviro
   const code=await fetchOffer(offer);
   if(code!==undefined)return code;
  }
- for(const snapshot of snapshotsOf(root)){
+ for(const snapshot of await snapshotsOf(root,signal)){
   if(signal.aborted)return 143;
   if(tried.has(snapshot.digest))continue;
-  if(intact(snapshot.directory)===undefined){notice(`The sealed code ${snapshot.directory} is damaged and skipped / Der versiegelte Code ${snapshot.directory} ist beschädigt und wird übersprungen`);continue;}
+  if(await intact(snapshot.directory,signal)===undefined){notice(`The sealed code ${snapshot.directory} is damaged and skipped / Der versiegelte Code ${snapshot.directory} ist beschädigt und wird übersprungen`);continue;}
   const code=await run(snapshot.directory,snapshot.digest,"snapshot");
   if(code!==undefined)return code;
  }
@@ -461,6 +529,23 @@ async function readStandardInput():Promise<string>{
 }
 
 const entry=process.argv[1],canonical=(path:string):string=>{const real=realpathSync(path);return process.platform==="win32"?real.toLowerCase():real;};
+
+/** 🕰️ One log line with its wall time (`LogStamp` of the schema): a JSON event line gets `"at":"<ISO 8601 UTC>"` right after the opening brace, any other line gets the time and a space in front; an empty line stays empty.
+ * @see ../🧬️schema/🔣️.json */
+export function stampLogLineV1(line:string,atMs:number):string{
+ if(line==="")return line;
+ const at=new Date(atMs).toISOString();
+ return line.startsWith("{")&&line.endsWith("}")?`{"at":"${at}",${line.slice(1)}`:`${at} ${line}`;
+}
+
+/** 🧵️ A sink that stamps every complete line of a text stream: `write` takes chunks of any size, `end` stamps the unfinished last line. */
+export function stampingV1(sink:(text:string)=>void,now:()=>number=Date.now):Readonly<{write(chunk:string):void;end():void}>{
+ let rest="";
+ return {
+  write(chunk){const parts=(rest+chunk).split("\n");rest=parts.pop()??"";if(parts.length>0)sink(parts.map(line=>stampLogLineV1(line,now())).join("\n")+"\n");},
+  end(){if(rest!==""){sink(stampLogLineV1(rest,now())+"\n");rest="";}},
+ };
+}
 
 /** 🚪️ Runs the script `argv` (the arguments after the script name) with the process signals wired to an abort and the process streams as sinks, and returns the exit code. A stop signal always ends the process: when the run has not returned `graceMs` minus five seconds after the abort (a read stuck in the kernel on a blocked folder or a hard network mount cannot be cancelled), the process exits with 143 on its own. `📜️script.ts` (the trampoline the service managers run) calls it when no installed boot program takes over; the daemon child (`--boot-child`) and the copy in `.cache/f/boot/stage.ts` reach it through the same path. */
 export async function scriptMainV1(argv:readonly string[]):Promise<number>{

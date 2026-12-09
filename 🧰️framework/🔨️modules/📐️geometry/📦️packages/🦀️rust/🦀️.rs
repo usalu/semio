@@ -26,3 +26,6 @@ pub mod roof;
 
 #[path = "../../💥️collision/🦀️.rs"]
 pub mod collision;
+
+#[path = "../../🗂️spatial-grid/🦀️.rs"]
+pub mod spatial_grid;

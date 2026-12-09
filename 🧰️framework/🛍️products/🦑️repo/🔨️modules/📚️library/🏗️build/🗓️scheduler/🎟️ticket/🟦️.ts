@@ -5,16 +5,19 @@ import {holdWardenClaimV1} from "../../../../../../../🔨️modules/🏃️proc
 import {type SchedulerStoreV1,type SchedulerTransactionV1,type SchedulerTransactOptionsV1} from "../💾️store/🟦️.ts";
 import {beginAdmissionWaitV1} from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🎟️ Client side of the queue/ticket protocol: submit one request, wait with heartbeats, run the work when this ticket is the runner of the (possibly shared) job, or watch the shared run of another agent. Cancellation by signal or by `repo scheduler cancel` stops the work through its `AbortSignal`.
  * @see ../🧬️schema/🔣️.json events and exits */
 export type ScheduledContextV1=Readonly<{jobId:string;ticket:string;reserveMegabytes:number;signal:AbortSignal;progress:(progress:SchedulerProgressV1)=>void;parts:Readonly<Record<string,string>>}>;
 export type ScheduledResultV1=Readonly<{exit:"ok"|"failed"|"memory-exceeded"|"cancelled";observedPeakMegabytes?:number;reason?:string;code?:number;output?:string;parts?:Readonly<Record<string,"ok"|"failed"|"split">>}>;
 export type ScheduledOutcomeV1=Readonly<{exit:SchedulerExitV1;shared:boolean;jobId:string;ticket:string;code?:number;output?:string}>;
-export type ScheduledOptionsV1=Readonly<{signal?:AbortSignal;onQueued?:(position:number)=>void;onAttached?:()=>void;onMerged?:()=>void;onSplit?:()=>void;onWatching?:(progress:SchedulerProgressV1|undefined)=>void;onResubmitted?:(attempt:number)=>void;hold?:()=>()=>void;collect?:()=>void;resident?:()=>number;onLight?:(beforeMegabytes:number,afterMegabytes:number)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>;
+export type ScheduledOptionsV1=Readonly<{codeOf?:(error:unknown)=>number|undefined;signal?:AbortSignal;onQueued?:(position:number)=>void;onAttached?:()=>void;onMerged?:()=>void;onSplit?:()=>void;onWatching?:(progress:SchedulerProgressV1|undefined)=>void;onWatchPoll?:()=>void;onResubmitted?:(attempt:number)=>void;hold?:()=>()=>void;collect?:()=>void;resident?:()=>number;onLight?:(beforeMegabytes:number,afterMegabytes:number)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>;
 /** 🪢️ Set in the environment of a running job, so every nested `repo` call of its tasks runs inside the job instead of queueing behind it. */
 export const SCHEDULED_JOB_V1="SEMIO_SCHEDULED_JOB";
 let selfStart:string|undefined;
+/** 🧹️ Forgets the cached start time of this process, so the next run verifies its identity again (a test of a failed lookup must not inherit the answer of an earlier run in the same process). */
+export function forgetRunnerIdentityV1():void{selfStart=undefined;}
 const both=(key:string,values:Record<string,string|number>={}):string=>schedulerTextV1("en",key,values)+"\n"+schedulerTextV1("de",key,values);
 
 /** ✂️ The longest failure reason a finished job keeps. */
@@ -32,7 +35,7 @@ export async function runScheduledV1(store:SchedulerStoreV1,request:JobRequestV1
  const transact=<T>(operation:string,body:(state:SchedulerStateV1,at:number)=>SchedulerTransactionV1<T>,afterCommit?:(result:T)=>void,options?:SchedulerTransactOptionsV1):Promise<T>=>store.transact(body,afterCommit,operation,options);
  let ticket=request.id,jobId="",resubmitted=0;
  const supported=process.platform==="darwin"||process.platform==="linux",start=selfStart??(supported?wardenProcessStartV1(process.pid):"");
- if(supported&&start==="")throw Error("scheduler could not verify runner process identity\nDer Planer konnte die Identität des Ausführenden nicht prüfen");
+ if(supported&&start==="")throw refuseBuildV1("invalid","scheduler.scheduler-could-not-verify-runner-process-identity");
  if(start!=="")selfStart=start;
  const submit=async(asking:JobRequestV1):Promise<void>=>{
   const {process:_,...request}=asking;
@@ -79,7 +82,7 @@ export async function runScheduledV1(store:SchedulerStoreV1,request:JobRequestV1
    }}catch(error){controller.abort();return error;}return undefined;})();
    let result:ScheduledResultV1;
    try{result=await work({jobId,ticket,reserveMegabytes,signal:controller.signal,progress:progress=>{latest=progress;},parts:current.parts??{}});}
-   catch(error){stop=true;wake.abort();const failure=await beat;await pending;active=undefined;if(failure!==undefined)throw failure;if(cancelFailure!==undefined)throw cancelFailure;const code=failureCodeOfV1(error);await complete({exit:"failed",reason:reasonOfV1(error),...code===undefined?{}:{code}});throw error;}
+   catch(error){stop=true;wake.abort();const failure=await beat;await pending;active=undefined;if(failure!==undefined)throw failure;if(cancelFailure!==undefined)throw cancelFailure;const code=failureCodeOfV1(error)??options.codeOf?.(error);await complete({exit:"failed",reason:reasonOfV1(error),...code===undefined?{}:{code}});throw error;}
    stop=true;wake.abort();const failure=await beat;await pending;active=undefined;if(failure!==undefined)throw failure;if(cancelFailure!==undefined)throw cancelFailure;
    const exit=result.parts?.[ticket]??result.exit;
    await complete(result);
@@ -88,6 +91,7 @@ export async function runScheduledV1(store:SchedulerStoreV1,request:JobRequestV1
   }
   const seen=JSON.stringify(current.progress??null);
   if(seen!==watched){watched=seen;options.onWatching?.(current.progress);}
+  options.onWatchPoll?.();
   await sleep(policy.pollMs);
  }}finally{leaveQueue();releaseClaim();}
 }

@@ -91,8 +91,8 @@
       "de": "commit: Das Skript ergänzt nur Betreff, uloc-Suffixe, Sortierung, Fußzeile und Signed-off-by — es erfindet nie Bundles oder Bullets"
     },
     "emit.prepare-check-fail-unless-days": {
-      "en": "commit: prepare/check fail unless days→bundle, bundles→range, and languages→range (all ➕️✏️➖️🟰️); run: repo ./📜️script.ts commit check",
-      "de": "commit: prepare/check schlagen fehl, wenn Tage→Bundle, Bundles→Bereich und Sprachen→Bereich nicht aufgehen (jeweils ➕️✏️➖️🟰️); ausführen: repo ./📜️script.ts commit check"
+      "en": "commit: prepare/check fail unless days→bundle, bundles→range, and languages→range (all ➕️✏️➖️🟰️); run: repo commit check",
+      "de": "commit: prepare/check schlagen fehl, wenn Tage→Bundle, Bundles→Bereich und Sprachen→Bereich nicht aufgehen (jeweils ➕️✏️➖️🟰️); ausführen: repo commit check"
     },
     "emit.write-new-bundle-scopes-dates": {
       "en": "commit: write NEW bundle scopes, dates, and bullets on prepare stdin after log + diff attribution",
@@ -186,10 +186,6 @@
       "en": "micro-commit: no contributor for git user.email {email}",
       "de": "micro-commit: Kein Contributor für git user.email {email}"
     },
-    "micro.usage-repo-script-ts-stage": {
-      "en": "[micro-commit] usage: repo ./📜️script.ts micro-commit <stage|diff|prepare> [level tokens…] [-- bullets.txt]",
-      "de": "[micro-commit] Aufruf: repo ./📜️script.ts micro-commit <stage|diff|prepare> [Ebenen-Tokens…] [-- bullets.txt]"
-    },
     "micro.nothing-is-staged-stage-the": {
       "en": "micro-commit: nothing is staged; stage the intended changes before prepare",
       "de": "micro-commit: Nichts ist vorgemerkt; die gewünschten Änderungen vor prepare vormerken"
@@ -197,6 +193,22 @@
     "micro.analyze-the-staged-paths-and": {
       "en": "\nmicro-commit: analyze the staged paths and diff above; pass 1–8 bullets on stdin (`{{emoji}}{{description}}` — pick the emoji that best matches each line, no leading `-`, no space after emoji; never 🎆️ 📊️ 🔢️ 🚩️)",
       "de": "\nmicro-commit: Die vorgemerkten Pfade und den Diff oben analysieren; 1–8 Bullets über stdin übergeben (`{{emoji}}{{description}}` — das Emoji wählen, das zur jeweiligen Zeile passt, ohne führendes `-`, ohne Leerzeichen nach dem Emoji; nie 🎆️ 📊️ 🔢️ 🚩️)"
+    },
+    "micro.usage": {
+      "en": "[micro-commit] usage: repo micro-commit <stage|diff|prepare|reset|install-hooks> [level tokens…] [-- bullets.txt]",
+      "de": "[micro-commit] Aufruf: repo micro-commit <stage|diff|prepare|reset|install-hooks> [Ebenen-Tokens…] [-- bullets.txt]"
+    },
+    "run.usage": {
+      "en": "[commit] usage: repo commit <log|diff|analyze|check|prepare> [ct|cs|cp|…] [-- body.txt]",
+      "de": "[commit] Aufruf: repo commit <log|diff|analyze|check|prepare> [ct|cs|cp|…] [-- body.txt]"
+    },
+    "run.cancelled": {
+      "en": "commit: cancelled",
+      "de": "commit: abgebrochen"
+    },
+    "run.progress": {
+      "en": "commit: {phase} {done}/{total}",
+      "de": "commit: {phase} {done}/{total}"
     }
   }
 }

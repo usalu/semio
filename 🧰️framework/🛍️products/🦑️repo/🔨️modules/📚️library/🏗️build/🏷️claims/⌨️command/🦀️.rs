@@ -1,15 +1,21 @@
 //! 🚪️ Native claim commands backed by the common file claim journal.
 
-use super::{file_claims as claims, run_record::{machine_path, Run}, session_store as sessions, store_gate, version};
+use semio_framework_agent_sessions as sessions;
+use semio_framework_filesystem_file_claims as claims;
+use semio_framework_repo_cli_launcher_context as version;
+use semio_framework_repo_run_record::Run;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::{self, Write};
-use std::path::{Component, Path, PathBuf};
+use std::io::{self, IsTerminal, Write};
+use std::time::Duration;
+use std::path::{Component, Path};
 use std::sync::LazyLock;
 
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("claim command schema"));
 static BACKENDS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🔌️backends/📋️registry/🔣️.json")).expect("build backend registry"));
+
+const READ_PROGRESS_DELAY: Duration = Duration::from_millis(700);
 
 fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
 
@@ -34,7 +40,7 @@ fn route<'a>(argv: &'a [String], env: sessions::Environment<'_>) -> Option<(&'a 
             "--tool" => tool = Some(value.or_else(|| args.next())?.to_owned()),
             "--workers" => workers = Some(value.or_else(|| args.next())?.to_owned()),
             "--graph-policy" => graph = Some(value.or_else(|| args.next())?.to_owned()),
-            "--lang" => { value.or_else(|| args.next())?; }
+            "--language" => { value.or_else(|| args.next())?; }
             _ => selected.push(argument),
         }
     }
@@ -78,29 +84,6 @@ fn input_path(root: &Path, cwd: &Path, input: &str) -> Option<String> {
     let folder = input.ends_with(['/', '\\']) || fs::metadata(&absolute).is_ok_and(|entry| entry.is_dir());
     let relative = if folder { format!("{inside}/") } else { inside.to_owned() };
     claims::normalize(&relative).ok().flatten()
-}
-
-fn directories(root: &Path, env: sessions::Environment<'_>) -> claims::Directories {
-    let local = machine_path(root, sessions::rows(&claims::policy()["localDirectory"]).iter().map(sessions::text), env);
-    let configuration: Value = fs::read(machine_path(root, [".cache", "f", "machine.json"], env)).ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
-    let declared = |variable, key| env(variable).filter(|value| !value.is_empty())
-        .or_else(|| configuration[key].as_str().filter(|value| !value.is_empty()).map(str::to_owned));
-    let store = declared("SEMIO_FLEET_STORE_ROOT", "storeRoot");
-    let origin = declared("SEMIO_FLEET_ORIGIN", "originId").filter(|origin| claims::valid_name(origin, 64));
-    let mut skipped = None;
-    if let Some((store, origin)) = store.zip(origin) {
-        let path = Path::new(&store);
-        let access = store_gate::probe(path);
-        if access == "ok" {
-            let origins = path.join(sessions::rows(&claims::policy()["fleetOriginsDirectory"]).iter().map(sessions::text).collect::<PathBuf>());
-            let leaf = sessions::text(&claims::policy()["fleetClaimsDirectory"]);
-            let write = origins.join(&origin).join(leaf);
-            return claims::Directories { write, origins: Some(origins), skipped };
-        }
-        skipped = Some(store_gate::skip(access));
-    }
-    claims::Directories { write: local, origins: None, skipped }
 }
 
 fn current_identity(cwd: &Path, env: sessions::Environment<'_>) -> Option<String> {
@@ -188,7 +171,7 @@ fn verdict_text(language: &str, verdict: &Value, agent: &str, events: &[claims::
 
 fn ordered_json(value: &Value, depth: usize) -> String {
     const FIELDS: &[&str] = &["version", "claims", "conflicts", "path", "agent", "atMs", "sinceMs", "ticket", "note", "granted", "reason",
-        "holder", "heldBy", "heldPath", "verdicts", "released", "held", "skipped", "access", "en", "de"];
+        "holder", "heldBy", "heldPath", "verdicts", "released", "held", "skipped", "stale", "ageMs", "pending", "unlisted", "offline", "interrupted", "access", "en", "de"];
     let pad = "  ".repeat(depth + 1);
     let close = "  ".repeat(depth);
     let (left, right, values): (_, _, Vec<_>) = match value {
@@ -209,6 +192,7 @@ struct Invocation<'a> {
     language: &'a str,
     options: &'a Options<'a>,
     directories: &'a claims::Directories,
+    status: &'a claims::Status,
     ticket: Option<&'a str>,
     note: Option<&'a str>,
 }
@@ -221,6 +205,11 @@ impl Invocation<'_> {
         let mut lines = Vec::new();
         if let Some(skipped) = self.directories.skipped.as_ref().filter(|_| !json_output) {
             lines.push(say("store.skipped", &[("reason", sessions::text(&skipped[self.language]))]));
+        }
+        if !self.status.fresh() && !json_output {
+            let minutes = (self.status.age.unwrap_or(0) / 60000).to_string();
+            let (pending, unlisted) = (self.status.pending.to_string(), self.status.unlisted.to_string());
+            lines.push(say("read.stale", &[("minutes", &minutes), ("pending", &pending), ("unlisted", &unlisted)]));
         }
         let mut code = 0;
         let mut result = match self.command {
@@ -289,6 +278,9 @@ impl Invocation<'_> {
         };
         if json_output {
             if let Some(skipped) = &self.directories.skipped { result["skipped"] = skipped.clone(); }
+            if !self.status.fresh() {
+                result["stale"] = json!({"ageMs":self.status.age,"pending":self.status.pending,"unlisted":self.status.unlisted,"offline":self.status.offline,"interrupted":self.status.interrupted});
+            }
             Ok((code, ordered_json(&result, 0) + "\n"))
         } else {
             Ok((code, lines.join("\n") + "\n"))
@@ -312,11 +304,19 @@ pub fn try_run(argv: &[String]) -> Option<i32> {
     let ticket = ticket(&env)?;
     let maximum = sessions::number(&claims::policy()["maximumNoteLength"]) as usize;
     let note = match options.values.get("note") { Some(note) => Some(cut_utf16(note, maximum)?), None => None };
-    let directories = directories(root, &env);
-    let events = directories.read().ok()?;
+    let directories = claims::Directories::resolve(root, &env);
+    let interrupt = version::observe_cancellation();
+    let started = std::time::Instant::now();
+    let report = |done: usize, total: usize| {
+        if started.elapsed() >= READ_PROGRESS_DELAY && io::stderr().is_terminal() {
+            let _ = writeln!(io::stderr().lock(), "{}", message(&SCHEMA, language, "read.progress", &[("done", &done.to_string()), ("total", &total.to_string())]));
+        }
+    };
+    let cancelled = || interrupt.as_ref().is_some_and(|check| check());
+    let (events, status) = directories.observe(&claims::Query { now: sessions::now(), cancelled: &cancelled, progress: &report }).ok()?;
     let agent = match options.values.get("agent") { Some(&agent) => agent.into(), None => agent_name(&current_identity(&cwd, &env)?) };
-    let mut run = Run::start(root, argv, &env);
-    let invocation = Invocation { command, agent: &agent, paths: &paths, language, options: &options, directories: &directories, ticket: ticket.as_deref(), note: note.as_deref() };
+    let mut run = (!matches!(command, "list" | "who")).then(|| Run::start(root, argv, &env)).flatten();
+    let invocation = Invocation { command, agent: &agent, paths: &paths, language, options: &options, directories: &directories, status: &status, ticket: ticket.as_deref(), note: note.as_deref() };
     let code = match invocation.run(events) {
         Ok((code, output)) => {
             if let Some(run) = &mut run { run.copy(output.as_bytes()); }

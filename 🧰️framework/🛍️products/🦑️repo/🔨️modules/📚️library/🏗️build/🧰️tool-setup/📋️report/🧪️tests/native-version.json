@@ -1,13 +1,13 @@
 {
   "requests": [
     {"argv":["tools","verify","go"],"ids":["go"]},
-    {"argv":["--lang=en","tools","verify","go","uv","go"],"ids":["go","uv","go"]},
-    {"argv":["tools","--lang","de","verify","cmake","ninja"],"ids":["cmake","ninja"]},
-    {"argv":["tools","verify","--lang","en","cargo-nextest","cargo-llvm-cov"],"ids":["cargo-nextest","cargo-llvm-cov"]},
-    {"argv":["tools","verify","--lang","de","chromium","go","chromium"],"ids":["chromium","go","chromium"]},
+    {"argv":["--language=en","tools","verify","go","uv","go"],"ids":["go","uv","go"]},
+    {"argv":["tools","--language","de","verify","cmake","ninja"],"ids":["cmake","ninja"]},
+    {"argv":["tools","verify","--language","en","cargo-nextest","cargo-llvm-cov"],"ids":["cargo-nextest","cargo-llvm-cov"]},
+    {"argv":["tools","verify","--language","de","chromium","go","chromium"],"ids":["chromium","go","chromium"]},
     {"argv":["tools","verify","go","--help"],"ids":null},
     {"argv":["tools","verify"],"ids":[]},
-    {"argv":["tools","verify","--lang","--help","go"],"ids":null},
+    {"argv":["tools","verify","--language","--help","go"],"ids":null},
     {"argv":["tools","verify","--","go"],"ids":null}
   ],
   "selected":["bun","node","rustup","rust","node-native-core","go","uv","python","python-oracle","dotnet","cmake","ninja","bazel","wasm-opt","micromamba","tectonic","wasm-pack","wasm-bindgen","trunk","cargo-nextest","cargo-llvm-cov","chromium"],

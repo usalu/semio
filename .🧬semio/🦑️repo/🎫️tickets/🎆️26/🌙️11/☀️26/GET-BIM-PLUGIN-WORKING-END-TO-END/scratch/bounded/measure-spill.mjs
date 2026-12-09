@@ -1,0 +1,13 @@
+import{heapStats}from"bun:jsc";
+import{mkdtempSync,rmSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{join}from"node:path";
+import{openOwnerSpillV1}from"./owner-spill.mjs";
+const live=()=>{for(let at=0;at<3;at++)Bun.gc(true);const stats=heapStats();return(stats.heapSize+stats.extraMemorySize)/1048576;};
+const make=at=>({name:"@w/p"+at,targets:Object.fromEntries(Array.from({length:12},(_,t)=>["t"+t,{inputs:Array.from({length:200},(_,k)=>"/some/long/path/"+at+"/"+k)}]))});
+const directory=mkdtempSync(join(tmpdir(),"measure-spill-")),spill=openOwnerSpillV1({file:join(directory,"n.seg")});
+const base=live();const held=[];for(let at=0;at<500;at++)held.push(make(at));const inMemory=live()-base;held.length=0;
+const base2=live();const t0=performance.now();for(let at=0;at<500;at++)spill.spill("@w/p"+at,make(at));const ms=performance.now()-t0;const spilled=live()-base2;
+const t1=performance.now();for(let at=0;at<500;at+=5)spill.take("@w/p"+at);
+console.log(JSON.stringify({owners:500,inMemoryMegabytes:+inMemory.toFixed(1),spilledResidentMegabytes:+spilled.toFixed(2),segmentMegabytes:+(spill.segmentBytes()/1048576).toFixed(1),spillMillisecondsPerOwner:+(ms/500).toFixed(2),takeMillisecondsPerOwner:+((performance.now()-t1)/100).toFixed(2)}));
+spill.close({remove:true});rmSync(directory,{recursive:true,force:true});

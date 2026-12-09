@@ -33,7 +33,13 @@
   },
   {
     "state": "bad-format",
-    "error": true
+    "grants": 1,
+    "waiters": 0
+  },
+  {
+    "state": "bad-format-ended",
+    "grants": 0,
+    "waiters": 0
   },
   {
     "state": "cancelled",

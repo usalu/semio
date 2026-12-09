@@ -60,7 +60,16 @@
       "options": { "command": "repo \"../../🏗️build/📜️script.ts\" wasm", "cwd": "{projectRoot}", "forwardAllArgs": false },
       "metadata": {
         "semio": {
-          "wasmPackageSourceV1": { "version": 1, "sourceOwner": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust" }
+          "wasmPackageSourceV1": {
+            "version": 1,
+            "sourceOwner": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",
+            "compileOutputs": [{
+              "specifier": "@semio-tech/s-spatial-kernel-semio-session",
+              "path": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/semio_session.js",
+              "declarations": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/semio_session.d.ts",
+              "managedDeclaration": "semio_session.d.ts"
+            }]
+          }
         }
       },
       "outputs": ["{projectRoot}/.🧾️store/wasm.json"]

@@ -19,30 +19,10 @@ const registry = rootCommandRegistryV1();
 const provision = dependencyGateV1(WORKSPACE_ROOT, registry);
 const router = registerRootCommandsV1(new ScriptRouter(WORKSPACE_ROOT, WORKSPACE_ROOT), registry, {
   repo: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/📜️script/🟦️.ts")).RepoScript,
-  os: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🧩️os/🟦️.ts")).OsScript,
-  components: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🚀️release/🟦️.ts")).ComponentsScript,
-  semio: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🧩️os/🟦️.ts")).SemioScript,
-  examples: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/📚️examples/🟦️.ts")).ExamplesScript,
-  setup: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🔧️setup/🟦️.ts")).SetupScript,
-  agents: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🤖️agent-clients/🎮️command/🟦️.ts")).AgentsScript,
   dev: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🛠️dev/🟦️.ts")).DevScript,
-  generate: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🏭️generate/🟦️.ts")).GenerateScript,
-  "scale-fixture": async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🧱️scale-fixture/🟦️.ts")).ScaleFixtureScript,
-  new: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️authoring/🎮️command/🟦️.ts")).CleanMechanismNewScript,
-  schema: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🧬️schema/🟦️.ts")).SchemaScript,
-  lint: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🧹️code-style/🟦️.ts")).LintScript,
   verify: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/✅️verify/🌳️root/🟦️.ts")).RootVerifyScript,
-  format: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🧹️code-style/🟦️.ts")).FormatScript,
   test: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🧪️test/🚦️root/🟦️.ts")).RootTestScript,
   bench: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🧪️test/🟦️.ts")).BenchScript,
-  stdio: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🗄️stdio/🟦️.ts")).StdioScript,
-  build: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/📜️script/🟦️.ts")).BuildScript,
-  release: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🚀️release/🟦️.ts")).ReleaseScript,
-  cpp: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/🛠️cmake/🟦️.ts")).CppScript,
-  publish: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🚀️release/🟦️.ts")).PublishScript,
-  clean: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🧼️workspace-cleanup/🎮️command/🟦️.ts")).CleanScript,
-  "micro-commit": async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/📝️commit/🟦️.ts")).MicroCommitScript,
-  commit: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/📝️commit/🟦️.ts")).CommitScript,
 }, async (command, segments, invocation) => {
   if (command.id === "dev" && sourceCutOptionV1(segments.at(-1))) {
     const {admitRootReceivedPlaygroundDependenciesV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
@@ -70,14 +50,16 @@ if (import.meta.main) {
     const { dispatchPolicyArgv, runRootCommandWithRestartV1, runWorkspaceScriptMain } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts");
     if (!(await dispatchPolicyArgv(args, import.meta.url))) {
       const {rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
-      const { withRootCommandCapacityV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
-      const { residentServerV1, residentBuildReservationV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
+      const { withRootCommandCapacityV1, BUILD_HOST_CAPACITY_POLICY_V1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
+      const { residentServerV1, residentBuildReservationV1, residentServiceReservationV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
+      const { hostCapacityDirectoryV1, readHostEstimateStoreV1 } = await import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts");
+      const serviceMegabytes = residentServiceReservationV1(args, BUILD_HOST_CAPACITY_POLICY_V1, readHostEstimateStoreV1(hostCapacityDirectoryV1(process.env)), Date.now());
       const outcome = await runRootCommandWithRestartV1(() => withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), (capacityEnvironment,capacityPending) => runWorkspaceScriptMain(router,{argv:args,capacityEnvironment,capacityPending,freshCapabilities:()=>rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,{...process.env,...capacityEnvironment}),retryFreshBuild:rootCommandRetriesFreshBuildV1(args),
         withReceivedInvocation: async (invocation, dispatch) => {
           if (!sourceCutOptionV1(args.at(-1))) return dispatch();
           const {withRootReceivedPlaygroundV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
           return withRootReceivedPlaygroundV1(WORKSPACE_ROOT, args, invocation, dispatch);
-        }}), { background: residentServerV1(args), retainReservation: residentBuildReservationV1(args) }));
+        }}), { background: residentServerV1(args), retainReservation: residentBuildReservationV1(args), ...serviceMegabytes === undefined ? {} : { service: true, megabytes: serviceMegabytes } }));
       if (outcome.status !== "completed") process.exitCode = outcome.code;
     }
   }

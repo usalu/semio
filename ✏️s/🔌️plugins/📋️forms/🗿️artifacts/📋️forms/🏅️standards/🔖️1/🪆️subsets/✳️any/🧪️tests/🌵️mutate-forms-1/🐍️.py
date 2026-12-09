@@ -324,7 +324,7 @@ OPTION = {"value": TEXT, "label": TEXT}
 FIELD = {"key": TEXT, "label": TEXT, "value": NUMBER}
 QUESTION = {
     "id": TEXT, "label": TEXT, "kind": TEXT, "description": TEXT, "required": BOOL, "placeholder": TEXT, "default": VALUE, "min": NUMBER, "max": NUMBER, "step": NUMBER,
-    "unit": TEXT, "text": TEXT, "options": ("list", OPTION), "fields": ("list", FIELD), "schema": TEXT, "src": TEXT, "accept": TEXT, "fixture-slug": TEXT, "params": VALUE, "condition": BLOCK,
+    "unit": TEXT, "text": TEXT, "options": ("list", OPTION), "fields": ("list", FIELD), "schema": TEXT, "src": TEXT, "accept": TEXT, "example-id": TEXT, "params": VALUE, "condition": BLOCK,
 }
 STEP = {"id": TEXT, "title": TEXT, "description": TEXT, "blocks": ("list", QUESTION)}
 ANSWER = {"question-id": TEXT, "label": TEXT, "kind": TEXT, "value": VALUE}
@@ -352,7 +352,7 @@ def tokenize(text):
 
 
 def camel(key):
-    """🐫 A carrier member name (`fixture-slug`, `child_id`) as its document member (`exampleId`, `childId`)."""
+    """🐫 A carrier member name (`example-id`, `child_id`) as its document member (`exampleId`, `childId`)."""
     head, *rest = re.split(r"[-_]", key)
     return head + "".join(part[:1].upper() + part[1:] for part in rest)
 

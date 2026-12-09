@@ -189,7 +189,7 @@ export function browserActorBytes(value: BrowserActorChildValue | undefined, cod
   return Uint8Array.from(value);
 }
 
-function validateBrowserActorUiValues(values: readonly (PackValue|undefined)[]): void {
+export function validateBrowserActorUiValues(values: readonly (PackValue|undefined)[]): void {
   const encoder = new TextEncoder(),
     pending = values.map(value => ({ value, depth: 0 }));
   let items = 0;

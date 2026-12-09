@@ -331,14 +331,18 @@
    "heartbeatMilliseconds": 15000,
    "staleMilliseconds": 21600000,
    "lockStaleMilliseconds": 10000,
+   "custodyLostMilliseconds": 120000,
    "sampleMaximumAgeMilliseconds": 1000,
    "maximumWaiters": 256,
+   "maximumWaitersPerSession": 12,
+   "maximumSpawnedWaiters": 8,
    "bypassMilliseconds": 30000,
    "maximumBypasses": 6,
    "agingMilliseconds": 300000,
    "lendAfterMilliseconds": 5000,
    "jitterBasisPoints": 0
   },
+  "gates": {"typecheck": {"cpu": 1, "megabytes": 2048}, "tests": {"cpu": 1, "megabytes": 1536}, "cargo": {"cpu": 1, "megabytes": 4096}},
   "kinds": {
    "test": {
     "cpu": 1,

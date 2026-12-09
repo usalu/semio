@@ -1,4 +1,4 @@
-import { ownedKillRecordLineV1, TERMINATION_POLICY_V1, terminateOwnedChildTree, terminateOwnedChildTreeGracefullyV1 } from "../🟦️.ts";
+import { ownedKillRecordLineV1, sendRecordedSignalV1, TERMINATION_POLICY_V1, terminateOwnedChildTree, terminateOwnedChildTreeGracefullyV1 } from "../🟦️.ts";
 /** 🪓️ Process-tree termination law: [[terminateOwnedChildTree]] leaves no descendant of a spawned child alive,
  * exactly like the third-party `tree-kill`, while a root-only kill orphans every descendant, and an exited child is
  * never signalled again (its pid may already belong to someone else). POSIX descendants are cross-checked with `pgrep`.
@@ -6,7 +6,9 @@ import { ownedKillRecordLineV1, TERMINATION_POLICY_V1, terminateOwnedChildTree, 
 import { describe, expect, test } from "bun:test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { killSenderV1, recordKillV1 } from "../../🎛️owned-execution/🪦️death-note/🟦️.ts";
 
 import treeKill from "tree-kill";
 
@@ -157,5 +159,33 @@ describe("process-tree termination", () => {
       process.kill = original;
     }
     expect(signals).toEqual([]);
+  });
+});
+
+describe("sendRecordedSignalV1", () => {
+  test("notes sender, target, signal and reason before it signals, and the continue signal is sent without a note", () => {
+    const notes: unknown[] = [], sent: string[] = [];
+    const store = ((input: unknown) => { notes.push(input); return undefined; }) as never;
+    const send = (pid: number, signal: NodeJS.Signals) => { sent.push(`${signal} ${pid}`); };
+    expect(sendRecordedSignalV1(4711, "SIGKILL", "warden-cancel 4711.abcd danger/swap-ceiling", store, send)).toBe(true);
+    expect(sendRecordedSignalV1(-4711, "SIGTERM", "deadline", store, send)).toBe(true);
+    expect(sendRecordedSignalV1(4711, "SIGSTOP", "pause", store, send)).toBe(true);
+    expect(sendRecordedSignalV1(4711, "SIGCONT", "pause", store, send)).toBe(true);
+    expect(notes).toEqual([{ reason: "warden-cancel 4711.abcd danger/swap-ceiling", target: 4711, signal: "SIGKILL" }, { reason: "deadline", target: -4711, signal: "SIGTERM" }, { reason: "pause", target: 4711, signal: "SIGSTOP" }]);
+    expect(sent).toEqual(["SIGKILL 4711", "SIGTERM -4711", "SIGSTOP 4711", "SIGCONT 4711"]);
+  });
+  test("a pid that is gone answers false and a store that fails never stops the signal", () => {
+    const failing = (() => { throw Error("disk full"); }) as never;
+    expect(sendRecordedSignalV1(1, "SIGKILL", "x", failing, () => undefined)).toBe(true);
+    expect(sendRecordedSignalV1(1, "SIGKILL", "x", (() => undefined) as never, () => { throw Error("ESRCH"); })).toBe(false);
+  });
+  test("a real child is ended and the record names it", () => {
+    const directory = mkdtempSync(join(tmpdir(), "send-recorded-"));
+    const child = spawn(process.execPath, ["-e", "setInterval(()=>{},1000)"], { stdio: "ignore" });
+    try {
+      const store = ((input: { reason: string; target?: number; signal?: string }) => recordKillV1(input, directory)) as never;
+      expect(sendRecordedSignalV1(child.pid!, "SIGKILL", "warden-cancel test", store)).toBe(true);
+      expect(killSenderV1(child.pid!, directory)).toContain("warden-cancel test [warden-cancel, SIGKILL]");
+    } finally { child.kill("SIGKILL"); rmSync(directory, { recursive: true, force: true }); }
   });
 });

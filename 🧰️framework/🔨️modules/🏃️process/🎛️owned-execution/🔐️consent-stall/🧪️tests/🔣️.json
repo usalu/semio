@@ -1,0 +1,207 @@
+{
+  "cases": [
+    {
+      "name": "a tree that keeps working is never asked",
+      "noProgressMilliseconds": 30000,
+      "checkCooldownMilliseconds": 60000,
+      "steps": [
+        {
+          "at": 10000,
+          "work": true
+        },
+        {
+          "at": 20000,
+          "work": true
+        },
+        {
+          "at": 30000,
+          "work": true
+        },
+        {
+          "at": 40000,
+          "work": true
+        },
+        {
+          "at": 50000,
+          "work": true
+        }
+      ],
+      "checkedAt": [],
+      "refusedAt": null
+    },
+    {
+      "name": "an idle tree behind a waiting dialog is ended at the first sample past the window",
+      "noProgressMilliseconds": 30000,
+      "checkCooldownMilliseconds": 60000,
+      "steps": [
+        {
+          "at": 10000,
+          "work": false,
+          "consent": "waiting"
+        },
+        {
+          "at": 20000,
+          "work": false,
+          "consent": "waiting"
+        },
+        {
+          "at": 30000,
+          "work": false,
+          "consent": "waiting"
+        },
+        {
+          "at": 40000,
+          "work": false,
+          "consent": "waiting"
+        }
+      ],
+      "checkedAt": [
+        30000
+      ],
+      "refusedAt": 30000
+    },
+    {
+      "name": "an idle tree with a healthy consent is asked again only after the cooldown and keeps running",
+      "noProgressMilliseconds": 30000,
+      "checkCooldownMilliseconds": 60000,
+      "steps": [
+        {
+          "at": 30000,
+          "work": false,
+          "consent": "ok"
+        },
+        {
+          "at": 40000,
+          "work": false,
+          "consent": "ok"
+        },
+        {
+          "at": 60000,
+          "work": false,
+          "consent": "ok"
+        },
+        {
+          "at": 90000,
+          "work": false,
+          "consent": "ok"
+        },
+        {
+          "at": 100000,
+          "work": false,
+          "consent": "ok"
+        }
+      ],
+      "checkedAt": [
+        30000,
+        90000
+      ],
+      "refusedAt": null
+    },
+    {
+      "name": "work restarts the window and a refused folder ends the tree as well",
+      "noProgressMilliseconds": 30000,
+      "checkCooldownMilliseconds": 60000,
+      "steps": [
+        {
+          "at": 10000,
+          "work": false,
+          "consent": "denied"
+        },
+        {
+          "at": 20000,
+          "work": true,
+          "consent": "denied"
+        },
+        {
+          "at": 30000,
+          "work": false,
+          "consent": "denied"
+        },
+        {
+          "at": 40000,
+          "work": false,
+          "consent": "denied"
+        },
+        {
+          "at": 50000,
+          "work": false,
+          "consent": "denied"
+        }
+      ],
+      "checkedAt": [
+        50000
+      ],
+      "refusedAt": 50000
+    }
+  ],
+  "native": {
+    "programs": [
+      {
+        "program": "cargo",
+        "native": true
+      },
+      {
+        "program": "/Users/x/.rustup/toolchains/stable/bin/rustc",
+        "native": true
+      },
+      {
+        "program": "/usr/bin/clang",
+        "native": true
+      },
+      {
+        "program": "C:\\\\Tools\\\\link.exe",
+        "native": true
+      },
+      {
+        "program": "rust-lld",
+        "native": true
+      },
+      {
+        "program": "/usr/local/bin/bun",
+        "native": false
+      },
+      {
+        "program": "node",
+        "native": false
+      },
+      {
+        "program": "/bin/sh",
+        "native": false
+      },
+      {
+        "program": "cargo-nextest",
+        "native": false
+      }
+    ],
+    "windows": [
+      {
+        "environment": {},
+        "expect": 1200000
+      },
+      {
+        "environment": {
+          "SEMIO_NATIVE_STALL_MS": "5000"
+        },
+        "expect": 5000
+      },
+      {
+        "environment": {
+          "SEMIO_NATIVE_STALL_MS": "999"
+        },
+        "expect": 1200000
+      },
+      {
+        "environment": {
+          "SEMIO_NATIVE_STALL_MS": "abc"
+        },
+        "expect": 1200000
+      }
+    ],
+    "rows": {
+      "count": 12,
+      "characters": 300,
+      "expectRows": 8,
+      "expectCharacters": 200
+    }
+  }
+}

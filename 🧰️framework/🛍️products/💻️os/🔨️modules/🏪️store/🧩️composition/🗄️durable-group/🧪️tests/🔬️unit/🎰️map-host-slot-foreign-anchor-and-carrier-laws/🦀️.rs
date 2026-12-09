@@ -26,7 +26,7 @@ async fn durable_map_fixed_host_slot_retains_every_live_owner_across_request_err
                 assert_eq!([snapshot.parent.n, snapshot.drawing.n, snapshot.value.n], [Some(7), Some(11), Some(13)]);
                 let original = host.acknowledgement_receipt().expect("host retains its original receipt");
                 let pointers = (original.anchor_sha256.as_ptr(), original.decision_sha256.as_ptr());
-                let demand = semio_os_store_durable_group::DurableOwnedMapCommitHostV1::<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation>::acknowledgement_receipt_handoff_demand();
+                let demand = semio_os_store_durable_group_commit::DurableOwnedMapCommitHostV1::<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation>::acknowledgement_receipt_handoff_demand();
                 let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_depth: demand.depth, ..Default::default() };
                 let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant);
                 let mut receipt = None;
@@ -38,7 +38,7 @@ async fn durable_map_fixed_host_slot_retains_every_live_owner_across_request_err
                 assert_eq!((receipt.as_ref().unwrap().receipt().anchor_sha256.as_ptr(), receipt.as_ref().unwrap().receipt().decision_sha256.as_ptr()), pointers);
                 assert!(host.acknowledgement_receipt().is_none());
                 assert!(!host.acknowledge());
-                let demand = semio_os_store_durable_group::DurableOwnedMapCommitHostV1::<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation>::acknowledgement_handoff_demand();
+                let demand = semio_os_store_durable_group_commit::DurableOwnedMapCommitHostV1::<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation>::acknowledgement_handoff_demand();
                 let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_depth: demand.depth, ..Default::default() };
                 let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant);
                 let mut accepted = None;
@@ -55,7 +55,7 @@ async fn durable_map_fixed_host_slot_retains_every_live_owner_across_request_err
         }
     }
     assert!(observed_uncertain_error && observed_committed);
-    let demand = semio_os_store_durable_group::DurableOwnedMapCommitHostV1::<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation>::terminal_owners_handoff_demand();
+    let demand = semio_os_store_durable_group_commit::DurableOwnedMapCommitHostV1::<DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation, DemoSnapshot, DemoMutation>::terminal_owners_handoff_demand();
     let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
     let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant);
     let mut output = None;

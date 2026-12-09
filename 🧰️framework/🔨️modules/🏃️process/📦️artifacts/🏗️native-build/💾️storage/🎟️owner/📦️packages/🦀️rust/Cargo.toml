@@ -1,0 +1,22 @@
+[package]
+name = "semio-framework-native-storage-owner"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The singleton owner quote of native storage: it selects the one durable owner allocation and refuses ambiguity."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-owner"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-native-storage-journal = { path = "../../../📜️journal/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

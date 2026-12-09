@@ -210,25 +210,25 @@ fn input(fixture: &Value, dialect: &[String], history: &[u8]) -> VerifiedMemberH
 
 use super::history_tests::RequestRetirementCensus;
 
-impl<M: MemberFactory> RequestRetirementCensus for MemberFactorySelection<M> {
+impl<M: MemberFactory + 'static> RequestRetirementCensus for MemberFactorySelection<M> {
     fn request(&self) -> Option<&MemberOpenRequest> { self.input.as_ref().and_then(RequestRetirementCensus::request) }
 }
-impl<M: MemberFactory> RequestRetirementCensus for SelectedMemberHistoryInput<M> {
+impl<M: MemberFactory + 'static> RequestRetirementCensus for SelectedMemberHistoryInput<M> {
     fn request(&self) -> Option<&MemberOpenRequest> { self.input.as_ref().and_then(RequestRetirementCensus::request) }
 }
-impl<M: MemberFactory> RequestRetirementCensus for SelectedMemberHistoryDictionary<M> {
+impl<M: MemberFactory + 'static> RequestRetirementCensus for SelectedMemberHistoryDictionary<M> {
     fn request(&self) -> Option<&MemberOpenRequest> { self.owner.as_ref().and_then(RequestRetirementCensus::request) }
 }
-impl<M: MemberFactory> RequestRetirementCensus for SelectedVerifiedMemberHistory<M> {
+impl<M: MemberFactory + 'static> RequestRetirementCensus for SelectedVerifiedMemberHistory<M> {
     fn request(&self) -> Option<&MemberOpenRequest> { self.input.as_ref().and_then(RequestRetirementCensus::request) }
 }
 
 fn retire(owner: &mut dyn RequestRetirementCensus, grant: usize) -> usize {
-    assert_eq!(owner.close_step(RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: grant, ..Default::default() }).result.unwrap(), RetainedCloneStep::Progress(Default::default()));
+    assert_eq!(semio_framework_value::poll_turn!(owner,close_step,RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: grant, ..Default::default() }).result.unwrap(), RetainedCloneStep::Progress(Default::default()));
     super::history_tests::retire(owner, grant)
 }
 
-fn run_case<M: MemberFactory>(fixture: &Value, row: &Value, grant: usize) {
+fn run_case<M: MemberFactory + 'static>(fixture: &Value, row: &Value, grant: usize) {
     let dialect: Vec<String> = row["dialect"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect();
     let input = input(fixture, &dialect, &selection_history());
     assert_eq!(input.retained_input_bytes(), fixture["inputBytes"].as_u64().unwrap() as usize);

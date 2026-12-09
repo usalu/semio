@@ -1,0 +1,27 @@
+[package]
+name = "semio-framework-repo-cargo-spill"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+description = "Bound of the Cargo unit cache spill folder: the objects of units the host store refused, least recently used first."
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-cargo-spill"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cargo-lanes = { path = "../../../🛤️lanes/📦️packages/🦀️rust" }
+serde_json.workspace = true
+
+[[test]]
+name = "spill"
+path = "../../🧪️tests/🦀️.rs"

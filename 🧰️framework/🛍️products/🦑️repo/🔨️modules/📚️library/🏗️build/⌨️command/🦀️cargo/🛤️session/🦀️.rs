@@ -1,0 +1,433 @@
+//! 🛤️ Joins one native `repo cargo` launch to its lane, job tokens, memory broker and phase ledger.
+//! The child gets the session once the capacity grant is known; the session ends with the launch.
+//! @see ../../../../../🏃️process/🦀️cargo/🛤️native/🧬️schema/🔣️.json
+
+use semio_framework_capacity_run_request::cargo::{install_session, take_session, Session};
+use semio_framework_repo_cargo_base::{message, process_alive};
+use semio_framework_repo_cargo_broker as broker;
+use semio_framework_repo_cargo_capture as capture;
+use semio_framework_repo_cargo_lanes as lanes;
+use semio_framework_repo_cargo_jobserver::Jobserver;
+use semio_framework_repo_cargo_ledger::Ledger;
+use semio_framework_repo_cargo_receipts as receipts;
+use std::collections::BTreeMap;
+use semio_framework_repo_cargo_request as request;
+use std::io::{BufRead, IsTerminal, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
+
+pub(super) const STORE: &str = ".cache/b/r/m";
+
+/// 🏠 The Cargo home of the repository's Rust backing, `<store>/cargo/home`: the carried registry every Cargo of the repository resolves offline against, as the TypeScript compiler layout names it (`homeDirectory`).
+/// @see ../../../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+pub(super) fn cargo_home(root: &Path) -> PathBuf { root.join(STORE).join("cargo").join("home") }
+
+/// 🏠 Binds every Cargo, nextest and metadata child of this launch to {@link cargo_home}, whatever the caller's environment carries.
+pub(super) fn bind_cargo_home(root: &Path) { std::env::set_var("CARGO_HOME", cargo_home(root)); }
+
+#[cfg(test)]
+#[test]
+fn cargo_home_lies_in_the_rust_backing() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/cargo-home.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        assert_eq!(cargo_home(Path::new(row["root"].as_str().unwrap())), Path::new(row["expected"].as_str().unwrap()), "{}", row["name"]);
+    }
+}
+
+#[path = "🪝️hooks/🦀️.rs"]
+pub(super) mod hooks;
+const SOCKET_BYTES: usize = 100;
+
+fn nonce() -> String {
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos());
+    format!("{:012x}", (nanos ^ (u128::from(std::process::id()) << 24)) & 0xffff_ffff_ffff)
+}
+
+fn physical_for_allowance(allowance: u64) -> u64 {
+    let limit = (broker::reserve_bytes(u64::MAX / 4)).max(1);
+    let share = allowance as f64 / 0.75;
+    if share * 0.25 <= limit as f64 { share.ceil() as u64 } else { allowance + limit }
+}
+
+/// 🗂️ The environment of a launch as its child will see it, with the capacity directory the gate resolves (`SEMIO_HOST_CAPACITY_DIRECTORY`, else the `host-capacity` folder of the user cache) where the launch does not name one: a launch admitted without an override still has a gate directory, so its broker can grow a grant and read the warden.
+/// @see ../../../../🌡️host-capacity/⌨️command/🦀️.rs
+fn launch_environment(raw: &dyn Fn(&str) -> Option<String>, name: &str) -> Option<String> {
+    let declared = crate::repo_cli::host_capacity::SCHEMA["definitions"]["Protocol"]["const"]["directoryEnvironment"].as_str();
+    raw(name).or_else(|| if declared == Some(name) { crate::repo_cli::host_capacity::directory(raw).map(|path| path.to_string_lossy().into_owned()) } else { None })
+}
+
+fn child_environment(child: &Command, name: &str) -> Option<String> {
+    child.get_envs().find(|(key, _)| *key == name).map_or_else(|| std::env::var(name).ok(), |(_, value)| value.map(|text| text.to_string_lossy().into_owned()))
+}
+
+/// 🌱️ The growth wiring of a launch: the native port over the registered `repo` executable and the environment the child will run in, so a unit above the grant grows it through the capacity gate. The policy is the one of the bound checkout, else the one this binary was built with: a launch from an unpaired root, a snapshot or a checkout whose policy this binary does not admit yet still has a port (the ledger-less one grows on this machine's free memory), never none. Only a missing executable is an internal fault (`no-executable`).
+fn growth_of(child: &Command) -> Result<broker::growth::Growth, &'static str> { growth_for(child, crate::repo_cli::capacity_observation::checkout::bound()) }
+
+fn growth_for(child: &Command, bound: Option<std::sync::Arc<serde_json::Value>>) -> Result<broker::growth::Growth, &'static str> {
+    let raw = |name: &str| child_environment(child, name);
+    let environment = |name: &str| launch_environment(&raw, name);
+    let policy = bound.unwrap_or_else(crate::repo_cli::capacity_observation::checkout::embedded);
+    let executable = std::env::current_exe().map_err(|_| "no-executable")?;
+    let facts: broker::growth::native::Facts = std::sync::Arc::new(|| (broker::host_total_bytes(), broker::host_available_bytes()));
+    Ok(match broker::growth::native::Native::from_environment(&*policy, executable, &environment, facts.clone()) {
+        Some(port) => broker::growth::Growth::new(std::sync::Arc::new(port)),
+        None => broker::growth::Growth::new(std::sync::Arc::new(broker::growth::native::Unbooked::new(&policy, facts))),
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn a_launch_from_any_root_has_a_growth_port_even_when_no_checkout_policy_is_bound() {
+    let child = Command::new("cargo");
+    assert!(growth_for(&child, None).is_ok(), "an unbound checkout falls back to the policy this binary was built with");
+    assert!(growth_for(&child, Some(crate::repo_cli::capacity_observation::checkout::embedded())).is_ok());
+}
+
+#[cfg(test)]
+#[test]
+fn a_launch_without_a_capacity_directory_override_gets_the_gate_default_and_an_override_wins() {
+    let name = crate::repo_cli::host_capacity::SCHEMA["definitions"]["Protocol"]["const"]["directoryEnvironment"].as_str().unwrap();
+    let bare = |_: &str| None::<String>;
+    let defaulted = launch_environment(&bare, name).expect("the gate default directory");
+    assert!(defaulted.ends_with("host-capacity"), "{defaulted}");
+    let named = |key: &str| (key == name).then(|| "/tmp/semio-named-capacity".to_owned());
+    assert_eq!(launch_environment(&named, name).as_deref(), Some("/tmp/semio-named-capacity"));
+    assert_eq!(launch_environment(&bare, "SEMIO_UNRELATED"), None);
+}
+
+/// 📸 What the request asked of a launch beyond Cargo itself: the capture file and whether to hold the lane for the caller.
+pub(super) struct Options<'a> { pub capture: Option<&'a str>, pub hold: bool }
+
+/// 📸 The capture one launch writes: the observer reading the child's JSON stream and the files it publishes.
+struct Capture {
+    path: PathBuf,
+    command: Vec<String>,
+    injected: bool,
+    observer: Arc<Mutex<capture::Observer>>,
+    readers: Vec<std::thread::JoinHandle<()>>,
+    template: Option<Template>,
+    reply: Option<(receipts::Request, String)>,
+}
+
+/// 🧬 The prepared Cargo child as the session saw it: the program, the working directory and every variable the launch set or removed, so planning probes run in the same toolchain and store.
+struct Template { program: std::ffi::OsString, directory: Option<PathBuf>, variables: Vec<(std::ffi::OsString, Option<std::ffi::OsString>)> }
+
+impl Template {
+    fn of(child: &Command) -> Self { Self { program: child.get_program().to_owned(), directory: child.get_current_dir().map(Path::to_path_buf), variables: child.get_envs().map(|(name, value)| (name.to_owned(), value.map(std::ffi::OsStr::to_owned))).collect() } }
+
+    fn command(&self, tool: &str, tail: &[String]) -> Command {
+        let sibling = Path::new(&self.program).parent().map(|parent| parent.join(if cfg!(windows) { format!("{tool}.exe") } else { tool.to_owned() })).filter(|path| path.is_file());
+        let mut command = Command::new(if tool == "cargo" { self.program.clone() } else { sibling.map_or_else(|| tool.into(), Into::into) });
+        command.args(tail);
+        if let Some(directory) = &self.directory { command.current_dir(directory); }
+        for (name, value) in &self.variables { match value { Some(value) => { command.env(name, value); } None => { command.env_remove(name); } } }
+        if std::env::var_os("RUSTC_BOOTSTRAP").is_none() { command.env("RUSTC_BOOTSTRAP", "1"); }
+        command
+    }
+}
+
+fn relay(reader: std::io::PipeReader, observer: Arc<Mutex<capture::Observer>>, injected: bool) {
+    let mut reader = std::io::BufReader::new(reader);
+    let (mut line, mut stdout) = (Vec::new(), std::io::stdout());
+    while reader.read_until(b'\n', &mut line).map(|read| read > 0).unwrap_or(false) {
+        let text = String::from_utf8_lossy(&line).trim_end_matches(['\n', '\r']).to_owned();
+        let rendered = observer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).line(&text, true);
+        if let Some(rendered) = rendered.filter(|_| injected) { eprint!("{rendered}"); }
+        if !injected || !(text.starts_with('{') && text.contains("\"reason\"")) { let _ = writeln!(stdout, "{text}"); let _ = stdout.flush(); }
+        line.clear();
+    }
+}
+
+/// 🔌 What planning needs from the machine, answered by the registered Cargo and rustc tools.
+struct Machine<'a> { template: &'a Template, cancelled: &'a (dyn Fn() -> bool + Sync) }
+
+impl Machine<'_> {
+    fn probe(&self, tool: &str, tail: &[String]) -> Result<(String, std::ffi::OsString), String> {
+        let command = self.template.command(tool, tail);
+        let program = command.get_program().to_owned();
+        let result = crate::repo_cli::owned_child::capture_output_scoped(command, std::time::Duration::from_secs(600), 256 << 20, Some(self.cancelled), || {}).map_err(|error| error.to_string())?;
+        if result.overflow || result.timed_out { return Err(format!("{tool} output exceeded its bounds")); }
+        if result.exit != Some(0) { return Err(String::from_utf8_lossy(&result.stderr).into_owned()); }
+        Ok((String::from_utf8_lossy(&result.stdout).into_owned(), program))
+    }
+}
+
+impl capture::graph::Port for Machine<'_> {
+    fn capture(&self, args: &[String]) -> Result<String, String> { self.probe("cargo", args).map(|(text, _)| text) }
+
+    fn cfg(&self, target: Option<&str>) -> Result<Vec<String>, String> {
+        let mut tail = vec!["--print".to_owned(), "cfg".to_owned()];
+        if let Some(target) = target { tail.extend(["--target".to_owned(), target.to_owned()]); }
+        Ok(self.probe("rustc", &tail)?.0.lines().map(str::to_owned).collect())
+    }
+
+    fn compiler(&self) -> Result<capture::graph::Compiler, String> {
+        let (text, program) = self.probe("rustc", &["-vV".to_owned()])?;
+        let host_triple = text.lines().find_map(|line| line.strip_prefix("host: ")).unwrap_or("").trim().to_owned();
+        let digest = std::fs::read(&program).map_or_else(|_| receipts::sha256(&text), |bytes| semio_framework_hash::sha256_hex(&bytes));
+        let cargo_program = self.probe("cargo", &["--version".to_owned()])?.1;
+        Ok(capture::graph::Compiler { program: program.to_string_lossy().into_owned(), digest, host_triple, cargo_program: cargo_program.to_string_lossy().into_owned() })
+    }
+
+    fn source_inputs(&self, manifest: &str) -> Result<Vec<serde_json::Value>, String> {
+        capture::graph::foreign_source_inventory(Path::new(manifest).parent().ok_or("Foreign Cargo manifest directory required")?)
+    }
+}
+
+/// 🧠️ Plans the request, or serves the remembered plan while every input Cargo derived it from still answers the same.
+fn remembered_plan(request: &capture::graph::Request<'_>, machine: &Machine<'_>, directory: &Path, cwd: &Path) -> Result<capture::graph::Plan, String> {
+    use capture::graph::Port;
+    let started = std::time::SystemTime::now();
+    let compiler = machine.compiler()?;
+    let program = machine.template.program.to_string_lossy();
+    let (cwd, digest) = (cwd.to_string_lossy(), capture::memo::configuration_digest(cwd));
+    let key = capture::memo::key(&capture::memo::Material { program: &program, prefix: &[], args: request.args, cwd: &cwd, workspace_root: request.workspace_root, configuration_digest: &digest, compiler: &compiler.digest, cargo: &compiler.cargo_program, environment: request.environment });
+    if let Some((graph, metadata)) = capture::memo::recall(directory, &key) { return Ok(capture::graph::Plan { graph, metadata }); }
+    let plan = capture::graph::plan(request, machine)?;
+    capture::memo::remember(directory, &key, &plan.graph, &plan.metadata, started);
+    Ok(plan)
+}
+
+/// 🛤️ What a launch holds while Cargo runs.
+pub(super) struct Launch {
+    ledger: Ledger,
+    store: PathBuf,
+    directory: Option<PathBuf>,
+    jobserver: Option<Jobserver>,
+    broker: Option<broker::Broker>,
+    profile: String,
+    compile: bool,
+    temporary: PathBuf,
+    root: PathBuf,
+    capture: Option<Capture>,
+}
+
+/// 🛤️ The lane a launch compiles in: its target, build and temporary directories.
+pub(super) struct Placed { pub target: PathBuf, pub build: PathBuf, pub temporaries: PathBuf }
+
+/// 🔐️ A lane held for one run: the claim, where the pool lives and whether the lane dies with the run.
+pub(super) struct LaneHold { lane: lanes::PooledLane, root: PathBuf, fresh: bool }
+
+impl LaneHold {
+    pub(super) fn id(&self) -> &str { &self.lane.paths.id }
+
+    pub(super) fn placed(&self) -> Placed {
+        let temporaries = self.lane.paths.base.join("z");
+        let _ = std::fs::create_dir_all(&temporaries);
+        Placed { target: self.lane.paths.target.clone(), build: self.lane.paths.build.clone(), temporaries }
+    }
+
+    pub(super) fn root(&self) -> &Path { &self.root }
+
+    pub(super) fn is_fresh(&self) -> bool { self.fresh }
+
+    /// 🔓️ Records the size of the lane, gives it back and removes it when it was built for one run only; `retire` removes it as well.
+    pub(super) fn release(self, retire: bool) {
+        let (root, id, fresh) = (self.root, self.lane.paths.id.clone(), self.fresh);
+        lanes::record_lane_size(&root, &id);
+        self.lane.release();
+        if fresh || retire { lanes::remove_lane(&root, &id); }
+    }
+}
+
+/// 🧵 Takes a pooled lane for the command, waiting while every lane is held; `None` when cancelled or when the pool cannot open.
+pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, configuration: &str, cancelled: &dyn Fn() -> bool) -> Option<LaneHold> {
+    let cache = store.join("u");
+    let crates = semio_framework_repo_cargo_base::focus(cargo);
+    let request = lanes::Acquire { workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(lanes::capacity_of(&cache), None), capacity_bytes: lanes::capacity_of(&cache), ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh };
+    let mut report = |fact: lanes::Report<'_>| match fact {
+        lanes::Report::Chose { lane, choice, live, maximum } => eprintln!("{}", message("lane", &[("lane", lane.to_owned()), ("choice", choice.to_owned()), ("live", live.to_string()), ("maximum", maximum.to_string())])),
+        lanes::Report::Waiting { holders } => eprintln!("{}", message("laneWaiting", &[("holders", holders.to_owned())])),
+        lanes::Report::Pool { text } => eprintln!("{text}"),
+    };
+    match lanes::acquire_pooled_lane(&cache, &request, cancelled, &mut report) {
+        Ok(Some(lane)) => Some(LaneHold { lane, root: cache, fresh }),
+        Ok(None) => None,
+        Err(error) => { eprintln!("{}", message("laneUnavailable", &[("root", cache.display().to_string()), ("reason", error.to_string())])); None }
+    }
+}
+
+impl Launch {
+    /// 🆕 Starts the ledger of a launch and sweeps the session directories of ended builds.
+    pub(super) fn begin(root: &Path, cargo: &[String], compile: bool) -> Self {
+        let store = root.join(STORE);
+        let mut ledger = Ledger::begin(cargo);
+        ledger.mark("store", "begin");
+        ledger.open(&store);
+        ledger.mark("store", "ready");
+        let temporary = std::env::temp_dir();
+        let swept = [temporary.clone(), PathBuf::from("/tmp")].iter().filter(|place| place.is_dir()).map(|place| broker::sweep_sessions(place, &process_alive)).sum::<usize>();
+        if swept > 0 { eprintln!("{}", message("swept", &[("count", swept.to_string())])); }
+        Self { ledger, store, directory: None, jobserver: None, broker: None, profile: semio_framework_repo_cargo_base::profile_of(cargo), compile, temporary, root: root.to_path_buf(), capture: None }
+    }
+
+    /// 📸 Applies a requested capture or receipt to the Cargo words: its JSON stream must attest the units, so the message format is added once; a refusal comes back as the message to print.
+    pub(super) fn arguments(&mut self, words: &mut Vec<String>, options: &Options<'_>) -> Result<(), String> {
+        let variables: BTreeMap<String, String> = std::env::vars().collect();
+        let reply = receipts::launch(&variables).map_err(|reason| request::message("receiptRefused", &[("reason", reason)]))?;
+        std::env::remove_var(receipts::request_variable());
+        if options.hold && !self.compile { return Err(request::message("holdNeedsCompile", &[])); }
+        if reply.is_some() && !self.compile { return Err(request::message("receiptNeedsCompile", &[])); }
+        if options.hold && std::io::stdin().is_terminal() { return Err(request::message("holdNeedsInput", &[])); }
+        let path = match (options.capture, &reply) {
+            (Some(path), _) => PathBuf::from(path),
+            (None, Some(_)) => self.directory().map_err(|error| error.to_string())?.join("capture.json"),
+            (None, None) => return Ok(()),
+        };
+        if !self.compile { return Err(capture::message("captureUnsupported", &[])); }
+        let attesting = capture::attesting_command(words, "json-render-diagnostics")?;
+        let injected = attesting.len() != words.len();
+        self.capture = Some(Capture { path, command: words.clone(), injected, observer: Arc::new(Mutex::new(capture::Observer::new())), readers: Vec::new(), template: None, reply });
+        *words = attesting;
+        Ok(())
+    }
+
+    /// 🔌 Registers the launch so the child joins it when its grant is known.
+    pub(super) fn install(mut self) { self.ledger.mark("capacity", "begin"); install_session(Box::new(self)); }
+
+    fn directory(&mut self) -> std::io::Result<PathBuf> {
+        if let Some(directory) = &self.directory { return Ok(directory.clone()); }
+        let mut base = self.temporary.clone();
+        let name = format!("semio-cargo-{}-{}", std::process::id(), nonce());
+        if base.join(&name).join("broker.sock").as_os_str().len() >= SOCKET_BYTES { base = PathBuf::from("/tmp"); }
+        let directory = base.join(name);
+        std::fs::create_dir_all(&directory)?;
+        self.directory = Some(directory.clone());
+        Ok(directory)
+    }
+
+    fn write_capture(&mut self, status: i32) -> Option<PathBuf> {
+        let mut capture = self.capture.take()?;
+        for reader in capture.readers.drain(..) { let _ = reader.join(); }
+        let cancelled = crate::repo_cli::script_runtime::observe_cancellation();
+        let stop = || cancelled.as_ref().is_some_and(|check| check());
+        let cwd = std::env::current_dir().unwrap_or_else(|_| self.root.clone());
+        let environment: BTreeMap<String, String> = std::env::vars().collect();
+        let request = capture::graph::Request { workspace_root: &self.root.to_string_lossy(), args: &capture.command, environment: &environment };
+        let planned = match capture.template.as_ref() {
+            Some(template) => remembered_plan(&request, &Machine { template, cancelled: &stop }, &self.store.join("u").join("p"), &cwd),
+            None => Err("no Cargo child was prepared".to_owned()),
+        };
+        let mut diagnostics = capture.observer.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let rows = diagnostics.diagnostics(0);
+        let observed = diagnostics.finish(status);
+        drop(diagnostics);
+        let (graph, metadata) = match planned {
+            Ok(plan) => (Some(plan.graph), Some(plan.metadata)),
+            Err(reason) => { eprintln!("{}", capture::message("planUnavailable", &[("reason", reason)])); (None, None) }
+        };
+        let counts = observed.as_ref().ok().map(|seen| (seen.units.len(), seen.build_scripts.len()));
+        let mut receipt = None;
+        match &observed {
+            Ok(seen) => {
+                let manifest = metadata.as_ref().and_then(|facts| facts["workspace_root"].as_str()).map_or_else(|| cwd.join("Cargo.toml"), |root| Path::new(root).join("Cargo.toml"));
+                let now = receipts::now_ms();
+                let header = receipts::header(&manifest.to_string_lossy(), &cwd.to_string_lossy(), &capture.command, std::env::var("CARGO_TARGET_DIR").ok(), status, now);
+                let document = receipts::observe(header, seen, now);
+                let mut name = capture.path.file_name().map(|name| name.to_os_string()).unwrap_or_default();
+                name.push(".receipt.json");
+                let path = capture.path.with_file_name(name);
+                match receipts::write(&path, &document) {
+                    Ok(digest) => {
+                        if let (Some((request, directory)), 0) = (&capture.reply, status) {
+                            if let Err(reason) = receipts::write_reply(request, directory, &path) { eprintln!("{}", request::message("receiptRefused", &[("reason", reason)])); }
+                        }
+                        receipt = Some((path.to_string_lossy().into_owned(), digest));
+                    }
+                    Err(reason) => eprintln!("{}", receipts::message("receiptUnavailable", &[("path", path.display().to_string()), ("reason", reason)])),
+                }
+            }
+            Err(reason) => eprintln!("{}", capture::message("observationRefused", &[("reason", reason.clone())])),
+        }
+        let value = capture::result(&capture.command, status, None, "none", counts, graph, rows, receipt.as_ref().map(|(path, digest)| (path.as_str(), digest.as_str())));
+        match capture::write(&capture.path, &value) {
+            Ok(()) => eprintln!("{}", capture::message("captureWritten", &[("path", capture.path.display().to_string()), ("units", counts.map_or(0, |(units, _)| units).to_string()), ("status", status.to_string())])),
+            Err(reason) => eprintln!("{}", capture::message("captureUnavailable", &[("path", capture.path.display().to_string()), ("reason", reason)])),
+        }
+        Some(capture.path)
+    }
+
+    /// 🏁 Ends the launch: writes the requested capture, stops the broker and the job pool.
+    pub(super) fn finish(self) { self.finish_with(0); }
+
+    /// 🏁 Ends the launch whose Cargo child exited with `status`.
+    pub(super) fn finish_with(mut self, status: i32) -> Option<PathBuf> {
+        self.ledger.mark("child", "end");
+        let written = self.write_capture(status);
+        self.broker = None;
+        self.jobserver = None;
+        if let Some(directory) = self.directory.take() { let _ = std::fs::remove_dir_all(directory); }
+        written
+    }
+}
+
+/// 🏁 Ends the registered launch, if any.
+pub(super) fn finish() { finish_with(0); }
+
+/// 🏁 Ends the registered launch whose Cargo child exited with `status`.
+pub(super) fn finish_with(status: i32) -> Option<PathBuf> {
+    let launch: Box<dyn std::any::Any> = take_session()?.into_any();
+    launch.downcast::<Launch>().ok()?.finish_with(status)
+}
+
+/// 🤝 Holds the finished build for its caller: the capture is written and the session ended, then one `semio-cargo-held` line names the lane directories and the launch waits until the standard input of the caller closes, so the caller consumes the result while the lane and store stay held.
+pub(super) fn hold(status: i32, lane: Option<&str>, store: &Path, stop: &dyn Fn() -> bool) {
+    let capture = finish_with(status);
+    let variable = |name: &str| std::env::var(name).ok();
+    let record = serde_json::json!({ "reason": request::hold_reason(), "version": 1, "status": status, "store": store.to_string_lossy(), "target": variable("CARGO_TARGET_DIR"), "build": variable("CARGO_BUILD_BUILD_DIR"), "temporary": variable("TMPDIR"), "lane": lane, "capture": capture.map(|path| path.to_string_lossy().into_owned()) });
+    let mut stdout = std::io::stdout().lock();
+    let _ = writeln!(stdout, "{record}");
+    let _ = stdout.flush();
+    drop(stdout);
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || { let mut sink = [0u8; 256]; let mut input = std::io::stdin().lock(); while input.read(&mut sink).is_ok_and(|read| read > 0) {} let _ = sender.send(()); });
+    while receiver.recv_timeout(std::time::Duration::from_millis(100)) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) && !stop() {}
+}
+
+impl Session for Launch {
+    fn attach(&mut self, child: &mut Command, jobs: u64, memory_megabytes: u64) -> std::io::Result<()> {
+        self.ledger.mark("capacity", "end");
+        if let Some(capture) = self.capture.as_mut() {
+            let (reader, writer) = std::io::pipe()?;
+            capture.template = Some(Template::of(child));
+            child.stdout(Stdio::from(writer));
+            *capture.observer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = capture::Observer::new();
+            let (observer, injected) = (capture.observer.clone(), capture.injected);
+            capture.readers.push(std::thread::spawn(move || relay(reader, observer, injected)));
+        }
+        if !self.compile { self.ledger.mark("child", "begin"); return Ok(()); }
+        self.ledger.mark("scheduler", "begin");
+        let directory = self.directory()?;
+        let tokens = jobs.max(1) as usize;
+        match &self.jobserver {
+            Some(pool) => { let _ = pool.resize(tokens); }
+            None => match Jobserver::create(tokens, &directory) {
+                Ok(pool) => self.jobserver = Some(pool),
+                Err(error) => eprintln!("{}", message("poolUnavailable", &[("reason", error.to_string())])),
+            },
+        }
+        if let Some(pool) = &self.jobserver { for (name, value) in pool.environment() { child.env(name, value); } }
+        if self.broker.is_none() && memory_megabytes > 0 {
+            let allowance = memory_megabytes.saturating_mul(1 << 20);
+            let warden = launch_environment(&|name: &str| child_environment(child, name), "SEMIO_HOST_CAPACITY_DIRECTORY").map(|directory| PathBuf::from(directory).join("warden"));
+            let growth = growth_of(child).map_err(|reason| std::io::Error::other(message("growthUnavailable", &[("reason", reason.to_owned())])))?;
+            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()))) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: child.get_envs().find(|(name, _)| *name == "SEMIO_HOST_CAPACITY_DIRECTORY").and_then(|(_, value)| value).map(PathBuf::from) };
+            match broker::Broker::start(config) {
+                Ok(started) => {
+                    eprintln!("{}", message("pool", &[("tokens", tokens.to_string()), ("budget", format!("{:.1}", started.stats().budget_bytes as f64 / (1u64 << 30) as f64))]));
+                    self.broker = Some(started);
+                }
+                Err(error) => eprintln!("{}", message("poolUnavailable", &[("reason", error.to_string())])),
+            }
+        }
+        if let (Some(started), Ok(wrapper)) = (&self.broker, std::env::current_exe()) {
+            child.env("RUSTC_WRAPPER", wrapper).env("SEMIO_CARGO_WRAPPER", "1").env("SEMIO_BUILD_BROKER", started.endpoint()).env("SEMIO_BUILD_PASS", "cargo").env("SEMIO_COMPILER_PARALLELISM", tokens.to_string());
+        }
+        self.ledger.mark("scheduler", "ready");
+        self.ledger.mark("child", "begin");
+        Ok(())
+    }
+
+    fn into_any(self: Box<Self>) -> Box<dyn std::any::Any> { self }
+}

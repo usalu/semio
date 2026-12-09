@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "id": "testing",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "browser.prepared-matching-chromium-and-headless-shell-required": {
+      "en": "Prepared matching Chromium and headless shell required",
+      "de": "Passender vorbereiteter Chromium und Headless-Shell erforderlich"
+    },
+    "browser.original-browser-repository-owner-required": {
+      "en": "Original browser repository owner required",
+      "de": "Ursprünglicher Browser-Repository-Eigentümer erforderlich"
+    },
+    "genuine-birth.installed-nx-authorizer-bundle-required": {
+      "en": "Installed Nx authorizer bundle required",
+      "de": "Installiertes Nx-Autorisierer-Bundle erforderlich"
+    },
+    "genuine-birth.positive-finite-private-native-child-funding-required": {
+      "en": "Positive finite private Native child funding required",
+      "de": "Positive endliche private Native-Kindfinanzierung erforderlich"
+    },
+    "genuine-birth.closed-private-native-funding-data-required": {
+      "en": "Closed private Native funding data required",
+      "de": "Geschlossene private Native-Finanzierungsdaten erforderlich"
+    },
+    "genuine-birth.bounded-private-native-completion-data-required": {
+      "en": "Bounded private Native completion DATA required",
+      "de": "Begrenzte private Native-Abschluss-DATA erforderlich"
+    },
+    "genuine-birth.closed-private-native-completion-data-required": {
+      "en": "Closed private Native completion DATA required",
+      "de": "Geschlossene private Native-Abschluss-DATA erforderlich"
+    },
+    "genuine-birth.allocated-private-native-cleanup-directory-changed": {
+      "en": "Allocated private Native cleanup directory changed",
+      "de": "Zugewiesenes privates Native-Bereinigungsverzeichnis geändert"
+    },
+    "genuine-birth.canonical-private-native-artifact-authority-required": {
+      "en": "Canonical private Native artifact authority required",
+      "de": "Kanonische private Native-Artefaktautorität erforderlich"
+    },
+    "genuine-birth.actual-allocated-private-native-receiver-directory-requi": {
+      "en": "Actual allocated private Native receiver directory required",
+      "de": "Tatsächliches zugewiesenes privates Native-Empfängerverzeichnis erforderlich"
+    },
+    "genuine-birth.actual-private-native-issuer-ownership-required": {
+      "en": "Actual private Native issuer ownership required",
+      "de": "Tatsächlicher privater Native-Ausgeber-Besitz erforderlich"
+    },
+    "genuine-birth.actual-selected-private-native-receiver-required": {
+      "en": "Actual selected private Native receiver required",
+      "de": "Tatsächlicher ausgewählter privater Native-Empfänger erforderlich"
+    },
+    "genuine-birth.finite-actual-private-native-receiver-deadline-required": {
+      "en": "Finite actual private Native receiver deadline required before effects",
+      "de": "Endliche tatsächliche Frist des privaten Native-Empfängers vor Effekten erforderlich"
+    },
+    "genuine-birth.exact-actual-private-native-process-deadline-limits": {
+      "en": "Exact actual private Native process, deadline, limits and retirement required",
+      "de": "Exakter tatsächlicher privater Native-Prozess, Frist, Limits und Ausmusterung erforderlich"
+    },
+    "genuine-birth.one-actual-private-native-completion-data-record": {
+      "en": "One actual private Native completion DATA record required",
+      "de": "Ein tatsächlicher privater Native-Abschluss-DATA-Datensatz erforderlich"
+    },
+    "genuine-birth.finite-actual-private-native-deadline-required-before": {
+      "en": "Finite actual private Native deadline required before launch",
+      "de": "Endliche tatsächliche private Native-Frist vor dem Start erforderlich"
+    },
+    "genuine-birth.actual-private-native-phase-exceeds-its-inherited": {
+      "en": "Actual private Native phase exceeds its inherited funding",
+      "de": "Tatsächliche private Native-Phase überschreitet ihre geerbte Finanzierung"
+    },
+    "genuine-birth.bounded-private-native-birth-metadata-required": {
+      "en": "Bounded private Native birth metadata required",
+      "de": "Begrenzte private Native-Geburtsmetadaten erforderlich"
+    },
+    "genuine-birth.closed-private-native-birth-metadata-required": {
+      "en": "Closed private Native birth metadata required",
+      "de": "Geschlossene private Native-Geburtsmetadaten erforderlich"
+    },
+    "genuine-birth.bounded-private-native-test-root-required": {
+      "en": "Bounded private Native test root required",
+      "de": "Begrenztes privates Native-Testwurzelverzeichnis erforderlich"
+    },
+    "genuine-birth.private-native-purpose-not-selected-by-actual": {
+      "en": "Private Native purpose not selected by actual parent",
+      "de": "Privater Native-Zweck nicht vom tatsächlichen Elternprozess ausgewählt"
+    },
+    "genuine-birth.actual-defining-checkout-native-parent-required": {
+      "en": "Actual defining checkout Native parent required",
+      "de": "Tatsächlicher definierender Checkout-Native-Elternprozess erforderlich"
+    },
+    "genuine-birth.owned-bounded-fresh-native-metadata-required": {
+      "en": "Owned bounded fresh Native metadata required",
+      "de": "Eigene begrenzte frische Native-Metadaten erforderlich"
+    },
+    "genuine-birth.allocated-private-native-directory-identity-changed": {
+      "en": "Allocated private Native directory identity changed",
+      "de": "Identität des zugewiesenen privaten Native-Verzeichnisses geändert"
+    },
+    "genuine-birth.actual-private-native-directory-required": {
+      "en": "Actual private Native directory required",
+      "de": "Tatsächliches privates Native-Verzeichnis erforderlich"
+    },
+    "genuine-birth.defining-checkout-and-closed-private-native-test": {
+      "en": "Defining checkout and closed private Native test purpose required",
+      "de": "Definierender Checkout und geschlossener privater Native-Testzweck erforderlich"
+    },
+    "fleet-rehearsal.a-temporary-work-directory-outside-the-checkout": {
+      "en": "A temporary work directory outside the checkout is required",
+      "de": "Ein temporäres Arbeitsverzeichnis außerhalb des Checkouts ist erforderlich"
+    },
+    "fleet-rehearsal.the-rehearsal-lists-processes-with-ps-and": {
+      "en": "The rehearsal lists processes with ps and runs on macOS and Linux",
+      "de": "Die Probe listet Prozesse mit ps und läuft auf macOS und Linux"
+    },
+    "fleet-rehearsal.closed-rehearsal-options-required": {
+      "en": "Closed rehearsal options required: {detail}",
+      "de": "Geschlossene Probeoptionen erforderlich: {detail}"
+    },
+    "slice-lab.the-plan-of-a-worker-names-a": {
+      "en": "The plan of a worker names a workspace stage",
+      "de": "Der Plan eines Workers nennt eine workspace-Stufe"
+    },
+    "slice-lab.missing-launcher-source": {
+      "en": "Missing launcher source: {module}",
+      "de": "Launcher-Quelltext fehlt: {module}"
+    },
+    "slice-lab.missing-launcher-compiler": {
+      "en": "Missing launcher compiler: {compiler}",
+      "de": "Launcher-Compiler fehlt: {compiler}"
+    },
+    "slice-lab.seed-copy-failed": {
+      "en": "seed copy failed: {source}: {stderr}",
+      "de": "Saat nicht kopiert: {source}: {stderr}"
+    },
+    "slice-lab.slice-lab-warm-out-dir": {
+      "en": "slice-lab warm --out=<dir>",
+      "de": "slice-lab warm --out=<dir>"
+    },
+    "slice-lab.the-warm-directory-is-absent-build-it": {
+      "en": "The warm directory {warm} is absent; build it with slice-lab warm --out=<dir>",
+      "de": "Das Warm-Verzeichnis {warm} fehlt; mit slice-lab warm --out=<dir> bauen"
+    },
+    "slice-lab.a-work-directory-outside-the-checkout-with": {
+      "en": "A work directory outside the checkout with a short path is required",
+      "de": "Ein Arbeitsverzeichnis ausserhalb des Checkouts mit kurzem Pfad ist erforderlich"
+    },
+    "slice-lab.slice-lab-change-list-exceeded-its-size": {
+      "en": "Slice lab change list exceeded its size limit",
+      "de": "Slice-Lab-Änderungsliste überschritt ihre Größenbegrenzung"
+    },
+    "slice-lab.slice-lab-change-scan-timed-out": {
+      "en": "Slice lab change scan timed out",
+      "de": "Slice-Lab-Änderungsscan Zeitüberschreitung"
+    },
+    "slice-lab.the-machine-state-protocol-moves-no-nx": {
+      "en": "The machine state protocol moves no .nx",
+      "de": "Das Maschinenzustandsprotokoll verschiebt kein .nx"
+    },
+    "slice-lab.an-edited-file-needs-a-frozen-view": {
+      "en": "An edited file needs a frozen view, two machines and a stagger",
+      "de": "Eine bearbeitete Datei braucht eine eingefrorene Sicht, zwei Maschinen und einen Versatz"
+    },
+    "slice-lab.closed-slice-lab-options-required": {
+      "en": "Closed slice lab options required: {problems}",
+      "de": "Geschlossene Laborparameter erforderlich: {problems}"
+    },
+    "slice-lab.incomplete-lab-edit": {
+      "en": "Incomplete lab edit",
+      "de": "Unvollständige Laborbearbeitung"
+    },
+    "slice-lab.the-edit-target-changed": {
+      "en": "The edit target changed",
+      "de": "Das Bearbeitungsziel hat sich geändert"
+    },
+    "slice-lab.a-private-regular-file-is-required": {
+      "en": "A private regular file is required",
+      "de": "Eine private reguläre Datei ist erforderlich"
+    },
+    "slice-lab.the-edited-file-must-be-inside-the": {
+      "en": "The edited file must be inside the frozen root",
+      "de": "Die bearbeitete Datei muss in der eingefrorenen Sicht liegen"
+    },
+    "slice-lab.the-machine-root-exists": {
+      "en": "The machine root {target} exists",
+      "de": "Das Maschinenverzeichnis {target} existiert"
+    },
+    "slice-lab.incomplete-frozen-root-at": {
+      "en": "Incomplete frozen root at {directory}",
+      "de": "Unvollständige eingefrorene Sicht unter {directory}"
+    },
+    "slice-lab.frozen-dependency-bindings-differ": {
+      "en": "Frozen dependency bindings differ",
+      "de": "Eingefrorene Abhängigkeitsbindungen unterscheiden sich"
+    },
+    "private-repository.captured-authorizer-bytes-required": {
+      "en": "Captured authorizer bytes required: {path}",
+      "de": "Erfasste Autorisierer-Bytes erforderlich: {path}"
+    },
+    "private-repository.unknown-language-en-de": {
+      "en": "Unknown language: {String} (en|de)",
+      "de": "Unbekannte Sprache: {String} (en|de)"
+    },
+    "private-repository.actual-private-native-workspace-required-for-retirement": {
+      "en": "Actual private Native workspace required for retirement",
+      "de": "Tatsächlicher privater Native-Workspace für die Ausmusterung erforderlich"
+    },
+    "genuine-birth.private-native-test-process-failed-status-signal": {
+      "en": "Private Native test process failed: {purpose} status={status} signal={signal}\n{stderr}",
+      "de": "Privater Native-Testprozess fehlgeschlagen: {purpose} status={status} signal={signal}\n{stderr}"
+    },
+    "fleet-rehearsal.ended-with": {
+      "en": "{origin} ended with {exitCode}: {value}",
+      "de": "{origin} endete mit {exitCode}: {value}"
+    },
+    "slice-lab.unknown-stage-stages": {
+      "en": "unknown stage {name}; stages: {stages}",
+      "de": "unbekannte Stufe {name}; Stufen: {stages}"
+    },
+    "slice-lab.launcher-signing-failed": {
+      "en": "Launcher signing failed: {String}",
+      "de": "Launcher-Signierung fehlgeschlagen: {String}"
+    },
+    "slice-lab.launcher-build-failed": {
+      "en": "Launcher build failed: {String}",
+      "de": "Launcher-Bau fehlgeschlagen: {String}"
+    },
+    "slice-lab.prime-exit": {
+      "en": "{time} prime exit {exit}",
+      "de": "{time} Prime-Ende {exit}"
+    },
+    "slice-lab.slice-lab-change-scan-could-not-read": {
+      "en": "Slice lab change scan could not read ignore rules: {stderr}",
+      "de": "Änderungsscan des Slice-Labors konnte die Ignorier-Regeln nicht lesen: {stderr}"
+    },
+    "slice-lab.the-clone-of-failed": {
+      "en": "The clone of {frozen} failed: {String}",
+      "de": "Der Klon von {frozen} ist fehlgeschlagen: {String}"
+    },
+    "slice-lab.git-failed-in": {
+      "en": "git {args} failed in {root}: {String}",
+      "de": "git {args} in {root} fehlgeschlagen: {String}"
+    },
+    "browser.missing-executable": {
+      "en": "Missing browser executable: {name}",
+      "de": "Fehlende Browser-Anwendung: {name}"
+    }
+  }
+}

@@ -241,7 +241,10 @@ function compileJsonSchemaSubsetSnapshot(schema:unknown,scope:JsonSchemaSubsetSc
       if (enums && !enums.some(candidate => jsonSchemaSubsetValueEquals(value, candidate))) errors.push(`${path} must be an allowed enum value`);
       for (const member of all) errors.push(...member(value, path));
       if (any && !any.some(member => member(value, path).length === 0)) errors.push(`${path} must match one anyOf branch`);
-      if (one && one.filter(member => member(value, path).length === 0).length !== 1) errors.push(`${path} must match exactly one oneOf branch`);
+      if (one) {
+        const failures = one.map(member => member(value, path)), matched = failures.filter(branch => branch.length === 0).length;
+        if (matched !== 1) errors.push(`${path} must match exactly one oneOf branch (${matched} matched${matched ? "" : "; first error per branch: " + failures.map((branch, index) => `#${index} ${branch[0]}`).join(" | ")})`);
+      }
       if (excluded && excluded(value, path).length === 0) errors.push(`${path} must not match its not schema`);
       if (condition) {
         const branch = condition(value, path).length === 0 ? consequent : alternative;

@@ -1,0 +1,1263 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/cargo-unit-hashes/v1",
+  "title": "Stale Cargo unit hashes / Veraltete Cargo-Unit-Hashes",
+  "$comment": "EN: The unit hashes (`build/<crate>/<hash>`) of a lane that the latest build no longer uses, and the `deps` and `.fingerprint` entries that carry the same hash, are collected as the area `cargo-unit-hashes`, together with the incremental session directories (`incremental/<crate>-<id>`) idle for an hour (by the modification time of the session, never access time) whose rustc session lock is not held; sessions are collected even in a lane or profile a compiler holds. Used is derived from Cargo's own fingerprint files, never from access times: a hash is kept while it is the newest of its crate and kind, was written since the latest build of its lane began (the lane's build record), lies within the age guard, is locked by a running compiler, or is a dependency (by fingerprint) of a kept hash. DE: Die Unit-Hashes (`build/<Crate>/<Hash>`) einer Lane, die der letzte Build nicht mehr verwendet, und die `deps`- und `.fingerprint`-Einträge mit demselben Hash werden als Bereich `cargo-unit-hashes` gesammelt. Verwendet wird aus Cargos eigenen Fingerprint-Dateien abgeleitet, nie aus Zugriffszeiten.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "area": "cargo-unit-hashes",
+        "store": ".cache/b/r/m/u",
+        "ageGuardMilliseconds": 7200000,
+        "approachHostFreeBytes": 17179869184,
+        "approachImageFreeBytes": 4294967296,
+        "bases": [
+          "u/l/*",
+          "u/l/*/b",
+          "u/l/*/t",
+          "b/*",
+          "t/*",
+          "components/*/b",
+          "components/*/t"
+        ],
+        "laneDirectory": "u/l",
+        "excludedLaneChildren": [
+          "b",
+          "t",
+          "v",
+          "m",
+          "z"
+        ],
+        "maximumProfileDepth": 2,
+        "directory": "build",
+        "marker": "fingerprint",
+        "usedMarker": "invoked.timestamp",
+        "lockName": ".lock",
+        "compilerLocks": [
+          ".cargo-build-lock",
+          ".cargo-lock"
+        ],
+        "dependencyPrefix": "dep-",
+        "fingerprintSuffix": ".json",
+        "hashPattern": "^[0-9a-f]{16}$",
+        "siblings": [
+          "deps",
+          ".fingerprint"
+        ],
+        "incrementalDirectory": "incremental",
+        "incrementalIdleMilliseconds": 3600000,
+        "budgetMinimumAgeMilliseconds": 86400000,
+        "sessionLockSuffix": ".lock",
+        "maximumEntriesPerUnit": 262144,
+        "stages": [
+          "compiler-temporaries",
+          "unit-hashes",
+          "idle-lanes",
+          "budget",
+          "component-runs",
+          "stale-targets"
+        ],
+        "schedule": {
+          "name": "cargo-unit-hashes-collector",
+          "arguments": [
+            "--area=cargo-unit-hashes"
+          ],
+          "intervalMilliseconds": 1800000
+        },
+        "supersededSessionIdleMilliseconds": 600000,
+        "sessionPrefix": "s-",
+        "idleLaneMilliseconds": 1800000,
+        "temporariesGraceMilliseconds": 600000,
+        "temporariesIdleMilliseconds": 1800000,
+        "temporariesStaleMilliseconds": 7200000,
+        "temporariesBatchFiles": 256,
+        "bytesPrefix": "bytes=",
+        "runs": {
+          "directory": "components/runs",
+          "materializedDirectory": "w",
+          "linkedSuffix": ".linked",
+          "artifactMarker": ".semio-artifact.json",
+          "activityDirectories": [
+            "l",
+            "r",
+            "j"
+          ],
+          "heldMilliseconds": 1800000,
+          "retainedFailedRuns": 3
+        },
+        "targets": {
+          "prefix": ".ticket-",
+          "idleMilliseconds": 86400000,
+          "markers": [
+            ".rustc_info.json",
+            "CACHEDIR.TAG"
+          ],
+          "lockNames": [
+            ".cargo-lock",
+            ".cargo-build-lock"
+          ],
+          "recencyDirectories": [
+            ".fingerprint",
+            "deps",
+            "build",
+            "incremental"
+          ]
+        },
+        "fill": {
+          "file": "fill.jsonl",
+          "maximumBytes": 1048576,
+          "windowMilliseconds": 1800000,
+          "minimumSpanMilliseconds": 60000,
+          "keepRows": 4000
+        },
+        "reclaim": {
+          "claim": "rust-image-reclaim",
+          "controlDirectory": ".rust-reclaim",
+          "joinPollMilliseconds": 250,
+          "cooldownMilliseconds": 5000,
+          "progressMilliseconds": 2000,
+          "joinMaximumMilliseconds": 60000,
+          "roomPercent": 50,
+          "stillDueCooldownMilliseconds": 30000,
+          "roomyCooldownMilliseconds": 120000,
+          "stampFile": "rust-image-reclaim.stamp",
+          "phaseFile": "rust-image-reclaim.phase",
+          "askPrefix": "?measure",
+          "resultPrefix": "result="
+        },
+        "kick": {
+          "version": 1,
+          "settlePollMilliseconds": 500,
+          "settleStablePolls": 3,
+          "maximumSettleMilliseconds": 20000,
+          "minimumIntervalMilliseconds": 60000,
+          "ineffectiveBackoffMilliseconds": 3600000,
+          "commandMilliseconds": 60000,
+          "scratchPrefix": "semio-kick-",
+          "canaryFile": ".semio-canary",
+          "canaryBytes": 268435456,
+          "canaryReturnedPercent": 50,
+          "canaryHostFreeMultiplier": 8,
+          "maximumEffectiveContainerBytes": 34359738368,
+          "progressSteps": 3,
+          "mechanisms": {
+            "darwin": {
+              "kind": "sibling-volume",
+              "program": "/usr/sbin/diskutil",
+              "volumeName": "semio-trim",
+              "filesystem": "Case-sensitive APFS",
+              "minimumContainerBytes": 536870912,
+              "infoArguments": [
+                "info",
+                "-plist",
+                "<mountPoint>"
+              ],
+              "containerKey": "APFSContainerReference",
+              "ownerProgram": "/usr/bin/hdiutil",
+              "ownerArguments": [
+                "info",
+                "-plist"
+              ],
+              "imagesKey": "images",
+              "imagePathKey": "image-path",
+              "entitiesKey": "system-entities",
+              "entryKey": "dev-entry",
+              "listArguments": [
+                "apfs",
+                "list",
+                "-plist",
+                "<container>"
+              ],
+              "containersKey": "Containers",
+              "volumesKey": "Volumes",
+              "nameKey": "Name",
+              "deviceKey": "DeviceIdentifier",
+              "addArguments": [
+                "apfs",
+                "addVolume",
+                "<container>",
+                "<filesystem>",
+                "<name>",
+                "-nomount"
+              ],
+              "mountArguments": [
+                "mount",
+                "nobrowse",
+                "-mountPoint",
+                "<scratch>",
+                "<device>"
+              ],
+              "unmountArguments": [
+                "unmount",
+                "<device>"
+              ],
+              "forceUnmountArguments": [
+                "unmount",
+                "force",
+                "<device>"
+              ],
+              "deleteArguments": [
+                "apfs",
+                "deleteVolume",
+                "<device>"
+              ]
+            },
+            "linux": {
+              "kind": "fstrim-mounted",
+              "program": "/usr/sbin/fstrim",
+              "trimArguments": [
+                "--verbose",
+                "<mountPoint>"
+              ]
+            },
+            "windows": {
+              "kind": "offline-only"
+            }
+          },
+          "markerFile": "kick-ineffective.stamp"
+        },
+        "measure": {
+          "ledgerFile": "shards.jsonl",
+          "mountDirectory": "m",
+          "maximumLedgerEvents": 65536,
+          "minimumCapacityBytes": 1073741824,
+          "idMaximum": 12,
+          "keyMaximum": 100,
+          "pathMaximum": 200,
+          "rootMaximum": 7,
+          "sectorBytes": 512,
+          "imageName": "fixed.dmg",
+          "shardDirectory": "s",
+          "homeId": "home"
+        },
+        "host": {
+          "deadlineMilliseconds": 10000,
+          "dfProgram": "/bin/df",
+          "dfArguments": [
+            "-k",
+            "-P"
+          ],
+          "infoProgram": "/usr/sbin/diskutil",
+          "infoArguments": [
+            "info",
+            "-plist"
+          ],
+          "containerFreeKey": "APFSContainerFree",
+          "volumeUsedKey": "CapacityInUse",
+          "mountPointKey": "MountPoint",
+          "filesystemTypeKey": "FilesystemType",
+          "darwinFilesystemType": "apfs"
+        },
+        "headroom": {
+          "floorBasisPoints": 300,
+          "floorMinimumBytes": 1073741824,
+          "maximumShareBasisPoints": 1500,
+          "minimumBytes": 134217728,
+          "maximumClassLength": 160,
+          "prior": {
+            "cold": {
+              "bytes": 2147483648,
+              "rampMilliseconds": 600000
+            },
+            "warm": {
+              "bytes": 805306368,
+              "rampMilliseconds": 300000
+            }
+          },
+          "classPriors": [
+            {
+              "prefix": "component",
+              "cold": {
+                "bytes": 5905580032,
+                "rampMilliseconds": 900000
+              },
+              "warm": {
+                "bytes": 3221225472,
+                "rampMilliseconds": 600000
+              }
+            }
+          ],
+          "estimate": {
+            "quantileBasisPoints": 9000,
+            "marginBasisPoints": 1500,
+            "minimumSamples": 2,
+            "maximumSamples": 32,
+            "maximumClasses": 256,
+            "minimumRampMilliseconds": 30000,
+            "maximumRampMilliseconds": 1800000,
+            "trustedImageDeltaMilliseconds": 3600000
+          },
+          "historyFile": "history.json",
+          "latestAdmissionFile": "admission",
+          "claim": "headroom",
+          "claimPollMilliseconds": 20,
+          "claimAttempts": 100,
+          "heartbeatMilliseconds": 2000,
+          "staleMilliseconds": 20000,
+          "abandonedMilliseconds": 600000,
+          "pollMilliseconds": 250,
+          "pollMaximumMilliseconds": 2000,
+          "pollBackoffBasisPoints": 15000,
+          "progressMilliseconds": 10000,
+          "reclaimIntervalMilliseconds": 2000,
+          "monitorMilliseconds": 2000,
+          "headroomDirectory": "h",
+          "locksDirectory": "k",
+          "watchPollMilliseconds": 30000,
+          "maximumRecordedBytes": 549755813888,
+          "maximumRecordedWallMilliseconds": 86400000,
+          "labelMaximum": 200,
+          "livenessToleranceMilliseconds": 3000
+        },
+        "relief": {
+          "slackBytes": 536870912,
+          "floorFreeBytes": 2147483648,
+          "alignBytes": 1073741824,
+          "softHostFreeBytes": 42949672960,
+          "hardHostFreeBytes": 21474836480,
+          "criticalHostFreeBytes": 8589934592,
+          "backoffMilliseconds": [
+            0,
+            2000,
+            8000
+          ],
+          "ballastFile": "ballast",
+          "ballastBytes": 33554432,
+          "ballastChunkBytes": 1048576,
+          "ballastCreationFreeMultiplier": 4
+        },
+        "watch": {
+          "laneShare": 0.234375,
+          "incrementalShare": 0.1,
+          "highWaterShare": 0.875,
+          "lowWaterShare": 0.75,
+          "collectorIntervalMilliseconds": 300000,
+          "maintenanceIntervalMilliseconds": 600000,
+          "laneIdleMilliseconds": 86400000,
+          "emergencyFreeBytes": 4294967296,
+          "collectAboveFreeBytes": 8589934592,
+          "watchMinimumGapBytes": 1073741824,
+          "watchClaim": "watch",
+          "collectorClaim": "gc",
+          "watchSenseMilliseconds": 1000,
+          "watchPollMilliseconds": 30000,
+          "watchQuietMilliseconds": 600000,
+          "watchMaximumMilliseconds": 7200000,
+          "watchStalledRounds": 10,
+          "watchScanMilliseconds": 900000
+        },
+        "retire": {
+          "entriesDirectory": "e",
+          "runsDirectory": "r",
+          "spoolDirectory": "fl/up",
+          "emptyDirectoryMilliseconds": 60000,
+          "stampFile": "retire.stamp",
+          "digestsFile": "retention-digests.jsonl",
+          "logFile": "retention.jsonl",
+          "graceMilliseconds": 600000,
+          "unreachedGraceMilliseconds": 86400000,
+          "intervalMilliseconds": 300000,
+          "examples": 8,
+          "maximumKeys": 6000,
+          "maximumAgeMilliseconds": 604800000,
+          "mode": "enforce",
+          "line": {
+            "en": "{at} unit cache retired {removed} of {scanned} entries ({stale} stale, {unreached} unreached, {aged} unused for over {days} days, {surplus} beyond the newest {keep}), {bytes} reclaimed from the host store",
+            "de": "{at} Unit-Cache hat {removed} von {scanned} Einträgen entfernt ({stale} veraltet, {unreached} unerreichbar, {aged} seit über {days} Tagen ungenutzt, {surplus} jenseits der neuesten {keep}), {bytes} im Host-Speicher freigegeben"
+          }
+        },
+        "prune": {
+          "entriesDirectory": "e",
+          "runsDirectory": "r",
+          "temporaryDirectory": "w",
+          "placementSuffix": ".tmp",
+          "deadPlacementMilliseconds": 3600000
+        },
+        "lease": {
+          "operation": "cargo-unit-hashes-lease",
+          "flag": "--lease",
+          "measureDeadlineMilliseconds": 10000
+        },
+        "apply": {
+          "lanesDirectory": "l",
+          "locksDirectory": "k",
+          "admissionsDirectory": "a",
+          "eventsDirectory": "x",
+          "lookupsDirectory": "y",
+          "evictionsFile": "evictions.jsonl",
+          "historyMaximumFileBytes": 8388608,
+          "volumeMetadata": [
+            ".fseventsd",
+            ".Spotlight-V100",
+            ".Trashes",
+            ".TemporaryItems",
+            ".DocumentRevisions-V100"
+          ],
+          "maximumFiles": 2000000,
+          "admissionShare": 0.015,
+          "admissionRetentionMilliseconds": 604800000,
+          "admissionTemporaryMilliseconds": 3600000,
+          "eventLogMaximumBytes": 4194304,
+          "incrementalName": "incremental",
+          "jsonSuffix": ".json"
+        }
+      }
+    },
+    "Reason": {
+      "enum": [
+        "superseded",
+        "orphan"
+      ]
+    },
+    "Why": {
+      "enum": [
+        "leased",
+        "recent",
+        "latest-plan",
+        "newest",
+        "dependency"
+      ]
+    },
+    "Unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "crate",
+        "kind",
+        "valid",
+        "usedMs",
+        "fingerprint",
+        "deps",
+        "leased"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "crate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string"
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "usedMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fingerprint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "deps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          }
+        },
+        "leased": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nowMs",
+        "ageGuardMs",
+        "buildStartMs",
+        "units"
+      ],
+      "properties": {
+        "nowMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ageGuardMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "buildStartMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Unit"
+          }
+        }
+      }
+    },
+    "Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "keep",
+        "remove"
+      ],
+      "properties": {
+        "keep": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "why"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "why": {
+                "$ref": "#/definitions/Why"
+              }
+            }
+          }
+        },
+        "remove": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "reason"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "$ref": "#/definitions/Reason"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Vector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "input",
+        "expect"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input": {
+          "$ref": "#/definitions/Input"
+        },
+        "expect": {
+          "$ref": "#/definitions/Plan"
+        }
+      }
+    },
+    "Messages": {
+      "const": {
+        "applied": {
+          "en": "[repo cache] {area}: removed {units} stale unit hash(es) and {sessions} idle incremental session(s) of {lanes} lane(s), {freed} reclaimed; {kept} kept, {held} held",
+          "de": "[repo cache] {area}: {units} veraltete Unit-Hash(es) und {sessions} ruhende Inkrement-Sitzung(en) von {lanes} Lane(s) entfernt, {freed} freigegeben; {kept} behalten, {held} gehalten"
+        },
+        "planned": {
+          "en": "[repo cache] {area}: would remove {units} stale unit hash(es) and {sessions} idle incremental session(s) of {lanes} lane(s), {freed} to reclaim; {kept} kept, {held} held",
+          "de": "[repo cache] {area}: würde {units} veraltete Unit-Hash(es) und {sessions} ruhende Inkrement-Sitzung(en) von {lanes} Lane(s) entfernen, {freed} freizugeben; {kept} behalten, {held} gehalten"
+        },
+        "nothing": {
+          "en": "[repo cache] {area}: no stale unit hashes or idle incremental sessions; {kept} kept, {held} held",
+          "de": "[repo cache] {area}: keine veralteten Unit-Hashes oder ruhenden Inkrement-Sitzungen; {kept} behalten, {held} gehalten"
+        },
+        "cancelled": {
+          "en": "[repo cache] {area}: cancelled after {units} unit hash(es), {freed} reclaimed",
+          "de": "[repo cache] {area}: nach {units} Unit-Hash(es) abgebrochen, {freed} freigegeben"
+        },
+        "lane": {
+          "en": "[repo cache] {area}: lane {lane}: {units} unit hash(es), {freed}",
+          "de": "[repo cache] {area}: Lane {lane}: {units} Unit-Hash(es), {freed}"
+        },
+        "held": {
+          "en": "[repo cache] {area}: {lane} is in use or locked by a compiler; its unit hashes stay",
+          "de": "[repo cache] {area}: {lane} ist in Benutzung oder von einem Compiler gesperrt; seine Unit-Hashes bleiben"
+        },
+        "mixed": {
+          "en": "[repo cache] the area {area} is collected on its own: run `repo cache gc --area={area}` or `repo cache gc` without --area",
+          "de": "[repo cache] der Bereich {area} wird allein gesammelt: `repo cache gc --area={area}` oder `repo cache gc` ohne --area ausführen"
+        },
+        "approach": {
+          "en": "[repo cargo] the host volume has {free} free, heading to the {gate} gate: stale unit hashes are reclaimed first",
+          "de": "[repo cargo] das Host-Volume hat {free} frei und nähert sich der Schwelle von {gate}: veraltete Unit-Hashes werden zuerst freigegeben"
+        },
+        "stage": {
+          "en": "[repo cargo] reclaim before refusing, step {stage}: {freed} freed, {free} free of {gate} needed",
+          "de": "[repo cargo] Freigabe vor der Ablehnung, Schritt {stage}: {freed} freigegeben, {free} frei von {gate} nötig"
+        },
+        "invalidGate": {
+          "en": "[repo cargo] reclaim refused: the requested free-space gate is unbounded",
+          "de": "[repo cargo] Freigabe abgelehnt: die angeforderte Freispeicherschwelle ist unbegrenzt"
+        },
+        "stages": {
+          "en": {
+            "compiler-temporaries": "compiler temporaries",
+            "unit-hashes": "stale unit hashes",
+            "idle-lanes": "retired idle lanes",
+            "budget": "budget collection",
+            "component-runs": "component runs",
+            "stale-targets": "stale ticket targets"
+          },
+          "de": {
+            "compiler-temporaries": "Compiler-Temporärdateien",
+            "unit-hashes": "veraltete Unit-Hashes",
+            "idle-lanes": "stillgelegte ruhende Lanes",
+            "budget": "Budget-Sammlung",
+            "component-runs": "Komponentenläufe",
+            "stale-targets": "veraltete Ticket-Targets"
+          }
+        },
+        "budget": {
+          "en": "[repo cache] {area}: budget collection removed {units} least recently used unit(s), {freed} reclaimed; {kept} kept, {held} held",
+          "de": "[repo cache] {area}: Budget-Sammlung hat {units} am längsten ungenutzte Unit(s) entfernt, {freed} freigegeben; {kept} behalten, {held} gehalten"
+        },
+        "sweep": {
+          "en": "[repo cache] {area}: lane collection removed {lanes} lane(s) and {incremental} incremental set(s) of {total} lane(s), retired {memos} admission memo(s), {freed} reclaimed",
+          "de": "[repo cache] {area}: Lane-Sammlung hat {lanes} Lane(s) und {incremental} Incremental-Satz/-Sätze von {total} Lane(s) entfernt, {memos} Admission-Memo(s) verworfen, {freed} freigegeben"
+        },
+        "watchEnded": {
+          "en": "[repo cache] {area}: watch ended ({reason}) after {rounds} round(s), {collections} collection(s), {freed} freed",
+          "de": "[repo cache] {area}: Überwachung beendet ({reason}) nach {rounds} Runde(n), {collections} Sammlung(en), {freed} freigegeben"
+        },
+        "watchRunning": {
+          "en": "[repo cache] {area}: another watcher already keeps this cache root relieved",
+          "de": "[repo cache] {area}: ein anderer Wächter hält diese Cache-Wurzel bereits entlastet"
+        },
+        "collectRunning": {
+          "en": "[repo cache] {area}: another collector already holds this cache root; nothing collected",
+          "de": "[repo cache] {area}: ein anderer Sammler hält diese Cache-Wurzel bereits; nichts gesammelt"
+        },
+        "collectRetired": {
+          "en": "[repo cache] {area}: retired {retired} stale unit key(s), pruned {entries} entr(ies) that lost an object",
+          "de": "[repo cache] {area}: {retired} veraltete Unit-Schlüssel entfernt, {entries} Eintr(äge) mit verlorenem Objekt bereinigt"
+        },
+        "sweepPlanned": {
+          "en": "[repo cache] {area}: lane collection would remove {lanes} lane(s) and {incremental} incremental set(s) of {total} lane(s)",
+          "de": "[repo cache] {area}: Lane-Sammlung würde {lanes} Lane(s) und {incremental} Incremental-Satz/-Sätze von {total} Lane(s) entfernen"
+        },
+        "lanes": {
+          "en": "[repo cache] {area}: removed {lanes} lane(s) idle for over {minutes} min: {names}; {freed} reclaimed",
+          "de": "[repo cache] {area}: {lanes} Lane(s) nach über {minutes} Min Leerlauf entfernt: {names}; {freed} freigegeben"
+        },
+        "temporaries": {
+          "en": "[repo cache] {area}: removed {files} compiler temporary file(s) in {lanes} lane(s), {freed}; {live} lane(s) have running compilers",
+          "de": "[repo cache] {area}: {files} Compiler-Temporärdatei(en) in {lanes} Lane(s) entfernt, {freed}; {live} Lane(s) mit laufenden Compilern"
+        },
+        "temporariesPlanned": {
+          "en": "[repo cache] {area}: would remove {files} compiler temporary file(s) in {lanes} lane(s), {freed}; {live} lane(s) have running compilers",
+          "de": "[repo cache] {area}: würde {files} Compiler-Temporärdatei(en) in {lanes} Lane(s) entfernen, {freed}; {live} Lane(s) mit laufenden Compilern"
+        },
+        "runs": {
+          "en": "[repo cache] component runs: removed {count} ({bytes}), a newer run materialized all their components; {held} held by a running build, {kept} kept",
+          "de": "[repo cache] Komponentenläufe: {count} entfernt ({bytes}), ein neuerer Lauf hat alle ihre Komponenten erzeugt; {held} von einem laufenden Build gehalten, {kept} behalten"
+        },
+        "runsPlanned": {
+          "en": "[repo cache] component runs: would remove {count} ({bytes}), a newer run materialized all their components; {held} held by a running build, {kept} kept",
+          "de": "[repo cache] Komponentenläufe: würde {count} entfernen ({bytes}), ein neuerer Lauf hat alle ihre Komponenten erzeugt; {held} von einem laufenden Build gehalten, {kept} behalten"
+        },
+        "targets": {
+          "en": "[repo cache] stale target directories of tickets: removed {count} ({bytes}); {held} held, {kept} kept",
+          "de": "[repo cache] veraltete Target-Verzeichnisse von Tickets: {count} entfernt ({bytes}); {held} gehalten, {kept} behalten"
+        },
+        "targetsPlanned": {
+          "en": "[repo cache] stale target directories of tickets: would remove {count} ({bytes}); {held} held, {kept} kept",
+          "de": "[repo cache] veraltete Target-Verzeichnisse von Tickets: würde {count} entfernen ({bytes}); {held} gehalten, {kept} behalten"
+        },
+        "fillRate": {
+          "en": "[repo cache] fill rate over the last {minutes} min: {rate} GiB/h on the image ({free} GiB free); busiest profiles: {profiles}",
+          "de": "[repo cache] Füllrate der letzten {minutes} min: {rate} GiB/h im Image ({free} GiB frei); aktivste Profile: {profiles}"
+        },
+        "fillNone": {
+          "en": "[repo cache] fill rate: not enough samples yet",
+          "de": "[repo cache] Füllrate: noch zu wenige Messpunkte"
+        },
+        "reclaimDue": {
+          "en": "[repo cargo] compiler image has {free} GiB available, below the soft threshold of {soft} GiB: reclaiming idle incremental sessions, superseded runs and stale units (never those a running build holds) up to {target} GiB before admitting more compile work",
+          "de": "[repo cargo] Compiler-Image hat {free} GiB verfügbar, unter der weichen Schwelle von {soft} GiB: gebe ruhende Inkrementsitzungen, überholte Läufe und veraltete Einheiten frei (nie solche, die ein laufender Build hält), bis {target} GiB erreicht sind, bevor weitere Kompilierarbeit zugelassen wird"
+        },
+        "reclaimProgress": {
+          "en": "[repo cargo] reclaiming the compiler image: {stage} ({done}/{total})",
+          "de": "[repo cargo] gebe das Compiler-Image frei: {stage} ({done}/{total})"
+        },
+        "reclaimDone": {
+          "en": "[repo cargo] compiler image reclaimed {freed} GiB: {free} GiB available now (target {target} GiB)",
+          "de": "[repo cargo] Compiler-Image hat {freed} GiB freigegeben: jetzt {free} GiB verfügbar (Ziel {target} GiB)"
+        },
+        "reclaimNothing": {
+          "en": "[repo cargo] nothing reclaimable in the compiler image: every remaining unit is held by a running build ({free} GiB available)",
+          "de": "[repo cargo] im Compiler-Image ist nichts freigebbar: jede übrige Einheit wird von einem laufenden Build gehalten ({free} GiB verfügbar)"
+        },
+        "reclaimCancelled": {
+          "en": "[repo cargo] reclaim of the compiler image cancelled",
+          "de": "[repo cargo] Freigabe des Compiler-Images abgebrochen"
+        },
+        "reclaimWaiting": {
+          "en": "[repo cargo] another command ({holder}, pid {pid}) is already reclaiming the compiler image, phase {phase}, running {held} s: waited {waited} of at most {maximum} s ({free} GiB available)",
+          "de": "[repo cargo] ein anderer Befehl ({holder}, PID {pid}) gibt das Compiler-Image bereits frei, Phase {phase}, seit {held} s: {waited} von höchstens {maximum} s gewartet ({free} GiB verfügbar)"
+        },
+        "reclaimProceeding": {
+          "en": "[repo cargo] not waiting any longer for the reclaim of the compiler image ({reason}): continuing with {free} GiB available",
+          "de": "[repo cargo] warte nicht länger auf die Freigabe des Compiler-Images ({reason}): fahre mit {free} GiB verfügbar fort"
+        },
+        "reclaimReasonRoom": {
+          "en": "the image has room",
+          "de": "das Image hat Platz"
+        },
+        "reclaimReasonTimeout": {
+          "en": "the wait limit is reached",
+          "de": "die Wartegrenze ist erreicht"
+        },
+        "kickIneffective": {
+          "en": "Image {image} did not give back a 256 MiB test file after the in-place kick ({returned} of {written} returned). macOS only unmaps containers up to 32 GiB (measured: 34.36 GB works, 35.43 GB never does, in place or by detach and attach), so this image cannot return freed blocks. Split it into images of at most 32 GiB or accept its high-water size.",
+          "de": "Das Image {image} gab nach dem direkten Anstoß eine 256-MiB-Testdatei nicht zurück ({returned} von {written} zurückgegeben). macOS gibt nur bei Containern bis 32 GiB Blöcke frei (gemessen: 34,36 GB funktionieren, 35,43 GB nie, weder direkt noch durch Lösen und Anhängen), dieses Image kann freie Blöcke also nicht zurückgeben. Teile es in Images von höchstens 32 GiB oder akzeptiere seine Höchstgröße."
+        },
+        "headroomWaiting": {
+          "en": "[repo cargo] waiting {seconds}s for compiler image headroom: this command is expected to write {need} GiB ({free} GiB free, {held} GiB still expected from {running} running command(s), {ahead} GiB reserved for commands ahead, {floor} GiB kept free)",
+          "de": "[repo cargo] warte seit {seconds}s auf Platz im Compiler-Image: dieser Befehl schreibt voraussichtlich {need} GiB ({free} GiB frei, {held} GiB noch erwartet von {running} laufenden Befehl(en), {ahead} GiB für vorausgehende Befehle reserviert, {floor} GiB bleiben frei)"
+        },
+        "headroomMetadataWaiting": {
+          "en": "[repo cargo] waiting {seconds}s for compiler image space to record admission ({free} GiB free)",
+          "de": "[repo cargo] warte seit {seconds}s auf Platz im Compiler-Image, um die Zulassung zu erfassen ({free} GiB frei)"
+        },
+        "headroomReclaiming": {
+          "en": "[repo cargo] freeing {shortfall} GiB of idle lanes, incremental sessions and cold units for the commands waiting on the compiler image",
+          "de": "[repo cargo] gebe {shortfall} GiB ruhender Lanes, Inkrementsitzungen und kalter Einheiten für die auf das Compiler-Image wartenden Befehle frei"
+        },
+        "headroomAdmitted": {
+          "en": "[repo cargo] admitted after {seconds}s: {need} GiB of compiler image headroom reserved ({free} GiB free)",
+          "de": "[repo cargo] nach {seconds}s zugelassen: {need} GiB Platz im Compiler-Image reserviert ({free} GiB frei)"
+        },
+        "headroomAlone": {
+          "en": "[repo cargo] the compiler image has {free} GiB free for the {need} GiB this command is expected to write, but no other command runs and a cleanup freed nothing more; running it anyway",
+          "de": "[repo cargo] Das Compiler-Image hat {free} GiB frei für die {need} GiB, die dieser Befehl voraussichtlich schreibt, aber kein anderer Befehl läuft und eine Bereinigung gab nichts mehr frei; der Befehl läuft trotzdem"
+        }
+      }
+    },
+    "FillSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "atMs",
+        "freeBytes",
+        "volumeBytes"
+      ],
+      "properties": {
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "freeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "volumeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "profiles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "FillRates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spanMs",
+        "freeBytesPerHour",
+        "profileBytesPerHour"
+      ],
+      "properties": {
+        "spanMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "freeBytesPerHour": {
+          "type": "integer"
+        },
+        "profileBytesPerHour": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "FillVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "nowMs",
+        "samples",
+        "rates"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nowMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FillSample"
+          }
+        },
+        "rates": {
+          "$ref": "#/definitions/FillRates"
+        }
+      }
+    },
+    "ReclaimRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "softAvailableBytes",
+        "targetAvailableBytes"
+      ],
+      "properties": {
+        "softAvailableBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "targetAvailableBytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ReclaimVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "availableBytes",
+        "rule",
+        "due",
+        "demandBytes"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "availableBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rule": {
+          "$ref": "#/definitions/ReclaimRule"
+        },
+        "due": {
+          "type": "boolean"
+        },
+        "demandBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ReclaimFollower": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "stampAgeMilliseconds",
+        "restored",
+        "cancelled",
+        "outcome",
+        "collections",
+        "releases"
+      ],
+      "properties": {
+        "availableAfterWaitGiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stampAgeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "restored": {
+          "type": "boolean"
+        },
+        "cancelled": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "enum": [
+            "cooling",
+            "nothing",
+            "joined",
+            "cancelled"
+          ]
+        },
+        "collections": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "releases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "ReclaimKick": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "logicalBytes",
+        "kicks"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "logicalBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kicks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "ReclaimVectors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vectors",
+        "followers",
+        "kicks"
+      ],
+      "properties": {
+        "vectors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/ReclaimVector"
+          }
+        },
+        "followers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/ReclaimFollower"
+          }
+        },
+        "kicks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/ReclaimKick"
+          }
+        }
+      }
+    },
+    "MeasureVectors": {
+      "type": "object",
+      "required": [
+        "fold",
+        "aggregate",
+        "facts"
+      ],
+      "properties": {
+        "fold": {
+          "type": "array"
+        },
+        "aggregate": {
+          "type": "array"
+        },
+        "facts": {
+          "type": "array"
+        }
+      }
+    },
+    "HostVectors": {
+      "type": "object",
+      "required": [
+        "df",
+        "info",
+        "measure"
+      ],
+      "properties": {
+        "df": {
+          "type": "array"
+        },
+        "info": {
+          "type": "array"
+        },
+        "measure": {
+          "type": "array"
+        }
+      }
+    },
+    "HeadroomVectors": {
+      "type": "object",
+      "required": [
+        "estimates",
+        "outstanding",
+        "decisions",
+        "floors",
+        "quantiles",
+        "priors",
+        "writable",
+        "samples"
+      ]
+    },
+    "LeaseRequest": {
+      "type": "object",
+      "required": [
+        "type",
+        "classes",
+        "temperature",
+        "label",
+        "capacityBytes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "admit"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "temperature": {
+          "enum": [
+            "warm",
+            "cold"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "capacityBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimumBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "softRule": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "softAvailableBytes",
+            "targetAvailableBytes"
+          ],
+          "properties": {
+            "softAvailableBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "targetAvailableBytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "image": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "backing",
+            "mount"
+          ],
+          "properties": {
+            "backing": {
+              "type": "string"
+            },
+            "mount": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "LeaseCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "uncontended"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "release"
+            },
+            "grownBytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "temperature": {
+              "enum": [
+                "warm",
+                "cold",
+                null
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "LeaseEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "line"
+          ],
+          "properties": {
+            "type": {
+              "const": "report"
+            },
+            "line": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id",
+            "reservedBytes",
+            "waitedMs"
+          ],
+          "properties": {
+            "type": {
+              "const": "admitted"
+            },
+            "id": {
+              "type": "string"
+            },
+            "reservedBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "waitedMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "reason"
+          ],
+          "properties": {
+            "type": {
+              "const": "refused"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "uncontended"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "released"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

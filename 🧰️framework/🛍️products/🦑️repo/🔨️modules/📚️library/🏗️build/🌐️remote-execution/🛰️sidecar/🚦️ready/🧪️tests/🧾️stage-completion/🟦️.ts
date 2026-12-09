@@ -7,6 +7,7 @@ import {tmpdir} from "node:os";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {createReadyPortsV1,emptyReadyStateV1,READY_POLICY_V1 as policy,runReadyStageV1,runReadyV1,type ReadyInflightV1,type ReadyStageV1,type ReadyStatusV1} from "../../🟦️.ts";
+import launcherPolicy from"../../../../../../../🚀️launcher/🔖️current/🔣️.json"with{type:"json"};
 import cases from "./🔣️.json" with {type:"json"};
 import terminalCases from "./📈️timings.json" with {type:"json"};
 import overdueCases from "./⏳️overdue.json" with {type:"json"};
@@ -23,7 +24,7 @@ const wait=async(check:()=>boolean)=>{
 async function fixture(exit:number,mirrored=false){
  const base=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"c-")),root=join(base,"r"),home=join(base,"h"),ready=join(root,...policy.directory),running=join(ready,policy.inflightName),state=join(ready,policy.stateName),repo=join(home,".local","bin","repo"),runs=join(root,"runs"),stop=join(root,"exit"),input=join(root,"workspace-input");
  mkdirSync(root);mkdirSync(join(home,".local","bin"),{recursive:true});writeFileSync(input,"original");
- writeFileSync(repo,'#!/bin/sh\necho "$*" >> runs\nif [ "$1" = workspace ]; then while [ ! -f exit ]; do sleep 0.05; done; exit '+exit+'; fi\nexit 0\n');chmodSync(repo,0o755);
+ writeFileSync(repo,'#!/bin/sh\n[ "$1" = "--version" ] && { echo "repo launcher '+launcherPolicy.minimumLauncher+'"; exit 0; }\necho "$*" >> runs\nif [ "$1" = workspace ]; then while [ ! -f exit ]; do sleep 0.05; done; exit '+exit+'; fi\nexit 0\n');chmodSync(repo,0o755);
  const store=join(base,"s"),ports=(plan:readonly ReadyStageV1[]=stages,facts?:()=>{freeBytes:number;freeInodes:number;totalBytes:number;totalInodes:number})=>createReadyPortsV1({root,home,...facts===undefined?{}:{facts},environment:mirrored?{SEMIO_FLEET_STORE_ROOT:store}:{},origin:"fixture",group:undefined,stages:plan,say:()=>{}});
  if(mirrored){mkdirSync(store);await storeGateV1.settle(store);}
  const original=await ports(),digests=(await original.digests()).stages;

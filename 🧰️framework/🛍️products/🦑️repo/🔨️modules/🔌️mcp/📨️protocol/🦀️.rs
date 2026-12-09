@@ -100,7 +100,7 @@ impl RpcError {
         RpcError { code, message: message.to_string(), data: None }
     }
 
-    pub(super) fn json(&self) -> J {
+    pub fn json(&self) -> J {
         J::object(vec![
             ("code", Some(J::Int(self.code))),
             ("message", Some(J::Str(self.message.clone()))),
@@ -258,7 +258,7 @@ pub struct ToolAnnotations {
 }
 
 impl ToolAnnotations {
-    pub(super) fn json(&self, title: &str) -> J {
+    pub fn json(&self, title: &str) -> J {
         J::object(vec![
             ("title", (!title.is_empty()).then(|| J::Str(title.to_string()))),
             ("readOnlyHint", self.read_only_hint.map(J::Bool)),
@@ -281,7 +281,7 @@ impl Tool {
         }
     }
 
-    pub(super) fn json(&self) -> J {
+    pub fn json(&self) -> J {
         J::object(vec![
             ("name", Some(J::Str(self.name.clone()))),
             ("title", (!self.title.is_empty()).then(|| J::Str(self.title.clone()))),
@@ -305,7 +305,7 @@ pub struct Resource {
 }
 
 impl Resource {
-    pub(super) fn json(&self) -> J {
+    pub fn json(&self) -> J {
         J::object(vec![
             ("uri", Some(J::Str(self.uri.clone()))),
             ("name", Some(J::Str(self.name.clone()))),
@@ -327,7 +327,7 @@ pub struct ResourceTemplate {
 }
 
 impl ResourceTemplate {
-    pub(super) fn json(&self) -> J {
+    pub fn json(&self) -> J {
         J::object(vec![
             ("uriTemplate", Some(J::Str(self.uri_template.clone()))),
             ("name", Some(J::Str(self.name.clone()))),
@@ -356,7 +356,7 @@ pub struct Prompt {
 }
 
 impl Prompt {
-    pub(super) fn json(&self) -> J {
+    pub fn json(&self) -> J {
         J::object(vec![
             ("name", Some(J::Str(self.name.clone()))),
             ("title", (!self.title.is_empty()).then(|| J::Str(self.title.clone()))),
@@ -397,7 +397,7 @@ impl Content {
         Content { kind: "text".to_string(), text: text.to_string(), data: String::new(), mime_type: String::new(), uri: String::new() }
     }
 
-    pub(super) fn into_json(self) -> J {
+    pub fn into_json(self) -> J {
         J::object(vec![
             ("type", Some(J::Str(self.kind))),
             ("text", (!self.text.is_empty()).then_some(J::Str(self.text))),
@@ -418,7 +418,7 @@ pub struct CallToolResult {
 }
 
 impl CallToolResult {
-    pub(super) fn into_json(self) -> J {
+    pub fn into_json(self) -> J {
         let structured = self.structured_content.and_then(|source| {
             let raw = source.trim();
             match raw.as_bytes().first()? {
@@ -447,7 +447,7 @@ pub struct ResourceContent {
 }
 
 impl ResourceContent {
-    pub(super) fn into_json(self) -> J {
+    pub fn into_json(self) -> J {
         let binary = !self.blob.is_empty();
         J::object(vec![
             ("uri", Some(J::Str(self.uri))),
@@ -466,7 +466,7 @@ pub struct GetPromptResult {
 }
 
 impl GetPromptResult {
-    pub(super) fn into_json(self) -> J {
+    pub fn into_json(self) -> J {
         J::object(vec![
             ("description", (!self.description.is_empty()).then_some(J::Str(self.description))),
             (

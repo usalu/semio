@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "description": "EN: Nothing inside the folder of an open ticket is removed by the workspace cleaning, not even a cargo incremental cache whose target directory is configured below the ticket, and every refusal is audited. DE: Nichts im Ordner eines offenen Tickets entfernt die Arbeitsbereich-Bereinigung, auch keinen Cargo-Inkrementalcache, dessen Zielordner unterhalb des Tickets konfiguriert ist, und jede Ablehnung wird protokolliert.",
+  "ticket": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN",
+  "cargoConfig": ".cargo/config.toml",
+  "targetDirectory": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🗑️generated/target",
+  "files": [
+    { "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🎫️ticket.json", "text": "{\"status\":\"open\"}" },
+    { "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🗑️generated/log.txt", "text": "live" },
+    { "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🗑️generated/target/debug/incremental/crate-a/s-1/dep-graph.bin", "text": "x" },
+    { "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🧾️runs/out.txt", "text": "x" }
+  ],
+  "candidates": [
+    { "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🗑️generated/target/debug/incremental", "cargoIncremental": true },
+    { "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🗑️generated/target/debug/incremental/crate-a", "cargoIncremental": true },
+    { "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🗑️generated", "cargoIncremental": false },
+    { "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🗑️generated/log.txt", "cargoIncremental": false },
+    { "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/OPEN/🧾️runs", "cargoIncremental": false }
+  ],
+  "expect": { "removed": 0, "refusedRowsPerRun": 5, "runs": 2, "reasons": ["open-ticket", "foreign-actor"] }
+}

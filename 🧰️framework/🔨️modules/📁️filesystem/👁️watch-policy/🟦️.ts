@@ -5,7 +5,7 @@ export type WatchConsumerV1="nx"|"vite"|"replica";
 /** 📦️ What the replica does with a class. */
 export type WatchReplicateV1="never"|"protocol"|"allow-list"|"gitignore"|"inputs"|"always";
 /** 🏷️ One path class of the policy. */
-export type WatchClassV1=Readonly<{id:string;names?:readonly string[];rooted?:readonly string[];ticket?:"proof"|"script"|"input";replicate:WatchReplicateV1;unwatched:readonly WatchConsumerV1[];divergence:"counted"|"excluded"}>;
+export type WatchClassV1=Readonly<{id:string;names?:readonly string[];rooted?:readonly string[];ticket?:"proof"|"script"|"input";replicate:WatchReplicateV1;unwatched:readonly WatchConsumerV1[];nested?:readonly WatchConsumerV1[];divergence:"counted"|"excluded"}>;
 /** 🌀️ When the replica holds back a path that is rewritten again and again. */
 export type WatchCoalesceV1=Readonly<{windowMilliseconds:number;freeChanges:number;windowByteBudget:number;minimumFreeChanges:number;byteWindowMilliseconds:number;byteWindowBudget:number;quietMilliseconds:number;firstHoldMilliseconds:number;maximumHoldMilliseconds:number;retainedPaths:number;exemptClasses:readonly string[]}>;
 /** 🧾️ What makes a ticket file look like tool output that belongs in the generated folder. */
@@ -55,6 +55,11 @@ export function divergenceExcludedV1(path:string,policy:WatchPolicyV1=WATCH_POLI
 export function consumerListV1(consumer:WatchConsumerV1,policy:WatchPolicyV1=WATCH_POLICY_V1):WatchListV1{
  const used=policy.classes.filter(item=>item.unwatched.includes(consumer));
  return Object.freeze({names:Object.freeze(used.flatMap(item=>item.names??[])),roots:Object.freeze(used.flatMap(item=>item.rooted??[]))});
+}
+
+/** 🪆️ The names one consumer drops below any folder, not only as top-level trees: the names of the classes that list it in `nested` (a recursive watcher cannot exclude a nested tree at its stream, so these events are dropped at delivery). */
+export function nestedNamesV1(consumer:WatchConsumerV1,policy:WatchPolicyV1=WATCH_POLICY_V1):readonly string[]{
+ return Object.freeze(policy.classes.filter(item=>item.nested?.includes(consumer)).flatMap(item=>item.names??[]));
 }
 
 /** 🛰️ The path segments no dev server may watch: every unwatched name and every single-component root. */

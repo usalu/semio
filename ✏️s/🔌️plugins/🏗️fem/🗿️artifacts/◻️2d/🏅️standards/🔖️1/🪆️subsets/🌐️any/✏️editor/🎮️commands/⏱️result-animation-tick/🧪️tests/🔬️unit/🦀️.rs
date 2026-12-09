@@ -323,7 +323,7 @@ mod long {
     /// went from 0.2 ms to 240 ms inside 300 frames (and the browser's tick period tripled inside a
     /// minute). On the transient partition a frame is one root swap. 1 200 frames under the
     /// reactor's real maintenance budget — one fair step per frame — with the last fifth of the run
-    /// costing no more than four times its first fifth, no maintenance pressure ever reported, and the
+    /// costing no more host turns than its first fifth (a deterministic count, not wall time), no maintenance pressure ever reported, and the
     /// window config untouched.
     #[semio_framework_async_macros::async_test]
     async fn result_animation_frame_cost_stays_flat_across_a_long_run() {
@@ -332,25 +332,66 @@ mod long {
         let config_generation = app.window_config_generation(&results_view()).await.expect("config generation");
         let frames = 1_200usize;
         let fifth = frames / 5;
-        let mut first = std::time::Duration::ZERO;
-        let mut last = std::time::Duration::ZERO;
+        let mut first = 0usize;
+        let mut last = 0usize;
         for frame in 0..frames {
-            let started = std::time::Instant::now();
-            assert_eq!(tick(&mut app).await, 1, "frame {frame}: the clock keeps re-arming");
-            let elapsed = started.elapsed();
+            let (rearms, turns) = tick_turns(&mut app).await;
+            assert_eq!(rearms, 1, "frame {frame}: the clock keeps re-arming");
             if frame < fifth {
-                first += elapsed;
+                first += turns;
             } else if frame >= frames - fifth {
-                last += elapsed;
+                last += turns;
             }
             semio_plugin::PluginApp::maintenance_step(&mut app.0, app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().maintenance).expect("one fair maintenance step per frame");
             assert!(!semio_plugin::PluginApp::maintenance_under_pressure(&*app), "frame {frame}: a frame never displaces a store owner");
         }
         assert_eq!(app.window_config_generation(&results_view()).await.expect("config generation"), config_generation, "no frame amended the window config");
-        assert!(last <= first * 4, "the last {fifth} frames took {last:?} against {first:?} for the first {fifth}: the frame cost grows with the run");
+        assert!(last <= first, "the last {fifth} frames took {last} host turns against {first} for the first {fifth}: the frame cost grows with the run");
         let running = clock(&mut app).expect("the clock runs");
         let expected = (frames as f64 * ANIMATION_TICK_SECONDS * 0.25).rem_euclid(1.0);
         assert!((running.phase - expected).abs() < 1e-6, "every one of the {frames} frames landed: phase {} vs {expected}", running.phase);
+        close(&mut app);
+    }
+
+    /// ⏱️ One clock tick that also answers the number of host turns its settlement took.
+    async fn tick_turns(app: &mut Fem2dApp) -> (usize, usize) {
+        let result = dispatch(app, Fem2dCommand::ResultAnimationTick(ResultAnimationTick { window_id: WINDOW.into() })).await;
+        let (settled, turns) = semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, 1, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::maximum_turns()).await.expect("settle the typed operation");
+        (rearms(&result, &settled.effects), turns)
+    }
+
+    /// ♾️ LAW: playback runs forever. Ten thousand frames cost the fixture's one issued stock nothing net: once the first
+    /// frames warmed the retained frame buffers, the remaining copy, capacity, release and item stock after the last frame
+    /// is within a fixed allowance of what it was a thousand frames in, and no frame ever takes more turns than the warm one did.
+    #[semio_framework_async_macros::async_test]
+    async fn playback_runs_forever_on_flat_stock_and_bounded_turns() {
+        const FRAMES: usize = 10_000;
+        const WARM: usize = 1_000;
+        const ALLOWANCE: usize = 64 * 1024;
+        let mut app = fem2d_mounted_app();
+        play(&mut app, SetResultAnimation { phase: Some(0.0), playing: Some(true), speed: Some(0.25), loop_mode: Some("loop".into()), ..blank() }).await;
+        let mut warm = None;
+        let mut turns_cap = 0usize;
+        let mut worst = 0usize;
+        for frame in 0..FRAMES {
+            let (rearm, turns) = tick_turns(&mut app).await;
+            assert_eq!(rearm, 1, "frame {frame}: the clock keeps re-arming");
+            if frame < WARM {
+                turns_cap = turns_cap.max(turns);
+            }
+            worst = worst.max(turns);
+            if frame + 1 == WARM {
+                warm = Some(app.1.cx().retained_grant());
+            }
+        }
+        let warm = warm.expect("the warm mark was crossed");
+        let end = app.1.cx().retained_grant();
+        eprintln!("[stock] warm {warm:?} end {end:?} turns cap {turns_cap} worst {worst}");
+        assert!(worst <= turns_cap, "a frame took {worst} turns against {turns_cap} while warming: turns per frame are not bounded");
+        assert!(warm.maximum_copy_bytes - end.maximum_copy_bytes <= ALLOWANCE, "copy stock drained: {warm:?} -> {end:?}");
+        assert!(warm.maximum_capacity_bytes - end.maximum_capacity_bytes <= ALLOWANCE, "capacity stock drained: {warm:?} -> {end:?}");
+        assert!(warm.maximum_release_bytes - end.maximum_release_bytes <= ALLOWANCE, "release stock drained: {warm:?} -> {end:?}");
+        assert!(warm.maximum_items - end.maximum_items <= ALLOWANCE, "item stock drained: {warm:?} -> {end:?}");
         close(&mut app);
     }
 }

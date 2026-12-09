@@ -1,0 +1,64 @@
+{
+  "title": "Repo Rust Control Plane End to End",
+  "emoji": "🦀",
+  "status": "open",
+  "description": "Make repo the single gate and ultimate control plane for human devs and agents: whole repo binary in clean Rust, blazingly fast startup and interaction, repo dashboard TUI for starting tasks and monitoring the workfleet, proper patterns for long-term growth, end to end.",
+  "summary": "Rust replica daemon, complete native `repo replica status`/`run` with SIGTERM stop, link scenarios in the shared fixture, soak against a TS peer passed (convergence both ways, symlinks, kill/restart, own breaker, handover, TS loads Rust state). Launch switch and TS module deletion deliberately NOT done: the Rust daemon lacks attest/converge/canary/trust/sidecars/supervisor/git heal and watcher tiers; one same-path concurrent edit divergence between TS and Rust is open. Details and successor notes in replica-daemon-rust.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2822"
+  },
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-06 14:32:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4061a9d158ad69a5ebcf89805758cf11c1317c8f",
+      "prompt": "Make repo the single gate and ultimate control plane for human devs and agents: whole repo binary in clean Rust, blazingly fast startup and interaction, repo dashboard TUI for starting tasks and monitoring the workfleet, proper patterns for long-term growth, end to end.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-08 09:14:11",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "Rust replica daemon, complete native `repo replica status`/`run` with SIGTERM stop, link scenarios in the shared fixture, soak against a TS peer passed (convergence both ways, symlinks, kill/restart, own breaker, handover, TS loads Rust state). Launch switch and TS module deletion deliberately NOT done: the Rust daemon lacks attest/converge/canary/trust/sidecars/supervisor/git heal and watcher tiers; one same-path concurrent edit divergence between TS and Rust is open. Details and successor notes in replica-daemon-rust.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs"
+        },
+        {
+          "path": "Cargo.toml"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/replica-daemon-rust.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/soak-ts-peer.ts"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-08 09:14:29",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "Reopened: a sub-agent closed the ticket early. Still open: native run plan, show latency, the cargo e2e, examples layout, components stages, and replica parity plus the switch.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

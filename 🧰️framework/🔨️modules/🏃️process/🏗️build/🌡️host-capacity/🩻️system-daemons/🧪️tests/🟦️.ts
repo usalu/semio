@@ -4,7 +4,7 @@
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{join}from"node:path";
-import{SYSTEM_DAEMON_POLICY_V1 as P,createSystemDaemonWatchV1,formatSystemDaemonV1,parseTopFootprintsV1,runawaySystemDaemonsV1,systemDaemonPortV1,type SystemDaemonV1}from"../🟦️.ts";
+import{SYSTEM_DAEMON_POLICY_V1 as P,createSystemDaemonWatchV1,formatSystemDaemonV1,parseTopFootprintsV1,runawaySystemDaemonsV1,systemDaemonPortV1,type SystemDaemonReadV1,type SystemDaemonV1}from"../🟦️.ts";
 import{systemDarwinFootprintPortV1}from"../../🍏️native-footprint/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json";
 import fixture from"./🧫️fixtures/🔣️.json";
@@ -30,6 +30,7 @@ test("without permission the watch reports the runaway and the restart command o
  await watch.tick(0);await watch.tick(P.intervalMilliseconds-1);
  expect(calls.reads).toBe(1);expect(watch.latest()).toEqual([big]);
  expect(lines).toEqual([formatSystemDaemonV1("en","runaway",big),formatSystemDaemonV1("de","runaway",big),formatSystemDaemonV1("en","refused",big),formatSystemDaemonV1("de","refused",big)]);expect(lines[0]).toContain("sudo killall mds_stores");expect(lines.some(line=>line.includes("visudo"))).toBe(true);
+ expect(watch.refused(big.name)).toBe(true);expect(watch.refused("mds")).toBe(false);
  await watch.tick(P.intervalMilliseconds);
  expect(calls.reads).toBe(2);expect(lines.length).toBe(4);
  rows.length=0;await watch.tick(2*P.intervalMilliseconds);expect(watch.latest()).toEqual([]);
@@ -45,7 +46,7 @@ test("with permission the watch restarts a runaway daemon and leaves it alone fo
 });
 
 test("a failed read is reported once in both languages until it changes, and leaves the last runaway list in place",async()=>{
- const lines:string[]=[];let answer:Awaited<ReturnType<ReturnType<typeof systemDaemonPortV1>&{}["read"]>>={rows:[big]};
+ const lines:string[]=[];let answer:SystemDaemonReadV1={rows:[big]};
  const watch=createSystemDaemonWatchV1({read:async()=>answer,restart:async()=>false},line=>{lines.push(line);},()=>false);
  await watch.tick(0);expect(watch.latest()).toEqual([big]);
  answer={error:"/usr/bin/top exit 1: denied"};lines.length=0;

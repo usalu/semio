@@ -1,0 +1,280 @@
+{
+  "growthVectors": [
+    {
+      "name": "a cold off lane whose crate set settled at 8000 MiB fits a free image",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 20971520000,
+        "floorBytes": 1048576000,
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "incremental": "off",
+        "settledBytes": 8388608000,
+        "peakBytes": 27262976000
+      },
+      "verdict": "admit",
+      "growthBytes": 10485760000,
+      "dropBytes": 0,
+      "shortfallBytes": 0
+    },
+    {
+      "name": "a raster lane of 26000 MiB drops its 19000 MiB of incremental state and then fits",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 2097152000,
+        "floorBytes": 1048576000,
+        "laneBytes": 27262976000,
+        "laneIncrementalBytes": 19922944000,
+        "incremental": "off",
+        "settledBytes": 8388608000,
+        "peakBytes": 27262976000
+      },
+      "verdict": "admit",
+      "growthBytes": 1310720000,
+      "dropBytes": 19922944000,
+      "shortfallBytes": 0
+    },
+    {
+      "name": "an incremental lane projects from its peak and is short of the image",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 10485760000,
+        "floorBytes": 1048576000,
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "incremental": "on",
+        "settledBytes": 8388608000,
+        "peakBytes": 27262976000
+      },
+      "verdict": "short",
+      "growthBytes": 34078720000,
+      "dropBytes": 0,
+      "shortfallBytes": 24641536000
+    },
+    {
+      "name": "exactly the floor above the projected growth is admitted",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 11534336000,
+        "floorBytes": 1048576000,
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "incremental": "off",
+        "settledBytes": 8388608000,
+        "peakBytes": null
+      },
+      "verdict": "admit",
+      "growthBytes": 10485760000,
+      "dropBytes": 0,
+      "shortfallBytes": 0
+    },
+    {
+      "name": "one MiB below the floor above the growth is short by one MiB",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 11533287424,
+        "floorBytes": 1048576000,
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "incremental": "off",
+        "settledBytes": 8388608000,
+        "peakBytes": null
+      },
+      "verdict": "short",
+      "growthBytes": 10485760000,
+      "dropBytes": 0,
+      "shortfallBytes": 1048576
+    },
+    {
+      "name": "the peak does not matter while incremental compilation is off",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 5242880000,
+        "floorBytes": 1048576000,
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "incremental": "off",
+        "settledBytes": 1048576000,
+        "peakBytes": 52428800000
+      },
+      "verdict": "admit",
+      "growthBytes": 1310720000,
+      "dropBytes": 0,
+      "shortfallBytes": 0
+    },
+    {
+      "name": "no evidence admits whatever the image holds",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 0,
+        "floorBytes": 1048576000,
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "incremental": "off",
+        "settledBytes": null,
+        "peakBytes": null
+      },
+      "verdict": "admit",
+      "growthBytes": 0,
+      "dropBytes": 0,
+      "shortfallBytes": 0
+    },
+    {
+      "name": "a lane that already holds its projection needs no growth even on a full image",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 524288000,
+        "floorBytes": 1048576000,
+        "laneBytes": 10485760000,
+        "laneIncrementalBytes": 0,
+        "incremental": "off",
+        "settledBytes": 8388608000,
+        "peakBytes": null
+      },
+      "verdict": "admit",
+      "growthBytes": 0,
+      "dropBytes": 0,
+      "shortfallBytes": 0
+    },
+    {
+      "name": "incremental state of an off lane is dropped even when nothing is projected",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 524288000,
+        "floorBytes": 1048576000,
+        "laneBytes": 5242880000,
+        "laneIncrementalBytes": 4194304000,
+        "incremental": "off",
+        "settledBytes": null,
+        "peakBytes": null
+      },
+      "verdict": "admit",
+      "growthBytes": 0,
+      "dropBytes": 4194304000,
+      "shortfallBytes": 0
+    },
+    {
+      "name": "an on lane keeps its incremental state and its bytes count as held",
+      "input": {
+        "volumeBytes": 32212254720,
+        "freeBytes": 3145728000,
+        "floorBytes": 1048576000,
+        "laneBytes": 20971520000,
+        "laneIncrementalBytes": 15728640000,
+        "incremental": "on",
+        "settledBytes": null,
+        "peakBytes": 27262976000
+      },
+      "verdict": "short",
+      "growthBytes": 7864320000,
+      "dropBytes": 0,
+      "shortfallBytes": 5767168000
+    },
+    {
+      "name": "a warm lane of 10 GiB whose crate set settled at 16 GiB asks the margin only on the 6 GiB still to come",
+      "input": {
+        "volumeBytes": 68719476736,
+        "freeBytes": 12884901888,
+        "floorBytes": 2147483648,
+        "laneBytes": 10737418240,
+        "laneIncrementalBytes": 0,
+        "incremental": "off",
+        "settledBytes": 17179869184,
+        "peakBytes": null
+      },
+      "verdict": "admit",
+      "growthBytes": 8053063680,
+      "dropBytes": 0,
+      "shortfallBytes": 0
+    },
+    {
+      "name": "a cold lane whose crate set settled at 5 GiB asks the margin on all 5 GiB",
+      "input": {
+        "volumeBytes": 103079215104,
+        "freeBytes": 7516192768,
+        "floorBytes": 3221225472,
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "incremental": "off",
+        "settledBytes": 5368709120,
+        "peakBytes": null
+      },
+      "verdict": "short",
+      "growthBytes": 6710886400,
+      "dropBytes": 0,
+      "shortfallBytes": 2415919104
+    }
+  ],
+  "incrementalModeVectors": [
+    {
+      "name": "test verifies",
+      "subcommand": "test",
+      "purpose": "verify",
+      "mode": "off",
+      "value": "0"
+    },
+    {
+      "name": "check verifies",
+      "subcommand": "check",
+      "purpose": "verify",
+      "mode": "off",
+      "value": "0"
+    },
+    {
+      "name": "build verifies",
+      "subcommand": "build",
+      "purpose": "verify",
+      "mode": "off",
+      "value": "0"
+    },
+    {
+      "name": "clippy verifies",
+      "subcommand": "clippy",
+      "purpose": "verify",
+      "mode": "off",
+      "value": "0"
+    },
+    {
+      "name": "bench verifies",
+      "subcommand": "bench",
+      "purpose": "verify",
+      "mode": "off",
+      "value": "0"
+    },
+    {
+      "name": "doc verifies",
+      "subcommand": "doc",
+      "purpose": "verify",
+      "mode": "off",
+      "value": "0"
+    },
+    {
+      "name": "rustc verifies",
+      "subcommand": "rustc",
+      "purpose": "verify",
+      "mode": "off",
+      "value": "0"
+    },
+    {
+      "name": "run is the interactive loop",
+      "subcommand": "run",
+      "purpose": "dev",
+      "mode": "on",
+      "value": "1"
+    },
+    {
+      "name": "no subcommand verifies",
+      "subcommand": null,
+      "purpose": "verify",
+      "mode": "off",
+      "value": "0"
+    },
+    {
+      "name": "an unknown subcommand verifies",
+      "subcommand": "fmt",
+      "purpose": "verify",
+      "mode": "off",
+      "value": "0"
+    }
+  ]
+}

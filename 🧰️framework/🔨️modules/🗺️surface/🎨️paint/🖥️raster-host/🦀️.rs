@@ -26,6 +26,11 @@ pub struct RasterHost {
     /// mutation (see the module docstring) — this host never calls that; it only holds the scratch.
     pub(super) buffers: RasterLayerBuffers,
     pub(super) composite: compositing::RetainedComposite,
+    /// 📥️ (d) runtime wiring — PNG uploads still being decoded in frame slices.
+    pub(super) uploads: image_upload::UploadQueue,
+    pub(super) upload_error: Option<String>,
+    /// 🔁️ (d) runtime wiring — the last document JSON parsed, so an identical sync skips the reparse.
+    pub(super) document_json: Option<String>,
     /// 🧰️ (c) Preview/Effect — active tool id. Mirrors `RasterConfig.active_utility_id`
     /// (`RasterConfigMutation::SetActiveUtility`, plugin-owned LOCAL_UI state).
     pub(super) active_utility: String,
@@ -69,9 +74,14 @@ impl Default for RasterHost {
 }
 
 impl RasterHost {
-    pub fn advance_composite(&mut self,budget:usize)->Result<semio_framework_pixels::editing::PixelProgress,String>{self.composite.advance(budget,&self.document.stack,&self.buffers.paint)}
-    pub fn composite_pixels(&self)->Option<&semio_framework_pixels::RasterImage>{self.composite.output.as_ref().map(|output|&output.image)}
-    pub fn composite_pending(&self)->bool{self.composite.pending}
+    /// 🧮️ Advances queued uploads first, then the composite; a call performs at most one frame of steps (one pixel of one compositing command each), whatever the grant.
+    pub fn advance_composite(&mut self,budget:usize)->Result<semio_framework_pixels::editing::PixelProgress,String>{
+        if self.uploads.is_empty(){return self.composite.advance(budget,&self.document.stack,&self.buffers.paint);}
+        let progress=self.advance_uploads(budget)?;
+        Ok(semio_framework_pixels::editing::PixelProgress {done:progress.done&&!self.composite.pending,..progress})
+    }
+    pub fn composite_pixels(&self)->Option<CompositePixels<'_>>{self.composite.output.as_ref().map(|output|CompositePixels {width:output.width,height:output.height,pixels:&output.pixels})}
+    pub fn composite_pending(&self)->bool{self.composite.pending||!self.uploads.is_empty()}
     pub fn cancel_composite(&mut self){self.composite.cancel();}
     pub fn composite_progress_json(&self)->String{self.composite.progress_json()}
     pub fn set_composite_view(&mut self,mode:&str,id:Option<&str>){self.composite.select(match (mode,id){("layer",Some(id))=>compositing::View::Layer(id.into()),("mask",Some(id))=>compositing::View::Mask(id.into()),_=>compositing::View::Composite});}
@@ -82,9 +92,12 @@ impl RasterHost {
         Self {
             camera: Camera { x: 0.0, y: 0.0, zoom: 1.0 },
             viewport: Viewport { width: 800, height: 600, dpr: 1.0 },
-            document: RasterDocument { layers: vec![],stack:vec![] },
+            document: RasterDocument { layers: vec![],stack:Arc::default() },
             buffers: RasterLayerBuffers::default(),
             composite: compositing::RetainedComposite::default(),
+            uploads: image_upload::UploadQueue::default(),
+            upload_error: None,
+            document_json: None,
             active_utility: "selectMarquee".into(),
             brush_size: 24.0,
             brush_opacity: 1.0,
@@ -217,18 +230,22 @@ impl RasterHost {
     pub(super) fn layer_pixel_buffer_key(id: &str) -> String { format!("layer:{id}") }
 
     pub fn sync_document_json(&mut self, json: &str) -> Result<(), FrameworkSurfacePaintError> {
+        if self.document_json.as_deref()==Some(json){return Ok(());}
         self.document = parse_document(json)?;
+        self.document_json = Some(json.to_owned());
         self.refresh_image_extents();
         self.invalidate_paint_gesture();
-        self.composite.invalidate();
+        self.invalidate_composite();
         Ok(())
     }
 
-    fn invalidate_paint_gesture(&mut self){
+    pub(super) fn invalidate_composite(&mut self){self.composite.invalidate(&self.document.stack,&self.buffers.paint);}
+
+    pub(super) fn invalidate_paint_gesture(&mut self){
         if self.paint_gesture.as_ref().is_some_and(|gesture|!gesture.matches(self)){self.abandon_paint_gesture();}
     }
 
-    fn refresh_image_extents(&mut self){
+    pub(super) fn refresh_image_extents(&mut self){
         fn visit(nodes:&mut [LayerNode],stack:&[RasterStackLayer],images:&HashMap<String,Arc<semio_framework_pixels::RasterImage>>){
             for (node,layer) in nodes.iter_mut().zip(stack){match (node,&layer.content){
                 (LayerNode::Pixel {id,width,height,..},RasterStackContent::Pixel {width:display_width,height:display_height,image_key})=>{
@@ -240,25 +257,6 @@ impl RasterHost {
             }}
         }
         visit(&mut self.document.layers,&self.document.stack,&self.buffers.paint);
-    }
-
-    pub fn upload_layer_image(&mut self, layer_id: &str, bytes: &[u8]) -> Result<(), FrameworkSurfacePaintError> {
-        let decoded = semio_framework_pixels::decode_png(bytes)?;
-        let key = Self::layer_pixel_buffer_key(layer_id);
-        self.buffers.paint.insert(key.clone(),Arc::new(decoded));
-        self.refresh_image_extents();
-        self.invalidate_paint_gesture();
-        self.composite.invalidate();
-        Ok(())
-    }
-
-    pub fn upload_raster_image_key(&mut self, key: &str, bytes: &[u8]) -> Result<(), FrameworkSurfacePaintError> {
-        let decoded = semio_framework_pixels::decode_png(bytes)?;
-        self.buffers.paint.insert(key.to_string(),Arc::new(decoded));
-        self.refresh_image_extents();
-        self.invalidate_paint_gesture();
-        self.composite.invalidate();
-        Ok(())
     }
 
     pub fn set_active_utility(&mut self, utility: &str) {
@@ -324,13 +322,13 @@ impl RasterHost {
     }
 
     pub fn build_current_scene(&mut self)->Scene {
-        let _=self.advance_composite(65536);
+        self.advance_scene_work();
         let mut scene=Scene::new();
         let cam=camera::camera_content_affine(&self.camera,&self.viewport);
         if let (Some(output),Some(image))=(&self.composite.output,&self.composite.image) {
             let world=cam*Affine::IDENTITY.translate(Vec2::new(output.origin[0],output.origin[1]));
             if matches!(self.composite.view,compositing::View::Mask(_)) {
-                scene.fill(FillRule::NonZero,world,Color::from_rgba8(0,0,0,255),None,&Rect::new(0.0,0.0,f64::from(output.image.width),f64::from(output.image.height)));
+                scene.fill(FillRule::NonZero,world,Color::from_rgba8(0,0,0,255),None,&Rect::new(0.0,0.0,f64::from(output.width),f64::from(output.height)));
             }
             raster::draw_image_arc(&mut scene,image,world);
         }
@@ -356,7 +354,8 @@ impl RasterHost {
             let zoom = self.camera.zoom.max(f64::EPSILON);
             if let Some(marquee) = marquee {
                 let (x, y) = (f64::from(marquee.x), f64::from(marquee.y));
-                let path = dashed_rect_path(x, y, f64::from(marquee.width), f64::from(marquee.height), 4.0 / zoom);
+                let visible = visible_local_rect(world, f64::from(self.viewport.width), f64::from(self.viewport.height), 8.0 / zoom);
+                let path = dashed_rect_path(x, y, f64::from(marquee.width), f64::from(marquee.height), 4.0 / zoom, visible);
                 scene.stroke(&Stroke::new(1.0 / zoom), world, Color::from_rgba8(255, 255, 255, 255), None, &path);
             }
             scene.stroke(&Stroke::new(2.0 / zoom), world, Color::from_rgba8(255, 204, 0, 255), None, &Rect::new(f64::from(cursor.x), f64::from(cursor.y), f64::from(cursor.x + 1), f64::from(cursor.y + 1)));
@@ -370,32 +369,66 @@ impl RasterHost {
     }
 }
 
+/// 🧮️ The most dashes one marquee outline holds, however far in the camera sits.
+pub(super) const MARQUEE_DASH_LIMIT: usize = 1 << 14;
+
+/// 🔭️ The viewport rectangle in the local space of `world`, widened by `pad`; unbounded when `world` cannot be inverted.
+fn visible_local_rect(world: Affine, width: f64, height: f64, pad: f64) -> Rect {
+    let [a, b, c, d, e, f] = world.as_coeffs();
+    let determinant = a * d - b * c;
+    if !determinant.is_finite() || determinant.abs() <= f64::EPSILON { return Rect::new(f64::NEG_INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::INFINITY); }
+    let local = [(0.0, 0.0), (width, 0.0), (width, height), (0.0, height)].map(|(sx, sy)| ((d * (sx - e) - c * (sy - f)) / determinant, (a * (sy - f) - b * (sx - e)) / determinant));
+    let fold = |pick: fn(&(f64, f64)) -> f64| local.iter().map(pick).fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), value| (low.min(value), high.max(value)));
+    let ((x0, x1), (y0, y1)) = (fold(|p| p.0), fold(|p| p.1));
+    Rect::new(x0 - pad, y0 - pad, x1 + pad, y1 + pad)
+}
+
+fn clipped_span(from: f64, to: f64, low: f64, high: f64) -> Option<(f64, f64)> {
+    let (start, end) = (from.min(to).max(low), from.max(to).min(high));
+    (start <= end).then(|| if to >= from { (start - from, end - from) } else { (from - end, from - start) })
+}
+
 /// ┄ The outline of a rectangle as alternating `dash` long drawn and skipped runs, the dashed marquee `setLineDash([4/zoom,4/zoom])` draws in `Paint2dHost`.
-pub(super) fn dashed_rect_path(x: f64, y: f64, width: f64, height: f64, dash: f64) -> BezPath {
+/// Only the runs inside `visible` are emitted, at the phase of the full outline, and never more than [`MARQUEE_DASH_LIMIT`], so the count follows the screen and not the zoom.
+pub(super) fn dashed_rect_path(x: f64, y: f64, width: f64, height: f64, dash: f64, visible: Rect) -> BezPath {
     let corners = [(x, y), (x + width, y), (x + width, y + height), (x, y + height), (x, y)];
     let mut path = BezPath::new();
-    let mut drawing = true;
-    let mut left = dash;
+    let (mut before, mut steps) = (0.0, 0);
+    if !(dash > 0.0) { return path; }
     for edge in corners.windows(2) {
         let ((x0, y0), (x1, y1)) = (edge[0], edge[1]);
         let length = (x1 - x0).hypot(y1 - y0);
-        let mut at = 0.0;
-        while at < length {
-            let step = left.min(length - at);
-            if drawing {
-                let (from, to) = (at / length, (at + step) / length);
-                path.move_to((x0 + (x1 - x0) * from, y0 + (y1 - y0) * from));
-                path.line_to((x0 + (x1 - x0) * to, y0 + (y1 - y0) * to));
-            }
-            at += step;
-            left -= step;
-            if left <= 0.0 {
-                drawing = !drawing;
-                left = dash;
+        let span = if length == 0.0 { None } else if y0 == y1 {
+            (visible.y0()..=visible.y1()).contains(&y0).then(|| clipped_span(x0, x1, visible.x0(), visible.x1())).flatten()
+        } else {
+            (visible.x0()..=visible.x1()).contains(&x0).then(|| clipped_span(y0, y1, visible.y0(), visible.y1())).flatten()
+        };
+        if let Some((from, to)) = span {
+            let mut index = ((before + from) / dash).floor();
+            while index * dash < before + to && steps < 2 * MARQUEE_DASH_LIMIT {
+                steps += 1;
+                if index.rem_euclid(2.0) == 0.0 {
+                    let (start, end) = ((index * dash).max(before + from) - before, ((index + 1.0) * dash).min(before + to) - before);
+                    if end > start {
+                        let (from, to) = (start / length, end / length);
+                        path.move_to((x0 + (x1 - x0) * from, y0 + (y1 - y0) * from));
+                        path.line_to((x0 + (x1 - x0) * to, y0 + (y1 - y0) * to));
+                    }
+                }
+                index += 1.0;
             }
         }
+        before += length;
     }
     path
+}
+
+/// 🖼️ The pixels of a finished composite, borrowed from the host.
+#[derive(Clone, Copy, Debug)]
+pub struct CompositePixels<'a> {
+    pub width: u32,
+    pub height: u32,
+    pub pixels: &'a [u8],
 }
 
 impl canvas_content::CanvasContent for RasterHost {

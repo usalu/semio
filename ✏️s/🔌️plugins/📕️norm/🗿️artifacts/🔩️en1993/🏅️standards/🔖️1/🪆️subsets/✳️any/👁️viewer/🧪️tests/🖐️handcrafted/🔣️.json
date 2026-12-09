@@ -1,0 +1,17 @@
+{
+  "norm": "en1993",
+  "app": "viewer",
+  "defaultMode": "members",
+  "devices": ["desktop", "mobile", "tablet"],
+  "windows": ["viewport", "diagrams", "checks", "profile", "buckling", "connection"],
+  "modes": [
+    { "id": "members", "label": { "en": "Members", "de": "Bauteile" }, "primary": "profile", "desktopWindows": ["profile", "viewport", "diagrams", "checks"] },
+    { "id": "connections", "label": { "en": "Connections", "de": "Anschlüsse" }, "primary": "connection", "desktopWindows": ["connection", "checks", "diagrams", "viewport"] },
+    { "id": "stability", "label": { "en": "Stability", "de": "Stabilität" }, "primary": "buckling", "desktopWindows": ["buckling", "diagrams", "viewport", "checks"] }
+  ],
+  "signatureWindows": [
+    { "id": "norm-en1993-profile", "bodyKey": "norm.en1993.view.profile", "label": { "en": "Profile and section class", "de": "Profil und Querschnittsklasse" } },
+    { "id": "norm-en1993-buckling", "bodyKey": "norm.en1993.view.buckling", "label": { "en": "Buckling curve", "de": "Knicklinie" } },
+    { "id": "norm-en1993-connection", "bodyKey": "norm.en1993.view.connection", "label": { "en": "Bolted connection", "de": "Schraubenanschluss" } }
+  ]
+}

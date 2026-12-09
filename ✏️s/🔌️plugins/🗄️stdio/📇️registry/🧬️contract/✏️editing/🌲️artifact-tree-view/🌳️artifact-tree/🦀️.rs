@@ -341,6 +341,14 @@ pub fn check_artifact_tree_contract<E: semio_plugin::ArtifactEditor>(definition:
     if !definition.interactions.iter().any(|interaction| interaction.id == ARTIFACT_TREE_DOMAIN) {
         return Err("the manifest declares no artifact tree interaction domain".into());
     }
+    let slot = semio_plugin::PanelSlot::Tool(semio_s_artifact_stdio_contract_editing::ARTIFACT_TREE_TOOL_ID.into());
+    if definition.scopes.panel_slots.iter().filter(|entry| entry.panel_tab_id == tab.id()).map(|entry| &entry.slot).collect::<Vec<_>>() != [&slot] {
+        return Err("the artifact tab is not the one panel of the artifact tree Tool".into());
+    }
+    let owner = semio_plugin::InteractionOwner::Tool(semio_s_artifact_stdio_contract_editing::ARTIFACT_TREE_TOOL_ID.into());
+    if definition.scopes.interaction_owners.iter().filter(|entry| entry.interaction_id == ARTIFACT_TREE_DOMAIN).map(|entry| &entry.owner).collect::<Vec<_>>() != [&owner] {
+        return Err("the artifact tree interaction domain is not owned by exactly the artifact tree Tool".into());
+    }
     let config = E::Config::default();
     let history = semio_plugin::HistoryView::empty();
     let document = semio_plugin::ArtifactView::new(snapshot, &history);

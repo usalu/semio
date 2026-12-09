@@ -1,0 +1,3884 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "name": "a put reaches the peer and its delete removes the file and the emptied directory",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "dir/x.txt",
+          "text": "one\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "dir/x.txt": "one\n"
+          }
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "dir/x.txt"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 0,
+            "deleted": 1,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {}
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "absent": [
+            "dir"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a new stamp with the same bytes is only touched, new bytes are published",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "x.txt",
+          "text": "one\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "x.txt",
+          "text": "one\n",
+          "mtime": 1700000010
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 0,
+            "touched": 1
+          }
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "x.txt",
+          "text": "two\n",
+          "mtime": 1700000020
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "x.txt": "two\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the executable bit travels and a paths that is ignored is never published",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": ".gitignore",
+          "text": "ignored/\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "run.sh",
+          "text": "echo\n",
+          "mtime": 1700000000,
+          "executable": true
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "ignored/f.txt",
+          "text": "no\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 2
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            ".gitignore": "ignored/\n",
+            "run.sh": "echo\n"
+          },
+          "executable": {
+            "run.sh": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a replica that died after publishing restarts without republishing and the peer converges",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "y.txt",
+          "text": "why\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "die",
+          "who": "a"
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "y.txt": "why\n"
+          }
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "z.txt",
+          "text": "zed\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "die",
+          "who": "a"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "y.txt": "why\n",
+            "z.txt": "zed\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an inbound change that cannot be merged with an unpublished local edit is kept under lost and the local edit publishes on top",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "x.txt",
+          "text": "base\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "write",
+          "who": "b",
+          "path": "x.txt",
+          "text": "mine\n",
+          "mtime": 1700000005
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "x.txt",
+          "text": "from a\n",
+          "mtime": 1700000010
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "x.txt": "mine\n"
+          },
+          "lost": [
+            "x.txt"
+          ]
+        },
+        {
+          "do": "publish",
+          "who": "b",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {
+            "x.txt": "mine\n"
+          },
+          "lost": []
+        }
+      ]
+    },
+    {
+      "name": "a delete of the peer wins over nothing and a recreated file is published again",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "k.txt",
+          "text": "k1\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "delete",
+          "who": "b",
+          "path": "k.txt"
+        },
+        {
+          "do": "publish",
+          "who": "b",
+          "expect": {
+            "deleted": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {}
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "k.txt",
+          "text": "k2\n",
+          "mtime": 1700000030
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "k.txt": "k2\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a symbolic link round-trips to the peer and its delete removes it again",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "t.txt",
+          "text": "target\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "l",
+          "text": "t.txt"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 2
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "t.txt": "target\n",
+            "l": "->t.txt"
+          }
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "l"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "deleted": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "t.txt": "target\n"
+          },
+          "absent": [
+            "l"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a file that becomes a link and a link that becomes a file converge on the peer",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "m",
+          "text": "plain\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "m"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "m",
+          "text": "elsewhere"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "m": "->elsewhere"
+          }
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "m"
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "m",
+          "text": "again\n",
+          "mtime": 1700000060
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "m": "again\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "two machines that publish the same path at the same time converge on the later publication",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "x.txt",
+          "text": "from a\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "b",
+          "path": "x.txt",
+          "text": "from b\n",
+          "mtime": 1700000010
+        },
+        {
+          "do": "race",
+          "who": "a",
+          "peer": "b"
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {
+            "x.txt": "from b\n"
+          }
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "x.txt": "from b\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an edit keeps the executable bit and a touch of unchanged bytes drops it",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "run.sh",
+          "text": "v1\n",
+          "mtime": 1700000000,
+          "executable": true
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "run.sh": "v1\n"
+          },
+          "executable": {
+            "run.sh": true
+          }
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "run.sh",
+          "text": "v2\n",
+          "mtime": 1700000010,
+          "executable": false
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {
+            "run.sh": "v2\n"
+          },
+          "executable": {
+            "run.sh": true
+          }
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "run.sh": "v2\n"
+          },
+          "executable": {
+            "run.sh": true
+          }
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "run.sh",
+          "text": "v2\n",
+          "mtime": 1700000020,
+          "executable": false
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "run.sh": "v2\n"
+          },
+          "executable": {
+            "run.sh": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "forty deletes and forty links in one directory in one publish converge without errors",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a0.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a1.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a2.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a3.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a4.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a5.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a6.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a7.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a8.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a9.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a10.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a11.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a12.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a13.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a14.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a15.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a16.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a17.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a18.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a19.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a20.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a21.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a22.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a23.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a24.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a25.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a26.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a27.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a28.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a29.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a30.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a31.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a32.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a33.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a34.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a35.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a36.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a37.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a38.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "p/a39.txt",
+          "text": "x\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "b.txt",
+          "text": "target\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 41
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a0.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a1.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a2.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a3.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a4.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a5.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a6.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a7.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a8.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a9.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a10.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a11.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a12.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a13.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a14.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a15.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a16.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a17.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a18.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a19.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a20.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a21.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a22.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a23.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a24.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a25.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a26.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a27.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a28.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a29.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a30.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a31.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a32.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a33.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a34.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a35.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a36.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a37.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a38.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "p/a39.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l0",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l1",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l2",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l3",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l4",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l5",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l6",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l7",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l8",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l9",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l10",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l11",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l12",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l13",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l14",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l15",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l16",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l17",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l18",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l19",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l20",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l21",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l22",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l23",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l24",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l25",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l26",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l27",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l28",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l29",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l30",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l31",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l32",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l33",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l34",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l35",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l36",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l37",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l38",
+          "text": "b.txt"
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "p/l39",
+          "text": "b.txt"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "deleted": 40,
+            "published": 40
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "b.txt": "target\n",
+            "p/l0": "->b.txt",
+            "p/l1": "->b.txt",
+            "p/l2": "->b.txt",
+            "p/l3": "->b.txt",
+            "p/l4": "->b.txt",
+            "p/l5": "->b.txt",
+            "p/l6": "->b.txt",
+            "p/l7": "->b.txt",
+            "p/l8": "->b.txt",
+            "p/l9": "->b.txt",
+            "p/l10": "->b.txt",
+            "p/l11": "->b.txt",
+            "p/l12": "->b.txt",
+            "p/l13": "->b.txt",
+            "p/l14": "->b.txt",
+            "p/l15": "->b.txt",
+            "p/l16": "->b.txt",
+            "p/l17": "->b.txt",
+            "p/l18": "->b.txt",
+            "p/l19": "->b.txt",
+            "p/l20": "->b.txt",
+            "p/l21": "->b.txt",
+            "p/l22": "->b.txt",
+            "p/l23": "->b.txt",
+            "p/l24": "->b.txt",
+            "p/l25": "->b.txt",
+            "p/l26": "->b.txt",
+            "p/l27": "->b.txt",
+            "p/l28": "->b.txt",
+            "p/l29": "->b.txt",
+            "p/l30": "->b.txt",
+            "p/l31": "->b.txt",
+            "p/l32": "->b.txt",
+            "p/l33": "->b.txt",
+            "p/l34": "->b.txt",
+            "p/l35": "->b.txt",
+            "p/l36": "->b.txt",
+            "p/l37": "->b.txt",
+            "p/l38": "->b.txt",
+            "p/l39": "->b.txt"
+          },
+          "absent": [
+            "p/a0.txt",
+            "p/a39.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a read-only file is deleted by the peer and the attribute does not stop it",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "gone.txt",
+          "text": "bye\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "readonly",
+          "who": "b",
+          "path": "gone.txt"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "gone.txt"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "deleted": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {},
+          "absent": [
+            "gone.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a file replaced by a directory and a directory replaced by a file reach the peer",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "x",
+          "text": "file\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "y/z.txt",
+          "text": "inner\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 2
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "x"
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "x/in.txt",
+          "text": "now a directory\n",
+          "mtime": 1700000010
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "y/z.txt"
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "y",
+          "text": "now a file\n",
+          "mtime": 1700000010
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 2,
+            "deleted": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "x/in.txt": "now a directory\n",
+            "y": "now a file\n"
+          }
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {
+            "x/in.txt": "now a directory\n",
+            "y": "now a file\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a peer that skips many rounds catches up to the final state in one follow",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "r.txt",
+          "text": "v1\n",
+          "mtime": 1700000001
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "gone.txt",
+          "text": "g\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 2
+          }
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "r.txt",
+          "text": "v2\n",
+          "mtime": 1700000002
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "gone.txt"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "deleted": 1
+          }
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "r.txt",
+          "text": "v3\n",
+          "mtime": 1700000003
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "fresh.txt",
+          "text": "f\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 2
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "r.txt": "v3\n",
+            "fresh.txt": "f\n"
+          },
+          "absent": [
+            "gone.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two hundred files of a backlog are published and applied",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/000.txt",
+          "text": "n0\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/001.txt",
+          "text": "n1\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/002.txt",
+          "text": "n2\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/003.txt",
+          "text": "n3\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/004.txt",
+          "text": "n4\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/005.txt",
+          "text": "n5\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/006.txt",
+          "text": "n6\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/007.txt",
+          "text": "n7\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/008.txt",
+          "text": "n8\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/009.txt",
+          "text": "n9\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/010.txt",
+          "text": "n10\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/011.txt",
+          "text": "n11\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/012.txt",
+          "text": "n12\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/013.txt",
+          "text": "n13\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/014.txt",
+          "text": "n14\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/015.txt",
+          "text": "n15\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/016.txt",
+          "text": "n16\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/017.txt",
+          "text": "n17\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/018.txt",
+          "text": "n18\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/019.txt",
+          "text": "n19\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/020.txt",
+          "text": "n20\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/021.txt",
+          "text": "n21\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/022.txt",
+          "text": "n22\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/023.txt",
+          "text": "n23\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/024.txt",
+          "text": "n24\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/025.txt",
+          "text": "n25\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/026.txt",
+          "text": "n26\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/027.txt",
+          "text": "n27\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/028.txt",
+          "text": "n28\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/029.txt",
+          "text": "n29\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/030.txt",
+          "text": "n30\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/031.txt",
+          "text": "n31\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/032.txt",
+          "text": "n32\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/033.txt",
+          "text": "n33\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/034.txt",
+          "text": "n34\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/035.txt",
+          "text": "n35\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/036.txt",
+          "text": "n36\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/037.txt",
+          "text": "n37\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/038.txt",
+          "text": "n38\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/039.txt",
+          "text": "n39\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/040.txt",
+          "text": "n40\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/041.txt",
+          "text": "n41\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/042.txt",
+          "text": "n42\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/043.txt",
+          "text": "n43\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/044.txt",
+          "text": "n44\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/045.txt",
+          "text": "n45\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/046.txt",
+          "text": "n46\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/047.txt",
+          "text": "n47\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/048.txt",
+          "text": "n48\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/049.txt",
+          "text": "n49\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/050.txt",
+          "text": "n50\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/051.txt",
+          "text": "n51\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/052.txt",
+          "text": "n52\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/053.txt",
+          "text": "n53\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/054.txt",
+          "text": "n54\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/055.txt",
+          "text": "n55\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/056.txt",
+          "text": "n56\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/057.txt",
+          "text": "n57\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/058.txt",
+          "text": "n58\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/059.txt",
+          "text": "n59\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/060.txt",
+          "text": "n60\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/061.txt",
+          "text": "n61\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/062.txt",
+          "text": "n62\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/063.txt",
+          "text": "n63\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/064.txt",
+          "text": "n64\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/065.txt",
+          "text": "n65\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/066.txt",
+          "text": "n66\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/067.txt",
+          "text": "n67\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/068.txt",
+          "text": "n68\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/069.txt",
+          "text": "n69\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/070.txt",
+          "text": "n70\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/071.txt",
+          "text": "n71\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/072.txt",
+          "text": "n72\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/073.txt",
+          "text": "n73\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/074.txt",
+          "text": "n74\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/075.txt",
+          "text": "n75\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/076.txt",
+          "text": "n76\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/077.txt",
+          "text": "n77\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/078.txt",
+          "text": "n78\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/079.txt",
+          "text": "n79\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/080.txt",
+          "text": "n80\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/081.txt",
+          "text": "n81\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/082.txt",
+          "text": "n82\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/083.txt",
+          "text": "n83\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/084.txt",
+          "text": "n84\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/085.txt",
+          "text": "n85\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/086.txt",
+          "text": "n86\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/087.txt",
+          "text": "n87\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/088.txt",
+          "text": "n88\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/089.txt",
+          "text": "n89\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/090.txt",
+          "text": "n90\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/091.txt",
+          "text": "n91\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/092.txt",
+          "text": "n92\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/093.txt",
+          "text": "n93\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/094.txt",
+          "text": "n94\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/095.txt",
+          "text": "n95\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/096.txt",
+          "text": "n96\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/097.txt",
+          "text": "n97\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/098.txt",
+          "text": "n98\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/099.txt",
+          "text": "n99\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/100.txt",
+          "text": "n100\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/101.txt",
+          "text": "n101\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/102.txt",
+          "text": "n102\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/103.txt",
+          "text": "n103\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/104.txt",
+          "text": "n104\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/105.txt",
+          "text": "n105\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/106.txt",
+          "text": "n106\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/107.txt",
+          "text": "n107\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/108.txt",
+          "text": "n108\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/109.txt",
+          "text": "n109\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/110.txt",
+          "text": "n110\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/111.txt",
+          "text": "n111\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/112.txt",
+          "text": "n112\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/113.txt",
+          "text": "n113\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/114.txt",
+          "text": "n114\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/115.txt",
+          "text": "n115\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/116.txt",
+          "text": "n116\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/117.txt",
+          "text": "n117\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/118.txt",
+          "text": "n118\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/119.txt",
+          "text": "n119\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/120.txt",
+          "text": "n120\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/121.txt",
+          "text": "n121\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/122.txt",
+          "text": "n122\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/123.txt",
+          "text": "n123\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/124.txt",
+          "text": "n124\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/125.txt",
+          "text": "n125\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/126.txt",
+          "text": "n126\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/127.txt",
+          "text": "n127\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/128.txt",
+          "text": "n128\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/129.txt",
+          "text": "n129\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/130.txt",
+          "text": "n130\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/131.txt",
+          "text": "n131\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/132.txt",
+          "text": "n132\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/133.txt",
+          "text": "n133\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/134.txt",
+          "text": "n134\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/135.txt",
+          "text": "n135\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/136.txt",
+          "text": "n136\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/137.txt",
+          "text": "n137\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/138.txt",
+          "text": "n138\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/139.txt",
+          "text": "n139\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/140.txt",
+          "text": "n140\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/141.txt",
+          "text": "n141\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/142.txt",
+          "text": "n142\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/143.txt",
+          "text": "n143\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/144.txt",
+          "text": "n144\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/145.txt",
+          "text": "n145\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/146.txt",
+          "text": "n146\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/147.txt",
+          "text": "n147\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/148.txt",
+          "text": "n148\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/149.txt",
+          "text": "n149\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/150.txt",
+          "text": "n150\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/151.txt",
+          "text": "n151\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/152.txt",
+          "text": "n152\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/153.txt",
+          "text": "n153\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/154.txt",
+          "text": "n154\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/155.txt",
+          "text": "n155\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/156.txt",
+          "text": "n156\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/157.txt",
+          "text": "n157\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/158.txt",
+          "text": "n158\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/159.txt",
+          "text": "n159\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/160.txt",
+          "text": "n160\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/161.txt",
+          "text": "n161\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/162.txt",
+          "text": "n162\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/163.txt",
+          "text": "n163\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/164.txt",
+          "text": "n164\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/165.txt",
+          "text": "n165\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/166.txt",
+          "text": "n166\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/167.txt",
+          "text": "n167\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/168.txt",
+          "text": "n168\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/169.txt",
+          "text": "n169\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/170.txt",
+          "text": "n170\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/171.txt",
+          "text": "n171\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/172.txt",
+          "text": "n172\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/173.txt",
+          "text": "n173\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/174.txt",
+          "text": "n174\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/175.txt",
+          "text": "n175\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/176.txt",
+          "text": "n176\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/177.txt",
+          "text": "n177\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/178.txt",
+          "text": "n178\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/179.txt",
+          "text": "n179\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/180.txt",
+          "text": "n180\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/181.txt",
+          "text": "n181\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/182.txt",
+          "text": "n182\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/183.txt",
+          "text": "n183\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/184.txt",
+          "text": "n184\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/185.txt",
+          "text": "n185\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/186.txt",
+          "text": "n186\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/187.txt",
+          "text": "n187\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/188.txt",
+          "text": "n188\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/189.txt",
+          "text": "n189\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/190.txt",
+          "text": "n190\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/191.txt",
+          "text": "n191\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/192.txt",
+          "text": "n192\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/193.txt",
+          "text": "n193\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/194.txt",
+          "text": "n194\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/195.txt",
+          "text": "n195\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/196.txt",
+          "text": "n196\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/197.txt",
+          "text": "n197\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/198.txt",
+          "text": "n198\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/199.txt",
+          "text": "n199\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 200
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "backlog/000.txt": "n0\n",
+            "backlog/001.txt": "n1\n",
+            "backlog/002.txt": "n2\n",
+            "backlog/003.txt": "n3\n",
+            "backlog/004.txt": "n4\n",
+            "backlog/005.txt": "n5\n",
+            "backlog/006.txt": "n6\n",
+            "backlog/007.txt": "n7\n",
+            "backlog/008.txt": "n8\n",
+            "backlog/009.txt": "n9\n",
+            "backlog/010.txt": "n10\n",
+            "backlog/011.txt": "n11\n",
+            "backlog/012.txt": "n12\n",
+            "backlog/013.txt": "n13\n",
+            "backlog/014.txt": "n14\n",
+            "backlog/015.txt": "n15\n",
+            "backlog/016.txt": "n16\n",
+            "backlog/017.txt": "n17\n",
+            "backlog/018.txt": "n18\n",
+            "backlog/019.txt": "n19\n",
+            "backlog/020.txt": "n20\n",
+            "backlog/021.txt": "n21\n",
+            "backlog/022.txt": "n22\n",
+            "backlog/023.txt": "n23\n",
+            "backlog/024.txt": "n24\n",
+            "backlog/025.txt": "n25\n",
+            "backlog/026.txt": "n26\n",
+            "backlog/027.txt": "n27\n",
+            "backlog/028.txt": "n28\n",
+            "backlog/029.txt": "n29\n",
+            "backlog/030.txt": "n30\n",
+            "backlog/031.txt": "n31\n",
+            "backlog/032.txt": "n32\n",
+            "backlog/033.txt": "n33\n",
+            "backlog/034.txt": "n34\n",
+            "backlog/035.txt": "n35\n",
+            "backlog/036.txt": "n36\n",
+            "backlog/037.txt": "n37\n",
+            "backlog/038.txt": "n38\n",
+            "backlog/039.txt": "n39\n",
+            "backlog/040.txt": "n40\n",
+            "backlog/041.txt": "n41\n",
+            "backlog/042.txt": "n42\n",
+            "backlog/043.txt": "n43\n",
+            "backlog/044.txt": "n44\n",
+            "backlog/045.txt": "n45\n",
+            "backlog/046.txt": "n46\n",
+            "backlog/047.txt": "n47\n",
+            "backlog/048.txt": "n48\n",
+            "backlog/049.txt": "n49\n",
+            "backlog/050.txt": "n50\n",
+            "backlog/051.txt": "n51\n",
+            "backlog/052.txt": "n52\n",
+            "backlog/053.txt": "n53\n",
+            "backlog/054.txt": "n54\n",
+            "backlog/055.txt": "n55\n",
+            "backlog/056.txt": "n56\n",
+            "backlog/057.txt": "n57\n",
+            "backlog/058.txt": "n58\n",
+            "backlog/059.txt": "n59\n",
+            "backlog/060.txt": "n60\n",
+            "backlog/061.txt": "n61\n",
+            "backlog/062.txt": "n62\n",
+            "backlog/063.txt": "n63\n",
+            "backlog/064.txt": "n64\n",
+            "backlog/065.txt": "n65\n",
+            "backlog/066.txt": "n66\n",
+            "backlog/067.txt": "n67\n",
+            "backlog/068.txt": "n68\n",
+            "backlog/069.txt": "n69\n",
+            "backlog/070.txt": "n70\n",
+            "backlog/071.txt": "n71\n",
+            "backlog/072.txt": "n72\n",
+            "backlog/073.txt": "n73\n",
+            "backlog/074.txt": "n74\n",
+            "backlog/075.txt": "n75\n",
+            "backlog/076.txt": "n76\n",
+            "backlog/077.txt": "n77\n",
+            "backlog/078.txt": "n78\n",
+            "backlog/079.txt": "n79\n",
+            "backlog/080.txt": "n80\n",
+            "backlog/081.txt": "n81\n",
+            "backlog/082.txt": "n82\n",
+            "backlog/083.txt": "n83\n",
+            "backlog/084.txt": "n84\n",
+            "backlog/085.txt": "n85\n",
+            "backlog/086.txt": "n86\n",
+            "backlog/087.txt": "n87\n",
+            "backlog/088.txt": "n88\n",
+            "backlog/089.txt": "n89\n",
+            "backlog/090.txt": "n90\n",
+            "backlog/091.txt": "n91\n",
+            "backlog/092.txt": "n92\n",
+            "backlog/093.txt": "n93\n",
+            "backlog/094.txt": "n94\n",
+            "backlog/095.txt": "n95\n",
+            "backlog/096.txt": "n96\n",
+            "backlog/097.txt": "n97\n",
+            "backlog/098.txt": "n98\n",
+            "backlog/099.txt": "n99\n",
+            "backlog/100.txt": "n100\n",
+            "backlog/101.txt": "n101\n",
+            "backlog/102.txt": "n102\n",
+            "backlog/103.txt": "n103\n",
+            "backlog/104.txt": "n104\n",
+            "backlog/105.txt": "n105\n",
+            "backlog/106.txt": "n106\n",
+            "backlog/107.txt": "n107\n",
+            "backlog/108.txt": "n108\n",
+            "backlog/109.txt": "n109\n",
+            "backlog/110.txt": "n110\n",
+            "backlog/111.txt": "n111\n",
+            "backlog/112.txt": "n112\n",
+            "backlog/113.txt": "n113\n",
+            "backlog/114.txt": "n114\n",
+            "backlog/115.txt": "n115\n",
+            "backlog/116.txt": "n116\n",
+            "backlog/117.txt": "n117\n",
+            "backlog/118.txt": "n118\n",
+            "backlog/119.txt": "n119\n",
+            "backlog/120.txt": "n120\n",
+            "backlog/121.txt": "n121\n",
+            "backlog/122.txt": "n122\n",
+            "backlog/123.txt": "n123\n",
+            "backlog/124.txt": "n124\n",
+            "backlog/125.txt": "n125\n",
+            "backlog/126.txt": "n126\n",
+            "backlog/127.txt": "n127\n",
+            "backlog/128.txt": "n128\n",
+            "backlog/129.txt": "n129\n",
+            "backlog/130.txt": "n130\n",
+            "backlog/131.txt": "n131\n",
+            "backlog/132.txt": "n132\n",
+            "backlog/133.txt": "n133\n",
+            "backlog/134.txt": "n134\n",
+            "backlog/135.txt": "n135\n",
+            "backlog/136.txt": "n136\n",
+            "backlog/137.txt": "n137\n",
+            "backlog/138.txt": "n138\n",
+            "backlog/139.txt": "n139\n",
+            "backlog/140.txt": "n140\n",
+            "backlog/141.txt": "n141\n",
+            "backlog/142.txt": "n142\n",
+            "backlog/143.txt": "n143\n",
+            "backlog/144.txt": "n144\n",
+            "backlog/145.txt": "n145\n",
+            "backlog/146.txt": "n146\n",
+            "backlog/147.txt": "n147\n",
+            "backlog/148.txt": "n148\n",
+            "backlog/149.txt": "n149\n",
+            "backlog/150.txt": "n150\n",
+            "backlog/151.txt": "n151\n",
+            "backlog/152.txt": "n152\n",
+            "backlog/153.txt": "n153\n",
+            "backlog/154.txt": "n154\n",
+            "backlog/155.txt": "n155\n",
+            "backlog/156.txt": "n156\n",
+            "backlog/157.txt": "n157\n",
+            "backlog/158.txt": "n158\n",
+            "backlog/159.txt": "n159\n",
+            "backlog/160.txt": "n160\n",
+            "backlog/161.txt": "n161\n",
+            "backlog/162.txt": "n162\n",
+            "backlog/163.txt": "n163\n",
+            "backlog/164.txt": "n164\n",
+            "backlog/165.txt": "n165\n",
+            "backlog/166.txt": "n166\n",
+            "backlog/167.txt": "n167\n",
+            "backlog/168.txt": "n168\n",
+            "backlog/169.txt": "n169\n",
+            "backlog/170.txt": "n170\n",
+            "backlog/171.txt": "n171\n",
+            "backlog/172.txt": "n172\n",
+            "backlog/173.txt": "n173\n",
+            "backlog/174.txt": "n174\n",
+            "backlog/175.txt": "n175\n",
+            "backlog/176.txt": "n176\n",
+            "backlog/177.txt": "n177\n",
+            "backlog/178.txt": "n178\n",
+            "backlog/179.txt": "n179\n",
+            "backlog/180.txt": "n180\n",
+            "backlog/181.txt": "n181\n",
+            "backlog/182.txt": "n182\n",
+            "backlog/183.txt": "n183\n",
+            "backlog/184.txt": "n184\n",
+            "backlog/185.txt": "n185\n",
+            "backlog/186.txt": "n186\n",
+            "backlog/187.txt": "n187\n",
+            "backlog/188.txt": "n188\n",
+            "backlog/189.txt": "n189\n",
+            "backlog/190.txt": "n190\n",
+            "backlog/191.txt": "n191\n",
+            "backlog/192.txt": "n192\n",
+            "backlog/193.txt": "n193\n",
+            "backlog/194.txt": "n194\n",
+            "backlog/195.txt": "n195\n",
+            "backlog/196.txt": "n196\n",
+            "backlog/197.txt": "n197\n",
+            "backlog/198.txt": "n198\n",
+            "backlog/199.txt": "n199\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a delete and an edit of the same path at the same time converge on the later publication",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "c.txt",
+          "text": "base\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "c.txt"
+        },
+        {
+          "do": "write",
+          "who": "b",
+          "path": "c.txt",
+          "text": "edited\n",
+          "mtime": 1700000100
+        },
+        {
+          "do": "race",
+          "who": "a",
+          "peer": "b"
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {
+            "c.txt": "edited\n"
+          }
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "c.txt": "edited\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a directory replaced by a file and an edit inside it at the same time converge on the later publication",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "dir/c.txt",
+          "text": "base\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "delete",
+          "who": "a",
+          "path": "dir/c.txt"
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "dir",
+          "text": "now a file\n",
+          "mtime": 1700000010
+        },
+        {
+          "do": "write",
+          "who": "b",
+          "path": "dir/c.txt",
+          "text": "edited\n",
+          "mtime": 1700000020
+        },
+        {
+          "do": "race",
+          "who": "a",
+          "peer": "b"
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {
+            "dir/c.txt": "edited\n"
+          }
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "dir/c.txt": "edited\n"
+          }
+        }
+      ],
+      "unmodelled": "The reference model keeps flat paths and knows no file and directory clash."
+    },
+    {
+      "name": "a file that the peer creates below a symbolic link lands at the link target",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "dir/f.txt",
+          "text": "f\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "link",
+          "who": "a",
+          "path": "ln",
+          "text": "dir"
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 2
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "write",
+          "who": "b",
+          "path": "ln/x.txt",
+          "text": "through\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "b",
+          "expect": {}
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "dir/f.txt": "f\n",
+            "ln": "->dir",
+            "dir/x.txt": "through\n"
+          }
+        }
+      ],
+      "unmodelled": "The reference model keeps flat paths and knows no directory or link indirection."
+    },
+    {
+      "name": "an inbound edit of other lines is merged with an unpublished local edit and the merge publishes on top",
+      "unmodelled": "the Python model has no line merge",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "m.txt",
+          "text": "one\ntwo\nthree\nfour\nfive\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "write",
+          "who": "b",
+          "path": "m.txt",
+          "text": "one\ntwo\nthree\nfour\nFIVE\n",
+          "mtime": 1700000005
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "m.txt",
+          "text": "ONE\ntwo\nthree\nfour\nfive\n",
+          "mtime": 1700000010
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "m.txt": "ONE\ntwo\nthree\nfour\nFIVE\n"
+          },
+          "lost": [
+            "m.txt"
+          ]
+        },
+        {
+          "do": "publish",
+          "who": "b",
+          "expect": {
+            "published": 1
+          }
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {
+            "m.txt": "ONE\ntwo\nthree\nfour\nFIVE\n"
+          },
+          "lost": []
+        }
+      ]
+    },
+    {
+      "name": "a local edit publishes at once without following an unread backlog of the peer and the fleet converges on the edit",
+      "unmodelled": "the Python model has no backlog",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "e.txt",
+          "text": "base\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "f.txt",
+          "text": "base\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 2,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/1.txt",
+          "text": "one\n",
+          "mtime": 1700000001
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "backlog/2.txt",
+          "text": "two\n",
+          "mtime": 1700000001
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "e.txt",
+          "text": "base\na edit\n",
+          "mtime": 1700000002
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 3,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "write",
+          "who": "b",
+          "path": "f.txt",
+          "text": "base\nb edit\n",
+          "mtime": 1700000003
+        },
+        {
+          "do": "publish",
+          "who": "b",
+          "expect": {
+            "published": 1,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {
+            "e.txt": "base\na edit\n",
+            "f.txt": "base\nb edit\n",
+            "backlog/1.txt": "one\n",
+            "backlog/2.txt": "two\n"
+          }
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "e.txt": "base\na edit\n",
+            "f.txt": "base\nb edit\n",
+            "backlog/1.txt": "one\n",
+            "backlog/2.txt": "two\n"
+          },
+          "lost": []
+        }
+      ]
+    },
+    {
+      "name": "a local delete beats a stale replay of the deleted content: it stays deleted and the delete is published",
+      "unmodelled": "the Python model has no base-aware delete",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "y.txt",
+          "text": "base\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "delete",
+          "who": "b",
+          "path": "y.txt"
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "y.txt",
+          "text": "two\n",
+          "mtime": 1700000001
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "y.txt",
+          "text": "base\n",
+          "mtime": 1700000002
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {},
+          "absent": [
+            "y.txt"
+          ],
+          "ledger": []
+        },
+        {
+          "do": "publish",
+          "who": "b",
+          "expect": {
+            "published": 0,
+            "deleted": 1,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "a"
+        },
+        {
+          "do": "expect",
+          "who": "a",
+          "tree": {},
+          "absent": [
+            "y.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a local delete meets a concurrent remote edit of the deleted content: the edit wins and the delete is recorded as the loser",
+      "unmodelled": "the Python model has no conflict ledger",
+      "steps": [
+        {
+          "do": "write",
+          "who": "a",
+          "path": "y.txt",
+          "text": "base\n",
+          "mtime": 1700000000
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "delete",
+          "who": "b",
+          "path": "y.txt"
+        },
+        {
+          "do": "write",
+          "who": "a",
+          "path": "y.txt",
+          "text": "a edit\n",
+          "mtime": 1700000001
+        },
+        {
+          "do": "publish",
+          "who": "a",
+          "expect": {
+            "published": 1,
+            "deleted": 0,
+            "touched": 0
+          }
+        },
+        {
+          "do": "follow",
+          "who": "b"
+        },
+        {
+          "do": "expect",
+          "who": "b",
+          "tree": {
+            "y.txt": "a edit\n"
+          },
+          "ledger": [
+            {
+              "path": "y.txt",
+              "loserOrigin": "b",
+              "winnerOrigin": "a"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

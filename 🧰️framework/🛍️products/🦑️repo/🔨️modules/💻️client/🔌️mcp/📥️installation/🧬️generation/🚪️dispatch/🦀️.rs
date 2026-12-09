@@ -16,11 +16,11 @@ fn layout() -> io::Result<Layout> {
         let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).filter(|path| path.is_absolute())
             .ok_or_else(|| refused("Absolute LOCALAPPDATA required"))?;
         let root = local.join(parts("windowsDirectory"));
-        let executable = root.join(policy()["windowsPublicDirectory"].as_str().unwrap()).join(platform.filename(true));
+        let executable = root.join(policy()["windowsPublicDirectory"].as_str().unwrap()).join(platform.filename());
         return Ok(Layout { root, executable, bootstrap: None });
     }
     let root = home.join(parts("unixReceiptDirectory"));
-    let executable = home.join(parts("unixDirectory")).join(platform.filename(true));
+    let executable = home.join(parts("unixDirectory")).join(platform.filename());
     let bootstrap = std::env::var_os("XDG_DATA_HOME").filter(|path| !path.is_empty()).map(PathBuf::from)
         .unwrap_or_else(|| home.join(".local/share")).join("semio/launcher/bin/repo");
     Ok(Layout { root, executable, bootstrap: Some(bootstrap) })
@@ -29,7 +29,7 @@ fn layout() -> io::Result<Layout> {
 fn installed_root(executable: &Path) -> Option<PathBuf> {
     let platform = Platform::host();
     let file = executable.file_name()?;
-    if !same_path(Path::new(file), Path::new(&platform.filename(true))) { return None; }
+    if !same_path(Path::new(file), Path::new(&platform.filename())) { return None; }
     let directory = executable.parent()?;
     if platform == Platform::Windows {
         let public = Path::new(policy()["windowsPublicDirectory"].as_str().unwrap());
@@ -82,7 +82,43 @@ fn digest_matches(file: &Path, platform: Platform, expected: &str) -> bool {
     inspect_binary(file, None, platform, expected, &mut |_| Ok(())).is_ok()
 }
 
-fn legacy_dispatch(layout: &Layout, platform: Platform, source: &InstallSource<'_>) -> io::Result<bool> {
+/// 🔎️ Whether the physical platform executable carries every identity marker within the declared size, read in bounded chunks; the markers name the installers of this repository (`launcherSeed`, `nativeCommand` in the installation schema).
+fn carries(file: &Path, platform: Platform, markers: &[&[u8]], maximum: u64) -> bool {
+    let Ok(mut opened) = open_path(file, false) else { return false };
+    let keep = markers.iter().map(|marker| marker.len()).max().unwrap_or(1) - 1;
+    let mut found = vec![false; markers.len()];
+    let (mut window, mut chunk, mut total) = (Vec::new(), vec![0u8; 1 << 20], 0u64);
+    loop {
+        let Ok(read) = opened.read(&mut chunk) else { return false };
+        if read == 0 { return markers.is_empty() || found.iter().all(|seen| *seen); }
+        if total == 0 && !platform.binary(&chunk[..read]) { return false; }
+        total += read as u64;
+        if total > maximum { return false; }
+        window.extend_from_slice(&chunk[..read]);
+        for (seen, marker) in found.iter_mut().zip(markers) { *seen = *seen || window.windows(marker.len()).any(|part| part == *marker); }
+        if found.iter().all(|seen| *seen) { return true; }
+        window.drain(..window.len().saturating_sub(keep));
+    }
+}
+
+fn identity(file: &Path, platform: Platform, key: &str) -> bool {
+    let rule = &policy()[key];
+    let markers: Vec<&[u8]> = match &rule["markers"] {
+        Value::Array(list) => list.iter().map(|marker| marker.as_str().unwrap().as_bytes()).collect(),
+        _ => vec![rule["marker"].as_str().unwrap().as_bytes()],
+    };
+    carries(file, platform, &markers, rule["maximumBytes"].as_u64().unwrap())
+}
+
+/// 🌱️ Whether the physical file is a launcher seed, wherever it was installed.
+fn launcher_seed(file: &Path, platform: Platform) -> bool { identity(file, platform, "launcherSeed") }
+
+/// 🪪️ Whether the physical file is a native command of this repository, a build of an earlier or later checkout whose ownership record is missing, stale or from another generation.
+fn native_command(file: &Path, platform: Platform) -> bool { identity(file, platform, "nativeCommand") }
+
+const FOREIGN: &str = "Native installation refuses an executable owned by another installer: it is neither a launcher seed nor a native command of this repository / Die native Installation verweigert eine Datei eines anderen Installationsprogramms: sie ist weder ein Starter-Seed noch ein nativer Befehl dieses Repositorys";
+
+fn owned_entry(layout: &Layout, platform: Platform, source: &InstallSource<'_>) -> io::Result<bool> {
     let actual = match fs::symlink_metadata(&layout.executable) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
         other => other?,
@@ -90,17 +126,13 @@ fn legacy_dispatch(layout: &Layout, platform: Platform, source: &InstallSource<'
     if actual.is_symlink() {
         let approved = layout.bootstrap.as_deref().and_then(|path| path.canonicalize().ok());
         if approved.is_some() && layout.executable.canonicalize().ok() == approved { return Ok(true); }
-        return Err(refused("Native installation refuses an executable owned by another installer"));
+        return Err(refused(FOREIGN));
     }
     if !actual.is_file() || !ordinary(&actual) { return Err(refused("Native installation refuses a non-file destination")); }
-    if digest_matches(&layout.executable, platform, source.frontend_digest) { return Ok(true); }
-    let old = layout.root.join(policy()["receiptFile"].as_str().unwrap());
-    let correct = read_record(&old).ok().is_some_and(|receipt| {
-        receipt["version"] == 1 && receipt["platform"] == platform.text()
-            && receipt["executable"].as_str().is_some_and(|path| same_path(Path::new(path), &layout.executable))
-            && receipt["digest"].as_str().is_some_and(|expected| digest(expected) && digest_matches(&layout.executable, platform, expected))
-    });
-    if correct { Ok(true) } else { Err(refused("Native installation refuses an executable owned by another installer")) }
+    if digest_matches(&layout.executable, platform, source.frontend_digest)
+        || launcher_seed(&layout.executable, platform)
+        || native_command(&layout.executable, platform) { return Ok(true); }
+    Err(refused(FOREIGN))
 }
 
 fn write_dispatch(store: &Store, key: &str, id: &str, digest: &str) -> io::Result<()> {
@@ -136,6 +168,7 @@ fn install(layout: &Layout, source: InstallSource<'_>, persist_path: bool, check
         super::windows_path::validate(&layout.root,directory)?;
     }
     install_generation(layout,&store,directory,source,check)?;
+    super::retirement::after_install(&store);
     #[cfg(unix)]
     if let Some(profiles) = profiles { profiles.publish(check)?; }
     #[cfg(windows)]
@@ -146,10 +179,37 @@ fn install(layout: &Layout, source: InstallSource<'_>, persist_path: bool, check
     Ok(())
 }
 
+/// 🩹️ Drops a record whose generation was collected so the next install recreates it instead of failing with a missing file.
+fn forget(store: &Store, key: &str) -> io::Result<()> {
+    match fs::remove_file(store.root.join(name(key))) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        other => other,
+    }?;
+    sync_dir(&store.root)
+}
+
 fn install_generation(layout: &Layout, store: &Store, directory: &Path, source: InstallSource<'_>, check: &mut impl FnMut(Progress) -> io::Result<()>) -> io::Result<()> {
     let platform = store.platform;
-    let prior = store.selected()?;
+    let prior = store.selected_or_replaceable()?;
     let mut marker = dispatcher(&store, "nativeDispatch")?;
+    let mut owned = false;
+    if let Some((id, digest)) = marker.clone() {
+        match store.pair(&id, source.frontend.to_path_buf(), source.mode.into()) {
+            Err(error) if unreadable(&error) => {
+                owned = digest_matches(&layout.executable, platform, &digest);
+                marker = None;
+            }
+            Err(error) => return Err(error),
+            Ok(_) => {}
+        }
+    }
+    if let Some((id, _)) = dispatcher(&store, "pendingDispatch")? {
+        match store.pair(&id, source.frontend.to_path_buf(), "release".into()) {
+            Err(error) if unreadable(&error) => forget(&store, "pendingDispatch")?,
+            Err(error) => return Err(error),
+            Ok(_) => {}
+        }
+    }
     if let Some((id, digest)) = dispatcher(&store, "pendingDispatch")? {
         let pending = store.pair(&id, source.frontend.to_path_buf(), "release".into())?;
         if pending.release_digest.is_none() || pending.frontend_digest != digest { return Err(refused("Managed pending dispatcher required")); }
@@ -161,17 +221,18 @@ fn install_generation(layout: &Layout, store: &Store, directory: &Path, source: 
         sync_dir(&store.root)?;
     }
     let installed = marker.as_ref().is_some_and(|(_, digest)| digest_matches(&layout.executable, platform, digest));
-    let replace = if installed {
+    let replace = if installed || owned {
         true
     } else {
         dispatcher(&store, "dispatch")?.as_ref().is_some_and(|(_, digest)| digest_matches(&layout.executable, platform, digest))
-            || legacy_dispatch(layout, platform, &source)?
+            || owned_entry(layout, platform, &source)?
     };
     let next = store.stage(source, check)?;
+    let prior = store.selected_or_replaceable()?;
     let random = RandomState::new().hash_one(std::process::id());
     let (binary, expected, promotes) = if let Some((id, digest)) = marker {
         let first = store.pair(&id, next.source.clone(), next.mode.clone())?;
-        if first.frontend_digest != digest || first.backend.is_some() {
+        if first.frontend_digest != digest {
             return Err(refused("Dispatcher differs from its stored native generation"));
         }
         if next.release_digest.is_some() && first.release_digest.is_none() {
@@ -237,21 +298,34 @@ pub fn publish_invocation(args: &[OsString]) -> Option<io::Result<()>> {
             _ => (args, false),
         };
         let (frontend, mode, release) = match args {
-            [_, frontend, mode] if mode == "prototype" => (frontend, mode, None),
             [_, frontend, mode, receipt] if mode == "release" => (frontend, mode, Some(receipt)),
-            _ => return Err(refused("Exact installation inputs required")),
+            _ => return Err(refused("Exact release installation inputs required; a prototype build is never published / Exakte Release-Installationseingaben erforderlich; ein Prototyp-Build wird nie veröffentlicht")),
         };
         let text = |value: &OsString| value.to_str().map(str::to_owned).ok_or_else(|| refused("Unicode installation inputs required"));
         let source = std::env::current_exe()?.canonicalize()?;
         let deadline = deadline()?;
         let release = release.map(text).transpose()?;
-        install(&layout()?, InstallSource { frontend: &source, frontend_digest: &text(frontend)?, backend_digest: None, release_digest: release.as_deref(), mode: &text(mode)? }, persist_path, &mut |_| {
+        install(&layout()?, InstallSource { frontend: &source, frontend_digest: &text(frontend)?, release_digest: release.as_deref(), mode: &text(mode)? }, persist_path, &mut |_| {
             if deadline.is_some_and(|end| Instant::now() >= end) {
                 return Err(io::Error::new(io::ErrorKind::TimedOut, "Original installer invocation expired"));
             }
             Ok(())
         })
     })())
+}
+
+/// 🚪️ The stable installed entry (`repo` on the user's path) when it exists as a file: the native owner the MCP server dispatches native-owned operations through; nothing when no entry is installed.
+pub fn installed_entry() -> Option<PathBuf> {
+    layout().ok().map(|layout| layout.executable).filter(|path| path.is_file())
+}
+
+/// 🗂️ The root directory of the user installation, where machine-wide installer state (the single-flight lock of a stale caller's reinstall) lives.
+pub fn installation_root() -> Option<PathBuf> { layout().ok().map(|layout| layout.root) }
+
+/// 🧭️ The generation the user installation currently activates (its identifier and immutable frontend), or nothing when none is installed or the record cannot be read; any process may ask, whichever generation it runs from.
+pub fn active_installation() -> Option<(String, PathBuf)> {
+    let store = Store::open(&layout().ok()?.root, Platform::host()).ok()?;
+    store.active().ok().flatten().map(|selected| (selected.id, selected.frontend))
 }
 
 /// 🚀️ Returns the immutable frontend for a stable installed invocation.
@@ -297,17 +371,134 @@ mod tests {
     }
 
     #[test]
+    fn a_launcher_seed_at_the_public_entry_is_taken_over_wherever_it_was_installed() {
+        let scratch = root("seed-takeover");
+        let platform = Platform::host();
+        let marker = policy()["launcherSeed"]["marker"].as_str().unwrap();
+        let seed = Source::new(&scratch.path, "seed", &format!("repo launcher 1.1.0 (contract 1){marker}/runtime"));
+        let foreign = Source::new(&scratch.path, "foreign", "another installer's executable");
+        let next = Source::new(&scratch.path, "next", "native frontend");
+        let layout = Layout { root: scratch.path.join("store"), executable: scratch.path.join("bin").join(platform.filename()), bootstrap: None };
+        fs::create_dir(scratch.path.join("bin")).unwrap();
+        let input = || next.input();
+        fs::copy(&foreign.path, &layout.executable).unwrap();
+        assert!(owned_entry(&layout, platform, &input()).unwrap_err().to_string().contains("another installer"));
+        assert!(install(&layout, input(), false, &mut |_| Ok(())).is_err());
+        assert!(digest_matches(&layout.executable, platform, &foreign.frontend));
+        fs::copy(&seed.path, &layout.executable).unwrap();
+        assert!(owned_entry(&layout, platform, &input()).unwrap());
+        install(&layout, input(), false, &mut |_| Ok(())).unwrap();
+        assert!(digest_matches(&layout.executable, platform, &next.frontend));
+        assert!(!launcher_seed(&layout.executable, platform));
+    }
+
+    fn layout_in(scratch: &Path) -> Layout {
+        let layout = Layout { root: scratch.join("store"), executable: scratch.join("bin").join(Platform::host().filename()), bootstrap: None };
+        fs::create_dir_all(layout.executable.parent().unwrap()).unwrap();
+        layout
+    }
+
+    #[test]
+    fn an_earlier_native_command_without_an_ownership_record_is_adopted_and_replaced() {
+        let scratch = root("native-adoption");
+        let platform = Platform::host();
+        let earlier = Source::new(&scratch.path, "earlier", "repo launcher 1.0.0 (contract 0) native");
+        let next = Source::new(&scratch.path, "next", "native frontend");
+        let layout = layout_in(&scratch.path);
+        fs::copy(&earlier.path, &layout.executable).unwrap();
+        assert!(!digest_matches(&layout.executable, platform, &next.frontend));
+        assert!(owned_entry(&layout, platform, &next.input()).unwrap());
+        install(&layout, next.input(), false, &mut |_| Ok(())).unwrap();
+        assert!(digest_matches(&layout.executable, platform, &next.frontend));
+        assert_eq!(Store::open(&layout.root, platform).unwrap().active().unwrap().unwrap().frontend_digest, next.frontend);
+    }
+
+    #[test]
+    fn an_earlier_native_command_with_a_stale_record_is_adopted_and_replaced() {
+        let scratch = root("native-stale-record");
+        let platform = Platform::host();
+        let recorded = Source::new(&scratch.path, "recorded", "recorded dispatcher");
+        let earlier = Source::new(&scratch.path, "earlier", "repo launcher 1.0.0 (contract 0) native");
+        let next = Source::new(&scratch.path, "next", "native frontend");
+        let layout = layout_in(&scratch.path);
+        install(&layout, recorded.input(), false, &mut |_| Ok(())).unwrap();
+        fs::copy(&earlier.path, &layout.executable).unwrap();
+        install(&layout, next.input(), false, &mut |_| Ok(())).unwrap();
+        assert!(digest_matches(&layout.executable, platform, &recorded.frontend));
+        assert_eq!(Store::open(&layout.root, platform).unwrap().active().unwrap().unwrap().frontend_digest, next.frontend);
+    }
+
+    #[test]
+    fn a_foreign_executable_stays_refused_with_a_bilingual_reason() {
+        let scratch = root("foreign-refusal");
+        let foreign = Source::new(&scratch.path, "foreign", "repo launcher without the contract marker");
+        let next = Source::new(&scratch.path, "next", "native frontend");
+        let layout = layout_in(&scratch.path);
+        fs::copy(&foreign.path, &layout.executable).unwrap();
+        let message = install(&layout, next.input(), false, &mut |_| Ok(())).unwrap_err().to_string();
+        assert!(message.contains("another installer") && message.contains("anderen Installationsprogramms"), "{message}");
+        assert!(digest_matches(&layout.executable, Platform::host(), &foreign.frontend));
+    }
+
+    #[test]
+    fn an_install_heals_unreadable_generations_and_dead_staging_instead_of_refusing() {
+        let scratch = root("healed-generations");
+        let platform = Platform::host();
+        let next = Source::new(&scratch.path, "next", "native frontend");
+        let layout = layout_in(&scratch.path);
+        install(&layout, next.input(), false, &mut |_| Ok(())).unwrap();
+        let store = Store::open(&layout.root, platform).unwrap();
+        let held = store.active().unwrap().unwrap();
+        let generations = layout.root.join(name("directory"));
+        let dead = generations.join("stage-5420c84dcc4e640b");
+        fs::create_dir(&dead).unwrap();
+        fs::write(dead.join(platform.filename()), b"truncated").unwrap();
+        for damage in [fs::write(generations.join(&held.id).join(name("receipt")), b"{\"version\":1}"), fs::write(&held.frontend, b"truncated")] {
+            damage.unwrap();
+            install(&layout, next.input(), false, &mut |_| Ok(())).unwrap();
+            assert_eq!(store.active().unwrap().unwrap().frontend_digest, next.frontend);
+            assert!(!dead.exists());
+            verified_frontend(&store.active().unwrap().unwrap());
+        }
+    }
+
+    fn verified_frontend(held: &Generation) {
+        assert_eq!(sha256_hex(&fs::read(&held.frontend).unwrap()), held.frontend_digest);
+    }
+
+    #[test]
+    fn concurrent_installs_never_leave_the_active_generation_missing() {
+        let scratch = root("concurrent-generations");
+        let platform = Platform::host();
+        let layout = std::sync::Arc::new(layout_in(&scratch.path));
+        let sources: Vec<_> = (0..4).map(|index| std::sync::Arc::new(Source::new(&scratch.path, &format!("next{index}"), &format!("native frontend {index}")))).collect();
+        let workers: Vec<_> = sources.iter().cloned().map(|source| {
+            let layout = layout.clone();
+            std::thread::spawn(move || for _ in 0..3 {
+                install(&layout, source.input(), false, &mut |_| Ok(())).unwrap();
+                let store = Store::open(&layout.root, platform).unwrap();
+                let held = store.active().unwrap().unwrap();
+                assert!(held.frontend.is_file());
+            })
+        }).collect();
+        for worker in workers { worker.join().unwrap(); }
+        let store = Store::open(&layout.root, platform).unwrap();
+        let held = store.active().unwrap().unwrap();
+        assert!(held.frontend.is_file() && sources.iter().any(|source| source.frontend == held.frontend_digest));
+    }
+
+    #[test]
     fn interrupted_dispatcher_upgrade_keeps_the_old_activation_and_recovers() {
         let scratch = root("promotion");
         let platform = Platform::host();
-        let old = Source::new(&scratch.path, "prototype", "original dispatcher", "unused");
-        let next = Source::new(&scratch.path, "release", "new dispatcher", "unused");
+        let old = Source::new(&scratch.path, "prototype", "original dispatcher");
+        let next = Source::new(&scratch.path, "release", "new dispatcher");
         let bytes = release_receipt(&next, "a");
         let release = sha256_hex(&bytes);
         fs::write(next.path.with_file_name(release_filename()), bytes).unwrap();
-        let layout = Layout { root: scratch.path.join("store"), executable: scratch.path.join("bin").join(platform.filename(true)), bootstrap: None };
-        let input = || InstallSource { backend_digest: None, mode: "release", release_digest: Some(&release), ..next.input() };
-        install(&layout, InstallSource { backend_digest: None, ..old.input() }, false, &mut |_| Ok(())).unwrap();
+        let layout = Layout { root: scratch.path.join("store"), executable: scratch.path.join("bin").join(platform.filename()), bootstrap: None };
+        let input = || InstallSource { mode: "release", release_digest: Some(&release), ..next.input() };
+        install(&layout, old.input(), false, &mut |_| Ok(())).unwrap();
         let store = Store::open(&layout.root, platform).unwrap();
         let original = store.active().unwrap().unwrap();
         for stopped in [1, 2] {
@@ -329,5 +520,60 @@ mod tests {
         assert_eq!(active.release_digest.as_deref(), Some(release.as_str()));
         assert_eq!(dispatcher(&store, "nativeDispatch").unwrap().unwrap().0, active.id);
         assert!(dispatcher(&store, "pendingDispatch").unwrap().is_none());
+    }
+
+    #[test]
+    fn an_install_recreates_generations_a_collection_removed() {
+        let scratch = root("collected-generation");
+        let platform = Platform::host();
+        let source = Source::new(&scratch.path, "native", "native frontend");
+        let layout = Layout { root: scratch.path.join("store"), executable: scratch.path.join("bin").join(platform.filename()), bootstrap: None };
+        let input = || source.input();
+        install(&layout, input(), false, &mut |_| Ok(())).unwrap();
+        let store = Store::open(&layout.root, platform).unwrap();
+        let before = store.active().unwrap().unwrap();
+        fs::remove_dir_all(layout.root.join(name("directory"))).unwrap();
+        assert!(store.active().is_err());
+        install(&layout, input(), false, &mut |_| Ok(())).unwrap();
+        assert_eq!(store.active().unwrap(), Some(before));
+        assert!(digest_matches(&layout.executable, platform, &source.frontend));
+    }
+
+    #[test]
+    fn an_install_over_an_old_format_running_generation_replaces_it_and_never_deletes_what_runs() {
+        let scratch = root("backend-store");
+        let platform = Platform::host();
+        let fixture: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🩹️backend-store.json")).unwrap();
+        let store_root = scratch.path.join("store");
+        for (path, record) in fixture["records"].as_object().unwrap() {
+            let target = store_root.join(path);
+            fs::create_dir_all(target.parent().unwrap()).unwrap();
+            fs::write(target, record.to_string()).unwrap();
+        }
+        for (directory, names) in fixture["placeholders"].as_object().unwrap() {
+            for file in names.as_array().unwrap() { fs::write(store_root.join(directory).join(file.as_str().unwrap()), b"placeholder").unwrap(); }
+        }
+        for file in fixture["empty"].as_array().unwrap() { fs::write(store_root.join(file.as_str().unwrap()), b"").unwrap(); }
+        let store = Store::open(&store_root, platform).unwrap();
+        assert!(store.selected().is_err());
+        let source = Source::new(&scratch.path, "native", "native frontend");
+        let layout = Layout { root: store_root.clone(), executable: scratch.path.join("bin").join(platform.filename()), bootstrap: None };
+        let installed = Source::new(&scratch.path, "installed", "installed dispatcher");
+        fs::create_dir_all(layout.executable.parent().unwrap()).unwrap();
+        fs::copy(&installed.path, &layout.executable).unwrap();
+        fs::write(store_root.join("dispatch-native.json"), json!({"version":1,"generation":"75b7d4513f9de20d75e268c261316558ebff63a25314bd31ccc3b27e900a644e","digest":installed.frontend}).to_string()).unwrap();
+        install(&layout, source.input(), false, &mut |_| Ok(())).unwrap();
+        for record in ["current.json", "dispatch.json", "dispatch-native.json"] {
+            let held = store_root.join(record).exists().then(|| fs::read_to_string(store_root.join(record)).unwrap());
+            assert!(held.is_none_or(|text| !fixture["records"][record].as_object().is_some_and(|old| text.contains(old["generation"].as_str().unwrap()))), "{record}");
+        }
+        assert!(!store_root.join("installed.json").exists());
+        let running = "841f37a5fb552321d975f2b948012f2df2889d3a5cb61d101d88cd9afc1c7df9";
+        let held = store_root.join(name("directory")).join(running);
+        assert!(held.join("repo").exists() && held.join(name("receipt")).exists(), "the old-format running generation must stay runnable");
+        assert_ne!(serde_json::from_str::<Value>(&fs::read_to_string(store_root.join(name("pointer"))).unwrap()).unwrap()["generation"], running);
+        let active = store.active().unwrap().unwrap();
+        assert_eq!(active.frontend_digest, source.frontend);
+        assert!(digest_matches(&layout.executable, platform, &source.frontend));
     }
 }

@@ -25,11 +25,6 @@ pub mod preflight;
 //#endregion 🪢️TaxonomyMounts
 
 //#region 🪢️TaxonomyMounts
-#[path = "."]
-pub mod config {
-    #[path = "../🎚️config/🧬️schema/🦀️.rs"]
-    pub mod schema;
-}
 #[path = "../📚️examples/🎬️demo-session/🦀️.rs"]
 pub mod demo_session;
 #[cfg(test)]

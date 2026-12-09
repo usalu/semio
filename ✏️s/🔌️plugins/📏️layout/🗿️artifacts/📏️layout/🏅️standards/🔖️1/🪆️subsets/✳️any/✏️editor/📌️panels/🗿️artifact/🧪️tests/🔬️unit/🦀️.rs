@@ -49,6 +49,7 @@ async fn pages_section_carries_the_localized_pages_label_not_the_tab_label() {
 
 #[semio_framework_async_macros::async_test]
 async fn rows_only_select_or_navigate_and_never_mutate() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = oversized();
     let tree = build(&document, &viewing(512, Vec::new()));
     for section in &tree.children {
@@ -61,6 +62,7 @@ async fn rows_only_select_or_navigate_and_never_mutate() {
             }
         }
     }
+    projection(tree);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -163,7 +165,8 @@ fn row_keys(parent: &BuiltNode) -> Vec<&str> {
 
 #[test]
 fn oversized_link_key_keeps_the_original_frame_selection() {
-    use semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::parse_dsl;
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    use semio_s_artifact_layout_layout_model::io::text::snapshot::parse_dsl;
 
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/🛍️canvas-catalogue/linked-asset.json")).unwrap();
     let boundary = &fixture["catalogueBoundary"];
@@ -191,6 +194,7 @@ fn oversized_link_key_keeps_the_original_frame_selection() {
 /// was given, and the body never invents a `+N` row to stand in for the remainder.
 #[semio_framework_async_macros::async_test]
 async fn an_oversized_document_stamps_every_extent_and_materialises_one_viewport() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = oversized();
     let tree = build(&document, &viewing(48, Vec::new()));
     assert_eq!(tree.children.len(), LAYOUT_DOCUMENT_SECTIONS.len(), "nine sections, every one of them windowed");
@@ -214,17 +218,20 @@ async fn an_oversized_document_stamps_every_extent_and_materialises_one_viewport
 /// host can size the disclosure, and not one child row is materialised.
 #[semio_framework_async_macros::async_test]
 async fn a_closed_section_stamps_its_extent_and_builds_no_child() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = oversized();
     let tree = build(&document, &viewing(512, vec![request(LAYOUT_DOCUMENT_SECTIONS[3], Some(false), 0, 48)]));
     let frames = section_node(&tree, LAYOUT_DOCUMENT_SECTIONS[3]);
     assert_eq!(extent_of(frames), 300, "a closed section still announces its extent");
     assert!(frames.children.is_empty(), "a closed section builds no row");
+    projection(tree);
 }
 
 /// 🪟️ Law (c): scrolling is a request, not a page — the host names `{offset, rows}` and the guest
 /// materialises exactly that half-open range, still keyed by the BARE frame id.
 #[semio_framework_async_macros::async_test]
 async fn a_window_request_materialises_exactly_its_own_range() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = oversized();
     let tree = build(&document, &viewing(48, vec![request(LAYOUT_DOCUMENT_SECTIONS[3], None, 100, 12), request(LAYOUT_DOCUMENT_SECTIONS[8], Some(true), 40, 6)]));
     let frames = section_node(&tree, LAYOUT_DOCUMENT_SECTIONS[3]);
@@ -234,6 +241,7 @@ async fn a_window_request_materialises_exactly_its_own_range() {
     let styles = section_node(&tree, LAYOUT_DOCUMENT_SECTIONS[8]);
     assert_eq!(window_or_empty(styles), Some(TreeWindow { row_extent: Default::default(), total: section_totals(&document)[8] as u32, offset: 40 }));
     assert_eq!(styles.children.len(), 6, "an authored-closed section opens on the host's word and honours its window");
+    projection(tree);
 }
 
 /// 🪟️ Law (d): a domain-bound tree declares its picks on the rows and binds exactly once at the
@@ -241,6 +249,7 @@ async fn a_window_request_materialises_exactly_its_own_range() {
 /// their own (a page's `setActivePage`) keep it.
 #[semio_framework_async_macros::async_test]
 async fn frame_rows_declare_their_granularity_while_the_tree_binds_the_one_interaction_select() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = oversized();
     let tree = build(&document, &viewing(512, Vec::new()));
     let Component::Tree(props) = &tree.component else { panic!("panel tree") };
@@ -264,5 +273,6 @@ async fn frame_rows_declare_their_granularity_while_the_tree_binds_the_one_inter
     let target = props.target.as_ref().expect("a page row keeps its own action as its row target");
     assert_eq!((target.scope.as_str(), target.activation.as_ref().map(|verb| verb.as_str())), (LAYOUT_PLAY_APP_ID, Some("setActivePage")), "the page row activates setActivePage");
     assert!(props.granularity.is_none(), "a page is not a target of the elements domain");
+    projection(tree);
 }
 //#endregion 🪟️WindowLaws

@@ -49,6 +49,10 @@ pub use window_kinds_and_panels::*;
 mod app_definition;
 pub use app_definition::*;
 
+#[path = "🧭️app-scopes/🦀️.rs"]
+mod app_scopes;
+pub use app_scopes::*;
+
 #[path = "🧭️layout-and-action-resolution/🦀️.rs"]
 mod layout_and_action_resolution;
 pub use layout_and_action_resolution::*;
@@ -121,6 +125,14 @@ mod command_resolution_tests;
 #[cfg(test)]
 #[path = "../🧪️tests/🔬️pane-eligibility/🦀️.rs"]
 mod pane_eligibility_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️app-scopes/🦀️.rs"]
+mod app_scopes_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️window-selection/🦀️.rs"]
+mod window_selection_tests;
 
 #[cfg(test)]
 #[path = "../🧪️tests/🏷️app-labels-overlay/🦀️.rs"]

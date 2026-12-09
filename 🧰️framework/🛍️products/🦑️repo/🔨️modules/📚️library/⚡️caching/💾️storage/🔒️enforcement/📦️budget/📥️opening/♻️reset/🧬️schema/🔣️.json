@@ -17,6 +17,8 @@
         "maximumMilliseconds": 600000
       }
     },
+    "ProductLaneRetirementReason": {"enum": ["image-lease", "identity", "live", "compiler-unresolved", "compiler-lock", "lane-claim-or-live", "retention-conflict"]},
+    "ProductLaneRetirement": {"const": {"environment": "SEMIO_CACHE_RETIRE_PRODUCT_LANE", "idPattern": "^[a-z0-9]{1,12}$", "imageLeaseMode": "shared"}},
     "ImageRecoveryEnvironment": {"const": "SEMIO_DISK_RECOVERY_IMAGE_VOLUME"},
     "RustReclaimWait": {
       "const": {
@@ -59,7 +61,7 @@
       }
     },
     "ImageReclaimSkipReason": {
-      "enum": ["platform", "retirement-pending", "not-due", "recovery-profile", "backing-unavailable", "measurement-unavailable", "recovery-device-mismatch", "recovery-pressure-unconfirmed", "recovery-slack-insufficient", "inspection-failed", "lease-timeout", "lease-failed", "lease-release-failed", "reclaim-failed", "compiler-active"]
+      "enum": ["platform", "retirement-pending", "not-due", "recovery-profile", "backing-unavailable", "measurement-unavailable", "recovery-device-mismatch", "recovery-pressure-unconfirmed", "recovery-slack-insufficient", "inspection-failed", "lease-timeout", "lease-failed", "lease-release-failed", "reclaim-failed", "compiler-active", "serving-store"]
     },
     "ImageReclaimReceipt": {
       "type": "object",

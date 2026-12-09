@@ -55,7 +55,7 @@ fn materialize(name: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
         "nested-workspace-anchor" => {
             let nested = workspace.join("nested");
             fs::create_dir_all(&nested).unwrap();
-            fs::write(nested.join("package.json"), r#"{"workspaces":[]}"#).unwrap();
+            fs::write(nested.join("📋️build-owners.json"), "{}").unwrap();
             fs::rename(workspace.join("domain"), nested.join("domain")).unwrap();
             return (workspace.clone(), workspace, nested.join("domain/🧬️mutations/🦀️.rs"), leaf);
         }

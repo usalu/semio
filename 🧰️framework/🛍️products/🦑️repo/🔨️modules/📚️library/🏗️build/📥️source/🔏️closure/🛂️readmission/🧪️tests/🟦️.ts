@@ -1,3 +1,4 @@
+import{errorTextV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 /** 🛂️ Contract: a task whose process admitted the sources of the build implementation earlier admits the current closure for itself when a peer moved it, retries a closure that keeps changing under its own capture a bounded number of times with the declared pauses, and ends with the refusal `closure.moving` (exit status 75) only when it never holds still; files outside the list never take part; an independent Python oracle agrees on the moved files and on the pauses. */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
@@ -98,7 +99,7 @@ test("an error that is not a torn capture ends the task at once without a pause,
 test("cancellation ends the wait: an aborted signal stops the next attempt without another capture",async()=>{
  const controller=new AbortController();let calls=0;const log:number[]=[];
  const failure=await refusedV1(readmitMovedClosureV1<string>({capture:async()=>{calls++;throw torn();},moved:async()=>["a.ts"],sleep:async ms=>{log.push(ms);controller.abort(new Error("cancelled"));},say:()=>undefined,signal:controller.signal}));
- expect(failure.message).toBe("cancelled");expect(calls).toBe(1);expect(log).toEqual([250]);
+ expect(errorTextV1(failure,"en")).toBe("cancelled");expect(calls).toBe(1);expect(log).toEqual([250]);
 });
 
 test("the parent classifies what a task prints when the closure still moved: an outdated admission restarts the command, a closure that never held still runs the build again, and the declared sites hold the texts",()=>{
@@ -150,11 +151,25 @@ test("a vanished file during the fresh admission is a torn capture and is retrie
  const value=await withMovedClosureReadmittedV1({workspace:"/w",entry:"e/vanished.ts",scope:{kind:"closure"},signal:new AbortController().signal,baked:{sources:"baked-sources",resolutions:"baked-resolutions"},run:async(sources)=>{if(sources==="baked-sources")throw moved();return "ok";}},{fresh:depsFresh,moved:async()=>[],sleep:async ms=>{log.sleeps.push(ms);},say:()=>undefined});
  expect(value).toBe("ok");expect(calls).toBe(3);expect(log.sleeps).toEqual(policy.backoffMs.slice(0,2));
  const broken=await withMovedClosureReadmittedV1({workspace:"/w",entry:"e/broken.ts",scope:{kind:"closure"},signal:new AbortController().signal,baked:{sources:"baked-sources",resolutions:"baked-resolutions"},run:async()=>{throw moved();}},{fresh:async()=>{throw new Error("Complete immutable compiler import required: ./x");},moved:async()=>[],sleep:async ms=>{log.sleeps.push(ms);},say:()=>undefined}).catch(error=>error as Error);
- expect(broken.message).toContain("Complete immutable compiler import required");expect(log.sleeps).toHaveLength(2);
+ expect(errorTextV1(broken,"en")).toContain("Complete immutable compiler import required");expect(log.sleeps).toHaveLength(2);
 });
 
 test("a process without an admission of its own admits the current closure from the disk at once and silently",async()=>{
  const seen:string[]=[],log={fresh:0,said:[] as string[]},deps={fresh:async()=>({sources:"fresh-sources-"+ ++log.fresh,resolutions:"fresh-resolutions"}),moved:async()=>[],sleep:async()=>{},say:(key:string)=>{log.said.push(key);}},run:Run=async(sources,_r,fresh)=>{seen.push(sources+"|"+fresh);return "ok";};
  for(const baked of[{sources:undefined,resolutions:undefined},{sources:"s",resolutions:undefined},{sources:undefined,resolutions:"r"}])expect(await withMovedClosureReadmittedV1({workspace:"/w",entry:"e/unadmitted-"+JSON.stringify(baked),scope:{kind:"closure"},signal:new AbortController().signal,baked,run},deps)).toBe("ok");
  expect(seen).toEqual(["fresh-sources-1|true","fresh-sources-2|true","fresh-sources-3|true"]);expect(log.said).toEqual([]);
+});
+
+test("a capture that never answers ends as the retryable refusal closure.stalled (exit status 75, both languages) instead of holding the task; a quick capture, a failure and a cancellation pass through unchanged",async()=>{
+ const{boundedClosureAttemptV1}=await import("../🟦️.ts");
+ expect(policy.attemptMilliseconds).toBeGreaterThanOrEqual(60000);
+ const hung=await readmitMovedClosureV1<string>({attemptMilliseconds:20,capture:()=>new Promise<string>(()=>{}),moved:async()=>[],sleep:async()=>{},say:()=>{},announce:false}).then(()=>undefined,error=>error as any);
+ expect(hung.key).toBe("build.closure.stalled");expect(hung.code).toBe("unserved");expect(repoErrorExitCodeV1(hung.code as "unserved")).toBe(75);
+ for(const language of ["en","de"] as const)expect(handleTextV1(BUILD_TEXTS_V1,"closure.stalled",language,hung.values)).toContain(String(hung.values.seconds));
+ expect(await boundedClosureAttemptV1(async()=>"done",50)).toBe("done");
+ await expect(boundedClosureAttemptV1(async()=>{throw new Error("boom");},50)).rejects.toThrow("boom");
+ const stop=new AbortController(),waiting=boundedClosureAttemptV1(()=>new Promise<string>(()=>{}),60000,stop.signal);stop.abort(new Error("cancelled"));
+ await expect(waiting).rejects.toThrow("cancelled");
+ const moved=await withMovedClosureReadmittedV1({workspace:"/w",entry:"e.ts",scope:{kind:"closure"},signal:new AbortController().signal,baked:{sources:{version:1,root:"/w",sources:[]},resolutions:{}},run:()=>new Promise<string>(()=>{})},{attemptMilliseconds:20}).then(()=>undefined,error=>error as any);
+ expect(moved.key).toBe("build.closure.stalled");
 });

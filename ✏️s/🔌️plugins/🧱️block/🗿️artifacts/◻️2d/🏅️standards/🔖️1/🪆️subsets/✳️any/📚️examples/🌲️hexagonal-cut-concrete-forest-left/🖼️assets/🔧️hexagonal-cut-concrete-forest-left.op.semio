@@ -1,2 +1,6 @@
 semio block.block2d.op v1
-edit reuse started="0" actor=example
+artifact-mark=block.2d-op
+# hexagonal-cut-concrete-forest-left: nudge a handle, then reframe the camera
+move-handle id=h0 new-angle=1.5 new-radius=0.75
+move-camera2d new-x=230.7 new-y=93.5
+scale-camera2d new-zoom=2.0

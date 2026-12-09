@@ -6,6 +6,8 @@ import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
 import {physicalSourceOriginV1} from "../../../../../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
+import {refuseCachingV1} from "../../../../../../../../📖️texts/🟦️.ts";
+Object.assign(globalThis,{refuseCachingV1});
 
 const origin=physicalSourceOriginV1(import.meta.url,(import.meta as ImportMeta&{semioPhysicalSourceURL?:string}).semioPhysicalSourceURL);
 const source=(url:string)=>readFileSync(new URL(url,origin),"utf8");
@@ -18,7 +20,7 @@ const hash="293fc434"+"0c6c0a1b".repeat(7),uuid="864d7e84-1733-47d8-a3fc-b7b35f2
 
 test("the exact g1-m06 name is an in-flight temporary of its admission, not an unknown publication",()=>{
  const name="selected/"+hash+".admission.json."+uuid;
- expect(()=>load.role(name)).toThrow("Unknown closure reference publication: "+name);
+ expect(()=>load.role(name)).toThrow("unknown-closure-reference-publication");
  expect(load.temporaryBase(name)).toBe("selected/"+hash+".admission.json");
 });
 

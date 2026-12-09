@@ -49,7 +49,7 @@ fn intrinsic_view(value:&dyn ArtifactCanonicalJsonTree)->Result<View<'_>,ValueEr
 fn intrinsic_key(value:&dyn ArtifactCanonicalJsonTree,ordinal:usize)->Result<&str,ValueError>{
     match value.canonical_tree_key(ordinal)?{
         Text::Contiguous(key)=>Ok(key),
-        Text::Native(_)=>Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"Pack Value requires a contiguous intrinsic key projection")),
+        Text::Native(_)|Text::Octets(_)=>Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"Pack Value requires a contiguous intrinsic key projection")),
     }
 }
 
@@ -106,6 +106,20 @@ impl<M:ArtifactCanonicalJsonTree> FieldProjectionSource for FieldPackValue<M>{
 #[cfg(test)]
 mod tests{
     use super::*;
+
+    struct OctetKeyFixture;
+    impl ArtifactCanonicalJsonTree for OctetKeyFixture{
+        fn canonical_tree_node(&self)->Result<Node<'_>,ValueError>{Ok(Node::Object(1))}
+        fn canonical_tree_key(&self,ordinal:usize)->Result<Text<'_>,ValueError>{
+            if ordinal==0{Ok(Text::Octets(semio_framework_pack_json::ArtifactCanonicalOctetSource::Slice(b"key")))}else{Err(projection_path_error())}
+        }
+    }
+
+    #[test]
+    fn intrinsic_key_refuses_octet_backed_text(){
+        assert!(intrinsic_key(&OctetKeyFixture,0).is_err());
+        assert_eq!(intrinsic_key(&TaggedFixture(String::new()),0).unwrap(),"SetName");
+    }
 
     struct TaggedFixture(String);
     impl ArtifactCanonicalJsonTree for TaggedFixture{

@@ -1,0 +1,9 @@
+[
+ {"id":"bound outer and held inner","change":"none","accepted":true},
+ {"id":"unbound outer digest","change":"marker","accepted":false},
+ {"id":"foreign outer receipt","change":"receipt","accepted":false},
+ {"id":"inconsistent outer cut","change":"inconsistent","accepted":false},
+ {"id":"different issued program","change":"command","accepted":false},
+ {"id":"component outside outer","change":"component","accepted":false},
+ {"id":"inner receipt digest changed","change":"inner","accepted":false}
+]

@@ -234,3 +234,33 @@
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
+
+    /// 🏁️ A `noteShellCommand` admitted while a typed operation is in flight commits and records its row after that operation committed a document edit: its terminal completion is never lost to a stale refusal (the shell waited out its watchdog on `completion-unconfirmed`).
+    #[semio_framework_async_macros::async_test]
+    async fn note_shell_command_commits_after_a_document_edit_landed_between_its_admission_and_its_commit() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+
+        let mut app = contract_app(mounted_policy, &mut identity).await;
+        let args = dv(json!({ "commandId": "shell.windowMove", "label": "Rearrange Windows" }));
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut app.0, NOTE_SHELL_COMMAND_ACTION_ID, Some(args), &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("note admission");
+        app.stores.test_store_mut()
+            .await
+            .dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![TestMutation::SetCount(SetCount { value: 1 })], transaction: None }, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity())
+            .await
+            .expect("typed operation edit committed meanwhile");
+        let settled = crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, cx).await.expect("the note commits against the live root instead of being refused as stale");
+        assert!(settled.mutations.is_empty());
+        let history = app.render_ctx().test_history().await;
+        assert_eq!(history.commands.iter().filter(|entry| entry.action_id == "shell.windowMove").count(), 1);
+        artifact_app_laws::close_registered_fixture_app(&mut *app, mounted_policy,cx).expect("original contract fixture paid terminal close");
+
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }

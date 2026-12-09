@@ -25,8 +25,10 @@ name = "lease-reader-interop"
 path = "../../🧪️tests/📥️worker/🦀️.rs"
 
 [dependencies]
-rusqlite = { version = "=0.38.0", features = ["bundled"] }
 semio-framework-hash = { workspace = true }
 serde_json = { workspace = true }
 
 semio-framework-filesystem-workspace = { path = "../../../../../📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+rusqlite = { version = "=0.38.0", features = ["bundled"] }

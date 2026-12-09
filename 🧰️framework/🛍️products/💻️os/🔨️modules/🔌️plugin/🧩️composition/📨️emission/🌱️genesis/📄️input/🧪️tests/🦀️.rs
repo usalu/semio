@@ -9,7 +9,7 @@ async fn child_emission_private_genesis_writer_streams_canonical_pages_and_retai
     for row in fixture["cases"].as_array().unwrap(){
         let expected=reference(&row["expected"]);let owner=semio_os_kernel::OwnerRef{parent:reference(&row["owner"]["parent"]),slot:row["owner"]["slot"].as_str().unwrap().into(),child_id:row["owner"]["child_id"].as_str().unwrap().into()};
         let segment=row["initialPackHex"].as_str().unwrap().as_bytes().as_chunks::<2>().0.iter().map(|pair|u8::from_str_radix(std::str::from_utf8(pair).unwrap(),16).unwrap()).collect::<Vec<_>>();let pack=segment.repeat(row["packRepeats"].as_u64().unwrap()as usize);let pointer=pack.as_ptr();
-        let source=semio_os_kernel::MemberGenesisEnvelopeSource{schema:row["schema"].as_str().unwrap(),expected:&expected,owner:&owner,initial_pack:&pack};
+        let source=semio_os_kernel::MemberGenesisEnvelopeSource{schema:row["schema"].as_str().unwrap(),expected:&expected,owner:&owner,initial_pack:pack.as_slice()};
         let canonical=semio_os_kernel::os_store::text_format::genesis_member_envelope_pack(source.schema,&expected,&owner,&pack).await.unwrap();
         for stop in [0,1,3,17,65,257]{
             let mut cursor=PrivateChildGenesisInput::default();

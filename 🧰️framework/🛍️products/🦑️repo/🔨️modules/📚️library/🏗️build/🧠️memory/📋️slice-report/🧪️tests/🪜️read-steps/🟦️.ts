@@ -62,7 +62,7 @@ test("the progress heartbeat tells the step at every tick, the owners again afte
   await sliceReadStepV1("exchange-wait",async()=>{await pause(60);},{who:"g1-m02",boundMilliseconds:30000});
   expect(told.length).toBeGreaterThan(2);expect(told.every(event=>event.phase.includes("waiting for g1-m02 to seal this selection")&&event.total===30)).toBe(true);
  }finally{stop();}
- await expect(sliceReadStepV1("nothing-declared",async()=>1)).rejects.toThrow("Declared slice read step required");
+ await expect(sliceReadStepV1("nothing-declared",async()=>1)).rejects.toThrow("declared-slice-read-step-required");
 });
 
 test("progress is the moment a step began or ended or the owners counted more, and idle past the declared bound is not active",async()=>{

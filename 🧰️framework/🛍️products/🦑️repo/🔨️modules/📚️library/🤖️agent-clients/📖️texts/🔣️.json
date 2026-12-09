@@ -1,0 +1,8 @@
+{
+  "writeCurrent": {"en": "[agents write] every client file is current", "de": "[agents write] jede Client-Datei ist aktuell"},
+  "wrote": {"en": "[agents write] wrote {path}", "de": "[agents write] {path} geschrieben"},
+  "missing": {"en": "[agents check] {path} ({client}) is missing; run: repo agents write", "de": "[agents check] {path} ({client}) fehlt; ausführen: repo agents write"},
+  "drift": {"en": "[agents check] {path} ({client}) is out of date; run: repo agents write", "de": "[agents check] {path} ({client}) ist veraltet; ausführen: repo agents write"},
+  "match": {"en": "[agents check] every client file matches the root declaration", "de": "[agents check] jede Client-Datei entspricht der Wurzeldeklaration"},
+  "usage": {"en": "[agents] usage: repo agents <write|check>", "de": "[agents] Verwendung: repo agents <write|check>"}
+}

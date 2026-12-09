@@ -11,6 +11,8 @@ import {tmpdir} from "node:os";
 import {sep} from "node:path";
 import {cleanRemovePath,runWorkspaceClean} from "../🟦️.ts";
 import corpus from "./🔣️.json";
+import openTicket from "../../🧪️tests/🧫️fixtures/🔒️open-ticket/🔣️.json";
+import {readFileSync} from "node:fs";
 import schema from "./🧬️schema/🔣️.json";
 
 setDefaultTimeout(120000);
@@ -67,4 +69,19 @@ test("the independent Python model reaches the same verdicts",()=>{
  if(!python)throw Error("Independent Python oracle required");
  const result=Bun.spawnSync([python,"-I",join(here,"🐍️.py"),join(here,"🔣️.json")]);
  expect(result.stderr.toString()).toBe("");expect(JSON.parse(result.stdout.toString())).toEqual({failures:[]});expect(result.exitCode).toBe(0);
+});
+
+test("nothing inside an open ticket is removed, not even a cargo incremental cache below its configured target, and every refusal is audited",()=>{
+  const root=mkdtempSync(join(tmpdir(),"clean-open-ticket-"));
+  roots.push(root);
+  for(const file of openTicket.files){const path=join(root,file.path);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,file.text);}
+  mkdirSync(join(root,".cargo"),{recursive:true});writeFileSync(join(root,openTicket.cargoConfig),`[build]\ntarget-dir = "${openTicket.targetDirectory}"\n`);
+  for(const dry of[true,false])for(const candidate of openTicket.candidates)expect(cleanRemovePath(root,join(root,candidate.path),dry,[],false,candidate.cargoIncremental),candidate.path).toBe(false);
+  for(const file of openTicket.files)expect(existsSync(join(root,file.path)),file.path).toBe(true);
+  const rows=readFileSync(join(root,".cache","f","local-outputs","audit.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(rows.some(row=>row.outcome==="removed"||row.outcome==="would-remove")).toBe(false);
+  const refused=rows.filter(row=>row.outcome==="refused"&&row.actor==="workspace-cleanup");
+  expect(refused).toHaveLength(openTicket.expect.refusedRowsPerRun*openTicket.expect.runs);
+  expect(refused.every(row=>openTicket.expect.reasons.includes(row.reason))).toBe(true);
+  expect(rows.every(row=>row.text.en!==row.text.de)).toBe(true);
 });

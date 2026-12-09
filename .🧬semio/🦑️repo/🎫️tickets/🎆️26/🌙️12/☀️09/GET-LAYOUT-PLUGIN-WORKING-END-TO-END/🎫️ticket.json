@@ -1,0 +1,35 @@
+{
+  "title": "Get Layout Plugin Working End to End",
+  "emoji": "📐",
+  "status": "closed",
+  "description": "Verify and repair the Layout plugin from discovery through the editor, document persistence, and output. Record evidence with focused tests.",
+  "summary": "Duplicate ticket. Active work and verification continue in 26/09/16/LAYOUT-PLUGIN-END-TO-END, which was already open.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-LAYOUT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-09 13:04:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "prompt": "Verify and repair the Layout plugin from discovery through the editor, document persistence, and output. Record evidence with focused tests.",
+      "llm": "codex",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-09 13:11:05",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "96fec9c850d0d210312614264010405969261df9",
+      "summary": "Duplicate ticket. Active work and verification continue in 26/09/16/LAYOUT-PLUGIN-END-TO-END, which was already open.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/GET-LAYOUT-PLUGIN-WORKING-END-TO-END/continuation.md"
+        }
+      ]
+    }
+  ]
+}

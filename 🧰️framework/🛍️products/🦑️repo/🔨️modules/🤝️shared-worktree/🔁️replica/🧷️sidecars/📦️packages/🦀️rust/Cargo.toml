@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-sidecars"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The sidecars of the replica daemon: the topology rules, the adoption protocol (record and lease) and the supervisor of the children"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-sidecars"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-process-identity = { path = "../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+semio-framework-replica-lock = { path = "../../../🔒️lock/📦️packages/🦀️rust" }
+semio-framework-process-machine-state = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+serde_json = { workspace = true }

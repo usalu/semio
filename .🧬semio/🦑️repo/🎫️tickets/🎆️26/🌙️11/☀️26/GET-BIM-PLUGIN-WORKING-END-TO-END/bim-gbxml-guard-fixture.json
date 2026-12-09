@@ -1,0 +1,24 @@
+{"cases":[{"id":"normal","state":{"atMs":10000,"host":{"availableMegabytes":6000,"pressure":"normal","swapOutMegabytesPerSecond":0}},"now":10000,"expected":"continue"},{"id":"warning-fast-swap","state":{"atMs":10000,"host":{"availableMegabytes":5000,"pressure":"warn","swapOutMegabytesPerSecond":32}},"now":10000,"expected":"pressure"},{"id":"warning-slow","state":{"atMs":10000,"host":{"availableMegabytes":5000,"pressure":"warn","swapOutMegabytesPerSecond":31}},"now":10000,"expected":"continue"},{"id":"floor","state":{"atMs":10000,"host":{"availableMegabytes":2048,"pressure":"normal","swapOutMegabytesPerSecond":0}},"now":10000,"expected":"available"},{"id":"critical","state":{"atMs":10000,"host":{"availableMegabytes":5000,"pressure":"critical","swapOutMegabytesPerSecond":0}},"now":10000,"expected":"pressure"},{"id":"stale","state":{"atMs":10000,"host":{"availableMegabytes":5000,"pressure":"normal","swapOutMegabytesPerSecond":0}},"now":16001,"expected":"unavailable"},{"id":"missing","state":null,"now":10000,"expected":"unavailable"},{"id":"handover-normal","state":{"atMs":10000,"host":{"availableMegabytes":6925,"pressure":"normal","swapOutMegabytesPerSecond":null}},"now":10000,"expected":"continue"},{"id":"warning-missing-rate","state":{"atMs":10000,"host":{"availableMegabytes":5000,"pressure":"warn","swapOutMegabytesPerSecond":null}},"now":10000,"expected":"unavailable"},{"id":"critical-missing-rate","state":{"atMs":10000,"host":{"availableMegabytes":5000,"pressure":"critical","swapOutMegabytesPerSecond":null}},"now":10000,"expected":"pressure"},{"id":"low-missing-rate","state":{"atMs":10000,"host":{"availableMegabytes":2000,"pressure":"normal","swapOutMegabytesPerSecond":null}},"now":10000,"expected":"available"}],"growth":{"limitMiB":384,"initialMiB":70,"cases":[{"direct":[453],"expected":"continue"},{"direct":[454],"expected":"browser-growth"},{"direct":[],"expected":"browser-footprint-unavailable"},{"direct":[70,70],"expected":"browser-footprint-unavailable"},{"direct":[null],"expected":"browser-footprint-unavailable"}]},
+  "actorTerminal": [
+    {
+      "level": "error",
+      "text": "undeclared refusal actor.poll.failed: original-turn.native-return-refused: semantic: InvariantViolated: original lifecycle child receipt differs from its whole producer receipt []",
+      "terminal": true
+    },
+    {
+      "level": "error",
+      "text": "typed-operation progress refresh failed Error: actor-poll.terminal\n    at worker",
+      "terminal": true
+    },
+    {
+      "level": "error",
+      "text": "typed-operation progress refresh failed Error: network unavailable",
+      "terminal": false
+    },
+    {
+      "level": "warning",
+      "text": "typed-operation progress refresh failed Error: actor-poll.terminal",
+      "terminal": false
+    }
+  ]
+}

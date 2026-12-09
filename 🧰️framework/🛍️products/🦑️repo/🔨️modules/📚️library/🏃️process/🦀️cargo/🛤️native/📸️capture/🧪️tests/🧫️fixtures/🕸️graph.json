@@ -1,0 +1,2549 @@
+{
+ "metadata": {
+  "packages": [
+   {
+    "name": "a",
+    "version": "0.1.0",
+    "id": "path+file:///w/a#0.1.0",
+    "license": null,
+    "license_file": null,
+    "description": null,
+    "source": null,
+    "dependencies": [],
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "crate_types": [
+       "lib"
+      ],
+      "name": "a",
+      "src_path": "/w/a/src/lib.rs",
+      "edition": "2021",
+      "doc": true,
+      "doctest": true,
+      "test": true
+     },
+     {
+      "kind": [
+       "custom-build"
+      ],
+      "crate_types": [
+       "bin"
+      ],
+      "name": "build-script-build",
+      "src_path": "/w/a/build.rs",
+      "edition": "2021",
+      "doc": false,
+      "doctest": false,
+      "test": false
+     }
+    ],
+    "features": {
+     "extra": []
+    },
+    "manifest_path": "/w/a/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2021",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   },
+   {
+    "name": "b",
+    "version": "0.2.3-rc.1",
+    "id": "path+file:///w/b#0.2.3-rc.1",
+    "license": null,
+    "license_file": null,
+    "description": "d",
+    "source": null,
+    "dependencies": [
+     {
+      "name": "a",
+      "source": null,
+      "req": "*",
+      "kind": null,
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [
+       "extra"
+      ],
+      "target": null,
+      "registry": null,
+      "path": "/w/a"
+     },
+     {
+      "name": "a",
+      "source": null,
+      "req": "*",
+      "kind": "dev",
+      "rename": null,
+      "optional": false,
+      "uses_default_features": true,
+      "features": [],
+      "target": null,
+      "registry": null,
+      "path": "/w/a"
+     }
+    ],
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "crate_types": [
+       "lib"
+      ],
+      "name": "b",
+      "src_path": "/w/b/src/lib.rs",
+      "edition": "2021",
+      "doc": true,
+      "doctest": true,
+      "test": true
+     },
+     {
+      "kind": [
+       "bin"
+      ],
+      "crate_types": [
+       "bin"
+      ],
+      "name": "b",
+      "src_path": "/w/b/src/main.rs",
+      "edition": "2021",
+      "doc": true,
+      "doctest": false,
+      "test": true
+     }
+    ],
+    "features": {},
+    "manifest_path": "/w/b/Cargo.toml",
+    "metadata": null,
+    "publish": null,
+    "authors": [],
+    "categories": [],
+    "keywords": [],
+    "readme": null,
+    "repository": null,
+    "homepage": null,
+    "documentation": null,
+    "edition": "2021",
+    "links": null,
+    "default_run": null,
+    "rust_version": null
+   }
+  ],
+  "workspace_members": [
+   "path+file:///w/a#0.1.0",
+   "path+file:///w/b#0.2.3-rc.1"
+  ],
+  "workspace_default_members": [
+   "path+file:///w/a#0.1.0",
+   "path+file:///w/b#0.2.3-rc.1"
+  ],
+  "resolve": {
+   "nodes": [
+    {
+     "id": "path+file:///w/a#0.1.0",
+     "dependencies": [],
+     "deps": [],
+     "features": [
+      "extra"
+     ]
+    },
+    {
+     "id": "path+file:///w/b#0.2.3-rc.1",
+     "dependencies": [
+      "path+file:///w/a#0.1.0"
+     ],
+     "deps": [
+      {
+       "name": "a",
+       "pkg": "path+file:///w/a#0.1.0",
+       "dep_kinds": [
+        {
+         "kind": null,
+         "target": null
+        },
+        {
+         "kind": "dev",
+         "target": null
+        }
+       ]
+      }
+     ],
+     "features": []
+    }
+   ],
+   "root": null
+  },
+  "target_directory": "/w/target",
+  "build_directory": "/w/target",
+  "version": 1,
+  "workspace_root": "/w",
+  "metadata": null
+ },
+ "cases": {
+  "test": {
+   "args": [
+    "test"
+   ],
+   "units": {
+    "version": 1,
+    "units": [
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "a",
+       "src_path": "/w/a/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "test",
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "index": 4,
+        "extern_crate_name": "build_script_build",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "a",
+       "src_path": "/w/a/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "build",
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "index": 4,
+        "extern_crate_name": "build_script_build",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "a",
+       "src_path": "/w/a/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "doctest",
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "index": 1,
+        "extern_crate_name": "a",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       },
+       {
+        "index": 4,
+        "extern_crate_name": "build_script_build",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "custom-build"
+       ],
+       "crate_types": [
+        "bin"
+       ],
+       "name": "build-script-build",
+       "src_path": "/w/a/build.rs",
+       "edition": "2021",
+       "doc": false,
+       "doctest": false,
+       "test": false
+      },
+      "profile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 0,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "build",
+      "features": [
+       "extra"
+      ],
+      "dependencies": []
+     },
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "custom-build"
+       ],
+       "crate_types": [
+        "bin"
+       ],
+       "name": "build-script-build",
+       "src_path": "/w/a/build.rs",
+       "edition": "2021",
+       "doc": false,
+       "doctest": false,
+       "test": false
+      },
+      "profile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": null,
+       "debug_assertions": true,
+       "overflow_checks": false,
+       "rpath": false,
+       "incremental": false,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "run-custom-build",
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "index": 3,
+        "extern_crate_name": "build_script_build",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/b#0.2.3-rc.1",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "b",
+       "src_path": "/w/b/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "test",
+      "features": [],
+      "dependencies": [
+       {
+        "index": 1,
+        "extern_crate_name": "a",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/b#0.2.3-rc.1",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "b",
+       "src_path": "/w/b/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "build",
+      "features": [],
+      "dependencies": [
+       {
+        "index": 1,
+        "extern_crate_name": "a",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/b#0.2.3-rc.1",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "b",
+       "src_path": "/w/b/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "doctest",
+      "features": [],
+      "dependencies": [
+       {
+        "index": 1,
+        "extern_crate_name": "a",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       },
+       {
+        "index": 6,
+        "extern_crate_name": "b",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/b#0.2.3-rc.1",
+      "target": {
+       "kind": [
+        "bin"
+       ],
+       "crate_types": [
+        "bin"
+       ],
+       "name": "b",
+       "src_path": "/w/b/src/main.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": false,
+       "test": true
+      },
+      "profile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "test",
+      "features": [],
+      "dependencies": [
+       {
+        "index": 1,
+        "extern_crate_name": "a",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       },
+       {
+        "index": 6,
+        "extern_crate_name": "b",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     }
+    ],
+    "roots": [
+     0,
+     2,
+     5,
+     7,
+     8
+    ]
+   },
+   "graph": {
+    "version": 1,
+    "workspaceRoot": "/w",
+    "units": [
+     {
+      "id": "a-34efb97b7147de7626d2",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/src/lib.rs",
+      "name": "a",
+      "kind": "documentation",
+      "operation": "doctest",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "test",
+      "compilerProfile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "9d70680d36be7a6c15c53111a3a82dc0abd812a9eee8aa50318254d4c8c7b00d",
+      "compilationDigest": "e8311ae2b6b2b2b8c426cbc75aa0a5f525e028fa9d2b06287d062b3efb1eab35",
+      "planningDigest": "e8311ae2b6b2b2b8c426cbc75aa0a5f525e028fa9d2b06287d062b3efb1eab35",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "unit": "a-e7e90171566dbd8458df",
+        "externName": "a",
+        "public": false,
+        "noprelude": false
+       },
+       {
+        "unit": "a-f3b88259c5ce99d096e1",
+        "externName": "build_script_build",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for documentation:doctest"
+      }
+     },
+     {
+      "id": "a-b69baedac44a91def052",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/src/lib.rs",
+      "name": "a",
+      "kind": "test",
+      "operation": "test",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "test",
+      "compilerProfile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "9d70680d36be7a6c15c53111a3a82dc0abd812a9eee8aa50318254d4c8c7b00d",
+      "compilationDigest": "1e644ba2291d59b74ad30aa06d647a9671b3f181b2879d32bdc752a0f48cadf5",
+      "planningDigest": "1e644ba2291d59b74ad30aa06d647a9671b3f181b2879d32bdc752a0f48cadf5",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "unit": "a-f3b88259c5ce99d096e1",
+        "externName": "build_script_build",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for test:test"
+      }
+     },
+     {
+      "id": "a-e7e90171566dbd8458df",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/src/lib.rs",
+      "name": "a",
+      "kind": "library",
+      "operation": "build",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "test",
+      "compilerProfile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "9d70680d36be7a6c15c53111a3a82dc0abd812a9eee8aa50318254d4c8c7b00d",
+      "compilationDigest": "5da8ae14bf34613f962d3bc0719486e74b913dc57a9e0da7fce566acd21b7100",
+      "planningDigest": "5da8ae14bf34613f962d3bc0719486e74b913dc57a9e0da7fce566acd21b7100",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "unit": "a-f3b88259c5ce99d096e1",
+        "externName": "build_script_build",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "supported",
+       "reason": null
+      }
+     },
+     {
+      "id": "a-f3b88259c5ce99d096e1",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/build.rs",
+      "name": "build-script-build",
+      "kind": "build-script-run",
+      "operation": "run-custom-build",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "test",
+      "compilerProfile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": null,
+       "debug_assertions": true,
+       "overflow_checks": false,
+       "rpath": false,
+       "incremental": false,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "6ea3b1f01312976330ae3e5272460a6621fdb6ae10657743f95e06823234bb44",
+      "compilationDigest": "7d10cd07409dec46f69bb8c9cfa195d927ba3a5a50c1a7ecb4f530acf024f5b2",
+      "planningDigest": "7d10cd07409dec46f69bb8c9cfa195d927ba3a5a50c1a7ecb4f530acf024f5b2",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=false"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "unit": "a-f4c90cea84fb01db369f",
+        "externName": "build_script_build",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for build-script-run:run-custom-build"
+      }
+     },
+     {
+      "id": "a-f4c90cea84fb01db369f",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/build.rs",
+      "name": "build-script-build",
+      "kind": "build-script",
+      "operation": "build",
+      "platform": null,
+      "roles": [
+       "host"
+      ],
+      "profileName": "test",
+      "compilerProfile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 0,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "099b07a5c7434b36349b6460762bbbc43a4badf275f85d924b881ce57c6f53c5",
+      "compilationDigest": "aa1319ee8b2d3c9eaaf3daafc3c08851e0f3ef90f65d044e0c6b8c54e79ba5d4",
+      "planningDigest": "aa1319ee8b2d3c9eaaf3daafc3c08851e0f3ef90f65d044e0c6b8c54e79ba5d4",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=0",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for build-script:build"
+      }
+     },
+     {
+      "id": "b-0378024586d8a6688b31",
+      "packageId": "path+file:///w/b#0.2.3-rc.1",
+      "packageName": "b",
+      "packageVersion": "0.2.3-rc.1",
+      "edition": "2021",
+      "manifest": "/w/b/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "b/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/b/src/lib.rs",
+      "name": "b",
+      "kind": "library",
+      "operation": "build",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "test",
+      "compilerProfile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "9d70680d36be7a6c15c53111a3a82dc0abd812a9eee8aa50318254d4c8c7b00d",
+      "compilationDigest": "2d27ecc47b7d4c27df8852ad8b3741d9ac91bbf58f5f2d94b1a938f48d24960b",
+      "planningDigest": "2d27ecc47b7d4c27df8852ad8b3741d9ac91bbf58f5f2d94b1a938f48d24960b",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [],
+      "dependencies": [
+       {
+        "unit": "a-e7e90171566dbd8458df",
+        "externName": "a",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "supported",
+       "reason": null
+      }
+     },
+     {
+      "id": "b-d94da2a7149bfa9c3748",
+      "packageId": "path+file:///w/b#0.2.3-rc.1",
+      "packageName": "b",
+      "packageVersion": "0.2.3-rc.1",
+      "edition": "2021",
+      "manifest": "/w/b/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "b/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/b/src/lib.rs",
+      "name": "b",
+      "kind": "test",
+      "operation": "test",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "test",
+      "compilerProfile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "9d70680d36be7a6c15c53111a3a82dc0abd812a9eee8aa50318254d4c8c7b00d",
+      "compilationDigest": "3c55c6534002924d01d2aea272ac082deb87be69e0054fdc27b3e57f3d378a5f",
+      "planningDigest": "3c55c6534002924d01d2aea272ac082deb87be69e0054fdc27b3e57f3d378a5f",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [],
+      "dependencies": [
+       {
+        "unit": "a-e7e90171566dbd8458df",
+        "externName": "a",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for test:test"
+      }
+     },
+     {
+      "id": "b-e93df8ad87c0d622b423",
+      "packageId": "path+file:///w/b#0.2.3-rc.1",
+      "packageName": "b",
+      "packageVersion": "0.2.3-rc.1",
+      "edition": "2021",
+      "manifest": "/w/b/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "b/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/b/src/main.rs",
+      "name": "b",
+      "kind": "test",
+      "operation": "test",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "test",
+      "compilerProfile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "9d70680d36be7a6c15c53111a3a82dc0abd812a9eee8aa50318254d4c8c7b00d",
+      "compilationDigest": "3741842ecbec15d7c781a25cb93b16ddb9214a72b2a8cb746b1cab5c1eecc750",
+      "planningDigest": "3741842ecbec15d7c781a25cb93b16ddb9214a72b2a8cb746b1cab5c1eecc750",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [],
+      "dependencies": [
+       {
+        "unit": "a-e7e90171566dbd8458df",
+        "externName": "a",
+        "public": false,
+        "noprelude": false
+       },
+       {
+        "unit": "b-0378024586d8a6688b31",
+        "externName": "b",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for test:test"
+      }
+     },
+     {
+      "id": "b-fd3edb9c8d38cc9b55b5",
+      "packageId": "path+file:///w/b#0.2.3-rc.1",
+      "packageName": "b",
+      "packageVersion": "0.2.3-rc.1",
+      "edition": "2021",
+      "manifest": "/w/b/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "b/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/b/src/lib.rs",
+      "name": "b",
+      "kind": "documentation",
+      "operation": "doctest",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "test",
+      "compilerProfile": {
+       "name": "test",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "9d70680d36be7a6c15c53111a3a82dc0abd812a9eee8aa50318254d4c8c7b00d",
+      "compilationDigest": "39592ddb350a28b8a3e219b62f53c5e9b7f63e6c83c6f3ab2b0d5c42474ec90d",
+      "planningDigest": "39592ddb350a28b8a3e219b62f53c5e9b7f63e6c83c6f3ab2b0d5c42474ec90d",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [],
+      "dependencies": [
+       {
+        "unit": "a-e7e90171566dbd8458df",
+        "externName": "a",
+        "public": false,
+        "noprelude": false
+       },
+       {
+        "unit": "b-0378024586d8a6688b31",
+        "externName": "b",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for documentation:doctest"
+      }
+     }
+    ],
+    "roots": [
+     "a-34efb97b7147de7626d2",
+     "a-b69baedac44a91def052",
+     "b-d94da2a7149bfa9c3748",
+     "b-e93df8ad87c0d622b423",
+     "b-fd3edb9c8d38cc9b55b5"
+    ]
+   }
+  },
+  "check": {
+   "args": [
+    "check",
+    "-p",
+    "b"
+   ],
+   "units": {
+    "version": 1,
+    "units": [
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "a",
+       "src_path": "/w/a/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "check",
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "index": 2,
+        "extern_crate_name": "build_script_build",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "custom-build"
+       ],
+       "crate_types": [
+        "bin"
+       ],
+       "name": "build-script-build",
+       "src_path": "/w/a/build.rs",
+       "edition": "2021",
+       "doc": false,
+       "doctest": false,
+       "test": false
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 0,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "build",
+      "features": [
+       "extra"
+      ],
+      "dependencies": []
+     },
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "custom-build"
+       ],
+       "crate_types": [
+        "bin"
+       ],
+       "name": "build-script-build",
+       "src_path": "/w/a/build.rs",
+       "edition": "2021",
+       "doc": false,
+       "doctest": false,
+       "test": false
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": null,
+       "debug_assertions": true,
+       "overflow_checks": false,
+       "rpath": false,
+       "incremental": false,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "run-custom-build",
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "index": 1,
+        "extern_crate_name": "build_script_build",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/b#0.2.3-rc.1",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "b",
+       "src_path": "/w/b/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "check",
+      "features": [],
+      "dependencies": [
+       {
+        "index": 0,
+        "extern_crate_name": "a",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/b#0.2.3-rc.1",
+      "target": {
+       "kind": [
+        "bin"
+       ],
+       "crate_types": [
+        "bin"
+       ],
+       "name": "b",
+       "src_path": "/w/b/src/main.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": false,
+       "test": true
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "check",
+      "features": [],
+      "dependencies": [
+       {
+        "index": 0,
+        "extern_crate_name": "a",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       },
+       {
+        "index": 3,
+        "extern_crate_name": "b",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     }
+    ],
+    "roots": [
+     3,
+     4
+    ]
+   },
+   "graph": {
+    "version": 1,
+    "workspaceRoot": "/w",
+    "units": [
+     {
+      "id": "a-02c49842fe05aa3768c0",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/build.rs",
+      "name": "build-script-build",
+      "kind": "build-script",
+      "operation": "build",
+      "platform": null,
+      "roles": [
+       "host"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 0,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "3c929ddb123be5f3a3eab6590494f15b95affc66b830dbe0c9d13cf5765a5225",
+      "compilationDigest": "44fe623e99717b9645bc2f5d26b0385699fc26a0ea77d45cff3e3c4587262efa",
+      "planningDigest": "44fe623e99717b9645bc2f5d26b0385699fc26a0ea77d45cff3e3c4587262efa",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=0",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for build-script:build"
+      }
+     },
+     {
+      "id": "a-dc617ea8e35d4a7a6fc8",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/build.rs",
+      "name": "build-script-build",
+      "kind": "build-script-run",
+      "operation": "run-custom-build",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": null,
+       "debug_assertions": true,
+       "overflow_checks": false,
+       "rpath": false,
+       "incremental": false,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "83b8661372efdd11cdec5f92e253f208a242b2f86c30efdf2c1d1cfa5757d9c8",
+      "compilationDigest": "8bb0b176d0d9d71a7bdacc766ccbb26857abfe23b5a7b308b26dc9a4f6c387bc",
+      "planningDigest": "8bb0b176d0d9d71a7bdacc766ccbb26857abfe23b5a7b308b26dc9a4f6c387bc",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=false"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "unit": "a-02c49842fe05aa3768c0",
+        "externName": "build_script_build",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for build-script-run:run-custom-build"
+      }
+     },
+     {
+      "id": "a-ed37d2085d2f2b50ad33",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/src/lib.rs",
+      "name": "a",
+      "kind": "library",
+      "operation": "check",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "7635018068f6e22977da987e80df9cfdf2fc36b2de8f80f5b06cdc8d0a8aafde",
+      "compilationDigest": "d82551219264b3b44990ed59130c8e9d0e565eefcf1503b4938f9c0d8d137c3b",
+      "planningDigest": "d82551219264b3b44990ed59130c8e9d0e565eefcf1503b4938f9c0d8d137c3b",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "unit": "a-dc617ea8e35d4a7a6fc8",
+        "externName": "build_script_build",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for library:check"
+      }
+     },
+     {
+      "id": "b-eec0f5721e14ba7f0ff9",
+      "packageId": "path+file:///w/b#0.2.3-rc.1",
+      "packageName": "b",
+      "packageVersion": "0.2.3-rc.1",
+      "edition": "2021",
+      "manifest": "/w/b/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "b/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/b/src/lib.rs",
+      "name": "b",
+      "kind": "library",
+      "operation": "check",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "7635018068f6e22977da987e80df9cfdf2fc36b2de8f80f5b06cdc8d0a8aafde",
+      "compilationDigest": "893d8ff3864b9cf9d34e70a2855ddc650a7c93c6018a6793a6b246f086c644af",
+      "planningDigest": "893d8ff3864b9cf9d34e70a2855ddc650a7c93c6018a6793a6b246f086c644af",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [],
+      "dependencies": [
+       {
+        "unit": "a-ed37d2085d2f2b50ad33",
+        "externName": "a",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for library:check"
+      }
+     },
+     {
+      "id": "b-f0bcbaa144d79b8f305a",
+      "packageId": "path+file:///w/b#0.2.3-rc.1",
+      "packageName": "b",
+      "packageVersion": "0.2.3-rc.1",
+      "edition": "2021",
+      "manifest": "/w/b/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "b/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/b/src/main.rs",
+      "name": "b",
+      "kind": "binary",
+      "operation": "check",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "7635018068f6e22977da987e80df9cfdf2fc36b2de8f80f5b06cdc8d0a8aafde",
+      "compilationDigest": "38d7ec2dfb7c30699a3c40872f89d494b03eedc29841b984d43063b9fda40ac7",
+      "planningDigest": "38d7ec2dfb7c30699a3c40872f89d494b03eedc29841b984d43063b9fda40ac7",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [],
+      "dependencies": [
+       {
+        "unit": "a-ed37d2085d2f2b50ad33",
+        "externName": "a",
+        "public": false,
+        "noprelude": false
+       },
+       {
+        "unit": "b-eec0f5721e14ba7f0ff9",
+        "externName": "b",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for binary:check"
+      }
+     }
+    ],
+    "roots": [
+     "b-eec0f5721e14ba7f0ff9",
+     "b-f0bcbaa144d79b8f305a"
+    ]
+   }
+  },
+  "build": {
+   "args": [
+    "build",
+    "--workspace"
+   ],
+   "units": {
+    "version": 1,
+    "units": [
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "a",
+       "src_path": "/w/a/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "build",
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "index": 2,
+        "extern_crate_name": "build_script_build",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "custom-build"
+       ],
+       "crate_types": [
+        "bin"
+       ],
+       "name": "build-script-build",
+       "src_path": "/w/a/build.rs",
+       "edition": "2021",
+       "doc": false,
+       "doctest": false,
+       "test": false
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 0,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "build",
+      "features": [
+       "extra"
+      ],
+      "dependencies": []
+     },
+     {
+      "pkg_id": "path+file:///w/a#0.1.0",
+      "target": {
+       "kind": [
+        "custom-build"
+       ],
+       "crate_types": [
+        "bin"
+       ],
+       "name": "build-script-build",
+       "src_path": "/w/a/build.rs",
+       "edition": "2021",
+       "doc": false,
+       "doctest": false,
+       "test": false
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": null,
+       "debug_assertions": true,
+       "overflow_checks": false,
+       "rpath": false,
+       "incremental": false,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "run-custom-build",
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "index": 1,
+        "extern_crate_name": "build_script_build",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/b#0.2.3-rc.1",
+      "target": {
+       "kind": [
+        "lib"
+       ],
+       "crate_types": [
+        "lib"
+       ],
+       "name": "b",
+       "src_path": "/w/b/src/lib.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": true,
+       "test": true
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "build",
+      "features": [],
+      "dependencies": [
+       {
+        "index": 0,
+        "extern_crate_name": "a",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     },
+     {
+      "pkg_id": "path+file:///w/b#0.2.3-rc.1",
+      "target": {
+       "kind": [
+        "bin"
+       ],
+       "crate_types": [
+        "bin"
+       ],
+       "name": "b",
+       "src_path": "/w/b/src/main.rs",
+       "edition": "2021",
+       "doc": true,
+       "doctest": false,
+       "test": true
+      },
+      "profile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "platform": null,
+      "mode": "build",
+      "features": [],
+      "dependencies": [
+       {
+        "index": 0,
+        "extern_crate_name": "a",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       },
+       {
+        "index": 3,
+        "extern_crate_name": "b",
+        "public": false,
+        "noprelude": false,
+        "nounused": false
+       }
+      ]
+     }
+    ],
+    "roots": [
+     0,
+     3,
+     4
+    ]
+   },
+   "graph": {
+    "version": 1,
+    "workspaceRoot": "/w",
+    "units": [
+     {
+      "id": "a-02c49842fe05aa3768c0",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/build.rs",
+      "name": "build-script-build",
+      "kind": "build-script",
+      "operation": "build",
+      "platform": null,
+      "roles": [
+       "host"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 0,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "3c929ddb123be5f3a3eab6590494f15b95affc66b830dbe0c9d13cf5765a5225",
+      "compilationDigest": "44fe623e99717b9645bc2f5d26b0385699fc26a0ea77d45cff3e3c4587262efa",
+      "planningDigest": "44fe623e99717b9645bc2f5d26b0385699fc26a0ea77d45cff3e3c4587262efa",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=0",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for build-script:build"
+      }
+     },
+     {
+      "id": "a-dc617ea8e35d4a7a6fc8",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/build.rs",
+      "name": "build-script-build",
+      "kind": "build-script-run",
+      "operation": "run-custom-build",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": null,
+       "debug_assertions": true,
+       "overflow_checks": false,
+       "rpath": false,
+       "incremental": false,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "83b8661372efdd11cdec5f92e253f208a242b2f86c30efdf2c1d1cfa5757d9c8",
+      "compilationDigest": "8bb0b176d0d9d71a7bdacc766ccbb26857abfe23b5a7b308b26dc9a4f6c387bc",
+      "planningDigest": "8bb0b176d0d9d71a7bdacc766ccbb26857abfe23b5a7b308b26dc9a4f6c387bc",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=false"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "unit": "a-02c49842fe05aa3768c0",
+        "externName": "build_script_build",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for build-script-run:run-custom-build"
+      }
+     },
+     {
+      "id": "a-efc5b03ac9d262747f0f",
+      "packageId": "path+file:///w/a#0.1.0",
+      "packageName": "a",
+      "packageVersion": "0.1.0",
+      "edition": "2021",
+      "manifest": "/w/a/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "a/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/a/src/lib.rs",
+      "name": "a",
+      "kind": "library",
+      "operation": "build",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "7635018068f6e22977da987e80df9cfdf2fc36b2de8f80f5b06cdc8d0a8aafde",
+      "compilationDigest": "7c9c65db403db2b9cbfe7f3c5809820827ca3f37e30c777dc89b369a2e8cf937",
+      "planningDigest": "7c9c65db403db2b9cbfe7f3c5809820827ca3f37e30c777dc89b369a2e8cf937",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [
+       "extra"
+      ],
+      "dependencies": [
+       {
+        "unit": "a-dc617ea8e35d4a7a6fc8",
+        "externName": "build_script_build",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "supported",
+       "reason": null
+      }
+     },
+     {
+      "id": "b-2708358ade5326d64642",
+      "packageId": "path+file:///w/b#0.2.3-rc.1",
+      "packageName": "b",
+      "packageVersion": "0.2.3-rc.1",
+      "edition": "2021",
+      "manifest": "/w/b/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "b/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/b/src/main.rs",
+      "name": "b",
+      "kind": "binary",
+      "operation": "build",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "7635018068f6e22977da987e80df9cfdf2fc36b2de8f80f5b06cdc8d0a8aafde",
+      "compilationDigest": "171401ee1dd10af1a975c6714f0195e569e5eeb1ebe2d1ff1b9aba02096acedb",
+      "planningDigest": "171401ee1dd10af1a975c6714f0195e569e5eeb1ebe2d1ff1b9aba02096acedb",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [],
+      "dependencies": [
+       {
+        "unit": "a-efc5b03ac9d262747f0f",
+        "externName": "a",
+        "public": false,
+        "noprelude": false
+       },
+       {
+        "unit": "b-7b3b02c9238698199ec0",
+        "externName": "b",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "unsupported",
+       "reason": "Compiler adapter not authored for binary:build"
+      }
+     },
+     {
+      "id": "b-7b3b02c9238698199ec0",
+      "packageId": "path+file:///w/b#0.2.3-rc.1",
+      "packageName": "b",
+      "packageVersion": "0.2.3-rc.1",
+      "edition": "2021",
+      "manifest": "/w/b/Cargo.toml",
+      "sourceRoot": null,
+      "provenance": {
+       "kind": "workspace",
+       "identity": "b/Cargo.toml"
+      },
+      "sourceInputs": [],
+      "compilerCfg": null,
+      "compiler": null,
+      "entry": "/w/b/src/lib.rs",
+      "name": "b",
+      "kind": "library",
+      "operation": "build",
+      "platform": null,
+      "roles": [
+       "target"
+      ],
+      "profileName": "dev",
+      "compilerProfile": {
+       "name": "dev",
+       "opt_level": "0",
+       "lto": "false",
+       "codegen_backend": null,
+       "codegen_units": null,
+       "debuginfo": 2,
+       "split_debuginfo": "unpacked",
+       "debug_assertions": true,
+       "overflow_checks": true,
+       "rpath": false,
+       "incremental": true,
+       "panic": "unwind",
+       "strip": {
+        "deferred": "None"
+       }
+      },
+      "profileDigest": "7635018068f6e22977da987e80df9cfdf2fc36b2de8f80f5b06cdc8d0a8aafde",
+      "compilationDigest": "13e8dbafda90a33fab61d98669e650b8a6b529f71a47141c4c8d1f938000601e",
+      "planningDigest": "13e8dbafda90a33fab61d98669e650b8a6b529f71a47141c4c8d1f938000601e",
+      "compilerEnvironment": null,
+      "configurationDigest": null,
+      "compilerFlags": [],
+      "compilerArguments": [
+       "--edition=2021",
+       "-Copt-level=0",
+       "-Cpanic=unwind",
+       "-Cdebuginfo=2",
+       "-Cdebug-assertions=true",
+       "-Coverflow-checks=true"
+      ],
+      "features": [],
+      "dependencies": [
+       {
+        "unit": "a-efc5b03ac9d262747f0f",
+        "externName": "a",
+        "public": false,
+        "noprelude": false
+       }
+      ],
+      "boundary": null,
+      "support": {
+       "kind": "supported",
+       "reason": null
+      }
+     }
+    ],
+    "roots": [
+     "a-efc5b03ac9d262747f0f",
+     "b-2708358ade5326d64642",
+     "b-7b3b02c9238698199ec0"
+    ]
+   }
+  }
+ }
+}

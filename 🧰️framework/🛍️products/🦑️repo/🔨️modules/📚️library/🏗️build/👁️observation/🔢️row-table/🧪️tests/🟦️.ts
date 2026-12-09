@@ -145,6 +145,6 @@ test("graph authority stores shared semantic observations once and retains root 
  expect(JSON.parse(encodeAuthorityObservationsV1(result,10240))).toEqual(indexed);
  const scale=Array(4096).fill(result[0]);
  expect(encodeAuthorityObservationsV1(scale,16384).length).toBeLessThan(JSON.stringify(scale).length/100);
- expect(()=>encodeAuthorityObservationsV1(result,128)).toThrow("finite observation limit");
- for(const bad of fixture.invalid)expect(()=>decodeAuthorityObservationsV1(bad,authoritySchema.definitions.ObservationKind.enum)).toThrow("indexed authority observations");
+ expect(()=>encodeAuthorityObservationsV1(result,128)).toThrow("build-graph-authority-exceeds-its-finite-observation");
+ for(const bad of fixture.invalid)expect(()=>decodeAuthorityObservationsV1(bad,authoritySchema.definitions.ObservationKind.enum)).toThrow("closed-indexed-authority-observations-required");
 });

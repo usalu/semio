@@ -346,7 +346,7 @@ export function withNativePreparation(project, workspaceRoot, contracts, cache =
     if (projectsByRoot.size && target.inputs?.some((input) => input === "^nativeSources" || input === "^nativeTestSources")) {
       const dependencies = nativeDependencyRoots(nativeRoot, workspaceRoot, tests, cache, closures).filter((root) => root !== nativeRoot).map((root) => {
         const owner = projectsByRoot.get(root);
-        if (!owner){const error=new Error(`Native dependency has no build project owner: ${root} (required by ${project.name}:${name}; candidates=${projectsByRoot.size})`);error.code="BUILD_SOURCE_AUTHORITY";throw error;}
+        if (!owner){const error=refuseBuildV1("invalid","graph.native-dependency-has-no-build-project-owner",{root:String(root),name:String(project.name),name2:String(name),size:String(projectsByRoot.size)});error.code="BUILD_SOURCE_AUTHORITY";throw error;}
         return owner;
       }).sort();
       target.inputs = target.inputs.flatMap((input) => input === "^nativeSources" || input === "^nativeTestSources" ? interfaceDependencyInputV1(name, target, input, dependencies) : [input]);

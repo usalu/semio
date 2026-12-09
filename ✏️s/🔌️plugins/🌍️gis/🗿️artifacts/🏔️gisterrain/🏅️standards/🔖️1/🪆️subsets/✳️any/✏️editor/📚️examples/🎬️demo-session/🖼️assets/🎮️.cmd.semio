@@ -1,2 +1,12 @@
 semio gis.3d.cmd v1
+# Demo session: load the demo terrain, exaggerate its relief, pin Zurich and cut contour lines
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  setExaggeration exaggeration=2.5
+  addOverlayPosition id=pin-zurich longitude=8.5417 latitude=47.3769 label=Zurich
+  generateTerrainContours intervalMetres=50
+]
+actor=example
+started="0"

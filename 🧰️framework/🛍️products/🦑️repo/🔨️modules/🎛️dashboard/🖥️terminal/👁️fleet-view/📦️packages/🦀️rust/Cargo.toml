@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-dashboard-terminal-fleet-view"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "repo dashboard terminal Fleet window view: the pure overview and drill-down text of one snapshot"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-dashboard-terminal-fleet-view"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+dashboard_fleet = { path = "../../../../📊️fleet/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-fleet" }
+dashboard_labels = { path = "../../../🌐️labels/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-labels" }
+dashboard_wire = { path = "../../../../🌀️daemon/🧵️wire/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-wire" }
+semio-ui-tui-charts = { path = "../../../../../../../../🔨️modules/🖱️ui/⌨️tui/📈️charts/📦️packages/🦀️rust" }
+semio-ui-tui-core = { path = "../../../../../../../../🔨️modules/🖱️ui/⌨️tui/🧱️cell-model/📦️packages/🦀️rust" }
+ui_locale = { path = "../../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust", package = "semio-ui-locale" }

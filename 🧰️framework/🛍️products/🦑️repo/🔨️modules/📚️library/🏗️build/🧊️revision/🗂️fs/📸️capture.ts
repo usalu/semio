@@ -6,6 +6,7 @@ import {sealEntriesV1,type PinnedRevisionV1} from "../📌️pin/🟦️.ts";
 import {REVISION_POLICY_V1,revisionErrorV1,type InputManifestV1,type ManifestEntryV1,type RevisionV1} from "../🧬️schema/🟦️.ts";
 import {importCapturedModuleV1} from "./🧩️module-loader.ts";
 import type {ReadFsV1} from "./🟦️.ts";
+import {createFootprintV1,failureFingerprintV1,listingFingerprintV1,realFingerprintV1,statFingerprintV1,type FootprintKindV1,type FootprintRowV1} from "../🦶️footprint/🟦️.ts";
 
 /** 🧩️ The captured port with the loader of its plan: `importModule` loads a workspace module and its imports through the capture. */
 export type CapturingFsV1=ReadFsV1&Readonly<{importModule(path:string):Promise<unknown>}>;
@@ -17,7 +18,7 @@ const livePassThrough=(inner:string):boolean=>inner.split("/").some(part=>part==
 const failure=(code:string,path:string,message:string):Error=>Object.assign(new Error(message),{code,errno:-2,syscall:"stat",path});
 
 /** 📸️ The result of a capture: the pin of the plan and what it saw. */
-export type CapturedPlanV1<T>=Readonly<{result:T;pinned:PinnedRevisionV1;probes:number;unstaged:readonly string[]}>;
+export type CapturedPlanV1<T>=Readonly<{result:T;pinned:PinnedRevisionV1;probes:number;unstaged:readonly string[];footprint:readonly FootprintRowV1[]}>;
 
 /**
  * 📸️ A read-through `node:fs` port for one plan: the first read of a workspace file stages its bytes into the host store and every later read of the plan answers the staged bytes, every stat, listing and realpath keeps the answer of its first probe (a missing path stays missing), so the plan sees one consistent snapshot whatever other agents edit meanwhile. Dependency, VCS, cache and build directories (`node_modules`, `.git`, `.cache`, `target`) and files above the byte limit are read live. `seal` turns exactly the files the plan read into a pinned revision.
@@ -25,7 +26,7 @@ export type CapturedPlanV1<T>=Readonly<{result:T;pinned:PinnedRevisionV1;probes:
  */
 export function createCapturingFsV1(options:{cas:CasStoreV1;root:string;fallback?:ReadFsV1;passThrough?(relativePath:string):boolean;limits?:typeof CAPTURE_POLICY_V1}){
  const {cas}=options,live=options.fallback??nodeFs,root=resolve(options.root),limits=options.limits??CAPTURE_POLICY_V1,through=options.passThrough??livePassThrough;
- const files=new Map<string,ManifestEntryV1|{absent:string}>(),probes=new Map<string,{value:unknown}|{error:{code:string;message:string}}>(),unstaged=new Set<string>();
+ const footprint=createFootprintV1(),files=new Map<string,ManifestEntryV1|{absent:string}>(),probes=new Map<string,{value:unknown}|{error:{code:string;message:string}}>(),unstaged=new Set<string>();
  const inside=(path:unknown):string|undefined=>{
   if(typeof path!=="string")return undefined;
   const inner=relative(root,resolve(isAbsolute(path)?path:join(process.cwd(),path)));
@@ -49,9 +50,11 @@ export function createCapturingFsV1(options:{cas:CasStoreV1;root:string;fallback
   const known=probes.get(key);
   if(known!==undefined){if("error" in known)throw failure(known.error.code,path,known.error.message);return copy(known.value as T);}
   if(probes.size>=limits.maximumProbes)throw revisionErrorV1("too-many-paths",{count:probes.size,limit:limits.maximumProbes});
-  try{const value=compute();probes.set(key,{value});return copy(value);}
-  catch(error){const code=(error as {code?:string}).code;if(code==="ENOENT"||code==="ENOTDIR"){probes.set(key,{error:{code,message:(error as Error).message}});}throw error;}
+  const [kind,inner,options]=key.split("\0") as [FootprintKindV1,string,string|undefined];
+  try{const value=compute();probes.set(key,{value});footprint.record(kind,inner,options??"",fingerprintOf(kind,value));return copy(value);}
+  catch(error){const code=(error as {code?:string}).code;if(code==="ENOENT"||code==="ENOTDIR"){probes.set(key,{error:{code,message:(error as Error).message}});footprint.record(kind,inner,options??"",failureFingerprintV1(error));}throw error;}
  };
+ const fingerprintOf=(kind:FootprintKindV1,value:unknown):string=>kind==="exists"?(value?"1":"0"):kind==="readdir"?listingFingerprintV1(value as never):kind==="real"?realFingerprintV1(String(value),root):statFingerprintV1(value as never);
  const optionsKey=(value:unknown):string=>value===undefined?"":JSON.stringify(value);
  const port={
   statSync:((path:string,opts?:unknown)=>{const inner=inside(path);return inner===undefined?(live.statSync as any)(path,opts):probe("stat\0"+inner+"\0"+optionsKey(opts),path,()=>(live.statSync as any)(path,opts));}) as unknown as ReadFsV1["statSync"],
@@ -68,15 +71,16 @@ export function createCapturingFsV1(options:{cas:CasStoreV1;root:string;fallback
     if("absent" in known)throw failure(known.absent,path,`${known.absent}: no such file or directory, open '${path}'`);
     return give(nodeFs.readFileSync(cas.objectPath(known.digest)));
    }
-   let bytes:Buffer;
-   try{bytes=live.readFileSync(path) as Buffer;}
-   catch(error){const code=(error as {code?:string}).code;if(code==="ENOENT"||code==="ENOTDIR"){files.set(inner,{absent:code});}throw error;}
-   if(bytes.byteLength>limits.maximumFileBytes){unstaged.add(inner);return give(bytes);}
+   let bytes:Buffer,before:string;
+   try{before=statFingerprintV1(live.statSync(path) as never);bytes=live.readFileSync(path) as Buffer;}
+   catch(error){const code=(error as {code?:string}).code;if(code==="ENOENT"||code==="ENOTDIR"){files.set(inner,{absent:code});footprint.record("file",inner,"",failureFingerprintV1(error));}throw error;}
+   if(bytes.byteLength>limits.maximumFileBytes){unstaged.add(inner);footprint.record("file",inner,"",before);return give(bytes);}
    if(files.size>=limits.maximumFiles)throw revisionErrorV1("too-many-paths",{count:files.size,limit:limits.maximumFiles});
    let mode:ManifestEntryV1["mode"]="file";
    try{if(process.platform!=="win32"&&(Number(live.statSync(path).mode)&0o111)!==0)mode="executable";}catch{}
    const stored=stage(bytes);
    files.set(inner,{path:inner,mode,digest:stored.hash,size:stored.size});
+   footprint.record("file",inner,"",before);
    return give(bytes);
   }) as unknown as ReadFsV1["readFileSync"],
   realpathSync:undefined as unknown as ReadFsV1["realpathSync"],
@@ -91,6 +95,6 @@ export function createCapturingFsV1(options:{cas:CasStoreV1;root:string;fallback
    const entries=[...files.values()].filter((row):row is ManifestEntryV1=>"digest" in row),absent=[...files].filter(([,row])=>"absent" in row).map(([path])=>path);
    return sealEntriesV1({cas,entries,absent,...seal});
   },
-  stats:()=>Object.freeze({files:files.size,probes:probes.size,unstaged:[...unstaged].sort()}),
+  stats:()=>Object.freeze({files:files.size,probes:probes.size,unstaged:[...unstaged].sort(),footprint:footprint.rows()}),
  });
 }

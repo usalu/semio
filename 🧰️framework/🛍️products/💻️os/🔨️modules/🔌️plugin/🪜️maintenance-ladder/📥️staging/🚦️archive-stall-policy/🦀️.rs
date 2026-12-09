@@ -9,6 +9,10 @@ pub const DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS:usize=16;
 #[doc(hidden)]
 pub const DOCUMENT_ARCHIVE_WAIT_CEILING_US:u64=30_000_000;
 
+/// 🔢️ How many consecutive host status polls may observe an unchanged `completed` before the load stalls, whatever the wall clock says: a slow host (one poll per several seconds) reaches this ceiling deterministically instead of waiting out the wall time. Declared first in `🔣️.json` (`ceilings.waitPolls`).
+#[doc(hidden)]
+pub const DOCUMENT_ARCHIVE_WAIT_CEILING_POLLS:u64=64;
+
 /// 🚦️ What the archive gate does with one visited maintenance unit while a load is pending.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum ArchiveGate{Run,Starved,Deferred}
@@ -45,6 +49,9 @@ pub fn archive_wait_owner(phase:ActiveDocumentArchiveLoadPhase,awaits_host:bool)
     }
 }
 
+/// 🔢️ Whether the poll count has reached its ceiling.
+pub fn archive_polls_expired(polls:u64)->bool{polls>=DOCUMENT_ARCHIVE_WAIT_CEILING_POLLS}
+
 /// 🗣️ The cause a funded stall reports: it names the owner and says when the stall is guest-internal.
 pub fn archive_wait_cause(owner:ArchiveWaitOwner)->&'static str{
     match owner{
@@ -60,11 +67,11 @@ pub fn archive_starved_cause(axis:&str)->String{format!("its archive unit stayed
 
 /// 🔬️ What one observed turn of a stalled load measured.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub struct ArchiveStallObservation{pub waited_us:u64,pub axis:Option<&'static str>,pub expired:bool}
+pub struct ArchiveStallObservation{pub waited_us:u64,pub polls:u64,pub axis:Option<&'static str>,pub expired:bool}
 
 /// 🛡️ The stall witness of the maintenance ladder: every turn that ends with a pending load and no archive progress observes it, so no exit path can spin without arming the ceiling. The host's status polls observe the same ceiling keyed on the load's completed count, so a load whose ladder turns are never armed still ends as a fault. A missing clock falls back to the monotone observation counter of `StallWait`.
 #[derive(Clone,Copy,Debug,Default)]
-pub struct ArchiveStallTracker{wait:StallWait<()>,poll:StallWait<u64>,axis:Option<&'static str>}
+pub struct ArchiveStallTracker{wait:StallWait<()>,poll:StallWait<u64>,polled:Option<(u64,u64)>,axis:Option<&'static str>}
 
 impl ArchiveStallTracker{
     /// 🔄️ Starts a ladder pass: the starved axis is named again by whatever starves in it.
@@ -75,17 +82,20 @@ impl ArchiveStallTracker{
     pub fn axis(&self)->Option<&'static str>{self.axis}
     /// ✅️ Archive progress restarts the wait.
     pub fn clear(&mut self){self.wait.clear()}
-    /// 👁️ A status poll that saw a live load at `completed` operations done; it expires when `completed` stayed unchanged for the ceiling, whether or not any ladder turn ran.
-    pub fn observe_poll(&mut self,now_us:Option<u64>,completed:u64)->ArchiveStallObservation{
+    /// 👁️ A status poll that saw a load at `completed` operations done; it expires when `completed` stayed unchanged for the wall ceiling or for the poll-count ceiling, whichever is reached first, whether or not any ladder turn ran. A load that is no longer `live` already carries its fault or cancel and only retires what it held: it restarts both waits and never expires again, so its fault is raised once.
+    pub fn observe_poll(&mut self,now_us:Option<u64>,completed:u64,live:bool)->ArchiveStallObservation{
+        if !live{self.clear_poll();return ArchiveStallObservation{waited_us:0,polls:0,axis:self.axis,expired:false}}
         let waited_us=self.poll.observe(now_us,completed);
-        ArchiveStallObservation{waited_us,axis:self.axis,expired:archive_wait_expired(waited_us)}
+        let polls=match self.polled{Some((seen,polls))if seen==completed=>polls.saturating_add(1),_=>0};
+        self.polled=Some((completed,polls));
+        ArchiveStallObservation{waited_us,polls,axis:self.axis,expired:archive_wait_expired(waited_us)||archive_polls_expired(polls)}
     }
-    /// ✅️ A terminal load restarts the poll wait.
-    pub fn clear_poll(&mut self){self.poll.clear()}
+    /// ✅️ A terminal load restarts the poll wait and the poll count.
+    pub fn clear_poll(&mut self){self.poll.clear();self.polled=None}
     /// 👁️ Counts one more stalled turn.
     pub fn observe(&mut self,now_us:Option<u64>)->ArchiveStallObservation{
         let waited_us=self.wait.observe(now_us,());
-        ArchiveStallObservation{waited_us,axis:self.axis,expired:archive_wait_expired(waited_us)}
+        ArchiveStallObservation{waited_us,polls:0,axis:self.axis,expired:archive_wait_expired(waited_us)}
     }
 }
 
@@ -136,7 +146,7 @@ mod archive_stall_policy_laws{
                 for _ in 0..turn["repeat"].as_u64().unwrap_or(1){
                     if let Some(completed)=turn["pollCompleted"].as_u64(){
                         observed+=1;
-                        let seen=tracker.observe_poll(turn["nowUs"].as_u64(),completed);
+                        let seen=tracker.observe_poll(turn["nowUs"].as_u64(),completed,turn["live"].as_bool().unwrap_or(true));
                         if seen.expired{fault=Some(seen);break 'turns}
                         continue
                     }
@@ -151,6 +161,10 @@ mod archive_stall_policy_laws{
             let fault=fault.unwrap_or_else(||panic!("{id}: the stall never became a fault"));
             assert_eq!(fault.axis,scenario["expectAxis"].as_str(),"{id}");
             assert_eq!(observed,scenario["expectObservation"].as_u64().unwrap(),"{id}");
+            if scenario["expectBy"].as_str()==Some("polls"){
+                assert!(fault.polls>=DOCUMENT_ARCHIVE_WAIT_CEILING_POLLS&&fault.waited_us<DOCUMENT_ARCHIVE_WAIT_CEILING_US,"{id}: {fault:?}");
+                continue
+            }
             assert!(fault.waited_us>=DOCUMENT_ARCHIVE_WAIT_CEILING_US&&fault.waited_us<DOCUMENT_ARCHIVE_WAIT_CEILING_US+scenario["slackUs"].as_u64().unwrap(),"{id}: {fault:?}");
         }
         for scenario in cases()["holds"].as_array().expect("holds"){
@@ -159,7 +173,7 @@ mod archive_stall_policy_laws{
             for turn in scenario["turns"].as_array().unwrap(){
                 for _ in 0..turn["repeat"].as_u64().unwrap_or(1){
                     if let Some(completed)=turn["pollCompleted"].as_u64(){
-                        assert!(!tracker.observe_poll(turn["nowUs"].as_u64(),completed).expired,"{id}");
+                        assert!(!tracker.observe_poll(turn["nowUs"].as_u64(),completed,turn["live"].as_bool().unwrap_or(true)).expired,"{id}");
                         continue
                     }
                     tracker.begin_pass();
@@ -196,6 +210,22 @@ mod archive_stall_policy_laws{
             assert!(pass<=row["maximumPasses"].as_u64().unwrap() as usize,"{id}: reached after {pass} passes");
         }
         assert!(ladder_visits_position(false,0)&&!ladder_visits_position(true,FIXED_PRIORITY_POSITIONS-1)&&ladder_visits_position(true,FIXED_PRIORITY_POSITIONS));
+    }
+
+    #[test]
+    fn the_ceilings_are_the_declared_ones_and_a_slow_host_reaches_the_poll_ceiling(){
+        let ceilings=&cases()["ceilings"];
+        assert_eq!(DOCUMENT_ARCHIVE_WAIT_CEILING_US,ceilings["waitUs"].as_u64().unwrap());
+        assert_eq!(DOCUMENT_ARCHIVE_WAIT_CEILING_POLLS,ceilings["waitPolls"].as_u64().unwrap());
+        let mut tracker=ArchiveStallTracker::default();
+        for poll in 1..DOCUMENT_ARCHIVE_WAIT_CEILING_POLLS{assert!(!tracker.observe_poll(Some(1),7,true).expired,"poll {poll}")}
+        assert!(!tracker.observe_poll(Some(1),8,true).expired,"a changed `completed` restarts the count");
+        for _ in 1..DOCUMENT_ARCHIVE_WAIT_CEILING_POLLS{assert!(!tracker.observe_poll(Some(1),8,true).expired)}
+        assert!(tracker.observe_poll(Some(1),8,true).expired);
+        tracker.clear_poll();
+        assert!(!tracker.observe_poll(Some(1),8,true).expired&&tracker.observe_poll(Some(1),8,true).polls==1);
+        for _ in 0..2*DOCUMENT_ARCHIVE_WAIT_CEILING_POLLS{assert!(!tracker.observe_poll(Some(1),8,false).expired,"a faulted load is not stalled again")}
+        assert!(!tracker.observe_poll(Some(1),8,true).expired,"the faulted wait restarted the count");
     }
 
     #[test]

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-land-status",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m04",
+ "atMs": 1796738461023,
+ "digest": "046ab6fd9e128f7c",
+ "firstError": {
+  "code": "E0603",
+  "target": "lib:semio_framework_repo_land_status",
+  "message": "function `directory` is private",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📋️status/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs",
+  "line": 11
+ }
+}

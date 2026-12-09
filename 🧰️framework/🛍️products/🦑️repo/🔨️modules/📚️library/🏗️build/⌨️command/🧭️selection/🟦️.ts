@@ -1,4 +1,5 @@
 import{fileURLToPath}from"node:url";
+import{relative}from"node:path";
 import{parseBuildInvocationV1,buildInvocationRequestsHelpV1}from"../../🧭️invocation/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import {pinnedGraphQueryV1,sealedCurrentReadV1} from "../../🕸️graph/🚦️current/🟦️.ts";
@@ -27,6 +28,11 @@ function selection(args: readonly string[], environment: Readonly<Record<string,
 function readsGraph({kind, verb}: ReturnType<typeof selection>): boolean {
  const policy = schema.properties.graph.const;
  return policy.kinds.includes(kind) && !policy.freeVerbs.includes(verb);
+}
+
+/** 🔑️ Names a kernel entry by its path below the repository root that owns this module, so the door that pins it and the command that looks it up agree whether the command runs on the live tree or on a snapshot of it. */
+export function repositoryCommandKernelKeyV1(entry: string): string {
+ return relative(fileURLToPath(new URL("../".repeat(8), import.meta.url)), entry).split("\\").join("/");
 }
 
 /** 🧭️ Selects the captured build implementation before opening its import graph. */

@@ -1,6 +1,6 @@
 {
   "schema": "row-filter",
-  "oracle": "plain substring scan per lowercase token",
+  "oracle": "plain substring scan per lowercase token, answered by fast-check properties over ICU lowercase",
   "labels": [
     "dev / 🧰️framework / 🖥️platform / puzzle3d",
     "build / 🧰️framework / ⌨️tui / test",
@@ -14,19 +14,264 @@
     "bench / ⌨️tui / Αθήνα"
   ],
   "queries": [
-    { "query": "", "rows": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] },
-    { "query": "dev", "rows": [0, 3, 7, 8] },
-    { "query": "DEV", "rows": [0, 3, 7, 8] },
-    { "query": "dev tui", "rows": [] },
-    { "query": "tui dev", "rows": [] },
-    { "query": "überblick", "rows": [6] },
-    { "query": "ÜBER", "rows": [6, 7] },
-    { "query": "🧰", "rows": [0, 1, 2, 3, 8] },
-    { "query": "framework tui", "rows": [1, 2] },
-    { "query": "dashboard repo", "rows": [4, 5] },
-    { "query": "αθήνα", "rows": [9] },
-    { "query": "nothing", "rows": [] },
-    { "query": "dev  dev", "rows": [0, 3, 7, 8] },
-    { "query": "dev de", "rows": [0, 3, 7, 8] }
-  ]
+    {
+      "query": "",
+      "rows": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "query": "dev",
+      "rows": [
+        0,
+        3,
+        7,
+        8
+      ]
+    },
+    {
+      "query": "DEV",
+      "rows": [
+        0,
+        3,
+        7,
+        8
+      ]
+    },
+    {
+      "query": "dev tui",
+      "rows": []
+    },
+    {
+      "query": "tui dev",
+      "rows": []
+    },
+    {
+      "query": "überblick",
+      "rows": [
+        6
+      ]
+    },
+    {
+      "query": "ÜBER",
+      "rows": [
+        6,
+        7
+      ]
+    },
+    {
+      "query": "🧰",
+      "rows": [
+        0,
+        1,
+        2,
+        3,
+        8
+      ]
+    },
+    {
+      "query": "framework tui",
+      "rows": [
+        1,
+        2
+      ]
+    },
+    {
+      "query": "dashboard repo",
+      "rows": [
+        4,
+        5
+      ]
+    },
+    {
+      "query": "αθήνα",
+      "rows": [
+        9
+      ]
+    },
+    {
+      "query": "nothing",
+      "rows": []
+    },
+    {
+      "query": "dev  dev",
+      "rows": [
+        0,
+        3,
+        7,
+        8
+      ]
+    },
+    {
+      "query": "dev de",
+      "rows": [
+        0,
+        3,
+        7,
+        8
+      ]
+    }
+  ],
+  "generator": {
+    "verbs": [
+      "dev",
+      "build",
+      "test",
+      "check",
+      "serve",
+      "bench",
+      "lint",
+      "format"
+    ],
+    "owners": [
+      "🧰️framework",
+      "🔨️modules",
+      "🖱️ui",
+      "⌨️tui",
+      "🛍️products",
+      "🦑️repo"
+    ],
+    "projects": 997,
+    "targets": 31,
+    "ownerEvery": 8,
+    "pattern": "{verb} / {owner} / project{n % projects} / target{n % targets}"
+  },
+  "random": {
+    "labels": 3000,
+    "queries": 600,
+    "seed": 2654435769,
+    "words": [
+      "dev",
+      "puz",
+      "project1",
+      "target3",
+      "ui",
+      "tui",
+      "🧰",
+      "framework",
+      "/",
+      "x",
+      "Build",
+      "ZZ",
+      "e",
+      "t3",
+      "repo"
+    ],
+    "maxTokens": 3
+  },
+  "typing": {
+    "rows": 50000,
+    "extending": [
+      "d",
+      "de",
+      "dev",
+      "dev ",
+      "dev /",
+      "dev / 🖱",
+      "dev / 🖱️ui",
+      "dev / 🖱️ui project4"
+    ],
+    "long": "dev / 🧰️framework / project1 / target1",
+    "historyWindow": 10,
+    "fast": "dev project2 target1",
+    "budgetMs": {
+      "debug": 250,
+      "release": 5
+    },
+    "filtered": {
+      "query": "build",
+      "count": 6250,
+      "selectedOption": 1,
+      "scannedBelow": 100000
+    }
+  },
+  "vectors": {
+    "viewport-follows-selection": [
+      "start=0..10",
+      "after-12-down=3..13",
+      "selected-after-4-up=8",
+      "view-after-up=3..13",
+      "view-after-select-1=1..11"
+    ],
+    "page-home-end": [
+      "page-down-1=Some(true)",
+      "selected-1=10",
+      "page-down-2=Some(true)",
+      "window-2=11..21",
+      "page-up=Some(true)",
+      "selected-3=10",
+      "end=Some(true)",
+      "window-end=90..100",
+      "end-again=Some(false)",
+      "home=Some(true)",
+      "window-home=0..10",
+      "char-x=None",
+      "down-empty=Some(false)"
+    ],
+    "wheel-scrolls-without-selection": [
+      "window-after-wheel=15..25",
+      "selected=0",
+      "window-repaint=15..25",
+      "window-after-key=1..11",
+      "top-after-wheel-up=0",
+      "window-after-wheel-down=90..100"
+    ],
+    "single-press-selects-double-press-activates": [
+      "press-1=Selected(2)",
+      "selected=2",
+      "press-2=Activated(2)",
+      "outside=Ignored",
+      "below-last=Ignored",
+      "right=Context { position: Pos { x: 5, y: 4 }, row: Some(1) }",
+      "wheel=Scrolled",
+      "top=3",
+      "scrolled-press=Selected(3)",
+      "beyond-count=Ignored"
+    ],
+    "hover-follows-pointer": [
+      "hover-row-1=true",
+      "hover=Some(1)",
+      "same-row=false",
+      "missing-row=true",
+      "hover-after-missing=None",
+      "hover-row-0=true",
+      "leave=true",
+      "hover-after-leave=None"
+    ],
+    "list-model-keeps-identity": [
+      "count-selected=(4, Some(0))",
+      "selected-2=Some(2)",
+      "filtered=(2, Some(1), Some(3))",
+      "first-match=Some(1)",
+      "position-of-3=Some(1)",
+      "position-of-2=None",
+      "query=\"deve\"",
+      "count-deve=1",
+      "pop-1=true",
+      "pop-2-4=true",
+      "pop-empty=false",
+      "count-all=4",
+      "set-empty=false"
+    ],
+    "options-refresh-keeps-label": [
+      "selected-label=Some(1)",
+      "count-with-query=2",
+      "count-selected-after-shrink=(0, None)"
+    ],
+    "scroll-bar-thumb": [
+      "fits=false",
+      "overflows=true",
+      "thumb-start=[0, 1]",
+      "thumb-end=[8, 9]"
+    ]
+  }
 }

@@ -25,6 +25,9 @@ import (
 
 // #region 🏗️Entry
 
+// 🩹️RepairCommand is the command that publishes the dependency generations of the checkout again; the operations it belongs to never wait on the namespace they repair.
+const RepairCommand = "repo dependencies sync --all"
+
 // 🧭️Plan is the process route of one argument vector: its kind and the unchanged arguments the route receives.
 type Plan struct {
 	Kind      string
@@ -50,6 +53,41 @@ func BuildVerbsAt(root string, registry *Registry) ([]string, error) {
 		verbs = append(verbs, operation.Name)
 	}
 	return verbs, nil
+}
+
+// 🩹️OperationsWithoutDependencies reads the build operations the neutral catalogue declares with `requires: none`: they install, repair and report the dependency namespace itself, so its state never blocks them.
+func OperationsWithoutDependencies(root string, registry *Registry) map[string]bool {
+	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(registry.Routing.Catalogue)))
+	if err != nil {
+		return nil
+	}
+	var catalogue struct {
+		Operations []struct {
+			Name     string `json:"name"`
+			Requires string `json:"requires"`
+		} `json:"operations"`
+	}
+	if json.Unmarshal(raw, &catalogue) != nil {
+		return nil
+	}
+	known := make(map[string]bool, len(catalogue.Operations))
+	for _, operation := range catalogue.Operations {
+		known[operation.Name] = operation.Requires == "none"
+	}
+	return known
+}
+
+// 🩹️NamedOperation answers the build operation the arguments start and whether it needs no dependencies; an argument vector without a known operation answers false, so the namespace gate stays in force.
+func NamedOperation(operations map[string]bool, args []string) (string, bool) {
+	for _, word := range args {
+		if word == "--" {
+			break
+		}
+		if free, known := operations[word]; known {
+			return word, free
+		}
+	}
+	return "", false
 }
 
 var (
@@ -188,7 +226,7 @@ func PlanRoute(argv []string) Plan {
 
 func buildValueOption(flag string) bool {
 	switch flag {
-	case "--lang", "--workers", "--graph-policy", "--tool":
+	case "--language", "--workers", "--graph-policy", "--tool":
 		return true
 	}
 	return false
@@ -600,7 +638,19 @@ func (h Host) Execute(ctx context.Context, root, kind string, args []string) (co
 			if errors.Is(err, context.Canceled) {
 				return talk.fail(Failure{ID: "cancelled"})
 			}
-			return talk.fail(err)
+			var failure Failure
+			if asFailure(err, &failure) {
+				return talk.fail(err)
+			}
+			values := map[string]string{"reason": err.Error(), "command": RepairCommand}
+			operation, free := NamedOperation(OperationsWithoutDependencies(root, registry), args)
+			if kind != "build" || !free {
+				return talk.failWith("namespaceUnusable", values)
+			}
+			values["operation"] = operation
+			if talk.choose() {
+				h.Stderr(talk.text("namespaceBypassed", values))
+			}
 		}
 	}
 	argv := LaunchArguments(install.Executable, rt, flags, script, prefix, rest)

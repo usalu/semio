@@ -1,0 +1,101 @@
+{
+  "policy": [
+    {
+      "name": "equal",
+      "compiled": {
+        "a": 1,
+        "b": {
+          "c": "x"
+        }
+      },
+      "checkout": {
+        "a": 1,
+        "b": {
+          "c": "x"
+        }
+      },
+      "conforms": true
+    },
+    {
+      "name": "changed values",
+      "compiled": {
+        "a": 1,
+        "b": {
+          "c": "x"
+        },
+        "d": [
+          1
+        ]
+      },
+      "checkout": {
+        "a": 9,
+        "b": {
+          "c": "y"
+        },
+        "d": [
+          1,
+          2
+        ]
+      },
+      "conforms": true
+    },
+    {
+      "name": "extra keys",
+      "compiled": {
+        "a": 1
+      },
+      "checkout": {
+        "a": 1,
+        "z": true
+      },
+      "conforms": true
+    },
+    {
+      "name": "missing key",
+      "compiled": {
+        "a": 1,
+        "b": 2
+      },
+      "checkout": {
+        "a": 1
+      },
+      "conforms": false
+    },
+    {
+      "name": "missing nested key",
+      "compiled": {
+        "b": {
+          "c": 1
+        }
+      },
+      "checkout": {
+        "b": {}
+      },
+      "conforms": false
+    },
+    {
+      "name": "number became string",
+      "compiled": {
+        "a": 1
+      },
+      "checkout": {
+        "a": "1"
+      },
+      "conforms": false
+    },
+    {
+      "name": "object became array",
+      "compiled": {
+        "b": {
+          "c": 1
+        }
+      },
+      "checkout": {
+        "b": [
+          1
+        ]
+      },
+      "conforms": false
+    }
+  ]
+}

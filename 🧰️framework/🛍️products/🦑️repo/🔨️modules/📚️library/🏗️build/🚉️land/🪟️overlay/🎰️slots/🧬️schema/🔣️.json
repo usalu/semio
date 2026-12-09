@@ -4,12 +4,87 @@
   "title": "Land overlay slots: a pool of warm scratch overlays that any landing takes, so no landing clones the whole tree",
   "definitions": {
     "Policy": {
-      "type": "object", "additionalProperties": false,
-      "required": ["version", "count", "prefix"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "count",
+        "minimum",
+        "prefix",
+        "perSlot",
+        "memoryShare",
+        "queue"
+      ],
       "properties": {
-        "version": {"const": 1},
-        "count": {"description": "How many warm overlays the pool holds: the number of landings that may run side by side (the train runs two). Every slot is cloned once; later landings only bring it up to date in place. | Wie viele warme Overlays der Pool hält: die Zahl der nebeneinander laufenden Landungen (der Zug fährt zwei). Jeder Platz wird einmal geklont; spätere Landungen aktualisieren ihn nur an Ort und Stelle.", "type": "integer", "minimum": 1, "maximum": 16},
-        "prefix": {"description": "The folder name stem of a slot, followed by its number. | Der Ordnernamensstamm eines Platzes, gefolgt von seiner Nummer.", "type": "string", "pattern": "^[A-Za-z0-9]{1,8}$"}
+        "version": {
+          "const": 1
+        },
+        "count": {
+          "description": "The most warm overlays the pool may hold: the ceiling of landings that run side by side; the host's memory and disk lower it (see `minimum`, `perSlot`). Every slot is cloned once; later landings only bring it up to date in place. | Die höchste Zahl warmer Overlays im Pool: die Obergrenze nebeneinander laufender Landungen; Speicher und Platte des Rechners senken sie (siehe `minimum`, `perSlot`). Jeder Platz wird einmal geklont; spätere Landungen aktualisieren ihn nur an Ort und Stelle.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "minimum": {
+          "description": "The fewest slots the pool keeps whatever the host says (the train runs two). | Die wenigsten Plätze, die der Pool trotz Rechnerlage behält (der Zug fährt zwei).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "prefix": {
+          "description": "The folder name stem of a slot, followed by its number. | Der Ordnernamensstamm eines Platzes, gefolgt von seiner Nummer.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]{1,8}$"
+        },
+        "perSlot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "memoryMegabytes",
+            "diskMegabytes"
+          ],
+          "description": "What one more slot costs the host: the working memory of a check running in it, and the disk of its cold clone (a warm slot costs no new disk). | Was ein weiterer Platz den Rechner kostet: der Arbeitsspeicher einer darin laufenden Prüfung und die Platte seines kalten Klons (ein warmer Platz kostet keine neue Platte).",
+          "properties": {
+            "memoryMegabytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "diskMegabytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "memoryShare": {
+          "description": "The share of the machine's memory landings may use together. | Der Anteil des Rechnerspeichers, den Landungen zusammen belegen dürfen.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "queue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "directory",
+            "pollMilliseconds",
+            "reportMilliseconds"
+          ],
+          "description": "The fair queue of runs that find every slot held: the folder of its tickets beside the pool (`<pool>.<directory>`), how often a waiter looks and how often it reports its place. | Die faire Warteschlange der Läufe, die alle Plätze belegt finden: der Ordner ihrer Tickets neben dem Pool (`<Pool>.<Ordner>`), wie oft ein Wartender nachsieht und wie oft er seinen Platz meldet.",
+          "properties": {
+            "directory": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,16}$"
+            },
+            "pollMilliseconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "reportMilliseconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
       }
     }
   }

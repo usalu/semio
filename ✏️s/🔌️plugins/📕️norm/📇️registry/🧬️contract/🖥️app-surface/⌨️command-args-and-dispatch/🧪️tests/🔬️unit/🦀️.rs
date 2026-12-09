@@ -20,7 +20,7 @@ fn set_fields_parses_and_validates_the_bundle() {
     assert!(validate_writes(&[]).is_err());
     assert!(validate_writes(&[FieldWrite::number("a", 1.0), FieldWrite::number("a", 2.0)]).unwrap_err().contains("twice"));
     assert!(validate_writes(&[FieldWrite::number("a", f64::NAN)]).is_err());
-    let many: Vec<_> = (0..=NORM_LIVE_MAX_WRITES).map(|i| FieldWrite::number(format!("p{i}"), 1.0)).collect();
+    let many: Vec<_> = (0..=semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES).map(|i| FieldWrite::number(format!("p{i}"), 1.0)).collect();
     assert!(validate_writes(&many).is_err());
 }
 

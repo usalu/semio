@@ -1,230 +1,529 @@
 {
- "version": 1,
- "description": "Grant growth law: a unit that needs more than its memory grant is carried (fits), grown into when this machine has the free memory above its floor and interactive reserve (grow), waited for while that room is short (wait), queued for a larger machine when this machine can never hold it (beyond-host: total less floor less interactive reserve, times the budget share) and refused only when no machine of the fleet can (refused). An unknown fleet queues, it never refuses.",
- "cases": [
-  {
-   "name": "a unit within the grant is carried",
-   "need": 1000,
-   "grant": 1536,
-   "local": {
-    "origin": "g1-server",
-    "totalMegabytes": 32768,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 20000
-   },
-   "fleet": [],
-   "expected": {
-    "kind": "fits"
-   }
-  },
-  {
-   "name": "a large unit above the grant on the 32 GB coordinator with free memory grows the grant (a unit needing 5635 MB)",
-   "need": 5635,
-   "grant": 1536,
-   "local": {
-    "origin": "g1-server",
-    "totalMegabytes": 32768,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 20000
-   },
-   "fleet": [
+  "version": 1,
+  "description": "Grant growth law: a unit that needs more than its memory grant is carried (fits), grown into when this machine has the free memory above its floor and interactive reserve (grow), waited for while that room is short (wait), queued for a larger machine when this machine can never hold it and a larger machine of the fleet does (beyond-host: total less floor less interactive reserve, times the budget share), compiled alone here under the memory warden when no larger machine is known and the physical memory beside the free-memory floor carries it (alone: total less floor), and refused only when no machine of the fleet can (refused). An unknown fleet queues a unit beyond the physical memory, it never refuses.",
+  "cases": [
     {
-     "origin": "g1-m01",
-     "totalMegabytes": 16384,
-     "floorMegabytes": 2048,
-     "interactiveReserveMegabytes": 4096,
-     "budgetBasisPoints": 9000
-    }
-   ],
-   "expected": {
-    "kind": "grow"
-   }
-  },
-  {
-   "name": "the same unit while the free memory is short waits for growth",
-   "need": 5635,
-   "grant": 1536,
-   "local": {
-    "origin": "g1-server",
-    "totalMegabytes": 32768,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 7000
-   },
-   "fleet": [
-    {
-     "origin": "g1-m01",
-     "totalMegabytes": 16384,
-     "floorMegabytes": 2048,
-     "interactiveReserveMegabytes": 4096,
-     "budgetBasisPoints": 9000
-    }
-   ],
-   "expected": {
-    "kind": "wait"
-   }
-  },
-  {
-   "name": "a unit at exactly what the coordinator can hold grows",
-   "need": 23961,
-   "grant": 1536,
-   "local": {
-    "origin": "g1-server",
-    "totalMegabytes": 32768,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 30000
-   },
-   "fleet": [],
-   "expected": {
-    "kind": "grow"
-   }
-  },
-  {
-   "name": "a unit above what a 16 GB host can ever hold is queued for the larger coordinator",
-   "need": 12000,
-   "grant": 1536,
-   "local": {
-    "origin": "g1-m01",
-    "totalMegabytes": 16384,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 14000
-   },
-   "fleet": [
-    {
-     "origin": "g1-server",
-     "totalMegabytes": 32768,
-     "floorMegabytes": 2048,
-     "interactiveReserveMegabytes": 4096,
-     "budgetBasisPoints": 9000
+      "name": "a unit within the grant is carried",
+      "need": 1000,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-server",
+        "totalMegabytes": 32768,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 20000
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "fits"
+      }
     },
     {
-     "origin": "g1-m01",
-     "totalMegabytes": 16384,
-     "floorMegabytes": 2048,
-     "interactiveReserveMegabytes": 4096,
-     "budgetBasisPoints": 9000
-    }
-   ],
-   "expected": {
-    "kind": "beyond-host"
-   }
-  },
-  {
-   "name": "an unknown fleet queues instead of refusing",
-   "need": 12000,
-   "grant": 1536,
-   "local": {
-    "origin": "g1-m01",
-    "totalMegabytes": 16384,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 14000
-   },
-   "fleet": null,
-   "expected": {
-    "kind": "beyond-host"
-   }
-  },
-  {
-   "name": "a unit no machine of the fleet can hold is refused",
-   "need": 30000,
-   "grant": 1536,
-   "local": {
-    "origin": "g1-server",
-    "totalMegabytes": 32768,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 30000
-   },
-   "fleet": [
-    {
-     "origin": "g1-m01",
-     "totalMegabytes": 16384,
-     "floorMegabytes": 2048,
-     "interactiveReserveMegabytes": 4096,
-     "budgetBasisPoints": 9000
-    }
-   ],
-   "expected": {
-    "kind": "refused"
-   }
-  },
-  {
-   "name": "a small host refuses a unit that not even the largest host holds",
-   "need": 30000,
-   "grant": 1536,
-   "local": {
-    "origin": "g1-m01",
-    "totalMegabytes": 16384,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 14000
-   },
-   "fleet": [
-    {
-     "origin": "g1-server",
-     "totalMegabytes": 32768,
-     "floorMegabytes": 2048,
-     "interactiveReserveMegabytes": 4096,
-     "budgetBasisPoints": 9000
+      "name": "a large unit above the grant on the 32 GB coordinator with free memory grows the grant (a unit needing 5635 MB)",
+      "need": 5635,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-server",
+        "totalMegabytes": 32768,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 20000
+      },
+      "fleet": [
+        {
+          "origin": "g1-m01",
+          "totalMegabytes": 16384,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 9000
+        }
+      ],
+      "expected": {
+        "kind": "grow"
+      }
     },
     {
-     "origin": "g1-m01",
-     "totalMegabytes": 16384,
-     "floorMegabytes": 2048,
-     "interactiveReserveMegabytes": 4096,
-     "budgetBasisPoints": 9000
+      "name": "the same unit while the free memory is short waits for growth",
+      "need": 5635,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-server",
+        "totalMegabytes": 32768,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 7000
+      },
+      "fleet": [
+        {
+          "origin": "g1-m01",
+          "totalMegabytes": 16384,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 9000
+        }
+      ],
+      "expected": {
+        "kind": "wait"
+      }
+    },
+    {
+      "name": "a unit at exactly what the coordinator can hold grows",
+      "need": 23961,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-server",
+        "totalMegabytes": 32768,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 30000
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "grow"
+      }
+    },
+    {
+      "name": "a unit above what a 16 GB host can ever hold is queued for the larger coordinator",
+      "need": 12000,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 14000
+      },
+      "fleet": [
+        {
+          "origin": "g1-server",
+          "totalMegabytes": 32768,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 9000
+        },
+        {
+          "origin": "g1-m01",
+          "totalMegabytes": 16384,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 9000
+        }
+      ],
+      "expected": {
+        "kind": "beyond-host"
+      }
+    },
+    {
+      "name": "an unknown fleet queues a unit beyond the physical memory of this host instead of refusing",
+      "need": 20000,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 14000
+      },
+      "fleet": null,
+      "expected": {
+        "kind": "beyond-host"
+      }
+    },
+    {
+      "name": "a unit no machine of the fleet can hold is refused",
+      "need": 31000,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-server",
+        "totalMegabytes": 32768,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 30000
+      },
+      "fleet": [
+        {
+          "origin": "g1-m01",
+          "totalMegabytes": 16384,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 9000
+        }
+      ],
+      "expected": {
+        "kind": "refused"
+      }
+    },
+    {
+      "name": "a small host refuses a unit that not even the largest host holds",
+      "need": 30000,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 14000
+      },
+      "fleet": [
+        {
+          "origin": "g1-server",
+          "totalMegabytes": 32768,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 9000
+        },
+        {
+          "origin": "g1-m01",
+          "totalMegabytes": 16384,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 9000
+        }
+      ],
+      "expected": {
+        "kind": "refused"
+      }
+    },
+    {
+      "name": "the interactive reserve and the floor are never grown into",
+      "need": 5635,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-server",
+        "totalMegabytes": 32768,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 9144
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "wait"
+      }
+    },
+    {
+      "name": "a unit under a larger grant is carried on any host",
+      "need": 3000,
+      "grant": 4096,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 100
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "fits"
+      }
+    },
+    {
+      "name": "an unknown fleet and a unit the physical memory of this host carries beside the floor compile alone here",
+      "need": 9065,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 8800,
+        "availableMegabytes": 14000
+      },
+      "fleet": null,
+      "expected": {
+        "kind": "alone"
+      }
+    },
+    {
+      "name": "a fleet without a larger machine and a unit the physical memory of this host carries compile alone here",
+      "need": 9065,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 8800,
+        "availableMegabytes": 14000
+      },
+      "fleet": [
+        {
+          "origin": "g1-m01",
+          "totalMegabytes": 16384,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 8800,
+          "availableMegabytes": 14000
+        }
+      ],
+      "expected": {
+        "kind": "alone"
+      }
+    },
+    {
+      "name": "a unit just within the physical memory beside the floor compiles alone",
+      "need": 14336,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 8800,
+        "availableMegabytes": 14000
+      },
+      "fleet": null,
+      "expected": {
+        "kind": "alone"
+      }
+    },
+    {
+      "name": "a unit just above the physical memory beside the floor is queued when the fleet is unknown",
+      "need": 14337,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 8800,
+        "availableMegabytes": 14000
+      },
+      "fleet": null,
+      "expected": {
+        "kind": "beyond-host"
+      }
+    },
+    {
+      "name": "a larger machine that never claimed the offered unit no longer holds it back from compiling alone",
+      "need": 9065,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 8800,
+        "availableMegabytes": 14000
+      },
+      "fleet": [
+        {
+          "origin": "g1-m01",
+          "totalMegabytes": 16384,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 8800,
+          "availableMegabytes": 14000
+        },
+        {
+          "origin": "g1-server",
+          "totalMegabytes": 32768,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 9000
+        }
+      ],
+      "offered": true,
+      "expected": {
+        "kind": "alone"
+      }
+    },
+    {
+      "name": "an offered unit beyond the physical memory beside the floor still goes to the larger machine",
+      "need": 20000,
+      "grant": 1536,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 8800,
+        "availableMegabytes": 14000
+      },
+      "fleet": [
+        {
+          "origin": "g1-m01",
+          "totalMegabytes": 16384,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 8800,
+          "availableMegabytes": 14000
+        },
+        {
+          "origin": "g1-server",
+          "totalMegabytes": 32768,
+          "floorMegabytes": 2048,
+          "interactiveReserveMegabytes": 4096,
+          "budgetBasisPoints": 9000
+        }
+      ],
+      "offered": true,
+      "expected": {
+        "kind": "beyond-host"
+      }
+    },
+    {
+      "name": "an ask above the free memory beside the floor is shrunk to its minimal step instead of waited for whole (the 5798 MB ask on a 16 GB host with 7.4 GB available)",
+      "need": 6500,
+      "grant": 702,
+      "step": 512,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 7453
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "step"
+      }
+    },
+    {
+      "name": "an ask within the room still grows by the whole ask when a step is given",
+      "need": 2000,
+      "grant": 702,
+      "step": 512,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 12000
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "grow"
+      }
+    },
+    {
+      "name": "an ask whose minimal step is above the free memory beside the floor waits, it cannot be served now",
+      "need": 6500,
+      "grant": 702,
+      "step": 4000,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 5500
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "wait"
+      }
+    },
+    {
+      "name": "without a step the ask above the room still waits whole",
+      "need": 6500,
+      "grant": 702,
+      "local": {
+        "origin": "g1-m01",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 2048,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 9000,
+        "availableMegabytes": 7453
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "wait"
+      }
+    },
+    {
+      "name": "the live raster unit of 2026-12-08 (3999 MB under a 2048 MB grant, 6659 MB available, 11340 MB held by other processes) grows: what others already hold is out of the available memory and is not reserved a second time",
+      "need": 3999,
+      "grant": 2048,
+      "local": {
+        "origin": "g1-laptop",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 3276,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 10000,
+        "availableMegabytes": 6659,
+        "foreignMegabytes": 11340
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "grow",
+        "extraMegabytes": 1951,
+        "roomMegabytes": 3383,
+        "holdableMegabytes": 9012
+      }
+    },
+    {
+      "name": "without the measured foreign memory the whole interactive reserve is kept back as before and the same unit waits",
+      "need": 3999,
+      "grant": 2048,
+      "local": {
+        "origin": "g1-laptop",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 3276,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 10000,
+        "availableMegabytes": 6659
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "wait",
+        "extraMegabytes": 1951,
+        "roomMegabytes": 0,
+        "holdableMegabytes": 9012
+      }
+    },
+    {
+      "name": "foreign memory below the reserve keeps back only the rest of the reserve (4096 - 1000)",
+      "need": 3999,
+      "grant": 2048,
+      "local": {
+        "origin": "g1-laptop",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 3276,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 10000,
+        "availableMegabytes": 6659,
+        "foreignMegabytes": 1000
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "wait",
+        "extraMegabytes": 1951,
+        "roomMegabytes": 287,
+        "holdableMegabytes": 9012
+      }
+    },
+    {
+      "name": "foreign memory above the reserve never opens more than the free memory above the floor (5000 - 3276)",
+      "need": 3999,
+      "grant": 2048,
+      "local": {
+        "origin": "g1-laptop",
+        "totalMegabytes": 16384,
+        "floorMegabytes": 3276,
+        "interactiveReserveMegabytes": 4096,
+        "budgetBasisPoints": 10000,
+        "availableMegabytes": 5000,
+        "foreignMegabytes": 30000
+      },
+      "fleet": [],
+      "expected": {
+        "kind": "wait",
+        "extraMegabytes": 1951,
+        "roomMegabytes": 1724,
+        "holdableMegabytes": 9012
+      }
     }
-   ],
-   "expected": {
-    "kind": "refused"
-   }
-  },
-  {
-   "name": "the interactive reserve and the floor are never grown into",
-   "need": 5635,
-   "grant": 1536,
-   "local": {
-    "origin": "g1-server",
-    "totalMegabytes": 32768,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 9144
-   },
-   "fleet": [],
-   "expected": {
-    "kind": "wait"
-   }
-  },
-  {
-   "name": "a unit under a larger grant is carried on any host",
-   "need": 3000,
-   "grant": 4096,
-   "local": {
-    "origin": "g1-m01",
-    "totalMegabytes": 16384,
-    "floorMegabytes": 2048,
-    "interactiveReserveMegabytes": 4096,
-    "budgetBasisPoints": 9000,
-    "availableMegabytes": 100
-   },
-   "fleet": [],
-   "expected": {
-    "kind": "fits"
-   }
-  }
- ]
+  ]
 }

@@ -5,6 +5,9 @@ use std::cell::OnceCell;
 
 //#region ⚡️Execution
 
+/// 🧮️ The ticket fields a persisted listing summary carries; a selection beyond them reads the documents.
+const TICKET_LISTING_FIELDS: [&str; 13] = ["id", "year", "month", "day", "slug", "path", "uri", "title", "emoji", "prompt", "status", "goal", "parent"];
+
 /// ❌️ One execution failure, carrying the reference implementation's error text.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExecutionError {
@@ -248,7 +251,7 @@ impl Execution<'_> {
         )
     }
 
-    /// 🎫️ Every ticket matching the date, status and text filters.
+    /// 🎫️ Every ticket matching the date, status and text filters; a selection of listing fields is answered from the context's read model when it keeps one.
     pub(crate) fn tickets(&self, args: &Map<String, Json>, selections: &[Selection]) -> Result<Json, ExecutionError> {
         let integer = |name: &str| args.get(name).and_then(Json::as_i64);
         let status = args.get("status").and_then(Json::as_str).and_then(|wire| match wire {
@@ -257,7 +260,13 @@ impl Execution<'_> {
             _ => None,
         });
         let filter = self.filter_of(args);
-        let tickets = self.context.tickets_matching(integer("year"), integer("month"), integer("day"), status, &|slug| matches_filter(slug, filter.as_ref()))?;
+        let matches = |slug: &str| matches_filter(slug, filter.as_ref());
+        let listing = !selections.is_empty() && selections.iter().all(|field| TICKET_LISTING_FIELDS.contains(&field.name.as_str()));
+        let summaries = if listing { self.context.ticket_summaries(integer("year"), integer("month"), integer("day"), status, &matches)? } else { None };
+        let tickets = match summaries {
+            Some(tickets) => tickets,
+            None => self.context.tickets_matching(integer("year"), integer("month"), integer("day"), status, &matches)?,
+        };
         Ok(Json::Array(tickets.iter().map(|ticket| selected_ticket_source(ticket, &self.root_dir, selections)).collect()))
     }
 

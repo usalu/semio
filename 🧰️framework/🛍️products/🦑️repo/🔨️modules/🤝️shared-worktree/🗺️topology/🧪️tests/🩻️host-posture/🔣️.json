@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "law": "A Windows worker's kernel posture is judged from the one JSON line of the host probe at a given instant: each case gives the probe output (stdout, possibly malformed) and the instant (now), and expects for every host check, in report order, its status, message key and message values. Every check warns and never fails; an unreadable value warns as unknown.",
+  "checks": ["updates", "crashdump", "sleep", "bugchecks", "firmware", "isolation"],
+  "cases": [
+    {
+      "name": "the worker g1-m05 after its third bugcheck in four days (2026-12-08)",
+      "now": "2026-12-08T13:00:00Z",
+      "stdout": "{\"updated\":\"2025-11-13\",\"crashDump\":3,\"standbyAcSeconds\":600,\"hibernateAcSeconds\":0,\"firmware\":{\"version\":\"1804\",\"date\":\"2021-02-02\"},\"isolation\":false,\"bugchecks\":[{\"at\":\"2026-10-21T21:10:27Z\",\"code\":\"0x0000003b\"},{\"at\":\"2026-12-04T21:36:57Z\",\"code\":\"0x00000050\"},{\"at\":\"2026-12-06T13:52:57Z\",\"code\":\"0x00000050\"},{\"at\":\"2026-12-08T02:22:51Z\",\"code\":\"0x0000000a\"}]}\r\n",
+      "expected": [
+        ["updates", "warn", "updates.stale", {"date": "2025-11-13", "days": 390, "limit": 60}],
+        ["crashdump", "warn", "crashdump.small", {"value": 3}],
+        ["sleep", "warn", "sleep.on", {"standby": 10, "hibernate": 0}],
+        ["bugchecks", "warn", "bugchecks.found", {"count": 3, "days": 30, "list": "2026-12-08 0x0000000A, 2026-12-06 0x00000050, 2026-12-04 0x00000050"}],
+        ["firmware", "warn", "firmware.stale", {"version": "1804", "date": "2021-02-02", "days": 2135, "limit": 730}],
+        ["isolation", "warn", "isolation.off", {}]
+      ]
+    },
+    {
+      "name": "a hardened worker passes every host check",
+      "now": "2026-12-08T13:00:00Z",
+      "stdout": "{\"updated\":\"2026-11-28\",\"crashDump\":7,\"standbyAcSeconds\":0,\"hibernateAcSeconds\":0,\"firmware\":{\"version\":\"3621\",\"date\":\"2024-12-08\"},\"isolation\":true,\"bugchecks\":[]}",
+      "expected": [
+        ["updates", "ok", "updates.ok", {"date": "2026-11-28", "days": 10, "limit": 60}],
+        ["crashdump", "ok", "crashdump.ok", {"value": 7}],
+        ["sleep", "ok", "sleep.ok", {}],
+        ["bugchecks", "ok", "bugchecks.ok", {"days": 30}],
+        ["firmware", "ok", "firmware.ok", {"version": "3621", "date": "2024-12-08", "days": 730, "limit": 730}],
+        ["isolation", "ok", "isolation.ok", {}]
+      ]
+    },
+    {
+      "name": "the limits are inclusive: 60 days of updates and 730 days of firmware pass, one more day warns; a bugcheck exactly 30 days old counts, an older one does not; a short code is widened",
+      "now": "2026-12-08T13:00:00Z",
+      "stdout": "{\"updated\":\"2026-10-09\",\"crashDump\":1,\"standbyAcSeconds\":0,\"hibernateAcSeconds\":3600,\"firmware\":{\"version\":\"\",\"date\":\"2024-12-07\"},\"isolation\":true,\"bugchecks\":[{\"at\":\"2026-11-08T13:00:00Z\",\"code\":\"0xa0\"},{\"at\":\"2026-11-08T12:59:59Z\",\"code\":\"0x9f\"}]}",
+      "expected": [
+        ["updates", "ok", "updates.ok", {"date": "2026-10-09", "days": 60, "limit": 60}],
+        ["crashdump", "ok", "crashdump.ok", {"value": 1}],
+        ["sleep", "warn", "sleep.on", {"standby": 0, "hibernate": 60}],
+        ["bugchecks", "warn", "bugchecks.found", {"count": 1, "days": 30, "list": "2026-11-08 0x000000A0"}],
+        ["firmware", "warn", "firmware.stale", {"version": "?", "date": "2024-12-07", "days": 731, "limit": 730}],
+        ["isolation", "ok", "isolation.ok", {}]
+      ]
+    },
+    {
+      "name": "more than five recent bugchecks are all counted and the newest five listed; dumps switched off warn as off; one more update day warns",
+      "now": "2026-12-08T13:00:00Z",
+      "stdout": "{\"updated\":\"2026-10-08\",\"crashDump\":0,\"standbyAcSeconds\":1800,\"hibernateAcSeconds\":10800,\"firmware\":{\"version\":\"F12\",\"date\":\"2026-06-01\"},\"isolation\":false,\"bugchecks\":[{\"at\":\"2026-12-01T00:00:00Z\",\"code\":\"0x00000001\"},{\"at\":\"2026-12-02T00:00:00Z\",\"code\":\"0x00000002\"},{\"at\":\"2026-12-03T00:00:00Z\",\"code\":\"0x00000003\"},{\"at\":\"2026-12-04T00:00:00Z\",\"code\":\"0x00000004\"},{\"at\":\"2026-12-05T00:00:00Z\",\"code\":\"0x00000005\"},{\"at\":\"2026-12-06T00:00:00Z\",\"code\":\"0x00000006\"}]}",
+      "expected": [
+        ["updates", "warn", "updates.stale", {"date": "2026-10-08", "days": 61, "limit": 60}],
+        ["crashdump", "warn", "crashdump.off", {"value": 0}],
+        ["sleep", "warn", "sleep.on", {"standby": 30, "hibernate": 180}],
+        ["bugchecks", "warn", "bugchecks.found", {"count": 6, "days": 30, "list": "2026-12-06 0x00000006, 2026-12-05 0x00000005, 2026-12-04 0x00000004, 2026-12-03 0x00000003, 2026-12-02 0x00000002"}],
+        ["firmware", "ok", "firmware.ok", {"version": "F12", "date": "2026-06-01", "days": 190, "limit": 730}],
+        ["isolation", "warn", "isolation.off", {}]
+      ]
+    },
+    {
+      "name": "output that is not a JSON object leaves every check unknown",
+      "now": "2026-12-08T13:00:00Z",
+      "stdout": "Get-CimInstance : Zugriff verweigert\r\n",
+      "expected": [
+        ["updates", "warn", "updates.unknown", {}],
+        ["crashdump", "warn", "crashdump.unknown", {}],
+        ["sleep", "warn", "sleep.unknown", {}],
+        ["bugchecks", "warn", "bugchecks.unknown", {}],
+        ["firmware", "warn", "firmware.unknown", {}],
+        ["isolation", "warn", "isolation.unknown", {}]
+      ]
+    },
+    {
+      "name": "malformed values are unknown one by one: a text number, a missing hibernate timeout, a firmware without a date, an isolation that is no boolean, a bugcheck without a code, an update date with a time",
+      "now": "2026-12-08T13:00:00Z",
+      "stdout": "{\"updated\":\"2026-11-28T10:00:00\",\"crashDump\":\"7\",\"standbyAcSeconds\":0,\"hibernateAcSeconds\":null,\"firmware\":{\"version\":\"1804\"},\"isolation\":1,\"bugchecks\":[{\"at\":\"2026-12-08T02:22:51Z\",\"code\":\"\"}]}",
+      "expected": [
+        ["updates", "warn", "updates.unknown", {}],
+        ["crashdump", "warn", "crashdump.unknown", {}],
+        ["sleep", "warn", "sleep.unknown", {}],
+        ["bugchecks", "warn", "bugchecks.unknown", {}],
+        ["firmware", "warn", "firmware.unknown", {}],
+        ["isolation", "warn", "isolation.unknown", {}]
+      ]
+    },
+    {
+      "name": "a JSON array or null is no host report",
+      "now": "2026-12-08T13:00:00Z",
+      "stdout": "[1,2,3]",
+      "expected": [
+        ["updates", "warn", "updates.unknown", {}],
+        ["crashdump", "warn", "crashdump.unknown", {}],
+        ["sleep", "warn", "sleep.unknown", {}],
+        ["bugchecks", "warn", "bugchecks.unknown", {}],
+        ["firmware", "warn", "firmware.unknown", {}],
+        ["isolation", "warn", "isolation.unknown", {}]
+      ]
+    }
+  ]
+}

@@ -122,6 +122,16 @@ fn kernel_color(operation:&PixelOperation,original:PixelColor,alpha:f64,rgb:[f64
 }
 
 impl PixelOperation {
+    /// 🖌️ The sampled points of a stroke operation; `None` for every other operation.
+    pub fn stroke_points(&self) -> Option<&Vec<[f64; 2]>> {
+        match self { Self::Stroke(brush) => Some(&brush.points), Self::AlphaStroke(brush) => Some(&brush.points), _ => None }
+    }
+
+    /// 🖌️ Takes the sampled points out of a stroke operation; `None` for every other operation.
+    pub fn into_stroke_points(self) -> Option<Vec<[f64; 2]>> {
+        match self { Self::Stroke(brush) => Some(brush.points), Self::AlphaStroke(brush) => Some(brush.points), _ => None }
+    }
+
     fn stroke(&self) -> Option<(&[[f64;2]], f64, f64, f64)> {
         match self {
             Self::Stroke(brush)=>Some((&brush.points,brush.size,brush.opacity,brush.hardness)),
@@ -258,13 +268,18 @@ pub struct PixelRect {
 /// box widened by the radius and clipped to the image — the walk the TypeScript twin's `paintStroke` takes. `None`
 /// when the stroke lies wholly outside the image.
 pub fn stroke_bounds(points: &[[f64; 2]], size: f64, width: u32, height: u32) -> Option<PixelRect> {
+    stroke_bounds_from(points, size, width, height, 0)
+}
+
+/// 📏️ [`stroke_bounds`] over the segments `start..` only: every pixel appending the samples `start..` can still change.
+pub fn stroke_bounds_from(points: &[[f64; 2]], size: f64, width: u32, height: u32, start: usize) -> Option<PixelRect> {
     if width == 0 || height == 0 {
         return None;
     }
     let radius = size / 2.0;
     let (last_x, last_y) = (f64::from(width - 1), f64::from(height - 1));
     let mut bounds: Option<(f64, f64, f64, f64)> = None;
-    for (index, to) in points.iter().enumerate() {
+    for (index, to) in points.iter().enumerate().skip(start) {
         let from = points[index.saturating_sub(1)];
         let left = (from[0].min(to[0]) - radius).floor().max(0.0);
         let right = (from[0].max(to[0]) + radius).ceil().min(last_x);
@@ -279,6 +294,157 @@ pub fn stroke_bounds(points: &[[f64; 2]], size: f64, width: u32, height: u32) ->
         });
     }
     bounds.map(|(left, top, right, bottom)| PixelRect { x: left as u32, y: top as u32, width: (right - left) as u32 + 1, height: (bottom - top) as u32 + 1 })
+}
+
+/// 🧵️ The resumable cursor of [`StrokeSweep::advance`]: one stroke painted in place over a rectangle, a bounded number of
+/// primitives per turn. Byte-identical to [`paint_stroke_in_place`] and to the whole-image [`PixelEditJob`].
+#[derive(Clone, Debug)]
+pub struct StrokeSweep {
+    rect: PixelRect,
+    row: u32,
+    column: u32,
+    column_end: u32,
+    scan: usize,
+    row_ready: bool,
+    low: f64,
+    high: f64,
+    pixel_scan: usize,
+    pixel_coverage: f64,
+    changed: bool,
+    work_units: usize,
+    write_bytes: usize,
+    window: u32,
+}
+
+impl StrokeSweep {
+    pub fn new(rect: PixelRect) -> Self {
+        Self { rect, row: rect.y, column: rect.x, column_end: rect.x, scan: 0, row_ready: false, low: f64::INFINITY, high: f64::NEG_INFINITY, pixel_scan: 0, pixel_coverage: 0.0, changed: false, work_units: 0, write_bytes: 0, window: 0 }
+    }
+
+    /// 🚦️ Validates `operation` for `image`, reserves the per-row `segments` scratch and starts a sweep over every pixel the stroke points `applied..` can change (`None` when none), with the scratch capacity in bytes.
+    pub fn begin(image: &RasterImage, operation: &PixelOperation, size: f64, applied: usize, selected: bool, segments: &mut Vec<usize>) -> Result<(Option<Self>, usize), PixelEditError> {
+        operation.validate(image, selected)?;
+        let points = operation.stroke_points().ok_or(PixelEditError::Invalid("Stroke operation required"))?;
+        segments.try_reserve_exact(points.len()).map_err(|_| PixelEditError::Invalid("Stroke scratch reservation failed"))?;
+        Ok((stroke_bounds_from(points, size, image.width, image.height, applied).map(Self::new), segments.capacity() * size_of::<usize>()))
+    }
+
+    /// 🪟️ A sweep whose `image` holds only `rect` of a larger image `image_width` pixels wide: coordinates and coverage stay absolute.
+    pub fn windowed(rect: PixelRect, image_width: u32) -> Self { Self { window: image_width, ..Self::new(rect) } }
+    pub fn rect(&self) -> PixelRect { self.rect }
+    pub fn done(&self) -> bool { self.row >= self.rect.y + self.rect.height }
+    pub fn changed(&self) -> bool { self.changed }
+    pub fn last_work_units(&self) -> usize { self.work_units }
+    pub fn last_write_bytes(&self) -> usize { self.write_bytes }
+
+    /// ⏱️ Paints until `work_budget` primitives (a row test, a segment distance or a pixel) or `write_budget` bytes (a
+    /// segment slot or a pixel) are spent or `should_stop` answers; a pixel's own unit is never spent past `work_budget`, so
+    /// [`Self::last_work_units`] never exceeds it. `original` supplies the unpainted pixels when `image`
+    /// does not hold them (a continued preview); `coverage` answers a pixel's selection byte. `segments` must hold
+    /// capacity for one slot per point. Answers whether the rectangle is complete.
+    pub fn advance(&mut self, image: &mut RasterImage, original: Option<&[u8]>, operation: &PixelOperation, coverage: &dyn Fn(usize) -> u8, segments: &mut Vec<usize>, work_budget: usize, write_budget: usize, should_stop: &mut dyn FnMut() -> bool) -> bool {
+        self.work_units = 0;
+        self.write_bytes = 0;
+        let Some((points, size, _, hardness)) = operation.stroke() else { return true };
+        let radius = size / 2.0;
+        let width = if self.window == 0 { image.width as usize } else { self.window as usize };
+        let end_row = self.rect.y + self.rect.height;
+        while self.row < end_row {
+            if !self.row_ready {
+                if self.scan == 0 {
+                    segments.clear();
+                    self.low = f64::INFINITY;
+                    self.high = f64::NEG_INFINITY;
+                }
+                let py = f64::from(self.row) + 0.5;
+                while self.scan < points.len() {
+                    if self.work_units >= work_budget || should_stop() { return false; }
+                    let to = points[self.scan];
+                    let from = points[self.scan.saturating_sub(1)];
+                    if py >= from[1].min(to[1]) - radius && py <= from[1].max(to[1]) + radius {
+                        if write_budget - self.write_bytes < size_of::<usize>() { return false; }
+                        segments.push(self.scan);
+                        self.write_bytes += size_of::<usize>();
+                        self.low = self.low.min(from[0].min(to[0]) - radius);
+                        self.high = self.high.max(from[0].max(to[0]) + radius);
+                    }
+                    self.scan += 1;
+                    self.work_units += 1;
+                }
+                let (start, stop) = if segments.is_empty() { (self.rect.x, self.rect.x) } else { (self.rect.x.max((self.low.floor() - 1.0).max(0.0) as u32), (self.rect.x + self.rect.width).min((self.high.ceil() + 2.0).max(0.0) as u32)) };
+                self.column = start;
+                self.column_end = stop.max(start);
+                self.row_ready = true;
+            }
+            while self.column < self.column_end {
+                if self.work_units >= work_budget || write_budget - self.write_bytes < 4 || should_stop() { return false; }
+                let index = self.row as usize * width + self.column as usize;
+                let selected = f64::from(coverage(index)) / 255.0;
+                let offset = if self.window == 0 { index * 4 } else { ((self.row - self.rect.y) as usize * self.rect.width as usize + (self.column - self.rect.x) as usize) * 4 };
+                if selected != 0.0 {
+                    let before = match original { Some(source) => [source[index * 4], source[index * 4 + 1], source[index * 4 + 2], source[index * 4 + 3]], None => [image.pixels[offset], image.pixels[offset + 1], image.pixels[offset + 2], image.pixels[offset + 3]] };
+                    while self.pixel_scan < segments.len() {
+                        if self.work_units >= work_budget { return false; }
+                        self.pixel_coverage = self.pixel_coverage.max(stroke_segment_coverage(points, size, hardness, self.column, self.row, segments[self.pixel_scan]));
+                        self.pixel_scan += 1;
+                        self.work_units += 1;
+                    }
+                    if self.work_units >= work_budget { return false; }
+                    let after = operation.stroke_color(before, self.pixel_coverage, selected);
+                    if after != before { self.changed = true; }
+                    if image.pixels[offset..offset + 4] != after { image.pixels[offset..offset + 4].copy_from_slice(&after); }
+                    self.write_bytes += 4;
+                }
+                self.pixel_scan = 0;
+                self.pixel_coverage = 0.0;
+                self.column += 1;
+                self.work_units += 1;
+            }
+            self.row += 1;
+            self.row_ready = false;
+            self.scan = 0;
+        }
+        true
+    }
+}
+
+/// 🧱️ What a stroke changes of a `width × height` image: the tightest rectangle of differing pixels with its samples before and after.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StrokeRegion {
+    pub rect: PixelRect,
+    pub before: Vec<u8>,
+    pub after: Vec<u8>,
+}
+
+/// 🖌️ Paints a stroke over a window of `width × height` pixels read through `pixel` (a pixel's RGBA by index) and answers
+/// only the region it changes — at a cost bounded by [`stroke_bounds`], never by the image. `None` when no pixel changes.
+/// Byte-identical to [`paint_stroke_in_place`].
+pub fn paint_stroke_region(width: u32, height: u32, pixel: &dyn Fn(usize) -> [u8; 4], operation: &PixelOperation, coverage: &dyn Fn(usize) -> u8) -> Result<Option<StrokeRegion>, PixelEditError> {
+    validate_extent(width, height)?;
+    let Some((points, size, ..)) = operation.stroke() else { return Err(PixelEditError::Invalid("Only a brush stroke paints in place")) };
+    operation.validate(&RasterImage { width, height, pixels: Vec::new() }, false)?;
+    let Some(rect) = stroke_bounds(points, size, width, height) else { return Ok(None) };
+    let mut before = Vec::with_capacity(rect.width as usize * rect.height as usize * 4);
+    for y in rect.y..rect.y + rect.height {
+        for x in rect.x..rect.x + rect.width {
+            before.extend_from_slice(&pixel(y as usize * width as usize + x as usize));
+        }
+    }
+    let mut window = RasterImage { width: rect.width, height: rect.height, pixels: before.clone() };
+    let mut segments = Vec::with_capacity(points.len());
+    StrokeSweep::windowed(rect, width).advance(&mut window, None, operation, coverage, &mut segments, usize::MAX, usize::MAX, &mut || false);
+    let columns = rect.width as usize;
+    let mut bounds: Option<(usize, usize, usize, usize)> = None;
+    for (index, (old, new)) in before.chunks_exact(4).zip(window.pixels.chunks_exact(4)).enumerate() {
+        if old != new {
+            let (x, y) = (index % columns, index / columns);
+            bounds = Some(match bounds { Some((left, top, right, bottom)) => (left.min(x), top.min(y), right.max(x), bottom.max(y)), None => (x, y, x, y) });
+        }
+    }
+    let Some((left, top, right, bottom)) = bounds else { return Ok(None) };
+    let tight = PixelRect { x: rect.x + left as u32, y: rect.y + top as u32, width: (right - left + 1) as u32, height: (bottom - top + 1) as u32 };
+    let cut = |pixels: &[u8]| -> Vec<u8> { let mut out = Vec::with_capacity(tight.width as usize * tight.height as usize * 4); for row in top..=bottom { let at = (row * columns + left) * 4; out.extend_from_slice(&pixels[at..at + tight.width as usize * 4]); } out };
+    Ok(Some(StrokeRegion { rect: tight, before: cut(&before), after: cut(&window.pixels) }))
 }
 
 /// 🖌️ Paints a `Stroke` or `AlphaStroke` into `image` in place over [`stroke_bounds`] only, clipped by an optional

@@ -1,0 +1,18 @@
+{
+  "steps": [
+    "registry",
+    "runtime-selection",
+    "tool-selection",
+    "admission",
+    "working-directory",
+    "runtime-executable",
+    "environment",
+    "tool-resolution"
+  ],
+  "unreasoned": {
+    "reason": "preparationUnreasoned",
+    "tool": "cargo",
+    "path": "/work/repo",
+    "valuePattern": "{tool} after {step}"
+  }
+}

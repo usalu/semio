@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "reads": [
+    { "uri": "semio://artifact/does-not-exist", "code": "NOT_FOUND" },
+    { "uri": "semio://artifact/does-not-exist/schema", "code": "NOT_FOUND" },
+    { "uri": "semio://artifact/does-not-exist/history", "code": "NOT_FOUND" }
+  ]
+}

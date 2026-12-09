@@ -7,6 +7,7 @@ import {ownProcessIdentityV1,processRecordAliveV1} from "../../../🔖️identit
 import {hostCapacityDirectoryV1} from "../../🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import {createMetricsPublisherV1} from "./📤️publication/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseProcessV1 } from "../../../📖️texts/🟦️.ts";
 
 /** ⏱️ The cadences, bounds and file names of the collector, straight from the schema. @see ./🧬️schema/🔣️.json */
 export const METRICS_COLLECTOR_POLICY_V1=schema.definitions.Policy.const;
@@ -139,7 +140,7 @@ const COLLECTORS_V1:Readonly<Record<string,CollectorV1>>={
 /** 🧪️ Runs one collector by name (a pure function of its sources and the small state it keeps between steps); used by the collector loop and by the tests that feed every collector from injected sources. */
 export function runMetricsCollectorV1(name:string,sources:MetricsSourcesV1,state:CollectorStateV1):Record<string,number>{
  const collector=COLLECTORS_V1[name];
- if(collector===undefined)throw new Error(`Unknown metrics collector ${name} / Unbekannter Metrik-Sammler ${name}`);
+ if(collector===undefined)throw refuseProcessV1("invalid","build.unknown-metrics-collector",{name:String(name)});
  return collector(sources,state);
 }
 

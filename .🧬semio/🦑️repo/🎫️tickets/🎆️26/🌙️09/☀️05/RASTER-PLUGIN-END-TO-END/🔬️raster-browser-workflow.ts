@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import { mkdir, mkdtemp, rm, rmdir } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, rmdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, type Browser, type Download, type Locator, type Page } from "playwright";
 import sharp from "sharp";
@@ -166,20 +166,24 @@ async function waitForImportedAsset(page: Page, key: string, changed = false, su
   return imageKey;
 }
 
-async function stroke(page: Page, surface: Locator, point: { x: number; y: number }, color: string) {
-  const tools = surface.getByRole("toolbar", { name: "Paint tools" });
-  if (!(await tools.isVisible())) await surface.getByRole("button", { name: /^Painting/ }).click();
-  const layers = surface.getByRole("combobox", { name: "Layer", exact: true });
-  const importedLayer = layers.getByRole("option", { name: "Imported Image", exact: true });
-  await importedLayer.waitFor({ state: "attached" });
-  const importedValue = await importedLayer.getAttribute("value");
-  assert(importedValue, "The imported layer has no editable identity");
-  await layers.selectOption(importedValue);
-  await layers.getByRole("option", { name: "Imported Image", exact: true, selected: true }).waitFor({ state: "attached", timeout: 30_000 });
-  await tools.getByRole("button", { name: "Brush", exact: true }).click();
-  await surface.locator('input[type="color"]').fill(color);
-  await surface.locator(`input[type="color"][value=${JSON.stringify(color)}]`).waitFor({ state: "attached", timeout: 30_000 });
+async function artifactLayer(page: Page, name: string) {
+  const row = page.getByRole("treeitem", { name, exact: true }).filter({ visible: true }).first();
+  const panel = page.getByRole("tab", { name: "Artifact", exact: true })
+    .or(page.getByRole("button", { name: "Artifact", exact: true })).filter({ visible: true }).first();
+  if (!(await row.isVisible())) await panel.click();
+  await row.waitFor({ state: "visible", timeout: 30_000 });
+  return { row, panel };
+}
+
+async function stroke(page: Page, surface: Locator, point: { x: number; y: number }, previousAsset: string, surfaceSelector = composite) {
+  const { row, panel } = await artifactLayer(page, "Imported Image");
+  await row.click();
+  await page.getByRole("treeitem", { name: "Imported Image", exact: true, selected: true }).first().waitFor({ state: "visible", timeout: 30_000 });
+  await panel.click();
   const editor = surface.getByRole("application", { name: "Image editor" });
+  await editor.focus();
+  await page.keyboard.press("b");
+  await surface.and(page.locator('[data-scene-utility="paintBrush"]')).waitFor({ state: "visible", timeout: 30_000 });
   const box = await surface.locator("canvas").first().boundingBox();
   assert(box, "Raster canvas is not visible");
   const x = box.x + box.width * point.x, y = box.y + box.height * point.y;
@@ -187,8 +191,14 @@ async function stroke(page: Page, surface: Locator, point: { x: number; y: numbe
   await page.mouse.move(x - 6, y);
   await page.mouse.down();
   await page.mouse.move(x + 6, y + 6, { steps: 6 });
+  const releaseStarted = performance.now();
   await page.mouse.up();
-  await surface.getByRole("status").filter({ hasText: /^Edit applied$/ }).waitFor({ timeout: 30_000 });
+  const [asset] = await Promise.all([
+    waitForImportedAsset(page, previousAsset, true, surfaceSelector).then((key) => ({ key, milliseconds: performance.now() - releaseStarted })),
+    surface.getByRole("status").filter({ hasText: /^Edit applied$/ }).waitFor({ timeout: 30_000 }),
+  ]);
+  console.log(`[STAGE] Stroke release to published image asset: ${Math.round(asset.milliseconds)} ms`);
+  return asset.key;
 }
 
 const generated = join(import.meta.dir, "🗑️generated");
@@ -302,6 +312,16 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await recordBrowserDiagnostics(page);
   await boot(page);
+  if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1") {
+    const selectionFixture = new URL("../../../../../../../✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🖱️selection/🔣️.json", import.meta.url);
+    const {demoOpenLayerId} = JSON.parse(await readFile(selectionFixture, "utf8"));
+    const layers = JSON.parse(await page.locator(composite).first().getAttribute("data-layers-json") ?? "[]") as Array<{ id: string; name: string }>;
+    const expected = layers.find(layer => layer.id === demoOpenLayerId);
+    assert(expected, "The initial layer must exist in the rendered document");
+    const { panel } = await artifactLayer(page, expected.name);
+    await page.getByRole("treeitem", { name: expected.name, exact: true, selected: true }).first().waitFor({ state: "visible", timeout: 30_000 });
+    await panel.click();
+  }
   const canvasWitness = await page.locator(composite).first().evaluate((element) => {
     const assets = JSON.parse(element.getAttribute("data-assets-json") ?? "{}");
     const layers = JSON.parse(element.getAttribute("data-layers-json") ?? "[]");
@@ -329,9 +349,8 @@ try {
   for (let row = 0; row < source.info.height; row++) source.data.copy(expected, ((top + row) * before.info.width + left) * 4, row * source.info.width * 4, (row + 1) * source.info.width * 4);
   assert(before.data.equals(expected), "PNG export differs from the independently decoded centered import and transparent canvas");
   console.log("[STAGE] independent PNG pixel oracle passed");
-  const importedPoint = {x:0.5,y:0.5};
-  await stroke(page, surface, importedPoint, "#dc1937");
-  const paintedAsset = await waitForImportedAsset(page, originalAsset, true);
+  const importedPoint = { x: 0.5, y: 0.485 };
+  const paintedAsset = await stroke(page, surface, importedPoint, originalAsset);
   const edited = await png(page);
   assert.deepEqual(edited.info, before.info);
   assert(!edited.data.equals(before.data), "The completed stroke did not change exported pixels");
@@ -368,9 +387,8 @@ try {
   await reopenedSurface.waitFor({ state: "visible" });
   await waitForImportedAsset(fresh, paintedAsset, false, reopenedSelector);
   assert.deepEqual((await png(fresh)).data, edited.data, "Opening the editable archive did not restore the edited image");
-  const reopenedPoint = {x:0.5,y:0.5};
-  await stroke(fresh, reopenedSurface, reopenedPoint, "#247be8");
-  await waitForImportedAsset(fresh, paintedAsset, true, reopenedSelector);
+  const reopenedPoint = { x: 0.5, y: 0.515 };
+  await stroke(fresh, reopenedSurface, reopenedPoint, paintedAsset, reopenedSelector);
   assert(!(await png(fresh)).data.equals(edited.data), "Pixels in the reopened archive are not editable");
   for (const openedPage of [page, fresh]) assert.equal(await openedPage.getByText("WebGPU did not initialize", { exact: true }).count(), 0);
   assert.deepEqual(errors, []);

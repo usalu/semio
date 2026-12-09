@@ -614,6 +614,16 @@ async function selection(browser: Browser, language: "en" | "de") {
   } finally { await pane.context.close(); }
 }
 
+const pasteExecute = '[id^="command-"][id$=".paste-execute"]';
+const pasteAnchor = '[id^="command."][id$=".paste.arg.anchor.input"]';
+const pastePosition = '[id^="command."][id$=".paste.arg.position.input"]';
+
+/** 📋️ Opens the Paste command form unless the Edit tab already staged it after Copy; a staged form replaces the Paste row. */
+async function openPasteForm(pane: Pane) {
+  if (await pane.page.locator(pasteExecute).count() > 0) return "staged";
+  return pane.press("paste");
+}
+
 /** 📋 Copies and cuts a selected text object, pastes both clipboard entries, and verifies Save and Reopen. */
 async function clipboard(browser: Browser, language: "en" | "de") {
   const tag = `clipboard-${language}`;
@@ -637,10 +647,9 @@ async function clipboard(browser: Browser, language: "en" | "de") {
       await pane.page.keyboard.press("ControlOrMeta+v");
       return { via, ...await awaitMarkerCount(2), notices: (await pane.notices()).slice(cursor) };
     }
-    const pressed = await pane.press("paste");
-    const execute = '[id$="action.paste.execute"]';
-    const submitted = await pane.page.locator(execute).first().waitFor({ state: "visible", timeout: 8000 })
-      .then(() => clickUncovered(pane.page, execute), () => "no form");
+    const pressed = await openPasteForm(pane);
+    const submitted = await pane.page.locator(pasteExecute).first().waitFor({ state: "visible", timeout: 8000 })
+      .then(() => clickUncovered(pane.page, pasteExecute), () => "no form");
     return { via, pressed, submitted, ...await awaitMarkerCount(2), notices: (await pane.notices()).slice(cursor) };
   };
   try {
@@ -673,17 +682,17 @@ async function clipboard(browser: Browser, language: "en" | "de") {
 
 /** 📐️ Copies a painted rectangle at a new top-right anchor and checks saved geometry and reopened canvas pixels. */
 async function pasteAtTopRight(pane: Pane, x: string, y: string) {
-  const paste = await pane.press("paste");
-  const anchor = pane.page.locator('[id$="action.paste.arg.anchor.input"]').first();
+  const paste = await openPasteForm(pane);
+  const anchor = pane.page.locator(pasteAnchor).first();
   await anchor.click();
   await pane.page.getByRole("listbox").locator('[role="option"][data-value="topRight"]').click();
-  const position = pane.page.locator('[id$="action.paste.arg.position.input"]').first();
+  const position = pane.page.locator(pastePosition).first();
   for (const [axis, value] of [["x", x], ["y", y], ["z", "0"]]) {
     const field = position.locator(`input[id$=".${axis}"]`);
     await field.fill(value!);
     await field.press("Tab");
   }
-  const submitted = await clickUncovered(pane.page, '[id$="action.paste.execute"]');
+  const submitted = await clickUncovered(pane.page, pasteExecute);
   return { paste, submitted };
 }
 

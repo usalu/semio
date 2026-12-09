@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-generate"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native generate command: derived config, taxonomy census, plugin glue inventory and scale fixture"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-generate"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-suites-aggregate = { path = "../../../../⚡️caching/🗂️suites/🧮️aggregate/📦️packages/🦀️rust" }
+semio-framework-repo-command-context = { path = "../../../🧰️context/📦️packages/🦀️rust" }
+semio-framework-repo-command-scale-fixture = { path = "../../../🧱️scale-fixture/📦️packages/🦀️rust" }
+semio-framework-repo-discovery = { path = "../../../../🔍️discovery/📦️packages/🦀️rust" }
+semio-framework-repo-semantic-census = { path = "../../../../🔍️discovery/🧩️semantic-census/📦️packages/🦀️rust" }
+semio-framework-repo-yaml = { path = "../../../../../🧾️yaml/📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

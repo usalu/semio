@@ -1,0 +1,20 @@
+[package]
+name = "semio-framework-native-storage-sibling"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The sibling placement protocol of funded child images: a child lives next to its parent directory, never below it."
+workspace = "../../../../../../../../.."
+
+[package.metadata.semio]
+role = "tool"
+id = "native-storage-sibling"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

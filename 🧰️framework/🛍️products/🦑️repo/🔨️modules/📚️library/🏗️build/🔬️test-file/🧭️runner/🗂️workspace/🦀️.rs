@@ -150,7 +150,7 @@ impl Evidence {
             return Some(Ownership::Refused { code: "runner.cargo-target", targets: String::new() });
         };
         let mut arguments = rules["arguments"].as_array()?.iter().map(|value| value.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
-        arguments.extend(["test".into(), "-p".into(), name.into()]);
+        arguments.extend(["test".into(), "--manifest-path".into(), manifest.into(), "-p".into(), name.into()]);
         let kind = if let Some(target) = &target { arguments.extend(["--test".into(), target.clone()]); "test" }
             else { arguments.push("--lib".into()); "lib" };
         Some(Ownership::Selected(Selection::Cargo { crate_: name.into(), kind, target, manifest: manifest.into(), program: "repo", arguments }))

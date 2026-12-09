@@ -3,14 +3,7 @@
   "payload": {
     "index": 1,
     "segment": {
-      "data": [
-        68,
-        105,
-        114,
-        101,
-        99,
-        116
-      ],
+      "data": "RGlyZWN0",
       "marker": 254
     }
   }

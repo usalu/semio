@@ -29,10 +29,11 @@ semio-framework-repo-graph-snapshot-records = { path = "../../../../../⚡️cac
 semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }
 semio-framework-repo-task-model = { path = "../../../../🧮️task-model/📦️packages/🦀️rust" }
 semio-framework-repo-library-build-unit-planner = { path = "../../../../🧩️units/📋️plan/📦️packages/🦀️rust" }
+semio-framework-native-storage-contract = { path = "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
 semio-framework-schema-validator = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-semio-framework-repo-cache-store = { path = "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📦️packages/🦀️rust" }
+semio-framework-repo-cache-custody = { path = "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust" }

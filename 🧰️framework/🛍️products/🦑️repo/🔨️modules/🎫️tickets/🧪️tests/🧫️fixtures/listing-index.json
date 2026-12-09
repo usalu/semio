@@ -1,0 +1,29 @@
+{
+  "cache": "/repo/.cache/t/tickets.json",
+  "date": [26, 12, 1],
+  "steps": [
+    {"name": "cold", "write": [
+      {"slug": "ALPHA", "doc": {"title": "Alpha", "status": "open", "description": "first prompt", "goal": "proof"}},
+      {"slug": "ALPHA/BETA", "doc": {"title": "Beta", "status": "open", "parent": "ALPHA"}},
+      {"slug": "GAMMA", "doc": {"title": "Gamma", "status": "open", "interactions": [{"prompt": "from interaction"}]}}
+    ], "listed": ["ALPHA", "ALPHA/BETA", "GAMMA"], "written": true},
+    {"name": "warm", "listed": ["ALPHA", "ALPHA/BETA", "GAMMA"], "written": false},
+    {"name": "edited in place", "write": [
+      {"slug": "GAMMA", "doc": {"title": "Gamma closed", "status": "closed", "description": "second prompt"}}
+    ], "listed": ["ALPHA", "ALPHA/BETA", "GAMMA"], "written": true},
+    {"name": "nested added", "write": [
+      {"slug": "ALPHA/BETA/DELTA", "doc": {"title": "Delta", "status": "open", "parent": "BETA"}}
+    ], "listed": ["ALPHA", "ALPHA/BETA", "ALPHA/BETA/DELTA", "GAMMA"], "written": true},
+    {"name": "stray child stays hidden", "write": [
+      {"slug": "ALPHA/STRAY", "doc": {"title": "Stray", "status": "open", "parent": "OTHER"}}
+    ], "listed": ["ALPHA", "ALPHA/BETA", "ALPHA/BETA/DELTA", "GAMMA"], "written": true},
+    {"name": "second day", "write": [
+      {"date": [26, 12, 2], "slug": "EPSILON", "doc": {"title": "Epsilon", "status": "open"}}
+    ], "listed": ["ALPHA", "ALPHA/BETA", "ALPHA/BETA/DELTA", "GAMMA", "EPSILON"], "written": true},
+    {"name": "removed", "remove": ["ALPHA/BETA/DELTA", "GAMMA"], "listed": ["ALPHA", "ALPHA/BETA", "EPSILON"], "written": true},
+    {"name": "settled", "listed": ["ALPHA", "ALPHA/BETA", "EPSILON"], "written": false}
+  ],
+  "prompts": {"ALPHA": "first prompt", "GAMMA": "second prompt"},
+  "unreadable": {"slug": "BROKEN", "date": [26, 12, 3]},
+  "files": {"date": [26, 12, 4], "documents": ["ONE", "TWO", "TWO/CHILD"], "retitle": {"slug": "ONE", "title": "Renamed one"}}
+}

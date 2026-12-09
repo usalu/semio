@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { runtimeComponentClosure } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟨️.mjs";
 import type { ComponentSourceOwnerV1, DeployedRegistryEntryV1 } from "../🔎️discovery/🧬️schema/🟦️.ts";
 import {parsePluginBuildTargetV1, parseDeployedRegistryEntryV1 } from "../🔎️discovery/🧬️schema/🟦️.ts";
@@ -76,6 +76,18 @@ export function runtimeCatalogProjectionRootV1():string|undefined{
   if(path===undefined)return undefined;
   if(!path||path.includes("\0"))throw Error("Explicit catalog root required");
   return path;
+}
+/** 📚️ The generated catalog root of a run: the caller's `SEMIO_PLUGIN_CATALOG`, else the output root the catalog owner's publication manifest declares; absent while neither exists. */
+export function publishedCatalogProjectionRootV1(repoRoot:string,env:Readonly<Record<string,string|undefined>>=process.env):string|undefined{
+  if(env.SEMIO_PLUGIN_CATALOG!==undefined)return resolve(repoRoot,env.SEMIO_PLUGIN_CATALOG);
+  const publication=resolve(repoRoot,"✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🔣️.json");
+  return existsSync(publication)?resolve(repoRoot,(JSON.parse(readFileSync(publication,"utf8")) as {outputRoot:string}).outputRoot):undefined;
+}
+/** 📥️ Records the catalog root of a run in its environment, so the activation and everything it starts read the catalog the run itself reads; an environment without any catalog stays untouched. */
+export function adoptCatalogProjectionRootV1(repoRoot:string,env:Record<string,string|undefined>=process.env):string|undefined{
+  const root=publishedCatalogProjectionRootV1(repoRoot,env);
+  if(root!==undefined)env.SEMIO_PLUGIN_CATALOG=root;
+  return root;
 }
 /** 🛑️ The catalog root an operation that cannot run without a catalog must name: refuses with an English and German error that names `SEMIO_PLUGIN_CATALOG` when the caller supplied none. */
 export function requiredRuntimeCatalogProjectionRootV1():string{

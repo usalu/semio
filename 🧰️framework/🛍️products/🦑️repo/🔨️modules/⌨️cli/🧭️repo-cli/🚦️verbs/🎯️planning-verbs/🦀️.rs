@@ -41,6 +41,11 @@ pub fn todo_search(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     invocation.graphql("query Todos($filter: FilterInput) { todos(filter: $filter) { id name description } }", json!({ "filter": { "filter": search } }))
 }
 
+pub fn todo_watch(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    invocation.context().record_changes(&stop).map_err(|error| CliError::Message(error.to_string()))
+}
+
 pub fn todo_list(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     invocation.graphql("query Todos($filter: FilterInput) { todos(filter: $filter) { id name description } }", json!({}))
 }

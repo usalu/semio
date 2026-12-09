@@ -62,6 +62,7 @@ updates:
       - "/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp"
       - "/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli"
       - "/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library"
+      - "/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 0

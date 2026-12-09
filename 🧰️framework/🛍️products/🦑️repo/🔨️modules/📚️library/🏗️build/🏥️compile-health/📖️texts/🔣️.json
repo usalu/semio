@@ -63,20 +63,20 @@
       "de": "Kompilier-Gesundheit: der letzte Durchlauf begann vor {minutes} min, der nächste startet {wait} min später"
     },
     "job.start": {
-      "en": "Compile health: job {id} ({family}, {crates} crates)",
-      "de": "Kompilier-Gesundheit: Auftrag {id} ({family}, {crates} Crates)"
+      "en": "Compile health: job {id} ({family}, {crates} crates: {names})",
+      "de": "Kompilier-Gesundheit: Auftrag {id} ({family}, {crates} Crates: {names})"
     },
     "job.done": {
-      "en": "Compile health: job {id} done in {seconds} s, {broken} broken",
-      "de": "Kompilier-Gesundheit: Auftrag {id} nach {seconds} s erledigt, {broken} kaputt"
+      "en": "Compile health: job {id} ({names}) done in {seconds} s, {broken} broken",
+      "de": "Kompilier-Gesundheit: Auftrag {id} ({names}) nach {seconds} s erledigt, {broken} kaputt"
     },
     "job.yielded": {
       "en": "Compile health: job {id} stopped because interactive work needs the machine; it runs again later",
       "de": "Kompilier-Gesundheit: Auftrag {id} gestoppt, weil interaktive Arbeit den Rechner braucht; er läuft später erneut"
     },
     "job.failed": {
-      "en": "Compile health: job {id} did not finish: {reason}",
-      "de": "Kompilier-Gesundheit: Auftrag {id} nicht beendet: {reason}"
+      "en": "Compile health: job {id} ({names}) did not finish: {reason}",
+      "de": "Kompilier-Gesundheit: Auftrag {id} ({names}) nicht beendet: {reason}"
     },
     "usage": {
       "en": "Usage: repo fleet schedule [--once|--watch|--now] [--plan] [--family=<family>]",
@@ -105,6 +105,18 @@
     "round.family": {
       "en": " (family {family})",
       "de": " (Familie {family})"
+    },
+    "round.dead": {
+      "en": "Compile health: DEAD ROUND, all {failed} of {ran} jobs failed without a compiler message and none finished; first cause: {reason}",
+      "de": "Kompilier-Gesundheit: TOTER DURCHLAUF, alle {failed} von {ran} Aufträgen scheiterten ohne Compiler-Meldung und keiner wurde fertig; erste Ursache: {reason}"
+    },
+    "round.faults": {
+      "en": "Compile health: {failed} of {ran} jobs failed without a compiler message; first cause: {reason}",
+      "de": "Kompilier-Gesundheit: {failed} von {ran} Aufträgen scheiterten ohne Compiler-Meldung; erste Ursache: {reason}"
+    },
+    "section.failed": {
+      "en": "  {failed} of {planned} jobs failed without a compiler message and {done} are done (see the (cargo) rows for the cause)",
+      "de": "  {failed} von {planned} Aufträgen scheiterten ohne Compiler-Meldung, {done} sind erledigt (die Ursache steht in den (cargo)-Zeilen)"
     },
     "round.summary": {
       "en": "Compile health: {broken} broken and {blocked} blocked crate checks at revision {revision}",

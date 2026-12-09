@@ -1,0 +1,214 @@
+//! ⏳️ Renders the progress lines of a waiting request exactly as the authored host capacity catalogue words them.
+//! @see ../../🧪️tests/🪧️wait-notice/🟦️.ts
+use super::{GatePolicy, Pending};
+use semio_framework_capacity_decision::{self as decision, Blocker};
+use semio_framework_capacity_ledger::{Roster, Value};
+use semio_framework_capacity_sampling as sampling;
+use std::time::{Duration, Instant};
+
+/// 🔢️ Prints a number the way the catalogue's other clients print theirs: integral values without a fraction.
+pub fn number(value: f64) -> String {
+    if value.is_finite() && value.fract() == 0. && value.abs() < 1e21 { format!("{:.0}", value + 0.) } else { value.to_string() }
+}
+
+fn fill(template: &str, values: &[(&str, String)]) -> String {
+    let mut out = String::with_capacity(template.len() + 64);
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let tail = &rest[open + 1..];
+        let name = tail.find('}').map(|close| &tail[..close]).filter(|name| !name.is_empty() && name.bytes().all(|byte| byte.is_ascii_lowercase()));
+        match name {
+            Some(name) => {
+                match values.iter().find(|(key, _)| *key == name) {
+                    Some((_, value)) => out.push_str(value),
+                    None => { out.push('{'); out.push_str(name); out.push('}'); }
+                }
+                rest = &tail[name.len() + 1..];
+            }
+            None => { out.push('{'); rest = tail; }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn messages(language: &str) -> &'static Value { &sampling::SCHEMA["definitions"]["Messages"]["const"][language] }
+fn text(language: &str, key: &str) -> String { messages(language)[key].as_str().unwrap_or_default().to_owned() }
+
+/// 🧾️ The measured facts behind one waiting tick of an ordinary capacity request.
+#[derive(Clone, Debug)]
+pub struct Facts {
+    operation: String,
+    seconds: u64,
+    need: f64,
+    spare: f64,
+    available: f64,
+    floor: f64,
+    held: f64,
+    taken: f64,
+    budget: Option<f64>,
+    shortfall: Option<f64>,
+    unreachable: Option<f64>,
+    load: Option<f64>,
+    running: usize,
+    ahead: usize,
+    blockers: Vec<Blocker>,
+    limit_seconds: Option<u64>,
+}
+
+/// 💡️ A capacity wait: its reason and, for an ordinary request, the facts of the tick; equality is the reason alone.
+#[derive(Clone, Debug)]
+pub struct Capacity { pub reason: String, pub facts: Option<Box<Facts>> }
+
+impl Capacity { pub fn new(reason: &str) -> Self { Self { reason: reason.into(), facts: None } } }
+impl PartialEq for Capacity { fn eq(&self, other: &Self) -> bool { self.reason == other.reason } }
+impl Eq for Capacity {}
+
+pub(super) fn facts(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, roster: &Roster, full: &Value, now: u64) -> Option<Box<Facts>> {
+    measure(policy.plan.document(), &pending.waiter["request"], pending.arrived_at, host, roster, full, now)
+}
+
+/// 📏️ Measures one waiting tick of `request` against the evaluation `full` of the locked roster.
+pub fn measure(policy: &Value, request: &Value, arrived_at: u64, host: &Value, roster: &Roster, full: &Value, now: u64) -> Option<Box<Facts>> {
+    let id = request["id"].as_str()?;
+    let decisions = full["decisions"].as_array()?;
+    let position = decisions.iter().position(|row| row["id"] == id)?;
+    let mine = &decisions[position];
+    let number = |value: &Value, key: &str| value[key].as_f64().unwrap_or_default();
+    let (floor, total) = (number(full, "floorMegabytes"), number(host, "totalMegabytes"));
+    let taken: f64 = decisions[..position].iter().map(|row| number(row, "reservedMegabytes")).sum();
+    let spare = number(full, "headroomMegabytes") - taken;
+    let need = (number(request, "fixedMegabytes") + number(request, "minimumJobs") * number(request, "perJobMegabytes")).min((total - floor).max(0.));
+    let available = number(host, "availableMegabytes");
+    let held = number(full, "unrealizedMegabytes");
+    let memory = mine["reason"] == "memory";
+    let reachable = number(full, "reachableMegabytes");
+    let wait = &policy["wait"];
+    let limit = wait[if request["priority"] == "batch" { "deadlineBatchMilliseconds" } else { "deadlineInteractiveMilliseconds" }].as_u64();
+    let waited = now.saturating_sub(arrived_at);
+    Some(Box::new(Facts {
+        operation: request["operation"].as_str()?.to_owned(), seconds: (waited as f64 / 1000.).round() as u64,
+        need, spare, available, floor, held, taken,
+        budget: (full["binding"] == "budget").then(|| available - floor - held - number(full, "headroomMegabytes")),
+        shortfall: (memory && need > spare).then(|| need - spare),
+        unreachable: (memory && need > reachable).then(|| reachable.floor().max(0.)),
+        load: host["load"].as_f64(), running: roster.grants.len(), ahead: position,
+        blockers: decision::blockers(policy, &roster.grants, &roster.waiters, full, id, now as f64, 3),
+        limit_seconds: limit.filter(|limit| waited >= *limit).map(|limit| (limit as f64 / 1000.).round() as u64),
+    }))
+}
+
+impl Facts {
+    fn behind(&self, language: &str) -> String {
+        if self.blockers.is_empty() { return text(language, "blockerHost"); }
+        let states = &messages(language)["blockerStates"];
+        let template = text(language, "blocker");
+        self.blockers.iter().map(|row| fill(&template, &[("label", row.label.clone()), ("state", states[row.state].as_str().unwrap_or_default().to_owned()),
+            ("jobs", row.jobs.to_string()), ("megabytes", number(row.megabytes))])).collect::<Vec<_>>().join(", ")
+    }
+
+    /// 🔑️ The identity of what the request stands behind: state and label of each blocker and whether it is past its wait limit.
+    pub fn key(&self) -> (String, bool) {
+        (self.blockers.iter().map(|row| format!("{}:{}", row.state, row.label)).collect::<Vec<_>>().join("|"), self.limit_seconds.is_some())
+    }
+
+    fn reason_text(language: &str, reason: &str) -> String { messages(language)["reasons"][reason].as_str().unwrap_or(reason).to_owned() }
+
+    /// 📣️ The whole progress line of the tick.
+    pub fn line(&self, language: &str, reason: &str) -> String {
+        let budget = self.budget.map_or_else(String::new, |megabytes| fill(&text(language, "waitingBudget"), &[("megabytes", number(megabytes))]));
+        let short = self.shortfall.map_or_else(String::new, |megabytes| fill(&text(language, "waitingShort"), &[("megabytes", number(megabytes))]))
+            + &self.unreachable.map_or_else(String::new, |reachable| fill(&text(language, "waitingUnreachable"), &[("reachable", number(reachable))]));
+        let mut line = fill(&text(language, "waiting"), &[("seconds", self.seconds.to_string()), ("operation", self.operation.clone()),
+            ("reason", Self::reason_text(language, reason)), ("need", number(self.need)), ("spare", number(self.spare)), ("available", number(self.available)),
+            ("held", number(self.held)), ("taken", number(self.taken)), ("budget", budget), ("short", short), ("floor", number(self.floor)),
+            ("load", self.load.map_or_else(|| "n/a".into(), number)), ("running", self.running.to_string()), ("ahead", self.ahead.to_string()), ("behind", self.behind(language))]);
+        if let Some(limit) = self.limit_seconds {
+            line += &fill(&text(language, "pastDeadline"), &[("limit", limit.to_string()), ("holders", self.behind(language))]);
+        }
+        line
+    }
+
+    /// 🔁️ The short line that only keeps a long wait alive for a supervisor reading the log.
+    pub fn again(&self, language: &str, reason: &str) -> String {
+        fill(&text(language, "waitingAgain"), &[("seconds", self.seconds.to_string()), ("operation", self.operation.clone()), ("reason", Self::reason_text(language, reason))])
+    }
+}
+
+/// 🪧️ What one waiting tick writes.
+#[derive(Debug, Eq, PartialEq)]
+pub enum Notice { Full, Again, None }
+
+/// 🪧️ Decides at each tick whether to write the full line, the short keep-alive line or nothing.
+#[derive(Default)]
+pub struct Cadence { previous: Option<(String, String, bool, Instant)> }
+
+impl Cadence {
+    pub fn tick(&mut self, reason: &str, blockers: &str, past: bool, now: Instant) -> Notice {
+        let heartbeat = Duration::from_millis(sampling::SCHEMA["definitions"]["Protocol"]["const"]["waitNoticeMilliseconds"].as_u64().expect("wait notice interval"));
+        let notice = match &self.previous {
+            Some((r, b, p, at)) if r == reason && b == blockers && *p == past => if now.saturating_duration_since(*at) >= heartbeat { Notice::Again } else { Notice::None },
+            _ => Notice::Full,
+        };
+        if notice != Notice::None { self.previous = Some((reason.into(), blockers.into(), past, now)); }
+        notice
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn waiting_lines_equal_the_retired_ts_client_in_both_languages() {
+        let neutral: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+        let stored: Value = serde_json::from_str(include_str!("../../🧪️tests/🔼️upgrade/🧫️fixtures/🔣️.json")).unwrap();
+        let corpus: Value = serde_json::from_str(include_str!("../../🧪️tests/🧾️blockers/🧫️fixtures/wait-lines.json")).unwrap();
+        let worlds: Vec<&Value> = ["decisions", "agents"].iter().flat_map(|key| stored[*key].as_array().unwrap()).collect();
+        for row in corpus["rows"].as_array().unwrap() {
+            let world = worlds.iter().find(|world| world["name"] == row["world"]).unwrap();
+            let mut policy = neutral["policy"].clone();
+            if let Some(quiet) = world["policy"].get("maximumQuiet") { policy["memory"]["maximumQuiet"] = quiet.clone(); }
+            let roster = Roster { grants: world["ledger"].as_array().unwrap().clone(), waiters: world["queue"].as_array().unwrap().clone() };
+            let now = world["nowMs"].as_u64().unwrap();
+            let evaluation = decision::evaluate(&policy, &world["host"], &roster.grants, &roster.waiters, now as f64, &|| false).unwrap();
+            let waiter = roster.waiters.iter().find(|waiter| waiter["request"]["id"] == row["id"]).unwrap();
+            let facts = measure(&policy, &waiter["request"], waiter["arrivedAtMs"].as_u64().unwrap(), &world["host"], &roster, &evaluation, now).unwrap();
+            let reason = row["reason"].as_str().unwrap();
+            for language in ["en", "de"] {
+                assert_eq!(facts.line(language, reason), row["lines"][language]["waiting"].as_str().unwrap(), "{} {} {language}", row["world"], row["id"]);
+                assert_eq!(facts.again(language, reason), row["lines"][language]["again"].as_str().unwrap(), "{} {} {language}", row["world"], row["id"]);
+            }
+        }
+    }
+
+    #[test]
+    fn cadence_writes_the_full_line_on_change_and_the_short_line_after_the_heartbeat() {
+        let mut cadence = Cadence::default();
+        let start = Instant::now();
+        assert_eq!(cadence.tick("memory", "running:a", false, start), Notice::Full);
+        assert_eq!(cadence.tick("memory", "running:a", false, start + Duration::from_secs(5)), Notice::None);
+        assert_eq!(cadence.tick("memory", "running:b", false, start + Duration::from_secs(6)), Notice::Full);
+        assert_eq!(cadence.tick("memory", "running:b", true, start + Duration::from_secs(7)), Notice::Full);
+        assert_eq!(cadence.tick("memory", "running:b", true, start + Duration::from_secs(68)), Notice::Again);
+        assert_eq!(cadence.tick("load", "running:b", true, start + Duration::from_secs(69)), Notice::Full);
+    }
+}
+
+/// 🚫️ What a request that waits for memory no release can ever give is told: the least it needs against everything this host could give out even if every run of ours ended.
+#[derive(Clone, Debug)]
+pub struct Unreachable { least: f64, possible: f64, floor: f64, total: f64, foreign: f64 }
+
+/// 🧮️ The facts of an unreachable request, `None` while its least need fits what the host could give out (the evaluation's `reachableMegabytes`).
+pub fn unreachable(full: &Value, host: &Value, least: u64) -> Option<Unreachable> {
+    let number = |value: &Value, key: &str| value[key].as_f64().unwrap_or_default();
+    let (possible, floor, total) = (number(full, "reachableMegabytes").floor().max(0.), number(full, "floorMegabytes"), number(host, "totalMegabytes"));
+    (least as f64 > possible).then(|| Unreachable { least: least as f64, possible, floor, total, foreign: (total - floor - possible).max(0.) })
+}
+
+/// 🛑️ The final refusal of an unreachable request in both catalogue languages, English first.
+pub fn unreachable_refusal(operation: &str, facts: &Unreachable, waited_milliseconds: u64) -> String {
+    ["en", "de"].map(|language| fill(messages(language)["errors"]["memoryUnreachable"].as_str().unwrap_or_default(), &[("operation", operation.to_owned()), ("minimum", number(facts.least)), ("possible", number(facts.possible)),
+        ("floor", number(facts.floor)), ("total", number(facts.total)), ("foreign", number(facts.foreign)), ("needed", number(facts.least + facts.floor)), ("seconds", (waited_milliseconds / 1000).to_string())])).join(" / ")
+}

@@ -1,7 +1,8 @@
 import {createHash} from "node:crypto";
-import {existsSync,readFileSync,readdirSync,writeFileSync} from "node:fs";
+import {existsSync,readFileSync,readdirSync} from "node:fs";
 import {join} from "node:path";
 import type {RegistryCatalogInputView} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
+import { writeGeneratedFileIfChanged } from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🗂️files/🟦️.ts";
 
 /** 🧾️ The file the generated catalog carries beside its projections: what the render read and which generator rendered it. */
 export const CATALOG_RECEIPT_FILE="🧾️receipt.json";
@@ -100,7 +101,7 @@ export function catalogOutputsDigestV1(outDir:string):string{
 /** ✍️ Writes the receipt of a freshly published catalog beside its outputs. */
 export function writeCatalogReceiptV1(root:string,outDir:string,inputs:readonly CatalogObservationV1[]):void{
  const receipt:CatalogReceiptV1={version:1,generator:catalogGeneratorDigestV1(root),outputs:catalogOutputsDigestV1(outDir),inputs};
- writeFileSync(join(outDir,CATALOG_RECEIPT_FILE),JSON.stringify(receipt)+"\n");
+ writeGeneratedFileIfChanged(join(outDir,CATALOG_RECEIPT_FILE),JSON.stringify(receipt)+"\n");
 }
 
 /** 🔁️ Whether the catalog at `outDir` is current: a receipt exists, the generator and the outputs hash as recorded and every observed input still answers the same. A hash comparison and a replay of the observed reads, no render. */

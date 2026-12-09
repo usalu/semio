@@ -210,7 +210,7 @@ use semio_framework_value_testing_allocator as allocation_testing;
 #[cfg(test)]
 pub(crate) use allocation_testing::observe_retirement_allocations;
 #[cfg(test)]
-#[path="../../🧪️tests/🔐️custody/🦀️.rs"]
+#[path="../../🧪️tests/🔬️unit/🔐️custody/🦀️.rs"]
 mod original_sealed_custody_tests;
 
 

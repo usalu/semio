@@ -160,7 +160,7 @@ pub(super) fn layout_context_menu_items(
             ));
         }
         menu = menu.group("create", |group| layout_add_frame_items(layout_add_frame_items(layout_add_frame_items(group, labels, active_page_id, "rect"), labels, active_page_id, "text"), labels, active_page_id, "image"));
-        return menu.command("addPage").action("selectAll").command("paste").destructive("clearSelection").disabled_because(&semio_plugin::nothing_selected()).build();
+        return menu.command_args("addPage", semio_framework::dsl_value!({ "afterPageId": active_page_id })).action("selectAll").command("paste").destructive("clearSelection").disabled_because(&semio_plugin::nothing_selected()).build();
     }
 
     let phrase = selection_count_phrase(view_state.locale, &[(selected.len(), SelectionKind::Frame)]).unwrap_or_default();

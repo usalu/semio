@@ -121,7 +121,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     /// 🪜️ Runs ONE bounded unit of the commit at the head of the queue. Commits are strictly FIFO,
     /// and the head waits while a finished outcome is still untaken, so at most one outcome is ever
-    /// owed to the host. A finished commit leaves its result in `reserved_commit_outcome`.
+    /// owed to the host. A finished commit leaves its result in `reserved_commit_outcome`. A running
+    /// commit never reports itself complete: stages that discover more units than the opening
+    /// estimate (the repin of composed pins) grow `total` so `applied` stays below it.
     pub async fn step_framework_reserved_commit(&mut self,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         if self.pending.reserved_commit_outcome.is_some() {
             return Ok(());
@@ -168,6 +170,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
             Ok(None) => {
                 commit.applied = commit.applied.saturating_add(1);
+                commit.total = commit.total.max(commit.applied.saturating_add(1));
                 self.pending.reserved_commits.push_front(commit);
             }
             Err(failure) => {
@@ -407,7 +410,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), vec![history_changed_event().await], UiDirtyScope::Full).await))
             }
             Err(vcs::VcsError::NothingToUndo) | Err(vcs::VcsError::NothingToRedo) | Err(vcs::VcsError::ForeignEdit(_)) => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await))},
-            Err(vcs::VcsError::ValidationFailed(ref message)) if message.as_str() == vcs::os_store::document_materialize::EMPTY_CHECKPOINT_MESSAGE => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await))},
+            Err(vcs::VcsError::ValidationFailed(ref message)) if message.as_str() == vcs::os_store::document_materialize::EMPTY_CHECKPOINT_MESSAGE => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Err(Fault::new(FaultOrigin::Framework, FaultCode::new("history.nothing-to-commit"), "commitCheckpoint has nothing to commit: make an edit first".to_string()))},
             Err(error) => Err(error.into_fault()),
         }
     }

@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-tests-13",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "ok",
+ "revision": "SF1a-20261208T011630-e84f5c",
+ "origin": "g1-m11",
+ "atMs": 1796705215726,
+ "digest": ""
+}

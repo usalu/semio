@@ -28,7 +28,7 @@ mod native_snapshot_codec {
 use crate::binary::snapshot::*;
 use crate::binary::snapshot::*;
 use semio_s_artifact_norm_vdi3805_model::*;
-use semio_s_artifact_norm_vdi3805_model::{CatalogIndex, CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ParametricGeometry, SecurityLimits};
+use semio_s_artifact_norm_vdi3805_model::{CharacteristicCurve, EditionId, EditionProfileChoice, ManufacturerCatalog, ParametricGeometry, SecurityLimits};
 use framework_schema::ArtifactSchema;
 use std::collections::BTreeMap;
 use crate::text::snapshot::*;

@@ -31,5 +31,6 @@ semio-s-artifact-layout-layout-model = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+semio-framework-trace = { workspace = true }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }

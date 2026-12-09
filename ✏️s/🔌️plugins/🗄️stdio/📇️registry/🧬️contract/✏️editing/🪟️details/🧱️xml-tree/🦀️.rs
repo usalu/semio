@@ -117,22 +117,29 @@ fn add_section<P: SnapshotDetailsProvider + ?Sized>(provider: &P, path: &[Snapsh
     if !path_is_bindable(&children_pointer) || !provider.allows_collection_insert(&children) {
         return Ok(None);
     }
-    let mut entries: Vec<(String, String, DslValue)> = Vec::new();
+    enum Entry {
+        Name(&'static str),
+        Template(DslValue),
+    }
+    let mut entries: Vec<(String, String, Entry)> = Vec::new();
     if attributes.is_some() {
         let attrs_pointer = format!("{}/-", pointer(&field(path, "attrs")));
         if path_is_bindable(&attrs_pointer) {
-            entries.push((labels.add_attribute.into(), attrs_pointer, DslValue::Object(vec![("name".into(), DslValue::String("name".into())), ("value".into(), DslValue::String(String::new()))])));
+            entries.push((labels.add_attribute.into(), attrs_pointer, Entry::Name(XML_ATTRIBUTE_NAME_VALUE_ENCODING)));
         }
     }
-    entries.push((labels.add_element.into(), children_pointer.clone(), DslValue::Object(vec![("kind".into(), DslValue::String("element".into())), ("name".into(), DslValue::String("element".into())), ("attrs".into(), DslValue::Array(Vec::new())), ("children".into(), DslValue::Array(Vec::new()))])));
-    entries.push((labels.add_text.into(), children_pointer.clone(), DslValue::Object(vec![("kind".into(), DslValue::String("text".into())), ("text".into(), DslValue::String(String::new()))])));
+    entries.push((labels.add_element.into(), children_pointer.clone(), Entry::Name(XML_ELEMENT_NAME_VALUE_ENCODING)));
+    entries.push((labels.add_text.into(), children_pointer.clone(), Entry::Name(XML_TEXT_VALUE_ENCODING)));
     if let Some((name, template)) = copy_template(provider, &children, children_count) {
-        entries.push((format!("{} {name}", labels.add_copy_of), children_pointer, template));
+        entries.push((format!("{} {name}", labels.add_copy_of), children_pointer, Entry::Template(template)));
     }
     let section = tree_window_indexed_section(windows, &format!("{id}-xml-add"), label(labels.add)?, false, entries.len(), |index| {
-        let (title, insert_path, template) = &entries[index];
+        let (title, insert_path, entry) = &entries[index];
         let row_id = format!("{id}-xml-add-{index}");
-        let control = template_control(&row_id, title, insert_path, template.clone(), true, labels, controller_id, publication_revision)?;
+        let control = match entry {
+            Entry::Name(encoding) => insert_input(&row_id, title, insert_path, encoding, labels, controller_id, publication_revision)?,
+            Entry::Template(template) => template_control(&row_id, title, insert_path, template.clone(), true, labels, controller_id, publication_revision)?,
+        };
         control_row(&format!("{row_id}-row"), title, control)
     })?;
     Ok(Some(section))

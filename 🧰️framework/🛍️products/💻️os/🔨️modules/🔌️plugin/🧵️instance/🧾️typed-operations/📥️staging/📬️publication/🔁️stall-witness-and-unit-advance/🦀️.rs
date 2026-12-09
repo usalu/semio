@@ -69,6 +69,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(())
     }
 
+    /// 🔭️ Where the press settlement and the tool follow it may wait for stand, so a step that moves either is progress to the stall witness.
+    fn settlement_witness(&self) -> (Option<(u8, usize, usize)>, Option<(u8, u8, usize, u32, bool, bool)>) {
+        (self.tools.original_press_settlement.as_ref().map(|owner| owner.progress_witness()), self.tools.original_tool_follow.as_ref().map(|follow| follow.progress()))
+    }
+
     pub async fn advance_typed_operation_publication_one(&mut self,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         self.advance_typed_operation_publication_unit(identity,cx).await
     }
@@ -110,6 +115,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let mut mounted =
             self.tools.tool_operations.remove(operation_id).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.publication-authority"), "typed-operation publication owner changed before one-unit transfer"))?;
         let before = publication_witness(&mounted);
+        let settlement_before = self.settlement_witness();
         let outcome=if mounted.borrows_original_emission_authority(){self.publish_original_emission_run(&mut mounted,identity,cx,retained).await}else{self.publish_mounted_typed_operation_run(&mut mounted,cx,retained).await};
         let attempted = match outcome {
             Ok(attempted) => attempted,
@@ -125,7 +131,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let after = publication_witness(&mounted);
         let genesis = matches!(mounted.publication, Some(ArtifactToolCompletionValue::Genesis(_, Some(_))));
         let streak = observe_publication_stall(
-            &mut mounted.publication_stall_streak, attempted, before != after,
+            &mut mounted.publication_stall_streak, attempted, before != after || settlement_before != self.settlement_witness(),
             after.0 == MountedTypedCommandFullOperationStage::Publishing, genesis,
         );
         if streak >= TYPED_OPERATION_STALL_WITNESS_FLOOR && streak.is_power_of_two() {

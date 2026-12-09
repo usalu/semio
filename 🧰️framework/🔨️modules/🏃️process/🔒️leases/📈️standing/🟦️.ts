@@ -59,10 +59,10 @@ const state:State={starts:new Map(),progressAtMs:Date.now(),notifiedAtMs:0};
 /** 👂️ The registry asks to hear about every published change of the standing. */
 export function observeLeaseStandingV1(listener:()=>void):void{state.listener=listener;}
 
-/** 📣️ Notes one progress line of this process: any line is liveness, a changed phase or counter updates the report, and listeners hear about it at most once per publish interval (at once for a new phase). */
+/** 📣️ Notes one progress line of this process: a line is liveness unless it repeats the counter of the phase it is already at (a loop that republishes `done` without moving it is not progress), a changed phase or counter updates the report, and listeners hear about it at most once per publish interval (at once for a new phase). */
 export function noteLeaseProgressV1(line:LeaseProgressLineV1,nowMs=Date.now()):void{
- state.progressAtMs=nowMs;
  const parsed=line.activity?parseLeaseProgressV1(line.activity.resource):line.stage&&state.phase===undefined?{phase:line.stage}:undefined;
+ if(!(parsed?.done!==undefined&&parsed.phase===state.phase&&parsed.done===state.done&&parsed.total===state.total))state.progressAtMs=nowMs;
  let changed=false;
  if(parsed){
   const key=parsed.phase+"\0"+(parsed.total??""),series=state.starts.get(key);
@@ -83,15 +83,16 @@ export function leaseActivityV1(input:Readonly<{nowMs:number;progressAtMs:number
  const seen=input.sample();
  return Object.freeze({sampled:true,progressAtMs:seen.treeActive||seen.cpuDeltaMilliseconds>=rules.activityMinimumCpuMilliseconds?Math.max(input.progressAtMs,input.nowMs):input.progressAtMs});
 }
-/** 🔧️ The two things a probe reads: the descendant tree's CPU activity (the watchdog's own sampler, so both notions of liveness are one) and the CPU time of this process in milliseconds; tests replace them. */
+/** 🔧️ The two things a probe reads: the descendant tree's CPU activity (the watchdog's own sampler, so both notions of liveness are one) and the CPU time of this process in milliseconds, which counts only outside the counter-watched phases (their only liveness is a moved counter or a busy child tree, because a hung process still burns a trickle of CPU); tests replace them. */
 export type LeaseActivityPortsV1=Readonly<{tree():boolean;cpuMilliseconds():number}>;
 let activityPorts:LeaseActivityPortsV1|undefined,lastCpuMs:number|undefined;
 /** ♻️ Replaces the probe ports (undefined restores the real ones) and forgets the CPU baseline. */
 export function setLeaseActivityPortsV1(ports:LeaseActivityPortsV1|undefined):void{activityPorts=ports;lastCpuMs=undefined;state.probedAtMs=undefined;}
+const counterWatched=(phase:string|undefined):boolean=>phase!==undefined&&policy.progress.counterWatchedPhasePrefixes.some(prefix=>phase.startsWith(prefix));
 /** 📡️ Probes the work of this process and renews its liveness when it did some; the registry calls it before every publish of the standing and the holder before it re-judges itself, so the clock that decides `stuck` is the work the machine sees, not only the lines a process prints. */
 export function probeLeaseActivityV1(nowMs=Date.now()):void{
  const ports=activityPorts??={tree:createScriptProcessActivitySamplerV1({note:()=>{}}),cpuMilliseconds:()=>{const used=process.cpuUsage();return (used.user+used.system)/1000;}};
- const result=leaseActivityV1({nowMs,progressAtMs:state.progressAtMs,...state.probedAtMs===undefined?{}:{lastProbeAtMs:state.probedAtMs},sample:()=>{const cpu=ports.cpuMilliseconds(),delta=lastCpuMs===undefined?0:Math.max(0,cpu-lastCpuMs);lastCpuMs=cpu;return {treeActive:ports.tree(),cpuDeltaMilliseconds:delta};}});
+ const result=leaseActivityV1({nowMs,progressAtMs:state.progressAtMs,...state.probedAtMs===undefined?{}:{lastProbeAtMs:state.probedAtMs},sample:()=>{const cpu=ports.cpuMilliseconds(),delta=lastCpuMs===undefined?0:Math.max(0,cpu-lastCpuMs);lastCpuMs=cpu;return {treeActive:ports.tree(),cpuDeltaMilliseconds:counterWatched(state.phase)?0:delta};}});
  if(result.sampled){state.probedAtMs=nowMs;state.progressAtMs=result.progressAtMs;}
 }
 
@@ -119,6 +120,27 @@ export function leaseHistoryKeyV1(resource:string,command:string):string{
 /** 🕰️ After how long without progress a holder of this resource counts as stuck: the longest declared prefix wins. */
 export function leaseStuckAfterMsV1(resource:string):number{
  return policy.freshness.stuckAfterMilliseconds.filter(row=>resource.startsWith(row.prefix)).sort((left,right)=>right.prefix.length-left.prefix.length)[0]!.milliseconds;
+}
+
+/** 🐕️ What a holder that has stalled by its own counter reports about itself: the phase and counter it stopped at, the silence, the bound and a bilingual diagnosis. */
+export type LeaseSelfStallV1=Readonly<{phase:string;done?:number;silentMilliseconds:number;boundMilliseconds:number;message:string}>;
+/** 🔔️ Judges this process by its own standing: after the declared stuck bound of `resource` without a moved counter or a busy child tree it is stalled, with a diagnosis instead of a plain "progressing". The caller turns it into a failure.
+ * @see ./🧪️tests/🟦️.ts */
+export function leaseSelfStallV1(resource:string,nowMs=Date.now()):LeaseSelfStallV1|undefined{
+ probeLeaseActivityV1(nowMs);
+ const bound=leaseStuckAfterMsV1(resource),silent=Math.max(0,nowMs-state.progressAtMs);
+ if(silent<bound)return undefined;
+ const values={phase:state.phase??"?",done:state.done??0,seconds:Math.round(silent/1000),bound:Math.round(bound/1000)};
+ return Object.freeze({phase:values.phase,...state.done===undefined?{}:{done:state.done},silentMilliseconds:silent,boundMilliseconds:bound,message:leaseStandingTextV1("en","selfStall",values)+" | "+leaseStandingTextV1("de","selfStall",values)});
+}
+
+/** 🔕️ Runs `work` and fails it with the self-stall diagnosis (after `abort` told the holder to stop) once the holder has been silent past the stuck bound of `resource`: a wait that never resolves ends the run instead of holding its lease as "progressing" for ever.
+ * @see ./🧪️tests/🟦️.ts */
+export function watchLeaseSelfStallV1<T>(resource:string,work:Promise<T>,options:Readonly<{abort:(reason:Error)=>void;pollMilliseconds?:number}>):Promise<T>{
+ return new Promise<T>((resolve,reject)=>{
+  const timer=setInterval(()=>{const stall=leaseSelfStallV1(resource);if(stall===undefined)return;clearInterval(timer);const error=Error(stall.message);options.abort(error);reject(error);},options.pollMilliseconds??policy.yield.pollMilliseconds);timer.unref();
+  work.then(resolve,reject).finally(()=>clearInterval(timer));
+ });
 }
 
 /** 📥️ What judging a holder needs: the clock, the hold start, the resource, the holder's standing and the requester's identity with the components that bind the resource. */

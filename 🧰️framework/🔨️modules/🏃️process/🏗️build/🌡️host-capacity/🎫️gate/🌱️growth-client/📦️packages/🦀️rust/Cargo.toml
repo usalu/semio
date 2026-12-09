@@ -1,0 +1,24 @@
+[package]
+name = "semio-framework-capacity-growth-client"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../../../../../../.."
+rust-version.workspace = true
+description = "Books a supplementary host capacity reservation through the native growth worker."
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-growth-client"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-capacity-schema = { path = "../../../../🧬️schema/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-schema-validator = { path = "../../../../../../../🧬️schema/✅️validator/📦️packages/🦀️rust" }

@@ -176,3 +176,43 @@ pub fn diagrams(document: &Din4108Snapshot, report: &CheckReport, focus: Option<
     out.extend(u_values(document, report));
     super::scene::projection::with_basis(out, &super::scene::projection::Basis::new(super::norm::NormFamilyId::Din4108, super::norm::AnnexChoice::De))
 }
+
+/// 🧱️ The layer-stack section of one element: a hatched block per layer along the depth axis, draggable interface markers bound to the layer thicknesses and a table twin (EN ISO 6946); `None` for an element without layers.
+pub fn layer_stack(report: &CheckReport, element: &EnvelopeElement) -> Option<Diagram2d> {
+    if element.layers.is_empty() {
+        return None;
+    }
+    let depth = depths(element);
+    let check = format!("din4108-6.u.{}", element.id);
+    let hatches = [Hatch::Diagonal, Hatch::Dots, Hatch::Horizontal, Hatch::Vertical, Hatch::CrossDiagonal];
+    let series = element
+        .layers
+        .iter()
+        .enumerate()
+        .map(|(i, layer)| {
+            let insulating = layer.lambda <= 0.06;
+            Series::Polygon {
+                id: format!("layer:{}", layer.id),
+                label: loc(&format!("Layer {} ({})", layer.id, layer.material_id), &format!("Schicht {} ({})", layer.id, layer.material_id)),
+                ring: vec![p(depth[i], 0.0), p(depth[i + 1], 0.0), p(depth[i + 1], 1.0), p(depth[i], 1.0)],
+                fill: Fill { tone: if insulating { Tone::Info } else { Tone::Neutral }, opacity: 0.35 },
+                hatch: Some(if insulating { Hatch::Diagonal } else { hatches[1 + i % 4] }),
+            }
+        })
+        .collect();
+    let markers = (1..depth.len()).filter_map(|i| interface_marker(element, &depth, i, 0.5, &check, report)).collect();
+    let thickness = element.layers.iter().map(|layer| layer.thickness_m).collect();
+    let lambda = element.layers.iter().map(|layer| layer.lambda).collect();
+    Some(Diagram2d {
+        id: format!("layer-stack:{}", element.id),
+        title: loc(&format!("Layer build-up of {}", element.id), &format!("Schichtaufbau von {}", element.id)),
+        description: loc("Layers from the interior to the exterior surface, hatched by material class; dragging an interface changes the layer thickness.", "Schichten von der Innen- zur Außenoberfläche, nach Stoffklasse schraffiert; das Ziehen einer Schichtgrenze ändert die Schichtdicke."),
+        axes: vec![axis("Depth from the interior surface", "Tiefe ab der Rauminnenoberfläche", QuantityKind::Length, "m"), diagram_parts::axis("Section", "Schnitt", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.0)))],
+        series,
+        markers,
+        annotations: Vec::new(),
+        focus: Some(focus_of(element)),
+        legend: true,
+        table_twin: DataTable { columns: vec![column("Layer start", "Schichtbeginn", "m", depth[..depth.len() - 1].to_vec()), column("Thickness", "Dicke", "m", thickness), column("Conductivity", "Wärmeleitfähigkeit", "W/(m·K)", lambda)] },
+    })
+}

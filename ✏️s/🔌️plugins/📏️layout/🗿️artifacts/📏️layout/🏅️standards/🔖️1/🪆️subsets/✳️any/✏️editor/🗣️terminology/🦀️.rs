@@ -32,8 +32,6 @@ semio_ui_locale::app_labels! {
         kind_pdf: native_en "PDF", native_de "PDF", reuse_en "PDF", reuse_de "PDF";
         kind_svg: native_en "SVG", native_de "SVG", reuse_en "SVG", reuse_de "SVG";
         kind_drawing: native_en "Drawing", native_de "Zeichnung", reuse_en "Drawing", reuse_de "Zeichnung";
-        drawing_canvas_unavailable: native_en "Artboard size is edited in the Drawing source. Connect that source to enable these controls.", native_de "Die Zeichenflächengröße wird in der Zeichnungsquelle bearbeitet. Verbinde diese Quelle, um diese Felder zu aktivieren.", reuse_en "Artboard size is edited in the Drawing source. Connect that source to enable these controls.", reuse_de "Die Zeichenflächengröße wird in der Zeichnungsquelle bearbeitet. Verbinde diese Quelle, um diese Felder zu aktivieren.";
-        page_drawing: native_en "Page Drawing", native_de "Seitenzeichnung", reuse_en "Page Drawing", reuse_de "Seitenzeichnung";
         copy_document_drawing: native_en "Use Document Drawing", native_de "Dokumentzeichnung übernehmen", reuse_en "Use Document Drawing", reuse_de "Dokumentzeichnung übernehmen";
         drawing_copy_unavailable: native_en "Copying a Drawing requires creating a separate Drawing source.", native_de "Zum Kopieren einer Zeichnung muss eine eigene Zeichnungsquelle erstellt werden.", reuse_en "Copying a Drawing requires creating a separate Drawing source.", reuse_de "Zum Kopieren einer Zeichnung muss eine eigene Zeichnungsquelle erstellt werden.";
         clear_page_drawing: native_en "Clear Page Drawing", native_de "Seitenzeichnung entfernen", reuse_en "Clear Page Drawing", reuse_de "Seitenzeichnung entfernen";

@@ -15,8 +15,20 @@
      "content-store",
      "ticket-output",
      "overlays",
-     "leaked-images"
+     "leaked-images",
+     "leaked-processes",
+     "cache-images"
     ],
+    "explicitClasses": [
+     "implementation"
+    ],
+    "implementation": {
+     "variable": "SEMIO_REPO_SEAL",
+     "mode": "promote",
+     "arguments": ["fleet", "status"],
+     "maximumMilliseconds": 3600000,
+     "reasonCharacters": 1200
+    },
     "unreferencedPreviewClass": "content-store-unreferenced",
      "unreferencedPreviewLockMilliseconds": 10000,
      "unreferencedPreviewScanMilliseconds": 50000,
@@ -103,6 +115,48 @@
      "declaredDirectories": [
       "b"
      ]
+    },
+    "leakedProcesses": {
+     "kinds": [
+      "bun-eval",
+      "tsc",
+      "vitest",
+      "vitest-worker",
+      "test",
+      "test-binary",
+      "local-unit",
+      "remote-unit",
+      "linker",
+      "cargo",
+      "pool-child",
+      "farm-worker",
+      "warm-deriver",
+      "heavy-question",
+      "slice-worker",
+      "wasm-tool",
+      "browser",
+      "headless-browser"
+     ],
+     "reapers": "^(?:\\S*/)?(?:systemd|init|launchd|upstart|tini|dumb-init|s6-svscan|runsvdir)(?:\\s|$)",
+     "minimumAgeMilliseconds": 900000,
+     "minimumKilobytes": 65536,
+     "strandedWaitMilliseconds": 1800000,
+     "graceMilliseconds": 5000,
+     "maximumTerminated": 64
+    },
+    "cacheImages": {
+     "arguments": [
+      "cache",
+      "gc"
+     ],
+     "partitions": [
+      "rust",
+      "dependencies",
+      "graph",
+      "products"
+     ],
+     "imageName": "fixed.dmg",
+     "maximumMilliseconds": 3600000
     },
     "maximumKeptItems": 200
    }
@@ -428,6 +482,50 @@
       "en": "it holds the checkout or the store",
       "de": "es enthält den Checkout oder den Speicher"
      },
+     "reason.self": {
+      "en": "it is this collection or one of its ancestors",
+      "de": "es ist diese Bereinigung oder einer ihrer Vorfahren"
+     },
+     "reason.kind-kept": {
+      "en": "a long-lived kind of process, never collected",
+      "de": "eine langlebige Art von Prozess, nie bereinigt"
+     },
+     "reason.owner-alive": {
+      "en": "its owner is alive: a live process still waits for it",
+      "de": "sein Eigner lebt: ein lebender Prozess wartet noch darauf"
+     },
+     "reason.grants-unknown": {
+      "en": "the live capacity grants cannot be read",
+      "de": "die lebenden Kapazitätszusagen sind nicht lesbar"
+     },
+     "reason.granted": {
+      "en": "a live capacity grant covers it",
+      "de": "eine lebende Kapazitätszusage deckt es ab"
+     },
+     "reason.identity-unknown": {
+      "en": "its creation time cannot be read, so it cannot be told from a process that reuses its pid",
+      "de": "seine Startzeit ist nicht lesbar, es ist daher nicht von einem Prozess mit wiederverwendeter pid zu unterscheiden"
+     },
+     "reason.small": {
+      "en": "it holds less memory than the collection limit",
+      "de": "es hält weniger Speicher als die Grenze der Bereinigung"
+     },
+     "reason.limit": {
+      "en": "more trees than one request ends; the next request continues",
+      "de": "mehr Bäume, als eine Anfrage beendet; die nächste Anfrage macht weiter"
+     },
+     "reason.capacity-stranded": {
+      "en": "it has waited in the capacity door without a grant for longer than the declared bound, so its stage or command was superseded",
+      "de": "es wartet ohne Zusage länger als die festgelegte Grenze an der Kapazitätstür, seine Stufe oder sein Befehl ist überholt"
+     },
+     "reason.owner-gone": {
+      "en": "the repository started it and its owner is gone",
+      "de": "das Repository hat es gestartet und sein Eigner ist beendet"
+     },
+     "reason.terminate-failed": {
+      "en": "it did not end after the termination",
+      "de": "es endete nach der Beendigung nicht"
+     },
      "item.kept": {
       "en": "Kept {path}: {bytes} ({reason}).",
       "de": "{path} behalten: {bytes} ({reason})."
@@ -439,6 +537,78 @@
      "item.scan-roots": {
       "en": "Looked for images in {count} folders: {roots}.",
       "de": "Nach Images gesucht in {count} Ordnern: {roots}."
+     },
+     "item.scan-processes": {
+      "en": "Looked at {count} repository process trees, {orphans} of them without a living owner.",
+      "de": "{count} Prozessbäume des Repositorys geprüft, {orphans} davon ohne lebenden Eigner."
+     },
+     "reason.host-free-enough": {
+      "en": "the host volume has at least its free-space reserve",
+      "de": "das Hostvolume hat mindestens seine Reserve an freiem Platz"
+     },
+     "reason.oversize-image": {
+      "en": "the image is larger than its platform returns freed blocks from; it is retired whole and born again within the limit",
+      "de": "das Image ist größer als die Grenze, ab der seine Plattform freie Blöcke zurückgibt; es wird ganz entfernt und darunter neu angelegt"
+     },
+     "item.cache-images-pressure": {
+      "en": "The host volume has {free} free, {missing} below its reserve of {reserve}; the cache collection of the images runs.",
+      "de": "Das Hostvolume hat {free} frei, {missing} unter seiner Reserve von {reserve}; die Cache-Sammlung der Images läuft."
+     },
+     "item.cache-images-done": {
+      "en": "The cache collection of the images ended; the host volume gained {bytes}.",
+      "de": "Die Cache-Sammlung der Images ist beendet; das Hostvolume gewann {bytes}."
+     },
+     "item.cache-images-evidence": {
+      "en": "Cache images: host free {before} before, {after} after; retired {retired}; {held} retired image(s) still attached or held open.",
+      "de": "Cache-Images: Host frei {before} vorher, {after} nachher; entfernt {retired}; {held} entfernte(s) Image(s) weiterhin eingehängt oder offen gehalten."
+     },
+     "reason.oversize-image-remains": {
+      "en": "the image is still larger than its limit after the collection: it was not retired (a holder, a live link or a journal that admits no retirement)",
+      "de": "das Image ist nach der Sammlung weiterhin über seinem Limit: es wurde nicht entfernt (ein Halter, ein lebender Link oder ein Journal ohne Entfernung)"
+     },
+     "reason.host-free-measured": {
+      "en": "the host free bytes before and after the collection",
+      "de": "die freien Host-Bytes vor und nach der Sammlung"
+     },
+     "reason.retirement-deferred": {
+      "en": "the reason the cache collection gave for not retiring the image",
+      "de": "der Grund, den die Cache-Sammlung für das nicht entfernte Image nannte"
+     },
+     "reason.promotion-output": {
+      "en": "what the promotion of the worker's implementation said: the sealed snapshot it runs now",
+      "de": "was die Beförderung der Implementierung des Workers sagte: der versiegelte Schnappschuss, der nun läuft"
+     },
+     "reason.replica-behind": {
+      "en": "the replica of the worker applies no events from the group (queued events, journal failures): its live tree is behind, so the promotion finds nothing new",
+      "de": "die Replika des Workers wendet keine Ereignisse der Gruppe an (wartende Ereignisse, Journalfehler): sein lebender Baum ist zurück, die Beförderung findet nichts Neues"
+     },
+     "reason.replica-error": {
+      "en": "a recent error of the replica daemon of the worker (key: message), published in replica-errors.json: why it applies no events",
+      "de": "ein jüngster Fehler des Replika-Daemons des Workers (Schlüssel: Meldung), veröffentlicht in replica-errors.json: warum er keine Ereignisse anwendet"
+     },
+     "reason.orphan-image-detached": {
+      "en": "an attached cache image whose file is gone was detached by the gc (hdiutil, polite first, by force after its bound), so its host blocks are free",
+      "de": "ein angehängtes Cache-Image mit fehlender Datei wurde vom gc abgehängt (hdiutil, zuerst höflich, nach der Grenze mit Gewalt), seine Hostblöcke sind frei"
+     },
+     "reason.orphan-state-root-removed": {
+      "en": "a machine state root of a gone checkout (no write for more than a day, no process referencing or holding it) had its images detached and was removed by the gc",
+      "de": "ein Maschinen-Zustandsverzeichnis eines fehlenden Checkouts (über einen Tag nicht beschrieben, von keinem Prozess genannt oder gehalten) wurde vom gc abgehängt und entfernt"
+     },
+     "reason.orphan-state-root-kept": {
+      "en": "a stale machine state root stays: a process references or holds it, the holders or the process table are unreadable, or its images could not be detached",
+      "de": "ein veraltetes Maschinen-Zustandsverzeichnis bleibt: ein Prozess nennt oder hält es, die Halter oder die Prozesstabelle sind nicht lesbar oder seine Images ließen sich nicht abhängen"
+     },
+     "reason.orphan-image-kept": {
+      "en": "an attached cache image whose file is gone stays attached: a process holds its volume, the holders are unreadable or the detach failed",
+      "de": "ein angehängtes Cache-Image mit fehlender Datei bleibt angehängt: ein Prozess hält sein Volume, die Halter sind nicht lesbar oder das Abhängen scheiterte"
+     },
+     "reason.retired-image-attached": {
+      "en": "the retired image is still attached, so its host blocks stay allocated",
+      "de": "das entfernte Image ist weiterhin eingehängt, seine Host-Blöcke bleiben belegt"
+     },
+     "reason.retired-image-held": {
+      "en": "the retired image file is deleted but a process still holds it open, so its host blocks stay allocated",
+      "de": "die entfernte Image-Datei ist gelöscht, doch ein Prozess hält sie offen, ihre Host-Blöcke bleiben belegt"
      },
      "item.detach": {
       "en": "Detached {path} ({devices}).",

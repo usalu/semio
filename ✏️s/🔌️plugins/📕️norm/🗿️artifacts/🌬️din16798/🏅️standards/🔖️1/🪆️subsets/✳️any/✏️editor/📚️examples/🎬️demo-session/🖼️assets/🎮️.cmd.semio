@@ -1,2 +1,10 @@
 semio norm.din16798.cmd v1
+# Demo session: load the compliant office, then re-run every check unit
 action=demo
+exampleId=compliant-office
+steps=[
+  setActiveExample exampleId=compliant-office
+  evaluateUnits reason=manual
+]
+actor=example
+started="0"

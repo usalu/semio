@@ -38,6 +38,7 @@ impl<M:RetireOwned+Send+Sync+'static> OriginalTypingCommit<M>{
  /// ⏳️ Whether the commit has not yet moved its row out of the resident slot, so a retained read of that slot holds it back.
  pub fn awaits_source(&self)->bool{self.phase==0&&self.unit.is_none()&&!self.closing}
  pub fn advance(&mut self,ledger:&mut TypingLedger<M>,source:&SharedUtf8,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  if self.phase==0&&!self.closing{self.revision=ledger.source_revision()}
   self.validate(ledger,cx)?;if self.closing{return Err(invalid().into())}if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"original typing commit was cancelled").into())}if self.ready(){return Ok(true)}
   if !self.retirement.is_empty(){let d=self.retirement.demands(self.body)?;let body=self.body;retired_poll(cx,d,|effect|self.retirement.step_granted(body,effect))?;return Ok(false)}
   let owners=self.owners.as_mut().ok_or_else(invalid)?;

@@ -10,7 +10,7 @@ test("original compiler storage admits bounded Hub forwarding",async()=>{
   const context={version:1 as const,compilerConfiguration:join(law.root,"compiler.toml"),buildDirectory:join(law.root,"build"),targetDirectory:join(law.root,"target")};
   for(const row of corpus.cases.filter(row=>row.name.startsWith("hub-final-"))){
    const call=()=>admitRepositoryCargoStorageArgumentsV1(row.args,context,law.storage,control,null);
-   if(row.accepted)expect(await call()).toEqual(row.args);else await expect(call()).rejects.toThrow("Cargo compiler forwarding belongs to original repository admission");
+   if(row.accepted)expect(await call()).toEqual(row.args);else await expect(call()).rejects.toThrow("cargo-compiler-forwarding-belongs-to-original-repository");
   }
  }));
 },120000);

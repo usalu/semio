@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-stdio-bcf-test-oracle",
+ "family": "wasm",
+ "workspace": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💬️bcf/🔮️oracles/📦️packages/🦀️rust/Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796737324854,
+ "digest": "b16f4ff25e168854",
+ "firstError": {
+  "target": "lib:semio_s_artifact_stdio_bcf_test_oracle",
+  "message": "type `ViewpointRefRaw` is private",
+  "file": "../../././././../🏅️standards/🔖️2.1/🪆️subsets/🖊️markup/🔮️oracles/🧰️engine/🧬️document-codec-and-json/🦀️.rs",
+  "line": 32
+ }
+}

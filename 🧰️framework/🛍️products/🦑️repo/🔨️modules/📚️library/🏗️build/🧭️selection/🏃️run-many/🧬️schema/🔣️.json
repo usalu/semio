@@ -65,7 +65,7 @@
     },
     "TaskArguments": {
       "const": {
-        "values": ["projects", "p", "targets", "target", "t", "exclude", "parallel", "configuration", "c", "output", "output-style", "base", "head", "files", "source"],
+        "values": ["projects", "p", "targets", "target", "t", "exclude", "parallel", "configuration", "c", "output", "output-style", "base", "head", "files", "source", "snapshot"],
         "booleans": ["all", "skip-cache", "skip-remote-cache", "exclude-dependencies", "exclude-task-dependencies", "dry-run", "help", "verbose", "bail", "uncommitted", "untracked", "include-global-files"],
         "optional": ["graph"],
         "outputStyle": ["stream", "stream-without-prefixes", "static"],

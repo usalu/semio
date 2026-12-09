@@ -80,10 +80,21 @@ macro_rules! norm_live_acceptance {
 
             type Family = <$app as $crate::NormRetainedEditor>::Family;
 
+            /// 🪟️ The request of the window of this test: its owner is the test thread, so tests running in parallel never share a session.
+            fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+                semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+            }
+
+            /// 🏁️ Lets the retained session finish every unit of `doc`, so a scene or diagram read next is built on the settled report, not on the partial one a paint within the frame budget may see.
+            fn settle(doc: &Doc) {
+                let _ = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(doc, &live());
+            }
+
             fn probe() -> (Doc, semio_s_plugin_norm_structural_scene::EntityRef, semio_s_plugin_norm_structural_scene::Handle, f64, f64) {
                 let doc = Doc::default();
-                for entity in $entities(&doc) {
-                    for handle in <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity)) {
+                settle(&doc);
+                for entity in $entities(&doc, &live()) {
+                    for handle in <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity), &live()) {
                         let lo = handle.limits.as_ref().map_or(0.0, |limits| limits.clamp(-1.0e9));
                         let hi = handle.limits.as_ref().map_or(1.0, |limits| limits.clamp(1.0e9));
                         if $crate::direct_manipulation::writes_for(&handle, lo) != $crate::direct_manipulation::writes_for(&handle, hi) {
@@ -100,22 +111,22 @@ macro_rules! norm_live_acceptance {
 
             fn transient_after(doc: &Doc, _entity: &semio_s_plugin_norm_structural_scene::EntityRef, from: &$crate::NormTransient, gesture: &str) -> $crate::NormTransient {
                 let invocation = $crate::LiveInvocation::set_fields("[]", Some(gesture), None).expect("gesture json");
-                $crate::lane_events::<$app>(&invocation, doc, from).into_iter().fold(from.clone(), $crate::NormTransient::apply)
+                $crate::lane_events::<$app>(&invocation, doc, from, &live()).into_iter().fold(from.clone(), $crate::NormTransient::apply)
             }
 
             #[test]
             fn a_drag_previews_in_the_transient_lane_and_commits_as_one_set_fields_event() {
                 let (doc, entity, handle, lo, hi) = probe();
                 let stream = json(&entity, &handle, hi, lo, r#""phase":"stream""#);
-                assert!($crate::live_set_fields::<$app>(&doc, "[]", Some(&stream), None).expect("stream").artifact_mutations.is_empty(), "a streamed tick never edits the document");
+                assert!($crate::live_set_fields::<$app>(&doc, "[]", Some(&stream), None, &live()).expect("stream").artifact_mutations.is_empty(), "a streamed tick never edits the document");
                 let transient = transient_after(&doc, &entity, &$crate::NormTransient::default(), &stream);
                 assert!(transient.drag.is_some(), "the tick previews in the transient lane");
                 assert_ne!($crate::overlay_document(&doc.to_value(), &transient).expect("overlay"), doc.to_value(), "the overlay document carries the preview");
-                let shown = $crate::LiveView::<Family>::with_lanes(doc.clone(), None, &[], &transient);
+                let shown = $crate::LiveView::<Family>::with_lanes(doc.clone(), None, &[], &transient, &live());
                 assert_ne!(shown.host.document(), &doc, "every window paints the preview document");
-                assert_eq!($crate::LiveView::<Family>::with_lanes(doc.clone(), None, &[], &$crate::NormTransient::default()).host.document(), &doc, "no preview paints the committed document");
+                assert_eq!($crate::LiveView::<Family>::with_lanes(doc.clone(), None, &[], &$crate::NormTransient::default(), &live()).host.document(), &doc, "no preview paints the committed document");
                 let commit = json(&entity, &handle, hi, lo, r#""phase":"commit""#);
-                let committed = $crate::live_set_fields::<$app>(&doc, "[]", Some(&commit), None).expect("commit");
+                let committed = $crate::live_set_fields::<$app>(&doc, "[]", Some(&commit), None, &live()).expect("commit");
                 assert!(!committed.artifact_mutations.is_empty(), "the release commits the bundle as one emission");
                 assert!(transient_after(&doc, &entity, &transient, &commit).drag.is_none(), "the release clears the preview");
             }
@@ -126,11 +137,11 @@ macro_rules! norm_live_acceptance {
             fn every_handle_binding_of_the_default_document_resolves_to_a_typed_kind() {
                 let doc = Doc::default();
                 let mut checked = 0;
-                for entity in $entities(&doc) {
-                    for handle in <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity)) {
+                for entity in $entities(&doc, &live()) {
+                    for handle in <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity), &live()) {
                         let s = handle.limits.as_ref().map_or(1.0, |limits| limits.clamp(1.0));
                         for write in $crate::direct_manipulation::writes_for(&handle, s).into_iter().filter(|write| !$crate::is_view_write(write)) {
-                            let resolved = $crate::direct_manipulation::resolve_placed_fields(&doc, std::slice::from_ref(&write), &$crate::standing_of::<$app>(&doc, std::slice::from_ref(&handle)), |d, e| <$app as $crate::NormLiveEditor>::live_resolve(d, e));
+                            let resolved = $crate::direct_manipulation::resolve_placed_fields(&doc, std::slice::from_ref(&write), &$crate::standing_of::<$app>(&doc, std::slice::from_ref(&handle), &live()), |d, e| <$app as $crate::NormLiveEditor>::live_resolve(d, e));
                             assert!(resolved.as_ref().is_ok_and(|mutations| !mutations.is_empty()), "handle '{}' writes '{}' which resolves to no typed kind: {:?}", handle.id, write.path, resolved.err());
                             checked += 1;
                         }
@@ -146,7 +157,7 @@ macro_rules! norm_live_acceptance {
                 assert!(transient.drag.is_some());
                 for abort in [r#""key":"Escape""#, r#""phase":"abort","reason":"escape""#, r#""phase":"abort","reason":"captureLost""#] {
                     let gesture = json(&entity, &handle, hi, lo, abort);
-                    assert!($crate::live_set_fields::<$app>(&doc, "[]", Some(&gesture), None).expect("abort").artifact_mutations.is_empty(), "{abort} raises no event");
+                    assert!($crate::live_set_fields::<$app>(&doc, "[]", Some(&gesture), None, &live()).expect("abort").artifact_mutations.is_empty(), "{abort} raises no event");
                     assert!(transient_after(&doc, &entity, &transient, &gesture).drag.is_none(), "{abort} leaves no trace");
                 }
             }
@@ -156,17 +167,17 @@ macro_rules! norm_live_acceptance {
                 let (doc, entity, handle, lo, _) = probe();
                 let nudged = transient_after(&doc, &entity, &$crate::NormTransient::default(), &json(&entity, &handle, lo, lo, r#""key":"ArrowRight""#));
                 let target = nudged.drag.as_ref().map_or(lo, |drag| drag.s);
-                let by_key = $crate::live_set_fields::<$app>(&doc, "[]", Some(&json(&entity, &handle, target, lo, r#""key":"Enter""#)), None).expect("key commit");
-                let by_pointer = $crate::live_set_fields::<$app>(&doc, "[]", Some(&json(&entity, &handle, target, lo, r#""phase":"commit""#)), None).expect("pointer commit");
+                let by_key = $crate::live_set_fields::<$app>(&doc, "[]", Some(&json(&entity, &handle, target, lo, r#""key":"Enter""#)), None, &live()).expect("key commit");
+                let by_pointer = $crate::live_set_fields::<$app>(&doc, "[]", Some(&json(&entity, &handle, target, lo, r#""phase":"commit""#)), None, &live()).expect("pointer commit");
                 assert_eq!(by_key.artifact_mutations, by_pointer.artifact_mutations);
             }
 
             #[test]
             fn a_grip_pick_id_without_an_entity_finds_its_handle_and_commits_the_same_bundle() {
                 let (doc, entity, handle, lo, hi) = probe();
-                let with_entity = $crate::live_set_fields::<$app>(&doc, "[]", Some(&json(&entity, &handle, hi, lo, r#""phase":"commit""#)), None).expect("with entity");
+                let with_entity = $crate::live_set_fields::<$app>(&doc, "[]", Some(&json(&entity, &handle, hi, lo, r#""phase":"commit""#)), None, &live()).expect("with entity");
                 let bare = format!(r#"{{"handle":"{}{}","s":{hi},"origin":{lo},"phase":"commit"}}"#, $crate::HANDLE_PICK_PREFIX, handle.id);
-                let by_pick = $crate::live_set_fields::<$app>(&doc, "[]", Some(&bare), None).expect("by pick id");
+                let by_pick = $crate::live_set_fields::<$app>(&doc, "[]", Some(&bare), None, &live()).expect("by pick id");
                 assert_eq!(with_entity.artifact_mutations, by_pick.artifact_mutations);
             }
 
@@ -177,18 +188,18 @@ macro_rules! norm_live_acceptance {
                 assert!(!palette.is_empty(), "the editor offers insertable kinds");
                 let spec = &palette[0];
                 let ghost = $crate::LiveInvocation::preview_remedy("", 0, 0, Some(&format!(r#"{{"spec":"{}","at":[1.234,0,2.49]}}"#, spec.id))).expect("insert ghost");
-                let events = $crate::lane_events::<$app>(&ghost, &doc, &$crate::NormTransient::default());
+                let events = $crate::lane_events::<$app>(&ghost, &doc, &$crate::NormTransient::default(), &live());
                 let armed = events.into_iter().fold($crate::NormTransient::default(), $crate::NormTransient::apply);
                 assert!(matches!(armed.ghost.as_ref().map(|g| &g.source), Some($crate::GhostSource::Insert { spec: id, kind, at }) if *id == spec.id && *kind == spec.kind && (at.x - 1.25).abs() < 1e-9 && (at.z - 2.5).abs() < 1e-9), "{armed:?}");
                 let moved = $crate::LiveInvocation::preview_remedy("", 0, 0, Some(r#"{"at":[3,0,0]}"#)).expect("moved ghost");
-                let followed = $crate::lane_events::<$app>(&moved, &doc, &armed).into_iter().fold(armed.clone(), $crate::NormTransient::apply);
+                let followed = $crate::lane_events::<$app>(&moved, &doc, &armed, &live()).into_iter().fold(armed.clone(), $crate::NormTransient::apply);
                 assert!(matches!(followed.ghost.as_ref().map(|g| &g.source), Some($crate::GhostSource::Insert { spec: id, at, .. }) if *id == spec.id && (at.x - 3.0).abs() < 1e-9));
                 let placed = palette.iter().find_map(|spec| {
                     let json = format!(r#"{{"spec":"{}","at":[1.234,0,2.49]}}"#, spec.id);
-                    $crate::live_set_fields::<$app>(&doc, "[]", None, Some(&json)).ok().filter(|emit| !emit.artifact_mutations.is_empty())
+                    $crate::live_set_fields::<$app>(&doc, "[]", None, Some(&json), &live()).ok().filter(|emit| !emit.artifact_mutations.is_empty())
                 });
                 assert!(placed.is_some(), "a click on at least one tool of the palette places an item as one emission");
-                let cleared = $crate::lane_events::<$app>(&$crate::LiveInvocation::clear_preview(), &doc, &armed).into_iter().fold(armed, $crate::NormTransient::apply);
+                let cleared = $crate::lane_events::<$app>(&$crate::LiveInvocation::clear_preview(), &doc, &armed, &live()).into_iter().fold(armed, $crate::NormTransient::apply);
                 assert!(cleared.ghost.is_none() && cleared.drag.is_none(), "Escape leaves no trace");
             }
 
@@ -212,8 +223,8 @@ macro_rules! norm_live_acceptance {
                     let Some(id) = rows_at(&tree, &spec.collection).and_then(|list| list.first()).and_then($crate::object_id_field).map(str::to_owned) else { continue };
                     let doc = <Doc as FromValue>::from_value(tree.clone()).unwrap_or_else(|error| panic!("kind '{}': the document with a first row does not load: {error:?}", spec.id));
                     let path = format!("{}[id={id}]", spec.collection);
-                    let english = $crate::live_context_menu::<$app>(&request(&path), &doc, false);
-                    let german = $crate::live_context_menu::<$app>(&request(&path), &doc, true);
+                    let english = $crate::live_context_menu::<$app>(&request(&path), &doc, false, &live());
+                    let german = $crate::live_context_menu::<$app>(&request(&path), &doc, true, &live());
                     assert_eq!(english.iter().map(|item| &item.id).collect::<Vec<_>>(), german.iter().map(|item| &item.id).collect::<Vec<_>>(), "kind '{}': both languages offer the same rows", spec.id);
                     let find = |items: &[semio_plugin::ContextMenuItemSpec], name: &str| items.iter().find(|item| item.id == format!("norm.context.{name}")).cloned().unwrap_or_else(|| panic!("kind '{}': row {name}", spec.id));
                     let duplicate = find(&english, "duplicate");
@@ -309,15 +320,20 @@ macro_rules! norm_live_acceptance {
                     if rows(&tree).is_empty() {
                         tree = with_first_row(spec, &tree);
                     }
-                    let first = rows(&tree).into_iter().next().unwrap_or_else(|| panic!("kind '{}': rows carry an id", spec.id));
-                    let copy = $crate::entity_editing::duplicate_edits(&tree, &spec.collection, std::slice::from_ref(&first), &[]).unwrap_or_else(|error| panic!("kind '{}': duplicate: {error}", spec.id));
-                    $crate::entity_editing::apply_to_tree(&mut tree, &copy.edits).unwrap_or_else(|error| panic!("kind '{}': {error}", spec.id));
+                    let first = rows(&tree).into_iter().next().unwrap_or_else(|| panic!("kind '{}': rows carry an id: {:?}", spec.id, rows_at(&tree, &spec.collection)));
+                    let originals = rows(&tree);
+                    let base = <Doc as FromValue>::from_value(tree.clone()).unwrap_or_else(|error| panic!("kind '{}': the document with a first row does not load: {error:?}", spec.id));
+                    let duplicated = $crate::live_entity_edit::<$app>(&base, &$crate::LiveCommand::DuplicateEntities { collection: spec.collection.clone(), ids: vec![first.clone()] }).unwrap_or_else(|fault| panic!("kind '{}': duplicate does not resolve: {fault:?}", spec.id));
+                    let copied = duplicated.artifact_mutations.iter().fold(base, |document, mutation| step(&document, mutation));
+                    tree = copied.to_value();
                     let before = rows(&tree);
-                    let selection = vec![first.clone(), copy.ids[0].clone()];
+                    let copy = before.iter().find(|id| !originals.contains(id)).cloned().unwrap_or_else(|| panic!("kind '{}': the duplicate adds a row", spec.id));
+                    let selection = vec![first.clone(), copy];
                     let Ok(doc) = <Doc as FromValue>::from_value(tree.clone()) else { panic!("kind '{}': the document with two rows does not load", spec.id) };
 
                     let emitted = $crate::live_entity_edit::<$app>(&doc, &$crate::LiveCommand::DeleteEntities { collection: spec.collection.clone(), ids: selection.clone() }).unwrap_or_else(|fault| panic!("kind '{}': the multi-delete does not resolve: {fault:?}", spec.id));
-                    assert_eq!(emitted.artifact_mutations.len(), 2, "kind '{}': one emission carries the removal of every selected row", spec.id);
+                    let alone = |id: &String| $crate::live_entity_edit::<$app>(&doc, &$crate::LiveCommand::DeleteEntities { collection: spec.collection.clone(), ids: vec![id.clone()] }).unwrap_or_else(|fault| panic!("kind '{}': deleting '{id}' alone does not resolve: {fault:?}", spec.id)).artifact_mutations.len();
+                    assert_eq!(emitted.artifact_mutations.len(), selection.iter().map(alone).sum::<usize>(), "kind '{}': one emission carries the removal of every selected row with the cascade of each", spec.id);
                     let mut current = <Doc as FromValue>::from_value(tree.clone()).unwrap_or_else(|error| panic!("kind '{}': {error:?}", spec.id));
                     let mut inverses = Vec::new();
                     for mutation in &emitted.artifact_mutations {
@@ -354,7 +370,7 @@ macro_rules! norm_live_acceptance {
                 use semio_framework_value::{DslValue, FromValue};
                 use semio_s_plugin_norm_structural_scene::{projection::ViewOptions, projection_kit::base_id, EntityRef};
                 let seed = Doc::default();
-                let mut cases: Vec<(Doc, EntityRef, String)> = $entities(&seed).into_iter().map(|entity| (seed.clone(), entity, "default document".to_owned())).collect();
+                let mut cases: Vec<(Doc, EntityRef, String)> = $entities(&seed, &live()).into_iter().map(|entity| (seed.clone(), entity, "default document".to_owned())).collect();
                 for spec in <$app as $crate::NormLiveEditor>::live_palette() {
                     let mut tree = seed.to_value();
                     if rows_at(&tree, &spec.collection).is_none_or(|rows| rows.is_empty()) {
@@ -368,8 +384,8 @@ macro_rules! norm_live_acceptance {
                 let enter = || match key_intent(&Key::Enter, Modifiers::NONE) { KeyIntent::Drag(event) => event, other => panic!("{other:?}") };
                 let (mut grips, mut moved) = (0, 0);
                 for (doc, entity, what) in &cases {
-                    let handles = <$app as $crate::NormLiveEditor>::live_handles(doc, std::slice::from_ref(entity));
-                    let scene = <$app as $crate::NormLiveEditor>::live_scene(doc, ViewOptions::none());
+                    let handles = <$app as $crate::NormLiveEditor>::live_handles(doc, std::slice::from_ref(entity), &live());
+                    let scene = <$app as $crate::NormLiveEditor>::live_scene(doc, ViewOptions::none(), &live());
                     let ids: Vec<String> = handles.iter().map(|handle| handle.id.clone()).collect();
                     let tool = HandleDragTool { handles: &handles, seq: 1 };
                     for handle in &handles {
@@ -414,7 +430,7 @@ macro_rules! norm_live_acceptance {
                 use semio_framework::PluginShellHooks as _;
                 use semio_plugin::World3dAnnotation;
                 let doc = Doc::default();
-                let handles = <$app as $crate::NormLiveEditor>::live_handles(&doc, &$entities(&doc));
+                let handles = <$app as $crate::NormLiveEditor>::live_handles(&doc, &$entities(&doc, &live()), &live());
                 let refs: Vec<GripRef> = handles.iter().map(|handle| GripRef { id: handle.id.clone(), entity: handle.entity.id.clone() }).collect();
                 assert!(!refs.is_empty(), "the default document offers grips");
                 for start in &refs {
@@ -467,7 +483,8 @@ macro_rules! norm_live_acceptance {
             fn every_bound_diagram_marker_commits_a_typed_row_value_as_one_set_fields_and_ignores_the_shown_value() {
                 use $crate::direct_manipulation::{entry_field_text, nudge_step, Modifiers};
                 let doc = Doc::default();
-                let diagrams = <$app as $crate::NormLiveEditor>::live_diagrams(&doc);
+                settle(&doc);
+                let diagrams = <$app as $crate::NormLiveEditor>::live_diagrams(&doc, &live());
                 for diagram in &diagrams {
                     for marker in &diagram.markers {
                         let Some(grip) = $crate::diagrams2d::marker_grip(diagram, marker) else { continue };
@@ -475,7 +492,8 @@ macro_rules! norm_live_acceptance {
                         let (binding, who) = (grip.writes[0].clone(), format!("marker '{}' of diagram '{}'", marker.id, diagram.id));
                         let commit = |text: &str| {
                             let gesture = format!("{{\"handle\":\"{}\",\"key\":\"Enter\",\"s\":{rest},\"origin\":{rest},\"entry\":\"{text}\"}}", grip.id);
-                            $crate::live_set_fields::<$app>(&doc, "null", Some(&gesture), None).unwrap_or_else(|fault| panic!("{who}: {fault:?}"))
+                            settle(&doc);
+                            $crate::live_set_fields::<$app>(&doc, "null", Some(&gesture), None, &live()).unwrap_or_else(|fault| panic!("{who}: {fault:?}"))
                         };
                         let shown = entry_field_text(&grip, rest).map_or_else(String::new, |text| format!("{text} {}", binding.unit));
                         if !shown.is_empty() {
@@ -487,7 +505,7 @@ macro_rules! norm_live_acceptance {
                             _ => vec![rest + step * 3.0, rest - step * 3.0],
                         };
                         let other = samples.into_iter().map(|s| grip.limits.as_ref().map_or(s, |limits| limits.clamp(s))).filter(|s| (s - rest).abs() > f64::EPSILON).map(|s| format!("{} {}", binding.value_at(s), binding.unit)).collect::<Vec<_>>();
-                        assert!(other.is_empty() || other.iter().any(|text| !commit(text).artifact_mutations.is_empty()), "{who}: no typed value other than the shown one commits");
+                        assert!(other.is_empty() || other.iter().any(|text| !commit(text).artifact_mutations.is_empty()), "{who}: no typed value other than the shown one commits (rest {rest}, tried {other:?}, limits {:?}, binding {binding:?})", grip.limits);
                     }
                 }
             }
@@ -504,7 +522,7 @@ macro_rules! norm_live_acceptance {
             fn the_dragged_handle_keeps_its_snap_targets_and_gains_those_of_the_scene() {
                 let (doc, entity, handle, _lo, _hi) = probe();
                 let gesture = $crate::Gesture::parse(&json(&entity, &handle, 0.0, 0.0, r#""key":"Tab""#)).expect("gesture json");
-                let dragged = $crate::gesture_handles::<$app>(&doc, &gesture).into_iter().find(|candidate| candidate.id == handle.id).expect("the dragged handle");
+                let dragged = $crate::gesture_handles::<$app>(&doc, &gesture, &live()).into_iter().find(|candidate| candidate.id == handle.id).expect("the dragged handle");
                 assert!(handle.snap.targets.iter().all(|target| dragged.snap.targets.contains(target)), "the handle's own targets stay");
                 assert_eq!(dragged.writes.len(), handle.writes.len());
             }
@@ -514,25 +532,76 @@ macro_rules! norm_live_acceptance {
                 let (doc, entity, handle, lo, hi) = probe();
                 let stream = json(&entity, &handle, hi, lo, r#""phase":"stream""#);
                 let gesture = $crate::Gesture::parse(&stream).expect("gesture json");
-                let resolved = $crate::gesture_handles_uncached::<$app>(&doc, &gesture);
-                assert_eq!($crate::gesture_handles::<$app>(&doc, &gesture), resolved, "the first tick resolves the handles");
-                assert_eq!($crate::gesture_handles::<$app>(&doc, &gesture), resolved, "a further tick of the same drag is answered from the retained entry unchanged");
+                let resolved = $crate::gesture_handles_uncached::<$app>(&doc, &gesture, &live());
+                assert_eq!($crate::gesture_handles::<$app>(&doc, &gesture, &live()), resolved, "the first tick resolves the handles");
+                assert_eq!($crate::gesture_handles::<$app>(&doc, &gesture, &live()), resolved, "a further tick of the same drag is answered from the retained entry unchanged");
                 let transient = transient_after(&doc, &entity, &$crate::NormTransient::default(), &stream);
                 let moved = <Doc as semio_framework_value::FromValue>::from_value($crate::overlay_document(&doc.to_value(), &transient).expect("overlay")).expect("the preview document reads back");
-                assert_eq!($crate::gesture_handles::<$app>(&moved, &gesture), $crate::gesture_handles_uncached::<$app>(&moved, &gesture), "a changed document is never answered from the old entry");
-                assert_eq!($crate::gesture_handles::<$app>(&doc, &gesture), resolved, "the committed document resolves to the same handles again");
+                settle(&moved);
+                assert_eq!($crate::gesture_handles::<$app>(&moved, &gesture, &live()), $crate::gesture_handles_uncached::<$app>(&moved, &gesture, &live()), "a changed document is never answered from the old entry");
+                assert_eq!($crate::gesture_handles::<$app>(&doc, &gesture, &live()), resolved, "the committed document resolves to the same handles again");
                 let other = $crate::Gesture { handle: format!("{}-other", gesture.handle), ..gesture.clone() };
-                assert_eq!($crate::gesture_handles::<$app>(&doc, &other), $crate::gesture_handles_uncached::<$app>(&doc, &other), "another handle id is never answered from the entry of this one");
+                assert_eq!($crate::gesture_handles::<$app>(&doc, &other, &live()), $crate::gesture_handles_uncached::<$app>(&doc, &other, &live()), "another handle id is never answered from the entry of this one");
             }
 
             #[test]
             fn a_host_and_the_lane_clock_share_the_live_report_by_handle_and_equal_the_family_report() {
-                let host = semio_s_plugin_norm_compliance::NormHost::<Family>::live(Doc::default());
+                let host = semio_s_plugin_norm_compliance::NormHost::<Family>::live(Doc::default(), &live());
                 let mut clock = $crate::LaneClock::default();
                 clock.store_report("shared", host.shared_report());
                 let cached = clock.cached_report("shared").expect("stored");
                 assert!(std::sync::Arc::ptr_eq(&cached, &host.shared_report()), "a drag tick between two due reports reads the stored allocation");
-                assert_eq!(*cached, *<Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(host.document()), "the shared report is the live report of the document");
+                assert_eq!(*cached, *<Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(host.document(), &live()), "the shared report is the live report of the document");
+            }
+
+            /// 🪟️ Two windows on different documents never evict each other: each repaint reads its own retained evaluation (the very allocation of its first paint), whatever the other window painted in between, and closing one window drops only its session.
+            #[test]
+            fn two_windows_on_different_documents_keep_their_retained_evaluation() {
+                let (doc_a, entity, handle, lo, hi) = probe();
+                let commit = json(&entity, &handle, hi, lo, r#""phase":"commit""#);
+                let emitted = $crate::live_set_fields::<$app>(&doc_a, "[]", Some(&commit), None, &$crate::instance_request()).expect("commit");
+                let doc_b = emitted.artifact_mutations.iter().fold(doc_a.clone(), |document, mutation| step(&document, mutation));
+                assert_ne!(doc_a, doc_b, "the committed drag edits the document");
+                let (window_a, window_b) = (semio_s_plugin_norm_compliance::LiveRequest::painting(Some("law-a")), semio_s_plugin_norm_compliance::LiveRequest::painting(Some("law-b")));
+                let first_a = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc_a, &window_a);
+                let first_b = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc_b, &window_b);
+                for _ in 0..3 {
+                    assert!(std::sync::Arc::ptr_eq(&<Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc_a, &window_a), &first_a), "the repaint of window A reuses its retained evaluation");
+                    assert!(std::sync::Arc::ptr_eq(&<Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc_b, &window_b), &first_b), "the repaint of window B reuses its retained evaluation");
+                }
+                assert_eq!(*first_a, *<Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc_a, &$crate::instance_request()), "window A equals the evaluation of the instance owner");
+                <Family as semio_s_plugin_norm_compliance::NormFamily>::retire_live(window_b.owner());
+                assert!(std::sync::Arc::ptr_eq(&<Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc_a, &window_a), &first_a), "closing window B leaves window A's session alone");
+            }
+
+            /// ⏳️ A paint that runs out of its budget marks the unfinished checks pending, never as a final report; the follow-up repaint of the same window settles them to the full evaluation.
+            #[test]
+            fn a_budget_exhausted_paint_is_pending_and_the_follow_up_repaint_settles() {
+                let doc = Doc::default();
+                let request = semio_s_plugin_norm_compliance::LiveRequest::painting(Some("law-pending"));
+                let mut painted = $crate::paint_report::<Family>(&doc, &request);
+                if !painted.settled {
+                    let pending = painted.pending().expect("an unsettled paint reports its progress");
+                    assert!(pending.completed <= pending.total, "{pending:?}");
+                }
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+                while !painted.settled && std::time::Instant::now() < deadline {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                    painted = $crate::paint_report::<Family>(&doc, &request);
+                }
+                assert!(painted.settled && painted.pending().is_none(), "the follow-up repaint settles");
+                assert_eq!(*painted.report, *<Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc, &request), "the settled paint is the full evaluation");
+                assert_eq!(*painted.report, <Family as semio_s_plugin_norm_compliance::NormFamily>::evaluate(&doc), "and equals the full fold");
+            }
+
+            /// 🛑️ Cancelling one window's evaluation leaves another window's retained evaluation untouched.
+            #[test]
+            fn cancelling_one_window_never_reaches_another() {
+                let doc = Doc::default();
+                let (kept, cancelled) = (semio_s_plugin_norm_compliance::LiveRequest::painting(Some("law-kept")), semio_s_plugin_norm_compliance::LiveRequest::painting(Some("law-cancelled")));
+                let report = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc, &kept);
+                <Family as semio_s_plugin_norm_compliance::NormFamily>::cancel_live(cancelled.owner());
+                assert!(std::sync::Arc::ptr_eq(&<Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc, &kept), &report), "the other window's evaluation survives a cancel");
             }
 
             #[test]
@@ -546,12 +615,12 @@ macro_rules! norm_live_acceptance {
             #[test]
             fn a_click_on_a_check_row_selects_the_exact_check() {
                 let doc = Doc::default();
-                let report = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc);
+                let report = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc, &live());
                 let index = report.checks.len().checked_sub(1).expect("the default document has a check");
                 let mut args = Some(semio_framework_value::DslValue::object(vec![("id".to_string(), semio_framework_value::DslValue::String(report.checks[index].id.clone()))]));
                 let command = <$app as semio_plugin::ArtifactEditor>::command_from_action("setSelectedCheckId", &mut args, &mut None).expect("the action of the row decodes");
                 let effects = (0..256).find_map(|_| {
-                    let _ = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc);
+                    let _ = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc, &$crate::instance_request());
                     Some(<$app as $crate::NormRetainedEditor>::check_focus_effects(&command, &doc)).filter(|effects| !effects.is_empty())
                 }).unwrap_or_default();
                 let [semio_plugin::Effect::ReplayShellCommand { action_id, args: Some(args) }] = effects.as_slice() else { panic!("one interactionSelect replay, got {effects:?}") };
@@ -570,9 +639,9 @@ macro_rules! norm_live_acceptance {
                 let domain = $crate::interaction_domain_id(VARIANT);
                 let topology = $crate::live_interaction_topology_unfiltered::<$app>(&doc, &domain).expect("the default document admits a topology");
                 let known: std::collections::HashSet<&str> = topology.domains[&domain].ordered.iter().map(|node| node.id.as_str()).collect();
-                let scene = <$app as $crate::NormLiveEditor>::live_scene(&doc, ViewOptions::none());
+                let scene = <$app as $crate::NormLiveEditor>::live_scene(&doc, ViewOptions::none(), &live());
                 assert!(!scene.entities.is_empty() && scene.entities.iter().all(|drawn| $crate::viewport3d::picking::entity_address(drawn.entity.kind, &drawn.entity.id).is_some_and(|address| known.contains(address.as_str()))), "every drawn entity is a node");
-                let report = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc);
+                let report = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc, &live());
                 assert!(report.checks.iter().all(|check| $crate::check_address(&check.id).is_some_and(|address| known.contains(address.as_str()))), "every check is a node");
             }
 
@@ -596,7 +665,7 @@ macro_rules! norm_live_acceptance {
                 assert!($crate::touch_profile_of(DeviceClass::Mobile).one_finger_orbit && !$crate::touch_profile_of(DeviceClass::Tablet).one_finger_orbit, "only tap-to-nudge devices orbit with one finger");
                 let doc = Doc::default();
                 let tree = doc.to_value();
-                let entities = $entities(&doc);
+                let entities = $entities(&doc, &live());
                 let (first, (collection, ids)) = entities.iter().find_map(|entity| $crate::selected_rows(&tree, std::slice::from_ref(&entity.id)).map(|rows| (entity, rows))).expect("the default document offers an entity that is a row of the document");
                 let context = $crate::HostContext { collection: collection.clone(), ids: ids.clone(), clip_json: Some("{}".to_owned()) };
                 let menu = $crate::touch_menu(ids.len(), true, Some("c0".to_owned()));
@@ -625,7 +694,7 @@ macro_rules! norm_live_acceptance {
                 }
                 let (mut grips, mut nudged) = (0, 0);
                 for (case_doc, entity, what) in &cases {
-                    let handles = <$app as $crate::NormLiveEditor>::live_handles(case_doc, std::slice::from_ref(entity));
+                    let handles = <$app as $crate::NormLiveEditor>::live_handles(case_doc, std::slice::from_ref(entity), &live());
                     if handles.is_empty() {
                         continue;
                     }
@@ -667,9 +736,10 @@ macro_rules! norm_live_acceptance {
 macro_rules! __norm_live_placement_acceptance {
     (placed, $app:ty, $entities:path) => {
         fn placement_probe() -> (Doc, semio_s_plugin_norm_structural_scene::EntityRef, semio_s_plugin_norm_structural_scene::Handle, f64) {
+            let request = live();
             let doc = Doc::default();
-            for entity in $entities(&doc) {
-                for handle in <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity)) {
+            for entity in $entities(&doc, &request) {
+                for handle in <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity), &request) {
                     let moves = handle.writes.iter().any(|binding| semio_s_plugin_norm_structural_scene::projection_kit::placement_target(&binding.path).is_some());
                     let reach = [1.0, -1.0, 0.5].into_iter().map(|s| handle.limits.as_ref().map_or(s, |limits| limits.clamp(s))).find(|s| $crate::direct_manipulation::writes_for(&handle, *s) != $crate::direct_manipulation::writes_for(&handle, 0.0));
                     if let (true, Some(s)) = (moves, reach) {
@@ -682,6 +752,7 @@ macro_rules! __norm_live_placement_acceptance {
 
         #[test]
         fn a_synthetic_placement_drag_previews_the_complete_row_commits_one_event_and_reloads_to_the_same_pose() {
+            let request = live();
             use semio_s_plugin_norm_structural_scene::projection_kit::placements_of;
             let (doc, entity, handle, s) = placement_probe();
             let stream = json(&entity, &handle, s, 0.0, r#""phase":"stream""#);
@@ -689,10 +760,10 @@ macro_rules! __norm_live_placement_acceptance {
             let preview = $crate::overlay_document(&doc.to_value(), &transient).expect("the preview overlays even for an entity without a row");
             let commit = json(&entity, &handle, s, 0.0, r#""phase":"commit""#);
             let gesture = $crate::Gesture::parse(&commit).expect("gesture json");
-            let handles = <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity));
+            let handles = <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity), &request);
             let writes = $crate::commit_writes(&handles, &gesture).expect("the release commits");
             let rows = placements_of(&doc);
-            let edits = $crate::direct_manipulation::placement_edits(&rows, &$crate::standing_of::<$app>(&doc, &handles), &writes);
+            let edits = $crate::direct_manipulation::placement_edits(&rows, &$crate::standing_of::<$app>(&doc, &handles, &request), &writes);
             assert_eq!(edits.len(), 1, "one typed event per release: {edits:?}");
             let has_row = writes.iter().any(|write| semio_s_plugin_norm_structural_scene::projection_kit::placement_target(&write.path).is_some_and(|(id, _)| rows.iter().any(|row| row.entity_id == id)));
             assert!(has_row || matches!(edits[0], $crate::NormEdit::InsertItem { .. }), "an entity without a row is ONE insert: {edits:?}");
@@ -709,21 +780,22 @@ macro_rules! __norm_live_placement_acceptance {
             for edit in &edits {
                 assert_eq!(<$app as $crate::NormLiveEditor>::live_resolve(&doc, edit).expect("the typed kind resolves").len(), 1, "{edit:?} is one mutation");
             }
-            let emit = $crate::live_set_fields::<$app>(&doc, "[]", Some(&commit), None).expect("commit");
+            let emit = $crate::live_set_fields::<$app>(&doc, "[]", Some(&commit), None, &request).expect("commit");
             assert_eq!(emit.artifact_mutations.len(), 1, "the release raises exactly one mutation");
         }
 
         #[test]
         fn the_first_drag_of_a_row_less_entity_keeps_its_derived_yaw_inserts_through_dispatch_and_selects_by_id() {
+            let request = live();
             use semio_s_plugin_norm_structural_scene::projection_kit::{placement_target, placements_of};
             let (seed, entity, handle, s) = placement_probe();
             let mut tree = seed.to_value();
             $crate::set_value_at_path(&mut tree, "placements", semio_framework_value::DslValue::Array(Vec::new())).expect("the placements are dropped");
             let bare = <Doc as semio_framework_value::FromValue>::from_value(tree.clone()).expect("a document without placement rows");
-            let handles = <$app as $crate::NormLiveEditor>::live_handles(&bare, std::slice::from_ref(&entity));
+            let handles = <$app as $crate::NormLiveEditor>::live_handles(&bare, std::slice::from_ref(&entity), &request);
             let binds_yaw = handles.iter().flat_map(|handle| handle.writes.iter()).any(|binding| placement_target(&binding.path).is_some_and(|(id, leaf)| id == entity.id && leaf == "yaw"));
-            let derived = $crate::direct_manipulation::derived_yaw(&<$app as $crate::NormLiveEditor>::live_scene(&bare, semio_s_plugin_norm_structural_scene::projection::ViewOptions::none()), &entity.id).unwrap_or(0.0);
-            let standing = $crate::standing_of::<$app>(&bare, &handles);
+            let derived = $crate::direct_manipulation::derived_yaw(&<$app as $crate::NormLiveEditor>::live_scene(&bare, semio_s_plugin_norm_structural_scene::projection::ViewOptions::none(), &request), &entity.id).unwrap_or(0.0);
+            let standing = $crate::standing_of::<$app>(&bare, &handles, &request);
             let pose = standing(&entity.id).expect("the grips give the standing pose");
             assert!(binds_yaw || (pose.yaw - derived).abs() < 1e-12, "the standing yaw is the derived yaw {derived}, not {}", pose.yaw);
             let writes = $crate::direct_manipulation::writes_for(&handle, s).into_iter().filter(|write| !$crate::is_view_write(write)).collect::<Vec<_>>();
@@ -748,11 +820,12 @@ macro_rules! __norm_live_placement_acceptance {
     (derived, $app:ty, $entities:path) => {
         #[test]
         fn a_derived_layout_persists_no_placement_and_offers_no_placement_grip() {
+            let request = live();
             let doc = Doc::default();
             assert!(semio_framework_value::ToValue::to_value(&doc).get(semio_s_plugin_norm_structural_scene::projection_kit::PLACEMENTS_FIELD).is_none(), "a derived layout persists no placement rows");
             let mut grips = 0;
-            for entity in $entities(&doc) {
-                for handle in <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity)) {
+            for entity in $entities(&doc, &request) {
+                for handle in <$app as $crate::NormLiveEditor>::live_handles(&doc, std::slice::from_ref(&entity), &request) {
                     assert!(handle.writes.iter().all(|binding| semio_s_plugin_norm_structural_scene::projection_kit::placement_target(&binding.path).is_none()), "grip '{}' writes a placement of a derived layout", handle.id);
                     grips += 1;
                 }

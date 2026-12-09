@@ -14,7 +14,7 @@
     {"name":"empty-argument","args":["watch","--","node","-e",""],"valid":true},
     {"name":"embedded-boundary","args":["watch","--projects=--"],"valid":false},
     {"name":"first-boundary","args":["watch","--","","--","repo"],"valid":false},
-    {"name":"unicode-program","args":["watch","--","工具 🌱","--lang=de"],"valid":true},
+    {"name":"unicode-program","args":["watch","--","工具 🌱","--language=de"],"valid":true},
     {"name":"option-like-program","args":["watch","--","--help"],"valid":true}
   ]
 }

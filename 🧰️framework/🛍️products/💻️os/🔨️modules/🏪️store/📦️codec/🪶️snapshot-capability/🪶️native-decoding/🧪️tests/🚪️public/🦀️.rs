@@ -20,6 +20,9 @@ pub(crate) fn fixture_json(source: &str, relative: &str) -> serde_json::Value {
 
 use semio_framework_value_testing_allocator as _;
 
+#[allow(dead_code)]
+#[path = "../../../../../📜️space-history/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🪙️close/🦀️.rs"]
+pub(crate) mod original_close;
 #[path = "../🦀️.rs"]
 mod decoding;
 #[path = "../../../🪶️native-encoding/🧪️tests/🦀️.rs"]
@@ -91,3 +94,4 @@ mod native_allocation_bridge;
 
 #[path = "../../../../../../🚪️io/🧪️tests/🪶️transfer/🦀️.rs"]
 mod transfer_allocation;
+#[allow(dead_code)] #[path="../../../🧪️tests/🫴️receiving/🦀️.rs"] pub(crate) mod receiving;

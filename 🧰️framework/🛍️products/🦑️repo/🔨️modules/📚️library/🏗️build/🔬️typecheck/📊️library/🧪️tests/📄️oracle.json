@@ -1,0 +1,534 @@
+{
+ "cases": [
+  {
+   "atMs": 1000,
+   "seconds": 0.001,
+   "files": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧪️tests/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧪️tests/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts",
+    "elsewhere/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/x.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️a/b.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟦️.ts",
+    "nowhere/x.ts"
+   ],
+   "report": {
+    "version": 1,
+    "atMs": 1000,
+    "seconds": 0,
+    "project": "library",
+    "errors": 9,
+    "product": 7,
+    "tests": 2,
+    "areas": [
+     {
+      "area": "build/🕸️graph",
+      "errors": 3,
+      "product": 1
+     },
+     {
+      "area": "other",
+      "errors": 2,
+      "product": 2
+     },
+     {
+      "area": "build",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "library",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "library/📦️a",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "process/🎛️owned-execution",
+      "errors": 1,
+      "product": 1
+     }
+    ]
+   }
+  },
+  {
+   "atMs": 5,
+   "seconds": 12.3456,
+   "files": [],
+   "report": {
+    "version": 1,
+    "atMs": 5,
+    "seconds": 12.35,
+    "project": "library",
+    "errors": 0,
+    "product": 0,
+    "tests": 0,
+    "areas": []
+   }
+  },
+  {
+   "atMs": 7,
+   "seconds": 1,
+   "files": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area00/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area01/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area02/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area03/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area04/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area05/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area06/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area07/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area08/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area09/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area10/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area11/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area12/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area13/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area14/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area15/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area16/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area17/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area18/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area19/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area20/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area21/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area22/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area23/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area24/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area25/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area26/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area27/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area28/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area29/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area30/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area31/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area32/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area33/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area34/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area35/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area36/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area37/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area38/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area39/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area40/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area41/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area42/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area43/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area44/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area45/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area46/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area47/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area48/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area49/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area50/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area51/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area52/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area53/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area54/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area55/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area56/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area57/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area58/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area59/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area60/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area61/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area62/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area63/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area64/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area65/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area66/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area67/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area68/a.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/area69/a.ts"
+   ],
+   "report": {
+    "version": 1,
+    "atMs": 7,
+    "seconds": 1,
+    "project": "library",
+    "errors": 70,
+    "product": 70,
+    "tests": 0,
+    "areas": [
+     {
+      "area": "build/area00",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area01",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area02",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area03",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area04",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area05",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area06",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area07",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area08",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area09",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area10",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area11",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area12",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area13",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area14",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area15",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area16",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area17",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area18",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area19",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area20",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area21",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area22",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area23",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area24",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area25",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area26",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area27",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area28",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area29",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area30",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area31",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area32",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area33",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area34",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area35",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area36",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area37",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area38",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area39",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area40",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area41",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area42",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area43",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area44",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area45",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area46",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area47",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area48",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area49",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area50",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area51",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area52",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area53",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area54",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area55",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area56",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area57",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area58",
+      "errors": 1,
+      "product": 1
+     },
+     {
+      "area": "build/area59",
+      "errors": 1,
+      "product": 1
+     }
+    ]
+   }
+  }
+ ],
+ "areas": [
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🟦️.ts",
+   "area": "build/🕸️graph"
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧪️tests/🟦️.ts",
+   "area": "build/🕸️graph"
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧪️tests/🟦️.ts",
+   "area": "build/🕸️graph"
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts",
+   "area": "process/🎛️owned-execution"
+  },
+  {
+   "file": "elsewhere/🟦️.ts",
+   "area": "other"
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/x.ts",
+   "area": "library"
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️a/b.ts",
+   "area": "library/📦️a"
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟦️.ts",
+   "area": "build"
+  },
+  {
+   "file": "nowhere/x.ts",
+   "area": "other"
+  }
+ ],
+ "caches": [
+  {
+   "root": "/a",
+   "env": {
+    "SEMIO_TYPECHECK_CACHE": "/c"
+   },
+   "platform": "linux",
+   "home": "/h",
+   "directory": "/c/6a50dc858413"
+  },
+  {
+   "root": "/a",
+   "env": {},
+   "platform": "linux",
+   "home": "/h",
+   "directory": "/h/.cache/semio/typecheck/6a50dc858413"
+  },
+  {
+   "root": "/a",
+   "env": {
+    "XDG_CACHE_HOME": "/x"
+   },
+   "platform": "linux",
+   "home": "/h",
+   "directory": "/x/semio/typecheck/6a50dc858413"
+  },
+  {
+   "root": "/b",
+   "env": {},
+   "platform": "darwin",
+   "home": "/h",
+   "directory": "/h/Library/Caches/semio/typecheck/9812b0b9d61e"
+  }
+ ]
+}

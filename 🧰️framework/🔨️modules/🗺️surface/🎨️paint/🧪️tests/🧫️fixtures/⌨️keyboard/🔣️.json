@@ -39,8 +39,8 @@
     "layer": "back",
     "locale": "en",
     "brushKeys": [
-      { "key": "ArrowRight", "expectedAnnouncement": "Pixel column 51 of 100, row 51 of 100" },
-      { "key": "Enter", "expectedPoints": [[50.5, 50.5], [50.5, 50.5]] }
+      { "key": "ArrowRight", "expectedAnnouncement": "Pixel column 52 of 100, row 51 of 100" },
+      { "key": "Enter", "expectedPoints": [[51.5, 50.5], [51.5, 50.5]] }
     ],
     "marqueeKeys": [
       { "key": "ArrowRight", "shift": true },

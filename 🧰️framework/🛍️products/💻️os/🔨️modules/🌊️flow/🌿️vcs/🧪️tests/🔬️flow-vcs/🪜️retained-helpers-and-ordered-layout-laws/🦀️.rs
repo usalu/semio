@@ -84,17 +84,16 @@ fn retire_snapshot_source(source: &mut FlowVcsSource<FlowHostSnapshot>) {
 fn retained_vcs_shared_snapshot_readers_retire_without_waiting_on_each_other() {
     let fixture: semio_framework_pack_json::Value = semio_framework_pack_json::parse(read_node("🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let snapshot = Arc::new(<FlowHostSnapshot as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(&fixture["initial"].clone())).unwrap());
-    let admission=semio_framework_value::retained_clone::RetainedCloneGrant::one_capacity_turn(FlowSnapshotRetirementFactory.retirement_birth_bytes(&snapshot),1);
-    let admit=|snapshot|FlowSnapshotRetirementFactory.retire(snapshot,admission).unwrap_or_else(|(error,_)|panic!("Flow shared reader admission refused: {error}")).0;
+    let wide=semio_framework_value::retained_clone::RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:256,maximum_capacity_bytes:u32::MAX as usize,maximum_release_bytes:u32::MAX as usize,maximum_depth:4096};
+    let admit=|snapshot|semio_framework_value::retirement::controlled::ControlledRetirement::new(semio_framework_value::retirement::arc_custody::ArcLease::new(snapshot)).unwrap_or_else(|_|panic!("Flow shared reader admission refused"));
     let mut readers=[std::mem::ManuallyDrop::new(admit(Arc::clone(&snapshot))),std::mem::ManuallyDrop::new(admit(snapshot))];
     for reader in &mut readers {
-        assert_eq!(reader.close_step(semio_framework_value::retained_clone::RetainedCloneGrant::default()).unwrap().progress(),semio_framework_value::retained_clone::RetainedCloneProgress::default());
         assert!(!reader.terminal_is_empty());
     }
     for _ in 0..4096 {
         for reader in &mut readers {
             if !reader.terminal_is_empty() {
-                let grant=semio_framework_value::retained_clone::RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:256,maximum_capacity_bytes:reader.next_capacity_byte_demand(256).unwrap(),maximum_release_bytes:reader.next_release_byte_demand().unwrap(),maximum_depth:reader.next_depth_demand().unwrap()};let step=reader.close_step(grant).unwrap();assert!(step.progress().fits(grant));
+                let step=semio_framework_value_clone_source_testing::drive::drive(wide,64,|effect|reader.step(256,effect));let step=step.result.unwrap_or_else(|_|panic!("shared reader close step failed"));assert!(step.progress().fits(wide));
             }
         }
         if readers.iter().all(|reader| reader.terminal_is_empty()) {

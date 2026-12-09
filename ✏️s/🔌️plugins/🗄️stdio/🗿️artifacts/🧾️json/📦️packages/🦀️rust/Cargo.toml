@@ -21,7 +21,7 @@ semio-s-artifact-stdio-json-number = { path = "../../🏅️standards/🔖️rfc
 semio-s-artifact-stdio-json-schema = { path = "../../🏅️standards/🔖️rfc8259/🪆️subsets/🌍️geojson/🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-json-schema-2 = { path = "../../🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-json-mutations = { path = "../../🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust" }
-semio-s-artifact-stdio-json-tests = { path = "../../🏅️standards/🔖️rfc8259/🪆️subsets/🌍️geojson/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-json-io = { path = "../../🏅️standards/🔖️rfc8259/🚪️io/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-json-mutations-2 = { path = "../../🏅️standards/🔖️rfc8259/🪆️subsets/🛜️i-json/🧬️schema/🧬️mutations/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-dsl-record = { path = "../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }

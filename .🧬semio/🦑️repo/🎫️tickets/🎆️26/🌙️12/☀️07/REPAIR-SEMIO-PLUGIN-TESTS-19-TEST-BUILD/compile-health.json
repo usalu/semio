@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-tests-19",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "OPS1c-20261208T120747-79edd9",
+ "origin": "g1-m01",
+ "atMs": 1796782342163,
+ "digest": "5ab73ba023dc600a",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_plugin_tests_19",
+  "message": "this method takes 2 arguments but 1 argument was supplied",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍆️tests-19/📦️packages/🦀️rust/../../../../🪝️mounts/🌱️wp1-foundation/🧪️test-hosts/🎚️window-config/../../../../🪟️window/🎚️config/🧪️tests/🪟️retained-window-config/🦀️.rs",
+  "line": 78
+ }
+}

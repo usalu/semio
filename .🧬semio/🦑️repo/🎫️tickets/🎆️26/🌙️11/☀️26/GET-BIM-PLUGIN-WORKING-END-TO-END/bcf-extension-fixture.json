@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "filename": "Family-House.bcfzip",
+      "mime": "application/octet-stream",
+      "expected": "s.stdio.bcf@2.1"
+    },
+    {
+      "filename": "ISSUES.BCFZIP",
+      "mime": "",
+      "expected": "s.stdio.bcf@2.1"
+    },
+    {
+      "filename": "issues.bcf",
+      "mime": "",
+      "expected": null
+    }
+  ]
+}

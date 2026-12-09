@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-command-context"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Shared context of the native workspace commands: repository root, language, cancellation, bilingual messages"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-command-context"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+

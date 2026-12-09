@@ -277,11 +277,11 @@ fn member_open_request_original_identity_capacity_is_indivisible_even_when_empty
         let capacity=row["capacityBytes"].as_u64().unwrap() as usize;
         let mut request=request_for(&[1,97,83]);
         let mut previous=semio_framework_value::retirement::controlled::ControlledRetirement::new(std::mem::take(&mut request.actor.0)).unwrap_or_else(|(error,_)|panic!("original actor: {error}"));
-        for _ in 0..128 { if previous.terminal_is_empty(){break;} previous.step(setup).unwrap(); }
+        for _ in 0..128 { if previous.terminal_is_empty(){break;} semio_framework_value::poll_turn!(previous,step,setup).result.unwrap(); }
         assert!(previous.terminal_is_empty());
         let mut actor=String::with_capacity(capacity);actor.push_str(row["text"].as_str().unwrap());
         let pointer=actor.as_ptr();let text_bytes=actor.len();
-        let (admitted,events)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value::SharedUtf8::admit(actor,setup));
+        let (admitted,events)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value::SharedUtf8::admit(actor,setup,&mut None));
         let (actor,birth)=admitted.result.unwrap_or_else(|(error,_)|panic!("funded original actor: {error}"));
         assert!(birth.fits(setup));assert_eq!((events.requested_bytes,events.released_bytes),(birth.retained_capacity_bytes,0));
         assert_eq!(actor.as_ptr(),pointer);
@@ -381,7 +381,7 @@ fn member_input_buffer_birth_and_retirement_preserve_actual_system_and_original_
     assert_eq!(refused.kind,semio_framework_value::ValueRefusalKind::InvariantViolated);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(original.as_ref().unwrap().as_ptr(),pointer);
     let mut active=None;let mut allocated=capacity;let mut released=0;
     for turn in 0..32{
-        let (step,heap)=observe_heap_allocations_on_this_thread(||if active.is_some(){semio_os_store_read::artifact_retirement_box_close_step(&mut active,policy)}else{semio_os_store_read::artifact_retirement_admit_owned(&mut original,&mut active,policy)});
+        let (step,heap)=observe_heap_allocations_on_this_thread(||if active.is_some(){let polled=semio_framework_value::poll_fn!(semio_os_store_read::artifact_retirement_box_close_step,&mut active,policy);semio_framework_value::RetainedWorkOutcome{result:polled.result.map_err(|error|error.into_value_error()),work:polled.work}}else{semio_framework_value::testing::fx(policy,|effect| semio_os_store_read::artifact_retirement_admit_owned(&mut original,&mut active,effect))});
         let progress=step.result.unwrap().progress();assert!(progress.fits(policy));assert_eq!(heap.requested_bytes,progress.retained_capacity_bytes);assert_eq!(heap.released_bytes,progress.released_bytes);
         allocated+=heap.requested_bytes;released+=heap.released_bytes;
         if original.is_none()&&active.is_none(){break;}

@@ -12,6 +12,22 @@ pub fn handoff_verified_world3d_lane(node: &mut UiComponentSceneNode, body_key: 
     handoff_verified_world3d_lane_digest(node, lane, verified.bytes as usize, u64::from_str_radix(&verified.hash, 16).ok()?, source, grant)
 }
 
+/// 🫴️ Moves a verified Canvas2d lane into its uniquely matching live scene.
+pub fn handoff_verified_canvas2d_lane_digest(node: &mut UiComponentSceneNode, lane: ui_scene::Canvas2dSceneLane, expected_bytes: usize, expected_hash: u64, source: &mut Option<String>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Option<semio_framework_value::retained_clone::RetainedCloneProgress> {
+    let copied = 2 * std::mem::size_of::<String>();
+    if grant.maximum_items < 1 || grant.maximum_copy_bytes < copied || grant.maximum_depth < 1 || node.component_kind != semio_ui_declaration::ui::SurfaceKind::Canvas2d { return None; }
+    let scene = node.canvas_2d.as_mut()?;
+    if scene.lanes.len() > ui_contract::UI_DOCUMENT_NODES { return None; }
+    let mut references = scene.lanes.iter().filter(|entry| entry.lane == lane.name());
+    let reference = references.next()?;
+    if references.next().is_some() || reference.bytes as usize != expected_bytes || reference.hash.len() != 16 || !reference.hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) || u64::from_str_radix(&reference.hash, 16).ok() != Some(expected_hash) || source.as_ref().is_none_or(|text| text.len() != expected_bytes) { return None; }
+    match lane {
+        ui_scene::Canvas2dSceneLane::Layers => { let prior = std::mem::replace(&mut scene.layers_json, source.take()?); *source = Some(prior); }
+        ui_scene::Canvas2dSceneLane::ToolRunTrace => std::mem::swap(&mut scene.tool_run_trace, source),
+    }
+    Some(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })
+}
+
 /// 🫴️ Swaps one verified JSON lane after matching the mounted scene's unique live manifest.
 pub fn handoff_verified_world3d_lane_digest(node: &mut UiComponentSceneNode, lane: ui_scene::World3dSceneLane, expected_bytes: usize, expected_hash: u64, source: &mut Option<String>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Option<semio_framework_value::retained_clone::RetainedCloneProgress> {
     use ui_scene::World3dSceneLane as Lane;

@@ -1,6 +1,6 @@
 //! 📄️ ISO 16757 play app panel — the artifact tree: only the document's entity rows, groups and per-entity actions; the verdict and summary live in the checks window and the inspection panel.
 
-use crate::modes::edit::windows::{checks, outliner};
+use crate::windows::standard::{standard, tree};
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
 use semio_s_plugin_norm_app_surface::{render_artifact_tree, NormSelection, OutlinerContext};
 use semio_ui_locale::Locale;
@@ -23,8 +23,8 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Render
 /// 🗿️ The entity tree of the document, selection driven by the artifact's interaction domain.
 pub fn render(host: &crate::Host, selection: &NormSelection, locale: Locale, controller_id: &'static str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let state = selection.outliner_state_in(checks::INTERACTION_DOMAIN);
-    render_artifact_tree(&outliner::tree(host), &outliner::collections(), Some(crate::field_meta::iso16757_field_meta), &OutlinerContext { report: host.report(), locale, controller_id, windows, state: &state })
+    let state = selection.outliner_state_in(standard().interaction_domain());
+    render_artifact_tree(&tree(host), standard().collections(), Some(crate::field_meta::iso16757_field_meta), &OutlinerContext { report: host.report(), locale, controller_id, windows, state: &state })
 }
 //#endregion 🔖️Render
 

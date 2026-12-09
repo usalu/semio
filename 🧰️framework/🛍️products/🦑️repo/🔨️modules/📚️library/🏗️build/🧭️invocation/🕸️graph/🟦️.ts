@@ -1,6 +1,7 @@
 import{readBuildGraphAncestorSelectionV1}from"../🟦️.ts";
 import{buildInvocationGraphSelectionV1,buildWholeReadReasonV1,readBuildGraphSelectionV1,type BuildGraphSelectionV1}from"../../🕸️graph/🚪️admission/🟦️.ts";
 import type { BuildGraphV1 } from "../../🕸️graph/📋️model/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{checkScriptInvocation,advanceScriptInvocation,requireIssuedResourceControlInvocationV1,type ScriptInvocation}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 /** 🕸️ The options one invocation load passes to a Graph reader. */
@@ -24,13 +25,13 @@ export async function loadBuildInvocationGraphV1(root:string,args:readonly strin
  if(reason)console.error(reason);
  if((original.capabilities as {parentGraph?:unknown}).parentGraph!==undefined){
   const {readOwnedBuildInvocationV1}=await import("../../📥️caller/🪪️owned/🟦️.ts"),authority=readOwnedBuildInvocationV1(root,original,args).parentGraph!;
-  const refuse=()=>Error("Original parent Graph identity changed / Die ursprüngliche übergeordnete Graph-Identität hat sich geändert");
+  const refuse=()=>refuseBuildV1("failed","invocation.original-parent-graph-identity-changed");
   const check=()=>{
    checkResourceLeaseControl(phaseControl);checkScriptInvocation(original);
    if(!reuse||process.env.SEMIO_BUILD_GRAPH_PATH!==authority.path||process.env.SEMIO_BUILD_GRAPH_DIGEST!==authority.digest)throw refuse();
   };
   check();
-  if((current.capabilities as {native?:unknown}).native!==(original.capabilities as {native?:unknown}).native)throw Error("Original nested build native resources changed");
+  if((current.capabilities as {native?:unknown}).native!==(original.capabilities as {native?:unknown}).native)throw refuseBuildV1("failed","invocation.original-nested-build-native-resources-changed");
   if(JSON.stringify(readBuildGraphSelectionV1(selection))!==JSON.stringify(buildInvocationGraphSelectionV1(args)))throw refuse();
   const [{withRepositoryCacheStoreV1},{withRepositoryBuildGraphPublicationV1,requireBuildGraphExternalInputsV1},{buildOrchestrationGraphIdentityV1}]=await Promise.all([
    import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts"),
@@ -54,7 +55,7 @@ export async function loadBuildInvocationGraphV1(root:string,args:readonly strin
  }
  const ancestor=reuse?readBuildGraphAncestorSelectionV1(root,original.capabilities):undefined;
  if(ancestor&&JSON.stringify(ancestor)!==JSON.stringify(selection)){
-  if((current.capabilities as {native?:unknown}).native!==(original.capabilities as {native?:unknown}).native)throw Error("Original nested build native resources changed");
+  if((current.capabilities as {native?:unknown}).native!==(original.capabilities as {native?:unknown}).native)throw refuseBuildV1("failed","invocation.original-nested-build-native-resources-changed");
   await load(root,original,phaseControl,{selection:ancestor,reuse:true,...where,graph:graphOptions});checkResourceLeaseControl(phaseControl);checkScriptInvocation(original);await advanceScriptInvocation(original,"build:nested-selection","running");checkResourceLeaseControl(phaseControl);checkScriptInvocation(original);
   const graph=await load(root,current,phaseControl,{selection,reuse:false,...where,graph:graphOptions});checkResourceLeaseControl(phaseControl);return graph;
  }

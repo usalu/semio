@@ -272,6 +272,44 @@
         }
       }
     },
+    "cache-retire-product-lane": {
+      "executor": "repo:script",
+      "cache": false,
+      "dependsOn": [],
+      "inputs": [
+        "{projectRoot}/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "command": "repo ./📜️script.ts retire-product-lane",
+        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          },
+          "sourceInputObservation": "freshness",
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
+          },
+          "dashboard": {
+            "title": {
+              "en": "Retire One Idle Product Lane",
+              "de": "Eine inaktive Produkt-Lane entfernen"
+            },
+            "description": {
+              "en": "Retire the explicitly selected idle product lane under exclusive Rust image custody.",
+              "de": "Die ausgewählte inaktive Produkt-Lane unter exklusiver Rust-Image-Verwahrung entfernen."
+            }
+          }
+        }
+      }
+    },
     "cache-grow-rust": {
       "executor": "repo:script",
       "cache": false,

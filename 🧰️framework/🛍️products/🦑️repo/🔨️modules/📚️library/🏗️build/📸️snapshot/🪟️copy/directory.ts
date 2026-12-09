@@ -2,6 +2,7 @@ import {spawn} from "node:child_process";
 import {isAbsolute} from "node:path";
 import inventory from "../📋️inventory/🔣️.json" with {type:"json"};
 import clone from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const protocol = clone.definitions.Protocol.const;
 
@@ -20,7 +21,7 @@ export async function nativeDirectoryClone(source:string,target:string,signal?:A
   child.stdout.on("data",(chunk:Buffer)=>{
    size+=chunk.length;
    if(size<=protocol.maximumReplyBytes)output+=chunk.toString("utf8");
-   else if(!problem){problem=Error("Invalid snapshot clone response");child.kill();}
+   else if(!problem){problem=refuseBuildV1("invalid","snapshot.invalid-snapshot-clone-response");child.kill();}
   });
   child.stdin.on("error",()=>{});
   child.once("close",status=>{
@@ -29,7 +30,7 @@ export async function nativeDirectoryClone(source:string,target:string,signal?:A
    if(status!==0){resolve(false);return;}
    try{
     const reply:unknown=JSON.parse(output);
-    if(!reply||typeof reply!=="object"||Object.keys(reply).length!==1||!("cloned" in reply)||typeof reply.cloned!=="boolean")throw Error("Invalid snapshot clone response");
+    if(!reply||typeof reply!=="object"||Object.keys(reply).length!==1||!("cloned" in reply)||typeof reply.cloned!=="boolean")throw refuseBuildV1("invalid","snapshot.invalid-snapshot-clone-response");
     resolve(reply.cloned);
    }catch(error){reject(error);}
   });

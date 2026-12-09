@@ -7,6 +7,17 @@ import { loadProductFunctionsV1 } from "../../🧪️testing/🧩️extracted-fu
 import { spawnSync } from "node:child_process";
 import { Database } from "bun:sqlite";
 
+test("a test file child is granted a finite Original derived from its timeout, as an independent SQL model agrees", async () => {
+  const owner = resolve(import.meta.dir, ".."), corpus = JSON.parse(readFileSync(join(owner, "🧪️tests/🧫️fixtures/🔣️.json"), "utf8")), schema = JSON.parse(readFileSync(join(owner, "🧬️schema/🔣️.json"), "utf8"));
+  const api = await import(join(owner, "🟦️.ts")), require = createRequire(import.meta.url), ajv = new (require("ajv").default)(), validate = ajv.compile({ ...schema, $ref: "#/$defs/TestFileOriginalCase" }), database = new Database(":memory:");
+  try { for (const row of corpus.testFileOriginals) {
+    expect(validate(row), JSON.stringify(validate.errors)).toBe(true);
+    if (row.expected === null) { expect(() => api.testFileOriginalBudgetMs(row.timeoutMilliseconds, row.slackMilliseconds, row.environment)).toThrow(/Invalid process budget/u); continue; }
+    const value = api.testFileOriginalBudgetMs(row.timeoutMilliseconds, row.slackMilliseconds, row.environment), independent = database.query("select coalesce(nullif(cast(?1 as integer),0),?2+?3) value").get(row.environment.SEMIO_ORCHESTRATOR_BUDGET_MS ?? "0", row.timeoutMilliseconds, row.slackMilliseconds) as { value: number };
+    expect(value).toBe(row.expected); expect(value).toBe(independent.value); expect(value).toBeGreaterThan(0);
+  } } finally { database.close(); }
+});
+
 test("execution budgets follow portable environment laws and independent native oracles", async () => {
   const owner = resolve(import.meta.dir, ".."), source = join(owner, "🟦️.ts");
   const corpus = JSON.parse(readFileSync(join(owner, "🧪️tests/🧫️fixtures/🔣️.json"), "utf8"));

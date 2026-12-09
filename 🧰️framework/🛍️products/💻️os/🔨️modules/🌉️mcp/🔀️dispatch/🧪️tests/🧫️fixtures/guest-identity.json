@@ -1,0 +1,4 @@
+[
+  { "id": "framework-then-plugin-then-framework", "guests": [{ "artifact": "e2e-note-1", "plugin": "note", "app": "note" }], "requests": [{ "capability": "framework.createAlternative", "artifact": "e2e-note-1" }, { "capability": "note.addBlock", "artifact": "e2e-note-1" }, { "capability": "framework.createAlternative", "artifact": "e2e-note-1" }], "distinctInstances": 1, "answers": [{ "artifact": "e2e-note-1", "instanceOfRequest": 0 }, { "artifact": "other", "instanceOfRequest": null }] },
+  { "id": "two-artifacts-stay-apart", "guests": [{ "artifact": "a", "plugin": "note", "app": "note" }, { "artifact": "b", "plugin": "note", "app": "note" }], "requests": [{ "capability": "framework.createAlternative", "artifact": "a" }, { "capability": "note.addBlock", "artifact": "b" }, { "capability": "note.addBlock", "artifact": "a" }], "distinctInstances": 2, "answers": [{ "artifact": "a", "instanceOfRequest": 0 }, { "artifact": "b", "instanceOfRequest": 1 }] }
+]

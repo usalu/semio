@@ -5,9 +5,10 @@ import { withArtifactRelativeDirectoryV1, type ArtifactRelativeDirectoryV1 } fro
 import { compileJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import data from "./🔣️.json" with { type: "json" };
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { refuseRegistryV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧷️ The closed contract of the sealed dependency stamp, validated once against its schema. */
-export const dependencyStampContractV1 = (() => { const errors = compileJsonSchemaSubset(schema, schema).validate(data); if (errors.length > 0) throw Error("Dependency stamp contract invalid", { cause: errors.slice(0, 4) }); return data; })();
+export const dependencyStampContractV1 = (() => { const errors = compileJsonSchemaSubset(schema, schema).validate(data); if (errors.length > 0) throw refuseRegistryV1("invalid","provision.dependency-stamp-contract-invalid",{},{ cause: errors.slice(0, 4) }); return data; })();
 
 /** 🔩️ Everything the stamp key is derived from, in the order the key text lists it. */
 export type DependencyStampPartsV1 = Readonly<{ lock: string; inputs: readonly Readonly<{ path: string; sha256: string }>[]; manifests: readonly Readonly<{ path: string; sha256: string }>[]; store: Readonly<{ path: string; identity: string }>; generation: string; receipts: readonly string[] }>;
@@ -51,7 +52,7 @@ export function currentDependencyStampV1(root: string): Readonly<{ key: string; 
 }
 
 const stampLocation = (root: string, file: readonly string[]): readonly [string, string] => {
-  if (![dependencyStampContractV1.file, dependencyStampContractV1.storeFile].some((value) => JSON.stringify(value) === JSON.stringify(file))) throw Error("Declared dependency stamp required");
+  if (![dependencyStampContractV1.file, dependencyStampContractV1.storeFile].some((value) => JSON.stringify(value) === JSON.stringify(file))) throw refuseRegistryV1("invalid","provision.declared-dependency-stamp-required");
   return [join(resolve(root), ...file.slice(0, -1)), file[file.length - 1]!];
 };
 const withStampControl = <T>(root: string, body: (directory: ArtifactRelativeDirectoryV1) => Promise<T>): Promise<T> =>
@@ -64,7 +65,7 @@ export async function readDependencyStampV1(root: string, file: readonly string[
     const row = await withStampControl(root, async (parent) => {
       const entry = await parent.entry(name);
       if (!entry || entry.kind !== "file" || entry.nlink !== 1n || entry.size > 1024n) return undefined;
-      return parent.withFile(name, async (handle) => { const bytes = Buffer.alloc(Number(entry.size)); if (handle.read(bytes, 0, bytes.length, 0) !== bytes.length) throw Error("Complete dependency stamp required"); return JSON.parse(bytes.toString("utf8")) as { protocol?: unknown; key?: unknown }; });
+      return parent.withFile(name, async (handle) => { const bytes = Buffer.alloc(Number(entry.size)); if (handle.read(bytes, 0, bytes.length, 0) !== bytes.length) throw refuseRegistryV1("invalid","provision.complete-dependency-stamp-required"); return JSON.parse(bytes.toString("utf8")) as { protocol?: unknown; key?: unknown }; });
     });
     if (!row) return undefined;
     return row.protocol === dependencyStampContractV1.protocol && typeof row.key === "string" && /^[0-9a-f]{64}$/u.test(row.key) ? row.key : undefined;
@@ -73,13 +74,13 @@ export async function readDependencyStampV1(root: string, file: readonly string[
 
 /** 🔏️ Publishes one bounded stamp under the checkout's owned control directory. */
 export async function sealDependencyStampV1(root: string, key: string, file: readonly string[] = dependencyStampContractV1.file): Promise<void> {
-  if (!/^[0-9a-f]{64}$/u.test(key)) throw Error("Valid dependency stamp key required");
+  if (!/^[0-9a-f]{64}$/u.test(key)) throw refuseRegistryV1("invalid","provision.valid-dependency-stamp-key-required");
   const [directory, name] = stampLocation(root, file);
   await withStampControl(root, async (anchor) => {
     const identity = anchor.stat();
     await withArtifactRelativeDirectoryV1(directory, () => {}, async (parent) => {
       const actual = parent.stat();
-      if (identity.dev !== actual.dev || identity.ino !== actual.ino || identity.mode !== actual.mode) throw Error("Anchored dependency control directory required");
+      if (identity.dev !== actual.dev || identity.ino !== actual.ino || identity.mode !== actual.mode) throw refuseRegistryV1("invalid","provision.anchored-dependency-control-directory-required");
       const expected = await parent.captureFilePublication(name, 1024);
       await parent.publishFile(expected, Buffer.from(`${JSON.stringify({ protocol: dependencyStampContractV1.protocol, key })}\n`));
     });

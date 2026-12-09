@@ -135,7 +135,7 @@ function scaleFixtureRecord(rng: () => number, id: string, kind: "plugin" | "ext
 /** 🏗️ Builds the full `pluginCount x (1 + extensionsPerPlugin)`-record registry deterministically
  * from `seed` — fixed iteration order (plugin 0..N, that plugin's own record, then its M
  * extensions 0..M) so two calls with the same `(pluginCount, extensionsPerPlugin, seed)` are
- * byte-identical once serialized (proven by `ScaleFixtureCheckScript`/this packet's acceptance
+ * byte-identical once serialized (proven by `repo scale-fixture check`/this packet's acceptance
  * run, not merely asserted). */
 function buildScaleFixtureRegistry(pluginCount: number, extensionsPerPlugin: number, seed: number): ScaleFixtureRegistry {
   const rng = scaleFixtureRng(seed);

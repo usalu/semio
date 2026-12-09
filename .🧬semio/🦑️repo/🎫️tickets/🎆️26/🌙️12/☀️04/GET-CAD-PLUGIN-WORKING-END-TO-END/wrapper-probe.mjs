@@ -1,0 +1,9 @@
+import {spawnSync} from "node:child_process";
+import {mkdirSync,readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+const root=process.cwd(),entry=resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts"),{ensureUnitCacheShimV1,startUnitCacheCollectorV1,unitCacheSealedShimIdV1}=await import(entry),scratch=resolve(fileURLToPath(new URL("./🗑️generated/wrapper-probe",import.meta.url)));mkdirSync(scratch,{recursive:true});
+const shim=ensureUnitCacheShimV1(scratch,undefined,fileURLToPath(new URL("./wrapper-fixture.ts",import.meta.url)));const result=spawnSync(shim,["rustc","-vV"],{encoding:"utf8"});if(result.status!==0)throw Error(result.stderr.slice(0,500));const output=JSON.parse(result.stdout);if(!output.bun||JSON.stringify(output.args)!==JSON.stringify(["rustc","-vV"]))throw Error("wrong wrapper runtime or arguments");console.log("Node-created compiler wrapper ran registered Bun and preserved rustc arguments");
+
+const first=unitCacheSealedShimIdV1("abcdef","/first/bun"),second=unitCacheSealedShimIdV1("abcdef","/second/bun");if(first===second||first!==unitCacheSealedShimIdV1("abcdef","/first/bun"))throw Error("sealed runtime identity invalid");
+const collector=resolve(scratch,"collector");const started=startUnitCacheCollectorV1({root:collector,capacityBytes:1,environment:process.env,script:fileURLToPath(new URL("./wrapper-fixture.ts",import.meta.url))});if(started.state!=="started")throw Error(started.reason);let logged="";for(let i=0;i<100;i++){try{logged=readFileSync(resolve(collector,"gc.log"),"utf8");if(logged.includes("bun"))break;}catch{}await new Promise(r=>setTimeout(r,20));}const resultCollector=JSON.parse(logged);if(!resultCollector.bun||resultCollector.args[0]!=="--semio-unit-cache")throw Error("collector did not use registered Bun");console.log("Node-created collector ran Bun; runtime-specific shim identities differ");

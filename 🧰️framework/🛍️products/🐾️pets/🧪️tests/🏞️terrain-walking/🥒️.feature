@@ -38,7 +38,7 @@ Feature: Pets stand and walk on the free stretches of the surveyed surfaces
   troupe that fits is cast as it is and whoever held a seat keeps it while it fits. The reference asks the lattice raster of `perches` again for every
   question and derives nothing, and rolls the spare species with `numpy.roll`; the subjects are `standing` and
   `castOn` of `🔨️modules/📏️spacing` and `standing` and `cast_on` of the `pets` crate, on the sample menagerie of
-  shared://🧬️schema-conformance/🔣️.json. The grounds cover wide ground, slivers a quarter of a pixel either side
+  shared://🧬️schema-conformance/🔣️.json, and the grounds cover wide ground, slivers a quarter of a pixel either side
   of each body's width, a low shelf, species that fit alone but not together in every order, gaps between
   keep-outs, no surface, an unknown and a repeated species, negative and large epochs, and twenty-four drawn grounds.
 

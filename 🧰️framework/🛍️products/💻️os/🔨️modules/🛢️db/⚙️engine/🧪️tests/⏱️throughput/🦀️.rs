@@ -20,7 +20,7 @@ fn fixture_f64(value: &serde_json::Value, path: &[&str]) -> f64 {
 #[derive(Clone)]
 enum ThroughputTarget {
     Fs { root: std::path::PathBuf },
-    Sqlite { path: std::path::PathBuf },
+    Log { path: std::path::PathBuf },
     Postgres { url: String },
     Neo4j { uri: String, user: String, password: String },
 }
@@ -29,7 +29,7 @@ impl ThroughputTarget {
     fn label(&self) -> &'static str {
         match self {
             Self::Fs { .. } => "fs",
-            Self::Sqlite { .. } => "sqlite",
+            Self::Log { .. } => "log",
             Self::Postgres { .. } => "postgres",
             Self::Neo4j { .. } => "neo4j",
         }
@@ -38,9 +38,9 @@ impl ThroughputTarget {
     async fn open(&self, pool: Arc<WorkerPool>) -> Database {
         match self {
             Self::Fs { root } => Database::open_at(pool, root, Profile::Dev).await.unwrap(),
-            Self::Sqlite { path } => {
-                let storage = db_storage_sqlite::SqliteStorage::open(pool.clone(), path).await.unwrap();
-                Database::open(pool, DbConfig::for_profile(Profile::Dev), Arc::new(db_storage::DbBackend::Sqlite(storage))).await.unwrap()
+            Self::Log { path } => {
+                let storage = db_storage_log::LogStorage::open(pool.clone(), path).await.unwrap();
+                Database::open(pool, DbConfig::for_profile(Profile::Dev), Arc::new(db_storage::DbBackend::Log(storage))).await.unwrap()
             }
             Self::Postgres { url } => {
                 let storage = db_storage_postgres::PostgresStorage::connect(pool.clone(), url).await.unwrap();
@@ -62,8 +62,8 @@ fn opaque_edit(document: &protocol::ArtifactId, mutation_id: String, previous: O
         dependencies: previous.into_iter().cloned().collect(),
         observed: None,
         target: Vec::new(),
-        diff: protocol::ArtifactDiff { schema: protocol::SchemaId("throughput.v1".to_string()), payload: vec![0x5a; payload_bytes] },
-        inverse: protocol::InverseMutation { schema: protocol::SchemaId("throughput.v1".to_string()), payload: Vec::new() },
+        diff: protocol::ArtifactDiff { schema: protocol::SchemaId("throughput.v1".to_string()), payload: protocol::CausalPayload::try_from_slice(&vec![0x5a; payload_bytes]).unwrap() },
+        inverse: protocol::InverseMutation { schema: protocol::SchemaId("throughput.v1".to_string()), payload: protocol::CausalPayload::default() },
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
     }
@@ -326,13 +326,13 @@ async fn fs_commits_and_reopen_storms_stay_within_their_throughput_bounds() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn sqlite_commits_and_reopen_storms_stay_within_their_throughput_bounds() {
-    if !db_io_driver::process_isolated_law("throughput_tests::sqlite_commits_and_reopen_storms_stay_within_their_throughput_bounds") {
+async fn log_commits_and_reopen_storms_stay_within_their_throughput_bounds() {
+    if !db_io_driver::process_isolated_law("throughput_tests::log_commits_and_reopen_storms_stay_within_their_throughput_bounds") {
         return;
     }
-    let root = std::env::temp_dir().join(format!("db-throughput-sqlite-{}-{}", std::process::id(), now_ms().await));
+    let root = std::env::temp_dir().join(format!("db-throughput-log-{}-{}", std::process::id(), now_ms().await));
     std::fs::create_dir_all(&root).unwrap();
-    throughput_law(ThroughputTarget::Sqlite { path: root.join("throughput.sqlite3") }).await;
+    throughput_law(ThroughputTarget::Log { path: root.join("throughput.log") }).await;
     let _ = std::fs::remove_dir_all(root);
 }
 

@@ -1,7 +1,7 @@
 //! 🧮️ Observes the existing partition receipts financing a repository graph read.
 
-use crate::{observation_error, GraphReservationError, GraphStoreBackend, GraphStoreRead};
-use crate::reservation::Charge;
+use crate::{GraphStoreBackend, GraphStoreRead, JournalCustody};
+use semio_framework_repo_cache_store::{observation_error, read_charge_record, Charge, GraphReservationError};
 use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_repo_cache_budget::{BudgetError, RepositoryBudget};
 use semio_framework_schema_validator::{parse_bounded_buffer, JsonBufferBounds};
@@ -13,14 +13,14 @@ use std::time::Instant;
 pub fn read_existing_repository_graph<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant,
     cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str),
     body: impl FnOnce(&GraphStoreRead<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
-    read_repository_charge(budget_root, backend, deadline, cancelled, progress, false, Charge::Graph, body)
+    read_repository_charge(budget_root, backend, deadline, cancelled, progress, false, Charge::Graph, JournalCustody::Snapshot, body)
 }
 
 /// 🔑️ Adds proof that the existing namespace has completed maintenance for the running boot.
 pub fn read_settled_repository_graph<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant,
     cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str),
     body: impl FnOnce(&GraphStoreRead<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
-    read_repository_charge(budget_root, backend, deadline, cancelled, progress, true, Charge::Graph, body)
+    read_repository_charge(budget_root, backend, deadline, cancelled, progress, true, Charge::Graph, JournalCustody::Snapshot, body)
 }
 
 /// 📦️ A read-only observation of the admitted Products artifact allowance.
@@ -77,18 +77,23 @@ fn directory_usage(workspace: &Workspace, relative: &str, offset: u64, cancelled
 pub fn observe_existing_repository_products<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant,
     cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str),
     body: impl FnOnce(&ProductsObservation<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
-    read_repository_charge(budget_root, backend, deadline, cancelled, progress, false, Charge::Products, |read| body(&ProductsObservation(read)))
+    read_repository_charge(budget_root, backend, deadline, cancelled, progress, false, Charge::Products, JournalCustody::Snapshot, |read| body(&ProductsObservation(read)))
 }
 
 /// 📦️ Observes the admitted Products store only after boot maintenance has settled.
 pub fn observe_settled_repository_products<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant,
     cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str),
     body: impl FnOnce(&ProductsObservation<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
-    read_repository_charge(budget_root, backend, deadline, cancelled, progress, true, Charge::Products, |read| body(&ProductsObservation(read)))
+    read_repository_charge(budget_root, backend, deadline, cancelled, progress, true, Charge::Products, JournalCustody::Snapshot, |read| body(&ProductsObservation(read)))
+}
+
+/// 🔒️ Whether a read of one charge needs the published image of a partition: the charged partition and the essential images, never an unrelated partition whose image this machine lacks.
+pub(crate) fn needs_image(id: &str, charge: Charge) -> bool {
+    RepositoryBudget::essential_images().any(|essential| essential == id) || id == match charge { Charge::Graph => "graph", Charge::Diagnostics => "diagnostics", Charge::Products => "products" }
 }
 
 pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant,
-    cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str), settled_boot: bool, charge:Charge,
+    cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str), settled_boot: bool, charge:Charge, journal:JournalCustody,
     body: impl FnOnce(&GraphStoreRead<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
     use GraphReservationError::{Cancelled, Changed, Invalid, Unavailable};
     let cancelled = || cancelled() || Instant::now() >= deadline;
@@ -100,9 +105,12 @@ pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreB
     for (id, partition) in RepositoryBudget::image_directories() {
         let path = format!("{}/image.json", partition.strip_prefix(".cache/b/").ok_or(Invalid)?);
         progress(&path);
-        let facts = directory.entry_facts(&path, &cancelled).map_err(observation_error)?.ok_or(Unavailable)?;
-        if facts.directory || facts.link_count() != 1 || facts.byte_length() > 4096 { return Err(Unavailable); }
-        let bytes = crate::reservation::read(&directory, &path, 4096, &facts, &cancelled)?;
+        let Some(facts) = directory.entry_facts(&path, &cancelled).map_err(observation_error)? else {
+            if needs_image(id, charge) { return Err(GraphReservationError::ImageMissing(id)); }
+            continue;
+        };
+        if facts.directory || facts.link_count() != 1 || facts.byte_length() > 4096 { return Err(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ImageReceiptShape)); }
+        let bytes = read_charge_record(&directory, &path, 4096, &facts, &cancelled)?;
         let text = std::str::from_utf8(&bytes).map_err(|_| Invalid)?;
         let receipt = parse_bounded_buffer(text, JsonBufferBounds::for_bytes(4096), &cancelled)
             .map_err(|_| if cancelled() { Cancelled } else { Invalid })?;
@@ -111,7 +119,7 @@ pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreB
     }
     let budget = RepositoryBudget::for_existing_images(&capacities, &cancelled)
         .map_err(|error| match error { BudgetError::Invalid => Invalid, BudgetError::Cancelled => Cancelled })?;
-    let result = crate::request::read_budgeted_repository_charge(&budget, charge, budget_root, backend, deadline, &cancelled, progress, settled_boot, body)?;
+    let result = crate::request::read_budgeted_repository_charge(&budget, charge, journal, budget_root, backend, deadline, &cancelled, progress, settled_boot, body)?;
     for (path, facts) in records {
         if directory.entry_facts(&path, &cancelled).map_err(observation_error)? != Some(facts) { return Err(Changed); }
     }
@@ -123,3 +131,15 @@ pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreB
 #[cfg(test)]
 #[path = "🧪️tests/task_usage.rs"]
 mod task_usage_tests;
+
+#[cfg(test)]
+mod image_need_tests {
+    use super::*;
+
+    #[test]
+    fn a_read_needs_its_own_and_the_essential_images_but_never_an_unrelated_one() {
+        assert!(needs_image("graph", Charge::Graph) && needs_image("rust", Charge::Graph) && needs_image("leases", Charge::Graph));
+        assert!(!needs_image("products", Charge::Graph) && !needs_image("diagnostics", Charge::Graph));
+        assert!(needs_image("products", Charge::Products) && !needs_image("graph", Charge::Products));
+    }
+}

@@ -27,7 +27,7 @@ test("registered light tools run with no script runtime on a fresh machine state
   for(const row of selected){
    const oracle=Bun.spawnSync([python,...row.arguments],{cwd:root,env:environment,stdout:"pipe",stderr:"pipe",timeout:15000});
    expect(oracle.exitCode,oracle.stderr.toString()).toBe(0);
-   const actual=Bun.spawnSync([program,"--repo",root,"--lang="+row.language,"tools","exec","--light",row.tool,"--",...row.arguments],{cwd:root,env:environment,stdout:"pipe",stderr:"pipe",timeout:15000});
+   const actual=Bun.spawnSync([program,"--repo",root,"--language="+row.language,"tools","exec","--light",row.tool,"--",...row.arguments],{cwd:root,env:environment,stdout:"pipe",stderr:"pipe",timeout:15000});
    expect(actual.exitCode,actual.stderr.toString()).toBe(0);
    expect(actual.stdout.toString()).toBe(oracle.stdout.toString());
    expect(actual.stderr.toString()).not.toContain("door.runtime");

@@ -1,9 +1,40 @@
 {
   "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos",
   "name": "🔍️todo-scanning",
-  "members": ["🦀️.rs", "🐹️.go", "🥒️.feature"],
+  "members": [
+    "🦀️.rs",
+    "🐹️.go",
+    "🥒️.feature"
+  ],
   "entry": "./🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📜️script.ts",
   "project": "test-framework-products-repo-modules-todos-a7a9e8",
   "feature": "🥒️.feature",
-  "level": "quick"
+  "level": "quick",
+  "levels": [
+    {
+      "flag": null,
+      "environment": null,
+      "expected": "quick"
+    },
+    {
+      "flag": "long",
+      "environment": null,
+      "expected": "long"
+    },
+    {
+      "flag": "quick",
+      "environment": "long",
+      "expected": "quick"
+    },
+    {
+      "flag": null,
+      "environment": "long",
+      "expected": "long"
+    },
+    {
+      "flag": null,
+      "environment": "exhaustive",
+      "expected": "quick"
+    }
+  ]
 }

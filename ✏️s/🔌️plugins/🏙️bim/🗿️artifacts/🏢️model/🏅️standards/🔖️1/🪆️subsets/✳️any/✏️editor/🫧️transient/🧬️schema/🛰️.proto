@@ -1,7 +1,31 @@
 syntax = "proto3";
 package semio.app.bim.model.window_transient;
+enum BimMarkShape {
+  BIM_MARK_SHAPE_PATH = 0;
+  BIM_MARK_SHAPE_DOT = 1;
+  BIM_MARK_SHAPE_LABEL = 2;
+  BIM_MARK_SHAPE_SNAP = 3;
+}
+enum BimMarkStyle {
+  BIM_MARK_STYLE_GHOST = 0;
+  BIM_MARK_STYLE_GUIDE = 1;
+  BIM_MARK_STYLE_SNAP = 2;
+  BIM_MARK_STYLE_HANDLE = 3;
+  BIM_MARK_STYLE_WARNING = 4;
+  BIM_MARK_STYLE_SELECTION = 5;
+}
+message BimMark {
+  BimMarkShape shape = 1;
+  BimMarkStyle style = 2;
+  bool closed = 3;
+  repeated double points = 4;
+  string text = 5;
+}
+message BimPreview {
+  repeated BimMark marks = 1;
+}
 message BimWindowTransient {
   string engagement_input = 1;
   uint64 pointer_generation = 2;
-  string preview = 3;
+  BimPreview preview = 3;
 }

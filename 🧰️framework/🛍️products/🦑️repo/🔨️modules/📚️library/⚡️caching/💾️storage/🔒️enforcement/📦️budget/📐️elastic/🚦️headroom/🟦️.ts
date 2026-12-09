@@ -5,19 +5,19 @@ const protocol=schema.definitions.Protocol.const,messages=schema.definitions.Mes
 /** 🧾️ Why a headroom request is refused: the host cannot give the space, the image maximum is reached, a measurement or receipt is missing, the platform cannot grow in place, or running commands held the image for the whole bounded wait. */
 export type ElasticHeadroomReasonV1=keyof typeof messages;
 /** 🔬️ What a gate knows when its required free bytes are not there: the free bytes of the mounted image, its filesystem size, and the host volume it is backed by. */
-export type ElasticHeadroomFactsV1=Readonly<{availableBytes:number;requiredBytes:number;imageBytes:number;hostFreeBytes:number|null|undefined;allocatedBytes:number}>;
+export type ElasticHeadroomFactsV1=Readonly<{availableBytes:number;requiredBytes:number;imageBytes:number;hostFreeBytes:number|null|undefined;allocatedBytes:number;volumeBytes?:number}>;
 /** 🛗️ The one decision of every headroom gate: admit, or grow the image to a target (retiring optional groups has already happened before a gate asks), or refuse because the host cannot give the space or the image maximum is reached. Pure and language-agnostic.
  * @see ./🧬️schema/🔣️.json
  * @see ./🧪️tests/🐍️oracle/🐍️.py */
 export type ElasticHeadroomPlanV1=Readonly<{kind:"admit"}|{kind:"grow";needBytes:number;targetBytes:number;addedBytes:number;hostFreeBytes:number;imageMaximumBytes:number}|{kind:"refuse";reason:"host-free"|"image-maximum"|"host-unknown"|"image-unknown";needBytes:number;hostFreeBytes:number|undefined;imageMaximumBytes:number}>;
 /** 🛗️ Plans a headroom request against an elastic rule: it grows by at least the missing bytes (and by the rule's usual growth step when that is larger), bounded by the host free bytes less the rule's reserve and by the image maximum. */
 export function elasticHeadroomPlanV1(rule:ElasticRuleV1,facts:ElasticHeadroomFactsV1):ElasticHeadroomPlanV1{
- const needBytes=facts.requiredBytes-facts.availableBytes,imageMaximumBytes=Math.min(rule.maximumBytes,imageCapBytesV1());
+ const needBytes=facts.requiredBytes-facts.availableBytes,imageMaximumBytes=Math.min(rule.maximumBytes,imageCapBytesV1(process.platform,facts.volumeBytes));
  if(needBytes<=0)return Object.freeze({kind:"admit"});
  if(facts.hostFreeBytes==null)return Object.freeze({kind:"refuse",reason:"host-unknown",needBytes,hostFreeBytes:undefined,imageMaximumBytes});
- const capacity=facts.imageBytes+protocol.overheadBytes,align=rule.alignBytes,total=facts.hostFreeBytes+facts.allocatedBytes,hostBound=Math.max(0,total-Math.max(rule.growHostFreeFloorBytes,Math.floor(total*rule.growHostFreeFloorPercent/100))),ceiling=Math.floor(elasticGrowthCeilingV1(rule,facts.hostFreeBytes,facts.allocatedBytes)/align)*align,minimum=Math.ceil((capacity+needBytes)/align)*align;
+ const capacity=facts.imageBytes+protocol.overheadBytes,align=rule.alignBytes,total=facts.hostFreeBytes+facts.allocatedBytes,hostBound=Math.max(0,total-Math.max(rule.growHostFreeFloorBytes,Math.floor(total*rule.growHostFreeFloorPercent/100))),ceiling=Math.floor(elasticGrowthCeilingV1(rule,facts.hostFreeBytes,facts.allocatedBytes,facts.volumeBytes)/align)*align,minimum=Math.ceil((capacity+needBytes)/align)*align;
  if(minimum>ceiling)return Object.freeze({kind:"refuse",reason:hostBound>=minimum?"image-maximum":"host-free",needBytes,hostFreeBytes:facts.hostFreeBytes,imageMaximumBytes});
- const targetBytes=Math.min(Math.max(minimum,elasticGrowthV1(rule,capacity,facts.hostFreeBytes,facts.allocatedBytes)),ceiling)-protocol.overheadBytes;
+ const targetBytes=Math.min(Math.max(minimum,elasticGrowthV1(rule,capacity,facts.hostFreeBytes,facts.allocatedBytes,facts.volumeBytes)),ceiling)-protocol.overheadBytes;
  return Object.freeze({kind:"grow",needBytes,targetBytes,addedBytes:targetBytes-facts.imageBytes,hostFreeBytes:facts.hostFreeBytes,imageMaximumBytes});
 }
 /** 🧗️ Renders the bilingual refusal of a headroom request; every text names the free bytes of the host and the image maximum. */

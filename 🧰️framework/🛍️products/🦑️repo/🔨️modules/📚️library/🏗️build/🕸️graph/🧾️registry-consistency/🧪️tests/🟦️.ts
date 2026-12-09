@@ -160,7 +160,7 @@ test("the registry lock refuses a second writer instead of hanging, releases aft
   const file = join(root, BUILD_OWNER_REGISTRY_FILE);
   const lock = join(tmpdir(), `semio-build-owners-${createHash("sha256").update(file).digest("hex").slice(0, 16)}.lock`);
   try {
-    expect(() => withOwnerRegistryLockV1(file, () => withOwnerRegistryLockV1(file, () => 0, { waitMilliseconds: 80 }), { waitMilliseconds: 80 })).toThrow("is locked by another writer");
+    expect(() => withOwnerRegistryLockV1(file, () => withOwnerRegistryLockV1(file, () => 0, { waitMilliseconds: 80 }), { waitMilliseconds: 80 })).toThrow("build-owner-registry-is-locked-by-another");
     expect(withOwnerRegistryLockV1(file, () => "free")).toBe("free");
     expect(() => withOwnerRegistryLockV1(file, () => { throw Error("boom"); })).toThrow("boom");
     expect(withOwnerRegistryLockV1(file, () => "free again")).toBe("free again");
@@ -173,7 +173,7 @@ test("the registry lock refuses a second writer instead of hanging, releases aft
     expect(withOwnerRegistryLockV1(file, () => "stale holder replaced", { staleMilliseconds: 0, waitMilliseconds: 2000 })).toBe("stale holder replaced");
     mkdirSync(lock);
     writeFileSync(join(lock, "owner"), `${process.pid} 0\n`);
-    expect(() => withOwnerRegistryLockV1(file, () => 0, { staleMilliseconds: 0, waitMilliseconds: 80 })).toThrow("is locked by another writer");
+    expect(() => withOwnerRegistryLockV1(file, () => 0, { staleMilliseconds: 0, waitMilliseconds: 80 })).toThrow("build-owner-registry-is-locked-by-another");
     rmSync(lock, { recursive: true, force: true });
     expect(existsSync(lock)).toBe(false);
   } finally { rmSync(lock, { recursive: true, force: true }); rmSync(root, { recursive: true, force: true }); }

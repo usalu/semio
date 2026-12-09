@@ -53,8 +53,14 @@ impl Writer {
         let lock = match super::physical::PhysicalLock::open_existing(path) {
             Ok(lock) => lock,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) if super::physical::PhysicalLock::is_replaced(&error) => return Ok(()),
             Err(error) => return Err(error),
         };
+        Self::reclaim_opened(directory, path, &lock)
+    }
+
+    /// 🔁️ Judges an owner file held open; a successor that replaced it meanwhile is contention for the next attempt, never a failure.
+    pub(super) fn reclaim_opened(directory: &Path, path: &Path, lock: &super::physical::PhysicalLock) -> io::Result<()> {
         let mut bytes = String::new();
         File::open(path)?.take(128).read_to_string(&mut bytes)?;
         let mut parts = bytes.split(':');
@@ -63,9 +69,18 @@ impl Writer {
             || !parts.next().is_some_and(|nonce| (8..=32).contains(&nonce.len())
                 && nonce.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')))
             || parts.next().is_some()
-        { return Err(invalid()); }
+        {
+            let publishing = path.symlink_metadata().ok().and_then(|facts| facts.modified().ok())
+                .and_then(|modified| modified.elapsed().ok()).is_none_or(|age| age < LAYOUT.owner_grace);
+            return if publishing { Ok(()) } else { Err(super::refusal(
+                "The capacity ledger lock names no valid owner and stayed that way past its grace; remove the lock directory when no repo process runs",
+                "Die Sperre des Kapazitätsregisters nennt keinen gültigen Besitzer und blieb über die Schonfrist so; das Sperrverzeichnis entfernen, wenn kein repo-Prozess läuft")) };
+        }
         if pid.is_some_and(semio_framework_process_identity::process_is_absent) && lock.try_take()? {
-            lock.verify()?;
+            match lock.verify() {
+                Err(error) if super::physical::PhysicalLock::is_replaced(&error) => return Ok(()),
+                verified => verified?,
+            }
             fs::remove_file(path)?;
             Self::remove_empty(directory)?;
         }

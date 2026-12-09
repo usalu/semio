@@ -82,7 +82,17 @@ pub fn drive_job_batch<J: InteractiveJob + 'static, R>(job: J, operation: Operat
             continue;
         }
         assert!(session.take_checked_out_retained_step_receipt().is_some(), "the checked-out outcome carries its paid step receipt");
-        let observed = LayoutExportObserved::of_view(&session.checked_out_outcome().expect("layout export fixture outcome view").expect("a checked-out outcome"));
+        let outcome = session.checked_out_outcome().expect("layout export fixture outcome view").map(|view| LayoutExportObserved::of_view(&view));
+        let observed = match outcome {
+            Some(observed) => observed,
+            None => match session.checked_out_continuation().and_then(|continuation| continuation.callback) {
+                Some(failure) => LayoutExportObserved::Fault(failure.primary_fault().map(|fault| fault.message.to_string()).or_else(|| failure.primary_value().map(|error| error.message.to_string())).unwrap_or_else(|| "layout-export-fault".to_owned())),
+                None => {
+                    session.resume().expect("layout export fixture resumes the exact owner after a payload-free step");
+                    continue;
+                }
+            },
+        };
         let mut acknowledged = false;
         for _ in 0..16 {
             let step = caller
@@ -189,3 +199,13 @@ pub fn begin_media_projection_fixture(job:&mut LayoutExportJob,caller:&mut Origi
 
 /// 🔎️ Observes only the actual codec phase and byte frontier for source-bound grant/cancellation laws.
 pub fn media_projection_position_fixture(job:&LayoutExportJob)->(u8,usize){(job.media_projection_phase,job.base64_cursor)}
+
+/// 🔦️ Observes only the ordinal of the export stage, so cancellation laws prove a cancelled step never advances the frontier.
+pub fn export_stage_fixture(job:&LayoutExportJob)->u8{job.stage as u8}
+
+/// 📬️ Stages one fault publication in the job's slot for the cancelled-step law.
+pub fn stage_fault_publication_fixture(job:&mut LayoutExportJob){job.slot.publication=Some(LayoutExportJob::fault_publication("layout-export-staged"));}
+
+/// 🧮️ Observes whether the slot still holds its staged publication and whether that publication was delivered.
+pub fn publication_slot_fixture(job:&LayoutExportJob)->(bool,bool){(job.slot.publication.is_some(),job.slot.delivered)}
+

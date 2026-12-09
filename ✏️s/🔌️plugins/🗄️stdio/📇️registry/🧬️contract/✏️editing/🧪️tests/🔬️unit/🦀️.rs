@@ -440,6 +440,33 @@ fn chunked_rfc6901_paths_join_losslessly_and_require_one_canonical_shape() {
     assert!(definition.args.iter().any(|argument| argument.id == "pathChunks" && matches!(argument.schema, semio_plugin::ArgSchema::Array { .. })));
 }
 
+/// 🏷️ A typed XML name that is empty, spaced or markup-bearing is refused with its own localized code.
+#[test]
+fn typed_xml_names_reject_empty_spaced_and_markup_names() {
+    let fixture = fixture();
+    for encoding in ["xml-element-name", "xml-attribute-name"] {
+        for name in fixture["namedInsertRejections"].as_array().expect("rejected names") {
+            let args = DslValue::object([("path".to_string(), DslValue::String("/items/-".into())), ("value".to_string(), DslValue::String(name.as_str().expect("name").into())), ("valueEncoding".to_string(), DslValue::String(encoding.into()))]);
+            assert_eq!(snapshot_edit_event_from_action(INSERT_SNAPSHOT_VALUE_ACTION_ID, Some(&args)).expect_err("rejected name").code.0, "stdio.snapshot-edit.invalid-name", "{encoding} {name}");
+        }
+    }
+    assert!(snapshot_edit_fault_notices().iter().any(|(code, _)| *code == "stdio.snapshot-edit.invalid-name"));
+}
+
+/// 🙈️ Raw-XML path and whole-source commands stay out of the palette while remaining declared for agents, tools and the Details and Source windows.
+#[test]
+fn raw_snapshot_edit_commands_are_hidden_from_the_palette() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪆️snapshot-edits/🔣️palette-visibility.json")).expect("language-neutral palette visibility fixture");
+    let hidden: Vec<&str> = fixture["hiddenFromPalette"].as_array().expect("hidden ids").iter().map(|id| id.as_str().expect("id")).collect();
+    let definitions = snapshot_edit_commands();
+    let mut declared: Vec<&str> = definitions.iter().map(|definition| definition.id.as_str()).collect();
+    declared.sort_unstable();
+    let mut expected = hidden.clone();
+    expected.sort_unstable();
+    assert_eq!(declared, expected);
+    assert!(definitions.iter().all(|definition| !definition.in_palette));
+}
+
 #[test]
 fn direct_control_action_inputs_preserve_their_typed_values() {
     let fixture = fixture();
@@ -450,6 +477,7 @@ fn direct_control_action_inputs_preserve_their_typed_values() {
         let effective = semio_plugin::effective_action_args(&definition.args, &args, None);
         assert!(semio_plugin::missing_required_args(&definition.args, &effective).is_empty(), "{}: host action argument admission", case["id"]);
         let actual = snapshot_edit_event_from_action(case["action"].as_str().expect("action id"), Some(&effective)).unwrap_or_else(|error| panic!("{}: {error:?}", case["id"])).expect("known action");
+        let actual = event(&serde_json::from_str(&snapshot_edit_source(&actual)).expect("event JSON"));
         assert_eq!(actual, event(&case["expectedEvent"]), "{}", case["id"]);
     }
 }

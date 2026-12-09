@@ -288,7 +288,7 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
 
     /// 🧬️ Applies one decoded tick to the current run (the driver's per-tick O(k) overlay append);
     /// ticks of another run or generation are stale no-ops.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     pub fn apply_tick(&mut self, tick: ToolRunTick) -> Result<ToolRunTickReceipt, Fault> where A::Snapshot:Clone,A::Mutation:protocol::ColdMutation<A::Snapshot> {
         let Some(entry) = selected_entry_mut!(self) else { return Ok(ToolRunTickReceipt { stale: true, ..ToolRunTickReceipt::default() }) };
         entry.apply_tick(tick, &mut self.discarded)

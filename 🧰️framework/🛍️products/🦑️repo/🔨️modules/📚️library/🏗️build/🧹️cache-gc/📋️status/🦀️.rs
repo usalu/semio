@@ -178,6 +178,12 @@ pub fn read_text(path: &Path, bound: usize) -> io::Result<String> {
 /// 🕰️ Reads the epoch clock shared by cache observations.
 pub fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
 
+/// 🧮️ Where the machine total of the cache budget comes from: the environment, the machine file or the declared default.
+pub fn machine_total_source(workspace: &Path) -> Option<&'static str> {
+    let (_, root) = LEDGER.roots.iter().find(|(id, _)| id == "repository")?;
+    machine::load_total(&workspace.join(&root.directory), None).ok().map(|total| total.source)
+}
+
 /// 🔄️ A valid shallow request describes only the native ledger operation.
 pub struct Request { json: bool, deep: bool, budget: Option<String>, only: Option<BTreeSet<String>> }
 
@@ -195,7 +201,7 @@ pub fn parse(arguments: &[String]) -> Option<Result<Request, String>> {
         match name {
             "--json" if value.is_none() => json = true,
             "--deep" if value.is_none() => deep = true,
-            "--area" | "--budget" | "--lang" => {
+            "--area" | "--budget" | "--language" => {
                 let value = value.or_else(|| arguments.next().map(String::as_str));
                 let Some(value) = value.filter(|value| !value.is_empty() && !value.starts_with("--")) else { return Some(Err(render::both("error.value", &[("option",name.to_owned())]))); };
                 match name { "--area" => area = Some(value), "--budget" => budget = Some(value.to_owned()), _ => {} }

@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🚚️instance-delta.json" with { type: "json" };
 import { advanceWorldInstanceResidency, parseWorldInstanceDelta, type WorldInstanceResidencyV1 } from "../../🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts";
+import { WORLD_NO_COMPONENT_IDS, worldInstancePosition } from "../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🧊️instance-node/🟦️.tsx";
 import { type WorldInstanceRecord } from "../../🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts";
 
 /** 🧾️ The retained set a case starts from, built the way a cold consumer builds it: straight off the
@@ -61,5 +62,18 @@ describe("🚚️ world-3d instance delta lane", () => {
     expect(advanced.records.map((record) => record.id)).toEqual(["a", "b", "c"]);
     expect(advanced.records.map((record) => previous.records.includes(record))).toEqual([false, true, false]);
     expect(advanced.records[0]?.position).toEqual([1, 0, 0]);
+  });
+});
+
+describe("stable instance defaults", () => {
+  it("preserves explicit positions and caches fallback poses until their index changes", () => {
+    const explicit = { id: "explicit", position: [1, 2, 3] } as WorldInstanceRecord;
+    const fallback = { id: "fallback", y: 4 } as WorldInstanceRecord;
+    expect(worldInstancePosition(explicit, 0)).toBe(explicit.position);
+    const first = worldInstancePosition(fallback, 2);
+    expect(first).toEqual([2, 4, 0]);
+    expect(worldInstancePosition(fallback, 2)).toBe(first);
+    expect(worldInstancePosition(fallback, 3)).toEqual([3, 4, 0]);
+    expect(WORLD_NO_COMPONENT_IDS.size).toBe(0);
   });
 });

@@ -16,7 +16,9 @@
   {"class":"unit-cache","state":"refused"},
   {"class":"ticket-output","state":"refused"},
   {"class":"overlays","state":"refused"},
-  {"class":"leaked-images","state":"refused"}
+  {"class":"leaked-images","state":"refused"},
+  {"class":"leaked-processes","state":"refused"},
+  {"class":"cache-images","state":"refused"}
  ],
  "decisions": [
   {

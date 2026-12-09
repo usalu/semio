@@ -1,4 +1,4 @@
-//! 🔖️ Read-only native launcher, runtime and implementation version reporting.
+//! 🔖️ Read-only native launcher, runtime and implementation version reporting, and the launcher context every native command resolves first: the bound repository, the registry, the languages, the runtime stores and the cancellation observation.
 
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -6,11 +6,84 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::{Component, Path, PathBuf};
 
-pub(super) const REGISTRY_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json";
-const VERSION: &str = "1.0.0";
+#[path = "../../../🚀️launcher/🗂️registry/🦀️.rs"]
+pub mod registry;
+
+#[cfg(unix)]
+#[path = "📣️interrupt/🦀️.rs"]
+mod interrupt;
+#[cfg(unix)]
+pub use interrupt::Interrupt as PreparationInterrupt;
+#[cfg(windows)]
+pub use semio_framework_process_owned_child::windows_child::ConsoleInterruptGuard as PreparationInterrupt;
+
+static SELECTED_REPOSITORY: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// 🪢️ Binds the canonical repository selected at process startup.
+pub fn bind_repository(path: &Path) {
+    SELECTED_REPOSITORY.set(path.to_path_buf()).expect("one public repository selector");
+}
+
+/// 🧭️ The repository bound at process startup, if any.
+pub fn selected_repository() -> Option<&'static Path> {
+    SELECTED_REPOSITORY.get().map(PathBuf::as_path)
+}
+
+/// 🛑️ Temporarily observes a terminal cancellation while an in-process command waits.
+pub fn observe_cancellation() -> Option<impl Fn() -> bool + Send + Sync> {
+    let interrupt = PreparationInterrupt::new()?;
+    Some(move || interrupt.interrupted())
+}
+
+/// 🔌️ The store gate with its bilingual skip notice.
+pub mod store_gate {
+    pub use semio_framework_store_gate::{deadline, probe, probe_observed, read_bounded, read_observed};
+
+    pub fn skip(access: &str) -> serde_json::Value {
+        let text = |language| semio_framework_store_gate::skip_text(access, language);
+        serde_json::json!({"access":access,"en":text("en"),"de":text("de")})
+    }
+}
+
+pub const REGISTRY_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json";
+
+/// 🧭️ Whether a build-level option takes a value.
+pub fn build_value_option(flag: &str) -> bool {
+    matches!(flag, "--language" | "--workers" | "--graph-policy" | "--tool")
+}
+
+/// 🧭️ The index of the first word of an argument list that is not a build-level option.
+pub fn build_operation_index(argv: &[String]) -> Option<usize> {
+    let mut args = argv.iter().enumerate();
+    while let Some((index, word)) = args.next() {
+        let (flag, value) = word.split_once('=').map_or((word.as_str(), None), |(key, value)| (key, Some(value)));
+        if build_value_option(flag) {
+            if value.is_none() { args.next()?; }
+        } else if flag != "--service" || value.is_none() {
+            return Some(index);
+        }
+    }
+    None
+}
+
+/// 🗂️ The launcher registry document when its runtime is supported on this host.
+pub fn native_registry(root: &Path) -> Option<Value> {
+    let registry = registry::load(&root.join(REGISTRY_PATH)).ok()?;
+    registry.supported.then_some(registry.document)
+}
+
+/// 🗂️ Whether every selector and environment variable the runtime cache reads is valid text.
+pub fn runtime_environment_supported(cache: &Value) -> bool {
+    let selectors = ["runtimeEnvironment", "environment", "mirrorEnvironment"].into_iter()
+        .filter_map(|field| cache[field].as_str());
+    selectors.chain(["SEMIO_MACHINE_STATE_DIRECTORY", "HOME", "XDG_CACHE_HOME", "LOCALAPPDATA",
+        "SEMIO_FLEET_STORE_ROOT", "SEMIO_FLEET_FETCH", "CARGO_NET_OFFLINE"])
+        .all(|name| std::env::var_os(name).is_none_or(|value| value.to_str().is_some()))
+}
+const VERSION: &str = "1.1.0";
 const CONTRACT: i64 = 1;
 const BUILTIN_LANGUAGES: [&str; 2] = ["en", "de"];
-pub(super) type Environment<'a> = &'a dyn Fn(&str) -> Option<String>;
+pub type Environment<'a> = &'a dyn Fn(&str) -> Option<String>;
 
 fn array(value: &Value) -> &[Value] {
     value.as_array().map(Vec::as_slice).unwrap_or_default()
@@ -24,7 +97,7 @@ fn json(path: &Path) -> Option<Value> {
     serde_json::from_slice(&fs::read(path).ok()?).ok()
 }
 
-use super::language::expand;
+use semio_framework_runtime_language::expand;
 
 fn bilingual(english: &str, german: &str, values: &[(&str, &str)]) -> String {
     expand(&format!("{english}\n{german}"), values)
@@ -44,8 +117,8 @@ fn no_repository() -> Vec<String> {
     ]).collect()
 }
 
-pub(super) fn start_directory(env: Environment<'_>) -> io::Result<PathBuf> {
-    if let Some(selected) = super::entrypoint::selected_repository() { return Ok(selected.to_path_buf()); }
+pub fn start_directory(env: Environment<'_>) -> io::Result<PathBuf> {
+    if let Some(selected) = selected_repository() { return Ok(selected.to_path_buf()); }
     let path = ["SEMIO_WORKSPACE_ROOT", "REPO_ROOT"].into_iter()
         .filter_map(env).find(|value| !value.trim().is_empty())
         .map_or_else(std::env::current_dir, |value| std::path::absolute(value.trim()))?;
@@ -63,8 +136,8 @@ fn plain_file(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_file())
 }
 
-pub(super) fn paired_root(start: &Path) -> Result<Option<&Path>, String> {
-    let depth = if super::entrypoint::selected_repository() == Some(start) { 1 } else { 32 };
+pub fn paired_root(start: &Path) -> Result<Option<&Path>, String> {
+    let depth = if selected_repository() == Some(start) { 1 } else { 32 };
     for directory in start.ancestors().take(depth) {
         let package = directory.join("package.json");
         if !plain_file(&directory.join("📋️project.json")) || !plain_file(&package) {
@@ -81,15 +154,15 @@ pub(super) fn paired_root(start: &Path) -> Result<Option<&Path>, String> {
     Ok(None)
 }
 
-pub(super) fn required_root(start: &Path) -> Result<&Path, String> {
+pub fn required_root(start: &Path) -> Result<&Path, String> {
     paired_root(start)?.ok_or_else(|| format!("No repository found: {0} and its parents lack a paired package.json (with workspaces) and 📋️project.json. Run repo inside a checkout, or set SEMIO_WORKSPACE_ROOT.\nKein Repository gefunden: {0} und seine übergeordneten Ordner haben kein gepaartes package.json (mit workspaces) und 📋️project.json. Starte repo in einem Checkout oder setze SEMIO_WORKSPACE_ROOT.", start.display()))
 }
 
-pub(super) fn registry(root: &Path) -> Result<Value, String> {
-    super::script_runtime::registry::validated(&root.join(REGISTRY_PATH))
+pub fn registry(root: &Path) -> Result<Value, String> {
+    registry::validated(&root.join(REGISTRY_PATH))
 }
 
-pub(super) fn language<'a>(protocol: &Value, offered: &'a [Value], args: &[String], env: Environment<'_>, system: impl FnOnce() -> Vec<String>) -> Result<&'a str, String> {
+pub fn language<'a>(protocol: &Value, offered: &'a [Value], args: &[String], env: Environment<'_>, system: impl FnOnce() -> Vec<String>) -> Result<&'a str, String> {
     let exact = |value: &str| offered.iter().map(text).find(|language| !language.is_empty() && *language == value);
     let subtag = |value: &str| exact(value.trim().to_ascii_lowercase().split(|character| text(&protocol["subtagSeparators"]).contains(character)).next().unwrap_or_default());
     let refuse = |kind, value, name| {
@@ -129,10 +202,10 @@ pub(super) fn language<'a>(protocol: &Value, offered: &'a [Value], args: &[Strin
     system().iter().find_map(|value| subtag(value)).ok_or_else(|| refuse("none", "", ""))
 }
 
-pub(super) use semio_framework_runtime_language::system_languages;
+pub use semio_framework_runtime_language::system_languages;
 
 #[derive(Debug)]
-pub(super) enum StoreError {
+pub enum StoreError {
     Unsupported { platform: &'static str, arch: &'static str, libc: &'static str },
     Cache(&'static str),
 }
@@ -150,19 +223,19 @@ fn user_cache(env: Environment<'_>) -> Result<PathBuf, StoreError> {
     }
 }
 
-pub(super) fn runtime_location(root: &Path, cache: &Value, name: &str, runtime: &Value, env: Environment<'_>) -> io::Result<Option<PathBuf>> {
+pub fn runtime_location(root: &Path, cache: &Value, name: &str, runtime: &Value, env: Environment<'_>) -> io::Result<Option<PathBuf>> {
     match runtime_stores(root, cache, name, runtime, env) {
         Ok(stores) => stores.locate(false, None),
         Err(_) => Ok(None),
     }
 }
 
-pub(super) fn observation_error(registry:&Value, language:&str, error:&io::Error)->String {
+pub fn observation_error(registry:&Value, language:&str, error:&io::Error)->String {
     if error.kind()==io::ErrorKind::TimedOut { text(&registry["messages"]["runtimeObservationTimeout"][language]).to_owned() }
     else { expand(text(&registry["messages"]["unexpected"][language]),&[("reason",&error.to_string())]) }
 }
 
-pub(super) struct RuntimeStores<'a> {
+pub struct RuntimeStores<'a> {
     pub tools: PathBuf,
     pub user: PathBuf,
     pub archive: &'a str,
@@ -171,7 +244,7 @@ pub(super) struct RuntimeStores<'a> {
     pub maximum_extracted_bytes: u64,
 }
 
-pub(super) fn runtime_stores<'a>(root: &Path, cache: &Value, name: &str, runtime: &'a Value, env: Environment<'_>) -> Result<RuntimeStores<'a>, StoreError> {
+pub fn runtime_stores<'a>(root: &Path, cache: &Value, name: &str, runtime: &'a Value, env: Environment<'_>) -> Result<RuntimeStores<'a>, StoreError> {
     let platform = match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", other => other };
     let arch = match std::env::consts::ARCH { "x86_64" => "x64", "aarch64" => "arm64", other => other };
     let musl = cfg!(target_os = "linux") && fs::read_dir("/lib").into_iter().flatten().filter_map(Result::ok)
@@ -198,7 +271,7 @@ pub(super) fn runtime_stores<'a>(root: &Path, cache: &Value, name: &str, runtime
 }
 
 impl RuntimeStores<'_> {
-    pub(super) fn locate(&self, warm: bool, cancelled:Option<&dyn Fn()->bool>) -> io::Result<Option<PathBuf>> {
+    pub fn locate(&self, warm: bool, cancelled:Option<&dyn Fn()->bool>) -> io::Result<Option<PathBuf>> {
         let mut stores = [self.tools.clone(), self.user.clone()];
         if warm || cfg!(windows) { stores.swap(0, 1); }
         let candidate_count = if warm && cfg!(windows) { 1 } else { stores.len() };
@@ -213,7 +286,7 @@ impl RuntimeStores<'_> {
                 #[cfg(unix)]
                 if std::os::unix::fs::PermissionsExt::mode(&info.permissions())&0o100==0{return None;}
                 let receipt_path=directory.join(".toolchain.json");
-                use super::script_runtime::namespace::{allowed_path,bounded_file};
+                use semio_framework_repo_launcher_workspaces::{allowed_path,bounded_file};
                 if warm && (!path.is_absolute()||!allowed_path(&path)){return None;}
                 let receipt:Value=serde_json::from_slice(&bounded_file(&receipt_path,8192)?).ok()?;
                 let bytes=match receipt.get("bytes"){None|Some(Value::Null)=>0,Some(value)=>value.as_u64()?};
@@ -249,7 +322,7 @@ fn version_lines(root: &Path, registry: &Value, protocol: &Value, args: &[String
     Ok(lines)
 }
 
-pub(super) fn language_protocol(root: &Path, registry: &Value) -> Result<Value, String> {
+pub fn language_protocol(root: &Path, registry: &Value) -> Result<Value, String> {
     let path = text(&registry["language"]["protocol"]);
     json(&root.join(path)).filter(|protocol| {
         ["flag", "argumentsEnd", "explicitVariable", "preferenceListSeparator", "subtagSeparators"].into_iter().all(|key| !text(&protocol[key]).is_empty())
@@ -277,7 +350,7 @@ fn print_report(report: Result<Vec<String>, String>) -> i32 {
 }
 
 /// 🔖 Reports the version of the registered build entry using its checkout and language options.
-pub(super) fn show_build_version(root: &Path, registry: &Value, args: &[String], env: Environment<'_>) -> i32 {
+pub fn show_build_version(root: &Path, registry: &Value, args: &[String], env: Environment<'_>) -> i32 {
     print_report(report_at(root, registry, args, env))
 }
 
@@ -286,8 +359,8 @@ fn version_requested(args: &[String]) -> bool {
     while let Some(word) = words.next() {
         match word {
             "--version" | "-V" => return true,
-            "--lang" if words.next().is_some_and(|value| !value.is_empty() && !value.starts_with('-')) => {}
-            _ if word.strip_prefix("--lang=").is_some_and(|value| !value.is_empty() && !value.starts_with('-')) => {}
+            "--language" if words.next().is_some_and(|value| !value.is_empty() && !value.starts_with('-')) => {}
+            _ if word.strip_prefix("--language=").is_some_and(|value| !value.is_empty() && !value.starts_with('-')) => {}
             _ => return false,
         }
     }

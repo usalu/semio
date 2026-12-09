@@ -1,6 +1,6 @@
 //! 🪵️ Sourcing plugin — declarative curation app bundled as a hot-swappable WASM component.
 //!
-//! Its compile unit stays under the 16 GB-class unit ceiling (`Policy.unitCeiling` of the native-build admission schema).
+//! Its compile unit stays under the 16 GB-class unit ceiling (`UnitCeilingPolicyV1` of the native-build unit ceiling schema).
 //!
 //! WIRING ONLY. Every leaf `mod` below points at exactly one taxonomy component file with a `#[path]`
 //! written in full from the plugin root, prefixed with `../../` since THIS file now lives two levels

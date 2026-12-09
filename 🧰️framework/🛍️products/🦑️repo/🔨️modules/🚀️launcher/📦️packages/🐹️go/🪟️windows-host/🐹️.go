@@ -198,4 +198,18 @@ func systemLanguages(OsLocale) []string {
 	return []string{syscall.UTF16ToString(buffer)}
 }
 
+// 🫥️childWindowFlags reads the process attributes of a prepared command.
+func childWindowFlags(command *exec.Cmd) (bool, bool, uint32) {
+	if command.SysProcAttr == nil {
+		return false, false, 0
+	}
+	return true, command.SysProcAttr.HideWindow, command.SysProcAttr.CreationFlags
+}
+
+// 📐️jobLayout reads the size and offsets of the limit block that SetInformationJobObject receives.
+func jobLayout() []uintptr {
+	var limit jobExtendedLimit
+	return []uintptr{unsafe.Sizeof(limit), unsafe.Offsetof(limit.LimitFlags), unsafe.Offsetof(limit.IoCounters), unsafe.Offsetof(limit.ProcessMemoryLimit)}
+}
+
 // #endregion 🪟️Host

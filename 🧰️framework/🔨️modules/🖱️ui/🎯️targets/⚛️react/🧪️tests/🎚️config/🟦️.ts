@@ -24,7 +24,6 @@ export default defineConfig({
     name: "@semio-tech/ui-react",
     environment: "jsdom",
     include: [
-      "../../../../🧱️elements/📊️Table/🧪️tests/🧩️row-seams/🟦️.tsx",
       "../../../../🧪️tests/👋️introduction/🟦️.tsx",
       "../../../../🧪️tests/🖼️icon-render-camera/🟦️.tsx",
       "../../../../🧪️tests/🧪️owned-locale-detector-retirement/🟦️.tsx",

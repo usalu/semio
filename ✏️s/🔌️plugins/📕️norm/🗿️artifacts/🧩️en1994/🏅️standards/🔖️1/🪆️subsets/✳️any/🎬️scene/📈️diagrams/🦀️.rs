@@ -11,6 +11,9 @@ use super::scene::*;
 use super::scene::projection_kit::diagram_parts::{column, stroke};
 use super::scene::projection_kit::diagram_parts;
 
+#[path = "🖐️signature/🦀️.rs"]
+pub mod signature;
+
 pub(crate) const SAMPLES: usize = 40;
 const STRAIN_POINTS: usize = 120;
 const SLIP_MAX_MM: f64 = 8.0;
@@ -792,6 +795,8 @@ fn diagrams_unbased(document: &En1994Snapshot, report: &CheckReport, focus: Opti
             continue;
         }
         out.push(stress_blocks(&facts, report));
+        out.push(signature::composite_section(&facts, report));
+        out.push(signature::stud_layout(&facts, report));
         out.push(effective_width(&facts, report));
         out.push(partial_connection(&facts, report));
         out.push(moment_curvature(&facts, report));

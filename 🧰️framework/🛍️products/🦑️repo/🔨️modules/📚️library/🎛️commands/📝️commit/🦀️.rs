@@ -1,0 +1,41 @@
+//! 📝️ The micro-commit and bundle commit workflow: schema-first fixtures, one module per domain folder.
+
+pub use semio_framework_repo_commit_core::{bundle_model, git, metrics, texts};
+#[path = "🔣️emoji-presentation/🦀️.rs"]
+pub mod emoji_presentation;
+#[path = "🏷️labels/🦀️.rs"]
+pub mod labels;
+#[path = "📅️dates/🦀️.rs"]
+pub mod dates;
+#[path = "🕰️clock/🦀️.rs"]
+pub mod clock;
+#[path = "👤️contributor/🦀️.rs"]
+pub mod contributor;
+#[path = "🔖️tags/🦀️.rs"]
+pub mod tags;
+#[path = "🪜️steps/🦀️.rs"]
+pub mod steps;
+#[path = "🔢️counter/🦀️.rs"]
+pub mod counter;
+#[path = "📋️prepare-commands/🦀️.rs"]
+pub mod prepare_commands;
+#[path = "🔸️bullets/🦀️.rs"]
+pub mod bullets;
+#[path = "📜️body/🦀️.rs"]
+pub mod body;
+#[path = "🧭️path-prefixes/🦀️.rs"]
+pub mod path_prefixes;
+#[path = "📈️attribution/🦀️.rs"]
+pub mod attribution;
+#[path = "🎬️session/🦀️.rs"]
+pub mod session;
+#[path = "📤️emit/🦀️.rs"]
+pub mod emit;
+#[path = "📄️prepared-message/🦀️.rs"]
+pub mod prepared_message;
+#[path = "🪝️hooks/🦀️.rs"]
+pub mod hooks;
+#[path = "🔀️run-commit/🦀️.rs"]
+pub mod run_commit;
+#[path = "🪙️micro-commit/🦀️.rs"]
+pub mod micro_commit;

@@ -11,7 +11,7 @@ import {refuseStageRunV1,stageRunTextV1} from "../📖️texts/🟦️.ts";
 /** 🔌️ What the command touches besides the checkout; tests replace them. */
 export type StageCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:StageCargoPortsV1}>;
 
-/** 🧮️ Reads `stage test|typecheck|lock|cargo <stage> [--store=<store>] [--configuration=<configuration>] [--resync] [--json] [--lang en|de] [--] [<file>...]`. */
+/** 🧮️ Reads `stage test|typecheck|lock|cargo <stage> [--store=<store>] [--configuration=<configuration>] [--resync] [--json] [--language en|de] [--] [<file>...]`. */
 export function stageArgumentsV1(args:readonly string[]):Readonly<{command:StageRunCommandV1;stage:string;files:readonly string[];json:boolean;resync:boolean;store?:string;configuration?:string;language?:StageRunLanguageV1}>{
  const words:string[]=[],files:string[]=[];let json=false,resync=false,language:string|undefined,store:string|undefined,configuration:string|undefined,tail=false;
  for(let index=0;index<args.length;index++){
@@ -20,9 +20,9 @@ export function stageArgumentsV1(args:readonly string[]):Readonly<{command:Stage
   if(argument==="--"){tail=true;continue;}
   if(argument==="--json"){json=true;continue;}
   if(argument==="--resync"){resync=true;continue;}
-  if(argument==="--lang"||argument.startsWith("--lang=")){
-   const value=argument==="--lang"?args[++index]:argument.slice(7);
-   if(value===undefined)throw refuseStageRunV1("usage","option.value",{option:"--lang"});
+  if(argument==="--language"||argument.startsWith("--language=")){
+   const value=argument==="--language"?args[++index]:argument.slice(7);
+   if(value===undefined)throw refuseStageRunV1("usage","option.value",{option:"--language"});
    language=value;continue;
   }
   for(const option of ["store","configuration"] as const)if(argument==="--"+option||argument.startsWith("--"+option+"=")){

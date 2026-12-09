@@ -1,0 +1,57 @@
+# Shared command source retirement: who retires the four terms (2026-12-07)
+
+Read-only analysis. `P` = `C:\semio\🧰️framework\🛍️products\💻️os\🔨️modules\🔌️plugin`. Line numbers are from the tree at analysis time. Most files are one-liner dense.
+
+## Gate (confirmed)
+- `P\🧵️instance\📨️dispatch\📥️staging\📣️host-event-routing\🦀️.rs:86-87`: `capture_original_host_event_route` returns false when `claim_original_command_scope` is false. `CommandLease::claim` passes `self.shared_pending` into `Lease::arbitrate` (`:40-46`), and `free = holder.is_none() && !pending && ...`. A pending source therefore queues the key and never grants it.
+- `shared_pending` is computed per call in `🏁️close-maintenance\📣️host-event-routing\🦀️.rs:10,19`. The call sites are the six handlers in `P\🧵️instance\🔌️plugin-app-impl\🦀️.rs:571,596,604,632,646,658`.
+- `release_idle` (`plugin-app-impl:320`) cannot help. It only keeps or drops the lease, and it runs after the early returns of `advance_typed_operation_publication` (`:292-312`).
+- The parked command never calls anything that moves a source. Before the gate it spends only the lease `pay` (1 fuel, 1 retained item).
+
+## The four terms
+
+| term | set by | retired by | idle/maintenance driver? |
+|---|---|---|---|
+| `original_tool_follow` | `follow_tool_machines(true)` sets `refold_owed` at the end of a settlement (`render\...\tool-machine\🦀️.rs:311,355`; `typing.rs:31,35`). `birth_step` (`:240`) then reserves and builds it. | `tool_overlay_retirement_step(closing=false)` (`:213-229`): `owner.advance` per call. When `terminal_is_empty` (published, closed, or no longer `current`), `take()` runs at `:218`. The follow phases are 0 windows, 1 presses, 2 gestures, 3 typing, then per-row `project_press`, `retain`, `return_row`, and each is a separate funded micro-step (`🛠️tool-machine\🔁️follow\🦀️.rs:146-150`). | Yes, but only the maintenance ladder unit `MaintenanceUnit::ToolOverlay` (`🧵️instance\🏁️close-maintenance\🪜️maintenance-ladder\🦀️.rs:134-140` and `:137`). Also `follow_before_writer`, only from an already-admitted writer. |
+| `original_press_settlement` | `settle_press` / `settle_tool_operation_unit` Scrub stage (`render\...:299-301,358`), which belongs to the operation being published | `settle_press` itself (`:309-311`): `owner.advance`, then `close_original_retained_turn` + `take()`. Closing only: `tool_overlay_retirement_step(closing=true)` (`:201-205`, close ladder `close-ladder:153`) | No. Non-closing `tool_overlay_retirement_step` never touches it. `tool_overlay_waits_for_foreground` (`:405-408`) answers `AwaitingInput` when it is set and there is no follow. It is foreground-owned. |
+| `original_scrub_dispatch` | `prepare_original_tool_dispatch` (`🧾️typed-operations\📥️staging\⌨️typing\🦀️.rs:40-42`) | Same function: `advance` (`:45`), then `terminal_is_empty` -> `close_original_retained_step` -> `take()` (`:24-37`). This is the command's own dispatch. Closing only: `:200`. | No. Same foreground rule. |
+| `original_tool_tag_retirement` | `settle_tool_operation_unit` for a refused (not `Emit(Ok)`) completion (`render:347-348`) | `owner.close_step` then `take()` on the next units of the same operation (`:347`). Closing only: `:199`. | No. |
+
+Conclusions:
+- Press settlement, scrub dispatch and tag retirement are retired only by the operation that owns them, from its own publication or dispatch turns. Nothing on an idle turn advances them. If the trace names one of these three after the Tick completed, no maintenance speedup helps. The Tick leaked the term (its publication did not reach `take()`), and the fix belongs in that Tick path.
+- Only the follow is, by design, a background source that outlives its operation and is advanced from idle.
+- The reason order in `shared_command_source_pending_reason` is capture, tag-retirement, scrub-dispatch, press-settlement, typing-settlement, follow. A trace of `shared-source-pending:tool-follow` therefore proves none of the earlier three is set.
+
+## Rate (question 2)
+- The follow advances only on maintenance turns. The writers (`follow_before_writer`: press `:307`, typing `:369`, scrub dispatch `typing.rs:44`, gesture `:341`) drive it only after the writer is admitted, i.e. after the gate. A command parked at the host-route gate has no writer yet.
+- Each maintenance step is a whole job session. Per `command-ingress-spin-2026-12-06.md:21` and `P\⚛️reactor\🏃️runtime\📦️instances\🔁️cleanup-turns\🦀️.rs:96-166`, the states are admit, step, outcome-ack, resume, terminal close, and each `return Ready` costs one turn, about 46 turns per micro-step. This is the main cost.
+- Mitigation already in place: `COMMAND_MAINTENANCE_WAIT_TURNS=8` (`P\⚛️reactor\🔄️turn\⌨️command-ingress-turn\🦀️.rs:11,187`). After 8 unapplied turns the pump repeats up to `LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN=32` (`cleanup-turns:529`; `🪜️entry-lifecycle-and-retirement\🦀️.rs:122-139`). That is at best about 0.7 micro-step per turn, so a follow of hundreds of micro-steps needs on the order of 1000+ turns. This matches the 1500 turns and 4 s seen.
+- The per-step loop does exist: `maintenance_ladder_step` loops while `progress.copied_items != 0` (`maintenance-ladder:49-70`). It ends on `should_yield`, on a step with no item progress, or on `AwaitingInput`. `mounted_owner_maintenance_step` uses one `advance_covering_lifecycle` call per turn (`mounted-owner:200`), unlike `advance_close_batch` (`:240`), which loops.
+- Bounds per call: the mounted maintenance grant (64 items per turn per `browser-command-stall-residual-2026-12-06.md:54`) and the slice. The follow demand is checked with `plugin_grant_shortfall` only in `follow_before_writer`. The ladder's ToolOverlay branch at `:137` skips the funded wrapper and passes `loan` directly.
+
+## Question 3: options
+(a) Let the parked command drive the follow. This is the recommended fix. `follow_before_writer` already exists and is law-tested (`🧪️tests\🔬️app-typed-command-full-operation\🧾️source-rejection-anchors-and-host-lane\🦀️.rs:232-290`: the follow is "otherwise advanced only by live maintenance, which a turn spent on the waiting publication never reaches"). The same defect class reappears one stage earlier, at the lease gate, which is before any writer exists.
+(b) Looping the maintenance driver within its slice. This is weaker. The cost is the ~46-turn session state machine, and the ladder loop already runs inside a session step. A real loop would be in the `ToolOverlay` unit (`maintenance-ladder:134-140`), repeating `tool_overlay_retirement_step` until `should_yield` or a zero-spend step. That is also the receipt-law risk site: `lifecycle()` in `mounted-owner:213-228` rejects receipts that differ from the caller's authority, so it is more delicate than (a). It also helps only idle, not the command.
+(c) A Commit of the same press may legitimately proceed while the follow retires. Evidence:
+  - The follow is a disposable preview. `current()` (`follow:131`) invalidates it on any press, gesture, typing or store revision change, and `advance` then takes the `close_step` path. A Commit mutates the press revision, so the follow is already treated as stale.
+  - Writers of the Commit (`settle_press`, scrub dispatch) are designed to run with a live follow (`awaits_writer` only while `retained_read_pending`, `follow_before_writer` otherwise). Round six of `browser-command-stall-residual-2026-12-06.md` (`:109-111`) fixed a deadlock by never waiting on an unborn follow.
+  - Caveat: the follow is bound to one caller (`validate`, `follow:121`; binding = `OriginalSourceBinding` of operation, generation, clock and deadline, plus decoder, `bind` at `:110-118`). A different command's `cx` driving it may raise "original tool follow changed its caller or decoder". The shipped writer-drive law implies the binding is compatible across turns of the mounted app, but this is not proven here. Check it first in the native test below. If it fails, the helper must instead invalidate the follow (`follow_tool_machines(true)` bumps `refold_request`, so `current()` fails and the `close_step` path retires it from the adopting cx).
+  - Simply dropping `original_tool_follow.is_some()` from `shared_command_source_pending` (+ `_reason`) is the minimal variant. It is riskier, because `claim_scope` overwrites a scope when `shared_pending` is false (`set-active-example-no-progress.md:105`) and a caller-bound source would then be orphaned.
+
+## Recommendation
+(a), at the gate, as one helper used by all six handlers.
+1. In `P\🧵️instance\🏁️close-maintenance\📣️host-event-routing\🦀️.rs` add `shared_command_source_pending_only_follow(&self)->bool`, true when `original_tool_follow.is_some()` and every other term of `shared_command_source_pending` is false.
+2. In `P\🧵️instance\🔌️plugin-app-impl\🦀️.rs` add one `VcsArtifactApp` method, `capture_host_event_route_driving_follow(meta, cx)`:
+   - It calls `capture_original_host_event_route`.
+   - While that returns false, `shared_command_source_pending_only_follow()` holds and `!cx.should_yield()`, it calls `self.render_ctx().follow_before_writer(cx,"command")` and stops on `Unit::Waiting` or a zero-spend step (copy `step_until_slice` from `⌨️command-ingress-turn:103`).
+   - It then retries the capture once. It keeps the silent-gate note `shared_command_source_pending_reason()` for the `Waiting` case.
+   - Replace the six calls at `:571,596,604,632,646,658`.
+3. Keep the lease law untouched. `Lease::arbitrate` still grants only with `pending == false`, and the granting turn still answers false, so the Commit proceeds on the next turn. Retirement now runs at command-turn rate instead of one micro-step per about 46 turns.
+
+Test (fails before, passes after):
+- Native, FEM 2D: `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/.../✏️editor/🧪️tests/🖱️pointer-stall/🦀️.rs` (exe `editor_app_2`). Add `a_scrub_commit_never_waits_on_the_tick_follow`: scrub Tick, then Commit, with live maintenance disabled or paced, and assert Commit completion within a small turn bound (for example 40 turns). The existing `a_click_history_never_starves_the_next_edit` passes before and after (185 turns) because "the native fixture runs the maintenance ladder every turn" (`browser-command-stall-residual-2026-12-06.md:42`), so it cannot show this bug. The new test needs a fixture knob that skips `plugin_step_live_cleanup`. Cheapest: the same knob the instance tests use (`maintenance_probe_entries` in `app-cell` / `cleanup-pumps`).
+- Framework unit law in `P\🧪️tests\🔬️app-typed-command-full-operation\🧾️source-rejection-anchors-and-host-lane\🦀️.rs` (next to `every_writer_waiting_on_a_follow_read_drives_the_follow`): the six handler sites route through the helper and the helper calls `follow_before_writer`. This is source-anchor style, so it complements the native test rather than replacing it.
+
+## Open points for the incoming trace
+- If the exact term is `press-settlement`, `scrub-dispatch` or `tag-retirement`: fix (a) does not apply, and the Tick leaves it set after completion. Look at `settle_press:309-311` (the `take()` after `close_original_retained_turn`) and at `typing.rs:24-37`, and why the term survives.
+- If it is `tool-follow`: apply the recommendation. Measure the micro-step count of one Tick follow (presses, gestures, typing, window leaf, document, config) to confirm about 1000 steps. If it is far lower, the extra cost is the idle ladder yielding on a zero-item step before the follow phase finishes.

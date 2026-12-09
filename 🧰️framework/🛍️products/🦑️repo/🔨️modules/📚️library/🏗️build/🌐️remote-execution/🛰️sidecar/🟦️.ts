@@ -12,10 +12,12 @@ import {ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️p
 import {createSidecarCodeRecorderV1} from "./📇️code-record/🟦️.ts";
 import {readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "./🚦️ready/💔️silence/🟦️.ts";
 import {createReadyWatchStatusV1} from "./🚦️ready/💓️beat/📖️watch-status/🟦️.ts";
-import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1,startReadyBeatV1} from "./🚦️ready/💓️beat/🟦️.ts";
+import {agentBeatFileV1,endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1,startReadyBeatV1} from "./🚦️ready/💓️beat/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {READY_DRAIN_V1,readyDrainAcknowledgableV1} from "./🤝️ready-drain/🟦️.ts";
+import {SIDECAR_LISTENER_POLICY_V1,startSidecarListenerWatchV1} from "./🩺️listener-watch/🟦️.ts";
+import { sayBuildV1 } from "../../📖️texts/🟦️.ts";
 
 export {remoteExecutionPortsV1,remoteExecutionWorkerApiV1,sidecarHandsOverV1,settleSidecarSuccessorV1} from "./🧰️shared/🟦️.ts";
 export type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "./🧰️shared/🟦️.ts";
@@ -26,7 +28,7 @@ const ROLE_MODULES:Readonly<Record<RemoteExecutionSidecarRoleV1,string>>={agent:
 export const sidecarRestartPolicyV1=Object.freeze({...schema.definitions.Restart.const});
 
 /** ♻️ The restart numbers of one role: the common ones, overridden by the role's own entry (`pool` restarts within seconds, `ready` never defers for its stage in flight because the next child adopts it). */
-export function sidecarRestartPolicyForV1(role:string):typeof sidecarRestartPolicyV1&Readonly<{serveDeferralMilliseconds:number;drainMaximumMilliseconds?:number;drainPollMilliseconds?:number;handoverMilliseconds?:number;handoverRetryAfterMilliseconds?:number;busyPollMilliseconds?:number;busyWaitMilliseconds?:number}>{
+export function sidecarRestartPolicyForV1(role:string):typeof sidecarRestartPolicyV1&Readonly<{serveDeferralMilliseconds:number;drainMilliseconds?:number;drainPollMilliseconds?:number;handoverMilliseconds?:number;handoverRetryAfterMilliseconds?:number;busyPollMilliseconds?:number;busyWaitMilliseconds?:number}>{
  return role==="pool"?{...sidecarRestartPolicyV1,...sidecarRestartPolicyV1.pool}:role==="ready"?{...sidecarRestartPolicyV1,...sidecarRestartPolicyV1.ready}:role==="agent"?{...sidecarRestartPolicyV1,...sidecarRestartPolicyV1.agent}:role==="cache"?{...sidecarRestartPolicyV1,...sidecarRestartPolicyV1.cache}:sidecarRestartPolicyV1;
 }
 
@@ -55,9 +57,9 @@ export function sidecarRestartTextV1(key:keyof typeof schema.definitions.Texts.c
 }
 
 /** ♻️ Everything the restart of a sidecar needs: the watch over its closure, the policy, what to do when the restart is due (`begin`, then `drain` and a later `abort` for the agent, `abort` at once for the others) and where to say it. */
-export type SidecarRestartInputV1=Readonly<{role:RemoteExecutionSidecarRoleV1;watch:Pick<ReturnType<typeof createSidecarClosureWatchV1>,"baseline"|"closure"|"changes">&Partial<Pick<ReturnType<typeof createSidecarClosureWatchV1>,"ownBaseline">>;policy:SidecarRestartPolicyV1&Readonly<{foreign?:SidecarRestartScopeV1["foreign"];graceMilliseconds:number;serveDeferralMilliseconds?:number;progressStallMilliseconds?:number;minimumIntervalMilliseconds?:number;drainMaximumMilliseconds?:number;drainPollMilliseconds?:number}>;work?:SidecarWorkV1;begin():void;drain():void;abort():void;write(line:string):void;now?:()=>number;after?:(milliseconds:number,run:()=>void)=>void}>;
+export type SidecarRestartInputV1=Readonly<{role:RemoteExecutionSidecarRoleV1;watch:Pick<ReturnType<typeof createSidecarClosureWatchV1>,"baseline"|"closure"|"changes">&Partial<Pick<ReturnType<typeof createSidecarClosureWatchV1>,"ownBaseline">>;policy:SidecarRestartPolicyV1&Readonly<{foreign?:SidecarRestartScopeV1["foreign"];graceMilliseconds:number;serveDeferralMilliseconds?:number;progressStallMilliseconds?:number;minimumIntervalMilliseconds?:number;drainMilliseconds?:number;drainPollMilliseconds?:number}>;work?:SidecarWorkV1;begin():void;drain():void;abort():void;write(line:string):void;now?:()=>number;after?:(milliseconds:number,run:()=>void)=>void}>;
 
-/** ♻️ Decides, one `tick` at a time, when a sidecar restarts for new code: the closure must differ from the one it started with, stay quiet for the policy's time (a closure edited without a pause restarts after the maximum deferral), then the agent stops taking new work (`drain`) and is aborted when the work in flight is done; after the grace it is aborted only if it serves nothing for other agents, otherwise it waits for those actions to end by their own deadline (`drainMaximumMilliseconds` bounds a leaked flag, never a running action's own timeout), the other roles are aborted at once. The graph role, which passes `work`, is different: a code change is not urgent for a process in the middle of a long computation whose results are keyed by the implementation that produced them (the read itself runs under a detached runner and survives any restart; the wait only keeps the server from claiming new work meanwhile), so while `work.busy` the restart waits (`work.restartPending` tells the role to take no new work), for `serveDeferralMilliseconds` at the latest counted from the first change, and happens at once when the role calls `work.wake` after the work ended. It says once that a restart is waiting, with the files, and once why and after how long it restarts. A graph read in flight is not touched by any of this: it runs under a detached runner (`./🕸️graph/🏃️runner`) and the restarted graph server attaches to it again. */
+/** ♻️ Decides, one `tick` at a time, when a sidecar restarts for new code: the closure must differ from the one it started with, stay quiet for the policy's time (a closure edited without a pause restarts after the maximum deferral), then the agent stops taking new work (`drain`) and is aborted when the work in flight is done; after the grace it is aborted only if it serves nothing for other agents, otherwise it waits for those actions to end by their own deadline (`drainMilliseconds` bounds a leaked flag, never a running action's own timeout), the other roles are aborted at once. The graph role, which passes `work`, is different: a code change is not urgent for a process in the middle of a long computation whose results are keyed by the implementation that produced them (the read itself runs under a detached runner and survives any restart; the wait only keeps the server from claiming new work meanwhile), so while `work.busy` the restart waits (`work.restartPending` tells the role to take no new work), for `serveDeferralMilliseconds` at the latest counted from the first change, and happens at once when the role calls `work.wake` after the work ended. It says once that a restart is waiting, with the files, and once why and after how long it restarts. A graph read in flight is not touched by any of this: it runs under a detached runner (`./🕸️graph/🏃️runner`) and the restarted graph server attaches to it again. */
 export function createSidecarRestartV1(input:SidecarRestartInputV1):Readonly<{tick():void}>{
  const now=input.now??Date.now,debounce=createSidecarRestartDebounceV1(input.policy,now),foreignDebounce=input.policy.foreign===undefined?undefined:createSidecarRestartDebounceV1(input.policy.foreign,now),after=input.after??((milliseconds,run)=>{setTimeout(run,milliseconds).unref();});
  const work=input.role==="graph"||input.role==="ready"||input.role==="cache"?input.work:undefined,serveMaximum=input.policy.serveDeferralMilliseconds??sidecarRestartPolicyV1.serveDeferralMilliseconds;
@@ -89,15 +91,15 @@ export function createSidecarRestartV1(input:SidecarRestartInputV1):Readonly<{ti
   if(input.role!=="agent"&&input.role!=="ready"){input.abort();return;}
   if(input.role!=="ready")input.write(sidecarRestartTextV1("draining",{role:input.role,grace:Math.round(input.policy.graceMilliseconds/1000)}));
   input.drain();
-  const served=input.work,bound=now()+(input.policy.drainMaximumMilliseconds??sidecarRestartPolicyV1.agent.drainMaximumMilliseconds),poll=input.policy.drainPollMilliseconds??sidecarRestartPolicyV1.agent.drainPollMilliseconds;
+  const served=input.work,bound=now()+(input.policy.drainMilliseconds??sidecarRestartPolicyV1.agent.drainMilliseconds),poll=input.policy.drainPollMilliseconds??sidecarRestartPolicyV1.agent.drainPollMilliseconds;
   let told=false;
-  const inFlight=():boolean=>input.role==="ready"?(served?.running??0)>0:served?.busy===true||served?.childDraining===true;
+  const collecting=():boolean=>served?.collecting?.()===true,inFlight=():boolean=>input.role==="ready"?(served?.running??0)>0||collecting():served?.busy===true||served?.childDraining===true;
   const retire=():void=>{
    if(inFlight()&&now()<bound){
-    if(!told){told=true;input.write(sidecarRestartTextV1(input.role==="ready"?"drainingSteps":"drainingServed",{role:input.role,running:served?.running??"?",minutes:Math.round((bound-now())/60000)}));}
+    if(!told){told=true;input.write(sidecarRestartTextV1(input.role==="ready"?collecting()?"drainingCollect":"drainingSteps":"drainingServed",{role:input.role,running:served?.running??"?",minutes:Math.round((bound-now())/60000)}));}
     after(poll,retire);return;
    }
-   if(inFlight())input.write(sidecarRestartTextV1(input.role==="ready"?"drainStepsBounded":"drainBounded",{role:input.role,running:served!.running??"?",minutes:Math.round((input.policy.drainMaximumMilliseconds??sidecarRestartPolicyV1.agent.drainMaximumMilliseconds)/60000)}));
+   if(inFlight())input.write(sidecarRestartTextV1(input.role==="ready"?"drainStepsBounded":"drainBounded",{role:input.role,running:(served!.running??0)+(collecting()?1:0)||"?",minutes:Math.round((input.policy.drainMilliseconds??sidecarRestartPolicyV1.agent.drainMilliseconds)/60000)}));
    input.abort();
   };
   after(input.role==="ready"?0:input.policy.graceMilliseconds,retire);
@@ -155,6 +157,7 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
  };
  const bound=(restart===REMOTE_EXECUTION_SIDECAR_RESTART_V1?sidecarRestartPolicyForV1(role).handoverMilliseconds:undefined)??restart.handoverMilliseconds??120_000,retryAfter=(restart===REMOTE_EXECUTION_SIDECAR_RESTART_V1?sidecarRestartPolicyForV1(role).handoverRetryAfterMilliseconds:undefined)??restart.handoverRetryAfterMilliseconds??600_000,attempts=restart.handoverAttempts??3;
  let handoverSince:number|undefined,reportedMs=0;
+ const served=new WeakMap<Child,string>(),progress=new WeakMap<Child,Readonly<{entries:number;ticks:number;changedMs:number;done:boolean}>>();
  const cycle=(old:Child):void=>{
   const deadline=Date.now()+bound,fail=(reason:string):void=>{
    say(sidecarRestartTextV1("handoverFailed",{role,reason,minutes:Math.round(retryAfter/60000)}));
@@ -169,18 +172,24 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
   attempt(1);
  };
  const hear=(from:Child,message:unknown):void=>{
-  const type=(message as {type?:string}|null)?.type;
+  const type=(message as {type?:string}|null)?.type,url=(message as {url?:unknown}|null)?.url;
+  if(type==="serving"&&typeof url==="string")served.set(from,url);
+  if(type==="progress"){const row=message as {entries?:number;ticks?:number;done?:boolean},before=progress.get(from),ticks=Number(row.ticks)||0;progress.set(from,{entries:Number(row.entries)||0,ticks,changedMs:before===undefined||before.ticks!==ticks?Date.now():before.changedMs,done:row.done===true});}
   if(type==="successor"&&from===child&&successor===undefined&&handoverSince===undefined&&!stopping){handoverSince=Date.now();cycle(from);}
   if(type==="listening"&&from===successor&&from!==undefined){const old=child;child=from;successor=undefined;handoverSince=undefined;say(`successor (pid ${from.pid}) listens, the old process (pid ${old?.pid}) drains`);end(old);}
  };
  setInterval(()=>{const now=Date.now();if(stopping||handoverSince===undefined||now-handoverSince<bound||now-reportedMs<bound)return;reportedMs=now;say(sidecarRestartTextV1("handoverOverdue",{role,minutes:Math.round((now-handoverSince)/60000),bound:Math.round(bound/60000)}));},Math.max(100,Math.min(60_000,Math.floor(bound/10)))).unref();
  for(const name of ["SIGTERM","SIGINT"] as const)process.on(name,stop);
+ if(role==="cache"){
+  const pick=(name:string,fallback:number):number=>Number(environment[name])||fallback,defaults=SIDECAR_LISTENER_POLICY_V1;
+  startSidecarListenerWatchV1({role,identity:()=>child?.pid,active:()=>!stopping&&alive&&child!==undefined&&successor===undefined,ageMilliseconds:()=>Date.now()-launchedMs,address:()=>child===undefined?undefined:served.get(child),stalled:()=>{const row=child===undefined?undefined:progress.get(child);return row===undefined||row.done?undefined:{milliseconds:Date.now()-row.changedMs,entries:row.entries};},end:()=>{end(child);},say,policy:{intervalMilliseconds:pick("SEMIO_SIDECAR_LISTENER_INTERVAL_MILLISECONDS",defaults.intervalMilliseconds),timeoutMilliseconds:pick("SEMIO_SIDECAR_LISTENER_TIMEOUT_MILLISECONDS",defaults.timeoutMilliseconds),failuresToRestart:pick("SEMIO_SIDECAR_LISTENER_FAILURES",defaults.failuresToRestart),announceGraceMilliseconds:pick("SEMIO_SIDECAR_LISTENER_ANNOUNCE_GRACE_MILLISECONDS",defaults.announceGraceMilliseconds),stallMilliseconds:pick("SEMIO_SIDECAR_LISTENER_STALL_MILLISECONDS",defaults.stallMilliseconds)}});
+ }
  if(lease!==undefined&&lease!==""){
   const expire=Number(environment.SEMIO_FLEET_SIDECAR_LEASE_MS)||protocol.sidecarProtocolV1.leaseMilliseconds;
-  setInterval(()=>{if(protocol.sidecarLeaseExpiredV1(lease,Date.now(),expire,startedMs)){process.stderr.write(`${new Date().toISOString()} ${role} lease not renewed for ${Math.round(expire/1000)} s, leaving\n`);stop();}},2000).unref();
+  setInterval(()=>{if(protocol.sidecarLeaseExpiredV1(lease,Date.now(),expire,startedMs)){sayBuildV1("remote-execution.lease-not-renewed-for-s-leaving",{time:new Date().toISOString(),role:String(role),round:String(Math.round(expire/1000))});stop();}},2000).unref();
  }
  if(record!==undefined&&record!==""){
-  const entrySha256=protocol.sidecarEntryHashV1(entry)??"0".repeat(64),name=environment.SEMIO_FLEET_SIDECAR??role,beat=():void=>{try{const other=stopping?undefined:protocol.readSidecarRecordV1(record);if(other!==undefined&&other.pid!==process.pid&&other.startedMs>startedMs&&protocol.sidecarRecordLivesV1(other)){process.stderr.write(`${new Date().toISOString()} ${role} superseded by launcher ${other.pid} (started later), leaving / ersetzt durch Starter ${other.pid} (später gestartet), beendet sich\n`);stop();return;}protocol.writeSidecarRecordV1(record,{version:1,name,...ownProcessIdentityV1(),startedMs,wallMs:Date.now(),entrySha256});}catch{}};
+  const entrySha256=protocol.sidecarEntryHashV1(entry)??"0".repeat(64),name=environment.SEMIO_FLEET_SIDECAR??role,beat=():void=>{try{const other=stopping?undefined:protocol.readSidecarRecordV1(record);if(other!==undefined&&other.pid!==process.pid&&other.startedMs>startedMs&&protocol.sidecarRecordLivesV1(other)){sayBuildV1("remote-execution.superseded-by-launcher-started-later-leaving",{time:new Date().toISOString(),role:String(role),pid:String(other.pid)});stop();return;}protocol.writeSidecarRecordV1(record,{version:1,name,...ownProcessIdentityV1(),startedMs,wallMs:Date.now(),entrySha256});}catch{}};
   beat();setInterval(beat,protocol.sidecarProtocolV1.recordMilliseconds).unref();
   process.on("exit",()=>{try{if(protocol.readSidecarRecordV1(record)?.pid===process.pid)rmSync(record,{force:true});}catch{}});
  }
@@ -235,21 +244,21 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
    await Bun.sleep(500);continue;
   }
   if(Date.now()-started>=restart.stableMilliseconds)delay=restart.initialMilliseconds;
-  process.stderr.write(`${new Date().toISOString()} ${role} ended with status ${code}, starting again in ${(delay/1000).toFixed(delay<1000?2:0)} s\n`);
+  sayBuildV1("remote-execution.ended-with-status-starting-again-in-s",{time:new Date().toISOString(),role:String(role),code:String(code),value:(delay/1000).toFixed(delay<1000?2:0)});
   await Bun.sleep(delay);
   delay=Math.min(restart.maximumMilliseconds,delay*2);
  }
 }
 
-/** 🥁️ Starts the heartbeat thread of a readiness child as the first act of its process, before the role module, the stores and the host warden are touched, so the launcher sees a living child however long its startup or its stage takes (a beat that starts only once the service is up is missing exactly when a slow machine needs it). Other roles have no beat and get a stop that does nothing.
+/** 🥁️ Starts the heartbeat thread of a readiness child as the first act of its process, before the role module, the stores and the host warden are touched, so the launcher sees a living child however long its startup or its stage takes (a beat that starts only once the service is up is missing exactly when a slow machine needs it). The agent role beats the same way into its own declared record; other roles have no beat and get a stop that does nothing.
  * @see ./🧪️tests/💓️supervised/🟦️.ts */
 export function startSidecarBeatV1(role:string,root:string):Readonly<{stop():void}>{
- return role==="ready"?startReadyBeatV1({file:readyBeatFileV1(machinePathV1(root,...readySilencePolicyV1.directory))}):Object.freeze({stop(){}});
+ return role==="ready"?startReadyBeatV1({file:readyBeatFileV1(machinePathV1(root,...readySilencePolicyV1.directory))}):role==="agent"?startReadyBeatV1({file:agentBeatFileV1(machinePathV1(root,...readySilencePolicyV1.directory))}):Object.freeze({stop(){}});
 }
 
 if(import.meta.main){
  const role=process.argv[2];
- if(role!=="agent"&&role!=="scheduler"&&role!=="cache"&&role!=="graph"&&role!=="pool"&&role!=="ready"&&role!=="spool"&&role!=="health"){process.stderr.write("usage: sidecar agent|scheduler|cache|graph|pool|ready|spool|health\n");process.exit(2);}
+ if(role!=="agent"&&role!=="scheduler"&&role!=="cache"&&role!=="graph"&&role!=="pool"&&role!=="ready"&&role!=="spool"&&role!=="health"){sayBuildV1("remote-execution.usage-sidecar-agent-scheduler-cache-graph-pool");process.exit(2);}
  if(process.env.SEMIO_SIDECAR_CHILD!=="1")await runRemoteExecutionSidecarLauncherV1(role,import.meta.path,process.env);
  const root=process.env.SEMIO_FLEET_ROOT??process.cwd();
  startSidecarBeatV1(role,root);
@@ -257,7 +266,7 @@ if(import.meta.main){
  let changed=false;
  const drain=new AbortController(),handover=():void=>{if(sidecarHandsOverV1(role,process.send!==undefined,process.env)){try{process.send?.({type:"successor"});return;}catch{}}controller.abort();},override=(name:string,fallback:number):number=>Number(process.env[name])||fallback,restart=sidecarRestartPolicyForV1(role);
   if(role==="ready"&&process.env.SEMIO_READY_AGENT_CHANNEL==="1")process.on("message",message=>{if((message as {type?:string}|null)?.type!==READY_DRAIN_V1.request)return;drain.abort();const timer=setInterval(()=>{if(controller.signal.aborted){clearInterval(timer);return;}if(readyDrainAcknowledgableV1(work.drainGate===true,work.running??0)){clearInterval(timer);try{process.send?.({type:READY_DRAIN_V1.acknowledgment});}catch{}}},250);timer.unref();});
- const restarting=createSidecarRestartV1({role,watch,work,policy:{foreign:sidecarRestartScopeV1(role).foreign,quietMilliseconds:override("SEMIO_SIDECAR_QUIET_MILLISECONDS",restart.quietMilliseconds),maximumDeferralMilliseconds:override("SEMIO_SIDECAR_MAXIMUM_DEFERRAL_MILLISECONDS",restart.maximumDeferralMilliseconds),graceMilliseconds:override("SEMIO_SIDECAR_GRACE_MILLISECONDS",restart.graceMilliseconds),serveDeferralMilliseconds:override("SEMIO_SIDECAR_SERVE_DEFERRAL_MILLISECONDS",restart.serveDeferralMilliseconds),progressStallMilliseconds:override("SEMIO_SIDECAR_PROGRESS_STALL_MILLISECONDS",restart.progressStallMilliseconds),minimumIntervalMilliseconds:override("SEMIO_SIDECAR_MINIMUM_INTERVAL_MILLISECONDS",restart.minimumIntervalMilliseconds),drainMaximumMilliseconds:override("SEMIO_SIDECAR_DRAIN_MAXIMUM_MILLISECONDS",restart.drainMaximumMilliseconds??sidecarRestartPolicyV1.agent.drainMaximumMilliseconds),drainPollMilliseconds:override("SEMIO_SIDECAR_DRAIN_POLL_MILLISECONDS",restart.drainPollMilliseconds??sidecarRestartPolicyV1.agent.drainPollMilliseconds)},begin:()=>{changed=true;},drain:()=>{drain.abort();},abort:handover,write:line=>{process.stderr.write(`${new Date().toISOString()} ${line}\n`);}});
+ const restarting=createSidecarRestartV1({role,watch,work,policy:{foreign:sidecarRestartScopeV1(role).foreign,quietMilliseconds:override("SEMIO_SIDECAR_QUIET_MILLISECONDS",restart.quietMilliseconds),maximumDeferralMilliseconds:override("SEMIO_SIDECAR_MAXIMUM_DEFERRAL_MILLISECONDS",restart.maximumDeferralMilliseconds),graceMilliseconds:override("SEMIO_SIDECAR_GRACE_MILLISECONDS",restart.graceMilliseconds),serveDeferralMilliseconds:override("SEMIO_SIDECAR_SERVE_DEFERRAL_MILLISECONDS",restart.serveDeferralMilliseconds),progressStallMilliseconds:override("SEMIO_SIDECAR_PROGRESS_STALL_MILLISECONDS",restart.progressStallMilliseconds),minimumIntervalMilliseconds:override("SEMIO_SIDECAR_MINIMUM_INTERVAL_MILLISECONDS",restart.minimumIntervalMilliseconds),drainMilliseconds:override("SEMIO_SIDECAR_DRAIN_MAXIMUM_MILLISECONDS",restart.drainMilliseconds??sidecarRestartPolicyV1.agent.drainMilliseconds),drainPollMilliseconds:override("SEMIO_SIDECAR_DRAIN_POLL_MILLISECONDS",restart.drainPollMilliseconds??sidecarRestartPolicyV1.agent.drainPollMilliseconds)},begin:()=>{changed=true;},drain:()=>{drain.abort();},abort:handover,write:line=>{process.stderr.write(`${new Date().toISOString()} ${line}\n`);}});
  setInterval(()=>{restarting.tick();},override("SEMIO_SIDECAR_WATCH_MILLISECONDS",restart.watchMilliseconds)).unref();
  const deadline=startSidecarDeadlineV1(),shutdown=override("SEMIO_SIDECAR_SHUTDOWN_MILLISECONDS",restart.shutdownMilliseconds);
  controller.signal.addEventListener("abort",()=>{deadline.arm(shutdown+REMOTE_EXECUTION_SIDECAR_RESTART_V1.killMarginMilliseconds);const bound=setTimeout(()=>{process.stderr.write(`${new Date().toISOString()} ${sidecarRestartTextV1("shutdownBounded",{role,seconds:Math.round(shutdown/1000)})}\n`);process.exit(changed?75:0);},shutdown);bound.unref();},{once:true});

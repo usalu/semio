@@ -3,8 +3,6 @@
 
 usage: python3 -I oracle.py sync FILE                   prints true when FILE is missing or enabled, false when the switch is off
        python3 -I oracle.py fold FIXTURE                  replays the fold vectors of FIXTURE; exit 1 on the first disagreement
-       python3 -I oracle.py conflicts FIXTURE                    replays the conflict vectors: an unpublished local edit beats a remote event only when its modification
-                                                          time is later than the wall time inside the remote hlc; a local delete (no time) always loses
        python3 -I oracle.py compare STORE WORKTREE [PATTERN ...]
                                                           folds the journal below STORE/v1 (newest snapshot, then every event after it)
                                                           and compares the shared files of WORKTREE with the folded manifest; PATTERN
@@ -34,11 +32,6 @@ def fold(manifest, events):
         if current is None or event["hlc"] > current["hlc"]:
             manifest[event["path"]] = entry(event)
     return manifest
-
-
-def winner(local_mtime_ms, remote_hlc):
-    wall = int(remote_hlc.split("-", 1)[0])
-    return "local" if local_mtime_ms is not None and local_mtime_ms > wall else "remote"
 
 
 def read_json(path):
@@ -149,8 +142,10 @@ def compare(store, worktree, patterns):
             if not os.path.islink(full) or os.readlink(full) != want["target"]:
                 drift.append({"path": path, "kind": "target"})
             continue
-        if os.path.islink(full) or hashlib.sha256(open(full, "rb").read()).hexdigest() != want["sha256"]:
-            drift.append({"path": path, "kind": "content"})
+        data = b"" if os.path.islink(full) else open(full, "rb").read()
+        if os.path.islink(full) or hashlib.sha256(data).hexdigest() != want["sha256"]:
+            torn = want.get("bytes", 0) > 0 and len(data) == want["bytes"] and data.count(0) == len(data)
+            drift.append({"path": path, "kind": "torn" if torn else "content"})
         elif os.name != "nt" and bool(os.stat(full).st_mode & 0o111) != want["executable"]:
             drift.append({"path": path, "kind": "executable"})
     for path in sorted(set(local) - set(shared)):
@@ -167,6 +162,28 @@ def sync_enabled(path):
     return value["enabled"]
 
 
+def repair(trigger, applied, disk, policy):
+    return [path for path in applied if path not in disk and policy[trigger]["restoreAbsent"]]
+
+
+def inbound_yields(elapsed, slice_ms, pending):
+    return pending and elapsed >= slice_ms
+
+
+def publish_lag(pending_since, now, lag):
+    return pending_since is not None and now - pending_since >= lag
+
+
+def stamp(line, at_ms):
+    if line == "":
+        return line
+    import datetime
+    at = datetime.datetime.fromtimestamp(at_ms // 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + ".%03dZ" % (at_ms % 1000)
+    if line.startswith("{") and line.endswith("}"):
+        return '{"at":"%s",%s' % (at, line[1:])
+    return "%s %s" % (at, line)
+
+
 def main(argv):
     if len(argv) >= 3 and argv[1] == "sync":
         print("true" if sync_enabled(argv[2]) else "false")
@@ -179,9 +196,17 @@ def main(argv):
                 return 1
         print(json.dumps({"ok": True}))
         return 0
-    if len(argv) >= 3 and argv[1] == "conflicts":
-        for vector in read_json(argv[2])["conflicts"]:
-            if winner(vector["localMtimeMs"], vector["remoteHlc"]) != vector["winner"]:
+    if len(argv) >= 3 and argv[1] == "schedule":
+        table = read_json(argv[2])["schedule"]
+        bad = [v["name"] for v in table["yields"] if inbound_yields(v["elapsed"], v["slice"], v["pending"]) != v["expected"]]
+        bad += [v["name"] for v in table["lags"] if publish_lag(v["pendingSince"], v["now"], v["lag"]) != v["expected"]]
+        bad += [v["name"] for v in table["stamps"] if stamp(v["line"], v["atMs"]) != v["stamped"]]
+        print(json.dumps({"ok": not bad, "bad": bad}))
+        return 0 if not bad else 1
+    if len(argv) >= 4 and argv[1] == "repairs":
+        policy = read_json(argv[3])["definitions"]["Repair"]["const"]
+        for vector in read_json(argv[2])["repairs"]:
+            if repair(vector["trigger"], vector["applied"], vector["disk"], policy) != vector["restored"]:
                 print(json.dumps({"ok": False, "vector": vector["name"]}))
                 return 1
         print(json.dumps({"ok": True}))

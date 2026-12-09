@@ -30,7 +30,7 @@ export function acceptanceArgumentsV1(args:readonly string[]):AcceptanceArgument
   else if(plain.has(name)&&cut<0)flags.add(name);
   else throw Error(both(`Unknown bench acceptance option: ${argument}`,`Unbekannte Option für bench acceptance: ${argument}`));
  }
- const language=values["--lang"],picked=values["--scenario"]?.split(",").filter(Boolean);
+ const language=values["--language"],picked=values["--scenario"]?.split(",").filter(Boolean);
  if(language!==undefined&&language!=="en"&&language!=="de")throw Error(both(`Unknown language: ${language} (en|de)`,`Unbekannte Sprache: ${language} (en|de)`));
  return Object.freeze({scenario:picked===undefined||picked.includes("all")?"all":picked,inPlace:flags.has("--in-place"),file:values["--file"],markdown:values["--markdown"],json:flags.has("--json"),language:language as "en"|"de"|undefined});
 }

@@ -6,9 +6,6 @@ use semio_ui_tui_core::event::{Event, Key, KeyEvent, MouseButton, MouseEvent, Mo
 use semio_ui_tui_core::geometry::{Pos, Rect, Size};
 use semio_ui_tui_core::docking::DockPlacement;
 
-#[cfg(test)]
-#[path = "../🧪️tests/🪟️drag-preview/🦀️.rs"]
-mod drag_preview_tests;
 use semio_ui_tui_widgets::menu::{MenuItem, MenuState};
 use semio_ui_tui_widgets::palette::PaletteState;
 use semio_ui_tui_frame::scene::{AxisState, Node, NodeContent, NodeId, Scene, LAYOUT_DIRTY, PAINT_DIRTY};

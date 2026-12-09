@@ -21,6 +21,7 @@ import {graphRefreshDeferredV1} from "../🔬️stall/🟦️.ts";
 import {liveGraphReadV1} from "../🔭️read/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {followAbort} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 export const headAdoptionPolicyV1=Object.freeze(schema.definitions.Policy.const);
 type Scope=Readonly<{candidate():Promise<GenerationHeadCandidateV1|undefined>;restore(head:GenerationHeadCandidateV1):Promise<RestoreExpectedWholeGenerationOutcomeV1>}>;
@@ -125,7 +126,7 @@ async function withHeadCapacity<T>(megabytes:number,environment:NodeJS.ProcessEn
  let grant:Awaited<ReturnType<typeof reserveGraphPlanCapacityV1>>;
  try{signal.throwIfAborted();grant=await reserveGraphPlanCapacityV1({megabytes,minimumMegabytes:megabytes,environment,signal:pending.signal});}
  finally{signal.removeEventListener("abort",cancel);}
- try{signal.throwIfAborted();if(grant.megabytes!==megabytes)throw Error("Exact graph adoption capacity grant required");grant.attach(process.pid);report(grant.megabytes);return await body();}
+ try{signal.throwIfAborted();if(grant.megabytes!==megabytes)throw refuseBuildV1("invalid","remote-execution.exact-graph-adoption-capacity-grant-required");grant.attach(process.pid);report(grant.megabytes);return await body();}
  finally{report(0);grant.release();}
 }
 
@@ -175,7 +176,7 @@ const {withImplementationPinV1}=await import("../../../../📥️inputs/🔏️r
       try{
        if(!await liveForHeadAdoptionV1(storeRoot,origin,adoptionSignal))return{status:"busy"} as const;
        return await prepared.restoreExpectedWholeGenerationV1(prepared.host,head,{beforePublication:async local=>{
-        if(!await liveForHeadAdoptionV1(storeRoot,origin,adoptionSignal))throw Error("Foreground work resumed during graph adoption");
+        if(!await liveForHeadAdoptionV1(storeRoot,origin,adoptionSignal))throw refuseBuildV1("failed","remote-execution.foreground-work-resumed-during-graph-adoption");
         await stageWholeGenerationAdoptionIntentV1({...receiptLocation,candidate:head,local});
        }});
       }finally{await prepared.host.release();}

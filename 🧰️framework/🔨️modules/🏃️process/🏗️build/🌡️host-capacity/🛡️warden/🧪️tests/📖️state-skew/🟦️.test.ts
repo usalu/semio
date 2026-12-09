@@ -1,0 +1,26 @@
+/** 📖️ A warden that restarts on a code change must never look absent to a reader of older sealed code: the alarm records of the newer code are echoed, not validated, while a state that is broken elsewhere stays unreadable and a stale one is absent.
+ * @see ../../🔁️loop/🟦️.ts `readHostWardenStateV1` */
+import {expect,test} from "bun:test";
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {readHostWardenStateV1} from "../../🔁️loop/🟦️.ts";
+
+const state=(extra:object={},atMs=1_000_000)=>({version:1,atMs,pid:4242,mode:"enforce",code:"c0de",host:{totalMegabytes:16384,availableMegabytes:3000,swapUsedMegabytes:6848,swapOutMegabytesPerSecond:0,compressedMegabytes:7000,pressure:"warn",swapFreeMegabytes:1000,swapVolumeFreeMegabytes:50000},level:"guard",hold:true,guardMegabytes:3276,dangerMegabytes:2048,resumeMegabytes:4096,swapRoomMegabytes:1000,headroomMegabytes:null,headroomGuardMegabytes:0,headroomDangerMegabytes:0,subjects:{count:0,megabytes:0,byKind:{}},suspended:[],counters:{suspended:0,resumed:0,cancelled:0,ticks:1},lastAlarms:[],overhead:{tickMillisecondsP50:1,tickMillisecondsP95:2,cpuBasisPoints:1,residentMegabytes:60},...extra});
+const read=(value:unknown,nowMs:number)=>{
+ const directory=mkdtempSync(join(tmpdir(),"warden-skew-"));
+ try{mkdirSync(join(directory,"warden"));writeFileSync(join(directory,"warden","state.json"),JSON.stringify(value));return readHostWardenStateV1(directory,nowMs);}finally{rmSync(directory,{recursive:true,force:true});}
+};
+
+test("alarm records of a newer warden code do not make a running warden look absent",()=>{
+ const newer=[{version:99,atMs:1,unknownField:true,trigger:"a-trigger-of-the-future",host:{ownership:"new"}}];
+ expect(read(state({lastAlarms:newer}),1_000_100)?.pid).toBe(4242);
+ expect(read(state(),1_000_100)?.level).toBe("guard");
+});
+
+test("a state broken outside the alarm records, or older than the stale window, stays absent",()=>{
+ expect(read(state({level:"panic"}),1_000_100)).toBeNull();
+ expect(read(state({hold:"yes"}),1_000_100)).toBeNull();
+ expect(read(state(),1_000_000+24*3600*1000)).toBeNull();
+ expect(read("not an object",1_000_100)).toBeNull();
+});

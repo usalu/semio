@@ -76,7 +76,7 @@ pub mod record {
 }
 
 pub mod intrinsic {
-    pub use semio_framework_pack_intrinsic::{IntrinsicFormat, RetainedIntrinsicBody, RetainedIntrinsicDocument, RetainedIntrinsicInput, RetainedIntrinsicOriginalCall, RetainedIntrinsicStep, decode};
+    pub use semio_framework_pack_intrinsic::{IntrinsicFormat, limits_releasable_within, RetainedIntrinsicBody, RetainedIntrinsicDocument, RetainedIntrinsicInput, RetainedIntrinsicOriginalCall, RetainedIntrinsicStep, decode};
 }
 
 /// 📸️ Domain-neutral representation contracts owned by framework IO.

@@ -5,7 +5,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { hostGuestContractNoticeV1 } from "../../🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
+import { hostGuestContractNoticeV1, hostGuestRebuildNoticeV1 } from "../../🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
 import { componentSourceVerdictNoticeV1, type ComponentSourceVerdictV1 } from "../../🔌️plugin/📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 
 export const ACTIVATION_RECEIPT_FILE = "🔣️receipt.json";
@@ -221,6 +221,14 @@ export function healthyPreparedComponents(verdicts: readonly PreparedComponentVe
  * Same line shape as {@link stagedModuleReportLines} so one boot capture reads as one report. */
 export function preparedComponentReportLines(excluded: readonly PreparedComponentVerdict[], command: string): readonly string[] {
   return excluded.map((row) => `[excluded] ${row.pluginId}: ${row.kind}${row.detail ? ` — ${row.detail}` : ""} — run: ${command}`);
+}
+
+/** 🔁️ The one notice a `serve` run prints for a component that is `incompatible` (not merely stale): it names the component and the first changed host-guest contract file and says a rebuild is required, in every language the protocol chooses. `undefined` under `refuse` and for any other verdict, a plain `stale` module included, since `serve` serves those. */
+export function incompatibleServeNoticeV1(facts: PreparedComponentFacts, environment: Readonly<Record<string, string | undefined>> = process.env): string | undefined {
+  const source = facts.sourceVerdict;
+  if (source?.kind !== "stale" || source.contractChangedCount === 0 || staleComponentPolicyV1(environment) !== "serve") return undefined;
+  if (preparedComponentVerdict(facts, environment).kind !== "incompatible") return undefined;
+  return hostGuestRebuildNoticeV1(facts.pluginId, source.contractChanged[0]!, environment);
 }
 //#endregion 🩺️HealthySet
 

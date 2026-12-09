@@ -90,7 +90,7 @@ test("without a limit nothing is stopped and a quiet serving machine says nothin
  const failing=harness(1000);
  const failure=await failing.guard.run(async()=>{failing.guard.mark("tests");throw new TypeError("own failure");}).then(()=>undefined,reason=>reason);
  expect(failure).toBeInstanceOf(TypeError);expect(failing.lines.at(-2)!).toContain("plan stage tests took");
- expect(()=>renderPlanStageMessageV1("unknown" as never,{},{})).toThrow("Closed plan stage message required");
+ expect(()=>renderPlanStageMessageV1("unknown" as never,{},{})).toThrow("closed-plan-stage-message-required");
 });
 
 test("real memory: a plan that holds 32 MB buffers is stopped by the real counters long before a gigabyte, in the stage that allocated",async()=>{

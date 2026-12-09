@@ -1,6 +1,7 @@
 pub(crate) mod context {
     use crate::*;
-    use semio_s_artifact_norm_din16798_editor::modes::edit::windows::checks;
+    use semio_s_artifact_norm_din16798_editor::windows::standard::standard;
+    use semio_s_plugin_norm_app_surface::StandardWindow;
     use semio_plugin::artifact_app_laws::{meta, new_app_with_registry};
     use semio_plugin::{EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance};
     
@@ -46,9 +47,9 @@ pub(crate) mod context {
         let mut action_meta = meta("local");
         if command.command_id() == "setSelectedCheckId" {
             action_meta.view_state = Some(ViewModel {
-                window_id: Some(checks::WINDOW_CHECKS.into()),
-                focused_window_id: Some(checks::WINDOW_CHECKS.into()),
-                window_instances: vec![ViewWindowInstance { id: checks::WINDOW_CHECKS.into(), window_kind_id: checks::WINDOW_CHECKS.into() }],
+                window_id: Some(standard().window_id(StandardWindow::Checks).into()),
+                focused_window_id: Some(standard().window_id(StandardWindow::Checks).into()),
+                window_instances: vec![ViewWindowInstance { id: standard().window_id(StandardWindow::Checks).into(), window_kind_id: standard().window_id(StandardWindow::Checks).into() }],
                 ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
             }.into());
         }
@@ -65,7 +66,7 @@ pub(crate) mod context {
     }
     
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
-        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("render projection")
+        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
 }
 
@@ -74,11 +75,10 @@ use semio_plugin::PluginApp;
 use semio_s_plugin_norm_compliance::NormHost;
 use semio_s_artifact_norm_din16798_editor::commands::selected_check;
 use semio_s_artifact_norm_din16798_editor::commands::set_field;
-use semio_s_artifact_norm_din16798_editor::modes::edit::windows::checks;
-use semio_s_artifact_norm_din16798_editor::modes::edit::windows::diagrams;
-use semio_s_artifact_norm_din16798_editor::modes::edit::windows::outliner;
-use semio_s_artifact_norm_din16798_editor::modes::edit::windows::properties;
-use semio_s_artifact_norm_din16798_editor::modes::edit::windows::viewport;
+use semio_s_artifact_norm_din16798_editor::windows::standard::standard;
+use semio_s_plugin_norm_app_surface::StandardWindow;
+use semio_s_artifact_norm_din16798_editor::windows::diagrams;
+use semio_s_artifact_norm_din16798_editor::windows::viewport;
 use semio_s_artifact_norm_din16798_editor::panels::catalogue as catalogue_panel;
 use semio_s_artifact_norm_din16798_editor::panels::document as document_panel;
 use semio_s_artifact_norm_din16798_editor::panels::inspection as inspection_panel;
@@ -155,8 +155,8 @@ async fn optional_field_rows_keep_their_pre_migration_bytes() {
 #[semio_framework_async_macros::async_test]
 async fn the_manifest_stitches_every_taxonomy_node() {
     let definition = create_din16798_app();
-    assert_eq!(definition.modes.len(), 1);
-    assert_eq!(definition.window_kinds.len(), 5);
+    assert_eq!(definition.modes.len(), 3);
+    assert_eq!(definition.window_kinds.len(), 8);
     for body_key in [document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION] {
         assert!(definition.panel_tabs.iter().any(|tab| tab.body_key.as_deref() == Some(body_key)), "panel tab {body_key} is stitched into the manifest");
     }
@@ -183,7 +183,7 @@ async fn an_unknown_body_key_falls_back_to_a_text_node() {
 #[semio_framework_async_macros::async_test]
 async fn every_declared_body_key_renders() {
     let mut app = context::app_with_registry().await;
-    for body_key in [outliner::BODY_OUTLINER, properties::BODY_PROPERTIES, viewport::BODY_VIEWPORT, diagrams::BODY_DIAGRAMS, checks::BODY_CHECKS, document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION] {
+    for body_key in [standard().body_key(StandardWindow::Outliner, false), standard().body_key(StandardWindow::Properties, false), viewport::BODY_VIEWPORT, diagrams::BODY_DIAGRAMS, standard().body_key(StandardWindow::Checks, false), document_panel::BODY_ARTIFACT, catalogue_panel::BODY_CATALOGUE, inspection_panel::BODY_INSPECTION] {
         assert!(!context::render(&mut app, body_key).await.contains("Unknown body"), "{body_key} must render its own node");
     }
     context::close(&mut app);
@@ -195,7 +195,7 @@ async fn every_declared_body_key_renders() {
 async fn evaluate_commits_a_host_backed_report() {
     let mut app = context::app_with_registry().await;
     context::settle(&mut app).await;
-    let mut host = NormHost::<DinEn16798Family>::live(app.snapshot().expect("projection"));
+    let mut host = NormHost::<DinEn16798Family>::live(app.snapshot().expect("projection"), &live());
     host.evaluate();
     assert!(!host.report().checks.is_empty());
     context::close(&mut app);
@@ -266,8 +266,8 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     assert_eq!(edited.zones[0].co2_ppm, 1700.0, "the edit reached the document");
     let expected = semio_s_artifact_norm_din16798_inferences::evaluate(&edited);
-    assert_eq!(*<DinEn16798Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited), semio_s_plugin_norm_compliance::incremental_evaluation::owned::<DinEn16798Family>(&edited, expected.clone()), "the retained session equals the full fold");
-    let rendered = context::render(&mut app, checks::BODY_CHECKS).await;
+    assert_eq!(*<DinEn16798Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), semio_s_plugin_norm_compliance::incremental_evaluation::owned::<DinEn16798Family>(&edited, expected.clone()), "the retained session equals the full fold");
+    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let co2 = expected.checks.iter().find(|check| check.id == "din16798-1.co2.zone-office").expect("the CO2 check");
     assert!(co2.status == semio_s_plugin_norm_compliance::CheckStatus::Fail, "1700 ppm is above every category");
@@ -279,7 +279,7 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
 fn a_picked_entity_selects_its_governing_check_in_every_window() {
     let report = semio_s_artifact_norm_din16798_inferences::evaluate(&Din16798Snapshot::default());
     let entity = report.checks.iter().find(|check| !check.subject.entity_id.is_empty() && check.status != semio_s_plugin_norm_compliance::CheckStatus::NotApplicable).map(|check| check.subject.entity_id.clone()).expect("a check with an entity");
-    let live = semio_s_plugin_norm_app_surface::LiveView::<DinEn16798Family>::new(Din16798Snapshot::default(), None, &[entity.clone()]);
+    let live = semio_s_plugin_norm_app_surface::LiveView::<DinEn16798Family>::new(Din16798Snapshot::default(), None, &[entity.clone()], &live());
     assert!(live.selection.contains(&entity));
     assert_eq!(live.focus.as_deref(), Some(entity.as_str()));
     assert!(live.selection.checks_selected().is_some());
@@ -291,7 +291,7 @@ fn a_picked_entity_selects_its_governing_check_in_every_window() {
 #[test]
 fn the_default_document_publishes_an_accessible_node_for_every_check_handle_and_diagram() {
     let document = Din16798Snapshot::default();
-    let report = <DinEn16798Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&document);
+    let report = <DinEn16798Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&document, &live());
     let scene = viewport::scene_of(&document, &report);
     let entities: Vec<_> = scene.entities.iter().map(|e| e.entity.clone()).collect();
     let handles = viewport::handles_of(&document, &entities);
@@ -315,4 +315,9 @@ fn visible_examples_have_distinct_bilingual_labels_and_documents() {
         assert_eq!(source.label().resolve(Terminology::Native, Locale::De), row[2]);
         assert!(bodies.insert(source.document()), "duplicated document for {}", source.id());
     }
+}
+
+/// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
+fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
+    semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
 }

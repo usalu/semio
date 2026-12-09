@@ -275,6 +275,13 @@ export class DirectoryTableV1{
   return -1;
  }
  get remaining():number{return this.length-this.cursor;}
+ /** 📍️ How far the pass of `begin` and `next` has come: the number of members passed and the id of the last one, the generation stamp that `resume` checks. */
+ position():Readonly<{position:number;lastId:number}>{return {position:this.cursor,lastId:this.cursor===0?-1:this.members[this.cursor-1]!};}
+ /** ⏩️ Continues a pass at `position` after `begin`, only when the member before it is still `lastId` (the same learnt order); otherwise the pass stays at its start. */
+ resume(position:number,lastId:number):boolean{
+  if(!Number.isInteger(position)||position<=0||position>this.length||this.members[position-1]!==lastId)return false;
+  this.cursor=position;return true;
+ }
 }
 
 /** 📐 The nearest-rank percentile of a list: the value at rank `ceil(percent / 100 * n)` of the sorted list; `null` for an empty list. */
@@ -306,4 +313,79 @@ export class LatencyV1{
   const publishes=this.current(this.publishes),applies=this.current(this.applies);
   return {publishMs:{p50:percentileV1(publishes,50),p95:percentileV1(publishes,95)},applyMs:{p50:percentileV1(applies,50),p95:percentileV1(applies,95)},samples:{publish:publishes.length,apply:applies.length},tiers:this.tiers.report()};
  }
+}
+
+/** 🧭️ The scan order of the known files: the newest recorded modification time first, equal times by id. A file edited lately is the likeliest one to be edited again, so an interrupted pass has covered the files that matter. */
+export function recencyOrderV1(ids:ArrayLike<number>,mtimeOf:(id:number)=>number):Int32Array{
+ const order=Int32Array.from(ids);
+ order.sort((left,right)=>mtimeOf(right)-mtimeOf(left)||left-right);
+ return order;
+}
+
+/** 📍️ Where a pass over a `recencyOrderV1` stopped: the pass start and the last file it covered (its recorded time and id). */
+export type ScanCursorV1=Readonly<{version:1;startedMs:number;mtimeMs:number;id:number}>;
+
+/** ⏩️ The first position of `order` behind the cursor; 0 without a cursor or when the pass began more than `maxAgeMs` before `now` (a new pass starts then). The order is monotone, so the position is found by bisection. */
+export function scanResumeV1(order:ArrayLike<number>,mtimeOf:(id:number)=>number,cursor:ScanCursorV1|undefined,now:number,maxAgeMs:number):number{
+ if(cursor===undefined||now-cursor.startedMs>maxAgeMs||now<cursor.startedMs)return 0;
+ let low=0,high=order.length;
+ while(low<high){
+  const middle=(low+high)>>>1,id=order[middle]!,time=mtimeOf(id);
+  if(time>cursor.mtimeMs||(time===cursor.mtimeMs&&id<=cursor.id))low=middle+1;else high=middle;
+ }
+ return low;
+}
+
+/** 📌️ The cursor of a pass that has covered the first `done` entries of `order`; `undefined` before the first. */
+export function scanCursorAtV1(order:ArrayLike<number>,mtimeOf:(id:number)=>number,done:number,startedMs:number):ScanCursorV1|undefined{
+ if(done<=0||done>order.length)return undefined;
+ const id=order[done-1]!;
+ return {version:1,startedMs,mtimeMs:mtimeOf(id),id};
+}
+
+/** 🧾️ The text a cursor is kept as (one JSON object). */
+export const encodeScanCursorV1=(cursor:ScanCursorV1):string=>JSON.stringify(cursor);
+
+/** 🧾️ Reads a kept cursor; `undefined` for anything that is not exactly one.  */
+export function decodeScanCursorV1(text:string):ScanCursorV1|undefined{
+ try{
+  const value=JSON.parse(text) as Record<string,unknown>;
+  const keys=Object.keys(value).sort().join();
+  if(keys!=="id,mtimeMs,startedMs,version"||value.version!==1)return undefined;
+  const {startedMs,mtimeMs,id}=value as Record<string,number>;
+  return [startedMs,mtimeMs,id].every(item=>typeof item==="number"&&Number.isFinite(item))&&Number.isInteger(id)&&id>=0?{version:1,startedMs:startedMs!,mtimeMs:mtimeMs!,id}:undefined;
+ }catch{return undefined;}
+}
+
+/** 🌿️ The directories to list first: the parents of the newest of `rows` (files recently written), newest first, each once, at most `dirLimit`. `rows` older than `sinceMs` do not count and only the newest `fileLimit` are looked at. */
+export function recentDirectoriesV1(rows:readonly Readonly<{path:string;mtimeMs:number}>[],sinceMs:number,fileLimit:number,dirLimit:number):string[]{
+ const fresh=rows.filter(row=>row.mtimeMs>=sinceMs).sort((left,right)=>right.mtimeMs-left.mtimeMs||(left.path<right.path?-1:left.path>right.path?1:0)).slice(0,fileLimit),found=new Set<string>();
+ for(const row of fresh){
+  const cut=row.path.lastIndexOf("/");
+  found.add(cut<0?"":row.path.slice(0,cut));
+  if(found.size>=dirLimit)break;
+ }
+ return [...found];
+}
+
+/** 🐤️ The declared bounds of the canary probe of the event source: how long a probe may take, how often one is sent (in a live source, and in a source not yet proven), and how many probes in a row must stay unanswered before the source counts as dead. */
+export type EventSourcePolicyV1=Readonly<{graceMs:number;liveEveryMs:number;provingEveryMs:number;deadMisses:number}>;
+export const EVENT_SOURCE_POLICY_V1:EventSourcePolicyV1=Object.freeze({graceMs:10_000,liveEveryMs:60_000,provingEveryMs:15_000,deadMisses:2});
+
+/** 🐤️ What the canary probe knows: `unknown` before the first answer, `live` when an event came after a probe, `dead` after `deadMisses` unanswered probes in a row. `sentMs` is the open probe (`null` when none), `nextMs` the time of the next one. */
+export type EventSourceV1=Readonly<{state:"unknown"|"live"|"dead";sinceMs:number;misses:number;sentMs:number|null;nextMs:number}>;
+
+/** 🐤️ The state before the first probe; the first probe is due at once. */
+export const eventSourceStartV1=(now:number):EventSourceV1=>({state:"unknown",sinceMs:now,misses:0,sentMs:null,nextMs:now});
+
+/** 🐤️ One step of the probe at `now`; `seenMs` is the time of the newest event of the source (`null` when none yet). An open probe is answered by any event at or after its send time, and missed once `graceMs` passed without one. When no probe is open and one is due, `probe` is true and the caller touches the canary file (the step has recorded the send). Pure: the same inputs give the same step in every language. */
+export function eventSourceStepV1(previous:EventSourceV1,now:number,seenMs:number|null,policy:EventSourcePolicyV1=EVENT_SOURCE_POLICY_V1):Readonly<{next:EventSourceV1;probe:boolean}>{
+ let {state,sinceMs,misses,sentMs,nextMs}=previous;
+ if(sentMs!==null){
+  if(seenMs!==null&&seenMs>=sentMs){if(state!=="live")sinceMs=now;state="live";misses=0;sentMs=null;}
+  else if(now-sentMs>=policy.graceMs){misses++;sentMs=null;if(misses>=policy.deadMisses&&state!=="dead"){state="dead";sinceMs=now;}}
+ }
+ let probe=false;
+ if(sentMs===null&&now>=nextMs){probe=true;sentMs=now;nextMs=now+(state==="live"?policy.liveEveryMs:policy.provingEveryMs);}
+ return {next:{state,sinceMs,misses,sentMs,nextMs},probe};
 }

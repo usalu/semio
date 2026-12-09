@@ -11,16 +11,7 @@
         "frames": [
           {
             "delayMs": 7,
-            "rgba8": [
-              255,
-              0,
-              0,
-              255,
-              0,
-              255,
-              0,
-              127
-            ]
+            "rgba8": "/wAA/wD/AH8="
           }
         ],
         "icc": null,
@@ -39,23 +30,10 @@
         "frames": [
           {
             "delayMs": 7,
-            "rgba8": [
-              255,
-              0,
-              0,
-              255,
-              0,
-              255,
-              0,
-              127
-            ]
+            "rgba8": "/wAA/wD/AH8="
           }
         ],
-        "icc": [
-          0,
-          1,
-          255
-        ],
+        "icc": "AAH/",
         "metadata": [
           {
             "key": "artist",
@@ -76,16 +54,7 @@
         "frames": [
           {
             "delayMs": 7,
-            "rgba8": [
-              0,
-              0,
-              255,
-              255,
-              0,
-              255,
-              0,
-              127
-            ]
+            "rgba8": "AAD//wD/AH8="
           }
         ],
         "icc": null,

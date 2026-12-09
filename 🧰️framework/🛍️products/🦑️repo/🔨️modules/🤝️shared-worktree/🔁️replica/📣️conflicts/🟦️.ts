@@ -5,7 +5,7 @@ import {blobPathV1,copyVerifiedV1,listOriginsV1,readThroughReplacementV1,replace
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 📣️ One lost edit: the path, the origin that lost with the hash and size of the bytes it lost, the winning origin, event and content (`null` when the winner leaves no bytes), whether the lost bytes are stored by hash in the fleet store, and the wall time of the decision. */
-export type ConflictRecordV1=Readonly<{path:string;loserOrigin:string;loserSha256:string;loserBytes:number;retrievable:boolean;winnerOrigin:string;winnerHlc:string;winnerOperation:"put"|"delete"|"link"|"structure";winnerSha256:string|null;atMs:number}>;
+export type ConflictRecordV1=Readonly<{path:string;loserOrigin:string;loserSha256:string;loserBytes:number;retrievable:boolean;winnerOrigin:string;winnerHlc:string;winnerOperation:"put"|"delete"|"link"|"structure";winnerSha256:string|null;baseSha256?:string|null;atMs:number}>;
 
 /** 📒️ The ledger of one origin as the store holds it: `origins/<origin>/conflicts.json`, newest record last. */
 export type ConflictLedgerFileV1=Readonly<{version:1;originId:string;conflicts:readonly ConflictRecordV1[]}>;
@@ -88,9 +88,9 @@ async function writeLocal(home:ConflictHomeV1,records:readonly LocalConflictV1[]
 }
 
 /** ✍️ Records one lost edit in the local ledger (and returns the record that was written, or `undefined` when the same loss was recorded before). It stays local until `publishConflictsV1` moves it and its lost bytes into the store. */
-export function recordConflictV1(home:ConflictHomeV1,input:Readonly<{path:string;winnerOrigin:string;winnerHlc:string;winnerOperation:ConflictRecordV1["winnerOperation"];winnerSha256:string|null;loserSha256:string;loserBytes:number;kept:string}>):Promise<LocalConflictV1|undefined>{
+export function recordConflictV1(home:ConflictHomeV1,input:Readonly<{path:string;loserOrigin?:string;baseSha256?:string|null;winnerOrigin:string;winnerHlc:string;winnerOperation:ConflictRecordV1["winnerOperation"];winnerSha256:string|null;loserSha256:string;loserBytes:number;kept:string|null}>):Promise<LocalConflictV1|undefined>{
  return serialised(home,async()=>{
-  const record:LocalConflictV1={path:input.path,loserOrigin:home.originId,loserSha256:input.loserSha256,loserBytes:input.loserBytes,retrievable:false,winnerOrigin:input.winnerOrigin,winnerHlc:input.winnerHlc,winnerOperation:input.winnerOperation,winnerSha256:input.winnerSha256,atMs:home.now(),kept:input.kept};
+  const record:LocalConflictV1={path:input.path,loserOrigin:input.loserOrigin??home.originId,loserSha256:input.loserSha256,loserBytes:input.loserBytes,retrievable:false,winnerOrigin:input.winnerOrigin,winnerHlc:input.winnerHlc,winnerOperation:input.winnerOperation,winnerSha256:input.winnerSha256,...input.baseSha256===undefined?{}:{baseSha256:input.baseSha256},atMs:home.now(),kept:input.kept};
   const before=await readLocalConflictsV1(home),after=appendConflictV1(before,record);
   if(after===before)return undefined;
   await writeLocal(home,after);
@@ -100,7 +100,7 @@ export function recordConflictV1(home:ConflictHomeV1,input:Readonly<{path:string
 
 /** 🧾️ The record without its local-only fields: what the store ledger and the listing hold. */
 export function publicConflictV1(item:LocalConflictV1):ConflictRecordV1{
- return {path:item.path,loserOrigin:item.loserOrigin,loserSha256:item.loserSha256,loserBytes:item.loserBytes,retrievable:item.retrievable,winnerOrigin:item.winnerOrigin,winnerHlc:item.winnerHlc,winnerOperation:item.winnerOperation,winnerSha256:item.winnerSha256,atMs:item.atMs};
+ return {path:item.path,loserOrigin:item.loserOrigin,loserSha256:item.loserSha256,loserBytes:item.loserBytes,retrievable:item.retrievable,winnerOrigin:item.winnerOrigin,winnerHlc:item.winnerHlc,winnerOperation:item.winnerOperation,winnerSha256:item.winnerSha256,...item.baseSha256===undefined?{}:{baseSha256:item.baseSha256},atMs:item.atMs};
 }
 
 const published=new Map<string,string>();

@@ -1,0 +1,584 @@
+{
+ "_comment": "Inputs hand-authored, every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation. 16 GB host, 9000 MB available, five running grants (4500 MB reserved and resident) started 30 s ago, three of them with an estimated duration; a head of the line of 6000 MB does not fit the 5240 MB of room and waits for its shadow. Stream requests behind it run ahead only when they cannot delay that start.",
+ "totalMegabytes": 16384,
+ "availableMegabytes": 9000,
+ "ageSeconds": 30,
+ "headPriority": "batch",
+ "headMegabytes": 6000,
+ "grants": [
+  {
+   "megabytes": 1500,
+   "expectedSeconds": 100
+  },
+  {
+   "megabytes": 1500,
+   "expectedSeconds": 200
+  },
+  {
+   "megabytes": 1000,
+   "expectedSeconds": 400
+  },
+  {
+   "megabytes": 500
+  },
+  {
+   "megabytes": 500
+  }
+ ],
+ "cases": [
+  {
+   "name": "head holds the line: requests that end before the shadow or fit beside the head at it run ahead, a large one without an estimate waits",
+   "headWaitedSeconds": 90,
+   "stream": [
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    },
+    {
+     "megabytes": 500,
+     "expectedSeconds": 400
+    },
+    {
+     "megabytes": 300
+    },
+    {
+     "megabytes": 200
+    },
+    {
+     "megabytes": 50,
+     "expectedSeconds": 90
+    }
+   ]
+  },
+  {
+   "name": "head young: a request that ends before the shadow runs ahead although it does not fit beside the head at it",
+   "headWaitedSeconds": 90,
+   "stream": [
+    {
+     "megabytes": 700
+    },
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    }
+   ]
+  },
+  {
+   "name": "head aged: the estimated end no longer counts, the same request waits for lack of room beside the head at its shadow",
+   "headWaitedSeconds": 400,
+   "stream": [
+    {
+     "megabytes": 700
+    },
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    }
+   ]
+  },
+  {
+   "name": "a head of priority top keeps the strict reservation: nothing runs ahead",
+   "headPriority": "top",
+   "headWaitedSeconds": 90,
+   "stream": [
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    },
+    {
+     "megabytes": 500,
+     "expectedSeconds": 400
+    },
+    {
+     "megabytes": 300
+    },
+    {
+     "megabytes": 200
+    },
+    {
+     "megabytes": 50,
+     "expectedSeconds": 90
+    }
+   ]
+  },
+  {
+   "name": "no running grant carries an estimate: no shadow, the strict reservation",
+   "headWaitedSeconds": 90,
+   "grants": [
+    {
+     "megabytes": 1500
+    },
+    {
+     "megabytes": 1500
+    },
+    {
+     "megabytes": 1000
+    },
+    {
+     "megabytes": 500
+    },
+    {
+     "megabytes": 500
+    }
+   ],
+   "stream": [
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    },
+    {
+     "megabytes": 500,
+     "expectedSeconds": 400
+    },
+    {
+     "megabytes": 300
+    },
+    {
+     "megabytes": 200
+    },
+    {
+     "megabytes": 50,
+     "expectedSeconds": 90
+    }
+   ]
+  },
+  {
+   "name": "every estimate is past due: counted as never releasing, the strict reservation",
+   "headWaitedSeconds": 90,
+   "grants": [
+    {
+     "megabytes": 1500,
+     "expectedSeconds": 10
+    },
+    {
+     "megabytes": 1500,
+     "expectedSeconds": 15
+    },
+    {
+     "megabytes": 1000
+    },
+    {
+     "megabytes": 500
+    },
+    {
+     "megabytes": 500
+    }
+   ],
+   "stream": [
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    },
+    {
+     "megabytes": 500,
+     "expectedSeconds": 400
+    },
+    {
+     "megabytes": 300
+    },
+    {
+     "megabytes": 200
+    },
+    {
+     "megabytes": 50,
+     "expectedSeconds": 90
+    }
+   ]
+  },
+  {
+   "name": "the releases never make the head fit: no shadow, the strict reservation",
+   "headWaitedSeconds": 90,
+   "headMegabytes": 14000,
+   "stream": [
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    },
+    {
+     "megabytes": 500,
+     "expectedSeconds": 400
+    },
+    {
+     "megabytes": 300
+    },
+    {
+     "megabytes": 200
+    },
+    {
+     "megabytes": 50,
+     "expectedSeconds": 90
+    }
+   ]
+  },
+  {
+   "name": "jobs: a request with several jobs reserves at most the room beside the head at the shadow",
+   "headWaitedSeconds": 90,
+   "stream": [
+    {
+     "fixedMegabytes": 100,
+     "perJobMegabytes": 150,
+     "preferredJobs": 6
+    },
+    {
+     "megabytes": 40,
+     "expectedSeconds": 30
+    }
+   ]
+  },
+  {
+   "name": "the head fits: it is admitted and every request that fits the room it leaves is admitted in the same tick",
+   "headWaitedSeconds": 90,
+   "headMegabytes": 3000,
+   "stream": [
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    },
+    {
+     "megabytes": 500,
+     "expectedSeconds": 400
+    },
+    {
+     "megabytes": 300
+    },
+    {
+     "megabytes": 200
+    },
+    {
+     "megabytes": 50,
+     "expectedSeconds": 90
+    }
+   ]
+  },
+  {
+   "name": "head just past the line (61 s): the estimated ends already count",
+   "headWaitedSeconds": 61,
+   "stream": [
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    },
+    {
+     "megabytes": 500,
+     "expectedSeconds": 400
+    },
+    {
+     "megabytes": 300
+    },
+    {
+     "megabytes": 200
+    },
+    {
+     "megabytes": 50,
+     "expectedSeconds": 90
+    }
+   ]
+  },
+  {
+   "name": "one second before the aging bound the estimate still counts",
+   "headWaitedSeconds": 299,
+   "stream": [
+    {
+     "megabytes": 700
+    },
+    {
+     "megabytes": 600,
+     "expectedSeconds": 70
+    }
+   ]
+  },
+  {
+   "name": "jobs on a head that waited 200 s: the cap of the room beside the head still bounds the jobs",
+   "headWaitedSeconds": 200,
+   "stream": [
+    {
+     "fixedMegabytes": 100,
+     "perJobMegabytes": 150,
+     "preferredJobs": 6
+    },
+    {
+     "megabytes": 40,
+     "expectedSeconds": 30
+    }
+   ]
+  },
+  {
+   "name": "the head fits: a request that fits the room it leaves runs, the one behind it that no longer fits waits",
+   "headWaitedSeconds": 90,
+   "headMegabytes": 3000,
+   "stream": [
+    {
+     "megabytes": 2000
+    },
+    {
+     "megabytes": 300
+    }
+   ]
+  },
+  {
+   "name": "live 2026-12-08, head young: the 768 MB request that ends before the head's shadow runs ahead of the 3584 MB head at 3088 MB spare, the 1688 MB request that would still hold its room at the shadow waits",
+   "availableMegabytes": 5136,
+   "headWaitedSeconds": 200,
+   "headMegabytes": 3584,
+   "grants": [
+    {
+     "megabytes": 222,
+     "expectedSeconds": 60
+    },
+    {
+     "megabytes": 2880,
+     "expectedSeconds": 600
+    },
+    {
+     "megabytes": 783,
+     "expectedSeconds": 300
+    }
+   ],
+   "stream": [
+    {
+     "megabytes": 1688,
+     "expectedSeconds": 600
+    },
+    {
+     "megabytes": 768,
+     "expectedSeconds": 120
+    }
+   ]
+  },
+  {
+   "name": "live 2026-12-08, head aged 1579 s: the estimated end no longer counts, only what fits beside the head at its shadow runs ahead (275 MB), the 768 MB request waits",
+   "availableMegabytes": 5136,
+   "headWaitedSeconds": 1579,
+   "headMegabytes": 3584,
+   "grants": [
+    {
+     "megabytes": 222,
+     "expectedSeconds": 60
+    },
+    {
+     "megabytes": 2880,
+     "expectedSeconds": 600
+    },
+    {
+     "megabytes": 783,
+     "expectedSeconds": 300
+    }
+   ],
+   "stream": [
+    {
+     "megabytes": 768,
+     "expectedSeconds": 120
+    },
+    {
+     "megabytes": 1688,
+     "expectedSeconds": 600
+    },
+    {
+     "megabytes": 275,
+     "expectedSeconds": 60
+    }
+   ]
+  },
+  {
+   "name": "live 2026-12-08, nothing carries an estimate: the strict reservation, nothing runs ahead (the cause of the 20 minute wait before the estimates reached the grants)",
+   "availableMegabytes": 5136,
+   "headWaitedSeconds": 1579,
+   "headMegabytes": 3584,
+   "grants": [
+    {
+     "megabytes": 222
+    },
+    {
+     "megabytes": 2880
+    },
+    {
+     "megabytes": 783
+    }
+   ],
+   "stream": [
+    {
+     "megabytes": 768,
+     "expectedSeconds": 120
+    },
+    {
+     "megabytes": 1688
+    },
+    {
+     "megabytes": 275
+    }
+   ]
+  }
+ ],
+ "shadows": [
+  {
+   "name": "the room covers the head: no shadow",
+   "roomMegabytes": 6000,
+   "headMegabytes": 5000,
+   "releases": [
+    {
+     "endsInSeconds": 10,
+     "megabytes": 500
+    }
+   ]
+  },
+  {
+   "name": "the first end that covers the head",
+   "roomMegabytes": 4000,
+   "headMegabytes": 5000,
+   "releases": [
+    {
+     "endsInSeconds": 60,
+     "megabytes": 600
+    },
+    {
+     "endsInSeconds": 30,
+     "megabytes": 700
+    },
+    {
+     "endsInSeconds": 90,
+     "megabytes": 2000
+    }
+   ]
+  },
+  {
+   "name": "two ends at the same instant count together",
+   "roomMegabytes": 4000,
+   "headMegabytes": 5000,
+   "releases": [
+    {
+     "endsInSeconds": 30,
+     "megabytes": 600
+    },
+    {
+     "endsInSeconds": 30,
+     "megabytes": 600
+    },
+    {
+     "endsInSeconds": 50,
+     "megabytes": 100
+    }
+   ]
+  },
+  {
+   "name": "the releases never cover the head: no shadow",
+   "roomMegabytes": 1000,
+   "headMegabytes": 9000,
+   "releases": [
+    {
+     "endsInSeconds": 30,
+     "megabytes": 600
+    },
+    {
+     "endsInSeconds": 60,
+     "megabytes": 600
+    }
+   ]
+  },
+  {
+   "name": "an end that already passed counts as never releasing",
+   "roomMegabytes": 4000,
+   "headMegabytes": 5000,
+   "releases": [
+    {
+     "endsInSeconds": 0,
+     "megabytes": 2000
+    },
+    {
+     "endsInSeconds": -5,
+     "megabytes": 2000
+    },
+    {
+     "endsInSeconds": 40,
+     "megabytes": 1000
+    }
+   ]
+  },
+  {
+   "name": "a release without memory changes nothing",
+   "roomMegabytes": 4000,
+   "headMegabytes": 4500,
+   "releases": [
+    {
+     "endsInSeconds": 10,
+     "megabytes": 0
+    },
+    {
+     "endsInSeconds": 20,
+     "megabytes": 600
+    }
+   ]
+  }
+ ],
+ "verdicts": [
+  {
+   "name": "ends before the shadow with a young head: by time, unbounded",
+   "shadowSeconds": 300,
+   "extraMegabytes": 100,
+   "needMegabytes": 900,
+   "expectedSeconds": 100,
+   "headWaitedSeconds": 60
+  },
+  {
+   "name": "ends exactly at the shadow: by time",
+   "shadowSeconds": 150,
+   "extraMegabytes": 0,
+   "needMegabytes": 900,
+   "expectedSeconds": 100,
+   "headWaitedSeconds": 60
+  },
+  {
+   "name": "ends after the shadow but fits beside the head: by room",
+   "shadowSeconds": 150,
+   "extraMegabytes": 1000,
+   "needMegabytes": 900,
+   "expectedSeconds": 101,
+   "headWaitedSeconds": 60
+  },
+  {
+   "name": "ends after the shadow and does not fit beside the head: waits",
+   "shadowSeconds": 150,
+   "extraMegabytes": 800,
+   "needMegabytes": 900,
+   "expectedSeconds": 101,
+   "headWaitedSeconds": 60
+  },
+  {
+   "name": "no estimate and fits beside the head: by room",
+   "shadowSeconds": 150,
+   "extraMegabytes": 900,
+   "needMegabytes": 900,
+   "headWaitedSeconds": 60
+  },
+  {
+   "name": "no estimate and too large: waits",
+   "shadowSeconds": 150,
+   "extraMegabytes": 899,
+   "needMegabytes": 900,
+   "headWaitedSeconds": 60
+  },
+  {
+   "name": "an aged head ignores the estimate: by room only",
+   "shadowSeconds": 300,
+   "extraMegabytes": 1000,
+   "needMegabytes": 900,
+   "expectedSeconds": 100,
+   "headWaitedSeconds": 300
+  },
+  {
+   "name": "an aged head and a request that does not fit beside it: waits",
+   "shadowSeconds": 300,
+   "extraMegabytes": 100,
+   "needMegabytes": 900,
+   "expectedSeconds": 100,
+   "headWaitedSeconds": 301
+  },
+  {
+   "name": "just before the aging bound the estimate still counts",
+   "shadowSeconds": 300,
+   "extraMegabytes": 0,
+   "needMegabytes": 900,
+   "expectedSeconds": 100,
+   "headWaitedSeconds": 299
+  }
+ ]
+}

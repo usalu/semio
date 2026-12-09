@@ -8,7 +8,7 @@ fn borrowed_authoring_plans_match_genuine_host_operations(){
  assert_eq!(cases.len(),9);
  for case in cases{
   let operation=case.get("operation").and_then(|value|value.as_str()).unwrap();
-  let infos:Arc<HistoryFoldIndex<String,OperatorInfo>>=Arc::new(flow_operator_registry().operator_infos().map(|info|(info.id.clone(),info.clone())).collect());
+  let infos:SharedOwner<HistoryFoldIndex<String,OperatorInfo>>=SharedOwner::from_cold(flow_operator_registry().operator_infos().map(|info|(info.id.clone(),info.clone())).collect());
   let mut source=FlowHostSnapshot::default();
   source.widgets=vec![Widget::InputSlider{id:"a".into(),label:"A".into(),value:1.0,min:0.0,max:10.0,step:1.0},Widget::InputNote{id:"b".into(),text:"B".into()},Widget::OutputAction{id:"sink".into(),action:String::new()}];
   if operation.starts_with("insert"){

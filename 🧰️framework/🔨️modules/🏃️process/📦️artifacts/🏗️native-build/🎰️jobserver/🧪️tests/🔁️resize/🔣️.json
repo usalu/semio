@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "contract": "A live job pool follows its size: tokens added by a resize are available at once, tokens a client still holds are retired when they come back, and the pool never hands out more than its size.",
+  "scenarios": [
+    {"name": "grow while idle", "tokens": 1, "steps": [
+      {"op": "acquire", "count": 3, "granted": 1},
+      {"op": "release", "all": true},
+      {"op": "resize", "tokens": 4},
+      {"op": "acquire", "count": 6, "granted": 4},
+      {"op": "release", "all": true}
+    ]},
+    {"name": "grow while busy", "tokens": 2, "steps": [
+      {"op": "acquire", "count": 2, "granted": 2},
+      {"op": "resize", "tokens": 5},
+      {"op": "acquire", "count": 5, "granted": 3},
+      {"op": "release", "all": true},
+      {"op": "acquire", "count": 9, "granted": 5}
+    ]},
+    {"name": "shrink while idle", "tokens": 5, "steps": [
+      {"op": "resize", "tokens": 2},
+      {"op": "acquire", "count": 5, "granted": 2},
+      {"op": "release", "all": true},
+      {"op": "acquire", "count": 5, "granted": 2}
+    ]},
+    {"name": "shrink while busy retires returning tokens", "tokens": 4, "steps": [
+      {"op": "acquire", "count": 4, "granted": 4},
+      {"op": "resize", "tokens": 2},
+      {"op": "release", "count": 2},
+      {"op": "acquire", "count": 4, "granted": 0},
+      {"op": "release", "count": 2},
+      {"op": "acquire", "count": 4, "granted": 2}
+    ]},
+    {"name": "growing again forgives the debt", "tokens": 4, "steps": [
+      {"op": "acquire", "count": 4, "granted": 4},
+      {"op": "resize", "tokens": 1},
+      {"op": "resize", "tokens": 3},
+      {"op": "release", "all": true},
+      {"op": "acquire", "count": 5, "granted": 3}
+    ]},
+    {"name": "down to one and back", "tokens": 3, "steps": [
+      {"op": "resize", "tokens": 1},
+      {"op": "acquire", "count": 2, "granted": 1},
+      {"op": "release", "all": true},
+      {"op": "resize", "tokens": 3},
+      {"op": "acquire", "count": 4, "granted": 3}
+    ]}
+  ]
+}

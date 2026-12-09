@@ -1,5 +1,7 @@
-import{copyFileSync,lstatSync,mkdirSync,readdirSync,readlinkSync,renameSync,rmdirSync,statfsSync,symlinkSync,unlinkSync}from"node:fs";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
+import{closeSync,copyFileSync,linkSync,lstatSync,mkdirSync,openSync,readSync,readdirSync,readlinkSync,renameSync,rmdirSync,statfsSync,symlinkSync,unlinkSync}from"node:fs";
 import{dirname,join,relative,sep}from"node:path";
+import{randomBytes}from"node:crypto";
 import{nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardKeyV1,nativeImageShardLayoutsV1,nativeImageShardMountedV1,nativeImageShardPathV1,ensureNativeImageShardV1,readNativeImageShardLedgerV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1,type NativeImageShardStateV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{repositoryCacheBudgetV1,type RepositoryCachePartitionIdV1}from"../🟦️.ts";
 
@@ -32,17 +34,27 @@ export function repositoryRelayoutPlanV1(rule:NativeImageShardRuleV1,children:(p
 }
 /** ⚠️ A move that stopped because the host volume would fall below the reserve; the files already moved stay moved and a repeat resumes. */
 export class RepositoryRelayoutSpaceErrorV1 extends Error{readonly freeBytes:number;readonly needBytes:number;constructor(freeBytes:number,needBytes:number){super("Host volume free "+freeBytes+" bytes, move needs "+needBytes);this.freeBytes=freeBytes;this.needBytes=needBytes;}}
+function relayoutFilesEqualV1(left:string,right:string,check:()=>void):boolean{
+ const a=lstatSync(left),b=lstatSync(right);if(!a.isFile()||!b.isFile()||a.size!==b.size)return false;
+ const x=openSync(left,"r");try{const y=openSync(right,"r");try{const first=Buffer.allocUnsafe(65536),second=Buffer.allocUnsafe(65536);for(;;){check();const n=readSync(x,first,0,first.length,null),m=readSync(y,second,0,second.length,null);if(n!==m||!first.subarray(0,n).equals(second.subarray(0,m)))return false;if(n===0)return true;}}finally{closeSync(y);}}finally{closeSync(x);}
+}
+function relayoutStageV1(root:string,target:string,check:()=>void,write:(temporary:string)=>void):void{
+ const temporary=join(root,".r-"+randomBytes(8).toString("hex"));
+ if(temporary.length>256)throw Error("Relayout stage path exceeds 256 characters");
+ try{write(temporary);check();renameSync(temporary,target);}finally{try{unlinkSync(temporary);}catch{}}
+}
 function moveTreeV1(source:string,target:string,ports:Readonly<{check:()=>void;free:()=>number;reserveBytes:number}>):number{
- let moved=0;mkdirSync(target,{recursive:true});
- for(const entry of readdirSync(source)){
-  ports.check();const from=join(source,entry),to=join(target,entry),row=lstatSync(from);
-  if(row.isDirectory())moved+=moveTreeV1(from,to,ports);
-  else if(row.isSymbolicLink()){const link=readlinkSync(from);try{unlinkSync(to);}catch{}symlinkSync(link,to);unlinkSync(from);}
-  else if(row.isFIFO()||row.isSocket())unlinkSync(from);
-  else if(row.isFile()){const free=ports.free();if(free<row.size+ports.reserveBytes)throw new RepositoryRelayoutSpaceErrorV1(free,row.size+ports.reserveBytes);copyFileSync(from,to);unlinkSync(from);moved+=row.size;}
-  else throw Error("Unsupported cache relayout entry: "+from);
+ const groups=new Map<string,Array<{from:string;to:string;size:number}>>(),directories:Array<{from:string;to:string}>=[],other:Array<{from:string;to:string;kind:"link"|"ephemeral"}>=[];
+ const scan=(from:string,to:string)=>{ports.check();directories.push({from,to});for(const entry of readdirSync(from)){ports.check();const path=join(from,entry),destination=join(to,entry),row=lstatSync(path);if(row.isDirectory())scan(path,destination);else if(row.isFile()){const identity=lstatSync(path,{bigint:true}),key=identity.dev+":"+identity.ino,group=groups.get(key)??[];group.push({from:path,to:destination,size:row.size});groups.set(key,group);}else if(row.isSymbolicLink())other.push({from:path,to:destination,kind:"link"});else if(row.isFIFO()||row.isSocket())other.push({from:path,to:destination,kind:"ephemeral"});else throw refuseCachingV1("invalid","storage.unsupported-cache-relayout-entry",{from:String(path)});}};
+ scan(source,target);for(const row of directories)mkdirSync(row.to,{recursive:true});let moved=0;
+ for(const group of groups.values()){
+  ports.check();let anchor:string|undefined;for(const row of group){try{lstatSync(row.to);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;throw error;}if(!relayoutFilesEqualV1(row.from,row.to,ports.check))throw Error("Relayout destination does not match source: "+row.to);anchor??=row.to;}
+  if(anchor===undefined){const row=group[0]!,free=ports.free();if(free<row.size+ports.reserveBytes)throw new RepositoryRelayoutSpaceErrorV1(free,row.size+ports.reserveBytes);relayoutStageV1(target,row.to,ports.check,temp=>copyFileSync(row.from,temp));anchor=row.to;}
+  for(const row of group){ports.check();let same=false;try{const a=lstatSync(anchor,{bigint:true}),b=lstatSync(row.to,{bigint:true});same=a.dev===b.dev&&a.ino===b.ino;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}if(!same)relayoutStageV1(target,row.to,ports.check,temp=>linkSync(anchor!,temp));}
+  for(const row of group){ports.check();unlinkSync(row.from);moved+=row.size;}
  }
- rmdirSync(source);return moved;
+ for(const row of other){ports.check();if(row.kind==="link"){const link=readlinkSync(row.from);relayoutStageV1(target,row.to,ports.check,temp=>symlinkSync(link,temp));}unlinkSync(row.from);}
+ for(const row of directories.reverse()){ports.check();rmdirSync(row.from);}return moved;
 }
 /** 🚚️ What a re-layout did per key and in total. */
 export type RepositoryRelayoutOutcomeV1=Readonly<{status:"busy"|"unmounted"|"disabled"|"done"|"space"|"refused";steps:readonly Readonly<{id:string;action:RepositoryRelayoutStepV1["action"];result:"attached"|"born"|"moved"|"refused"|"space"}>[];movedBytes:number}>;

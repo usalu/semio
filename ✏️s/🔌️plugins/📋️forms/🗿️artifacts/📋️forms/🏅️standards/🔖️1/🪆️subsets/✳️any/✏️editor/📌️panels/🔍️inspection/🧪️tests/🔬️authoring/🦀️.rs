@@ -16,6 +16,7 @@ fn inspection_selection_matches_shared_authoring_vectors() {
 
 #[test]
 fn inspection_controls_bind_to_real_typed_commands() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🔣️authoring.json")).unwrap();
     let steps: Vec<crate::FormStep> = semio_framework_pack_json::from_json_str(&fixture["steps"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let spec = crate::forms_snapshot_with_state(crate::FORMS_DOCUMENT_SCHEMA.into(), "authoring".into(), "1".into(), Some("Authoring".into()), &steps);
@@ -39,7 +40,7 @@ fn assert_bound_commands(value: &serde_json::Value) -> usize {
             let mut args = binding["args"].as_object().cloned().unwrap_or_default();
             if binding["trigger"] == "change" || binding["trigger"] == "commit" { args.insert("value".into(), serde_json::json!("Edited")); }
             let args = crate::editor::forms::unit_tests::context::action_args(&serde_json::Value::Object(args));
-            crate::editor::forms::FormsPlayApp::command_from_action(action, Some((args).clone()), None).unwrap_or_else(|error| panic!("{action}: {}", error.message));
+            crate::editor::forms::FormsPlayApp::command_from_action(action, &mut Some(args), &mut None).unwrap_or_else(|error| panic!("{action}: {}", error.message));
         }
     }
     match value {

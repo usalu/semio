@@ -9,10 +9,10 @@ pub enum WalRef<'a> {
     Memory(&'a MemoryStorage),
     #[cfg(not(target_arch = "wasm32"))]
     Fs(&'a FsStorage),
-    Sqlite(&'a db_storage_sqlite::SqliteStorage),
+    Log(&'a db_storage_log::LogStorage),
     Postgres(&'a db_storage_postgres::PostgresStorage),
     Neo4j(&'a db_storage_neo4j::Neo4jStorage),
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     Fault(&'a crate::FaultStorage),
 }
 
@@ -22,10 +22,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.acquire_writer(document).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.acquire_writer(document).await,
-            Self::Sqlite(s) => s.acquire_writer(document).await,
+            Self::Log(s) => s.acquire_writer(document).await,
             Self::Postgres(s) => s.acquire_writer(document).await,
             Self::Neo4j(s) => s.acquire_writer(document).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.acquire_writer(document)).await,
         }
     }
@@ -35,10 +35,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.create_segment(writer, index).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.create_segment(writer, index).await,
-            Self::Sqlite(s) => s.create_segment(writer, index).await,
+            Self::Log(s) => s.create_segment(writer, index).await,
             Self::Postgres(s) => s.create_segment(writer, index).await,
             Self::Neo4j(s) => s.create_segment(writer, index).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.create_segment(writer, index)).await,
         }
     }
@@ -48,10 +48,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.append(writer, index, bytes).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.append(writer, index, bytes).await,
-            Self::Sqlite(s) => s.append(writer, index, bytes).await,
+            Self::Log(s) => s.append(writer, index, bytes).await,
             Self::Postgres(s) => s.append(writer, index, bytes).await,
             Self::Neo4j(s) => s.append(writer, index, bytes).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.append(writer, index, bytes)).await,
         }
     }
@@ -61,10 +61,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.sync(writer, index, class).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.sync(writer, index, class).await,
-            Self::Sqlite(s) => s.sync(writer, index, class).await,
+            Self::Log(s) => s.sync(writer, index, class).await,
             Self::Postgres(s) => s.sync(writer, index, class).await,
             Self::Neo4j(s) => s.sync(writer, index, class).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.sync(writer, index, class)).await,
         }
     }
@@ -74,10 +74,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.seal(writer, index).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.seal(writer, index).await,
-            Self::Sqlite(s) => s.seal(writer, index).await,
+            Self::Log(s) => s.seal(writer, index).await,
             Self::Postgres(s) => s.seal(writer, index).await,
             Self::Neo4j(s) => s.seal(writer, index).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.seal(writer, index)).await,
         }
     }
@@ -87,10 +87,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.read(document, index, range).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.read(document, index, range).await,
-            Self::Sqlite(s) => s.read(document, index, range).await,
+            Self::Log(s) => s.read(document, index, range).await,
             Self::Postgres(s) => s.read(document, index, range).await,
             Self::Neo4j(s) => s.read(document, index, range).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.read(document, index, range)).await,
         }
     }
@@ -100,10 +100,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.segment_len(document, index).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.segment_len(document, index).await,
-            Self::Sqlite(s) => s.segment_len(document, index).await,
+            Self::Log(s) => s.segment_len(document, index).await,
             Self::Postgres(s) => s.segment_len(document, index).await,
             Self::Neo4j(s) => s.segment_len(document, index).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.segment_len(document, index)).await,
         }
     }
@@ -113,10 +113,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.segment_state(document, index).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.segment_state(document, index).await,
-            Self::Sqlite(s) => s.segment_state(document, index).await,
+            Self::Log(s) => s.segment_state(document, index).await,
             Self::Postgres(s) => s.segment_state(document, index).await,
             Self::Neo4j(s) => s.segment_state(document, index).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.segment_state(document, index)).await,
         }
     }
@@ -126,10 +126,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.list_segments(document).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.list_segments(document).await,
-            Self::Sqlite(s) => s.list_segments(document).await,
+            Self::Log(s) => s.list_segments(document).await,
             Self::Postgres(s) => s.list_segments(document).await,
             Self::Neo4j(s) => s.list_segments(document).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.list_segments(document)).await,
         }
     }
@@ -139,10 +139,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.truncate_tail(writer, index, new_len).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.truncate_tail(writer, index, new_len).await,
-            Self::Sqlite(s) => s.truncate_tail(writer, index, new_len).await,
+            Self::Log(s) => s.truncate_tail(writer, index, new_len).await,
             Self::Postgres(s) => s.truncate_tail(writer, index, new_len).await,
             Self::Neo4j(s) => s.truncate_tail(writer, index, new_len).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.truncate_tail(writer, index, new_len)).await,
         }
     }
@@ -152,10 +152,10 @@ impl<'a> WalStorage for WalRef<'a> {
             Self::Memory(s) => s.delete_segment(writer, index).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.delete_segment(writer, index).await,
-            Self::Sqlite(s) => s.delete_segment(writer, index).await,
+            Self::Log(s) => s.delete_segment(writer, index).await,
             Self::Postgres(s) => s.delete_segment(writer, index).await,
             Self::Neo4j(s) => s.delete_segment(writer, index).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.delete_segment(writer, index)).await,
         }
     }
@@ -169,10 +169,10 @@ pub enum SnapshotRef<'a> {
     Memory(&'a MemoryStorage),
     #[cfg(not(target_arch = "wasm32"))]
     Fs(&'a FsStorage),
-    Sqlite(&'a db_storage_sqlite::SqliteStorage),
+    Log(&'a db_storage_log::LogStorage),
     Postgres(&'a db_storage_postgres::PostgresStorage),
     Neo4j(&'a db_storage_neo4j::Neo4jStorage),
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     Fault(&'a crate::FaultStorage),
 }
 
@@ -182,10 +182,10 @@ impl<'a> SnapshotStorage for SnapshotRef<'a> {
             Self::Memory(s) => s.publication_scope(),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.publication_scope(),
-            Self::Sqlite(s) => s.publication_scope(),
+            Self::Log(s) => s.publication_scope(),
             Self::Postgres(s) => s.publication_scope(),
             Self::Neo4j(s) => s.publication_scope(),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => s.publication_scope(),
         }
     }
@@ -195,10 +195,10 @@ impl<'a> SnapshotStorage for SnapshotRef<'a> {
             Self::Memory(s) => s.write_generation(document, generation, bytes).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.write_generation(document, generation, bytes).await,
-            Self::Sqlite(s) => s.write_generation(document, generation, bytes).await,
+            Self::Log(s) => s.write_generation(document, generation, bytes).await,
             Self::Postgres(s) => s.write_generation(document, generation, bytes).await,
             Self::Neo4j(s) => s.write_generation(document, generation, bytes).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.write_generation(document, generation, bytes)).await,
         }
     }
@@ -208,10 +208,10 @@ impl<'a> SnapshotStorage for SnapshotRef<'a> {
             Self::Memory(s) => s.read_generation(document, generation).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.read_generation(document, generation).await,
-            Self::Sqlite(s) => s.read_generation(document, generation).await,
+            Self::Log(s) => s.read_generation(document, generation).await,
             Self::Postgres(s) => s.read_generation(document, generation).await,
             Self::Neo4j(s) => s.read_generation(document, generation).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.read_generation(document, generation)).await,
         }
     }
@@ -221,10 +221,10 @@ impl<'a> SnapshotStorage for SnapshotRef<'a> {
             Self::Memory(s) => s.latest_generation(document).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.latest_generation(document).await,
-            Self::Sqlite(s) => s.latest_generation(document).await,
+            Self::Log(s) => s.latest_generation(document).await,
             Self::Postgres(s) => s.latest_generation(document).await,
             Self::Neo4j(s) => s.latest_generation(document).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.latest_generation(document)).await,
         }
     }
@@ -234,10 +234,10 @@ impl<'a> SnapshotStorage for SnapshotRef<'a> {
             Self::Memory(s) => s.list_generations(document).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.list_generations(document).await,
-            Self::Sqlite(s) => s.list_generations(document).await,
+            Self::Log(s) => s.list_generations(document).await,
             Self::Postgres(s) => s.list_generations(document).await,
             Self::Neo4j(s) => s.list_generations(document).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.list_generations(document)).await,
         }
     }
@@ -247,10 +247,10 @@ impl<'a> SnapshotStorage for SnapshotRef<'a> {
             Self::Memory(s) => s.delete_generation(document, generation).await,
             #[cfg(not(target_arch = "wasm32"))]
             Self::Fs(s) => s.delete_generation(document, generation).await,
-            Self::Sqlite(s) => s.delete_generation(document, generation).await,
+            Self::Log(s) => s.delete_generation(document, generation).await,
             Self::Postgres(s) => s.delete_generation(document, generation).await,
             Self::Neo4j(s) => s.delete_generation(document, generation).await,
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testkit"))]
             Self::Fault(s) => Box::pin(s.delete_generation(document, generation)).await,
         }
     }

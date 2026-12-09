@@ -6,11 +6,12 @@ import{existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSy
 import{tmpdir}from"node:os";
 import{basename,join,parse}from"node:path";
 import fixture from "./🔣️receipts.json" with{type:"json"};
+import diskRecoverySchema from "../../../🧬️schema/🔣️.json" with{type:"json"};
 import{readImageReclaimReceiptV1,realDiskWritersV1}from"../../../🔌️real/🟦️.ts";
 import{DISK_WRITERS_V1}from"../../../🟦️.ts";
 import*as imageSlack from"../../🟦️.ts";
 import project from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📋️project.json"with{type:"json"};
-import{IMAGE_SLACK_V1,collectImageSlackV1,describeImageSlackV1,type ImageOutcomeV1,type ImageReclaimOutcomeV1,type ImageRowV1}from"../../🟦️.ts";
+import{IMAGE_SLACK_V1,collectImageSlackV1,decideImageSlackV1,describeImageSlackV1,type ImageOutcomeV1,type ImageReclaimOutcomeV1,type ImageRowV1}from"../../🟦️.ts";
 import{createNativeImageDarwinReclaimPortV1,nativeImageReclaimDueV1,nativeImageReclaimMechanismV1,reclaimNativeImageV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
 
 import {Database} from "bun:sqlite";
@@ -66,6 +67,59 @@ test("a mounted image that can return its blocks in place is reclaimed by the ki
  const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts",import.meta.url),["reclaimImageIfQuiescentV1"],ports).reclaimImageIfQuiescentV1;
  expect(readImageReclaimReceiptV1(await run({},{signal:stop.signal},"rust"),"rust")).toEqual({kind:"reclaimed"});
  expect([kicks,exclusive,detached]).toEqual([1,0,0]);
+});
+test("the serving graph image is never detached by reclaim, whichever way the reclaim is requested",async()=>{
+ const directory="/cache/g",stop=new AbortController();
+ for(const recovery of [undefined,{version:1,device:4,requiredFreeBytes:GIB}]){
+  let exclusive=0,detached=0,kicks=0;
+  const ports={
+   process:{platform:"darwin"},join,nativeImageReclaimMechanismV1,imageRecoverySkipReasonV1,ResourceLeaseTimeoutErrorV1,imageSlack:IMAGE_SLACK_V1,
+   requireIssuedResourceControlInvocationV1:()=>undefined,checkResourceLeaseControl:()=>stop.signal.throwIfAborted(),callerOriginalRootV1:()=>"/repo",requireNativeStorageRootCapabilityV1:(root:string)=>({root}),
+   repositoryCacheBudgetV1:()=>({partitions:{graph:{directory}}}),repositoryLeaseDirectoryV1:()=>"/leases",nativeRecomputableRetirementPendingV1:()=>false,
+   repositoryPartitionReclaimDueV1:()=>true,acquireResourceLease:async()=>{exclusive++;return{release(){}};},nativeImageRootV1:()=>directory+"/m",
+   existsSync:()=>true,createNativeImageReclaimPortV1:()=>{detached++;return{};},reclaimNativeImageV1:async()=>{detached++;return{beforeBytes:0,afterBytes:0,settled:false};},
+   kickRepositoryImageOnlineV1:async()=>{kicks++;return undefined;},
+  };
+  const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts",import.meta.url),["reclaimImageIfQuiescentV1"],ports).reclaimImageIfQuiescentV1;
+  expect(readImageReclaimReceiptV1(await run({},{signal:stop.signal},"graph",undefined,recovery),"graph")).toEqual({kind:"skipped",reason:"serving-store"});
+  expect([kicks,exclusive,detached]).toEqual([1,0,0]);
+ }
+ expect(IMAGE_SLACK_V1.servingProfiles).toEqual(["graph"]);
+});
+test("the warden counts the retained graph generations as a derivable writer that no collector removes",()=>{
+ const writer=diskRecoverySchema.definitions.Writers.const.find(row=>row.id==="graph-serving-copy");
+ expect(writer).toMatchObject({class:"derivable",relief:"none",collector:"manual",root:"{workspace}/.cache/b/g/serving"});
+ expect(writer!.bound.en).toContain("512 MiB");
+ expect(writer!.bound.de).toContain("512 MiB");
+ expect(diskRecoverySchema.definitions.Writers.const.filter(row=>row.root.startsWith(writer!.root)||writer!.root.startsWith(row.root)&&row.id!==writer!.id&&row.collector!=="image-reset").map(row=>row.id)).toEqual(["graph-serving-copy"]);
+});
+test("the regrow never retires or grows the serving graph image but still finishes an interrupted retirement",async()=>{
+ const stop=new AbortController();
+ for(const pending of [false,true]){
+  let touched=0;
+  const touch=async()=>{touched++;return{retiredImages:1};};
+  const ports={
+   process:{platform:"darwin"},imageSlack:IMAGE_SLACK_V1,requireIssuedResourceControlInvocationV1:()=>undefined,checkResourceLeaseControl:()=>stop.signal.throwIfAborted(),
+   callerOriginalRootV1:()=>"/repo",requireNativeStorageRootCapabilityV1:(root:string)=>({root}),repositoryCacheBudgetV1:()=>({partitions:{graph:{directory:"/cache/g",capacityBytes:1}}}),
+   nativeRecomputableRetirementPendingV1:()=>pending?{}:undefined,resetRepositoryCacheNamespaceV1:touch,resetInactiveRepositoryCacheNamespaceV1:touch,growElasticImageInPlaceV1:touch,
+   acquireResourceLease:touch,acquireQueuedResourceLease:touch,repositoryPartitionRegrowDueV1:()=>true,repositoryPartitionGrowthRecordV1:()=>undefined,nativeImageRootV1:()=>"/cache/g/m",
+   nativeRecomputableRetirementVerdictAtV1:()=>({}),planElasticRegrowV1:()=>"reset",nativeImageLinkedV1:()=>false,randomBytes:()=>Buffer.alloc(12),repositoryLeaseDirectoryV1:()=>"/leases",
+  };
+  const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts",import.meta.url),["regrowElasticImageOutcomeV1"],ports).regrowElasticImageOutcomeV1;
+  const outcome=await run({},{signal:stop.signal},"graph",true);
+  if(pending)expect(outcome).not.toBe("skipped");
+  else{expect(outcome).toBe("skipped");expect(touched).toBe(0);}
+ }
+});
+test("the collector never reclaims or retires the serving graph image, mounted or not, however high the pressure",async()=>{
+ for(const mounted of [true,false]){
+  const calls:string[]=[];
+  const result=await collectImageSlackV1({rows:[{...row("graph",60,10,mounted),device:4}],targetFreeBytes:100*GIB,freeBytes:()=>GIB,language:"en",pressureDevice:4,
+   reclaim:async(id)=>{calls.push("reclaim:"+id);return{kind:"skipped",reason:"serving-store"};},retire:async(id)=>{calls.push("retire:"+id);return{kind:"retired"};}});
+  expect(calls.filter(call=>call.startsWith("retire"))).toEqual([]);
+  expect(result.retired).toEqual([]);
+  expect(decideImageSlackV1([row("graph",60,10,mounted)],100*GIB)).toEqual([expect.objectContaining({id:"graph",action:"skip",reason:"serving"})]);
+ }
 });
 test("the pressured planner and non-waiting executor agree on current mounted slack",async()=>{
  using oracle=new Database(":memory:");
@@ -143,8 +197,8 @@ test("when the reclaim cannot help, an elastic image is retired next, an inelast
  const result=await collectImageSlackV1({rows,targetFreeBytes:999*GIB,freeBytes:()=>free,language:"both",report:line=>lines.push(line),
   reclaim:async id=>{calls.push("reclaim "+id);return answers[id]!;},
   retire:async id=>{calls.push("retire "+id);free+=id==="rust"?12*GIB:7*GIB;return{kind:"retired"} as ImageOutcomeV1;}});
- expect(calls).toEqual(["reclaim rust","retire rust","reclaim dependencies","reclaim graph","retire graph"]);
- expect(result.retired).toEqual(["rust","graph"]);expect(result.reclaimed).toEqual([]);
+ expect(calls).toEqual(["reclaim rust","retire rust","reclaim dependencies","reclaim graph"]);
+ expect(result.retired).toEqual(["rust"]);expect(result.reclaimed).toEqual([]);
  const missed=lines.find(line=>line.includes("dependencies"))!.split(" / ");
  expect(missed[0]).toContain("retirement is pending");expect(missed[1]).toContain("steht aus");
  expect(lines.some(line=>line.includes("hdiutil busy"))).toBe(true);
@@ -184,7 +238,7 @@ test("detached nomination is bounded to eligible registered backing files on the
  for(const device of [undefined,4,9]){
   const calls:string[]=[];
   await collectImageSlackV1({rows:incoming,targetFreeBytes:GIB,pressureDevice:device,freeBytes:()=>0,language:"both",reclaim:async id=>{calls.push("reclaim "+id);return{kind:"skipped",reason:"not-due"};},retire:async id=>{calls.push("inspect "+id);return{kind:"skipped"};}});
-  expect(calls).toEqual(device===undefined?["reclaim tools"]:device===4?["inspect rust"]:["reclaim tools","inspect graph"]);
+  expect(calls).toEqual(device===undefined?["reclaim tools"]:device===4?["inspect rust"]:["reclaim tools"]);
  }
 });
 

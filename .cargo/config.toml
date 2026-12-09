@@ -71,6 +71,13 @@ SEMIO_BUILD_MODE = { value = "prototype", force = false }
 # 🧯️ rustc writes internal-compiler-error dumps into its working directory, which is the shared replica root; route them into the local cache instead.
 RUSTC_ICE = { value = ".cache/rustc-ice", relative = true }
 
+# 🪶️ Workspace crates keep line tables (file:line backtraces); third-party crates carry no debug info. Full DWARF made single debug rlibs exceed 600 MiB and filled the shared rust cache image.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 # 🪟️ Compile the five BIM window owners within the library worker's memory grant.
 [profile.dev.package.semio-s-artifact-bim-model-window-plan]
 opt-level = 1
@@ -163,4 +170,18 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.semio-plugin-host-poll]
+opt-level = 3
+
+# 🔐️ The digest of every observation (sealed drift, key samples) is a hot loop: keep it optimised in debug builds so `repo fleet status` stays interactive.
+[profile.dev.package.semio-framework-hash]
+opt-level = 3
+
+# 🔐️ The JSON reader and writer sit on every observation path of `repo fleet status` (facts in, report out); keep them optimised in debug builds.
+[profile.dev.package.serde_json]
+opt-level = 3
+
+[profile.dev.package.serde]
+opt-level = 3
+
+[profile.dev.package.semio-framework-io-ordered-json]
 opt-level = 3

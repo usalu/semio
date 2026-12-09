@@ -259,7 +259,7 @@ describe("🧊️ volume schema and rules", () => {
     const pose = sample.poses[0]!.id;
     const state = evaluate(sample, { kind: "pose", pose }, { kind: "scale", scale: { denominator: 100 } });
     expect(depict(state, defaultDepictionOptions("realistic", "dark-line", "en", 100, "axonometric")).metadata.viewpoint).toBe("axonometric");
-    expect(parseArguments(["--style", "realistic", "--asset", sample.id, "--pose", pose, "--view", "dark-line", "--scale", "100", "--format", "svg", "--viewpoint", "axonometric", "--lang", "en", "--out", "out"]).viewpoint).toBe("axonometric");
+    expect(parseArguments(["--style", "realistic", "--asset", sample.id, "--pose", pose, "--view", "dark-line", "--scale", "100", "--format", "svg", "--viewpoint", "axonometric", "--language", "en", "--out", "out"]).viewpoint).toBe("axonometric");
   });
 
   it("names a coordinate that is not finite", () => {

@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+import {rasterAxWitness} from "./wgpu-raster-ax-witness-2026-12-09";
+const validate=new Ajv().compile({type:"object",required:["schema","id","title","layers"],properties:{schema:{const:"raster.document"},id:{type:"string"},title:{type:"string"},layers:{type:"array",items:{type:"object",required:["kind","id"],properties:{kind:{type:"string"},id:{type:"string"}}}}}});
+const first={kind:"pixel",id:"backdrop",name:"Quote \"} and slash \\\ true",transform:{x:0,y:0},imageKey:"semio-emblem"};
+const full={schema:"raster.document",id:"semio-demo",title:"Semio Raster Demo",layers:[first,{kind:"adjustment",id:"brighten",name:"x".repeat(800)}]};
+const text=JSON.stringify(full),boundary=text.indexOf("},{\"kind\":\"adjustment\"")+1,prefix=text.slice(0,512);
+assert(boundary>0&&boundary<512&&prefix.length===512);assert.deepEqual(rasterAxWitness(text),full);
+const witness=rasterAxWitness(prefix);assert(validate(witness),JSON.stringify(validate.errors));assert.equal(witness.id,full.id);assert.deepEqual(witness.layers,[first]);assert.equal(witness.truncated,true);
+assert.equal(rasterAxWitness(text.slice(0,boundary-1)),null);assert.equal(rasterAxWitness(text.slice(0,boundary)+"garbage"),null);assert.equal(rasterAxWitness(prefix.replace("raster.document","other.document")),null);assert.equal(rasterAxWitness(prefix.replace("\"kind\":\"pixel\"","\"kind\":9")),null);
+const emblem={schema:"raster.document",id:"emblem-study",title:"Emblem Study",layers:[{kind:"pixel",id:"emblem",imageKey:"semio-emblem"},{kind:"note",id:"extra",name:"z".repeat(800)}]};const ew=rasterAxWitness(JSON.stringify(emblem).slice(0,512));assert(validate(ew));assert.equal(ew.id,"emblem-study");assert.equal(ew.layers[0].imageKey,"semio-emblem");
+const evil={...full,layers:[{kind:"pixel",id:"not-backdrop",name:"has imageKey text"},{kind:"pixel",id:"backdrop",imageKey:"wrong",name:"y".repeat(800)}]};const e=rasterAxWitness(JSON.stringify(evil).slice(0,512));assert.equal(e.layers.length,1);assert.equal(e.layers[0].id,"not-backdrop");assert.equal(e.layers[0].imageKey,undefined);
+const log=await Bun.file(".cache/f/runs/20261209T195125898Z-63851-ttmdn5/output.log").text();const line=log.split("\n").find(x=>x.startsWith("WGPU_TEST_FAILURE "));assert(line);const err=JSON.parse(line.slice("WGPU_TEST_FAILURE ".length)).error;const snapshot=JSON.parse(err.slice(err.indexOf("{")));
+const captured=snapshot.accessibility.windows.filter((x:any)=>x.windowId.startsWith("raster-"));assert.equal(captured.length,2);for(const w of captured){const i=w.nodes.findIndex((n:any)=>n.key==="framework.scene.paint2d.documentSync"),node=w.nodes[i+1];assert.equal(node.label.length,512);const a=rasterAxWitness(node.label);assert(validate(a),JSON.stringify(validate.errors));assert.equal(a.id,"semio-demo");assert.equal(a.layers[0].id,"backdrop");assert.equal(a.layers[0].imageKey,"semio-emblem");}
+console.log("AX_WITNESS_CHECK",JSON.stringify({synthetic:true,malformed:true,independentAjv:true,capturedWindows:2}));

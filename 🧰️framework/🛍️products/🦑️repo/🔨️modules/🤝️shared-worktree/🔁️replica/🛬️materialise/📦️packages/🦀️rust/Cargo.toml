@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-apply"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The apply side of the shared worktree replica: disk guard, three-way merge, staged puts, index lock reclaimer and blob wants"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-apply"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -1,0 +1,81 @@
+{
+  "transitions": [
+    {
+      "id": "descendant",
+      "window": "emphasized",
+      "navbar": "emphasized",
+      "footer": "emphasized",
+      "staleHover": false
+    },
+    {
+      "id": "sibling",
+      "window": "emphasized",
+      "navbar": "emphasized",
+      "footer": "emphasized",
+      "staleHover": false
+    },
+    {
+      "id": "navbar",
+      "window": "normal",
+      "navbar": "emphasized",
+      "footer": "normal",
+      "staleHover": false
+    },
+    {
+      "id": "footer",
+      "window": "normal",
+      "navbar": "normal",
+      "footer": "emphasized",
+      "staleHover": false
+    },
+    {
+      "id": "empty-body",
+      "window": "emphasized",
+      "navbar": null,
+      "footer": null,
+      "staleHover": false
+    },
+    {
+      "id": "focus-lost",
+      "window": "normal",
+      "navbar": null,
+      "footer": null,
+      "staleHover": false
+    },
+    {
+      "id": "reparented",
+      "window": "emphasized",
+      "navbar": null,
+      "footer": null,
+      "staleHover": false
+    },
+    {
+      "id": "removed",
+      "window": "emphasized",
+      "navbar": null,
+      "footer": null,
+      "staleHover": false
+    },
+    {
+      "id": "overlay",
+      "window": "normal",
+      "navbar": null,
+      "footer": null,
+      "staleHover": false
+    },
+    {
+      "id": "overlay-closed",
+      "window": "normal",
+      "navbar": null,
+      "footer": null,
+      "staleHover": false
+    },
+    {
+      "id": "hidden",
+      "window": null,
+      "navbar": null,
+      "footer": null,
+      "staleHover": false
+    }
+  ]
+}

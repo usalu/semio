@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "description": "Vectors of the root hygiene law: the entries found at a root and the entries a correct check reports, sorted.",
+  "cases": [
+    {
+      "name": "only allowed and machine state entries",
+      "entries": [
+        "Cargo.toml",
+        "🧰️framework",
+        ".git",
+        ".cache",
+        "node_modules",
+        ".DS_Store",
+        ".65f3869"
+      ],
+      "breaches": []
+    },
+    {
+      "name": "command flags taken for directories",
+      "entries": [
+        "--print",
+        "-vV",
+        "Cargo.toml"
+      ],
+      "breaches": [
+        "--print",
+        "-vV"
+      ]
+    },
+    {
+      "name": "an undefined path segment and shell redirects",
+      "entries": [
+        "undefined",
+        "err.txt",
+        "fleet.err",
+        "tree",
+        ","
+      ],
+      "breaches": [
+        ",",
+        "err.txt",
+        "fleet.err",
+        "tree",
+        "undefined"
+      ]
+    },
+    {
+      "name": "directories made against the working directory",
+      "entries": [
+        "fl",
+        "native",
+        "units",
+        "holder",
+        "workspace",
+        "rel",
+        "T"
+      ],
+      "breaches": [
+        "T",
+        "fl",
+        "holder",
+        "native",
+        "rel",
+        "units",
+        "workspace"
+      ]
+    },
+    {
+      "name": "a compiler dump",
+      "entries": [
+        "crate.long-type-14902787590414333937.txt"
+      ],
+      "breaches": [
+        "crate.long-type-14902787590414333937.txt"
+      ]
+    },
+    {
+      "name": "a hex name outside the machine state pattern",
+      "entries": [
+        ".abc",
+        ".0123456789abcdef0",
+        ".65f3869"
+      ],
+      "breaches": [
+        ".0123456789abcdef0",
+        ".abc"
+      ]
+    },
+    {
+      "name": "a decomposed name is the same entry",
+      "entries": [
+        "♻️mit-bestand"
+      ],
+      "breaches": []
+    },
+    {
+      "name": "an empty root",
+      "entries": [],
+      "breaches": []
+    }
+  ]
+}

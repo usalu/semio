@@ -50,8 +50,7 @@ pub struct Reshape {
 
 //#region 🔖️Picking
 fn element_at(ctx: &ToolContext<'_>, pointer: &Pointer) -> Option<String> {
-    let linework = ctx.storey().and_then(|storey| ctx.inference.plan_linework.get(storey))?;
-    semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, (pointer.at[0], pointer.at[1]), pointer.tolerance * PICK_PIXELS)
+    ctx.pick_element(pointer.at, pointer.tolerance * PICK_PIXELS)
 }
 
 fn ring_holds(ring: &[P], p: P) -> bool {

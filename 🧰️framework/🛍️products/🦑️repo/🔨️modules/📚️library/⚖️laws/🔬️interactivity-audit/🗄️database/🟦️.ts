@@ -159,18 +159,18 @@ export function interactivityStoreSyncFailures(source: string): string[] {
   return failures;
 }
 
-export function interactivityDbIoFailures(storageSource: string, sqliteSource: string, engineSource: string, faultStorageSource: string, hubSource: string): string[] {
+export function interactivityDbIoFailures(storageSource: string, logSource: string, engineSource: string, faultStorageSource: string, hubSource: string): string[] {
   const storage = interactivityProductionSource(storageSource);
-  const sqlite = interactivityProductionSource(sqliteSource);
+  const log = interactivityProductionSource(logSource);
   const engine = interactivityProductionSource(engineSource);
   const faultStorage = interactivityProductionSource(faultStorageSource);
   const hub = interactivityProductionSource(hubSource);
   const failures: string[] = [];
   for (const forbidden of ["run_blocking_op", "DbIoRequest", "DbIoAdmission", "DbIoState<", "DbIoOperationKind", "DbIoPages::try_new", "DbIoPages::try_range", "into_owner(self) -> Vec<u8>", "into_vec(self)", "open_inline", "runtime.block_on", "tokio::spawn", "thread::spawn"])
-    if (storage.includes(forbidden) || sqlite.includes(forbidden)) failures.push(`live DB I/O source retains forbidden raw/generic authority: ${forbidden}`);
+    if (storage.includes(forbidden) || log.includes(forbidden)) failures.push(`live DB I/O source retains forbidden raw/generic authority: ${forbidden}`);
   for (const forbidden of ["struct MemWalSegment { bytes: Vec<u8>", "segment.bytes.extend_from_slice(fragment)"])
     if (storage.includes(forbidden)) failures.push(`memory DB I/O retains a whole raw WAL byte owner: ${forbidden}`);
-  if (/async fn (?:append|write_generation|put|cas_root|write_run)\([^)]*(?:&\[u8\]|Vec<u8>)/.test(storage) || /async fn (?:append|write_generation|put|cas_root|write_run)\([^)]*(?:&\[u8\]|Vec<u8>)/.test(sqlite)) failures.push("DB write facade accepts caller-thread byte copies instead of exact pages");
+  if (/async fn (?:append|write_generation|put|cas_root|write_run)\([^)]*(?:&\[u8\]|Vec<u8>)/.test(storage) || /async fn (?:append|write_generation|put|cas_root|write_run)\([^)]*(?:&\[u8\]|Vec<u8>)/.test(log)) failures.push("DB write facade accepts caller-thread byte copies instead of exact pages");
   for (const required of [
     "static DB_IO_PAGE_BACKINGS",
     "pub struct DbIoPageWriter",
@@ -238,21 +238,21 @@ export function interactivityDbIoFailures(storageSource: string, sqliteSource: s
   for (const required of ["struct MemoryDbIoExecutor", "impl DbIoTaskExecutor for MemoryDbIoExecutor", "enum MemoryDbIoCursor", "MemoryDbIoCursor::WalRead", "MemoryDbIoCursor::PageCopy", "MemoryDbIoCursor::List", "MemoryDbIoCursor::PayloadHash", "pub struct MemoryStorage", "memory_execute(self.pool.as_ref(), DbIoTask::", "register_db_io_backend(DbIoBackendKind::Memory", "pool.try_submit(Lane::Io, job)"])
     if (!storage.includes(required)) failures.push(`memory typed page cursor missing: ${required}`);
   for (const required of [
-    "struct SqliteDbIoExecutor",
-    "impl DbIoTaskExecutor for SqliteDbIoExecutor",
-    "CREATE TABLE IF NOT EXISTS db_io_stage",
+    "struct LogDbIoExecutor",
+    "impl DbIoTaskExecutor for LogDbIoExecutor",
+    "stages: Mutex<HashMap<u64, Stage>>",
     "fn write_stage_step",
     "fn read_stage_step",
     "fn payload_stage_step",
-    "DELETE FROM db_io_stage WHERE operation",
-  ]) if (!sqlite.includes(required)) failures.push(`SQLite typed staged cursor missing: ${required}`);
+    "fn take_stage",
+  ]) if (!log.includes(required)) failures.push(`log typed staged cursor missing: ${required}`);
   if (engine.includes("DbIoPages::try_new") || engine.includes("DbIoPages::try_range")) failures.push("DB engine retains a raw page-owner constructor");
   if (engine.includes("pool: Option<Arc<WorkerPool>>") || engine.includes("None => job()") || engine.includes(".with_pool(")) failures.push("DB engine retains an optional/default pool path");
   if (faultStorage.includes("WorkerPool::new(")) failures.push("DB fault testing creates a subsystem WorkerPool instead of accepting the harness authority");
   if (hub) {
     const connectDb = hub.slice(hub.indexOf("async fn connect_db"), hub.indexOf("async fn connect_directory"));
     const mainSetup = hub.slice(hub.indexOf("async fn main"), hub.indexOf("let db = connect_db"));
-    if (!connectDb.includes("Database::open_at(pool, &root, profile).await") || !connectDb.includes("SqliteStorage::open(pool.clone()") || /std::fs::|rusqlite::|create_dir_all/.test(connectDb) || /std::fs::|rusqlite::|create_dir_all/.test(mainSetup)) failures.push("Hub DB setup performs synchronous filesystem/SQLite work before typed pooled open");
+    if (!connectDb.includes("Database::open_at(pool, &root, profile).await") || !connectDb.includes("LogStorage::open(pool.clone()") || /std::fs::|rusqlite::|create_dir_all/.test(connectDb) || /std::fs::|rusqlite::|create_dir_all/.test(mainSetup)) failures.push("Hub DB setup performs synchronous filesystem/SQLite work before typed pooled open");
   }
   for (const fixture of [
     "db_io_fixed_page_max_plus_one_and_zero_are_exact",
@@ -265,7 +265,7 @@ export function interactivityDbIoFailures(storageSource: string, sqliteSource: s
     "db_io_lost_page_handle_resumes_the_same_retirement_cursor",
   ]) if (!storageSource.includes(fixture)) failures.push(`DB retained-page fixture missing: ${fixture}`);
   for (const fixture of ["typed_lane_is_lossless_at_page_boundary_and_zero", "typed_list_and_catalog_cas_are_stable"])
-    if (!sqliteSource.includes(fixture)) failures.push(`SQLite typed-I/O fixture missing: ${fixture}`);
+    if (!logSource.includes(fixture)) failures.push(`log typed-I/O fixture missing: ${fixture}`);
   return failures;
 }
 

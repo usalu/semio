@@ -1753,7 +1753,7 @@
       "executor": "repo:script",
       "cache": true,
       "options": {
-        "command": "repo ./📜️script.ts agents check"
+        "command": "repo agents check"
       },
       "outputs": [],
       "inputs": [
@@ -1767,7 +1767,7 @@
       "executor": "repo:script",
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts agents write"
+        "command": "repo agents write"
       },
       "metadata": {
         "semio": {
@@ -1786,7 +1786,7 @@
       "executor": "repo:script",
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts setup"
+        "command": "repo setup"
       },
       "outputs": [],
       "dependsOn": [
@@ -1807,6 +1807,9 @@
       ],
       "metadata": {
         "semio": {
+          "buildMode": {
+            "fixed": "release"
+          },
           "cache": {
             "version": 1,
             "class": "side-effecting",
@@ -1890,7 +1893,7 @@
         }
       ],
       "options": {
-        "command": "repo ./📜️script.ts lint",
+        "command": "repo lint",
         "forwardAllArgs": true
       },
       "cache": true,
@@ -1911,7 +1914,7 @@
         }
       ],
       "options": {
-        "command": "repo ./📜️script.ts lint repo"
+        "command": "repo lint repo"
       },
       "cache": true,
       "outputs": [],
@@ -1923,7 +1926,7 @@
       "executor": "repo:script",
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts format"
+        "command": "repo format"
       },
       "metadata": {
         "semio": {
@@ -1994,7 +1997,7 @@
       "dependsOn": [],
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts clean test",
+        "command": "repo clean test",
         "forwardAllArgs": true
       },
       "metadata": {
@@ -2015,7 +2018,7 @@
       "dependsOn": [],
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts clean coverage",
+        "command": "repo clean coverage",
         "forwardAllArgs": true
       },
       "metadata": {
@@ -2036,7 +2039,7 @@
       "dependsOn": [],
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts clean marker-only-folders",
+        "command": "repo clean marker-only-folders",
         "forwardAllArgs": true
       },
       "metadata": {
@@ -2057,7 +2060,7 @@
       "dependsOn": [],
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts clean taxonomy inventory",
+        "command": "repo clean taxonomy inventory",
         "forwardAllArgs": true
       },
       "metadata": {
@@ -2078,7 +2081,7 @@
       "dependsOn": [],
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts clean taxonomy plan",
+        "command": "repo clean taxonomy plan",
         "forwardAllArgs": true
       },
       "metadata": {
@@ -2099,7 +2102,7 @@
       "dependsOn": [],
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts clean taxonomy apply",
+        "command": "repo clean taxonomy apply",
         "forwardAllArgs": true
       },
       "metadata": {
@@ -2120,7 +2123,7 @@
       "dependsOn": [],
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts clean taxonomy verify",
+        "command": "repo clean taxonomy verify",
         "forwardAllArgs": true
       },
       "metadata": {
@@ -2141,7 +2144,7 @@
       "dependsOn": [],
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts new mutation",
+        "command": "repo new mutation",
         "forwardAllArgs": true
       },
       "metadata": {
@@ -2420,7 +2423,7 @@
         }
       },
       "options": {
-        "command": "repo ./📜️script.ts release",
+        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/📜️script.ts release",
         "forwardAllArgs": false
       },
       "cache": false,
@@ -2462,7 +2465,7 @@
       "executor": "repo:script",
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts publish",
+        "command": "repo publish",
         "forwardAllArgs": true
       },
       "metadata": {
@@ -2776,7 +2779,7 @@
       "cache": false,
       "outputs": [],
       "options": {
-        "command": "repo ./📜️script.ts setup git"
+        "command": "repo setup git"
       },
       "metadata": {
         "semio": {
@@ -2796,7 +2799,7 @@
       "cache": false,
       "outputs": [],
       "options": {
-        "command": "repo ./📜️script.ts setup native"
+        "command": "repo setup native"
       },
       "metadata": {
         "semio": {
@@ -2993,7 +2996,7 @@
       "executor": "repo:script",
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts setup devcontainer start"
+        "command": "repo setup devcontainer start"
       },
       "metadata": {
         "semio": {
@@ -3012,7 +3015,7 @@
       "executor": "repo:script",
       "cache": false,
       "options": {
-        "command": "repo ./📜️script.ts setup devcontainer attach"
+        "command": "repo setup devcontainer attach"
       },
       "metadata": {
         "semio": {

@@ -101,19 +101,22 @@
 
     #[test]
     fn shared_framework_job_is_cancellable_resumable_and_boundedly_closeable() {
+        use semio_plugin_job::reserved_jobs::FrameworkSetSelectionModeJob;
         let policy=semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
         let mut before=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(7),policy.preparation,||Some(0),u64::MAX,4096);
+        let mut before_origin=semio_framework_job::OriginalJobReturnOrigin::empty();
         before.cancel().cancel_now();
         let mut cancelled_before=FrameworkSetSelectionModeJob::new(vec![1;8193],1);
-        assert!(matches!(before.turn(policy.maintenance,|cx|Ok(semio_plugin_testing_laws::artifact_app_laws::fixture_step(&mut cancelled_before,cx))).unwrap(),semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Cancelled));
-        semio_framework_job::InteractiveJob::begin_close(&mut cancelled_before);drive_job_close(&mut cancelled_before,&mut before);before.retire(policy.close);
+        assert!(matches!(before.turn(policy.maintenance,|cx|Ok(job_origin_step(&mut cancelled_before,&mut before_origin,cx))).unwrap(),artifact_app_laws::FixtureStepOutcome::Cancelled));
+        semio_framework_job::InteractiveJob::begin_close(&mut cancelled_before);drive_job_close(&mut cancelled_before,&mut before);before.turn(policy.close,|cx|{close_job_origin(&mut before_origin,cx);Ok(())}).unwrap();before.retire(policy.close);
 
+        let mut after_origin=semio_framework_job::OriginalJobReturnOrigin::empty();
         let mut after=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(7),policy.preparation,||Some(0),u64::MAX,4096);
         let mut cancelled_after=FrameworkSetSelectionModeJob::new(vec![1;8193],1);
-        assert!(matches!(after.turn(policy.maintenance,|cx|Ok(semio_plugin_testing_laws::artifact_app_laws::fixture_step(&mut cancelled_after,cx))).unwrap(),semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Preview(_)));
+        assert!(matches!(after.turn(policy.maintenance,|cx|Ok(job_origin_step(&mut cancelled_after,&mut after_origin,cx))).unwrap(),artifact_app_laws::FixtureStepOutcome::Preview(_)));
         after.cancel().cancel_now();
-        assert!(matches!(after.turn(policy.maintenance,|cx|Ok(semio_plugin_testing_laws::artifact_app_laws::fixture_step(&mut cancelled_after,cx))).unwrap(),semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Cancelled));
-        semio_framework_job::InteractiveJob::begin_close(&mut cancelled_after);drive_job_close(&mut cancelled_after,&mut after);after.retire(policy.close);
+        assert!(matches!(after.turn(policy.maintenance,|cx|Ok(job_origin_step(&mut cancelled_after,&mut after_origin,cx))).unwrap(),artifact_app_laws::FixtureStepOutcome::Cancelled));
+        semio_framework_job::InteractiveJob::begin_close(&mut cancelled_after);drive_job_close(&mut cancelled_after,&mut after);after.turn(policy.close,|cx|{close_job_origin(&mut after_origin,cx);Ok(())}).unwrap();after.retire(policy.close);
 
         let operation=semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(),semio_framework_job::RevisionId(11),semio_framework_job::Generation(3),29);
         let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation,operation.generation,policy.preparation,||Some(0),u64::MAX,4096);
@@ -189,23 +192,35 @@
     }
 
     #[test]
-
     fn retained_rejected_completion_closes_original_artifact_and_ephemeral_owners(){
-
-        crate::retained_command::test_rejected_completion_close::<TestApp>(|row|{
-
-            let mut emit=Emit::default();
-
-            let mut ephemeral=EphemeralEmit::default();
-
-            for revision in 0..row["artifactMutations"].as_u64().unwrap(){emit.artifact_mutations.push(TestMutation::SetCount(SetCount{value:revision as _}));}
-
-            for revision in 0..row["presenceMutations"].as_u64().unwrap(){ephemeral.presence.push(ChangePublicationPresence{revision}.into());}
-
-            for revision in 0..row["transientMutations"].as_u64().unwrap(){ephemeral.transient.push(ChangePublicationTransient{revision}.into());}
-
-            (emit,ephemeral)
-
-        });
-
+        use semio_plugin_decl_app::tool_contract::ArtifactToolCompletionRejection;
+        use semio_plugin_testing_fixtures_publication::publication_fixture::presence::mutations::ChangePublicationPresence;
+        use semio_plugin_testing_fixtures_publication::publication_fixture::transient::mutations::ChangePublicationTransient;
+        let fixture:Value=serde_json::from_str(include_str!("../../../🧵️retained-command/🧪️tests/🧫️fixtures/♻️completion-rejection.json")).expect("completion rejection fixture");
+        let body=fixture["maximumCopyBytes"].as_u64().unwrap() as usize;
+        let mut bank=funded_bank();
+        for row in fixture["cases"].as_array().unwrap(){
+            for mode in fixture["modes"].as_array().unwrap(){
+                let mut emit=Emit::default();
+                let mut ephemeral=EphemeralEmit::<TestApp>::default();
+                for revision in 0..row["artifactMutations"].as_u64().unwrap(){emit.artifact_mutations.push(TestMutation::SetCount(SetCount{value:revision as _}));}
+                for revision in 0..row["presenceMutations"].as_u64().unwrap(){ephemeral.presence.push(ChangePublicationPresence{revision}.into());}
+                for revision in 0..row["transientMutations"].as_u64().unwrap(){ephemeral.transient.push(ChangePublicationTransient{revision}.into());}
+                let fault=Fault::new(FaultOrigin::Plugin,FaultCode::new("retained.completion.rejected"),mode.as_str().unwrap());
+                let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::retain(ArtifactToolCompletionRejection::<TestApp>{emit:Ok(emit),ephemeral,fault});
+                let demand=owner.selected_demand(body).expect("quoted rejection demand");
+                let funded=semio_framework_value_testing_admission::demand_grant(demand);
+                let starved=semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:0,..funded};
+                if !owner.terminal_is_empty(){
+                    bank.run(starved,1<<20,|effect|owner.step(body,effect));bank.take_admitted();
+                    assert_eq!(!owner.terminal_is_empty(),row["zeroGrantPreservesOwner"].as_bool().unwrap(),"{} {mode}",row["id"]);
+                }
+                for _ in 0..65_536{
+                    if owner.terminal_is_empty(){break}
+                    let grant=semio_framework_value_testing_admission::demand_grant(owner.selected_demand(body).expect("quoted rejection demand"));
+                    bank.run(grant,1<<20,|effect|owner.step(body,effect));bank.take_admitted();
+                }
+                assert_eq!(owner.terminal_is_empty(),row["terminal"].as_bool().unwrap(),"{} {mode}",row["id"]);
+            }
+        }
     }

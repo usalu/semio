@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 import{appendFileSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{basename,dirname,join}from"node:path";
 import{processPidExistsV1}from"../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -75,7 +76,7 @@ export interface CounterLedgerV1{
 /** 📒️ Opens the ledger at `path` (a missing or broken file is an empty ledger), counts the open as a restart and writes the file at once, then again at most every `flushMilliseconds` while a count changed; `bind` names where the counts of this run are read from. The cumulative count never falls below the ledger, whatever the run reports. Never throws: a file that cannot be written costs the persistence and nothing else.
  * @see ./🧪️tests/🟦️.ts */
 export function openCounterLedgerV1(input:Readonly<{path:string;name:string;now?:()=>number;flushMilliseconds?:number}>):CounterLedgerV1{
- if(!NAME.test(input.name))throw Error("Counter ledger name required");
+ if(!NAME.test(input.name))throw refuseBuildV1("invalid","counter-ledger.counter-ledger-name-required");
  const now=input.now??Date.now;
  let previous:CounterLedgerDocumentV1|undefined;
  try{previous=parseCounterLedgerV1(readFileSync(input.path,"utf8"));}catch{}

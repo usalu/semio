@@ -15,6 +15,7 @@ import admissionSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {RemoteExecutionNeedReportV1} from "./🧮️need/🟦️.ts";
 import {requireRemoteExecutionShapeV1,type RemoteExecutionConfinementV1,type RemoteExecutionNetworkV1,type RemoteExecutionRefusalV1,type RemoteExecutionSandboxV1} from "../🟦️.ts";
 import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧬️ The platform key of a machine: operating system, architecture and the build id of its Rust toolchain; units are shared and offloaded only between machines with an equal key. */
 export type RemoteExecutionPlatformIdentityV1=Readonly<{key:string;os:string;arch:string;toolchain:string|null;target:string|null}>;
@@ -198,7 +199,7 @@ export async function runRemoteExecutionReporterV1(options:Readonly<{scheduler:s
    const report=await options.report();
    await withDeadline(options.timeoutMilliseconds??5000,options.signal,async bounded=>{const response=await(options.fetch??fetch)(url,{method:"POST",signal:bounded,headers:{"content-type":"application/json",...options.token?{authorization:`Bearer ${options.token}`}:{}},body:JSON.stringify(report)});
    await response.body?.cancel();
-   if(!response.ok)throw Error(`Scheduler answered ${response.status}`);
+   if(!response.ok)throw refuseBuildV1("failed","remote-execution.scheduler-answered",{status:String(response.status)});
    });
 if(lastFailure!==""){lastFailure="";options.onEvent?.({stage:"sent",detail:"reachable again"});}
   }catch(error){

@@ -84,7 +84,7 @@ impl FsStorage {
 
     /// 📊️ This backend's writer admission line so far — how many acquisitions had to wait for a writer, how many
     /// waits were refused, and how many wait now.
-    pub(crate) fn writer_admission_census(&self) -> db_io_core::WalWriterAdmissionCensus {
+    pub fn writer_admission_census(&self) -> db_io_core::WalWriterAdmissionCensus {
         db_io_driver::admission_census(self.control)
     }
 

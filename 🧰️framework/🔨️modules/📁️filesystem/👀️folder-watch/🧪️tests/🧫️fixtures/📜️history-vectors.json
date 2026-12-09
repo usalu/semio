@@ -1,0 +1,56 @@
+{
+  "schema": "semio.folder-watch.history-vectors/1",
+  "$comment": "📜️ One history over a folder for every journal (FSEvents, USN, file journal): the steps, in order, and the changes a replay from the cursor taken before them must report. A change lists its path relative to the folder and, when stated, whether it is a folder and whether it appeared. Extra changes are allowed (a journal may report the parent folder), missing ones are not. The file journal is fed the same history as rows `kind, folder, path` (`a` appeared, `m` modified, `r` removed).",
+  "steps": [
+    {
+      "op": "write",
+      "path": "sub/seen.txt",
+      "row": [
+        "m",
+        "f"
+      ]
+    },
+    {
+      "op": "mkdir",
+      "path": "made",
+      "row": [
+        "a",
+        "d"
+      ]
+    },
+    {
+      "op": "write",
+      "path": "sub/gone.txt",
+      "row": [
+        "a",
+        "f"
+      ]
+    },
+    {
+      "op": "remove",
+      "path": "sub/gone.txt",
+      "row": [
+        "r",
+        "f"
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "path": "sub/seen.txt"
+    },
+    {
+      "path": "made",
+      "folder": true,
+      "appeared": true
+    },
+    {
+      "path": "sub/gone.txt"
+    }
+  ],
+  "escapes": [
+    {
+      "path": "odd\\name\twith tab"
+    }
+  ]
+}

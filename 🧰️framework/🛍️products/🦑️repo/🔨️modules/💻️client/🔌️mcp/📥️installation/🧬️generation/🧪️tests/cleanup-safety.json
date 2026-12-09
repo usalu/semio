@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "no-pointer-orphan",
+      "pointer": "absent",
+      "selectedReceipt": "absent",
+      "cleanup": "ok",
+      "orphanKept": false
+    },
+    {
+      "id": "unreadable-pointer",
+      "pointer": "malformed",
+      "selectedReceipt": "absent",
+      "cleanup": "refuse",
+      "orphanKept": true
+    },
+    {
+      "id": "missing-selected",
+      "pointer": "missing",
+      "selectedReceipt": "absent",
+      "cleanup": "refuse",
+      "orphanKept": true
+    },
+    {
+      "id": "unreadable-selected",
+      "pointer": "valid",
+      "selectedReceipt": "malformed",
+      "cleanup": "refuse",
+      "orphanKept": true
+    },
+    {
+      "id": "unreadable-dispatcher",
+      "pointer": "absent",
+      "selectedReceipt": "absent",
+      "dispatcher": true,
+      "cleanup": "ok",
+      "orphanKept": true
+    },
+    {
+      "id": "readable-selected",
+      "pointer": "valid",
+      "selectedReceipt": "valid",
+      "cleanup": "ok",
+      "orphanKept": false
+    }
+  ]
+}

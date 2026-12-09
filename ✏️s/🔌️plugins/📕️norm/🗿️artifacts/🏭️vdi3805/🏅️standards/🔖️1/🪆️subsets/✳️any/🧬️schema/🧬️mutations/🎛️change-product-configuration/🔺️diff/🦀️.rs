@@ -1,6 +1,5 @@
 //! 🔺️ `change-product-configuration` — sparse diff construction; missing id is
-//! `mutation.target-missing`. The derived
-//! `catalog.index` follows in `Vdi3805Diff::apply`.
+//! `mutation.target-missing`.
 
 use crate::change_product_configuration::ChangeProductConfiguration;
 use semio_s_artifact_norm_vdi3805_model::{sync_typed_attributes_into_records, CatalogueProduct, Vdi3805Snapshot};

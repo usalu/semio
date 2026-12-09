@@ -1,0 +1,92 @@
+{
+  "origin": "a",
+  "now": 1001,
+  "cases": [
+    {
+      "name": "file",
+      "row": {
+        "path": "src/a",
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "file",
+        "executable": true
+      },
+      "valid": true
+    },
+    {
+      "name": "link",
+      "row": {
+        "path": "src/l",
+        "base": null,
+        "kind": "link",
+        "target": "a"
+      },
+      "valid": true
+    },
+    {
+      "name": "none",
+      "row": {
+        "path": "src/n",
+        "base": null,
+        "kind": "none"
+      },
+      "valid": true
+    },
+    {
+      "name": "dotdot",
+      "row": {
+        "path": "../escape",
+        "base": null,
+        "kind": "none"
+      },
+      "valid": false
+    },
+    {
+      "name": "absolute",
+      "row": {
+        "path": "/escape",
+        "base": null,
+        "kind": "none"
+      },
+      "valid": false
+    },
+    {
+      "name": "bad-hash",
+      "row": {
+        "path": "x",
+        "base": "bad",
+        "kind": "file",
+        "executable": false
+      },
+      "valid": false
+    },
+    {
+      "name": "link-hash",
+      "row": {
+        "path": "x",
+        "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "link",
+        "target": "a"
+      },
+      "valid": false
+    },
+    {
+      "name": "missing-executable",
+      "row": {
+        "path": "x",
+        "base": null,
+        "kind": "file"
+      },
+      "valid": false
+    },
+    {
+      "name": "extra-key",
+      "row": {
+        "path": "x",
+        "base": null,
+        "kind": "none",
+        "extra": 1
+      },
+      "valid": false
+    }
+  ]
+}

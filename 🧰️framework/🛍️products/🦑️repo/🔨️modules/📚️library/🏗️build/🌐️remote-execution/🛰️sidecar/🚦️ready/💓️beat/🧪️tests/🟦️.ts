@@ -120,7 +120,7 @@ test("a busy child whose record stays silent for wedgedPublishMilliseconds while
  expect(oracle.length).toBe(wedgedPublishCases.length);
  const words={busy:["busy","beschäftigt"],wedged:["wedged","hängen"],hung:["stood still","stand"]} as const;
  wedgedPublishCases.forEach((row,index)=>{
-  const status={ready:row.ready,state:row.ready?"ready":"running",updatedMs:now-row.silentMs},result=readyRestartDecisionV1({watch:readySilenceChildWatchV1(),status,beat:beat({atMs:now-row.heartbeat,loopAgeMs:row.loop}),pid:42,nowMs:now,childStartedMs:now-row.age});
+  const status={ready:row.ready,state:row.ready?"ready":"running",updatedMs:now-row.silentMs},result=readyRestartDecisionV1({watch:readySilenceChildWatchV1(),status,beat:beat({atMs:now-row.heartbeat,loopAgeMs:row.loop}),pid:42,nowMs:now,childStartedMs:now-row.age,pressure:(row as {pressure?:boolean}).pressure===true});
   expect(oracle[index],JSON.stringify(row)).toEqual({action:row.action,notice:row.notice});
   expect(result.action,JSON.stringify(row)).toBe(row.action as never);
   if(row.notice!==null)for(const word of words[row.notice as keyof typeof words])expect(result.notice,JSON.stringify(row)).toContain(word);

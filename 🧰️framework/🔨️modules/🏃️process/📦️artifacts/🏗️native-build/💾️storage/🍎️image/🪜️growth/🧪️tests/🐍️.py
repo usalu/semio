@@ -5,6 +5,13 @@ CAPS={"darwin":32*GIB,"linux":128*GIB,"win32":64*GIB}
 MODES={"darwin":"detached","linux":"online","win32":"detached"}
 GROW_AT=85;KEEP=3*GIB;KEEP_MAX=8*GIB;INITIAL=64*(1<<20)
 FLOOR=4*GIB;PERCENTILE=9500;HEADROOM=50
+def scaled(rule,total):
+    return rule[2] if total is None else min(rule[2],max(rule[1],total*rule[0]//10000))
+HOST_FLOOR=(1000,16*GIB,96*GIB);IMAGE_MAXIMUM=(1200,4*GIB,128*GIB)
+def floor_of(rule):
+    return 0 if rule.get("volumeBytes") is None else scaled(HOST_FLOOR,rule["volumeBytes"])
+def volume_cap(rule):
+    return 1<<62 if rule.get("volumeBytes") is None else scaled(IMAGE_MAXIMUM,rule["volumeBytes"])
 def down(v):return v//GIB*GIB
 def want(rule,need):return max(GIB,-(-(need*(100+rule["headroomPercent"])//100)//GIB)*GIB)
 def plan(platform,rule,f):
@@ -13,14 +20,14 @@ def plan(platform,rule,f):
         t=f["capacityBytes"] if target is None else target
         return {"action":action,"mode":mode,"reason":reason,"targetBytes":t,"deltaBytes":t-f["capacityBytes"]}
     if mode=="unsupported":return out("refused","unsupported")
-    cap=down(min(CAPS[platform],rule.get("maximumImageBytes",1<<62)))
+    cap=down(min(CAPS[platform],rule.get("maximumImageBytes",1<<62),volume_cap(rule)))
     if f["capacityBytes"]>=cap:return out("none","at-cap")
     peak=max(f["usedBytes"],f.get("measuredBytes",0))
     if peak*100<f["capacityBytes"]*GROW_AT:return out("none","below-threshold")
     wanted=min(cap,want(rule,peak))
     if wanted<=f["capacityBytes"]:return out("none","enough")
     keep=min(KEEP_MAX,max(KEEP,f.get("hostKeepBytes",0)))
-    share=f["hostFreeBytes"]*rule["hostFreeReservePercent"]//100
+    share=max(0,f["hostFreeBytes"]-floor_of(rule))
     left=f["hostFreeBytes"]-keep-INITIAL
     allowed=down(max(0,min(share,left)))
     budget=down(max(0,f["budgetRoomBytes"])) if "budgetRoomBytes" in f else None

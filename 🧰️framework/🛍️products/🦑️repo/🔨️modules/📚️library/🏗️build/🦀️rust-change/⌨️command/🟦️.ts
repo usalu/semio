@@ -15,7 +15,7 @@ const rules=readRustPolicyV1();
 
 /** 🔭️ Runs `repo affected --dependents <crate|file> [--direct] [--limit N] [--json]` (also `repo fleet broken dependents ...`) and `repo fleet broken held`. A crate lists the crates that depend on it (distance, name, folder), its interface digest and whether it is shared; a file names the crate and, for each public name of the file, the direct dependents that mention it, so the blast radius of an edit shows before it is written. `held` lists the held and refused changes of the fleet with author, crate and the first crate that broke. Exit 0 answered, 1 unknown target or no machine, 2 usage. */
 export async function runRustChangeCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void,ports:RustChangeCommandPortsV1={}):Promise<number>{
- const language=resolveLanguageV1(["en","de"] as const,args,environment).language,rest=args.filter((argument,at,all)=>argument!=="--lang"&&!argument.startsWith("--lang=")&&all[at-1]!=="--lang");
+ const language=resolveLanguageV1(["en","de"] as const,args,environment).language,rest=args.filter((argument,at,all)=>argument!=="--language"&&!argument.startsWith("--language=")&&all[at-1]!=="--language");
  const text=(key:Parameters<typeof rustTextV1>[1],values:Record<string,string|number>={})=>rustTextV1(language,key,values);
  const json=rest.includes("--json"),direct=rest.includes("--direct"),limitAt=rest.indexOf("--limit"),limit=limitAt<0?rules.affected.maximumListed:Number(rest[limitAt+1]);
  const words=rest.filter((argument,at)=>!argument.startsWith("--")&&rest[at-1]!=="--limit"&&rest[at-1]!=="--dependents");

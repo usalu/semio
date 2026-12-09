@@ -23,7 +23,6 @@ fn root_add_section_uses_the_parent_window_path_for_all_seven_variants() {
     assert_eq!(parent, ROOT_SECTION_ID);
     for (open, expected) in [(false, 0), (true, rows as usize)] {
         let view = ViewModel { tree_windows: vec![
-            TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: SOURCE_ID.into(), open: Some(true), offset: 0, rows: 1 },
             TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: parent.into(), open: Some(true), offset: 0, rows: 33 },
             TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: [parent, section].join(TREE_WINDOW_PATH_SEPARATOR), open: Some(open), offset: 0, rows },
         ], tree_viewport_rows: Some(39), ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };

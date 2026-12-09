@@ -4,6 +4,7 @@
   "required": [
     "version",
     "owners",
+    "sharedTestSupport",
     "values",
     "custody",
     "dependencyCases"
@@ -12,6 +13,10 @@
   "properties": {
     "version": {
       "const": 1
+    },
+    "sharedTestSupport": {
+      "type": "array",
+      "items": { "type": "string" }
     },
     "owners": {
       "type": "array",

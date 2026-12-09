@@ -1,0 +1,85 @@
+{
+ "_comment": "Counters of hosts and the totals of machines for the memory safety of host admission (2026-12-06); the expected values come from the independent oracle 🐍️.py, never from the TypeScript implementation.",
+ "pressureCases": [
+  {
+   "name": "the panic snapshot of 2026-12-06 (free 3683 plus inactive 1738 pages, compressor 844372 pages of 16 KiB, 9523 MB of swap)",
+   "physicalMegabytes": 16384,
+   "counters": {
+    "availableBytes": 88817664,
+    "compressedBytes": 13834190848,
+    "swapUsedBytes": 9985589248
+   }
+  },
+  {
+   "name": "swap alone at 37 percent with 11 percent available is critical",
+   "physicalMegabytes": 16384,
+   "counters": {
+    "availableBytes": 1887436800,
+    "compressedBytes": 1048576000,
+    "swapUsedBytes": 6396313600
+   }
+  },
+  {
+   "name": "swap at 26 percent with 11 percent available is warn",
+   "physicalMegabytes": 16384,
+   "counters": {
+    "availableBytes": 1887436800,
+    "compressedBytes": 1048576000,
+    "swapUsedBytes": 4508876800
+   }
+  },
+  {
+   "name": "swap at 12 percent with 11 percent available is normal",
+   "physicalMegabytes": 16384,
+   "counters": {
+    "availableBytes": 1887436800,
+    "compressedBytes": 1048576000,
+    "swapUsedBytes": 2097152000
+   }
+  },
+  {
+   "name": "cold swap at 49 percent while 55 percent of the memory is available stays normal (idle pages of idle applications, nothing competes)",
+   "physicalMegabytes": 16384,
+   "counters": {
+    "availableBytes": 9437184000,
+    "compressedBytes": 1048576000,
+    "swapUsedBytes": 8388608000
+   }
+  },
+  {
+   "name": "compressed 33 plus swap 33 percent with 12 percent available is warn by their sum",
+   "physicalMegabytes": 16384,
+   "counters": {
+    "availableBytes": 2097152000,
+    "compressedBytes": 5662310400,
+    "swapUsedBytes": 5662310400
+   }
+  },
+  {
+   "name": "compressed 34 plus swap 34 percent with 12 percent available is warn, compressed 35 plus swap 34 percent is critical by swap and sum",
+   "physicalMegabytes": 16384,
+   "counters": {
+    "availableBytes": 2097152000,
+    "compressedBytes": 6029312000,
+    "swapUsedBytes": 5872025600
+   }
+  },
+  {
+   "name": "a 4 GB host with compressed 30 and swap 36 percent of its memory and 10 percent available",
+   "physicalMegabytes": 4096,
+   "counters": {
+    "availableBytes": 419430400,
+    "compressedBytes": 1288699904,
+    "swapUsedBytes": 1546649600
+   }
+  }
+ ],
+ "totals": [
+  4096,
+  8192,
+  16384,
+  32768,
+  65536,
+  131072
+ ]
+}

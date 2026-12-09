@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
 import { applyPatch } from "fast-json-patch";
 import { applyLayoutWindowConfigMutation, type LayoutWindowConfig, type LayoutWindowConfigMutation } from "../../🧬️schema/🟦️.ts";
+import { applyLayoutPreviewWindowConfigMutation } from "../../../../👁️preview/🎚️config/🧬️schema/🟦️.ts";
 import { applyLayoutWindowTransientMutation, type LayoutWindowTransient, type LayoutWindowTransientMutation } from "../../../🫧️transient/🧬️schema/🟦️.ts";
 
 type WindowInstance = { id: string; windowKindId: string };
@@ -12,6 +13,9 @@ type Fixture = {
   windowInstances: WindowInstance[];
   baseConfig: LayoutWindowConfig;
   baseTransient: LayoutWindowTransient;
+  basePreviewConfig: unknown;
+  expectedConfigs: Record<string, unknown>;
+  absorb: { first: Record<string, unknown>; second: Record<string, unknown>; absorbed: Record<string, unknown> }[];
   configMutations: { windowId: string; windowKindId: string; mutation: LayoutWindowConfigMutation }[];
   transientMutations: { windowId: string; windowKindId: string; mutation: LayoutWindowTransientMutation }[];
   rejections: { windowId: string; claimedWindowKindId: string; code: string }[];
@@ -21,6 +25,7 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
 const fixture = readJson(`${here}/../🧫️fixtures/🔬️window/🔣️.json`) as Fixture;
 const configSchema = readJson(`${here}/../../🧬️schema/🔣️.json`);
+const previewSchema = readJson(`${here}/../../../../👁️preview/🎚️config/🧬️schema/🔣️.json`);
 const transientSchema = readJson(`${here}/../../../🫧️transient/🧬️schema/🔣️.json`);
 
 const target = (instances: WindowInstance[], id: string, expectedKind: string): void => {
@@ -34,19 +39,29 @@ export function testLayoutWindowOwnershipOracle(): void {
   assert(ajv.compile(configSchema)(fixture.baseConfig));
   const validateUpdate = ajv.getSchema("layout.windowconfig#/$defs/Update");
   assert(validateUpdate);
+  assert(ajv.compile(previewSchema)(fixture.basePreviewConfig));
+  const validatePreviewUpdate = ajv.getSchema("layout.preview-windowconfig#/$defs/Update");
+  assert(validatePreviewUpdate);
   assert(ajv.compile(transientSchema)(fixture.baseTransient));
   const documentBytes = JSON.stringify(fixture.document);
   const configs: Record<string, LayoutWindowConfig> = {};
   const configOracle: Record<string, LayoutWindowConfig> = {};
   for (const row of fixture.configMutations) {
-    assert(validateUpdate(row.mutation), JSON.stringify(validateUpdate.errors));
+    const preview = row.windowKindId === "layout-preview";
+    const validate = preview ? validatePreviewUpdate : validateUpdate;
+    assert(validate(row.mutation), JSON.stringify(validate.errors));
     target(fixture.windowInstances, row.windowId, row.windowKindId);
-    configs[row.windowId] = applyLayoutWindowConfigMutation(configs[row.windowId] ?? fixture.baseConfig, row.mutation);
+    const base = (preview ? fixture.basePreviewConfig : fixture.baseConfig) as LayoutWindowConfig;
+    configs[row.windowId] = (preview ? applyLayoutPreviewWindowConfigMutation : applyLayoutWindowConfigMutation)(configs[row.windowId] ?? base, row.mutation as never) as LayoutWindowConfig;
     const changes = Object.entries(row.mutation.patch).flatMap(([field, value]) =>
       value == null ? [] : [{ op: "replace" as const, path: `/${field}`, value }]);
-    configOracle[row.windowId] = applyPatch(structuredClone(configOracle[row.windowId] ?? fixture.baseConfig), changes, true, false).newDocument;
+    configOracle[row.windowId] = applyPatch(structuredClone(configOracle[row.windowId] ?? base), changes, true, false).newDocument;
   }
   assert.deepEqual(configs, configOracle);
+  assert.deepEqual(configs, fixture.expectedConfigs);
+  for (const row of fixture.absorb) {
+    assert.deepEqual({ ...row.first, ...row.second }, row.absorbed);
+  }
   assert.notDeepEqual(configs["layout-left"].camera, configs["layout-right"].camera);
   const transients: Record<string, LayoutWindowTransient> = {};
   const transientOracle: Record<string, LayoutWindowTransient> = {};

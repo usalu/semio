@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "status.held.outgoing": {
+      "en": "HELD: {count} local deletions are not published since {since} ({reasons}; roots: {roots}). The files are intact in the store; nothing left this machine. Publish them with `repo replica held --release`, or bring the files back with `repo replica held --restore`.",
+      "de": "ZURÜCKGEHALTEN: {count} lokale Löschungen werden seit {since} nicht veröffentlicht ({reasons}; Wurzeln: {roots}). Die Dateien liegen unversehrt im Store; nichts hat diese Maschine verlassen. Veröffentlichen mit `repo replica held --release`, Dateien zurückholen mit `repo replica held --restore`."
+    },
+    "status.held.incoming": {
+      "en": "HELD: {count} deletions from other machines are not applied since {since} ({reasons}; roots: {roots}). The files stay on this machine. Apply them with `repo replica held --release`, or keep the files and re-assert them for the fleet with `repo replica held --restore`.",
+      "de": "ZURÜCKGEHALTEN: {count} Löschungen anderer Maschinen werden seit {since} nicht angewendet ({reasons}; Wurzeln: {roots}). Die Dateien bleiben auf dieser Maschine. Anwenden mit `repo replica held --release`, Dateien behalten und für die Flotte erneut behaupten mit `repo replica held --restore`."
+    },
+    "status.held.item": {
+      "en": "  held: {path}",
+      "de": "  zurückgehalten: {path}"
+    },
+    "held.none": {
+      "en": "No deletions are held.",
+      "de": "Keine Löschungen werden zurückgehalten."
+    },
+    "held.requested": {
+      "en": "The replica of {worktree} will {action} the held deletions below `{prefix}` on its next pass and survives a restart before that. An empty prefix means all.",
+      "de": "Das Replikat von {worktree} führt {action} für die zurückgehaltenen Löschungen unter `{prefix}` beim nächsten Durchlauf aus und übersteht davor einen Neustart. Ein leeres Präfix bedeutet alle."
+    },
+    "held.action.release": {
+      "en": "release",
+      "de": "Freigabe"
+    },
+    "held.action.restore": {
+      "en": "restore",
+      "de": "Wiederherstellung"
+    },
+    "error.held.action": {
+      "en": "Give exactly one of --release and --restore, or none to list.",
+      "de": "Genau eines von --release und --restore angeben, oder keines zum Auflisten."
+    },
+    "event.held": {
+      "en": "Held {count} {side} deletions ({reasons}; roots: {roots}); nothing is published or applied for them until `repo replica held --release` or `--restore`.",
+      "de": "{count} {side} Löschungen zurückgehalten ({reasons}; Wurzeln: {roots}); dafür wird nichts veröffentlicht oder angewendet, bis `repo replica held --release` oder `--restore` läuft."
+    },
+    "event.held.side.outgoing": {
+      "en": "outgoing",
+      "de": "ausgehende"
+    },
+    "event.held.side.incoming": {
+      "en": "incoming",
+      "de": "eingehende"
+    }
+  }
+}

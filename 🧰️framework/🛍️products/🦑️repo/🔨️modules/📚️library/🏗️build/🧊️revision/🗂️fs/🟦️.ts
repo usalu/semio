@@ -2,13 +2,14 @@ import {createHash} from "node:crypto";
 import * as nodeFs from "node:fs";
 import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import type {PinnedWorldSyncV1} from "../🔓️view/🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🗂️ The read half of `node:fs` that observed inference reads through. */
 export type ReadFsV1=Pick<typeof nodeFs,"statSync"|"lstatSync"|"readFileSync"|"readdirSync"|"realpathSync"|"existsSync">;
 
 const sizeOf=(world:PinnedWorldSyncV1)=>{const sizes=new Map(world.manifest.entries.map(entry=>[entry.path,entry.size]));return (path:string):number=>sizes.get(path)??0;};
 const inodeOf=(path:string):number=>Number(BigInt("0x"+createHash("sha256").update(path).digest("hex").slice(0,12)));
-const fail=(code:string,path:string):never=>{throw Object.assign(new Error(`${code}: no such file or directory, '${path}'`),{code,errno:-2,syscall:"stat",path});};
+const fail=(code:string,path:string):never=>{throw Object.assign(refuseBuildV1("failed","revision.no-such-file-or-directory",{code:String(code),path:String(path)}),{code,errno:-2,syscall:"stat",path});};
 
 /** 🗂️ A `node:fs` read port over a pinned revision: paths below `workspaceRoot` answer from the manifest and store objects (symlinks resolve inside the revision, times are zero, inodes derive from the path), every other path from `fallback`, so one inference run sees one frozen workspace and the unchanging tool and dependency trees on disk. */
 export function createPinnedFsV1(options:{world:PinnedWorldSyncV1;workspaceRoot:string;fallback?:ReadFsV1}):ReadFsV1{
@@ -53,7 +54,7 @@ export function createPinnedFsV1(options:{world:PinnedWorldSyncV1;workspaceRoot:
    if(typeof path!=="string")return (fallback.readFileSync as any)(path,opts);
    const inner=inside(path);if(inner===undefined)return (fallback.readFileSync as any)(path,opts);
    const target=resolveLink(inner),kind=kindOf(target,false,path);
-   if(kind==="directory")throw Object.assign(new Error(`EISDIR: illegal operation on a directory, read '${path}'`),{code:"EISDIR",errno:-21,syscall:"read",path});
+   if(kind==="directory")throw Object.assign(refuseBuildV1("failed","revision.eisdir-illegal-operation-on-a-directory-read",{path:String(path)}),{code:"EISDIR",errno:-21,syscall:"read",path});
    const bytes=Buffer.from(world.readSync(target)!),encoding=typeof opts==="string"?opts:opts?.encoding;
    return encoding?bytes.toString(encoding as BufferEncoding):bytes;
   }) as unknown as ReadFsV1["readFileSync"],

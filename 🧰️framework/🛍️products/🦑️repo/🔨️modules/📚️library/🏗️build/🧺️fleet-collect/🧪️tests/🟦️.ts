@@ -128,7 +128,7 @@ test("the signed owner preview counts only eligible CAS blobs and preserves ever
   expect(validateResult(result),JSON.stringify(validateResult.errors)).toBe(true);
   expect(result?.classes[0]).toMatchObject({class:P.unreferencedPreviewClass,state:"dry-run",bytes:3,unreferencedPreview:expected});
   expect(await host.has([...hashes.values()])).toEqual([true,true,true,true]);
-  const status=await runFleetCollectCliV1("/root",["collect","status",request.id,"--lang=en"],{},line=>lines.push(line),{io,signing:signingOf(requester),machine:{originId:requester,storeRoot:undefined},now:()=>now});
+  const status=await runFleetCollectCliV1("/root",["collect","status",request.id,"--language=en"],{},line=>lines.push(line),{io,signing:signingOf(requester),machine:{originId:requester,storeRoot:undefined},now:()=>now});
   expect(status).toBe(0);
   expect(lines.join("\n")).toContain("Unreferenced blobs: 1");
  }finally{db.close();rmSync(root,{recursive:true,force:true});}
@@ -183,7 +183,7 @@ test("a signed incomplete cache preview cannot be reported as a successful estim
  const result=await w.answer(request);
  expect(result?.classes[0]).toMatchObject({class:"content-store",state:"refused",bytes:0,refusal:{code:"cas-preview-incomplete"}});
  const lines:string[]=[];
- const status=await runFleetCollectCliV1("/root",["collect","status",request.id,"--lang=en"],{},line=>lines.push(line),{io:w.store.io,signing:signingOf("g1-server"),machine:{originId:"g1-server"} as never,now:()=>NOW});
+ const status=await runFleetCollectCliV1("/root",["collect","status",request.id,"--language=en"],{},line=>lines.push(line),{io:w.store.io,signing:signingOf("g1-server"),machine:{originId:"g1-server"} as never,now:()=>NOW});
  expect(status).toBe(1);
  expect(lines.join("\n")).toContain("did not finish its scan");
 });
@@ -429,6 +429,27 @@ test("the pickup is throttled to its poll interval and a worker never publishes 
  expect(w.store.io.files("g1-m07").filter(name=>name.startsWith(P.resultPrefix)).length).toBe(P.keepResults);
 });
 
+test("the pickup says that a request is running exactly while its collector runs, so the restart of the role can drain it",async()=>{
+ let release:()=>void=()=>{};const gate=new Promise<void>(accept=>{release=accept;});
+ const w=world({collectors:{overlays:async()=>{await gate;return{bytes:1};}}}),pickup=createFleetCollectPickupV1(w.ports("g1-m07")),request=w.send(["overlays"]);
+ expect(pickup.running()).toBe(false);
+ const answered=pickup.tick();
+ for(let spin=0;spin<50&&!pickup.running();spin++)await new Promise(accept=>setTimeout(accept,5));
+ expect(pickup.running()).toBe(true);
+ release();expect(await answered).toBe(1);expect(pickup.running()).toBe(false);expect(await w.state(request)).toBe("done");
+});
+
+test("a long collection never starves the pickup: the tick during it returns at once and leaves the next request for the following tick, which answers it",async()=>{
+ let release:()=>void=()=>{};const gate=new Promise<void>(accept=>{release=accept;});let calls=0;
+ const w=world({collectors:{overlays:async()=>{calls++;if(calls===1)await gate;return{bytes:1};}}}),pickup=createFleetCollectPickupV1(w.ports("g1-m07")),first=w.send(["overlays"]);
+ const running=pickup.tick();
+ for(let spin=0;spin<50&&!pickup.running();spin++)await new Promise(accept=>setTimeout(accept,5));
+ const second=w.send(["overlays"]);
+ expect(await pickup.tick()).toBe(0);expect(await w.state(second)).toBe("requested");
+ release();expect(await running).toBe(1);expect(await w.state(first)).toBe("done");
+ w.clock.at+=P.pollMilliseconds;expect(await pickup.tick()).toBe(1);expect(await w.state(second)).toBe("done");
+});
+
 test("the requester waits within its declared bound: it finishes when the worker answers, times out when none does and withdraws on cancel",async()=>{
  const w=world(),pickup=createFleetCollectPickupV1(w.ports("g1-m07")),request=w.send(["leaked-images"]),updates:string[]=[];
  const sleep=async(milliseconds:number)=>{w.clock.at+=milliseconds;await pickup.tick();};
@@ -442,18 +463,18 @@ test("the requester waits within its declared bound: it finishes when the worker
 
 test("the command: arguments are closed, a request is written per worker and answered, --no-wait prints the ids, status reads the answer, texts come in both languages",async()=>{
  expect(fleetCollectArgumentsV1(["collect","g1-m07","--what=leaked-images","--dry-run"])).toEqual({kind:"request",targets:["g1-m07"],all:false,classes:["leaked-images"],dryRun:true,wait:true,waitSeconds:P.waitSeconds,json:false});
- expect(fleetCollectArgumentsV1(["collect","--all","--no-wait","--lang=de"])).toMatchObject({all:true,classes:[...P.classes],wait:false});
+ expect(fleetCollectArgumentsV1(["collect","--all","--no-wait","--language=de"])).toMatchObject({all:true,classes:[...P.classes],wait:false});
  for(const bad of[["collect"],["collect","a","--all"],["collect","g1-m07","--what=shell"],["collect","g1-m07","--what="],["collect","g1-m07","--wait=0"],["collect","g1-m07","--no-wait","--wait=5"],["collect","g1-m07","--dry-run","--dry-run"],["collect","G1;rm"],["collect","status"],["collect","status","zzz"],["collect","g1-m07","--bogus"]])expect(()=>fleetCollectArgumentsV1(bad),bad.join(" ")).toThrow();
  const w=world(),pickup=createFleetCollectPickupV1(w.ports("g1-m07")),lines:string[]=[],ids=["aaaaaaaaaaaa","bbbbbbbbbbbb","cccccccccccc"];
  const ports={io:w.store.io,signing:signingOf("g1-server"),machine:{originId:"g1-server",storeRoot:"/store"},now:()=>w.clock.at,sleep:async(milliseconds:number)=>{w.clock.at+=milliseconds;await pickup.tick();},id:()=>ids.shift()!};
- const code=await runFleetCollectCliV1("/root",["collect","g1-m07","--what=leaked-images,overlays","--lang","en"],{},line=>lines.push(line),ports);
+ const code=await runFleetCollectCliV1("/root",["collect","g1-m07","--what=leaked-images,overlays","--language","en"],{},line=>lines.push(line),ports);
  expect(code).toBe(0);expect(lines[0]).toContain("Asked g1-m07 to collect leaked-images, overlays");expect(lines.some(line=>line.includes("leaked-images freed, "))).toBe(true);expect(lines.at(-1)).toContain("freed in");
- const german:string[]=[];await runFleetCollectCliV1("/root",["collect","g1-m07","--what=overlays","--no-wait","--lang","de"],{},line=>german.push(line),ports);
+ const german:string[]=[];await runFleetCollectCliV1("/root",["collect","g1-m07","--what=overlays","--no-wait","--language","de"],{},line=>german.push(line),ports);
  expect(german[0]).toContain("gebeten");expect(german[1]).toContain("Anfrage bbbbbbbbbbbb");
- const status:string[]=[];expect(await runFleetCollectCliV1("/root",["collect","status","aaaaaaaaaaaa","--lang","en"],{},line=>status.push(line),ports)).toBe(0);expect(status[0]).toContain("done");
- expect(await runFleetCollectCliV1("/root",["collect","status","bbbbbbbbbbbb","--lang","en"],{},()=>{},ports)).toBe(2);
- await expect(runFleetCollectCliV1("/root",["collect","status","ffffffffffff","--lang","en"],{},()=>{},ports)).rejects.toThrow("No request ffffffffffff");
- await expect(runFleetCollectCliV1("/root",["collect","nobody","--lang","en"],{},()=>{},ports)).rejects.toThrow("not a worker");
+ const status:string[]=[];expect(await runFleetCollectCliV1("/root",["collect","status","aaaaaaaaaaaa","--language","en"],{},line=>status.push(line),ports)).toBe(0);expect(status[0]).toContain("done");
+ expect(await runFleetCollectCliV1("/root",["collect","status","bbbbbbbbbbbb","--language","en"],{},()=>{},ports)).toBe(2);
+ await expect(runFleetCollectCliV1("/root",["collect","status","ffffffffffff","--language","en"],{},()=>{},ports)).rejects.toThrow("No request ffffffffffff");
+ await expect(runFleetCollectCliV1("/root",["collect","nobody","--language","en"],{},()=>{},ports)).rejects.toThrow("not a worker");
  expect(readFleetCollectRequestV1(w.store.io,"g1-server","aaaaaaaaaaaa")?.classes).toEqual(["leaked-images","overlays"]);
 });
 
@@ -468,12 +489,12 @@ test("the fleet collection CLI reports a failed class even when the worker is do
    },
   }}),pickup=createFleetCollectPickupV1(w.ports("g1-m07")),id="aaaaaaaaaaaa",result:string[]=[];
   const ports={io:w.store.io,signing:signingOf("g1-server"),machine:{originId:"g1-server",storeRoot:"/store"},now:()=>w.clock.at,sleep:async(milliseconds:number)=>{w.clock.at+=milliseconds;await pickup.tick();},id:()=>id};
-  const values=["collect","g1-m07","--what=overlays,content-store","--json","--lang=en",...(row.dryRun?["--dry-run"]:[])];
+  const values=["collect","g1-m07","--what=overlays,content-store","--json","--language=en",...(row.dryRun?["--dry-run"]:[])];
   const oracle=db.query("select case when ? = 'ok' then 0 else 1 end as code").get(row.content) as {code:number};
   expect(oracle.code,row.name).toBe(row.expectedExit);
   expect(await runFleetCollectCliV1("/root",values,{},line=>result.push(line),ports),row.name).toBe(oracle.code);
   expect(JSON.parse(result[0]!).requests[0].state).toBe("done");
-  expect(await runFleetCollectCliV1("/root",["collect","status",id,"--json","--lang=en"],{},()=>{},ports),row.name).toBe(oracle.code);
+  expect(await runFleetCollectCliV1("/root",["collect","status",id,"--json","--language=en"],{},()=>{},ports),row.name).toBe(oracle.code);
  }
 });
 
@@ -530,7 +551,7 @@ test("pickup owner observations are signed, request-bound and never assert a ter
  expect(validate(observation.owners[0]),JSON.stringify(validate.errors)).toBe(true);
  expect<string>((await readFleetCollectPickupOwnersV1(atomic,signingOf(requester),{...request,createdAtMs:request.createdAtMs+1})).state).toBe(ownerVectors.wrongRequest);
  const name=atomic.files(origin).find(x=>x.startsWith("collect-owner-"))!,original=atomic.read(origin,name)!;
- const lines:string[]=[];await runFleetCollectCliV1("/root",["collect","status",request.id,"--json","--lang","en"],{},line=>lines.push(line),{io:atomic,signing:signingOf(requester),machine:{originId:requester} as never,now:()=>NOW});expect(JSON.parse(lines[0]).ownerObservation.state).toBe(ownerVectors.oneValid);
+ const lines:string[]=[];await runFleetCollectCliV1("/root",["collect","status",request.id,"--json","--language","en"],{},line=>lines.push(line),{io:atomic,signing:signingOf(requester),machine:{originId:requester} as never,now:()=>NOW});expect(JSON.parse(lines[0]).ownerObservation.state).toBe(ownerVectors.oneValid);
  const first=JSON.parse(original),owner={...first.owner,nonce:"f".repeat(32)},canonical=JSON.stringify(owner,Object.keys(owner).sort()),signature=signingOf(origin).sign(P.resultRole,P.ownerLabel,canonical)!.signature;
  const second=`collect-owner-${request.id}-${owner.nonce}.json`;atomic.write(origin,second,JSON.stringify({owner,signature}));
  expect<string>((await readFleetCollectPickupOwnersV1(atomic,signingOf(requester),request)).state).toBe(ownerVectors.twoValid);atomic.remove(origin,second);
@@ -590,11 +611,49 @@ test("CAS lock evidence survives the signed failed class result",async()=>{
    (row:any)=>{row.items=[{path:"item",bytes:1,reason:"kept",casLock:vector.expected}];},
   ]){const invalid=structuredClone(envelope);change(invalid.result.classes[0]);expect(validate(invalid),vector.name).toBe(false);expect(fleetCollectProblemV1("Result",invalid.result),vector.name).toBeDefined();}
   const display={target:"g1-m07",id:request.id,state:"done" as const,result:result!};
-  for(const language of ["en","de"] as const){const expected=vector.expected.state==="observed"?String(vector.expected.pid):language==="en"?"could not be observed":"nicht beobachtet werden";expect(fleetCollectLinesV1(language,display).join("\n")).toContain(expected);const lines:string[]=[];const code=await runFleetCollectCliV1("/root",["collect","status",request.id,"--lang="+language],{},line=>lines.push(line),{io:w.store.io,signing:signingOf("g1-server"),machine:{originId:"g1-server"} as never,now:()=>NOW});expect(code).toBe(1);expect(lines.join("\n")).toContain(expected);}
+  for(const language of ["en","de"] as const){const expected=vector.expected.state==="observed"?String(vector.expected.pid):language==="en"?"could not be observed":"nicht beobachtet werden";expect(fleetCollectLinesV1(language,display).join("\n")).toContain(expected);const lines:string[]=[];const code=await runFleetCollectCliV1("/root",["collect","status",request.id,"--language="+language],{},line=>lines.push(line),{io:w.store.io,signing:signingOf("g1-server"),machine:{originId:"g1-server"} as never,now:()=>NOW});expect(code).toBe(1);expect(lines.join("\n")).toContain(expected);}
 
   const role=vector.expected.role;
   if(typeof role==="string")for(const language of ["en","de"] as const)expect(fleetCollectLinesV1(language,display).join("\n")).toContain(role);
   envelope.result.classes[0].casLock={state:"unknown"};if(vector.expected.state==="observed"){w.store.io.write("g1-m07",name,JSON.stringify(envelope));expect(await w.answer(request)).toBeUndefined();}
  }
  expect(casCollectionOutcomeV1({status:"idle",freedBytes:12,partial:false,dryRun:true})).toEqual({bytes:12});
+});
+
+test("a request whose requester the store does not register yet is left for the next pickup, not refused for good",async()=>{
+ const w=world(),asked=w.send(["overlays"]),unknown:FleetCollectSigningV1={...signingOf("g1-m07"),verify:async()=>undefined};
+ await pickUpFleetCollectV1({...w.ports("g1-m07"),signing:unknown},createFleetCollectWorkerStateV1());
+ expect(w.store.io.read("g1-m07",fleetCollectNamesV1.result(asked.id))).toBeUndefined();
+ await pickUpFleetCollectV1(w.ports("g1-m07"),createFleetCollectWorkerStateV1());
+ expect((await w.answer(asked))?.state).toBe("done");
+});
+
+test("one process looks again at a request it could not decide yet: unregistered requester, restart drain and a half-written record are retried by the same state until the request expires",async()=>{
+ const w=world(),asked=w.send(["overlays"]),good=signingOf("g1-m07"),state=createFleetCollectWorkerStateV1();
+ let registered=false,draining=true,visible=false;
+ const gate:FleetCollectSigningV1={...good,verify:async(...args)=>registered?good.verify(...args):undefined};
+ const ports={...w.ports("g1-m07"),signing:gate,draining:()=>draining,io:{...w.ports("g1-m07").io,read:(origin:string,name:string)=>origin==="g1-server"&&name.startsWith(P.requestPrefix)&&!visible?'{"request":':w.store.io.read(origin,name)}};
+ expect(await pickUpFleetCollectV1(ports,state)).toBe(0);visible=true;
+ expect(await pickUpFleetCollectV1(ports,state)).toBe(0);draining=false;
+ expect(await pickUpFleetCollectV1(ports,state)).toBe(0);expect(state.handled.size).toBe(0);
+ registered=true;
+ expect(await pickUpFleetCollectV1(ports,state)).toBe(1);
+ expect((await w.answer(asked))?.state).toBe("done");expect(state.waiting.size).toBe(0);
+ expect(await pickUpFleetCollectV1(ports,state)).toBe(0);
+});
+
+test("a request that stays undecidable is given up after one request lifetime so the pickup does not reread it for ever",async()=>{
+ const w=world(),asked=w.send(["overlays"]);let now=NOW;
+ const ports={...w.ports("g1-m07"),now:()=>now,signing:{...signingOf("g1-m07"),verify:async()=>undefined}},state=createFleetCollectWorkerStateV1();
+ expect(await pickUpFleetCollectV1(ports,state)).toBe(0);expect(state.waiting.size).toBeGreaterThan(0);
+ now+=P.expiryMilliseconds;expect(await pickUpFleetCollectV1(ports,state)).toBe(0);expect(state.waiting.size).toBe(0);expect(state.handled.size).toBeGreaterThan(0);
+ expect(w.store.io.read("g1-m07",fleetCollectNamesV1.result(asked.id))).toBeUndefined();
+});
+
+test("a request that arrives while the role restarts is left for the next process, never refused for good",async()=>{
+ const w=world(),asked=w.send(["overlays"]);
+ await pickUpFleetCollectV1({...w.ports("g1-m07"),draining:()=>true},createFleetCollectWorkerStateV1());
+ expect(w.store.io.read("g1-m07",fleetCollectNamesV1.result(asked.id))).toBeUndefined();
+ await pickUpFleetCollectV1(w.ports("g1-m07"),createFleetCollectWorkerStateV1());
+ expect((await w.answer(asked))?.state).toBe("done");
 });

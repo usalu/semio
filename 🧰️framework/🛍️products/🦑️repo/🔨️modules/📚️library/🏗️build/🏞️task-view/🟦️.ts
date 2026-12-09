@@ -5,6 +5,7 @@ import {copyFile,link,lstat,mkdir,readdir,readFile,readlink,realpath,rename,rm,s
 import {dirname,join} from "node:path";
 import {machinePathV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 🏞️ The authored policy of task views: which tasks run on a pinned root, where views live, how they are made and how they are collected.
  * @see ./🧬️schema/🔣️.json */
@@ -129,14 +130,14 @@ export async function openTaskViewV1(request:TaskViewRequestV1):Promise<TaskView
  const policy=request.policy??TASK_VIEW_POLICY_V1,layout=policy.layout,plan=policy.materialise,clock=request.now??Date.now,begun=performance.now(),signal=request.signal;
  await mkdir(request.directory,{recursive:true});
  const directory=await realpath(request.directory);
- if(!HASH.test(request.hash))throw Error("A task hash of 8 to 64 letters and digits is required");
+ if(!HASH.test(request.hash))throw refuseBuildV1("invalid","task-view.a-task-hash-of-8-to-64");
  const inputs=[...request.inputs].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
- if(inputs.length>plan.maximumFiles)throw Error("Too many declared inputs");
+ if(inputs.length>plan.maximumFiles)throw refuseBuildV1("failed","task-view.too-many-declared-inputs");
  for(const row of inputs){
-  if(!safePath(row.path))throw Error("Relative input path required: "+row.path);
-  if(row.link===undefined&&!/^[0-9a-f]{64}$/u.test(row.digest??""))throw Error("Input digest or link required: "+row.path);
+  if(!safePath(row.path))throw refuseBuildV1("invalid","task-view.relative-input-path-required",{path:String(row.path)});
+  if(row.link===undefined&&!/^[0-9a-f]{64}$/u.test(row.digest??""))throw refuseBuildV1("invalid","task-view.input-digest-or-link-required",{path:String(row.path)});
  }
- if(new Set(inputs.map(row=>row.path)).size!==inputs.length)throw Error("Duplicate input path");
+ if(new Set(inputs.map(row=>row.path)).size!==inputs.length)throw refuseBuildV1("invalid","task-view.duplicate-input-path");
  const final=join(directory,request.hash),root=join(final,layout.root),longest=inputs.reduce((most,row)=>Math.max(most,row.path.length),0),length=root.length+1+longest;
  if(directory.length>layout.maximumRootCharacters||length>layout.maximumPathCharacters)return{kind:"refused",code:"path-too-long",...texts("pathTooLong",{hash:request.hash,length,limit:layout.maximumPathCharacters})};
  const key=taskViewInputsDigestV1(inputs),pid=request.pid??process.pid,lease=join(directory,layout.leases,request.hash+"."+pid+"."+randomBytes(4).toString("hex"));

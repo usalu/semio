@@ -1,0 +1,21 @@
+{
+  "provisioning": [
+    {"name": "honest archive", "mutation": "none", "outcome": "installed"},
+    {"name": "one flipped byte", "mutation": "flip", "outcome": "integrityFailed", "what": "SHA-256"},
+    {"name": "truncated archive", "mutation": "truncate", "outcome": "integrityFailed", "what": "size"},
+    {"name": "archive larger than pinned", "mutation": "extend", "outcome": "integrityFailed", "what": "size"},
+    {"name": "archive without the executable", "mutation": "member", "outcome": "extractFailed"},
+    {"name": "executable of another version", "mutation": "version", "outcome": "probeFailed"},
+    {"name": "server answers 404", "mutation": "missing", "outcome": "downloadFailed"}
+  ],
+  "renameRetries": [
+    {"id": "retry-then-land", "outcomes": ["busy", "busy", "ok"], "calls": 3, "waitsMs": [10, 20], "totalMs": 30, "result": "landed"},
+    {"id": "other-error-ends-at-once", "outcomes": ["other"], "calls": 1, "waitsMs": [], "totalMs": 0, "result": "other"},
+    {"id": "exhausted-keeps-the-last-transient", "outcomes": [], "calls": 9, "waitsMs": [10, 20, 40, 80, 160, 320, 640, 1280], "totalMs": 2550, "result": "busy"}
+  ],
+  "refusals": [
+    {"id": "plain-http-mirror", "outcome": "mirrorRefused"},
+    {"id": "cache-path-too-long", "outcome": "pathTooLong"},
+    {"id": "unsupported-host", "outcome": "runtimeUnsupported"}
+  ]
+}

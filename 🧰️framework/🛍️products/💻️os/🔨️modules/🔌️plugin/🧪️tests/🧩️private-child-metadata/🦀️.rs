@@ -31,21 +31,27 @@ fn child_emission_private_input_metadata_and_genesis_retain_exact_request_and_or
             let metadata = ChildEmit { genesis: Some(ChildEmitGenesis { reference: reference(&row["expected"]), initial_pack: pack }), owner: String::new(), slot: slot.into(), child_id: child.into(), ops: Vec::new(), op_schema: semio_framework::kernel::SchemaId("private.owned".into()), labels: Vec::new() };
             let (mut input, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| PrivateChildPublicationInput::new(OwnedChildEmit::new(metadata, batch)));
             assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
+            macro_rules! advance {
+                ($grant:expr) => {
+                    semio_framework_trace::observe_heap_allocations_on_this_thread(|| caller.turn(turn_grant, |cx| Ok(cx.with_original_effect($grant, |_, effect| input.advance(&parent.artifact_id, &parent.dialect, None, "actor:private-genesis", None, None, DECLARATIONS, semio_framework_job::OperationId(7311), semio_framework_job::Generation(3), 1_000_000, 1, effect))?.map(|(step, _)| step))).expect("original fixture effect turn"))
+                };
+            }
             for turn in 0..100000 {
                 if stop.is_some_and(|stop| turn >= stop) { break; }
                 let capacity = input.next_capacity_byte_demand(&parent.artifact_id, &parent.dialect, None, "actor:private-genesis", None, None).unwrap();
                 assert!(capacity <= grant.maximum_capacity_bytes);
                 let paused = RetainedCloneGrant { maximum_items: 0, ..grant };
-                let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| input.advance(&parent.artifact_id, &parent.dialect, None, "actor:private-genesis", None, None, DECLARATIONS, semio_framework_job::OperationId(7311), semio_framework_job::Generation(3), 1_000_000, 1, paused).unwrap());
-                assert_eq!(step.progress(), Default::default());
+                let (step, heap) = advance!(paused);
+                assert_eq!(step.map(|step| step.unwrap().progress()).unwrap_or_default(), Default::default());
                 assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
                 if capacity != 0 {
                     let denied = RetainedCloneGrant { maximum_capacity_bytes: capacity - 1, ..grant };
-                    let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| input.advance(&parent.artifact_id, &parent.dialect, None, "actor:private-genesis", None, None, DECLARATIONS, semio_framework_job::OperationId(7311), semio_framework_job::Generation(3), 1_000_000, 1, denied).unwrap());
-                    assert_eq!(step.progress(), Default::default());
+                    let (step, heap) = advance!(denied);
+                    assert_eq!(step.map(|step| step.unwrap().progress()).unwrap_or_default(), Default::default());
                     assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
                 }
-                let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| input.advance(&parent.artifact_id, &parent.dialect, None, "actor:private-genesis", None, None, DECLARATIONS, semio_framework_job::OperationId(7311), semio_framework_job::Generation(3), 1_000_000, 1, grant).unwrap());
+                let (step, heap) = advance!(grant);
+                let step = step.expect("original effect work quote admitted").unwrap();
                 assert!(step.progress().fits(grant));
                 assert_eq!((heap.requested_bytes, heap.released_bytes), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
                 assert_eq!(input.source().unwrap().genesis.as_ref().unwrap().initial_pack.as_ptr(), pack_pointer);

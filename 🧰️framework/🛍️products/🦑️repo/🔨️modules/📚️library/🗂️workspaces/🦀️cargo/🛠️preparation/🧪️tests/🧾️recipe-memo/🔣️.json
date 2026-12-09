@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "key": "[\"plugin/Cargo.toml\",\"plugin/crate/Cargo.toml\",\"crate\",\"script\",[\"generate\"]]",
+  "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/📜️script.ts",
+  "command": ["generate", "--check"],
+  "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "suffix": ".recipe.json"
+}

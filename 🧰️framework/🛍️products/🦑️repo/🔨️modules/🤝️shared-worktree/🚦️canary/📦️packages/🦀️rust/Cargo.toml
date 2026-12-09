@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-canary"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Which machine of a fleet may switch to new code and when: the pure admission, the canary tracker and the refusal records of the store"
+
+[package.metadata.semio]
+role = "framework"
+id = "canary"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-journal = { path = "../../../📒️journal/📦️packages/🦀️rust" }
+semio-framework-hash.workspace = true
+serde_json = { workspace = true }

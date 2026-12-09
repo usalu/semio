@@ -58,11 +58,11 @@ fn drain_pages(mut pages: DbIoPages) {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[semio_framework_async_macros::async_test]
-async fn sqlite_payload_roundtrip_obeys_the_neutral_page_lifecycle_fixture() {
+async fn log_payload_roundtrip_obeys_the_neutral_page_lifecycle_fixture() {
     let _owner = fixture_owner();
     let before = ledger_witness();
     let fixture: PageLifecycleFixture = serde_json::from_str(include_str!("../🧫️fixtures/🧬️page-lifecycle/🔣️.json")).unwrap();
-    let storage = db_storage_sqlite::SqliteStorage::open_in_memory(db_io_test_pool()).await.unwrap();
+    let storage = db_storage_log::LogStorage::open_in_memory(db_io_test_pool()).await.unwrap();
 
     for length in fixture.lengths {
         let bytes: Vec<u8> = (0..length).map(|index| (index % fixture.pattern_modulo + fixture.pattern_addend) as u8).collect();
@@ -90,7 +90,7 @@ async fn sqlite_payload_roundtrip_obeys_the_neutral_page_lifecycle_fixture() {
 async fn open_real_storage_fixture(backend: &str, pool: Arc<WorkerPool>, path: &std::path::Path) -> Result<(), DbStorageOpenRejected> {
     match backend {
         "fs" => drop(FsStorage::open(pool, path).await?),
-        "sqlite" => drop(db_storage_sqlite::SqliteStorage::open(pool, path).await?),
+        "log" => drop(db_storage_log::LogStorage::open(pool, path).await?),
         _ => panic!("unknown physical storage fixture"),
     }
     Ok(())
@@ -191,7 +191,7 @@ async fn db_io_real_storage_open_fault_drop_retires_registered_backend_without_r
             std::fs::write(&bad, b"not a directory").unwrap();
         } else {
             std::fs::create_dir_all(&bad).unwrap();
-            assert!(rusqlite::Connection::open(&bad).is_err(), "independent SQLite rejects the same physical directory path");
+            assert!(std::fs::OpenOptions::new().read(true).write(true).open(&bad).is_err(), "the operating system rejects the same physical directory path");
         }
         let pool = Arc::new(WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::HeadlessBatch, 1)));
         let rejected = open_real_storage_fixture(backend, pool.clone(), &bad).await.expect_err("physical BackendOpen must reject the wrong filesystem type");

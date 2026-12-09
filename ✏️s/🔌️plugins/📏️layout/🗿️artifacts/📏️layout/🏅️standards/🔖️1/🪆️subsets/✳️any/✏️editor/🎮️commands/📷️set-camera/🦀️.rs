@@ -1,7 +1,8 @@
 //! 🖱️ 🖱️ Layout play app commands command — `set-camera`.
 
-use semio_plugin::NoConfig;
-use semio_plugin::NoConfigMutation;
+use crate::config::LayoutConfig;
+use crate::faults::WINDOW_REQUIRED;
+use crate::config::LayoutConfigMutation;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::LayoutCamera;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
@@ -36,6 +37,7 @@ pub struct SetCamera {
     pub camera: LayoutCamera,
 }
 
-pub fn handle(_payload: &SetCamera, _doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
-    Ok(Emit::default())
+/// 🪟️ `setCamera` writes the addressed window's config in its window router; the app reducer has no window to write and refuses with [`WINDOW_REQUIRED`].
+pub fn handle(_payload: &SetCamera, _doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
+    Err(WINDOW_REQUIRED.fault())
 }

@@ -2,7 +2,7 @@ import {appendFileSync,existsSync,readFileSync,statSync,writeFileSync} from "nod
 import {join} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
-const policy=schema.definitions.Policy.const,messages=schema.definitions.Messages.const;
+const policy=schema.definitions.Policy.const;
 /** 📐️ The authored policy of the fill-rate telemetry.
  * @see ./🧬️schema/🔣️.json */
 export const FILL_POLICY_V1=policy;
@@ -32,10 +32,4 @@ export function recordFillSampleV1(root:string,sample:FillSampleV1):void{
 export function readFillSamplesV1(root:string):FillSampleV1[]{
  const file=join(root,policy.file);if(!existsSync(file))return [];
  return readFileSync(file,"utf8").split("\n").flatMap(line=>{try{const row=JSON.parse(line);return Number.isSafeInteger(row.atMs)&&Number.isFinite(row.freeBytes)&&Number.isFinite(row.volumeBytes)?[row as FillSampleV1]:[];}catch{return [];}});
-}
-/** 💬️ The one-line report of the current rates in the requested language, naming the three profiles that grew fastest. */
-export function fillReportV1(rates:FillRatesV1,freeBytes:number,language:"en"|"de"):string{
- if(!rates.spanMs)return messages.none[language];
- const gib=(bytes:number)=>(bytes/1073741824).toFixed(1),top=Object.entries(rates.profileBytesPerHour).sort((left,right)=>right[1]-left[1]||(left[0]<right[0]?-1:1)).slice(0,3).filter(row=>row[1]>0).map(row=>`${row[0]} ${gib(row[1])}`).join(", ")||"-";
- return messages.rate[language].replace("{minutes}",String(Math.round(rates.spanMs/60000))).replace("{rate}",gib(rates.freeBytesPerHour)).replace("{free}",gib(freeBytes)).replace("{profiles}",top);
 }

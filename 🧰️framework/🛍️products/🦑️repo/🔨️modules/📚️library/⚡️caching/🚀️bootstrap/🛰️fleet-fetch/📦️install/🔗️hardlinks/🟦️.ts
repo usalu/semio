@@ -4,6 +4,7 @@ import {link,lstat,mkdir,open} from "node:fs/promises";
 import {join} from "node:path";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import installSchema from "../../../📦️dependencies/💾️storage/🧬️schema/📥️install.json" with {type:"json"};
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🔗️ A second directory entry for an authenticated regular file in this install scope. */
 export type FleetInstallHardlinkV1=Readonly<{path:string;target:string;bytes:number;sha256:string}>;
@@ -26,10 +27,10 @@ const contentStamp=(facts:BigIntStats):string=>`${identity(facts)}:${facts.mode}
 const exact=(facts:BigIntStats):string=>`${contentStamp(facts)}:${facts.ctimeNs}:${facts.nlink}`;
 
 async function physicalPath(root:string,name:string,check:()=>void,createParents=false){
- if(!fleetInstallPathFitsV1(root,name))throw Error("Expected a bounded relative install path");
+ if(!fleetInstallPathFitsV1(root,name))throw refuseCachingV1("invalid","bootstrap.expected-a-bounded-relative-install-path");
  check();
  const base=await lstat(root,{bigint:true});
- if(!base.isDirectory())throw Error("Expected a physical install scope directory");
+ if(!base.isDirectory())throw refuseCachingV1("invalid","bootstrap.expected-a-physical-install-scope-directory");
  const components=name.split("/"),leaf=components.pop()!;
  let path=root;
  const parents=[{path,identity:identity(base)}];
@@ -37,13 +38,13 @@ async function physicalPath(root:string,name:string,check:()=>void,createParents
   check();path=join(path,component);
   if(createParents)await mkdir(path).catch(error=>{if(error.code!=="EEXIST")throw error;});
   const facts=await lstat(path,{bigint:true});
-  if(!facts.isDirectory()||facts.dev!==base.dev)throw Error("Expected a same-device physical install path");
+  if(!facts.isDirectory()||facts.dev!==base.dev)throw refuseCachingV1("invalid","bootstrap.expected-a-same-device-physical-install-path");
   parents.push({path,identity:identity(facts)});
  }
  const verify=async()=>{
   for(const parent of parents){
    check();const facts=await lstat(parent.path,{bigint:true});
-   if(!facts.isDirectory()||identity(facts)!==parent.identity)throw Error("Install hard link parent changed");
+   if(!facts.isDirectory()||identity(facts)!==parent.identity)throw refuseCachingV1("failed","bootstrap.install-hard-link-parent-changed");
   }
  };
  return {path:join(path,leaf),device:base.dev,verify};
@@ -53,21 +54,21 @@ async function content(path:Awaited<ReturnType<typeof physicalPath>>,check:()=>v
  await path.verify();check();
  const before=await lstat(path.path,{bigint:true});
  if(!before.isFile()||before.dev!==path.device||before.size>maximumBytes||expected?.stamp!==undefined&&exact(before)!==expected.stamp||
-  expected?.bytes!==undefined&&before.size!==BigInt(expected.bytes))throw Error("Install hard link requires its exact regular target");
+  expected?.bytes!==undefined&&before.size!==BigInt(expected.bytes))throw refuseCachingV1("failed","bootstrap.install-hard-link-requires-its-exact-regular");
  const handle=await open(path.path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
  try{
-  if(exact(await handle.stat({bigint:true}))!==exact(before))throw Error("Install hard link target changed during open");
+  if(exact(await handle.stat({bigint:true}))!==exact(before))throw refuseCachingV1("failed","bootstrap.install-hard-link-target-changed-during-open");
   const hash=createHash("sha256"),buffer=Buffer.allocUnsafe(1<<20);
   let bytes=0;
   for(;;){
    check();const {bytesRead}=await handle.read(buffer,0,buffer.length,null);
    if(bytesRead===0)break;
    bytes+=bytesRead;
-   if(BigInt(bytes)>before.size)throw Error("Install hard link target grew during read");
+   if(BigInt(bytes)>before.size)throw refuseCachingV1("failed","bootstrap.install-hard-link-target-grew-during-read");
    hash.update(buffer.subarray(0,bytesRead));
   }
   await path.verify();check();
-  if(exact(await handle.stat({bigint:true}))!==exact(before)||exact(await lstat(path.path,{bigint:true}))!==exact(before)||BigInt(bytes)!==before.size)throw Error("Install hard link target changed during read");
+  if(exact(await handle.stat({bigint:true}))!==exact(before)||exact(await lstat(path.path,{bigint:true}))!==exact(before)||BigInt(bytes)!==before.size)throw refuseCachingV1("failed","bootstrap.install-hard-link-target-changed-during-read");
   return {bytes,sha256:hash.digest("hex"),facts:before};
  }finally{await handle.close();}
 }
@@ -80,17 +81,17 @@ export function captureFleetInstallHardlinksV1(root:string,check:()=>void){
    if(!facts.isFile()||facts.nlink<2n)return false;
    const key=identity(facts),first=originals.get(key),stamp=exact(facts);
    if(!first){
-    if(originals.size>=bound)throw Error("Install hard link observation exceeds its bound");
+    if(originals.size>=bound)throw refuseCachingV1("invalid","bootstrap.install-hard-link-observation-exceeds-its-bound");
     originals.set(key,{path,stamp});return false;
    }
-   if(first.stamp!==stamp||aliases.length>=bound)throw Error("Install hard link observation changed or exceeded its bound");
+   if(first.stamp!==stamp||aliases.length>=bound)throw refuseCachingV1("invalid","bootstrap.install-hard-link-observation-changed-or-exceeded");
    aliases.push({path,target:first.path,stamp});return true;
   },
   async prove(){
    const targets=new Map<string,{bytes:number;sha256:string}>();
    const verify=async(item:{path:string;stamp:string})=>{
     check();const path=await physicalPath(root,item.path,check),facts=await lstat(path.path,{bigint:true});
-    if(!facts.isFile()||facts.dev!==path.device||exact(facts)!==item.stamp)throw Error("Published install hard link identity changed");
+    if(!facts.isFile()||facts.dev!==path.device||exact(facts)!==item.stamp)throw refuseCachingV1("failed","bootstrap.published-install-hard-link-identity-changed");
     await path.verify();
    };
    const rows:FleetInstallHardlinkV1[]=[];
@@ -133,35 +134,35 @@ export function planFleetInstallHardlinkRestoreV1(directory:string,roots:readonl
  };
  if(aliases.size!==index.hardlinks.length||index.directories.some(path=>!contained(path,true))||
   index.links.some(row=>!contained(row.path,true))||index.units.some(row=>!contained(row.path,false)||row.maximumPathUnits<row.path.length||
-   !fleetInstallPathFitsV1(directory,row.maximumPathUnits)))throw Error("Install index lies outside its requested roots or path budget");
+   !fleetInstallPathFitsV1(directory,row.maximumPathUnits)))throw refuseCachingV1("invalid","bootstrap.install-index-lies-outside-its-requested-roots");
  const grouped=new Map<string,{proof:FleetInstallHardlinkV1;paths:string[]}>();
  for(const row of index.hardlinks){
   const path=normalize(row.path),target=normalize(row.target);
   if(!contained(row.path,false)||!contained(row.target,false)||memberOrAncestor(target,aliases)||opaque.has(path)||
    memberOrAncestor(path.split("/").slice(0,-1).join("/"),aliases)||
-   memberOrAncestor(path,symlinks)||memberOrAncestor(target,symlinks))throw Error("Install hard link lies outside its owned files");
-  if(!memberOrAncestor(row.target,bodies))throw Error("Install hard link target has no authenticated archive unit");
+   memberOrAncestor(path,symlinks)||memberOrAncestor(target,symlinks))throw refuseCachingV1("invalid","bootstrap.install-hard-link-lies-outside-its-owned");
+  if(!memberOrAncestor(row.target,bodies))throw refuseCachingV1("failed","bootstrap.install-hard-link-target-has-no-authenticated");
   const group=grouped.get(target);
   if(group){
-   if(group.proof.target!==row.target||group.proof.bytes!==row.bytes||group.proof.sha256!==row.sha256)throw Error("Conflicting install hard link proofs");
+   if(group.proof.target!==row.target||group.proof.bytes!==row.bytes||group.proof.sha256!==row.sha256)throw refuseCachingV1("failed","bootstrap.conflicting-install-hard-link-proofs");
    group.paths.push(row.path);
   }else grouped.set(target,{proof:row,paths:[row.path]});
  }
  return async(check:()=>void)=>{
   for(const {proof,paths} of grouped.values()){
    const source=await physicalPath(directory,proof.target,check),observed=await content(source,check,{bytes:proof.bytes});
-   if(observed.bytes!==proof.bytes||observed.sha256!==proof.sha256||observed.facts.nlink!==1n)throw Error("Install hard link target differs from its authenticated file");
+   if(observed.bytes!==proof.bytes||observed.sha256!==proof.sha256||observed.facts.nlink!==1n)throw refuseCachingV1("invalid","bootstrap.install-hard-link-target-differs-from-its");
    const stamp=contentStamp(observed.facts);
    let nlink=1n;
    for(const path of paths){
     const destination=await physicalPath(directory,path,check,true);
     await destination.verify();await source.verify();check();
     const before=await lstat(source.path,{bigint:true});
-    if(!before.isFile()||contentStamp(before)!==stamp||before.nlink!==nlink)throw Error("Install hard link target changed before linking");
+    if(!before.isFile()||contentStamp(before)!==stamp||before.nlink!==nlink)throw refuseCachingV1("failed","bootstrap.install-hard-link-target-changed-before-linking");
     await link(source.path,destination.path);nlink++;
     await destination.verify();await source.verify();check();
     const after=await lstat(destination.path,{bigint:true});
-    if(!after.isFile()||contentStamp(after)!==stamp||after.nlink!==nlink)throw Error("Install hard link did not preserve the authenticated file");
+    if(!after.isFile()||contentStamp(after)!==stamp||after.nlink!==nlink)throw refuseCachingV1("invalid","bootstrap.install-hard-link-did-not-preserve-the");
    }
   }
  };

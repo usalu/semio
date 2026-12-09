@@ -1,7 +1,7 @@
-//! 🧩️ System verbs: entity emojis, configure, micro commit, update and the auth status verbs.
+//! 🧩️ System verbs: entity emojis, configure, update and the auth status verbs.
 
 use semio_framework_repo_cli_command_framework::{CliError, Invocation};
-use semio_framework_repo_cli_event_stream::{go_json, go_sprint, Format, EXIT_ERROR};
+use semio_framework_repo_cli_event_stream::{go_json, go_sprint, Format};
 use serde_json::{json, Value as Json};
 
 pub fn entity_emojis(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
@@ -27,24 +27,6 @@ pub fn configure(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
         invocation.println(&format!("git hooks removed: {}; micro-commit hooks installed", removed.join(", ")));
     }
     Ok(())
-}
-
-pub fn micro_commit(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
-    let root = invocation.root();
-    let pinned = std::env::var("SEMIO_MICRO_COMMIT_BUN").ok();
-    let bun_install = std::env::var("BUN_INSTALL").ok();
-    let bun = semio_framework_repo_hooks::bun_candidates(&root, pinned.as_deref(), bun_install.as_deref())
-        .into_iter()
-        .find(|candidate| candidate.is_file())
-        .or_else(|| semio_framework_repo_workspace::look_path("bun"))
-        .ok_or_else(|| CliError::Message("bun not found".to_string()))?;
-    let argv = semio_framework_repo_hooks::micro_commit_argv(&bun.display().to_string(), invocation.args());
-    let status = std::process::Command::new(&argv[0]).args(&argv[1..]).current_dir(&root).status().map_err(|error| CliError::Message(error.to_string()))?;
-    match status.code() {
-        Some(0) => Ok(()),
-        Some(code) => Err(CliError::Exit(code)),
-        None => Err(CliError::Exit(EXIT_ERROR)),
-    }
 }
 
 #[path = "🔄️update/🦀️.rs"]

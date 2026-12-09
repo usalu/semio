@@ -1,0 +1,21 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Orphan cache images",
+ "description": "A cache image of the checkout that is still attached while its file is gone (retired or unlinked) keeps its host blocks until it is detached. The sweep of the gc detaches it with `hdiutil` only (never `diskutil`, whose storage daemon can wedge), politely first and by force once the polite detach failed or ran into its time bound, and only while no process other than the disk image helper holds a file of its volume. / Ein Cache-Image des Checkouts, das noch angehängt ist, obwohl seine Datei fehlt (entfernt oder ausgehängt), hält seine Hostblöcke bis zum Abhängen. Der Sweep des gc hängt es nur mit `hdiutil` ab (nie mit `diskutil`, dessen Speicherdienst hängen kann), zuerst höflich und mit Gewalt, wenn das höfliche Abhängen scheiterte oder seine Zeitgrenze erreichte, und nur solange kein anderer Prozess als der Disk-Image-Helfer eine Datei seines Volumes hält.",
+ "type": "object",
+ "required": ["policy"],
+ "properties": {
+  "policy": {
+   "type": "object",
+   "required": ["politeMilliseconds", "forceMilliseconds", "holderMilliseconds", "maximumImages", "scopeDirectory"],
+   "properties": {
+    "politeMilliseconds": {"const": 30000, "description": "Bound of the polite `hdiutil detach`. / Grenze des höflichen `hdiutil detach`."},
+    "forceMilliseconds": {"const": 30000, "description": "Bound of `hdiutil detach -force`. / Grenze von `hdiutil detach -force`."},
+    "holderMilliseconds": {"const": 20000, "description": "Bound of the holder probe. / Grenze der Halterprüfung."},
+    "maximumImages": {"const": 16, "description": "Images detached per sweep. / Pro Sweep abgehängte Images."},
+    "scopeDirectory": {"const": ".cache", "description": "Only images below this directory of the checkout are touched. / Nur Images unterhalb dieses Verzeichnisses des Checkouts werden berührt."}
+   }
+  }
+ },
+ "policy": {"politeMilliseconds": 30000, "forceMilliseconds": 30000, "holderMilliseconds": 20000, "maximumImages": 16, "scopeDirectory": ".cache"}
+}

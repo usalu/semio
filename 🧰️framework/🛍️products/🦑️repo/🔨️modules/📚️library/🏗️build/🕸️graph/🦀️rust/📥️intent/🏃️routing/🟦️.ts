@@ -5,6 +5,7 @@ import {checkScriptInvocation,createIssuedResourceControlV1,type ScriptInvocatio
 import {frozenOriginOfV1} from "../../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import {checkResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {readRustBuildIntentV1,rustBuildIntentArgumentsV1,readRustBuildFallbackDecisionV1,type RustBuildIntentV1,type RustBuildFallbackDecisionV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🚦️ Refuses a task that reached its old aggregate command without selected compiler graft consumption. */
 export function declaredRustBuildArgumentsV1(project:string,args:readonly string[],environment:Readonly<Record<string,string|undefined>>,target="build"):string[]{
@@ -27,15 +28,15 @@ export function declaredRustFallbackPackageV1(workspace:string,packageRoot:strin
  if(!relativePackage||isAbsolute(relativePackage)||relativePackage.split(sep)[0]===".."||relative(realpathSync(root),realpathSync(packagePath))!==relativePackage)throw Error("Physically contained Rust fallback package required");
  if(root!==binding&&root!==resolve(originalCheckout)&&frozenOriginOfV1(root,environment)!==binding)throw Error("Issued Rust fallback workspace required");
  const mapped=join(binding,relativePackage);
- if(relative(realpathSync(binding),realpathSync(mapped))!==relativePackage)throw Error("Exact Rust fallback package mapping required");
+ if(relative(realpathSync(binding),realpathSync(mapped))!==relativePackage)throw refuseBuildV1("invalid","graph.exact-rust-fallback-package-mapping-required");
  return mapped;
 }
 
 function readDeclaredRustTargetV1(packageRoot:string,project:string,target:string):RustBuildIntentV1{
  const file=join(resolve(packageRoot),"📋️project.json"),facts=lstatSync(file);
- if(file.length>256||!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||facts.size>4194304)throw Error("Physical declared Rust project required");
+ if(file.length>256||!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||facts.size>4194304)throw refuseBuildV1("invalid","graph.physical-declared-rust-project-required");
  const declaration=JSON.parse(readFileSync(file,"utf8"));
- if(declaration.name!==project)throw Error("Original declared Rust project changed");
+ if(declaration.name!==project)throw refuseBuildV1("failed","graph.original-declared-rust-project-changed");
  return readRustBuildIntentV1(declaration.targets?.[target]?.metadata?.semio?.rustBuildIntent);
 }
 
@@ -49,7 +50,7 @@ export async function runDeclaredRustBuildV1(workspace:string,project:string,pac
   const authority=readNativeCallerAuthorityV1(invocation.capabilities),root=authority.repositoryRoot,ownedPackage=declaredRustFallbackPackageV1(workspace,packageRoot,root,callerOriginalRootV1(invocation.capabilities),process.env);
   const ownedIntent=readDeclaredRustTargetV1(ownedPackage,project,target),manifest=resolve(root,ownedIntent.manifest);
   readRustBuildFallbackDecisionV1(fallback,ownedIntent);
-  if(dirname(manifest)!==ownedPackage)throw Error("Exact Cargo fallback manifest owner required");
+  if(dirname(manifest)!==ownedPackage)throw refuseBuildV1("invalid","graph.exact-cargo-fallback-manifest-owner-required");
   await buildRepositoryCargoArtifacts(manifest,[...rustBuildIntentArgumentsV1(ownedIntent),...args],root,{producer:"artifact",invocation,consume:verifyCapturedCargoArtifactsV1,network:repositoryCargoNetworkV1(invocation,root),control:phaseControl,environment:process.env,...(ownedIntent.sourcesRecord?{sourcesRecord:ownedIntent.sourcesRecord}:{})});
   checkResourceLeaseControl(phaseControl);return;
  }

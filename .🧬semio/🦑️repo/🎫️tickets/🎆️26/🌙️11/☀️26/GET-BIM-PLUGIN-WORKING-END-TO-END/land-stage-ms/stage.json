@@ -1,0 +1,12 @@
+{
+ "version": 1,
+ "id": "land-stage-ms",
+ "lane": "agent",
+ "title": "",
+ "bases": {
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts": "c3356457b8f466c1c220bfbb0c3a5097152ace29d4c6344410b60fe4f7a892ec",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/🔣️.json": "d8b9fc4e4e2de7ee026199d474dfe34fea4f67fc165a06545148291e13487729",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🛡️protection.test.ts": "746f312b5aa2509f1add3a72120267251c2fc43f98d36b4c2535662a85fcee39"
+ },
+ "deletes": []
+}

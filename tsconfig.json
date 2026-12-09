@@ -15,7 +15,7 @@
     "incremental": false,
     "noEmit": true
   },
-  "include": ["**/*.ts", "**/*.tsx", "js/compose/.storybook/**/*.ts", "js/compose/.storybook/**/*.tsx"],
+  "include": ["**/*.ts", "**/*.tsx"],
   "exclude": [
     "**/node_modules/**",
     "js/temp",

@@ -474,13 +474,14 @@ async function large(browser: Browser, code: "en" | "de") {
     const started = Date.now();
     const transferTimeout = 600_000;
     await pane.page.evaluate(() => {
-      const state = { started: performance.now(), samples: [] as { elapsedMs: number; bars: { label: string | null; value: string | null; max: string | null }[] }[], last: "", timer: 0, installs: 0, exportPolls: 0, exportActor: 0, exportRefresh: 0 };
+      const state = { started: performance.now(), samples: [] as { elapsedMs: number; bars: { label: string | null; value: string | null; max: string | null }[] }[], firstBandMs: null as number | null, measures: 0, lastMain: 0, maxGapMs: 0, last: "", timer: 0, installs: 0, exportPolls: 0, exportActor: 0, exportRefresh: 0 };
       const sample = () => {
         const installs = performance.getEntriesByName("semio.hop.patch.install", "measure") as PerformanceMeasure[];
-        for (const entry of installs.slice(state.installs).filter(entry => /(?:^|:)pdf\.page$/u.test(String(entry.detail?.surfaceId ?? ""))).slice(-8)) {
+        for (const entry of installs.filter(entry => entry.startTime > state.installs).filter(entry => /(?:^|:)pdf\.page$/u.test(String(entry.detail?.surfaceId ?? ""))).slice(-8)) {
           console.log(`[thesis-page-install]${JSON.stringify({ startMs: Math.round(entry.startTime), durationMs: Math.round(entry.duration), detail: entry.detail })}`);
         }
-        state.installs = installs.length;
+        state.installs = Math.max(state.installs, ...installs.map(entry => entry.startTime));
+        state.measures = Math.max(state.measures, performance.getEntriesByType("measure").length);
         for (const [cursor, name, prefix] of [["exportPolls", "semio.media.export.poll", "[thesis-export-poll]"], ["exportActor", "semio.media.export.actor", "[thesis-export-actor]"], ["exportRefresh", "semio.hop.refresh.turn", "[thesis-refresh-turn]"]] as const) {
           const entries = performance.getEntriesByName(name, "measure") as PerformanceMeasure[];
           const recent = entries.filter(entry => entry.startTime + entry.duration > state[cursor] && (cursor !== "exportRefresh" || entry.duration >= 100));
@@ -490,17 +491,21 @@ async function large(browser: Browser, code: "en" | "de") {
           state[cursor] = Math.max(state[cursor], ...recent.map(entry => entry.startTime + entry.duration));
         }
         const bars = [...document.querySelectorAll('progress,[role="progressbar"]')].filter(item => item.getClientRects().length > 0).slice(0, 32).map(item => ({ label: item.getAttribute("aria-label"), value: item.getAttribute("value") ?? item.getAttribute("aria-valuenow"), max: item.getAttribute("max") ?? item.getAttribute("aria-valuemax") }));
+        const tick = performance.now();
+        if (state.lastMain > 0) state.maxGapMs = Math.max(state.maxGapMs, Math.round(tick - state.lastMain - 1000));
+        state.lastMain = tick;
+        if (state.firstBandMs === null && bars.length > 0) state.firstBandMs = Math.round(tick - state.started);
         const current = JSON.stringify(bars);
         if (current === state.last) return;
         state.last = current;
-        if (state.samples.length === 128) state.samples.splice(1, 1);
+        if (state.samples.length === 128) state.samples.splice(2, 1);
         state.samples.push({ elapsedMs: Math.round(performance.now() - state.started), bars });
       };
       sample();
       state.timer = window.setInterval(sample, 1000);
       (globalThis as typeof globalThis & { __thesisProgress?: typeof state }).__thesisProgress = state;
     });
-    const progressHistory = () => pane.page.evaluate(() => (globalThis as typeof globalThis & { __thesisProgress?: { samples: unknown[] } }).__thesisProgress?.samples ?? []);
+    const progressHistory = () => pane.page.evaluate(() => { const state = (globalThis as typeof globalThis & { __thesisProgress?: { samples: unknown[]; firstBandMs: number | null; maxGapMs: number; measures: number } }).__thesisProgress; return [{ firstBandMs: state?.firstBandMs ?? null, maxMeasureBuffer: state?.measures ?? 0, maxMainThreadGapMs: state?.maxGapMs ?? 0 }, ...(state?.samples ?? [])]; });
     const pageCustodyFailure = () => pane.faults.find(fault => /(?:\b\d+:pdf\.page\b.*guest UI patch refused.*Owned UI patch admission rejected|plugin-ui\.intake-rejected:.*Owned UI patch admission rejected.*surface=\d+:pdf\.page\b)/u.test(fault));
     const opened = await pane.open(thesis, transferTimeout, { abort: pageCustodyFailure, progress: (phase, elapsedMs) => console.log(`[large-${code}] open ${phase} ${elapsedMs}ms`) });
     const openFailure = opened.aborted ?? pageCustodyFailure();
@@ -512,7 +517,10 @@ async function large(browser: Browser, code: "en" | "de") {
     if (!OPENED.test(opened.notice)) return;
     const expectedFirstPage = code === "en" ? "Page 1 / 65" : "Seite 1 / 65";
     let frame: string | undefined, pages: string[] = [];
-    while (Date.now() < started + transferTimeout) {
+    let seenProgress = "", advancedAt = Date.now();
+    while (Date.now() < Math.min(started + 3 * transferTimeout, Math.max(started + transferTimeout, advancedAt + 180_000))) {
+      const progressNow = await pane.page.locator("progress").evaluateAll(items => items.map(item => `${item.getAttribute("aria-label")}=${item.getAttribute("value")}`).join("|"));
+      if (progressNow !== seenProgress) { seenProgress = progressNow; advancedAt = Date.now(); }
       frame = (await pane.canvasHash())[0];
       pages = await pane.pageRows();
       if (frame !== undefined && frame !== initialFrame && pages.includes(expectedFirstPage)) break;

@@ -1,1 +1,1 @@
-hello
+semio stdio.binary demo: raw bytes survive the codec unchanged, byte for byte, including this trailing newline.

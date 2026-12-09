@@ -235,5 +235,5 @@ pub(super) const INFERENCE_BINDING_PROGRESS_SPAN: f64 = 0.1;
 /// 🔢️ `RoutingArtifactChannel` resolves an inference's plugin from the command's own `pluginId`, so
 /// the `instance` slot the mutation protocol encodes carries no meaning here — a fixed, documented
 /// zero rather than a fabricated per-capability slot.
-const INFERENCE_ROUTED_INSTANCE: u32 = 0;
+const INFERENCE_ROUTED_INSTANCE: u32 = FIRST_ROUTE_SLOT;
 //#endregion 💡️InferenceJobTools

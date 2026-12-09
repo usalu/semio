@@ -162,6 +162,14 @@ pub struct FlowVcsCursor {
 }
 
 impl FlowVcsCursor {
+    /// 🔭️ Read-only protocol-law view of the current phase; absent from production builds.
+    #[cfg(any(test,feature="protocol-laws"))] pub fn phase(&self)->FlowVcsCursorPhase{self.phase}
+    /// 🔭️ Read-only protocol-law view of the operation kind; absent from production builds.
+    #[cfg(any(test,feature="protocol-laws"))] pub fn kind(&self)->FlowVcsCursorKind{self.kind}
+    /// 🔭️ Read-only protocol-law view of the current version index; absent from production builds.
+    #[cfg(any(test,feature="protocol-laws"))] pub fn current(&self)->usize{self.current}
+    /// 🔭️ Read-only protocol-law view of the target version index; absent from production builds.
+    #[cfg(any(test,feature="protocol-laws"))] pub fn target(&self)->usize{self.target}
     pub(super) fn new(action: &FlowVcsAction) -> Self {
         let (phase, kind, target) = match action {
             FlowVcsAction::Undo | FlowVcsAction::Redo => (FlowVcsCursorPhase::LoadHistory, FlowVcsCursorKind::None, 0),

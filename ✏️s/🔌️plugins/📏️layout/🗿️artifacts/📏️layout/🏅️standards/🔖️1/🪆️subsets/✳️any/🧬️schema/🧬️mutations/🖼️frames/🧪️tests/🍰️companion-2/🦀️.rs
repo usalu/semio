@@ -56,3 +56,18 @@ pub mod set_frame_flags {
     #[path = "../../../🔒set-frame-flags/🧪️tests/🔒️locks-frame-1/🦀️.rs"]
     pub mod tests_locks_frame_1;
 }
+#[path = "."]
+pub mod reorder_frame_unit {
+    #[path = "../../../🪜reorder-frame/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests_unit;
+}
+#[path = "."]
+pub mod update_text_frame_unit {
+    #[path = "../../../📑️update-text-frame/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests_unit;
+}
+#[path = "."]
+pub mod set_frame_flags_unit {
+    #[path = "../../../🔒set-frame-flags/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests_unit;
+}

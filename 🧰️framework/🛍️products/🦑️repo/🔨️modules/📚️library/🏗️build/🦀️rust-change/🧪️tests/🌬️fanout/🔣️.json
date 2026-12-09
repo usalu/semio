@@ -1,0 +1,1234 @@
+{
+ "policy": {
+  "maximumCrates": 400,
+  "groupCrates": 24,
+  "workers": 75,
+  "rounds": 4,
+  "crateMegabytes": 4,
+  "capMegabytes": 6144,
+  "coalesceMilliseconds": 2000
+ },
+ "cases": [
+  {
+   "id": "inside-the-cap",
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "Cargo.toml": 399
+   }
+  },
+  {
+   "id": "one-over-the-cap",
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "Cargo.toml": 400
+   }
+  },
+  {
+   "id": "window-refactor",
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "Cargo.toml": 4000,
+    "✏️s/Cargo.toml": 557
+   }
+  },
+  {
+   "id": "split-workspaces",
+   "touched": {
+    "Cargo.toml": 2,
+    "✏️s/Cargo.toml": 1
+   },
+   "dependents": {
+    "Cargo.toml": 25,
+    "✏️s/Cargo.toml": 25,
+    "native/Cargo.toml": 400
+   }
+  },
+  {
+   "id": "last-group-the-fleet-takes",
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "Cargo.toml": 7176
+   }
+  },
+  {
+   "id": "one-group-too-many",
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "Cargo.toml": 7177
+   }
+  },
+  {
+   "id": "fragmented-workspaces",
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "a/Cargo.toml": 6890,
+    "w01/Cargo.toml": 1,
+    "w02/Cargo.toml": 1,
+    "w03/Cargo.toml": 1,
+    "w04/Cargo.toml": 1,
+    "w05/Cargo.toml": 1,
+    "w06/Cargo.toml": 1,
+    "w07/Cargo.toml": 1,
+    "w08/Cargo.toml": 1,
+    "w09/Cargo.toml": 1,
+    "w10/Cargo.toml": 1,
+    "w11/Cargo.toml": 1,
+    "w12/Cargo.toml": 1,
+    "w13/Cargo.toml": 1
+   }
+  },
+  {
+   "id": "window-frame-alias-default-rounds",
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "a/Cargo.toml": 4000,
+    "w000/Cargo.toml": 1,
+    "w001/Cargo.toml": 1,
+    "w002/Cargo.toml": 1,
+    "w003/Cargo.toml": 1,
+    "w004/Cargo.toml": 1,
+    "w005/Cargo.toml": 1,
+    "w006/Cargo.toml": 1,
+    "w007/Cargo.toml": 1,
+    "w008/Cargo.toml": 1,
+    "w009/Cargo.toml": 1,
+    "w010/Cargo.toml": 1,
+    "w011/Cargo.toml": 1,
+    "w012/Cargo.toml": 1,
+    "w013/Cargo.toml": 1,
+    "w014/Cargo.toml": 1,
+    "w015/Cargo.toml": 1,
+    "w016/Cargo.toml": 1,
+    "w017/Cargo.toml": 1,
+    "w018/Cargo.toml": 1,
+    "w019/Cargo.toml": 1,
+    "w020/Cargo.toml": 1,
+    "w021/Cargo.toml": 1,
+    "w022/Cargo.toml": 1,
+    "w023/Cargo.toml": 1,
+    "w024/Cargo.toml": 1,
+    "w025/Cargo.toml": 1,
+    "w026/Cargo.toml": 1,
+    "w027/Cargo.toml": 1,
+    "w028/Cargo.toml": 1,
+    "w029/Cargo.toml": 1,
+    "w030/Cargo.toml": 1,
+    "w031/Cargo.toml": 1,
+    "w032/Cargo.toml": 1,
+    "w033/Cargo.toml": 1,
+    "w034/Cargo.toml": 1,
+    "w035/Cargo.toml": 1,
+    "w036/Cargo.toml": 1,
+    "w037/Cargo.toml": 1,
+    "w038/Cargo.toml": 1,
+    "w039/Cargo.toml": 1,
+    "w040/Cargo.toml": 1,
+    "w041/Cargo.toml": 1,
+    "w042/Cargo.toml": 1,
+    "w043/Cargo.toml": 1,
+    "w044/Cargo.toml": 1,
+    "w045/Cargo.toml": 1,
+    "w046/Cargo.toml": 1,
+    "w047/Cargo.toml": 1,
+    "w048/Cargo.toml": 1,
+    "w049/Cargo.toml": 1,
+    "w050/Cargo.toml": 1,
+    "w051/Cargo.toml": 1,
+    "w052/Cargo.toml": 1,
+    "w053/Cargo.toml": 1,
+    "w054/Cargo.toml": 1,
+    "w055/Cargo.toml": 1,
+    "w056/Cargo.toml": 1,
+    "w057/Cargo.toml": 1,
+    "w058/Cargo.toml": 1,
+    "w059/Cargo.toml": 1,
+    "w060/Cargo.toml": 1,
+    "w061/Cargo.toml": 1,
+    "w062/Cargo.toml": 1,
+    "w063/Cargo.toml": 1,
+    "w064/Cargo.toml": 1,
+    "w065/Cargo.toml": 1,
+    "w066/Cargo.toml": 1,
+    "w067/Cargo.toml": 1,
+    "w068/Cargo.toml": 1,
+    "w069/Cargo.toml": 1,
+    "w070/Cargo.toml": 1,
+    "w071/Cargo.toml": 1,
+    "w072/Cargo.toml": 1,
+    "w073/Cargo.toml": 1,
+    "w074/Cargo.toml": 1,
+    "w075/Cargo.toml": 1,
+    "w076/Cargo.toml": 1,
+    "w077/Cargo.toml": 1,
+    "w078/Cargo.toml": 1,
+    "w079/Cargo.toml": 1,
+    "w080/Cargo.toml": 1,
+    "w081/Cargo.toml": 1,
+    "w082/Cargo.toml": 1,
+    "w083/Cargo.toml": 1,
+    "w084/Cargo.toml": 1,
+    "w085/Cargo.toml": 1,
+    "w086/Cargo.toml": 1,
+    "w087/Cargo.toml": 1,
+    "w088/Cargo.toml": 1,
+    "w089/Cargo.toml": 1,
+    "w090/Cargo.toml": 1,
+    "w091/Cargo.toml": 1,
+    "w092/Cargo.toml": 1,
+    "w093/Cargo.toml": 1,
+    "w094/Cargo.toml": 1,
+    "w095/Cargo.toml": 1,
+    "w096/Cargo.toml": 1,
+    "w097/Cargo.toml": 1,
+    "w098/Cargo.toml": 1,
+    "w099/Cargo.toml": 1,
+    "w100/Cargo.toml": 1,
+    "w101/Cargo.toml": 1,
+    "w102/Cargo.toml": 1,
+    "w103/Cargo.toml": 1,
+    "w104/Cargo.toml": 1,
+    "w105/Cargo.toml": 1,
+    "w106/Cargo.toml": 1,
+    "w107/Cargo.toml": 1,
+    "w108/Cargo.toml": 1,
+    "w109/Cargo.toml": 1,
+    "w110/Cargo.toml": 1,
+    "w111/Cargo.toml": 1,
+    "w112/Cargo.toml": 1,
+    "w113/Cargo.toml": 1,
+    "w114/Cargo.toml": 1,
+    "w115/Cargo.toml": 1,
+    "w116/Cargo.toml": 1,
+    "w117/Cargo.toml": 1,
+    "w118/Cargo.toml": 1,
+    "w119/Cargo.toml": 1,
+    "w120/Cargo.toml": 1,
+    "w121/Cargo.toml": 1,
+    "w122/Cargo.toml": 1,
+    "w123/Cargo.toml": 1,
+    "w124/Cargo.toml": 1,
+    "w125/Cargo.toml": 1,
+    "w126/Cargo.toml": 1,
+    "w127/Cargo.toml": 1,
+    "w128/Cargo.toml": 1,
+    "w129/Cargo.toml": 1,
+    "w130/Cargo.toml": 1,
+    "w131/Cargo.toml": 1,
+    "w132/Cargo.toml": 1,
+    "w133/Cargo.toml": 1,
+    "w134/Cargo.toml": 1,
+    "w135/Cargo.toml": 1,
+    "w136/Cargo.toml": 1,
+    "w137/Cargo.toml": 1,
+    "w138/Cargo.toml": 1,
+    "w139/Cargo.toml": 1,
+    "w140/Cargo.toml": 1,
+    "w141/Cargo.toml": 1,
+    "w142/Cargo.toml": 1,
+    "w143/Cargo.toml": 1,
+    "w144/Cargo.toml": 1,
+    "w145/Cargo.toml": 1,
+    "w146/Cargo.toml": 1,
+    "w147/Cargo.toml": 1,
+    "w148/Cargo.toml": 1,
+    "w149/Cargo.toml": 1,
+    "w150/Cargo.toml": 1,
+    "w151/Cargo.toml": 1,
+    "w152/Cargo.toml": 1,
+    "w153/Cargo.toml": 1,
+    "w154/Cargo.toml": 1,
+    "w155/Cargo.toml": 1,
+    "w156/Cargo.toml": 1,
+    "w157/Cargo.toml": 1,
+    "w158/Cargo.toml": 1,
+    "w159/Cargo.toml": 1,
+    "w160/Cargo.toml": 1,
+    "w161/Cargo.toml": 1,
+    "w162/Cargo.toml": 1,
+    "w163/Cargo.toml": 1,
+    "w164/Cargo.toml": 1,
+    "w165/Cargo.toml": 1,
+    "w166/Cargo.toml": 1,
+    "w167/Cargo.toml": 1,
+    "w168/Cargo.toml": 1,
+    "w169/Cargo.toml": 1,
+    "w170/Cargo.toml": 1,
+    "w171/Cargo.toml": 1,
+    "w172/Cargo.toml": 1,
+    "w173/Cargo.toml": 1,
+    "w174/Cargo.toml": 1,
+    "w175/Cargo.toml": 1,
+    "w176/Cargo.toml": 1,
+    "w177/Cargo.toml": 1,
+    "w178/Cargo.toml": 1,
+    "w179/Cargo.toml": 1,
+    "w180/Cargo.toml": 1,
+    "w181/Cargo.toml": 1,
+    "w182/Cargo.toml": 1,
+    "w183/Cargo.toml": 1,
+    "w184/Cargo.toml": 1,
+    "w185/Cargo.toml": 1,
+    "w186/Cargo.toml": 1,
+    "w187/Cargo.toml": 1,
+    "w188/Cargo.toml": 1,
+    "w189/Cargo.toml": 1,
+    "w190/Cargo.toml": 1,
+    "w191/Cargo.toml": 1,
+    "w192/Cargo.toml": 1,
+    "w193/Cargo.toml": 1,
+    "w194/Cargo.toml": 1,
+    "w195/Cargo.toml": 1,
+    "w196/Cargo.toml": 1,
+    "w197/Cargo.toml": 1,
+    "w198/Cargo.toml": 1,
+    "w199/Cargo.toml": 1,
+    "w200/Cargo.toml": 1,
+    "w201/Cargo.toml": 1,
+    "w202/Cargo.toml": 1,
+    "w203/Cargo.toml": 1,
+    "w204/Cargo.toml": 1,
+    "w205/Cargo.toml": 1,
+    "w206/Cargo.toml": 1,
+    "w207/Cargo.toml": 1,
+    "w208/Cargo.toml": 1
+   }
+  },
+  {
+   "id": "window-frame-alias",
+   "policy": {
+    "rounds": 6
+   },
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "a/Cargo.toml": 4000,
+    "w000/Cargo.toml": 1,
+    "w001/Cargo.toml": 1,
+    "w002/Cargo.toml": 1,
+    "w003/Cargo.toml": 1,
+    "w004/Cargo.toml": 1,
+    "w005/Cargo.toml": 1,
+    "w006/Cargo.toml": 1,
+    "w007/Cargo.toml": 1,
+    "w008/Cargo.toml": 1,
+    "w009/Cargo.toml": 1,
+    "w010/Cargo.toml": 1,
+    "w011/Cargo.toml": 1,
+    "w012/Cargo.toml": 1,
+    "w013/Cargo.toml": 1,
+    "w014/Cargo.toml": 1,
+    "w015/Cargo.toml": 1,
+    "w016/Cargo.toml": 1,
+    "w017/Cargo.toml": 1,
+    "w018/Cargo.toml": 1,
+    "w019/Cargo.toml": 1,
+    "w020/Cargo.toml": 1,
+    "w021/Cargo.toml": 1,
+    "w022/Cargo.toml": 1,
+    "w023/Cargo.toml": 1,
+    "w024/Cargo.toml": 1,
+    "w025/Cargo.toml": 1,
+    "w026/Cargo.toml": 1,
+    "w027/Cargo.toml": 1,
+    "w028/Cargo.toml": 1,
+    "w029/Cargo.toml": 1,
+    "w030/Cargo.toml": 1,
+    "w031/Cargo.toml": 1,
+    "w032/Cargo.toml": 1,
+    "w033/Cargo.toml": 1,
+    "w034/Cargo.toml": 1,
+    "w035/Cargo.toml": 1,
+    "w036/Cargo.toml": 1,
+    "w037/Cargo.toml": 1,
+    "w038/Cargo.toml": 1,
+    "w039/Cargo.toml": 1,
+    "w040/Cargo.toml": 1,
+    "w041/Cargo.toml": 1,
+    "w042/Cargo.toml": 1,
+    "w043/Cargo.toml": 1,
+    "w044/Cargo.toml": 1,
+    "w045/Cargo.toml": 1,
+    "w046/Cargo.toml": 1,
+    "w047/Cargo.toml": 1,
+    "w048/Cargo.toml": 1,
+    "w049/Cargo.toml": 1,
+    "w050/Cargo.toml": 1,
+    "w051/Cargo.toml": 1,
+    "w052/Cargo.toml": 1,
+    "w053/Cargo.toml": 1,
+    "w054/Cargo.toml": 1,
+    "w055/Cargo.toml": 1,
+    "w056/Cargo.toml": 1,
+    "w057/Cargo.toml": 1,
+    "w058/Cargo.toml": 1,
+    "w059/Cargo.toml": 1,
+    "w060/Cargo.toml": 1,
+    "w061/Cargo.toml": 1,
+    "w062/Cargo.toml": 1,
+    "w063/Cargo.toml": 1,
+    "w064/Cargo.toml": 1,
+    "w065/Cargo.toml": 1,
+    "w066/Cargo.toml": 1,
+    "w067/Cargo.toml": 1,
+    "w068/Cargo.toml": 1,
+    "w069/Cargo.toml": 1,
+    "w070/Cargo.toml": 1,
+    "w071/Cargo.toml": 1,
+    "w072/Cargo.toml": 1,
+    "w073/Cargo.toml": 1,
+    "w074/Cargo.toml": 1,
+    "w075/Cargo.toml": 1,
+    "w076/Cargo.toml": 1,
+    "w077/Cargo.toml": 1,
+    "w078/Cargo.toml": 1,
+    "w079/Cargo.toml": 1,
+    "w080/Cargo.toml": 1,
+    "w081/Cargo.toml": 1,
+    "w082/Cargo.toml": 1,
+    "w083/Cargo.toml": 1,
+    "w084/Cargo.toml": 1,
+    "w085/Cargo.toml": 1,
+    "w086/Cargo.toml": 1,
+    "w087/Cargo.toml": 1,
+    "w088/Cargo.toml": 1,
+    "w089/Cargo.toml": 1,
+    "w090/Cargo.toml": 1,
+    "w091/Cargo.toml": 1,
+    "w092/Cargo.toml": 1,
+    "w093/Cargo.toml": 1,
+    "w094/Cargo.toml": 1,
+    "w095/Cargo.toml": 1,
+    "w096/Cargo.toml": 1,
+    "w097/Cargo.toml": 1,
+    "w098/Cargo.toml": 1,
+    "w099/Cargo.toml": 1,
+    "w100/Cargo.toml": 1,
+    "w101/Cargo.toml": 1,
+    "w102/Cargo.toml": 1,
+    "w103/Cargo.toml": 1,
+    "w104/Cargo.toml": 1,
+    "w105/Cargo.toml": 1,
+    "w106/Cargo.toml": 1,
+    "w107/Cargo.toml": 1,
+    "w108/Cargo.toml": 1,
+    "w109/Cargo.toml": 1,
+    "w110/Cargo.toml": 1,
+    "w111/Cargo.toml": 1,
+    "w112/Cargo.toml": 1,
+    "w113/Cargo.toml": 1,
+    "w114/Cargo.toml": 1,
+    "w115/Cargo.toml": 1,
+    "w116/Cargo.toml": 1,
+    "w117/Cargo.toml": 1,
+    "w118/Cargo.toml": 1,
+    "w119/Cargo.toml": 1,
+    "w120/Cargo.toml": 1,
+    "w121/Cargo.toml": 1,
+    "w122/Cargo.toml": 1,
+    "w123/Cargo.toml": 1,
+    "w124/Cargo.toml": 1,
+    "w125/Cargo.toml": 1,
+    "w126/Cargo.toml": 1,
+    "w127/Cargo.toml": 1,
+    "w128/Cargo.toml": 1,
+    "w129/Cargo.toml": 1,
+    "w130/Cargo.toml": 1,
+    "w131/Cargo.toml": 1,
+    "w132/Cargo.toml": 1,
+    "w133/Cargo.toml": 1,
+    "w134/Cargo.toml": 1,
+    "w135/Cargo.toml": 1,
+    "w136/Cargo.toml": 1,
+    "w137/Cargo.toml": 1,
+    "w138/Cargo.toml": 1,
+    "w139/Cargo.toml": 1,
+    "w140/Cargo.toml": 1,
+    "w141/Cargo.toml": 1,
+    "w142/Cargo.toml": 1,
+    "w143/Cargo.toml": 1,
+    "w144/Cargo.toml": 1,
+    "w145/Cargo.toml": 1,
+    "w146/Cargo.toml": 1,
+    "w147/Cargo.toml": 1,
+    "w148/Cargo.toml": 1,
+    "w149/Cargo.toml": 1,
+    "w150/Cargo.toml": 1,
+    "w151/Cargo.toml": 1,
+    "w152/Cargo.toml": 1,
+    "w153/Cargo.toml": 1,
+    "w154/Cargo.toml": 1,
+    "w155/Cargo.toml": 1,
+    "w156/Cargo.toml": 1,
+    "w157/Cargo.toml": 1,
+    "w158/Cargo.toml": 1,
+    "w159/Cargo.toml": 1,
+    "w160/Cargo.toml": 1,
+    "w161/Cargo.toml": 1,
+    "w162/Cargo.toml": 1,
+    "w163/Cargo.toml": 1,
+    "w164/Cargo.toml": 1,
+    "w165/Cargo.toml": 1,
+    "w166/Cargo.toml": 1,
+    "w167/Cargo.toml": 1,
+    "w168/Cargo.toml": 1,
+    "w169/Cargo.toml": 1,
+    "w170/Cargo.toml": 1,
+    "w171/Cargo.toml": 1,
+    "w172/Cargo.toml": 1,
+    "w173/Cargo.toml": 1,
+    "w174/Cargo.toml": 1,
+    "w175/Cargo.toml": 1,
+    "w176/Cargo.toml": 1,
+    "w177/Cargo.toml": 1,
+    "w178/Cargo.toml": 1,
+    "w179/Cargo.toml": 1,
+    "w180/Cargo.toml": 1,
+    "w181/Cargo.toml": 1,
+    "w182/Cargo.toml": 1,
+    "w183/Cargo.toml": 1,
+    "w184/Cargo.toml": 1,
+    "w185/Cargo.toml": 1,
+    "w186/Cargo.toml": 1,
+    "w187/Cargo.toml": 1,
+    "w188/Cargo.toml": 1,
+    "w189/Cargo.toml": 1,
+    "w190/Cargo.toml": 1,
+    "w191/Cargo.toml": 1,
+    "w192/Cargo.toml": 1,
+    "w193/Cargo.toml": 1,
+    "w194/Cargo.toml": 1,
+    "w195/Cargo.toml": 1,
+    "w196/Cargo.toml": 1,
+    "w197/Cargo.toml": 1,
+    "w198/Cargo.toml": 1,
+    "w199/Cargo.toml": 1,
+    "w200/Cargo.toml": 1,
+    "w201/Cargo.toml": 1,
+    "w202/Cargo.toml": 1,
+    "w203/Cargo.toml": 1,
+    "w204/Cargo.toml": 1,
+    "w205/Cargo.toml": 1,
+    "w206/Cargo.toml": 1,
+    "w207/Cargo.toml": 1,
+    "w208/Cargo.toml": 1
+   }
+  },
+  {
+   "id": "last-group-of-six-rounds",
+   "policy": {
+    "rounds": 6
+   },
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "Cargo.toml": 10775
+   }
+  },
+  {
+   "id": "one-group-too-many-of-six-rounds",
+   "policy": {
+    "rounds": 6
+   },
+   "touched": {
+    "Cargo.toml": 1
+   },
+   "dependents": {
+    "Cargo.toml": 10776
+   }
+  }
+ ],
+ "batches": [
+  {
+   "id": "one-workspace-one-run",
+   "free": null,
+   "groups": [
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    }
+   ]
+  },
+  {
+   "id": "workspaces-and-families-apart",
+   "free": null,
+   "groups": [
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "✏️s/Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24,
+     "family": "wasm"
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 5
+    },
+    {
+     "workspace": "✏️s/Cargo.toml",
+     "phase": "check",
+     "crates": 3
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "suites",
+     "crates": 24
+    }
+   ]
+  },
+  {
+   "id": "memory-bound-chunks",
+   "free": 400,
+   "groups": [
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    }
+   ]
+  },
+  {
+   "id": "bound-never-below-a-group",
+   "free": 10,
+   "groups": [
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    }
+   ]
+  },
+  {
+   "id": "cap-limits-free-memory",
+   "free": 1000000000,
+   "groups": [
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    },
+    {
+     "workspace": "Cargo.toml",
+     "phase": "check",
+     "crates": 24
+    }
+   ]
+  }
+ ]
+}

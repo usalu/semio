@@ -66,7 +66,7 @@ impl Policy {
 
     /// 🧮 Prices an ordinary Cargo invocation against its host and learned class while retaining its nominal child plan.
     pub fn size_cargo(&self, id:&str, priority:Option<&OsStr>, total:u64, jobs:u64,
-        ratio_basis_points:u64, ramp_milliseconds:u64, measured:bool) -> Result<SizedCargo,Error> {
+        ratio_basis_points:u64, ramp_milliseconds:u64, measured:bool, unit_megabytes:u64, reduced_start_megabytes:u64) -> Result<SizedCargo,Error> {
         let rules=&self.0["estimates"];
         if !(unsigned(rules,"minimumRatioBasisPoints")..=unsigned(rules,"maximumRatioBasisPoints")).contains(&ratio_basis_points) {
             return Err(Error::InvalidRequest("Cargo forecast ratio outside authored limits".into()));
@@ -94,11 +94,15 @@ impl Policy {
             milliseconds:ramp_milliseconds,
             slot:!measured && (fixed<base.fixed_megabytes || variable<base.per_job_megabytes),
             curve:measured.then_some((fixed+variable).max(1)),
+            expected:None,
         });
         request.fixed_megabytes=fixed;
-        request.per_job_megabytes=variable.max(cargo::typical_megabytes());
+        request.per_job_megabytes=variable.max(unit_megabytes);
+        request.unit_peak_megabytes=Some(unit_megabytes);
         request.envelope_per_job_megabytes=Some(base.per_job_megabytes);
         request.preferred_jobs=request.preferred_jobs.min(cargo::units_fitting(ceiling.saturating_sub(fixed))).max(request.minimum_jobs);
+        let least=request.booking(request.minimum_jobs)?;
+        if least>reduced_start_megabytes {request.minimum_megabytes=Some(least);request.floor=Some(reduced_start_megabytes);}
         request.verify()?;
         Ok(SizedCargo {base,request})
     }
@@ -123,7 +127,7 @@ impl Policy {
         let mut request = Request { id: id.into(), operation: operation.into(), priority, minimum_jobs: fixed_jobs,
             preferred_jobs: fixed_jobs, fixed_megabytes: unsigned(row, "fixedMegabytes"), per_job_megabytes: 0,
             cpu_per_job: unsigned(row, "cpu"), minimum_megabytes: row["minimumMegabytes"].as_u64(),
-            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None };
+            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None };
         if row["shape"] == "fixed" { return Ok(request); }
         let base = &self.0["kinds"]["build"];
         let kind = row["kind"].as_str().map_or(base, |kind| &self.0["kinds"][kind]);
@@ -131,7 +135,7 @@ impl Policy {
         request.preferred_jobs = jobs.clamp(fixed_jobs, maximum);
         request.per_job_megabytes = unsigned(base, "megabytes").max(unsigned(kind, "megabytes"));
         request.cpu_per_job = unsigned(base, "cpu").max(unsigned(kind, "cpu"));
-        request.minimum_megabytes = None;
+        request.minimum_megabytes = row["minimumMegabytes"].as_u64().filter(|minimum| request.booking(fixed_jobs).is_ok_and(|booking| *minimum < booking));
         request.prerequisite = false;
         Ok(request)
     }
@@ -147,7 +151,7 @@ impl Policy {
 pub struct SizedCargo { pub base: Request, pub request: Request }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-struct Ramp { milliseconds:u64, slot:bool, curve:Option<u64> }
+struct Ramp { milliseconds:u64, slot:bool, curve:Option<u64>, expected:Option<u64> }
 
 /// 📃️ The typed request given to the existing scheduler and physical gate.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -164,13 +168,18 @@ pub struct Request {
     pub prerequisite: bool,
     pub retain_reservation: bool,
     envelope_per_job_megabytes:Option<u64>,
+    unit_peak_megabytes:Option<u64>,
     ramp:Option<Ramp>,
     supplemental:Option<(String, Option<u64>)>,
     queued_since:Option<u64>,
     graph_plan:Option<GraphPlanSizing>,
+    floor:Option<u64>,
 }
 
 impl Request {
+    /// ⏱️ Gives a sized request the duration its class learned (`expectedMilliseconds`), so a head of the line can name the shadow at which this request releases its memory.
+    pub fn expecting(mut self,expected_milliseconds:Option<u64>)->Self{if let Some(ramp)=self.ramp.as_mut(){ramp.expected=expected_milliseconds;}self}
+
     /// 🌱 Books the additional memory of one compiler, optionally associated with its verified parent.
     pub fn supplemental(id: &str, parent: Option<&str>, extra: u64, floor: u64) -> Result<Self, Error> {
         if extra == 0 || floor > extra || parent.is_some_and(|parent|
@@ -182,7 +191,7 @@ impl Request {
         let request = Self { id:id.into(), operation:"cargo-growth".into(), priority:Priority::Batch,
             minimum_jobs:1, preferred_jobs:1, fixed_megabytes:extra, per_job_megabytes:0, cpu_per_job:1,
             minimum_megabytes:floor.map(|_| extra), prerequisite:false, retain_reservation:false,
-            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None };
+            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None };
         request.verify()?;
         Ok(request)
     }
@@ -196,7 +205,7 @@ impl Request {
         let jobs = number("fixedJobs");
         let request = Self { id: id.into(), operation: "graph-plan".into(), priority: Priority::Interactive, minimum_jobs: jobs, preferred_jobs: jobs,
             fixed_megabytes: wanted_megabytes, per_job_megabytes: 0, cpu_per_job: 1, minimum_megabytes, prerequisite: false, retain_reservation: true,
-            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing) };
+            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing), floor: None, unit_peak_megabytes: None };
         request.verify()?;
         Ok(request)
     }
@@ -224,7 +233,7 @@ impl Request {
         let jobs = number("fixedJobs");
         Self { id: id.into(), operation: operation.into(), priority, minimum_jobs: jobs, preferred_jobs: jobs,
             fixed_megabytes: 0, per_job_megabytes: memory, cpu_per_job: cpu, minimum_megabytes: Some(memory),
-            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None }
+            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None }
     }
 
     fn document(&self) -> Value {
@@ -234,11 +243,14 @@ impl Request {
             wire["label"] = label.as_str().into();
             if let Some(floor) = floor { wire["floorMegabytes"] = (*floor).into(); }
         }
+        if let Some(floor)=self.floor {wire["floorMegabytes"]=floor.into();}
         if let Some(envelope)=self.envelope_per_job_megabytes {wire["envelopePerJobMegabytes"]=envelope.into();}
+        if let Some(peak)=self.unit_peak_megabytes {wire["unitPeakMegabytes"]=peak.into();}
         if let Some(ramp)=&self.ramp {
             wire["rampMilliseconds"]=ramp.milliseconds.into();
             wire["rampSlot"]=ramp.slot.into();
             if let Some(curve)=ramp.curve {wire["curveMegabytes"]=curve.into();}
+            if let Some(expected)=ramp.expected {wire["expectedMilliseconds"]=expected.into();}
         }
         if let Some(minimum) = self.minimum_megabytes { wire["minimumMegabytes"] = minimum.into(); }
         if self.prerequisite { wire["prerequisite"] = true.into(); }
@@ -265,6 +277,7 @@ impl Request {
     /// 🧮️ Returns the least memory this request permits the scheduler to book.
     pub fn minimum_booking(&self) -> Result<u64, Error> {
         if let Some((_, Some(floor))) = &self.supplemental { return Ok(*floor); }
+        if let Some(floor) = self.floor { return Ok(floor); }
         if let Some(graph) = &self.graph_plan {
             return Ok(graph.floor_megabytes.or(graph.minimum_megabytes).unwrap_or(graph.wanted_megabytes));
         }

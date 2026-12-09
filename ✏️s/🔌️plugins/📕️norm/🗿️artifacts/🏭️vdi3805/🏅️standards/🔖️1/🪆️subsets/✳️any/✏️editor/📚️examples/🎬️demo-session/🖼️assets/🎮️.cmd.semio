@@ -1,2 +1,10 @@
 semio norm.vdi3805.cmd v1
+# Demo session: load the sheet 3 unit, then re-run every check unit
 action=demo
+exampleId=blatt-3
+steps=[
+  setActiveExample exampleId=blatt-3
+  evaluateUnits reason=manual
+]
+actor=example
+started="0"

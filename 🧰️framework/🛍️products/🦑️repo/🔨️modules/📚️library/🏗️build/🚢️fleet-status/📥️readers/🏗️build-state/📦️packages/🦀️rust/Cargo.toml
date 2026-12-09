@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-fleet-status-reader-build-state"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The build state readers of repo fleet status: bazel servers, graph generations, offload counters, compile health, storage and the cache of the build."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+context = { package = "semio-framework-repo-fleet-status-reader-context", path = "../../../🔌️context/📦️packages/🦀️rust" }
+semio-framework-agent-sessions = { path = "../../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-io-base64 = { path = "../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-process-identity = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+semio-framework-repo-cache-status = { path = "../../../../../🧹️cache-gc/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-cas-status = { path = "../../../../../🗄️cas/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-dashboard-fleet = { path = "../../../../../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-repo-preflight = { path = "../../../../../🩺️preflight/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }

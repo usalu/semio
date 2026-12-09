@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "message names the wait", "code": "interactive-job.publication-stalled", "message": "typed operation 'add-worksheet' advanced 4096 publication units without moving its ladder: waiting on the original receiving scope was not admitted for this turn", "detail": "interactive-job.publication-stalled: typed operation 'add-worksheet' advanced 4096 publication units without moving its ladder: waiting on the original receiving scope was not admitted for this turn" },
+    { "name": "no message keeps the code", "code": "interactive-job.publication-stalled", "detail": "interactive-job.publication-stalled" },
+    { "name": "empty message keeps the code", "code": "xlsx.sheet-name", "message": "", "detail": "xlsx.sheet-name" },
+    { "name": "message equal to the code is not repeated", "code": "xlsx.sheet-name", "message": "xlsx.sheet-name", "detail": "xlsx.sheet-name" }
+  ]
+}

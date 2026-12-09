@@ -9,9 +9,7 @@
         "state",
         "parentIdentity",
         "childDirectory",
-        "namespaceDirectory",
-        "childPresent",
-        "birthDirectoryPresent"
+        "childPresent"
       ],
       "properties": {
         "effectiveCapacityBytes": {
@@ -32,18 +30,7 @@
           "minLength": 1,
           "maxLength": 256
         },
-        "namespaceDirectory": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "maxLength": 256
-        },
         "childPresent": {
-          "type": "boolean"
-        },
-        "birthDirectoryPresent": {
           "type": "boolean"
         }
       }

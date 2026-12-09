@@ -185,8 +185,9 @@ describe("serve instance staging", () => {
       await expect(stageServeInstanceComponentV1(empty, { ...input, expectedSourceDigest: expected.before })).rejects.toThrow("Browser component changed during staging");
       expect(existsSync(join(empty.activation, ACTIVATION_RECEIPT_FILE))).toBe(false);
 
+      const installedNames = new Set(readdirSync(a.modules));
       await expect(stageServeInstanceComponentV1(a, { ...input, beforePublish: () => {
-        const stages = readdirSync(a.modules).filter(name => name.startsWith(directoryName + ".") && name.endsWith(".stage"));
+        const stages = readdirSync(a.modules).filter(name => !installedNames.has(name));
         expect(stages).toHaveLength(1);
         writeFileSync(join(a.modules, stages[0]!, core.file), core.before);
       } })).rejects.toThrow("Browser component changed before publication");

@@ -23,6 +23,20 @@
       "const": {"retryMilliseconds": 5000, "retainedRetries": 64}
     },
     "BookCompaction": {"description": "Bounds the path book, which keeps every path the replica ever met and is persisted with the state: when at least deadShare of at least minimumPaths interned paths are held by no table (no file row, manifest row, queue entry, case fold or present directory), the daemon restarts at its next maintenance check (every checkMilliseconds) and the open drops those paths, gives the rest dense ids in their old order, remaps every table and writes a checkpoint before anything else holds an id. The book then holds at most live / (1 - deadShare) paths.", "const": {"deadShare": 0.2, "minimumPaths": 65536, "checkMilliseconds": 600000}},
+    "FoldedDirectories": {"description": "Sizes the filter of the structural conflict rule that counts the live local entries below each case-folded directory: two hashed arrays of 2^slotBits 32-bit counters each (16 MiB in all at 21 bits, allocated on the first question), independent of the number of directories. A count is the smaller of its two slots, so a collision only makes the exact scan run that a clean answer would have saved; it never hides a file below a directory.", "const": {"slotBits": 21}},
+    "MemoryBudget": {"description": "Bounds the memory of the daemon process and makes it observable: the budget in megabytes is baseMegabytes plus megabytesPerThousandPaths for every thousand paths of the path book (the replica keeps one compact row per path and nothing per directory; measured 2026-12-06 on the real tree: 1,174,642 paths hold 440 MB of footprint right after a start; measured 2026-12-07 over a day of publishing: 1,015 to 1,274 MB of footprint with 565 to 766 MB of heap for 1,179,800 paths, so the budget is 0.95 MB per thousand paths, 1,313 MB for the real tree). Every sampleMilliseconds the daemon reads its own footprint (`phys_footprint` on macOS, proportional plus swapped set on Linux, private commit on Windows; the resident set where that is unreadable) and the JavaScript heap, publishes both with the budget in the beat (`memory` of `repo replica status`), and above the budget collects the heap at once and says one `memory` event each time the footprint crosses the budget (no failure, no loss of trust).", "const": {"baseMegabytes": 192, "megabytesPerThousandPaths": 0.95, "sampleMilliseconds": 30000}},
+    "Repair": {
+      "description": "Whether a repair pass re-creates a shared file that the local state holds as applied but that is absent on disk. Such a file is either damage or a local deletion that is not published yet; only a repair that was asked for (`.cache/f/repair`) takes it for damage. A repair that the replica starts itself after a drift (the machine differs from the settled fleet, which happens after every restart of the daemon) keeps the deletion, so that the next walk publishes it as a delete event instead of resurrecting the file; the delete wins over the older put by hybrid logical clock. / Ob ein Reparaturlauf eine geteilte Datei neu anlegt, die der lokale Zustand als angewendet führt, die aber auf der Platte fehlt. Eine solche Datei ist Schaden oder eine noch nicht veröffentlichte lokale Löschung; nur eine angeforderte Reparatur (`.cache/f/repair`) hält sie für Schaden. Eine Reparatur, die das Replikat nach einer Abweichung selbst startet (nach jedem Neustart des Daemons), behält die Löschung, damit der nächste Durchlauf sie als Löschereignis veröffentlicht, statt die Datei wiederzubeleben.",
+      "const": {"request": {"restoreAbsent": true}, "drift": {"restoreAbsent": false}}
+    },
+    "Publish": {
+      "description": "How local changes keep going out while the daemon is busy with other work. `flushMilliseconds`: while a step that can wait for the capacity gate or for a git command runs, the paths the watcher noted are published at this cadence by themselves (deletes included). `inboundSliceMilliseconds`: new files from the store are written for at most this long per turn while local changes wait; the rest stays queued for the next turn. `lagMilliseconds`: local changes that stay unpublished this long are a `publish-lag` failure naming the activity that holds the loop. / Wie lokale Änderungen hinausgehen, während der Daemon anderes tut. `flushMilliseconds`: Während ein Schritt läuft, der auf das Kapazitätstor oder einen Git-Befehl warten kann, werden die vom Watcher gemeldeten Pfade (auch Löschungen) in diesem Takt von selbst veröffentlicht. `inboundSliceMilliseconds`: Neue Dateien aus dem Store werden pro Runde höchstens so lange geschrieben, solange lokale Änderungen warten; der Rest bleibt für die nächste Runde in der Warteschlange. `lagMilliseconds`: Lokale Änderungen, die so lange unveröffentlicht bleiben, sind ein Fehler `publish-lag`, der die Aktivität nennt, die die Schleife hält.",
+      "const": {"flushMilliseconds": 1000, "inboundSliceMilliseconds": 2000, "lagMilliseconds": 120000}
+    },
+    "LogStamp": {
+      "description": "Every line the daemon writes to its log carries the wall time: a JSON event line gets the member `at` (ISO 8601 UTC, milliseconds) right after the opening brace, any other line gets the same time and a space in front. / Jede Zeile des Daemon-Logs trägt die Uhrzeit: eine JSON-Ereigniszeile erhält das Mitglied `at` (ISO 8601 UTC, Millisekunden) gleich nach der öffnenden Klammer, jede andere Zeile die Zeit und ein Leerzeichen davor.",
+      "const": {"member": "at"}
+    },
     "Fsmonitor": {
       "description": "Bounds git's file system monitor daemon of the worktree (macOS and Windows, where the replica sets core.fsmonitor=true): every checkMilliseconds the daemon measures the footprint of the fsmonitor daemon that serves its worktree and stops it above maximumBytes; the next git query starts a fresh one.",
       "const": {"maximumBytes": 268435456, "checkMilliseconds": 300000}
@@ -130,7 +144,7 @@
       }
     },
     "EventName": {
-      "enum": ["started", "stopped", "scan", "progress", "published", "applied", "overwritten", "merged", "kept", "linearised", "repaired", "state-rebuilt", "state-missing", "refused", "skipped", "blocked", "unstable", "store-unreachable", "store-reachable", "ignore-reloaded", "clock-refused", "clock-skew", "blob-missing", "rejoin-required", "relayed", "snapshot", "compacted", "sync", "restarting", "restart-refused", "store-stuck", "code-reverted", "journal-repaired", "retired", "superseded", "stale-republish", "stale-base", "drift", "blob-repaired", "error", "claimed", "edit-health"]
+      "enum": ["started", "stopped", "scan", "progress", "published", "applied", "overwritten", "merged", "held-back", "fence-open", "kept", "linearised", "repaired", "state-rebuilt", "state-missing", "refused", "skipped", "blocked", "unstable", "store-unreachable", "store-reachable", "ignore-reloaded", "clock-refused", "clock-skew", "blob-missing", "rejoin-required", "relayed", "snapshot", "compacted", "sync", "restarting", "restart-refused", "store-stuck", "code-reverted", "journal-repaired", "retired", "superseded", "stale-republish", "drift", "blob-repaired", "torn-restored", "error", "claimed", "edit-health", "memory", "conflict", "resubscribed"]
     },
     "ProgressEvent": {
       "description": "One NDJSON line on stdout.",
@@ -156,6 +170,7 @@
         "done": { "$ref": "#/definitions/Count" },
         "total": { "$ref": "#/definitions/Count" },
         "bytes": { "$ref": "#/definitions/Count" },
+        "at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$" },
         "seconds": { "$ref": "#/definitions/Count" }
       }
     },
@@ -249,7 +264,19 @@
           "properties": {
             "running": { "type": "boolean" },
             "pid": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
-            "busySeconds": { "type": "integer", "minimum": 5, "description": "Present while the event loop of the running daemon has not answered for at least five seconds; the watchdog thread of the daemon proves that it is alive." }
+            "busySeconds": { "type": "integer", "minimum": 5, "description": "Present while the event loop of the running daemon has not answered for at least five seconds; the watchdog thread of the daemon proves that it is alive." },
+            "memory": {
+              "description": "The last memory sample of the running daemon against its budget (`MemoryBudget`): footprint (resident set where the footprint cannot be read), JavaScript heap, resident set and budget in megabytes. Absent until the daemon has sampled once.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["footprintMegabytes", "heapMegabytes", "residentMegabytes", "budgetMegabytes"],
+              "properties": {
+                "footprintMegabytes": { "type": "integer", "minimum": 0 },
+                "heapMegabytes": { "type": "integer", "minimum": 0 },
+                "residentMegabytes": { "type": "integer", "minimum": 0 },
+                "budgetMegabytes": { "type": "integer", "minimum": 0 }
+              }
+            }
           }
         },
         "code": {
@@ -267,6 +294,10 @@
           "description": "False while this machine's .cache/f/sync.json turns synchronization off. Absent file means on."
         },
         "files": { "$ref": "#/definitions/Count" },
+        "disk": {
+          "description": "The volume of the worktree against the apply reserve: bytes free, the reserve that must stay free and whether new files from the store wait for it (`short`). Null when the volume cannot be measured. / Das Volume des Arbeitsbaums gegen die Anwende-Reserve; null, wenn es sich nicht messen lässt.",
+          "oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["freeBytes", "reserveBytes", "short"], "properties": {"freeBytes": {"$ref": "#/definitions/Count"}, "reserveBytes": {"$ref": "#/definitions/Count"}, "short": {"type": "boolean"}}}]
+        },
         "queue": {
           "type": "object",
           "additionalProperties": false,
@@ -376,6 +407,12 @@
                     "lostKind": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" }] }
                   }
                 },
+                "findings": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "description": "The bilingual findings the daemon holds an action back for until the operator decides (a paused or quarantined mass delete, a read or apply fault that waits; those carry `byte`, `path` and `event` where known and a free-text `reason` or content hash), as written to health.json; the same closed shape as the `Finding` definition of the resilience schema.",
+                  "items": { "type": "object", "additionalProperties": false, "required": ["version", "kind", "origin", "reason", "count", "sinceMs", "sample", "en", "de"], "properties": { "version": { "const": 1 }, "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" }, "origin": { "$ref": "#/definitions/OriginId" }, "reason": { "type": "string", "minLength": 1, "maxLength": 1024 }, "count": { "$ref": "#/definitions/Count" }, "sinceMs": { "$ref": "#/definitions/Count" }, "sample": { "type": "array", "maxItems": 5, "items": { "type": "string", "minLength": 1, "maxLength": 1024 } }, "byte": { "$ref": "#/definitions/Count" }, "path": { "type": "string", "minLength": 1, "maxLength": 1024 }, "event": { "type": "string", "minLength": 1, "maxLength": 1024 }, "en": { "type": "string", "minLength": 1, "maxLength": 1024 }, "de": { "type": "string", "minLength": 1, "maxLength": 1024 } } }
+                },
                 "sidecars": {
                   "type": "array",
                   "maxItems": 8,
@@ -417,7 +454,7 @@
       "required": ["path", "kind"],
       "properties": {
         "path": { "type": "string" },
-        "kind": { "enum": ["missing-local", "extra-local", "content", "target", "state"] },
+        "kind": { "enum": ["missing-local", "extra-local", "content", "torn", "target", "state"], "description": "`torn`: the local file holds only NUL bytes at the size of the store entry, the trace of an apply cut off by a crash; the daemon restores it from the store and never publishes it." },
         "expected": { "type": "string" },
         "actual": { "type": "string" }
       }

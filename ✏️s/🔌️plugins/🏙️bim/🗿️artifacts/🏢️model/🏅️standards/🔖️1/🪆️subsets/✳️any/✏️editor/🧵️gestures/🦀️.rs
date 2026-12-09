@@ -25,6 +25,7 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_plugin::{ArtifactInstanceOperationOwner, ArtifactView, Effect, Emit, Fault, NoConfigMutation, PluginLifecycleStep};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 //#region 🔖️Registry
 /// 🖱️ The commands that carry a pointer, a key or a typed line to the gesture of the addressed window.
@@ -108,12 +109,28 @@ impl ToolSession {
         &self.utility
     }
 
-    /// ➡️ Advances the statechart by one event and projects the marks it shows afterwards.
-    pub fn advance(&mut self, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> (Step, Preview) {
+    fn step_of(&mut self, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> Step {
         if let ToolEvent::Down(pointer) | ToolEvent::Move(pointer) | ToolEvent::Up(pointer) | ToolEvent::Double(pointer) = event {
             self.last = Some(pointer.at);
         }
-        let step = self.tool.event(ctx, event);
+        self.tool.event(ctx, event)
+    }
+
+    /// ➡️ Advances the statechart by one event and projects the marks it shows afterwards.
+    pub fn advance(&mut self, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> (Step, Preview) {
+        let step = self.step_of(ctx, event);
+        (step, self.tool.preview(ctx))
+    }
+
+    /// 🧵️ Advances the statechart by every event of one coalesced pointer batch, oldest first, and projects the marks once afterwards: the steps are one step, and the first refusal ends the batch.
+    pub fn advance_path(&mut self, ctx: &mut ToolContext<'_>, events: &[ToolEvent]) -> (Step, Preview) {
+        let mut step = Step::default();
+        for event in events {
+            step = step.then(self.step_of(ctx, event));
+            if step.refused.is_some() {
+                break;
+            }
+        }
         (step, self.tool.preview(ctx))
     }
 
@@ -164,39 +181,64 @@ impl ToolSession {
     }
 }
 
-/// 🧳️ The sessions of every window of one app instance, retained between pointer commands and closed with the instance.
+/// 🧊️ How the plan windows of one app instance were painted: layers built, layers reused. A pointer move that only shows another preview reuses.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RenderCensus {
+    pub built: u64,
+    pub reused: u64,
+}
+
+/// 🧳️ The sessions of every window of one app instance, retained between pointer commands, and the static layers of its plan windows, closed with the instance.
 #[derive(Default)]
 pub struct GestureOwner {
     sessions: BTreeMap<String, ToolSession>,
+    layers: BTreeMap<String, (plan::LayerKey, Arc<plan::StaticLayer>)>,
+    census: RenderCensus,
+    caches: semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::ToolCaches,
 }
 
 impl GestureOwner {
+    /// 🧊️ Lends the snap indices this owner keeps between pointer commands to the context of one command, so a move queries the index the move before built.
+    fn lent<R>(&mut self, ctx: &mut ToolContext<'_>, act: impl FnOnce(&mut Self, &mut ToolContext<'_>) -> R) -> R {
+        std::mem::swap(&mut *ctx.caches.borrow_mut(), &mut self.caches);
+        let out = act(self, ctx);
+        std::mem::swap(&mut *ctx.caches.borrow_mut(), &mut self.caches);
+        out
+    }
+
     /// ➡️ Advances the session of `window` for `utility`; a session started for another utility is dropped first (a utility switch cancels the gesture in progress).
     pub fn advance(&mut self, window: &str, window_kind: &str, utility: &str, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> (Step, Preview) {
-        self.session(window, window_kind, utility).advance(ctx, event)
+        self.lent(ctx, |owner, ctx| owner.session(window, window_kind, utility).advance(ctx, event))
+    }
+
+    /// 🧵️ Advances the session of `window` for `utility` by one coalesced pointer batch (see [`ToolSession::advance_path`]).
+    pub fn advance_path(&mut self, window: &str, window_kind: &str, utility: &str, ctx: &mut ToolContext<'_>, events: &[ToolEvent]) -> (Step, Preview) {
+        self.lent(ctx, |owner, ctx| owner.session(window, window_kind, utility).advance_path(ctx, events))
     }
 
     /// ⌨️ Feeds the typed `line` to the session of `window` for `utility`, started afresh when it was started for another utility.
     pub fn enter(&mut self, window: &str, window_kind: &str, utility: &str, ctx: &mut ToolContext<'_>, line: &str) -> (Step, Preview) {
-        self.session(window, window_kind, utility).enter(ctx, line)
+        self.lent(ctx, |owner, ctx| owner.session(window, window_kind, utility).enter(ctx, line))
     }
 
     /// ⌨️ Moves the keyboard cursor of the session of `window` by `delta`, or clicks at it when there is no delta.
     #[allow(clippy::too_many_arguments)]
     pub fn cursor(&mut self, window: &str, window_kind: &str, utility: &str, ctx: &mut ToolContext<'_>, delta: Option<P>, start: P) -> (Step, Preview) {
-        let session = self.session(window, window_kind, utility);
-        match delta {
-            Some(delta) => session.nudge(ctx, delta, start),
-            None => session.place(ctx, start),
-        }
+        self.lent(ctx, |owner, ctx| {
+            let session = owner.session(window, window_kind, utility);
+            match delta {
+                Some(delta) => session.nudge(ctx, delta, start),
+                None => session.place(ctx, start),
+            }
+        })
     }
 
     /// 🔑️ Offers `key` to the session of `window` for `utility`; the flag says whether the tool took it. A window without a session of that utility has nothing to take it.
     pub fn key(&mut self, window: &str, utility: &str, ctx: &mut ToolContext<'_>, key: GestureKey) -> (bool, Step, Preview) {
-        match self.sessions.get_mut(window).filter(|session| session.utility() == utility) {
+        self.lent(ctx, |owner, ctx| match owner.sessions.get_mut(window).filter(|session| session.utility() == utility) {
             Some(session) => session.key(ctx, key),
             None => (false, Step::default(), Preview::default()),
-        }
+        })
     }
 
     fn session(&mut self, window: &str, window_kind: &str, utility: &str) -> &mut ToolSession {
@@ -209,6 +251,38 @@ impl GestureOwner {
     pub fn windows(&self) -> Vec<String> {
         self.sessions.keys().cloned().collect()
     }
+
+    fn layer(&mut self, window: &str, key: &plan::LayerKey) -> Option<Arc<plan::StaticLayer>> {
+        let hit = self.layers.get(window).filter(|(kept, _)| kept == key).map(|(_, layer)| layer.clone());
+        if hit.is_some() {
+            self.census.reused += 1;
+        }
+        hit
+    }
+
+    fn keep(&mut self, window: &str, key: plan::LayerKey, layer: Arc<plan::StaticLayer>) {
+        self.census.built += 1;
+        self.layers.insert(window.to_string(), (key, layer));
+    }
+}
+
+/// 🧊️ The static layer of the plan window `window` for `key`: the one the instance kept when its key still holds, else the one `build` makes and the instance keeps. An instance whose owner is busy or absent builds without keeping, so a render never waits.
+pub fn plan_layer(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, key: plan::LayerKey, build: impl FnOnce() -> plan::StaticLayer) -> Arc<plan::StaticLayer> {
+    let Some(owner) = instance else { return Arc::new(build()) };
+    if let Ok(Some(hit)) = owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.layer(window, &key))) {
+        return hit;
+    }
+    let layer = Arc::new(build());
+    let _ = owner.with_mut::<GestureOwner, _>(|owner| {
+        owner.keep(window, key, layer.clone());
+        Ok(())
+    });
+    layer
+}
+
+/// 🧊️ How many plan layers `instance` built and reused so far; none for an instance that holds no gesture owner.
+pub fn render_census(instance: &semio_plugin::ArtifactInstanceOperationOwnerHandle) -> RenderCensus {
+    instance.with_mut::<GestureOwner, _>(|owner| Ok(owner.census)).unwrap_or_default()
 }
 
 impl ArtifactInstanceOperationOwner for GestureOwner {
@@ -226,6 +300,8 @@ impl ArtifactInstanceOperationOwner for GestureOwner {
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,_grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
         self.sessions.clear();
+        self.layers.clear();
+        self.caches = Default::default();
         Ok(PluginLifecycleStep::Complete(Default::default()))
     }
 
@@ -307,6 +383,7 @@ pub fn emit_of(step: Step, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, N
 /// ➡️ What drives one step of a gesture: a window event, or a typed line.
 enum Feed<'a> {
     Event(ToolEvent),
+    Path(Vec<ToolEvent>),
     Line(&'a str),
     Cursor { delta: Option<P>, start: P },
     Key(GestureKey),
@@ -322,6 +399,21 @@ pub fn run(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>, even
     settle(ctx, doc, surface, Feed::Event(event(&pointer)))
 }
 
+/// 🧵️ The newest coalesced samples one pointer move batch feeds its tool besides the move itself; older ones are stale and dropped (latest wins), so one batch costs a bounded number of tool events.
+pub const TRAIL_MAXIMUM: usize = 8;
+
+/// 🧵️ Advances the addressed window's gesture by every sample of one coalesced pointer batch, oldest first (`trail`, in canvas pixels, the last of which is `raw` itself), and answers the emit like [`run`]. Only the newest [`TRAIL_MAXIMUM`] samples are fed, the preview is projected once and written once.
+pub fn run_trail(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>, raw: &Raw, trail: &[[f64; 2]]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    if ctx.gestures.is_none() {
+        return Err(fault(RETAINED_ROUTE, "gesture commands are reachable only through their retained route"));
+    }
+    let Some((surface, reach)) = surface_of(ctx, doc.snapshot) else { return Ok(Emit::default()) };
+    let earlier = &trail[trail.len().saturating_sub(TRAIL_MAXIMUM)..];
+    let mut events: Vec<ToolEvent> = earlier.iter().filter(|sample| **sample != [raw.x, raw.y]).map(|[x, y]| ToolEvent::Move(pointer_of(ctx, &surface, reach, &Raw { x: *x, y: *y, ..*raw }))).collect();
+    events.push(ToolEvent::Move(pointer_of(ctx, &surface, reach, raw)));
+    settle(ctx, doc, surface, Feed::Path(events))
+}
+
 /// ⌨️ Advances the addressed window's gesture by the typed `line` (a point, an offset, a length or nothing to finish) and answers the emit like [`run`].
 pub fn run_typed(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>, line: &str) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
     if ctx.gestures.is_none() {
@@ -335,7 +427,28 @@ fn settle(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>, surfa
     settle_taken(ctx, doc, surface, feed).map(|(emit, _)| emit)
 }
 
+/// ⏱️ The latency sites of one gesture step, by what drove it: the trace keeps a percentile ring per site, so a regression of the pointer path shows as a moved percentile.
+pub const STEP_SITE_MOVE: &str = "bim.gesture.step.move";
+pub const STEP_SITE_PRESS: &str = "bim.gesture.step.press";
+pub const STEP_SITE_RELEASE: &str = "bim.gesture.step.release";
+pub const STEP_SITE_OTHER: &str = "bim.gesture.step.other";
+
+/// ⏱️ The `(p50, p95, p99)` microseconds the trace recorded for the gesture step `site` ([`STEP_SITE_MOVE`] and its siblings), or none before the first step of that site.
+pub fn step_latency(site: &str) -> Option<(u32, u32, u32)> {
+    semio_framework_trace::site_percentiles(site)
+}
+
+fn site_of(feed: &Feed<'_>) -> &'static str {
+    match feed {
+        Feed::Path(_) | Feed::Event(ToolEvent::Move(_)) | Feed::Cursor { .. } => STEP_SITE_MOVE,
+        Feed::Event(ToolEvent::Down(_)) => STEP_SITE_PRESS,
+        Feed::Event(ToolEvent::Up(_)) => STEP_SITE_RELEASE,
+        _ => STEP_SITE_OTHER,
+    }
+}
+
 fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>, surface: Surface, feed: Feed<'_>) -> Result<(Emit<ModelMutation, NoConfigMutation>, bool), Fault> {
+    let _latency = semio_framework_trace::StepTimer::start(site_of(&feed));
     let Some(owner) = ctx.gestures.clone() else { return Err(fault(RETAINED_ROUTE, "gesture commands are reachable only through their retained route")) };
     let snapshot = doc.snapshot;
     let operation = doc.operation_optional();
@@ -343,25 +456,26 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
     let seed = operation.map_or("", |operation| operation.authoring_seed.as_str());
     let labels = ctx.labels();
     let instance = Some(&owner);
-    let (taken, step, preview) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(instance, snapshot, |inference| {
+    let (taken, step, preview) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_inference(instance, doc, |inference| {
         let mut tool = ToolContext::new(snapshot, inference, surface, seed);
         tool.instance = instance;
         tool.selected = &ctx.selected;
         tool.library = &ctx.library_selected;
         tool.labels = labels;
+        tool.identity = operation.map(|operation| semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::identity_of(&operation.canonical_base_revision));
         owner.with_mut::<GestureOwner, _>(|owner| {
             Ok(match &feed {
                 Feed::Event(event) => with_taken(owner.advance(&window, &ctx.window_kind, &ctx.utility, &mut tool, event)),
+                Feed::Path(events) => with_taken(owner.advance_path(&window, &ctx.window_kind, &ctx.utility, &mut tool, events)),
                 Feed::Line(line) => with_taken(owner.enter(&window, &ctx.window_kind, &ctx.utility, &mut tool, line)),
                 Feed::Cursor { delta, start } => with_taken(owner.cursor(&window, &ctx.window_kind, &ctx.utility, &mut tool, *delta, *start)),
                 Feed::Key(key) => owner.key(&window, &ctx.utility, &mut tool, *key),
             })
         })
     })?;
-    let text = preview.to_text();
     let addressed = ctx.view.as_ref().is_some_and(|view| view.window_id.is_some());
-    if taken && addressed && text != ctx.window_transient.preview {
-        ctx.transient_out = Some(BimWindowTransient { preview: text, pointer_generation: ctx.window_transient.pointer_generation + 1, ..ctx.window_transient.clone() });
+    if taken && addressed && preview != ctx.window_transient.preview {
+        ctx.transient_out = Some(BimWindowTransient { preview, pointer_generation: ctx.window_transient.pointer_generation + 1, engagement_input: ctx.window_transient.engagement_input.clone() });
     }
     emit_of(step, ctx).map(|emit| (emit, taken))
 }

@@ -8,19 +8,19 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {ADMISSION_POLICY_V1,coldBudgetWarningV1,carvingOfUnitV1,compileUnitOfCommandV1,runtimeCeilingOfCommandV1,UNIT_CEILING_POLICY_V1,formatUnitCeilingV1,freshUnitObservationsV1,predictPeakBytesV1,readUnitHistoryV1,unitBudgetKindV1,unitBudgetMegabytesV1,unitCeilingAlarmV1,unitCeilingVerdictV1,latestUnitObservationsV1,localUnitHistoryPathV1,unitHistoryPathV1,unitKeyPartsV1,unitGrantMegabytesV1,finalLinkOfUnitV1,unitLearnedPeakMegabytesV1} from "../../🟦️.ts";
-import schema from "../../🧬️schema/🔣️.json";
+import verdictSchema from "../../🏔️ceiling/📋️verdict/🧬️schema/🔣️.json";
 import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
 import frontendThreads from "../🧵️frontend-threads/🔣️.json";
 import {SHIPPED_UNIT_LEDGER_V1} from "./🧫️ledger/🔄️sync/🟦️.ts";
 
-const policy=ADMISSION_POLICY_V1.unitCeiling,caseVerdict=(item:{observations:{key:string;peakRssBytes:number}[];carving?:typeof policy.carving[number][]})=>unitCeilingVerdictV1(item.carving?{...policy,carving:[...policy.carving,...item.carving]}:policy,item.observations),declared=(crate:string,target="wasm32-wasip2")=>{const entry=carvingOfUnitV1(policy,{crate,target});if(!entry)throw Error(`${crate}|${target} is not declared in the carving list or a family of the admission schema`);return {megabytes:entry.budgetMegabytes,measuredMegabytes:entry.measuredMegabytes};},oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url)),schemaFile=fileURLToPath(new URL("../../🧬️schema/🔣️.json",import.meta.url)),corpusFile=fileURLToPath(new URL("./🔣️.json",import.meta.url));
+const policy=ADMISSION_POLICY_V1.unitCeiling,caseVerdict=(item:{observations:{key:string;peakRssBytes:number}[];carving?:typeof policy.carving[number][]})=>unitCeilingVerdictV1(item.carving?{...policy,carving:[...policy.carving,...item.carving]}:policy,item.observations),declared=(crate:string,target="wasm32-wasip2")=>{const entry=carvingOfUnitV1(policy,{crate,target});if(!entry)throw Error(`${crate}|${target} is not declared in the carving list or a family of the admission schema`);return {megabytes:entry.budgetMegabytes,measuredMegabytes:entry.measuredMegabytes};},oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url)),schemaFile=fileURLToPath(new URL("../../🏔️ceiling/🧬️schema/🔣️.json",import.meta.url)),learnedPeaksFile=fileURLToPath(new URL("../../📒️learned-peaks/🧬️schema/🔣️.json",import.meta.url)),corpusFile=fileURLToPath(new URL("./🔣️.json",import.meta.url));
 
 test("the policy and the verdict are closed by the schema and the corpus by its own",()=>{
- const ajv=new Ajv({strict:false}).addSchema(schema);
+ const ajv=new Ajv({strict:false}).addSchema(verdictSchema);
  expect(ajv.validate(corpusSchema,corpus),JSON.stringify(ajv.errors)).toBe(true);
  expect(ajv.validate(corpusSchema,{...corpus,extra:1})).toBe(false);
- const definition=ajv.getSchema(`${schema.$id}#/definitions/UnitCeilingVerdictV1`)!;
+ const definition=ajv.getSchema(`${verdictSchema.$id}#/definitions/UnitCeilingVerdictV1`)!;
  for(const item of corpus.cases)expect(definition(caseVerdict(item)),item.id+JSON.stringify(definition.errors)).toBe(true);
  expect(definition({...unitCeilingVerdictV1(policy,[]),extra:1})).toBe(false);
  expect(policy.workerClass).toBe("16g");
@@ -81,7 +81,7 @@ test("the final-link list is closed: each entry measured above the final budget,
 });
 
 test("the verdicts and the fresh rows of every corpus case equal the independent Python oracle",()=>{
- const run=spawnSync(requireTestToolV1("python"),["-I",oracle,schemaFile,corpusFile],{encoding:"utf8"});
+ const run=spawnSync(requireTestToolV1("python"),["-I",oracle,schemaFile,learnedPeaksFile,corpusFile],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  const expected=JSON.parse(run.stdout);
  expect(expected.verdicts).toEqual(corpus.cases.map(item=>caseVerdict(item)));
@@ -90,7 +90,7 @@ test("the verdicts and the fresh rows of every corpus case equal the independent
 });
 
 test("the runtime ceiling of every corpus command line equals the independent Python oracle: library, final, carving budget, target and crate types as the law reads them",()=>{
- const run=spawnSync(requireTestToolV1("python"),["-I",oracle,schemaFile,corpusFile],{encoding:"utf8"});
+ const run=spawnSync(requireTestToolV1("python"),["-I",oracle,schemaFile,learnedPeaksFile,corpusFile],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  const expected=JSON.parse(run.stdout).ceilings;
  expect(expected).toHaveLength(corpus.commands.length);
@@ -103,6 +103,7 @@ test("the runtime ceiling of every corpus command line equals the independent Py
  expect(by("probe-without-a-crate-name")).toBeNull();
  expect(by("listed-hub-aggregate-library-declared-budget"),"a wasm composition lib is a library by its crate type; it is carved, not reclassified").toEqual({unit:"semio_hub_stdio|wasm32-wasip2",kind:"library",...declared("semio_hub_stdio"),listed:true});
  expect(by("listed-hub-office-aggregate-rlib-declared-budget")).toMatchObject({kind:"library",...declared("semio_hub_stdio_office"),listed:true});
+ expect(by("listed-hub-semio-aggregate-host-library-declared-budget"),"the semio extension aggregate peaks at 2061 MB when its host lib compiles (after the per-dialect app libraries were carved out, from 9.9 GB), above the library ceiling, so it stays listed").toEqual({unit:"semio_hub_stdio_semio|host",kind:"library",...declared("semio_hub_stdio_semio","host"),listed:true});
  expect(by("listed-hub-space-component-final-declared-budget")).toEqual({unit:"semio_hub_space_component|wasm32-wasip2",kind:"final",...declared("semio_hub_space_component"),listed:true});
  expect(by("listed-hub-aggregate-above-previous-budget-still-library")).toMatchObject({kind:"library",megabytes:declared("semio_hub_stdio").megabytes,listed:true});
  expect(by("listed-hub-office-aggregate-dual-crate-type-is-final")).toMatchObject({kind:"final",megabytes:declared("semio_hub_stdio_office").megabytes,listed:true});
@@ -123,7 +124,7 @@ test("the runtime ceiling of every corpus command line equals the independent Py
  for(const id of ["unlisted-test-executable-host","unlisted-bin-host","unlisted-staticlib-wasm"])expect(by(id),id).toMatchObject({kind:"final",megabytes:4096,listed:false});
  expect(compileUnitOfCommandV1("rustc --crate-name a --crate-type rlib --crate-type cdylib")).toEqual({crate:"a",target:"host",types:["rlib","cdylib"]});
  for(const item of corpus.commands){const ceiling=runtimeCeilingOfCommandV1(policy,item.command);if(ceiling)expect(ceiling.megabytes,item.id).toBeGreaterThanOrEqual(ceiling.kind==="final"?policy.classes["16g"].finalMegabytes:policy.classes["16g"].libraryMegabytes);}
- expect(()=>runtimeCeilingOfCommandV1({...policy,workerClass:"nope"},"rustc --crate-name a")).toThrow("Unknown worker class");
+ expect(()=>runtimeCeilingOfCommandV1({...policy,workerClass:"nope"},"rustc --crate-name a")).toThrow("native-build.admission.unknown-worker-class");
 });
 
 test("the final allowance is tied to the serial back end: every granted cdylib final of the scheduler corpus appends it",()=>{

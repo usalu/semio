@@ -4,6 +4,7 @@ import sampleSchema from "../../../../⚡️caching/🦀️cargo/🗃️unit-cac
 import {readKeyComparisonV1,type KeyComparisonV1,type KeySamplesRefV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🔑️key-samples/🟦️.ts";
 import {profileMarkV1} from "../../../⏱️profile/🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const policy=schema.definitions.NativeKeySamplePolicy.const,samplePolicy=sampleSchema.definitions.KeySampleReadPolicy.const;
 const validate=compileJsonSchemaSubset(schema.definitions.NativeKeySampleFrame,schema);
@@ -78,7 +79,7 @@ export async function readNativeKeyComparisonV1(input:Readonly<{executable:strin
  let comparison:KeyComparisonV1|null|undefined;
  try{
   const accepted=await readNativeFleetV1<{type:"keys";comparison:KeyComparisonV1|null}>({section:"key-samples",executable:input.executable,store:input.root,nowMs:input.nowMs,signal:input.signal,input:frames(),validate:value=>validate.validate(value).length===0},message=>{
-   if(comparison!==undefined)throw Error("Duplicate native key comparison");
+   if(comparison!==undefined)throw refuseBuildV1("invalid","fleet-status.duplicate-native-key-comparison");
    comparison=message.comparison;
   });
   if(accepted&&comparison!==undefined){

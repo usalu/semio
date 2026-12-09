@@ -19,3 +19,6 @@ pub use source::*;
 #[path="../🗄️parent/🌱️creation/🦀️.rs"]pub mod parent_creation;
 #[path="../🗑️page-deletion/🦀️.rs"]pub mod page_deletion;
 #[path="../🗄️parent/🧩️content/🗺️plan.rs"]pub mod parent_content;
+
+#[cfg(test)]
+fn test_fixture_text(relative:&str)->&'static str{semio_framework_test_fixtures::fixture_text!(&relative.replacen("../../🧳️retained/","../../../",1))}

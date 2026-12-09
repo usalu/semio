@@ -5,14 +5,29 @@
 
 #[path = "../.."]
 mod decision {
-    use semio_framework_capacity_decision::{evaluate, idle_report};
+    use semio_framework_capacity_decision::{blockers, evaluate, idle_report, with_unmanaged};
     use serde_json::{json, Value};
+
+    #[path = "🧪️tests/👁️observed-tree/🦀️.rs"]
+    mod observed_tree_tests;
+
+    #[path = "📏️decision/🧾️blockers/🧪️tests/🦀️.rs"]
+    mod blockers_tests;
+
+    #[path = "📏️decision/💳️charge/🧪️tests/🦀️.rs"]
+    mod fixed_scope_charge_tests;
 
     #[path = "🧪️tests/🔑️exclusive-key/🦀️.rs"]
     mod exclusive_key_tests;
 
     #[path = "🧪️tests/💤️idle-grant/🦀️.rs"]
     mod idle_report_tests;
+
+    #[path = "🧪️tests/🎰️run-slots/🦀️.rs"]
+    mod run_slots_tests;
+
+    #[path = "🧪️tests/🪨️unit-peak/🦀️.rs"]
+    mod unit_peak_tests;
 }
 
 #[test]

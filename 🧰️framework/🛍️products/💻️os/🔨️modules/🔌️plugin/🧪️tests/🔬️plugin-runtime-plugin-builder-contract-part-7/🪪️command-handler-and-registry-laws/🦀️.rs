@@ -3,7 +3,7 @@
     #[semio_framework_async_macros::async_test]
     async fn plugin_command_handler_is_program_owned_across_app_instances() {
         use semio_framework::kernel::{InvocationId, InvocationResult, UndoGroup};
-        use semio_framework::manifest::{CommandAddress, CommandInvocation, CommandOwnerAddress};
+        use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
         use std::sync::{
             Arc,
             atomic::{AtomicUsize, Ordering},
@@ -26,7 +26,9 @@
                 })
             }),
         );
-        let mut invocation = CommandInvocation { address: CommandAddress { owner: CommandOwnerAddress::Plugin { plugin_id: "fixture".into() }, command_id: "refresh".into() }, arguments: Default::default() };
+        let address = CommandAddress { owner: CommandOwnerAddress::Plugin { plugin_id: "fixture".into() }, command_id: "refresh".into() };
+        let arguments = semio_framework_value::DslValue::Null;
+        let invocation = semio_framework::manifest::CommandInvocationView { address: &address, arguments: &arguments };
         plugin.handle_plugin_command(&invocation, &ActionMeta { expected_document_revision:None, actor: "a".into(), instance_id: 1, view_state: None }).expect("first app instance");
         plugin.handle_plugin_command(&invocation, &ActionMeta { expected_document_revision:None, actor: "b".into(), instance_id: 2, view_state: None }).expect("second app instance");
         assert_eq!(calls.load(Ordering::SeqCst), 3);
@@ -44,7 +46,7 @@
 
         let mut app = VcsArtifactApp::<TestApp<false, TEST_APP_TOOLS_FACTORIES>>::new(TestApp::<false, TEST_APP_TOOLS_FACTORIES>::default(), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
         let error = semio_plugin_testing_laws::artifact_app_laws::dispatch_original_fixture_command(&mut app, &TestCommand::BadView, &meta(), semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut identity, cx).await.expect_err("an empty registry must fail closed");
-        assert_eq!(error.primary_fault().expect("a diagnostic fault").code.0, "interactive-job.unknown-key");
+        assert!(error.diagnostic().starts_with("interactive-job.unknown-key"),"{}",error.diagnostic());
         assert_eq!(app.stores.test_snapshot().await, TestSnapshot::default());
         artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy,cx).expect("original contract fixture paid terminal close");
 

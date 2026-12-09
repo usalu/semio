@@ -4,5 +4,7 @@
 
 export const EN1992_EDITOR_DIALECT = { artifactKind: "s.norm-eurocode-structural.en1992", standard: "1", subset: "*" } as const;
 
-export const EN1992_EDIT_MODE_ID = "edit" as const;
+export const EN1992_MODE_IDS = ["sections", "members", "serviceability"] as const;
+
+export const EN1992_SIGNATURE_WINDOW_IDS = ["norm-en1992-section", "norm-en1992-strain", "norm-en1992-interaction", "norm-en1992-crack"] as const;
 

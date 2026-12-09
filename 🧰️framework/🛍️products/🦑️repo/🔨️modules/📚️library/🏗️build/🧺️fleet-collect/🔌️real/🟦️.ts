@@ -1,13 +1,22 @@
 import type {CasCollectionV1} from "../../🗄️cas/🧹️collector/🟦️.ts";
-import{execFile}from"node:child_process";
-import{lstatSync,readdirSync,statfsSync}from"node:fs";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import{execFile,spawnSync}from"node:child_process";
+import{existsSync,lstatSync,readFileSync,readdirSync,statSync,statfsSync}from"node:fs";
 import{rm}from"node:fs/promises";
 import{homedir,tmpdir}from"node:os";
-import{join}from"node:path";
+import{dirname,join}from"node:path";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1,type FleetRegistryV1,type FleetRoleV1}from"../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
+import{collectImplementationV1,realImplementationPortsV1}from"../🚀️implementation/🟦️.ts";
 import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
+import{collectLeakedProcessesV1,type LeakedProcessPortsV1}from"../🧹️leaked-processes/🟦️.ts";
+import{isolatedFleetCollectorV1}from"../🧒️isolated/🟦️.ts";
+import{cacheImageAttachedV1,cacheImageHeldV1,collectCacheImagesV1,type CacheImagePortsV1}from"../🖼️cache-images/🟦️.ts";
+import{HOST_WARDEN_TABLE_V1,parseWardenProcessTableV1,type HostWardenRowV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
+import{hostWardenDirectoryV1,wardenLocaleV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📖️process/🟦️.ts";
+import{processHolderAliveV1,readProcessStartV1}from"../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import{ownedKillRecorderV1,terminateOwnedProcessTreeGracefullyV1}from"../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts";
 
 const run=(program:string,args:readonly string[],signal?:AbortSignal):Promise<{code:unknown;stdout:string}>=>new Promise(done=>execFile(program,[...args],{timeout:20000,maxBuffer:16*2**20,windowsHide:true,...signal===undefined?{}:{signal}},(error,stdout)=>done({code:(error as{code?:unknown}|null)?.code??0,stdout:String(stdout)})));
 const unescape=(text:string):string=>text.replace(/&lt;/gu,"<").replace(/&gt;/gu,">").replace(/&quot;/gu,'"').replace(/&apos;/gu,"'").replace(/&amp;/gu,"&");
@@ -21,7 +30,8 @@ export function realFleetCollectSigningV1(root:string,store:string):FleetCollect
    const machine=readFleetMachineV1(root);
    if(machine===undefined)return false;
    registry??=createFleetRegistryV1({storeRoot:store,group:machine.group});
-   return verifyFleetDocumentV1(registry,origin,role as FleetRoleV1,label,text,signature);
+   const verified=await verifyFleetDocumentV1(registry,origin,role as FleetRoleV1,label,text,signature);
+   return verified||registry.status(origin).status!=="pending"?verified:undefined;
   },
  });
 }
@@ -88,16 +98,79 @@ export function realLeakedImagePortsV1():LeakedImagePortsV1{
  });
 }
 
+/** 🧟️ The machine as the leaked-process scan asks it: the process table of the host warden (the `ps` of its table with its locale; unknown on Windows, where the warden only observes), the pids of the live capacity grants (`grants/<id>.json` of the host capacity directory; `null` when the folder cannot be read), the command fragments of the operator's protect file, the creation time of a process, this process with its ancestors, and the graceful termination of one tree (`SIGTERM`, the grace of the policy, then `SIGKILL`) pinned by pid and creation time, every signal noted in the kill journal. */
+export function realLeakedProcessPortsV1():LeakedProcessPortsV1{
+ let rows:readonly HostWardenRowV1[]|null=null;
+ const warden=()=>hostWardenDirectoryV1();
+ return Object.freeze({
+  now:Date.now,
+  table:()=>{
+   if(process.platform==="win32")return rows=null;
+   const done=spawnSync(HOST_WARDEN_TABLE_V1.command,[...HOST_WARDEN_TABLE_V1.arguments],{encoding:"utf8",windowsHide:true,maxBuffer:64*2**20,timeout:20000,env:{...process.env,...wardenLocaleV1(process.platform)}});
+   return rows=done.status===0?parseWardenProcessTableV1(done.stdout):null;
+  },
+  grants:()=>{
+   try{
+    const folder=join(dirname(warden()),"grants"),found:number[]=[];
+    for(const name of readdirSync(folder)){if(!name.endsWith(".json"))continue;const value=JSON.parse(readFileSync(join(folder,name),"utf8")) as{pid?:unknown};if(Number.isInteger(value.pid)&&(value.pid as number)>1)found.push(value.pid as number);}
+    return found;
+   }catch(error){return(error as NodeJS.ErrnoException).code==="ENOENT"?[]:null;}
+  },
+  queue:()=>{
+   try{
+    const folder=join(dirname(warden()),"queue"),found=new Map<number,number>();
+    for(const name of readdirSync(folder)){if(!name.endsWith(".json"))continue;try{const value=JSON.parse(readFileSync(join(folder,name),"utf8")) as{pid?:unknown;arrivedAtMs?:unknown};if(Number.isInteger(value.pid)&&(value.pid as number)>1&&typeof value.arrivedAtMs==="number")found.set(value.pid as number,value.arrivedAtMs);}catch{}}
+    return found;
+   }catch(error){return(error as NodeJS.ErrnoException).code==="ENOENT"?new Map():null;}
+  },
+  protect:()=>{try{const value=JSON.parse(readFileSync(join(warden(),"protect.json"),"utf8"));return Array.isArray(value)?value.filter((item):item is string=>typeof item==="string"):[];}catch{return[];}},
+  startOf:pid=>{const read=readProcessStartV1(pid);return typeof read==="number"?read:undefined;},
+  self:()=>{const found=new Set<number>(),parents=new Map((rows??[]).map(row=>[row.pid,row.parent] as const));for(let at:number|undefined=process.pid;at!==undefined&&at>0&&!found.has(at);at=parents.get(at))found.add(at);return found;},
+  terminate:async(target,signal)=>{
+   signal?.throwIfAborted();
+   await terminateOwnedProcessTreeGracefullyV1(target.pid,{rootStartMs:target.startMs,graceMilliseconds:P.leakedProcesses.graceMilliseconds,record:ownedKillRecorderV1("fleet collect leaked-processes",()=>`fleet collect: the owner of ${target.kind} ${target.pid} is gone`)});
+   return!processHolderAliveV1({pid:target.pid,startMs:target.startMs});
+  },
+ });
+}
+
+/** 🖼️ The machine as the cache-image class asks it: the host volume under the cache images, the images above the limit their platform returns freed blocks from with the host blocks of their backing files, the `repo` of the worker and a child that is killed with the signal. */
+export async function realCacheImagePortsV1(context:Readonly<{root:string;environment:NodeJS.ProcessEnv;home?:string}>):Promise<CacheImagePortsV1>{
+ const[budget,{default:policy},{readyRepoBinaryV1}]=await Promise.all([import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json",{with:{type:"json"}}),import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts")]);
+ const repo=readyRepoBinaryV1(context.home??homedir(),context.environment),implementation=realImplementationPortsV1(()=>repo,context.root);
+ return Object.freeze<CacheImagePortsV1>({
+  volume:()=>{try{const row=statfsSync(machinePathV1(context.root,".cache"));return{freeBytes:Number(row.bavail)*row.bsize,totalBytes:Number(row.blocks)*row.bsize};}catch{return null;}},
+  oversize:()=>{
+   const rows:{partition:string;bytes:number}[]=[],overBudget=new Set<string>(budget.repositoryImageBudgetV1(context.root,P.cacheImages.partitions as never).retire);
+   for(const partition of P.cacheImages.partitions){
+    const directory=(policy.partitions as Record<string,{directory:string}>)[partition]?.directory;
+    if(directory===undefined||!(budget.repositoryPartitionOversizeV1(context.root,partition as never)||overBudget.has(partition)))continue;
+    try{rows.push({partition,bytes:statSync(join(machinePathV1(context.root,directory),P.cacheImages.imageName)).blocks*512});}catch{rows.push({partition,bytes:0});}
+   }
+   return rows;
+  },
+  holders:partitions=>{
+   const directories:Record<string,string>={};
+   for(const partition of partitions){const directory=(policy.partitions as Record<string,{directory:string}>)[partition]?.directory;if(directory!==undefined)directories[partition]=machinePathV1(context.root,directory);}
+   const text=(program:string,args:readonly string[])=>{try{return spawnSync(program,args,{encoding:"utf8",timeout:20000,maxBuffer:33554432}).stdout??"";}catch{return"";}};
+   return process.platform==="win32"?[]:[...cacheImageAttachedV1(text("hdiutil",["info"]),directories),...cacheImageHeldV1(text("lsof",["-nP","+L1"]),directories,P.cacheImages.imageName)];
+  },
+  exists:path=>existsSync(path),
+  repo:()=>repo,
+  start:implementation.start,
+ });
+}
+
 const listed=(rows:readonly FleetCollectItemV1[]):readonly FleetCollectItemV1[]=>[...rows].sort((first,second)=>second.bytes-first.bytes||(first.path<second.path?-1:1));
 const treeBytes=(path:string,budget:number=200000):number=>{let bytes=0;const stack=[path];while(stack.length>0&&budget>0){const current=stack.pop()!;let stats;try{stats=lstatSync(current);}catch{continue;}if(stats.isDirectory()){try{for(const name of readdirSync(current)){stack.push(join(current,name));budget--;}}catch{}}else bytes+=stats.size;}return bytes;};
 const grouped=(rows:Map<string,{count:number;bytes:number}>):readonly FleetCollectKeptV1[]=>[...rows].map(([reason,row])=>({reason,...row})).sort((first,second)=>second.bytes-first.bytes||(first.reason<second.reason?-1:1));
 
-/** 🧺️ The collectors of this worker, one per class of the closed set, each the worker's own: the unit cache of the `r` image (`reclaimUnitStorageV1`, up to `targetBytes`; a dry run answers the estimate of `estimateUnitStorageV1`), the content store (the `cas-lru` writer of the disk recovery), the ticket output (the sweep of idle `🗑️generated` folders with the real volume), the overlays and clones of the land base older than `overlayAgeMilliseconds` (never one that holds the checkout or the store), and the leaked images. No request names a command or a path; these functions are all a request can reach. */
+/** 🧺️ The collectors of this worker, one per class of the closed set, each the worker's own: the unit cache of the `r` image (`reclaimUnitStorageNativeV1`, up to `targetBytes`; a dry run answers the estimate of `estimateUnitStorageV1`), the content store (the `cas-lru` writer of the disk recovery), the ticket output (the sweep of idle `🗑️generated` folders with the real volume), the overlays and clones of the land base older than `overlayAgeMilliseconds` (never one that holds the checkout or the store), the leaked images, and the leaked processes (trees of repository work whose owner is gone, never a foreign process). No request names a command or a path; these functions are all a request can reach. */
 export function realFleetCollectorsV1(context:Readonly<{root:string;environment:NodeJS.ProcessEnv;home?:string}>):Readonly<Record<string,FleetCollectCollectorV1>>{
  const volume=()=>{try{const row=statfsSync(machinePathV1(context.root,".cache"));return{freeBytes:Number(row.bavail)*row.bsize,totalBytes:Number(row.blocks)*row.bsize};}catch{return null;}};
  const unitCache:FleetCollectCollectorV1=async({dryRun,signal})=>{
-  const[{readyImageStoreV1},{estimateUnitStorageV1,reclaimUnitStorageV1}]=await Promise.all([import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🖼️image-guard/🟦️.ts"),import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts")]),store=readyImageStoreV1(machinePathV1(context.root,".cache","b","r"));
-  return{bytes:await(dryRun?estimateUnitStorageV1:reclaimUnitStorageV1)(store,P.targetBytes,{signal})};
+  const[{readyImageStoreV1},{estimateUnitStorageV1},{reclaimUnitStorageNativeV1}]=await Promise.all([import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🖼️image-guard/🟦️.ts"),import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts"),import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🚰️single-flight/🟦️.ts")]),store=readyImageStoreV1(machinePathV1(context.root,".cache","b","r"));
+  return{bytes:await(dryRun?estimateUnitStorageV1:reclaimUnitStorageNativeV1)(store,P.targetBytes,{signal})};
  };
  const contentStore:FleetCollectCollectorV1=async({dryRun,signal,report})=>{
   const{realDiskWritersV1}=await import("../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts"),writer=realDiskWritersV1({workspace:context.root,home:context.home??homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment:context.environment,language:"both",report,dryRun}).find(row=>row.row.id==="cas-lru");
@@ -111,7 +184,7 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
  };
  const overlays:FleetCollectCollectorV1=async({dryRun,signal})=>{
   const[{landOverlayBaseV1,readLandPolicyV1},{cleanRemoteRootsV1,remoteCleanProtectedNameV1},{REMOTE_OPERATION_POLICY_V1}]=await Promise.all([import("../../🚉️land/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts")]);
-  const base=landOverlayBaseV1(context.root,context.environment,readLandPolicyV1()),pattern=new RegExp(REMOTE_OPERATION_POLICY_V1.clean.namePattern,"u"),kept=new Map<string,{count:number;bytes:number}>(),old:string[]=[],items:FleetCollectItemV1[]=[],keptItems:FleetCollectItemV1[]=[];
+  const base=landOverlayBaseV1(context.root,context.environment),pattern=new RegExp(REMOTE_OPERATION_POLICY_V1.clean.namePattern,"u"),kept=new Map<string,{count:number;bytes:number}>(),old:string[]=[],items:FleetCollectItemV1[]=[],keptItems:FleetCollectItemV1[]=[];
   let entries:string[];try{entries=readdirSync(base);}catch{return{bytes:0};}
   for(const name of entries.sort()){
    signal.throwIfAborted();
@@ -128,7 +201,22 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   return{bytes:taken.reduce((sum,item)=>sum+item.bytes,0),kept:grouped(kept),keptItems:listed(keptItems),items:listed(taken)};
  };
  const leakedImages:FleetCollectCollectorV1=({dryRun,signal,report})=>collectLeakedImagesV1(context.root,realLeakedImagePortsV1(),{dryRun,signal,report,remove:async path=>{await rm(path,{recursive:true,force:true});}});
- return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages});
+ const leakedProcesses:FleetCollectCollectorV1=({dryRun,signal,report})=>collectLeakedProcessesV1(context.root,realLeakedProcessPortsV1(),{dryRun,signal,report});
+ const cacheImages:FleetCollectCollectorV1=async({dryRun,signal,report})=>collectCacheImagesV1(context.root,await realCacheImagePortsV1(context),{dryRun,signal,report,environment:context.environment});
+ const implementation:FleetCollectCollectorV1=async({dryRun,signal,report})=>{
+  const{readyRepoBinaryV1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts");
+  const ports=realImplementationPortsV1(()=>readyRepoBinaryV1(context.home??homedir(),context.environment),context.root),machine=readFleetMachineV1(context.root),store=context.environment.SEMIO_FLEET_STORE_ROOT;
+  const replica=()=>{
+   if(machine===undefined||store===undefined||store==="")return undefined;
+   try{const attest=JSON.parse(readFileSync(join(store,"v1","origins",machine.originId,"attest.json"),"utf8")) as{queue?:{incoming?:number};failures?:{kind?:string;count?:number}[]};return{incoming:Math.max(0,Math.floor(attest.queue?.incoming??0)),failures:(attest.failures??[]).map(row=>({kind:String(row.kind??"unknown"),count:Math.max(0,Math.floor(row.count??0))}))};}catch{return undefined;}
+  };
+  const errors=()=>{
+   if(machine===undefined||store===undefined||store==="")return undefined;
+   try{const record=JSON.parse(readFileSync(join(store,"v1","origins",machine.originId,"replica-errors.json"),"utf8")) as{errors?:{key?:string;message?:string}[]};return(record.errors??[]).map(row=>({key:String(row.key??""),message:String(row.message??"")}));}catch{return undefined;}
+  };
+  return collectImplementationV1(context.root,{...ports,replica,errors},{dryRun,signal,report,environment:context.environment});
+ };
+ return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"cache-images":cacheImages,implementation});
 }
 
 /** 🔒️ Reports a locked CAS with its observed holder and rejects unfinished preview scans. */
@@ -147,7 +235,7 @@ export function cacheHostFleetCollectorsV1(root:string,home?:string):Readonly<Re
    import("../../🗄️cas/🧬️schema/🟦️.ts"),import("../../🗄️cas/📂️areas/🟦️.ts"),
   ]);
   const partition=measureCasPartitionV1(root);
-  if(partition===undefined)throw Error("Cache host CAS partition could not be measured");
+  if(partition===undefined)throw refuseBuildV1("invalid","fleet-collect.cache-host-cas-partition-could-not-be");
   const usage=await readCasUsageHintV1(root),policy=casPartitionPolicyForV1(CAS_POLICY_V1,partition,usage?.bytes);
   let scanned=0,freed=0,timer:ReturnType<typeof setTimeout>|undefined;
   const scanDeadline=new AbortController();
@@ -174,9 +262,24 @@ export function cacheHostFleetCollectorsV1(root:string,home?:string):Readonly<Re
  return Object.freeze({"content-store":collector(false),[P.unreferencedPreviewClass]:collector(true)});
 }
 
-/** 🛎️ The pickup of this worker's own role: the requests of the fleet store addressed to `origin`, verified with the fleet identity, run with the real collectors of this machine; `undefined` for a machine without a fleet store. `busy` names a reason to refuse (a restart of the role). */
-export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null;cacheHostCasRoot?:string}>):FleetCollectPickupV1|undefined{
+/** 🧒️ The child program as the live checkout of the worker has it: a role runs from the sealed snapshot it started with, so its own `import.meta.dir` is as old as the role; the same file below the checkout root is what the replica brought last (the framework folder of the path is the anchor), and the host's own copy is used only when the checkout has none.
+ * @see ../🧒️isolated/🧪️tests/🟦️.ts */
+export function liveFleetCollectEntryV1(root:string,hostEntry:string):string{
+ const anchor="🧰️framework",at=hostEntry.lastIndexOf(anchor);
+ if(at<0)return hostEntry;
+ const live=join(root,hostEntry.slice(at));
+ try{return statSync(live).isFile()?live:hostEntry;}catch{return hostEntry;}
+}
+
+/** 🧒️ The collectors of this worker as the host runs them: each class of the real collectors answers through a fresh child process of the current code (`isolatedFleetCollectorV1`), so the long-lived role that hosts the pickup never runs collector code from the day it started. */
+export function isolatedFleetCollectorsV1(context:Readonly<{root:string;environment:NodeJS.ProcessEnv;home?:string}>):Readonly<Record<string,FleetCollectCollectorV1>>{
+ const entry=liveFleetCollectEntryV1(context.root,join(import.meta.dir,"..","🧒️isolated","🧿️entry","🟦️.ts"));
+ return Object.freeze(Object.fromEntries(Object.keys(realFleetCollectorsV1(context)).map(name=>[name,isolatedFleetCollectorV1({spec:{class:name,root:context.root,...context.home===undefined?{}:{home:context.home}},entry,environment:context.environment})])));
+}
+
+/** 🛎️ The pickup of this worker's own role: the requests of the fleet store addressed to `origin`, verified with the fleet identity, run with the real collectors of this machine; `undefined` for a machine without a fleet store. `busy` names a reason to refuse; `draining` says the role is restarting, so a request is left for the pickup of the next process instead of being refused for good. */
+export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null;draining?():boolean;cacheHostCasRoot?:string}>):FleetCollectPickupV1|undefined{
  const store=input.environment.SEMIO_FLEET_STORE_ROOT;
  if(store===undefined||store==="")return undefined;
- return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),collectors:input.cacheHostCasRoot===undefined?realFleetCollectorsV1({root:input.root,environment:input.environment}):cacheHostFleetCollectorsV1(input.cacheHostCasRoot,input.environment.HOME),report:input.say,signal:input.signal});
+ return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),...input.draining===undefined?{}:{draining:input.draining},collectors:input.cacheHostCasRoot===undefined?isolatedFleetCollectorsV1({root:input.root,environment:input.environment}):cacheHostFleetCollectorsV1(input.cacheHostCasRoot,input.environment.HOME),report:input.say,signal:input.signal});
 }

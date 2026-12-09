@@ -17,6 +17,9 @@ pub mod standards {
                             #[path = "../../🦀️.rs"]
                             mod component;
                             pub use component::*;
+                            #[cfg(test)]
+                            #[path = "../../🧪️tests/🔬️unit/🦀️.rs"]
+                            mod tests;
                         }
                     }
                 }

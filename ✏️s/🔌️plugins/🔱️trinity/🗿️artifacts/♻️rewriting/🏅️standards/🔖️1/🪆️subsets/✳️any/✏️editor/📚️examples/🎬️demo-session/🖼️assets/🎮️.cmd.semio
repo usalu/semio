@@ -1,2 +1,12 @@
 semio trinity.rewriting.cmd v1
+# Demo session: load the demo rule, add a WHERE and a CREATE clause to it and lay out the working graph
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addRuleClause kind=where
+  addRuleClause kind=create
+  reorganize
+]
+actor=example
+started="0"

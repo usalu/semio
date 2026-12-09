@@ -660,6 +660,7 @@ impl MockInstanceState {
 struct MockChannelState {
     pub instances: BTreeMap<u32, MockInstanceState>,
     pub log: Vec<(u32, AppCommand)>,
+    pub guests: BTreeMap<String, (String, String)>,
 }
 
 /// 🧪️ A fully-scripted in-memory artifact store — every generation/revision/prepared-transaction [Design notes](README.md#source-notes-673).
@@ -672,13 +673,18 @@ pub struct MockArtifactChannel {
 #[cfg(any(test, feature = "testkit"))]
 impl MockArtifactChannel {
     pub fn new() -> Self {
-        Self { state: Arc::new(Mutex::new(MockChannelState { instances: BTreeMap::new(), log: Vec::new() })) }
+        Self { state: Arc::new(Mutex::new(MockChannelState { instances: BTreeMap::new(), log: Vec::new(), guests: BTreeMap::new() })) }
     }
 
     /// 📜️ Every command sent, in order, tagged with its target instance — the "assert on the recorded
     /// frame log, not just the error" tool the brief's §4 requires.
     pub fn frame_log(&self) -> Vec<(u32, AppCommand)> {
         self.state.lock().expect("mock channel lock poisoned").log.clone()
+    }
+
+    /// 🪪️ Registers the guest (`plugin_id`, `app_id`) that owns `artifact_ref`, so `select_target` resolves any target naming it to that one guest identity.
+    pub fn register_artifact(&self, artifact_ref: &str, plugin_id: &str, app_id: &str) {
+        self.state.lock().expect("mock channel lock poisoned").guests.insert(artifact_ref.to_string(), (plugin_id.to_string(), app_id.to_string()));
     }
 
     fn with_instance(&self, instance: u32, mutate: impl FnOnce(&mut MockInstanceState)) {
@@ -736,6 +742,13 @@ impl Default for MockArtifactChannel {
 
 #[cfg(any(test, feature = "testkit"))]
 impl ArtifactChannel for MockArtifactChannel {
+    fn select_target(&mut self, _instance: u32, _capability_id: &str, target: &ActionTarget) -> Result<ActionTarget, Fault> {
+        let state = self.state.lock().expect("mock channel lock poisoned");
+        let artifact_ref = target.artifact_ref.clone().ok_or_else(|| Fault { code: "plugin.unavailable".to_string(), message: "mock target names no artifact".to_string() })?;
+        let (plugin_id, app_id) = state.guests.get(&artifact_ref).cloned().ok_or_else(|| Fault { code: "plugin.unavailable".to_string(), message: format!("mock artifact `{artifact_ref}` has no guest") })?;
+        Ok(ActionTarget { instance_id: None, plugin_id: Some(plugin_id), app_id: Some(app_id), artifact_ref: Some(artifact_ref), window_id: target.window_id.clone(), mode_id: target.mode_id.clone() })
+    }
+
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
         let mut state = self.state.lock().expect("mock channel lock poisoned");
         let mut frames = Vec::with_capacity(commands.len());

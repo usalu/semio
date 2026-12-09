@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","required":["mode","selection","selected","scope"],"additionalProperties":false,"properties":{"mode":{"enum":["prototype","release"]},"selection":{"type":"array","items":{"type":"string"}},"selected":{"type":"boolean"},"scope":{"enum":["private-snapshot","live"]}}}}

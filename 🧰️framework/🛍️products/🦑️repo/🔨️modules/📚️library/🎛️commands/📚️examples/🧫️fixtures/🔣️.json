@@ -1,0 +1,580 @@
+{
+ "cases": [
+  {
+   "id": "empty-repository",
+   "files": {},
+   "runs": [
+    {
+     "args": [
+      "list"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.list] (none)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.verify] ok"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "verify",
+      "demo"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.verify] ok (demo)"
+     ],
+     "err": []
+    }
+   ]
+  },
+  {
+   "id": "usage-and-unknown",
+   "files": {},
+   "runs": [
+    {
+     "args": [],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples] usage: repo ./📜️script.ts examples <list|verify> [plugin]"
+     ]
+    },
+    {
+     "args": [
+      "help"
+     ],
+     "code": 0,
+     "out": [],
+     "err": [
+      "[examples] usage: repo ./📜️script.ts examples <list|verify> [plugin]"
+     ]
+    },
+    {
+     "args": [
+      "bogus"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples] unknown subcommand \"bogus\""
+     ]
+    },
+    {
+     "args": [
+      "list",
+      "x",
+      "y"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.list] (none)"
+     ],
+     "err": []
+    }
+   ]
+  },
+  {
+   "id": "complete-unit",
+   "files": {
+    "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n\n[package.metadata.semio]\nrole = \"plugin\"\nid = \"demo\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🗣️a.dsl.semio": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🦀️.rs": "#[path = \"🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs\"]\nmod m0;\n#[path = \"🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\"]\nmod m1;\n"
+   },
+   "runs": [
+    {
+     "args": [
+      "list"
+     ],
+     "code": 0,
+     "out": [
+      "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session  leaf=yes assets=yes tests=yes slug=🎬️demo-session",
+      "[examples.list] 1 example unit(s)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.verify] ok"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "list",
+      "demo"
+     ],
+     "code": 0,
+     "out": [
+      "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session  leaf=yes assets=yes tests=yes slug=🎬️demo-session",
+      "[examples.list] 1 example unit(s)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "list",
+      "🧪️demo"
+     ],
+     "code": 0,
+     "out": [
+      "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session  leaf=yes assets=yes tests=yes slug=🎬️demo-session",
+      "[examples.list] 1 example unit(s)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "list",
+      "nomatch"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.list] (none)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "verify",
+      "demo"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.verify] ok (demo)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "verify",
+      "🧪️demo"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.verify] ok (🧪️demo)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "verify",
+      "other"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.verify] ok (other)"
+     ],
+     "err": []
+    }
+   ]
+  },
+  {
+   "id": "everything-wrong",
+   "files": {
+    "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n\n[package.metadata.semio]\nrole = \"plugin\"\nid = \"demo\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "✏️s/🔌️plugins/🧪️demo/📚️examples/🎬️x/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf/🖼️assets/🗣️a.dsl.semio": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf/🧪️tests/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🎒️packs/x": "x",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🖼️assets/🗣️zero.dsl.semio": "",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🧪️tests/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/🌐️nothing/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/🌐️nothing/🧬️schema/🔣️.json": "{}\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/🌐️empty/📚️examples/.keep": ""
+   },
+   "runs": [
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] high taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/📚️examples\" must not exist at plugin root",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/🌐️empty/📚️examples\" has no example slug directory",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/🌐️nothing/📚️examples\" is missing",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug\" is not a valid emoji+VS16+kebab example slug",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug\" is missing definition leaf 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug\" is missing 🖼️assets/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug\" is missing 🧪️tests/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse\" is not a valid emoji+VS16+kebab example slug",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse\" is missing definition leaf 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse\" is missing 🖼️assets/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse\" is missing 🧪️tests/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf\" is missing definition leaf 🦀️.rs",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf\" is missing definition leaf 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf/🧪️tests\" is missing 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🎒️packs\" plural example facet dir is forbidden",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🖼️assets/🗣️zero.dsl.semio\" is a 0-byte placeholder asset",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🧪️tests\" is missing 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/📚️examples/🎬️x/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high handcrafted-grammar/empty-example: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🖼️assets/🗣️zero.dsl.semio\" is an empty/envelope-only example asset (0 bytes ≤ 64)",
+      "[examples.verify] 23 breach(es)"
+     ]
+    },
+    {
+     "args": [
+      "verify",
+      "demo"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] high taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/📚️examples\" must not exist at plugin root",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/🌐️empty/📚️examples\" has no example slug directory",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/🌐️nothing/📚️examples\" is missing",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug\" is not a valid emoji+VS16+kebab example slug",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug\" is missing definition leaf 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug\" is missing 🖼️assets/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug\" is missing 🧪️tests/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse\" is not a valid emoji+VS16+kebab example slug",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse\" is missing definition leaf 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse\" is missing 🖼️assets/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse\" is missing 🧪️tests/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf\" is missing definition leaf 🦀️.rs",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf\" is missing definition leaf 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf/🧪️tests\" is missing 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🎒️packs\" plural example facet dir is forbidden",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🖼️assets/🗣️zero.dsl.semio\" is a 0-byte placeholder asset",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🧪️tests\" is missing 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/📚️examples/🎬️x/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/badslug/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/♻️reuse/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️no-leaf/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high handcrafted-grammar/empty-example: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️plural/🖼️assets/🗣️zero.dsl.semio\" is an empty/envelope-only example asset (0 bytes ≤ 64)",
+      "[examples.verify] 23 breach(es)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "surface-examples",
+   "files": {
+    "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n\n[package.metadata.semio]\nrole = \"plugin\"\nid = \"demo\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🗣️a.dsl.semio": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🖼️assets/🗣️a.dsl.semio": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🧪️tests/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️lonely/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📚️examples/.keep": ""
+   },
+   "runs": [
+    {
+     "args": [
+      "list"
+     ],
+     "code": 0,
+     "out": [
+      "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session  leaf=yes assets=yes tests=yes slug=🎬️demo-session",
+      "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️lonely  leaf=yes assets=no tests=no slug=🎬️lonely",
+      "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session  leaf=yes assets=yes tests=yes slug=🎬️demo-session",
+      "[examples.list] 3 example unit(s)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📚️examples\" has no example slug directory",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️lonely\" is missing definition leaf 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️lonely\" is missing 🖼️assets/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️lonely\" is missing 🧪️tests/",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️lonely/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] 9 breach(es)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dead-and-empty-assets",
+   "files": {
+    "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n\n[package.metadata.semio]\nrole = \"plugin\"\nid = \"demo\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🗣️a.dsl.semio": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🔧️small.ops.semio": "tiny",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🔧️edge.ops.semio": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🔧️big.ops.semio": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+    "✏️s/🔌️plugins/🧪️demo/🦀️.rs": "#[path = \"🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs\"]\nmod m0;\n"
+   },
+   "runs": [
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high handcrafted-grammar/empty-example: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🔧️edge.ops.semio\" is an empty/envelope-only example asset (64 bytes ≤ 64)",
+      "[examples.verify] high handcrafted-grammar/empty-example: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🔧️small.ops.semio\" is an empty/envelope-only example asset (4 bytes ≤ 64)",
+      "[examples.verify] 3 breach(es)"
+     ]
+    },
+    {
+     "args": [
+      "verify",
+      "demo"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high handcrafted-grammar/empty-example: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🔧️edge.ops.semio\" is an empty/envelope-only example asset (64 bytes ≤ 64)",
+      "[examples.verify] high handcrafted-grammar/empty-example: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🔧️small.ops.semio\" is an empty/envelope-only example asset (4 bytes ≤ 64)",
+      "[examples.verify] 3 breach(es)"
+     ]
+    },
+    {
+     "args": [
+      "verify",
+      "nomatch"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.verify] ok (nomatch)"
+     ],
+     "err": []
+    }
+   ]
+  },
+  {
+   "id": "nested-glue-modules",
+   "files": {
+    "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n\n[package.metadata.semio]\nrole = \"plugin\"\nid = \"demo\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🗣️a.dsl.semio": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🦀️.rs": "pub mod facade {\n    #[path = \"🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs\"]\n    mod leaf;\n    #[cfg(test)]\n    #[path = \"x/🧪️tests/🦀️.rs\"]\n    mod tests;\n}\n#[path = \"🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\"] pub mod t;\n"
+   },
+   "runs": [
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] 2 breach(es)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "framework-crate-is-low",
+   "files": {
+    "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n\n[package.metadata.semio]\nrole = \"plugin\"\nid = \"demo\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🗣️a.dsl.semio": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🟦️.ts": "//\n",
+    "🧰️framework/🧱️core/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"core\"\n\n[package.metadata.semio]\nrole = \"framework\"\nid = \"core\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "🧰️framework/🧱️core/🗿️artifacts/🔷️thing/🦀️.rs": "//\n",
+    "🧰️framework/🧱️core/🗿️artifacts/🔷️thing/🧬️schema/🔣️.json": "{}\n",
+    "🧰️framework/🧱️core/🦀️.rs": "//\n"
+   },
+   "runs": [
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] low taxonomy/semio-examples: \"🧰️framework/🧱️core/🗿️artifacts/🔷️thing/📚️examples\" is missing",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] 3 breach(es)"
+     ]
+    },
+    {
+     "args": [
+      "verify",
+      "core"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] low taxonomy/semio-examples: \"🧰️framework/🧱️core/🗿️artifacts/🔷️thing/📚️examples\" is missing",
+      "[examples.verify] 1 breach(es)"
+     ]
+    },
+    {
+     "args": [
+      "verify",
+      "demo"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] 2 breach(es)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "second-plugin-and-sorting",
+   "files": {
+    "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n\n[package.metadata.semio]\nrole = \"plugin\"\nid = \"demo\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🖼️assets/🗣️a.dsl.semio": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🟦️.ts": "//\n",
+    "✏️s/🔌️plugins/🅰️alpha/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"alpha\"\n\n[package.metadata.semio]\nrole = \"plugin\"\nid = \"alpha\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",
+    "✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️Zed/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️a-b/🦀️.rs": "//\n"
+   },
+   "runs": [
+    {
+     "args": [
+      "list"
+     ],
+     "code": 0,
+     "out": [
+      "✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️Zed  leaf=yes assets=no tests=no slug=🎬️Zed",
+      "✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️a-b  leaf=yes assets=no tests=no slug=🎬️a-b",
+      "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session  leaf=yes assets=yes tests=yes slug=🎬️demo-session",
+      "[examples.list] 3 example unit(s)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "list",
+      "alpha"
+     ],
+     "code": 0,
+     "out": [
+      "✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️Zed  leaf=yes assets=no tests=no slug=🎬️Zed",
+      "✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️a-b  leaf=yes assets=no tests=no slug=🎬️a-b",
+      "[examples.list] 2 example unit(s)"
+     ],
+     "err": []
+    },
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️Zed\" is not a valid emoji+VS16+kebab example slug",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️Zed\" is missing definition leaf 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️Zed\" is missing 🖼️assets/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️Zed\" is missing 🧪️tests/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️a-b\" is missing definition leaf 🟦️.ts",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️a-b\" is missing 🖼️assets/",
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️a-b\" is missing 🧪️tests/",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️Zed/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🅰️alpha/🗿️artifacts/🅱️beta/📚️examples/🎬️a-b/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] high taxonomy/dead-example-leaf: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/🎬️demo-session/🧪️tests/🦀️.rs\" is not reachable via #[path] from any 🦀️.rs",
+      "[examples.verify] 11 breach(es)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crate-entry-paths",
+   "files": {
+    "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n[package.metadata.semio]\nrole = \"plugin\"\n[[bin]]\nname = \"x\"\npath = \"../../🛠️tool/🦀️.rs\"\n",
+    "✏️s/🔌️plugins/🧪️demo/🛠️tool/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples/.keep": ""
+   },
+   "runs": [
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] medium taxonomy/semio-examples: \"✏️s/🔌️plugins/🧪️demo/🗿️artifacts/📐️shape/📚️examples\" has no example slug directory",
+      "[examples.verify] 1 breach(es)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "no-declared-entry",
+   "files": {
+    "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n[package.metadata.semio]\nrole = \"plugin\"\n"
+   },
+   "runs": [
+    {
+     "args": [
+      "verify"
+     ],
+     "code": 1,
+     "out": [],
+     "err": [
+      "[examples.verify] high taxonomy/crate-entry: \"✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust\" declares no Rust entry file the repository contains",
+      "[examples.verify] 1 breach(es)"
+     ]
+    },
+    {
+     "args": [
+      "list"
+     ],
+     "code": 0,
+     "out": [
+      "[examples.list] (none)"
+     ],
+     "err": []
+    }
+   ]
+  }
+ ]
+}

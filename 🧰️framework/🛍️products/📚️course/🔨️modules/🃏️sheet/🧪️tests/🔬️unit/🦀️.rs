@@ -331,7 +331,7 @@ fn uniform_index_is_what_shuffle_consumes() {
 
 #[test]
 fn semantic_slots_rotate_before_repeating() {
-    let quiz: Quiz = serde_json::from_str(include_str!("../../../../🧫️fixtures/🧺️balanced-pools/🔣️.json")).unwrap();
+    let quiz: Quiz = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧺️balanced-pools/🔣️.json")).unwrap();
     assert!(crate::validation::quiz_issues(&quiz).is_empty());
     for challenge in CHALLENGES {
         let mut seen = std::collections::BTreeSet::new();
@@ -351,8 +351,8 @@ fn semantic_slots_rotate_before_repeating() {
 
 #[test]
 fn pooled_selections_agree_with_numpy() {
-    let quiz: Quiz = serde_json::from_str(include_str!("../../../../🧫️fixtures/🧺️balanced-pools/🔣️.json")).unwrap();
-    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../🧫️fixtures/🧺️balanced-pools/🧾️expected.json")).unwrap();
+    let quiz: Quiz = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧺️balanced-pools/🔣️.json")).unwrap();
+    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧺️balanced-pools/🧾️expected.json")).unwrap();
     for vector in vectors {
         for challenge in CHALLENGES {
             let sheet = sheet_of(&quiz, vector["seed"].as_u64().unwrap() as u32, challenge);
@@ -365,9 +365,9 @@ fn pooled_selections_agree_with_numpy() {
 
 #[test]
 fn zipf_pools_deal_the_committed_items_and_weight_slots_exactly() {
-    let quiz: Quiz = serde_json::from_str(include_str!("../../../../🧫️fixtures/📉️zipf-pools/🔣️.json")).unwrap();
+    let quiz: Quiz = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📉️zipf-pools/🔣️.json")).unwrap();
     assert!(crate::validation::quiz_issues(&quiz).is_empty());
-    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../🧫️fixtures/📉️zipf-pools/🧾️expected.json")).unwrap();
+    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📉️zipf-pools/🧾️expected.json")).unwrap();
     for vector in vectors {
         for challenge in CHALLENGES {
             let sheet = sheet_of(&quiz, vector["seed"].as_u64().unwrap() as u32, challenge);

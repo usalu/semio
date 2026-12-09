@@ -16,18 +16,19 @@ impl RetainedPackageAssetProvider for Provider {
  fn borrow_retained<'a>(&'a self,_:&PackageAssetRequest<'_>,_:AssetSourceIdentity)->Result<semio_framework_value::retained_clone::RetainedCloneRef<'a,Vec<u8>>,ValueError>{Err(ValueError::invariant("fixture has no admitted asset"))}
 }
 
+fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<26,maximum_capacity_bytes:1<<26,maximum_release_bytes:1<<26,maximum_depth:128}}
 fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:32,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64}}
 
 #[test]
 fn store_authority_controls_link_qualification() {
  let law:serde_json::Value=serde_json::from_str(include_str!("asset-source.json")).unwrap();
- let registry=store::os_store::snapshot_read::SnapshotReadRegistryHandle::new();
+ let registry=store::SnapshotReadRegistryHandle::new();
  let generation=law["generation"].as_u64().unwrap();let revision=[law["revisionByte"].as_u64().unwrap() as u8;32];assert!(registry.publish_authority(generation,revision));
  let mut snapshot=semio_s_artifact_layout_layout_model::snapshot::empty_layout_snapshot();
  snapshot.links.push(ImageLink{id:"original".into(),path:"image.png".into(),hash:format!("blake3:{}","a".repeat(64)),width:1,height:1,dpi:72,color_profile:None,state:Some("ready".into()),proxy_data_url:None,artifact_kind:String::new(),artifact_ref:String::new()});
  let root=Arc::new(snapshot);let lease=registry.try_issue(Arc::clone(&root)).unwrap_or_else(|_|panic!("actual Store lease"));
  let mut staging=store::os_store::snapshot_read::SnapshotReadSourceStaging::default();staging.begin(store::os_store::snapshot_read::SnapshotRead::new(Arc::clone(&root),lease)).unwrap_or_else(|_|panic!("actual Store admission"));
- let mut caller=OriginalJobFixtureCaller::admit(OperationId(904),Generation(1),grant(),semio_framework_job::default_now_us,u64::MAX,1<<20);caller.retain_dispatch().unwrap();
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(904),Generation(1),stock(),semio_framework_job::default_now_us,u64::MAX,1<<20);caller.retain_dispatch().unwrap();
  let mut parent=None;for _ in 0..10000{if staging.terminal_is_empty(){break}caller.turn(grant(),|cx|{let g=cx.retained_grant();if let Some((step,work))=cx.with_original_source_effect(g,|_,effect|staging.step(&mut parent,effect))?{cx.consume_work(work);let step=step.result?;cx.consume_retained(step.progress())?;}Ok(())}).unwrap();}
  assert!(staging.terminal_is_empty());let parent=parent.expect("actual Store source");let foreign=semio_s_artifact_layout_layout_model::snapshot::empty_layout_snapshot();
  for row in law["cases"].as_array().unwrap(){
@@ -45,6 +46,6 @@ fn store_authority_controls_link_qualification() {
  assert!(coordinator.with_authority(&parent,&provider,&operation).is_err());
  assert!(original_link(&parent,&root,&operation,0).is_err());
  for _ in 0..10000{if coordinator.terminal_is_empty(){break}caller.turn(grant(),|cx|cx.with_original_retirement(|cx|coordinator.close(cx))).unwrap();}assert!(coordinator.terminal_is_empty());
- let mut close=ControlledRetirement::retain(parent);for _ in 0..10000{if close.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=close.next_demand(cx.retained_grant().maximum_copy_bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|close.step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap();}assert!(close.terminal_is_empty());
- drop(root);let mut slot=Some(store::os_store::snapshot_read::SnapshotReadRegistryAliasRetirement::new(registry));for _ in 0..10000{if slot.is_none(){break}caller.turn(grant(),|cx|{let demand=store::os_store::snapshot_read::snapshot_registry_alias_demands(&slot)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|store::os_store::snapshot_read::snapshot_registry_alias_close_step(&mut slot,effect))?;Ok(())}).unwrap();}assert!(slot.is_none());caller.retire(grant());
+ drop(root);let mut slot=Some(store::os_store::snapshot_read::SnapshotReadRegistryAliasRetirement::new(registry));for _ in 0..10000{if slot.is_none(){break}caller.turn(grant(),|cx|{let demand=store::os_store::snapshot_read::snapshot_registry_alias_demands(&slot)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|store::os_store::snapshot_read::snapshot_registry_alias_close_step(&mut slot,effect))?;Ok(())}).unwrap();}assert!(slot.is_none());
+ let mut close=ControlledRetirement::retain(parent);for _ in 0..10000{if close.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=close.next_demand(cx.retained_grant().maximum_copy_bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|close.step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap();}assert!(close.terminal_is_empty());caller.retire(grant());
 }

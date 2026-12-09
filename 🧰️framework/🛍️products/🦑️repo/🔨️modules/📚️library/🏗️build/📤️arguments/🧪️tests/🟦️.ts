@@ -30,3 +30,13 @@ for(const row of fixture.sourceCases)test("declared child Source closure: "+row.
   const independent=await reference(),expected=Object.keys(independent.metafile!.inputs).map(path=>path.replaceAll("\\","/")).sort(),compiled=actual.closure.map((path:string)=>path.slice("{workspaceRoot}/".length)).filter((path:string)=>path.endsWith(".ts")).sort();expect(compiled).toEqual(expected);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("a native manifest that declares no cargo-execution is an observed absence, not an owner failure",async()=>{
+ const parent=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!parent)throw Error("Original source-only artifact directory required");const root=join(resolve(parent),"cmd-"+randomUUID());mkdirSync(root,{recursive:true});
+ try{
+  for(const[path,source]of Object.entries({...fixture.source.files,"owner/Cargo.toml":fixture.undeclaredManifest})){const target=join(root,path);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,source);}
+  const target={options:{cwd:fixture.source.cwd,command:fixture.source.command,forwardAllArgs:false}};
+  const actual=await cacheInternals.targetScriptSources(target,root,createScriptInputCache(),"owner","owner/Cargo.toml");
+  expect(actual.closure?.some((path:string)=>path.endsWith("execution.json")||path.endsWith("Cargo.toml"))).toBe(false);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

@@ -1,6 +1,7 @@
 import {isAbsolute} from "node:path";
 import type {FleetHeadV1} from "../../../../../🤝️shared-worktree/📒️journal/🟦️.ts";
 import {observeProcessLinesV1} from "../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🔌️ Selects the fleet reader bound by the launcher to the running repo executable. */
 export function launcherFleetReaderV1(environment:Readonly<Record<string,string|undefined>>):string|undefined{
@@ -19,7 +20,7 @@ export async function readNativeFleetV1<Message extends {type:string}>(input:Req
  const options=input.section==="workers"?[...input.input===undefined?[]:["--published-heads"],...input.details?["--details"]:[],...input.onlyOrigin!==undefined?["--origin-only",input.onlyOrigin]:input.origin===undefined?[]:[input.origin]]:input.section==="memory"?[input.origin??"",input.local??""]:input.section==="replica-lag"?[...input.attestations===true?["--attestations"]:[],...input.workspace===undefined?[]:["--witness"]]:[];
  const code=await observeProcessLinesV1(input.executable,["--read-fleet",input.section,input.store,String(input.nowMs),...options],input.signal,line=>{
    const message=JSON.parse(line) as Message&{complete?:boolean};
-   if(input.validate!==undefined&&!input.validate(message))throw Error("Invalid native fleet observation");
+   if(input.validate!==undefined&&!input.validate(message))throw refuseBuildV1("invalid","fleet-status.invalid-native-fleet-observation");
    if(message.type==="complete")complete=message.complete===true;
    else observe(message);
  },"input" in input?input.input:(input.section==="backlog"||input.section==="rates"||input.section==="replica-lag")?input.workspace:undefined);

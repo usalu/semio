@@ -57,7 +57,7 @@ print(json.dumps({"receipt":"sha256:"+receipt,"portable":portable,"paths":paths}
    expect(identify().digest).toBe(expected.portable);
    if(process.platform!=="win32"){
     chmodSync(join(receipt.snapshotRoot,fixture.executableInput),0o644);
-    expect(identify).toThrow("Cargo source mode differs from held cut");
+    expect(identify).toThrow("cargo-source-mode-differs-from-held-cut");
    }
   }finally{closeSync(fd);}
  }finally{rmSync(parent,{recursive:true,force:true});}

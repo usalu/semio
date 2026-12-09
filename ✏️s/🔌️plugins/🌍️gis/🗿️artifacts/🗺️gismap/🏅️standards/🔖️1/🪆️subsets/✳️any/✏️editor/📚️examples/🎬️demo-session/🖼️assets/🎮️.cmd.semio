@@ -1,2 +1,12 @@
 semio gis.2d.cmd v1
+# Demo session: load the demo map, pin Zurich, show vector layers and fit the world
 action=demo
+exampleId=demo
+steps=[
+  setActiveExample exampleId=demo
+  addFeature collection=positions label=Zurich lon=8.5417 lat=47.3769 span=0.1
+  setRenderMode value=vector
+  fitWorld
+]
+actor=example
+started="0"

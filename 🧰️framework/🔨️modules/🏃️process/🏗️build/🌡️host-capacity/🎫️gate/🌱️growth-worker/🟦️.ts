@@ -9,12 +9,14 @@ import {hostGrowthLabelV1,isHostCapacityV1,type HostGrantV1} from "../../📏️
 import {boundedLinesV1} from "../../../../📥️capture/📄️lines/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import ledger from "../🧬️schema/ledger.json" with {type:"json"};
+import growthProtocol from "./🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 
 type Environment = Readonly<Record<string,string|undefined>>;
 type Request = Readonly<{environment:Environment;directory:string;id:string;megabytes:number;floorMegabytes:number;session?:Readonly<{address:string;weight:number}>;signal:AbortSignal;waitMilliseconds:number;write:(line:string)=>void}>;
 type Held = Readonly<{granted:true;megabytes:number;release:()=>void;revoked:AbortSignal}>;
-type Refusal = Readonly<{granted:false;reason:"cancelled"|"timeout"}>;
+type Refusal = Readonly<{granted:false;reason:"cancelled"|"timeout"|"contract-mismatch"}>;
 type Launch = (program:string,args:readonly string[],env:Environment)=>ChildProcessWithoutNullStreams;
 type Attest = (input:Request,pid:number,megabytes:number)=>Promise<boolean>;
 const protocol=schema.definitions.Protocol.const;
@@ -39,9 +41,32 @@ const attestBooking:Attest = async(input,pid,megabytes)=>{
   const label=parent===undefined?"unit-growth":hostGrowthLabelV1(parent);
   return grant.id===input.id&&grant.pid===pid&&grant.operation==="cargo-growth"&&grant.label===label&&grant.reservedMegabytes===megabytes;
 };
+/** 🧷️ Whether a worker may borrow this grant row as the parent of a supplemental booking: a plain or the fixed native rebuild scope, and an issued plan or a retained reservation. The twin of `borrowable_parent` of the ledger crate; both read the one corpus.
+ * @see ../📜️receipt/🤝️borrow/🧪️tests/borrowable-parent.json */
+export function growthParentBorrowableV1(grant:Readonly<Record<string,unknown>>):boolean{
+  const plain=grant.rebuildScope===undefined&&grant.rebuildScopeMode===undefined;
+  const fixed=grant.rebuildScopeMode==="fixed-retained"&&grant.rebuildScope===grant.id&&typeof grant.id==="string"&&grant.operation==="command"
+    &&grant.priority==="interactive"&&grant.retainReservation===true&&grant.jobs===1&&typeof grant.reservedMegabytes==="number"&&grant.reservedMegabytes>0
+    &&grant.quiet!==true&&["lentSinceMs","handover","holder","rebuildBookedAtMs","wantedMegabytes","foreign"].every(key=>grant[key]===undefined)
+    &&isHostCapacityV1("Plan",grant.plan)&&(grant.plan as {fixedMegabytes:number;memoryMegabytes:number}).fixedMegabytes===0&&(grant.plan as {memoryMegabytes:number}).memoryMegabytes===grant.reservedMegabytes;
+  return (plain||fixed)&&(grant.plan!==undefined||grant.retainReservation===true);
+}
+
+const independentEnvironment=async(input:Request):Promise<Environment>=>{
+  const parent=input.environment[protocol.grantEnvironment];
+  if(parent===undefined||!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(parent))return input.environment;
+  let row:unknown;
+  try{
+    const file=await readBoundedRecordV1(join(input.directory,ledger.const.grantsDirectory,parent+".json"),protocol.maximumFileBytes,{signal:input.signal,physical:true});
+    row=file?JSON.parse(file.text):undefined;
+  }catch{return input.environment;}
+  if(!isHostCapacityV1("Grant",row)||growthParentBorrowableV1(row as Record<string,unknown>))return input.environment;
+  const {[protocol.grantEnvironment]:_grant,[protocol.planEnvironment]:_plan,...independent}=input.environment;
+  return independent;
+};
 const launchWorker:Launch = (program,args,env) => spawn(program,args,{env,windowsHide:true,stdio:["pipe","pipe","pipe"]});
 const refusal = (reason:Refusal["reason"]):Refusal => Object.freeze({granted:false,reason});
-const invalidFrame = () => Error("Invalid native capacity growth response. / Ungültige Antwort zur nativen Wachstumskapazität.");
+const invalidFrame = () => refuseProcessV1("invalid","build.invalid-native-capacity-growth-response");
 
 /** 🌱️ Books physical supplemental capacity until the owning compiler scope sends EOF. */
 export async function holdPhysicalGrowthV1(input:Request,launch:Launch=launchWorker,attest:Attest=attestBooking):Promise<Held|Refusal>{
@@ -49,8 +74,10 @@ export async function holdPhysicalGrowthV1(input:Request,launch:Launch=launchWor
   if(input.waitMilliseconds<=0)return refusal("timeout");
   if(!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(input.id))throw invalidFrame();
   const executable=input.environment.SEMIO_TOOL_REPO;
-  if(!executable)throw Error("Registered Repo executable required for native capacity growth. / Für native Wachstumskapazität wird die registrierte Repo-Anwendung benötigt.");
-  const env={...input.environment,[protocol.directoryEnvironment]:input.directory};
+  if(!executable)throw refuseProcessV1("invalid","build.registered-repo-executable-required-for-native-capacity");
+  const environment=await independentEnvironment(input);
+  const booked={...input,environment};
+  const env={...environment,[protocol.directoryEnvironment]:input.directory};
   const args=[ledger.const.holdGrowthWorker,input.id,String(input.megabytes),String(input.floorMegabytes)];
   if(input.session)args.push(input.session.address,String(input.session.weight));
   const child=launch(executable,args,env);
@@ -87,10 +114,11 @@ export async function holdPhysicalGrowthV1(input:Request,launch:Launch=launchWor
       input.signal.removeEventListener("abort",cancel);
       stderr.close();
       const terminal=status??signal;
-      const error=Error("Native capacity growth worker exited ("+terminal+"). / Nativer Prozess für Wachstumskapazität wurde beendet ("+terminal+").");
+      const error=refuseProcessV1("failed","build.native-capacity-growth-worker-exited",{terminal:String(terminal)});
       if(ready){
         if(!ending)revoked.abort(error);
       }else if(stop!==undefined)resolve(refusal(stop));
+      else if(failure===undefined&&status===growthProtocol.const.contractMismatchExit)resolve(refusal("contract-mismatch"));
       else reject(failure??error);
     });
     if(input.signal.aborted)cancel();
@@ -102,13 +130,13 @@ export async function holdPhysicalGrowthV1(input:Request,launch:Launch=launchWor
           if(validateJsonSchemaSubset(ledger.definitions.GrowthStop,row).length)throw invalidFrame();
           const notice=row as {id:string;stop:string};
           if(notice.id!==input.id)throw invalidFrame();
-          revoked.abort(Error("Native capacity growth stopped ("+notice.stop+"). / Native Wachstumskapazität beendet ("+notice.stop+").",{cause:notice.stop}));
+          revoked.abort(refuseProcessV1("failed","build.native-capacity-growth-stopped",{stop:String(notice.stop)},{cause:notice.stop}));
           continue;
         }
         if(validateJsonSchemaSubset(ledger.definitions.GrowthReady,row).length)throw invalidFrame();
         const booking=row as {id:string;megabytes:number};
         if(booking.id!==input.id||booking.megabytes>input.megabytes||booking.megabytes<(input.floorMegabytes||input.megabytes))throw invalidFrame();
-        if(child.pid===undefined||!await attest(input,child.pid,booking.megabytes))throw invalidFrame();
+        if(child.pid===undefined||!await attest(booked,child.pid,booking.megabytes))throw invalidFrame();
         if(ending||closed)continue;
         if(child.exitCode!==null||child.signalCode!==null)throw invalidFrame();
         ready=true;

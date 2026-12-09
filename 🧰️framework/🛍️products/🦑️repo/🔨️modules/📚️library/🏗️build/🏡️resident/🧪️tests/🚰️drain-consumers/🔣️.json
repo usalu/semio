@@ -1,0 +1,9 @@
+{"cases":[
+ {"name":"stuck-plan-nobody-awaits-reload","reload":true,"nowMs":1000000,"beganMs":999000,"lastProgressMs":999500,"consumers":0,"stallMilliseconds":1800000,"cut":true},
+ {"name":"stuck-plan-nobody-awaits-stop","reload":false,"nowMs":1000000,"beganMs":999990,"lastProgressMs":0,"consumers":0,"stallMilliseconds":1800000,"cut":true},
+ {"name":"reload-with-consumer-progressing","reload":true,"nowMs":2000000,"beganMs":100000,"lastProgressMs":1999000,"consumers":1,"stallMilliseconds":1800000,"cut":false},
+ {"name":"reload-with-consumer-stalled-for-the-bound","reload":true,"nowMs":3000000,"beganMs":100000,"lastProgressMs":1200000,"consumers":2,"stallMilliseconds":1800000,"cut":true},
+ {"name":"reload-with-consumer-just-below-the-bound","reload":true,"nowMs":3000000,"beganMs":100000,"lastProgressMs":1200001,"consumers":1,"stallMilliseconds":1800000,"cut":false},
+ {"name":"stop-with-consumer-within-grace","reload":false,"nowMs":10000,"beganMs":6000,"lastProgressMs":0,"consumers":1,"stallMilliseconds":1800000,"cut":false},
+ {"name":"stop-with-consumer-after-grace","reload":false,"nowMs":11000,"beganMs":6000,"lastProgressMs":0,"consumers":1,"stallMilliseconds":1800000,"cut":true}
+]}

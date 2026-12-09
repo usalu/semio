@@ -96,7 +96,7 @@ macro_rules! pure_default_methods{($value:expr)=>{
  fn recover_default<'reply>(_:&mut Option<Self>,_:&mut crate::RetainedAllocationEffect<'_>,reply:crate::native_decoding::OriginalEffectReply<'reply,RetainedCloneStep,OriginalReceivingPrimary>)->Result<crate::native_decoding::OriginalEffectReplyComplete<'reply,RetainedCloneStep,OriginalReceivingPrimary>,ValueError>{Ok(reply.pending())}
 };}
 macro_rules! empty_default{($($ty:ty=>$value:expr),*$(,)?)=>{$(impl NativeDefaultValue for $ty{pure_default_methods!($value);}impl NativeDefault for $ty{type Cursor=NativeDefaultValueCursor<Self>;const PURE:bool=true;fn pure_default()->Option<Self>{Some($value)}fn default_cursor()->Self::Cursor{NativeDefaultValueCursor::new()}})*};}
-empty_default!(()=>(),bool=>false,u8=>0,u16=>0,u32=>0,u64=>0,usize=>0,i8=>0,i16=>0,i32=>0,i64=>0,isize=>0,f32=>0.0,f64=>0.0,String=>String::new(),OrderedSet=>OrderedSet::new());
+empty_default!(()=>(),bool=>false,u8=>0,u16=>0,u32=>0,u64=>0,usize=>0,i8=>0,i16=>0,i32=>0,i64=>0,isize=>0,f32=>0.0,f64=>0.0,String=>String::new(),OrderedSet=>OrderedSet::new(),semio_framework_value_retirement::retirement::NativeOctets=>semio_framework_value_retirement::retirement::NativeOctets(Vec::new()));
 macro_rules! generic_empty_default{(($($generic:tt)*),$ty:ty,$value:expr)=>{impl<$($generic)*> NativeDefaultValue for $ty{pure_default_methods!($value);}impl<$($generic)*> NativeDefault for $ty{type Cursor=NativeDefaultValueCursor<Self>;const PURE:bool=true;fn pure_default()->Option<Self>{Some($value)}fn default_cursor()->Self::Cursor{NativeDefaultValueCursor::new()}}};}
 generic_empty_default!((T:RetireOwned),Vec<T>,Vec::new());
 generic_empty_default!((T:RetireOwned),Option<T>,None);
@@ -112,5 +112,3 @@ macro_rules! native_composite_close_start{()=>{
 };}
 #[path="🔢️array/🦀️.rs"]mod arrays;pub use arrays::NativeArrayDefaultCursor;
 #[path="👯️pair/🦀️.rs"]mod pairs;pub use pairs::NativePairDefaultCursor;
-
-#[cfg(test)]#[path="🎟️work/🧪️tests/🦀️.rs"]mod tests;

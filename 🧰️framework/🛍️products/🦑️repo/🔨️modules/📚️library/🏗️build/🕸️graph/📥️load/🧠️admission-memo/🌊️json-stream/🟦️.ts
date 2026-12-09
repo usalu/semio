@@ -1,3 +1,4 @@
+import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import type{FileHandle}from"node:fs/promises";
 
 /** 🌊️ One event of a streamed JSON object: a whole field, one element of a field named as streamed, or the end of such a field. */
@@ -13,7 +14,7 @@ export async function* streamJsonObjectV1(file:FileHandle,streamed:ReadonlySet<s
   const buffer=Buffer.allocUnsafe(chunkBytes);
   let position=0,state:"start"|"key"|"key-text"|"colon"|"value"|"capture"|"after"|"element"|"capture-element"|"after-element"|"done"="start",key="";
   let parts:Buffer[]=[],depth=0,inString=false,escaped=false,keyBytes:number[]=[];
-  const fail=():never=>{throw Error("Malformed streamed JSON object");};
+  const fail=():never=>{throw refuseBuildV1("failed","graph.malformed-streamed-json-object");};
   for(;;){
     const {bytesRead}=await file.read(buffer,0,chunkBytes,position);
     if(!bytesRead)break;

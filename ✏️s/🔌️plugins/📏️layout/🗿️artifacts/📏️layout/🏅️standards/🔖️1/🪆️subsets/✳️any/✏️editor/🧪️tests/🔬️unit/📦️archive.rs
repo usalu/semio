@@ -10,7 +10,7 @@ use store::os_store::{serialization::ArtifactPackFiles, text_format};
 
 const STORE_REPLACEMENT_STAGE: u8 = 14;
 
-fn prioritize_replacement_turn(
+async fn prioritize_replacement_turn(
     app: &mut semio_plugin::VcsArtifactApp<EditorApp<LayoutPlayApp>, LayoutDrawingMembers>,
     operation: u64,
     caller: &mut artifact_app_laws::OriginalFixtureScope,
@@ -18,20 +18,23 @@ fn prioritize_replacement_turn(
 ) {
     let grant = caller.cx().retained_grant();
     let fuel = artifact_app_laws::OriginalFixtureCaller::turn_fuel();
+    let replacement = |app: &semio_plugin::VcsArtifactApp<EditorApp<LayoutPlayApp>, LayoutDrawingMembers>| {
+        let handle = app.ingest.document_archive_loads.get(operation).and_then(|archive| archive.replacement)?;
+        app.ingest.store_replacement_jobs.get(handle.operation.0).map(|replacement| (replacement.candidate_awaiting_members().is_some(), replacement.member_ingress.is_some(), replacement.committed))
+    };
     for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
-        let handle = app.ingest.document_archive_loads.get(operation).and_then(|archive| archive.replacement);
-        let waiting = handle.and_then(|handle| app.ingest.store_replacement_jobs.get(handle.operation.0))
-            .is_some_and(|replacement| replacement.candidate_awaiting_members().is_some() && replacement.member_ingress.is_none());
+        let before = replacement(app);
+        if before.is_some_and(|(_, handed, committed)| handed && !committed) { return; }
+        let waiting = before.is_some_and(|(awaiting, handed, _)| awaiting && !handed);
         if waiting {
             app.maintenance.maintenance_stage = STORE_REPLACEMENT_STAGE;
         }
+        semio_framework_async::yield_once().await;
         artifact_app_laws::fixture_renew_turn(caller.cx(), fuel, grant).unwrap();
         PluginApp::maintenance_step(app, caller.cx(), policy.maintenance).unwrap();
         if waiting {
-            let handle = handle.unwrap();
-            let replacement = app.ingest.store_replacement_jobs.get(handle.operation.0).unwrap();
-            assert!(replacement.candidate_awaiting_members().is_some(), "an ordinary replacement turn cannot seal the archive's pending Drawing roster");
-            if replacement.member_ingress.is_some() { return; }
+            let (awaiting, handed, _) = replacement(app).expect("the archive's replacement owner stays live until its roster is handed over");
+            assert!(awaiting || handed, "an ordinary replacement turn cannot seal the archive's pending Drawing roster");
         }
     }
     panic!("the archive did not reach its member handoff boundary");
@@ -59,6 +62,7 @@ async fn persisted_layout_archives_publish_fresh_root_media_and_drawing_owners()
     let mut identity = artifact_app_laws::fixture_identity();
     let mut caller = OriginalFixtureScope::admit();
     let mut app = new_app_with_registry_and_members::<Mounted, LayoutDrawingMembers>(manifest, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), policy, &mut identity).await;
+    app.bind_instance_id(super::context::INSTANCE).await;
 
     for (operation, name) in [(201, "Archive root"), (202, "Archive linked media"), (203, "Archive Drawing"), (204, "Cancelled Drawing")] {
         let mut document = default_document();
@@ -88,7 +92,7 @@ async fn persisted_layout_archives_publish_fresh_root_media_and_drawing_owners()
         let original_generation = app.artifact_generation_now();
         admit_document_archive_load(&mut app, operation, archive, caller.cx()).expect("exact original archive ingress");
         if operation >= 203 {
-            prioritize_replacement_turn(&mut app, operation, &mut caller, policy);
+            prioritize_replacement_turn(&mut app, operation, &mut caller, policy).await;
         }
         if operation == 204 {
             PluginApp::cancel_document_archive_load(&mut app, operation).expect("cancel active Drawing archive after member handoff");

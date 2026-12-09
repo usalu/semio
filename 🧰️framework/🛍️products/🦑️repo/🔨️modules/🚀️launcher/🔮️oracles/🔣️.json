@@ -1,0 +1,190 @@
+{
+  "$schema": "../../🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🚀️ Test-only references of the repo launcher (Protocol v2). Every case under ../🧪️tests names one of these oracles or one recorded no-oracle decision; the Go launcher, the TypeScript runtime guard and the Rust native entry are the subjects.",
+  "oracles": [
+    {
+      "id": "python-stdlib-launcher-runtime-pin",
+      "kind": "standards-reference-tool",
+      "ecosystem": "native",
+      "package": "python",
+      "version": "3.13",
+      "source": {
+        "repository": "https://github.com/python/cpython",
+        "license": "PSF-2.0"
+      },
+      "engine": {
+        "family": "cpython",
+        "implementation": "CPython 3.13 standard library: subprocess.list2cmdline, os, tempfile and json",
+        "version": "3.13"
+      },
+      "capabilities": [
+        "repo-launcher-runtime-pin-contract"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "PSF-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "homepage": "https://www.python.org",
+      "rationale": "The pinned archive of a host, the install that counts (executable bit, receipt, size), the operating system cache directory, the guard decision table and the Windows, macOS and Linux command-line layouts are recomputed from the fixture inputs by the Python standard library alone: subprocess.list2cmdline quotes the Windows command lines, os and tempfile lay out and verify real installs, and the process behaviour of the guard is restated from the written contract, so the TypeScript guard and the Go launcher are judged by an implementation that shares no code with them.",
+      "hostImplementation": "python",
+      "executables": [
+        "python3"
+      ]
+    },
+    {
+      "id": "python-stdlib-launcher-root",
+      "kind": "third-party-cli",
+      "ecosystem": "native",
+      "package": "python",
+      "version": "3.13",
+      "source": {
+        "repository": "https://github.com/python/cpython",
+        "license": "PSF-2.0"
+      },
+      "engine": {
+        "family": "cpython",
+        "implementation": "CPython 3.13 pathlib and json walking the ancestry of a start directory",
+        "version": "3.13"
+      },
+      "capabilities": [
+        "repo-launcher-root-contract"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "PSF-2.0",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "homepage": "https://www.python.org",
+      "rationale": "The nearest ancestor with paired markers and a package.json that declares workspaces is found again by pathlib.Path.parents and the json module of the Python standard library over the corpus the TypeScript, shell and PowerShell resolvers share, so the Go resolver is not only judged against rows it was written to satisfy.",
+      "hostImplementation": "python",
+      "executables": [
+        "python3"
+      ]
+    },
+    {
+      "id": "launcher-python-language-reference",
+      "kind": "cross-semio-implementation",
+      "ecosystem": "python",
+      "package": "",
+      "version": "builtin",
+      "engine": {
+        "family": "none",
+        "implementation": "in-repository second implementation of the language protocol, written in Python from the protocol document only",
+        "version": "1"
+      },
+      "capabilities": [
+        "repo-launcher-language-contract"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "AGPL-3.0-only",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "rationale": "The order of flag, explicit variable, preference list, locale variables and operating system list is this repository's own policy, so no third party can state it; the reference is a Python reading of the protocol document with re and json of the standard library only, never of the Go or TypeScript code, and it is a supplement to the shared vectors rather than a substitute for them."
+    }
+  ],
+  "noOracleDecisions": [
+    {
+      "id": "repo-launcher-resident-client",
+      "capabilities": [
+        "repo-launcher-resident-contract"
+      ],
+      "rationale": "🛰️ The thin client of the resident service speaks a private wire protocol of this repository (hello, request, accepted, output, result and refused frames over a unix socket) and decides eligibility, mode, trust and fall back by its own rules; no third party implements that protocol. The independent evidence is the committed specification vectors: worktree ids and capability tokens were computed with Python hashlib and hmac for the JavaScript service, the eligibility, identity and key rows are shared with the JavaScript and Rust clients, and every other scenario drives the real client against a scripted fake service and states its frames, exit codes and printed texts exactly.",
+      "substitutes": [
+        "specification-vectors"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "repo-launcher-entry-process",
+      "capabilities": [
+        "repo-launcher-entry-contract"
+      ],
+      "rationale": "What the launcher hands to the runtime (argument vector, PATH order, run record variables, exit codes, refusal texts and the bilingual language rule) is this repository's own process contract; no third-party library states it. The evidence is the committed PATH vectors and the exact vectors asserted by every scenario against a recording host, with the build entry, its prefix and the runtime registry read from the real checkout.",
+      "substitutes": [
+        "specification-vectors"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "repo-launcher-route-planning",
+      "capabilities": [
+        "repo-launcher-route-contract"
+      ],
+      "rationale": "Which argument vector is a build, workspace, script, mcp or domain route and how neutral script options map to runtime flags is this repository's own routing policy. The evidence is the entrypoint vectors that the Go launcher shares with the native entrypoint, the script and launch vectors of the launcher, and the metamorphic law that planning never changes the arguments of the caller.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "launcher-runtime-provisioning",
+      "capabilities": [
+        "repo-launcher-provision-contract"
+      ],
+      "rationale": "📥️ Fetching the pinned runtime of this repository from its own registry (pinned archive size and SHA-256, the extraction member, the version probe, the lock between peers, the rename retry schedule and the hostile source rules) is a contract of this launcher that no third-party tool implements. The independent evidence is the committed specification vectors for every archive mutation, the retry schedule and the refusals, a real loopback HTTP server and real archives, and metamorphic laws: concurrent starts download exactly once and a second start needs no network.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "launcher-runtime-outside-partition",
+      "capabilities": [
+        "repo-launcher-runtime-outside-partition"
+      ],
+      "rationale": "🪟️ Which store a Windows launcher prefers and how it adopts a runtime from the tools partition into the user cache is a decision of this repository about its own cache layout; no third-party library models it, and a Windows image lock cannot be reproduced by a reference on the supported development machines. The evidence is the committed specification of the store order, real filesystem adoption with byte comparison, a race of sixteen peers held to a metamorphic law (one valid copy, no leftovers, no download), and on a Windows host the real rename refusal of a running image.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "launcher-windows-host",
+      "capabilities": [
+        "repo-launcher-windows-contract"
+      ],
+      "rationale": "🪟️ The job object that ends the runtime with the launcher, the final path name of the worktree, the account check of the service pipe and the transient rename refusals are Win32 behaviours of this launcher; the only independent readers (the Bun and Node realpath, the Win32 documentation) cannot run on every development machine. The evidence is the documented structure size, offsets, error codes and waits frozen as specification vectors, the cross-runtime comparison with the realpath of the pinned runtime where it is installed, and real processes, pipes and renames on a Windows host, while every other host states as data what it could not exercise.",
+      "substitutes": [
+        "specification-vectors"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "launcher-hidden-children",
+      "capabilities": [
+        "repo-launcher-hidden-children"
+      ],
+      "rationale": "🫥️ Whether a helper of the launcher opens a console window is decided by the process creation flags that the Win32 documentation names (CREATE_NO_WINDOW 0x08000000 and a hidden window); no third-party library observes them on a prepared command. The evidence is that frozen documented value, which the launcher's prepared command must carry on Windows and must not carry on Unix.",
+      "substitutes": [
+        "specification-vectors"
+      ],
+      "coversMutations": false
+    }
+  ],
+  "comparisonProfiles": [],
+  "oracleHostPackages": []
+}

@@ -6,7 +6,7 @@
   "type": "module",
   "private": true,
   "exports": {
-    "./modules/dashboard/testing/coverage/oracle": "./🔨️modules/🎛️dashboard/🧪️tests/🗺️coverage/🔮️oracle/🟦️.ts",
+    "./modules/dashboard/testing/coverage/oracle": "./🔨️modules/🎛️dashboard/🔮️oracles/🗺️registry-resolver/🟦️.ts",
     "./modules/dashboard/control-policy/products/tests": "./🔨️modules/🎛️dashboard/🎛️control-policy/🧩️products/🧪️tests/🟦️.ts",
     "./modules/graphql/types/tests/producer": "./🔨️modules/🔗️graphql/🔤️types/🧪️tests/🔒️producer/🟦️.ts",
     "./modules/graphql/tests/tickets/scope": "./🔨️modules/🔗️graphql/🧪️tests/🌿️tickets/📁️scope/🟦️.ts",

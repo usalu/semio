@@ -128,6 +128,7 @@ fn row_keys(parent: &BuiltNode) -> Vec<&str> {
 /// invents a `+N` row to stand in for the remainder.
 #[semio_framework_async_macros::async_test]
 async fn an_oversized_form_stamps_every_extent_and_materialises_one_viewport() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let spec = oversized();
     let tree = build(&spec, &viewing(48, Vec::new()));
     let steps = steps_section(&tree);
@@ -148,6 +149,7 @@ async fn an_oversized_form_stamps_every_extent_and_materialises_one_viewport() {
 /// 🪟️ Law (b): a container the user closed is announced, not built — at either level.
 #[semio_framework_async_macros::async_test]
 async fn a_closed_container_stamps_its_extent_and_builds_no_child() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let spec = oversized();
     let closed_step = build(&spec, &viewing(512, vec![request(&step_path("step:s00"), Some(false), 0, 48)]));
     let first = steps_section(&closed_step).children.iter().next().expect("a step row");
@@ -164,6 +166,7 @@ async fn a_closed_container_stamps_its_extent_and_builds_no_child() {
 /// range — the same law one level down, keyed by the raw question id.
 #[semio_framework_async_macros::async_test]
 async fn a_window_request_materialises_exactly_its_own_range() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let spec = oversized();
     let tree = build(&spec, &viewing(MEASURED_VIEWPORT_ROWS, vec![request(FORMS_PLAY_DOCUMENT_STEPS, None, 10, 4), request(&step_path("step:s10"), None, 0, 0)]));
     let steps = steps_section(&tree);
@@ -183,6 +186,7 @@ async fn a_window_request_materialises_exactly_its_own_range() {
 /// action of its own. The tree's `dropAction` is not a row binding and survives.
 #[semio_framework_async_macros::async_test]
 async fn rows_declare_their_granularity_while_the_tree_binds_the_one_interaction_select() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let spec = oversized();
     let tree = build(&spec, &viewing(MEASURED_VIEWPORT_ROWS, vec![request(FORMS_PLAY_DOCUMENT_STEPS, None, 0, 2), request(&step_path("step:s00"), None, 0, 2)]));
     let Component::Tree(props) = &tree.component else { panic!("panel tree") };

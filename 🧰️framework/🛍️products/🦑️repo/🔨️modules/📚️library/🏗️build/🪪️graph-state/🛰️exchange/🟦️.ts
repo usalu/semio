@@ -10,6 +10,7 @@ import {slotIdV1} from "../../🪢️slots/🟦️.ts";
 import {declareV1} from "../../🌐️remote-cache/🏷️retention/🍂️staleness/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {GRAPH_STATE_POLICY_V1 as policy,graphStateSlotParts,type GraphStateV1} from "../🟦️.ts";
+import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 
 const sha256=(bytes:Uint8Array|string):string=>createHash("sha256").update(bytes).digest("hex");
@@ -76,7 +77,7 @@ export function unpackGraphDocumentsV1(blobs:readonly GraphDocumentV1[]):readonl
  const groups=new Map<string,{index:number;bytes:Uint8Array}[]>();
  for(const blob of blobs){
   const match=/^(.*)\.br(?:\.(\d+))?$/u.exec(blob.name);
-  if(!match)throw Error("Compressed graph document expected: "+blob.name);
+  if(!match)throw refuseBuildV1("invalid","graph-state.compressed-graph-document-expected",{name:String(blob.name)});
   const rows=groups.get(match[1]!)??[];rows.push({index:Number(match[2]??0),bytes:blob.bytes});groups.set(match[1]!,rows);
  }
  return [...groups].map(([name,rows])=>({name,bytes:new Uint8Array(brotliDecompressSync(Buffer.concat(rows.sort((a,b)=>a.index-b.index).map(row=>row.bytes)),{maxOutputLength:policy.documentMaximumBytes}))}));

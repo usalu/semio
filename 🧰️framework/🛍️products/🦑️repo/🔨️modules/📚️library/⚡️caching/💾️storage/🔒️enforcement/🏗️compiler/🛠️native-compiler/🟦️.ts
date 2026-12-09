@@ -6,6 +6,7 @@ import { nativeCompilerEnvironmentV1, nativeCompilerSourceClosureV1, nativeCompi
 import { requireNativeStorageReservationV1, type NativeStorageReservationV1 } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import { requireNativeStoragePathV1 } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { checkResourceLeaseControl, type ResourceLeaseControl } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 type ProfileV1 = { live: boolean; alias: NativeCompilerSelectionV1; source: string; inputs: Awaited<ReturnType<typeof nativeCompilerSourceClosureV1>>; digest: string; control: ResourceLeaseControl; recheck(): Promise<void> };
 const profiles = new WeakMap<NativeStorageReservationV1, ProfileV1>();
@@ -26,20 +27,20 @@ export async function withRepositoryNativeCompilerV1<T>(storage: NativeStorageRe
   mkdirSync(dirname(command), { recursive: true });
   let current: string | undefined;
   try { current = readFileSync(command, "utf8"); } catch {}
-  if (current !== undefined && current !== text) throw Error("Original native compiler driver differs from its source identity");
+  if (current !== undefined && current !== text) throw refuseCachingV1("invalid","storage.original-native-compiler-driver-differs-from-its");
   if (current === undefined) {
     const temporary = command + "." + randomBytes(6).toString("hex");
     try { writeFileSync(temporary, text, { flag: "wx", mode: 0o555 }); await storage.recheck(); renameSync(temporary, command); } finally { rmSync(temporary, { force: true }); }
   }
   const profile: ProfileV1 = { live: true, alias: Object.freeze({ ...selected, command }), source: text, inputs, digest, control, recheck: async () => {
-    if (!profile.live || profiles.get(storage) !== profile) throw Error("Original native compiler scope required");
+    if (!profile.live || profiles.get(storage) !== profile) throw refuseCachingV1("invalid","storage.original-native-compiler-scope-required");
     requireNativeStorageReservationV1(storage, control);
     await storage.recheck();
     const status = lstatSync(command);
-    if (!status.isFile() || status.isSymbolicLink() || status.nlink !== 1 || (status.mode & 0o111) === 0 || (status.mode & 0o222) !== 0 || readFileSync(command, "utf8") !== text) throw Error("Original native compiler driver changed");
-    if (JSON.stringify(await nativeCompilerSourceClosureV1(roots, context, port)) !== JSON.stringify(inputs)) throw Error("Original native compiler source changed");
+    if (!status.isFile() || status.isSymbolicLink() || status.nlink !== 1 || (status.mode & 0o111) === 0 || (status.mode & 0o222) !== 0 || readFileSync(command, "utf8") !== text) throw refuseCachingV1("failed","storage.original-native-compiler-driver-changed");
+    if (JSON.stringify(await nativeCompilerSourceClosureV1(roots, context, port)) !== JSON.stringify(inputs)) throw refuseCachingV1("failed","storage.original-native-compiler-source-changed");
   } };
-  if (profiles.has(storage)) throw Error("One original native compiler scope required");
+  if (profiles.has(storage)) throw refuseCachingV1("invalid","storage.one-original-native-compiler-scope-required");
   profiles.set(storage, profile);
   try { await profile.recheck(); return await body(environment); }
   finally { profile.live = false; profiles.delete(storage); }

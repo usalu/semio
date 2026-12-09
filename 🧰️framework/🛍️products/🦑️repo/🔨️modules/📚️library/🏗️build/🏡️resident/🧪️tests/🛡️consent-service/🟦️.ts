@@ -9,6 +9,7 @@ import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.m
 import {connectHostV1,PlanRefusedErrorV1,requestHostStatusV1,requestPlanV1,retireHostServiceV1,lastAccessDenialV1,withRestartOwnerV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 import {readServiceExitRowsV1} from "../../🧾️exit-log/🟨️.mjs";
 import {accessDirectoryV1,readAccessReceiptsV1} from "../../🔐️consent/🟨️.mjs";
+import {renderProgressV1,withProgressSinkV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
 import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {runHostCommandV1} from "../../⌨️command/🌐️host/🟨️.mjs";
 
@@ -19,6 +20,8 @@ const workspace=(name:string)=>{const root=join(base,name);mkdirSync(root,{recur
 const digest=(name:string)=>Buffer.from(name.padEnd(32,"x")).toString("hex").slice(0,64).padEnd(64,"0");
 const sleep=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));
 const home="/Users/worker";
+
+const inBothLanguages=(lines:string[],run:()=>unknown)=>withProgressSinkV1(event=>{lines.push(["en","de"].map(language=>renderProgressV1(event,language)).join(" / ")+"\n");},run);
 
 test("a request macOS refuses below a protected folder reaches the client as the typed refusal consent (exit 4) in both languages and the service stops itself instead of staying alive without the consent",async()=>{
   const env=environment("consent"),implementation=digest("impl-consent"),runtime=hostEndpointsV1(implementation,env),root=workspace("consent-w");
@@ -160,7 +163,7 @@ test("a remembered refusal of the launchd route sends the next service straight 
   const route={platform:"darwin",home:fakeHome,exists:(path:string)=>path===identity,executable:process.execPath,uid:501},options={wait:()=>undefined,verifyMilliseconds:50,pollMilliseconds:10,files:()=>[]};
   const env=environment("remembered"),implementation=digest("impl-remembered"),runtime=hostEndpointsV1(implementation,env),calls:string[]=[],lines:string[]=[],original=process.stderr.write.bind(process.stderr);
   (process.stderr as {write:unknown}).write=((text:string)=>{lines.push(String(text));return true;}) as never;
-  try{spawnHostServiceV1({command,environment:env,cwd,launchd:{route,run:(program,args)=>{calls.push([program,...args].join(" "));return 0;},options,ensure:()=>({state:"ready"}),refused:()=>({place:cwd+"/.cache/b/.reset.json",at:1})}})({runtime});}finally{(process.stderr as {write:unknown}).write=original;}
+  try{inBothLanguages(lines,()=>spawnHostServiceV1({command,environment:env,cwd,launchd:{route,run:(program,args)=>{calls.push([program,...args].join(" "));return 0;},options,ensure:()=>({state:"ready"}),refused:()=>({place:cwd+"/.cache/b/.reset.json",at:1})}})({runtime}));}finally{(process.stderr as {write:unknown}).write=original;}
   for(let waited=0;waited<50&&!existsSync(marker);waited++)await sleep(100);
   expect(readFileSync(marker,"utf8")).toBe("direct");expect(calls,"no launchctl call at all").toEqual([]);
   const said=lines.filter(line=>line.includes("launchd route was refused"));
@@ -361,7 +364,7 @@ test("on macOS a checkout below a protected folder starts its service through la
   const lines:string[]=[],original=process.stderr.write.bind(process.stderr);
   const direct=environment("launchd-caller"),directImplementation=digest("impl-launchd-caller"),directRuntime=hostEndpointsV1(directImplementation,direct),directCalls:string[]=[];
   (process.stderr as {write:unknown}).write=((text:string)=>{lines.push(String(text));return true;}) as never;
-  try{spawnHostServiceV1({command,environment:direct,cwd,launchd:{route,run:(program,args)=>{directCalls.push([program,...args].join(" "));return 0;},options,ensure:()=>({state:"waiting"}),callerCanRead:()=>true}})({runtime:directRuntime});}finally{(process.stderr as {write:unknown}).write=original;}
+  try{inBothLanguages(lines,()=>spawnHostServiceV1({command,environment:direct,cwd,launchd:{route,run:(program,args)=>{directCalls.push([program,...args].join(" "));return 0;},options,ensure:()=>({state:"waiting"}),callerCanRead:()=>true}})({runtime:directRuntime}));}finally{(process.stderr as {write:unknown}).write=original;}
   for(let waited=0;waited<50&&!existsSync(marker);waited++)await sleep(100);
   expect(existsSync(marker),"route (b): the consent of the launcher waits but the caller can read, the service is a direct child under the caller's access").toBe(true);
   expect(directCalls,"no launchd job for route (b)").toEqual([]);

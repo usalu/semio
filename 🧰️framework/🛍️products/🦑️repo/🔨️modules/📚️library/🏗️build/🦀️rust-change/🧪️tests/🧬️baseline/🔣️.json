@@ -1,0 +1,462 @@
+{
+ "diagnosticCharacters": 400,
+ "cases": [
+  {
+   "id": "pre-existing-failure",
+   "touched": [
+    "base"
+   ],
+   "touchedDirectories": [
+    "✏️s/base"
+   ],
+   "dependents": [
+    "proc",
+    "lease"
+   ],
+   "failing": {
+    "proc": {
+     "code": "E0425",
+     "message": "unresolved import `tokio_util`",
+     "file": "✏️s/proc/src/lib.rs",
+     "line": 1
+    },
+    "lease": {
+     "code": "E0432",
+     "message": "unresolved import `fs2`",
+     "file": "✏️s/lease/src/lib.rs",
+     "line": 1
+    }
+   },
+   "baseline": {
+    "proc": {
+     "code": "E0425",
+     "message": "unresolved import `tokio_util`",
+     "file": "✏️s/proc/src/lib.rs",
+     "line": 1
+    },
+    "lease": {
+     "code": "E0432",
+     "message": "unresolved import `fs2`",
+     "file": "✏️s/lease/src/lib.rs",
+     "line": 1
+    }
+   }
+  },
+  {
+   "id": "new-regression",
+   "touched": [
+    "base"
+   ],
+   "touchedDirectories": [
+    "✏️s/base"
+   ],
+   "dependents": [
+    "mid",
+    "top"
+   ],
+   "failing": {
+    "mid": {
+     "code": "E0425",
+     "message": "cannot find function `one` in crate `base`",
+     "file": "✏️s/mid/src/lib.rs",
+     "line": 1
+    }
+   },
+   "baseline": {}
+  },
+  {
+   "id": "failure-changed-by-the-stage",
+   "touched": [
+    "base"
+   ],
+   "touchedDirectories": [
+    "✏️s/base"
+   ],
+   "dependents": [
+    "a",
+    "b",
+    "c"
+   ],
+   "failing": {
+    "a": {
+     "code": "E0425",
+     "message": "cannot find function `one` in crate `base`",
+     "file": "✏️s/a/src/lib.rs",
+     "line": 1
+    },
+    "b": {
+     "code": "E0599",
+     "message": "no method named `x`",
+     "file": "✏️s/b/src/lib.rs",
+     "line": 1
+    },
+    "c": {
+     "code": "E0308",
+     "message": "mismatched types",
+     "file": "✏️s/c/src/lib.rs",
+     "line": 1
+    }
+   },
+   "baseline": {
+    "a": {
+     "code": "E0425",
+     "message": "cannot find function `old` in crate `base`",
+     "file": "✏️s/a/src/lib.rs",
+     "line": 1
+    },
+    "b": {
+     "code": "E0432",
+     "message": "no method named `x`",
+     "file": "✏️s/b/src/lib.rs",
+     "line": 1
+    },
+    "c": {
+     "code": "E0308",
+     "message": "mismatched types",
+     "file": "✏️s/c/src/other.rs",
+     "line": 1
+    }
+   }
+  },
+  {
+   "id": "touched-crate-always-counts",
+   "touched": [
+    "base"
+   ],
+   "touchedDirectories": [
+    "✏️s/base"
+   ],
+   "dependents": [
+    "mid"
+   ],
+   "failing": {
+    "base": {
+     "code": "E0425",
+     "message": "unresolved import `x`",
+     "file": "✏️s/base/src/lib.rs",
+     "line": 1
+    }
+   },
+   "baseline": {
+    "base": {
+     "code": "E0425",
+     "message": "unresolved import `x`",
+     "file": "✏️s/base/src/lib.rs",
+     "line": 1
+    }
+   }
+  },
+  {
+   "id": "error-inside-a-touched-directory",
+   "touched": [
+    "base"
+   ],
+   "touchedDirectories": [
+    "✏️s/base"
+   ],
+   "dependents": [
+    "glue"
+   ],
+   "failing": {
+    "glue": {
+     "code": "E0425",
+     "message": "unresolved import `x`",
+     "file": "✏️s/base/src/mounted.rs",
+     "line": 1
+    }
+   },
+   "baseline": {
+    "glue": {
+     "code": "E0425",
+     "message": "unresolved import `x`",
+     "file": "✏️s/base/src/mounted.rs",
+     "line": 1
+    }
+   }
+  },
+  {
+   "id": "eighteen-pre-existing-and-one-regression",
+   "touched": [
+    "base"
+   ],
+   "touchedDirectories": [
+    "✏️s/base"
+   ],
+   "dependents": [
+    "old00",
+    "old01",
+    "old02",
+    "old03",
+    "old04",
+    "old05",
+    "old06",
+    "old07",
+    "old08",
+    "old09",
+    "old10",
+    "old11",
+    "old12",
+    "old13",
+    "old14",
+    "old15",
+    "old16",
+    "old17",
+    "fresh"
+   ],
+   "failing": {
+    "old00": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old00/src/lib.rs",
+     "line": 1
+    },
+    "old01": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old01/src/lib.rs",
+     "line": 1
+    },
+    "old02": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old02/src/lib.rs",
+     "line": 1
+    },
+    "old03": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old03/src/lib.rs",
+     "line": 1
+    },
+    "old04": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old04/src/lib.rs",
+     "line": 1
+    },
+    "old05": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old05/src/lib.rs",
+     "line": 1
+    },
+    "old06": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old06/src/lib.rs",
+     "line": 1
+    },
+    "old07": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old07/src/lib.rs",
+     "line": 1
+    },
+    "old08": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old08/src/lib.rs",
+     "line": 1
+    },
+    "old09": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old09/src/lib.rs",
+     "line": 1
+    },
+    "old10": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old10/src/lib.rs",
+     "line": 1
+    },
+    "old11": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old11/src/lib.rs",
+     "line": 1
+    },
+    "old12": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old12/src/lib.rs",
+     "line": 1
+    },
+    "old13": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old13/src/lib.rs",
+     "line": 1
+    },
+    "old14": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old14/src/lib.rs",
+     "line": 1
+    },
+    "old15": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old15/src/lib.rs",
+     "line": 1
+    },
+    "old16": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old16/src/lib.rs",
+     "line": 1
+    },
+    "old17": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old17/src/lib.rs",
+     "line": 1
+    },
+    "fresh": {
+     "code": "E0425",
+     "message": "cannot find function `one` in crate `base`",
+     "file": "✏️s/fresh/src/lib.rs",
+     "line": 1
+    }
+   },
+   "baseline": {
+    "old00": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old00/src/lib.rs",
+     "line": 1
+    },
+    "old01": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old01/src/lib.rs",
+     "line": 1
+    },
+    "old02": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old02/src/lib.rs",
+     "line": 1
+    },
+    "old03": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old03/src/lib.rs",
+     "line": 1
+    },
+    "old04": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old04/src/lib.rs",
+     "line": 1
+    },
+    "old05": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old05/src/lib.rs",
+     "line": 1
+    },
+    "old06": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old06/src/lib.rs",
+     "line": 1
+    },
+    "old07": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old07/src/lib.rs",
+     "line": 1
+    },
+    "old08": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old08/src/lib.rs",
+     "line": 1
+    },
+    "old09": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old09/src/lib.rs",
+     "line": 1
+    },
+    "old10": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old10/src/lib.rs",
+     "line": 1
+    },
+    "old11": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old11/src/lib.rs",
+     "line": 1
+    },
+    "old12": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old12/src/lib.rs",
+     "line": 1
+    },
+    "old13": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old13/src/lib.rs",
+     "line": 1
+    },
+    "old14": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old14/src/lib.rs",
+     "line": 1
+    },
+    "old15": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old15/src/lib.rs",
+     "line": 1
+    },
+    "old16": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old16/src/lib.rs",
+     "line": 1
+    },
+    "old17": {
+     "code": "E0433",
+     "message": "failed to resolve: use of undeclared crate `libc`",
+     "file": "✏️s/old17/src/lib.rs",
+     "line": 1
+    }
+   }
+  },
+  {
+   "id": "cut-board-message-still-matches",
+   "touched": [
+    "base"
+   ],
+   "touchedDirectories": [
+    "✏️s/base"
+   ],
+   "dependents": [
+    "p"
+   ],
+   "failing": {
+    "p": {
+     "code": "E0425",
+     "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "file": "✏️s/p/src/lib.rs",
+     "line": 1
+    }
+   },
+   "baseline": {
+    "p": {
+     "code": "E0425",
+     "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "file": "✏️s/p/src/lib.rs",
+     "line": 1
+    }
+   }
+  }
+ ]
+}

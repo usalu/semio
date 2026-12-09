@@ -1,0 +1,20 @@
+{
+  "title": "Align Layout UI with the Semio Window Model",
+  "emoji": "📏",
+  "status": "open",
+  "description": "Align the Layout artifact editor with Semio scopes. Tools are app-wide and act across windows. Utilities belong to one window. Commands are app-wide effects across windows. Actions are effects on one window. Window options are settings for exactly one window. Each window has one content purpose: a clean canvas, a table and so on, with no mixed UI. Every feature must be interactive, fast and work end to end across supported renderers.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-LAYOUT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-06 15:19:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4061a9d158ad69a5ebcf89805758cf11c1317c8f",
+      "prompt": "Align the Layout artifact editor with Semio scopes. Tools are app-wide and act across windows. Utilities belong to one window. Commands are app-wide effects across windows. Actions are effects on one window. Window options are settings for exactly one window. Each window has one content purpose: a clean canvas, a table and so on, with no mixed UI. Every feature must be interactive, fast and work end to end across supported renderers.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

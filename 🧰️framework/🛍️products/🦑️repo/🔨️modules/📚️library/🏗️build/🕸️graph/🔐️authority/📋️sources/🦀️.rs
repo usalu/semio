@@ -10,6 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+pub(crate) mod memo;
+mod parallel;
 #[path = "🔖️receipts/🦀️.rs"]
 mod receipts;
 pub use receipts::{CurrentSourceAuthority,DerivedStamp};
@@ -126,12 +128,8 @@ impl MaterialAuthority {
     /// 🔁️ Refuses path, content metadata and ancestry changes before the generation is used.
     pub fn recheck(&self, cancelled: &dyn Fn()->bool) -> Result<(), RegistryError> {
         self.check_root(cancelled)?;
-        for (path, seen) in &self.observations {
-            checkpoint(cancelled)?;
-            if self.workspace.entry_facts(path, cancelled).map_err(observation_error)?.as_ref()!=Some(&seen.facts) {
-                return Err(Changed);
-            }
-        }
+        let rows: Vec<(&str, &EntryFacts)> = self.observations.iter().map(|(path, seen)| (path.as_str(), &seen.facts)).collect();
+        parallel::unchanged(&self.workspace, &rows, cancelled)?;
         self.check_root(cancelled)
     }
 
@@ -167,6 +165,16 @@ impl MaterialAuthority {
             }
         } else {
             if self.observations.len()>=LAW.max_files { return Err(Unavailable); }
+            let known=if retain { None } else {
+                self.workspace.entry_facts(path,cancelled).map_err(observation_error)?
+                    .filter(|facts| !facts.directory && facts.link_count()==1 && facts.byte_length()<=maximum)
+                    .and_then(|facts| memo::digest(path,&facts).map(|digest| (facts,digest)))
+            };
+            if let Some((facts,digest))=known {
+                *remaining = remaining.checked_sub(facts.byte_length()).ok_or(Unavailable)?;
+                self.observations.insert(path.into(), Observation { facts, digest, text: None });
+                return self.observations.get(path).ok_or(Changed);
+            }
             self.workspace.observe_owned_file_bytes(path,maximum,None,cancelled,&mut read)
                 .map_err(|error| if error.kind==ErrorKind::Conflict { Changed } else { observation_error(error) })?
                 .ok_or(Missing)?
@@ -174,6 +182,7 @@ impl MaterialAuthority {
         *remaining = remaining.checked_sub(facts.byte_length()).ok_or(Unavailable)?;
         let digest = hex_lower(&hash.finalize());
         if previous.is_some_and(|seen| seen.digest!=digest) { return Err(Changed); }
+        if !retain && previous.is_none() { memo::remember(path,&facts,&digest,None); }
         let text = content.map(String::from_utf8).transpose().map_err(|_|Invalid)?;
         self.observations.insert(path.into(), Observation { facts, digest, text });
         self.observations.get(path).ok_or(Changed)

@@ -348,6 +348,22 @@ export function treeWindowKeepOffscreenRowsV1(requests: readonly TreeWindowReque
   return next;
 }
 
+/** 🧷️ Keeps an off-screen container's last ask while it stays off screen: the guest may answer a body-wide budget with another split of the same rows (one container short, its sibling long), and re-asking what was just answered swaps the split back and forth for ever — a refresh turn, a patch and a re-render every ~100 ms with nobody looking. Off-screen asks are optional, so the previous ask wins whenever the container, its `total` and its `offset` are unchanged and the pinned body still fits {@link TREE_WINDOW_BODY_NODE_BUDGET}. */
+export function treeWindowPinOffscreenAsksV1(requests: readonly TreeWindowRequest[], containers: readonly TreeWindowContainerMeasure[], visible: ReadonlyMap<string, unknown>, memory: ReadonlyMap<string, TreeWindowServedMemoryV1>): readonly TreeWindowRequest[] {
+  const cost = (entries: readonly TreeWindowRequest[]) => entries.length + entries.reduce((carry, entry) => carry + entry.rows, 0);
+  const measured = new Map(containers.map((container) => [container.key, container] as const));
+  const next = [...requests];
+  next.forEach((request, index) => {
+    const known = memory.get(request.key);
+    if (known === undefined || request.rows === 0 || visible.has(request.key) || known.asked.rows === request.rows || known.asked.offset !== request.offset) return;
+    if (known.total !== Math.max(0, Math.floor(measured.get(request.key)?.total ?? -1))) return;
+    const pinned = { ...request, rows: known.asked.rows };
+    const trial = [...next.slice(0, index), pinned, ...next.slice(index + 1)];
+    if (cost(trial) <= TREE_WINDOW_BODY_NODE_BUDGET) next[index] = pinned;
+  });
+  return next;
+}
+
 /**
  * 🧠️ {@link treeWindowBodyRequestsV1}, spent where the guest can actually answer it.
  *
@@ -378,7 +394,7 @@ export function treeWindowServedRequestsV1(
   const visible = treeWindowVisibleRowsForViewport(containers, 0, viewportHeight);
   const measured = new Map(containers.map((container) => [container.key, container] as const));
   const next = new Map<string, TreeWindowServedMemoryV1>();
-  const requests = treeWindowKeepOffscreenRowsV1(treeWindowBodyRequestsV1(containers, viewportHeight), containers, visible).map((request) => {
+  const requests = treeWindowPinOffscreenAsksV1(treeWindowKeepOffscreenRowsV1(treeWindowBodyRequestsV1(containers, viewportHeight), containers, visible), containers, visible, memory).map((request) => {
     const container = measured.get(request.key);
     const total = Math.max(0, Math.floor(container?.total ?? 0));
     const offset = Math.max(0, Math.floor(container?.offset ?? 0));

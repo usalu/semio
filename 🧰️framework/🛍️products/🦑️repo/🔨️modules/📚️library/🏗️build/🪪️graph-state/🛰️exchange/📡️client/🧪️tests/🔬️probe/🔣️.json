@@ -1,0 +1,11 @@
+{
+  "_comment": "Language-agnostic vectors of the probe breaker of the fleet client. Steps run in order. `lookup` sends a request when the breaker lets it through (closed, or open with no probe in flight) and answers at once with a local miss otherwise; `answer` is how a sent request ends: `ok` (a 404 miss), `fail` (no answer), or `hold` (stays in flight until a `settle` step names it by `of`, the index of its lookup step, and says `ok` or `fail`). Expectations are computed by the independent Python oracle (🐍️.py), never by the TypeScript client.",
+  "cases": [
+    {"name": "a healthy store is never refused", "steps": [{"op":"lookup","answer":"ok"},{"op":"lookup","answer":"ok"},{"op":"lookup","answer":"ok"}]},
+    {"name": "the first failure opens the breaker and the next lookup is the probe", "steps": [{"op":"lookup","answer":"fail"},{"op":"lookup","answer":"fail"},{"op":"lookup","answer":"ok"},{"op":"lookup","answer":"ok"}]},
+    {"name": "while a probe is in flight every other lookup is a local miss and sends nothing", "steps": [{"op":"lookup","answer":"fail"},{"op":"lookup","answer":"hold"},{"op":"lookup","answer":"ok"},{"op":"lookup","answer":"ok"},{"op":"lookup","answer":"ok"},{"op":"lookup","answer":"ok"},{"op":"lookup","answer":"ok"},{"op":"lookup","answer":"ok"},{"op":"settle","of":1,"answer":"ok"},{"op":"lookup","answer":"ok"}]},
+    {"name": "a failed probe keeps the breaker open and the next lookup after it probes again", "steps": [{"op":"lookup","answer":"fail"},{"op":"lookup","answer":"hold"},{"op":"lookup","answer":"ok"},{"op":"settle","of":1,"answer":"fail"},{"op":"lookup","answer":"hold"},{"op":"lookup","answer":"ok"},{"op":"settle","of":4,"answer":"ok"},{"op":"lookup","answer":"ok"}]},
+    {"name": "an answer to a request sent before the breaker opened does not close it", "steps": [{"op":"lookup","answer":"hold"},{"op":"lookup","answer":"fail"},{"op":"settle","of":0,"answer":"ok"},{"op":"lookup","answer":"hold"},{"op":"lookup","answer":"ok"},{"op":"settle","of":3,"answer":"ok"},{"op":"lookup","answer":"ok"}]},
+    {"name": "requests in flight while the breaker is closed run side by side", "steps": [{"op":"lookup","answer":"hold"},{"op":"lookup","answer":"hold"},{"op":"lookup","answer":"ok"},{"op":"settle","of":0,"answer":"ok"},{"op":"settle","of":1,"answer":"ok"},{"op":"lookup","answer":"ok"}]}
+  ]
+}

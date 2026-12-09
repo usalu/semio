@@ -46,18 +46,49 @@ export function changeLockHeldV1(facts:Readonly<{pid:unknown;alive:boolean;heart
  return facts.alive&&(facts.heartbeatAgeMilliseconds<policy.heartbeatStaleMilliseconds||facts.ageMilliseconds<policy.startTimeoutMilliseconds);
 }
 
+/** 🪪️ The record of the lock owner of a journal directory, or an empty record where none is readable. */
+const readChangeLockOwnerV1=(lock:string):{pid?:unknown;at?:unknown;startMs?:unknown}=>{try{return JSON.parse(readFileSync(join(lock,"owner.json"),"utf8"));}catch{return {};}};
+
+/** 🔑️ Whether this process owns the lock of a journal directory: the owner record names this process id and its start time. A process that does not own its lock (it was taken over while this process was stalled) must stop and must never remove what belongs to the new owner. */
+export function changeLockOwnedV1(directory:string):boolean{
+ const owner=readChangeLockOwnerV1(join(directory,CHANGE_JOURNAL_FILES_V1.lock));
+ return owner.pid===process.pid&&owner.startMs===ownProcessIdentityV1().startMs;
+}
+
+/** 🔓️ Releases the lock of a journal directory with its heartbeat, only when this process owns it. Returns whether it released. */
+export function releaseChangeLockV1(directory:string):boolean{
+ if(!changeLockOwnedV1(directory))return false;
+ rmSync(join(directory,CHANGE_JOURNAL_FILES_V1.heartbeat),{force:true});rmSync(join(directory,CHANGE_JOURNAL_FILES_V1.lock),{recursive:true,force:true});
+ return true;
+}
+
+/** 🔒️ Takes the lock of a journal directory or refuses with `ChangeJournalRunningErrorV1`. A lock that is not held is replaced under a takeover mutex (`lock.takeover`, a directory only one process can create): the owner record is read again inside it, so two takers never both remove and recreate the lock, and a live owner whose heartbeat is stale (a stalled process) is ended, so two live owners never coexist. */
 export function takeChangeLockV1(directory:string,policy:ChangeJournalPolicyV1,now:number):void{
- const lock=join(directory,CHANGE_JOURNAL_FILES_V1.lock);
- for(let attempt=0;attempt<2;attempt++){
-  try{mkdirSync(lock,{mode:0o700});writeFileSync(join(lock,"owner.json"),JSON.stringify({pid:process.pid,startMs:ownProcessIdentityV1().startMs,at:now}),{mode:0o600});return;}
+ const lock=join(directory,CHANGE_JOURNAL_FILES_V1.lock),mutex=lock+".takeover";
+ const write=():void=>{writeFileSync(join(lock,"owner.json"),JSON.stringify({pid:process.pid,startMs:ownProcessIdentityV1().startMs,at:now}),{mode:0o600});};
+ for(let attempt=0;attempt<3;attempt++){
+  try{mkdirSync(lock,{mode:0o700});write();return;}
   catch(error){
    if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
-   let owner:{pid?:unknown;at?:unknown;startMs?:unknown}={};
-   try{owner=JSON.parse(readFileSync(join(lock,"owner.json"),"utf8"));}catch{}
+   const owner=readChangeLockOwnerV1(lock);
    const pid=owner.pid,alive=processRecordAliveV1(pid,owner.startMs);
    const at=typeof owner.at==="number"?owner.at:(()=>{try{return statSync(lock).mtimeMs;}catch{return 0;}})();
    if(changeLockHeldV1({pid,alive,heartbeatAgeMilliseconds:changeHeartbeatAgeV1(directory,now),ageMilliseconds:now-at},policy))throw new ChangeJournalRunningErrorV1(directory);
-   rmSync(lock,{recursive:true,force:true});
+   try{mkdirSync(mutex,{mode:0o700});}
+   catch(taken){
+    if((taken as NodeJS.ErrnoException).code!=="EEXIST")throw taken;
+    let young=true;try{young=now-statSync(mutex).mtimeMs<policy.startTimeoutMilliseconds;}catch{}
+    if(young)throw new ChangeJournalRunningErrorV1(directory);
+    rmSync(mutex,{recursive:true,force:true});continue;
+   }
+   try{
+    const again=readChangeLockOwnerV1(lock);
+    if(again.pid!==owner.pid||again.startMs!==owner.startMs||again.at!==owner.at)throw new ChangeJournalRunningErrorV1(directory);
+    rmSync(lock,{recursive:true,force:true});
+    mkdirSync(lock,{mode:0o700});write();
+    if(alive&&Number.isSafeInteger(owner.startMs)&&(owner.startMs as number)>0&&pid!==process.pid)try{process.kill(pid as number,"SIGTERM");}catch{}
+    return;
+   }finally{rmSync(mutex,{recursive:true,force:true});}
   }
  }
  throw new ChangeJournalRunningErrorV1(directory);
@@ -80,8 +111,10 @@ export async function runChangeJournalServiceV1(options:ChangeJournalServiceOpti
   if(timer)clearInterval(timer);
   try{await Promise.race([supervisor?.stop(),new Promise<void>(resolve=>{const bound=setTimeout(resolve,policy.stopWaitMilliseconds);bound.unref?.();})]);}catch{}
   writer.close();
-  try{publish({ready:false,trust:"none",reason});}catch{}
-  rmSync(join(directory,CHANGE_JOURNAL_FILES_V1.heartbeat),{force:true});rmSync(join(directory,CHANGE_JOURNAL_FILES_V1.lock),{recursive:true,force:true});
+  if(changeLockOwnedV1(directory)){
+   try{publish({ready:false,trust:"none",reason});}catch{}
+   releaseChangeLockV1(directory);
+  }
   closeResolve(reason);
  })();
  const unavailable=async(reason:string):Promise<never>=>{
@@ -118,6 +151,7 @@ export async function runChangeJournalServiceV1(options:ChangeJournalServiceOpti
   const here=directoryIdentityV1(root);
   if(here===undefined||here!==rootIdentity){void stop("root-gone").then(()=>rmSync(directory,{recursive:true,force:true}));return;}
   if(!existsSync(directory)){void stop("directory-gone");return;}
+  if(!changeLockOwnedV1(directory)){void stop("lock-lost");return;}
   if(at-activity>policy.idleShutdownMilliseconds){void stop("idle");return;}
   if(residentBytes()>policy.maximumResidentBytes){void stop("memory");return;}
   if(at-swept>10000){
@@ -173,7 +207,7 @@ export async function runChangeJournalHostV1(options:ChangeJournalHostOptionsV1)
  const stop=(reason:string):Promise<void>=>stopping??=(async()=>{
   if(timer)clearInterval(timer);
   await Promise.allSettled([...services.values()].map(service=>service.stop(reason)));
-  rmSync(join(directory,CHANGE_JOURNAL_FILES_V1.heartbeat),{force:true});rmSync(join(directory,CHANGE_JOURNAL_FILES_V1.lock),{recursive:true,force:true});
+  releaseChangeLockV1(directory);
   closeResolve(reason);
  })();
  const open=async(request:ChangeJournalOpenRequestV1)=>{
@@ -187,6 +221,7 @@ export async function runChangeJournalHostV1(options:ChangeJournalHostOptionsV1)
  const poll=async()=>{
   if(busy||stopping)return;busy=true;
   try{
+   if(!changeLockOwnedV1(directory)){void stop("lock-lost");return;}
    const at=now();touchChangeFileV1(directory,CHANGE_JOURNAL_FILES_V1.heartbeat,at);
    let names:string[]=[];try{names=readdirSync(requests).filter(name=>name.endsWith(".json")).sort();}catch{}
    for(const name of names){

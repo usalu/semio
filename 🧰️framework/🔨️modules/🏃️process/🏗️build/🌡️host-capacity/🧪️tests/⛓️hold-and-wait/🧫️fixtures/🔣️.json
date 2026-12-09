@@ -230,7 +230,7 @@
     },
     {
       "name": "large-request-aging",
-      "description": "A 6000 MB batch request waits beside a stream of 1000 MB interactive requests that keeps the room saturated: at the aging time it heads the line, the stream is drained behind it and it is admitted as soon as the room carries it; without aging the stream starves it for the whole horizon.",
+      "description": "A 6000 MB batch request waits beside a stream of 1000 MB interactive requests that keeps the room saturated: from the aging time on a stuck head no longer blocks the stream, but once it has waited the head of the line time it holds the line again, the stream is drained behind it and it is admitted as soon as the room carries it; without a head of the line the stream starves it for the whole horizon.",
       "horizonSeconds": 900,
       "preemptLatencySeconds": 2,
       "totalMegabytes": 16384,
@@ -240,7 +240,8 @@
         "maximumBypasses": 1000,
         "agingMilliseconds": 300000,
         "deadlockMilliseconds": 120000,
-        "unreachableMilliseconds": 180000
+        "unreachableMilliseconds": 180000,
+        "headOfLineMilliseconds": 600000
       },
       "jobs": [],
       "requests": [

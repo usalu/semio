@@ -19,8 +19,15 @@ pub enum FormsConfigMutation {
 }
 
 
-
-
+/// 🎚️ Applies a forms config mutation by exchanging its payload into the post record and returning the displaced content.
+impl semio_plugin::WindowConfigApplyMutation<FormsConfig> for FormsConfigMutation {
+    fn exchange(self, post: &mut FormsConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {
+        Ok(match self {
+            Self::ReplaceConfig(ReplaceConfig { config }) => Self::ReplaceConfig(ReplaceConfig { config: std::mem::replace(post, config) }),
+            Self::SetContributions(SetContributions { json }) => Self::SetContributions(SetContributions { json: std::mem::replace(&mut post.contributions_json, json) }),
+        })
+    }
+}
 
 //#region 🌉️TestBridge
 

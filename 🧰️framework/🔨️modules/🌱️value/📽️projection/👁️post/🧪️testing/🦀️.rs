@@ -36,7 +36,8 @@ impl<S:RetireOwned+Sync+'static> PostFixture<S>{
  pub fn turn_demand(&self,mode:PagedOneItemPostMode,body:usize)->Result<Option<RetirementDemand>,ValueError>{self.original_post_read.demand(mode,body)}
  pub fn read_mode(&self,mode:PagedOneItemPostMode)->Result<PagedOneItemPostRead<'_,S>,ValueError>{self.original_post_read.read(mode)}
  pub fn prepare_turn(&mut self,mode:PagedOneItemPostMode,body:usize,g:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError>{
-  if self.original_post_read.demand(mode,body)?.is_none(){return Ok(None)}
+  let Some(demand)=self.original_post_read.demand(mode,body)?else{return Ok(None)};
+  if !semio_framework_value::retained_clone::retained_clone_grant_admits(g,demand){return Ok(Some(Default::default()))}
   self.prepare_once(mode,body,g).map(|step|Some(step.progress())).map_err(|failure|failure.primary().or(failure.work_refusal()).or(failure.receipt_refusal()).cloned().unwrap_or_else(||fault("test post preparation failed without a value cause")))
  }
  pub fn access(&mut self,mode:PagedOneItemPostMode)->Result<PagedOneItemPost<'_,S>,ValueError>{self.original_post_read.access(mode)}

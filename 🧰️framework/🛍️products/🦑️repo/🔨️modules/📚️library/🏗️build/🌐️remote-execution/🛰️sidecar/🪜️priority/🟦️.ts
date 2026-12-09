@@ -1,6 +1,7 @@
 import {spawnSync} from "node:child_process";
 import {getPriority,setPriority} from "node:os";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🏷️ The class names of the scheduling classes, as declared in `./🧬️schema/🔣️.json`. */
 export type ServicePriorityNameV1=keyof typeof schema.definitions.Classes.const;
@@ -13,14 +14,14 @@ export const servicePriorityV1=Object.freeze({classes:schema.definitions.Classes
 /** 🧭️ The class of one sidecar role; a role that is not declared is refused instead of guessed. */
 export function servicePriorityOfRoleV1(role:string):ServicePriorityNameV1{
  const name=servicePriorityV1.roles[role];
- if(name===undefined)throw Error(`Undeclared sidecar role: ${role}`);
+ if(name===undefined)throw refuseBuildV1("failed","remote-execution.undeclared-sidecar-role",{role:String(role)});
  return name;
 }
 
 /** 🗺️ The class of one provisioned service (`replica`, `cache`, `relay`, `compact`); a service that is not declared is refused. */
 export function servicePriorityOfServiceV1(service:string):ServicePriorityNameV1{
  const name=servicePriorityV1.services[service];
- if(name===undefined)throw Error(`Undeclared service: ${service}`);
+ if(name===undefined)throw refuseBuildV1("failed","remote-execution.undeclared-service",{service:String(service)});
  return name;
 }
 

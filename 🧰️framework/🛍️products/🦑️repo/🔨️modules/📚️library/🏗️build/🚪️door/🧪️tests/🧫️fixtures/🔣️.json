@@ -1,7 +1,7 @@
 {
   "version": 1,
   "plans": [
-    {"name":"global language precedes the test alias","language":"de","args":["repo","--lang=de","test","a.ts"],"route":{"kind":"light","operation":"test-file","args":["test-file","--affected","a.ts"]}},
+    {"name":"global language precedes the test alias","language":"de","args":["repo","--language=de","test","a.ts"],"route":{"kind":"light","operation":"test-file","args":["test-file","--affected","a.ts"]}},
     {"name":"child flag spelling stays opaque during test alias expansion","language":"en","args":["repo","test","a.ts","--","--affected"],"route":{"kind":"light","operation":"test-file","args":["test-file","--affected","a.ts","--","--affected"]}},
     {
       "name": "bare repo prints the help",
@@ -96,7 +96,7 @@
       "name": "the language option does not reach the operation",
       "args": [
         "repo",
-        "--lang=de",
+        "--language=de",
         "leases",
         "--help"
       ],
@@ -114,7 +114,7 @@
       "args": [
         "repo",
         "leases",
-        "--lang",
+        "--language",
         "de",
         "--help"
       ],
@@ -223,25 +223,6 @@
           "status",
           "--",
           "--help"
-        ]
-      }
-    },
-    {
-      "name": "doctor is light",
-      "args": [
-        "repo",
-        "doctor",
-        "--json",
-        "--only=leases"
-      ],
-      "language": "en",
-      "route": {
-        "kind": "light",
-        "operation": "doctor",
-        "args": [
-          "doctor",
-          "--json",
-          "--only=leases"
         ]
       }
     },
@@ -594,7 +575,7 @@
     },
     {
       "name": "dashboard preferences stay on the control plane",
-      "args": ["repo", "run", "@semio-tech/repo-dashboard-rs:preferences", "--lang=de"],
+      "args": ["repo", "run", "@semio-tech/repo-dashboard-rs:preferences", "--language=de"],
       "language": "de",
       "route": { "kind": "dashboard", "args": ["run", "@semio-tech/repo-dashboard-rs:preferences"] }
     },

@@ -211,5 +211,46 @@
         192
       ]
     }
+  ],
+  "bootstrapRoots": [
+    {
+      "id": "live-caller",
+      "workspaceRoot": "/live",
+      "requested": "/live",
+      "expected": "/live"
+    },
+    {
+      "id": "snapshot-lane-requests-live",
+      "workspaceRoot": "/lane",
+      "originalRoot": "/live",
+      "requested": "/live",
+      "expected": "/live"
+    },
+    {
+      "id": "snapshot-lane-requests-lane",
+      "workspaceRoot": "/lane",
+      "originalRoot": "/live",
+      "requested": "/lane",
+      "expected": "/live"
+    },
+    {
+      "id": "another-checkout",
+      "workspaceRoot": "/lane",
+      "originalRoot": "/live",
+      "requested": "/other",
+      "expected": null
+    },
+    {
+      "id": "no-workspace",
+      "requested": "/live",
+      "expected": null
+    },
+    {
+      "id": "foreign-original",
+      "workspaceRoot": "/live",
+      "originalRoot": 7,
+      "requested": "/live",
+      "expected": null
+    }
   ]
 }

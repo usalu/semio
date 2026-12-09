@@ -1,0 +1,42 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-graph-producer"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native parallel incremental project graph producer: roster discovery, manifest inference and generation sealing"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-graph-producer"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-toml-syntax = { path = "../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-schema-validator = { workspace = true }
+
+[[example]]
+name = "produce"
+path = "../../🧪️tests/produce.rs"
+
+[[test]]
+name = "targets"
+path = "../../🧪️tests/targets.rs"
+
+[[test]]
+name = "inference-vectors"
+path = "../../🧪️tests/inference-vectors.rs"

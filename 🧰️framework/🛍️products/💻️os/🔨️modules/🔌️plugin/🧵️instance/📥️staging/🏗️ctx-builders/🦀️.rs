@@ -151,3 +151,14 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> VcsArtif
     }
 
 }
+
+impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> VcsArtifactApp<A, M> {
+    /// 🪢️ Claims a command's host-event route. While the previous gesture's tool follow alone keeps the shared command source pending, this command's own turn retires it slice by slice, as a writer does in `follow_before_writer`, instead of idling until maintenance retires it one micro-step per job session.
+    pub fn capture_command_host_event_route(&mut self,meta:Option<&ActionMeta>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        loop{
+            if self.lifecycle_ctx().host_event_routing_ctx().capture_original_host_event_route(meta,cx)?{return Ok(true)}
+            if cx.is_cancelled()||cx.should_yield()||!self.lifecycle_ref().shared_command_source_pending_only_follow(){return Ok(false)}
+            if !matches!(self.render_ctx().follow_before_writer(cx,"command")?,semio_plugin_retained_command_operation::typed_operation::ToolSettlementUnit::Advanced){return Ok(false)}
+        }
+    }
+}

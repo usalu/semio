@@ -1,0 +1,214 @@
+{
+  "unsupportedHost": {
+    "en": "Repository tools cannot take a native capacity grant on this platform or language. Run it on a supported platform (macOS, Linux or Windows) with language en or de. Path: {path}; value: {value}.",
+    "de": "Repository-Werkzeuge können auf dieser Plattform oder in dieser Sprache keine native Kapazitätszusage erhalten. Auf einer unterstützten Plattform (macOS, Linux oder Windows) mit Sprache en oder de ausführen. Pfad: {path}; Wert: {value}."
+  },
+  "noDirectory": {
+    "en": "The machine capacity directory cannot be located. Set a writable home directory (HOME or USERPROFILE) or SEMIO_CAPACITY_DIRECTORY. Path: {path}; value: {value}.",
+    "de": "Das Kapazitätsverzeichnis der Maschine ist nicht auffindbar. Ein beschreibbares Home-Verzeichnis (HOME oder USERPROFILE) oder SEMIO_CAPACITY_DIRECTORY setzen. Pfad: {path}; Wert: {value}."
+  },
+  "registryChanged": {
+    "en": "The tool registry of the checkout is valid JSON that differs from the one this repo binary was built with: this binary is outdated. Path: {path}; value: {value}.",
+    "de": "Das Werkzeugregister des Checkouts ist gültiges JSON, das vom Register dieser repo-Version abweicht: die ausführbare Datei ist veraltet. Pfad: {path}; Wert: {value}."
+  },
+  "binaryOutdated": {
+    "en": "The capacity ledger holds a row of format {value}, newer than this repo binary reads: this binary is outdated.",
+    "de": "Das Kapazitäts-Ledger enthält eine Zeile des Formats {value}, neuer als dieses repo liest: diese ausführbare Datei ist veraltet."
+  },
+  "contractChanged": {
+    "en": "The capacity policy of the checkout is unreadable or no longer fits this repo binary, or its schema changed the ledger contract (x-contract) this binary was built with; reinstall repo (repo run repo-mcp:install). Reinstall repo: repo run repo-mcp:install. Path: {path}; value: {value}.",
+    "de": "Die Kapazitätsrichtlinie des Checkouts ist unlesbar oder passt nicht mehr zu diesem repo, oder sein Schema hat den Ledger-Vertrag (x-contract) geändert, mit dem dieses repo gebaut wurde; repo neu installieren (repo run repo-mcp:install). repo neu installieren: repo run repo-mcp:install. Pfad: {path}; Wert: {value}."
+  },
+  "switchedOff": {
+    "en": "Exact capacity reservation is switched off for this process (SEMIO_HOST_CAPACITY=off). Unset SEMIO_HOST_CAPACITY or set it to on. Path: {path}; value: {value}.",
+    "de": "Die exakte Kapazitätsreservierung ist für diesen Prozess abgeschaltet (SEMIO_HOST_CAPACITY=off). SEMIO_HOST_CAPACITY entfernen oder auf on setzen. Pfad: {path}; Wert: {value}."
+  },
+  "handover": {
+    "en": "A reservation handover is pending and needs its issuing owner. Let the process that issued the handover finish or release it, then retry. Path: {path}; value: {value}.",
+    "de": "Eine Reservierungsübergabe steht aus und braucht ihren ausstellenden Besitzer. Den Prozess, der die Übergabe ausgestellt hat, beenden oder freigeben lassen und erneut versuchen. Pfad: {path}; Wert: {value}."
+  },
+  "inheritWithoutGrant": {
+    "en": "The process runs inside a scheduled job but carries no capacity grant to borrow. Start the command through repo cargo or repo capacity run so it receives a grant. Path: {path}; value: {value}.",
+    "de": "Der Prozess läuft in einem geplanten Auftrag, trägt aber keine Kapazitätszusage zum Ausleihen. Den Befehl über repo cargo oder repo capacity run starten, damit er eine Zusage erhält. Pfad: {path}; Wert: {value}."
+  },
+  "disabled": {
+    "en": "Host capacity management is disabled by the repository policy. Enable host capacity in the capacity policy of the repository. Path: {path}; value: {value}.",
+    "de": "Die Kapazitätsverwaltung ist durch die Repository-Richtlinie abgeschaltet. Die Kapazitätsverwaltung in der Kapazitätsrichtlinie des Repositorys einschalten. Pfad: {path}; Wert: {value}."
+  },
+  "gatePolicy": {
+    "en": "The host capacity policy of the repository is invalid. Fix the host capacity policy file named in the path, then retry. Path: {path}; value: {value}.",
+    "de": "Die Kapazitätsrichtlinie des Repositorys ist ungültig. Die im Pfad genannte Kapazitätsrichtlinie korrigieren und erneut versuchen. Pfad: {path}; Wert: {value}."
+  },
+  "hostMemory": {
+    "en": "The physical memory of the host cannot be read. Check that the operating system reports its physical memory, then retry. Path: {path}; value: {value}.",
+    "de": "Der physische Speicher des Rechners ist nicht lesbar. Prüfen, dass das Betriebssystem den physischen Speicher meldet, und erneut versuchen. Pfad: {path}; Wert: {value}."
+  },
+  "requestSizing": {
+    "en": "The capacity request for this Cargo command cannot be sized. Check the Cargo arguments and that the workspace at the path loads. Path: {path}; value: {value}.",
+    "de": "Die Kapazitätsanfrage für diesen Cargo-Befehl lässt sich nicht bemessen. Die Cargo-Argumente und das Laden des Arbeitsbereichs am Pfad prüfen. Pfad: {path}; Wert: {value}."
+  },
+  "ledgerUnavailable": {
+    "en": "The capacity ledger cannot be opened. Make the ledger directory at the path writable, or repo cache gc if the volume is full. Path: {path}; value: {value}.",
+    "de": "Das Kapazitätsverzeichnis lässt sich nicht öffnen. Das Ledger-Verzeichnis am Pfad beschreibbar machen oder bei vollem Datenträger repo cache gc ausführen. Pfad: {path}; Wert: {value}."
+  },
+  "ledgerBusy": {
+    "en": "The capacity ledger stayed locked by other writers while the parent grant was being read. Wait for the other capacity writers to finish, then retry. Path: {path}; value: {value}.",
+    "de": "Das Kapazitätsverzeichnis blieb beim Lesen der übergeordneten Zusage von anderen Schreibern gesperrt. Auf das Ende der anderen Kapazitätsschreiber warten und erneut versuchen. Pfad: {path}; Wert: {value}."
+  },
+  "grantUnreadable": {
+    "en": "The parent capacity grant cannot be read. Retry; if it persists, repo doctor repairs the capacity ledger. Path: {path}; value: {value}.",
+    "de": "Die übergeordnete Kapazitätszusage ist nicht lesbar. Erneut versuchen; besteht der Fehler, repariert repo doctor das Kapazitäts-Ledger. Pfad: {path}; Wert: {value}."
+  },
+  "grantGone": {
+    "en": "The parent capacity grant ended while this command started. Start the command again from the parent that still holds its grant. Path: {path}; value: {value}.",
+    "de": "Die übergeordnete Kapazitätszusage endete, während dieser Befehl startete. Den Befehl erneut vom übergeordneten Prozess starten, der seine Zusage noch hält. Pfad: {path}; Wert: {value}."
+  },
+  "cancelled": {
+    "en": "Cancelled while waiting for the parent capacity grant. Run the command again when you want it to proceed. Path: {path}; value: {value}.",
+    "de": "Beim Warten auf die übergeordnete Kapazitätszusage abgebrochen. Den Befehl erneut ausführen, wenn er fortfahren soll. Pfad: {path}; Wert: {value}."
+  },
+  "killLedger": {
+    "en": "The process runs under a kill ledger (SEMIO_KILL_LEDGER), which forbids native tool starts. Unset SEMIO_KILL_LEDGER or start the tool through repo. Path: {path}; value: {value}.",
+    "de": "Der Prozess läuft unter einem Kill-Ledger (SEMIO_KILL_LEDGER), das native Werkzeugstarts verbietet. SEMIO_KILL_LEDGER entfernen oder das Werkzeug über repo starten. Pfad: {path}; Wert: {value}."
+  },
+  "toolRegistry": {
+    "en": "The tool registry of the checkout is unreadable or not trusted. Repair the tool registry at the path (repo tools setup all) or reinstall repo. Path: {path}; value: {value}.",
+    "de": "Das Werkzeugverzeichnis des Checkouts ist unlesbar oder nicht vertrauenswürdig. Das Werkzeugverzeichnis am Pfad reparieren (repo tools setup all) oder repo neu installieren. Pfad: {path}; Wert: {value}."
+  },
+  "launcherRegistry": {
+    "en": "The launcher registry of the checkout is unreadable. Repair the launcher registry at the path (repo tools setup all). Path: {path}; value: {value}.",
+    "de": "Das Starterverzeichnis des Checkouts ist unlesbar. Das Starterverzeichnis am Pfad reparieren (repo tools setup all). Pfad: {path}; Wert: {value}."
+  },
+  "runtimeEnvironment": {
+    "en": "The runtime environment variables of the launcher are not supported on this host. Remove the unsupported variable named in the value from the launcher environment. Path: {path}; value: {value}.",
+    "de": "Die Laufzeit-Umgebungsvariablen des Starters werden auf diesem Host nicht unterstützt. Die im Wert genannte nicht unterstützte Variable aus der Starterumgebung entfernen. Pfad: {path}; Wert: {value}."
+  },
+  "languageProtocol": {
+    "en": "The language protocol of the launcher is unreadable. Repair the language protocol file at the path or reinstall repo. Path: {path}; value: {value}.",
+    "de": "Das Sprachprotokoll des Starters ist unlesbar. Die Sprachprotokolldatei am Pfad reparieren oder repo neu installieren. Pfad: {path}; Wert: {value}."
+  },
+  "selfPath": {
+    "en": "The path of this repo executable cannot be resolved. Start repo by an absolute path that still exists. Path: {path}; value: {value}.",
+    "de": "Der Pfad dieser repo-Programmdatei ist nicht auflösbar. repo über einen absoluten, noch vorhandenen Pfad starten. Pfad: {path}; Wert: {value}."
+  },
+  "captureUnsupported": {
+    "en": "The checkout does not support receipt capture for this tool. Run the tool through a registered capture-capable launcher. Path: {path}; value: {value}.",
+    "de": "Der Checkout unterstützt für dieses Werkzeug keine Belegerfassung. Das Werkzeug über einen registrierten Starter mit Erfassung ausführen. Pfad: {path}; Wert: {value}."
+  },
+  "toolUnknown": {
+    "en": "The requested tool is not registered in the tool registry. Register the tool named in the value in the tool registry (repo tools setup all) or check its spelling. Path: {path}; value: {value}.",
+    "de": "Das angeforderte Werkzeug ist im Werkzeugverzeichnis nicht eingetragen. Das im Wert genannte Werkzeug im Werkzeugverzeichnis eintragen (repo tools setup all) oder die Schreibweise prüfen. Pfad: {path}; Wert: {value}."
+  },
+  "languageUnknown": {
+    "en": "The language of the command cannot be determined (SEMIO_LANGUAGE or the system language). Set SEMIO_LANGUAGE=en or de, or pass --language=en|de. Path: {path}; value: {value}.",
+    "de": "Die Sprache des Befehls ist nicht bestimmbar (SEMIO_LANGUAGE oder Systemsprache). SEMIO_LANGUAGE=en oder de setzen oder --language=en|de angeben. Pfad: {path}; Wert: {value}."
+  },
+  "probeNotAdmitted": {
+    "en": "The tool needs a capacity grant, but a read-only probe (tool resolution without admission) cannot take one. Run the tool itself (not a probe) so it is admitted. Path: {path}; value: {value}.",
+    "de": "Das Werkzeug braucht eine Kapazitätszusage, die eine schreibgeschützte Abfrage (Werkzeugauflösung ohne Zulassung) nicht erhalten kann. Das Werkzeug selbst (keine Abfrage) ausführen, damit es zugelassen wird. Pfad: {path}; Wert: {value}."
+  },
+  "requestUndeclared": {
+    "en": "The registry declares no admission for this tool request. Declare the admission of this tool request in the tool registry. Path: {path}; value: {value}.",
+    "de": "Das Verzeichnis deklariert für diese Werkzeuganfrage keine Zulassung. Die Zulassung dieser Werkzeuganfrage im Werkzeugverzeichnis deklarieren. Pfad: {path}; Wert: {value}."
+  },
+  "workingDirectoryUnreadable": {
+    "en": "The working directory cannot be read. Check the permissions of the working directory at the path. Path: {path}; value: {value}.",
+    "de": "Das Arbeitsverzeichnis ist nicht lesbar. Die Berechtigungen des Arbeitsverzeichnisses am Pfad prüfen. Pfad: {path}; Wert: {value}."
+  },
+  "workingDirectoryForbidden": {
+    "en": "The working directory lies outside the namespace allowed for tool starts. Run the tool from a directory inside the repository. Path: {path}; value: {value}.",
+    "de": "Das Arbeitsverzeichnis liegt außerhalb des für Werkzeugstarts erlaubten Namensraums. Das Werkzeug aus einem Verzeichnis innerhalb des Repositorys ausführen. Pfad: {path}; Wert: {value}."
+  },
+  "workingDirectoryMissing": {
+    "en": "The working directory does not exist or is not a directory. Pass an existing directory with --cwd or change into one. Path: {path}; value: {value}.",
+    "de": "Das Arbeitsverzeichnis existiert nicht oder ist kein Verzeichnis. Mit --cwd ein vorhandenes Verzeichnis angeben oder in eines wechseln. Pfad: {path}; Wert: {value}."
+  },
+  "bunGuard": {
+    "en": "The guarded Bun test entry cannot be prepared. Run repo tools setup bun, then retry. Path: {path}; value: {value}.",
+    "de": "Der geschützte Bun-Testeinstieg ist nicht vorbereitbar. repo tools setup bun ausführen und erneut versuchen. Pfad: {path}; Wert: {value}."
+  },
+  "bunIndirect": {
+    "en": "Bun runs only registered direct commands. Run a registered Bun command instead of an arbitrary one. Path: {path}; value: {value}.",
+    "de": "Bun führt nur registrierte direkte Befehle aus. Einen registrierten Bun-Befehl statt eines beliebigen ausführen. Pfad: {path}; Wert: {value}."
+  },
+  "runtimeUnavailable": {
+    "en": "The runtime of the launcher is not installed or cannot be probed. Install the runtime named in the value (repo tools setup all). Path: {path}; value: {value}.",
+    "de": "Die Laufzeit des Starters ist nicht installiert oder nicht prüfbar. Die im Wert genannte Laufzeit installieren (repo tools setup all). Pfad: {path}; Wert: {value}."
+  },
+  "environmentNotUnicode": {
+    "en": "The process environment holds a name or value that is not valid Unicode. Remove or fix the environment entry named in the value. Path: {path}; value: {value}.",
+    "de": "Die Prozessumgebung enthält einen Namen oder Wert, der kein gültiges Unicode ist. Den im Wert genannten Umgebungseintrag entfernen oder korrigieren. Pfad: {path}; Wert: {value}."
+  },
+  "launchEnvironment": {
+    "en": "The launch environment of the runtime is malformed. Fix the launch environment entry named in the value. Path: {path}; value: {value}.",
+    "de": "Die Startumgebung der Laufzeit ist fehlerhaft. Den im Wert genannten Eintrag der Startumgebung korrigieren. Pfad: {path}; Wert: {value}."
+  },
+  "toolUnresolved": {
+    "en": "The registered tool cannot be resolved to an executable on this host. Install the tool or repair its registry entry (repo tools setup all). Path: {path}; value: {value}.",
+    "de": "Das registrierte Werkzeug ist auf diesem Host nicht zu einer Programmdatei auflösbar. Das Werkzeug installieren oder seinen Verzeichniseintrag reparieren (repo tools setup all). Pfad: {path}; Wert: {value}."
+  },
+  "programRefused": {
+    "en": "The resolved tool program is not an absolute executable path or is this repo executable itself. Point the registry entry to an absolute path of the real tool, not to repo. Path: {path}; value: {value}.",
+    "de": "Das aufgelöste Werkzeugprogramm ist kein absoluter Programmpfad oder ist diese repo-Programmdatei selbst. Den Verzeichniseintrag auf den absoluten Pfad des echten Werkzeugs setzen, nicht auf repo. Pfad: {path}; Wert: {value}."
+  },
+  "guardedAffixes": {
+    "en": "A guarded tool start cannot carry resolver prefixes or suffixes. Remove the resolver prefix or suffix from the guarded tool start. Path: {path}; value: {value}.",
+    "de": "Ein geschützter Werkzeugstart kann keine Auflöser-Präfixe oder -Suffixe tragen. Das Auflöser-Präfix oder -Suffix aus dem geschützten Werkzeugstart entfernen. Pfad: {path}; Wert: {value}."
+  },
+  "invocationUnclaimed": {
+    "en": "The arguments are not a native tools exec invocation (the build tool or worker selection is invalid, or help or a service was asked). Call it as repo tools exec <tool> -- <arguments> with a valid tool and without help or service flags. Path: {path}; value: {value}.",
+    "de": "Die Argumente sind kein nativer tools-exec-Aufruf (Build-Werkzeug oder Worker-Auswahl ungültig, oder Hilfe oder ein Dienst wurde verlangt). Als repo tools exec <Werkzeug> -- <Argumente> mit gültigem Werkzeug und ohne Hilfe- oder Dienst-Schalter aufrufen. Pfad: {path}; Wert: {value}."
+  },
+  "startDirectory": {
+    "en": "The start directory of the process cannot be read. Start the process from a directory that still exists and is readable. Path: {path}; value: {value}.",
+    "de": "Das Startverzeichnis des Prozesses ist nicht lesbar. Den Prozess aus einem vorhandenen, lesbaren Verzeichnis starten. Pfad: {path}; Wert: {value}."
+  },
+  "checkoutUnpaired": {
+    "en": "This repo binary is not paired with the checkout of the working directory. Run the repo binary of this checkout (repo run repo-mcp:install installs it). Path: {path}; value: {value}.",
+    "de": "Diese repo-Binärdatei ist nicht mit dem Checkout des Arbeitsverzeichnisses gepaart. Die repo-Binärdatei dieses Checkouts ausführen (repo run repo-mcp:install installiert sie). Pfad: {path}; Wert: {value}."
+  },
+  "workspaceUnprepared": {
+    "en": "The workspace of the checkout could not be prepared for the tool. Check that the workspace at the path loads, then retry. Path: {path}; value: {value}.",
+    "de": "Der Arbeitsbereich des Checkouts konnte für das Werkzeug nicht vorbereitet werden. Prüfen, dass der Arbeitsbereich am Pfad ladbar ist, und erneut versuchen. Pfad: {path}; Wert: {value}."
+  },
+  "cancellationUnobservable": {
+    "en": "The cancellation of the parent cannot be observed for a captured tool. Start the tool from a parent that can signal cancellation (repo cargo). Path: {path}; value: {value}.",
+    "de": "Der Abbruch des Elternprozesses ist für ein erfasstes Werkzeug nicht beobachtbar. Das Werkzeug aus einem Elternprozess starten, der Abbruch signalisieren kann (repo cargo). Pfad: {path}; Wert: {value}."
+  },
+  "preparationUnreasoned": {
+    "en": "The tool preparation ended without a recorded reason. Please report this bug: the preparation refused without a recorded cause; the value names the tool and the last preparation step it reached. Path: {path}; value: {value}.",
+    "de": "Die Werkzeugvorbereitung endete ohne festgehaltenen Grund. Bitte diesen Fehler melden: die Vorbereitung lehnte ohne erfasste Ursache ab; der Wert nennt das Werkzeug und den zuletzt erreichten Vorbereitungsschritt. Pfad: {path}; Wert: {value}."
+  },
+  "workspaceInterrupt": {
+    "en": "The cancellation observer for the workspace check cannot be installed. Retry; the cancellation observer could not be installed. Path: {path}; value: {value}.",
+    "de": "Der Abbruchbeobachter für die Arbeitsbereichsprüfung lässt sich nicht einrichten. Erneut versuchen; der Abbruchbeobachter ließ sich nicht einrichten. Pfad: {path}; Wert: {value}."
+  },
+  "workspaceUnclassified": {
+    "en": "The dependency namespace of the checkout cannot be classified (an unreadable, changing or foreign receipt, consumer record or declaration). Check that node_modules at the path is readable, then retry (repo dependencies ensure). Path: {path}; value: {value}.",
+    "de": "Der Abhängigkeits-Namensraum des Checkouts lässt sich nicht einordnen (unlesbarer, sich ändernder oder fremder Beleg, Verbraucher-Eintrag oder Deklaration). Prüfen, dass node_modules am Pfad lesbar ist, und erneut versuchen (repo dependencies ensure). Pfad: {path}; Wert: {value}."
+  },
+  "workspaceDetached": {
+    "en": "The dependency namespace of the checkout is detached from its installed generation; run `repo dependencies ensure`. Run repo dependencies ensure to attach the dependency namespace. Path: {path}; value: {value}.",
+    "de": "Der Abhängigkeits-Namensraum des Checkouts ist von seiner installierten Generation gelöst; `repo dependencies ensure` ausführen. repo dependencies ensure ausführen, um den Abhängigkeitsraum anzuhängen. Pfad: {path}; Wert: {value}."
+  },
+  "workspaceDrifted": {
+    "en": "The dependency declarations of the checkout (storage, consumer or manager schemas) no longer match the ones compiled into this repo binary; reinstall repo (`repo run repo-mcp:install`) or restore the file named by the path. A pinned declaration changed: run repo dependencies ensure, or reinstall repo (repo run repo-mcp:install). Path: {path}; value: {value}.",
+    "de": "Die Abhängigkeitsdeklarationen des Checkouts (Speicher-, Verbraucher- oder Verwalter-Schemata) stimmen nicht mehr mit denen in dieser repo-Programmdatei überein; repo neu installieren (`repo run repo-mcp:install`) oder die im Pfad genannte Datei wiederherstellen. Eine angeheftete Deklaration hat sich geändert: repo dependencies ensure ausführen oder repo neu installieren (repo run repo-mcp:install). Pfad: {path}; Wert: {value}."
+  },
+  "workspaceUnpublishable": {
+    "en": "The local dependency namespace cannot be published. Check that the dependency store is writable, then run repo dependencies ensure. Path: {path}; value: {value}.",
+    "de": "Der lokale Abhängigkeits-Namensraum lässt sich nicht veröffentlichen. Prüfen, dass der Abhängigkeitsspeicher beschreibbar ist, und repo dependencies ensure ausführen. Pfad: {path}; Wert: {value}."
+  },
+  "unrecorded": {
+    "en": "Unrecorded refusal: please report this bug. The call site {value} refused without recording a cause.",
+    "de": "Nicht erfasste Ablehnung: bitte diesen Fehler melden. Die Aufrufstelle {value} hat ohne erfasste Ursache abgelehnt."
+  },
+  "goTestShape": {
+    "en": "The registered Go test child accepts exactly the arguments `test <target>`. Pass exactly one target after test. Path: {path}; value: {value}.",
+    "de": "Das registrierte Go-Testkind akzeptiert genau die Argumente `test <Ziel>`. Genau ein Ziel nach test übergeben. Pfad: {path}; Wert: {value}."
+  },
+  "testFileParentUnverified": {
+    "en": "The parent test-file grant of the Go test child cannot be verified. Start the test through repo test-file so the parent holds the grant. Path: {path}; value: {value}.",
+    "de": "Die übergeordnete Testdatei-Zusage des Go-Testkinds lässt sich nicht verifizieren. Den Test über repo test-file starten, damit der Elternprozess die Zusage hält. Pfad: {path}; Wert: {value}."
+  }
+}

@@ -37,6 +37,17 @@ Earth pressure over elevation per wall (driving, passive, net, resultant markers
 
 Layer interfaces (write both adjacent fields), groundwater level; footing width, length, embedment, horizontal load tip, position; wall height, embedment, base width, stem thickness; slope height and angle; pile length, diameter, count, position. A drag is a displacement from the anchor on a 0.05 m grid.
 
+### Workspace
+
+The editor and the read-only viewer open on three handcrafted modes instead of the generic five-window shell: Ground model, Foundations and Retaining. Each mode has its own window tree for desktop, tablet and mobile, led by the signature window of the mode.
+
+- Soil profile log: the layers as a hatched column with gamma, phi', c', c_u and the groundwater level; the groundwater line is a draggable grip, every layer and the add and remove rows commit through the event-sourced commands.
+- Footing and contact pressure: the section of each spread foundation with the pressure under its base (trapezoid inside the kern, triangle with reduced contact width outside it), the governing load case, the status of its checks and its editable rows.
+- Design approach: the approach (DA1 combinations, DA2, DA2*, DA3, GEO-3) and the design situation as choice rows, the partial factor sets the approach combines (no factor value is invented, the checks read them from the annex), and the pass, warning and fail counts.
+- Retaining wall sheet: the earth pressure drawing of the scene, the earth pressure regime and wall movement as choice rows and the editable geometry, backfill, action and seismic rows.
+
+Every drawing has a text alternative and a table twin, every row is keyboard operable and every status is a glyph and a word. The viewer shows the same windows read-only, without the inspector and outliner. The mode and window list is fixed by the language-agnostic fixture `✏️editor/🧪️tests/🖐️handcrafted/🔣️.json`. The DA2* combination wording is unverified against the standard text.
+
 ### Worked examples
 
 Shipped examples: compliant, non-compliant, demo.
@@ -76,6 +87,17 @@ Erddruck über der Höhe je Wand (wirkend, passiv, netto, Resultierendenmarker);
 ### Editierbare Griffe
 
 Schichtgrenzen (schreiben beide benachbarten Felder), Grundwasserstand; Fundamentbreite, -länge, Einbindetiefe, Spitze der Horizontallast, Lage; Wandhöhe, Einbindung, Fußbreite, Stieldicke; Böschungshöhe und -neigung; Pfahllänge, -durchmesser, -anzahl, -lage. Ein Zug ist eine Verschiebung vom Anker auf einem 0,05-m-Raster.
+
+### Arbeitsbereich
+
+Editor und Viewer öffnen drei handgefertigte Modi statt der generischen Fünf-Fenster-Oberfläche: Baugrundmodell, Gründungen und Stützbauwerke. Jeder Modus hat einen eigenen Fensterbaum für Desktop, Tablet und Mobilgerät, angeführt vom Signaturfenster des Modus.
+
+- Baugrundprofil: die Schichten als schraffierte Säule mit gamma, phi', c', c_u und Grundwasserspiegel; die Grundwasserlinie ist ein ziehbarer Griff, jede Schicht und die Zeilen zum Hinzufügen und Entfernen laufen über die ereignisbasierten Befehle.
+- Fundament und Sohldruck: der Schnitt jedes Einzelfundaments mit der Pressung unter der Sohle (Trapez innerhalb der Kernweite, Dreieck mit verkleinerter Kontaktbreite außerhalb), der maßgebende Lastfall, der Stand seiner Nachweise und seine editierbaren Zeilen.
+- Nachweisverfahren: das Verfahren (NV1-Kombinationen, NV2, NV2*, NV3, GEO-3) und die Bemessungssituation als Auswahlzeilen, die Teilsicherheitssätze, die das Verfahren kombiniert (kein Faktorwert wird erfunden, die Nachweise lesen ihn aus dem Anhang), und die Anzahl bestandener, gewarnter und nicht bestandener Nachweise.
+- Stützwand-Datenblatt: die Erddruckfigur der Szene, Erddruckansatz und Wandbewegung als Auswahlzeilen sowie die editierbaren Zeilen für Geometrie, Hinterfüllung, Einwirkungen und Erdbeben.
+
+Jede Zeichnung hat eine Textalternative und einen Tabellenzwilling, jede Zeile ist per Tastatur bedienbar und jeder Status ist Symbol und Wort. Der Viewer zeigt dieselben Fenster schreibgeschützt, ohne Inspektor und Gliederung. Modi und Fenster legt die sprachunabhängige Fixture `✏️editor/🧪️tests/🖐️handcrafted/🔣️.json` fest. Der Wortlaut der NV2*-Kombination ist gegen den Normtext ungeprüft.
 
 ### Durchgerechnete Beispiele
 

@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "pointer",
+          "selectedReceipt",
+          "cleanup",
+          "orphanKept"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pointer": {
+            "enum": [
+              "absent",
+              "malformed",
+              "missing",
+              "valid"
+            ]
+          },
+          "selectedReceipt": {
+            "enum": [
+              "absent",
+              "malformed",
+              "valid"
+            ]
+          },
+          "dispatcher": {
+            "type": "boolean"
+          },
+          "cleanup": {
+            "enum": [
+              "ok",
+              "refuse"
+            ]
+          },
+          "orphanKept": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -38,9 +38,11 @@
 #![allow(async_fn_in_trait)]
 #![cfg(not(target_arch = "wasm32"))]
 
-use db_durability::EpochFence;
 #[cfg(test)]
-use db_engine_base::DatabaseDocumentMountPublishedHook;
+extern crate semio_os_kernel as store;
+use db_durability::EpochFence;
+#[cfg(any(test, feature = "testkit"))]
+use db_engine_base::{DatabaseDocumentMountCleanupFaultHook, DatabaseDocumentMountParkedHook, DatabaseDocumentMountPublishedHook};
 use db_engine_base::{CatalogState, CatalogView, DatabaseDocumentMountFailure, DatabaseDocumentMountFuture, DatabaseDocumentMountOwner, DatabaseDocumentMountPolicy, DatabaseDocumentMountRegistry, DatabaseDocumentMountReply, DatabaseDocumentMountSlot, DatabaseDocumentMountWait, DatabaseDocumentMountWaiter, database_document_mount_work_live_slots, decode_catalog, default_emit, encode_catalog_pages, now_ms, to_core_document_id};
 use db_engine_capability_open::{DATABASE_CAPABILITY_OPEN_LIVE, DatabaseCapabilityOpenFuture, DatabaseCapabilityOpenRejected, database_capability_open_registry};
 use db_engine_catalog_bootstrap::{DATABASE_CATALOG_BOOTSTRAP_LIVE, DatabaseCatalogBootstrapFuture, DatabaseCatalogBootstrapKey, DatabaseCatalogBootstrapRejected, database_catalog_bootstrap_registry};
@@ -54,7 +56,7 @@ use db_policy::MailboxCapacities;
 use semio_framework_async::{WorkerPool, WorkerPoolUse};
 use std::{sync::Arc, sync::Mutex};
 #[cfg(test)]
-use db_engine_base::{Consistency, DATABASE_DOCUMENT_MOUNT_WAITERS, DatabaseDocumentMountCleanupFaultHook, DatabaseDocumentMountDriver, DatabaseDocumentMountParkedHook, DatabaseDocumentMountWork, LiveQuerySpec, Query, QueryResultEntry, QueryStream, SnapshotKind, test_worker_pool};
+use db_engine_base::{Consistency, DATABASE_DOCUMENT_MOUNT_WAITERS, DatabaseDocumentMountDriver, DatabaseDocumentMountWork, LiveQuerySpec, Query, QueryResultEntry, QueryStream, SnapshotKind, test_worker_pool};
 #[cfg(test)]
 use db_engine_handle::{ARTIFACT_HISTORY_ADMISSION, ARTIFACT_HISTORY_OPERATION_SLOTS, ArtifactHistoryAdmission, ArtifactHistoryAdmissionError, ArtifactHistoryState, HistoryFuture};
 #[cfg(test)]

@@ -1,6 +1,6 @@
 import {AsyncLocalStorage} from "node:async_hooks";
 import {setTimeout as pause} from "node:timers/promises";
-import {nativeImageInventoryV1,type NativeImageInventoryPolicyV1} from "../📥️information/🟦️.ts";
+import {nativeImageInventoryV1,NativeImageInventoryExhaustedErrorV1,type NativeImageInventoryPolicyV1} from "../📥️information/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {recordSandboxImagesV1} from "../../../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
 import {observeNativeStorageVerificationAwaitV1,startNativeStorageVerificationPhaseV1} from "../../⏱️verification/🟦️.ts";
@@ -43,7 +43,7 @@ export function createNativeImageRosterV1(options:Readonly<{now:()=>number}>):Na
    try{got=await snapshot(request,fresh);}catch(wrapper){const error=wrapper instanceof SnapshotFailure?wrapper.error:wrapper,own=wrapper instanceof SnapshotFailure?wrapper.own:true;if(request.policy.signal?.aborted)throw error;if(own&&!retryable(error))throw error;failure=error;fresh=true;continue;}
    try{return Object.freeze({value:request.accept(got.snapshot.information,got.snapshot.text),serial:got.snapshot.serial});}catch(error){failure=error;fresh=true;if(latest===got.snapshot)latest=undefined;}
   }
-  throw failure instanceof Error?new Error(failure.message+" ("+request.policy.attempts+" consistent inventory attempts exhausted)",{cause:failure}):failure;
+  throw failure instanceof Error?new NativeImageInventoryExhaustedErrorV1(failure,request.policy.attempts):failure;
  };
  return Object.freeze({observe,invalidate:()=>{epoch++;latest=undefined;},captures:()=>captured,shared:()=>reused});
 }

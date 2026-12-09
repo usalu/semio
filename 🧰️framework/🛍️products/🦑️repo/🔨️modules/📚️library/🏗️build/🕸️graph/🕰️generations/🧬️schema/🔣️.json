@@ -12,7 +12,7 @@
         "manifests": "m",
         "fragments": "o",
         "assemblySuffix": ".graph",
-        "maximumAssemblyBytes": 16777216,
+        "maximumAssemblyBytes": 134217728,
         "maximumAssemblyInventories": 4096,
         "maximumAssemblyInventoryBytes": 16777216,
         "indexes": "x",
@@ -94,7 +94,8 @@
           "swept": "graph: {removed} superseded observation blocks removed ({megabytes} MB, {headers} records kept their blocks)",
           "closure": "graph: {count} projects of the closure verified, no other project read",
           "cold": "graph: no usable generation ({reason}), building the first one",
-          "stale": "graph: serving generation {generation} built by another implementation (graph policy current)",
+          "stale": "graph: serving generation {generation}, sealed before the implementation or the registry of this checkout changed; repo graph --graph-policy fresh seals the current sources (graph policy current)",
+          "nativeDeclined": "graph: the native read of the sealed generation declined ({reason}); the command continues with the TypeScript reader",
           "planned": "graph: {count} projects planned by a child process that has exited",
           "summary": "graph: {rows} stale facts ({kinds}) leave {projects} projects stale",
           "reason": "graph: {project} is stale: {why}",
@@ -136,7 +137,50 @@
           "resumed": "graph: generation {generation} ({owners} projects) was built by a command that was cut off and is published now; the tree is checked against it next",
           "resumedWaves": "graph: {done} of {total} projects were derived by a command that was cut off, deriving the rest",
           "journalsCollected": "graph: {groups} dead build journals ({files} files, {megabytes} MB) removed from the generation store, {kept} kept ({used} % of the volume in use)",
-          "journalsWouldCollect": "graph: {groups} dead build journals ({files} files, {megabytes} MB) would be removed from the generation store, {kept} kept ({used} % of the volume in use)"
+          "journalsWouldCollect": "graph: {groups} dead build journals ({files} files, {megabytes} MB) would be removed from the generation store, {kept} kept ({used} % of the volume in use)",
+          "nativeRefused": "graph: the native read of the sealed generation was refused ({reason}); this query has no other reader and stops without an answer. Retry when the host is calm, or seal a generation with `repo graph --graph-policy=fresh`",
+          "unsupported": {
+            "schema-limit": "a stored document exceeds the finite limit of this reader",
+            "catalogue-unavailable-absent": "the sealed generation carries no list of unavailable owners; seal it again with `repo graph --graph-policy=fresh`",
+            "store-Unavailable": "the graph store failed a check and no serving copy of a sealed generation is published",
+            "store-Unavailable:boot-ledger-absent": "the boot recovery ledger of the lease partition is missing",
+            "store-Unavailable:boot-not-committed": "the boot recovery of this machine has not committed",
+            "store-Unavailable:compiler-partition-receipt": "the image receipt of the compiler partition is missing",
+            "store-Unavailable:directory-attachment": "the directory store could not be attached",
+            "store-Unavailable:host-boot": "the boot identity of this machine could not be read",
+            "store-Unavailable:identity": "the identity of the mounted image could not be proven",
+            "store-Unavailable:image-receipt-shape": "an image receipt has an unexpected shape",
+            "store-Unavailable:image-sweep-stamp-absent": "the image sweep stamp of the lease partition is missing",
+            "store-Unavailable:image-sweep-stamp-stale": "the image sweep stamp of the lease partition is older than the sweep period",
+            "store-Unavailable:journal-absent": "the storage journal of the graph partition is missing",
+            "store-Unavailable:lease-namespace-directory": "the lease namespace directory is missing",
+            "store-Unavailable:lease-transaction": "the lease transaction of the store was refused",
+            "store-Unavailable:record-absent": "a storage record of the graph partition is missing",
+            "store-Unavailable:record-shape": "a storage record of the graph partition has an unexpected shape",
+            "store-Unavailable:report-directory": "the report directory of the store could not be read",
+            "store-Unavailable:serving-copy-absent": "no serving copy of a sealed generation is published",
+            "store-Unavailable:serving-copy-io": "the serving copy could not be read",
+            "store-Unavailable:snapshot-file": "a snapshot file of the store is missing",
+            "store-Unavailable:snapshots-directory": "the snapshot directory of the store is missing",
+            "store-ImageMissing": "partition image `{partition}` is missing on this machine",
+            "store-LeaseBusy": "the lease queue of the graph store did not grant this read in time",
+            "stale-for-output": "the sealed generation predates the implementation or registry of this checkout, and this output needs a current one; seal it again with `repo graph --graph-policy=fresh`",
+            "assembly-absent": "the sealed generation carries no assembly; seal it again with `repo graph --graph-policy=fresh`",
+            "assembly-bounds": "the assembly of the sealed generation is empty or exceeds the limit of this reader",
+            "project-frames-absent": "the sealed generation carries no project frames; seal it again with `repo graph --graph-policy=fresh`",
+            "not-a-project-owner": "the name is not a project of the sealed generation",
+            "frame-digest-absent": "the project frames of the sealed generation carry no digests; seal it again with `repo graph --graph-policy=fresh`",
+            "end-row-absent": "the assembly of the sealed generation carries no end row digest; seal it again with `repo graph --graph-policy=fresh`",
+            "payload-bounds": "a stored payload exceeds the bounds of this reader",
+            "project-unknown": "the name is not an owner of the sealed generation",
+            "implementation-receipts-absent": "the implementation receipts of this checkout are not readable",
+            "inventory-bounds": "an input inventory exceeds the bounds of this reader",
+            "classification-schema": "the stored classification follows another schema than this reader",
+            "catalogue-projection": "the catalogue could not be projected from the sealed generation",
+            "output-bounds": "the answer exceeds the output limit of this reader",
+            "gate-failed": "a gate of the native read refused it",
+            "registry-capture": "the registry of this checkout could not be captured"
+          }
         },
         "de": {
           "current": "Graph: Generation {generation} wird ohne Prüfung geliefert (Graph-Richtlinie current)",
@@ -152,7 +196,8 @@
           "swept": "Graph: {removed} überholte Beobachtungsblöcke entfernt ({megabytes} MB, {headers} Aufzeichnungen behalten ihre Blöcke)",
           "closure": "Graph: {count} Projekte des Abschlusses geprüft, kein weiteres Projekt gelesen",
           "cold": "Graph: keine brauchbare Generation ({reason}), die erste wird aufgebaut",
-          "stale": "Graph: Generation {generation} stammt von einer anderen Implementierung und wird geliefert (Graph-Richtlinie current)",
+          "stale": "Graph: Generation {generation} wird geliefert, sie wurde versiegelt, bevor sich Implementierung oder Registry dieses Arbeitsbaums änderten; repo graph --graph-policy fresh versiegelt die aktuellen Quellen (Graph-Richtlinie current)",
+          "nativeDeclined": "Graph: das native Lesen der versiegelten Generation wurde abgelehnt ({reason}); der Befehl läuft mit dem TypeScript-Leser weiter",
           "planned": "Graph: {count} Projekte von einem beendeten Kindprozess geplant",
           "summary": "Graph: {rows} veraltete Fakten ({kinds}) lassen {projects} Projekte veralten",
           "reason": "Graph: {project} ist veraltet: {why}",
@@ -194,7 +239,50 @@
           "resumed": "Graph: Generation {generation} ({owners} Projekte) wurde von einem abgebrochenen Befehl aufgebaut und wird jetzt veröffentlicht; danach wird der Arbeitsbaum dagegen geprüft",
           "resumedWaves": "Graph: {done} von {total} Projekten wurden von einem abgebrochenen Befehl abgeleitet, der Rest wird abgeleitet",
           "journalsCollected": "Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)",
-          "journalsWouldCollect": "Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) würden aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)"
+          "journalsWouldCollect": "Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) würden aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)",
+          "nativeRefused": "Graph: das native Lesen der versiegelten Generation wurde verweigert ({reason}); diese Abfrage hat keinen anderen Leser und endet ohne Antwort. Erneut versuchen, wenn der Host ruhig ist, oder eine Generation mit `repo graph --graph-policy=fresh` versiegeln",
+          "unsupported": {
+            "schema-limit": "ein gespeichertes Dokument überschreitet die endliche Grenze dieses Lesers",
+            "catalogue-unavailable-absent": "die versiegelte Generation enthält keine Liste nicht verfügbarer Eigner; mit `repo graph --graph-policy=fresh` neu versiegeln",
+            "store-Unavailable": "der Graph-Speicher hat eine Prüfung nicht bestanden und keine Bereitstellungskopie einer versiegelten Generation ist veröffentlicht",
+            "store-Unavailable:boot-ledger-absent": "das Boot-Wiederherstellungsprotokoll der Lease-Partition fehlt",
+            "store-Unavailable:boot-not-committed": "die Boot-Wiederherstellung dieser Maschine ist nicht abgeschlossen",
+            "store-Unavailable:compiler-partition-receipt": "die Image-Quittung der Compiler-Partition fehlt",
+            "store-Unavailable:directory-attachment": "der Verzeichnisspeicher konnte nicht angebunden werden",
+            "store-Unavailable:host-boot": "die Boot-Kennung dieser Maschine konnte nicht gelesen werden",
+            "store-Unavailable:identity": "die Identität des eingehängten Images konnte nicht belegt werden",
+            "store-Unavailable:image-receipt-shape": "eine Image-Quittung hat eine unerwartete Form",
+            "store-Unavailable:image-sweep-stamp-absent": "die Image-Aufräummarke der Lease-Partition fehlt",
+            "store-Unavailable:image-sweep-stamp-stale": "die Image-Aufräummarke der Lease-Partition ist älter als die Aufräumperiode",
+            "store-Unavailable:journal-absent": "das Speicherjournal der Graph-Partition fehlt",
+            "store-Unavailable:lease-namespace-directory": "das Lease-Namensraumverzeichnis fehlt",
+            "store-Unavailable:lease-transaction": "die Lease-Transaktion des Speichers wurde abgelehnt",
+            "store-Unavailable:record-absent": "ein Speichereintrag der Graph-Partition fehlt",
+            "store-Unavailable:record-shape": "ein Speichereintrag der Graph-Partition hat eine unerwartete Form",
+            "store-Unavailable:report-directory": "das Berichtsverzeichnis des Speichers konnte nicht gelesen werden",
+            "store-Unavailable:serving-copy-absent": "keine Bereitstellungskopie einer versiegelten Generation ist veröffentlicht",
+            "store-Unavailable:serving-copy-io": "die Bereitstellungskopie konnte nicht gelesen werden",
+            "store-Unavailable:snapshot-file": "eine Snapshot-Datei des Speichers fehlt",
+            "store-Unavailable:snapshots-directory": "das Snapshot-Verzeichnis des Speichers fehlt",
+            "store-ImageMissing": "das Partitions-Image `{partition}` fehlt auf dieser Maschine",
+            "store-LeaseBusy": "die Lease-Warteschlange des Graph-Speichers hat dieses Lesen nicht rechtzeitig zugelassen",
+            "stale-for-output": "die versiegelte Generation ist älter als die Implementierung oder das Register dieses Checkouts, und diese Ausgabe braucht eine aktuelle; mit `repo graph --graph-policy=fresh` neu versiegeln",
+            "assembly-absent": "die versiegelte Generation enthält keine Zusammenstellung; mit `repo graph --graph-policy=fresh` neu versiegeln",
+            "assembly-bounds": "die Zusammenstellung der versiegelten Generation ist leer oder überschreitet die Grenze dieses Lesers",
+            "project-frames-absent": "die versiegelte Generation enthält keine Projektrahmen; mit `repo graph --graph-policy=fresh` neu versiegeln",
+            "not-a-project-owner": "der Name ist kein Projekt der versiegelten Generation",
+            "frame-digest-absent": "die Projektrahmen der versiegelten Generation tragen keine Prüfsummen; mit `repo graph --graph-policy=fresh` neu versiegeln",
+            "end-row-absent": "die Zusammenstellung der versiegelten Generation trägt keine Prüfsumme der Endzeile; mit `repo graph --graph-policy=fresh` neu versiegeln",
+            "payload-bounds": "eine gespeicherte Nutzlast überschreitet die Grenzen dieses Lesers",
+            "project-unknown": "der Name ist kein Eigner der versiegelten Generation",
+            "implementation-receipts-absent": "die Implementierungsbelege dieses Checkouts sind nicht lesbar",
+            "inventory-bounds": "ein Eingabeinventar überschreitet die Grenzen dieses Lesers",
+            "classification-schema": "die gespeicherte Klassifikation folgt einem anderen Schema als dieser Leser",
+            "catalogue-projection": "der Katalog konnte nicht aus der versiegelten Generation projiziert werden",
+            "output-bounds": "die Antwort überschreitet die Ausgabegrenze dieses Lesers",
+            "gate-failed": "ein Tor des nativen Lesens hat es abgelehnt",
+            "registry-capture": "das Register dieses Checkouts konnte nicht erfasst werden"
+          }
         }
       }
     },
@@ -459,12 +547,16 @@
         "offset": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 16777216
+          "maximum": 134217728
         },
         "length": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 16777216
+          "maximum": 134217728
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
         }
       }
     },
@@ -500,7 +592,7 @@
         "bytes": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 16777216
+          "maximum": 134217728
         },
         "inventories": {
           "type": "array",
@@ -523,6 +615,31 @@
                 "type": "string",
                 "pattern": "^[a-f0-9]{64}$"
               }
+            }
+          }
+        },
+        "end": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "offset",
+            "length",
+            "sha256"
+          ],
+          "properties": {
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 134217728
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 134217728
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
             }
           }
         }

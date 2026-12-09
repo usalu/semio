@@ -162,5 +162,5 @@ test("native source delta emits only files that differ from a sealed cut",()=>sc
  const aborted=new AbortController();aborted.abort(new Error("stop delta"));
  await expect(snapshotNativeDeltaV1(request,request.cut,aborted.signal,undefined,worker)).rejects.toThrow("stop delta");
  await writeFile(request.cut,JSON.stringify({version:1,open:true,entries:{}}));
- await expect(snapshotNativeDeltaV1(request,request.cut,undefined,undefined,worker)).rejects.toThrow("Invalid source snapshot inventory");
+ await expect(snapshotNativeDeltaV1(request,request.cut,undefined,undefined,worker)).rejects.toThrow("invalid-source-snapshot-inventory");
 }));

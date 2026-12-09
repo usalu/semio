@@ -29,6 +29,7 @@ Run day 0 first with one group of two machines before you roll it out to all fiv
 | `🔏️trust` | What the daemon states about whether its manifest currently reflects the tree (`trust` in `.cache/f/health.json`), which failures can make it wrong (`classifyFailureV1`) and the tier a reader gives it (`decideTrustV1`: `unusable`, `verify`, `trusted`); see "Trust of the manifest". |
 | `🩺️attest` | What a worker states about itself (`origins/<origin>/attest.json`), the manifest and code digests, the fleet verdict behind `fleet`. |
 | `🔁️replica` | The commands `seed`, `join`, `run`, `status`, `snapshot`, `relay`, `compact`, `compaction`, `verify`, `fleet`, `retire`, `touch`, `bootstrap-archive`, `bootstrap-settle`. |
+| `🔁️replica/⚓️durable` | Crash durability of applies: the fsync barrier before the state is persisted, the verdict on files that turned into NUL bytes (`torn`), their bilingual finding; Rust twin, Python oracle, power-loss simulation. |
 | `🔁️replica/🥾️bootstrap` | The tar writer, the archive refresh of the relay and the settle step of the bootstrap flow. |
 | `🗺️topology` | The topology file and the commands `env`, `mount-plan`, `server-plan`, `worker-service`, `facts`, `validate` (`validate --reachable` also probes the hosts) and `preflight` (checks a provisioned machine). |
 | `🗺️topology/🥾️provision` | `🐚️.sh` (macOS, Linux) and `🔵️.ps1` (Windows): provision one worker or one group server from an empty disk. |
@@ -51,7 +52,7 @@ joined machine: `prepare` stops publishing in the old tree, `move` (the old serv
 tree (the origin id never changes and is never reused) and adopts the store there, `finish` verifies the new tree (and the fleet with `--wait`) and only then writes
 `.cache/f/relocated.json` and turns synchronisation off in the old tree, which is never deleted. Markers in both trees make every step re-runnable.
 The provision script does this by itself when the installed replica service points to another worktree (`--plan` prints the dry run first, `--relocate-from` names the old tree).
-After a relocation run `repo dependencies sync --all` once on that machine: the dependency generations (`.cache/b/d/m/j/<generation>`) are bound to the root they were installed for, their ready receipts (`bindings.json`) name the old root, and every `repo ./📜️script.ts ...` command (this module's `fleet` and `status` included) stops with `Unexpected error: exact managed workspace Source binding required` until the owner of those generations has written new ones for the new root and moved `node_modules` to them (seen on g1-server on 2026-11-15 after the move to `/Users/ueli/Documents/semio`; it resolved when that sync had run).
+After a relocation run `repo dependencies sync --all` once on that machine: the dependency generations (`.cache/b/d/m/j/<generation>`) are bound to the root they were installed for, their ready receipts (`bindings.json`) name the old root, and every launcher older than `🚀️launcher/🔖️current/🔣️.json` stops every command with `Unexpected error: exact managed workspace Source binding required` until the launcher is rebuilt (`🚀️launcher/📥️install/🐚️.sh`, or `🔩️native/🥾️bootstrap/🐚️.sh setup` in a development checkout); a current launcher still runs `repo dependencies sync --all` and `repo tools setup` with a notice, and every `repo ./📜️script.ts ...` command (this module's `fleet` and `status` included) is refused with the remedy until the owner of those generations has written new ones for the new root and moved `node_modules` to them (seen on g1-server on 2026-11-15 after the move to `/Users/ueli/Documents/semio`; it resolved when that sync had run).
 
 ### Lost edits are reported
 
@@ -86,7 +87,7 @@ Every command runs as `repo ./📜️script.ts <command> [options]` in the direc
 commands in `🔁️replica`, the topology commands in `🗺️topology` (both below this module). The current directory only
 has to hold `📜️script.ts`: the replica script finds the repository root, and so the default worktree, from its own
 location. The scripts have no `--help`; a wrong command or option is refused with a message that lists what is accepted. The
-replica commands print their messages in English and German, `--lang en|de` picks one. Options are `--name value` or `--name=value`.
+replica commands print their messages in English and German, `--language en|de` picks one. Options are `--name value` or `--name=value`.
 
 | Replica command | Options | What it does |
 |---|---|---|
@@ -116,7 +117,7 @@ the topology for this OS. `relay --peers <group>=<directory>[,<group>=<directory
 | `server-plan` | `--group [--part]` | Setup of the group server on the platform that the topology names for it (Linux, macOS or Windows). Every platform has `prepare`, `provision`, `start`, `relay-peers`, `cache-environment-target`, `cache-environment`, `cache-target`, `cache-unit`, `replica-unit`, `relay-target`, `relay-unit`; Linux adds `exports-target`, `exports`, `sysctl-target`, `sysctl`, `fstab`; macOS `exports-target`, `exports`, `nfs-conf-target`, `nfs-conf`, `peer-mount-target`, `peer-mount-unit`; Windows `feature`, `share`, `firewall`. |
 | `worker-service` | `--group [--platform --part --role worker\|server]` | Service definitions; parts `target`, `definition` (replica daemon), `compact-target`, `compact-definition` and, on Linux, `timer-target`, `timer-definition`. `--role server` renders the group server's compaction with `--collect-blobs` (on the server's own platform). |
 | `facts` | `--group [--platform --shell]` | Paths, protocol, mount values and server facts for the provisioning scripts. |
-| `preflight` | `[--group] [--worktree --store --timeout <ms> --lang en\|de]` | Run on any machine after provisioning: checks without changing anything, see "Preflight" under Day 0. Progress per finished check on stderr, the report on stdout in English and German (`--lang` picks one), exit 1 when a check failed or Ctrl+C cancelled it. |
+| `preflight` | `[--group] [--worktree --store --timeout <ms> --language en\|de]` | Run on any machine after provisioning: checks without changing anything, see "Preflight" under Day 0. Progress per finished check on stderr, the report on stdout in English and German (`--language` picks one), exit 1 when a check failed or Ctrl+C cancelled it. |
 | `validate` | `[--file] [--reachable [--timeout <ms>]]` | Validate the topology offline. With `--reachable` it then resolves the store host and the cache host of every group and opens a TCP connection to the store port (2049, or 445 for an SMB group) and to the cache port (6090), each limited by `--timeout` (default 3000 ms, 100 to 60000). Progress lines (one per finished probe) go to stderr, the report per group to stdout, the exit code is 1 when a probe fails. Ctrl+C cancels the probes and reports `reachability cancelled`. It does not check mountd/rpcbind (111, 1048, 892) of NFSv3 servers. |
 
 ## Self-made readiness
@@ -213,6 +214,12 @@ A machine can be `diverged` in `repo ./📜️script.ts fleet` although its shar
 - **code that is never adopted** (g1-m07 and every other worker since 11/30 17:35): the self-check child printed the new member `skipped`, which the closed `SelfCheck` definition did not know, so `runSelfCheckV1` dropped the report and counted an exit 0 as failed ("self-check exited with 0: Self-check passed"), the refusal was published to the whole fleet and no machine restarted into new code. Now `skipped` is part of the definition and printed only when a step was skipped (older daemons accept the normal report again), and a daemon validates the members it knows and ignores the rest (`selfCheckCoreV1`): a newer child never makes an older daemon refuse.
 
 The daemon judges itself every two minutes from the fleet report it already reads for the manifest repair. Per differing field the rule table of `🔁️replica/🧩️converge/🧬️schema` (Policy.rules, independent Python oracle) names the remedy: `clear-exclude`, `rescan`, `git-heal`, `code-adopting` are applied or waited for by the machine itself; `report-tracked-ignored`, `guards-differ`, `code-refused`, `view-differs` need a change the machine cannot make and are named. The result is `origins/<origin>/converge.json` (and `.cache/f/converge.json`): status `converged`, `waiting`, `healing` or `blocked`, per remedy the fields, the paths (the cleared rules) and a detail in both languages, for a refused code the digest and the reason. The daemon says one `repaired` event (`stage: converge`) when rules were cleared, when a blocked state appears and when the machine agrees again.
+
+**Apply stall (2026-12-08).** On g1-server the daemon applied no peer event for about 2 h 50 min and caught up in one burst after a manual restart; the stall left no log, only recurring `blocked-publish-lag` and `loop-blocked-in-idle` under load 45 to 55. The watchdogs of the boot stage only judge the event loop and the completed turns, and the store guard only a store that stops answering; a turn whose await is stuck on the worktree volume (or a gate, a lock) while the loop lives and the store answers was judged by nobody. `🔁️replica/🐕️apply-stall` (schema `🧬️schema`, independent Python oracle and fixture in `🧪️tests`) closes the gap:
+- Every await of the follow and apply path is labelled (`phased`, one map insert and delete: `follow:ignore|origins|heads|jump|quarantine|ingest|apply|publish-kept|persist`, `turn:gate`, `apply:materialise`). The apply of one path (`materialise`, the only await that writes the worktree) is bounded by `Policy.stepMs` (15 min, a multi-gigabyte copy over a slow link still fits) and fails with the typed `ApplyStepTimeoutV1` (`apply-step-timeout`, both languages); the path is retried after the cooldown ladder, the others go on.
+- Every `pollMs` (5 s) the daemon reads the flat heads of the store (bounded by `probeMs`, an unanswered read counts as not observed) and compares them with its cursors, skipping origins held back for clock skew or quarantined by the delete breaker. When some head is ahead and neither a cursor nor the size of the incoming queue changed for `staleMs` (20 min), while sync is on, the store guard says `ok` and the daemon is not retired, it writes the closed record `apply-stall.json` to `origins/<origin>/` and `.cache/f/`: the awaits that were open (oldest first, `phase` is the oldest), the activity of the main loop, the origins that were ahead with head and cursor, the queue, `action` and whether the supervisor will force the exit. Then it asks for the restart: `restart` is set and the loop is aborted (graceful: the next worker starts inside the same service lifetime), and when the boot stage supervises the process (`Symbol.for("semio.fleet.gitProgressRestart")`) its exit timer ends the process after `graceMs` even when the graceful stop hangs in the same await; launchd, systemd and the Windows task start it again. One restart per `restartPauseMs` (30 min): a daemon that started less than that after a stall record only writes the evidence (`action: paused`), so a head that no reader can ever apply (a reader that waits for newer code, see `🆕️newer-code`) never restarts the machine in a loop.
+- The next daemon of the origin reads the record at boot and notes the failure kind `apply-stalled` (and says it in both languages), which the attestation carries; `fleet` warns `apply-stalled` (`fleet.warning.apply-stalled`) for `reportMs` (6 h) after that.
+The phase labels are not written to the beat file: the record is written when the stall is detected, which is when the labels matter. A daemon whose event loop is blocked in synchronous code is still judged by the thread watchdog of the boot stage (`loop-blocked-restart.json`), not by this rule.
 
 ## Local state and warm restart
 
@@ -678,7 +685,7 @@ the `relay-peers` part to copy the other groups into its still empty store.
    workers only. The preflight on the server fails below 50 GiB and warns below 300 GiB free in the store volume.
 
    **Preflight.** After provisioning, on every machine (worker or group server), run in the topology folder
-   `repo ./📜️script.ts preflight` (`--group <id>` when `.cache/f/machine.json` is missing, `--timeout <ms>` per check, default 5000, `--lang en|de`).
+   `repo ./📜️script.ts preflight` (`--group <id>` when `.cache/f/machine.json` is missing, `--timeout <ms>` per check, default 5000, `--language en|de`).
    It reads and measures, and changes nothing but one probe file in `<store>/v1/tmp` that it creates, reads back and deletes at once.
    Checks, each with its own verdict (`ok`, `WARN`, `FAIL`, `skip`):
 
@@ -688,11 +695,18 @@ the `relay-peers` part to copy the other groups into its still empty store.
    | store mount | the store is mounted from the source of the topology (Linux and macOS: `mountinfo`/`mount`; Windows: `mount.exe`, then `net use`); on a Linux group server it is a local bind mount, on macOS and Windows servers the folder exists |
    | mount options | Linux: `hard`, `lookupcache=none` and the one-second attribute caches are in effect; macOS: `acdirmin=0`, `acdirmax=0`, `nonegnamecache` (a warning when `nfsstat -m` does not show them); skipped on Windows (see client caches) |
    | store writable | a probe file in `v1/tmp` is written, read back and removed |
+   | store contents | the store root holds nothing but `v1` (dot entries such as `.metadata_never_index`, `._*` and `.nfs*` are metadata); a warning names the rest. The store is the journal only: build directories, temporary files and caches on it drive the network file client under build load, and a Windows worker bugchecked twice in `rdbss.sys` (0x50, ticket 26/12/07/HARDEN-WINDOWS-WORKERS-AGAINST-REDIRECTOR-BUGCHECKS) while `TMP` pointed at `S:	` |
    | cache endpoint | `<endpoint>/healthz` answers 200 with `status: ok` |
    | clock skew | the clock differs from the group server by at most 2 s (warning above, failure from 30 s). It uses the `Date` header of the server's cache endpoint (one-second resolution, round trip subtracted), so it is a measurement to about 0.5 s; 30 s is half of the 60 s after which a receiver holds an event back, so that two machines that are each below it still differ by less than 60 s. The group server itself is the reference and skips this check |
    | time synchronisation | the OS reports a synchronised clock (`timedatectl` NTPSynchronized, `systemsetup -getusingnetworktime`, `sc.exe query w32time` running and a `W32Time` type other than `NoSync`); a warning otherwise (the provisioning scripts enable it: `timedatectl set-ntp true`, `systemsetup -setusingnetworktime on`, the `w32time` service; chrony is the recommendation on Linux) |
    | inotify limits (Linux) | `max_user_watches >= 1048576` and `max_user_instances >= 1024`, the values of the sysctl file |
    | long paths (Windows) | `LongPathsEnabled` is 1 |
+   | Windows updates (Windows) | the newest installed update (`Get-HotFix`) is at most 60 days old; a warning otherwise, because kernel bugs such as one in the network redirector (`rdbss.sys`) that serves the store mount stay unfixed on an unserviced build |
+   | crash dump capture (Windows) | `CrashDumpEnabled` is 1, 2 or 7 (complete, kernel or automatic memory dump), so the next kernel crash keeps the driver stack; small dumps (3) or none (0) warn. The provisioning script sets 7 |
+   | sleep on AC power (Windows) | the active power plan neither sleeps nor hibernates on AC power (`powercfg` indices, read language-neutrally); a warning otherwise: sleep stops builds and the replica, and bugchecks 0x9F and 0xA0 of the fleet happened in power transitions. The provisioning script sets both to never |
+   | kernel crashes (Windows) | no bugcheck in the System log (event 1001 of `WER-SystemErrorReporting`) in the last 30 days; a warning lists the newest five with date and code |
+   | firmware (Windows) | the firmware (`Win32_BIOS`) is at most 730 days old; processor, memory controller and power fixes ship in it |
+   | memory integrity (Windows) | hypervisor-enforced code integrity runs (`Win32_DeviceGuard`), which keeps vulnerable third-party drivers out |
    | client caches (Windows) | the SMB lifetimes or the NFS registry values are 0 for the protocols this machine reads |
    | git version and pins | git 2.32 or newer (it honours `GIT_CONFIG_GLOBAL`); the pins hash is attested, the fleet verdict compares it |
    | private exclude rules | `.git/info/exclude` has no rules (failure otherwise: no flag removes them from git's view) |
@@ -704,6 +718,8 @@ the `relay-peers` part to copy the other groups into its still empty store.
    | native build | the completion marker `.cache/f/native-bootstrap.done` of the provisioning exists; **pending** (a warning, never a failure) while the native bootstrap has not completed, with the log `.cache/f/native-bootstrap.log` and the way to retry it (run the provisioning script again) |
    | services | the replica daemon runs (systemd instance, LaunchAgent `state = running` in the `gui/<uid>` domain, scheduled task state `Running` through `Get-ScheduledTask`), the `access` check names `worktree-access-denied` with the exact consent to give, the daily compaction is scheduled (a warning otherwise), and on a server the cache and the relay run |
    | replica status | `status` reaches the store, the daemon runs, no origin needs a new `join`; a warning when an origin is more than 1,000 events behind |
+
+   The six Windows host checks come from one PowerShell probe without elevation (`windowsHostScriptV1`) and are judged by `windowsHostChecksV1`; the law and its cases are `🗺️topology/🧪️tests/🩻️host-posture/🔣️.json`, judged the same by the TypeScript test and an independent Python oracle. They warn and never fail: the machine still works, but needs an operator.
 
    The exit code is 1 when a check failed or Ctrl+C cancelled the run. Progress lines (`[n/total] mark name: detail`) go to stderr as each check finishes.
    Its probes (mount tables, registry, `schtasks`, `timedatectl`) are tested only with injected outputs and, on macOS, with the real
@@ -893,8 +909,11 @@ or the privilege), the entry is reported as `skipped` with the reason `symlink-u
 `missing-local` until the privilege exists and the machine `join`s again or the link is created by hand.
 
 **Verify.** `verify` rehashes the local tree and compares it with the local state and the store. It exits non-zero
-on drift. Run it after an outage, after a disk problem and, as a recommendation, once a day from a timer. The
-provisioning scripts do not install a timer for it.
+on drift. Run it after an outage, after a disk problem, **after every unexpected reboot** and, as a recommendation, once a day from a timer. The
+provisioning scripts do not install a timer for it. A file that holds only NUL bytes at the size of its store entry is reported with the
+kind `torn` instead of `content`: the trace of an apply cut off by a crash. The daemon restores such a file from the store as soon as a tier
+finds it changed and never publishes it (see "Writes"); a torn file whose size and time still match the state is found by `verify` only,
+so run it after a crash: `repo replica touch <path>` on each `torn` path makes the daemon hash it and restore it at once.
 
 **Compact.** Every origin compacts its own journal: the provisioning scripts install a daily compact job next to the
 replica daemon (systemd timer `semio-fleet-compact@<account>.timer` with a random delay of up to 3 h, LaunchDaemon
@@ -1020,6 +1039,7 @@ Stated hardware: machines with 4 to 16 cores, 8 to 128 GB RAM and 128 GB to 2 TB
   in memory, and a Python tool of 1.2 GB was killed by the OOM killer next to them. **Worker minimum: 8 GB RAM works** (measured:
   about 0.25 GB for the idle daemon, about 0.5 GB at the peak of `join` and `verify`; the rest is for builds and the inotify slab of about
   130 MiB per tree); more for every extra replica tree.
+  **Bounded and observable (2026-12-06).** The daemon holds its memory to `MemoryBudget` of `🔁️replica/🧬️schema/🔣️.json`: 192 MB plus 0.6 MB per thousand paths of the path book (897 MB for the 1,174,642 paths of the real tree, where the compact tables measure 440 MB of footprint). Every 30 s it reads its own footprint (`phys_footprint` on macOS, proportional plus swapped set on Linux, private commit on Windows, the resident set where unreadable), its heap and its resident set, hands them to the watchdog (`memory` of `beat.json`) and `repo replica status` prints the line `Memory: footprint … MB, resident … MB, heap … MB, budget … MB` (it says `over the budget` when the footprint exceeds it); above the budget the heap is collected at once and one `memory` event is said per crossing. The footprint, not the resident set, is the number the memory warden counts: the resident set of a swapped-out daemon read 427 MB while its footprint was 1.1 GB. Garbage is what inflates it: the typed arrays count into the heap size of the runtime, so its collector lets short-lived strings grow to a multiple of the live tables before it runs, and the allocator keeps the pages afterwards; a pass over the tree must therefore make no string per path. The count of entries below each case-folded directory (`FoldedDirectories`) is one such pass: it used to be a `Map` of 225,604 directory strings rebuilt in 1.2 s (+285 MB of footprint each time) whenever any code wrote a register without `setFile`; it is now two hashed arrays of 16 MiB in all, kept by the table itself and built from the bytes of the path book.
 - **Replica.** The shared tree is about 270k files and 5 GB. A replica fits the smallest 128 GB disk. The disk
   is pressured by ignored data, not by the replica: the build partitions in `.cache/b`, Cargo and Bun outputs and
   `node_modules`. Run `repo preflight` on the 128 GB machines and size their cache budgets accordingly. **Worker minimum: 128 GB
@@ -1083,8 +1103,28 @@ Stated hardware: machines with 4 to 16 cores, 8 to 128 GB RAM and 128 GB to 2 TB
   exists without durable bytes; on NFS the close of the file commits as well), the events are fsynced (one write and one fsync per
   segment and batch of up to 256 events), `head.json` is fsynced before its rename, the flat head is a hint and is not synced. A file
   that changed while it was read is not published (`unstable`, retried). Applying copies from the store into `.cache/f/tmp` while hashing
-  (one read, no read back, no fsync: the tree is a cache and a rescan restores the state) and compares with the name before the rename,
-  so a blob whose content does not match its name is never applied (`blob-corrupt`, the path stays queued); the relay copies and verifies
+  (one read, no read back), fsyncs the copy and compares it with the name before the rename,
+  so a blob whose content does not match its name is never applied (`blob-corrupt`, the path stays queued). **An applied file is durable
+  before the state row that names it** (`🔁️replica/⚓️durable`, since 2026-12-08): the bytes are fsynced before the rename (so a name never
+  points at bytes that are not on disk), every apply notes the directory it renamed, linked or unlinked in, and the state is persisted only
+  after a barrier over those notes: on macOS and Linux each noted directory (or its nearest existing ancestor) is fsynced, on Windows,
+  where a directory cannot be opened for a flush, `.cache/f/durable` is replaced and fsynced, which flushes the NTFS log over every earlier
+  rename and unlink of the volume (by reasoning; no crash of a Windows machine confirmed it yet). Before, an apply did not fsync at all
+  ("the tree is a cache and a rescan restores the state"): the 0x0A bugcheck of g1-m05 on 2026-12-08 left 35 files written in the crash
+  second as NUL bytes at their full size while the fsynced state recorded them as applied with that size and time, so no rescan noticed
+  them and any later edit check would have published the NULs fleet-wide. Measured on g1-m05 (Windows 11, NVMe, under build load), 2,000 files of
+  1.5 KB: 1.2 to 1.4 ms per file without fsync, 1.6 to 1.9 ms with the fsync before the rename, plus 41 to 53 ms for the barrier of the
+  whole batch; parallel fsync lanes were slower (3 to 6 ms per file). The alternative, rehashing every path applied since the last clean
+  persist after an unclean shutdown, would cost only 0.12 ms per file but only after a crash; it was rejected because it depends on
+  detecting the unclean shutdown and still leaves names that point at lost bytes, and a reverted rename, for the rescan to publish.
+  `⚓️durable/🧪️tests/🔌️power-loss.ts` cuts the power after every filesystem mutation of an apply round (a written but not fsynced file
+  becomes NUL bytes of its size and keeps its time, a rename or unlink that no barrier covered is undone), restarts the machine and requires
+  both trees to converge and verify clean; the same sweep with the fsync of the bytes or with the barrier ignored fails, so each is needed.
+  **A torn file is never published**: when a local change turns a recorded non-empty file into NUL bytes of its recorded size, the publish
+  re-applies the recorded content from the store instead (fsynced, renamed, barrier), says `torn-restored` and holds the bilingual finding
+  `torn-restored` in `.cache/f/health.json` for a day after the last restore; a missing blob is wanted from the fleet and the path stays
+  unpublished meanwhile. The verdict (`unchanged`, `publish`, `restore`) is decided alike by the TypeScript module, the Rust engine and the
+  Python oracle over the language-agnostic cases in `⚓️durable/🧪️tests/🔣️.json`; the relay copies and verifies
   each blob the same way and fsyncs it before it appends the events that name it. From 64 MiB a copy first tries a copy-on-write clone
   (where source and target share a volume, as on the group server) and otherwise streams in 1 MiB chunks through two buffers, so memory does
   not follow the file; progress events (`publish-blob`, `apply-blob`, `relay-blob`, `done` of `total` bytes) and cancellation work
@@ -1260,3 +1300,10 @@ Machines are identified by origin id, never by address (`🗺️topology/🧭️
 - **Bootstrap.** What a new machine needs is `nfs.host` (the `.local` name of the server) and `nfs.candidates` (more names). The store mount is by name, so it can be mounted again by name after a network change; the provisioning scripts warn with the exact commands when an older mount still uses another source.
 - **Law.** `🧭️addresses/🧪️tests` fail when any file of the topology, the policy or the cache and execution code contains an IPv4 literal (tests and fixtures are exempt).
 
+## A mass delete is held back, not replicated (2026-12-08)
+
+On 2026-12-08 one origin published about 83 000 deletes in two minutes (root manifests among them) and every replica applied them. Three rules now stand between a runaway origin and the fleet; their numbers live in `🔁️replica/🧯️delete-breaker/🧬️schema/🔣️.json` (`Policy`: 1000 deletes per 60 s, the eight root manifests `AGENTS.md CLAUDE.md Cargo.toml package.json nx.json tsconfig.json bun.lock rust-toolchain.toml`), shared by the TypeScript daemon and the Rust crate `semio-framework-replica-delete-breaker`:
+- **publish pauses**: more than the policy of deletes within the window, or the delete of a root manifest at the top of the tree, pauses the publication of those deletes (puts and every other path go on; the files stay missing and stay candidates). The breaker latches and a bilingual (en/de) finding of `health.json` (`findings`, kind `publish-paused`) names count, since when and a sample of the paths; `repo ./📜️script.ts status` points at it. `repo ./📜️script.ts confirm` is the explicit answer: it writes `.cache/f/delete-breaker-confirm.json` with the count the operator saw, the daemon lifts the latch within about 5 s, walks the tree again and publishes exactly that many deletes.
+- **apply quarantines**: a peer's deletes are judged on arrival by the hlc time of the events. A burst over the policy (or a root manifest) is not applied: its deletes go to `.cache/f/quarantine/<origin>.jsonl`, the puts of the slice still apply, the finding `apply-quarantined` is in health. `confirm --origin=<o>` applies the quarantine (and lets as many further deletes pass as were counted), `confirm --origin=<o> --discard` drops it. A full quarantine (`quarantineMaximumEvents`) stops reading that origin, so nothing is lost and nothing is applied.
+- **events carry the entry kind**: a put carries `kind: "file"`, a delete carries `kind: "file"` with `executable` or `kind: "link"` with `target` (the schema alternatives `DeleteFileEvent`, `DeleteLinkEvent`); events without it stay valid. A reader that predates this refuses such a line (closed shape) and waits for newer code, the same way as for a newer event version.
+- **`repo ./📜️script.ts undo --origin=<o> --since=<t> [--until=<t>] [--dry-run] [--json]`** (`🔁️replica/↩️undo`, twin crate `semio-framework-replica-undo`): restores every path whose last event of that origin inside the window is a delete and which is still missing, from the content-addressed blob of the delete's `base` (copied through a temporary file, SHA-256 verified, published without replacing anything) or as the symlink the delete names; a path below a file or a link is left alone; progress is reported and Ctrl-C leaves what was restored, a second run continues. Times are ISO 8601 or epoch milliseconds.

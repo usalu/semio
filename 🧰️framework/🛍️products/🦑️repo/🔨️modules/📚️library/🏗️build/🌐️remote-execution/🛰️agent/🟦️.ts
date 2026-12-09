@@ -1,13 +1,13 @@
 import {platform as osPlatform} from "node:os";
 import {join} from "node:path";
 import type {HostCapacityPolicyV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
-import {hostCapacityDirectoryV1,newHostCapacityIdV1,tryHoldHostCapacityV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+import {hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import {readHostWardenStateV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import {hostFloorMegabytesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
-import {decideRemoteExecutionNeedV1,remoteExecutionNeedInputV1,remoteExecutionNeedMomentaryV1,remoteExecutionNeedRefusalV1,remoteExecutionNeedReportV1,remoteExecutionNeedSmallestV1,remoteExecutionNeedTextV1,type RemoteExecutionNeedClassV1,type RemoteExecutionNeedVerdictV1} from "../🌡️load/🧮️need/🟦️.ts";
+import {decideRemoteExecutionNeedV1,REMOTE_EXECUTION_NEED_POLICY_V1,remoteExecutionNeedInputV1,remoteExecutionNeedMomentaryV1,remoteExecutionNeedRefusalV1,remoteExecutionNeedReportV1,remoteExecutionNeedSmallestV1,remoteExecutionNeedTextV1,type RemoteExecutionNeedClassV1,type RemoteExecutionNeedVerdictV1} from "../🌡️load/🧮️need/🟦️.ts";
 import {remoteExecutionReservedSlotsV1,remoteExecutionPressureGateV1,admitRemoteExecutionActionV1,evaluateRemoteExecutionAdmissionV1,buildRemoteExecutionLoadReportV1,REMOTE_EXECUTION_ADMISSION_POLICY_V1,remoteExecutionActionMegabytesV1,remoteExecutionLoadSaturatedV1,readRemoteExecutionCountersV1,readRemoteExecutionHostViewV1,readRemoteExecutionToolchainV1,remoteExecutionOriginV1,remoteExecutionPlatformIdentityV1,runRemoteExecutionReporterV1,type RemoteExecutionAdmissionV1,type RemoteExecutionHostViewV1,type RemoteExecutionLoadReportV1,type RemoteExecutionReporterEventV1,type RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
-import {readReadyStageClaimV1,withReadyStageV1} from "../🌡️load/🪑️stage-claim/🟦️.ts";
+import {createRemoteExecutionLeaseV1,remoteExecutionLeaseFitsV1,remoteExecutionLeaseLearnedV1} from "./🎟️lease/🟦️.ts";
 import {remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
 import {retireRemoteExecutionWorkV1,runRemoteExecutionWorkerV1,type RemoteExecutionReserveV1,type RemoteExecutionThreadsAskV1,type RemoteExecutionUnitAskV1,type RemoteExecutionWorkerEventV1,type RemoteExecutionWorkerOptionsV1} from "../👷️worker/🟦️.ts";
 import {readRemoteExecutionPolicyV1,remoteExecutionHostPropertiesV1,type RemoteExecutionPropertyV1} from "../🟦️.ts";
@@ -56,7 +56,8 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
  let draining=false,collectedAt=-Infinity;
  const collect=options.collect??(async()=>{await retireRemoteExecutionWorkV1(join(options.directory,"work"),{ownerlessSeconds:readRemoteExecutionPolicyV1().worker.ownerlessWorkSeconds});});
  const wardenState=()=>{try{return readHostWardenStateV1(capacityDirectory);}catch{return null;}};
- const needReport=(current:RemoteExecutionHostViewV1,admits:boolean)=>remoteExecutionNeedReportV1({admits,floorMegabytes:hostFloorMegabytesV1(policy,current.host),host:current.host,warden:wardenState(),nowMs:now(),staleMilliseconds:HOST_WARDEN_POLICY_V1.staleMilliseconds});
+ const learnedNeeds=()=>Object.fromEntries((Object.keys(REMOTE_EXECUTION_NEED_POLICY_V1.classes) as RemoteExecutionNeedClassV1[]).flatMap(klass=>{const learned=remoteExecutionLeaseLearnedV1(capacityDirectory,policy,klass,now());return learned===undefined?[]:[[klass,learned]];}));
+ const needReport=(current:RemoteExecutionHostViewV1,admits:boolean)=>remoteExecutionNeedReportV1({admits,floorMegabytes:hostFloorMegabytesV1(policy,current.host),host:current.host,warden:wardenState(),nowMs:now(),staleMilliseconds:HOST_WARDEN_POLICY_V1.staleMilliseconds,learned:learnedNeeds()});
  const needVerdict=(current:RemoteExecutionHostViewV1,klass:RemoteExecutionNeedClassV1,held:readonly Readonly<{megabytes:number;usedMegabytes:number}>[],declaredMegabytes?:number):RemoteExecutionNeedVerdictV1=>decideRemoteExecutionNeedV1(remoteExecutionNeedInputV1(klass,needReport(current,true),current.host,held.reduce((sum,row)=>sum+Math.max(0,row.megabytes-row.usedMegabytes),0),declaredMegabytes));
  const needRefusal=(klass:RemoteExecutionNeedClassV1,verdict:RemoteExecutionNeedVerdictV1):Extract<RemoteExecutionAdmissionV1,{admit:false}>=>{const refused:Extract<RemoteExecutionNeedVerdictV1,{verdict:"refuse"}>=verdict.verdict==="refuse"?verdict:{verdict:"refuse",reason:"memory",facts:verdict.facts};return {admit:false,reason:remoteExecutionNeedRefusalV1(refused.reason),why:`${remoteExecutionNeedTextV1("en",klass,refused)} / ${remoteExecutionNeedTextV1("de",klass,refused)}`};};
  const admit=async(running:number,unit:RemoteExecutionUnitAskV1):Promise<RemoteExecutionAdmissionV1>=>{
@@ -87,31 +88,14 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
   return remoteExecutionCodegenThreadsV1({cores:current.host.cores,load:current.host.load,others:ask.others,spareMegabytes,peakMegabytes:peak,pressured:gate==="pressure-warn"||gate==="pressure-critical"},readRemoteExecutionPolicyV1().worker.codegen);
  };
  const report=async():Promise<RemoteExecutionLoadReportV1>=>{
-  const current=await view(),admits=!draining&&(options.ready===undefined||options.ready())&&diskWhy===undefined&&!remoteExecutionLoadSaturatedV1(current.host);
+  const current=await view(),admits=!draining&&(options.ready===undefined||options.ready())&&diskWhy===undefined&&!remoteExecutionLoadSaturatedV1(current.host)&&remoteExecutionLeaseFitsV1(current,policy,now());
   const built=buildRemoteExecutionLoadReportV1({origin,identity,view:current,worker:why!==undefined&&state.state==="absent"?{...state,why}:state,counters:readRemoteExecutionCountersV1(options.root),...options.code===undefined?{}:{code:options.code},nowMs:now(),reservationOwner:process.pid,policy,need:needReport(current,admits)});
   if(options.ready!==undefined&&!options.ready())return workerEnabled?{...built,headroom:false,worker:{...built.worker,...built.worker.state==="idle"||built.worker.state==="busy"?{state:"refusing" as const}:{},why:remoteExecutionWorkerWhyV1("no-toolchain","the compiler of the offer is gone or has no target")}}:{...built,headroom:false};
   return diskWhy!==undefined&&state.state==="refusing"?{...built,headroom:false,worker:{...built.worker,state:"refusing",why:diskWhy}}:built;
  };
  const controller=new AbortController(),abort=():void=>{controller.abort();};
  const control={signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined};
- const reserve:RemoteExecutionReserveV1=async(task,run)=>{
-  if(task.needClass!==undefined)return {admit:true as const,finished:run()};
-  const megabytes=task.megabytes>0?task.megabytes:remoteExecutionActionMegabytesV1(policy);
-  const result=await tryHoldHostCapacityV1({directory:capacityDirectory,policy,control,environment:capacityEnvironment,now,observe:async()=>task.observedMegabytes(),
-   request:{id:newHostCapacityIdV1(),operation:"remote-execution",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true},
-   ...simulated?{sample:async()=>({host:{...(await view()).host,atMs:now()},swappedOutMegabytes:null})}:{warden:()=>readHostWardenStateV1(capacityDirectory)},
-   review:(host,grants,at)=>{
-    if(remoteExecutionLoadSaturatedV1(host))return "load";
-    const pressure=remoteExecutionPressureGateV1(host,megabytes,policy.swap.activeBasisPointsPerSecond);
-    if(pressure==="pressure-warn"||pressure==="pressure-critical")return pressure;
-    const sample=pressure==="relaxed"?{...host,pressure:"normal" as const}:host;
-    return simulated?{host:sample,grants}:withReadyStageV1({host:sample,grants},readReadyStageClaimV1(capacityDirectory,at),at);
-   },
-  },handle=>run(handle.id));
-  if(result.admit)return result;
-  const reason=result.reason;
-  return {admit:false,reason:reason==="fits"||reason==="reduced"||reason==="override"||reason==="shrunk"||reason==="never"||reason==="starved"||reason==="lent"||reason==="session-cap"?"memory":reason};
- };
+ const reserve:RemoteExecutionReserveV1=createRemoteExecutionLeaseV1({directory:capacityDirectory,policy,environment:capacityEnvironment,simulated,view,now,control});
  options.signal.addEventListener("abort",abort,{once:true});
  if(options.signal.aborted)abort();
  const stopDraining=drainWhenIdleV1(options.drain,()=>{draining=true;return state.running;},()=>{controller.abort();});

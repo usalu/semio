@@ -1,0 +1,17 @@
+{
+  "description": "Language-agnostic scenarios of a flight waiter. Each case feeds the observations of one wait in order (seconds elapsed, the generation the installation currently activates, whether the caller cancelled) to a waiter that began on `baseline` with the declared `maximum` of seconds, and names the step it ends with and the observation index at which it ends.",
+  "background": {
+    "callerEnvironment": {"SEMIO_BUILD_MODE": "prototype", "SEMIO_TASK_CONFIGURATION": "prototype"},
+    "removedEnvironment": ["SEMIO_BUILD_MODE", "SEMIO_TASK_CONFIGURATION"]
+  },
+  "cases": [
+    {"name": "an install that completes while the waiter waits releases it at once into the new generation", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 10, "active": "g1"}, {"elapsed": 20, "active": "g2"}], "step": "handoff", "at": 2},
+    {"name": "another caller's install that activates a generation hands off while the own child still waits", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 1200, "active": "g1"}, {"elapsed": 1210, "active": "g2"}], "step": "handoff", "at": 2},
+    {"name": "a child that keeps waiting after the install finished does not hold the caller", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 6000, "active": "g2"}], "step": "handoff", "at": 0},
+    {"name": "a waiter whose contract stays unsatisfied fails at the declared maximum", "baseline": "g1", "maximum": 30, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 29, "active": "g1"}, {"elapsed": 30, "active": "g1"}, {"elapsed": 31, "active": "g1"}], "step": "timed-out", "at": 2},
+    {"name": "no installation at all still ends at the maximum", "baseline": null, "maximum": 5, "observations": [{"elapsed": 0, "active": null}, {"elapsed": 5, "active": null}], "step": "timed-out", "at": 1},
+    {"name": "a first installation on an empty machine is a hand-off", "baseline": null, "maximum": 3600, "observations": [{"elapsed": 0, "active": null}, {"elapsed": 40, "active": "g1"}], "step": "handoff", "at": 1},
+    {"name": "a generation that moved on meanwhile hands off at once", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 3, "active": "g2"}], "step": "handoff", "at": 0},
+    {"name": "cancellation wins over everything", "baseline": "g1", "maximum": 3600, "observations": [{"elapsed": 0, "active": "g1"}, {"elapsed": 4000, "active": "g2", "cancelled": true}], "step": "cancelled", "at": 1}
+  ]
+}

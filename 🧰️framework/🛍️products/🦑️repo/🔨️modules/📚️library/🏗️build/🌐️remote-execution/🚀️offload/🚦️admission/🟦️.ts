@@ -11,6 +11,7 @@ import {unitPeakKeyV1} from "../🪪️profile/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadExpenseV1,offloadFamilyCrateV1,offloadFamilyMillisecondsV1,offloadFamilyPeakMegabytesV1,offloadLearnPeakMegabytesV1,offloadCostRecordV1,type OffloadRunMeasureV1,offloadModeV1,offloadPeakMegabytesV1,offloadUnitPeakMegabytesV1,type OffloadExpenseV1} from "../📐️policy/🟦️.ts";
 import {parseProcessIdentityV1,processIdentityForPidV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 const limits=OFFLOAD_POLICY_V1.limits;
 /** 🚦️ The machine's own answer to "may one more compiler unit start here now": the host capacity decision, and `warden` while the host warden stands at `guard` or `danger` (the compiler broker holds every unit it did not grant at those levels, so a unit started here would only queue). */
@@ -48,7 +49,7 @@ export function offloadMemoRootRefusalV1(root:string):"relative"|"checkout"|unde
 }
 /** 🖊️ Writes the shared verdict atomically; a failure only costs the next caller one more question. A root that is no cache directory is a programming error and throws, so a caller never litters the source tree. */
 export function writeOffloadMemoV1<T extends {atMs:number}>(root:string,name:string,value:T):void{
- const refusal=offloadMemoRootRefusalV1(root);if(refusal!==undefined)throw new Error(`offload memo root ${JSON.stringify(root)} is no cache directory (${refusal}); pass a directory below the unit cache or the cache partitions`);
+ const refusal=offloadMemoRootRefusalV1(root);if(refusal!==undefined)throw refuseBuildV1("failed","remote-execution.offload-memo-root-is-no-cache-directory",{detail:JSON.stringify(root),refusal:String(refusal)});
  try{mkdirSync(root,{recursive:true});const path=memoPath(root,name),temporary=path+"."+randomBytes(3).toString("hex");writeFileSync(temporary,JSON.stringify(value));renameSync(temporary,path);}catch{}
 }
 /** 🚦️ The host's verdict, shared within the memo window. */

@@ -1,7 +1,7 @@
 //! 📡️ Serves a current catalogue from the store selected by the repository invocation.
 
 use super::{current_catalogue,document,HeadError,WorkspaceImplementation,POLICY};
-use semio_framework_repo_cache_store::{GraphStoreBackend, GraphStoreRequest};
+use semio_framework_repo_cache_custody::{GraphStoreBackend, GraphStoreRequest};
 use semio_framework_repo_graph_registry::RegistryAuthority;
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use serde_json::{json,Value};
@@ -80,7 +80,7 @@ fn run(cancelled: &dyn Fn()->bool) -> Result<(),i32> {
     let probe=project_name.is_some()&&(expected.is_none()||!select_names.is_empty()||!select_inputs.is_empty());
     let observe_preflight = mode == "workspace-preflight";
     let preflight = if observe_preflight {
-        Some(super::canonical_aggregate::AggregateAuthority::capture(workspace, &interrupted).ok_or_else(missing)?)
+        Some(semio_framework_repo_suites_aggregate::AggregateAuthority::capture(workspace, &interrupted).ok_or_else(missing)?)
     } else { None };
     let source=if (mode=="workspace"||observe_preflight)&&!probe {
         Some(WorkspaceImplementation::capture(workspace,&interrupted).map_err(|_|missing())?)

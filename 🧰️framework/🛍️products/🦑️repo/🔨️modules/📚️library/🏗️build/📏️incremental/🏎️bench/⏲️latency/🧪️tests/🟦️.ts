@@ -22,8 +22,8 @@ test("the budget table validates against its schema and is closed; public startu
  const ajv=new Ajv({strict:false}),validate=ajv.compile({$schema:latencySchemaV1.$schema,definitions:latencySchemaV1.definitions,$ref:"#/definitions/Budgets"});
  expect(validate(latencyBudgetsV1),JSON.stringify(validate.errors)).toBe(true);
  expect(latencyBudgetIssuesV1()).toEqual([]);
- expect(latencyBudgetsV1.commands.map(row=>row.id)).toEqual(["help","version","build-routes","missing-target","mcp-init","inputs","run","test-file","typecheck","fleet-status"]);
- for(const row of latencyBudgetsV1.commands){if(["help","version","build-routes","missing-target"].includes(row.id)){expect(row.phases).toEqual({});expect(row.trips).toEqual({});continue;}expect(Object.keys(row.phases).length,row.id).toBeGreaterThan(0);expect(Object.keys(row.trips).sort(),row.id).toEqual(row.id==="mcp-init"?[]:["cacheLookup","graphService","spawn"]);expect(row.title.en.length>0&&row.title.de.length>0).toBe(true);}
+ expect(latencyBudgetsV1.commands.map(row=>row.id)).toEqual(["help","version","build-routes","missing-target","ticket-list","goal-list","session-list","todo-list","interaction-list","show-projects","show-project","mcp-init","inputs","run","test-file","typecheck","fleet-status"]);
+ for(const row of latencyBudgetsV1.commands){if(["help","version","build-routes","missing-target","ticket-list","goal-list","session-list","todo-list","interaction-list","show-projects","show-project"].includes(row.id)){expect(row.phases).toEqual({});expect(row.trips).toEqual({});continue;}expect(Object.keys(row.phases).length,row.id).toBeGreaterThan(0);expect(Object.keys(row.trips).sort(),row.id).toEqual(row.id==="mcp-init"?[]:["cacheLookup","graphService","spawn"]);expect(row.title.en.length>0&&row.title.de.length>0).toBe(true);}
  expect(latencyBudgetIssuesV1({...latencyBudgetsV1,commands:[{...command("inputs"),args:["inputs","{nowhere}"],phases:{graph:999999}},command("inputs")]}).length).toBe(3);
  expect(latencyArgumentsV1(command("test-file"))).toEqual(["test-file",latencyBudgetsV1.targets.file]);
  expect(latencyArgumentsV1(command("run"))).toEqual(["run",latencyBudgetsV1.targets.project,"--exclude-dependencies","--dry-run"]);
@@ -141,9 +141,9 @@ test("a failing run is recorded with its reason and an unknown command is refuse
 });
 
 test("the command line reads closed options, prints the table or JSON, writes the file and only fails strict runs on a breach",async()=>{
- expect(parseArguments(["--commands=inputs,run","--runs=2","--json","--strict","--lang=de"])).toMatchObject({commands:["inputs","run"],runs:2,json:true,strict:true,language:"de"});
+ expect(parseArguments(["--commands=inputs,run","--runs=2","--json","--strict","--language=de"])).toMatchObject({commands:["inputs","run"],runs:2,json:true,strict:true,language:"de"});
  expect(parseArguments([])).toMatchObject({commands:"all",runs:3,json:false,strict:false});
- for(const bad of [["--runs=0"],["--runs=99"],["--lang=fr"],["--nothing"],["--json","--json"],["--commands"]])expect(()=>parseArguments(bad),bad.join(" ")).toThrow(/\n/u);
+ for(const bad of [["--runs=0"],["--runs=99"],["--language=fr"],["--nothing"],["--json","--json"],["--commands"]])expect(()=>parseArguments(bad),bad.join(" ")).toThrow(/\n/u);
  const written:string[]=[],files:Record<string,string>={},slow:LatencyRunV1={exit:0,wallMs:500000,stderr:""};
  const host={write:(line:string)=>{written.push(line);},writeText:async(path:string,text:string)=>{files[path]=text;},environment:{SEMIO_LANGUAGE:"en"},root:"/r",executable:"bun",runs:ports([slow]).ports};
  const report=await runLatencyCommandV1(["--commands=inputs","--runs=1","--file=/out.json"],host);
@@ -166,7 +166,7 @@ test("the operations catalogue declares the latency subcommand with exactly the 
  const catalog=(await import("../../../../⚙️operations/🔣️catalog.json")).default as any,entry=catalog.operations.find((row:any)=>row.name==="bench"),names=latencyOptionNamesV1();
  const sub=entry.subcommands.find((row:any)=>row.name==="latency");
  expect(sub).toBeDefined();expect(sub.synopsis.startsWith("bench latency")).toBe(true);expect(sub.summary.en).not.toBe(sub.summary.de);
- expect([...sub.flags].sort()).toEqual([...names.valued,...names.plain,...names.shared.filter(name=>name!=="--lang")].sort());
+ expect([...sub.flags].sort()).toEqual([...names.valued,...names.plain,...names.shared.filter(name=>name!=="--language")].sort());
  for(const name of [...names.valued,...names.plain]){const flag=catalog.flags.find((row:any)=>row.name===name);expect(flag,name).toBeDefined();expect(flag.operations).toContain("bench");expect(flag.value).toBe(names.valued.includes(name)?"required":"none");expect(flag.description.en).not.toBe(flag.description.de);expect(entry.flags).toContain(name);}
  expect(entry.synopsis).toContain("latency");
  expect(entry.examples.some((row:any)=>row.command.startsWith("repo bench latency"))).toBe(true);

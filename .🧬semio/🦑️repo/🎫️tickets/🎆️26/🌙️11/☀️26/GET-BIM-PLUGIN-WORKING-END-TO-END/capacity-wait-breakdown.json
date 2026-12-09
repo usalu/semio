@@ -1,0 +1,6 @@
+[
+ {"name":"mixed available bound","raw":6683,"floor":3276,"unrealized":0,"ahead":0,"lightAhead":0,"laneRoom":2048,"laneHeld":320,"pressure":1228,"budgetRoom":9000,"lane":1728,"charged":1228,"budgetCut":0,"spare":451},
+ {"name":"budget binding and earlier admission","raw":8000,"floor":2000,"unrealized":500,"ahead":300,"lightAhead":256,"laneRoom":500,"laneHeld":100,"pressure":200,"budgetRoom":3700,"lane":400,"charged":200,"budgetCut":1200,"spare":3400},
+ {"name":"lane clamped by available","raw":400,"floor":0,"unrealized":0,"ahead":0,"lightAhead":0,"laneRoom":2048,"laneHeld":0,"pressure":300,"budgetRoom":8000,"lane":400,"charged":0,"budgetCut":0,"spare":0},
+ {"name":"no extras","raw":5000,"floor":1000,"unrealized":250,"ahead":100,"lightAhead":0,"laneRoom":0,"laneHeld":0,"pressure":0,"budgetRoom":9000,"lane":0,"charged":0,"budgetCut":0,"spare":3650}
+]
